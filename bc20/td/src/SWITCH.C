@@ -45,38 +45,38 @@ struct stopPacket {
 extern char descriptorTable[6];		/* 9D08h: its last byte is 0FFh on a 286 */
 extern unsigned control;		/* 9D0Eh */
 extern unsigned keptSP;			/* 9D16h */
-extern unsigned keptSS;			/* 9D1Ah */
+extern unsigned savedSS;			/* 9D1Ah */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
 /* all that has to be set before the program runs */
 void far startProgram(void)
 {
 	restoreEmsMap();
-	if (!(programRegs.flags.trap && runsByLines()) && !onBreakpoint && programState != PS_OVERLAY && !callRuns)
+	if (!(regsOfDebuggee.flags.trap && runsByLines()) && !onStopPoint && programState != PS_OVERLAY && !callRuns)
 		plantBreakpoints();
-	if (!reloadStage && !callRuns && hasHardware != 0)
+	if (!reloadingPart && !callRuns && hasHardware != 0)
 		activateHardwareBreaks();
 	if (monitorRuns != 0) {
 		_BX = MONITOR_ARM_BREAKS;
 		geninterrupt(MONITOR);
 	}
-	if (programRegs.flags.trap)
+	if (regsOfDebuggee.flags.trap)
 		maskKeyboard();
 	allowNmi();
 	disable();
-	switchPsp(currentPsp);
+	switchPsp(pspNow);
 	useProgramVectors();
-	setdta(programDta);
+	setdta(currentDta);
 }
 
 /* breakpoints go away, but the count of the temporary one, which that sets to 0, is still wanted where it
    does not end the run */
 #define LIFT_BREAKPOINTS() \
-	keepCount = onBreakpoint != 0 || needsStepping(); \
-	keptCount = (temporary = temporaryBreakpoint())->passCount; \
+	keepCount = onStopPoint != 0 || needsStepping(); \
+	wordsKept = (temporary = temporaryBreakpoint())->passCount; \
 	liftBreakpoints(); \
 	if (keepCount) \
-		temporary->passCount = keptCount;
+		temporary->passCount = wordsKept;
 
 /* the program has stopped: keeps what it has set in the computer, and sets what the debugger needs */
 void far keepState(void)
@@ -92,9 +92,9 @@ void far keepState(void)
 	saveProgramVectors();
 	useOwnVectors();
 	if (!linkOpen)
-		currentPsp = getPsp();
-	programDta = getdta();
-	switchPsp(ownPsp);
+		pspNow = getPsp();
+	currentDta = getdta();
+	switchPsp(ourPsp);
 	if (programState != PS_OVERLAY && !callRuns) {
 		LIFT_BREAKPOINTS()
 	}
@@ -124,7 +124,7 @@ void far stop(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:hardwareNumber, ah
+	asm	mov	DGROUP:hardwareIndex, ah
 	asm	mov	DGROUP:programState, al
 	breakWanted = 0;
 	inDebugger = 1;
@@ -132,49 +132,49 @@ void far stop(void)
 	asm	out	20h, al
 	if (cpuType >= 3) {
 		asm	.386
-		asm	mov	word ptr DGROUP:programRegs.fs, fs
-		asm	mov	word ptr DGROUP:programRegs.gs, gs
-		asm	mov	dword ptr DGROUP:programRegs.eax, eax
-		asm	mov	dword ptr DGROUP:programRegs.ebx, ebx
-		asm	mov	dword ptr DGROUP:programRegs.ecx, ecx
-		asm	mov	dword ptr DGROUP:programRegs.edx, edx
-		asm	mov	dword ptr DGROUP:programRegs.esi, esi
-		asm	mov	dword ptr DGROUP:programRegs.edi, edi
-		asm	mov	dword ptr DGROUP:programRegs.ebp, ebp
-		asm	mov	dword ptr DGROUP:programRegs.esp, esp
+		asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
+		asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.edx, edx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esi, esi
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.edi, edi
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebp, ebp
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, esp
 		asm	.8086
 	}
-	asm	pop	word ptr DGROUP:programRegs.edx
-	asm	pop	word ptr DGROUP:programRegs.ds
+	asm	pop	word ptr DGROUP:regsOfDebuggee.edx
+	asm	pop	word ptr DGROUP:regsOfDebuggee.ds
 	asm	pop	ax
 	asm	pop	ax
-	asm	pop	word ptr DGROUP:programRegs.eax
-	asm	mov	word ptr DGROUP:programRegs.ebx, bx
-	asm	mov	word ptr DGROUP:programRegs.ecx, cx
-	asm	mov	word ptr DGROUP:programRegs.ebp, bp
-	asm	mov	word ptr DGROUP:programRegs.esi, si
-	asm	mov	word ptr DGROUP:programRegs.edi, di
-	asm	mov	word ptr DGROUP:programRegs.es, es
-	asm	mov	word ptr DGROUP:programRegs.ss, ss
+	asm	pop	word ptr DGROUP:regsOfDebuggee.eax
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ecx, cx
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ebp, bp
+	asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
+	asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
+	asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
 	if (programState == PS_EXCEPTION) {
-		asm	pop	word ptr DGROUP:errorCodes
-		asm	pop	word ptr DGROUP:errorCodes + 2
+		asm	pop	word ptr DGROUP:stackedCodes
+		asm	pop	word ptr DGROUP:stackedCodes + 2
 	}
-	if (programState == PS_HARDWARE && hardwareNumber == HARDWARE_STUCK)
+	if (programState == PS_HARDWARE && hardwareIndex == HARDWARE_STUCK)
 		programState = PS_DRIVER_STUCK;
-	asm	pop	word ptr DGROUP:programRegs.ip
-	asm	pop	word ptr DGROUP:programRegs.cs
-	asm	pop	word ptr DGROUP:programRegs.flags
-	asm	mov	word ptr DGROUP:programRegs.esp, sp
+	asm	pop	word ptr DGROUP:regsOfDebuggee.ip
+	asm	pop	word ptr DGROUP:regsOfDebuggee.cs
+	asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	es, dx
 	asm	mov	ss, dx
-	asm	mov	sp, DGROUP:ownSP
+	asm	mov	sp, DGROUP:savedStackPointer
 	if (monitorRuns != 0) {
 		asm	mov	bx, MONITOR_GET_STACK
 		asm	int	MONITOR
-		asm	mov	word ptr DGROUP:programRegs.ss, dx
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
 		asm	.386
-		asm	mov	dword ptr DGROUP:programRegs.esp, eax
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 		asm	.8086
 	}
 	asm	mov	bp, 0
@@ -189,48 +189,48 @@ void far resume(void)
 	if (cpuType >= 3) {
 		asm	.386
 		if (monitorRuns != 0) {
-			asm	mov	dx, word ptr DGROUP:programRegs.ss
-			asm	mov	eax, dword ptr DGROUP:programRegs.esp
+			asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
+			asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 			asm	mov	bx, MONITOR_SET_STACK
 			asm	int	MONITOR
 		}
-		asm	mov	eax, dword ptr DGROUP:programRegs.eax
-		asm	mov	ebx, dword ptr DGROUP:programRegs.ebx
-		asm	mov	ecx, dword ptr DGROUP:programRegs.ecx
-		asm	mov	edx, dword ptr DGROUP:programRegs.edx
-		asm	mov	esi, dword ptr DGROUP:programRegs.esi
-		asm	mov	edi, dword ptr DGROUP:programRegs.edi
-		asm	mov	ebp, dword ptr DGROUP:programRegs.ebp
-		asm	mov	fs, word ptr DGROUP:programRegs.fs
-		asm	mov	gs, word ptr DGROUP:programRegs.gs
+		asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.eax
+		asm	mov	ebx, dword ptr DGROUP:regsOfDebuggee.ebx
+		asm	mov	ecx, dword ptr DGROUP:regsOfDebuggee.ecx
+		asm	mov	edx, dword ptr DGROUP:regsOfDebuggee.edx
+		asm	mov	esi, dword ptr DGROUP:regsOfDebuggee.esi
+		asm	mov	edi, dword ptr DGROUP:regsOfDebuggee.edi
+		asm	mov	ebp, dword ptr DGROUP:regsOfDebuggee.ebp
+		asm	mov	fs, word ptr DGROUP:regsOfDebuggee.fs
+		asm	mov	gs, word ptr DGROUP:regsOfDebuggee.gs
 		if (monitorRuns == 0) {
 			asm	cli
-			asm	mov	esp, dword ptr DGROUP:programRegs.esp
+			asm	mov	esp, dword ptr DGROUP:regsOfDebuggee.esp
 		}
 		asm	.8086
 	}
-	asm	mov	bp, word ptr DGROUP:programRegs.ebp
-	asm	mov	si, word ptr DGROUP:programRegs.esi
-	asm	mov	di, word ptr DGROUP:programRegs.edi
-	asm	mov	ax, word ptr DGROUP:programRegs.eax
-	asm	mov	bx, word ptr DGROUP:programRegs.ebx
-	asm	mov	cx, word ptr DGROUP:programRegs.ecx
-	asm	mov	dx, word ptr DGROUP:programRegs.edx
+	asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
+	asm	mov	si, word ptr DGROUP:regsOfDebuggee.esi
+	asm	mov	di, word ptr DGROUP:regsOfDebuggee.edi
+	asm	mov	ax, word ptr DGROUP:regsOfDebuggee.eax
+	asm	mov	bx, word ptr DGROUP:regsOfDebuggee.ebx
+	asm	mov	cx, word ptr DGROUP:regsOfDebuggee.ecx
+	asm	mov	dx, word ptr DGROUP:regsOfDebuggee.edx
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	cli
 	asm	jne	hasStack
-	asm	mov	ss, word ptr DGROUP:programRegs.ss
-	asm	mov	sp, word ptr DGROUP:programRegs.esp
+	asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+	asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 hasStack:
 	inDebugger = 0;
-	asm	push	word ptr DGROUP:programRegs.flags
-	asm	push	word ptr DGROUP:programRegs.cs
-	asm	push	word ptr DGROUP:programRegs.ip
+	asm	push	word ptr DGROUP:regsOfDebuggee.flags
+	asm	push	word ptr DGROUP:regsOfDebuggee.cs
+	asm	push	word ptr DGROUP:regsOfDebuggee.ip
 	if (breakWanted != 0) {				/* the interrupt key came meanwhile */
 		breakWanted = 0;
-		asm	push	word ptr DGROUP:programRegs.eax
+		asm	push	word ptr DGROUP:regsOfDebuggee.eax
 		asm	mov	al, PS_BREAK_KEY2
-		asm	mov	ds, word ptr DGROUP:programRegs.ds
+		asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
 		stop();
 	}
 	asm	cmp	DGROUP:debugDriver, 0
@@ -242,8 +242,8 @@ tellDriver:
 	asm	mov	es, DGROUP:debugDriver
 	asm	mov	byte ptr es:[0], 1
 go:
-	asm	mov	es, word ptr DGROUP:programRegs.es
-	asm	mov	ds, word ptr DGROUP:programRegs.ds
+	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+	asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
 	asm	jne	byMonitor
 	asm	iret
 byMonitor:
@@ -267,7 +267,7 @@ void far waitForRemote(void)
 		if (!havePacket())
 			continue;
 		programState = arrived.state;
-		exitCode = arrived.exitCode;
+		codeAtExit = arrived.exitCode;
 		remoteHasFpu = arrived.fpuType;
 		stoppedBySysreq = arrived.sysreq;
 		{
@@ -284,7 +284,7 @@ void far waitForRemote(void)
 		}
 		if (stopped != 0) {
 			readRemoteState();
-			asm	mov	sp, DGROUP:ownSP
+			asm	mov	sp, DGROUP:savedStackPointer
 			asm	mov	bp, 0
 			asm	push	bp
 			asm	mov	bp, sp
@@ -304,7 +304,7 @@ void far waitForRemote(void)
 void far resumeRemote(void)
 {
 	sendProgramState();
-	if (!(programRegs.flags.trap && runsByLines()) && !onBreakpoint && programState != PS_OVERLAY && !callRuns)
+	if (!(regsOfDebuggee.flags.trap && runsByLines()) && !onStopPoint && programState != PS_OVERLAY && !callRuns)
 		plantBreakpoints();
 	runRemote();
 	waitForRemote();
@@ -324,7 +324,7 @@ void far callTarget(void)
 int far pascal exec(register char *name, register void *block)
 {
 	asm	mov	DGROUP:keptSP, sp
-	asm	mov	DGROUP:keptSS, ss
+	asm	mov	DGROUP:savedSS, ss
 	asm	mov	cx, DGROUP:_psp
 	asm	mov	ax, ds
 	asm	mov	es, ax
@@ -337,7 +337,7 @@ int far pascal exec(register char *name, register void *block)
 	asm	int	21h
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	ss, DGROUP:keptSS
+	asm	mov	ss, DGROUP:savedSS
 	asm	mov	sp, DGROUP:keptSP
 	asm	mov	bp, sp
 	asm	jnc	ok
@@ -422,7 +422,7 @@ done:
 /* sets _8087 like Borland's start-up code: 1 8087, 2 287, 3 387; and 4 for the 486's */
 void far detectFpu(void)
 {
-	emulatorAtStart = vectorOf(EMULATOR_INT);
+	fpuHandlerAtStart = vectorOf(EMULATOR_INT);
 	asm	noemul
 	asm	mov	bx, 0
 	asm	fninit
@@ -471,15 +471,15 @@ static void near monitorFpu(void)
 {
 	register int operation = _AX;
 
-	_DX = programRegs.ss;
+	_DX = regsOfDebuggee.ss;
 	asm	.386
-	asm	mov	eax, dword ptr DGROUP:programRegs.esp
+	asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 	asm	.8086
 	_BX = MONITOR_SET_STACK;
 	geninterrupt(MONITOR);
 	_AX = operation;
 	_DX = (unsigned)&savedFpu;
-	_CX = (unsigned)&fpuPatched;
+	_CX = (unsigned)&patchedFpu;
 	_BX = MONITOR_FPU;
 	geninterrupt(MONITOR);
 }
@@ -488,22 +488,22 @@ static void near monitorFpu(void)
 void far saveFpu(void)
 {
 	if (!linkOpen) {
-		fpuPatched = 0;
+		patchedFpu = 0;
 		if (emulatorLoaded()) {
 			if (monitorRuns != 0) {
 				_AL = FPU_SAVE;
 				monitorFpu();
 			} else {
 				asm	mov	DGROUP:keptSP, sp
-				asm	mov	DGROUP:keptSS, ss
-				asm	mov	ss, word ptr DGROUP:programRegs.ss
-				asm	mov	sp, word ptr DGROUP:programRegs.esp
+				asm	mov	DGROUP:savedSS, ss
+				asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+				asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 				asm	instruction: fsave DGROUP:savedFpu
 				asm	cmp	byte ptr cs:instruction, INSTRUCTION_INT
 				asm	je	still
-				fpuPatched = 1;
+				patchedFpu = 1;
 still:
-				asm	mov	ss, DGROUP:keptSS
+				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
 			}
 		} else if (_8087 != 0) {
@@ -511,7 +511,7 @@ still:
 			asm	fsave	DGROUP:savedFpu
 			asm	fwait
 			asm	emul
-			fpuPatched = 1;
+			patchedFpu = 1;
 		}
 	}
 }
@@ -527,11 +527,11 @@ void far restoreFpu(void)
 				asm	mov	DGROUP:keptSP, sp
 				asm	mov	ax, ds
 				asm	mov	es, ax
-				asm	mov	DGROUP:keptSS, ss
-				asm	mov	ss, word ptr DGROUP:programRegs.ss
-				asm	mov	sp, word ptr DGROUP:programRegs.esp
+				asm	mov	DGROUP:savedSS, ss
+				asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+				asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 				asm	frstor	DGROUP:savedFpu
-				asm	mov	ss, DGROUP:keptSS
+				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
 			}
 		} else if (_8087 != 0) {
@@ -548,6 +548,6 @@ void far setStartFlags(void)
 	asm	pushf
 	asm	pop	ax
 	asm	and	ax, 0B02Ah
-	asm	mov	word ptr DGROUP:programRegs.flags, ax
-	programRegs.flags.interrupts = 1;
+	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
+	regsOfDebuggee.flags.interrupts = 1;
 }

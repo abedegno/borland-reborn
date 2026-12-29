@@ -98,23 +98,23 @@ void far pascal clearHistory(int show);
 void far startHistory(void);
 /* match: HISTORY.C should define these ten, for no other file comes before it; but the names that they have in other
    sources do not give the original's order */
-extern int historyCount;		/* 9360h: instructions that can be taken back; -1: not counted yet */
-extern unsigned historyOffset;		/* 9362h: of the memory that was got for the ring */
-extern unsigned historySegment;		/* 9364h */
+extern int historyRecords;		/* 9360h: instructions that can be taken back; -1: not counted yet */
+extern unsigned undoOffset;		/* 9362h: of the memory that was got for the ring */
+extern unsigned recordSegment;		/* 9364h */
 extern int historyExists;		/* 9366h */
-extern unsigned historyEnd;		/* 9368h: where the newest bytes meet the oldest */
-extern unsigned historyPages;		/* 936Ah: of expanded memory */
-extern unsigned historySize;		/* 936Ch: bytes in the ring */
-extern unsigned historyStart;		/* 936Eh: offset of the first one */
+extern unsigned endOfSteps;		/* 9368h: where the newest bytes meet the oldest */
+extern unsigned pagesOfHistory;		/* 936Ah: of expanded memory */
+extern unsigned roomForSteps;		/* 936Ch: bytes in the ring */
+extern unsigned oldestStep;		/* 936Eh: offset of the first one */
 extern char far *lastStep;		/* 9370h: the newest record */
 extern unsigned historyLast;		/* 9374h: offset of its last byte */
 extern char *fpuRegisters[];		/* 35FFh: ST(0) to ST(7) in savedFpu */
-extern char *segmentRegisters[];	/* 360Fh: ES, CS, SS, DS, FS, GS in programRegs */
+extern char *segmentRegisters[];	/* 360Fh: ES, CS, SS, DS, FS, GS in regsOfDebuggee */
 extern unsigned char registerBits[];	/* 361Bh: 1, 2, 4 ... */
 extern char segmentBits[];		/* 3633h */
 void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps);
 int far undoInstruction(void);
 
-#define historyBlock	(*(char far **)&historyOffset)
+#define historyBlock	(*(char far **)&undoOffset)
 
 #endif

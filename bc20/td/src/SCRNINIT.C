@@ -1,6 +1,6 @@
 /* target: ovr116 */
 /* tprof: ovr139 */
-/* opts: -mm -O -d -Z -Y */
+/* opts: -mm -O -d -Z -Y -B -Tm5 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
 #include "VIDEO.H"
@@ -19,18 +19,18 @@
 extern unsigned screenBytes;
 
 extern char hasOther;			/* two adapters. Never used */
-extern char canFlip;			/* the adapter has pages */
+extern char pagesFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
 extern int nextMode;
-extern int triedOther;
+extern int secondTried;
 
 static void near readScreen(void)
 {
-	readVideo(&own);
-	movmem(&own, &started, sizeof(videoState));
-	movmem(&own, &program, sizeof(videoState));
+	readVideo(&ourScreen);
+	movmem(&ourScreen, &firstVideo, sizeof(videoState));
+	movmem(&ourScreen, &screenOfProgram, sizeof(videoState));
 }
 
 /* memory for the characters of both screens, for the colours and for the characters' shapes */
@@ -39,7 +39,7 @@ static void near takeMemory(void)
 	register unsigned colourBytes, planeBytes;
 
 	screenBytes = planeBytes = colourBytes = 0;
-	switch (own.adapter & (VA_MDA | VA_CGA | VA_NEWER)) {
+	switch (ourScreen.adapter & (VA_MDA | VA_CGA | VA_NEWER)) {
 	default:
 		screenBytes = CELL_BYTES(ALL_LINES);
 		keepsFont = 0;
@@ -55,7 +55,7 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ALL_LINES);
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
-		if (savePalette != 0 && own.colours != 0 && (*biosSaveTable)->palette == 0) {
+		if (savePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
 			colourBytes = sizeof(kept->ega);
 			coloursKept |= VA_EGA;
 		}
@@ -66,7 +66,7 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ALL_LINES);
 		else
 			screenBytes = CELL_BYTES(VGA_LINES);
-		if (savePalette != 0 && own.colours != 0) {
+		if (savePalette != 0 && ourScreen.colours != 0) {
 			colourBytes = sizeof(kept->vga);
 			coloursKept |= VA_VGA;
 		}
@@ -80,7 +80,7 @@ plane:
 		break;
 	}
 	if (!fewLines)
-		switch (own.otherAdapter & (VA_MDA | VA_CGA | VA_NEWER)) {
+		switch (ourScreen.otherAdapter & (VA_MDA | VA_CGA | VA_NEWER)) {
 		case VA_EGA:
 			screenBytes = CELL_BYTES(EGA_LINES);
 			break;
@@ -88,9 +88,9 @@ plane:
 			screenBytes = CELL_BYTES(VGA_LINES);
 			break;
 		}
-	if ((started.cells = own.cells = farmalloc((unsigned long)screenBytes)) == 0)
+	if ((firstVideo.cells = ourScreen.cells = farmalloc((unsigned long)screenBytes)) == 0)
 		goto noMemory;
-	farMemset(own.cells, 0, screenBytes);
+	farMemset(ourScreen.cells, 0, screenBytes);
 	if (colourBytes)
 		if (monitorRuns != 0) {
 			_BX = MONITOR_MEMORY;
@@ -101,15 +101,15 @@ plane:
 			kept = farmalloc((unsigned long)colourBytes);
 	if (colourBytes && kept == 0)
 		goto noMemory;
-	if ((program.cells = farmalloc((unsigned long)screenBytes)) == 0)
+	if ((screenOfProgram.cells = farmalloc((unsigned long)screenBytes)) == 0)
 		goto noMemory;
 	if (keepsFont != 0 && planeBytes != 0)
 		if ((savedPlane = farmalloc((unsigned long)planeBytes)) == 0)
 			goto noMemory;
-	farMemset(program.cells, 0, screenBytes);
+	farMemset(screenOfProgram.cells, 0, screenBytes);
 	return;
 noMemory:
-	placeCursor(&started.cursors[started.page]);
+	placeCursor(&firstVideo.cursors[firstVideo.page]);
 	fatal("Not enough memory");
 }
 
@@ -140,14 +140,14 @@ static void near prepare(void)
 int far initScreen(void)
 {
 	prepare();
-	placeCursor(&program.cursors[program.page]);
-	return own.display;
+	placeCursor(&screenOfProgram.cursors[screenOfProgram.page]);
+	return ourScreen.display;
 }
 
 void far freeScreens(void)
 {
-	if (started.cells != 0)
-		farfree(started.cells);
+	if (firstVideo.cells != 0)
+		farfree(firstVideo.cells);
 	if (kept != 0 && !monitorRuns)
 		farfree(kept);
 }
@@ -160,9 +160,9 @@ static void near freeUnused(void)
 		keepsFont = 0;
 		savedPlane = 0;
 	}
-	if (displayMode != DISPLAY_SWAP && program.cells != 0) {
-		farfree(program.cells);
-		program.cells = 0;
+	if (displayMode != DISPLAY_SWAP && screenOfProgram.cells != 0) {
+		farfree(screenOfProgram.cells);
+		screenOfProgram.cells = 0;
 	}
 }
 
@@ -171,7 +171,7 @@ static void near pascal useOther(int mode)
 {
 	*(int far *)(biosData + BD_EQUIPMENT) ^= EQ_MONO;
 	_BX = (char)mode;
-	if (own.adapter & VA_VIDEO7)
+	if (ourScreen.adapter & VA_VIDEO7)
 		_AX = 0x6F05;
 	else
 		_AX = _BX;
@@ -181,10 +181,10 @@ static void near pascal useOther(int mode)
 static void near tryOther(void)
 {
 	if (displayMode == DISPLAY_TWO)
-		if (own.otherAdapter != 0) {
-			if (triedOther == 0) {
-				nextMode = own.realMode == MONO_MODE ? 3 : MONO_MODE;
-				triedOther = 1;
+		if (ourScreen.otherAdapter != 0) {
+			if (secondTried == 0) {
+				nextMode = ourScreen.realMode == MONO_MODE ? 3 : MONO_MODE;
+				secondTried = 1;
 			}
 		} else
 			displayMode = DISPLAY_SWAP;
@@ -193,17 +193,17 @@ static void near tryOther(void)
 /* decides on a mode for the debugger. 0 when it has changed the adapter: then it must be called again */
 static int near chooseMode(void)
 {
-	readVideo(&own);
-	own.realMode = own.mode;
-	_CL = own.displayCode;
-	if (chosenMode == 0 && own.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20)) {
-		own.colours = 1;
-		own.realMode = 2;
+	readVideo(&ourScreen);
+	ourScreen.realMode = ourScreen.mode;
+	_CL = ourScreen.displayCode;
+	if (chosenMode == 0 && ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20)) {
+		ourScreen.colours = 1;
+		ourScreen.realMode = 2;
 	}
-	_CL = own.display;				/* not used */
-	_CH = own.colours;
-	_DL = own.realMode;
-	_DH = own.modeRegister;
+	_CL = ourScreen.display;				/* not used */
+	_CH = ourScreen.colours;
+	_DL = ourScreen.realMode;
+	_DH = ourScreen.modeRegister;
 	switch (_DL) {
 	case 2:
 	case 3:
@@ -219,24 +219,24 @@ static int near chooseMode(void)
 			_DH = 0x2D;
 		}
 	}
-	own.realMode = _DL;
-	own.modeRegister = _DH;
-	own.palette = own.pageStart = own.page = 0;
-	own.columns = COLUMNS;
+	ourScreen.realMode = _DL;
+	ourScreen.modeRegister = _DH;
+	ourScreen.palette = ourScreen.pageStart = ourScreen.page = 0;
+	ourScreen.columns = COLUMNS;
 	tryOther();
 	if (nextMode != ANY_MODE)
 		if (nextMode == MONO_MODE) {
-			if (own.otherDisplay & VD_MONO) {
+			if (ourScreen.otherDisplay & VD_MONO) {
 				useOther(nextMode);
 				return 0;
 			}
-		} else if (!(own.display & VD_MONO)) {
-			own.realMode = nextMode;
+		} else if (!(ourScreen.display & VD_MONO)) {
+			ourScreen.realMode = nextMode;
 			_AL = 2;
 			if (nextMode == 2)
 				_AL = 1;
-			own.colours = _AL;
-		} else if (own.otherDisplay != 0 && !(own.otherDisplay & VD_MONO)) {
+			ourScreen.colours = _AL;
+		} else if (ourScreen.otherDisplay != 0 && !(ourScreen.otherDisplay & VD_MONO)) {
 			useOther(nextMode);
 			return 0;
 		}
@@ -245,12 +245,12 @@ static int near chooseMode(void)
 
 void far useOtherPage(void)
 {
-	if (!(own.adapter & VA_VIDEO7))
-		readVideo(&own);
-	if (program.page > 1)
-		own.page = 0;
+	if (!(ourScreen.adapter & VA_VIDEO7))
+		readVideo(&ourScreen);
+	if (screenOfProgram.page > 1)
+		ourScreen.page = 0;
 	else
-		own.page = program.page + 2;
+		ourScreen.page = screenOfProgram.page + 2;
 }
 
 static void near pascal setCursorLines(register videoState *v)
@@ -264,22 +264,22 @@ static void near pascal setCursorLines(register videoState *v)
 	v->cursorShape = v->shape = shape;
 }
 
-void far startOwnScreen(void)
+void far beginOwnScreen(void)
 {
 	register colourSet *other;
 
-	if (own.colours != 0)
-		canFlip = 1;
+	if (ourScreen.colours != 0)
+		pagesFlip = 1;
 	if (chosenMode != 0)
-		own.realMode = modes[chosenMode];
+		ourScreen.realMode = modes[chosenMode];
 	nextMode = ANY_MODE;
-	triedOther = 0;
+	secondTried = 0;
 	while (!chooseMode())
 		;
-	if (own.otherAdapter != 0)
+	if (ourScreen.otherAdapter != 0)
 		hasOther = 1;
 	if (displayMode == DISPLAY_FLIP)
-		if (canFlip != 0)
+		if (pagesFlip != 0)
 			useOtherPage();
 		else
 			displayMode = DISPLAY_SWAP;
@@ -293,10 +293,10 @@ void far startOwnScreen(void)
 		fewLines = 1;
 	}
 	largestScreen.bottom = ALL_LINES - 1;
-	if (!fewLines && own.scanLines != 200)
-		if (own.adapter & VA_EGA)
+	if (!fewLines && ourScreen.scanLines != 200)
+		if (ourScreen.adapter & VA_EGA)
 			largestScreen.bottom = EGA_LINES - 1;
-		else if (own.adapter & VA_VGA)
+		else if (ourScreen.adapter & VA_VGA)
 			largestScreen.bottom = VGA_LINES - 1;
 	if (manyLines != 0 && !fewLines && canBeTall())
 		ownScreen.bottom = largestScreen.bottom;
@@ -304,11 +304,11 @@ void far startOwnScreen(void)
 		ownScreen.bottom = ALL_LINES - 1;
 		manyLines = 0;
 	}
-	own.rows = heightOf(&ownScreen);
-	setCursorLines(&own);
-	usePage(&own);
+	ourScreen.rows = heightOf(&ownScreen);
+	setCursorLines(&ourScreen);
+	usePage(&ourScreen);
 	if (displayMode == DISPLAY_TWO) {
-		if (own.rows != ALL_LINES)
+		if (ourScreen.rows != ALL_LINES)
 			setManyLines();
 		videoToProgram();
 	}

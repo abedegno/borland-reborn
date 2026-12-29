@@ -219,10 +219,10 @@ static int far pascal nodeText(char number, register char *to, char *format)
 	address at;
 
 	if (!onlyParse) {
-		if (nodes[number].type == 0)
+		if (nodeList[number].type == 0)
 			noteMistakeOnce(ERROR_NO_TYPE);
 		if (expressionError == NO_ERROR) {
-			p = &nodes[number];
+			p = &nodeList[number];
 			class = getClassKind(p->type);
 			where = !(p->flags & NF_MEMORY);
 			at = p->at;
@@ -266,12 +266,12 @@ int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 	if (*text) {
 		format = lastComma(text);
 		if (inWindow)
-			scopeOfNames(&contextAt);
+			scopeOfNames(&evalAddress);
 		else
-			contextAt = programAt;
+			evalAddress = programAt;
 		resetFrame();
 		everywhere = 0;
-		nodeCount = number = translateWholeTree(text);
+		treeSize = number = translateWholeTree(text);
 		if (!onlyParse) {
 			evaluateTree(number);
 			narrowReal(number);
@@ -290,13 +290,13 @@ int far pascal evaluateText(char *text, register int complete)
 {
 	node *p;
 
-	noChanges = onlyParse = !complete;
-	mayAsk = complete;
+	changesForbidden = onlyParse = !complete;
+	mayQuestion = complete;
 	evaluateAs(text, resultText, 1);
-	onlyParse = noChanges = 0;
-	mayAsk = 1;
+	onlyParse = changesForbidden = 0;
+	mayQuestion = 1;
 	if (complete || tellError()) {
-		p = &nodes[nodeCount];
+		p = &nodeList[treeSize];
 		if (complete && expressionError != NO_ERROR) {
 			if (expressionError == ERROR_SILENT)
 				expressionError = ERROR_AMBIGUOUS;
@@ -320,14 +320,14 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 	char number, target;
 	int kind;
 
-	if (!scopeOfNames(&contextAt))
-		contextAt = programAt;
+	if (!scopeOfNames(&evalAddress))
+		evalAddress = programAt;
 	resetFrame();
 	number = translateWholeTree(text);
 	if (expressionError == NO_ERROR) {
 		kind = typeKind(type);
-		target = nodeCount++;
-		p = &nodes[target];
+		target = treeSize++;
+		p = &nodeList[target];
 		p->kind = NK_OPERAND;
 		if (mask) {
 			p->flags = NF_BITS;
@@ -347,7 +347,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 		switch (language) {
 		case LANGUAGE_PASCAL:
 			checkAssignment(target, &number);
-			number = useNextEntry(NK_CHECK, OP_SUBTRACT, nodes[number].type, target, number, 0);
+			number = useNextEntry(NK_CHECK, OP_SUBTRACT, nodeList[number].type, target, number, 0);
 			break;
 		case LANGUAGE_ASM:
 			adaptAsmValue(target, &number);
@@ -371,20 +371,20 @@ node * far pascal keepExpression(char *text, char *count, register typeBuffer **
 	node *kept;
 
 	if (context && (context->segment || context->offset))
-		contextAt = *context;
+		evalAddress = *context;
 	else
-		contextAt = programAt;
+		evalAddress = programAt;
 	resetFrame();
 	number = translateWholeTree(text);
 	if (tellError()) {
 		*count = number + 1;
 		if ((kept = newZeroed(*count * sizeof(node))) != 0) {
-			movmem(nodes, kept, *count * sizeof(node));
-			*typeCount = nextOwnType - firstTypes;
+			movmem(nodeList, kept, *count * sizeof(node));
+			*typeCount = nextOwnType - typesOfLeft;
 			if (*typeCount) {
 				*types = newZeroed(*typeCount * sizeof(typeBuffer));
 				if (*types)
-					movmem(firstTypes, *types, *typeCount * sizeof(typeBuffer));
+					movmem(typesOfLeft, *types, *typeCount * sizeof(typeBuffer));
 				else
 					dispose(kept);
 			}
@@ -404,7 +404,7 @@ int far pascal textToBytes(register char *text)
 	char *start;
 	tokenReader next;
 
-	start = textAt = text;
+	start = exprText = text;
 	switch (language) {
 	case LANGUAGE_PASCAL:
 		pascalTokens = 1;
@@ -417,7 +417,7 @@ int far pascal textToBytes(register char *text)
 		next = cTokenReader();
 		break;
 	}
-	listOfBytes = 1;
+	byteMode = 1;
 	expressionError = NO_ERROR;
 	while (expressionError == NO_ERROR) {
 		kind = next();
@@ -441,20 +441,20 @@ dword:
 					goto dword;
 				break;
 			case TK_STRING:
-				movmem(tokenText, text, tokenLength);
+				movmem(nameOfToken, text, tokenLength);
 				text += tokenLength;
 				break;
 			case TK_END:
-				listOfBytes = 0;
+				byteMode = 0;
 				return text - start;
 			case TK_OPERATOR:
-				if (tokenOperator == OP_COMMA)
+				if (operatorOfToken == OP_COMMA)
 					break;
 			default:
 				expressionError = ERROR_SYNTAX;
 			}
 	}
-	listOfBytes = 0;
+	byteMode = 0;
 	showMessage(&errors[expressionError]);
 	return 0;
 }
@@ -464,8 +464,8 @@ int far pascal typeNamed(register char *text)
 {
 	register int type;
 
-	nextOwnType = firstTypes;
-	textAt = text;
+	nextOwnType = typesOfLeft;
+	exprText = text;
 	expressionError = NO_ERROR;
 	switch (language) {
 	case LANGUAGE_PASCAL:
@@ -480,7 +480,7 @@ int far pascal typeNamed(register char *text)
 	}
 	if (type == -1)
 		noteMistakeOnce(ERROR_NOT_FOUND);
-	if (tokenKind != TK_END)
+	if (currentKind != TK_END)
 		noteMistakeOnce(ERROR_EXTRA);
 	return tellError() ? type : 0;
 }

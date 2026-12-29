@@ -8,50 +8,50 @@ int far pascal moduleOfClass(register unsigned class)
 	moduleClass far *m;
 	register unsigned i;
 
-	for (i = 1, m = moduleRecordNumber(1); i <= debugMore.moduleClasses; i++,
-			m = tablesOnDisk ? moduleRecordNumber(i) : m + 1)
+	for (i = 1, m = moduleRecordNumber(1); i <= debugExtra.moduleClasses; i++,
+			m = tablesInFile ? moduleRecordNumber(i) : m + 1)
 		if (m->classes <= class && m->classes + m->classCount > class)
 			return i;
 	return 0;
 }
 
 /* a walk through an object comes to CLASS, or a parent's number with VIRTUAL_PARENT. Was that virtual parent visited
-   already? A new one is noted in virtualParents, and AT goes to it: the object has only a pointer there. When the walk has
+   already? A new one is noted in virtualList, and AT goes to it: the object has only a pointer there. When the walk has
    left the parents of the last one, it goes back behind that pointer */
 int far pascal visitInParent(register address *at, unsigned *offset, int class)
 {
 	int last;
 	virtualParent *p;
 
-	if ((last = listCount(virtualParents)) != 0) {
-		p = listItem(virtualParents, last);
+	if ((last = listCount(virtualList)) != 0) {
+		p = listItem(virtualList, last);
 		if (lacksParent(class, p->classes)) {
 			if (at) {
 				*at = p->at;
-				baseOffset = p->base;
+				offsetOfBase = p->base;
 				at->offset += 2;
-				*offset = at->offset - baseOffset;
+				*offset = at->offset - offsetOfBase;
 			}
 			disposeList(p->classes);
 			dispose(p);
-			virtualParents->count--;
+			virtualList->count--;
 		}
 	}
 	if (class & VIRTUAL_PARENT) {
 		class &= CLASS_NUMBER;
-		if (!findItem(parentsSeen, (void *)class)) {
-			addItem(parentsSeen, (void *)class);
+		if (!findItem(basesSeen, (void *)class)) {
+			addItem(basesSeen, (void *)class);
 			if (at) {
 				if ((p = newZeroed(sizeof(virtualParent))) != 0) {
 					p->at = *at;
-					p->base = baseOffset;
+					p->base = offsetOfBase;
 					p->class = class;
 					if (!symbolTable->units)
 						p->classes = allParents(class);
-					addItem(virtualParents, p);
+					addItem(virtualList, p);
 				}
-				if (baseOffset)
-					at->offset = baseOffset = readWord(at);
+				if (offsetOfBase)
+					at->offset = offsetOfBase = readWord(at);
 				else
 					at->offset = 0;
 				*offset = 0;
@@ -130,7 +130,7 @@ static int near pascal ownSize(int class, int start)
 					end = m->name;
 				break;
 			}
-			m = tablesOnDisk ? memberAt(++number) : m + 1;
+			m = tablesInFile ? memberAt(++number) : m + 1;
 			bits = m->bits;
 		}
 	}
@@ -167,7 +167,7 @@ static int near pascal walkTo(list *l, int class, int isAccepted, register unsig
 	c = getClassAt(class);
 	count = c->parentCount;
 	n = c->parents;
-	saved = baseOffset;
+	saved = offsetOfBase;
 	found = 0;
 	while (count-- && !found) {
 		p = getParentClassFromTable(n++);
@@ -175,12 +175,12 @@ static int near pascal walkTo(list *l, int class, int isAccepted, register unsig
 		if (!visitedAlreadyVirtualParent(at, offset, parent))
 			found = walkTo(l, parent & CLASS_NUMBER, isAccepted, offset, at);
 		if (count && !found) {
-			baseOffset += *offset;
+			offsetOfBase += *offset;
 			*offset = 0;
 		}
 	}
-	*offset += baseOffset - saved;
-	baseOffset = saved;
+	*offset += offsetOfBase - saved;
+	offsetOfBase = saved;
 	if (!found && !visitedAlreadyVirtualParent(at, offset, class)) {
 		found = class == isAccepted;
 		if (!found)
@@ -224,13 +224,13 @@ int far offsetOfParent(int parent, int type, address *at)
 		own = allParents((int)listItem(l, n));
 		n += listCount(own) - 1;
 		disposeList(own);
-		parentsSeen = newList(0);
-		virtualParents = newList(0);
-		if (virtualParents && parentsSeen) {
-			baseOffset = 0;
+		basesSeen = newList(0);
+		virtualList = newList(0);
+		if (virtualList && basesSeen) {
+			offsetOfBase = 0;
 			walkTo(l, class, (int)listItem(l, n), (unsigned *)&offset, &where);
-			disposeList(parentsSeen);
-			disposeListAndItems(virtualParents);
+			disposeList(basesSeen);
+			disposeListAndItems(virtualList);
 		}
 	}
 	disposeList(l);

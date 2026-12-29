@@ -303,9 +303,9 @@ int far toggleBreakpointAtCursor(void)
 	address at;
 	register int kind;
 
-	if (currentWindow)
-		if (((kind = currentWindow->kind) == W_MODULE || kind == W_CPU) && scopeOfNames(&at)
-		|| kind == W_VARIABLES && hasFunctionLine(currentWindow, &at)) {
+	if (frontWindow)
+		if (((kind = frontWindow->kind) == W_MODULE || kind == W_CPU) && scopeOfNames(&at)
+		|| kind == W_VARIABLES && hasFunctionLine(frontWindow, &at)) {
 			toggleBreakpoint(&at);
 			showBreakpoints();
 			return 1;
@@ -395,9 +395,9 @@ int far openAnotherModuleWindow(void)
 
 void far closeCurrentWindow(void)
 {
-	if (currentWindow) {
-		leaveTiling(currentWindow);
-		if (currentWindow->kind == W_INSPECTOR || currentWindow->kind == W_CLASS) {
+	if (frontWindow) {
+		leaveTiling(frontWindow);
+		if (frontWindow->kind == W_INSPECTOR || frontWindow->kind == W_CLASS) {
 			removeInspectors();
 			closeClassWindows();
 		} else
@@ -466,7 +466,7 @@ void far showACpu(register window *w)
 	if (w)
 		switch (w->kind) {
 		case W_BREAKPOINTS:
-			if (addressOfCurrentEntry(currentWindow, &at))
+			if (addressOfCurrentEntry(frontWindow, &at))
 				code = at;
 			break;
 		case W_MODULE:
@@ -532,7 +532,7 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 	register char *text;
 	register breakpoint *b;
 
-	proposal = wordAtCursor(currentWindow, 1);
+	proposal = wordAtCursor(frontWindow, 1);
 	text = editWithHistory(&headings[title], history, proposal);
 	dispose(proposal);
 	if (text) {
@@ -723,15 +723,15 @@ void far loadNewTable(char *name, char tell)
 	register int message = 0;
 	register int result;
 
-	wasExe = isExe;
+	wasExe = exeProgram;
 	result = loadTheTable(name);
-	isExe = wasExe;
+	exeProgram = wasExe;
 	switch (result) {
 	case ST_LOADED:
 		if (isWindows())
 			fetchSelectors(name);
 		else
-			shiftSymbols(currentPsp + (isExe ? PSP_PARAGRAPHS : 0));
+			shiftSymbols(pspNow + (exeProgram ? PSP_PARAGRAPHS : 0));
 		break;
 	case ST_WRONG_LINKER:
 		message = WRONG_LINKER;
@@ -750,7 +750,7 @@ void far loadNewTable(char *name, char tell)
 		break;
 	}
 	forgetLastFound();
-	placeOf(&programAt, &currentPlace);
+	placeOf(&programAt, &programPlace);
 	forgetSourceFile();
 	modulesLoaded(result != 0);
 	afterNewSymbolTable();

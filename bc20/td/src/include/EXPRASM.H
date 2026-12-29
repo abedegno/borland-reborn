@@ -8,7 +8,7 @@
 
 #include "EXPR.H"
 
-/* tokenOperator for a keyword of the assembler. The first ones are ST_ */
+/* operatorOfToken for a keyword of the assembler. The first ones are ST_ */
 #define AK_ST		0		/* a register of the coprocessor */
 #define AK_BYTE		1
 #define AK_WORD		2
@@ -32,7 +32,7 @@ char far parseInstructionOperand(void);		/* the operand of an instruction, from 
 						   tree. Names are looked up at *dollarAt */
 void far pascal adaptAsmValue(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
 tokenReader far assemblerTokenReader(void);	/* scanAssemblerToken() */
-int far typeInAssembler(void);			/* the type that is named at textAt, or UNKNOWN_TYPE */
+int far typeInAssembler(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
 
 extern char wantsAddress;		/* 97A0h: inside of a size, offset or seg: a name stands for its address */
 extern char inOperand;			/* 97A1h: of an instruction: there a size may stand before something without a type */

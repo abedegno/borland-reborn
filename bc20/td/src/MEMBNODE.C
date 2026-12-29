@@ -25,8 +25,8 @@ char far pascal derefPointer(register node *p, char number)
 {
 	followPointer(p);
 	number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, p->type, NO_NODE, number, 0);
-	nodes[number].flags &= ~NF_OWN;
-	nodes[number].flags |= NF_MEMORY;
+	nodeList[number].flags &= ~NF_OWN;
+	nodeList[number].flags |= NF_MEMORY;
 	return number;
 }
 
@@ -52,13 +52,13 @@ int far pascal addressOfMember(int member, address *to, register int *flags)
 	parserMark mark;
 
 	holdParserPlace(&mark);
-	readsScope = 1;
+	tokenIsScope = 1;
 	nextToken();
-	readsScope = 0;
-	if (tokenKind == TK_OPERATOR && (language == LANGUAGE_PASCAL && tokenOperator == OP_DOT || tokenOperator == OP_SCOPE)) {
+	tokenIsScope = 0;
+	if (currentKind == TK_OPERATOR && (language == LANGUAGE_PASCAL && operatorOfToken == OP_DOT || operatorOfToken == OP_SCOPE)) {
 		nextToken();
-		if (tokenKind == TK_NAME)
-			type = staticInClass(member, tokenText, (unsigned *)to);
+		if (currentKind == TK_NAME)
+			type = staticInClass(member, nameOfToken, (unsigned *)to);
 	}
 	if (type == 0) {
 		if (expressionError != ERROR_SILENT) {
@@ -76,8 +76,8 @@ int far pascal addressOfMember(int member, address *to, register int *flags)
    address (of the type CLASS_TYPE) is in the last node */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits)
 {
-	register int number = nodeCount - 1;
-	register node *p = &nodes[number];
+	register int number = treeSize - 1;
+	register node *p = &nodeList[number];
 	int new;
 	node room;
 
@@ -86,7 +86,7 @@ void far pascal memberNode(unsigned offset, int classType, int type, int scope, 
 		number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, typeNumbered(classType)->to, NO_NODE, number, 0);
 	takeSpaceBy(&room, typeKind(type));
 	new = useNextEntry(NK_OPERATOR, OP_DOT, type, number, NO_NODE, 0);
-	p = &nodes[new];
+	p = &nodeList[new];
 	p->v.at = room.v.at;
 	p->at.offset = offset;
 	p->at.segment = 0;
@@ -102,7 +102,7 @@ void far putStepNode(register int step)
 {
 	register node *p;
 
-	p = &nodes[*activeNode = useNextEntry(NK_OPERATOR, OP_THROUGH, 0, *activeNode, NO_NODE, 0)];
+	p = &nodeList[*activeNode = useNextEntry(NK_OPERATOR, OP_THROUGH, 0, *activeNode, NO_NODE, 0)];
 	p->v.i[0] = step;
 }
 
@@ -115,13 +115,13 @@ int far pascal memberName(int class, unsigned *offset, unsigned *mask, register 
 	parserMark mark;
 
 	holdParserPlace(&mark);
-	readsScope = 1;
+	tokenIsScope = 1;
 	nextToken();
-	readsScope = 0;
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_SCOPE) {
+	tokenIsScope = 0;
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_SCOPE) {
 		nextToken();
-		if (tokenKind == TK_NAME)
-			found = findClassMember(class, tokenText, offset, mask, bits);
+		if (currentKind == TK_NAME)
+			found = findClassMember(class, nameOfToken, offset, mask, bits);
 	}
 	if (found == 0) {
 		returnParser(&mark);

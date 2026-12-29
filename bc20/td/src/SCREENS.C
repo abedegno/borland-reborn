@@ -46,7 +46,7 @@ static int near pascal flipTo(videoState *from, register videoState *to)
 
 	cursor = &to->cursors[to->page];
 	BIOS_EQUIPMENT = BIOS_EQUIPMENT & ~EQ_DISPLAY | (to->colours == 0 ? EQ_MONO : EQ_COLOUR80);
-	waitForRetrace = !allowSnow && to->snow;
+	waitRetrace = !allowSnow && to->snow;
 	from->shape = getCursorShape();
 	readVideo(from);
 	modeSet = switchVideo(from, to);
@@ -71,10 +71,10 @@ int far pascal isWritable(register address *at)
 /* the member colours of the debugger's screen, but 1 for a CGA in a computer that may have a screen of one colour */
 int far ownColours(void)
 {
-	_CL = own.displayCode;
-	if (own.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20))
+	_CL = ourScreen.displayCode;
+	if (ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20))
 		return 1;
-	return own.colours;
+	return ourScreen.colours;
 }
 
 static void near pascal keepCursor(register videoState *v)
@@ -93,7 +93,7 @@ void far pascal windowsArea(register rectangle *r)
 /* fill the screen behind the windows, and draw the last line */
 void far clearDesktop(void)
 {
-	fillBuffer(own.cells, &largestScreen, CELLOF(colourSets->text | colourSets->background, desktopCharacter));
+	fillBuffer(ourScreen.cells, &largestScreen, CELLOF(colourSets->text | colourSets->background, desktopCharacter));
 	drawKeyLine();
 }
 
@@ -106,7 +106,7 @@ void far pascal takeScreen(register int save)
 		if (displayMode != DISPLAY_FLIP || !sameAdapter())
 			videoToOwn(save);
 		else
-			modeSet = flipTo(&program, &own);
+			modeSet = flipTo(&screenOfProgram, &ourScreen);
 	}
 	showScreen();
 	if (modeSet) {
@@ -119,69 +119,69 @@ void far showOwnScreen(void)
 {
 	register place *cursor;
 
-	cursor = &program.cursors[program.page];
-	keepCursor(&program);
+	cursor = &screenOfProgram.cursors[screenOfProgram.page];
+	keepCursor(&screenOfProgram);
 	redrawAll();
-	setCursor(program.page, cursor->row, cursor->column);
+	setCursor(screenOfProgram.page, cursor->row, cursor->column);
 	takeScreen(1);
 }
 
 void far showProgramScreen(void)
 {
-	keepCursor(&own);
+	keepCursor(&ourScreen);
 	if (screenSwapping) {
 		if (displayMode == DISPLAY_SWAP || displayMode == DISPLAY_TWO || !sameAdapter())
 			videoToProgram();
 		else
-			flipTo(&own, &program);
+			flipTo(&ourScreen, &screenOfProgram);
 	}
 }
 
 /* for the DOS shell and at the end: the state that the debugger found, with an empty screen */
 void far showStartScreen(void)
 {
-	unsigned char state = planeState;
+	unsigned char state = egaPlanes;
 	char mode = displayMode;
 	char swapping = screenSwapping;
-	register int adapter = own.adapter;
+	register int adapter = ourScreen.adapter;
 
-	planeState = planeState & 0xF0;
-	usePage(&started);
+	egaPlanes = egaPlanes & 0xF0;
+	usePage(&firstVideo);
 	displayMode = DISPLAY_SWAP;
 	screenSwapping = SWAP_ALWAYS;
-	if (started.adapter != own.adapter) {
-		restoreVideo(&program);
-		own.adapter = started.adapter;
+	if (firstVideo.adapter != ourScreen.adapter) {
+		restoreVideo(&screenOfProgram);
+		ourScreen.adapter = firstVideo.adapter;
 	}
-	program = started;
+	screenOfProgram = firstVideo;
 	showProgramScreen();
 	clearOnShell();
-	showPage(program.page);
-	setCursor(program.page, 0, 0);
-	setCursorShape(program.shape);
-	planeState = state;
+	showPage(screenOfProgram.page);
+	setCursor(screenOfProgram.page, 0, 0);
+	setCursorShape(screenOfProgram.shape);
+	egaPlanes = state;
 	displayMode = mode;
 	screenSwapping = swapping;
-	own.adapter = adapter;
+	ourScreen.adapter = adapter;
 }
 
 void far saveProgramScreen(void)
 {
 	if (displayMode == DISPLAY_SWAP)
-		fromScreen(program.cells, &ownScreen);
+		fromScreen(screenOfProgram.cells, &ownScreen);
 }
 
 void far saveOwnScreen(void)
 {
-	fromScreen(own.cells, &ownScreen);
+	fromScreen(ourScreen.cells, &ownScreen);
 }
 
 void far clearOwnScreen(void)
 {
-	if (own.cells) {
+	if (ourScreen.cells) {
 		showCursor();
 		placeCursor(&origin);
-		fillBuffer(own.cells, &largestScreen, GREY_BLANK);
+		fillBuffer(ourScreen.cells, &largestScreen, GREY_BLANK);
 		showScreen();
 	}
 }
@@ -189,40 +189,40 @@ void far clearOwnScreen(void)
 /* out of sight, below the last line */
 void far parkCursor(void)
 {
-	setCursor(own.page, ownScreen.bottom + 1, 0);
+	setCursor(ourScreen.page, ownScreen.bottom + 1, 0);
 }
 
 void far pascal moveCursor(register place *p)
 {
-	setCursor(own.page, p->row, p->column);
+	setCursor(ourScreen.page, p->row, p->column);
 }
 
 void far pascal readCursor(register place *p)
 {
 	int at;
 
-	at = getCursor(own.page);
+	at = getCursor(ourScreen.page);
 	WHOLE(*p) = at;
 }
 
 void far maskKeyboard(void)
 {
-	if (!keyboardMasked) {
-		keyboardMasked = 1;
+	if (!keysMasked) {
+		keysMasked = 1;
 		outportb(PIC_MASK, inportb(PIC_MASK) | IRQ0_1);
 	}
 }
 
 void far unmaskKeyboard(void)
 {
-	keyboardMasked = 0;
+	keysMasked = 0;
 	outportb(PIC_MASK, inportb(PIC_MASK) & ~IRQ0_1);
 }
 
 /* CELLS into the buffer, not on the screen */
 void far pascal drawPart(int far *cells, register rectangle *r)
 {
-	copyPart(own.cells, &ownScreen, cells, r);
+	copyPart(ourScreen.cells, &ownScreen, cells, r);
 }
 
 /* the screen without the menu line and the last one, out of the buffer. Nothing calls it */
@@ -231,12 +231,12 @@ void far showWindowsArea(void)
 	rectangle r;
 
 	windowsArea(&r);
-	toScreen(own.cells + COLUMNS, &r);
+	toScreen(ourScreen.cells + COLUMNS, &r);
 }
 
 void far showScreen(void)
 {
-	toScreen(own.cells, &ownScreen);
+	toScreen(ourScreen.cells, &ownScreen);
 }
 
 /* for findWindow(), which goes on because of the 0 */
@@ -250,33 +250,33 @@ static int far unzoom(register window *w, void *context)
 void far setLines(register int small)
 {
 	int menus = menusOpen;
-	int page = own.page;
+	int page = ourScreen.page;
 
 	if (!mouseHidden) {
 		hidePointer();
 		mouseHidden++;
 	}
 	menusOpen = 0;
-	own.realMode |= NO_CLEAR;
-	changeMode(&own, &own);
-	own.page = page;
-	showPage(own.page);
-	readVideo(&own);
+	ourScreen.realMode |= NO_CLEAR;
+	changeMode(&ourScreen, &ourScreen);
+	ourScreen.page = page;
+	showPage(ourScreen.page);
+	readVideo(&ourScreen);
 	if (small)
-		own.cursorShape = own.shape = SMALL_CURSOR;
-	else if (own.mode == MONO_MODE)
-		own.cursorShape = own.shape = MONO_CURSOR;
+		ourScreen.cursorShape = ourScreen.shape = SMALL_CURSOR;
+	else if (ourScreen.mode == MONO_MODE)
+		ourScreen.cursorShape = ourScreen.shape = MONO_CURSOR;
 	else
-		own.cursorShape = own.shape = COLOUR_CURSOR;
-	setCursorShape(own.cursorShape);
-	ownScreen.bottom = own.lastRow;
-	usePage(&own);
+		ourScreen.cursorShape = ourScreen.shape = COLOUR_CURSOR;
+	setCursorShape(ourScreen.cursorShape);
+	ownScreen.bottom = ourScreen.lastRow;
+	usePage(&ourScreen);
 	findWindow(unzoom, 0);
 	redraw = 1;
 	drawMenuLine();
 	showScreen();
-	if (currentWindow)
-		markLine(currentWindow, PM_SHOW);
+	if (frontWindow)
+		markLine(frontWindow, PM_SHOW);
 	menusOpen = menus;
 	drawState();
 	setMouseLimits();
@@ -287,7 +287,7 @@ void far setFewLines(void)
 {
 	resizing = 1;
 	ownScreen.bottom = ROWS - 1;
-	own.rows = heightOf(&ownScreen);
+	ourScreen.rows = heightOf(&ownScreen);
 	setLines(0);
 	resizeWatches(&ownScreen);
 	fitAllWindows();
@@ -305,7 +305,7 @@ int far setManyLines(void)
 	if (canBeTall()) {
 		resizing = 1;
 		ownScreen.bottom = largestScreen.bottom;
-		own.rows = heightOf(&ownScreen);
+		ourScreen.rows = heightOf(&ownScreen);
 		setLines(1);
 		resizeWatches(&ownScreen);
 		resizing = 0;

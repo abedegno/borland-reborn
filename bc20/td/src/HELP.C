@@ -33,33 +33,33 @@ typedef struct {
 } visit;
 #define VISITS		20
 
-extern visit visits[VISITS];		/* 9D54h */
-extern char selectedLink;		/* 9D90h: from 1 on; 0 when the topic has none */
-extern char visitCount;			/* 9D91h */
-extern char lastVisit;			/* 9D92h: the last entry that was filled when we went back */
-extern char pageButtons;		/* 9D93h: PB_ */
+extern visit trailTopics[VISITS];		/* 9D54h */
+extern char markedLinkNumber;		/* 9D90h: from 1 on; 0 when the topic has none */
+extern char trailLength;			/* 9D91h */
+extern char endOfHistory;			/* 9D92h: the last entry that was filled when we went back */
+extern char pageButtonsShown;		/* 9D93h: PB_ */
 #define PB_PREVIOUS	1
 #define PB_NEXT		2
-extern char onLink;		/* 9D94h: the mouse was on a link */
-extern int firstTopic;			/* 9D96h: the one with which the window was opened */
+extern char mouseOnLink;		/* 9D94h: the mouse was on a link */
+extern int topicBefore;			/* 9D96h: the one with which the window was opened */
 extern list *links;			/* 9D98h: of helpLink */
 extern int shownLink;			/* 9D9Ah: the one that has the other colour now, or -1 */
 extern window *helpWindow;		/* 9D9Eh */
-extern int nextPage;			/* 9DA0h: a topic, or 0 */
-extern char textByte;			/* 9DA2h: the byte whose second half comes next */
+extern int restOfTopic;			/* 9DA0h: a topic, or 0 */
+extern char packedByte;			/* 9DA2h: the byte whose second half comes next */
 
 extern struct hints helpHints;		/* 5DE6h */
 extern char atByte;			/* 5DF3h: the next half is the first of a byte */
 extern char frequentLetters[];		/* 5DF4h: "etroinaslch " and others, from number 1 on */
 #define pushedBack	frequentLetters[0]	/* a character to read again, or -1 */
-extern int carriedLink;			/* 5E01h: the text in carriedText is a link to this topic */
+extern int carriedLink;			/* 5E01h: the text in brokenEnd is a link to this topic */
 extern char *buttonTexts[2];		/* 5E03h: "PgUp", "PgDn" */
-extern char buttonWidths[3];		/* 5E07h: for each value of pageButtons */
+extern char buttonWidths[3];		/* 5E07h: for each value of pageButtonsShown */
 extern windowType helpType;		/* 5E0Ah */
 extern paneType helpPane;		/* 5E20h */
 
-extern char halfByte;			/* 9D20h */
-extern char carriedText[];		/* 9D21h: the end of a line that was too long, for the next one */
+extern char keptHalfByte;			/* 9D20h */
+extern char brokenEnd[];		/* 9D21h: the end of a line that was too long, for the next one */
 
 /* ---- the topics that were shown */
 
@@ -69,16 +69,16 @@ static void near pascal rememberTopic(register int topic)
 	register visit *v;
 
 	if (helpNumber != topic) {
-		if (visitCount < VISITS) {
-			lastVisit = visitCount;
-			v = &visits[visitCount++];
+		if (trailLength < VISITS) {
+			endOfHistory = trailLength;
+			v = &trailTopics[trailLength++];
 		} else {
-			movmem(&visits[1], &visits[0], (VISITS - 1) * sizeof(visit));
-			v = &visits[VISITS - 1];
-			v->link = selectedLink;
+			movmem(&trailTopics[1], &trailTopics[0], (VISITS - 1) * sizeof(visit));
+			v = &trailTopics[VISITS - 1];
+			v->link = markedLinkNumber;
 		}
 		v->topic = helpNumber;
-		v->link = selectedLink;
+		v->link = markedLinkNumber;
 		helpNumber = topic;
 	}
 }
@@ -87,15 +87,15 @@ static void near previousTopic(void)
 {
 	register visit *v;
 
-	if (visitCount) {
-		if (visitCount > lastVisit && lastVisit < VISITS - 1) {
-			(v = &visits[lastVisit = visitCount])->topic = helpNumber;
-			v->link = selectedLink;
+	if (trailLength) {
+		if (trailLength > endOfHistory && endOfHistory < VISITS - 1) {
+			(v = &trailTopics[endOfHistory = trailLength])->topic = helpNumber;
+			v->link = markedLinkNumber;
 		}
-		helpNumber = (v = &visits[--visitCount])->topic;
-		selectedLink = v->link;
+		helpNumber = (v = &trailTopics[--trailLength])->topic;
+		markedLinkNumber = v->link;
 	} else
-		selectedLink = 0;
+		markedLinkNumber = 0;
 }
 
 /* ---- links */
@@ -119,19 +119,19 @@ static void near pascal addLink(int topic, int column, int row, register int len
 		l->length = length;
 		addItem(links, l);
 	}
-	if (!selectedLink)
-		selectedLink = 1;
+	if (!markedLinkNumber)
+		markedLinkNumber = 1;
 }
 
 /* for forEach(): is AT, a place in the window, on the link? */
 int far linkClicked(register helpLink *l, register place *at, register int number)
 {
 	if (l->at.row - 1 == at->row && l->at.column <= at->column + 1 && l->at.column + l->length > at->column) {
-		selectedLink = number;
-		onLink = 1;
+		markedLinkNumber = number;
+		mouseOnLink = 1;
 		return 0;
 	}
-	onLink = 0;
+	mouseOnLink = 0;
 	return 1;
 }
 
@@ -141,11 +141,11 @@ static char near nextHalf(void)
 {
 	if (atByte) {
 		atByte = 0;
-		textByte = nextByteFromFile(helpFile);
-		return textByte & 0xF;
+		packedByte = nextByteFromFile(helpFile);
+		return packedByte & 0xF;
 	}
 	atByte = 1;
-	return textByte >> 4 & 0xF;
+	return packedByte >> 4 & 0xF;
 }
 
 static void near pascal readAgain(register char c)
@@ -161,19 +161,19 @@ static char near nextCharacter(void)
 		pushedBack = -1;
 		return c;
 	}
-	if ((halfByte = nextHalf()) == 15) {
-		halfByte = nextHalf();
-		return halfByte |= nextHalf() << 4;
+	if ((keptHalfByte = nextHalf()) == 15) {
+		keptHalfByte = nextHalf();
+		return keptHalfByte |= nextHalf() << 4;
 	}
-	if (halfByte == 0)
+	if (keptHalfByte == 0)
 		return nextCharacter();
-	return frequentLetters[halfByte];
+	return frequentLetters[keptHalfByte];
 }
 
 /* read the next line of the topic into LINE, and make its links; 0 at the end. A line that is too long is broken at a blank */
 static int near pascal readHelpLine(register char *line, int row)
 {
-	char *s = carriedText;
+	char *s = brokenEnd;
 	int c;
 	int length;
 	int topic;
@@ -186,7 +186,7 @@ static int near pascal readHelpLine(register char *line, int row)
 		addLink(carriedLink, 2, row + 1, n - 2);
 		carriedLink = 0;
 	}
-	carriedText[0] = 0;
+	brokenEnd[0] = 0;
 	for (;;) {
 		switch (c = nextCharacter()) {
 		case -1:
@@ -223,7 +223,7 @@ static int near pascal readHelpLine(register char *line, int row)
 				readAgain(c);
 				if (n > most) {
 					line[n] = 0;
-					strcpy(carriedText, s);
+					strcpy(brokenEnd, s);
 					*s = 0;
 					carriedLink = topic;
 					return 1;
@@ -241,7 +241,7 @@ static int near pascal readHelpLine(register char *line, int row)
 			line[n] = 0;
 			while ((c = line[--n]) != ' ')
 				;
-			strcpy(carriedText, line + n + 1);
+			strcpy(brokenEnd, line + n + 1);
 			break;
 		}
 	}
@@ -292,7 +292,7 @@ static void near pascal otherLine(int up)
 
 	bestRow = -1;
 	bestColumn = -1;
-	if (!selectedLink || links->count == 1) {
+	if (!markedLinkNumber || links->count == 1) {
 		shortBeep();
 		return;
 	}
@@ -304,21 +304,21 @@ static void near pascal otherLine(int up)
 		start = 1;
 	}
 	best = start;
-	column = (l = listItem(links, selectedLink))->at.column;
-	row = (l = listItem(links, selectedLink))->at.row;
+	column = (l = listItem(links, markedLinkNumber))->at.column;
+	row = (l = listItem(links, markedLinkNumber))->at.row;
 	for (;;) {
-		if ((selectedLink -= up) == end) {
-			selectedLink = start;
+		if ((markedLinkNumber -= up) == end) {
+			markedLinkNumber = start;
 			if (!way)
 				way = up;
 			else if (way == up && bestRow == -1)
 				way = -way;
 			else {
-				selectedLink = best;
+				markedLinkNumber = best;
 				return;
 			}
 		}
-		l = listItem(links, selectedLink);
+		l = listItem(links, markedLinkNumber);
 		if (!way) {
 			if (l->at.column == column)
 				return;
@@ -330,7 +330,7 @@ static void near pascal otherLine(int up)
 					|| way * l->at.row == way * bestRow && way * l->at.column < way * bestColumn))) {
 			bestColumn = l->at.column;
 			bestRow = l->at.row;
-			best = selectedLink;
+			best = markedLinkNumber;
 		}
 	}
 }
@@ -342,7 +342,7 @@ static long near topicPosition(void)
 
 	for (n = 0; n < helpNumber; n++)
 		at += topicLengths[n];
-	return at + topicCount * 2 + 2;
+	return at + subjectCount * 2 + 2;
 }
 
 static void near helpBeep(void)
@@ -352,11 +352,11 @@ static void near helpBeep(void)
 
 static void near pascal findButtons(register char *to)
 {
-	if (visitCount)
+	if (trailLength)
 		*to = PB_PREVIOUS;
 	else
 		*to = 0;
-	if (nextPage)
+	if (restOfTopic)
 		*to += PB_NEXT;
 }
 
@@ -378,7 +378,7 @@ static int near pascal showTopic(register window *w)
 	w->attribute = w->colours->text | w->colours->background;
 	clearInside(w);
 	seekPosition(helpFile, topicPosition(), 0);
-	nextPage = readIntegerFromFile(helpFile);
+	restOfTopic = readIntegerFromFile(helpFile);
 	for (line = 0; line < LINES_SHOWN; line++) {
 		if (!readHelpLine(text, line))
 			break;
@@ -387,15 +387,15 @@ static int near pascal showTopic(register window *w)
 	}
 	w->attribute = w->colours->frame | w->colours->background;
 	fillLine(w, LINES_SHOWN, 0xCD);
-	findButtons(&pageButtons);
-	if (pageButtons) {
-		register int n = pageButtons - 1;
+	findButtons(&pageButtonsShown);
+	if (pageButtonsShown) {
+		register int n = pageButtonsShown - 1;
 
 		w->attribute = w->colours->symbol | w->colours->background;
 		at.column = insideWidth(w) - buttonWidths[n] - 1;
 		at.row = LINES_SHOWN;
 		putText(w, &at, buttonTexts[n % 2]);
-		if (pageButtons == PB_PREVIOUS + PB_NEXT) {
+		if (pageButtonsShown == PB_PREVIOUS + PB_NEXT) {
 			at.column += 5;
 			putText(w, &at, buttonTexts[1]);
 			at.column--;
@@ -411,17 +411,17 @@ static void far goToTopic(register int topic)
 {
 	rememberTopic(topic);
 	shownLink = -1;
-	selectedLink = 0;
+	markedLinkNumber = 0;
 	while (!showTopic(helpWindow))
 		previousTopic();
 }
 
 static void near pascal showSelected(register window *w)
 {
-	if (selectedLink != shownLink) {
-		showLinks(w, selectedLink);
+	if (markedLinkNumber != shownLink) {
+		showLinks(w, markedLinkNumber);
 		showWindow(w);
-		shownLink = selectedLink;
+		shownLink = markedLinkNumber;
 	}
 }
 
@@ -435,14 +435,14 @@ int far helpButtons(window *w, int key)
 	int page = 0;
 
 	e = lastMouseEvent();
-	if (pageButtons == 0 || !(key & K_MOUSE) || key & 0)	/* match: a mask that is 0 */
+	if (pageButtonsShown == 0 || !(key & K_MOUSE) || key & 0)	/* match: a mask that is 0 */
 		return 0;
 	waitForRelease();
 	e = lastMouseEvent();
 	FIRST(&r) = LAST(&r) = LAST(&w->frame) - 1;
-	r.left -= pageButtons == PB_PREVIOUS + PB_NEXT ? 9 : 4;
+	r.left -= pageButtonsShown == PB_PREVIOUS + PB_NEXT ? 9 : 4;
 	if (isInside(&r, &e->at) && e->changed & 4)
-		switch (pageButtons) {
+		switch (pageButtonsShown) {
 		case PB_PREVIOUS:
 			page = K_PGUP;
 			break;
@@ -478,11 +478,11 @@ int far helpKey(register window *w, int key)
 	} else
 		switch (key) {
 		case K_LEFT:
-			if (selectedLink) {
-				if (selectedLink > 1)
-					selectedLink--;
+			if (markedLinkNumber) {
+				if (markedLinkNumber > 1)
+					markedLinkNumber--;
 				else
-					selectedLink = links->count;
+					markedLinkNumber = links->count;
 			} else
 				shortBeep();
 			break;
@@ -490,11 +490,11 @@ int far helpKey(register window *w, int key)
 			otherLine(1);
 			break;
 		case K_RIGHT:
-			if (selectedLink) {
-				if (selectedLink < links->count)
-					selectedLink++;
+			if (markedLinkNumber) {
+				if (markedLinkNumber < links->count)
+					markedLinkNumber++;
 				else
-					selectedLink = 1;
+					markedLinkNumber = 1;
 			} else
 				shortBeep();
 			break;
@@ -502,14 +502,14 @@ int far helpKey(register window *w, int key)
 			otherLine(-1);
 			break;
 		case K_HOME:
-			if (selectedLink)
-				selectedLink = 1;
+			if (markedLinkNumber)
+				markedLinkNumber = 1;
 			else
 				shortBeep();
 			break;
 		case K_END:
-			if (selectedLink)
-				selectedLink = links->count;
+			if (markedLinkNumber)
+				markedLinkNumber = links->count;
 			else
 				shortBeep();
 			break;
@@ -519,23 +519,23 @@ int far helpKey(register window *w, int key)
 			showTopic(w);
 			break;
 		case K_PGDN:
-			if (nextPage)
-				goToTopic(nextPage);
+			if (restOfTopic)
+				goToTopic(restOfTopic);
 			else
 				shortBeep();
 			break;
 		case K_CTRL_PGUP:
 			shownLink = -1;
-			helpNumber = firstTopic;
-			visitCount = lastVisit = selectedLink = 0;
+			helpNumber = topicBefore;
+			trailLength = endOfHistory = markedLinkNumber = 0;
 			showTopic(w);
 			break;
 		case K_CLICK:
-			if (!onLink)
+			if (!mouseOnLink)
 				break;
 		case K_ENTER:
-			if (selectedLink)
-				goToTopic(((helpLink *)listItem(links, selectedLink))->topic);
+			if (markedLinkNumber)
+				goToTopic(((helpLink *)listItem(links, markedLinkNumber))->topic);
 			else
 				shortBeep();
 			break;
@@ -561,21 +561,21 @@ void far pascal showHelp(register int back)
 	if (helpLoaded == -1)
 		openHelpFile();
 	if (helpLoaded == -1) {
-		if (!helpShows) {
-			helpShows = 1;
+		if (!helpActive) {
+			helpActive = 1;
 			redrawOrShow();
 			showMessage(&messages[NO_HELP_FILE], helpFileName);
-			helpShows = 0;
+			helpActive = 0;
 		}
-	} else if (helpShows) {			/* F1 in the Help window: the index */
+	} else if (helpActive) {			/* F1 in the Help window: the index */
 		if (back)
 			previousTopic();
 		else {
 			rememberTopic(1);
-			selectedLink = 0;
+			markedLinkNumber = 0;
 		}
 		showTopic(helpWindow);
-		showLinks(helpWindow, selectedLink);
+		showLinks(helpWindow, markedLinkNumber);
 		showWindow(helpWindow);
 	} else {
 		redrawOrShow();
@@ -584,7 +584,7 @@ void far pascal showHelp(register int back)
 		else {
 			centreRectangle(&r, 50, 15);
 			if ((helpWindow = buildWindow(&r, &helpType)) != 0) {
-				helpShows = 1;
+				helpActive = 1;
 				getPlace(&oldPlace);
 				hadCursor = hideCursor();
 				oldDialog = dialogWindow;
@@ -594,11 +594,11 @@ void far pascal showHelp(register int back)
 				addCloseBox(helpWindow);
 				addPane(helpWindow, 0, 0, &helpPane);
 				showWindow(helpWindow);
-				firstTopic = helpNumber;
+				topicBefore = helpNumber;
 				if (back)
 					previousTopic();
 				else
-					visitCount = lastVisit = selectedLink = 0;
+					trailLength = endOfHistory = markedLinkNumber = 0;
 				if (!showTopic(helpWindow))
 					disposeWindow(helpWindow);
 				else {
@@ -607,7 +607,7 @@ void far pascal showHelp(register int back)
 						showSelected(helpWindow);
 					while (helpKey(helpWindow, key = waitPaneKey(helpWindow)));
 					rememberTopic(-1);
-					helpNumber = firstTopic;
+					helpNumber = topicBefore;
 					forgetLinks();
 					disposeWindow(helpWindow);
 					setHints(oldHints);
@@ -615,7 +615,7 @@ void far pascal showHelp(register int back)
 					setCursorShown(hadCursor);
 				}
 				dialogWindow = oldDialog;
-				helpShows = 0;
+				helpActive = 0;
 			}
 		}
 	}

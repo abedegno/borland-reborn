@@ -11,7 +11,7 @@ void far pascal evaluateNode(char number)
 
 	if (number == NO_NODE || expressionError != NO_ERROR)
 		return;
-	p = &nodes[number];
+	p = &nodeList[number];
 	flags = p->flags;
 	switch (p->kind) {
 	case NK_OPERAND:
@@ -29,7 +29,7 @@ void far pascal evaluateNode(char number)
 			if ((m->bits & 0x50) == 0x50)
 				p->flags |= NF_STATIC;
 			placeStaticMember(m, &p->at);
-			thisType = typeOfObject(&thisObject, p->v.i[0]);
+			currentClass = typeOfObject(&currentObject, p->v.i[0]);
 			flags &= ~NF_MEMBER;
 		}
 		if (flags & NF_BY_ADDRESS) {
@@ -43,7 +43,7 @@ void far pascal evaluateNode(char number)
 		evaluateNode(p->left);
 		if (p->left >= 0) {
 			if (p->right >= 0) {
-				conditionDepth++;
+				skipDepth++;
 				if (p->op == OP_LOGICAL_AND || p->op == OP_LOGICAL_OR)
 					logicalOperator(number);
 				else {
@@ -56,7 +56,7 @@ void far pascal evaluateNode(char number)
 					} else
 						applyTwoOperands(number);
 				}
-				conditionDepth--;
+				skipDepth--;
 			} else
 				postfixOperatorStep(number);
 		} else if (p->right >= 0) {
@@ -74,8 +74,8 @@ void far pascal evaluateNode(char number)
 		break;
 	case NK_RETYPE:
 		evaluateNode(p->right);
-		nodes[p->right].type = p->type;
-		*p = nodes[p->right];
+		nodeList[p->right].type = p->type;
+		*p = nodeList[p->right];
 		break;
 	case NK_CONDITION:
 		evaluateNode(p->left);
@@ -91,10 +91,10 @@ void far pascal evaluateNode(char number)
 /* works out the tree whose top is node NUMBER, with the ++ or -- that is done after it */
 void far pascal evaluateTree(char number)
 {
-	conditionDepth = pendingIncrement = 0;
+	skipDepth = postIncrement = 0;
 	evaluateNode(number);
-	if (pendingIncrement)
+	if (postIncrement)
 		finishPendingSteps();
 	if (language == LANGUAGE_ASM)
-		loadWordValue(&nodes[number]);
+		loadWordValue(&nodeList[number]);
 }

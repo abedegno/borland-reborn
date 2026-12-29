@@ -1,6 +1,9 @@
 /* EMS.H: expanded memory (EMS.C, seg005, and EMSERROR.C). Pages have 16 KB */
 #ifndef EMS_H
 #define EMS_H
+#ifdef PROFILER
+#include "OLDNAMES.H"
+#endif
 
 struct emsHandle {
 	int handle, pages;
@@ -11,7 +14,7 @@ extern char emsDevice[];		/* EMSERROR.C */
 extern char useEms;			/* the configuration allows it, and there is some */
 extern char symbolPages, symbolsInEms;	/* for the symbol table: ovr086 */
 extern int symbolsEms;
-extern char savedAreasInEms;		/* for what windows cover: seg012 */
+extern char savesInEms;		/* for what windows cover: seg012 */
 extern int historyInEms;			/* ovr108 */
 int far findEms(void);
 int far emsPagesInUse(void);

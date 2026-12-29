@@ -25,7 +25,7 @@ void far openHelpFile(void)
 
 	if ((helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY)) != 0) {
 		helpFile->flags |= RF_KEEP;
-		topicCount = readIntegerFromFile(helpFile);
+		subjectCount = readIntegerFromFile(helpFile);
 		for (n = 0; n < HELP_TOPICS; n++)
 			topicLengths[n] = readIntegerFromFile(helpFile);
 		helpLoaded = 1;
@@ -36,25 +36,25 @@ void far openHelpFile(void)
 void far startSavedAreas(void)
 {
 	if (monitorRuns)
-		blockSize = 0x7800;
+		areaSize = 0x7800;
 	else if (heightOf(&largestScreen) > MOST_ROWS)
-		blockSize = 0x5000;
+		areaSize = 0x5000;
 	else
-		blockSize = 0x3000;
-	if (emsForSavedAreas(blockPages = blockSize / PAGE + (blockSize % PAGE ? 1 : 0))) {
+		areaSize = 0x3000;
+	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
 		blockSegment = emsSegment;
 		blockStart = 0;
-	} else if ((*(void far **)&blockStart = farmalloc(blockSize)) == 0)
+	} else if ((*(void far **)&blockStart = farmalloc(areaSize)) == 0)
 		fatal(noMemoryText);
-	blockEnd = blockStart;
-	spareArea = takeArea(SPARE_CELLS);
-	reserve = newZeroed(RESERVE);
+	limitOfBlock = blockStart;
+	areaInReserve = takeArea(SPARE_CELLS);
+	keptInReserve = newZeroed(RESERVE);
 }
 
 void far startWindows(void)
 {
 	windows = newList(5);
-	currentWindow = 0;
+	frontWindow = 0;
 }
 
 void far checkNumberedCalls(void)

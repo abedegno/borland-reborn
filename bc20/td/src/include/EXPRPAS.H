@@ -4,7 +4,7 @@
 
 #include "EXPR.H"
 
-/* ---- tokenOperator for a TK_KEYWORD of Pascal: the names of types, and three more */
+/* ---- operatorOfToken for a TK_KEYWORD of Pascal: the names of types, and three more */
 #define PK_SHORTINT	0
 #define PK_BYTE		1
 #define PK_INTEGER	2
@@ -23,7 +23,7 @@
 #define PK_SIZEOF	0x0F
 
 /* ---- PASPARSE.C (ovr135) */
-int far pascalTypeNamed(void);			/* the type that is named at textAt, or UNKNOWN_TYPE */
+int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
 char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
 char far readPascalOperand(void);		/* a constant, a name, a function, a cast or an expression in brackets */

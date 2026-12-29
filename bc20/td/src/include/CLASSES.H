@@ -76,7 +76,7 @@ typedef struct {
 } overload;
 
 /* ---- how lookAmong() and findClassMember() look for a name */
-extern int searchMode;			/* 94C6h */
+extern int searchKind;			/* 94C6h */
 #define SEARCH_EXACT	0
 #define SEARCH_PREFIX	1		/* all whose names begin with it are added to matches */
 #define SEARCH_NUMBER	2		/* not a name, but the number of the member */
@@ -113,20 +113,20 @@ typedef struct {
 typedef struct {
 	int class;
 	address at;
-	unsigned base;			/* baseOffset then */
+	unsigned base;			/* offsetOfBase then */
 	list *classes;			/* it and its own parents, in C++ */
 } virtualParent;
 
 /* ---- classes (CLASSES.C, ovr114) */
-extern char memoryLeft;			/* 94B8h: 0 when a list had to stay incomplete */
-extern unsigned baseOffset;		/* 94BAh: where the part of the object for the parent begins that is looked at */
-extern list *virtualsSeen;		/* 94BCh: the names of the virtual functions that have a slot already */
-extern int listedClass;			/* 94BEh */
-extern list *parentsSeen;		/* 94C0h: the virtual parents that were visited */
-extern list *foundIn;			/* 94C2h: the classes that have the name */
-extern int thisOffset;			/* 94C4h: what a thunk adds to `this` before it jumps to the function */
+extern char memoryRemains;			/* 94B8h: 0 when a list had to stay incomplete */
+extern unsigned offsetOfBase;		/* 94BAh: where the part of the object for the parent begins that is looked at */
+extern list *knownVirtuals;		/* 94BCh: the names of the virtual functions that have a slot already */
+extern int classListed;			/* 94BEh */
+extern list *basesSeen;		/* 94C0h: the virtual parents that were visited */
+extern list *classesFound;			/* 94C2h: the classes that have the name */
+extern int selfOffset;			/* 94C4h: what a thunk adds to `this` before it jumps to the function */
 extern int namedClass;			/* 94CCh: for SEARCH_IN_CLASS */
-extern list *virtualParents;		/* 94D0h: a virtualParent for each of parentsSeen */
+extern list *virtualList;		/* 94D0h: a virtualParent for each of basesSeen */
 extern char showInherited;		/* 3824h: the members of parents belong to a class, too */
 
 scopeClass far * far pascal scopeClassesAtNumber(unsigned number);

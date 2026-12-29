@@ -1,6 +1,6 @@
 /* EXPRC.H: expressions of C and C++ (CPARSE.C, ovr133, and CTYPE.C, ovr134).
 
-   Each level of the grammar is a function that finds its first token in tokenKind, leaves the token behind it there, and
+   Each level of the grammar is a function that finds its first token in currentKind, leaves the token behind it there, and
    gives the number of its node. An error does not stop it at once: noteMistakeOnce() keeps the number of the message, and
    the loops look at expressionError. */
 #ifndef EXPRC_H
@@ -8,7 +8,7 @@
 
 #include "EXPR.H"
 
-/* tokenOperator for a keyword of C */
+/* operatorOfToken for a keyword of C */
 #define CK_CHAR		0
 #define CK_INT		1
 #define CK_SHORT	2
@@ -36,7 +36,7 @@ char far cOperand(void);			/* a constant, a name, a register or an expression in
 int far scanCToken(void);			/* the nextToken() of C. It also gives the TK_ */
 char far pascal parseC(char *text);		/* the top of the tree */
 tokenReader far cTokenReader(void);		/* scanCToken() */
-int far typeInC(void);				/* the type that is named at textAt, or -1 */
+int far typeInC(void);				/* the type that is named at exprText, or -1 */
 int far pascal integerTypeForSize(int size, int isUnsigned);	/* only bit 0 of the second one counts */
 
 /* ---- CTYPE.C (ovr134) */

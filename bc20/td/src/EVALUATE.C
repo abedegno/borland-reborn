@@ -14,7 +14,7 @@ void far pascal narrowReal(char number)
 	extended x;
 
 	if (expressionError == NO_ERROR) {
-		p = &nodes[number];
+		p = &nodeList[number];
 		x = p->v.real;
 		storeFrom(&x, &p->v, typeKind(p->type));
 	}
@@ -29,7 +29,7 @@ static node * near pascal evaluateHere(register char *text)
 	number = translateWholeTree(text);
 	evaluateTree(number);
 	narrowReal(number);
-	if ((p = &nodes[number])->type == 0) {
+	if ((p = &nodeList[number])->type == 0) {
 		if (keepAddress) {
 			useVoidPointer(p);
 			p->v.at = p->at;
@@ -42,16 +42,16 @@ static node * near pascal evaluateHere(register char *text)
 /* the frame of a function is looked for again */
 void far resetFrame(void)
 {
-	frameScope = 0;
-	frameBase = 0;
+	localsOfFrame = 0;
+	frameAddress = 0;
 }
 
 /* works out a tree that was kept: COUNT nodes from FROM on, the last one of them its top, and TYPE_COUNT types */
 void far pascal runCompiledExpression(register node *from, char count, register typeBuffer *types, char typeCount)
 {
-	movmem(from, nodes, count * sizeof(node));
-	movmem(types, firstTypes, typeCount * sizeof(typeBuffer));
-	nextOwnType = &firstTypes[typeCount];
+	movmem(from, nodeList, count * sizeof(node));
+	movmem(types, typesOfLeft, typeCount * sizeof(typeBuffer));
+	nextOwnType = &typesOfLeft[typeCount];
 	expressionError = NO_ERROR;
 	evaluateTree(count - 1);
 	narrowReal(count - 1);
@@ -85,7 +85,7 @@ void far pascal placeOfResult(address *at, int *type, register int *own, registe
 {
 	register node *p;
 
-	p = &nodes[nodeCount];
+	p = &nodeList[treeSize];
 	*type = p->type;
 	*at = p->at;
 	*own = p->flags & NF_OWN;
@@ -99,12 +99,12 @@ static int near pascal evaluateAt(char *text, address *context, register address
 
 	resetFrame();
 	if (context)
-		contextAt = *context;
+		evalAddress = *context;
 	else
-		contextAt = programAt;
-	noChanges = 1;
+		evalAddress = programAt;
+	changesForbidden = 1;
 	p = evaluateHere(text);
-	noChanges = 0;
+	changesForbidden = 0;
 	if (expressionError != NO_ERROR) {
 		if (report)
 			tellError();
@@ -143,23 +143,23 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 	int class, size;
 
 	resetFrame();
-	if (!scopeOfNames(&contextAt))
-		contextAt = programAt;
+	if (!scopeOfNames(&evalAddress))
+		evalAddress = programAt;
 	keepAddress = what;
 	p = evaluateHere(*text);
 	if (tellError()) {
 		class = getClassKind(p->type);
 		size = typeSize(p->type);
-		if (*textAt == ',')
-			textAt++;
-		*text = textAt;
+		if (*exprText == ',')
+			exprText++;
+		*text = exprText;
 		if (what) {
 			if (p->flags & NF_OWN && what == 2) {
 				*to = p->at;
 				*scope = p->scope + 2;
 				return size;
 			}
-			if (scope && frameBase)
+			if (scope && frameAddress)
 				*scope = 1;
 			if (p->flags & (NF_MEMORY | NF_REGISTER) && !(p->flags & NF_OWN) && !(p->flags & NF_UNKNOWN)) {
 				*to = p->at;
@@ -198,7 +198,7 @@ int far pascal testIsTrue(register node *from, char count, register typeBuffer *
 	runCompiledExpression(from, count, types, typeCount);
 	if (expressionError != NO_ERROR)
 		return 0;
-	return nodeTrueHere(&nodes[count - 1]);
+	return nodeTrueHere(&nodeList[count - 1]);
 }
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
@@ -208,12 +208,12 @@ char * far pascal askForValue(message far *title, list **history, int *type, add
 	register char *text;
 	unsigned mask;
 
-	if (!scopeOfNames(&contextAt))
-		contextAt = programAt;
-	text = askExpressionAt(currentWindow, title, history);
+	if (!scopeOfNames(&evalAddress))
+		evalAddress = programAt;
+	text = askExpressionAt(frontWindow, title, history);
 	if (text) {
 		everywhere = 0;
-		*where = evaluateAt(text, &contextAt, to, type, &mask, 1);
+		*where = evaluateAt(text, &evalAddress, to, type, &mask, 1);
 		everywhere = 1;
 		if (*where != AT_NOWHERE)
 			return text;

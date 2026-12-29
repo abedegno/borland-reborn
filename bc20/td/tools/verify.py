@@ -2,6 +2,9 @@
 the overlay, for a far call that the linker made near, and its entry in the overlay's stub. PARSER.C has such a call. They
 are one function when the entry in the program leads to that place, and then the name has the address of the entry.
 
+And with the switch -B the assembler writes the object, so the publics come in its order and not by the compiler's key. For
+such a source the order in the object itself is compared.
+
     ../../.venv/bin/python tools/verify.py src/FILE.C [--update] --config exhume.toml"""
 import os, runpy, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -33,6 +36,20 @@ def update(syms, pubs, problems, write=True):
     return theirs(syms, pubs, problems, write)
 
 
+by_name = V.stub_key
+
+
+def stub_key():
+    """the key for the order of the public names: with -B the place in the object, counted from its end as TLINK does"""
+    src = next(a for a in sys.argv[1:] if a.upper().endswith('.C'))
+    if '-B' not in (V.CFG.directives(src)[1] or '').split():
+        return by_name()
+    from fixups import fixups
+    names = list(fixups(open(V.CFG.obj(src), 'rb').read())['pubs'])[::-1]
+    return {n[1:] if n[:1] == '_' else n: k for k, n in enumerate(names)}.get
+
+
 V.update = update
+V.stub_key = stub_key
 if __name__ == '__main__':
     sys.exit(V.main())

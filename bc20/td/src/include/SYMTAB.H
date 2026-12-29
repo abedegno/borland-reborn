@@ -2,7 +2,7 @@
    (ovr087), DISKTAB.C (ovr119)
 
    A record is asked for by its number, which counts from 1; 0 means none. The tables may be in memory, in
-   expanded memory, or partly in the file (tablesOnDisk). In the last two cases the record that a function
+   expanded memory, or partly in the file (tablesInFile). In the last two cases the record that a function
    gives back stays only until the next one is asked for; holdPageOrMark() and switchToPage() go round code
    that must not disturb its caller's record. */
 #ifndef SYMTAB_H
@@ -135,7 +135,7 @@ typedef struct {			/* a type of the kind TID_MEMBER_FUNCTION: two records */
 } memberFunction;
 
 /* ---- where the tables are */
-typedef struct {			/* the symbols that lie in one segment, by address, while tablesOnDisk */
+typedef struct {			/* the symbols that lie in one segment, by address, while tablesInFile */
 	unsigned segment;
 	unsigned first;			/* the number of the first one in the whole index */
 	unsigned count;
@@ -175,7 +175,7 @@ typedef struct {
 	long unknownTable;		/* TPROF.EXE has 4 bytes more here; not known what for */
 #endif
 	unsigned far *modulesByName;
-	sortedSymbols far * far *moduleSymbols;		/* while tablesOnDisk as many segmentIndex pointers follow */
+	sortedSymbols far * far *moduleSymbols;		/* while tablesInFile as many segmentIndex pointers follow */
 	sortedSymbols far * far *unitSymbols;		/* the same */
 	unsigned globalCount;		/* in globalsByName; as many are in the index by address */
 	unsigned firstWithAddress;	/* the first global symbol that has an address */
@@ -210,15 +210,15 @@ typedef struct {
 typedef struct {
 	int position;			/* the field of symbolTables */
 	int size;			/* of a record */
-	char onDisk;			/* stays in the file while tablesOnDisk */
+	char onDisk;			/* stays in the file while tablesInFile */
 } tableKind;
 extern tableKind tableKinds[];
 
 extern symbolTables *symbolTable;	/* the current symbol table */
-extern debugHeader debugInfo;		/* its header */
-extern debugExtension debugMore;
-extern symbolTables tables;		/* 97FAh: symbolTable points to it */
-extern char tablesOnDisk;		/* symbols, lines, scopes, types, members and names stay in the file */
+extern debugHeader headerOfSymbols;		/* its header */
+extern debugExtension debugExtra;
+extern symbolTables tablesOfSymbols;		/* 97FAh: symbolTable points to it */
+extern char tablesInFile;		/* symbols, lines, scopes, types, members and names stay in the file */
 
 /* ---- pages of the tables in expanded memory (TABPAGES.C, ovr086; NUMBEROF.C, ovr087) */
 extern unsigned char currentPage;	/* the first of the four in the frame, or NO_PAGE */
@@ -241,7 +241,7 @@ int far pascal numberInFile(int table, long start, int size);
 int far saveMark(void);
 void far pascal restoreRecord(int mark);
 void far pascal forgetMark(int mark);
-extern int loadSegment;			/* where the program was loaded, while tablesOnDisk; otherwise 0 */
+extern int loadSegment;			/* where the program was loaded, while tablesInFile; otherwise 0 */
 
 #define PAGE_SIZE	0x4000		/* of expanded memory */
 #define AT(field)	((int)&((symbolTables *)0)->field)

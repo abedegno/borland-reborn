@@ -15,9 +15,9 @@ void far installKeyboardHook(void);		/* KEYHOOK.C */
 /* ---- recording what the program reads from the keyboard, and playing it back (seg016) */
 extern char recordsKeys;		/* keyboardHook() gives the program's keys to keyRead() */
 extern char playsKeys;			/* keyboardHook() takes the program's keys from playKey() */
-extern char inKeyHook;			/* the debugger itself is at work: do nothing */
-extern unsigned keyFunction;		/* AX when the program called INT 16h */
-extern unsigned keyAnswer;		/* and what the BIOS has answered */
+extern char inHook;			/* the debugger itself is at work: do nothing */
+extern unsigned biosRequest;		/* AX when the program called INT 16h */
+extern unsigned waitingAnswer;		/* and what the BIOS has answered */
 int far keyRead(void);
 int far playKey(void);
 void far flushKeysIfNeeded(void);	/* writes the buffer to the file when it is nearly full */

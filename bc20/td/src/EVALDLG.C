@@ -124,6 +124,6 @@ int far evaluateCommand(void)
 
 	sprintf(title, "Evaluate/modify (%s)", languageTitles[language]);
 	evaluateDialog.title = title;
-	runDialogBox(&evaluateDialog, (dialogHandler)evaluateDialogEvent, currentWindow);
+	runDialogBox(&evaluateDialog, (dialogHandler)evaluateDialogEvent, frontWindow);
 	return 0;
 }

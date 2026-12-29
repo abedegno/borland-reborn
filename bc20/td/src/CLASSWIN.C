@@ -136,21 +136,21 @@ int far inspectFunction(window *w)
 
 int far toggleInheritedShown(void)
 {
-	register classInspector *c = currentWindow->data;
+	register classInspector *c = frontWindow->data;
 
 	showInherited = c->inherited = 1 - c->inherited;
 	disposeMemberLists(c);
 	collectMembers(c);
 	showInherited = 1;
 	redraw = 1;
-	changeOfKind(currentWindow, W_CLASS);
+	changeOfKind(frontWindow, W_CLASS);
 	updateScreen(0);
 	return 1;
 }
 
 char * far inheritedSetting(void)
 {
-	return logPlaceTexts[((classInspector *)currentWindow->data)->inherited];
+	return logPlaceTexts[((classInspector *)frontWindow->data)->inherited];
 }
 
 void far closeClassWindows(void)
@@ -176,11 +176,11 @@ char * far dataMemberLine(int n, window *w)
 
 	m = listItem(c->data, n);
 	type = typeAndBitsOf(m->number, &bits);
-	nameBuffer[0] = 0;
+	spelledName[0] = 0;
 	if (m->class != c->class)
-		startClassPrefix(m->class, nameBuffer);
-	readableNameOfMemberInto(m->number, nameBuffer + strlen(nameBuffer));
-	typeText(type, scratch, nameBuffer, 78);
+		startClassPrefix(m->class, spelledName);
+	readableNameOfMemberInto(m->number, spelledName + strlen(spelledName));
+	typeText(type, scratch, spelledName, 78);
 	return scratch;
 }
 
@@ -201,15 +201,15 @@ char * far functionLineText(int n, window *w)
 
 	bits = 0;
 	m = listItem(c->functions, n);
-	nameBuffer[0] = scratch[0] = 0;
+	spelledName[0] = scratch[0] = 0;
 	if (m->class != c->class)
-		startClassPrefix(m->class, nameBuffer);
-	readableNameOfMemberInto(m->number, nameBuffer + strlen(nameBuffer));
+		startClassPrefix(m->class, spelledName);
+	readableNameOfMemberInto(m->number, spelledName + strlen(spelledName));
 	type = typeAndBitsOf(m->number, &bits);
 	keywords = keywordsKind(scratch, bits, type);
 	used = strlen(scratch);
 	if (!keywords || language != LANGUAGE_PASCAL)
-		typeText(type, scratch + used, nameBuffer, NAME_SIZE - used - 3);
+		typeText(type, scratch + used, spelledName, NAME_SIZE - used - 3);
 	return scratch;
 }
 

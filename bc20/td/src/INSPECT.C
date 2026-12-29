@@ -221,29 +221,29 @@ int far pascal scopeOfNames(register address *to)
 	window *w;
 	register int found = 0;
 
-	w = currentWindow;
+	w = frontWindow;
 	*to = programAt;
 	if (w)
-		switch (currentWindow->kind) {
+		switch (frontWindow->kind) {
 		case W_CPU:
-			found = instructionAddress(currentWindow, to);
+			found = instructionAddress(frontWindow, to);
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:
-			if ((found = codeAtCursor(currentWindow, to)) == 0)
+			if ((found = codeAtCursor(frontWindow, to)) == 0)
 				to->offset = to->segment = 0;
 			break;
 		case W_INSPECTOR:
-			found = placeOfInspector(currentWindow, to);
+			found = placeOfInspector(frontWindow, to);
 			break;
 		case W_VARIABLES:
-			found = scopeOfVariablesWindow(currentWindow, to);
+			found = scopeOfVariablesWindow(frontWindow, to);
 			break;
 		case W_STACK:
-			found = placeOfCall(currentWindow, to);
+			found = placeOfCall(frontWindow, to);
 			break;
 		case W_BREAKPOINTS:
-			found = addressOfCurrentEntry(currentWindow, to);
+			found = addressOfCurrentEntry(frontWindow, to);
 			break;
 		}
 	return found;
@@ -344,7 +344,7 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			}
 		if (i->again && isOwnType(type)) {
 			i->ownTypes = newZeroed(OWN_SIZE(type));
-			movmem(firstTypes, i->ownTypes, OWN_SIZE(type));
+			movmem(typesOfLeft, i->ownTypes, OWN_SIZE(type));
 		}
 		if ((i->parts = newFunctionPane((lineText)partLineAt, 0, (lineCounter)countPartLines, w)) == 0)
 			return noRoomForWindow(w);
@@ -536,7 +536,7 @@ static int near pascal inspectResult(register char *text)
 	int opened = 0;
 
 	if (text) {
-		opened = showInspectorWindow(&resultAddress, resultTypeNumber, text, resultIsWhere, !hasAsked, 0);
+		opened = showInspectorWindow(&resultAddress, resultTypeNumber, text, resultIsWhere, !askedOnce, 0);
 		dispose(text);
 	}
 	return opened;
@@ -560,7 +560,7 @@ int far pascal inspectExpression(register char *text)
 
 char * far getInspectedVariable(void)
 {
-	return askExpressionAt(currentWindow, &headings[ASK_VARIABLE], &inspectHistory);
+	return askExpressionAt(frontWindow, &headings[ASK_VARIABLE], &inspectHistory);
 }
 
 int far pascal assignSymbol(int number, register int module)
@@ -593,7 +593,7 @@ static void near pascal replaceWindow(register window *old)
 	if (old->flags & WF_ZOOMED)
 		fullOrNormal();
 	else {
-		frame = currentWindow->frame;
+		frame = frontWindow->frame;
 		if (heightOf(&frame) < heightOf(&old->frame)) {
 			frame.top = old->frame.top;
 			frame.bottom = old->frame.bottom;
@@ -602,7 +602,7 @@ static void near pascal replaceWindow(register window *old)
 			frame.left = old->frame.left;
 			frame.right = old->frame.right;
 		}
-		changeRectangle(currentWindow, &frame);
+		changeRectangle(frontWindow, &frame);
 	}
 }
 
@@ -616,7 +616,7 @@ int far newExpression(register window *w)
 		at.row--;
 		placeCursor(&at);
 		if (inspectResult(text)) {
-			replaceWindow(currentWindow);
+			replaceWindow(frontWindow);
 			disposeWindow(w);
 		}
 	}
@@ -646,7 +646,7 @@ int far descendThePart(register window *w)
 		partName(w, text, class);
 		opened = showInspectorWindow(&at, type, text, AT_MEMORY, i->parts->line == 1 && i->again, mask);
 		if (opened) {
-			replaceWindow(currentWindow);
+			replaceWindow(frontWindow);
 			disposeWindow(w);
 		}
 		i->where = saved;
@@ -677,7 +677,7 @@ int far changeType(register window *w)
 				forgetMembers(i);
 				if (isOwnType(type)) {
 					i->ownTypes = newZeroed(OWN_SIZE(type));
-					movmem(firstTypes, i->ownTypes, OWN_SIZE(type));
+					movmem(typesOfLeft, i->ownTypes, OWN_SIZE(type));
 				}
 				i->type = type;
 				i->again = 0;
@@ -797,21 +797,21 @@ int far hierarchyOfType(window *w)
 
 int far toggleInheritedMembers(void)
 {
-	register inspector *i = currentWindow->data;
+	register inspector *i = frontWindow->data;
 
 	showInherited = i->inherited = 1 - i->inherited;
 	forgetMembers(i);
 	collectLists(i);
 	showInherited = 1;
 	redraw = 1;
-	changeOfKind(currentWindow, W_INSPECTOR);
+	changeOfKind(frontWindow, W_INSPECTOR);
 	updateScreen(0);
 	return 1;
 }
 
 char * far parentsYesOrNo(void)
 {
-	return logPlaceTexts[((inspector *)currentWindow->data)->inherited];
+	return logPlaceTexts[((inspector *)frontWindow->data)->inherited];
 }
 
 /* ---- the panes */
@@ -891,7 +891,7 @@ void far showPartType(window *w, int what)
 		} else
 			type = i->type;
 		if (isOwnType(type) && i->ownTypes)
-			movmem(i->ownTypes, firstTypes, OWN_SIZE(type));
+			movmem(i->ownTypes, typesOfLeft, OWN_SIZE(type));
 		length = strlen(text);
 		if (!hasKeyword || language != LANGUAGE_PASCAL)
 			typeText(type, text + length, 0, 81 - length - 1);
@@ -998,7 +998,7 @@ void far showPartList(register window *w, int what)
 			i->lineCount = 0;
 		i->where = where;
 	} else if (isOwnType(i->type))		/* bug: ownTypes may be 0; then this copies from address 0 */
-		movmem(i->ownTypes, firstTypes, OWN_SIZE(i->type));
+		movmem(i->ownTypes, typesOfLeft, OWN_SIZE(i->type));
 	showList(w, i->parts, what);
 	showInherited = 1;
 }

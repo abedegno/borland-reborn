@@ -455,7 +455,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 		textOfObject(at, type, to);
 		break;
 	case TID_SPECIAL:
-		if (!at->segment && !at->offset && debugInfo.flags & DF_CPP) {
+		if (!at->segment && !at->offset && headerOfSymbols.flags & DF_CPP) {
 			strcpy(to, inlineText);
 			break;
 		}
@@ -557,7 +557,7 @@ int far pascal notInSegment(register unsigned number, segmentRecord far *s)
 
 static segmentRecord far * near pascal segmentOfScope(register int number)
 {
-	return findFirst((void *)number, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
+	return findFirst((void *)number, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 		(comparison)notInSegment);
 }
 
@@ -673,7 +673,7 @@ typeRecord far * far pascal followToPointer(address *at, register int *type, uns
 		*type = partOf(at, *type, 2, text, where, 0);
 		*where = AT_MEMORY;
 		if ((class = lookRecordType(*type, &next)) == TC_STRUCT && first <= 1) {
-			if (tablesOnDisk)
+			if (tablesInFile)
 				forgetMark(page);
 			t = next;
 		} else
@@ -836,7 +836,7 @@ void far pascal localsOfFunction(pairs *l, int number, register unsigned bp)
 			return;
 		if (count)
 			for (s = symbolEntryAt(block.symbols); count--;
-			     s = tablesOnDisk ? symbolEntryAt(block.symbols + block.symbolCount - count) : s + 1) {
+			     s = tablesInFile ? symbolEntryAt(block.symbols + block.symbolCount - count) : s + 1) {
 				value v;
 				char kind;
 				int flags = 0;

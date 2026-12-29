@@ -8,7 +8,7 @@
 
 static char driverName[] = "TDHDEBUG";
 static int driver = -1;			/* the open file */
-static hardwareReply driverStatus;	/* the answer to HC_STATUS */
+static hardwareReply replyOfDriver;	/* the answer to HC_STATUS */
 
 static int near pascal ask(register hardwareRequest *request, register hardwareReply *reply)
 {
@@ -28,8 +28,8 @@ void far pascal openHardwareDebugger(void far *whenItStops)
 		if (ask(&request, &reply) == HS_OK) {
 			hasHardware = 1;
 			request.command = HC_STATUS;
-			ask(&request, &driverStatus);
-			debugDriver = driverStatus.u.about.flagSegment;
+			ask(&request, &replyOfDriver);
+			debugDriver = replyOfDriver.u.about.flagSegment;
 		}
 	}
 }
@@ -121,5 +121,5 @@ void far closeDriver(void)
 
 int far hardwareCounts(void)
 {
-	return driverStatus.u.about.canCount;
+	return replyOfDriver.u.about.canCount;
 }

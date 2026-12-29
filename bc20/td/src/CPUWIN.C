@@ -71,7 +71,7 @@ typedef struct {
 	unsigned *value;
 } registerEntry;
 #define LONG_ONES	8		/* the first of registers386[] have 32 bits */
-#define VALUE(r)	(unsigned *)&programRegs.r
+#define VALUE(r)	(unsigned *)&regsOfDebuggee.r
 registerEntry registers86[13] = {
 	{ axText, VALUE(eax) }, { bxText, VALUE(ebx) }, { cxText, VALUE(ecx) }, { dxText, VALUE(edx) }, { siText, VALUE(esi) },
 	{ diText, VALUE(edi) }, { bpText, VALUE(ebp) }, { spText, VALUE(esp) }, { dsText, VALUE(ds) }, { esText, VALUE(es) },
@@ -1126,7 +1126,7 @@ void far redrawLinesOfMemory(register window *w, register memoryPane *p, int wha
 			prepareLineTexts(w, p, 0, height);
 		for (at.row = 0; at.row < height; at.row++)
 			drawMemoryLine(w, p, at.row);
-		if (w != currentWindow || redraw)
+		if (w != frontWindow || redraw)
 			redraw = 1;
 		else {
 			showLines(w);
@@ -1134,7 +1134,7 @@ void far redrawLinesOfMemory(register window *w, register memoryPane *p, int wha
 		}
 	} else {
 		d = CPU(w);
-		isCurrent = w == currentWindow;
+		isCurrent = w == frontWindow;
 		width = insideWidth(w);
 		widest = lastColumn(w, p, height);
 		isCode = &d->code == p;
@@ -1343,7 +1343,7 @@ int far pascal displayProgramInCpu(register window *w)
 		remakeCodeLine(d->programLine - 1, w);
 	}
 	shown = showCodeAt(w, &programCounter);
-	if (w == currentWindow)
+	if (w == frontWindow)
 		changePane(w, old);
 	else
 		w->pane = old;
@@ -1388,8 +1388,8 @@ int far alterSelectedFlag(register window *w)
 
 static void far showDataAs(int display)
 {
-	CPU(currentWindow)->display = display;
-	showDataPaneAgain(currentWindow);
+	CPU(frontWindow)->display = display;
+	showDataPaneAgain(frontWindow);
 }
 
 void far useByteFormat(void)
@@ -1933,7 +1933,7 @@ void far continueHere(register window *w)
 	if (historyExists)
 		clearHistory(1);
 	codeToStubSegment(&programAt);
-	placeOf(&programAt, &currentPlace);
+	placeOf(&programAt, &programPlace);
 	showBreakpoints();
 }
 
@@ -1958,21 +1958,21 @@ void far callerInCode(register window *w)
 
 int far alterMix(void)
 {
-	register cpuData *d = CPU(currentWindow);
+	register cpuData *d = CPU(frontWindow);
 
 	d->mixed = ++d->mixed % 3;
 	if (menuWindow)
 		toScreen(menuWindow->covered, &menuWindow->frame);
 	dropCodeLines(d);
 	uncover(menuWindow);
-	drawCodePaneAgain(currentWindow);
+	drawCodePaneAgain(frontWindow);
 	showNewWindow(menuWindow);
 	return 0;
 }
 
 char * far mixingSetting(void)
 {
-	return logPlaceTexts[CPU(currentWindow)->mixed];
+	return logPlaceTexts[CPU(frontWindow)->mixed];
 }
 
 int far showSourceOfCode(register window *w)
@@ -1992,7 +1992,7 @@ static void near registersSet(void)
 {
 	programAt = programCounter;
 	codeToStubSegment(&programAt);
-	placeOf(&programAt, &currentPlace);
+	placeOf(&programAt, &programPlace);
 	cpuRegistersAreChanged();
 	showBreakpoints();
 	programChanged();
@@ -2066,7 +2066,7 @@ void far revealCpuWindow(void)
 	if (!showKind(W_CPU))
 		showACpu(0);
 	else {
-		w = currentWindow;
+		w = frontWindow;
 		displayProgramInCpu(w);
 		if (!(w->flags & WF_CHANGED)) {
 			old = w->pane;
@@ -2123,7 +2123,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 
 	wanted = size ? size : &cpuSize;
 	if (windowsProgram && linkOpen && !hasProgramName()) {
-		if (!placesGiven)
+		if (!rectanglesGiven)
 			showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
@@ -2166,7 +2166,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 				return noRoomForWindow(w);
 		}
 	} else {
-		w = currentWindow;
+		w = frontWindow;
 		d = CPU(w);
 		d->code.at = *code;
 		codeToStubSegment(code);
@@ -2291,13 +2291,13 @@ int far pascal openRegistersAlone(place *size)
 
 int far alter32Bits(void)
 {
-	register cpuData *d = CPU(currentWindow);
+	register cpuData *d = CPU(frontWindow);
 
 	if (cpuType >= CPU_386) {
 		d->longRegisters = longByDefault = 1 - d->longRegisters;
 		if (menuWindow)
 			toScreen(menuWindow->covered, &menuWindow->frame);
-		changeOfKind(currentWindow, W_EVERY);
+		changeOfKind(frontWindow, W_EVERY);
 		updateScreen(0);
 	} else
 		shortBeep();
@@ -2306,7 +2306,7 @@ int far alter32Bits(void)
 
 char * far registersSetting(void)
 {
-	return logPlaceTexts[CPU(currentWindow)->longRegisters];
+	return logPlaceTexts[CPU(frontWindow)->longRegisters];
 }
 
 /* the current window shows the registers of a 386, if it shows registers at all */
@@ -2314,11 +2314,11 @@ void far set32BitRegisters(void)
 {
 	register cpuData *d;
 
-	if (currentWindow && (currentWindow->kind == W_CPU || currentWindow->kind == W_REGISTERS)) {
-		d = CPU(currentWindow);
+	if (frontWindow && (frontWindow->kind == W_CPU || frontWindow->kind == W_REGISTERS)) {
+		d = CPU(frontWindow);
 		if (cpuType >= CPU_386) {
 			d->longRegisters = longByDefault = 1;
-			changeOfKind(currentWindow, W_EVERY);
+			changeOfKind(frontWindow, W_EVERY);
 		}
 	}
 }

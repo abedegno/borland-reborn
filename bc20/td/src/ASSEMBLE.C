@@ -1124,8 +1124,8 @@ int far pascal encode286(int n)
 /* reads a comma and an operand. 0 when there is none */
 static int near pascal nextOperand(register operand *o)
 {
-	if (tokenKind != TK_END) {
-		if (tokenKind == TK_OPERATOR && tokenOperator == OP_COMMA) {
+	if (currentKind != TK_END) {
+		if (currentKind == TK_OPERATOR && operatorOfToken == OP_COMMA) {
 			readToken();
 			readInstructionOperand(o);
 			return 1;
@@ -1151,42 +1151,42 @@ static int near encodeLine(void)
 	operand2.prefix = NO_PREFIX;
 	operand3.prefix = NO_PREFIX;
 again:
-	if (tokenKind == TK_NAME) {
-		if ((instructionNumber = findSpellingIgnoring(instructionNames, tokenText)) < 0
-		    && (instructionNumber = findSpellingIgnoring(synonyms, tokenText)) >= 0)
+	if (currentKind == TK_NAME) {
+		if ((instructionNumber = findSpellingIgnoring(instructionNames, nameOfToken)) < 0
+		    && (instructionNumber = findSpellingIgnoring(synonyms, nameOfToken)) >= 0)
 			instructionNumber = synonymNumbers[instructionNumber];
 		if (instructionNumber == INS_REPNZ || instructionNumber == INS_REP || instructionNumber == INS_LOCK) {
 			length = encode8086Opcode(instructionNumber);
 			readToken();
-			if (tokenKind != TK_END)
+			if (currentKind != TK_END)
 				goto again;
 			return length;
 		}
-		strcpy(name, tokenText);
-		start = textAt;
+		strcpy(name, nameOfToken);
+		start = exprText;
 		readToken();
-		if (tokenKind != TK_END) {
+		if (currentKind != TK_END) {
 			isSegment = 0;
-			if (tokenKind == TK_REGISTER && tokenOperator >= FIRST_SEGMENT_REGISTER && tokenOperator <= LAST_SEGMENT_REGISTER) {
-				segment = tokenOperator - FIRST_SEGMENT_REGISTER;	/* movsb es: */
+			if (currentKind == TK_REGISTER && operatorOfToken >= FIRST_SEGMENT_REGISTER && operatorOfToken <= LAST_SEGMENT_REGISTER) {
+				segment = operatorOfToken - FIRST_SEGMENT_REGISTER;	/* movsb es: */
 				readToken();
-				if (tokenKind == TK_OPERATOR && tokenOperator == OP_COLON) {
+				if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
 					readToken();
-					if (tokenKind == TK_END) {
+					if (currentKind == TK_END) {
 						operand1.prefix = segment;
 						isSegment++;
 					}
 				}
 			}
 			if (!isSegment) {
-				textAt = start;
+				exprText = start;
 				readToken();
 				readInstructionOperand(&operand1);
 			}
 		}
 		if (nextOperand(&operand2))
 			nextOperand(&operand3);
-		if (tokenKind != TK_END)
+		if (currentKind != TK_END)
 			setError(ERROR_EXTRA_INPUT);
 		if ((n = encodeName(instructionNames, name, encode8086Opcode)) >= 0)
 			return n;
@@ -1215,7 +1215,7 @@ int far pascal assemble(address *at, char *text, int *error)
 	register int n;
 
 	language = LANGUAGE_ASM;
-	listOfBytes = 1;
+	byteMode = 1;
 	lookInVisibleOnly();
 	dollarAt = at;
 	instructionSegment = at->segment;
@@ -1234,6 +1234,6 @@ int far pascal assemble(address *at, char *text, int *error)
 	*error = inputError;
 	lookEverywhere();
 	language = oldLanguage;
-	listOfBytes = 0;
+	byteMode = 0;
 	return n;
 }

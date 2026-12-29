@@ -139,7 +139,7 @@ struct conditionFlags {
 #define FLAG_ZERO	0x40
 #define FLAG_SIGN	0x80
 #define FLAG_OVERFLOW	0x800
-#define CONDITION	(*(struct conditionFlags *)&programRegs.flags)
+#define CONDITION	(*(struct conditionFlags *)&regsOfDebuggee.flags)
 
 /* ---- how the program goes on after an instruction, or what memory it uses */
 #define FLOW_NEXT	0

@@ -120,8 +120,8 @@ int far showSourceOrigin(register window *w)
 {
 	register int done = 0;
 
-	if (currentPlace.line)
-		done = showLineInModule(w, &currentPlace, 1);
+	if (programPlace.line)
+		done = showLineInModule(w, &programPlace, 1);
 	if (!done)
 		shortBeep();
 	return done;
@@ -185,10 +185,10 @@ int far showAnyRoutine(window *w)
 	register char *text;
 	register char *proposal;
 
-	proposal = wordAtCursor(currentWindow, 0);
+	proposal = wordAtCursor(frontWindow, 0);
 	if (strcmp(proposal, text = editWithHistory(&headings[ASK_CODE], &d->addresses, proposal)) == 0) {
 		dispose(text);
-		text = wordAtCursor(currentWindow, 1);	/* now the function that is meant there, if it is overloaded */
+		text = wordAtCursor(frontWindow, 1);	/* now the function that is meant there, if it is overloaded */
 	}
 	dispose(proposal);
 	if (text) {
@@ -208,7 +208,7 @@ int far pascal checkFileFound(register sourcePlace *place, char tell)
 
 	if (findSourceFile(name, place))
 		return 1;
-	if (tell && !placesGiven) {
+	if (tell && !rectanglesGiven) {
 		redrawOrShow();
 		showMessage(&errors[NO_SOURCE], name);
 	}
@@ -265,8 +265,8 @@ static int near pascal viewModule(register int module, register int another)
 	sourcePlace at;
 
 	if (module > 0) {
-		at = currentPlace;
-		if (currentPlace.line <= 0 || currentPlace.module != module) {
+		at = programPlace;
+		if (programPlace.line <= 0 || programPlace.module != module) {
 			at.module = module;
 			at.file = 0;
 			at.line = 1;
@@ -403,9 +403,9 @@ int far switchSourceInWindow(window *w)
 	if ((file = chooseFileIn(at.module)) != -1)
 		if (file != at.file) {
 			at.file = file;
-			if (!currentPlace.line)
+			if (!programPlace.line)
 				at.line = 1;
-			if (currentPlace.module != at.module || currentPlace.file != file) {
+			if (programPlace.module != at.module || programPlace.file != file) {
 				d->view->arrowLine = 0;
 				at.line = 1;
 			}
@@ -474,7 +474,7 @@ void far pascal resizeWatches(register rectangle *screen)
 	register window *w;
 
 	if (tiled) {
-		old = currentWindow;
+		old = frontWindow;
 		w = findKind(W_WATCHES);
 		frame = *screen;
 		at.column = 0;
@@ -598,7 +598,7 @@ int far chooseLineColour(register window *w, int line)
 
 	at = d->place;
 	at.line = line + 1;
-	if (memcmp(&currentPlace, &at, sizeof(sourcePlace)) == 0 && d->view->arrowLine == 0)
+	if (memcmp(&programPlace, &at, sizeof(sourcePlace)) == 0 && d->view->arrowLine == 0)
 		d->view->arrowLine = line + 1;
 	return breakpointAtPlace(&at) ? C_BREAKPOINT(w) : C_LINE(w);
 }
@@ -637,7 +637,7 @@ int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 			if (!checkFileFound(&at, 0))
 				return 0;
 			loadSource(w, &at, toFront);
-			if (w == currentWindow)
+			if (w == frontWindow)
 				showModulePane(w, PS_ENTER);
 		} else {
 			switchToModule(at.module);
@@ -647,7 +647,7 @@ int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 				else
 					redraw = 1;
 			showModulePane(w, PS_ENTER);
-			if (w != currentWindow && toFront)
+			if (w != frontWindow && toFront)
 				addWindow(w);
 		}
 	return 1;
@@ -673,7 +673,7 @@ int far isModule(register window *w, register int module)
 
 int far pascal findPlaceInModule(register sourcePlace *place, char toFront)
 {
-	window *old = currentWindow;
+	window *old = frontWindow;
 	register window *w;
 
 	if ((w = findWindow((windowTest)isModule, (void *)place->module)) != 0) {
@@ -682,7 +682,7 @@ int far pascal findPlaceInModule(register sourcePlace *place, char toFront)
 				showModulePane(w, PS_DRAW);
 			else
 				redraw = 1;
-			if (!toFront && currentWindow != old)
+			if (!toFront && frontWindow != old)
 				bringToFront(old);
 			return 1;
 		}

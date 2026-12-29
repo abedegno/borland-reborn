@@ -32,7 +32,7 @@
 #define CODEVIEW_MAGIC	('N' | 'B' << 8)	/* "NB": what stands before and behind Microsoft's tables */
 #define EXE_MAGIC	('M' | 'Z' << 8)
 #define NEWEST_VERSION	0x300
-#define EXTENSION_SIZE	32			/* memory for debugMore, which may get longer */
+#define EXTENSION_SIZE	32			/* memory for debugExtra, which may get longer */
 #define MOST_SEGMENTS	512			/* in selectors[] */
 #define MOST_NAMES	0x3F80
 #define FAR_BLOCK_END	0xFF00			/* go no further with one pointer */
@@ -62,7 +62,7 @@ typedef struct {
 	int page;
 } sortState;
 
-static int symbolFile = -1;			/* open while tablesOnDisk */
+static int symbolFile = -1;			/* open while tablesInFile */
 static char sorting = 0;			/* the task runs */
 static unsigned char firstInFrame = NO_PAGE;	/* the pages that compareNames() has mapped */
 static unsigned char secondInFrame = NO_PAGE;
@@ -293,13 +293,13 @@ static int near countGlobals(void)
 	s = symbolAt(1);
 	symbolTable->firstWithAddress = 0;
 	count = 0;
-	for (n = 1; n <= debugInfo.globals; n++) {
+	for (n = 1; n <= headerOfSymbols.globals; n++) {
 		if (hasAddress(s)) {
 			if (symbolTable->firstWithAddress == 0)
 				symbolTable->firstWithAddress = n;
 			count++;
 		}
-		if (tablesOnDisk) {
+		if (tablesInFile) {
 			if (classOf(s) == SC_STATIC) {
 				inSegments++;
 				if (s->segment != segment) {
@@ -342,7 +342,7 @@ static int near compareNames(int a, register int b, int readable)
 	if (nameCopy) {
 		first = MK_FP(FP_SEG(nameCopy) + (FP_SEG(firstPlace) << 10), FP_OFF(nameCopy) + FP_OFF(firstPlace));
 		second = MK_FP(FP_SEG(nameCopy) + (FP_SEG(secondPlace) << 10), FP_OFF(nameCopy) + FP_OFF(secondPlace));
-	} else if (tablesOnDisk) {
+	} else if (tablesInFile) {
 		first = diskRecord(((unsigned long)FP_SEG(firstPlace) << 14) + FP_OFF(firstPlace), 0, T_NAMES);
 		farMemmove(buffer, first, sizeof(buffer));
 		first = buffer;
@@ -386,8 +386,8 @@ static int near compareNames(int a, register int b, int readable)
 		}
 		if (*second == '@') {
 			farMemmove(buffer, second, sizeof(buffer) - 1);
-			readableName(buffer, nameBuffer, NAME_SIZE - 1, 0, 0, 0);
-			second = nameBuffer;
+			readableName(buffer, spelledName, NAME_SIZE - 1, 0, 0, 0);
+			second = spelledName;
 		}
 	}
 	return farStrcmp(first, second);
@@ -403,7 +403,7 @@ int far pascal compareGlobal(unsigned far *a, unsigned far *b)
 
 	name = sortSymbols[*a - firstNumber];
 	other = sortSymbols[*b - firstNumber];
-	result = compareNames(name, other, debugMore.classes || debugInfo.flags & DF_CPP);
+	result = compareNames(name, other, debugExtra.classes || headerOfSymbols.flags & DF_CPP);
 	if (result == 0) {
 		type = typeAt(symbolAt(*a)->type);
 		if (isMemberFunction(type))
@@ -427,7 +427,7 @@ int far pascal compareModule(unsigned far *a, unsigned far *b)
 	modules = moduleAt(1);
 	name = (modules + *a - 1)->name - 1;
 	other = (modules + *b - 1)->name - 1;
-	if (!tablesOnDisk && nameCopy == 0)
+	if (!tablesInFile && nameCopy == 0)
 		forgetSymbolPage();
 	return compareNames(name, other, 0);
 }
@@ -440,7 +440,7 @@ int far pascal compareNumberedTexts(unsigned far *a, unsigned far *b)
 
 	mark = holdPageOrMark();
 	result = compareNames(*a - 1, *b - 1, 0);
-	if (!tablesOnDisk) {
+	if (!tablesInFile) {
 		forgetSymbolPage();
 		switchToPage(mark);
 	} else
@@ -449,7 +449,7 @@ int far pascal compareNumberedTexts(unsigned far *a, unsigned far *b)
 }
 
 /* put the numbers of the COUNT symbols with an address, from symbol NUMBER on, into NUMBERS, and their names into
-   NAMES, if that is not 0. While tablesOnDisk, INDEX gets an entry for each segment, with the offsets of its symbols.
+   NAMES, if that is not 0. While tablesInFile, INDEX gets an entry for each segment, with the offsets of its symbols.
    bug: INDEX is 0 when none of the symbols lies in a segment, and is used all the same: the last lines then write to the
    interrupt vectors, at 0000:0004 and 0000:000A */
 static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *index, register int number, int far *names, unsigned count)
@@ -467,7 +467,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 	segment = -1;
 	segments = 0;
 	inSegments = 0;
-	if (tablesOnDisk)
+	if (tablesInFile)
 		offsets = index->offsets;
 	for (n = 0; n < count; number++) {
 		if (hasAddress(s)) {
@@ -477,7 +477,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 				*(names + number - firstNumber) = s->name - 1;
 		} else if (n == 0)
 			firstNumber++;
-		if (tablesOnDisk) {
+		if (tablesInFile) {
 			if (classOf(s) == SC_STATIC) {
 				if (s->segment != segment) {
 					if (segments++) {
@@ -498,7 +498,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 		} else
 			s++;
 	}
-	if (tablesOnDisk) {
+	if (tablesInFile) {
 		index->count = start + inSegments - index->first;
 		index->last = 1;
 	}
@@ -524,7 +524,7 @@ void far nothing(void)
 
 static void near sortGlobals(void)
 {
-	if (debugInfo.globals) {
+	if (headerOfSymbols.globals) {
 		indexSymbols(publicNumbers, symbolTable->globalIndex, symbolTable->firstWithAddress, globalSymbols, symbolTable->globalCount);
 		sortSymbols = globalSymbols;
 		sortArrayNow(publicNumbers, symbolTable->globalCount, compareGlobal);
@@ -537,15 +537,15 @@ static void near sortModules(void)
 	register int n;
 
 	p = symbolTable->modulesByName;
-	for (n = 1; n <= debugInfo.modules; n++, p++)
+	for (n = 1; n <= headerOfSymbols.modules; n++, p++)
 		*p = n;
-	sortArrayNow(symbolTable->modulesByName, debugInfo.modules, compareModule);
+	sortArrayNow(symbolTable->modulesByName, headerOfSymbols.modules, compareModule);
 }
 
 /* the task */
 void far orderNameNumbers(void)
 {
-	sortNumbersBackground(recordAt(1, T_SORTED_NAMES), debugInfo.names, compareNumberedTexts);
+	sortNumbersBackground(recordAt(1, T_SORTED_NAMES), headerOfSymbols.names, compareNumberedTexts);
 }
 
 /* find where each name begins, change their letters if need be, and begin to sort them */
@@ -560,7 +560,7 @@ static void near prepareNames(void)
 	register unsigned n = 0;
 	register int length;
 
-	names = debugInfo.names;
+	names = headerOfSymbols.names;
 	p = nameCopy ? nameCopy : recordAt(0, T_NAMES);
 	position = symbolTable->names;
 	places = namePlace;
@@ -570,7 +570,7 @@ static void near prepareNames(void)
 	for (n = 0; n < names; n++, places++) {
 		length = 0;
 		*places = MK_FP(pageOfPosition(position), (unsigned)position & PAGE_SIZE - 1);
-		if (tablesOnDisk && nameCopy == 0)
+		if (tablesInFile && nameCopy == 0)
 			p = diskRecord(position, 0, T_NAMES);
 		else if (FP_OFF(p) > PAGE_SIZE) {
 			if (nameCopy)
@@ -579,7 +579,7 @@ static void near prepareNames(void)
 				p = followingPage(p);
 		}
 		while (*p) {
-			if (!tablesOnDisk || nameCopy) {
+			if (!tablesInFile || nameCopy) {
 				if (nameCase == CASE_SMALL && *p >= 'A' && *p <= 'Z')
 					*p = *p + ('a' - 'A');
 				else if (nameCase == CASE_CAPITALS && *p >= 'a' && *p <= 'z')
@@ -606,7 +606,7 @@ static void near prepareNames(void)
 	sorted = recordAt(1, T_SORTED_NAMES);
 	for (n = 1; n <= names; n++, sorted++)
 		*sorted = n;
-	if (!tablesOnDisk) {
+	if (!tablesInFile) {
 		/* bug: newTask() gives -1 or -2 when it cannot, and never 0 */
 		if ((sortTask = newTask(orderNameNumbers, SORT_STACK)) == 0)
 			fatal("Can't start symbol table sorting task");
@@ -638,14 +638,14 @@ static int near pascal newSymbolIndex(int first, int count, void far * far *tabl
 				located++;
 			else if (classOf(s) == SC_CONSTANT)
 				all++;
-			if (tablesOnDisk && classOf(s) == SC_STATIC) {
+			if (tablesInFile && classOf(s) == SC_STATIC) {
 				inSegments++;
 				if (s->segment != segment) {
 					segments++;
 					segment = s->segment;
 				}
 			}
-			if (tablesOnDisk)
+			if (tablesInFile)
 				s = symbolAt(++first);
 			else
 				s++;
@@ -678,13 +678,13 @@ static void far * near newModuleIndexes(void)
 	moduleRecord far *m;
 	register unsigned n;
 
-	table = newFarBlock(debugInfo.modules * (2 * sizeof(void far *)));
+	table = newFarBlock(headerOfSymbols.modules * (2 * sizeof(void far *)));
 	if (table)
-		for (n = 0; n < debugInfo.modules; n++) {
+		for (n = 0; n < headerOfSymbols.modules; n++) {
 			m = moduleAt(n + 1);
 			if (m->language == LANGUAGE_CPP)
-				debugInfo.flags = debugInfo.flags | DF_CPP;
-			if (!newSymbolIndex(m->symbols, m->symbolCount, table, n, debugInfo.modules))
+				headerOfSymbols.flags = headerOfSymbols.flags | DF_CPP;
+			if (!newSymbolIndex(m->symbols, m->symbolCount, table, n, headerOfSymbols.modules))
 				return 0;
 		}
 	return table;
@@ -700,7 +700,7 @@ static void near pascal indexModule(register int n)
 	if ((*(symbolTable->moduleSymbols + n - 1))) {
 		numbers = (*(symbolTable->moduleSymbols + n - 1))->symbols;
 		count = numbers[-1];
-		index = (segmentIndex far *)*(symbolTable->moduleSymbols + debugInfo.modules + n - 1);
+		index = (segmentIndex far *)*(symbolTable->moduleSymbols + headerOfSymbols.modules + n - 1);
 		indexSymbols(numbers, index, moduleAt(n)->symbols, 0, count);
 	}
 }
@@ -714,11 +714,11 @@ static int near countUnits(void)
 
 	s = scopeAt(1);
 	units = 0;
-	for (n = 1; n <= debugInfo.scopes; n++) {
+	for (n = 1; n <= headerOfSymbols.scopes; n++) {
 		if (s->function != SCOPE_UNIT)
 			break;
 		units++;
-		s = tablesOnDisk ? scopeAt(n + 1) : s + 1;
+		s = tablesInFile ? scopeAt(n + 1) : s + 1;
 	}
 	return units;
 }
@@ -775,10 +775,10 @@ static void near pascal copyNames(register int out)
 	register unsigned most;
 
 	copy = nameCopy;
-	left = debugInfo.nameBytes;
+	left = headerOfSymbols.nameBytes;
 	position = symbolTable->names;
-	p = tablesOnDisk ? diskRecord(position, 0, T_NAMES) : recordAt(0, T_NAMES);
-	most = tablesOnDisk ? 128 : PAGE_SIZE;
+	p = tablesInFile ? diskRecord(position, 0, T_NAMES) : recordAt(0, T_NAMES);
+	most = tablesInFile ? 128 : PAGE_SIZE;
 	while (left) {
 		part = most < left ? most : left;
 		if (out)
@@ -786,7 +786,7 @@ static void near pascal copyNames(register int out)
 		else
 			farMemmove(p, copy, part);
 		copy += part;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			p = diskRecord(position += part, 0, T_NAMES);
 		else
 			p = followingPage(p + part);
@@ -800,7 +800,7 @@ static void near pascal copyNames(register int out)
 		goto done; \
 	}
 
-/* debugInfo and debugMore have been read, and FILE is behind them: find out where each table is, read them, and sort. The
+/* headerOfSymbols and debugExtra have been read, and FILE is behind them: find out where each table is, read them, and sort. The
    result is SYMBOLS_ */
 static int near pascal readTables(int file)
 {
@@ -811,41 +811,41 @@ static int near pascal readTables(int file)
 	long part;
 	register int result = SYMBOLS_LOADED;
 
-	nameCase = ignoreCase ? CASE_SMALL : debugInfo.flags & DF_CASE ? CASE_EXACT : CASE_SMALL;
-	symbolTable->modules = (unsigned long)debugInfo.symbols * sizeof(symbol);
-	symbolTable->files = symbolTable->modules + debugInfo.modules * sizeof(moduleRecord);
-	symbolTable->lines = symbolTable->files + debugInfo.files * sizeof(sourceFile);
-	symbolTable->scopes = symbolTable->lines + (unsigned long)debugInfo.lines * sizeof(lineRecord);
-	symbolTable->segments = symbolTable->scopes + (unsigned long)(unsigned)debugInfo.scopes * sizeof(scope);
-	symbolTable->correlations = symbolTable->segments + debugInfo.segments * sizeof(segmentRecord);
-	symbolTable->types = symbolTable->correlations + debugInfo.correlations * sizeof(correlation);
-	symbolTable->members = symbolTable->types + (unsigned long)debugInfo.types * sizeof(plainRecord);
-	symbolTable->classes = symbolTable->members + (unsigned long)debugInfo.members * sizeof(member);
-	symbolTable->parents = symbolTable->classes + (unsigned long)debugMore.classes * 11;
-	symbolTable->overloads = symbolTable->parents + (unsigned long)debugMore.parents * sizeof(int);
-	symbolTable->scopeClasses = symbolTable->overloads + (unsigned long)debugMore.overloads * 8;
-	symbolTable->moduleClasses = symbolTable->scopeClasses + (unsigned long)debugMore.scopeClasses * 4;
-	symbolTable->data = symbolTable->moduleClasses + debugMore.moduleClasses * 8;
-	if (debugInfo.version < 0x300)
-		symbolTable->names = symbolTable->data + debugInfo.dataCount;
+	nameCase = ignoreCase ? CASE_SMALL : headerOfSymbols.flags & DF_CASE ? CASE_EXACT : CASE_SMALL;
+	symbolTable->modules = (unsigned long)headerOfSymbols.symbols * sizeof(symbol);
+	symbolTable->files = symbolTable->modules + headerOfSymbols.modules * sizeof(moduleRecord);
+	symbolTable->lines = symbolTable->files + headerOfSymbols.files * sizeof(sourceFile);
+	symbolTable->scopes = symbolTable->lines + (unsigned long)headerOfSymbols.lines * sizeof(lineRecord);
+	symbolTable->segments = symbolTable->scopes + (unsigned long)(unsigned)headerOfSymbols.scopes * sizeof(scope);
+	symbolTable->correlations = symbolTable->segments + headerOfSymbols.segments * sizeof(segmentRecord);
+	symbolTable->types = symbolTable->correlations + headerOfSymbols.correlations * sizeof(correlation);
+	symbolTable->members = symbolTable->types + (unsigned long)headerOfSymbols.types * sizeof(plainRecord);
+	symbolTable->classes = symbolTable->members + (unsigned long)headerOfSymbols.members * sizeof(member);
+	symbolTable->parents = symbolTable->classes + (unsigned long)debugExtra.classes * 11;
+	symbolTable->overloads = symbolTable->parents + (unsigned long)debugExtra.parents * sizeof(int);
+	symbolTable->scopeClasses = symbolTable->overloads + (unsigned long)debugExtra.overloads * 8;
+	symbolTable->moduleClasses = symbolTable->scopeClasses + (unsigned long)debugExtra.scopeClasses * 4;
+	symbolTable->data = symbolTable->moduleClasses + debugExtra.moduleClasses * 8;
+	if (headerOfSymbols.version < 0x300)
+		symbolTable->names = symbolTable->data + headerOfSymbols.dataCount;
 	else {
-		symbolTable->coverage = symbolTable->data + debugInfo.dataCount;
-		symbolTable->coverageOffsets = symbolTable->coverage + (debugMore.coverageOffsets ? debugInfo.segments : 0) * sizeof(int);
-		symbolTable->names = debugMore.names ? debugMore.names
-			: symbolTable->coverageOffsets + debugMore.coverageOffsets * sizeof(int);
+		symbolTable->coverage = symbolTable->data + headerOfSymbols.dataCount;
+		symbolTable->coverageOffsets = symbolTable->coverage + (debugExtra.coverageOffsets ? headerOfSymbols.segments : 0) * sizeof(int);
+		symbolTable->names = debugExtra.names ? debugExtra.names
+			: symbolTable->coverageOffsets + debugExtra.coverageOffsets * sizeof(int);
 	}
 	/* up to here they are in the file; the debugger makes the others. Records of classes have 11 bytes, of overloads 8, of the
 	   classes of scopes 4 and of modules 8 */
-	size = symbolTable->nameOffsets = symbolTable->names + debugInfo.nameBytes;
-	symbolTable->globalsByName = symbolTable->nameOffsets + debugInfo.names * sizeof(long);
-	if (debugInfo.names > MOST_NAMES)
+	size = symbolTable->nameOffsets = symbolTable->names + headerOfSymbols.nameBytes;
+	symbolTable->globalsByName = symbolTable->nameOffsets + headerOfSymbols.names * sizeof(long);
+	if (headerOfSymbols.names > MOST_NAMES)
 		return SYMBOLS_BAD;
-	symbolTable->sortedNames = symbolTable->globalsByName + debugInfo.globals * sizeof(int);
-	end = symbolTable->sortedNames + debugInfo.names * sizeof(int);
+	symbolTable->sortedNames = symbolTable->globalsByName + headerOfSymbols.globals * sizeof(int);
+	end = symbolTable->sortedNames + headerOfSymbols.names * sizeof(int);
 
 	if (!(unsigned char)useEms) {
 withoutEms:
-		if ((tablesOnDisk = openTables(file, size, end)) == 0) {
+		if ((tablesInFile = openTables(file, size, end)) == 0) {
 			if ((start = newFarBlock(end)) != 0) {
 				if (farRead(file, start, size) == -1)
 					result = SYMBOLS_BAD;
@@ -891,35 +891,35 @@ withoutEms:
 		publicNumbers = 0;
 		symbolTable->units = countUnits();
 		symbolTable->globalCount = countGlobals();
-		if (debugInfo.modules && (symbolTable->modulesByName = newFarBlock(debugInfo.modules * sizeof(int))) == 0)
+		if (headerOfSymbols.modules && (symbolTable->modulesByName = newFarBlock(headerOfSymbols.modules * sizeof(int))) == 0)
 			NO_ROOM()
 		if (!allocateClassTree())
 			NO_ROOM()
-		if (debugInfo.modules && (symbolTable->moduleSymbols = newModuleIndexes()) == 0)
+		if (headerOfSymbols.modules && (symbolTable->moduleSymbols = newModuleIndexes()) == 0)
 			NO_ROOM()
 		if (symbolTable->units && (symbolTable->unitSymbols = newUnitIndexes()) == 0)
 			NO_ROOM()
 		if (symbolTable->globalCount && (publicNumbers = farmalloc(symbolTable->globalCount * sizeof(int))) == 0)
 			NO_ROOM()
-		if (debugInfo.names && (namePlace = farmalloc(debugInfo.names * sizeof(void far *))) == 0 || debugInfo.names > 0x4000)
+		if (headerOfSymbols.names && (namePlace = farmalloc(headerOfSymbols.names * sizeof(void far *))) == 0 || headerOfSymbols.names > 0x4000)
 			NO_ROOM()
-		if (debugInfo.globals && (globalSymbols = farmalloc(debugInfo.globals * sizeof(int))) == 0)
+		if (headerOfSymbols.globals && (globalSymbols = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
 			NO_ROOM()
-		if ((useEms || tablesOnDisk) && (nameCopy = farmalloc(debugInfo.nameBytes)) != 0)
+		if ((useEms || tablesInFile) && (nameCopy = farmalloc(headerOfSymbols.nameBytes)) != 0)
 			copyNames(1);
-		if (tablesOnDisk && nameCopy == 0)
+		if (tablesInFile && nameCopy == 0)
 			NO_ROOM()
 		prepareNames();
 		sortGlobals();
 		sortModules();
-		for (n = 1; n <= debugInfo.modules; n++)
+		for (n = 1; n <= headerOfSymbols.modules; n++)
 			indexModule(n);
 		for (n = 1; n <= symbolTable->units; n++)
 			sortUnit(n);
 		farMemmove(recordAt(1, T_GLOBALS_BY_NAME), publicNumbers, symbolTable->globalCount * sizeof(int));
 		if (nameCopy) {
 			nameCopy = (char huge *)nameCopy + symbolTable->names;
-			if (!tablesOnDisk)
+			if (!tablesInFile)
 				copyNames(0);
 			farfree(nameCopy);
 		}
@@ -938,23 +938,23 @@ done:
 	return result;
 }
 
-/* debugInfo has the first bytes of something that was put behind the program at POSITION: go through all such things until
-   one is "FBDB" with a symbol table in it, or a symbol table without such a header. 0 when debugInfo has it now */
+/* headerOfSymbols has the first bytes of something that was put behind the program at POSITION: go through all such things until
+   one is "FBDB" with a symbol table in it, or a symbol table without such a header. 0 when headerOfSymbols has it now */
 static int near pascal findAppended(register int file, long position)
 {
 	int got;
 	appendedHeader header;
 	register int result = 0;
 
-	header = *(appendedHeader *)&debugInfo;
+	header = *(appendedHeader *)&headerOfSymbols;
 	lseek(file, -(long)sizeof(debugHeader), SEEK_CUR);
 	while (!result) {
 		if (strncmp(header.id, "FB", 2) == 0) {
 			if (strncmp(header.id + 2, "DB", 2) == 0) {
 readHeader:
-				if (read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
+				if (read(file, &headerOfSymbols, sizeof(debugHeader)) != sizeof(debugHeader))
 					result = SYMBOLS_BAD;
-				else if (debugInfo.magic == DEBUG_MAGIC)
+				else if (headerOfSymbols.magic == DEBUG_MAGIC)
 					break;
 				else
 					result = SYMBOLS_BAD;
@@ -986,7 +986,7 @@ static int near pascal findTable(register int file)
 	appendedHeader header;
 	register int result = 0;
 
-	header = *(appendedHeader *)&debugInfo;
+	header = *(appendedHeader *)&headerOfSymbols;
 	position = lseek(file, -(long)sizeof(debugHeader), SEEK_CUR);
 	magic = DEBUG_MAGIC;
 	while (!result) {
@@ -1034,8 +1034,8 @@ long far positionInfo(register int file)
 		position += 15;
 		position &= ~15L;
 		if (lseek(file, position, SEEK_SET) != -1L
-			&& read(file, &debugInfo, sizeof(debugHeader)) == sizeof(debugHeader)) {
-			if (debugInfo.magic == DEBUG_MAGIC)
+			&& read(file, &headerOfSymbols, sizeof(debugHeader)) == sizeof(debugHeader)) {
+			if (headerOfSymbols.magic == DEBUG_MAGIC)
 				length = position;
 			else if (!findAppended(file, position))
 				length = lseek(file, 0L, SEEK_CUR) - sizeof(debugHeader);
@@ -1046,7 +1046,7 @@ long far positionInfo(register int file)
 
 void far forgetSymbols(void)
 {
-	if (tablesOnDisk) {
+	if (tablesInFile) {
 		close(symbolFile);
 		symbolFile = -1;
 	}
@@ -1056,8 +1056,8 @@ void far forgetSymbols(void)
 	}
 	disposeFarBlocks();
 	setmem(symbolTable, sizeof(symbolTables), 0);
-	setmem(&debugInfo, sizeof(debugHeader), 0);
-	setmem(&debugMore, EXTENSION_SIZE, 0);
+	setmem(&headerOfSymbols, sizeof(debugHeader), 0);
+	setmem(&debugExtra, EXTENSION_SIZE, 0);
 	hasSymbolTable = 0;
 }
 
@@ -1093,7 +1093,7 @@ void far returnMemory(void)
 
 /* read the symbol table of PROGRAM, from the program itself or from its .TDS file. When LOAD is 0, only find out whether
    there is one. The result is SYMBOLS_.
-   bug: when LOAD is 0 debugInfo is put back, but debugMore and isExe keep what the other program has */
+   bug: when LOAD is 0 headerOfSymbols is put back, but debugExtra and exeProgram keep what the other program has */
 static int near pascal readSymbols(char *program, int load)
 {
 	int tryAgain;
@@ -1104,7 +1104,7 @@ static int near pascal readSymbols(char *program, int load)
 
 	result = SYMBOLS_NONE;
 	tryAgain = 1;
-	saved = debugInfo;
+	saved = headerOfSymbols;
 	if (load) {
 		if (!startingUp)
 			setState(1);
@@ -1130,22 +1130,22 @@ static int near pascal readSymbols(char *program, int load)
 		int size;
 
 		position = positionInfo(file);
-		isExe = 1;
+		exeProgram = 1;
 		if (bytesOfOpenFile(file) != position && lseek(file, position, SEEK_SET) != -1L) {
 again:
-			if (read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
+			if (read(file, &headerOfSymbols, sizeof(debugHeader)) != sizeof(debugHeader))
 				result = SYMBOLS_NONE;
-			else if (debugInfo.magic == CODEVIEW_MAGIC) {
+			else if (headerOfSymbols.magic == CODEVIEW_MAGIC) {
 				lseek(file, position + sizeof(appendedHeader), SEEK_SET);
 				goto again;
-			} else if (debugInfo.magic == DEBUG_MAGIC) {
-				if (debugInfo.version > NEWEST_VERSION)
+			} else if (headerOfSymbols.magic == DEBUG_MAGIC) {
+				if (headerOfSymbols.version > NEWEST_VERSION)
 					result = SYMBOLS_NEWER;
 				else {
-					if (debugInfo.extensionSize) {
-						size = smaller(debugInfo.extensionSize, EXTENSION_SIZE);
-						read(file, &debugMore, size);
-						lseek(file, (unsigned long)(debugInfo.extensionSize - size), SEEK_CUR);
+					if (headerOfSymbols.extensionSize) {
+						size = smaller(headerOfSymbols.extensionSize, EXTENSION_SIZE);
+						read(file, &debugExtra, size);
+						lseek(file, (unsigned long)(headerOfSymbols.extensionSize - size), SEEK_CUR);
 					}
 					if (load)
 						result = readTables(file);
@@ -1159,25 +1159,25 @@ again:
 			} else
 				result = SYMBOLS_BAD;
 		} else
-			isExe = 0;
+			exeProgram = 0;
 		if (result && result != SYMBOLS_NO_ROOM && tryAgain) {
 			tryAgain = 0;
 			close(file);
 			strcpy(name, program);
 			changeExt(name, "tds");
 			if (fileTime(name) >= fileTime(program) && (file = open(name, O_RDONLY | O_BINARY)) >= 0) {
-				isExe = stricmp("COM", strrchr(program, '.') + 1);
+				exeProgram = stricmp("COM", strrchr(program, '.') + 1);
 				goto again;
 			}
 		}
 	}
 	if (load) {
-		if (tablesOnDisk)
+		if (tablesInFile)
 			symbolFile = file;
 		else
 			close(file);
 		if (result) {
-			setmem(&debugInfo, sizeof(debugHeader), 0);
+			setmem(&headerOfSymbols, sizeof(debugHeader), 0);
 			dispose(debuggedModule);
 			debuggedModule = 0;
 			/* bug: without Windows selectors is 0, and this clears the first word of DGROUP */
@@ -1186,7 +1186,7 @@ again:
 		reserveSymbolMemory();
 	} else {
 		close(file);
-		debugInfo = saved;
+		headerOfSymbols = saved;
 	}
 	return result;
 }
@@ -1225,7 +1225,7 @@ static int near findFarFunction(void)
 	register unsigned most;
 
 	t = recordAt(1, T_TYPES);
-	most = smaller(debugInfo.types, (unsigned)(FAR_BLOCK_END - 0x100 - FP_OFF(t)) >> 4);
+	most = smaller(headerOfSymbols.types, (unsigned)(FAR_BLOCK_END - 0x100 - FP_OFF(t)) >> 4);
 	for (n = 0; n < most; n++, t++) {
 		register char id;
 		register char kind;
@@ -1304,8 +1304,8 @@ void far pascal shiftSymbols(register unsigned by)
 		}
 		return;
 	}
-	if (!tablesOnDisk) {
-		for (i = 1; i <= debugInfo.symbols; i++) {
+	if (!tablesInFile) {
+		for (i = 1; i <= headerOfSymbols.symbols; i++) {
 			if (classOf(s) == SC_STATIC) {
 				address at;
 
@@ -1329,14 +1329,14 @@ void far pascal shiftSymbols(register unsigned by)
 	} else
 		loadSegment = by;
 	segment = segmentAt(1);
-	for (i = 0; i < debugInfo.segments; i++, segment++)
+	for (i = 0; i < headerOfSymbols.segments; i++, segment++)
 		segment->segment = segment->segment + by;
-	debugInfo.hook = MK_FP(FP_SEG(debugInfo.hook) + by, FP_OFF(debugInfo.hook));
-	if (tablesOnDisk) {
+	headerOfSymbols.hook = MK_FP(FP_SEG(headerOfSymbols.hook) + by, FP_OFF(headerOfSymbols.hook));
+	if (tablesInFile) {
 		segmentIndex far * far *p;
 
-		p = (segmentIndex far * far *)symbolTable->moduleSymbols + debugInfo.modules;
-		for (i = 0; i < debugInfo.modules; i++, p++)
+		p = (segmentIndex far * far *)symbolTable->moduleSymbols + headerOfSymbols.modules;
+		for (i = 0; i < headerOfSymbols.modules; i++, p++)
 			shiftIndex(*p, by);
 		p = (segmentIndex far * far *)symbolTable->unitSymbols + symbolTable->units;
 		for (i = 0; i < symbolTable->units; i++, p++)
@@ -1349,17 +1349,17 @@ void far pascal shiftSymbols(register unsigned by)
 void far setOwnTypes(void)
 {
 	setmem(symbolTable, sizeof(symbolTables), 0);
-	setmem(&debugInfo, sizeof(debugHeader), 0);
+	setmem(&headerOfSymbols, sizeof(debugHeader), 0);
 	symbolTable->start = (char far *)&ownTypes;
-	debugInfo.types = sizeof(ownTypes) / sizeof(plainRecord);
+	headerOfSymbols.types = sizeof(ownTypes) / sizeof(plainRecord);
 }
 
 /* to the list, and to the text if there is room */
 void far pascal addSourceDirectory(register char *name)
 {
-	if (sourceDirectories == 0)
-		sourceDirectories = newList(0);
-	addString(sourceDirectories, name);
+	if (directoriesToSearch == 0)
+		directoriesToSearch = newList(0);
+	addString(directoriesToSearch, name);
 	if (strlen(sourcePath) < sizeof(sourcePath) - strlen(name) - 1) {
 		if (*sourcePath)
 			strcat(sourcePath, ";");

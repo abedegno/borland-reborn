@@ -86,7 +86,7 @@ static void near pascal drawSymbols(register window *w)
 	int symbol;
 	register int colour;
 
-	line = (current = w == currentWindow) ? DOUBLE_LINE : SINGLE_LINE;
+	line = (current = w == frontWindow) ? DOUBLE_LINE : SINGLE_LINE;
 	cell = (int far *)areaAt(w->image) + 2;
 	colour = frameColour(w, current);
 	symbol = w->colours->symbol | w->colours->background;
@@ -159,8 +159,8 @@ static void near leaveCurrent(void)
 {
 	register window *w;
 
-	if ((w = currentWindow) != 0) {
-		currentWindow = 0;
+	if ((w = frontWindow) != 0) {
+		frontWindow = 0;
 		joinPanes(w);
 		drawTitle(w, 0);
 		leavePane(w);
@@ -209,10 +209,10 @@ void far pascal bringToFront(register window *w)
 {
 	redraw = 1;
 	if (w) {
-		if (currentWindow != w) {
+		if (frontWindow != w) {
 			leaveCurrent();
 			removeItem(windows, w);
-			addItem(windows, currentWindow = w);
+			addItem(windows, frontWindow = w);
 		}
 		joinPanes(w);
 		drawTitle(w, 1);
@@ -242,7 +242,7 @@ static void near pascal drawPanes(register window *w)
 			forEach(w->panes, (visitor)drawOnePane, w);
 			w->flags &= ~WF_CLOSED;
 			w->pane = n;
-			if (w == currentWindow)
+			if (w == frontWindow)
 				enterPane(w);
 		}
 		drawSymbols(w);
@@ -259,7 +259,7 @@ void far pascal addWindow(register window *w)
 		leaveCurrent();
 		addItem(windows, w);
 		takeNumber(w);
-		currentWindow = w;
+		frontWindow = w;
 	}
 	w->type->last = w->flags & WF_ZOOMED ? w->restored : w->frame;
 	w->flags |= WF_CHANGED;
@@ -274,15 +274,15 @@ static void near pascal forgetWindow(register window *w)
 	removeItem(windows, w);
 	yieldNumber(w);
 	if (windows->count == 0)
-		currentWindow = 0;
-	else if (w == currentWindow) {
+		frontWindow = 0;
+	else if (w == frontWindow) {
 		n = 0;
-		currentWindow = 0;
+		frontWindow = 0;
 		do
 			w = windowAt(windows->count - n);
 		while ((w->flags & WF_CLOSED) && n++ < windows->count);
 		if (!(w->flags & WF_CLOSED))
-			currentWindow = w;
+			frontWindow = w;
 	}
 }
 
@@ -296,7 +296,7 @@ void far bringSomeToFront(void)
 		w = windowAt(n);
 	while ((w->flags & WF_CLOSED) && n++ < windows->count);
 	if (w->flags & WF_CLOSED)
-		currentWindow = 0;
+		frontWindow = 0;
 	else
 		bringToFront(w);
 }
@@ -397,7 +397,7 @@ static void near pascal changeTitle(register window *w, char *title)
 void far pascal setTitle(register window *w, register char *title)
 {
 	if (!(w->flags & WF_ICON)) {
-		if (w == currentWindow)
+		if (w == frontWindow)
 			setCurrentTitle(w, title);
 		else
 			setOtherTitle(w, title);
@@ -582,7 +582,7 @@ static void near pascal drawShadow(register window *w)
 int far pascal showWindow(register window *w)
 {
 	if (!(w->flags & WF_CLOSED)) {
-		if (findItem(windows, w) && (w != currentWindow || redraw))
+		if (findItem(windows, w) && (w != frontWindow || redraw))
 			redraw = 1;
 		else {
 			toScreen(areaAt(w->image), &w->frame);
@@ -595,7 +595,7 @@ int far pascal showWindow(register window *w)
 
 void far pascal showTitle(register window *w)
 {
-	drawTitle(w, w == currentWindow);
+	drawTitle(w, w == frontWindow);
 }
 
 int far pascal insideWidth(register window *w)
@@ -737,9 +737,9 @@ int far pascal keyToPane(window *w, register int key)
 /* give KEY to the current window; 0 when it had no use for it */
 int far pascal keyToWindow(register int key)
 {
-	if (currentWindow) {
-		if (!paneKey(currentWindow, key))
-			return keyToPane(currentWindow, key);
+	if (frontWindow) {
+		if (!paneKey(frontWindow, key))
+			return keyToPane(frontWindow, key);
 		return 1;
 	}
 	return 0;
@@ -771,7 +771,7 @@ void far pascal scrollLines(register window *w, int up)
 /* the local menu of the current pane */
 int far runLocalMenu(void)
 {
-	return !(currentWindow->flags & WF_ICON) ? runMenu(currentPane(currentWindow)->type.localMenu) : 0;
+	return !(frontWindow->flags & WF_ICON) ? runMenu(currentPane(frontWindow)->type.localMenu) : 0;
 }
 
 int far pascal takesClick(register window *w)
@@ -926,11 +926,11 @@ void far pascal tellPane(register int what)
 {
 	paneShow f;
 
-	if (currentWindow) {
-		if (currentWindow->flags & WF_ICON)
+	if (frontWindow) {
+		if (frontWindow->flags & WF_ICON)
 			hideCursor();
-		else if ((f = ((pane *)listItem(currentWindow->panes, currentWindow->pane))->type.show) != 0)
-			f(currentWindow, what);
+		else if ((f = ((pane *)listItem(frontWindow->panes, frontWindow->pane))->type.show) != 0)
+			f(frontWindow, what);
 	}
 }
 
@@ -959,8 +959,8 @@ int far redrawAll(void)
 		placeCursor(&cursor);
 		drawMenuLine();
 		drawState();
-		if (currentWindow)
-			markLine(currentWindow, PM_SHOW);
+		if (frontWindow)
+			markLine(frontWindow, PM_SHOW);
 		windowsDrawn = 0;
 		return redraw = 0;
 	}
@@ -989,7 +989,7 @@ window * far activeWindow(void)
 		return dialogWindow;
 	if (menuWindow && menuWindow->border)
 		return menuWindow;
-	return currentWindow;
+	return frontWindow;
 }
 
 /* memory or registers of the program have changed: draw all windows that show them */
@@ -1104,7 +1104,7 @@ static void near pascal putSymbol(register place *at, unsigned char c, register 
 
 static int near pascal barColour(register window *w)
 {
-	return dialogDepth && w != currentWindow ? w->colours->bar | w->colours->barBackground
+	return dialogDepth && w != frontWindow ? w->colours->bar | w->colours->barBackground
 		: w->colours->bar | w->colours->background;
 }
 

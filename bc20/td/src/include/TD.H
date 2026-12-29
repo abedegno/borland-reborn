@@ -2,6 +2,9 @@
    strings. The names of the program are not Borland's: they say what a thing does */
 #ifndef TD_H
 #define TD_H
+#ifdef PROFILER
+#include "OLDNAMES.H"
+#endif
 
 #include "CLIB.H"
 #include "MEMORY.H"

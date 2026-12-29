@@ -32,8 +32,8 @@ typedef struct {
 #define MOST_CALLS	128
 #define programTop	(*(extended *)savedFpu.registers)	/* ST(0) */
 
-extern int mayAsk;			/* 94CEh: a name with several meanings may open a list of them */
-extern char hasAsked;			/* 8095h: that was done */
+extern int mayQuestion;			/* 94CEh: a name with several meanings may open a list of them */
+extern char askedOnce;			/* 8095h: that was done */
 
 /* ---- PICKSYM.C (ovr151) */
 extern char returnValue[];		/* 997Ch: what a function gave back, out of the program's registers */

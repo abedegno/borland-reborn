@@ -72,7 +72,7 @@ void far * far pascal recordAt(register int number, register int table)
 	page = 0;
 	if (position < 0)
 		return 0;
-	if (tablesOnDisk && tableKinds[table].onDisk)
+	if (tablesInFile && tableKinds[table].onDisk)
 		return diskRecord(position, tableKinds[table].size, table);
 	page = pageOfPosition(position);
 	position = (unsigned)position & PAGE_SIZE - 1;
@@ -103,7 +103,7 @@ void far loadSymbolPages(void)
 /* what switchToPage() needs to get the last record back */
 int far holdPageOrMark(void)
 {
-	return tablesOnDisk ? saveMark() : currentPage;
+	return tablesInFile ? saveMark() : currentPage;
 }
 
 void far pascal switchToPage(int pageOrMark)
@@ -111,7 +111,7 @@ void far pascal switchToPage(int pageOrMark)
 	if (symbolsInEms && currentPage != pageOrMark) {
 		currentPage = pageOrMark;
 		loadSymbolPages();
-	} else if (tablesOnDisk)
+	} else if (tablesInFile)
 		restoreRecord(pageOrMark);
 }
 

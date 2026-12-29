@@ -36,16 +36,16 @@ void far pascal showNewProgram(register int isNew)
 	getPlace(&cursor);
 	start.segment = 0;
 	placeCursor(&newWindows);
-	placesGiven = 1;
+	rectanglesGiven = 1;
 	if (!startAtEntry && hasProgramName() && (programStartPlace(&start), (char)1) && placeOf(&start, &line) > 0) {
 		if (isNew)
-			currentPlace = line;
+			programPlace = line;
 		switchToModule(line.module);
 		if (!loadWindowsFromFile(0)) {
 			if (!buildModuleWindow(-1, &line, 0))
 				showACpu(0);
 			else {
-				w = currentWindow;
+				w = frontWindow;
 				openWatchesWindow(0);
 				bringToFront(w);
 			}
@@ -53,16 +53,16 @@ void far pascal showNewProgram(register int isNew)
 		if (isNew && compareAddresses(&start, &programCounter)) {
 			if (programShown)
 				moveCursor(&cursor);
-			placesGiven = 0;
-			reloadStage = 2;
+			rectanglesGiven = 0;
+			reloadingPart = 2;
 			runToAddress(&start);
 		} else
-			findPlaceInModule(&currentPlace, 0);
+			findPlaceInModule(&programPlace, 0);
 	} else if (!loadWindowsFromFile(0))
 		showACpu(0);
 	if (programShown)
 		moveCursor(&cursor);
-	placesGiven = 0;
+	rectanglesGiven = 0;
 }
 
 /* the program stands at its entry: let it run to main(), unless the configuration says to stay */
@@ -75,7 +75,7 @@ void far runToStart(void)
 	if (!startAtEntry && startStage != START_IN_DLL_ONLY) {
 		programStartPlace(&start);
 		if (placeOf(&start, &line) > 0)
-			currentPlace = line;
+			programPlace = line;
 		switchToModule(line.module);
 		if (compareAddresses(&start, &programCounter)) {
 			if (startStage)
@@ -85,13 +85,13 @@ void far runToStart(void)
 			runToAddress(&start);
 		} else {
 			changedKind(W_MODULE);
-			if (isWindows() && findKind(W_MODULE) && currentPlace.line > 0)
-				showSourceAt(&currentPlace, 0);
+			if (isWindows() && findKind(W_MODULE) && programPlace.line > 0)
+				showSourceAt(&programPlace, 0);
 		}
 	} else if (isWindows())
 		revealCpuWindow();
 	startStage = START_NORMAL;
-	reloadStage = 0;
+	reloadingPart = 0;
 }
 
 /* say why a program was not loaded: the number of a message */
@@ -153,7 +153,7 @@ int far askForProgram(void)
 	}
 }
 
-/* load the program again; STAGE is for reloadStage: 0 to leave it at its entry, 1 when the caller runs it, 2 to run it to
+/* load the program again; STAGE is for reloadingPart: 0 to leave it at its entry, 1 when the caller runs it, 2 to run it to
    its start. 1 when it is loaded */
 int far pascal reloadAndRun(int stage)
 {
@@ -172,8 +172,8 @@ int far pascal reloadAndRun(int stage)
 		redrawCpu();
 		changedKind(W_EVERY);
 		if (stage) {
-			reloadStage = stage;
-			if (reloadStage == 2)
+			reloadingPart = stage;
+			if (reloadingPart == 2)
 				runToStart();
 		}
 	} else {

@@ -7,20 +7,20 @@
 
 /* ---- records by number (RECORDS.C, ovr139) */
 #define NAME_SIZE	81
-extern char nameBuffer[NAME_SIZE];	/* the names that these functions give back */
+extern char spelledName[NAME_SIZE];	/* the names that these functions give back */
 typedef struct {			/* a line of the source */
 	int module;
 	int file;			/* counts from 0 among the files of the module */
 	int line;
 } sourcePlace;
 extern char language;			/* LANGUAGE_: of expressions, now */
-extern char moduleLanguage;
-extern int currentModule;
+extern char currentLanguage;
+extern int chosenModule;
 extern unsigned char nameCase;			/* CASE_ */
 #define CASE_EXACT	0
 #define CASE_SMALL	1		/* all names are changed to small letters */
 #define CASE_CAPITALS	2		/* or to capitals */
-extern typeBuffer firstTypes[];	/* types that the debugger makes itself */
+extern typeBuffer typesOfLeft[];	/* types that the debugger makes itself */
 #define FIRST_OWN_TYPE	32001		/* the number of the first */
 int far pascal findSourceFile(char *to, sourcePlace *place);
 char * far pascal moduleNameAt(int number);
@@ -58,15 +58,15 @@ char * far nameInModule(int number, int module);
 
 /* ---- symbols and scopes (SYMBOLS.C, ovr142) */
 #define LONGEST_SYMBOL	130		/* as much of a name as is looked at */
-extern int prefixLength;		/* not 0: looks for all names that begin with so many characters */
-extern list *matches;			/* the symbols found then, by their numbers */
-extern char wantedClass;		/* 0: anything but typedefs and tags; otherwise only this SC_ */
+extern int charsToCompare;		/* not 0: looks for all names that begin with so many characters */
+extern list *matchingNames;			/* the symbols found then, by their numbers */
+extern char classWanted;		/* 0: anything but typedefs and tags; otherwise only this SC_ */
 extern char membersToo;			/* compareSymbol() also finds member functions */
 extern symbol far *foundSymbol;		/* by the last search */
 extern int nameLength;			/* of a name of the program that is compared */
 extern unsigned char startAtEntry;	/* the configuration: do not go on to main() */
-extern address programEntry;		/* where the program begins */
-extern char programOverlaid;		/* the program has overlays: the segments are not in order */
+extern address startAddress;		/* where the program begins */
+extern char withOverlays;		/* the program has overlays: the segments are not in order */
 /* what resolveSymbol() finds out */
 #define VF_MEMORY	1		/* in memory */
 #define VF_REGISTER	0x42		/* two bits: in a register, whose number is in the offset */
@@ -96,9 +96,9 @@ int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset);
 /* ---- addresses and lines (LOOKUP.C, ovr141) */
 extern unsigned char windowsProgram;	/* symbols have the numbers of segments, not segments */
 extern unsigned *selectors;		/* the segment for each number */
-extern sourcePlace currentPlace;	/* 9A2Eh: where the program stands */
+extern sourcePlace programPlace;	/* 9A2Eh: where the program stands */
 extern address programAt;		/* 9CDCh */
-extern address nextLineAt;		/* 9CE0h: lineRangeAddress() leaves here where the line ends ... */
+extern address lineAfter;		/* 9CE0h: lineRangeAddress() leaves here where the line ends ... */
 extern sourcePlace nextLinePlace;	/* 9CF0h: ... and what comes there; line 0 when nothing is known */
 int far pascal placeOf(address *at, sourcePlace *p);
 char far pascal symbolicAddress(address *at, char *to, char what);
@@ -129,13 +129,13 @@ symbol far * far pascal symbolByAddress(int number, int module);	/* ovr142 */
 extern char *separators[];		/* by language - 1: between module, file and line */
 extern char lineFormat[], addressFormat[];
 extern address lastLineAddress;		/* 9894h: the last address whose line was looked up, for LOOKUP.C */
-extern segmentRecord lastSegment;	/* 97B8h: the one of the last address */
-extern int segmentNumber;		/* 9898h: its number, or 0 */
-extern int lastLineModule;		/* 98F4h: and what was found: module, */
-extern int lastLineFile;		/* file (its number among all) */
-extern int lastLine;			/* and line; negative when the address is inside the line */
+extern segmentRecord segmentBefore;	/* 97B8h: the one of the last address */
+extern int segmentFoundNumber;		/* 9898h: its number, or 0 */
+extern int moduleOfLastLine;		/* 98F4h: and what was found: module, */
+extern int fileOfLine;		/* file (its number among all) */
+extern int recentLine;			/* and line; negative when the address is inside the line */
 
-#define nextSymbol(s, n) (tablesOnDisk ? symbolEntryAt(++(n)) : (s) + 1)
+#define nextSymbol(s, n) (tablesInFile ? symbolEntryAt(++(n)) : (s) + 1)
 
 /* ---- names in the language of the current module (ovr077) */
 int far pascal isNameStart(char c);

@@ -88,7 +88,7 @@ static void near setRegister(void)
 static void near readPlane(void)
 {
 	asm	xor	bx, bx
-	if (planeState & PS_ODD_EVEN)
+	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	ds
 	asm	mov	ax, 0A000h
@@ -110,15 +110,15 @@ void far savePlane(void)
 	_DX = GRAPHICS_INDEX;
 	_AX = 0x0204;				/* read plane 2 */
 	setRegister();
-	if ((planeState & PS_ODD_EVEN) == 0) {
+	if ((egaPlanes & PS_ODD_EVEN) == 0) {
 		_AX = 0x0005;			/* no odd and even addresses */
 		setRegister();
 	}
-	planeState = planeState | PS_FONT_SAVED;
+	egaPlanes = egaPlanes | PS_FONT_SAVED;
 	asm	les	di, DGROUP:savedPlane
 	asm	xor	si, si
 	readPlane();
-	if (planeState & PS_ODD_EVEN)
+	if (egaPlanes & PS_ODD_EVEN)
 		_SI = 0x4000;
 	readPlane();
 }
@@ -129,7 +129,7 @@ static void near writePlane(void)
 	asm	push	ds
 	asm	push	es
 	asm	xor	bx, bx
-	if (planeState & PS_ODD_EVEN)
+	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	es
 	asm	mov	ax, 0A000h
@@ -156,7 +156,7 @@ void far restorePlane(void)
 	asm	xor	di, di
 	asm	les	si, DGROUP:savedPlane
 	writePlane();
-	if (planeState & PS_ODD_EVEN)
+	if (egaPlanes & PS_ODD_EVEN)
 		_DI = 0x4000;
 	writePlane();
 	_AX = 0x0F02;				/* write all planes */

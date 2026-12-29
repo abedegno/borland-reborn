@@ -16,7 +16,7 @@ char cursorShown = 1;
 char programShown = 1;
 char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no state of the program's */
 
-extern char cursorAllowed;		/* 9992h: not while the debugger is busy */
+extern char cursorVisible;		/* 9992h: not while the debugger is busy */
 extern place cursorPlace;		/* 9994h */
 
 #define MACRO_RECORDING	2
@@ -27,14 +27,14 @@ extern struct {
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)
 {
-	cursorAllowed = 1;
+	cursorVisible = 1;
 	setCursorShown(cursorShown);
 	setState(taskCount() > 0 ? STATE_READY_TASKS
 		: macroState == MACRO_RECORDING ? STATE_RECORDING
 		: dragging ? (dragging == DR_KEYS ? STATE_MOVE_RESIZE : STATE_MOVE)
-		: dialogWindow && boxShows != BOX_PROMPT && !helpShows && !statusShows ? (boxShows && !asks ? STATE_ERROR : STATE_PROMPT)
-		: statusShows ? STATE_STATUS
-		: helpShows ? STATE_HELP
+		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !waitsForAnswer ? STATE_ERROR : STATE_PROMPT)
+		: messageShown ? STATE_STATUS
+		: helpActive ? STATE_HELP
 		: playsBack() ? STATE_PLAYBACK
 		: menusOpen ? STATE_MENU
 		: STATE_READY);
@@ -42,7 +42,7 @@ void far showState(void)
 
 void far cursorOff(void)
 {
-	cursorAllowed = 0;
+	cursorVisible = 0;
 	setCursorShown(cursorShown);
 }
 
@@ -69,7 +69,7 @@ int far cursorIsShown(void)
 
 void far pascal setCursorShown(int show)
 {
-	if ((cursorShown = show) == 0 || !cursorAllowed)
+	if ((cursorShown = show) == 0 || !cursorVisible)
 		parkCursor();
 	else
 		moveCursor(&cursorPlace);
@@ -77,7 +77,7 @@ void far pascal setCursorShown(int show)
 
 void far pascal placeCursor(register place *p)
 {
-	if (cursorShown && cursorAllowed)
+	if (cursorShown && cursorVisible)
 		moveCursor(p);
 	cursorPlace = *p;
 }

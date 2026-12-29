@@ -27,38 +27,38 @@ void far pascal readCType(register int *type)
 
 	holdParserPlace(&mark);
 	scanCToken();
-	if (tokenKind == TK_KEYWORD || tokenKind == TK_NAME) {
+	if (currentKind == TK_KEYWORD || currentKind == TK_NAME) {
 		char sign = 0;			/* 1 behind unsigned, 2 behind signed */
 
-		if (tokenKind == TK_NAME) {
-			if ((*type = lookForTypeName(tokenText, &contextAt)) == 0
-			    && (*type = lookByTagName(tokenText, &contextAt)) == 0
-			    && (*type = isHandleCast(tokenText)) == 0) {
+		if (currentKind == TK_NAME) {
+			if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0
+			    && (*type = lookByTagName(nameOfToken, &evalAddress)) == 0
+			    && (*type = isHandleCast(nameOfToken)) == 0) {
 				isNone = 1;
 				*type = UNKNOWN_TYPE;
 			}
 			if (!isNone)
 				scanCToken();
 		} else {
-			if (tokenOperator == CK_UNSIGNED) {
+			if (operatorOfToken == CK_UNSIGNED) {
 				sign++;
 				scanCToken();
-			} else if (tokenOperator == CK_SIGNED) {
+			} else if (operatorOfToken == CK_SIGNED) {
 				sign = 2;
 				scanCToken();
 			}
-			if (tokenKind == TK_KEYWORD) {
+			if (currentKind == TK_KEYWORD) {
 				parserMark behind;
 				int isAlone = 1;	/* no int behind short or long */
 
-				switch (tokenOperator) {
+				switch (operatorOfToken) {
 				case CK_STRUCT:
 				case CK_UNION:
 				case CK_CLASS:
 				case CK_ENUM:
 					scanCToken();
-					if (tokenKind == TK_NAME) {
-						if ((*type = lookByTagName(tokenText, &contextAt)) == 0) {
+					if (currentKind == TK_NAME) {
+						if ((*type = lookByTagName(nameOfToken, &evalAddress)) == 0) {
 							noteMistakeOnce(ERROR_NO_STRUCT);
 							*type = UNKNOWN_TYPE;
 						}
@@ -71,7 +71,7 @@ void far pascal readCType(register int *type)
 				case CK_SHORT:
 					holdParserPlace(&behind);
 					scanCToken();
-					if (tokenKind == TK_KEYWORD && tokenOperator == CK_INT)
+					if (currentKind == TK_KEYWORD && operatorOfToken == CK_INT)
 						isAlone = 0;
 					if (isAlone) {
 						returnParser(&behind);
@@ -83,12 +83,12 @@ void far pascal readCType(register int *type)
 				case CK_LONG:
 					holdParserPlace(&behind);
 					scanCToken();
-					if (tokenKind == TK_KEYWORD) {
-						if (!sign && tokenOperator == CK_DOUBLE) {
+					if (currentKind == TK_KEYWORD) {
+						if (!sign && operatorOfToken == CK_DOUBLE) {
 							*type = TYPE_LONG_DOUBLE;
 							break;
 						}
-						if (tokenOperator == CK_INT)
+						if (operatorOfToken == CK_INT)
 							isAlone = 0;
 					}
 					if (isAlone) {
@@ -119,7 +119,7 @@ void far pascal readCType(register int *type)
 					noteMistakeOnce(ERROR_CAST);
 				}
 				scanCToken();
-			} else if (sign == 0 || tokenKind != TK_OPERATOR || tokenOperator != OP_CLOSE && tokenOperator != OP_MULTIPLY)
+			} else if (sign == 0 || currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE && operatorOfToken != OP_MULTIPLY)
 				noteMistakeOnce(ERROR_CAST);
 			else
 				*type = integerTypeForSize(2, sign);
@@ -131,22 +131,22 @@ void far pascal readCType(register int *type)
 
 				kind = programModelType();
 				hasKind = 0;
-				if (tokenKind == TK_KEYWORD && tokenOperator >= CK_NEAR && tokenOperator <= CK_HUGE) {
-					kind = tokenOperator - CK_NEAR;
+				if (currentKind == TK_KEYWORD && operatorOfToken >= CK_NEAR && operatorOfToken <= CK_HUGE) {
+					kind = operatorOfToken - CK_NEAR;
 					hasKind = 1;
 					scanCToken();
 				}
-				if (tokenKind == TK_OPERATOR && (tokenOperator == OP_MULTIPLY || tokenOperator == OP_AND)) {
+				if (currentKind == TK_OPERATOR && (operatorOfToken == OP_MULTIPLY || operatorOfToken == OP_AND)) {
 					typeBuffer t;
 
 					setmem(&t, sizeof(t), 0);
-					if (tokenOperator == OP_AND)
+					if (operatorOfToken == OP_AND)
 						chooseReference(&t, kind);
 					else
 						chooseModel(&t, kind);
 					t.type.to = *type;
 					*type = addType(&t);
-				} else if (!hasKind && tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE) {
+				} else if (!hasKind && currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) {
 					scanCToken();
 					break;
 				} else {
@@ -169,8 +169,8 @@ int far pascal globalName(register node *p)
 {
 	register int type;
 
-	p->at = contextAt;
-	if ((type = findAnywhereName(&p->at, &p->flags, tokenText, &p->scope, 1)) == -1)
+	p->at = evalAddress;
+	if ((type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1)) == -1)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	return type;
 }
@@ -182,29 +182,29 @@ char far pascal readArguments(char function)
 	char first = NO_NODE, number, count = 0, argument;
 	register node *p;
 
-	listOfBytes = 1;		/* a comma is an operator now */
-	while (!(tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE) && expressionError == NO_ERROR) {
+	byteMode = 1;		/* a comma is an operator now */
+	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
 		register node *last;
 
 		argument = readCExpression();
-		last = &nodes[number];		/* before the first argument that is not set, and not used */
+		last = &nodeList[number];		/* before the first argument that is not set, and not used */
 		number = useNextEntry(NK_CALL, CALL_OP, TYPE_VOID, argument, NO_NODE, 0);
 		if (first == NO_NODE)
 			first = number;
 		else
 			last->right = number;
-		if (tokenOperator == OP_COMMA)
+		if (operatorOfToken == OP_COMMA)
 			scanCToken();
-		else if (!(tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE)) {
+		else if (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE)) {
 			noteMistakeOnce(ERROR_ARGUMENTS);
-			return listOfBytes = 0;
+			return byteMode = 0;
 		}
 		count++;
 	}
-	listOfBytes = 0;
+	byteMode = 0;
 	number = useNextEntry(NK_CALL, CALL_OP, 0, function, first, 0);
-	p = &nodes[number];
-	returnKind(nodes[function].type, &p->type);
+	p = &nodeList[number];
+	returnKind(nodeList[function].type, &p->type);
 	takeSpaceBy(p, typeKind(p->type));
 	scanCToken();
 	return number;
@@ -214,13 +214,13 @@ char far pascal readArguments(char function)
    cannot be assigned */
 void far pascal convertAssigned(char target, char *number)
 {
-	register node *to = &nodes[target];
+	register node *to = &nodeList[target];
 	node *from;
 	register int toClass;
 	int class;
 
 	if (isMemory(to) && !onlyParse) {
-		from = &nodes[*number];
+		from = &nodeList[*number];
 		toClass = getClassKind(to->type);
 		class = getClassKind(from->type);
 		if (to->type != from->type) {
@@ -241,9 +241,9 @@ char far pascal copyTree(char number)
 	char copy = NO_NODE;
 	register node *to, *from;
 
-	if (number != NO_NODE && (copy = nodeCount++) < NODES - 1) {
-		from = &nodes[number];
-		to = &nodes[copy];
+	if (number != NO_NODE && (copy = treeSize++) < NODES - 1) {
+		from = &nodeList[number];
+		to = &nodeList[copy];
 		*to = *from;
 		to->left = copyTree(from->left);
 		to->right = copyTree(from->right);

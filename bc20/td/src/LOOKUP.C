@@ -40,7 +40,7 @@ int far pascal compareWithSymbol(register address *at, symbol far *s)
 
 	if (classOf(s) == SC_STATIC) {
 		place = *(address far *)&s->offset;
-		if (!programOverlaid)
+		if (!withOverlays)
 			return compareAddresses(at, &place);
 		if (at->segment == place.segment)
 			return compareNumbers(at->offset, place.offset);
@@ -57,7 +57,7 @@ int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 
 	limit.segment = s->segment;
 	limit.offset = s->offset;
-	if (!programOverlaid || (order = compareNumbers(at->segment, limit.segment)) == 0) {
+	if (!withOverlays || (order = compareNumbers(at->segment, limit.segment)) == 0) {
 		order = compareAddresses(at, &limit);
 		if (order == 1 && s->length) {
 			limit.offset = s->offset + s->length - 1;
@@ -77,47 +77,47 @@ segmentRecord far * far pascal segmentHoldingAddress(register address *at)
 
 	if (windowsProgram) {
 		toNumber(at, &place);
-		return findFirst(&place, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
+		return findFirst(&place, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 				(comparison)compareWithSegment);
 	}
-	return findFirst(at, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
+	return findFirst(at, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 			(comparison)compareWithSegment);
 }
 
-/* leaves the segment that AT is in in lastSegment and segmentNumber */
+/* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
 static void far findSegment(register address *at)
 {
 	address place;
 	segmentRecord far *s;
 
 	toNumber(at, &place);
-	if (!segmentNumber || compareWithSegment(&place, &lastSegment)) {
+	if (!segmentFoundNumber || compareWithSegment(&place, &segmentBefore)) {
 		s = segmentHoldingAddress(at);
 		if (s) {
-			lastSegment = *s;
-			segmentNumber = numberOfRecord(s, T_SEGMENTS);
+			segmentBefore = *s;
+			segmentFoundNumber = numberOfRecord(s, T_SEGMENTS);
 		} else
-			segmentNumber = 0;
+			segmentFoundNumber = 0;
 	}
 }
 
 moduleRecord far * far pascal moduleRecordOf(register address *at)
 {
 	findSegment(at);
-	return segmentNumber ? moduleRecordAt(lastSegment.module) : 0;
+	return segmentFoundNumber ? moduleRecordAt(segmentBefore.module) : 0;
 }
 
 /* the number of the module that AT is in, or 0 */
 int far pascal whichModule(register address *at)
 {
 	findSegment(at);
-	return segmentNumber ? lastSegment.module : 0;
+	return segmentFoundNumber ? segmentBefore.module : 0;
 }
 
 /* the number of the line of AT among the COUNT ones from LINES on. INSIDE gets 1 when the line begins before AT */
 static int near pascal findLine(register address *at, lineRecord far *lines, unsigned count, int *inside)
 {
-	if (tablesOnDisk) {
+	if (tablesInFile) {
 		int first, middle;
 		unsigned left, half;
 		int order;
@@ -177,8 +177,8 @@ static int far pascal lineOfAddress(register address *at, segmentRecord far *s, 
 		at->segment = s->segment;
 	}
 	if (compareAddresses(at, &lastLineAddress) == 0) {
-		*file = lastLineFile;
-		return lastLine;
+		*file = fileOfLine;
+		return recentLine;
 	}
 	for (i = 0; s->correlationCount > i; i++) {
 		c = *correlationRecord(s->correlations + i);
@@ -196,10 +196,10 @@ static int far pascal lineOfAddress(register address *at, segmentRecord far *s, 
 						number--;
 					found = lineRecordAt(number);
 				}
-				lastLineFile = *file;
-				lastLineModule = s->module;
+				fileOfLine = *file;
+				moduleOfLastLine = s->module;
 				lastLineAddress = *at;
-				return lastLine = inside ? -found->number : found->number;
+				return recentLine = inside ? -found->number : found->number;
 			}
 		}
 	}
@@ -241,8 +241,8 @@ symbol far * far pascal findSymbolAt(register address *at, register int module)
 	symbols = *(symbolTable->moduleSymbols + module - 1);
 	if (!symbols)
 		return 0;
-	if (tablesOnDisk)
-		return lookInSegments(at, (segmentIndex far *)*(symbolTable->moduleSymbols + debugInfo.modules + module - 1));
+	if (tablesInFile)
+		return lookInSegments(at, (segmentIndex far *)*(symbolTable->moduleSymbols + headerOfSymbols.modules + module - 1));
 	return findSorted(at, (char far *)symbolByAddress(1, module), symbols->byAddress, sizeof(symbol),
 			(comparison)compareWithSymbol);
 }
@@ -277,7 +277,7 @@ static symbol far * far pascal symbolInScopes(segmentRecord far *s, register add
 						strncat(to, functions, NAME_SIZE - strlen(to) - 1);
 						return candidate;
 					}
-					candidate = tablesOnDisk ? symbolEntryAt(around.symbols + around.symbolCount - left)
+					candidate = tablesInFile ? symbolEntryAt(around.symbols + around.symbolCount - left)
 							: candidate + 1;
 				}
 				if (!around.parent)
@@ -303,7 +303,7 @@ static symbol far * far pascal symbolInScopes(segmentRecord far *s, register add
 
 symbol far * far pascal globalSymbolAtAddress(register address *at)
 {
-	if (tablesOnDisk)
+	if (tablesInFile)
 		return lookInSegments(at, symbolTable->globalIndex);
 	return findSorted(at, (char far *)symbolEntryAt(symbolTable->firstWithAddress),
 			symbolTable->globalCount - symbolTable->firstWithAddress, sizeof(symbol), (comparison)compareWithSymbol);
@@ -331,24 +331,24 @@ int far pascal nameAddress(address *at, register char *to, char what)
 		}
 	}
 	findSegment(at);
-	if (segmentNumber)
+	if (segmentFoundNumber)
 		known = 1;
 	else {
 		known = 0;
 		findSegment(&programCounter);
 	}
-	if (segmentNumber) {
+	if (segmentFoundNumber) {
 		p = to;
-		m = *moduleRecordAt(lastSegment.module);
+		m = *moduleRecordAt(segmentBefore.module);
 		if (language != LANGUAGE_PASCAL)
 			*p++ = *separators[language - 1];
 		nameText(m.name, p);
 		strcat(to, separators[language - 1]);
 		if (what == NAME_ANY || what == NAME_IN_MODULE) {
-			foundSymbol = findSymbolAt(&place, lastSegment.module);
+			foundSymbol = findSymbolAt(&place, segmentBefore.module);
 			if (!foundSymbol && symbolTable->units) {
-				if ((foundSymbol = symbolInUnit(&place, unitScopeFor(&lastSegment), to)) == 0)
-					foundSymbol = symbolInScopes(&lastSegment, &place, to);
+				if ((foundSymbol = symbolInUnit(&place, unitScopeFor(&segmentBefore), to)) == 0)
+					foundSymbol = symbolInScopes(&segmentBefore, &place, to);
 				else
 					strcat(to, separators[language - 1]);
 			}
@@ -358,9 +358,9 @@ int far pascal nameAddress(address *at, register char *to, char what)
 			strncat(to, scratch, NAME_SIZE - strlen(to) - 1);
 			return NAME_IN_MODULE;
 		}
-		if (known && lastSegment.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
+		if (known && segmentBefore.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
 			copy = place;
-			if ((line = lineOfAddress(&copy, &lastSegment, &file)) > 0) {
+			if ((line = lineOfAddress(&copy, &segmentBefore, &file)) > 0) {
 				if (file != m.files) {
 					nameText(getFileAt(file)->name, scratch);
 					strncat(to, scratch, NAME_SIZE - strlen(to) - 6);
@@ -407,7 +407,7 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 	while (left--) {
 		more = line->number - p->line;
 		if (more == 0) {
-			if (tablesOnDisk && number != first && (buffered == 1 || buffered == BUFFERED_LINES))
+			if (tablesInFile && number != first && (buffered == 1 || buffered == BUFFERED_LINES))
 				line = lineRecordAt(number - 1) + 1;
 			to->offset = number;
 			if (left && line[1].number == line->number)
@@ -421,7 +421,7 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 			to->offset = number;
 		}
 		number++;
-		if (tablesOnDisk && buffered-- == 1) {
+		if (tablesInFile && buffered-- == 1) {
 			line = lineRecordAt(number);
 			buffered = BUFFERED_LINES;
 		} else
@@ -462,7 +462,7 @@ int far pascal codeOfLine(address *to, register sourcePlace *p)
 				if (how && distance < nearest) {
 					*to = at;
 					if ((nearest = distance) == 0) {
-						if (tablesOnDisk)
+						if (tablesInFile)
 							forgetMark(page);
 						break;
 					}
@@ -485,17 +485,17 @@ int far pascal placeOf(register address *at, register sourcePlace *p)
 
 	p->module = 0;
 	findSegment(at);
-	if (segmentNumber && lastSegment.correlationCount) {
+	if (segmentFoundNumber && segmentBefore.correlationCount) {
 		copy = *at;
-		p->module = lastSegment.module;
-		p->line = lineOfAddress(&copy, &lastSegment, &p->file);
+		p->module = segmentBefore.module;
+		p->line = lineOfAddress(&copy, &segmentBefore, &p->file);
 		p->file -= (int)moduleRecordAt(p->module)->files;
 	} else
 		p->line = 0;
 	return p->line;
 }
 
-/* where the line that AT is in begins and how long it is. What comes behind it goes into nextLineAt and nextLinePlace,
+/* where the line that AT is in begins and how long it is. What comes behind it goes into lineAfter and nextLinePlace,
    and the result is 1 when that is a line of the same function, or the function ends there (inferred) */
 int far pascal lineRangeAddress(register address *at, unsigned *start, int *length)
 {
@@ -509,12 +509,12 @@ int far pascal lineRangeAddress(register address *at, unsigned *start, int *leng
 
 	nextLinePlace.line = 0;
 	findSegment(at);
-	if (segmentNumber && lastSegment.correlationCount) {
-		scopeNumber = searchScopeOfAddress(at, &lastSegment);
-		for (i = 0; i < lastSegment.correlationCount; i++) {
+	if (segmentFoundNumber && segmentBefore.correlationCount) {
+		scopeNumber = searchScopeOfAddress(at, &segmentBefore);
+		for (i = 0; i < segmentBefore.correlationCount; i++) {
 			inside = 0;
-			c = *correlationRecord(lastSegment.correlations + i);
-			end = endOfLines(&lastSegment, i);
+			c = *correlationRecord(segmentBefore.correlations + i);
+			end = endOfLines(&segmentBefore, i);
 			if (scopeNumber) {
 				scope far *s;
 				unsigned scopeEnd = (s = scopeRecordAt(scopeNumber))->offset + s->length;
@@ -540,23 +540,23 @@ int far pascal lineRangeAddress(register address *at, unsigned *start, int *leng
 					do {
 						offset = line->offset;
 						number++;
-						if (tablesOnDisk && buffered-- == 1) {
+						if (tablesInFile && buffered-- == 1) {
 							line = lineRecordAt(number);
 							buffered = BUFFERED_LINES;
 						} else
 							line++;
 					} while (c.lines + c.lineCount > number && line->offset == offset);
 					if (first + c.lineCount != line) {
-						nextLineAt.segment = programAt.segment;
+						lineAfter.segment = programAt.segment;
 						if (line->offset < end) {
-							nextLineAt.offset = end = line->offset;
+							lineAfter.offset = end = line->offset;
 							inside = 1;
 						} else {
 							inside = 0;
-							nextLineAt.offset = end;
+							lineAfter.offset = end;
 						}
-						nextLinePlace.module = currentPlace.module;
-						nextLinePlace.file = currentPlace.file;
+						nextLinePlace.module = programPlace.module;
+						nextLinePlace.file = programPlace.file;
 						nextLinePlace.line = line->number;
 					}
 					*length = end - *start;

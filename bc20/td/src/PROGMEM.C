@@ -102,14 +102,14 @@ void far freeProgram(void)
 	register unsigned environment;
 
 	environment = *(unsigned far *)MK_FP(programPsp, PSP_ENVIRONMENT);
-	if (debugInfo.flags & DF_OVERLAYS)
+	if (headerOfSymbols.flags & DF_OVERLAYS)
 		freeUnitEms();
 	if (environment)
 		freemem(environment);
 	setPsp(programPsp);
 	for (file = 0; file < DOS_FILES; file++)
 		_close(file);
-	setPsp(ownPsp);
+	setPsp(ourPsp);
 	freemem(programPsp);
 	suspendFiles();
 	reopenFiles();
@@ -119,7 +119,7 @@ void far freeProgram(void)
 void far freeMonitorProgram(void)
 {
 	_CX = programPsp;
-	_DX = ownPsp;
+	_DX = ourPsp;
 	_BX = MONITOR_FREE_PSP;
 	geninterrupt(MONITOR);
 }
@@ -131,8 +131,8 @@ void far unloadProgram(void)
 			(*target->endProgram)();
 		resetProgramVectors();
 		switchToModule(0);
-		setmem(&currentPlace, sizeof(currentPlace), 0);
-		programPsp = currentPsp = 0;
+		setmem(&programPlace, sizeof(programPlace), 0);
+		programPsp = pspNow = 0;
 		if (historyExists)
 			clearHistory(1);
 	}
@@ -154,7 +154,7 @@ static int near pascal overlapsScreen(register address *from, register int n)
 	if (displayMode == DISPLAY_SWAP && from->segment >= screenSegment) {
 		at = *from;
 		edge.segment = screenSegment;
-		edge.offset = own.rows * (COLUMNS * 2);
+		edge.offset = ourScreen.rows * (COLUMNS * 2);
 		if (compareAddresses(&at, &edge) < 0) {
 			edge.offset = 0;
 			at.offset += n;
@@ -241,9 +241,9 @@ static int near pascal readHidden(register address *from, register char *to)
 		if (at < VECTOR_BYTES)
 			*to = ((char *)programVectors)[(unsigned)at];
 		else if (at > BIOS_VIDEO && at < BIOS_VIDEO_END)
-			*to = ((char *)&program.mode - BIOS_VIDEO)[(unsigned)at];
+			*to = ((char *)&screenOfProgram.mode - BIOS_VIDEO)[(unsigned)at];
 		else if (at > BIOS_EGA && at < BIOS_EGA_END)
-			*to = (&program.lastRow - BIOS_EGA)[(unsigned)at];
+			*to = (&screenOfProgram.lastRow - BIOS_EGA)[(unsigned)at];
 		else
 			return 0;
 		return 1;
@@ -261,7 +261,7 @@ char far pascal readHere(register address *from)
 		restoreEmsMap();
 	if (overlapsScreen(from, 1)) {
 		at = (from->segment << 4) + from->offset - (screenSegment << 4);
-		c = ((char far *)program.cells)[at];
+		c = ((char far *)screenOfProgram.cells)[at];
 	} else if (!readHidden(from, &c)) {
 		if (monitorRuns)
 			c = peekMonitor(from);
@@ -284,9 +284,9 @@ static int near pascal writeHidden(register address *to, char c)
 		if (at < VECTOR_BYTES)
 			((char *)programVectors)[(unsigned)at] = c;
 		else if (at > BIOS_VIDEO && at < BIOS_VIDEO_END)
-			((char *)&program.mode - BIOS_VIDEO)[(unsigned)at] = c;
+			((char *)&screenOfProgram.mode - BIOS_VIDEO)[(unsigned)at] = c;
 		else if (at > BIOS_EGA)
-			(&program.lastRow - BIOS_EGA)[(unsigned)at] = c;
+			(&screenOfProgram.lastRow - BIOS_EGA)[(unsigned)at] = c;
 		else
 			return 0;
 		return 1;
@@ -303,7 +303,7 @@ void far pascal writeHere(register address *to, char c)
 		restoreEmsMap();
 	if (overlapsScreen(to, 1)) {
 		at = (to->segment << 4) + to->offset - (screenSegment << 4);
-		((char far *)program.cells)[at] = c;
+		((char far *)screenOfProgram.cells)[at] = c;
 	} else if (!writeHidden(to, c)) {
 		if (monitorRuns)
 			pokeMonitor(to, c);

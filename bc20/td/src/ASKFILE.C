@@ -39,9 +39,9 @@ extern char *fileMask;			/* 5EBCh: what the list of files shows; may have a dire
 extern char *months[12];		/* 5EBEh */
 extern char halfDays[2];		/* 5ED6h: 'a', 'p' */
 extern dialog fileDialog;		/* 5ED8h */
-extern int lastItem;			/* 9DA6h: the item that was the current one, or -1 */
-extern char failed;			/* 9DA8h: no more memory */
-extern list *directoryList;		/* 9DAAh */
+extern int itemBefore;			/* 9DA6h: the item that was the current one, or -1 */
+extern char badName;			/* 9DA8h: no more memory */
+extern list *dirList;		/* 9DAAh */
 extern list *fileList;			/* 9DACh */
 extern char allBelow[];			/* 5F8Fh: "\\*.*" */
 
@@ -103,7 +103,7 @@ static void near pascal appendName(register char **to, char *more)
 		dispose(*to);
 		*to = s;
 	} else
-		failed = 1;
+		badName = 1;
 }
 
 static int near pascal hasWildcard(register char *name)
@@ -191,18 +191,18 @@ static void near pascal readFiles(dialog *d, request *r)
 		tooMany = 0;
 		l = fileList;
 		path[0] = 0;
-		if ((failed = !enoughMemory(256)) == 0) {
+		if ((badName = !enoughMemory(256)) == 0) {
 			splitMask();
 			disposeListAndItems(l);
-			disposeListAndItems(directoryList);
+			disposeListAndItems(dirList);
 			l = fileList = newList(0);
-			directoryList = newList(0);
+			dirList = newList(0);
 			strcpy(path, directory);
 			pathAndName(path, fileMask);
 			if (findfirst(path, &b, SHOWN_FILES) == 0) {
-				while (!failed) {
+				while (!badName) {
 					lowerCase(b.ff_name);
-					failed = !addString(l, b.ff_name);
+					badName = !addString(l, b.ff_name);
 					if (findnext(&b))
 						break;
 					if (l->count == MOST_FILES) {
@@ -210,35 +210,35 @@ static void near pascal readFiles(dialog *d, request *r)
 						break;
 					}
 				}
-				if (failed)
+				if (badName)
 					disposeItems(l);
 			}
-			if (!failed) {
+			if (!badName) {
 				quickSort(l->items, l->count, sizeof(char *), (int (far *)(void *, void *))compareNames);
 				strcpy(path, directory);
 				pathAndName(path, anyFile);
-				l = directoryList;
+				l = dirList;
 				if (findfirst(path, &b, FA_DIREC) == 0) {
-					while (!failed) {
+					while (!badName) {
 						if (strcmp(b.ff_name, noText) && strcmp(b.ff_name, dotText)
 							&& b.ff_attrib & FA_DIREC) {
 							lowerCase(b.ff_name);
 							strcpy(name, b.ff_name);
-							failed = !addString(l, name);
+							badName = !addString(l, name);
 						}
 						if (findnext(&b))
 							break;
 					}
-					if (failed) {
+					if (badName) {
 						disposeItems(fileList);
 						disposeItems(l);
 					}
 				}
-				if (!failed && l->count)
+				if (!badName && l->count)
 					quickSort(l->items, l->count, sizeof(char *), (int (far *)(void *, void *))compareNames);
 				fullName(path);
 			}
-			if (tooMany && !failed)
+			if (tooMany && !badName)
 				showMessage(&messages[TOO_MANY_FILES]);
 		}
 		assignString(&d->items[MASK_TEXT].text, path);
@@ -299,8 +299,8 @@ static char * near pascal describeFile(char *name, register char **full)
 static void near forgetLists(void)
 {
 	disposeListAndItems(fileList);
-	disposeListAndItems(directoryList);
-	fileList = directoryList = 0;
+	disposeListAndItems(dirList);
+	fileList = dirList = 0;
 }
 
 /* OK, with what is in the input line. The answer is the handler's: 0 when it is a file, and else the item to go to, plus 1;
@@ -374,8 +374,8 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		i = &d->items[DIRECTORIES];
 		i->flags |= DF_NO_LINE;
 		fileList = newList(0);
-		directoryList = newList(0);
-		lastItem = NO_ITEM;
+		dirList = newList(0);
+		itemBefore = NO_ITEM;
 		break;
 	}
 	case DE_OPENED:
@@ -391,7 +391,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		readFiles(d, r);
 		break;
 	case DE_IDLE:
-		if (failed)
+		if (badName)
 			waitingKey = K_ESC;
 		if ((text = describeFile(itemText(d, FILES), &r->shown)) != 0) {
 			dispose(d->items[FILE_TEXT].text);
@@ -399,7 +399,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			refreshItem(d, FILE_TEXT);
 			stay = 1;
 		}
-		if (lastItem == INPUT_ITEM && item != INPUT_ITEM) {	/* the input line was left: its text is the new mask */
+		if (itemBefore == INPUT_ITEM && item != INPUT_ITEM) {	/* the input line was left: its text is the new mask */
 			char *name;
 
 			name = itemText(d, INPUT_ITEM);
@@ -412,7 +412,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			readFiles(d, r);
 			dispose(name);
 		}
-		lastItem = item;
+		itemBefore = item;
 		if (stay)
 			return item + 1;
 		break;
@@ -440,7 +440,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		case INPUT_ITEM:
 		case OK_BUTTON:
 		case OTHER_BUTTON:
-			return lastItem = takeName(d, r);
+			return itemBefore = takeName(d, r);
 		case FILES:
 			r->result = describeFile(itemText(d, FILES), 0);
 			setInputString(d, INPUT_ITEM, copyText(r->result), KEEP_TEXT);
@@ -471,9 +471,9 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		dispose(r->shown);
 		fileMask = 0;
 		forgetLists();
-		if (failed) {
+		if (badName) {
 			outOfMemory();
-			failed = 0;
+			badName = 0;
 		}
 	}
 	return 0;

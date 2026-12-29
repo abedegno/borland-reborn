@@ -39,8 +39,8 @@ typedef struct {
 extern macro macros[MACROS + 1];	/* 89AEh. The first with key 0 ends them; it is the place for the next one */
 extern int macroKeys[MACRO_KEYS];	/* 3037h */
 extern int *playedKey;			/* 89ACh */
-extern int recordedMacro;		/* 89EEh: the key of the macro that is recorded */
-extern unsigned char keysUsed;		/* 89F4h */
+extern int macroKey;		/* 89EEh: the key of the macro that is recorded */
+extern unsigned char keysInUse;		/* 89F4h */
 extern char macroCount;			/* 89F5h */
 
 static int near pascal isAltLetter(register int key)
@@ -79,7 +79,7 @@ static int near pascal everywhereKey(register int key)
 	window *w;
 
 	if (!errorBoxRuns && macroState != MACRO_ASKS && macroState != MACRO_DELETES) {
-		if ((key == K_F1 || key == K_ALT_F1 || key == K_SHIFT_F1) && !outOfMemoryShows) {
+		if ((key == K_F1 || key == K_ALT_F1 || key == K_SHIFT_F1) && !memoryMessageShows) {
 			takeKey();
 			if (key == K_SHIFT_F1)
 				helpNumber = HELP_INDEX;
@@ -97,7 +97,7 @@ static int near pascal everywhereKey(register int key)
 				takeKey();
 				createMacro();
 				key = 0;
-			} else if ((dialogDepth || menusOpen > 1) && !dragging && !outOfMemoryShows && key == K_CTRL_F5) {
+			} else if ((dialogDepth || menusOpen > 1) && !dragging && !memoryMessageShows && key == K_CTRL_F5) {
 				takeKey();
 				moveOrResize(1);
 				updateHints();
@@ -123,7 +123,7 @@ static int near pascal everywhereKey(register int key)
 						takeKey();
 						openMenuBar();
 						key = K_MENU;
-					} else if ((key == K_ALT_F10 || key == K_CTRL_F10) && (w = currentWindow) != 0 && !(w->flags & WF_ICON)) {
+					} else if ((key == K_ALT_F10 || key == K_CTRL_F10) && (w = frontWindow) != 0 && !(w->flags & WF_ICON)) {
 						takeKey();
 						openPopup();
 						key = K_MENU;
@@ -148,7 +148,7 @@ int far keyWaits(void)
 	if (startingUp) {
 		startingUp = 0;
 		showAbout();
-		showWindow(currentWindow);
+		showWindow(frontWindow);
 		if (boxShows != 0)
 			showWindow(dialogWindow);
 	}
@@ -202,8 +202,8 @@ int far pascal readMacroKeys(int file, register int size)
 	int ok;
 
 	ok = readRecordFromFile(file, size = smaller(size, sizeof macroKeys), macroKeys);
-	keysUsed = macros[macroCount - 1].first;
-	while (macroKeys[keysUsed++])
+	keysInUse = macros[macroCount - 1].first;
+	while (macroKeys[keysInUse++])
 		;
 	return ok ? size : 0;
 }
@@ -214,17 +214,17 @@ int far pascal writeMacros(register int file)
 }
 
 /* bug: the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
-   bug: the keys of the later macros stay where they are in macroKeys, although FIRST and keysUsed are lowered: these macros
+   bug: the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
    play other keys from then on */
 static void near pascal removeMacro(register macro *m)
 {
 	int n;
 
 	if (m[1].key == 0) {
-		keysUsed = m->first;
+		keysInUse = m->first;
 		m->key = 0;
 	} else {
-		keysUsed -= n = m[1].first - m->first;
+		keysInUse -= n = m[1].first - m->first;
 		movmem(m + 1, m, MACROS - (m - macros));
 		for (; m->key; m++)
 			m->first -= n;
@@ -255,7 +255,7 @@ static int near pascal findMacro(int key, int what)
 			if (what == FM_DELETE || recordsKeys || playsKeys || askQuestion(&messages[OVERWRITE_MACRO]) == 1) {
 #endif
 				removeMacro(m);
-				playedKey = &macroKeys[keysUsed];
+				playedKey = &macroKeys[keysInUse];
 				return 2;
 			}
 			return 1;
@@ -274,8 +274,8 @@ static void near pascal endRecording(register int full)
 	macroState = MACRO_NONE;
 	if (full == 1)
 		showMessage(&messages[SPACE_FOR_MACROS]);
-	macroKeys[keysUsed] = 0;
-	keysUsed++;
+	macroKeys[keysInUse] = 0;
+	keysInUse++;
 }
 
 int far fetchKey(void)
@@ -306,12 +306,12 @@ int far fetchKey(void)
 /* add KEY to the macro. The macro's own key ends it, and the answer is 0 then */
 static int near pascal recordMacroKey(register int key)
 {
-	if (key == recordedMacro)
+	if (key == macroKey)
 		endRecording(0);
-	else if (keysUsed == MACRO_KEYS - 1)
+	else if (keysInUse == MACRO_KEYS - 1)
 		endRecording(1);
 	else
-		return macroKeys[keysUsed++] = key;
+		return macroKeys[keysInUse++] = key;
 	return 0;
 }
 
@@ -327,10 +327,10 @@ int far takeKey(void)
 		macroState = MACRO_NONE;
 		if ((char)key != K_ESC && findMacro(key, FM_CREATE) != 1) {
 			macros[macroCount].key = key;
-			macros[macroCount].first = keysUsed;
+			macros[macroCount].first = keysInUse;
 			macroCount++;
 			macroState = MACRO_RECORDS;
-			return recordedMacro = key;
+			return macroKey = key;
 		}
 		return 0;
 	}
@@ -349,16 +349,16 @@ int far createMacro(void)
 	char old;
 	register int ok = 1;
 
-	if (keysUsed >= MACRO_KEYS - 1 || macroCount == MACROS)
+	if (keysInUse >= MACRO_KEYS - 1 || macroCount == MACROS)
 		showMessage(&messages[SPACE_FOR_MACROS]);
 	else {
 		old = option2D25;
 		if (macroState == MACRO_RECORDS) {
 			if (askQuestion(&messages[ALREADY_RECORDS]) != 1) {
-				keysUsed--;
+				keysInUse--;
 				return ok;
 			}
-			findMacro(recordedMacro, FM_DELETE);
+			findMacro(macroKey, FM_DELETE);
 		}
 		option2D25 = 1;
 		macroState = MACRO_ASKS;
@@ -392,7 +392,7 @@ int far deleteAllMacros(void)
 	setmem(macros, sizeof macros, 0);
 	setmem(macroKeys, sizeof macroKeys, 0);
 	macroCount = 0;
-	keysUsed = 0;
+	keysInUse = 0;
 	return 0;
 }
 
@@ -414,7 +414,7 @@ static int near waitingBiosKey(void)
 		biosGetKey();
 		return peekKey();
 	}
-	if (macroState == MACRO_RECORDS && key == recordedMacro) {
+	if (macroState == MACRO_RECORDS && key == macroKey) {
 		endRecording(0);
 		biosGetKey();
 		return 0;

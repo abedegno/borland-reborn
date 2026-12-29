@@ -88,7 +88,7 @@ static symbol far * near pascal symbolInOneUnit(register address *at, register i
 	symbols = *(symbolTable->unitSymbols + unit - 1);
 	if (!symbols)
 		return 0;
-	if (tablesOnDisk)
+	if (tablesInFile)
 		return lookInSegments(at, (segmentIndex far *)*(symbolTable->unitSymbols + symbolTable->units + unit - 1));
 	return findSorted(at, (char far *)localSymbolInScope(1, unit), symbols->byAddress, sizeof(symbol),
 		(comparison)compareWithSymbol);
@@ -159,7 +159,7 @@ static int near pascal lookInScope(scope far *s, address *to, char *name, char c
 			number = numberOfRecord(s, T_SCOPES);
 			if ((type = symbolInScopeByName(to, name, number, flags)) != UNKNOWN_TYPE)
 				return type;
-			if (debugMore.classes && (member = searchForClassNamedInScope(number, name)) != 0
+			if (debugExtra.classes && (member = searchForClassNamedInScope(number, name)) != 0
 			    && (type = addressOfMember(member, to, flags)) != UNKNOWN_TYPE)
 				return type;
 		} else {
@@ -179,7 +179,7 @@ static int near pascal lookInScope(scope far *s, address *to, char *name, char c
 					if (!order)
 						return entry->type;
 				}
-				if (tablesOnDisk)
+				if (tablesInFile)
 					entry = symbolEntryAt(here.symbols + here.symbolCount - number);
 				else
 					entry++;

@@ -85,9 +85,9 @@ int far scanPascalToken(void)
 {
 	int c;
 
-	tokenStart = textAt = passBlanks(textAt);
-	if ((c = *textAt) != 0) {
-		if (isDigit(c) || c == '$' || c == '.' && isDigit(textAt[1]) && !inSetConstant && !modulesFirst) {
+	textOfStart = exprText = passBlanks(exprText);
+	if ((c = *exprText) != 0) {
+		if (isDigit(c) || c == '$' || c == '.' && isDigit(exprText[1]) && !inSetConstant && !unitsFirst) {
 			union {
 				long n;
 				unsigned char bytes[10];
@@ -96,10 +96,10 @@ int far scanPascalToken(void)
 			register int base;
 			register char *start;
 
-			start = textAt;
+			start = exprText;
 			setmem(&number, sizeof(number), 0);
 			if (c == '$') {
-				c = *++textAt;
+				c = *++exprText;
 				base = HEXADECIMAL;
 				if (!isHexValue(hexValue(c)))
 					syntaxError();
@@ -110,7 +110,7 @@ int far scanPascalToken(void)
 					if (!isDigit(c)) {
 						if (c == '.' && !inSetConstant || c == 'e' || c == 'E') {
 							getReal(start);
-							return tokenKind = TK_REAL;
+							return currentKind = TK_REAL;
 						}
 						break;
 					}
@@ -119,35 +119,35 @@ int far scanPascalToken(void)
 					if (!addNextHex(number.bytes, c))
 						break;
 				}
-				c = *++textAt;
+				c = *++exprText;
 			}
 			tokenNumber.real = number.real;
-			return tokenKind = TK_INTEGER;
+			return currentKind = TK_INTEGER;
 		}
 		if (isNameStart(c)) {
-			register char *to = tokenText;
+			register char *to = nameOfToken;
 
-			do {			/* bug: a name of more than 81 letters runs over the end of tokenText (read, not run) */
+			do {			/* bug: a name of more than 81 letters runs over the end of nameOfToken (read, not run) */
 				*to++ = c;
-			} while (isNameCharacter(c = *++textAt));
+			} while (isNameCharacter(c = *++exprText));
 			*to = 0;
-			if ((tokenOperator = findSpellingIgnoring(keywords, tokenText)) >= 0)
-				tokenKind = TK_KEYWORD;
-			else if ((tokenOperator = findSpellingIgnoring(operatorWords, tokenText)) >= 0) {
-				register struct wordOperator *word = &wordOperators[tokenOperator];
+			if ((operatorOfToken = findSpellingIgnoring(keywords, nameOfToken)) >= 0)
+				currentKind = TK_KEYWORD;
+			else if ((operatorOfToken = findSpellingIgnoring(operatorWords, nameOfToken)) >= 0) {
+				register struct wordOperator *word = &wordOperators[operatorOfToken];
 
-				tokenOperator = word->op;
-				operatorFlags = word->flags;
-				return tokenKind = TK_OPERATOR;
+				operatorOfToken = word->op;
+				seenOperators = word->flags;
+				return currentKind = TK_OPERATOR;
 			} else
-				tokenKind = TK_NAME;
-			to = tokenText;
+				currentKind = TK_NAME;
+			to = nameOfToken;
 			adaptCase(to);
-			return tokenKind;
+			return currentKind;
 		}
 		if (c == '\'' || c == '#' || pascalTokens && c == '^') {
 			char part;			/* what comes next: PART_ */
-			register char *to = tokenText;
+			register char *to = nameOfToken;
 #define PART_TEXT	0			/* between two ' */
 #define PART_NUMBER	1			/* #65 */
 #define PART_CONTROL	2			/* ^A */
@@ -159,13 +159,13 @@ int far scanPascalToken(void)
 			if (c == '^')
 				part = PART_CONTROL;
 			for (;;) {
-				c = *++textAt;
+				c = *++exprText;
 				if (part != PART_TEXT) {
 					if (part == PART_NUMBER) {
 						if (isDigit(c)) {
-							*to++ = atol(textAt);
-							while (isDigit(*textAt))
-								textAt++;
+							*to++ = atol(exprText);
+							while (isDigit(*exprText))
+								exprText++;
 						} else {
 							noteMistakeOnce(ERROR_STRING);
 							break;
@@ -174,10 +174,10 @@ int far scanPascalToken(void)
 						if (c >= 'a' && c <= 'z')
 							c += 'A' - 'a';
 						*to++ = c - '@' & 0x7F;
-						textAt++;
+						exprText++;
 					}
 					part = PART_NUMBER;
-					if ((c = *textAt) == '\'')
+					if ((c = *exprText) == '\'')
 						part = PART_TEXT;
 					else if (c == '^')
 						part = PART_CONTROL;
@@ -188,7 +188,7 @@ int far scanPascalToken(void)
 					}
 				} else {
 					if (c == '\'') {
-						if ((c = *++textAt) != '\'') {
+						if ((c = *++exprText) != '\'') {
 							if (c == '#') {
 								part = PART_NUMBER;
 								continue;
@@ -207,18 +207,18 @@ int far scanPascalToken(void)
 					if (tokenLength < NAME_SIZE)
 						*to++ = c;
 				}
-				tokenLength = to - tokenText;
+				tokenLength = to - nameOfToken;
 			}
 			if (part != PART_TEXT)
 				noteMistakeOnce(ERROR_STRING);
-			return tokenKind = TK_STRING;
+			return currentKind = TK_STRING;
 		}
 		if (recognizeSignOperator(operators, COUNT(operators)))
-			return tokenKind = TK_OPERATOR;
+			return currentKind = TK_OPERATOR;
 		if (c != ';' && c != ',')
 			noteMistakeOnce(ERROR_UNKNOWN);
 	}
-	return tokenKind = TK_END;
+	return currentKind = TK_END;
 }
 
 /* makes the type of a far pointer to TYPE and gives its number */
@@ -235,13 +235,13 @@ int far pascal farPointerType(register int type)
 /* the token is an operator with one operand, or a function that is worked out like one. Gives the number of its node */
 static int near prefixOperator(void)
 {
-	char op = tokenOperator;
+	char op = operatorOfToken;
 	char number;
 	node operand;
 	register int type;
 
 	scanPascalToken();
-	operand = nodes[number = unaryOperand()];
+	operand = nodeList[number = unaryOperand()];
 	switch (op) {
 	case OP_ADDRESS:
 		/* @@ is the address of a variable that holds a procedure, and @ the procedure in it */
@@ -268,15 +268,15 @@ static int near prefixOperator(void)
 	return number;
 }
 
-/* the operator tokenOperator with all of an expression as its operand */
+/* the operator operatorOfToken with all of an expression as its operand */
 static int near operatorFunction(void)
 {
-	char op = tokenOperator;
+	char op = operatorOfToken;
 	char number;
 	node operand;
 
 	scanPascalToken();
-	operand = nodes[number = relation()];
+	operand = nodeList[number = relation()];
 	return useNextEntry(NK_OPERATOR, op, operand.type, NO_NODE, number, 0);
 }
 
@@ -288,17 +288,17 @@ static int near pascal functionNode(int function, register int number)
 	register node *p;
 
 	scanPascalToken();
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
-		nodeCount--;
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
+		treeSize--;
 		switch (function) {
 		case FN_ADDR:
-			tokenOperator = OP_AND;
+			operatorOfToken = OP_AND;
 			number = prefixOperator();
 			break;
 		case FN_CHR:
 			scanPascalToken();
 			number = pascalExpression();
-			p = &nodes[number];
+			p = &nodeList[number];
 			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			number = useNextEntry(NK_CAST, 0, TYPE_PCHAR, NO_NODE, number, 0);
@@ -310,7 +310,7 @@ static int near pascal functionNode(int function, register int number)
 
 			scanPascalToken();
 			number = pascalExpression();
-			p = &nodes[number];
+			p = &nodeList[number];
 			if (!onlyParse && !rangeValues(p->type, &first, &count))
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			if (function == FN_ORD)
@@ -324,31 +324,31 @@ static int near pascal functionNode(int function, register int number)
 
 			scanPascalToken();
 			number = pascalExpression();
-			p = &nodes[number];
+			p = &nodeList[number];
 			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			two = useNextEntry(NK_OPERAND, 0, TYPE_INT, NO_NODE, NO_NODE, 0);
-			nodes[two].v.i[0] = 2;
+			nodeList[two].v.i[0] = 2;
 			number = useNextEntry(NK_OPERATOR, OP_REMAINDER, p->type, number, two, 0);
 			number = useNextEntry(NK_CAST, 0, TYPE_BOOLEAN, NO_NODE, number, 0);
 			break;
 		}
 		case FN_SEG:
 		case FN_OFS:
-			tokenOperator = OP_AND;
+			operatorOfToken = OP_AND;
 			number = useNextEntry(NK_OPERATOR, function == FN_SEG ? OP_SEG : OP_OFS, TYPE_UINT, NO_NODE, prefixOperator(), 0);
 			break;
 		case FN_LENGTH:
-			tokenOperator = OP_LENGTH;
+			operatorOfToken = OP_LENGTH;
 			number = prefixOperator();
-			nodes[number].type = TYPE_INT;
+			nodeList[number].type = TYPE_INT;
 			break;
 		case FN_LO:
 		case FN_HI:
 		case FN_SWAP:
 			scanPascalToken();
 			number = pascalExpression();
-			p = &nodes[number];
+			p = &nodeList[number];
 			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			number = useNextEntry(NK_CAST, 0, TYPE_INT, NO_NODE, number, 0);
@@ -364,7 +364,7 @@ static int near pascal functionNode(int function, register int number)
 		case FN_MEML:
 			scanPascalToken();
 			number = pascalExpression();
-			if (!onlyParse && getClassKind(nodes[number].type) != TC_POINTER)
+			if (!onlyParse && getClassKind(nodeList[number].type) != TC_POINTER)
 				syntaxError();
 			if (function == FN_MEM)
 				type = TYPE_UCHAR;
@@ -376,29 +376,29 @@ static int near pascal functionNode(int function, register int number)
 			number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, type, NO_NODE, number, 0);
 			break;
 		case FN_PTR: {
-			char oldList = listOfBytes;
+			char oldList = byteMode;
 
-			listOfBytes = 1;
+			byteMode = 1;
 			scanPascalToken();
 			number = pascalExpression();
-			if (tokenKind == TK_OPERATOR && tokenOperator == OP_COMMA) {
+			if (currentKind == TK_OPERATOR && operatorOfToken == OP_COMMA) {
 				scanPascalToken();
 				number = useNextEntry(NK_OPERATOR, OP_COLON, farPointerType(TYPE_VOID), number, pascalExpression(), 0);
 			} else
 				noteMistakeOnce(ERROR_ARGUMENTS);
-			listOfBytes = oldList;
+			byteMode = oldList;
 			break;
 		}
 		case FN_ABS:
 		case FN_ROUND:
 		case FN_TRUNC:
-			tokenOperator = function == FN_ROUND ? OP_ROUND : function == FN_ABS ? OP_ABS : OP_TRUNC;
+			operatorOfToken = function == FN_ROUND ? OP_ROUND : function == FN_ABS ? OP_ABS : OP_TRUNC;
 			number = operatorFunction();
 			if (function != FN_ABS)
-				nodes[number].type = TYPE_LONG;
+				nodeList[number].type = TYPE_LONG;
 			break;
 		}
-		if (tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE)
+		if (currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE)
 			return number;
 		noteMistakeOnce(ERROR_NO_CLOSE);
 	} else
@@ -412,11 +412,11 @@ static int near pascal memoryArray(int function, register int number)
 	register int type;
 
 	scanPascalToken();
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX) {
-		nodeCount--;
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX) {
+		treeSize--;
 		scanPascalToken();
 		number = pascalExpression();
-		if (!onlyParse && getClassKind(nodes[number].type) != TC_POINTER)
+		if (!onlyParse && getClassKind(nodeList[number].type) != TC_POINTER)
 			noteMistakeOnce(ERROR_NOT_IN_MEMORY);
 		if (function == FN_MEM)
 			type = TYPE_UCHAR;
@@ -426,7 +426,7 @@ static int near pascal memoryArray(int function, register int number)
 			type = TYPE_LONG;
 		number = useNextEntry(NK_CAST, 0, farPointerType(type), NO_NODE, number, 0);
 		number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, type, NO_NODE, number, 0);
-		if (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX_END)
+		if (currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX_END)
 			return number;
 		noteMistakeOnce(ERROR_NO_INDEX_END);
 	} else
@@ -442,10 +442,10 @@ static int near pascal builtInName(register int number)
 	int n;
 	register node *p;
 
-	p = &nodes[number];
+	p = &nodeList[number];
 	oldError = expressionError;
 	expressionError = NO_ERROR;
-	switch (n = findSpellingIgnoring(functions, tokenText)) {
+	switch (n = findSpellingIgnoring(functions, nameOfToken)) {
 	case FN_CSEG:
 	case FN_DSEG:
 	case FN_SSEG:
@@ -483,7 +483,7 @@ static int near pascal builtInName(register int number)
 		break;
 	case FN_MEMAVAIL:
 	case FN_MAXAVAIL:
-		if (symbolTable->units && debugInfo.version <= 0x209) {
+		if (symbolTable->units && headerOfSymbols.version <= 0x209) {
 			p->flags = NF_COPROCESSOR;	/* evaluateNode() tells by n which it is */
 			p->op = n;
 			p->type = TYPE_LONG;
@@ -510,15 +510,15 @@ char far readPascalOperand(void)
 	register node *p, *q;
 
 	number = useNextEntry(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
-	p = &nodes[number];
-	switch (tokenKind) {
+	p = &nodeList[number];
+	switch (currentKind) {
 	case TK_END:
 		noteMistakeOnce(ERROR_END);
 		break;
 	case TK_STRING:
 		if (tokenLength == 1) {
 			p->type = TYPE_PCHAR;
-			p->v.n = (unsigned char)tokenText[0];
+			p->v.n = (unsigned char)nameOfToken[0];
 		} else {
 			setmem(&t, sizeof(t), 0);
 			t.type.id = TID_PSTR;
@@ -526,7 +526,7 @@ char far readPascalOperand(void)
 			getRoomIn(p, tokenLength + 1);
 			if (expressionError == NO_ERROR) {
 				*p->v.space = tokenLength;
-				movmem(tokenText, p->v.space + 1, tokenLength);
+				movmem(nameOfToken, p->v.space + 1, tokenLength);
 				p->type = addType(&t);
 				p->at = p->v.at;
 			}
@@ -545,20 +545,20 @@ char far readPascalOperand(void)
 	case TK_KEYWORD:
 		oldError = expressionError;
 		oldNumber = number;
-		oldOperator = tokenOperator;
+		oldOperator = operatorOfToken;
 		number = symbolLineNameOperand(scanPascalToken, number);
-		if (tokenKind == TK_NAME) {
+		if (currentKind == TK_NAME) {
 			if (expressionError != NO_ERROR)
 				number = builtInName(number);
 		} else if (expressionError != NO_ERROR) {
 			expressionError = oldError;
 			number = oldNumber;
-			if ((tokenOperator = oldOperator) == PK_NIL) {
+			if ((operatorOfToken = oldOperator) == PK_NIL) {
 				p->v.n = 0;
 				p->type = farPointerType(TYPE_VOID);
-			} else if (tokenOperator == PK_SIZEOF) {
+			} else if (operatorOfToken == PK_SIZEOF) {
 				scanPascalToken();
-				if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
+				if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
 					type = UNKNOWN_TYPE;
 					scanPascalToken();
 					readTypeName(&type);
@@ -574,28 +574,28 @@ char far readPascalOperand(void)
 		}
 		break;
 	case TK_OPERATOR:
-		if (tokenOperator == OP_POINT) {
+		if (operatorOfToken == OP_POINT) {
 			/* a control character: read again as a string */
-			textAt--;
+			exprText--;
 			pascalTokens = 1;
 			scanPascalToken();
 			number = readPascalOperand();
 			pascalTokens = 0;
 			return number;
 		}
-		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
+		if (operatorOfToken == OP_MODULE || operatorOfToken == OP_DOT) {
 			number = symbolLineNameOperand(scanPascalToken, number);
 			break;
 		}
-		if (tokenOperator == OP_INDEX) {
+		if (operatorOfToken == OP_INDEX) {
 			constantSet(p);
 			break;
 		}
-		if (tokenOperator == OP_OPEN) {
-			nodeCount--;
+		if (operatorOfToken == OP_OPEN) {
+			treeSize--;
 			scanPascalToken();
 			number = pascalExpression();
-			if (tokenKind != TK_OPERATOR || tokenOperator != OP_CLOSE)
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE)
 				noteMistakeOnce(ERROR_NO_CLOSE);
 			break;
 		}
@@ -603,20 +603,20 @@ char far readPascalOperand(void)
 	default:
 		syntaxError();
 	}
-	if ((tokenKind == TK_KEYWORD || tokenKind == TK_NAME) && expressionError != NO_ERROR) {
+	if ((currentKind == TK_KEYWORD || currentKind == TK_NAME) && expressionError != NO_ERROR) {
 		/* a cast: the name of a type and an expression in brackets */
 		type = UNKNOWN_TYPE;
 		nameError = expressionError;
 		expressionError = NO_ERROR;
-		nodeCount--;
+		treeSize--;
 		if (readTypeName(&type)) {
-			if (tokenKind != TK_OPERATOR || tokenOperator != OP_OPEN)
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_OPEN)
 				syntaxError();
 			else {
 				scanPascalToken();
 				number = pascalExpression();
 				if (type != UNKNOWN_TYPE) {
-					q = &nodes[number];
+					q = &nodeList[number];
 					if (typeSize(type) == (size = typeSize(q->type)) || size == 0)
 						number = useNextEntry(NK_RETYPE, 0, type, NO_NODE, number, 0);
 					else if (mayBePointer(type) && mayBePointer(q->type))
@@ -626,7 +626,7 @@ char far readPascalOperand(void)
 						return 0;
 					}
 				}
-				if (tokenKind != TK_OPERATOR || tokenOperator != OP_CLOSE)
+				if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE)
 					syntaxError();
 			}
 		} else
@@ -652,7 +652,7 @@ static char near operandWithParts(void)
 	char op;
 	unsigned offset, mask;
 	typeRecord far *t;
-	char bits;			/* of the field; and while an index is read, the old listOfBytes */
+	char bits;			/* of the field; and while an index is read, the old byteMode */
 	char active;
 	typeRecord far *array;
 	node before;
@@ -660,21 +660,21 @@ static char near operandWithParts(void)
 	register int class;
 
 	number = followReferred(parseSegmentedValue(scanPascalToken, readPascalOperand));
-	while (tokenKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
-		p = &nodes[number];
+	while (currentKind == TK_OPERATOR && seenOperators & OF_POSTFIX && expressionError == NO_ERROR) {
+		p = &nodeList[number];
 		before = *p;
-		op = tokenOperator;
+		op = operatorOfToken;
 		scanPascalToken();
 		switch (op) {
 		case OP_POINT:
 			number = derefPointer(&before, number);
-			p = &nodes[number];
+			p = &nodeList[number];
 			takeSpaceBy(p, typeKind(p->type));
 			break;
 		case OP_OPEN:
 			if (isPointerToFunction(before.type)) {
 				number = derefPointer(&before, number);
-				p = &nodes[number];
+				p = &nodeList[number];
 			}
 			kind = typeKind(p->type);
 			if (!onlyParse && !isSubroutine(kind))
@@ -690,11 +690,11 @@ static char near operandWithParts(void)
 				syntaxError();
 				break;
 			}
-			bits = listOfBytes;
-			listOfBytes = 1;
+			bits = byteMode;
+			byteMode = 1;
 			for (;;) {
 				index = pascalExpression();
-				class = getClassKind(nodes[index].type);
+				class = getClassKind(nodeList[index].type);
 				if (class == TC_INTEGER || class == TC_CHOICE || onlyParse) {
 					array = typeNumbered(before.type);
 					p->type = TYPE_UINT;
@@ -705,27 +705,27 @@ static char near operandWithParts(void)
 							p->type = TYPE_UCHAR;
 					}
 					checkAssignment(number, &index);
-					index = useNextEntry(NK_CHECK, OP_SUBTRACT, nodes[index].type, NO_NODE, index, 0);
-					nodes[index].scope = p->type;
+					index = useNextEntry(NK_CHECK, OP_SUBTRACT, nodeList[index].type, NO_NODE, index, 0);
+					nodeList[index].scope = p->type;
 					p->type = before.type;
 					if (class == TC_CHOICE)
 						index = useNextEntry(NK_RETYPE, 0, TYPE_INT, NO_NODE, index, 0);
 					followPointer(&before);
 					number = useNextEntry(NK_OPERATOR, OP_ADD, p->type, number, index, 0);
 					number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, before.type, NO_NODE, number, 0);
-					(p = &nodes[number])->flags |= NF_MEMORY;
+					(p = &nodeList[number])->flags |= NF_MEMORY;
 					takeSpaceBy(p, typeKind(p->type));
-					if (tokenOperator == OP_COMMA) {
+					if (operatorOfToken == OP_COMMA) {
 						before = *p;
 						scanPascalToken();
 						continue;
 					}
-					if (tokenKind != TK_OPERATOR || tokenOperator != OP_INDEX_END)
+					if (currentKind != TK_OPERATOR || operatorOfToken != OP_INDEX_END)
 						noteMistakeOnce(ERROR_NO_INDEX_END);
-					listOfBytes = bits;
+					byteMode = bits;
 					scanPascalToken();
 				} else
-					wrongOperandType();	/* bug: listOfBytes stays 1 (read, not run) */
+					wrongOperandType();	/* bug: byteMode stays 1 (read, not run) */
 				break;
 			}
 			break;
@@ -735,10 +735,10 @@ static char near operandWithParts(void)
 			else {
 				active = number;
 				activeNode = &active;
-				if (tokenKind == TK_NAME && (onlyParse
-				    || (before.type = matchMemberByNameInStructure(p->type, tokenText, &offset, &mask, &bits)) != 0)) {
+				if (currentKind == TK_NAME && (onlyParse
+				    || (before.type = matchMemberByNameInStructure(p->type, nameOfToken, &offset, &mask, &bits)) != 0)) {
 					number = useNextEntry(NK_OPERATOR, OP_DOT, before.type, active, NO_NODE, 0);
-					p = &nodes[number];
+					p = &nodeList[number];
 					p->at.offset = offset;
 					if ((p->v.bits[1] = mask) != 0)
 						p->flags |= NF_BITS;
@@ -765,14 +765,14 @@ static char near unaryOperand(void)
 	char number;
 	parserMark mark;
 
-	if (tokenKind == TK_OPERATOR && operatorFlags & OF_UNARY)
+	if (currentKind == TK_OPERATOR && seenOperators & OF_UNARY)
 		number = prefixOperator();
-	else if (tokenKind == TK_KEYWORD && tokenOperator == PK_SIZEOF) {
+	else if (currentKind == TK_KEYWORD && operatorOfToken == PK_SIZEOF) {
 		holdParserPlace(&mark);
 		scanPascalToken();
 		number = unaryOperand();
 		if (expressionError == NO_ERROR) {
-			if (!onlyParse && !(nodes[number].flags & (NF_MEMORY | NF_REGISTER)))
+			if (!onlyParse && !(nodeList[number].flags & (NF_MEMORY | NF_REGISTER)))
 				noteMistakeOnce(ERROR_NOT_IN_MEMORY);
 			else
 				number = useNextEntry(NK_OPERATOR, OP_SIZEOF, TYPE_UINT, NO_NODE, number, 0);
@@ -815,8 +815,8 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 	register int class;
 
 	if (!onlyParse) {
-		p = &nodes[*left];
-		q = &nodes[*right];
+		p = &nodeList[*left];
+		q = &nodeList[*right];
 		class = getClassKind(p->type);
 		rightClass = getClassKind(q->type);
 		isArithmetic = isOneOf(op, arithmeticOperators, 4);
@@ -862,10 +862,10 @@ static void near pascal adaptResult(register char *number, char op)
 
 	if (makesComparisonResult(op) || isOneOf(op, truthOperators, COUNT(truthOperators))) {
 		one = useNextEntry(NK_OPERAND, 0, TYPE_LONG, NO_NODE, NO_NODE, 0);
-		nodes[one].v.n = 1;
-		*number = useNextEntry(NK_OPERATOR, OP_AND, nodes[*number].type, *number, one, 0);
+		nodeList[one].v.n = 1;
+		*number = useNextEntry(NK_OPERATOR, OP_AND, nodeList[*number].type, *number, one, 0);
 		*number = useNextEntry(NK_CAST, 0, TYPE_BOOLEAN, NO_NODE, *number, 0);
-	} else if (getClassKind(nodes[*number].type) == TC_REAL && typeKind(nodes[*number].type) != TID_REAL48)
+	} else if (getClassKind(nodeList[*number].type) == TC_REAL && typeKind(nodeList[*number].type) != TID_REAL48)
 		*number = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *number, 0);
 }
 
@@ -875,12 +875,12 @@ static char near pascal operatorLevel(register level next, int *list, register i
 	char left, op, right;
 
 	left = next();
-	while (tokenKind == TK_OPERATOR && isOneOf(tokenOperator, list, count)) {
-		op = tokenOperator;
+	while (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, list, count)) {
+		op = operatorOfToken;
 		scanPascalToken();
 		right = next();
 		adaptOperands(&left, &right, op);
-		left = useNextEntry(NK_OPERATOR, op, nodes[left].type, left, right, 0);
+		left = useNextEntry(NK_OPERATOR, op, nodeList[left].type, left, right, 0);
 		adaptResult(&left, op);
 	}
 	return left;
@@ -908,11 +908,11 @@ char far pascalExpression(void)
 	parserMark mark;
 	char value;
 
-	if (strchr(textAt, '=')) {
+	if (strchr(exprText, '=')) {
 		holdParserPlace(&mark);
 		target = unaryOperand();
-		if (tokenKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
-			if (noChanges) {
+		if (currentKind == TK_OPERATOR && seenOperators & OF_ASSIGN) {
+			if (changesForbidden) {
 				noteMistakeOnce(ERROR_CHANGES);
 				return 0;
 			}
@@ -920,8 +920,8 @@ char far pascalExpression(void)
 			value = pascalExpression();
 			if (expressionError == NO_ERROR) {
 				checkAssignment(target, &value);
-				value = useNextEntry(NK_CHECK, OP_SUBTRACT, nodes[value].type, target, value, 0);
-				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodes[target].type, target, value, 0);
+				value = useNextEntry(NK_CHECK, OP_SUBTRACT, nodeList[value].type, target, value, 0);
+				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodeList[target].type, target, value, 0);
 			}
 			return target;
 		}
@@ -937,14 +937,14 @@ char far pascal wholePascalTree(register char *text)
 {
 	char number;
 
-	textAt = text;
-	nextOwnType = firstTypes;
+	exprText = text;
+	nextOwnType = typesOfLeft;
 	pascalTokens = 0;
 	expressionError = NO_ERROR;
 	scanPascalToken();
-	nodeCount = 0;
+	treeSize = 0;
 	number = pascalExpression();
-	if (tokenKind != TK_END)
+	if (currentKind != TK_END)
 		noteMistakeOnce(ERROR_EXTRA);
 	return number;
 }
@@ -954,7 +954,7 @@ tokenReader far tokenReaderOfPascal(void)
 	return scanPascalToken;
 }
 
-/* textAt is at the name of a type: gives its number, or UNKNOWN_TYPE */
+/* exprText is at the name of a type: gives its number, or UNKNOWN_TYPE */
 int far pascalTypeNamed(void)
 {
 	int type = UNKNOWN_TYPE;

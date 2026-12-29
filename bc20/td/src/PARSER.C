@@ -35,7 +35,7 @@ int logicalOperators[2] = {OP_LOGICAL_AND, OP_LOGICAL_OR};
 char onlyParse = 0;
 char everywhere = 1;
 int expressionError = NO_ERROR;
-typeBuffer *nextOwnType = firstTypes;
+typeBuffer *nextOwnType = typesOfLeft;
 static int comparisons[6] = {OP_LESS, OP_GREATER, OP_NOT_GREATER, OP_NOT_LESS, OP_EQUAL, OP_UNEQUAL};
 static struct {
 	int kind, type;
@@ -70,9 +70,9 @@ void far pascal notemistakeOnce(register int error)
 /* keeps the type T with the debugger's own and gives its number. 0 when there is no room */
 int far pascal addType(register typeBuffer *t)
 {
-	if (nextOwnType - firstTypes < OWN_TYPES) {
+	if (nextOwnType - typesOfLeft < OWN_TYPES) {
 		*nextOwnType++ = *t;
-		return nextOwnType - firstTypes + FIRST_OWN_TYPE - 1;
+		return nextOwnType - typesOfLeft + FIRST_OWN_TYPE - 1;
 	}
 	noteMistakeOnce(ERROR_TOO_COMPLEX);
 	return 0;
@@ -153,10 +153,10 @@ int far pascal useNextEntry(char kind, char op, int type, int left, int right, i
 {
 	register node *p;
 
-	if (nodeCount < MOST_NODES - 1) {
-		register int number = nodeCount++;
+	if (treeSize < MOST_NODES - 1) {
+		register int number = treeSize++;
 
-		p = &nodes[number];
+		p = &nodeList[number];
 		p->flags = 0;
 		p->kind = kind;
 		p->op = op;
@@ -191,17 +191,17 @@ int far pascal makesComparisonResult(register int op)
 /* keeps the place of the parser in MARK */
 void far pascal holdParserPlace(register parserMark *mark)
 {
-	mark->text = tokenStart;
+	mark->text = textOfStart;
 	mark->error = expressionError;
-	mark->nodeCount = nodeCount;
+	mark->nodeCount = treeSize;
 }
 
 /* goes back there: the token that was current then is the next one */
 void far pascal returnParser(register parserMark *mark)
 {
-	textAt = mark->text;
+	exprText = mark->text;
 	expressionError = mark->error;
-	nodeCount = mark->nodeCount;
+	treeSize = mark->nodeCount;
 }
 
 /* takes as many nodes as SIZE bytes need, for a value of P that has no room in the node itself */
@@ -210,10 +210,10 @@ void far pascal getRoomIn(register node *p, unsigned size)
 	node *room;
 	int count;
 
-	room = &nodes[nodeCount];
+	room = &nodeList[treeSize];
 	count = size / sizeof(node) + (size % sizeof(node) ? 1 : 0);
-	if (nodeCount < MOST_NODES - count) {
-		nodeCount += count;
+	if (treeSize < MOST_NODES - count) {
+		treeSize += count;
 		setmem(room, count * sizeof(node), 0);
 		p->v.at.offset = (unsigned)room;
 		p->v.at.segment = _DS;
@@ -226,7 +226,7 @@ void far pascal useCpuSymbol(register node *p, register int number)
 {
 	p->at.segment = _DS;
 	p->flags = NF_REGISTER | NF_OWN;
-	p->at.offset = (unsigned)&programRegs + registerPlaces[number];
+	p->at.offset = (unsigned)&regsOfDebuggee + registerPlaces[number];
 	p->op = number;
 	if (number >= FIRST_BYTE_REGISTER && number <= LAST_BYTE_REGISTER)
 		p->type = 8;
@@ -293,22 +293,22 @@ static void near pascal lookName(int module, register node **pp, register int *s
 	unsigned char page;
 	char name[82];
 
-	oldModule = currentModule;
+	oldModule = chosenModule;
 	isCall = 0;
 	holdParserPlace(&mark);
 	nextToken();
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN)
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN)
 		isCall = 1;
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_COLON)
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON)
 		(*pp)->flags |= NF_MEMBER;
 	returnParser(&mark);
 	nextToken();
 	if (module)
 		assumeModuleNumber(module);
-	if (((*pp)->type = findNamed(&(*pp)->at, &(*pp)->flags, tokenText, scope, everywhere)) == -1)
+	if (((*pp)->type = findNamed(&(*pp)->at, &(*pp)->flags, nameOfToken, scope, everywhere)) == -1)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	else {
-		*pp = &nodes[nodeCount - 1];
+		*pp = &nodeList[treeSize - 1];
 		kind = typeKind((*pp)->type);
 		/* in a function of Pascal its name with a ( is not the variable for the result but a call */
 		if (isCall && !isSubroutine(kind) && *scope) {
@@ -318,7 +318,7 @@ static void near pascal lookName(int module, register node **pp, register int *s
 				page = holdPageOrMark();
 				nameText(foundSymbol->name, name);
 				switchToPage(page);
-				if (!stricmp(name, tokenText)) {
+				if (!stricmp(name, nameOfToken)) {
 					symbolPlace(foundSymbol, &(*pp)->at);
 					(*pp)->flags |= NF_MEMORY;
 					(*pp)->type = foundSymbol->type;
@@ -330,7 +330,7 @@ static void near pascal lookName(int module, register node **pp, register int *s
 	}
 	if (expressionError == NO_ERROR) {
 		if ((*pp)->flags & NF_MEMBER)
-			(*pp)->v.i[0] = *scope ? *scope : scopeOfAddress(&contextAt);
+			(*pp)->v.i[0] = *scope ? *scope : scopeOfAddress(&evalAddress);
 		if ((*pp)->flags == 0)
 			loadConstant(*pp);
 	}
@@ -341,10 +341,10 @@ static void near pascal lookName(int module, register node **pp, register int *s
 /* behind a name: # or . and another one. 0 when there is none */
 static int near pascal nextNamePart(int module, register node **pp, register int *scope)
 {
-	if (*textAt == '#' || *textAt == '.') {
-		textAt++;
+	if (*exprText == '#' || *exprText == '.') {
+		exprText++;
 		nextToken();
-		if (tokenKind == TK_NAME) {
+		if (currentKind == TK_NAME) {
 			if (!onlyParse)
 				lookName(module, pp, scope);
 			else
@@ -363,29 +363,29 @@ static int near pascal moduleAndFile(register sourcePlace *place)
 	register unsigned n;
 	char *start;
 
-	if (tokenKind == TK_NAME && (n = moduleNamed(tokenText)) != 0) {
-		start = tokenStart;
+	if (currentKind == TK_NAME && (n = moduleNamed(nameOfToken)) != 0) {
+		start = textOfStart;
 		place->module = n;
 		place->file = 0;
 		place->line = 1;
-		if (*textAt == '#' || *textAt == '.') {
+		if (*exprText == '#' || *exprText == '.') {
 			n = 0;
-			tokenStart = ++textAt;
-			while (*textAt && *textAt != '#' && n < 80) {
-				tokenText[n] = *textAt;
-				textAt++;
+			textOfStart = ++exprText;
+			while (*exprText && *exprText != '#' && n < 80) {
+				nameOfToken[n] = *exprText;
+				exprText++;
 				n++;
 			}
-			tokenText[n] = 0;
-			if (*textAt)
-				textAt++;
-			if ((n = whichFile(tokenText, place->module)) != 0)
+			nameOfToken[n] = 0;
+			if (*exprText)
+				exprText++;
+			if ((n = whichFile(nameOfToken, place->module)) != 0)
 				place->file = n - 1;
 			else
-				textAt = tokenStart;
+				exprText = textOfStart;
 			nextToken();
 		} else if (onlyParse) {
-			textAt = start;
+			exprText = start;
 			nextToken();
 		} else
 			noSuchSymbol();
@@ -427,15 +427,15 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 	register int i;
 	register int found;
 
-	place = contextPlace;
+	place = lineOfEvaluation;
 	found = 0;
-	p = &nodes[number];
+	p = &nodeList[number];
 	if (expressionError != NO_ERROR)
 		return number;
 	nextToken = next;
 	usuallyDecimal = 1;
-	p->at = contextAt;
-	if (tokenKind != TK_OPERATOR) {
+	p->at = evalAddress;
+	if (currentKind != TK_OPERATOR) {
 		if (!onlyParse) {
 			lookName(place.module, &p, &scope);
 			if (expressionError == NO_ERROR) {
@@ -449,25 +449,25 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 		}
 	} else {
 		i = 0;
-		while (*textAt && *textAt != '#' && *textAt != '.' && i < 80) {
-			tokenText[i] = *textAt;
-			textAt++;
+		while (*exprText && *exprText != '#' && *exprText != '.' && i < 80) {
+			nameOfToken[i] = *exprText;
+			exprText++;
 			i++;
 		}
-		tokenText[i] = 0;
-		if (isDigit(tokenText[0])) {
-			tokenNumber.w[0] = atol(tokenText);
-			tokenKind = TK_INTEGER;
+		nameOfToken[i] = 0;
+		if (isDigit(nameOfToken[0])) {
+			tokenNumber.w[0] = atol(nameOfToken);
+			currentKind = TK_INTEGER;
 		} else
-			tokenKind = TK_NAME;
+			currentKind = TK_NAME;
 	}
 	if (!found) {
-		modulesFirst = 1;
+		unitsFirst = 1;
 		if (moduleAndFile(&place))
 			p->at.segment = p->at.offset = 0;
-		modulesFirst = 0;
+		unitsFirst = 0;
 		if (expressionError == NO_ERROR)
-			switch (tokenKind) {
+			switch (currentKind) {
 			case TK_INTEGER:
 				place.line = tokenNumber.w[0];
 				if (!codeOfLine(&p->at, &place))
@@ -475,7 +475,7 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 				useVoidPointer(p);
 				p->v.at = p->at;
 				if (!nextNamePart(place.module, &p, &scope))
-					return p - nodes;	/* bug: usuallyDecimal stays 1 (read, not run) */
+					return p - nodeList;	/* bug: usuallyDecimal stays 1 (read, not run) */
 				break;
 			case TK_NAME:
 				if (!onlyParse)
@@ -491,11 +491,11 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 	usuallyDecimal = 0;
 	if (expressionError == NO_ERROR)
 		p->scope = scope;
-	else if ((tokenOperator = registerName()) != -1) {
+	else if ((operatorOfToken = registerName()) != -1) {
 		expressionError = NO_ERROR;
-		useCpuSymbol(p, tokenOperator);
+		useCpuSymbol(p, operatorOfToken);
 	}
-	return p - nodes;
+	return p - nodeList;
 }
 
 /* node NUMBER may be a reference of C++: gives the number of the node for what it refers to */
@@ -503,11 +503,11 @@ char far pascal followReferred(char number)
 {
 	register node *p;
 
-	if (tokenKind != TK_END) {
-		p = &nodes[number];
-		if (debugInfo.flags & DF_CPP && isReference(p->type)) {
+	if (currentKind != TK_END) {
+		p = &nodeList[number];
+		if (headerOfSymbols.flags & DF_CPP && isReference(p->type)) {
 			number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, typeNumbered(p->type)->to, NO_NODE, number, 0);
-			p = &nodes[number];
+			p = &nodeList[number];
 			p->flags &= ~NF_OWN;
 			p->flags |= NF_MEMORY;
 		}
@@ -560,18 +560,18 @@ int far pascal addBinary(register unsigned char *n, char digit)
 	return 1;
 }
 
-/* finds the line of contextAt */
+/* finds the line of evalAddress */
 void far noteContext(void)
 {
-	contextPlace.module = contextPlace.file = contextPlace.line = 0;
-	placeOf(&contextAt, &contextPlace);
+	lineOfEvaluation.module = lineOfEvaluation.file = lineOfEvaluation.line = 0;
+	placeOf(&evalAddress, &lineOfEvaluation);
 }
 
 /* parses TEXT in the current language and gives the number of the tree's top */
 char far pascal translateWholeTree(register char *text)
 {
 	if (enoughMemory(0x100)) {
-		hasAsked = 0;
+		askedOnce = 0;
 		noteContext();
 		switch (language) {
 		case LANGUAGE_PASCAL:
@@ -626,11 +626,11 @@ char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 	char number, second;
 
 	number = operand();
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_COLON) {
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
 		next();
 		second = operand();
-		number = useNextEntry(NK_OPERATOR, OP_COLON, nodes[second].type, number, second, 0);
-		useVoidPointer(&nodes[number]);
+		number = useNextEntry(NK_OPERATOR, OP_COLON, nodeList[second].type, number, second, 0);
+		useVoidPointer(&nodeList[number]);
 	}
 	return number;
 }
@@ -638,10 +638,10 @@ char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 /* reads the real number at TEXT into tokenNumber */
 void far pascal getReal(register char *text)
 {
-	textAt = text + textToExtended(text, &tokenNumber.real);
+	exprText = text + textToExtended(text, &tokenNumber.real);
 }
 
-/* looks for the longest operator of TABLE, which has COUNT entries with the end, at textAt, and goes on behind it. 0 when
+/* looks for the longest operator of TABLE, which has COUNT entries with the end, at exprText, and goes on behind it. 0 when
    there is none */
 int far pascal recognizeSignOperator(operatorEntry *table, int count)
 {
@@ -652,18 +652,18 @@ int far pascal recognizeSignOperator(operatorEntry *table, int count)
 
 	for (p = table; table + count - 1 > p; p++) {
 		name = p->text;
-		s = textAt;
+		s = exprText;
 		while (*name && *name == *s++)
 			name++;
-		if (!*name && (!best || strlen(best->text) < s - textAt))
+		if (!*name && (!best || strlen(best->text) < s - exprText))
 			best = p;
 	}
 	if (best) {
-		tokenOperator = best - table;
-		if (tokenOperator == OP_COMMA && !listOfBytes)
+		operatorOfToken = best - table;
+		if (operatorOfToken == OP_COMMA && !byteMode)
 			return 0;
-		operatorFlags = best->flags;
-		textAt += strlen(best->text);
+		seenOperators = best->flags;
+		exprText += strlen(best->text);
 		return 1;
 	}
 	return 0;
@@ -699,10 +699,10 @@ int far pascal isNameCharacter(char c)
 	return ok;
 }
 
-/* what the memory model of the module at contextAt makes of a pointer */
+/* what the memory model of the module at evalAddress makes of a pointer */
 int far programModelType(void)
 {
-	return modelDataKind(&contextAt);
+	return modelDataKind(&evalAddress);
 }
 
 /* makes T a pointer as programModelType() has it */
@@ -719,18 +719,18 @@ void far pascal chooseModel(register typeBuffer *t, register int kind)
 	}
 }
 
-/* the number of the register that tokenText names, for registerPlaces, or -1 */
+/* the number of the register that nameOfToken names, for registerPlaces, or -1 */
 int far registerName(void)
 {
 	register int n;
 
-	n = findSpellingIgnoring(registerNames, tokenText) + 2;
+	n = findSpellingIgnoring(registerNames, nameOfToken) + 2;
 	if (n < 2) {
-		if ((n = findSpellingIgnoring(segmentNames, tokenText)) >= 0)
+		if ((n = findSpellingIgnoring(segmentNames, nameOfToken)) >= 0)
 			n += FIRST_SEGMENT_REGISTER;
-		else if ((n = findSpellingIgnoring(longNames, tokenText)) >= 0)
+		else if ((n = findSpellingIgnoring(longNames, nameOfToken)) >= 0)
 			n += FIRST_LONG_REGISTER;
-		else if (!stricmp(ipText, tokenText))
+		else if (!stricmp(ipText, nameOfToken))
 			n = 0;
 		else
 			n = -1;
@@ -738,7 +738,7 @@ int far registerName(void)
 	return n;
 }
 
-#define REGISTER_AT(place)	(*(int *)((char *)&programRegs + (place)))
+#define REGISTER_AT(place)	(*(int *)((char *)&regsOfDebuggee + (place)))
 
 /* puts SIZE bytes into the program, or with IN_DEBUGGER where TO says there: in the debugger's memory, or in registers of
    the program when the segment is FFFFh */
@@ -763,7 +763,7 @@ void far pascal changeMemoryAt(register void *from, register address *to, int in
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[1];
 			}
 		} else
-			movmem(from, (char *)&programRegs + registerPlaces[to->offset + 2], size);
+			movmem(from, (char *)&regsOfDebuggee + registerPlaces[to->offset + 2], size);
 	} else
 		farMemmove(*(void far **)to, from, size);
 }
@@ -789,7 +789,7 @@ void far pascal copyDataOut(register void *to, register address *from, int inDeb
 				((int *)to)[1] = REGISTER_AT(registerPairs[high]);
 			}
 		} else
-			movmem((char *)&programRegs + registerPlaces[from->offset + 2], to, size);
+			movmem((char *)&regsOfDebuggee + registerPlaces[from->offset + 2], to, size);
 	} else
 		farMemmove(to, *(void far **)from, size);
 }

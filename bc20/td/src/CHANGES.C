@@ -201,8 +201,8 @@ char *fpuRegisters[8] = {
 	FPU_REGISTER(4), FPU_REGISTER(5), FPU_REGISTER(6), FPU_REGISTER(7)
 };
 char *segmentRegisters[6] = {
-	(char *)&programRegs.es, (char *)&programRegs.cs, (char *)&programRegs.ss,
-	(char *)&programRegs.ds, (char *)&programRegs.fs, (char *)&programRegs.gs
+	(char *)&regsOfDebuggee.es, (char *)&regsOfDebuggee.cs, (char *)&regsOfDebuggee.ss,
+	(char *)&regsOfDebuggee.ds, (char *)&regsOfDebuggee.fs, (char *)&regsOfDebuggee.gs
 };
 unsigned char registerBits[8] = { SR_AX, SR_CX, SR_DX, SR_BX, SR_SP, SR_BP, SR_SI, SR_DI };
 unsigned byteRegisterBits[8] = {

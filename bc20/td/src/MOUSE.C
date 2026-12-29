@@ -442,7 +442,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 					key = K_ESC;
 					break;
 				}
-				if (!dialogDepth && !helpShows && e->at.row != ownScreen.bottom) {
+				if (!dialogDepth && !helpActive && e->at.row != ownScreen.bottom) {
 					putBackEvent(e);
 					key = K_ESC;
 					break;
@@ -496,7 +496,7 @@ void far clickPlace(register place *p)
 {
 	int at;
 
-	if ((at = paneAt(currentWindow, p, 1)) >= 0) {
+	if ((at = paneAt(frontWindow, p, 1)) >= 0) {
 		mouseSetsPlace = 1;
 		if (keyToWindow(at + K_MOUSE))
 			placeCursor(p);

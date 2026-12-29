@@ -17,7 +17,7 @@ void far pascal outOfRange(int least, int most, int help);	/* "Value must be bet
 void far showWithoutBeep(message far *m, ...);
 int far askQuestion(message far *m, ...);	/* 1 for Yes */
 void far showMessage(message far *m, ...);	/* ovr170_019A */
-extern char asks;					/* 9DD0h: the message box waits for a key */
+extern char waitsForAnswer;					/* 9DD0h: the message box waits for a key */
 extern char errorBoxRuns;
 extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define BOX_PROMPT	1		/* inferred */

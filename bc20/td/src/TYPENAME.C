@@ -11,7 +11,7 @@ void far pascal enumerationName(register char *to, int value, typeRecord far *ty
 	member far *m;
 
 	n = type->members;
-	for (m = memberAt(n); ; m = tablesOnDisk ? memberAt(++n) : m + 1) {
+	for (m = memberAt(n); ; m = tablesInFile ? memberAt(++n) : m + 1) {
 		if (m->value == value) {
 			nameText(m->name, to);
 			strcat(to, blankText);

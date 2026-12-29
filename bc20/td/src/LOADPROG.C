@@ -60,7 +60,7 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 		if ((sent = askQuestion(&messages[LINK_OLD_COPY])) != 0) {
 			setState(1);
 			sent = upload(name);
-			if (debugInfo.flags & DF_OVERLAYS) {
+			if (headerOfSymbols.flags & DF_OVERLAYS) {
 				strcpy(overlay, name);
 				changeExt(overlay, "ovr");
 				sent = upload(overlay);
@@ -117,18 +117,18 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 			for (file = OWN_FILES; file < DOS_FILES; file++)
 				_close(file);
 		*psp = getPsp();
-		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE) = FP_OFF(programTerminated);
-		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE + 2) = FP_SEG(programTerminated);
-		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK) = FP_OFF(breakKeyHandler);
-		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK + 2) = FP_SEG(breakKeyHandler);
+		*(unsigned far *)MK_FP(pspNow, PSP_TERMINATE) = FP_OFF(programTerminated);
+		*(unsigned far *)MK_FP(pspNow, PSP_TERMINATE + 2) = FP_SEG(programTerminated);
+		*(unsigned far *)MK_FP(pspNow, PSP_BREAK) = FP_OFF(breakKeyHandler);
+		*(unsigned far *)MK_FP(pspNow, PSP_BREAK + 2) = FP_SEG(breakKeyHandler);
 	}
-	programDta = getdta();
-	switchPsp(ownPsp);
+	currentDta = getdta();
+	switchPsp(ourPsp);
 	programCs = block.cs;
 	programCounter.offset = block.ip;
 	programStack = block.ss;
 	REG16(esp) = block.sp + 2;
-	programRegs.es = programRegs.ds = currentPsp;
+	regsOfDebuggee.es = regsOfDebuggee.ds = pspNow;
 	return 0;
 }
 
@@ -184,12 +184,12 @@ static int near pascal load(int isNew)
 		if (isNew && answer)
 			forgetSymbols();
 		symbols = answer;
-		ownPsp = getPsp();
+		ourPsp = getPsp();
 		if (!startingUp)
 			setState(1);
 		hideMouse();
 		programMouse();
-		answer = target->load(name, line, &currentPsp);
+		answer = target->load(name, line, &pspNow);
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
 		if (answer == LOAD_GONE) {
@@ -206,10 +206,10 @@ static int near pascal load(int isNew)
 		keepProgramMouse();
 		showMouse();
 		if (!answer) {
-			programPsp = currentPsp;
+			programPsp = pspNow;
 			setStartFlags();
 			assignString(&path, name);
-			programEntry = programAt = programCounter;
+			startAddress = programAt = programCounter;
 			programState = PS_LOADED;
 		}
 	}
@@ -231,12 +231,12 @@ int far reloadProgram(void)
 	moved = programPsp;
 	rememberDlls();
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
-	moved = currentPsp - moved;
+	moved = pspNow - moved;
 	if (moved || windowsProgram && linkOpen)
 		shiftSymbols(moved);
 	forgetDlls();
 	if (answer == LOADED)
-		placeOf(&programAt, &currentPlace);
+		placeOf(&programAt, &programPlace);
 	lookForOverlayNames();
 	return answer;
 }
@@ -251,10 +251,10 @@ int far pascal loadCommandLine(register char *command)
 	switch (answer = load(1)) {
 	case 0:
 		if (!stoppedInDll)
-			shiftSymbols(currentPsp + (isExe ? EXE_IMAGE : 0));
+			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
 		lookForOverlayNames();
 		if (linkOpen)
-			currentPsp = 0;
+			pspNow = 0;
 		return LOADED;
 	case LOAD_FAILED:
 		answer = NOT_LOADED;

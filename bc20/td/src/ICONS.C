@@ -32,7 +32,7 @@ struct kind {
 	0, 0
 };
 
-extern char lineBuffer[];
+extern char drawnLine[];
 
 /* what to do when there is no memory for a new window's data; the result is for the caller to pass on */
 int far pascal noRoomForWindow(register void *block)
@@ -72,7 +72,7 @@ int far kindName(register window *w, register char *to)
 /* line N of the list of windows */
 char * far numberedName(int n)
 {
-	register char *p = lineBuffer;
+	register char *p = drawnLine;
 	register window *w;
 
 	if (n <= 9) {
@@ -83,7 +83,7 @@ char * far numberedName(int n)
 		w = nthBeyondNine(n);
 	*p = 0;
 	if (w && kindName(w, p))
-		return lineBuffer;
+		return drawnLine;
 	return 0;
 }
 
@@ -174,13 +174,13 @@ void far toggleIcon(register window *w)
 			w->flags |= WF_ICON;
 			changeRectangle(w, &frame);
 			w->type->last = w->restored;
-			w = old = currentWindow;
+			w = old = frontWindow;
 			do {
 				removeRange(windows, windows->count, 1, 0);
 				pushAndDispose(windows, w, windows->count + 1);
 			} while ((w = windowAt(windows->count)) != old && (w->flags & (WF_CLOSED | WF_ICON)));
 			bringToFront(w);
-			if (currentWindow->flags & WF_ICON) {
+			if (frontWindow->flags & WF_ICON) {
 				placeCursor((place *)&frame);
 				hideCursor();
 			}

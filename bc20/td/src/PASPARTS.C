@@ -27,16 +27,16 @@ void far pascal constantSet(register node *p)
 	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
 	char done = 0;
 	char isRange = 0;			/* two dots were read */
-	char oldList = listOfBytes;
+	char oldList = byteMode;
 	char any = 0;
 	typeBuffer t;
 
-	inSetConstant = listOfBytes = 1;
+	inSetConstant = byteMode = 1;
 	getRoomIn(p, SET_BYTES);
 	setBits = p->v.space;
 	while (expressionError == NO_ERROR && !done) {
 		scanPascalToken();
-		switch (tokenKind) {
+		switch (currentKind) {
 		case TK_INTEGER:
 			if (tokenNumber.n < 0 || tokenNumber.n > 255 || elements == TYPE_PCHAR)
 				syntaxError();
@@ -59,10 +59,10 @@ void far pascal constantSet(register node *p)
 			else {
 				elements = TYPE_PCHAR;
 				if (first == NO_ELEMENT) {
-					first = (unsigned char)tokenText[0];
+					first = (unsigned char)nameOfToken[0];
 					any = 1;
 				} else {
-					addRange(&first, (unsigned char)tokenText[0]);
+					addRange(&first, (unsigned char)nameOfToken[0]);
 					first = NO_ELEMENT;
 					any = 1;
 					isRange = 0;
@@ -73,7 +73,7 @@ void far pascal constantSet(register node *p)
 			if (isRange)
 				syntaxError();
 			else
-				switch (tokenOperator) {
+				switch (operatorOfToken) {
 				case OP_COMMA:
 					if (!any)
 						syntaxError();
@@ -88,7 +88,7 @@ void far pascal constantSet(register node *p)
 					break;
 				case OP_DOT:
 					scanPascalToken();
-					if (tokenKind == TK_OPERATOR && tokenOperator == OP_DOT) {
+					if (currentKind == TK_OPERATOR && operatorOfToken == OP_DOT) {
 						isRange = 1;
 						break;
 					}
@@ -110,7 +110,7 @@ void far pascal constantSet(register node *p)
 		p->at = p->v.at;
 	}
 	inSetConstant = 0;
-	listOfBytes = oldList;
+	byteMode = oldList;
 }
 
 /* the token may be the name of a type, with ^ behind it: TYPE gets its number, or UNKNOWN_TYPE. 0 when it is not one, and
@@ -123,15 +123,15 @@ int far pascal readTypeName(register int *type)
 	register int isOther = 0;
 
 	holdParserPlace(&mark);
-	if (tokenKind == TK_NAME) {
-		if ((*type = lookForTypeName(tokenText, &contextAt)) == 0)
-			*type = lookByTagName(tokenText, &contextAt);
-		if (*type == 0 && (*type = isHandleCast(tokenText)) == 0) {
+	if (currentKind == TK_NAME) {
+		if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0)
+			*type = lookByTagName(nameOfToken, &evalAddress);
+		if (*type == 0 && (*type = isHandleCast(nameOfToken)) == 0) {
 			isOther = 1;
 			*type = UNKNOWN_TYPE;
 		}
-	} else if (tokenKind == TK_KEYWORD)
-		switch (tokenOperator) {
+	} else if (currentKind == TK_KEYWORD)
+		switch (operatorOfToken) {
 		case PK_SHORTINT:
 			*type = TYPE_CHAR;
 			break;
@@ -187,7 +187,7 @@ int far pascal readTypeName(register int *type)
 	if (!isOther && expressionError == NO_ERROR)
 		for (;;) {
 			scanPascalToken();
-			if (tokenKind != TK_OPERATOR || tokenOperator != OP_POINT)
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_POINT)
 				break;
 			*type = farPointerType(*type);
 		}
@@ -206,32 +206,32 @@ char far pascal callArguments(char function)
 	char first = NO_NODE;
 	char number;
 	char count = 0;
-	char oldList = listOfBytes;
+	char oldList = byteMode;
 	char value;
 	register node *p, *last;
 
-	listOfBytes = 1;
-	while (!(tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE) && expressionError == NO_ERROR) {
+	byteMode = 1;
+	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
 		value = pascalExpression();
-		last = &nodes[number];
+		last = &nodeList[number];
 		number = useNextEntry(NK_CALL, CALL_OP, 1, value, NO_NODE, 0);
 		if (first == NO_NODE)
 			first = number;
 		else
 			last->right = number;
-		if (tokenOperator == OP_COMMA)
+		if (operatorOfToken == OP_COMMA)
 			scanPascalToken();
-		else if (tokenKind != TK_OPERATOR || tokenOperator != OP_CLOSE) {
+		else if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE) {
 			noteMistakeOnce(ERROR_ARGUMENTS);
-			listOfBytes = oldList;
+			byteMode = oldList;
 			return 0;
 		}
 		count++;
 	}
-	listOfBytes = oldList;
+	byteMode = oldList;
 	number = useNextEntry(NK_CALL, PASCAL_CALL, 0, function, first, 0);
-	p = &nodes[number];
-	returnKind(nodes[function].type, &p->type);
+	p = &nodeList[number];
+	returnKind(nodeList[function].type, &p->type);
 	takeSpaceBy(p, typeKind(p->type));
 	scanPascalToken();
 	return number;
@@ -254,9 +254,9 @@ void far pascal checkAssignment(char target, char *number)
 	register node *p;
 	register int class;
 
-	p = &nodes[target];
+	p = &nodeList[target];
 	if (isMemory(p) && !onlyParse) {
-		q = &nodes[*number];
+		q = &nodeList[*number];
 		class = getClassKind(p->type);
 		valueClass = getClassKind(q->type);
 		type = p->type;

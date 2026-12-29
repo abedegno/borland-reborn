@@ -87,8 +87,8 @@ void far pascal doUnaryOperation(char number)
 	register node *q, *p;
 	char op, keepsPlace;
 
-	p = &nodes[number];
-	q = &nodes[p->right];
+	p = &nodeList[number];
+	q = &nodeList[p->right];
 	op = p->op;
 	keepsPlace = 0;
 	if (op == OP_SIZEOF) {
@@ -387,9 +387,9 @@ void far pascal applyTwoOperands(char number)
 	int op;
 	char withOffset;
 
-	q = &nodes[nodes[number].left];
-	r = &nodes[nodes[number].right];
-	p = &nodes[number];
+	q = &nodeList[nodeList[number].left];
+	r = &nodeList[nodeList[number].right];
+	p = &nodeList[number];
 	op = p->op;
 	withOffset = 0;
 	if (op == OP_COLON && p->flags & NF_UNSCALED) {
@@ -640,12 +640,12 @@ void far pascal logicalOperator(int number)
 	int op;
 	char isTrue;
 
-	p = &nodes[number];
-	q = &nodes[p->left];
-	r = &nodes[p->right];
+	p = &nodeList[number];
+	q = &nodeList[p->left];
+	r = &nodeList[p->right];
 	left = getClassKind(q->type);
 	right = getClassKind(r->type);
-	op = nodes[number].op;
+	op = nodeList[number].op;
 	if (!bothKnownTypes(left, right))
 		return;
 	isTrue = nodeTrueHere(q);
@@ -661,7 +661,7 @@ void far pascal logicalOperator(int number)
 	}
 	q->flags &= ~VALUE_FLAGS;
 	makeInt(q);
-	nodes[number] = *q;
+	nodeList[number] = *q;
 }
 
 /* works out node NUMBER, an assignment */
@@ -671,8 +671,8 @@ void far pascal applyAssignment(char number)
 	int left, right;
 	int longest;
 
-	q = &nodes[nodes[number].left];
-	r = &nodes[nodes[number].right];
+	q = &nodeList[nodeList[number].left];
+	r = &nodeList[nodeList[number].right];
 	left = getClassKind(q->type);
 	right = getClassKind(r->type);
 	if (!bothKnownTypes(left, right))
@@ -693,7 +693,7 @@ void far pascal applyAssignment(char number)
 	if (isMemory(q) && expressionError == NO_ERROR)
 		storeNode(q);
 	q->flags &= ~VALUE_FLAGS;
-	nodes[number] = *q;
+	nodeList[number] = *q;
 }
 
 /* does the ++ or -- behind an operand whose old value the expression has used */
@@ -704,7 +704,7 @@ void far finishPendingSteps(void)
 	char flags;
 	register int class;
 
-	p = &nodes[pendingNode];
+	p = &nodeList[pendingNode];
 	flags = p->flags;
 	if (expressionError == NO_ERROR) {
 		p->flags = pendingFlags;
@@ -716,19 +716,19 @@ void far finishPendingSteps(void)
 			else
 				switch (class) {
 				case TC_INTEGER:
-					p->v.n += pendingIncrement;
+					p->v.n += postIncrement;
 					storeUnlessParsing(p);
 					break;
 				case TC_REAL: {
 					extended x;
 
-					longToExtended(pendingIncrement, &x);
+					longToExtended(postIncrement, &x);
 					addExtended(&p->v.real, &x);
 					storeUnlessParsing(p);
 					break;
 				}
 				case TC_POINTER:
-					p->v.w[0] += unitForPointer(p) * pendingIncrement;
+					p->v.w[0] += unitForPointer(p) * postIncrement;
 					storeUnlessParsing(p);
 					break;
 				default:
@@ -737,7 +737,7 @@ void far finishPendingSteps(void)
 		}
 		p->flags = flags;
 		p->v.real = old;
-		pendingIncrement = 0;
+		postIncrement = 0;
 	}
 }
 
@@ -748,38 +748,38 @@ void far pascal postfixOperatorStep(char number)
 	address at;
 	char step = 1;
 
-	p = &nodes[number];
-	q = &nodes[p->left];
+	p = &nodeList[number];
+	q = &nodeList[p->left];
 	switch (p->op) {
 	case OP_DECREMENT:
 		step = -1;
 		/* fall through */
 	case OP_INCREMENT:
-		if (pendingIncrement && isMemory(&nodes[p->left]))
+		if (postIncrement && isMemory(&nodeList[p->left]))
 			finishPendingSteps();
-		pendingIncrement = step;
+		postIncrement = step;
 		pendingNode = p->left;
 		pendingFlags = q->flags;
 		q->flags &= ~VALUE_FLAGS;
 		break;
 	case OP_DOT:
-		thisObject = q->at;
-		thisType = q->type;
+		currentObject = q->at;
+		currentClass = q->type;
 		q->type = p->type;
-		if (debugInfo.flags & DF_CPP && p->right == NO_NODE && isMethod(p->type))
-			thisOffset = offsetOfParent(typeNumbered(p->type)->more[0], thisType, &thisObject);
+		if (headerOfSymbols.flags & DF_CPP && p->right == NO_NODE && isMethod(p->type))
+			selfOffset = offsetOfParent(typeNumbered(p->type)->more[0], currentClass, &currentObject);
 		else
-			thisOffset = 0;
+			selfOffset = 0;
 		q->flags |= NF_MEMORY;
 		if (p->flags & NF_STATIC_DATA) {
 			q->at = p->at;
 			loadNodeHere(q, 1);
 		} else if (p->flags & NF_VIRTUAL) {
-			if (debugInfo.flags & DF_CPP && p->right != NO_NODE) {
+			if (headerOfSymbols.flags & DF_CPP && p->right != NO_NODE) {
 				q->at = p->v.at;
-				findAddressInVirtualTable(nodes[p->right].v.i[0], &q->at, p->at.offset, q->type);
+				findAddressInVirtualTable(nodeList[p->right].v.i[0], &q->at, p->at.offset, q->type);
 			} else
-				findAddressInVirtualTable(classByType(thisType), &q->at, p->at.offset, q->type);
+				findAddressInVirtualTable(classByType(currentClass), &q->at, p->at.offset, q->type);
 		} else if (p->flags & NF_FUNCTION) {
 			q->at = p->at;
 			q->flags |= p->flags & NF_STATIC;
@@ -817,8 +817,8 @@ void far pascal useMemberPointer(char number)
 		address at;		/* the function, or where the pointer to the table lies */
 	} value;
 
-	p = &nodes[number];
-	q = &nodes[p->right];
+	p = &nodeList[number];
+	q = &nodeList[p->right];
 	t = typeNumbered(p->type);
 	if (t->id == TID_SPECIAL) {
 		copyDataOut(&value, &q->at, q->flags & NF_OWN, sizeof(value));
@@ -826,11 +826,11 @@ void far pascal useMemberPointer(char number)
 		if (value.slot) {
 			p->flags |= NF_VIRTUAL | NF_MEMORY;
 			p->at.offset = value.slot - 1;
-			if (hasFarVirtualTable(nodes[p->right].v.i[0]))
+			if (hasFarVirtualTable(nodeList[p->right].v.i[0]))
 				p->v.at = value.at;
 			else {
 				p->v.at.offset = value.at.offset;
-				p->v.at.segment = programData;
+				p->v.at.segment = staticsOfProgram;
 			}
 		} else {
 			p->flags |= NF_FUNCTION | NF_MEMORY;
@@ -838,7 +838,7 @@ void far pascal useMemberPointer(char number)
 			if ((t->info & 0x3F) <= 1)
 				p->at.segment = programAt.segment;
 		}
-		thisOffset += value.offset;
+		selfOffset += value.offset;
 	} else {
 		copyDataOut(&p->at, &q->at, q->flags & NF_OWN, 2);
 		if (--p->at.offset == 0xFFFF)

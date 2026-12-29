@@ -41,9 +41,9 @@ unsigned char longForms[] = {
 	INS_LODSW, OP386_LODSD, INS_MOVSW, OP386_MOVSD, OP186_OUTSW, OP386_OUTSD,
 	INS_SCASW, OP386_SCASD, INS_STOSW, OP386_STOSD, INS_JCXZ, OP386_JECXZ
 };
-#define LOW_WORD(r)	(char *)&programRegs.r
-#define LOW_BYTE(r)	(char *)&programRegs.r
-#define HIGH_BYTE(r)	(char *)&programRegs.r + 1
+#define LOW_WORD(r)	(char *)&regsOfDebuggee.r
+#define LOW_BYTE(r)	(char *)&regsOfDebuggee.r
+#define HIGH_BYTE(r)	(char *)&regsOfDebuggee.r + 1
 char *wordRegisters[8] = {
 	LOW_WORD(eax), LOW_WORD(ecx), LOW_WORD(edx), LOW_WORD(ebx),
 	LOW_WORD(esp), LOW_WORD(ebp), LOW_WORD(esi), LOW_WORD(edi)
@@ -100,12 +100,12 @@ static char gsText[] = "gs:";
 static address nextAt;				/* the next byte to read */
 
 segmentPrefix segmentPrefixes[6] = {
-	esText, &programRegs.es,
-	ssText, &programRegs.ss,
+	esText, &regsOfDebuggee.es,
+	ssText, &regsOfDebuggee.ss,
 	csText, &nextAt.segment,
-	dsText, &programRegs.ds,
-	fsText, &programRegs.fs,
-	gsText, &programRegs.gs
+	dsText, &regsOfDebuggee.ds,
+	fsText, &regsOfDebuggee.fs,
+	gsText, &regsOfDebuggee.gs
 };
 
 char *instructionNames[] = {
@@ -999,9 +999,9 @@ constant:
 				a.offset = target.offset;
 				target.offset = readWord(&a);
 				a.offset += 2;
-				target.segment = modrm & 8 ? readWord(&a) : programRegs.cs;
+				target.segment = modrm & 8 ? readWord(&a) : regsOfDebuggee.cs;
 			} else if (atJump == JUMP_TAKEN) {
-				target.segment = programRegs.cs;
+				target.segment = regsOfDebuggee.cs;
 				target.offset = registerValue(RM(modrm), 1);
 			}
 			break;
@@ -1100,22 +1100,22 @@ static void near directAddress(char inBrackets)
 
 	switch (segmentOverride) {
 	case INS_ES:
-		a.segment = programRegs.es;
+		a.segment = regsOfDebuggee.es;
 		break;
 	case INS_SS:
-		a.segment = programRegs.ss;
+		a.segment = regsOfDebuggee.ss;
 		break;
 	case INS_CS:
-		a.segment = programRegs.cs;
+		a.segment = regsOfDebuggee.cs;
 		break;
 	case INS_FS:
-		a.segment = programRegs.fs;
+		a.segment = regsOfDebuggee.fs;
 		break;
 	case INS_GS:
-		a.segment = programRegs.gs;
+		a.segment = regsOfDebuggee.gs;
 		break;
 	default:
-		a.segment = programRegs.ds;
+		a.segment = regsOfDebuggee.ds;
 	}
 	a.offset = operandAddress.offset = nextWord();
 	if (bigAddresses)
@@ -1614,7 +1614,7 @@ byDistance:
 		stackBytes = 1;
 	case INS_STOSB:
 		stackBytes++;
-		operandAddress.segment = programRegs.es;
+		operandAddress.segment = regsOfDebuggee.es;
 		operandAddress.offset = REG16(edi);
 	case INS_SCASB:
 	case INS_SCASW:
@@ -1628,7 +1628,7 @@ byDistance:
 		stackBytes = 1;
 	case INS_MOVSB:
 		stackBytes++;
-		operandAddress.segment = programRegs.es;
+		operandAddress.segment = regsOfDebuggee.es;
 		operandAddress.offset = REG16(edi);
 	case INS_CMPSB:
 	case INS_CMPSW:
@@ -1637,7 +1637,7 @@ byDistance:
 	case INS_XLAT:
 		wideData = 0;
 		defaultSegment(INS_DS);
-		operandAddress.offset = REG16(ebx) + *(unsigned char *)&programRegs.eax;
+		operandAddress.offset = REG16(ebx) + *(unsigned char *)&regsOfDebuggee.eax;
 		break;
 	}
 	if (!noString) {
@@ -1744,7 +1744,7 @@ char far pascal rmText(unsigned char modrm)
 			case 3:
 				appendFirst(longNames[rm]);
 				target.offset = registerValue(rm, wideData);
-				target.segment = programRegs.cs;
+				target.segment = regsOfDebuggee.cs;
 				if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 					changesOf.changes &= ~(SR_IN_RM | SR_SET);
 					changesOf.changes |= wideData ?
@@ -1782,7 +1782,7 @@ char far pascal rmText(unsigned char modrm)
 		case 3:
 			appendFirst(generalRegisterText(rm));
 			target.offset = registerValue(rm, wideData);
-			target.segment = programRegs.cs;
+			target.segment = regsOfDebuggee.cs;
 			if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 				changesOf.changes &= ~(SR_IN_RM | SR_SET);
 				changesOf.changes |= wideData ?

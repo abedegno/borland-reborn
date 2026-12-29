@@ -44,13 +44,13 @@ static int near swapOut(void)
 	register int ok = 1;
 	int largest;
 
-	if (currentPsp == 0 || monitorRuns || programState == PS_ENDED || linkOpen)
+	if (pspNow == 0 || monitorRuns || programState == PS_ENDED || linkOpen)
 		return ok;
 	if (shellSwapSize != 0 && largestDosBlock() >= shellSwapSize)
 		return ok;
 	if ((largest = largestDosBlock()) != 0)
 		allocmem(largest, (unsigned *)&largest);	/* so that the program's block cannot grow */
-	fullSize = setblock(currentPsp, 0xFFFF);		/* fails, and answers how large it can be */
+	fullSize = setblock(pspNow, 0xFFFF);		/* fails, and answers how large it can be */
 	if (largest != 0)
 		freemem(largest);
 	swappedSize = fullSize - KEPT_PARAGRAPHS;
@@ -59,14 +59,14 @@ static int near swapOut(void)
 	strcpy(fileName, swapName);
 	absolutePath(fileName);
 	if ((swapFile = open(fileName, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE)) > 0) {
-		FP_SEG(swappedMemory) = currentPsp + fullSize - swappedSize;
-		keptBlock = HEADEROF(currentPsp);
+		FP_SEG(swappedMemory) = pspNow + fullSize - swappedSize;
+		keptBlock = HEADEROF(pspNow);
 		if (farWrite(swapFile, swappedMemory, (unsigned long)swappedSize << 4) < 0) {
 			close(swapFile);
 			unlink(fileName);
 		} else {
 			swappedOut = 1;
-			setblock(currentPsp, fullSize - swappedSize);
+			setblock(pspNow, fullSize - swappedSize);
 			lseek(swapFile, 0L, SEEK_SET);
 			return ok;
 		}
@@ -82,10 +82,10 @@ static int near swapIn(void)
 
 	if (swappedOut) {
 		swappedOut = 0;
-		if (setblock(currentPsp, fullSize) != -1
+		if (setblock(pspNow, fullSize) != -1
 		 || farRead(swapFile, swappedMemory, (unsigned long)swappedSize << 4) == -1)
 			ok = 0;
-		HEADEROF(currentPsp) = keptBlock;
+		HEADEROF(pspNow) = keptBlock;
 		close(swapFile);
 		unlink(fileName);
 	}
@@ -112,7 +112,7 @@ int far pascal editFile(register char *name)
 
 int far pascal runInShell(char *command, int showHint)
 {
-	int page = started.page;
+	int page = firstVideo.page;
 	videoState kept;
 	int result;
 	register int ok;
@@ -127,14 +127,14 @@ int far pascal runInShell(char *command, int showHint)
 		showMessage(&messages[SWAP_OUT_FAILED]);
 		return 0;
 	}
-	kept = program;
+	kept = screenOfProgram;
 	hideMouse();
 	if (displayMode == DISPLAY_TWO) {
 		clearOnShell();
-		setCursor(program.page, 0, 0);
+		setCursor(screenOfProgram.page, 0, 0);
 	} else {
 		if (displayMode == DISPLAY_FLIP)
-			started.page = own.page;
+			firstVideo.page = ourScreen.page;
 		showStartScreen();
 	}
 	restoreStartMouse();
@@ -146,13 +146,13 @@ int far pascal runInShell(char *command, int showHint)
 	ok = swapIn();
 	cursorOff();
 	takeScreen(0);
-	program = kept;
-	started.page = page;
+	screenOfProgram = kept;
+	firstVideo.page = page;
 	redraw = 1;
 	redrawAll();
 	showScreen();
-	if (currentWindow)
-		markLine(currentWindow, PM_SHOW);
+	if (frontWindow)
+		markLine(frontWindow, PM_SHOW);
 	showMouse();
 	if (result == -1)
 		showMessage(&messages[NO_SHELL]);

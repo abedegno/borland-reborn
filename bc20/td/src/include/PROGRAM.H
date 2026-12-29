@@ -17,9 +17,9 @@ struct regs {
 	struct flags flags;
 	unsigned ip, cs, ds, ss, es, fs, gs;
 };
-extern struct regs programRegs;		/* 99EEh */
-#define REG16(r)	(*(unsigned *)&programRegs.r)	/* its low word */
-#define FLAGS16		(*(unsigned *)&programRegs.flags)
+extern struct regs regsOfDebuggee;		/* 99EEh */
+#define REG16(r)	(*(unsigned *)&regsOfDebuggee.r)	/* its low word */
+#define FLAGS16		(*(unsigned *)&regsOfDebuggee.flags)
 
 /* what is in the 8087, as FSAVE writes it */
 #define REGISTERS	8
@@ -58,18 +58,18 @@ typedef struct {
 	number80 registers[REGISTERS];		/* from ST(0) on */
 } fpuState;
 extern fpuState savedFpu;		/* 9E40h: the program's */
-extern char fpuPatched;			/* 9E9Eh: savedFpu is filled. With an emulator: it has put real 8087
+extern char patchedFpu;			/* 9E9Eh: savedFpu is filled. With an emulator: it has put real 8087
 					   instructions in the place of its interrupts */
 extern int _8087;			/* 96h, the library's: 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
 extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 extern unsigned programBx, programDx, programSp, programBp, programDs, programEs;	/* 99F2h, 99FAh, 99FEh, 9A02h, 9A14h, 9A18h */
 
-#define programAx	(*(int *)&programRegs)
+#define programAx	(*(int *)&regsOfDebuggee)
 
 extern unsigned programStack;		/* its SS */
 extern address programCounter;		/* its CS:IP */
 extern unsigned programCs;			/* 9A12h */
-extern unsigned programData;		/* 94CAh: segment of the program's data */
+extern unsigned staticsOfProgram;		/* 94CAh: segment of the program's data */
 
 /* ---- why the program has stopped */
 extern char programState;		/* 9D10h: PS_ */
@@ -122,7 +122,7 @@ void far pascal writeHere(address *to, char c);
 int far pascal codeSums(address *from, int length, int *sum5, int *sum3);
 extern char *commandLine;		/* PROGMEM.C, 9CF8h: the program and its arguments, as they were typed */
 extern char *path;			/* PROGMEM.C, 5DA7h: the program's */
-extern char isExe;			/* 9CFAh, from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
+extern char exeProgram;			/* 9CFAh, from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
 
 /* ---- MEMBLOCK.C (ovr161) */
 void far pascal copyMemory(address to, address from, int n);
@@ -130,8 +130,8 @@ void far pascal fillProgramMemory(address to, char c, int n);
 int far pascal loadMemory(int file, address to, long n);	/* 1, or -1 when the file does not have as much */
 int far pascal storeMemory(int file, address from, long n);	/* 1, or -1 when the disk is full */
 extern unsigned programPsp;			/* 9CF6h: of the program that was loaded */
-extern unsigned ownPsp;				/* 9CDAh: the debugger's */
-extern unsigned currentPsp;			/* 9A28h: DOS's, while the program runs */
+extern unsigned ourPsp;				/* 9CDAh: the debugger's */
+extern unsigned pspNow;			/* 9A28h: DOS's, while the program runs */
 
 /* a change of segments in all addresses that are kept. TOOLS.C turns the segments of a Windows program into their numbers
    while it is not loaded, and back */

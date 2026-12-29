@@ -68,7 +68,7 @@ int far haveMemory(void)
 
 void far startFarBlocks(void)
 {
-	heapStart = _brklvl;
+	startOfHeap = _brklvl;
 	farBlocks = newList(0);
 }
 

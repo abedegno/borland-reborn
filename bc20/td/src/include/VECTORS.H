@@ -1,6 +1,9 @@
 /* VECTORS.H: interrupt vectors (VECTORS.C) and where the program's interrupts end up (HANDLERS.C, seg041); TD386, which hands them on */
 #ifndef VECTORS_H
 #define VECTORS_H
+#ifdef PROFILER
+#include "OLDNAMES.H"
+#endif
 
 /* ---- the services of TD386, the monitor that runs the debugger and the program on a 386 in virtual 8086 mode:
    INT 0FFh with the number in BX. Without it monitorRuns is 0 */
@@ -16,7 +19,7 @@ extern char monitorRuns;
 /* ---- interrupt vectors (VECTORS.C). The debugger, the program and DOS at the start each have a table of 0 to 33h */
 typedef void interrupt (far *handler)();
 #define VECTORS		52
-extern handler startVectors[];
+extern handler earliestVectors[];
 extern handler ownVectors[];
 extern handler programVectors[];
 
@@ -48,9 +51,9 @@ void interrupt (far * far vectorOf(int number))();
 void far setErrorHandler(void);
 void far breakKeyHandler(void);		/* the program's INT 23h. An interrupt, but written in assembler: it saves nothing */
 void far allowNmi(void);
-extern handler oldKeyboard;
-extern handler emulatorAtStart;
-extern char far *dosBusyFlag;
+extern handler keyboardBefore;
+extern handler fpuHandlerAtStart;
+extern char far *dosActive;
 extern unsigned char noNmi;
 void interrupt far int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,
 	unsigned cx, unsigned bx, unsigned ax);	/* FARMEM.C: INT 24h */

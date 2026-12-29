@@ -41,13 +41,13 @@ void far startWithoutProgram(void);
 void far makeRemotePsp(void);
 void far makeProgramPsp(void);
 void far noProgram(void);
-extern void far *programDta;		/* 9D02h: where DOS writes for the program */
+extern void far *currentDta;		/* 9D02h: where DOS writes for the program */
 
 /* ---- the current symbol table, put away and taken again (TABLESET.C, ovr189). Nothing calls these */
 typedef struct {
 	symbolTables tables;
 	debugHeader info;
-	char more[32];			/* debugMore, with what a newer version may have behind it */
+	char more[32];			/* debugExtra, with what a newer version may have behind it */
 	char *program;
 } savedTable;
 typedef struct { char bytes[32]; } savedMore;

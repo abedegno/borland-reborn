@@ -9,8 +9,8 @@
 /* the N records of the data table from FIRST on, or as many as there are */
 void far pascal copyData(void *to, register int first, register int n)
 {
-	if ((unsigned)(first + n) > debugInfo.dataCount + 1)
-		n = debugInfo.dataCount + 1 - first;
+	if ((unsigned)(first + n) > headerOfSymbols.dataCount + 1)
+		n = headerOfSymbols.dataCount + 1 - first;
 	farMemmove(to, recordAt(first, T_DATA), n);
 }
 
@@ -51,14 +51,14 @@ symbol far * far pascal findThis(register int number, register int count)
 
 			page = holdPageOrMark();
 			name = nameBytes(s->name);
-			cpp = debugInfo.flags & DF_CPP ? 1 : 0;
+			cpp = headerOfSymbols.flags & DF_CPP ? 1 : 0;
 			if ((differs = farStrcmp(thisNames[cpp], name)) != 0)
 				differs = farStrcmp(otherThisNames[cpp], name);
 			switchToPage(page);
 			if (!differs)
 				return s;
 		}
-		s = tablesOnDisk ? symbolEntryAt(++number) : s + 1;
+		s = tablesInFile ? symbolEntryAt(++number) : s + 1;
 	}
 	return 0;
 }
@@ -133,12 +133,12 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 						return type;
 					}
 				}
-				if (tablesOnDisk)
+				if (tablesInFile)
 					s = symbolEntryAt(block.symbols + block.symbolCount - count);
 				else
 					s++;
 			}
-			if (!class && debugMore.classes) {
+			if (!class && debugExtra.classes) {
 				int function;
 				symbol far *f;
 
@@ -147,9 +147,9 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 					return type;
 				}
 				function = block.function;
-				if (debugInfo.flags & DF_CPP && block.parent)
+				if (headerOfSymbols.flags & DF_CPP && block.parent)
 					function = scopeRecordAt(block.parent)->function;
-				if (function || debugInfo.flags & DF_CPP && !block.parent) {
+				if (function || headerOfSymbols.flags & DF_CPP && !block.parent) {
 					if (!function) {
 						address place;
 
@@ -171,7 +171,7 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 							classType = thisType = f->type;
 							if (isOrdinaryKindPointer(classType) || isReference(classType))
 								classType = typeNumbered(classType)->to;
-							if ((type = matchMemberByNameInStructure(classType, name, &offset, &mask, &bits)) == 0 && debugInfo.flags & DF_CPP) {
+							if ((type = matchMemberByNameInStructure(classType, name, &offset, &mask, &bits)) == 0 && headerOfSymbols.flags & DF_CPP) {
 								base = typeNumbered(classType)->to;
 								if (member == base || (member = findClassInModuleWithName(module, name)) != 0 && parentWithin(member, base))
 									type = memberName(member, &offset, &mask, &bits);
@@ -219,10 +219,10 @@ static int near pascal lookUpVariable(register address *at, int *flags, register
 	char *cppName = 0;
 	segmentRecord far *segment;
 
-	prefixLength = 0;
-	if (debugInfo.flags & DF_CPP) {
-		disposeList(matches);
-		matches = newList(0);
+	charsToCompare = 0;
+	if (headerOfSymbols.flags & DF_CPP) {
+		disposeList(matchingNames);
+		matchingNames = newList(0);
 		if (*name == '@') {
 			cppName = copyText(name);
 			name = 0;
@@ -233,34 +233,34 @@ static int near pascal lookUpVariable(register address *at, int *flags, register
 	*scopeFound = 0;
 	setState(1);
 	segment = segmentHoldingAddress(at);
-	if (inScope && segment && segment->module == currentModule && name)
+	if (inScope && segment && segment->module == chosenModule && name)
 		if ((type = findVisible(at, flags, name, scopeFound, 0, segment)) != UNKNOWN_TYPE)
 			goto found;
-	if (currentModule && expressionError != ERROR_SILENT) {
-		if (name && (type = symbolNamedInModule(at, name, currentModule, 0, flags)) != UNKNOWN_TYPE) {
+	if (chosenModule && expressionError != ERROR_SILENT) {
+		if (name && (type = symbolNamedInModule(at, name, chosenModule, 0, flags)) != UNKNOWN_TYPE) {
 			if (foundSymbol && classOf(foundSymbol) == SC_AUTO)
 				*scopeFound = -1;
 			goto found;
 		}
 		if (cppName && expressionError != ERROR_SILENT) {
-			prefixLength = length;
-			symbolNamedInModule(at, cppName, currentModule, 0, flags);
-			if (listCount(matches))
+			charsToCompare = length;
+			symbolNamedInModule(at, cppName, chosenModule, 0, flags);
+			if (listCount(matchingNames))
 				name = 0;
 			else
 				type = UNKNOWN_TYPE;
-			prefixLength = 0;
+			charsToCompare = 0;
 		}
 		if (!at->segment && !at->offset) {
 			moduleRecord far *m;
 			segmentRecord far *s;
 
-			m = moduleRecordAt(currentModule);
+			m = moduleRecordAt(chosenModule);
 			s = 0;
 			if (m->correlations)
 				s = codeSegmentNumber(correlationRecord(m->correlations)->segment);
 			else if (symbolTable->units)
-				s = codeSegmentNumber(currentModule);
+				s = codeSegmentNumber(chosenModule);
 			if (s) {
 				at->segment = windowsProgram ? selectors[s->segment] : s->segment;
 				at->offset = s->offset;
@@ -272,22 +272,22 @@ static int near pascal lookUpVariable(register address *at, int *flags, register
 	if (name && expressionError != ERROR_SILENT && (type = findGlobalSymbolNamed(at, name, flags)) != UNKNOWN_TYPE)
 		goto found;
 	if (cppName && expressionError != ERROR_SILENT) {
-		prefixLength = length;
+		charsToCompare = length;
 		findGlobalSymbolNamed(at, cppName, flags);
-		if (listCount(matches))
+		if (listCount(matchingNames))
 			name = 0;
 		else
 			type = UNKNOWN_TYPE;
-		prefixLength = 0;
+		charsToCompare = 0;
 	}
 	if (name && everywhere && expressionError != ERROR_SILENT)
-		for (module = 1; module <= debugInfo.modules; module++)
-			if (currentModule != module && (type = symbolNamedInModule(at, name, module, 0, flags)) != UNKNOWN_TYPE) {
+		for (module = 1; module <= headerOfSymbols.modules; module++)
+			if (chosenModule != module && (type = symbolNamedInModule(at, name, module, 0, flags)) != UNKNOWN_TYPE) {
 				if (foundSymbol && classOf(foundSymbol) == SC_AUTO)
 					*scopeFound = -1;
 				goto found;
 			}
-	if (listCount(matches))
+	if (listCount(matchingNames))
 		type = chooseMatchSymbol(at, flags);
 found:
 	dispose(cppName);

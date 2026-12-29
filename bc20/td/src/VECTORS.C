@@ -21,7 +21,7 @@
 #define MONITOR_SWITCH	0x26
 #define MONITOR_SET2	0x34
 
-extern handler keptVectors[];		/* the first four that the program had at the start */
+extern handler savedVectors[];		/* the first four that the program had at the start */
 
 void interrupt (far * far vectorOf(int number))()
 {
@@ -93,9 +93,9 @@ static void near pascal restoreVectors(handler *from)
 
 void far installVectors(void)
 {
-	saveVectors(startVectors);
-	oldKeyboard = startVectors[INT_KEYBOARD];
-	realDos = startVectors[INT_DOS];
+	saveVectors(earliestVectors);
+	keyboardBefore = earliestVectors[INT_KEYBOARD];
+	realDos = earliestVectors[INT_DOS];
 	if (!monitorRuns) {
 		setVector(INT_DIVIDE, (handler)divideHandler);
 		setVector(INT_STEP, (handler)stepHandler);
@@ -116,9 +116,9 @@ void far installVectors(void)
 	/* match: with (long) the offset is loaded into DX */
 	openHardwareDebugger((void far *)(long)hardwareStopHandler);
 	saveVectors(programVectors);
-	movmem(programVectors, keptVectors, 4 * sizeof(handler));
+	movmem(programVectors, savedVectors, 4 * sizeof(handler));
 	setvect(INT_BREAK, breakHandler);
-	harderr(keepRunning);
+	ctrlbrk(keepRunning);
 	useNumberedCalls();
 	setvect(INT_ERROR, (handler)int24Handler);
 	if (!monitorRuns) {
@@ -134,8 +134,8 @@ void far installVectors(void)
    byte is taken as the sign that the table has been filled */
 void far restoreStartVectors(void)
 {
-	if (*(char *)startVectors != 0)
-		restoreVectors(startVectors);
+	if (*(char *)earliestVectors != 0)
+		restoreVectors(earliestVectors);
 }
 
 void far useOwnVectors(void)
@@ -158,9 +158,9 @@ void far saveProgramVectors(void)
 /* the vectors for a program that is started again */
 void far resetProgramVectors(void)
 {
-	movmem(startVectors, programVectors, sizeof(handler));
-	movmem(keptVectors, programVectors, 4 * sizeof(handler));
-	movmem(startVectors + 4, programVectors + 4, TABLE_BYTES - 4 * sizeof(handler));
+	movmem(earliestVectors, programVectors, sizeof(handler));
+	movmem(savedVectors, programVectors, 4 * sizeof(handler));
+	movmem(earliestVectors + 4, programVectors + 4, TABLE_BYTES - 4 * sizeof(handler));
 	if (!monitorRuns) {
 		programVectors[INT_KEYBOARD] = keyboardHandler;
 		programVectors[INT_DOS] = dosHandler;

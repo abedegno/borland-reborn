@@ -68,7 +68,7 @@ static void near pascal eachArgument(symbol far *s, int count, argumentVisitor v
 	register int number;
 	register int arguments;
 
-	if (tablesOnDisk)
+	if (tablesInFile)
 		number = numberOfRecord(s, T_SYMBOLS);
 	if (writtenIn != LANGUAGE_C && language != LANGUAGE_CPP) {
 		for (i = 0; i < count; i++) {
@@ -86,10 +86,10 @@ static void near pascal eachArgument(symbol far *s, int count, argumentVisitor v
 				break;
 			s = nextSymbol(s, number);
 		}
-		if (tablesOnDisk)
+		if (tablesInFile)
 			number = numberOfRecord(s, T_SYMBOLS);
 		while (arguments--) {
-			s = tablesOnDisk ? symbolEntryAt(--number) : s - 1;
+			s = tablesInFile ? symbolEntryAt(--number) : s - 1;
 			if (!visit(s, to, n, &counter, context))
 				break;
 		}
@@ -118,7 +118,7 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 		if (bp != 0xFFFF) {
 			stack.offset = bp;
 			next = readWord(&stack);
-			if (programOverlaid && !symbolTable->units || isWindows())
+			if (withOverlays && !symbolTable->units || isWindows())
 				next &= ~1;
 		} else
 			next = 0;
@@ -179,14 +179,14 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 					stack.offset -= 2;
 				}
 				place.offset = readWord(&stack);
-				if (programOverlaid && isFar) {
+				if (withOverlays && isFar) {
 					codeToStubSegment(&place);
 					if (!place.offset)
 						stubCodeOffset(&place);
 				}
 				stack.offset = bp = next;
 				next = readWord(&stack);
-				if (programOverlaid && !symbolTable->units || isWindows())
+				if (withOverlays && !symbolTable->units || isWindows())
 					next &= ~1;
 			} else {		/* it has no frame: look for the return address */
 				address caller;
@@ -267,7 +267,7 @@ int far pascal beforeFrame(address *at, register unsigned *bp)
 
 	place = *at;
 	if (adjustSegment(&place.segment)) {
-		if (programOverlaid && readByte(&place) == 0x45)		/* inc bp */
+		if (withOverlays && readByte(&place) == 0x45)		/* inc bp */
 			place.offset++;
 		if ((code = (unsigned char)readByte(&place)) == 0x55) {		/* push bp */
 			place.offset++;

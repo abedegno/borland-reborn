@@ -108,7 +108,7 @@ int far dosBusy(void)
 
 	asm	mov	ax, word ptr cs:dosFunction
 	function = _AH;
-	return *dosBusyFlag != 0 && (function == 0 || function >= 13);
+	return *dosActive != 0 && (function == 0 || function >= 13);
 }
 
 void far setDosFunction(register int ax)
@@ -149,9 +149,9 @@ void far keyboardHandler(void)
 	asm	mov	bp, sp
 	asm	mov	ax, [bp + 16]		/* the flags */
 	asm	mov	[bp + 10], ax
-	asm	mov	ax, word ptr DGROUP:oldKeyboard
+	asm	mov	ax, word ptr DGROUP:keyboardBefore
 	asm	mov	[bp + 6], ax
-	asm	mov	ax, word ptr DGROUP:oldKeyboard + 2
+	asm	mov	ax, word ptr DGROUP:keyboardBefore + 2
 	asm	mov	[bp + 8], ax
 	asm	pop	bp
 	asm	in	al, KEYBOARD_DATA
@@ -200,7 +200,7 @@ testShifts:
 	asm	je	countCalls
 	asm	push	es
 	asm	push	bx
-	asm	les	bx, DGROUP:dosBusyFlag
+	asm	les	bx, DGROUP:dosActive
 	asm	cmp	byte ptr es:[bx], 0
 	asm	pop	bx
 	asm	pop	es
@@ -234,7 +234,7 @@ toOldHandler:
 secondTime:
 	asm	mov	DGROUP:breakWanted, 0
 	asm	pushf
-	asm	call	dword ptr DGROUP:startVectors + 1Bh * 4
+	asm	call	dword ptr DGROUP:earliestVectors + 1Bh * 4
 	asm	xor	ax, ax
 	asm	push	es
 	asm	mov	es, ax
@@ -376,19 +376,19 @@ void far overlayHook(void)
 	asm	push	bx
 	asm	mov	bx, MONITOR_GET_STACK
 	asm	int	MONITOR
-	asm	mov	word ptr DGROUP:programRegs.ss, dx
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
 	asm	.386
-	asm	mov	dword ptr DGROUP:programRegs.esp, eax
+	asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 	asm	.8086
 	asm	pop	bx
 	asm	pop	ax
 	asm	jmp	short stackKept
 ownWay:
-	asm	mov	word ptr DGROUP:programRegs.ss, ss
-	asm	mov	word ptr DGROUP:programRegs.esp, sp
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	dx, DGROUP
 	asm	mov	ss, dx
-	asm	mov	sp, DGROUP:ownSP
+	asm	mov	sp, DGROUP:savedStackPointer
 stackKept:
 	asm	mov	bp, 0
 	asm	push	es
@@ -403,16 +403,16 @@ stackKept:
 	startProgram();
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	je	ownStack
-	asm	mov	dx, word ptr DGROUP:programRegs.ss
+	asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
 	asm	.386
-	asm	mov	eax, dword ptr DGROUP:programRegs.esp
+	asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 	asm	.8086
 	asm	mov	bx, MONITOR_SET_STACK
 	asm	int	MONITOR
 	asm	jmp	short tellDriver
 ownStack:
-	asm	mov	ss, word ptr DGROUP:programRegs.ss
-	asm	mov	sp, word ptr DGROUP:programRegs.esp
+	asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+	asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 tellDriver:
 	asm	cmp	DGROUP:debugDriver, 0
 	asm	je	leave

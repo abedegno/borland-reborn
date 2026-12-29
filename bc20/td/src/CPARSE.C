@@ -114,8 +114,8 @@ static struct {
 
 static char questionDepth;		/* 9796h: a ? has been read, and a : belongs to it */
 
-/* gives the character that C stands for in a string or behind a ', and leaves textAt at the last letter of it. C is the one
-   at textAt.
+/* gives the character that C stands for in a string or behind a ', and leaves exprText at the last letter of it. C is the one
+   at exprText.
    bug: behind \x without a hexadecimal digit the result is not set (read, not run) */
 static char near pascal escapedCharacter(char c)
 {
@@ -124,28 +124,28 @@ static char near pascal escapedCharacter(char c)
 	register char *letter;
 
 	if (c == '\\') {
-		textAt++;
-		if ((c = *textAt) == 0) {
+		exprText++;
+		if ((c = *exprText) == 0) {
 			noteMistakeOnce(ERROR_STRING);
 			return 0;
 		}
 		if ((letter = strchr(escapeLetters, c)) != 0)
 			value = specialCharacters[letter - escapeLetters];
 		else if (c == 'x') {
-			if (isHexValue(c = hexValue(textAt[1]))) {
+			if (isHexValue(c = hexValue(exprText[1]))) {
 				value = c;
-				textAt++;
-				if (isHexValue(c = hexValue(textAt[1]))) {
-					textAt++;
+				exprText++;
+				if (isHexValue(c = hexValue(exprText[1]))) {
+					exprText++;
 					value = (value << 4) + c;
 				}
 			}
 		} else if (isOctalValue(c - '0')) {
 			value = 0;
 			c -= '0';
-			for (i = 0; i < 3 && isOctalValue(c); i++, textAt++, c = *textAt - '0')
+			for (i = 0; i < 3 && isOctalValue(c); i++, exprText++, c = *exprText - '0')
 				value = (value << 3) + c;
-			textAt--;
+			exprText--;
 		} else
 			value = c;
 	} else
@@ -153,16 +153,16 @@ static char near pascal escapedCharacter(char c)
 	return value;
 }
 
-/* reads the next token into tokenKind and what belongs to it, and gives tokenKind, too */
+/* reads the next token into currentKind and what belongs to it, and gives currentKind, too */
 int far scanCToken(void)
 {
 	int c;
 
-	tokenStart = textAt = passBlanks(textAt);
-	if ((c = *textAt) == 0)
-		return tokenKind = TK_END;
-	if (isDigit(c) || c == '.' && isDigit(textAt[1]) && !modulesFirst) {
-		char *start = textAt;
+	textOfStart = exprText = passBlanks(exprText);
+	if ((c = *exprText) == 0)
+		return currentKind = TK_END;
+	if (isDigit(c) || c == '.' && isDigit(exprText[1]) && !unitsFirst) {
+		char *start = exprText;
 		union {
 			unsigned char bytes[10];
 			long n;
@@ -174,25 +174,25 @@ int far scanCToken(void)
 		if (c == '0') {
 			register int isWrong = 0;
 
-			textAt++;
-			if ((c = *textAt) == '.')
+			exprText++;
+			if ((c = *exprText) == '.')
 				base = 10;
 			else if (c == 'x' || c == 'X') {
 				base = 16;
-				textAt++;
-				c = *textAt;
+				exprText++;
+				c = *exprText;
 				if (!isHexValue(hexValue(c)))
 					isWrong = 1;
 			} else if (c == 'd' || c == 'D') {	/* 0d10 and 0b10 are the debugger's own */
 				base = 10;
-				textAt++;
-				c = *textAt;
+				exprText++;
+				c = *exprText;
 				if (!isDigit(c))
 					isWrong = 1;
 			} else if (c == 'b' || c == 'B') {
 				base = 2;
-				textAt++;
-				if ((c = *textAt) != '0' && c != '1')
+				exprText++;
+				if ((c = *exprText) != '0' && c != '1')
 					isWrong = 1;
 			} else
 				base = 8;
@@ -204,7 +204,7 @@ int far scanCToken(void)
 				if (!isDigit(c)) {
 					if (c == '.' || c == 'e' || c == 'E') {
 						getReal(start);
-						return tokenKind = TK_REAL;
+						return currentKind = TK_REAL;
 					}
 					break;
 				}
@@ -216,72 +216,72 @@ int far scanCToken(void)
 				if (!shiftBase8(number.bytes, c)) {
 					if (c == '.' || c == 'e' || c == 'E') {
 						getReal(start);
-						return tokenKind = TK_REAL;
+						return currentKind = TK_REAL;
 					}
 					break;
 				}
 			} else if (!addBinary(number.bytes, c))
 				break;
-			textAt++;
-			c = *textAt;
+			exprText++;
+			c = *exprText;
 		}
 		tokenNumber.real = number.all;
 		if (c == 'l' || c == 'L') {
-			textAt++;
-			return tokenKind = TK_LONG;
+			exprText++;
+			return currentKind = TK_LONG;
 		}
-		return tokenKind = TK_INTEGER;
+		return currentKind = TK_INTEGER;
 	}
 	if (isNameStart(c)) {
-		register char *p = tokenText;
+		register char *p = nameOfToken;
 
 		do {
 			*p++ = c;
-			textAt++;
-		} while (isNameCharacter(c = *textAt));
+			exprText++;
+		} while (isNameCharacter(c = *exprText));
 		*p = 0;
-		if ((tokenOperator = lookTextCase(keywords, tokenText)) >= 0)
-			return tokenKind = TK_KEYWORD;
-		if ((tokenOperator = lookTextCase(pseudoRegisters, tokenText)) >= 0)
-			return tokenKind = TK_REGISTER;
-		p = tokenText;
+		if ((operatorOfToken = lookTextCase(keywords, nameOfToken)) >= 0)
+			return currentKind = TK_KEYWORD;
+		if ((operatorOfToken = lookTextCase(pseudoRegisters, nameOfToken)) >= 0)
+			return currentKind = TK_REGISTER;
+		p = nameOfToken;
 		adaptCase(p);
-		return tokenKind = TK_NAME;
+		return currentKind = TK_NAME;
 	}
 	if (c == '"') {
-		register char *p = tokenText;
+		register char *p = nameOfToken;
 
 		tokenLength = 0;
-		while ((c = *++textAt) != 0 && c != '"' && expressionError == NO_ERROR && tokenLength < LONGEST_STRING) {
+		while ((c = *++exprText) != 0 && c != '"' && expressionError == NO_ERROR && tokenLength < LONGEST_STRING) {
 			*p++ = escapedCharacter(c);
-			tokenLength = p - tokenText;
+			tokenLength = p - nameOfToken;
 		}
-		if (*textAt)
-			textAt++;
+		if (*exprText)
+			exprText++;
 		if (c != '"')
 			noteMistakeOnce(ERROR_STRING);
-		return tokenKind = TK_STRING;
+		return currentKind = TK_STRING;
 	}
 	if (c == '\'') {
-		textAt++;
-		tokenNumber.n = escapedCharacter(*textAt);
-		textAt++;
-		if (*textAt != '\'')
+		exprText++;
+		tokenNumber.n = escapedCharacter(*exprText);
+		exprText++;
+		if (*exprText != '\'')
 			noteMistakeOnce(ERROR_CHARACTER);
 		else
-			textAt++;
-		return tokenKind = TK_CHARACTER;
+			exprText++;
+		return currentKind = TK_CHARACTER;
 	}
 	if (recognizeSignOperator(operators, COUNT(operators))) {
-		if (readsScope && tokenOperator == OP_COLON)
-			tokenOperator = OP_SCOPE;
-		else if (tokenOperator == OP_ELSE && !questionDepth)
-			tokenOperator = OP_COLON;
-		return tokenKind = TK_OPERATOR;
+		if (tokenIsScope && operatorOfToken == OP_COLON)
+			operatorOfToken = OP_SCOPE;
+		else if (operatorOfToken == OP_ELSE && !questionDepth)
+			operatorOfToken = OP_COLON;
+		return currentKind = TK_OPERATOR;
 	}
 	if (c != ';' && c != ',')
 		noteMistakeOnce(ERROR_UNKNOWN);
-	return tokenKind = TK_END;
+	return currentKind = TK_END;
 }
 
 /* the type of whole numbers that have SIZE bytes, or 0 when that is 0 */
@@ -304,8 +304,8 @@ char far cOperand(void)
 	register node *p;
 
 	number = useNextEntry(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
-	p = &nodes[number];
-	switch (tokenKind) {
+	p = &nodeList[number];
+	switch (currentKind) {
 	case TK_END:
 		noteMistakeOnce(ERROR_END);
 		break;
@@ -315,7 +315,7 @@ char far cOperand(void)
 		break;
 	case TK_INTEGER:
 	case TK_LONG:
-		if (tokenKind == TK_LONG)
+		if (currentKind == TK_LONG)
 			p->type = TYPE_LONG;
 		else	/* bug: 32767 fits into an int, too, but gets the type unsigned (read, not run) */
 			p->type = tokenNumber.u >= 0x7FFF ? tokenNumber.u >= 0x10000 ? TYPE_LONG : TYPE_UINT : TYPE_INT;
@@ -326,8 +326,8 @@ char far cOperand(void)
 		extended rounded;
 		char suffix;
 
-		if ((suffix = *textAt) == 'f' || suffix == 'F') {
-			textAt++;
+		if ((suffix = *exprText) == 'f' || suffix == 'F') {
+			exprText++;
 			type = TYPE_FLOAT;
 		}
 		/* bug: these want a TID_, so a float is rounded as a real of Pascal; and the rounded number is overwritten
@@ -345,16 +345,16 @@ char far cOperand(void)
 		noteMistakeOnce(ERROR_KEYWORD);
 		break;
 	case TK_REGISTER:
-		useCpuSymbol(p, tokenOperator);
+		useCpuSymbol(p, operatorOfToken);
 		break;
 	case TK_OPERATOR:
-		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
+		if (operatorOfToken == OP_MODULE || operatorOfToken == OP_DOT) {
 			number = symbolLineNameOperand(scanCToken, number);
 			break;
 		}
-		if (tokenOperator == OP_COLON) {
+		if (operatorOfToken == OP_COLON) {
 			scanCToken();
-			switch (tokenKind) {
+			switch (currentKind) {
 			case TK_NAME:
 				if (!onlyParse)
 					p->type = globalName(p);
@@ -364,11 +364,11 @@ char far cOperand(void)
 			}
 			break;
 		}
-		if (tokenOperator == OP_OPEN) {
-			nodeCount--;		/* it is not needed */
+		if (operatorOfToken == OP_OPEN) {
+			treeSize--;		/* it is not needed */
 			scanCToken();
 			number = readCExpression();
-			if (tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE)
+			if (currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE)
 				break;
 			noteMistakeOnce(ERROR_NO_CLOSE);
 			break;
@@ -387,44 +387,44 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 {
 	register int found = 0;
 
-	if (tokenKind == TK_NAME) {
+	if (currentKind == TK_NAME) {
 		int parent;
 
 		if (onlyParse)
 			found = 1;
-		else if ((found = matchMemberByNameInStructure(type, tokenText, offset, mask, bits)) == 0 && debugMore.classes
-		    && (parent = parentNamed(type, tokenText)) != 0) {
+		else if ((found = matchMemberByNameInStructure(type, nameOfToken, offset, mask, bits)) == 0 && debugExtra.classes
+		    && (parent = parentNamed(type, nameOfToken)) != 0) {
 			scanCToken();
-			if (tokenKind == TK_OPERATOR && tokenOperator == OP_COLON) {
+			if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
 				scanCToken();
-				if (tokenKind == TK_NAME) {
-					searchMode = SEARCH_IN_CLASS;
+				if (currentKind == TK_NAME) {
+					searchKind = SEARCH_IN_CLASS;
 					namedClass = parent;
-					found = matchMemberByNameInStructure(type, tokenText, offset, mask, bits);
+					found = matchMemberByNameInStructure(type, nameOfToken, offset, mask, bits);
 					if (has(*bits, MB_VIRTUAL)) {	/* the parent's own, not that of the virtual table */
 						*bits &= ~MB_VIRTUAL;
 						*bits |= MB_FUNCTION;
 						*offset = foundMember;
 					}
-					searchMode = SEARCH_EXACT;
+					searchKind = SEARCH_EXACT;
 				}
 			}
 		}
-	} else if (tokenKind == TK_OPERATOR && tokenOperator == OP_MULTIPLY && typeKind(type) == TID_CLASS) {
+	} else if (currentKind == TK_OPERATOR && operatorOfToken == OP_MULTIPLY && typeKind(type) == TID_CLASS) {
 		char number;
 		typeRecord far *t;
 
 		scanCToken();
 		number = cOperand();
 		if (expressionError == NO_ERROR && !onlyParse) {
-			t = typeNumbered(nodes[number].type);
+			t = typeNumbered(nodeList[number].type);
 			if (t->id == TID_TO_MEMBER) {
 				int to = t->to;
 				int class = CLASS_OF(t);
 
 				if (parentWithin(class, classByType(type))) {
 					found = to;
-					nodes[number].v.i[0] = class;
+					nodeList[number].v.i[0] = class;
 					*other = number;
 				}
 			}
@@ -439,22 +439,22 @@ static char near postfixLevel(void)
 	char number;
 
 	number = followReferred(parseSegmentedValue(scanCToken, cOperand));
-	while (tokenKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
+	while (currentKind == TK_OPERATOR && seenOperators & OF_POSTFIX && expressionError == NO_ERROR) {
 		char op;
 		unsigned offset, mask;
 		char bits, other, object;
 		node old;
 		register node *p;
 
-		p = &nodes[number];
+		p = &nodeList[number];
 		old = *p;
-		op = tokenOperator;
+		op = operatorOfToken;
 		scanCToken();
 		switch (op) {
 		case OP_OPEN:
 			if (isPointerToFunction(old.type)) {
 				number = derefPointer(&old, number);
-				p = &nodes[number];
+				p = &nodeList[number];
 			}
 			if (p->flags & NF_SPECIAL)
 				noteMistakeOnce(ERROR_CONSTRUCTOR);
@@ -463,7 +463,7 @@ static char near postfixLevel(void)
 			break;
 		case OP_INCREMENT:
 		case OP_DECREMENT:
-			if (noChanges)
+			if (changesForbidden)
 				noteMistakeOnce(ERROR_CHANGES);
 			else if (isScalarType(p->type) || onlyParse && isMemory(p))
 				number = useNextEntry(NK_OPERATOR, op, p->type, number, NO_NODE, 0);
@@ -476,15 +476,15 @@ static char near postfixLevel(void)
 			if (expressionError == NO_ERROR) {
 				followPointer(&old);
 				if (old.type == 0) {		/* it may be 2[a] */
-					old = nodes[index];
+					old = nodeList[index];
 					followPointer(&old);
 				}
 				number = useNextEntry(NK_OPERATOR, OP_ADD, p->type, number, index, 0);
 				number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, old.type, NO_NODE, number, 0);
-				nodes[number].flags &= ~NF_OWN;
-				nodes[number].flags |= NF_MEMORY;
+				nodeList[number].flags &= ~NF_OWN;
+				nodeList[number].flags |= NF_MEMORY;
 				takeSpaceBy(p, typeKind(p->type));
-				if (!(tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX_END))
+				if (!(currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX_END))
 					noteMistakeOnce(ERROR_NO_INDEX_END);
 				scanCToken();
 			} else
@@ -495,7 +495,7 @@ static char near postfixLevel(void)
 		case OP_DOT:
 			if (op == OP_ARROW) {
 				number = derefPointer(&old, number);
-				p = &nodes[number];
+				p = &nodeList[number];
 			}
 			if (getClassKind(p->type) != TC_STRUCT && !onlyParse) {
 				if (op == OP_ARROW)
@@ -505,11 +505,11 @@ static char near postfixLevel(void)
 			}
 			bits = 0;
 			other = NO_NODE;
-			object = nodeCount - 1;
+			object = treeSize - 1;
 			activeNode = &object;
 			if ((old.type = memberOperand(p->type, &offset, &mask, &bits, &other)) != 0) {
 				number = useNextEntry(NK_OPERATOR, OP_DOT, old.type, object, other, 0);
-				p = &nodes[number];
+				p = &nodeList[number];
 				if (other == NO_NODE) {
 					p->at.offset = offset;
 					if ((p->v.bits[1] = mask) != 0)
@@ -533,12 +533,12 @@ static char near postfixLevel(void)
 }
 
 /* casts, the operators in front of an operand, and sizeof.
-   bug: ++ and -- are not refused here while noChanges is set, as those behind an operand are (read, not run) */
+   bug: ++ and -- are not refused here while changesForbidden is set, as those behind an operand are (read, not run) */
 static char near unaryLevel(void)
 {
 	char number;
 
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
 		int type = UNKNOWN_TYPE;
 		char right;
 		typeRecord far *t;
@@ -547,7 +547,7 @@ static char near unaryLevel(void)
 		if (type != UNKNOWN_TYPE) {
 			right = unaryLevel();
 			/* a far pointer stays far. This changes the record of the type itself */
-			if (typeKind(nodes[right].type) == TID_FAR) {
+			if (typeKind(nodeList[right].type) == TID_FAR) {
 				t = typeNumbered(type);
 				if (t->id == TID_NEAR) {
 					t->id = TID_FAR;
@@ -559,14 +559,14 @@ static char near unaryLevel(void)
 				noteMistakeOnce(ERROR_CAST);
 		} else
 			number = postfixLevel();
-	} else if (tokenKind == TK_OPERATOR && operatorFlags & OF_UNARY) {
+	} else if (currentKind == TK_OPERATOR && seenOperators & OF_UNARY) {
 		char op, right;
 		node old;
 		register int type;
 
-		op = tokenOperator;
+		op = operatorOfToken;
 		scanCToken();
-		old = nodes[right = unaryLevel()];
+		old = nodeList[right = unaryLevel()];
 		type = old.type;
 		switch (op) {
 		case OP_MULTIPLY:
@@ -574,7 +574,7 @@ static char near unaryLevel(void)
 			type = old.type;
 			break;
 		case OP_AND:
-			type = makePointerTo(old.type, modelDataKind(&contextAt));
+			type = makePointerTo(old.type, modelDataKind(&evalAddress));
 			break;
 		case OP_NOT:
 			type = TYPE_INT;
@@ -582,12 +582,12 @@ static char near unaryLevel(void)
 		}
 		number = useNextEntry(NK_OPERATOR, op, type, NO_NODE, right, 0);
 		if (op == OP_MULTIPLY) {
-			nodes[number].flags &= ~NF_OWN;
-			nodes[number].flags |= NF_MEMORY;
+			nodeList[number].flags &= ~NF_OWN;
+			nodeList[number].flags |= NF_MEMORY;
 		}
-	} else if (tokenKind == TK_KEYWORD && tokenOperator == CK_SIZEOF) {
+	} else if (currentKind == TK_KEYWORD && operatorOfToken == CK_SIZEOF) {
 		scanCToken();
-		if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
+		if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
 			int type = UNKNOWN_TYPE;
 			parserMark mark;
 
@@ -595,7 +595,7 @@ static char near unaryLevel(void)
 			readCType(&type);
 			if (type != UNKNOWN_TYPE) {
 				number = useNextEntry(NK_OPERAND, 0, TYPE_UINT, NO_NODE, NO_NODE, 0);
-				nodes[number].v.n = typeSize(type);
+				nodeList[number].v.n = typeSize(type);
 				return number;
 			}
 			returnParser(&mark);
@@ -620,7 +620,7 @@ static int near pascal takesPointer(register int op)
 static void near pascal matchOperands(register char *left, register char *right, char op)
 {
 	if (!onlyParse) {
-		node *l = &nodes[*left], *r = &nodes[*right];
+		node *l = &nodeList[*left], *r = &nodeList[*right];
 		int leftClass = getClassKind(l->type), rightClass = getClassKind(r->type);
 		char isArithmetic, isInteger, isComparison, isLogical;
 
@@ -667,19 +667,19 @@ static void near pascal typeOfResult(register char *result, char right, char op)
 		char one;
 
 		one = useNextEntry(NK_OPERAND, 0, TYPE_LONG, NO_NODE, NO_NODE, 0);
-		nodes[one].v.n = 1;
-		*result = useNextEntry(NK_OPERATOR, OP_AND, nodes[*result].type, *result, one, 0);
+		nodeList[one].v.n = 1;
+		*result = useNextEntry(NK_OPERATOR, OP_AND, nodeList[*result].type, *result, one, 0);
 		*result = useNextEntry(NK_CAST, 0, TYPE_INT, NO_NODE, *result, 0);
 	} else {
 		int class;
 		register int rightClass;
 
-		class = getClassKind(nodes[*result].type);
-		rightClass = getClassKind(nodes[right].type);
+		class = getClassKind(nodeList[*result].type);
+		rightClass = getClassKind(nodeList[right].type);
 		if (op == OP_SUBTRACT && class == TC_POINTER && rightClass == TC_POINTER)
-			nodes[*result].type = TYPE_INT;
+			nodeList[*result].type = TYPE_INT;
 		else if (op == OP_ADD && class == TC_INTEGER && (rightClass == TC_POINTER || rightClass == TC_ARRAY))
-			nodes[*result].type = nodes[right].type;
+			nodeList[*result].type = nodeList[right].type;
 	}
 }
 
@@ -689,12 +689,12 @@ static char near pascal operatorLevel(register level operand, int *list, registe
 	char left, op, right;
 
 	left = operand();
-	while (tokenKind == TK_OPERATOR && isOneOf(tokenOperator, list, count)) {
-		op = tokenOperator;
+	while (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, list, count)) {
+		op = operatorOfToken;
 		scanCToken();
 		right = operand();
 		matchOperands(&left, &right, op);
-		left = useNextEntry(NK_OPERATOR, op, nodes[left].type, left, right, 0);
+		left = useNextEntry(NK_OPERATOR, op, nodeList[left].type, left, right, 0);
 		typeOfResult(&left, right, op);
 	}
 	return left;
@@ -758,15 +758,15 @@ static char near conditionLevel(void)
 	char condition, yes, no;
 
 	condition = logicalOrLevel();
-	if (tokenKind == TK_OPERATOR && tokenOperator == OP_QUESTION) {
+	if (currentKind == TK_OPERATOR && operatorOfToken == OP_QUESTION) {
 		questionDepth++;
 		scanCToken();
 		yes = logicalOrLevel();
-		if (tokenKind == TK_OPERATOR && tokenOperator == OP_ELSE) {
+		if (currentKind == TK_OPERATOR && operatorOfToken == OP_ELSE) {
 			scanCToken();
 			no = conditionLevel();
-			return useNextEntry(NK_CONDITION, 0, nodes[condition].type, condition,
-				useNextEntry(NK_CONDITION, 1, nodes[yes].type, yes, no, 0), 0);
+			return useNextEntry(NK_CONDITION, 0, nodeList[condition].type, condition,
+				useNextEntry(NK_CONDITION, 1, nodeList[yes].type, yes, no, 0), 0);
 		}
 		noteMistakeOnce(ERROR_NO_COLON);
 		questionDepth--;
@@ -780,7 +780,7 @@ static char near conditionLevel(void)
    the type int, as p - p would (read, not run) */
 char far readCExpression(void)
 {
-	if (strchr(textAt, '=')) {
+	if (strchr(exprText, '=')) {
 		int target;
 		parserMark mark;
 		char value;
@@ -788,12 +788,12 @@ char far readCExpression(void)
 
 		holdParserPlace(&mark);
 		target = unaryLevel();
-		if (tokenKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
-			if (noChanges) {
+		if (currentKind == TK_OPERATOR && seenOperators & OF_ASSIGN) {
+			if (changesForbidden) {
 				noteMistakeOnce(ERROR_CHANGES);
 				return 0;
 			}
-			op = tokenOperator;
+			op = operatorOfToken;
 			scanCToken();
 			value = readCExpression();
 			if (expressionError == NO_ERROR) {
@@ -805,13 +805,13 @@ char far readCExpression(void)
 					for (entry = (char *)assignments; *entry != op; entry += 2)
 						;
 					old = copyTree(target);
-					p = &nodes[old];
+					p = &nodeList[old];
 					matchOperands(&old, &value, entry[1]);
 					value = useNextEntry(NK_OPERATOR, entry[1], p->type, old, value, 0);
 					typeOfResult(&value, old, entry[1]);
 				}
 				convertAssigned(target, &value);
-				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodes[target].type, target, value, 0);
+				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodeList[target].type, target, value, 0);
 			}
 			return target;
 		}
@@ -827,14 +827,14 @@ char far pascal parseC(register char *text)
 {
 	char number;
 
-	textAt = text;
-	nextOwnType = firstTypes;
+	exprText = text;
+	nextOwnType = typesOfLeft;
 	expressionError = NO_ERROR;
 	scanCToken();
 	questionDepth = 0;
-	nodeCount = 0;
+	treeSize = 0;
 	number = readCExpression();
-	if (tokenKind != TK_END)
+	if (currentKind != TK_END)
 		noteMistakeOnce(ERROR_EXTRA);
 	return number;
 }
@@ -845,7 +845,7 @@ tokenReader far cTokenReader(void)
 	return scanCToken;
 }
 
-/* reads the type at textAt, with or without brackets round it. UNKNOWN_TYPE when there is none.
+/* reads the type at exprText, with or without brackets round it. UNKNOWN_TYPE when there is none.
    bug: the text with brackets is never given back, because nothing sets COPY (read, not run) */
 int far typeInC(void)
 {
@@ -854,13 +854,13 @@ int far typeInC(void)
 	register char *text;
 	register char *copy = 0;
 
-	if (*textAt != '(') {
-		length = strlen(textAt);
+	if (*exprText != '(') {
+		length = strlen(exprText);
 		if ((text = newZeroed(length + 3)) != 0) {
-			strcpy(text + 1, textAt);
+			strcpy(text + 1, exprText);
 			text[0] = '(';
 			text[length + 1] = ')';
-			textAt = text;
+			exprText = text;
 		}
 	}
 	scanCToken();

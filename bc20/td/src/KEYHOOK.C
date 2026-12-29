@@ -28,7 +28,7 @@ void far handleKeyFiles(void)
 {
 	if (!filesBusy) {
 		filesBusy++;
-		inKeyHook++;
+		inHook++;
 		asm	mov	DGROUP:callersSS, ss
 		asm	mov	DGROUP:callersSP, sp
 		asm	push	ds
@@ -48,7 +48,7 @@ void far handleKeyFiles(void)
 		asm	pop	dx
 		asm	mov	ss, DGROUP:callersSS
 		asm	mov	sp, DGROUP:callersSP
-		inKeyHook--;
+		inHook--;
 		filesBusy--;
 	}
 }
@@ -93,8 +93,8 @@ void far keyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:keyFunction, ax
-	if (inKeyHook != 0)
+	asm	mov	DGROUP:biosRequest, ax
+	if (inHook != 0)
 		goto notOurs;
 	if (recordsKeys == 0)
 		goto notRecording;
@@ -109,8 +109,8 @@ void far keyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:keyAnswer, ax
-	asm	mov	ax, DGROUP:keyFunction
+	asm	mov	DGROUP:waitingAnswer, ax
+	asm	mov	ax, DGROUP:biosRequest
 	asm	cmp	ah, PEEK_KEY
 	asm	je	onlyPeeked
 	asm	cmp	ah, PEEK_KEY + 10	/* no such function: 11h must be meant. It does no harm, as
@@ -118,7 +118,7 @@ void far keyboardHook(void)
 	asm	je	onlyPeeked
 	asm	jmp	short record
 onlyPeeked:
-	asm	mov	ax, DGROUP:keyAnswer
+	asm	mov	ax, DGROUP:waitingAnswer
 	goto done;
 record:
 	asm	mov	DGROUP:callersSS, ss
@@ -146,7 +146,7 @@ notRecording:
 	asm	push	bx
 	asm	push	es
 	playKey();
-	asm	mov	bx, DGROUP:keyFunction
+	asm	mov	bx, DGROUP:biosRequest
 	asm	cmp	bh, PEEK_KEY
 	asm	je	compared
 	asm	cmp	bh, PEEK_KEY + ENHANCED
@@ -203,8 +203,8 @@ void far monitorKeyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:keyFunction, ax
-	if (inKeyHook != 0)
+	asm	mov	DGROUP:biosRequest, ax
+	if (inHook != 0)
 		goto notOurs;
 	if (recordsKeys == 0)
 		goto notRecording;
@@ -220,11 +220,11 @@ void far monitorKeyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:keyAnswer, ax
-	asm	mov	ax, DGROUP:keyFunction
+	asm	mov	DGROUP:waitingAnswer, ax
+	asm	mov	ax, DGROUP:biosRequest
 	asm	cmp	ah, PEEK_KEY
 	asm	jne	record
-	asm	mov	ax, DGROUP:keyAnswer
+	asm	mov	ax, DGROUP:waitingAnswer
 	goto done;
 record:
 	asm	mov	DGROUP:callersSS, ss
@@ -252,7 +252,7 @@ notRecording:
 	asm	push	bx
 	asm	push	es
 	playKey();
-	asm	mov	bx, DGROUP:keyFunction
+	asm	mov	bx, DGROUP:biosRequest
 	asm	cmp	bh, PEEK_KEY		/* bug: not for function 11h, as above */
 	asm	pop	es
 	asm	pop	bx

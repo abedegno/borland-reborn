@@ -58,8 +58,8 @@ int far askSourcePath(void)
 
 	if ((names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath)) != 0) {
 		toCapitals(names);
-		if (sourceDirectories)
-			disposeItems(sourceDirectories);
+		if (directoriesToSearch)
+			disposeItems(directoriesToSearch);
 		sourcePath[0] = 0;
 		useSourceDirectories(names);
 	}

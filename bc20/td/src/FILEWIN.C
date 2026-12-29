@@ -114,7 +114,7 @@ static int near pascal showFile(window *w)
    and LOGWIN.C shows that when it cannot write */
 static void near pascal sayCannotOpen(register char *name)
 {
-	if (!placesGiven)
+	if (!rectanglesGiven)
 		showMessage(&errors[CANNOT_OPEN], name);
 }
 
@@ -145,13 +145,13 @@ int far pascal newFileWindow(char *name, register place *size)
    is not given back */
 void far viewAnotherFile(char *name)
 {
-	register fileData *d = DATA(currentWindow);
+	register fileData *d = DATA(frontWindow);
 	register char *old = d->name;
 
 	d->name = name;
 	d->mode = FM_UNKNOWN;
-	if (showFile(currentWindow)) {
-		showWindow(currentWindow);
+	if (showFile(frontWindow)) {
+		showWindow(frontWindow);
 		dispose(old);
 	} else {
 		sayCannotOpen(name);
@@ -171,11 +171,11 @@ int far chooseOtherFile(void)
 
 int far changeDisplayMode(void)
 {
-	register fileData *d = DATA(currentWindow);
+	register fileData *d = DATA(frontWindow);
 
 	d->mode = d->mode == FM_BYTES ? FM_TEXT : FM_BYTES;
 	redraw = 1;
-	showFile(currentWindow);
+	showFile(frontWindow);
 	if (menusOpen)
 		updateScreen(1);
 	return 0;
@@ -185,7 +185,7 @@ char *modeNames[] = { "Ascii", hexText };
 
 char * far displayAs(void)
 {
-	return modeNames[DATA(currentWindow)->mode == FM_TEXT ? 0 : 1];
+	return modeNames[DATA(frontWindow)->mode == FM_TEXT ? 0 : 1];
 }
 
 int far jumpToLine(window *w)

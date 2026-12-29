@@ -50,7 +50,7 @@ extrn	_restoreEmsMap:far, _saveEmsMap:far		; EMS.C
 
 DGROUP	group	_DATA
 _DATA	segment	word public 'DATA'
-extrn	_overlayInstruction:word, _moduleLanguage:byte, _startsPassed:byte, _kindAtStart:byte
+extrn	_overlayInstruction:word, _currentLanguage:byte, _startsPassed:byte, _startKind:byte
 
 mapOffset	dw	0
 mapSegment	dw	0
@@ -134,7 +134,7 @@ roomInMap:
 	add	cx, bx
 	mov	lineEnd, cx
 	mov	portsWatched, 0
-	mov	_kindAtStart, -1
+	mov	_startKind, -1
 	mov	ax, pointsLimit
 	mov	pending, ax
 scanFrom:
@@ -272,7 +272,7 @@ leavesLine:
 	je	callDone
 	jmp	near ptr nextPending
 toStart:
-	cmp	_moduleLanguage, LANGUAGE_PASCAL		; not in Pascal
+	cmp	_currentLanguage, LANGUAGE_PASCAL		; not in Pascal
 	je	startIsKnown
 	mov	al, POINT_AGAIN
 	mov	di, target
@@ -445,7 +445,7 @@ tryPoint:
 	pop	ds
 	cmp	al, POINT_AGAIN
 	je	added
-	mov	_kindAtStart, al
+	mov	_startKind, al
 	pop	bp
 	dec	bp
 	ret

@@ -72,9 +72,9 @@ typedef struct {
 
 void far pascal identifyVideo(videoState far *v);	/* IDADAPT.ASM */
 
-extern unsigned char planeState;	/* PS_: how plane 2 of the adapter's memory is read */
-extern videoState program, own;		/* the program's screen and the debugger's */
-extern videoState started;		/* the screen as it was when the debugger started */
+extern unsigned char egaPlanes;	/* PS_: how plane 2 of the adapter's memory is read */
+extern videoState screenOfProgram, ourScreen;		/* the program's screen and the debugger's */
+extern videoState firstVideo;		/* the screen as it was when the debugger started */
 
 /* ---- VIDEO.C (seg029): saves and restores the state of the adapter */
 void far dropPalettes(void);

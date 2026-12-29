@@ -75,7 +75,7 @@ void far pascal doHotKey(place *at)
 	if (!menusOpen)
 		tellPane(PS_LEAVE);
 	if (isWindowKey(key)) {
-		if ((w = numberedWindow(key - K_ALT_1)) != 0 && w != currentWindow)
+		if ((w = numberedWindow(key - K_ALT_1)) != 0 && w != frontWindow)
 			bringToFront(w);
 	} else
 		switch (key) {

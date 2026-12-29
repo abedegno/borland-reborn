@@ -133,13 +133,13 @@ int far pascal openHierarchyWindow(place *size, int class)
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
-	else if (!debugMore.classes)
+	else if (!debugExtra.classes)
 		showMessage(&errors[NO_CLASSES]);
 	else {
 		if (scopeOfNames(&at))
 			module = whichModule(&at);
 		if (!module)
-			module = currentPlace.module;
+			module = programPlace.module;
 		if (!showKind(W_HIERARCHY)) {
 			if ((made = makeClassTree(module)) == 1) {
 				count = countAllClasses();
@@ -171,12 +171,12 @@ int far pascal openHierarchyWindow(place *size, int class)
 		} else {
 			made = makeClassTree(module);
 			redraw = 1;
-			changeOfKind(currentWindow, W_HIERARCHY);
+			changeOfKind(frontWindow, W_HIERARCHY);
 		}
 		if (!made)
 			outOfMemory();
 		else if (class && (class = treeLineOfClass(class)) != 0)
-			goToTreeLine(currentWindow, class);
+			goToTreeLine(frontWindow, class);
 		return made;
 	}
 	return 0;
@@ -232,7 +232,7 @@ void far refreshTheHierarchy(void)
 	if ((w = findKind(W_HIERARCHY)) != 0) {
 		several = multipleParents;
 		forgetClassTree();
-		makeClassTree(currentPlace.module);
+		makeClassTree(programPlace.module);
 		if (multipleParents != several)
 			joinPanes(w);
 		changeOfKind(w, W_HIERARCHY);
@@ -241,19 +241,19 @@ void far refreshTheHierarchy(void)
 
 int far hideOrShowParents(void)
 {
-	register hierarchy *h = currentWindow->data;
+	register hierarchy *h = frontWindow->data;
 
 	h->parentsHidden = 1 - h->parentsHidden;
-	bringToFront(currentWindow);
-	changeOfKind(currentWindow, W_HIERARCHY);
-	refreshParentPane(currentWindow);
+	bringToFront(frontWindow);
+	changeOfKind(frontWindow, W_HIERARCHY);
+	refreshParentPane(frontWindow);
 	updateScreen(0);
 	return 1;
 }
 
 char * far parentsSettingText(void)
 {
-	return logPlaceTexts[!((hierarchy *)currentWindow->data)->parentsHidden];
+	return logPlaceTexts[!((hierarchy *)frontWindow->data)->parentsHidden];
 }
 
 /* ---- the panes */

@@ -104,7 +104,7 @@ int far openLog(void)
 void far showNewestLine(void)
 {
 	if (openLog())
-		passLogKey(currentWindow, K_CTRL_PGDN);
+		passLogKey(frontWindow, K_CTRL_PGDN);
 }
 
 /* 1 when TEXT is in the file. bug: there is room for 119 characters */
@@ -228,8 +228,8 @@ int far putComment(void)
 int far toggleLogging(void)
 {
 	logging = 1 - logging;
-	showLogTitle(currentWindow);
-	showWindow(currentWindow);
+	showLogTitle(frontWindow);
+	showWindow(frontWindow);
 	return 0;
 }
 

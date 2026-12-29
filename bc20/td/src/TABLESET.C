@@ -14,16 +14,16 @@ void far putTableAway(register savedTable **to, char *program)
 
 	current = t = *to = newZeroed(sizeof(savedTable));
 	t->tables = *symbolTable;
-	t->info = debugInfo;
-	*(savedMore *)t->more = *(savedMore *)&debugMore;
+	t->info = headerOfSymbols;
+	*(savedMore *)t->more = *(savedMore *)&debugExtra;
 	t->program = copyText(program);
 }
 
 void far useSavedTable(register savedTable *t)
 {
 	*symbolTable = t->tables;
-	debugInfo = t->info;
-	*(savedMore *)&debugMore = *(savedMore *)t->more;
+	headerOfSymbols = t->info;
+	*(savedMore *)&debugExtra = *(savedMore *)t->more;
 	current = t;
 	fetchSelectors(t->program);
 }

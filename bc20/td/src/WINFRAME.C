@@ -70,8 +70,8 @@ void far rotateWindows(void)
 {
 	register window *w;
 
-	if (currentWindow) {
-		w = currentWindow;
+	if (frontWindow) {
+		w = frontWindow;
 		do {
 			removeRange(windows, windows->count, 1, 0);
 			pushAndDispose(windows, w, windows->count + 1);
@@ -89,9 +89,9 @@ int far pascal frameWindow(register window *w)
 	int cells[8];
 	register int *to;
 
-	framed = 1;
+	framesDrawn = 1;
 	if (w->border) {
-		colour = frameColour(w, w == currentWindow);
+		colour = frameColour(w, w == frontWindow);
 		from = borders[w->border - 1];
 		for (to = cells; cells + 8 > to; to++, from++)
 			*to = CELLOF(colour, *from);
@@ -100,7 +100,7 @@ int far pascal frameWindow(register window *w)
 	}
 	if (w->arrange && !(w->flags & WF_ICON))
 		w->arrange(w);
-	return framed;
+	return framesDrawn;
 }
 
 static pane * near newPane(void)
@@ -161,7 +161,7 @@ window * far pascal buildWindow(rectangle *frame, register windowType *type)
 		}
 		w->type = type;
 		w->frame = *frame;
-		if (type->last.top && !placesGiven)
+		if (type->last.top && !rectanglesGiven)
 			w->frame = type->last;
 		w->border = type->border;
 		w->colours = &colourSets[type->colours];
@@ -211,7 +211,7 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 	if (split && (p = newPane()) != 0) {
 		cells = areaAt(w->image);
 		old = listItem(w->panes, split);
-		colour = frameColour(w, w == currentWindow);
+		colour = frameColour(w, w == frontWindow);
 		n = addItem(w->panes, p);
 		p->area = old->area;
 		if (size->column) {
@@ -240,7 +240,7 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 		p->type = *type;
 		return n;
 	}
-	return framed = 0;
+	return framesDrawn = 0;
 }
 
 /* give W the frame TO. Without memory it keeps the old one, and the result is 0 */
@@ -307,7 +307,7 @@ void far fullOrNormal(void)
 	rectangle area;
 	register window *w;
 
-	if ((w = currentWindow) != 0 && !(w->flags & WF_NOZOOM)) {
+	if ((w = frontWindow) != 0 && !(w->flags & WF_NOZOOM)) {
 		if (w->flags & WF_ICON)
 			toggleIcon(w);
 		if (w->flags & WF_ZOOMED)
@@ -325,8 +325,8 @@ void far fullOrNormal(void)
 void far eraseAllWindows(void)
 {
 	forgetClosed();
-	while (currentWindow)
-		disposeWindow(currentWindow);
+	while (frontWindow)
+		disposeWindow(frontWindow);
 	redraw = 1;
 	tiled = 0;
 	tiledModule = 0;
@@ -363,7 +363,7 @@ static void near pascal fitWindow(register window *w, register rectangle *area)
 void far fitAllWindows(void)
 {
 	rectangle area;
-	register window *front = currentWindow;
+	register window *front = frontWindow;
 	register int n;
 
 	windowsArea(&area);
@@ -444,14 +444,14 @@ int far moveOrResize(int size)
 	if (w) {
 		old = w->frame;
 		help = helpNumber;
-		if (w == currentWindow)
+		if (w == frontWindow)
 			redrawOrShow();
 		if (w->flags & WF_ICON) {
 			size = 0;
 			least = origin;
 		} else
 			least = w->least;
-		if (w == currentWindow && size)
+		if (w == frontWindow && size)
 			dragging = DR_KEYS;
 		else
 			dragging = DR_MOUSE;
@@ -473,7 +473,7 @@ int far moveOrResize(int size)
 				if (done != -1)
 					updateHints();
 				redrawOrShow();
-				if (menusOpen && w == currentWindow)
+				if (menusOpen && w == frontWindow)
 					placeCursor(&cursor);
 			} else {
 				if (dialogDepth)

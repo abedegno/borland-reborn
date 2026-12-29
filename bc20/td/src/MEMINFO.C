@@ -23,8 +23,8 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 		largest = largestDosBlock();
 	to->dos = KB(_psp);
 	if (!monitorRuns) {
-		to->debugger = KB(FP_SEG(heapStart) - _psp);
-		to->symbols = KB(programPsp - FP_SEG(heapStart));
+		to->debugger = KB(FP_SEG(startOfHeap) - _psp);
+		to->symbols = KB(programPsp - FP_SEG(startOfHeap));
 	} else
 		to->debugger = to->symbols = 0;
 	to->program = isResident ? KB((unsigned)wordAt(programPsp, PSP_END) - programPsp)
@@ -48,10 +48,10 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 
 		changed = to->vectorChanged;
 		for (n = 0; n < VECTORS; n++)
-			/* 1 to 3 are compared with ownVectors, the table that follows startVectors */
+			/* 1 to 3 are compared with ownVectors, the table that follows earliestVectors */
 			*changed++ = (!monitorRuns && n == 0x21 ? (handler)dosHandler
 				: !monitorRuns && n == 9 ? (handler)keyboardHandler
-				: ((handler (*)[VECTORS])startVectors)[n >= 1 && n <= 3][n]) != programVectors[n]
+				: ((handler (*)[VECTORS])earliestVectors)[n >= 1 && n <= 3][n]) != programVectors[n]
 				&& FP_SEG(programVectors[n]) >= programPsp;
 	}
 }

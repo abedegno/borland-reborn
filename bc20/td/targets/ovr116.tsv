@@ -11,4 +11,4 @@ _tryOther	ovr116_03AD	0x3AD	0x3B
 _chooseMode	ovr116_03E8	0x3E8	0xE9
 _useOtherPage	ovr116_04D1	0x4D1	0x2C
 SETCURSORLINES	ovr116_04FD	0x4FD	0x2F
-_startOwnScreen	ovr116_052C	0x52C	0x12E
+_beginOwnScreen	ovr116_052C	0x52C	0x12E

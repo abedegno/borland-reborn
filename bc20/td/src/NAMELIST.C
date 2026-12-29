@@ -23,7 +23,7 @@ static int near pascal firstName(register char *prefix)
 {
 	unsigned far *names, far *found;
 
-	found = findSorted(prefix, (char far *)(names = recordAt(1, T_SORTED_NAMES)), debugInfo.names, sizeof(int), (comparison)comparePrefix);
+	found = findSorted(prefix, (char far *)(names = recordAt(1, T_SORTED_NAMES)), headerOfSymbols.names, sizeof(int), (comparison)comparePrefix);
 	if (found) {
 		for (;;) {
 			if (comparePrefix(prefix, found) == 0) {
@@ -56,9 +56,9 @@ static void far addNames(list *l, char *prefix)
 		added = 0;
 		while (comparePrefix(prefix, p) == 0) {
 			page = holdPageOrMark();
-			farStrcpy(nameBuffer, nameBytes(*p));
+			farStrcpy(spelledName, nameBytes(*p));
 			switchToPage(page);
-			if (first || strcmp(scratch, nameBuffer)) {
+			if (first || strcmp(scratch, spelledName)) {
 				added++;
 				addItem(l, (void *)*p);
 				first = 0;
@@ -67,7 +67,7 @@ static void far addNames(list *l, char *prefix)
 					break;
 				}
 			}
-			strcpy(scratch, nameBuffer);
+			strcpy(scratch, spelledName);
 			p++;
 		}
 	}
@@ -94,5 +94,5 @@ list * far namesBeginning(register char *with)
 
 int far matchCount(void)
 {
-	return listCount(matches);
+	return listCount(matchingNames);
 }

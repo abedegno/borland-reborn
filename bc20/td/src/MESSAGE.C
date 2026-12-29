@@ -27,7 +27,7 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 		i = &d->items[1];
 		width = d->size.column = larger(strlen(m->text) + 4, 24);
 		i->help = m->help;
-		if (asks || m->help == 0)
+		if (waitsForAnswer || m->help == 0)
 			i->at.column = (width - strlen(i->text)) / 2 - 1;
 		else {
 			i->at.column = width / 2 - strlen(i->text) - 5;
@@ -38,7 +38,7 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 		d->items[0].text = m->text;
 		break;
 	case DE_KEY:
-		if (asks && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != 0x4000 && key != 0x4001) {
+		if (waitsForAnswer && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != 0x4000 && key != 0x4001) {
 			m->key = key;
 			return 1;
 		}
@@ -53,8 +53,8 @@ static void near pascal showBox(message far *m, register int beep, register va_l
 	char text[132];
 
 	oldBox = boxShows;
-	oldAsks = asks;
-	asks = 0;
+	oldAsks = waitsForAnswer;
+	waitsForAnswer = 0;
 	boxShows = BOX_MESSAGE;
 	t.help = m->help;
 	t.text = text;
@@ -62,11 +62,11 @@ static void near pascal showBox(message far *m, register int beep, register va_l
 	vsprintf(text, scratch, arguments);
 	if (beep)
 		shortBeep();
-	if (!asks)
+	if (!waitsForAnswer)
 		setState(STATE_ERROR);
 	runDialogBox(m->help == 0 ? &plainDialog : &helpDialog, (dialogHandler)messageEvent, &t);
 	boxShows = oldBox;
-	asks = oldAsks;
+	waitsForAnswer = oldAsks;
 }
 
 void far showMessage(message far *m, ...)
@@ -94,7 +94,7 @@ int far askForKey(message far *m, ...)
 
 	oldBox = boxShows;
 	va_start(arguments, m);
-	asks = 1;
+	waitsForAnswer = 1;
 	boxShows = BOX_MESSAGE;
 	t.help = m->help;
 	t.text = text;
@@ -103,7 +103,7 @@ int far askForKey(message far *m, ...)
 	vsprintf(text, scratch, arguments);
 	runDialogBox(&keyDialog, (dialogHandler)messageEvent, &t);
 	boxShows = oldBox;
-	asks = 0;
+	waitsForAnswer = 0;
 	return t.key;
 }
 

@@ -8,14 +8,14 @@ void far closeCurrent(void)
 {
 	register int n = 1;
 
-	currentWindow->flags |= WF_CLOSED;
+	frontWindow->flags |= WF_CLOSED;
 	forgetClosed();
-	yieldNumber(closedWindow = currentWindow);
+	yieldNumber(closedWindow = frontWindow);
 	do
 		bringToFront(windowAt(windows->count - n));
-	while ((currentWindow->flags & WF_CLOSED) && n++ < windows->count);
-	if (currentWindow->flags & WF_CLOSED)
-		currentWindow = 0;
+	while ((frontWindow->flags & WF_CLOSED) && n++ < windows->count);
+	if (frontWindow->flags & WF_CLOSED)
+		frontWindow = 0;
 }
 
 /* 0 when there is none to reopen */

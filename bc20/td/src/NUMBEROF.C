@@ -11,7 +11,7 @@ int far pascal numberOfRecord(void far *record, register int table)
 	long position = 0, start;
 	register unsigned size;
 
-	if (tablesOnDisk && tableKinds[table].onDisk) {
+	if (tablesInFile && tableKinds[table].onDisk) {
 		if (table == T_SYMBOLS || table == T_NAMES)
 			start = 0;
 		else {

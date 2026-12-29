@@ -11,7 +11,7 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
-/* the order of NAME and the name with this number. With prefixLength only so many characters count; then a longer
+/* the order of NAME and the name with this number. With charsToCompare only so many characters count; then a longer
    name without a $ behind them and a member function do not count as found */
 int far pascal compareSymbolName(register char *name, unsigned far *number)
 {
@@ -26,25 +26,25 @@ int far pascal compareSymbolName(register char *name, unsigned far *number)
 	s = symbolEntryAt(*number);
 	type = s->type;
 	text = nameBytes(s->name);
-	if (prefixLength) {
-		if ((order = farMemcmp(name, text, prefixLength)) == 0)
-			if (farStrlen(text) > prefixLength && text[prefixLength] != '$')
+	if (charsToCompare) {
+		if ((order = farMemcmp(name, text, charsToCompare)) == 0)
+			if (farStrlen(text) > charsToCompare && text[charsToCompare] != '$')
 				order = -1;
 	} else {
-		if ((*text == '@' && debugMore.classes) || (debugInfo.flags & DF_CPP)) {
+		if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
 			farMemmove(copy, text, 128);
 			readableName(copy, scratch, 80, 0, 0, 0);
 			text = scratch;
 		}
 		order = farStrcmp(name, text);
 	}
-	if (order == 0 && prefixLength && isMemberFunction(typeNumbered(type)))
+	if (order == 0 && charsToCompare && isMemberFunction(typeNumbered(type)))
 		order = -1;
 	switchToPage(page);
 	return order;
 }
 
-/* 0 when S has the name NAME and the class wantedClass */
+/* 0 when S has the name NAME and the class classWanted */
 int far pascal compareSymbol(char *name, symbol far *s)
 {
 	int page, type;
@@ -54,15 +54,15 @@ int far pascal compareSymbol(char *name, symbol far *s)
 	register int length;
 
 	order = 1;
-	if ((!wantedClass && classOf(s) < SC_TYPEDEF) || classOf(s) == wantedClass) {
+	if ((!classWanted && classOf(s) < SC_TYPEDEF) || classOf(s) == classWanted) {
 		page = holdPageOrMark();
 		type = s->type;
 		text = nameBytes(s->name);
-		if (prefixLength) {
-			if ((order = farMemcmp(name, text, prefixLength)) == 0 && text[prefixLength] != '$')
+		if (charsToCompare) {
+			if ((order = farMemcmp(name, text, charsToCompare)) == 0 && text[charsToCompare] != '$')
 				order = -1;
 		} else {
-			if ((*text == '@' && debugMore.classes) || (debugInfo.flags & DF_CPP)) {
+			if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
 				if ((length = farStrlen(text)) > 128)
 					length = 128;
 				farMemmove(copy, text, length);
@@ -121,7 +121,7 @@ static int near pascal resolveFound(register address *to, register int *flags)
 	return -1;
 }
 
-/* the type of the symbol NAME of MODULE, or -1; its address in TO. With prefixLength add all to matches, and -1 */
+/* the type of the symbol NAME of MODULE, or -1; its address in TO. With charsToCompare add all to matches, and -1 */
 int far pascal symbolNamedInModule(address *to, char *name, int module, char class, register int *flags)
 {
 	int end;
@@ -134,11 +134,11 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 		number = m.symbols;
 		end = m.symbols + m.symbolCount;
 		s = symbolEntryAt(number);
-		wantedClass = class;
+		classWanted = class;
 		for (;;) {
 			if (compareSymbol(name, s) == 0) {
-				if (prefixLength)
-					addItem(matches, (void *)number);
+				if (charsToCompare)
+					addItem(matchingNames, (void *)number);
 				else {
 					foundSymbol = s;
 					return resolveFound(to, flags);
@@ -147,12 +147,12 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 			number++;
 			if (number >= end)
 				break;
-			s = tablesOnDisk ? symbolEntryAt(number) : s + 1;
+			s = tablesInFile ? symbolEntryAt(number) : s + 1;
 		}
-		if (prefixLength)
+		if (charsToCompare)
 			return -1;
 	}
-	if (module == currentModule && !class && debugMore.classes && flags) {
+	if (module == chosenModule && !class && debugExtra.classes && flags) {
 		number = findClassInModuleWithName(module, name);
 		if (number)
 			return addressOfMember(number, to, flags);
@@ -178,7 +178,7 @@ static void near pascal addMatches(unsigned far *found, unsigned far *index, uns
 		number--;
 	}
 	while (number++ < count) {
-		addItem(matches, (void *)*found++);
+		addItem(matchingNames, (void *)*found++);
 		if (compareSymbolName(name, found))
 			break;
 	}
@@ -193,7 +193,7 @@ static int near pascal findInIndex(char *name, unsigned far *index, register int
 	register char *other = 0;
 
 	found = findSorted(name, (char far *)index, count, sizeof(int), (comparison)compareSymbolName);
-	if (!found && underscore && !prefixLength) {
+	if (!found && underscore && !charsToCompare) {
 		other = prependUnderscoreName(name);
 		found = findSorted(other, (char far *)index, count, sizeof(int), (comparison)compareSymbolName);
 		if (!found) {
@@ -201,7 +201,7 @@ static int near pascal findInIndex(char *name, unsigned far *index, register int
 			other = 0;
 		}
 	}
-	if ((debugInfo.flags & DF_UNDERBAR) && !found) {
+	if ((headerOfSymbols.flags & DF_UNDERBAR) && !found) {
 		other = appendUnderbar(name);
 		found = findSorted(other, (char far *)index, count, sizeof(int), (comparison)compareSymbolName);
 		if (!found) {
@@ -219,7 +219,7 @@ static int near pascal findInIndex(char *name, unsigned far *index, register int
 		}
 	}
 	if (found) {
-		if (prefixLength)
+		if (charsToCompare)
 			addMatches(found, index, count, other ? other : name);
 		else {
 			foundSymbol = symbolEntryAt(*found);
@@ -310,7 +310,7 @@ int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 			result = numberOfRecord(s, T_SCOPES);
 	if (!result) {
 		s = scopeRecordAt(first);
-		for (i = 0; i < count; i++, s = tablesOnDisk ? scopeRecordAt(first + i) : s + 1)
+		for (i = 0; i < count; i++, s = tablesInFile ? scopeRecordAt(first + i) : s + 1)
 			if ((s->function || !s->parent) && isInScope(at->offset, s)) {
 				result = first + i;
 				break;
@@ -330,7 +330,7 @@ void far forgetLastFound(void)
 {
 	lastLineAddress.segment = lastLineAddress.offset = 0;
 	foundSymbol = 0;
-	segmentNumber = 0;
+	segmentFoundNumber = 0;
 }
 
 /* look for NAME in the last unit, which is System in a Turbo Pascal program (inferred) */
@@ -360,7 +360,7 @@ int far isTableOfProgram(void)
 }
 
 char language = LANGUAGE_ASM;
-symbolTables *symbolTable = &tables;
+symbolTables *symbolTable = &tablesOfSymbols;
 char *separators[] = { hashText, dotText, hashText, hashText, hashText };
 
 /* where to go first: to main(), or whatever the program calls it, when the program begins where no line is known.
@@ -383,7 +383,7 @@ void far pascal programStartPlace(register address *to)
 	if (type == -1) {
 		type = findGlobalSymbolNamed(to, "main_", 0);
 		if (type != -1)
-			debugInfo.flags |= DF_UNDERBAR;
+			headerOfSymbols.flags |= DF_UNDERBAR;
 	}
 	if (type != -1) {
 		m = moduleRecordOf(to);
@@ -391,11 +391,11 @@ void far pascal programStartPlace(register address *to)
 		if (!startAtEntry) {
 			type = typeKind(type);
 			if ((type == TID_FUNCTION || type == TID_PROTOTYPE || type == TID_LABEL)
-					&& (language == LANGUAGE_C || language == LANGUAGE_CPP || (debugInfo.flags & DF_UNDERBAR)))
+					&& (language == LANGUAGE_C || language == LANGUAGE_CPP || (headerOfSymbols.flags & DF_UNDERBAR)))
 				return;
 		}
 	}
-	*to = programEntry;
+	*to = startAddress;
 }
 
 /* the number of the last scope from FIRST to LAST that OFFSET is in, as long as they begin inside FIRST; or 0.

@@ -102,7 +102,7 @@ void far runDebugger(int argc, char **argv)
 	int failed = LOADED;
 
 	startTasks();
-	ownSP = _SP;
+	savedStackPointer = _SP;
 	checkNumberedCalls();
 	useNumberedCalls();
 	usageLength = sizeof(usage);
@@ -145,7 +145,7 @@ void far runDebugger(int argc, char **argv)
 		awaitHello();
 		cpuType = remoteCpu;
 	}
-	startOwnScreen();
+	beginOwnScreen();
 	clearDesktop();
 	startBreakpoints();
 	startEms();

@@ -154,7 +154,7 @@ void far readRemoteState(void)
 	COMMAND = R_READREGS;
 	transmitWholePacket();
 	waitReplyInOneSecond();
-	programRegs = ANSWER(struct regs);
+	regsOfDebuggee = ANSWER(struct regs);
 	if (remoteHasFpu) {
 		send.length = 1;
 		COMMAND = R_READFPU;
@@ -168,7 +168,7 @@ void far sendProgramState(void)
 {
 	send.length = sizeof(struct regs) + 2;		/* one byte more than is needed */
 	COMMAND = R_WRITEREGS;
-	*ARGUMENTS(struct regs) = programRegs;
+	*ARGUMENTS(struct regs) = regsOfDebuggee;
 	transmitWholePacket();
 	waitReplyInOneSecond();
 	if (remoteHasFpu) {
@@ -201,7 +201,7 @@ void far killRemoteProgram(void)
 	if (windowsProgram && linkOpen && programState != PS_ENDED && programState != PS_NONE) {
 		goOn = 1;
 		programCounter = programStart;
-		programRegs.flags.trap = 0;
+		regsOfDebuggee.flags.trap = 0;
 		sendProgramState();
 		writeBlock(endInstructions, &programCounter, sizeof endInstructions);
 		do {
@@ -466,8 +466,8 @@ int far whatArrived(void)
 	result = AR_STOPPED;
 	switch (programState) {
 	case PS_EXCEPTION:
-		errorCodes[0] = ANSWER(struct stopped).codes[0];
-		errorCodes[1] = ANSWER(struct stopped).codes[1];
+		stackedCodes[0] = ANSWER(struct stopped).codes[0];
+		stackedCodes[1] = ANSWER(struct stopped).codes[1];
 		break;
 	case TELL_MESSAGE:
 		remoteConsole(0);

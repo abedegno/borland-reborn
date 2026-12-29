@@ -2,6 +2,9 @@
    have is not here: a file that needs it reads those */
 #ifndef CLIB_H
 #define CLIB_H
+#ifdef PROFILER
+#include "OLDNAMES.H"
+#endif
 
 void *memcpy(void *to, void *from, unsigned n);
 void *memset(void *to, int c, unsigned n);

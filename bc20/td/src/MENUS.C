@@ -263,7 +263,7 @@ menuCommand far pickItem(register menu *m, rectangle *line)
 	if (m->prepare) {
 		int first;
 
-		if ((first = (*m->prepare)(currentWindow)) != -1)
+		if ((first = (*m->prepare)(frontWindow)) != -1)
 			m->selected = first;
 	}
 	if (m->isBar) {
@@ -568,7 +568,7 @@ again:
 				place now;
 
 				getPlace(&at);
-				if ((*m->items[m->selected].does.command)(currentWindow))
+				if ((*m->items[m->selected].does.command)(frontWindow))
 					command = (menuCommand)onlyClose;
 				getPlace(&now);
 				if (WHOLE(now) != WHOLE(before) && WHOLE(now) != WHOLE(at))
@@ -700,7 +700,7 @@ int far pascal runCommand(menuCommand command)
 			answer = (*command)(worksOn);
 			worksOn = 0;
 		} else
-			answer = (*command)(currentWindow);
+			answer = (*command)(frontWindow);
 		getPlace(&now);
 		if (!cursorIsShown() && WHOLE(now) == WHOLE(was)) {
 			placeCursor(&before);
@@ -723,7 +723,7 @@ hint * far ctrlHints(void)
 	register char *s;
 
 	if (ctrlShortcuts) {
-		if ((w = currentWindow) != 0) {
+		if ((w = frontWindow) != 0) {
 			local = (menu *)PANE(w)->type.localMenu;
 			key = ctrlKey;
 			for (i = 0; i < LETTER_HINTS; i++) {

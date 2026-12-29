@@ -96,7 +96,7 @@ void far showCoprocessorInstruction(register window *w)
 	char text[70];
 	register int kind;
 
-	kind = linkOpen ? remoteHasFpu - 1 : fpuPatched ? _8087 : 0;
+	kind = linkOpen ? remoteHasFpu - 1 : patchedFpu ? _8087 : 0;
 	sprintf(text, "%s IPTR=%c%.4X OPCODE=%.3X OPTR=%c%.4X", coprocessorNames[kind],
 		hexDigit(savedFpu.instructionHigh), savedFpu.instructionOffset, savedFpu.opcode,
 		hexDigit(savedFpu.operandHigh), savedFpu.operandOffset);
@@ -116,7 +116,7 @@ int far pascal openCoprocessorWindow(place *size)
 	register fpuLists *l;
 
 	if (!hasFpu()) {
-		if (!placesGiven)
+		if (!rectanglesGiven)
 			showMessage(&errors[NO_COPROCESSOR]);
 		return 0;
 	}

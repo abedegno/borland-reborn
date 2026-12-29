@@ -19,13 +19,13 @@
 /* 1 when the N bytes from RECORD on do not go over the place where the newest bytes meet the oldest */
 int far pascal isInHistory(char far *record, register int n)
 {
-	return record && (FP_OFF(record) > historyEnd || FP_OFF(record) + n - 1 <= historyEnd);
+	return record && (FP_OFF(record) > endOfSteps || FP_OFF(record) + n - 1 <= endOfSteps);
 }
 
 /* the byte AT bytes behind RECORD, which may be at the start of the ring again */
 static void near pascal putByte(char far *record, register unsigned at, char c)
 {
-	FP_OFF(record) = ((long)FP_OFF(record) + at - historyStart) % (long)historySize + historyStart;
+	FP_OFF(record) = ((long)FP_OFF(record) + at - oldestStep) % (long)roomForSteps + oldestStep;
 	*record = c;
 }
 
@@ -34,7 +34,7 @@ static void near pascal putBytes(char far *record, register unsigned *at, regist
 {
 	int wraps;
 
-	wraps = (long)FP_OFF(record) + *at + n > (long)historyStart + historySize;
+	wraps = (long)FP_OFF(record) + *at + n > (long)oldestStep + roomForSteps;
 	if (!wraps) {
 		farMemmove(record + *at, from, n);
 		*at += n;
@@ -84,8 +84,8 @@ void far mapHistoryInFrame(void)
 	unsigned page;
 
 	if (historyInEms) {
-		for (page = 0; page < historyPages; page++)
-			mapPage(historyEms, page, page, historyPages);
+		for (page = 0; page < pagesOfHistory; page++)
+			mapPage(historyEms, page, page, pagesOfHistory);
 		forgetSymbolPage();
 	}
 }
@@ -123,14 +123,14 @@ void far logStep(register stepChanges *what, address *to, int n)
 	int page;
 	register int i;
 
-	meetsOldest = historyLast <= historyEnd;
+	meetsOldest = historyLast <= endOfSteps;
 	at = 0;
 	changes = what->changes;
 	segments = what->segments;
 	page = holdPageOrMark();
-	historyCount = -1;
+	historyRecords = -1;
 	mapHistoryInFrame();
-	record = MK_FP(historySegment, historyStart + (historyLast + 1 - historyStart) % historySize);
+	record = MK_FP(recordSegment, oldestStep + (historyLast + 1 - oldestStep) % roomForSteps);
 	if (changes & SR_TWO_BLOCKS) {
 		from.segment = programStack;
 		from.offset = REG16(esp);
@@ -153,7 +153,7 @@ void far logStep(register stepChanges *what, address *to, int n)
 		if (segmentBits[i] & segments)
 			putSegmentRegister(i, record, &at);
 	if (changes & SR_FLAGS)
-		putBytes(record, &at, 2, (char *)&programRegs.flags);
+		putBytes(record, &at, 2, (char *)&regsOfDebuggee.flags);
 	if (changes & SR_FPU_STATE)
 		putBytes(record, &at, FPU_ENVIRONMENT_BYTES, (char *)&savedFpu);
 	if (segments & SR_MEMORY && n) {
@@ -162,20 +162,20 @@ void far logStep(register stepChanges *what, address *to, int n)
 			putMemory(record, &at, to, &n);
 	}
 	historyLast += at;
-	if (historyStart + historySize <= historyLast) {
+	if (oldestStep + roomForSteps <= historyLast) {
 		register int passed;
 
 		passed = 0;
-		if (meetsOldest && historyLast > historyEnd)
+		if (meetsOldest && historyLast > endOfSteps)
 			passed = 1;
-		historyLast = historyStart + (historyLast - historyStart) % historySize;
+		historyLast = oldestStep + (historyLast - oldestStep) % roomForSteps;
 		if (passed)
-			historyEnd = historyLast;
-		else if (historyLast > historyEnd)
+			endOfSteps = historyLast;
+		else if (historyLast > endOfSteps)
 			meetsOldest = 1;
 	}
-	if (meetsOldest && historyLast > historyEnd)
-		historyEnd = historyLast;
+	if (meetsOldest && historyLast > endOfSteps)
+		endOfSteps = historyLast;
 	lastStep = record;
 	switchToPage(page);
 }
@@ -183,25 +183,25 @@ void far logStep(register stepChanges *what, address *to, int n)
 /* SHOW: the History window shows that there is nothing any more */
 void far pascal clearHistory(register int show)
 {
-	historyLast = historyEnd = FP_OFF(historyBlock) + historySize - 1;
+	historyLast = endOfSteps = FP_OFF(historyBlock) + roomForSteps - 1;
 	lastStep = 0;
-	historyCount = 0;
+	historyRecords = 0;
 	if (show)
 		updateHistoryCounts();
 }
 
 void far startHistory(void)
 {
-	if ((historyInEms = emsForHistory(historyPages = EMS_PAGES)) == 0) {
+	if ((historyInEms = emsForHistory(pagesOfHistory = EMS_PAGES)) == 0) {
 		historyBlock = farmalloc((long)NEAR_BYTES);
-		historySize = NEAR_BYTES;
+		roomForSteps = NEAR_BYTES;
 	} else {
 		historyBlock = MK_FP(emsSegment, 0);
-		historySize = EMS_BYTES;
+		roomForSteps = EMS_BYTES;
 	}
 	if (historyBlock) {
 		historyExists = 1;
-		historyStart = FP_OFF(historyBlock);
+		oldestStep = FP_OFF(historyBlock);
 		clearHistory(0);
 	}
 }
@@ -216,11 +216,11 @@ void far pascal stepAddress(register address *to, register int number)
 
 	record = lastStep;
 	mapHistoryInFrame();
-	number = historyCount - number;
+	number = historyRecords - number;
 	while (number-- && isInHistory(record, sizeof(stepRecord))) {
 		at = PREVIOUS_AT;
 		takeBytes(record, &at, 2, &previous, 1);
-		record = MK_FP(historySegment, previous);
+		record = MK_FP(recordSegment, previous);
 	}
 	at = 0;
 	takeBytes(record, &at, sizeof(stepRecord), &step, 1);
@@ -235,24 +235,24 @@ int far numberOfSteps(void)
 	unsigned previous;
 	register unsigned last;
 
-	if (historyCount == -1) {
+	if (historyRecords == -1) {
 		last = historyLast;
 		record = lastStep;
-		historyCount = 0;
+		historyRecords = 0;
 		mapHistoryInFrame();
 		while (isInHistory(record, last - FP_OFF(record) + 1)) {
-			historyCount++;
+			historyRecords++;
 			at = PREVIOUS_AT;
 			takeBytes(record, &at, 2, &previous, 1);
 			last = FP_OFF(record) - 1;
-			if (last < historyStart)
-				last = last + historySize;
-			record = MK_FP(historySegment, previous);
-			if (last == historyEnd)
+			if (last < oldestStep)
+				last = last + roomForSteps;
+			record = MK_FP(recordSegment, previous);
+			if (last == endOfSteps)
 				break;
 		}
 	}
-	return historyCount;
+	return historyRecords;
 }
 
 /* how many instructions have to be taken back to be at the start of a line, or inside one; -1 when there is no such, and 0
@@ -273,7 +273,7 @@ int far distanceToSource(void)
 		last = historyLast;
 		n = 0;
 		record = lastStep;
-		left = historyCount;
+		left = historyRecords;
 		while (left-- > 0) {
 			at = 0;
 			mapHistoryInFrame();
@@ -290,9 +290,9 @@ int far distanceToSource(void)
 				break;
 			}
 			last = FP_OFF(record) - 1;
-			if (last < historyStart)
-				last = last + historySize;
-			record = MK_FP(historySegment, step.previous);
+			if (last < oldestStep)
+				last = last + roomForSteps;
+			record = MK_FP(recordSegment, step.previous);
 		}
 	}
 	return left;

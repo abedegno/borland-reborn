@@ -1,6 +1,9 @@
 /* MEMORY.H: memory: blocks in DGROUP and far ones (MEMORY.C), and far strings, blocks and files (FARMEM.C) */
 #ifndef MEMORY_H
 #define MEMORY_H
+#ifdef PROFILER
+#include "OLDNAMES.H"
+#endif
 
 /* ---- memory (MEMORY.C) */
 void * far pascal newZeroed(unsigned size);
@@ -10,12 +13,12 @@ int far pascal enoughMemory(int size);
 int far haveMemory(void);
 void far * far newFarBlock(unsigned long size);		/* MEMORY.C */
 void far freeLostMemory(void);
-extern void far *heapStart;		/* MEMORY.C: the symbols and everything else that is not in DGROUP begin here */
+extern void far *startOfHeap;		/* MEMORY.C: the symbols and everything else that is not in DGROUP begin here */
 void far startFarBlocks(void);
 void far disposeFarBlocks(void);
 int far largestDosBlock(void);
 unsigned far freeMemory(void);		/* NEARHEAP.ASM: what malloc() can still give */
-extern char outOfMemoryShows;
+extern char memoryMessageShows;
 extern void far *_brklvl;		/* the library's: where the far heap ends now */
 
 /* ---- far memory and files (FARMEM.C) */

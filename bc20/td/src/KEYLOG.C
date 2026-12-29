@@ -28,28 +28,28 @@ int rename(char *from, char *to);
 
 typedef struct {
 	address at;			/* the segment without the one where the program was loaded */
-	unsigned keys;			/* keysDone when it stopped */
+	unsigned keys;			/* keyPosition when it stopped */
 	char state;
 } keyStop;
 
 char hookKeyboard = 0;
 char recordsKeys = 0;
 char playsKeys = 0;
-static unsigned playEnd = -1;		/* keysDone where the playback ends */
+static unsigned playEnd = -1;		/* keyPosition where the playback ends */
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-extern keyStop far *stopAt;		/* 89F8h: where the next one goes */
+extern keyStop far *nextStopEntry;		/* 89F8h: where the next one goes */
 extern keyStop far *stops;
 extern int oldFile;			/* 8A04h: PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
 extern int keyFile;
-extern long fileSize;			/* 8A08h */
-extern int far *keyAt;			/* 8A0Ch: the next one in the buffer */
-extern int far *keyBuffer;
-extern long bufferPosition;		/* 8A14h: of the buffer, in the file */
+extern long fileEnd;			/* 8A08h */
+extern int far *currentKey;			/* 8A0Ch: the next one in the buffer */
+extern int far *keyMemory;
+extern long partStart;		/* 8A14h: of the buffer, in the file */
 extern int lastShifts;			/* 8A1Ah */
-extern char *newName;			/* 8A1Ch: PROGRAM.TK2 */
-extern unsigned keysDone;		/* 8A1Eh: words recorded or played back */
-extern char *keyName;			/* 8A20h: PROGRAM.TDK */
+extern char *newFileName;			/* 8A1Ch: PROGRAM.TK2 */
+extern unsigned keyPosition;		/* 8A1Eh: words recorded or played back */
+extern char *fileOfKeys;			/* 8A20h: PROGRAM.TDK */
 
 int far nextKey(void);
 
@@ -59,14 +59,14 @@ static void near readKeys(void)
 	register int function = getDosFunction();
 	int n;
 
-	if ((psp = getPsp()) != ownPsp)
-		setPsp(ownPsp);
-	*keyBuffer = LOG_END;
-	keyAt = keyBuffer;
-	bufferPosition = lseek(keyFile, 0L, SEEK_CUR);
-	n = smallerLong((long)(KEYS * sizeof(int)), fileSize - bufferPosition);
-	farRead(keyFile, keyBuffer, n);
-	if (psp != ownPsp)
+	if ((psp = getPsp()) != ourPsp)
+		setPsp(ourPsp);
+	*keyMemory = LOG_END;
+	currentKey = keyMemory;
+	partStart = lseek(keyFile, 0L, SEEK_CUR);
+	n = smallerLong((long)(KEYS * sizeof(int)), fileEnd - partStart);
+	farRead(keyFile, keyMemory, n);
+	if (psp != ourPsp)
 		setPsp(psp);
 	setDosFunction(function);
 }
@@ -76,18 +76,18 @@ void far startPlayback(void)
 	if (hookKeyboard != 0) {
 		if (oldFile != 0) {
 			close(keyFile);
-			unlink(newName);
-			dispose(newName);
+			unlink(newFileName);
+			dispose(newFileName);
 			keyFile = oldFile;
 			oldFile = 0;
 		}
-		fileSize = lseek(keyFile, 0L, SEEK_CUR);
+		fileEnd = lseek(keyFile, 0L, SEEK_CUR);
 		lseek(keyFile, 0L, SEEK_SET);
 		readKeys();
-		stopAt = stops;
-		keysDone = 0;
+		nextStopEntry = stops;
+		keyPosition = 0;
 		lastShifts = 0;
-		inKeyHook = 0;
+		inHook = 0;
 		playsKeys++;
 	}
 }
@@ -96,11 +96,11 @@ int far nextKey(void)
 {
 	register int key;
 
-	if (keyBuffer + KEYS <= keyAt)
+	if (keyMemory + KEYS <= currentKey)
 		readKeys();
-	key = *keyAt;
-	keysDone++;
-	keyAt++;
+	key = *currentKey;
+	keyPosition++;
+	currentKey++;
 	return key;
 }
 
@@ -112,7 +112,7 @@ static void near readStops(void)
 	if (oldFile != 0) {
 		file = keyFile;
 		keyFile = oldFile;
-		fileSize = lseek(keyFile, 0L, SEEK_END);
+		fileEnd = lseek(keyFile, 0L, SEEK_END);
 		lseek(keyFile, 0L, SEEK_SET);
 		readKeys();
 		for (;;) {
@@ -120,12 +120,12 @@ static void near readStops(void)
 			if (key == LOG_END)
 				break;
 			if (key == LOG_STOP) {
-				stopAt->keys = keysDone + 3;
-				stopAt->at.offset = nextKey();
-				stopAt->at.segment = nextKey();
-				stopAt->state = nextKey();
-				if (++stopAt >= stops + STOPS) {
-					stopAt = stops;
+				nextStopEntry->keys = keyPosition + 3;
+				nextStopEntry->at.offset = nextKey();
+				nextStopEntry->at.segment = nextKey();
+				nextStopEntry->state = nextKey();
+				if (++nextStopEntry >= stops + STOPS) {
+					nextStopEntry = stops;
 					stopsWrap = 1;
 				}
 			}
@@ -137,23 +137,23 @@ static void near readStops(void)
 /* bug: open() gives -1, and not 0, when a file cannot be made */
 void far startRecording(void)
 {
-	if (keyName == 0)
-		if ((keyName = newNameWith("tdk")) == 0)
+	if (fileOfKeys == 0)
+		if ((fileOfKeys = newNameWith("tdk")) == 0)
 			hookKeyboard = 0;
 	if (hookKeyboard != 0) {
-		stopAt = stops;
-		if (fileFound(keyName) && (newName = newNameWith("tk2")) != 0) {
-			oldFile = open(keyName, O_BINARY | O_RDWR);
-			keyFile = open(newName, O_BINARY | O_CREAT | O_TRUNC | O_RDWR, S_IREAD | S_IWRITE);
+		nextStopEntry = stops;
+		if (fileFound(fileOfKeys) && (newFileName = newNameWith("tk2")) != 0) {
+			oldFile = open(fileOfKeys, O_BINARY | O_RDWR);
+			keyFile = open(newFileName, O_BINARY | O_CREAT | O_TRUNC | O_RDWR, S_IREAD | S_IWRITE);
 			readStops();
 		} else
-			keyFile = open(keyName, O_BINARY | O_CREAT | O_TRUNC | O_RDWR, S_IREAD | S_IWRITE);
+			keyFile = open(fileOfKeys, O_BINARY | O_CREAT | O_TRUNC | O_RDWR, S_IREAD | S_IWRITE);
 		if (keyFile != 0) {
 			recordsKeys++;
-			keyAt = keyBuffer;
-			keysDone = 0;
+			currentKey = keyMemory;
+			keyPosition = 0;
 			lastShifts = 0;
-			inKeyHook = 0;
+			inHook = 0;
 		}
 	}
 }
@@ -163,13 +163,13 @@ static void near writeKeys(void)
 	register int psp;
 	register int function;
 
-	if (keyAt != keyBuffer) {
+	if (currentKey != keyMemory) {
 		function = getDosFunction();
-		if ((psp = getPsp()) != ownPsp)
-			setPsp(ownPsp);
-		farWrite(keyFile, keyBuffer, (keyAt - keyBuffer) * sizeof(int));
-		keyAt = keyBuffer;
-		if (psp != ownPsp)
+		if ((psp = getPsp()) != ourPsp)
+			setPsp(ourPsp);
+		farWrite(keyFile, keyMemory, (currentKey - keyMemory) * sizeof(int));
+		currentKey = keyMemory;
+		if (psp != ourPsp)
 			setPsp(psp);
 		setDosFunction(function);
 	}
@@ -189,8 +189,8 @@ static void near replaceOld(void)
 {
 	close(oldFile);
 	close(keyFile);
-	unlink(keyName);
-	rename(newName, keyName);
+	unlink(fileOfKeys);
+	rename(newFileName, fileOfKeys);
 }
 
 void far closeKeyLog(void)
@@ -204,15 +204,15 @@ void far closeKeyLog(void)
 
 void far recordKey(register int key)
 {
-	if (recordsKeys != 0 && keyBuffer + KEYS > keyAt) {
-		*keyAt++ = key;
-		keysDone++;
+	if (recordsKeys != 0 && keyMemory + KEYS > currentKey) {
+		*currentKey++ = key;
+		keyPosition++;
 	}
 }
 
 void far flushKeysIfNeeded(void)
 {
-	if (keyBuffer + KEYS / 2 < keyAt)
+	if (keyMemory + KEYS / 2 < currentKey)
 		writeKeys();
 }
 
@@ -225,13 +225,13 @@ void far recordAgain(void)
 {
 	register int psp;
 
-	if ((psp = getPsp()) != ownPsp)
-		setPsp(ownPsp);
-	bufferPosition = lseek(keyFile, bufferPosition + (keyAt - keyBuffer) * 2, SEEK_SET);
+	if ((psp = getPsp()) != ourPsp)
+		setPsp(ourPsp);
+	partStart = lseek(keyFile, partStart + (currentKey - keyMemory) * 2, SEEK_SET);
 	playsKeys = 0;
 	recordsKeys = 1;
-	keyAt = keyBuffer;
-	if (psp != ownPsp)
+	currentKey = keyMemory;
+	if (psp != ourPsp)
 		setPsp(psp);
 }
 
@@ -241,21 +241,21 @@ void far fillKeysIfNeeded(void)
 	register int psp;
 	int function;
 
-	if (keyBuffer + KEYS / 2 > keyAt)
+	if (keyMemory + KEYS / 2 > currentKey)
 		return;
 	if (dosBusy()) {
-		if (keyBuffer + KEYS <= keyAt)	/* match: a test that decides nothing */
+		if (keyMemory + KEYS <= currentKey)	/* match: a test that decides nothing */
 			return;
 		return;
 	}
 	read = KEYS;
 	function = getDosFunction();
-	if ((psp = getPsp()) != ownPsp)
-		setPsp(ownPsp);
-	if (lseek(keyFile, 0L, SEEK_CUR) == fileSize)
-		read = (fileSize - bufferPosition) / 2;
-	lseek(keyFile, ((keyAt - keyBuffer) - read) * 2, SEEK_CUR);
-	if (psp != ownPsp)
+	if ((psp = getPsp()) != ourPsp)
+		setPsp(ourPsp);
+	if (lseek(keyFile, 0L, SEEK_CUR) == fileEnd)
+		read = (fileEnd - partStart) / 2;
+	lseek(keyFile, ((currentKey - keyMemory) - read) * 2, SEEK_CUR);
+	if (psp != ourPsp)
 		setPsp(psp);
 	setDosFunction(function);
 	readKeys();
@@ -267,7 +267,7 @@ int far playWord(register int take)
 
 	if (!playsKeys)
 		return 0;
-	if (keysDone >= playEnd) {
+	if (keyPosition >= playEnd) {
 		if (!dosBusy()) {
 			recordAgain();
 			return 0;
@@ -275,10 +275,10 @@ int far playWord(register int take)
 		return 0;
 	}
 	fillKeysIfNeeded();
-	key = *keyAt;
+	key = *currentKey;
 	if (take) {
-		keysDone++;
-		keyAt++;
+		keyPosition++;
+		currentKey++;
 	}
 	return key;
 }
@@ -294,16 +294,16 @@ static int near playNext(register int take)
 				recordAgain();
 			key = 0;
 		} else if (key == LOG_STOP) {
-			keysDone++;
-			keyAt++;
+			keyPosition++;
+			currentKey++;
 			playWord(1);
 			playWord(1);
 			playWord(1);
 			key = playNext(take);
 		} else {
 			if (take || key == LOG_SHIFTS) {
-				keysDone++;
-				keyAt++;
+				keyPosition++;
+				currentKey++;
 			}
 			if (key == LOG_SHIFTS) {
 				lastShifts = playNext(1);
@@ -327,22 +327,22 @@ int far readPlayed(void)
 /* the program has stopped */
 void far logStop(register address *at)
 {
-	if (!reloadStage) {
+	if (!reloadingPart) {
 		if (recordsKeys != 0 && oldFile != 0) {
-			stopAt = stops;
+			nextStopEntry = stops;
 			stopsWrap = 0;
 			replaceOld();
 			oldFile = 0;
-			dispose(newName);
-			keyFile = open(keyName, O_BINARY | O_RDWR);
+			dispose(newFileName);
+			keyFile = open(fileOfKeys, O_BINARY | O_RDWR);
 		}
-		if (stopAt != 0) {
-			stopAt->at.offset = at->offset;
-			stopAt->at.segment = at->segment - loadSegment;
-			stopAt->keys = keysDone + (playsKeys != 0 && *keyAt != LOG_STOP ? 0 : 4);
-			stopAt->state = programState;
-			if (++stopAt >= stops + STOPS) {
-				stopAt = stops;
+		if (nextStopEntry != 0) {
+			nextStopEntry->at.offset = at->offset;
+			nextStopEntry->at.segment = at->segment - loadSegment;
+			nextStopEntry->keys = keyPosition + (playsKeys != 0 && *currentKey != LOG_STOP ? 0 : 4);
+			nextStopEntry->state = programState;
+			if (++nextStopEntry >= stops + STOPS) {
+				nextStopEntry = stops;
 				stopsWrap = 1;
 			}
 		}
@@ -361,7 +361,7 @@ static keyStop far * near pascal stopNumbered(register int n)
 {
 	n--;
 	if (stopsWrap != 0) {
-		n += stopAt - stops;
+		n += nextStopEntry - stops;
 		n %= STOPS;
 	}
 	return &stops[n];
@@ -383,7 +383,7 @@ int far keysAtStop(register int n)
 
 int far stopCount(void)
 {
-	return stopsWrap != 0 ? STOPS : stopAt - stops;
+	return stopsWrap != 0 ? STOPS : nextStopEntry - stops;
 }
 
 void far playUntil(register int n)
@@ -396,33 +396,33 @@ void far playUntil(register int n)
 void far forgetStops(void)
 {
 	stopsWrap = 0;
-	stopAt = stops;
+	nextStopEntry = stops;
 }
 
 /* the program has called INT 16h */
 int far keyRead(void)
 {
-	char function = keyFunction >> 8;
+	char function = biosRequest >> 8;
 
-	inKeyHook++;
+	inHook++;
 	if (function == 0 || function == 0x10)
-		recordKey(keyAnswer);
-	else if (function == 2 && keyAnswer != lastShifts) {
+		recordKey(waitingAnswer);
+	else if (function == 2 && waitingAnswer != lastShifts) {
 		recordKey(LOG_SHIFTS);
-		recordKey(keyAnswer);
-		lastShifts = keyAnswer;
+		recordKey(waitingAnswer);
+		lastShifts = waitingAnswer;
 	}
 	if (!dosBusy())
 		flushKeysIfNeeded();
-	inKeyHook--;
-	return keyAnswer;
+	inHook--;
+	return waitingAnswer;
 }
 
 /* it calls INT 16h, and is to get a key of the recording */
 int far playKey(void)
 {
-	inKeyHook++;
-	switch (keyFunction >> 8) {	/* match: the answer stays in AX */
+	inHook++;
+	switch (biosRequest >> 8) {	/* match: the answer stays in AX */
 	case 0:
 	case 0x10:
 		playNext(1);
@@ -434,7 +434,7 @@ int far playKey(void)
 	default:
 		_AX = lastShifts;
 	}
-	inKeyHook--;
+	inHook--;
 	return _AX;
 }
 
@@ -442,10 +442,10 @@ void far startKeyLog(void)
 {
 	_AH = 0x34;
 	geninterrupt(0x21);
-	FP_SEG(dosBusyFlag) = _ES;
-	FP_OFF(dosBusyFlag) = _BX;
+	FP_SEG(dosActive) = _ES;
+	FP_OFF(dosActive) = _BX;
 	if (!linkOpen && allowKeyLog != 0
-	 && (keyBuffer = farmalloc((unsigned long)(KEYS * sizeof(int)))) != 0
+	 && (keyMemory = farmalloc((unsigned long)(KEYS * sizeof(int)))) != 0
 	 && (stops = farmalloc((unsigned long)(STOPS * sizeof(keyStop)))) != 0) {
 		hookKeyboard++;
 		installKeyboardHook();

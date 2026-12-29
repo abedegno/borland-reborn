@@ -141,12 +141,12 @@ int far pascal emsForSymbols(int pages)
 int far pascal emsForSavedAreas(int pages)
 {
 	if (pages && useEms)
-		savedAreasInEms = allocateEms(pages, &savedEms);
-	if (!savedAreasInEms)
+		savesInEms = allocateEms(pages, &savedEms);
+	if (!savesInEms)
 		useEms = 0;
 	else
 		saveEmsMap();
-	return savedAreasInEms;
+	return savesInEms;
 }
 
 int far pascal emsForHistory(int pages)
@@ -180,7 +180,7 @@ void far restoreEmsMap(void)
 	if (monitorMapsEms) {
 		_BX = MONITOR_RESTOREMAP;
 		geninterrupt(MONITOR);
-	} else if (savedAreasInEms && !linkOpen) {
+	} else if (savesInEms && !linkOpen) {
 		_AH = EMS_RESTOREMAP;
 		_DX = savedEms;
 		geninterrupt(EMS);
@@ -233,9 +233,9 @@ void far freeHistoryEms(void)
 
 void far freeSavedAreasEms(void)
 {
-	if (savedAreasInEms) {
+	if (savesInEms) {
 		restoreEmsMap();
-		savedAreasInEms = 0;
+		savesInEms = 0;
 		freeEms(savedEms, 0);
 	}
 }

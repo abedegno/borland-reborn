@@ -104,7 +104,7 @@ static void near pascal refreshWatches(register window *w)
 
 	if (!(w->flags & WF_ICON)) {
 		l = *(listPane **)w->data;
-		if (w != currentWindow) {
+		if (w != frontWindow) {
 			l->marked = l->line;
 			listKey(w, l, K_INS);
 		}
@@ -140,7 +140,7 @@ int far storeWatchLine(char *text)
 		if (enoughMemory(FREE_FOR_WATCH)) {
 			if ((w = findKind(W_WATCHES)) == 0)
 				if (openWatchesWindow(0))
-					w = currentWindow;
+					w = frontWindow;
 				else
 					return 0;
 			l = w->data;
@@ -183,7 +183,7 @@ char * far askForWatch(void)
 {
 	register char *text;
 
-	if ((text = askExpressionAt(currentWindow, &headings[ASK_WATCH], &typedWatches)) != 0) {
+	if ((text = askExpressionAt(frontWindow, &headings[ASK_WATCH], &typedWatches)) != 0) {
 		if (evaluateText(text, 0))
 			return text;
 		dispose(text);
@@ -427,11 +427,11 @@ void far buildWatch(register char *to, register char *watch)
 	char value[82];
 
 	windowsDrawn = 1;
-	mayAsk = 0;
+	mayQuestion = 0;
 	useWatchLanguage(watch);
 	evaluateAs(watch, value, 0);
 	resetLanguage();
-	mayAsk = 1;
+	mayQuestion = 1;
 	strcpy(to, paneText(drawnWatches, watch, value));
 	windowsDrawn = drawn;
 }

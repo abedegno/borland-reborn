@@ -20,14 +20,14 @@ int far pascal pointReached(int kind)
 	switch (kind) {
 	case POINT_ES:
 	case POINT_DS_ES:
-		if (isScreenSegment(programRegs.es)) {
+		if (isScreenSegment(regsOfDebuggee.es)) {
 			usesScreen = 1;
 			break;
 		}
 		if (kind == POINT_ES)
 			break;
 	case POINT_DS:
-		if (!isScreenSegment(programRegs.ds))
+		if (!isScreenSegment(regsOfDebuggee.ds))
 			break;
 	case POINT_CALL:
 	case POINT_INT:
@@ -35,8 +35,8 @@ int far pascal pointReached(int kind)
 		break;
 	case POINT_AGAIN:
 		if (startsPassed++ == 0) {
-			if (kindAtStart != -1) {
-				answer = pointReached(kindAtStart);
+			if (startKind != -1) {
+				answer = pointReached(startKind);
 				if (answer == GO_RUN || answer == GO_STEP)
 					break;
 				return answer;
@@ -46,9 +46,9 @@ int far pascal pointReached(int kind)
 	case POINT_EXIT:
 		findPlaceOnce();
 		dropScanPoints();
-		if (currentPlace.line == 0)
+		if (programPlace.line == 0)
 			return GO_ON;
-		return currentPlace.line < 0;		/* GO_NEXT_LINE or GO_STOP */
+		return programPlace.line < 0;		/* GO_NEXT_LINE or GO_STOP */
 	}
 	if (usesScreen) {
 		giveScreen();
@@ -80,14 +80,14 @@ int far pascal pointPassed(int kind)
 			return GO_SCAN;
 	case POINT_FAR_CALL:
 		at = programAt;
-		if (debugInfo.flags & DF_CPP && passThunk(&at, &unused)) {
+		if (headerOfSymbols.flags & DF_CPP && passThunk(&at, &unused)) {
 			addExit(at.segment, at.offset);
 			return GO_RUN;
 		}
-		if (inStub(programRegs.cs))
+		if (inStub(regsOfDebuggee.cs))
 			behindStub(&programAt, 4);
 		findPlaceOnce();
-		if (currentPlace.line == 0) {
+		if (programPlace.line == 0) {
 			giveScreen();
 			allowScreen();
 			return GO_RUN;
@@ -99,14 +99,14 @@ int far pascal pointPassed(int kind)
 		findPlaceOnce();
 		dropScanPoints();
 	}
-	if (currentPlace.line == 0) {
+	if (programPlace.line == 0) {
 		if (kind == POINT_ODD) {
-			runMode = RUN_FREELY;
+			resumeManner = RUN_FREELY;
 			return GO_ON;
 		}
 		return GO_STOP;
 	}
-	return currentPlace.line < 0;
+	return programPlace.line < 0;
 }
 
 int far waitsForOverlay(void)

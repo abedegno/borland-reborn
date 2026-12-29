@@ -261,7 +261,7 @@ int far hardwareBreakAnswer(register dialog *d, int item, int event, register br
 		}
 		break;
 	case DE_CLOSED:
-		changeOfKind(currentWindow, W_BREAKPOINTS);
+		changeOfKind(frontWindow, W_BREAKPOINTS);
 	}
 	return 0;
 }
@@ -270,7 +270,7 @@ int far setHardwareOptions(void)
 {
 	register breakpoint *b;
 
-	if ((b = selectedBreakpoint(currentWindow)) != 0) {
+	if ((b = selectedBreakpoint(frontWindow)) != 0) {
 		if (!hasHardware)
 			showMessage(&errors[NO_HARDWARE_DEBUGGING]);
 		else if (!b->isGlobal || b->condition != BC_HARDWARE && b->condition != BC_NOT_SET)
@@ -291,6 +291,6 @@ void far addHardwareBreakpoint(void)
 		if (!runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, b))
 			clearBreakpoint(&b->at);
 		else
-			changeOfKind(currentWindow, W_BREAKPOINTS);
+			changeOfKind(frontWindow, W_BREAKPOINTS);
 	}
 }

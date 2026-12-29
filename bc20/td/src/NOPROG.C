@@ -29,24 +29,24 @@ void far makeProgramPsp(void)
 	union REGS r;
 
 	if (monitorRuns) {
-		_AX = ownPsp;
+		_AX = ourPsp;
 		_BX = MONITOR_NEWPSP;
 		geninterrupt(MONITOR);
-		if ((currentPsp = _AX) == 0)
+		if ((pspNow = _AX) == 0)
 			fatal("Could not create dummy PSP segment");
 	} else {
-		allocmem(smaller(allocmem(0xFFFF, 0), DUMMY_SIZE), &currentPsp);
+		allocmem(smaller(allocmem(0xFFFF, 0), DUMMY_SIZE), &pspNow);
 		r.x.ax = DOS_CHILDPSP;
-		r.x.bx = currentPsp - 1;
-		r.x.dx = currentPsp;
-		r.x.si = *(unsigned far *)MK_FP(ownPsp, PSP_END);
+		r.x.bx = pspNow - 1;
+		r.x.dx = pspNow;
+		r.x.si = *(unsigned far *)MK_FP(ourPsp, PSP_END);
 		intdos(&r, &r);
-		*(unsigned far *)MK_FP(currentPsp, PSP_ENVIRONMENT) = 0;
+		*(unsigned far *)MK_FP(pspNow, PSP_ENVIRONMENT) = 0;
 	}
-	programPsp = currentPsp;
-	programDta = getdta();
-	switchPsp(ownPsp);
-	programCs = programStack = programRegs.ds = programRegs.es = currentPsp;
+	programPsp = pspNow;
+	currentDta = getdta();
+	switchPsp(ourPsp);
+	programCs = programStack = regsOfDebuggee.ds = regsOfDebuggee.es = pspNow;
 	REG16(esp) = 0x80;
 	setStartFlags();
 	programCounter.offset = 0x100;
@@ -54,7 +54,7 @@ void far makeProgramPsp(void)
 
 void far startWithoutProgram(void)
 {
-	ownPsp = getPsp();
+	ourPsp = getPsp();
 	target->makePsp();
 	programAt = programCounter;
 	programState = PS_NONE;

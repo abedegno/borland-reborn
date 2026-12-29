@@ -13,7 +13,7 @@ void far mapHistory(void);		/* mapHistoryInFrame: its pages into the frame of th
 /* the byte AT bytes behind RECORD, which may be at the start of the ring again */
 static char near pascal byteOfRecord(char far *record, register unsigned at)
 {
-	FP_OFF(record) = ((long)FP_OFF(record) - historyStart + at) % (long)historySize + historyStart;
+	FP_OFF(record) = ((long)FP_OFF(record) - oldestStep + at) % (long)roomForSteps + oldestStep;
 	return *record;
 }
 
@@ -104,7 +104,7 @@ int far undoInstruction(void)
 			if (segmentBits[i] & segments)
 				takeSegmentRegister(i, lastStep, &at, wraps);
 		if (changes & SR_FLAGS)
-			takeBytes(lastStep, &at, 2, &programRegs.flags, wraps);
+			takeBytes(lastStep, &at, 2, &regsOfDebuggee.flags, wraps);
 		if (changes & SR_FPU_STATE)
 			takeBytes(lastStep, &at, FPU_ENVIRONMENT_BYTES, &savedFpu, wraps);
 		if (segments & SR_MEMORY) {
@@ -113,11 +113,11 @@ int far undoInstruction(void)
 				takeMemory(lastStep, &at, wraps);
 		}
 		historyLast = FP_OFF(lastStep) - 1;
-		if (historyLast < historyStart)
-			historyLast += historySize;
-		lastStep = MK_FP(historySegment, step.previous);
-		if (historyCount != -1)
-			historyCount--;
+		if (historyLast < oldestStep)
+			historyLast += roomForSteps;
+		lastStep = MK_FP(recordSegment, step.previous);
+		if (historyRecords != -1)
+			historyRecords--;
 		return 1;
 	}
 	clearHistory(1);

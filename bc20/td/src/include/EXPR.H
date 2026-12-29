@@ -35,8 +35,8 @@ typedef struct {
 } node;
 #define NO_NODE		-1
 #define NODES		48
-extern node nodes[NODES];		/* 80A2h */
-extern char nodeCount;			/* 8093h: the next free one. evaluateAs() leaves here which node has the result */
+extern node nodeList[NODES];		/* 80A2h */
+extern char treeSize;			/* 8093h: the next free one. evaluateAs() leaves here which node has the result */
 
 /* node.kind: what evaluateNode() does with it */
 #define NK_OPERAND	0
@@ -65,7 +65,7 @@ extern char nodeCount;			/* 8093h: the next free one. evaluateAs() leaves here w
 #define NF_SPECIAL	0x2000		/* a constructor or destructor */
 #define NF_STATIC_DATA	0x4000
 
-/* operators: node.op and tokenOperator. They are the places in the tables of the languages (seg312 has the ends) */
+/* operators: node.op and operatorOfToken. They are the places in the tables of the languages (seg312 has the ends) */
 #define OP_ASSIGN	0
 #define OP_ADD		1
 #define OP_SUBTRACT	2
@@ -124,7 +124,7 @@ extern char nodeCount;			/* 8093h: the next free one. evaluateAs() leaves here w
 
 /* ---- the token that nextToken() has read */
 extern tokenReader nextToken;	/* 8538h: of the language */
-extern int tokenKind;			/* 8692h */
+extern int currentKind;			/* 8692h */
 #define TK_CHARACTER	0
 #define TK_INTEGER	1
 #define TK_LONG		2
@@ -133,12 +133,12 @@ extern int tokenKind;			/* 8692h */
 #define TK_STRING	5
 #define TK_OPERATOR	6
 #define TK_END		9
-extern int tokenOperator;		/* 858Eh */
-extern char tokenText[];		/* 853Ch: a name */
+extern int operatorOfToken;		/* 858Eh */
+extern char nameOfToken[];		/* 853Ch: a name */
 extern int tokenLength;			/* 852Ch */
 
-#define TK_KEYWORD	7		/* tokenOperator is its place in the list of keywords of the language */
-#define TK_REGISTER	8		/* tokenOperator is its place in pseudoRegisters */
+#define TK_KEYWORD	7		/* operatorOfToken is its place in the list of keywords of the language */
+#define TK_REGISTER	8		/* operatorOfToken is its place in pseudoRegisters */
 
 extern union {
 	long n;
@@ -146,9 +146,9 @@ extern union {
 	unsigned w[5];
 	extended real;			/* with TK_REAL */
 } tokenNumber;				/* 8522h */
-extern char *tokenStart;		/* 8694h */
-extern char *textAt;			/* 8532h: behind it */
-extern char readsScope;			/* 852Eh: the next token may be the :: behind a class */
+extern char *textOfStart;		/* 8694h */
+extern char *exprText;			/* 8532h: behind it */
+extern char tokenIsScope;			/* 852Eh: the next token may be the :: behind a class */
 extern char *activeNode;		/* 9798h: number of the last operand of the parser that is at work */
 typedef struct {			/* to try something and go back */
 	char *text;
@@ -159,20 +159,20 @@ typedef struct {			/* to try something and go back */
 /* ---- how the tree is worked out */
 extern char onlyParse;			/* 810h: names and types are wanted, no values */
 extern char keepAddress;		/* 8696h */
-extern typeBuffer *nextOwnType;		/* 814h: in firstTypes */
+extern typeBuffer *nextOwnType;		/* 814h: in typesOfLeft */
 #define OWN_TYPES	16
-extern char conditionDepth;		/* 86F0h: how many operators are being worked out */
-extern char pendingIncrement;		/* 86F1h: 1 or -1 for a ++ or -- behind an operand, or 0 */
+extern char skipDepth;		/* 86F0h: how many operators are being worked out */
+extern char postIncrement;		/* 86F1h: 1 or -1 for a ++ or -- behind an operand, or 0 */
 extern char pendingNode;		/* 86F2h: the operand */
 extern char pendingFlags;		/* 86F3h: its NF_ */
-extern address thisObject;		/* 86F4h: the object whose member was named last */
-extern int thisType;			/* 86F8h */
-extern address contextAt;		/* 8096h: where names are looked up */
+extern address currentObject;		/* 86F4h: the object whose member was named last */
+extern int currentClass;			/* 86F8h */
+extern address evalAddress;		/* 8096h: where names are looked up */
 
 extern char everywhere;			/* 811h: names are looked for in all scopes */
-extern int frameScope;			/* 8530h: the function whose frame was looked for last */
-extern unsigned frameBase;		/* 80A0h: and its BP, or 0 */
-extern char noChanges;			/* 8690h: nothing may be assigned and no function called */
+extern int localsOfFrame;			/* 8530h: the function whose frame was looked for last */
+extern unsigned frameAddress;		/* 80A0h: and its BP, or 0 */
+extern char changesForbidden;			/* 8690h: nothing may be assigned and no function called */
 
 #define COUNT(table)		(sizeof(table) / sizeof(table[0]))
 typedef char (near *level)(void);
@@ -292,7 +292,7 @@ typedef struct {
 #define OF_UNARY	2
 #define OF_POSTFIX	4
 int far pascal recognizeSignOperator(operatorEntry *table, int count);
-int far programModelType(void);			/* 0 near data, 1 far, 2 huge, where contextAt is */
+int far programModelType(void);			/* 0 near data, 1 far, 2 huge, where evalAddress is */
 void far pascal chooseModel(typeBuffer *t, int kind);
 int far registerName(void);
 void far pascal changeMemoryAt(void *from, address *to, int inDebugger, int size);
@@ -302,15 +302,15 @@ void far pascal adaptCase(char *name);
 void far pascal setMemberFlags(node *p, char bits);
 int far isHandleCast(char *name);
 
-extern char registerPlaces[], *pseudoRegisters[];	/* 794h, 7B6h: by number: offsets in programRegs, and _AX and so on */
+extern char registerPlaces[], *pseudoRegisters[];	/* 794h, 7B6h: by number: offsets in regsOfDebuggee, and _AX and so on */
 #define FIRST_BYTE_REGISTER	10		/* the numbers: IP, flags, 8 words, 8 bytes, 6 segments, 2 none, 8 longs */
 #define LAST_BYTE_REGISTER	17
 #define FIRST_SEGMENT_REGISTER	18
 #define FIRST_LONG_REGISTER	26
 extern int arithmeticOperators[4], logicalOperators[2];		/* 804h, 80Ch: for isOneOf() */
-extern char operatorFlags;		/* 8092h: OF_ of tokenOperator */
-extern char modulesFirst;		/* 8094h: while a name may be a module's (inferred) */
-extern sourcePlace contextPlace;	/* 809Ah: the line of contextAt */
+extern char seenOperators;		/* 8092h: OF_ of operatorOfToken */
+extern char unitsFirst;		/* 8094h: while a name may be a module's (inferred) */
+extern sourcePlace lineOfEvaluation;	/* 809Ah: the line of evalAddress */
 extern char usuallyDecimal;		/* 97A4h: a number without a base letter is decimal, not hexadecimal: EXPRASM.H */
 extern char wordsAreNames;		/* 97A3h: an instruction is read; no operators in words, and names are not cut */
 extern char dotWillDo;			/* 97AAh: ovr138: a name may begin with a dot */
@@ -347,7 +347,7 @@ int far pascal assignValueText(address *at, int type, char *text, int registerNu
 int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* 8698h: for the Evaluate dialog: the result as a message */
 extern char resultText[];		/* 869Eh: its text */
-extern char listOfBytes;		/* 8534h: tokens for textToBytes(): a comma only stands between them */
+extern char byteMode;		/* 8534h: tokens for textToBytes(): a comma only stands between them */
 extern char pascalTokens;		/* 4FDCh: ^ begins a control character, as in ^A (PASPARSE.C) */
 extern unsigned char integerFormat;	/* 2D44h: how whole numbers are shown, by default 0, 1 or 2 */
 #define SHOW_HEX	0x80		/* the same for one value */

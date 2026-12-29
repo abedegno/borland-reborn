@@ -39,7 +39,7 @@ void far pascal toScreen(int far *cells, rectangle *r)
 	for (row = r->top; r->bottom >= row; row++, cells += width) {
 		asm mov	cx, width
 		asm cld
-		asm cmp	DGROUP:waitForRetrace, 0
+		asm cmp	DGROUP:waitRetrace, 0
 		asm je	fast
 		asm push	ds
 		asm lds	si, cells
@@ -101,7 +101,7 @@ void far pascal fromScreen(int far *cells, rectangle *r)
 	for (row = r->top; r->bottom >= row; row++) {
 		asm mov	cx, width
 		asm cld
-		asm cmp	DGROUP:waitForRetrace, 0
+		asm cmp	DGROUP:waitRetrace, 0
 		asm je	fast
 		asm push	ds
 		asm mov	ds, segment

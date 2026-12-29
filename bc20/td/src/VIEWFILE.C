@@ -120,7 +120,7 @@ static void near pascal showCursorPlace(register window *w, register fileView *v
 		at.column += ARROW_COLUMNS;
 		showLineNumber(w, v, cursorLine(v));
 	}
-	if (w == currentWindow) {
+	if (w == frontWindow) {
 		if (menusOpen <= 1)
 			showCursor();
 		placeCursor(&at);
@@ -226,7 +226,7 @@ void far pascal showView(register window *w, register fileView *v, int what)
 				showMark(w, v, height);
 			showCursorPlace(w, v);
 			showLines(w);
-			if (w == currentWindow)
+			if (w == frontWindow)
 				markLine(w, PM_SHOW);
 			break;
 		case PS_ENTER:

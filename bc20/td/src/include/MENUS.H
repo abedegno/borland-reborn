@@ -46,7 +46,7 @@ void far pascal setState(char state);	/* seg009_036E: at the right of the menu l
 #define STATE_READY_TASKS 12		/* "READY...": ready, while tasks run in the background */
 
 void far drawState(void);		/* seg009_0391 */
-extern char statusShows;
+extern char messageShown;
 
 /* ---- colours. The menus, the hints and the state have the seventh set, which has fields of its own */
 #define MENU_COLOURS		colourSets[6]

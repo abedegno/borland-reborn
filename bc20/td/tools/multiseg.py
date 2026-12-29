@@ -46,7 +46,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             if not quiet or not ok: print(l)
         if not ok: return None
     d=open(cfg.obj(stem),'rb').read(); o=fixups(d); _,segs,data,mask,_=module_masked(d)
-    codes=[i+1 for i,s in enumerate(segs) if s[1]=='CODE']
+    codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
     T=dict(zip(codes,[source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for t in targets]))
     pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)

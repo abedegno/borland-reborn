@@ -328,10 +328,10 @@ again:
 			if (b.mark != 'M' && b.mark != 'Z')
 				return;
 			if (b.owner) {
-				if (b.owner == ownPsp)
+				if (b.owner == ourPsp)
 					afterOurs = 1;
 				else if (afterOurs || monitorRuns) {
-					if (b.owner == programPsp || b.owner == currentPsp) {
+					if (b.owner == programPsp || b.owner == pspNow) {
 						if (freemem(segment + 1) == -1)
 							return;
 						readBlockHead(&b, segment = first);

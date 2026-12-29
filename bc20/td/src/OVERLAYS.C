@@ -32,7 +32,7 @@ int far pascal inStub(register unsigned segment)
 {
 	address at;
 
-	if (programOverlaid && segment < 0xA000 && segment >= programPsp) {
+	if (withOverlays && segment < 0xA000 && segment >= programPsp) {
 		at.segment = segment;
 		at.offset = 0;
 		if (readWord(&at) == overlayInstruction)
@@ -80,7 +80,7 @@ int far pascal compareInOverlayCode(register address *at, segmentRecord far *s)
 /* from the segment that an overlay is in to its stub; the others are left as they are */
 void far pascal codeToStubSegment(register address *at)
 {
-	if (programOverlaid == 0)
+	if (withOverlays == 0)
 		return;
 	if (backLink != NO_BACK_LINK) {
 		address link;
@@ -128,7 +128,7 @@ void far pascal codeToStubSegment(register address *at)
 	} else {
 		segmentRecord far *s;
 
-		s = findFirst(at, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
+		s = findFirst(at, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 			(comparison)compareInOverlayCode);
 		if (s) {
 			lastLoadedSegment = at->segment;
@@ -154,14 +154,14 @@ void far pascal toStubAddress(register address *at)
 /* HOOK is the address of the overlay manager's pointer for debuggers */
 static void near pascal hookManager(register address *hook)
 {
-	programOverlaid = 1;
-	target->hookOverlays(debugInfo.hook = *(void far **)hook);
+	withOverlays = 1;
+	target->hookOverlays(headerOfSymbols.hook = *(void far **)hook);
 }
 
 /* target->hookOverlays for a program here */
 void far pascal plantHookHere(void far *hook)
 {
-	*(void far * far *)debugInfo.hook = overlayHook;
+	*(void far * far *)headerOfSymbols.hook = overlayHook;
 }
 
 /* find out from the names of a new program whether it has overlays, and where its data is */
@@ -171,15 +171,15 @@ void far lookForOverlayNames(void)
 
 	if (symbolTable->units) {
 		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE) {
-			programData = at.segment;
-			if (debugInfo.flags & DF_OVERLAYS)
+			staticsOfProgram = at.segment;
+			if (headerOfSymbols.flags & DF_OVERLAYS)
 				hookManager(&at);
 		} else if (lookInSystemName(&at, "INOUTRES") != UNKNOWN_TYPE)
-			programData = at.segment;
+			staticsOfProgram = at.segment;
 		return;
 	}
-	if (debugMore.classes && findGlobalSymbolNamed(&at, "__psp", 0) != UNKNOWN_TYPE)
-		programData = at.segment;
+	if (debugExtra.classes && findGlobalSymbolNamed(&at, "__psp", 0) != UNKNOWN_TYPE)
+		staticsOfProgram = at.segment;
 	if (findGlobalSymbolNamed(&at, inCase("__ovrHook__", "__ovrhook__"), 0) != UNKNOWN_TYPE) {
 		hookManager(&at);
 		if (findGlobalSymbolNamed(&at, inCase("__ovrTrap__", "__ovrtrap__"), 0) != UNKNOWN_TYPE)

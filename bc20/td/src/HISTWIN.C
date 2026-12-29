@@ -123,7 +123,7 @@ int far restoreKeystroke(register window *w)
 				redrawCpu();
 				changedKind(W_EVERY);
 				forgetSourceFile();
-				reloadStage = 2;
+				reloadingPart = 2;
 				runToStart();
 			} else {
 				recordAgain();
@@ -145,7 +145,7 @@ int far reverseExecute(register window *w)
 			undoInstruction();
 		programAt = programCounter;
 		codeToStubSegment(&programAt);
-		placeOf(&programAt, &currentPlace);
+		placeOf(&programAt, &programPlace);
 		showWhereStopped();
 	}
 	return 1;

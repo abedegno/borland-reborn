@@ -2,7 +2,7 @@
 /* tprof: ovr102 */
 /* opts: -mm -O -d -Y -Z */
 /* DISKTAB.C: large tables of the symbol table that stay in the file, for want of memory. Blocks of the file are kept
-   in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in recordBuffer,
+   in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in pageBuffer,
    which the next call overwrites. saveMark() notes which record that was and restoreRecord() reads it again */
 #include <dos.h>
 #include "SYMBOLS.H"
@@ -32,9 +32,9 @@ extern int tableFile;
 extern union {
 	symbol symbol;
 	char name[LONGEST_SYMBOL];
-} recordBuffer;
-extern request lastRequest;
-extern mark *marks;
+} pageBuffer;
+extern request lastQuery;
+extern mark *savedMarks;
 extern long tableStart;			/* where the tables begin in the file */
 
 static void near pascal moveToFront(block far *b)
@@ -116,26 +116,26 @@ void near pascal readBytes(int file, long position, char *to, register int size)
 /* the record of TABLE that is at POSITION in the tables */
 void far * far pascal diskRecord(long position, register int size, register int table)
 {
-	lastRequest.position = position;
-	lastRequest.size = size;
-	lastRequest.table = table;
+	lastQuery.position = position;
+	lastQuery.size = size;
+	lastQuery.table = table;
 	if (table == T_NAMES)
 		size = 128;
 	else if (table == T_TYPES)
 		size = 16;
 	else if (table == T_LINES)
 		size *= 16;
-	readBytes(tableFile, position + tableStart, (char *)&recordBuffer, size);
+	readBytes(tableFile, position + tableStart, (char *)&pageBuffer, size);
 	if (table == T_SYMBOLS) {
-		if (classOf(&recordBuffer.symbol) == SC_STATIC)
-			recordBuffer.symbol.segment = recordBuffer.symbol.segment + loadSegment;
+		if (classOf(&pageBuffer.symbol) == SC_STATIC)
+			pageBuffer.symbol.segment = pageBuffer.symbol.segment + loadSegment;
 	} else if (table == T_NAMES) {
 		if (nameCase == CASE_SMALL)
-			lowerCase(recordBuffer.name);
+			lowerCase(pageBuffer.name);
 		else if (nameCase == CASE_CAPITALS)
-			toCapitals(recordBuffer.name);
+			toCapitals(pageBuffer.name);
 	}
-	return &recordBuffer;
+	return &pageBuffer;
 }
 
 static int near pascal readTable(register int file, long position, long size, char far *to)
@@ -150,10 +150,10 @@ int far openTables(register int file, unsigned long nameOffsets, unsigned long e
 {
 	int done = 0;
 
-	while (marks) {
-		mark *m = marks;
+	while (savedMarks) {
+		mark *m = savedMarks;
 
-		marks = marks->next;
+		savedMarks = savedMarks->next;
 		dispose(m);
 	}
 	loadSegment = 0;
@@ -190,7 +190,7 @@ int far openTables(register int file, unsigned long nameOffsets, unsigned long e
 						t.moduleClasses = t.moduleClasses - moved;
 						t.data = t.data - moved;
 						t.coverage = t.coverage - moved;
-						moved += debugInfo.nameBytes + debugMore.coverageOffsets * 2;
+						moved += headerOfSymbols.nameBytes + debugExtra.coverageOffsets * 2;
 						t.nameOffsets = t.nameOffsets - moved;
 						t.globalsByName = t.globalsByName - moved;
 						t.sortedNames = t.sortedNames - moved;
@@ -205,11 +205,11 @@ int far openTables(register int file, unsigned long nameOffsets, unsigned long e
 	return done;
 }
 
-/* the number of the record that recordBuffer has, when it is of TABLE; otherwise 0. START is where the table begins */
+/* the number of the record that pageBuffer has, when it is of TABLE; otherwise 0. START is where the table begins */
 int far pascal numberInFile(register int table, long start, register int size)
 {
-	if (table == lastRequest.table && table != T_NAMES)
-		return (unsigned long)(lastRequest.position - start) / size + 1;
+	if (table == lastQuery.table && table != T_NAMES)
+		return (unsigned long)(lastQuery.position - start) / size + 1;
 	return 0;
 }
 
@@ -218,9 +218,9 @@ int far saveMark(void)
 	register mark *m;
 
 	if ((m = newBlock(sizeof(mark))) != 0) {
-		m->request = lastRequest;
-		m->next = marks;
-		marks = m;
+		m->request = lastQuery;
+		m->next = savedMarks;
+		savedMarks = m;
 	}
 	return (int)m;
 }
@@ -231,13 +231,13 @@ void far pascal restoreRecord(int mark)
 	register int found = 0;
 	register struct mark *m;
 
-	while (marks && !found) {
-		m = marks;
-		if (mark == (int)marks) {
-			diskRecord(marks->request.position, marks->request.size, marks->request.table);
+	while (savedMarks && !found) {
+		m = savedMarks;
+		if (mark == (int)savedMarks) {
+			diskRecord(savedMarks->request.position, savedMarks->request.size, savedMarks->request.table);
 			found = 1;
 		}
-		marks = marks->next;
+		savedMarks = savedMarks->next;
 		dispose(m);
 	}
 }
@@ -248,11 +248,11 @@ void far pascal forgetMark(int mark)
 	register int found = 0;
 	register struct mark *m;
 
-	while (marks && !found) {
-		m = marks;
-		if (mark == (int)marks)
+	while (savedMarks && !found) {
+		m = savedMarks;
+		if (mark == (int)savedMarks)
 			found = 1;
-		marks = marks->next;
+		savedMarks = savedMarks->next;
 		dispose(m);
 	}
 }

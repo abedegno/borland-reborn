@@ -62,7 +62,7 @@ static void near openPopupNow(void)
 {
 	register window *w;
 
-	if ((w = currentWindow) != 0 && !(w->flags & WF_ICON))
+	if ((w = frontWindow) != 0 && !(w->flags & WF_ICON))
 		runLocalMenu();
 	else
 		shortBeep();
@@ -88,10 +88,10 @@ static int near pascal isCtrlLetter(register int key)
 #define EDGE		2
 static int near pascal isOnEdge(register mouseEvent *e)
 {
-	if (currentWindow && !(currentWindow->flags & WF_ICON)
-	&& (currentWindow->kind == W_MODULE || currentWindow->kind == W_CPU && currentWindow->pane == 1)
-	&& isInside(&currentWindow->inside, &e->at))
-		return e->at.column - currentWindow->inside.left < EDGE;
+	if (frontWindow && !(frontWindow->flags & WF_ICON)
+	&& (frontWindow->kind == W_MODULE || frontWindow->kind == W_CPU && frontWindow->pane == 1)
+	&& isInside(&frontWindow->inside, &e->at))
+		return e->at.column - frontWindow->inside.left < EDGE;
 	return 0;
 }
 
@@ -147,14 +147,14 @@ void far mainLoop(void)
 			if (menuPressed())
 				openMainMenu();
 			else if (paneMenuAsked()) {
-				if (currentWindow)
+				if (frontWindow)
 					runLocalMenu();
 				else
 					shortBeep();
 			} else if (hotKey)
 				doHotKey(0);
 		}
-		if (!currentWindow && !menuIsWanted()) {
+		if (!frontWindow && !menuIsWanted()) {
 			helpNumber = HELP_NO_WINDOW;
 			hideCursor();
 			openBar = 1;
@@ -185,7 +185,7 @@ void far mainLoop(void)
 						waitForRelease();
 					continue;
 				}
-				if ((w = windowAtPlace(&e->at)) != 0 && w == currentWindow) {
+				if ((w = windowAtPlace(&e->at)) != 0 && w == frontWindow) {
 					if (isPress(e)) {
 						rectangle vertical, horizontal;
 
@@ -225,7 +225,7 @@ void far mainLoop(void)
 							if (changed & ~ME_MOVED) {
 								at = e->at;
 								if (onEdge)
-									at.column = currentWindow->inside.left + EDGE;
+									at.column = frontWindow->inside.left + EDGE;
 								clickPlace(&at);
 							} else if ((changed & ME_MOVED) && e->buttons)
 								keyToWindow(line + K_MOUSE);
@@ -268,7 +268,7 @@ void far mainLoop(void)
 								if (isRelease(e)) {
 									leaveTiling(w);
 									closeCurrent();
-									if (!currentWindow)
+									if (!frontWindow)
 										hideCursor();
 								}
 								continue;
@@ -291,19 +291,19 @@ void far mainLoop(void)
 						moveOrResize(DRAGS_SIZE);
 				}
 			}
-			if (!currentWindow || (currentWindow->flags & WF_ICON))
+			if (!frontWindow || (frontWindow->flags & WF_ICON))
 				helpNumber = HELP_NO_WINDOW;
 			else
-				helpNumber = PANE(currentWindow)->type.help;
+				helpNumber = PANE(frontWindow)->type.help;
 		}
-		if (!currentWindow) {
+		if (!frontWindow) {
 			hideCursor();
 			if ((key = readKey()) == K_MENU)
 				continue;
 			errorBeep();
 			continue;
 		}
-		current = currentWindow;
+		current = frontWindow;
 		helpNumber = PANE(current)->type.help;
 		local = !(current->flags & WF_ICON) ? (menu *)PANE(current)->type.localMenu : 0;
 		if (moveFreely(key)) {

@@ -90,8 +90,8 @@ int far showLocalsOfCall(register window *w)
 	activation *call;
 
 	if (callInStack(w, &call) && openVariableWindow(0)) {
-		showLocalsAt(currentWindow, &call->at, call->bp, 1);
-		changeOfKind(currentWindow, W_VARIABLES);
+		showLocalsAt(frontWindow, &call->at, call->bp, 1);
+		changeOfKind(frontWindow, W_VARIABLES);
 		return 1;
 	}
 	return 0;

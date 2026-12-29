@@ -1,16 +1,18 @@
 """Compile every source, and require that its whole segment equals Turbo Debugger's (or Turbo Profiler's), that every address and datum in it
 is the right one, and that a name has the same address in all of them.
 
-    ../../.venv/bin/python tools/check.py [--tprof] [-q] [--update] [src/FILE.C ...]
+    ../../.venv/bin/python tools/check.py [--tprof] [-q] [-j N] [--update] [src/FILE.C ...]
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
 the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
-segment; a source for several segments (`also target:`) or with data in its code segment (`-zT`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree.
+segment; a source for several segments (`also target:`) or with data in its code segment (`-zT`) by multiseg.py. -q shows only the totals. The files are shared out to N
+processes, by default 7; with --update there is only one. Exit status 0 when all agree.
 
 --tprof checks against TPROF.EXE the sources that have a line `tprof:` with its segments there. They are compiled with
 PROFILER defined, all C files are checked by multiseg.py, and the tables are those of ../tprof: symbols.tsv, dgroup.tsv,
 matched.txt."""
-import contextlib, glob, io, os, re, subprocess, sys
+import contextlib, io, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets
 
@@ -23,8 +25,33 @@ def tool(name, *args):
     return r.stdout + r.stderr
 
 
+TOTAL = re.compile(r'(\d+) of (\d+) sources equal: (\d+) functions in C, (\d+) bytes(?:; DIFFERENT: (.*))?$')
+
+
+def shared(sources, program, jobs, quiet):
+    """check the sources in several processes: (the equal ones, their bytes, functions in C, the others)"""
+    # the largest first, and in turn, so that all processes end at about the same time
+    order = sorted(sources, key=lambda f: -os.path.getsize(os.path.join(R, f)))
+    me = [sys.executable, os.path.abspath(__file__), '-j', '1'] + ['--tprof'] * (program is not image.PROGRAMS['td']) + ['-q'] * quiet
+    one = lambda k: subprocess.run(me + [os.path.join(R, f) for f in order[k::jobs]], capture_output=True, text=True)
+    size, funcs, bad, lines = 0, 0, [], []
+    with ThreadPoolExecutor(jobs) as pool:
+        for k, r in enumerate(pool.map(one, range(jobs))):
+            out = r.stdout.splitlines(); m = TOTAL.match(out[-1]) if out else None
+            if not m:                       # it did not come to its end
+                sys.exit(r.stdout + r.stderr)
+            funcs += int(m.group(3)); size += int(m.group(4)); bad += (m.group(5) or '').split(); lines += out[:-1]
+    head = [i for i, l in enumerate(lines) if l[:1] != ' ']             # keep the lines about one source together
+    for i, j in sorted(zip(head, head[1:] + [len(lines)]), key=lambda x: lines[x[0]]):
+        print('\n'.join(lines[i:j]))
+    return [f for f in sources if f not in bad], size, funcs, bad
+
+
 def main(a):
-    a = list(a); program = image.choose(a); td = program is image.PROGRAMS['td']
+    a = list(a); jobs = 7
+    if '-j' in a:
+        i = a.index('-j'); jobs = int(a[i + 1]); del a[i:i + 2]
+    program = image.choose(a); td = program is image.PROGRAMS['td']
     quiet, update = '-q' in a, '--update' in a
     some = [x for x in a if x[0] != '-']
     if set(a) - set(some) - {'-q', '--update'}:
@@ -34,7 +61,10 @@ def main(a):
     im = image.Image(program)
     sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in targets.sources(program))
     good, size, funcs, bad = [], 0, 0, []
-    for f in sources:
+    todo = sources
+    if jobs > 1 and not update and len(sources) > jobs:
+        todo, (good, size, funcs, bad) = [], shared(sources, program, jobs, quiet)
+    for f in todo:
         if not td and not targets.segments(os.path.join(R, f), program):
             bad.append(f); print('%s has no line `%s:`' % (f, program.keyword)); continue
         if f.upper().endswith('.ASM'):

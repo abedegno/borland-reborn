@@ -68,7 +68,7 @@ int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
 void far closeDriver(void);
 int far hardwareCounts(void);			/* the driver looks at passCount */
-extern unsigned char hardwareNumber;	/* 86FBh: which hardware breakpoint, HARDWARE_ */
+extern unsigned char hardwareIndex;	/* 86FBh: which hardware breakpoint, HARDWARE_ */
 #define HARDWARE_KEY	0xFF		/* none: the button of the hardware debugger */
 #define HARDWARE_STUCK	0xFE
 

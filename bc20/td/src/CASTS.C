@@ -33,7 +33,7 @@ static int near pascal areRelated(register int a, register int b)
 
 	if (isOrdinaryKindPointer(a) && isOrdinaryKindPointer(b) && typeKind(classA = typeNumbered(a)->to) == TID_CLASS
 	    && typeKind(classB = typeNumbered(b)->to) == TID_CLASS) {
-		if (debugInfo.flags & DF_CPP || isParentType(classA, classB))
+		if (headerOfSymbols.flags & DF_CPP || isParentType(classA, classB))
 			return 1;
 		noteMistakeOnce(ERROR_CAST);
 	}
@@ -57,8 +57,8 @@ void far pascal castValue(char number)
 	int changed;			/* it is not what the program has in memory any more */
 	char kind;
 
-	to = &nodes[number];
-	p = &nodes[to->right];
+	to = &nodeList[number];
+	p = &nodeList[to->right];
 	class = getClassKind(to->type);
 	size = typeSize(to->type);
 	oldClass = getClassKind(p->type);
@@ -108,7 +108,7 @@ void far pascal castValue(char number)
 		segment = pointerSegmentOfType(p->type);
 		if (segment != -1)
 			p->v.i[1] = segment;
-		if (debugMore.classes && debugInfo.flags & DF_CPP && areRelated(to->type, p->type)) {
+		if (debugExtra.classes && headerOfSymbols.flags & DF_CPP && areRelated(to->type, p->type)) {
 			p->v.i[0] += pointedOffset(to->type, p->type, &p->v.at);
 			changed = 1;
 		}
@@ -142,7 +142,7 @@ done:
 int far pascal castOffset(int to, register int from, register int *offset)
 {
 	expressionError = NO_ERROR;
-	if (debugInfo.flags & DF_CPP && areRelated(to, from))
+	if (headerOfSymbols.flags & DF_CPP && areRelated(to, from))
 		*offset = pointedOffset(to, from, 0);
 	else {
 		*offset = 0;
@@ -163,8 +163,8 @@ void far pascal addFrame(register node *p)
 				noteMistakeOnce(ERROR_NO_FRAME);
 		} else {
 			if (p->scope == -1)
-				frameBase = programBp;
-			else if (p->scope != frameScope) {
+				frameAddress = programBp;
+			else if (p->scope != localsOfFrame) {
 				register int isCurrent = 0;
 
 				if (staleStack && !(isCurrent = inCurrentScope(p->scope))) {
@@ -173,11 +173,11 @@ void far pascal addFrame(register node *p)
 					else
 						noteMistakeOnce(ERROR_NO_MEMORY);
 				}
-				frameScope = p->scope;
-				frameBase = isCurrent ? frameNow(&programAt) : frameForScope(frameScope);
+				localsOfFrame = p->scope;
+				frameAddress = isCurrent ? frameNow(&programAt) : frameForScope(localsOfFrame);
 			}
-			if (frameBase)
-				p->at.offset += frameBase;
+			if (frameAddress)
+				p->at.offset += frameAddress;
 			else
 				noteMistakeOnce(ERROR_NO_FRAME);
 		}

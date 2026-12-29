@@ -67,8 +67,8 @@ int far inspectReturnValue(void)
 				return inspectObjectSymbol(foundSymbol);
 			type = foundSymbol->type;
 			at.offset += last;
-			if (placeOf(&at, &p) && p.module == currentPlace.module && p.file == currentPlace.file
-			    && (p.line == currentPlace.line || p.line == -currentPlace.line)) {
+			if (placeOf(&at, &p) && p.module == programPlace.module && p.file == programPlace.file
+			    && (p.line == programPlace.line || p.line == -programPlace.line)) {
 				t = typeNumbered(type);
 				if (functionResultValue(returnValue, t->to)) {
 					at.offset = (unsigned)returnValue;
@@ -112,7 +112,7 @@ static int near pascal classInScope(char *name, register address *at, int class)
 		return type;
 	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
 		return type;
-	if (currentModule && (type = symbolNamedInModule(&place, name, currentModule, class, 0)) != UNKNOWN_TYPE)
+	if (chosenModule && (type = symbolNamedInModule(&place, name, chosenModule, class, 0)) != UNKNOWN_TYPE)
 		return type;
 	return 0;
 }
@@ -132,9 +132,9 @@ typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList()
 /* the name of the Nth match, for the list to choose from */
 char * far matchName(register int n)
 {
-	n = (int)listItem(matches, n);
-	nameText(symbolEntryAt(n)->name, nameBuffer);
-	readableName(nameBuffer, scratch, NAME_SIZE, 0, 0, 1);
+	n = (int)listItem(matchingNames, n);
+	nameText(symbolEntryAt(n)->name, spelledName);
+	readableName(spelledName, scratch, NAME_SIZE, 0, 0, 1);
 	return scratch;
 }
 
@@ -144,12 +144,12 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 	register int number = 0;
 	register int type = UNKNOWN_TYPE;
 
-	if (listCount(matches) == 1)
-		number = (int)listItem(matches, 1);
+	if (listCount(matchingNames) == 1)
+		number = (int)listItem(matchingNames, 1);
 	else if (expressionError != ERROR_SILENT) {
-		if (mayAsk && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
-			hasAsked = 1;
-			number = (int)listItem(matches, number);
+		if (mayQuestion && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
+			askedOnce = 1;
+			number = (int)listItem(matchingNames, number);
 		} else
 			twoSymbolsFit();
 	}
@@ -206,7 +206,7 @@ int far pascal typeOfObject(register address *at, int number)
 
 	if (number)
 		for (s = scopeRecordAt(number); !isNotFunction(s); s = scopeRecordAt(number = s->parent)) {
-			if (s->function || !s->parent && debugInfo.flags & DF_CPP) {
+			if (s->function || !s->parent && headerOfSymbols.flags & DF_CPP) {
 				page = holdPageOrMark();
 				if (!s->function)
 					function = globalSymbolAtAddress(at);

@@ -38,8 +38,8 @@ static void near pascal keepMemory(register char code, register int paragraphs)
 void far dropProgram(void)
 {
 	if (isResident) {
-		if (wordAt(currentPsp, 0x16) != currentPsp && currentPsp != programPsp)
-			residentPsp = currentPsp;
+		if (wordAt(pspNow, 0x16) != pspNow && pspNow != programPsp)
+			residentPsp = pspNow;
 	} else if (programIsResident)
 		(*target->endProgram)();
 }
@@ -83,8 +83,8 @@ void far leave(void)
 		cleanUp();
 		__OvrExit();
 		if (residentPsp) {
-			freemem(*(unsigned far *)MK_FP(ownPsp, 0x2C));		/* its environment */
-			freemem(ownPsp);
+			freemem(*(unsigned far *)MK_FP(ourPsp, 0x2C));		/* its environment */
+			freemem(ourPsp);
 			setPsp(residentPsp);
 		}
 		quit(0);

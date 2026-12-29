@@ -22,7 +22,7 @@
 
 #define COLOUR_SELECT	0x20		/* in the CGA's palette register: the colours of mode 4 */
 
-extern videoState *lastVideo;		/* 9560h: nothing sets it */
+extern videoState *videoNow;		/* 9560h: nothing sets it */
 
 /* shows the page of V, with its cursor */
 static void near pascal restorePage(register videoState *v)
@@ -158,11 +158,11 @@ void far keepEgaPalette(void)
 	}
 	for (n = 0, p = (*biosSaveTable)->palette; n < PALETTE; n++)
 		*p++ = 0;
-	readVideo(&program);
-	program.realMode |= NO_CLEAR;
-	changeMode(&program, &program);
-	restorePage(&program);
-	readVideo(&program);
+	readVideo(&screenOfProgram);
+	screenOfProgram.realMode |= NO_CLEAR;
+	changeMode(&screenOfProgram, &screenOfProgram);
+	restorePage(&screenOfProgram);
+	readVideo(&screenOfProgram);
 	for (n = 0, p = (*biosSaveTable)->palette; n < PALETTE; n++)
 		if (*p++)
 			break;
@@ -175,12 +175,12 @@ void far keepEgaPalette(void)
 /* a graphics mode of the program overwrites the font of the text modes */
 static void near keepFont(void)
 {
-	_CL = program.mode;
-	_CH = program.egaInfo;
-	_DX = program.adapter;
+	_CL = screenOfProgram.mode;
+	_CH = screenOfProgram.egaInfo;
+	_DX = screenOfProgram.adapter;
 	if (keepsFont && _CL >= 13 && _DX & VA_NEWER) {
 		if (_DX & VA_EGA && (_CH & EGA_MEMORY) == 0 && _CL >= 15)
-			planeState = planeState | PS_ODD_EVEN | 1;
+			egaPlanes = egaPlanes | PS_ODD_EVEN | 1;
 		savePlane();
 	}
 }
@@ -191,7 +191,7 @@ static void near keepColours(void)
 {
 	register int adapter;
 
-	adapter = coloursKept & program.adapter;
+	adapter = coloursKept & screenOfProgram.adapter;
 	if (adapter & VA_CGA)
 		kept->cga.program = biosData[BD_PALETTE];
 	else if (adapter & VA_MCGA)
@@ -248,21 +248,21 @@ void far pascal videoToOwn(register int save)
 {
 	int same;
 
-	planeState = planeState & 0xF8;
+	egaPlanes = egaPlanes & 0xF8;
 	same = sameAdapter();
 	if (save)
-		readVideo(&program);
-	waitForRetrace = !allowSnow && own.snow;
+		readVideo(&screenOfProgram);
+	waitRetrace = !allowSnow && ourScreen.snow;
 	if (same || sameAdapter()) {
 		keepColours();
 		keepFont();
-		switchVideo(save ? &program : 0, &own);
-		usePage(&own);
+		switchVideo(save ? &screenOfProgram : 0, &ourScreen);
+		usePage(&ourScreen);
 		saveProgramScreen();
-		toScreen(own.cells, &ownScreen);
+		toScreen(ourScreen.cells, &ownScreen);
 		setOwnColours();
 	} else
-		restoreVideo(&own);
+		restoreVideo(&ourScreen);
 }
 
 static void near setProgramColours(void)
@@ -270,7 +270,7 @@ static void near setProgramColours(void)
 	register int adapter;
 	char far *p;
 
-	adapter = coloursKept & program.adapter;
+	adapter = coloursKept & screenOfProgram.adapter;
 	if (adapter & VA_CGA) {
 		_DL = kept->cga.program;		/* bug: as in setOwnColours() */
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
@@ -303,18 +303,18 @@ void far videoToProgram(void)
 {
 	register int isOwn;
 
-	isOwn = lastVideo == &own;
+	isOwn = videoNow == &ourScreen;
 	if (isOwn)
-		readVideo(&own);
-	waitForRetrace = !allowSnow && program.snow;
+		readVideo(&ourScreen);
+	waitRetrace = !allowSnow && screenOfProgram.snow;
 	if (sameAdapter()) {
-		toScreen(program.cells, &ownScreen);
-		switchVideo(isOwn ? &own : 0, &program);
-		if (planeState & PS_FONT_SAVED)
+		toScreen(screenOfProgram.cells, &ownScreen);
+		switchVideo(isOwn ? &ourScreen : 0, &screenOfProgram);
+		if (egaPlanes & PS_FONT_SAVED)
 			restorePlane();
 		setProgramColours();
 	} else
-		restoreVideo(&program);
+		restoreVideo(&screenOfProgram);
 }
 
 /* an empty screen in the present mode. For the shell it is enough to clear the page */
@@ -337,7 +337,7 @@ void far clearOnShell(void)
 
 int far sameAdapter(void)
 {
-	return own.adapter == program.adapter;
+	return ourScreen.adapter == screenOfProgram.adapter;
 }
 
 /* a new program gets an empty screen in the mode that there was at the start.
@@ -347,12 +347,12 @@ void far resetProgramScreen(void)
 	int far *cells;
 
 	if (!linkOpen && (displayMode == DISPLAY_SWAP || displayMode == DISPLAY_FLIP) && screenSwapping
-	    && program.realMode != program.realMode) {
-		cells = program.cells;
+	    && screenOfProgram.realMode != screenOfProgram.realMode) {
+		cells = screenOfProgram.cells;
 		programShown = 1;
-		program = started;
-		program.cells = cells;
-		fillBuffer(program.cells, &largestScreen, GREY_BLANK);
+		screenOfProgram = firstVideo;
+		screenOfProgram.cells = cells;
+		fillBuffer(screenOfProgram.cells, &largestScreen, GREY_BLANK);
 		showProgramScreen();
 		moveCursor(&origin);
 		saveProgramScreen();

@@ -5,7 +5,7 @@
 #include "MOUSE.H"
 #include "MENUS.H"
 
-extern int *acrossCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
+extern int *rowCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
 extern int *downCells;		/* 9DCAh: and of a vertical one */
 extern int *coveredCells;	/* 9DCCh: what the outline covers */
 
@@ -20,9 +20,9 @@ static void near pascal drawOutline(int width, int height, register place *at)
 	r.right = width + r.right - 2;
 	cellToScreen(CELLOF(colour, topLeftCorner), (place *)&r);
 	r.left++;
-	toScreen(acrossCells, &r);
+	toScreen(rowCells, &r);
 	r.bottom = r.top = height + r.top - 1;
-	toScreen(acrossCells, &r);
+	toScreen(rowCells, &r);
 	r.left--;
 	cellToScreen(CELLOF(colour, bottomLeftCorner), (place *)&r);
 	FIRST(&r) = LAST(&r) = WHOLE(*at);
@@ -59,16 +59,16 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 	if (shadowed)
 		LAST(&area) -= 0x102;
 	coveredCells = newZeroed((widthOf(&area) + heightOf(&area)) * 2 * sizeof(int));
-	acrossCells = newZeroed(area.right * sizeof(int));
+	rowCells = newZeroed(area.right * sizeof(int));
 	downCells = newZeroed(area.bottom * sizeof(int));
-	if (downCells == 0 || acrossCells == 0 || coveredCells == 0) {
-		dispose(acrossCells);
+	if (downCells == 0 || rowCells == 0 || coveredCells == 0) {
+		dispose(rowCells);
 		dispose(downCells);
 		dispose(coveredCells);
 		outOfMemory();
 		return 0;
 	}
-	fillWords(acrossCells, CELLOF(colour, horizontalLine), area.right);
+	fillWords(rowCells, CELLOF(colour, horizontalLine), area.right);
 	fillWords(downCells, CELLOF(colour, verticalLine), area.bottom);
 	corner = (place *)&frame->right;
 	FIRST(&area) = FIRST(frame) + WHOLE(*least);
@@ -158,7 +158,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 		case K_ESC:
 		case K_ENTER:
 		case K_MENU:
-			dispose(acrossCells);
+			dispose(rowCells);
 			dispose(downCells);
 			dispose(coveredCells);
 			setHints(hints);

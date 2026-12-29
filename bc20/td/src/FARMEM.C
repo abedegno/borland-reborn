@@ -192,10 +192,10 @@ static int near pascal readFar(int file, void far *to, unsigned n)
 		lds	dx, to
 		int	21h
 		pop	ds
-		jc	failed
+		jc	badName
 	}
 	return _AX;
-failed:
+badName:
 	return -1;
 }
 
@@ -224,10 +224,10 @@ static int near pascal writeFar(int file, void far *from, unsigned n)
 		lds	dx, from
 		int	21h
 		pop	ds
-		jc	failed
+		jc	badName
 	}
 	return _AX;
-failed:
+badName:
 	return -1;
 }
 

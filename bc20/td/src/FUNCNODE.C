@@ -27,14 +27,14 @@ void far pascal chooseOperator(char number)
 {
 	register node *p, *values;
 
-	p = &nodes[number];
-	values = &nodes[p->right];
-	if (nodeTrueHere(&nodes[p->left])) {
+	p = &nodeList[number];
+	values = &nodeList[p->right];
+	if (nodeTrueHere(&nodeList[p->left])) {
 		evaluateNode(values->left);
-		*p = nodes[values->left];
+		*p = nodeList[values->left];
 	} else {
 		evaluateNode(values->right);
-		*p = nodes[values->right];
+		*p = nodeList[values->right];
 	}
 }
 
@@ -45,12 +45,12 @@ void far pascal checkRange(char number)
 	register node *p, *q;
 	int type, class;
 
-	p = &nodes[number];
-	q = &nodes[p->right];
+	p = &nodeList[number];
+	q = &nodeList[p->right];
 	evaluateNode(p->right);
 	type = p->scope;
 	if (p->left != NO_NODE)
-		type = nodes[p->left].type;
+		type = nodeList[p->left].type;
 	class = getClassKind(type);
 	switch (p->op) {
 	case OP_SUBTRACT:
@@ -78,7 +78,7 @@ static node * near pascal nextArgument(char forC, register node *p, register nod
 		register node *next;
 
 		for (n = 0; call->right != NO_NODE; n++) {
-			if ((next = &nodes[call->right]) != p)
+			if ((next = &nodeList[call->right]) != p)
 				call = next;
 			else
 				break;
@@ -88,7 +88,7 @@ static node * near pascal nextArgument(char forC, register node *p, register nod
 		if (!p)
 			p = call;
 		if (p->right != NO_NODE)
-			p = &nodes[p->right];
+			p = &nodeList[p->right];
 		else
 			p = 0;
 	}
@@ -115,8 +115,8 @@ void far pascal callNode(char number)
 	register node *p, *q;
 	static char toggle = 0;
 
-	call = &nodes[number];
-	p = &nodes[call->left];
+	call = &nodeList[number];
+	p = &nodeList[call->left];
 	pascalOrder = isPascalType(p->type);
 	n = 0;
 	total = 0;
@@ -138,7 +138,7 @@ void far pascal callNode(char number)
 		return;
 	}
 	if (getClassKind(type.type.to) == TC_STRUCT
-	    || debugInfo.flags & DF_CPP && typeKind(type.type.to) == TID_TO_MEMBER && typeSize(type.type.to) != 2) {
+	    || headerOfSymbols.flags & DF_CPP && typeKind(type.type.to) == TID_TO_MEMBER && typeSize(type.type.to) != 2) {
 		noteMistakeOnce(ERROR_CALL);
 		return;
 	}
@@ -148,14 +148,14 @@ void far pascal callNode(char number)
 		address object;
 		int objectType, fits, class, parameterClass;
 
-		object = thisObject;
-		objectType = thisType;
+		object = currentObject;
+		objectType = currentClass;
 		fits = 0;
 		parameter = argumentType(function, ++n);
 		evaluateNode(p->left);
-		thisObject = object;
-		thisType = objectType;
-		q = &nodes[p->left];
+		currentObject = object;
+		currentClass = objectType;
+		q = &nodeList[p->left];
 		class = getClassKind(q->type);
 		if (class == TC_FUNCTION) {
 			int result;
@@ -226,17 +226,17 @@ void far pascal callNode(char number)
 	}
 	if ((parameter = argumentType(function, ++n)) != -1 && parameter != 0)
 		noteMistakeOnce(ERROR_PARAMETER);
-	if (expressionError == NO_ERROR && isMemberFunction((typeRecord far *)&type) && !(nodes[call->left].flags & NF_STATIC)) {
-		if (thisType == -1)
+	if (expressionError == NO_ERROR && isMemberFunction((typeRecord far *)&type) && !(nodeList[call->left].flags & NF_STATIC)) {
+		if (currentClass == -1)
 			noteMistakeOnce(ERROR_CALL);
 		else {
 			size = programModelType() == 0 ? 2 : 4;
 			if ((total += size) <= MOST_ARGUMENTS) {
 				address object;
 
-				object = thisObject;
-				object.offset += thisOffset;
-				if (pascalOrder && debugInfo.flags & DF_CPP)
+				object = currentObject;
+				object.offset += selfOffset;
+				if (pascalOrder && headerOfSymbols.flags & DF_CPP)
 					movmem(&object, arguments + total, size);
 				else {
 					movmem(arguments, arguments + size, total - size);
@@ -245,7 +245,7 @@ void far pascal callNode(char number)
 				to += size;
 			} else
 				noteMistakeOnce(ERROR_PARAMETER);
-			if (!isParentType(type.type.more[0], thisType))
+			if (!isParentType(type.type.more[0], currentClass))
 				noteMistakeOnce(ERROR_PARAMETER);
 		}
 	}
@@ -254,12 +254,12 @@ void far pascal callNode(char number)
 		address stack, oldPlace;
 
 		q = 0;
-		registers = programRegs;
+		registers = regsOfDebuggee;
 		fpu = savedFpu;
 		oldPlace = programAt;
 		if (isWindows())
 			REG16(esp) -= (toggle = 1 - toggle) != 0 ? 0x80 : 0x100;
-		p = &nodes[nodes[number].left];
+		p = &nodeList[nodeList[number].left];
 		if (typeKind(typeNumbered(p->type)->to) == TID_PSTR) {
 			q = (node *)1;
 			resultAt = ((address *)to)->offset = REG16(esp) - LONGEST_STRING;
@@ -287,7 +287,7 @@ void far pascal callNode(char number)
 			p->at.segment = p->v.i[1];
 		}
 		if (programState != PS_ENDED) {
-			programRegs = registers;
+			regsOfDebuggee = registers;
 			savedFpu = fpu;
 			programAt = oldPlace;
 			programState = state;

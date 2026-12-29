@@ -259,8 +259,8 @@ int far pascal openBreakpointWindow(int n, place *size)
 		} else
 			return 0;
 	} else {
-		drawBreakpoints(currentWindow, PS_LEAVE);
-		selectNumber(currentWindow, n);
+		drawBreakpoints(frontWindow, PS_LEAVE);
+		selectNumber(frontWindow, n);
 	}
 	return 1;
 }
@@ -419,21 +419,21 @@ static void near pascal takeBack(register breakpoint *b)
 void far pascal codeAtHere(register address *to)
 {
 	to->offset = to->segment = 0;
-	if (currentWindow)
-		switch (currentWindow->kind) {
+	if (frontWindow)
+		switch (frontWindow->kind) {
 		case W_CPU:
-			instructionAddress(currentWindow, to);
+			instructionAddress(frontWindow, to);
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:
-			if (!codeAtCursor(currentWindow, to))
+			if (!codeAtCursor(frontWindow, to))
 				to->offset = to->segment = 0;
 			break;
 		case W_VARIABLES:
-			hasFunctionLine(currentWindow, to);
+			hasFunctionLine(frontWindow, to);
 			break;
 		case W_STACK:
-			placeOfCall(currentWindow, to);
+			placeOfCall(frontWindow, to);
 		}
 }
 
@@ -505,7 +505,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 			char *name;
 
 			if (kind == NAME_ANY) {
-				if ((name = symbolNameInModule(currentWindow)) != 0) {
+				if ((name = symbolNameInModule(frontWindow)) != 0) {
 					strcpy(text, name);
 					made = MADE_BY_MODULE;
 					dispose(name);
@@ -665,7 +665,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 		}
 		break;
 	case DE_CLOSED:
-		changeOfKind(currentWindow, W_BREAKPOINTS);
+		changeOfKind(frontWindow, W_BREAKPOINTS);
 	}
 	return 0;
 }
@@ -675,7 +675,7 @@ int far editBreakpointOptions(void)
 	request r;
 	register breakpoint *b;
 
-	if ((b = selectedBreakpoint(currentWindow)) != 0) {
+	if ((b = selectedBreakpoint(frontWindow)) != 0) {
 		r.isNew = 0;
 		r.b = b;
 		return runDialogBox((dialog *)&optionsDialog, (dialogHandler)breakpointAnswer, &r);

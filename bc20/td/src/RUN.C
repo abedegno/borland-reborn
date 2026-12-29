@@ -72,20 +72,20 @@ int intdos(union REGS *in, union REGS *out);
 #define NO_ANIMATION	-1		/* stepDelay */
 
 /* ---- variables of the program that is debugged, or of the way it runs */
-extern address lineAt;			/* 9A36h: where the scan of a line begins */
-extern char gotoPending;		/* 9A26h: gotoAddress has to get the temporary breakpoint again */
-extern long delayStart;			/* 9A2Ah: ticks() when the program stopped */
-extern char scanMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
-extern int lineState;			/* 9B8Eh: the kind of the point that was reached last */
-extern unsigned lineFrom;		/* 9CC0h: offset of the line's first instruction */
-extern address callAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
+extern address currentLineBegin;			/* 9A36h: where the scan of a line begins */
+extern char runToUnfinished;		/* 9A26h: gotoAddress has to get the temporary breakpoint again */
+extern long delayStartTicks;			/* 9A2Ah: ticks() when the program stopped */
+extern char scannedMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
+extern int pointKind;			/* 9B8Eh: the kind of the point that was reached last */
+extern unsigned scanStart;		/* 9CC0h: offset of the line's first instruction */
+extern address callingAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
 extern address gotoAddress;		/* 9CC6h */
-extern int lineLength;			/* 9CCAh */
-extern taskState callState;		/* 9CCCh */
-extern unsigned callSP;			/* 9CE6h: when this is SP again, the function has returned */
-extern char callByte;			/* 9CEDh: what INT 3 has replaced at callAt */
-extern handler emulatorVectors[];	/* 9C90h: the program's */
-extern char animateText[];		/* 99EAh */
+extern int scannedLength;			/* 9CCAh */
+extern taskState jumpBack;		/* 9CCCh */
+extern unsigned stackAfterCall;			/* 9CE6h: when this is SP again, the function has returned */
+extern char hiddenByte;			/* 9CEDh: what INT 3 has replaced at callingAt */
+extern handler vectorsOfEmulator[];	/* 9C90h: the program's */
+extern char tenthsDigits[];		/* 99EAh */
 
 /* ---- data */
 char programIsResident = 0;
@@ -106,7 +106,7 @@ static unsigned char writesMemory[15] = {	/* a bit for each instruction from 88h
 	0x0F, 0, 0, 0x3F, 0x3C, 0, 0, 0xC0
 };
 static char animateDelay = 3;		/* in tenths of a second */
-static char runsOn[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };	/* by runMode: a program loaded anew runs at once */
+static char runsOn[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };	/* by resumeManner: a program loaded anew runs at once */
 
 static int near watchLine(void);
 static void near goOn(void);
@@ -138,12 +138,12 @@ static void near passBreakpoint(void)
 
 static void near setTrap(void)
 {
-	programRegs.flags.trap = 1;
+	regsOfDebuggee.flags.trap = 1;
 }
 
 static void near clearTrap(void)
 {
-	programRegs.flags.trap = 0;
+	regsOfDebuggee.flags.trap = 0;
 }
 
 unsigned far getPsp(void)
@@ -202,7 +202,7 @@ static int near lengthOfCall(register int prefixBytes)
 	at.offset += prefixBytes;
 	if ((c = readByte(&at)) >= 0xA4 && c <= 0xA7 || c >= 0xAA && c <= 0xAF)		/* string instructions */
 		return 1;
-	if (c >= 0xE0 && c <= 0xE2 && runMode != RUN_STEP_SLOWLY)
+	if (c >= 0xE0 && c <= 0xE2 && resumeManner != RUN_STEP_SLOWLY)
 		return 2;
 	if (c == I_CALL)
 		return 3;
@@ -246,7 +246,7 @@ static int near lengthToStepOver(void)
 
 int far runsByLines(void)
 {
-	return runMode >= RUN_TRACE_LINE && runMode <= RUN_CHECK_LINES;
+	return resumeManner >= RUN_TRACE_LINE && resumeManner <= RUN_CHECK_LINES;
 }
 
 /* the library functions of Windows are run as a whole */
@@ -258,16 +258,16 @@ static int near stepOverLibrary(void)
 	if (isWindows()) {
 		c = (unsigned char)readByte(&programCounter);
 		at = programCounter;
-		if ((runMode == RUN_TRACE_SLOWLY || runMode == RUN_CHECK) && (c == I_CALL_FAR || c == I_GROUP)
+		if ((resumeManner == RUN_TRACE_SLOWLY || resumeManner == RUN_CHECK) && (c == I_CALL_FAR || c == I_GROUP)
 		 && isCallTarget(&at) && !isLoadedSegment(at.segment)) {
 			address after;
 			register int length = lengthToStepOver();
 
 			after = programAt;
 			after.offset += length;
-			stopKind = UNTIL_CALL;
+			typeOfStop = UNTIL_CALL;
 			setTemporary(&after);
-			if (!onBreakpoint)
+			if (!onStopPoint)
 				clearTrap();
 			return 1;
 		}
@@ -278,7 +278,7 @@ static int near stepOverLibrary(void)
 /* as if the program had stopped: with a new stack */
 static void far stopHere(void)
 {
-	_SP = ownSP;
+	_SP = savedStackPointer;
 	_BP = 0;
 	programStopped();
 }
@@ -286,14 +286,14 @@ static void far stopHere(void)
 /* the temporary breakpoint still waits for a call or an interrupt to return */
 static int far waitsForReturn(void)
 {
-	return (stopKind == UNTIL_CALL || stopKind == UNTIL_INT) && temporaryBreakpoint()->passCount != 0;
+	return (typeOfStop == UNTIL_CALL || typeOfStop == UNTIL_INT) && temporaryBreakpoint()->passCount != 0;
 }
 
-/* goes on with the program in the way of runMode. An interrupt instruction is not run with the trap flag set, because
+/* goes on with the program in the way of resumeManner. An interrupt instruction is not run with the trap flag set, because
    the processor would clear that: it is imitated, or run as a whole */
 static void near goOn(void)
 {
-	if (runMode == RUN_STEP || runMode == RUN_STEP_SLOWLY && !waitsForReturn()) {
+	if (resumeManner == RUN_STEP || resumeManner == RUN_STEP_SLOWLY && !waitsForReturn()) {
 		register int length = lengthToStepOver();
 
 		if (length) {
@@ -301,16 +301,16 @@ static void near goOn(void)
 
 			after = programAt;
 			after.offset += length;
-			stopKind = UNTIL_CALL;
+			typeOfStop = UNTIL_CALL;
 			setTemporary(&after);
-			if (!onBreakpoint)
+			if (!onStopPoint)
 				clearTrap();
 		} else {
-			onBreakpoint = 0;
+			onStopPoint = 0;
 			setTrap();
 		}
 	}
-	if (programRegs.flags.trap) {
+	if (regsOfDebuggee.flags.trap) {
 		unsigned char c;
 		address at;
 		char isInt, isReturn;
@@ -323,9 +323,9 @@ static void near goOn(void)
 			isReturn = 1;
 			at.segment = programStack;
 			at.offset = REG16(esp) + 2;
-			isInt = (unsigned)readWord(&at) < currentPsp;
+			isInt = (unsigned)readWord(&at) < pspNow;
 		}
-		if (programOverlaid != 0 && readWord(&programCounter) == overlayInstruction) {
+		if (withOverlays != 0 && readWord(&programCounter) == overlayInstruction) {
 			if (historyExists != 0)
 				clearHistory(0);
 			clearTrap();
@@ -352,8 +352,8 @@ static void near goOn(void)
 			}
 			/* bug: no number is both below 34h and above 3Dh: with a breakpoint here an interrupt is never
 			   imitated (read) */
-			if (!isWindows() && (runMode == RUN_INTO_INTS
-			 || onBreakpoint != 0 && number < EMULATOR_FIRST && number > EMULATOR_LAST)) {
+			if (!isWindows() && (resumeManner == RUN_INTO_INTS
+			 || onStopPoint != 0 && number < EMULATOR_FIRST && number > EMULATOR_LAST)) {
 				address here;
 
 				here = programCounter;
@@ -373,17 +373,17 @@ static void near goOn(void)
 					readBlock(&programCounter, &vector, 4);
 				} else
 					*(handler *)&programCounter = programVector(number);
-				programRegs.flags.interrupts = 0;
+				regsOfDebuggee.flags.interrupts = 0;
 				programState = PS_STEP;
 				stopHere();
 			} else {
-				onBreakpoint = 0;
-				if (stopKind == UNTIL_ADDRESS && temporaryBreakpoint()->passCount != 0)
-					gotoPending = 1;
+				onStopPoint = 0;
+				if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->passCount != 0)
+					runToUnfinished = 1;
 				target.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
-				stopKind = UNTIL_INT;
-				setTemporary(resumeAt.segment == 0 ? &target : &resumeAt);
-				resumeAt.segment = 0;
+				typeOfStop = UNTIL_INT;
+				setTemporary(resumeFrom.segment == 0 ? &target : &resumeFrom);
+				resumeFrom.segment = 0;
 				if (historyExists != 0)
 					clearHistory(0);
 				clearTrap();
@@ -405,18 +405,18 @@ static void near goOn(void)
 			;
 	}
 	if (historyExists != 0) {
-		if (programRegs.flags.trap) {
+		if (regsOfDebuggee.flags.trap) {
 			saveStep();
-			if (resumeAt.segment == 0) {
+			if (resumeFrom.segment == 0) {
 				address at;
 				register int length;
 
 				at = programCounter;
 				if ((length = isCallTarget(&at)) != 0) {
 					codeToStubSegment(&at);
-					if (placeOf(&at, &currentPlace) == 0) {
-						resumeAt = programAt;
-						resumeAt.offset += length;
+					if (placeOf(&at, &programPlace) == 0) {
+						resumeFrom = programAt;
+						resumeFrom.offset += length;
 					}
 				}
 			}
@@ -433,34 +433,34 @@ static int near watchLine(void)
 {
 	register int hasNext;
 
-	if (runMode != RUN_TO_SOURCE) {
-		lineAt = programAt;
-		hasNext = lineRangeAddress(&lineAt, &lineFrom, &lineLength);
-		if (lineLength != 0) {
-			startScan(scanMap, MAP_WORDS, scanPoints, POINT_BYTES);
-			startsPassed = lineFrom != lineAt.offset;
-			if (scanLine(lineAt.segment, lineAt.offset, lineFrom, lineLength, runMode)) {
+	if (resumeManner != RUN_TO_SOURCE) {
+		currentLineBegin = programAt;
+		hasNext = lineRangeAddress(&currentLineBegin, &scanStart, &scannedLength);
+		if (scannedLength != 0) {
+			startScan(scannedMap, MAP_WORDS, codeStops, POINT_BYTES);
+			startsPassed = scanStart != currentLineBegin.offset;
+			if (scanLine(currentLineBegin.segment, currentLineBegin.offset, scanStart, scannedLength, resumeManner)) {
 				if (hasNext)
-					addExit(lineAt.segment, lineFrom + lineLength);
+					addExit(currentLineBegin.segment, scanStart + scannedLength);
 				if (!programShown)
 					hideMouse();
 				return 1;
 			}
-			if (runMode == RUN_STEP_LINE)
-				runMode = RUN_STEP;
+			if (resumeManner == RUN_STEP_LINE)
+				resumeManner = RUN_STEP;
 			else {
-				if (runMode == RUN_CHECK_LINES)
-					runMode = RUN_CHECK;
+				if (resumeManner == RUN_CHECK_LINES)
+					resumeManner = RUN_CHECK;
 				else
-					runMode = RUN_TRACE;
+					resumeManner = RUN_TRACE;
 				setTrap();
 			}
 		} else if (dosDepth()) {
 			clearTrap();
-			runMode = RUN_FREELY;
+			resumeManner = RUN_FREELY;
 		} else {
-			keptMode = runMode;
-			runMode = RUN_TO_SOURCE;
+			keptRunMode = resumeManner;
+			resumeManner = RUN_TO_SOURCE;
 			setTrap();
 		}
 	}
@@ -470,7 +470,7 @@ static int near watchLine(void)
 /* a step is one instruction, and not a line: in the CPU window, or without source */
 static int near stepsInstructions(void)
 {
-	return currentWindow->kind == W_CPU || !findKind(W_MODULE) && findKind(W_CPU) || currentPlace.line == 0;
+	return frontWindow->kind == W_CPU || !findKind(W_MODULE) && findKind(W_CPU) || programPlace.line == 0;
 }
 
 static void near breakpointHit(void)
@@ -487,34 +487,34 @@ static int near isAtBreakpoint(void)
 
 /* ---- the commands */
 
-/* runs the program in the way of runMode */
+/* runs the program in the way of resumeManner */
 static void near go(void)
 {
 	char isInt3;
 	register window *w;
 
-	resumeAt.segment = onBreakpoint = 0;
+	resumeFrom.segment = onStopPoint = 0;
 	if (programCanRun() || mayRun()) {
-		w = currentWindow;
-		if (reloadStage == 1) {
+		w = frontWindow;
+		if (reloadingPart == 1) {
 			clearTrap();
-			reloadStage = 2;
+			reloadingPart = 2;
 			runToStart();
-			reloadStage = 0;
+			reloadingPart = 0;
 		} else {
-			if (runMode == RUN_FREELY && needsStepping() && !reloadStage)
-				if ((runMode = stepsInstructions() ? RUN_CHECK : RUN_CHECK_LINES) == RUN_CHECK)
+			if (resumeManner == RUN_FREELY && needsStepping() && !reloadingPart)
+				if ((resumeManner = stepsInstructions() ? RUN_CHECK : RUN_CHECK_LINES) == RUN_CHECK)
 					setTrap();
 			if (w->kind == W_MODULE)
 				leaveModuleWindow(w);
 			programState = PS_RUNNING;
-			if (startingUp == 0 && reloadStage == 0)
+			if (startingUp == 0 && reloadingPart == 0)
 				setState(STATE_RUNNING);
 			if (isAtBreakpoint()) {
-				if (!reloadStage) {
-					if (!programRegs.flags.trap) {
+				if (!reloadingPart) {
+					if (!regsOfDebuggee.flags.trap) {
 						setTrap();
-						onBreakpoint = 1;
+						onStopPoint = 1;
 					}
 				} else
 					breakpointHit();
@@ -524,9 +524,9 @@ static void near go(void)
 				if (watchLine()) {
 					if (isInt3 != 0)
 						passBreakpoint();
-					else if (onBreakpoint != 0 && findScanPoint(programAt.segment, programAt.offset) != -1)
-						onBreakpoint = 0;
-					if (!onBreakpoint)
+					else if (onStopPoint != 0 && findScanPoint(programAt.segment, programAt.offset) != -1)
+						onStopPoint = 0;
+					if (!onStopPoint)
 						clearTrap();
 				}
 			}
@@ -546,7 +546,7 @@ void far runToReturn(void)
 	if ((caller = secondOf(calls, 2)) != 0) {
 		at.segment = caller->at.segment;
 		at.offset = caller->at.offset;
-		stopKind = UNTIL_RETURN;
+		typeOfStop = UNTIL_RETURN;
 		setTemporary(&at);
 		runProgram();
 	} else
@@ -556,7 +556,7 @@ void far runToReturn(void)
 void far pascal runToAddress(register address *a)
 {
 	if (canBreakAt(a)) {
-		stopKind = UNTIL_ADDRESS;
+		typeOfStop = UNTIL_ADDRESS;
 		gotoAddress = *a;
 		setTemporary(a);
 		runProgram();
@@ -573,7 +573,7 @@ char * far askRunAddress(void)
 			return 0;
 		updateScreen(1);
 	}
-	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = wordAtCursor(currentWindow, 1));
+	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = wordAtCursor(frontWindow, 1));
 	dispose(proposal);
 	return answer;
 }
@@ -593,7 +593,7 @@ int far runToCursor(void)
 {
 	address at;
 
-	if (currentWindow != 0 && (currentWindow->kind == W_MODULE || currentWindow->kind == W_CPU) && scopeOfNames(&at))
+	if (frontWindow != 0 && (frontWindow->kind == W_MODULE || frontWindow->kind == W_CPU) && scopeOfNames(&at))
 		runToAddress(&at);
 	shortBeep();				/* runToAddress() has not returned, if it could run the program */
 	return 0;
@@ -601,7 +601,7 @@ int far runToCursor(void)
 
 void far runProgram(void)
 {
-	runMode = RUN_FREELY;
+	resumeManner = RUN_FREELY;
 	clearTrap();
 	if ((unsigned char)readByte(&programCounter) == INT3) {
 		programAt.offset++;
@@ -625,7 +625,7 @@ int far writesToScreen(void)
 	at = programCounter;
 	while (isPrefix(&at))
 		at.offset++;
-	if ((c = readByte(&at)) >= 0x88 && (isScreenSegment(programRegs.ds) || isScreenSegment(programRegs.es))) {
+	if ((c = readByte(&at)) >= 0x88 && (isScreenSegment(regsOfDebuggee.ds) || isScreenSegment(regsOfDebuggee.es))) {
 		c -= 0x88;
 		return writesMemory[c >> 3] & 1 << (c & 7);
 	}
@@ -635,7 +635,7 @@ int far writesToScreen(void)
 void far stepOver(void)
 {
 	if (mayLeaveWindows()) {
-		runMode = stepsInstructions() ? RUN_STEP : recordAll != 0 ? RUN_STEP_SLOWLY : RUN_STEP_LINE;
+		resumeManner = stepsInstructions() ? RUN_STEP : recordAll != 0 ? RUN_STEP_SLOWLY : RUN_STEP_LINE;
 		go();
 	}
 }
@@ -649,13 +649,13 @@ void far animateStep(void)
 /* there is a program that can run in this mode, or the user lets it be loaded again */
 int far canRun(char mode)
 {
-	char kept = runMode;
+	char kept = resumeManner;
 	register int can = 0;
 
-	runMode = mode;
+	resumeManner = mode;
 	if (programCanRun() || mayRun())
 		can = 1;
-	runMode = kept;
+	resumeManner = kept;
 	return can;
 }
 
@@ -665,8 +665,8 @@ int far askAnimate(void)
 	register char *text;
 	int tenths;
 
-	sprintf(animateText, "%d", animateDelay);
-	if ((text = askLine(&headings[TITLE_ANIMATE], animateText)) != 0) {
+	sprintf(tenthsDigits, "%d", animateDelay);
+	if ((text = askLine(&headings[TITLE_ANIMATE], tenthsDigits)) != 0) {
 		if ((tenths = numberOf(text)) >= 0) {
 			if ((stepDelay = tenths * 18 / 10) < 0)
 				stepDelay = 127;
@@ -692,7 +692,7 @@ int far canStep(void)
 void far traceInto(void)
 {
 	if (mayLeaveWindows()) {
-		if ((runMode = stepsInstructions() ? RUN_TRACE : recordAll != 0 ? RUN_TRACE_SLOWLY : RUN_TRACE_LINE) != RUN_TRACE_LINE)
+		if ((resumeManner = stepsInstructions() ? RUN_TRACE : recordAll != 0 ? RUN_TRACE_SLOWLY : RUN_TRACE_LINE) != RUN_TRACE_LINE)
 			setTrap();
 		go();
 	}
@@ -700,7 +700,7 @@ void far traceInto(void)
 
 void far traceIntoInts(void)
 {
-	runMode = RUN_INTO_INTS;
+	resumeManner = RUN_INTO_INTS;
 	setTrap();
 	go();
 }
@@ -793,7 +793,7 @@ static int near tryBreakpoint(register breakpoint *b)
 	else
 		programState = PS_BREAKPOINT;
 	if (!stops)
-		temporaryBreakpoint()->passCount = keptCount;
+		temporaryBreakpoint()->passCount = wordsKept;
 	return stops;
 }
 
@@ -820,7 +820,7 @@ static int near pascal decide(register int how, register breakpoint **which)
 {
 	switch (how) {
 	case GO_STOP:
-		if (runMode == RUN_CHECK_LINES && !tryGlobals(which))
+		if (resumeManner == RUN_CHECK_LINES && !tryGlobals(which))
 			_AX = isAtBreakpoint();
 		else
 			_AX = -1;
@@ -835,8 +835,8 @@ static int near pascal decide(register int how, register breakpoint **which)
 		callTarget();
 		break;
 	case GO_SCAN:
-		lineAt = programAt;
-		scanLine(lineAt.segment, lineAt.offset, lineFrom, lineLength, runMode);
+		currentLineBegin = programAt;
+		scanLine(currentLineBegin.segment, currentLineBegin.offset, scanStart, scannedLength, resumeManner);
 	}
 	goOn();
 }
@@ -864,7 +864,7 @@ static void near programHasEnded(void)
 	}
 	r.h.ah = DOS_EXIT_CODE;
 	intdos(&r, &r);
-	code = linkOpen != 0 ? exitCode : r.x.ax;
+	code = linkOpen != 0 ? codeAtExit : r.x.ax;
 	text = "Terminated, exit code %d";
 	if ((programIsResident = (code & 0xFF00) == EXIT_RESIDENT) != 0) {
 		code &= 0xFF;
@@ -889,20 +889,20 @@ void far showWhereStopped(void)
 	refreshTheHierarchy();
 	changedKind(W_BREAKPOINTS);
 	programChanged();
-	if (currentPlace.line != 0)
-		switchToModule(currentPlace.module);
+	if (programPlace.line != 0)
+		switchToModule(programPlace.module);
 	if (!startStage) {
-		updateArrowsIn(&currentPlace);
-		if (!findKind(W_CPU) && (!findKind(W_MODULE) || currentPlace.line <= 0) && programState != PS_ENDED) {
-			if (currentPlace.line > 0)
-				buildModuleWindow(0, &currentPlace, 0);
+		updateArrowsIn(&programPlace);
+		if (!findKind(W_CPU) && (!findKind(W_MODULE) || programPlace.line <= 0) && programState != PS_ENDED) {
+			if (programPlace.line > 0)
+				buildModuleWindow(0, &programPlace, 0);
 			else
 				revealCpuWindow();
 		} else {
-			shown = findPlaceInModule(&currentPlace, 0);
+			shown = findPlaceInModule(&programPlace, 0);
 			if (programState != PS_ENDED) {
 				cpu = findKind(W_CPU);
-				if (!shown && !cpu || currentPlace.line <= 0 && currentWindow->kind == W_MODULE)
+				if (!shown && !cpu || programPlace.line <= 0 && frontWindow->kind == W_MODULE)
 					revealCpuWindow();
 				else if (cpu)
 					displayProgramInCpu(cpu);
@@ -910,13 +910,13 @@ void far showWhereStopped(void)
 		}
 	} else {
 		startStage = 0;
-		if (!reloadStage)
+		if (!reloadingPart)
 			showBreakpoints();
 		if (isWindows() && findKind(W_CPU))
 			revealCpuWindow();
 	}
 	updateHistoryCounts();
-	if (currentWindow != 0 && !(currentWindow->flags & WF_CHANGED))
+	if (frontWindow != 0 && !(frontWindow->flags & WF_CHANGED))
 		tellPane(PS_ENTER);
 }
 
@@ -936,7 +936,7 @@ void far programStopped(void)
 
 	if (programState == PS_ENDED) {
 		if (!allowPspSwitch) {
-			setPsp(ownPsp);
+			setPsp(ourPsp);
 			suspendFiles();
 		}
 		if (!isWindows())
@@ -944,53 +944,53 @@ void far programStopped(void)
 	}
 	programAt = programCounter;
 	if (callRuns > 0) {			/* a function that callProgram() has called */
-		writeByte(&callAt, callByte);
-		if (REG16(esp) >= callSP || programState != PS_STEP && programState != PS_BREAKPOINT) {
+		writeByte(&callingAt, hiddenByte);
+		if (REG16(esp) >= stackAfterCall || programState != PS_STEP && programState != PS_BREAKPOINT) {
 			callRuns = 0;
-			jumpFrame(&callState, 1);
+			jumpFrame(&jumpBack, 1);
 		}
 		if (programState == PS_STEP) {
 			clearTrap();
-			writeByte(&callAt, INT3);
+			writeByte(&callingAt, INT3);
 		} else {			/* the function has called itself, or returned */
 			backOverBreakpoint();
 			setTrap();
 		}
 		callTarget();
 	}
-	placeKnown = 0;
+	lineFoundAlready = 0;
 	how = -1;
 	which = 0;
 	if (programState != PS_BREAKPOINT)
 		codeToStubSegment(&programAt);
 	if (stepDelay != NO_ANIMATION)
-		delayStart = ticks();
+		delayStartTicks = ticks();
 	staleStack = 1;
 	if (isWindows())
 		loadSymbolsFor(programCs);
 	if (programState == PS_STEP) {
 stepped:
-		if (onBreakpoint != 0) {	/* the instruction at the breakpoint is done: the run can begin */
-			onBreakpoint = 0;
+		if (onStopPoint != 0) {	/* the instruction at the breakpoint is done: the run can begin */
+			onStopPoint = 0;
 			if (isAtBreakpoint()) {
-				if (runMode != RUN_TRACE && runMode != RUN_INTO_INTS)
+				if (resumeManner != RUN_TRACE && resumeManner != RUN_INTO_INTS)
 					breakpointHit();
 			} else {
-				if (runMode == RUN_FREELY || runsByLines() || waitsForReturn())
+				if (resumeManner == RUN_FREELY || runsByLines() || waitsForReturn())
 					clearTrap();
 				else
 					setTrap();
 				if (!runsByLines() || screenSwapping == SWAP_ALWAYS)
 					giveScreenIfNeeded();
-				if (historyExists != 0 && !programRegs.flags.trap)
+				if (historyExists != 0 && !regsOfDebuggee.flags.trap)
 					clearHistory(0);
 				callTarget();
 			}
 		} else if (runsByLines()) {
 			clearTrap();
-			how = decide(pointPassed(lineState), &which);
+			how = decide(pointPassed(pointKind), &which);
 		} else
-			switch (runMode) {
+			switch (resumeManner) {
 			case RUN_TRACE:
 			case RUN_TRACE_SLOWLY:
 			case RUN_INTO_INTS:
@@ -1008,42 +1008,42 @@ stepped:
 				setTrap();
 				goto runOn;
 			case RUN_TO_SOURCE:
-				if (!placeKnown) {
+				if (!lineFoundAlready) {
 					findPlace();
-					placeKnown = 1;
+					lineFoundAlready = 1;
 				}
-				if (currentPlace.line <= 0) {
+				if (programPlace.line <= 0) {
 					if (!dosDepth())
 						setTrap();
 					else {
 						clearTrap();
-						runMode = RUN_FREELY;
+						resumeManner = RUN_FREELY;
 					}
 					goOn();
 				}
-				if ((runMode = keptMode) == RUN_CHECK_LINES) {
+				if ((resumeManner = keptRunMode) == RUN_CHECK_LINES) {
 					clearTrap();
 					how = decide(GO_STOP, &which);
 				}
 			}
 	} else if (programState == PS_BREAKPOINT || programState == PS_GLOBAL) {
-		kept = lineState;
+		kept = pointKind;
 		backOverBreakpoint();
 		isInt3 = 1;
 		codeToStubSegment(&programAt);
 		n = breakpointAt(&programAt);
-		if (runsByLines() && (lineState = findScanPoint(programAt.segment, programAt.offset)) != -1) {
-			how = decide(pointReached(lineState), &which);
-			if (runMode == RUN_STEP_LINE)
+		if (runsByLines() && (pointKind = findScanPoint(programAt.segment, programAt.offset)) != -1) {
+			how = decide(pointReached(pointKind), &which);
+			if (resumeManner == RUN_STEP_LINE)
 				programState = PS_LINE;
-			else if (runMode == RUN_TRACE_LINE)
+			else if (resumeManner == RUN_TRACE_LINE)
 				programState = PS_STEP;
 		} else if (n == 0) {
 			if ((b = (breakpoint *)messageArrived()) != 0) {
 				if ((int)b < 0) {
-					temporaryBreakpoint()->passCount = keptCount;
+					temporaryBreakpoint()->passCount = wordsKept;
 					setTrap();
-					onBreakpoint = 1;
+					onStopPoint = 1;
 					goOn();
 				}
 				programState = PS_MESSAGE;
@@ -1053,23 +1053,23 @@ temporary:
 			which = temporaryBreakpoint();
 			which->passCount = 0;
 			programState = PS_ARRIVED;
-			if (stopKind != UNTIL_ADDRESS) {
+			if (typeOfStop != UNTIL_ADDRESS) {
 				findPlace();
-				placeKnown = 1;
-				if (stopKind == UNTIL_RETURN) {
-					if (currentPlace.line <= 0) {
-						runMode = RUN_TRACE_LINE;
+				lineFoundAlready = 1;
+				if (typeOfStop == UNTIL_RETURN) {
+					if (programPlace.line <= 0) {
+						resumeManner = RUN_TRACE_LINE;
 						watchLine();
 						goOn();
 					}
-				} else if (stopKind == UNTIL_INT || stopKind == UNTIL_CALL) {
-					if (runMode == RUN_FREELY) {
-						onBreakpoint = 1;
+				} else if (typeOfStop == UNTIL_INT || typeOfStop == UNTIL_CALL) {
+					if (resumeManner == RUN_FREELY) {
+						onStopPoint = 1;
 						goto stepped;
 					}
-					lineState = kept;
+					pointKind = kept;
 					goto stepped;
-				} else if (stopKind == UNTIL_OVERLAY) {
+				} else if (typeOfStop == UNTIL_OVERLAY) {
 					programState = PS_STEP;
 					goto stepped;
 				}
@@ -1086,14 +1086,14 @@ temporary:
 					goto temporary;
 				}
 				setTrap();
-				onBreakpoint = 1;
+				onStopPoint = 1;
 				goOn();
 			}
 		}
 	} else if (programState == PS_HARDWARE) {
-		if (hardwareNumber == HARDWARE_KEY)
+		if (hardwareIndex == HARDWARE_KEY)
 			programState = PS_BREAK_KEY2;
-		else if (!tryBreakpoint(which = breakpointNumbered(breakpointOfHardware(hardwareNumber))))
+		else if (!tryBreakpoint(which = breakpointNumbered(breakpointOfHardware(hardwareIndex))))
 			goOn();
 		else
 			programState = PS_HARDWARE;
@@ -1103,28 +1103,28 @@ decided:
 	if (how == 0) {
 		watchLine();
 runOn:
-		if (resumeAt.segment == programAt.segment && resumeAt.offset == programAt.offset)
-			resumeAt.segment = 0;
-		if (gotoPending != 0) {
-			stopKind = UNTIL_ADDRESS;
+		if (resumeFrom.segment == programAt.segment && resumeFrom.offset == programAt.offset)
+			resumeFrom.segment = 0;
+		if (runToUnfinished != 0) {
+			typeOfStop = UNTIL_ADDRESS;
 			setTemporary(&gotoAddress);
-			gotoPending = 0;
+			runToUnfinished = 0;
 		}
 		goOn();
 	} else if (how > 0)
 		breakpointHit();
 	findPlaceOnce();
-	if ((programState == PS_STEP || programState == PS_LINE) && (runMode == RUN_TRACE_SLOWLY || runMode == RUN_STEP_SLOWLY)
-	 && currentPlace.line <= 0) {
-		if (resumeAt.segment == programAt.segment && resumeAt.offset == programAt.offset)
-			resumeAt.segment = 0;
+	if ((programState == PS_STEP || programState == PS_LINE) && (resumeManner == RUN_TRACE_SLOWLY || resumeManner == RUN_STEP_SLOWLY)
+	 && programPlace.line <= 0) {
+		if (resumeFrom.segment == programAt.segment && resumeFrom.offset == programAt.offset)
+			resumeFrom.segment = 0;
 		if (isAtBreakpoint())
 			breakpointHit();
 		setTrap();
 		goOn();
 	}
-	if (currentPlace.line == 0)
-		setmem(&currentPlace, sizeof(sourcePlace), 0);
+	if (programPlace.line == 0)
+		setmem(&programPlace, sizeof(sourcePlace), 0);
 	saveFpu();
 	takeScreenBack();
 	switch (programState) {
@@ -1147,7 +1147,7 @@ runOn:
 		programHasEnded();
 		break;
 	case PS_EXCEPTION:
-		sprintf(stoppedAt, "%d, Error code %d", errorCodes[0], errorCodes[1]);
+		sprintf(stoppedAt, "%d, Error code %d", stackedCodes[0], stackedCodes[1]);
 		statusToShow = 1;
 		break;
 	case PS_NMI:
@@ -1158,14 +1158,14 @@ runOn:
 	showWhereStopped();
 	if (programState == PS_ENDED && whereError(&at))
 		showCode(&at, 1);
-	if (reloadStage != 0)
+	if (reloadingPart != 0)
 		keepAllContents();
 	if (stepDelay != NO_ANIMATION) {
-		if (programState == PS_STEP || programState == PS_LINE || reloadStage != 0) {
+		if (programState == PS_STEP || programState == PS_LINE || reloadingPart != 0) {
 			menusOpen = 0;
-			reloadStage = 0;
+			reloadingPart = 0;
 			redrawOrShow();
-			while (ticks() < delayStart + stepDelay)
+			while (ticks() < delayStartTicks + stepDelay)
 				;
 			if (!ctrlBreakHit && !keyWaits())
 				traceInto();
@@ -1175,8 +1175,8 @@ runOn:
 		stepDelay = NO_ANIMATION;
 	}
 	logStop(&programCounter);
-	reloadStage = 0;
-	gotoPending = 0;
+	reloadingPart = 0;
+	runToUnfinished = 0;
 	if (!startingUp && !linkOpen && !playsBack()) {
 		while (biosKey(1))		/* keys that the program has not read */
 			biosKey(0);
@@ -1186,7 +1186,7 @@ runOn:
 		stateText(text);
 		recordLine(text);
 	}
-	stopKind = UNTIL_NONE;
+	typeOfStop = UNTIL_NONE;
 	mainLoop();
 }
 
@@ -1194,11 +1194,11 @@ int far showStatus(void)
 {
 	message status;
 
-	statusShows = 1;
+	messageShown = 1;
 	status.text = stateTexts[programState];
 	status.help = HELP_STATUS;
 	showWithoutBeep(&status, stoppedAt);
-	statusShows = 0;
+	messageShown = 0;
 	return 0;
 }
 
@@ -1206,7 +1206,7 @@ int far showStatus(void)
    and SP shows whether it has returned. HOW: CALL_ */
 int far pascal callProgram(address *function, register int how, int ownStack)
 {
-	int keptSP = ownSP;
+	int keptSP = savedStackPointer;
 	int wasShown = programShown;
 	int saveBP;
 	register char *stack;
@@ -1214,13 +1214,13 @@ int far pascal callProgram(address *function, register int how, int ownStack)
 	callRuns = 1;
 	if ((stack = newZeroed(512)) != 0) {
 		if (ownStack != 0)
-			ownSP = (int)(stack + 512);
-		if (!saveFrame(&callState)) {
+			savedStackPointer = (int)(stack + 512);
+		if (!saveFrame(&jumpBack)) {
 			saveBP = how & CALL_SAVE_BP;
 			how &= ~CALL_SAVE_BP;
-			callSP = REG16(esp);
-			callAt = programCounter = *function;
-			callByte = readByte(&programCounter);
+			stackAfterCall = REG16(esp);
+			callingAt = programCounter = *function;
+			hiddenByte = readByte(&programCounter);
 			if (saveBP != 0)
 				push(REG16(ebp));
 			if (how) {
@@ -1246,7 +1246,7 @@ int far pascal callProgram(address *function, register int how, int ownStack)
 		if (wasShown == 0 && !evaluating && ownStack != 0)
 			takeScreenBack();
 		dispose(stack);
-		ownSP = keptSP;
+		savedStackPointer = keptSP;
 	} else
 		outOfMemory();
 }
@@ -1259,7 +1259,7 @@ int far mayRun(void)
 	if (programState == PS_ENDED) {
 		statusToShow = 0;
 		if (askQuestion(&messages[PROGRAM_ENDED]) == 1) {
-			runs = runsOn[runMode] != 0 || stepDelay != NO_ANIMATION;
+			runs = runsOn[resumeManner] != 0 || stepDelay != NO_ANIMATION;
 			return reloadAndRun(runs);
 		}
 	} else
@@ -1274,16 +1274,16 @@ void far keepEmulatorVectors(void)
 	register int n;
 
 	for (n = EMULATOR_FIRST; n <= EMULATOR_VECTORS; n++)
-		emulatorVectors[n - EMULATOR_FIRST] = vectorOf(n);
+		vectorsOfEmulator[n - EMULATOR_FIRST] = vectorOf(n);
 }
 
 void far restoreEmulatorVectors(void)
 {
 	register int n;
 
-	if (emulatorVectors[0] != 0)
+	if (vectorsOfEmulator[0] != 0)
 		for (n = EMULATOR_FIRST; n <= EMULATOR_VECTORS; n++)
-			setVector(n, emulatorVectors[n - EMULATOR_FIRST]);
+			setVector(n, vectorsOfEmulator[n - EMULATOR_FIRST]);
 }
 
 /* the word before interrupt 34h's handler has the address of its data, which begin with a mark */
@@ -1294,7 +1294,7 @@ int far emulatorLoaded(void)
 	address data;
 
 	v.pointer = (char far *)vectorOf(EMULATOR_FIRST);
-	if (v.pointer != 0 && *(unsigned char far *)v.pointer != 0xCF && v.pointer != (char far *)emulatorAtStart) {
+	if (v.pointer != 0 && *(unsigned char far *)v.pointer != 0xCF && v.pointer != (char far *)fpuHandlerAtStart) {
 		v.at.offset -= 2;
 		data.segment = programStack;
 		data.offset = readWord(&v.at);
@@ -1306,7 +1306,7 @@ int far emulatorLoaded(void)
 
 int far isAtStart(void)
 {
-	return currentPsp == programRegs.ds;
+	return pspNow == regsOfDebuggee.ds;
 }
 
 /* the overlay manager has done something with the overlay whose stub is SEGMENT. KIND: 0: loaded for a call to OFFSET,
@@ -1327,12 +1327,12 @@ void far pascal overlayEvent(register int kind, register unsigned segment, unsig
 					putPointsIn(segment);
 				waits = waitsForOverlay();
 			}
-			if (waits != 0 || runMode == RUN_TRACE || runMode == RUN_CHECK || runMode == RUN_TRACE_SLOWLY
-			 || runMode == RUN_INTO_INTS || runMode == RUN_STEP_SLOWLY && temporaryBreakpoint()->passCount == 0) {
+			if (waits != 0 || resumeManner == RUN_TRACE || resumeManner == RUN_CHECK || resumeManner == RUN_TRACE_SLOWLY
+			 || resumeManner == RUN_INTO_INTS || resumeManner == RUN_STEP_SLOWLY && temporaryBreakpoint()->passCount == 0) {
 				liftTemporary();
 				at.segment = segment;
 				at.offset = offset;
-				stopKind = UNTIL_OVERLAY;
+				typeOfStop = UNTIL_OVERLAY;
 				setTemporary(&at);
 				if (kind == 0)
 					plantTemporaryIn(segment);
@@ -1347,21 +1347,21 @@ void far pascal overlayEvent(register int kind, register unsigned segment, unsig
 
 static void near findPlace(void)
 {
-	if (programOverlaid != 0 && inStub(programCs)) {
-		currentPlace.line = 0;
-		currentPlace.module = 0;
+	if (withOverlays != 0 && inStub(programCs)) {
+		programPlace.line = 0;
+		programPlace.module = 0;
 	} else
-		placeOf(&programAt, &currentPlace);
+		placeOf(&programAt, &programPlace);
 }
 
 void far findPlaceOnce(void)
 {
-	if (!placeKnown) {
-		if (compareAddresses(&programAt, &nextLineAt) == 0 && nextLinePlace.line != 0)
-			currentPlace = nextLinePlace;
+	if (!lineFoundAlready) {
+		if (compareAddresses(&programAt, &lineAfter) == 0 && nextLinePlace.line != 0)
+			programPlace = nextLinePlace;
 		else
 			findPlace();
-		placeKnown = 1;
+		lineFoundAlready = 1;
 	}
 }
 

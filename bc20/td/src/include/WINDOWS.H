@@ -134,7 +134,7 @@ typedef struct windowType {
 } windowType;
 
 typedef int (far *windowTest)(window *w, void *context);
-extern window *currentWindow;
+extern window *frontWindow;
 window * far pascal findWindow(windowTest test, void *context);
 void far pascal bringToFront(window *w);
 window * far pascal windowAt(int number);	/* in the list of windows: the last one is in front */
@@ -156,10 +156,10 @@ extern char dragging;			/* DR_ */
 #define DR_MOUSE	2
 extern window *dialogWindow;		/* 9DBEh: the open dialog, or 0 (ovr117, ovr156) */
 extern int helpNumber;			/* 5DF0h: the help text for F1 */
-extern char placesGiven;		/* 90A7h: windows open where they are told to, not where they were last */
+extern char rectanglesGiven;		/* 90A7h: windows open where they are told to, not where they were last */
 extern char windowsDrawn;		/* 90A6h: redrawAll() is at work */
 extern char staleStack;			/* 9EB2h: the Stack window has to look at the stack again */
-extern char framed;			/* 90AAh: 0 when there was no memory for all panes of a window */
+extern char framesDrawn;			/* 90AAh: 0 when there was no memory for all panes of a window */
 extern paneType emptyPane;		/* 2D02h: all 0 but for the help text */
 
 /* which ways a line character goes, from B3h on, and the character that goes the ways of the number */

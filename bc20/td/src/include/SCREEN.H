@@ -95,13 +95,13 @@ int far setManyLines(void);
 extern rectangle ownScreen;		/* the debugger's */
 extern rectangle largestScreen;		/* the same with as many lines as the adapter can show */
 extern unsigned screenSegment;		/* of the page that shows */
-extern char waitForRetrace;		/* or there is snow */
-extern char keyboardMasked;
+extern char waitRetrace;		/* or there is snow */
+extern char keysMasked;
 extern char resizing;			/* the number of lines is being changed */
 extern char mouseHidden;		/* by BLIT.C, for the time of a copy */
 
 /* ---- SCRNINIT.C (ovr116) */
-void far startOwnScreen(void);
+void far beginOwnScreen(void);
 int far initScreen(void);		/* the monitor: VD_ */
 void far freeScreens(void);
 

@@ -17,21 +17,21 @@ unsigned areas[AREAS] = {		/* where each one begins; area 1 is the first */
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE,
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE
 };
-int areaCount;
+int numberOfAreas;
 
 void far outOfMemory(void)
 {
 	char oldRedraw = redraw;
 	register int oldHelp = helpNumber;
 
-	if (outOfMemoryShows == 0 && resizing == 0 && programShown == 0) {
+	if (memoryMessageShows == 0 && resizing == 0 && programShown == 0) {
 		redraw = 0;
-		outOfMemoryShows = 1;
-		dispose(reserve);
+		memoryMessageShows = 1;
+		dispose(keptInReserve);
 		closeMenu();
 		showMessage(&messages[NOT_ENOUGH_MEMORY]);
-		reserve = newZeroed(RESERVE);
-		outOfMemoryShows = 0;
+		keptInReserve = newZeroed(RESERVE);
+		memoryMessageShows = 0;
 		redraw = oldRedraw;
 		helpNumber = oldHelp;
 		updateScreen(0);
@@ -43,15 +43,15 @@ static int near pascal newArea(register int size)
 {
 	register unsigned char n = 0;
 
-	if (outOfMemoryShows)
-		return spareArea;
-	if (areaCount < AREAS && blockStart + (menusOpen || dialogDepth ? blockSize : blockSize - 2048) > blockEnd + size) {
+	if (memoryMessageShows)
+		return areaInReserve;
+	if (numberOfAreas < AREAS && blockStart + (menusOpen || dialogDepth ? areaSize : areaSize - 2048) > limitOfBlock + size) {
 		while (areas[n] != FREE)
 			n++;
-		areaCount++;
-		areas[n] = blockEnd;
+		numberOfAreas++;
+		areas[n] = limitOfBlock;
 		n++;
-		blockEnd += size;
+		limitOfBlock += size;
 	}
 	return n;
 }
@@ -75,13 +75,13 @@ void far pascal freeArea(unsigned char area, register int cells)
 	char far *p;
 	register int i;
 
-	if (area && area != spareArea) {
+	if (area && area != areaInReserve) {
 		cells *= 2;
-		areaCount--;
+		numberOfAreas--;
 		area--;
 		p = areaAt(area + 1);
-		farMemmove(p, p + cells, blockEnd - areas[area] - cells);
-		blockEnd -= cells;
+		farMemmove(p, p + cells, limitOfBlock - areas[area] - cells);
+		limitOfBlock -= cells;
 		for (i = 0; i < AREAS; i++)
 			if (areas[i] != FREE && areas[i] > areas[area])
 				areas[i] -= cells;
@@ -93,7 +93,7 @@ void far * far pascal areaAt(unsigned char area)
 {
 	int i;
 
-	if (savedAreasInEms) {
+	if (savesInEms) {
 		for (i = 0; i < blockPages; i++)
 			mapPage(savedEms, i, i, blockPages);
 		forgetSymbolPage();

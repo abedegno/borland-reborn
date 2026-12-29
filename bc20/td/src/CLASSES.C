@@ -21,12 +21,12 @@ char destructorText[] = "DESTRUCTOR ";
 
 scopeClass far * far pascal scopeClassesAtNumber(register unsigned number)
 {
-	return number <= debugMore.scopeClasses ? recordAt(number, T_SCOPE_CLASSES) : 0;
+	return number <= debugExtra.scopeClasses ? recordAt(number, T_SCOPE_CLASSES) : 0;
 }
 
 moduleClass far * far pascal moduleRecordNumber(register unsigned number)
 {
-	return number <= debugMore.moduleClasses ? recordAt(number, T_MODULE_CLASSES) : 0;
+	return number <= debugExtra.moduleClasses ? recordAt(number, T_MODULE_CLASSES) : 0;
 }
 
 classRecord far * far pascal getClassAt(register int number)
@@ -55,7 +55,7 @@ int far pascal realSizeHere(int type, address *at)
 		a = *at;
 		a.offset += pointer;
 		a.offset = readWord(&a);
-		a.segment = programData;
+		a.segment = staticsOfProgram;
 		size = readWord(&a);
 		a.offset += 2;
 		if (~readWord(&a) + 1 != size)
@@ -73,11 +73,11 @@ static void far pascal findTable(classRecord far *c, address *object, register a
 	int negative;
 
 	a = *object;
-	table->segment = programData;
+	table->segment = staticsOfProgram;
 	if (c) {
 		a.offset += c->virtualPointer;
 		table->offset = readWord(&a);
-		if (!symbolTable->units || debugInfo.version < 0x300)
+		if (!symbolTable->units || headerOfSymbols.version < 0x300)
 			table->offset += TABLE_OFFSET(c);
 		else {
 			start = *table;
@@ -161,7 +161,7 @@ void far pascal textOfObject(register address *at, int type, register char *to)
 		char *end;
 		char text[NAME_SIZE];
 
-		if (debugInfo.flags & DF_CPP)
+		if (headerOfSymbols.flags & DF_CPP)
 			n = 1;
 		else if (at->offset - start == pointer)
 			at->offset += 2;
@@ -241,10 +241,10 @@ void far pascal placeStaticMember(member far *m, register address *to)
 		n = typeNumbered(f->class)->to;
 		n = moduleOfClass(n);
 		if (n) {
-			prefixLength = 0;
-			nameText(name, nameBuffer);
+			charsToCompare = 0;
+			nameText(name, spelledName);
 			membersToo = 1;
-			symbolNamedInModule(to, nameBuffer, n, 0, 0);
+			symbolNamedInModule(to, spelledName, n, 0, 0);
 			membersToo = 0;
 		}
 	}
@@ -263,9 +263,9 @@ static int near pascal goToMember(int number, int class, int slot, register addr
 	register int bits;
 
 	bits = (m = memberAt(number))->bits;
-	thisOffset = 0;
+	selfOffset = 0;
 	if (has(bits, MB_VIRTUAL)) {
-		if (symbolTable->units && debugInfo.version < 0x300)
+		if (symbolTable->units && headerOfSymbols.version < 0x300)
 			findAddressInVirtualTable(class, at, slot, 0);
 		else {
 			f = (functionType far *)typeNumbered(m->value);
@@ -306,7 +306,7 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 		members = getClassAt((int)listItem(l, i))->members;
 		offset = 0;
 		if (members) {
-			if (total == pointer && !(debugInfo.flags & DF_CPP))
+			if (total == pointer && !(headerOfSymbols.flags & DF_CPP))
 				total += 2;
 			if (!showInherited && i != 1) {
 				saved = n;
@@ -419,9 +419,9 @@ void far pascal findAddressInVirtualTable(int class, register address *at, regis
 			at->offset = function.offset;
 			at->segment = function.segment;
 		}
-		passThunk(at, &thisOffset);
+		passThunk(at, &selfOffset);
 	}
-	if (programOverlaid)
+	if (withOverlays)
 		behindStub(at, 4);
 }
 
@@ -503,9 +503,9 @@ int far pascal typeOfMemberOf(member far *m)
 	type = m->value;
 	if (!type) {
 		page = holdPageOrMark();
-		prefixLength = 0;
-		nameText(m->name, nameBuffer);
-		type = findGlobalSymbolNamed(&unused, nameBuffer, 0);
+		charsToCompare = 0;
+		nameText(m->name, spelledName);
+		type = findGlobalSymbolNamed(&unused, spelledName, 0);
 		switchToPage(page);
 	} else if (has(m->bits, MB_STATIC))
 		return symbolEntryAt(type)->type;
@@ -565,8 +565,8 @@ void far pascal classNameTo(register int class, register char *to)
 static int near pascal classAmong(register int first, register int count, char *name)
 {
 	while (count--) {
-		classNameTo(first, nameBuffer);
-		if (!strcmp(name, nameBuffer))
+		classNameTo(first, spelledName);
+		if (!strcmp(name, spelledName))
 			return first;
 		first++;
 	}
@@ -598,7 +598,7 @@ int far lacksParent(register int class, register list *l)
 
 	if (l && !symbolTable->units) {
 		found = findItem(l, (void *)class);
-		if (!found && (debugInfo.flags & DF_CPP) && !(class & VIRTUAL_PARENT))
+		if (!found && (headerOfSymbols.flags & DF_CPP) && !(class & VIRTUAL_PARENT))
 			found = findItem(l, (void *)(class | VIRTUAL_PARENT));
 		return found ? 0 : 1;
 	}
@@ -612,27 +612,27 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 	unsigned mask;
 	unsigned at;
 	int slot;
-	int mode = searchMode;
+	int mode = searchKind;
 	char bits;
 	char *mangled = 0;
 	int found = 0;
-	int length = prefixLength;
-	list *saved = matches;
+	int length = charsToCompare;
+	list *saved = matchingNames;
 	int other;
 	register int i;
 
-	matches = newList(0);
-	if (searchMode == SEARCH_IN_CLASS)
+	matchingNames = newList(0);
+	if (searchKind == SEARCH_IN_CLASS)
 		l = allParents(namedClass);
 	for (i = 1; listCount(l) > i; i++) {
 		other = (int)listItem(l, i);
 		if ((other & CLASS_NUMBER) == class)
 			break;
 		dispose(mangled);
-		searchMode = SEARCH_EXACT;
+		searchKind = SEARCH_EXACT;
 		mangled = buildName(name, other);
 		if (mangled)
-			prefixLength = strlen(mangled);
+			charsToCompare = strlen(mangled);
 		bits = 0;
 		if ((found = lookAmong(membersOfNth(l, i), name, &at, &slot, &mask, &bits, TID_CLASS)) != 0) {
 			if (!has(bits, MB_VIRTUAL))
@@ -640,24 +640,24 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 			found = 0;
 		}
 		if (mangled) {
-			searchMode = SEARCH_PREFIX;
+			searchKind = SEARCH_PREFIX;
 			bits = 0;
 			if ((found = lookAmong(membersOfNth(l, i), mangled, &at, &slot, &mask, &bits, TID_CLASS)) != 0)
 				break;
 		}
 	}
-	searchMode = mode;
-	matches = saved;
-	prefixLength = length;
+	searchKind = mode;
+	matchingNames = saved;
+	charsToCompare = length;
 	dispose(mangled);
-	if (searchMode == SEARCH_IN_CLASS)
+	if (searchKind == SEARCH_IN_CLASS)
 		disposeList(l);
 	return found;
 }
 
 int far pascal visitedAlreadyVirtualParent(address *at, register unsigned *offset, register int class)
 {
-	return debugInfo.flags & DF_CPP ? visitInParent(at, offset, class) : 0;
+	return headerOfSymbols.flags & DF_CPP ? visitInParent(at, offset, class) : 0;
 }
 
 /* a new string: how the mangled names of the member function NAME of CLASS begin, as "@class@name"; or 0 */
@@ -666,7 +666,7 @@ char * far pascal buildName(char *name, int class)
 	register char *p = scratch;
 	register int length = 1;
 
-	if (symbolTable->units || searchMode == SEARCH_NUMBER)
+	if (symbolTable->units || searchKind == SEARCH_NUMBER)
 		return 0;
 	*p++ = '@';
 	if (class) {
@@ -687,9 +687,9 @@ char * far pascal buildName(char *name, int class)
 /* a line of the list to choose from, when a name has several meanings */
 char * far choiceName(register int n)
 {
-	n = (int)listItem(matches, n);
-	nameText(memberAt(n)->name, nameBuffer);
-	readableName(nameBuffer, scratch, NAME_SIZE, 0, 0, 1);
+	n = (int)listItem(matchingNames, n);
+	nameText(memberAt(n)->name, spelledName);
+	readableName(spelledName, scratch, NAME_SIZE, 0, 0, 1);
 	return scratch;
 }
 
@@ -700,13 +700,13 @@ static void near dropData(void)
 	register int i;
 	register int *p;
 
-	i = matches->count;
+	i = matchingNames->count;
 	if (i) {
-		p = (int *)matches->items + i - 1;
+		p = (int *)matchingNames->items + i - 1;
 		while (i-- > 0) {
 			bits = memberAt(*p)->bits;
 			if (!isFunction(bits) && !has(bits, MB_STATIC))
-				removeItem(matches, (void *)*p);
+				removeItem(matchingNames, (void *)*p);
 			p--;
 		}
 	}
@@ -730,10 +730,10 @@ static void near pascal dropDoubles(list *l, int keepLast)
 
 	p = (int *)l->items;
 	for (i = 1; l->count - 1 >= i; i++, p++) {
-		nameWithoutClass(*p, nameBuffer);
+		nameWithoutClass(*p, spelledName);
 		for (q = p + 1, j = i + 1; l->count >= j; j++, q++) {
 			nameWithoutClass(*q, scratch);
-			if (!strcmp(nameBuffer, scratch)) {
+			if (!strcmp(spelledName, scratch)) {
 				if (keepLast) {
 					removeItem(l, (void *)*p);
 					i--;
@@ -763,17 +763,17 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 	startSlot = *slot;
 	members = getClassAt(class)->members;
 	fixed = -1;
-	mode = searchMode;
-	before = matches->count;
+	mode = searchKind;
+	before = matchingNames->count;
 	mangled = buildName(name, class);
 	if (mangled)
-		prefixLength = strlen(mangled);
+		charsToCompare = strlen(mangled);
 	found = 0;
 	if (members) {
 		char *saved = name;
 
-		if (searchMode == SEARCH_IN_CLASS
-				&& ((!(debugInfo.flags & DF_CPP) && class != namedClass) || !parentWithin(class,
+		if (searchKind == SEARCH_IN_CLASS
+				&& ((!(headerOfSymbols.flags & DF_CPP) && class != namedClass) || !parentWithin(class,
 						namedClass))) {
 			if (mangled) {
 				dispose(mangled);
@@ -782,23 +782,23 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 			name = noText;
 		}
 		found = lookAmong(members, name, offset, slot, mask, bits, TID_CLASS);
-		if (mangled && !found && searchMode != SEARCH_NUMBER) {
+		if (mangled && !found && searchKind != SEARCH_NUMBER) {
 			unsigned at = 0;
 			int itsSlot = 0;
 
 			*slot = startSlot;
-			searchMode = SEARCH_PREFIX;
+			searchKind = SEARCH_PREFIX;
 			found = lookAmong(members, mangled, &at, &itsSlot, mask, bits, TID_CLASS);
 			if (!found) {
 				toCapitals(mangled);
 				found = lookAmong(members, mangled, &at, &itsSlot, mask, bits, TID_CLASS);
 			}
-			searchMode = mode;
+			searchKind = mode;
 		}
 		name = saved;
 	}
 	dispose(mangled);
-	prefixLength = 0;
+	charsToCompare = 0;
 	if (found) {
 		int hidden;
 		list *parents = 0;
@@ -807,11 +807,11 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 
 		if (noObject)
 			dropData();
-		hidden = searchMode == SEARCH_EXACT || (searchMode == SEARCH_IN_CLASS && (debugInfo.flags & DF_CPP))
+		hidden = searchKind == SEARCH_EXACT || (searchKind == SEARCH_IN_CLASS && (headerOfSymbols.flags & DF_CPP))
 				? hiddenBy(l, name, class) : 0;
-		if (hidden || (listCount(foundIn) && forEach(foundIn, (visitor)lacksParent,
+		if (hidden || (listCount(classesFound) && forEach(classesFound, (visitor)lacksParent,
 				parents = allParents(class)))) {
-			addItem(foundIn, (void *)class);
+			addItem(classesFound, (void *)class);
 			if (hidden)
 				fixed = *slot;
 			else {
@@ -820,13 +820,13 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 			}
 			found = 0;
 			lookAmong(members, noText, offset, slot, mask, bits, TID_CLASS);
-		} else if (before && matches->count > 1) {
-			number = (int)listItem(matches, matches->count);
+		} else if (before && matchingNames->count > 1) {
+			number = (int)listItem(matchingNames, matchingNames->count);
 			isVirtual = has(memberAt(number)->bits, MB_VIRTUAL);
-			if (isVirtual && !noObject ? before : matches->count - before)
-				dropDoubles(matches, noObject || !isVirtual);
-		} else if (!matches->count) {
-			foundIn->count = 0;
+			if (isVirtual && !noObject ? before : matchingNames->count - before)
+				dropDoubles(matchingNames, noObject || !isVirtual);
+		} else if (!matchingNames->count) {
+			classesFound->count = 0;
 			if (has(*bits, MB_VIRTUAL) && !noObject)
 				place->offset = fixed != -1 ? fixed : *slot;
 			else if (isMethod(found) || has(*bits, MB_STATIC))
@@ -834,8 +834,8 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 			else if (noObject)
 				found = 0;
 			else {
-				forEach(virtualParents, (visitor)noteParentOffset, 0);
-				place->offset = *offset + baseOffset;
+				forEach(virtualList, (visitor)noteParentOffset, 0);
+				place->offset = *offset + offsetOfBase;
 			}
 		}
 		disposeList(parents);
@@ -843,7 +843,7 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 	return found;
 }
 
-#define mayGoOn()	(!matches->count || foundIn->count)
+#define mayGoOn()	(!matchingNames->count || classesFound->count)
 
 /* look for NAME in the parents of CLASS and then in CLASS itself. All of the object before CLASS is in OFFSET */
 static int near pascal findWithParents(list *l, address *place, int class, char *name, unsigned *mask,
@@ -863,7 +863,7 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 	n = c->parents;
 	found = 0;
 	pointer = getClassAt(class)->virtualPointer;
-	saved = baseOffset;
+	saved = offsetOfBase;
 	while (count-- && !found && mayGoOn()) {
 		p = getParentClassFromTable(n++);
 		parent = *p;
@@ -871,14 +871,14 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 			found = findWithParents(l, place, parent & CLASS_NUMBER, name, mask, slot, offset, bits,
 					noObject);
 		if (count && !found && mayGoOn()) {
-			baseOffset += *offset;
+			offsetOfBase += *offset;
 			*offset = 0;
 		}
 	}
-	*offset += baseOffset - saved;
-	baseOffset = saved;
+	*offset += offsetOfBase - saved;
+	offsetOfBase = saved;
 	if (!found && mayGoOn() && !visitedAlreadyVirtualParent(place, offset, class)) {
-		if (*offset == pointer && !(debugInfo.flags & DF_CPP))
+		if (*offset == pointer && !(headerOfSymbols.flags & DF_CPP))
 			*offset += 2;
 		found = findInOne(l, place, class, name, mask, slot, offset, bits, noObject);
 	}
@@ -914,21 +914,21 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 	int n;
 
 	l = allParents(class);
-	foundIn = newList(0);
+	classesFound = newList(0);
 	place.offset = *result;
 	place.segment = 0;
 	if (listCount(l)) {
-		parentsSeen = newList(0);
-		virtualParents = newList(0);
-		disposeList(matches);
-		matches = newList(0);
-		if (virtualParents && parentsSeen && matches) {
+		basesSeen = newList(0);
+		virtualList = newList(0);
+		disposeList(matchingNames);
+		matchingNames = newList(0);
+		if (virtualList && basesSeen && matchingNames) {
 			slot = 0;
 			offset = 0;
-			baseOffset = 0;
-			if (!getClassAt((int)listItem(l, 1))->virtualPointer && !(debugInfo.flags & DF_CPP))
+			offsetOfBase = 0;
+			if (!getClassAt((int)listItem(l, 1))->virtualPointer && !(headerOfSymbols.flags & DF_CPP))
 				offset = 2;
-			if ((debugInfo.flags & DF_CPP) && (searchMode != SEARCH_IN_CLASS || (int)listItem(l,
+			if ((headerOfSymbols.flags & DF_CPP) && (searchKind != SEARCH_IN_CLASS || (int)listItem(l,
 					1) == namedClass)
 					&& (found = lookAmong(membersOfNth(l, 1), name, &offset, &slot, mask,
 							bits, TID_CLASS)) != 0
@@ -938,46 +938,46 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 				else if (!noObject)
 					place.offset = offset + startOfMembers(membersOfNth(l, 1));
 			} else {
-				virtualsSeen = newList(0);
-				baseOffset = slot = offset = 0;
+				knownVirtuals = newList(0);
+				offsetOfBase = slot = offset = 0;
 				found = findWithParents(l, &place, class, name, mask, &slot, &offset, bits, noObject);
 			}
 		}
-		if (listCount(matches) && expressionError != ERROR_SILENT) {
+		if (listCount(matchingNames) && expressionError != ERROR_SILENT) {
 			n = 0;
-			if (listCount(matches) == 1)
-				n = (int)listItem(matches, 1);
-			else if (mayAsk) {
+			if (listCount(matchingNames) == 1)
+				n = (int)listItem(matchingNames, 1);
+			else if (mayQuestion) {
 				n = pickFromList(&listTitles[PICK_MEMBER], (lineText)choiceName, 0, (lineCounter)matchCount, 0, 0, 0);
 				if (n) {
-					hasAsked = 1;
-					n = (int)listItem(matches, n);
+					askedOnce = 1;
+					n = (int)listItem(matchingNames, n);
 				} else
 					expressionError = ERROR_SILENT;
-				matches->count = 0;
+				matchingNames->count = 0;
 			} else
 				twoSymbolsFit();
 			if (n) {
-				searchMode = SEARCH_NUMBER;
-				disposeList(foundIn);
-				disposeList(virtualsSeen);
-				disposeList(parentsSeen);
-				disposeListAndItems(virtualParents);
-				virtualsSeen = parentsSeen = virtualParents = foundIn = 0;
+				searchKind = SEARCH_NUMBER;
+				disposeList(classesFound);
+				disposeList(knownVirtuals);
+				disposeList(basesSeen);
+				disposeListAndItems(virtualList);
+				knownVirtuals = basesSeen = virtualList = classesFound = 0;
 				place.offset = 0;
 				found = lookUpMember(class, (char *)n, &place.offset, mask, bits, noObject);
 			}
-		} else if (listCount(foundIn))
+		} else if (listCount(classesFound))
 			twoSymbolsFit();
-		disposeList(virtualsSeen);
-		disposeList(foundIn);
-		disposeList(parentsSeen);
-		disposeListAndItems(virtualParents);
-		virtualsSeen = parentsSeen = virtualParents = foundIn = 0;
+		disposeList(knownVirtuals);
+		disposeList(classesFound);
+		disposeList(basesSeen);
+		disposeListAndItems(virtualList);
+		knownVirtuals = basesSeen = virtualList = classesFound = 0;
 		disposeList(l);
 	}
 	*result = place.offset;
-	searchMode = SEARCH_EXACT;
+	searchKind = SEARCH_EXACT;
 	return found;
 }
 
@@ -1052,7 +1052,7 @@ static int near pascal listOwn(int number, int class, int *slot, register list *
 	int bits;
 	register classMember *e;
 
-	memoryLeft = enoughMemory(0x800);
+	memoryRemains = enoughMemory(0x800);
 	if (number) {
 		m = memberAt(number);
 		for (;;) {
@@ -1085,12 +1085,12 @@ static int near pascal listOwn(int number, int class, int *slot, register list *
 					int drop;
 
 					inner = holdPageOrMark();
-					readableNameOfMemberInto(its, nameBuffer);
+					readableNameOfMemberInto(its, spelledName);
 					p = (classMember **)functions->items;
 					for (i = 1; functions->count >= i; i++, p++) {
 						e = *p;
 						readableNameOfMemberInto(e->number, scratch);
-						if (!strcmp(nameBuffer, scratch)) {
+						if (!strcmp(spelledName, scratch)) {
 							drop = 1;
 							if (has(bits, MB_VIRTUAL)) {
 								e->number = its;
@@ -1108,15 +1108,15 @@ static int near pascal listOwn(int number, int class, int *slot, register list *
 					}
 					switchToPage(inner);
 				}
-				if (memoryLeft && its && to) {
+				if (memoryRemains && its && to) {
 					if (at) {
 						if (isCode || has(bits, MB_STATIC)) {
 							where.segment = at->segment;
-							where.offset = baseOffset;
+							where.offset = offsetOfBase;
 							goToMember(its, class, *slot, &where);
 						} else {
 							where.segment = at->segment;
-							where.offset = baseOffset + offset + (end - start);
+							where.offset = offsetOfBase + offset + (end - start);
 							first = 0;
 						}
 					}
@@ -1136,7 +1136,7 @@ static int near pascal listOwn(int number, int class, int *slot, register list *
 			number++;
 			if (bits & LAST_MEMBER)
 				break;
-			m = tablesOnDisk ? memberAt(number) : m + 1;
+			m = tablesInFile ? memberAt(number) : m + 1;
 		}
 	}
 	return end - start + offset;
@@ -1157,7 +1157,7 @@ static int far pascal listWithParents(register int class, list *functions, list 
 	int parent;
 
 	c = getClassAt(class);
-	count = showInherited || !(debugInfo.flags & DF_CPP) ? c->parentCount : 0;
+	count = showInherited || !(headerOfSymbols.flags & DF_CPP) ? c->parentCount : 0;
 	n = c->parents;
 	members = c->members;
 	pointer = getClassAt(class)->virtualPointer;
@@ -1178,14 +1178,14 @@ static int far pascal listWithParents(register int class, list *functions, list 
 					p, slot, offset);
 		if (count) {
 			here.offset += offset;
-			baseOffset += offset;
+			offsetOfBase += offset;
 			offset = 0;
 		}
 	}
 	offset += here.offset - (at ? at->offset : 0);
-	baseOffset -= here.offset - (at ? at->offset : 0);
+	offsetOfBase -= here.offset - (at ? at->offset : 0);
 	if (!visitedAlreadyVirtualParent(at, &offset, class)) {
-		if (offset == pointer && !(debugInfo.flags & DF_CPP))
+		if (offset == pointer && !(headerOfSymbols.flags & DF_CPP))
 			offset += 2;
 		offset = listOwn(members, class, slot, functions, data, at, offset);
 	}
@@ -1197,17 +1197,17 @@ void far pascal listClass(register int class, list *functions, list *data, regis
 {
 	int slot;
 
-	parentsSeen = newList(0);
-	virtualParents = newList(0);
-	if (virtualParents && parentsSeen) {
+	basesSeen = newList(0);
+	virtualList = newList(0);
+	if (virtualList && basesSeen) {
 		slot = 0;
-		baseOffset = at ? at->offset : 0;
-		listedClass = class;
-		memoryLeft = 1;
+		offsetOfBase = at ? at->offset : 0;
+		classListed = class;
+		memoryRemains = 1;
 		listWithParents(class, functions, data, at, &slot, 0);
-		disposeList(parentsSeen);
-		disposeListAndItems(virtualParents);
-		if (!memoryLeft)
+		disposeList(basesSeen);
+		disposeListAndItems(virtualList);
+		if (!memoryRemains)
 			outOfMemory();
 	}
 }
@@ -1278,7 +1278,7 @@ int far overloadNameHere(register sourcePlace *p, int offset)
 		while (count--) {
 			if (o->file == p->file && o->line == p->line && o->lineOffset == offset)
 				return o->name;
-			o = tablesOnDisk ? overloadRecordNumber(++number) : o + 1;
+			o = tablesInFile ? overloadRecordNumber(++number) : o + 1;
 		}
 	}
 	return 0;
@@ -1295,13 +1295,13 @@ int far pascal isStructKeyword(int class)
 	return result;
 }
 
-/* as strcmp(), for prefixLength characters; a mangled name must end there, or its arguments begin */
+/* as strcmp(), for charsToCompare characters; a mangled name must end there, or its arguments begin */
 int far differsPrefixes(char *prefix, register char *name)
 {
 	register int order;
 
-	if ((order = memcmp(prefix, name, prefixLength)) == 0) {
-		register char next = name[prefixLength];
+	if ((order = memcmp(prefix, name, charsToCompare)) == 0) {
+		register char next = name[charsToCompare];
 
 		if (next && next != '$')
 			order = -1;
@@ -1325,10 +1325,10 @@ int far parentNamed(int type, char *name)
 		for (i = 1; listCount(l) >= i; i++) {
 			class = (int)listItem(l, i);
 			if (!result) {
-				classNameTo(class, nameBuffer);
-				if (!strcmp(name, nameBuffer)) {
+				classNameTo(class, spelledName);
+				if (!strcmp(name, spelledName)) {
 					result = class & CLASS_NUMBER;
-					if (debugInfo.flags & DF_CPP)
+					if (headerOfSymbols.flags & DF_CPP)
 						break;
 				}
 			} else if ((class & CLASS_NUMBER) == result)

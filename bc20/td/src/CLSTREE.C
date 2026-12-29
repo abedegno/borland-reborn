@@ -65,7 +65,7 @@ static void near pascal addClasses(register int class, int count)
 	unsigned entry;
 
 	if (class)
-		for (c = getClassAt(class); count--; c = tablesOnDisk ? getClassAt(class) : c + 1) {
+		for (c = getClassAt(class); count--; c = tablesInFile ? getClassAt(class) : c + 1) {
 			parents = c->parents;
 			if ((parentCount = c->parentCount) != 0) {
 				isFirst = 1;
@@ -87,7 +87,7 @@ static void near pascal addClasses(register int class, int count)
 						entry &= ~FIRST_PLACE;
 						entry |= SHOWN_ABOVE;
 					}
-					parent = tablesOnDisk ? getParentClassFromTable(++parents) : parent + 1;
+					parent = tablesInFile ? getParentClassFromTable(++parents) : parent + 1;
 				}
 				switchToPage(page);
 			} else {
@@ -108,7 +108,7 @@ void far forgetClassTree(void)
 {
 	register unsigned n;
 
-	for (n = 0; n < debugMore.classes; n++)
+	for (n = 0; n < debugExtra.classes; n++)
 		if (childLists[n]) {
 			disposeList(childLists[n]);
 			childLists[n] = 0;
@@ -226,9 +226,9 @@ static void near measureTree(void)
 
 int far compareClassNames(register void *a, register void *b)
 {
-	classNameTo(*(int *)a, nameBuffer);
+	classNameTo(*(int *)a, spelledName);
 	classNameTo(*(int *)b, scratch);
-	return strcmp(nameBuffer, scratch);
+	return strcmp(spelledName, scratch);
 }
 
 /* the classes of the module, and those of all units */
@@ -240,7 +240,7 @@ int far pascal makeClassTree(int module)
 	register unsigned n;
 
 	forgetClassTree();
-	if (debugMore.classes) {
+	if (debugExtra.classes) {
 		made = 1;
 		if ((m = moduleRecordNumber(module)) != 0)
 			addClasses(m->classes, m->classCount);
@@ -248,9 +248,9 @@ int far pascal makeClassTree(int module)
 		if (s)
 			for (;;) {
 				addClasses(s->classes, s->count);
-				if (++n > symbolTable->units || n > debugMore.scopeClasses)
+				if (++n > symbolTable->units || n > debugExtra.scopeClasses)
 					break;
-				s = tablesOnDisk ? scopeClassesAtNumber(n) : s + 1;
+				s = tablesInFile ? scopeClassesAtNumber(n) : s + 1;
 			}
 		sortList(sortedClasses, compareClassNames);
 		if (enoughMemory(listCount(sortedClasses) * 2 + 256))
@@ -277,8 +277,8 @@ int far allocateClassTree(void)
 {
 	register int size;
 
-	if (debugMore.classes) {
-		size = debugMore.classes * sizeof(int);
+	if (debugExtra.classes) {
+		size = debugExtra.classes * sizeof(int);
 		if ((childLists = newFarBlock(size)) == 0)
 			return 0;
 		farMemset(childLists, 0, size);
@@ -316,8 +316,8 @@ static int near pascal drawStep(register list **children)
 						return class;
 					}
 				if (column < LAST_COLUMN - 1) {
-					classNameTo(class, nameBuffer);
-					movmem(nameBuffer, outTo, n = smaller(TREE_LINE - column - 3, strlen(nameBuffer)));
+					classNameTo(class, spelledName);
+					movmem(spelledName, outTo, n = smaller(TREE_LINE - column - 3, strlen(spelledName)));
 					/* two stars where the children of a class with several parents show, one elsewhere */
 					if (entry & (SHOWN_ABOVE | FIRST_PLACE))
 						outTo[n++] = '*';
@@ -477,13 +477,13 @@ void far pascal parentLineText(int line, char *to)
 		}
 	}
 	if (line == 1) {
-		strcpy(nameBuffer, "Parents of ");
-		name = nameBuffer + strlen(nameBuffer);
+		strcpy(spelledName, "Parents of ");
+		name = spelledName + strlen(spelledName);
 	} else
-		name = nameBuffer;
+		name = spelledName;
 	classNameTo(a->class, name);
-	n = smaller(TREE_LINE - (at - to) - 3, strlen(nameBuffer));
-	movmem(nameBuffer, at, n);
+	n = smaller(TREE_LINE - (at - to) - 3, strlen(spelledName));
+	movmem(spelledName, at, n);
 	at[n] = 0;
 }
 
@@ -529,7 +529,7 @@ static void near pascal listWithParents(register int class)
 int far pascal listParentsOfClass(register int class)
 {
 	emptyParentLines();
-	if (debugMore.classes)
+	if (debugExtra.classes)
 		listWithParents(class);
 	return listCount(parentLineList);
 }

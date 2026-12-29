@@ -67,7 +67,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 
 	if (wanted & LOAD_LAYOUT)
 		eraseAllWindows();
-	placesGiven = 1;
+	rectanglesGiven = 1;
 	do {
 		unsigned id;
 		int length;
@@ -138,7 +138,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					*failed = 1;
 			}
 			if (!*failed && wanted & LOAD_LAYOUT) {
-				data.segment = programRegs.ds;
+				data.segment = regsOfDebuggee.ds;
 				data.offset = 0;
 				placeCursor((place *)&w.frame);
 				w.frame.left = w.frame.right - w.frame.left;	/* now it is the size */
@@ -170,7 +170,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 						openVariableWindow(SIZE);
 					break;
 				case W_HIERARCHY:
-					if (hasProgramName() && debugMore.classes)
+					if (hasProgramName() && debugExtra.classes)
 						openHierarchyWindow(SIZE, 0);
 					break;
 				default:
@@ -180,11 +180,11 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 				if (shape == ZOOMED)
 					fullOrNormal();
 				else if (shape == ICON)
-					toggleIcon(currentWindow);
+					toggleIcon(frontWindow);
 				if (longRegisters)
 					set32BitRegisters();
 				if (isCurrent)
-					current = currentWindow;
+					current = frontWindow;
 			}
 			taken = 0;
 			break;
@@ -219,7 +219,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 	}
 	if (current)
 		bringToFront(current);
-	placesGiven = 0;
+	rectanglesGiven = 0;
 }
 
 /* what follows CR_OPTIONS */
@@ -467,7 +467,7 @@ static int far writeFrame(register window *w, register int file)
 		writeRecordToFile(file, CR_FRAME, sizeof(rectangle), &w->restored);
 	} else
 		writeRecordToFile(file, CR_FRAME, sizeof(rectangle), &w->frame);
-	if (w == currentWindow)
+	if (w == frontWindow)
 		writeRecordToFile(file, CR_CURRENT, 0, 0);
 	return writeRecordToFile(file, CR_PANE, sizeof(w->pane), &w->pane);
 }
@@ -534,7 +534,7 @@ int far saveConfiguration(char *name, int what)
 			writeRecordToFile(file, CR_SWITCHES, sizeof(switchOptions), &loadedSwitches);
 			writeRecordToFile(file, CR_DISPLAY, sizeof(displayOptions), &chosenLanguage);
 			writeRecordToFile(file, CR_HISTORY, sizeof(historyOptions), &recordAll);
-			forEach(sourceDirectories, (visitor)storePathName, (void *)file);
+			forEach(directoriesToSearch, (visitor)storePathName, (void *)file);
 			if ((length = strlen(editor)) != 0)
 				writeRecordToFile(file, CR_EDITOR, length, editor);
 			if ((length = strlen(searchDirectory)) != 0)

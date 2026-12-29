@@ -69,8 +69,8 @@ static void near pascal noteRegister(register node *p)
 /* an operator with one operand */
 static void near pascal foldUnary(char number)
 {
-	register node *p = &nodes[number];
-	register node *right = &nodes[p->right];
+	register node *p = &nodeList[number];
+	register node *right = &nodeList[p->right];
 	char op = p->op;
 
 	switch (op) {
@@ -112,9 +112,9 @@ static void near pascal foldUnary(char number)
 /* an operator with two operands. Registers can be added, and multiplied by a number */
 static void near pascal foldBinary(char number)
 {
-	register node *left = &nodes[nodes[number].left];
-	register node *right = &nodes[nodes[number].right];
-	node *p = &nodes[number];
+	register node *left = &nodeList[nodeList[number].left];
+	register node *right = &nodeList[nodeList[number].right];
+	node *p = &nodeList[number];
 	int leftClass = getClassKind(left->type);
 	int rightClass = getClassKind(right->type);
 	int leftRegister = left->flags & NF_OWN;
@@ -202,12 +202,12 @@ static void near pascal foldBinary(char number)
 /* || and &&, which the assembler's scanner does not have */
 static void near pascal foldLogical(unsigned char number)
 {
-	register node *p = &nodes[number];
-	register node *left = &nodes[p->left];
-	node *right = &nodes[p->right];
+	register node *p = &nodeList[number];
+	register node *left = &nodeList[p->left];
+	node *right = &nodeList[p->right];
 	int leftClass = getClassKind(left->type);
 	int rightClass = getClassKind(right->type);
-	int op = nodes[number].op;
+	int op = nodeList[number].op;
 
 	if (combinations[leftClass][rightClass] == WITH_INTEGERS) {
 		if (op == OP_LOGICAL_OR) {
@@ -222,14 +222,14 @@ static void near pascal foldLogical(unsigned char number)
 		left->flags &= ~(NF_BITS | NF_REGISTER | NF_MEMORY);
 	} else
 		wrongOperandType();
-	nodes[number] = *left;
+	nodeList[number] = *left;
 }
 
 /* a member of a structure: the parser has left its offset in the node */
 static void near pascal foldMember(char number)
 {
-	register node *p = &nodes[number];
-	register node *left = &nodes[p->left];
+	register node *p = &nodeList[number];
+	register node *left = &nodeList[p->left];
 
 	switch (p->op) {
 	case OP_DOT:
@@ -250,7 +250,7 @@ static void near pascal foldNode(char number)
 
 	if (number == NO_NODE || expressionError != NO_ERROR)
 		return;
-	p = &nodes[number];
+	p = &nodeList[number];
 	switch (p->kind) {
 	case NK_OPERAND:
 		addFrame(p);
@@ -284,8 +284,8 @@ static void near pascal foldNode(char number)
 		break;
 	case NK_CAST:
 		foldNode(p->right);
-		nodes[p->right].type = p->type;
-		*p = nodes[p->right];
+		nodeList[p->right].type = p->type;
+		*p = nodeList[p->right];
 		castSeen = 1;
 		break;
 	}
@@ -336,7 +336,7 @@ void far pascal readInstructionOperand(register operand *o)
 	registers[0].scale = registers[1].scale = 1;
 	foldNode(number);
 	setError(expressionError);
-	p = &nodes[number];
+	p = &nodeList[number];
 	if (override != NO_PREFIX)
 		o->prefix = override;
 	if (memorySeen && nextRegister > registers) {			/* memory, with registers in the address */

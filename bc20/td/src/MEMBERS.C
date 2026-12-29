@@ -6,7 +6,7 @@
 #include "TEXTS.H"
 
 /* the member after M; I is the number of M */
-#define following(m, i)	(tablesOnDisk ? memberAt(++i) : (m) + 1)
+#define following(m, i)	(tablesInFile ? memberAt(++i) : (m) + 1)
 
 member far * far pascal memberAt(register int number)
 {
@@ -37,16 +37,16 @@ void far pascal skipOverMember(member far *m, unsigned *bit, register unsigned *
 		*offset += (*bit += bits) >> 3;
 		*bit &= 7;
 	} else if (has(bits, MB_FUNCTION)) {
-		if (symbolTable->units && debugInfo.version < 0x300 && has(bits, MB_VIRTUAL)) {
+		if (symbolTable->units && headerOfSymbols.version < 0x300 && has(bits, MB_VIRTUAL)) {
 			page = holdPageOrMark();
 			name = m->name;
 			size = functionBytes(m->value);
-			if (virtualsSeen) {
+			if (knownVirtuals) {
 				nameText(name, scratch);
 				plainNameInPlace(scratch);
-				if (forEach(virtualsSeen, (visitor)virtualUnequal, 0)) {
+				if (forEach(knownVirtuals, (visitor)virtualUnequal, 0)) {
 					*slot += size;
-					addItem(virtualsSeen, (void *)name);
+					addItem(knownVirtuals, (void *)name);
 				}
 			} else
 				*slot += size;
@@ -192,7 +192,7 @@ void far pascal virtualSlotOf(register int *slot, register int bits, int type)
 {
 	int page;
 
-	if (has(bits, MB_FUNCTION) && has(bits, MB_VIRTUAL) && (!symbolTable->units || debugInfo.version >= 0x300)) {
+	if (has(bits, MB_FUNCTION) && has(bits, MB_VIRTUAL) && (!symbolTable->units || headerOfSymbols.version >= 0x300)) {
 		page = holdPageOrMark();
 		*slot = ((functionType far *)typeNumbered(type))->slot;
 		switchToPage(page);
@@ -242,7 +242,7 @@ void far pascal bitFieldMask(register int width, int shift, register unsigned *m
 	*mask = bits;
 }
 
-/* look for NAME, in the way of searchMode, among the members from NUMBER on of a type of the kind KIND. The type of the
+/* look for NAME, in the way of searchKind, among the members from NUMBER on of a type of the kind KIND. The type of the
    member found, or 0; 1 when some were added to matches. AT is moved on to the member, MASK gets the mask of a bit
    field, and BITS those of a function or static member */
 int far pascal lookAmong(register int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
@@ -271,15 +271,15 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 				first = 0;
 			}
 			if (isMember(its)) {
-				if (searchMode != SEARCH_NUMBER)
+				if (searchKind != SEARCH_NUMBER)
 					nameText(m->name, text);
-				if (searchMode == SEARCH_PREFIX) {
-					if (prefixLength ? !differsPrefixes(name, text) : !strcmp(text, name)) {
-						addItem(matches, (void *)number);
+				if (searchKind == SEARCH_PREFIX) {
+					if (charsToCompare ? !differsPrefixes(name, text) : !strcmp(text, name)) {
+						addItem(matchingNames, (void *)number);
 						found = 1;
 					}
-				} else if ((searchMode == SEARCH_NUMBER && number == (int)name)
-						|| (searchMode != SEARCH_NUMBER && !strcmp(text, name))) {
+				} else if ((searchKind == SEARCH_NUMBER && number == (int)name)
+						|| (searchKind != SEARCH_NUMBER && !strcmp(text, name))) {
 					if (!(its & IS_FLAGGED) && (its = its & WIDTH_MASK) != 0)
 						bitFieldMask(its, bit, mask);
 					foundMember = number;
@@ -299,7 +299,7 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 			if (isLast(its))
 				break;
 			number++;
-			m = tablesOnDisk ? memberAt(number) : m + 1;
+			m = tablesInFile ? memberAt(number) : m + 1;
 		}
 		*at += offset - base;
 	}
