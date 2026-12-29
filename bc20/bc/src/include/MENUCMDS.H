@@ -27,12 +27,12 @@ extern int commandAbout(void);                  /* 01AD */
 extern int commandInspect(void);                /* 07B8 */
 
 /* ovr170, 125F */
-extern int commandProjectNotes(void);           /* 0347 */
-extern int commandLocalOptions(void);           /* 03E9 */
-extern int commandProject(void);                /* 0D89 */
+extern int commandNotes(void);           /* 0347 */
+extern int commandOptionsOfItem(void);           /* 03E9 */
+extern int commandProjectItems(void);                /* 0D89 */
 extern int commandAddItem(void);                /* 0FA8 */
 extern int commandDeleteItem(void);             /* 1069 */
-extern int commandIncludes(void);               /* 11A1 */
+extern int commandShowIncludes(void);               /* 11A1 */
 
 /* ovr172, 1268 */
 extern int commandWindowList(void);             /* 090C */

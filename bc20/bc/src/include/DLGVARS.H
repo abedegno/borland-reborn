@@ -28,9 +28,9 @@ extern int editGroupUndo;                         /* DS:94F8 */
 extern char rangeStart[10];                       /* DS:9B68 */
 extern char rangeCount[10];                       /* DS:9B72 */
 extern char inspectText[256];                     /* DS:9B99 */
-extern char itemOverlay;                          /* DS:9F48 */
-extern char itemNoLink;                           /* DS:9F4E */
-extern char itemNoDebugInfo;                      /* DS:9F4F */
+extern char overlayItem;                          /* DS:9F48 */
+extern char itemExcludeFromLink;                           /* DS:9F4E */
+extern char itemExcludeDebugInfo;                      /* DS:9F4F */
 extern int saveProjectNow;                        /* DS:9F7A */
 extern int saveDesktopNow;                        /* DS:9F7C */
 extern int saveEnvironmentNow;                    /* DS:9F7E */

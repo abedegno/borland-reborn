@@ -164,9 +164,9 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 TLINK: the linker is the same source as TLINK.EXE's, `../tlink/src/core/TLINK.ASM` and `TLDATA.ASM` with `/dIDE`; `idecheck.py` checks both here too.
 
-Done: A1 to A4 but seg103 (seg037: KEYQUEUE.ASM); B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P3; S1, S2, S3; T1, T2, T3; G1 (and ovr143, ovr145 of G2); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
+Done: A1 to A4; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-At work on 29 December: seg103 with G2; H1, H2; E4, E5, E6; G2 to G4; P2; M2; C.
+At work on 29 December: H1, H2; E4, E5, E6; G3, G4; M2; C.
 
 ## What an identical BC.EXE still needs besides the packages
 

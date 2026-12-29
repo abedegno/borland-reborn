@@ -237,11 +237,11 @@ void reopenNext(struct saved far *p, char *name)
 			keptState = 0;
 		} else if (r->state == SAVED_NOTES) {
 			keptState = ADDRESS(FP_SEG(p), (unsigned)(r + 1));
-			commandProjectNotes();
+			commandNotes();
 			keptState = 0;
 		}
 		textFlags = flags;
-	} else if (kind == PROJECT_WINDOW) commandProject();
+	} else if (kind == PROJECT_WINDOW) commandProjectItems();
 	else if (kind == INSPECTOR_WINDOW) {
 		unsigned value;
 		int valueSize;

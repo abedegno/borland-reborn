@@ -63,7 +63,7 @@ extern char mustSaveProject;			/* DS:9FD2 */
 extern int newDependencies;			/* DS:9FD4: of the file that is being compiled */
 extern unsigned projectItems;			/* DS:9FD6 */
 extern char projectName[];			/* DS:894C: empty when there is none */
-extern char projectOpen;			/* DS:8D86: it has items; else projectName is a single source */
+extern char withoutProject;			/* DS:8D86: none is open; projectName is then the file TCDEF.DPR */
 
 /* match: in the order of the overlay's stub. The linker takes these names by a key, and two with the same key as they are declared */
 extern int condenseWindowState(struct projectFile far *file);

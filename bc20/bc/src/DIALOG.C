@@ -94,7 +94,7 @@ static unsigned formerTexts;		/* and the texts */
 int isHistoryOpen;			/* the list of former inputs is open */
 dialog far *theDialog;
 static int result;			/* the answer; 0 while the dialog runs */
-static control far *theControl;		/* the one that gets the keys, */
+control far *theControl;		/* the one that gets the keys, */
 int currentIndex;		/* and its number */
 inputField far *historyOwner;		/* while its list of former inputs is open */
 

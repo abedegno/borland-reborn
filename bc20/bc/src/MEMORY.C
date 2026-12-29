@@ -90,7 +90,7 @@ extern int far HEAP_STATUS;
 extern int beginEvaluation(void);			/* 1322:0000 */
 extern void outOfMemoryInLinker(void);			/* 157A:B473 */
 extern void outOfMemoryInCompiler(void);		/* 0EBC:0113 */
-extern void far *runDebugger(int, long, int, int far *);	/* 11B2:0000 */
+extern void far *runUntilStop(int, long, int, int far *);	/* 11B2:0000 */
 extern unsigned stoppedSegment;				/* DS:1FCE */
 extern int programKept;					/* DS:921E */
 extern void repairStandardHandles(void);				/* 11B7:001A */
@@ -510,7 +510,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		restoreMouse(savedMouse);
 	} else {
 		DEBUG_PROGRAM_STATE = 0;
-		stopped = runDebugger(0, 0L, 2, &line);
+		stopped = runUntilStop(0, 0L, 2, &line);
 		endProgram();
 		DEBUG_PROGRAM_STATE = 0;
 		if (programKept) takeMemory();

@@ -70,7 +70,7 @@ extern void drawWatches(struct window near *w);		/* 12BF */
 extern void drawHelp(struct window near *w);		/* 12D8 */
 extern void drawRegisters(struct window near *w);	/* 129E */
 extern void drawInspector(struct window near *w);	/* 123E */
-extern void drawProject(struct window near *w);		/* 125F */
+extern void showItemsList(struct window near *w);		/* 125F */
 
 struct box boxes[3] = {
 	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT, 0 },
@@ -86,7 +86,7 @@ struct windowKind windowKinds[] = {
 	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
 	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
 	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawInspector },
-	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawProject }
+	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
 };
 int stripOrder[] = { 0, 3, 2, 1 };
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */

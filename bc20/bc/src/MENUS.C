@@ -166,8 +166,8 @@ static menuItem projectMenuItems[] = {
 	SEPARATOR,
 	{ addItemText, 'A', commandAddItem, CB_ADD_ITEM, MK_PLAIN, 0, HC_ADD_ITEM, hintAddItem },
 	{ deleteItemText, 'D', commandDeleteItem, CB_DELETE_ITEM, MK_PLAIN, 0, HC_DELETE_ITEM, hintDeleteItem },
-	{ localOptionsText, 'L', commandLocalOptions, CB_DELETE_ITEM, MK_PLAIN, 0, HC_LOCAL_OPTIONS, hintLocalOptions },
-	{ includeFilesText, 'I', commandIncludes, CB_INCLUDES, MK_PLAIN, 0, HC_INCLUDE_FILES, hintIncludeFiles }
+	{ localOptionsText, 'L', commandOptionsOfItem, CB_DELETE_ITEM, MK_PLAIN, 0, HC_LOCAL_OPTIONS, hintLocalOptions },
+	{ includeFilesText, 'I', commandShowIncludes, CB_INCLUDES, MK_PLAIN, 0, HC_INCLUDE_FILES, hintIncludeFiles }
 };
 static menu projectMenu = MENU(ME_FROM_BAR, menuColours, projectMenuItems, 7);
 
@@ -234,8 +234,8 @@ static menuItem windowMenuItems[] = {
 	{ watchText, 'W', commandWatches, CB_ALWAYS, MK_PLAIN, 0, HC_WATCH, hintWatch },
 	{ userScreenText, 'U', commandUserScreen, CB_ALWAYS, MK_PLAIN, 0, HC_USER_SCREEN, hintUserScreen },
 	{ registerText, 'R', commandRegisters, CB_ALWAYS, MK_PLAIN, 0, HC_REGISTER, hintRegister },
-	{ projectText, 'P', commandProject, CB_PROJECT, MK_PLAIN, 0, HC_PROJECT, hintProject },
-	{ projectNotesText, 'n', commandProjectNotes, CB_PROJECT, MK_PLAIN, 0, HC_PROJECT_NOTES, hintProjectNotes },
+	{ projectText, 'P', commandProjectItems, CB_PROJECT, MK_PLAIN, 0, HC_PROJECT, hintProject },
+	{ projectNotesText, 'n', commandNotes, CB_PROJECT, MK_PLAIN, 0, HC_PROJECT_NOTES, hintProjectNotes },
 	SEPARATOR,
 	{ listText, 'L', commandWindowList, CB_ALWAYS, MK_PLAIN, 0, HC_LIST, hintList }
 };

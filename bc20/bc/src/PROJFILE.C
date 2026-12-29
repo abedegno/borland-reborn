@@ -77,10 +77,10 @@ extern void updateMenuTitles(void);				/* 12AB:0010 */
 extern void deleteAllBreaks(void);				/* 1197:0165 */
 extern void restoreDebugger(void);				/* 11C2:04E8 */
 extern void closeMenus(int level);				/* 124A:1912 */
-extern void showProjectWindow(void);				/* 125F:031C */
+extern void showProjectAgain(void);				/* 125F:031C */
 extern void C45_LONGJUMP(void far *frame, int result);
 
-char projectOpen;
+char withoutProject;
 char timesOfClosing;				/* commandCloseProject() is at work */
 unsigned check;
 int contextFile;				/* the file that is read or written */
@@ -898,7 +898,7 @@ static int near openProject(char *name, register int *result)
 	joinName(pchFileName);
 	STRING_COPY(pathSuffix, ".DSK");
 	STRING_APPEND(STRING_COPY(desktop, pathName), pathSuffix);
-	if (projectOpen)
+	if (withoutProject)
 		if (fileExists(desktop)) fullPath(contextDesktopName, desktop);
 		else STRING_APPEND(STRING_COPY(contextDesktopName, systemPath), desktop);
 	else joinName(contextDesktopName);
@@ -939,7 +939,7 @@ int loadProjectByName(char *name)
 	int command, result;
 	char directory[80];
 
-	projectOpen = 0;
+	withoutProject = 0;
 	command = openProject(name, &result);
 	if (result == OPENED) {
 		splitName(projectName);
@@ -963,14 +963,14 @@ int commandCloseProject(void)
 		closeMenus(-1);
 		if (fileExists("TCDEF.DPR")) fullPath(name, "TCDEF.DPR");
 		else STRING_APPEND(STRING_COPY(name, systemPath), "TCDEF.DPR");
-		projectOpen = 1;
+		withoutProject = 1;
 		command = openProject(name, &result);
 		if (result != STOPPED) {
-			projectOpen = 1;
-			showProjectWindow();
+			withoutProject = 1;
+			showProjectAgain();
 		}
 	}
-	else projectOpen = 1;
+	else withoutProject = 1;
 	timesOfClosing--;
 	return command;
 }
@@ -981,7 +981,7 @@ int commandOpenProject(void)
 	loadProjectByName("*.PRJ");
 	if (noNameChosen) return DONE;
 	applyNewValues();
-	showProjectWindow();
+	showProjectAgain();
 	return 0x12;
 }
 

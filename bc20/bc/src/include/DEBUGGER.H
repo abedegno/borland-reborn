@@ -41,7 +41,7 @@ extern int heapSize;			/* DS:2014: KB for the program besides its image */
 
 /* ---- RUNDEBUG.ASM */
 struct trap;
-extern sourceLine RUNDEBUGGER(int count, struct trap far *traps, int how, int far *where);
+extern sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *where);
 
 /* ---- parts of dialogs */
 

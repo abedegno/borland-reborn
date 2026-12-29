@@ -239,10 +239,10 @@ dialog changeDirDialog = { DIALOG_SHAPE(changeDirWindowTitle, 41, 15),
 	&changeDirOk, 6, changeDirControls };
 
 /* ---- Project|Add item */
-static drawnControl addItemDrawn = { beginAddItem, 0 };
+static drawnControl addItemDrawn = { startAddDialog, 0 };
 
 static char addText[] = " ~Add     ";
-static button addItemAdd = { { 36, 6, 0, HC_ADD_ITEM_ADD, hintAdd }, addText, pressedAddItem };
+static button addItemAdd = { { 36, 6, 0, HC_ADD_ITEM_ADD, hintAdd }, addText, pressedAddButton };
 
 static char doneText[] = " ~Done    ";
 static button addItemDone = { { 36, 11, 0, HC_ADD_ITEM_DONE, hintAddItemDone }, doneText, pressedCancel };
@@ -266,4 +266,4 @@ static control addItemControls[] = {
 
 static char addItemWindowTitle[] = " Add Item to Project List ";
 dialog addItemDialog = { DIALOG_SHAPE(addItemWindowTitle, 47, 17),
-	&addItemAdd, 12, addItemControls, doneAddItem };
+	&addItemAdd, 12, addItemControls, leaveAddItem };

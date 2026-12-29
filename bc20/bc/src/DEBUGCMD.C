@@ -490,7 +490,7 @@ sourceLine runToStop(int how)
 	releaseBreak(1);
 	setTimerMode(2);
 	startStopwatch();
-	result = RUNDEBUGGER(count, traps, mode, &where);
+	result = runUntilStop(count, traps, mode, &where);
 	totalRunTime += lastTime = readStopwatch();
 	setTimerMode(3);
 	if (userShown) {

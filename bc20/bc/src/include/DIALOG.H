@@ -231,7 +231,9 @@ typedef struct {
 	int windowNumber;		/* read only for a dialog in a window of the IDE, which no call asks for */
 	button far *marked;		/* the button that Enter presses now */
 	struct window near *record;
-	int unused[6];
+	control far *keptControl;		/* the dialog Add item keeps here which control got the keys (PROJWIN.C) */
+	int keptIndex;
+	int unused[3];
 } dialog;
 
 /* what a dialog gives back, or what a button's function says for it */

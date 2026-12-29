@@ -65,7 +65,7 @@ extern char dottedExtension[];			/* DS:220E: ".CPP", or what the user has chosen
 extern unsigned *linkFiles;			/* DS:0684 */
 extern int linkObjects, linkMap, linkLibraries, linkDefinition;	/* DS:0688 068C 068E 0690 */
 extern void numberAllEditors(void);		/* 1197:0CE7 */
-extern void showProjectWindow(void);		/* 125F:031C */
+extern void showProjectAgain(void);		/* 125F:031C */
 extern drawnControl far applicationDrawn;
 extern button far applicationOk;
 
@@ -639,7 +639,7 @@ end:
 	if (endLinkerFiles()) endIde(500);
 	if (progressReady) showRoom();
 	result = closeProgress(state);
-	if (state != TO_LINK) showProjectWindow();
+	if (state != TO_LINK) showProjectAgain();
 	catchDepth--;
 	return result;
 }

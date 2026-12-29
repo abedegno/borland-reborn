@@ -109,12 +109,12 @@ extern int runHelpPage(void far *control);                        /* 037D */
 extern void drawHelpPage(void far *control, int event);           /* 0425 */
 
 /* ovr170, 125F */
-extern int listTranslators(void far *list, int line, int event);  /* 099C */
-extern int checkOutputPath(void far *field, int key, int event);  /* 0A26 */
-extern int listIncludes(void far *list, int line, int event);     /* 0C9E */
-extern void beginAddItem(void far *control, int event);           /* 0E37 */
-extern int pressedAddItem(void);                                  /* 0EAF */
-extern int doneAddItem(int answer);                               /* 0F65 */
+extern void drawProjectTranslators(void far *list, int line, int event);  /* 099C */
+extern int checkOutput(void far *field, int key, int event);  /* 0A26 */
+extern void listInclude(void far *list, int line, int event);     /* 0C9E */
+extern void startAddDialog(void far *control, int event);           /* 0E37 */
+extern int pressedAddButton(void);                                  /* 0EAF */
+extern int leaveAddItem(int answer);                               /* 0F65 */
 
 /* ovr172, 1268 */
 extern int listWindows(void far *list, int line, int event);      /* 080A */

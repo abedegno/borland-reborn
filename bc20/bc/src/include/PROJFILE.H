@@ -37,7 +37,7 @@ extern struct section sections[];		/* DS:054D: for the configuration, and behind
 #define PROJECT_LIST	1
 
 extern char pchFileName[80];			/* DS:8D90: precompiled headers: the project's name with .SYM */
-extern char projectOpen;			/* DS:8D86: it has items; else projectName is a single source */
+extern char withoutProject;			/* DS:8D86: none is open; projectName is then the file TCDEF.DPR */
 extern char anyProjectLoaded;			/* DS:8D8C */
 extern int screenSmallLetters;			/* DS:8E8C: more than 25 lines */
 

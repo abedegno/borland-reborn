@@ -136,9 +136,9 @@ int startOnly(int how)
 					goto end;
 				}
 			programKept = 1;
-			PIN_SEGMENT(FP_SEG(RUNDEBUGGER));
+			PIN_SEGMENT(FP_SEG(runUntilStop));
 			runProgram(programFile, programArguments, 0, -1);
-			UNPIN_SEGMENT(FP_SEG(RUNDEBUGGER));
+			UNPIN_SEGMENT(FP_SEG(runUntilStop));
 		} else
 			reportStart(loaded.line, programFile);
 		goto end;

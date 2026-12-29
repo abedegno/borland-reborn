@@ -55,7 +55,7 @@ ownSP		DW	?		; the IDE's, while the program has the machine
 dosStack	DW	2 DUP (?)	; from the IDE's prefix
 _BSS	ENDS
 
-	EXTRN	runToEntry:FAR		; 0E86:005F
+	EXTRN	prepareVectors:FAR		; 0E86:005F
 	EXTRN	forgetProgram:FAR	; 0EBC:0004
 	EXTRN	leaveDebugger:FAR	; 11B2:08AB, with the exit code; does not return
 
@@ -273,7 +273,7 @@ startDebugging	PROC	FAR
 	mov	WORD PTR es:[PSP_RETURN], OFFSET afterDebugged
 	mov	es:[PSP_RETURN+2], cs
 	push	bx
-	call	runToEntry
+	call	prepareVectors
 	mov	bx, PROGRAM_PSP
 	mov	ah, DOS_SET_PSP
 	int	21h

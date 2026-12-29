@@ -22,7 +22,7 @@ static button includesHelp = { { 49, 12, 0, HC_INCLUDES_HELP, hintDialogHelp }, 
 static char includeFilesLocationText[] = "~Include files        Location";
 static caption includeFilesLocationTitle = { 1, 0, 0, includeFilesLocationText };
 listBox includeFilesList = { { LIST_SHAPE(3, 3, 43, 10, WF_LIST), HC_INCLUDE_FILES_LIST, hintIncludeFilesList,
-	  listIncludes, &includeFilesLocationTitle, 0, 0, 1, 1, 1 } };
+	  listInclude, &includeFilesLocationTitle, 0, 0, 1, 1, 1 } };
 static control includesControls[] = {
 	{ CK_TEXT, &includeFilesForTitle },
 	{ CK_TEXT, &sourceNameTitle },
@@ -53,18 +53,18 @@ inputField commandLineOptionsField = { { 3, 4, 38, HC_COMMAND_LINE_OPTIONS, hint
 	0, 0, 8, 0, IF_BLANKS, &commandLineOptionsTitle };
 static caption outputPathTitle = { 3, 6, 0, outputPathText };
 inputField outputPathField = { { 3, 7, 40, HC_OUTPUT_PATH, hintOutputPath },
-	0, 0, 0, checkOutputPath, 0, &outputPathTitle };
+	0, 0, 0, checkOutput, 0, &outputPathTitle };
 static caption projectFileTranslatorsTitle = { 1, 0, 0, projectFileTranslatorsText };
 listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, 3, 9, 0, 0, WF_LIST, 7, 7, WRITE_CUT, 0 },
 	  HC_PROJECT_FILE_TRANSLATORS_LIST, hintProjectFileTranslatorsList,
-	  listTranslators, &projectFileTranslatorsTitle, 0, 0, 1, 1, 1 } };
+	  drawProjectTranslators, &projectFileTranslatorsTitle, 0, 0, 1, 1, 1 } };
 static checkBox localOptionsBoxes[] = {
 	{ { 3, 18, 0, HC_OVERLAY_THIS_MODULE, hintItemOverlay }, overlayThisModuleText,
-	  &itemOverlay, 1, 1, 0, 2, 1, 2, 1 },
+	  &overlayItem, 1, 1, 0, 2, 1, 2, 1 },
 	{ { 3, 19, 0, HC_EXCLUDE_DEBUG_INFORMATION, hintItemNoDebugInfo }, excludeDebugInformationText,
-	  &itemNoDebugInfo, 1, 1, 0, 0, 2, 0, 2 },
+	  &itemExcludeDebugInfo, 1, 1, 0, 0, 2, 0, 2 },
 	{ { 3, 20, 0, HC_EXCLUDE_FROM_LINK, hintItemNoLink }, excludeFromLinkText,
-	  &itemNoLink, 1, 1, 0, 1, 0, 1, 0 }
+	  &itemExcludeFromLink, 1, 1, 0, 1, 0, 1, 0 }
 };
 static checkGroup localOptionsChecks = { 0, 3, localOptionsBoxes, 0 };
 static control localOptionsControls[] = {

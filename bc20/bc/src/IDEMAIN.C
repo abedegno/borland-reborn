@@ -76,7 +76,7 @@ extern int startOnly(int how);			/* 11C2:0219 */
 extern void restoreDebugger(void);
 extern void closeMenus(int keep);		/* 124A:1912 */
 extern void showFatal(char far *, char far *);
-extern void showProjectWindow(void);		/* 125F:031C */
+extern void showProjectAgain(void);		/* 125F:031C */
 
 /* start and end */
 extern void askSwitchLetter(void);		/* 0BFD:000D */
@@ -309,7 +309,7 @@ char *programSource(char *to)
 	int number = -1;
 
 	if (projectName[0]) {
-		if (projectOpen) {
+		if (withoutProject) {
 			if (findNextItem(&number) == -1) {	/* match: the same as after the if, so BCC joins the two */
 				STRING_COPY(to, WINDOW_FILE_NAME(editorOnTop()));
 				return to;
@@ -350,7 +350,7 @@ void nameResults(void)
 	splitName(fileOnTop());
 	if (pathName[0]) joinText(copyText(objName + 2, pathName), objectExtension);
 	else objName[0] = 0;
-	if (projectOpen) givenFile[0] = 0;
+	if (withoutProject) givenFile[0] = 0;
 	else STRING_COPY(givenFile, projectName);
 }
 
@@ -404,7 +404,7 @@ int compileOnTop(void)			/* the file of the editor on top */
 	result = result == STOPPED ? BROKEN_OFF : COMPILED;
 	key = closeProgress(result);
 	stopMaking();
-	showProjectWindow();
+	showProjectAgain();
 	catchDepth--;
 	return key;
 }
@@ -537,7 +537,7 @@ int cdecl main(int count, char far * far *arguments)
 	i = startDesktop();
 	if (given) STRING_COPY(fileFromSwitch, arguments[given] + 2);
 	if (batchMode) {
-		if (projectOpen && isSpecialWindow(EDITED_WINDOW)) {
+		if (withoutProject && isSpecialWindow(EDITED_WINDOW)) {
 			leaveIde(1);
 			return 0;
 		}
