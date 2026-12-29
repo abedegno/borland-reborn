@@ -47,6 +47,23 @@ typedef struct {				/* CR_SWITCHES: 2D32h: what the command line can set, too */
 	char allowKeyLog;			/* 2D3Fh: -k */
 } switchOptions;
 
+#ifdef PROFILER
+typedef struct {				/* CR_DISPLAY: 5F5Ah: what the menus and the display options of the profiler set */
+	unsigned char collectingOff;
+	unsigned char tabSize;			/* 5F5Bh */
+	char screenSwapping;			/* 5F5Ch */
+	unsigned char manyLines;		/* 5F5Dh */
+	unsigned char profileMode;		/* 5F5Eh */
+	int ticksPerSecond;			/* 5F5Fh */
+	char unused[2];
+	char printsGraphics;			/* 5F63h */
+} displayOptions;
+
+typedef struct {				/* CR_HISTORY: 5F64h: it has its number from Turbo Debugger, but there is no history */
+	int nameWidth;
+	int unused[30];
+} historyOptions;
+#else
 typedef struct {				/* CR_DISPLAY: 2D40h: Language and Display options of the Options menu */
 	char chosenLanguage;			/* 0: that of the module, or LANGUAGE_ */
 	unsigned char tabSize;			/* 2D41h: "Tab size": seg004_0F6D fills up to its multiples; scroll bars move by it, too. 8 */
@@ -63,6 +80,7 @@ typedef struct {				/* CR_HISTORY: 2D49h */
 	int recordAll;				/* "Full history" of the History window */
 	int unused[30];
 } historyOptions;
+#endif
 
 #define COLOUR_SETS	7			/* one for each kind of window, and one for menus */
 typedef colourSet palette[COLOUR_SETS];		/* CR_COLOURS and the next two */

@@ -198,11 +198,9 @@ extern char printedTimeBars[];		/* DS:1356: by printsGraphics, as the next two *
 extern char printedBars[];		/* DS:1358 */
 extern char printedLines[];		/* DS:135A */
 
-#define countRemotely	ovr127_05FF
-#define stopRemotely	ovr127_061E
 #define clearMonitorVector	seg015_0030
-void far countRemotely(int number);			/* TDREMOTE hooks an interrupt */
-void far stopRemotely(int number);
+void far countInterruptCalls(int number);		/* TFREMOTE hooks an interrupt. This and the next are in REMOTE.H, too */
+void far finishCounting(int number);
 void far pascal clearMonitorVector(int number);		/* for setMonitorVector() */
 void far readClockHere(void);				/* TIMER.C: as readClock(), but AL bit 0 is 1 when a tick of the timer waits */
 void far printTheWindow(window *w);

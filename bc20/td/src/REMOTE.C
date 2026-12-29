@@ -1,6 +1,7 @@
 /* target: ovr162 */
+/* tprof: ovr127 */
 /* opts: -mm -O -d -Y -Z */
-/* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine. SERIAL.C has the link itself.
+/* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE there. SERIAL.C has the link itself.
    A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote have the other end */
 #include <io.h>
 #include <fcntl.h>
@@ -11,6 +12,9 @@
 #include "WINPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef PROFILER
+extern unsigned char profileMode;
+#endif
 
 #define COMMAND		send.data[0]
 #define ARGUMENTS(type)	((type *)(send.data + 1))	/* what follows the command */
@@ -59,6 +63,13 @@ struct listArguments {
 	int handle;
 };
 
+#ifdef PROFILER
+struct timerArguments {
+	int rate;
+	char mode;			/* MODE_. TFREMOTE only looks whether it is 0 */
+};
+#endif
+
 /* answers */
 struct hello {
 	char mark;			/* R_HELLO */
@@ -89,11 +100,17 @@ struct line {
 	char text[1];
 };
 
+#ifndef PROFILER
 static char endInstructions[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch; int 21h */
+#endif
 
+#ifndef PROFILER
 address programStart;
+#endif
 unsigned char remoteCpu;
+#ifndef PROFILER
 char stoppedBySysreq;
+#endif
 char remoteHasFpu;
 
 static void near acknowledge(void)
@@ -155,6 +172,7 @@ void far readRemoteState(void)
 	transmitWholePacket();
 	waitReplyInOneSecond();
 	regsOfDebuggee = ANSWER(struct regs);
+#ifndef PROFILER
 	if (remoteHasFpu) {
 		send.length = 1;
 		COMMAND = R_READFPU;
@@ -162,6 +180,7 @@ void far readRemoteState(void)
 		waitReplyInOneSecond();
 		savedFpu = ANSWER(fpuState);
 	}
+#endif
 }
 
 void far sendProgramState(void)
@@ -171,6 +190,7 @@ void far sendProgramState(void)
 	*ARGUMENTS(struct regs) = regsOfDebuggee;
 	transmitWholePacket();
 	waitReplyInOneSecond();
+#ifndef PROFILER
 	if (remoteHasFpu) {
 		send.length = sizeof(fpuState) + 2;
 		COMMAND = R_WRITEFPU;
@@ -178,6 +198,7 @@ void far sendProgramState(void)
 		transmitWholePacket();
 		waitReplyInOneSecond();
 	}
+#endif
 }
 
 long far pascal remoteStampOfFile(register char *path)
@@ -190,6 +211,13 @@ long far pascal remoteStampOfFile(register char *path)
 	return ANSWER(long);
 }
 
+#ifdef PROFILER
+void far killRemoteProgram(void)
+{
+	commandRemote(R_ENDPROGRAM);
+	waitReplyInOneSecond();
+}
+#else
 /* A Windows program is not simply ended: it runs once more, to a call of DOS's function 4Ch that is written over the place
    where it was loaded, so that Windows cleans up behind it */
 void far killRemoteProgram(void)
@@ -225,6 +253,7 @@ void far killRemoteProgram(void)
 	} else
 		waitReplyInOneSecond();
 }
+#endif
 
 void far emptyRemoteProgram(void)
 {
@@ -264,6 +293,25 @@ int far pascal upload(register char *path)
 	return ANSWER(char);
 }
 
+#ifdef PROFILER
+int far pascal loadProgramRemote(char *path, char *arguments, register unsigned *psp)
+{
+	int result;
+	register char *name;
+
+	name = nameIn(path);
+	COMMAND = R_LOAD;
+	send.length = strlen(name) + strlen(arguments) + 7;
+	strcpy(ARGUMENTS(char), name);
+	strcpy(ARGUMENTS(char) + strlen(name) + 1, arguments);
+	transmitWholePacket();
+	waitForReply();
+	result = ANSWER(struct loaded).result;
+	remoteHasFpu = ANSWER(struct loaded).fpu;
+	*psp = ANSWER(struct loaded).psp;
+	return result;
+}
+#else
 int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 {
 	int users;
@@ -312,6 +360,7 @@ int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 		emulatorInUse = emulatorUses() > users;
 	return result;
 }
+#endif
 
 void far pascal reportOverlays(void far *hook)
 {
@@ -459,6 +508,37 @@ void far makeResidentRemote(void)
 	commandRemote(R_RESIDENT);
 }
 
+#ifdef PROFILER
+/* the requests that only TFREMOTE knows. It sets its timer to so many ticks a second */
+void far askTicks(register int rate)
+{
+	send.length = 4;
+	COMMAND = R_TIMER;
+	ARGUMENTS(struct timerArguments)->rate = rate;
+	ARGUMENTS(struct timerArguments)->mode = profileMode;
+	transmitWholePacket();
+	waitReplyInOneSecond();
+}
+
+/* TFREMOTE times the calls of an interrupt from now on */
+void far countInterruptCalls(int number)
+{
+	COMMAND = R_HOOK;
+	*ARGUMENTS(char) = number;
+	send.length = 2;
+	transmitWholePacket();
+	waitReplyInOneSecond();
+}
+
+void far finishCounting(int number)
+{
+	COMMAND = R_UNHOOK;
+	*ARGUMENTS(char) = number;
+	send.length = 2;
+	transmitWholePacket();
+	waitReplyInOneSecond();
+}
+#else
 int far whatArrived(void)
 {
 	char result;
@@ -623,3 +703,4 @@ void far toldThatEnd(void)
 	programEnded();
 	acknowledge();
 }
+#endif

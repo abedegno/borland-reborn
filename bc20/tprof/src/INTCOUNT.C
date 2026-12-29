@@ -603,7 +603,7 @@ static void near pascal hookInterrupt(register int slot, register int number)
 			setVector(number, (handler)interrupts[slot].handler);
 		}
 	} else
-		countRemotely(number);
+		countInterruptCalls(number);
 }
 
 void far startInterruptCounts(void)
@@ -634,7 +634,7 @@ static void near pascal unhookInterrupt(register int slot, register int number)
 		else if (vectorOf(number) == (handler)interrupts[slot].handler)
 			setVector(number, oldOnes[slot]);
 	} else
-		stopRemotely(number);
+		finishCounting(number);
 }
 
 void far stopInterruptCounts(void)

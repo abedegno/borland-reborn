@@ -1,7 +1,8 @@
 /* target: ovr128 */
+/* tprof: ovr113 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
-   CONFIG.H describes the file and the variables */
+   CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
 #include <io.h>
 #include <dos.h>
 #include <fcntl.h>
@@ -14,14 +15,22 @@
 #include "SYMLOAD.H"
 #include "LOADPROG.H"
 #include "MSGWIN.H"
+#include "MODWIN.H"
+#ifdef PROFILER
+#include "P2.H"
+#include "P3.H"
+#include "P5.H"
+#include "P10.H"
+#include "ACTIVITY.H"
+#else
 #include "BREAKWIN.H"
 #include "WATCHES.H"
 #include "CLASSWIN.H"
 #include "CPUWIN.H"
-#include "MODWIN.H"
 #include "STACKWIN.H"
 #include "HISTWIN.H"
 #include "FPUWIN.H"
+#endif
 #include "CONFIG.H"
 #include "TEXTS.H"
 
@@ -33,6 +42,7 @@
 #define BAD_FILE_NAME	30		/* "Bad configuration file name" */
 #define TITLE_CONFIGURATION 6		/* listTitles: "Enter name of configuration file" */
 
+#ifndef PROFILER
 typedef int (far pascal *opener)(place *at);
 static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but a place */
 	0, 0, 0, 0, 0,
@@ -47,10 +57,20 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	newHistoryWindow,
 	openMessagesWindowSized
 };
+#endif
 static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO, PALETTE_GREY };	/* by chosenMode, from 1 on */
 
 static switchOptions loadedSwitches;	/* as the configuration had them, before the command line: these are saved */
 static char fileName[FILE_NAME_ROOM];
+
+/* the first variables of two blocks */
+#ifdef PROFILER
+#define FIRST_DISPLAY	collectingOff
+#define FIRST_HISTORY	nameWidth
+#else
+#define FIRST_DISPLAY	chosenLanguage
+#define FIRST_HISTORY	recordAll
+#endif
 
 #define NORMAL		0
 #define ZOOMED		1
@@ -83,7 +103,9 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 			int shape, isCurrent;
 			sourcePlace line;
 			int mode, longRegisters;
+#ifndef PROFILER
 			address data;
+#endif
 			window w;		/* only kind, pane and frame are used */
 			char name[FILE_NAME_ROOM];
 
@@ -138,19 +160,23 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					*failed = 1;
 			}
 			if (!*failed && wanted & LOAD_LAYOUT) {
+#ifndef PROFILER
 				data.segment = regsOfDebuggee.ds;
 				data.offset = 0;
+#endif
 				placeCursor((place *)&w.frame);
 				w.frame.left = w.frame.right - w.frame.left;	/* now it is the size */
 				w.frame.top = w.frame.bottom - w.frame.top;
 #define SIZE	((place *)&w.frame)
 				switch (w.kind) {
+#ifndef PROFILER
 				case W_CPU:
 					makeCpuWindow(&programCounter, &data, REG16(esp), 1, SIZE, mode);
 					break;
 				case W_DUMP:
 					makeDumpWindow(&data, SIZE, 1);
 					break;
+#endif
 				case W_MODULE:
 					if (hasProgramName() && !buildModuleWindow(0, &line, SIZE)
 					 && (line.module = sourceModule(1)) != 0) {
@@ -162,6 +188,28 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					if (fileFound(name))
 						newFileWindow(copyText(name), SIZE);
 					break;
+#ifdef PROFILER
+				case W_OVERLAYS:
+					openOverlayWindow(SIZE);
+					break;
+				case W_INTERRUPTS:
+					openInterruptWindow(SIZE);
+					break;
+				case W_FILES:
+					openFilesWindow(SIZE);
+					break;
+				case W_PROFILE:
+					openProfileWindow(SIZE);
+					break;
+				case W_AREAS:
+					makeAreasWindow(SIZE);
+					break;
+				case W_CALLERS:
+					openACallersWindow(SIZE);
+					break;
+				case W_CPU:
+					makeCpuWindow(&programCounter, SIZE, mode);
+#else
 				case W_BREAKPOINTS:
 					openBreakpointWindow(1, SIZE);
 					break;
@@ -176,13 +224,16 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 				default:
 					if (w.kind < W_EVERY && openers[w.kind])
 						openers[w.kind](SIZE);
+#endif
 				}
 				if (shape == ZOOMED)
 					fullOrNormal();
 				else if (shape == ICON)
 					toggleIcon(frontWindow);
+#ifndef PROFILER
 				if (longRegisters)
 					set32BitRegisters();
+#endif
 				if (isCurrent)
 					current = frontWindow;
 			}
@@ -223,8 +274,13 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 }
 
 /* what follows CR_OPTIONS */
+#ifdef PROFILER
+static void near pascal readOptions(int file, int *failed, int *ended, register int wanted)
+{
+#else
 static void near pascal readOptions(register int file, int *failed, int *ended, int wanted)
 {
+#endif
 	int done = 0;
 	int textsCleared = 0;
 	register int taken;
@@ -251,14 +307,20 @@ static void near pascal readOptions(register int file, int *failed, int *ended, 
 			break;
 		case CR_DISPLAY:
 			if (wanted & LOAD_OPTIONS || wanted & LOAD_SWITCHES) {
-				readRecordFromFile(file, taken = smaller(length, sizeof(displayOptions)), &chosenLanguage);
+				readRecordFromFile(file, taken = smaller(length, sizeof(displayOptions)), &FIRST_DISPLAY);
+#ifndef PROFILER
 				followLanguage();
 				programChanged();
+#endif
 			}
 			break;
 		case CR_HISTORY:
+#ifdef PROFILER
+			if (wanted & LOAD_OPTIONS || wanted & LOAD_SWITCHES)
+#else
 			if (wanted & LOAD_OPTIONS)
-				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &recordAll);
+#endif
+				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &FIRST_HISTORY);
 			break;
 		case CR_DIRECTORY:
 		case CR_EDITOR:
@@ -492,11 +554,17 @@ static int far saveWindow(register window *w, register int file)
 			writeRecordToFile(file, CR_FILE, strlen(name), name);
 			break;
 		case W_CPU:
+#ifdef PROFILER
+			mode = howCpuIsMixed(w);
+#else
 			mode = howCpuMixes(w);
+#endif
 			writeRecordToFile(file, CR_CPU_MODE, sizeof(mode), &mode);
+#ifndef PROFILER
 		case W_REGISTERS:
 			if (longRegistersOf(w))
 				writeRecordToFile(file, CR_LONG_REGISTERS, 0, 0);
+#endif
 		}
 		writeRecordToFile(file, CR_WINDOW_END, 0, 0);
 		return 1;
@@ -532,8 +600,8 @@ int far saveConfiguration(char *name, int what)
 			writeRecordToFile(file, CR_COLOURS2, sizeof(palette), palettes[2]);
 			writeRecordToFile(file, CR_GENERAL, sizeof(generalOptions), &desktopCharacter);
 			writeRecordToFile(file, CR_SWITCHES, sizeof(switchOptions), &loadedSwitches);
-			writeRecordToFile(file, CR_DISPLAY, sizeof(displayOptions), &chosenLanguage);
-			writeRecordToFile(file, CR_HISTORY, sizeof(historyOptions), &recordAll);
+			writeRecordToFile(file, CR_DISPLAY, sizeof(displayOptions), &FIRST_DISPLAY);
+			writeRecordToFile(file, CR_HISTORY, sizeof(historyOptions), &FIRST_HISTORY);
 			forEach(directoriesToSearch, (visitor)storePathName, (void *)file);
 			if ((length = strlen(editor)) != 0)
 				writeRecordToFile(file, CR_EDITOR, length, editor);

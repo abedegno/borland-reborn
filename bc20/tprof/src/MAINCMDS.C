@@ -130,9 +130,8 @@ extern char *modeTexts[];		/* DS:19F6: " Active", "Passive"; settingTexts[] foll
 extern char statisticsExtension[];	/* DS:18BA: ".tfs" */
 extern char statisticsMark[];		/* DS:16FE: "Turbo Profiler statistics file\x1A" */
 
-void far ovr069_0000(void), far ovr069_0010(void);	/* "Accumulation": switches collectingOff, and its text */
-int far ovr069_006A(void);		/* "Path for source" */
-int far ovr069_00B0(void);		/* "Arguments" */
+int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */
+char * far collectingSetting(void);	/* and its text */
 int far pascal openRoutineWindow(place *size);		/* the Routines window */
 int far pascal selectedRoutineAddress(window *w, address *to);	/* the routine that it shows */
 int far askProgram(void);		/* "Open": a program */
@@ -200,7 +199,7 @@ menu optionsMenu = PULLED(settingItems);
 menuItem settingItems[] = {
 	{ "Macros", 'M', OPEN_ARROW(macroMenu), 257, 1, 0, MI_CLOSES, HT_OPTIONS_MACROS },
 	{ "Display options", 'D', DO_ASKS(editScreenSettings), 248, 0, 0, MI_CLOSES, HT_OPTIONS_DISPLAY },
-	{ "Path for source", 'P', DO_ASKS(ovr069_006A), 231, 0, 0, MI_CLOSES, HT_OPTIONS_PATH },
+	{ "Path for source", 'P', DO_ASKS(askSourcePath), 231, 0, 0, MI_CLOSES, HT_OPTIONS_PATH },
 	{ "Save options", 'S', DO_ASKS(askSaveConfiguration), 246, 0, 0, MI_CLOSES, HT_OPTIONS_SAVE },
 	{ "Restore options", 'R', DO_ASKS(restoreConfiguration), 247, 0, 0, MI_CLOSES, HT_OPTIONS_RESTORE },
 	{ 0 }
@@ -229,7 +228,7 @@ menuItem statisticsItems[] = {
 		HT_COLLECT_INTERRUPTS },
 	{ "Overlays             ", 'O', SETTING(toggleOverlaysCounts, overlaysSetting), 85, 0, 1, MI_SETTING, HT_COLLECT_OVERLAYS },
 	{ "Profiling options", 'P', DO_ASKS(setProfiling), 264, 0, 0, MI_CLOSES, HT_PROFILING_OPTIONS },
-	{ "Accumulation         ", 'A', SETTING(ovr069_0000, ovr069_0010), 86, 0, 0, MI_SETTING, HT_ACCUMULATION },
+	{ "Accumulation         ", 'A', SETTING(toggleCollecting, collectingSetting), 86, 0, 0, MI_SETTING, HT_ACCUMULATION },
 	{ deleteAllText, 'D', DO(clearAllCounters), 87, 0, 1, MI_CLOSES, HT_DELETE_ALL },
 	{ "Save", 'S', DO_ASKS(saveStatistics), 89, 0, 0, MI_CLOSES, HT_STATISTICS_SAVE },
 	{ "Restore", 'R', DO_ASKS(restoreStatistics), 200, 0, 0, MI_CLOSES, HT_STATISTICS_RESTORE },
@@ -248,7 +247,7 @@ menu programMenu = PULLED(runItems);
 menuItem runItems[] = {
 	{ "Run                 F9", 'R', DO(beginIfPossibleCommand), 65, 0, 0, MI_CLOSES, HT_RUN_RUN },
 	{ "Program reset  Ctrl-F2", 'P', DO(restartProgramNow), 66, 0, 0, MI_CLOSES, HT_RUN_RESET },
-	{ "Arguments", 'A', DO_ASKS(ovr069_00B0), 238, 0, 0, MI_CLOSES, HT_RUN_ARGUMENTS },
+	{ "Arguments", 'A', DO_ASKS(askArguments), 238, 0, 0, MI_CLOSES, HT_RUN_ARGUMENTS },
 	{ 0 }
 };
 

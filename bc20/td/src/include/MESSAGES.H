@@ -34,7 +34,11 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define NO_WINDOWS_PROGRAM	33	/* messages: "You are not debugging a Windows program" */
 #define SYSREQ_DANGER		34	/* "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?" */
 #define NO_PROGRAM_TO_RUN 29		/* "No program loaded" */
+#ifdef PROFILER
+#define RELOAD_NOW	28
+#else
 #define RELOAD_NOW	40		/* "Reload program so arguments take effect?" */
+#endif
 
 /* ---- numbers in errors. EXPR.H has those of expressions, ERROR_, and ASSEMBLE.H those of instructions */
 #define BAD_PASS_COUNT		21	/* "Invalid passcount entered" */
@@ -46,13 +50,22 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define NOT_A_GLOBAL_ONE	84	/* "Can't set hardware condition on this breakpoint" */
 #define NOT_CHANGED	36		/* errors: "Cannot be changed" */
 #define WHILE_RESIDENT	87		/* errors: "Can't do this when Turbo Debugger is resident" */
+#ifdef PROFILER
+#define NO_PROGRAM	14
+#else
 #define NO_PROGRAM	33		/* errors: "No program loaded" */
+#endif
 #define NO_PROGRAM_HERE	35	/* the same text, but another help */
 #define NOT_RESIDENT		86	/* errors: "Can't go resident until user program terminates" */
 
 /* ---- numbers in headings */
+#ifdef PROFILER
+#define TITLE_ARGUMENTS	8
+#define TITLE_SOURCE_PATH 16
+#else
 #define TITLE_ARGUMENTS	33		/* headings: "Enter command line arguments" */
 #define TITLE_SOURCE_PATH 34		/* "Enter source directory path" */
+#endif
 #define ENTER_RANGE	38
 #define PICK_SYMBOL	40
 

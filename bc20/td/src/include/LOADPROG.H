@@ -28,6 +28,9 @@ void far programTerminated(void);	/* INT 22h: where the program ends */
 int far pascal reloadAndRun(int stage);
 int far loadOther(char *command);
 int far askForProgram(void);
+#ifdef PROFILER
+#define startAgain	restartProgramNow	/* ROUTWIN.C has two of these functions under other names */
+#endif
 int far startAgain(void);
 void far pascal showNewProgram(int isNew);
 void far runToStart(void);

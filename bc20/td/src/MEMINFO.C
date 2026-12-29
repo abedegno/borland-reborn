@@ -1,4 +1,5 @@
 /* target: ovr160 */
+/* tprof: ovr114 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMINFO.C: who has how much memory, for "Get info" */
 #include <dos.h>
@@ -24,11 +25,25 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 	to->dos = KB(_psp);
 	if (!monitorRuns) {
 		to->debugger = KB(FP_SEG(startOfHeap) - _psp);
+#ifdef PROFILER
+		if (programPsp == 0)
+			to->symbols = 0;
+		else
+			to->symbols = KB(programPsp - FP_SEG(startOfHeap));
+#else
 		to->symbols = KB(programPsp - FP_SEG(startOfHeap));
+#endif
 	} else
 		to->debugger = to->symbols = 0;
+#ifdef PROFILER
+	if (programPsp == 0)
+		to->program = 0;
+	else
+		to->program = programState == PS_ENDED ? 0 : KB(end - programPsp - largest);
+#else
 	to->program = isResident ? KB((unsigned)wordAt(programPsp, PSP_END) - programPsp)
 		: programState == PS_ENDED ? 0 : KB(end - programPsp - largest);
+#endif
 	to->available = KB(largest);
 	to->hasEms = emsSegment != 0;
 	if (to->hasEms) {
@@ -42,7 +57,9 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 		to->emsAvailable = emsPagesFree() * 16;
 	}
 	to->dosVersion = bdos(0x30, 0, 0);
+#ifndef PROFILER
 	to->hardware = hasHardware;
+#endif
 	{
 		register char *changed;
 

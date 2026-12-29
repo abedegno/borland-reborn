@@ -1,6 +1,8 @@
 /* target: ovr131 */
+/* tprof: ovr069 */
 /* opts: -mm -O -d -Y -Z */
-/* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings */
+/* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings.
+   Turbo Profiler has no language to choose; it has the setting "Accumulation" */
 #include <dos.h>
 #include "COMMANDS.H"
 #include "ASK.H"
@@ -10,6 +12,7 @@
 #include "CONFIG.H"
 #include "TEXTS.H"
 
+#ifndef PROFILER
 extern dialogItem languageItems[];
 
 static char *integerFormats[] = { hexText, "Decimal", bothText };
@@ -38,6 +41,21 @@ char * far screenSwappingName(void)
 {
 	return swappings[(unsigned char)screenSwapping];
 }
+#else
+extern unsigned char collectingOff;
+extern char *settingTexts[];		/* "Enabled", "Disabled" */
+
+int far toggleCollecting(void)		/* "Accumulation" */
+{
+	collectingOff = 1 - collectingOff;
+	return 0;
+}
+
+char * far collectingSetting(void)
+{
+	return settingTexts[collectingOff];
+}
+#endif
 
 void far pascal useSourceDirectories(register char *names)
 {
@@ -84,7 +102,11 @@ void far askArguments(void)
 			p = noText;
 		strcpy(line, p);
 		line[81] = 0;
+#ifdef PROFILER		/* so the limit of 81 characters, which LINE has, does not count here */
+		if ((arguments = askMaybeEmpty(&headings[TITLE_ARGUMENTS], p)) != 0) {
+#else
 		if ((arguments = askMaybeEmpty(&headings[TITLE_ARGUMENTS], line)) != 0) {
+#endif
 			p = *command;
 			strcpy(line, p);
 			if ((p = strchr(line, ' ')) != 0)
@@ -97,12 +119,17 @@ void far askArguments(void)
 			strcpy(p, arguments);
 			dispose(arguments);
 			assignString(command, line);
+#ifdef PROFILER
+			if (hasProgramName() && askQuestion(&errors[RELOAD_NOW]) == 1)
+#else
 			if (askQuestion(&errors[RELOAD_NOW]) == 1)
+#endif
 				startAgain();
 		}
 	}
 }
 
+#ifndef PROFILER
 /* there is no button for BASIC: only the four that the dialog has count */
 int far buttonForChosenLanguage(void)
 {
@@ -134,3 +161,4 @@ int far selectExpressionLanguage(void)
 	updateScreen(1);
 	return answer;
 }
+#endif

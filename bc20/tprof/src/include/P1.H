@@ -94,7 +94,6 @@ extern handler biosTimer;		/* 866Eh: INT 8 before timerHandler() */
 #define hookTimer	seg015_02BB
 #define switchMonitor	seg015_0060
 #define countAtAddress	seg013_00C0
-#define remoteClock	ovr127_05D7
 area far * far pascal areaFrom(address *a);		/* the area that begins there, or 0 */
 area far * far pascal areaAround(address *a);		/* the area that it is in, or 0 */
 void far pascal plantAreasIn(unsigned segment);		/* the INT 3 of all areas in an overlay */
@@ -104,7 +103,7 @@ void far plantHandlers(void);				/* of the breakpoints */
 void far hookTimer(void);				/* timerHandler() in MODE_PASSIVE */
 void far pascal switchMonitor(int toProgram);
 void far countAtAddress(address *a);
-void far remoteClock(int rate);
+void far askTicks(int rate);
 int far pascal addressText();		/* ROUTINES.C: (address far *at, char *to, char what): the name of what is there; WHAT: NAME_.
 					   seg008 and seg011 pass WHAT as an int: they saw no prototype */
 void far pascal noteTheOverlay(unsigned segment);

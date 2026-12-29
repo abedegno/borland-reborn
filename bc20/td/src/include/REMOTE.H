@@ -55,6 +55,12 @@ void far doWithoutWaiting(void);
 #define R_MODULE	0x6E		/* module: see usersOfModule() */
 #define R_PROCADDRESS	0x6F		/* module, number */
 
+#ifdef PROFILER				/* only TFREMOTE has these */
+#define R_TIMER		0x61		/* ticks in a second, MODE_ */
+#define R_HOOK		0x62		/* number of an interrupt: time its calls */
+#define R_UNHOOK	0x63
+#endif
+
 #define LIST_GLOBAL	0
 #define LIST_LOCAL	1
 #define LIST_MODULES	2
@@ -116,5 +122,11 @@ void far tellStop(void);				/* these four deal with the TELL_ packets */
 void far moduleArrived(void);
 void far forgetLibrary(void);
 void far toldThatEnd(void);
+
+#ifdef PROFILER
+void far askTicks(int rate);				/* sets the timer there: so many ticks a second */
+void far countInterruptCalls(int number);		/* times the calls of an interrupt there */
+void far finishCounting(int number);			/* no longer */
+#endif
 
 #endif

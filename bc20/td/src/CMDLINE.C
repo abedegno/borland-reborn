@@ -1,10 +1,11 @@
 /* target: ovr126 */
+/* tprof: ovr065 */
 /* opts: -mm -O -d -Y -Z */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
    The options that have names here are the variables of switchOptions in CONFIG.H, so the configuration file sets them too,
-   and the command line comes after it.
+   and the command line comes after it. Turbo Profiler has no -k, -l, -sm and -w.
 
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
 	-do -dp -ds	displayMode = DISPLAY_TWO, DISPLAY_FLIP, DISPLAY_SWAP
@@ -46,34 +47,61 @@
 #include "STARTUP.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef PROFILER
+#include "MENUS.H"
+void far startChanges(void);
+void far findReadingCost(void);
+void far measureHooks(void);
+void far startInterruptLists(void);
+void far startFileLists(void);
+#endif
 
+#ifdef PROFILER
+unsigned _stklen = 0x1800;
+unsigned _heaplen = 0x4000;
+#else
 unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
+#endif
 char savePalette = 0;			/* SCRNINIT.C reads it */
 char configurationRead;			/* 0: the main loop has to say that the file was not found (ovr103) */
 static int usageLength = 1;
 static char usage[] =
 	"\n"
+#ifdef PROFILER
+	"Syntax: TPROF [options] [program [arguments]]   -x-  = turn option x off\n"
+#else
 	"Syntax: TD [options] [program [arguments]]   -x-  = turn option x off\n"
+#endif
 	"\n"
 	"  -c<file>     Use configuration file <file>\n"
 	"  -do,-dp,-ds  Screen updating: do=Other display, dp=Page flip, ds=Screen swap\n"
 	"  -h,-?        Display this help screen\n"
 	"  -i           Allow process id switching\n"
+#ifndef PROFILER
 	"  -k           Allow keystroke recording\n"
 	"  -l           Assembler startup\n"
+#endif
 	"  -m<#>        Set heap size to # kbytes\n"
 	"  -p           Use mouse\n"
+#ifdef PROFILER
+	"  -r           Use remote analysis\n"
+#else
 	"  -r           Use remote debugging\n"
+#endif
 	"  -rp<#>       Set COM # port for remote link\n"
 	"  -rs<#>       Remote link speed: 1=slowest, 2=slow, 3=medium, 4=fast\n"
 	"  -sc          No case checking on symbols\n"
 	"  -sd<dir>     Source file directory <dir>\n"
+#ifndef PROFILER
 	"  -sm<#>       Set spare symbol memory to # Kbytes (max 256Kb)\n"
+#endif
 	"  -vg          Complete graphics screen save\n"
 	"  -vn          43/50 line display not allowed\n"
 	"  -vp          Enable EGA/VGA palette save\n"
+#ifndef PROFILER
 	"  -w           Debug remote Windows program (must use -r as well)\n"
+#endif
 	"  -y<#>        Set overlay area size in Kb\n"
 	"  -ye<#>       Set EMS overlay area size to # 16Kb pages\n"
 ;
@@ -102,7 +130,9 @@ void far runDebugger(int argc, char **argv)
 	int failed = LOADED;
 
 	startTasks();
+#ifndef PROFILER
 	savedStackPointer = _SP;
+#endif
 	checkNumberedCalls();
 	useNumberedCalls();
 	usageLength = sizeof(usage);
@@ -118,8 +148,15 @@ void far runDebugger(int argc, char **argv)
 		_AX = psp;
 		geninterrupt(MONITOR);
 		setErrorHandler();
+#ifdef PROFILER
+		openOverlays();
+#endif
 	}
+#ifdef PROFILER
+	startChanges();
+#else
 	detectFpu();
+#endif
 	initScreen();
 	configurationRead = loadInitialSetup(ownColours());
 	dropNumberedCalls();
@@ -137,6 +174,7 @@ void far runDebugger(int argc, char **argv)
 	}
 	while (--argc && (**++argv == '-' || **argv == '/'))
 		setOption(*argv);
+#ifndef PROFILER
 	followLanguage();
 	if (useRemote && !monitorRuns) {
 		target = &remoteTarget;
@@ -145,22 +183,34 @@ void far runDebugger(int argc, char **argv)
 		awaitHello();
 		cpuType = remoteCpu;
 	}
+#endif
 	beginOwnScreen();
 	clearDesktop();
+#ifndef PROFILER
 	startBreakpoints();
+#endif
 	startEms();
 	startSavedAreas();
+#ifndef PROFILER
 	startHistory();
 	startKeyLog();
+#endif
 	startFarBlocks();
 	startWindows();
 	openHelpFile();
+#ifdef PROFILER
+	findReadingCost();
+	measureHooks();
+	startInterruptLists();
+	startFileLists();
+#else
 	createWatches();
 	createCallList();
 	reserveSymbolMemory();
 	noProgram();
 	keepEmulatorVectors();
 	saveFpu();
+#endif
 	if (argc > 0) {
 		char line[DOS_LINE];
 
@@ -172,7 +222,9 @@ void far runDebugger(int argc, char **argv)
 		}
 		failed = loadCommandLine(line);
 	}
+#ifndef PROFILER
 	startRecording();
+#endif
 	redraw = 1;
 	showNewProgram(1);
 	if (failed != LOADED) {
@@ -185,8 +237,14 @@ void far runDebugger(int argc, char **argv)
 		shown = hideCursor();
 		sayWhatFailed(failed);
 		setCursorShown(shown);
+#ifdef PROFILER
+		if (!hasProgramName())
+			openMenuBar();
+#endif
 	}
+#ifndef PROFILER
 	disableMenuCommands();
+#endif
 	mainLoop();
 }
 
@@ -206,7 +264,9 @@ static void near pascal invalidSwitch(register char *option)
 void far setOption(char *option)
 {
 	register char *p = option + 2;
+#ifndef PROFILER
 	int n;
+#endif
 
 	switch (option[1]) {
 	case 'd':
@@ -227,12 +287,14 @@ void far setOption(char *option)
 	case 'i':
 		setSwitch(&allowPspSwitch, *p);
 		break;
+#ifndef PROFILER
 	case 'k':
 		setSwitch(&allowKeyLog, *p);
 		break;
 	case 'l':
 		setSwitch(&startAtEntry, *p);
 		break;
+#endif
 	case 'p':
 		setSwitch(&useMouse, *p);
 		break;
@@ -262,12 +324,14 @@ void far setOption(char *option)
 		case 'd':
 			useSourceDirectories(p);
 			break;
+#ifndef PROFILER
 		case 'm':
 			/* bug: symbolMemory is a byte, so 256 and more, the most that the help text allows, become 0 */
 			if ((n = atol(p)) > MOST_SYMBOL_MEMORY)
 				n = MOST_SYMBOL_MEMORY;
 			symbolMemory = n;
 			break;
+#endif
 		default:
 			invalidSwitch(option);
 		}
@@ -280,15 +344,19 @@ void far setOption(char *option)
 		case 'n':
 			setSwitch(&fewLines, *p);
 			break;
+#ifndef PROFILER
 		case 'p':
 			break;
 		default:
 			invalidSwitch(option);
+#endif
 		}
 		break;
+#ifndef PROFILER
 	case 'w':
 		setSwitch(&windowsProgram, *p);
 		break;
+#endif
 	case 'c':			/* done already: earlySwitch(), the start-up module, MAIN.C */
 	case 'm':
 	case 'y':

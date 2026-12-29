@@ -1,4 +1,5 @@
 /* target: ovr155 */
+/* tprof: ovr125 */
 /* opts: -mm -O -d -Y -Z */
 /* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
 #include <io.h>
@@ -17,10 +18,16 @@
 #include "REMOTE.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#ifdef PROFILER
+extern int mostAreas;			/* of AREALIST.C: 0: as many as the program needs */
+int far newAreas(void);			/* 0, or NO_AREAS */
+void far keepOwnStack(void);
+#endif
 
 #define LINK_OLD_COPY	27		/* messages: "Program out of date on remote, send over link?" */
 #define FIRST_LOAD_MESSAGE 8		/* messages: the texts for the answers 1 and more begin behind it */
 #define NOT_LOADED	15		/* messages */
+#define NO_AREAS	2		/* the answer when there is no memory for the areas */
 #define NO_ROOM		6		/* the answer when DOS has too little memory: message 14 */
 
 #define MONITOR_LOAD	8		/* function of TD386: AX the name, CX the arguments, DX the block */
@@ -136,7 +143,9 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
    went well; another answer of loadTheTable() when only the symbols are missing */
 static int near pascal load(int isNew)
 {
+#ifndef PROFILER
 	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
+#endif
 	register int answer = 0;
 	int symbols = 0;
 	char *command;
@@ -146,8 +155,10 @@ static int near pascal load(int isNew)
 
 	command = copyText(commandLine);
 	arguments = strchr(command, ' ');
+#ifndef PROFILER
 	if (isTableOfProgram())
 		keepsSymbols++;
+#endif
 	stoppedInDll = 0;
 	unloadProgram();
 	if (isNew)
@@ -181,8 +192,20 @@ static int near pascal load(int isNew)
 			answer = LOAD_FAILED;
 	}
 	if (!answer && !(isNew && ((answer = loadTheTable(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
+#ifdef PROFILER
+		if (isNew) {
+			if (!answer || answer == SYMBOLS_NONE) {
+				if (newAreas() == NO_AREAS) {
+					answer = NO_AREAS;
+					forgetSymbols();
+				}
+			} else
+				forgetSymbols();
+		}
+#else
 		if (isNew && answer)
 			forgetSymbols();
+#endif
 		symbols = answer;
 		ourPsp = getPsp();
 		if (!startingUp)
@@ -190,6 +213,7 @@ static int near pascal load(int isNew)
 		hideMouse();
 		programMouse();
 		answer = target->load(name, line, &pspNow);
+#ifndef PROFILER
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
 		if (answer == LOAD_GONE) {
@@ -203,6 +227,7 @@ static int near pascal load(int isNew)
 			else
 				startStage = START_IN_DLL_ONLY;
 		}
+#endif
 		keepProgramMouse();
 		showMouse();
 		if (!answer) {
@@ -216,7 +241,9 @@ static int near pascal load(int isNew)
 	dispose(command);
 	if (answer) {
 		forgetSymbols();
+#ifndef PROFILER
 		startWithoutProgram();
+#endif
 	} else
 		answer = symbols;
 	return answer;
@@ -229,12 +256,16 @@ int far reloadProgram(void)
 	register int answer;
 
 	moved = programPsp;
+#ifndef PROFILER
 	rememberDlls();
+#endif
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
 	moved = pspNow - moved;
 	if (moved || windowsProgram && linkOpen)
 		shiftSymbols(moved);
+#ifndef PROFILER
 	forgetDlls();
+#endif
 	if (answer == LOADED)
 		placeOf(&programAt, &programPlace);
 	lookForOverlayNames();
@@ -246,10 +277,20 @@ int far pascal loadCommandLine(register char *command)
 {
 	register int answer;
 
+#ifdef PROFILER
+	if (command) {
+		mostAreas = 0;
+		assignString(&commandLine, command);
+	}
+#else
 	if (command)
 		assignString(&commandLine, command);
+#endif
 	switch (answer = load(1)) {
 	case 0:
+#ifdef PROFILER
+		keepOwnStack();
+#endif
 		if (!stoppedInDll)
 			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
 		lookForOverlayNames();

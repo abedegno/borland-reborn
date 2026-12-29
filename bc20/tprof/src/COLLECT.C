@@ -130,7 +130,7 @@ void far startProfiling(void)
 		if (!monitorRuns)
 			useProgramVectors();
 	} else
-		remoteClock(ticksPerSecond);
+		askTicks(ticksPerSecond);
 	startInterruptCounts();
 }
 

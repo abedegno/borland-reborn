@@ -1,4 +1,5 @@
 /* target: ovr102 */
+/* tprof: ovr126 */
 /* opts: -mm -O -d -Y -Z */
 /* DOSSHELL.C: runs DOS's command processor, or the user's editor. While it runs, the upper part of the memory of the
    program that is debugged is in the file swap.$$$ */
@@ -102,8 +103,10 @@ int far pascal editFile(register char *name)
 		strcat(line, blankText);
 		strcat(line, name);
 		runInShell(line, 0);
+#ifndef PROFILER
 		suspendFiles();			/* so that a file that shows is read again */
 		reopenFiles();
+#endif
 		return 1;
 	}
 	showMessage(&messages[NO_EDITOR]);
@@ -118,10 +121,12 @@ int far pascal runInShell(char *command, int showHint)
 	register int ok;
 
 	inShell = 1;
+#ifndef PROFILER
 	if (isResident) {
 		showMessage(&errors[WHILE_RESIDENT]);	/* bug: inShell stays 1 */
 		return 0;
 	}
+#endif
 	if (!swapOut()) {
 		inShell = 0;
 		showMessage(&messages[SWAP_OUT_FAILED]);
