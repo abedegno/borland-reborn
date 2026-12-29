@@ -131,6 +131,10 @@ extern char showInherited;	/* the members of parents belong to a class, too */
 
 scopeClasses far * far pascal scopeClassesAtNumber(unsigned number);
 moduleClasses far * far pascal moduleClassExtent(unsigned number);
+/* match: the linker puts the functions of an overlay in the order of a hash of their names; these two need the ones on the
+   right */
+#define countMembers	countMembersType
+#define typeOfMember	typeOfMemberOf
 classRecord far * far pascal getClassAt(int number);
 unsigned far * far pascal getParentClassFromTable(unsigned number);
 int far pascal trueSize(int type, address *at);
@@ -139,7 +143,7 @@ list * far pascal allParents(int class);
 void far pascal textOfObject(address *at, int type, char *to);
 void far pascal putNameText(int type, char *to, int n, int which);
 int far pascal countAllWithParents(int class, int which);
-int far pascal countMembersType(int type, int which);
+int far pascal countMembers(int type, int which);
 void far pascal placeStaticMember(member far *m, address *to);
 int far pascal valueOfMember(address *at, int class, int n, char *to, char *where, unsigned *mask, int which);
 int far pascal getNthMember(address *at, int type, int n, char *to, char *where, unsigned *mask, int which);
@@ -147,7 +151,7 @@ void far pascal findAddressInVirtualTable(int class, address *at, unsigned slot,
 int far pascal passThunk(address *at, int *added);
 int far pascal vtableSlotSize(int type);
 void far pascal startClassPrefix(int class, char *to);
-int far pascal typeOfMemberOf(member far *m);
+int far pascal typeOfMember(member far *m);
 char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int type, int which);
 int far pascal countFunctions(int type);
 int far pascal typePointerClass(int type);

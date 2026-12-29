@@ -8,7 +8,7 @@
 #include "TEXTS.H"
 
 /* variables that the headers declare */
-char seenOperators, treeSize, unitsFirst, askedOnce;
+char operatorFlags, treeSize, unitsFirst, askedOnce;
 address evalAddress;
 sourcePlace lineOfEvaluation;
 unsigned frameAddress;
@@ -18,18 +18,19 @@ int tokenLength;
 char tokenIsScope;
 int localsOfFrame;
 char *exprText;
-char byteMode;
+char commaIsOperator;
 char *setBits;
 tokenReader nextToken;
-char nameOfToken[82];
+char nameOfToken[NAME_SIZE + 1];
 int operatorOfToken;
 typeBuffer parserTypes[OWN_TYPES];
 char changesForbidden;
 int currentKind;
 char *textOfStart;
 
-#define MOST_NODES	48
-#define WORDS		10		/* bytes of tokenNumber */
+#define NUMBER_BYTES	10		/* of tokenNumber */
+#define IN_REGISTERS	0xFFFF		/* the segment of a place that is not in memory but in registers: see registerPairs */
+#define PAIR		0x40		/* in its offset: it is one of registerPairs, and not a single register */
 
 char registerPlaces[] = {
 	0x22, 0x20,							/* ip, flags */
@@ -48,8 +49,8 @@ char *pseudoRegisters[] = {
 	"_EAX", "_ECX", "_EDX", "_EBX", "_ESP", "_EBP", "_ESI", "_EDI",
 	0
 };
-/* a value in registers has FFFFh as its segment and the numbers of two of these in the offset, three bits each; 0 and 0
-   stand for all of the first four */
+/* a value in two registers has IN_REGISTERS as its segment, and PAIR and the numbers of two of these in the offset, three
+   bits each; 0 and 0 stand for all of the first four */
 static char registerPairs[] = {0x00, 0x08, 0x0C, 0x04, 0x18, 0x1C, 0x2A, 0x26};	/* ax, cx, dx, bx, si, di, es, ds */
 int arithmeticOperators[4] = {OP_MULTIPLY, OP_DIVIDE, OP_ADD, OP_SUBTRACT};
 int logicalOperators[2] = {OP_LOGICAL_AND, OP_LOGICAL_OR};
@@ -61,9 +62,11 @@ static int comparisons[6] = {OP_LESS, OP_GREATER, OP_NOT_GREATER, OP_NOT_LESS, O
 static struct {
 	int kind, type;
 } plainTypes[] = {		/* numbers of the types that every table has */
-	{TID_SCHAR, 2}, {TID_SINT, 4}, {TID_SLONG, 6}, {TID_UCHAR, 8}, {TID_UINT, 10}, {TID_ULONG, 12}, {0, 0}
+	{TID_SCHAR, TYPE_CHAR}, {TID_SINT, TYPE_INT}, {TID_SLONG, TYPE_LONG}, {TID_UCHAR, TYPE_UCHAR}, {TID_UINT, TYPE_UINT},
+	{TID_ULONG, TYPE_ULONG}, {0, 0}
 };
 
+/* the names or numbers behind a # lead to nothing */
 static void near noSuchSymbol(void)
 {
 	noteMistakeOnce(ERROR_NO_SYMBOL);
@@ -80,7 +83,7 @@ void far wrongOperandType(void)
 }
 
 /* notes the number of a message; the first one stays.
-   match: spelled in another way than in the header. For the linker that is the same name, but the compiler takes the calls
+   match: the name is spelled in another way than in the header. For the linker that is the same name, but the compiler takes the calls
    below for calls to a function of another file, and they are far calls in the original */
 void far pascal notemistakeOnce(register int error)
 {
@@ -100,7 +103,7 @@ int far pascal addType(register typeBuffer *t)
 }
 
 /* the place of TEXT in LIST, which has a 0 at its end, counted from 0, or -1. Capitals and small letters are the same */
-int far pascal findSpellingIgnoring(register char **list, char *text)
+int far pascal findTextIgnoringCase(register char **list, char *text)
 {
 	register char **p;
 
@@ -110,8 +113,8 @@ int far pascal findSpellingIgnoring(register char **list, char *text)
 	return -1;
 }
 
-/* the same, with capitals and small letters apart */
-int far pascal lookTextCase(register char **list, char *text)
+/* the same, but capitals and small letters are different */
+int far pascal findExactText(register char **list, char *text)
 {
 	register char **p;
 
@@ -131,7 +134,7 @@ int far pascal isOneOf(register int n, register int *list, register int count)
 }
 
 /* 1 when the value of P is not 0 */
-int far pascal nodeTrueHere(register node *p)
+int far pascal nodeIsTrue(register node *p)
 {
 	register int class;
 
@@ -169,12 +172,13 @@ int far pascal followPointer(register node *p)
 	return 1;
 }
 
-/* takes the next free node and fills it. Gives its number, or 0 when all are used */
-int far pascal useNextEntry(char kind, char op, int type, int left, int right, int scope)
+/* takes the next free node and fills it with KIND (NK_), OP (OP_) and so on. Gives its number, or 0 after an error when
+   all are used */
+int far pascal makeNode(char kind, char op, int type, int left, int right, int scope)
 {
 	register node *p;
 
-	if (treeSize < MOST_NODES - 1) {
+	if (treeSize < NODES - 1) {
 		register int number = treeSize++;
 
 		p = &nodeList[number];
@@ -199,14 +203,14 @@ void far pascal useVoidPointer(register node *p)
 	setmem(&t, sizeof(t), 0);
 	t.type.id = TID_FAR;
 	t.type.size = 4;
-	t.type.to = 1;
+	t.type.to = TYPE_VOID;
 	p->type = addType(&t);
 }
 
 /* 1 for an operator that compares */
 int far pascal makesComparisonResult(register int op)
 {
-	return isOneOf(op, comparisons, 6);
+	return isOneOf(op, comparisons, COUNT(comparisons));
 }
 
 /* keeps the place of the parser in MARK */
@@ -218,22 +222,23 @@ void far pascal holdParserPlace(register parserMark *mark)
 }
 
 /* goes back there: the token that was current then is the next one */
-void far pascal returnParser(register parserMark *mark)
+void far pascal rewindParser(register parserMark *mark)
 {
 	exprText = mark->text;
 	expressionError = mark->error;
 	treeSize = mark->nodeCount;
 }
 
-/* takes as many nodes as SIZE bytes need, for a value of P that has no room in the node itself */
-void far pascal getRoomIn(register node *p, unsigned size)
+/* takes as many of the free nodes as SIZE bytes need, for a value of P that has no room in the node itself, and lets P
+   point there */
+void far pascal takeRoomFor(register node *p, unsigned size)
 {
 	node *room;
 	int count;
 
 	room = &nodeList[treeSize];
 	count = size / sizeof(node) + (size % sizeof(node) ? 1 : 0);
-	if (treeSize < MOST_NODES - count) {
+	if (treeSize < NODES - count) {
 		treeSize += count;
 		setmem(room, count * sizeof(node), 0);
 		p->v.at.offset = (unsigned)room;
@@ -243,22 +248,22 @@ void far pascal getRoomIn(register node *p, unsigned size)
 }
 
 /* makes P the register NUMBER of the program */
-void far pascal useCpuSymbol(register node *p, register int number)
+void far pascal useRegister(register node *p, register int number)
 {
 	p->at.segment = _DS;
 	p->flags = NF_REGISTER | NF_OWN;
 	p->at.offset = (unsigned)&regsOfDebuggee + registerPlaces[number];
 	p->op = number;
 	if (number >= FIRST_BYTE_REGISTER && number <= LAST_BYTE_REGISTER)
-		p->type = 8;
+		p->type = TYPE_UCHAR;
 	else if (number >= FIRST_LONG_REGISTER)
-		p->type = 12;
+		p->type = TYPE_ULONG;
 	else
-		p->type = 10;
+		p->type = TYPE_UINT;
 }
 
-/* 1 for whole numbers without a sign */
-int far pascal unsignedTypeHere(register int type)
+/* 1 when TYPE is one of whole numbers without a sign */
+int far pascal isUnsignedType(register int type)
 {
 	register int kind;
 
@@ -279,20 +284,20 @@ static void near pascal loadConstant(register node *p)
 		readTableDataBytes(&p->v, p->at.offset, size);
 		p->flags |= NF_LONG_VALUE;
 	} else if (class == TC_ARRAY) {
-		getRoomIn(p, size);
+		takeRoomFor(p, size);
 		readTableDataBytes(p->v.space, p->at.offset, size);
 		p->flags |= NF_LONG_VALUE;
 	}
 	p->at = p->v.at;
 }
 
-/* takes the room that a set or a string of Pascal needs */
-void far pascal takeSpaceBy(register node *p, register int kind)
+/* takes the room that a value of KIND needs outside of the node P: a set or a string of Pascal. Other kinds need none */
+void far pascal takeRoomForKind(register node *p, register int kind)
 {
 	if (kind == TID_SET)
-		getRoomIn(p, 32);
+		takeRoomFor(p, SET_BYTES);
 	else if (kind == TID_PSTR)
-		getRoomIn(p, 256);
+		takeRoomFor(p, STRING_BYTES);
 }
 
 /* 1 for the kinds of types that functions have */
@@ -312,7 +317,7 @@ static void near pascal lookName(int module, register node **pp, register int *s
 	address start;
 	int what;
 	unsigned char page;
-	char name[82];
+	char name[NAME_SIZE + 1];
 
 	oldModule = chosenModule;
 	isCall = 0;
@@ -322,11 +327,11 @@ static void near pascal lookName(int module, register node **pp, register int *s
 		isCall = 1;
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON)
 		(*pp)->flags |= NF_MEMBER;
-	returnParser(&mark);
+	rewindParser(&mark);
 	nextToken();
 	if (module)
 		assumeModuleNumber(module);
-	if (((*pp)->type = findNamed(&(*pp)->at, &(*pp)->flags, nameOfToken, scope, everywhere)) == -1)
+	if (((*pp)->type = findNamed(&(*pp)->at, &(*pp)->flags, nameOfToken, scope, everywhere)) == UNKNOWN_TYPE)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	else {
 		*pp = &nodeList[treeSize - 1];
@@ -347,7 +352,7 @@ static void near pascal lookName(int module, register node **pp, register int *s
 				}
 			}
 		}
-		takeSpaceBy(*pp, kind);
+		takeRoomForKind(*pp, kind);
 	}
 	if (expressionError == NO_ERROR) {
 		if ((*pp)->flags & NF_MEMBER)
@@ -392,7 +397,7 @@ static int near pascal moduleAndFile(register sourcePlace *place)
 		if (*exprText == '#' || *exprText == '.') {
 			n = 0;
 			textOfStart = ++exprText;
-			while (*exprText && *exprText != '#' && n < 80) {
+			while (*exprText && *exprText != '#' && n < NAME_SIZE - 1) {
 				nameOfToken[n] = *exprText;
 				exprText++;
 				n++;
@@ -440,7 +445,7 @@ static void near pascal followNames(register node **pp, int module, int *scope)
 /* the token is a name, or # behind which a name or the number of a line comes: MODULE#FILE#LINE#NAME with parts left out,
    or the name of a register. NEXT is the nextToken() of the language, NUMBER the node that gets it. Gives the number of the
    node */
-int far pascal symbolLineNameOperand(tokenReader next, int number)
+int far pascal readNameOrLineOperand(tokenReader next, int number)
 {
 	sourcePlace place;
 	int scope;
@@ -470,7 +475,7 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 		}
 	} else {
 		i = 0;
-		while (*exprText && *exprText != '#' && *exprText != '.' && i < 80) {
+		while (*exprText && *exprText != '#' && *exprText != '.' && i < NAME_SIZE - 1) {
 			nameOfToken[i] = *exprText;
 			exprText++;
 			i++;
@@ -514,20 +519,20 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 		p->scope = scope;
 	else if ((operatorOfToken = registerName()) != -1) {
 		expressionError = NO_ERROR;
-		useCpuSymbol(p, operatorOfToken);
+		useRegister(p, operatorOfToken);
 	}
 	return p - nodeList;
 }
 
 /* node NUMBER may be a reference of C++: gives the number of the node for what it refers to */
-char far pascal followReferred(char number)
+char far pascal followReference(char number)
 {
 	register node *p;
 
 	if (currentKind != TK_END) {
 		p = &nodeList[number];
 		if (headerOfSymbols.flags & DF_CPP && isReference(p->type)) {
-			number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, typeNumbered(p->type)->to, NO_NODE, number, 0);
+			number = makeNode(NK_OPERATOR, OP_MULTIPLY, typeNumbered(p->type)->to, NO_NODE, number, 0);
 			p = &nodeList[number];
 			p->flags &= ~NF_OWN;
 			p->flags |= NF_MEMORY;
@@ -541,13 +546,13 @@ static void near pascal shiftDigitIn(register unsigned char *n, int bits, char d
 {
 	register int i;
 
-	for (i = WORDS - 1; i >= 0; i--)
+	for (i = NUMBER_BYTES - 1; i >= 0; i--)
 		n[i] = (n[i] << bits) + (i ? n[i - 1] >> 8 - bits : 0);
 	n[0] |= digit;
 }
 
 /* appends the hexadecimal digit DIGIT to N. 0 when it is none */
-int far pascal addNextHex(register unsigned char *n, char digit)
+int far pascal appendHexDigit(register unsigned char *n, char digit)
 {
 	digit = hexValue(digit);
 	if (!isHexValue(digit))
@@ -556,13 +561,14 @@ int far pascal addNextHex(register unsigned char *n, char digit)
 	return 1;
 }
 
+/* 1 when DIGIT, less '0', is the value of an octal digit */
 int far pascal isOctalValue(register char digit)
 {
 	return digit >= 0 && digit <= 7;
 }
 
-/* the same as addNextHex() for octal digits */
-int far pascal shiftBase8(register unsigned char *n, char digit)
+/* the same as appendHexDigit() for octal digits */
+int far pascal appendOctalDigit(register unsigned char *n, char digit)
 {
 	digit -= '0';
 	if (!isOctalValue(digit))
@@ -571,8 +577,8 @@ int far pascal shiftBase8(register unsigned char *n, char digit)
 	return 1;
 }
 
-/* and for binary ones */
-int far pascal addBinary(register unsigned char *n, char digit)
+/* the same for binary digits */
+int far pascal appendBinaryDigit(register unsigned char *n, char digit)
 {
 	digit -= '0';
 	if (digit < 0 || digit > 1)
@@ -608,7 +614,7 @@ char far pascal translateWholeTree(register char *text)
 }
 
 /* the number of the type of whole numbers of KIND, or 0 */
-int far pascal typeNumberByKindHere(register int kind)
+int far pascal integerTypeOfKind(register int kind)
 {
 	register int *p;
 
@@ -627,7 +633,7 @@ void far pascal promoteSignedKind(register int *kind)
 }
 
 /* stores FROM at TO as a real of KIND */
-void far pascal storeFrom(extended *from, register void *to, register int kind)
+void far pascal storeReal(extended *from, register void *to, register int kind)
 {
 	if (kind == TID_SQUAD || kind == TID_UQUAD)
 		extendedToInt64(from, to);
@@ -650,7 +656,7 @@ char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
 		next();
 		second = operand();
-		number = useNextEntry(NK_OPERATOR, OP_COLON, nodeList[second].type, number, second, 0);
+		number = makeNode(NK_OPERATOR, OP_COLON, nodeList[second].type, number, second, 0);
 		useVoidPointer(&nodeList[number]);
 	}
 	return number;
@@ -664,7 +670,7 @@ void far pascal getReal(register char *text)
 
 /* looks for the longest operator of TABLE, which has COUNT entries with the end, at exprText, and goes on behind it. 0 when
    there is none */
-int far pascal recognizeSignOperator(operatorEntry *table, int count)
+int far pascal recognizeNextOperator(operatorEntry *table, int count)
 {
 	operatorEntry *p;
 	char *s;
@@ -681,9 +687,9 @@ int far pascal recognizeSignOperator(operatorEntry *table, int count)
 	}
 	if (best) {
 		operatorOfToken = best - table;
-		if (operatorOfToken == OP_COMMA && !byteMode)
+		if (operatorOfToken == OP_COMMA && !commaIsOperator)
 			return 0;
-		seenOperators = best->flags;
+		operatorFlags = best->flags;
 		exprText += strlen(best->text);
 		return 1;
 	}
@@ -720,17 +726,17 @@ int far pascal isNameCharacter(char c)
 	return ok;
 }
 
-/* what the memory model of the module at evalAddress makes of a pointer */
+/* what the memory model of the module at evalAddress makes of a pointer: DATA_ */
 int far programModelType(void)
 {
 	return modelDataKind(&evalAddress);
 }
 
-/* makes T a pointer as programModelType() has it */
+/* makes T a pointer of KIND, DATA_ */
 void far pascal chooseModel(register typeBuffer *t, register int kind)
 {
-	if (kind >= 1) {
-		if (kind == 2)
+	if (kind >= DATA_FAR) {
+		if (kind == DATA_HUGE)
 			t->type.info = HUGE_POINTER;
 		t->type.size = 4;
 		t->type.id = TID_FAR;
@@ -745,11 +751,11 @@ int far registerName(void)
 {
 	register int n;
 
-	n = findSpellingIgnoring(registerNames, nameOfToken) + 2;
+	n = findTextIgnoringCase(registerNames, nameOfToken) + 2;
 	if (n < 2) {
-		if ((n = findSpellingIgnoring(segmentNames, nameOfToken)) >= 0)
+		if ((n = findTextIgnoringCase(segmentNames, nameOfToken)) >= 0)
 			n += FIRST_SEGMENT_REGISTER;
-		else if ((n = findSpellingIgnoring(longNames, nameOfToken)) >= 0)
+		else if ((n = findTextIgnoringCase(longNames, nameOfToken)) >= 0)
 			n += FIRST_LONG_REGISTER;
 		else if (!stricmp(ipText, nameOfToken))
 			n = 0;
@@ -762,13 +768,13 @@ int far registerName(void)
 #define REGISTER_AT(place)	(*(int *)((char *)&regsOfDebuggee + (place)))
 
 /* puts SIZE bytes into the program, or with IN_DEBUGGER where TO says there: in the debugger's memory, or in registers of
-   the program when the segment is FFFFh */
-void far pascal changeMemoryAt(register void *from, register address *to, int inDebugger, int size)
+   the program when the segment is IN_REGISTERS */
+void far pascal writeMemoryOrRegisters(register void *from, register address *to, int inDebugger, int size)
 {
 	if (!inDebugger)
 		writeBlock(from, to, size);
-	else if (to->segment == 0xFFFF) {
-		if (to->offset & 0x40) {
+	else if (to->segment == IN_REGISTERS) {
+		if (to->offset & PAIR) {
 			register int low, high;
 
 			low = to->offset & 7;
@@ -780,7 +786,7 @@ void far pascal changeMemoryAt(register void *from, register address *to, int in
 				REGISTER_AT(registerPairs[2]) = ((int *)from)[3];
 			} else {
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[0];
-				/* bug: this should be HIGH, as copyDataOut() has it: the first word is lost (read, not run) */
+				/* bug: this should be HIGH, as readMemoryOrRegisters() has it: the first word is lost (read, not run) */
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[1];
 			}
 		} else
@@ -790,12 +796,12 @@ void far pascal changeMemoryAt(register void *from, register address *to, int in
 }
 
 /* the reverse: gets SIZE bytes from there */
-void far pascal copyDataOut(register void *to, register address *from, int inDebugger, int size)
+void far pascal readMemoryOrRegisters(register void *to, register address *from, int inDebugger, int size)
 {
 	if (!inDebugger)
 		readBlock(to, from, size);
-	else if (from->segment == 0xFFFF) {
-		if (from->offset & 0x40) {
+	else if (from->segment == IN_REGISTERS) {
+		if (from->offset & PAIR) {
 			register int low, high;
 
 			low = from->offset & 7;
@@ -815,8 +821,9 @@ void far pascal copyDataOut(register void *to, register address *from, int inDeb
 		farMemmove(to, *(void far **)from, size);
 }
 
-/* gets the value of P from where it is. CONVERT: a real becomes a long double */
-void far pascal loadNodeHere(register node *p, int convert)
+/* gets the value of P from where it is. With CONVERT a real becomes a long double. Structures and arrays are too long for
+   a node: they stay where they are */
+void far pascal loadNodeValue(register node *p, int convert)
 {
 	register int class;
 	int size;
@@ -830,8 +837,8 @@ void far pascal loadNodeHere(register node *p, int convert)
 			readBlock(p->v.space + (unsigned char)first / 8, &p->at, size);
 	} else if (class != TC_STRUCT && class != TC_OTHER && class != TC_ARRAY && class != TC_NONE && !onlyParse) {
 		p->v.n = 0;
-		copyDataOut(&p->v, &p->at, p->flags & NF_OWN, size);
-		if (class == TC_INTEGER && !unsignedTypeHere(p->type)) {
+		readMemoryOrRegisters(&p->v, &p->at, p->flags & NF_OWN, size);
+		if (class == TC_INTEGER && !isUnsignedType(p->type)) {
 			if (size == 1)
 				p->v.n = p->v.c[0];
 			else if (size == 2)
@@ -854,7 +861,7 @@ void far pascal loadNodeHere(register node *p, int convert)
 }
 
 /* the address of P, which is in memory, becomes its value, and TYPE its type. 0 when it has none */
-int far pascal pointToOperandOf(register node *p, register int type)
+int far pascal takeAddressOfOperand(register node *p, register int type)
 {
 	if (p->flags & NF_MEMORY) {
 		p->flags &= ~NF_MEMORY;
@@ -876,8 +883,8 @@ void far pascal adaptCase(register char *name)
 		toCapitals(name);
 }
 
-/* a name has several meanings */
-int far twoSymbolsFit(void)
+/* the error for a name that has several meanings. It gives nothing back, though it says int */
+int far nameIsAmbiguous(void)
 {
 	noteMistakeOnce(ERROR_AMBIGUOUS);
 }
@@ -917,6 +924,6 @@ int far isHandleCast(register char *name)
 	setmem(&t, sizeof(t), 0);
 	t.type.id = kind;
 	t.type.size = 2;
-	t.type.to = 2;
+	t.type.to = TYPE_CHAR;
 	return addType(&t);
 }

@@ -1,8 +1,8 @@
-/* EXPR.H: expressions: MEMBNODE.C (ovr078), CASTS.C (ovr079), EVALUATE.C (ovr080), EXPRTEXT.C (ovr081), OPERATE.C (ovr082),
-   FUNCNODE.C (ovr083), EVALNODE.C (ovr084), and PARSER.C (ovr077), which the parsers share.
+/* EXPR.H: expressions: MEMBNODE.C, CASTS.C, EVALUATE.C, EXPRTEXT.C, OPERATE.C,
+   FUNCNODE.C, EVALNODE.C, and PARSER.C, which the parsers share.
 
    Each language has its own parser (EXPRC.H, EXPRPAS.H, EXPRASM.H). It gets its tokens with nextToken() and builds a tree out
-   of nodes[]; evaluateTree() then works the tree out, and each node gets its value in its own place. */
+   of the nodes of nodeList; evaluateTree() then works the tree out, and each node gets its value in its own place. */
 #ifndef EXPR_H
 #define EXPR_H
 
@@ -35,8 +35,8 @@ typedef struct {
 } node;
 #define NO_NODE		-1
 #define NODES		48
-extern node nodeList[NODES];		/* 80A2h */
-extern char treeSize;			/* 8093h: the next free one. evaluateAs() leaves here which node has the result */
+extern node nodeList[NODES];
+extern char treeSize;			/* the next free one. evaluateAs() leaves here which node has the result */
 
 /* node.kind: what evaluateNode() does with it */
 #define NK_OPERAND	0
@@ -56,7 +56,7 @@ extern char treeSize;			/* 8093h: the next free one. evaluateAs() leaves here wh
 #define NF_UNSCALED	0x10		/* a pointer to which bytes are added, not elements */
 #define NF_BY_ADDRESS	0x20
 #define NF_OWN		0x40		/* `at' is in the debugger's own memory */
-#define NF_COPROCESSOR	0x80		/* a register of the coprocessor; or Turbo Pascal's MemAvail or MaxAvail, which OP tells apart */
+#define NF_COPROCESSOR	0x80		/* a register of the coprocessor; or Turbo Pascal's MemAvail or MaxAvail: OP is their FN_ */
 #define NF_LONG_VALUE	0x100		/* the value lies in nodes that were taken for it */
 #define NF_VIRTUAL	0x200
 #define NF_MEMBER	0x400		/* a member of the object that a member function works on */
@@ -65,7 +65,7 @@ extern char treeSize;			/* 8093h: the next free one. evaluateAs() leaves here wh
 #define NF_SPECIAL	0x2000		/* a constructor or destructor */
 #define NF_STATIC_DATA	0x4000
 
-/* operators: node.op and operatorOfToken. They are the places in the tables of the languages (seg312 has the ends) */
+/* operators: node.op and operatorOfToken. They are the places in the tables of the languages (the parsers have the tables) */
 #define OP_ASSIGN	0
 #define OP_ADD		1
 #define OP_SUBTRACT	2
@@ -123,8 +123,8 @@ extern char treeSize;			/* 8093h: the next free one. evaluateAs() leaves here wh
 #define OP_NONE		0xFF
 
 /* ---- the token that nextToken() has read */
-extern tokenReader nextToken;	/* 8538h: of the language */
-extern int currentKind;			/* 8692h */
+extern tokenReader nextToken;	/* of the language */
+extern int currentKind;
 #define TK_CHARACTER	0
 #define TK_INTEGER	1
 #define TK_LONG		2
@@ -132,51 +132,54 @@ extern int currentKind;			/* 8692h */
 #define TK_NAME		4
 #define TK_STRING	5
 #define TK_OPERATOR	6
-#define TK_END		9
-extern int operatorOfToken;		/* 858Eh */
-extern char nameOfToken[];		/* 853Ch: a name */
-extern int tokenLength;			/* 852Ch */
-
 #define TK_KEYWORD	7		/* operatorOfToken is its place in the list of keywords of the language */
 #define TK_REGISTER	8		/* operatorOfToken is its place in pseudoRegisters */
+#define TK_END		9
+extern int operatorOfToken;
+extern char nameOfToken[];		/* a name */
+extern int tokenLength;
 
 extern union tokenValues {
 	long n;
 	unsigned long u;
 	unsigned w[5];
 	extended real;			/* with TK_REAL */
-} tokenNumber;				/* 8522h */
-extern char *textOfStart;		/* 8694h */
-extern char *exprText;			/* 8532h: behind it */
-extern char tokenIsScope;			/* 852Eh: the next token may be the :: behind a class */
-extern char *activeNode;		/* 9798h: number of the last operand of the parser that is at work */
-typedef struct {			/* to try something and go back */
+} tokenNumber;
+extern char *textOfStart;
+extern char *exprText;		/* behind it */
+extern char tokenIsScope;	/* the next token may be the :: behind a class */
+extern char *activeNode;	/* number of the last operand of the parser that is at work */
+typedef struct {		/* to try something and go back */
 	char *text;
 	int error;
 	char nodeCount;
 } parserMark;
 
 /* ---- how the tree is worked out */
-extern char onlyParse;			/* 810h: names and types are wanted, no values */
-extern char keepAddress;		/* 8696h */
-extern typeBuffer *nextOwnType;		/* 814h: in parserTypes */
+extern char onlyParse;		/* names and types are wanted, no values */
+extern char keepAddress;
+extern typeBuffer *nextOwnType;	/* in parserTypes */
 #define OWN_TYPES	16
-extern char skipDepth;		/* 86F0h: how many operators are being worked out */
-extern char postIncrement;		/* 86F1h: 1 or -1 for a ++ or -- behind an operand, or 0 */
-extern char pendingNode;		/* 86F2h: the operand */
-extern char pendingFlags;		/* 86F3h: its NF_ */
-extern address currentObject;		/* 86F4h: the object whose member was named last */
-extern int currentClass;			/* 86F8h */
-extern address evalAddress;		/* 8096h: where names are looked up */
+extern char skipDepth;		/* how many operators are being worked out */
+extern char postIncrement;	/* 1 or -1 for a ++ or -- behind an operand, or 0 */
+extern char pendingNode;	/* the operand */
+extern char pendingFlags;	/* its NF_ */
+extern address currentObject;	/* the object whose member was named last */
+extern int currentClass;
+extern address evalAddress;	/* where names are looked up */
 
-extern char everywhere;			/* 811h: names are looked for in all scopes */
-extern int localsOfFrame;			/* 8530h: the function whose frame was looked for last */
-extern unsigned frameAddress;		/* 80A0h: and its BP, or 0 */
-extern char changesForbidden;			/* 8690h: nothing may be assigned and no function called */
+extern char everywhere;		/* names are looked for in all scopes */
+extern int localsOfFrame;	/* the function whose frame was looked for last */
+extern unsigned frameAddress;	/* and its BP, or 0 */
+extern char changesForbidden;	/* nothing may be assigned and no function called */
+
+#define SET_BYTES	32		/* the room for a value of Pascal: a set, */
+#define STRING_BYTES	256		/* and a string with its length */
 
 #define COUNT(table)		(sizeof(table) / sizeof(table[0]))
 typedef char (near *level)(void);
 
+/* what an operator with two operands works on (OPERATE.C) */
 #define WITH_REALS	1
 #define WITH_POINTERS	2
 #define WITH_OFFSET	4		/* a pointer and a number */
@@ -186,11 +189,33 @@ typedef char (near *level)(void);
 
 #ifdef PROFILER				/* ADDRTEXT.C has these two under other names, which fit the order there */
 #define expressionError	placeError
-#define twoSymbolsFit	foundTwoNames
+#define nameIsAmbiguous	foundTwoNames
+#else
+#define nameIsAmbiguous	twoSymbolsFit
 #endif
-extern int expressionError;		/* 812h: the number of a message, or one of these */
+/* match: the names on the right are those that the linker sees. It puts the functions of an overlay in the order of a hash of
+   their names, and no better name fits into it */
+#define makeNode		useNextEntry
+#define loadNodeValue		loadNodeHere
+#define nodeIsTrue		nodeTrueHere
+#define isUnsignedType		unsignedTypeHere
+#define integerTypeOfKind	typeNumberByKindHere
+#define takeRoomFor		getRoomIn
+#define takeRoomForKind		takeSpaceBy
+#define appendHexDigit		addNextHex
+#define appendOctalDigit	shiftBase8
+#define appendBinaryDigit	addBinary
+#define findExactText		lookTextCase
+#define findTextIgnoringCase	findSpellingIgnoring
+#define useRegister		useCpuSymbol
+#define followReference		followReferred
+#define storeReal		storeFrom
+#define readMemoryOrRegisters	copyDataOut
+#define writeMemoryOrRegisters	changeMemoryAt
+#define operatorFlags		seenOperators	/* the same for a variable */
+extern int expressionError;			/* the number of a message, or one of these */
 #define NO_ERROR	-1
-#define ERROR_SILENT	-2		/* it stops without a message (inferred: the messages skip it) */
+#define ERROR_SILENT	-2			/* it stops without a message (inferred: the messages skip it) */
 
 /* ---- numbers of messages in errors (MESSAGES.H), for expressionError */
 #define ERROR_NO_MEMORY		0x10
@@ -223,27 +248,25 @@ extern int expressionError;		/* 812h: the number of a message, or one of these *
 #define ERROR_NO_STRUCT		0x3B	/* a tag that is not known */
 #define ERROR_CAST		0x3C
 #define ERROR_NO_COLON		0x3D	/* behind a ? */
-#define ERROR_EXTRA		0x3E		/* something follows the expression */
+#define ERROR_EXTRA		0x3E	/* something follows the expression */
 #define ERROR_SYNTAX		0x3F
 #define ERROR_DIVIDE		0x46
 #define ERROR_OPERAND		0x47
 #define ERROR_NO_FRAME		0x48
-#define ERROR_NO_START		0x49		/* the program has not got as far as main() */
+#define ERROR_NO_START		0x49	/* the program has not got as far as main() */
 #define ERROR_AMBIGUOUS		0x4A
 #define ERROR_RANGE		0x4B
 #define ERROR_CHANGES		0x4C	/* "Expression with side effects not permitted" */
 #define ERROR_CALL		0x4D
 #define ERROR_CONSTRUCTOR	0x4E
 #define ERROR_FORMAT		0x4F
+#define ERROR_INVALID_VALUE	0x50
 
-/* ---- numbers of messages in errors (MESSAGES.H), for expressionError */
-/* "Invalid operator/data combination", with a help text for each kind of operand */
-
-/* ---- EVALNODE.C (ovr084) */
+/* ---- EVALNODE.C */
 void far pascal evaluateNode(char number);
 void far pascal evaluateTree(char number);
 
-/* ---- MEMBNODE.C (ovr078) */
+/* ---- MEMBNODE.C */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits);
 int far pascal makePointerTo(int type, int isFar);
 void far putStepNode(int step);
@@ -251,45 +274,44 @@ int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bit
 char far pascal derefPointer(node *p, char number);
 int far pascal isPointerToFunction(int type);
 
-/* ---- PARSER.C (ovr077). The order matters in three pairs of names that are equal for the compiler's sorting:
-   twoSymbolsFit() before loadNodeHere(), typeNumberByKindHere() before lookTextCase(), unsignedTypeHere() before
-   useNextEntry() */
+/* ---- PARSER.C. match: three pairs of names have the same hash, so the linker keeps the order in which they are declared:
+   nameIsAmbiguous() before loadNodeValue(), integerTypeOfKind() before findExactText(), isUnsignedType() before makeNode() */
 void far pascal noteMistakeOnce(int error);	/* only the first one stays, unless it is ERROR_SILENT */
 void far syntaxError(void);
 void far wrongOperandType(void);
 #ifdef PROFILER
 void far foundTwoNames(void);
 #else
-int far twoSymbolsFit(void);
+int far nameIsAmbiguous(void);
 #endif
-void far pascal loadNodeHere(node *p, int convert);
+void far pascal loadNodeValue(node *p, int convert);
 int far pascal addType(typeBuffer *t);
-int far pascal typeNumberByKindHere(int kind);
-int far pascal lookTextCase(char **list, char *text);
-int far pascal unsignedTypeHere(int type);
-int far pascal findSpellingIgnoring(char **list, char *text);
+int far pascal integerTypeOfKind(int kind);
+int far pascal findExactText(char **list, char *text);
+int far pascal isUnsignedType(int type);
+int far pascal findTextIgnoringCase(char **list, char *text);
 int far pascal isOneOf(int n, int *list, int count);
-int far pascal nodeTrueHere(node *p);
+int far pascal nodeIsTrue(node *p);
 int far pascal followPointer(node *p);
-int far pascal useNextEntry(char kind, char op, int type, int left, int right, int scope);
+int far pascal makeNode(char kind, char op, int type, int left, int right, int scope);
 void far pascal useVoidPointer(node *p);
 int far pascal makesComparisonResult(int op);
 void far pascal holdParserPlace(parserMark *mark);
-void far pascal returnParser(parserMark *mark);
-void far pascal getRoomIn(node *p, unsigned size);
-void far pascal useCpuSymbol(node *p, int number);
-void far pascal takeSpaceBy(node *p, int kind);
+void far pascal rewindParser(parserMark *mark);
+void far pascal takeRoomFor(node *p, unsigned size);
+void far pascal useRegister(node *p, int number);
+void far pascal takeRoomForKind(node *p, int kind);
 int far pascal isSubroutine(int kind);
-int far pascal symbolLineNameOperand(tokenReader next, int number);
-char far pascal followReferred(char number);
-int far pascal addNextHex(unsigned char *n, char digit);
+int far pascal readNameOrLineOperand(tokenReader next, int number);
+char far pascal followReference(char number);
+int far pascal appendHexDigit(unsigned char *n, char digit);
 int far pascal isOctalValue(char digit);
-int far pascal shiftBase8(unsigned char *n, char digit);
-int far pascal addBinary(unsigned char *n, char digit);
+int far pascal appendOctalDigit(unsigned char *n, char digit);
+int far pascal appendBinaryDigit(unsigned char *n, char digit);
 void far noteContext(void);
 char far pascal translateWholeTree(char *text);
 void far pascal promoteSignedKind(int *kind);
-void far pascal storeFrom(extended *from, void *to, int kind);
+void far pascal storeReal(extended *from, void *to, int kind);
 char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void));
 void far pascal getReal(char *text);
 typedef struct {
@@ -299,31 +321,31 @@ typedef struct {
 #define OF_ASSIGN	1
 #define OF_UNARY	2
 #define OF_POSTFIX	4
-int far pascal recognizeSignOperator(operatorEntry *table, int count);
-int far programModelType(void);			/* 0 near data, 1 far, 2 huge, where evalAddress is */
+int far pascal recognizeNextOperator(operatorEntry *table, int count);
+int far programModelType(void);			/* DATA_, where evalAddress is */
 void far pascal chooseModel(typeBuffer *t, int kind);
 int far registerName(void);
-void far pascal changeMemoryAt(void *from, address *to, int inDebugger, int size);
-void far pascal copyDataOut(void *to, address *from, int inDebugger, int size);
-int far pascal pointToOperandOf(node *p, int type);
+void far pascal writeMemoryOrRegisters(void *from, address *to, int inDebugger, int size);
+void far pascal readMemoryOrRegisters(void *to, address *from, int inDebugger, int size);
+int far pascal takeAddressOfOperand(node *p, int type);
 void far pascal adaptCase(char *name);
 void far pascal setMemberFlags(node *p, char bits);
 int far isHandleCast(char *name);
 
-extern char registerPlaces[], *pseudoRegisters[];	/* 794h, 7B6h: by number: offsets in regsOfDebuggee, and _AX and so on */
-#define FIRST_BYTE_REGISTER	10		/* the numbers: IP, flags, 8 words, 8 bytes, 6 segments, 2 none, 8 longs */
+extern char registerPlaces[], *pseudoRegisters[];	/* by number: offsets in regsOfDebuggee, and _AX and so on */
+#define FIRST_BYTE_REGISTER	10			/* the numbers: IP, flags, 8 words, 8 bytes, 6 segments, 2 none, 8 longs */
 #define LAST_BYTE_REGISTER	17
 #define FIRST_SEGMENT_REGISTER	18
 #define FIRST_LONG_REGISTER	26
-extern int arithmeticOperators[4], logicalOperators[2];		/* 804h, 80Ch: for isOneOf() */
-extern char seenOperators;		/* 8092h: OF_ of operatorOfToken */
-extern char unitsFirst;		/* 8094h: while a name may be a module's (inferred) */
-extern sourcePlace lineOfEvaluation;	/* 809Ah: the line of evalAddress */
-extern char usuallyDecimal;		/* 97A4h: a number without a base letter is decimal, not hexadecimal: EXPRASM.H */
-extern char wordsAreNames;		/* 97A3h: an instruction is read; no operators in words, and names are not cut */
-extern char dotWillDo;			/* 97AAh: ovr138: a name may begin with a dot */
+extern int arithmeticOperators[4], logicalOperators[2];	/* for isOneOf() */
+extern char operatorFlags;				/* OF_ of operatorOfToken */
+extern char unitsFirst;					/* while a name may be a module's (inferred) */
+extern sourcePlace lineOfEvaluation;			/* the line of evalAddress */
+extern char usuallyDecimal;				/* a number without a base letter is decimal, not hexadecimal: EXPRASM.H */
+extern char wordsAreNames;				/* an instruction is read; no operators in words, and names are not cut */
+extern char dotWillDo;					/* ovr138: a name may begin with a dot */
 
-/* ---- EVALUATE.C (ovr080). What gives a `where' gives an AT_ of VALUETXT.H, or AT_NOWHERE */
+/* ---- EVALUATE.C. What gives a `where' gives an AT_ of VALUETXT.H, or AT_NOWHERE */
 char * far pascal askForValue(message far *title, list **history, int *type, address *to, char *where);
 void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount);
 void far lookEverywhere(void);
@@ -333,11 +355,11 @@ void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask);
 char * far lastComma(char *text);
 int far pascal parseRange(char **text, address *to, int what, int *scope);
 int far tellError(void);
-void far resetFrame(void);
+void far forgetFrameAddress(void);
 int far pascal valueAtPlace(char *text, address *context, address *to, int *type, unsigned *mask, char report);
 int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCount);	/* works out a kept expression: is it true? */
 
-/* ---- CASTS.C (ovr079) */
+/* ---- CASTS.C */
 void far pascal compareLongs(node *a, node *b, int op, char isUnsigned);
 void far pascal addFrame(node *p);
 int far pascal bothKnownTypes(int a, int b);
@@ -346,22 +368,23 @@ void far pascal castValue(char number);
 void far pascal realValue(node *p);
 void far pascal widenValue(node *p);
 
-/* ---- EXPRTEXT.C (ovr081). What gives an error gives the number of its message, or NO_ERROR */
+/* ---- EXPRTEXT.C. What gives an error gives the number of its message, or NO_ERROR */
 int far pascal savedAsString(node *from, char count, typeBuffer *types, char typeCount, char *to, char *format);
 node * far pascal keepExpression(char *text, char *count, typeBuffer **types, char *typeCount, address *context);
 int far pascal evaluateText(char *text, int complete);
+#define RESULT_IS_VARIABLE	2	/* what it gives then */
 int far pascal typeNamed(char *text);
 int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);
 int far pascal evaluateAs(char *text, char *to, char inWindow);
-extern message shownResult;		/* 8698h: for the Evaluate dialog: the result as a message */
-extern char resultText[];		/* 869Eh: its text */
-extern char byteMode;		/* 8534h: tokens for textToBytes(): a comma only stands between them */
-extern char pascalTokens;		/* 4FDCh: ^ begins a control character, as in ^A (PASCAL.C) */
-extern unsigned char integerFormat;	/* 2D44h: how whole numbers are shown, by default 0, 1 or 2 */
+extern message shownResult;		/* for the Evaluate dialog: the result as a message */
+extern char resultText[];		/* its text */
+extern char commaIsOperator;		/* tokens for textToBytes(): a comma only stands between them */
+extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASCAL.C) */
+extern unsigned char integerFormat;	/* how whole numbers are shown, by default 0, 1 or 2 */
 #define SHOW_HEX	0x80		/* the same for one value */
 #define SHOW_DECIMAL	0x81
 
-/* ---- OPERATE.C (ovr082) */
+/* ---- OPERATE.C */
 int far pascal isMemory(node *p);			/* 0 after a message: it is a value only */
 void far pascal arrayToPointer(node *p);
 int far pascal unitForPointer(node *p);			/* how many bytes adding 1 to a pointer is */
@@ -375,7 +398,7 @@ void far pascal postfixOperatorStep(char number);
 void far pascal applyTwoOperands(char number);
 void far pascal applyAssignment(char number);
 
-/* ---- FUNCNODE.C (ovr083) */
+/* ---- FUNCNODE.C */
 void far pascal checkRange(char number);
 void far pascal callNode(char number);
 void far pascal putSetBack(node *p, char *from);

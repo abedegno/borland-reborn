@@ -16,9 +16,9 @@ void far pascal evaluateNode(char number)
 	switch (p->kind) {
 	case NK_OPERAND:
 		if (flags & NF_COPROCESSOR) {
-			if (p->op == 0x0F)
+			if (p->op == FN_MEMAVAIL)
 				p->v.n = heapMemoryLeft();
-			else if (p->op == 0x10)
+			else if (p->op == FN_MAXAVAIL)
 				p->v.n = largestFreeBlock();
 			break;
 		}
@@ -26,7 +26,7 @@ void far pascal evaluateNode(char number)
 		if (flags & NF_MEMBER) {
 			member far *m = memberAt(p->at.offset);
 
-			if ((m->bits & 0x50) == 0x50)
+			if (has(m->bits, MB_STATIC_FUNCTION))
 				p->flags |= NF_STATIC;
 			placeStaticMember(m, &p->at);
 			currentClass = typeOfObject(&currentObject, p->v.i[0]);
@@ -37,7 +37,7 @@ void far pascal evaluateNode(char number)
 			flags &= ~NF_BY_ADDRESS;
 		}
 		if (flags & (NF_MEMORY | NF_REGISTER) && getClassKind(p->type) != TC_FUNCTION)
-			loadNodeHere(p, 1);
+			loadNodeValue(p, 1);
 		break;
 	case NK_OPERATOR:
 		evaluateNode(p->left);

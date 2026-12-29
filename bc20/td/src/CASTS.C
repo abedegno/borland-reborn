@@ -12,7 +12,7 @@ void far pascal widenValue(register node *p)
 	register int size;
 
 	size = typeSize(p->type);
-	if (unsignedTypeHere(p->type)) {
+	if (isUnsignedType(p->type)) {
 		if (size == 1)
 			p->v.n = (unsigned char)p->v.c[0];
 		else if (size == 2)
@@ -43,7 +43,7 @@ static int near pascal areRelated(register int a, register int b)
 /* makes the value of P, which is a long, a long double */
 void far pascal realValue(register node *p)
 {
-	if (unsignedTypeHere(p->type))
+	if (isUnsignedType(p->type))
 		unsignedToExtended(p->v.n, &p->v.real);
 	else
 		longToExtended(p->v.n, &p->v.real);
@@ -69,7 +69,7 @@ void far pascal castValue(char number)
 		if (oldClass == TC_INTEGER && oldSize == 2) {
 			typeRecord far *t;
 
-			loadNodeHere(p, 0);
+			loadNodeValue(p, 0);
 			p->v.pointer = lockedHandle(p->v.i[0], kind == TID_GLOBAL_HANDLE);
 			p->flags &= ~(NF_MEMORY | NF_REGISTER | NF_BITS);
 			t = typeNumbered(to->type);
@@ -84,7 +84,7 @@ void far pascal castValue(char number)
 	}
 	if (oldClass == TC_NONE) {
 		p->type = to->type;
-		loadNodeHere(p, 1);
+		loadNodeValue(p, 1);
 		oldClass = class;
 	}
 	if (class == TC_REAL) {
@@ -94,7 +94,7 @@ void far pascal castValue(char number)
 		} else if (oldClass == TC_REAL) {
 			extended x;
 
-			storeFrom(&p->v.real, &x, to->type);
+			storeReal(&p->v.real, &x, to->type);
 			toLongDouble(&x, &p->v.real, to->type);
 		}
 	} else if (oldClass == TC_REAL) {

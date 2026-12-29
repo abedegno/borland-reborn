@@ -141,7 +141,7 @@ static void near pascal foldBinary(char number)
 		noteRegister(left);
 		noteRegister(right);
 		if (makesComparisonResult(op))
-			compareLongs(left, right, op, unsignedTypeHere(left->type));
+			compareLongs(left, right, op, isUnsignedType(left->type));
 		else
 			switch (op) {
 			case OP_ADD:

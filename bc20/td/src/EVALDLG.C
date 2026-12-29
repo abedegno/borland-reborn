@@ -16,8 +16,6 @@
 #define HELP		5
 #define MODIFY		6
 
-#define CAN_BE_CHANGED	2		/* evaluateText(): the expression is a variable */
-
 /* the variable that the expression names, for the next "Modify" */
 int resultIsInDebugger;
 address resultAt;
@@ -39,6 +37,7 @@ dialogItem evaluateItems[] = {
 };
 char *languageTitles[] = { cText, cText, pascalText, 0, assemblerText, "C++" };	/* by LANGUAGE_ */
 
+/* the button Modify: gives the variable the new value, and shows what the expression is then */
 static void near pascal modify(register dialog *d)
 {
 	char *text;
@@ -57,6 +56,8 @@ static void near pascal modify(register dialog *d)
 	setInputString(d, RESULT, scratch, DF_FROM_HISTORY);
 }
 
+/* the button Eval: works out the expression and shows the result, or the message about an error. A new value can only be
+   typed when the expression is a variable and holds a single value */
 static void near pascal evaluate(register dialog *d)
 {
 	char *text;
@@ -70,7 +71,7 @@ static void near pascal evaluate(register dialog *d)
 	setInputString(d, EXPRESSION, 0, KEEP_TEXT);
 	farStrcpy(scratch, shownResult.text);
 	setInputString(d, RESULT, scratch, DF_FROM_HISTORY);
-	if (answer == CAN_BE_CHANGED && isScalarType(resultType)) {
+	if (answer == RESULT_IS_VARIABLE && isScalarType(resultType)) {
 		setInputString(d, NEW_VALUE, noText, 0);
 		refreshItem(d, MODIFY);
 	} else {
@@ -82,6 +83,7 @@ static void near pascal evaluate(register dialog *d)
 	}
 }
 
+/* the events of the dialog. At the start it offers the word at the cursor of window W, and only the first item shows */
 int far evaluateDialogEvent(register dialog *d, register int item, int event, window *w)
 {
 	switch (event) {
@@ -118,6 +120,7 @@ int far evaluateDialogEvent(register dialog *d, register int item, int event, wi
 	return 0;
 }
 
+/* the command: runs the dialog, whose title has the name of the language */
 int far evaluateCommand(void)
 {
 	char title[40];

@@ -962,7 +962,6 @@ _localColour	1986:005C	provisional
 _localOfLine	1986:0052	provisional
 _localTarget	DS:64EC	provisional
 _logLength	DS:5F45	provisional
-_noYesBothTexts	DS:194A	provisional
 _longestEvent	DS:70A4	provisional
 _longestOrder	DS:26C6	provisional
 _longForms	DS:4766	provisional
@@ -1030,6 +1029,7 @@ _messageName	1B07:002A	provisional
 _messages	1C2C:0000	provisional
 _messageShown	DS:6D5E	provisional
 _mixingSetting	19FE:0020	provisional
+_modeRegisters	DS:65C7	provisional
 _modes	DS:65CF	provisional
 _modeTexts	DS:19F6	provisional
 _moduleFile	1A18:0048	provisional
@@ -1137,6 +1137,7 @@ _notInCoverageMode	1B81:0000	provisional
 _notText	DS:1AA9	provisional
 _notWhileProfiling	1B7E:0000	provisional
 _noWord	DS:1943	provisional
+_noYesBothTexts	DS:194A	provisional
 _noZoom	1B0A:0020	provisional
 _numberedCall	0000:02CA	provisional
 _numberedCallInt	DS:6470	provisional
@@ -1184,7 +1185,6 @@ _openTables	1A6C:002A	provisional
 _openTheNext	DS:93EA	provisional
 _operationDialog	1992:00A7	provisional
 _operatorNumber	DS:8440	provisional
-_waitAfterMessage	DS:5F3F	provisional
 _optionDialog	DS:1E5A	provisional
 _optionItems	DS:2C70	provisional
 _optionsDialog	DS:230A	provisional
@@ -1817,10 +1817,6 @@ _typedNumbers	DS:70BA	provisional
 _undoClose	13E4:0061	provisional
 _unixtodos	0000:24A1	provisional
 _unknown	DS:8144	provisional
-_unusedInKeys	DS:5317	provisional
-_unusedInVideo	DS:65EC	provisional
-_modeRegisters	DS:65C7	provisional
-_unusedCharacter	DS:52B0	provisional
 _unlink	0000:382A	provisional
 _unloadProgram	1296:0183	provisional
 _unmaskKeyboard	105F:042E	provisional
@@ -1828,7 +1824,10 @@ _unreferencedInMenus	DS:93E9	provisional
 _unused1	DS:93ED	provisional
 _unused6E26	DS:6E26	provisional
 _unusedByte	DS:8468	provisional
+_unusedCharacter	DS:52B0	provisional
 _unusedHistory	DS:5F66	provisional
+_unusedInKeys	DS:5317	provisional
+_unusedInVideo	DS:65EC	provisional
 _unusedLong	DS:846E	provisional
 _unusedOption1	DS:5F4B	provisional
 _unusedOption2	DS:5F58	provisional
@@ -1882,6 +1881,7 @@ _virtualList	DS:85F4	provisional
 _virtualText	DS:1876	provisional
 _vprintf	0000:26F0	provisional
 _vsprintf	0000:21A4	provisional
+_waitAfterMessage	DS:5F3F	provisional
 _waitForKey	11AC:0422	provisional
 _waitForRelease	11AC:036C	provisional
 _waitForReply	1A75:004D	provisional

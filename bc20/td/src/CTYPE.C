@@ -3,11 +3,11 @@
 /* CTYPE.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts */
 #include "EXPRC.H"
 
-/* makes T a reference, near or far as KIND has it: 0 near, 1 far, 2 huge */
+/* makes T a reference, near, far or huge as KIND has it: DATA_ */
 void far pascal chooseReference(register typeBuffer *t, register int kind)
 {
-	if (kind >= 1) {
-		if (kind == 2)
+	if (kind >= DATA_FAR) {
+		if (kind == DATA_HUGE)
 			t->type.info = HUGE_POINTER;
 		t->type.size = 4;
 		t->type.id = TID_FAR_REF;
@@ -74,9 +74,10 @@ void far pascal readCType(register int *type)
 					if (currentKind == TK_KEYWORD && operatorOfToken == CK_INT)
 						isAlone = 0;
 					if (isAlone) {
-						returnParser(&behind);
+						rewindParser(&behind);
 						scanCToken();
 					}
+					/* fall through */
 				case CK_INT:
 					*type = integerTypeForSize(2, sign);
 					break;
@@ -92,7 +93,7 @@ void far pascal readCType(register int *type)
 							isAlone = 0;
 					}
 					if (isAlone) {
-						returnParser(&behind);
+						rewindParser(&behind);
 						scanCToken();
 					}
 					*type = integerTypeForSize(4, sign);
@@ -158,7 +159,7 @@ void far pascal readCType(register int *type)
 	} else
 		isNone = 1;
 	if (isNone) {
-		returnParser(&mark);
+		rewindParser(&mark);
 		scanCToken();
 	}
 }
@@ -170,25 +171,25 @@ int far pascal globalName(register node *p)
 	register int type;
 
 	p->at = evalAddress;
-	if ((type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1)) == -1)
+	if ((type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1)) == UNKNOWN_TYPE)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	return type;
 }
 
 /* reads the arguments of a call of node FUNCTION. Each gets a node of its own, which has the argument on the left and the
-   node of the next one on the right */
+   node of the next one on the right. Gives the number of the node for the call, or 0 after an error */
 char far pascal readArguments(char function)
 {
 	char first = NO_NODE, number, count = 0, argument;
 	register node *p;
 
-	byteMode = 1;		/* a comma is an operator now */
+	commaIsOperator = 1;		/* a comma is an operator now */
 	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
 		register node *last;
 
 		argument = readCExpression();
 		last = &nodeList[number];		/* before the first argument that is not set, and not used */
-		number = useNextEntry(NK_CALL, CALL_OP, TYPE_VOID, argument, NO_NODE, 0);
+		number = makeNode(NK_CALL, CALL_OP, TYPE_VOID, argument, NO_NODE, 0);
 		if (first == NO_NODE)
 			first = number;
 		else
@@ -197,15 +198,15 @@ char far pascal readArguments(char function)
 			scanCToken();
 		else if (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE)) {
 			noteMistakeOnce(ERROR_ARGUMENTS);
-			return byteMode = 0;
+			return commaIsOperator = 0;
 		}
 		count++;
 	}
-	byteMode = 0;
-	number = useNextEntry(NK_CALL, CALL_OP, 0, function, first, 0);
+	commaIsOperator = 0;
+	number = makeNode(NK_CALL, CALL_OP, 0, function, first, 0);
 	p = &nodeList[number];
 	returnKind(nodeList[function].type, &p->type);
-	takeSpaceBy(p, typeKind(p->type));
+	takeRoomForKind(p, typeKind(p->type));
 	scanCToken();
 	return number;
 }
@@ -226,7 +227,7 @@ void far pascal convertAssigned(char target, char *number)
 		if (to->type != from->type) {
 			if ((toClass == TC_REAL || toClass == TC_INTEGER || toClass == TC_POINTER)
 			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER || typeKind(from->type) == TID_ARRAY))
-				*number = useNextEntry(NK_CAST, 0, to->type, NO_NODE, *number, 0);
+				*number = makeNode(NK_CAST, 0, to->type, NO_NODE, *number, 0);
 			else
 				wrongOperandType();
 		} else if (toClass == TC_ARRAY || toClass == TC_STRUCT || toClass == TC_OTHER)

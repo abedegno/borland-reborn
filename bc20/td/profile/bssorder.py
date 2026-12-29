@@ -13,7 +13,9 @@ def spelled(name):
     if not _spelling:
         _spelling[''] = ''
         for f in sorted(glob.glob(os.path.join(_here, '..', 'src', '**', '*.[CH]'), recursive=True)):
-            for n in re.findall(r'\bpascal\s+\**\s*(\w+)\s*\(', open(f, encoding='latin-1').read()):
+            text = open(f, encoding='latin-1').read()
+            # a header may turn a name into the one that the linker sees: #define goodName nameThatFits
+            for n in re.findall(r'\bpascal\s+\**\s*(\w+)\s*\(', text) + re.findall(r'(?m)^#define[ \t]+[a-z]\w*[ \t]+([a-z]\w*)', text):
                 _spelling.setdefault(n.upper(), n)
     return _spelling.get(name, name)
 

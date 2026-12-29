@@ -2,7 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 1175 118B 11A1 11B7 11CD 11E3 11F9 120F 1225 */
 /* CPARSE.C: the scanner and the parser for expressions of C and C++. The parser goes down from an assignment through a level
-   for each precedence to the operands, and builds the tree of nodes[] */
+   for each precedence to the operands, and builds the tree in nodeList */
 #include <dos.h>
 #include "EXPRC.H"
 #include "TEXTS.H"
@@ -78,12 +78,14 @@ static operatorEntry operators[] = {
 #define OP_OR_WITH		0x2E
 #define OP_XOR_WITH		0x2F
 
-/* by KW_ */
+/* by CK_ */
 static char *keywords[] = {
 	charText, intText, "short", longText, floatText, doubleText, "unsigned", nearText, farWord, "huge", "struct", "union",
 	"class", enumText, sizeofText, voidText, "signed", "const", "volatile", "static", 0
 };
-static int integerTypes[2][3] = {{TYPE_CHAR, TYPE_INT, TYPE_LONG}, {TYPE_UCHAR, TYPE_UINT, 0x0C}};	/* unsigned long: 0Ch */
+/* the types of whole numbers with a sign and without, by their size */
+static int integerTypes[2][3] = {{TYPE_CHAR, TYPE_INT, TYPE_LONG}, {TYPE_UCHAR, TYPE_UINT, TYPE_ULONG}};
+/* what an operator works on, for matchOperands() */
 static int pointerOperators[10] = {
 	OP_UNEQUAL, OP_EQUAL, OP_LESS, OP_GREATER, OP_NOT_LESS, OP_NOT_GREATER, OP_ADD, OP_SUBTRACT, OP_LOGICAL_AND, OP_LOGICAL_OR
 };
@@ -115,7 +117,7 @@ static struct {
 	{OP_SHIFT_RIGHT_BY, OP_SHIFT_RIGHT}
 };
 
-static char questionDepth;		/* 9796h: a ? has been read, and a : belongs to it */
+static char questionDepth;		/* a ? has been read, and a : belongs to it */
 
 /* gives the character that C stands for in a string or behind a ', and leaves exprText at the last letter of it. C is the one
    at exprText.
@@ -213,17 +215,17 @@ int far scanCToken(void)
 				}
 				number.n = number.n * 10 + (c - '0');
 			} else if (base == 16) {
-				if (!addNextHex(number.bytes, c))
+				if (!appendHexDigit(number.bytes, c))
 					break;
 			} else if (base == 8) {
-				if (!shiftBase8(number.bytes, c)) {
+				if (!appendOctalDigit(number.bytes, c)) {
 					if (c == '.' || c == 'e' || c == 'E') {
 						getReal(start);
 						return currentKind = TK_REAL;
 					}
 					break;
 				}
-			} else if (!addBinary(number.bytes, c))
+			} else if (!appendBinaryDigit(number.bytes, c))
 				break;
 			exprText++;
 			c = *exprText;
@@ -243,9 +245,9 @@ int far scanCToken(void)
 			exprText++;
 		} while (isNameCharacter(c = *exprText));
 		*p = 0;
-		if ((operatorOfToken = lookTextCase(keywords, nameOfToken)) >= 0)
+		if ((operatorOfToken = findExactText(keywords, nameOfToken)) >= 0)
 			return currentKind = TK_KEYWORD;
-		if ((operatorOfToken = lookTextCase(pseudoRegisters, nameOfToken)) >= 0)
+		if ((operatorOfToken = findExactText(pseudoRegisters, nameOfToken)) >= 0)
 			return currentKind = TK_REGISTER;
 		p = nameOfToken;
 		adaptCase(p);
@@ -275,7 +277,7 @@ int far scanCToken(void)
 			exprText++;
 		return currentKind = TK_CHARACTER;
 	}
-	if (recognizeSignOperator(operators, COUNT(operators))) {
+	if (recognizeNextOperator(operators, COUNT(operators))) {
 		if (tokenIsScope && operatorOfToken == OP_COLON)
 			operatorOfToken = OP_SCOPE;
 		else if (operatorOfToken == OP_ELSE && !questionDepth)
@@ -306,7 +308,7 @@ char far cOperand(void)
 	char number;
 	register node *p;
 
-	number = useNextEntry(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
+	number = makeNode(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
 	p = &nodeList[number];
 	switch (currentKind) {
 	case TK_END:
@@ -335,24 +337,24 @@ char far cOperand(void)
 		}
 		/* bug: these want a TID_, so a float is rounded as a real of Pascal; and the rounded number is overwritten
 		   (read, not run) */
-		storeFrom(&tokenNumber.real, &rounded, type);
+		storeReal(&tokenNumber.real, &rounded, type);
 		toLongDouble(&rounded, &p->v.real, type);
 		p->v.real = tokenNumber.real;
 		p->type = type;
 		break;
 	}
 	case TK_NAME:
-		number = symbolLineNameOperand(scanCToken, number);
+		number = readNameOrLineOperand(scanCToken, number);
 		break;
 	case TK_KEYWORD:
 		noteMistakeOnce(ERROR_KEYWORD);
 		break;
 	case TK_REGISTER:
-		useCpuSymbol(p, operatorOfToken);
+		useRegister(p, operatorOfToken);
 		break;
 	case TK_OPERATOR:
 		if (operatorOfToken == OP_MODULE || operatorOfToken == OP_DOT) {
-			number = symbolLineNameOperand(scanCToken, number);
+			number = readNameOrLineOperand(scanCToken, number);
 			break;
 		}
 		if (operatorOfToken == OP_COLON) {
@@ -441,8 +443,8 @@ static char near postfixLevel(void)
 {
 	char number;
 
-	number = followReferred(parseSegmentedValue(scanCToken, cOperand));
-	while (currentKind == TK_OPERATOR && seenOperators & OF_POSTFIX && expressionError == NO_ERROR) {
+	number = followReference(parseSegmentedValue(scanCToken, cOperand));
+	while (currentKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
 		char op;
 		unsigned offset, mask;
 		char bits, other, object;
@@ -469,7 +471,7 @@ static char near postfixLevel(void)
 			if (changesForbidden)
 				noteMistakeOnce(ERROR_CHANGES);
 			else if (isScalarType(p->type) || onlyParse && isMemory(p))
-				number = useNextEntry(NK_OPERATOR, op, p->type, number, NO_NODE, 0);
+				number = makeNode(NK_OPERATOR, op, p->type, number, NO_NODE, 0);
 			else
 				noteMistakeOnce(ERROR_COMBINATION);
 			break;
@@ -482,11 +484,11 @@ static char near postfixLevel(void)
 					old = nodeList[index];
 					followPointer(&old);
 				}
-				number = useNextEntry(NK_OPERATOR, OP_ADD, p->type, number, index, 0);
-				number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, old.type, NO_NODE, number, 0);
+				number = makeNode(NK_OPERATOR, OP_ADD, p->type, number, index, 0);
+				number = makeNode(NK_OPERATOR, OP_MULTIPLY, old.type, NO_NODE, number, 0);
 				nodeList[number].flags &= ~NF_OWN;
 				nodeList[number].flags |= NF_MEMORY;
-				takeSpaceBy(p, typeKind(p->type));
+				takeRoomForKind(p, typeKind(p->type));
 				if (!(currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX_END))
 					noteMistakeOnce(ERROR_NO_INDEX_END);
 				scanCToken();
@@ -511,7 +513,7 @@ static char near postfixLevel(void)
 			object = treeSize - 1;
 			activeNode = &object;
 			if ((old.type = memberOperand(p->type, &offset, &mask, &bits, &other)) != 0) {
-				number = useNextEntry(NK_OPERATOR, OP_DOT, old.type, object, other, 0);
+				number = makeNode(NK_OPERATOR, OP_DOT, old.type, object, other, 0);
 				p = &nodeList[number];
 				if (other == NO_NODE) {
 					p->at.offset = offset;
@@ -520,7 +522,7 @@ static char near postfixLevel(void)
 					else
 						p->flags |= NF_MEMORY;
 					setMemberFlags(p, bits);
-					takeSpaceBy(p, typeKind(p->type));
+					takeRoomForKind(p, typeKind(p->type));
 					scanCToken();
 				} else
 					p->flags |= NF_MEMORY;
@@ -530,7 +532,7 @@ static char near postfixLevel(void)
 		default:
 			syntaxError();
 		}
-		number = followReferred(number);
+		number = followReference(number);
 	}
 	return number;
 }
@@ -557,12 +559,12 @@ static char near unaryLevel(void)
 					t->size = 4;
 				}
 			}
-			number = useNextEntry(NK_CAST, 0, type, NO_NODE, right, 0);
+			number = makeNode(NK_CAST, 0, type, NO_NODE, right, 0);
 			if (getClassKind(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)
 				noteMistakeOnce(ERROR_CAST);
 		} else
 			number = postfixLevel();
-	} else if (currentKind == TK_OPERATOR && seenOperators & OF_UNARY) {
+	} else if (currentKind == TK_OPERATOR && operatorFlags & OF_UNARY) {
 		char op, right;
 		node old;
 		register int type;
@@ -583,7 +585,7 @@ static char near unaryLevel(void)
 			type = TYPE_INT;
 			break;
 		}
-		number = useNextEntry(NK_OPERATOR, op, type, NO_NODE, right, 0);
+		number = makeNode(NK_OPERATOR, op, type, NO_NODE, right, 0);
 		if (op == OP_MULTIPLY) {
 			nodeList[number].flags &= ~NF_OWN;
 			nodeList[number].flags |= NF_MEMORY;
@@ -597,16 +599,16 @@ static char near unaryLevel(void)
 			holdParserPlace(&mark);
 			readCType(&type);
 			if (type != UNKNOWN_TYPE) {
-				number = useNextEntry(NK_OPERAND, 0, TYPE_UINT, NO_NODE, NO_NODE, 0);
+				number = makeNode(NK_OPERAND, 0, TYPE_UINT, NO_NODE, NO_NODE, 0);
 				nodeList[number].v.n = typeSize(type);
 				return number;
 			}
-			returnParser(&mark);
+			rewindParser(&mark);
 			scanCToken();
 		}
 		number = unaryLevel();
 		if (expressionError == NO_ERROR)
-			number = useNextEntry(NK_OPERATOR, OP_SIZEOF, TYPE_UINT, NO_NODE, number, 0);
+			number = makeNode(NK_OPERATOR, OP_SIZEOF, TYPE_UINT, NO_NODE, number, 0);
 	} else
 		number = postfixLevel();
 	return number;
@@ -615,7 +617,7 @@ static char near unaryLevel(void)
 /* 1 when an operand of OP may be a pointer */
 static int near pascal takesPointer(register int op)
 {
-	return isOneOf(op, pointerOperators, 10);
+	return isOneOf(op, pointerOperators, COUNT(pointerOperators));
 }
 
 /* looks whether OP takes the nodes *LEFT and *RIGHT, and puts casts above them: to long double when one of them is real,
@@ -627,31 +629,31 @@ static void near pascal matchOperands(register char *left, register char *right,
 		int leftClass = getClassKind(l->type), rightClass = getClassKind(r->type);
 		char isArithmetic, isInteger, isComparison, isLogical;
 
-		isArithmetic = isOneOf(op, arithmeticOperators, 4);
+		isArithmetic = isOneOf(op, arithmeticOperators, COUNT(arithmeticOperators));
 		isLogical = isInteger = isComparison = 0;
-		if (!isArithmetic && (isInteger = isOneOf(op, integerOperators, 6)) == 0
+		if (!isArithmetic && (isInteger = isOneOf(op, integerOperators, COUNT(integerOperators))) == 0
 		    && (isComparison = makesComparisonResult(op)) == 0)
-			isLogical = isOneOf(op, logicalOperators, 2);
+			isLogical = isOneOf(op, logicalOperators, COUNT(logicalOperators));
 		if (leftClass == TC_REAL || rightClass == TC_REAL) {
 			if (isArithmetic || isComparison) {
 				if (leftClass != TC_REAL)
-					*left = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *left, 0);
+					*left = makeNode(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *left, 0);
 				if (rightClass != TC_REAL)
-					*right = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *right, 0);
+					*right = makeNode(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *right, 0);
 			}
 			if (isInteger)
 				wrongOperandType();
 		} else if (leftClass == TC_INTEGER && rightClass == TC_INTEGER) {
 			if (!isLogical) {
 				int leftSize = typeSize(l->type), rightSize = typeSize(r->type);
-				char isUnsigned = unsignedTypeHere(l->type) && leftSize >= rightSize
-					|| unsignedTypeHere(r->type) && rightSize >= leftSize;
+				char isUnsigned = isUnsignedType(l->type) && leftSize >= rightSize
+					|| isUnsignedType(r->type) && rightSize >= leftSize;
 
 				if (leftSize != rightSize) {
 					int type = integerTypeForSize(larger(leftSize, rightSize), isUnsigned);
 
-					*left = useNextEntry(NK_CAST, 0, type, NO_NODE, *left, 0);
-					*right = useNextEntry(NK_CAST, 0, type, NO_NODE, *right, 0);
+					*left = makeNode(NK_CAST, 0, type, NO_NODE, *left, 0);
+					*right = makeNode(NK_CAST, 0, type, NO_NODE, *right, 0);
 				}
 			}
 		} else if (leftClass == TC_POINTER || leftClass == TC_ARRAY || rightClass == TC_POINTER || rightClass == TC_ARRAY) {
@@ -666,13 +668,13 @@ static void near pascal matchOperands(register char *left, register char *right,
    gets & 1 and a cast to int above it. RIGHT is the right operand */
 static void near pascal typeOfResult(register char *result, char right, char op)
 {
-	if (makesComparisonResult(op) || isOneOf(op, logicalOperators, 2)) {
+	if (makesComparisonResult(op) || isOneOf(op, logicalOperators, COUNT(logicalOperators))) {
 		char one;
 
-		one = useNextEntry(NK_OPERAND, 0, TYPE_LONG, NO_NODE, NO_NODE, 0);
+		one = makeNode(NK_OPERAND, 0, TYPE_LONG, NO_NODE, NO_NODE, 0);
 		nodeList[one].v.n = 1;
-		*result = useNextEntry(NK_OPERATOR, OP_AND, nodeList[*result].type, *result, one, 0);
-		*result = useNextEntry(NK_CAST, 0, TYPE_INT, NO_NODE, *result, 0);
+		*result = makeNode(NK_OPERATOR, OP_AND, nodeList[*result].type, *result, one, 0);
+		*result = makeNode(NK_CAST, 0, TYPE_INT, NO_NODE, *result, 0);
 	} else {
 		int class;
 		register int rightClass;
@@ -697,7 +699,7 @@ static char near pascal operatorLevel(register level operand, int *list, registe
 		scanCToken();
 		right = operand();
 		matchOperands(&left, &right, op);
-		left = useNextEntry(NK_OPERATOR, op, nodeList[left].type, left, right, 0);
+		left = makeNode(NK_OPERATOR, op, nodeList[left].type, left, right, 0);
 		typeOfResult(&left, right, op);
 	}
 	return left;
@@ -768,8 +770,8 @@ static char near conditionLevel(void)
 		if (currentKind == TK_OPERATOR && operatorOfToken == OP_ELSE) {
 			scanCToken();
 			no = conditionLevel();
-			return useNextEntry(NK_CONDITION, 0, nodeList[condition].type, condition,
-				useNextEntry(NK_CONDITION, 1, nodeList[yes].type, yes, no, 0), 0);
+			return makeNode(NK_CONDITION, 0, nodeList[condition].type, condition,
+				makeNode(NK_CONDITION, 1, nodeList[yes].type, yes, no, 0), 0);
 		}
 		noteMistakeOnce(ERROR_NO_COLON);
 		questionDepth--;
@@ -791,7 +793,7 @@ char far readCExpression(void)
 
 		holdParserPlace(&mark);
 		target = unaryLevel();
-		if (currentKind == TK_OPERATOR && seenOperators & OF_ASSIGN) {
+		if (currentKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
 			if (changesForbidden) {
 				noteMistakeOnce(ERROR_CHANGES);
 				return 0;
@@ -810,15 +812,15 @@ char far readCExpression(void)
 					old = copyTree(target);
 					p = &nodeList[old];
 					matchOperands(&old, &value, entry[1]);
-					value = useNextEntry(NK_OPERATOR, entry[1], p->type, old, value, 0);
+					value = makeNode(NK_OPERATOR, entry[1], p->type, old, value, 0);
 					typeOfResult(&value, old, entry[1]);
 				}
 				convertAssigned(target, &value);
-				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodeList[target].type, target, value, 0);
+				target = makeNode(NK_OPERATOR, OP_ASSIGN, nodeList[target].type, target, value, 0);
 			}
 			return target;
 		}
-		returnParser(&mark);
+		rewindParser(&mark);
 		scanCToken();
 		return conditionLevel();	/* match: two returns that the compiler joins */
 	}

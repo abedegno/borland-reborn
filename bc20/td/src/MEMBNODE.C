@@ -24,7 +24,7 @@ int far pascal makePointerTo(int type, register int isFar)
 char far pascal derefPointer(register node *p, char number)
 {
 	followPointer(p);
-	number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, p->type, NO_NODE, number, 0);
+	number = makeNode(NK_OPERATOR, OP_MULTIPLY, p->type, NO_NODE, number, 0);
 	nodeList[number].flags &= ~NF_OWN;
 	nodeList[number].flags |= NF_MEMORY;
 	return number;
@@ -63,7 +63,7 @@ int far pascal addressOfMember(int class, address *to, register int *flags)
 	}
 	if (type == 0) {
 		if (expressionError != ERROR_SILENT) {
-			returnParser(&mark);
+			rewindParser(&mark);
 			nextToken();
 		}
 		type = UNKNOWN_TYPE;
@@ -84,9 +84,9 @@ void far pascal memberNode(unsigned offset, int classType, int type, int scope, 
 
 	p->scope = scope;
 	if (isOrdinaryKindPointer(classType) || isReference(classType))
-		number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, typeNumbered(classType)->to, NO_NODE, number, 0);
-	takeSpaceBy(&room, typeKind(type));
-	new = useNextEntry(NK_OPERATOR, OP_DOT, type, number, NO_NODE, 0);
+		number = makeNode(NK_OPERATOR, OP_MULTIPLY, typeNumbered(classType)->to, NO_NODE, number, 0);
+	takeRoomForKind(&room, typeKind(type));
+	new = makeNode(NK_OPERATOR, OP_DOT, type, number, NO_NODE, 0);
 	p = &nodeList[new];
 	p->v.at = room.v.at;
 	p->at.offset = offset;
@@ -104,7 +104,7 @@ void far putStepNode(register int step)
 {
 	register node *p;
 
-	p = &nodeList[*activeNode = useNextEntry(NK_OPERATOR, OP_THROUGH, 0, *activeNode, NO_NODE, 0)];
+	p = &nodeList[*activeNode = makeNode(NK_OPERATOR, OP_THROUGH, 0, *activeNode, NO_NODE, 0)];
 	p->v.i[0] = step;
 }
 
@@ -126,7 +126,7 @@ int far pascal memberName(int class, unsigned *offset, unsigned *mask, register 
 			found = findClassMember(class, nameOfToken, offset, mask, bits);
 	}
 	if (found == 0) {
-		returnParser(&mark);
+		rewindParser(&mark);
 		nextToken();
 	}
 	return found;

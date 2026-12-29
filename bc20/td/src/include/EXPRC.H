@@ -1,4 +1,4 @@
-/* EXPRC.H: expressions of C and C++ (CPARSE.C, ovr133, and CTYPE.C, ovr134).
+/* EXPRC.H: expressions of C and C++ (CPARSE.C, and CTYPE.C).
 
    Each level of the grammar is a function that finds its first token in currentKind, leaves the token behind it there, and
    gives the number of its node. An error does not stop it at once: noteMistakeOnce() keeps the number of the message, and
@@ -27,24 +27,25 @@
 #define CK_VOID		0x0F
 #define CK_SIGNED	0x10
 
-/* ---- node.op of a call and of its arguments. callNode() only asks whether it is 2; what 1 stands for is not known */
+/* ---- node.op of a call and of its arguments. Pascal has PASCAL_CALL for the call; callNode() only asks
+   whether it is that */
 #define CALL_OP		1
 
-/* ---- CPARSE.C (ovr133) */
+/* ---- CPARSE.C */
 char far readCExpression(void);			/* with its assignments, up to a token that does not belong to it */
 char far cOperand(void);			/* a constant, a name, a register or an expression in brackets */
 int far scanCToken(void);			/* the nextToken() of C. It also gives the TK_ */
 char far pascal parseC(char *text);		/* the top of the tree */
 tokenReader far cTokenReader(void);		/* scanCToken() */
-int far typeInC(void);				/* the type that is named at exprText, or -1 */
+int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal integerTypeForSize(int size, int isUnsigned);	/* only bit 0 of the second one counts */
 
-/* ---- CTYPE.C (ovr134) */
-char far pascal readArguments(char function);	/* behind the ( of a call. Gives the NK_CALL */
+/* ---- CTYPE.C */
+char far pascal readArguments(char function);			/* behind the ( of a call. Gives the NK_CALL */
 char far pascal copyTree(char number);
 void far pascal convertAssigned(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
-int far pascal globalName(node *p);		/* the token is a name behind ::. Gives its type */
-void far pascal readCType(int *type);		/* the type in the brackets of a cast; the ( is the current token */
+int far pascal globalName(node *p);				/* the token is a name behind ::. Gives its type */
+void far pascal readCType(int *type);				/* the type in the brackets of a cast; the ( is the current token */
 void far pascal chooseReference(typeBuffer *t, int kind);	/* chooseModel() for a reference */
 
 #endif

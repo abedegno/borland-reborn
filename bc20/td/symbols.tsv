@@ -262,7 +262,6 @@ _buttonForChosenLanguage	1877:002F	provisional
 _buttonTexts	DS:5E03	provisional
 _buttonWidths	DS:5E07	provisional
 _bxText	DS:595F	provisional
-_byteMode	DS:8534	provisional
 _byteRegisterBits	DS:3623	provisional
 _byteRegisters	DS:1149	provisional
 _byteText	DS:5AC3	provisional
@@ -288,6 +287,7 @@ _cannotSwapToDisk	1B04:0000	provisional
 _canRun	112D:0B93	provisional
 _canRunFreely	112D:0C52	provisional
 _canStep	112D:0C5F	provisional
+_caretIsControl	DS:4FDC	provisional
 _caretText	DS:5B3F	provisional
 _carriedLink	DS:5E01	provisional
 _changeBreakpointDialog	1829:0057	provisional
@@ -396,6 +396,7 @@ _colonText	DS:5B45	provisional
 _colourSets	DS:90C6	provisional
 _coloursKept	DS:94D6	provisional
 _columnFound	0500:18E9	provisional
+_commaIsOperator	DS:8534	provisional
 _commandHints	DS:8030	provisional
 _commandLine	DS:9CF8	provisional
 _commandLineAt	12F4:007E	provisional
@@ -815,6 +816,7 @@ _forgetClosed	07DA:009D	provisional
 _forgetCursorPlace	1960:006B	provisional
 _forgetDlls	0CAE:0818	provisional
 _forgetEveryTarget	19B0:007A	provisional
+_forgetFrameAddress	1744:004D	provisional
 _forgetLastFound	18B3:006B	provisional
 _forgetLibrary	191E:00A7	provisional
 _forgetSavedTable	19BE:0025	provisional
@@ -1230,7 +1232,6 @@ _logLength	DS:2D2B	provisional
 _logLines	DS:7DE4	provisional
 _logMenu	DS:0180	provisional
 _logPane	DS:01F8	provisional
-_noYesBothTexts	DS:5AA0	provisional
 _logSize	DS:020E	provisional
 _logsMessages	DS:74D0	provisional
 _logStep	17D9:0025	provisional
@@ -1349,6 +1350,7 @@ _methodsText	1991:0084	provisional
 _minusText	DS:5B57	provisional
 _mixingSetting	1835:0025	provisional
 _modeNames	DS:45E4	provisional
+_modeRegisters	DS:38A9	provisional
 _modes	DS:38B1	provisional
 _modifyStackItem	1835:00A2	provisional
 _modText	DS:587A	provisional
@@ -1491,6 +1493,7 @@ _notWhenProgramResident	1A68:0000	provisional
 _notWithThisOperator	19D5:0000	provisional
 _noTypeForSymbol	1A24:0000	provisional
 _noWord	DS:5A99	provisional
+_noYesBothTexts	DS:5AA0	provisional
 _noZoom	1769:0020	provisional
 _numberedCall	0000:02CA	provisional
 _numberedCallInt	DS:3255	provisional
@@ -1564,7 +1567,6 @@ _operand2	DS:87C2	provisional
 _operand3	DS:87CE	provisional
 _operandMustBeInMemory	1A1E:0000	provisional
 _operatorOfToken	DS:858E	provisional
-_waitAfterMessage	DS:2D25	provisional
 _optionItems	DS:21DE	provisional
 _optionsDialog	DS:3B06	provisional
 _optionsItems	DS:3B12	provisional
@@ -1628,7 +1630,6 @@ _partsPane	DS:7368	provisional
 _partStart	DS:8A14	provisional
 _pascalExpression	188A:002A	provisional
 _pascalText	DS:5B76	provisional
-_pascalTokens	DS:4FDC	provisional
 _pascalTypeNamed	188A:0020	provisional
 _passedByReference	DS:9974	provisional
 _passLogKey	170B:002A	provisional
@@ -1845,7 +1846,6 @@ _requestCode	1835:00ED	provisional
 _requests	DS:8081	provisional
 _reserveSymbolMemory	1771:0070	provisional
 _resetChoice	1812:0084	provisional
-_resetFrame	1744:004D	provisional
 _resetLanguage	16FE:0052	provisional
 _resetProgramScreen	0E37:06B3	provisional
 _resetProgramVectors	0DB1:029A	provisional
@@ -2338,10 +2338,6 @@ _unequalText	DS:5B33	provisional
 _unexpectedEndOfLine	19C5:0000	provisional
 _unitCount	18E6:0020	provisional
 _unitsFirst	DS:8094	provisional
-_unusedInKeys	DS:1FA5	provisional
-_unusedInVideo	DS:389A	provisional
-_modeRegisters	DS:38A9	provisional
-_unusedCharacter	DS:09E4	provisional
 _unknownCharacter	1A1C:0000	provisional
 _unknownOperandSize	19EF:0000	provisional
 _unknownRecordName	1A37:0000	provisional
@@ -2354,7 +2350,10 @@ _unsignedFormats	DS:536A	provisional
 _unsignedLongFormats	DS:5370	provisional
 _unterminatedString	1A18:0000	provisional
 _unused1	DS:8083	provisional
+_unusedCharacter	DS:09E4	provisional
 _unusedHistory	DS:2D4B	provisional
+_unusedInKeys	DS:1FA5	provisional
+_unusedInVideo	DS:389A	provisional
 _unusedLong	DS:97AE	provisional
 _unusedOption1	DS:2D31	provisional
 _unusedOption2	DS:2D3E	provisional
@@ -2428,6 +2427,7 @@ _virtualUnequal	18D5:005C	provisional
 _voidText	DS:5AFB	provisional
 _vprintf	0000:1882	provisional
 _vsprintf	0000:172D	provisional
+_waitAfterMessage	DS:2D25	provisional
 _waitForKey	099E:0426	provisional
 _waitForRelease	099E:0370	provisional
 _waitForRemote	135E:0637	provisional
@@ -2632,7 +2632,6 @@ COMPARESYMBOL	18B3:005C	provisional
 COMPARESYMBOLNAME	18B3:007F	provisional
 COMPAREWITHSEGMENT	18AC:0066	provisional
 COMPAREWITHSYMBOL	18AC:005C	provisional
-CONSTANTSET	188F:0025	provisional
 CONVERTASSIGNED	1886:002A	provisional
 COPYDATAOUT	1729:002F	provisional
 COPYMEMORY	191A:0025	provisional
@@ -3046,6 +3045,7 @@ PARENTLINETEXT	181D:0020	provisional
 PARENTOFPARENTLINE	181D:002A	provisional
 PARENTWITHIN	17F9:00E8	provisional
 PARSEC	1881:002F	provisional
+PARSECONSTANTSET	188F:0025	provisional
 PARSERANGE	1744:0043	provisional
 PARSESEGMENTEDVALUE	1729:003E	provisional
 PARTLINE	18DF:002F	provisional
@@ -3071,7 +3071,6 @@ POINTERSEGMENTOFTYPE	18C0:00E3	provisional
 POINTERTO	178B:0025	provisional
 POINTPASSED	1402:00CB	provisional
 POINTREACHED	1402:0000	provisional
-POINTTOOPERANDOF	1729:0048	provisional
 POKEMONITOR	12F4:03B5	provisional
 POSITIONOFLINE	18AC:0034	provisional
 POSTFIXOPERATORSTEP	174F:004D	provisional
@@ -3126,6 +3125,7 @@ READMACROS	0807:02F0	provisional
 READMEMORYINFO	191E:0020	provisional
 READMOUSE	099E:01A2	provisional
 READMOUSESTATE	099E:000D	provisional
+READNAMEORLINEOPERAND	1729:00BB	provisional
 READNUMBER	1935:002A	provisional
 READRECORDFROMFILE	1867:0020	provisional
 READSTATUSFIELD	197C:002A	provisional
@@ -3136,7 +3136,7 @@ READVIDEO	0E37:00CC	provisional
 READWORD	12F4:062B	provisional
 REALTOEXTENDED	15DB:0007	provisional
 REALVALUE	173F:0039	provisional
-RECOGNIZESIGNOPERATOR	1729:00C0	provisional
+RECOGNIZENEXTOPERATOR	1729:00C0	provisional
 RECORDAT	1761:0025	provisional
 RECORDLINE	1704:0057	provisional
 REFRESHPARENTPANE	17E1:0025	provisional
@@ -3153,7 +3153,7 @@ RESTORERECORD	1824:0020	provisional
 RESTOREVIDEO	0E37:040D	provisional
 RESTOREWINDOW	17C8:0020	provisional
 RETURNKIND	18C0:00CA	provisional
-RETURNPARSER	1729:00F2	provisional
+REWINDPARSER	1729:00F2	provisional
 RMTEXT	178B:0075	provisional
 ROUNDTODOUBLE	158E:00D7	provisional
 ROUNDTOFLOAT	158E:0008	provisional
@@ -3287,11 +3287,11 @@ SYMBOLENTRYAT	189C:0084	provisional
 SYMBOLICADDRESS	18AC:0025	provisional
 SYMBOLINSCOPEBYNAME	18B3:0048	provisional
 SYMBOLINUNIT	190D:004D	provisional
-SYMBOLLINENAMEOPERAND	1729:00BB	provisional
 SYMBOLNAMEDINMODULE	18B3:0043	provisional
 SYMBOLNAMEINMODULE	1960:0034	provisional
 SYMBOLNUMBERINUNIT	190D:002A	provisional
 SYMBOLPLACE	189C:00A7	provisional
+TAKEADDRESSOFOPERAND	1729:0048	provisional
 TAKEAREA	07B8:00F1	provisional
 TAKEBYTES	17DE:0025	provisional
 TAKEHOTKEY	1931:002A	provisional

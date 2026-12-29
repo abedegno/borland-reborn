@@ -9,7 +9,7 @@ char skipDepth, postIncrement, pendingNode, pendingFlags;
 address currentObject;
 int currentClass;
 
-#define STRING_TYPE	0x13		/* number of the type char */
+#define SIGN_BIT	0x8000		/* in the last word of a long double */
 #define VALUE_FLAGS	(NF_MEMORY | NF_REGISTER | NF_BITS | NF_OWN)
 
 static extended half = {0, 0, 0, 0x8000, 0x3FFE};		/* 0.5 */
@@ -27,6 +27,7 @@ static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 	{0, 0, 0, 0, 0, 0, WITH_SET, WITH_CHOICES}
 };
 
+/* 1 when P can be changed: it is in memory or in a register. 0 after an error */
 int far pascal isMemory(register node *p)
 {
 	if (p->flags & (NF_MEMORY | NF_REGISTER | NF_BITS))
@@ -35,14 +36,14 @@ int far pascal isMemory(register node *p)
 	return 0;
 }
 
-/* P gets the type of the results of comparisons */
+/* P is the result of a comparison, or the difference of two pointers: an int */
 static void near pascal makeInt(register node *p)
 {
 	p->kind = NK_OPERAND;
-	p->type = 4;
+	p->type = TYPE_INT;
 }
 
-/* puts the value of P where it belongs */
+/* puts the value of P into the program, where P has it from. A register of the coprocessor is marked as used */
 static void near pascal storeNode(register node *p)
 {
 	union {
@@ -55,25 +56,27 @@ static void near pascal storeNode(register node *p)
 		writeBitField(p->v.w[2], p->v.w[0], &p->at);
 		p->v.i[0] = extractBitFieldValue(p->v.w[2], readWord(&p->at), p->type);
 	} else {
-		storeFrom(&p->v.real, &x, kind = typeKind(p->type));
+		storeReal(&p->v.real, &x, kind = typeKind(p->type));
 		if (kind == TID_SET)
 			putSetBack(p, x.space);
 		else if (kind == TID_PSTR)
 			writeBlock(x.space, &p->at, typeSize(p->type));
 		else
-			changeMemoryAt(&x, &p->at, p->flags & NF_OWN, typeSize(p->type));
+			writeMemoryOrRegisters(&x, &p->at, p->flags & NF_OWN, typeSize(p->type));
 	}
-	if (p->type == 0x10 && p->flags & NF_OWN)
+	if (p->type == TYPE_LONG_DOUBLE && p->flags & NF_OWN)
 		setTag(p->op, 1);
 	programChanged();
 }
 
+/* the same, but nothing changes while an expression is only parsed */
 static void near pascal storeUnlessParsing(register node *p)
 {
 	if (!onlyParse)
 		storeNode(p);
 }
 
+/* how many bytes further the pointer P leads when 1 is added to it */
 int far pascal unitForPointer(register node *p)
 {
 	if (p->flags & NF_UNSCALED)
@@ -81,6 +84,7 @@ int far pascal unitForPointer(register node *p)
 	return typeSize(findTarget(p->type, 0, p->flags & NF_OWN));
 }
 
+/* 1 for the kinds of truth values of Pascal */
 static int near pascal isBoolean(register int kind)
 {
 	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
@@ -101,7 +105,7 @@ void far pascal doUnaryOperation(char number)
 			q->v.n = (unsigned)trueSize(q->type, &q->at);
 		else
 			q->v.n = typeSize(q->type);
-		p->type = 10;
+		p->type = TYPE_UINT;
 	} else {
 		char step = 1;
 		int class;
@@ -121,12 +125,12 @@ void far pascal doUnaryOperation(char number)
 				switch (typeKind(q->type)) {
 				case TID_UCHAR:
 					q->v.n = -q->v.i[0];
-					p->type = 4;
+					p->type = TYPE_INT;
 					break;
 				case TID_UINT:
 				case TID_ULONG:
 					q->v.n = -q->v.n;
-					p->type = 6;
+					p->type = TYPE_LONG;
 					break;
 				case TID_SCHAR:
 					q->v.n = -q->v.c[0];
@@ -180,7 +184,7 @@ void far pascal doUnaryOperation(char number)
 			case OP_TRUNC:
 				break;
 			case OP_AND:
-				if (pointToOperandOf(q, p->type))
+				if (takeAddressOfOperand(q, p->type))
 					break;
 				/* fall through */
 			default:
@@ -192,13 +196,13 @@ void far pascal doUnaryOperation(char number)
 			case OP_ADD:
 				break;
 			case OP_SUBTRACT:
-				q->v.w[4] = q->v.w[4] ^ 0x8000;
+				q->v.w[4] = q->v.w[4] ^ SIGN_BIT;
 				break;
 			case OP_ABS:
-				q->v.w[4] = q->v.w[4] & 0x7FFF;
+				q->v.w[4] = q->v.w[4] & ~SIGN_BIT;
 				break;
 			case OP_ROUND:
-				if (q->v.w[4] & 0x8000)
+				if (q->v.w[4] & SIGN_BIT)
 					subtractExtended(&q->v.real, &half);
 				else
 					addExtended(&q->v.real, &half);
@@ -219,7 +223,7 @@ void far pascal doUnaryOperation(char number)
 				}
 				break;
 			case OP_AND:
-				if (pointToOperandOf(q, p->type))
+				if (takeAddressOfOperand(q, p->type))
 					break;
 				/* fall through */
 			default:
@@ -229,13 +233,13 @@ void far pascal doUnaryOperation(char number)
 		case TC_ARRAY:
 			switch (op) {
 			case OP_AND:
-				pointToOperandOf(q, p->type);
+				takeAddressOfOperand(q, p->type);
 				break;
 			case OP_MULTIPLY:
 				if (!followPointer(q))
 					noteMistakeOnce(ERROR_WITH_ARRAY);
 				keepsPlace = 1;
-				loadNodeHere(q, 1);
+				loadNodeValue(q, 1);
 				/* bug: the value that was just read is lost. With a pointer, below, the order is right (read, not
 				   run) */
 				q->v.n = p->v.n;
@@ -243,9 +247,9 @@ void far pascal doUnaryOperation(char number)
 			case OP_LENGTH:
 				if (typeKind(q->type) == TID_PSTR) {
 					if (q->flags & NF_MEMORY)
-						loadNodeHere(q, 1);
+						loadNodeValue(q, 1);
 					q->v.n = *(unsigned char *)q->v.space;
-					q->type = 4;
+					q->type = TYPE_INT;
 					break;
 				}
 				/* fall through */
@@ -268,10 +272,10 @@ void far pascal doUnaryOperation(char number)
 					noteMistakeOnce(ERROR_WITH_ARRAY);
 				keepsPlace = 1;
 				q->v.n = p->v.n;
-				loadNodeHere(q, 1);
+				loadNodeValue(q, 1);
 				break;
 			case OP_NOT:
-				q->v.n = !nodeTrueHere(q);
+				q->v.n = !nodeIsTrue(q);
 				break;
 			case OP_SEG:
 				q->v.n = q->v.w[1];
@@ -280,7 +284,7 @@ void far pascal doUnaryOperation(char number)
 				q->v.n = q->v.w[0];
 				break;
 			case OP_AND:
-				if (pointToOperandOf(q, p->type))
+				if (takeAddressOfOperand(q, p->type))
 					break;
 				/* fall through */
 			default:
@@ -297,7 +301,7 @@ void far pascal doUnaryOperation(char number)
 		case TC_CHOICE:
 			switch (op) {
 			case OP_AND:
-				if (pointToOperandOf(q, p->type))
+				if (takeAddressOfOperand(q, p->type))
 					break;
 				noteMistakeOnce(ERROR_WITH_INTEGER);
 				break;
@@ -308,15 +312,15 @@ void far pascal doUnaryOperation(char number)
 			case OP_COMPLEMENT:
 			case OP_NOT:
 				if (isBoolean(typeKind(q->type))) {
-					q->v.n = !nodeTrueHere(q);
+					q->v.n = !nodeIsTrue(q);
 					break;
 				}
 				noteMistakeOnce(ERROR_WITH_INTEGER);
 				break;
 			case OP_LENGTH:
-				if (q->type == STRING_TYPE) {
+				if (q->type == TYPE_PCHAR) {
 					q->v.n = 1;
-					q->type = 4;
+					q->type = TYPE_INT;
 					break;
 				}
 				/* fall through */
@@ -328,7 +332,7 @@ void far pascal doUnaryOperation(char number)
 		case TC_SET:
 		case TC_OTHER:
 		case TC_NONE:
-			if (op == OP_AND && pointToOperandOf(q, p->type))
+			if (op == OP_AND && takeAddressOfOperand(q, p->type))
 				break;
 			if (class == TC_STRUCT)
 				noteMistakeOnce(ERROR_WITH_STRUCT);
@@ -349,9 +353,9 @@ void far pascal doUnaryOperation(char number)
 /* a variable without a type is taken as a word */
 void far pascal loadWordValue(register node *p)
 {
-	if (p->type == 1 && p->flags & NF_MEMORY) {
-		p->type = 10;
-		loadNodeHere(p, 0);
+	if (p->type == TYPE_VOID && p->flags & NF_MEMORY) {
+		p->type = TYPE_UINT;
+		loadNodeValue(p, 0);
 	}
 }
 
@@ -363,8 +367,8 @@ void far pascal arrayToPointer(register node *p)
 	typeBuffer own;
 
 	t = typeNumbered(p->type);
-	if ((kind = programModelType()) == 0 && p->at.segment != programDs)
-		kind = 1;
+	if ((kind = programModelType()) == DATA_NEAR && p->at.segment != programDs)
+		kind = DATA_FAR;
 	setmem(&own, sizeof(own), 0);
 	chooseModel(&own, kind);
 	switch (t->id) {
@@ -374,7 +378,7 @@ void far pascal arrayToPointer(register node *p)
 		p->v.at = p->at;
 		break;
 	case TID_PSTR:
-		own.type.to = STRING_TYPE;
+		own.type.to = TYPE_PCHAR;
 		p->v.at = p->at;
 		break;
 	}
@@ -459,7 +463,7 @@ void far pascal applyTwoOperands(char number)
 			break;
 		case WITH_INTEGERS:
 			if (makesComparisonResult(op))
-				compareLongs(q, r, op, unsignedTypeHere(q->type));
+				compareLongs(q, r, op, isUnsignedType(q->type));
 			else
 				switch (op) {
 				case OP_ADD:
@@ -653,16 +657,16 @@ void far pascal logicalOperator(int number)
 	op = nodeList[number].op;
 	if (!bothKnownTypes(left, right))
 		return;
-	isTrue = nodeTrueHere(q);
+	isTrue = nodeIsTrue(q);
 	if (op == OP_LOGICAL_OR) {
 		if (!isTrue) {
 			evaluateNode(p->right);
-			q->v.n = nodeTrueHere(r);
+			q->v.n = nodeIsTrue(r);
 		} else
 			q->v.n = 1;
 	} else if (isTrue) {
 		evaluateNode(p->right);
-		q->v.n = nodeTrueHere(r);
+		q->v.n = nodeIsTrue(r);
 	}
 	q->flags &= ~VALUE_FLAGS;
 	makeInt(q);
@@ -778,7 +782,7 @@ void far pascal postfixOperatorStep(char number)
 		q->flags |= NF_MEMORY;
 		if (p->flags & NF_STATIC_DATA) {
 			q->at = p->at;
-			loadNodeHere(q, 1);
+			loadNodeValue(q, 1);
 		} else if (p->flags & NF_VIRTUAL) {
 			if (headerOfSymbols.flags & DF_CPP && p->right != NO_NODE) {
 				q->at = p->v.at;
@@ -797,7 +801,7 @@ void far pascal postfixOperatorStep(char number)
 				q->flags &= ~NF_MEMORY;
 			} else {
 				q->v.n = p->v.n;
-				loadNodeHere(q, 1);
+				loadNodeValue(q, 1);
 			}
 		}
 		break;
@@ -826,7 +830,7 @@ void far pascal useMemberPointer(char number)
 	q = &nodeList[p->right];
 	t = typeNumbered(p->type);
 	if (t->id == TID_SPECIAL) {
-		copyDataOut(&value, &q->at, q->flags & NF_OWN, sizeof(value));
+		readMemoryOrRegisters(&value, &q->at, q->flags & NF_OWN, sizeof(value));
 		p->flags &= ~(NF_REGISTER | NF_OWN);
 		if (value.slot) {
 			p->flags |= NF_VIRTUAL | NF_MEMORY;
@@ -845,7 +849,7 @@ void far pascal useMemberPointer(char number)
 		}
 		selfOffset += value.offset;
 	} else {
-		copyDataOut(&p->at, &q->at, q->flags & NF_OWN, 2);
+		readMemoryOrRegisters(&p->at, &q->at, q->flags & NF_OWN, 2);
 		if (--p->at.offset == 0xFFFF)
 			noteMistakeOnce(ERROR_COMBINATION);
 		p->v.bits[1] = 0;

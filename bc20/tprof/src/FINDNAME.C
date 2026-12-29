@@ -234,7 +234,7 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 					foundMember = number;
 					if (bits && (has(its, MB_FUNCTION) || has(its, MB_STATIC))) {
 						*bits = its;
-						found = typeOfMemberOf(m);
+						found = typeOfMember(m);
 					} else {
 						found = m->value;
 						first = 0;

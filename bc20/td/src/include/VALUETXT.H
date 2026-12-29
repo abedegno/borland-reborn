@@ -106,6 +106,9 @@ typeRecord far * far pascal followToPointer(address *at, int *type, unsigned fir
 unsigned far pascal usualRegisterBase(char info);
 void far pascal getPointer(typeRecord far *t, address *at, int where);
 int far pascal modelDataKind(address *at);
+#define DATA_NEAR	0		/* what it gives: the pointers to data of the memory model */
+#define DATA_FAR	1
+#define DATA_HUGE	2
 char * far pascal lineForGlobalSymbol(int n, window *w);
 char * far pascal lineOfModuleName(int n, int module, window *w);
 char * far pascal unitVariableColumns(int n, window *w);
@@ -138,6 +141,8 @@ unsigned far pascal frameNow(address *at);
 int far pascal functionResultValue(void *to, int type);
 int far pascal argumentType(address *at, int n);
 int far pascal typeMatchesType(int type, int parameter);
+#define FITS_AS_VALUE	1		/* what it gives; 0 when it does not fit */
+#define FITS_BY_ADDRESS	2
 extern char specialCharacters[];	/* 4D54h: those that C writes with a \: 8, 0Ch, 0Ah, 0Dh, 9, \ and ' */
 extern char escapeLetters[];
 

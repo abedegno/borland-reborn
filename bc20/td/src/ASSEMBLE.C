@@ -337,7 +337,7 @@ typedef int (far pascal *encoder)(int n);
 /* when NAME is in NAMES, ENCODE gets its number. Gives the result, or less than 0 */
 static int near pascal encodeName(char **names, register char *name, encoder encode)
 {
-	register int n = findSpellingIgnoring(names, name);
+	register int n = findTextIgnoringCase(names, name);
 
 	if (n < 0)
 		return n;
@@ -1156,8 +1156,8 @@ static int near encodeLine(void)
 	operand3.prefix = NO_PREFIX;
 again:
 	if (currentKind == TK_NAME) {
-		if ((instructionNumber = findSpellingIgnoring(instructionNames, nameOfToken)) < 0
-		    && (instructionNumber = findSpellingIgnoring(synonyms, nameOfToken)) >= 0)
+		if ((instructionNumber = findTextIgnoringCase(instructionNames, nameOfToken)) < 0
+		    && (instructionNumber = findTextIgnoringCase(synonyms, nameOfToken)) >= 0)
 			instructionNumber = synonymNumbers[instructionNumber];
 		if (instructionNumber == INS_REPNZ || instructionNumber == INS_REP || instructionNumber == INS_LOCK) {
 			length = encode8086Opcode(instructionNumber);
@@ -1219,7 +1219,7 @@ int far pascal assemble(address *at, char *text, int *error)
 	register int n;
 
 	language = LANGUAGE_ASM;
-	byteMode = 1;
+	commaIsOperator = 1;
 	lookInVisibleOnly();
 	dollarAt = at;
 	instructionSegment = at->segment;
@@ -1238,6 +1238,6 @@ int far pascal assemble(address *at, char *text, int *error)
 	*error = inputError;
 	lookEverywhere();
 	language = oldLanguage;
-	byteMode = 0;
+	commaIsOperator = 0;
 	return n;
 }

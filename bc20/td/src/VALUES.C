@@ -445,7 +445,7 @@ int far pascal functionResultValue(register void *to, int type)
 	page = holdPageOrMark();
 	class = lookRecordType(type, &t);
 	size = t->size;
-	if (class == TC_INTEGER && !unsignedTypeHere(type)) {
+	if (class == TC_INTEGER && !isUnsignedType(type)) {
 		if (size == 1)
 			*(long *)to = *(char *)&programAx;
 		else
@@ -468,7 +468,7 @@ int far pascal functionResultValue(register void *to, int type)
 		((unsigned *)to)[2] = programDx;
 	} else {
 		top = programTop;
-		storeFrom(&top, to, t->id);
+		storeReal(&top, to, t->id);
 	}
 	switchToPage(page);
 	return known;
@@ -631,7 +631,7 @@ int far pascal memberValues(int number, register char *text, char *to, address *
 	for (;;) {
 		bits = m->bits;
 		if (isMember(bits) && !has(bits, MB_FUNCTION)) {
-			type = typeOfMemberOf(m);
+			type = typeOfMember(m);
 			*text = 0;
 			place = *at;
 			if (has(bits, MB_STATIC)) {
@@ -765,7 +765,7 @@ void far pascal charactersText(address *at, char *to, register int room, int lim
 	}
 	n = 0;
 	while (room - 1 > n && (!limit || n < limit)) {
-		copyDataOut(&c, at, where, 1);
+		readMemoryOrRegisters(&c, at, where, 1);
 		if (c && (language == LANGUAGE_C || language == LANGUAGE_CPP) && (special = strchr(specialCharacters, c)) != 0) {
 			text[0] = '\\';
 			text[1] = escapeLetters[special - specialCharacters];
@@ -953,13 +953,13 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 	t = *(typeBuffer far *)typeNumbered(type);
 	if (t.type.id != TID_VOID && t.type.id != TID_LABEL && t.type.id != TID_FUNCTION && t.type.id != TID_PROTOTYPE
 	    && t.type.id != TID_SPECIAL)
-		copyDataOut(&v, &place, where && where != AT_BITS ? 1 : 0, sizeof v);
+		readMemoryOrRegisters(&v, &place, where && where != AT_BITS ? 1 : 0, sizeof v);
 	id = t.type.id;
 	switch (id) {
 	case TID_PSTR: {
 		char length;
 
-		copyDataOut(&length, &place, where, 1);
+		readMemoryOrRegisters(&length, &place, where, 1);
 		place.offset++;
 		if (length)
 			charactersText(&place, to, LONGEST_TEXT - 3, (unsigned char)length, where, 1);
@@ -1515,7 +1515,7 @@ void far pascal getPointer(typeRecord far *t, register address *at, int where)
 	register int id;
 
 	id = t->id;
-	copyDataOut(&offset, at, where, 2);
+	readMemoryOrRegisters(&offset, at, where, 2);
 	if (id == TID_NEAR || id == TID_NEAR_REF)
 		at->segment = usualRegisterBase(t->info);
 	else if (t->id == TID_SEG) {
@@ -1523,7 +1523,7 @@ void far pascal getPointer(typeRecord far *t, register address *at, int where)
 		offset = 0;
 	} else {
 		at->offset += 2;
-		copyDataOut(&segment, at, where, 2);
+		readMemoryOrRegisters(&segment, at, where, 2);
 		at->segment = segment;
 	}
 	at->offset = offset;
@@ -1917,7 +1917,7 @@ int far pascal locateNthInStructure(register int number, register int *n, unsign
 		*width = bits & WIDTH_MASK;
 	foundMember = numberOfRecord(m, T_MEMBERS);
 	virtualSlotOf(slot, bits, m->value);
-	return typeOfMemberOf(m);
+	return typeOfMember(m);
 }
 
 /* a mask with WIDTH bits, from SHIFT on */
@@ -1978,7 +1978,7 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 					if (bits && (has(its, MB_FUNCTION) || has(its,
 							MB_STATIC_FUNCTION) || has(its, MB_STATIC))) {
 						*bits = its;
-						found = typeOfMemberOf(m);
+						found = typeOfMember(m);
 					} else
 						found = m->value;
 					break;
@@ -2130,7 +2130,7 @@ unsigned far pascal numberOfParts(int type, address *at, int inBytes, register u
 			n += (unsigned char)readByte(&place) + 1;
 		break;
 	case TID_CLASS:
-		n += countMembersType(partType, WANT_DATA);
+		n += countMembers(partType, WANT_DATA);
 		break;
 	case TID_STRUCT:
 	case TID_UNION:

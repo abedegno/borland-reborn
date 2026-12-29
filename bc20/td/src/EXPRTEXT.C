@@ -12,7 +12,7 @@
 
 /* variables that the headers declare */
 message shownResult;
-char resultText[82];
+char resultText[LONGEST_TEXT + 1];
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172
@@ -31,7 +31,7 @@ static void near pascal formatValue(register node *p, char *to, char *format, in
 	int characters;
 	address oldAt;
 	typeRecord far *t;
-	char text[82];
+	char text[LONGEST_TEXT + 1];
 	node copy;
 
 	start = to;
@@ -82,7 +82,7 @@ static void near pascal formatValue(register node *p, char *to, char *format, in
 quoted:
 				*s++ = '\'';
 				while (count-- > 0 && ++n < room) {
-					copyDataOut(&p->v, &at, p->flags & NF_OWN, 1);
+					readMemoryOrRegisters(&p->v, &at, p->flags & NF_OWN, 1);
 					if ((c = p->v.c[0]) == 0)
 						c = ' ';
 					*s++ = c;
@@ -114,11 +114,11 @@ quoted:
 				goto quoted;
 			}
 			if (*format == 's' || *format == 'S') {
-				charactersText((int *)&at, text, ROOM, 0, where, 0);
+				charactersText(&at, text, ROOM, 0, where, 0);
 				count = 0;
 			} else
 				while (count-- > 0 && ++n * 3 < room) {
-					copyDataOut(&p->v, &at, p->flags & NF_OWN, 1);
+					readMemoryOrRegisters(&p->v, &at, p->flags & NF_OWN, 1);
 					c = p->v.c[0];
 					if (*format == 'd' || *format == 'D') {
 						sprintf(s, "%d ", c);
@@ -147,12 +147,12 @@ quoted:
 			break;
 		case 's':
 			copy = *p;
-			if (class == TC_POINTER && (t->to == 2 || t->to == 8 || t->to == 1)) {
+			if (class == TC_POINTER && (t->to == TYPE_CHAR || t->to == TYPE_UCHAR || t->to == TYPE_VOID)) {
 				followPointer(&copy);
 				where = !(copy.flags & NF_MEMORY);
 			} else if (t->id != TID_SCHAR && t->id != TID_UCHAR && t->id != TID_VOID)
 				goto plain;
-			charactersText((int *)&copy.at, text, ROOM, 0, where, 0);
+			charactersText(&copy.at, text, ROOM, 0, where, 0);
 			break;
 		case 'x':
 		case 'h':
@@ -170,6 +170,7 @@ quoted:
 				p->at.offset = (unsigned)&p->v;
 				where = 1;
 			}
+			/* fall through */
 		case 'r':
 		case 0:
 plain:
@@ -190,7 +191,7 @@ plain:
 			}
 		}
 		p->at.offset += t->size;
-		copyDataOut(&p->v, &p->at, p->flags & NF_OWN, sizeof(p->v));
+		readMemoryOrRegisters(&p->v, &p->at, p->flags & NF_OWN, sizeof(p->v));
 	}
 	if (repeated || !typeKept) {
 		p->flags &= ~(NF_MEMORY | NF_REGISTER);
@@ -200,10 +201,10 @@ plain:
 	p->at = oldAt;
 }
 
-/* the value at AT with its type */
+/* puts the value at AT, which has TYPE, into TO with its type: Pascal has the type behind it, the others in front of it */
 static void near pascal typeAndValue(register int type, address *at, register char *to, int where)
 {
-	char text[82];
+	char text[LONGEST_TEXT + 1];
 
 	showAllText(type, text, at, where);
 	if (language == LANGUAGE_PASCAL)
@@ -238,7 +239,7 @@ static int far pascal nodeText(char number, register char *to, char *format)
 			}
 			if (format)
 				formatValue(p, to, format, class, where);
-			else if (p->type == 1 && !(p->flags & NF_MEMORY) && language == LANGUAGE_PASCAL)
+			else if (p->type == TYPE_VOID && !(p->flags & NF_MEMORY) && language == LANGUAGE_PASCAL)
 				strcpy(to, "Procedure evaluated");
 			else
 				typeAndValue(p->type, &p->at, to, where);
@@ -256,12 +257,13 @@ static int far pascal nodeText(char number, register char *to, char *format)
 int far pascal savedAsString(node *from, char count, typeBuffer *types, char typeCount, register char *to,
 	register char *format)
 {
-	resetFrame();
+	forgetFrameAddress();
 	runCompiledExpression(from, count, types, typeCount);
 	return nodeText(count - 1, to, format);
 }
 
-/* works out TEXT and puts the result into TO as its format says */
+/* works out TEXT and puts the result into TO as its format says. The names are those that are visible at the cursor when
+   INWINDOW is not 0, and otherwise where the program stands. Gives NO_ERROR or the number of a message */
 int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 {
 	char number;
@@ -273,7 +275,7 @@ int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 			scopeOfNames(&evalAddress);
 		else
 			evalAddress = programAt;
-		resetFrame();
+		forgetFrameAddress();
 		everywhere = 0;
 		treeSize = number = translateWholeTree(text);
 		if (!onlyParse) {
@@ -288,8 +290,8 @@ int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 }
 
 /* works out TEXT for the Evaluate dialog and leaves the result, or the message about an error, in shownResult. When
-   COMPLETE is 0 the text is only parsed, and a message is shown at once. 0 after an error, 2 when the result can be
-   changed */
+   COMPLETE is 0 the text is only parsed, and a message is shown at once. 0 after an error, 1 when there is a
+   result, RESULT_IS_VARIABLE when it can be changed */
 int far pascal evaluateText(char *text, register int complete)
 {
 	node *p;
@@ -309,7 +311,7 @@ int far pascal evaluateText(char *text, register int complete)
 			shownResult.text = resultText;
 			shownResult.help = HELP_RESULT;
 			if (p->flags & (NF_MEMORY | NF_REGISTER | NF_BITS))
-				return 2;
+				return RESULT_IS_VARIABLE;
 			return 1;
 		}
 	}
@@ -317,7 +319,7 @@ int far pascal evaluateText(char *text, register int complete)
 }
 
 /* works out TEXT and assigns it to what is AT there, which has TYPE: a register when REGISTER_NUMBER is not 0 (one more
-   than its number), a bit field when MASK is not 0. 0 after an error */
+   than its number), a bit field when MASK is not 0. 0 after a message */
 int far pascal assignValueText(address *at, register int type, char *text, int registerNumber, unsigned mask)
 {
 	register node *p;
@@ -326,7 +328,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 
 	if (!scopeOfNames(&evalAddress))
 		evalAddress = programAt;
-	resetFrame();
+	forgetFrameAddress();
 	number = translateWholeTree(text);
 	if (expressionError == NO_ERROR) {
 		kind = typeKind(type);
@@ -345,13 +347,13 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 		p->type = type;
 		p->scope = 0;
 		if (kind == TID_SET)
-			getRoomIn(p, 32);
+			takeRoomFor(p, SET_BYTES);
 		else if (kind == TID_PSTR)
-			getRoomIn(p, 256);
+			takeRoomFor(p, STRING_BYTES);
 		switch (language) {
 		case LANGUAGE_PASCAL:
 			checkAssignment(target, &number);
-			number = useNextEntry(NK_CHECK, OP_SUBTRACT, nodeList[number].type, target, number, 0);
+			number = makeNode(NK_CHECK, OP_SUBTRACT, nodeList[number].type, target, number, 0);
 			break;
 		case LANGUAGE_ASM:
 			adaptAsmValue(target, &number);
@@ -360,7 +362,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 			convertAssigned(target, &number);
 			break;
 		}
-		number = useNextEntry(NK_OPERATOR, OP_ASSIGN, type, target, number, 0);
+		number = makeNode(NK_OPERATOR, OP_ASSIGN, type, target, number, 0);
 		evaluateTree(number);
 	}
 	return tellError();
@@ -378,7 +380,7 @@ node * far pascal keepExpression(char *text, char *count, register typeBuffer **
 		evalAddress = *context;
 	else
 		evalAddress = programAt;
-	resetFrame();
+	forgetFrameAddress();
 	number = translateWholeTree(text);
 	if (tellError()) {
 		*count = number + 1;
@@ -411,7 +413,7 @@ int far pascal textToBytes(register char *text)
 	start = exprText = text;
 	switch (language) {
 	case LANGUAGE_PASCAL:
-		pascalTokens = 1;
+		caretIsControl = 1;
 		next = tokenReaderOfPascal();
 		break;
 	case LANGUAGE_ASM:
@@ -421,7 +423,7 @@ int far pascal textToBytes(register char *text)
 		next = cTokenReader();
 		break;
 	}
-	byteMode = 1;
+	commaIsOperator = 1;
 	expressionError = NO_ERROR;
 	while (expressionError == NO_ERROR) {
 		kind = next();
@@ -449,16 +451,17 @@ dword:
 				text += tokenLength;
 				break;
 			case TK_END:
-				byteMode = 0;
+				commaIsOperator = 0;
 				return text - start;
 			case TK_OPERATOR:
 				if (operatorOfToken == OP_COMMA)
 					break;
+				/* fall through */
 			default:
 				expressionError = ERROR_SYNTAX;
 			}
 	}
-	byteMode = 0;
+	commaIsOperator = 0;
 	showMessage(&errors[expressionError]);
 	return 0;
 }
@@ -482,7 +485,7 @@ int far pascal typeNamed(register char *text)
 		type = typeInC();
 		break;
 	}
-	if (type == -1)
+	if (type == UNKNOWN_TYPE)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	if (currentKind != TK_END)
 		noteMistakeOnce(ERROR_EXTRA);

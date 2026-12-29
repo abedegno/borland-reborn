@@ -9,7 +9,6 @@
 #include "TOOLS.H"
 
 #define STACK_ROOM	0x100		/* under the stack of a Windows program: its own functions may need it (inferred) */
-#define LONGEST_STRING	0x100		/* of Pascal */
 #define MOST_ARGUMENTS	124		/* bytes */
 
 /* writes a set, which is at FROM, where P says. Only the bytes that its type has are in the program */
@@ -29,7 +28,7 @@ void far pascal chooseOperator(char number)
 
 	p = &nodeList[number];
 	values = &nodeList[p->right];
-	if (nodeTrueHere(&nodeList[p->left])) {
+	if (nodeIsTrue(&nodeList[p->left])) {
 		evaluateNode(values->left);
 		*p = nodeList[values->left];
 	} else {
@@ -102,8 +101,8 @@ void far pascal callNode(char number)
 	int size;
 	int pascalOrder;
 	int n;				/* of the argument */
-	int total;			/* bytes pushed */
-	int isPascal;			/* the parser of Pascal puts 2 into OP, that of C 1: the arguments are converted here */
+	int total;			/* bytes to push */
+	int isPascal;			/* a PASCAL_CALL: the arguments are converted here */
 	char *to;			/* in arguments */
 	char state;
 	int parameter;			/* the type that the function has declared */
@@ -143,7 +142,7 @@ void far pascal callNode(char number)
 		return;
 	}
 	p = 0;
-	isPascal = call->op == 2;
+	isPascal = call->op == PASCAL_CALL;
 	while ((p = nextArgument(pascalOrder, p, call)) != 0 && expressionError == NO_ERROR) {
 		address object;
 		int objectType, fits, class, parameterClass;
@@ -164,15 +163,15 @@ void far pascal callNode(char number)
 			q->v.at = q->at;
 		} else
 			size = typeSize(q->type);
-		if (isPascal && parameter != -1)
+		if (isPascal && parameter != UNKNOWN_TYPE)
 			fits = typeMatchesType(q->type, parameter);
-		if (class == TC_ARRAY && fits != 2 && (!isPascal || size > 4)) {
+		if (class == TC_ARRAY && fits != FITS_BY_ADDRESS && (!isPascal || size > 4)) {
 			arrayToPointer(q);
 			size = typeSize(q->type);
 			class = TC_POINTER;
 		} else
 			fits = 0;
-		if (parameter != -1) {
+		if (parameter != UNKNOWN_TYPE) {
 			parameterClass = getClassKind(parameter);
 			if (parameterClass == TC_REAL) {
 				if (class == TC_INTEGER)
@@ -190,17 +189,17 @@ void far pascal callNode(char number)
 			}
 		} else if (class == TC_REAL)
 			narrowReal(p->left);
-		if (parameter == -1 || parameter == 0 && checkTopBit(p->type))
-			fits = 1;
+		if (parameter == UNKNOWN_TYPE || parameter == 0 && checkTopBit(p->type))
+			fits = FITS_AS_VALUE;
 		else if (!fits && (fits = typeMatchesType(q->type, parameter)) == 0)
 			noteMistakeOnce(ERROR_PARAMETER);
 		if (class != TC_FUNCTION) {
-			if (fits == 1) {
+			if (fits == FITS_AS_VALUE) {
 				if (class == TC_STRUCT || class == TC_SET)
 					noteMistakeOnce(ERROR_PARAMETER);
 				else {
 					if (q->flags & (NF_MEMORY | NF_REGISTER))
-						loadNodeHere(q, 0);
+						loadNodeValue(q, 0);
 					if (size == 1)
 						size++;
 				}
@@ -224,13 +223,13 @@ void far pascal callNode(char number)
 				noteMistakeOnce(ERROR_PARAMETER);
 		}
 	}
-	if ((parameter = argumentType(function, ++n)) != -1 && parameter != 0)
+	if ((parameter = argumentType(function, ++n)) != UNKNOWN_TYPE && parameter != 0)
 		noteMistakeOnce(ERROR_PARAMETER);
 	if (expressionError == NO_ERROR && isMemberFunction((typeRecord far *)&type) && !(nodeList[call->left].flags & NF_STATIC)) {
-		if (currentClass == -1)
+		if (currentClass == UNKNOWN_TYPE)
 			noteMistakeOnce(ERROR_CALL);
 		else {
-			size = programModelType() == 0 ? 2 : 4;
+			size = programModelType() == DATA_NEAR ? 2 : 4;
 			if ((total += size) <= MOST_ARGUMENTS) {
 				address object;
 
@@ -261,13 +260,13 @@ void far pascal callNode(char number)
 			REG16(esp) -= (toggle = 1 - toggle) != 0 ? 0x80 : 0x100;
 		p = &nodeList[nodeList[number].left];
 		if (typeKind(typeNumbered(p->type)->to) == TID_PSTR) {
-			q = (node *)1;
-			resultAt = ((address *)to)->offset = REG16(esp) - LONGEST_STRING;
+			q = (node *)1;		/* only says that there is a string */
+			resultAt = ((address *)to)->offset = REG16(esp) - STRING_BYTES;
 			((address *)to)->segment = programStack;
 			to += sizeof(address);
 		}
 		size = to - arguments;
-		REG16(esp) -= size + (q ? LONGEST_STRING : 0);
+		REG16(esp) -= size + (q ? STRING_BYTES : 0);
 		stack.segment = programStack;
 		stack.offset = REG16(esp);
 		writeBlock(arguments, &stack, size);
@@ -278,7 +277,7 @@ void far pascal callNode(char number)
 			p->at.segment = programStack;
 			p->at.offset = resultAt;
 			p->v = call->v;
-			readBlock(p->v.space, &p->at, LONGEST_STRING);
+			readBlock(p->v.space, &p->at, STRING_BYTES);
 		} else if (functionResultValue((char *)&p->v, p->type)) {
 			extended x;
 

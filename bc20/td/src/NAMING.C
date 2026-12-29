@@ -534,7 +534,7 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 			askedOnce = 1;
 			number = (int)listItem(matchingNames, number);
 		} else
-			twoSymbolsFit();
+			nameIsAmbiguous();
 	}
 	if (number) {
 		foundSymbol = symbolEntryAt(number);

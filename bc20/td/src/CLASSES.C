@@ -252,7 +252,7 @@ int far pascal countAllWithParents(int class, int which)
 	return count;
 }
 
-int far pascal countMembersType(register int type, register int which)
+int far pascal countMembers(register int type, register int which)
 {
 	return countAllWithParents(classByType(type), which);
 }
@@ -537,7 +537,7 @@ void far pascal startClassPrefix(register int class, register char *to)
 
 /* the type of the member M. A static one has it in its symbol; a member without a type gets that of the global symbol with
    its name */
-int far pascal typeOfMemberOf(member far *m)
+int far pascal typeOfMember(member far *m)
 {
 	address unused;
 	register int type;
@@ -583,13 +583,13 @@ char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int t
 		bitFieldMask(bits, bit, &mask);
 		sprintf(scratch, widthFormat, readBitField(m->bits, bit, to, type));
 	} else
-		showAllText(typeOfMemberOf(m), scratch, to, AT_MEMORY);
+		showAllText(typeOfMember(m), scratch, to, AT_MEMORY);
 	return paneText(w, name, scratch);
 }
 
 int far pascal countFunctions(register int type)
 {
-	return countMembersType(typePointerClass(type), WANT_FUNCTIONS);
+	return countMembers(typePointerClass(type), WANT_FUNCTIONS);
 }
 
 /* what TYPE points to, or TYPE itself when it is no pointer */
@@ -1016,7 +1016,7 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 					expressionError = ERROR_SILENT;
 				matchingNames->count = 0;
 			} else
-				twoSymbolsFit();
+				nameIsAmbiguous();
 			if (n) {
 				searchKind = SEARCH_NUMBER;
 				disposeList(classesFound);
@@ -1028,7 +1028,7 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 				found = lookUpMember(class, (char *)n, &place.offset, mask, bits, noObject);
 			}
 		} else if (listCount(classesFound))
-			twoSymbolsFit();
+			nameIsAmbiguous();
 		disposeList(knownVirtuals);
 		disposeList(classesFound);
 		disposeList(basesSeen);
@@ -1085,7 +1085,7 @@ int far typeAndBitsOf(int number, register int *bits)
 	if (number) {
 		m = memberAt(number);
 		*bits = m->bits;
-		type = typeOfMemberOf(m);
+		type = typeOfMember(m);
 	}
 	return type;
 }
@@ -1404,7 +1404,7 @@ int far parentNamed(int type, char *name)
 						break;
 				}
 			} else if ((class & CLASS_NUMBER) == result)
-				twoSymbolsFit();
+				nameIsAmbiguous();
 		}
 		disposeList(l);
 	}

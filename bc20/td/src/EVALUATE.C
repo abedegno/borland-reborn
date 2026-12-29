@@ -8,8 +8,6 @@
 /* variables that the headers declare */
 char keepAddress;
 
-#define ERROR_INVALID_VALUE	80
-
 /* while an expression is worked out its reals are long doubles: brings the one in node NUMBER into its own format */
 void far pascal narrowReal(char number)
 {
@@ -19,11 +17,12 @@ void far pascal narrowReal(char number)
 	if (expressionError == NO_ERROR) {
 		p = &nodeList[number];
 		x = p->v.real;
-		storeFrom(&x, &p->v, typeKind(p->type));
+		storeReal(&x, &p->v, typeKind(p->type));
 	}
 }
 
-/* works out TEXT and gives the node with the result, which always has a type */
+/* works out TEXT and gives the node with the result, which always has a type: without one it is an address when keepAddress is set, and an int
+   otherwise */
 static node * near pascal evaluateHere(register char *text)
 {
 	register node *p;
@@ -37,13 +36,13 @@ static node * near pascal evaluateHere(register char *text)
 			useVoidPointer(p);
 			p->v.at = p->at;
 		} else
-			p->type = 4;
+			p->type = TYPE_INT;
 	}
 	return p;
 }
 
-/* the frame of a function is looked for again */
-void far resetFrame(void)
+/* the kept address of a function's frame is not used any more: the next local variable looks for it again */
+void far forgetFrameAddress(void)
 {
 	localsOfFrame = 0;
 	frameAddress = 0;
@@ -83,7 +82,7 @@ char * far lastComma(register char *text)
 	return s;
 }
 
-/* where the last node is: OWN gets NF_OWN when that is the debugger's memory, MASK the one of a bit field or 0 */
+/* where the result is that evaluateText() has left, and its type. OWN gets NF_OWN when that is the debugger's memory, MASK the one of a bit field or 0 */
 void far pascal placeOfResult(address *at, int *type, register int *own, register unsigned *mask)
 {
 	register node *p;
@@ -95,12 +94,13 @@ void far pascal placeOfResult(address *at, int *type, register int *own, registe
 	*mask = p->flags & NF_BITS ? p->v.w[2] : 0;
 }
 
-/* works out TEXT for the names that are visible at CONTEXT, or where the program stands when that is 0. Gives what AT is */
+/* works out TEXT for the names that are visible at CONTEXT, or where the program stands when that is 0. Gives what AT is:
+   AT_. It is AT_NOWHERE after an error, whose message is shown when REPORT is not 0 */
 static int near pascal evaluateAt(char *text, address *context, register address *at, int *type, unsigned *mask, char report)
 {
 	register node *p;
 
-	resetFrame();
+	forgetFrameAddress();
 	if (context)
 		evalAddress = *context;
 	else
@@ -145,7 +145,7 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 	register node *p;
 	int class, size;
 
-	resetFrame();
+	forgetFrameAddress();
 	if (!scopeOfNames(&evalAddress))
 		evalAddress = programAt;
 	keepAddress = what;
@@ -197,11 +197,11 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 /* 1 when the kept condition (see runCompiledExpression()) is true. 0 after an error, too */
 int far pascal testIsTrue(register node *from, char count, register typeBuffer *types, char typeCount)
 {
-	resetFrame();
+	forgetFrameAddress();
 	runCompiledExpression(from, count, types, typeCount);
 	if (expressionError != NO_ERROR)
 		return 0;
-	return nodeTrueHere(&nodeList[count - 1]);
+	return nodeIsTrue(&nodeList[count - 1]);
 }
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
@@ -225,11 +225,13 @@ char * far pascal askForValue(message far *title, list **history, int *type, add
 	return 0;
 }
 
+/* from now on names are looked for in all scopes */
 void far lookEverywhere(void)
 {
 	everywhere = 1;
 }
 
+/* or only where they are visible */
 void far lookInVisibleOnly(void)
 {
 	everywhere = 0;

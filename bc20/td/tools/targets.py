@@ -71,12 +71,22 @@ def sources(program=TD, *kinds):
     return sorted(f for f in set(found) if segments(f, program) or program is TD and not open(f, encoding='latin1').read(9) == '/* data: ')
 
 
+def linked(program=TD):
+    """the names that a header turns into others for the linker: `#define goodName nameThatFits`"""
+    found = {}
+    for h in glob.glob(os.path.join(image.R, 'src', 'include', '*.H')):
+        text = re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), open(h, encoding='latin1').read(), flags=re.S)
+        found.update(re.findall(r'^#define[ \t]+([a-z]\w*)[ \t]+([A-Za-z_]\w*)[ \t]*\r?$', active(text, program.define), re.M))
+    return found
+
+
 def names(path, program=TD):
     """(its first segment, the names of its functions as the object spells them)"""
+    fits = linked(program)
     text = open(path, encoding='latin1').read()
     out = []
     for m in DEF.finditer(active(re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), text, flags=re.S), program.define)):
-        n = m.group(2)[:32]
+        n = fits.get(m.group(2), m.group(2))[:32]
         out.append(n.upper() if re.search(r'\bpascal\b', m.group(1)) else '_' + n)
     if program is not TD:
         return segments(path, program)[0], out
