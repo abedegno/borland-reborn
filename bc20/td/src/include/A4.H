@@ -159,7 +159,7 @@ void far dropPalettes(void);
 void far restoreStartVectors(void);
 void far forgetSymbols(void);			/* ovr089_1F13 */
 void far forgetLastFound(void);
-void far seg040_017E(void);			/* lets the program end, and forgets it */
+void far unloadProgram(void);			/* lets the program end, and forgets it */
 void far ovr107_0739(void);
 void far closeLog(void);			/* ovr069_0074 */
 void far seg039_1A20(void);
@@ -176,8 +176,8 @@ void far writeLog(char *format, ...);		/* ovr069_048A */
 void far ovr069_0145(void);
 struct window * far pascal buildWindow(rectangle *frame, struct windowType *type);	/* ovr106_02DB */
 void far redrawOrShow(void);			/* seg020_1918 */
-void far seg033_08F8(int segment, int number, int context);
-void far seg046_029A(int segment, int number, int context);
+void far breakpointsMoved(int segment, int number, int context);
+void far messageBreaksMoved(int segment, int number, int context);
 
 /* ---- of other packages, for RESIDENT.C */
 extern char programState;		/* 9D10h */
@@ -191,7 +191,7 @@ typedef struct {
 } targetRoutines;			/* one table for a program here, one for a remote one */
 extern targetRoutines *target;		/* 41Ch */
 void _exit(int code);
-void far seg033_0538(void);
+void far plantBreakpoints(void);
 void far pascal setState(char state);	/* which line of hints to show */
 void far remoteResident(void);			/* ovr162_076D */
 void far seg041_0637(void);			/* waits for the remote program to stop */

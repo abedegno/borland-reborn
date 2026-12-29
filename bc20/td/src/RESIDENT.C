@@ -41,9 +41,9 @@ void far goResident(void)
 {
 	if (programState == NOTHING_LOADED || programState == HAS_ENDED) {
 		if (programState == NOTHING_LOADED)
-			seg040_017E();
+			unloadProgram();
 		isResident++;
-		seg033_0538();
+		plantBreakpoints();
 		if (useRemote) {
 			programState = IS_RESIDENT;
 			setState(RESIDENT_HINT);

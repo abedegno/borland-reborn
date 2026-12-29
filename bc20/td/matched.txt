@@ -4,6 +4,7 @@ src/ASKBYTES.C
 src/BEEP.C
 src/BITFIELD.C
 src/BLIT.C
+src/BREAKS.C
 src/CLOCK.C
 src/COVERED.C
 src/CURSOR.C
@@ -27,6 +28,7 @@ src/LDROUND.C
 src/LDTOTEXT.C
 src/LIST.C
 src/LOOKUP.C
+src/MEMBLOCK.C
 src/MEMORY.C
 src/MINMAX.C
 src/NAMELIST.C

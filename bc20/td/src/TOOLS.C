@@ -100,7 +100,7 @@ void far cleanUp(void)
 	dropProgram();
 	forgetSymbols();
 	forgetLastFound();
-	seg040_017E();
+	unloadProgram();
 	ovr107_0739();
 	closeLog();
 	seg039_1A20();
@@ -470,8 +470,8 @@ void far rememberDlls(void)
 		dlls = newList(0);
 		for (i = 1; (name = dllName(i)) != 0; i++)
 			addItem(dlls, copyText(nameIn(name)));
-		forEachSegment(seg033_08F8, 0);
-		forEachSegment(seg046_029A, 0);
+		forEachSegment(breakpointsMoved, 0);
+		forEachSegment(messageBreaksMoved, 0);
 	}
 }
 
@@ -479,8 +479,8 @@ void far rememberDlls(void)
 void far forgetDlls(void)
 {
 	if (isWindows()) {
-		forEachSegment(seg033_08F8, 1);
-		forEachSegment(seg046_029A, 1);
+		forEachSegment(breakpointsMoved, 1);
+		forEachSegment(messageBreaksMoved, 1);
 		disposeListAndItems(dlls);
 		dlls = 0;
 	}

@@ -99,7 +99,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | B4 | Prompts, messages, help | ovr107 1874~, ovr129 333=, ovr130 244=, ovr156 3394=, ovr159 3191=, ovr165 261, ovr166 443=, ovr168 588=, ovr170 633=, ovr171 222= | 11183 | 93 | B3 B5 A4 B1 B2 |
 | B5 (done) | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
 | C1 | Running the program | seg016 2467, seg039 7265, seg041 2616, seg042 732, seg043 1526 | 14606 | 131 | C2 A4 C3 A3 E1 |
-| C2 | Breakpoints and program memory | seg033 2357, seg040 1704~, seg046 845, ovr109 811, ovr161 394 | 6111 | 100 | A4 B5 C3 E1 A3 |
+| C2 (done) | Breakpoints and program memory | seg033 2357, seg040 1704~, seg046 845, ovr109 811, ovr161 394 | 6111 | 100 | A4 B5 C3 E1 A3 |
 | C3 | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |
 | C4 | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
 | C5 | Start, configuration, DOS shell | seg034 412~, ovr102 915~, ovr126 1139~, ovr127 513=, ovr128 3780~, ovr164 1001 | 7760 | 37 | B1 A4 B5 C1 B4 |
