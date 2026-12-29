@@ -12,7 +12,7 @@ void far closeCurrent(void)
 
 	currentWindow->flags |= WF_CLOSED;
 	forgetClosed();
-	freeNumber(closedWindow = currentWindow);
+	yieldNumber(closedWindow = currentWindow);
 	do
 		bringToFront(windowAt(windows->count - n));
 	while ((currentWindow->flags & WF_CLOSED) && n++ < windows->count);

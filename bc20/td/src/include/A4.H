@@ -9,7 +9,7 @@ extern struct packet send, reply;
 /* The link to TDREMOTE is open: the program is on the other machine. symbols.tsv has this byte under a name
    that does not fit; without the next line the name linkOpen can take its place */
 extern char linkOpen;
-extern void interrupt (far *programVectors[])();	/* the interrupt vectors that the program sees */
+extern void interrupt (far *ownVectors[])();		/* the vectors while the debugger runs */
 void far pascal setHandler(void (far *f)(void));
 int far pascal openLink(int port, int speed);
 void far closeLink(void);
@@ -154,11 +154,11 @@ extern char stoppedBySysreq;			/* 9DB3h, inferred: comes with the packet that sa
 #define MONITOR_SHELL	0x1F
 #define MONITOR_RESIDENT 0x31
 void interrupt numberedCall(void);			/* seg001_02CA, in the start-up module */
-void far ovr116_02D7(void);
+void far freeScreens(void);
 void far dropPalettes(void);
 void far restoreStartVectors(void);
 void far forgetSymbols(void);			/* ovr089_1F13 */
-void far ovr142_08B5(void);
+void far forgetLastFound(void);
 void far seg040_017E(void);			/* lets the program end, and forgets it */
 void far ovr107_0739(void);
 void far closeLog(void);			/* ovr069_0074 */
@@ -192,14 +192,14 @@ typedef struct {
 extern targetRoutines *target;		/* 41Ch */
 void _exit(int code);
 void far seg033_0538(void);
-void far pascal seg009_036E(char hints);	/* which line of hints to show */
+void far pascal setState(char state);	/* which line of hints to show */
 void far remoteResident(void);			/* ovr162_076D */
 void far seg041_0637(void);			/* waits for the remote program to stop */
-void far giveScreenIfNeeded(void);
+void far giveScreen(void);
 void far useProgramVectors(void);
 void far ovr085_0222(void);
 void far ovr107_06AB(void);
-int far seg016_0437(void);
+int far playsBack(void);
 void far pascal setPsp(unsigned psp);		/* seg039_00B1 */
 
 /* ---- the library's, and seg023, for FILENAME.C */

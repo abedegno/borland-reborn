@@ -92,7 +92,7 @@ extern handler startVectors[];
 extern handler ownVectors[];
 extern handler programVectors[];
 
-/* DOS.H declares getvect() and setvect(), which are this file's and not the library's */
+/* DOS.H declares setvect(), which is this file's and not the library's */
 void far pascal setMonitorVector(int number, handler to);
 void far pascal setVector(int number, handler to);
 void far installVectors(void);

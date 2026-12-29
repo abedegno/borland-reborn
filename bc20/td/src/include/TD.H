@@ -207,7 +207,7 @@ void far pascal bringToFront(window *w);
 window * far pascal windowAt(int number);
 void far pascal disposeWindow(window *w);
 int far pascal takeNumber(window *w);
-void far pascal freeNumber(window *w);
+void far pascal yieldNumber(window *w);
 void far toggleIcon(window *w);
 
 /* ---- texts that several files use: they lie together in DGROUP, 5443h to 5605h and about 5AF0h to 5BC8h */

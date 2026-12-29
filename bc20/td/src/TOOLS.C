@@ -1,0 +1,555 @@
+/* target: seg021 */
+/* opts: -mm -O -d -Y -Z */
+/* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
+#include <stdarg.h>
+#include <dir.h>
+#include <dos.h>
+#include <io.h>
+#include <fcntl.h>
+#include <process.h>
+#include "B5.H"
+#include "A4.H"
+
+#define ESC		27
+#define KEY_WAITS	1		/* biosKey(): is there a key? With 0 it waits for one and gives it */
+#define DOS_PRINT	9
+#define DOS_VERSION	0x30
+
+/* ---- the library's; its own headers do not go with TD.H */
+char *getenv(char *name);
+int far vprintf(char *format, va_list args);
+int far stricmp(char *a, char *b);
+/* A3 has its own of these two (VECTORS.C) */
+void interrupt (far * far vectorOf(int number))();
+void far setvect(int number, void interrupt (far *handler)());
+
+static char *diskErrors[] = {
+	"Disk error on drive %c - Retry? (Y/N)",
+	"Device error - Retry? (Y/N)"
+};
+static windowType errorWindow = { 0, 1, WB_SINGLE };
+char runOption[] = "/c ";		/* COMMAND.COM is to run one command */
+int numberedCallInt = 0x18;		/* the interrupt that numberedCall() serves */
+
+/* where DOS keeps the segment of the first memory block: the offset in its data, for each version */
+static struct dosVersion {
+	unsigned version;		/* the major one is in the low byte */
+	unsigned firstBlock;
+} dosVersions[] = {
+	{ 0x0002, 0x10C }, { 0x0B02, 0xEC }, { 0x0A02, 0xF8 },
+	{ 0x0003, 0x12A }, { 0x0A03, 0x24 }, { 0x1403, 0x24 }, { 0x1E03, 0x24 }, { 0x1F03, 0x24 },
+	{ 0x0004, 0x24 },
+	{ 0 }
+};
+static list *dlls = 0;			/* names: see rememberDlls() */
+static char *line = 0;			/* a line of remoteConsole(), and where it ends */
+static char *lineEnd = 0;
+
+/* a block of DOS's memory */
+struct block {
+	char mark;			/* 'M', and 'Z' for the last one */
+	unsigned owner;			/* a PSP */
+	unsigned size;			/* in paragraphs, without this one */
+	char unused[11];
+};
+#define DOS_OWNS	8		/* as owner: DOS itself */
+
+/* match: the compiler puts these in the order of a sum over their names */
+static unsigned sizeOfElement;		/* for quickSort() */
+char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
+char errorBoxRuns;			/* askRetry() runs */
+static char isKnown;
+colourSet *colourSets;
+static void interrupt (far *oldCall)();
+char ctrlBreakHit;
+static int (far *compareElements)(void *a, void *b);
+
+/* date and time of a file, as DOS has them */
+long far pascal fileTime(register char *name)
+{
+	long time;
+	register int file;
+
+	file = open(name, O_RDONLY);
+	getftime(file, (struct ftime *)&time);
+	close(file);
+	return time;
+}
+
+/* copy N characters with blanks for zeros, and end them with a 0 */
+void far pascal printable(register char *to, register char *from, register int n)
+{
+	while (n--) {
+		*to = *from ? *from : ' ';
+		to++;
+		from++;
+	}
+	*to = 0;
+}
+
+void far restoreScreens(void)
+{
+	freeScreens();
+	dropPalettes();
+	restoreStartVectors();
+}
+
+/* undo all that the debugger has done to the computer */
+void far cleanUp(void)
+{
+	dropProgram();
+	forgetSymbols();
+	forgetLastFound();
+	seg040_017E();
+	ovr107_0739();
+	closeLog();
+	seg039_1A20();
+	freeSymbolsEms();
+	freeHistoryEms();
+	freeSavedAreasEms();
+	ovr085_023A();
+	seg016_03CD();
+	if (linkOpen) {
+		remoteQuit();
+		closeLink();
+	}
+	seg019_0A3F();
+	showState();
+	if (!programShown) {
+		clearOwnScreen();
+		moveCursor(&origin);
+		showStartScreen();
+	}
+	restoreScreens();
+	seg041_0203();
+}
+
+/* end the program with a message */
+void far fatal(register char *format, ...)
+{
+	register va_list args;
+
+	cleanUp();
+	args = _va_ptr;
+	vprintf(format, args);
+	__OvrExit();
+	quit(1);
+}
+
+int far pascal isLetter(register char c)
+{
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
+}
+
+int far pascal isDigit(register char c)
+{
+	return c >= '0' && c <= '9';
+}
+
+/* wait for y (1), n (0) or Esc (-1) */
+int far askYesOrNo(void)
+{
+	char hooked;
+	register int answer = 0, key;
+
+	hooked = hookKeyboard;
+	hookKeyboard = 0;
+	for (;;) {
+		while (biosKey(KEY_WAITS) == 0)
+			;
+		key = (char)biosKey(0);
+		if (key == ESC) {
+			answer = -1;
+			break;
+		}
+		if (key == 'y' || key == 'Y') {
+			answer = 1;
+			break;
+		}
+		if (key == 'n' || key == 'N') {
+			answer = 0;
+			break;
+		}
+	}
+	hookKeyboard = hooked;
+	return answer;
+}
+
+/* DOS's critical error. AX is the one of INT 24h: the drive in AL, and AH's top bit when it is not a disk.
+   Comes back with 1 to try again; otherwise the DOS call fails */
+int far askRetry(int ax)
+{
+	int answer;
+	rectangle box;
+	place at;
+	place where;
+	char text[82];
+	register int device = 0;
+	register window *w;
+
+	errorBoxRuns = 1;
+	if (ax < 0)
+		device = 1;
+	if (programShown) {
+		sprintf(text, diskErrors[device], ax + 'A' & 0xFF);
+		strcat(text, "$");
+		bdosptr(DOS_PRINT, text, 0);
+		answer = askYesOrNo();
+		bdosptr(DOS_PRINT, "\r\n$", 0);
+	} else {
+		sprintf(scratch, diskErrors[device], ax + 'A' & 0xFF);
+		getPlace(&at);
+		answer = 0;
+		FIRST(&box) = WHOLE(origin);
+		box.right = strlen(scratch) + 5;
+		box.bottom = 4;
+		FIRST(&box) += WHOLE(at) + CELL(1, 1);
+		LAST(&box) += WHOLE(at) + CELL(1, 1);
+		if ((w = buildWindow(&box, &errorWindow)) != 0) {
+			where.column = 2;
+			where.row = 1;
+			putText(w, &where, scratch);
+			showWindow(w);
+			answer = askYesOrNo() ? 1 : 2;
+			disposeWindow(w);
+		}
+	}
+	errorBoxRuns = 0;
+	if (answer != 1)
+		failDosCall(2);
+	return 1;
+}
+
+/* INT 1Bh, Ctrl-Break */
+void interrupt breakHandler(void)
+{
+	ctrlBreakHit = 1;
+	pokeb(0, 0x471, peekb(0, 0x471) & 0x7F);
+}
+
+/* for ctrlbrk(): INT 23h goes on with the program */
+int far keepRunning(void)
+{
+	return 1;
+}
+
+/* COMMAND.COM, for one command or, with 0, until EXIT; -1 when it cannot be started */
+int far runShell(register char *command)
+{
+	char *shell;
+	char *option;
+
+	if (monitorRuns) {
+		_BX = MONITOR_SHELL;
+		_DX = (unsigned)command;
+		geninterrupt(MONITOR);
+	} else {
+		if ((shell = getenv("COMSPEC")) != 0) {
+			if (command == 0)
+				option = 0;
+			else
+				option = runOption;
+			return spawnl(P_WAIT, shell, shell, option, command, 0);
+		}
+		return -1;
+	}
+}
+
+/* INT 18h, n: a far call to routine n of a table that lies before CS:3F8h in the start-up module. In this TD.EXE the place
+   is full of NOPs, so hasNumberedCalls stays 0 (ovr129 looks) and these two do nothing */
+void far useNumberedCalls(void)
+{
+	if (hasNumberedCalls) {
+		oldCall = vectorOf(numberedCallInt);
+		setvect(numberedCallInt, numberedCall);
+	}
+}
+
+void far dropNumberedCalls(void)
+{
+	if (hasNumberedCalls)
+		setvect(numberedCallInt, oldCall);
+}
+
+void far pascal setSearchDirectory(register char *name)
+{
+	dropBackslash(name);
+	strcpy(searchDirectory, name);
+}
+
+/* where this version of DOS keeps the segment of its first memory block; 0 when that is not known */
+static unsigned near firstBlockAt(void)
+{
+	register unsigned version;
+	register struct dosVersion *v;
+
+	version = bdos(DOS_VERSION, 0, 0);
+	for (v = dosVersions; v->version; v++)
+		if (v->version == version)
+			return v->firstBlock;
+	return 0;
+}
+
+static void near pascal readBlockHead(register struct block *to, register unsigned segment)
+{
+	address from;
+
+	from.segment = segment;
+	from.offset = 0;
+	readBlock(to, &from, sizeof *to);
+}
+
+/* free the memory that the program has left behind: DOS's list of blocks is read from its start */
+void far freeLostMemory(void)
+{
+	unsigned first;
+	unsigned at;
+	struct block b;
+	register int afterOurs;
+	register unsigned segment;
+
+	at = firstBlockAt();
+	if (!linkOpen && at != 0) {
+		first = segment = wordAt(wordAt(0, 0xC3), at);
+		readBlockHead(&b, segment);
+		if (b.mark != 'M' || b.owner != DOS_OWNS)
+			return;
+again:
+		afterOurs = 0;
+		for (;;) {
+			if (b.mark != 'M' && b.mark != 'Z')
+				return;
+			if (b.owner) {
+				if (b.owner == ownPsp)
+					afterOurs = 1;
+				else if (afterOurs || monitorRuns) {
+					if (b.owner == programPsp || b.owner == currentPsp) {
+						if (freemem(segment + 1) == -1)
+							return;
+						readBlockHead(&b, segment = first);
+						goto again;
+					}
+				}
+			}
+			if (b.mark == 'Z')
+				return;
+			readBlockHead(&b, segment += b.size + 1);
+		}
+	}
+}
+
+int far pascal isHexValue(register char c)
+{
+	return c >= 0 && c <= 15;
+}
+
+/* the value of a hexadecimal digit, or -1 */
+int far pascal hexValue(register char c)
+{
+	if (c >= '0' && c <= '9')
+		c -= '0';
+	else if (c >= 'a' && c <= 'f')
+		c -= 'a' - 10;
+	else if (c >= 'A' && c <= 'F')
+		c -= 'A' - 10;
+	else
+		c = -1;
+	return c;
+}
+
+int far upperCase(register int c)
+{
+	return c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
+}
+
+/* ---- the sort of Borland's library (QSORT.C), with other names */
+
+static void far pascal exchange(register char *a, register char *b)
+{
+	register int n;
+	int c;
+
+	for (n = sizeOfElement; n > 0; n--, a++, b++) {
+		c = *a;
+		*a = *b;
+		*b = c;
+	}
+}
+
+static void near pascal sortPart(register char *first, unsigned n)
+{
+	register char *left;
+	char *right;
+	unsigned below;
+
+again:
+	if (n < 2) {
+		if (n == 2) {			/* never: two elements go the long way, which sorts them as well */
+			if (compareElements(first, right = first + sizeOfElement) > 0)
+				exchange(first, right);
+		}
+		return;
+	}
+	right = (n - 1) * sizeOfElement + first;
+	left = (n >> 1) * sizeOfElement + first;
+	if (compareElements(left, right) > 0)
+		exchange(left, right);
+	if (compareElements(left, first) > 0)
+		exchange(left, first);
+	else if (compareElements(first, right) > 0)
+		exchange(first, right);
+	if (n == 3) {
+		exchange(first, left);
+		return;
+	}
+	left = first + sizeOfElement;
+	do {
+		while (compareElements(left, first) < 0)
+			if (left < right)
+				left += sizeOfElement;
+			else
+				goto stop;
+		while (left < right)
+			if (compareElements(first, right) <= 0)
+				right -= sizeOfElement;
+			else {
+				exchange(left, right);
+				left += sizeOfElement;
+				right -= sizeOfElement;
+				break;
+			}
+	} while (left < right);
+stop:
+	if (compareElements(left, first) < 0)
+		exchange(left, first);
+	below = (left - first) / sizeOfElement;
+	if ((n -= below) != 0)
+		sortPart(left, n);
+	n = below;
+	goto again;
+}
+
+void far pascal quickSort(void *array, register int count, register int size, int (far *compare)(void *a, void *b))
+{
+	if ((sizeOfElement = size) != 0) {
+		compareElements = compare;
+		sortPart(array, count);
+	}
+}
+
+/* ---- Windows programs, which run on the other machine */
+
+/* the same as isWindows(), but says so when it is not */
+int far debugsWindows(void)
+{
+	if (windowsProgram && linkOpen)
+		return 1;
+	showMessage(&messages[NO_WINDOWS_PROGRAM]);
+	return 0;
+}
+
+/* the place that a module had in rememberDlls(), or 0 */
+int far dllNumber(register char *name)
+{
+	register int i;
+
+	name = nameIn(name);
+	for (i = 1; listCount(dlls) >= i; i++)
+		if (stricmp(name, listItem(dlls, i)) == 0)
+			return i;
+	return 0;
+}
+
+/* before the program is loaded again: keep the names of its modules, and have the breakpoints name segments by number */
+void far rememberDlls(void)
+{
+	register char *name;
+	register int i;
+
+	if (isWindows()) {
+		dlls = newList(0);
+		for (i = 1; (name = dllName(i)) != 0; i++)
+			addItem(dlls, copyText(nameIn(name)));
+		forEachSegment(seg033_08F8, 0);
+		forEachSegment(seg046_029A, 0);
+	}
+}
+
+/* and back after that */
+void far forgetDlls(void)
+{
+	if (isWindows()) {
+		forEachSegment(seg033_08F8, 1);
+		forEachSegment(seg046_029A, 1);
+		disposeListAndItems(dlls);
+		dlls = 0;
+	}
+}
+
+int far isWindows(void)
+{
+	return windowsProgram && linkOpen;
+}
+
+void far compareSegment(register int segment, int number, register int wanted)
+{
+	if (segment == wanted)
+		isKnown++;
+}
+
+/* does the segment belong to the Windows program? */
+int far isLoadedSegment(register int segment)
+{
+	isKnown = 0;
+	forEachSegment(compareSegment, segment);
+	return isKnown;
+}
+
+/* may the program go on? Asks when it was stopped somewhere within Windows */
+int far mayLeaveWindows(void)
+{
+	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) || askQuestion(&messages[SYSREQ_DANGER]);
+}
+
+static void near logLine(void)
+{
+	if (lineEnd > line) {
+		*lineEnd = 0;
+		writeLog(line);
+		ovr069_0145();
+		redrawOrShow();
+		lineEnd = line;
+	}
+}
+
+#define LINE	80
+
+/* what the Windows program sends to the console: 0 a text in reply, which goes to the log line by line; 1 a key is wanted.
+   bug: with 0 the result is not set */
+int far remoteConsole(int what)
+{
+	char c;
+	char text[80];
+	register char *p;
+	register int key;
+
+	switch (what) {
+	case 0:
+		strcpy(text, reply.data + 14);
+		if (line == 0)
+			line = lineEnd = newZeroed(LINE);
+		for (p = text; (c = *p) != 0; p++)
+			if (c == '\r')
+				logLine();
+			else if (c >= ' ' && line + LINE - 1 > lineEnd)
+				*lineEnd++ = c;
+		break;
+	case 1:
+		logLine();
+		ovr069_0145();
+		redrawOrShow();
+		key = biosKey(0);
+		break;
+	}
+	return key;
+}

@@ -2,8 +2,7 @@
 /* opts: -mm -O -d -Z -Y */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
-#include "TD.H"
-#include "B1.H"
+#include "B5.H"
 #include "A3.H"
 
 #define CELL_BYTES(lines)	((lines) * COLUMNS * 2)
@@ -52,8 +51,7 @@ extern unsigned char chosenMode;	/* which of modes[]; 0 to find it out */
 extern unsigned char manyLines;		/* begin with 43 or 50 lines */
 
 extern unsigned char modes[];
-extern char *secondColours;		/* for a second screen */
-extern char *colours;
+extern colourSet *secondColours;		/* for a second screen */
 extern char pagesOff;			/* cleared here and never used */
 extern char hasOther;			/* two adapters. Never used */
 extern char canFlip;			/* the adapter has pages */
@@ -308,7 +306,7 @@ static void near pascal setCursorLines(register videoState *v)
 
 void far startOwnScreen(void)
 {
-	register char *other;
+	register colourSet *other;
 
 	if (own.colours != 0)
 		canFlip = 1;
@@ -329,8 +327,8 @@ void far startOwnScreen(void)
 		pagesOff = 0;
 	freeUnused();
 	if (displayMode == DISPLAY_TWO) {
-		other = colours;
-		colours = secondColours;
+		other = colourSets;
+		colourSets = secondColours;
 		secondColours = other;
 		fewLines = 1;
 	}

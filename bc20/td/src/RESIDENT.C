@@ -46,12 +46,12 @@ void far goResident(void)
 		seg033_0538();
 		if (useRemote) {
 			programState = IS_RESIDENT;
-			seg009_036E(RESIDENT_HINT);
+			setState(RESIDENT_HINT);
 			remoteResident();
 			seg041_0637();
 		} else {
 			hideMouse();
-			giveScreenIfNeeded();
+			giveScreen();
 			useProgramVectors();
 			restoreEmsMap();
 			ovr085_0222();
@@ -72,7 +72,7 @@ void far goResident(void)
 /* the command that ends the debugger */
 void far leave(void)
 {
-	if (!seg016_0437()) {
+	if (!playsBack()) {
 		cleanUp();
 		__OvrExit();
 		if (residentPsp) {

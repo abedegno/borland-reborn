@@ -25,11 +25,11 @@ extern handler oldKeyboard;
 extern unsigned char noNmi;			/* INT 2 stays as it is */
 
 void interrupt far breakHandler();	/* seg021: Ctrl-Break */
-int far retryAlways(void);		/* seg021: for the library's harderr() */
-void far hookErrorBox(void);		/* seg021 */
+int far keepRunning(void);		/* seg021: for the library's harderr() */
+void far useNumberedCalls(void);		/* seg021 */
 void interrupt far int24Handler();	/* FARMEM.C */
 
-void interrupt (far * far getvect(int number))()
+void interrupt (far * far vectorOf(int number))()
 {
 	asm	mov	ax, number
 	asm	shl	ax, 1
@@ -123,8 +123,8 @@ void far installVectors(void)
 	saveVectors(programVectors);
 	movmem(programVectors, keptVectors, 4 * sizeof(handler));
 	setvect(INT_BREAK, breakHandler);
-	harderr(retryAlways);
-	hookErrorBox();
+	harderr(keepRunning);
+	useNumberedCalls();
 	setvect(INT_ERROR, int24Handler);
 	if (!monitorRuns) {
 		setVector(INT_ERROR, int24Handler);
@@ -175,7 +175,7 @@ void far resetProgramVectors(void)
 
 void interrupt (far * far programVector(unsigned number))()
 {
-	return number < VECTORS ? programVectors[number] : getvect(number);
+	return number < VECTORS ? programVectors[number] : vectorOf(number);
 }
 
 /* the library's functions call this one, too */
