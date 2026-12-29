@@ -1,16 +1,17 @@
-# bc20/td: Turbo Debugger 2.5's TD.EXE, a start
+# bc20/td: Turbo Debugger 2.5's TD.EXE
 
 TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
-which 123 are overlays. **This is not a recovered program.** It is the foundation for one: what TD.EXE was built with,
-a map of all its segments, the tools to match them, and the first files. [PLAN.md](PLAN.md) has the rest of the work.
+which 123 are overlays. **All of the debugger's own code is recovered as source, but the program cannot be linked from it yet.**
+Each source is proved by itself against its segments. The library, the data that no source owns and the link are
+still to do; [PLAN.md](PLAN.md) has what is left.
 
 ## Status
 
 | | |
 |---|---|
 | The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
-| Matched | 16 of 175 code segments, 87 of about 2,547 functions, 4,947 of 344,442 bytes of code |
-| Not started | the other program segments, the overlay manager, DGROUP as a whole, the link |
+| Matched | 174 of 175 code segments: 158 sources, about 2,500 functions, 330,409 of 344,442 bytes of code, with the data that these sources define |
+| Not finished | `seg001`, the run-time library: most modules are known from other libraries, `OVRHALT.ASM` is matched, and three are open; the messages in their 155 data segments; the shared texts; DGROUP as a whole; the link |
 
 "Matched" means that the whole segment compiles to the same bytes and that every address, string and overlay entry in
 it is the right one.
@@ -28,8 +29,8 @@ comparison is with this copy; nothing else in it is changed.
 
 | | |
 |---|---|
-| `src/*.C` | the matched sources, one for each segment; the first two lines name the segment and the switches |
-| [src/include/TD.H](src/include/TD.H) | declarations and structures found so far |
+| `src/*.C`, `src/*.ASM` | the matched sources; the first lines name the segment or segments and the switches |
+| `src/include/` | the headers. Most are still named after the work packages of PLAN.md |
 | `targets/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt` | Exhume's tables; `tools/check.py --update` writes them |
 | `profile/`, `exhume.toml` | the settings for Exhume |
 | [map/](map/README.md) | the map: every segment, library module and data segment, and the tests of compiler and linker |
@@ -58,7 +59,7 @@ Tested here:
   and TDCONVRT, which is older than any released one. `NEARHEAP` is the changed one of
   [../tdconvrt/rtl](../tdconvrt/rtl/). It matches with Borland C++ 2.0's TASM and `NOSMART`, and not without that switch.
 - **Four parts of the library have no equal module anywhere**: `SETARGV`, `REALCVT` and `EXEC` in older versions, and the
-  error messages of the overlay manager. The first three names rest on the parts that are the same.
+  error messages of the overlay manager (`src/OVRHALT.ASM`). The first three names rest on the parts that are the same.
 
 Inferred:
 
@@ -70,8 +71,8 @@ Inferred:
   Borland kept it as a library compiled earlier is an inference. Comparing, rounding and most conversions are the same
   code as in BCC.EXE (`../bcc/src/float`), the arithmetic is another version of it, and `seg051`, `seg053` and `seg056`
   have no counterpart there. These files have CR LF line ends, which Turbo C 2.01 needs.
-- Inline assembler goes through TASM with `NOSMART` in the smaller programs, and the profile is set up that way here. No
-  file with inline assembler has been matched in this directory yet.
+- Inline assembler goes through TASM with `NOSMART` in the smaller programs, and the profile is set up that way here. The
+  sources in assembler here are matched with it, too.
 
 ## Names
 
@@ -82,9 +83,12 @@ give the right order, and some are odd for that reason (`changeName`, `cutPairs`
 names. The sum is made of the name as the source spells it, which
 Exhume does not know for `pascal` functions; `profile/bssorder.py` looks the spelling up.
 
-`match:` marks an odd shape that is there only for the bytes. There is one, two unused bytes in CLOCK.C.
+`match:` marks an odd shape that is there only for the bytes.
 
 ## Bugs
+
+The sources mark 144 places with `bug:`. Nearly all were found by reading, and not one was tried in the running debugger. The
+table has the first ones only.
 
 | | Where | |
 |---|---|---|

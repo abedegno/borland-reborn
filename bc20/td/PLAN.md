@@ -1,8 +1,8 @@
 # Plan for the rest of TD.EXE
 
-What is left is 159 segments: `seg001` (the library, 14,165 bytes) and the 158 segments, 325,330 bytes, in the
-packages below. [README.md](README.md) has what is known, [map/segments.tsv](map/segments.tsv) every
-segment.
+All packages below are done: every segment but `seg001`, the library, is matched. What is left is in
+["After the packages"](#after-the-packages). The rules and the commands stay for whoever works on it. [README.md](README.md) has
+what is known, [map/segments.tsv](map/segments.tsv) every segment.
 
 ## Rules for working at the same time
 
@@ -121,8 +121,8 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | F1 (done) | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |
 | F2 (done) | Disassembler | ovr094 6934~, ovr095 711, ovr096 1481~ | 9126 | 40 | D7 C2 C3 E1 |
 
-Besides these there is `seg001`, the library. `library.tsv` explains all of it. Left to do: `SETARGV`, `REALCVT`, `EXEC` and
-the overlay manager's messages as source, together 1,822 bytes. A1 is best placed for the messages.
+Besides these there is `seg001`, the library. `library.tsv` explains all of it. Left to do: `SETARGV`, `REALCVT` and `EXEC`
+as source, together 1,690 bytes.
 
 ## Order
 
