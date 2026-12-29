@@ -133,9 +133,14 @@ extern int keepsFont;			/* 0: there is no memory for it, or no need */
 extern unsigned char far *biosData;		/* 0040:0000 */
 extern unsigned char far *biosModeControl;	/* 0040:0065 */
 extern unsigned char far *biosEgaInfo;		/* 0040:0087 */
+extern unsigned char far *biosEquipment;	/* 0040:0010 */
 
 /* ---- the adapter's registers (ADAPTER.C) */
 void far int10(void);
+#ifdef TDW
+void far realInt10(void);		/* IDADAPT.ASM: the BIOS's own, in real mode; SI is the segment for ES */
+extern unsigned planeSegment;		/* the selector of the adapter's graphics memory */
+#endif
 void far pascal screenOff(videoState *v);
 void far pascal screenOn(videoState *v);
 void far savePlane(void);

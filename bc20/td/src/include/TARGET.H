@@ -24,6 +24,14 @@ typedef struct {
 	void (far *unused[3])(void);			/* emptyFunction() in all tables; no use was found */
 #endif
 } targetRoutines;
+#ifdef TDW
+/* DLLS.C: the blocks of memory, for localTarget */
+void far pascal fillHere(address to, char c, int n);
+void far pascal moveHere(address to, address from, int n);
+int far pascal loadHere(int file, address to, long n);
+int far pascal storeHere(int file, address from, long n);
+#endif
+
 extern targetRoutines *target;		/* CMDLINE.C sets it by the options */
 extern targetRoutines localTarget;	/* a program on this machine, */
 extern targetRoutines remoteTarget;	/* on the one that TDREMOTE serves, */

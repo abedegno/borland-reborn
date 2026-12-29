@@ -1,11 +1,13 @@
 /* target: ovr071 */
 /* tprof: ovr137 */
+/* tdw: seg031_12D2 */
 /* opts: -mm -O -d -Y -Z */
 /* EMPTY.C: how the debugger gets at the program, by where that runs: on this machine, on the one that TDREMOTE serves, or under
    TD386. Everything goes through `target'; CMDLINE.C sets it by the options.
 
    The only function here does nothing. In the profiler it stands in the tables for what that program does not need. Nothing in the
-   debugger uses it, and TD.EXE's stub has no entry for it, although uncalled public functions do get one: so there it is static */
+   debugger uses it, and TD.EXE's stub has no entry for it, although uncalled public functions do get one: so there it is static.
+   TDW knows only programs on this machine, and the function stands for what Windows does itself */
 #include "TARGET.H"
 #include "RUN.H"
 #include "VALUETXT.H"
@@ -20,12 +22,19 @@ void outportb(int port, unsigned char value);
 int inport(int port);
 void outport(int port, int value);
 
+#ifndef TDW
 /* on this machine the blocks go to the functions of FARMEM.C. They take a far pointer, which is an address, too */
 typedef void (far pascal *filler)(address to, char c, int n);
 typedef void (far pascal *mover)(address to, address from, int n);
 typedef int (far pascal *blockMover)(int file, address at, long n);
+#endif
 
-#ifdef PROFILER
+#ifdef TDW
+void far emptyFunction(void);
+#define makeProgramPsp	emptyFunction		/* LoadModule() does it */
+#define plantHookHere	(void (far pascal *)(void far *))emptyFunction	/* Windows' programs have no overlays of this kind */
+#define UNUSED
+#elif defined PROFILER
 void far emptyFunction(void);
 #define makeProgramPsp	emptyFunction
 #define makeRemotePsp	emptyFunction
@@ -45,16 +54,28 @@ targetRoutines localTarget = {
 	makeProgramPsp,
 	execProgram,
 	plantHookHere,
+#ifdef TDW
+	resumeWindows,
+#else
 	resume,
+#endif
 	readHere,
 	writeHere,
+#ifdef TDW
+	fillHere,
+	moveHere,
+	loadHere,
+	storeHere
+#else
 	(filler)farMemset,
 	(mover)farMemmove,
 	(blockMover)farRead,
 	(blockMover)farWrite
+#endif
 	UNUSED
 };
 
+#ifndef TDW
 targetRoutines remoteTarget = {
 	inPortByte,
 	outputRemoteByte,
@@ -99,8 +120,9 @@ targetRoutines monitorTarget = {
 #endif
 	UNUSED
 };
+#endif
 
-#ifdef PROFILER
+#if defined PROFILER || defined TDW
 void far emptyFunction(void)
 {
 }

@@ -1,5 +1,6 @@
 ; /* target: seg030 */
 ; /* tprof: seg048 */
+; /* tdw: seg034_1B5C */
 ; /* opts: /mx /m */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one
 ; in use. NOSMART (from the profile) keeps LEA with a direct address and the far call of fitCursor as they
@@ -7,6 +8,8 @@
 ;
 ; Everywhere DI has the offset of the caller's videoState (VIDEO.H). Its segment is in ES, but most of the code
 ; that fills in the monitors, and findActive, use DS: it must be in DGROUP.
+;
+; TDW runs in protected mode: it asks for a selector for each segment of the BIOS.
 
 VIDEO		equ	10h		; the BIOS's interrupt
 SCAN_LINES_200	equ	200
@@ -90,6 +93,11 @@ bytes		db	?		; ended by 0
 mark		ends
 
 DGROUP	group	_DATA
+ifdef TDW
+; here, outside the segments: in one of them it would be taken for a part of it, and the linker could not reach it
+	extrn	LOWSELECTOR:far			; DLLS.C: Windows' selector for a segment of the first megabyte
+endif
+
 _DATA	segment	word public 'DATA'
 
 ; the monitor of an EGA, by its switches 1 to 4 without the first
@@ -138,11 +146,66 @@ foundDisplay	dw	0
 foundOtherDisplay dw	0
 foundComputer	db	0
 
+ifdef TDW
+; the registers for an interrupt in real mode, as DPMI wants them
+realRegisters	struc
+realDi		dd	?
+realSi		dd	?
+realBp		dd	?
+		dd	?
+realBx		dd	?
+realDx		dd	?
+realCx		dd	?
+realAx		dd	?
+realFlags	dw	?
+realEs		dw	?
+realDs		dw	?
+realOthers	dw	6 dup (?)		; FS, GS, IP, CS, SP, SS
+realRegisters	ends
+SIMULATE_INT	equ	300h			; DPMI's function
+real		realRegisters	<>
+endif
+
 _DATA	ends
 
 IDADAPT_TEXT	segment	word public 'CODE'
 	assume	cs:IDADAPT_TEXT, ds:DGROUP
 	public	IDENTIFYVIDEO
+ifdef TDW
+	public	_realInt10
+
+; the BIOS's interrupt 10h in real mode, by DPMI. AX, BX, CX, DX and DI go in and come back; SI is the segment for ES
+_realInt10	proc	far
+	push	ds
+	push	ax
+	mov	ax, DGROUP
+	mov	ds, ax
+	pop	word ptr real.realAx
+	pop	word ptr real.realDs
+	mov	word ptr real.realBx, bx
+	mov	word ptr real.realCx, cx
+	mov	word ptr real.realDx, dx
+	mov	word ptr real.realDi, di
+	mov	real.realEs, si
+	mov	ax, ds
+	mov	es, ax
+	mov	di, offset DGROUP:real
+	mov	bx, VIDEO
+	xor	cx, cx
+	mov	ax, SIMULATE_INT
+	int	31h
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	ax, word ptr real.realAx
+	mov	bx, word ptr real.realBx
+	mov	cx, word ptr real.realCx
+	mov	dx, word ptr real.realDx
+	mov	di, word ptr real.realDi
+	mov	si, real.realEs
+	mov	ds, real.realDs
+	ret
+_realInt10	endp
+endif
 
 ; the cursor's shape in AX, for the adapter in DX: the BIOS does not always tell the truth about it
 fitCursor	proc	far
@@ -459,8 +522,17 @@ readBiosData	proc	near
 	push	di
 	push	ds
 	push	ax
+ifdef TDW
+	push	es
+	xor	ax, ax
+	push	ax
+	call	LOWSELECTOR
+	mov	ds, ax
+	pop	es
+else
 	xor	si, si
 	mov	ds, si
+endif
 	mov	ax, di
 	mov	si, 410h
 	lea	di, [di].equipment
@@ -488,7 +560,14 @@ findComputer	proc	near
 	push	di
 	push	es
 	lea	di, modelByte
+ifdef TDW
+	push	word ptr [di + 2]
+	call	LOWSELECTOR
+	mov	es, ax
+	mov	di, [di]
+else
 	les	di, [di]
+endif
 	mov	al, es:[di]
 	push	ds
 	pop	es
@@ -621,6 +700,10 @@ describeScreen	endp
 ; AL: the mode of a Hercules, by what was written to its mode register. Changes ES
 herculesMode	proc	near
 	xor	ax, ax
+ifdef TDW
+	push	ax
+	call	LOWSELECTOR
+endif
 	mov	es, ax
 	mov	al, es:[465h]
 	test	al, 2				; graphics
@@ -638,7 +721,16 @@ compareMark	proc	near
 	push	di
 	push	es
 	mov	di, ax
+ifdef TDW
+	push	ax
+	push	word ptr [di].place + 2
+	call	LOWSELECTOR
+	mov	es, ax
+	mov	di, word ptr [di].place
+	pop	ax
+else
 	les	di, [di].place
+endif
 	mov	si, ax
 	add	si, bytes
 nextByte:

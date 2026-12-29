@@ -69,7 +69,7 @@ def main(a):
     for f in todo:
         if not td and not targets.segments(os.path.join(R, f), program):
             bad.append(f); print('%s has no line `%s:`' % (f, program.keyword)); continue
-        if f.upper().endswith('.ASM'):
+        if f.upper().endswith('.ASM') and not program.windows:         # asmcheck.py knows no segments of TDW.EXE
             import asmcheck
             cfg, said = program.config(), io.StringIO()
             with contextlib.redirect_stdout(said):

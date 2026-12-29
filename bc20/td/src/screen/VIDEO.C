@@ -1,5 +1,6 @@
 /* target: seg029 */
 /* tprof: seg046 */
+/* tdw: seg034_0DBE */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
@@ -9,6 +10,14 @@
 #include "VIDEO.H"
 #include "REMOTE.H"
 #include "SHELL.H"
+#ifdef TDW
+#undef outportb				/* the library's function, not the instruction */
+
+/* with the debugger on an adapter of its own, Windows keeps the other one: nothing here is to touch either */
+#define SKIP_FOR_TWO	if (displayMode == DISPLAY_TWO) return;
+#else
+#define SKIP_FOR_TWO
+#endif
 
 /* variables that the headers declare */
 unsigned char egaPlanes;
@@ -33,6 +42,7 @@ videoState screenOfProgram, ourScreen, firstVideo;
 
 #define PRINT_ANY_LINES	0x20		/* for VB_ALTERNATE: print the screen with a routine for any number of lines */
 
+#define HERCULES_GRAPHICS 0x8A		/* for its mode register: graphics, the second page, the screen on */
 #define FIRST_EGA_MODE	13
 #define MODE_350_LINES	15		/* the first one */
 
@@ -49,12 +59,17 @@ void far *unusedInVideo = 0;			/* nothing looks at it */
 char far *savedPlane = 0;
 keptColours far *kept = 0;
 int keepsFont = 1;
+#ifdef TDW
+char windowsPalette[PALETTE] = {		/* what the EGA's registers have when a program of Windows shows; the last is the border */
+	0, 4, 2, 6, 0x31, 0x15, 0x23, 7, 0x38, 0x24, 0x12, 0x36, 9, 0x2D, 0x1B, 0x3F, 0
+};
+#endif
 
 videoState *videoNow;		/* nothing sets it, so it is always 0 */
 
 #ifdef INSTALLER
 #define OUT_AL		outportb(_DX, _AL);
-#else
+#elif !defined TDW
 #define OUT_AL		asm	out	dx, al
 #endif
 
@@ -65,12 +80,22 @@ static void near pascal restorePage(videoState *v)
 
 	page = v->page;
 	start = v->pageStart >> 1;
+	SKIP_FOR_TWO
 	if (!(v->adapter & VA_MDA)) {
 		_AL = page;
 		_AH = VB_SHOW_PAGE;
 		int10();
 	}
 	_DX = v->port;
+#ifdef TDW
+	outportb(_DX, CRT_START_HIGH);
+	_DX++;
+	outportb(_DX, start >> 8);
+	_DX--;
+	outportb(_DX, CRT_START_LOW);
+	_DX++;
+	outportb(_DX, start);
+#else
 	_AL = CRT_START_HIGH;
 	OUT_AL
 	_DX++;
@@ -82,6 +107,7 @@ static void near pascal restorePage(videoState *v)
 	_DX++;
 	_AL = start;
 	OUT_AL
+#endif
 	_DX = WHOLE(v->cursors[page = v->page]);
 	_BH = page;
 	_AH = VB_SET_CURSOR;
@@ -93,20 +119,36 @@ static void near pascal restorePage(videoState *v)
 
 void far pascal setBiosData(videoState *v)
 {
+	SKIP_FOR_TWO
 	*(int far *)(biosData + BD_EQUIPMENT) = v->equipment;
 	farMemmove(biosData + BD_MODE, &v->mode, 30);
 	farMemmove(biosData + BD_LAST_ROW, &v->lastRow, 12);
 	restorePage(v);
 }
 
+#ifdef TDW
+/* a Hercules shows the graphics of Windows when the program has it, whatever the BIOS says */
+static void far pascal herculesIsGraphics(videoState *v)
+{
+	if (v->adapter & VA_HERCULES && v == &screenOfProgram) {
+		v->realMode = MODE_HERCULES;
+		v->modeRegister = HERCULES_GRAPHICS;
+	}
+}
+#endif
+
 void far pascal readVideo(videoState *v)
 {
 	identifyVideo(v);
+#ifdef TDW
+	herculesIsGraphics(v);
+#endif
 }
 
 /* from the mode of FROM to that of TO, and its number of lines */
 void far pascal changeMode(videoState *from, videoState *to)
 {
+	SKIP_FOR_TWO
 	setBiosData(to);
 	setMode(from, to);
 	_AL = to->realMode;
@@ -134,11 +176,17 @@ void far pascal changeMode(videoState *from, videoState *to)
 			else {
 				*biosEgaInfo = *biosEgaInfo | EGA_CURSOR_AS_IS;
 				_DX = to->port;
+#ifdef TDW
+				outportb(_DX, CRT_UNDERLINE);
+				_DX++;
+				outportb(_DX, 7);
+#else
 				_AL = CRT_UNDERLINE;
 				OUT_AL
 				_DX++;
 				_AL = 7;
 				OUT_AL
+#endif
 				_AH = VB_ALTERNATE;
 				_BL = PRINT_ANY_LINES;
 				int10();
@@ -165,9 +213,22 @@ int far pascal switchVideo(register videoState *from, register videoState *to)	/
 	}
 	restorePage(to);
 	identifyVideo(to);
+#ifdef TDW
+	herculesIsGraphics(to);
+#endif
 	return changed;
 }
 
+#ifdef TDW
+/* Windows has the EGA's colours, and the debugger knows them: windowsPalette[]. So there is no table for the BIOS */
+void far dropPalettes(void)
+{
+}
+
+void far keepEgaPalette(void)
+{
+}
+#else
 /* gives the BIOS its own table back */
 void far dropPalettes(void)
 {
@@ -206,6 +267,8 @@ void far keepEgaPalette(void)
 		farMemmove(kept->ega.program, (*biosSaveTable)->palette, PALETTE);
 }
 
+#endif
+
 /* a graphics mode of the program overwrites the font of the text modes */
 static void near keepFont(void)
 {
@@ -232,7 +295,11 @@ static void near keepColours(void)
 	else if (adapter & VA_MCGA)
 		kept->cga.program = biosData[BD_PALETTE];
 	if (adapter & VA_EGA)
+#ifdef TDW
+		;
+#else
 		farMemmove(kept->ega.program, (*biosSaveTable)->palette, PALETTE);
+#endif
 	if (adapter & VA_VGA)
 		readColours(kept->vga.program);
 }
@@ -240,6 +307,7 @@ static void near keepColours(void)
 /* back to V on the other adapter: only the BIOS's data, the page and the cursor */
 void far pascal restoreVideo(videoState *v)
 {
+	SKIP_FOR_TWO
 	setBiosData(v);
 	restorePage(v);
 	usePage(v);
@@ -252,6 +320,7 @@ static void near setOwnColours(void)
 {
 	char far *p;
 
+	SKIP_FOR_TWO
 	if (coloursKept & VA_CGA) {
 		_DL = kept->cga.own;
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
@@ -284,6 +353,7 @@ void far pascal videoToOwn(int save)
 {
 	int same;
 
+	SKIP_FOR_TWO
 	egaPlanes = egaPlanes & ~PS_ALL;
 	same = sameAdapter();
 	if (save)
@@ -308,6 +378,7 @@ static void near setProgramColours(void)
 	char far *p;
 
 	adapter = coloursKept & screenOfProgram.adapter;
+	SKIP_FOR_TWO
 	if (adapter & VA_CGA) {
 		_DL = kept->cga.program;		/* bug (read, not run): as in setOwnColours() */
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
@@ -326,7 +397,11 @@ static void near setProgramColours(void)
 		int10();
 	}
 	if (adapter & VA_EGA) {
+#ifdef TDW
+		p = windowsPalette;
+#else
 		p = kept->ega.program;
+#endif
 		_DX = FP_OFF(p);
 		_ES = FP_SEG(p);
 		_AX = VB_SET_PALETTE;
@@ -341,6 +416,12 @@ void far videoToProgram(void)
 {
 	int isOwn;
 
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO) {
+		(void)0;		/* match: a statement without code was here, or the comparison would jump to the end itself */
+		return;
+	}
+#endif
 	isOwn = videoNow == &ourScreen;
 	if (isOwn)
 		readVideo(&ourScreen);
@@ -360,6 +441,7 @@ void far clearOnShell(void)
 {
 	videoState now;
 
+	SKIP_FOR_TWO
 	setOwnColours();
 	readVideo(&now);
 	if (runningShell && now.page) {
@@ -378,6 +460,7 @@ int far sameAdapter(void)
 	return ourScreen.adapter == screenOfProgram.adapter;
 }
 
+#ifndef TDW
 /* a new program gets an empty screen in the mode that there was at the start.
    bug (read, not run): the mode of the program is compared with itself, so this never happens */
 void far resetProgramScreen(void)
@@ -409,3 +492,4 @@ void far resetProgramScreen(void)
 	}
 #endif
 }
+#endif

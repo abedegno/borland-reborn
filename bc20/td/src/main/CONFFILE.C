@@ -20,7 +20,6 @@ static char mark[] = "cw&rw";
 #endif
 #if defined(INSTALLER) && !defined(PROFILER)
 static char markForWindows[] = "r&cjw";
-extern char forWindows;			/* the settings are those of TDW */
 #define MARK		(forWindows ? markForWindows : mark)
 #else
 #define MARK		mark

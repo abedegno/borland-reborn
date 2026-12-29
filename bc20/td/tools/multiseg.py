@@ -220,6 +220,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             else:
                 sn=segs[ti-1][0]
                 if sn in base: struct.pack_into('<H',b,at,(add+base[sn])&0xffff)
+                elif ti in T: struct.pack_into('<H',b,at,(add+T[ti].start)&0xffff)     # a near routine, in a table of an .ASM source
                 else: prob.append('data refers '+sn)
         n=[i for i in range(len(b)) if b[i]!=want[i]]
         print('_DATA %04X-%04X: %s'%(B,B+len(b)-1,'equal' if not n else '%d bytes DIFFER, first at %04X'%(len(n),B+n[0])))

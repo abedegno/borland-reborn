@@ -352,7 +352,6 @@ void far openOverlays(void)
 #endif
 }
 
-#ifndef TDW
 /* a sum over the DX words at SI, which is turned left by CL before each word */
 static int near sumOfWords(void)
 {
@@ -388,5 +387,4 @@ int far pascal codeSums(address *from, int length, int *sum5, int *sum3)
 	}
 	return 0;
 }
-#endif
 #endif

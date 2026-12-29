@@ -1,10 +1,23 @@
 /* target: seg028 */
 /* tprof: seg047 */
+/* tdw: seg034_0A04 */
+/* tdw opts: -mm -2 -O -d -Z -v -Fc -r- -B -Tm2 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
 #include <dos.h>
 #include "VIDEO.H"
+#ifdef TDW
+#include "WINAPI.H"
+#include "WINDEBUG.H"
+
+/* the library's functions, not the instructions */
+#undef inportb
+#undef outportb
+
+/* P, an address of real mode, as one that can be used: some segments have a selector */
+#define REACH(p)	MK_FP(selectorIfAny(FP_SEG(p)) ? lowSelector(FP_SEG(p)) : FP_SEG(p), FP_OFF(p))
+#endif
 
 #define GRAPHICS_INDEX	0x3CE
 #define SEQUENCER_INDEX	0x3C4
@@ -29,13 +42,23 @@ char herculesTiming[16] = {
 /* the video BIOS, which may change SI, DI and BP. The other registers are the caller's */
 void far int10(void)
 {
-	asm	push	bp
-	asm	push	si
-	asm	push	di
-	asm	int	VIDEO
-	asm	pop	di
-	asm	pop	si
-	asm	pop	bp
+#ifdef TDW
+	/* Windows does the older functions itself */
+	if (_AH > 0x10 && _AH != 0x13 && _AH != 0x1A) {
+		asm	push	ds
+		realInt10();
+		asm	pop	ds
+	} else
+#endif
+	{
+		asm	push	bp
+		asm	push	si
+		asm	push	di
+		asm	int	VIDEO
+		asm	pop	di
+		asm	pop	si
+		asm	pop	bp
+	}
 }
 
 /* the screen of an MDA or CGA goes dark, and comes back. Both keep the registers */
@@ -99,8 +122,12 @@ static void near readPlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	ds
+#ifdef TDW
+	asm	mov	ds, DGROUP:planeSegment
+#else
 	asm	mov	ax, 0A000h
 	asm	mov	ds, ax
+#endif
 	asm	mov	cx, 4096
 	asm	cld
 next:
@@ -141,8 +168,12 @@ static void near writePlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	es
+#ifdef TDW
+	asm	mov	es, DGROUP:planeSegment
+#else
 	asm	mov	ax, 0A000h
 	asm	mov	es, ax
+#endif
 	asm	mov	cx, 4096
 	asm	pop	ds
 	asm	cld
@@ -203,7 +234,11 @@ void far pascal setMode(videoState *from, videoState *to)
 	}
 	if (to->otherAdapter & VA_NEWER)
 		*biosEgaInfo = *biosEgaInfo | EGA_NOT_ACTIVE;
+#ifdef TDW
+	if (_CL & M_ANOTHER || from->realMode & M_ANOTHER || !(_CL & NO_CLEAR) | !(to->adapter & VA_HERCULES)) {
+#else
 	if (_CL & M_ANOTHER || from->realMode & M_ANOTHER || !(_CL & NO_CLEAR)) {
+#endif
 		_AH = VB_SET_MODE;
 		_AL = _CL;
 		int10();
@@ -215,8 +250,23 @@ void far pascal setMode(videoState *from, videoState *to)
 			_BX = (unsigned)herculesTiming;
 			_ES = _DS;
 		} else {
+#ifdef TDW
+			char far *table, far *reached;
+
+			asm	push	ax
+			asm	push	cx
+			asm	push	dx
+			table = *(char far * far *)REACH(timings);
+			reached = REACH(table);			/* 40 columns */
+			_ES = FP_SEG(reached);
+			_BX = FP_OFF(reached);
+			asm	pop	dx
+			asm	pop	cx
+			asm	pop	ax
+#else
 			asm	les	bx, DGROUP:timings
 			asm	les	bx, es:[bx]		/* 40 columns */
+#endif
 			if (_AL >= GREY_MODE) {
 				_BX += 16;			/* 80 columns */
 				if (_AL >= 4) {

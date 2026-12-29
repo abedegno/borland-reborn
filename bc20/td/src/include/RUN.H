@@ -102,6 +102,9 @@ int far waitsForOverlay(void);			/* a call or an odd instruction was run last */
 long far pascal startOfLine(unsigned segment, unsigned offset, address far *to);	/* for LINESCAN.ASM: the number, or 0 */
 long far pascal lineOfCall(unsigned segment, unsigned offset, address far *to);
 void far resume(void);			/* lets the program run */
+#ifdef TDW
+void far resumeWindows(void);	/* the same for a program under Windows; SWITCH.C */
+#endif
 void far resumeRemote(void);		/* the same on the other machine */
 void far stop(void);
 void far keepState(void);

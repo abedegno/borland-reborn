@@ -1,5 +1,6 @@
 /* target: ovr116 */
 /* tprof: ovr139 */
+/* tdw: seg034_13E2 */
 /* opts: -mm -O -d -Z -Y -B -Tm5 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
@@ -8,6 +9,17 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#include "MEMORY.H"
+#ifdef TDW
+#include "WINAPI.H"
+#include "WINDEBUG.H"
+
+/* P, an address of real mode in the first megabyte, with Windows' selector */
+#define BIOS_ADDRESS(p)	MK_FP(lowSelector(FP_SEG(p)), FP_OFF(p))
+/* the same where the segment may be one that Windows has no selector for */
+#define REACH(p)	(selectorIfAny(FP_SEG(p)) ? BIOS_ADDRESS(p) : (p))
+#define SAVE_TABLE	(*(saveTable far * far *)BIOS_ADDRESS(biosSaveTable))
+#endif
 
 #define CELL_BYTES(lines)	((lines) * COLUMNS * 2)
 #define PLANE_BYTES	0x2000		/* what savePlane() saves */
@@ -31,6 +43,48 @@ char pagesOff = 1;			/* cleared below; nothing looks at it */
 /* for the modes 0 to 3 and 7, what belongs into the mode register of a CGA or an MDA. Nothing uses the table */
 unsigned char modeRegisters[8] = { 0x2C, 0x28, 0x2D, 0x29, 0, 0, 0, 0x29 };
 /* the video modes that the configuration can choose, by chosenMode less 1: with 0 the debugger finds one out */
+#ifdef TDW
+/* the colours of the debugger's screen: the usual ones of the BIOS. The adapter's own are Windows' at this time */
+char usualPalette[PALETTE] = {
+	0, 1, 2, 3, 4, 5, 0x14, 7, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0
+};
+char usualColours[COLOUR_BYTES] = {		/* red, green and blue */
+	0, 0, 0, 0, 0, 42, 0, 42, 0, 0, 42, 42, 42, 0, 0, 42, 0, 42, 42, 42, 0, 42, 42, 42,
+	0, 0, 21, 0, 0, 63, 0, 42, 21, 0, 42, 63, 42, 0, 21, 42, 0, 63, 42, 42, 21, 42, 42, 63,
+	0, 21, 0, 0, 21, 42, 0, 63, 0, 0, 63, 42, 42, 21, 0, 42, 21, 42, 42, 63, 0, 42, 63, 42,
+	0, 21, 21, 0, 21, 63, 0, 63, 21, 0, 63, 63, 42, 21, 21, 42, 21, 63, 42, 63, 21, 42, 63, 63,
+	21, 0, 0, 21, 0, 42, 21, 42, 0, 21, 42, 42, 63, 0, 0, 63, 0, 42, 63, 42, 0, 63, 42, 42,
+	21, 0, 21, 21, 0, 63, 21, 42, 21, 21, 42, 63, 63, 0, 21, 63, 0, 63, 63, 42, 21, 63, 42, 63,
+	21, 21, 0, 21, 21, 42, 21, 63, 0, 21, 63, 42, 63, 21, 0, 63, 21, 42, 63, 63, 0, 63, 63, 42,
+	21, 21, 21, 21, 21, 63, 21, 63, 21, 21, 63, 63, 63, 21, 21, 63, 21, 63, 63, 63, 21, 63, 63, 63,
+	63, 31, 31, 63, 39, 31, 63, 47, 31, 63, 55, 31, 63, 63, 31, 55, 63, 31, 47, 63, 31, 39, 63, 31,
+	31, 63, 31, 31, 63, 39, 31, 63, 47, 31, 63, 55, 31, 63, 63, 31, 55, 63, 31, 47, 63, 31, 39, 63,
+	45, 45, 63, 49, 45, 63, 54, 45, 63, 58, 45, 63, 63, 45, 63, 63, 45, 58, 63, 45, 54, 63, 45, 49,
+	63, 45, 45, 63, 49, 45, 63, 54, 45, 63, 58, 45, 63, 63, 45, 58, 63, 45, 54, 63, 45, 49, 63, 45,
+	45, 63, 45, 45, 63, 49, 45, 63, 54, 45, 63, 58, 45, 63, 63, 45, 58, 63, 45, 54, 63, 45, 49, 63,
+	0, 0, 28, 7, 0, 28, 14, 0, 28, 21, 0, 28, 28, 0, 28, 28, 0, 21, 28, 0, 14, 28, 0, 7,
+	28, 0, 0, 28, 7, 0, 28, 14, 0, 28, 21, 0, 28, 28, 0, 21, 28, 0, 14, 28, 0, 7, 28, 0,
+	0, 28, 0, 0, 28, 7, 0, 28, 14, 0, 28, 21, 0, 28, 28, 0, 21, 28, 0, 14, 28, 0, 7, 28,
+	14, 14, 28, 17, 14, 28, 21, 14, 28, 24, 14, 28, 28, 14, 28, 28, 14, 24, 28, 14, 21, 28, 14, 17,
+	28, 14, 14, 28, 17, 14, 28, 21, 14, 28, 24, 14, 28, 28, 14, 24, 28, 14, 21, 28, 14, 17, 28, 14,
+	14, 28, 14, 14, 28, 17, 14, 28, 21, 14, 28, 24, 14, 28, 28, 14, 24, 28, 14, 21, 28, 14, 17, 28,
+	20, 20, 28, 22, 20, 28, 24, 20, 28, 26, 20, 28, 28, 20, 28, 28, 20, 26, 28, 20, 24, 28, 20, 22,
+	28, 20, 20, 28, 22, 20, 28, 24, 20, 28, 26, 20, 28, 28, 20, 26, 28, 20, 24, 28, 20, 22, 28, 20,
+	20, 28, 20, 20, 28, 22, 20, 28, 24, 20, 28, 26, 20, 28, 28, 20, 26, 28, 20, 24, 28, 20, 22, 28,
+	0, 0, 16, 4, 0, 16, 8, 0, 16, 12, 0, 16, 16, 0, 16, 16, 0, 12, 16, 0, 8, 16, 0, 4,
+	16, 0, 0, 16, 4, 0, 16, 8, 0, 16, 12, 0, 16, 16, 0, 12, 16, 0, 8, 16, 0, 4, 16, 0,
+	0, 16, 0, 0, 16, 4, 0, 16, 8, 0, 16, 12, 0, 16, 16, 0, 12, 16, 0, 8, 16, 0, 4, 16,
+	8, 8, 16, 10, 8, 16, 12, 8, 16, 14, 8, 16, 16, 8, 16, 16, 8, 14, 16, 8, 12, 16, 8, 10,
+	16, 8, 8, 16, 10, 8, 16, 12, 8, 16, 14, 8, 16, 16, 8, 14, 16, 8, 12, 16, 8, 10, 16, 8,
+	8, 16, 8, 8, 16, 10, 8, 16, 12, 8, 16, 14, 8, 16, 16, 8, 14, 16, 8, 12, 16, 8, 10, 16,
+	11, 11, 16, 12, 11, 16, 13, 11, 16, 15, 11, 16, 16, 11, 16, 16, 11, 15, 16, 11, 13, 16, 11, 12,
+	16, 11, 11, 16, 12, 11, 16, 13, 11, 16, 15, 11, 16, 16, 11, 15, 16, 11, 13, 16, 11, 12, 16, 11,
+	11, 16, 11, 11, 16, 12, 11, 16, 13, 11, 16, 15, 11, 16, 16, 11, 15, 16, 11, 13, 16, 11, 12, 16,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	/* the registers of the palette, the last one first, and the border */
+	0x3F, 0x3E, 0x3D, 0x3C, 0x3B, 0x3A, 0x39, 0x38, 0x07, 0x14, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00, 0x00
+};
+#endif
 unsigned char modes[] = { COLOUR_MODE, GREY_MODE, MONO_MODE, GREY_MODE };
 
 /* all three states begin as what the adapter shows now */
@@ -63,7 +117,11 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
+#ifdef TDW
+		if (forWindows != 0 && ourScreen.colours != 0 && ((saveTable far *)REACH(SAVE_TABLE))->palette == 0) {
+#else
 		if (mustSavePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
+#endif
 			colourBytes = sizeof(kept->ega);
 			coloursKept |= VA_EGA;
 		}
@@ -74,7 +132,11 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(VGA_LINES);
+#ifdef TDW
+		if (forWindows != 0 && ourScreen.colours != 0) {
+#else
 		if (mustSavePalette != 0 && ourScreen.colours != 0) {
+#endif
 			colourBytes = sizeof(kept->vga);
 			coloursKept |= VA_VGA;
 		}
@@ -128,6 +190,12 @@ static void near takeColours(void)
 		kept->cga.own = biosData[BD_PALETTE];
 	if (coloursKept & VA_MCGA)
 		kept->cga.own = biosData[BD_PALETTE];
+#ifdef TDW
+	if (coloursKept & VA_EGA)
+		farMemmove(kept->ega.own, usualPalette, PALETTE);
+	if (coloursKept & VA_VGA)
+		farMemmove(kept->vga.own, usualColours, COLOUR_BYTES);
+#else
 	if (coloursKept & VA_EGA) {
 		keepEgaPalette();
 		if (coloursKept & VA_EGA)
@@ -135,18 +203,29 @@ static void near takeColours(void)
 	}
 	if (coloursKept & VA_VGA)
 		readColours(kept->vga.own);
+#endif
 }
 
 static void near prepare(void)
 {
 	readScreen();
 	takeMemory();
-	takeColours();
+#ifdef TDW
+	if (displayMode != DISPLAY_TWO)
+#endif
+		takeColours();
 }
 
 /* gives the monitor */
 int far initScreen(void)
 {
+#ifdef TDW
+	biosData = BIOS_ADDRESS(biosData);
+	biosEgaInfo = BIOS_ADDRESS(biosEgaInfo);
+	biosModeControl = BIOS_ADDRESS(biosModeControl);
+	biosEquipment = BIOS_ADDRESS(biosEquipment);
+	planeSegment = lowSelector(0xA000);
+#endif
 	prepare();
 	placeCursor(&screenOfProgram.cursors[screenOfProgram.page]);
 	return ourScreen.monitor;
@@ -155,21 +234,21 @@ int far initScreen(void)
 void far freeScreens(void)
 {
 	if (firstVideo.cells != 0)
-		farfree(firstVideo.cells);
+		freeFarBlock(firstVideo.cells);
 	if (kept != 0 && !monitorRuns)
-		farfree(kept);
+		freeFarBlock(kept);
 }
 
 /* frees what the way in which the screen is shared does not need */
 static void near freeUnused(void)
 {
 	if ((!saveGraphics || displayMode != DISPLAY_SWAP) && savedPlane != 0) {
-		farfree(savedPlane);
+		freeFarBlock(savedPlane);
 		keepsFont = 0;
 		savedPlane = 0;
 	}
 	if (displayMode != DISPLAY_SWAP && screenOfProgram.cells != 0) {
-		farfree(screenOfProgram.cells);
+		freeFarBlock(screenOfProgram.cells);
 		screenOfProgram.cells = 0;
 	}
 }
@@ -177,6 +256,10 @@ static void near freeUnused(void)
 /* sets MODE on the other adapter, which becomes the one in use */
 static void near pascal useOther(int mode)
 {
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO)
+		return;
+#endif
 	*(int far *)(biosData + BD_EQUIPMENT) ^= EQ_OTHER;
 	_BX = (char)mode;
 	if (ourScreen.adapter & VA_VIDEO7)
@@ -207,8 +290,14 @@ static int near chooseMode(void)
 	_CL = ourScreen.computer;
 	if (chosenMode == 0 && ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20)) {	/* as in ownColours() */
 		ourScreen.colours = 1;
+#ifndef TDW
 		ourScreen.realMode = GREY_MODE;
+#endif
 	}
+#ifdef TDW
+	if (ourScreen.adapter & VA_HERCULES)
+		ourScreen.realMode = MODE_HERCULES;
+#endif
 	_CL = ourScreen.monitor;				/* not used */
 	_CH = ourScreen.colours;
 	_DL = ourScreen.realMode;
@@ -285,8 +374,16 @@ void far beginOwnScreen(void)
 		ourScreen.realMode = modes[chosenMode - 1];
 	nextMode = ANY_MODE;
 	secondTried = 0;
-	while (!chooseMode())
-		;
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO) {
+		tryOther();
+		if (displayMode != DISPLAY_TWO)
+			while (!chooseMode())
+				;
+	} else
+#endif
+		while (!chooseMode())
+			;
 	if (ourScreen.otherAdapter != 0)
 		hasOther = 1;
 	if (displayMode == DISPLAY_FLIP)
@@ -333,3 +430,20 @@ void far beginOwnScreen(void)
 		takeScreen(0);
 	}
 }
+
+#ifdef TDW
+/* sets the debugger's mode and page again; what is on the screen stays */
+void far restoreOwnMode(void)
+{
+	int page;
+
+	if (displayMode != DISPLAY_TWO) {
+		page = ourScreen.page;
+		ourScreen.realMode |= NO_CLEAR;
+		changeMode(&ourScreen, &ourScreen);
+		ourScreen.page = page;
+		showPage(ourScreen.page);
+		readVideo(&ourScreen);
+	}
+}
+#endif
