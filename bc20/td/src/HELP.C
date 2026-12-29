@@ -62,7 +62,7 @@ hint helpKeys[] = {
 	{ 0 }
 };
 struct hints helpHints = { helpKeys, altKeys };
-int helpNumber = 1;
+int helpId = 1;
 char helpLoaded = 0;			/* 1 when the table is in memory, -1 when not */
 char atByte = 1;			/* the next half is the first of a byte */
 char frequentLetters[13] = { -1, 'e', 't', 'r', 'o', 'i', 'n', 'a', 's', 'l', 'c', 'h', ' ' };	/* from number 1 on */
@@ -85,7 +85,7 @@ static void near pascal rememberTopic(register int topic)
 {
 	register visit *v;
 
-	if (helpNumber != topic) {
+	if (helpId != topic) {
 		if (trailLength < VISITS) {
 			endOfHistory = trailLength;
 			v = &trailTopics[trailLength++];
@@ -94,9 +94,9 @@ static void near pascal rememberTopic(register int topic)
 			v = &trailTopics[VISITS - 1];
 			v->link = markedLinkNumber;
 		}
-		v->topic = helpNumber;
+		v->topic = helpId;
 		v->link = markedLinkNumber;
-		helpNumber = topic;
+		helpId = topic;
 	}
 }
 
@@ -106,10 +106,10 @@ static void near previousTopic(void)
 
 	if (trailLength) {
 		if (trailLength > endOfHistory && endOfHistory < VISITS - 1) {
-			(v = &trailTopics[endOfHistory = trailLength])->topic = helpNumber;
+			(v = &trailTopics[endOfHistory = trailLength])->topic = helpId;
 			v->link = markedLinkNumber;
 		}
-		helpNumber = (v = &trailTopics[--trailLength])->topic;
+		helpId = (v = &trailTopics[--trailLength])->topic;
 		markedLinkNumber = v->link;
 	} else
 		markedLinkNumber = 0;
@@ -357,7 +357,7 @@ static long near topicPosition(void)
 	long at = 0;
 	register int n;
 
-	for (n = 0; n < helpNumber; n++)
+	for (n = 0; n < helpId; n++)
 		at += topicLengths[n];
 	return at + subjectCount * 2 + 2;
 }
@@ -377,7 +377,7 @@ static void near pascal findButtons(register char *to)
 		*to += PB_NEXT;
 }
 
-/* show the topic helpNumber; 0 when there is none */
+/* show the topic helpId; 0 when there is none */
 static int near pascal showTopic(register window *w)
 {
 	place at;
@@ -386,7 +386,7 @@ static int near pascal showTopic(register window *w)
 
 	WHOLE(at) = 0;
 	forgetLinks();
-	if (topicLengths[helpNumber] == 0) {
+	if (topicLengths[helpId] == 0) {
 		helpBeep();
 		return 0;
 	}
@@ -543,7 +543,7 @@ int far helpKey(register window *w, int key)
 			break;
 		case K_CTRL_PGUP:
 			shownLink = -1;
-			helpNumber = topicBefore;
+			helpId = topicBefore;
 			trailLength = endOfHistory = markedLinkNumber = 0;
 			showTopic(w);
 			break;
@@ -596,7 +596,7 @@ void far pascal showHelp(register int back)
 		showWindow(helpWindow);
 	} else {
 		redrawOrShow();
-		if (helpNumber == 0)
+		if (helpId == 0)
 			helpBeep();
 		else {
 			centreRectangle(&r, 50, 15);
@@ -611,7 +611,7 @@ void far pascal showHelp(register int back)
 				addCloseBox(helpWindow);
 				addPane(helpWindow, 0, 0, &helpPane);
 				showWindow(helpWindow);
-				topicBefore = helpNumber;
+				topicBefore = helpId;
 				if (back)
 					previousTopic();
 				else
@@ -624,7 +624,7 @@ void far pascal showHelp(register int back)
 						showSelected(helpWindow);
 					while (helpKey(helpWindow, key = waitPaneKey(helpWindow)));
 					rememberTopic(-1);
-					helpNumber = topicBefore;
+					helpId = topicBefore;
 					forgetLinks();
 					disposeWindow(helpWindow);
 					setHints(oldHints);
@@ -642,11 +642,11 @@ void far pascal showHelp(register int back)
 
 int far helpIndexPage(void)
 {
-	register int old = helpNumber;
+	register int old = helpId;
 
-	helpNumber = 1;
+	helpId = 1;
 	showHelp(0);
-	helpNumber = old;
+	helpId = old;
 }
 
 int far previousHelpTopic(void)
@@ -656,9 +656,9 @@ int far previousHelpTopic(void)
 
 int far helpOnHelp(void)
 {
-	register int old = helpNumber;
+	register int old = helpId;
 
-	helpNumber = 2;
+	helpId = 2;
 	showHelp(0);
-	helpNumber = old;
+	helpId = old;
 }

@@ -148,7 +148,7 @@ menuItem saveItems[] = {
 #ifdef PROFILER
 	{ "Modify tprof.exe", 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
 #else
-	{ exeText, 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
+	{ menuModifyItem, 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
 #endif
 	{ 0 }
 };
@@ -183,7 +183,7 @@ int openedConfiguration;
 static palette writtenPalette;		/* the settings as they were when they were last read or written */
 static char otherChange;		/* a setting has changed that is not in one of these copies */
 palette workingPalette;
-static void interrupt (far *oldKeyboard)();
+void interrupt (far *oldKeyboard)();	/* INSTMAIN.C jumps there */
 static char shownExample;		/* number of the colour set less KIND_TEXT */
 static char exampleBefore;
 static list *directories;		/* of the source files */
@@ -913,11 +913,11 @@ void far askInterruptKey(void)
 {
 	pressedScanCode = 0;
 	oldKeyboard = programVectorOf(KEYBOARD);
-	setvect(KEYBOARD, readInterruptKey);
+	setvect(KEYBOARD, (handler)readInterruptKey);
 	askForKey(&messages[PRESS_INTERRUPT]);
 	setvect(KEYBOARD, oldKeyboard);
-	if (pressedShifts || pressedScanCode != SCAN_ESC) {
-		GENERAL.interruptShifts = pressedShifts;
+	if (newShiftKeys || pressedScanCode != SCAN_ESC) {
+		GENERAL.interruptShifts = newShiftKeys;
 		GENERAL.interruptKey = pressedScanCode;
 	}
 }
@@ -1049,8 +1049,8 @@ noKey:			setItemOff(d, SET_KEY);
 				GENERAL.interruptKey = SCAN_NUM_LOCK;
 				break;
 			case KEY_OTHER:
-				if (pressedShifts || pressedScanCode != SCAN_ESC) {
-					GENERAL.interruptShifts = pressedShifts;
+				if (newShiftKeys || pressedScanCode != SCAN_ESC) {
+					GENERAL.interruptShifts = newShiftKeys;
 					GENERAL.interruptKey = pressedScanCode;
 				} else
 					return GO_TO(SET_KEY);

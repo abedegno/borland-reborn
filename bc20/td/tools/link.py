@@ -82,6 +82,8 @@ STARTUP = [
 # All but the last two are about the settings, which TDINST and TFINST change in the .EXE and a configuration file has as blocks
 LAYOUT = [
     (None, '_settingsMark', '_desktopCharacter', 10, 'TDINST and TFINST find the settings by the mark in front of them'),
+    ('td', '_settingsMark', '_macroKeys', 0x321, 'TDINST changes what lies up to there, and macroKeys[] itself'),
+    ('tprof', '_settingsMark', '_macroKeys', 0x322, 'TFINST changes what lies up to there, and macroKeys[] itself'),
     (None, '_desktopCharacter', '_displayMode', 18, 'CONFIG.C reads and writes generalOptions as one block'),
     ('td', '_displayMode', '_chosenLanguage', 14, 'CONFIG.C reads and writes switchOptions as one block'),
     ('tprof', '_displayMode', '_collectingOff', 14, 'CONFIG.C reads and writes switchOptions as one block'),
@@ -233,8 +235,18 @@ def link(k, objects):
     return exe
 
 
+def room(k):
+    """bytes left in DGROUP. The start-up code adds _stklen and _heaplen to the end of the data, and when the sum passes 64 KB the program
+    ends at once with "Abnormal program termination\""""
+    text = open(os.path.join(k.out, k.name + '.MAP'), encoding='latin1').read(); exe = open(os.path.join(k.out, k.exe), 'rb').read()
+    header = struct.unpack_from('<H', exe, 8)[0] * 16
+    at = {m[3]: (int(m[1], 16), int(m[2], 16)) for m in re.finditer(r'^ ([0-9A-F]{4}):([0-9A-F]{4})\s+(?:idle\s+)?(__stklen|__heaplen)\s*$', text, re.M)}
+    group = at['__stklen'][0] * 16; end = int(re.search(r'^ [0-9A-F]+H ([0-9A-F]+)H [0-9A-F]+H _BSS ', text, re.M)[1], 16) + 1
+    return 0x10000 - (end - group) - sum(struct.unpack_from('<H', exe, header + s * 16 + o)[0] for s, o in at.values())
+
+
 def layout(k):
-    """compare the map with LAYOUT and SAME_256; the number of rules that are broken"""
+    """compare the map with LAYOUT and SAME_256, and DGROUP with 64 KB; the number of rules that are broken"""
     text = open(os.path.join(k.out, k.name + '.MAP'), encoding='latin1').read(); bad = 0
     at = {m[3]: (int(m[1], 16), int(m[2], 16)) for m in re.finditer(r'^ ([0-9A-F]{4}):([0-9A-F]{4})\s+(?:(?:idle|Abs|Res)\s+)?(\S+)\s*$', text, re.M)}
     for key, a, b, n, why in LAYOUT:
@@ -243,6 +255,8 @@ def layout(k):
     for key, a, n in SAME_256:
         if key == k.program.key and (at[a][1] & 0xFF) + n > 256:
             print('the %d bytes of %s must not go over a multiple of 256 (%04X)' % (n, a, at[a][1])); bad += 1
+    if room(k) < 0:
+        print('DGROUP is %d bytes too large with _stklen and _heaplen (CMDLINE.C): the program will not start' % -room(k)); bad += 1
     return bad
 
 

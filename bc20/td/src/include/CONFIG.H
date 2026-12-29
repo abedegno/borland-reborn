@@ -208,7 +208,7 @@ extern colourSet *secondColours;
 void far runDebugger(int argc, char **argv);
 void far setOption(char *option);
 void far earlySwitch(char *option);
-extern char savePalette;
+extern char mustSavePalette;
 extern char configurationRead;
 
 #endif

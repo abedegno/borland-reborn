@@ -183,7 +183,7 @@ _basesSeen	DS:85E4	provisional
 _bdos	0000:2901	provisional
 _bdosptr	0000:2911	provisional
 _beginIfPossibleCommand	1965:008E	provisional
-_beginMark	DS:6E2A	provisional
+_startMark	DS:6E2A	provisional
 _beginOwnScreen	1B24:002F	provisional
 _betweenRuns	0651:044F	provisional
 _biosData	DS:65D8	provisional
@@ -793,7 +793,7 @@ _helpKey	1A97:002A	provisional
 _helpKeys	DS:5166	provisional
 _helpLoaded	DS:5196	provisional
 _helpMenu	DS:08A2	provisional
-_helpNumber	DS:5194	provisional
+_helpId	DS:5194	provisional
 _helpOnHelp	1A97:002F	provisional
 _helpPane	DS:51C4	provisional
 _helpTitle	DS:17EC	provisional
@@ -826,7 +826,7 @@ _initScreen	1B24:0020	provisional
 _inPortByte	1AD7:0039	provisional
 _inputKey	1AFC:00A2	provisional
 _inputNumber	1AFC:0034	provisional
-_inShell	DS:9494	provisional
+_runningShell	DS:9494	provisional
 _inspectAreaText	19AA:0052	provisional
 _inspectCalledArea	19EF:0048	provisional
 _inspectItsSource	1986:004D	provisional
@@ -981,7 +981,7 @@ _main	069A:000E	provisional
 _mainHints	DS:55FC	provisional
 _mainKeys	DS:0996	provisional
 _mainLoop	1AB3:0039	provisional
-_mainMenu	DS:0992	provisional
+_menuBar	DS:0992	provisional
 _mainMenuNumber	1AB3:0020	provisional
 _mainMenuText	DS:1803	provisional
 _makeResidentRemote	1AD7:0089	provisional
@@ -1492,7 +1492,7 @@ _saveGraphics	DS:5F4E	provisional
 _saveItems	DS:5612	provisional
 _saveMark	1A6C:0034	provisional
 _saveOwnScreen	105F:0373	provisional
-_savePalette	DS:00B4	provisional
+_mustSavePalette	DS:00B4	provisional
 _savePlane	1789:00B4	provisional
 _saveProgramScreen	105F:0356	provisional
 _saveProgramVectors	0BA7:024E	provisional
@@ -1775,7 +1775,7 @@ _ticks	13B2:0009	provisional
 _ticksForAModule	1A18:0034	provisional
 _ticksPerSecond	DS:5F5F	provisional
 _tiled	DS:5F43	provisional
-_tiledModule	DS:6E2C	provisional
+_moduleWhenTiled	DS:6E2C	provisional
 _time	0000:21F8	provisional
 _timeCounter	DS:812C	provisional
 _timeOrder	DS:26CA	provisional
@@ -1822,7 +1822,7 @@ _unloadProgram	1296:0183	provisional
 _unmaskKeyboard	105F:042E	provisional
 _unreferencedInMenus	DS:93E9	provisional
 _unused1	DS:93ED	provisional
-_unused6E26	DS:6E26	provisional
+_alsoUnused	DS:6E26	provisional
 _unusedByte	DS:8468	provisional
 _unusedCharacter	DS:52B0	provisional
 _unusedHistory	DS:5F66	provisional

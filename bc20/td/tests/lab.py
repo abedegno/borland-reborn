@@ -32,6 +32,17 @@ class Lab(rundos.Dos):
     def shows(self, what):
         return re.search(what, self.text(), re.M) is not None
 
+    def type(self, text):
+        """a line is looked at before its Enter, and typed again when a key was lost"""
+        line = text.rstrip('\n')
+        super().type(line)
+        for _ in range(3):
+            if '\n' in line or len(line) == len(text) or line in self.text(): break
+            time.sleep(0.5)
+            if line in self.text(): break
+            self.keys('backspace*%d' % (len(line) + 2)); super().type(line)
+        super().type(text[len(line):])
+
     def line(self, what):
         """the first line of the screen with WHAT in it"""
         return next((l for l in self.screen() if re.search(what, l)), '')
@@ -84,4 +95,4 @@ class Lab(rundos.Dos):
         if name: self.save(name, 'Evaluate: ' + text)
         s = self.screen(); at = [k for k, l in enumerate(s) if 'Result' in l]
         self.keys('esc esc'); self.quiet(8)
-        return s[at[0] + 1][4:58].strip() if at else ''
+        return s[at[0] + 1].split('║')[2][:50].strip() if at else ''

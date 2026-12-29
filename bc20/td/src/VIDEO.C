@@ -1,8 +1,10 @@
 /* target: seg029 */
 /* tprof: seg046 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
+/* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
-   palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C */
+   palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C. The installers
+   have no inline assembler here, but the order of their relocations is the one that TASM makes: therefore -B */
 #include <dos.h>
 #include "VIDEO.H"
 #include "REMOTE.H"
@@ -360,7 +362,7 @@ void far clearOnShell(void)
 
 	setOwnColours();
 	readVideo(&now);
-	if (inShell && now.page) {
+	if (runningShell && now.page) {
 		_DH = now.rows;
 		_DL = now.columns;
 		_AX = VB_CLEAR;

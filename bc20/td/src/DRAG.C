@@ -271,6 +271,6 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 int far pascal dragWindow(register rectangle *to, register rectangle *frame, place *least, int help, char hasShadow)
 {
 	*to = *frame;
-	helpNumber = help;
+	helpId = help;
 	return dragFrame(to, least, hasShadow);
 }

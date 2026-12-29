@@ -6,6 +6,8 @@
 #include "CONFIG.H"
 
 
+extern char settingsMark[], tdwSettingsMark[];	/* TOOLS.C */
+
 /* ---- COLOURS.C: "Customize" of the menu Colors */
 void far openExamples(int kind);	/* two windows in the colours of windows of that KIND, one of them the current one */
 void far openDialogExample(void);	/* what draws the examples is declared in INSTMENU.C: COLOURS.C takes the address
@@ -88,15 +90,16 @@ void far readSettings(void);
 int far writeSettings(void);
 
 /* ---- INSTMAIN.C */
-extern unsigned char paletteInUse;	/* PALETTE_: what the screen can show */
-extern char exeText[];			/* "Modify td.exe" */
+extern char kindOfPalette;	/* PALETTE_: what the screen can show */
+extern char menuModifyItem[];			/* "Modify td.exe" */
 
-extern char pressedShifts;		/* SHIFT_: what the keyboard's handler found, while the user presses the key that is to interrupt */
+extern char newShiftKeys;		/* SHIFT_: what the keyboard's handler found, while the user presses the key that is to interrupt */
 extern char pressedScanCode;
-void interrupt far readInterruptKey();	/* the handler */
+void far readInterruptKey(void);	/* the handler */
 void interrupt (far * far programVectorOf(int number))();
 
 /* ---- INSTTEXT.C */
+extern char programTitle[];		/* "Turbo Debugger Installation V2.51 ..." */
 extern char configurationText[];	/* the beginning of the file */
 extern char *exeName;			/* the program whose settings are changed */
 

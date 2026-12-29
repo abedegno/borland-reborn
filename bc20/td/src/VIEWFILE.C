@@ -233,7 +233,7 @@ void far pascal showView(register window *w, register fileView *v, int what)
 					if (v->kind & FV_ARROWS) {
 #ifdef PROFILER
 						arrow[0] = areaCharacter;		/* COLOUR has set these two */
-						arrow[1] = beginMark;
+						arrow[1] = startMark;
 						arrow[2] = v->top + at.row + 1 == v->arrowLine ? lineArrow : ' ';
 						arrow[3] = 0;
 #else

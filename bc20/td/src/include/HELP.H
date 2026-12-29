@@ -5,7 +5,7 @@
 #include "WINDOWS.H"
 #include "FILES.H"
 
-void far pascal showHelp(int back);		/* on helpNumber, or with BACK the text that showed before */
+void far pascal showHelp(int back);		/* on helpId, or with BACK the text that showed before */
 int far previousHelpTopic(void);		/* the commands of the Help menu */
 int far helpOnHelp(void);
 int far helpIndexPage(void);

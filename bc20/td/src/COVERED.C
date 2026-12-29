@@ -35,7 +35,7 @@ int numberOfAreas;
 void far outOfMemory(void)
 {
 	char oldRedraw = redraw;
-	register int oldHelp = helpNumber;
+	register int oldHelp = helpId;
 
 	if (memoryMessageShows == 0 && resizing == 0 && programShown == 0) {
 		redraw = 0;
@@ -46,7 +46,7 @@ void far outOfMemory(void)
 		keptInReserve = newZeroed(RESERVE);
 		memoryMessageShows = 0;
 		redraw = oldRedraw;
-		helpNumber = oldHelp;
+		helpId = oldHelp;
 #ifndef INSTALLER
 		updateScreen(0);
 #endif

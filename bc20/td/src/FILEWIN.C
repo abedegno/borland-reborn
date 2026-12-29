@@ -348,7 +348,7 @@ void far fileWindowClosed(register window *w)
 /* no areas are marked here */
 int far chooseFileColour(register window *w, int line)
 {
-	beginMark = ' ';
+	startMark = ' ';
 	areaCharacter = ' ';
 	return w->colours->sourceText | w->colours->background;
 }

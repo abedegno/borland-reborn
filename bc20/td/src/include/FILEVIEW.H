@@ -68,7 +68,7 @@ int far pascal askWhereTo(window *w, fileView *v, list **history);	/* ovr073_000
 int far pascal searchFileView(window *w, fileView *v, int again, list **history);	/* ovr073_01ED */
 #ifdef PROFILER
 int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* ovr108_027F: a line from 0, behind TEXT; 0 at the end of the file */
-extern char beginMark;			/* 6E2Ah: stands before a line of source, behind areaCharacter: whether an area begins there */
+extern char startMark;			/* 6E2Ah: stands before a line of source, behind areaCharacter: whether an area begins there */
 #endif
 void far pascal changeBytes(window *w, fileView *v, list **history);	/* ovr073_04D9 */
 extern unsigned char tabSize;		/* 2D41h: a tab goes to its next multiple. The scroll bars move by it, too */

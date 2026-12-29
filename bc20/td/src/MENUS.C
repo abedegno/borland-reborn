@@ -152,7 +152,7 @@ static int near pascal drawMenu(menu *m, char gap)
 			*cell = CELL(menuWindow->attribute, TEE_RIGHT);
 		}
 	}
-	helpNumber = m->selected == NO_LINE ? 0 : m->items[m->selected].help;
+	helpId = m->selected == NO_LINE ? 0 : m->items[m->selected].help;
 	return shown;
 }
 
@@ -353,7 +353,7 @@ again:
 		*along = drawMenu(m, gap);
 		hadKey = key;
 		key = 0;
-		if (((requests & MR_NUMBERED) || openTheNext) && m == mainMenu && !kindOfHotKey()) {
+		if (((requests & MR_NUMBERED) || openTheNext) && m == menuBar && !kindOfHotKey()) {
 			if (requests & MR_NUMBERED) {
 				m->selected = wantedItem;
 				*along = drawMenu(m, gap);
@@ -469,7 +469,7 @@ again:
 					menu *bar;
 					int number;
 
-					bar = mainMenu;
+					bar = menuBar;
 					column = barGap;
 					i = 0;
 					for (item = bar->items; item->text; item++, i++) {
@@ -487,7 +487,7 @@ again:
 						}
 						column += length + barGap;
 					}
-					if (requests == MR_NUMBERED && m == mainMenu)
+					if (requests == MR_NUMBERED && m == menuBar)
 						requests = 0;
 				}
 #endif
@@ -622,7 +622,7 @@ again:
 			} else
 				command = m->items[m->selected].does.command;
 			menuWindow = w;
-			if (m == mainMenu) {
+			if (m == menuBar) {
 				if (requests & MR_NUMBERED)
 					goto again;
 				if (requests & MR_BAR)
@@ -638,7 +638,7 @@ again:
 					WHOLE(before) = WHOLE(now);
 				goto again;
 			}
-			if (!command && m != mainMenu)
+			if (!command && m != menuBar)
 #ifdef INSTALLER
 				if (menuIsWanted())
 					goto close;
@@ -658,12 +658,12 @@ again:
 			command = 0;
 		close:
 			look = 1;
-			if (m == mainMenu && kindOfHotKey() == 1)
+			if (m == menuBar && kindOfHotKey() == 1)
 				goto again;
 			if (requests != MR_NUMBERED)
 				if (m->level == ML_PULLED && kindOfHotKey() != 1)
 					openTheNext = 0;
-				else if (m == mainMenu) {
+				else if (m == menuBar) {
 					openTheNext = 0;
 					if (requests != MR_LOCAL)
 						requests = 0;
@@ -681,7 +681,7 @@ again:
 				waitForRelease();
 			return command;
 		case K_MENU:
-			if (m == mainMenu) {
+			if (m == menuBar) {
 				if (kindOfHotKey() == 1) {
 					toScreen(menuWindow->covered, &menuWindow->frame);
 					doHotKey(&before);
@@ -691,7 +691,7 @@ again:
 				command = (menuCommand)onlyClose;
 				goto close;
 			} else {
-				if (m == mainMenu && !paneMenuAsked())	/* never true here, but the original has it, too */
+				if (m == menuBar && !paneMenuAsked())	/* never true here, but the original has it, too */
 					goto again;
 				if (m->level == ML_PULLED && requests == MR_NUMBERED) {
 					openTheNext = 0;

@@ -963,7 +963,7 @@ done:
 
 static void far pick(register unsigned char *colour, register int isForeground)
 {
-	pickColour(colour, showExample, isForeground, paletteInUse == PALETTE_MONO || paletteInUse == PALETTE_GREY ? 1 : 0);
+	pickColour(colour, showExample, isForeground, kindOfPalette == PALETTE_MONO || kindOfPalette == PALETTE_GREY ? 1 : 0);
 }
 
 int far pickBackground(void)

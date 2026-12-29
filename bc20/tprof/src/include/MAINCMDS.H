@@ -4,7 +4,7 @@
 
 #include "WINDOWS.H"
 
-/* COMMANDS.H declares mainMenu, closeCurrentWindow() (ovr067_047D), doHotKey() (034A), takeHotKey() (0147), kindOfHotKey() (0117),
+/* COMMANDS.H declares menuBar, closeCurrentWindow() (ovr067_047D), doHotKey() (034A), takeHotKey() (0147), kindOfHotKey() (0117),
    moveFreely() (0099), toggleAnAreaAtThisLine() (033B), showACpu() (ovr066_087C) and the variable keyWaiting, which is hotKey there;
    GETINFO.H has showAbout() (ovr066_003E) */
 int far pascal addressOfThisWindow(window *w, address *to);	/* ovr067_0202: of what is selected in W: a CPU, Module, Routines, Areas or

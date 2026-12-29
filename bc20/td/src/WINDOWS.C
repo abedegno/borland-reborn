@@ -927,7 +927,7 @@ static void near pascal enterPane(register window *w)
 			w->entered = w->pane;
 			if (f)
 				f(w, PS_ENTER);
-			helpNumber = currentPane(w)->type.help;
+			helpId = currentPane(w)->type.help;
 		} else
 			hideCursor();
 	}

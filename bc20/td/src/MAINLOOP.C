@@ -30,7 +30,7 @@ static int near openMainMenu(void)
 	line.left = line.top = line.bottom = 0;
 	line.right = BAR_WIDTH;
 	tellPane(PS_LEAVE);
-	if ((command = pickItem(mainMenu, &line)) == 0)
+	if ((command = pickItem(menuBar, &line)) == 0)
 		result = 1;
 	else
 		result = runCommand(command);
@@ -51,9 +51,9 @@ static int near pascal menuUnder(register mouseEvent *e)
 
 	if (e->at.row == 0) {
 		width = BAR_WIDTH - 1;
-		at = gap = itemSpacing(mainMenu, width);
+		at = gap = itemSpacing(menuBar, width);
 		n = 0;
-		for (item = mainMenu->items; item->text; item++, n++) {
+		for (item = menuBar->items; item->text; item++, n++) {
 			length = strlen(item->text);
 			if (at - 1 <= e->at.column && e->at.column <= at + length)
 				return n + 1;
@@ -172,7 +172,7 @@ void far mainLoop(void)
 				doHotKey(0);
 		}
 		if (!frontWindow && !menuIsWanted()) {
-			helpNumber = HELP_NO_WINDOW;
+			helpId = HELP_NO_WINDOW;
 			hideCursor();
 			openBar = 1;
 			continue;
@@ -198,7 +198,7 @@ void far mainLoop(void)
 					setPointer(pointer = 0);
 				if (e->at.row == 0 && isPress(e)) {
 					if ((hit = menuUnder(e)) != 0 && (changed & ~ME_MOVED)) {
-						mainMenu->selected = hit - 1;
+						menuBar->selected = hit - 1;
 						openMainMenu();
 					} else
 						waitForRelease();
@@ -311,9 +311,9 @@ void far mainLoop(void)
 				}
 			}
 			if (!frontWindow || (frontWindow->flags & WF_ICON))
-				helpNumber = HELP_NO_WINDOW;
+				helpId = HELP_NO_WINDOW;
 			else
-				helpNumber = PANE(frontWindow)->type.help;
+				helpId = PANE(frontWindow)->type.help;
 		}
 		if (!frontWindow) {
 			hideCursor();
@@ -323,7 +323,7 @@ void far mainLoop(void)
 			continue;
 		}
 		current = frontWindow;
-		helpNumber = PANE(current)->type.help;
+		helpId = PANE(current)->type.help;
 		local = !(current->flags & WF_ICON) ? (menu *)PANE(current)->type.localMenu : 0;
 		if (moveFreely(key)) {
 			readKey();
@@ -392,27 +392,27 @@ void far pascal updateScreen(register int hide)
 
 int far pascal lookUpMenu(register int letter)
 {
-	return itemWithLetter(mainMenu, letter);
+	return itemWithLetter(menuBar, letter);
 }
 
 int far mainMenuNumber(void)
 {
-	return mainMenu->selected;
+	return menuBar->selected;
 }
 
 void far pascal chooseMenu(register int n)
 {
-	mainMenu->selected = n;
+	menuBar->selected = n;
 }
 
 int far nextMainMenu(void)
 {
-	return nextItem(mainMenu);
+	return nextItem(menuBar);
 }
 
 int far menuBefore(void)
 {
-	return previousItem(mainMenu);
+	return previousItem(menuBar);
 }
 
 /* the menu line, but only into the image of the screen */
@@ -436,9 +436,9 @@ void far drawKeyLine(void)
 	if (p) {
 		colour = C_MENU;
 		fillWords(p, CELL(colour, ' '), left);
-		gap = itemSpacing(mainMenu, left - 2);
+		gap = itemSpacing(menuBar, left - 2);
 		left -= gap;
-		item = mainMenu->items;
+		item = menuBar->items;
 		while (item->text) {
 			s = (unsigned char *)item->text;
 			length = strlen((char *)s);

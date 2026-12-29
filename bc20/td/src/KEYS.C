@@ -90,7 +90,7 @@ static int near pascal everywhereKey(register int key)
 		if ((key == K_F1 || key == K_ALT_F1 || key == K_SHIFT_F1) && !memoryMessageShows) {
 			takeKey();
 			if (key == K_SHIFT_F1)
-				helpNumber = HELP_INDEX;
+				helpId = HELP_INDEX;
 			showHelp(key == K_ALT_F1);
 			if (menuIsWanted())
 				key = K_MENU;

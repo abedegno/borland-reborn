@@ -38,6 +38,9 @@ void far setvect(int number, void interrupt (far *handler)());
 
 /* ---- the settings that TDINST changes in TD.EXE itself, 2D16h to 3236h of DGROUP; it finds them by the mark. CONFIG.H tells more.
    They are of this source, because diskErrors[] follows them at an odd address */
+#ifdef INSTALLER
+char tdwSettingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };	/* of TDW.EXE; TDINST -w puts it into settingsMark */
+#endif
 char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 3, 1, 0 };
 
 /* the general options */

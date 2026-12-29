@@ -158,13 +158,13 @@ extern window *numbers[9];		/* the windows that Alt-1 to Alt-9 go to */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* an icon becomes a window again */
 extern unsigned char tiled;			/* the Module window and the Watches window share the screen ... */
-extern window *tiledModule;		/* ... and this is the Module window */
+extern window *moduleWhenTiled;		/* ... and this is the Module window */
 extern char dragging;			/* DR_ */
 #define DR_NONE		0
 #define DR_KEYS		1
 #define DR_MOUSE	2
 extern window *dialogWindow;		/* the open dialog, or 0 */
-extern int helpNumber;			/* the help text for F1 */
+extern int helpId;			/* the help text for F1 */
 extern char rectanglesGiven;		/* windows open where they are told to, not where they were last */
 extern char windowsDrawn;		/* redrawAll() is at work */
 extern char staleStack;			/* the Stack window has to look at the stack again */

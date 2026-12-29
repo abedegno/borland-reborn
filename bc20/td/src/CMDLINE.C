@@ -24,7 +24,7 @@
 	-sm<n>		symbolMemory = n, in KB
 	-vg		saveGraphics
 	-vn		fewLines
-	-vp		savePalette							before the screen is looked at
+	-vp		mustSavePalette							before the screen is looked at
 	-w		windowsProgram
 	-y<n>		the size of the buffer for overlays in KB, 20 to 256: MAIN.C
 	-ye<n>		overlayPages = n, 16 KB each: MAIN.C */
@@ -63,7 +63,7 @@ unsigned _heaplen = 0x4000;
 unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
 #endif
-char savePalette = 0;			/* SCRNINIT.C reads it */
+char mustSavePalette = 0;			/* SCRNINIT.C reads it */
 char configurationRead;			/* 0: the main loop has to say that the file was not found (ovr103) */
 static int usageLength = 1;
 static char usage[] =
@@ -385,6 +385,6 @@ void far earlySwitch(char *option)
 		break;
 	case 'v':
 		if (*p == 'p')
-			savePalette++;
+			mustSavePalette++;
 	}
 }

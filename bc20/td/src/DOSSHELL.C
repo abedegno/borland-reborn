@@ -37,7 +37,7 @@ static char far *swappedMemory;		/* only its segment is ever set */
 static memoryBlock keptBlock;		/* the header of the program's block, which DOS changes */
 static char fileName[82];
 static unsigned fullSize;		/* paragraphs of the whole program */
-char inShell;
+char runningShell;
 
 /* gives DOS the program's memory, or as much of it as shellSwapSize says. 0 when the disk fails */
 static int near swapOut(void)
@@ -120,15 +120,15 @@ int far pascal runInShell(char *command, int showHint)
 	int result;
 	register int ok;
 
-	inShell = 1;
+	runningShell = 1;
 #ifndef PROFILER
 	if (isResident) {
-		showMessage(&errors[WHILE_RESIDENT]);	/* bug: inShell stays 1 */
+		showMessage(&errors[WHILE_RESIDENT]);	/* bug: runningShell stays 1 */
 		return 0;
 	}
 #endif
 	if (!swapOut()) {
-		inShell = 0;
+		runningShell = 0;
 		showMessage(&messages[SWAP_OUT_FAILED]);
 		return 0;
 	}
@@ -165,6 +165,6 @@ int far pascal runInShell(char *command, int showHint)
 		showMessage(&messages[SWAP_IN_FAILED]);
 		startAgain();
 	}
-	inShell = 0;
+	runningShell = 0;
 	return 1;
 }

@@ -63,7 +63,7 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
-		if (savePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
+		if (mustSavePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
 			colourBytes = sizeof(kept->ega);
 			coloursKept |= VA_EGA;
 		}
@@ -74,7 +74,7 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(VGA_LINES);
-		if (savePalette != 0 && ourScreen.colours != 0) {
+		if (mustSavePalette != 0 && ourScreen.colours != 0) {
 			colourBytes = sizeof(kept->vga);
 			coloursKept |= VA_VGA;
 		}

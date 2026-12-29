@@ -1,7 +1,6 @@
 # made by tools/rtlmods.py: the modules in seg001; "old" is the library that ../tdremote/tools/build.py makes
 # offset	size	module	equal in
 0000	1020	C0	old
-03FC	4	?	-
 0400	685	NEARHEAP	tdconvrt
 06AD	45	ATEXIT	old TC101 TC100
 06DA	45	CLOSE	old TC101 TC100 BC20
@@ -74,12 +73,12 @@
 21F1	44	STRNCPY	old TC101 TC100 BC20
 221D	1244	VPRINTER	old TC100
 26F9	73	WRITEA	old TC101 TC100 BC20
-2742	862	?	-
+2742	847	EXEC	none: ../td/src/EXEC.ASM
 2AA0	994	FARHEAP	old
 2E82	96	H_PADD	old TC101 TC100 BC20
 2EE2	31	H_SCOPY	old TC101 TC100 BC20
 2F01	33	N_PCMP	old TC101 TC100 BC20
-2F22	4	?	-
+2F22	4	REALCVT	old, inferred from the link: a jump through __RealCvtVector
 2F26	277	SETARGV	old TC101 TC100 BC20
 303B	88	SETENVP	old TC101 TC100 BC20
 3093	180	SPAWN	old TC101 TC100 BC20

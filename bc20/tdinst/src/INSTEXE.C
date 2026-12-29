@@ -24,7 +24,7 @@
 
 void *memchr(void *from, int c, unsigned n);
 
-extern char settingsMark[], macroKeys[];
+extern char macroKeys[];
 #define SOURCE_PATH_SIZE 83		/* with the two bytes behind it, which nothing uses */
 #define TEXT_SIZE	82
 #define MACRO_KEYS_READ	256		/* bug: a half of the 256 keys, and writeSettings() leaves them out (read) */
@@ -131,11 +131,11 @@ void far readSettings(void)
 		read(exeFile, searchDirectory, TEXT_SIZE);
 		read(exeFile, editor, TEXT_SIZE);
 		read(exeFile, macroKeys, MACRO_KEYS_READ);
-	} else if (paletteInUse == PALETTE_MONO)
+	} else if (kindOfPalette == PALETTE_MONO)
 		movmem(ownPalettes[PALETTE_MONO], workingPalette, sizeof(palette));
-	else if (paletteInUse == PALETTE_COLOUR)
+	else if (kindOfPalette == PALETTE_COLOUR)
 		movmem(ownPalettes[PALETTE_COLOUR], workingPalette, sizeof(palette));
-	else if (paletteInUse == PALETTE_GREY)
+	else if (kindOfPalette == PALETTE_GREY)
 		movmem(ownPalettes[PALETTE_GREY], workingPalette, sizeof(palette));
 }
 

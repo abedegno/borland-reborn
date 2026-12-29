@@ -32,7 +32,8 @@ To look at one screen of a program, for example of a TD.EXE that was just built:
 
 A new test is a function with `@test('PROGRAM')`. Three things to know:
 
-- A key that comes while the program loads or draws can get lost. `quiet()` waits until the screen stands still.
+- A key that comes while the program loads or draws can get lost. `quiet()` waits until the screen stands still,
+  and `type()` of a Lab looks whether the whole line is there before it presses Enter.
 - In active mode the profiler stops the program at each line with an area. A `while` that takes one line hits that stop in every
   round, and nearly all its time is then the profiler's own, which is left out. `TEST.C` waits in a loop inside one line.
 - With many windows open TPROF has "Not enough memory for selected operation". `alt-f3` closes one.

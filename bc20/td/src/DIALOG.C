@@ -1357,7 +1357,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 
 		i = &d->items[item];
 		setItemHint(i->line);
-		helpNumber = i->help;
+		helpId = i->help;
 		openHistory(d, i);
 		handler(d, item, DE_ENTERED, context, 0);
 		if (drawChanged(d, w, i, count))
@@ -1464,7 +1464,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 					if (itemAt(d, &at) == clicked) {
 						setInputString(d, item, 0, KEEP_TEXT);
 						i = &d->items[clicked];
-						helpNumber = i->help;
+						helpId = i->help;
 						previous = item;
 						item = clicked;
 						switch (i->kind) {

@@ -19,6 +19,7 @@ extern unsigned far interruptCode[];	/* seg001_02FA: a table of the start-up mod
 #define MOST_ROWS	25
 #define SPARE_CELLS	700
 
+#ifndef INSTALLER
 void far openHelpFile(void)
 {
 	register int n;
@@ -32,6 +33,7 @@ void far openHelpFile(void)
 	} else
 		helpLoaded = -1;
 }
+#endif
 
 void far startSavedAreas(void)
 {
@@ -41,10 +43,13 @@ void far startSavedAreas(void)
 		areaSize = 0x5000;
 	else
 		areaSize = 0x3000;
+#ifndef INSTALLER
 	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
 		blockSegment = emsSegment;
 		blockStart = 0;
-	} else if ((*(void far **)&blockAddress = farmalloc(areaSize)) == 0)
+	} else
+#endif
+	if ((*(void far **)&blockAddress = farmalloc(areaSize)) == 0)
 		fatal(noMemoryText);
 	limitOfBlock = blockStart;
 	areaInReserve = takeArea(SPARE_CELLS);

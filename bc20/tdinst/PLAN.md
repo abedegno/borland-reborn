@@ -1,5 +1,7 @@
 # Plan: TDINST.EXE and TFINST.EXE
 
+**Done**: all packages are equal and both files are byte-identical. [README.md](README.md) has the result; this is the plan as it was made, with corrections.
+
 | | TDINST.EXE | TFINST.EXE |
 |---|---|---|
 | File | 108,038 bytes | 105,822 bytes |
@@ -11,11 +13,11 @@
 
 - **Not overlaid**, no table of segments in the file, no debug information. `tools/plain.py` finds the segments from the
   relocations.
-- **Compiler**: the changed Turbo C++ 1.00 of `../td`, medium model. **Without `-Y`**: the functions have no `inc bp`, and a frame
+- **Compiler**: the changed Turbo C++ 1.00 of `../td`, medium model. `-y`, **without `-Y`**: the functions have no `inc bp`, and a frame
   only where they need one. `inportb` and `outportb` are calls, so `DOS.H` was the one of 1.00.
-- **Library**: the older one of TDSTRIP, with TDCONVRT's `NEARHEAP`. Not in any library: 862 bytes at 2742h (TDINST), which is where
-  TD.EXE's `EXEC.ASM` should be, and two gaps of 4 bytes.
-- **Linker**: not examined. The header has room for more relocations than there are (8,192 bytes), as the smaller programs have.
+- **Library**: the older one of TDSTRIP, with TDCONVRT's `NEARHEAP`. The 862 bytes at 2742h (TDINST) are
+  TD.EXE's `EXEC.ASM`, 847 bytes, and the alignment behind it; one gap of 4 bytes is alignment, the other the library's `REALCVT`.
+- **Linker**: TLINK 3.0. The header has room for more relocations than there are (8,192 bytes), as the smaller programs have.
 - The two programs have the same modules, in another order. Each module of one has its counterpart in the other.
 
 ## Packages

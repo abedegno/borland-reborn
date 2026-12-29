@@ -11,6 +11,11 @@ check:
 build:
 	$(PYTHON) tools/link.py
 
+# with padding everywhere, to be tried in an emulator (tools/pad.py says more)
+pad:
+	$(PYTHON) tools/pad.py
+	$(PYTHON) tools/pad.py --tprof
+
 setup:
 	$(PYTHON) tools/setup.py
 
@@ -26,4 +31,4 @@ tprof:
 	$(PYTHON) tools/datacheck.py --tprof
 	$(PYTHON) tools/link.py --tprof
 
-.PHONY: check build setup map tprof
+.PHONY: check build pad setup map tprof

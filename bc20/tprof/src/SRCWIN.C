@@ -46,7 +46,7 @@ typedef struct {
 
 #define READ_TEXT	(O_RDONLY | O_BINARY)
 #define TITLE_SIZE	81
-#define MARK_AREA	0x10		/* beginMark: the arrowhead */
+#define MARK_AREA	0x10		/* startMark: the arrowhead */
 
 /* numbers in errors[] and headings[] */
 #define NO_SOURCE	11		/* errors: "No source file for module %s" */
@@ -109,9 +109,9 @@ char stackAreas;			/* the areas that "Stack Trace" is for: FOR_ */
 #define FOR_ROUTINE	0
 #define FOR_MODULE	1
 #define FOR_ALL		2
-long unused6E26;			/* nothing uses it */
-char beginMark;
-window *tiledModule;
+long alsoUnused;			/* nothing uses it */
+char startMark;
+window *moduleWhenTiled;
 
 /* ---- loading the source, the pane, and choosing a module: ovr073 */
 #pragma codeseg SRCPANE_TEXT
@@ -237,7 +237,7 @@ void far pascal loadSource(register window *w, register sourcePlace *place, int 
 }
 
 /* besides the colour, it sets the arrow, as showView() begins at the line that it is on, and the marks that showView() and the
-   printing put before the line: beginMark, when an area begins there, and areaCharacter */
+   printing put before the line: startMark, when an area begins there, and areaCharacter */
 int far chooseLineColour(register window *w, int line)
 {
 	moduleData *d;
@@ -253,11 +253,11 @@ int far chooseLineColour(register window *w, int line)
 	areaCharacter = ' ';
 	if (programAt.segment == code.segment && programAt.offset == code.offset && found == 1)
 		d->view->arrowLine = line + 1;
-	beginMark = ' ';
+	startMark = ' ';
 	if (found > 0)
 		if ((a = findArea(&code)) != 0 && found == 1) {
 			markOfArea(a);
-			beginMark = MARK_AREA;
+			startMark = MARK_AREA;
 		}
 	return w->colours->sourceText | w->colours->background;
 }
@@ -443,7 +443,7 @@ int far pascal buildModuleWindow(int tile, register sourcePlace *at, place *size
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &sourceWindow)) != 0) {
 			if (&whole == wanted) {
-				tiledModule = w;
+				moduleWhenTiled = w;
 				tiled = 1;
 			}
 			if (at->line < 0)
@@ -637,12 +637,12 @@ void far pascal arrangeTwoProfile(register rectangle *screen)
 			frame.top = 1;
 			frame.bottom = at.row;
 			redraw = 1;
-			if (tiledModule && changeRectangle(tiledModule, &frame)) {
+			if (moduleWhenTiled && changeRectangle(moduleWhenTiled, &frame)) {
 				frame.top = at.row + 1;
 				frame.bottom = screen->bottom - 1;
 				changeRectangle(w, &frame);
 			}
-			if (old != tiledModule)
+			if (old != moduleWhenTiled)
 				bringToFront(old);
 		}
 	}

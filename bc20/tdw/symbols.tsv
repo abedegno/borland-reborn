@@ -135,7 +135,7 @@ _headerOfSymbols	DS:94B6	provisional
 _headings	002C:0DCA	provisional
 _helpBoxItems	DS:4FCD	provisional
 _helpDialog	DS:4FC1	provisional
-_helpNumber	DS:202C	provisional
+_helpId	DS:202C	provisional
 _helpTitle	DS:3680	provisional
 _hexText	DS:35CC	provisional
 _hideCursor	0015:0A56	provisional

@@ -224,7 +224,7 @@ menuItem barItems[] = {
 	{ "Help", 'H', OPEN(helpMenu), 35, 1, 0, MI_CLOSES, HT_MENU_HELP },
 	{ 0 }
 };
-menu *mainMenu = &barMenu;
+menu *menuBar = &barMenu;
 menu *windowMenu = &windowsMenu;
 
 hint mainKeys[] = {

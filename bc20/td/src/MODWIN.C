@@ -54,8 +54,8 @@ typedef struct {
 #define PICK_MODULE	23		/* "Pick a module" */
 #define PICK_FILE	24		/* "Pick a source file" */
 
-char dialogNew;				/* the dialog has just been opened */
-window *tiledModule;
+char freshDialog;				/* the dialog has just been opened */
+window *moduleWhenTiled;
 sourcePlace selectedPlace;		/* the word that wordAtCursor() has found, with the number of the file ... */
 int namePosition;			/* ... and its column; -1: this is not to be used any more */
 
@@ -235,7 +235,7 @@ int far pascal buildModuleWindow(int tile, register sourcePlace *at, place *size
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &moduleWindow)) != 0) {
 			if (&whole == wanted) {
-				tiledModule = w;
+				moduleWhenTiled = w;
 				tiled = 1;
 			}
 			if (at->line < 0)
@@ -451,19 +451,19 @@ void far pascal shrinkModuleLines(int lines)
 	rectangle frame;
 	register moduleData *d;
 
-	if (tiledModule) {
-		if (!(tiledModule->flags & WF_ZOOMED)) {
-			frame = tiledModule->frame;
-			d = tiledModule->data;
+	if (moduleWhenTiled) {
+		if (!(moduleWhenTiled->flags & WF_ZOOMED)) {
+			frame = moduleWhenTiled->frame;
+			d = moduleWhenTiled->data;
 			frame.bottom -= lines;
-			useRectangle(tiledModule, &frame);
-			if (insideHeight(tiledModule) <= d->view->row) {
+			useRectangle(moduleWhenTiled, &frame);
+			if (insideHeight(moduleWhenTiled) <= d->view->row) {
 				d->view->row -= lines;
 				d->view->top += lines;
 			}
-			showModule(tiledModule);
+			showModule(moduleWhenTiled);
 		} else
-			tiledModule->restored.bottom -= lines;
+			moduleWhenTiled->restored.bottom -= lines;
 	}
 }
 
@@ -485,9 +485,9 @@ void far pascal resizeWatches(register rectangle *screen)
 		frame.top = 1;
 		frame.bottom = at.row - 1;
 		redraw = 1;
-		if (tiledModule && changeRectangle(tiledModule, &frame))
+		if (moduleWhenTiled && changeRectangle(moduleWhenTiled, &frame))
 			moveRectangle(&w->frame, &at);
-		if (old != tiledModule)
+		if (old != moduleWhenTiled)
 			bringToFront(old);
 	}
 }
@@ -798,7 +798,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 		selectRadioButton(d, SYMBOLS_NO, 0);
 		selectRadioButton(d, STARTUP_NO, 0);
 		setInputString(d, DLL_NAME, noText, 0);
-		dialogNew = 1;
+		freshDialog = 1;
 		break;
 	}
 	case DE_KEY:
@@ -829,8 +829,8 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 	case DE_ENTERED: {
 		int n;
 
-		if (dialogNew) {
-			dialogNew = 0;
+		if (freshDialog) {
+			freshDialog = 0;
 			for (n = 1; windowsModules() >= n && moduleHandle(n) != symbolsModuleHandle; n++)
 				;
 			if (windowsModules() < n)

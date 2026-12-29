@@ -351,7 +351,7 @@ void far eraseAllWindows(void)
 		disposeWindow(frontWindow);
 	redraw = 1;
 	tiled = 0;
-	tiledModule = 0;
+	moduleWhenTiled = 0;
 }
 
 /* after a change of the screen's size: bring W into AREA */
@@ -437,9 +437,9 @@ int far logContents(register window *w)
 /* the size of W is changed by hand: the Module window and the Watches window no longer share the screen */
 void far pascal leaveTiling(register window *w)
 {
-	if (tiled && (w == tiledModule || w->kind == W_WATCHES)) {
+	if (tiled && (w == moduleWhenTiled || w->kind == W_WATCHES)) {
 		tiled = 0;
-		tiledModule = 0;
+		moduleWhenTiled = 0;
 	}
 }
 
@@ -465,7 +465,7 @@ int far moveOrResize(int size)
 	colourSets->background2 = w->colours->background;
 	if (w) {
 		old = w->frame;
-		help = helpNumber;
+		help = helpId;
 		if (w == frontWindow)
 			redrawOrShow();
 		if (w->flags & WF_ICON) {
@@ -524,7 +524,7 @@ int far moveOrResize(int size)
 			}
 		} while (done <= 0);
 		dragging = DR_NONE;
-		helpNumber = help;
+		helpId = help;
 		result = 1;
 		return 1;
 	}
