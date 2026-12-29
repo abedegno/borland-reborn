@@ -1,7 +1,7 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). This is a beginning: six of its programs rebuild byte for byte.
-Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). This is a beginning: seven of its programs rebuild byte for byte.
+Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`. `MAKE` changed too much for that and has its source in [make](make/).
 
     make check        builds what is done and compares it with Borland's files
 
@@ -15,10 +15,10 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `OBJXREF.COM` | 37,866 | 90% | **Complete**: byte-identical, from [../bc20/objxref](../bc20/objxref/) with `-DTC101`. Turbo C++ 1.00 has the same file |
 | `TLIB.EXE` | 35,668 | 60% | **Complete**: byte-identical, from [../bc20/tlib](../bc20/tlib/) with `-DTC101`; the version of Turbo C++ 1.00, too |
 | `TRIGRAPH.EXE` | 13,126 | 69% | **Complete**: byte-identical, from [../bc20/trigraph](../bc20/trigraph/) with `-DTC101` |
+| `MAKE.EXE` | 37,056 | 40% | **Complete**: byte-identical, from [make](make/), a source of its own (MAKE 3.0; Borland C++ 2.0 has 3.5). The version of Turbo C++ 1.00, too |
 | `CPP.EXE` | 114,900 | 59% | not begun |
 | `TLINK.EXE` | 53,510 | 43% | not begun |
 | `TCC.EXE` | 465,680 | 42% | not begun |
-| `MAKE.EXE` | 37,056 | 40% | not begun |
 | `TEMC.EXE` | 34,032 | 33% | not begun |
 | `PRJCNVT.EXE` | 20,458 | 23% | not begun |
 | `PRJ2MAK.EXE` | 40,308 | 14% | not begun |

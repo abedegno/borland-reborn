@@ -1,0 +1,26 @@
+[project]
+name = "Turbo C++ 1.01 MAKE.EXE (MAKE 3.0) source reconstruction"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build"
+queue = "queue"
+
+[binary]
+# The user's own copy, read-only, through the toolchain symlink. The MZ header is 0x200 bytes.
+exe = "toolchain/TC101/BIN/MAKE.EXE"
+dgroup_para = 0x07D7
+
+[toolchain]
+# MAKE 3.0 was compiled with Turbo C 2.01, compact model, and linked with Turbo C 2.0's library.
+profile = "borland-bc20"
+# the profile runs BCC; this program needs Turbo C 2.01
+c_command = "TCC -c {opts} -IC:\\ {file}"
+home = "toolchain/TC201"
+stage = ["toolchain/TC201/BIN", "toolchain/TC201/INCLUDE", "toolchain/BC20/BIN/TASM.EXE"]
+c_opts = "-mc -O -Z -d"
+asm_opts = "/ml"
+dos = "auto"
