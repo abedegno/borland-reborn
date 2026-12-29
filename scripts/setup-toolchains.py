@@ -157,6 +157,9 @@ def setup_bc20(path, work):
         unzip(find(disks, name), ide, IDE_FILES)
     for name in ('INSTALL.EXE', 'UNZIP.EXE', 'README.COM', 'TDH386.SYS'):
         shutil.copy(find(disks, name), ide / name)
+    # the graphics drivers and fonts, in a directory of their own as Borland's installer has them (bc20/bgi)
+    (bc / 'BGI').mkdir(exist_ok=True)
+    unzip(find(disks, 'BGI.ZIP'), bc / 'BGI', ['*.BGI', '*.CHR'])
     install_examples(disks, bc)
 
 
