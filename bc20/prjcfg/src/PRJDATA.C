@@ -1,7 +1,7 @@
 /* PRJDATA.C: what goes into a project file: the signature, the table of its sections, and
- * the settings that are not in OPTIONS.C. These are the environment's own settings (BC.EXE has
- * much of the same data), with the values of a new project; a setting named set_ and a number is that of the section of the number,
- * and nothing in PRJCFG shows what it is for. */
+ * the settings that are not in OPTVARS.C or LINKOPTS.C. These are the environment's own settings
+ * (BC.EXE has much of the same data), with the values of a new project. A setting named set_ and
+ * a number is that of the section of the number; what it is for is not known. */
 /* opts: -ml -d */
 #include <stdio.h>
 #include "PRJCFG.H"
@@ -38,23 +38,23 @@ int set_CF = -1;
 int set_D0 = -1;
 int set_D1 = -1;
 int notUsedB = 0x8000;
-int optOverlay = 0x8000;	/* -Y, -W: none */
-int linkOutput = 0x8000;	/* /o, /Twe, /Twd: none */
-int set_D7 = 1;
+int optOverlay = CODE_NONE;	/* -Y, -W */
+int linkOutput = OUT_NONE;	/* /o, /Twe, /Twd */
+int implibFrom = 1;
 int optSSDS = 0;		/* -Fs */
 char set_146[127] = "";
 
 /* the sections of SEC_OPTIONS */
-extern int set_C9, set_CA, set_CB, set_CC, set_CD, set_CE;
+extern int set_C9, set_CA, autoDepend, set_CC, debugInfo, useGraphics;
 extern char strIdLen[], strMaxErr[], strMaxWarn[], set_140[], set_144[], set_145[];
 
 SECTION settings[] = {
 	{ 0xC9, 2, &set_C9 },
 	{ 0xCA, 2, &set_CA },
-	{ 0xCB, 2, &set_CB },
+	{ SEC_AUTODEP, 2, &autoDepend },
 	{ 0xCC, 2, &set_CC },
-	{ 0xCD, 2, &set_CD },
-	{ 0xCE, 2, &set_CE },
+	{ SEC_DEBUGINFO, 2, &debugInfo },
+	{ SEC_GRAPHICS, 2, &useGraphics },
 	{ 0xCF, 2, &set_CF },
 	{ 0xD0, 2, &set_D0 },
 	{ 0xD1, 2, &set_D1 },
@@ -62,7 +62,7 @@ SECTION settings[] = {
 	{ 0xD3, 2, &set_D3 },
 	{ 0xD4, 2, &set_D4 },
 	{ 0xD6, 2, &set_D6 },
-	{ 0xD7, 2, &set_D7 },
+	{ SEC_IMPLIB, 2, &implibFrom },
 	{ SEC_LMAP, 1, &linkMap },
 	{ SEC_LINITSEG, 1, &linkInitSegs },
 	{ SEC_LNODEFLIB, 1, &linkNoDefLibs },
@@ -209,14 +209,14 @@ SECTION sections[] = {
 	{ SEC_END, 0, NULL }
 };
 
-int set_CB = 1;
+int autoDepend = 1;
 int set_C9 = 1;
 int optCPlus = 0;		/* -P */
 int notUsedC[4] = { 0, 1, 1, 2 };
 int set_CA = 0;
 int set_CC = 1;
-int set_CE = 1;
-int set_CD = 0;
+int useGraphics = 1;
+int debugInfo = 0;
 char strIdLen[4] = "32";
 char strMaxErr[5] = "25";
 char strMaxWarn[5] = "100";

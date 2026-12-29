@@ -8,7 +8,8 @@
 
 int bdos(int fn, unsigned dx);
 
-void vmsg(char *fmt, va_list ap)	/* formats fmt with ap and writes it a character at a time with DOS function 2 */
+/* formats fmt with ap and writes it a character at a time with DOS function 2 */
+void vmsg(char *fmt, va_list ap)
 {
 	unsigned long uval;
 	long val;

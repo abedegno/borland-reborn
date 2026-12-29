@@ -63,7 +63,7 @@ COMPOPTS compopts = {
 	0, 3, 1, 0,			/* opt285, virtuals, enumints, headers */
 	{ 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 	0, 0, 1,
-	0, 0, 0, 0, 32767
+	0, 0, 0, 0, DEF_THRESHOLD
 };
 
 /* the compiler's warnings. The table of options says which is which: most

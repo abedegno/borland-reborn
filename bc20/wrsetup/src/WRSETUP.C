@@ -7,12 +7,12 @@
 char baudWarning[] = "This baud rate may not work reliably on all systems.  "
     "Disabling clock interrupts may help.  Do you want to use this baud rate?";
 
-int port;
-char startDir[80];
-int stopClock;
+int port;                       /* 1 or 2 */
+char startDir[80];              /* where WREMOTE starts */
+int stopClock;                  /* no timer interrupts while the debugger works */
 HANDLE thisInstance;
-char quitWithTD;
-unsigned baudRate;
+char quitWithTD;                /* WREMOTE ends when Turbo Debugger does */
+unsigned baudRate;              /* the rate itself, or BAUD_38400 or BAUD_115000 */
 
 BOOL registerClass(HANDLE);
 BOOL createWindow(HANDLE, int);
@@ -36,6 +36,7 @@ void saveSettings(void)
     WritePrivateProfileString("WRemote", "Directory", startDir, "wremote.ini");
 }
 
+/* reads the settings from WREMOTE.INI after the window is on the screen, and writes them when it is closed */
 int PASCAL WinMain(HANDLE hInstance, HANDLE hPrevious, LPSTR commandLine, int show)
 {
     MSG msg;
@@ -58,6 +59,7 @@ int PASCAL WinMain(HANDLE hInstance, HANDLE hPrevious, LPSTR commandLine, int sh
     return msg.wParam;
 }
 
+/* the class of the main window */
 BOOL registerClass(HANDLE hInstance)
 {
     WNDCLASS wc;
@@ -75,6 +77,7 @@ BOOL registerClass(HANDLE hInstance)
     return RegisterClass(&wc);
 }
 
+/* the main window, which has only a menu */
 BOOL createWindow(HANDLE hInstance, int show)
 {
     HWND window;
@@ -88,6 +91,7 @@ BOOL createWindow(HANDLE hInstance, int show)
     return TRUE;
 }
 
+/* the main window: the commands of the menu */
 long FAR PASCAL MainWndProc(HWND window, unsigned message, WORD wParam, LONG lParam)
 {
     char notHandled = FALSE;
@@ -125,6 +129,7 @@ long FAR PASCAL MainWndProc(HWND window, unsigned message, WORD wParam, LONG lPa
         return 0L;
 }
 
+/* the box with the version */
 BOOL FAR PASCAL About(HWND dialog, unsigned message, WORD wParam, LONG lParam)
 {
     switch (message) {
@@ -139,6 +144,7 @@ BOOL FAR PASCAL About(HWND dialog, unsigned message, WORD wParam, LONG lParam)
     return FALSE;
 }
 
+/* the settings. The new ones are kept apart until OK */
 BOOL FAR PASCAL SettingsDlgProc(HWND dialog, unsigned message, WORD wParam, LONG lParam)
 {
     static int newPort, newBaud, newQuit, newClock;

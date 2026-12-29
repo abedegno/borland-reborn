@@ -157,7 +157,8 @@ extern int lineno;
 extern int errcount;
 
 /* buffers and lists (MACRO.C, MAIN.C) */
-extern char expbuf[];			/* a line as expanded */
+#define MAXLINE		0x800
+extern char expbuf[];			/* a line as expanded; also CONFIG.C's file buffer */
 extern char macname[];			/* a macro's or a file's name */
 extern char *outptr;			/* where put() writes in expbuf */
 extern int maxname;			/* the significant length of a macro's name */

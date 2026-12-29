@@ -11,6 +11,10 @@
 #include <limits.h>
 #include "MAKE.H"
 
+#define MAXPATHLINE	0x50		/* of the path that -W asks for */
+#define DOS_INT		0x21
+#define DOS_GETLINE	0x0A
+
 /* config.c: the command line options, and -W, which writes the yes/no options into
  * MAKE.EXE itself. The original's name: its assertion says "config.c", line 554. The
  * options from autodep on sit right after the signature in MAKE.EXE's data, so -W finds the
@@ -82,7 +86,8 @@ char *pascal getoptions(register int argc, char **argv)
 	return *argv;
 }
 
-int optcmp(const void *key, const void *entry)	/* compares an option letter with an opttab entry for bsearch(): only the first character counts */
+/* compares an option letter with an opttab entry for bsearch(): only the first character counts */
+int optcmp(const void *key, const void *entry)
 {
 	if (*(char *)key < *(char *)entry)
 		return -1;
@@ -91,7 +96,9 @@ int optcmp(const void *key, const void *entry)	/* compares an option letter with
 	return 0;
 }
 
-void pascal setoption(char *opt, char *next, int *skip)	/* one -option: a flag (with - after it turns it off), a string option (-D -I -U -f, through strarg()) or -W */
+/* one -option: a flag (with - after it turns it off), a string option (-D -I -U -f, through strarg())
+ * or -W */
+void pascal setoption(char *opt, char *next, int *skip)
 {
 	struct option *o;
 
@@ -137,8 +144,8 @@ int pascal findsig(register int fd, char *sig)
 	len = strlen(sig) + 1;
 	for (;;) {
 		i = 0;
-		memset(expbuf, 0, 0x800);
-		if ((bytesread = read(fd, expbuf, 0x800)) == 1)
+		memset(expbuf, 0, MAXLINE);
+		if ((bytesread = read(fd, expbuf, MAXLINE)) == 1)
 			return -1;
 #line 554			/* the original's line, which the assertion message names */
 		assert(bytesread < UINT_MAX);
@@ -163,7 +170,7 @@ int pascal findsig(register int fd, char *sig)
 int getkey(void)
 {
 	_AH = 1;
-	geninterrupt(0x21);
+	geninterrupt(DOS_INT);
 	return _AL;
 }
 
@@ -174,8 +181,8 @@ char *pascal getline(char *line, int max)
 	_ES = _DS;
 	_DS = FP_SEG(line);
 	_DX = FP_OFF(line);
-	_AH = 0x0A;
-	geninterrupt(0x21);
+	_AH = DOS_GETLINE;
+	geninterrupt(DOS_INT);
 	_DS = _ES;
 	max = line[1];
 	memmove(line, line + 2, max);
@@ -200,8 +207,8 @@ void writeopts(void)
 	msg("\nWrite options to %s? ( Y/N ) [N]:", path);
 	if ((c = getkey()) != 'Y' && c != 'y') {
 		msg("\nEnter full path of MAKE.EXE to modify: ");
-		path = alloc(0x53);
-		getline(path, 0x50);
+		path = alloc(MAXPATHLINE + 3);
+		getline(path, MAXPATHLINE);
 		msg("\n");
 		if (*path == 0)
 			exit(2);

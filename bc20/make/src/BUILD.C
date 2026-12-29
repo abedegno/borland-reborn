@@ -17,11 +17,20 @@
 
 #include "MAKE.H"
 
+#define MAXARGS		127		/* characters of arguments that DOS passes to a program */
+#define ANYCODE		0x7FFF		/* a cutoff that no exit code is above: errors do not count */
+
+/* object records, for depcheck() */
+#define MAXREC		128		/* bytes of a record that are kept */
+#define THEADR		0x80
+#define COMENT		0x88
+#define DEPENDENCY	0xE9		/* the class of a COMENT with a source file and its date */
+
 void _exit(int status);
 
 /* a { } batch: commands that share the text around their braces run as one command, with
  * the parts between the braces gathered at batchend */
-char batchbuf[128] = "";
+char batchbuf[MAXARGS + 1] = "";
 char *batchend = NULL;
 char *lbrace = NULL;
 char *rbrace = NULL;
@@ -187,12 +196,12 @@ int pascal runcmd(char *cmd, int *cutoff)
 				p++;
 			}
 		else
-			*cutoff = 0x7FFF;
+			*cutoff = ANYCODE;
 		for (; *p == ' '; p++)
 			;
 	}
 	if (ignore)
-		*cutoff = 0x7FFF;
+		*cutoff = ANYCODE;
 	if (*p == '@') {
 		p++;
 		quiet = 1;
@@ -208,7 +217,7 @@ int pascal runcmd(char *cmd, int *cutoff)
 	if (!quiet)
 		msg("\t%s\r\n", cmd);
 	*end = 0;
-	if (strlen(p) > 127)
+	if (strlen(p) > MAXARGS)
 		fatal(toolongmsg);
 	return execute(name, p);
 }
@@ -232,7 +241,7 @@ int pascal batch(char *cmd, int *cutoff)
 	}
 	*lbrace++ = 0;
 	*rbrace++ = 0;
-	if (strlen(lbrace) + strlen(batchbuf) + 1 > 128) {
+	if (strlen(lbrace) + strlen(batchbuf) + 1 > MAXARGS + 1) {
 		rc = runcmd(batchbuf, cutoff);
 		batchbuf[0] = 0;
 		batchend = NULL;
@@ -316,7 +325,8 @@ char *pascal srcname(struct file *f, char *path, struct ext *e)
 	return macname;
 }
 
-unsigned long pascal tryrule(struct file *f, char *path, struct ext *e)	/* makes the source of f for the rule from extension e: its date, 0 when it cannot be had */
+/* makes the source of f for the rule from extension e: its date, 0 when it cannot be had */
+unsigned long pascal tryrule(struct file *f, char *path, struct ext *e)
 {
 	return update(definefile(strsave(srcname(f, path, e)), ""), 1);
 }
@@ -327,7 +337,7 @@ unsigned long pascal depcheck(char *name)
 {
 	int type;
 	unsigned long t;
-	unsigned char rec[128];
+	unsigned char rec[MAXREC];
 	char fname[80];
 	int state;
 	register int fd;
@@ -337,10 +347,10 @@ unsigned long pascal depcheck(char *name)
 	if (fd < 0)
 		return 0;
 	type = readrec(fd, rec);
-	if (type != 0x80)
+	if (type != THEADR)
 		goto done;
-	while ((type = readrec(fd, rec)) == 0x88 || state == 1) {
-		if (type == 0x88 && rec[4] == 0xE9) {
+	while ((type = readrec(fd, rec)) == COMENT || state == 1) {
+		if (type == COMENT && rec[4] == DEPENDENCY) {
 			if (rec[1] == 3) {
 				if (state != -1)
 					break;
@@ -371,10 +381,10 @@ int pascal readrec(register int fd, unsigned char *rec)
 	if (_read(fd, rec, 3) != 3)
 		return 0;
 	len = *(int *)(rec + 1);
-	if (len > 125) {
-		if (_read(fd, rec + 3, 125) != 125)
+	if (len > MAXREC - 3) {
+		if (_read(fd, rec + 3, MAXREC - 3) != MAXREC - 3)
 			return 0;
-		if (lseek(fd, (long)(len - 125), SEEK_CUR) < 0)
+		if (lseek(fd, (long)(len - (MAXREC - 3)), SEEK_CUR) < 0)
 			return 0;
 		(void)1;	/* match: keeps the jump past the else */
 	} else if (_read(fd, rec + 3, len) != len)
@@ -437,7 +447,8 @@ void pascal checkcirc(struct file *f)
 	}
 }
 
-unsigned long pascal make(struct file *f, int depth)	/* makes f: checks for cycles, brings it up to date and runs what is left of a { } batch */
+/* makes f: checks for cycles, brings it up to date and runs what is left of a { } batch */
+unsigned long pascal make(struct file *f, int depth)
 {
 	int cutoff;
 	unsigned long t;

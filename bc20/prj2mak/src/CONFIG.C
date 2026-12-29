@@ -13,6 +13,7 @@ char auto_depend = 1;		/* the project checks the dependencies of objects */
 char text[256];			/* what switch_text() returns */
 char value[256];
 
+/* for qsort() and bsearch(), by the number of the option */
 static int cmp_option(const void *a, const void *b)
 {
 	const OPTION *x = a, *y = b;
@@ -38,7 +39,7 @@ OPTNODE *read_options(FILE *fp)
 	linkopts.other1 = 3;
 	linkopts.pack = 1;
 	linkopts.packsize = 0x2000;
-	linkopts.align = 0x200;
+	linkopts.align = DEF_ALIGN;
 	buf = xmalloc(bufsize);
 	while (options[++n].id != END_ID)
 		;
@@ -52,7 +53,7 @@ OPTNODE *read_options(FILE *fp)
 				bufsize = sect.size;
 			}
 			fread(buf, 1, sect.size, fp);
-			if (opt->id >= 300 && opt->id < 400)
+			if (opt->id >= OPT_TEXTS && opt->id < OPT_TEXTS_END)
 				differs = strcmp(buf, opt->data);
 			else
 				differs = memcmp(buf, opt->data, opt->size);
@@ -115,11 +116,12 @@ char *linker_switches(OPTNODE *list)
 	if (list != NULL) {
 		node = list;
 		while (node) {
-			if (node->opt->id >= 241 && node->opt->id < 251 || node->opt->id == 205 ||
-			    node->opt->id == 1200) {
+			if (node->opt->id >= OPT_LINKER && node->opt->id < OPT_COMPILER ||
+			    node->opt->id == OPT_DEBUGINFO ||
+			    node->opt->id == OPT_SEGALIGN) {
 				s = switch_text(node->opt->id, node->opt->data);
 				if (s) {
-					if (node->opt->id == 250) {
+					if (node->opt->id == OPT_PACKSIZE) {
 						if (strstr(buf, "/P-") == NULL) {
 							strcat(buf, "/P=");
 							strcat(buf, s);
@@ -134,6 +136,7 @@ char *linker_switches(OPTNODE *list)
 	return buf;
 }
 
+/* the same for the table of switches */
 static int cmp_switch(const void *a, const void *b)
 {
 	const SWITCH *x = a, *y = b;
@@ -197,12 +200,12 @@ void write_config(FILE *out, OPTNODE *list, char *cfgname, char *makname)
 	if (fputs(head_config, out) == EOF)
 		error(msg_diskfull);
 	while (node) {
-		if (node->opt->id == 281)
+		if (node->opt->id == OPT_SSDS)
 			/* for what it sets: a "!" after -m. bug: -Fs itself is never
 			 * written, and write_response(), which would link C0F?.OBJ, has
 			 * run already. */
 			s = switch_text(node->opt->id, node->opt->data);
-		else if (node->opt->id == 203)
+		else if (node->opt->id == OPT_AUTODEPEND)
 			auto_depend = *(char *)node->opt->data;
 		node = node->next;
 	}
@@ -211,21 +214,22 @@ void write_config(FILE *out, OPTNODE *list, char *cfgname, char *makname)
 	node = list;
 	while (node) {
 		/* the linker's options are not for this file, nor the warnings after -w- */
-		if ((node->opt->id < 241 || node->opt->id >= 251) && node->opt->id != 205 &&
-		    node->opt->id != 1200 &&
-		    (node->opt->id >= 600 && node->opt->id < 700 && !compopts.warn) != 1) {
+		if ((node->opt->id < OPT_LINKER || node->opt->id >= OPT_COMPILER) &&
+		    node->opt->id != OPT_DEBUGINFO &&
+		    node->opt->id != OPT_SEGALIGN &&
+		    (node->opt->id >= OPT_WARNINGS && node->opt->id < OPT_WARNINGS_END && !compopts.warn) != 1) {
 			s = switch_text(node->opt->id, node->opt->data);
-			if (s && *s && node->opt->id != 281)
+			if (s && *s && node->opt->id != OPT_SSDS)
 				fprintf(out, "%s\n", s);
 		}
 		node = node->next;
 	}
 	if (far_data) {
-		s = switch_text(294, &compopts.threshold);
+		s = switch_text(OPT_THRESHOLD, &compopts.threshold);
 		fprintf(out, "%s\n", s);
 	}
 	if (cpp_always) {
-		s = switch_text(323, defext);
+		s = switch_text(OPT_DEFEXT, defext);
 		if (s && *s)
 			fprintf(out, "%s\n", s);
 	}

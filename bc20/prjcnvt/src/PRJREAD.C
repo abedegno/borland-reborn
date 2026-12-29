@@ -10,6 +10,8 @@
 #include "PRJFILE.H"
 #include "PRJCNVT.H"
 
+#define CTRL_Z	0x1A		/* the end of a text file */
+
 /* The options, as the IDE keeps them. bug: they are not set to the IDE's defaults: an option that
  * the configuration file does not have is written as 0 or as an empty string. The meanings are
  * those PRJ2MAK gives the same options when it writes them as switches; the names other317,
@@ -364,7 +366,7 @@ static int get_char(FILE *fp)
 
 	c = getc(fp);
 	if (((c < ' ' || c > '~') && !isspace(c) && c != '\r') != 0) {	/* match: the != 0 */
-		if (c == 0x1A || c == EOF)
+		if (c == CTRL_Z || c == EOF)
 			return EOF;
 		else
 			error(msg_badprj);

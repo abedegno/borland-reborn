@@ -14,7 +14,8 @@ int lineno = 0;
 long reserved = 0;		/* never used */
 int errcount = 0;
 
-void fatal(char *fmt, ...)	/* prints "Fatal" with the file and line, then the message, and ends MAKE with exit code 1 */
+/* prints "Fatal" with the file and line, then the message, and ends MAKE with exit code 1 */
+void fatal(char *fmt, ...)
 {
 	va_list ap;
 
@@ -30,7 +31,8 @@ void fatal(char *fmt, ...)	/* prints "Fatal" with the file and line, then the me
 	_exit(1);
 }
 
-void error(char *fmt, ...)	/* prints "Error" with the file and line, then the message, and counts it in errcount */
+/* prints "Error" with the file and line, then the message, and counts it in errcount */
+void error(char *fmt, ...)
 {
 	va_list ap;
 

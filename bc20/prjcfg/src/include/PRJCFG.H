@@ -19,6 +19,30 @@ typedef struct {
 #define K_NUMBER	2	/* a number after the option */
 #define K_FUNC		3	/* convert knows */
 
+/* values of the setting of -Y and -W */
+#define CODE_NONE	0x8000	/* in a new project */
+#define CODE_OVERLAY	1	/* -Y */
+#define CODE_WINDOWS	0x100	/* -W */
+#define CODE_EXPORT	0x200	/* -WE */
+#define CODE_SMART	0x400	/* -WS */
+#define CODE_DLL	0x800	/* -WD */
+#define CODE_DLLEXPORT	0x4000	/* -WDE */
+
+/* values of the setting of -Fs: does SS equal DS? */
+#define SSDS_MODEL	0	/* as the memory model has it */
+#define SSDS_NEVER	1	/* a model with a '!' */
+#define SSDS_ALWAYS	0x100	/* -Fs */
+
+/* what the linker makes */
+#define OUT_NONE	0x8000	/* nothing was chosen: a DOS program */
+#define OUT_OVERLAID	1	/* /o */
+#define OUT_WINDOWS	0x700	/* /Twe */
+#define OUT_DLL		0x4800	/* /Twd */
+
+/* the defaults, for which no option is written */
+#define DEFAULT_ALIGN	512	/* of a Windows program's segments */
+#define DEFAULT_THRESH	32767	/* the size from which -Ff makes data far */
+
 /* PRJCFG.C */
 extern char *cfgPath, *prjPath;
 extern FILE *cfgStream, *prjStream;

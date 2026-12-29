@@ -13,7 +13,7 @@
 #include "PRJCFG.H"
 
 static int bang = 0;		/* the model is one for a DLL, written with a '!' */
-static int ssds = 0;		/* the setting of -Fs: 0, 1 for a DLL's model, 256 for -Fs */
+static int ssds = 0;		/* the setting of -Fs: SSDS_... */
 static int farData = 0;		/* -Ff was seen, so that its size is wanted */
 static int cPlus = 0;		/* -P was seen */
 
@@ -86,17 +86,17 @@ char *cvtLinkMap(char *arg)
 	}
 }
 
-/* what the linker makes: 1 with overlays, 700h a Windows program, 4800h a DLL */
+/* what the linker makes */
 char *cvtLinkOutput(char *arg)
 {
 	switch (*(int *)arg) {
-	case (int)0x8000:
+	case (int)OUT_NONE:
 		return "";
-	case 1:
+	case OUT_OVERLAID:
 		return "/o";
-	case 0x700:
+	case OUT_WINDOWS:
 		return "/Twe";
-	case 0x4800:
+	case OUT_DLL:
 		return "/Twd";
 	default:
 		return "";
@@ -160,12 +160,12 @@ char *cvtLinkAlign(char *arg)
 
 	if (fromProject == 1) {
 		text[0] = 0;
-		if (*(int *)p != 512)
+		if (*(int *)p != DEFAULT_ALIGN)
 			sprintf(text, "/A=%u", *(int *)p);
 		return text;
 	} else if (fromProject == 0) {
 		if (q[2] == 0)
-			align = 512;
+			align = DEFAULT_ALIGN;
 		else
 			align = atoi(q + 3);
 		return (char *)&align;
@@ -186,7 +186,7 @@ char *cvtThresh(char *arg)
 		if (farData == 0)
 			return "";
 		else {
-			if (*(int *)p != 32767)
+			if (*(int *)p != DEFAULT_THRESH)
 				sprintf(text, "-Ff=%u", *(int *)p);
 			else
 				strcpy(text, "-Ff");
@@ -209,21 +209,21 @@ char *cvtSSDS(char *arg)
 
 	if (fromProject == 1) {
 		switch (*(int *)p) {
-		case 0:
-			ssds = 0;
+		case SSDS_MODEL:
+			ssds = SSDS_MODEL;
 			bang = 0;
 			return "";
-		case 1:
-			ssds = 0x100;
+		case SSDS_NEVER:
+			ssds = SSDS_ALWAYS;
 			bang = 1;
 			return "";
-		case 0x100:
-			ssds = 0x100;
+		case SSDS_ALWAYS:
+			ssds = SSDS_ALWAYS;
 			bang = 0;
 			strcpy(text, "-Fs");
 			return text;
 		default:
-			ssds = 0;
+			ssds = SSDS_MODEL;
 			return "";
 		}
 	} else {
@@ -231,8 +231,8 @@ char *cvtSSDS(char *arg)
 		switch (*q) {
 		case '-':
 			break;
-		case 0:
-			ssds = 0x100;
+		case SSDS_MODEL:
+			ssds = SSDS_ALWAYS;
 			break;
 		}
 		return (char *)&ssds;
@@ -465,15 +465,15 @@ char *cvtCppExt(char *arg)
 	return "";
 }
 
-/* -Y, overlays, and the Windows options, which share a setting. PRJDATA.C has its value in
- * a new project, 8000h, for none of these.
+/* -Y, overlays, and the Windows options, which share a setting. In a new project it is
+ * CODE_NONE.
  * bug: reading, the case for -W alone is '0' and not 0, so "-W" gives 0, and "-W0" what -W
  * should. */
 char *cvtOverlay(char *arg)
 {
 	char *p = arg;
 	int *v = (int *)arg;
-	int values[] = { 0, 1, 0x100, 0x200, 0x400, 0x800, 0x4000 };
+	int values[] = { 0, CODE_OVERLAY, CODE_WINDOWS, CODE_EXPORT, CODE_SMART, CODE_DLL, CODE_DLLEXPORT };
 	static int value;
 
 	if (fromProject == 0) {
@@ -546,17 +546,17 @@ char *cvtOverlay(char *arg)
 			value = values[0];
 		return (char *)&value;
 	} else {
-		if (*v == 1)
+		if (*v == CODE_OVERLAY)
 			return "-Y";
-		else if (*v & 0x100)
+		else if (*v & CODE_WINDOWS)
 			return "-W";
-		else if (*v & 0x200)
+		else if (*v & CODE_EXPORT)
 			return "-WE";
-		else if (*v & 0x400)
+		else if (*v & CODE_SMART)
 			return "-WS";
-		else if (*v & 0x800)
+		else if (*v & CODE_DLL)
 			return "-WD";
-		else if (*v & 0x4000)
+		else if (*v & CODE_DLLEXPORT)
 			return "-WDE";
 		else
 			return "";
@@ -583,23 +583,23 @@ char *cvtModel(char *arg)
 		switch (arg[2]) {
 		case 't':
 			if (arg[3] == '!') {
-				ssds = 1;
+				ssds = SSDS_NEVER;
 				dllModel = 1;
-				optSSDS = 1;
+				optSSDS = SSDS_NEVER;
 			}
 			return &values[0];
 		case 's':
 			if (arg[3] == '!') {
-				ssds = 1;
+				ssds = SSDS_NEVER;
 				dllModel = 1;
-				optSSDS = 1;
+				optSSDS = SSDS_NEVER;
 			}
 			return &values[1];
 		case 'm':
 			if (arg[3] == '!') {
-				ssds = 1;
+				ssds = SSDS_NEVER;
 				dllModel = 1;
-				optSSDS = 1;
+				optSSDS = SSDS_NEVER;
 			}
 			return &values[2];
 		case 'c':

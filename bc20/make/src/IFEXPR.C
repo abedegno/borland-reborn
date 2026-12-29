@@ -139,7 +139,8 @@ long term(void)	/* a unary -, ! or ~, a ( ) group, or a number, from the current
 	return x;
 }
 
-long pascal expr(register int prec)	/* an expression of operators that bind at least as tight as prec, by precedence climbing */
+/* an expression of operators that bind at least as tight as prec, by precedence climbing */
+long pascal expr(register int prec)
 {
 	long x;
 	long y;
@@ -367,7 +368,9 @@ int symbol(void)	/* a name: skipped, and read as the number 0 */
 	return T_NUM;
 }
 
-int number(void)	/* a decimal, octal (0...) or hex (0x...) number with an optional l, into numval: it lowers hex digits in place */
+/* a decimal, octal (0...) or hex (0x...) number with an optional l, into numval: it lowers hex digits
+ * in place */
+int number(void)
 {
 	int c;
 	char *start;
@@ -415,7 +418,9 @@ int number(void)	/* a decimal, octal (0...) or hex (0x...) number with an option
 
 int pascal escchar(int quote);
 
-int charconst(void)	/* a character constant of one or two characters, into numval: it stops only at the closing quote, not at the end of the line */
+/* a character constant of one or two characters, into numval: it stops only at the closing quote, not
+ * at the end of the line */
+int charconst(void)
 {
 	int c;
 	int val;
@@ -434,7 +439,8 @@ int charconst(void)	/* a character constant of one or two characters, into numva
 	return T_NUM;
 }
 
-int pascal escchar(int quote)	/* the next character of a constant, with \t \n \b \r \f and octal escapes: -1 at the quote */
+/* the next character of a constant, with \t \n \b \r \f and octal escapes: -1 at the quote */
+int pascal escchar(int quote)
 {
 	register int c;
 	register int v;

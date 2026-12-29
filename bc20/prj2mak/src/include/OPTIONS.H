@@ -15,6 +15,30 @@
 #define EXE_DLL		0x4800		/* /Twd */
 #define EXE_ANYWIN	0x4F00		/* the bits of the last two */
 
+/* ss_ds: does SS equal DS? */
+#define SSDS_MODEL	0		/* as the memory model has it */
+#define SSDS_NEVER	1		/* a model with a "!" */
+#define SSDS_ALWAYS	0x100		/* -Fs */
+
+/* the defaults, for which no switch is written */
+#define DEF_ALIGN	512
+#define DEF_THRESHOLD	32767
+
+/* The numbers of the options that the code asks for by number. OPTTABLE.C has all. */
+#define OPT_AUTODEPEND	203
+#define OPT_DEBUGINFO	205		/* /v, for the linker */
+#define OPT_LINKER	241		/* the linker's options: from here */
+#define OPT_PACKSIZE	250
+#define OPT_COMPILER	251		/* to before this */
+#define OPT_SEGALIGN	1200		/* and this one */
+#define OPT_SSDS	281
+#define OPT_THRESHOLD	294
+#define OPT_TEXTS	300		/* the options that are strings: from here */
+#define OPT_TEXTS_END	400
+#define OPT_DEFEXT	323
+#define OPT_WARNINGS	600		/* the compiler's warnings: from here */
+#define OPT_WARNINGS_END 700
+
 /* implib: how the import library of a DLL is made */
 #define IMPLIB_EXE	1		/* from the DLL */
 #define IMPLIB_DEF	2		/* from the .DEF file */

@@ -57,7 +57,7 @@ char optFarVT = 0;		/* -Vf */
 char optComdef = 0;		/* -Fc */
 char notUsed5 = 0;
 char optFarData = 0;		/* -Ff */
-int optThresh = 32767;		/* the size in -Ff=size */
+int optThresh = DEFAULT_THRESH;		/* the size in -Ff=size */
 
 WARNING warnings[WARNINGS] = {
 	{ { 0, 0, 0 }, 1 }, { { 0, 0, 0 }, 0 }, { { 0, 0, 0 }, 1 }, { { 0, 0, 0 }, 1 }, { { 0, 0, 0 }, 1 },	/* W_ATT to W_SCP */

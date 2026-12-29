@@ -9,7 +9,7 @@ int unused_code = 0x8000;
 int codegen = 0x8000;			/* CODE_... */
 int exetype = EXE_PLAIN;
 int implib = IMPLIB_EXE;
-int ss_ds = 0;				/* SS equals DS: 0 by the memory model, 1 never, 0x100 always */
+int ss_ds = 0;				/* SSDS_... */
 char opt_text326[127] = "";
 
 /* read_options() sorts it. The comments are the switches; options without one are read, but not

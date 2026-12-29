@@ -12,17 +12,26 @@
 #include <stdio.h>
 #include "MAKE.H"
 
-void pascal unredirect(int saved, register int fd)	/* puts back the PSP entry redirect() saved for fd, closing the file in its place */
+#define FILETAB		0x18		/* in the PSP: a byte for each handle */
+#define CLOSED		0xFF		/* such a byte when the handle is free */
+#define DOS_INT		0x21
+#define DOS_ALLOC	0x48
+#define DOS_EXITCODE	0x4D
+
+/* puts back the PSP entry redirect() saved for fd, closing the file in its place */
+void pascal unredirect(int saved, register int fd)
 {
 	if (saved >= 0) {
 		_close(fd);
 		_ES = _psp;
-		_BX = fd + 0x18;
+		_BX = fd + FILETAB;
 		*(char _es *)_BX = saved;
 	}
 }
 
-int pascal redirect(char *name, int fd, register int mode)	/* opens name as handle fd (0 or 1) for < or >: the old PSP entry, -1 when there is no name, -2 when it cannot be opened */
+/* opens name as handle fd (0 or 1) for < or >: the old PSP entry, -1 when there is no name, -2 when it
+ * cannot be opened */
+int pascal redirect(char *name, int fd, register int mode)
 {
 	int newfd;
 	int perm;
@@ -33,9 +42,9 @@ int pascal redirect(char *name, int fd, register int mode)	/* opens name as hand
 	if (name == NULL || *name == 0)
 		return saved;
 	_ES = _psp;
-	_BX = fd + 0x18;
+	_BX = fd + FILETAB;
 	saved = *(unsigned char _es *)_BX;
-	*(unsigned char _es *)_BX = 0xFF;
+	*(unsigned char _es *)_BX = CLOSED;
 	newfd = open(name, mode, perm);
 	if (newfd == -1) {
 		if (mode == O_RDONLY)
@@ -56,20 +65,21 @@ int pascal redirect(char *name, int fd, register int mode)	/* opens name as hand
 /* the exit code of the last child process (DOS function 4Dh) */
 int getrc(void)
 {
-	_AH = 0x4D;
-	geninterrupt(0x21);
+	_AH = DOS_EXITCODE;
+	geninterrupt(DOS_INT);
 }				/* returns AX, as the original does */
 
 /* the largest free block of memory in bytes (DOS function 48h); never called */
 long maxmem(void)
 {
-	_AH = 0x48;
+	_AH = DOS_ALLOC;
 	_BX = 0xFFFF;
-	geninterrupt(0x21);
+	geninterrupt(DOS_INT);
 	return (unsigned long)_BX << 4;
 }
 
-int pascal swapspawn(char *prog, char *args)	/* -S: runs prog with MAKE swapped out (doswap()): doswap()'s -1, or the command's exit code */
+/* -S: runs prog with MAKE swapped out (doswap()): doswap()'s -1, or the command's exit code */
+int pascal swapspawn(char *prog, char *args)
 {
 	register int rc;
 

@@ -54,6 +54,33 @@
 #define O_CPUTS		0x8000		/* console messages through cputs(); nothing sets it */
 #define R_ALL		0x0A1F		/* /RV */
 
+/* sizes of the tables */
+#define SYMCHAINS	2000		/* in the hash tables */
+#define MODCHAINS	200
+#define SEGCHAINS	500
+#define CLSCHAINS	50
+#define MAXLNAMES	200		/* names and segments of one module */
+#define MAXSEGS		200
+#define OBJBUF		0x2000		/* the readers' buffers */
+#define PRJBUF		0x400
+#define MAXTOKEN	79		/* characters of a file name in a response file */
+
+#define CTRL_Z		0x1A		/* the end of a text file */
+#define DOS_INT		0x21
+#define DOS_IOCTL	0x4400		/* function 44h, 0: what is a handle? */
+#define DOS_KEYSTATUS	0x0B
+#define DEV_CONSOLE	0x82		/* its answer in DL: a device, and the screen */
+
+/* rspstate: the field of a linker response file; with RSP_PLUS a '+' came last, so the next line
+ * goes on with it */
+#define RSP_OBJS	1
+#define RSP_EXE		2
+#define RSP_MAP		3
+#define RSP_LIBS	4
+#define RSP_END		5
+#define RSP_PLUS	0x8000
+#define RSP_FIELD	0x7FFF
+
 /* OMF record types */
 #define THEADR		0x80
 #define MODEND		0x8A
@@ -171,7 +198,7 @@ struct seg *segs;			/* every segment, sorted */
 char msgbuf[256];			/* a message or report line, formatted */
 FILE *outfp;				/* the /O file */
 char search[128];			/* the /D directories, separated by ; */
-char *names[200];			/* this module's LNAMES, by index */
+char *names[MAXLNAMES];			/* this module's LNAMES, by index */
 char outname[80];			/* the /O name */
 char huge *memptr;			/* the next free byte of the far block */
 int numcls;				/* classes */
@@ -181,8 +208,8 @@ int symcnt;				/* symbols */
 int binary;				/* the /P project file is a binary Turbo C project */
 int numsegs;				/* segments */
 char nameopt[128];			/* the /N name */
-char objectbuf[0x2000];			/* objrdr's buffer */
-char prjtxtbuf[0x400];			/* prjrdr's buffer */
+char objectbuf[OBJBUF];			/* objrdr's buffer */
+char prjtxtbuf[PRJBUF];			/* prjrdr's buffer */
 struct cls **clshashtab;		/* the classes, by hash(), 50 chains */
 unsigned long lowwater;			/* the least memspace has been */
 struct mod **modhashtab;		/* 200 chains */
@@ -190,7 +217,7 @@ struct sym **symhashtab;		/* 2000 chains */
 struct seg **seghashtab;		/* 500 chains */
 unsigned lnamecnt;			/* names[] used */
 int stdoutcon;				/* stdout is the console */
-struct seg *segindex[200];		/* this module's segments, by index */
+struct seg *segindex[MAXSEGS];		/* this module's segments, by index */
 struct cls *classlist;			/* every class, sorted */
 struct lname *lnamelist;		/* every name from LNAMES, each once */
 struct mod *allmodules;			/* every module, sorted */
@@ -280,7 +307,7 @@ char unreffmt[] = "MODULE: %s defines the following unreferenced symbols\r\n";
 char unrefsym[] = "        %s\r\n";
 
 unsigned flags = 0;			/* R_... and O_... */
-int rspstate = 1;			/* rsptoken(): the field of the linker response file */
+int rspstate = RSP_OBJS;		/* rsptoken(): RSP_... */
 /* the readers: their buffers are set here, the rest by ropen() */
 struct rbuf objrdr = { (char near *)objectbuf };
 struct rbuf prjrdr = { (char near *)prjtxtbuf };
@@ -393,16 +420,16 @@ int isdev(int fd)
 	register int a, b;		/* match: unused */
 
 	_BX = fd;
-	_AX = 0x4400;
-	geninterrupt(0x21);
-	return (_DL & 0x82) == 0x82;
+	_AX = DOS_IOCTL;
+	geninterrupt(DOS_INT);
+	return (_DL & DEV_CONSOLE) == DEV_CONSOLE;
 }
 
 /* a DOS call that lets Ctrl-Break stop OBJXREF (function 0Bh) */
 void chkbrk(void)
 {
-	_AH = 0x0B;
-	geninterrupt(0x21);
+	_AH = DOS_KEYSTATUS;
+	geninterrupt(DOS_INT);
 }
 
 /* a message for the screen */
@@ -567,21 +594,23 @@ unsigned hash(char *s, unsigned size)
 	return h % size;
 }
 
+/* the symbol with this name, or NULL */
 struct sym *findsym(char *name)
 {
 	struct sym *p;
 
-	for (p = symhashtab[hash(name, 2000)]; p; p = p->next)
+	for (p = symhashtab[hash(name, SYMCHAINS)]; p; p = p->next)
 		if (namecmp(name, p->name) == 0)
 			break;
 	return p;
 }
 
+/* the module with this name, or NULL */
 struct mod *findmod(char *name)
 {
 	struct mod *p;
 
-	for (p = modhashtab[hash(name, 200)]; p; p = p->next)
+	for (p = modhashtab[hash(name, MODCHAINS)]; p; p = p->next)
 		if (namecmp(name, p->name) == 0)
 			break;
 	return p;
@@ -594,17 +623,18 @@ struct seg *findseg(char *name, unsigned char attr)
 
 	if (!(attr & SEG_COMBINE))
 		return NULL;
-	for (p = seghashtab[hash(name, 500)]; p; p = p->next)
+	for (p = seghashtab[hash(name, SEGCHAINS)]; p; p = p->next)
 		if (namecmp(name, p->name) == 0 && (p->attr & SEG_COMBINE) == (attr & SEG_COMBINE))
 			break;
 	return p;
 }
 
+/* the class with this name, or NULL */
 struct cls *findcls(char *name)
 {
 	struct cls *p;
 
-	for (p = clshashtab[hash(name, 50)]; p; p = p->next)
+	for (p = clshashtab[hash(name, CLSCHAINS)]; p; p = p->next)
 		if (namecmp(name, p->name) == 0)
 			break;
 	return p;
@@ -617,6 +647,7 @@ struct piece *segpiece(char i)
 	return segindex[i - 1]->pieces;
 }
 
+/* the entry of a name from an LNAMES record, or NULL */
 struct lname *findlname(char *name)
 {
 	struct lname *p;
@@ -627,6 +658,7 @@ struct lname *findlname(char *name)
 	return p;
 }
 
+/* a new symbol; name must stay where it is */
 struct sym *newsym(char *name)
 {
 	struct sym *s;
@@ -637,7 +669,7 @@ struct sym *newsym(char *name)
 	s->def = NULL;
 	s->refs = NULL;
 	s->nrefs = 0;
-	h = hash(name, 2000);
+	h = hash(name, SYMCHAINS);
 	s->next = symhashtab[h];
 	symhashtab[h] = s;
 	symcnt++;
@@ -659,6 +691,7 @@ struct def *adddef(struct mod *m, struct sym *s)
 	m->ndefs++;
 }
 
+/* a new module that is not linked yet; name must stay where it is */
 struct mod *newmod(char *name)
 {
 	struct mod *m;
@@ -669,13 +702,14 @@ struct mod *newmod(char *name)
 	m->refs = NULL;
 	m->name = name;
 	m->visited = m->linked = m->ndefs = m->nrefs = 0;
-	h = hash(name, 200);
+	h = hash(name, MODCHAINS);
 	m->next = modhashtab[h];
 	modhashtab[h] = m;
 	modcnt++;
 	return m;
 }
 
+/* a new segment, with a copy of its name */
 struct seg *newseg(char *name, unsigned char attr)
 {
 	struct seg *s;
@@ -688,13 +722,14 @@ struct seg *newseg(char *name, unsigned char attr)
 	strcpy(s->name, name);
 	s->npieces = 0;
 	s->attr = attr;
-	h = hash(name, 500);
+	h = hash(name, SEGCHAINS);
 	s->next = seghashtab[h];
 	seghashtab[h] = s;
 	numsegs++;
 	return s;
 }
 
+/* a new class, with a copy of its name */
 struct cls *newcls(char *name)
 {
 	struct cls *c;
@@ -706,13 +741,14 @@ struct cls *newcls(char *name)
 	c->name = getmem(strlen(name) + 1);
 	strcpy(c->name, name);
 	c->npieces = 0;
-	h = hash(name, 50);
+	h = hash(name, CLSCHAINS);
 	c->next = clshashtab[h];
 	clshashtab[h] = c;
 	numcls++;
 	return c;
 }
 
+/* a piece that is in no segment, class or module yet; addpiece() puts it there */
 struct piece *newpiece(long size)
 {
 	struct piece *p;
@@ -743,6 +779,7 @@ void addref(struct mod *m, struct sym *s)
 	s->nrefs++;
 }
 
+/* a new entry; name must stay where it is */
 struct lname *addlname(char *name)
 {
 	struct lname *n;
@@ -766,6 +803,7 @@ struct mod *getmod(char *name)
 	return m;
 }
 
+/* the class with this name, a new one if need be */
 struct cls *getcls(char *name)
 {
 	struct cls *c;
@@ -937,8 +975,8 @@ void getlnames(register unsigned len)
 	struct lname *l;
 
 	while (len > 1) {
-		if (lnamecnt == 200) {
-			sprintf(msgbuf, lnamesmsg, 200);
+		if (lnamecnt == MAXLNAMES) {
+			sprintf(msgbuf, lnamesmsg, MAXLNAMES);
 			putmsg();
 			exit(2);
 		}
@@ -982,8 +1020,8 @@ void segdef(unsigned len, struct mod *m)
 	ci = getindex(&len) - 1;
 	if ((s = findseg(names[ni], attr)) == NULL)
 		s = newseg(names[ni], attr);
-	if (nsegindex == 200) {
-		sprintf(msgbuf, segsmsg, 200);
+	if (nsegindex == MAXSEGS) {
+		sprintf(msgbuf, segsmsg, MAXSEGS);
 		putmsg();
 		exit(2);
 	}
@@ -1023,7 +1061,7 @@ void load(char *fname)
 		sprintf(msgbuf, loadmsg, fname);
 		putmsg();
 	}
-	ropen(&objrdr, fname, O_RDONLY | O_BINARY, 0x2000);
+	ropen(&objrdr, fname, O_RDONLY | O_BINARY, OBJBUF);
 	while (rread(&objrdr, (char *)&hdr, 3)) {
 		switch (hdr.type) {
 		case LIBHDR:
@@ -1177,7 +1215,7 @@ void resolveall(void)
 	struct mod *m;
 	register int i;
 
-	for (i = 0; i < 200; i++)
+	for (i = 0; i < MODCHAINS; i++)
 		for (m = modhashtab[i]; m; m = m->next)
 			if (m->linked)
 				resolve(m);
@@ -1192,7 +1230,7 @@ int rsptoken(struct rbuf near *rb, char *tok)
 
 	c = 0;
 	*tok = 0;
-	if (rspstate != 5) {
+	if (rspstate != RSP_END) {
 		st = rspstate;
 		while (rread(rb, (char *)&c, 1)) {
 			rspstate = st;
@@ -1201,27 +1239,27 @@ int rsptoken(struct rbuf near *rb, char *tok)
 			case '\t':
 				if (*tok == 0)
 					continue;
-				st = rspstate & 0x7FFF;
+				st = rspstate & RSP_FIELD;
 				goto done;
 			case '\r':
 				continue;
-			case 0x1A:
+			case CTRL_Z:
 			case ';':
-				st = 5;
+				st = RSP_END;
 				goto done;
 			case ',':
-				st = (rspstate & 0x7FFF) + 1;
+				st = (rspstate & RSP_FIELD) + 1;
 				if (*tok)
 					goto done;
 				continue;
 			case '+':
-				st = rspstate | 0x8000;
+				st = rspstate | RSP_PLUS;
 				if (*tok)
 					goto done;
 				continue;
 			case '\n':
-				if (rspstate & 0x8000)
-					st = rspstate & 0x7FFF;
+				if (rspstate & RSP_PLUS)
+					st = rspstate & RSP_FIELD;
 				else
 					st = rspstate + 1;
 				if (*tok)
@@ -1231,15 +1269,15 @@ int rsptoken(struct rbuf near *rb, char *tok)
 				rread(rb, (char *)&c, 1);
 				continue;
 			default:
-				st = rspstate &= 0x7FFF;
-				if (st != 2 && st != 3)
-					strncat(tok, (char *)&c, 79);
+				st = rspstate &= RSP_FIELD;
+				if (st != RSP_EXE && st != RSP_MAP)
+					strncat(tok, (char *)&c, MAXTOKEN);
 				continue;
 			}
 		}
 done:
-		if ((rspstate & 0x7FFF) == 4 && !(fnsplit(tok, NULL, NULL, NULL, NULL) & EXTENSION))
-			strncat(tok, libext, 79);
+		if ((rspstate & RSP_FIELD) == RSP_LIBS && !(fnsplit(tok, NULL, NULL, NULL, NULL) & EXTENSION))
+			strncat(tok, libext, MAXTOKEN);
 		rspstate = st;
 	}
 	return *tok;
@@ -1275,11 +1313,11 @@ int prjtoken(struct rbuf near *rb, char *tok)
 		case ')':
 			paren = 0;
 			break;
-		case 0x1A:
+		case CTRL_Z:
 			goto done;
 		default:
 			if (!paren)
-				strncat(tok, (char *)&c, 79);
+				strncat(tok, (char *)&c, MAXTOKEN);
 			break;
 		}
 	}
@@ -1308,10 +1346,10 @@ int token(register struct rbuf near *rb, char *tok)
 			if (*tok == 0)
 				break;
 			goto done;
-		case 0x1A:
+		case CTRL_Z:
 			goto done;
 		default:
-			strncat(tok, (char *)&c, 79);
+			strncat(tok, (char *)&c, MAXTOKEN);
 			break;
 		}
 	}
@@ -1415,17 +1453,17 @@ void inittabs(void)
 {
 	register int i;
 
-	symhashtab = (struct sym **)getmem(2000 * sizeof(struct sym *));
-	for (i = 0; i < 2000; i++)
+	symhashtab = (struct sym **)getmem(SYMCHAINS * sizeof(struct sym *));
+	for (i = 0; i < SYMCHAINS; i++)
 		symhashtab[i] = NULL;
-	modhashtab = (struct mod **)getmem(200 * sizeof(struct mod *));
-	for (i = 0; i < 200; i++)
+	modhashtab = (struct mod **)getmem(MODCHAINS * sizeof(struct mod *));
+	for (i = 0; i < MODCHAINS; i++)
 		modhashtab[i] = NULL;
-	seghashtab = (struct seg **)getmem(500 * sizeof(struct seg *));
-	for (i = 0; i < 500; i++)
+	seghashtab = (struct seg **)getmem(SEGCHAINS * sizeof(struct seg *));
+	for (i = 0; i < SEGCHAINS; i++)
 		seghashtab[i] = NULL;
-	clshashtab = (struct cls **)getmem(50 * sizeof(struct cls *));
-	for (i = 0; i < 50; i++)
+	clshashtab = (struct cls **)getmem(CLSCHAINS * sizeof(struct cls *));
+	for (i = 0; i < CLSCHAINS; i++)
 		clshashtab[i] = NULL;
 }
 
@@ -1461,7 +1499,7 @@ void purge(void)
 				s->nrefs--;
 			}
 			for (d = m->defs; d; d = d->next) {
-				h = hash(d->sym->name, 2000);
+				h = hash(d->sym->name, SYMCHAINS);
 				s = symhashtab[h];
 				ps = NULL;
 				while (namecmp(d->sym->name, s->name)) {
@@ -1797,7 +1835,7 @@ void listsyms(void)
 	register int i;
 
 	syms = NULL;
-	for (i = 0; i < 2000; i++)
+	for (i = 0; i < SYMCHAINS; i++)
 		for (p = symhashtab[i]; p; p = next) {
 			next = p->next;
 			p->next = syms;
@@ -1813,7 +1851,7 @@ void listmods(void)
 	register int i;
 
 	allmodules = NULL;
-	for (i = 0; i < 200; i++)
+	for (i = 0; i < MODCHAINS; i++)
 		for (p = modhashtab[i]; p; p = next) {
 			next = p->next;
 			p->next = allmodules;
@@ -1829,7 +1867,7 @@ void listsegs(void)
 	register int i;
 
 	segs = NULL;
-	for (i = 0; i < 500; i++)
+	for (i = 0; i < SEGCHAINS; i++)
 		for (p = seghashtab[i]; p; p = next) {
 			next = p->next;
 			p->next = segs;
@@ -1845,7 +1883,7 @@ void listcls(void)
 	register int i;
 
 	classlist = NULL;
-	for (i = 0; i < 50; i++)
+	for (i = 0; i < CLSCHAINS; i++)
 		for (p = clshashtab[i]; p; p = next) {
 			next = p->next;
 			p->next = classlist;
@@ -2152,7 +2190,7 @@ void main(register int argc, char **argv)
 	for (i = 1; i < argc; i++)
 		switch (argv[i][0]) {
 		case '@':
-			ropen(&prjrdr, argv[i] + 1, O_RDONLY, 0x400);
+			ropen(&prjrdr, argv[i] + 1, O_RDONLY, PRJBUF);
 			while (token(&prjrdr, buf))
 				fileset(buf);
 			rclose(&prjrdr);
@@ -2162,10 +2200,10 @@ void main(register int argc, char **argv)
 			setinput(argv[i] + 1);
 			if (flags & (O_PRJ | O_RSP)) {
 				buf[79] = 0;
-				strncpy(buf, argv[i] + 2, 79);
+				strncpy(buf, argv[i] + 2, MAXTOKEN);
 				if (flags & O_PRJ)
 					defext(buf, prjext);
-				ropen(&prjrdr, buf, O_RDONLY, 0x400);
+				ropen(&prjrdr, buf, O_RDONLY, PRJBUF);
 				if (flags & O_PRJ) {
 					fp = fdopen(prjrdr.fd, "rb");
 					if (isprj(fp)) {

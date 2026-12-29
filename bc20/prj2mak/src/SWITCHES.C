@@ -10,7 +10,7 @@
 #include "OPTIONS.H"
 
 int never_ds = 0;		/* not 0: -m gets a "!" */
-int ss_is_ds = 0;		/* 0x100: the startup object is C0F?.OBJ */
+int ss_is_ds = 0;		/* SSDS_...; SSDS_ALWAYS: the startup object is C0F?.OBJ */
 int far_data = 0;		/* -Ff is on: write_config() writes it, with the threshold */
 int cpp_always = 0;		/* -P is on: ext_switch() writes it, with the extension */
 
@@ -162,12 +162,12 @@ char *align_switch(char *s)
 
 	if (writing == 1) {
 		buf[0] = 0;
-		if (*value != 512)
+		if (*value != DEF_ALIGN)
 			sprintf(buf, "/A=%u", *value);
 		return buf;		/* bug: gone, as in hdr_switch() */
 	} else if (writing == 0) {
 		if (text[2] == 0)
-			segalign_num = 512;
+			segalign_num = DEF_ALIGN;
 		else
 			segalign_num = atol(text + 3);
 		return (char *)&segalign_num;
@@ -181,7 +181,7 @@ char *thresh_switch(char *s)
 	if (writing == 1) {
 		if (far_data == 0)
 			return "";
-		else if (*(int *)s != 32767)
+		else if (*(int *)s != DEF_THRESHOLD)
 			sprintf(far_data_switch, "-Ff=%u", *(int *)s);
 		else
 			strcpy(far_data_switch, "-Ff");
@@ -194,7 +194,7 @@ char *thresh_switch(char *s)
 	return "";
 }
 
-/* -Fs: assume that SS equals DS: 0 by the memory model, 1 never, 0x100 always */
+/* -Fs: assume that SS equals DS */
 char *ssds_switch(char *s)
 {
 	int *value = (int *)s;
@@ -202,21 +202,21 @@ char *ssds_switch(char *s)
 
 	if (writing == 1) {
 		switch (*value) {
-		case 0:
-			ss_is_ds = 0;
+		case SSDS_MODEL:
+			ss_is_ds = SSDS_MODEL;
 			never_ds = 0;
 			return "";
-		case 1:
-			ss_is_ds = 0x100;
+		case SSDS_NEVER:
+			ss_is_ds = SSDS_ALWAYS;
 			never_ds = 1;
 			return "";
-		case 0x100:
-			ss_is_ds = 0x100;
+		case SSDS_ALWAYS:
+			ss_is_ds = SSDS_ALWAYS;
 			never_ds = 0;
 			strcpy(fs_switch, "-Fs");
 			return fs_switch;
 		default:
-			ss_is_ds = 0;
+			ss_is_ds = SSDS_MODEL;
 			return "";
 		}
 	} else {
@@ -224,8 +224,8 @@ char *ssds_switch(char *s)
 		switch (*text) {
 		case '-':
 			break;
-		case 0:
-			ss_is_ds = 0x100;
+		case SSDS_MODEL:
+			ss_is_ds = SSDS_ALWAYS;
 			break;
 		}
 		return (char *)&ss_is_ds;
@@ -548,23 +548,23 @@ char *model_switch(char *s)
 		switch (s[2]) {
 		case 't':
 			if (s[3] == '!') {
-				ss_is_ds = 1;
+				ss_is_ds = SSDS_NEVER;
 				compopts.never_ds = 1;
-				ss_ds = 1;
+				ss_ds = SSDS_NEVER;
 			}
 			return &model_vals[0];
 		case 's':
 			if (s[3] == '!') {
-				ss_is_ds = 1;
+				ss_is_ds = SSDS_NEVER;
 				compopts.never_ds = 1;
-				ss_ds = 1;
+				ss_ds = SSDS_NEVER;
 			}
 			return &model_vals[1];
 		case 'm':
 			if (s[3] == '!') {
-				ss_is_ds = 1;
+				ss_is_ds = SSDS_NEVER;
 				compopts.never_ds = 1;
-				ss_ds = 1;
+				ss_ds = SSDS_NEVER;
 			}
 			return &model_vals[2];
 		case 'c':

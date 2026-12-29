@@ -269,7 +269,7 @@ static int write_response(FILE *out, TARGET *prj, char *linkopts, char *sep)
 				sprintf(name, "c0d%c.obj", startup[compopts.model]);
 			else
 				sprintf(name, "c0w%c.obj", startup[compopts.model]);
-		} else if (ss_is_ds == 0x100)
+		} else if (ss_is_ds == SSDS_ALWAYS)
 			sprintf(name, "c0f%c.obj", startup[compopts.model]);
 		else
 			sprintf(name, "c0%c.obj", startup[compopts.model]);

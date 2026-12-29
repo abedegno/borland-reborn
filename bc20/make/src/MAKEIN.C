@@ -9,11 +9,14 @@
 #include <assert.h>
 #include "MAKE.H"
 
+#define BUFSIZE		0x400
+#define CTRL_Z		0x1A
+
 int fdin;
 char *bufend;			/* the end of what is in inbuf */
 char *inp;			/* the next character in inbuf */
 long inpos;			/* the file position of inbuf[0] */
-char inbuf[0x400];
+char inbuf[BUFSIZE];
 
 /* opens a makefile for nextch(); 0 when it does not exist */
 int pascal openfile(char *name)
@@ -64,7 +67,7 @@ void pascal unget(register int c)
 	inp--;
 	if (inp < inbuf) {
 		lseek(fdin, --inpos, 0);
-		bytesRead = _read(fdin, inbuf, 0x400);
+		bytesRead = _read(fdin, inbuf, BUFSIZE);
 #line 423			/* the original's line, which the assertion message names */
 		assert(bytesRead > 0);
 		bufend = inbuf + bytesRead;
@@ -82,7 +85,7 @@ int rawch(void)
 	do {
 		if (inp >= bufend) {
 			inpos += bufend - inbuf;
-			c = _read(fdin, inbuf, 0x400);
+			c = _read(fdin, inbuf, BUFSIZE);
 			if (c <= 0)
 				return -1;
 			bufend = inbuf + c;
@@ -92,7 +95,7 @@ int rawch(void)
 	} while (c == '\r');
 	if (c == '\n')
 		lineno++;
-	else if (c == 0x1A)
+	else if (c == CTRL_Z)
 		return -1;
 	return c;
 }

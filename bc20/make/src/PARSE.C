@@ -65,7 +65,8 @@ void pascal skipif(int mode, int done);
 int pascal skipblanks(int c);
 void pascal skiprest(int c);
 
-void pascal process(char *name)	/* reads and acts on a whole makefile, keeping the file, line and !if stack of the one that includes it */
+/* reads and acts on a whole makefile, keeping the file, line and !if stack of the one that includes it */
+void pascal process(char *name)
 {
 	char *savefile;
 	int saveline;
@@ -119,7 +120,9 @@ done:
 	errfile = savefile;
 }
 
-void parseline(void)	/* one expanded line: an implicit rule .from.to:, a .NAME switch, or (parsetarget()) a macro or a target */
+/* one expanded line: an implicit rule .from.to:, a .NAME switch, or (parsetarget()) a macro or a
+ * target */
+void parseline(void)
 {
 	char *p;
 	char *to;
@@ -173,7 +176,9 @@ void parseline(void)	/* one expanded line: an implicit rule .from.to:, a .NAME s
 	parsetarget();
 }
 
-int pascal keyword(char *name, char *value)	/* the switch .NAME or .NONAME (.PATH.ext = dir, .AUTODEPEND, .SILENT, .SWAP, .IGNORE, .KEEP): 0 when name is none of them */
+/* the switch .NAME or .NONAME (.PATH.ext = dir, .AUTODEPEND, .SILENT, .SWAP, .IGNORE, .KEEP): 0 when
+ * name is none of them */
+int pascal keyword(char *name, char *value)
 {
 	char *p;
 	char *dir;
@@ -270,6 +275,8 @@ void parsetarget(void)	/* a line name = value, which defines a macro, or a targe
 		parsedep(expbuf);
 }
 
+/* a line with a target. "a b : c" goes through this once for each target; they share its dependencies and
+   commands */
 struct file *pascal parsedep(char *line)
 {
 	char *dep;
@@ -325,6 +332,7 @@ struct file *pascal parsedep(char *line)
 	return t;
 }
 
+/* the indented lines after a target or a rule, and the directives between them */
 struct cmd *getcmds(void)
 {
 	struct cmd *head;
@@ -405,6 +413,8 @@ char *tempname(void)	/* the next in-line file name, MAKE0000.$$$ and up */
 	return strsave(tmpname);
 }
 
+/* an in-line file, up to the line that starts with its delimiter; puts its name in the command and it in front
+   of list */
 struct inl *pascal getinline(struct inl *list)
 {
 	struct inl *n;
@@ -448,6 +458,7 @@ struct inl *pascal getinline(struct inl *list)
 	return n;
 }
 
+/* the line in expbuf as a command, after prev */
 struct cmd *pascal interpcmd(struct cmd *prev)
 {
 	char *p;
@@ -499,7 +510,9 @@ void directive(void)	/* reads a ! line's directive and carries it out */
 	}
 }
 
-int parsedirective(void)	/* reads a directive's name into dirtype: the first character after it and the blanks, or -1 after an unknown directive */
+/* reads a directive's name into dirtype: the first character after it and the blanks, or -1 after an
+ * unknown directive */
+int parsedirective(void)
 {
 	char *p;
 	int c;
@@ -548,7 +561,9 @@ void pascal doerror(int c)	/* !error: ends MAKE with the rest of the line as the
 	fatal(errdirmsg, expbuf);
 }
 
-void pascal doinclude(int c)	/* !include "file" or <file>: looks in the current directory and then the -I directories, reads it with process() and goes back to this makefile where it was */
+/* !include "file" or <file>: looks in the current directory and then the -I directories, reads it with
+ * process() and goes back to this makefile where it was */
+void pascal doinclude(int c)
 {
 	char *savefile;
 	char *name;
@@ -682,7 +697,8 @@ void pascal doendif(int c)	/* !endif: closes the innermost !if block */
 		error(endifmsg);
 }
 
-int pascal getname(int c)	/* reads a name into macname, keeping maxname characters: the character after it */
+/* reads a name into macname, keeping maxname characters: the character after it */
+int pascal getname(int c)
 {
 	char *p;
 
@@ -703,7 +719,8 @@ char *pascal alloc(unsigned n)	/* malloc() that ends MAKE when memory runs out *
 	return p;
 }
 
-char *pascal dirpart(char *name)	/* for name<dir>: cuts name at the <: the directory with a \ at its end, or "" when there is none */
+/* for name<dir>: cuts name at the <: the directory with a \ at its end, or "" when there is none */
+char *pascal dirpart(char *name)
 {
 	char *end;
 	char *p;
@@ -725,7 +742,9 @@ char *pascal dirpart(char *name)	/* for name<dir>: cuts name at the <: the direc
 	return "";
 }
 
-void pascal skipif(int mode, int done)	/* skips lines up to the end of an !if part: mode 2 stops at !else or a true !elif (done 0) at depth 0, 1 at !else, 0 only at !endif */
+/* skips lines up to the end of an !if part: mode 2 stops at !else or a true !elif (done 0) at depth 0,
+ * 1 at !else, 0 only at !endif */
+void pascal skipif(int mode, int done)
 {
 	int line;
 	register int depth;

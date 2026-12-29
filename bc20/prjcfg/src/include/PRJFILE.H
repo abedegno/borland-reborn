@@ -37,6 +37,13 @@ typedef struct {
 #define SEC_OPTIONS	0x32
 #define SEC_END		(-1)
 
+/* settings of the environment. What they are for is known from PRJ2MAK, which reads them. The other sections
+ * from 0C9h to 0D6h have no known use. */
+#define SEC_AUTODEP	0xCB	/* check what the object files depend on */
+#define SEC_DEBUGINFO	0xCD	/* debug information in the .EXE; 2: none */
+#define SEC_GRAPHICS	0xCE	/* link GRAPHICS.LIB */
+#define SEC_IMPLIB	0xD7	/* a DLL's import library: 1 from the DLL, 2 from the .DEF file */
+
 /* the settings that are compiler options; the option is in the comment */
 #define SEC_MODEL	0xFC	/* -m */
 #define SEC_CPU		0xFD	/* -1 -2 */

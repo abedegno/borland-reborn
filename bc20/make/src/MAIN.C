@@ -14,6 +14,8 @@
 
 #include "MAKE.H"
 
+#define CHAINS		1000		/* in the hash table of the macros */
+
 void _exit(int status);
 extern char *_heaptop;
 
@@ -49,7 +51,7 @@ unsigned _stklen = 0x2400;		/* the stack size, read by the startup code */
 
 char **myenv;
 struct ext *extensions;		/* every extension, with its rules */
-struct macro *macros[1000];	/* the macro table, by hash() */
+struct macro *macros[CHAINS];	/* the macro table, by hash() */
 struct ext *lastext;
 struct file *filechain;		/* every target and dependency, in the order first named */
 struct file *filelast;
@@ -72,7 +74,8 @@ struct file *pascal definefile(char *name, char *path);
 struct rule *pascal definerule(struct ext *to, struct ext *from);
 struct ext *pascal defineext(char *name);
 
-int main(register int argc, char **argv, char **envp)	/* reads the options, BUILTINS.MAK and the makefile, then makes the targets */
+/* reads the options, BUILTINS.MAK and the makefile, then makes the targets */
+int main(register int argc, char **argv, char **envp)
 {
 	char *prog;
 	register int i;
@@ -132,7 +135,8 @@ int main(register int argc, char **argv, char **envp)	/* reads the options, BUIL
 	return 0;
 }
 
-void pascal readbuiltins(char *prog)	/* reads BUILTINS.MAK from the current directory, or else (DOS 3 up) from MAKE.EXE's directory */
+/* reads BUILTINS.MAK from the current directory, or else (DOS 3 up) from MAKE.EXE's directory */
+void pascal readbuiltins(char *prog)
 {
 	char drive[MAXDRIVE];
 	char path[MAXPATH];
@@ -169,7 +173,8 @@ void pascal strarg(char *opt, char *next, int *skip)	/* the string options -I, -
 	}
 }
 
-void pascal defstring(char *text, char *next, int *skip)	/* -D: defines name=value, name= with the next argument (setting *skip), or name as 1 */
+/* -D: defines name=value, name= with the next argument (setting *skip), or name as 1 */
+void pascal defstring(char *text, char *next, int *skip)
 {
 	char *p;
 
@@ -194,7 +199,8 @@ void usage(void)	/* prints the help, with + after the flag options that are on, 
 	_exit(0);
 }
 
-char *pascal pathdup(char *s)	/* a copy of a directory name, with a / added when it does not end in / \ or : */
+/* a copy of a directory name, with a / added when it does not end in / \ or : */
+char *pascal pathdup(char *s)
 {
 	char *p;
 	register int slash;
@@ -211,6 +217,7 @@ char *pascal pathdup(char *s)	/* a copy of a directory name, with a / added when
 	return p;
 }
 
+/* a new macro, in place of an older one with this name */
 struct macro *pascal define(char *name, char *value)
 {
 	struct macro *m;
@@ -256,7 +263,9 @@ void pascal undefine(char *name)	/* takes a macro out of the table (its memory i
 	}
 }
 
-void revpaths(void)	/* reverses the -I list, which inclib() builds backwards, so that the directories are searched in the order given */
+/* reverses the -I list, which inclib() builds backwards, so that the directories are searched in the
+ * order given */
+void revpaths(void)
 {
 	struct incdir *d;
 	struct incdir *next;
@@ -296,20 +305,22 @@ int pascal isdef(char *name)	/* 1 when name is a macro */
 	return 0;
 }
 
+/* the macro with the name in macname; NULL also when it is being expanded */
 struct macro *findmacro(void)
 {
 	struct macro *m;
 
 	for (m = macros[hash(macname)]; m; m = m->next)
 		if (namecmp(m->name, macname)) {
-			if (m->flags & 2)
+			if (m->flags & MAC_BUSY)
 				return NULL;
 			break;
 		}
 	return m;
 }
 
-int pascal hash(char *s)	/* a macro name's chain in macros, 0 to 999: only the first maxname characters count */
+/* a macro name's chain in macros, 0 to 999: only the first maxname characters count */
+int pascal hash(char *s)
 {
 	char *p;
 	int shift;
@@ -326,13 +337,14 @@ int pascal hash(char *s)	/* a macro name's chain in macros, 0 to 999: only the f
 		h += *p << shift;
 	}
 	h = h * 0x643A71E3L >> 16;
-	h %= 1000;
+	h %= CHAINS;
 	if (h < 0)
 		h = -h;
 	return h;
 }
 
-int pascal namecmp(char *a, char *b)	/* 1 when two macro names are the same in their first maxname characters */
+/* 1 when two macro names are the same in their first maxname characters */
+int pascal namecmp(char *a, char *b)
 {
 	register int i;
 
@@ -345,6 +357,7 @@ int pascal namecmp(char *a, char *b)	/* 1 when two macro names are the same in t
 	return 1;
 }
 
+/* the target or dependency with this name and path, a new one when there is none yet */
 struct file *pascal definefile(char *name, char *path)
 {
 	struct file *f;
@@ -394,6 +407,7 @@ struct file *pascal definefile(char *name, char *path)
 	return f;
 }
 
+/* the rule that makes a file of extension to from one of extension from, a new one if need be */
 struct rule *pascal definerule(struct ext *to, struct ext *from)
 {
 	struct rule *r;
@@ -418,6 +432,7 @@ struct rule *pascal definerule(struct ext *to, struct ext *from)
 	return r;
 }
 
+/* the extension with this name, a new one if need be */
 struct ext *pascal defineext(char *name)
 {
 	struct ext *e;
@@ -445,7 +460,8 @@ struct ext *pascal defineext(char *name)
 	return e;
 }
 
-void pascal adddep(struct file *t, char *name, char *path)	/* adds a dependency on name to target t, once */
+/* adds a dependency on name to target t, once */
+void pascal adddep(struct file *t, char *name, char *path)
 {
 	struct dep *d;
 	struct dep *prev;
@@ -467,6 +483,7 @@ void pascal adddep(struct file *t, char *name, char *path)	/* adds a dependency 
 		t->deps = d;
 }
 
+/* a command, after prev when there is one */
 struct cmd *pascal newcmd(struct cmd *prev, char *text, char *extra)
 {
 	struct cmd *c;

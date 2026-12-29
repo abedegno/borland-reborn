@@ -11,7 +11,7 @@
 #include "MAKE.H"
 
 char *fnameptr;			/* the parts of the target's name for $* ... (expandcmd()) */
-char expbuf[2048];
+char expbuf[MAXLINE];
 char oldbuf[512];		/* :old=new */
 char fdirbuf[MAXDIR];
 char repl[512];
@@ -38,7 +38,8 @@ void pascal put(int c);
 int pull(void);
 void putname(void);
 
-int pascal ifexpand(register int c)	/* expands an !if line from c on into expbuf: $(name) (0 when not defined) and $d(name): always 1 */
+/* expands an !if line from c on into expbuf: $(name) (0 when not defined) and $d(name): always 1 */
+int pascal ifexpand(register int c)
 {
 	ovfmsg = iflongmsg;
 	outptr = expbuf;
@@ -74,7 +75,8 @@ int pascal ifexpand(register int c)	/* expands an !if line from c on into expbuf
 	return 1;
 }
 
-int pascal special(register int c)	/* puts the part of the target's name for $* $< $: $. or $&: 1 when c is none of them */
+/* puts the part of the target's name for $* $< $: $. or $&: 1 when c is none of them */
+int pascal special(register int c)
 {
 	if (c == '*')
 		fnmerge(macname, drivep, dirptr, fnameptr, NULL);
@@ -92,7 +94,9 @@ int pascal special(register int c)	/* puts the part of the target's name for $* 
 	return 0;
 }
 
-void pascal expand(register int dflag, int specials)	/* puts the value of macroptr, with the macros in it expanded: :old=new is done in the stored value itself */
+/* puts the value of macroptr, with the macros in it expanded: :old=new is done in the stored value
+ * itself */
+void pascal expand(register int dflag, int specials)
 {
 	struct macro *m;
 	char *savepull;
@@ -177,7 +181,8 @@ void pascal expandline(register int c)	/* expands a makefile line from c on into
 	}
 }
 
-void pascal expandcmd(char *cmd, char *path)	/* expands a command into expbuf, with path as the file name for $* $< $: $. and $& */
+/* expands a command into expbuf, with path as the file name for $* $< $: $. and $& */
+void pascal expandcmd(char *cmd, char *path)
 {
 	register int c;
 
@@ -215,7 +220,9 @@ void pascal skipline(register int c)	/* reads to the end of the line (the same a
 		c = nextch();
 }
 
-int pascal getmacro(register int (*next)(void))	/* reads name or name:old=new up to the ), from next: sets macroptr (NULL when not defined), or puts what it read and returns -1 at the end of the line */
+/* reads name or name:old=new up to the ), from next: sets macroptr (NULL when not defined), or puts
+ * what it read and returns -1 at the end of the line */
+int pascal getmacro(register int (*next)(void))
 {
 	char *p;
 	int c;
@@ -285,7 +292,8 @@ void putname(void)	/* puts macname */
 		put(*p);
 }
 
-int pascal defined(register int (*next)(void))	/* reads the name of $d(name) and puts 1 when it is a macro, else 0: -1 at the end of the line */
+/* reads the name of $d(name) and puts 1 when it is a macro, else 0: -1 at the end of the line */
+int pascal defined(register int (*next)(void))
 {
 	char *p;
 	int c;
@@ -313,7 +321,8 @@ int pascal defined(register int (*next)(void))	/* reads the name of $d(name) and
 	return ')';
 }
 
-void pascal put(int c)	/* adds c to expbuf: when full, an error once (the 0 after it is then stored one byte past the end) */
+/* adds c to expbuf: when full, an error once (the 0 after it is then stored one byte past the end) */
+void pascal put(int c)
 {
 	if (outptr < expbuf + sizeof expbuf)
 		*outptr++ = c;
