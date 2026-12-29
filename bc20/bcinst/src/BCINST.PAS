@@ -616,6 +616,8 @@ begin
               NewChoice(@txNoStackWarning, FindItem(247), Inverted,
               NewChoice(@txCaseSensitiveLink, FindItem(244), OnOrOff,
               NewChoice(@txCaseSensitiveExports, FindItem(249), OnOrOff,
+              { bug (seen by running): Inverted is wrong here. 1 packs, as in the IDE's Linker dialog and in TLINK,
+                so this line shows Off when the segments are packed, and On when they are not }
               NewChoice(@txPackCodeSegments, FindItem(248), Inverted,
               NewNumber(@txCodePackSize, FindItem(250), 2, 65535, 'code packing',
               NewNumber(@txSegmentAligment, FindItem(1200), 2, 65535, 'segment alignment', nil))))))))))))),

@@ -428,10 +428,15 @@ Seen running, unless marked.
 
 ## BCINST
 
-All read in the code, not run.
+All read in the code, not run, but for the last one.
 
 - After No to "Save changes to ...?" the message about `.TC` and `.PRJ` files comes all the same (`SaveInProgram`).
 - Black and White and LCD or Composite store the same value, so after LCD the menu opens with the bar on Black and White (`VideoModes`).
 - For an editor command of three keys, the third key's modifier is a variable that was never set (`ReadKeys`).
 - Only the first conflict between two editor commands is found at a time ([EDITCMDS.PAS](bcinst/src/EDITCMDS.PAS)).
 - The message about a seek error always has the number 0 (`SeekTo`).
+- "Pack code segments" on the Linker page is the wrong way round: it shows On when the option (number 248) is 0, and Off when it is 1.
+  The IDE's own Linker dialog stores 1 for a box that is ticked ([TOOLDLG.C](bc/src/TOOLDLG.C)).
+  The linker in the IDE packs when the byte is 1, and `/P` of TLINK sets the same variable to 1 (`PACK_CODE_SEGMENTS` in [TLINK.ASM](tlink/src/core/TLINK.ASM)).
+  PRJ2MAK writes `/P` for 1 and `/P-` for anything else ([SWITCHES.C](prj2mak/src/SWITCHES.C)).
+  Seen by running: in Borland's BC.EXE the byte is 0 and BCINST shows On; after a change to Off and a save the byte is 1, no other byte of the file has changed, and the IDE shows the box ticked.
