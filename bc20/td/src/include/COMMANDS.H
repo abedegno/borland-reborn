@@ -16,7 +16,12 @@ extern menu *mainMenu;			/* 26BEh */
 void far pascal updateScreen(int what);					/* ovr103_08F7 */
 
 /* COMMANDS.C (ovr105). Most commands of its menus are used only there */
+#ifdef PROFILER
+int far toggleAnAreaAtThisLine(void);	/* the same key and click set an area here */
+#define toggleBreakpointAtCursor toggleAnAreaAtThisLine
+#else
 int far toggleBreakpointAtCursor(void);	/* 005C: 1 when there is a place at the cursor */
+#endif
 void far disableMenuCommands(void);	/* 0029: those that a Windows program or a remote link does not have */
 int far pascal pointerOfData(window *w, address *at, int *type);	/* 0235: what the current pane of W shows; 0 when that has
 									   no address. TYPE is 0 when it is not known */

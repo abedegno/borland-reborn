@@ -64,7 +64,7 @@ int far pascal compareTwoNames(area far *a, area far *b);		/* 0000 */
 void far assignCounters(void);						/* 030F */
 int far compareCounters(counter far *a, counter far *b);		/* 02E0 */
 void far pascal readCallersOf(int file, int ofArea);			/* 145E */
-void far pascal saveCallersOf(int file, int ofArea);			/* 1374 */
+int far pascal saveCallersOf(int file, int ofArea);			/* 1374: 1 when it went well */
 int far pascal compareToCounters(address *at, counter far *c);		/* 02F6 */
 int far pascal compareWithNumbered(area *a, int far *number);		/* 00EC */
 int far compareAreaAddresses(area far *a, area far *b);			/* 0205 */

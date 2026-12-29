@@ -641,7 +641,7 @@ void far pascal setCounterOfArea(long calls, long time, long longest, long longe
 
 /* writes the callers of an area, for readCallersOf().
    bug: for a chain of depth 0 the record AR_CALLER has whatever was in number */
-void far pascal saveCallersOf(register int file, int ofArea)
+int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives back what the last writeRecordToFile() gave */
 {
 	char depth, n;
 	int number;

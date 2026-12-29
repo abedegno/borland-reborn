@@ -6,6 +6,8 @@
 #include "WINDOWS.H"
 #include "ACTIVITY.H"
 #include "P4.H"
+#include "P5.H"
+#undef showInAreas		/* a placeholder of ACTIVITY.H */
 
 /* ---- the changes. All that the user has asked for is kept in the order of asking, and is carried out again when the program is
    loaded again. A file .tfa has the changes, and not the areas that they made */
@@ -105,28 +107,22 @@ void far saveAreasNow(void);			/* 0201: into the program's file */
 
 /* ---- functions of other packages. A #define: the name in the object files is a placeholder */
 #define findOpenKind	seg041_0173	/* UNDOCLOS.C */
-#define pointerAtCursor	ovr067_0202
 #define loadThisProgram	ovr071_0741
 #define loadItAgain	ovr071_0855
-#define showAreaSource	ovr074_03CE
-#define renewProfile	ovr079_0CC3
 #define followData	ovr085_140C
 #define findMainOf	ovr090_0921
 #define textToPlace	ovr099_02F6
 #define textToLine	ovr099_034D
 window * far pascal findOpenKind(int kind);	/* as findKind(), but no icon */
-int far pascal pointerAtCursor(window *w, address *at);	/* what W shows; 0 when that has no address */
 void far loadThisProgram(char *name);		/* disposes of NAME */
 int far loadItAgain(void);			/* 1 when it went well */
-void far pascal showAreaSource(area far *a);
-void far renewProfile(window *w);
+void far refreshWholeProfile(window *w);	/* PROFWIN.C */
 void far followData(int always);
 void far pascal findMainOf(address *at);	/* a C program: from its entry to main() */
 int far pascal textToPlace(address *to, char *text, char complain);	/* 0 when it is wrong */
 int far pascal textToLine(address *to, char *text);
 
 /* TEXTS.C. The names of these are provisional */
-extern char areasTitle[];		/* DS:197D: "Areas" */
 extern char areasExtension[];		/* DS:18B5: ".tfa" */
 extern char areasFileText[];		/* DS:171E: "Turbo Profiler areas file\032" */
 extern char *timingTexts[];		/* DS:1A06: "Separate", "Combined" */
@@ -134,6 +130,5 @@ extern char normalText[];		/* DS:17DB: "Normal" */
 extern char stopText[];			/* DS:17C7: "Stop" */
 extern char enableText[];		/* DS:17CC: "Enable" */
 extern char disableText[];		/* DS:17D3: "Disable" */
-extern int nameWidth;			/* DS:5F64: columns for the name of an area */
 
 #endif
