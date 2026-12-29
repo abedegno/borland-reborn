@@ -1,6 +1,9 @@
 """Build TRIGRAPH.EXE from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py tc101      Turbo C++ 1.01's, into build/tc101
+
+Borland C++ 2.0's:
 
 1. The library: every module of Borland C++ 2.0's CS.LIB, in that library's order, with
    FFLUSH, PUTC, GETC and OPEN taken from Turbo C++ 1.01's CS.LIB instead, and FREAD, which
@@ -17,7 +20,12 @@
    Borland C++ 2.0's WILDARGS.OBJ (wildcards in the command line, which brings in the WILD
    module) and the library.
 5. SHA-256 of build/link/out/TRIGRAPH.EXE against toolchains/BC20/BIN/TRIGRAPH.EXE. Exit status 0
-   when they are identical."""
+   when they are identical.
+
+Turbo C++ 1.01's: its TCC compiles both files with TC101 defined, and its TLINK links them with
+Turbo C++ 1.00's C0S.OBJ, WILDARGS.OBJ and CS.LIB. TRIGRAPH.CPP was compiled by an older
+compiler that is not known; TCC writes it as assembly, older_compiler() gives that the older
+one's three rules, and TASM assembles it."""
 import hashlib, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -25,9 +33,11 @@ sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
 import interim_rtl as rtl
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
-B = os.path.join(R, 'build', 'link')
-ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'TRIGRAPH.EXE')
-ORIGINAL_SHA = 'b9810f093f6a279845547fcb4d03ef538ad7a18f2160fb1fe5d8e650cb741e1b'
+OLD = sys.argv[1:] == ['tc101']
+B = os.path.join(R, 'build', 'tc101' if OLD else 'link')
+ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC20', 'BIN', 'TRIGRAPH.EXE')
+ORIGINAL_SHA = 'c7022392f593719654e218f1d69388eb3b8e2447ea0b4b54818f0ee4f3297f28' if OLD else \
+               'b9810f093f6a279845547fcb4d03ef538ad7a18f2160fb1fe5d8e650cb741e1b'
 TC101_MODULES = ('FFLUSH', 'PUTC', 'GETC', 'OPEN')
 
 
@@ -36,8 +46,8 @@ def opts(path):
     return m.group(1).split() if m else []
 
 
-def main():
-    shutil.rmtree(B, ignore_errors=True)
+def command_bc20():
+    """what builds Borland C++ 2.0's TRIGRAPH.EXE"""
     os.makedirs(os.path.join(B, 'M'))
     old = dict(rtl.lib_modules(os.path.join(TC, 'TC101', 'LIB', 'CS.LIB')))
     names = []
@@ -66,6 +76,61 @@ def main():
         cmd += ['-f', src, '-c', 'BCC -c ' + ' '.join(opts(src)) + ' -IINCLUDE ' + os.path.basename(src)]
     cmd += [
            '-c', 'TLINK /c /m C0S FILEIO TRIGRAPH WILDARGS,TRIGRAPH,TRIGRAPH,CSI', '-o', 'TRIGRAPH.EXE', '-o', 'TRIGRAPH.MAP']
+    return cmd
+
+
+def older_compiler(asm):
+    """gives the assembly that Turbo C++ 1.01 wrote the three rules of the compiler that made the
+    original: a switch's table stands in front of the function, a table that is searched is
+    compared with AX, not SI, and a char argument is pushed from its place on the stack"""
+    out, start = [], 0
+    lines = asm.replace('\r\n', '\n').split('\n')
+    i = 0
+    while i < len(lines):
+        if re.match(r'\S+\tproc\t', lines[i]):
+            start = len(out)
+        if re.match(r'@\d+@C\d+\tlabel\tword', lines[i]):
+            end = i + 1
+            while re.match(r'\t(db|dw)\t', lines[end]):
+                end += 1
+            out[start:start] = lines[i:end]
+            i = end
+        else:
+            out.append(lines[i])
+            i += 1
+    asm = '\n'.join(out)
+    asm = re.sub(r'\tcmp\tword ptr cs:\[bx\],si\n', '\tcmp\tword ptr cs:[bx],ax\n', asm)
+    asm = re.sub(r'\tmov\tal,byte ptr (\[bp-\d+\])\n\tpush\tax\n', r'\tpush\tword ptr \1\n', asm)
+    return asm.replace('\n', '\r\n')
+
+
+def command_tc101():
+    """what builds Turbo C++ 1.01's TRIGRAPH.EXE"""
+    tcc = ['-f', os.path.join(TC, 'TC101', 'BIN', 'TCC.EXE'), '-f', os.path.join(TC, 'TC101', 'INCLUDE') + '=INCLUDE',
+           '-f', os.path.join(R, 'src', 'include', 'TRIGRAPH.H')]
+    run = ['node', os.path.join(EXHUME, 'tools', 'dosrun.mjs')]
+    src = {f: os.path.join(R, 'src', f + '.CPP') for f in ('FILEIO', 'TRIGRAPH')}
+    line = lambda f, how: f'TCC {how} -DTC101 ' + ' '.join(opts(src[f])) + f' -IINCLUDE {f}.CPP'
+    r = subprocess.run(run + [os.path.join(B, 'asm'), '-t', '300'] + tcc + ['-f', src['TRIGRAPH'],
+                       '-c', line('TRIGRAPH', '-S'), '-o', 'TRIGRAPH.ASM'], capture_output=True, text=True)
+    asm = os.path.join(B, 'asm', 'TRIGRAPH.ASM')
+    if not os.path.exists(asm):
+        sys.exit('bc20/trigraph: no TRIGRAPH.ASM\n' + r.stdout + r.stderr)
+    text = older_compiler(open(asm, encoding='latin1', newline='').read())
+    open(os.path.join(B, 'TRIGRAPH.ASM'), 'w', encoding='latin1', newline='').write(text)
+    lib = os.path.join(TC, 'TC100', 'LIB')
+    return run + [os.path.join(B, 'out'), '-t', '300'] + tcc + [
+        '-f', os.path.join(TC, 'TC101', 'BIN', 'TLINK.EXE'), '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE'),
+        '-f', os.path.join(lib, 'C0S.OBJ'), '-f', os.path.join(lib, 'WILDARGS.OBJ'), '-f', os.path.join(lib, 'CS.LIB'),
+        '-f', src['FILEIO'], '-f', os.path.join(B, 'TRIGRAPH.ASM'),
+        '-c', line('FILEIO', '-c'), '-c', 'TASM /ml TRIGRAPH;',
+        '-c', 'TLINK /c /m C0S FILEIO TRIGRAPH WILDARGS,TRIGRAPH,TRIGRAPH,CS', '-o', 'TRIGRAPH.EXE', '-o', 'TRIGRAPH.MAP']
+
+
+def main():
+    shutil.rmtree(B, ignore_errors=True)
+    os.makedirs(B)
+    cmd = command_tc101() if OLD else command_bc20()
     r = subprocess.run(cmd, capture_output=True, text=True)
     log = os.path.join(B, 'out', 'RUN.LOG')
     out = os.path.join(B, 'out', 'TRIGRAPH.EXE')

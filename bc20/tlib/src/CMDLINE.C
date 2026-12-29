@@ -39,7 +39,11 @@ void usage(void);
 
 /* Unreferenced: "$*$*$*", three bytes and "TLIB". It looks like a marker for a patching
  * or installation tool to find; nothing in TLIB reads it. */
+#ifdef TC100
+char stamp[] = "$*$*$*\1\0\0\3TLIB";
+#else
 char stamp[] = "$*$*$*\2\0\0\3TLIB";
+#endif
 int mode = FROM_TAIL0;		/* where nextc() reads from */
 int cont = 0;			/* the line ended in '&': read on from standard input */
 
@@ -365,7 +369,15 @@ void main(void)
 	char *tmpname;
 
 	conmode();
+#ifdef TC100
+	fputs("TLIB 3.0  Copyright (c) 1987, 1990 Borland International\n", stderr);
+#else
+#ifdef TC101
+	fputs("TLIB 3.01 Copyright (c) 1987, 1990 Borland International\n", stderr);
+#else
 	fputs("TLIB 3.01 Copyright (c) 1991 Borland International\n", stderr);
+#endif
+#endif
 	if (setjmp(fatal_jmp)) {
 		if (outfile) {
 			fclose(outfile);

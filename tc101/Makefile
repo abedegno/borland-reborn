@@ -1,7 +1,7 @@
 # Turbo C++ 1.01: build each recovered program and compare it with Borland's.
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 
-check: grep touch thelp
+check: grep touch objxref tlib trigraph thelp
 
 grep:
 	cd ../bc20/grep && $(PYTHON:../%=../../%) tools/build.py tc101
@@ -9,9 +9,19 @@ grep:
 touch:
 	cd ../bc20/touch && $(PYTHON:../%=../../%) tools/build.py tc101
 
+objxref:
+	cd ../bc20/objxref && $(PYTHON:../%=../../%) tools/build.py tc101
+
+tlib:
+	cd ../bc20/tlib && $(PYTHON:../%=../../%) tools/build.py tc101
+	cd ../bc20/tlib && $(PYTHON:../%=../../%) tools/build.py tc100
+
+trigraph:
+	cd ../bc20/trigraph && $(PYTHON:../%=../../%) tools/build.py tc101
+
 # THELP.COM is the same file in both products
 thelp:
 	cmp ../toolchains/TC101/BIN/THELP.COM ../toolchains/BC20/BIN/THELP.COM
 	$(MAKE) -C ../bc20/thelp check
 
-.PHONY: check grep touch thelp
+.PHONY: check grep touch objxref tlib trigraph thelp

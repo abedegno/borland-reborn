@@ -38,6 +38,22 @@ Exhume.
 - **Linker: Borland C++ 2.0's TLINK 4.0**, with WILDARGS.OBJ, so the file names on the
   command line may hold wildcards.
 
+## The version of Turbo C++ 1.01
+
+`tools/build.py tc101` builds the `TRIGRAPH.EXE` of Turbo C++ 1.01 from the same source, with `TC101` defined. Only the copyright year differs.
+
+- **Startup code and library: Turbo C++ 1.00's** `C0S.OBJ`, `WILDARGS.OBJ` and `CS.LIB`, unchanged.
+- **Compiler: one that Borland did not sell**, for TRIGRAPH.CPP. No released compiler gives these three forms, and no switch does:
+  - the table of a `switch` stands in front of the function, not after it;
+  - a table that is searched is compared with `ax`, not `si`;
+  - a `char` argument is pushed straight from its place on the stack (`push word ptr [bp-1]`).
+
+  The build lets Turbo C++ 1.01 write TRIGRAPH.CPP as assembly, applies the three rules to it, and assembles it. FILEIO.CPP has none of the three forms,
+  and Turbo C++ 1.01 compiles it to the original's bytes.
+
+The `TRIGRAPH.EXE` of Turbo C++ 1.00 holds the same code of the program itself, but was linked with a startup module that no product has (its banner is "Turbo C - Copyright
+1990"). It is not rebuilt.
+
 ## What the code shows
 
 - With `-n` or `-x` the output is written to a temporary file that nothing renames to the

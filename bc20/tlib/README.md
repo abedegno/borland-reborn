@@ -69,6 +69,15 @@ The evidence is the bytes of TLIB.EXE. [tools/build.py](tools/build.py) repeats 
 - **Linker: Turbo C 2.01's TLINK 2.0**, `/c /m`. TLINK 3.01 and 4.0 link the same code and
   data but write another EXE header.
 
+## The versions of Turbo C++ 1.01 and 1.00
+
+`tools/build.py tc101` and `tools/build.py tc100` build the two older `TLIB.EXE`s from the same source, with `TC101` defined, and `TC100` too for the
+older one. The two differ from each other in two bytes: the version in the copyright line, and in the ID block.
+
+- **Compiler and linker:** as above.
+- **Startup code and library: Turbo C 2.01's own** `C0C.OBJ` and `CC.LIB`, unchanged.
+- **The source:** the demangler is the older one ([OBJXREF](../objxref/README.md) tells what changed), and the check for a library that is too large for its page size is missing.
+
 ## What the code shows
 
 - **Where each file's variables are.** Turbo C 2.01 puts a file's function-local statics
@@ -89,6 +98,4 @@ The evidence is the bytes of TLIB.EXE. [tools/build.py](tools/build.py) repeats 
 - **The library header.** TLIB writes its header record first with the page size and
   rewrites it at the end with the dictionary's position; a library needing more pages than
   16-bit page numbers can reach stops with "library too large, please restart with /P".
-- **Not known:** the names of STUBS.C's three functions (nothing calls them; empty
-  functions are what they compile from), and what reads CMDLINE.C's unreferenced
-  `"$*$*$*...TLIB"` bytes.
+- **Not known:** the name of STUBS.C's first function, which nothing calls. The other two are `_setargv` and `_setenvp`: the startup code of the version of Turbo C++ 1.01 calls them.

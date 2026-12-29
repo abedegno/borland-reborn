@@ -1334,8 +1334,10 @@ void process(void)
 		hdr.dictoff = out_pos;
 		rec_size = DICT_BLOCK - (out_pos & (DICT_BLOCK - 1));
 		hdr.dictoff += rec_size;
+#ifndef TC101				/* bug: Turbo C++ 1.01 writes a library that TLINK cannot read */
 		if (hdr.dictoff > (0x10000L << pageshift))
 			error(ERROR, "library too large, please restart with /P%d", pagesize * 2);
+#endif
 		memset(recbuf, 0, rec_size);
 		recbuf[0] = LIBEND;
 		*(word *)(recbuf + 1) = rec_size - 3;

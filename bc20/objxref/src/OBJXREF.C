@@ -226,8 +226,16 @@ unsigned nsegindex;			/* segindex[] used */
 /* The initialised data, in the order of its addresses: first the stack size and the ID
  * block, then the messages, then flags and the readers. */
 unsigned _stklen = 0x800;		/* the stack size, read by the startup code */
+#ifdef TC101
+char idblock[] = "$*$*$*\2\0\0\3OBJXREF";
+#else
 char idblock[] = "$*$*$*\1\0\1\2OBJXREF";	/* never read by OBJXREF itself */
+#endif
+#ifdef TC101
+char banner[] = "\r\nOBJXREF  Version 3.0  Copyright (c) 1988, 1990 Borland Intl\r\n";
+#else
 char banner[] = "\r\nOBJXREF  Version 3.0  Copyright (c) 1991 Borland Intl\r\n";
+#endif
 char syntax[] =
 	"Syntax:  objxref [options] fileset [fileset ...]\r\n"
 	"\r\n"

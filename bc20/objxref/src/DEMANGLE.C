@@ -339,16 +339,25 @@ done:
 void dargs(char **src, char **dst, unsigned *roomp)
 {
 	char *start;
+#ifdef TC101
+	unsigned k;
+#endif
 	char *s;
 	char *d;
 	unsigned room;
+#ifndef TC101
 	unsigned len;
+#endif
 	int n;
 	char _ss *seen[36];
 	unsigned savefree;
 	char _ss *savepool;
 	register int i;
+#ifdef TC101
+	register unsigned len;
+#else
 	register unsigned k;
+#endif
 
 	s = *src;
 	d = *dst;
@@ -394,7 +403,9 @@ void dargs(char **src, char **dst, unsigned *roomp)
 					seen[n] = seenpool;
 					strcpy(seenpool, start);
 					seenpool += k;
+#ifndef TC101				/* bug: Turbo C++ 1.01 never counts what the pool holds */
 					poolfree -= k;
+#endif
 				}
 			}
 			if (!isalnum(*s))
@@ -422,7 +433,11 @@ void dargs(char **src, char **dst, unsigned *roomp)
  * kind of name: 0 not mangled (copied as it is), 1 a function, 2 a constructor, 3 a
  * destructor, 4 an operator, 5 a conversion operator, 6 a data member. A name all in upper
  * case (from a case-insensitive link) is lower-cased first. */
+#ifdef TC101
+int unmangle(char *src, char *dest, unsigned maxlen, char *qualP, char *baseP, int doArgs)
+#else
 int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char *baseP, int doArgs)
+#endif
 {
 	char *p;
 	char *d;
@@ -433,7 +448,10 @@ int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char 
 	char isvol;
 	char pool[128];
 	char buf[63];
-	int kind;
+	volatile int kind;	/* setjmp() may return a second time */
+#ifdef TC101
+	register unsigned n;
+#endif
 
 	if (src == NULL)
 		return 0;
@@ -464,8 +482,10 @@ mixed:
 	if (*p == '@') {
 		*p++ = 0;
 		qual = buf + 1;
+#ifndef TC101
 		for (; isdigit(*p); p++)
 			;
+#endif
 		name = p;
 		if (*p == '$' && (p[1] == 'b' || p[1] == 'o'))
 			p += 3;
@@ -496,6 +516,10 @@ mixed:
 named:
 	if (qualP != NULL)
 		strcpy(qualP, qual);
+#ifdef TC101
+	if (baseP != NULL)
+		strcpy(baseP, name);
+#else
 	if (baseP != NULL) {
 		if (dest == NULL) {
 			d = baseP;
@@ -504,21 +528,26 @@ named:
 		}
 		strcpy(baseP, name);
 	}
+#endif
 	if (dest == NULL)
 		return kind;
 	d = dest;
 	room = maxlen - 1;
 	if (setjmp(bad)) {
 truncated:
+#ifndef TC101				/* bug: Turbo C++ 1.01 adds the dots without cutting the name */
 		dest[maxlen - 4] = 0;
+#endif
 		strcat(d, "...");
 		return kind;
 	}
 	seenpool = pool;
 	poolfree = 128;
 	if (qual != NULL) {
+#ifndef TC101
 		register unsigned n;
 
+#endif
 		n = strlen(qual);
 		strcpy(d, qual);
 		d += n;
@@ -552,8 +581,14 @@ print:
 	}
 	if (!doArgs)
 		return kind;
+#ifdef TC101
+	n = strlen(d);
+	d += n;
+	room = maxlen - n - 1;	/* bug: does not count the class name before d */
+#else
 	d += strlen(d);
 	room = dest + maxlen - d - 1;
+#endif
 	if (room < 0)		/* never true: room is unsigned (kept as the original has it) */
 		room = 0;
 	iscon = isvol = 0;

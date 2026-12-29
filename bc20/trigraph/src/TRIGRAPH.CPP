@@ -19,7 +19,11 @@ char *outdir = 0;
 char *outext = 0;
 /* never used by the code */
 char idblock[10] = { '$', '*', '$', '*', '$', '*', 0, 1, 0, 1 };
+#ifdef TC101
+char banner[] = "\nTrigraph  Version 1.0  Copyright (c) 1990 Borland International";
+#else
 char banner[] = "\nTrigraph  Version 1.0  Copyright (c) 1991 Borland International";
+#endif
 
 /* prints the usage text and exits with status 1 */
 void usage(void)

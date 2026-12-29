@@ -1,20 +1,20 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). This is a beginning: three of its programs rebuild byte for byte.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). This is a beginning: six of its programs rebuild byte for byte.
 Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`.
 
     make check        builds what is done and compares it with Borland's files
 
-It needs Turbo C++ 1.01, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 in `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
+It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 in `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
 
 | Program | Bytes | Also in Borland C++ 2.0 | Status |
 |---|---|---|---|
 | `GREP.COM` | 7,029 | 100% | **Complete**: byte-identical, from [../bc20/grep](../bc20/grep/) with `/dTC101`. The copyright line and one byte of the ID block differ. Turbo C++ 1.00 has the same file |
 | `THELP.COM` | 10,448 | the same file | **Complete**: [../bc20/thelp](../bc20/thelp/) |
 | `TOUCH.COM` | 5,118 | 32% | **Complete**: byte-identical, from [../bc20/touch](../bc20/touch/) with `-DTC101`. Built with Turbo C 2.01 and Turbo C 2.0's library. Turbo C++ 1.00 has the same file |
-| `OBJXREF.COM` | 37,866 | 90% | not begun |
-| `TRIGRAPH.EXE` | 13,126 | 69% | not begun |
-| `TLIB.EXE` | 35,668 | 60% | not begun |
+| `OBJXREF.COM` | 37,866 | 90% | **Complete**: byte-identical, from [../bc20/objxref](../bc20/objxref/) with `-DTC101`. Turbo C++ 1.00 has the same file |
+| `TLIB.EXE` | 35,668 | 60% | **Complete**: byte-identical, from [../bc20/tlib](../bc20/tlib/) with `-DTC101`; the version of Turbo C++ 1.00, too |
+| `TRIGRAPH.EXE` | 13,126 | 69% | **Complete**: byte-identical, from [../bc20/trigraph](../bc20/trigraph/) with `-DTC101` |
 | `CPP.EXE` | 114,900 | 59% | not begun |
 | `TLINK.EXE` | 53,510 | 43% | not begun |
 | `TCC.EXE` | 465,680 | 42% | not begun |

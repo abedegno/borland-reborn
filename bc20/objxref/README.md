@@ -61,6 +61,19 @@ step.
 - **Startup code and library: Turbo C 2.01's own** `C0C.OBJ` and `CC.LIB`, unchanged.
 - **Linker: Turbo C 2.01's TLINK 2.0**, `/c /m`.
 
+## The version of Turbo C++ 1.01
+
+`tools/build.py tc101` builds the `OBJXREF.COM` of Turbo C++ 1.01 (Turbo C++ 1.00 has the same file) from the same source, with `TC101` defined. The tools,
+the switches, the library and the packer are the same. The copyright line and the ID block differ, and so does the demangler, DEMANGLE.C. Three
+mistakes in it were corrected for Borland C++ 2.0:
+
+- `dargs()` never counts what it puts into its 128-byte pool, so a long argument list writes past the end of it.
+- A name that does not fit gets "..." without being cut first.
+- The room for the arguments does not count the class name.
+
+`kind` in `unmangle()` is `volatile` in both versions: without it, Turbo C 2.01 keeps `kind` in a register in the older version, and the original does not.
+These come from reading the code; they have not been run.
+
 ## What the code shows
 
 - **Where the variables are.** Turbo C 2.01 lays out a file's uninitialised variables in

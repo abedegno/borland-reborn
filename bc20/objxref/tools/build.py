@@ -1,13 +1,14 @@
 """Build OBJXREF.COM from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py tc101      Turbo C++ 1.01's (and 1.00's, the same file), with TC101 defined
 
 1. OBJXREF's three files, each with the switches of its /* opts: */ line: Turbo C 2.01's
    TCC, compact model.
 2. Turbo C 2.01's TLINK 2.0 (/c /m), with Turbo C 2.01's own startup module (C0C.OBJ) and
    library (CC.LIB): OBJXREF.EXE.
 3. tools/compack.py packs the EXE into a .COM the way Borland packed OBJXREF.COM.
-4. SHA-256 of build/link/out/OBJXREF.COM against the original,
+4. SHA-256 of build/link/out/OBJXREF.COM (build/tc101/out) against the original,
    toolchains/BC20/BIN/OBJXREF.COM. Exit status 0 when they are identical."""
 import hashlib, os, re, shutil, subprocess, sys
 
@@ -18,10 +19,12 @@ import interim_rtl as rtl
 import compack
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
-B = os.path.join(R, 'build', 'link')
+OLD = sys.argv[1:] == ['tc101']
+B = os.path.join(R, 'build', 'tc101' if OLD else 'link')
 
-ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'OBJXREF.COM')
-ORIGINAL_SHA = '835a536ac3c01b2f8633fb6e98980f45b55dfa924215023fc2087d494d1152e1'
+ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC20', 'BIN', 'OBJXREF.COM')
+ORIGINAL_SHA = '362161ad0b04b6d70a0584974befd4a3438da6ebeddf8efc1d5afd7d4560ecdf' if OLD else \
+               '835a536ac3c01b2f8633fb6e98980f45b55dfa924215023fc2087d494d1152e1'
 
 # OBJXREF's object files in link order: its own file, then the demangler (TLIB's, the same
 # source) and the reader of Turbo C project files
@@ -46,7 +49,7 @@ def main():
            '-f', os.path.join(tc201, 'LIB', 'C0C.OBJ'), '-f', os.path.join(tc201, 'LIB', 'CC.LIB')]
     for f in FILES:
         src = os.path.join(R, 'src', f + '.C')
-        cmd += ['-f', src, '-c', 'TCC -c ' + ' '.join(opts(src)) + ' -IINCLUDE ' + f + '.C']
+        cmd += ['-f', src, '-c', 'TCC -c ' + ('-DTC101 ' if OLD else '') + ' '.join(opts(src)) + ' -IINCLUDE ' + f + '.C']
     cmd += ['-c', 'TLINK /c /m C0C ' + ' '.join(FILES) + ',OBJXREF,OBJXREF,CC',
             '-o', 'OBJXREF.EXE', '-o', 'OBJXREF.MAP']
     r = subprocess.run(cmd, capture_output=True, text=True)
