@@ -98,4 +98,5 @@ older one. The two differ from each other in two bytes: the version in the copyr
 - **The library header.** TLIB writes its header record first with the page size and
   rewrites it at the end with the dictionary's position; a library needing more pages than
   16-bit page numbers can reach stops with "library too large, please restart with /P".
-- **Not known:** the name of STUBS.C's first function, which nothing calls. The other two are `_setargv` and `_setenvp`: the startup code of the version of Turbo C++ 1.01 calls them.
+- **Not known:** the name of STUBS.C's first function, which nothing calls. The other two are `_setargv` and `_setenvp`: the startup code of the version of Turbo C++ 1.01 calls them. Also not known: what reads CMDLINE.C's unreferenced
+  `"$*$*$*...TLIB"` bytes.
