@@ -1,5 +1,5 @@
 /* target: ovr194 */
-/* opts: -mm -p -Y -d -y */
+/* opts: -mm -p -Y -Z -d -y */
 /* CALLS.C: the debugger: the functions on the stack of the stopped program, for the window Call Stack: how many, the call with its
    arguments as text, and the line */
 #include "DEBUGTAB.H"

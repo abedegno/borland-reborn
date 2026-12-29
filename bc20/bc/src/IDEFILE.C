@@ -1,5 +1,5 @@
 /* target: ovr183 */
-/* opts: -mm -p -Y -O -d -y -DIDE */
+/* opts: -mm -p -Y -O -Z -d -y -DIDE */
 /* IDEFILE.C: the files of the compiler and the linker, when these run in the IDE.
 
    A source that is open in an editor window is read from there, as it is on the screen, and not from the

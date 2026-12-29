@@ -1,5 +1,5 @@
 /* target: ovr195 */
-/* opts: -mm -p -Y -d -y -DIDE */
+/* opts: -mm -p -Y -Z -d -y -DIDE */
 /* LOADSYM.C: the debugger: loads a program and its symbol table.
 
    TLINK writes the table behind the program's image: a header (debugHeader), since version 2.09 an extension of it, and then the

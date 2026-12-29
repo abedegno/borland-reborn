@@ -1,5 +1,5 @@
 /* target: seg049 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* a shell sort of an array of records of one size. The array may be in a handle of the heap */
 #include "RTL.H"
 #include "HANDLES.H"

@@ -1,5 +1,5 @@
 /* target: ovr126 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* runs the linker that is part of the IDE */
 #include <dos.h>
 #include "RTL.H"

@@ -2,7 +2,7 @@
 #ifndef SAVEDWIN_H
 #define SAVEDWIN_H
 
-struct saved { int size; unsigned char state; int colour; char border; char shape[4], place[4]; int kind; };
+struct saved { int size; unsigned char state; int colour; unsigned char zoomed; struct place place, unzoomed; int kind; };
 extern int savedList;			/* DS:2017 */
 extern int savedSize[];			/* DS:9220 */
 extern unsigned savedHandle[];		/* DS:9236 */

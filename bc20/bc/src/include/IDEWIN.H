@@ -1,25 +1,148 @@
-/* IDEWIN.H: windows on the screen */
+/* IDEWIN.H: windows on the screen (WINDOW.C) */
 #ifndef IDEWIN_H
 #define IDEWIN_H
 
-/* a window; the records are in a segment of their own */
-struct window { char place[4], shape[4]; int unused; char border; };
-extern struct window _seg *windowSeg;	/* DS:A5A8 */
-extern int windowColour;		/* DS:00A0 */
-extern int activeWindow;		/* DS:A5AE: the offset of its record in windowSeg */
-extern char far *lineColours;		/* DS:A5AA */
-/* the page of video memory in the record of a window */
-#define PAGE_OF(window)	(*(unsigned far *)MK_FP(windowSeg, (window) + 15))
+/* a window's place on the screen: the columns and rows of its frame, from 0 on */
+struct place { unsigned char left, top, right, bottom; };
 
-/* the kinds of windows */
+/* a kind of window; there may be several editor windows and inspectors, but one of the others */
+struct windowKind {
+	char far *colours;		/* see below */
+	char far *title;		/* 0: the window writes its own */
+	int help;			/* the number of its help page */
+	int count;			/* how many are open */
+	unsigned char width, height;	/* the least size */
+	struct place place;		/* where the first one opens */
+	int flags;
+	char border, activeBorder;	/* the kind of line, also when it is the active window */
+	unsigned char fill;		/* the character of an empty window */
+	void (far *open)(struct window near *w);	/* draws the contents */
+};
+extern struct windowKind windowKinds[];	/* DS:2AF7 */
+
 #define EDITOR_WINDOW	0
+#define OUTPUT_WINDOW	1
 #define MESSAGE_WINDOW	2
+#define WATCH_WINDOW	3
+#define HELP_WINDOW	4
+#define CLIPBOARD_WINDOW 5		/* 2B7E: inferred */
+#define REGISTER_WINDOW	6
+#define INSPECTOR_WINDOW 7
+#define PROJECT_WINDOW	8
 
-extern int windowIsOpen(int kind);			/* 12C5:0BD7 */
-extern int screenWindowOf(int kind);			/* 12C5:0C06: offset in windowSeg, or -1 */
-extern void listWindow(int kind, int count, int current, int active, int *first, int *lines, int *width, int *column, int messages);	/* 12C5:0C49 */
-extern void drawListLine(char *text, int row, int colour, int width, int *column);	/* 12C5:0D92 */
-extern void moveScrollMark(int window, int part);	/* 12C5:17EB */
-extern int scrollPart(int from, int size, int at);	/* 12C5:1BA1: in ten thousandths */
+/* a window's flags */
+#define HAS_CLOSE_BOX	0x0002
+#define HAS_CORNER	0x0008		/* it can be moved and its size changed */
+#define HAS_ZOOM_BOX	0x0020
+#define HAS_DOWN_BAR	0x0040		/* the scroll bars */
+#define HAS_ACROSS_BAR	0x0080
+#define NO_NUMBER	0x0100
+#define CAN_MOVE	0x0400		/* with the mouse, at its upper edge */
+#define HAS_SHADOW	0x0800
+#define USUAL_FLAGS	(CAN_MOVE | HAS_ACROSS_BAR | HAS_DOWN_BAR | HAS_ZOOM_BOX | 0x0010 | HAS_CORNER | HAS_CLOSE_BOX)
+					/* 0x0010 and 0x0200 have no use in WINDOW.C */
+
+/* the colours of a kind of window */
+#define TITLE_COLOUR	0
+#define BORDER_COLOUR	1
+#define SELECTED_COLOUR	2
+#define TEXT_COLOUR	3
+#define ACTIVE_TITLE	6
+#define ACTIVE_BORDER	7
+#define ICON_COLOUR	8
+#define BAR_COLOUR	9
+#define SLIDER_COLOUR	10
+#define ARROW_COLOUR	11
+
+/* a window that is open; the records are in a segment of their own, the active window's is the last */
+struct window {
+	struct place unzoomed;		/* the place to go back to */
+	struct place place;
+	int flags;			/* those of its kind */
+	unsigned char zoomed;
+	unsigned down, across;		/* where the sliders of the scroll bars are, in ten thousandths */
+	unsigned page;			/* the window of the screen library */
+	struct windowKind near *kind;
+	unsigned number;		/* the number in the frame, from 1 on, or 0 */
+	void far *editor;		/* the editor's record, or 0 */
+	unsigned inspector;		/* the inspector's handle, or 0 */
+};
+extern struct window _seg *windowSeg;	/* DS:A5A8 */
+extern struct window near *activeWindow;	/* DS:A5AE, or NO_WINDOW */
+extern unsigned windowCount;		/* DS:A5B0 */
+#define NO_WINDOW	((struct window near *)-1)
+/* a member of a window's record */
+#define OF(w, member)	(*((void _seg *)windowSeg + &(w)->member))
+
+#define PAGE_OF(w)	OF(w, page)
+
+extern int windowColour;		/* DS:00A0 */
+extern char far *lineColours;		/* DS:A5AA: the colours of the window whose lines are drawn */
+
+/* a small window without scroll bars, one of three: the bottom line of the screen, the list in a dialog (inferred),
+   and what the compiler is doing (COMPRUN.C) */
+#define STATUS_WINDOW	2
+struct box {
+	char far *colours;
+	char far *title;
+	int page;			/* -1: closed */
+	unsigned char left, top, right, bottom;
+	char border;
+	unsigned char fill;
+	char shadow;
+};
+
+extern void checkDisplay(void);
+extern int openSimpleWindow(int number);
+extern void hideSides(struct window near *w, unsigned which, unsigned near *strips);
+extern void uncoverSides(unsigned near *strips);
+extern void showLastWindow(void);
+extern void showActive(void);
+extern void makeInactive(struct window near *w);
+extern struct window near *makeWindowRecord(void);
+extern void clearRecord(struct window near *w);
+extern void removeRecordQuiet(struct window near *w);
+extern struct window near *fillNew(struct window near *w, struct windowKind near *kind);
+extern struct window near *addWindow(int number);
+extern unsigned putOnScreen(struct window near *w);
+extern unsigned makeNewWindow(int kind);
+extern void dropOpenBox(int number);
+extern void closeAndQuiet(struct window near *w, int quiet);
+extern void closeKeeping(struct window near *w, int quiet);
+extern void endOneWindow(struct window near *w);
+extern void quietClose(struct window near *w);
+extern void beginScreen(void);
+extern void endAll(void);
+extern void raiseNewWindow(struct window near *w);
+extern struct window near *findPage(int kind);
+extern void closeAndOpen(struct window near *w);
+extern int goToBottomWindow(void);
+extern void toggleZoom(void);
+extern int drawWindows(void);
+extern int kindIsOpen(int kind);
+extern void clearTail(void);
+extern struct window near *topOfKind(int number);
+extern void redrawLines(int kind, int count, int current, int active, int *first, int *height, int *width, int *column, int messages);
+extern void paintEntryLine(char *text, int row, int colour, int width, int *column);
+extern void takeWordAtCursor(char *to, int size);
+extern unsigned insideOf(unsigned at, unsigned page);
+extern unsigned isInWindow(unsigned at);
+extern int windowWidth(struct window near *w);
+extern int windowLines(struct window near *w);
+extern void drawFrameText(int left, int top, int right, int bottom, char *text, char colour);
+extern int keyForClick(int key);
+extern void changeSliderDown(struct window near *w, unsigned part);
+extern void writeDownScrollBar(struct window near *w);
+extern void changeAcrossSlider(struct window near *w, unsigned part);
+extern void drawLowerScrollBar(struct window near *w);
+extern void drawScrollBars(struct window near *w);
+extern void writeNumber(struct window near *w);
+extern void drawFrameIcons(void);
+extern unsigned sliderAt(unsigned from, unsigned to, unsigned part);
+extern unsigned partAt(unsigned from, unsigned to, unsigned at);
+extern int shareOut(void);
+extern int staggerAll(void);
+extern void sendWindowBehind(struct window near *w, struct window near *other, int move);
+extern unsigned fitListWindow(int number, int left, int top, int *width, int height, char far *title);
 
 #endif

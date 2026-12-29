@@ -78,7 +78,7 @@ extension, 410 full menus, 415 display mode, 419 search flags. Option names are 
 
 - **Compiler: Borland C++ 2.0's own BCC** (`compilers.py`). All ten IDE files are equal with it. HELPFILE, SAVENAME and SCREENS are equal with no
   other compiler. Turbo C++ 1.00 and 1.01 fail in seven of the ten, TD's changed compiler in those three.
-- **User interface: `-mm -p -Y -O -d -y`. Debugger's evaluator and the message window: `-mm -p -Y -d -y`, without `-O`** (`tools/ideopts.py`). Without `-O` seven of the eight files of the first
+- **User interface: `-mm -p -Y -O -Z -d -y`. Debugger's evaluator and the message window: `-mm -p -Y -Z -d -y`, without `-O`** (`tools/ideopts.py`). Without `-O` seven of the eight files of the first
   kind fail (BREAKTAB does not tell); with `-O` EVALEND and SHOWCHAR fail.
 - Which segment is which, measured: `jmp $+0`, which `-O` removes, is absent in nearly all UI segments and occurs in ovr191-199, 201 and 203, in seg042 and in the compiler. So start
   these without `-O`. One stray case each in seg011, ovr136, 143, 149, 163, 174: start with `-O`.
@@ -87,7 +87,8 @@ extension, 410 full menus, 415 display mode, 419 search flags. Option names are 
 - `-d` is proved by the message window (12EC): without it `_DATA` is 2 bytes longer, because `""` is no longer the end of another text.
 - `-y` (line numbers) is proved by FILENAME.C (0B03, 3,989 bytes): with it BCC joins equal ends of two branches only when they are whole statements, and without it the segment is 8 bytes
   shorter. The other 21 C files are equal with `-y` as well, so all of them have it now.
-- **Undecided:** `-Z` changes nothing in the matched files, nor does `-v`.
+- `-Z` is proved by WINDOW.C (ovr186): without it 7,427 of its 9,774 bytes differ. The other 25 C files are equal with it and without it, so it is taken as the rule for all of them.
+- **Undecided:** `-v` changes nothing in the matched files.
 - No Turbo Pascal and no C++ was found (read). Objects are C records with function pointers and message numbers.
 
 Assembler (read, from frames and registers): seg001, 037, 041; ovr141 mostly, ovr190, 323, 339, 352, 356, and the segments 103 to 111. ovr380, 381 and 382, the editor
@@ -164,7 +165,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 TLINK: one agent should first try to assemble tlink/src with an `IFDEF IDE` against one part of ovr323. If that holds, K1-K4 are edits in finished
 sources; if not, they are 47 KB of new assembler work.
 
-Done: A1; B; M; S1, S2. At work on 29 December: A2; A3, then A4, H1, H2; E1 to E3; C; K1-K4; W1, W2; O1, O2, O3, T4 and the other data overlays; S3; P3, then P1, P2.
+Done: A1; B; M; S1, S2; W1. At work on 29 December: A2; A3, then A4, H1, H2; E1 to E3; C; K1-K4; W2; O1, O2, O3, T4 and the other data overlays; S3; P3, then P1, P2.
 
 ## Order
 

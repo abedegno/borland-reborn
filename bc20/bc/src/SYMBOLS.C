@@ -1,5 +1,5 @@
 /* target: ovr192 */
-/* opts: -mm -p -Y -d -y -DIDE */
+/* opts: -mm -p -Y -Z -d -y -DIDE */
 /* SYMBOLS.C: the debugger: the symbol table of the program: its records, names, lines and files, and the search for a name */
 #include "RTL.H"
 #include "DATA.H"

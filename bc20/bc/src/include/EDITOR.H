@@ -31,12 +31,16 @@ extern int cdecl orderWindow(windowHandle window, int order, ...);	/* 1639:0010 
 
 /* ---- 120A: the texts that are open */
 extern void selectEditor(windowHandle window);		/* 120A:0000 */
+extern windowHandle editorOfPage(unsigned page);	/* 120A:08B1 */
+extern int wordInEditor(windowHandle window, char *to, char *letters, int size);	/* 120A:0B7E */
 extern windowHandle editorOnTop(void);			/* 120A:01FB */
 extern int openInEditor(char *name);			/* 120A:040C */
 extern unsigned allocCleared(unsigned size);		/* 120A:087D */
 
 /* ---- 11F4: their windows */
 extern void frameEditor(windowHandle window, int active);	/* 11F4:0833 */
+extern void editorTitle(windowHandle window, char colour);	/* 11F4:0AA0 */
+extern void dropEditor(windowHandle window);			/* 11F4:046F */
 extern void insertOutput(char far *text);			/* 11F4:0D17 */
 extern char *WINDOW_FILE_NAME(windowHandle window);		/* 11F4:3150 */
 
@@ -44,6 +48,9 @@ extern unsigned editorStates;		/* DS:94DE: segment of what 1639 keeps for the wi
 #define EDITOR_STATE_SIZE	152
 
 extern int outputText;			/* DS:94EA: handle of the text that insertOutput() takes */
+extern windowHandle EDITED_WINDOW;	/* DS:21BE */
+extern windowHandle outputEditor;	/* DS:21BA (inferred) */
+extern windowHandle helpEditor;		/* DS:947A (inferred) */
 extern int leaveToEditor;		/* DS:21C2 */
 
 #endif

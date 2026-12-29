@@ -1,6 +1,6 @@
 /* target: ovr146_0000 */
 /* part: 0000-02A3 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* The saved windows: for each of the lists one block, in which the records of the windows stand one after another.
    Begin of ovr146 */
 #include <dos.h>
@@ -81,9 +81,9 @@ static struct saved far *addRecord(struct window near *w, int kind, int size, in
     if (reuse || (p = visibleRecord(1, kind)) == 0) p = newRecord(size);
     else p = (struct saved far *)farAddress(p);
     p->colour = windowColour;
-    p->border = (windowSeg + w)->border;
-    RTL_MEMMOVE(p->shape, (void _seg *)windowSeg + w->shape, 4);
-    RTL_MEMMOVE(p->place, (windowSeg + w)->place, 4);
+    p->zoomed = OF(w, zoomed);
+    RTL_MEMMOVE(&p->place, (void _seg *)windowSeg + &w->place, 4);
+    RTL_MEMMOVE(&p->unzoomed, (void _seg *)windowSeg + &w->unzoomed, 4);
     p->size = size;
     p->kind = kind;
     p->state = state;

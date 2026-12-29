@@ -1,5 +1,5 @@
 /* target: ovr181 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* which commands of the menus can be chosen now */
 #include "COMMANDS.H"
 

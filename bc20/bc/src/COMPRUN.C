@@ -1,5 +1,5 @@
 /* target: ovr125 */
-/* opts: -mm -p -Y -O -d -y -DIDE */
+/* opts: -mm -p -Y -O -Z -d -y -DIDE */
 /* COMPRUN.C: the window with the progress of a compile or a link: the file, the lines, the warnings and
    errors, and the memory that is left.
 
@@ -33,7 +33,7 @@
 extern unsigned char far *statusColours;	/* DS:2AE6: its entry there: colours */
 extern unsigned statusPage;			/* DS:2AEE: and page, or NO_PAGE */
 #define NO_PAGE		0xFFFF
-extern unsigned openScreenWindow(int number);	/* 12C5:0016 */
+extern unsigned openSimpleWindow(int number);	/* 12C5:0016 */
 extern void showHint(char *text);		/* 115E:0000: in the window's last line */
 
 extern unsigned CURRENT_FILE_NAME, DIAGNOSTIC_COUNT;
@@ -68,7 +68,7 @@ static void near clearRest(void)
 void showStatusWindow(void)
 {
 	if (statusPage == NO_PAGE) {
-		openScreenWindow(STATUS_WINDOW);
+		openSimpleWindow(STATUS_WINDOW);
 		showHint(breakHint);
 		showPage(1);
 	} else {

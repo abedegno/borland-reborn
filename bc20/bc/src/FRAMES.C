@@ -1,5 +1,5 @@
 /* target: ovr193 */
-/* opts: -mm -p -Y -d -y */
+/* opts: -mm -p -Y -Z -d -y */
 /* FRAMES.C: the debugger: which function an address is in, and the frames of the functions on the stack */
 #include "DEBUGTAB.H"
 

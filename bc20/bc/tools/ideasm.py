@@ -5,6 +5,7 @@ A source says in comments among its first lines (4000 bytes) where it belongs:
     /* target: ovr323 */                after a semicolon: the segment of BC.EXE that the module's code is
     /* place: CODE0 ovr323:0000 */      each segment that has bytes, and the offset of this module's part; DS:xxxx for DGROUP
     /* opts: /dIDE */                   switches for TASM besides /ml
+A segment that is declared with "at" (the BIOS's data) has no place and only gives offsets.
 In an overlay, a call goes to an entry of the other overlay's stub, and a segment is its number times 8 until the overlay is loaded; in
 resident code it is a paragraph.
 The address of an outside name comes from the tables of names. When they do not have the name, the first place that uses it gives the address,
@@ -15,10 +16,11 @@ from iced_x86 import Decoder, Formatter, FormatterSyntax
 
 
 def notes(path):
-    t = open(path, encoding='latin1').read(4000)
+    whole = open(path, encoding='latin1').read(); t = whole[:4000]
     place = {n: (s, int(o, 16)) for n, s, o in re.findall(r'/\* place: (\w+) (\w+):(\w+) \*/', t)}
     m = re.search(r'/\* opts: (.*?) \*/', t)
-    return place, m.group(1) if m else ''
+    absolute = re.findall(r'^(\w+)\s+segment\s+at\s', whole, re.M | re.I)
+    return place, m.group(1) if m else '', absolute
 
 
 def listing(code, ip, names=False):
@@ -29,7 +31,7 @@ def listing(code, ip, names=False):
     return out
 
 
-def compare(o, place, im, show=12):
+def compare(o, place, im, show=12, absolute=()):
     """O: the object as fixups() reads it; PLACE: {segment: (name of BC.EXE's segment, offset)}. Returns (differences, {name: address}, messages)"""
     P = im.program; say = []; bad = 0; new = {}
     find = lambda n: im.dgroup if n == 'DS' else im.segs[im.index(n)]
@@ -55,7 +57,7 @@ def compare(o, place, im, show=12):
     spots = {i: (find(place[s[0]][0]), place[s[0]][1]) for i, s in enumerate(o['segs']) if s and s[0] in place}
     data = {i: bytearray(o['data'][i]) for i in spots if o['segs'][i][2]}
     for i, s in enumerate(o['segs']):
-        if s and s[2] and i not in spots:
+        if s and s[2] and i not in spots and s[0] not in absolute:
             say.append('no line "place:" for the segment %s, %d bytes' % (s[0], s[2])); bad += 1
     relocs, seen = {i: set() for i in data}, {}
     segment = {}                                               # of an outside name whose segment is loaded somewhere
@@ -72,6 +74,8 @@ def compare(o, place, im, show=12):
         m, i = f['target']; name = target_name(o, f['target']); far = f['loc'] in (2, 3)
         if m == 0:
             t = spots.get(i)
+            if t is None and o['segs'][i][0] in absolute and not far:   # "segment at 40h": its offsets are plain numbers
+                t = (None, 0)
         elif m == 1:
             t = (im.dgroup, 0) if o['groups'][i][0] == 'DGROUP' else None
         else:
@@ -150,12 +154,12 @@ def compare(o, place, im, show=12):
 
 
 def check(path, im, update=False):
-    cfg = im.program.config(); place, opts = notes(path); stem = cfg.stem(path)
+    cfg = im.program.config(); place, opts, absolute = notes(path); stem = cfg.stem(path)
     from build import build
     ok, said = build(cfg, [os.path.abspath(path)])[stem]
     if not ok:
         print('\n'.join(said)); return False
-    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im)
+    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute)
     print('\n'.join(say))
     if update and not bad:
         with open(im.program.path('symbols.tsv'), 'a') as f:

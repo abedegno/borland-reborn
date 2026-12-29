@@ -1,5 +1,5 @@
 /* target: ovr184 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* long texts in linked blocks, as the output of a program that the Transfer menu starts */
 #include <dos.h>
 #include "RTL.H"

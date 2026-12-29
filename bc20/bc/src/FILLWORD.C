@@ -1,5 +1,5 @@
 /* target: seg052 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* fills memory with words */
 #pragma inline
 

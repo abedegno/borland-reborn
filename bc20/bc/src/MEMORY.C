@@ -1,5 +1,5 @@
 /* target: seg024 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* MEMORY.C: the memory of the IDE.
 
    The start and the end of the program's memory: the heap with its swap file, the interrupt vectors that
@@ -124,7 +124,7 @@ extern void cdecl showNotice(int, char far *, long);	/* 1254:06D8 */
 extern void showFatal(char far *, long);		/* 1254:005B */
 extern char far programTooBig[];			/* 12A6:03C3 */
 extern int closeWindowScreen(void);			/* 15B6:0272 */
-extern void closeWindowPools(void);			/* 12C5:098D */
+extern void endAll(void);			/* 12C5:098D */
 extern void saveDesktop(int, int);			/* 11A7:1A17 */
 extern char windowsOpen;				/* DS:2240 */
 extern void far *EDITED_WINDOW;				/* DS:21BE */
@@ -358,7 +358,7 @@ void endIde(int code)
 		catchDepth = -1;
 		if (code || windows) {
 			if (windows) {
-				closeWindowPools();
+				endAll();
 				windowsOpen = 0;
 			}
 			clearIdeScreen();

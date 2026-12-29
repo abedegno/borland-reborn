@@ -1,5 +1,5 @@
 /* target: ovr202 */
-/* opts: -mm -p -Y -d -y */
+/* opts: -mm -p -Y -Z -d -y */
 /* the debugger shows a character or a string: escape sequences, or blanks for control characters */
 #include "EVALUATE.H"
 #include "DEBUGTAB.H"

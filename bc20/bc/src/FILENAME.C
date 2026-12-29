@@ -1,5 +1,5 @@
 /* target: seg051 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* names of files: taken apart, completed, compared and searched for; texts in the data segment, and the IDE's own sprintf() */
 #include <dos.h>
 #include "RTL.H"

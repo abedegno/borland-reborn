@@ -1,5 +1,5 @@
 /* target: ovr128 */
-/* opts: -mm -p -Y -O -d -y -DIDE */
+/* opts: -mm -p -Y -O -Z -d -y -DIDE */
 /* MSGWIN.C: the Message window: drawing its lines, moving the bar through them, showing the place of a
    message in an editor window, and the texts of the messages.
 
@@ -74,31 +74,31 @@ void far paintLine(register unsigned line, int colour)
 {
 	unsigned page;
 	char *text;
-	register int window;
+	register struct window near *window;
 
-	if (windowIsOpen(MESSAGE_WINDOW)) {
+	if (kindIsOpen(MESSAGE_WINDOW)) {
 		text = (char *)TOKEN_TEXT_BUFFER;
-		window = screenWindowOf(MESSAGE_WINDOW);
+		window = topOfKind(MESSAGE_WINDOW);
 		page = usePage(PAGE_OF(window));
 		if (line <= messageCount) writeMessageAsText(line);
 		else TOKEN_TEXT_BUFFER[0] = 0;
 		lineColours = messageColours;
-		drawListLine(text, line - firstLine + 1, colour, lineWidth, &leftColumn);
+		paintEntryLine(text, line - firstLine + 1, colour, lineWidth, &leftColumn);
 		usePage(page);
 	}
 }
 
-void far listLines(int window)
+void far listLines(struct window near *window)
 {
-	listWindow(MESSAGE_WINDOW, messageCount, currentLine, barActive, &firstLine, &lineCount, &lineWidth, &leftColumn, 1);
+	redrawLines(MESSAGE_WINDOW, messageCount, currentLine, barActive, &firstLine, &lineCount, &lineWidth, &leftColumn, 1);
 }
 
 void far drawMessages(void)
 {
-	register int window;
+	register struct window near *window;
 
-	window = screenWindowOf(MESSAGE_WINDOW);
-	if (window != -1) {
+	window = topOfKind(MESSAGE_WINDOW);
+	if (window != NO_WINDOW) {
 		usePage(PAGE_OF(window));
 		listLines(window);
 	}
@@ -203,7 +203,7 @@ static void near trackBar(void)
 	register unsigned colour;
 
 	if (!tracking) return;
-	if (!windowIsOpen(EDITOR_WINDOW)) return;
+	if (!kindIsOpen(EDITOR_WINDOW)) return;
 	if ((window = editorOnTop()) == 0) return;
 	if (!barActive || (lookUpMessage(currentLine), (int)(messageGroup == LINKING_GROUP)) || !CURRENT_FILE_NAME
 	 || !sameFile(WINDOW_FILE_NAME(window), FILE_OF_MESSAGE) && tracking == TRACK_CURRENT || !goSourceLine()) {
@@ -302,7 +302,7 @@ int far useMessages(void)
 		}
 		if (oldColumn != leftColumn) {
 			drawSelection();
-			moveScrollMark(activeWindow, scrollPart(0, textWidth, leftColumn));
+			changeAcrossSlider(activeWindow, partAt(0, textWidth, leftColumn));
 		}
 		oldFirst = firstLine;
 		oldLine = currentLine;

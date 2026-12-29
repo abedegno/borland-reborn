@@ -1,5 +1,5 @@
 /* target: seg054 */
-/* opts: -mm -p -Y -O -d -y */
+/* opts: -mm -p -Y -O -Z -d -y */
 /* the character that DOS takes for switches. When it is not '/', DOS users expect '/' between directories */
 #include <dos.h>
 #include "FILENAME.H"
