@@ -50,7 +50,7 @@ def key_of(c):
 
 
 class Dos:
-    def __init__(self, work, files, config='', memory=8, pace=0.14, more=()):
+    def __init__(self, work, files, config='', memory=8, pace=0.06, more=()):
         """CONFIG: more lines for CONFIG.SYS; PACE: seconds between two keys; MORE: more options for QEMU"""
         self.work, self.pace = os.path.abspath(work), pace
         self.part = qemudos.disks(self.work, files, GO, config)
@@ -92,14 +92,26 @@ class Dos:
 
     # keys
     def key(self, k):
-        self.monitor('sendkey %s 40' % '-'.join(PAD.get(x, x) for x in k.split('-')))
-        time.sleep(self.pace)
+        # QEMU waits HELD milliseconds after each press and each release. Alt, Ctrl and Shift stay down longer: a program may ask for
+        # them only when it takes the key from the buffer
+        names = [PAD.get(x, x) for x in k.split('-')]; held = 40 if len(names) == 1 else 60 if names[0] == 'shift' else 250
+        before = self.ticks()
+        self.monitor('sendkey %s %d' % ('-'.join(names), held))
+        time.sleep(self.pace + 2 * held * len(names) / 1000)
+        # On a busy computer the machine may stand still for a while. Its keyboard keeps 16 bytes, 4 for a key with Shift, and the
+        # BIOS 15 keys; what comes then is lost. So the next key waits until the machine's clock has gone on and the program has taken
+        # this one. While a program runs that asks for no keys, or one that stops the clock, that never comes: 2 seconds at most
+        end = time.time() + 2
+        while time.time() < end:
+            head, tail = self.peek(0x41A, 2), self.peek(0x41C, 2)
+            if head == tail and (self.ticks() - before) % 0x1800B0 >= 2: break
+            time.sleep(0.03)
 
     def keys(self, *text):
         for k in ' '.join(text).split():
             k, _, n = k.partition('*')
-            for _ in range(int(n or 1)): self.key(k)
-        time.sleep(0.4)
+            for _ in range(int(n or 1)): self.key(k); time.sleep(0.25)       # a key that comes while a menu is drawn can get lost
+        time.sleep(0.2)
 
     def type(self, text):
         for c in text: self.key(key_of(c))
@@ -150,7 +162,9 @@ class Dos:
 
     # the end
     def exit(self):
-        self.type('A:\\QEXIT\n')
+        self.type('A:\\QEXIT')
+        try: self.monitor('sendkey ret')            # not key(), which asks the machine afterwards
+        except (OSError, TimeOut): pass
         self.process.wait(20)
 
     def get(self, name):

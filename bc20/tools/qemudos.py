@@ -18,7 +18,10 @@ seconds, and r.why then has the screen's text.
     python3 tools/qemudos.py DIR ['COMMAND' ...]     run commands with DIR's files on C:
 
 Needs qemu-system-i386 (EXHUME_QEMU names another), mtools, and the FreeDOS boot floppy that
-scripts/setup-toolchains.py --freedos installs (docs/SETUP.md)."""
+scripts/setup-toolchains.py --freedos installs (docs/SETUP.md).
+
+For programs with a full screen, that need keys while they run, there is ../td/tests/rundos.py. It uses the same machine: disks()
+and machine() make it, fetch() reads its files."""
 import os, re, shutil, struct, subprocess, sys, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
@@ -89,8 +92,9 @@ def _screen(p):
     return ' | '.join([r for r in rows if r][-6:] + [' '.join(regs)])
 
 
-def run(work, files, lines, outputs, timeout=60, config='', memory=8):
-    """CONFIG: more lines for CONFIG.SYS"""
+def disks(work, files, go=GO, config=''):
+    """a new WORK with the machine's two disks: the boot floppy a.img, whose GO.BAT is GO and whose CONFIG.SYS has the lines CONFIG
+    more, and the hard disk c.img with FILES. A path in FILES may be the bytes themselves. Returns mtools' name for drive C:"""
     bad = missing()
     if bad: sys.exit('qemudos: ' + bad)
     shutil.rmtree(work, ignore_errors=True)
@@ -99,43 +103,56 @@ def run(work, files, lines, outputs, timeout=60, config='', memory=8):
     for path, name in files:
         dst = os.path.join(stage, name)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copytree(path, dst) if os.path.isdir(path) else shutil.copyfile(path, dst)
-    def dos(path, text): open(path, 'wb').write(text.replace('\n', '\r\n').encode('latin1'))
-    dos(os.path.join(stage, 'RUN.BAT'), '\n'.join(['@echo off'] + list(lines) + ['echo done > DONE.TXT', '']))
-    dos(os.path.join(work, 'FDCONFIG.SYS'), CONFIG % (config + '\n' if config else ''))
-    dos(os.path.join(work, 'GO.BAT'), GO)
+        if isinstance(path, bytes): open(dst, 'wb').write(path)
+        else: shutil.copytree(path, dst) if os.path.isdir(path) else shutil.copyfile(path, dst)
+    def dos(name, text): open(os.path.join(work, name), 'wb').write(text.replace('\n', '\r\n').encode('latin1'))
+    dos('FDCONFIG.SYS', CONFIG % (config + '\n' if config else ''))
+    dos('GO.BAT', go)
     open(os.path.join(work, 'QEXIT.COM'), 'wb').write(QEXIT)
     for d, _, names in os.walk(stage):
         for n in names: os.utime(os.path.join(d, n), (STAMP, STAMP))
-    floppy, disk = os.path.join(work, 'a.img'), os.path.join(work, 'c.img')
+    floppy = os.path.join(work, 'a.img')
     shutil.copyfile(BOOT, floppy)
     for n in ('FDCONFIG.SYS', 'GO.BAT', 'QEXIT.COM'):
         _mtool('mcopy', '-o', '-i', floppy, os.path.join(work, n), '::/' + n)
-    part = _disk(disk)
-    _mtool('mcopy', '-s', '-m', '-i', part, *[os.path.join(stage, n) for n in sorted(os.listdir(stage))], '::/')
+    part = _disk(os.path.join(work, 'c.img'))
+    names = [os.path.join(stage, n) for n in sorted(os.listdir(stage))]
+    if names: _mtool('mcopy', '-s', '-m', '-i', part, *names, '::/')
+    return part
+
+
+def machine(monitor, memory=8, more=()):
+    """QEMU's command line, to be started in the directory of the disks. MONITOR is where its monitor listens"""
+    return [qemu(), '-machine', 'pc', '-cpu', '486', '-m', str(memory), '-display', 'none', '-nic', 'none', '-boot', 'a',
+            '-rtc', 'base=%s,clock=vm' % CLOCK, '-no-reboot', '-monitor', monitor,
+            '-device', 'isa-debug-exit,iobase=0x501,iosize=1',
+            '-drive', 'file=a.img,format=raw,if=floppy', '-drive', 'file=c.img,format=raw,if=ide', *more]
+
+
+def fetch(part, name, dst):
+    """the file NAME of drive C: as bytes, by way of the file DST; None when there is none"""
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    if os.path.exists(dst): os.remove(dst)
+    _mtool('mcopy', '-n', '-o', '-i', part, '::/' + name, dst, check=False)
+    return open(dst, 'rb').read() if os.path.exists(dst) else None
+
+
+def run(work, files, lines, outputs, timeout=60, config='', memory=8):
+    """CONFIG: more lines for CONFIG.SYS"""
+    work = os.path.abspath(work)
+    batch = '\n'.join(['@echo off'] + list(lines) + ['echo done > DONE.TXT', '']).replace('\n', '\r\n').encode('latin1')
+    part = disks(work, list(files) + [(batch, 'RUN.BAT')], config=config)
     t = time.time()
-    p = subprocess.Popen(
-        [qemu(), '-machine', 'pc', '-cpu', '486', '-m', str(memory), '-display', 'none', '-nic', 'none', '-boot', 'a',
-         '-rtc', 'base=%s,clock=vm' % CLOCK, '-no-reboot', '-monitor', 'stdio',
-         '-device', 'isa-debug-exit,iobase=0x501,iosize=1',
-         '-drive', 'file=%s,format=raw,if=floppy' % floppy, '-drive', 'file=%s,format=raw,if=ide' % disk],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    p = subprocess.Popen(machine('stdio', memory), cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
         p.wait(timeout)
         said = p.communicate()[0].decode('latin1')
         why = '' if p.returncode == 1 else 'QEMU ended (%d): %s' % (p.returncode, said[-300:].strip())
     except subprocess.TimeoutExpired:
         why = 'timed out after %d s; screen: %s' % (timeout, _screen(p))
-    out = {}
-    back = os.path.join(work, 'out')
-    os.makedirs(back)
-    for n in list(outputs) + ['DONE.TXT']:
-        dst = os.path.join(back, n)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        _mtool('mcopy', '-n', '-o', '-i', part, '::/' + n, dst, check=False)
-        out[n] = open(dst, 'rb').read() if os.path.exists(dst) else None
+    out = {n: fetch(part, n, os.path.join(work, 'out', n)) for n in list(outputs) + ['DONE.TXT']}
     finished = out.pop('DONE.TXT') is not None and not why
-    os.remove(disk); os.remove(floppy)
+    for n in ('a.img', 'c.img'): os.remove(os.path.join(work, n))
     return Result(finished, why or ('' if finished else 'the batch did not finish'), out, time.time() - t)
 
 

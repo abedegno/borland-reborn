@@ -1,6 +1,6 @@
-"""What is wrong in Turbo Debugger 2.51, shown by running it. The sources (../src) have a comment "bug:" at each place."""
+"""What is wrong in Turbo Debugger 2.51, shown by running it. The sources (../src) have a comment "bug (seen by running):" at each place."""
 import re
-from lab import test, PROMPT
+from lab import test
 
 
 @test('BUG')

@@ -1,6 +1,6 @@
-"""What is wrong in Turbo Profiler 1.11, shown by running it. The sources (../src, ../../tprof/src) have a comment "bug:" at each place."""
+"""What is wrong in Turbo Profiler 1.11, shown by running it. The sources (../src, ../../tprof/src) have a comment "bug (seen by running):" at each place."""
 import time
-from lab import test, PROMPT
+from lab import test
 
 
 @test('TEST')
@@ -50,7 +50,7 @@ def when_full(d):
 def interrupt_events(d):
     """INTWIN.C, printCount(): in a printed event the two times are exchanged"""
     d.profile('TEST'); d.print_to('OUT.PRN')
-    watch_dos(d); d.menu('d e'); d.keys('ctrl-f2'); d.quiet(); d.run(); d.save('events', 'View Interrupts, Pick 21H, Display Events, F9')
+    watch_dos(d); d.menu('d e'); d.keys('ctrl-f2'); d.quiet(); d.run(); d.save('events', 'View Interrupts, Add 21, Display Events, F9')
     shown = [l.split() for l in d.screen() if l.startswith('║Close at')]
     d.keys('alt-p s'); d.quiet()
     lines = [l.split() for l in d.printed('OUT.PRN', 'events_printed') if l.startswith('Int 21H/3EH')]
@@ -62,7 +62,7 @@ def interrupt_events(d):
 def interrupts_both(d):
     """INTWIN.C, printInterrupts(): with "Both time and calls" pairs without a name follow the last one"""
     d.profile('TEST'); d.print_to('OUT.PRN')
-    watch_dos(d); d.menu('d b'); d.keys('ctrl-f2'); d.quiet(); d.run(); d.save('both', 'View Interrupts, Pick 21H, Display Both, F9')
+    watch_dos(d); d.menu('d b'); d.keys('ctrl-f2'); d.quiet(); d.run(); d.save('both', 'View Interrupts, Add 21, Display Both, F9')
     d.keys('alt-p s'); d.quiet()
     lines = d.printed('OUT.PRN', 'both_printed'); at = lines.index('Interrupt call statistics')
     unnamed = [l for l in lines[at:] if '% |' in l and l.split()[0].replace('.', '').isdigit()]
@@ -70,13 +70,13 @@ def interrupts_both(d):
 
 
 def watch_dos(d):
-    d.keys('alt-v i f5'); d.quiet(); d.menu('p'); d.keys('down*3 ret esc'); d.keys('tab'); d.quiet()
+    d.keys('alt-v i f5'); d.quiet(); d.menu('a'); d.type('21\n'); d.quiet(); d.keys('tab')
     d.expect('interrupt 21H is in the list', d.shows('21H DOS'))
 
 
 @test('TEST')
 def interrupt_number(d):
-    """INTWIN.C, askInterrupt(): four hexadecimal digits from 8000 on are taken"""
+    """INTWIN.C, watchNumber(): four hexadecimal digits from 8000 on are taken"""
     d.profile('TEST'); d.keys('alt-v i f5'); d.quiet()
     for number in ('121', '8021'):
         d.menu('a'); d.type(number + '\n'); d.quiet(); d.save('interrupt_' + number, 'Interrupts window, Add: ' + number)
@@ -128,7 +128,7 @@ def hint_of_print_options(d):
     """MAINCMDS.C, printItems[]: the menu shows the hint of an item of the dialog"""
     d.profile('TEST'); d.keys('alt-p down*2'); d.quiet(); d.save('hint_menu', 'Print menu, Options selected')
     d.expect('the menu item has the text about printer or file', 'printer or a file' in d.screen()[-1])
-    d.keys('ret alt-f'); d.quiet(); d.save('hint_dialog', 'its dialog, File')
+    d.keys('ret'); d.quiet(); d.keys('alt-f'); d.quiet(); d.save('hint_dialog', 'its dialog, File')
     d.expect('the dialog has the text of the menu', 'Set options for printing' in d.screen()[-1])
 
 
@@ -150,7 +150,7 @@ def remote_options(d):
 def passive_clock(d):
     """TIMER.C, setTimer(): from 19 to 36 ticks a second the BIOS gets no ticks. The last speed hangs TEST, which waits for the clock"""
     for speed in (100, 37, 18, 25):
-        d.profile('TEST 4'); d.keys('alt-s p alt-p alt-c end backspace*4'); d.type(str(speed)); d.keys('ret'); d.quiet()
+        d.profile('TEST 4'); d.keys('alt-s p'); d.quiet(); d.keys('alt-p alt-c end backspace*4'); d.type(str(speed) + '\n'); d.quiet()
         d.key('f9'); time.sleep(1.5); a = d.ticks(); time.sleep(2); n = d.ticks() - a
         d.expect('%d a second: the clock of the BIOS goes on by %d in 2 s' % (speed, n), (n == 0) == (speed == 25))
         if speed != 25:
