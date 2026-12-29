@@ -1,22 +1,12 @@
 /* opts: -ms -O -Z -G */
-/* BRAND.C: writes the user's name and serial number into an installed program */
+/* BRAND.C: writes the user's name and serial number into an installed program. The script does not
+   use it */
 #include <string.h>
 #include <io.h>
 #include "DOSIO.H"
+#include "EXEFILE.H"
 
 #pragma inline
-
-/* an executable file's header */
-struct exeheader {
-	int	signature, lastpage, pages, relocations;
-	unsigned headerparas;
-	int	minalloc, maxalloc, ss, sp, checksum, ip, cs;
-	unsigned relocoffset, overlay;
-};
-
-struct segoff {
-	unsigned off, seg;
-};
 
 /* what is written behind the first mark */
 struct owner {
@@ -31,6 +21,7 @@ int number = 2468;
 
 char window[100];	/* the last characters read */
 
+/* change segment and offset to one number, in place */
 static void makelinear(struct segoff *p)
 {
 	*(long *)p = ((long)p->seg << 4) + p->off;
@@ -63,6 +54,7 @@ static void findmark(int handle, char *mark)
 			dosseek(handle, 0L, 1);
 			break;
 		}
+		/* move the window on by one character */
 		asm {
 			cld
 			push	ds
@@ -76,12 +68,13 @@ static void findmark(int handle, char *mark)
 	}
 }
 
+/* write owner behind the mark "TESTERNAME" and number behind "%_%_%_" in the data of file. Always returns 0 */
 int brand(char *file)
 {
 	struct ftime time;
 	int handle;
 
-	handle = dosopen(file, 2);
+	handle = dosopen(file, OPEN_READWRITE);
 	seekdata(handle);
 	getftime(handle, &time);
 	findmark(handle, "TESTERNAME");

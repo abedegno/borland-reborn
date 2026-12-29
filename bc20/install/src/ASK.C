@@ -27,10 +27,10 @@ static char *harderrors[] = {
 static int pushedkey = NOKEY;	/* nextkey() gives this first */
 static int keydepth = 0;	/* how many getkey()s are running */
 
-char hardquestion[81];
-char errormessage[80];
-char hardname[9];
-void interrupt (*old24)();
+char hardquestion[81];		/* ask()'s question, complete */
+char errormessage[80];		/* harderror()'s */
+char hardname[9];		/* the device that has the error */
+void interrupt (*old24)();	/* DOS's handler of critical errors */
 
 /* show a question in a window in the middle of the screen */
 void askwindow(char *text)
@@ -64,7 +64,7 @@ int ask(char *text, char *name, char *failkeys, char *okkeys, char *abortkeys)
 			hardquestion[n++] = text[i];
 	hardquestion[n] = 0;
 	askwindow(hardquestion);
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		nextkey();
 	do
 		key = toupper(getkey());
@@ -91,7 +91,7 @@ int fatal(int error)
 	strcpy(text, fatals[error]);
 	strcat(text, presskey_esc);
 	askwindow(text);
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		nextkey();
 	while (getkey() != KEY_ESC)
 		;
@@ -116,7 +116,8 @@ void devicename(char *to, char far *from)
 	*to = 0;
 }
 
-/* DOS's critical errors come here (harderr()) */
+/* DOS's critical errors come here (harderr()). error, ax, bp and si are what DOS gives: ax has the drive and, in its
+   highest bit, that the error is not a disk's; bp:si is the header of the driver. Returns what DOS shall do */
 int harderror(int error, int ax, int bp, int si)
 {
 	char far *device;
@@ -129,7 +130,7 @@ int harderror(int error, int ax, int bp, int si)
 	if (ax & 0x8000) {
 		_ES = bp;
 		device = MK_FP(_ES, si);
-		if (device[5] & 0x80) {
+		if (device[5] & 0x80) {	/* a character device; else it is a disk, and its FAT in memory is bad */
 			devicename(hardname, device + 10);
 			error = HARD_DEVICE;
 		} else
@@ -152,22 +153,24 @@ int harderror(int error, int ax, int bp, int si)
 	strcat(to, ask_abort_retry);
 	if (hardguard)
 		if (guarded())
-			return 2;
+			return 2;	/* the program that is running ends */
 	ask(errormessage, 0, key_abort_esc, key_retry, 0);
 	if (hardrethrow)
 		rethrow();
 	if (hardguard)
 		unguard();
-	hardresume(1);
+	hardresume(1);		/* try again */
 	return 1;
 }
 
+/* from now on harderror() gets the critical errors */
 void sethard(void)
 {
 	old24 = getvect(0x24);
 	harderr(harderror);
 }
 
+/* undo sethard() */
 void resethard(void)
 {
 	setvect(0x24, old24);
@@ -184,7 +187,7 @@ int nextkey(void)
 			pushedkey = NOKEY;
 			break;
 		}
-		_AX = 0x700;
+		_AX = 0x700;		/* DOS: a key, without echo and without a look at Ctrl-C */
 		geninterrupt(0x21);
 		_AH ^= _AH;
 		key = _AX;

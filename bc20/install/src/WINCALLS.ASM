@@ -27,14 +27,16 @@ WCURRENT	endp
 ; Returns the old one
 LINEBUF	=	2
 ARGBASE	=	0a0h		; the bytes that the function reserves first
+NOW	=	ARGBASE+4
+ATTRIBUTE	=	ARGBASE+6
 WSETATTR	proc	near
 	sub	sp, 0a0h
 	call	ENTER_
 	jb	@@2
 	push	word ptr [bx+W_ATTR]
-	mov	al, [bp+ARGBASE+6]
+	mov	al, [bp+ATTRIBUTE]
 	mov	[bx+W_ATTR], al
-	cmp	byte ptr [bp+ARGBASE+4], 0
+	cmp	byte ptr [bp+NOW], 0
 	je	@@1
 	call	NEEDTEXT
 	jb	@@2
@@ -51,8 +53,7 @@ WSETATTR	proc	near
 	ret	4
 WSETATTR	endp
 
-; give the text of window BX the attribute; es:di is a buffer for a line
-ARGBASE	=	0a0h		; the bytes that the function reserves first
+; give the text of window BX WSETATTR's attribute; es:di is a buffer for a line. BP is still WSETATTR's
 RECOLOUR	proc	near
 	mov	dl, [bx+W_TOP]
 	xor	dh, dh
@@ -77,7 +78,7 @@ RECOLOUR	proc	near
 	inc	cx
 	shl	ax, 1
 	add	di, ax
-	mov	al, [bp+ARGBASE+6]
+	mov	al, [bp+ATTRIBUTE]
 @@2:
 	inc	di
 	stosb
@@ -95,7 +96,7 @@ RECOLOUR	proc	near
 	ret
 RECOLOUR	endp
 
-; void WBORDER(int border, int attribute): draw another border; attribute 0ffh: keep the old one
+; void WBORDER(int border, int attribute): draw another border; attribute KEEPATTR: keep the old one
 ATTRIBUTE	=	4
 BORDER	=	6
 WBORDER	proc	near
@@ -105,7 +106,7 @@ WBORDER	proc	near
 	mov	al, [bp+BORDER]
 	mov	[bx+W_BORDER], al
 	mov	al, [bp+ATTRIBUTE]
-	cmp	al, 0ffh
+	cmp	al, KEEPATTR
 	je	@@1
 	mov	[bx+W_BORDERATTR], al
 @@1:
@@ -157,6 +158,7 @@ CLOSEWINDOW	proc	near
 	mov	di, [bx+W_BUFFER]
 	or	di, di
 	je	@@4
+	; AX = the characters in the buffer, two bytes each
 	mov	ax, [bx+W_OUTRIGHT]
 	sub	ah, [bx+W_OUTTOP]
 	inc	ah
@@ -173,6 +175,7 @@ CLOSEWINDOW	proc	near
 	rep movsb
 	shl	ax, 1
 	sub	ds:[MEMUSED], ax
+	; tell the other windows where their buffers are now
 	mov	dx, [bx+W_BUFFER]
 	mov	bx, ds:[BOTTOMWINDOW]
 @@2:
@@ -229,7 +232,7 @@ WCURSORSHAPE	proc	near
 	ret	2
 WCURSORSHAPE	endp
 
-; COPYWORDS(void far *to, void far *from, unsigned words): from and to may overlap
+; COPYWORDS(void far *from, void far *to, unsigned words): from and to may overlap
 FROMP	=	4
 TOP	=	8
 WORDS	=	0ch
@@ -275,8 +278,8 @@ WSETFLAGS	endp
 ; SCROLL(char top, char bottom, char down): scroll the lines top to bottom of window BX by one
 SAVEDMODE	=	2
 LINEBUF	=	4
-BOTTOM	=	0a6h
-TOP	=	0a8h
+TOP	=	0a6h
+BOTTOM	=	0a8h
 DOWN	=	0aah
 SCROLL	proc	near
 	sub	sp, 0a2h
@@ -285,23 +288,24 @@ SCROLL	proc	near
 	call	SAVEREGS
 	mov	al, ds:[COPYMODE]
 	mov	[bp+SAVEDMODE], al
-	mov	byte ptr ds:[COPYMODE], 3
+	mov	byte ptr ds:[COPYMODE], CM_BOTH
 	cmp	byte ptr [bx+W_STATE], ST_HIDDEN
 	jne	@@4
 	cmp	word ptr [bx+W_BUFFER], 0
 	jne	@@1
 	jmp	near ptr @@9
 @@1:
+	; hidden: move the lines in the buffer at once
 	mov	dl, [bx+W_OUTRIGHT]
 	sub	dl, [bx+W_OUTLEFT]
 	inc	dl
 	xor	dh, dh
-	mov	al, [bp+TOP]
-	sub	al, [bp+BOTTOM]
+	mov	al, [bp+BOTTOM]
+	sub	al, [bp+TOP]
 	mul	dl
 	push	ax
 	shl	dx, 1
-	mov	al, [bp+BOTTOM]
+	mov	al, [bp+TOP]
 	sub	al, [bx+W_OUTTOP]
 	mul	dl
 	add	ax, [bx+W_BUFFER]
@@ -316,22 +320,23 @@ SCROLL	proc	near
 	push	ds
 	push	ax
 	call	COPYWORDS
-	mov	dl, [bp+TOP]
+	mov	dl, [bp+BOTTOM]
 	cmp	byte ptr [bp+DOWN], 0
 	je	@@3
-	mov	dl, [bp+BOTTOM]
+	mov	dl, [bp+TOP]
 @@3:
 	jmp	short @@8
 @@4:
-	mov	dl, [bp+BOTTOM]
+	; on the screen: line by line
+	mov	dl, [bp+TOP]
 	xor	dh, dh
-	mov	cl, [bp+TOP]
+	mov	cl, [bp+BOTTOM]
 	xor	ch, ch
 	sub	cx, dx
 	jcxz	@@8
 	cmp	byte ptr [bp+DOWN], 0
 	je	@@5
-	mov	dl, [bp+TOP]
+	mov	dl, [bp+BOTTOM]
 @@5:
 	mov	al, [bx+W_RIGHT]
 	sub	al, [bx+W_LEFT]
@@ -353,6 +358,7 @@ SCROLL	proc	near
 	call	COPYSCREENLINE
 	loop	@@5
 @@8:
+	; clear the line that is free now
 	lea	di, [bp+LINEBUF]
 	push	ss
 	push	di
@@ -367,7 +373,7 @@ SCROLL	proc	near
 	sub	cl, al
 	inc	cl
 	xor	ch, ch
-	mov	al, 20h
+	mov	al, ' '
 	mov	ah, [bx+W_ATTR]
 	push	ss
 	pop	es
@@ -383,12 +389,12 @@ SCROLL	proc	near
 	ret	6
 SCROLL	endp
 
-; COPYSCREENLINE(char fromcolumn, char fromrow, char tocolumn, char torow, unsigned characters)
+; COPYSCREENLINE(char fromrow, char fromcolumn, char torow, char tocolumn, unsigned characters)
 MODE	=	2
-TOROW	=	6
-TOCOLUMN	=	8
-FROMROW	=	0ah
-FROMCOLUMN	=	0ch
+FROMROW	=	6
+FROMCOLUMN	=	8
+TOROW	=	0ah
+TOCOLUMN	=	0ch
 CHARACTERS	=	0eh
 COPYSCREENLINE	proc	near
 	dec	sp
@@ -403,18 +409,18 @@ COPYSCREENLINE	proc	near
 	mov	cx, [bp+CHARACTERS]
 	jcxz	@@2
 	mov	al, ds:[COPYMODE]
-	or	al, 0ch
+	or	al, CM_FROMTEXT or CM_TOTEXT
 	mov	[bp+MODE], ax
-	mov	al, [bp+FROMROW]
+	mov	al, [bp+TOROW]
 	mul	byte ptr ds:[COLUMNS]
-	add	al, [bp+FROMCOLUMN]
+	add	al, [bp+TOCOLUMN]
 	adc	ah, 0
 	shl	ax, 1
 	mov	di, ax
 	mov	es, ds:[SCREENSEG]
-	mov	al, [bp+TOROW]
+	mov	al, [bp+FROMROW]
 	mul	byte ptr ds:[COLUMNS]
-	add	al, [bp+TOCOLUMN]
+	add	al, [bp+FROMCOLUMN]
 	adc	ah, 0
 	shl	ax, 1
 	mov	si, ax
@@ -459,8 +465,8 @@ WSETCURSOR	proc	near
 	ret	2
 WSETCURSOR	endp
 
-; void WSHOW(int keep): show the current window. keep is 0: what is under it need not come back. (The installer
-; passes the window's number, which is never 0.)
+; void WSHOW(int keep): show the current window, and save what is under it in its buffer. keep is 0: what the window
+; had is lost, and is not drawn. (The installer passes the window's number, which is never 0.)
 KEEP	=	4
 WSHOW	proc	near
 	call	ENTER_

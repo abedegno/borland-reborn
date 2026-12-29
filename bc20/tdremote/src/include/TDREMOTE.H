@@ -35,6 +35,9 @@
 #define R_RESIDENT	0x66	/* stay in memory, with the program */
 #endif
 
+/* cpuType */
+#define CPU_386		3	/* 0 is an 8086, 1 a 186, 2 a 286, 4 a 486 */
+
 /* why the program has stopped: goes to the debugger, the first byte of data */
 #define STOP_STEP	2
 #define STOP_BREAKPOINT	3
@@ -219,7 +222,7 @@ void far timeHooks(void);
 /* CPU.C: what has to be done in assembler */
 extern struct regs programRegs;
 extern char stopWhy;
-extern char cpuType;		/* 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
+extern char cpuType;		/* detectCpu()'s answer */
 #ifndef TFREMOTE
 void far beforeStep(void);
 #endif

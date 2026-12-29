@@ -3,6 +3,9 @@
 #include <dos.h>
 #include "REMOTE.H"
 
+/* the serial ports' addresses */
+#define COM1		0x3F8	/* interrupt request 4 */
+#define COM2		0x2F8	/* 3 */
 /* the 8250's registers, from the port's address */
 #define DATA		0	/* with DIVISOR on: the speed, low and high byte */
 #define INTERRUPTS	1
@@ -25,11 +28,11 @@ static void far noHandler(void);
 
 static char noWait = 0;		/* the other side does not answer a packet's length */
 static char irq = 4;
-static int port = 0x3F8;
+static int port = COM1;
 static void (far *handler)(void) = noHandler;	/* called when a packet has come in */
 static char timedOut = 0;
 static char linkOpen = 0;
-static char divisors[4] = { 12, 6, 3, 1 };
+static char divisors[4] = { 12, 6, 3, 1 };	/* of the clock, for 9600 to 115200 bits a second */
 
 /* match: the compiler puts these in the order of a sum over their names */
 static char gotOne;		/* a packet has come in */
@@ -37,10 +40,12 @@ struct packet send, reply;
 static void interrupt (far *oldVector)();
 static unsigned char savedMask;	/* of the interrupt controller */
 
+/* the handler when there is none */
 static void far noHandler(void)
 {
 }
 
+/* waits for a byte */
 static int near readByte(void)
 {
 	while (!(inportb(port + STATUS) & RECEIVED))
@@ -48,6 +53,7 @@ static int near readByte(void)
 	return inportb(port);
 }
 
+/* waits until there is room, and sends a byte */
 static void near pascal writeByte(register char c)
 {
 	while (!(inportb(port + STATUS) & SENT))
@@ -85,6 +91,7 @@ void far pascal setHandler(void (far *f)(void))
 	handler = f;
 }
 
+/* lets the interrupts of the port through */
 static void near startReceiving(void)
 {
 	outportb(port + MODEM, OUT2 | DTR_RTS);
@@ -92,11 +99,12 @@ static void near startReceiving(void)
 	outportb(PIC + 1, inportb(PIC + 1) & ~(1 << irq));
 }
 
+/* opens the serial port: comPort is 0 for COM1, 1 for COM2, speed 0 to 3. Always returns 1 */
 int far pascal openLink(register int comPort, register int speed)
 {
 	if (comPort == 1) {
 		irq = 3;
-		port = 0x2F8;
+		port = COM2;
 	}
 	outportb(port + LINE, DIVISOR);
 	outportb(port + DATA, divisors[speed]);
@@ -118,6 +126,7 @@ int far pascal openLink(register int comPort, register int speed)
 	return 1;
 }
 
+/* the port and its interrupt as they were before */
 void far closeLink(void)
 {
 	if (linkOpen) {
@@ -185,6 +194,7 @@ void far waitSecond(void)
 		}
 }
 
+/* from now on sendPacket() does not wait for the answer to a packet's length. TDRF does not use it */
 void far setNoWait(void)
 {
 	noWait++;

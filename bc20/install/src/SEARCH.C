@@ -29,9 +29,10 @@ char lastdir = 0;		/* the last directory that is not done */
 
 int notfirst;			/* the search in the directory is under way */
 char foundpath[81];		/* the file nextfile() found */
-char dirlist[MAXDIRS][DIRSIZE];
-char namefound[15];		/* its name, 8 and 3 characters with blanks */
+char dirlist[MAXDIRS][DIRSIZE];	/* the directories, each with a \ at its end */
+char namefound[15];		/* the name of the file found, 8 and 3 characters with blanks */
 
+/* get the memory for what DOS finds */
 void getfiledta(void)
 {
 	filedta = malloc(DTASIZE);
@@ -159,6 +160,7 @@ char *nextfile(void)
 	return namefound;
 }
 
+/* the next nextfile() begins again */
 void restartfiles(void)
 {
 	searchstate = NEXT_BEFORE;
@@ -198,7 +200,7 @@ int haslabel(char *label)
 			fcb.extension[i] = toupper(label[j++]);
 	dosfind("*.*", 0, FA_LABEL);
 	/* bug: the next line changes AH, so that DOS is not asked to find the label */
-	_AH = 0x11;
+	_AH = 0x11;		/* DOS: find a file by its FCB */
 	_DX = (unsigned)&fcb;
 	geninterrupt(0x21);
 	_AH = 0;

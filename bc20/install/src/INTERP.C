@@ -9,28 +9,38 @@
 #include "WINMAN.H"
 #include "DOSIO.H"
 
-
 #define CTRL(letter) ((letter) - 'A' + 1)
 
 extern void far *_heaptop;	/* the end of the program and its heap (C0) */
 
-#define SCREENMEMORY 0x4000
+#define SCREENMEMORY 0x4000	/* for the window manager */
+#define MAXWINDOWS 11		/* that can be open at once */
 
+/* characters of the screen */
+#define CHAR_LINE	0xc4
+#define CHAR_SHADE	0xb0
+#define ATTR_REVERSE	0x70
+#define ATTR_BACKGROUND	3	/* the shade behind everything: the colour of the border of a window without one */
+
+/* a menu that is on the screen; submenus lie on top of it */
 struct menuframe {
-	int	current;
+	int	current;	/* the line that is chosen; -1: the menu ends */
 	int	unused;
-	int	last;
+	int	last;		/* the last line */
 	struct item *items;
 	int	count;
-	int	y;
-	int	helpy;
+	int	y;		/* of the window, or 0 */
+	int	helpy;		/* where the window with the description goes */
 };
 
+/* what a key does in a menu */
 struct keyaction {
-	struct action *actions;
+	struct action *actions;	/* 0: nothing */
 	int	unused;
 };
 
+/* The functions of the actions, ACT_... in INSTALL.H. key is the key that was pressed, or what the caller wants to
+   tell the function; the others are the action's a and b. They return DONE, GO_BACK, FAILED or -1 */
 int	change(int key, struct setting *setting, int unused);
 int	leave(int key, int unused, int unused2);
 int	enter(int key, int unused, int unused2);
@@ -58,21 +68,22 @@ char borders[3][6] = {
 int palette = 0;
 unsigned helpwindow = 0;
 unsigned statuswindow = 0;
+/* the interpreter's name and version; nothing in the program uses them */
 char scriptmark[] = "$*$*$*";
 char version[] = { 4, 1, 1 };
 char program[] = "INSTALL Interpreter";
 
-struct menuframe activemenus[10];
-struct keyaction keys[256];
-int checkdepth;
+struct menuframe activemenus[10];	/* by depth */
+struct keyaction keys[256];	/* of the menu that is waiting, by the values of getkey() */
+int checkdepth;			/* counts the menus that checkitems() visits; nothing uses it */
 char homedrive;		/* where INSTALL was started */
 char homedir[90];
-void far *entrydta;
+void far *entrydta;		/* DOS's at the start */
 char windowmemory[SCREENMEMORY];
 char *textlines[65];		/* the lines of the window that box() makes */
-char trailing[128];
+char trailing[128];		/* the blanks after a text; also for other short texts */
 
-/* lets the user change text: the key that ended it */
+/* lets the user change text until Enter or Esc, and returns that key; max is the size of text's array */
 int edittext(char *text, int width, int max)
 {
 	int position, left;
@@ -87,7 +98,8 @@ int edittext(char *text, int width, int max)
 	return key;
 }
 
-/* a window with the lines text; x, y and width can be 0: in the middle, and as wide as the lines */
+/* shows a window with the lines of text, up to a null pointer; an empty line is drawn as a rule. x, y and width can be
+   0: in the middle, and as wide as the lines. Returns the window */
 unsigned box(char **text, int x, int y, int width, int attribute)
 {
 	int i;
@@ -106,8 +118,8 @@ unsigned box(char **text, int x, int y, int width, int attribute)
 	if (y == 0)
 		y = 12 - (count >> 1);
 	window = wopen(x, y, x + width + 1, y + count + 1, BORDER_SINGLE, attribute, attribute, CURSOR_OFF, 1);
-	wsetflags(0x20);
-	memset(rule, 0xc4, width);
+	wsetflags(WF_CUT);
+	memset(rule, CHAR_LINE, width);
 	rule[width] = 0;
 	for (i = 0; i < count; i++)
 		if (*text[i])
@@ -118,7 +130,7 @@ unsigned box(char **text, int x, int y, int width, int attribute)
 	return window;
 }
 
-/* asks for a drive: its letter, or 27 for Esc */
+/* asks for a drive, with drive as the first proposal: its letter, or KEY_ESC */
 char askdrive(char *title, int drive)
 {
 	unsigned window;
@@ -142,7 +154,7 @@ char askdrive(char *title, int drive)
 	}
 	for (;;) {
 		text[0] = current;
-		wprint(width - 2, 1, text, 0x70);
+		wprint(width - 2, 1, text, ATTR_REVERSE);
 		wgoto(width - 2, 1);
 		if ((key = getkey()) == 0) {
 			getkey();
@@ -162,7 +174,8 @@ char askdrive(char *title, int drive)
 	return text[0];
 }
 
-/* breaks text into lines of width characters */
+/* breaks text into lines of width characters, with a blank at the start of each and more at its end. The lines get new
+   memory, and a null pointer follows the last */
 void wrap(char *text, char **line, int width)
 {
 	char *end;
@@ -193,7 +206,7 @@ void wrap(char *text, char **line, int width)
 			end = (char *)(width + (unsigned)text) - 2;
 			while (*end != ' ')
 				end--;
-			if (end - text < 20) {
+			if (end - text < 20) {	/* the last blank is too far back: break the word */
 				atblank = 0;
 				end = (char *)(width + (unsigned)text) - 2;
 			} else
@@ -212,6 +225,7 @@ void wrap(char *text, char **line, int width)
 	line[i] = 0;
 }
 
+/* gives the current window another colour, border and text */
 void setcolor(char attribute)
 {
 	wborder(BORDER_SINGLE, attribute);
@@ -251,6 +265,7 @@ void wputlines(char *text)
 	checkwindow();
 }
 
+/* makes the window with the notes, which says what the installation is doing */
 unsigned opennote(void)
 {
 	register unsigned window;
@@ -262,12 +277,14 @@ unsigned opennote(void)
 	wputs("-");
 	wputs(status_cancel);
 	window = wopen(1, 14, 80, 24, BORDER_SINGLE, textcolor[palette], textcolor[palette], CURSOR_OFF, 1);
-	wsetflags(0x20);
+	wsetflags(WF_CUT);
 	wshow(window);
 	checkwindow();
 	return window;
 }
 
+/* adds text to the notes. After note_read() the next file that is written begins a new list, and the other way
+   round */
 void note_read(char *text)
 {
 	if (!notewindow)
@@ -286,6 +303,7 @@ void note_write(char *text)
 	newreadlist = 1;
 }
 
+/* the same function as closenote() */
 void note_close(void)
 {
 	if (notewindow) {
@@ -311,7 +329,7 @@ char *center(char *text, int width)
 	return line;
 }
 
-/* asks for a source disk */
+/* asks for the source disk with this name, and waits for a key. Esc asks whether to stop */
 void insertsource(char *disk)
 {
 	register int i;
@@ -340,7 +358,7 @@ void insertsource(char *disk)
 	textlines[4] = 0;
 	box(textlines, 0, 0, width, menucolor[palette]);
 	setcolor(errorcolor[palette]);
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		nextkey();
 	if (getkey() == KEY_ESC) {
 		wclose();
@@ -350,7 +368,7 @@ void insertsource(char *disk)
 	checkwindow();
 }
 
-/* asks for a disk to install on */
+/* the same for a disk to install on */
 void insertdest(char *disk)
 {
 	register int i;
@@ -378,7 +396,7 @@ void insertdest(char *disk)
 	textlines[3] = center(insert_presskey, width);
 	textlines[4] = 0;
 	box(textlines, 0, 0, width, menucolor[palette]);
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		nextkey();
 	if (getkey() == KEY_ESC) {
 		wclose();
@@ -388,6 +406,7 @@ void insertdest(char *disk)
 	checkwindow();
 }
 
+/* takes the window with the notes away */
 void closenote(void)
 {
 	if (notewindow) {
@@ -397,7 +416,7 @@ void closenote(void)
 	}
 }
 
-/* 1: the setting's value is good; else says why not */
+/* is the setting's value good? When it is not, says why */
 int checksetting(struct setting *setting)
 {
 	register char *text;
@@ -426,7 +445,8 @@ char driveof(struct setting *setting)
 	trailing[width - strlen(textlines[i])] = 0, \
 	wprint(0, 0, trailing, attribute))
 
-/* lets the user pick one of lines[0] to lines[last]; i is the first choice. *keyp gets the last key */
+/* lets the user pick one of textlines[0] to textlines[last], which are width wide; i is the first proposal. Returns the
+   choice; *keyp gets the key that ended it, Enter or Esc */
 int pick(int last, register int width, register int i, int *keyp)
 {
 	int key;
@@ -462,7 +482,7 @@ int pick(int last, register int width, register int i, int *keyp)
 	return i;
 }
 
-int difference;		/* columns minus rows */
+int difference;		/* pickwide(): columns minus rows, for the number of columns that it tries */
 
 /* the same as showchoice() for pickwide() */
 #define showcell(attribute) ( \
@@ -476,7 +496,7 @@ int difference;		/* columns minus rows */
 	showcell(barcolor[palette]); \
 } while (0)
 
-/* the same as pick(), but with the choices in columns */
+/* the same as pick(), but with the choices side by side in columns, for a long list */
 int pickwide(int count, register int width, register int current, int *keyp)
 {
 	int columns;
@@ -699,6 +719,7 @@ int change(int key, struct setting *setting, int unused)
 	return 0;
 }
 
+/* ACT_LEAVE: ends the menu */
 int leave(int key, int unused, int unused2)
 {
 	activemenus[depth].current = -1;
@@ -710,6 +731,7 @@ int enter(int key, int unused, int unused2)
 {
 	register int i, n;
 
+	/* the menu's items of other kinds have no line */
 	i = -1;
 	n = -1;
 	while (activemenus[depth].current != n) {
@@ -720,7 +742,7 @@ int enter(int key, int unused, int unused2)
 	return doactions(-n, activemenus[depth].items[i].enter);
 }
 
-/* ACT_MESSAGE: shows a text; when key is 27 Esc goes back */
+/* ACT_MESSAGE: shows a text and waits for a key. When key is KEY_ESC, Esc goes back to the last guarded() */
 int message(register int key, struct text *text, int unused)
 {
 	register char *line;
@@ -752,8 +774,8 @@ int message(register int key, struct text *text, int unused)
 	return 0;
 }
 
-/* checks the settings that the actions change: 0 when one is wrong. *drive gets the drive of the first
-   path */
+/* checks the paths that the actions change: 0 when one is wrong, after the user could correct it. *drive gets the
+   drive of the first path, if it is still 0 */
 int checkactions(struct action *action, char *drive)
 {
 	if (!action)
@@ -772,7 +794,7 @@ int checkactions(struct action *action, char *drive)
 	return 1;
 }
 
-/* checks the settings of all menus */
+/* checks the paths that the items of a menu and its submenus change: FAILED when one is wrong */
 int checkitems(struct item *items, int count, char *drive)
 {
 	struct item *subitems;
@@ -794,7 +816,8 @@ int checkitems(struct item *items, int count, char *drive)
 	return 0;
 }
 
-/* ACT_INSTALL */
+/* ACT_INSTALL: checks the settings and the free space on the disk, and installs. FAILED: a setting is wrong; 0: the
+   installation was stopped; GO_BACK: it is done */
 int startinstall(int key, struct rules *rules, int unused)
 {
 	struct item *items = activemenus[depth].items;
@@ -822,6 +845,7 @@ int startinstall(int key, struct rules *rules, int unused)
 	return GO_BACK;
 }
 
+/* ACT_MENU: shows a menu on top of the current one */
 int submenu(int key, struct menu *menu, int unused)
 {
 	int result;
@@ -838,6 +862,7 @@ int submenu(int key, struct menu *menu, int unused)
 	return result;
 }
 
+/* ACT_UP: the line above; from the first line to the last. A line without a text is passed over */
 int up(int key, int unused, int unused2)
 {
 	if (activemenus[depth].current > 0)
@@ -849,6 +874,7 @@ int up(int key, int unused, int unused2)
 	return 0;
 }
 
+/* ACT_DOWN: the line below; from the last line to the first */
 int down(int key, int unused, int unused2)
 {
 	if (activemenus[depth].current < activemenus[depth].last)
@@ -860,19 +886,21 @@ int down(int key, int unused, int unused2)
 	return 0;
 }
 
+/* ACT_FIRST */
 int first(int key, int unused, int unused2)
 {
 	activemenus[depth].current = 0;
 	return 0;
 }
 
+/* ACT_LAST */
 int last(int key, int unused, int unused2)
 {
 	activemenus[depth].current = activemenus[depth].last;
 	return 0;
 }
 
-/* ACT_HIDE: hides the menu, or the help when there is none */
+/* ACT_HIDE: hides the menu, or the description when menu is 0 */
 int hidemenu(int key, struct menu *menu, int unused)
 {
 	unsigned window;
@@ -887,6 +915,7 @@ int hidemenu(int key, struct menu *menu, int unused)
 	return 0;
 }
 
+/* ACT_IF: does the actions when the condition holds */
 int actif(int key, struct condition *condition, struct action *action)
 {
 	if (istrue(condition))
@@ -894,6 +923,7 @@ int actif(int key, struct condition *condition, struct action *action)
 	return 0;
 }
 
+/* ACT_CALL: calls a function with up to three texts; args ends with 0. FAILED when it returns 0 */
 int actcall(int key, int (*function)(char *, char *, char *), struct text **args)
 {
 	int result;
@@ -924,11 +954,13 @@ int actcall(int key, int (*function)(char *, char *, char *), struct text **args
 	return result ? 0 : FAILED;
 }
 
+/* ACT_BACK: stops the actions of a key; the menu stays */
 int goback(int key, int unused, int unused2)
 {
 	return FAILED;
 }
 
+/* ACT_DESCRIBE: shows a text in the window with the description */
 int describe(int key, struct text *text, int unused)
 {
 	unsigned window;
@@ -949,12 +981,14 @@ int describe(int key, struct text *text, int unused)
 	return 0;
 }
 
+/* ACT_QUIT: ends the program */
 int actquit(int key, int unused, int unused2)
 {
 	longjmp(quit, 1);
 	return GO_BACK;
 }
 
+/* ACT_ASSIGN, and CMD_ASSIGN: gives the setting the text as its value */
 int assign(int key, struct setting *setting, struct text *text)
 {
 	char *old;
@@ -965,6 +999,7 @@ int assign(int key, struct setting *setting, struct text *text)
 	return 0;
 }
 
+/* does actions up to ACT_END, or up to the first one that returns GO_BACK or FAILED */
 int doactions(int key, register struct action *action)
 {
 	register int result;
@@ -979,6 +1014,8 @@ int doactions(int key, register struct action *action)
 	return 0;
 }
 
+/* shows a menu and does what its keys say, until an action ends it. Returns GO_BACK when an action did, else a
+   number without meaning */
 int domenu(register struct menu *menu)
 {
 	int n;
@@ -1003,6 +1040,7 @@ int domenu(register struct menu *menu)
 	activemenus[depth].count = menu->count;
 	activemenus[depth].y = menu->y;
 	activemenus[depth].helpy = menu->helpy;
+	/* the drive to install on: the other floppy drive, or the hard disk that INSTALL was started from */
 	for (i = 0; menu->count > i; i++)
 		if (menu->items[i].kind == ITEM_DRIVE) {
 			if (homedrive == 'A' || homedrive == 'B')
@@ -1126,14 +1164,15 @@ int domenu(register struct menu *menu)
 	return i;
 }
 
-/* sets palette for the display */
+/* sets palette for the display. A Compaq's CGA has a screen without colours, so it gets the black and white ones; which
+   computer 0x20 is, is not known: VIDEO.ASM never gives this number */
 void detectcolors(void)
 {
 	struct videoinfo info;
 
 	videoinfo(&info);
 	palette = info.colour;
-	if (info.kind == 2 && (info.equipment == 0x10 || info.equipment == 0x20))
+	if (info.kind == VIDEO_CGA && (info.equipment == MACHINE_COMPAQ || info.equipment == 0x20))
 		palette = 2;
 }
 
@@ -1146,12 +1185,12 @@ void restoredir(void)
 	}
 }
 
-/* asks which drive has the disks, and for a hard disk the directory: 27 for Esc */
+/* asks which drive has the disks, and for a hard disk the directory. KEY_ESC for Esc, else 0 */
 int asksource(void)
 {
 	char drive;
 	char path[80] = "";
-	static int asking = 0;
+	static int asking = 0;	/* the question for the drive is on the screen: an error then is not the drive's */
 	register int i;
 
 	for (;;) {
@@ -1188,15 +1227,16 @@ int asksource(void)
 		asking = 0;
 		setdrive(drive);
 		unguard();
-		if (diskclusters(diskdrive = drive) == 713 || diskclusters(diskdrive) == 2847)
-			if (diskclusters(diskdrive) == 713) {
+		/* a hard disk has another number of clusters, and counts as a set of 1.2 MB disks */
+		if (diskclusters(diskdrive = drive) == CLUSTERS_720 || diskclusters(diskdrive) == CLUSTERS_1440)
+			if (diskclusters(diskdrive) == CLUSTERS_720) {
 				disks = disks_720;
 				diskcount = ndisks_720;
 			} else {
 				disks = disks_1440;
 				diskcount = ndisks_1440;
 			}
-		else if (diskclusters(diskdrive) == 354) {
+		else if (diskclusters(diskdrive) == CLUSTERS_360) {
 			disks = disks_360;
 			diskcount = ndisks_360;
 		} else {
@@ -1258,25 +1298,27 @@ void textmode80(void)
 {
 	register int mode;
 
-	_AX = 0x0f00;
+	_AX = 0x0f00;			/* the BIOS: which mode is it? */
 	geninterrupt(0x10);
 	mode = _AL;
-	if (mode < 2) {
+	if (mode < 2) {			/* 0 and 1 have 40 columns, 2 and 3 are the same with 80 */
 		mode += 2;
-		_AX = mode;
+		_AX = mode;		/* set it */
 		geninterrupt(0x10);
 	}
 }
 
+/* writes text to the standard output, before the window manager runs */
 void print(char *text)
 {
 	_CX = strlen(text);
 	_DX = (unsigned)text;
 	_BX = 1;
-	_AX = 0x4000;
+	_AX = 0x4000;			/* DOS: write to a handle */
 	geninterrupt(0x21);
 }
 
+/* the program. Its options are /? and /H for help, and /B for black and white */
 int main(int argc, char *argv[])
 {
 	unsigned window;
@@ -1293,7 +1335,7 @@ int main(int argc, char *argv[])
 		exit(0);
 	} else if (argc == 2 && (argv[1][1] == 'b' || argv[1][1] == 'B') && palette == 1)
 		palette = 2;
-	winit(windowmemory, SCREENMEMORY, 11, borders, 6);
+	winit(windowmemory, SCREENMEMORY, MAXWINDOWS, borders, sizeof borders[0]);
 	checkwindow();
 	catchbreak();
 	if (guarded())
@@ -1324,9 +1366,9 @@ int main(int argc, char *argv[])
 		default:
 			fatal(FATAL_INTERNAL);
 		}
-	window = wopen(1, 1, 80, 25, BORDER_NONE, 3, background[palette], CURSOR_OFF, 1);
+	window = wopen(1, 1, 80, 25, BORDER_NONE, ATTR_BACKGROUND, background[palette], CURSOR_OFF, 1);
 	checkwindow();
-	memset(trailing, 0xb0, 80);
+	memset(trailing, CHAR_SHADE, 80);
 	trailing[80] = 0;
 	for (i = 1; i < 26; i++)
 		wputat(1, i, trailing);
@@ -1365,7 +1407,7 @@ int main(int argc, char *argv[])
 	for (i = 0; needs[i].kind; i++)
 		switch (needs[i].kind) {
 		case NEED_MEMORY:
-			geninterrupt(0x12);
+			geninterrupt(0x12);	/* the BIOS: how much memory? */
 			kilobytes = _AX;
 			if (needs[i].kilobytes > kilobytes) {
 				message(0, needs[i].error, 0);
@@ -1373,6 +1415,7 @@ int main(int argc, char *argv[])
 			}
 			break;
 		case NEED_FREE:
+			/* from the start of the program to the end of its heap */
 			kilobytes = ((long)(FP_SEG(_heaptop) - _psp) << 4) / 1024;
 			if (needs[i].kilobytes > kilobytes) {
 				message(0, needs[i].error, 0);

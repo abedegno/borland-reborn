@@ -29,7 +29,12 @@
 
 #define RELEASED	0x80	/* in a scan code */
 #define SCROLL_KEY	0x46	/* its scan code */
-#define SCROLL_LOCK	0x91	/* Windows's code of it, which WINDOWS.H lacks */
+/* Windows's codes of keys that WINDOWS.H lacks */
+#define SCROLL_LOCK	0x91
+#define KEY_EQUALS	0xBB
+#define KEY_MINUS	0xBD
+
+#define ALT_EQUALS	0x183	/* the BIOS's code */
 
 /* what happened to the mouse */
 #define MOVED		1
@@ -118,6 +123,8 @@ done:
 	;
 }
 
+/* puts a key in the queue; when it is full the last one is lost. code is as the BIOS has it, the scan code and
+   the character; 100h and the scan code for a key without a character; or a key that is UNTRANSLATED */
 void putKey(int code)
 {
 	unsigned *next;
@@ -143,6 +150,7 @@ int position(char *s, char c)
 	return -1;
 }
 
+/* the shift keys that are down, for a key that must still be translated */
 int shiftFlags(void)
 {
 	int flags;
@@ -320,12 +328,12 @@ void event(void)
 		putKey(0x2000);
 		goto done;
 	}
-	if (code == 0xBD && (shifts & (CTRL | ALT)) == ALT) {	/* - */
+	if (code == KEY_MINUS && (shifts & (CTRL | ALT)) == ALT) {
 		putKey(0x182);
 		goto done;
 	}
-	if (code == 0xBB && (shifts & (CTRL | ALT)) == ALT) {	/* = */
-		putKey(0x183);
+	if (code == KEY_EQUALS && (shifts & (CTRL | ALT)) == ALT) {
+		putKey(ALT_EQUALS);
 		goto done;
 	}
 	putKey(code | shiftFlags());
@@ -366,27 +374,32 @@ void far hook(void)
 
 void FAR PASCAL SetEventHook(void (far *hook)(void));	/* USER.321, not in the manuals */
 
+/* at the start: keys go to hook(), and Windows's 8087 emulator is loaded */
 void hookKeyboard(void)
 {
 	SetEventHook(hook);
 	emulator = LoadLibrary("win87em.dll");
 }
 
+/* keys go to hook() again */
 void keyboardOn(void)
 {
 	SetEventHook(hook);
 }
 
+/* at the end */
 void unhookKeyboard(void)
 {
 	SetEventHook(NULL);
 }
 
+/* no keys while the program runs; it is the same as unhookKeyboard() */
 void keyboardOff(void)
 {
 	SetEventHook(NULL);
 }
 
+/* takes a key from the queue, which must have one */
 int getKey(void)
 {
 	int code;
@@ -421,7 +434,7 @@ int translateKey(int code)
 		AnsiToOemBuff(ascii, ascii, 1);
 		translated = ascii[0] & 0xFF;
 		if (translated == '=' && (code & (WITH_ALT | WITH_SHIFT | WITH_CTRL)) == (WITH_ALT | WITH_SHIFT))
-			return translated = 0x183;
+			return translated = ALT_EQUALS;
 		if (translated == ' ')
 			translated = 0x3920;
 		return translated;
@@ -559,6 +572,7 @@ void fetchFpu(void)
 	(*(emulatorProc)restoreFpu)(emuState, saveSize);
 }
 
+/* not used */
 void nothing3(void)
 {
 }

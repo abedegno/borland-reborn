@@ -3,7 +3,11 @@
 #include <dos.h>
 
 void interrupt (*oldint1b)();
-int oldcbrk;
+int oldcbrk;			/* DOS's flag for Ctrl-Break */
+
+/* the BIOS and DOS call these interrupts */
+#define INT_BREAK	0x1b	/* Ctrl-Break was pressed */
+#define INT_CTRLC	0x23	/* DOS has seen Ctrl-C */
 
 void interrupt ignorebreak()
 {
@@ -13,13 +17,14 @@ void catchbreak(void)
 {
 	oldcbrk = getcbrk();
 	setcbrk(0);
-	setvect(0x23, ignorebreak);
-	oldint1b = getvect(0x1b);
-	setvect(0x1b, ignorebreak);
+	setvect(INT_CTRLC, ignorebreak);
+	oldint1b = getvect(INT_BREAK);
+	setvect(INT_BREAK, ignorebreak);
 }
 
+/* undo catchbreak() */
 void releasebreak(void)
 {
-	setvect(0x1b, oldint1b);
+	setvect(INT_BREAK, oldint1b);
 	setcbrk(oldcbrk);
 }

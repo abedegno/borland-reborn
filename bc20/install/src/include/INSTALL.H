@@ -204,7 +204,7 @@ extern char borders[3][6];
 extern unsigned helpwindow, statuswindow, notewindow;
 extern int notewidth;
 #define NOTEINDENT 5		/* the indent of the lists of files */
-extern int newreadlist, newwritelist;	/* the next note begins a new list (INSTALL.C) */
+extern int newreadlist, newwritelist;	/* the next note begins a new list (RULES.C) */
 extern char diskdrive, destdrive;
 extern struct rules *currentrule;	/* the rule that is being done */
 extern int currentpass;		/* its pass */
@@ -257,12 +257,18 @@ void	resethard(void);
 int	nextkey(void);
 int	getkey(void);
 
-/* ---- the others ---- */
+/* ---- EDIT.C ---- */
 
 int	editline(char *text, int width, int max, int *position, int *left, int *fresh, int change);
+
+/* ---- RULES.C ---- */
+
 int	istrue(struct condition *condition);
 int	checked(struct check *check);
 int	install(struct rules *rules);
+
+/* ---- MAKEPATH.C ---- */
+
 int	makepath(char *path);
 
 /* ---- SEARCH.C ---- */
@@ -285,11 +291,23 @@ int	copyhooks(void (*reading)(char *), void (*writing)(char *));
 void	far catchoutput(void (far _loadds *function)(char far *text, int length));
 void	far releaseoutput(void);
 
+/* ---- TEXT.C ---- */
+
+#define KEYBOARD_STATUS	1	/* keywaiting(): is there a key? */
 char	*filepart(char *path);
 char	*gettext(struct text *text);
 char	*maketext(struct text *text, char aspath);
 char	*fullpath(char *path);
 void	*getmem(unsigned size);
 int	keywaiting(int function);
+/* match: without parameters; the callers pass a char */
 long	diskfree();
 unsigned diskclusters();
+/* the numbers of clusters that tell the kinds of floppy disks apart; 1.2 MB is what none of them fits */
+#define CLUSTERS_360	354
+#define CLUSTERS_720	713
+#define CLUSTERS_1440	2847
+
+/* ---- PATCHCFG.C ---- */
+
+int	patchcfg(char *file, char *includedir, char *libdir);

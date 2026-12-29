@@ -22,6 +22,7 @@ CM_CHAR		=	1	;	the characters
 CM_ATTR		=	2	;	the attributes
 CM_FROMTEXT	=	4	;	to the screen: only the text has all its bytes ...
 CM_TOTEXT	=	8	;	from the screen
+CM_BOTH		=	CM_CHAR or CM_ATTR
 DISPLAYKIND	=	22h	; videoinfo's V_KIND
 CRTPORT		=	24h	; 3b4h: monochrome
 SNOW		=	26h	; videoinfo's V_SNOW
@@ -40,6 +41,22 @@ E_CLOSED	=	5	; the window is closed
 E_NOTAWINDOW	=	7
 E_NOBORDER	=	9	; it has no border to put a title in
 E_NOBUFFER	=	0bh
+
+; the ports of a display's 6845; the status port is 6 further on
+MONOCRTC	=	3b4h
+COLOURCRTC	=	3d4h
+
+; ---- flags for PUTTEXT, which are also what W_FLAGS holds; WINMAN.H has names for those that C can use
+PF_NEWLINE	=	1	; go to the next line afterwards
+PF_KEEPCURSOR	=	2	; leave the cursor where it was
+PF_CHAR		=	4	; write characters ...
+PF_ATTR		=	8	; ... and attributes. Without both: characters, in the window's attribute
+PF_WRAPTOP	=	10h	; after the last line go on in the first, and do not scroll
+PF_CUT		=	20h	; the text ends at the right edge
+
+KEEPATTR	=	0ffh	; an attribute: do not draw this
+NOWINDOW	=	0ffffh	; WOPEN's answer when it failed
+SCREENWIDTH	=	50h	; the characters in the functions' buffers for a line
 
 ; ---- a window. A place is a column and, in the high byte, a row
 W_LEFT		=	0	; the inside
@@ -84,7 +101,7 @@ BIOS_MODE	=	49h
 BIOS_COLUMNS	=	4ah
 BIOS_CURSORPOS	=	50h
 BIOS_CURSOR	=	60h
-BIOS_CRTPORT	=	63h
+BIOS_CRTPORT	=	63h	; MONOCRTC or COLOURCRTC
 BIOS_ROWS	=	84h
 V_SEGMENT	=	98h
 V_MODE		=	9ah
@@ -101,9 +118,11 @@ D_CGA		=	2
 D_EGA		=	4
 D_MCGA		=	8
 D_VGA		=	10h
-D_COMPAQ	=	20h	; with D_EGA
-D_HERCULES	=	40h	; with D_MDA (and 80h or 100h: which one)
-D_VIDEO7	=	200h	; with D_VGA
+D_VEGA		=	20h	; an EGA of Video Seven, with D_EGA
+D_HERCULES	=	40h	; with D_MDA
+D_HERCPLUS	=	80h	; Hercules Graphics Card Plus, with D_MDA and D_HERCULES
+D_INCOLOR	=	100h	; Hercules InColor Card, with D_EGA
+D_VIDEO7	=	200h	; a VGA of Video Seven, with D_VGA
 ; the kinds of screen
 S_MONO		=	1
 S_COLOUR	=	2

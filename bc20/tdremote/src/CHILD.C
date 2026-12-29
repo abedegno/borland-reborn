@@ -20,6 +20,21 @@
 #define FIRSTFILE	5	/* DOS's own handles are before it */
 #define NFILES		20
 
+/* DOS functions */
+#define DOS_VERSION	0x30
+#define DOS_EXITCODE	0x4D
+#define DOS_SETPSP	0x50
+#define DOS_GETPSP	0x51
+#define DOS_NEWPSP	0x5500	/* makes a PSP, and makes it the current one */
+
+#define ALLMEMORY	0xFFFF	/* allocmem(): more than there is; it returns how much there is */
+#define PARAS_64K	0x1000	/* paragraphs in 64 KB */
+#define SCREEN		0xA000	/* the segment where a program's memory ends */
+
+/* the port of the memory parity check */
+#define PARITY_PORT	0x61
+#define PARITY_OFF	0x30
+
 /* the start-up module's */
 extern unsigned _envseg;	/* of our environment */
 extern void far *_brklvl;	/* the end of our memory */
@@ -35,8 +50,15 @@ extern void far *_brklvl;	/* the end of our memory */
 #define CALLFAR		0x9A
 #define BREAKPOINT	0xCC
 #define CALL		0xE8
+#define IRET		0xCF
+#define INDIRECT	0xFF	/* with these in the next byte: */
+#define INDIRECT_MASK	0x38
+#define INDIRECT_CALL	0x10
+#define INDIRECT_CALLFAR 0x18
 
 #define STUB_SEGMENT	0x10	/* in an overlay's stub: where the overlay is, 0 when it is not in memory */
+
+#define EMULATOR_MARK	0x87756D65L	/* "emu", 87h */
 
 #define PSPWORD(psp, offset)	(*(unsigned far *)MK_FP(psp, offset))
 
@@ -79,6 +101,7 @@ char timeRuns;			/* startTimer() has been called */
 #endif
 vector startVectors[NVECTORS];	/* interrupts 0 to 33h as they were at the start */
 
+/* is there an EMS driver? Then its interrupt goes to a segment that has the driver's name at 10 */
 int far emsPresent(void)
 {
 	asm	push	di
@@ -138,6 +161,7 @@ ok:
 	return total;
 }
 
+/* looks for EMS, and notes how much of it is in use before a program is loaded */
 void far emsInit(void)
 {
 	if (emsPresent()) {
@@ -152,6 +176,7 @@ ok:
 	}
 }
 
+/* the free pages; 0 after an error */
 int far emsPagesFree(void)
 {
 	asm	mov	ah, 42h
@@ -163,25 +188,28 @@ ok:
 	return _BX;
 }
 
+/* DOS's current PSP: it decides whose the open files and the memory are */
 unsigned far getPsp(void)
 {
 	union REGS r;
 
-	r.h.ah = 0x51;
+	r.h.ah = DOS_GETPSP;
 	intdos(&r, &r);
 	return r.x.bx;
 }
 
 #ifndef TFREMOTE
+/* makes psp the current one */
 void far setPsp(register unsigned psp)
 {
 	union REGS r;
 
-	r.h.ah = 0x50;
+	r.h.ah = DOS_SETPSP;
 	r.x.bx = psp;
 	intdos(&r, &r);
 }
 
+/* the same, when it is not the current one yet; dosPsp keeps it */
 void far pascal switchPsp(register unsigned psp)
 {
 	if (psp != dosPsp) {
@@ -190,19 +218,21 @@ void far pascal switchPsp(register unsigned psp)
 	}
 }
 #else
+/* makes psp DOS's current PSP, when it is not yet; dosPsp keeps it */
 void far pascal switchPsp(register unsigned psp)
 {
 	union REGS r;
 
 	if (psp != dosPsp) {
 		dosPsp = psp;
-		r.h.ah = 0x50;
+		r.h.ah = DOS_SETPSP;
 		r.x.bx = psp;
 		intdos(&r, &r);
 	}
 }
 #endif
 
+/* a new program's flags: only the interrupts are on */
 void far initFlags(void)
 {
 	*(unsigned *)&programRegs.flags = 0;
@@ -215,12 +245,12 @@ void far newProgram(void)
 	union REGS r;
 	register unsigned size;
 
-	size = allocmem(0xFFFF, 0);
-	if (size > 0x1000)
-		size = 0x1000;
+	size = allocmem(ALLMEMORY, 0);
+	if (size > PARAS_64K)
+		size = PARAS_64K;
 	allocmem(size, &programSegment);
 	ourPsp = getPsp();
-	r.x.ax = 0x5500;		/* makes a PSP, and makes it the current one */
+	r.x.ax = DOS_NEWPSP;
 	r.x.bx = programSegment - 1;
 	r.x.dx = programSegment;
 	r.x.si = PSPWORD(ourPsp, PSP_END);
@@ -232,8 +262,8 @@ void far newProgram(void)
 	switchPsp(ourPsp);
 	PSPWORD(programSegment, PSP_ENVIRONMENT) = 0;
 	programRegs.cs = programRegs.ss = programRegs.ds = programRegs.es = programSegment;
-	programRegs.ip = 0x100;
-	*(unsigned *)&programRegs.esp = 0x80;
+	programRegs.ip = 0x100;				/* behind the PSP */
+	*(unsigned *)&programRegs.esp = 0x80;		/* a small stack in it, before the arguments */
 	initFlags();
 }
 
@@ -340,7 +370,7 @@ int far emulator(void)
 	unsigned far *p;
 
 	p = (unsigned far *)getvect(EMULATORINT);
-	if (p != NULL && *(char far *)p != (char)0xCF && p != (unsigned far *)int34) {
+	if (p != NULL && *(char far *)p != (char)IRET && p != (unsigned far *)int34) {
 		long signature;
 		unsigned far *q;
 
@@ -348,7 +378,7 @@ int far emulator(void)
 		FP_SEG(q) = programRegs.ss;
 		FP_OFF(q) = *p;
 		signature = *(long far *)q;
-		return signature == 0x87756D65L;	/* "emu", 87h */
+		return signature == EMULATOR_MARK;
 	}
 	return 0;
 }
@@ -358,7 +388,7 @@ int far emulator(void)
 /* does an overlay's stub begin at segment? */
 static int far pascal isStub(register unsigned segment)
 {
-	if (hasStubs && segment < 0xA000 && segment >= ourPsp && *(int far *)MK_FP(segment, 0) == overlayCall)
+	if (hasStubs && segment < SCREEN && segment >= ourPsp && *(int far *)MK_FP(segment, 0) == overlayCall)
 		return 1;
 	return 0;
 }
@@ -371,6 +401,7 @@ static int far pascal overlaySegment(register unsigned *segment)
 	return 1;
 }
 
+/* replaces the segment of an overlay stub, if it is one, by where its code is; 0 when that is not in memory */
 static int far pascal realSegment(register unsigned *segment)
 {
 	if (isStub(*segment))
@@ -385,8 +416,8 @@ static int near pascal isIndirectCall(register unsigned segment, register unsign
 
 	offset -= 2;
 	for (length = 2; length <= 4; length++, offset--)
-		if (*(unsigned char far *)MK_FP(segment, offset) == 0xFF &&
-		    (*(char far *)MK_FP(segment, offset + 1) & 0x38) == (isFar ? 0x18 : 0x10))
+		if (*(unsigned char far *)MK_FP(segment, offset) == INDIRECT &&
+		    (*(char far *)MK_FP(segment, offset + 1) & INDIRECT_MASK) == (isFar ? INDIRECT_CALLFAR : INDIRECT_CALL))
 			return 1;
 	return 0;
 }
@@ -481,7 +512,7 @@ void far programStopped(void)
 	answer.length = sizeof(struct stopAnswer);
 	answer.data[0] = stopWhy;
 	if (stopWhy == STOP_END) {
-		answer.data[1] = bdos(0x4D, 0, 0);		/* the exit code */
+		answer.data[1] = bdos(DOS_EXITCODE, 0, 0);		/* the exit code */
 		while (bioskey(1))
 			bioskey(0);
 	} else {
@@ -508,13 +539,14 @@ void far resetNMI(void)
 {
 	int bits;
 
-	bits = inportb(0x61) | 0x30;
-	outportb(0x61, bits);
-	bits = inportb(0x61) & ~0x30;
-	outportb(0x61, bits);
+	bits = inportb(PARITY_PORT) | PARITY_OFF;
+	outportb(PARITY_PORT, bits);
+	bits = inportb(PARITY_PORT) & ~PARITY_OFF;
+	outportb(PARITY_PORT, bits);
 }
 
 #ifndef TFREMOTE
+/* is there an 8087, or has the program an emulator? Not used */
 int far hasFpu(void)
 {
 	return _8087 || emulator();
@@ -594,7 +626,7 @@ void far memoryInfo(void)
 	register int n;
 
 	info = (struct memoryAnswer *)answer.data;
-	free = allocmem(0xFFFF, 0);
+	free = allocmem(ALLMEMORY, 0);
 	info->below = TO_KB(_psp);
 	info->ours = TO_KB(_DS + (_stklen >> 4) - _psp);
 	info->zero = 0;
@@ -607,7 +639,7 @@ void far memoryInfo(void)
 		info->emsProgram = (emsPagesUsed() - (emsUsed + pagesElsewhere)) << 4;
 		info->emsFree = emsPagesFree() << 4;
 	}
-	info->dosVersion = bdos(0x30, 0, 0);
+	info->dosVersion = bdos(DOS_VERSION, 0, 0);
 	info->zero2 = 0;
 	p = info->changed;
 	for (n = 0; n < NVECTORS; n++)
@@ -616,28 +648,33 @@ void far memoryInfo(void)
 	sendPacket();
 }
 
+/* keeps the first NVECTORS interrupt vectors in startVectors */
 void far saveVectors(void)
 {
 	movedata(0, 0, _DS, (unsigned)startVectors, sizeof startVectors);
 }
 
+/* and puts them back, after a program */
 void far restoreVectors(void)
 {
 	movedata(_DS, (unsigned)startVectors, 0, 0, sizeof startVectors);
 }
 
+/* at the start: which PSP is TDREMOTE's? */
 void far findPsp(void)
 {
 	ourPsp = getPsp();
 	usePsp();
 }
 
+/* DOS shall work for TDREMOTE, not for the program */
 void far usePsp(void)
 {
 	switchPsp(ourPsp);
 }
 
 #ifndef TFREMOTE
+/* the same, whatever dosPsp says */
 void far restorePsp(void)
 {
 	setPsp(ourPsp);
@@ -681,6 +718,7 @@ void far startTimer(void)
 	timeRuns = 1;
 }
 
+/* stops what startTimer() started */
 void far stopTimer(void)
 {
 	if (timeRuns) {

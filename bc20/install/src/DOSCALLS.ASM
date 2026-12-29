@@ -26,6 +26,7 @@ _TEXT	segment	byte public 'CODE'
 ; as B:, and keeps at 0:504h which of them it is now. When the other one is meant, CHANGEDISK asks for it.
 ; Carry: the disk was not changed. Keeps all registers
 PATHSTART	=	4
+FLOPPYNOW	=	504h		; 0: A:, 1: B:
 NEEDDISK	proc	near
 	push	bp
 	mov	bp, sp
@@ -36,7 +37,7 @@ NEEDDISK	proc	near
 	push	di
 	push	ds
 	push	es
-	int	11h
+	int	11h			; the equipment: bit 0 is a floppy drive, bits 6 and 7 how many more
 	and	ax, 0c1h
 	cmp	ax, 1
 	jne	@@right
@@ -50,13 +51,13 @@ NEEDDISK	proc	near
 	jmp	short @@compare
 @@letter:
 	and	al, 0dfh
-	sub	al, 41h
+	sub	al, 'A'
 @@compare:
 	cmp	al, 1
 	ja	@@right
 	xor	si, si
 	mov	es, si
-	mov	ah, es:[504h]
+	mov	ah, es:[FLOPPYNOW]
 	cmp	ah, al
 	je	@@right
 	push	es
@@ -69,7 +70,7 @@ NEEDDISK	proc	near
 	pop	ax
 	pop	es
 	je	@@failed
-	mov	es:[504h], al
+	mov	es:[FLOPPYNOW], al
 	jmp	short @@right
 @@failed:
 	stc
@@ -95,7 +96,7 @@ NEEDHANDLEDISK	proc	near
 	test	dl, 80h
 	jne	@@1
 	and	dl, 3fh
-	add	dl, 41h
+	add	dl, 'A'
 	mov	dh, ':'
 	push	dx
 	call	NEEDDISK

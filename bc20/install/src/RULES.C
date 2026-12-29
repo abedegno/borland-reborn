@@ -33,7 +33,7 @@ void filewritten(char *name)
 	register struct text *text;
 	register struct check *check;
 
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		if (getkey() == KEY_ESC)
 			ask(ask_abort_restart, 0, key_restart, key_esc, key_abort);
 	/* a disk that had to be empty is from now on known by this file */
@@ -70,7 +70,7 @@ void filewritten(char *name)
 /* the same for a file that is read */
 void fileread(char *name)
 {
-	while (keywaiting(1))
+	while (keywaiting(KEYBOARD_STATUS))
 		if (getkey() == KEY_ESC)
 			ask(ask_abort_restart, 0, key_restart, key_esc, key_abort);
 	if (newreadlist) {
@@ -93,6 +93,7 @@ void fileread(char *name)
 	readcolumn += strlen(name);
 }
 
+/* from now on the notes show the files that are copied */
 void startcopying(void)
 {
 	copyhooks(fileread, filewritten);
@@ -104,6 +105,7 @@ void flushfiles(void)
 	copyfile(0, 0, 0);
 }
 
+/* does the condition hold? No condition always does */
 int istrue(struct condition *condition)
 {
 	char *a;
@@ -143,6 +145,7 @@ int istrue(struct condition *condition)
 	return 0;
 }
 
+/* does the check succeed? It does when there is none, and when its condition does not hold */
 int checked(struct check *check)
 {
 	int result;
@@ -292,6 +295,7 @@ void far _loadds programoutput(char far *text, int length)
 	note_write(output);
 }
 
+/* do the commands up to CMD_END. When one fails the user can go on with the next, or stop */
 void docommands(struct command *command)
 {
 	int canask;		/* on an error ask() whether to go on; else just go back */
@@ -403,7 +407,7 @@ void docommands(struct command *command)
 			errorname = filepart(name) + 1;
 			copyfile(0, 0, 0);
 			handle = dosopen(name, OPEN_WRITE);
-			dosseek(handle, 0, 2);
+			dosseek(handle, 0, FROM_END);
 			doswrite(handle, text, strlen(text));
 			dosclose(handle);
 			free(name);
@@ -473,6 +477,8 @@ void docommands(struct command *command)
 				dosclose(oldstdout);
 			}
 			if (result) {
+				/* the exit codes of the two programs that unpack files have a meaning, and Esc stops the
+				   installation then. Any other program: "Error detected by program" */
 				if (strstr(program, "UNPACK.COM"))
 					switch (result) {
 					case 7:
@@ -545,7 +551,8 @@ void docommands(struct command *command)
 	}
 }
 
-/* install by these rules */
+/* install by these rules: give each file of the source disks to the first pattern that fits it in every rule.
+   Returns 1; when the user stops, it resets what it knows of the disks, and rethrow() goes on */
 int install(struct rules *rules)
 {
 	char *name;

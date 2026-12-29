@@ -1,20 +1,10 @@
 /* opts: -ms -O -Z -G */
-/* PATCHCFG.C: writes the directories into the configuration in an installed Turbo C program */
+/* PATCHCFG.C: writes the directories into the configuration in an installed BC.EXE or BCX.OVY. In both
+   the compiler's settings are in tables that begin with a mark, "Turbo C Configuration File" */
 #include <string.h>
 #include <io.h>
 #include "DOSIO.H"
-
-/* an executable file's header */
-struct exeheader {
-	int	signature, lastpage, pages, relocations;
-	unsigned headerparas;
-	int	minalloc, maxalloc, ss, sp, checksum, ip, cs;
-	unsigned relocoffset, overlay;
-};
-
-struct segoff {
-	unsigned off, seg;
-};
+#include "EXEFILE.H"
 
 /* a pointer as it is in the file, and the same as one number */
 union filepointer {
@@ -22,7 +12,7 @@ union filepointer {
 	long	linear;
 };
 
-/* the overlay file's header (TC.OVY) */
+/* the header of the .OVY file */
 struct ovyheader {
 	int	signature[2];
 	long	blocks;		/* where the table of blocks is */
@@ -60,11 +50,13 @@ struct cfgvalue {
 unsigned char cfgmark[] = "Turbo C Configuration File \x1a";
 char filebuf[1000];
 
+/* change segment and offset to one number */
 static void makelinear(union filepointer *fp)
 {
 	fp->linear = ((long)fp->p.seg << 4) + fp->p.off;
 }
 
+/* read the .OVY file's header, seek the start of its blocks, and return that place; *base gets its base */
 static long readovyheader(int handle, long *base, struct ovyheader *hdr)
 {
 	long pos;
@@ -75,7 +67,7 @@ static long readovyheader(int handle, long *base, struct ovyheader *hdr)
 	return pos;
 }
 
-/* finds the start of the overlay block that has the position pos */
+/* find the start of the .OVY file's block that has the place pos */
 static void findovyblock(int handle, long *start, unsigned long pos, struct ovyheader *hdr, struct ovyblock *block)
 {
 	unsigned long next = 0;
@@ -107,6 +99,8 @@ static long seekdata(int handle)
 	return pos;
 }
 
+/* write includedir and libdir into the configuration of file; its time stays the same. Always returns 0, also
+   when the mark is not in the file */
 int patchcfg(char *file, char *includedir, char *libdir)
 {
 	int found = 0;
@@ -128,7 +122,7 @@ int patchcfg(char *file, char *includedir, char *libdir)
 	register char *p;
 	register int handle;
 
-	handle = dosopen(file, 2);
+	handle = dosopen(file, OPEN_READWRITE);
 	if (strstr(file, ".OVY")) {
 		overlay = 1;
 		pos = readovyheader(handle, &blockbase, &ovyhdr);
@@ -137,6 +131,7 @@ int patchcfg(char *file, char *includedir, char *libdir)
 		pos = seekdata(handle);
 	}
 	getftime(handle, &time);
+	/* find the mark; the last 100 bytes of a buffer are read again, as it can lie across the end */
 	p = filebuf;
 	while (!found) {
 		if (dosread(handle, filebuf, sizeof filebuf) > 100) {
@@ -161,6 +156,7 @@ int patchcfg(char *file, char *includedir, char *libdir)
 		p = filebuf;
 		pos = dosseek(handle, -100L, 1);
 	}
+	/* behind the mark: where the data segment thinks this place is, and the offset of the table of tables */
 	dosread(handle, &data, sizeof data);
 	dataoff = data.p.off;
 	makelinear(&data);

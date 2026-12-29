@@ -18,6 +18,9 @@
 #define ANSWER_AS(type)	(*(type *)reply.data)
 
 #define BUFFERSIZE	1024
+#define FILEBLOCK	128	/* the most bytes of a file in one packet */
+#define PATHSIZE	82
+#define DOS_VERSION	0x30	/* the DOS function */
 #define FILES		(FA_DIREC | FA_ARCH | FA_RDONLY)
 
 /* the arguments of requests */
@@ -90,16 +93,17 @@ int sessions = 0;
 struct fpu fpuRegs;
 
 /* match: the compiler puts these in the order of a sum over their names */
-static char fromName[82];
+static char fromName[PATHSIZE];
 static int receivedFile;	/* being received */
 static char writeFailed;
 static long bytes;
 static char *put;		/* in fileBuffer */
-static char newName[82];
+static char newName[PATHSIZE];
 static long fileTime;
 static char fileBuffer[BUFFERSIZE];
 static struct ffblk fileFound;
 
+/* a copy of s in new memory; NULL when there is none */
 char *duplicate(char *s)
 {
 	char *p;
@@ -110,12 +114,14 @@ char *duplicate(char *s)
 	return p;
 }
 
+/* sends a packet of length 0 */
 void acknowledge(void)
 {
 	reply.length = 0;
 	sendPacket();
 }
 
+/* strcpy() with far pointers */
 void copyString(char far *to, char far *from)
 {
 	while ((*to++ = *from++) != 0)
@@ -179,6 +185,7 @@ void sendFileTime(void)
 	sendPacket();
 }
 
+/* R_ISDIR: localDir()'s answer */
 void isDirectory(void)
 {
 	sendResult(localDir(request.data + 1));
@@ -226,6 +233,7 @@ void receiveFile(void)
 	setHandler(receiveData);
 }
 
+/* R_SENDFILE: 1 and then the file, or 0 */
 void sendFile(void)
 {
 	int n;
@@ -234,7 +242,7 @@ void sendFile(void)
 	if ((file = open(request.data + 1, O_RDONLY | O_BINARY)) >= 0) {
 		sendResult(1);
 		waitPacket();
-		while ((n = read(file, reply.data + 1, 128)) > 0) {
+		while ((n = read(file, reply.data + 1, FILEBLOCK)) > 0) {
 			reply.length = n + 1;
 			sendPacket();
 			waitPacket();
@@ -245,28 +253,33 @@ void sendFile(void)
 		sendResult(0);
 }
 
+/* R_MKDIR: 1 when it is done, as for the next two */
 void makeDirectory(void)
 {
 	sendResult(mkdir(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_RMDIR */
 void removeDirectory(void)
 {
 	sendResult(rmdir(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_DELETE */
 void deleteFile(void)
 {
 	sendResult(unlink(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_GETCWD: the current directory, with its drive */
 void currentDirectory(void)
 {
-	getcwd(reply.data, 128);
+	getcwd(reply.data, MAXDATA - 1);
 	reply.length = strlen(reply.data) + 2;
 	sendPacket();
 }
 
+/* R_CHDIR: changes to a drive, a directory or both. 1: done; else everything is as before */
 void changeDirectory(void)
 {
 	char failed;
@@ -337,6 +350,7 @@ void directory(void)
 	}
 }
 
+/* R_FINDFIRST */
 void findFirst(void)
 {
 	ANSWER_AS(struct found).result = findfirst(request.data + 1, &fileFound, FILES);
@@ -345,6 +359,7 @@ void findFirst(void)
 	sendPacket();
 }
 
+/* R_FINDNEXT: the next file of the last R_FINDFIRST */
 void findNext(void)
 {
 	ANSWER_AS(struct found).result = findnext(&fileFound);
@@ -353,6 +368,7 @@ void findNext(void)
 	sendPacket();
 }
 
+/* R_READREGS: the program's registers */
 void readRegs(void)
 {
 	reply.length = sizeof(struct regs);
@@ -360,12 +376,14 @@ void readRegs(void)
 	sendPacket();
 }
 
+/* R_WRITEREGS: the registers for when the program goes on */
 void writeRegs(void)
 {
 	setRegs(ARGUMENTS(struct regs));
 	acknowledge();
 }
 
+/* R_READPORT: a byte or a word from a port */
 void readPort(void)
 {
 	ANSWER_AS(int) = ARGUMENTS(struct portArguments)->isWord ? inport(ARGUMENTS(struct portArguments)->port)
@@ -374,6 +392,7 @@ void readPort(void)
 	sendPacket();
 }
 
+/* R_WRITEPORT */
 void writePort(void)
 {
 	if (ARGUMENTS(struct portArguments)->isWord)
@@ -383,6 +402,7 @@ void writePort(void)
 	acknowledge();
 }
 
+/* R_READMEMORY */
 void doReadMemory(void)
 {
 	readMemory(ARGUMENTS(struct memoryArguments)->segment, ARGUMENTS(struct memoryArguments)->offset,
@@ -391,6 +411,7 @@ void doReadMemory(void)
 	sendPacket();
 }
 
+/* R_WRITEMEMORY */
 void doWriteMemory(void)
 {
 	writeMemory(ARGUMENTS(struct memoryArguments)->segment, ARGUMENTS(struct memoryArguments)->offset,
@@ -413,6 +434,7 @@ void moveMemory(void)
 	acknowledge();
 }
 
+/* R_FILLMEMORY */
 void fillMemory(void)
 {
 	int length;
@@ -430,6 +452,7 @@ int noAnswer(int what)
 {
 }
 
+/* R_LOAD: name and arguments are two texts, one behind the other */
 void load(void)
 {
 	char *name;
@@ -452,6 +475,7 @@ struct selectorArguments {
 	unsigned module;
 };
 
+/* R_SELECTOR */
 void sendSelector(void)
 {
 	ANSWER_AS(int) = selectorOf(ARGUMENTS(struct selectorArguments)->number, ARGUMENTS(struct selectorArguments)->module);
@@ -459,6 +483,7 @@ void sendSelector(void)
 	sendPacket();
 }
 
+/* R_MODULENAME */
 void sendModuleNamed(void)
 {
 	ANSWER_AS(int) = GetModuleHandle(request.data + 1);
@@ -466,6 +491,7 @@ void sendModuleNamed(void)
 	sendPacket();
 }
 
+/* R_MODULE */
 void sendModule(void)
 {
 	ANSWER_AS(int) = GetModuleHandle((LPSTR)(long)*ARGUMENTS(int));
@@ -473,6 +499,7 @@ void sendModule(void)
 	sendPacket();
 }
 
+/* the address of a window's procedure; its segment is 0 when there is no such window */
 void windowProc(HWND window, long *proc)
 {
 	((int *)proc)[1] = 0;
@@ -480,6 +507,7 @@ void windowProc(HWND window, long *proc)
 		*proc = GetWindowLong(window, GWL_WNDPROC);
 }
 
+/* R_WINDOWPROC */
 void sendWindowProc(void)
 {
 	windowProc(*ARGUMENTS(HWND), (long *)reply.data);
@@ -487,6 +515,7 @@ void sendWindowProc(void)
 	sendPacket();
 }
 
+/* R_PROCADDRESS */
 void sendProcAddress(void)
 {
 	ANSWER_AS(FARPROC) = GetProcAddress(ARGUMENTS(struct procArguments)->module,
@@ -495,6 +524,7 @@ void sendProcAddress(void)
 	sendPacket();
 }
 
+/* R_TRANSLATE */
 void sendTranslation(void)
 {
 	ANSWER_AS(long) = translate(ARGUMENTS(struct handleArguments)->handle, ARGUMENTS(struct handleArguments)->local);
@@ -502,6 +532,7 @@ void sendTranslation(void)
 	sendPacket();
 }
 
+/* R_LIST: one line of the list; the other side answers each */
 void sendLine(char *line)
 {
 	strcpy(reply.data + 1, line);
@@ -530,6 +561,7 @@ void sendList(void)
 	sendPacket();
 }
 
+/* R_MEMORYINFO: free is 0 when Windows does not use expanded memory */
 void memoryInfo(void)
 {
 	struct memoryAnswer *info;
@@ -537,7 +569,7 @@ void memoryInfo(void)
 
 	info = (struct memoryAnswer *)reply.data;
 	flags = GetWinFlags();
-	info->dosVersion = bdos(0x30, 0, 0);
+	info->dosVersion = bdos(DOS_VERSION, 0, 0);
 	info->free = GetFreeSpace(0);
 	info->freeBelow = GetFreeSpace(GMEM_NOT_BANKED);
 	info->largest = GlobalCompact(0L);
@@ -549,6 +581,7 @@ void memoryInfo(void)
 	sendPacket();
 }
 
+/* R_RUN: goes on with the program and, when it stops, tells why */
 void run(void)
 {
 	keyboardOff();
@@ -582,6 +615,7 @@ void readFpu(void)
 	sendPacket();
 }
 
+/* R_WRITEFPU */
 void writeFpu(void)
 {
 	fpuRegs = *ARGUMENTS(struct fpu);
@@ -735,6 +769,7 @@ int tellStart(unsigned module)
 	return request.data[1];
 }
 
+/* a module is loaded; ours: it is the program that is debugged. Returns the other side's answer */
 int tellLoaded(char *name, unsigned module, char ours)
 {
 	ANSWER_AS(struct stopped).reason = TELL_LOADED;
@@ -747,6 +782,7 @@ int tellLoaded(char *name, unsigned module, char ours)
 	return request.data[1];
 }
 
+/* a module is gone */
 void tellUnloaded(unsigned module)
 {
 	ANSWER_AS(struct stopped).reason = TELL_UNLOADED;
@@ -756,6 +792,7 @@ void tellUnloaded(unsigned module)
 	waitPacket();
 }
 
+/* WINDEBUG.DLL is let go of */
 void tellEnd(void)
 {
 	if (sessions > 0) {

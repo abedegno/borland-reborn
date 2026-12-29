@@ -10,7 +10,7 @@ has the texts, the menus, the settings, the disks and what to do with each file 
 | | |
 |---|---|
 | The original | `IDE/INSTALL.EXE` of Borland C++ 2.0, 64,332 bytes, SHA-256 `10a339e8dae4d98c10f60a4a5197af2dbe97f61ca35d31dac5af91644612b378` |
-| Source | fifteen C files and six assembler files |
+| Source | fifteen C files and six assembler files, with their headers in [src/include/](src/include/) |
 | Build | **byte-identical** to the original, with released tools |
 
 ## Building

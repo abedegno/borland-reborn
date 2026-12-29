@@ -1,5 +1,7 @@
 ; opts: /mx
-; WINMAN.ASM: a window manager for the text screen. WINMAN.H tells what its functions do
+; WINMAN.ASM: a window manager for the text screen. WINMAN.H tells what its functions do.
+; Those take their arguments as Pascal does, the first one pushed first. The other functions, which only the window
+; manager calls, have them the other way round, as C does. Both take them off the stack
 	locals
 	include	WINMAN.INC
 
@@ -83,7 +85,7 @@ ENTER_	proc	near
 	stc
 	jmp	short @@2
 @@1:
-	mov	byte ptr ds:[COPYMODE], 3
+	mov	byte ptr ds:[COPYMODE], CM_BOTH
 	inc	byte ptr ds:[BUSY]
 	mov	bx, ds:[CURRENT]
 	clc
@@ -165,21 +167,22 @@ GETSHAPE	proc	near
 	ret
 GETSHAPE	endp
 
-; AX = the BIOS's value for shape AL on this display
+; AX = the BIOS's value for shape AL (CURSOR_... in WINMAN.H) on this display: the first and the last line of the
+; cursor. They depend on the height of a character: 8 lines, or 14 on a monochrome display with 25 rows
 SHAPEVALUE	proc	near
 	push	cx
 	mov	cl, al
 	cmp	cl, 0
 	jne	@@1
 	call	GETSHAPE
-	or	ax, 2000h
+	or	ax, 2000h		; off: this bit hides the shape it has
 	jmp	short @@3
 @@1:
 	mov	ax, 7
-	cmp	word ptr ds:[CRTPORT], 3b4h
+	cmp	word ptr ds:[CRTPORT], MONOCRTC
 	jne	@@2
 	mov	al, 0dh
-	cmp	byte ptr ds:[ROWS], 19h
+	cmp	byte ptr ds:[ROWS], 25
 	je	@@2
 	mov	al, 7
 @@2:
@@ -187,11 +190,11 @@ SHAPEVALUE	proc	near
 	je	@@3
 	mov	ah, al
 	dec	ah
-	cmp	byte ptr ds:[ROWS], 19h
+	cmp	byte ptr ds:[ROWS], 25
 	je	@@3
-	test	word ptr ds:[DISPLAYKIND], 4
+	test	word ptr ds:[DISPLAYKIND], D_EGA
 	je	@@3
-	test	word ptr ds:[DISPLAYKIND], 20h
+	test	word ptr ds:[DISPLAYKIND], D_VEGA
 	jne	@@3
 	mov	ax, 600h
 @@3:
@@ -230,6 +233,7 @@ DRAWTITLE	proc	near
 	mov	cl, dl
 	mov	ch, 0
 	rep stosw
+	; copy the title, not more of it than there is room for
 	push	ds
 	lds	si, [bp+TITLEP]
 	push	ss
@@ -253,15 +257,15 @@ DRAWTITLE	proc	near
 	or	ax, ax
 	je	@@3
 	mov	cx, ax
-	cmp	cx, 50h
+	cmp	cx, SCREENWIDTH
 	jb	@@1
-	mov	cx, 50h
+	mov	cx, SCREENWIDTH
 @@1:
 	mov	ax, cx
 	rep movsb
-	cmp	al, 50h
+	cmp	al, SCREENWIDTH
 	jbe	@@2
-	mov	al, 50h
+	mov	al, SCREENWIDTH
 @@2:
 	cmp	al, dl
 	jbe	@@3
@@ -271,6 +275,7 @@ DRAWTITLE	proc	near
 	mov	[bx+W_TITLELEN], al
 	mov	cx, ax
 	jcxz	@@5
+	; put it in the middle of the line
 	neg	al
 	add	al, dl
 	shr	ax, 1
@@ -309,7 +314,7 @@ READLINE	proc	near
 	jmp	short COPYLINE
 READLINE	endp
 
-; WRITELINE(int row, int left, int right, char far *line): the same, and draws it
+; WRITELINE(int row, int left, int right, char far *line): the other way round, write that part of the line
 MODE	=	2
 READING	=	4
 VISIBLE	=	6
@@ -412,9 +417,9 @@ COPYBUFFER	proc	near
 	pop	ds
 	pop	es
 @@1:
-	test	byte ptr [bp+MODE], 1
+	test	byte ptr [bp+MODE], CM_CHAR
 	je	@@2
-	test	byte ptr [bp+MODE], 2
+	test	byte ptr [bp+MODE], CM_ATTR
 	je	@@3
 	rep movsw
 	jmp	short @@4
@@ -486,6 +491,7 @@ DRAWBORDER	proc	near
 	mov	al, ah
 	mov	cl, [bx+W_OUTRIGHT]
 	call	SETCHARACTER
+	; the bottom line, with its corners
 	lea	di, [bp+LINEBUF]
 	mov	dl, [bx+W_LEFT]
 	mov	dh, 0
@@ -510,6 +516,7 @@ DRAWBORDER	proc	near
 	push	word ptr [bx+W_OUTLEFT]
 	push	word ptr [bx+W_OUTBOTTOM]
 	call	WRITELINE
+	; the top line, to the left and to the right of the title
 	push	ds
 	mov	ds, ds:[BORDERS+2]
 	mov	al, [si+B_TOPLEFT]
@@ -549,6 +556,7 @@ DRAWBORDER	proc	near
 	push	cx
 	push	word ptr [bx+W_OUTTOP]
 	call	WRITELINE
+	; the sides
 	mov	dl, [bx+W_TOP]
 	push	ds
 	mov	ds, ds:[BORDERS+2]
@@ -641,7 +649,7 @@ ACTIVATE	proc	near
 @@1:
 	cmp	si, SCREENWINDOW
 	je	@@2
-	cmp	byte ptr [si+W_STATE], 2
+	cmp	byte ptr [si+W_STATE], ST_SHOWN
 	je	@@2
 	mov	si, [si+W_ABOVE]
 	jmp	@@1
@@ -759,7 +767,7 @@ COPYWINDOW	proc	near
 	je	@@4
 	push	bp
 	mov	bp, ds:[COPYMODE]
-	or	bp, 4
+	or	bp, CM_FROMTEXT
 	push	ax
 	push	cx
 	mov	cx, dx
@@ -785,7 +793,7 @@ COPYWINDOW	proc	near
 @@3:
 	push	bp
 	mov	bp, es:[COPYMODE]
-	or	bp, 8
+	or	bp, CM_TOTEXT
 	push	ax
 	push	cx
 	mov	cx, dx
@@ -836,9 +844,9 @@ CLEARWINDOW	proc	near
 	push	bp
 	mov	bp, sp
 	call	SAVEREGS
-	mov	al, 20h
+	mov	al, ' '
 	mov	ah, [bx+W_ATTR]
-	mov	cx, 50h
+	mov	cx, SCREENWIDTH
 	push	ss
 	pop	es
 	lea	di, [bp+LINEBUF]
@@ -929,7 +937,7 @@ WRITESCREEN	proc	near
 	mov	cx, [bp+CHARACTERS]
 	jcxz	@@1
 	mov	al, ds:[COPYMODE]
-	or	al, 4
+	or	al, CM_FROMTEXT
 	mov	[bp+MODE], ax
 	mov	es, ds:[SCREENSEG]
 	mov	al, [bp+ROW]
@@ -973,7 +981,7 @@ READSCREEN	proc	near
 	mov	cx, [bp+CHARACTERS]
 	jcxz	@@1
 	mov	al, ds:[COPYMODE]
-	or	al, 8
+	or	al, CM_TOTEXT
 	mov	[bp+MODE], ax
 	les	di, [bp+BUFFERP]
 	mov	al, [bp+ROW]
@@ -1003,17 +1011,17 @@ READSCREEN	endp
 COPYSCREEN	proc	near
 	push	dx
 	jne	@@1
-	test	bp, 1
+	test	bp, CM_CHAR
 	je	COPYATTRS
-	test	bp, 2
+	test	bp, CM_ATTR
 	je	COPYCHARS
 	rep movsw
 	jmp	short COPIED
 @@1:
-	mov	dx, 3dah
-	test	bp, 1
+	mov	dx, COLOURCRTC+6	; the CGA's status: bit 0 is the retrace
+	test	bp, CM_CHAR
 	je	WAITATTRS
-	test	bp, 2
+	test	bp, CM_ATTR
 	je	WAITCHARS
 @@2:
 	cli
@@ -1033,11 +1041,11 @@ COPYSCREEN	endp
 
 ; step over the byte of the text that is not copied
 SKIPOTHER	proc	near
-	test	bp, 8
+	test	bp, CM_TOTEXT
 	je	@@1
 	inc	si
 @@1:
-	test	bp, 4
+	test	bp, CM_FROMTEXT
 	je	@@2
 	inc	di
 @@2:
@@ -1125,7 +1133,8 @@ SHAPECURSOR	proc	near
 	ret
 SHAPECURSOR	endp
 
-; BP = the length of a retrace, CX = 0: there is none
+; CX = how often to look at a monochrome display's status for the vertical retrace. BP = the length of one, CX = 0:
+; there was none
 TIMELINE	proc	near
 	push	bx
 	mov	dx, 3bah
@@ -1254,16 +1263,17 @@ CHECKHERCULES	proc	near
 	jmp	@@8
 CHECKHERCULES	endp
 
-; put right the cursor shape AX as the BIOS has it for display DX
+; put right the cursor shape AX as the BIOS has it for display DX: some BIOSes keep 607h, a CGA's shape, for an MDA too,
+; and 67h for a CGA
 FIXSHAPE	proc	near
-	test	dx, 1
+	test	dx, D_MDA
 	je	@@1
 	cmp	ax, 607h
 	jne	@@2
 	mov	ax, 0b0ch
 	jmp	short @@2
 @@1:
-	test	dx, 2
+	test	dx, D_CGA
 	je	@@2
 	cmp	ax, 67h
 	jne	@@2
@@ -1395,7 +1405,7 @@ LEFT	=	14h
 WOPEN	proc	near
 	call	ENTER_
 	jae	@@1
-	mov	bx, 0ffffh
+	mov	bx, NOWINDOW
 	jmp	near ptr @@13
 @@1:
 	mov	cl, [bp+LEFT]
@@ -1427,9 +1437,10 @@ WOPEN	proc	near
 	jne	@@3
 @@2:
 	mov	word ptr ds:[LASTERROR], E_PLACE
-	mov	bx, 0ffffh
+	mov	bx, NOWINDOW
 	jmp	near ptr @@13
 @@3:
+	; find a free window
 	push	cx
 	mov	cl, ds:[WINDOWCOUNT]
 	mov	ch, 0
@@ -1441,7 +1452,7 @@ WOPEN	proc	near
 	loop	@@4
 	pop	cx
 	mov	word ptr ds:[LASTERROR], E_WINDOWS
-	mov	bx, 0ffffh
+	mov	bx, NOWINDOW
 	jmp	near ptr @@13
 @@5:
 	cmp	byte ptr [bp+SAVE], 0
@@ -1456,13 +1467,14 @@ WOPEN	proc	near
 	inc	ah
 	mul	ah
 	shl	ax, 1
+	; its buffer takes two bytes for each character
 	mov	cx, ds:[MEMSIZE]
 	sub	cx, ds:[MEMUSED]
 	cmp	cx, ax
 	jae	@@6
 	pop	cx
 	mov	word ptr ds:[LASTERROR], E_MEMORY
-	mov	bx, 0ffffh
+	mov	bx, NOWINDOW
 	jmp	near ptr @@13
 @@6:
 	xor	cx, cx
@@ -1492,6 +1504,7 @@ WOPEN	proc	near
 @@8:
 	mov	[bx+W_LEFT], cx
 	mov	[bx+W_RIGHT], dx
+	; it becomes the top of the list
 	mov	di, ds:[TOPWINDOW]
 	mov	[bx+W_ABOVE], di
 	mov	word ptr [bx+W_BELOW], SCREENWINDOW
@@ -1513,11 +1526,11 @@ WOPEN	proc	near
 	je	@@12
 	cmp	byte ptr [bx+W_BORDER], 0
 	je	@@11
-	cmp	byte ptr [bx+W_BORDERATTR], 0ffh
+	cmp	byte ptr [bx+W_BORDERATTR], KEEPATTR
 	je	@@11
 	call	DRAWBORDER
 @@11:
-	cmp	byte ptr [bx+W_ATTR], 0ffh
+	cmp	byte ptr [bx+W_ATTR], KEEPATTR
 	je	@@12
 	call	CLEARWINDOW
 @@12:
@@ -1534,7 +1547,7 @@ WOPEN	proc	near
 	ret	12h
 WOPEN	endp
 
-; void WHIDE(int keep): hide the current window. keep not 0: what the window shows is lost
+; void WHIDE(int keep): hide the current window. keep not 0: its buffer keeps what the window shows; 0: that is lost
 KEEP	=	4
 WHIDE	proc	near
 	call	ENTER_
@@ -1600,14 +1613,20 @@ WEND	endp
 ; for the windows, borders the characters of each kind of border
 INFO	=	2
 ARGBASE	=	0a1h		; the bytes that the function reserves first
+BORDER_SIZE	=	ARGBASE+4
+BORDERSP	=	ARGBASE+6
+WINDOWS	=	ARGBASE+8
+MEMORYSIZE	=	ARGBASE+0ah
+MEMORY	=	ARGBASE+0ch
 WINIT	proc	near
 	sub	sp, 0a1h
 	call	ENTER_
 	jb	@@1
 	jmp	near ptr @@6
 @@1:
+	; the window memory begins at a whole paragraph
 	push	ax
-	mov	di, [bp+ARGBASE+0ch]
+	mov	di, [bp+MEMORY]
 	add	di, 0fh
 	mov	cl, 4
 	shr	di, cl
@@ -1619,26 +1638,26 @@ WINIT	proc	near
 	mov	word ptr ds:[LASTERROR], 0
 	mov	ds:[CODEBASE], bx
 	mov	word ptr ds:[MEMUSED], 0
-	mov	di, [bp+ARGBASE+6]
+	mov	di, [bp+BORDERSP]
 	mov	ds:[BORDERS], di
 	mov	ds:[BORDERS+2], es
-	mov	al, [bp+ARGBASE+4]
+	mov	al, [bp+BORDER_SIZE]
 	mov	ds:[BORDERSIZE], al
 	mov	ds:[OWNERSEG], es
-	mov	ax, [bp+ARGBASE+0ah]
-	mov	di, [bp+ARGBASE+0ch]
+	mov	ax, [bp+MEMORYSIZE]
+	mov	di, [bp+MEMORY]
 	and	di, 0fh
 	je	@@2
 	sub	ax, 10h
 	add	ax, di
 @@2:
-	cmp	ax, 31h
+	cmp	ax, SCREENWINDOW+1
 	jae	@@3
 	mov	word ptr ds:[LASTERROR], E_MEMORY
 	jmp	near ptr @@6
 @@3:
 	mov	ds:[MEMSIZE], ax
-	mov	al, [bp+ARGBASE+8]
+	mov	al, [bp+WINDOWS]
 	mov	ds:[WINDOWCOUNT], al
 	push	ss
 	lea	ax, [bp+INFO]
@@ -1657,11 +1676,11 @@ WINIT	proc	near
 	mov	ax, [bp+INFO+V_SEGMENT]
 	mov	ds:[SCREENSEG], ax
 	mov	ax, WINDOWSIZE
-	mov	cl, [bp+ARGBASE+8]
+	mov	cl, [bp+WINDOWS]
 	inc	cl
 	mov	ch, 0
 	mul	cx
-	add	ax, 31h
+	add	ax, SCREENWINDOW+1
 	dec	ax
 	mov	ds:[WINDOWSEND], ax
 	mov	ds:[MEMUSED], ax
@@ -1678,6 +1697,7 @@ WINIT	proc	near
 	mov	ds:[HOOK+2], ax
 	inc	al
 	mov	ds:[BUSY], al
+	; the first window is the whole screen
 	xor	ax, ax
 	mov	[bx+W_BUFFER], ax
 	mov	[bx+W_FLAGS], ax
@@ -1699,12 +1719,13 @@ WINIT	proc	near
 	mov	ds:[UNUSED], al
 	mov	ds:[KEEPSCREEN], al
 	mov	al, 0
-	mov	cl, [bp+ARGBASE+8]
+	mov	cl, [bp+WINDOWS]
 	mov	ch, 0
 @@5:
 	add	bx, WINDOWSIZE
 	mov	[bx+W_STATE], al
 	loop	@@5
+	; return where the window memory begins, as an offset in the caller's data
 	mov	cx, ds:[OWNERSEG]
 	mov	ax, ds
 	sub	ax, cx
@@ -1745,12 +1766,12 @@ WPRINT	proc	near
 	call	NEEDTEXT
 	jb	@@3
 	mov	cl, [bx+W_FLAGS]
-	test	cl, 0ch
+	test	cl, PF_CHAR or PF_ATTR
 	je	@@1
-	or	cl, 8
+	or	cl, PF_ATTR
 	jmp	short @@2
 @@1:
-	or	cl, 0ch
+	or	cl, PF_CHAR or PF_ATTR
 @@2:
 	mov	ch, [bp+ATTRIBUTE]
 	push	cx
@@ -1796,7 +1817,7 @@ NEXTLINE	proc	near
 	nop
 	nop
 	jbe	@@2
-	test	dl, 20h
+	test	dl, PF_CUT
 	je	@@1
 	mov	[bp+COLUMN], al
 	nop
@@ -1819,7 +1840,7 @@ NEXTLINE	proc	near
 	nop
 	nop
 	jbe	@@4
-	test	dl, 10h
+	test	dl, PF_WRAPTOP
 	je	@@3
 	mov	al, [bx+W_TOP]
 	mov	[bp+ROW], al
@@ -1839,7 +1860,8 @@ NEXTLINE	proc	near
 	ret
 NEXTLINE	endp
 
-; PUTTEXT(int column, int row, void far *text, int flags): the high byte of flags is the attribute with PF_ATTR
+; PUTTEXT(int column, int row, void far *text, int flags): write a text in window BX. The high byte of flags is the
+; attribute when PF_ATTR is set. A text with PF_ATTR alone is a list of attributes, and its first byte is the length
 LEFTOVER	=	2
 ROW	=	4
 COLUMN	=	6
@@ -1857,9 +1879,9 @@ PUTTEXT	proc	near
 	call	SAVEREGS
 	mov	dx, [bp+ARGFLAGS]
 	les	di, [bp+ARGTEXT]
-	test	dl, 4
+	test	dl, PF_CHAR
 	jne	@@1
-	test	dl, 8
+	test	dl, PF_ATTR
 	jne	@@2
 @@1:
 	push	di
@@ -1882,27 +1904,28 @@ PUTTEXT	proc	near
 	mov	[bp+TEXTP], di
 	mov	[bp+TEXTP+2], es
 @@3:
-	test	dl, 8
+	test	dl, PF_ATTR
 	jne	@@4
-	test	dl, 4
+	test	dl, PF_CHAR
 	jne	@@4
-	or	dl, 0ch
+	or	dl, PF_CHAR or PF_ATTR
 	mov	dh, [bx+W_ATTR]
 @@4:
 	xor	al, al
-	test	dl, 4
+	test	dl, PF_CHAR
 	je	@@5
-	mov	al, 1
+	mov	al, CM_CHAR
 @@5:
-	test	dl, 8
+	test	dl, PF_ATTR
 	je	@@6
-	or	al, 2
+	or	al, CM_ATTR
 @@6:
 	mov	ds:[COPYMODE], al
-	test	dl, 2
+	test	dl, PF_KEEPCURSOR
 	je	@@7
-	and	dl, 0feh
+	and	dl, not PF_NEWLINE and 0ffh
 @@7:
+	; where to begin: 0 is where the cursor is
 	call	GETCURSOR
 	mov	[bp+ROW], ah
 	mov	[bp+COLUMN], al
@@ -1921,6 +1944,7 @@ PUTTEXT	proc	near
 	add	al, cl
 	mov	[bp+COLUMN], al
 @@9:
+	; these four tests look for a place outside the window, but only put back the value that is there
 	mov	al, [bp+ROW]
 	cmp	al, [bx+W_BOTTOM]
 	jbe	@@10
@@ -1948,6 +1972,7 @@ PUTTEXT	proc	near
 	jmp	short @@20
 	nop
 @@15:
+	; what fits in this line
 	mov	cl, [bx+W_RIGHT]
 	sub	cl, [bp+COLUMN]
 	xor	ch, ch
@@ -1967,11 +1992,11 @@ PUTTEXT	proc	near
 	shl	ax, 1
 	add	di, ax
 @@17:
-	test	dl, 4
+	test	dl, PF_CHAR
 	je	@@18
 	movsb
 @@18:
-	test	dl, 8
+	test	dl, PF_ATTR
 	je	@@19
 	mov	al, dh
 	stosb
@@ -1995,14 +2020,14 @@ PUTTEXT	proc	near
 	call	NEXTLINE
 	jmp	@@14
 @@20:
-	test	dl, 1
+	test	dl, PF_NEWLINE
 	je	@@21
 	inc	byte ptr [bp+ROW]
 	mov	al, [bx+W_LEFT]
 	mov	[bp+COLUMN], al
 	call	NEXTLINE
 @@21:
-	test	dl, 2
+	test	dl, PF_KEEPCURSOR
 	jne	@@22
 	mov	al, [bp+COLUMN]
 	mov	ah, [bp+ROW]

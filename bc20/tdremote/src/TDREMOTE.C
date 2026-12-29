@@ -28,6 +28,8 @@
 #define COPYRIGHT	" Copyright (c) 1990,91 Borland International\n\n"
 #endif
 #define BUFFERSIZE	2048
+#define FILEBLOCK	128	/* the most bytes of a file in one packet */
+#define PATHSIZE	82
 
 /* the usage message; afterwards the buffer of a file being received */
 char buffer[BUFFERSIZE] =
@@ -49,12 +51,14 @@ char buffer[BUFFERSIZE] =
 	"If this doesn't work, switch to a lower speed (-rs3, -rs2 or -rs1) and try\n"
 	"again.  The faster you run the link, the quicker the response of Turbo\n"
 	CALLER ".\n"
-	"\n";char writeFlag = 0;			/* -w */
+	"\n";
+char writeFlag = 0;			/* -w */
 unsigned _stklen = 256;
 unsigned _heaplen = 512;
-char connected = 0;
+char connected = 0;			/* the handlers are installed, and the link is open */
 
 void interrupt breakHandler(void);
+/* an interrupt that is taken over while TDREMOTE runs */
 struct handler {
 	unsigned char number;
 	routine new;
@@ -67,10 +71,10 @@ struct handler divide = { 0, divideHandler, 0 };
 struct handler step = { 1, stepHandler, 0 };
 struct handler breakpoint = { 3, breakpointHandler, 0 };
 struct options options = { "$(*!@#$", 0, 3 };
-char breakHit = 0;
+char breakHit = 0;			/* Ctrl-Break was pressed */
 
 /* match: the compiler puts these in the order of a sum over their names */
-char oldName[82];
+char oldName[PATHSIZE];		/* R_RENAME */
 unsigned savedSP;
 char savedMode;				/* of the screen */
 struct ffblk fileFound;
@@ -78,11 +82,12 @@ struct ffblk fileFound;
 /* the screen's mode */
 int far getMode(void)
 {
-	_AH = 0xF;
+	_AH = 0xF;			/* the BIOS: the mode of the screen */
 	geninterrupt(0x10);
 	return _AL;
 }
 
+/* the mode the screen shall have */
 void far setMode(int mode)
 {
 	_DX = mode;
@@ -91,23 +96,27 @@ void far setMode(int mode)
 	geninterrupt(0x10);
 }
 
+/* the mode that the screen had at the start */
 void far restoreMode(void)
 {
 	if (getMode() != savedMode)
 		setMode(savedMode);
 }
 
+/* Ctrl-Break: serve() looks at breakHit */
 void interrupt breakHandler(void)
 {
 	breakHit = 1;
 }
 
+/* sends a packet of length 0 */
 static void near acknowledge(void)
 {
 	answer.length = 0;
 	sendPacket();
 }
 
+/* puts a handler in the place of the one that is there */
 static void near pascal install(register struct handler *h)
 {
 	h->old = getvect(h->number);
@@ -119,6 +128,7 @@ static void near pascal uninstall(register struct handler *h)
 	setvect(h->number, h->old);
 }
 
+/* ends the program under test and TDREMOTE, with everything as it was before */
 void far quit(register int code)
 {
 	endProgram();
@@ -171,6 +181,7 @@ void far fatal(register char *format, ...)
 	quit(1);
 }
 
+/* an option that is wrong ends the program */
 static void near pascal badOption(register char *arg)
 {
 	fatal("Invalid command line option: %s (" PROGRAM " -? for help)\n", arg);
@@ -178,6 +189,7 @@ static void near pascal badOption(register char *arg)
 
 char *speeds[] = { "9600 ", "19 K", "38 K", "115 K" };
 
+/* does what one option says */
 static void near pascal option(register char *arg)
 {
 	char *p;
@@ -220,6 +232,7 @@ struct portArguments {
 	int value;
 };
 
+/* R_READPORT: a byte or a word from a port */
 static void near readPort(void)
 {
 	*(int *)answer.data = ARGUMENTS(struct portArguments)->isWord ? inport(ARGUMENTS(struct portArguments)->port)
@@ -228,6 +241,7 @@ static void near readPort(void)
 	sendPacket();
 }
 
+/* R_WRITEPORT */
 static void near writePort(void)
 {
 	if (ARGUMENTS(struct portArguments)->isWord)
@@ -245,6 +259,7 @@ struct memoryArguments {
 	char data[1];			/* R_WRITEMEMORY */
 };
 
+/* R_READMEMORY */
 static void near readMemory(void)
 {
 	movedata(ARGUMENTS(struct memoryArguments)->segment, ARGUMENTS(struct memoryArguments)->offset,
@@ -253,6 +268,7 @@ static void near readMemory(void)
 	sendPacket();
 }
 
+/* R_READREGS: the program's registers */
 static void near readRegs(void)
 {
 	answer.length = sizeof programRegs;
@@ -260,12 +276,14 @@ static void near readRegs(void)
 	sendPacket();
 }
 
+/* R_WRITEREGS: the registers for when the program goes on */
 static void near writeRegs(void)
 {
 	programRegs = *ARGUMENTS(struct regs);
 	acknowledge();
 }
 
+/* R_WRITEMEMORY */
 static void near writeMemory(void)
 {
 	movedata(_DS, (unsigned)ARGUMENTS(struct memoryArguments)->data, ARGUMENTS(struct memoryArguments)->segment,
@@ -274,6 +292,7 @@ static void near writeMemory(void)
 }
 
 #ifndef TFREMOTE
+/* R_READFPU: the program's 8087, in FSAVE's form */
 static void near readFpu(void)
 {
 	ANSWER_AS(struct fpu) = savedFpu;
@@ -281,6 +300,7 @@ static void near readFpu(void)
 	sendPacket();
 }
 
+/* R_WRITEFPU */
 static void near writeFpu(void)
 {
 	savedFpu = *ARGUMENTS(struct fpu);
@@ -305,6 +325,7 @@ static void near doHook(void)
 	acknowledge();
 }
 
+/* R_UNHOOK */
 static void near doUnhook(void)
 {
 	unhookInterrupt(request.data[1]);
@@ -319,7 +340,7 @@ static void near receiveFile(void)
 	long count;
 	char failed;
 	long time;
-	char name[82];
+	char name[PATHSIZE];
 	register int file;
 	register char *p;
 
@@ -417,6 +438,7 @@ void far setOverlayHook(void)
 	acknowledge();
 }
 
+/* R_MOVEMEMORY */
 static void near moveMemory(void)
 {
 	movedata(ARGUMENTS(struct moveArguments)->fromSegment, ARGUMENTS(struct moveArguments)->fromOffset,
@@ -425,6 +447,7 @@ static void near moveMemory(void)
 	acknowledge();
 }
 
+/* R_FILLMEMORY */
 static void near doFill(void)
 {
 	fillMemory(ARGUMENTS(struct fillArguments)->segment, ARGUMENTS(struct fillArguments)->offset,
@@ -448,7 +471,7 @@ int far localDir(register char *path)
 	register int result;
 	char oldDrive;
 	char drive;
-	char cwd[82];
+	char cwd[PATHSIZE];
 
 	result = 0;
 	oldDrive = drive = getdisk();
@@ -474,6 +497,7 @@ int far localDir(register char *path)
 	return result;
 }
 
+/* R_ISDIR: localDir()'s answer */
 void far isDirectory(void)
 {
 	sendResult(localDir(request.data + 1));
@@ -488,7 +512,7 @@ void far sendFile(void)
 	if ((file = open(request.data + 1, O_RDONLY | O_BINARY)) >= 0) {
 		sendResult(1);
 		waitSecond();
-		while ((n = read(file, answer.data + 1, 128)) > 0) {
+		while ((n = read(file, answer.data + 1, FILEBLOCK)) > 0) {
 			answer.length = n + 1;
 			sendPacket();
 			waitReply();
@@ -499,21 +523,25 @@ void far sendFile(void)
 		sendResult(0);
 }
 
+/* R_MKDIR: 1 when it is done, as for the next two */
 void far makeDirectory(void)
 {
 	sendResult(mkdir(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_RMDIR */
 void far removeDirectory(void)
 {
 	sendResult(rmdir(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_DELETE */
 void far deleteFile(void)
 {
 	sendResult(unlink(request.data + 1) == 0 ? 1 : 0);
 }
 
+/* R_GETCWD: the current directory, with its drive */
 static void near currentDirectory(void)
 {
 	register char *path;
@@ -527,6 +555,7 @@ static void near currentDirectory(void)
 	sendPacket();
 }
 
+/* R_CHDIR: changes to a drive, a directory or both. 1: done; else everything is as before */
 static void near changeDirectory(void)
 {
 	char failed;
@@ -597,6 +626,7 @@ void far directory(void)
 	}
 }
 
+/* R_FINDFIRST */
 void far findFirst(void)
 {
 	((struct found *)answer.data)->result = findfirst(request.data + 1, &fileFound, FA_DIREC | FA_ARCH | FA_RDONLY);
@@ -605,6 +635,7 @@ void far findFirst(void)
 	sendPacket();
 }
 
+/* R_FINDNEXT: the next file of the last R_FINDFIRST */
 void far findNext(void)
 {
 	((struct found *)answer.data)->result = findnext(&fileFound);
@@ -792,6 +823,7 @@ void far dispatch(void)
 	}
 }
 
+/* the options are first, then it waits for the debugger. serve() does not return */
 void far main(register int argc, register char **argv)
 {
 	char *program;
@@ -834,6 +866,7 @@ void far main(register int argc, register char **argv)
 	serve();
 }
 
+/* the BIOS's clock; SERIAL.C uses it */
 long far ticks(void)
 {
 	return biostime(0, 0L);

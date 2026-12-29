@@ -47,6 +47,9 @@ struct file heldfiles[MAXFILES];
 /* the size of a read or write */
 #define CHUNK 0x7c00
 
+#define NO_MEMORY (-9)		/* copyfile() */
+#define RESERVED 80		/* memory that is not used for files */
+
 /* throw away the files without data */
 void packfiles(void)
 {
@@ -62,6 +65,7 @@ void packfiles(void)
 	count = to;
 }
 
+/* set the functions to call with the name of each file, before it is read and before it is written */
 int copyhooks(void (*reader)(char *), void (*writer)(char *))
 {
 	writing = writer;
@@ -82,6 +86,7 @@ void forgetfiles(void)
 	count = 0;
 }
 
+/* the entry of the file name, or -1; freeentry gets a free one */
 int findparted(char *name)
 {
 	register int i;
@@ -96,6 +101,8 @@ int findparted(char *name)
 	return -1;
 }
 
+/* note that the file name comes in parts, if it is not noted yet. Returns the bits of the parts that are
+   missing, or -1: too many files are in parts */
 int addparted(register char *name)
 {
 	int i;
@@ -133,7 +140,8 @@ char *temporaryname(char *path)
 }
 
 /* copy a file. When part is set, from starts with four bytes: which part it is, and where its data go in the
-   file to. Without names, write the files that are still in memory. Returns 0, or -9: no memory */
+   file to. Without names, write the files that are still in memory. Returns 0, or NO_MEMORY. heldfiles[count]
+   is the entry that is being filled */
 int copyfile(char *from, char *to, int part)
 {
 	int out;
@@ -151,6 +159,7 @@ int copyfile(char *from, char *to, int part)
 	out = 0;
 	position = 0;
 	more = 0;
+	/* a part of a file: what it says about itself is in front of the data */
 	if (part) {
 		if (guarded()) {
 			if (in != -1)
@@ -176,6 +185,7 @@ int copyfile(char *from, char *to, int part)
 	}
 	do {
 		full = 0;
+		/* read the file, or as much of it as there is memory for */
 		if (from) {
 			long memory;
 
@@ -192,7 +202,7 @@ int copyfile(char *from, char *to, int part)
 			}
 			in = dosopen(from, OPEN_READ);
 			if (more || part) {
-				dosseek(in, position - first, 0);
+				dosseek(in, position - first, FROM_START);
 				heldfiles[count].start = position;
 				if (more)
 					heldfiles[count].create = 0;
@@ -200,7 +210,7 @@ int copyfile(char *from, char *to, int part)
 			more = 0;
 			strcpy(heldfiles[count].name, to);
 			heldfiles[count].size = filelength(in) - position + first;
-			memory = farcoreleft() - 80;
+			memory = farcoreleft() - RESERVED;
 			if (heldfiles[count].size > memory) {
 				heldfiles[count].size = memory < 0 ? 0 : memory;
 				full = 1;
@@ -208,7 +218,7 @@ int copyfile(char *from, char *to, int part)
 				heldfiles[count].start = position;
 			}
 			if ((heldfiles[count].data = farmalloc(heldfiles[count].size + 1)) == 0)
-				return -9;
+				return NO_MEMORY;
 			left = heldfiles[count].size;
 			data = heldfiles[count].data;
 			do {
@@ -230,6 +240,7 @@ int copyfile(char *from, char *to, int part)
 			full = 1;
 			count--;
 		}
+		/* write the files when memory or the table is full, or when the caller wants it */
 		if (++count >= MAXFILES)
 			full = 1;
 		if (full) {
@@ -267,8 +278,9 @@ int copyfile(char *from, char *to, int part)
 				else
 					mode = OPEN_WRITE;
 				out = dosopen(temporaryname(heldfiles[i].name), mode);
-				if (dosseek(out, heldfiles[i].start, 0) != heldfiles[i].start)
+				if (dosseek(out, heldfiles[i].start, FROM_START) != heldfiles[i].start)
 					rethrow();
+				/* the last file goes on: keep its entry for the rest */
 				if (count - 1 == i && more) {
 					position += heldfiles[i].size;
 					heldfiles[0] = heldfiles[i];
@@ -291,6 +303,7 @@ int copyfile(char *from, char *to, int part)
 					rethrow();
 				dosclose(out);
 				missing = partwritten(heldfiles[i].name, heldfiles[i].part);
+				/* a file that is complete gets its name; an old one makes room for it */
 				if ((count - 1 != i || !more) && missing == 0) {
 					out = 0;
 					if (!guarded()) {

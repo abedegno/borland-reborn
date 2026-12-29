@@ -2,12 +2,14 @@
 
 #include <io.h>
 
+#define MAXDATA		129	/* a command and 128 bytes */
+
 /* A packet goes over the line as its length and that many bytes. The receiver answers the length with
    a byte 0 before the rest is sent. A packet of length 0 is an acknowledgement, or the end of
    something. */
 struct packet {
 	unsigned char length;		/* of data */
-	char data[129];
+	char data[MAXDATA];
 };
 #define ANSWER(type)	(*(type *)reply.data)
 

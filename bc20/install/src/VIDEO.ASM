@@ -4,6 +4,9 @@
 	nosmart
 	include	WINMAN.INC
 
+M_COMPAQ	=	10h		; V_EQUIPMENT
+M_COMPAQPLUS	=	30h
+
 DGROUP	group	_DATA
 _DATA	segment	word public 'DATA'
 ; an EGA's switches 0 to 5 (and 6 to 11): its screen
@@ -22,7 +25,7 @@ vgadisplays	dw	0, 0
 	dw	D_MCGA, S_ENHANCED
 	dw	D_MCGA, S_ANALOGMONO
 	dw	D_MCGA, S_ANALOG
-; what to try; one that has an answer turns others off
+; what to try: 0 is no, then the function. One that has an answer turns others off
 probes	db	1
 	dw	ASKVGA
 	db	1
@@ -31,11 +34,16 @@ probes	db	1
 	dw	LOOKFORCGA
 	db	1
 	dw	LOOKFORMDA
-video7	dd	0c0000030h		; the VGA's ROM
+TRY_VGA		=	0		; the offsets of the four in probes
+TRY_EGA		=	3
+TRY_CGA		=	6
+TRY_MDA		=	9
+; far pointers to a place in ROM, each with the text that is there in the cards or computers that it tells apart
+video7	dd	0c0000030h		; the EGA's ROM
 	db	' 761295520', 0
-machinebyte	dd	0f000fffeh
+machinebyte	dd	0f000fffeh		; where the BIOS says what computer it is
 machinebytes	db	0ffh, 0feh, 0fdh, 0fch, 2dh, 9ah, 0f8h, 0	; PC, XT, PCjr, AT, Compaq, Compaq Plus, PS/2
-machinebits	dw	1, 2, 4, 8, 10h, 30h, 40h, 0
+machinebits	dw	1, 2, 4, 8, M_COMPAQ, M_COMPAQPLUS, 40h, 0
 compaq	dd	0f000ffeah
 	db	'COMPAQ', 0
 known	dw	4 dup (0)		; V_KIND to V_SCREEN2, once they are known
@@ -136,11 +144,11 @@ ADDDISPLAY	endp
 
 ; ask a VGA BIOS
 ASKVGA	proc	near
-	mov	ax, 1a00h
+	mov	ax, 1a00h		; the VGA BIOS: the codes of the displays
 	int	10h
 	cmp	al, 1ah
 	jne	@@3
-	mov	cx, bx
+	mov	cx, bx			; CL is the active one, CH the other
 	mov	bh, 0
 	or	ch, ch
 	je	@@1
@@ -161,93 +169,94 @@ ASKVGA	proc	near
 	mov	ax, [bx+vgadisplays+2]
 	mov	es:[di+V_SCREEN], ax
 	mov	al, 0
-	mov	[probes+6], al
-	mov	[probes+3], al
-	mov	[probes+9], al
+	mov	[probes+TRY_CGA], al
+	mov	[probes+TRY_EGA], al
+	mov	[probes+TRY_MDA], al
+	; the VGA BIOS cannot tell an MDA from a Hercules: LOOKFORMDA must do that
 	lea	bx, [di+V_KIND]
-	test	word ptr [bx], 1
+	test	word ptr [bx], D_MDA
 	jne	@@2
 	lea	bx, [di+V_KIND2]
-	test	word ptr [bx], 1
+	test	word ptr [bx], D_MDA
 	je	@@3
 @@2:
 	mov	word ptr [bx], 0
-	mov	byte ptr [probes+9], 0ffh
+	mov	byte ptr [probes+TRY_MDA], 0ffh
 @@3:
-	mov	byte ptr [probes], 0
+	mov	byte ptr [probes+TRY_VGA], 0
 	ret
 ASKVGA	endp
 
 ; ask an EGA BIOS
 ASKEGA	proc	near
-	mov	bl, 10h
+	mov	bl, 10h			; the EGA BIOS: CL gets the switches; BL stays 10h without an EGA
 	mov	ah, 12h
 	int	10h
 	cmp	bl, 10h
 	je	@@2
-	mov	ax, 4
+	mov	ax, D_EGA
 	lea	bx, [egadisplays]
 	and	cx, 0feh
 	add	bx, cx
 	mov	bx, [bx]
 	call	ADDDISPLAY
-	test	bx, 1
+	test	bx, S_MONO
 	jne	@@1
-	mov	byte ptr [probes+6], 0
+	mov	byte ptr [probes+TRY_CGA], 0
 	jmp	short @@2
 @@1:
-	mov	byte ptr [probes+9], 0
+	mov	byte ptr [probes+TRY_MDA], 0
 @@2:
-	mov	byte ptr [probes+3], 0
+	mov	byte ptr [probes+TRY_EGA], 0
 	ret
 ASKEGA	endp
 
 ; is there a 6845 at the ports of a CGA?
 LOOKFORCGA	proc	near
-	mov	dx, 3d4h
+	mov	dx, COLOURCRTC
 	call	TESTCRTC
 	jb	@@1
-	mov	ax, 2
-	mov	bx, 2
+	mov	ax, D_CGA
+	mov	bx, S_COLOUR
 	call	ADDDISPLAY
 @@1:
-	mov	byte ptr [probes+6], 0
+	mov	byte ptr [probes+TRY_CGA], 0
 	ret
 LOOKFORCGA	endp
 
 ; is there a 6845 at the ports of a monochrome display? Its status port tells a Hercules from an MDA
 LOOKFORMDA	proc	near
-	mov	dx, 3b4h
+	mov	dx, MONOCRTC
 	call	TESTCRTC
 	jb	@@4
 	mov	cx, 0ffffh
 	call	TIMERETRACE
 	jcxz	@@1
-	mov	dl, 0bah
+	mov	dl, 0bah		; bits 4 to 6 of the status say which Hercules card it is
 	in	al, dx
 	mov	cl, al
 	and	cl, 70h
-	mov	ax, 104h
-	mov	bx, 4
+	mov	ax, D_INCOLOR or D_EGA
+	mov	bx, S_ENHANCED
 	cmp	cl, 50h
 	je	@@3
-	mov	ax, 0c1h
+	mov	ax, D_HERCPLUS or D_HERCULES or D_MDA
 	cmp	cl, 10h
 	je	@@2
-	mov	ax, 41h
+	mov	ax, D_HERCULES or D_MDA
 	jmp	short @@2
 @@1:
-	mov	ax, 1
+	mov	ax, D_MDA
 @@2:
-	mov	bx, 1
+	mov	bx, S_MONO
 @@3:
 	call	ADDDISPLAY
 @@4:
-	mov	byte ptr [probes+9], 0
+	mov	byte ptr [probes+TRY_MDA], 0
 	ret
 LOOKFORMDA	endp
 
-; carry: there is no 6845 at port DX
+; carry: there is no 6845 at port DX. Its register 0fh, the low byte of the cursor's place, keeps what is written to it
 TESTCRTC	proc	near
 	mov	al, 0fh
 	out	dx, al
@@ -273,13 +282,13 @@ TESTCRTC	endp
 ORDERDISPLAYS	proc	near
 	cmp	word ptr es:[di+V_KIND2], 0
 	je	@@3
-	cmp	byte ptr [di+V_BIOSDATA+BIOS_CRTPORT], 0b4h
+	cmp	byte ptr [di+V_BIOSDATA+BIOS_CRTPORT], MONOCRTC and 0ffh
 	je	@@1
-	test	word ptr es:[di+V_SCREEN], 1
+	test	word ptr es:[di+V_SCREEN], S_MONO
 	je	@@3
 	jmp	short @@2
 @@1:
-	test	word ptr es:[di+V_SCREEN], 1
+	test	word ptr es:[di+V_SCREEN], S_MONO
 	jne	@@3
 @@2:
 	mov	ax, es:[di+V_KIND]
@@ -296,10 +305,10 @@ ORDERDISPLAYS	endp
 CHECKSECOND	proc	near
 	cmp	word ptr es:[di+V_KIND2], 0
 	je	@@2
-	mov	dx, 3b4h
-	test	word ptr es:[di+V_SCREEN2], 1
+	mov	dx, MONOCRTC
+	test	word ptr es:[di+V_SCREEN2], S_MONO
 	jne	@@1
-	mov	dx, 3d4h
+	mov	dx, COLOURCRTC
 @@1:
 	call	TESTCRTC
 	jae	@@2
@@ -310,7 +319,7 @@ CHECKSECOND	proc	near
 	ret
 CHECKSECOND	endp
 
-; look closer at both
+; look closer at both displays
 CHECKDISPLAYS	proc	near
 	lea	bx, [di+V_KIND]
 	call	CHECKDISPLAY
@@ -319,23 +328,23 @@ CHECKDISPLAYS	proc	near
 	ret
 CHECKDISPLAYS	endp
 
-; BX = a display: is the CGA a Compaq's, or the VGA a Video-7?
+; BX = the address of a display's kind: is the EGA or the VGA one of Video Seven's? Then add D_VEGA or D_VIDEO7
 CHECKDISPLAY	proc	near
-	test	word ptr [bx], 4
+	test	word ptr [bx], D_EGA
 	je	@@1
 	lea	ax, [video7]
 	call	COMPARETEXT
-	mov	ax, 20h
+	mov	ax, D_VEGA
 	je	@@2
 	jmp	short @@3
 @@1:
-	test	word ptr [bx], 10h
+	test	word ptr [bx], D_VGA
 	je	@@3
 	push	bx
-	mov	ax, 6f00h
+	mov	ax, 6f00h		; Video Seven's BIOS answers with its name
 	int	10h
-	cmp	bx, 5637h
-	mov	ax, 200h
+	cmp	bx, 'V7'
+	mov	ax, D_VIDEO7
 	pop	bx
 	jne	@@3
 @@2:
@@ -351,7 +360,7 @@ COPYBIOSDATA	proc	near
 	push	ds
 	xor	si, si
 	mov	ds, si
-	mov	si, 400h
+	mov	si, 400h		; 40:0
 	lea	di, [di+V_BIOSDATA]
 	mov	cx, 90h
 	shr	cx, 1
@@ -380,16 +389,17 @@ FINDMACHINE	proc	near
 	sub	di, ax
 	shl	di, 1
 	mov	ax, [di+machinebits]
-	cmp	al, 10h
+	; another computer can be a Compaq too: its ROM has the name
+	cmp	al, M_COMPAQ
 	je	@@1
-	cmp	al, 30h
+	cmp	al, M_COMPAQPLUS
 	je	@@1
 	push	ax
 	lea	ax, [compaq]
 	call	COMPARETEXT
 	pop	ax
 	jne	@@1
-	mov	al, 10h
+	mov	al, M_COMPAQ
 @@1:
 	pop	es
 	pop	di
@@ -402,14 +412,14 @@ FINDMODE	proc	near
 	push	ds
 	push	es
 	pop	ds
-	mov	al, 19h
-	test	word ptr [di+V_KIND], 1ch
+	mov	al, 25			; rows; only an EGA, MCGA or VGA can have others
+	test	word ptr [di+V_KIND], D_EGA or D_MCGA or D_VGA
 	je	@@1
 	push	ax
 	push	di
 	push	bp
 	push	es
-	mov	ax, 1130h
+	mov	ax, 1130h		; the BIOS: DL is the last row
 	mov	bh, 0
 	mov	dl, 0ffh
 	int	10h
@@ -422,14 +432,15 @@ FINDMODE	proc	near
 	mov	al, dl
 @@1:
 	mov	[di+V_ROWS], al
+	; the mode: Video Seven's cards have more of them than the BIOS's data can tell
 	mov	ax, [di+V_KIND]
-	test	ax, 200h
+	test	ax, D_VIDEO7
 	je	@@2
 	mov	ax, 6f04h
 	int	10h
 	jmp	short @@6
 @@2:
-	test	ax, 20h
+	test	ax, D_VEGA
 	je	@@5
 	mov	al, [di+V_BIOSDATA+BIOS_MODE]
 	cmp	al, 4
@@ -441,21 +452,22 @@ FINDMODE	proc	near
 	jne	@@4
 	or	al, 10h
 @@4:
-	cmp	word ptr [di+V_BIOSDATA+BIOS_COLUMNS], 84h
+	cmp	word ptr [di+V_BIOSDATA+BIOS_COLUMNS], 132
 	jne	@@6
 	or	al, 20h
 	jmp	short @@6
 @@5:
 	mov	al, [di+V_BIOSDATA+BIOS_MODE]
 	and	al, 7fh
-	test	word ptr [di+V_KIND], 40h
+	test	word ptr [di+V_KIND], D_HERCULES
 	je	@@6
 	call	MODEOFMONO
 @@6:
 	mov	[di+V_MODE], al
+	; the colour and the memory: modes 0 and 2 are those without colours
 	mov	ah, 0
 	mov	bx, MONOSCREEN
-	cmp	byte ptr [di+V_BIOSDATA+BIOS_CRTPORT], 0b4h
+	cmp	byte ptr [di+V_BIOSDATA+BIOS_CRTPORT], MONOCRTC and 0ffh
 	je	@@7
 	mov	bh, 0b8h
 	mov	ah, 2
@@ -467,10 +479,11 @@ FINDMODE	proc	near
 @@7:
 	mov	[di+V_COLOUR], ah
 	mov	[di+V_SEGMENT], bx
+	; a CGA shows snow, but not a Compaq's
 	mov	al, 0
-	test	word ptr [di+V_KIND], 2
+	test	word ptr [di+V_KIND], D_CGA
 	je	@@8
-	test	byte ptr [di+V_EQUIPMENT], 10h
+	test	byte ptr [di+V_EQUIPMENT], M_COMPAQ
 	jne	@@8
 	mov	al, 0ffh
 @@8:
@@ -487,7 +500,7 @@ FINDMODE	endp
 MODEOFMONO	proc	near
 	mov	ax, 40h
 	mov	es, ax
-	mov	al, es:[65h]
+	mov	al, es:[65h]		; what the BIOS wrote to the display's mode port; bit 1 is graphics
 	test	al, 2
 	mov	al, 0fh
 	jne	@@1

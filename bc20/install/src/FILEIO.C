@@ -18,7 +18,7 @@ char slash = '\\';
 char cwd[80];		/* DOSCALLS.ASM: the current directory of the drive currentdrive */
 int currentdrive;
 
-/* not used */
+/* make text upper case. Not used */
 void far pascal uppercase(char *text)
 {
 	register char *p;
@@ -45,12 +45,13 @@ int dosrename(char far *to, char far *from)
 	return 0;
 }
 
-/* find a file; next: the next one that matches. 0: found. The result is where dossetdta() wants it */
+/* find a file; when next is not 0, the next one that matches. 0: found; what DOS says about it is where dossetdta() told */
 int dosfind(char far *pattern, char next, int attributes)
 {
 	return diskfind(pattern, next, attributes);
 }
 
+/* is there a file with this name? A device does not count */
 int isfile(char far *name)
 {
 	return diskisfile(name);
@@ -67,6 +68,7 @@ int dosopen(char far *name, int mode)
 	return handle;
 }
 
+/* read up to count bytes; returns how many there were */
 int dosread(int handle, void far *buffer, unsigned count)
 {
 	int got;
@@ -78,6 +80,7 @@ int dosread(int handle, void far *buffer, unsigned count)
 	return got;
 }
 
+/* write count bytes; returns how many the disk had room for */
 int doswrite(int handle, void far *buffer, unsigned count)
 {
 	int written;
@@ -99,6 +102,7 @@ void dossetdta(void far *dta)
 	disksetdta(dta);
 }
 
+/* change the current drive, a letter */
 int setdrive(char drive)
 {
 	int result;
@@ -120,6 +124,7 @@ void dosclose(int handle)
 	diskclose(handle);
 }
 
+/* from is FROM_START, FROM_HERE or FROM_END; returns the place in the file */
 long dosseek(int handle, long offset, int from)
 {
 	return diskseek(handle, offset, from);
@@ -129,7 +134,7 @@ int setdir(char far *path)
 {
 	if (disksetdir(path))
 		rethrow();
-	currentdrive = 0xff;
+	currentdrive = 0xff;	/* no drive: cwd must be read again */
 	return 0;
 }
 
@@ -148,7 +153,7 @@ int makedir(char far *path)
 	return 0;
 }
 
-/* not used */
+/* does the drive have a disk? Not used */
 int checkmedia(char drive)
 {
 	if (diskmedia(drive) < 0)

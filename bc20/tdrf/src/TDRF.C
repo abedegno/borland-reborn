@@ -16,6 +16,8 @@
 
 #define VERSION		"2.51"
 #define ALLFILES	"????????.???"
+#define FILEBLOCK	128	/* the most bytes of a file in one packet */
+#define CTRL_C		3	/* the character */
 
 unsigned _heaplen = 512;
 
@@ -32,9 +34,9 @@ char badDrive[] = "Invalid destination disk drive";
 char noRemoteFiles[] = "No matching files on remote";
 char noFiles[] = "No matching files";
 char writeFlag = 0;			/* -w */
-char connected = 0;
+char connected = 0;			/* TDREMOTE has answered */
 struct options options = { "$(*!@#$", 0, 3 };
-char breakHit = 0;
+char breakHit = 0;			/* how often Ctrl-Break was pressed */
 char usageText[] =
 	"Syntax:  TDRF [options] command [arguments]\n"
 	"\n"
@@ -59,6 +61,7 @@ char usageText[] =
 	"rd            k         1            Remove directory\n"
 	"cd            c         0 or 1       Change drive/directory";
 
+/* The commands. Each function gets the arguments after the command, and ends the program when it fails */
 struct command {
 	char *name;
 	char letter;
@@ -83,6 +86,7 @@ char *speeds[] = { "9600 ", "19 K", "38 K", "115 K" };
 
 char buffer[2048];			/* of a file being received */
 
+/* the help text, for -? and without arguments */
 void far usage(void)
 {
 	printf("%s%s%s", "TD Remote File Utility  Version ", VERSION, "  Copyright (c) 1988, 1991 Borland Intl\n");
@@ -120,6 +124,7 @@ int far breakPressed(void)
 	return breakHit;
 }
 
+/* Ctrl-Break: the program goes on, and breakPressed() tells */
 int far breakHandler(void)
 {
 	breakHit++;
@@ -134,6 +139,7 @@ static void near pascal sendByte(char c)
 	sendPacket();
 }
 
+/* breaks the link, which TDREMOTE is told of, and ends the program */
 void far quit(register int code)
 {
 	if (connected)
@@ -153,11 +159,13 @@ void far fatal(register char *format, ...)
 	quit(1);
 }
 
+/* an option that is wrong ends the program */
 static void near pascal badOption(register char *arg)
 {
 	fatal("Invalid command line option: %s", arg);
 }
 
+/* does what one option says */
 static void near pascal option(register char *arg)
 {
 	char *p;
@@ -200,6 +208,7 @@ long far ticks(void)
 	return biostime(0, 0L);
 }
 
+/* waits for n ticks of the BIOS's clock */
 void far waitTicks(register int n)
 {
 	long end;
@@ -209,6 +218,7 @@ void far waitTicks(register int n)
 		;
 }
 
+/* sends a packet of length 0 */
 static void near acknowledge(void)
 {
 	send.length = 0;
@@ -243,6 +253,7 @@ void far handshake(void)
 	}
 }
 
+/* TDRF [options] command [arguments]: all in small letters from here on */
 void far main(int argc, register char **argv)
 {
 	char *program;
@@ -296,6 +307,7 @@ void far makePath(register char *path, char *dir, char *name)
 	strcpy(end, name);
 }
 
+/* the time of a file on this machine */
 long far fileTime(register char *name)
 {
 	long time;
@@ -371,7 +383,7 @@ static void near pascal sendFile(register char *from, register char *to)
 	send.data[0] = R_SEND;
 	*(long *)(send.data + 1) = fileTime(from);
 	strcpy(send.data + 5, to);
-	while ((sendPacket(), waitReply(), n = read(file, send.data + 1, 128)) > 0)
+	while ((sendPacket(), waitReply(), n = read(file, send.data + 1, FILEBLOCK)) > 0)
 		send.length = n + 1;
 	close(file);
 	acknowledge();
@@ -396,6 +408,8 @@ static int near pascal localFiles(register char *name, char *dir, register char 
 	return 0;
 }
 
+/* copyto from [to]: files of this machine to the other one. to can be a directory there, or for one file a
+   name */
 void far copyTo(int argc, register char **argv)
 {
 	char dir[82];
@@ -454,6 +468,7 @@ void far check(register int result, register char *message)
 		fatal(message);
 }
 
+/* the time of a file on the other machine; 0 when there is none */
 long far remoteTime(register char *name)
 {
 	send.length = strlen(name) + 3;
@@ -510,6 +525,7 @@ static int near pascal remoteFirst(register char *pattern)
 	return reply.data[0];
 }
 
+/* the next file after remoteFirst(): 0 when there is one, and it is in reply */
 static int near remoteNext(void)
 {
 	sendByte(R_FINDNEXT);
@@ -533,6 +549,7 @@ static int near pascal remoteFiles(register char *name, char *dir, register char
 	return 0;
 }
 
+/* copyfrom from [to]: the same in the other direction */
 void far copyFrom(int argc, register char **argv)
 {
 	char dir[82];
@@ -583,6 +600,7 @@ void far copyFrom(int argc, register char **argv)
 	}
 }
 
+/* del files */
 void far delete(int argc, register char **argv)
 {
 	char dir[82];
@@ -607,6 +625,7 @@ void far delete(int argc, register char **argv)
 		check(command(R_DELETE, argv[0]), "Can't find file to delete on remote");
 }
 
+/* ren old new */
 void far renameFile(int argc, register char **argv)
 {
 	send.length = strlen(argv[0]) + 2;
@@ -617,11 +636,13 @@ void far renameFile(int argc, register char **argv)
 	check(command(R_RENAME, argv[1]), "Can't rename file on remote");
 }
 
+/* md directory */
 void far makeDir(int argc, register char **argv)
 {
 	check(command(R_MKDIR, argv[0]), "Can't make directory on remote");
 }
 
+/* the other machine's current directory, in reply */
 static char *near remoteCwd(void)
 {
 	sendByte(R_GETCWD);
@@ -629,6 +650,7 @@ static char *near remoteCwd(void)
 	return reply.data;
 }
 
+/* cd [directory]: without an argument shows where it is */
 void far changeDir(register int argc, register char **argv)
 {
 	if (argc == 1)
@@ -637,11 +659,13 @@ void far changeDir(register int argc, register char **argv)
 		printf("%s\n", remoteCwd());
 }
 
+/* rd directory */
 void far removeDir(int argc, register char **argv)
 {
 	check(command(R_RMDIR, argv[0]), "Can't remove directory on remote");
 }
 
+/* dir [files]: name, size, date and time of each file, as DOS shows them, and the free space */
 void far directory(int argc, char **argv)
 {
 	register char *name;
@@ -674,7 +698,7 @@ void far directory(int argc, char **argv)
 		if (reply.length == 0)
 			break;
 		count++;
-		if ((bioskey(1) & 0xFF) == 3) {		/* Ctrl-C */
+		if ((bioskey(1) & 0xFF) == CTRL_C) {
 			bioskey(0);
 			breakHit++;
 		}

@@ -57,7 +57,7 @@ char *fullpath(char *path)
 	if (full[length = strlen(full) - 1] == '\\' && full[length - 1] != ':')
 		full[length] = 0;
 	full = realloc(full, strlen(full) + 1);
-	/* look at the length of the names */
+	/* no name may have more than 8 characters, no extension more than 3 */
 	part = strchr(full, '\\') + 1;
 	while (part) {
 		dot = strchr(part, '.');
@@ -190,11 +190,13 @@ char *maketext(register struct text *text, char aspath)
 	return result;
 }
 
+/* the text, in new memory; 0 when there is none */
 char *gettext(struct text *text)
 {
 	return maketext(text, 0);
 }
 
+/* malloc(), but without memory the program ends */
 void *getmem(unsigned size)
 {
 	register void *memory;
@@ -204,13 +206,13 @@ void *getmem(unsigned size)
 	return memory;
 }
 
-/* the BIOS's keyboard functions: 0 waits for a key, 1 is 0 when there is none */
+/* the BIOS's keyboard functions: 0 waits for a key, KEYBOARD_STATUS gives 0 when there is none */
 int keywaiting(int function)
 {
 	_DX = function;
 	_AH = _DL;
 	geninterrupt(0x16);
-	if ((_FLAGS & 0x40) && _DX == 1)	/* the zero flag */
+	if ((_FLAGS & 0x40) && _DX == KEYBOARD_STATUS)	/* the zero flag */
 		return 0;
 	return _AX;
 }
@@ -224,6 +226,7 @@ unsigned diskclusters(char drive)
 	return space.df_total;
 }
 
+/* the free bytes on a disk */
 long diskfree(char drive)
 {
 	struct dfree space;

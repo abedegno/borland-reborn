@@ -5,6 +5,7 @@
 int trylevel = -1;		/* the last guarded(); -1: there is none */
 jmp_buf trybuffer[MAXTRY];
 
+/* go back to the last guarded(), which then returns 1, and forget it */
 int rethrow(void)
 {
 	register struct __jmp_buf *buffer;

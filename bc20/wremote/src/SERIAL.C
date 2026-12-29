@@ -5,6 +5,9 @@
 #include <windows.h>
 #include "WREMOTE.H"
 
+/* the serial ports' addresses */
+#define COM1		0x3F8
+#define COM2		0x2F8
 /* the 8250's registers, from the port's address */
 #define DATA		0	/* with DIVISOR on: the speed, low and high byte */
 #define INTERRUPTS	1
@@ -50,7 +53,7 @@ int openLink(unsigned speed, int port)
 		if (SetCommState(&settings) == 0) {
 			flushLink();
 			if (speed == 3 || speed == 4) {
-				base = port == 1 ? 0x3F8 : 0x2F8;
+				base = port == 1 ? COM1 : COM2;
 				outportb(base + LINE, DIVISOR);
 				outportb(base + DATA, speed == 4 ? 1 : 3);
 				outportb(base + INTERRUPTS, 0);
@@ -62,16 +65,19 @@ int openLink(unsigned speed, int port)
 	return 0;
 }
 
+/* the end of the link */
 void closeLink(void)
 {
 	CloseComm(settings.Id);
 }
 
+/* one byte */
 void sendByte(char c)
 {
 	WriteComm(settings.Id, &c, 1);
 }
 
+/* a byte that has come in, or NO_BYTE */
 int receiveByte(void)
 {
 	unsigned char c[1];
@@ -81,6 +87,7 @@ int receiveByte(void)
 	return c[0];
 }
 
+/* drops what has come in */
 void flushLink(void)
 {
 	FlushComm(settings.Id, READ_QUEUE);
@@ -146,6 +153,7 @@ int received(void)
 	return 0;
 }
 
+/* waits for a packet */
 void waitPacket(void)
 {
 	while (!received())

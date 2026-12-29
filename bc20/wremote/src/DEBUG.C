@@ -58,6 +58,8 @@ struct ptrace {
 #define L_MODULES	5
 
 #define TRAP		0x100	/* the flag for single steps */
+#define USER_LEVEL	3	/* the bits of a selector that is a program's, not the system's */
+#define LAST_BYTE	0xFFFF	/* of a segment: no word begins here */
 #define STACKCOPY	64	/* words */
 
 char debugDll[] = "windebug.dll";
@@ -175,10 +177,12 @@ static int near pascal debug(int command)
 	return ptrace.command;
 }
 
+/* not used */
 void nothing2(void)
 {
 }
 
+/* loads WINDEBUG.DLL, if it is not loaded yet; 0 after an error */
 int loadDll(void)
 {
 	if (loaded == 0) {
@@ -210,6 +214,7 @@ unsigned selectorOf(int number, unsigned module)
 	return ptrace.segment;
 }
 
+/* lets go of it, and tells the other side */
 void freeDll(void)
 {
 	if (loaded) {
@@ -220,6 +225,7 @@ void freeDll(void)
 	stackPointer = 0;
 }
 
+/* R_SELECT; what it does in WINDEBUG.DLL is not known, but it can change the registers */
 void select(int what)
 {
 	ptrace.value = what;
@@ -354,6 +360,7 @@ int goOn(int command)
 	}
 }
 
+/* goes on with the program until it stops; returns STOP_... */
 int runProgram(void)
 {
 	int reason;
@@ -387,11 +394,13 @@ int runProgram(void)
 	return reason;
 }
 
+/* the registers for when the program goes on */
 void setRegs(struct regs *r)
 {
 	programRegs = *r;
 }
 
+/* the registers of the program that has stopped */
 void getRegs(struct regs *r)
 {
 	*r = programRegs;
@@ -402,7 +411,7 @@ void getRegs(struct regs *r)
 unsigned readByte(unsigned segment, unsigned offset)
 {
 	accessError = 0;
-	if ((segment & 3) == 0) {
+	if ((segment & USER_LEVEL) == 0) {
 		accessError++;
 		return 0;
 	}
@@ -422,10 +431,11 @@ unsigned readByte(unsigned segment, unsigned offset)
 	return ptrace.value & 0xFF;
 }
 
+/* a word of the program. accessError: it cannot be read */
 int readWord(unsigned segment, unsigned offset)
 {
 	accessError = 0;
-	if (offset == 0xFFFF || (segment & 3) == 0) {
+	if (offset == LAST_BYTE || (segment & USER_LEVEL) == 0) {
 		accessError++;
 		return 0;
 	}
@@ -436,6 +446,7 @@ int readWord(unsigned segment, unsigned offset)
 	return ptrace.value;
 }
 
+/* length bytes of the program, in words as far as that goes. Stops at the first that cannot be read */
 void readMemory(unsigned segment, unsigned offset, char *buffer, int length)
 {
 	int isWord;
@@ -465,10 +476,11 @@ void readMemory(unsigned segment, unsigned offset, char *buffer, int length)
 	}
 }
 
+/* WINDEBUG.DLL writes only words, so the byte next to it is read first */
 void writeByte(unsigned segment, unsigned offset, unsigned char value)
 {
 	accessError = 0;
-	if ((segment & 3) == 0) {
+	if ((segment & USER_LEVEL) == 0) {
 		accessError++;
 		return;
 	}
@@ -489,10 +501,11 @@ void writeByte(unsigned segment, unsigned offset, unsigned char value)
 	}
 }
 
+/* accessError: it cannot be written */
 void writeWord(unsigned segment, unsigned offset, int value)
 {
 	accessError = 0;
-	if (offset == 0xFFFF || (segment & 3) == 0) {
+	if (offset == LAST_BYTE || (segment & USER_LEVEL) == 0) {
 		accessError++;
 		return;
 	}
@@ -503,6 +516,7 @@ void writeWord(unsigned segment, unsigned offset, int value)
 		accessError++;
 }
 
+/* length bytes to the program, in words as far as that goes */
 void writeMemory(unsigned segment, unsigned offset, char *buffer, int length)
 {
 	int isWord;
@@ -527,6 +541,7 @@ void writeMemory(unsigned segment, unsigned offset, char *buffer, int length)
 	}
 }
 
+/* ends the program and lets go of WINDEBUG.DLL */
 void endProgram(void)
 {
 	if (program != 0 && program != NO_PROCESS) {
@@ -559,6 +574,7 @@ void list(int kind, int handle, void (*output)(char *line))
 	}
 }
 
+/* calls output with each line of the list of global memory */
 void listGlobal(int handle, void (*output)(char *line))
 {
 	list(L_GLOBAL, handle, output);
@@ -576,6 +592,7 @@ void listLocal(void (*output)(char *line))
 	}
 }
 
+/* the same for the modules */
 void listModules(void (*output)(char *line))
 {
 	list(L_MODULES, 0, output);
@@ -590,11 +607,13 @@ long translate(int handle, int local)
 	return ((long)ptrace.segment << 16) + ptrace.offset;
 }
 
+/* the program's task. Not used */
 int currentTask(void)
 {
 	return ptrace.process;
 }
 
+/* not used */
 int moduleUsage(int module)
 {
 	return GetModuleUsage(module);

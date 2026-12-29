@@ -1,10 +1,12 @@
 /* WREMOTE.H: what the files of WREMOTE share. The protocol is that of TDRF and TDREMOTE
    (../../../tdrf/src/include/REMOTE.H), with requests of its own */
 
+#define MAXDATA		129	/* a command and 128 bytes */
+
 /* a packet: its length goes over the line first, and is answered with one byte, then the data */
 struct packet {
 	unsigned char length;		/* of data */
-	char data[129];
+	char data[MAXDATA];
 };
 
 /* What follows the command, which is the first byte of data. A program that the other side has not
@@ -67,7 +69,7 @@ struct fpu {
 #define R_TRANSLATE	0x68	/* handle, local: the address of its memory */
 #define R_WINDOWPROC	0x69	/* window: the address of its procedure */
 #define R_LIST		0x6A	/* LIST_...: a packet for each line of text */
-#define R_SELECT	0x6B
+#define R_SELECT	0x6B	/* a byte for WINDEBUG.DLL's function 101; what it means is not known */
 #define R_SELECTOR	0x6C	/* number of a segment, module: its selector */
 #define R_MODULENAME	0x6D	/* name: the module's handle */
 #define R_MODULE	0x6E	/* the same with a handle */

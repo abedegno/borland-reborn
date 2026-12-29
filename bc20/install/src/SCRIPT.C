@@ -20,7 +20,6 @@ extern struct setting dir_main, dir_bin, dir_lib, dir_include, dir_td, dir_tdexa
 	with_medium, with_compact, with_large, with_huge, td_in_bin, tasm_in_bin, tprof_in_bin;
 extern struct menu dirsmenu, examplesmenu, productsmenu, modelsmenu;
 extern struct rules installation[];
-int	patchcfg(char *file, char *includedir, char *libdir);
 
 struct disk *disks;	/* the disks of the size the user has, and how many */
 int diskcount;

@@ -8,17 +8,20 @@
 #include <sys\stat.h>
 #include "REMOTE.H"
 
-#define MAXPROGRAM	32000
+#define MAXPROGRAM	32000	/* bytes; must be a whole number of paragraphs */
+#define PARAS_64K	0x1000
 
 static char *image;		/* the program file; a DOS block, reached through ds */
 static unsigned imageSize;
 
+/* gives the memory for the program file back */
 void far release(void)
 {
 	if (image)
 		freemem(((unsigned)image >> 4) + _DS);
 }
 
+/* ends the program */
 void far writeFailed(register char *message)
 {
 	release();
@@ -47,7 +50,7 @@ void far pascal writeOptions(register char *program)
 	register int file;
 
 	length = strlen(options.signature) + 1;
-	if (allocmem(MAXPROGRAM / 16, (unsigned *)&old) != -1 || (unsigned)old + MAXPROGRAM / 16 > _DS + 0x1000)
+	if (allocmem(MAXPROGRAM / 16, (unsigned *)&old) != -1 || (unsigned)old + MAXPROGRAM / 16 > _DS + PARAS_64K)	/* ds must reach it all */
 		writeFailed("Not enough memory");
 	image = (char *)(((unsigned)old - _DS) << 4);
 	printf("Enter program file name to modify");

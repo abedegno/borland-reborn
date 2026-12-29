@@ -31,6 +31,7 @@ static char startDir[80];
 static int stopClock;			/* no timer interrupts while the debugger works */
 static char quitWithTD;
 
+/* shows a message like printf() in a box, which waits */
 void message(char *format, ...)
 {
 	char text[128];
@@ -41,6 +42,7 @@ void message(char *format, ...)
 	MessageBox(NULL, text, "WRemote", MB_ICONEXCLAMATION);
 }
 
+/* can the file be opened? */
 int fileExists(char *name)
 {
 	int file;
@@ -52,6 +54,7 @@ int fileExists(char *name)
 	return 0;
 }
 
+/* an option that is wrong */
 void badSwitch(char *arg)
 {
 	message("Invalid switch: %s", arg);
@@ -119,6 +122,7 @@ int options(int argc, char **argv)
 	return 1;
 }
 
+/* how often Ctrl-Break was pressed since the last call. The key that keyboard() holds is dropped */
 int breakPressed(void)
 {
 	int count;
@@ -130,6 +134,8 @@ int breakPressed(void)
 	return count;
 }
 
+/* the settings come from WREMOTE.INI and the command line; then it does what Turbo Debugger asks for until
+   that ends */
 int PASCAL WinMain(HANDLE instance, HANDLE previous, LPSTR commandLine, int show)
 {
 	int mask;
@@ -205,6 +211,7 @@ static void near pascal release(void *p)
 	free(p);
 }
 
+/* a copy of s in new memory */
 static char *near pascal duplicate(char *s)
 {
 	char *p;
@@ -227,12 +234,14 @@ void nothing(void)
 {
 }
 
+/* timer interrupts again, while the program runs */
 void clockOn(void)
 {
 	if (stopClock)
 		outportb(PIC_MASK, inportb(PIC_MASK) & ~TIMER);
 }
 
+/* none while the debugger works; only when WREMOTE.INI says so */
 void clockOff(void)
 {
 	if (stopClock)

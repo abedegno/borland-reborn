@@ -11,13 +11,15 @@
 #define PIC_MASK	0x21
 #define IRQ0_1		3	/* the timer and the keyboard */
 
+#define BREAKPOINT	0xCC	/* the instruction */
+
 #ifdef TFREMOTE
 /* the interval timer, whose channel 0 makes the timer interrupt: it counts down from 65536 */
 #define TIMER		0x40
 #define TIMER_MODE	0x43
 #define TIMER_CLOCK	1193180L	/* its counts in a second */
 
-long far *biosTicks = (long far *)0x40006CL;
+long far *biosTicks = (long far *)0x40006CL;	/* the BIOS's clock */
 #endif
 
 /* match: the compiler puts these in the order of a sum over their names */
@@ -50,6 +52,7 @@ unsigned overhead;
 char fpuPatched;		/* the emulator has put real 8087 instructions in the place of its interrupts */
 #endif
 
+/* no more timer and keyboard interrupts */
 void far maskIrqs(void)
 {
 #ifdef TFREMOTE
@@ -58,6 +61,7 @@ void far maskIrqs(void)
 	outportb(PIC_MASK, inportb(PIC_MASK) | IRQ0_1);
 }
 
+/* and on again */
 void far unmaskIrqs(void)
 {
 #ifdef TFREMOTE
@@ -81,6 +85,7 @@ void far beforeStep(void)
 		maskIrqs();
 }
 
+/* what is done after each stop, on TDREMOTE's stack */
 static void near afterStop(void)
 {
 	asm	in	al, 61h			/* the loudspeaker off */
@@ -120,10 +125,10 @@ void far stop(void)
 	asm	mov	stopWhy, al
 	asm	mov	al, 20h			/* for the interrupt controller, when this is one of its */
 	asm	out	20h, al
-	if (cpuType == 3) {		/* bug: not on a 486, where cpuType is 4 */
+	if (cpuType == CPU_386) {		/* bug: not on a 486, where cpuType is 4 */
 #else
 	asm	mov	stopWhy, al
-	if (cpuType >= 3) {
+	if (cpuType >= CPU_386) {
 #endif
 		asm	.386
 		asm	mov	word ptr programRegs.fs, fs
@@ -176,6 +181,7 @@ void far stop(void)
 }
 
 #ifndef TFREMOTE
+/* interrupt 1: one instruction has run */
 void far stepHandler(void)
 {
 	asm	push	ax
@@ -194,7 +200,7 @@ void far stepHandler(void)
 	asm	push	bx
 	asm	push	cx
 	asm	push	es
-	*runPoint = 0xCC;
+	*runPoint = BREAKPOINT;
 	unmaskIrqs();
 	asm	mov	bx, sp			/* no trap flag in the flags on the stack */
 	asm	and	byte ptr ss:[bx + 17], 0FEh
@@ -262,6 +268,7 @@ void far overlayHook(void)
 	asm	pop	es
 }
 
+/* interrupt 3: a breakpoint */
 void far breakpointHandler(void)
 {
 	asm	push	ax
@@ -331,7 +338,7 @@ void far packetHandler(void)
 void far resume(void)
 {
 	beforeStep();
-	if (cpuType >= 3) {
+	if (cpuType >= CPU_386) {
 		asm	.386
 		asm	mov	eax, dword ptr programRegs.eax
 		asm	mov	ebx, dword ptr programRegs.ebx
@@ -368,7 +375,7 @@ void far resume(void)
 void far resume(void)
 {
 	beforeStep();
-	if (cpuType == 3) {
+	if (cpuType == CPU_386) {
 		asm	.386
 		asm	mov	eax, dword ptr programRegs.eax
 		asm	mov	ebx, dword ptr programRegs.ebx
@@ -500,7 +507,7 @@ void far pascal setRate(int rate)
 	long divisor;
 
 	divisor = rate;
-	if ((divisor = TIMER_CLOCK / rate) > 0xFFFFL) {
+	if ((divisor = TIMER_CLOCK / rate) > 0xFFFFL) {	/* slower than the timer can */
 		rate = 0;			/* 65536 */
 		countLength = 65536L;
 	} else {
@@ -666,6 +673,7 @@ still:
 	}
 }
 
+/* loads the program's 8087 again, or its emulator's, which needs the program's stack segment */
 void far restoreFpu(void)
 {
 	if (emulator()) {
@@ -684,6 +692,7 @@ void far restoreFpu(void)
 }
 #endif
 
+/* length bytes from segment:offset become value */
 void far fillMemory(unsigned segment, unsigned offset, char value, unsigned length)
 {
 	asm	push	di
