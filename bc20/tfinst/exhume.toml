@@ -1,0 +1,20 @@
+# TFINST.EXE of Borland C++ 2.0, which changes the settings of Turbo Profiler. ../tdinst/tools/plain.py reads this file and adds the
+# macros and the directories of headers; ../td/tools/multiseg.py compares with the image alone
+[project]
+name = "TFINST.EXE of Borland C++ 2.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+exe = "../../toolchains/BC20/IDE/TFINST.EXE"
+dgroup_para = 0x14FC
+
+[toolchain]
+profile = "../../bc20/td/profile"
+stage = ["../td/build/toolchain"]
+dos = "auto"
