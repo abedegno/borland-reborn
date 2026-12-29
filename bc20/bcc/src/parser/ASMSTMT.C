@@ -85,28 +85,28 @@ extern void far * far pascal BCC_BINARY_SEARCH(char far *,void far *,int,unsigne
 int far pascal SCAN_ASM_TOKEN(void)
 {
     register int next,hex;
-restart:
+    for(;;) {
+    int value;
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
-    { int value=GETBYTE;
+    value=GETBYTE;
 dispatch:
     SCAN_EMIT_FAR((char)value);
     hex=0;
     switch(value) {
-    case 0xfb:goto restart;
     case 9:case ' ':
         LEX_SPECIAL_BODY((char)value);
-        goto restart;
+        break;
     case '{':return 5;
     case '}':return 6;
     case '/':
         next=GETBYTE;
         if(next=='*') {
             COMMENT_BLOCK();TOKEN_PTR=TOKEN_TEXT_BUFFER;
-            goto restart;
+            break;
         } else if(next=='/') {
             COMMENT_LINE();
             TOKEN_PTR=TOKEN_TEXT_BUFFER;
-            goto restart;
+            break;
         }
         --INPUT_INDEX;
         return 123;
@@ -147,10 +147,11 @@ dispatch:
     case '\'':
         do {value=GETBYTE;SCAN_EMIT_FAR((char)value);} while(value!='\'');
         return 50;
-    default:
+    case 0xfb:
         break;
+    default:
+        return 123;
     }
-    return 123;
     }
 }
 #undef GETBYTE
@@ -195,7 +196,7 @@ void far pascal PARSE_ASM_STATEMENT(void)
     MACRO_MODE=1;
     {
     unsigned int valid,parsed,value,copy;
-outer:
+    for(;;) {
     valid=1;
 restart:
     parsed=0;
@@ -206,7 +207,8 @@ restart:
         LEX_SPECIAL_BODY(9);
     case 4:
         parsed=1;
-        goto expression;
+        result=SCAN_ASM_OPERANDS();
+        break;
     case 2:
         parsed=PARSE_ASM_MNEMONIC();
         if(parsed) result=SCAN_ASM_OPERANDS();
@@ -244,7 +246,6 @@ restart:
         valid=0;
         parsed=1;
         LEX_SPECIAL_BODY(9);
-expression:
         result=SCAN_ASM_OPERANDS();
     }
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
@@ -268,7 +269,10 @@ expression:
     }
     if(result) {
         if(phase!=1) BCC_NODE_ERROR(MSG_INLINE_ASSEMBLY_NOT);
-    } else if(phase==1) goto outer;
+        break;
+    }
+    if(phase!=1) break;
+    }
     MACRO_MODE=0;
     }
 }
@@ -291,14 +295,15 @@ static int near pascal PARSE_ASM_MNEMONIC(void)
     register int token;
     unsigned int flags=ASM_MNEMONIC_FLAGS;
     LEX_SPECIAL_BODY(9);
-    switch(token=SCAN_ASM_TOKEN()) {
+    token=SCAN_ASM_TOKEN();
+    switch(token) {
     case 0x80:
         flags|=0x100;
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
         break;
     case 0x7F:
-        if((token=SCAN_ASM_TOKEN())!=0x81) { BCC_LEX_ADVANCE(); break; }
+        if((token=SCAN_ASM_TOKEN())!=0x81) BCC_LEX_ADVANCE();
         else {
             flags|=0x200;
             BCC_LEX_ADVANCE();
@@ -306,7 +311,7 @@ static int near pascal PARSE_ASM_MNEMONIC(void)
         }
         break;
     case 0x7E:
-        if((token=SCAN_ASM_TOKEN())!=0x81) { BCC_LEX_ADVANCE(); break; }
+        if((token=SCAN_ASM_TOKEN())!=0x81) BCC_LEX_ADVANCE();
         else {
             flags|=0x400;
             BCC_LEX_ADVANCE();
@@ -418,21 +423,20 @@ static int near pascal BCC_LEX_TOKEN(void)
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 2;
-    }
-    if(token==0x76) {
+    } else if(token==0x76) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
-        if(token!=0x77) goto return_three;
-        BCC_LEX_ADVANCE();
-        return 1;
+        if(token==0x77) {
+            BCC_LEX_ADVANCE();
+            return 1;
+        }
     } else if(token==0x2f) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 4;
     } else
         LEX_SPECIAL_BODY(separator);
-return_three:
     BCC_LEX_ADVANCE();
     return 3;
 }

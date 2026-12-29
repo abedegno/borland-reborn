@@ -1,5 +1,5 @@
 /* target: ovr059_C78UNIT */
-/* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: expression builder dispatch. Entry points: RESOLVE_SYMBOL_REFERENCE,
    ANALYZE_EXPRESSION, ANALYZE_AND_DECAY. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the centre of semantic analysis in the C++-mode front end (the one built
@@ -26,6 +26,7 @@
 #include "EXPRDISP.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 
 /* RESOLVE_SYMBOL_REFERENCE: analyses a symbol leaf (operator 1): its type becomes the
@@ -54,9 +55,8 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
 /* 0088: a full-WORD Boolean; its callers consume the low-BYTE view. */
 static int near pascal C78_special_symbol(unsigned int expression)
 {
-    if(EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
-       (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20)) return 1;
-    return 0;
+    return EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
+       (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) ? 1 : 0;
 }
 
 /* C78_reconcile_pair: analyses a conditional parent = cond ? (first : second) (parent
@@ -167,6 +167,16 @@ static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned 
 static unsigned int near pascal C78_lower_value(unsigned int expression,unsigned int type)
 {
     unsigned int result=0;
+#ifdef IDE   /* in the debugger's expressions 'class::name' is first looked up among the program's statics */
+    if(!COMPILING) {
+        result=0;
+        if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x38)
+            result=FIND_DEBUG_STATIC(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_W(expression,EXPR_TYPE));
+        else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+            result=FIND_DEBUG_STATIC(SYM_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),2),EXPR_W(expression,EXPR_TYPE));
+        if(result) return result;
+    }
+#endif
     result=CPP_MODE?CAST_EXPRESSION(expression,type):0;
     if(!result) {
         result=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),EXPR_W(expression,EXPR_TYPE),0);
@@ -286,12 +296,14 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=CHECK_RETURN_VALUE(expression);
         break;
     case 0x36:
+        NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_CALL(expression,context);
         break;
     case 0x35:
         expression=C78_lower_value(expression,context);
         break;
     case 0x37:
+        NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_TEMP_OBJECT_NODE(expression,context);
         break;
     case EOP_QUESTION:case 0x45:
@@ -300,8 +312,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     /* sizeof expr: analyse the operand, refuse bitfields and functions, look through a
        reference, and replace the whole node by a size_t constant (0 size is an error) */
     case EOP_SIZEOF:
-        child=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),0,0);
-        EXPR_W(expression,EXPR_LEFT)=child;
+        EXPR_W(expression,EXPR_LEFT)=child=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),0,0);
         if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==0x39 &&
            (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&4)) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
@@ -319,13 +330,13 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
         if(TYPE_W(child_type,TYPE_KIND)==TK_FUNCTION) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED_257,expression);
-            break;
+        } else {
+            result=MAKE_INT_CONSTANT(SIZE_T_TYPE,
+                TOKEN_CONVERT(TYPE_SIZE(child_type),(int)TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+            FREE_EXPR_TREE(expression);
+            expression=result;
+            if(!TYPE_SIZE(child_type)) expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
         }
-        result=MAKE_INT_CONSTANT(SIZE_T_TYPE,
-            TOKEN_CONVERT(TYPE_SIZE(child_type),(int)TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
-        FREE_EXPR_TREE(expression);
-        expression=result;
-        if(!TYPE_SIZE(child_type)) expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
         break;
     case 0x4A:
         EXPR_W(expression,EXPR_TYPE)=MEMBER_W(EXPR_W(expression,EXPR_LEFT),MEMB_TYPE);
@@ -338,7 +349,14 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         break;
     case 3:case 4:case 5:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
     case 0x29:case 0x2B:case 0x2C:case 0x2D:case 0x33:case 0x34:
-    case 0x38:case 0x39:case 0x48:
+#ifdef IDE   /* the IDE refuses a name that was not found; BCC leaves it */
+    case 0x38:
+        expression=REPORT_EXPR_ERROR_PLAIN(72,expression);
+        break;
+#else
+    case 0x38:
+#endif
+    case 0x39:case 0x48:
     default:
         break;
     }

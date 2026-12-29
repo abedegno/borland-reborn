@@ -3,7 +3,7 @@
    EMIT_OBJ_SYMBOLS, WRITE_LINKER_NAME, BCC_DEBUG_VALUE_MARK, EMIT_SCOPE_DEBUG_INFO,
    EMIT_LOCALS_DEBUG_INFO, EMIT_GLOBALS_DEBUG_INFO. Map of all sources: docs/SOURCE-MAP.md. */
 /* Original CO050 (ovr_1d2b_9c35) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: symbol and Turbo Debugger records of the object file for C compiles; the
    C front end's twin of OBJPUBS.C and DEBUGREC.C. It reads the C symbol records
    (CSYM_POOL_SEG, the C global scope's list SCOPE_C_SYMBOLS) and C-layout types; note
@@ -301,7 +301,7 @@ static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node)
             OBJ_PUT_BYTE(0x15);
         OBJ_PUT_INDEX(TYPE_W(TYPE_W(node,TYPE_C_TARGET),TYPE_C_DEBUG_INDEX));
         if(TYPE_W(node,TYPE_TAG_BODY)) {
-            STRING_COPY(BCC_DEBUG_NAME,MK_FP(POOL_HASH,TYPE_W(node,TYPE_TAG_BODY)));
+            STRING_COPY(BCC_DEBUG_NAME,AT_NAME(POOL_HASH,TYPE_W(node,TYPE_TAG_BODY)));
             OBJ_PUT_NAME(BCC_DEBUG_NAME);
         } else {
             OBJ_PUT_BYTE(TYPE_B(node,TYPE_C_FUNC_FLAGS));

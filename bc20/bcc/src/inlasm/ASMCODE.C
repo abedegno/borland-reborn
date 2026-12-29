@@ -4,7 +4,7 @@
    EMIT_SWITCH_JUMP, EMIT_SWITCH_TABLE_LOAD (+5 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Original CO054 record142: STOVR142..STOVR167 (inline assembler encoder). */
-/* opts: -mm -G -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts: -mm -y -G -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "BUILD.H"
 #include "DATA.H"
@@ -180,12 +180,19 @@ void far pascal EMIT_THIS_ADJUST_THUNK(register unsigned int target,int addend,r
    EMIT_DEPENDENCY_HOOK), creates <name>.obj (".obj" added unless CODE_OUTPUT_FLAGS bit 0
    is set), stores the final name back in ASM_OUTPUT_PATH and writes the module header
    (THEADR, translator name) for source filename. Failing to create it is fatal. */
+#ifdef IDE
+extern int far pascal FNSPLIT(char far *,char far *,char far *,char far *,char far *);
+#endif
 void far pascal OPEN_OUTPUT_FILE(char far *filename)
 {
     char path[80];
     STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
     EMIT_DEPENDENCY_HOOK=OBJ_OUTPUT_DEFAULT_HOOKS;
+#ifdef IDE   /* the IDE looks for an extension in the name itself */
+    if(!(FNSPLIT(path,0,0,0,0)&2)) STRING_APPEND(path,(char near *)(STR_OBJ_3));
+#else
     if(!(CODE_OUTPUT_FLAGS&1)) STRING_APPEND(path,(char near *)(STR_OBJ_3));
+#endif
     if(CREATE_OUTPUT_FILE(path)==-1) REPORT_FATAL(MSG_UNABLE_CREATE_OUTPUT,path);
     STRING_COPY((char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH),path);
     OBJ_WRITE_MODULE_HEADER(filename);
@@ -270,7 +277,11 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define OUT(n) EMIT_CODE_BYTE(n)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
+#ifdef IDE   /* the same strings lie 2FCh lower in the IDE's data segment */
+#define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n-0x2fc)))
+#else
 #define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n)))
+#endif
 #define FORMAT(p,n) EMIT_MODRM((p),(n))
 /* Encodes instruction number instruction with the operands LEFT and RIGHT into the code
    buffer. A memory operand's segment override becomes a prefix byte (26h + offset), and
@@ -308,6 +319,9 @@ void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
         break;
     case 0xa5:
         EMIT_DWORD_RELOC(LEFT.symbol,LEFT.offset);
+        break;
+    case 0x73:case 0x7e:case 0xa3:case 0xa6:case 0xa7:case 0xa9:case 0xab:case 0xac:
+    case 0xc8:case 0xc9:case 0xca:case 0xcb:case 0xcc:case 0xcd:case 0xce:case 0xcf:case 0xd0:case 0xd1:case 0xd2:
         break;
     case 0x7a:
         OUT(LEFT.offset);
@@ -402,65 +416,67 @@ void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
             value=LEFT.offset;
             if(value<=127 && value>=-128) { OUT(0x6b);OUT(0xc0);OUT(value&0xff); }
             else { OUT(0x69);OUT(0xc0);WORD(value); }
-        } else { OUT(0xf7);FORMAT(&RIGHT,description->opcode); }
+            break;
+        }
+        OUT(0xf7);FORMAT(&RIGHT,description->opcode);
         break;
     case 0x9b:
         if(RIGHT.kind==4) {
             if(LEFT.kind==1) OUT(REGISTER_ENCODING(LEFT.reg)+0xb0);
             else { OUT(0xc6);FORMAT(&LEFT,0); }
             EMIT_IMMEDIATE_OPERAND(0);
-        } else {
-            value=0x88;
-            if(LEFT.kind==1) {
-                if(RIGHT.kind==1 && RIGHT.reg>=12 && RIGHT.reg<=15) {
-                    OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
-                }
-                if(LEFT.reg==0 && RIGHT.kind!=1 && RIGHT.reg==-1 && RIGHT.scale==-1) {
-                    FORMAT(&RIGHT,0x9a);break;
-                }
-                value+=2;
-                bits=REGISTER_ENCODING(LEFT.reg)<<3;
-            } else {
-                if(RIGHT.reg==0 && LEFT.reg==-1 && LEFT.scale==-1) {
-                    FORMAT(&LEFT,0x9c);break;
-                }
-                bits=REGISTER_ENCODING(RIGHT.reg)<<3;
-                RIGHT=LEFT;
-            }
-            OUT(value);FORMAT(&RIGHT,bits);
+            break;
         }
+        value=0x88;
+        if(LEFT.kind==1) {
+            if(RIGHT.kind==1 && RIGHT.reg>=12 && RIGHT.reg<=15) {
+                OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
+            }
+            if(LEFT.reg==0 && RIGHT.kind!=1 && RIGHT.reg==-1 && RIGHT.scale==-1) {
+                FORMAT(&RIGHT,0x9a);break;
+            }
+            value+=2;
+            bits=REGISTER_ENCODING(LEFT.reg)<<3;
+        } else {
+            if(RIGHT.reg==0 && LEFT.reg==-1 && LEFT.scale==-1) {
+                FORMAT(&LEFT,0x9c);break;
+            }
+            bits=REGISTER_ENCODING(RIGHT.reg)<<3;
+            RIGHT=LEFT;
+        }
+        OUT(value);FORMAT(&RIGHT,bits);
         break;
     case 0x9c:
         if(RIGHT.kind==4 || RIGHT.kind==2 || RIGHT.kind==3) {
             if(LEFT.kind==1) { value=REGISTER_ENCODING(LEFT.reg)+0xb8;OUT(value); }
             else { OUT(0xc7);FORMAT(&LEFT,0); }
             EMIT_IMMEDIATE_OPERAND(1);
-        } else {
-            value=0x89;
-            if(LEFT.kind==1) {
-                if(LEFT.reg>=12 && LEFT.reg<=15) {
-                    OUT(0x8e);FORMAT(&RIGHT,SEGMENT_PREFIX_OFFSET(LEFT.reg));break;
-                }
-                if(RIGHT.kind==1 && RIGHT.reg>=12 && RIGHT.reg<=15) {
-                    OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
-                }
-                if(LEFT.reg==0 && RIGHT.kind!=1 && RIGHT.reg==-1 && RIGHT.scale==-1) {
-                    FORMAT(&RIGHT,0x9b);break;
-                }
-                value+=2;
-                bits=REGISTER_ENCODING(LEFT.reg)<<3;
-            } else {
-                if(RIGHT.reg>=12 && RIGHT.reg<=15) {
-                    OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
-                }
-                if(RIGHT.reg==0 && LEFT.reg==-1 && LEFT.scale==-1) {
-                    FORMAT(&LEFT,0x9d);break;
-                }
-                bits=REGISTER_ENCODING(RIGHT.reg)<<3;
-                RIGHT=LEFT;
-            }
-            OUT(value);FORMAT(&RIGHT,bits);
+            break;
         }
+        value=0x89;
+        if(LEFT.kind==1) {
+            if(LEFT.reg>=12 && LEFT.reg<=15) {
+                OUT(0x8e);FORMAT(&RIGHT,SEGMENT_PREFIX_OFFSET(LEFT.reg));break;
+            }
+            if(RIGHT.kind==1 && RIGHT.reg>=12 && RIGHT.reg<=15) {
+                OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
+            }
+            if(LEFT.reg==0 && RIGHT.kind!=1 && RIGHT.reg==-1 && RIGHT.scale==-1) {
+                FORMAT(&RIGHT,0x9b);break;
+            }
+            value+=2;
+            bits=REGISTER_ENCODING(LEFT.reg)<<3;
+        } else {
+            if(RIGHT.reg>=12 && RIGHT.reg<=15) {
+                OUT(0x8c);FORMAT(&LEFT,SEGMENT_PREFIX_OFFSET(RIGHT.reg));break;
+            }
+            if(RIGHT.reg==0 && LEFT.reg==-1 && LEFT.scale==-1) {
+                FORMAT(&LEFT,0x9d);break;
+            }
+            bits=REGISTER_ENCODING(RIGHT.reg)<<3;
+            RIGHT=LEFT;
+        }
+        OUT(value);FORMAT(&RIGHT,bits);
         break;
     case 0x85:case 0x86:
         if(ENCODE_IMMEDIATE_FORM(instruction,description)) break;

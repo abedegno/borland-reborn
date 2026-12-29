@@ -309,15 +309,16 @@ def addresses(r, I):
         else: name = None
         d = f['disp']
         if loc == 3:
+            word = struct.unpack_from('<H', bytes(o.code), f['off'])[0]
             if g.code[at - 1:at + 2] == b'\x90\x0e\xe8':
-                tgt = (at + 4 + struct.unpack_from('<H', g.code, at + 2)[0]) & 0xFFFF; q = (g, tgt)
+                own = r.at + d + word; tgt = (at + 4 + struct.unpack_from('<H', g.code, at + 2)[0]) & 0xFFFF; q = (g, tgt)
             else:
-                off, _ = struct.unpack_from('<HH', g.code, at); d += struct.unpack_from('<H', bytes(o.code), f['off'])[0]; seg = g.far.get(at + 2)
+                off, _ = struct.unpack_from('<HH', g.code, at); d += word; own = r.at; seg = g.far.get(at + 2)
                 if seg is None: out.append((name, 'odd', 'no relocation at %s:%X' % (g, at))); continue
                 q = I.resolve(seg, (off - d) & 0xFFFF)
                 if q[0] is None: out.append((name, 'far', '%04X:%04X' % (seg, off - d & 0xFFFF))); continue
             if name: out.append((name, 'far', '%04X:%04X' % (q[0].para, q[1] + q[0].org)))
-            elif q[0] is not g or q[1] != r.at + d: out.append(('(own function)', 'odd', '%s:%X' % q))
+            elif q[0] is not g or q[1] != own: out.append(('(own function)', 'odd', '%s:%X' % q))
         elif loc in (1, 5) and f['rel']:
             v = struct.unpack_from('<H', g.code, at)[0]
             if name == 'SEG': out.append((name + ' ' + o.o['segs'][s][0], 'seg', '%04X' % ((v - d - struct.unpack_from('<H', bytes(o.code), f['off'])[0]) & 0xFFFF)))

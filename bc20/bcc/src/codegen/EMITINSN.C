@@ -4,7 +4,7 @@
    EMIT_INSN_REG_REG, EMIT_INSN_REG_NODE, EMIT_INSN_REG_IMM (+5 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Original CO065 (ovr_1d98_aa29) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the bottom of the code generator's emit path. Every instruction the back end
    produces goes through one of the EMIT_INSN_* builders here: each fills the two operand
    records FIRST_ASM_OPERAND and SECOND_ASM_OPERAND (the same records the inline assembler
@@ -256,12 +256,17 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
         INSN_9C_DEFERRED=0;
     }
     switch(kind) {
+#ifdef IDE   /* the IDE names the shift instructions here, BCC three other numbers */
+    case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x49: case 0x55: case 0x56:
+        break;
+#else
     case 2:
         break;
     case 1:
         break;
     case 0:
         break;
+#endif
     case 0x57:
         INSN_57_PENDING=1;
         return;
@@ -290,10 +295,11 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
     case 0x97: case 0x9B:
         /* MOV between registers: drop a move to the same register; a byte move whose source is
            register 8 or above (no byte form) is made a word MOV (0x9C). The self-assignment of
-           FIRST_OPERAND_REG is a shape kept for byte matching. */
+           FIRST_OPERAND_REG does nothing; both BCC.EXE and BC.EXE have it. */
         if(FIRST_ASM_OPERAND.kind==1 && SECOND_ASM_OPERAND.kind==1) {
             if((signed char)FIRST_OPERAND_REG==SECOND_ASM_OPERAND.byte4) return;
-            if(kind!=0x9C && kind!=0x98 && SECOND_ASM_OPERAND.byte4>7) {
+            if(kind==0x9C || kind==0x98) break;
+            if(SECOND_ASM_OPERAND.byte4>7) {
                 kind=0x9C;
                 FIRST_OPERAND_REG=FIRST_OPERAND_REG;
             }
@@ -438,10 +444,10 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
             }
             OW(5)=OPND_W(cell,OPND_RIGHT)+VAR_W(symbol,VAR_FRAME_OFFSET);
             OB(4)=10;
-            break;
+        } else {
+            OW(7)=VAR_W(OPND_W(cell,OPND_LEFT),VAR_SYMBOL);
+            OW(5)=OPND_W(cell,OPND_RIGHT);
         }
-        OW(7)=VAR_W(OPND_W(cell,OPND_LEFT),VAR_SYMBOL);
-        OW(5)=OPND_W(cell,OPND_RIGHT);
         break;
     case 14:
         OW(5)=CODEGEN_PARAMS_SIZE+PARAM_FRAME_BASE;

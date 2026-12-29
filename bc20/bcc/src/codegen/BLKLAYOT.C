@@ -4,7 +4,7 @@
    ADD_FIXUP, INSERT_OFFSET_MARK_FRAGMENT, INSERT_NODE_MARK_FRAGMENT, DEFINE_LABEL_ENTRY (+7
    more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Original CO05D (ovr_1d6f_a49b) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the last stage of a function's code: collecting the emitted bytes into code
    fragments, shortening jumps, and writing object bytes or assembler text. While the
    body is emitted (EMIT_FUNCTION_BODY and the EMIT_INSN_* builders), the output layer
@@ -106,15 +106,14 @@ void far pascal START_NEXT_FRAGMENT(void)
 {
     register unsigned int node;
 
-    if ((unsigned long)*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_START_OFFSET) ==
-        *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE)) {
-        if (*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) != 0xFFFF)
-            return;
+    if ((unsigned long)*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_START_OFFSET) !=
+        *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) ||
+        *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) == 0xFFFF) {
+        node = CURRENT_CODE_FRAGMENT;
+        CLOSE_CODE_FRAGMENT();
+        NEW_CODE_FRAGMENT();
+        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[0] = CURRENT_CODE_FRAGMENT;
     }
-    node = CURRENT_CODE_FRAGMENT;
-    CLOSE_CODE_FRAGMENT();
-    NEW_CODE_FRAGMENT();
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[0] = CURRENT_CODE_FRAGMENT;
 }
 
 /* ---- STAOV07A (listing ovr_1d6f_a49b:4AD5) ---- */
@@ -279,7 +278,8 @@ static void near pascal WRITE_ASM_LISTING(void)
             if (BYTE(text)==0xFF) {
                 ++text;
                 --remaining;
-                if ((unsigned int)BYTE(text++) == 1) {
+                switch (BYTE(text++)) {
+                case 1:
                     id = 0;
                     for (i=0; i<4; ++i) {
                         id = (id<<4) + BYTE(text) - 0x61;
@@ -291,13 +291,14 @@ static void near pascal WRITE_ASM_LISTING(void)
                     ++text;
                     remaining -= 5;
                     if (id == LAST_LINE_MARK_ID)
-                        continue;
+                        break;
                     LAST_LINE_MARK_ID = id;
                     if (OPTION_LINE_NUMBERS || OPTION_SOURCE_DEBUG) {
                         BCC_OUTPUT_STRING(TEXT(STR_DEBUG_L));
                         EMIT_DECIMAL(id);
                         BCC_OUTPUT_STRING(TEXT(STR_ASM_STATEMENT_CRLF));
                     }
+                    break;
                 }
             } else {
                 OUTPUT_CHAR(BYTE(text++));
@@ -402,7 +403,7 @@ static void near pascal WRITE_OBJECT_CODE(void)
                     EMIT_DATA_BYTE(*((unsigned char far *)MK_FP(CODE_BYTE_POOL_SEG,text++)));
                 if (num) {
                     if (FRAG_W(fix,FRAGFIX_KIND)==5 && FRAG_W(fix,FRAGFIX_TARGET)) {
-                        register unsigned int ref, entry;
+                        unsigned int ref, entry;
                         ref = FRAG_W(fix,FRAGFIX_TARGET);
                         entry = CNODE_W(ref,CNODE_FRAGMENT);
                         FRAG_W(fix,FRAGFIX_TARGET) = FRAG_W(entry,FRAG_START_OFFSET);
@@ -444,8 +445,7 @@ extern unsigned char COMPILER_MODE;
 
 /* SHRINK_JUMPS_AND_EMIT: closes the last fragment, shortens jumps (first loop), fixes the
    line records (second loop) and writes the function out (see the overview). Called near
-   the end of GENERATE_FUNCTION_CODE, after the switch tables. The goto structure and
-   register code are shapes kept for byte matching. */
+   the end of GENERATE_FUNCTION_CODE, after the switch tables. */
 void far pascal SHRINK_JUMPS_AND_EMIT(void)
 {
     unsigned char changed;
@@ -458,91 +458,57 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
     register int displacement;
 
     CLOSE_CODE_FRAGMENT();
-restart:
-    adjustment = 0;
-    _AL = 0;
-    failed = _AL;
-    changed = _AL;
-    node = 2;
-    goto first_test;
-/* First loop, over all fragments: move each start offset down by the bytes saved so far
-   ('adjustment'); mark jump targets as labelled; for each long jump, compute the
-   displacement it would have as a short jump (a forward target has not been moved yet in
-   this pass, so the bytes saved so far are taken off its offset) and shorten it when the
-   displacement fits a byte (a conditional jump saves 3 bytes, a JMP 1). When some jumps
-   were shortened and others did not fit, start over: the saving may bring them in reach. */
-first_body:
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[3] -= adjustment;
-    if (((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[7] == 0xFFFF)
-        goto first_advance;
-    flags = ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[4];
-    if ((flags & 0xF8FF) != 0) {
-        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[5]))[11] |= 1;
-    }
-    if ((flags & 0x700) != 0)
-        goto first_advance;
-    current = ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[3];
-    _AX = ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[5]))[3];
-    _CX = _AX;
-    if (_AX > current) {
-        _AX = adjustment;
-        _AX += 3;
-        _CX -= _AX;
-    }
-    _ES = CODE_FRAGMENT_POOL_SEG;
-    _AX = current;
-    _AX += ((unsigned int far *)MK_FP(_ES, node))[2];
-    _AX -= 3;
-    _DX = _CX;
-    _DX -= _AX;
-    displacement = _DX;
-    if (flags == 1) {
-        displacement -= 2;
-        _AX = _CX;
-        if (_AX > current)
-            displacement += 2;
-    }
-    if (displacement >= -128 &&
-       displacement < 127) {
-        changed = 1;
-        _AX = flags == 1 ? 1 : 3;
-        delta = _AX;
-        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[4] |= 0x100;
-        ((unsigned int far *)MK_FP(_ES, node))[2] -= _AX;
-        adjustment += _AX;
-        goto first_advance;
-    }
-first_failed:
-    failed = 1;
-first_advance:
-    node = ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[0];
-first_test:
-    if (node != 0)
-        goto first_body;
-    if (changed != 0 && failed != 0)
-        goto restart;
+    do {
+        adjustment = 0;
+        changed = failed = 0;
+        /* First loop, over all fragments: move each start offset down by the bytes saved so far
+           ('adjustment'); mark jump targets as labelled; for each long jump, compute the
+           displacement it would have as a short jump (a forward target has not been moved yet in
+           this pass, so the bytes saved so far are taken off its offset) and shorten it when the
+           displacement fits a byte (a conditional jump saves 3 bytes, a JMP 1). When some jumps
+           were shortened and others did not fit, start over: the saving may bring them in reach. */
+        for (node = 2; node; node = FRAG_W(node,FRAG_NEXT)) {
+            unsigned int target;
+            FRAG_W(node,FRAG_START_OFFSET) -= adjustment;
+            if (FRAG_W(node,FRAG_FIXUP_COUNT) == 0xFFFF)
+                continue;
+            flags = FRAG_W(node,FRAG_JUMP_KIND);
+            if ((flags & 0xF8FF) != 0)
+                FRAG_W(FRAG_W(node,FRAG_JUMP_TARGET),FRAG_FLAGS) |= 1;
+            if ((flags & 0x700) != 0)
+                continue;
+            current = FRAG_W(node,FRAG_START_OFFSET);
+            target = FRAG_W(FRAG_W(node,FRAG_JUMP_TARGET),FRAG_START_OFFSET);
+            if (target > current)
+                target -= adjustment + 3;
+            displacement = target - (current + FRAG_W(node,FRAG_SIZE) - 3);
+            if (flags == 1) {
+                displacement -= 2;
+                if (target > current)
+                    displacement += 2;
+            }
+            if (displacement >= -128 && displacement < 127) {
+                changed = 1;
+                delta = flags == 1 ? 1 : 3;
+                FRAG_W(node,FRAG_JUMP_KIND) |= 0x100;
+                FRAG_W(node,FRAG_SIZE) -= delta;
+                adjustment += delta;
+            } else
+                failed = 1;
+        }
+    } while (changed != 0 && failed != 0);
 
-    node = 2;
-    goto second_test;
-/* Second loop: add each fragment's final offset to the offsets of its line-number records. */
-second_body:
-    if (((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[9] != 0) {
-        displacement = ((unsigned int far *)MK_FP(_ES, node))[8];
-        _AX = ((unsigned int far *)MK_FP(_ES, node))[9];
-        _DX = _AX;
-        goto count_test;
-count_body:
-        ((unsigned int far *)MK_FP(LINE_NUMBER_POOL_SEG, displacement))[1] += ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[3];
-        displacement += 4;
-        _DX--;
-count_test:
-        if (_DX != 0)
-            goto count_body;
+    /* Second loop: add each fragment's final offset to the offsets of its line-number records. */
+    for (node = 2; node; node = FRAG_W(node,FRAG_NEXT)) {
+        if (FRAG_W(node,FRAG_LINE_COUNT) != 0) {
+            unsigned int count;
+            displacement = FRAG_W(node,FRAG_FIRST_LINE);
+            for (count = FRAG_W(node,FRAG_LINE_COUNT); count; count--) {
+                AT_W(LINE_NUMBER_POOL_SEG,displacement+2) += FRAG_W(node,FRAG_START_OFFSET);
+                displacement += 4;
+            }
+        }
     }
-    node = ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[0];
-second_test:
-    if (node != 0)
-        goto second_body;
     CODE_OUTPUT_FLAGS &= 0xFFFB;
     if (COMPILER_MODE != 0)
         WRITE_ASM_LISTING();
@@ -596,25 +562,25 @@ extern void far pascal EMIT_SIGNED_DECIMAL(int);
    letters giving its variable-table entry) replaced by its name (globals), its register
    (register variables) or '[bp+n]', and the segment size is counted up by 6, probably an
    assumed size for the statement since its real length is unknown here. */
-void far pascal EMIT_ASM_STATEMENT(unsigned int text)
+void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
 {
     unsigned int cursor;
     int code;
     union { char far *p; long value; } data;
-    unsigned int id;
     char buffer[512];
 
-    _SI = text;
-    for (cursor=_SI; (_CTYPE[*((signed char far *)MK_FP(STRING_POOL_SEG,cursor))+1]&1) &&
-                     *((signed char far *)MK_FP(_ES,cursor)); ++cursor) ;
+        for (cursor=text; (_CTYPE[*((signed char far *)MK_FP(STRING_POOL_SEG,cursor))+1]&1) &&
+                     *((signed char far *)MK_FP(STRING_POOL_SEG,cursor)); ++cursor) ;
     if (FAR_B(STRING_POOL_SEG,cursor,STRPOOL_CHAR)==0 || FAR_B(STRING_POOL_SEG,cursor,STRPOOL_CHAR)==13)
         return;
     if (!(signed char)COMPILER_MODE) {
+        register unsigned int i;
+        register unsigned int id;
         data.p = buffer;
-        STRING_COPY(data.p,(char far *)MK_FP(STRING_POOL_SEG,_SI));
+        STRING_COPY(data.p,(char far *)MK_FP(STRING_POOL_SEG,text));
         if ((unsigned char)*data.p == 0xFF && (unsigned char)*++data.p == 1) {
             id = 0;
-            for (_DI=0; _DI<4; ++_DI) {
+            for (i=0; i<4; ++i) {
                 ++data.p;
                 id = (id<<4) + *data.p - 0x61;
             }
@@ -627,56 +593,56 @@ void far pascal EMIT_ASM_STATEMENT(unsigned int text)
         ++data.p;
         code = ASM_ASSEMBLE_STATEMENT(&data.p,STRING_LENGTH(data.p),OPTION_TARGET_CPU == 0 ? 0:1);
         if (code!=0) {
-            if (code>=0) return;
-            switch(code) {
+            if (code<0) switch(code) {
             case -1:
-                REPORT_ERROR(MSG_EXPRESSION_SYNTAX); return;
+                REPORT_ERROR(MSG_EXPRESSION_SYNTAX); break;
             case -2:
-                REPORT_ERROR(MSG_STACK_OVERFLOW); return;
+                REPORT_ERROR(MSG_STACK_OVERFLOW); break;
             case -4:
-                REPORT_ERROR(MSG_MEMORY_REFERENCE); return;
+                REPORT_ERROR(MSG_MEMORY_REFERENCE); break;
             case -5:
-                REPORT_ERROR(MSG_CONSTANT_EXPRESSION); return;
+                REPORT_ERROR(MSG_CONSTANT_EXPRESSION); break;
             case -6:
-                REPORT_ERROR(MSG_TYPE_NAME_EXPECTED); return;
+                REPORT_ERROR(MSG_TYPE_NAME_EXPECTED); break;
             case -7:
-                REPORT_ERROR(MSG_CANNOT_ADD_SUBTRACT); return;
+                REPORT_ERROR(MSG_CANNOT_ADD_SUBTRACT); break;
             case -8:
-                REPORT_ERROR(MSG_INVALID_REGISTER); return;
+                REPORT_ERROR(MSG_INVALID_REGISTER); break;
             case -10:
-                REPORT_ERROR(MSG_CHARACTER_CONSTANT_TOO); return;
+                REPORT_ERROR(MSG_CHARACTER_CONSTANT_TOO); break;
             case -9:
             case -11:
-                REPORT_ERROR(MSG_INCORRECT_NUMBER); return;
+                REPORT_ERROR(MSG_INCORRECT_NUMBER); break;
             case -12:
             case -3:
-                REPORT_ERROR(MSG_INVALID_COMBINATION); return;
+                REPORT_ERROR(MSG_INVALID_COMBINATION); break;
             case -13:
-                REPORT_ERROR(MSG_286_287_INSTRUCTIONS); return;
+                REPORT_ERROR(MSG_286_287_INSTRUCTIONS); break;
             case -14:
-                REPORT_ERROR(MSG_DIVISION_ZERO); return;
+                REPORT_ERROR(MSG_DIVISION_ZERO); break;
             case -15:
-                REPORT_ERROR(MSG_FIELD_IDENTIFIER); return;
+                REPORT_ERROR(MSG_FIELD_IDENTIFIER); break;
             }
         }
         return;
     }
-    while ((FAR_B(STRING_POOL_SEG,_SI,STRPOOL_CHAR))) {
-        if (FAR_B(STRING_POOL_SEG,_SI,STRPOOL_CHAR)==0x1A) {
-            ++_SI;
+    while ((FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR))) {
+        if (FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR)==0x1A) {
+            register unsigned int id;
+            ++text;
             data.value=0;
             for (code=0;code<4;++code) {
-                data.value=(data.value<<4) + *((signed char far *)MK_FP(STRING_POOL_SEG,_SI)) - 0x61;
-                ++_SI;
+                data.value=(data.value<<4) + *((signed char far *)MK_FP(STRING_POOL_SEG,text)) - 0x61;
+                ++text;
             }
-            _DI=(unsigned int)data.value;
-            if (VAR_B(_DI,VAR_SYMBOL_KIND)==3 || VAR_B(_DI,VAR_SYMBOL_KIND)==4) {
-                NAME_HOOK(VAR_W(_DI,VAR_SYMBOL));
+            id=(unsigned int)data.value;
+            if (VAR_B(id,VAR_SYMBOL_KIND)==3 || VAR_B(id,VAR_SYMBOL_KIND)==4) {
+                NAME_HOOK(VAR_W(id,VAR_SYMBOL));
             } else {
-                if (VAR_B(_DI,VAR_FLAGS)&2) {
-                    PUT_CODE_STRING(REGISTER_NAME(VAR_B(_DI,VAR_REGISTER),VAR_B(_DI,VAR_TYPE_KIND)<=2 ? 2:6));
+                if (VAR_B(id,VAR_FLAGS)&2) {
+                    PUT_CODE_STRING(REGISTER_NAME(VAR_B(id,VAR_REGISTER),VAR_B(id,VAR_TYPE_KIND)<=2 ? 2:6));
                 } else {
-                    code=VAR_W(_DI,VAR_FRAME_OFFSET);
+                    code=VAR_W(id,VAR_FRAME_OFFSET);
                     PUT_CODE_STRING(STR_BP);
                     if (code) {
                         if (code>0) PUT_CODE_CHAR(0x2B);
@@ -686,8 +652,8 @@ void far pascal EMIT_ASM_STATEMENT(unsigned int text)
                 }
             }
         } else {
-            PUT_CODE_CHAR(FAR_SC(STRING_POOL_SEG,_SI,STRPOOL_CHAR));
-            ++_SI;
+            PUT_CODE_CHAR(FAR_SC(STRING_POOL_SEG,text,STRPOOL_CHAR));
+            ++text;
         }
     }
     PUT_CODE_STRING(STR_ASM_STATEMENT_CRLF);

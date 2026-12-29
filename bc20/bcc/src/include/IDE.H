@@ -15,6 +15,9 @@ extern unsigned int far pascal RESOLVE_DEBUG_TYPE_NAME(void);   /* 131A:1C1C, on
                                            token as the name of a class of the debugged program */
 extern unsigned int far pascal MAKE_DEBUG_NAME_NODE(unsigned int,unsigned int,unsigned char);   /* 131A:1916,
                                            only in the IDE: the node for name, class and 'global' (after ::) */
+extern unsigned int far pascal FIND_DEBUG_STATIC(unsigned int,unsigned int);   /* 131A:1A68, only in the IDE:
+                                           an expression of the type (second argument) for the static of that
+                                           name in the debugged program's symbol table, or 0 */
 extern void far cdecl _REPORT_ERROR(unsigned int,...);
 extern void far SET_MODEL_POINTER_SIZES(void);   /* MODEL_FAR_DATA and MODEL_FAR_CODE, from the memory model */
 /* messages 286 to 289, which BCC.EXE does not have */

@@ -1,0 +1,335 @@
+paragraph	kind	bytes	state	source or guess	basis
+0000	resident	1074	partial	driver/C0.ASM (80.7%) rtl/RSTACK.ASM	compiled
+0043	resident	657	none	run-time or memory helpers in assembler	weak
+006C	resident	139	none	long arithmetic helper	weak
+0074	resident	5815	none	driver of the IDE: compile, make, link and transfer to other programs	from its text
+01E0	resident	145	none	small helper of the project manager	from its calls
+01E9	resident	3490	none	starting DOS programs and the DOS shell; swapping the IDE out	from its text
+02C3	resident	213	none	fatal errors of the memory manager	from its calls
+02D0	resident	319	none	searching and copying in assembler	from its calls
+02E4	resident	151	none	small helper of the memory manager	from its calls
+02EE	resident	2519	none	memory manager: EMS, extended memory and the swap file	from its text
+038B	resident	315	none	screen modes and interrupt vectors	from its text
+03A0	resident	1524	none	message and error text	from its text
+03FF	resident	2421	none	screen and windows	from its text
+0496	resident	1422	none	critical errors and system messages	from its text
+04EF	resident	314	none	screen output in assembler	from its calls
+0503	resident	535	none	debugger: exchanging the user's screen	from its calls
+0524	resident	71	none	room left in the heap	from its calls
+0528	resident	310	none	screen output in assembler	from its calls
+053C	resident	753	none	memory manager	from its calls
+056B	resident	683	none	memory manager	from its calls
+0596	resident	20821	partial	heap/GETSTAT.C (88.9%) heap/HEAPMAIN.C (98.3%) heap/HPALLOC.C (96.7%) heap/HPDEFTAG.C (99.9%) heap/RHAPI.C (96.7%) overlay/OVREXMEM.ASM (82.3%) overlay/OVRMGR.ASM (91.3%) heap/HPDESC.C heap/RNEWNODE.C heap/RRETNDES.C heap/HPNEWPG.C heap/HPGETITM.C heap/HPPUTITM.C heap/RHSWAP.C heap/HPCOPYD.C heap/HPADDFRE.C heap/RHUNLINK.C heap/RHLINK.C heap/RHSETCUR.C heap/HPSLICE.C heap/HPUNFXLO.C heap/HPUNFXHI.C heap/HPRELFIX.C heap/HPRELND.C heap/HPEVICT.C heap/HPTAG.C heap/HPUNTAG.C heap/HPRING.C heap/HPAVAIL.C heap/HPRCLNOD.C heap/HPRCLSPC.C heap/HPGATHHI.C heap/HPGATHLO.C heap/HPFIXLO.C heap/HPFIXHI.C heap/HPSHRNKN.C heap/HPRESIZH.C heap/HPRESIZE.C heap/HPEXTEND.C heap/HPINITBK.C heap/HPNEWB5.C heap/HPRELCB.C heap/HPGATHER.C heap/HPSHRNKH.C heap/HPSHRINK.C heap/HPGROW.C heap/POOLINIT.C heap/HPALLOCH.C heap/HPFREEHB.C heap/HPFREETG.C heap/OWNERTAG.C heap/HPOWNTAG.C heap/HPHSIZE.C heap/HPINBNK5.C heap/RHINIT.C heap/HPSHUTDN.C heap/HPSPACE.C heap/HPDISP.C heap/RT2F09.C heap/HPSWPDIS.C heap/RNOOPS.C heap/EMSBANK.C heap/EXTBANK.C heap/HPDOSIO.ASM heap/HPDOSDEL.C heap/HPDOSCLS.C	compiled
+0AAB	resident	460	none	overlay manager; holds overlay/OVRLOAD.ASM	from its text
+0AC8	resident	688	none	handles of the memory manager	from its calls
+0AF3	resident	257	none	directory list	from its calls
+0B03	resident	3989	none	file names and paths; critical disk errors	from its text
+0BFC	resident	21	none	small helper of the search	from its calls
+0BFD	resident	24	none	small helper	from its calls
+0BFF	resident	109	none	interrupt vectors	from its calls
+0C06	resident	498	none	string and number helpers in assembler; holds rtl/ULDIV10.ASM rtl/RAHELP.ASM rtl/RLTOA.ASM rtl/RMSET0.ASM	from its text
+0C25	resident	2854	none	memory manager and overlays	from its text
+0CD7	resident	24	none	run-time library	weak
+0CD9	resident	170	exact	rtl/RATOL.C	compiled
+0CE3	resident	92	exact	rtl/RADDSL.C	compiled
+0CE9	resident	12	exact	rtl/RDOSAH.C	compiled
+0CEA	resident	26	exact	rtl/RDOSPTR.C	compiled
+0CEB	resident	690	exact	rtl/RFNSPLIT.C	compiled
+0D17	resident	115	exact	rtl/RBSRCH.C	compiled
+0D1E	resident	42	exact	rtl/RCHMOD.C	compiled
+0D20	resident	31	exact	rtl/RCREAT.C	compiled
+0D22	resident	42	exact	rtl/RDATE.C	compiled
+0D25	resident	147	exact	rtl/RGETENV.C	compiled
+0D2E	resident	37	exact	rtl/RVECT.C	compiled
+0D30	resident	170	none	run-time library: interrupt vectors	from its calls
+0D3B	resident	35	exact	rtl/RLSEEK.C	compiled
+0D3D	resident	31	exact	rtl/ROPEN.C	compiled
+0D3F	resident	32	exact	rtl/RREAD.C	compiled
+0D41	resident	135	exact	rtl/RSTRCHR.C	compiled
+0D4A	resident	33	exact	rtl/RSCMP.C	compiled
+0D4C	resident	106	exact	rtl/RSTRICMP.C	compiled
+0D52	resident	27	exact	rtl/RSLEN.C	compiled
+0D54	resident	59	none	run-time library	weak
+0D58	resident	75	none	run-time library	weak
+0D5C	resident	72	exact	rtl/TOLOWER.C rtl/RTOUPPER.C	compiled
+0D61	resident	38	exact	rtl/RUNLINK.C	compiled
+0D63	resident	32	exact	rtl/RWRITE.C	compiled
+0D65	resident	46	exact	rtl/RMSET.C	compiled
+0D68	resident	289	exact	rtl/SEARCHP.C	compiled
+0D7A	resident	127	exact	rtl/RSCPY.C	compiled
+0D82	resident	85	exact	rtl/RMMOVE.C	compiled
+0D87	resident	144	exact	rtl/RSCAT.C	compiled
+0D90	resident	1689	exact	float/LDUNPACK.ASM float/LDISNAN.C float/LDARITH.ASM	compiled
+0DFA	resident	114	exact	float/LDCMP.ASM	compiled
+0E01	resident	464	exact	float/LDRNDFLT.ASM float/LD2FLOAT.ASM float/LDRNDDBL.ASM float/LD2DBL.ASM	compiled
+0E1E	resident	309	none	run-time library: floating point for the debugger	from its calls
+0E31	resident	454	exact	float/I642LD.ASM float/LD2I64.ASM float/LD2LONG.ASM float/LD2ULONG.ASM float/LONG2LD.ASM float/ULONG2LD.ASM	compiled
+0E4E	resident	124	exact	float/RPOW10.ASM	compiled
+0E56	resident	289	exact	float/RSTRTOD.ASM	compiled
+0E68	resident	472	none	run-time library: floating point output	from its calls
+115B	resident	16	none	empty but for 16 bytes	weak
+115C	overlaid	2904	none	options dialog: code generation, memory model	from its text
+115E	overlaid	2366	none	status box of compile, link and make	from its text
+1164	overlaid	1358	none	options dialog: entry and exit code	from its text
+1166	overlaid	18326	none	main menu and the table of commands	from its text
+1168	overlaid	960	none	commands of the menu	from its calls
+1171	overlaid	4811	none	options dialogs: make, linker, directories	from its text
+1173	overlaid	880	none	running the compiler from the IDE	from its text
+1177	overlaid	220	none	calling TLINK in the IDE	from its calls
+117A	overlaid	4868	none	File menu	from its text
+117C	overlaid	2583	none	message window	from its text
+1183	overlaid	696	none	options dialog: optimisation	from its text
+1185	overlaid	599	none	options dialog: source	from its text
+1187	overlaid	412	exact	driver/BACKINIT.C	compiled
+118A	overlaid	6380	none	options dialogs: compiler messages	from its text
+118C	overlaid	535	none	helper of the keyboard or the editor	weak
+1190	overlaid	1918	none	editor windows	from its calls
+1194	overlaid	201	none	long arithmetic helper	from its calls
+1197	overlaid	7445	none	breakpoints	from its text
+11A3	overlaid	1325	none	breakpoint dialogs	from its text
+11A5	overlaid	723	none	screen data	weak
+11A7	overlaid	7008	none	project and configuration files (TCCONFIG.TC, .PRJ, .DSK)	from its text
+11AE	overlaid	923	none	file names	from its calls
+11B2	overlaid	4082	none	debugger: running and stepping	from its calls
+11B5	overlaid	2783	none	file dialogs	from its text
+11B7	overlaid	2869	none	start and end of the IDE	from its text
+11C0	overlaid	1815	none	evaluate and modify dialog	from its text
+11C2	overlaid	1433	none	DOS shell	from its text
+11C6	overlaid	3937	none	window list	from its calls
+11CD	overlaid	3148	none	about and error boxes	from its text
+11CF	overlaid	1526	none	opening files	from its text
+11D6	overlaid	19680	none	dialog boxes and menus	from its text
+11EC	overlaid	9555	none	directory lists of the file dialogs	from its text
+11F4	overlaid	12761	none	editor	from its text
+1205	overlaid	619	none	editor helper	from its calls
+120A	overlaid	4985	none	editor: files (NONAME.CPP)	from its text
+1217	overlaid	3419	none	options dialogs: environment	from its text
+1219	overlaid	2375	none	editor: saving files and backups	from its text
+121F	overlaid	2305	none	search dialogs: find, replace, go to line	from its text
+1221	overlaid	4338	none	help window	from its calls
+1225	overlaid	998	none	help window	from its calls
+122A	overlaid	1965	none	help file (TCHELP.TCH)	from its text
+122E	overlaid	339	none	help file	from its calls
+1231	overlaid	5062	none	help: text and index	from its text
+1238	overlaid	947	none	command line of BC	from its text
+123A	overlaid	1289	none	start of the IDE: configuration and project	from its text
+123E	overlaid	9908	none	inspector windows	from its text
+1245	overlaid	2015	none	inspectors and expression evaluation	from its text
+124A	overlaid	6618	none	editor windows	from its calls
+1250	overlaid	2392	none	editor windows	from its calls
+1254	overlaid	1789	none	editor or window helper	from its calls
+125A	overlaid	1162	none	window helper	from its calls
+125F	overlaid	5342	none	project window	from its text
+1266	overlaid	1105	none	project dialogs	from its text
+1268	overlaid	6596	none	main loop: keys and commands	from its calls
+1270	overlaid	3105	none	commands of the editor	from its calls
+1281	overlaid	10522	none	input fields and history lists	from its text
+1298	overlaid	6	none	six bytes	weak
+129A	overlaid	3027	none	watch window or menus	from its calls
+129E	overlaid	1226	none	numbers in assembler formats; windows	from its calls
+12A1	overlaid	1526	none	window drawing	from its calls
+12A4	overlaid	1612	none	status line	from its text
+12A6	overlaid	2970	none	message texts	from its text
+12A8	overlaid	124	none	small helper of the main loop	from its calls
+12AB	overlaid	9840	none	transfer to other programs and their message filters	from its text
+12B5	overlaid	669	none	compiler's file input from the editor's buffers	from its calls
+12BA	overlaid	848	none	lists in handles	from its calls
+12BF	overlaid	2141	none	start of a compilation	from its calls
+12C5	overlaid	9774	none	windows	from its calls
+12D8	overlaid	1306	none	help window	from its calls
+12DC	overlaid	2261	none	transfer programs: list and dialog	from its text
+12DE	overlaid	1292	none	transfer programs: defaults	from its text
+12E0	overlaid	8908	none	inline assembler tables	from its text
+12EC	overlaid	4549	none	message window: compiler and linker messages	from its text
+12F5	overlaid	7192	none	debugger: symbol tables	from its calls
+1300	overlaid	1089	none	debugger: symbol tables	from its calls
+1304	overlaid	820	none	debugger: values	from its calls
+1307	overlaid	5489	none	debugger: program start and names of the run-time library	from its text
+130B	overlaid	12456	none	debugger: types and values as text	from its text
+1314	overlaid	6223	none	debugger: values as text	from its text
+131A	overlaid	9824	none	debugger: evaluation of expressions	from its text
+1322	overlaid	708	none	start and end of the compiler's pools for the debugger	from its calls
+1326	overlaid	32	none	releases the debugger's pool	from its calls
+1329	overlaid	7555	none	debugger: format of values	from its text
+1330	overlaid	230	none	debugger: format of values	from its calls
+1333	overlaid	3586	none	debugger: names of types and operators	from its text
+1336	overlaid	356	partial	rtl/RFILEIO.C (89.0%)	compiled
+133A	overlaid	181	partial	codegen/BYTEPOOL.C (46.2%)	compiled
+133D	overlaid	4319	exact	codegen/FLOWBLK.C	compiled
+1346	overlaid	350	exact	codegen/CGDRIVER.C	compiled
+1349	overlaid	2506	partial	codegen/JUMPOPT.C (84.6%)	compiled
+134D	overlaid	6091	partial	codegen/REGALLOC.C (97.1%)	compiled
+1351	overlaid	1446	exact	codegen/REGVARS.C	compiled
+1354	overlaid	2411	partial	codegen/CROSSJMP.C (69.9%)	compiled
+1357	overlaid	731	partial	codegen/VARUSES.C (91.8%)	compiled
+135A	overlaid	786	exact	codegen/CODENODE.C	compiled
+135E	overlaid	466	exact	output/SRCSEGS.C	compiled
+1362	overlaid	1845	partial	codegen/PEEPHOLE.C (90.2%)	compiled
+1365	overlaid	364	exact	heap/POOLS.C	compiled
+1369	overlaid	507	exact	codegen/OUTINIT.C	compiled
+136C	overlaid	0	empty	only the header of the overlay	
+136E	overlaid	679	partial	codegen/INITDATA.C (70.5%)	compiled
+1371	overlaid	6359	partial	codegen/CGOPER.C (70.6%)	compiled
+1374	overlaid	279	exact	codegen/CODEOP.C	compiled
+1377	overlaid	9768	partial	codegen/CGEXPR.C (92.3%)	compiled
+137D	overlaid	1642	exact	codegen/BITFIELD.C	compiled
+1381	overlaid	1923	exact	codegen/CGCALL.C	compiled
+1384	overlaid	2778	exact	codegen/SAVEREGS.C	compiled
+138D	overlaid	4891	partial	codegen/EMITBLK.C (60.0%) codegen/EMITFUNC.C codegen/EMITBIN.C codegen/EMITFPU.C codegen/EMITHIST.C	compiled
+1390	overlaid	4696	exact	codegen/FRAME.C	compiled
+1394	overlaid	4669	exact	codegen/CODEPASS.C	compiled
+139B	overlaid	3414	exact	codegen/SWITCH.C	compiled
+139E	overlaid	3600	exact	codegen/BLKLAYOT.C	compiled
+13A5	overlaid	2611	exact	codegen/EMITINSN.C	compiled
+13AC	overlaid	4394	exact	inlasm/ASMCODE.C	compiled
+13B3	overlaid	3719	partial	output/OMFWRITE.C (94.4%)	compiled
+13BA	overlaid	2093	exact	output/OBJSEGS.C	compiled
+13C1	overlaid	2196	partial	codegen/INTRINS.C (81.6%)	compiled
+13C4	overlaid	1676	exact	output/ASMDATA.C	compiled
+13CB	overlaid	4459	partial	output/ASMTEXT.C (90.7%)	compiled
+13D4	overlaid	3372	exact	diag/TYPESPEL.C	compiled
+13DA	overlaid	6629	exact	parser/EXTDECL.C	compiled
+13DF	overlaid	972	partial	codegen/STORAGE.C (62.7%)	compiled
+13E8	overlaid	594	none	compiler: code that BCC.EXE does not have, or has elsewhere	from its calls
+13ED	overlaid	1646	exact	codegen/STMTBLK.C	compiled
+13F7	overlaid	2969	exact	expr/EXPRDISP.C	compiled
+13FA	overlaid	8436	partial	expr/EXPRCHK.C (91.7%) expr/COMMAEXP.C	compiled
+1401	overlaid	3008	exact	expr/CALLCHK.C	compiled
+1404	overlaid	4001	exact	expr/UNARYOP.C	compiled
+1408	overlaid	4407	partial	expr/CONVERT.C (91.6%)	compiled
+140F	overlaid	3406	none	not known	weak
+1419	overlaid	10264	exact	parser/STMTCPP.C	compiled
+141D	overlaid	4444	exact	driver/INITTYPE.C	compiled
+1420	overlaid	1661	partial	types/TYPESIZE.C (88.2%)	compiled
+1423	overlaid	708	partial	types/NAMEPOOL.C (31.7%)	compiled
+1426	overlaid	2274	exact	cpp/CTORBODY.C	compiled
+1429	overlaid	3447	exact	cpp/IMPLMEMB.C	compiled
+142C	overlaid	4553	exact	cpp/CPPFINAL.C	compiled
+142F	overlaid	3317	exact	cpp/MANGLE.C	compiled
+1433	overlaid	0	empty	only the header of the overlay	
+1435	overlaid	13676	partial	diag/MESSAGES.C (91.3%)	compiled
+1437	overlaid	9130	exact	cpp/CPPCTOR.C	compiled
+1447	overlaid	8646	partial	parser/DECLSPEC.C (98.4%)	compiled
+144C	overlaid	949	exact	output/HUGEDATA.C	compiled
+1450	overlaid	5989	exact	cpp/CPPCALL.C	compiled
+1455	overlaid	2769	exact	cpp/CPPEXPR.C	compiled
+1459	overlaid	2993	exact	cpp/CPPCAST.C	compiled
+145D	overlaid	545	exact	cpp/MEMBPTR.C	compiled
+1460	overlaid	8605	exact	cpp/CPPEXPCK.C	compiled
+1465	overlaid	6100	exact	expr/INLINEXP.C	compiled
+1469	overlaid	651	exact	parser/SYMSCAN.C	compiled
+146C	overlaid	825	exact	diag/DIAG.C	compiled
+1472	overlaid	1006	exact	cpp/INLINEBD.C	compiled
+1475	overlaid	2577	partial	parser/FUNCDEF.C (99.9%)	compiled
+1479	overlaid	2287	exact	lexer/TOKSTRM.C	compiled
+147F	overlaid	1118	exact	parser/LOOKAHD.C	compiled
+1483	overlaid	2302	exact	cpp/CPPINIT.C	compiled
+1488	overlaid	5713	partial	parser/OPPREC.C (80.7%)	compiled
+148C	overlaid	6275	partial	expr/EXPRPOOL.C (87.0%)	compiled
+1498	overlaid	531	exact	types/FLDPLACE.C	compiled
+149B	overlaid	4882	exact	cpp/OVERLOAD.C	compiled
+149F	overlaid	2043	partial	expr/LOWEREXP.C (89.6%)	compiled
+14A2	overlaid	13644	partial	expr/SIMPLIFY.C (92.5%)	compiled
+14AC	overlaid	1229	exact	expr/EXPRPACK.C	compiled
+14B0	overlaid	3805	partial	cpp/CPPSCOPE.C (70.1%)	compiled
+14BC	overlaid	2747	partial	driver/OPTIONS.C (44.3%)	compiled
+14C1	overlaid	5613	partial	preproc/PREPROC.C (80.6%) preproc/DIRTAIL.C preproc/SKIPLINE.C	compiled
+14C7	overlaid	8355	partial	preproc/PCH.C (97.1%)	compiled
+14CC	overlaid	3887	partial	lexer/INPUT.C (87.6%)	compiled
+14D3	overlaid	4136	exact	parser/INITLIST.C	compiled
+14D7	overlaid	310	exact	lexer/TOKADV.C	compiled
+14DA	overlaid	9763	partial	lexer/LEXER.C (90.8%)	compiled
+14E1	overlaid	801	exact	preproc/MACROS.C	compiled
+14E5	overlaid	2126	exact	driver/SEGNAMES.C	compiled
+14EA	overlaid	284	exact	expr/TRUNCVAL.C	compiled
+14ED	overlaid	2074	exact	output/OBJPUBS.C	compiled
+14F0	overlaid	2592	partial	expr/EXPRNOD2.C (53.2%)	compiled
+14F5	overlaid	2543	exact	parser/ASMSTMT.C	compiled
+14F9	overlaid	648	partial	parser/TASSERT.C parser/TYPSTART.C parser/TCHECK.C parser/TCALL.C lexer/STRLIT.C expr/CONSTVAL.C	compiled
+14FE	overlaid	3988	partial	cpp/FUNCDECL.C (90.9%)	compiled
+1503	overlaid	9171	exact	cpp/CLASSDEF.C	compiled
+150C	overlaid	3339	exact	cpp/CLSMEMB.C	compiled
+1510	overlaid	9192	exact	output/DEBUGREC.C	compiled
+1515	overlaid	1949	exact	output/ASMSYMS.C	compiled
+1518	overlaid	1423	partial	driver/INITPOOL.C (60.4%)	compiled
+151C	overlaid	314	exact	preproc/CPPIFEXP.C	compiled
+151F	overlaid	1704	exact	inlasm/ASMENC2.C	compiled
+1523	overlaid	2782	partial	parser/SYMSCANC.C (72.9%)	compiled
+1526	overlaid	5359	partial	output/OBJSYMS.C (99.3%)	compiled
+152A	overlaid	1326	exact	output/ASMEXTRN.C	compiled
+152D	overlaid	4136	exact	types/CSYMTAB.C	compiled
+1537	overlaid	3128	partial	types/TYPEREC.C (99.1%)	compiled
+1540	overlaid	4583	exact	expr/EXPRMAKE.C	compiled
+1547	overlaid	13083	partial	expr/EXPRPARS.C (96.1%)	compiled
+154E	overlaid	3645	partial	parser/CDECLR.C (93.7%) types/PTRMOD.C	compiled
+1553	overlaid	50	partial	float/LMULOVF.ASM (94.0%)	compiled
+1556	overlaid	11483	partial	parser/CDECL.C (96.5%)	compiled
+155C	overlaid	6460	partial	parser/STMTC.C (94.6%)	compiled
+155F	overlaid	7560	partial	expr/CONSTFLD.C (91.4%)	compiled
+1563	overlaid	1344	exact	inlasm/ASMENC.C	compiled
+1566	overlaid	129	exact	preproc/CPRAGFN.C	compiled
+1569	overlaid	275	none	defines passed to TASM or the resource compiler	from its text
+156C	overlaid	3186	exact	cpp/BASECONV.C	compiled
+1572	overlaid	3358	exact	cpp/SPECMEMB.C	compiled
+1575	overlaid	1387	exact	cpp/ACCESS.C	compiled
+157A	overlaid	47065	none	TLINK	from its text
+15B0	overlaid	2387	none	messages of the linker and IMPLIB	from its text
+15B2	overlaid	0	empty	only the header of the overlay	
+15B4	overlaid	0	empty	only the header of the overlay	
+15B6	overlaid	1389	none	screen and window primitives in assembler	from its calls
+15C0	overlaid	0	empty	only the header of the overlay	
+15C2	overlaid	0	empty	only the header of the overlay	
+15C4	overlaid	0	empty	only the header of the overlay	
+15C6	overlaid	0	empty	only the header of the overlay	
+15C8	overlaid	0	empty	only the header of the overlay	
+15CA	overlaid	0	empty	only the header of the overlay	
+15CC	overlaid	0	empty	only the header of the overlay	
+15CE	overlaid	0	empty	only the header of the overlay	
+15D0	overlaid	0	empty	only the header of the overlay	
+15D2	overlaid	1463	none	screen or keyboard in assembler	from its calls
+15D8	overlaid	0	empty	only the header of the overlay	
+15DA	overlaid	1576	none	memory manager in assembler	from its calls
+15E0	overlaid	0	empty	only the header of the overlay	
+15E2	overlaid	0	empty	only the header of the overlay	
+15E4	overlaid	0	empty	only the header of the overlay	
+15E6	overlaid	0	empty	only the header of the overlay	
+15E8	overlaid	868	none	strings in assembler	from its calls
+15ED	overlaid	0	empty	only the header of the overlay	
+15EF	overlaid	0	empty	only the header of the overlay	
+15F1	overlaid	0	empty	only the header of the overlay	
+15F3	overlaid	0	empty	only the header of the overlay	
+15F5	overlaid	0	empty	only the header of the overlay	
+15F7	overlaid	0	empty	only the header of the overlay	
+15F9	overlaid	0	empty	only the header of the overlay	
+15FB	overlaid	767	none	main loop helper in assembler	from its calls
+15FE	overlaid	0	empty	only the header of the overlay	
+1600	overlaid	0	empty	only the header of the overlay	
+1602	overlaid	0	empty	only the header of the overlay	
+1604	overlaid	1649	none	main loop helper in assembler	from its calls
+1609	overlaid	0	empty	only the header of the overlay	
+160B	overlaid	79	none	search in assembler	from its calls
+160E	overlaid	0	empty	only the header of the overlay	
+1610	overlaid	0	empty	only the header of the overlay	
+1612	overlaid	0	empty	only the header of the overlay	
+1614	overlaid	0	empty	only the header of the overlay	
+1616	overlaid	0	empty	only the header of the overlay	
+1618	overlaid	0	empty	only the header of the overlay	
+161A	overlaid	0	empty	only the header of the overlay	
+161C	overlaid	0	empty	only the header of the overlay	
+161E	overlaid	0	empty	only the header of the overlay	
+1620	overlaid	0	empty	only the header of the overlay	
+1622	overlaid	0	empty	only the header of the overlay	
+1624	overlaid	0	empty	only the header of the overlay	
+1626	overlaid	0	empty	only the header of the overlay	
+1628	overlaid	29	none	small helper of the editor	from its calls
+162B	overlaid	0	empty	only the header of the overlay	
+162D	overlaid	0	empty	only the header of the overlay	
+162F	overlaid	0	empty	only the header of the overlay	
+1631	overlaid	0	empty	only the header of the overlay	
+1633	overlaid	0	empty	only the header of the overlay	
+1635	overlaid	0	empty	only the header of the overlay	
+1637	overlaid	0	empty	only the header of the overlay	
+1639	overlaid	6147	none	text buffers of the editor, in assembler	from its calls
+164A	overlaid	3531	none	text buffers of the editor, in assembler	from its calls
+1653	overlaid	11529	none	editing commands, in assembler	from its calls
+1676	overlaid	919	none	not known	weak
