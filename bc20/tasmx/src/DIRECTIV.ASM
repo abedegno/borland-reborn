@@ -50,7 +50,7 @@
 	extrn	ADD_RECORD_FIELD:near, ADD_TO_GROUP:near, APPEND_STRING:near, ASSUME_ITEM_VALUE:near
 	extrn	ASSUME_NOTHING_ALL:near, ASSUME_NOTHING_FS_GS:near, BEGIN_SOURCE_FILE:near
 	extrn	CHECK_ALIAS_NAME:near, CHECK_EXTERN_NAME:near, CHECK_FIELD_NAME:near
-	extrn	CHECK_FIELD_NAME_KIND:near, CHECK_GROUP_NAME:near, CHECK_LABEL_NAME:near
+	extrn	CHECK_PLACE_LABEL_NAME:near, CHECK_GROUP_NAME:near, CHECK_LABEL_NAME:near
 	extrn	CHECK_MACRO_NAME:near, CHECK_RECORD_NAME:near, CHECK_SEGMENT_NAME:near
 	extrn	CHECK_STRUC_NAME:near, CHECK_TEXT_NAME:near, CLOSE_PROCEDURE:near, CLOSE_SEGMENT:near
 	extrn	COMMENT_DELIMITER:near, COPY_STRING_NO_END:near, COPY_SYMBOL_NAME:near
@@ -73,7 +73,7 @@
 	extrn	LIST_EQUATE_TEXT:near, LIST_NEXT_SECTION:near, LIST_PAGE_BREAK:near, MACRO_STORE_LINE:near
 	extrn	MAKE_GLOBAL:near, MAKE_NUMBERED_NAME:near, MAKE_PUBLIC:near, MAKE_PUBLICDLL:near
 	extrn	MARK_PUBLIC:near, MUL_32_RESULT:near, MUL_CHECKED:near, NAME_SYMBOL:near, NEED_OPERAND:near
-	extrn	NEW_DATA_HERE:near, NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, NEW_RECORD_FIELD:near
+	extrn	NEW_DATA_HERE:near, NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, DEFINE_PLACE_LABEL:near
 	extrn	NEW_REPEAT_BLOCK:near, NEXT_LINE:near, NEXT_TOKEN:near, NEXT_TOKEN_DOTTED:near
 	extrn	NEXT_TOKEN_RAW:near, NEXT_TOKEN_RAW_BACKSLASH:near, NOTE_ARRAY_TYPE:near, NOTE_DOSSEG:near
 	extrn	NOTE_FRAME_ITEM_DEFINED:near, NOTE_INCLUDELIB:near, NOTE_LABEL_DEFINED:near
@@ -93,7 +93,7 @@
 	extrn	SET_TEXT_WIDTH:near, SKIP_REST_OF_LINE:near, SMALL_ADDRESS_HANDLE:near
 	extrn	SMALL_HANDLE_ADDRESS:near, START_QUEUED_TEXT:near, STORE_TEXT_MACRO:near
 	extrn	STRUC_TYPE_ITEM:near, SWITCH_SEGMENT:near, SYMBOL_KIND:near, SYMBOL_LENGTH:near
-	extrn	SYMBOL_NAME:near, SYMBOL_REDEFINABLE:near, TERM_SYMBOL:near, TEXT_ARGUMENT:near
+	extrn	SYMBOL_NAME:near, IS_RESERVED_WORD:near, TERM_SYMBOL:near, TEXT_ARGUMENT:near
 	extrn	TOKEN_POSITION:near, TRY_EXPRESSION:near, TYPE_OPERAND:near, TYPE_OR_NAME:near
 	extrn	TYPE_PREFIX_TOKEN:near, TYPE_PROC:near, TYPE_SIZE:near, WRITE_OUT_LINE_NEAR:near
 	extrn	XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near
@@ -1076,7 +1076,7 @@ WARN_TPASCAL_IGNORED:	test	word ptr ds:[WARNING_FLAGS], WARNF_TPI
 
 ; OPEN_DATASEG: the DATASEG (.DATA) directive: close the open simplified segment, then _DATA of
 ; class DATA in DGROUP; in the TCHUGE model (MODELF_TCHUGE) the module's own name_DATA
-; outside DGROUP instead (OPEN_TCHUGE_DATASEG, OPEN_TCHUGE_DATASEG); in the Turbo Pascal model the
+; outside DGROUP instead (OPEN_TCHUGE_DATASEG); in the Turbo Pascal model the
 ; segment DATA with no class.
 OPEN_DATASEG:	call	CLOSE_SIMPLIFIED_SEGMENT
 	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_TPASCAL
@@ -1104,7 +1104,7 @@ OPEN_UDATASEG:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_TPASCAL
 
 ; OPEN_CONST: the CONST directive: close the open simplified segment, then segment CONST of class
 ; DATA in DGROUP (warning class WARNF_RES held off meanwhile); in the TCHUGE model the module's own
-; name_DATA instead (OPEN_TCHUGE_DATASEG, OPEN_TCHUGE_DATASEG); ignored in the Turbo Pascal model.
+; name_DATA instead (OPEN_TCHUGE_DATASEG); ignored in the Turbo Pascal model.
 OPEN_CONST:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_TPASCAL
 	jne	WARN_TPASCAL_IGNORED
 	call	CLOSE_SIMPLIFIED_SEGMENT
@@ -2939,8 +2939,8 @@ GLOBAL_ITEM:	call	NAME_TYPE_LANG
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]
 	call	SYMBOL_KIND
 	mov	bh, al
-	and	bh, 3Fh
-	cmp	bh, 0
+	and	bh, KIND_MASK
+	cmp	bh, KIND_UNDEFINED
 	jne	@@5
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
 	jne	@@3
@@ -3767,11 +3767,11 @@ NAMED_COLON:	call	DIRECTIVE_START
 	je	@@7
 	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_IN_PROC
 	je	@@7
-	call	CHECK_FIELD_NAME_KIND
+	call	CHECK_PLACE_LABEL_NAME
 	jne	@@9
 	push	es
 	push	bp
-	call	NEW_RECORD_FIELD
+	call	DEFINE_PLACE_LABEL
 	pop	bp
 	pop	es
 	xor	ax, ax
@@ -3832,7 +3832,7 @@ NAMED_EQU:	call	DIRECTIVE_START
 	je	@@3
 	test	word ptr ds:[MODE_FLAGS], MODEF_NOMASM51
 	jne	@@1
-	call	SYMBOL_REDEFINABLE
+	call	IS_RESERVED_WORD
 	jne	@@4
 @@1:	add	si, 2
 	pop	dx
@@ -4642,7 +4642,7 @@ ERROR_NEEDS_NAME:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	jmp	END_OF_STATEMENT
 
 ; STRUC_START_DATA: STRUC or UNION met inside a structure's definition (unnamed, or named after
-; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND STRUC_KIND: 0 STRUC,
+; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND: 0 STRUC,
 ; 1 UNION) in the structure at the location counter (NEW_DATA_HERE), opening the nested block.
 STRUC_START_DATA:	mov	bl, byte ptr ds:[STRUC_KIND]
 	call	NEW_DATA_HERE
@@ -4733,9 +4733,9 @@ PARSE_LIST:	mov	word ptr ds:[LIST_ITEM_ROUTINE], bx
 PARSE_PROLOG_TYPE_TOKEN:	mov	di, offset NEXT_TOKEN
 
 ; PARSE_PROLOG_TYPE, PARSE_LANGUAGE, PARSE_LANG_MODIFIERS: an optional prolog type (NORMAL, WINDOWS,
-; ODDNEAR, ODDFAR: PARSED_PROLOG_TYPE PARSED_PROLOG_TYPE, default the model's) and an optional
+; ODDNEAR, ODDFAR: PARSED_PROLOG_TYPE, default the model's) and an optional
 ; language (C,
-; BASIC, FORTRAN, PASCAL, NOLANGUAGE, PROLOG: PARSED_LANGUAGE PARSED_LANGUAGE, default the model's),
+; BASIC, FORTRAN, PASCAL, NOLANGUAGE, PROLOG: PARSED_LANGUAGE, default the model's),
 ; each token read by the routine DI (NEXT_TOKEN for the _TOKEN entries, NEXT_TOKEN_RAW's second
 ; half, NEXT_TOKEN_DOTTED, for PARSE_LANG_MODIFIERS); zero flag when the keyword was there.
 ; PARSE_LANG_MODIFIERS then takes the name that follows: ITEM_NAME_TOKEN and ITEM_NAME_SYMBOL set,

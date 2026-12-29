@@ -100,7 +100,7 @@ STRUC_NEAR_PTR_TYPE	equ	16h	; The debug type index of a near pointer to it (NEAR
 STRUC_FAR_PTR_TYPE	equ	18h	; The debug type index of a far pointer to it (FAR_PTR_TYPE).
 STRUC_FAR32_PTR_TYPE	equ	1Ah	; The debug type index of a far 48-bit pointer to it (FAR32_PTR_TYPE).
 ; MLABEL_FIRST: Kind 0Fh, a label kept per source place (a ":" label in some language modes;
-; NEW_RECORD_FIELD, LABEL_DEFINED_HERE): its first instance block (INST_*) (inferred).
+; DEFINE_PLACE_LABEL, LABEL_DEFINED_HERE): its first instance block (INST_*) (inferred).
 MLABEL_FIRST	equ	0Eh
 MLABEL_CURRENT	equ	10h	; The instance block of the current place (inferred).
 ; An instance block of a kind 0Fh label.
@@ -522,7 +522,7 @@ VALUE_UNDEF	equ	6	; The undefined symbol of the value (OPND_SYMBOL).
 ; ("Expecting scalar type").
 OPND_SIZE	equ	0
 ; OPND_RELOC: The kind of address: low 3 bits (3 relative to a segment, 4 ...); 10h for a far label
-; (size 89h, FAR), the label in OPND_STRUC (TERM_KIND_OF_AX; not a structure, despite the name).
+; (size 89h, FAR), the label in OPND_FAR_LABEL (TERM_KIND_OF_AX).
 OPND_RELOC	equ	1
 OPND_TYPE	equ	2	; The type symbol: a structure for size 8Ah (OPERAND_DOT_MEMBER), a label's type (inferred).
 OPND_FLAGS	equ	4	; Flags; 0C0h the register bits tested after RESOLVE_OPERAND.
@@ -542,7 +542,7 @@ OPND_VALUE_HIGH	equ	0Ch	; The value, high word (DX).
 OPND_BASE	equ	0Eh	; The base register's symbol (a register number from FIRST_REGISTER_SYMBOL) (inferred).
 OPND_SCALE	equ	10h	; The index register's multiplier, 1 when cleared (inferred).
 OPND_INDEX	equ	12h	; The index register's symbol (inferred).
-OPND_OVERRIDE	equ	14h	; The segment register symbol of a "segment:" override (TRIAL_FAIL_OR_COLON) (inferred).
+OPND_OVERRIDE	equ	14h	; The segment register symbol of a "segment:" override (EXPR_SEGMENT_OVERRIDE) (inferred).
 ; OPND_FIELD_16: The segment part of a seg:offset pointer as a number (OPERAND_TO_POINTER; a segment
 ; or group there goes to OPND_FRAME): the segment word of a far address (EMIT_FAR_16, EMIT_FAR_32),
 ; SEG's value (EVAL_SEG), listed as +n after the frame name (WRITE_FRAME_NAME); carried by
@@ -558,9 +558,9 @@ OPND_ASSUME_FRAME	equ	20h	; The frame that register is assumed to (a code label'
 OPND_ASSUME_SEGMENT	equ	22h	; The segment it is assumed to (a code label's LABEL_CS_SEGMENT) (inferred).
 OPND_VALUE_TOP	equ	24h	; A byte above the 32-bit value, which additions carry into (ADC) (inferred).
 OPND_PTR_SIZE	equ	25h	; The size code given by PTR or SHORT, with 80h (OPERAND_PTR_MASM; INHERIT_TYPE) (inferred).
-; OPND_STRUC: With OPND_RELOC bit 4: the far label (size 89h) the operand was made from
-; (TERM_KIND_OF_AX); not a structure, despite the name.
-OPND_STRUC	equ	26h
+; OPND_FAR_LABEL: With OPND_RELOC bit 4: the far label (size 89h) the operand was made from
+; (TERM_KIND_OF_AX), which the encoder marks as referenced (MARK_REFERENCED).
+OPND_FAR_LABEL	equ	26h
 ; The save blocks of nested structures, procedures, segments and DUPs, the multi-pass list, the
 ; operand pool and the real-number work record.
 ; A structure save block (one paragraph, PUSH_STRUCTURE; chained at STRUCTURE_STACK, freed by

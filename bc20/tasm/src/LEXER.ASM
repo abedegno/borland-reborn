@@ -913,7 +913,8 @@ TOKEN_SYMBOL:	mov	es, dx
 	je	TOKEN_TEXT_MACRO_IF
 	cmp	al, KIND_ALIAS
 	je	TOKEN_ALIAS_IF
-; TOKEN_SYMBOL_DONE: the token is the symbol ES's (its +0Ch).
+; TOKEN_SYMBOL_DONE: AX = the token of the symbol ES (SYM_TOKEN), BL = 0; the ES pushed before is
+; taken back.
 TOKEN_SYMBOL_DONE:	mov	ax, word ptr es:[SYM_TOKEN]
 	pop	es
 	xor	bl, bl

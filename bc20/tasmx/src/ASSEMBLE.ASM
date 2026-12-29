@@ -38,7 +38,7 @@
 	extrn	RECLAIM_SYMBOL_POOLS:near, REGISTERS_INIT:near, REPORT_ERRORS_HERE:near
 	extrn	RESET_DATA_CHAINS:near, RESET_OPERANDS:near, RESTART_LINE:near, SET_SOURCE_LINE:near
 	extrn	SKIP_REST_OF_LINE:near, SOURCE_CONTEXT_NAME:near, SOURCE_FILE_LINE:near, SOURCE_INIT:near
-	extrn	START_MACRO_BODY:near, STRUC_OR_RECORD_DATA:near, SYMBOLS_INIT:near, TOKENS_RESET:near
+	extrn	EXPAND_MACRO_CALL:near, STRUC_OR_RECORD_DATA:near, SYMBOLS_INIT:near, TOKENS_RESET:near
 	extrn	TOKEN_POSITION:near, UNHOOK_DIVIDE:near, UNLIST_LINE:near, WRITE_OBJECT_MODULE:near
 	extrn	WRITE_XREF_FILE:near, XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near, XREF_POOL_FORGET:near
 	extrn	XREF_POOL_FREE:near
@@ -57,7 +57,7 @@
 	extrn	NAMED_STATEMENT_TABLE:abs, OBJ_FILE_NAME_PTR:abs, OBJ_FILE_OPEN:abs, OBJ_FILE_WRITTEN:abs
 	extrn	PASSES_LEFT:abs, PASS_FLAGS:abs, PROC_LANGUAGE_FLAGS:abs, QDEBUG_MODULE_SET:abs
 	extrn	SOURCE_FILE_NAME_PTR:abs, SOURCE_LINE_NUMBER:abs, START_LIST_FLAGS:abs
-	extrn	START_PROCESSOR_FLAGS:abs, START_WARNING_FLAGS:abs, STATEMENT_DISPATCHER:abs
+	extrn	START_MODE_FLAGS:abs, START_WARNING_FLAGS:abs, STATEMENT_DISPATCHER:abs
 	extrn	STATEMENT_HANDLER_TABLE:abs, STATEMENT_KEYWORDS:abs, STATEMENT_NAME_POS:abs
 	extrn	STATEMENT_RESTART_POS:abs, SYM_CPU:abs, SYM_FILENAME:abs, SYM_LT:abs, SYM_MACRO:abs
 	extrn	TASM_VERSION:abs, TIME_EQU_HOURS:abs, TIME_EQU_MINUTES:abs, TIME_EQU_SECONDS:abs
@@ -99,10 +99,10 @@ ASSEMBLE_INIT:	mov	word ptr ds:[TASM_VERSION], ax
 	mov	ax, word ptr ds:[HASH_TABLE_SIZE]
 	call	far ptr ALLOC_HASH_TABLE
 	mov	bx, STATEMENT_KEYWORDS
-	mov	cx, 212h
+	mov	cx, STATEMENT_KEYWORD_COUNT
 	call	LOAD_KEYWORDS
 	mov	word ptr ds:[FIRST_KEYWORD_SYMBOL], ax
-	add	ax, 22h
+	add	ax, 2*IDEAL_SKIPPED_KEYWORDS
 	mov	word ptr ds:[IDEAL_FIRST_KEYWORD], ax
 	call	REGISTERS_INIT
 	mov	di, SYM_LT
@@ -128,8 +128,10 @@ ASSEMBLE_DONE:	call	UNHOOK_DIVIDE
 RETURN_CARRY_FAR:	stc
 	retf
 
-; RECLAIM_MEMORY, FREE_ALL_POOLS: when the heap runs out, give back the pools' unused space (one
-; at a time, or all).
+; RECLAIM_MEMORY: when the heap runs out (far), give back the unused space of one pool: each kind is
+; tried in turn (source buffers, source pool, symbol pools, the pass list's block, kept operands,
+; the object pool, the cross-reference pool) until one has something to give. Carry set when none
+; had; AX, CX, SI, DI and BP are kept. FREE_ALL_POOLS, below, gives back all of them.
 RECLAIM_MEMORY:	push	ax
 	push	cx
 	push	si
@@ -155,8 +157,14 @@ RECLAIM_MEMORY:	push	ax
 	pop	ax
 	retf
 
-; ASSEMBLE: the assembly itself: the passes over the source (more when /m asks and the module
-; is pass dependent), with the listing, the object file and the totals.
+; ASSEMBLE: the assembly itself: the passes over the source (more when /m asks and the module is
+; pass dependent), with the listing, the object file and the cross-reference file. BX the source
+; file's name, DX the object file's, SI the listing file's, DI the cross-reference file's (an empty
+; name: no such file), CX the module name. The work is done by an inner far call (@@5), so that a
+; fatal error, which comes back from it with carry set, can be tidied up here: the object file and
+; the listing closed if open, an object file already written deleted, and a return with carry set
+; straight to the caller of FAR_ASSEMBLE (the stack taken back to FATAL_EXIT_SP). Without a fatal
+; error it returns to FAR_ASSEMBLE, which clears carry.
 ASSEMBLE:	xor	al, al
 	mov	byte ptr ds:[OBJ_FILE_OPEN], al
 	mov	byte ptr ds:[LISTING_FILE_OPEN], al
@@ -188,14 +196,14 @@ ASSEMBLE:	xor	al, al
 @@5:	mov	word ptr ds:[FATAL_EXIT_SP], sp
 	mov	word ptr ds:[MAIN_SOURCE_HANDLE], 0
 	mov	ax, word ptr ds:[MODE_FLAGS]
-	mov	word ptr ds:[START_PROCESSOR_FLAGS], ax
+	mov	word ptr ds:[START_MODE_FLAGS], ax
 	mov	ax, word ptr ds:[WARNING_FLAGS]
 	mov	word ptr ds:[START_WARNING_FLAGS], ax
 	mov	ax, word ptr ds:[LISTING_FLAGS]
 	mov	word ptr ds:[START_LIST_FLAGS], ax
 	call	FREE_PENDING_LISTS
 	call	PASS_STATE_INIT
-	mov	ax, word ptr ds:[START_PROCESSOR_FLAGS]
+	mov	ax, word ptr ds:[START_MODE_FLAGS]
 	mov	word ptr ds:[MODE_FLAGS], ax
 	call	SELECT_DISPATCHER
 	mov	ax, word ptr ds:[START_WARNING_FLAGS]
@@ -364,12 +372,15 @@ ASSEMBLE_LINE:	call	SET_SOURCE_LINE
 	mov	cx, E_ILLEGAL_FORWARD_REFERENCE
 	jmp	ERROR_REPORT
 @@1:	ret
+; three instructions that nothing reaches (no label): SOURCE_FILE_LINE and SOURCE_CONTEXT_NAME
+; called one after the other, as NEXT_LINE does for the listing
 	call	far ptr SOURCE_FILE_LINE
 	call	far ptr SOURCE_CONTEXT_NAME
 	ret
 
-; FREE_ALL_POOLS: give back every pool's unused space (source, symbol, pass, operand, object), each
-; pool's reclaim repeated while it succeeds, then AX = the heap's free paragraphs (HEAP_FREE_SPACE).
+; FREE_ALL_POOLS: give back every pool's unused space (source, symbol, pass, operand, object; not
+; the cross-reference pool), each pool's reclaim repeated while it succeeds (carry clear), then AX =
+; the heap's free paragraphs (HEAP_FREE_SPACE).
 FREE_ALL_POOLS:	call	far ptr RECLAIM_SOURCE_BLOCK
 	jae	FREE_ALL_POOLS
 @@1:	call	far ptr RECLAIM_SOURCE_POOL
@@ -385,11 +396,12 @@ FREE_ALL_POOLS:	call	far ptr RECLAIM_SOURCE_BLOCK
 	call	far ptr HEAP_FREE_SPACE
 	ret
 
-; SELECT_DISPATCHER: the statement dispatcher for the mode (STATEMENT_DISPATCHER
-; STATEMENT_DISPATCHER: STATEMENT_IDEAL in Ideal mode, else STATEMENT_MASM); for MASM mode also the
-; dispatch limits: QUIRKS (MODEF_NOQUIRKS clear) gives MASM_KEYWORD_LIMIT 60h and
-; NAMED_HANDLER_BASE 16h (else 64h, 17h), and MASM51 (4000h clear) the named-statement keyword table
-; NAMED_SLOTS with 4 more entries (else KW_COLON) in NAMED_KEYWORD_TABLE and NAMED_KEYWORD_COUNT.
+; SELECT_DISPATCHER: the statement dispatcher for the mode (STATEMENT_DISPATCHER: STATEMENT_IDEAL in
+; Ideal mode, else STATEMENT_MASM); for MASM mode also the dispatch limits: QUIRKS (MODEF_NOQUIRKS
+; clear) gives MASM_KEYWORD_LIMIT 60h and NAMED_HANDLER_BASE 16h (else 64h, 17h), and MASM51
+; (MODEF_NOMASM51 clear) the list of named-statement keywords from NAMED_SLOTS, 4 entries more than
+; from KW_COLON without it (NAMED_KEYWORD_TABLE and NAMED_KEYWORD_COUNT). Takes nothing; AX is
+; changed.
 SELECT_DISPATCHER:	mov	ax, word ptr ds:[MODE_FLAGS]
 	test	ax, MODEF_IDEAL
 	jne	@@4
@@ -408,7 +420,7 @@ SELECT_DISPATCHER:	mov	ax, word ptr ds:[MODE_FLAGS]
 	ret
 @@2:	mov	word ptr ds:[MASM_KEYWORD_LIMIT], 64h
 	mov	word ptr ds:[NAMED_HANDLER_BASE], 17h
-	test	ax, 4000h
+	test	ax, MODEF_NOMASM51
 	je	@@3
 	mov	word ptr ds:[NAMED_KEYWORD_TABLE], KW_COLON
 	mov	word ptr ds:[NAMED_KEYWORD_COUNT], 14h
@@ -671,7 +683,7 @@ STATEMENT_MASM	label	near	; the statement dispatcher of MASM mode (STATEMENT_DIS
 	mov	ax, bx
 	sub	ax, word ptr ds:[FIRST_KEYWORD_SYMBOL]
 	jb	@@16
-	cmp	ax, 424h
+	cmp	ax, 2*STATEMENT_KEYWORD_COUNT
 	jae	@@16
 @@10:	mov	di, ax
 	mov	ax, bx
@@ -711,7 +723,7 @@ STATEMENT_MASM	label	near	; the statement dispatcher of MASM mode (STATEMENT_DIS
 	call	RESTART_STATEMENT
 	mov	byte ptr ds:[LOCATION_LISTED], 0FFh
 	mov	ax, dx
-	jmp	START_MACRO_BODY
+	jmp	EXPAND_MACRO_CALL
 @@16:	call	DIRECTIVE_START
 	jne	@@19
 	mov	ax, dx
@@ -771,14 +783,14 @@ STATEMENT_IDEAL	label	near	; the statement dispatcher of Ideal mode (STATEMENT_D
 	mov	ax, bx
 	sub	ax, word ptr ds:[IDEAL_FIRST_KEYWORD]
 	jb	@@25
-	cmp	ax, 3B8h
+	cmp	ax, 2*IDEAL_KEYWORD_COUNT
 	jae	@@25
 	add	si, 2
 	mov	di, ax
 	mov	ax, dx
 	call	far ptr HANDLE_ADDRESS
 	call	NOTE_UNDEFINED_REF
-	jmp	word ptr [di+STATEMENT_HANDLER_TABLE+22h]
+	jmp	word ptr [di+STATEMENT_HANDLER_TABLE+2*IDEAL_SKIPPED_KEYWORDS]
 @@22:	mov	bx, dx
 	call	DIRECTIVE_START
 	jne	@@24
@@ -787,7 +799,7 @@ STATEMENT_IDEAL	label	near	; the statement dispatcher of Ideal mode (STATEMENT_D
 	jne	@@24
 	call	XREF_NOTE_USE
 	mov	ax, dx
-	jmp	START_MACRO_BODY
+	jmp	EXPAND_MACRO_CALL
 @@23:	jmp	DIRECTIVE_START
 @@24:	ret
 @@25:	mov	ax, dx
@@ -914,26 +926,30 @@ DIRECTIVE_START_LIST:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 @@1:	xor	al, al
 	dec	al
 	ret
-; DIRECTIVE_START_COND: DIRECTIVE_START for the conditionals (IF, IFE, IF1 ...): in the listing pass
-; the line kept out of the listing unless %CONDS ([LISTING_FLAGS] bit 4); then IN_FALSE_CONDITIONAL.
+; DIRECTIVE_START_COND: DIRECTIVE_START for the conditionals (IF, IFE, IF1 ...): in the listing-only
+; pass the line is kept out of the listing unless %CONDS (LISTF_FALSE_CONDS), and with %CONDS it
+; goes on as DIRECTIVE_START does (LISTF_LIST); in the other passes only IN_FALSE_CONDITIONAL.
 DIRECTIVE_START_COND:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 	je	IN_FALSE_CONDITIONAL
 	test	word ptr ds:[LISTING_FLAGS], LISTF_FALSE_CONDS
 	jne	DIRECTIVE_START
 	call	far ptr UNLIST_LINE
 
-; DIRECTIVE_START (and the _COND, _MACRO, _LIST forms): every directive handler begins here: in
-; the listing pass the line is kept out of the listing unless the list control ([LISTING_FLAGS]: bit
-; 1, 10h, 2) says to show such lines; then zero flag clear (skip the directive) inside a false
-; conditional.
+; DIRECTIVE_START (and the _CTL, _LIST and _COND forms above, which fall or jump into it): every
+; directive handler begins here: in the listing-only pass (PASSF_LISTONLY) the line is kept out of
+; the listing (UNLIST_LINE) unless the list control says to show such lines (LISTING_FLAGS:
+; LISTF_LIST here, LISTF_CONTROLS and LISTF_FALSE_CONDS in the other forms); then
+; IN_FALSE_CONDITIONAL: zero flag clear (skip the directive) inside a false conditional. AL is
+; changed.
 DIRECTIVE_START:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 	je	IN_FALSE_CONDITIONAL
 	test	word ptr ds:[LISTING_FLAGS], LISTF_LIST
 	jne	IN_FALSE_CONDITIONAL
 	call	far ptr UNLIST_LINE
 
-; IN_FALSE_CONDITIONAL: zero flag clear while assembly is off in a false conditional
-; ([COND_FALSE_LEVEL]).
+; IN_FALSE_CONDITIONAL: zero flag set when the line is to be assembled, clear while assembly is off
+; in a false conditional (COND_FALSE_LEVEL not 0); such a line is kept out of the listing-only
+; pass's listing unless %CONDS (LISTF_FALSE_CONDS). AL is changed when the flag comes back clear.
 IN_FALSE_CONDITIONAL:	cmp	byte ptr ds:[COND_FALSE_LEVEL], 0
 	jne	@@1
 	ret
@@ -954,10 +970,10 @@ NEED_OPERAND:	call	PARSE_OPERAND
 	mov	cx, E_TOO_FEW_OPERANDS
 	jmp	ERROR_REPORT
 
-; PARSE_TWO_OPERANDS: an instruction's two operands "op1, op2": AX the first operand, ES the
-; second (both PARSE_OPERAND); "Too few operands to instruction" when the first or the comma is
-; missing, "Need address or register" when the second is (an empty operand made in each case). The
-; callers encode afterwards.
+; PARSE_TWO_OPERANDS: an instruction's two operands "op1, op2": AX the first operand, ES the second
+; (both PARSE_OPERAND); "Too few operands to instruction" when the first or the comma is missing,
+; "Need address or register" when the second is, which is only a warning with QUIRKS (MODEF_NOQUIRKS
+; clear); an empty operand is made in each case. The callers encode afterwards.
 PARSE_TWO_OPERANDS:	call	PARSE_OPERAND
 
 ; PARSE_SECOND_OPERAND: PARSE_TWO_OPERANDS after its first PARSE_OPERAND (flags and ES:BP from it):
@@ -995,7 +1011,7 @@ REPORT_OPERAND_ERROR:	push	ax
 	mov	cx, E_NEED_ADDRESS_OR_REGISTER
 	test	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	jne	@@1
-	or	cx, 8000h
+	or	cx, ERRF_WARNING
 @@1:	push	di
 	call	ERROR_REPORT
 	pop	di

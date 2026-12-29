@@ -983,7 +983,7 @@ TOKEN_SYMBOL:	push	bx
 	je	TOKEN_TEXT_MACRO_IF
 	cmp	al, KIND_ALIAS
 	je	TOKEN_ALIAS_IF
-; TOKEN_SYMBOL_DONE: AX = the token's symbol value (+0Ch), BL = 0, ES:BP back.
+; TOKEN_SYMBOL_DONE: AX = the token of the symbol ES:BP (SYM_TOKEN), BL = 0, ES:BP back.
 TOKEN_SYMBOL_DONE:	mov	ax, word ptr es:[bp+SYM_TOKEN]
 	pop	bp
 	pop	es

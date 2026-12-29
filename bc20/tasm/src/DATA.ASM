@@ -72,7 +72,7 @@ DGROUP	group	DATA,BSS,STK
 	public	OBJECT_FILE_NAME, LIST_FILE_NAME, XREF_FILE_NAME, MODULE_NAME, RESPONSE_STACK
 	public	RESPONSE_STACK_END, FATAL_EXIT_SP, TRIAL_PARSE_SP, RECORDED_ERROR_COUNT
 	public	RECORDED_MESSAGE_COUNT, SOURCE_STATE, OPTION_FLAGS, PASSES_LEFT, SIGNIFICANT_LENGTH
-	public	START_PROCESSOR_FLAGS, START_WARNING_FLAGS, START_LIST_FLAGS, MAX_RECORDED_MESSAGES
+	public	START_MODE_FLAGS, START_WARNING_FLAGS, START_LIST_FLAGS, MAX_RECORDED_MESSAGES
 	public	MAX_RECORDED_ERRORS, EXPR_STACK_LIMIT, FATAL_ERROR_CODE, PASS_FLAGS, LINE_STATUS_FLAGS
 	public	TRIAL_PARSE_ACTIVE, ERRORS_HELD_OFF, USED_386, QDEBUG_MODULE_SET, LOCATION_CHANGED
 	public	ANOTHER_PASS_NEEDED, FREE_LIST, HANDLE_FREE_LIST, FIRST_HANDLE_TABLE, LAST_HANDLE_TABLE
@@ -1015,7 +1015,7 @@ PREDEFINED_TYPE_1E	db	0, 0, 0, 23h, 0, 5, 0
 
 ; FIXUP_LOCATION_TYPES: The fixup location type and frame codes by kind of fixup (CL): three
 ; tables of 20h words, the first when DH is 2, the second otherwise, the third otherwise with /op
-; (OPTF_PHAR_LAP) (NOTE_FIXUP_ITEMS, NOTE_FIXUP_ITEMS (*1)).
+; (OPTF_PHAR_LAP) (NOTE_FIXUP_ITEMS (*1)).
 FIXUP_LOCATION_TYPES	dw	0, 44h, 248h, 4Ch, 48h, 40h, 50h, 0, 0, 4, 208h, 0Ch, 8, 0, 10h, 0, 0, 54h, 248h, 4Ch, 48h, 40h
 	dw	50h, 0, 0, 4, 208h, 0Ch, 8, 0, 10h, 0, 0, 45h, 448h, 4Dh, 48h, 40h, 50h, 0, 0, 5, 408h, 0Dh, 8
 	dw	0, 10h, 0, 0, 55h, 448h, 4Dh, 48h, 40h, 50h, 0, 0, 5, 408h, 0Dh, 8, 0, 10h, 0, 0, 54h, 448h, 58h
@@ -1141,9 +1141,9 @@ TXT_POP	db	9, 'POP', 9, 0
 ; TXT_MOV_SP_BP: The text " MOV SP,BP".
 TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh
 
-; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code; the same bytes go
-; on with the line LEAVEW (DGROUP:1E04h, EPILOG_FRAME for 186 or later code, MODEF_P186) and
-; "RET" plus a tab (1E0Ch, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
+; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code; the same bytes go on
+; with the line LEAVEW (TXT_LEAVEW; EPILOG_FRAME takes it for 186 or later code, MODEF_P186) and
+; "RET" plus a tab (TXT_RET, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
 TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh
 TXT_LEAVEW	db	9, 'LEAVEW', 0Dh
 TXT_RET	db	9, 'RET', 9
@@ -1290,7 +1290,7 @@ BLANK_TEXT	dw	20h
 ALIGN_CHECK_HANDLERS	dw	offset ALIGN_CHECK_NONE, offset ALIGN_CHECK_BYTE, offset ALIGN_CHECK_WORD
 	dw	offset ALIGN_CHECK_DWORD, offset ALIGN_CHECK_DWORD
 
-; FRAME_ITEM_HANDLERS: The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM, DEFINE_FRAME_ITEM
+; FRAME_ITEM_HANDLERS: The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM
 ; (*1)) by its pointer kind (ITEM_PTR_KIND): the plain type, or a near, far, near 32-bit or far
 ; 48-bit pointer to ITEM_PTR_TARGET_TYPE; each handler returns the type index in BX.
 FRAME_ITEM_HANDLERS	dw	offset NAMED_DEBUG_TYPE, offset NAMED_DEBUG_NEAR_PTR, offset NAMED_DEBUG_FAR_PTR
@@ -1316,7 +1316,7 @@ MODEL_WORD_HANDLERS	dw	offset MODEL_FARSTACK, offset MODEL_NEARSTACK, offset MOD
 	dw	offset MODEL_TCHUGE, offset MODEL_TPASCAL
 
 ; MODEL_STACKOPT_HANDLERS: The handlers of the stack option (FARSTACK, NEARSTACK) that MODEL takes
-; after its language field (MODEL_DGROUP, MODEL_DGROUP (*1)): STACKOPT_FARSTACK and
+; after its language field (MODEL_DGROUP (*1)): STACKOPT_FARSTACK and
 ; STACKOPT_NEARSTACK set or clear RSF_FARSTACK, then MODEL_ASSUMES.
 MODEL_STACKOPT_HANDLERS	dw	offset STACKOPT_FARSTACK, offset STACKOPT_NEARSTACK
 
@@ -1774,7 +1774,7 @@ SOURCE_STATE	dw	?	; Source reader word cleared by SOURCE_INIT (once per assembly
 OPTION_FLAGS	dw	?	; Command line option bits of the current option set, such as /t, /x and /z.
 PASSES_LEFT	dw	?	; Passes still allowed, counted down at each pass.
 SIGNIFICANT_LENGTH	dw	?	; Number of significant characters in symbol names, from /mv.
-START_PROCESSOR_FLAGS	dw	?	; Processor flags at the start of assembly, restored at each pass.
+START_MODE_FLAGS	dw	?	; MODE_FLAGS (mode and processors) as the assembly began, taken again for each pass.
 START_WARNING_FLAGS	dw	?	; Warning flags at the start of assembly, restored at each pass.
 START_LIST_FLAGS	dw	?	; Listing control flags at the start of assembly, restored at each pass.
 MAX_RECORDED_MESSAGES	dw	?	; Most errors and warnings to record, set to FFFFh.

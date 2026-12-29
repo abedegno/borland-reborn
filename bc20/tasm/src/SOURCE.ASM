@@ -442,7 +442,7 @@ FAR_READ_SOURCE_LINE:	mov	ax, word ptr ds:[READ_SOURCE_SEGMENT]
 FAR_SOURCE_DEPTH:	mov	es, word ptr ds:[READ_SOURCE_SEGMENT]
 	call	SOURCE_DEPTH
 	retf
-; SET_SOURCE_INDEX: the source ES's file number (+16h) := AX.
+; SET_SOURCE_INDEX: the source ES's file number (SRC_FILE_INDEX) := AX; far.
 SET_SOURCE_INDEX:	mov	word ptr es:[SRC_FILE_INDEX], ax
 	retf
 ; SOURCE_FILE_LINE: the file place of the line AX of the source context DX (through the macro

@@ -495,7 +495,7 @@ FAR_SOURCE_DEPTH:	mov	ax, word ptr ds:[READ_SOURCE_SEGMENT]
 	call	SOURCE_DEPTH
 	retf
 
-; SET_SOURCE_INDEX: the source ES:BP's file number (+16h) := AX.
+; SET_SOURCE_INDEX: the source ES:BP's file number (SRC_FILE_INDEX) := AX.
 SET_SOURCE_INDEX:	mov	word ptr es:[bp+SRC_FILE_INDEX], ax
 	retf
 

@@ -17,7 +17,7 @@ DGROUP	group	DATA,BSS
 ; what this module gives the others
 	public	TOKENS_RESET, MAKE_NUMBERED_NAME, REST_OF_LINE, COMMENT_DELIMITER, TEXT_ARGUMENT
 	public	FILE_NAME_TEXT, TOKEN_POSITION, NEXT_TOKEN_RAW_BACKSLASH, NEXT_TOKEN_RAW, NEXT_TOKEN_DOTTED
-	public	NEXT_TOKEN_REAL, DECORATE_PUBLIC_NAME, RESTART_LINE, START_MACRO_BODY, EXPAND_PCT_LINE
+	public	NEXT_TOKEN_REAL, DECORATE_PUBLIC_NAME, RESTART_LINE, EXPAND_MACRO_CALL, EXPAND_PCT_LINE
 	public	EXPAND_REPT, PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC, SET_SOURCE_LINE
 	public	READ_SOURCE_LINE, SKIP_REST_OF_LINE, CONTINUE_LINE
 ; routines of the other modules
@@ -286,13 +286,16 @@ FILE_NAME_TEXT:	push	si
 ; TOKEN_POSITION: CX = where the lexer is in the line (LINE_SCAN_POS).
 TOKEN_POSITION:	mov	cx, word ptr ds:[LINE_SCAN_POS]
 	ret
-; NEXT_TOKEN_RAW_BACKSLASH: NEXT_TOKEN_RAW with the lexer's flag 8 too.
+; NEXT_TOKEN_RAW_BACKSLASH: NEXT_TOKEN_RAW, into which it falls, with LEXF_BACKSLASH too (a
+; backslash is a token).
 NEXT_TOKEN_RAW_BACKSLASH:	or	byte ptr ds:[LEXER_FLAGS], LEXF_BACKSLASH
-; NEXT_TOKEN_RAW, NEXT_TOKEN_REAL: NEXT_TOKEN with the lexer's flags LEXER_FLAGS set for the one
-; token (3: no text macro expansion; 4: another mode).
+; NEXT_TOKEN_RAW: NEXT_TOKEN with LEXF_RAW set in LEXER_FLAGS for the one token (text macros are not
+; expanded); it falls into NEXT_TOKEN_DOTTED, so LEXF_DOTTED_NAME is set as well. The flags are
+; cleared after the token. NEXT_TOKEN_REAL, below, is the same with LEXF_REAL alone (a number may be
+; a real one).
 NEXT_TOKEN_RAW:	or	byte ptr ds:[LEXER_FLAGS], LEXF_RAW
-; NEXT_TOKEN_DOTTED: NEXT_TOKEN with lexer flag 1 (a token routine PARSE_LANG_MODIFIERS passes in
-; DI).
+; NEXT_TOKEN_DOTTED: NEXT_TOKEN with LEXF_DOTTED_NAME (a name goes on after a dot), LEXER_FLAGS
+; cleared after the token; also a token routine that PARSE_LANG_MODIFIERS passes in DI.
 NEXT_TOKEN_DOTTED	equ	$	; equ $, not a label, to keep the @@ scope
 	or	byte ptr ds:[LEXER_FLAGS], LEXF_DOTTED_NAME
 	call	NEXT_TOKEN
@@ -302,12 +305,14 @@ NEXT_TOKEN_REAL:	mov	byte ptr ds:[LEXER_FLAGS], LEXF_REAL
 	call	NEXT_TOKEN
 	mov	byte ptr ds:[LEXER_FLAGS], 0
 	ret
-; DECORATE_PUBLIC_NAME: the public name of the symbol DX re-made from its text in the line at CX
-; into a new handle (SYM_NAME_HANDLE), not in PASS_FLAGS bits 0-1 passes and only with
-; OPTF_CASE_GLOBALS or MODELF_UNDERSCORE: a leading underscore when MODELF_UNDERSCORE is set
-; (SYM_NUMBER+1 bit 7 counts it); the text kept as written when OPTION_FLAGS bits 0-1 are 1 or 2 (or
-; 3, with bit 40h set or bit 10h clear), else upper-cased. Skipped for a kind 0Bh symbol and when
-; SYM_NAME_HANDLE no longer holds SYM_NAME (done once).
+; DECORATE_PUBLIC_NAME: the public name of the symbol DX made again from its text in the line at CX,
+; into a new handle (SYM_NAME_HANDLE). Not in the listing-only and replay passes (PASSF_LISTONLY,
+; PASSF_REPLAY), and only with OPTF_CASE_GLOBALS (/mx) or MODELF_UNDERSCORE; skipped for a name that
+; begins with a digit (KIND_DIGIT_NAME) and when SYM_NAME_HANDLE no longer holds SYM_NAME (so it is
+; done once). With MODELF_UNDERSCORE an underscore is put before the name (SYMN_UNDERSCORE in
+; SYM_NUMBER says so). The text is kept as written when one of OPTF_CASE_GLOBALS and OPTF_CASE_ALL
+; is set, or both with MODELF_UNDERSCORE set or MODELF_LANGUAGE_GIVEN clear; otherwise it is put in
+; upper case. AX and SI are kept.
 DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_GLOBALS
@@ -339,11 +344,11 @@ DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	mov	al, byte ptr es:[SYM_NAME_LENGTH]
 	xor	ah, ah
 	mov	cx, ax
-	and	byte ptr es:[SYM_NUMBER+1], 7Fh
+	and	byte ptr es:[SYM_NUMBER+1], not (SYMN_UNDERSCORE shr 8)
 	test	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_UNDERSCORE
 	je	@@4
 	inc	al
-	or	byte ptr es:[SYM_NUMBER+1], 80h
+	or	byte ptr es:[SYM_NUMBER+1], SYMN_UNDERSCORE shr 8
 	call	far ptr ALLOC_HANDLE
 	mov	byte ptr es:[di], '_'
 	inc	di
@@ -385,9 +390,11 @@ RESTART_LINE:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	mov	word ptr ds:[TOKENS_END], si
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], 0
 @@1:	ret
-; START_MACRO_BODY: queue a macro body: bind the call, bind its parameters, substitute, start the
-; queued text.
-START_MACRO_BODY	label	near
+; EXPAND_MACRO_CALL: a macro call from a statement: the call bound (MACRO_CALL_START), the macro
+; AX's parameters bound (BIND_MACRO_PARAMS: its dummy arguments and LOCAL names), the body
+; substituted (SUBSTITUTE_LINE), the parameters' texts freed, and the body queued as source lines
+; (START_QUEUED_TEXT).
+EXPAND_MACRO_CALL	label	near
 	call	MACRO_CALL_START
 	call	BIND_MACRO_PARAMS
 	call	SUBSTITUTE_LINE

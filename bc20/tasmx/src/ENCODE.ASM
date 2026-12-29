@@ -4861,7 +4861,7 @@ NOTE_FIXUP:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_RELOCATABLE
 @@5:	push	es
 	push	bp
 	push	ax
-	mov	ax, word ptr es:[bp+OPND_STRUC]
+	mov	ax, word ptr es:[bp+OPND_FAR_LABEL]
 	call	far ptr HANDLE_ADDRESS
 	pop	ax
 	call	MARK_REFERENCED

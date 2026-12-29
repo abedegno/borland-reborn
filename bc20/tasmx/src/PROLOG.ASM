@@ -325,14 +325,14 @@ MAKE_PUBLICDLL:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	call	XREF_NOTE_USE
 	mov	ax, bx
 	call	SYMBOL_KIND
-	and	al, 3Fh
-	cmp	al, 0
+	and	al, KIND_MASK
+	cmp	al, KIND_UNDEFINED
 	jne	@@3
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
 	jne	ERROR_PUBLIC_UNDEFINED
 @@2:	or	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_FORWARD_REF
 	ret
-@@3:	test	al, 20h
+@@3:	test	al, KIND_LABEL
 	je	ERROR_CANT_PUBLIC
 	test	al, 10h
 	jne	ERROR_CANT_PUBLIC
@@ -357,8 +357,8 @@ MAKE_PUBLIC:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	call	XREF_NOTE_USE
 	mov	ax, bx
 	call	SYMBOL_KIND
-	and	al, 3Fh
-	cmp	al, 0
+	and	al, KIND_MASK
+	cmp	al, KIND_UNDEFINED
 	jne	MAKE_PUBLIC_BODY
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
 	jne	ERROR_PUBLIC_UNDEFINED

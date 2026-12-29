@@ -166,7 +166,8 @@ FREE_BLOCK:	push	ax
 	pop	bx
 	pop	ax
 	retf
-; LARGEST_FREE_BLOCK: AX = the size of the largest free block.
+; LARGEST_FREE_BLOCK: AX = the size in paragraphs of the largest block on the free list (FREE_LIST),
+; 0 when the list is empty; far. CX and ES are changed.
 LARGEST_FREE_BLOCK:	xor	ax, ax
 	mov	cx, word ptr ds:[FREE_LIST]
 @@1:	jcxz	@@3

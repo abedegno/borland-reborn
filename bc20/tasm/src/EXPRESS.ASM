@@ -29,13 +29,13 @@ DGROUP	group	DATA,BSS
 	extrn	IS_RECORD:near, IS_RECORD_OR_STRUC:near, LOW_BODY:near, LOW_OPERAND:near
 	extrn	NEGATE_OPERAND:near, NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, NEXT_TOKEN:near
 	extrn	NOT_A_NAME:near, NUMBER_VALUE_BUFFER:near, OFFSET_OPERAND:near, OPERAND_DOT_MEMBER:near
-	extrn	OPERAND_LARGE:near, OPERAND_MAKE_TYPE:near, OPERAND_MARK_BRACKETED:near
+	extrn	OPERAND_LARGE:near, OPERAND_SHORT:near, OPERAND_MARK_BRACKETED:near
 	extrn	OPERAND_MEMBER_ACCESS:near, OPERAND_PTR_MASM:near, OPERAND_PTR_MEMORY:near
 	extrn	OPERAND_RESOLVE:near, OPERAND_SIZED_TYPE:near, OPERAND_SMALL:near, OPERAND_STRUC_TYPE:near
 	extrn	OPERAND_TYPE_HIGH:near, OPERAND_TYPE_LOW:near, OPERAND_UNDEFINED_TYPE:near
 	extrn	RESOLVE_REGISTER_OPERAND:near, RESOLVE_TYPE_ONLY:near, SEG_OPERAND:near, SYMBOL_NAME:near
 	extrn	TERM_DOLLAR:near, TERM_LOCATION:near, TERM_SYMBOL:near, THIS_TYPE:near
-	extrn	TRIAL_FAIL_OR_COLON:near
+	extrn	EXPR_SEGMENT_OVERRIDE:near
 ; the variables and tables of DATA.ASM this module uses
 	extrn	ERRORS_HELD_OFF:abs, EXPR_STACK_LIMIT:abs, KW_AND:abs, KW_COLON:abs, KW_COMMA:abs
 	extrn	KW_DOLLAR:abs, KW_DOT:abs, KW_DOT_TYPE:abs, KW_HIGH:abs, KW_LARGE:abs, KW_LBRACKET:abs
@@ -107,14 +107,18 @@ PARSE_OPERAND_RAW:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	call	PARSE_EXPR_MASM
 	jne	PARSE_OPERAND_RET
 	jmp	RESOLVE_TYPE_ONLY
-; PARSE_OPERAND, PARSE_OPERAND_RAW: an instruction's or directive's operand: an expression (by
-; Ideal's or MASM's rules, PARSE_EXPR_IDEAL or PARSE_EXPR_MASM), then made an operand.
+; PARSE_OPERAND: an instruction's or directive's operand, from the token at SI: an expression by the
+; rules of the mode (PARSE_EXPR_IDEAL or PARSE_EXPR_MASM). Zero flag set and ES the operand record
+; when there is one; zero flag clear when the line has none here. In MASM mode the operand found is
+; then worked out (OPERAND_RESOLVE); PARSE_OPERAND_RAW, above, only turns a type-only operand into a
+; value (RESOLVE_TYPE_ONLY). In Ideal mode the two are the same.
 PARSE_OPERAND:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	PARSE_EXPR_IDEAL
 	call	PARSE_EXPR_MASM
 	jne	PARSE_OPERAND_RET
 	jmp	OPERAND_RESOLVE
-; PARSE_OPERAND_RET: return: a jump island placed after PARSE_OPERAND.
+; PARSE_OPERAND_RET: the return of PARSE_OPERAND and PARSE_OPERAND_RAW when PARSE_EXPR_MASM found no
+; operand (zero flag clear).
 PARSE_OPERAND_RET:	ret
 ; PARSE_EXPR_IDEAL, PARSE_EXPR_MASM: an expression, by the grammar of the mode.
 PARSE_EXPR_IDEAL:	call	NEXT_TOKEN
@@ -206,7 +210,7 @@ PARSE_ST:	call	NEXT_TOKEN
 ; PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND); AL FFh with zero flag clear when the token is no name
 ; (NOT_A_NAME); zero flag clear (AL not set) when there is no token.
 TYPE_OR_NAME:	call	NEXT_TOKEN
-	jne	PARSE_ST_RET
+	jne	TYPE_OR_NAME_RET
 	call	EXPR_TYPE_PREFIX
 	jne	@@1
 	ret
@@ -216,11 +220,12 @@ TYPE_OR_NAME:	call	NEXT_TOKEN
 	jmp	OPERAND_UNDEFINED_TYPE
 @@2:	xor	al, al
 	dec	al
-; PARSE_ST_RET: return: a jump island placed after PARSE_ST.
-PARSE_ST_RET:	ret
+; TYPE_OR_NAME_RET: the return shared by TYPE_OR_NAME and TYPE_PREFIX_TOKEN (the flags as they are:
+; zero flag clear when there is no token or no type).
+TYPE_OR_NAME_RET:	ret
 ; TYPE_PREFIX_TOKEN: EXPR_TYPE_PREFIX on the next token.
 TYPE_PREFIX_TOKEN:	call	NEXT_TOKEN
-	jne	PARSE_ST_RET
+	jne	TYPE_OR_NAME_RET
 ; EXPR_TYPE_PREFIX: a type before an operand: a type keyword (BYTE, WORD, ... the 14 keywords at
 ; TYPE_SLOTS, handlers in TYPE_PREFIX_HANDLERS), in Ideal mode TYPE followed by an expression, or a
 ; record name (OPERAND_SIZED_TYPE) or structure name (OPERAND_STRUC_TYPE); zero flag clear when
@@ -261,7 +266,7 @@ EXPR_TYPE_PREFIX:	push	ss
 @@6:	ret
 ; EXPR_DOT_CHAIN: Ideal mode's expression below the type prefixes: an expression from
 ; EXPR_OR_LEVEL down, with any SYMTYPE in front (EVAL_SYMTYPE) and any "segment:"
-; override (TRIAL_FAIL_OR_COLON), followed by any ".member" names (OPERAND_DOT_MEMBER; "Need
+; override (EXPR_SEGMENT_OVERRIDE), followed by any ".member" names (OPERAND_DOT_MEMBER; "Need
 ; structure member name" when no name follows the dot).
 EXPR_DOT_CHAIN:	call	NEXT_TOKEN
 	jne	@@4
@@ -298,7 +303,7 @@ EXPR_DOT_CHAIN:	call	NEXT_TOKEN
 	pop	ax
 	je	@@7
 	call	ERROR_NEED_POINTER_EXPR
-@@7:	jmp	TRIAL_FAIL_OR_COLON
+@@7:	jmp	EXPR_SEGMENT_OVERRIDE
 @@8:	xor	al, al
 @@9:	ret
 @@10:	call	NEXT_TOKEN
@@ -741,7 +746,7 @@ PARSE_EXPR_MASM:	call	NEXT_TOKEN
 	call	PARSE_EXPR_MASM
 	je	@@7
 	call	ERROR_NEED_EXPRESSION
-@@7:	jmp	OPERAND_MAKE_TYPE
+@@7:	jmp	OPERAND_SHORT
 @@8:	add	si, 2
 	mov	al, byte ptr ds:[ERRORS_HELD_OFF]
 	push	ax
@@ -874,7 +879,7 @@ EXPR_COLON_CHAIN:	call	EXPR_UNARY_PLUS
 	pop	ax
 	je	@@4
 	call	ERROR_NEED_EXPRESSION
-@@4:	call	TRIAL_FAIL_OR_COLON
+@@4:	call	EXPR_SEGMENT_OVERRIDE
 	jmp	@@1
 @@5:	ret
 ; EXPR_MEMBER_CHAIN: a term and any "." members or "[...]" indexes after it.

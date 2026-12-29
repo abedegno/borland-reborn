@@ -74,7 +74,7 @@ FRAG	equ	2
 	public	OPTION_SWITCH_TEXT, SOURCE_FILE_NAME, OBJECT_FILE_NAME, LIST_FILE_NAME, XREF_FILE_NAME
 	public	MODULE_NAME, RESPONSE_STACK, RESPONSE_STACK_END, FATAL_EXIT_SP, TRIAL_PARSE_SP
 	public	RECORDED_ERROR_COUNT, RECORDED_MESSAGE_COUNT, SOURCE_STATE, OPTION_FLAGS, PASSES_LEFT
-	public	SIGNIFICANT_LENGTH, START_PROCESSOR_FLAGS, START_WARNING_FLAGS, START_LIST_FLAGS
+	public	SIGNIFICANT_LENGTH, START_MODE_FLAGS, START_WARNING_FLAGS, START_LIST_FLAGS
 	public	MAX_RECORDED_MESSAGES, MAX_RECORDED_ERRORS, EXPR_STACK_LIMIT, FATAL_ERROR_CODE, PASS_FLAGS
 	public	LINE_STATUS_FLAGS, TRIAL_PARSE_ACTIVE, ERRORS_HELD_OFF, USED_386, QDEBUG_MODULE_SET
 	public	LOCATION_CHANGED, ANOTHER_PASS_NEEDED, HEAP_SEGMENTS, SMALL_HEAP_SEGMENTS, HEAP_FREE_CHAIN
@@ -648,7 +648,7 @@ DEBUG_PASCAL_PROC_TYPE_INDEXES	dw	1, 8, 0Ah, 0Ch, 16h, 18h, 17h, 1Dh, 1Dh, 1Eh	;
 POWERS_OF_TEN	dd	3B9ACA00h, 5F5E100h, 989680h, 0F4240h, 186A0h, 2710h, 3E8h, 64h, 0Ah, 1
 
 ; POWERS_OF_16: 16^7 down to 1 as doublewords, for writing a number in hex; the octal (8^10..,
-; POWERS_OF_8, POWERS_OF_8) and binary (2^31.., POWERS_OF_2, POWERS_OF_2) tables follow.
+; POWERS_OF_8) and binary (2^31.., POWERS_OF_2) tables follow.
 POWERS_OF_16	dd	10000000h, 1000000h, 100000h, 10000h, 1000h, 100h, 10h, 1
 POWERS_OF_8	dd	40000000h, 8000000h, 1000000h, 200000h, 40000h, 8000h, 1000h, 200h, 40h, 8, 1
 POWERS_OF_2	dd	80000000h, 40000000h, 20000000h, 10000000h, 8000000h, 4000000h, 2000000h, 1000000h, 800000h
@@ -1067,7 +1067,7 @@ H_BYTES_TEXT	db	'h bytes', 0
 ; DEBUG_STREAM_HANDLERS: the writer of each kind of debug stream entry (object items of kind 5),
 ; by the entry's first byte (WRITE_DEBUG_STREAMS): ?DEBUG C comment
 ; bytes and their end, line numbers, scope begin and end (PROC/ENDP, ?DEBUG B/E), and three kinds of
-; local symbol records. After it (DGROUP:DEBUG_STREAM_DATA, DEBUG_STREAM_DATA) come 14 bytes,
+; local symbol records. After it (DGROUP:DEBUG_STREAM_DATA) come 14 bytes,
 ; labelled DEBUG_STREAM_DATA here, the table OBJ_WRITE_FIXUP and OBJ_WRITE_MODEND read with XLAT by
 ; an object item's kind.
 DEBUG_STREAM_HANDLERS	dw	offset STREAM_COMMENT, offset STREAM_COMMENT_END, offset STREAM_LINE
@@ -1225,9 +1225,9 @@ TXT_POP	db	9, 'POP', 9, 0
 ; TXT_MOV_SP_BP: The text " MOV SP,BP".
 TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh
 
-; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code. It goes on with
-; the line LEAVEW (TXT_LEAVEW, TXT_LEAVEW, EPILOG_FRAME for 186 or later code, MODEF_P186) and "RET"
-; plus a tab (TXT_RET, TXT_RET, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
+; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code; the same bytes go on
+; with the line LEAVEW (TXT_LEAVEW; EPILOG_FRAME takes it for 186 or later code, MODEF_P186) and
+; "RET" plus a tab (TXT_RET, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
 TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh
 TXT_LEAVEW	db	9, 'LEAVEW', 0Dh
 TXT_RET	db	9, 'RET', 9
@@ -1841,7 +1841,7 @@ SOURCE_STATE	dw	?	; Source reader word cleared by SOURCE_INIT (once per assembly
 OPTION_FLAGS	dw	?	; Command line option bits of the current option set, such as /t, /x and /z.
 PASSES_LEFT	dw	?	; Passes still allowed, counted down at each pass.
 SIGNIFICANT_LENGTH	dw	?	; Number of significant characters in symbol names, from /mv.
-START_PROCESSOR_FLAGS	dw	?	; Processor flags at the start of assembly, restored at each pass.
+START_MODE_FLAGS	dw	?	; MODE_FLAGS (mode and processors) as the assembly began, taken again for each pass.
 START_WARNING_FLAGS	dw	?	; Warning flags at the start of assembly, restored at each pass.
 START_LIST_FLAGS	dw	?	; Listing control flags at the start of assembly, restored at each pass.
 MAX_RECORDED_MESSAGES	dw	?	; Most errors and warnings to record, set to FFFFh.

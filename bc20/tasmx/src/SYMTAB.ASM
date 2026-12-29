@@ -9,7 +9,7 @@
 	include	ERRNUM.INC
 ; what this module gives the others
 	public	NEW_XREF_ENTRY, XREF_ADD, XREF_NOTE_NAME, LIST_SYMBOLS, LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE
-	public	SYMTAB_SEGMENT_LINE, SYMTAB_STRUCTURE_LINE, SYMTAB_VALUE_LINE, SYMTAB_RECORD_LINE
+	public	SYMTAB_SEGMENT_LINE, SYMTAB_STRUCTURE_LINE, SYMTAB_MEMBER_LINE, SYMTAB_RECORD_LINE
 	public	SYMTAB_FIELD_LINE, SYMTAB_NEAR, SYMTAB_ALIAS, SYMTAB_TEXT, SYMTAB_EXTERN, SYMTAB_NUMBER
 	public	SYMTAB_EQUATE, HEADING_MACROS, HEADING_STRUCTURES, HEADING_RECORDS, HEADING_SEGMENTS
 	public	LIST_RECORDED_ERRORS, XREF_WRITE_RECORDS, SYMBOLS_INIT
@@ -21,7 +21,7 @@
 	extrn	LIST_LINE_OUT:near, LIST_NEW_PAGE:near, LIST_ROOM:near, LIST_WRITE_LINE:near
 	extrn	PUT_DECIMAL:near, PUT_FIELD:near, PUT_FIELD_PADDED:near, PUT_HEX:near, REPORT_ERRORS:near
 	extrn	SET_SOURCE_INDEX:near, SMALL_HANDLE_ADDRESS:near, SOURCE_CONTEXT_NAME:near
-	extrn	SOURCE_FILE_LINE:near, SYMTAB_FIELD_LINE_NEAR:near, SYMTAB_VALUE_LINE_NEAR:near
+	extrn	SOURCE_FILE_LINE:near, SYMTAB_FIELD_LINE_NEAR:near, SYMTAB_MEMBER_LINE_NEAR:near
 	extrn	TRIM_BLANKS:near, XREF_NOTE_NAME_NEAR:near
 	extrn	EXPAND_MESSAGE:far, FAR_ALIAS_TARGET:far, FAR_FOR_EACH_RECORD_FIELD:far
 	extrn	FAR_FOR_EACH_STRUC_MEMBER:far, FAR_FOR_EACH_SYMBOL:far, FAR_LABEL_DEFINED_HERE:far
@@ -191,13 +191,13 @@ XREF_NOTE_NAME:	cmp	ax, word ptr ds:[KW_DOT_TYPE]
 	je	@@2
 	mov	bx, ax
 	call	far ptr FAR_SYMBOL_KIND
-	and	al, 3Fh
+	and	al, KIND_MASK
 	je	@@2
-	test	al, 20h
+	test	al, KIND_LABEL
 	jne	@@1
-	cmp	al, 0Bh
+	cmp	al, KIND_DIGIT_NAME
 	je	@@2
-	cmp	al, 7
+	cmp	al, KIND_REGISTER
 	je	@@2
 @@1:	call	NEW_XREF_ENTRY
 	mov	byte ptr es:[bp+XENT_FLAGS], 4
@@ -367,7 +367,7 @@ LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES
 LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:	jmp	SYMTAB_FINISH_LINE
 
 ; SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT_LINE: the symbol table's lines for a
-; structure, a record, and a segment or group (SYMTAB_SECTIONS, SYMTAB_SECTIONS: kind, heading,
+; structure, a record, and a segment or group (SYMTAB_SECTIONS: kind, heading,
 ; writer).
 SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]
 	and	al, 1Fh
@@ -494,14 +494,14 @@ SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	mov	ax, word ptr ds:[SYMTAB_SYMBOL]
 	push	cs
 	call	HANDLE_ADDRESS
-	mov	si, offset SYMTAB_VALUE_LINE_NEAR
+	mov	si, offset SYMTAB_MEMBER_LINE_NEAR
 	call	far ptr FAR_FOR_EACH_STRUC_MEMBER
 	ret
 
-; SYMTAB_VALUE_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
-; through the stub SYMTAB_VALUE_LINE_NEAR). It writes the member ES's name indented one column, its
+; SYMTAB_MEMBER_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
+; through the stub SYMTAB_MEMBER_LINE_NEAR). It writes the member ES's name indented one column, its
 ; type (BL), its offset DX:AX in hex and, for a Struct type, the name of the structure CX. Far.
-SYMTAB_VALUE_LINE:	mov	word ptr ds:[LIST_VALUE], ax
+SYMTAB_MEMBER_LINE:	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl
 	mov	word ptr ds:[SYMTAB_SYMBOL_INFO], cx

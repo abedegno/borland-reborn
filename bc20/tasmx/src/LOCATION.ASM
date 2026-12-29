@@ -59,7 +59,7 @@
 	extrn	PROC_ARG_SIZE:abs, PROC_LANGUAGE_FLAGS:abs, PROC_LOCAL_SIZE:abs, PROC_STACK:abs
 	extrn	RADIX_AND_STACK_FLAGS:abs, SCOPE_START_LINE:abs, SCOPE_START_SOURCE:abs, SEGMENT_STACK:abs
 	extrn	SIMPLIFIED_SEG_DEPTH:abs, SOURCE_LINE_NUMBER:abs, START_LIST_FLAGS:abs
-	extrn	START_PROCESSOR_FLAGS:abs, START_WARNING_FLAGS:abs, STRUCTURE_STACK:abs, STRUC_IS_UNION:abs
+	extrn	START_MODE_FLAGS:abs, START_WARNING_FLAGS:abs, STRUCTURE_STACK:abs, STRUC_IS_UNION:abs
 	extrn	STRUC_MAX_MEMBER_SIZE:abs, TITLE_LENGTH:abs, UNION_START_LOCATION:abs, USES_COUNT:abs
 	extrn	USES_REGISTERS:abs, WARNING_FLAGS:abs
 SEG1	segment word public 'CODE'
@@ -159,7 +159,7 @@ NOTE_DATA_DEBUG:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	ret
 
 ; NOTE_MLABEL_DEFINED: NOTE_LABEL_DEFINED for a label kept per source place (kind 0Fh, made by
-; NEW_RECORD_FIELD in NAMED_COLON): in the listing pass its location and cross-reference; with debug
+; DEFINE_PLACE_LABEL in NAMED_COLON): in the listing pass its location and cross-reference; with debug
 ; information (not in PASSF_LISTONLY and PASSF_REPLAY) its symbol number BX and always a debug entry
 ; of kind 6 (NOTE_LABEL_DEBUG_ENTRY) at DX:AX in the segment CX, which, unlike NOTE_LABEL_DEFINED,
 ; it takes from its caller unchecked (NAMED_COLON leaves no segment in CX).
@@ -1704,7 +1704,7 @@ EMIT_LONG_VALUE:	push	es
 	sub	bx, ax
 	jmp	LIST_CODE_BYTES
 
-; EMIT_FILL_BYTES (a name of ours): CX copies of AL emitted, listed in the listing pass through
+; EMIT_FILL_BYTES: CX copies of AL emitted, listed in the listing pass through
 ; LIST_EMITTED_BYTES. Dead code (from EMIT_FILL_BYTES to RESERVE_BYTES): nothing calls it or jumps
 ; to it, and the jmp above ends EMIT_LONG_VALUE.
 EMIT_FILL_BYTES:	push	es
@@ -2190,7 +2190,7 @@ PASS_START:	push	word ptr ds:[TITLE_LENGTH]
 	call	FREE_PENDING_LISTS
 	call	PASS_STATE_INIT
 	pop	word ptr ds:[TITLE_LENGTH]
-	mov	ax, word ptr ds:[START_PROCESSOR_FLAGS]
+	mov	ax, word ptr ds:[START_MODE_FLAGS]
 	mov	word ptr ds:[MODE_FLAGS], ax
 	call	SELECT_DISPATCHER
 	mov	ax, word ptr ds:[START_WARNING_FLAGS]

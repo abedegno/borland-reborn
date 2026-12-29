@@ -31,7 +31,7 @@ FN_FIND_FIRST			equ	4Eh
 FN_FIND_NEXT			equ	4Fh
 FN_FILE_TIME			equ	57h
 
-; MODE_FLAGS and START_PROCESSOR_FLAGS: how the source is assembled
+; MODE_FLAGS and START_MODE_FLAGS: how the source is assembled
 MODEF_JUMPS			equ	1		; JUMPS: a jump out of range is turned round over a near one
 MODEF_P186			equ	2		; 80186 instructions allowed
 MODEF_P286			equ	4		; 80286
@@ -221,8 +221,13 @@ KIND_LABEL_TYPE			equ	0Fh		; of a label: its type code
 KIND_LABEL_EXTERNAL		equ	10h		; of a label: an external one
 KIND_LABEL			equ	20h		; a label
 KIND_MASK			equ	3Fh
-SYMF_RESERVED			equ	40h		; a reserved word, or a symbol that may be defined again
+SYMF_RESERVED			equ	40h		; a reserved word (a keyword: LOAD_KEYWORDS, FIND_KEYWORDS)
 SYMF_PUBLIC			equ	80h
+; SYM_NUMBER: the symbol's index in the object module and the bits above it
+SYMN_INDEX			equ	1FFFh		; the index (SET_SYMBOL_NUMBER)
+SYMN_REFERENCED			equ	2000h		; a fixup refers to it (MARK_REFERENCED)
+SYMN_PUBLICDLL			equ	4000h		; PUBLICDLL (MARK_PUBLICDLL)
+SYMN_UNDERSCORE			equ	8000h		; the stored name has an underscore before it (DECORATE_PUBLIC_NAME)
 
 ; OBJ_KIND: the items of the object module, and the entries of a segment's stream
 OBJK_SEGMENT			equ	0
@@ -266,3 +271,10 @@ OMF_LNAMES			equ	96h
 OMF_GRPDEF			equ	9Ah
 OMF_COMDEF			equ	0B0h
 OMF_LPUBDEF			equ	0B6h
+
+; the statement keywords (STATEMENT_KEYWORDS, STATEMENT_HANDLER_TABLE). A keyword's symbol takes 2
+; paragraphs, so its segment less the first keyword's is twice its number (STATEMENT_MASM,
+; STATEMENT_IDEAL)
+STATEMENT_KEYWORD_COUNT		equ	530		; all of them (LOAD_KEYWORDS, STATEMENT_MASM)
+IDEAL_SKIPPED_KEYWORDS		equ	17		; the first ones, which STATEMENT_IDEAL does not take
+IDEAL_KEYWORD_COUNT		equ	476		; the ones after those that STATEMENT_IDEAL takes

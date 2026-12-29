@@ -56,7 +56,7 @@ DGROUP	group	DATA,BSS
 	extrn	ADD_DIGIT_NAME:near, ADD_MACRO_ARG:near, ADD_MACRO_LOCAL:near, ADD_RECORD_FIELD:near
 	extrn	ADD_TO_GROUP:near, APPEND_STRING:near, ASSUME_ITEM_VALUE:near, ASSUME_NOTHING_ALL:near
 	extrn	ASSUME_NOTHING_FS_GS:near, CHECK_ALIAS_NAME:near, CHECK_EXTERN_NAME:near
-	extrn	CHECK_FIELD_NAME:near, CHECK_FIELD_NAME_KIND:near, CHECK_GROUP_NAME:near
+	extrn	CHECK_FIELD_NAME:near, CHECK_PLACE_LABEL_NAME:near, CHECK_GROUP_NAME:near
 	extrn	CHECK_LABEL_NAME:near, CHECK_MACRO_NAME:near, CHECK_RECORD_NAME:near
 	extrn	CHECK_SEGMENT_NAME:near, CHECK_STRUC_NAME:near, CHECK_TEXT_NAME:near, CLOSE_PROCEDURE:near
 	extrn	CLOSE_SEGMENT:near, COMMENT_DELIMITER:near, COPY_STRING_NO_END:near, COPY_SYMBOL_NAME:near
@@ -78,7 +78,7 @@ DGROUP	group	DATA,BSS
 	extrn	LIST_EQUATE_TEXT:near, MACRO_STORE_LINE:near, MAKE_GLOBAL:near, MAKE_NUMBERED_NAME:near
 	extrn	MAKE_PUBLIC:near, MAKE_PUBLICDLL:near, MARK_PUBLIC:near, MUL_32_RESULT:near
 	extrn	MUL_CHECKED:near, NAME_SYMBOL:near, NEED_OPERAND:near, NEW_DATA_HERE:near
-	extrn	NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, NEW_RECORD_FIELD:near, NEW_REPEAT_BLOCK:near
+	extrn	NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, DEFINE_PLACE_LABEL:near, NEW_REPEAT_BLOCK:near
 	extrn	NEXT_LINE:near, NEXT_TOKEN:near, NEXT_TOKEN_DOTTED:near, NEXT_TOKEN_RAW:near
 	extrn	NEXT_TOKEN_RAW_BACKSLASH:near, NOTE_ARRAY_TYPE:near, NOTE_DOSSEG:near
 	extrn	NOTE_FRAME_ITEM_DEFINED:near, NOTE_INCLUDELIB:near, NOTE_LABEL_DEFINED:near
@@ -94,7 +94,7 @@ DGROUP	group	DATA,BSS
 	extrn	SELECT_DISPATCHER:near, SET_CPU_EQUATE:near, SET_LOCAL_SCOPE_PROC:near, SET_LOCATION:near
 	extrn	SET_RECORD_WIDTH:near, SET_SYMBOL_SIZE_LENGTH:near, SET_TEXT_EQUATE:near
 	extrn	SKIP_REST_OF_LINE:near, STORE_TEXT_MACRO:near, STRUC_TYPE_ITEM:near, SWITCH_SEGMENT:near
-	extrn	SYMBOL_KIND:near, SYMBOL_LENGTH:near, SYMBOL_NAME:near, SYMBOL_REDEFINABLE:near
+	extrn	SYMBOL_KIND:near, SYMBOL_LENGTH:near, SYMBOL_NAME:near, IS_RESERVED_WORD:near
 	extrn	TERM_SYMBOL:near, TEXT_ARGUMENT:near, TOKEN_POSITION:near, TRY_EXPRESSION:near
 	extrn	TYPE_OPERAND:near, TYPE_OR_NAME:near, TYPE_PREFIX_TOKEN:near, TYPE_PROC:near, TYPE_SIZE:near
 	extrn	WRITE_OUT_LINE_NEAR:near, XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near
@@ -2673,8 +2673,8 @@ GLOBAL_ITEM:	call	NAME_TYPE_LANG
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]
 	call	SYMBOL_KIND
 	mov	bh, al
-	and	bh, 3Fh
-	cmp	bh, 0
+	and	bh, KIND_MASK
+	cmp	bh, KIND_UNDEFINED
 	jne	@@5
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
 	jne	@@3
@@ -3432,10 +3432,10 @@ NAMED_COLON:	call	DIRECTIVE_START
 	je	@@6
 	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_IN_PROC
 	je	@@6
-	call	near ptr CHECK_FIELD_NAME_KIND
+	call	near ptr CHECK_PLACE_LABEL_NAME
 	jne	@@8
 	push	es
-	call	near ptr NEW_RECORD_FIELD
+	call	near ptr DEFINE_PLACE_LABEL
 	pop	es
 	xor	ax, ax
 	mov	bl, KIND_LABEL+TC_NEAR
@@ -3497,7 +3497,7 @@ NAMED_EQU:	call	DIRECTIVE_START
 	je	@@3
 	test	word ptr ds:[MODE_FLAGS], MODEF_NOMASM51
 	jne	@@1
-	call	SYMBOL_REDEFINABLE
+	call	IS_RESERVED_WORD
 	jne	@@4
 @@1:	add	si, 2
 	pop	dx
@@ -4238,7 +4238,7 @@ ERROR_NEEDS_NAME:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	call	ERROR_REPORT
 	jmp	END_OF_STATEMENT
 ; STRUC_START_DATA: STRUC or UNION met inside a structure's definition (unnamed, or named after
-; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND STRUC_KIND: 0 STRUC,
+; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND: 0 STRUC,
 ; 1 UNION) in the structure at the location counter (NEW_DATA_HERE), opening the nested block.
 STRUC_START_DATA:	mov	bl, byte ptr ds:[STRUC_KIND]
 	call	NEW_DATA_HERE

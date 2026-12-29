@@ -27,7 +27,7 @@ SEG5	ends
 	public	FAR_LABEL_LOCATION, FAR_LABEL_DEFINED_HERE, FAR_SYMBOL_CURRENT_VALUE, FAR_LOAD_EQUATE_VALUE
 	public	FAR_TEXT_MACRO_VALUE, FAR_ALIAS_TARGET, FAR_SEGMENT_FIELDS, FAR_SEGMENT_LOCATION
 	public	FAR_FOR_EACH_STRUC_MEMBER, FAR_FOR_EACH_RECORD_FIELD, FAR_FOR_EACH_SYMBOL
-	public	FAR_WRITE_OPERAND_TEXT, FAR_RESET_OPERANDS, SYMTAB_VALUE_LINE_NEAR, SYMTAB_FIELD_LINE_NEAR
+	public	FAR_WRITE_OPERAND_TEXT, FAR_RESET_OPERANDS, SYMTAB_MEMBER_LINE_NEAR, SYMTAB_FIELD_LINE_NEAR
 	public	XREF_NOTE_NAME_NEAR, EXPAND_MESSAGE, start
 ; routines of the other modules
 	extrn	ADD_INCLUDE_PATH_DX:near, ALIAS_TARGET:near, ASSEMBLE:near, ASSEMBLE_DONE:near
@@ -39,7 +39,7 @@ SEG5	ends
 	extrn	LOAD_EQUATE_VALUE:near, OUTERMOST_SEGMENT:near, REPORT_ERRORS:near, RESET_OPERANDS:near
 	extrn	SEGMENT_FIELDS:near, SEGMENT_LOCATION:near, SYMBOL_CURRENT_VALUE:near, SYMBOL_KIND:near
 	extrn	SYMBOL_NAME:near, SYMBOL_NAME_TEXT:near, TEXT_MACRO_VALUE:near, WRITE_OPERAND_TEXT:near
-	extrn	HEAP_INIT:far, SYMTAB_FIELD_LINE:far, SYMTAB_VALUE_LINE:far, XREF_NOTE_NAME:far
+	extrn	HEAP_INIT:far, SYMTAB_FIELD_LINE:far, SYMTAB_MEMBER_LINE:far, XREF_NOTE_NAME:far
 ; the variables and tables of DATA.ASM this module uses
 	extrn	ARG_DEFAULT_NAME:abs, ARG_DELIMITER:abs, ARG_POINTER:abs, ARG_SEPARATORS:abs
 	extrn	ARG_TEXT_DEST:abs, ASSEMBLING_FILE_TEXT:abs, ASSEMBLY_ACTIVE:abs, ASSEMBLY_FAILED:abs
@@ -152,8 +152,8 @@ FAR_WRITE_OPERAND_TEXT:	call	WRITE_OPERAND_TEXT
 	retf
 FAR_RESET_OPERANDS:	call	RESET_OPERANDS
 	retf
-SYMTAB_VALUE_LINE_NEAR	label	near	; a near stub calling SYMTAB_VALUE_LINE (a routine SI for SEG2 code)
-	call	far ptr SYMTAB_VALUE_LINE
+SYMTAB_MEMBER_LINE_NEAR	label	near	; a near stub calling SYMTAB_MEMBER_LINE (a routine SI for SEG2 code)
+	call	far ptr SYMTAB_MEMBER_LINE
 	ret
 SYMTAB_FIELD_LINE_NEAR	label	near	; a near stub calling SYMTAB_FIELD_LINE (a routine SI for SEG2 code)
 	call	far ptr SYMTAB_FIELD_LINE
@@ -275,11 +275,11 @@ EXIT_PROGRAM:	mov	al, byte ptr ds:[EXIT_CODE]
 
 ; ASSEMBLE_FILE_SETS: assemble each file of the command line's option sets in turn (from
 ; [FIRST_OPTION_SET]; a set starts with the word 1, its file entries of four zero-ended names each
-; start at [set+0Eh] and end with a byte FFh). For each file: the file's error and warning counts
-; cleared, the heap set up afresh (FAR_HEAP_INIT), the source, object, listing and xref names
-; copied out, the module name (the source's base name, 8 characters, no extension) made at
-; MODULE_NAME, the set's flags, passes and symbol length taken, FAR_ASSEMBLE_INIT, the banner unless
-; /t, the set's option texts applied (kind 1, the /d, /j, /p and /w lines, through
+; start where its word OPTSET_FILES points and end with a byte FFh). For each file: the file's error
+; and warning counts cleared, the heap set up afresh (FAR_HEAP_INIT), the source, object, listing
+; and xref names copied out, the module name (the source's base name, 8 characters, no extension)
+; made at MODULE_NAME, the set's flags, passes and symbol length taken, FAR_ASSEMBLE_INIT, the
+; banner unless /t, the set's option texts applied (kind 1, the /d, /j, /p and /w lines, through
 ; FAR_ASSEMBLE_LINE; others, /i paths, through FAR_ADD_INCLUDE_PATH), FAR_ASSEMBLE, the errors and
 ; the file's summary printed, the totals added to, FAR_ASSEMBLE_DONE, the heap's blocks given back
 ; (FREE_HEAP_SEGMENTS), and the object file deleted after an error (DELETE_OBJECT_FILE). A fatal
@@ -309,7 +309,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]
 	mov	word ptr ds:[FILE_WARNING_COUNT], 0
 	mov	word ptr ds:[SOURCE_NAME_PTR], SOURCE_FILE_NAME
 	mov	byte ptr ds:[DELETE_OBJECT_FILE], 0
-	and	word ptr ds:[CONSOLE_FLAGS], -3
+	and	word ptr ds:[CONSOLE_FLAGS], not CONF_FILE_LINE_SHOWN
 	call	far ptr FAR_HEAP_INIT
 	jae	@@6
 	pop	si
@@ -753,8 +753,8 @@ NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[EXIT_CODE]
 	mov	byte ptr ds:[EXIT_CODE], al
 @@1:	ret
 
-; FATAL_EXIT_MESSAGE: the fatal error [FATAL_ERROR_CODE]'s message (FATAL_MESSAGE_TABLE); exit code
-; 2.
+; FATAL_EXIT_MESSAGE: the message of the fatal error FATAL_ERROR_CODE printed (FATAL_MESSAGE_TABLE;
+; a code of 0Eh or more takes entry 0); the exit code raised to 2; carry set.
 FATAL_EXIT_MESSAGE:	push	ss
 	pop	es
 	mov	al, byte ptr ss:[FATAL_ERROR_CODE]
@@ -771,7 +771,10 @@ FATAL_EXIT_MESSAGE:	push	ss
 	stc
 	ret
 
-; PRINT_BANNER: the banner (once), then "Assembling file:" with the source and object names.
+; PRINT_BANNER: the banner and copyright, once (CONF_BANNER_SHOWN); then, once for each file
+; (CONF_FILE_LINE_SHOWN) and only while a file is being assembled (SOURCE_NAME_PTR), "Assembling
+; file:" with the source's name, and " to " the object file's name when that is not empty and
+; differs from the source's before the "." (MATCH_PREFIX).
 PRINT_BANNER:	push	ds
 	pop	es
 	test	word ptr ds:[CONSOLE_FLAGS], CONF_BANNER_SHOWN
@@ -1092,7 +1095,9 @@ DEFAULT_EXTENSION:	cmp	byte ptr [di], 0
 	pop	si
 @@3:	ret
 
-; DEFAULT_OPTIONS: TASM.CFG read, the default file names and options set.
+; DEFAULT_OPTIONS: TASM.CFG read (READ_CONFIG), then the file name patterns PARSE_COMMAND_LINE
+; starts a set of files with: the object file's "*" (STAR_NAME, in NAME_BUFFER), the listing's and
+; the cross-reference file's empty (TEXT_BUFFER, NUMBER_BUFFER).
 DEFAULT_OPTIONS:	call	READ_CONFIG
 	mov	si, STAR_NAME
 	mov	di, NAME_BUFFER
@@ -1407,11 +1412,11 @@ ADD_FILE_NAMES:	mov	si, di
 @@1:	ret
 
 ; ADD_OPTION_TEXT: the byte AL and the zero-ended string SI inserted in the current option set at
-; [set+0Ch] (OPTION_ROOM): after the texts ADD_OPTION_TEXT added earlier, but ahead of any /i
-; paths from TASM.CFG, which ADD_OPTION_STRING keeps between [set+0Ch] and [set+0Eh]; [set+0Ch]
-; moved past it, and [set+0Eh], where the set's file names start, moved up as much. AL is the
-; text's kind: 1 for a line assembled before the source (/d, /j, /p, /w), 0 for an include path
-; (/i).
+; [set+OPTSET_TEXT_END] (OPTION_ROOM): after the texts ADD_OPTION_TEXT added earlier, but ahead of
+; any /i paths from TASM.CFG, which ADD_OPTION_STRING keeps between [set+OPTSET_TEXT_END] and
+; [set+OPTSET_FILES]; [set+OPTSET_TEXT_END] moved past it, and [set+OPTSET_FILES], where the set's
+; file names start, moved up as much. AL is the text's kind: 1 for a line assembled before the
+; source (/d, /j, /p, /w), 0 for an include path (/i).
 ADD_OPTION_TEXT:	push	es
 	push	si
 	push	ax
@@ -1437,8 +1442,8 @@ ADD_OPTION_TEXT:	push	es
 	pop	es
 	ret
 ; ADD_OPTION_STRING: the byte AL and the zero-ended string SI inserted in the current option set at
-; [set+0Eh], after its option text (ADD_OPTION_TEXT inserts at [set+0Ch]); used for OPT_I_PATH's /i
-; paths read from the configuration file (READING_CONFIG_FILE set).
+; [set+OPTSET_FILES], after its option text (ADD_OPTION_TEXT inserts at [set+OPTSET_TEXT_END]); used
+; for OPT_I_PATH's /i paths read from the configuration file (READING_CONFIG_FILE set).
 ADD_OPTION_STRING:	push	es
 	push	si
 	push	ax
@@ -2140,10 +2145,10 @@ OPT_I:	jmp	OPT_I_PATH
 OPT_J:	mov	al, 0
 	jmp	OPT_DJ_TEXT
 
-; OPT_K: the option /k: /kh# puts the hash table capacity # in the set's word at +0Ah (default
-; 1FFFh; passed in BX to FAR_ASSEMBLE_INIT); /ks# puts # times 40h in the set's word at +8, which
-; nothing reads (ASSEMBLE_FILE_SETS calls FAR_HEAP_INIT without it); another letter is "Bad
-; switch", a bad number "Invalid number after".
+; OPT_K: the option /k: /kh# puts the hash table capacity # in the set's OPTSET_HASH (default 1FFFh;
+; passed in BX to FAR_ASSEMBLE_INIT); /ks# puts # times 40h in the set's OPTSET_HEAP, which nothing
+; reads (ASSEMBLE_FILE_SETS calls FAR_HEAP_INIT without it); another letter is "Bad switch", a bad
+; number "Invalid number after".
 OPT_K:	call	NEXT_ARG_CHAR
 	xor	ah, ah
 	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax

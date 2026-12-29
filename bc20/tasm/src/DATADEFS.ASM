@@ -311,8 +311,8 @@ DEFINE_DATA_ITEMS	label	near
 	jne	DATA_ITEM_BACK
 ; DATA_ITEM_UNINIT, ERROR_DATA_ITEM, DATA_ITEM_BACK, DATA_ITEM_VALUE, DATA_ITEM_DONE: the end of
 ; one item of DEFINE_DATA_ITEMS. DATA_ITEM_UNINIT: an uninitialized item ("?" alone before ",",
-; ")" or the end, or a value that does not parse): the "?" handler (DATA_UNINIT_HANDLER,
-; DATA_UNINIT_HANDLER), pointer kind 0, then DATA_ITEM_DONE. ERROR_DATA_ITEM: no first token:
+; ")" or the end, or a value that does not parse): the "?" handler (DATA_UNINIT_HANDLER),
+; pointer kind 0, then DATA_ITEM_DONE. ERROR_DATA_ITEM: no first token:
 ; "Missing operand - trailing ? assumed" (E_MISSING_OPERAND), then as "?". DATA_ITEM_BACK: a "?"
 ; followed by more is backed up over and taken as a value. DATA_ITEM_VALUE: the value through
 ; DATA_VALUE_HANDLER, as "?" when it fails (NZ). DATA_ITEM_DONE (also the value handlers' end): the

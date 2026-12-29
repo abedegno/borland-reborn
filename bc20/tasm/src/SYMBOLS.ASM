@@ -18,7 +18,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 ; what this module gives the others
-	public	SYMTAB_VALUE_LINE_STUB, SYMTAB_FIELD_LINE_STUB, XREF_NOTE_NAME_STUB, TYPE_SIZE
+	public	SYMTAB_MEMBER_LINE_STUB, SYMTAB_FIELD_LINE_STUB, XREF_NOTE_NAME_STUB, TYPE_SIZE
 	public	SYMBOL_LENGTH, SYMBOL_SIZE, SYMBOL_MASK, SYMBOL_WIDTH, MARK_PUBLICDLL, MARK_PUBLIC
 	public	MARK_REFERENCED, ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF, FOR_EACH_PUBLIC
 	public	FOR_EACH_REFERENCED, RESET_DATA_CHAINS, END_PASS_DATA_CHAINS, FOR_EACH_SYMBOL
@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	LINE_END_OR_DIGIT_NAME, NAME_SYMBOL, GLOBAL_WAS_USED, IS_FAR_PROC, MARK_SEGMENT_USED
 	public	SEGMENT_USED, SEGMENT_BYTE_ALIGNED, SEGMENT_WORD_ALIGNED, SEGMENT_DWORD_ALIGNED
 	public	SEGMENT_PARA_ALIGNED, IS_EXTERNAL_SYMBOL, SEGMENT_USE32_FLAG, IS_SEGMENT, IS_ADDRESS_SYMBOL
-	public	IS_DEFINED_BODY, IS_SCOPED_SYMBOL, SYMBOL_REDEFINABLE, IS_REGISTER_SYMBOL, IS_RECORD
+	public	IS_DEFINED_BODY, IS_SCOPED_SYMBOL, IS_RESERVED_WORD, IS_REGISTER_SYMBOL, IS_RECORD
 	public	IS_TEXT_OR_ALIAS, IS_TEXT_MACRO, IS_RECORD_OR_STRUC, IS_MACRO_WITH_BODY, MAKE_GLOBAL
 	public	GLOBAL_TYPE, CHECK_MACRO_NAME, NEW_REPEAT_BLOCK, FREE_PARAGRAPH, DEFINE_MACRO_SYMBOL
 	public	DEFINE_MACRO_WITH_BODY, ADD_MACRO_ARG, ADD_MACRO_LOCAL, MACRO_STORE_LINE
@@ -37,7 +37,7 @@ DGROUP	group	DATA,BSS
 	public	DEFINE_FIELD_SYMBOL, RECORD_FIELD_SHIFT, CHECK_RECORD_NAME, DEFINE_WHOLE_RECORD
 	public	SET_RECORD_WIDTH, RECORD_DEFAULT_VALUE, RECORD_TYPE_INFO, CHECK_STRUC_NAME, STRUC_TYPE_ITEM
 	public	STRUC_DATA_ITEM, ADD_RECORD_FIELD, ADD_STRUC_MEMBER, FIND_STRUC_MEMBER
-	public	FOR_EACH_STRUC_MEMBER, FOR_EACH_RECORD_FIELD, CHECK_FIELD_NAME_KIND, NEW_RECORD_FIELD
+	public	FOR_EACH_STRUC_MEMBER, FOR_EACH_RECORD_FIELD, CHECK_PLACE_LABEL_NAME, DEFINE_PLACE_LABEL
 	public	LABEL_DEFINED_HERE, CHECK_LABEL_NAME, DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL, DEFINE_HERE
 	public	SET_SYMBOL_SIZE_LENGTH, LABEL_LOCATION, SYMBOL_SEGMENT, CHECK_GROUP_NAME
 	public	DEFINE_GROUP_SYMBOL, CHECK_SEGMENT_NAME, DEFINE_SEGMENT, ADD_TO_GROUP, SEGMENT_FRAME_SYMBOL
@@ -61,7 +61,7 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_FAR32_PTR_TYPE:far, NEW_OBJ_FAR_PTR_TYPE:far, NEW_OBJ_GROUP:far
 	extrn	NEW_OBJ_NEAR32_PTR_TYPE:far, NEW_OBJ_NEAR_PTR_TYPE:far, NEW_OBJ_PUBLIC:far
 	extrn	NEW_OBJ_PUBLICDLL:far, NEW_OBJ_PUBLIC_REF:far, NEW_OBJ_RECORD_FIELD:far, NEW_OBJ_SEGMENT:far
-	extrn	NEW_OBJ_STRUC_TYPE:far, NEW_TYPE_INDEXES:far, SYMTAB_FIELD_LINE:far, SYMTAB_VALUE_LINE:far
+	extrn	NEW_OBJ_STRUC_TYPE:far, NEW_TYPE_INDEXES:far, SYMTAB_FIELD_LINE:far, SYMTAB_MEMBER_LINE:far
 	extrn	XREF_NOTE_NAME:far
 ; the variables and tables of DATA.ASM this module uses
 	extrn	CURRENT_SEGMENT:abs, DEBUG_PASCAL_PROC_TYPE_INDEXES:abs, DEBUG_PROC_TYPE_INDEXES:abs
@@ -75,11 +75,11 @@ DGROUP	group	DATA,BSS
 	extrn	TOKEN_TABLE:abs, TYPE_SIZE_TABLE:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-; SYMTAB_VALUE_LINE_STUB, SYMTAB_FIELD_LINE_STUB, XREF_NOTE_NAME_STUB: near stubs calling the far
+; SYMTAB_MEMBER_LINE_STUB, SYMTAB_FIELD_LINE_STUB, XREF_NOTE_NAME_STUB: near stubs calling the far
 ; routines, for FAR_FOR_EACH_STRUC_MEMBER, FAR_FOR_EACH_RECORD_FIELD and FAR_FOR_EACH_SYMBOL, which
 ; call SI with CS = CODE0.
-SYMTAB_VALUE_LINE_STUB	equ	$	; equ $, not a label, to keep the @@ scope
-	call	far ptr SYMTAB_VALUE_LINE
+SYMTAB_MEMBER_LINE_STUB	equ	$	; equ $, not a label, to keep the @@ scope
+	call	far ptr SYMTAB_MEMBER_LINE
 	ret
 SYMTAB_FIELD_LINE_STUB	equ	$	; equ $, not a label, to keep the @@ scope
 	call	far ptr SYMTAB_FIELD_LINE
@@ -287,13 +287,14 @@ SYMBOL_WIDTH:	mov	bl, byte ptr es:[SYM_KIND]
 @@3:	xor	bl, bl
 	dec	bl
 @@4:	ret
-; MARK_PUBLICDLL: flag the symbol ES public for a DLL (+8 bit 14), then public (into MARK_PUBLIC).
-MARK_PUBLICDLL:	or	word ptr es:[SYM_NUMBER], 4000h
-; MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED: flag the symbol ES public (+7 bit 7), public for a
-; DLL (+8 bit 14 too), or referenced by a fixup (+8 bit 13).
+; MARK_PUBLICDLL: flag the symbol ES public for a DLL (SYM_NUMBER, SYMN_PUBLICDLL), then public
+; (into MARK_PUBLIC).
+MARK_PUBLICDLL:	or	word ptr es:[SYM_NUMBER], SYMN_PUBLICDLL
+; MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED: flag the symbol ES public (SYM_KIND, SYMF_PUBLIC),
+; public for a DLL (SYMN_PUBLICDLL in SYM_NUMBER too), or referenced by a fixup (SYMN_REFERENCED).
 MARK_PUBLIC:	or	byte ptr es:[SYM_KIND], SYMF_PUBLIC
 	ret
-MARK_REFERENCED:	or	word ptr es:[SYM_NUMBER], 2000h
+MARK_REFERENCED:	or	word ptr es:[SYM_NUMBER], SYMN_REFERENCED
 	ret
 ; ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF: the symbol ES's object item of that kind,
 ; from its name, number and address (DX:AX at BX:CX).
@@ -346,7 +347,7 @@ OBJ_PUBLIC_CALLBACK:	mov	es, ax
 	ret
 @@1:	mov	dx, ax
 	mov	ax, word ptr es:[SYM_TOKEN]
-	test	word ptr es:[SYM_NUMBER], 4000h
+	test	word ptr es:[SYM_NUMBER], SYMN_PUBLICDLL
 	jne	@@2
 	jmp	PUBLIC_SYMBOL_ITEM
 @@2:	jmp	PUBLICDLL_SYMBOL_ITEM
@@ -360,7 +361,7 @@ FOR_EACH_REFERENCED:	test	word ptr ds:[OPTION_FLAGS], OPTF_OVERLAY_CODE
 OBJ_REFERENCED_CALLBACK:	mov	es, ax
 	test	byte ptr es:[SYM_KIND], SYMF_PUBLIC+KIND_LABEL_EXTERNAL
 	jne	FOR_EACH_REFERENCED_RET
-	test	word ptr es:[SYM_NUMBER], 2000h
+	test	word ptr es:[SYM_NUMBER], SYMN_REFERENCED
 	jne	REFERENCED_SYMBOL_JUMP
 ; FOR_EACH_REFERENCED_RET: return: a jump island placed after FOR_EACH_REFERENCED, also
 ; OBJ_REFERENCED_CALLBACK's return.
@@ -376,20 +377,20 @@ RESET_DATA_CALLBACK:	mov	es, ax
 	test	al, KIND_LABEL
 	je	@@1
 	ret
-@@1:	and	al, 3Fh
-	cmp	al, 1
+@@1:	and	al, KIND_MASK
+	cmp	al, KIND_TEXT_MACRO
 	je	@@2
-	cmp	al, 2
+	cmp	al, KIND_MACRO
 	je	@@2
-	cmp	al, 3
+	cmp	al, KIND_STRUCTURE
 	je	@@2
-	cmp	al, 0Dh
+	cmp	al, KIND_RECORD
 	je	@@2
-	cmp	al, 7
+	cmp	al, KIND_REGISTER
 	je	@@2
-	cmp	al, 8
+	cmp	al, KIND_EQUATE
 	je	@@2
-	cmp	al, 0Eh
+	cmp	al, KIND_ALIAS
 	je	@@2
 	ret
 @@2:	mov	word ptr es:[SYM_DATA_BLOCK], 0
@@ -402,20 +403,20 @@ END_PASS_DATA_CALLBACK:	mov	es, ax
 	test	al, KIND_LABEL
 	je	@@1
 	ret
-@@1:	and	al, 3Fh
-	cmp	al, 1
+@@1:	and	al, KIND_MASK
+	cmp	al, KIND_TEXT_MACRO
 	je	@@4
-	cmp	al, 2
+	cmp	al, KIND_MACRO
 	je	@@4
-	cmp	al, 0Dh
+	cmp	al, KIND_RECORD
 	je	@@4
-	cmp	al, 3
+	cmp	al, KIND_STRUCTURE
 	je	@@4
-	cmp	al, 7
+	cmp	al, KIND_REGISTER
 	je	@@4
-	cmp	al, 8
+	cmp	al, KIND_EQUATE
 	je	@@2
-	cmp	al, 0Eh
+	cmp	al, KIND_ALIAS
 	je	@@4
 	ret
 @@2:	mov	cx, word ptr es:[SYM_DATA_BLOCK]
@@ -484,7 +485,7 @@ FIND_OR_ADD_SYMBOL:	push	si
 	ret
 ; SYMBOL_POOL_ALLOC: AX = a new 2-paragraph block from the symbol block pool (a new pool of up to
 ; 200h paragraphs from ALLOC_BLOCK when it is empty): a new symbol's block (FIND_OR_ADD_SYMBOL)
-; and the instance blocks of kind 0Fh labels (NEW_RECORD_FIELD); LEX_LOOKUP has the same code
+; and the instance blocks of kind 0Fh labels (DEFINE_PLACE_LABEL); LEX_LOOKUP has the same code
 ; inline.
 SYMBOL_POOL_ALLOC	label	near
 @@2:	cmp	word ptr ds:[SYMBOL_POOL_LEFT], 0
@@ -561,8 +562,9 @@ FIND_KEYWORDS:	and	al, 40h
 	inc	di
 	loop	@@1
 	ret
-; SET_SYMBOL_NUMBER: the symbol ES's number in the object module (the low 13 bits of +8) := BX.
-SET_SYMBOL_NUMBER:	and	word ptr es:[SYM_NUMBER], 0E000h
+; SET_SYMBOL_NUMBER: the symbol ES's number in the object module (SYM_NUMBER's SYMN_INDEX bits) :=
+; BX.
+SET_SYMBOL_NUMBER:	and	word ptr es:[SYM_NUMBER], not SYMN_INDEX
 	or	word ptr es:[SYM_NUMBER], bx
 	ret
 ; SYMBOL_NAME: the name of the symbol ES: ES:DI its characters, CX its length.
@@ -823,7 +825,8 @@ GLOBAL_WAS_USED:	mov	bp, ds
 	test	byte ptr ds:[UNDEF_FLAGS], 80h
 	mov	ds, bp
 	ret
-; IS_FAR_PROC: zero flag when the symbol AX is a far procedure label (kind 29h).
+; IS_FAR_PROC: zero flag when the symbol AX is a far label (KIND_LABEL+TC_FAR); asked of the open
+; procedure (SET_CURRENT_PROC). AX kept, BP used.
 IS_FAR_PROC:	mov	bp, ds
 	mov	ds, ax
 	mov	al, byte ptr ds:[SYM_KIND]
@@ -869,8 +872,9 @@ SEGMENT_PARA_ALIGNED:	mov	al, byte ptr es:[SEG_ATTR]
 	je	@@1
 	cmp	al, SEGA_PARA
 @@1:	ret
-; IS_EXTERNAL_SYMBOL: zero flag clear when the symbol AX is external: kind 9 (EXTRN without a
-; type) or a label or variable of an external or communal kind (20h with 10h); AX kept.
+; IS_EXTERNAL_SYMBOL: zero flag clear when the symbol AX is external: KIND_EXTERNAL (an external
+; value, ABS) or a label of an external or communal kind (KIND_LABEL with KIND_LABEL_EXTERNAL); AX
+; kept, BP used.
 IS_EXTERNAL_SYMBOL:	mov	bp, ds
 	mov	ds, ax
 	mov	al, byte ptr ds:[SYM_KIND]
@@ -881,7 +885,7 @@ IS_EXTERNAL_SYMBOL:	mov	bp, ds
 	mov	ax, ds
 	mov	ds, bp
 	ret
-@@1:	cmp	al, 9
+@@1:	cmp	al, KIND_EXTERNAL
 	je	RETURN_NOT_ZERO_DS
 	xor	al, al
 	mov	ax, ds
@@ -991,9 +995,10 @@ IS_SCOPED_SYMBOL:	mov	bp, ds
 	cmp	word ptr ds:[SYM_SCOPE], 0
 	mov	ds, bp
 	ret
-; SYMBOL_REDEFINABLE: zero flag clear when the symbol AX may be defined again (+7 bit 6, an =
-; equate).
-SYMBOL_REDEFINABLE:	mov	bp, ds
+; IS_RESERVED_WORD: zero flag clear when the symbol AX is a reserved word (SYMF_RESERVED, the mark
+; LOAD_KEYWORDS and FIND_KEYWORDS give a keyword). NAMED_EQU asks it: "name EQU keyword" is a text
+; equate, not an alias. BP is used; AX kept.
+IS_RESERVED_WORD:	mov	bp, ds
 	mov	ds, ax
 	test	byte ptr ds:[SYM_KIND], SYMF_RESERVED
 	mov	ds, bp
@@ -1048,6 +1053,8 @@ IS_RECORD_OR_STRUC:	mov	bp, ds
 @@1:	mov	ax, ds
 	mov	ds, bp
 	ret
+; a routine without a label that nothing reaches: zero flag when the symbol AX is a structure's
+; member (KIND_MEMBER), in the form of the IS_ routines above
 	mov	bp, ds
 	mov	ds, ax
 	mov	al, byte ptr ds:[SYM_KIND]
@@ -1056,7 +1063,8 @@ IS_RECORD_OR_STRUC:	mov	bp, ds
 	mov	ax, ds
 	mov	ds, bp
 	ret
-; IS_MACRO_WITH_BODY: zero flag when the symbol AX is a macro whose data has its body (+6 bit 0).
+; IS_MACRO_WITH_BODY: zero flag when the symbol AX is a macro (KIND_MACRO) whose data block is
+; defined (DATA_FLAGS bit 0: its body is there). AX kept; BP changed, and ES for a macro.
 IS_MACRO_WITH_BODY:	mov	bp, ds
 	mov	ds, ax
 	mov	al, byte ptr ds:[SYM_KIND]
@@ -1689,10 +1697,11 @@ FOR_EACH_RECORD_FIELD:	call	SYMBOL_DATA
 	pop	cx
 	jmp	@@1
 @@2:	ret
-; CHECK_FIELD_NAME_KIND: the symbol ES as the name of a label kept per source place (kind 0Fh,
-; MLABEL_*; not a record field, those are kind 0Ah): undefined goes to CHECK_RESERVED_WORD, kind 0Fh
-; is fine, any other kind is an error (inferred).
-CHECK_FIELD_NAME_KIND	label	near
+; CHECK_PLACE_LABEL_NAME: the symbol ES as the name of a label kept per source place
+; (KIND_PLACE_LABEL, MLABEL_*; NAMED_COLON makes a "name:" label one inside a procedure when a
+; language was given): undefined goes to CHECK_RESERVED_WORD (BH 1), a place label is fine (zero
+; flag set), any other kind goes to ERROR_SYMBOL_KIND. BL is its kind (inferred).
+CHECK_PLACE_LABEL_NAME	label	near
 	mov	bl, byte ptr es:[SYM_KIND]
 	and	bl, KIND_MASK
 	je	@@3
@@ -1702,10 +1711,12 @@ CHECK_FIELD_NAME_KIND	label	near
 @@3:	mov	bh, 1
 	jmp	CHECK_RESERVED_WORD
 @@4:	jmp	ERROR_SYMBOL_KIND
-; NEW_RECORD_FIELD: the label ES kept per source place (kind 0Fh; despite the name, not a record
-; field) defined here: a new instance block (INST_*) for this place, linked in source order
-; (inferred).
-NEW_RECORD_FIELD	label	near
+; DEFINE_PLACE_LABEL: the label ES kept per source place (KIND_PLACE_LABEL) defined here: a new
+; instance block (INST_*: the scope's start, the segment, the location, CS's assumed segment) for
+; this place, linked in source order from MLABEL_FIRST and MLABEL_CURRENT; "Symbol already defined
+; elsewhere" for a second one in the same scope, "CS unreachable from current segment" when
+; CS_ASSUMED_SEGMENT fails (inferred).
+DEFINE_PLACE_LABEL	label	near
 	test	byte ptr es:[SYM_KIND], KIND_MASK
 	jne	@@7
 	or	byte ptr es:[SYM_KIND], KIND_PLACE_LABEL
@@ -2055,7 +2066,8 @@ SET_SYMBOL_LOCATION:	mov	word ptr es:[LABEL_SEGMENT], cx
 	call	CS_ASSUMED_SEGMENT
 	pop	es
 	jne	ERROR_CS_UNREACHABLE
-; SET_SYMBOL_FRAME: the symbol ES's frame fields (+14h, +16h) := AX, BX.
+; SET_SYMBOL_FRAME: a code label ES's CS assumption at its definition: LABEL_CS_SEGMENT := AX,
+; LABEL_CS_FRAME := BX.
 SET_SYMBOL_FRAME:	mov	word ptr es:[LABEL_CS_SEGMENT], ax
 	mov	word ptr es:[LABEL_CS_FRAME], bx
 ; DEFINE_HERE_RET: return: a jump island placed after DEFINE_HERE.

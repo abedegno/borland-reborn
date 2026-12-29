@@ -270,21 +270,23 @@ FATAL_OUT_OF_MEMORY:	mov	dx, MSG_FATAL_OUT_OF_MEMORY
 ; PRINT_AND_FAIL, EXIT_FAILURE: the message DX printed; exit code 2, and the exit.
 PRINT_AND_FAIL:	call	PRINT
 EXIT_FAILURE:	mov	byte ptr ds:[EXIT_CODE], 2
-; EXIT_PROGRAM: give back the vectors TASM took, and exit with the worst error level (EXIT_CODE).
+; EXIT_PROGRAM: the INT 18h vector given back (RESTORE_INT18), and the exit to DOS with the worst
+; error level (EXIT_CODE, DOS_EXIT).
 EXIT_PROGRAM:	call	RESTORE_INT18
 	mov	al, byte ptr ds:[EXIT_CODE]
 	jmp	far ptr DOS_EXIT
 ; ASSEMBLE_FILE_SETS: assemble each file of the command line's option sets in turn (from
 ; [FIRST_OPTION_SET]; a set starts with the word 1, its file entries of four zero-ended names each
-; start at [set+0Eh] and end with a byte FFh). For each file: the file's error and warning counts
-; cleared, the heap set up afresh (FAR_HEAP_INIT) and the start-up code's paragraphs given to it,
-; the source, object, listing and xref names copied out, the module name (the source's base name,
-; 8 characters, no extension) made at MODULE_NAME, the set's flags, passes and symbol length taken,
-; FAR_ASSEMBLE_INIT, the banner unless /t, the set's option texts applied (kind 1, the /d, /j, /p
-; and /w lines, through FAR_ASSEMBLE_LINE; others, /i paths, through FAR_ADD_INCLUDE_PATH),
-; FAR_ASSEMBLE, the errors and the file's summary printed, the totals added to, FAR_ASSEMBLE_DONE,
-; and the object file deleted after an error (DELETE_OBJECT_FILE). A fatal error before the
-; assembly (heap, ASSEMBLE_INIT or an option text) returns carry set and ends the loop.
+; start where its word OPTSET_FILES points and end with a byte FFh). For each file: the file's error
+; and warning counts cleared, the heap set up afresh (FAR_HEAP_INIT) and the start-up code's
+; paragraphs given to it, the source, object, listing and xref names copied out, the module name
+; (the source's base name, 8 characters, no extension) made at MODULE_NAME, the set's flags, passes
+; and symbol length taken, FAR_ASSEMBLE_INIT, the banner unless /t, the set's option texts applied
+; (kind 1, the /d, /j, /p and /w lines, through FAR_ASSEMBLE_LINE; others, /i paths, through
+; FAR_ADD_INCLUDE_PATH), FAR_ASSEMBLE, the errors and the file's summary printed, the totals added
+; to, FAR_ASSEMBLE_DONE, and the object file deleted after an error (DELETE_OBJECT_FILE). A fatal
+; error before the assembly (heap, ASSEMBLE_INIT or an option text) returns carry set and ends the
+; loop.
 ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]
 @@1:	cmp	word ptr es:[di], 1
 	jne	@@3
@@ -309,7 +311,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]
 	mov	word ptr ds:[FILE_WARNING_COUNT], 0
 	mov	word ptr ds:[SOURCE_NAME_PTR], SOURCE_FILE_NAME
 	mov	byte ptr ds:[DELETE_OBJECT_FILE], 0
-	and	word ptr ds:[CONSOLE_FLAGS], -3
+	and	word ptr ds:[CONSOLE_FLAGS], not CONF_FILE_LINE_SHOWN
 	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]
 	mov	cx, word ptr ds:[FREE_MEMORY_PARAS]
 	mov	dx, word ptr es:[di+OPTSET_HEAP]
@@ -747,7 +749,8 @@ NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[EXIT_CODE]
 	jbe	@@1
 	mov	byte ptr ds:[EXIT_CODE], al
 @@1:	ret
-; FATAL_EXIT_MESSAGE: the fatal error FATAL_ERROR_CODE's message (FATAL_MESSAGE_TABLE); exit code 2.
+; FATAL_EXIT_MESSAGE: the message of the fatal error FATAL_ERROR_CODE printed (FATAL_MESSAGE_TABLE;
+; a code of 0Eh or more takes entry 0); the exit code raised to 2; carry set.
 FATAL_EXIT_MESSAGE:	push	ss
 	pop	es
 	mov	al, byte ptr ss:[FATAL_ERROR_CODE]
@@ -763,7 +766,10 @@ FATAL_EXIT_MESSAGE:	push	ss
 	call	NOTE_EXIT_CODE
 	stc
 	ret
-; PRINT_BANNER: the banner (once), then "Assembling file:" with the source and object names.
+; PRINT_BANNER: the banner and copyright, once (CONF_BANNER_SHOWN); then, once for each file
+; (CONF_FILE_LINE_SHOWN) and only while a file is being assembled (SOURCE_NAME_PTR), "Assembling
+; file:" with the source's name, and " to " the object file's name when that is not empty and
+; differs from the source's before the "." (MATCH_PREFIX).
 PRINT_BANNER:	push	ds
 	pop	es
 	test	word ptr ds:[CONSOLE_FLAGS], CONF_BANNER_SHOWN
@@ -895,6 +901,17 @@ HELP_TEXT	db	'Syntax:  TASM [options] source [,object] [,listing] [,xref]', 0Dh,
 	db	'/x            Include false conditionals in listing', 0Dh, 0Ah
 	db	'/z            Display source line with error message', 0Dh, 0Ah
 	db	'/zi,/zd       Debug info: zi=full, zd=line numbers only', 0
+; start: the program's entry (ES the PSP). DS = SS = DGROUP with the stack at STACK_END; the memory
+; from the end of the stack to the PSP's top of memory noted for the heap (FREE_MEMORY_SEGMENT,
+; FREE_MEMORY_PARAS); the command tail zero-ended (COMMAND_TAIL_PTR); with DOS 3 or later the
+; environment's segment and the offset of the program's path after it (PROGRAM_PATH_OFFSET).
+; DOS_INIT must succeed (else MSG_NEED_DOS2 and a return to the PSP's INT 20h). Then the response
+; file stack, the INT 18h and Ctrl-C hooks and the first option set are made ready and the command
+; line is parsed (PARSE_COMMAND_LINE): carry is "invalid command line" and exit code 2
+; (EXIT_FAILURE), no source file the banner and the help (EXIT_PROGRAM); otherwise the option sets
+; are taken off the free memory, the paragraphs of the start-up code (STARTUP_CODE to
+; STARTUP_CODE_END) are noted so that each file's heap gets them, and PRINT_TOTALS assembles the
+; files and exits.
 start:	cld
 	mov	ax, seg DATA_START
 	mov	ds, ax
@@ -1154,7 +1171,9 @@ DEFAULT_EXTENSION:	cmp	byte ptr [di], 0
 @@2:	pop	di
 	pop	si
 @@3:	ret
-; DEFAULT_OPTIONS: TASM.CFG read, the default file names and options set.
+; DEFAULT_OPTIONS: TASM.CFG read (READ_CONFIG), then the file name patterns PARSE_COMMAND_LINE
+; starts a set of files with: the object file's "*" (STAR_NAME, in NAME_BUFFER), the listing's and
+; the cross-reference file's empty (TEXT_BUFFER, NUMBER_BUFFER).
 DEFAULT_OPTIONS:	call	READ_CONFIG
 	mov	si, STAR_NAME
 	mov	di, NAME_BUFFER
@@ -1469,11 +1488,11 @@ ADD_FILE_NAMES:	mov	si, di
 	inc	word ptr ds:[LISTING_FILE_COUNT]
 @@1:	ret
 ; ADD_OPTION_TEXT: the byte AL and the zero-ended string SI inserted in the current option set at
-; [set+0Ch] (OPTION_ROOM): after the texts ADD_OPTION_TEXT added earlier, but ahead of any /i
-; paths from TASM.CFG, which ADD_OPTION_STRING keeps between [set+0Ch] and [set+0Eh]; [set+0Ch]
-; moved past it, and [set+0Eh], where the set's file names start, moved up as much. AL is the
-; text's kind: 1 for a line assembled before the source (/d, /j, /p, /w), 0 for an include path
-; (/i).
+; [set+OPTSET_TEXT_END] (OPTION_ROOM): after the texts ADD_OPTION_TEXT added earlier, but ahead of
+; any /i paths from TASM.CFG, which ADD_OPTION_STRING keeps between [set+OPTSET_TEXT_END] and
+; [set+OPTSET_FILES]; [set+OPTSET_TEXT_END] moved past it, and [set+OPTSET_FILES], where the set's
+; file names start, moved up as much. AL is the text's kind: 1 for a line assembled before the
+; source (/d, /j, /p, /w), 0 for an include path (/i).
 ADD_OPTION_TEXT:	push	es
 	push	si
 	push	ax
@@ -1498,9 +1517,9 @@ ADD_OPTION_TEXT:	push	es
 	add	word ptr es:[si+OPTSET_FILES], cx
 	pop	es
 	ret
-; ADD_OPTION_STRING: the byte AL and the zero-ended string SI inserted in the current option set
-; at [set+0Eh], after its option text (ADD_OPTION_TEXT inserts at [set+0Ch]); used for an /i path
-; read from the configuration file (READING_CONFIG_FILE set).
+; ADD_OPTION_STRING: the byte AL and the zero-ended string SI inserted in the current option set at
+; [set+OPTSET_FILES], after its option text (ADD_OPTION_TEXT inserts at [set+OPTSET_TEXT_END]); used
+; for an /i path read from the configuration file (READING_CONFIG_FILE set).
 ADD_OPTION_STRING	label	near
 	push	es
 	push	si
@@ -2208,10 +2227,10 @@ OPT_I:	jmp	OPT_I_PATH
 ; OPT_J: the option /j: jam in a directive.
 OPT_J:	mov	al, 0
 	jmp	OPT_DJ_TEXT
-; OPT_K: the option /k: /kh# puts the hash table capacity # in the set's word at +0Ah (default
-; 1FFFh; passed in BX to FAR_ASSEMBLE_INIT); /ks# puts # times 40h in the set's word at +8 (passed
-; in DX to FAR_HEAP_INIT, which HEAP_INIT does not use); another letter is "Bad switch", a bad
-; number "Invalid number after".
+; OPT_K: the option /k: /kh# puts the hash table capacity # in the set's OPTSET_HASH (default 1FFFh;
+; passed in BX to FAR_ASSEMBLE_INIT); /ks# puts # times 40h in the set's OPTSET_HEAP (passed in DX
+; to FAR_HEAP_INIT, which HEAP_INIT does not use); another letter is "Bad switch", a bad number
+; "Invalid number after".
 OPT_K:	call	NEXT_ARG_CHAR
 	xor	ah, ah
 	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax

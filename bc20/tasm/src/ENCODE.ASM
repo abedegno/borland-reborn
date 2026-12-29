@@ -4618,7 +4618,7 @@ NOTE_FIXUP:	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	cmp	al, 13h
 	jne	@@3
 @@5:	push	es
-	mov	es, word ptr es:[OPND_STRUC]
+	mov	es, word ptr es:[OPND_FAR_LABEL]
 	call	MARK_REFERENCED
 	pop	es
 	jmp	@@3

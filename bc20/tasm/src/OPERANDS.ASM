@@ -24,11 +24,11 @@ DGROUP	group	DATA,BSS
 	public	SAME_VALUE, STORE_VALUE_INDIRECT, VALUE_SYMBOL, CLEAR_VALUE_SYMBOL, STORE_VALUE, LOAD_VALUE
 	public	REGISTER_INDEX, RESOLVE_REGISTER_OPERAND, CHECK_UNDEFINED_OPERAND, EVAL_TYPE
 	public	OPERAND_MARK_BRACKETED, OPERAND_RESOLVE, RESOLVE_TYPE_ONLY, CONVERT_TO_MEMORY
-	public	MAKE_MEMORY_OPERAND, OPERAND_SMALL, OPERAND_LARGE, OPERAND_MAKE_TYPE, OPERAND_MEMBER_ACCESS
+	public	MAKE_MEMORY_OPERAND, OPERAND_SMALL, OPERAND_LARGE, OPERAND_SHORT, OPERAND_MEMBER_ACCESS
 	public	OPERAND_PTR_MASM, OPERAND_PTR_MEMORY, OPERAND_TYPE_HIGH, OPERAND_TYPE_LOW, TYPE_UNKNOWN
 	public	TYPE_BYTE, TYPE_CODEPTR, TYPE_DATAPTR, TYPE_WORD, TYPE_DWORD, TYPE_QWORD, TYPE_PWORD
 	public	TYPE_TBYTE, TYPE_SHORT, TYPE_PROC, TYPE_NEAR, TYPE_FAR, OPERAND_STRUC_TYPE
-	public	OPERAND_SIZED_TYPE, OPERAND_UNDEFINED_TYPE, OPERAND_DOT_MEMBER, TRIAL_FAIL_OR_COLON
+	public	OPERAND_SIZED_TYPE, OPERAND_UNDEFINED_TYPE, OPERAND_DOT_MEMBER, EXPR_SEGMENT_OVERRIDE
 	public	EVAL_SYMTYPE, EVAL_DOT_TYPE, EXPR_OR, EXPR_XOR, EXPR_AND, EXPR_NOT, EXPR_EQ, EXPR_NE
 	public	EXPR_LT, EXPR_LE, EXPR_GT, EXPR_GE, EXPR_ADD, EXPR_SUB, EXPR_MUL, EXPR_DIV, EXPR_MOD
 	public	EXPR_SHR, EXPR_SHL, NEGATE_OPERAND, HIGH_OPERAND, HIGH_BODY, LOW_OPERAND, LOW_BODY
@@ -399,7 +399,8 @@ NEW_MEMORY_OPERAND:	call	NEW_OPERAND
 	call	OPERAND_AS_POINTER
 	xor	al, al
 	ret
-; NEW_OPERAND_AX_DX: a new operand with the value DX:AX in its fields +0Ah/+0Ch (inferred).
+; NEW_OPERAND_AX_DX: ES = a new operand (NEW_OPERAND) with the value DX:AX (OPND_VALUE,
+; OPND_VALUE_HIGH); BX is changed.
 NEW_OPERAND_AX_DX	label	near
 	mov	bx, ax
 	call	NEW_OPERAND
@@ -569,12 +570,15 @@ REGISTER_INDEX:	sub	ax, word ptr ds:[FIRST_REGISTER_SYMBOL]
 	jae	@@1
 @@3:	clc
 	ret
-; RESOLVE_REGISTER_OPERAND: resolve the operand, then test its register bits (inferred).
+; RESOLVE_REGISTER_OPERAND: RESOLVE_OPERAND, then zero flag clear when the operand ES is a memory
+; reference or uses registers (OPNDF_MEMORY, OPNDF_REGISTER), set when it is a plain value;
+; TRY_EXPRESSION takes only the latter.
 RESOLVE_REGISTER_OPERAND	label	near
 	call	RESOLVE_OPERAND
 	test	byte ptr es:[OPND_FLAGS], OPNDF_REGISTER+OPNDF_MEMORY
 	ret
-; CHECK_UNDEFINED_OPERAND: an operand whose symbol word +6 is set is noted as undefined (inferred).
+; CHECK_UNDEFINED_OPERAND: an operand ES that refers to an undefined symbol (OPND_SYMBOL not 0, a
+; forward reference) goes to NOTE_UNDEFINED; else nothing.
 CHECK_UNDEFINED_OPERAND	label	near
 	cmp	word ptr es:[OPND_SYMBOL], 0
 	jne	@@4
@@ -710,8 +714,9 @@ OPERAND_LARGE:	test	byte ptr es:[OPND_STATE], OPSTF_BRACKETS
 	or	byte ptr es:[OPND_STATE], OPSTF_ADDR32
 	xor	al, al
 	ret
-; OPERAND_MAKE_TYPE: MASM's SHORT operator: the left operand's kind (OPND_SIZE) set to 87h, SHORT.
-OPERAND_MAKE_TYPE:	call	SET_LEFT_OPERAND
+; OPERAND_SHORT: MASM mode's SHORT operator: the operand made final as the left operand
+; (SET_LEFT_OPERAND) and its kind (OPND_SIZE) set to the type SHORT (TC_TYPED+TC_SHORT).
+OPERAND_SHORT:	call	SET_LEFT_OPERAND
 	mov	byte ptr es:[OPND_SIZE], TC_TYPED+TC_SHORT
 	jmp	LEFT_OPERAND_OK
 ; OPERAND_MEMBER_ACCESS: MASM's "term.member", after EXPR_ADD has added the member: when the left
@@ -1004,9 +1009,9 @@ OPERAND_DOT_MEMBER:	mov	word ptr ds:[MIDDLE_OPERAND], ax
 	mov	word ptr es:[OPND_SYMBOL], ax
 	call	NOTE_UNDEFINED
 	jmp	LEFT_OPERAND_OK
-; TRIAL_FAIL_OR_COLON: the "segment:" override operator (Ideal and MASM); in a trial parse, unless
+; EXPR_SEGMENT_OVERRIDE: the "segment:" override operator (Ideal and MASM); in a trial parse, unless
 ; MODEF_NOQUIRKS is set, the trial is given up at once (carry, SP from TRIAL_PARSE_SP).
-TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0
+EXPR_SEGMENT_OVERRIDE:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0
 	je	@@1
 	test	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	jne	@@1
@@ -1101,8 +1106,8 @@ TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0
 	or	byte ptr es:[OPND_FLAGS], al
 	mov	al, byte ptr ds:[OPND_RELOC]
 	mov	byte ptr es:[OPND_RELOC], al
-	mov	ax, word ptr ds:[OPND_STRUC]
-	mov	word ptr es:[OPND_STRUC], ax
+	mov	ax, word ptr ds:[OPND_FAR_LABEL]
+	mov	word ptr es:[OPND_FAR_LABEL], ax
 	mov	ax, word ptr ds:[OPND_FRAME]
 	mov	word ptr es:[OPND_FRAME], ax
 	mov	ax, word ptr ds:[OPND_SEGMENT]
@@ -1347,8 +1352,8 @@ EXPR_ADD:	call	SET_OPERANDS
 	or	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	mov	al, byte ptr ds:[OPND_RELOC]
 	mov	byte ptr es:[OPND_RELOC], al
-	mov	ax, word ptr ds:[OPND_STRUC]
-	mov	word ptr es:[OPND_STRUC], ax
+	mov	ax, word ptr ds:[OPND_FAR_LABEL]
+	mov	word ptr es:[OPND_FAR_LABEL], ax
 	mov	ax, word ptr ds:[OPND_FRAME]
 	mov	word ptr es:[OPND_FRAME], ax
 	mov	ax, word ptr ds:[OPND_SEGMENT]
@@ -1470,8 +1475,8 @@ EXPR_SUB:	call	SET_OPERANDS
 	or	byte ptr es:[OPND_FLAGS], al
 	mov	al, byte ptr ds:[OPND_RELOC]
 	mov	byte ptr es:[OPND_RELOC], al
-	mov	ax, word ptr ds:[OPND_STRUC]
-	mov	word ptr es:[OPND_STRUC], ax
+	mov	ax, word ptr ds:[OPND_FAR_LABEL]
+	mov	word ptr es:[OPND_FAR_LABEL], ax
 	mov	ax, word ptr ds:[OPND_SEGMENT]
 	mov	word ptr es:[OPND_SEGMENT], ax
 	mov	ax, word ptr ds:[OPND_FRAME]
@@ -2112,7 +2117,7 @@ TERM_REGISTER:	mov	ax, bx
 ; is no register here: TERM_KIND_AGAIN then takes the symbol DX by its kind (SYMBOL_KIND): a label
 ; or variable (kind bit 20h) becomes an address operand (size code from OPERAND_TYPE_KIND,
 ; OPND_TYPE its type, OPND_RELOC 3, and for a far one (size 89h) also OPND_RELOC bit 4 with the
-; label in OPND_STRUC; its location, segment and frame from LABEL_LOCATION, and for a code label
+; label in OPND_FAR_LABEL; its location, segment and frame from LABEL_LOCATION, and for a code label
 ; (types 7 to 9) in MASM mode its CS assumption in OPND_ASSUME_SEGMENT and OPND_ASSUME_FRAME with
 ; OPSTF_SEGMENT_PART); any other kind goes to TERM_BY_KIND.
 TERM_WORD_REG:	mov	byte ptr es:[OPND_SIZE], TC_WORD
@@ -2161,7 +2166,7 @@ TERM_KIND_OF_AX:	push	es
 	cmp	al, 89h
 	jne	@@1
 	or	byte ptr es:[OPND_RELOC], 10h
-	mov	word ptr es:[OPND_STRUC], bx
+	mov	word ptr es:[OPND_FAR_LABEL], bx
 @@1:	call	XREF_NOTE_USE
 	push	si
 	push	es
@@ -2441,9 +2446,10 @@ TERM_FIELD_SHIFT:	call	RECORD_FIELD_SHIFT
 	mov	word ptr es:[OPND_VALUE_HIGH], dx
 	xor	al, al
 	ret
-; TERM_DIGIT_NAME: TERM_BY_KIND's handler for kind 0Bh: the operand marked by kind 1 at +4 with the
-; symbol BX
-; kept at +8 (inferred).
+; TERM_DIGIT_NAME: TERM_BY_KIND's handler for a name that begins with a digit (KIND_DIGIT_NAME), a
+; number: the operand ES is marked as a number still in digits (OPNDF_NUMBER_IS_TEXT) and keeps the
+; symbol BX whose name is the digits (OPND_NUMBER_NAME), for RESOLVE_OPERAND to convert; AL 0, zero
+; flag set.
 TERM_DIGIT_NAME:	mov	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	mov	word ptr es:[OPND_NUMBER_NAME], bx
 	xor	al, al
