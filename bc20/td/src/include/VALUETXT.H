@@ -35,7 +35,9 @@ typedef struct {
 #define mayShowList	mayShowAList		/* match: the order of the variables of CLASSES.C (CLASSES.H) */
 #endif
 extern int mayShowList;			/* a name with several meanings may open a list of them */
-#define askedOnce	askedAlready		/* match: the linker's name; see EXPR.H */
+#ifdef TD286
+#define askedOnce	chosenAlready		/* match: the linker's name; see EXPR.H */
+#endif
 extern char askedOnce;			/* that was done */
 
 /* ---- FINDVAR.C: types, entries of lists with values, and choosing among symbols of one name */

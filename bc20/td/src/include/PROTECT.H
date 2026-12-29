@@ -21,7 +21,8 @@ unsigned far pascal selectorFor(unsigned segment);	/* a new selector for the 64 
 unsigned far pascal selectorInProgram(unsigned segment);	/* the same, but it is kept, and found again for the same segment */
 
 /* ---- the block that the part in real mode shares with us. What is not named has not been seen in use. The meanings are inferred
-   from what the debugger does with a field; the part in real mode itself has not been read */
+   from what the debugger does with a field, and for the requests of REALPART.C read in the part in real mode. There the block is
+   in DGROUP, at DS:07C3 */
 typedef struct {
 	int answer;			/* 000h  0 when it went well, or what DOS said */
 	struct regs registers;		/* 002h  those of the program */
@@ -36,7 +37,7 @@ typedef struct {
 	char programName[80];		/* 09Fh  or the command for a shell */
 	char arguments[128];		/* 0EFh */
 	char vectorChanged[VECTORS];	/* 16Fh  memoryInfo's */
-	char fpuType;			/* 1A3h */
+	char fpuType;			/* 1A3h  after a run: 0 no coprocessor, 1 the program's emulator, else _8087 + 1 */
 	int value;			/* 1A4h  what a service gets or gives */
 	int unknown1;
 	unsigned buffer;		/* 1A8h  offset, in the block's segment, of the bytes that a service gets or gives */
@@ -45,7 +46,7 @@ typedef struct {
 	unsigned eventsQueued;		/* 1B0h  how many there are, */
 	mouseEvent events[EVENTS];	/* 1B2h  the events, */
 	mouseEvent far *newestEvent;	/* 202h  and the newest one while it waits, or 0 */
-	char far *dosActive;		/* 206h  DOS's own flag, an address of real mode */
+	char far *dosActiveAt;		/* 206h  DOS's own flag, an address of real mode */
 	char breakHit;			/* 20Ah  set by our handler of Ctrl-Break */
 	char unknown3[4];
 	char emsPresent;		/* 20Fh */
@@ -82,7 +83,7 @@ int far realMouseStateSize(void);
 void far hookRealMouse(void);
 int far realEmsPagesInUse(void);
 void far hookRealKeyboard(void);
-void far * far realHardwareDriver(void);	/* the driver for hardware breakpoints, or 0 */
+void far * far realHardwareHandler(void);	/* the real-mode handler that the driver for hardware breakpoints is to call */
 char far * far realBreakFlag(void);		/* where to say that Ctrl-Break was hit */
 void far * far vectorOfProgram(int number);	/* the handler that the program has for an interrupt */
 void far optionsToRealPart(void);

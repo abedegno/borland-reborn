@@ -1,16 +1,21 @@
 ; td286: seg110
+; td286l: 01F9
+; td286l part: 0000-0D46
+; td286l opts: /ml /dTD286L
 ; AIKERNEL.ASM: the stubs through which a real-mode program asks A.I. Architects' kernel for its services, with the code
 ; that finds a resident kernel or loads the one that is bound to the program's own file. The module is A.I. Architects',
 ; not Borland's. The loaders of Borland C++ 2.0's protected-mode compiler and linker have a later version of it, with
 ; two more requests (../../xloader/src/bccx/M3B.ASM); TKERNEL.EXE's driver has its counterpart
-; (../../tkernel/src/driver/M2.ASM); and the real-mode part in front of TD286.EXE has a version of its own. The labels
-; are those of these two sources where the code is the same, and the names of the requests are TKERNEL's.
+; (../../tkernel/src/driver/M2.ASM). The labels are those of these two sources where the code is the same, and the
+; names of the requests are TKERNEL's.
 ;
-; This copy lies in the protected-mode image, and nothing there uses it (measured: no far call from another segment
-; enters it, and neither of its selectors is in an instruction or a datum outside it). Read, not run: it could not
-; work there, because it is real-mode code. It adds paragraphs to DS (READ_EXE_IMAGE), takes segments from the PSP and
-; from an EXE header, and gives the kernel far addresses for real mode. Inferred: it came in with the library of the
-; kernel's makers that the protected-mode program was linked with.
+; TD286.EXE has the module twice, with the same bytes but for the addresses (proved: this source gives both). TD286L,
+; the real-mode program in front of the protected-mode image, is the one that needs it: paragraph 01F9h there, the
+; lines `td286l:`. The other copy lies in the protected-mode image, segment 110, and nothing there uses it (measured:
+; no far call from another segment enters it, and neither of its selectors is in an instruction or a datum outside
+; it). Read, not run: it could not work there, because it is real-mode code. It adds paragraphs to DS
+; (READ_EXE_IMAGE), takes segments from the PSP and from an EXE header, and gives the kernel far addresses for real
+; mode. Inferred: it came in with the library of the kernel's makers that both programs were linked with.
 ;
 ; Inferred as well: every name, since the program has no symbols; the macros FATAL and KERNEL_STUB, from 14 messages and
 ; 32 stubs that are the same bytes each time; and that the entries with an underscore were meant for C.
@@ -117,8 +122,26 @@ SF_NAME_GET_VALUE	equ	22h
 SF_NAME_ADD_2	equ	23h
 SF_SET_DOS_ENTRIES	equ	0FFFFh	; not in the table: the far routines for DOS's memory functions
 
+; DOS_ALLOC_FAR, DOS_FREE_FAR: INT 21h as a far routine: what SET_DOS_ENTRIES gives the kernel for
+; DOS's functions to allocate and to free memory. The six bytes are a piece of their own in the segment,
+; on a paragraph like the rest: in the protected-mode image the piece lies behind the rest, and in
+; TD286L, the real-mode program in front of the image, before it (measured: the same bytes in the
+; other order, with the filling up to the paragraph between them). Inferred: they were two modules, or
+; two segments of one, and the order is the linker's; here the symbol TD286L chooses it.
+DOS_ENTRIES	macro
+DOS_ALLOC_FAR:	int	21h
+	retf
+DOS_FREE_FAR:	int	21h
+	retf
+	endm
+PIECE_FILLING	equ	10		; bytes from the six of DOS_ENTRIES up to the next paragraph
+
 AIKERNEL_TEXT	segment para public 'CODE'
 	assume	cs:AIKERNEL_TEXT
+ifdef TD286L
+	DOS_ENTRIES
+	db	PIECE_FILLING dup (0)
+endif
 
 
 ; KERNEL_STATE: the kernel stubs' state, the kernel's far entry, and the buffers for finding
@@ -129,6 +152,10 @@ KERNEL_UNLOCATED	db	0FFh	; FFh until a kernel is found, resident or bound to the
 KERNEL_NOT_RESIDENT	db	0FFh	; FFh unless a resident kernel answered (then it is not loaded)
 KERNEL_SEARCH	dw	0FFFFh	; how FIND_KERNEL looks: SEARCH_AIA_OS, SEARCH_DEVICES
 	db	8 dup (0)
+; TD286L reads this one, to free the kernel's memory when it ends and leaves the program behind (freeKernel() in
+; real/TD286L.C): so it has a name for C, too
+	public	_KERNEL_SEG_BOUND
+_KERNEL_SEG_BOUND	label	word
 KERNEL_SEG_BOUND	dw	0	; the bound kernel's load segment (never read here)
 KERNEL_SEG_LOADED	dw	0	; the loaded overlay's segment (never read here)
 	db	4 dup (0)
@@ -1010,13 +1037,9 @@ SHIFT_LEFT_32:	push	cx
 	pop	cx
 	ret
 
-	db	10 dup (0)		; nothing here uses them
-
-; DOS_ALLOC_FAR, DOS_FREE_FAR: INT 21h as a far routine: what SET_DOS_ENTRIES gives the kernel for
-; DOS's functions to allocate and to free memory.
-DOS_ALLOC_FAR:	int	21h
-	retf
-DOS_FREE_FAR:	int	21h
-	retf
+ifndef TD286L
+	db	PIECE_FILLING dup (0)	; up to the paragraph of the next piece
+	DOS_ENTRIES
+endif
 AIKERNEL_TEXT	ends
 	end

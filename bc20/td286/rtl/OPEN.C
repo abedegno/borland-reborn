@@ -7,6 +7,9 @@
 #include <sys\stat.h>
 #include <_asm.h>
 #include <_io.h>
+
+int _fmode = 0x4000;			/* O_TEXT: how files are opened that do not say it */
+unsigned _notUmask = 0xFFFF;		/* what umask() lets through */
 #define SHARING 0x00F0          /* the bits of access for O_DENYALL and so on */
 /* creates a file with DOS attributes: a handle, or -1 */
 static int pascal near createFile(const char *path, int attrib)

@@ -5,6 +5,7 @@
 
    The heap is one run of blocks between __first and __last, grown with __sbrk(). A block's size is a multiple of 8, so bit 0
    of it marks a block in use. Free blocks are in a ring; __rover is the one to look at first.
+   TD286L, the real-mode part of TD286.EXE, has the library's module without these changes.
    Inferred: the source itself, written after the code of the library's module (Turbo C 2.01's MALLOC has the same
    functions in the same order, compiled without -O and -Z); the names of the static functions and of the fields */
 #include <stddef.h>
@@ -19,14 +20,20 @@ typedef struct block {
 #define IN_USE		1
 #define HEADER		4		/* bytes before the memory that malloc() gives */
 #define ROUND		8
-#define WORTH_CUTTING	9		/* bytes more than are wanted, from which on a part is cut off; the library has 40 */
+#ifdef TD286L
+#define WORTH_CUTTING	40		/* bytes more than are wanted, from which on a part is cut off */
+#define LARGEST		0xFFF4		/* bytes that malloc() can be asked for */
+#else
+#define WORTH_CUTTING	9
 #define MARGIN		0x200		/* of the stack, which freeMemory() does not count */
+#endif
 
 extern unsigned __brklvl;		/* where the heap ends now */
 void *__sbrk(long by);
 
 block *__first, *__last, *__rover;
 
+#ifndef TD286L
 /* the bytes that malloc() can still give: what is between the heap and the stack, and the free blocks */
 unsigned far freeMemory(void)
 {
@@ -42,6 +49,7 @@ unsigned far freeMemory(void)
 		} while (p != __rover);
 	return n;
 }
+#endif
 
 /* takes a block out of the ring of free ones */
 void __pull_free_block(block *p)
@@ -86,7 +94,11 @@ static void *moreHeap(unsigned size)
 	p->below = __last;
 	p->size = size + IN_USE;
 	__last = p;
+#ifdef TD286L
+	return (char *)__last + HEADER;
+#else
 	return (char *)p + HEADER;
+#endif
 }
 
 /* the first block */
@@ -103,6 +115,31 @@ static void *newHeap(unsigned size)
 	return (char *)p + HEADER;
 }
 
+#ifdef TD286L
+/* the first free block of the ring that is large enough */
+void *malloc(size_t size)
+{
+	block *p;
+
+	if (size == 0 || size > LARGEST)
+		return NULL;
+	size = (size + HEADER + ROUND - 1) & ~(ROUND - 1);
+	if (__first == NULL)
+		return newHeap(size);
+	if ((p = __rover) != NULL)
+		do {
+			if (p->size >= size + WORTH_CUTTING)
+				return partOf(p, size);
+			if (p->size >= size) {
+				__pull_free_block(p);
+				p->size++;
+				return (char *)p + HEADER;
+			}
+			p = p->nextFree;
+		} while (p != __rover);
+	return moreHeap(size);
+}
+#else
 void *malloc(size_t size)
 {
 	block *best;
@@ -129,3 +166,4 @@ void *malloc(size_t size)
 	}
 	return moreHeap(size);
 }
+#endif

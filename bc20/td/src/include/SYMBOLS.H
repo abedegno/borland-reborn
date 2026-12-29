@@ -20,8 +20,8 @@ extern unsigned char nameCase;	/* CASE_ */
 #define CASE_EXACT	0
 #define CASE_SMALL	1	/* all names are changed to small letters */
 #define CASE_CAPITALS	2	/* or to capitals */
-#ifndef PROFILER				/* FINDNAME.C of Turbo Profiler has a variable parserTypes of its own */
-#define parserTypes	tableOfTypes		/* match: the linker's name; see EXPR.H */
+#ifdef TD286
+#define parserTypes	privateTypes		/* match: the linker's name; see EXPR.H */
 #endif
 extern typeBuffer parserTypes[];	/* types that no symbol table has: the parsers make them, for casts and pointers */
 #define FIRST_OWN_TYPE	32001	/* the number of the first one */
@@ -117,6 +117,11 @@ int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset);
 /* ---- addresses and lines (ADDRLOOK.C) */
 extern unsigned char windowsProgram;	/* symbols have the numbers of segments, not segments */
 extern unsigned *selectors;		/* the segment for each number */
+#ifdef TD286
+#define programPlace spotPlace	/* its name there has to fit another order of the variables */
+#define lineAfter behindNext	/* likewise */
+#define nextLinePlace followingNext	/* likewise */
+#endif
 extern sourcePlace programPlace;	/* where the program stands */
 extern address programAt;		/* the same as an address */
 extern address lineAfter;		/* rangeForLineAddress() leaves here where the line ends ... */

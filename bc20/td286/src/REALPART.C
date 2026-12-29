@@ -4,7 +4,9 @@
    interrupts. The debugger asks that part with INT 3 and the number of a request in AX; arguments and answers are in a block
    of real memory that both can reach (realPart, PROTECT.H). These functions stand where TD.EXE has LOADPROG.C, PROGMEM.C and
    the switch of SWITCH.C.
-   Inferred, from the uses here and from the callers: what each request does; the part in real mode has not been read */
+   Read in the part in real mode (TD286L, the first 57AAh bytes of the file): the table of its request handler and what each
+   entry does, which the list below says. Its block is in its DGROUP, and its handlers are TD.EXE's of HANDLERS.C and
+   SWITCH.C, compiled there once more */
 #include <dos.h>
 #include "PROTECT.H"
 #include "LISTS.H"
@@ -20,22 +22,24 @@
 
 /* requests to the part in real mode */
 #define RP_START		0	/* gives the block's address in CX:BX */
-#define RP_LOAD			1	/* programName, arguments: answer, programPsp */
-#define RP_FREE			2
-#define RP_NEW_PSP		3
-#define RP_RUN			4
-#define RP_HOOK_OVERLAYS	5	/* pointer */
+#define RP_LOAD			1	/* programName, arguments: answer, programPsp. TD.EXE's execProgram() there */
+#define RP_FREE			2	/* its freeProgram() */
+#define RP_NEW_PSP		3	/* its makeProgramPsp() */
+#define RP_RUN			4	/* its resume(); when the program has stopped: stopKind, exitCode, hasFpu */
+#define RP_HOOK_OVERLAYS	5	/* pointer: its plantHookHere() */
 #define RP_SHELL		6	/* programName: answer */
 #define RP_MEMORY		7	/* the four segments, vectorChanged */
-#define RP_MOUSE_SIZE		8	/* value */
-#define RP_MOUSE_HOOK		9
-#define RP_MOUSE_READ		10	/* value bytes at buffer */
-#define RP_MOUSE_WRITE		11
-#define RP_RESIDENT		12
-#define RP_KEYBOARD_HOOK	14
-#define RP_VECTOR		15	/* value: place */
-#define RP_EMS_PAGES		16	/* value */
-#define RP_HARDWARE_DRIVER	17	/* place */
+#define RP_MOUSE_SIZE		8	/* INT 33h, AX = 15h: value is the size of the driver's state, and buffer memory for it */
+#define RP_MOUSE_HOOK		9	/* INT 33h, AX = 14h: the handler there gets the driver's events */
+#define RP_MOUSE_READ		10	/* INT 33h, AX = 16h: the state to buffer */
+#define RP_MOUSE_WRITE		11	/* INT 33h, AX = 17h: the state from buffer */
+#define RP_RESIDENT		12	/* lets the program run and ends the debugger, which stays in memory (DOS's function 31h) */
+#define RP_KEYBOARD_BIOS	13	/* calls the BIOS's INT 16h with the AX that the caller has pushed, and takes that word off
+					   its stack; AX and the flags come back. KEYHOOK.C makes this request, not this file */
+#define RP_KEYBOARD_HOOK	14	/* INT 16h goes to the handler there, for the program and for the debugger */
+#define RP_VECTOR		15	/* value: place, from the program's vectors below 34h, else DOS's */
+#define RP_EMS_PAGES		16	/* value: the pages of all handles (INT 67h, AH = 4Dh) */
+#define RP_HARDWARE_HANDLER	17	/* place: hardwareStopHandler() there, which the driver for hardware breakpoints calls */
 
 #define DOS			0x21
 #define DOS_FREE		0x49
@@ -47,6 +51,7 @@
 #define KEPT			32	/* selectors that selectorInProgram() keeps */
 
 /* match: the compiler puts these in the order of a sum over their names */
+char monitorRuns;			/* TD386 cannot run under this debugger: nothing sets it, so it stays 0 (read) */
 list *segmentsInProgram;		/* real segments, and at the same place in the other list the selector of each */
 realPart far *real;
 list *keptSelectors;
@@ -169,7 +174,7 @@ void far startRealPart(void)
 	request(RP_START);
 	((address *)&real)->offset = _BX;
 	((address *)&real)->segment = selectorFor(_CX);
-	dosActive = MK_FP(selectorFor(FP_SEG(real->dosActive)), FP_OFF(real->dosActive));
+	dosActive = MK_FP(selectorFor(FP_SEG(real->dosActiveAt)), FP_OFF(real->dosActiveAt));
 }
 
 /* the program's registers as they are now */
@@ -284,6 +289,7 @@ void far getMemoryInfo(memoryInfo *to)
 	farMemmove(to->vectorChanged, real->vectorChanged, VECTORS);
 }
 
+/* the coprocessor as the part in real mode found it after the last run: 0 none, 1 the program's emulator, else _8087 + 1 */
 int far realFpuType(void)
 {
 	return real->fpuType;
@@ -327,9 +333,10 @@ void far hookRealKeyboard(void)
 	request(RP_KEYBOARD_HOOK);
 }
 
-void far * far realHardwareDriver(void)
+/* the handler in real mode that the driver for hardware breakpoints is to call */
+void far * far realHardwareHandler(void)
 {
-	request(RP_HARDWARE_DRIVER);
+	request(RP_HARDWARE_HANDLER);
 	return real->place;
 }
 

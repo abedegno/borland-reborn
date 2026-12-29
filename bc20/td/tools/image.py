@@ -210,9 +210,14 @@ class Image:
         starts = [0]
         for k in range(1, len(code)):
             a, z = first[k - 1], first[k]
+            if z == a:                                      # two segments begin in one paragraph: the first one has only one function
+                starts.append(self._one(Seg(0, 0, 0, first[k + 1] - z + 16, 1, z, d[z:first[k + 1] + 16], {}, []), starts[-1])[0])
+                continue
+            small = first[k + 1] == z                       # which may be a single `retf' (EMPTY.C)
             before = Seg(0, 0, 0, z - a + 16, 1, a, d[a:z + 16], {}, [])
             after = Seg(0, 0, 0, first[k + 1] - z + 16, 1, z, d[z:first[k + 1] + 16], {}, [])
-            low = max([self._one(before, o)[0] - (z - a) for o in called[code[k - 1]] if z - a - 0x600 < o < z - a + 16] + [0])
+            low = max([self._one(before, o)[0] - (z - a) for o in called[code[k - 1]] if z - a - 0x600 < o < z - a + 16]
+                      + [self._one(before, o)[0] - (z - a) for o in pointed[code[k - 1]] if z - a <= o < z - a + 16 and d[a + o - 1] == 0xCB] + [0])
             high = min([o for o in called[code[k]] if o >= low] + [15])
             begin = max(low, 0)
             for o in range(max(low, 0), min(high, 15) + 1):
@@ -220,7 +225,7 @@ class Image:
                 if e[2] == 0xCF and re.match(rb'(\x5f)?(\x5e)?(\x8b\xe5)?\x5d[\xc3\xcb]', d[z + o:z + o + 6]): continue     # after an `iret' in C
                 if e[2] in (0xC3, 0xCB, 0xCF) or e[0] in (0xCA, 0xC2) and e[2] == 0:
                     end, near, _ = self._one(after, o)
-                    if (end > o + 1 or o in pointed[code[k]]) and not any(n > after.end for n in near):
+                    if (end > o + 1 or small or o in pointed[code[k]]) and not any(n > after.end for n in near):
                         begin = o
                         break
             else:
@@ -236,6 +241,9 @@ class Image:
         self.segs.append(Seg(len(code) + 1, data, 0, 0x10000, 0, z, d[z:z + 0x10000], {}, []))
         for s in self.segs[1:]:
             self.bypara[s.para].append(s); self.bypara[s.para - 8 if s.flags & 1 else s.para].append(s)
+        for s, t in zip(self.segs[1:], self.segs[2:]):
+            if s.base - s.start == t.base - t.start:        # calls have the second one's selector for both
+                self.bypara[t.para].append(s)
         self.dgroup = self.segs[-1]
         for s in self.codesegs():                   # the selectors in the instructions
             for i in Decoder(16, s.code, ip=s.start):

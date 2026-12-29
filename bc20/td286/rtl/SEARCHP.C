@@ -7,6 +7,9 @@
 #include <_asm.h>
 #include <_process.h>
 
+#ifdef TD286L
+#define s_name s_fileName		/* match: it lies behind s_drive there, and the name decides that */
+#endif
 static char s_ext[MAXEXT + 1];
 static char s_dir[MAXDIR + 1];
 static char s_fullpath[MAXPATH];

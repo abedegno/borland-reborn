@@ -1,5 +1,6 @@
 /* target: seg039 */
 /* tdw: seg030_0000 */
+/* td286: seg098 */
 /* opts: -mm -O -d -Y -Z */
 /* RUN.C: runs the program in all ways that there are, from one instruction to "until something happens", and decides
    what to do when it stops. programStopped() is where SWITCH.C comes to each time: often it only goes on again, because
@@ -42,6 +43,32 @@
 #include "WINSELF.H"
 #endif
 
+#ifdef TD286
+#include "PROTECT.H"
+/* TD286.EXE does not debug programs for Windows, and does not save the coprocessor's state around the program here. The
+   program's vectors are with the part in real mode */
+#define isWindows()		0
+#define mayLeaveWindows()	1
+#define saveFpu()
+#define restoreFpu()
+#define programVector		vectorOfProgram
+#endif
+
+#ifdef TD286
+/* names of this source alone that have to fit another order of the variables there */
+#define tenthsDigits typedDelayText
+#define runToUnfinished unfinishedAgain
+#define scannedMap pointsScannedMap
+#define pointKind kindPoint
+#define jumpBack returnBack
+#define callingAt callingCall
+#define stackAfterCall returnAfter
+#define currentLineBegin firstCurrent
+#define hiddenByte hiddenReplaced
+#define scanStart scanFromStart
+#define delayStartTicks startTimeBegan
+#endif
+
 /* variables that the headers declare */
 struct regs regsOfDebuggee;
 char messageShown;
@@ -50,7 +77,8 @@ char reloadingPart, evaluating;
 unsigned pspNow;
 sourcePlace programPlace;
 char lineFoundAlready, onStopPoint;
-char stoppedAt[STOPPED_AT];
+char stoppedAt[STOPPED_AT - 1];	/* bug (read, not run): stateText() puts a 0 behind the last byte when the state has no text.
+				   In TD286.EXE that byte is reloadingPart; in TD.EXE it is padding */
 int savedStackPointer;
 char codeStops[POINT_BYTES];
 unsigned ourPsp;
@@ -111,7 +139,11 @@ int scannedLength;
 taskState jumpBack;
 unsigned stackAfterCall;			/* when this is SP again, the function has returned */
 char hiddenByte;			/* what INT 3 has replaced at callingAt */
+#ifdef TD286
+unsigned programPsp;		/* PROGMEM.C has it in the other programs */
+#else
 handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* the program's */
+#endif
 char tenthsDigits[4];
 
 /* ---- data */
@@ -180,7 +212,7 @@ static void near clearTrap(void)
 	regsOfDebuggee.flags.trap = 0;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 unsigned far getPsp(void)
 {
 	union REGS r;
@@ -232,11 +264,11 @@ static int near lengthOfCall(int prefixBytes)
 {
 	unsigned char c;
 	address at;
-	unsigned char modeByte;
 
 	at = programCounter;
 	at.offset += prefixBytes;
-	if ((c = readByte(&at)) >= 0xA4 && c <= 0xA7 || c >= 0xAA && c <= 0xAF)		/* string instructions */
+	c = readByte(&at);
+	if (c >= 0xA4 && c <= 0xA7 || c >= 0xAA && c <= 0xAF)		/* string instructions */
 		return 1;
 	if (c >= 0xE0 && c <= 0xE2 && resumeManner != RUN_STEP_SLOWLY)
 		return 2;
@@ -245,6 +277,8 @@ static int near lengthOfCall(int prefixBytes)
 	if (c == I_CALL_FAR)
 		return 5;
 	if (c == I_GROUP) {
+		unsigned char modeByte;
+
 		at.offset++;
 		modeByte = readByte(&at);
 		if ((modeByte & MR_OPERATION) == MR_CALL || (modeByte & MR_OPERATION) == MR_CALL_FAR) {
@@ -285,6 +319,7 @@ int far runsByLines(void)
 	return resumeManner >= RUN_TRACE_LINE && resumeManner <= RUN_CHECK_LINES;
 }
 
+#ifndef TD286
 /* the library functions of Windows are run as a whole */
 static int near stepOverLibrary(void)
 {
@@ -310,6 +345,7 @@ static int near stepOverLibrary(void)
 	}
 	return 0;
 }
+#endif
 
 /* as if the program had stopped: with a new stack */
 static void far stopHere(void)
@@ -330,9 +366,9 @@ static int far waitsForReturn(void)
 static void near goOn(void)
 {
 	if (resumeManner == RUN_STEP || resumeManner == RUN_STEP_SLOWLY && !waitsForReturn()) {
-		int length = lengthToStepOver();
+		int length;
 
-		if (length) {
+		if ((length = lengthToStepOver()) != 0) {
 			address after;
 
 			after = programAt;
@@ -350,8 +386,6 @@ static void near goOn(void)
 		unsigned char c;
 		address at;
 		char isInt, isReturn;
-		address target;
-		unsigned char number;
 
 		isInt = (c = readByte(&programCounter)) == I_INT;
 		isReturn = 0;
@@ -366,6 +400,9 @@ static void near goOn(void)
 				clearHistory(0);
 			clearTrap();
 		} else if (isInt != 0) {
+			address target;
+			unsigned char number;
+
 			target = programCounter;
 			if (isReturn != 0) {		/* which interrupt has this address? */
 				int i;
@@ -441,8 +478,11 @@ static void near goOn(void)
 imitated:
 			programState = PS_STEP;
 			stopHere();
-		} else if (stepOverLibrary())
+		}
+#ifndef TD286
+		else if (stepOverLibrary())
 			;
+#endif
 #ifdef TDW
 		/* a far call to code with more rights: what it changes is not recorded */
 		else if (historyExists != 0 && c == I_CALL_FAR && (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
@@ -529,7 +569,11 @@ static void near breakpointHit(void)
 
 static int near isAtBreakpoint(void)
 {
+#ifdef TD286
+	return breakpointAt(&programAt) || isTemporary(&programAt);
+#else
 	return breakpointAt(&programAt) || isMessageBreak(&programAt) || isTemporary(&programAt);
+#endif
 }
 
 /* ---- the commands */
@@ -593,7 +637,8 @@ void far runToReturn(void)
 	address at;
 
 	calls = callList();
-	if ((caller = secondOf(calls, 2)) != 0) {
+	caller = secondOf(calls, 2);
+	if (caller) {
 		at.segment = caller->at.segment;
 		at.offset = caller->at.offset;
 		typeOfStop = UNTIL_RETURN;
@@ -680,7 +725,8 @@ int far writesToScreen(void)
 	at = programCounter;
 	while (isPrefix(&at))
 		at.offset++;
-	if ((c = readByte(&at)) >= 0x88 && (isScreenSegment(regsOfDebuggee.ds) || isScreenSegment(regsOfDebuggee.es))) {
+	c = readByte(&at);
+	if (c >= 0x88 && (isScreenSegment(regsOfDebuggee.ds) || isScreenSegment(regsOfDebuggee.es))) {
 		c -= 0x88;
 		return writesMemory[c >> 3] & 1 << (c & 7);
 	}
@@ -722,9 +768,11 @@ int far askAnimate(void)
 	int tenths;
 
 	sprintf(tenthsDigits, "%d", animateDelay);
-	if ((text = askLine(&headings[TITLE_ANIMATE], tenthsDigits)) != 0) {
+	text = askLine(&headings[TITLE_ANIMATE], tenthsDigits);
+	if (text) {
 		if ((tenths = numberOf(text)) >= 0) {
-			if ((stepDelay = tenths * 18 / 10) < 0)
+			stepDelay = tenths * 18 / 10;
+			if (stepDelay < 0)
 				stepDelay = 127;
 			animateDelay = tenths;
 			can = canRun(RUN_TRACE);
@@ -748,7 +796,8 @@ int far canStep(void)
 void far traceInto(void)
 {
 	if (mayLeaveWindows()) {
-		if ((resumeManner = stepsInstructions() ? RUN_TRACE : recordAll != 0 ? RUN_TRACE_SLOWLY : RUN_TRACE_LINE) != RUN_TRACE_LINE)
+		resumeManner = stepsInstructions() ? RUN_TRACE : recordAll != 0 ? RUN_TRACE_SLOWLY : RUN_TRACE_LINE;
+		if (resumeManner != RUN_TRACE_LINE)
 			setTrap();
 		go();
 	}
@@ -785,7 +834,6 @@ static int near tryBreakpoint(breakpoint *b)
 {
 	char happened = 0;
 	char stops = 0;
-	address at;
 	int i;
 
 	switch (b->condition) {
@@ -796,6 +844,8 @@ static int near tryBreakpoint(breakpoint *b)
 	case BC_CHANGED:
 		if (b->when.memory.where > BW_MEMORY) {
 			if (b->when.memory.where > BW_REGISTER) {
+				address at;
+
 				scopeAddress(&at, b->when.memory.where - 2);
 				if (scopeOfAddress(&at) != scopeOfAddress(&programAt))
 					break;
@@ -920,13 +970,14 @@ static void near programHasEnded(void)
 	}
 	r.h.ah = DOS_EXIT_CODE;
 	intdos(&r, &r);
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	code = codeAtExit;
 #else
 	code = linkOpen != 0 ? codeAtExit : r.x.ax;
 #endif
 	text = "Terminated, exit code %d";
-	if ((programIsResident = (code & 0xFF00) == EXIT_RESIDENT) != 0) {
+	programIsResident = (code & 0xFF00) == EXIT_RESIDENT;
+	if (programIsResident) {
 		code &= 0xFF;
 		text = "Resident, exit code %d";
 	}
@@ -987,15 +1038,11 @@ void far programStopped(void)
 	address at;
 	breakpoint *which;
 	int isInt3 = 0;				/* the program has come to an INT 3 */
-	int kept;
-	breakpoint *b;
-	char stops;
-	char text[80];
 	int how;
 	int n;
 
 	if (programState == PS_ENDED) {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 		suspendFiles();
 #else
 		if (!allowPspSwitch) {
@@ -1091,7 +1138,7 @@ stepped:
 				}
 			}
 	} else if (programState == PS_BREAKPOINT || programState == PS_GLOBAL) {
-		kept = pointKind;
+		int kept = pointKind;
 		backOverBreakpoint();
 		isInt3 = 1;
 		codeToStubSegment(&programAt);
@@ -1103,6 +1150,9 @@ stepped:
 			else if (resumeManner == RUN_TRACE_LINE)
 				programState = PS_STEP;
 		} else if (n == 0) {
+#ifndef TD286
+			breakpoint *b;
+
 			if ((b = (breakpoint *)messageArrived()) != 0) {
 				if ((int)b < 0) {
 					temporaryBreakpoint()->passCount = wordsKept;
@@ -1113,6 +1163,7 @@ stepped:
 				programState = PS_MESSAGE;
 				goto decided;
 			}
+#endif
 temporary:
 			which = temporaryBreakpoint();
 			which->passCount = 0;
@@ -1140,6 +1191,9 @@ temporary:
 			}
 		}
 		if (n != 0) {
+			breakpoint *b;
+			char stops;
+
 			stops = 0;
 			while ((b = breakpointNumbered(n++)) != 0 && compareAddresses(&b->at, &programAt) == 0)
 				if ((stops = tryBreakpoint(b)) != 0)
@@ -1262,6 +1316,8 @@ runOn:
 		dropMouseEvents();
 	}
 	if (programState != PS_STEP && programState != PS_LINE) {
+		char text[80];
+
 		stateText(text);
 		recordLine(text);
 	}
@@ -1291,7 +1347,6 @@ int far pascal callProgram(address *function, int how, int ownStack)
 {
 	int keptSP = savedStackPointer;
 	int wasShown = programShown;
-	int saveBP;
 	char *stack;
 
 	callRuns = 1;
@@ -1300,7 +1355,7 @@ int far pascal callProgram(address *function, int how, int ownStack)
 		if (ownStack != 0)
 			savedStackPointer = (int)(stack + CALL_STACK);
 		if (!saveFrame(&jumpBack)) {
-			saveBP = how & CALL_SAVE_BP;
+			int saveBP = how & CALL_SAVE_BP;
 			how &= ~CALL_SAVE_BP;
 			stackAfterCall = REG16(esp);
 			callingAt = programCounter = *function;
@@ -1353,7 +1408,7 @@ int far mayRun(void)
 
 /* ---- the 8087 emulator in the program */
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 void far keepEmulatorVectors(void)
 {
 	int n;
@@ -1372,6 +1427,13 @@ void far restoreEmulatorVectors(void)
 }
 #endif
 
+#ifdef TD286
+/* TD286.EXE does not look for an emulator in the program */
+int far emulatorLoaded(void)
+{
+	return 0;
+}
+#else
 #ifdef TDW
 /* with an 8087 WIN87EM.DLL's registers are of no use */
 int far emulatorLoaded(void)
@@ -1399,6 +1461,7 @@ int far emulatorLoaded(void)
 	return 0;
 }
 #endif
+#endif
 
 int far isAtStart(void)
 {
@@ -1410,7 +1473,6 @@ int far isAtStart(void)
 void far pascal overlayEvent(int kind, unsigned segment, unsigned offset)
 {
 	int waits = 0;
-	address at;
 
 	if (kind == OVERLAY_GONE) {
 		if (runsByLines())
@@ -1425,6 +1487,8 @@ void far pascal overlayEvent(int kind, unsigned segment, unsigned offset)
 			}
 			if (waits != 0 || resumeManner == RUN_TRACE || resumeManner == RUN_CHECK || resumeManner == RUN_TRACE_SLOWLY
 			 || resumeManner == RUN_INTO_INTS || resumeManner == RUN_STEP_SLOWLY && temporaryBreakpoint()->passCount == 0) {
+				address at;
+
 				liftTemporary();
 				at.segment = segment;
 				at.offset = offset;
@@ -1469,7 +1533,8 @@ void far stepBack(void)
 
 	if (historyExists != 0) {
 		byInstruction = stepsInstructions();
-		if ((steps = byInstruction ? 1 : distanceToSource()) > 0) {
+		steps = byInstruction ? 1 : distanceToSource();
+		if (steps > 0) {
 			while (steps-- && undoInstruction())
 				;
 			programAt = programCounter;

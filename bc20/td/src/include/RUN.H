@@ -17,6 +17,16 @@ extern char resumeManner;			/* RUN_ */
 #define RUN_CHECK	9		/* freely, but look at the global breakpoints after every instruction */
 #define RUN_TO_SOURCE	10		/* until there is source; keptRunMode goes on then */
 #define RUN_INTO_INTS	11		/* one instruction, and into interrupts, too */
+#ifdef TD286
+#define reloadingPart partStage	/* its name there has to fit another order of the variables */
+#define savedStackPointer inPointer	/* likewise */
+#define keptRunMode oldManner	/* likewise */
+#define typeOfStop temporaryType	/* likewise */
+#define lineFoundAlready donePlaceFound	/* likewise */
+#define evaluating busyEvaluates	/* likewise */
+#define resumeFrom resumeAddress	/* likewise */
+#define onStopPoint overBreakpoint	/* likewise */
+#endif
 extern char keptRunMode;
 extern char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: UNTIL_ */
 #define UNTIL_NONE	0

@@ -1,0 +1,68 @@
+# TD286L, the real-mode program in front of TD286.EXE's protected-mode image: the file's first 57AAh bytes, a header of 800h bytes
+# (at 600h the record `AI` with the places of the driver, the kernel and the image) and 20,394 bytes of program, medium model.
+# A row is the bytes from one paragraph that far addresses name to the next: the segments lie one behind the other without regard
+# to paragraphs, so a row begins with the last bytes of the segment before it. Sizes and relocations are measured; the classes are read.
+# The true borders that the sources have proved: the library's _TEXT is 0000:0000-05B2, Borland's first module begins at 005B:0002,
+# the kernel stubs are 01F9:0000-0D46.
+# Library: Turbo C 2.0's for the medium model, a segment for each module, compiled without -O; a row names the library segments of
+# the protected-mode part that have the same bytes but for far addresses (measured: 27 of its 75, 1,775 bytes).
+# paragraph	place in the file	bytes	relocations	class	what
+0000	00800	1456	11	start	the start-up module and the helpers of the library's _TEXT
+005B	00DB0	4528	106	own	Borland's: main, the request handler of INT 3, loading and freeing the program, its memory and vectors, mouse, EMS; TD.EXE's functions. Turbo C 2.01 -mm -O -Z gives its first two functions (proved)
+0176	01F60	1440	21	own	Borland's: the switch to the program and the handlers of its interrupts (SWITCH.C and HANDLERS.C of TD.EXE), the coprocessor
+01D0	02500	656	2	own	Borland's: the handler of INT 16h with the recording and playing of keys (KEYHOOK.C and parts of KEYLOG.C)
+01F9	02790	3392	5	kernel stubs	A.I. Architects' stubs for the kernel's requests, with the code that finds or loads the kernel
+02CD	034D0	64	0	library	IOERROR
+02D1	03510	96	1	library	EXIT and ATEXIT (that one at 02D4:0005)
+02D7	03570	336	2	library	MALLOC
+02EC	036C0	128	0	library	BRK
+02F4	03740	32	0	library	SETBLOCK
+02F6	03760	400	10	library	OPEN
+030F	038F0	64	0	library	OPENA
+0313	03930	48	1	library	IOCTL; the same bytes as seg136 of the protected-mode part
+0316	03960	48	2	library	CLOSE
+0319	03990	32	1	library	CLOSEA
+031B	039B0	32	1	library	READA; the same bytes as seg143 of the protected-mode part
+031D	039D0	288	4	library	WRITE
+032F	03AF0	80	2	library	WRITEA
+0334	03B40	32	0	library	LSEEK
+0336	03B60	240	1	library	LTOA; the same bytes as seg147 of the protected-mode part
+0345	03C50	32	1	library	UNLINK; the same bytes as seg148 of the protected-mode part
+0347	03C70	64	0	library	STRCAT; the same bytes as seg149 of the protected-mode part
+034B	03CB0	48	0	library	STRCHR; the same bytes as seg150 of the protected-mode part
+034E	03CE0	32	0	library	STRLEN; the same bytes as seg151 of the protected-mode part
+0350	03D00	32	0	library	STRCPY; the same bytes as seg153 of the protected-mode part
+0352	03D20	32	0	library	MEMCPY; the same bytes as seg154 of the protected-mode part
+0354	03D40	64	0	library	MEMSET; the same bytes as seg155 of the protected-mode part
+0358	03D80	96	0	library	MOVMEM; the same bytes as seg156 of the protected-mode part
+035E	03DE0	32	0	library	CHMODA; the same bytes as seg157 of the protected-mode part
+0360	03E00	128	2	library	FFLUSH; the same bytes as seg158 of the protected-mode part
+0368	03E80	32	1	library	PRINTF
+036A	03EA0	496	8	library	PUTC
+0389	04090	1360	2	library	VPRINTER
+03DE	045E0	336	5	library	FREE
+03F3	04730	32	1	library	FREEMEM; the same bytes as seg164 of the protected-mode part
+03F5	04750	32	0	library	ALLOCMEM; the same bytes as seg166 of the protected-mode part
+03F7	04770	128	1	library	ATOL
+03FF	047F0	48	1	library	CHDIR; the same bytes as seg168 of the protected-mode part
+0402	04820	256	5	library	DOSENV; the same bytes as seg170 of the protected-mode part
+0412	04920	64	2	library	FINDFIRS; the same bytes as seg171 of the protected-mode part
+0416	04960	528	5	library	FNSPLIT
+0437	04B70	32	1	library	GETCURDI; the same bytes as seg173 of the protected-mode part
+0439	04B90	96	0	library	GETENV
+043F	04BF0	16	0	library	GETSWIT
+0440	04C00	32	0	library	GETVECT; the same bytes as seg178 of the protected-mode part
+0442	04C20	144	2	library	INTDOS; the same bytes as seg180 of the protected-mode part
+044B	04CB0	32	2	library	KEEP
+044D	04CD0	32	0	library	MOVEDATA
+044F	04CF0	32	0	library	PARSFNM
+0451	04D10	608	5	library	SEARCHP
+0477	04F70	16	0	library	SEGREAD; the same bytes as seg186 of the protected-mode part
+0478	04F80	112	0	library	SETJMP; the same bytes as seg188 of the protected-mode part
+047F	04FF0	48	2	library	STPCPY; the same bytes as seg191 of the protected-mode part
+0482	05020	32	0	library	STRNCPY; the same bytes as seg195 of the protected-mode part
+0484	05040	240	11	library	SYSTEM
+0493	05130	32	1	library	VPRINTF
+0495	05150	32	1	library	BDOS; the same bytes as seg200 of the protected-mode part
+0497	05170	32	0	library	BIOSEQU; the same bytes as seg202 of the protected-mode part
+0499	05190	1562	13	data	DGROUP: the initialised data; the block that the debugger shares is at DS:07C3

@@ -21,8 +21,8 @@
 #include "CONFIG.H"
 
 /* variables that the headers declare */
-#ifndef TD286			/* there the flags are in the block shared with real mode */
 char far *dosActive;
+#ifndef TD286			/* there the flags are in the block shared with real mode */
 char inHook;
 #endif
 

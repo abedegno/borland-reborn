@@ -1,8 +1,12 @@
 ; td286: seg001
 ; td286 part: 0731-0783
+; td286l: 0000
+; td286l part: 044C-049C
+; td286l opts: /ml /dTD286L
 ; SETENVP.ASM: makes the array environ at start-up, a module of the library's segment. It is Turbo C's module for
 ; the medium model (SETENVP.ASM of Turbo C 1.5 is the nearest released source, and the labels are its labels); the
-; one difference from that source is that DI is kept over the second call of malloc().
+; one difference from that source is that DI is kept over the second call of malloc(). TD286L, the real-mode program
+; in front of the protected-mode image, has the module too, without that difference (the lines `td286l:`).
 ; The environment is copied to the heap, and environ points to the copies.
 
 DGROUP	GROUP	_DATA
@@ -38,12 +42,16 @@ __setenvp	PROC	FAR
 
 	; a buffer for the array
 	push	es
+ifndef TD286L				; TD286L, the real-mode program, has the module without this pair, as Turbo C 1.5's source
 	push	di
+endif
 	push	__envSize
 	call	_malloc
 	add	sp, 2
 	mov	bx, ax
+ifndef TD286L
 	pop	di
+endif
 	pop	es
 	mov	_environ, ax
 	or	ax, ax

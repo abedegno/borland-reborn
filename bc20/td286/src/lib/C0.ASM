@@ -14,8 +14,8 @@
 ; Each segment has a selector of its own in this program, also those of DGROUP. The instruction that loads _CRTSEG's
 ; has 0CFFh, one of three selectors for the paragraph where _EMUSEG and _CRTSEG lie; the line `td286 selectors'
 ; gives it to the check, which cannot know which of the three is whose.
-; Not known: whether the module had a stack segment, as Borland's has. The stack pointer is set to the top of
-; DGROUP, and a segment _STACK would leave no bytes in the image; this source has none.
+; The segment _STACK, 80h bytes as in Borland's module, is proved by the header of the program: its SS is a selector
+; for the paragraph behind _BSSEND and its SP 80h. The module itself sets the stack pointer to the top of DGROUP.
 ; Inferred: what the kernel's request asks (a new selector, in AX, for CX:DX bytes: so TKERNEL's source says of its
 ; own function E8h, and that kernel is a relative of this one); the names of the two variables behind __heaptop
 ; and of the console's routine, which are not Borland's.
@@ -39,12 +39,15 @@ _BSS	SEGMENT	WORD PUBLIC 'BSS'
 _BSS	ENDS
 _BSSEND	SEGMENT	BYTE PUBLIC 'BSSEND'
 _BSSEND	ENDS
+_STACK	SEGMENT	PARA STACK 'STACK'
+	DB	80h DUP (?)
+_STACK	ENDS
 
 DGROUP	GROUP	_DATA, _EMUSEG, _CRTSEG, _CVTSEG, _SCNSEG, _BSS, _BSSEND
 	ASSUME	CS:_TEXT, DS:DGROUP
 
 	EXTRN	_main:FAR, __setargv:FAR, __setenvp:FAR, _exit:FAR
-	EXTRN	turboCrt:FAR			; the console's start-up routine
+	EXTRN	__c0crtinit:FAR			; the console's start-up routine
 
 PSPEnv		EQU	2Ch			; the environment's segment in the program segment prefix
 
@@ -166,7 +169,7 @@ HasConsole:
 	pop	ax
 	pop	ds
 	ASSUME	DS:DGROUP
-	call	turboCrt
+	call	__c0crtinit
 
 ; exit(main(argc, argv, environ))
 CallMain:
@@ -348,5 +351,6 @@ _BSS	ENDS
 
 _BSSEND	SEGMENT
 edata@	LABEL	BYTE
+	DW	10h				; what for is not known. Nothing reads it here
 _BSSEND	ENDS
 	END	STARTX

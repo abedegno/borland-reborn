@@ -10,8 +10,9 @@ struct packet {
 	unsigned char length;		/* of data */
 	char data[129];
 };
-/* match: the names on the right are the linker's; see EXPR.H */
-#define send		toSend
+#ifdef TD286
+#define send		toSend		/* match: the linker's name; see EXPR.H */
+#endif
 extern struct packet send, reply;
 extern char linkOpen;
 void far pascal setHandler(void (far *f)(void));
@@ -81,7 +82,9 @@ void far doWithoutWaiting(void);
 extern address programStart;		/* where the program stood when it was loaded */
 extern unsigned char remoteCpu;		/* cpuType of the other machine */
 extern char stoppedBySysreq;		/* Ctrl-Alt-SysReq has stopped the Windows program */
-#define remoteHasFpu	hasFpuThere
+#ifdef TD286
+#define remoteHasFpu	hasFpuThere		/* match: the linker's name; see EXPR.H */
+#endif
 extern char remoteHasFpu;		/* the other machine has an 8087 or an emulator */
 
 void far pascal commandRemote(char command);		/* sends a request without arguments */

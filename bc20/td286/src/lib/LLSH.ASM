@@ -1,7 +1,10 @@
 ; td286: seg001
 ; td286 part: 05A6-05C5
+; td286l: 0000
+; td286l part: 04C3-04E2
 ; LLSH.ASM: LXLSH@: long shift left for the compiler, DX:AX by CL bits. A module of the library's segment, and the
 ; library's own: LLSH of Turbo C 2.01's library has the same bytes.
+; TD286L, the real-mode program in front of the protected-mode image, has the same bytes (the lines `td286l:`).
 
 _TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:_TEXT

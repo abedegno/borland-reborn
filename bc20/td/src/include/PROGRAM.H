@@ -17,6 +17,12 @@ struct regs {
 	struct flags flags;
 	unsigned ip, cs, ds, ss, es, fs, gs;
 };
+#ifdef TD286
+#define regsOfDebuggee registersProgram	/* its name there has to fit another order of the variables */
+#define programPsp itsLoadedPrefix	/* likewise */
+#define stoppedAt atStopped	/* likewise */
+#define ourPsp prefixOwn	/* likewise */
+#endif
 extern struct regs regsOfDebuggee;
 /* the words after the 32-bit registers for lines of assembler. match: Turbo C 2.01, which made TD286.EXE, does not take a
    member there that has the name of a register, or one that another structure has too ("Ambiguous symbol") */

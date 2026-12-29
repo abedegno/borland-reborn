@@ -13,6 +13,9 @@
 
 /* variables that the headers declare */
 window *dialogWindow;
+#ifdef TD286
+char unused;				/* match: a byte that nothing uses; only its place is known */
+#endif
 
 /* what the handler of the dialog needs to know */
 typedef struct {

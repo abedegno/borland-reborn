@@ -671,10 +671,3 @@ int far distanceToSource(void)
 	}
 	return left;
 }
-
-#ifdef TD286
-/* nothing calls it; the name is a guess from its place, the last of the file */
-void far endHistory(void)
-{
-}
-#endif

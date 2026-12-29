@@ -44,7 +44,7 @@ void _c0crtinit(void)
 {
     _AH = 0x0F;
     _VideoInt();
-    _crtinit(_AL);
+    _crtinit(_AX);              /* not _AL: with asm text in the module the compiler would write `push al' */
     _AH = 8;
     _BH = 0;
     _VideoInt();
@@ -79,7 +79,11 @@ void _crtinit(unsigned char newmode)
     _video.windowx2 = _video.screenwidth - 1;
     _video.windowy2 = 24;
 }
-/* a program refers to this to have the module linked in */
+/* a program refers to this to have the module linked in. It puts _c0crtinit() into the word through which the start-up module calls the
+   console's routine, in place of the dummy that is there */
 void _turboCrt(void)
 {
+    asm _CRTSEG SEGMENT WORD COMMON 'DATA'
+    asm DW  OFFSET __c0crtinit
+    asm _CRTSEG ENDS
 }

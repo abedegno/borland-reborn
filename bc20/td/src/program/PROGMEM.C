@@ -52,7 +52,7 @@ void far *currentDta;
 #define BIOS_EGA_END	0x490
 #define BIOS_END_SEGMENT 0x50
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 int symbolsModuleHandle = 0;
 #endif
 char hasSymbolTable = 0;

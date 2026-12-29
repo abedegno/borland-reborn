@@ -4,6 +4,9 @@
 
 /* ---- the services of TD386, the monitor that runs the debugger and the program on a 386 in virtual 8086 mode:
    INT 0FFh with the number in BX. Without it monitorRuns is 0. ../td386/src/TD386.ASM has the list, MON_FUNCTIONS */
+#ifdef TD286
+#define monitorRuns	monitorIsRunning	/* match: for the order of the variables */
+#endif
 extern char monitorRuns;
 #define MONITOR		0xFF
 #define MONITOR_DETECT	4		/* any that does no harm: is there a monitor? */
@@ -62,12 +65,23 @@ void far keyboardHandler(void);
 void far dosHandler(void);
 void far hardwareStopHandler(void);
 extern handler far realDos;			/* INT 21h before dosHandler(). It lies in the code, where the handler finds it without DS */
+#ifdef TD286
+void interrupt (*getvect(int number))();		/* the library's */
+#define vectorOf	getvect
+#else
 void interrupt (far * far vectorOf(int number))();
+#endif
 void far setErrorHandler(void);
 void far breakKeyHandler(void);		/* the program's INT 23h. An interrupt, but written in assembler: it saves nothing */
 void far allowNmi(void);
 extern handler keyboardBefore;
+#ifdef TD286
+#define fpuHandlerAtStart vectorStart	/* its name there has to fit another order of the variables */
+#endif
 extern handler fpuHandlerAtStart;
+#ifdef TD286
+#define dosActive	dosActiveFlag		/* match: for the order of the variables */
+#endif
 extern char far *dosActive;
 extern unsigned char noNmi;
 void interrupt far int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,

@@ -35,11 +35,23 @@ typedef struct {
 } node;
 #define NO_NODE		-1
 #define NODES		48
-/* match: `#define nodeList allEntries' and the like, here and in other headers: the name on the right is the one that the linker sees.
-   The compilers put variables into the order of a hash of their names, each compiler of its own, and no better name fits all */
-#define nodeList	allEntries
+#ifdef TD286
+/* match: the names on the right are those that the linker sees, here and in other headers. Turbo C 2.01 puts the variables of a
+   module in the order of a hash of their names, another one than that of the other programs' compiler */
+#define tokenNumber	parsedConstant
+#define tokenLength	tokenLengthFound
+#define frameAddress	framePlace
+#define unitsFirst	tryUnits
+#define changesForbidden	noChanges
+#define operatorOfToken	operatorCode
+#define localsOfFrame	scopeOfFrame
+#define lineOfEvaluation	visiblePlace
+#define currentKind	typeOfToken
+#define treeSize	sizeOfNodes
+#define nextToken	scanOneToken
+#define tokenIsScope	expectMember
+#endif
 extern node nodeList[NODES];
-#define treeSize	entriesLength
 extern char treeSize;			/* the next free one. evaluateAs() leaves here which node has the result */
 
 /* node.kind: what evaluateNode() does with it */
@@ -127,9 +139,7 @@ extern char treeSize;			/* the next free one. evaluateAs() leaves here which nod
 #define OP_NONE		0xFF
 
 /* ---- the token that nextToken() has read */
-#define nextToken	currentLexer
 extern tokenReader nextToken;	/* of the language */
-#define currentKind	kindOfSymbol
 extern int currentKind;
 #define TK_CHARACTER	0
 #define TK_INTEGER	1
@@ -141,25 +151,18 @@ extern int currentKind;
 #define TK_KEYWORD	7		/* operatorOfToken is its place in the list of keywords of the language */
 #define TK_REGISTER	8		/* operatorOfToken is its place in pseudoRegisters */
 #define TK_END		9
-#define operatorOfToken	symbolParsed
 extern int operatorOfToken;
-#define nameOfToken	textOfSource
 extern char nameOfToken[];		/* a name */
-#define tokenLength	wordCharactersRead
 extern int tokenLength;
 
-#define tokenNumber	scannedConstant
 extern union tokenValues {
 	long n;
 	unsigned long u;
 	unsigned w[5];
 	extended real;			/* with TK_REAL */
 } tokenNumber;
-#define textOfStart	nameLocation
 extern char *textOfStart;
-#define exprText	restText
 extern char *exprText;		/* behind it */
-#define tokenIsScope	classFollows
 extern char tokenIsScope;	/* the next token may be the :: behind a class */
 extern char *activeNode;	/* number of the last operand of the parser that is at work */
 typedef struct {		/* to try something and go back */
@@ -186,15 +189,11 @@ extern char pendingNode;	/* the operand */
 extern char pendingFlags;	/* its NF_ */
 extern address currentObject;	/* the object whose member was named last */
 extern int currentClass;
-#define evalAddress	lookupPoint
 extern address evalAddress;	/* where names are looked up */
 
 extern char everywhere;		/* names are looked for in all scopes */
-#define localsOfFrame	blockForScope
 extern int localsOfFrame;	/* the function whose frame was looked for last */
-#define frameAddress	functionBp
 extern unsigned frameAddress;	/* and its BP, or 0 */
-#define changesForbidden	denyChanging
 extern char changesForbidden;	/* nothing may be assigned and no function called */
 
 #define SET_BYTES	32		/* the room for a value of Pascal: a set, */
@@ -366,9 +365,7 @@ extern char registerPlaces[], *pseudoRegisters[];	/* by number: offsets in regsO
 #define FIRST_LONG_REGISTER	26
 extern int arithmeticOperators[4], logicalOperators[2];	/* for isOneOf() */
 extern char operatorFlags;				/* OF_ of operatorOfToken */
-#define unitsFirst	moduleWins
 extern char unitsFirst;					/* while a name may be a module's (inferred) */
-#define lineOfEvaluation	contextSource
 extern sourcePlace lineOfEvaluation;			/* the line of evalAddress */
 extern char usuallyDecimal;				/* a number without a base letter is decimal, not hexadecimal: EXPRASM.H */
 #ifdef TD286
@@ -413,7 +410,6 @@ int far pascal assignValueText(address *at, int type, char *text, int registerNu
 int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* for the Evaluate dialog: the result as a message */
 extern char resultBuffer[];		/* its text */
-#define commaIsOperator	commasAsOperators
 extern char commaIsOperator;		/* tokens for textToBytes(): a comma only stands between them */
 extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASPARSE.C) */
 extern unsigned char integerFormat;	/* how whole numbers are shown, by default 0, 1 or 2 */

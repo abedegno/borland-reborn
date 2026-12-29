@@ -1,12 +1,14 @@
 /* target: ovr071 */
 /* tprof: ovr137 */
 /* tdw: seg031_12D2 */
+/* td286: seg106 */
 /* opts: -mm -O -d -Y -Z */
 /* EMPTY.C: how the debugger gets at the program, by where that runs: on this machine, on the one that TDREMOTE serves, or under
    TD386. Everything goes through `target'; CMDLINE.C sets it by the options.
 
    The only function here does nothing. In the profiler it stands in the tables for what that program does not need. Nothing in the
    debugger uses it, and TD.EXE's stub has no entry for it, although uncalled public functions do get one: so there it is static.
+   TD286.EXE knows only programs on this machine, too.
    TDW knows only programs on this machine, and the function stands for what Windows does itself */
 #include "TARGET.H"
 #include "RUN.H"
@@ -14,6 +16,9 @@
 #include "LOADPROG.H"
 #include "OVERLAYS.H"
 #include "REMOTE.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 #include "SYMLOAD.H"
 
 /* the library's. DOS.H cannot be read here: with it the compiler makes code of its own for these, which has no address */
@@ -30,7 +35,7 @@ typedef void (far pascal *mover)(void far *to, void far *from, int n);
 typedef int (far pascal *blockMover)(int file, address at, long n);
 #endif
 
-#ifdef TDW
+#if defined TDW
 void far emptyFunction(void);
 #define makeProgramPsp	emptyFunction		/* LoadModule() does it */
 #define plantHookHere	(void (far pascal *)(void far *))emptyFunction	/* Windows' programs have no overlays of this kind */
@@ -55,14 +60,16 @@ targetRoutines localTarget = {
 	makeProgramPsp,
 	execProgram,
 	plantHookHere,
-#ifdef TDW
+#if defined TDW
 	resumeWindows,
+#elif defined TD286
+	resumeInRealMode,
 #else
 	resume,
 #endif
 	readHere,
 	writeHere,
-#ifdef TDW
+#if defined TDW || defined TD286
 	(filler)fillHere,
 	(mover)moveHere,
 	loadHere,
@@ -76,7 +83,7 @@ targetRoutines localTarget = {
 	UNUSED
 };
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 targetRoutines remoteTarget = {
 	inPortByte,
 	outputRemoteByte,

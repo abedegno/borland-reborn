@@ -1,7 +1,11 @@
 """Compile the C library of TD286.EXE with Turbo C 2.01 and compare all of it: segments 130 to 204, their data, and every address.
 
-    ../../.venv/bin/python tools/library.py [-v] [--update] [NAME ...]
-    ../../.venv/bin/python tools/library.py --controls
+    ../../.venv/bin/python tools/library.py [--real] [-v] [--update] [NAME ...]
+    ../../.venv/bin/python tools/library.py [--real] --controls
+
+--real: the library of TD286L, the real-mode program in front of TD286.EXE's image (tools/real286.py). It is an older one, of the same
+compiler; where a source differs for it, it has #ifdef TD286L. Its places are paragraph:offset, its names are in real.tsv, and the words
+that DOS relocates are compared, too.
 
 The library is not one that Borland sold, but its code is what Turbo C 2.01 makes with -mm alone; with -O and -k for CRTINIT. The module's
 own assembler text wants TASM 1.01: a later one turns `call' of a far function in the same module into `push cs' and a near call, which
@@ -10,7 +14,7 @@ recovered from Borland C++ 2.0. The headers of ../rtl/include come before those 
 
 Compared are the code, the initialised data at the place that the code has them, and the addresses: each module's data have one place, a
 name has the same address in all modules, a function is where its module defines it, and the data of two modules do not overlap.
--v shows the differences; --update writes the names that were found into symbols.tsv. --controls makes mistakes that must be found."""
+-v shows the differences; --update writes the names that were found into symbols.tsv (real.tsv). --controls makes mistakes that must be found."""
 import collections, difflib, glob, os, re, shutil, struct, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -23,29 +27,84 @@ from iced_x86 import Decoder, Formatter, FormatterSyntax
 
 OWN, SHARED = os.path.join(R, 'rtl'), os.path.join(R, '..', 'rtl', 'lib')
 FIRST, GROUP = 130, 205                                 # segments: the library's first one, and DGROUP
-# in the order of the program. The linker puts what begins in the same paragraph into one segment: OUTPORTB and RENAME
+# in the order of the program
 MODULES = [n.split('+') for n in '''IOERROR EXIT ATEXIT OPEN OPENA FSEEK IOCTL ISATTY SETVBUF CLOSE CLOSEA XFFLUSH READ READA WRITE WRITEA LSEEK
 LTOA UNLINK STRCAT STRCHR STRLEN STRCMP STRCPY MEMCPY MEMSET MOVMEM CHMODA FFLUSH PRINTF PUTC VPRINTER FREE CREAT FREEMEM ABS ALLOCMEM ATOL
-CHDIR DOSCMD DOSENV FINDFIRS FNSPLIT GETCURDI GETDATE GETDTA GETENV GETFTIME GETVECT INPORT INTDOS LOADPROG MEMCMP OUTPORT OUTPORTB+RENAME
+CHDIR DOSCMD DOSENV FINDFIRS FNSPLIT GETCURDI GETDATE GETDTA GETENV GETFTIME GETVECT INPORT INTDOS LOADPROG MEMCMP OUTPORT RENAME
 SEARCHP SEGREAD SETDTA SETJMP SPAWNL SPRINTF STPCPY STRICMP STRNCAT STRNCMP STRNCPY STRRCHR STRTOK VPRINTF XCLOSE BDOS BDOSPTR BIOSEQU BRK
 CRTINIT'''.split()]
 NAMES = [n for s in MODULES for n in s]
 # the program (RESIDENT.C) has a variable of this name, too, and CREAT sets that one. exit() calls EXIT's own, which stays a dummy
 PROGRAM = {'__exitopen'}
+# a segment that the modules share (COMMON) and C0.ASM defines: CRTINIT's word is the one that counts
+CRTSEG = 0x85A4
+# TD286L's: where in the program each module begins. The next one follows at once, without regard to paragraphs
+REAL = [(n, int(at, 16)) for n, at in (x.split(':') for x in '''IOERROR:2CD6 EXIT:2D11 ATEXIT:2D45 MALLOC:2D74 BRK:2ECE SETBLOCK:2F48 OPEN:2F68 OPENA:30F2 IOCTL:313D CLOSE:3168 CLOSEA:3199 READA:31BF WRITE:31DD WRITEA:32F6
+LSEEK:3340 LTOA:336D UNLINK:345B STRCAT:3475 STRCHR:34B1 STRLEN:34E8 STRCPY:3505 MEMCPY:3529 MEMSET:354A MOVMEM:358B CHMODA:35ED FFLUSH:360C
+PRINTF:368C PUTC:36AB VPRINTER:389C FREE:3DEE FREEMEM:3F3A ALLOCMEM:3F54 ATOL:3F7A CHDIR:3FFB DOSENV:402E FINDFIRS:4123 FNSPLIT:4165 GETCURDI:4371
+GETENV:4390 GETSWIT:43F1 GETVECT:440A INTDOS:442D KEEP:44BC MOVEDATA:44D0 PARSFNM:44F2 SEARCHP:4516 SEGREAD:4772 SETJMP:4787 STPCPY:47F5
+STRNCPY:4820 SYSTEM:484E VPRINTF:493C BDOS:495A BIOSEQU:4970'''.split())]
+REAL_END = 0x498E                                       # two empty bytes before DGROUP
+
+
+class Protected:
+    """what the comparison has to know of the protected-mode part"""
+    names, table, option, program, crtseg = NAMES, 'symbols.tsv', '', PROGRAM, CRTSEG
+
+    def __init__(self):
+        im = image.Image(image.PROGRAMS['td286']); self.im = im; self.group = im.segs[im.index('seg%03d' % GROUP)]
+
+    def places(self, size):
+        """{module: (segment, offset in it, how many bytes it has here)}; SIZE: those of the objects"""
+        code = {}
+        for k, some in enumerate(MODULES):
+            s = self.im.segs[self.im.index('seg%03d' % (FIRST + k))]; at = 0
+            for j, n in enumerate(some):
+                if n not in size:
+                    if len(some) > 1: break
+                    continue
+                left = len(s.code) - at
+                # the last one is followed by the empty bytes before DGROUP
+                here = size[n] if j < len(some) - 1 or k == len(MODULES) - 1 and not any(s.code[at + size[n]:]) and left - size[n] < 16 else left
+                code[n] = s, at, here; at += size[n]
+        return code
+
+    def relocated(self, s, first, last): return None    # Windows' loader has a table for each segment; image.py applied it
+
+
+class RealMode:
+    """the same of TD286L"""
+    names, table, option, program = [n for n, _ in REAL], 'real.tsv', ' -DTD286L', set()
+    crtseg = None                                       # no module of it has that segment
+
+    def __init__(self):
+        import real286
+        self.im = real286.Real(); self.seg = real286.Seg; self.group = self.im.dgroup
+
+    def places(self, size):
+        code = {}
+        for k, (n, at) in enumerate(REAL):
+            end = REAL[k + 1][1] if k + 1 < len(REAL) else REAL_END; para = at >> 4
+            if n in size: code[n] = self.seg(k, para, 0, self.im.image[para * 16:end]), at & 15, end - at
+        return code
+
+    def relocated(self, s, first, last): return self.im.relocations(s, first, last)
 
 
 def source(n):
+    if n == 'MALLOC': return os.path.join(R, 'src', 'MALLOC.C')     # the protected-mode part has its own, which differs little
     own = os.path.join(OWN, n + '.C')
     return own if os.path.exists(own) else glob.glob(os.path.join(SHARED, '*', n + '.C'))[0]
 
 
 def switches(f):
     """of ../rtl's sources those of their line `opts:'; the shared ones have there what Borland C++ 2.0's library needs"""
-    return re.match(r'/\* opts: (.*?) \*/', open(f, encoding='latin1').read())[1] if f.startswith(OWN) else '-mm'
+    own = f.startswith(OWN) and re.match(r'/\* opts: (.*?) \*/', open(f, encoding='latin1').read())
+    return own[1] if own else '-mm'
 
 
-def compile(names, out, changed={}):
-    """{name: the object}; CHANGED: other text for a source"""
+def compile(names, out, changed={}, option=''):
+    """{name: the object}; CHANGED: other text for a source; OPTION: one more for the compiler"""
     shutil.rmtree(out, ignore_errors=True); os.makedirs(os.path.join(out, 'in'))
     def put(n, d):
         f = os.path.join(out, 'in', n); open(f, 'wb').write(d.replace(b'\r', b'').replace(b'\n', b'\r\n')); return ['-f', f + '=' + n]
@@ -56,7 +115,7 @@ def compile(names, out, changed={}):
     for n in names:
         c += put(n + '.C', changed[n].encode('latin1') if n in changed else open(source(n), 'rb').read())
         # NULL: 0 also where a source has it for an int
-        c += ['-c', 'TCC -c %s -DNULL=0 -IC:\\ %s.C > %s.LOG' % (switches(source(n)), n, n), '-O', n + '.OBJ', '-O', n + '.LOG']
+        c += ['-c', 'TCC -c %s -DNULL=0 -IC:\\ %s.C > %s.LOG' % (switches(source(n)) + option, n, n), '-O', n + '.OBJ', '-O', n + '.LOG']
     p = subprocess.run(c, capture_output=True, text=True); made = {}
     for n in names:
         f = os.path.join(out, 'box', n)
@@ -71,22 +130,14 @@ def listing(code, ip):
 
 
 class Comparison:
-    def __init__(self, im, objects):
-        self.im, self.said, self.address, self.where, self.blocks = im, [], {}, {}, []
-        self.group = im.segs[im.index('seg%03d' % GROUP)]; self.data = bytes(self.group.code)
+    def __init__(self, p, objects):
+        self.p, self.address, self.where, self.blocks = p, {}, {}, []
+        self.group = p.group; self.data = bytes(self.group.code)
         self.bad = collections.defaultdict(list); self.names = {}
-        self.code = {}                                  # module: (segment, offset in it, how many bytes it has here)
-        for k, some in enumerate(MODULES):
-            s = im.segs[im.index('seg%03d' % (FIRST + k))]; at = 0
-            for j, n in enumerate(some):
-                o = objects.get(n)
-                if not o:
-                    if len(some) > 1: break
-                    continue
-                size = len(o['data'][self.part(o, 'CODE')]); left = len(s.code) - at
-                # the last one is followed by the empty bytes before DGROUP
-                here = size if j < len(some) - 1 or k == len(MODULES) - 1 and not any(s.code[at + size:]) and left - size < 16 else left
-                self.code[n] = s, at, here; at += size
+        self.code = self.p.places({n: len(o['data'][self.part(o, 'CODE')]) for n, o in objects.items()})
+        for n in self.code:
+            for k, s in enumerate(objects[n]['segs']):
+                if s and s[0] == '_CRTSEG' and s[2]: self.where[n, k] = self.p.crtseg
         for n in self.code: self.compare_code(n, objects[n])
         for n in self.code: self.places(n, objects[n])
         for n in self.code: self.check(n, objects[n])
@@ -141,11 +192,19 @@ class Comparison:
             if kind == 2 and offset is not None: self.address.setdefault(o['ext'][i], (offset, selector, n))
 
     def define(self, n, name, offset, selector):
-        if name in PROGRAM: return
+        if name in self.p.program: return
         self.names[name] = selector, offset
         old = self.address.get(name)
         if old and (old[0] != offset or old[1] not in (None, selector)): self.wrong(old[2], '%s is not at %04X' % (name, old[0]))
         self.address[name] = offset, selector, n
+
+    def relocations(self, n, o, k):
+        """the words of part K that hold a segment are those that DOS relocates"""
+        if o['segs'][k][1].endswith('CODE'): s, begin, size = self.code[n]
+        elif (n, k) in self.where: s, begin, size = self.group, self.where[n, k], o['segs'][k][2]
+        else: return
+        want = self.p.relocated(s, begin, begin + size); got = {begin + f['off'] + (2 if f['loc'] == 3 else 0) for f in o['fixups'] if f['seg'] == k and f['loc'] in (2, 3)}
+        if want is not None and got != want: self.wrong(n, 'relocated words of %s: %s only here, %s only in the program' % (o['segs'][k][0], *(' '.join('%04X' % x for x in sorted(y)) or 'none' for y in (got - want, want - got))))
 
     def check(self, n, o):
         for i, s in enumerate(o['segs']):
@@ -166,6 +225,7 @@ class Comparison:
                 self.wrong(n, '%s + %X (%04X): %02X, and %02X in the program' % (s[0], q, begin + q, got[q], want[q]))
         for k, s in enumerate(o['segs']):
             if not s or not s[2] or s[1] == 'BSS': continue
+            self.relocations(n, o, k)
             for (kind, i), offset, selector in self.values(n, o, k):
                 if kind == 1:
                     if selector not in (None, self.group.para): self.wrong(n, 'DGROUP is %04X' % selector)
@@ -180,27 +240,27 @@ class Comparison:
                 if kind == 2 and chosen is None and selector is not None: self.address[name] = place, selector, n
 
 
-def table(im, c):
-    """the names of symbols.tsv that have another address there"""
+def table(c):
+    """the names of symbols.tsv (real.tsv) that have another address there"""
     wrong, data = 0, c.group.para
-    for l in open(os.path.join(R, 'symbols.tsv'), encoding='latin1'):
+    for l in open(os.path.join(R, c.p.table), encoding='latin1'):
         f = l.split('\t')
         if l[0] != '#' and f[0] in c.address:
             s, o = f[1].split(':'); offset, selector, n = c.address[f[0]]
-            s = data if s == 'DS' else int(s, 16); selector = selector or data
-            if int(o, 16) != offset or s != selector: print('symbols.tsv has %s at %s, and %s is it at %s:%04X' % (f[0], f[1], n, 'DS' if selector == data else '%04X' % selector, offset)); wrong += 1
+            s = data if s == 'DS' else int(s, 16); selector = data if selector is None else selector
+            if int(o, 16) != offset or s != selector: print('%s has %s at %s, and %s is it at %s:%04X' % (c.p.table, f[0], f[1], n, 'DS' if selector == data else '%04X' % selector, offset)); wrong += 1
     return wrong
 
 
 def update(c):
-    p = os.path.join(R, 'symbols.tsv'); L = open(p, encoding='latin1', newline='').read().splitlines(True); have = {l.split('\t')[0] for l in L}
+    p = os.path.join(R, c.p.table); L = open(p, encoding='latin1', newline='').read().splitlines(True); have = {l.split('\t')[0] for l in L}
     head = [l for l in L if l[0] == '#']; rest = [l for l in L if l[0] != '#']
     rest += ['%s\t%s:%04X\tlibrary\n' % (n, 'DS' if s == c.group.para else '%04X' % s, o) for n, (s, o) in c.names.items() if n not in have]
-    open(p, 'w', encoding='latin1', newline='').write(''.join(head + sorted(rest)))
+    open(p, 'w', encoding='latin1', newline='').write(''.join(head + sorted(rest, key=lambda l: l.split('\t')[0].lower())))
 
 
-def run(im, names, out, changed={}, verbose=False, quiet=False):
-    c = Comparison(im, compile(names, out, changed)); size = 0; good = 0
+def run(p, names, out, changed={}, verbose=False, quiet=False):
+    c = Comparison(p, compile(names, out, changed, p.option)); size = 0; good = 0
     for n in names:
         missing = n not in c.code
         if missing or c.bad[n]:
@@ -213,24 +273,29 @@ def run(im, names, out, changed={}, verbose=False, quiet=False):
 MISTAKES = [('unchanged', 'FNSPLIT', '', ''), ('a constant in the code', 'OPEN', '| 0x20', '| 0x10'), ('a call of another function', 'FNSPLIT', 'else strcpy(', 'else strcat('),
             ('a byte of the data', 'VPRINTER', "'E', 'F' }", "'E', 'f' }"), ('another variable', 'FREE', '__last = lower;', '__first = lower;'),
             ('the same function with another variable', 'LOADPROG', 'free(block)', 'free(cmd)')]
+REAL_MISTAKES = MISTAKES[:3] + [('a byte of the data', 'SYSTEM', '"c "', '"C "')] + MISTAKES[4:5] + [
+    ('the same function with another variable', 'SYSTEM', 'free(block)', 'free(cmd)')]
 
 
 def main():
     a = list(arguments); flag = lambda x: x in a and (a.remove(x) or True)
     verbose, renew, controls = flag('-v'), flag('--update'), flag('--controls')
-    im = image.Image(image.PROGRAMS['td286']); out = os.path.join(R, 'build', 'library')
+    real = flag('--real'); p = RealMode() if real else Protected(); out = os.path.join(R, 'build', 'reallib' if real else 'library')
     if controls:
         wrong = 0
-        for what, n, old, new in MISTAKES:
+        for what, n, old, new in REAL_MISTAKES if real else MISTAKES:
             t = open(source(n), encoding='latin1').read(); assert old in t, (n, old)
-            c, equal = run(im, NAMES, out, {n: t.replace(old, new, 1)} if old else {}, quiet=True)
+            c, equal = run(p, p.names, out, {n: t.replace(old, new, 1)} if old else {}, quiet=True)
             right = equal == (what == 'unchanged') and n in c.code; wrong += not right
             print('%-4s %-52s %-9s %s' % ('ok' if right else 'BAD', what, n, 'equal' if equal else 'differs: ' + ' '.join(k for k in c.bad if c.bad[k])))
+        if real:                                        # a word that DOS does not relocate, though the source has a far address there
+            p.im.rel.remove(next(x for x in p.im.rel if x > dict(REAL)['EXIT'])); c, equal = run(p, ['EXIT'], out, quiet=True); wrong += equal
+            print('%-4s %-52s %-9s %s' % ('BAD' if equal else 'ok', 'a relocation less in the program', 'EXIT', ' '.join(c.bad['EXIT'])))
         return wrong > 0
-    if set(a) - set(NAMES): sys.exit('no such module: ' + ' '.join(set(a) - set(NAMES)))
-    c, equal = run(im, a or NAMES, out, verbose=verbose)
+    if set(a) - set(p.names): sys.exit('no such module: ' + ' '.join(set(a) - set(p.names)))
+    c, equal = run(p, a or p.names, out, verbose=verbose)
     if equal and renew: update(c)
-    return table(im, c) > 0 or not equal
+    return table(c) > 0 or not equal
 
 
 if __name__ == '__main__':

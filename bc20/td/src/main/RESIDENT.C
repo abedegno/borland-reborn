@@ -1,6 +1,5 @@
 /* target: seg006 */
-/* td286: seg078_000F */
-/* td286 part: 000F-00CD */
+/* td286: seg078 */
 /* tdw: seg023_02C4 */
 /* opts: -mm -O -d -Y -Z */
 /* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */

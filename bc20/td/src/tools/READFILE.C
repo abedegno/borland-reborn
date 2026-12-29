@@ -18,6 +18,9 @@
 unsigned bufferSize = 512;
 list *openFiles;			/* of readFile */
 char searches;			/* look for the file in the program's directories, too */
+#ifdef TD286
+int unusedSlots;			/* match: two bytes, here or in CURSOR.C, that nothing uses; only their place is known */
+#endif
 
 /* fill the buffer from the place where its next byte belongs. When reading fails, open the file anew and try again */
 static void far loadBuffer(readFile *f)

@@ -11,7 +11,9 @@
 
 /* variables that the headers declare */
 char dragging;
-#ifndef TD286
+#ifdef TD286
+char oldArea[6];			/* match: six bytes that nothing uses; only their place is known */
+#else
 char unusedText[8];			/* nothing uses it */
 #endif
 

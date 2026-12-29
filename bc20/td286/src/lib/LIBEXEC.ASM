@@ -65,9 +65,10 @@ DGROUP	GROUP	_DATA
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 _DATA	ENDS
 
+	EXTRN	__IOERROR:FAR		; pascal; it sets errno and returns -1
+
 _TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:_TEXT, DS:NOTHING
-	EXTRN	__IOERROR:FAR		; pascal; it sets errno and returns -1
 
 stubData	LABEL	Stub
 	DB	SIZE Stub DUP (0)	; match: one block of zeros, not a Stub <>

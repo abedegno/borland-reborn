@@ -1,6 +1,9 @@
 ; td286: seg001
 ; td286 part: 0783-089F
 ; td286 data: _DATA=858A
+; td286l: 0000
+; td286l part: 04FE-05B2
+; td286l opts: /ml /dTD286L
 ; SPAWN.ASM: _spawn(path, command, environment) for the spawn functions: runs a program with DOS's function 4Bh
 ; and gives its exit code, or -1 with errno set. A module of the library's segment. It is Turbo C's module for the
 ; medium model (the code is that of SPAWN in Turbo C 1.5's CM.LIB but for what follows) changed for a program that
@@ -48,13 +51,21 @@ DGROUP	GROUP	_DATA
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	__psp:WORD, __heapSelector:WORD
 	EXTRN	__heapbase:DWORD, __brklvl:DWORD, __heaptop:DWORD
+ifndef TD286L
 SavedSP		DW	?
 SavedSS		DW	?
+endif
 _DATA	ENDS
 
 _TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:_TEXT, DS:DGROUP
 
+ifdef TD286L
+; TD286L, the real-mode program in front of the protected-mode image, has the library's module as it was: the stack
+; pointer is kept here in the code, the environment's segment is made from DS and the offset, and no heap is given back
+SavedSP		DW	?
+SavedSS		DW	?
+else
 ; gives the far heap's memory above the break back to the kernel. All registers are kept
 ReleaseFarHeap	PROC	FAR
 	push	ds
@@ -114,6 +125,7 @@ Double:
 	pop	ds
 	ret
 ReleaseFarHeap	ENDP
+endif
 
 	PUBLIC	__spawn
 __spawn	PROC	FAR
@@ -132,8 +144,16 @@ __spawn	PROC	FAR
 	mov	dx, ds
 	or	ax, ax
 	jz	SameSegment
+ifdef TD286L
+	mov	cl, 4				; the segment in which the environment's offset is 0
+	shr	ax, cl
+	add	ax, dx
+SameSegment:
+	mov	block, ax
+else
 SameSegment:
 	mov	block, dx
+endif
 	mov	si, command
 	mov	blockCommand, si
 	mov	blockCommand + 2, ds
@@ -170,6 +190,19 @@ EndPath:
 	push	bp
 	push	ds
 	lea	bx, block
+ifdef TD286L
+	mov	ds, __psp
+	mov	dx, PSPCmd
+	mov	ax, DOS_EXEC
+	; two words of the stack segment are kept over the call (inferred: DOS spoils them)
+	push	WORD PTR ss:[2Eh]
+	push	WORD PTR ss:[30h]
+	mov	cs:SavedSS, ss
+	mov	cs:SavedSP, sp
+	int	DOS
+	mov	ss, cs:SavedSS
+	mov	sp, cs:SavedSP
+else
 	call	FAR PTR ReleaseFarHeap
 	mov	dx, PSPCmd
 	; two words of the stack segment are kept over the call, as in the library's module (inferred: DOS spoils them)
@@ -186,6 +219,7 @@ EndPath:
 	mov	ds, dx
 	mov	ss, SavedSS
 	mov	sp, SavedSP
+endif
 	pop	WORD PTR ss:[30h]
 	pop	WORD PTR ss:[2Eh]
 	pop	ds

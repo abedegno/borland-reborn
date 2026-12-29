@@ -777,7 +777,6 @@ _handlerMissing	DS:55B8	provisional
 _handleStackCallers	1992:0048	provisional
 _hasCallers	0B09:07A6	provisional
 _hasFarVirtualTable	1A39:002F	provisional
-_hasFpuThere	DS:9497	provisional
 _hashSize	DS:8458	provisional
 _hashTable	DS:8454	provisional
 _hashText	DS:1888	provisional
@@ -1414,6 +1413,7 @@ _reloadProgram	1AD0:002F	provisional
 _reloadTheProgram	1986:002F	provisional
 _rememberInput	1AFC:0039	provisional
 _remoteCpu	DS:9496	provisional
+_remoteHasFpu	DS:9497	provisional
 _remotePort	DS:5F53	provisional
 _remoteSpeed	DS:5F52	provisional
 _remoteStop	1AD7:009D	provisional
@@ -1538,6 +1538,7 @@ _selectOrder	19EF:007A	provisional
 _selectRadioButton	1AFC:0052	provisional
 _selectText	DS:17F1	provisional
 _selfOffset	DS:85E8	provisional
+_send	DS:8E86	provisional
 _sendProgramOverLink	1C13:0000	provisional
 _sendProgramState	1AD7:0070	provisional
 _separators	DS:468F	provisional
@@ -1804,7 +1805,6 @@ _topLeftCorner	DS:52AB	provisional
 _topRightCorner	DS:52AD	provisional
 _toPrinter	DS:13A8	provisional
 _toScreenToo	DS:5222	provisional
-_toSend	DS:8E86	provisional
 _totalsPane	DS:2690	provisional
 _totalTime	DS:449B	provisional
 _trackMemoryBars	19FE:0061	provisional

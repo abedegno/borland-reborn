@@ -1,8 +1,11 @@
 ; td286: seg001
 ; td286 part: 05E4-0600
+; td286l: 0000
+; td286l part: 04E2-04FE
 ; SCOPY.ASM: SCOPY@: copies a structure of CX bytes, for the compiler. Both addresses are on the stack, the
 ; destination pushed first, and it removes them. A module of the library's segment, and the library's own: SCOPY
 ; of Turbo C 2.01's library has the same bytes.
+; TD286L, the real-mode program in front of the protected-mode image, has the same bytes (the lines `td286l:`).
 
 source		EQU	[bp+6]
 dest		EQU	[bp+0Ah]

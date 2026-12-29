@@ -1,5 +1,8 @@
 ; td286: seg001
 ; td286 part: 0627-0731
+; td286l: 0000
+; td286l part: 0352-044C
+; td286l opts: /ml /dTD286L
 ; SETARGS.ASM: makes argc and argv from the command line at start-up, a module of the library's segment (its name
 ; in the library is SETARGV; ../td has a changed one of its own under that name). The strings and the array stay
 ; on the stack, above main's frame. It is Turbo C's module for the medium model (SETARGV.ASM of Turbo C 1.5 is the
@@ -30,6 +33,11 @@ SavedBP		DW	?
 	PUBLIC	__setargv
 __setargv	PROC	FAR
 	; save the caller's context and the return address
+ifdef TD286L				; the real-mode program writes into its code as the library's module does
+	pop	WORD PTR SavedReturn
+	pop	WORD PTR SavedReturn + 2
+	mov	SavedDS, ds
+else
 	push	cs
 	pop	es
 	mov	ax, es
@@ -42,12 +50,17 @@ DataAlias:
 	pop	WORD PTR es:SavedReturn
 	pop	WORD PTR es:SavedReturn + 2
 	mov	es:SavedDS, ds
+endif
 	cld
 
 	; the size of the command line
 	mov	es, __psp
 	mov	si, PSPCmd			; es:si = command line
+ifdef TD286L				; an older form of the module, with the same effect: AX is the size
+	xor	ah, ah
+else
 	xor	ax, ax
+endif
 	lods	BYTE PTR es:[si]
 	inc	ax				; with the carriage return
 	mov	bp, es

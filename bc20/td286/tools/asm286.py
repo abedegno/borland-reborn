@@ -27,13 +27,16 @@ from fixups import fixups, target_name
 from iced_x86 import Decoder, Formatter, FormatterSyntax
 
 OPTIONS = '/ml'
+# real286.py sets these three for the part of the file that runs in real mode: the word of a source's lines, the pattern of a
+# segment's name, and the table of names
+WORD, TARGET, TABLE = 'td286', r'seg\d{3}', 'symbols.tsv'
 ASSEMBLERS = {'1.01': os.path.join(TOP, 'toolchains', 'TASM101', 'BIN', 'TASM.EXE'),
               '2.51': os.path.join(TOP, 'toolchains', 'BC20', 'BIN', 'TASM.EXE')}
 
 
 def directive(path, word, default=None):
     """what a line `; WORD: ...' in the head of a source says"""
-    m = re.search(r'^; %s: *(.*?) *$' % re.escape(word), open(path, encoding='latin1').read(4000), re.M)
+    m = re.search(r'^(?:; |/\* )%s: *(.*?) *(?:\*/)?\r?$' % re.escape(word), open(path, encoding='latin1').read(4000), re.M)
     return m[1] if m else default
 
 
@@ -46,8 +49,8 @@ def assemble(path, out):
     copy = os.path.join(out, 'in', stem + '.ASM')
     open(copy, 'wb').write(open(path, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
     c = ['node', os.path.join(TOP, 'exhume', 'tools', 'dosrun.mjs'), os.path.join(out, 'box'), '-t', '300',
-         '--stage', ASSEMBLERS[directive(path, 'td286 assembler', '1.01')],
-         '-f', '%s=%s.ASM' % (copy, stem), '-c', 'TASM %s %s.ASM > %s.LOG' % (directive(path, 'td286 opts', OPTIONS), stem, stem),
+         '--stage', ASSEMBLERS[directive(path, WORD + ' assembler', '1.01')],
+         '-f', '%s=%s.ASM' % (copy, stem), '-c', 'TASM %s %s.ASM > %s.LOG' % (directive(path, WORD + ' opts', OPTIONS), stem, stem),
          '-O', stem + '.OBJ', '-O', stem + '.LOG']
     r = subprocess.run(c, capture_output=True, text=True)
     log = os.path.join(out, 'box', stem + '.LOG')
@@ -68,7 +71,7 @@ def text(code, ip):
 def known_names():
     """{name: (selector, offset)} of symbols.tsv"""
     out = {}
-    for l in open(os.path.join(R, 'symbols.tsv')).read().splitlines():
+    for l in open(os.path.join(R, TABLE)).read().splitlines():
         if l and l[0] != '#':
             n, a = l.split('\t')[:2]
             out[n] = a
@@ -82,14 +85,14 @@ def pairs(path, word, sign='=~'):
 
 def check(path, im, show_names=False, out=None):
     """0 when every byte of the source's code, and of the data that it says it has, is the program's"""
-    target = directive(path, 'td286')
-    if not target or not re.fullmatch(r'seg\d{3}', target):
+    target = directive(path, WORD)
+    if not target or not re.fullmatch(TARGET, target):
         print('PROBLEM %s has no line `; td286: segNNN`' % path)
         return 1
     seg = im.segs[im.index(target)]
-    part = directive(path, 'td286 part')
+    part = directive(path, WORD + ' part')
     first, last = (int(x, 16) for x in part.split('-')) if part else (seg.start, seg.start + len(seg.code))
-    places, selectors = pairs(path, 'td286 data'), pairs(path, 'td286 selectors', '=')
+    places, selectors = pairs(path, WORD + ' data'), pairs(path, WORD + ' selectors', '=')
     made, said = assemble(path, out or os.path.join(R, 'build', 'asm286', os.path.basename(path)[:-4].upper()))
     problems = [l for l in said.splitlines() if re.search(r'\*\*?(Error|Warning|Fatal)', l)]
     if not made or problems:
@@ -97,11 +100,12 @@ def check(path, im, show_names=False, out=None):
         return 1
     o = fixups(open(made, 'rb').read())
     code = [i for i, s in enumerate(o['segs']) if s and s[2] and s[1].upper().endswith('CODE')]
-    other = [s[0] for i, s in enumerate(o['segs']) if s and s[2] and i not in code and s[0] not in places]
+    other = [s[0] for i, s in enumerate(o['segs']) if s and s[2] and i not in code and s[0] not in places
+             and s[1] != 'STACK']                                  # it is only in the header, which link.py compares
     if len(code) != 1 or other:
         print('PROBLEM %s: one code segment, and data only where a line `td286 data` places it; it has %s' % (path, [o['segs'][i][0] for i in code] + other))
         return 1
-    own, DS, known, bad, taken = code[0], im.dgroup.para, known_names(), 0, {}
+    own, DS, known, bad, taken, sites = code[0], im.dgroup.para, known_names(), 0, {}, set()
     data = {i: bytearray(d) for i, d in o['data'].items()}
     name = lambda i: o['segs'][i][0]
     # where a segment's first byte is: (selector, offset)
@@ -157,6 +161,7 @@ def check(path, im, show_names=False, out=None):
             m, i = f['target']
             selector = selectors[name(i)][0] if m == 0 and name(i) in selectors else t[0]
             struct.pack_into('<H', b, p, (struct.unpack_from('<H', b, p)[0] + selector) & 0xFFFF)
+            if f['seg'] == own: sites.add(first + p)
         elif f['loc'] not in (1, 5):
             print('fixup kind', f['loc']); bad += 1
     for i in [own] + [i for i in data if i != own and o['segs'][i] and len(data[i]) and places.get(name(i), (0, '~'))[1] == '=']:
@@ -177,6 +182,10 @@ def check(path, im, show_names=False, out=None):
                 print('\n'.join(['    - %04X %s' % z for z in x[i1:i2][:12]] + ['    + %04X %s' % z for z in y[j1:j2][:12]]))
         if x == y:                                              # the same instructions: data, or a number in one
             print('   ', ['%04X: %02X, not %02X' % (at[1] + k, want[k], got[k]) for k in range(min(len(want), len(got))) if want[k] != got[k]][:16])
+    if hasattr(im, 'relocations'):                              # a real-mode program: the places that DOS changes when it loads it
+        want = im.relocations(seg, first, last)
+        if want != sites:
+            print('PROBLEM relocations: the program has %s, the source %s' % (sorted('%04X' % x for x in want - sites), sorted('%04X' % x for x in sites - want))); bad += 1
     spot = lambda t: 'DS:%04X' % t[1] if t[0] == DS else '%04X:%04X' % t
     names = {n: spot((start(s)[0], start(s)[1] + off)) for n, (s, off) in o['pubs'].items() if s and start(s)}
     for n, a in sorted(names.items()):
@@ -192,18 +201,18 @@ def check(path, im, show_names=False, out=None):
 
 def code_size(path, im):
     """bytes of code that the source answers for"""
-    part = directive(path, 'td286 part')
+    part = directive(path, WORD + ' part')
     if part:
         return int(part.split('-')[1], 16) - int(part.split('-')[0], 16)
-    return len(im.segs[im.index(directive(path, 'td286'))].code)
+    return len(im.segs[im.index(directive(path, WORD))].code)
 
 
 def cover(paths, im):
     """says, for each segment that the sources name, how much of it their parts cover; 1 when two parts overlap"""
     parts, bad = {}, 0
     for p in paths:
-        seg = im.segs[im.index(directive(p, 'td286'))]
-        part = directive(p, 'td286 part')
+        seg = im.segs[im.index(directive(p, WORD))]
+        part = directive(p, WORD + ' part')
         first, last = (int(x, 16) for x in part.split('-')) if part else (seg.start, seg.start + len(seg.code))
         parts.setdefault(seg.index, []).append((first, last, os.path.basename(p)))
     for k, some in sorted(parts.items()):

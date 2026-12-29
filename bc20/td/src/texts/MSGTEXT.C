@@ -57,7 +57,7 @@ char TEXT_FAR pickWindowTitle[] = "Pick a window";
 char TEXT_FAR enterConfigurationName[] = "Enter name of configuration file";
 char TEXT_FAR pickMethodName[] = "Pick a method name";
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 /* two more messages, for Windows programs; Turbo Debugger for Windows lacks the first */
 #ifndef TDW
 char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
@@ -99,9 +99,9 @@ message TEXT_FAR messages[] = {
 	/* 30 */ { badConfigurationName, 32 },
 	/* 31 */ { symbolTableNotFound, 573 },
 	/* 32 */ { valueMustBeBetween, 0 }
-#ifdef TDW				/* its help has the number that the missing message has in the others */
+#if defined(TDW)			/* its help has the number that the missing message has in the others */
 	, /* 33 */ { sysreqInterrupt, 52 }
-#elif !defined(PROFILER)
+#elif !defined(PROFILER) && !defined(TD286)
 	, /* 33 */ { notAWindowsProgram, 52 }
 	, /* 34 */ { sysreqInterrupt, 53 }
 #endif

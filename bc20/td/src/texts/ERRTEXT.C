@@ -95,9 +95,11 @@ char TEXT_FAR cannotGoResidentYet[] = "Can't go resident until user program term
 char TEXT_FAR notWhenDebuggerResident[] = "Can't do this when Turbo Debugger is resident";
 char TEXT_FAR notWhenProgramResident[] = "Can't do this when user program is resident";
 #endif
+#ifndef TD286				/* it does not know the programs of Windows */
 char TEXT_FAR invalidWindowHandle[] = "Invalid window handle";
 char TEXT_FAR dllAlreadyInList[] = "DLL already in list";
 char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
+#endif
 
 /* titles */
 char TEXT_FAR enterSearchInstruction[] = "Enter search instruction or bytes";
@@ -132,7 +134,9 @@ char TEXT_FAR enterInspectRange[] = "Enter inspect start index, range";
 char TEXT_FAR enterMemoryAddress[] = "Enter memory address";
 char TEXT_FAR enterRelocationSegment[] = "Enter new relocation segment value";
 char TEXT_FAR enterSymbolTableName[] = "Enter symbol table name";
+#ifndef TD286
 char TEXT_FAR enterDllName[] = "Enter DLL name to debug startup code";
+#endif
 
 message TEXT_FAR errors[] = {
 	/*  0 */ { invalidOperandS, 318 },
@@ -228,10 +232,13 @@ message TEXT_FAR errors[] = {
 #else
 	/* 86 */ { cannotGoResidentYet, 568 },
 	/* 87 */ { notWhenDebuggerResident, 567 },
-	/* 88 */ { notWhenProgramResident, 574 },
+	/* 88 */ { notWhenProgramResident, 574 }
+#ifndef TD286
+	,
 	/* 89 */ { invalidWindowHandle, 625 },
 	/* 90 */ { dllAlreadyInList, 633 },
 	/* 91 */ { dllNotLoaded, 641 }
+#endif
 #endif
 };
 
@@ -278,6 +285,8 @@ message TEXT_FAR headings[] = {
 	/* 39 */ { enterMemoryAddress, 505 },
 	/* 40 */ { pickSymbolName, 565 },
 	/* 41 */ { enterRelocationSegment, 571 },
-	/* 42 */ { enterSymbolTableName, 572 },
-	/* 43 */ { enterDllName, 632 }
+	/* 42 */ { enterSymbolTableName, 572 }
+#ifndef TD286
+	, /* 43 */ { enterDllName, 632 }
+#endif
 };

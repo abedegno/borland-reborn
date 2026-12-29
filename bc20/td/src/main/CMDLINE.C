@@ -233,7 +233,7 @@ void far runDebugger(int argc, char **argv)
 	initScreen();
 	configurationRead = loadInitialSetup(ownColours());
 #ifdef TD286
-	openHardwareDebugger((unsigned long)realHardwareDriver());
+	openHardwareDebugger((unsigned long)realHardwareHandler());
 #endif
 #if !defined(TDW) && !defined(TD286)
 	dropNumberedCalls();

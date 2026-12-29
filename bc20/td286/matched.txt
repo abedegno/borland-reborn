@@ -63,6 +63,7 @@ own/lib/SETENVP.ASM
 own/lib/SPAWN.ASM
 own/lib/SPUSH.ASM
 src/program/BITFIELD.C
+src/program/EMPTY.C
 src/program/MEMBLOCK.C
 src/program/NOPROG.C
 src/program/OPENPROG.C
@@ -77,6 +78,7 @@ src/run/HWBREAK.C
 src/run/KEYHOOK.C
 src/run/KEYLOG.C
 src/run/LINESCAN.ASM
+src/run/RUN.C
 src/run/STEPDONE.C
 src/run/SWITCH.C
 src/screen/ADAPTER.C

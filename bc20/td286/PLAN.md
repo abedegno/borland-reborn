@@ -27,8 +27,28 @@ All texts are in it: the far segments that TD.EXE has for messages are not there
 | | |
 |---|---|
 | Compiler | **Turbo C 2.01, `-mm -O -Z`, without the keyword `register`** (proved). Which of the 2.0 releases is not known: we have only 2.01 |
-| Library | seg130 to seg204, a segment for each module (OUTPORTB and RENAME share one), 9,042 bytes in 76 modules. **All of it is equal**, code, data and addresses: [tools/library.py](tools/library.py). The compiler is Turbo C 2.01's with `-mm` alone (CRTINIT: `-mm -O -k`); the modules with assembler text need TASM 1.01 (proved with INTDOS, where TASM 2 gives other bytes). The sources are in rtl/ where Borland C++ 2.0's of `../rtl/lib` are not equal without a change |
-| Assembler, linker | not known, not tried |
+| Library | seg130 to seg204, a segment for each module, 9,042 bytes in 75 modules, and three with data alone. **All of it is equal**, code, data and addresses: [tools/library.py](tools/library.py). The compiler is Turbo C 2.01's with `-mm` alone (CRTINIT: `-mm -O -k`); the modules with assembler text need TASM 1.01 (proved with INTDOS, where TASM 2 gives other bytes). The sources are in rtl/ where Borland C++ 2.0's of `../rtl/lib` are not equal without a change |
+| Library of TD286L | paragraphs 02CD to 0497, 7,352 bytes in 54 modules. **All of it is equal**, with the relocations: `tools/library.py --real`. The same compiler and assembler; the library is another: MALLOC, BRK, PUTC, VPRINTER and SEARCHP differ (`#ifdef TD286L` in the sources), and SETBLOCK and SYSTEM are only in this one |
+| Assembler | TASM 1.01 gives the bytes of all assembler sources |
+| Linker | TLINK 3.0 or later (measured): the TLINK of Turbo C 1.5 and 2.01 puts HINTTEXT's segment elsewhere. The link uses Turbo C++ 1.00's |
+| Image | a tool of A.I. Architects', which we do not have. [tools/link.py](tools/link.py) does its work, below |
+
+### From the DOS program to the image (proved: all 384,144 bytes are equal)
+
+TLINK makes an ordinary DOS program with a detailed map. From these two:
+
+- The descriptors: two for the PSP, two for each segment with code (data, then code), two for the stack, one for each segment of DGROUP. Empty segments
+  have none. A base is the paragraph where the segment begins, and 100h more for the PSP.
+- Each segment value that DOS would relocate becomes a selector. Where several segments begin in one paragraph it is the last one's: so calls
+  of EMSERROR's function have RESIDENT's selector.
+- DGROUP gets all its 64 KB.
+- The header has the places of table and image and the first registers. SP is 80h, the size of C0's `_STACK`, although C0 sets SP itself.
+
+The order of the modules in TLINK's list follows from the code, and for sources without code from their data: ERRTEXT and MSGTEXT stood behind LINESCAN,
+TEXTS behind SERIAL. The start-up segment's helpers came from the library, all but C0: SPAWN's data lie behind SEARCHP's.
+
+Some places in the data are not explained, and the sources say so: six bytes in DRAG.C, one in ASKTEXT.C and two in READFILE.C that nothing uses.
+So are two bytes in front of `_atexitcnt` and the word 10h in `_BSSEND`.
 
 Whole segments that are equal with TD's sources unchanged, every address checked:
 
@@ -66,11 +86,11 @@ segments 219 functions are found only with `-Z` and none only without. A source 
 | After W4 | 1 more, 13,262 bytes |
 | After H2 | 10 more, 4,965 bytes |
 | After D4 | 34 files, 61,900 bytes |
-| After the packages marked done below | 139 files, 299,688 bytes |
+| After all packages | 141 files, 306,117 bytes |
 | Single functions of the unchanged sources, equal but for addresses | 652 of 1,514; 38,555 bytes |
 
 [map/segments.tsv](map/segments.tsv) has every segment with the TD sources whose functions it has. Of the 129 segments before the library
-all but five have a counterpart, and two (seg077, seg106) are empty. Files that did not compile unchanged: 26, of which 16 for one reason, the
+all but five have a counterpart. Two are tiny and share a paragraph with the next one: seg077 (EMSERROR) and seg106 (EMPTY.C's function, one `retf`). Files that did not compile unchanged: 26, of which 16 for one reason, the
 hint text's `_loadds`.
 
 ## Kinds of difference
@@ -116,7 +136,7 @@ the same segment shared by two packages.
 | | What | Segments | Bytes |
 |---|---|---|---|
 | H1, done | Messages and hint texts as near texts: TD.H, MESSAGES.H, TEXTS.H, HINTTEXT.H, ERRTEXT.C, MSGTEXT.C; first users | seg089, seg102, seg103, seg100, seg003, seg028 | 10,897 |
-| H2, done | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077 (empty), seg106 (empty) | 4,764 |
+| H2, done | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077, seg106 | 4,764 |
 | H3, done | UNDOCLOS with ICONS, small windows tools | seg010, seg009, seg011, seg017, seg018, seg027, seg065 | 6,323 |
 | W1, done | WINDOWS with WINFRAME | seg016 | 12,357 |
 | W2, done | Lists and prompts | seg074, seg046, seg024, seg029 | 8,429 |
@@ -144,13 +164,13 @@ the same segment shared by two packages.
 | D2, done | Inspector | seg064, seg052 | 7,584 |
 | D3, done | Module and stack windows | seg061, seg062, seg116 | 9,507 |
 | D4, done | Breakpoints | seg056, seg057, seg080, seg050 | 8,015 |
-| R1 | Running a program | seg098; seg105 done | 8,962 |
+| R1, done | Running a program | seg098, seg105 | 8,962 |
 | R2, done | Loading, start, configuration | seg099, seg030, seg026, seg053, seg049 | 8,261 |
 | R3, done | Remote link, history, key log | seg048, seg069, seg085, seg007, seg025, seg037, seg088 | 9,503 |
 | K1, done | Own code: the kernel's stub (seg110), services of the part in real mode, switch to the program | seg110, seg118, seg117, seg012, seg001 | 9,427 |
 | L1, done | Long double library, conversions | seg119, seg120, seg121, seg122, seg123, seg124, seg125, seg129 | 3,712 |
 
-The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and the link.
+The packages have 297,641 bytes. The library (seg130 to seg204), DGROUP and the link came after them, and are done.
 
 ### Facts from the packages
 
@@ -183,6 +203,7 @@ The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and
 | names.py | the place of a name in the uninitialised data, for both compilers |
 | who.py, piece.py | which instructions name an address; a piece of a segment as instructions |
 | TIPS.txt | the traps that all packages share |
+| [tools/link.py](tools/link.py) | builds the debugger and compares it; a wrong address and a changed byte are its controls |
 
 check.py does not compile for this program; tools/check286.py does.
 

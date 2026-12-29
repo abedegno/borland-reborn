@@ -118,9 +118,15 @@ int pascal __vprinter(putnfunc putn, void *dest, const char *format, void *args)
 	char room;			/* and left in buffer */
 	char buffer[BUFFER];
 	int size;			/* of a floating point number in args */
+#ifdef TD286L
+	int failed;			/* putn() has told of an error */
+#endif
 
 	total = 0;
 	room = BUFFER;
+#ifdef TD286L
+	failed = 0;
+#endif
 	asm	jmp	short begin
 
 /* cx = the length of the string at es:di */
@@ -152,7 +158,12 @@ int pascal __vprinter(putnfunc putn, void *dest, const char *format, void *args)
 	asm	push	es
 	asm	lea	ax, buffer
 	asm	sub	di, ax
+#ifdef TD286L
+	if ((*putn)(buffer, _DI, dest) == 0)
+		failed = 1;
+#else
 	(*putn)(buffer, _DI, dest);
+#endif
 	room = BUFFER;
 	asm	add	total, di
 	asm	lea	di, buffer
@@ -534,6 +545,12 @@ numeric:					/* es:di: the number's text */
 		asm	jle	putSign
 addZeros:					/* dx: how many digits there should be */
 		asm	call	Length
+#ifdef TD286L
+		asm	cmp	byte ptr es:[di], '-'
+		asm	jne	noMinus
+		asm	dec	cx			/* only the digits count */
+noMinus:
+#endif
 		asm	sub	dx, cx
 		asm	jle	putSign
 		asm	mov	zeros, dx
@@ -684,5 +701,12 @@ atEnd:
 	asm	call	Flush
 flushed:
 	asm	pop	es
+#ifdef TD286L
+	if (failed)
+		return EOF;
+	else
+		return total;
+#else
 	return total;
+#endif
 }
