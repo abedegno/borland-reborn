@@ -230,7 +230,7 @@ void far pascal setAreaOptions(char which, register address *at, char option, ch
 	}
 }
 
-/* adds the area that begins at AT: at its place, or at the end while areasUnordered. KIND NAME_ANY or NAME 0: findNameOf()
+/* adds the area that begins at AT: at its place, or at the end while areasUnordered. KIND NAME_ANY or NAME 0: nameOrLineFor()
    finds what it is. MODULE 0: it is looked up. For NAME_LINE, NAME is the line */
 static void near pascal insertArea(register address *at, int returns, int module, int kind, int name, int file)
 {
@@ -248,7 +248,7 @@ static void near pascal insertArea(register address *at, int returns, int module
 	setmem(&new, sizeof(area), 0);
 	new.at = *at;
 	if (kind == NAME_ANY || name == 0)
-		new.kind = findNameOf(at, &new.name, &new.file, kind);
+		new.kind = nameOrLineFor(at, &new.name, &new.file, kind);
 	else {
 		new.kind = kind;
 		new.name = name;
@@ -434,7 +434,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 			int name;
 			segmentRecord far *segment;
 
-			segment = segmentRecordAt(module);		/* each unit has one segment */
+			segment = codeSegmentNumber(module);		/* each unit has one segment */
 			where.segment = segment->segment;
 			first = number = segment->scopes;
 			if (first) {
@@ -605,7 +605,7 @@ int far pascal routineLines(register address *at, int add)
 		do {
 			do {
 				where.line++;
-				if (!codeOfLine(at, &where))
+				if (!positionOfLine(at, &where))
 					at->offset = end;
 			} while (at->offset == before);
 			before = at->offset;

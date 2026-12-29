@@ -262,7 +262,7 @@ static int near pascal parsePlace(tokenReader next, register namedPlace *p)
 			switch (kindOfToken) {
 			case TK_NUMBER:
 				from.line = tokenNumber;
-				if (!codeOfLine(&p->at, &from))
+				if (!positionOfLine(&p->at, &from))
 					placeError = ERROR_LINE;
 				if (nameFollows(from.module, p, next))
 					break;
@@ -293,7 +293,7 @@ static int near pascal parseLine(tokenReader next, register namedPlace *p)
 		switch (kindOfToken) {
 		case TK_NUMBER:
 			from.line = tokenNumber;
-			if (!codeOfLine(&p->at, &from))
+			if (!positionOfLine(&p->at, &from))
 				placeError = ERROR_LINE;
 			break;
 		default:

@@ -287,7 +287,7 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 				char writtenIn;
 				int current;
 
-				writtenIn = moduleRecordOf(&entry)->language;
+				writtenIn = moduleOfAddress(&entry)->language;
 				current = !memcmp(&entry, &programAt, sizeof(address));
 				strcat(text, openText);
 				eachArgument(symbolEntryAt(block.symbols), block.symbolCount, (argumentVisitor)putArgument, text, bp,
@@ -298,7 +298,7 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 				else
 					*END = 0;
 			} else
-				nameText(moduleRecordOf(&entry)->name, text);
+				nameText(moduleOfAddress(&entry)->name, text);
 			if (!addPair(l, copyText(text), cloneBlock(&call, sizeof(activation))))
 				return 0;
 			if (kind == NAME_LINE)
@@ -384,7 +384,7 @@ int far pascal functionArguments(address *at, char *to, register int n)
 	int number;
 
 	if ((number = scopeOfAddress(at)) != 0) {
-		writtenIn = moduleRecordOf(at)->language;
+		writtenIn = moduleOfAddress(at)->language;
 		s = scopeRecordAt(number);
 		total = 0;
 		count = s->symbolCount;
@@ -1197,7 +1197,7 @@ int far pascal scopeOfAddress(register address *at)
 {
 	segmentRecord far *s;
 
-	s = segmentHoldingAddress(at);
+	s = whichSegment(at);
 	if (s)
 		return searchScopeOfAddress(at, s);
 	return 0;
@@ -1236,7 +1236,7 @@ char * far pascal symbolAndAddressType(address *to, register int n, int module, 
 	if (!module) {
 		if (symbolTable->globalCount)
 			n = *(int far *)recordAt(n, T_GLOBALS_BY_NAME);
-		name = symbolNumberName(n);
+		name = fullNameOfNumber(n);
 		*type = addressOfNumbered(n, to);
 	} else {
 		name = nameInModule(n, module);
@@ -1250,7 +1250,7 @@ int far pascal innerScopeOf(register address *at)
 	segmentRecord far *s;
 	register int number;
 
-	s = segmentHoldingAddress(at);
+	s = whichSegment(at);
 	if (s && (number = searchScopeOfAddress(at, s)) != 0)
 		return innerScopeAt(number, s->scopes + s->scopeCount - 1, at->offset);
 	return 0;
@@ -1537,7 +1537,7 @@ int far pascal modelDataKind(address *at)
 	register int page;
 
 	page = holdPageOrMark();
-	if ((m = moduleRecordOf(at)) != 0)
+	if ((m = moduleOfAddress(at)) != 0)
 		switch (m->model & 7) {
 		case 0:			/* tiny, small and medium */
 		case 1:
@@ -1565,7 +1565,7 @@ static char * near pascal lineOf(window *w, char * (far *name)(), void (far *put
 
 char * far pascal lineForGlobalSymbol(register int n, register window *w)
 {
-	return lineOf(w, symbolNumberName, showTextValue, *(int far *)recordAt(n, T_GLOBALS_BY_NAME), 0);
+	return lineOf(w, fullNameOfNumber, showTextValue, *(int far *)recordAt(n, T_GLOBALS_BY_NAME), 0);
 }
 
 char * far pascal lineOfModuleName(int n, register int module, register window *w)
@@ -1584,7 +1584,7 @@ char * far pascal unitVariableColumns(int n, register window *w)
 	showTextValue(number, text);
 	strcpy(name, moduleNameAt(n));
 	strcat(name, dotText);
-	strncat(name, symbolNumberName(number), LONGEST_TEXT - strlen(name) - 1);
+	strncat(name, fullNameOfNumber(number), LONGEST_TEXT - strlen(name) - 1);
 	return paneText(w, name, text);
 }
 

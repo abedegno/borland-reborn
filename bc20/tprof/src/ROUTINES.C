@@ -57,7 +57,7 @@ static symbol far * near pascal symbolBefore(register address *at)
 	register int n;
 
 	where = *at;
-	module = moduleRecordOf(&where);
+	module = moduleOfAddress(&where);
 	m = *module;
 	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
 	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
@@ -157,7 +157,7 @@ static symbol far * far pascal symbolAfter(address far *at)
 	register unsigned n, last;
 
 	where = *at;
-	if ((module = moduleRecordOf(&where)) != 0)
+	if ((module = moduleOfAddress(&where)) != 0)
 		m = *module;
 	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
 	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
@@ -219,7 +219,7 @@ static void near pascal toSegmentEnd(register address *at)
 {
 	segmentRecord far *s;
 
-	s = segmentHoldingAddress(at);
+	s = whichSegment(at);
 	if (s) {
 		at->segment = s->segment;
 		at->offset = s->offset + s->length;
@@ -235,7 +235,7 @@ static int far pascal toScopeEnd(register address *at)
 	scope s;
 	register unsigned n;
 
-	segment = segmentHoldingAddress(at);
+	segment = whichSegment(at);
 	if (segment) {
 		n = segment->scopes;
 		end = n + segment->scopeCount;
@@ -340,7 +340,7 @@ int far pascal whichModuleHoldingSegment(register unsigned segment)
 {
 	segmentRecord far *s;
 
-	s = findSorted((void *)segment, (char far *)segmentRecordAt(1), debugInfo.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
+	s = findSorted((void *)segment, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
 	if (s)
 		return s->module;
 	return 0;
@@ -350,7 +350,7 @@ int far pascal moduleNumber(register address *at)
 {
 	moduleRecord far *m;
 
-	m = moduleRecordOf(at);
+	m = moduleOfAddress(at);
 	if (m)
 		return numberOfRecord(m, T_MODULES);
 	return 0;
@@ -363,7 +363,7 @@ int far numberOfOverlays(void)
 
 	count = 0;
 	if (programOverlaid) {
-		s = segmentRecordAt(1);
+		s = codeSegmentNumber(1);
 		for (n = 1; n <= (int)debugInfo.segments; n++, s++)
 			if (inStub(s->segment))
 				count++;
@@ -373,7 +373,7 @@ int far numberOfOverlays(void)
 
 unsigned far pascal lengthOfSegmentNumber(register int number)
 {
-	return segmentRecordAt(number)->length;
+	return codeSegmentNumber(number)->length;
 }
 
 /* whether segment NUMBER is in memory, if it is an overlay's */
@@ -381,7 +381,7 @@ int far segmentInMemory(register int number)
 {
 	unsigned segment;
 
-	segment = segmentRecordAt(number)->segment;
+	segment = codeSegmentNumber(number)->segment;
 	return adjustSegment(&segment);
 }
 
@@ -534,7 +534,7 @@ int far pascal procedureInUnit(int number)
 /* the name of symbol NUMBER */
 char * far pascal routineNameOf(register int number, int unused)
 {
-	return number ? symbolNumberName(number) : noText;
+	return number ? fullNameOfNumber(number) : noText;
 }
 
 /* the same, with its unit and a dot before it */
@@ -548,7 +548,7 @@ char * far pascal qualifiedNameWithUnit(register int number, int unused)
 			strcat(routineText, dotText);
 		} else
 			routineText[0] = 0;
-		strncat(routineText, symbolNumberName(number), NAME_SIZE - strlen(routineText) - 1);
+		strncat(routineText, fullNameOfNumber(number), NAME_SIZE - strlen(routineText) - 1);
 		return routineText;
 	}
 	return noText;

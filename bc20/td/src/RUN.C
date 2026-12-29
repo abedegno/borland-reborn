@@ -453,7 +453,7 @@ static int near watchLine(void)
 
 	if (resumeManner != RUN_TO_SOURCE) {
 		currentLineBegin = programAt;
-		hasNext = lineRangeAddress(&currentLineBegin, &scanStart, &scannedLength);
+		hasNext = rangeForLineAddress(&currentLineBegin, &scanStart, &scannedLength);
 		if (scannedLength != 0) {
 			startScan(scannedMap, MAP_WORDS, (scanPoint *)codeStops, POINT_BYTES);
 			startsPassed = scanStart != currentLineBegin.offset;

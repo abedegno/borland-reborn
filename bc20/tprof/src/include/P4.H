@@ -8,6 +8,7 @@
 #include "AREAS.H"
 #include "SYMBOLS.H"
 #include "PASUNITS.H"
+#include "ISROUT.H"
 
 /* ---- the areas (AREALIST.C, seg011, allocates these). The names of what AREALIST.C and TIMES.C have are those of P2.H */
 extern area far *areaList;			/* 8450h */
@@ -120,16 +121,10 @@ int far pascal countRoutinesInUnit(int unit);				/* 00D8 */
 int far pascal everyLineOfModule(int module, int add);			/* 007A */
 
 /* ---- functions of other packages. A #define: the name in the object files is a placeholder */
-#define isRoutine	ovr095_0000
-#define routineAddress	ovr095_00B0
 #define symbolInUnitAt	ovr132_014A
 #define moduleOfSymbol	ovr132_0438
-#define findNameOf	ovr090_0B0E
-int far pascal isRoutine(symbol far *s);
-int far pascal routineAddress(symbol far *s, address *to);	/* the same, and where it begins */
 symbol far * far pascal symbolInUnitAt(address *at, scope far *s);
 int far pascal moduleOfSymbol(int number);
-char far pascal findNameOf(address *at, int *name, unsigned char *file, char what);	/* a NAME_ */
 void far pascal farQuickSort(void far *array, int count, int size, farComparison compare);
 int far pascal compareFarAddresses(address far *a, address far *b);
 area far * far pascal findArea(address *at);
@@ -140,7 +135,5 @@ int far pascal areaNumber(area far *a);		/* from 1; 0 for none */
 void far forgetAreas(void);
 callerRecord * far pascal newPath(int size);	/* 0: no room */
 
-/* shared functions that have no declaration in the headers of TD, or another one */
-segmentRecord far * far pascal segmentRecordAt(int number);
 
 #endif

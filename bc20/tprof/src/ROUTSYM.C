@@ -26,7 +26,7 @@ symbol far * far pascal globalRoutineAt(register address *at)
 	symbol far *s;
 
 	if (symbolTable->globalCount) {
-		s = globalSymbolAtAddress(at);
+		s = globalSymbolOf(at);
 		if (s && isRoutine(s))
 			return lastProbe = s;
 	}
@@ -41,7 +41,7 @@ symbol far * far pascal procedureAt(register address *at, int next)
 	scope s;
 	register unsigned n;
 
-	segment = segmentHoldingAddress(at);
+	segment = whichSegment(at);
 	if (segment) {
 		n = segment->scopes;
 		end = n + segment->scopeCount;
@@ -67,18 +67,18 @@ symbol far * far pascal routineInModuleAt(register address *at)
 {
 	segmentRecord far *segment;
 
-	segment = segmentHoldingAddress(at);
+	segment = whichSegment(at);
 	lastProbe = 0;
 	if (!segment)
 		return 0;
-	return findSymbolAt(at, segment->module);
+	return searchSymbolAt(at, segment->module);
 }
 
 symbol far * far pascal routineInUnitAt(register address *at)
 {
 	segmentRecord far *segment;
 
-	segment = segmentHoldingAddress(at);
+	segment = whichSegment(at);
 	lastProbe = 0;
 	if (segment)
 		return symbolInUnitAt(at, unitScopeFor(segment));

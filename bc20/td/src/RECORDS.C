@@ -1,7 +1,8 @@
 /* target: ovr139 */
 /* opts: -mm -O -d -Y -Z */
 /* RECORDS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
-   current module and language. The odd names (symbolNumberName) give the overlay's entries their order */
+   current module and language. In the profiler this is one module with LOOKUP.C, which includes it. The odd names
+   (fullNameOfNumber) give the overlay's entries their order */
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
 #include "FILES.H"
@@ -29,10 +30,12 @@ sourceFile far * far pascal getFileAt(register int number)
 	return recordAt(number, T_FILES);
 }
 
+#ifndef PROFILER
 segmentRecord far * far pascal codeSegmentNumber(register int number)
 {
 	return recordAt(number, T_SEGMENTS);
 }
+#endif
 
 correlation far * far pascal correlationRecord(register int number)
 {
@@ -132,13 +135,16 @@ typeRecord far * far pascal rawTypeAt(register int number)
 /* put the address of S into TO; the result is its type */
 int far pascal symbolPlace(symbol far *s, register address *to)
 {
+#ifndef PROFILER
 	char name[NAME_SIZE];
 
 	if (isImports(s)) {
 		nameText(s->offset, name);
 		importAddress(name, s->segment & 0x3FFF, to);
-	} else {
-		to->segment = symbolSegmentNumber(s);
+	} else
+#endif
+	{
+		to->segment = segmentHoldingTheSymbol(s);
 		to->offset = s->offset;
 	}
 	return s->type;
@@ -157,14 +163,19 @@ typeRecord far * far pascal typeNumbered(register int number)
 	return rawTypeAt(number);
 }
 
+#ifndef PROFILER
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
 	return isWindows() && (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
 }
+#endif
 
 /* put the name of S into TO: of a member function with its class, and of a C++ name what stands for the parameters
    too, when INFULL */
+#ifdef PROFILER
+static
+#endif
 void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 {
 	int page;
@@ -193,7 +204,7 @@ void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 	}
 }
 
-char * far symbolNumberName(register int number)
+char * far fullNameOfNumber(register int number)
 {
 	putFullSymbolName(symbolEntryAt(number), spelledName, 1);
 	return spelledName;
@@ -259,7 +270,7 @@ int far pascal findSourceFile(register char *to, register sourcePlace *place)
 	return 0;
 }
 
-int far pascal compareModuleName(register char *name, unsigned far *number)
+int far pascal compareNamesEntry(register char *name, unsigned far *number)
 {
 	nameText(moduleRecordAt(*number)->name, spelledName);
 	return strcmp(name, spelledName);
@@ -274,10 +285,10 @@ int far pascal moduleNamed(register char *name)
 		lowerCase(name);
 	else if (nameCase == CASE_CAPITALS)
 		toCapitals(name);
-	found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareModuleName);
+	found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
 	if (!found && !nameCase) {
 		toCapitals(name);
-		found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareModuleName);
+		found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
 	}
 	return found ? *found : 0;
 }
@@ -305,7 +316,9 @@ void far followLanguage(void)
 {
 	register int page;
 
+#ifndef PROFILER
 	if (chosenLanguage == 0) {
+#endif
 		if (chosenModule) {
 			page = holdPageOrMark();
 			if ((currentLanguage = language = languageOf(chosenModule)) == 0)
@@ -313,9 +326,11 @@ void far followLanguage(void)
 			switchToPage(page);
 		} else
 			language = LANGUAGE_ASM;
+#ifndef PROFILER
 	} else
 		language = chosenLanguage;
 	writeLanguage();
+#endif
 }
 
 void far pascal switchToModule(register int number)
@@ -330,6 +345,7 @@ void far pascal assumeModuleNumber(register int number)
 	chosenModule = number;
 }
 
+#ifndef PROFILER
 /* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
    A module without a file for them is not tried again */
 int far loadSymbolsFor(unsigned segment)
@@ -348,3 +364,4 @@ int far loadSymbolsFor(unsigned segment)
 	}
 	return 0;
 }
+#endif

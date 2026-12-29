@@ -1,4 +1,5 @@
 /* target: ovr141 */
+/* tprof: ovr088 ovr089 seg013 */
 /* opts: -mm -O -d -Y -Z */
 /* LOOKUP.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
@@ -20,20 +21,37 @@ list *directoriesToSearch;
 symbol far *foundSymbol;
 char classWanted;
 char spelledName[NAME_SIZE];
+#ifdef PROFILER
+int codeLineBytes;
+#endif
 int chosenModule, moduleOfLastLine, fileOfLine, recentLine;
 debugExtension debugExtra;
+
+/* The profiler has RECORDS.C and this file as one module, ovr088, and the functions that the timer needs stay in
+   memory. It knows no Windows programs: the segments of its symbols are real ones, never numbers */
+#ifdef PROFILER
+#include "RECORDS.C"
+#pragma codeseg LINESEG_TEXT
+#define FOR_FILE			/* they are public there: each one has an overlay stub */
+#else
+#define FOR_FILE	static
+#endif
 
 #define BUFFERED_LINES	16		/* so many come at once from diskRecord() */
 
 /* the segment of S; 0 for what is in no segment */
-unsigned far pascal symbolSegmentNumber(symbol far *s)
+unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 {
 	unsigned segment;
 
 	switch (classOf(s)) {
 	case SC_STATIC:
 	case SC_ABSOLUTE:
+#ifdef PROFILER
+		segment = s->segment;
+#else
 		segment = windowsProgram ? selectors[s->segment] : s->segment;
+#endif
 		break;
 	case SC_AUTO:
 		segment = programStack;
@@ -44,7 +62,7 @@ unsigned far pascal symbolSegmentNumber(symbol far *s)
 	return segment;
 }
 
-int far pascal compareLine(register unsigned offset, lineRecord far *line)
+int far pascal compareLineOffset(register unsigned offset, lineRecord far *line)
 {
 	return compareNumbers(offset, line->offset);
 }
@@ -64,6 +82,9 @@ int far pascal compareWithSymbol(register address *at, symbol far *s)
 	return 1;
 }
 
+#ifdef PROFILER
+#pragma codeseg SEGMENT_TEXT
+#endif
 /* 0 when AT is in S */
 int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 {
@@ -86,8 +107,9 @@ int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 	return order;
 }
 
-segmentRecord far * far pascal segmentHoldingAddress(register address *at)
+segmentRecord far * far pascal whichSegment(register address *at)
 {
+#ifndef PROFILER
 	address place;
 
 	if (windowsProgram) {
@@ -95,19 +117,40 @@ segmentRecord far * far pascal segmentHoldingAddress(register address *at)
 		return findFirst(&place, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 				(comparison)compareWithSegment);
 	}
+#endif
 	return findFirst(at, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 			(comparison)compareWithSegment);
 }
 
-/* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
-static void far findSegment(register address *at)
+#ifdef PROFILER
+/* the timer found the program at AT: count it for the module */
+void far countAtAddress(register address *at)
 {
+	segmentRecord far *s;
+
+	s = whichSegment(at);
+	if (s)
+		(*(symbolTable->moduleTicks + (s->module - 1)))++;
+}
+
+#pragma codeseg
+#endif
+
+/* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
+FOR_FILE void far findTheSegmentAt(register address *at)
+{
+#ifdef PROFILER
+	segmentRecord far *s;
+
+	if (!segmentFoundNumber || compareWithSegment(at, &segmentBefore)) {
+#else
 	address place;
 	segmentRecord far *s;
 
 	toNumber(at, &place);
 	if (!segmentFoundNumber || compareWithSegment(&place, &segmentBefore)) {
-		s = segmentHoldingAddress(at);
+#endif
+		s = whichSegment(at);
 		if (s) {
 			segmentBefore = *s;
 			segmentFoundNumber = numberOfRecord(s, T_SEGMENTS);
@@ -116,18 +159,27 @@ static void far findSegment(register address *at)
 	}
 }
 
-moduleRecord far * far pascal moduleRecordOf(register address *at)
+moduleRecord far * far pascal moduleOfAddress(register address *at)
 {
-	findSegment(at);
+	findTheSegmentAt(at);
 	return segmentFoundNumber ? moduleRecordAt(segmentBefore.module) : 0;
 }
 
 /* the number of the module that AT is in, or 0 */
-int far pascal whichModule(register address *at)
+int far pascal moduleNumberOfCode(register address *at)
 {
-	findSegment(at);
+	findTheSegmentAt(at);
 	return segmentFoundNumber ? segmentBefore.module : 0;
 }
+
+#ifdef PROFILER
+/* the number of the segment that AT is in, or 0 */
+int far pascal segmentNumberFromAddress(register address *at)
+{
+	findTheSegmentAt(at);
+	return segmentFoundNumber;
+}
+#endif
 
 /* the number of the line of AT among the COUNT ones from LINES on. INSIDE gets 1 when the line begins before AT */
 static int near pascal findLine(register address *at, lineRecord far *lines, unsigned count, int *inside)
@@ -142,7 +194,7 @@ static int near pascal findLine(register address *at, lineRecord far *lines, uns
 		for (left = count; left > 0; ) {
 			half = left >> 1;
 			number = middle = first + half;
-			order = compareLine(at->offset, lineRecordAt(middle));
+			order = compareLineOffset(at->offset, lineRecordAt(middle));
 			if (order == 0)
 				break;
 			if (order < 0)
@@ -153,13 +205,13 @@ static int near pascal findLine(register address *at, lineRecord far *lines, uns
 			}
 		}
 		if (order != 0 && number) {
-			if (compareLine(at->offset, lineRecordAt(number)) < 0)
+			if (compareLineOffset(at->offset, lineRecordAt(number)) < 0)
 				number--;
 			*inside = 1;
 		}
 		return number;
 	} else
-		lines = findSorted((void *)at->offset, (char far *)lines, count, sizeof(lineRecord), (comparison)compareLine);
+		lines = findSorted((void *)at->offset, (char far *)lines, count, sizeof(lineRecord), (comparison)compareLineOffset);
 	if (!lines && lastProbe) {
 		if ((lines = lastProbe)->offset > at->offset)
 			lines--;
@@ -177,7 +229,7 @@ static unsigned near pascal endOfLines(segmentRecord far *s, register unsigned i
 }
 
 /* the line of AT, which is in S, and its file; negative when the line begins before AT; or 0 */
-static int far pascal lineOfAddress(register address *at, segmentRecord far *s, int *file)
+FOR_FILE int far pascal lineOfAddress(register address *at, segmentRecord far *s, int *file)
 {
 	int i;
 	unsigned end;
@@ -187,7 +239,10 @@ static int far pascal lineOfAddress(register address *at, segmentRecord far *s, 
 	int inside;
 	register int number;
 
-	if (!windowsProgram) {
+#ifndef PROFILER
+	if (!windowsProgram)
+#endif
+	{
 		at->offset += (at->segment - s->segment) << 4;
 		at->segment = s->segment;
 	}
@@ -227,7 +282,7 @@ int far pascal compareIndexEntry(register unsigned offset, unsigned far *entry)
 }
 
 /* the symbol at AT by the index S; without one lastProbe is the symbol that comes near */
-symbol far * far pascal lookInSegments(register address *at, segmentIndex far *s)
+symbol far * far pascal findSymbolThroughOffsets(register address *at, segmentIndex far *s)
 {
 	unsigned far *found;
 
@@ -249,7 +304,7 @@ symbol far * far pascal lookInSegments(register address *at, segmentIndex far *s
 }
 
 /* the symbol of MODULE at AT, or 0 */
-symbol far * far pascal findSymbolAt(register address *at, register int module)
+symbol far * far pascal searchSymbolAt(register address *at, register int module)
 {
 	sortedSymbols far *symbols;
 
@@ -257,14 +312,14 @@ symbol far * far pascal findSymbolAt(register address *at, register int module)
 	if (!symbols)
 		return 0;
 	if (tablesInFile)
-		return lookInSegments(at, (segmentIndex far *)*(symbolTable->moduleSymbols + headerOfSymbols.modules + module - 1));
+		return findSymbolThroughOffsets(at, (segmentIndex far *)*(symbolTable->moduleSymbols + headerOfSymbols.modules + module - 1));
 	return findSorted(at, (char far *)symbolByAddress(1, module), symbols->byAddress, sizeof(symbol),
 			(comparison)compareWithSymbol);
 }
 
 /* the symbol at AT in the scopes of S: first the innermost scope of the function there, then the ones around it.
    In front of its name, for TO, come the names of the functions that it is in */
-static symbol far * far pascal symbolInScopes(segmentRecord far *s, register address *at, char *to)
+FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, register address *at, char *to)
 {
 	unsigned end;
 	int inner;
@@ -316,41 +371,50 @@ static symbol far * far pascal symbolInScopes(segmentRecord far *s, register add
 	return 0;
 }
 
-symbol far * far pascal globalSymbolAtAddress(register address *at)
+symbol far * far pascal globalSymbolOf(register address *at)
 {
 	if (tablesInFile)
-		return lookInSegments(at, symbolTable->globalIndex);
+		return findSymbolThroughOffsets(at, symbolTable->globalIndex);
 	return findSorted(at, (char far *)symbolEntryAt(symbolTable->firstWithAddress),
 			symbolTable->globalCount - symbolTable->firstWithAddress, sizeof(symbol), (comparison)compareWithSymbol);
 }
 
 /* a name for AT, which WHAT may limit to one of the kinds NAME_; the result is the kind. In TO comes "name",
    "#module#name", "#module#line" or "#module#file#line", in Pascal with . and without the first */
-int far pascal nameAddress(address *at, register char *to, char what)
+int far pascal nameAddress(register address *at, register char *to, char what)
 {
 	char known;
+#ifdef PROFILER
+	char *p;
+#else
 	address place;
+	register char *p;
+#endif
 	int file;
 	int line;
 	address copy;
 	moduleRecord m;
-	register char *p;
 
+#ifdef PROFILER
+#define numbered at		/* it has a real segment already */
+#else
+#define numbered (&place)
 	toNumber(at, &place);
+#endif
 	foundSymbol = 0;
 	if (what == NAME_ANY || what == NAME_GLOBAL) {
-		foundSymbol = globalSymbolAtAddress(&place);
+		foundSymbol = globalSymbolOf(numbered);
 		if (foundSymbol) {
 			putFullSymbolName(foundSymbol, to, 0);
 			return NAME_GLOBAL;
 		}
 	}
-	findSegment(at);
+	findTheSegmentAt(at);
 	if (segmentFoundNumber)
 		known = 1;
 	else {
 		known = 0;
-		findSegment(&programCounter);
+		findTheSegmentAt(&programCounter);
 	}
 	if (segmentFoundNumber) {
 		p = to;
@@ -360,10 +424,10 @@ int far pascal nameAddress(address *at, register char *to, char what)
 		nameText(m.name, p);
 		strcat(to, separators[language - 1]);
 		if (what == NAME_ANY || what == NAME_IN_MODULE) {
-			foundSymbol = findSymbolAt(&place, segmentBefore.module);
+			foundSymbol = searchSymbolAt(numbered, segmentBefore.module);
 			if (!foundSymbol && symbolTable->units) {
-				if ((foundSymbol = symbolInUnit(&place, unitScopeFor(&segmentBefore), to)) == 0)
-					foundSymbol = symbolInScopes(&segmentBefore, &place, to);
+				if ((foundSymbol = symbolInUnit(numbered, unitScopeFor(&segmentBefore), to)) == 0)
+					foundSymbol = lookThroughScopes(&segmentBefore, numbered, to);
 				else
 					strcat(to, separators[language - 1]);
 			}
@@ -374,7 +438,7 @@ int far pascal nameAddress(address *at, register char *to, char what)
 			return NAME_IN_MODULE;
 		}
 		if (known && segmentBefore.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
-			copy = place;
+			copy = *numbered;
 			if ((line = lineOfAddress(&copy, &segmentBefore, &file)) > 0) {
 				if (file != m.files) {
 					nameText(getFileAt(file)->name, scratch);
@@ -425,8 +489,17 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 			if (tablesInFile && number != first && (buffered == 1 || buffered == BUFFERED_LINES))
 				line = lineRecordAt(number - 1) + 1;
 			to->offset = number;
+#ifdef PROFILER
+			if (left) {
+				if (line[1].number == line->number)
+					to->offset++;
+				codeLineBytes = line[1].offset - line->offset;
+			} else
+				codeLineBytes = s.offset + s.length - line->offset;
+#else
 			if (left && line[1].number == line->number)
 				to->offset++;
+#endif
 			if (number != first && line[-1].offset == line->offset)
 				result = 3;
 			break;
@@ -444,7 +517,11 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 	}
 	if ((number = to->offset) != 0) {
 		line = number != first ? lineRecordAt(number - 1) + 1 : lineRecordAt(number);
+#ifdef PROFILER
+		to->segment = s.segment;
+#else
 		to->segment = windowsProgram ? selectors[s.segment] : s.segment;
+#endif
 		to->offset = line->offset;
 		if ((*distance = line->number - p->line) != 0 && number != first && line[-1].offset == line->offset)
 			result = 1;
@@ -455,7 +532,7 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 
 /* the address of the line P, or of the nearest one after it: 1 for the line itself, 2 when the line before it has the
    same address, 3 and 4 for a later line, 0 for none */
-int far pascal codeOfLine(address *to, register sourcePlace *p)
+int far pascal positionOfLine(address *to, register sourcePlace *p)
 {
 	address at;
 	int distance;
@@ -499,7 +576,7 @@ int far pascal placeOf(register address *at, register sourcePlace *p)
 	address copy;
 
 	p->module = 0;
-	findSegment(at);
+	findTheSegmentAt(at);
 	if (segmentFoundNumber && segmentBefore.correlationCount) {
 		copy = *at;
 		p->module = segmentBefore.module;
@@ -512,7 +589,7 @@ int far pascal placeOf(register address *at, register sourcePlace *p)
 
 /* where the line that AT is in begins and how long it is. What comes behind it goes into lineAfter and nextLinePlace,
    and the result is 1 when that is a line of the same function, or the function ends there (inferred) */
-int far pascal lineRangeAddress(register address *at, unsigned *start, int *length)
+int far pascal rangeForLineAddress(register address *at, unsigned *start, int *length)
 {
 	int i;
 	int scopeNumber;
@@ -523,7 +600,7 @@ int far pascal lineRangeAddress(register address *at, unsigned *start, int *leng
 	unsigned end;
 
 	nextLinePlace.line = 0;
-	findSegment(at);
+	findTheSegmentAt(at);
 	if (segmentFoundNumber && segmentBefore.correlationCount) {
 		scopeNumber = searchScopeOfAddress(at, &segmentBefore);
 		for (i = 0; i < segmentBefore.correlationCount; i++) {
@@ -584,3 +661,19 @@ int far pascal lineRangeAddress(register address *at, unsigned *start, int *leng
 	*length = 0;
 	return 0;
 }
+
+#ifdef PROFILER
+/* what countAtAddress() has counted for MODULE */
+unsigned long far ticksForAModule(register int module)
+{
+	return *(symbolTable->moduleTicks + (module - 1));
+}
+
+void far resetAllTicksOfModules(void)
+{
+	long far *p;
+
+	for (p = symbolTable->moduleTicks; symbolTable->moduleTicks + headerOfSymbols.modules > p; p++)
+		*p = 0;
+}
+#endif

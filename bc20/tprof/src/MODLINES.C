@@ -45,7 +45,7 @@ int far pascal everyLineOfModule(int module, int add)
 	m = *moduleRecordAt(module);
 	for (j = 0; j < m.correlationCount; j++) {
 		c = *correlationRecord(m.correlations + j);
-		segment = segmentRecordAt(c.segment);
+		segment = codeSegmentNumber(c.segment);
 		before = 0xFFFF;
 		at.segment = segment->segment;
 		at.offset = 0xFFFF;

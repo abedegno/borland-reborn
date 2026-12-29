@@ -125,7 +125,7 @@ int far watchSelectedGlobal(window *w)
 	if ((number = v->globals->line) != 0) {
 		if (symbolTable->globalCount)
 			number = *(unsigned far *)recordAt(number, T_GLOBALS_BY_NAME);
-		name = symbolNumberName(number);
+		name = fullNameOfNumber(number);
 		type = addressOfNumbered(number, &at);
 		if (getClassKind(type) != TC_FUNCTION)
 			return storeWatchLine(copyText(name));

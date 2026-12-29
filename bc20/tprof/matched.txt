@@ -9,6 +9,7 @@
 ../tprof/src/HINTLIST.C
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
+../tprof/src/ISROUT.C
 ../tprof/src/MAINCMDS.C
 ../tprof/src/MODLINES.C
 ../tprof/src/OLDLIST.C
@@ -57,6 +58,7 @@ src/LDTOTEXT.C
 src/LIST.C
 src/LISTPANE.C
 src/LOADPROG.C
+src/LOOKUP.C
 src/MAINLOOP.C
 src/MEMINFO.C
 src/MEMORY.C
@@ -85,6 +87,7 @@ src/SEARCH.C
 src/SERIAL.C
 src/STARTUP.C
 src/STRINGS.C
+src/SYMBOLS.C
 src/SYMLOAD.C
 src/TABPAGES.C
 src/TASKS.C

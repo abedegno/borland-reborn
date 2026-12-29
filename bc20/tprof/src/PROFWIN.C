@@ -245,7 +245,7 @@ char * far profileLine(int line, window *w)
 		register char *end;
 
 		module = (int)listItem(d->shown, line);
-		time = ticksInModule(module);
+		time = ticksForAModule(module);
 		room = insideWidth(w) - 1;
 		sprintf(scratch, "%-*.*s", nameWidth, nameWidth, moduleNameAt(module));
 		end = scratch + nameWidth;
@@ -619,7 +619,7 @@ int far sortModulesTimes(register int *a, register int *b)
 {
 	long difference;
 
-	difference = ticksInModule(*b) - ticksInModule(*a);
+	difference = ticksForAModule(*b) - ticksForAModule(*a);
 	return difference == 0 ? 0 : difference < 0 ? -1 : 1;
 }
 
@@ -654,7 +654,7 @@ void far pascal collectAreas(window *w)
 		for (i = 1; i < moduleTotal; i++) {
 			unsigned long time;
 
-			time = ticksInModule(i);
+			time = ticksForAModule(i);
 			d->time += time;
 			addItem(d->shown, (void *)i);
 			if (d->mostTime < time)

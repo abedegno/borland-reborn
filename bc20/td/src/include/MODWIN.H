@@ -59,7 +59,7 @@ void far pascal loadSource(window *w, sourcePlace *place, int toFront);	/* 0173:
 int far pascal findPlaceInModule(sourcePlace *place, char toFront);	/* 04E4: 0 when there is no Module window for it */
 int far pascal showCode(address *at, char inside);	/* 05EA: the source of the code at AT, or a CPU window. INSIDE: also when AT is
 							   inside a line; 0 when nothing can be shown */
-int far pascal codeAtCursor(window *w, address *to);	/* 0497: codeOfLine() of the cursor's line */
+int far pascal codeAtCursor(window *w, address *to);	/* 0497: positionOfLine() of the cursor's line */
 void far pascal updateArrowsIn(sourcePlace *place);	/* 05D0: the program has come to PLACE: draws the windows again that have the
 							   arrow or get it */
 void far pascal showModule(window *w);			/* 0481: draws it */

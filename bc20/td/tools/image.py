@@ -49,6 +49,7 @@ class Program:
             c = config.load(self.path('exhume.toml'))
             if self is not PROGRAMS['td']:          # its own headers come first, then the shared ones
                 c.includes.insert(1, os.path.join(R, 'src', 'include'))
+                c.stage.append(os.path.join(R, 'src', 'RECORDS.C'))     # LOOKUP.C includes it: one module in the profiler
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
                 cc['command'] = cc['command'].replace('{opts}', '{opts} -D' + self.define)

@@ -50,7 +50,7 @@ void far *lastProbe;
 long unusedLong;			/* nothing was found that uses it */
 
 /* the record of a segment in the symbol table */
-segmentRecord far * far pascal segmentRecordAt(register int number)
+segmentRecord far * far pascal codeSegmentNumber(register int number)
 {
 	return recordAt(number, T_SEGMENTS);
 }

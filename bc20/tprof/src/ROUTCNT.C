@@ -79,7 +79,7 @@ void far findProgramEnd(void)
 {
 	segmentRecord far *s;
 
-	s = segmentRecordAt(debugInfo.segments);
+	s = codeSegmentNumber(debugInfo.segments);
 	programEnd.segment = s->segment;
 	programEnd.offset = s->offset + s->length;
 }
@@ -123,7 +123,7 @@ void far findModules(void)
 		if (classOf(s) == SC_STATIC) {
 			page = holdPageOrMark();
 			symbolPlace(s, &at);
-			*to = whichModule(&at);
+			*to = moduleNumberOfCode(&at);
 			switchToPage(page);
 		} else
 			*to = 0;

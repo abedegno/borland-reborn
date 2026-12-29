@@ -62,7 +62,7 @@ int far pascal isTemporary(register address *at)
 int far isAtPlace(register breakpoint *b, register sourcePlace *place)
 {
 	return !isOff(b) && !b->isGlobal && memcmp(&b->u.place, place, sizeof(sourcePlace)) == 0
-		&& (!isWindows() || whichModule(&b->at) == place->module);
+		&& (!isWindows() || moduleNumberOfCode(&b->at) == place->module);
 }
 
 int far pascal breakpointAtPlace(register sourcePlace *place)

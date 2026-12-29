@@ -816,7 +816,7 @@ void far getCodePlace(register window *w)
 	if ((text = askText(&headings[ASK_CODE], &codePlaces)) != 0) {
 		d = CODE(w);
 		to = d->code.at;
-		module = whichModule(&to);
+		module = moduleNumberOfCode(&to);
 		if (evaluateLocation(text, module, &to, 1) != -1) {
 			if (adjustSegment(&to.segment))
 				goToCode(w, &to, 1);

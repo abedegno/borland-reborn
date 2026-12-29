@@ -325,9 +325,9 @@ static void near pascal listOverlays(window *w)
 	register overlaysData *d = w->data;
 	register overlay *o = d->overlays;
 
-	s = segmentRecordAt(1);
+	s = codeSegmentNumber(1);
 	n = d->loads = d->mostLoads = 0;
-	for (i = 1; i <= (int)debugInfo.segments; i++, s = tablesInFile ? segmentRecordAt(i) : s + 1)
+	for (i = 1; i <= (int)debugInfo.segments; i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
 		if (inStub(s->segment)) {
 			register int count = overlayLoads[n];
 

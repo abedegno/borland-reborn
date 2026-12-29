@@ -89,7 +89,7 @@ static symbol far * near pascal symbolInOneUnit(register address *at, register i
 	if (!symbols)
 		return 0;
 	if (tablesInFile)
-		return lookInSegments(at, (segmentIndex far *)*(symbolTable->unitSymbols + symbolTable->units + unit - 1));
+		return findSymbolThroughOffsets(at, (segmentIndex far *)*(symbolTable->unitSymbols + symbolTable->units + unit - 1));
 	return findSorted(at, (char far *)localSymbolInScope(1, unit), symbols->byAddress, sizeof(symbol),
 		(comparison)compareWithSymbol);
 }
@@ -197,7 +197,7 @@ int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 	register int type;
 	register int unit;
 
-	s = unitScopeFor(segmentHoldingAddress(to));
+	s = unitScopeFor(whichSegment(to));
 	if (s) {
 		for (;;) {
 			here = *s;

@@ -36,9 +36,7 @@ extern unsigned far *globalModules;		/* the module of each global symbol */
 void far findProgramEnd(void);
 void far findModules(void);			/* fills globalModules */
 /* the names in the object files are placeholders */
-#define clearModuleTicks ovr088_1550
 #define findOverlays	seg037_0500
-void far clearModuleTicks(void);
 void far findOverlays(void);			/* sets withOverlays, if VROOMM's or Turbo Pascal's symbols are there */
 #endif
 
@@ -962,7 +960,7 @@ done:
 #ifdef PROFILER
 	/* bug: also when there was no memory for the tables. moduleTicks is 0:0 then, and the zeros go over the interrupt vectors,
 	   4 bytes for each module (read) */
-	clearModuleTicks();
+	resetAllTicksOfModules();
 #endif
 	return result;
 }

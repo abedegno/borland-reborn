@@ -663,7 +663,7 @@ int far pascal codeAtCursor(register window *w, address *to)
 	register moduleData *d = w->data;
 
 	d->place.line = cursorLine(d->view);
-	return codeOfLine(to, &d->place);
+	return positionOfLine(to, &d->place);
 }
 
 int far isModule(register window *w, register int module)

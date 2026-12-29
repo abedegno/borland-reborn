@@ -137,7 +137,7 @@ int far pascal openHierarchyWindow(place *size, int class)
 		showMessage(&errors[NO_CLASSES]);
 	else {
 		if (scopeOfNames(&at))
-			module = whichModule(&at);
+			module = moduleNumberOfCode(&at);
 		if (!module)
 			module = programPlace.module;
 		if (!showKind(W_HIERARCHY)) {

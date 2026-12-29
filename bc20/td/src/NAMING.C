@@ -248,7 +248,7 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 
 						place.offset = block.offset;
 						place.segment = codeSegment;
-						f = globalSymbolAtAddress(&place);
+						f = globalSymbolOf(&place);
 					} else
 						f = symbolEntryAt(function);
 					if (f && isMemberFunction(typeNumbered(f->type))) {
@@ -283,7 +283,7 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 			if (!block.parent) {
 				if (next) {
 					at->offset = next;
-					return findVisible(at, flags, name, scopeFound, class, segmentHoldingAddress(at));
+					return findVisible(at, flags, name, scopeFound, class, whichSegment(at));
 				}
 				return UNKNOWN_TYPE;
 			}
@@ -325,7 +325,7 @@ static int near pascal lookUpVariable(register address *at, int *flags, register
 	}
 	*scopeFound = 0;
 	setState(1);
-	segment = segmentHoldingAddress(at);
+	segment = whichSegment(at);
 	if (inScope && segment && segment->module == chosenModule && name)
 		if ((type = findVisible(at, flags, name, scopeFound, 0, segment)) != UNKNOWN_TYPE)
 			goto found;
@@ -483,7 +483,7 @@ static int near pascal classInScope(char *name, register address *at, int class)
 	address place;
 	register int type;
 
-	if ((type = findVisible(at, 0, name, &scope, class, segmentHoldingAddress(at))) != UNKNOWN_TYPE)
+	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
 		return type;
 	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
 		return type;
@@ -584,7 +584,7 @@ int far pascal typeOfObject(register address *at, int number)
 			if (s->function || !s->parent && headerOfSymbols.flags & DF_CPP) {
 				page = holdPageOrMark();
 				if (!s->function)
-					function = globalSymbolAtAddress(at);
+					function = globalSymbolOf(at);
 				else
 					function = symbolEntryAt(s->function);
 				if (function && isMemberFunction(typeNumbered(function->type))) {

@@ -1,4 +1,5 @@
 /* target: ovr142 */
+/* tprof: ovr090 */
 /* opts: -mm -O -d -Y -Z */
 /* SYMBOLS.C: finds symbols by name and scopes by address, and works out where a symbol is */
 #include "FILES.H"
@@ -10,6 +11,9 @@
 #include "WINPROG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef PROFILER
+#include "P10.H"
+#endif
 
 /* the order of NAME and the name with this number. With charsToCompare only so many characters count; then a longer
    name without a $ behind them and a member function do not count as found */
@@ -155,7 +159,11 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 	if (module == chosenModule && !class && debugExtra.classes && flags) {
 		number = findClassInModuleWithName(module, name);
 		if (number)
+#ifdef PROFILER
+			return tryQualifiedName(number, to, flags);	/* a simpler one, in ADDRTEXT.C */
+#else
 			return addressOfMember(number, to, flags);
+#endif
 	}
 	return -1;
 }
@@ -346,6 +354,7 @@ int far pascal lookInSystemName(address *to, register char *name)
 	return result;
 }
 
+#ifndef PROFILER
 /* does the symbol table belong to the program itself, not to a library? */
 int far isTableOfProgram(void)
 {
@@ -358,6 +367,7 @@ int far isTableOfProgram(void)
 	}
 	return 1;
 }
+#endif
 
 char language = LANGUAGE_ASM;
 symbolTables *symbolTable = &tablesOfSymbols;
@@ -375,18 +385,20 @@ void far pascal programStartPlace(register address *to)
 	if (placeOf(to, &place) > 0)
 		return;
 	type = findGlobalSymbolNamed(to, "main", 0);
+#ifndef PROFILER
 	if (type == -1 && isWindows()) {
 		type = findGlobalSymbolNamed(to, nameCase ? "winmain" : "WINMAIN", 0);
 		if (type == -1)
 			type = findGlobalSymbolNamed(to, nameCase ? "libmain" : "LIBMAIN", 0);
 	}
+#endif
 	if (type == -1) {
 		type = findGlobalSymbolNamed(to, "main_", 0);
 		if (type != -1)
 			headerOfSymbols.flags |= DF_UNDERBAR;
 	}
 	if (type != -1) {
-		m = moduleRecordOf(to);
+		m = moduleOfAddress(to);
 		language = m ? m->language : -1;
 		if (!startAtEntry) {
 			type = typeKind(type);
@@ -419,7 +431,7 @@ int far pascal innerScopeAt(register unsigned first, unsigned last, unsigned off
 }
 
 /* the address of S into TO: for a register its number and the segment 0xFFFF. A constant's value is put there as if
-   it were an address. FLAGS, when there are any, get VF_ */
+   it were an address. FLAGS, when there are any, get VF_. The profiler does not say which register */
 void far pascal resolveSymbol(symbol far *s, register address *to, register int *flags)
 {
 	switch (classOf(s)) {
@@ -434,8 +446,10 @@ void far pascal resolveSymbol(symbol far *s, register address *to, register int 
 		}
 		break;
 	case SC_REGISTER:
+#ifndef PROFILER
 		to->segment = 0xFFFF;
 		to->offset = s->offset;
+#endif
 		if (flags)
 			*flags |= VF_REGISTER;
 		break;
@@ -459,6 +473,58 @@ int far pascal typeKind(register int type)
 		return TID_NONE;
 	return typeNumbered(type)->id;
 }
+
+#ifdef PROFILER
+/* what nameAddress() would make a name of for AT, in numbers: NAME is the number of the symbol's name, or the line and
+   FILE its file, from 0 in the module. WHAT and the result are NAME_ */
+int far pascal nameOrLineFor(register address *at, register int *name, unsigned char *file, char what)
+{
+	char known;
+	int fileNumber;
+	int line;
+	address copy;
+	char unused[NAME_SIZE];
+	moduleRecord m;
+
+	foundSymbol = 0;
+	if (what == NAME_ANY || what == NAME_GLOBAL) {
+		foundSymbol = globalSymbolOf(at);
+		if (foundSymbol) {
+			*name = foundSymbol->name;
+			return NAME_GLOBAL;
+		}
+	}
+	findTheSegmentAt(at);
+	if (segmentFoundNumber)
+		known = 1;
+	else {
+		known = 0;
+		findTheSegmentAt(&programCounter);
+	}
+	if (segmentFoundNumber) {
+		m = *moduleRecordAt(segmentBefore.module);
+		if (what == NAME_ANY || what == NAME_IN_MODULE) {
+			foundSymbol = searchSymbolAt(at, segmentBefore.module);
+			if (!foundSymbol && symbolTable->units)
+				if ((foundSymbol = symbolInUnit(at, unitScopeFor(&segmentBefore), unused)) == 0)
+					foundSymbol = lookThroughScopes(&segmentBefore, at, unused);
+		}
+		if (foundSymbol) {
+			*name = foundSymbol->name;
+			return NAME_IN_MODULE;
+		}
+		if (known && segmentBefore.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
+			copy = *at;
+			if ((line = lineOfAddress(&copy, &segmentBefore, &fileNumber)) > 0) {
+				*file = fileNumber - m.files;
+				*name = line;
+				return NAME_LINE;
+			}
+		}
+	}
+	return 0;
+}
+#endif
 
 /* how the languages write a number in hexadecimal */
 char *hexPrefixes[] = { "0X", "$", 0, "0", "0X" };

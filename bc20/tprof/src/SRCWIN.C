@@ -242,7 +242,7 @@ int far chooseLineColour(register window *w, int line)
 	d = w->data;
 	at = d->place;
 	at.line = line + 1;
-	found = codeOfLine(&code, &at);
+	found = positionOfLine(&code, &at);
 	areaMark = ' ';
 	if (programAt.segment == code.segment && programAt.offset == code.offset && found == 1)
 		d->view->arrowLine = line + 1;
@@ -665,7 +665,7 @@ int far printTheSource(int module)
 				openView(v, name, READ_TEXT);
 				do {
 					*scratch = 0;
-					if (codeOfLine(&code, &at) == 1 && (a = findArea(&code)) != 0) {
+					if (positionOfLine(&code, &at) == 1 && (a = findArea(&code)) != 0) {
 						c = &counters[a->counter];
 						time = timeText(c->time);
 						*(time + strlen(time) - 4) = 0;
@@ -1000,7 +1000,7 @@ int far pascal codeAtCursor(register window *w, address *to)
 	register moduleData *d = w->data;
 
 	d->place.line = cursorLine(d->view);
-	return codeOfLine(to, &d->place);
+	return positionOfLine(to, &d->place);
 }
 
 int far pascal changeAtLine(window *w, int isAddress, register int what)

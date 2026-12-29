@@ -491,7 +491,7 @@ int far pascal symbolLineNameOperand(tokenReader next, int number)
 			switch (currentKind) {
 			case TK_INTEGER:
 				place.line = tokenNumber.w[0];
-				if (!codeOfLine(&p->at, &place))
+				if (!positionOfLine(&p->at, &place))
 					noSuchSymbol();
 				useVoidPointer(p);
 				p->v.at = p->at;

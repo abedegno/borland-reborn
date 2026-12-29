@@ -131,7 +131,7 @@ long far pascal startOfLine(register unsigned segment, register unsigned offset,
 	*to = at;
 	if (placeOf(&at, &place) < 0) {
 		place.line = -place.line;
-		codeOfLine(&at, &place);
+		positionOfLine(&at, &place);
 	}
 	return (long)MK_FP(0, place.line);
 }
