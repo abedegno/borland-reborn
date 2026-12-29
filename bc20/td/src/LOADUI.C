@@ -189,7 +189,7 @@ int far startAgain(void)
 	if (programIsResident)
 		showMessage(&errors[PROGRAM_IS_RESIDENT]);
 	else if (hasProgramName()) {
-		fullHistory = 0;
+		statusToShow = 0;
 		if (!isTableOfProgram())
 			loadSymbolTable(programPath(), 0);
 		return reloadAndRun(2);

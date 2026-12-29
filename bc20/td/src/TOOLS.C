@@ -103,12 +103,12 @@ void far cleanUp(void)
 	unloadProgram();
 	closeFiles();
 	closeLog();
-	seg039_1A20();
+	restoreEmulatorVectors();
 	freeSymbolsEms();
 	freeHistoryEms();
 	freeSavedAreasEms();
 	ovr085_023A();
-	seg016_03CD();
+	closeKeyLog();
 	if (linkOpen) {
 		remoteQuit();
 		closeLink();
@@ -121,7 +121,7 @@ void far cleanUp(void)
 		showStartScreen();
 	}
 	restoreScreens();
-	seg041_0203();
+	allowNmi();
 }
 
 /* end the program with a message */

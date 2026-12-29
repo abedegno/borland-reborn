@@ -69,7 +69,7 @@ class Image:
         return ('ovr' if self.segs[i].flags & 2 else 'seg') + '%03d' % i
 
     def index(self, name):
-        return int(re.fullmatch(r'(?:seg|ovr)?(\d+)', name).group(1))
+        return int(re.fullmatch(r'(?:seg|ovr)?(\d+)(?:_\w+)?', name).group(1))
 
     def codesegs(self):
         return [s for s in self.segs if s.flags & 1 and s.code]

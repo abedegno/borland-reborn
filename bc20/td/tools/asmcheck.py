@@ -21,12 +21,17 @@ PLACE = {
     'OVERLAY': {'_OVRTEXT_': (0x375, 5), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x1625, 0), '_STUB_': (0x1639, 0),
                 '_EXTSEG_': (0x163B, 0), '_EMSSEG_': (0x163C, 0), '_VDISKSEG_': (0x163D, 0),
                 '_EXEINFO_': (0x1642, 0), '_1STUB_': (0x16F7, 0)},
+    'LINESCAN': {'LINESCAN_TEXT': (0x142F, 0xC), '_DATA': (DG, 0x66AA)},
     'IDADAPT': {'IDADAPT_TEXT': (0xEAB, 4), '_DATA': (DG, 0x38B6)},
     'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)}}
 GROUPS = {'DGROUP': DG, '_OVRGROUP_': 0x1625}
 EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
           '__FAR_RETURN': (0, 0x47C), '__exit': (0, 0x1AE), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
-          '__SEGTABLE__': (0x1642, 0), '__SEGTABEND__': (0x1642, 0xB40), '__EXENAME__': (0x1642, 0xB40)}
+          '__SEGTABLE__': (0x1642, 0), '__SEGTABEND__': (0x1642, 0xB40), '__EXENAME__': (0x1642, 0xB40),
+          'STARTOFLINE': (0x1402, 0x1FF), 'LINEOFCALL': (0x1402, 0x25F), 'READBYTE': (0x12F4, 0x3D2),
+          'READWORD': (0x12F4, 0x62B), 'WRITEBYTE': (0x12F4, 0x64B), '_findFlow': (0x178B, 0x7F),
+          '_restoreEmsMap': (0x68F, 0x1D5), '_saveEmsMap': (0x68F, 0x1A6), '_overlayInstruction': (DG, 0x5631),
+          '_moduleLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_kindAtStart': (DG, 0x9DBA)}
 LINKER = {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'}
 
 

@@ -122,9 +122,9 @@ int far pascal ovr089_234B(char *name);	/* reads its symbol table: 0, or SYMBOLS
 #define SYMBOLS_NO_ROOM	2		/* inferred */
 #define SYMBOLS_NO_FILE	3
 void far pascal ovr089_2541(unsigned segment);	/* moves all symbols up to where the program was loaded */
-int far pascal seg041_07A8(char *name, void *block);	/* DOS's function 4B01h: loads and does not run. -1 with errno */
-void interrupt far seg041_01AF();	/* the program's INT 23h */
-void interrupt far seg041_01E5();	/* INT 22h: where the program ends */
+int far pascal exec(char *name, void *block);	/* DOS's function 4B01h: loads and does not run. -1 with errno */
+void interrupt far breakKeyHandler();	/* the program's INT 23h */
+void interrupt far programTerminated();	/* INT 22h: where the program ends */
 
 /* the link (ovr162) */
 long far pascal ovr162_01A0(char *name);	/* the time of the other machine's copy of a file */
@@ -141,14 +141,14 @@ void far runToStart(void);
 void far pascal sayWhatFailed(int number);
 
 extern char startingUp;			/* 1FA6h: the screen has not been drawn yet */
-extern char fullHistory;		/* 89F0h: RUN_STEP_SLOWLY and RUN_TRACE_SLOWLY record every instruction */
+extern char statusToShow;		/* 89F0h: the reason for the stop is to be shown before the next key */
 
 /* views, of other packages */
 int far pascal ovr128_0EA8(int unused);	/* takes the windows that were saved for this program (inferred) */
 void far ovr105_02B2(window *w);		/* opens a CPU window for what W shows, or for the program */
 int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);	/* opens a Module window; 0 when it cannot */
 void far pascal ovr175_03B6(sourcePlace *place, int unused);	/* shows a place in the Module window, or opens one */
-void far pascal ovr177_04E4(sourcePlace *place, char unused);
+int far pascal ovr177_04E4(sourcePlace *place, char unused);
 void far pascal ovr067_0000(int size);		/* opens a Watches window */
 void far ovr067_04D0(void);			/* empties the list of watches */
 void far redrawCpu(void);
@@ -170,7 +170,7 @@ void far pascal behindStub(address *at, int flow);
 #define FLOW_FAR_CALL	4		/* inferred: only then can the target be a stub */
 int far pascal inStub(unsigned segment);
 extern unsigned programData;		/* 94CAh: segment of the program's data */
-void interrupt far seg041_0262();	/* the overlay manager calls it when it has loaded an overlay (inferred) */
+void interrupt far overlayHook();	/* the overlay manager calls it when it has loaded an overlay (inferred) */
 char far pascal seg022_0007(unsigned segment, unsigned offset);	/* a byte of the program's memory */
 
 /* ---- units, sets and files of Turbo Pascal (UNITS.C, ovr158) */

@@ -162,15 +162,15 @@ void far forgetLastFound(void);
 void far unloadProgram(void);			/* lets the program end, and forgets it */
 void far closeFiles(void);
 void far closeLog(void);			/* ovr069_0074 */
-void far seg039_1A20(void);
+void far restoreEmulatorVectors(void);
 void far ovr085_023A(void);			/* closes the driver TDHDEBUG */
-void far seg016_03CD(void);
+void far closeKeyLog(void);
 void far remoteQuit(void);			/* ovr162_0761 */
 void far seg019_0A3F(void);
 void far clearOwnScreen(void);
 void far showState(void);
 void far showStartScreen(void);
-void far seg041_0203(void);
+void far allowNmi(void);
 void far pascal __OvrExit(void);		/* seg002_019C: the overlay manager ends */
 void far writeLog(char *format, ...);		/* ovr069_048A */
 void far ovr069_0145(void);
@@ -194,7 +194,7 @@ void _exit(int code);
 void far plantBreakpoints(void);
 void far pascal setState(char state);	/* which line of hints to show */
 void far remoteResident(void);			/* ovr162_076D */
-void far seg041_0637(void);			/* waits for the remote program to stop */
+void far waitForRemote(void);			/* waits for the remote program to stop */
 void far giveScreen(void);
 void far useProgramVectors(void);
 void far ovr085_0222(void);

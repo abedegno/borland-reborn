@@ -5,10 +5,6 @@
 #define C1_H
 
 /* ---- functions that symbols.tsv has under a placeholder, which stays the name in the object file */
-#define closeKeyLog		seg016_03CD
-#define restoreEmulatorVectors	seg039_1A20
-#define allowNmi		seg041_0203
-#define waitForRemote		seg041_0637
 
 /* ---- the program's registers, in the order in which the link sends them. ../tdremote has the same structure.
    Single words of it have names in symbols.tsv, too: programCounter (ip and cs), programCs, programStack (ss) */
@@ -74,7 +70,7 @@ extern char runMode;			/* 9CEEh: RUN_ */
 #define RUN_TRACE_LINE	4
 #define RUN_STEP_LINE	5
 #define RUN_CHECK_LINES	6		/* freely, but look at the global breakpoints after every line */
-#define RUN_STEP_SLOWLY	7		/* a line, by single instructions, which are recorded: fullHistory */
+#define RUN_STEP_SLOWLY	7		/* a line, by single instructions, which are recorded: recordAll */
 #define RUN_TRACE_SLOWLY 8
 #define RUN_CHECK	9		/* freely, but look at the global breakpoints after every instruction */
 #define RUN_TO_SOURCE	10		/* until there is source; keptMode goes on then */
@@ -124,8 +120,9 @@ void far showWhereStopped(void);
 void far programStopped(void);			/* why is in programState */
 int far showStatus(void);
 int far pascal callProgram(address *function, int how, int ownStack);
-#define CALL_JUMP	0			/* how callProgram() enters the function: with nothing on the stack, */
-#define CALL_FLAGS	2			/* with flags as an interrupt */
+#define CALL_NEAR	0			/* how the function is to return */
+#define CALL_FAR	1
+#define CALL_FLAGS	2			/* as an interrupt */
 #define CALL_SAVE_BP	0x40			/* and BP before all */
 int far mayRun(void);
 void far keepEmulatorVectors(void);

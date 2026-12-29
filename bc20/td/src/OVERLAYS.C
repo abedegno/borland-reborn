@@ -163,7 +163,7 @@ static void near pascal hookManager(register address *hook)
 /* target->hookOverlays for a program here */
 void far pascal plantHookHere(void far *hook)
 {
-	*(void far * far *)debugInfo.hook = seg041_0262;
+	*(void far * far *)debugInfo.hook = overlayHook;
 }
 
 /* find out from the names of a new program whether it has overlays, and where its data is */

@@ -80,8 +80,8 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 		setState(1);
 	block.environment = _envseg;
 	if (monitorRuns) {
-		block.fcb1 = seg041_01E5;
-		block.fcb2 = seg041_01AF;
+		block.fcb1 = programTerminated;
+		block.fcb2 = breakKeyHandler;
 		_DX = (unsigned)&block;
 		_AX = (unsigned)name;
 		_CX = (unsigned)arguments;
@@ -101,7 +101,7 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 		parsfnm(rest, &second.xfcb_fcb, 1);
 		block.fcb1 = &first.xfcb_fcb;
 		block.fcb2 = &second.xfcb_fcb;
-		if (seg041_07A8(name, &block) < 0) {
+		if (exec(name, &block) < 0) {
 			if (errno == ENOMEM)		/* 8, the same as DOS's number */
 				return NO_ROOM;
 			return LOAD_FAILED;
@@ -110,10 +110,10 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 			for (file = OWN_FILES; file < DOS_FILES; file++)
 				_close(file);
 		*psp = getPsp();
-		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE) = FP_OFF(seg041_01E5);
-		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE + 2) = FP_SEG(seg041_01E5);
-		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK) = FP_OFF(seg041_01AF);
-		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK + 2) = FP_SEG(seg041_01AF);
+		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE) = FP_OFF(programTerminated);
+		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE + 2) = FP_SEG(programTerminated);
+		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK) = FP_OFF(breakKeyHandler);
+		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK + 2) = FP_SEG(breakKeyHandler);
 	}
 	programDta = getdta();
 	switchPsp(ownPsp);

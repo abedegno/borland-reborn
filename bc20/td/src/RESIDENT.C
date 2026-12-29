@@ -48,7 +48,7 @@ void far goResident(void)
 			programState = IS_RESIDENT;
 			setState(RESIDENT_HINT);
 			remoteResident();
-			seg041_0637();
+			waitForRemote();
 		} else {
 			hideMouse();
 			giveScreen();

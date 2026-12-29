@@ -58,7 +58,7 @@ def main(a):
             (good if ok else bad).append(f)
             continue
         seg = targets.names(os.path.join(R, f))[0]
-        s = im.segs[im.index(seg)]
+        s = targets.part(im, os.path.join(R, f))[0]
         table = open(os.path.join(R, 'targets', seg + '.tsv')).read() if os.path.exists(os.path.join(R, 'targets', seg + '.tsv')) else ''
         if targets.write(im, os.path.join(R, f)):
             bad.append(f); continue
@@ -67,7 +67,7 @@ def main(a):
         m = tool('match.py', f)
         v = tool('verify.py', f, *(['--update'] if update else []))
         ok = 'WHOLE SEGMENT MATCHES' in m and v.rstrip().endswith('-- fixups and data verified')
-        n = len(im.functions(s))
+        n = len(targets.names(os.path.join(R, f))[1])
         if ok:
             good.append(f); size += len(s.code); funcs += n
         else:

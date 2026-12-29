@@ -1,0 +1,16 @@
+# segment seg041_0322 base 0x16502 size 0x71E org 0x322
+_startProgram	seg041_0322_0322	0x0	0x93
+_keepState	seg041_0322_03B5	0x93	0xB0
+_stop	seg041_0322_0465	0x143	0xEF
+_resume	seg041_0322_0554	0x232	0xE3
+_waitForRemote	seg041_0322_0637	0x315	0x104
+_resumeRemote	seg041_0322_0741	0x41F	0x42
+_callTarget	seg041_0322_0783	0x461	0x25
+EXEC	seg041_0322_07A8	0x486	0x4E
+_detectCpu	seg041_0322_07F6	0x4D4	0xAF
+_detectFpu	seg041_0322_08A5	0x583	0x81
+_hasFpu	seg041_0322_0926	0x604	0x29
+_monitorFpu	seg041_0322_094F	0x62D	0x25
+_saveFpu	seg041_0322_0974	0x652	0x67
+_restoreFpu	seg041_0322_09DB	0x6B9	0x53
+_setStartFlags	seg041_0322_0A2E	0x70C	0x12
