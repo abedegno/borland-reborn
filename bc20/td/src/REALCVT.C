@@ -1,13 +1,11 @@
-/* target: seg001_0842 */
-/* tprof: seg001_072D */
-/* tprof part: 072D-095D */
-/* part: 0842-0A72 */
+/* target: seg001_08C4 */
+/* tprof: seg001_07AF */
+/* tprof part: 07AF-095D */
+/* part: 08C4-0A72 */
 /* opts: -ms -O -d -Z */
 /* REALCVT.C: a floating point number to text, for printf. A part of the library's segment.
-   ../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector, and it takes the
-   digits from __xcvt, which uses the coprocessor or its emulator. This one has the name that VPRINTER.C calls, and takes
-   them from the long double library of LDTOTEXT.C, which needs neither. It was compiled in the small model: only so is
-   the copying of the structure a near call, and only so does the code go into _TEXT, the library's segment.
+   ../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector; this one has the name that
+   VPRINTER.C calls. It gets the digits from XCVT.C, and is in the small model as that one.
 
    bug: with the f format the zeros behind the last digit that is not one are missing: "%.2f" gives 1 for 100.0, and
    1.5 for 1.5. The same for e: 1e+02.
@@ -16,29 +14,10 @@
    Turbo Debugger itself uses only the g format, with more than 0 digits */
 #include "LONGDBL.H"
 
-#define F_4BYTE		1		/* TYPE: float */
-#define F_8BYTE		6		/* double; any other is long double */
 #define MOST_DIGITS	40
-#define NO_NUMBER	0x7FFE		/* digitsOf()'s result; SPECIAL is an infinity then */
+#define NO_NUMBER	0x7FFE		/* __xcvt()'s result; SPECIAL is an infinity then */
 
-/* the digits of *VALUE in TO, and the place of the point, as extendedToDigits() has them */
-static int near pascal digitsOf(void *value, int digits, int *sign, char *to, int type)
-{
-	extended x;
-	int point;
-
-	if (type == F_4BYTE)
-		floatToExtended(value, &x);
-	else if (type == F_8BYTE)
-		doubleToExtended(value, &x);
-	else
-		x = *(extended *)value;
-	point = extendedToDigits(&x, digits, sign, to);
-	/* a float's or a double's infinity comes out as no number, because of the bug in FLTTOLD.C */
-	if (point == SPECIAL && (x.m0 != 0 || x.m1 != 0 || x.m2 != 0 || x.m3 != 0x8000))
-		point = NO_NUMBER;
-	return point;
-}
+int near pascal __xcvt(void *value, int digits, int *sign, char *to, int type);
 
 /* trim: for the g format, takes the zeros off the end of the number; then, for every format, the point. BX is its end,
    CX its start, DL the format; BX is the new end */
@@ -66,7 +45,7 @@ end: ;
 void near pascal __realcvt(void *value, int digits, char *str, char format, char keepZeros, int type)
 {
 	int sign;
-	int made;			/* the digits asked of digitsOf */
+	int made;			/* the digits asked of __xcvt */
 	char text[44];
 
 	asm push	es
@@ -112,7 +91,7 @@ asked:
 	asm push	si
 	asm mov	ax, type
 	asm push	ax
-	asm call	near ptr digitsOf
+	asm call	near ptr __xcvt
 	asm xchg	ax, bx			/* BX = the position of the point */
 	asm mov	di, str
 	asm cld

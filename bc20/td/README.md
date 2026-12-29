@@ -1,21 +1,21 @@
 # bc20/td: Turbo Debugger 2.5's TD.EXE
 
 TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
-which 123 are overlays. **All of the debugger's own code is recovered as source, but the program cannot be linked from it yet.**
-Each source is proved by itself against its segments. The data that no source owns and the link are
-still to do; [PLAN.md](PLAN.md) has what is left.
+which 123 are overlays. **`make build` compiles all of it from source and links it, and the result is byte-identical to Borland's file.**
+The program that it makes was compared, not run. [PLAN.md](PLAN.md) says how the work was done.
 
 ## Status
 
 | | |
 |---|---|
 | The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
-| Matched | all 175 code segments, 344,442 bytes, with the data that their sources define: 153 sources with about 2,500 functions, and `seg001`, the run-time library, from 101 modules, of which four are sources here |
-| Data | the 155 segments with messages (`ERRTEXT.C`, `MSGTEXT.C`), and the shared texts and tables of DGROUP that belong to no code (five files): `tools/datacheck.py` compares them |
-| Not finished | about 250 uninitialised variables and some tables that no source defines yet; the link |
+| Built | the whole file, byte for byte, from `src/` and the compilers and libraries in `toolchains/`: `make build`, about 7 seconds |
+| Sources | 158: 155 with the 174 code segments of the debugger's own (2,500 functions in C and more in assembler) and the run-time library's own modules, and three with nothing but data: `ERRTEXT.C`, `MSGTEXT.C`, `TEXTS.C` |
+| Library | `seg001`, 102 modules, of which five are sources here |
+| Not known | whose the empty segment 26 is, and which object gave the segments' classes their order. `tools/link.py` has a small stand-in for each |
 
-"Matched" means that the whole segment compiles to the same bytes and that every address, string and overlay entry in
-it is the right one.
+Besides the build, each source is checked by itself (`make check`): it compiles to the same bytes, and every address, string and overlay
+entry in it is the right one. That finds the place of a mistake, which the build does not.
 
 ## The order of the headers
 
@@ -29,8 +29,11 @@ compiler then calls a `pascal` function as a C function and says nothing, unless
 ## Checking
 
 Install Turbo C 2.01, Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)).
-Then run `make check`. It makes the changed compiler and a copy of TD.EXE in `build/` the first time, and compiles and
-compares every source in `src/`. That one command must stay green.
+Then run `make build`. It makes the changed compiler and the older library in `build/` the first time, compiles everything, links it
+and compares the whole file with `IDE/TD.EXE`; if anything differs, it says what and where. `tools/link.py` describes the steps.
+
+`make check` compares the sources one by one. It makes a copy of TD.EXE in `build/` the first time, and compiles and
+compares every source in `src/`. Both commands must stay green.
 
 In the copy of TD.EXE the 1,437 `INT 0FEh` in the overlay stubs are `INT 3Fh`, because Exhume looks for that number. The
 comparison is with this copy; nothing else in it is changed.
@@ -62,19 +65,26 @@ Tested here:
   difference in the first 16 files. We use `-d` as TDSTRIP does. `VIDEO.C` matches only with `-Z`, `WINFRAME.C`
   only without it, and all other files with both. So either Borland did not use it for every file, or one of these two sources
   is not yet as it was.
-- **Linker: a TLINK from 3.0 to 4.0, with `/o#fe`** ([map/linker.txt](map/linker.txt)). That switch puts `INT 0FEh` in the
-  stubs. The reason must be that the debugged program may use 3Fh itself. All three versions sign the file with the same
-  bytes, so the version is not known. The smaller programs of the same product used 3.0.
+- **Linker: TLINK 3.0, the one of Turbo C++ 1.00**, with `/m /s /c /o#fe /oOVRCODE`. TLINK 3.01 and 4.0 lay out the file in another way.
+  `/o#fe` puts `INT 0FEh` in the overlay stubs. The reason must be that the debugged program may use 3Fh itself. The name of the
+  overlays' class is not in the file, so `OVRCODE` is ours; any name but `CODE` gives the same.
+- **The date.** TLINK writes 23 April 1991 where the overlay manager's `__EXEDATE__` is. 3.0 takes that place from the symbol
+  without looking whether there is one: a program without the symbol gets the date somewhere else. The build sets the clock of the
+  emulated DOS to that day.
+- **The order of the relocations shows how a file was compiled.** The compiler's own object files have them backwards, and TASM's
+  forwards, except that references to names defined further down stand in blocks of their own. So `KEYLOG.C` and `DLLS.C` went through TASM though nothing in
+  them needs it; `XCVT.C` is a module of its own beside `REALCVT.C`; the variables in the code of `HANDLERS.C` were declared without a
+  value (`?`); and two variables that both files use are defined in `SWITCH.C`, behind the functions that use them.
 - **Library** ([map/library.tsv](map/library.tsv)). Segment `seg001` is the start-up module and the library of TDSTRIP
   and TDCONVRT, which is older than any released one. `NEARHEAP` is the changed one of
   [../tdconvrt/rtl](../tdconvrt/rtl/). It matches with Borland C++ 2.0's TASM and `NOSMART`, and not without that switch.
-- **Four parts of the library have no equal module anywhere**: `SETARGV`, `REALCVT` and `EXEC` in older versions, and the
-  error messages of the overlay manager. They are `src/SETARGV.ASM`, `REALCVT.C`, `EXEC.ASM` and `OVRHALT.ASM` now. The first three
+- **Five parts of the library have no equal module anywhere**: `SETARGV`, `XCVT`, `REALCVT` and `EXEC` in other versions, and the
+  error messages of the overlay manager. They are `src/SETARGV.ASM`, `XCVT.C`, `REALCVT.C`, `EXEC.ASM` and `OVRHALT.ASM` now. `XCVT`'s name rests on its place and its arguments, the other three
   names rest on the parts that are the same.
 
 Inferred:
 
-- The overlay manager (`seg002`, now `src/OVERLAY.ASM`) is VROOMM in a version older than any released `OVERLAY.LIB`; it was
+- The overlay manager (`seg002`, now `OVRMAN`, `OVRSWAP`, `OVRDATA`, `OVRDAT` and `OVRDETEC` in `src/`, the modules of the released one) is VROOMM in a version older than any released `OVERLAY.LIB`; it was
   assembled by TASM 2.51 with `NOSMART`, or one that does the same: TASM 1.01 makes it 7 bytes shorter. No released module of it
   was found in the file. Some of its functions resemble those in `../bcc`.
 - `seg048` to `seg056`, the software `long double` library, were compiled by **Turbo C 2.01**, not by the changed compiler:

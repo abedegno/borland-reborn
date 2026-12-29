@@ -4,7 +4,8 @@
 03FC	132	OVERLAY?	none: the overlay manager's run-time error messages
 0480	685	NEARHEAP	tdconvrt
 072D	277	SETARGV	none: src/SETARGV.ASM; the size of the released one, whose first 79 bytes are equal
-0842	560	REALCVT	none: src/REALCVT.C; released: 429 bytes; 94 bytes from 08C4 on are equal
+0842	130	XCVT	none: src/XCVT.C; no released one is like it
+08C4	430	REALCVT	none: src/REALCVT.C; released: 429 bytes, the first 94 are equal
 0A72	45	ATEXIT	old TC101 TC100
 0A9F	45	CLOSE	old TC101 TC100 BC20
 0ACC	76	CTRLBRK	old TC101 TC100

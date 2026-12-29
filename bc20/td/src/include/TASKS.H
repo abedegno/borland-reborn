@@ -1,4 +1,4 @@
-/* TASKS.H: tasks in the background (TASKS.C), and the overlay manager (OVERLAY.ASM, seg002), which switches them */
+/* TASKS.H: tasks in the background (TASKS.C), and the overlay manager (OVRMAN.ASM, seg002), which switches them */
 #ifndef TASKS_H
 #define TASKS_H
 

@@ -1,6 +1,29 @@
-; OVRDETEC.INC: finds and claims expanded memory (EMS, a manager of version 3.2 or later) and extended
+; /* target: seg002 */
+; /* tprof: seg002 */
+; /* opts: /ml */
+; OVRDETEC.ASM: finds and claims expanded memory (EMS, a manager of version 3.2 or later) and extended
 ; memory (from an XMS driver, or from the BIOS with the marks of a VDISK RAM disk), and copies to and
-; from extended memory. What was found is in the variables of OVRDAT, in OVRDATA.INC.
+; from extended memory. What was found is in the variables of OVRDAT.ASM.
+	LOCALS
+
+	INCLUDE	OVRDEFS.INC
+
+_OVRDATA_	SEGMENT
+	EXTRN	__EmsPageFrame:WORD, __EmsHandle:WORD, __EmsStart:DWORD, __EmsEnd:DWORD
+	EXTRN	__EmsFirstPage:WORD, __EmsPages:WORD, __EmsChecked:BYTE
+	EXTRN	__ExtStartAddress:DWORD, __ExtEndAddress:DWORD, __ExtChecked:BYTE
+	EXTRN	__XmsControl:DWORD, __XmsHandle:WORD, __XmsBase:DWORD
+	EXTRN	__EXTGDT:BYTE, __XMSGDT:BYTE
+_OVRDATA_	ENDS
+_VDISKSEG_	SEGMENT
+	EXTRN	__FakeVdisk:DWORD, __BootHandler:FAR
+_VDISKSEG_	ENDS
+
+_OVRDATA_	SEGMENT
+vdiskName	db	'VDISK'
+VDISK_NAME_SIZE	equ	$ - vdiskName
+_OVRDATA_	ENDS
+
 	.186
 
 ; the header of a RAM disk made by VDISK, at the start of extended memory
@@ -28,6 +51,7 @@ INT19_VECTOR	equ	19h*4
 
 _OVRTEXT_	SEGMENT
 	ASSUME	CS:_OVRTEXT_, DS:_OVRGROUP_
+	PUBLIC	__OVRGROUP, __DGROUP, __EXTCOPY, segmentToLinear
 	PUBLIC	__INITEMS, __INITEMSPAGE, __EXITEMS, __INITEXT, __INITEXTMEM, __EXITEXT
 	PUBLIC	__EmsSaveMap, __EmsRestoreMap
 
@@ -249,7 +273,7 @@ __INITEXT	PROC	FAR
 	mov	dx, 10h
 	mov	si, size vdiskHeader
 	xor	di, di
-	call	copyExtended
+	call	__EXTCOPY
 	jb	@@to_none
 	lea	di, vdiskCopy.vh_name
 	push	ss
@@ -516,7 +540,7 @@ segmentToLinear	ENDP
 ; With an XMS driver an address from 1 megabyte on must be in our block, and goes to the driver as an
 ; offset in it; a lower one goes as a segment and offset, with handle 0.
 ; An error runs an int 3, and after it the copy counts as good.
-copyExtended	PROC	NEAR
+__EXTCOPY	PROC	NEAR
 	push	ds
 	push	es
 	mov	es, cs:__OVRGROUP
@@ -578,7 +602,7 @@ copyExtended	PROC	NEAR
 	pop	es
 	pop	ds
 	ret
-copyExtended	ENDP
+__EXTCOPY	ENDP
 
 ; the next two are like what a program that uses EMS itself would need around an overlay call. Nothing calls
 ; them. They return 0, or the manager's error.
@@ -614,3 +638,4 @@ __EmsRestoreMap	PROC	FAR
 	ret
 __EmsRestoreMap	ENDP
 _OVRTEXT_	ENDS
+	END

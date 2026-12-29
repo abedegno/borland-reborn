@@ -1,9 +1,42 @@
-; OVRSWAP.INC: keeps the code of overlays that leave the buffer in expanded or extended memory, from which
+; /* target: seg002 */
+; /* tprof: seg002 */
+; /* opts: /ml */
+; OVRSWAP.ASM: keeps the code of overlays that leave the buffer in expanded or extended memory, from which
 ; it comes back faster than from the disk. The memory is used round and round: writing an overlay takes
 ; the space of the oldest ones, whose code is then read from the file again.
+	LOCALS
+
+	INCLUDE	OVRDEFS.INC
+
+	EXTRN	__INITEMS:FAR, __INITEMSPAGE:FAR, __INITEXT:FAR, __INITEXTMEM:FAR
+_DATA	SEGMENT
+	EXTRN	__OvrSize:DWORD
+_DATA	ENDS
+_OVRDATA_	SEGMENT
+	EXTRN	__EmsHandle:WORD, __EmsPageFrame:WORD, __EmsStart:DWORD
+	EXTRN	__ExtStartAddress:DWORD, __ExtEndAddress:DWORD, __OVRHOOK__:DWORD
+_OVRDATA_	ENDS
+_STUB_	SEGMENT
+	EXTRN	__OvrMemorySwap:WORD
+_STUB_	ENDS
+_EXTSEG_	SEGMENT
+	EXTRN	__ExtRec:WORD
+_EXTSEG_	ENDS
+_EMSSEG_	SEGMENT
+	EXTRN	__EmsRec:WORD
+_EMSSEG_	ENDS
+_OVRTEXT_	SEGMENT
+	EXTRN	__OVRGROUP:WORD, __DGROUP:WORD
+	EXTRN	__ReadOvrDisk:NEAR, __EXTCOPY:NEAR, segmentToLinear:NEAR
+_OVRTEXT_	ENDS
+
+_OVRDATA_	SEGMENT
+swapFlags	db	0
+_OVRDATA_	ENDS
 
 _OVRTEXT_	SEGMENT
 	ASSUME	CS:_OVRTEXT_, DS:_OVRGROUP_
+	PUBLIC	__SwapOverlay
 	PUBLIC	_OVRINITEMS, __OvrInitExt
 
 ; int far pascal _OvrInitEms(unsigned handle, unsigned first, unsigned pages): keeps overlays in EMS.
@@ -321,7 +354,7 @@ swapToExt	PROC	NEAR
 	mov	ax, es:[OVH_LOADED]
 	call	segmentToLinear
 	pop	cx			; which segmentToLinear changes
-	call	copyExtended
+	call	__EXTCOPY
 @@done:
 	ret
 swapToExt	ENDP
@@ -335,7 +368,7 @@ readFromExt	PROC	NEAR
 	mov	cx, dx
 	mov	ax, es:[OVH_SWAP_POS]
 	mov	dx, es:[OVH_SWAP_POS+2]
-	call	copyExtended
+	call	__EXTCOPY
 	ret
 readFromExt	ENDP
 
@@ -391,7 +424,7 @@ takeSwapSpace	PROC	NEAR
 @@fits:
 	add	sp, 4
 @@take:
-	mov	bp, offset readOvrDisk	; the overlays whose space is taken: from the file
+	mov	bp, offset __ReadOvrDisk	; the overlays whose space is taken: from the file
 	call	setLoaders
 	or	ax, ax
 	jz	@@place
@@ -459,7 +492,7 @@ lastOfList	PROC	NEAR
 lastOfList	ENDP
 
 ; writes ES's overlay, which is leaving the buffer, to extended memory or else to EMS.
-swapOverlay	PROC	NEAR
+__SwapOverlay	PROC	NEAR
 	test	swapFlags, SWAP_EXT
 	jz	@@no_ext
 	call	swapToExt
@@ -470,5 +503,6 @@ swapOverlay	PROC	NEAR
 	call	swapToEms
 @@done:
 	ret
-swapOverlay	ENDP
+__SwapOverlay	ENDP
 _OVRTEXT_	ENDS
+	END

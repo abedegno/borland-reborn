@@ -4,6 +4,10 @@
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"
 
+/* variables that the headers declare */
+void far *lastProbe;
+long unusedLong;			/* nothing was found that uses it */
+
 /* the first of COUNT elements that compare() finds equal to KEY, or 0 */
 void far * far pascal findFirst(void *key, char far *element, int count, register int size, comparison compare)
 {
@@ -44,10 +48,6 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 
 #ifdef PROFILER
 #include "SYMTAB.H"
-
-/* variables that the headers declare */
-void far *lastProbe;
-long unusedLong;			/* nothing was found that uses it */
 
 /* the record of a segment in the symbol table */
 segmentRecord far * far pascal codeSegmentNumber(register int number)

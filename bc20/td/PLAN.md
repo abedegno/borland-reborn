@@ -1,7 +1,7 @@
-# Plan for the rest of TD.EXE
+# How TD.EXE was done
 
-All packages below are done: every code segment is matched, and so is `seg001`, the library. What is left is in
-["After the packages"](#after-the-packages). The rules and the commands stay for whoever works on it. [README.md](README.md) has
+Everything is done: `make build` makes the whole TD.EXE, byte-identical. This was the plan for the matching. The commands and the traps stay for
+whoever changes a source, and for Turbo Profiler ([../tprof](../tprof/README.md)), which shares these sources and tools. [README.md](README.md) has
 what is known, [map/segments.tsv](map/segments.tsv) every segment.
 
 ## Rules for working at the same time
@@ -34,7 +34,8 @@ In `bc20/td`:
 ../../.venv/bin/python tools/compare.py src/FILE.C [-n 40]   compile, and show where the code differs
 ../../.venv/bin/python tools/check.py src/FILE.C             whole segment, addresses, strings, stub order
 ../../.venv/bin/python tools/names.py FILE                   names that give the right stub order
-make check                                                   everything; must be green before and after a merge
+make check                                                   every source by itself; must be green before and after a merge
+make build                                                   the whole program, linked and compared with TD.EXE
 ```
 
 A source begins like this, with `-Y` for resident files too:
@@ -42,7 +43,7 @@ A source begins like this, with `-Y` for resident files too:
 ```
 /* target: ovr147 */
 /* opts: -mm -O -d -Y -Z */	(try without -Z, too: some files may need that)
-/* TYPENAME.C: names for values of types */
+/* VALUES.C: values and types as text */
 ```
 
 A file is finished when `tools/check.py` calls it "equal and verified". A segment that is matched in part stays out of
@@ -72,7 +73,7 @@ With emu2 a file takes under a second.
 9. **Names decide the stub order.** Use `names.py` when `check.py` says "stub order". The key is made of the name as it is
    spelled, so `pascal` names must be looked up in the spelling of the source. The same key gives the order of
    uninitialised variables that are defined in a file.
-10. **Not every string is a literal.** Texts at DGROUP 5443h to 5605h and about 5AF0h to 5BC8h are shared; `check.py` then says
+10. **Not every string is a literal.** Texts at DGROUP 5443h to 5605h (`STRINGS.C`) and about 5AF0h to 5BC8h are shared; `check.py` then says
     that "_DATA references disagree on the base". Declare them as `extern char name[]`.
 11. **Error messages** are `ovr170_019A(&errors[n])`, with 6 bytes for each entry of `seg303`. The entries are far pointers.
 12. **`mov ax, SEG; push ax; mov ax, OFFSET; push ax`** is a function pointer, often to a stub.
@@ -89,7 +90,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 
 | | What | Segments and bytes | Bytes | Functions | Calls |
 |---|---|---|---|---|---|
-| A1 (done) | Overlay manager | seg002 5545= | 5545 | 49 | - |
+| A1 (done) | Overlay manager (five modules) | seg002 5545= | 5545 | 49 | - |
 | A2 (done) | Long double library | seg048 1718=, seg049 114, seg050 464, seg051 309=, seg052 458=, seg053 153, seg054 139=, seg055 401, seg056 479= | 4235 | 25 | - |
 | A3 (done) | Assembler parts and video | seg017 648, seg023 883~, seg024 837, seg028 814=, seg030 999=, ovr116 1626= | 5807 | 80 | B1 C1 A4 A1 C2 |
 | A4 (done) | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
@@ -142,10 +143,11 @@ largest. Give each of them an agent of its own if a package turns out too long.
 
 ## After the packages
 
-- Done: the headers are merged, one for each subject, and every record, constant and prototype is defined once. Fields that are
+- The headers are merged, one for each subject, and every record, constant and prototype is defined once. Fields that are
   still called `unknown` have no use in the code that says what they are.
-- `ovr144` to `ovr151` share texts and variables: one source with `#pragma codeseg`, it seems, as `DISASM.C` is.
-- DGROUP: the initialised data of every file in link order, the shared texts, and the uninitialised part by the key of the names.
-- The 155 small data segments with messages, and their four tables.
-- The link: the order of the files, which `data` and `bss` in segments.tsv suggest, with resident and overlaid files mixed. Then
-  `TLINK /o#fe` and a comparison of the whole file. Only that will show which TLINK it was.
+- Segments that share texts and variables became one source each with `#pragma codeseg`: `VALUES.C` (`ovr144` to
+  `ovr149`), for example, as `DISASM.C` is.
+- Every initialised byte of DGROUP and every uninitialised variable has a source that defines it. `tools/datacheck.py` compares the
+  files that have only data.
+- The link: `tools/link.py`. The order of the files comes from their code, data and uninitialised data together. A wrong order, a missing
+  definition or a wrong switch shows up in the list of what differs.

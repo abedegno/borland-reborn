@@ -15,8 +15,6 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 
-unsigned debugDriver = 0;
-
 /* variables that the headers declare */
 char programState;
 int codeAtExit;
@@ -331,6 +329,12 @@ void far callTarget(void)
 	}
 	target->goOn();
 }
+
+/* match: behind the functions that use them. For TASM they are forward references there, and the order of the relocations
+   shows that */
+char inDebugger = 1;
+char breakWanted = 0;
+unsigned debugDriver = 0;
 
 /* DOS's function to load a program without running it; -1 when it cannot, and errno is DOS's error then */
 int far pascal exec(register char *name, register void *block)

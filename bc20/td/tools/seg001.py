@@ -4,7 +4,7 @@ that of Turbo Profiler, 18,697 bytes, from those of ../tprof/map/library.tsv.
     ../../.venv/bin/python tools/seg001.py [--tprof] [-v] [--need] [--spoil OFFSET]
 
 The code comes from the object files: the start-up module and the library that tools/setup.py builds ("old"),
-../tdconvrt/rtl's NEARHEAP, Turbo C++ 1.00's CM.LIB, and the four sources of src/ (for the profiler one is in ../tprof/src)
+../tdconvrt/rtl's NEARHEAP, Turbo C++ 1.00's CM.LIB, and the five sources of src/ (for the profiler one is in ../tprof/src)
 that are built here.
 Each module's code is laid behind the one before it with the alignment that its object file asks for. Every fixup is
 then applied as TLINK does. An address in seg001 comes from this layout, never from the program. The library's data lies among
@@ -21,9 +21,9 @@ from fixups import fixups
 
 T = image.TOOLCHAINS
 FROM = {'old': 'build/lib/lib/CM.LIB', 'tdconvrt': 'build/lib/near/NEARHEAP.OBJ', 'TC100': T + '/TC100/LIB/CM.LIB', 'BC20': T + '/BC20/LIB/CM.LIB'}
-TD_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'SETARGV': 'src/SETARGV.ASM', 'REALCVT': 'src/REALCVT.C', 'EXEC': 'src/EXEC.ASM'}
+TD_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'SETARGV': 'src/SETARGV.ASM', 'XCVT': 'src/XCVT.C', 'REALCVT': 'src/REALCVT.C', 'EXEC': 'src/EXEC.ASM'}
 # the profiler has the library's own SETARGV, and an old STIME
-TPROF_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'REALCVT': 'src/REALCVT.C', 'STIME': '../tprof/src/STIME.C', 'EXEC': 'src/EXEC.ASM'}
+TPROF_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'XCVT': 'src/XCVT.C', 'REALCVT': 'src/REALCVT.C', 'STIME': '../tprof/src/STIME.C', 'EXEC': 'src/EXEC.ASM'}
 # defined by the program itself and by a library module that is in the link too: TLINK takes the first, the program's
 PROGRAMS_OWN = {'td': ('__exitopen', '_setvect'), 'tprof': ('__exitopen',)}
 

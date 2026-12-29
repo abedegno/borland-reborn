@@ -12,6 +12,7 @@
 #include "RUN.H"
 #include "LOADPROG.H"
 #include "REMOTE.H"
+#include "PROGRAM.H"
 
 char cursorShown = 1;
 char programShown = 1;
@@ -21,11 +22,6 @@ char cursorVisible;		/* 9992h: not while the debugger is busy */
 place cursorPlace;		/* 9994h */
 
 #define MACRO_RECORDING	2
-#ifndef PROFILER
-extern struct {
-	unsigned stepping : 1;		/* the program does one instruction */
-} runFlags;				/* 9A0Fh */
-#endif
 
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)
@@ -162,7 +158,7 @@ void far giveScreenIfNeeded(void)
 {
 	if (!programShown)
 		hideMouse();
-	if (screenSwapping == SWAP_ALWAYS || !runFlags.stepping || writesToScreen())
+	if (screenSwapping == SWAP_ALWAYS || !regsOfDebuggee.flags.trap || writesToScreen())
 		giveScreen();
 }
 #endif

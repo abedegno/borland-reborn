@@ -5,7 +5,7 @@
 #include "TD.H"
 
 /* ---- the program's registers, in the order in which the link sends them. ../tdremote has the same structure.
-   Single words of it have names in symbols.tsv, too: programCounter (ip and cs), programCs, programStack (ss) */
+   Single words of it have names of their own below */
 struct flags {
 	unsigned low : 8;
 	unsigned trap : 1;		/* stop after one instruction */
@@ -62,13 +62,23 @@ extern char patchedFpu;			/* 9E9Eh: savedFpu is filled. With an emulator: it has
 					   instructions in the place of its interrupts */
 extern int _8087;			/* 96h, the library's: 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
 extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
-extern unsigned programBx, programDx, programSp, programBp, programDs, programEs;	/* 99F2h, 99FAh, 99FEh, 9A02h, 9A14h, 9A18h */
 
 #define programAx	(*(int *)&regsOfDebuggee)
 
-extern unsigned programStack;		/* its SS */
-extern address programCounter;		/* its CS:IP */
-extern unsigned programCs;			/* 9A12h */
+#ifndef PROFILER
+#define programBx	REG16(ebx)
+#define programDx	REG16(edx)
+#define programSp	REG16(esp)
+#define programBp	REG16(ebp)
+#define programCounter	(*(address *)&regsOfDebuggee.ip)	/* its CS:IP */
+#define programCs	regsOfDebuggee.cs
+#define programDs	regsOfDebuggee.ds
+#define programStack	regsOfDebuggee.ss
+#define programEs	regsOfDebuggee.es
+#else		/* TIMER.C does not match with the above, so these are still separate names for places in regsOfDebuggee */
+extern unsigned programBx, programDx, programSp, programBp, programCs, programDs, programStack, programEs;
+extern address programCounter;
+#endif
 extern unsigned staticsOfProgram;		/* 94CAh: segment of the program's data */
 
 /* ---- why the program has stopped */

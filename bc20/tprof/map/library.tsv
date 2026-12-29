@@ -4,7 +4,8 @@
 0000	1020	C0	old
 03FC	132	OVERLAY?	none: ../td/src/OVRHALT.ASM; the overlay manager's run-time error messages
 0480	685	NEARHEAP	tdconvrt
-072D	560	REALCVT	none: ../td/src/REALCVT.C; released: 429 bytes
+072D	130	XCVT	none: ../td/src/XCVT.C; no released one is like it
+07AF	430	REALCVT	none: ../td/src/REALCVT.C; released: 429 bytes
 095D	55	ACCESS	old TC100
 0994	45	ATEXIT	old TC101 TC100
 09C1	45	CLOSE	old TC101 TC100 BC20

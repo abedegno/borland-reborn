@@ -1,5 +1,5 @@
 /* target: ovr104 */
-/* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zTCODE -zS */
+/* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTTEXT.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog.
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
    memory when the overlay is: -zR and -zT give the name and the class of the segment for data, and -zS without a name

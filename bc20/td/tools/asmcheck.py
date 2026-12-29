@@ -18,11 +18,21 @@ from iced_x86 import Decoder, Formatter, FormatterSyntax
 # where the program has the segments, groups and outside names: (paragraph, offset). Every address is proved by the bytes that
 # depend on it. DG is the paragraph of DGROUP, LINKER what TLINK fills in
 Places = collections.namedtuple('Places', 'DG PLACE GROUPS EXTERN LINKER')
+
+
+def overlay_manager(DG, code, data, last, code_at, data_at):
+    """the places of the modules of the overlay manager: CODE and DATA are the paragraphs of _OVRTEXT_ and _OVRDATA_, LAST that of
+    _1STUB_. CODE_AT has the offsets of the code of the three modules that have some, DATA_AT those of the data"""
+    stub = data + 0x14
+    shared = {'_DATA': (DG, 0xAC), '_STUB_': (stub, 0), '_EXTSEG_': (stub + 2, 0), '_EMSSEG_': (stub + 3, 0),
+              '_VDISKSEG_': (stub + 4, 0), '_EXEINFO_': (stub + 9, 0), '_1STUB_': (last, 0)}
+    return {m: dict(shared, _OVRTEXT_=(code, code_at.get(m, 0)), _OVRDATA_=(data, data_at[m])) for m in data_at}
+
+
 DG = 0x1B67
 TD = Places(DG, {
-    'OVERLAY': {'_OVRTEXT_': (0x375, 5), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x1625, 0), '_STUB_': (0x1639, 0),
-                '_EXTSEG_': (0x163B, 0), '_EMSSEG_': (0x163C, 0), '_VDISKSEG_': (0x163D, 0),
-                '_EXEINFO_': (0x1642, 0), '_1STUB_': (0x16F7, 0)},
+    **overlay_manager(DG, 0x375, 0x1625, 0x16F7, {'OVRMAN': 5, 'OVRSWAP': 0xD4B, 'OVRDETEC': 0x10BB},
+                      {'OVRMAN': 0, 'OVRSWAP': 0x30, 'OVRDATA': 0x40, 'OVRDAT': 0xD0, 'OVRDETEC': 0x130}),
     'LINESCAN': {'LINESCAN_TEXT': (0x142F, 0xC), '_DATA': (DG, 0x66AA)},
     'IDADAPT': {'IDADAPT_TEXT': (0xEAB, 4), '_DATA': (DG, 0x38B6)},
     'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)},
@@ -41,9 +51,8 @@ TD = Places(DG, {
     {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'})
 DG = 0x1C3E
 TPROF = Places(DG, {
-    'OVERLAY': {'_OVRTEXT_': (0x490, 9), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x18C4, 0), '_STUB_': (0x18D8, 0),
-                '_EXTSEG_': (0x18DA, 0), '_EMSSEG_': (0x18DB, 0), '_VDISKSEG_': (0x18DC, 0),
-                '_EXEINFO_': (0x18E1, 0), '_1STUB_': (0x1962, 0)},
+    **overlay_manager(DG, 0x490, 0x18C4, 0x1962, {'OVRMAN': 9, 'OVRSWAP': 0xD4F, 'OVRDETEC': 0x10BF},
+                      {'OVRMAN': 0, 'OVRSWAP': 0x30, 'OVRDAT': 0x40, 'OVRDETEC': 0xA0, 'OVRDATA': 0xB0}),
     'IDADAPT': {'IDADAPT_TEXT': (0x17BC, 0xC), '_DATA': (DG, 0x660A)},
     'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)},
     'EXEC': {'_TEXT': (0, 0x3D65), '_DATA': (DG, 0)}},              # as in TD.EXE
@@ -89,19 +98,29 @@ def check(path, im, cfg, verbose=False, update=False):
         return 1
     o = fixups(open(cfg.obj(stem), 'rb').read())
     lin = lambda a: a[0] * 16 + a[1]
+    table = program.path('symbols.tsv')
+    lines = open(table).read().splitlines()
+    known = dict(l.split('\t')[:2] for l in lines if l and l[0] != '#')
+
+    def outside(name):
+        """where a name of another module is: from the list above, or symbols.tsv"""
+        if name in EXTERN or name not in known:
+            return EXTERN.get(name)
+        p, q = known[name].split(':')[:2]
+        return DG if p == 'DS' else int(p, 16), int(q, 16)
     place, bad, relocs = PLACE[stem], 0, []
     data = {i: bytearray(d) for i, d in o['data'].items()}
     seg = lambda i: place[o['segs'][i][0]]
     for f in o['fixups']:
         b, at = data[f['seg']], f['off']; here = lin(seg(f['seg'])) + at
         m, i = f['target']
-        t = seg(i) if m == 0 else (GROUPS[o['groups'][i][0]], 0) if m == 1 else EXTERN.get(o['ext'][i])
+        t = seg(i) if m == 0 else (GROUPS[o['groups'][i][0]], 0) if m == 1 else outside(o['ext'][i])
         if t is None and o['ext'][i] in o['pubs']:
             s, off = o['pubs'][o['ext'][i]]; t = (seg(s)[0], seg(s)[1] + off)
         if t is None:
             print('no address for', target_name(o, f['target'])); bad += 1; continue
         fm, fi = f['frame']
-        frame = {0: lambda: seg(fi)[0], 1: lambda: GROUPS[o['groups'][fi][0]], 2: lambda: EXTERN[o['ext'][fi]][0],
+        frame = {0: lambda: seg(fi)[0], 1: lambda: GROUPS[o['groups'][fi][0]], 2: lambda: outside(o['ext'][fi])[0],
                  4: lambda: seg(f['seg'])[0], 5: lambda: t[0]}[fm]()
         if f['loc'] in (1, 3, 5):
             v = struct.unpack_from('<H', b, at)[0] + f['disp']
@@ -141,12 +160,10 @@ def check(path, im, cfg, verbose=False, update=False):
         n = struct.unpack_from('<H', im.d, 6)[0]; rt = struct.unpack_from('<H', im.d, 0x18)[0]
         order = [s * 16 + q for q, s in (struct.unpack_from('<2H', im.d, rt + 4 * k) for k in range(n))]
         print('order in %s:' % program.title, [hex(x - 0x3750) for x in order if x in relocs]); print('order in the object:', [hex(x - 0x3750) for x in relocs])
-    size = im.segs[2].end - im.segs[2].start
-    if stem == 'OVERLAY' and len(data[next(i for i, s in enumerate(o['segs']) if s and s[0] == '_OVRTEXT_')]) != size:
-        print('_OVRTEXT_ should have', size, 'bytes'); bad += 1
-    table = program.path('symbols.tsv')
-    lines = open(table).read().splitlines()
-    known = dict(l.split('\t')[:2] for l in lines if l and l[0] != '#')
+    for name, cls, size in (s for s in o['segs'] if s and s[0] == '_OVRTEXT_' and s[2]):
+        starts = {p[name] for p in PLACE.values() if name in p} | {(place[name][0], im.segs[2].end)}
+        if (place[name][0], place[name][1] + size) not in starts:
+            print('the code of the next module does not begin behind this one'); bad += 1
     names = publics(o, place, DG)
     spot = lambda t: t if t[:3] == 'DS:' else int(t.split(':')[0], 16) * 16 + int(t.split(':')[1], 16)
     for n, a in sorted(names.items()):

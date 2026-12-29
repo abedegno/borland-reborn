@@ -1,6 +1,7 @@
 /* target: seg016 */
-/* opts: -mm -O -d -Y -Z */
+/* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* also at: 05FB 0686 0692 */
+/* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* KEYLOG.C: keeps what the program reads from the keyboard in the file PROGRAM.TDK, so that a run can be repeated up to
    any place where the program has stopped. While it is repeated, the old recording is read from PROGRAM.TDK, and the
    new one goes to PROGRAM.TK2, which takes its name afterwards. KEYHOOK.C has the handler of interrupt 16h */

@@ -30,9 +30,6 @@
 #define MONITOR_SET_ERROR	0x28
 
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
-char neverUsed = 0;
-char inDebugger = 1;
-char breakWanted = 0;
 
 extern unsigned _psp;
 
@@ -84,13 +81,14 @@ busy:
 	asm	pop	ax
 	asm	iret
 	asm	public	_realDos, _biosModel, _oldMask
-	asm	dosFlags	dw	0
-	asm	depth		db	0	/* calls of DOS that the program is in */
-	asm	_realDos	dd	0
-	asm	unused		db	0
-	asm	_biosModel	db	0
-	asm	_oldMask	db	0	/* the interrupt controller's, for the program */
-	asm	dosFunction	dw	0	/* AX of the last call */
+	asm	dosFlags	dw	?	/* match: not "0", and so for all that follow: at a place without a value
+					   TASM ends its record of data, and the order of the relocations depends on that */
+	asm	depth		db	?	/* calls of DOS that the program is in */
+	asm	_realDos	dd	?
+	asm	unused		db	?
+	asm	_biosModel	db	?
+	asm	_oldMask	db	?	/* the interrupt controller's, for the program */
+	asm	dosFunction	dw	?	/* AX of the last call */
 }
 
 /* not 0: the program is in DOS */

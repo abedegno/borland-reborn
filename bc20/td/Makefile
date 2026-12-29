@@ -1,10 +1,15 @@
-# TD.EXE of Turbo Debugger 2.5: compile every source written so far and compare its segment with Borland's.
+# TD.EXE of Turbo Debugger 2.5
 PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3)
 
+# compile every source and compare it by itself with Borland's TD.EXE
 check:
 	$(PYTHON) tools/check.py
 	$(PYTHON) tools/seg001.py
 	$(PYTHON) tools/datacheck.py
+
+# compile, link and compare the whole file
+build:
+	$(PYTHON) tools/link.py
 
 setup:
 	$(PYTHON) tools/setup.py
@@ -19,4 +24,4 @@ tprof:
 	$(PYTHON) tools/check.py --tprof
 	$(PYTHON) tools/seg001.py --tprof
 
-.PHONY: check setup map tprof
+.PHONY: check build setup map tprof

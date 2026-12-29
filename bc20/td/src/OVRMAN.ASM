@@ -1,4 +1,7 @@
-; OVRMAN.INC: the overlay manager itself.
+; /* target: seg002 */
+; /* tprof: seg002 */
+; /* opts: /ml */
+; OVRMAN.ASM: the overlay manager itself.
 ;
 ; TLINK makes a header segment for each overlay, with an entry of 5 bytes for each far procedure in it,
 ; and calls go to these entries. While the code is out, an entry is int 0FEh and the procedure's offset;
@@ -16,6 +19,46 @@
 ;
 ; This version also has tasks, each with a stack of its own, and so a chain of its own. A header has one
 ; more word for each further task (OVH_TASK_RETURN), and its entries begin after these.
+;
+; Turbo Debugger 2.5's overlay manager is a version of VROOMM older than any released OVERLAY.LIB;
+; ../../rtl/lib/overlay has the released one, with the same modules. They are linked in this order, which
+; the relocation table of the .EXE shows: OVRMAN, OVRSWAP, OVRHALT, OVRDATA, OVRDAT, OVRDETEC. In
+; TPROF.EXE the data of OVRDATA comes last.
+	LOCALS
+
+	INCLUDE	OVRDEFS.INC
+
+	EXTRN	__EXITEMS:FAR, __EXITEXT:FAR
+; TLINK makes these. match: the date is not used, but TLINK 3.0 writes it in any case, and without this line to a wrong place.
+_EXEINFO_	SEGMENT
+	EXTRN	__SEGTABLE__:WORD, __SEGTABEND__:WORD, __EXENAME__:BYTE, __EXEDATE__:DWORD
+_EXEINFO_	ENDS
+_DATA	SEGMENT
+	EXTRN	__psp:WORD, __envseg:WORD, __OvrSize:DWORD
+_DATA	ENDS
+_OVRDATA_	SEGMENT
+	EXTRN	__OVRHOOK__:DWORD, __OVRFILENAME:BYTE
+_OVRDATA_	ENDS
+_STUB_	SEGMENT
+	EXTRN	__OVRTRAP__:WORD, __OvrFileBase:DWORD, __OvrRetrySize:WORD, __OvrMinHeapSize:WORD
+	EXTRN	__OvrTrapCount:WORD, __OvrResult:WORD, __OvrHeapPtr:WORD, __OvrCodeList:WORD
+	EXTRN	__OvrHeapOrg:WORD, __OvrHeapEnd:WORD, __OvrDosHandle:WORD, __OvrLoadCount:WORD
+	EXTRN	__OvrLoadList:WORD
+_STUB_	ENDS
+_OVRTEXT_	SEGMENT
+	EXTRN	__OVRGROUP:WORD, __DGROUP:WORD
+	EXTRN	__SwapOverlay:NEAR
+_OVRTEXT_	ENDS
+
+_OVRDATA_	SEGMENT
+		dw	0
+otherTrap	dd	trapHandler	; the overlay interrupt's handler that is not installed now
+; the first task is the program itself: it is in use, and has no state until it is left
+tasks		taskState	<1, 1>, <>
+returnSlot	dw	OVH_RETURN	; where a header has the current task's first return offset
+currentTask	dw	0
+taskCount	dw	1		; the tasks up to the last one in use
+_OVRDATA_	ENDS
 
 	EXTRN	__OverlayOddStack:FAR, __OverlayReadError:FAR, __OverlayHalt:FAR
 
@@ -38,6 +81,7 @@ FILE_ERROR	equ	-1
 
 _OVRTEXT_	SEGMENT
 	ASSUME	CS:_OVRTEXT_, DS:_OVRGROUP_
+	PUBLIC	__ReadOvrDisk
 	PUBLIC	__OVRINIT, __OVREXIT, OVRGETBUF, OVRMOVEEND, OVRMOVESTART, OVRCLEARBUF
 	PUBLIC	OVRSETRETRY, OVRGETRETRY, SAVEFRAME, JUMPFRAME, TASKCREATE, TASKSWITCH, TASKREMOVE
 	PUBLIC	_overlayFileClose, _overlayFileOpen
@@ -469,7 +513,7 @@ initModules	PROC	NEAR
 	jmp	short @@next		; bug: when there is none, it stays in the list
 @@set_up:
 	pop	ax
-	mov	word ptr es:[OVH_LOADER], offset readOvrDisk
+	mov	word ptr es:[OVH_LOADER], offset __ReadOvrDisk
 	mov	ax, word ptr __OvrFileBase
 	mov	dx, word ptr __OvrFileBase+2
 	add	es:[OVH_FILE_POS], ax
@@ -740,12 +784,12 @@ linearToSegment	PROC	NEAR
 	ret
 linearToSegment	ENDP
 
-; readOvrDisk as a far procedure. Not used.
+; __ReadOvrDisk as a far procedure. Not used.
 farReadOvrDisk	PROC	FAR
 	push	ds
 	mov	ax, _OVRGROUP_
 	mov	ds, ax
-	call	readOvrDisk
+	call	__ReadOvrDisk
 	pop	ds
 	ret
 farReadOvrDisk	ENDP
@@ -904,7 +948,7 @@ fixPushedAddress	ENDP
 
 ; reads the code of ES's overlay from the file and applies its fixups: the header's first OVH_LOADER.
 ; Returns the carry set on an error.
-readOvrDisk	PROC	NEAR
+__ReadOvrDisk	PROC	NEAR
 	mov	si, es:[OVH_CODE_SIZE]
 	xor	di, di
 	add	si, es:[OVH_FIXUP_SIZE]
@@ -921,7 +965,7 @@ readOvrDisk	PROC	NEAR
 	clc
 @@done:
 	ret
-readOvrDisk	ENDP
+__ReadOvrDisk	ENDP
 
 ; the overlay interrupt's handler. The return address on the stack is that of the word after the
 ; interrupt: in an entry, the procedure's offset; or in a header's first word, where a return address
@@ -1077,9 +1121,9 @@ getOverlay	ENDP
 ; the code of ES's overlay goes: to EMS or extended memory, unless it still has a copy there.
 discard	PROC	NEAR
 	call	trapEntries
-	cmp	word ptr es:[OVH_LOADER], offset readOvrDisk
+	cmp	word ptr es:[OVH_LOADER], offset __ReadOvrDisk
 	jne	@@forget
-	call	swapOverlay
+	call	__SwapOverlay
 @@forget:
 	mov	word ptr es:[OVH_LOADED], 0
 	ret
@@ -1851,3 +1895,4 @@ _overlayFileOpen	PROC	FAR
 	ret
 _overlayFileOpen	ENDP
 _OVRTEXT_	ENDS
+	END
