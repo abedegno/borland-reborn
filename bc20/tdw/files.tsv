@@ -4,3 +4,5 @@ windows/WINOPEN.C	windows/WINDOWS.C	its functions stand in five parts between th
 windows/UNDOCLOS.C	windows/ICONS.C	windowPickKey() calls closeCurrent() without the linker's nop: the compiler had already seen it in this source
 expr/MEMBNODE.C	expr/PARSER.C	its functions stand in two parts between those of PARSER.C, and call them without the nop
 expr/CASTS.C	expr/PARSER.C	its functions stand between two of PARSER.C, and call them without the nop
+expr/CCASTS.C	expr/CPARSE.C	its functions stand in three parts between those of CPARSE.C, and call them without the nop
+expr/EXPRTEXT.C	expr/EVALUATE.C	its functions stand in five parts between those of EVALUATE.C

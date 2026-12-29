@@ -1,5 +1,6 @@
 /* target: seg022 */
 /* tprof: seg044 */
+/* tdw: seg004_086E */
 /* opts: -mm -O -d -Y -Z */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"
@@ -24,6 +25,18 @@ char far pascal byteAt(register unsigned segment, register unsigned offset)
 	at.offset = offset;
 	return readByte(&at);
 }
+
+#ifdef TDW
+/* nothing calls it */
+void far setByteAt(register unsigned segment, register unsigned offset, char value)
+{
+	address at;
+
+	at.segment = segment;
+	at.offset = offset;
+	writeByte(&at, value);
+}
+#endif
 
 int far pascal wordAt(register unsigned segment, register unsigned offset)
 {

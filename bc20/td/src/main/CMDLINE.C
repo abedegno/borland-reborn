@@ -1,11 +1,13 @@
 /* target: ovr126 */
 /* tprof: ovr065 */
+/* tdw: seg005_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
    The options that have names here are the variables of switchOptions in CONFIG.H, so the configuration file sets them too,
    and the command line comes after it. Turbo Profiler has no -k, -l, -sm and -w.
+   Turbo Debugger for Windows has only -c, -do, -ds, -h, -l, -p, -sc, -sd and -t; it takes -w, too, and does not tell.
 
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
 	-do -dp -ds	displayMode = DISPLAY_TWO, DISPLAY_FLIP, DISPLAY_SWAP
@@ -24,6 +26,7 @@
 	-sc		ignoreCase
 	-sd<dirs>	adds source directories; there may be several, with ; between them
 	-sm<n>		symbolMemory = n, in KB
+	-t<dir>		startDirectory: the current one at the start, for Windows only	before the configuration is read
 	-vg		saveGraphics
 	-vn		fewLines
 	-vp		mustSavePalette							before the screen is looked at
@@ -58,6 +61,11 @@ void far startInterruptLists(void);
 void far startFileLists(void);
 #endif
 
+#ifdef TDW
+#include "GETINFO.H"
+#include "WINSELF.H"
+char forWindows = 0;
+#else
 #ifdef PROFILER
 unsigned _stklen = 0x1800;
 unsigned _heaplen = 0x4000;
@@ -66,9 +74,28 @@ unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
 #endif
 char mustSavePalette = 0;			/* SCRNINIT.C reads it */
+#endif
 char configurationRead;			/* 0: the main loop has to say that the file was not found */
 static int usageLength = 1;
+#ifdef TDW
+static char *startDirectory = 0;
+#endif
 static char usage[] =
+#ifdef TDW
+	"Syntax: TDW [options] [program [arguments]]\n"
+	"\n"
+	"  -x-  = turn option x off\n"
+	"\n"
+	"  -c<file>\tUse configuration file <file>\n"
+	"  -do,-ds\tScreen updating: do=Other display,\n"
+	"\tds=Screen swap\n"
+	"  -h,-?\tDisplay this help screen\n"
+	"  -l\tAssembler startup\n"
+	"  -p\tUse mouse\n"
+	"  -sc\tNo case checking on symbols\n"
+	"  -sd<dir> Source file directory <dir>\n"
+	"  -t<dir>\tStart with current directory <dir>\n"
+#else
 	"\n"
 #ifdef PROFILER
 	"Syntax: TPROF [options] [program [arguments]]   -x-  = turn option x off\n"
@@ -106,6 +133,7 @@ static char usage[] =
 #endif
 	"  -y<#>        Set overlay area size in Kb\n"
 	"  -ye<#>       Set EMS overlay area size to # 16Kb pages\n"
+#endif
 ;
 
 #define PORT_IRQ_MASK	0x21
@@ -135,13 +163,26 @@ void far runDebugger(int argc, char **argv)
 #ifndef PROFILER
 	savedStackPointer = _SP;
 #endif
+#ifdef TDW
+	forWindows++;
+	windowsProgram++;
+	target = &localTarget;
+#else
 	checkNumberedCalls();
 	useNumberedCalls();
+#endif
 	usageLength = sizeof(usage);
+#ifndef TDW
 	printf("%s %s %s %s\n", productText, versionText, copyrightText, companyText);
+#endif
 	nameConfigurationFile(0);
 	readEarlyOptions(argc, argv);
+#ifdef TDW
+	if (startDirectory)
+		changeToDirectory(startDirectory);
+#endif
 	detectCpu();
+#ifndef TDW
 	if (monitorRuns) {
 		unsigned psp = getPsp();
 
@@ -154,6 +195,7 @@ void far runDebugger(int argc, char **argv)
 		openOverlays();
 #endif
 	}
+#endif
 #ifdef PROFILER
 	startChanges();
 #else
@@ -161,6 +203,7 @@ void far runDebugger(int argc, char **argv)
 #endif
 	initScreen();
 	configurationRead = loadInitialSetup(ownColours());
+#ifndef TDW
 	dropNumberedCalls();
 	outportb(PORT_IRQ_MASK, inportb(PORT_IRQ_MASK) | IRQ_KEYBOARD);
 	installVectors();
@@ -174,10 +217,12 @@ void far runDebugger(int argc, char **argv)
 		_BX = MONITOR_SET_BREAK_KEY;
 		geninterrupt(MONITOR);
 	}
+#endif
 	while (--argc && (**++argv == '-' || **argv == '/'))
 		setOption(*argv);
 #ifndef PROFILER
 	followLanguage();
+#ifndef TDW
 	if (useRemote && !monitorRuns) {
 		target = &remoteTarget;
 		puts("Waiting for handshake from remote debugger (ctrl-break to quit)");
@@ -185,6 +230,7 @@ void far runDebugger(int argc, char **argv)
 		awaitHello();
 		cpuType = remoteCpu;
 	}
+#endif
 #endif
 	beginOwnScreen();
 	clearDesktop();
@@ -210,7 +256,9 @@ void far runDebugger(int argc, char **argv)
 	createCallList();
 	reserveSymbolMemory();
 	noProgram();
+#ifndef TDW
 	keepEmulatorVectors();
+#endif
 	saveFpu();
 #endif
 	if (argc > 0) {
@@ -224,6 +272,9 @@ void far runDebugger(int argc, char **argv)
 		}
 		failed = loadCommandLine(line);
 	}
+#ifdef TDW
+	startConversation();
+#endif
 #ifndef PROFILER
 	startRecording();
 #endif
@@ -244,7 +295,7 @@ void far runDebugger(int argc, char **argv)
 			openMenuBar();
 #endif
 	}
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TDW)
 	disableMenuCommands();
 #endif
 	mainLoop();
@@ -266,7 +317,7 @@ static void near pascal invalidSwitch(register char *option)
 void far setOption(char *option)
 {
 	register char *p = option + 2;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TDW)
 	int n;
 #endif
 
@@ -276,9 +327,11 @@ void far setOption(char *option)
 		case 'o':
 			displayMode = DISPLAY_TWO;
 			break;
+#ifndef TDW
 		case 'p':
 			displayMode = DISPLAY_FLIP;
 			break;
+#endif
 		case 's':
 			displayMode = DISPLAY_SWAP;
 			break;
@@ -286,13 +339,17 @@ void far setOption(char *option)
 			invalidSwitch(option);
 		}
 		break;
+#ifndef TDW
 	case 'i':
 		setSwitch(&allowPspSwitch, *p);
 		break;
+#endif
 #ifndef PROFILER
+#ifndef TDW
 	case 'k':
 		setSwitch(&allowKeyLog, *p);
 		break;
+#endif
 	case 'l':
 		setSwitch(&startAtEntry, *p);
 		break;
@@ -300,6 +357,7 @@ void far setOption(char *option)
 	case 'p':
 		setSwitch(&useMouse, *p);
 		break;
+#ifndef TDW
 	case 'r':
 		switch (*p++) {
 		case 0:
@@ -318,6 +376,7 @@ void far setOption(char *option)
 			invalidSwitch(option);
 		}
 		break;
+#endif
 	case 's':
 		switch (*p++) {
 		case 'c':
@@ -326,7 +385,7 @@ void far setOption(char *option)
 		case 'd':
 			useSourceDirectories(p);
 			break;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TDW)
 		case 'm':
 			/* bug (seen by running): symbolMemory is a byte, so 256 becomes 0, the most that the
 			   help text allows, and what is made 256 here, too */
@@ -339,6 +398,7 @@ void far setOption(char *option)
 			invalidSwitch(option);
 		}
 		break;
+#ifndef TDW
 	case 'v':
 		switch (*p++) {
 		case 'g':
@@ -355,30 +415,41 @@ void far setOption(char *option)
 #endif
 		}
 		break;
+#endif
 #ifndef PROFILER
 	case 'w':
 		setSwitch(&windowsProgram, *p);
 		break;
 #endif
 	case 'c':			/* done already: earlySwitch(), the start-up module, MAIN.C */
+#ifdef TDW
+	case 't':
+#else
 	case 'm':
 	case 'y':
+#endif
 		break;
 	case 'h':
 	case '?': {
+#ifdef TDW
+		leaveWindows();
+		sayInWindow(usage);
+		quit(0);
+#else
 		place cursor;
 
 		write(1, usage, usageLength);
 		readCursor(&cursor);
 		placeCursor(&cursor);
 		leave();
+#endif
 	}
 	default:
 		invalidSwitch(option);
 	}
 }
 
-void far earlySwitch(char *option)
+void far earlySwitch(register char *option)
 {
 	register char *p = option + 2;
 
@@ -386,8 +457,13 @@ void far earlySwitch(char *option)
 	case 'c':
 		nameConfigurationFile(p);
 		break;
+#ifdef TDW
+	case 't':
+		startDirectory = p;
+#else
 	case 'v':
 		if (*p == 'p')
 			mustSavePalette++;
+#endif
 	}
 }

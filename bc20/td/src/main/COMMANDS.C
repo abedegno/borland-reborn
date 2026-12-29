@@ -1,4 +1,5 @@
 /* target: ovr105 */
+/* tdw: seg024_1016 */
 /* opts: -mm -O -d -Y -Z */
 /* COMMANDS.C: the menus of the menu line, and the commands in them that do not belong to one window */
 #include "HINTTEXT.H"
@@ -122,7 +123,9 @@ menuItem breakpointItems[] = {
 	{ "Changed memory global", 'C', DO_ASKS(breakpointOnChangedMemory), 116, 0, 0, MI_CLOSES, HT_BREAK_CHANGED },
 	{ "Expression true global", 'E', DO_ASKS(breakIfExpressionIsTrue), 117, 0, 0, MI_CLOSES, HT_BREAK_TRUE },
 #define HARDWARE_ITEM	4
+#ifndef TDW
 	{ "Hardware breakpoint", 'H', DO_ASKS(addHardwareBreakpoint), 600, 0, 0, MI_CLOSES, HT_BREAK_SET_HARDWARE },
+#endif
 	{ deleteAllText, 'D', DO(clearAllBreakpoints), 95, 0, 0, MI_CLOSES, HT_BREAKPOINTS_DELETE_ALL },
 	{ 0 }
 };
@@ -156,13 +159,19 @@ menu diskMenu = PULLED(diskItems);
 menuItem diskItems[] = {
 	{ "Open", 'O', DO_ASKS(askForProgram), 63, 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(askForDir), 375, 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
+#ifdef TDW
+	{ "Get info", 'G', DO_ASKS(getInfo), 118, 0, 1, MI_CLOSES, HT_FILE_GET_INFO },
+#else
 	{ "Get info", 'G', DO_ASKS(getInfo), 118, 0, 0, MI_CLOSES, HT_FILE_GET_INFO },
 	{ "DOS shell", 'D', DO(openShell), 65, 0, 1, MI_CLOSES, HT_FILE_DOS_SHELL },
 #define RESIDENT_ITEM	4
 	{ "Resident", 'R', DO(goResident), 67, 0, 0, MI_CLOSES, HT_FILE_RESIDENT },
+#endif
 	{ "Symbol load", 'S', DO_ASKS(getSymbols), 569, 0, 0, MI_CLOSES, HT_FILE_SYMBOL_LOAD },
 #define RELOCATE_ITEM	6
+#ifndef TDW
 	{ "Table relocate", 'T', DO_ASKS(tableRelocate), 570, 0, 1, MI_CLOSES, HT_FILE_RELOCATE },
+#endif
 	{ "Quit        Alt-X", 'Q', DO(askLeave), 66, 0, 0, MI_CLOSES, HT_FILE_QUIT },
 	{ 0 }
 };
@@ -238,26 +247,37 @@ hint mainKeys[] = {
 char programMark[] = "$*$*$*\3\063\5\2TURBODEBUGGER";
 
 extern dialogItem displayItems[];
-dialog displayDialog = { { 0, 0 }, { 50, 10 }, 1, 0, 1, 12, "Display options", displayItems };
+#ifdef TDW
+#define SMART_FLAGS	(DF_GROUP | DF_STOP)	/* "None" is not there, so that this one is the first */
+#define SWAPPING_CHOICES 2
+#define FIRST_SWAPPING	SWAP_SMART
+#else
+#define SMART_FLAGS	0
+#define SWAPPING_CHOICES 3
+#define FIRST_SWAPPING	0
+#endif
+dialog displayDialog = { { 0, 0 }, { 50, 10 }, 1, 0, 1, 9 + SWAPPING_CHOICES, "Display options", displayItems };
 dialogItem displayItems[] = {
-	{ DI_TEXT, { 1, 0 }, { 21, 3 }, DF_HIDDEN | DF_GROUP | DF_STOP, "Display swapping" },
+	{ DI_TEXT, { 1, 0 }, { 21, SWAPPING_CHOICES }, DF_HIDDEN | DF_GROUP | DF_STOP, "Display swapping" },
 #define ITEM_SWAPPING	1
+#ifndef TDW
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_GROUP | DF_STOP, "None", 'N', { 0 }, 111, HT_SCREEN_SWAPPING },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Smart", 'S', { 0 }, 111, HT_SCREEN_SWAPPING },
+#endif
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, SMART_FLAGS, "Smart", 'S', { 0 }, 111, HT_SCREEN_SWAPPING },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Always", 'A', { 0 }, 111, HT_SCREEN_SWAPPING },
 	{ DI_TEXT, { 27, 0 }, { 20, 3 }, DF_HIDDEN | DF_GROUP | DF_STOP, "Integer format" },
-#define ITEM_INTEGERS	5
+#define ITEM_INTEGERS	(ITEM_SWAPPING + SWAPPING_CHOICES + 1)
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_GROUP | DF_STOP, "Hex", 'H', { 0 }, 113, HT_INTEGER_FORMAT },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Decimal", 'D', { 0 }, 113, HT_INTEGER_FORMAT },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, bothText, 'B', { 0 }, 113, HT_INTEGER_FORMAT },
 	{ DI_TEXT, { 1, 5 }, { 21, 1 }, DF_HIDDEN | DF_GROUP | DF_STOP, "Screen lines" },
-#define ITEM_LINES	9
-#define ITEM_MANY_LINES	10
+#define ITEM_LINES	(ITEM_INTEGERS + 4)
+#define ITEM_MANY_LINES	(ITEM_LINES + 1)
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, DF_GROUP | DF_STOP, "25", '2', { 0 }, 110, HT_SCREEN_LINES },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "43/50", '4', { 0 }, 110, HT_SCREEN_LINES },
-#define ITEM_TABS	11
+#define ITEM_TABS	(ITEM_LINES + 2)
 	{ DI_INPUT, { 28, 5 }, { 18, 1 }, DF_GROUP | DF_STOP, "Tab size", 'T', { 0 }, 112, HT_TAB_SIZE },
-#define ITEM_OK		12
+#define ITEM_OK		(ITEM_TABS + 1)
 	{ DI_BUTTON, { 2, 8 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 11, 8 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 8 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 555, HT_HELP },
@@ -279,6 +299,7 @@ void far setBreakpointAt(void)
 	changeBreakpointDialog(n);
 }
 
+#ifndef TDW
 void far disableMenuCommands(void)
 {
 	if (windowsProgram) {
@@ -288,6 +309,7 @@ void far disableMenuCommands(void)
 	if (useRemote)
 		breakpointsMenu.items[HARDWARE_ITEM].flags |= MF_DISABLED;
 }
+#endif
 
 int far toggleBreakpointAtCursor(void)
 {
@@ -580,7 +602,7 @@ int far displayDialogHandler(register dialog *d, int item, register int event)
 
 	switch (event) {
 	case DE_PREPARE:
-		selectRadioButton(d, ITEM_SWAPPING, (unsigned char)screenSwapping);
+		selectRadioButton(d, ITEM_SWAPPING, (unsigned char)screenSwapping - FIRST_SWAPPING);
 		selectRadioButton(d, ITEM_INTEGERS, integerFormat);
 		selectRadioButton(d, ITEM_LINES, manyLines);
 		enterNumber(d, ITEM_TABS, tabSize);
@@ -588,15 +610,17 @@ int far displayDialogHandler(register dialog *d, int item, register int event)
 			refreshItem(d, ITEM_MANY_LINES);
 		else
 			setItemOff(d, ITEM_MANY_LINES);
+#ifndef TDW
 		if (useRemote) {
 			setItemOff(d, ITEM_SWAPPING);
 			setItemOff(d, ITEM_SWAPPING + 1);
 			setItemOff(d, ITEM_SWAPPING + 2);
 		}
+#endif
 		return 1;
 	case DE_DONE:
 		if (item == ITEM_OK) {
-			screenSwapping = whichIsOn(d, ITEM_SWAPPING);
+			screenSwapping = whichIsOn(d, ITEM_SWAPPING) + FIRST_SWAPPING;
 			if ((newFormat = whichIsOn(d, ITEM_INTEGERS)) != integerFormat) {
 				integerFormat = newFormat;
 				programChanged();
@@ -727,8 +751,10 @@ void far loadNewTable(char *name, char tell)
 	case SYMBOLS_LOADED:
 		if (isWindows())
 			fetchSelectors(name);
+#ifndef TDW
 		else
 			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
+#endif
 		break;
 	case SYMBOLS_NEWER:
 		message = WRONG_LINKER;

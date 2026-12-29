@@ -40,18 +40,19 @@ explains them, so they are taken for the source's (inferred).
 
 "All" is the code of the sources, "open" the functions not even found by shape. A package of more than 12 KB is to be cut by source.
 
-Three agents work here. Nobody edits a source of another's package; a header that two of them need goes through its owner.
+Four agents work here. Nobody edits a source of another's package; a header that two of them need goes through its owner.
 
-- **A** (a53d78583d0f6181b): 3, 4, 5, 7, 12, and CLASSES VIRTBASE CLSTREE of 6; the tables, tools/ and this plan
+- **A** (a53d78583d0f6181b): 3, 4, 5, and CLASSES VIRTBASE CLSTREE of 6; the tables, tools/ and this plan
 - **B** (a638032aaa79e180d): 9, then 8
 - **C** (a6f728fec125ab22a): 11, 10, HISTORY UNDOSTEP of 6, and STEPDONE SWITCH HANDLERS with what Windows has in their place
+- **D** (ab17bdf09b47a1058): 12, TDW's own code in seg012, seg025 and seg043, then 7
 
 | | Sources | All | Open |
 |---|---|---:|---:|
 | 1 | **done**: the 37 of matched.txt; guards for `#pragma codeseg` | 31,035 | 0 |
 | 2 | windows: WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN INSPECT MODWIN, **done** | 30,439 | 10,311 before piece 1 |
 | 3 | WINDOWS with WINOPEN, ICONS with UNDOCLOS, DIALOG MENUS, **done** | 33,625 | 7,829 |
-| 4 | expressions: PARSER with MEMBNODE and CASTS **done**; EVALUATE with EXPRTEXT, CPARSE with CCASTS, PASPARSE ASMPARSE | 33,151 | 10,288 |
+| 4 | expressions: PARSER with MEMBNODE and CASTS, EVALUATE with EXPRTEXT, CPARSE with CCASTS, PASPARSE ASMPARSE, **done** | 33,151 | 10,288 |
 | 5 | OPERATE FUNCNODE EVALNODE VALUES NAMING | 29,917 | 13,975 |
 | 6 | CLASSES VIRTBASE CLSTREE HISTORY UNDOSTEP | 16,352 | 3,849 |
 | 7 | symbols: LOOKUP SYMBOLS RECORDS NAMELIST SYMLOAD OVERLAYS UNMANGLE | 24,628 | 15,993 |
@@ -73,6 +74,9 @@ What the packages taught:
 - Some of our sources were one source in TDW ([files.tsv](files.tsv)). The sign is `push cs` and a near call without a nop before it,
   to a function of another file: the compiler had already seen it. The including source takes the other in under #ifdef TDW, in parts
   where the functions are mixed, and image.py stages it.
+- Equal statements that TDW does not join. After one join the compiler drops all later blocks with the same target, equal or not
+  (bcc/src/codegen/CROSSJMP.C). A scope that has variables and is left at its end gives another target than a `break` in it. So it
+  matters whether `break` stands inside the block or behind it, and in which block a variable is declared (PASPARSE.C).
 - Uninitialised variables that are not static are common variables (-Fc), and the linker puts them elsewhere. When check.py says
   "_BSS has several bases", one of ours is static and should not be (DIALOG.C).
 - Addresses: a function whose address is taken with cs in its own source had no prototype before its definition; one whose segment

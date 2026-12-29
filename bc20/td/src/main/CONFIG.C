@@ -1,5 +1,6 @@
 /* target: ovr128 */
 /* tprof: ovr113 */
+/* tdw: seg005_052A */
 /* opts: -mm -O -d -Y -Z */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
@@ -458,10 +459,10 @@ int far pascal loadInitialSetup(register int colours)
 
 void far pascal nameConfigurationFile(register char *name)
 {
-	char copy[FILE_NAME_ROOM];
-
 	fileName[0] = 0;
 	if (name) {
+		char copy[FILE_NAME_ROOM];
+
 		strncpy(copy, name, LONGEST_NAME);
 		copy[LONGEST_NAME] = 0;
 		if (!extensionIn(copy))
@@ -571,6 +572,7 @@ static int far saveWindow(register window *w, register int file)
 			if (longRegistersOf(w))
 				writeRecordToFile(file, CR_LONG_REGISTERS, 0, 0);
 #endif
+			break;
 		}
 		writeRecordToFile(file, CR_WINDOW_END, 0, 0);
 		return 1;

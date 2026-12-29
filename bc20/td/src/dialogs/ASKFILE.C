@@ -1,5 +1,6 @@
 /* target: ovr159 */
 /* tprof: ovr128 */
+/* tdw: seg016_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKFILE.C: the dialog that asks for a file. The user types a name or a mask, or picks from the list of the files that fit the mask and
    the list of the directories. Below them are the directory with the mask, and the size and time of the selected file. The two
@@ -178,9 +179,6 @@ static int near pascal checkPath(register char **name)
 	return bad;
 }
 
-char *months[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-char halfDays[2] = { 'a', 'p' };
-
 /* read the two lists again, when R says so */
 static void near pascal readFiles(dialog *d, request *r)
 {
@@ -276,6 +274,10 @@ static char * near pascal describeFile(char *name, register char **full)
 		*scratch = 0;
 		if (strcmp(*full, path)) {
 			if (findfirst(path, &b, SHOWN_FILES) == 0) {
+				static char *months[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+					"Dec" };
+				static char halfDays[2] = { 'a', 'p' };
+
 				movmem(&b.ff_ftime, &t, sizeof(t));
 				toCapitals(fileMask);
 				dispose(*full);

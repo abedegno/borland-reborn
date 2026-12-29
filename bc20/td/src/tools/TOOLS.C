@@ -1,5 +1,6 @@
 /* target: seg021 */
 /* tprof: seg043 */
+/* tdw: seg004_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
@@ -23,6 +24,9 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #include "CONFIG.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 #if defined(PROFILER) && !defined(INSTALLER)
 #include "TIMER.H"
 #endif
@@ -41,7 +45,11 @@ void far setvect(int number, void interrupt (far *handler)());
 #ifdef INSTALLER
 char tdwSettingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };	/* of TDW.EXE; TDINST -w puts it into settingsMark */
 #endif
+#ifdef TDW
+char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };
+#else
 char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 3, 1, 0 };
+#endif
 
 /* the general options (generalOptions) */
 unsigned char desktopCharacter = 0xB0;
@@ -65,7 +73,11 @@ char unusedOption1 = 0;
 /* the options of the command line (switchOptions) */
 char displayMode = DISPLAY_SWAP;
 unsigned char startAtEntry = 0;
+#ifdef TDW
+unsigned char saveGraphics = 1;
+#else
 unsigned char saveGraphics = 0;
+#endif
 unsigned char allowPspSwitch = 1;
 unsigned char fewLines = 0;
 char useRemote = 0;
@@ -74,7 +86,11 @@ unsigned char remotePort = 0;
 char ignoreCase = 0;
 char useMouse = 1;
 unsigned char symbolMemory = 0;
+#ifdef TDW
+unsigned char windowsProgram = 1;
+#else
 unsigned char windowsProgram = 0;
+#endif
 char unusedOption2 = 0;
 char allowKeyLog = 0;
 
@@ -150,10 +166,12 @@ static char *diskErrors[] = {
 	"Device error - Retry? (Y/N)"
 };
 static windowType errorWindow = { 0, SET_DIALOG, WB_SINGLE };
+#ifndef TDW
 char runOption[] = "/c ";		/* COMMAND.COM is to run one command */
 int numberedCallInt = 0x18;		/* the interrupt that numberedCall() serves */
+#endif
 
-#ifndef INSTALLER
+#if !defined(INSTALLER) && !defined(TDW)
 /* where DOS keeps the segment of the first memory block: the offset in its data, for each version */
 static struct dosVersion {
 	unsigned version;		/* the major one is in the low byte */
@@ -171,6 +189,7 @@ static char *line = 0;			/* a line of remoteConsole(), and where it ends */
 static char *lineEnd = 0;
 #endif
 
+#ifndef TDW
 /* a block of DOS's memory */
 struct block {
 	char mark;			/* 'M', and 'Z' for the last one */
@@ -179,16 +198,21 @@ struct block {
 	char unused[11];
 };
 #define DOS_OWNS	8		/* as owner: DOS itself */
+#endif
 
 /* match: the compiler puts these in the order of a sum over their names */
 static unsigned sizeOfElement;		/* for quickSort() */
+#ifndef TDW
 char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
+#endif
 char errorBoxRuns;			/* askRetry() runs */
 #if !defined(PROFILER) && !defined(INSTALLER)
 static char isKnown;
 #endif
 colourSet *colourSets;
+#ifndef TDW
 static void interrupt (far *oldCall)();
+#endif
 char ctrlBreakHit;
 static int (far *compareElements)(void *a, void *b);
 
@@ -225,7 +249,9 @@ void far restoreScreens(void)
 	useTimerForBios();
 #endif
 	dropPalettes();
+#ifndef TDW
 	restoreStartVectors();
+#endif
 }
 
 /* undo all that the debugger has done to the computer */
@@ -241,7 +267,9 @@ void far cleanUp(void)
 	closeFiles();
 #ifndef PROFILER
 	closeLog();
+#ifndef TDW
 	restoreEmulatorVectors();
+#endif
 #endif
 	freeSymbolsEms();
 #ifndef PROFILER
@@ -252,17 +280,28 @@ void far cleanUp(void)
 	closeDriver();
 	closeKeyLog();
 #endif
+#ifndef TDW
 	if (linkOpen) {
 		breakSession();
 		closeLink();
 	}
 #endif
+#endif
 	restoreStartMouse();
 	showState();
 	if (!programShown) {
+#ifdef TDW
+		if (displayMode == DISPLAY_TWO) {
+			hidePointer();
+			clearOwnScreen();
+		}
+		showProgramScreen();
+		programShown = 1;
+#else
 		clearOwnScreen();
 		moveCursor(&origin);
 		showStartScreen();
+#endif
 	}
 	restoreScreens();
 #ifndef INSTALLER
@@ -274,14 +313,25 @@ void far cleanUp(void)
 void far fatal(register char *format, ...)
 {
 	register va_list args;
+#ifdef TDW
+	char text[128];
+#endif
 
 	cleanUp();
 	args = _va_ptr;
+#ifdef TDW
+	vsprintf(text, format, args);
+	leaveWindows();
+	warnInWindow(text);
+#else
 	vprintf(format, args);
+#endif
 #ifdef INSTALLER
 	exit(1);
 #else
+#ifndef TDW
 	__OvrExit();
+#endif
 	quit(1);
 #endif
 }
@@ -389,6 +439,7 @@ int far keepRunning(void)
 	return 1;
 }
 
+#ifndef TDW
 /* COMMAND.COM, for one command or, with 0, until EXIT; -1 when it cannot be started */
 int far runShell(register char *command)
 {
@@ -426,6 +477,7 @@ void far dropNumberedCalls(void)
 	if (hasNumberedCalls)
 		setvect(numberedCallInt, oldCall);
 }
+#endif
 
 void far pascal setSearchDirectory(register char *name)
 {
@@ -433,7 +485,7 @@ void far pascal setSearchDirectory(register char *name)
 	strcpy(searchDirectory, name);
 }
 
-#ifndef INSTALLER
+#if !defined(INSTALLER) && !defined(TDW)
 /* where this version of DOS keeps the segment of its first memory block; 0 when that is not known */
 static unsigned near firstBlockAt(void)
 {
@@ -598,6 +650,7 @@ void far pascal quickSort(void *array, register int count, register int size, in
 #if !defined(PROFILER) && !defined(INSTALLER)
 /* ---- Windows programs, which run on the other machine */
 
+#ifndef TDW
 /* the same as isWindows(), but says so when it is not */
 int far debugsWindows(void)
 {
@@ -606,6 +659,7 @@ int far debugsWindows(void)
 	showMessage(&messages[NO_WINDOWS_PROGRAM]);
 	return 0;
 }
+#endif
 
 /* the place that a module had in rememberDlls(), or 0 */
 int far dllNumber(register char *name)
@@ -647,7 +701,11 @@ void far forgetDlls(void)
 
 int far isWindows(void)
 {
+#ifdef TDW
+	return 1;
+#else
 	return windowsProgram && linkOpen;
+#endif
 }
 
 /* for forEachSegment() */
@@ -696,7 +754,11 @@ int far remoteConsole(int what)
 
 	switch (what) {
 	case 0:
+#ifdef TDW
+		farStrcpy(text, MK_FP(eventSegment, eventOffset));
+#else
 		strcpy(text, reply.data + 14);
+#endif
 		if (line == 0)
 			line = lineEnd = newZeroed(LINE);
 		for (p = text; (c = *p) != 0; p++)
@@ -707,9 +769,17 @@ int far remoteConsole(int what)
 		break;
 	case 1:
 		logLine();
+#ifdef TDW
+		comeFromProgram();
+		takeScreenBack();
+#endif
 		showNewestLine();
 		redrawOrShow();
 		key = biosKey(0);
+#ifdef TDW
+		giveScreen();
+		goToProgram();
+#endif
 		break;
 	}
 	return key;

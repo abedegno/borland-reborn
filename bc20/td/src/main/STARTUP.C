@@ -1,5 +1,6 @@
 /* target: ovr129 */
 /* tprof: ovr112 */
+/* tdw: seg005_13B6 */
 /* opts: -mm -O -d -Y -Z */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */
@@ -37,12 +38,16 @@ void far openHelpFile(void)
 
 void far startSavedAreas(void)
 {
+#ifdef TDW
+	areaSize = 0xFC00;
+#else
 	if (monitorRuns)
 		areaSize = 0x7800;
 	else if (heightOf(&largestScreen) > MOST_ROWS)
 		areaSize = 0x5000;
 	else
 		areaSize = 0x3000;
+#endif
 #ifndef INSTALLER
 	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
 		blockAddress.segment = emsSegment;
@@ -62,6 +67,7 @@ void far startWindows(void)
 	frontWindow = 0;
 }
 
+#ifndef TDW
 void far checkNumberedCalls(void)
 {
 	register int n;
@@ -72,3 +78,4 @@ void far checkNumberedCalls(void)
 	if (n != NUMBERED_CALLS)
 		hasNumberedCalls = 1;
 }
+#endif

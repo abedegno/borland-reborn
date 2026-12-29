@@ -257,7 +257,8 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     if x==T[si].start+off: raw[n]='%04X:%04X'%(T[si].para,e)
             elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)
         for n,v in out.items():
-            if v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
+            if v[0]=='D' and program.windows: raw[n]='DS:%04X'%v[1]     # also when only a far pointer has led to it
+            elif v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
         p=table; L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
         for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
         open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n')

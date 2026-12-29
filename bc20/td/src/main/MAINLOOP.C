@@ -1,5 +1,6 @@
 /* target: ovr103 */
 /* tprof: ovr117 */
+/* tdw: seg024_04DA */
 /* opts: -mm -O -d -Y -Z */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */
@@ -138,6 +139,9 @@ void far mainLoop(void)
 	char typed;
 
 	breakWanted = 0;
+#ifdef TDW
+	ctrlBreakHit = 0;
+#endif
 	if (startingUp) {
 		takeScreenBack();
 		tellPane(PS_ENTER);
@@ -330,9 +334,8 @@ void far mainLoop(void)
 		}
 		if (!frontWindow) {
 			hideCursor();
-			if ((key = readKey()) == K_MENU)
-				continue;
-			errorBeep();
+			if ((key = readKey()) != K_MENU)
+				errorBeep();
 			continue;
 		}
 		current = frontWindow;
@@ -371,6 +374,7 @@ void far mainLoop(void)
 			continue;
 		if (!keyToWindow(key))
 			errorBeep();
+		continue;
 	}
 }
 

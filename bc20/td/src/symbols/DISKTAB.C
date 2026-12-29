@@ -1,5 +1,6 @@
 /* target: ovr119 */
 /* tprof: ovr102 */
+/* tdw: seg004_1A42 */
 /* opts: -mm -O -d -Y -Z */
 /* DISKTAB.C: large tables of the symbol table that stay in the file, for want of memory. Blocks of the file are kept
    in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in pageBuffer,
@@ -71,6 +72,7 @@ static block far * far findBlock(register int file, register int number)
 	return 0;
 }
 
+#ifndef TDW
 /* get memory for COUNT blocks. 1 when there was enough */
 static int near pascal newBlocks(register int count)
 {
@@ -86,6 +88,7 @@ static int near pascal newBlocks(register int count)
 	}
 	return count == -1;
 }
+#endif
 
 /* make the block the first of the list */
 static void near pascal fillBlock(register int file, register int number)
@@ -138,15 +141,23 @@ void far * far pascal diskRecord(long position, register int size, register int 
 	return &pageBuffer;
 }
 
+#ifndef TDW
 static int near pascal readTable(register int file, long position, long size, char far *to)
 {
 	lseek(file, tableStart + position, 0);
 	return farRead(file, to, size) == -1 ? 0 : 1;
 }
+#endif
 
 /* the tables begin where FILE is now. Read the ones that must be in memory, and leave the others on the disk.
-   NAMEOFFSETS is where the names end, and END where the tables that the debugger makes will end. 1 when it worked */
-int far openTables(register int file, unsigned long nameOffsets, unsigned long end)
+   NAMEOFFSETS is where the names end, and END where the tables that the debugger makes will end. 1 when it worked.
+   Turbo Debugger for Windows has all tables in memory, and this only clears what is left of the other way; nothing calls it there */
+#ifdef TDW
+#define IN_REGISTER			/* match: it is not used */
+#else
+#define IN_REGISTER	register
+#endif
+int far openTables(IN_REGISTER int file, unsigned long nameOffsets, unsigned long end)
 {
 	int done = 0;
 
@@ -157,6 +168,7 @@ int far openTables(register int file, unsigned long nameOffsets, unsigned long e
 		dispose(m);
 	}
 	loadSegment = 0;
+#ifndef TDW
 	if (nameOffsets > 0x8000L) {
 		int count;
 		char huge *p;
@@ -202,6 +214,7 @@ int far openTables(register int file, unsigned long nameOffsets, unsigned long e
 			lseek(file, tableStart, 0);
 		}
 	}
+#endif
 	return done;
 }
 

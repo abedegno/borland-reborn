@@ -1,5 +1,6 @@
 /* target: ovr156 */
 /* tprof: ovr111 */
+/* tdw: seg015_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 04A4 */
 /* HELP.C: the Help window.
@@ -216,16 +217,15 @@ static int near pascal readHelpLine(register char *line, int row)
 			if (n == 1)
 				return 0;
 			readAgain(0);
-			goto end;
+			line[n] = 0;
+			return 1;
 		case '\n':
 		case '\r':
 			c = nextCharacter();
-			if (c != '\r' && c != '\n') {
+			if (c != '\r' && c != '\n')
 				readAgain(c);
-				goto end;
-			}
-			(void)0;		/* match: the jumps above go to the jump behind this, and not straight to `end' */
-			goto end;
+			line[n] = 0;
+			return 1;
 		case '^':
 			if ((topic = readIntegerFromFile(helpFile)) != 0) {
 				int most = COLUMNS_SHOWN;
@@ -261,12 +261,10 @@ static int near pascal readHelpLine(register char *line, int row)
 			while ((c = line[--n]) != ' ')
 				;
 			strcpy(brokenEnd, line + n + 1);
-			break;
+			line[n] = 0;
+			return 1;
 		}
 	}
-end:
-	line[n] = 0;
-	return 1;
 }
 
 /* ---- showing it */
@@ -479,6 +477,7 @@ int far helpButtons(window *w, int key)
 					page = K_PGDN;
 			} else
 				page = K_PGUP;
+			break;
 		}
 	if (page) {
 		keyToPane(w, page);
@@ -622,9 +621,11 @@ void far pascal showHelp(register int back)
 					previousTopic();
 				else
 					trailLength = endOfHistory = markedLinkNumber = 0;
-				if (!showTopic(helpWindow))
+				if (!showTopic(helpWindow)) {
 					disposeWindow(helpWindow);
-				else {
+					dialogWindow = oldDialog;
+					helpActive = 0;
+				} else {
 					oldHints = setHints(&helpHints);
 					do
 						showSelected(helpWindow);
@@ -636,9 +637,9 @@ void far pascal showHelp(register int back)
 					setHints(oldHints);
 					placeCursor(&oldPlace);
 					setCursorShown(hadCursor);
+					dialogWindow = oldDialog;
+					helpActive = 0;
 				}
-				dialogWindow = oldDialog;
-				helpActive = 0;
 			}
 		}
 	}

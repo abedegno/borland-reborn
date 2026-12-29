@@ -1,4 +1,5 @@
 /* target: ovr132 */
+/* tdw: seg005_182E */
 /* opts: -mm -O -d -Y -Z */
 /* OPENPROG.C: "Open", "Program reset", and what the screen shows when a program has been loaded */
 #include <dos.h>
@@ -101,6 +102,11 @@ void far pascal sayWhatFailed(register int number)
 
 	getPlace(&cursor);
 	placeCursor(&origin);
+#ifdef TDW
+	if (programShown)
+		takeScreenBack();
+	showPointer();
+#endif
 	showMessage(&messages[number]);
 	placeCursor(&cursor);
 }
@@ -137,14 +143,18 @@ int far askForProgram(void)
 
 	if (!mayLeaveWindows())
 		return 0;
+#ifndef TDW
 	if (isResident) {
 		showMessage(&errors[WHILE_RESIDENT]);
 		return 0;
 	}
+#endif
 	if ((name = chooseFileName(&headings[TITLE_PROGRAM], "*.exe", FILE_ANY, &openNames)) != 0) {
 		answer = loadOther(name);
 		dispose(name);
+#ifndef TDW
 		resetProgramScreen();
+#endif
 		showNewProgram(1);
 		if (answer != LOADED) {
 			redrawOrShow();
@@ -160,12 +170,16 @@ int far pascal reloadAndRun(int stage)
 
 	if (!mayLeaveWindows())
 		return 0;
+#ifndef TDW
 	if (isResident) {
 		showMessage(&errors[WHILE_RESIDENT]);
 		return 0;
 	}
+#endif
 	if ((answer = reloadProgram()) == LOADED) {
+#ifndef TDW
 		resetProgramScreen();
+#endif
 		keepAllContents();
 		redraw = 1;
 		redrawCpu();
@@ -189,9 +203,12 @@ int far startAgain(void)
 {
 	if (!mayLeaveWindows())
 		return 0;
+#ifndef TDW
 	if (programIsResident)
 		showMessage(&errors[PROGRAM_IS_RESIDENT]);
-	else if (hasProgramName()) {
+	else
+#endif
+	if (hasProgramName()) {
 		statusToShow = 0;
 		if (!isTableOfProgram())
 			loadNewTable(programPath(), 0);

@@ -761,7 +761,6 @@ _gotoSelected	19C8:006B	provisional
 _gotoText	DS:1788	provisional
 _groupNames	DS:4AFE	provisional
 _gsText	DS:1A44	provisional
-_halfDays	DS:5A6C	provisional
 _optionsBoxEvent	19AA:007F	provisional
 _handlerError	DS:83EA	provisional
 _handlerMissing	DS:55B8	provisional
@@ -1046,7 +1045,6 @@ _moduleWhenTiled	DS:6E2C	provisional
 _moduleWindowKey	199E:0052	provisional
 _monitorRuns	DS:0098	provisional
 _monitorTarget	DS:657C	provisional
-_months	DS:5A54	provisional
 _mouseAway	DS:55BA	provisional
 _mouseHandler	11AC:005B	provisional
 _mouseHidden	DS:5316	provisional

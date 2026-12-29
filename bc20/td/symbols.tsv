@@ -891,7 +891,6 @@ _greaterText	DS:5B43	provisional
 _groupChanges	DS:3500	provisional
 _groupNames	DS:14B2	provisional
 _gsText	DS:5983	provisional
-_halfDays	DS:5ED6	provisional
 _handleFilterDialog	19B0:0048	provisional
 _handleKeyFiles	0931:0008	provisional
 _handleOfName	14C3:002C	provisional
@@ -1382,7 +1381,6 @@ _monitorKeyboardHook	0931:0155	provisional
 _monitorMapsEms	DS:7FD0	provisional
 _monitorRuns	DS:0098	provisional
 _monitorTarget	DS:0496	provisional
-_months	DS:5EBE	provisional
 _moreThanOneOverride	19E6:0000	provisional
 _mostControlLines	197C:005C	provisional
 _mostLinesOfWatches	16FE:0043	provisional

@@ -1,5 +1,6 @@
 /* target: seg015 */
 /* tprof: seg029 */
+/* tdw: seg023_15D2 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */
@@ -14,6 +15,9 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "SCREEN.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 
 /* variables that the headers declare */
 char statusToShow;
@@ -156,9 +160,20 @@ int far keyWaits(void)
 {
 	register int key;
 
+#ifdef TDW
+	if (programShown) {
+		takeScreenBack();
+		drawState();
+	}
+	setLockKeys();
+	obeyTurboPascal();
+#endif
 #ifndef INSTALLER
 	nextTask();
 	breakWanted = 0;
+#ifdef TDW
+	ctrlBreakHit = 0;
+#endif
 #endif
 	showMouseAgain();
 	if (startingUp) {
@@ -494,6 +509,9 @@ int far shiftKeys(void)
 
 int far pascal ownCode(int key)
 {
+#ifdef TDW
+	return key;			/* biosKey() gives such numbers itself */
+#else
 	register int c;
 
 	if ((char)key == (char)BIOS_EXTENDED)
@@ -525,6 +543,7 @@ int far pascal ownCode(int key)
 	if (c < ' ')
 		return c;
 	return key;
+#endif
 }
 
 int far pascal isDeleteKey(register int key)

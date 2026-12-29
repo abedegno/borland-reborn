@@ -168,7 +168,6 @@ int far pascal loadInitialSetup(int colours);	/* reads it at the start; COLOURS 
 char * far askForFileToSave(void);		/* asks for its name: a new block, or 0. Nothing here calls it */
 char * far pickExistingConfiguration(void);	/* the same; there must be such a file */
 int far restoreConfiguration(void);		/* "Restore options" of the Options menu */
-int far storePathName(char *name, int file);	/* a CR_DIRECTORY; for forEach() */
 
 /* what is wanted of a configuration, and what was found in it. The first three are SAVE_ in another order */
 #define LOAD_OPTIONS	1

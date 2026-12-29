@@ -1,5 +1,6 @@
 /* target: ovr075 */
 /* tprof: ovr110 */
+/* tdw: seg023_032A */
 /* td286: seg079 */
 /* opts: -mm -O -d -Y -Z */
 /* FILENAME.C: names of files and their parts, and the directories where a file may be */
@@ -9,6 +10,9 @@
 #include <io.h>
 #include <sys\stat.h>
 #include "FILES.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 
 #define PATH_SIZE	80
 #define ENVIRONMENT	0x2C		/* in a PSP: the segment of the environment */
@@ -77,8 +81,10 @@ int far pascal absolutePath(register char *name)
 int far pascal searchDirectories(char *name, register char *found, int mode, int hereLast)
 {
 	char *slash;
+#ifndef TDW
 	char far *p;
 	int n;
+#endif
 	int file = -1;
 
 	if (hereLast == 0) {
@@ -91,11 +97,15 @@ int far pascal searchDirectories(char *name, register char *found, int mode, int
 		file = open(found, mode);
 	}
 	if (file < 0 && (char)bdos(DOS_VERSION, 0, 0) >= 3) {
+#ifdef TDW
+		ownFileName(found);
+#else
 		p = MK_FP(*(unsigned far *)MK_FP(_psp, ENVIRONMENT), 0);
 		while ((n = farStrlen(p)) != 0)
 			p += n + 1;
 		p += 3;							/* the program's name is after it */
 		farMemmove(found, p, farStrlen(p) + 1);
+#endif
 		if ((slash = strrchr(found, '\\')) != 0) {
 			strcpy(slash + 1, name);
 			absolutePath(found);

@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/setup.py
 
-BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and two more (OR_RULE and ADDRESS_RULE below): WRSETUP, WREMOTE and
+BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and three more (OR_RULE, ADDRESS_RULE and INTERRUPT_RULE below): WRSETUP, WREMOTE and
             TDW were compiled by the same build of it
 TASM.EXE    Borland C++ 2.0's
 the headers of Borland C++ 2.0, but for those whose names the debugger's own headers have (../../td/src/include)"""
@@ -41,9 +41,28 @@ ADDRESS_RULE = [
      'eb06' '909090909090')]                                            # where the test was
 
 
+# A sixth change, only for TDW.EXE: an interrupt function ends with pop bp / dec bp, though nothing has done inc bp. BC 2.0 writes neither.
+# This is a guess that rests on one function, breakHandler of TOOLS.C (the only one of TDW that is known); Turbo C++ 1.00 and 1.01 have no
+# -W and cannot confirm it. It looks like a mistake that Borland repaired before the release: EMIT_EPILOGUE (bc20/bcc/src/codegen/FRAME.C)
+# asks "for Windows, and not an interrupt function" before it does what belongs to inc bp. The eight calls that write the pops become one
+# call in a loop, which makes room for the ninth. The segments of the calls (0805) stay where they are, for the loader changes them.
+def pop(register):
+    return 'b87f0050b0' + register + '50' '9a2f000805'
+
+
+INTERRUPT_RULE = [
+    (0x6EED6, ''.join(pop(r) for r in ('09', '08', '0d', '0c', '02', '06', '04', '00')),       # di, si, ds, es, dx, cx, bx, ax
+     '803e761700' '7411' 'eb03' '90' '0805'                             # not for Windows: past the next call
+     'b85b0050b00a50' '9a2f000805'                                      # dec bp
+     'beb20a' 'eb07' '9090909090' '0805'                                # mov si, the list below
+     '6a7f' '2eac' '98' '50' '90' '9a2f000805'                          # push 7Fh (pop); lods byte ptr cs:[si]; cbw; push ax; call
+     '2e803cff' '75ee' 'eb28' '9090' '0805'                             # until 0FFh
+     '09080d0c02060400ff' '90' '0805' + ('90' * 10 + '0805') * 2)]
+
+
 def more_rules(path):
     d = bytearray(open(path, 'rb').read())
-    for at, old, new in OR_RULE + ADDRESS_RULE:
+    for at, old, new in OR_RULE + ADDRESS_RULE + INTERRUPT_RULE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert d[at:at + len(old)] == old
         d[at:at + len(new)] = new
