@@ -370,7 +370,7 @@ CO02E_TEXT	     ends
 CO02E_TEXT	     segment byte public 'CODE'
         assume  cs:CO02E_TEXT,ds:DGROUP
 
-BCC_SET_OPTION_LIBRARY  proc    near
+SET_LINKER_SWITCHES_OPTION  proc    near
         inc     bp
         push    bp
         mov     bp,sp
@@ -543,7 +543,7 @@ M001_@@EPILOGUE:
         pop     bp
         dec     bp
         ret     6
-BCC_SET_OPTION_LIBRARY  endp
+SET_LINKER_SWITCHES_OPTION  endp
 CO02E_TEXT	     ends
 
 ; END OPTLIB

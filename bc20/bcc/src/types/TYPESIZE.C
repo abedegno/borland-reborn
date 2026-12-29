@@ -132,7 +132,7 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
             return 0;
         if(TYPE_W(first,TYPE_PTR_BASE) || TYPE_W(second,TYPE_PTR_BASE)) {
             if(!TYPE_W(first,TYPE_PTR_BASE) || !TYPE_W(second,TYPE_PTR_BASE) ||
-                COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(first,TYPE_PTR_BASE)),
+                STRING_COMPARE(AT_NAME(POOL_HASH,TYPE_W(first,TYPE_PTR_BASE)),
                     AT_NAME(POOL_HASH,TYPE_W(second,TYPE_PTR_BASE)))!=0)
                 return 0;
         }

@@ -6,7 +6,7 @@
 /* Overview: the C++ front end's twin of ASMENC.C: the hooks the asm statement scanner
    (parser/ASMSTMT.C) calls for C names (CPP_ENCODE_ASM_SYMBOL, through
    ASM_IDENTIFIER_HOOK) and for '.' member selections (CPP_PARSE_ASM_MEMBER, through
-   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).
+   ASM_DOT_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).
    They read the C++ symbol records (SYMBOL_POOL_SEG, scopes from CURRENT_SCOPE) and
    leave the replacement text in TOKEN_TEXT_BUFFER: "@S"/"@V" coded names for object output
    (decoded by DECODE_ASM_SYMBOL in ASMOPND.C), real spellings or the 1Ah marker for
@@ -244,7 +244,7 @@ extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int
    name is set to the name first, as a sentinel, so the search loop always stops; ending
    at 0 means not found) or creates it, and while code is being generated
    (NO_ERRORS_YET) adds a jump block of jump kind jump_kind (a JUMP_ of OPCODE.H; the
-   block gets BLOCKF_JUMP_FIXED) to the function's block chain (BCC_PARSE_BUFFER). */
+   block gets BLOCKF_JUMP_FIXED) to the function's block chain (OPEN_FUNCTION_STATE). */
 void far pascal CPP_PARSE_ASM_JUMP(unsigned int jump_kind)
 {
     unsigned int name;
@@ -266,6 +266,6 @@ void far pascal CPP_PARSE_ASM_JUMP(unsigned int jump_kind)
         block=NEW_JUMP_BLOCK(LABEL_W(label,LABEL_BLOCK),TOKEN_FILE_NODE,TOKEN_LINE,TOKEN_FILE_NODE,TOKEN_LINE);
         CNODE_W(block,CNODE_JUMP_KIND)=jump_kind;
         CNODE_W(block,CNODE_FLAGS)|=BLOCKF_JUMP_FIXED;
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,block,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,block,LOOP_NEST_FACTOR);
     }
 }

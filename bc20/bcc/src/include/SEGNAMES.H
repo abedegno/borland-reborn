@@ -41,7 +41,7 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern void far pascal RTL_ITOA10(int,char far *);
 extern unsigned int far pascal DEFINE_SEGMENT(unsigned char,unsigned int,unsigned int,unsigned int);
 char far * far pascal REGISTER_NAME(char,char);
-int far pascal BCC_TOKEN_FLAG(signed char);
+int far pascal DEBUG_REGISTER_CODE(signed char);
 void far pascal INIT_SEGMENT_NAMES(char far *);
 unsigned int far pascal BCC_INTERN_STRING(char far *);
 unsigned int far pascal DEFINE_FAR_SEGMENT(void);

@@ -720,7 +720,7 @@ extern unsigned int STRING_POOL_SEG;
 extern unsigned char OPTION_MEMORY_MODEL; extern unsigned char OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *,unsigned int);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 
@@ -740,7 +740,7 @@ void far pascal EMIT_STACK_CHECK(void)
     code_segment=FIND_SEGMENT(FUNCTION_CODE_SEGMENT);
     _BX=code_segment;
     _ES=SEGDEF_POOL_SEG;
-    if (!COMPARE_NAME((char far *)MK_FP(STRING_POOL_SEG,ES_W(_BX,SEGDEF_NAME)),
+    if (!STRING_COMPARE((char far *)MK_FP(STRING_POOL_SEG,ES_W(_BX,SEGDEF_NAME)),
                       (char far *)MK_FP(_DS,(unsigned)(STR_TEXT)))) ASM_OUTPUT_FLAGS|=ASMF_DEFAULT_CODE;
     if (OPTION_WINDOWS_MODE) return;
     if (OPTION_STACK_CHECK==0) return;

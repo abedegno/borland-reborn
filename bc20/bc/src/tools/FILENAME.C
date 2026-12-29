@@ -65,7 +65,7 @@ char *joinText(char *to, char *more)
 
 int compareTexts(char *a, char *b)
 {
-	return COMPARE_NAME(a, b);
+	return STRING_COMPARE(a, b);
 }
 
 char *findCharacter(char *text, char c)

@@ -19,7 +19,7 @@
    code generator). In CPP.EXE it only calls INIT_SEGMENT_NAMES (SEGNAMES.C), which
    defines the predefined macros and creates the .i output file.
    CPP_END_COMPILE records the free-memory low-water mark, closes the output file and frees
-   everything allocated under the session's owner tag (INIT_OPTION).
+   everything allocated under the session's owner tag (SESSION_OWNER_TAG).
    BCC's BEGIN_SESSION also reserved memory for its overlays and installed the back-end
    hook table; CPP.EXE has neither. */
 /* Preprocesses the source file name. */
@@ -49,8 +49,8 @@ void far pascal CPP_END_COMPILE(unsigned int status)
     if(MIN_FREE_HEAP>elapsed)
         MIN_FREE_HEAP=elapsed;
     CLOSE_OUTPUT_FILE();
-    ((void (far pascal *)(unsigned int))FREE_TAG_NODES)(INIT_OPTION);
-    ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(INIT_OPTION);
+    ((void (far pascal *)(unsigned int))FREE_TAG_NODES)(SESSION_OWNER_TAG);
+    ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(SESSION_OWNER_TAG);
     RESTORE_MALLOC_POOL_MARK();
 }
 /* Resets the front end and opens name as the main source file (fatal if it cannot be
@@ -87,7 +87,7 @@ void far pascal CPP_BEGIN_OUTPUT(void)
     INIT_SEGMENT_NAMES(BCC_DEBUG_NAME);
 }
 /* Fresh front-end state for a file: clears the 1024-entry name hash table, makes
-   INIT_OPTION the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up seven pools,
+   SESSION_OWNER_TAG the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up seven pools,
    resets the error counts and warnings, and clears TOKEN_TEXT_BUFFER together with the
    0x1083 bytes of globals that follow it.
    Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
@@ -101,7 +101,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     register int group;
     register int left;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
-    SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((unsigned char)SESSION_OWNER_TAG);
     SCOPE_POOL_SEG.used=SCOPE_POOL_SEG.capacity=2;
     SCOPE_POOL_SEG.extra=0;
     POOL_INIT(&SCOPE_POOL_SEG.segment,2);

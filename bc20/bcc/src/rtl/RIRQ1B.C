@@ -4,8 +4,8 @@
 /* Overview: BCC's Ctrl-Break handler.  INT 1Bh is the interrupt the BIOS
    keyboard code raises when Ctrl-Break is pressed.  RMAIN13C installs
    CTRL_BREAK_HANDLER_ENTRY as that vector, probably this function (it
-   follows LINE_HOOK in the same segment).  The handler only sets
-   CTRL_BREAK_SEEN; LINE_HOOK (RINIT.C) does the real work later, at a safe
+   follows ABORT_AFTER_BREAK in the same segment).  The handler only sets
+   CTRL_BREAK_SEEN; ABORT_AFTER_BREAK (RINIT.C) does the real work later, at a safe
    point.  EXIT (REXIT09F.C) puts the old vector back. */
 /* The interrupt attribute saves the interrupted registers, loads DS and returns through
    IRET; the handler only sets the flag. */

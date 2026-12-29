@@ -58,16 +58,16 @@
    near. */
 
 /* ---- INIT_LEXER_POOLS: lexer pool initialisation ---- */
-extern char  INIT_OPTION;
+extern char  SESSION_OWNER_TAG;
 extern void far POOL_INIT(unsigned int far *pool, unsigned int unit);
 
 /* Sets up the lexer's six pools (the POOL_A list of macro arguments, the
    line pool, the input context pool, TOKEN_POOL for macro and string
    text, and the scratch pools POOL_E and POOL_F) for a new file, under
-   the file's owner tag INIT_OPTION. */
+   the file's owner tag SESSION_OWNER_TAG. */
 void far pascal INIT_LEXER_POOLS(void)
 {
-    SET_DEFAULT_OWNER_TAG(INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG(SESSION_OWNER_TAG);
 
     POOL_A_UNIT = POOL_A_STEP = 1;
     POOL_A_USED = 0;
@@ -641,7 +641,7 @@ static void near pascal LEX_ERROR(int value)
     REPORT_ERROR(MSG_WRONG_NUMBER_ARGUMENTS, NAME_TEXT_COPY(value));
 }
 
-extern int far COMPARE_NAME(char far *first, char far *second);
+extern int far STRING_COMPARE(char far *first, char far *second);
 extern char  OPTION_FLAGS;
 
 /* Recognises the predefined macro names.  Returns 0 for any other name,
@@ -655,11 +655,11 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != 95 || text[1] != 95)
         return 0;
     text += 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI) {
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI) {
 return_one:
         return 1;
     }
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0) {
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_2) == 0) {
         if (OPTION_FLAGS & 1) {
             /* match: keeps the original's je 0D37 over its own jmp 0D14 (0D33 -> 0D35). Without it
                BC folds the goto into a jne 0D14. */
@@ -667,13 +667,13 @@ return_one:
             goto return_one;
         }
     }
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_3) == 0)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_3) == 0)
         return 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_4) == 0)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_4) == 0)
         return 3;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_5) == 0)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_5) == 0)
         return 4;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_6) == 0)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_6) == 0)
         return 5;
     return 0;
 }
@@ -873,7 +873,7 @@ finish:
    or LF CR pair counts as one.  Advances CURRENT_LINE and LOGICAL_LINE,
    and records the position where the new line starts.  CTRL_BREAK_SEEN is
    set by the Ctrl-Break handler (rtl/RIRQ1B.C), so once per line the
-   compiler checks for a break and, if there was one, LINE_HOOK
+   compiler checks for a break and, if there was one, ABORT_AFTER_BREAK
    (rtl/RINIT.C) ends the program. */
 /* CPP.EXE: CPP's version also writes the output line break.  value 0
    means "no line end character to consume".  It
@@ -1115,7 +1115,7 @@ store:
             STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
             goto set_string;
         }
-        if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
+        if (MACRO_MODE != 0 && STRING_COMPARE((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
             return LEX_DEFINED();
         if (BCC_SYMBOL_CURRENT_TEST()) {
             if (COLLECT_MACRO_ARGUMENTS() == 0)

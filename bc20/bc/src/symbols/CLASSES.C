@@ -567,7 +567,7 @@ static int near findOwnMember(register classRecord _ss *c, unsigned start, unsig
 			case 0:
 			case 1:
 			case 6:
-				if (COMPARE_NAME(memberSearchedFor, name) == 0) break;
+				if (STRING_COMPARE(memberSearchedFor, name) == 0) break;
 			case 2:
 			case 3:
 			case 4:

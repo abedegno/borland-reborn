@@ -11,7 +11,7 @@
    file name ASM_OUTPUT_PATH.  DEFINE_FAR_SEGMENT makes a new far data segment
    ("<module><n>_FAR", n counting from 5) for far variables.  EMIT_STARTUP_EXIT_RECORD writes
    one #pragma startup/exit entry into the _INIT_ or _EXIT_ segment.  REGISTER_NAME and
-   BCC_TOKEN_FLAG read PSEUDO_REGISTER_TABLE, the table of pseudo-register variables (_AX,
+   DEBUG_REGISTER_CODE read PSEUDO_REGISTER_TABLE, the table of pseudo-register variables (_AX,
    _DX, ...: 7-byte entries of a near name, the register number, the type kind and a
    debugger register code). */
 #include "port.h"
@@ -88,7 +88,7 @@ farptr REGISTER_NAME(i8 kind, i8 suffix)
 
 /* the debugger register code of the first pseudo-register entry for register number kind,
    or 0 (for register variables in Turbo Debugger records) */
-i16 BCC_TOKEN_FLAG(i8 kind)
+i16 DEBUG_REGISTER_CODE(i8 kind)
 {
     for (farptr entry = PREG(0); PREG_NAME(entry); entry = fp_add(entry, 7))
         if (PREG_FLAGS(entry) == (u16)(i16)kind)
@@ -214,7 +214,7 @@ void INIT_SEGMENT_NAMES(farptr filename)
     if (B(POOL_TEXT(BSS_CLASS_NAME)) != 0) {
         BSS_SEGMENT_SEPARATE = 1;
         DATA_BSS_GROUPS_DIFFER = DATA_GROUP_NAME == 0 || BSS_GROUP_NAME == 0 ||
-                                 STRING_COMPARE(POOL_TEXT(DATA_GROUP_NAME), POOL_TEXT(BSS_GROUP_NAME)) != 0;
+                                 STRING_COMPARE_NOCASE(POOL_TEXT(DATA_GROUP_NAME), POOL_TEXT(BSS_GROUP_NAME)) != 0;
     } else
         DATA_BSS_GROUPS_DIFFER = 0;
     /* the output name (without extension): -o's name, unless BCC writes a temporary .asm

@@ -30,7 +30,7 @@
 
 static int same_name(u16 a, u16 b)
 {
-    return COMPARE_NAME(MK_FP(STRING_POOL_SEG, a), MK_FP(STRING_POOL_SEG, b)) == 0;
+    return STRING_COMPARE(MK_FP(STRING_POOL_SEG, a), MK_FP(STRING_POOL_SEG, b)) == 0;
 }
 
 static void too_much_data(u16 record)

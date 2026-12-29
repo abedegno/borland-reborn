@@ -21,7 +21,7 @@
 
 static void append(u16 block)
 {
-    APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER, block, LOOP_NEST_FACTOR);
+    APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE, block, LOOP_NEST_FACTOR);
 }
 
 /* a new label block, or 0 while code generation is off */
@@ -39,7 +39,7 @@ u16 NEW_LABEL_IF_ENABLED(void)
 void START_FUNCTION_STATE(void)
 {
     if (!NO_ERRORS_YET) {
-        BCC_PARSE_BUFFER = 0;
+        OPEN_FUNCTION_STATE = 0;
         return;
     }
     u16 type = SYM_W(BCC_TREE_SPECIAL, SYM_TYPE);
@@ -52,7 +52,7 @@ void START_FUNCTION_STATE(void)
         }
     }
     u32 position = FUNCTION_DEF_POSITION;
-    BCC_PARSE_BUFFER = INIT_FUNCTION_STATE(name, TYPE_W(type, TYPE_TARGET), TYPE_W(type, TYPE_PARAMS), TYPE_B(type, TYPE_CALL_CONV),
+    OPEN_FUNCTION_STATE = INIT_FUNCTION_STATE(name, TYPE_W(type, TYPE_TARGET), TYPE_W(type, TYPE_PARAMS), TYPE_B(type, TYPE_CALL_CONV),
                                            TYPE_B(type, TYPE_FUNC_FLAGS), CODE_SEGMENT_ID, CURRENT_SOURCE_FILE, FUNCTION_DEF_LINE,
                                            (u16)(position >> 16), (u16)position);
     POOL_TRIM(CONTEXT_SEG_P, 100);
@@ -63,7 +63,7 @@ void START_FUNCTION_STATE(void)
 void FINISH_FUNCTION_STATE(void)
 {
     if (NO_ERRORS_YET)
-        FINISH_FUNCTION_BLOCKS(BCC_PARSE_BUFFER, CURRENT_TOKEN_FILE, CURRENT_TOKEN_LINE);
+        FINISH_FUNCTION_BLOCKS(OPEN_FUNCTION_STATE, CURRENT_TOKEN_FILE, CURRENT_TOKEN_LINE);
 }
 
 /* the scope entry block of CURRENT_SCOPE, linked under the parent scope's entry block,

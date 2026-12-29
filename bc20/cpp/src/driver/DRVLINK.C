@@ -1,17 +1,17 @@
 /* target: DRVLINK */
 /* opts: -mm -G- -O -Z -p */
-/* The same file as bcc's src/driver/DRVLINK.C, without EMIT_OBJECT_NAME, ASSEMBLER_OPTIONS,
-   PATH_PROCESS, PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND,
+/* The same file as bcc's src/driver/DRVLINK.C, without COMPILE_FILE_ARGUMENT, ASSEMBLER_OPTIONS,
+   RUN_ASSEMBLER, PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, ADD_LINK_OBJECTS,
    EMIT_LIBRARY_NAME, RUN_LINKER, HAS_LIB_EXTENSION and FIND_FILE, which CPP.EXE does not have.
    "CPP.EXE:" marks the other differences. */
 /* Role: driver: preprocesses each command-line file and expands @response files. Entry
-   points: ADD_DEFAULT_EXTENSION, PROCESS_FILE_ARGUMENT, FATAL_EXIT, NESTING_CHECK,
+   points: ADD_DEFAULT_EXTENSION, PROCESS_FILE_ARGUMENT, FATAL_EXIT, CHECK_CTRL_BREAK,
    EXPAND_RESPONSE_FILES. */
 /* Overview: the driver that turns CPP's command line into work, used by main
    (CPPMAIN.C) after all options are read.
    - EXPAND_RESPONSE_FILES (start-up) replaces each @file argument by the words in that
      file (blank-separated; a ';' starts a comment to the end of the line). The file is
-     read whole into one MALLOC block, words are cut out in place (BCC_READ_FILE counts
+     read whole into one MALLOC block, words are cut out in place (READ_RESPONSE_FILE counts
      them) and a new argv vector is built.
    - PROCESS_FILE_ARGUMENT is called for each file argument. It adds the default source
      extension when the name has none (DEFAULT_SOURCE_EXT, ".cpp" in the image), expands
@@ -19,7 +19,7 @@
      PREPROCESS_ONE_FILE prints "name:" and preprocesses the file (COMPILE_ONE_FILE in
      OPTIONS.C). It still records the first file's bare name in LINK_OUTPUT_NAME, BCC's
      .exe name; nothing else in CPP.EXE's sources reads that variable.
-   Helpers: STRIP_EXTENSION cuts the extension off a name in place; BCC_STRING_CONCAT_NEAR
+   Helpers: STRIP_EXTENSION cuts the extension off a name in place; REPLACE_EXTENSION
    replaces an extension. Errors here set COMPILE_FAILED, which makes CPP.EXE exit with
    status 1. */
 #include "DRVLINK.H"
@@ -45,7 +45,7 @@ static int near pascal PREPROCESS_ONE_FILE(char far *path)
     WRITE_STDOUT_STRING(path);
     WRITE_STDOUT_STRING(STR_COLON_CRLF);
     saved=OPTION_FLAGS;
-    if(!STRING_COMPARE(extension,STR_CPP_EXT)) {
+    if(!STRING_COMPARE_NOCASE(extension,STR_CPP_EXT)) {
         OPTION_FLAGS|=1;
         saved|=2;
     }
@@ -76,7 +76,7 @@ char far * far pascal ADD_DEFAULT_EXTENSION(char far *first,char far *second)
 
 /* Replaces the extension of first by second: strips it, then adds second. Note that
    first itself is changed (STRIP_EXTENSION cuts it in place). */
-static char far * near pascal BCC_STRING_CONCAT_NEAR(char far *first,char far *second)
+static char far * near pascal REPLACE_EXTENSION(char far *first,char far *second)
 {
     STRIP_EXTENSION(first);
     return ADD_DEFAULT_EXTENSION(first,second);
@@ -103,7 +103,7 @@ void far pascal PROCESS_FILE_ARGUMENT(char far *path)
     }
 }
 
-/* (BCC's PATH_PROCESS, the TASM runner, is not in CPP.EXE.) */
+/* (BCC's RUN_ASSEMBLER, the TASM runner, is not in CPP.EXE.) */
 
 /* Preprocesses one file and prints "*** n errors in Compile ***" when it failed. */
 static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
@@ -117,7 +117,7 @@ static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
 }
 
 
-/* (BCC's PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND,
+/* (BCC's PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, ADD_LINK_OBJECTS,
    EMIT_LIBRARY_NAME, RUN_LINKER and HAS_LIB_EXTENSION are not in CPP.EXE.) */
 
 /* Expands a file name that may hold wildcards: for every match (findfirst/findnext)
@@ -148,7 +148,7 @@ static int near pascal EXPAND_WILDCARDS(char far *path,int (near pascal *callbac
 static void near pascal STRIP_EXTENSION(char far *path)
 {
     if (FNSPLIT(path, 0, 0, 0, 0) & 2)
-        *STRING_FIND_CHAR(path, '.') = 0;
+        *STRING_FIND_LAST_CHAR(path, '.') = 0;
 }
 
 /* Reports message number error (limits set to 0 so it always shows) and exits with 1. */
@@ -162,7 +162,7 @@ void far pascal FATAL_EXIT(int error)
 /* Counts calls; every 200th call makes a DOS "check input status" call (int 21h,
    AH=0Bh). DOS tests for Ctrl-C/Ctrl-Break during such calls, so this lets the user
    break into long work. BREAK_POLL_COUNTER is only this counter, not a nesting depth. */
-void far pascal NESTING_CHECK(void)
+void far pascal CHECK_CTRL_BREAK(void)
 {
     BREAK_POLL_COUNTER++;
     if (BREAK_POLL_COUNTER > 200) {
@@ -175,7 +175,7 @@ void far pascal NESTING_CHECK(void)
    in a new LineBuffer node (*out) and returns the number of words in it. Words are cut
    in place: the blank after each word is overwritten with 0. Lines starting with ';' are
    comments. _CTYPE[ch+1]&1 is the run-time library's isspace test. */
-static unsigned int near pascal BCC_READ_FILE(unsigned int handle, struct LineBuffer far * far *out)
+static unsigned int near pascal READ_RESPONSE_FILE(unsigned int handle, struct LineBuffer far * far *out)
 {
     register int ch;
     register unsigned int count;
@@ -212,7 +212,7 @@ static unsigned int near pascal BCC_READ_FILE(unsigned int handle, struct LineBu
     return count;
 }
 
-/* Replaces every "@file" argument by the words of that file (see BCC_READ_FILE) and
+/* Replaces every "@file" argument by the words of that file (see READ_RESPONSE_FILE) and
    updates *count and *arguments to the new vector. Does nothing when no argument starts
    with '@'. A missing response file is fatal. The first loop reads all files and counts
    the words; the second builds the new vector, taking pointers into the file texts. */
@@ -248,7 +248,7 @@ void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *argum
                 SHUTDOWN_HEAP_BANKS();
                 exit(1);    /* CPP.EXE: cdecl exit */
             }
-            total+=BCC_READ_FILE(handle,&node);
+            total+=READ_RESPONSE_FILE(handle,&node);
             RTL_CLOSE(handle);
             if(last!=0) last->next=node;
             else first=node;

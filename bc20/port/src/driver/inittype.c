@@ -237,7 +237,7 @@ u16 BEGIN_BUILTIN_STRUCT(void)
 
 /* the global symbol called name, made with type type if it does not exist yet (the
    pseudo-registers and the string-literal symbol) */
-u16 DECLARE_NAMED_TYPE(u16 name, u16 type)
+u16 DECLARE_BUILTIN_VARIABLE(u16 name, u16 type)
 {
     u16 key = BCC_SYMBOL_CREATE(DSPTR(name), 0);
     u16 symbol = FIND_NAME_IN_LIST(key, SCOPE_W(CURRENT_SCOPE, SCOPE_NAMES));
@@ -273,7 +273,7 @@ u16 ADD_BUILTIN_MEMBER(u16 type, farptr name)
 void DECLARE_PSEUDO_REGISTERS(void)
 {
     for (farptr entry = PSEUDO_REGISTER_TABLE_P; W(entry); entry = fp_add(entry, 7)) {
-        u16 symbol = DECLARE_NAMED_TYPE(W(entry), BASIC_TYPE(SB(fp_add(entry, 4))));
+        u16 symbol = DECLARE_BUILTIN_VARIABLE(W(entry), BASIC_TYPE(SB(fp_add(entry, 4))));
         SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | 0x38;
         SYM_B(symbol, SYM_FLAGS) = 0x0E;
         u16 expression = PREPARE_SYMBOL(symbol);
@@ -299,7 +299,7 @@ void DECLARE_INTRINSICS(void)
         SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | 0x50;
         SYM_B(symbol, SYM_INLINE_ACCESS) = (SYM_B(symbol, SYM_INLINE_ACCESS) & 0xFC) | 3;
         SYM_W(symbol, SYM_INTRINSIC_NUM) = number;
-        if (COMPARE_NAME(name, STR___EMIT___P) == 0) {
+        if (STRING_COMPARE(name, STR___EMIT___P) == 0) {
             EMIT_INTRINSIC_SYMBOL = symbol;
             u16 type = MAKE_FUNCTION_TYPE(VOID_TYPE, 0, 4, 1);
             SYM_W(symbol, SYM_TYPE) = type;
@@ -346,7 +346,7 @@ void BUILD_BASIC_TYPES(void)
     CALL_FAR0(BEGIN_BACKEND_OUTPUT_HOOK);
     PTRDIFF_TYPE = MODEL_FAR_DATA ? LONG_TYPE : INT_TYPE;
     CHAR_POINTER_TYPE = MAKE_BASIC_POINTER_TYPE(CHAR_TYPE, 0);
-    STRING_LITERAL_SYMBOL = DECLARE_NAMED_TYPE(FP_OFF(STR_S_2_P), INT_TYPE);
+    STRING_LITERAL_SYMBOL = DECLARE_BUILTIN_VARIABLE(FP_OFF(STR_S_2_P), INT_TYPE);
     PREPARE_SYMBOL(STRING_LITERAL_SYMBOL);
     if (OPTION_CALLING_CONVENTION == 1)
         DEFAULT_CALL_CONVENTION = 2;
@@ -442,8 +442,8 @@ void INIT_PARSER(void)
     CPP_MODE = OPTION_FLAGS & 1;
     NOT_ANSI_FLAG = LANGUAGE_MODE != 1;
     PARSER_RESET_BYTE_A = 0;
-    CPU_LEVEL_1_FLAG = VTABLE_MODE == 1;
-    CPU_IS_286 = VTABLE_MODE == 2;
+    VTABLES_EXTERNAL = VTABLE_MODE == 1;
+    VTABLES_PUBLIC = VTABLE_MODE == 2;
     EXPAND_INLINES_FLAG = OPTION_EXPAND_INLINES;
     INLINE_OPTION_BLOCK_FLAG = OPTION_BLOCK;
     PARSER_RESET_BYTE_B = 0;

@@ -134,7 +134,7 @@ void far goToFirstFileMessage(void)
 	if (firstFile[0] != ' ') {
 		for (currentLine = 1; currentLine <= countedLines; ++currentLine) {
 			if (writeMessageAsText(currentLine) && CURRENT_FILE_POOL && *CURRENT_FILE_POOL
-			 && COMPARE_NAME(firstFile, FILE_OF_MESSAGE) == 0) break;
+			 && STRING_COMPARE(firstFile, FILE_OF_MESSAGE) == 0) break;
 		}
 		firstLine = 0;
 		currentLine = nextMessage(1);

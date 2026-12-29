@@ -138,7 +138,7 @@ extern long  TOKEN_CONST_VALUE;
 extern unsigned char RETURN_FORM_SEEN;
 extern struct loop_ctx far *CURRENT_LOOP_CONTEXT;
 extern struct loop_ctx far *CURRENT_SWITCH_CONTEXT;
-extern void far pascal NESTING_CHECK(void);
+extern void far pascal CHECK_CTRL_BREAK(void);
 extern unsigned int far pascal PARSE_CONSTANT_EXPR(unsigned int);
 extern unsigned int far pascal NEW_LABEL(void);
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
@@ -205,7 +205,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *reachable)
     unsigned int node;
 
     for(;;) {
-        NESTING_CHECK();
+        CHECK_CTRL_BREAK();
         ident=0;
         NEXT();
         MARK_LOGICAL_LINE();

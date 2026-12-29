@@ -16,7 +16,7 @@
    the back end knows.
    A 'record' argument (struct SourceLocation) is a source location: 'file' the file,
    'line' the line (0 for none); together with CURRENT_TOKEN_FILE/LINE it becomes the
-   line-mark ops (OP_LINE) at the start of the new block. BCC_PARSE_BUFFER holds what
+   line-mark ops (OP_LINE) at the start of the new block. OPEN_FUNCTION_STATE holds what
    INIT_FUNCTION_STATE returned (always 1) and only says that a function is open.
    The MAKE_* functions return the new block without appending it (the caller places it
    later, e.g. with SPLICE_STATEMENT_CHAIN); the APPEND_* ones append it at once. */
@@ -50,11 +50,11 @@ void far pascal START_FUNCTION_STATE(void)
                 CURRENT_SOURCE_FILE=CLONE_NODE_KEEP_SERIAL(CURRENT_SOURCE_FILE);
             }
         }
-        BCC_PARSE_BUFFER=INIT_FUNCTION_STATE(storage,TYPE_W(type,TYPE_TARGET),TYPE_W(type,TYPE_PARAMS),
+        OPEN_FUNCTION_STATE=INIT_FUNCTION_STATE(storage,TYPE_W(type,TYPE_TARGET),TYPE_W(type,TYPE_PARAMS),
             TYPE_B(type,TYPE_CALL_CONV),TYPE_B(type,TYPE_FUNC_FLAGS),CODE_SEGMENT_ID,CURRENT_SOURCE_FILE,
             FUNCTION_DEF_LINE,FUNCTION_DEF_POSITION);
         POOL_TRIM((unsigned int far *)&CONTEXT_SEG,100);
-    } else BCC_PARSE_BUFFER=0;
+    } else OPEN_FUNCTION_STATE=0;
 }
 
 /* FINISH_FUNCTION_STATE: closes the function: FINISH_FUNCTION_BLOCKS appends the return
@@ -63,7 +63,7 @@ void far pascal START_FUNCTION_STATE(void)
 void far pascal FINISH_FUNCTION_STATE(void)
 {
     if(NO_ERRORS_YET)
-        FINISH_FUNCTION_BLOCKS(BCC_PARSE_BUFFER,CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
+        FINISH_FUNCTION_BLOCKS(OPEN_FUNCTION_STATE,CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
 }
 
 /* APPEND_SCOPE_ENTER_BLOCK: makes the scope entry block of CURRENT_SCOPE, linked under
@@ -73,7 +73,7 @@ void far pascal APPEND_SCOPE_ENTER_BLOCK(void)
 {
     if(NO_ERRORS_YET) {
         SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)=NEW_SCOPE_ENTER_BLOCK(CURRENT_SCOPE,SCOPE_W(SCOPE_W(CURRENT_SCOPE,SCOPE_PARENT),SCOPE_ENTER_BLOCK));
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK),LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK),LOOP_NEST_FACTOR);
     } else SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)=0;
 }
 
@@ -81,7 +81,7 @@ void far pascal APPEND_SCOPE_ENTER_BLOCK(void)
 void far pascal APPEND_SCOPE_EXIT_BLOCK(void)
 {
     if(NO_ERRORS_YET)
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,NEW_SCOPE_EXIT_BLOCK(SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)),LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,NEW_SCOPE_EXIT_BLOCK(SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)),LOOP_NEST_FACTOR);
 }
 
 /* APPEND_SWITCH_BLOCK: switch statement head: a switch block evaluating selector 'selector'
@@ -93,7 +93,7 @@ unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int selector,struct SourceL
     if(NO_ERRORS_YET) {
         result=NEW_SWITCH_BLOCK(LOWER_EXPRESSION(selector),record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else {
         RESET_EXPR_POOL_ALT();
         result=0;
@@ -118,7 +118,7 @@ void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int condition,unsigned int l
     if(NO_ERRORS_YET) {
         result=NEW_BRANCH_BLOCK(0,LOWER_EXPRESSION(condition),label,record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
@@ -147,7 +147,7 @@ void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int condition,unsigned int la
     if(NO_ERRORS_YET) {
         result=NEW_BRANCH_BLOCK(1,LOWER_EXPRESSION(condition),label,record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
@@ -160,7 +160,7 @@ void far pascal APPEND_JUMP_BLOCK(unsigned int label,struct SourceLocation recor
     if(NO_ERRORS_YET) {
         result=NEW_JUMP_BLOCK(label,record.file,record.line,
             record.file,record.line);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     }
 }
 
@@ -188,7 +188,7 @@ void far pascal APPEND_EXPRESSION_BLOCK(unsigned int node,struct SourceLocation 
     if(NO_ERRORS_YET && node) {
         result=NEW_EXPRESSION_BLOCK(LOWER_EXPRESSION(node),record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
@@ -225,14 +225,14 @@ void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int node,struct SourceLocation
     if(NO_ERRORS_YET) {
         result=NEW_RETURN_JUMP_BLOCK(LOWER_EXPRESSION(node),record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
 /* APPEND_BLOCK_IF_NONZERO: appends block (chain) 'block' when it is not 0. */
 void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int block)
 {
-    if(NO_ERRORS_YET && block) APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,block,LOOP_NEST_FACTOR);
+    if(NO_ERRORS_YET && block) APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,block,LOOP_NEST_FACTOR);
 }
 
 /* APPEND_BLOCK_AND_MARK: appends block 'block' and sets its CNODE_FLAGS bit 1
@@ -240,7 +240,7 @@ void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int block)
 void far pascal APPEND_BLOCK_AND_MARK(unsigned int block)
 {
     if(NO_ERRORS_YET) {
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,block,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,block,LOOP_NEST_FACTOR);
         SET_BLOCK_1C_FLAG_1(block);
     }
 }
@@ -254,7 +254,7 @@ void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int node)
     node=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node,VOID_TYPE),(unsigned char)1);
     if(NO_ERRORS_YET && node && EXPR_W(node,EXPR_OP)) {
         result=NEW_EXPRESSION_BLOCK(LOWER_EXPRESSION(node),0,0,0,0);
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 

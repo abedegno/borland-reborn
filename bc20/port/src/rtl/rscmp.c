@@ -1,4 +1,4 @@
-/* rscmp.c: COMPARE_NAME, from bc20/bcc/src/rtl/RSCMP.C.
+/* rscmp.c: STRING_COMPARE, from bc20/bcc/src/rtl/RSCMP.C.
 
    The C library's strcmp on far strings, as BCC's run-time library has it (Turbo C 2.01,
    C with inline assembly, pascal calling).  It is used all over the compiler to compare
@@ -11,7 +11,7 @@
 #include "port.h"
 #include "protos.h"
 
-i16 COMPARE_NAME(farptr a, farptr b)
+i16 STRING_COMPARE(farptr a, farptr b)
 {
     u8 x, y;
     do {

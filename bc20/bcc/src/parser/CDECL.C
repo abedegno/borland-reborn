@@ -47,7 +47,7 @@ extern unsigned char TOKEN_PUSHED_BACK,LANGUAGE_MODE;
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
 extern int far pascal LEX_NEXT_TOKEN(void);
-extern void far pascal NESTING_CHECK(void);
+extern void far pascal CHECK_CTRL_BREAK(void);
 extern void far pascal PARSE_ASM_STATEMENT(void);
 #define NEXT() (TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())
 /* BCC_STATEMENT_MAIN: parses a whole C file: external declarations, file-level asm
@@ -64,7 +64,7 @@ void far pascal BCC_STATEMENT_MAIN(void)
     BEGIN_BACKEND_OUTPUT_HOOK();
     if(TOKEN_TYPE==0 && LANGUAGE_MODE==LANG_ANSI) REPORT_ERROR(MSG_FILE_MUST_CONTAIN);
     for(;;) {
-        NESTING_CHECK();
+        CHECK_CTRL_BREAK();
         if(TOKEN_TYPE==0) break;
         MARK_LOGICAL_LINE();
         C_DECL_START_POSITION=TOKEN_POSITION;
@@ -1062,7 +1062,7 @@ static void near pascal BCC_STMT_FLUSH_NEAR(void)
 static unsigned int near pascal BCC_STMT_BITFIELD_NEAR(unsigned int member);
 static void near pascal BCC_STMT_OUTPUT_NEAR(unsigned char value);
 
-extern void far pascal EMIT_VALUE(unsigned char);
+extern void far pascal APPEND_POOL_BYTE(unsigned char);
 extern unsigned int far pascal NEW_ARRAY_TYPE(unsigned long,unsigned int,unsigned int);
 extern void far pascal RESERVE_ARRAY_REMAINDER(unsigned int,unsigned int);
 extern void far pascal ADVANCE_IF_SEGMENT_FULL(void);
@@ -1102,10 +1102,10 @@ unsigned int far pascal STINIT(unsigned int type,unsigned int fixed,unsigned int
             do {BCC_LEX_RESTORE(mode);index+=(unsigned int)TOKEN_CONST_VALUE;} while(NEXT()==TOK_STRING);
             initialized=1;
             if(TYPE_L(type,TYPE_C_SIZE)==0L) {
-                if(mode==1) BYTE_HOOK(0);else EMIT_VALUE(0);
+                if(mode==1) BYTE_HOOK(0);else APPEND_POOL_BYTE(0);
                 ++index;
             } else if(mode==2) {
-                while((long)index<(*((long far *)MK_FP(TYPE_POOL,type+TYPE_MEMBER_CLASS)))) {++index;EMIT_VALUE(0);}
+                while((long)index<(*((long far *)MK_FP(TYPE_POOL,type+TYPE_MEMBER_CLASS)))) {++index;APPEND_POOL_BYTE(0);}
             }
             if(index>limit) {REPORT_ERROR(MSG_TOO_MANY_INITIALIZERS);limit=0xFFFF;}
             if(braces) {

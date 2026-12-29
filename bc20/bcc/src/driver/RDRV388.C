@@ -17,7 +17,7 @@
 #include "DATA.H"
 #include "MSG.H"
 /* Overview: RUN_PROGRAM runs an external program, TASM for -B and .ASM files
-   (PATH_PROCESS in DRVLINK.C) or TLINK for the link step (RUN_LINKER), and waits for it.
+   (RUN_ASSEMBLER in DRVLINK.C) or TLINK for the link step (RUN_LINKER), and waits for it.
    Because BCC holds almost all of conventional memory as its far heap, it first shrinks
    that memory (SHRINK_MEMORY_FOR_EXEC) and puts back the original DOS vectors for
    interrupts 1Bh (Ctrl-Break), 23h (Ctrl-C) and 18h that RMAIN13C replaced at start-up,

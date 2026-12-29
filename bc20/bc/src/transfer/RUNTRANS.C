@@ -337,7 +337,7 @@ static char *near nameFor(register char *to, register int which)
 		if (IS_TEXT(source)) {
 			splitName(source);
 			if (seekItem(source, to) < 0 || !*to) {
-				if (COMPARE_NAME(pathSuffix, resourceExtension) != 0) outputName(to, pathName, objectExtension);
+				if (STRING_COMPARE(pathSuffix, resourceExtension) != 0) outputName(to, pathName, objectExtension);
 				else outputName(to, pathName, compiledResourceExtension);
 			}
 		} else *to = 0;
@@ -817,7 +817,7 @@ static int near completeProgram(register char *name, register char *arguments)
 	}
 	if (findProgram(name)) {
 		capitals(pathSuffix);
-		if (COMPARE_NAME(pathSuffix, ".BAT") == 0) {
+		if (STRING_COMPARE(pathSuffix, ".BAT") == 0) {
 			formatInto(line, "/c %s %s", (char far *)name, (char far *)arguments);
 			copyText(arguments, line);
 			STRING_COPY(name, RTL_GETENV(comspecName));
@@ -849,7 +849,7 @@ int numberByTitle(char *title)
 		if (PROGRAMS[i].kind & TRANSLATOR) {
 			STRING_COPY(other, PROGRAMS[i].title);
 			removeTitleTilde(other);
-			if (COMPARE_NAME(wanted, other) == 0) return number;
+			if (STRING_COMPARE(wanted, other) == 0) return number;
 			number++;
 		}
 	return NOT_THERE;
@@ -867,7 +867,7 @@ static int far translatorIn(char *title, transferProgram far *programs)
 		if (((transferProgram far *)OVR_ENSURE_IMAGE_LOADED(programs))[i].kind & TRANSLATOR) {
 			STRING_COPY(other, ((transferProgram far *)OVR_ENSURE_IMAGE_LOADED(programs))[i].title);
 			removeTitleTilde(other);
-			if (COMPARE_NAME(wanted, other) == 0) return i;
+			if (STRING_COMPARE(wanted, other) == 0) return i;
 		}
 	return NOT_THERE;
 }

@@ -424,7 +424,7 @@ u8 NEAR_PTR_BASES_MATCH(u16 left, u16 right)
     }
     if (TYPE_W(left, TYPE_PTR_BASE) || TYPE_W(right, TYPE_PTR_BASE)) {
         if (!TYPE_W(left, TYPE_PTR_BASE) || !TYPE_W(right, TYPE_PTR_BASE) ||
-            COMPARE_NAME(MK_FP(POOL_HASH, TYPE_W(left, TYPE_PTR_BASE)), MK_FP(POOL_HASH, TYPE_W(right, TYPE_PTR_BASE))))
+            STRING_COMPARE(MK_FP(POOL_HASH, TYPE_W(left, TYPE_PTR_BASE)), MK_FP(POOL_HASH, TYPE_W(right, TYPE_PTR_BASE))))
             return 0;
     }
     return 1;

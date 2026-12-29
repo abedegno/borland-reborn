@@ -1,7 +1,7 @@
 /* target: OPTIONS */
 /* opts: -mm -O -Z -p -y */
 /* The same file as bcc's src/driver/OPTIONS.C, without ADD_NAME_LIST_OPTION, HANDLE_CPP_EXT_OPTION
-   and BCC_SET_OPTION_LIBRARY, which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
+   and SET_LINKER_SWITCHES_OPTION, which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: command-line option handlers and the per-file entry. Entry points:
    COMPILE_ONE_FILE, MODE_FALLBACK, RECORD_SOURCE_NAME, RESET_WARNINGS_TO_DEFAULT,
    SAVE_WARNINGS_AS_DEFAULT, APPLY_OPTION, ADD_COMMAND_LINE_MACRO,
@@ -50,7 +50,7 @@ typedef struct OptionBlock { char data[0x8B]; } OptionBlock;
 extern char OPTION_BLOCK[];
 extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
 extern unsigned char  ERROR_JUMP_BUFFER[];
-extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
+extern unsigned int SESSION_OWNER_TAG; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
 extern int  SESSION_PHASE;
 extern void far pascal SAVE_MALLOC_POOL_MARK(void);
 extern signed char far pascal ALLOCATE_OWNER_TAG(void);
@@ -70,7 +70,7 @@ extern void far pascal CPP_BEGIN_OUTPUT(void);
 /* Preprocesses one source file. Returns 0 on success, 2 when there were errors or the
    file was abandoned by a long jump. is_object (BCC's misnomer) is 1 when OPTION_FLAGS
    bit 0 is set or the extension is .cpp; in BCC it chose the C++ front end, here it is
-   set and never read. INIT_OPTION gets a new heap owner tag for everything the file
+   set and never read. SESSION_OWNER_TAG gets a new heap owner tag for everything the file
    allocates; option_state keeps the previous default tag so it can be restored at the
    end. BEGIN_SESSION runs the whole preprocessing; CPP_BEGIN_OUTPUT afterwards does
    nothing when the output was already started (SESSION_PHASE 2). */
@@ -82,12 +82,12 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     register int result;
 
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
-    if((OPTION_FLAGS&1) || STRING_COMPARE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+    if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
         is_object=1;
     else
         is_object=0;
     SAVE_MALLOC_POOL_MARK();
-    INIT_OPTION=ALLOCATE_OWNER_TAG();
+    SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
     option_state=GET_DEFAULT_OWNER_TAG();
@@ -310,7 +310,7 @@ static int near pascal HANDLE_WARNING_OPTION(Option near *option,char far *argum
 
 /* Same as the "." case of HANDLE_FLAG_OPTION: keeps the current value of the option byte
    past the end of the file. Refused when no file is being processed. */
-static int near pascal RESTORE_OPTION_DEFAULT(Option near *option,char far *argument)
+static int near pascal KEEP_OPTION_VALUE(Option near *option,char far *argument)
 {
     int offset;
 
@@ -397,7 +397,7 @@ struct NameEntry {
 };
 
 /* CPP.EXE: BCC's ADD_NAME_LIST_OPTION (-T), HANDLE_CPP_EXT_OPTION (-P) and
-   BCC_SET_OPTION_LIBRARY (-l) are not in CPP.EXE. In their place it has two handlers with
+   SET_LINKER_SWITCHES_OPTION (-l) are not in CPP.EXE. In their place it has two handlers with
    IGNORE_OPTION's code, so the options CPP.EXE does not use are
    accepted and ignored. Which option row uses which one is not checked yet; the names are
    descriptive, chosen here. */
@@ -539,7 +539,7 @@ void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value)
     char far *other;
 
     for (node = DEFINE_LIST_HEAD; node != 0; node = node->next) {
-        if (COMPARE_NAME(name, node->name) == 0) {
+        if (STRING_COMPARE(name, node->name) == 0) {
             text = node->name;
             text += STRING_LENGTH(text) + 1;
             other = value;
@@ -578,7 +578,7 @@ void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
 
     previous = 0;
     for (node = DEFINE_LIST_HEAD; node != 0; node = node->next) {
-        if (COMPARE_NAME(name, node->name) == 0) {
+        if (STRING_COMPARE(name, node->name) == 0) {
             if (previous != 0)
                 previous->next = node->next;
             else

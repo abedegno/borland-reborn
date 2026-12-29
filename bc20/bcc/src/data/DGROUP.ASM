@@ -211,7 +211,7 @@ endif
 		public	ASM_STATEMENT_CURSOR
 		public	ASM_STATEMENT_FLAG
 		public	ASM_TEXT_DEFAULT_HOOKS
-		public	ASM_TOKEN_2F_HOOK
+		public	ASM_DOT_HOOK
 		public	ASM_TRAILER_HOOK
 		public	ASM_TYPE_NAME_TABLE
 		public	BACKEND_MODE3_TYPE
@@ -228,7 +228,7 @@ endif
 		public	BCC_LINE_OFFSET
 		public	BCC_LINE_SEGMENT
 		public	BCC_PACK_FLAG
-		public	BCC_PARSE_BUFFER
+		public	OPEN_FUNCTION_STATE
 		public	BCC_TREE_FLAG
 		public	BCC_TREE_LINK
 		public	BCC_TREE_SPECIAL
@@ -396,8 +396,8 @@ endif
 		public	CONVERSION_RULES
 		public	CPP_BODY_END_LABEL
 		public	CPP_MODE
-		public	CPU_IS_286
-		public	CPU_LEVEL_1_FLAG
+		public	VTABLES_PUBLIC
+		public	VTABLES_EXTERNAL
 		public	CROSS_JUMP_CHANGED
 		public	CSYM_POOL_SEG
 		public	CTOR_CHECK_THIS_ASSIGN
@@ -1208,7 +1208,7 @@ endif
 		public	EVAL_EXPRESSION
 		public	EVAL_STACK_MAX
 		public	EVAL_STACK_SPILLED
-		public	EVAL_STACK_TEMP_NODES
+		public	EVAL_STACK_TEMPS
 		public	EVAL_STACK_TOP
 		public	EVAL_STACK_VALUES
 		public	EXPAND_COMPOUND_ASSIGN_HOOK
@@ -1325,7 +1325,7 @@ endif
 		public	INCLUDE_DIR_LIST
 		public	INCLUDE_OPTION_TEXT_PTR
 		public	INITIAL_TYPE_POOL_IMAGE
-		public	INIT_OPTION
+		public	SESSION_OWNER_TAG
 		public	INIT_RECORD_POOL_SEG
 		public	INLINE_BODY_QUEUE
 		public	INLINE_EXPANSION_DEPTH
@@ -1339,9 +1339,9 @@ endif
 		public	INPUT_LIMIT
 		public	INPUT_UNGET_CHAR
 		public	INPUT_UNGET_FLAG
-		public	INSN_57_PENDING
-		public	INSN_9C_DEFERRED
-		public	INSN_9C_DEFERRED_OPERAND
+		public	FWAIT_PENDING
+		public	ES_LOAD_DEFERRED
+		public	ES_LOAD_DEFERRED_OPERAND
 		public	INTEGRAL_PROMOTION_KIND
 		public	INTRINSIC_TABLE
 		public	INT_FAR_FUNC_PTR_TYPE
@@ -1481,7 +1481,7 @@ endif
 		public	OBJ_WRITE_MODULE_HOOK
 		public	OPCODE_DESCRIPTOR_TABLE
 		public	OPCODE_DESC_BYTE8
-		public	OPERAND_BASE_BY_KIND
+		public	OPCODE_BASE_BY_OPERATOR
 		public	OPERAND_KIND_MASK
 		public	OPERAND_KIND_MESSAGE
 		public	OPERAND_LIST_BASE
@@ -1592,8 +1592,8 @@ endif
 		public	PLAIN_CHAR_TYPE
 		public	PLAIN_INT_TYPE
 		public	POINTER_TEXT
-		public	POOLED_NODE_STACK
-		public	POOLED_NODE_TOP
+		public	FREE_SPILL_TEMPS
+		public	FREE_SPILL_TEMP_TOP
 		public	POOL_A
 		public	POOL_A_STEP
 		public	POOL_A_UNIT
@@ -1690,7 +1690,7 @@ endif
 		public	SAVED_OPTION_POOL_FREE
 		public	SAVED_OPTION_POOL_SEG
 		public	SAVED_OPTION_POOL_USED
-		public	SAVED_REG_MASK
+		public	FPU_SLOT_MASK
 		public	SAVE_SP
 		public	SAVE_SS
 		public	SAW_RETURN_WITHOUT_VALUE
@@ -1734,7 +1734,7 @@ endif
 		public	SIZE_T_TYPE
 		public	SOURCE_FILE_LIST
 		public	SPECIAL_MEMBER_KIND
-		public	SPECIAL_NAME
+		public	STR_LIB_EXT
 		public	SPILLED_REQUEST_COUNT
 		public	SRCFILE_POOL_SEG
 		public	STACK_BALANCE_NEEDED
@@ -2180,7 +2180,7 @@ endif
 		public	SWAP_FILE_PREPARED
 		public	SWAP_GROW_FILE_ALLOWED
 		public	SWAP_OPCODE_FLAG
-		public	SWITCH_BIT_200_FLAG
+		public	SWITCH_SELECTOR_UNSIGNED
 		public	SWITCH_CASE_LIST
 		public	SWITCH_DEFAULT_LABEL
 		public	SWITCH_STATE_SCOPE
@@ -3936,7 +3936,7 @@ COMMAND_OPTION_TABLE	label	byte
 		db	000h,000h,000h,000h,'U',000h
 		dw	009E6h	; @code UNDEFINE_MACRO_OPTION
 		db	000h,000h,000h,000h,'l',000h
-		dw	007C4h	; @code BCC_SET_OPTION_LIBRARY
+		dw	007C4h	; @code SET_LINKER_SWITCHES_OPTION
 		db	000h,000h,000h,000h,'T',000h
 		dw	0069Bh	; @code ADD_NAME_LIST_OPTION
 		db	000h,000h,000h,000h,'h',002h
@@ -4107,7 +4107,7 @@ DATA_1A76	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:LANGUAGE_MODE
 		db	000h,000h,'.',002h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:LANGUAGE_MODE
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; @1AB6
@@ -4128,7 +4128,7 @@ DATA_1AB6	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:OPTION_FLOAT_MODE
 		db	000h,000h,'.',001h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:OPTION_FLOAT_MODE
 		db	000h,000h,'f',002h
 		dw	0039Ch	; @code HANDLE_FLAG_OPTION
@@ -4152,7 +4152,7 @@ DATA_1AF6	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:OPTIMIZE_ENABLED
 		db	000h,000h,'.',002h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:OPTIMIZE_ENABLED
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; @1B2E
@@ -4208,7 +4208,7 @@ DATA_1B96	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:OPTION_REGISTER_VARS
 		db	001h,000h,'.',002h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:OPTION_REGISTER_VARS
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; @1BC6
@@ -4277,7 +4277,7 @@ DATA_1C5E	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:OPTION_SOURCE_DEBUG
 		db	000h,000h,'.',002h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:OPTION_SOURCE_DEBUG
 		db	000h,000h,000h,002h
 		dw	00581h	; @code SET_OPTION_VALUE
@@ -4286,7 +4286,7 @@ DATA_1C5E	label	byte
 		dw	00581h	; @code SET_OPTION_VALUE
 		dw	offset DGROUP:OPTION_EXPAND_INLINES
 		db	001h,000h,'.',002h
-		dw	00538h	; @code RESTORE_OPTION_DEFAULT
+		dw	00538h	; @code KEEP_OPTION_VALUE
 		dw	offset DGROUP:OPTION_EXPAND_INLINES
 		db	000h,000h,'i',002h
 		dw	0039Ch	; @code HANDLE_FLAG_OPTION
@@ -5063,7 +5063,7 @@ STR_OBJ_2	label	byte
 DATA_251E	label	byte
 		db	'cs'
 ; @2520
-SPECIAL_NAME	label	byte
+STR_LIB_EXT	label	byte
 		db	'.lib',000h
 ; @2525
 DATA_2525	label	byte
@@ -8042,7 +8042,7 @@ REG_CLASS_IS_WORD	label	byte
 REGISTER_MASK_TABLE	label	byte
 		db	000h,000h,004h,000h,001h,000h,'U',010h,001h,000h,010h,000h
 ; @4FE9
-OPERAND_BASE_BY_KIND	label	byte
+OPCODE_BASE_BY_OPERATOR	label	byte
 		db	000h,00Fh,009h,000h,000h,00Fh,00Fh,00Fh,01Eh,027h,'16BDFJLN'
 		db	09Bh,01Eh,027h,'16BDFJLN',000h,000h,000h,000h,000h,000h,01Eh
 		db	027h,000h,000h,000h,000h,000h,000h,000h,027h,01Eh,'PS',000h
@@ -8405,7 +8405,7 @@ EVAL_STACK_MAX	label	byte
 EVAL_STACK_SPILLED	label	byte
 		db	0FFh,0FFh
 ; @531A
-POOLED_NODE_TOP	label	byte
+FREE_SPILL_TEMP_TOP	label	byte
 		db	0FFh,0FFh
 ; @531C
 SCRATCH_TEMP_VARIABLE	label	byte
@@ -8444,7 +8444,7 @@ REG_MASK_HIGH_BYTES	label	byte
 REG_MASK_LOW_BYTES	label	byte
 		db	'U',000h
 ; @5362
-SWITCH_BIT_200_FLAG	label	byte
+SWITCH_SELECTOR_UNSIGNED	label	byte
 		db	000h,000h
 ; @5364
 LOCAL_LABEL_SERIAL	label	byte
@@ -9180,7 +9180,7 @@ BLOCK_NEST_LEVEL	label	byte
 		db	2 dup (?)
 DECL_INIT_SERIAL	label	byte
 		db	2 dup (?)
-BCC_PARSE_BUFFER	label	byte
+OPEN_FUNCTION_STATE	label	byte
 		db	2 dup (?)
 CTOR_DTOR_MODE	label	byte
 		db	2 dup (?)
@@ -9474,9 +9474,9 @@ CONS_CELL_POOL_SEG	label	byte
 		db	8 dup (?)
 HIDDEN_RETURN_PARAM_RECORD	label	byte
 		db	2 dup (?)
-CPU_LEVEL_1_FLAG	label	byte
+VTABLES_EXTERNAL	label	byte
 		db	1 dup (?)
-CPU_IS_286	label	byte
+VTABLES_PUBLIC	label	byte
 		db	1 dup (?)
 VTABLE_ENTRY_CLASS_TYPE	label	byte
 		db	2 dup (?)
@@ -9674,7 +9674,7 @@ C_STRING_LITERAL_SYMBOL	label	byte
 		db	3 dup (?)
 HEAP_RESERVE_BYTES	label	byte
 		db	4 dup (?)
-INIT_OPTION	label	byte
+SESSION_OWNER_TAG	label	byte
 		db	2 dup (?)
 PRAGMA_CODESEG_SEEN	label	byte
 		db	2 dup (?)
@@ -9778,7 +9778,7 @@ ASM_TRAILER_HOOK	label	byte
 		db	4 dup (?)
 OBJ_WRITE_MODULE_HOOK	label	byte
 		db	4 dup (?)
-ASM_TOKEN_2F_HOOK	label	byte
+ASM_DOT_HOOK	label	byte
 		db	4 dup (?)
 ASM_INSTRUCTION_HOOK	label	byte
 		db	4 dup (?)
@@ -10272,7 +10272,7 @@ CODEGEN_USED_REG_MASK	label	byte
 		db	2 dup (?)
 FUNCTION_CLAIMED_REG_MASK	label	byte
 		db	2 dup (?)
-SAVED_REG_MASK	label	byte
+FPU_SLOT_MASK	label	byte
 		db	4 dup (?)
 LIVE_VALUE_SPILL_END	label	byte
 		db	2 dup (?)
@@ -10424,9 +10424,9 @@ ASM_OUTPUT_FLAGS	label	byte
 		db	2 dup (?)
 PARAM_FRAME_BASE	label	byte
 		db	2 dup (?)
-INSN_57_PENDING	label	byte
+FWAIT_PENDING	label	byte
 		db	1 dup (?)
-INSN_9C_DEFERRED	label	byte
+ES_LOAD_DEFERRED	label	byte
 		db	4 dup (?)
 STACK_BALANCE_NEEDED	label	byte
 		db	1 dup (?)
@@ -10436,9 +10436,9 @@ CALL_ARG_SPLIT_COUNT	label	byte
 		db	2 dup (?)
 EVAL_STACK_VALUES	label	byte
 		db	2 dup (?)
-EVAL_STACK_TEMP_NODES	label	byte
+EVAL_STACK_TEMPS	label	byte
 		db	398 dup (?)
-POOLED_NODE_STACK	label	byte
+FREE_SPILL_TEMPS	label	byte
 		db	200 dup (?)
 SWAP_OPCODE_FLAG	label	byte
 		db	2 dup (?)
@@ -10450,7 +10450,7 @@ SWITCH_TABLE_LIST	label	byte
 		db	2 dup (?)
 CURRENT_CODE_FRAGMENT	label	byte
 		db	2 dup (?)
-INSN_9C_DEFERRED_OPERAND	label	byte
+ES_LOAD_DEFERRED_OPERAND	label	byte
 		db	10 dup (?)
 FIRST_ASM_OPERAND	label	byte
 		db	2 dup (?)

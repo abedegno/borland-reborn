@@ -6,10 +6,10 @@
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: two table lookups of the code generator. CODE_OP_FOR_NODE picks the code op
    for an expression node: code ops come in families, one per expression operator, with
-   one member per value type, so the op is OPERAND_BASE_BY_KIND[operator] plus an offset
+   one member per value type, so the op is OPCODE_BASE_BY_OPERATOR[operator] plus an offset
    by the node's value kind (EXPR_KIND) from LEAF_OPCODE_KIND_OFFSET (leaves: operators up
    to EOP_ELLIPSIS, and EOP_DEREF) or OPER_OPCODE_KIND_OFFSET (operators). Note that
-   OPERAND_BASE_BY_KIND is indexed by operator, not by kind. REFINE_KIND_10_OPERAND is
+   OPCODE_BASE_BY_OPERATOR is indexed by operator, not by kind. REFINE_ADDRESS_CLASS is
    called by the register allocator (REGALLOC.C, through REFINE_KIND_10_OPERAND_STUB) to
    make register class 10 of an operand more precise. The _DI/_CX/_DL register code
    and the '_DL=_DL' line are shapes kept for byte matching. */
@@ -34,21 +34,21 @@ unsigned int far pascal CODE_OP_FOR_NODE(unsigned int value)
     expr_op=((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[EXPR_OP/2];
     kind=((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[EXPR_KIND/2];
     if((int)expr_op<=EOP_ELLIPSIS || expr_op==EOP_DEREF)
-        return OPERAND_BASE_BY_KIND[expr_op]+LEAF_OPCODE_KIND_OFFSET[kind];
+        return OPCODE_BASE_BY_OPERATOR[expr_op]+LEAF_OPCODE_KIND_OFFSET[kind];
     else
-        return OPERAND_BASE_BY_KIND[expr_op]+OPER_OPCODE_KIND_OFFSET[kind];
+        return OPCODE_BASE_BY_OPERATOR[expr_op]+OPER_OPCODE_KIND_OFFSET[kind];
 }
 
 
 extern unsigned int VARIABLE_TABLE_SEG;
-/* REFINE_KIND_10_OPERAND: 'kind' is an operand's register class from the op table and
+/* REFINE_ADDRESS_CLASS: 'kind' is an operand's register class from the op table and
    'value' the operand op number. Classes other than 10 come back unchanged. For class 10
    (probably 'an address register') the result depends on what the operand is: 13 when it
    is already in SI or DI (a register variable read by OP_VAR_W, or OP_REG_W; probably the
    index-register class), 32 when it is the address (OP_VAR_ADDRESS) of an auto or a
    parameter, otherwise 14; 14 also for a register variable in another register and for
    no operand. */
-static unsigned int far pascal REFINE_KIND_10_OPERAND(register unsigned int kind,unsigned int value)
+static unsigned int far pascal REFINE_ADDRESS_CLASS(register unsigned int kind,unsigned int value)
 {
     register unsigned int op;
     if(kind!=10) return kind;

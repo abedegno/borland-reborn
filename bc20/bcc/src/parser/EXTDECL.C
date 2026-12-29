@@ -689,8 +689,8 @@ static void near pascal PUSH_LINKAGE(void)
     while((c=NEXT_LITERAL_CHAR(index++))!=-1)
         if(p<text+9) *p++=c;
     *p=0;
-    if(!COMPARE_NAME(text,TEXT(STR_C_7))) CURRENT_LINKAGE=1;
-    else if(!COMPARE_NAME(text,TEXT(STR_C_8))) CURRENT_LINKAGE=2;
+    if(!STRING_COMPARE(text,TEXT(STR_C_7))) CURRENT_LINKAGE=1;
+    else if(!STRING_COMPARE(text,TEXT(STR_C_8))) CURRENT_LINKAGE=2;
     else {
         CURRENT_LINKAGE=0;
         REPORT_CURRENT_TOKEN(MSG_UNKNOWN_LANGUAGE_MUST);

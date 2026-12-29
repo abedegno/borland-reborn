@@ -159,7 +159,7 @@ void PARSE_STATEMENT_C(farptr flag)
     farptr name;
     u16 node, p;
 restart:
-    NESTING_CHECK();
+    CHECK_CTRL_BREAK();
     ident = 0;
     next_token();
     LOGICAL_LINE = CURRENT_LINE;

@@ -220,7 +220,7 @@ int translateFile(char *name)
 	int result, program;
 
 	splitName(name);
-	if (COMPARE_NAME(pathSuffix, exeExtension) && COMPARE_NAME(pathSuffix, dllExtension)) translatorOfItem(title);
+	if (STRING_COMPARE(pathSuffix, exeExtension) && STRING_COMPARE(pathSuffix, dllExtension)) translatorOfItem(title);
 	else if (forImportLibrary) STRING_COPY(title, "~Import Librarian");
 	else STRING_COPY(title, "R~esource Compiler");
 
@@ -248,7 +248,7 @@ int translateFile(char *name)
 		}
 		return result;
 	} else {
-		resourceWanted = COMPARE_NAME(pathSuffix, resourceExtension) == 0;
+		resourceWanted = STRING_COMPARE(pathSuffix, resourceExtension) == 0;
 		if ((program = findATranslator(title, 1)) == NOT_THERE) {
 			removeTitleTilde(title);
 			showFatal(translatorMissing, title);

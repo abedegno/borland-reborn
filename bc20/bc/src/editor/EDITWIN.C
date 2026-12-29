@@ -1456,7 +1456,7 @@ int writeEditorFile(windowHandle window, register char *name)
 		} else {
 			CLOSE_FILE(file);
 			/* under another name: a window that has that file shows it as it is now */
-			if (COMPARE_NAME(whichFile(window), name) && (other = editorOfFile(name)) != 0 && (file = OPEN_FILE(name, READ_ONLY)) > 0) {
+			if (STRING_COMPARE(whichFile(window), name) && (other = editorOfFile(name)) != 0 && (file = OPEN_FILE(name, READ_ONLY)) > 0) {
 				CallEditor(other, ED_LOAD_TEXT_FILE, file);
 				CLOSE_FILE(file);
 				updateAnyWindow(other);
@@ -1476,7 +1476,7 @@ void nameEditor(windowHandle window, register char *name)
 	unsigned far *text;
 	unsigned page;
 
-	if (COMPARE_NAME(whichFile(window), name) && editorOfFile(name)) loadTheFile(window, name);
+	if (STRING_COMPARE(whichFile(window), name) && editorOfFile(name)) loadTheFile(window, name);
 	else {
 		if (recordOfEditor(window)) {
 			dropRecordOfFile(window);

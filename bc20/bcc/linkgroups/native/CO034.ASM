@@ -32,7 +32,7 @@ _DATA   ends
 _BSS    segment word public 'DATA'
 _BSS    ends
 ; Consolidated original-order group ovr_1ca7_833a
-; BEGIN EMIT_OBJECT_NAME (gap	ovr_1ca7_833a:33A0)
+; BEGIN COMPILE_FILE_ARGUMENT (gap	ovr_1ca7_833a:33A0)
 CO034_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO034_TEXT
 ; Original-image layout stub: not recovered source
@@ -100,7 +100,7 @@ CO034_TEXT	     segment byte public 'CODE'
 
 
 CO034_TEXT	     ends
-; END EMIT_OBJECT_NAME
+; END COMPILE_FILE_ARGUMENT
 ; BEGIN STRCAT (listing ovr_1ca7_833a:34CE)
 
         extrn   BCC_RF_1A47_0039:far
@@ -191,7 +191,7 @@ CO034_TEXT	     ends
 CO034_TEXT	     segment byte public 'CODE'
         assume  cs:CO034_TEXT,ds:DGROUP
 
-BCC_STRING_CONCAT_NEAR  proc    near
+REPLACE_EXTENSION  proc    near
         inc     bp
         push    bp
         mov     bp,sp
@@ -207,7 +207,7 @@ BCC_STRING_CONCAT_NEAR  proc    near
         pop     bp
         dec     bp
         ret     8
-BCC_STRING_CONCAT_NEAR  endp
+REPLACE_EXTENSION  endp
 CO034_TEXT	     ends
 
 ; END STRCATN
@@ -535,7 +535,7 @@ CO034_TEXT	     segment byte public 'CODE'
 
    	     public  X034_04
 X034_04 label   far
-BCC_STRING_FILE_APPEND  proc    far
+ADD_LINK_OBJECTS  proc    far
         push    bp
         mov     bp,sp
         push    word ptr [bp+8]
@@ -563,7 +563,7 @@ M009_@@APPEND:
 M009_@@DONE:
         pop     bp
         retf    4
-BCC_STRING_FILE_APPEND  endp
+ADD_LINK_OBJECTS  endp
 CO034_TEXT	     ends
 
 ; END STRFILE
@@ -1173,7 +1173,7 @@ CO034_TEXT	     ends
 CO034_TEXT	     segment byte public 'CODE'
         assume  cs:CO034_TEXT,ds:DGROUP
 
-BCC_READ_FILE   proc    near
+READ_RESPONSE_FILE   proc    near
         inc     bp
         push    bp
         mov     bp,sp
@@ -1292,7 +1292,7 @@ M011_@@DONE:
         pop     bp
         dec     bp
         ret     6
-BCC_READ_FILE   endp
+READ_RESPONSE_FILE   endp
 CO034_TEXT	     ends
 
 ; END READFILE

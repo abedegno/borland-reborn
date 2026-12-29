@@ -8,7 +8,7 @@
    literals ("ab" "cd") are one string in C, so this consumes every string-literal token
    in a row (TOK_STRING; the first word of CURRENT_TOKEN_RECORD is the token code) and
    copies their characters, one after another, into the data byte pool
-   (BYTE_POOL_LENGTH, EMIT_VALUE, in codegen/BYTEPOOL.C), then a closing 0 byte. The
+   (BYTE_POOL_LENGTH, APPEND_POOL_BYTE, in codegen/BYTEPOOL.C), then a closing 0 byte. The
    characters are read with NEXT_LITERAL_CHAR (TOKADV.C), which drains the literal from
    the input or from a token playback stream.
    Bytes are emitted only while NO_ERRORS_YET is set (no error so far), so
@@ -22,7 +22,7 @@
 #include "TOKEN.H"
 extern int far MERGE_DUPLICATE_BYTES(int value);
 extern int far BYTE_POOL_LENGTH(void);
-extern void far EMIT_VALUE(char value);
+extern void far APPEND_POOL_BYTE(char value);
 extern void far ADVANCE_TOKEN(void);
 extern int far NEXT_LITERAL_CHAR(int index);
 extern unsigned int CURRENT_TOKEN_RECORD;
@@ -44,13 +44,13 @@ static void far pascal EMIT_ARGS(unsigned int far *offset,
         while ((token = NEXT_LITERAL_CHAR(index++)) != -1) {
             count++;
             if (NO_ERRORS_YET)
-                EMIT_VALUE(token);
+                APPEND_POOL_BYTE(token);
         }
         ADVANCE_TOKEN();
     }
     *length = count + 1;
     if (NO_ERRORS_YET)
-        EMIT_VALUE(0);
+        APPEND_POOL_BYTE(0);
     if (NO_ERRORS_YET && OPTION_MERGE_STRINGS)
         *offset = MERGE_DUPLICATE_BYTES(*offset);
 }

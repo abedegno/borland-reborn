@@ -31,7 +31,7 @@
 #include "variadic.h"
 
 /* globals as this file declares them */
-#define INIT_OPTION SB(INIT_OPTION_P)
+#define SESSION_OWNER_TAG SB(SESSION_OWNER_TAG_P)
 #define CHAR_CLASS_PTR W(CHAR_CLASS_PTR_P)          /* near pointer into a class table */
 #define CHAR_CLASS (FP_OFF(CHAR_CLASS_P))            /* the table's near address */
 #define TOKEN_POSITION SD(TOKEN_POSITION_P)
@@ -84,7 +84,7 @@ static i16 set_token(i16 t)
 /* the lexer's six pools for a new compile, under the compile's owner tag */
 void INIT_LEXER_POOLS(void)
 {
-    SET_DEFAULT_OWNER_TAG((u8)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((u8)SESSION_OWNER_TAG);
     POOL_A_UNIT = POOL_A_STEP = 1;
     POOL_A_USED = 0;
     POOL_INIT(POOL_A_P, 1);
@@ -520,17 +520,17 @@ i16 NAME_VALIDATE(farptr text)
     if (SB(text) != 95 || SB(fp_add(text, 1)) != 95)
         return 0;
     text = fp_add(text, 2);
-    if (COMPARE_NAME(text, PRED_NAME_1_P) == 0 && LANGUAGE_MODE == 1)
+    if (STRING_COMPARE(text, PRED_NAME_1_P) == 0 && LANGUAGE_MODE == 1)
         return 1;
-    if (COMPARE_NAME(text, PRED_NAME_2_P) == 0 && (OPTION_FLAGS & 1))
+    if (STRING_COMPARE(text, PRED_NAME_2_P) == 0 && (OPTION_FLAGS & 1))
         return 1;
-    if (COMPARE_NAME(text, PRED_NAME_3_P) == 0)
+    if (STRING_COMPARE(text, PRED_NAME_3_P) == 0)
         return 2;
-    if (COMPARE_NAME(text, PRED_NAME_4_P) == 0)
+    if (STRING_COMPARE(text, PRED_NAME_4_P) == 0)
         return 3;
-    if (COMPARE_NAME(text, PRED_NAME_5_P) == 0)
+    if (STRING_COMPARE(text, PRED_NAME_5_P) == 0)
         return 4;
-    if (COMPARE_NAME(text, PRED_NAME_6_P) == 0)
+    if (STRING_COMPARE(text, PRED_NAME_6_P) == 0)
         return 5;
     return 0;
 }
@@ -681,7 +681,7 @@ done:
 
 /* consume a line end whose first character value was read (CR LF or LF CR count as one):
    advance CURRENT_LINE and LOGICAL_LINE and note where the line starts.  Once per line a
-   Ctrl-Break seen by the handler ends the program (LINE_HOOK). */
+   Ctrl-Break seen by the handler ends the program (ABORT_AFTER_BREAK). */
 void LEX_NEWLINE(i8 value)
 {
     i16 c = getbyte();
@@ -693,7 +693,7 @@ void LEX_NEWLINE(i8 value)
     CURRENT_LINE++;
     LOGICAL_LINE = CURRENT_LINE;
     if (CTRL_BREAK_SEEN != 0)
-        LINE_HOOK();
+        ABORT_AFTER_BREAK();
     TOKEN_POSITION = (i32)INPUT_POSITION();
 }
 
@@ -828,7 +828,7 @@ i16 CLASSIFY_IDENTIFIER(void)
         return 34;
     }
     scratch_release(mark);
-    if (MACRO_MODE != 0 && COMPARE_NAME(DS(TOKEN_PTR), STR_DEFINED_P) == 0)
+    if (MACRO_MODE != 0 && STRING_COMPARE(DS(TOKEN_PTR), STR_DEFINED_P) == 0)
         return LEX_DEFINED();
     if (BCC_SYMBOL_CURRENT_TEST()) {
         if (COLLECT_MACRO_ARGUMENTS() == 0)
@@ -1287,7 +1287,7 @@ i8 LEX_STRING_ESCAPE(farptr position)
 static void restore_out(i16 mode, i8 c)
 {
     if (mode == 2)
-        EMIT_VALUE(c);
+        APPEND_POOL_BYTE(c);
     else if (mode == 1)
         CALL_FAR(BYTE_HOOK, A16(c));
 }

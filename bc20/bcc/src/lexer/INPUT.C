@@ -122,7 +122,7 @@ unsigned int far pascal OPEN_SOURCE_FILE(char far *path)
     CTX_W(context,CTX_FILE_POS)=0;
 #ifdef IDE
     STATUS_FILE_CHANGED=1;
-    LINE_HOOK();
+    ABORT_AFTER_BREAK();
 #endif
     CTX_W(context,CTX_SAVED_SERIAL_NODE)=LEX_FILE_SERIAL_NODE;
     LEX_FILE_SERIAL_NODE=NEW_SERIAL_NODE(CURRENT_FILE_NAME);

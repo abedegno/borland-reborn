@@ -52,10 +52,10 @@ extern void far pascal EMIT_ASM_STATEMENT(unsigned int);
 extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int);
 struct Operand { unsigned int kind; signed char index,scale,reg; unsigned int offset,symbol; };
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
-extern unsigned char OPTION_TARGET_CPU,OPTION_OPTIMIZE_SPEED,INSN_57_PENDING,INSN_9C_DEFERRED;
+extern unsigned char OPTION_TARGET_CPU,OPTION_OPTIMIZE_SPEED,FWAIT_PENDING,ES_LOAD_DEFERRED;
 extern signed char SWAP_OPCODE_FLAG;
 extern unsigned int FIRST_ASM_OPERAND;
-extern struct Operand SECOND_ASM_OPERAND,INSN_9C_DEFERRED_OPERAND;
+extern struct Operand SECOND_ASM_OPERAND,ES_LOAD_DEFERRED_OPERAND;
 extern void (far pascal *BYTE_HOOK)(unsigned char);
 extern void (far pascal *LINE_NUMBER_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *EMIT_INSTRUCTION_HOOK)(unsigned int);
@@ -102,7 +102,7 @@ void far pascal EMIT_FUNCTION_BODY(void)
     for (block=CODE_BLOCK_LIST_HEAD;block;) {
         BLOCK_START_HOOK(block);
         REGISTER_HISTORY_CURSOR=CNODE_W(block,CNODE_HISTORY);
-        if (CTRL_BREAK_SEEN) LINE_HOOK();
+        if (CTRL_BREAK_SEEN) ABORT_AFTER_BREAK();
         switch (CNODE_W(block,CNODE_KIND)) {
         case 5:
             EMIT_ASM_STATEMENT(*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,block+CNODE_ASM_TEXT)));
@@ -505,18 +505,18 @@ default_case:
     /* Block end: flush a pending FWAIT and a deferred 'MOV ES,memory' (see
        EMIT_INSN_OPTIMIZED), then replay the history entries tagged with the negated last op
        number, which belong after the block's ops. */
-    if (INSN_57_PENDING) {
+    if (FWAIT_PENDING) {
         FIRST_ASM_OPERAND=0;
         SECOND_ASM_OPERAND.kind=0;
         EMIT_INSTRUCTION_HOOK(0x57);
-        INSN_57_PENDING=0;
+        FWAIT_PENDING=0;
     }
-    if (INSN_9C_DEFERRED) {
+    if (ES_LOAD_DEFERRED) {
         FIRST_ASM_OPERAND=1;
         FIRST_OPERAND_REG=12;
-        SECOND_ASM_OPERAND=INSN_9C_DEFERRED_OPERAND;
+        SECOND_ASM_OPERAND=ES_LOAD_DEFERRED_OPERAND;
         EMIT_INSTRUCTION_HOOK(0x9C);
-        INSN_9C_DEFERRED=0;
+        ES_LOAD_DEFERRED=0;
     }
     EMIT_REGISTER_HISTORY(-number);
 }
@@ -623,7 +623,7 @@ static void near pascal EMIT_REG_ASSIGNED_BINARY(register unsigned int node,
    when the op has COP_FLAGS 2 and 8 set (it works in place on its left operand, and its
    result is used again). ARG(r) is the op's left operand word (OPND_LEFT), and
    SYMBOL_FLAGS(r) is the VAR_FLAGS byte of a variable-table entry (bit 2: the variable
-   lives in a register). Op 0x6C is the floating store built by FPU_STORE_NODE_6C and
+   lives in a register). Op 0x6C is the floating store built by GEN_FPU_STORE and
    GEN_FLOAT_POSTINC_DEC (SAVEREGS.C), probably a store-and-pop; 0x68 is probably the
    matching store without pop. For other ops the code relies on the instruction numbering:
    with OPTION_FAST_FLOAT one instruction 'op-2' is emitted, otherwise 'op' followed by

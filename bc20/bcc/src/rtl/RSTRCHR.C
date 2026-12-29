@@ -1,19 +1,19 @@
 /* target: CODE_32_RSTRCHR */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* Role: run-time library. Entry points: RTL_STRCHR, STRING_FIND_CHAR. Map of all sources:
+/* Role: run-time library. Entry points: RTL_STRCHR, STRING_FIND_LAST_CHAR. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: the C library's strchr (RTL_STRCHR) and strrchr
-   (STRING_FIND_CHAR, despite its name the search from the end).  Both
+   (STRING_FIND_LAST_CHAR, despite its name the search from the end).  Both
    return a far pointer to the character found or NULL.  The character is
    tested before the terminator, so searching for 0 finds the terminator,
-   as in standard strchr.  STRING_FIND_CHAR is called by DRVLINK;
+   as in standard strchr.  STRING_FIND_LAST_CHAR is called by DRVLINK;
    RTL_STRCHR has no caller in the sources. */
 /* Borland run-time library strchr and strrchr with
    pascal calling and far pointers (Turbo C 2.01).  strchr's scan is inline
    assembly (two characters per lodsw); on a match the asm leaves the result
    in DX:AX and the function falls off its end.
-   RTL_STRCHR = strchr, STRING_FIND_CHAR = strrchr. */
+   RTL_STRCHR = strchr, STRING_FIND_LAST_CHAR = strrchr. */
 #pragma inline
 extern unsigned int far pascal STRING_LENGTH(char far *);
 /* strchr: returns the first c in string, or 0. */
@@ -47,7 +47,7 @@ high:
     asm pop ds
 }
 /* strrchr: returns the last c in string, or 0. */
-char far * far pascal STRING_FIND_CHAR(char far *string,char c)
+char far * far pascal STRING_FIND_LAST_CHAR(char far *string,char c)
 {
     char far *p;
     p=string+STRING_LENGTH(string)-1;

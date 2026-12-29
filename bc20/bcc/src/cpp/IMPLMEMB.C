@@ -237,7 +237,7 @@ static void near pascal DECLARE_DESTRUCTOR(void)
 /* CREATE_VTABLE_SYMBOL: creates the class's virtual table symbol: an unnamed static
    member of type char[] (its size is filled in when the table is emitted), far when
    OPTION_FLAG is set or the class is huge (TAGF_HUGE_CLASS), with storage class
-   SC_GLOBAL or SC_EXTERN by the virtual table mode (CPU_IS_286, CPU_LEVEL_1_FLAG; see
+   SC_GLOBAL or SC_EXTERN by the virtual table mode (VTABLES_PUBLIC, VTABLES_EXTERNAL; see
    CPPFINAL.C). Stored as TAG_VTABLE_SYMBOL, given a segment, and the class is queued on
    VTABLE_CLASS_LIST for CPPFINAL.C. */
 static void near pascal CREATE_VTABLE_SYMBOL(void)
@@ -256,9 +256,9 @@ static void near pascal CREATE_VTABLE_SYMBOL(void)
     SYM_B(symbol,SYM_FLAGS)|=SFLAG_MEMBER;
     if(OPTION_FLAG || (TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
         SYM_B(symbol,SYM_FLAGS)|=SFLAG_FAR;
-    if(CPU_IS_286)
+    if(VTABLES_PUBLIC)
         SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|8;
-    else if(CPU_LEVEL_1_FLAG)
+    else if(VTABLES_EXTERNAL)
         SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|0x10;
     member=DECLARE_MEMBER(0,2);
     MEMBER_W(member,MEMB_VALUE)=symbol;

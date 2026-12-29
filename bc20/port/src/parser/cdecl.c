@@ -101,7 +101,7 @@ void BCC_STATEMENT_MAIN(void)
     if (TOKEN_TYPE == 0 && LANGUAGE_MODE == 1)
         REPORT_ERROR(MSG_FILE_MUST_CONTAIN);
     for (;;) {
-        NESTING_CHECK();
+        CHECK_CTRL_BREAK();
         if (TOKEN_TYPE == 0)
             break;
         LOGICAL_LINE = CURRENT_LINE;
@@ -1218,7 +1218,7 @@ static void emit_byte(u16 mode, u8 value)
     if (mode == 1)
         byte_out(value);
     else
-        EMIT_VALUE((i8)value);
+        APPEND_POOL_BYTE((i8)value);
 }
 
 /* writes the bytes of the pending bitfield unit up to (or past) a member's offset */
@@ -1269,7 +1269,7 @@ u16 STINIT(u16 type, u16 fixed, u16 mode)
             } else if (mode == 2) {
                 while ((i32)si < TYPE_L(type, TYPE_MEMBER_CLASS)) {
                     ++si;
-                    EMIT_VALUE(0);
+                    APPEND_POOL_BYTE(0);
                 }
             }
             if (si > limit) {

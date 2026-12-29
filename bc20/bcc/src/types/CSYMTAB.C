@@ -569,7 +569,7 @@ unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)
     flags=CFLAG_USED;
     if(!NEAR_HELPER_CALLS) flags|=CFLAG_FAR;
     if(extra) flags|=0x400;
-    type=COMPARE_NAME(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(TK_UINT);
+    type=STRING_COMPARE(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(TK_UINT);
     node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,SC_EXTERN,type,0,flags);
     return node;
 }

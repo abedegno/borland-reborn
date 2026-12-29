@@ -9,7 +9,7 @@
    output file (DISCARD_OUTPUT_FILE, RFILEIO.C) and releases the EMS and
    extended memory banks (SHUTDOWN_HEAP_BANKS).  It then returns far with
    the carry flag set; DOS takes a far return with carry set from an
-   INT 23h handler as "abort the program".  LINE_HOOK (RINIT.C) also calls
+   INT 23h handler as "abort the program".  ABORT_AFTER_BREAK (RINIT.C) also calls
    it directly after a Ctrl-Break, and ignores the carry.  The context
    lines below are build directives naming the file whose static RVECSET
    this one calls (RVECSET.C).  No standard C function corresponds. */

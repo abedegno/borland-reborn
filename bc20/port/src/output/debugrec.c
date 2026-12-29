@@ -665,7 +665,7 @@ static void put_local_storage(u16 handle, u8 base)
 {
     if (GET_PREPARED_FLAGS(handle) & 8) {
         OBJ_PUT_BYTE(base | 4);
-        OBJ_PUT_BYTE((u8)BCC_TOKEN_FLAG((i8)symbol_segment(handle)));
+        OBJ_PUT_BYTE((u8)DEBUG_REGISTER_CODE((i8)symbol_segment(handle)));
     } else {
         OBJ_PUT_BYTE(base | 2);
         OBJ_PUT_WORD(symbol_index(handle));

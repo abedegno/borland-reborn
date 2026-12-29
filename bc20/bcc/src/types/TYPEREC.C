@@ -259,7 +259,7 @@ int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsig
             } else {
                 if(!TYPE_W(right,TYPE_C_PARAMS))
                     return 0;
-                else if(COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_C_PARAMS)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_C_PARAMS)))) return 0;
+                else if(STRING_COMPARE(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_C_PARAMS)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_C_PARAMS)))) return 0;
             }
         case TK_SEG_PTR:case TK_FAR_PTR:case TK_HUGE_PTR:
             if(TYPE_SC(left,TYPE_C_FUNC_FLAGS)!=TYPE_SC(right,TYPE_C_FUNC_FLAGS)) return 0;

@@ -31,8 +31,8 @@
    child, 4 class type, 6 offset) form the chain from the complete class down to the
    subobject being filled. A class with dynamically dispatched (DDVT) functions
    (TAGF_DDVT_CLASS, SYMF_DDVT) gets a header first (EMIT_DDVT_HEADER).
-   VTABLE_MODE is the virtual table mode: 1 (CPU_LEVEL_1_FLAG) emits no tables, 2
-   (CPU_IS_286) emits every table, 3 puts tables, thunks and inline copies in segments
+   VTABLE_MODE is the virtual table mode: 1 (VTABLES_EXTERNAL) emits no tables, 2
+   (VTABLES_PUBLIC) emits every table, 3 puts tables, thunks and inline copies in segments
    of their own named after the mangled name; probably the -V option (external, public,
    smart virtual tables).
    The local macros read a field of a record: SW a symbol, TW a type, LW a tag body, MW
@@ -654,7 +654,7 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
 }
 
 /* EMIT_USED_VTABLES: emits the virtual table of each class on VTABLE_CLASS_LIST whose
-   table symbol is used (SFLAG_USED) or always in mode 2 (CPU_IS_286), once
+   table symbol is used (SFLAG_USED) or always in mode 2 (VTABLES_PUBLIC), once
    (SFLAG_INITIALIZED marks it done), and stores the size in the table symbol's array
    type. */
 static void near pascal EMIT_USED_VTABLES(void)
@@ -666,7 +666,7 @@ static void near pascal EMIT_USED_VTABLES(void)
     for(node=VTABLE_CLASS_LIST;node;node=DW(node,CONS_NEXT)) {
         type=SW(DW(node,CONS_VALUE),SYM_TYPE);
         symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
-        if((SB(symbol,SYM_FLAGS)&SFLAG_USED) || CPU_IS_286) {
+        if((SB(symbol,SYM_FLAGS)&SFLAG_USED) || VTABLES_PUBLIC) {
             if(!((unsigned int)SB(symbol,SYM_FLAGS)&SFLAG_INITIALIZED)) {
                 SB(symbol,SYM_FLAGS)|=SFLAG_INITIALIZED;
                 EMIT_VTABLE(type,&size);
@@ -697,7 +697,7 @@ void far pascal PROCESS_DEFERRED_DECLS(void)
            repeat until nothing is pending. */
         do {
             COMPILE_PENDING_DEFINITIONS();
-            if(!CPU_LEVEL_1_FLAG)
+            if(!VTABLES_EXTERNAL)
                 EMIT_USED_VTABLES();
             FLUSH_PENDING_INITIALIZERS(0);
         } while(PENDING_DEFINITION_LIST);

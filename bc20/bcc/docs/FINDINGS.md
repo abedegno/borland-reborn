@@ -122,7 +122,7 @@ Likely bugs or odd behaviour in the original (likely: read from the byte-matched
   blocks are only handled within one segment.
 - **DISCARD_OUTPUT_FILE** always deletes the file at ASM_OUTPUT_PATH, even when the open file
   is the linker response file.
-- **Ctrl-Break** goes through LINE_HOOK to EXIT(0x100); C0_TERMINATE passes only AL, so the
+- **Ctrl-Break** goes through ABORT_AFTER_BREAK to EXIT(0x100); C0_TERMINATE passes only AL, so the
   exit code is 0.
 - **ADOPT_EXTERNAL_REGIONS** (RHAPI.C): the bank 0 branch tests the gathered free space, not
   the resolved node offset.

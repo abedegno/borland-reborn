@@ -41,7 +41,7 @@ void ADD_SWITCH_TABLE(u16 node)
 }
 
 /* lowers switch block node.  Without cases it just becomes a code block.  For a compare
-   tree, the selector is copied into fresh ops in a new block, SWITCH_BIT_200_FLAG records an
+   tree, the selector is copied into fresh ops in a new block, SWITCH_SELECTOR_UNSIGNED records an
    unsigned selector, and the compare blocks are spliced in after node, which becomes a
    plain block without a jump */
 void LOWER_SWITCH(u16 node)
@@ -67,7 +67,7 @@ void LOWER_SWITCH(u16 node)
     close_block(compare_block);
     CNODE_W(node, CNODE_SWITCH_HIGH_OP) = high_expr;
     CNODE_W(node, CNODE_SWITCH_LOW_OP) = low_expr;
-    SWITCH_BIT_200_FLAG = CNODE_W(node, CNODE_FLAGS) & 0x200;
+    SWITCH_SELECTOR_UNSIGNED = CNODE_W(node, CNODE_FLAGS) & 0x200;
     LOWER_SWITCH_COMPARES(node, (i16)count, first_case, compare_block);
     CNODE_W(node, CNODE_KIND) = 0;
     CNODE_W(node, CNODE_JUMP_KIND) = 0;
@@ -220,7 +220,7 @@ void LOWER_SWITCH_COMPARES(u16 node, i16 count, u16 item, u16 out)
         close_block(block);
         u16 branch_block = NEW_BLOCK();
         u16 skip_block = NEW_BLOCK();
-        CNODE_W(branch_block, CNODE_JUMP_KIND) = SWITCH_BIT_200_FLAG ? 5 : 3;
+        CNODE_W(branch_block, CNODE_JUMP_KIND) = SWITCH_SELECTOR_UNSIGNED ? 5 : 3;
         CNODE_W(branch_block, CNODE_TARGET) = skip_block;
         JOIN_BLOCK_CHAINS(block, branch_block);
         JOIN_BLOCK_CHAINS(out, block);

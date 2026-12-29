@@ -462,7 +462,7 @@ BCC_PARSE_ENABLED	equ	63AEh
 	extrn	BCC_PARSE_LEFT:word
 	extrn	BCC_PARSE_RIGHT:word
 	extrn	BCC_PARSE_HANDLE:word
-	extrn	BCC_PARSE_BUFFER:word
+	extrn	OPEN_FUNCTION_STATE:word
 	extrn	X057_00:far
 	extrn	X057_04:far
 	extrn	BCC_STRING_LENGTH:far
@@ -635,7 +635,7 @@ M005_@@CHECK_COUNTS:
 	mov	ax,word ptr DGROUP:BCC_RD_6398_W
 	cmp	ax,word ptr DGROUP:BCC_PARSE_HANDLE
 	je	short M005_@@COPY_NAMES
-	push	word ptr DGROUP:BCC_PARSE_BUFFER
+	push	word ptr DGROUP:OPEN_FUNCTION_STATE
 	push	ds
 	mov	ax,offset DGROUP:BCC_PARSE_NAME
 	push	ax

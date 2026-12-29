@@ -596,7 +596,7 @@ static unsigned char far pascal NEAR_PTR_BASES_MATCH(register unsigned int left,
     }
     if (TYPE_W(left,TYPE_PTR_BASE)!=0 || TYPE_W(right,TYPE_PTR_BASE)!=0) {
         if (TYPE_W(left,TYPE_PTR_BASE)==0 || TYPE_W(right,TYPE_PTR_BASE)==0 ||
-                COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_PTR_BASE)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_PTR_BASE))))
+                STRING_COMPARE(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_PTR_BASE)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_PTR_BASE))))
             return 0;
     }
     return 1;

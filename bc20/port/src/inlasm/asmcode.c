@@ -120,7 +120,7 @@ void ADD_NEAR_CALL_FIXUP(u16 node)
     ADD_FIXUP_KIND(6, node);
 }
 
-void ADD_FIXUP_KIND_3(u16 node)
+void ADD_SEGMENT_FIXUP(u16 node)
 {
     ADD_FIXUP_KIND(3, node);
 }
@@ -715,7 +715,7 @@ void EMIT_IMMEDIATE_OPERAND(i16 mode)
         EMIT_CODE_WORD(OPD_OFFSET(RIGHT));
         break;
     default:
-        ADD_FIXUP_KIND_3(OPD_SYMBOL(RIGHT));
+        ADD_SEGMENT_FIXUP(OPD_SYMBOL(RIGHT));
         EMIT_CODE_WORD(0);
         break;
     }

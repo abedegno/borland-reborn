@@ -12,6 +12,6 @@ void endEvaluation(void)
 {
 	evalDepth--;
 	if (evalDepth > 0) return;
-	FREE_OWNER_TAG(INIT_OPTION);
+	FREE_OWNER_TAG(SESSION_OWNER_TAG);
 	JOB = 0;
 }

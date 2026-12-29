@@ -268,7 +268,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.words.low=NEW_CODE_NODE(0x9C,2,left.words.low,right.words.low);
         break;
     case 27:
-        result.words.low=FPU_STORE_NODE_6C(left.words.low,right.words.low);
+        result.words.low=GEN_FPU_STORE(left.words.low,right.words.low);
         break;
     case 28:
         result.words.low=NEW_CODE_NODE(0x1D,0x12,left.words.low,right.words.low);

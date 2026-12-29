@@ -124,8 +124,8 @@ static void near pascal ADD_NEAR_CALL_FIXUP(unsigned int node)
 {
     ADD_FIXUP_KIND(FIX_RELATIVE,node);
 }
-/* ADD_FIXUP_KIND_3: records a segment fixup to symbol node. */
-static void near pascal ADD_FIXUP_KIND_3(unsigned int node)
+/* ADD_SEGMENT_FIXUP: records a segment fixup to symbol node. */
+static void near pascal ADD_SEGMENT_FIXUP(unsigned int node)
 {
     ADD_FIXUP_KIND(FIX_SEGMENT,node);
 }
@@ -640,7 +640,7 @@ static void near pascal EMIT_IMMEDIATE_OPERAND(int mode)
         EMIT_CODE_WORD(SECOND_ASM_OPERAND.offset);
         break;
     default:
-        ADD_FIXUP_KIND_3(SECOND_ASM_OPERAND.symbol);
+        ADD_SEGMENT_FIXUP(SECOND_ASM_OPERAND.symbol);
         EMIT_CODE_WORD(0);
     }
 }

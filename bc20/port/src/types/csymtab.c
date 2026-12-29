@@ -463,7 +463,7 @@ u16 C_DECLARE_RUNTIME_SYMBOL(u16 text, i16 extra)
         flags |= 0x10;
     if (extra)
         flags |= 0x400;
-    u16 type = COMPARE_NAME(DSPTR(text), STR_STKLEN_P) ? C_HELPER_FUNC_TYPE : (u16)CALL_FAR(MODE_HOOK, A16(6));
+    u16 type = STRING_COMPARE(DSPTR(text), STR_STKLEN_P) ? C_HELPER_FUNC_TYPE : (u16)CALL_FAR(MODE_HOOK, A16(6));
     return DECLARE_SYMBOL(name, C_GLOBAL_SCOPE, 0, 2, type, 0, flags);
 }
 

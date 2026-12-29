@@ -725,7 +725,7 @@ static void near pascal EMIT_DEBUG_END_SCOPE(void);
 extern unsigned int  SCOPE_POOL_SEG;
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal GET_PREPARED_FLAGS(unsigned int);
-int far pascal BCC_TOKEN_FLAG(signed char);
+int far pascal DEBUG_REGISTER_CODE(signed char);
 
 /* CPP_DEBUG_SCOPE_SYMBOLS: writes the symbols of C++ scope frame as an E6h list and
    closes the scope with E7h (not in assembly mode). frame 0xFFFE only closes. Skipped:
@@ -804,7 +804,7 @@ void far pascal CPP_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
         case SC_MEMBER_ALIAS:
             type = PREPARE_SYMBOL(symbol);
             if (GET_PREPARED_FLAGS(type) & PREPF_REGISTER) {
-                OBJ_PUT_BYTE(TDS_REGISTER); OBJ_PUT_BYTE(BCC_TOKEN_FLAG(GET_SYMBOL_SEGMENT_HOOK(type)));
+                OBJ_PUT_BYTE(TDS_REGISTER); OBJ_PUT_BYTE(DEBUG_REGISTER_CODE(GET_SYMBOL_SEGMENT_HOOK(type)));
             } else {
                 OBJ_PUT_BYTE(TDS_FRAME); OBJ_PUT_WORD(SYMBOL_INDEX_HOOK(type));
             }
@@ -815,7 +815,7 @@ void far pascal CPP_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
             if (!CPP_MODE || AT_W(SYMBOL_POOL_SEG,symbol+SYM_NAME) != THIS_NAME)
                 flags = TDS_PARAMETER;
             if (GET_PREPARED_FLAGS(type) & PREPF_REGISTER) {
-                OBJ_PUT_BYTE((unsigned char)flags | TDS_REGISTER); OBJ_PUT_BYTE(BCC_TOKEN_FLAG(GET_SYMBOL_SEGMENT_HOOK(type)));
+                OBJ_PUT_BYTE((unsigned char)flags | TDS_REGISTER); OBJ_PUT_BYTE(DEBUG_REGISTER_CODE(GET_SYMBOL_SEGMENT_HOOK(type)));
             } else {
                 OBJ_PUT_BYTE((unsigned char)flags | TDS_FRAME); OBJ_PUT_WORD(SYMBOL_INDEX_HOOK(type));
             }

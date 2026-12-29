@@ -60,7 +60,7 @@ u16 MACRO_DEFINE(farptr name, farptr replacement, i8 flag, u16 list)
     if (token) {
         record = MK_FP((token & 1) ? POOL_F : POOL_E, token);
         farptr arguments = fp_add(record, STRING_LENGTH(fp_add(record, 1)) + 2);
-        if (SB(record) != flag || COMPARE_NAME(replacement, fp_add(record, 1)) ||
+        if (SB(record) != flag || STRING_COMPARE(replacement, fp_add(record, 1)) ||
             !BCC_COUNTED_COMPARE(list, arguments, length)) {
             REPORT_WARNING(MSG_REDEFINITION_NOT, name);
             HLINK_W(node, HLINK_MACRO) = 0;

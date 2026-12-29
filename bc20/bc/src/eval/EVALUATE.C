@@ -205,7 +205,7 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 	JOB = EVALUATE_JOB;
 	USE_STATE = 3;
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
-	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
+	SET_DEFAULT_OWNER_TAG(SESSION_OWNER_TAG);
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) {
 		JOB = 0;
 		USE_STATE = 0;
@@ -343,7 +343,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 	isFunction = 0;
 	triedType = 0;
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
-	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
+	SET_DEFAULT_OWNER_TAG(SESSION_OWNER_TAG);
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
 	resultIsError = NOTHING_WRONG;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
@@ -468,7 +468,7 @@ int conditionMet(char far *text, char far *message)
 
 	options = OPTION_FLAGS;
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
-	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
+	SET_DEFAULT_OWNER_TAG(SESSION_OWNER_TAG);
 	inspectedPlace = DEBUG_PLACE;
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
 	resultIsError = NOTHING_WRONG;
@@ -825,7 +825,7 @@ unsigned moduleSymbolNode(register unsigned module, unsigned name)
 
 	p = 0;
 	for (n = 0; n < tableHeader.modules; n++, p++)
-		if (STRING_COMPARE(loadName(FIELD(allModules, p, name)), NAME_AT(module)) == 0) break;
+		if (STRING_COMPARE_NOCASE(loadName(FIELD(allModules, p, name)), NAME_AT(module)) == 0) break;
 	if (n >= tableHeader.modules) _REPORT_ERROR(MSG_UNDEFINED_SYMBOL, NAME_TEXT_COPY(module));
 	STRING_COPY(text, NAME_AT(name));
 	s = searchScope(FIELD(allModules, p, symbols), FIELD(allModules, p, symbolCount), text, 0, 0, 0);
@@ -1141,7 +1141,7 @@ unsigned getMember(unsigned node)
 			if (m.flags.isPlace != 0) {
 				bit = 0;
 				offset = m.name;
-			} else if (m.name && COMPARE_NAME(TOKEN_TEXT_BUFFER, loadName(m.name)) == 0) {
+			} else if (m.name && STRING_COMPARE(TOKEN_TEXT_BUFFER, loadName(m.name)) == 0) {
 				member = ALLOC_EXPR_NODE();
 				EXPR_W(member, EXPR_OP) = EOP_MEMBER;
 				TYPE_OF(member) = compilerType(m.type);

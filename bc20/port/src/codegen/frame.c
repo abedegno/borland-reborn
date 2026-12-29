@@ -114,7 +114,7 @@ static void save_all_prologue(void)
    and FRAME_SYMBOL_MARK_HOOK when a frame was made */
 static void prologue_tail(void)
 {
-    EMIT_SAVED_REG_PUSHES();
+    EMIT_FPU_SLOT_FILLS();
     if (FUNCTION_OUTER_SCOPE_BLOCK) {
         ASSIGN_PARAM_OFFSETS();
         if (OPTION_SOURCE_DEBUG && COMPILER_MODE)
@@ -224,7 +224,7 @@ void EMIT_WINDOWS_EPILOGUE(void)
         POP(13);
         FRAME_LOCALS_SIZE = 0;
     }
-    EMIT_SAVED_REG_POPS(EXPR_FLAGS_AT(return_kind()) & 2);
+    EMIT_FPU_SLOT_DROPS(EXPR_FLAGS_AT(return_kind()) & 2);
     EMIT_FRAME_TEARDOWN();
     if (FLAGS & 1)
         EMIT_INSN_REG(0x5B, 10);
@@ -335,7 +335,7 @@ void EMIT_EPILOGUE(u16 file, u16 line)
     if (OPTION_WINDOWS_MODE && CODEGEN_CALL_CONV != 4)
         EMIT_WINDOWS_EPILOGUE();
     else if (CODEGEN_CALL_CONV == 4) {
-        EMIT_SAVED_REG_POPS(EXPR_FLAGS_AT(return_kind()) & 2);
+        EMIT_FPU_SLOT_DROPS(EXPR_FLAGS_AT(return_kind()) & 2);
         EMIT_FRAME_TEARDOWN();
         POP(9); POP(8); POP(13); POP(12); POP(2); POP(6); POP(4); POP(0);
         EMIT_INSN_NO_OPERANDS(0xA3);
@@ -348,7 +348,7 @@ void EMIT_EPILOGUE(u16 file, u16 line)
             POP(9);
         if (CODEGEN_USED_REG_MASK & 0x100)
             POP(8);
-        EMIT_SAVED_REG_POPS(EXPR_FLAGS_AT(return_kind()) & 2);
+        EMIT_FPU_SLOT_DROPS(EXPR_FLAGS_AT(return_kind()) & 2);
         EMIT_FRAME_TEARDOWN();
         if ((FRAME_LOCALS_SIZE || (FLAGS & 0x100)) &&
             ((OPTION_OVERLAY_CODE == 1 && (FLAGS & 0x40)) ||

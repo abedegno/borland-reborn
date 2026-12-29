@@ -76,7 +76,7 @@ unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
     if(token) {
         record=(char far *)MK_FP((token&1)?POOL_F:POOL_E,token);
         arguments=record+STRING_LENGTH(record+1)+2;
-        if(*record!=parameter_count || COMPARE_NAME(replacement,record+1) ||
+        if(*record!=parameter_count || STRING_COMPARE(replacement,record+1) ||
            !BCC_COUNTED_COMPARE(parameter_names,(unsigned char far *)arguments,length)) {
             REPORT_WARNING(MSG_REDEFINITION_NOT,name);
             HLINK_W(node,HLINK_MACRO)=0;

@@ -19,8 +19,8 @@
 
 #define OPTION_OPTIMIZE_SPEED B(OPTION_OPTIMIZE_SPEED_P)
 #define OPTION_TARGET_CPU B(OPTION_TARGET_CPU_P)
-#define INSN_57_PENDING B(INSN_57_PENDING_P)
-#define INSN_9C_DEFERRED B(INSN_9C_DEFERRED_P)
+#define FWAIT_PENDING B(FWAIT_PENDING_P)
+#define ES_LOAD_DEFERRED B(ES_LOAD_DEFERRED_P)
 #define OPERAND_SIZE 9
 #define COP_SC(r, o) SB(MK_FP(CODE_OP_POOL_SEG, (r) + (o)))
 
@@ -380,19 +380,19 @@ void EMIT_BLOCK_INSTRUCTIONS(u16 node)
     }
     /* block end: a pending FWAIT and a deferred MOV ES,memory flushed, then the history
        entries tagged with the negated last op number replayed */
-    if (INSN_57_PENDING) {
+    if (FWAIT_PENDING) {
         W(FIRST_ASM_OPERAND_P) = 0;
         W(SECOND_ASM_OPERAND_P) = 0;
         CALL_FAR(EMIT_INSTRUCTION_HOOK, A16(0x57));
-        INSN_57_PENDING = 0;
+        FWAIT_PENDING = 0;
     }
-    if (INSN_9C_DEFERRED) {
+    if (ES_LOAD_DEFERRED) {
         W(FIRST_ASM_OPERAND_P) = 1;
         FIRST_OPERAND_REG = 12;
         for (int i = 0; i < OPERAND_SIZE; ++i)
-            B(fp_add(SECOND_ASM_OPERAND_P, i)) = B(fp_add(INSN_9C_DEFERRED_OPERAND_P, i));
+            B(fp_add(SECOND_ASM_OPERAND_P, i)) = B(fp_add(ES_LOAD_DEFERRED_OPERAND_P, i));
         CALL_FAR(EMIT_INSTRUCTION_HOOK, A16(0x9C));
-        INSN_9C_DEFERRED = 0;
+        ES_LOAD_DEFERRED = 0;
     }
     EMIT_REGISTER_HISTORY((u16)-number);
 }

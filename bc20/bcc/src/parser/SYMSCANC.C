@@ -53,7 +53,7 @@ void far pascal COMPILE_C_SOURCE(char far *name)
 
 
 static void near pascal SCAN_FILE_SYMBOLS_C(void);
-extern unsigned int  SESSION_PHASE,INIT_OPTION;
+extern unsigned int  SESSION_PHASE,SESSION_OWNER_TAG;
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern long far pascal HEAP_SPACE_BELOW_LIMIT(void);
 extern void far pascal SHUT_DOWN_BACKEND(unsigned int);
@@ -64,7 +64,7 @@ extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
    Records the lowest free heap seen (MIN_FREE_HEAP, for statistics),
    and on success makes sure the back end is open and runs the
    end-of-file symbol scan.  Then closes the back end if it was started
-   and frees all memory owned by the compile's owner tag INIT_OPTION. */
+   and frees all memory owned by the compile's owner tag SESSION_OWNER_TAG. */
 void far pascal C_END_COMPILE(unsigned int status)
 {
 #ifndef IDE
@@ -79,8 +79,8 @@ void far pascal C_END_COMPILE(unsigned int status)
     }
     if(SESSION_PHASE==2)
         SHUT_DOWN_BACKEND(status);
-    FREE_TAG_NODES(INIT_OPTION);
-    FREE_OWNER_TAG(INIT_OPTION);
+    FREE_TAG_NODES(SESSION_OWNER_TAG);
+    FREE_OWNER_TAG(SESSION_OWNER_TAG);
 #ifndef IDE
     RESTORE_MALLOC_POOL_MARK();     /* neither this nor the low-water mark is in the IDE */
 #endif
@@ -386,7 +386,7 @@ static void near pascal INIT_COMPILER_TABLES(void)
     unsigned int record;
     int extended;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
-    SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((unsigned char)SESSION_OWNER_TAG);
     BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=0x82;
     BANK(TYPE_POOL).free_list=0;
     POOL_INIT(&BANK(TYPE_POOL).segment,0x82);

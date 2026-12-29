@@ -19,9 +19,9 @@ void far * far pascal RTL_MEMSET(void far *destination,int c,unsigned count);   
 int far pascal RTL_OPEN(char far *path,int mode);                                   /* ROPEN.C */
 int far pascal RTL_READ(int handle,void far *buffer,unsigned count);                /* RREAD.C */
 char far * far pascal STRING_APPEND(char far *destination,char far *source);        /* RSCAT.C */
-int far pascal COMPARE_NAME(char far *a,char far *b);                               /* RSCMP.C */
+int far pascal STRING_COMPARE(char far *a,char far *b);                               /* RSCMP.C */
 char far * far pascal STRING_COPY(char far *destination,char far *source);          /* RSCPY.C */
 unsigned far pascal STRING_LENGTH(char far *string);                                /* RSLEN.C */
-int far pascal STRING_COMPARE(char far *a,char far *b);                             /* RSTRICMP.C */
+int far pascal STRING_COMPARE_NOCASE(char far *a,char far *b);                             /* RSTRICMP.C */
 void far pascal RTL_STRUPR(char far *text);                                         /* CPPMAIN.C */
 #endif

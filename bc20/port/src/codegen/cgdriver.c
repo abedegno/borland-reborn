@@ -31,7 +31,7 @@ void GENERATE_FUNCTION_CODE(farptr value)
         SIMPLIFY_ZERO_CONST_INSNS();
     TALLY_WEIGHTED_USES();
     if (OPTION_REGISTER_VARS) {
-        u16 saved = RESERVE_ALL_REGISTERS();
+        u16 saved = RESERVE_ALL_BUT_SI_DI();
         ASSIGN_REGISTER_VARIABLES();
         RESTORE_RESERVED_REGISTERS(saved);
     }

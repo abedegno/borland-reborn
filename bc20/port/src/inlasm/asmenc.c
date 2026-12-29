@@ -2,7 +2,7 @@
    compiles (the C front end's symbol records in CSYM_POOL_SEG; asmenc2.c does the same
    three jobs for C++).  The asm statement scanner (parser/asmstmt.c) rebuilds each statement
    as text; for a C name it calls C_ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a
-   '.' C_PARSE_ASM_MEMBER through ASM_TOKEN_2F_HOOK.  Both work on the token text in
+   '.' C_PARSE_ASM_MEMBER through ASM_DOT_HOOK.  Both work on the token text in
    TOKEN_TEXT_BUFFER and leave there what goes into the statement:
    - for object output a coded name the inline assembler resolves later (DECODE_ASM_SYMBOL
      in asmopnd.c): "@S" and 4 letters (a static or global symbol record) or "@V" and 4

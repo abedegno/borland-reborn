@@ -220,7 +220,7 @@ static void far pascal CROSS_JUMP_PASS(void)
 {
     unsigned int node,block,candidate,block2,previous,falls;
     do {
-        if(CTRL_BREAK_SEEN!=0) LINE_HOOK();
+        if(CTRL_BREAK_SEEN!=0) ABORT_AFTER_BREAK();
         CROSS_JUMP_CHANGED=0;
         for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=CNODE_W(node,CNODE_NEXT))
             CNODE_W(node,CNODE_PRED_LIST)=0;

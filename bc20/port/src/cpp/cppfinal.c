@@ -581,7 +581,7 @@ void EMIT_USED_VTABLES(void)
     for (u16 node = VTABLE_CLASS_LIST; node; node = DW(node, 0)) {
         u16 type = SYM_W(DW(node, 2), SYM_TYPE);
         u16 symbol = TAG_W(TAG(type), TAG_VTABLE_SYMBOL);
-        if (((SYM_B(symbol, SYM_FLAGS) & 4) || CPU_IS_286) && !(SYM_B(symbol, SYM_FLAGS) & 1)) {
+        if (((SYM_B(symbol, SYM_FLAGS) & 4) || VTABLES_PUBLIC) && !(SYM_B(symbol, SYM_FLAGS) & 1)) {
             SYM_B(symbol, SYM_FLAGS) |= 1;
             /* the original frame from BP-4: size */
             u16 mark = scratch_mark();
@@ -611,7 +611,7 @@ void PROCESS_DEFERRED_DECLS(void)
     BUILD_STATIC_DESTRUCTORS(TEMP_DESTRUCTOR_LIST);
     do {
         COMPILE_PENDING_DEFINITIONS();
-        if (!CPU_LEVEL_1_FLAG)
+        if (!VTABLES_EXTERNAL)
             EMIT_USED_VTABLES();
         FLUSH_PENDING_INITIALIZERS(0);
     } while (PENDING_DEFINITION_LIST);

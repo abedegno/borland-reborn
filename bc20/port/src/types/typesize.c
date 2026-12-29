@@ -97,7 +97,7 @@ u8 TYPES_COMPATIBLE(u16 first, u16 second, u16 mode)
             return 0;
         if (TYPE_W(first, TYPE_PTR_BASE) || TYPE_W(second, TYPE_PTR_BASE)) {
             if (!TYPE_W(first, TYPE_PTR_BASE) || !TYPE_W(second, TYPE_PTR_BASE) ||
-                COMPARE_NAME(MK_FP(POOL_HASH, TYPE_W(first, TYPE_PTR_BASE)),
+                STRING_COMPARE(MK_FP(POOL_HASH, TYPE_W(first, TYPE_PTR_BASE)),
                              MK_FP(POOL_HASH, TYPE_W(second, TYPE_PTR_BASE))) != 0)
                 return 0;
         }

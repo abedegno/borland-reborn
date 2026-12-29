@@ -370,7 +370,7 @@ int searchFile(char *name)
 	p = (int far *)(base = handleAddress(knownFiles));
 	for (i = p[0] - 1; p[i] != 0; i--)
 		if (p[i] != FREE && base[p[i]] != A_LIST)
-			if (COMPARE_NAME(wanted, &base[p[i] + FILE_NAME_AT]) == 0) return i;
+			if (STRING_COMPARE(wanted, &base[p[i] + FILE_NAME_AT]) == 0) return i;
 	return -1;
 }
 
@@ -455,7 +455,7 @@ int whereInList(int place, char *name)
 	p = (int far *)handleAddress(knownFiles);
 	list = AT(p, p[place]);
 	for (n = 0; list->files[n].file != -1; n++)
-		if (COMPARE_NAME(wanted, AT(p, p[list->files[n].file] + FILE_NAME_AT)) == 0) return n;
+		if (STRING_COMPARE(wanted, AT(p, p[list->files[n].file] + FILE_NAME_AT)) == 0) return n;
 	return -1;
 }
 
@@ -548,7 +548,7 @@ int seekItem(char far *name, char far *output)
 	makeRelative(wanted);
 	if (projectItems != 0)
 		for (i = 0; ITEM(i).flags != ITEM_LAST; i++)
-			if (COMPARE_NAME(wanted, ITEM(i).name) == 0) {
+			if (STRING_COMPARE(wanted, ITEM(i).name) == 0) {
 				if (output != 0) {
 					readProjectFile(i, &file);
 					STRING_COPY(output, file.output);
@@ -568,7 +568,7 @@ int locateItemWithEnding(char *suffix, char far *name, char far *output)
 	if (projectItems != 0)
 		for (i = 0; ITEM(i).flags != ITEM_LAST; i++) {
 			splitName(ITEM(i).name);
-			if (COMPARE_NAME(suffix, pathSuffix) == 0) {
+			if (STRING_COMPARE(suffix, pathSuffix) == 0) {
 				if (name != 0) joinName(name);
 				if (output != 0) {
 					readProjectFile(i, &file);
@@ -600,7 +600,7 @@ static int near findResources(void)
 	if (projectItems != 0)
 		for (i = 0; ITEM(i).flags != ITEM_LAST; i++) {
 			splitName(ITEM(i).name);
-			if (COMPARE_NAME(pathSuffix, compiledResourceExtension) == 0 || COMPARE_NAME(pathSuffix, resourceExtension) == 0) return i;
+			if (STRING_COMPARE(pathSuffix, compiledResourceExtension) == 0 || STRING_COMPARE(pathSuffix, resourceExtension) == 0) return i;
 		}
 	return -1;
 }
@@ -679,11 +679,11 @@ int updateItem(struct projectFile far *file, int item, int what)
 		found = seekItem(name, 0L);
 		if (found == -1 && what & SET_DEPENDENCIES) {
 			splitName(name);
-			if (COMPARE_NAME(pathSuffix, definitionExtension) == 0) {
+			if (STRING_COMPARE(pathSuffix, definitionExtension) == 0) {
 				found = findSameKind(name);
 				sameKind = 1;
 			}
-			else if (COMPARE_NAME(pathSuffix, resourceExtension) == 0 || COMPARE_NAME(pathSuffix, compiledResourceExtension) == 0) {
+			else if (STRING_COMPARE(pathSuffix, resourceExtension) == 0 || STRING_COMPARE(pathSuffix, compiledResourceExtension) == 0) {
 				found = findSameKind(name);
 				sameKind = 1;
 				if (found == -1) {
@@ -982,7 +982,7 @@ void readObjectFile(char *object, int *list)
 	int type;
 
 	splitName(object);
-	if (COMPARE_NAME(objectExtension, pathSuffix) != 0) return;
+	if (STRING_COMPARE(objectExtension, pathSuffix) != 0) return;
 	file = OPEN_FILE(object, 0);
 	if (file < 0) return;
 	type = readRecord(file, (char *)&record);
@@ -1071,7 +1071,7 @@ void closeCompilation(int ok)
 				list = ITEM(currentItem).dependencies;
 				STRING_COPY(name, ITEM(currentItem).name);
 				splitName(name);
-				if (COMPARE_NAME(pathSuffix, resourceExtension) != 0) objectNameOf(output, pathName);
+				if (STRING_COMPARE(pathSuffix, resourceExtension) != 0) objectNameOf(output, pathName);
 				else resourceNameOf(output, pathName);
 				readObjectFile(output, &list);
 				ITEM(currentItem).dependencies = list;

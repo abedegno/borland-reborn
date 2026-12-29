@@ -1,10 +1,10 @@
 /* target: ovr149_C221UNIT */
 /* Role: code generation: the data byte pool: appends bytes and merges a byte string with an
    earlier identical copy (string literals and floating constants). Entry points: BYTE_POOL_LENGTH,
-   EMIT_VALUE, MERGE_DUPLICATE_BYTES. Map of all sources: docs/SOURCE-MAP.md. */
+   APPEND_POOL_BYTE, MERGE_DUPLICATE_BYTES. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -O -Z -p -Y -y -B */
 /* Overview: the data byte pool, a far pool (DATA_BYTE_POOL_SEG, its length in
-   DATA_BYTE_POOL_LENGTH) that collects data bytes one at a time. EMIT_VALUE appends a byte
+   DATA_BYTE_POOL_LENGTH) that collects data bytes one at a time. APPEND_POOL_BYTE appends a byte
    (INITDATA.C uses it for initialisers in 'direct' mode); after a byte string has been
    appended, MERGE_DUPLICATE_BYTES looks for an identical earlier copy in the pool and, if
    there is one, drops the new copy and returns the old offset, so identical strings are
@@ -28,8 +28,8 @@ unsigned int far pascal BYTE_POOL_LENGTH(void)
 extern unsigned int far POOL_ALLOC(unsigned int far *pool, unsigned int size);
 extern unsigned int DATA_BYTE_POOL_SEG;
 
-/* EMIT_VALUE: appends one byte to the data byte pool. */
-void far pascal EMIT_VALUE(char value)
+/* APPEND_POOL_BYTE: appends one byte to the data byte pool. */
+void far pascal APPEND_POOL_BYTE(char value)
 {
     register unsigned int position;
 

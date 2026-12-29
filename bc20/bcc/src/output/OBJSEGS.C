@@ -32,7 +32,7 @@
 
 
 extern unsigned int STRING_POOL_SEG; extern unsigned int SEGMENT_LIST_HEAD;
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern void far * far pascal RTL_MEMSET(void far *,int,unsigned int);
 
@@ -48,7 +48,7 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int alignment,unsigned int name,
         group=GROUP_LIST_HEAD;
         while(group) {
             _ES=SEGDEF_POOL_SEG;
-            if(COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(group,SEGGRP_NAME)),MK_FP(STRING_POOL_SEG,group_name))==0) break;
+            if(STRING_COMPARE(MK_FP(STRING_POOL_SEG,ES_W(group,SEGGRP_NAME)),MK_FP(STRING_POOL_SEG,group_name))==0) break;
             group=SEGDEF_W(group,SEGGRP_NEXT);
         }
         if(!group) {
@@ -66,8 +66,8 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int alignment,unsigned int name,
     } else group=0;
     record=SEGMENT_LIST_HEAD;
     while(record) {
-        if(COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_NAME)),MK_FP(STRING_POOL_SEG,name))==0) {
-            if(SEGDEF_W(record,SEGDEF_GROUP)==group && COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,class_name))==0) {
+        if(STRING_COMPARE(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_NAME)),MK_FP(STRING_POOL_SEG,name))==0) {
+            if(SEGDEF_W(record,SEGDEF_GROUP)==group && STRING_COMPARE(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,class_name))==0) {
                 return SEGDEF_W(record,SEGDEF_INDEX);
             }
         }

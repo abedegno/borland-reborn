@@ -87,7 +87,7 @@ void DIRECTIVE_START(u16 process)
     B(DS(text)) = 0;
     value = SCAN_NEXT(value);
     for (u16 entry = FP_OFF(DIRECTIVE_TABLE_P); entry < FP_OFF(DIRECTIVE_TABLE_P) + 12 * 5; entry += 5) {
-        if (COMPARE_NAME(DS(W(DS(entry))), TOKEN_TEXT_BUFFER_P) == 0) {
+        if (STRING_COMPARE(DS(W(DS(entry))), TOKEN_TEXT_BUFFER_P) == 0) {
             if (process) {
                 LOGICAL_LINE = CURRENT_LINE;
                 CALL_NEAR("PREPROC", W(DS(entry + 3)), A16(value));
@@ -316,7 +316,7 @@ void PARSE_PRAGMA(i16 value)
     if (alpha(value)) {
         value = SCAN_NEXT(SCAN_TOKEN(value));
         for (u16 entry = FP_OFF(PRAGMA_TABLE_P); W(DS(entry + 2)) != 0; entry += 4)
-            if (COMPARE_NAME(NAME_BUFFER_P, DS(W(DS(entry + 2)))) == 0) {
+            if (STRING_COMPARE(NAME_BUFFER_P, DS(W(DS(entry + 2)))) == 0) {
                 value = (i16)CALL_NEAR("PREPROC", W(DS(entry)), A16(value));
                 break;
             }
@@ -463,7 +463,7 @@ void BCC_PARSE_MACRO(i16 input)
         value = SCAN_TOKEN(value);
         for (u16 parameter = start; parameter < POOL_A_UNIT;
              parameter += STRING_LENGTH(MK_FP(POOL_A, parameter)) + 1)
-            if (COMPARE_NAME(MK_FP(POOL_A, parameter), NAME_BUFFER_P) == 0) {
+            if (STRING_COMPARE(MK_FP(POOL_A, parameter), NAME_BUFFER_P) == 0) {
                 REPORT_ERROR(MSG_MULTIPLE_DECLARATION, NAME_BUFFER_P);
                 break;
             }
@@ -664,7 +664,7 @@ void BCC_PARSE_LINE(i16 input)
         }
         ++text;
         B(DS(end)) = 0;
-        if (STRING_COMPARE(MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME), DS(text)) != 0) {
+        if (STRING_COMPARE_NOCASE(MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME), DS(text)) != 0) {
             u16 name = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(DS(text)) + 1);
             CURRENT_FILE_NAME = name;
             STRING_COPY(MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME), DS(text));

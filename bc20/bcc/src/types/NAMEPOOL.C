@@ -94,7 +94,7 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int token)
     }
     node=NAME_HASH_TABLE[hash];
     for(;;) {
-        if(COMPARE_NAME(MK_FP(((struct PoolBank near *)NAME_W(node,NAME_TEXT_BANK))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
+        if(STRING_COMPARE(MK_FP(((struct PoolBank near *)NAME_W(node,NAME_TEXT_BANK))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
             return node;
         if(HLINK_W(node,HLINK_NEXT)==0)
             break;

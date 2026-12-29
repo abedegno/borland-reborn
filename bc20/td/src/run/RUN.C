@@ -273,7 +273,7 @@ static void near pushFlags(void)
 
 /* the length of an instruction that can be run as a whole, behind its prefixes; 0 for others. LOOP is one, but not
    where a line is recorded */
-static int near lengthOfCall(int prefixBytes)
+static int near lengthOfWhole(int prefixBytes)
 {
 	unsigned char c;
 	address at;
@@ -325,7 +325,7 @@ static int near lengthToStepOver(void)
 	at = programCounter;
 	for (prefixBytes = 0; ; prefixBytes++, at.offset++)
 		if (!isPrefix(&at))
-			return (length = lengthOfCall(prefixBytes)) != 0 ? length + prefixBytes : 0;
+			return (length = lengthOfWhole(prefixBytes)) != 0 ? length + prefixBytes : 0;
 }
 
 /* 1 when the program is run by lines of the source, not by instructions */

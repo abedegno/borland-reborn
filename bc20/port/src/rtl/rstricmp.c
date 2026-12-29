@@ -1,4 +1,4 @@
-/* rstricmp.c: STRING_COMPARE, from bc20/bcc/src/rtl/RSTRICMP.C: stricmp on far strings.
+/* rstricmp.c: STRING_COMPARE_NOCASE, from bc20/bcc/src/rtl/RSTRICMP.C: stricmp on far strings.
 
    Characters are plain char, which is signed in Borland C: each is sign-extended before
    TOLOWER (which takes it as unsigned char), the lower-cased results are compared as signed
@@ -6,7 +6,7 @@
 #include "port.h"
 #include "protos.h"
 
-i16 STRING_COMPARE(farptr a, farptr b)
+i16 STRING_COMPARE_NOCASE(farptr a, farptr b)
 {
     while (SB(a)) {
         i8 lower_a = (i8)TOLOWER(SB(a));

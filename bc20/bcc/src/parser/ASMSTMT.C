@@ -17,7 +17,7 @@
    comes out in the generated assembly at that point; at file level it is
    written at once to the data segment through EMIT_ASM_STATEMENT.  C
    names in operands are handed to ASM_IDENTIFIER_HOOK and member
-   selections ('.') to ASM_TOKEN_2F_HOOK, both set by the front end; a
+   selections ('.') to ASM_DOT_HOOK, both set by the front end; a
    register name marks that register as used (CODEGEN_USED_REG_MASK), so
    the code generator saves it.  The token codes returned here are the
    asm scanner's own (5 '{', 6 '}', 7 ';', 0x31 name, 0x32 number, 0x7C end
@@ -51,12 +51,12 @@ static void near pascal BCC_NODE_ERROR(register unsigned int error)
 }
 
 
-extern int far pascal STRING_COMPARE(char far *,char far *);
+extern int far pascal STRING_COMPARE_NOCASE(char far *,char far *);
 /* BCC_NAME_COMPARE: comparison function for the binary search of ASM_KEYWORD_TABLE:
    entry points at a table entry whose first word is the keyword text. */
 int far pascal BCC_NAME_COMPARE(char far *name,char near * far *entry)
 {
-    return STRING_COMPARE(name,*entry);
+    return STRING_COMPARE_NOCASE(name,*entry);
 }
 
 
@@ -252,7 +252,7 @@ restart:
         LEX_SPECIAL_BODY(0);
         if(NO_ERRORS_YET) {
             if(CURRENT_SCOPE!=GLOBAL_SCOPE)
-                APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,
+                APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,
                     NEW_ASM_STATEMENT_BLOCK(ASM_STATEMENT_BUFFER,valid,TOKEN_FILE_NODE,TOKEN_LINE),LOOP_NEST_FACTOR);
             else {
                 ch=STRING_LENGTH(ASM_STATEMENT_BUFFER);
@@ -338,9 +338,9 @@ struct PseudoRegister {
 };
 extern struct PseudoRegister  PSEUDO_REGISTER_TABLE[];
 extern unsigned int far pascal RTL_TOUPPER(int);
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 extern void (far pascal *ASM_IDENTIFIER_HOOK)(void);
-extern int (far pascal *ASM_TOKEN_2F_HOOK)(void);
+extern int (far pascal *ASM_DOT_HOOK)(void);
 /* SCAN_ASM_OPERANDS: copies operands to the statement text up to the end of the
    statement. Returns 1 if it ended at '}' (end of an asm block), 0 at a line end or
    ';'. A register name (token 0x7A) is looked up as "_XX" in PSEUDO_REGISTER_TABLE (the
@@ -365,7 +365,7 @@ static int near pascal SCAN_ASM_OPERANDS(void)
         name[2]=RTL_TOUPPER(TOKEN_TEXT_BUFFER[1]);
         name[3]=0;
         for(entry=PSEUDO_REGISTER_TABLE;entry->name;++entry) {
-            if(COMPARE_NAME(entry->name,name)==0) {
+            if(STRING_COMPARE(entry->name,name)==0) {
                 CODEGEN_USED_REG_MASK|=1<<entry->flags;
                 break;
             }
@@ -382,7 +382,7 @@ static int near pascal SCAN_ASM_OPERANDS(void)
     case 0x7D:case 0x7E:case 0x7F:case 0x80:
         BCC_LEX_ADVANCE(); continue;
     case 0x2F:
-        result=ASM_TOKEN_2F_HOOK();
+        result=ASM_DOT_HOOK();
         if(!result) return 0;
         if(result==1) BCC_LEX_ADVANCE();
         continue;

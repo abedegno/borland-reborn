@@ -6,7 +6,7 @@
 /* Overview: TOLOWER is the C library's tolower, the twin of RTL_TOUPPER
    (RTOUPPER.C): the bit with value 4 (_IS_UPP) of the _CTYPE entry
    (indexed by the character plus 1) marks an upper-case letter, which is changed by adding 32.  Only the
-   low byte of value is used.  Callers in CPP.EXE: STRING_COMPARE
+   low byte of value is used.  Callers in CPP.EXE: STRING_COMPARE_NOCASE
    (RSTRICMP.C), the lexer (LEXER.C, number scanning) and DRVLINK. */
 extern unsigned char _CTYPE[];
 unsigned int far pascal TOLOWER(int value)   /* tolower: returns value in lower case. */

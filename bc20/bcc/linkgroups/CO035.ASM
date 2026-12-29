@@ -102,7 +102,7 @@ CO035_TEXT	segment byte public 'CODE'
 
 		public	X035_06
 X035_06	label	far
-BCC_TOKEN_FLAG	proc	far
+DEBUG_REGISTER_CODE	proc	far
 	push	bp
 	mov	bp,sp
 	sub	sp,4
@@ -129,7 +129,7 @@ M001_@@DONE:
 	mov	sp,bp
 	pop	bp
 	retf	2
-BCC_TOKEN_FLAG	endp
+DEBUG_REGISTER_CODE	endp
 CO035_TEXT	ends
 
 CO035_TEXT	segment byte public 'CODE'

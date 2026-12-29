@@ -54,7 +54,7 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
 /* LOWER_SWITCH: lowers switch block 'node' (see the overview for the choice of shape).
    Without cases it just becomes a code block (selector evaluated, then the default jump
    stays). For a compare tree, the selector is copied into fresh ops in a new block,
-   SWITCH_BIT_200_FLAG records an unsigned selector (BLOCKF_UNSIGNED_SWITCH) for the
+   SWITCH_SELECTOR_UNSIGNED records an unsigned selector (BLOCKF_UNSIGNED_SWITCH) for the
    signed or unsigned comparisons, and the compare blocks are spliced in after 'node',
    which becomes a plain block without a jump. low_expr and high_expr lie next to each
    other and are read and written as one long, the two selector ops of the block. */
@@ -80,7 +80,7 @@ void far pascal LOWER_SWITCH(register unsigned int node)
     if (high_expr) high_expr=NEW_CODE_NODE(OP_COPY_W_SAME,0,high_expr,0);
     CNODE_W(compare_block,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(compare_block,CNODE_FIRST_OP);
     *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP)=*(unsigned long near *)&low_expr;
-    SWITCH_BIT_200_FLAG=CNODE_W(node,CNODE_FLAGS)&BLOCKF_UNSIGNED_SWITCH;
+    SWITCH_SELECTOR_UNSIGNED=CNODE_W(node,CNODE_FLAGS)&BLOCKF_UNSIGNED_SWITCH;
     LOWER_SWITCH_COMPARES(node,count,first_case,compare_block);
     CNODE_W(node,CNODE_KIND)=BLOCK_CODE;
     CNODE_W(node,CNODE_JUMP_KIND)=JUMP_NONE;
@@ -256,7 +256,7 @@ static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, regi
         CNODE_W(block,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-CNODE_W(block,CNODE_FIRST_OP);
         branch_block = NEW_BLOCK();
         skip_block = NEW_BLOCK();
-        if (SWITCH_BIT_200_FLAG) {
+        if (SWITCH_SELECTOR_UNSIGNED) {
             CNODE_W(branch_block,CNODE_JUMP_KIND) = JUMP_JA;
         } else {
             CNODE_W(branch_block,CNODE_JUMP_KIND) = JUMP_JG;

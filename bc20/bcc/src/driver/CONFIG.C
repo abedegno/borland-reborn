@@ -14,12 +14,12 @@
       their directories come before those of the configuration file.
    3. Reads the configuration file (current directory, then BCC.EXE's directory; a file
       named with + must exist) into a pool segment and applies each word as an option
-      (pass 1). BCC_LINE_READ hands out one word at a time; ';' starts a comment.
+      (pass 1). READ_CONFIG_WORD hands out one word at a time; ';' starts a comment.
    4. Applies the leading command-line options again, all but -I/-L (pass 0), so they
       win over the file.
    5. Checks options that appear between file names: only -Yo, -Yo-, -v, -v-, -vi and
       -vi- are allowed there (RMAIN13C and RUN_LINKER handle them per file).
-   APPLY_OPTION (OPTIONS.C) reads the pass number. A bad option is fatal (FILE_FATAL),
+   APPLY_OPTION (OPTIONS.C) reads the pass number. A bad option is fatal (BAD_OPTION_EXIT),
    naming "command line" or "configuration file". At the end the warning switches are
    saved as the defaults each compile starts from (SAVE_WARNINGS_AS_DEFAULT). */
 #include "CONFIG.H"
@@ -80,7 +80,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
             STRING_COPY(CONFIG_FILE_PATH,*cursor+1);
             explicit_config=1;
         } else if(!APPLY_OPTION(*cursor+1,65535U)) {
-            FILE_FATAL(COMMAND_LINE_TEXT,*cursor);
+            BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*cursor);
         }
         ++cursor;
         --remaining;
@@ -108,10 +108,10 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
         RTL_CLOSE(handle);
         *(char far *)MK_FP(BCC_LINE_SEGMENT,BCC_LINE_OFFSET+size)=END_MARK;
         for(;;) {
-            remaining=BCC_LINE_READ(token);
+            remaining=READ_CONFIG_WORD(token);
             if(remaining==-1) break;
             if(token[0]!='-' || !APPLY_OPTION(token+1,1))
-                FILE_FATAL(CONFIG_FILE_TEXT,token);
+                BAD_OPTION_EXIT(CONFIG_FILE_TEXT,token);
         }
         FREE_HANDLE_BLOCK(&BCC_LINE_SEGMENT);
     }
@@ -119,18 +119,18 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     ++argv;
     while(argc>0 && (**argv=='-' || **argv=='+')) {
         if(**argv=='-' && !APPLY_OPTION(*argv+1,0))
-            FILE_FATAL(COMMAND_LINE_TEXT,*argv);
+            BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
         ++argv;
         --argc;
     }
     while(argc>0) {
         if(**argv=='-') {
             argument=*argv+1;
-            if(!COMPARE_NAME(argument,OPT_TEXT_YO) || !COMPARE_NAME(argument,OPT_TEXT_YO_OFF))
+            if(!STRING_COMPARE(argument,OPT_TEXT_YO) || !STRING_COMPARE(argument,OPT_TEXT_YO_OFF))
                 OPTION_OVERLAY_CODE=1;
-            else if(COMPARE_NAME(argument,OPT_TEXT_V) && COMPARE_NAME(argument,OPT_TEXT_V_OFF) &&
-                    COMPARE_NAME(argument,OPT_TEXT_VI) && COMPARE_NAME(argument,OPT_TEXT_VI_OFF))
-                FILE_FATAL(COMMAND_LINE_TEXT,*argv);
+            else if(STRING_COMPARE(argument,OPT_TEXT_V) && STRING_COMPARE(argument,OPT_TEXT_V_OFF) &&
+                    STRING_COMPARE(argument,OPT_TEXT_VI) && STRING_COMPARE(argument,OPT_TEXT_VI_OFF))
+                BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
         }
         ++argv;
         --argc;
@@ -144,12 +144,12 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     return *argv;
 }
 
-/* BCC_LINE_READ: copies the next blank-separated word of the configuration text
+/* READ_CONFIG_WORD: copies the next blank-separated word of the configuration text
    (BCC_LINE_SEGMENT at BCC_LINE_OFFSET) into out and returns 1; returns -1 at the end
    of the text. A word starting with ';' begins a comment to the end of the line. When
    END_MARK is read the offset is stepped back, so later calls see it again.
    _CTYPE[ch+1]&1 is the run-time library's isspace test. */
-static int near pascal BCC_LINE_READ(char far *out)
+static int near pascal READ_CONFIG_WORD(char far *out)
 {
     int ch;
     for(;;) {
@@ -179,9 +179,9 @@ static int near pascal FILE_TEST(char far *path)
     return FINDFIRST(path,&info,0)==0;
 }
 
-/* FILE_FATAL: reports "Incorrect <where> option: <option>" (where = "command line" or
+/* BAD_OPTION_EXIT: reports "Incorrect <where> option: <option>" (where = "command line" or
    "configuration file") and exits with status 1. */
-static void near pascal FILE_FATAL(char far *where,char far *option)
+static void near pascal BAD_OPTION_EXIT(char far *where,char far *option)
 {
     OPTION_ERROR_LIMIT=0;
     REPORT_ERROR(MSG_INCORRECT_OPTION,where,option);

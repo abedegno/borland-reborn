@@ -1,11 +1,11 @@
 /* target: CODE_1_RINIT */
 /* opts: -mm -G -O -Z -p */
-/* Role: run-time library. Entry points: LINE_HOOK. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: run-time library. Entry points: ABORT_AFTER_BREAK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: what BCC does after the user presses Ctrl-Break.  The INT 1Bh
    handler (RIRQ1B.C) only sets CTRL_BREAK_SEEN.  The lexer at each new
    line (lexer/LEXER.C) and two long code generator loops (CROSSJMP.C,
-   EMITFUNC.C) test the flag and call LINE_HOOK, so BCC stops at a point
-   where its data is consistent.  LINE_HOOK runs the Ctrl-C cleanup
+   EMITFUNC.C) test the flag and call ABORT_AFTER_BREAK, so BCC stops at a point
+   where its data is consistent.  ABORT_AFTER_BREAK runs the Ctrl-C cleanup
    (RCTRL23.C) and ends the program with EXIT(0x100).  EXIT passes only the
    low byte of the status to DOS, so the DOS exit code is 0.  The context
    lines are build directives naming the files whose static functions this
@@ -19,7 +19,7 @@
 /* context-call: 0xB EXIT EXIT_BODY */
 /* Runs the Ctrl-C cleanup, whose carry result is ignored, and ends the program with
    EXIT(0x100). */
-void far pascal LINE_HOOK(void)
+void far pascal ABORT_AFTER_BREAK(void)
 {
     RCTRL23();
     EXIT(0x100);

@@ -89,7 +89,7 @@ static void near pascal RETARGET_JUMP(register unsigned int node, unsigned int t
 void far pascal UNLINK_NODE(register unsigned int node);
 static unsigned int near pascal NEXT_CODE_NODE(register unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int JUMP_OPT_CHANGED;
-extern void far pascal NESTING_CHECK(void);
+extern void far pascal CHECK_CTRL_BREAK(void);
 /* OPTIMIZE_JUMPS: the main loop described in the overview, over the current function's
    block list; 'candidate' is the next block of code after the current one. */
 void far pascal OPTIMIZE_JUMPS(void)
@@ -98,7 +98,7 @@ void far pascal OPTIMIZE_JUMPS(void)
     do {
         JUMP_OPT_CHANGED=0;
         for (node=CODE_BLOCK_LIST_HEAD;node;node=next) {
-            NESTING_CHECK();
+            CHECK_CTRL_BREAK();
             next=CNODE_W(node,CNODE_NEXT);
             while (IS_SKIPPABLE_JUMP_TARGET(node)) {
                 RETARGET_JUMP(node,(CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_NEXT)));

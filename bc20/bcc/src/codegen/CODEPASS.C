@@ -1,7 +1,7 @@
 /* target: ovr155_C205UNIT */
 /* Role: code-node passes and register masks. Entry points: SIMPLIFY_ZERO_CONST_INSNS,
-   RESERVE_ALL_REGISTERS, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK,
-   BLOCK_FREE_REGISTERS, ALL_REGISTERS_MASK, BYTE_REGISTERS_MASK, REGISTER_HINT_CODE (+5
+   RESERVE_ALL_BUT_SI_DI, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK,
+   BLOCK_FREE_REGISTERS, ALLOCATABLE_REGISTERS_MASK, BYTE_REGISTERS_MASK, REGISTER_HINT_CODE (+5
    more). Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: passes over the code ops that run before register allocation
@@ -140,10 +140,10 @@ next:
 }
 
 
-/* RESERVE_ALL_REGISTERS: marks every register but SI and DI as used and returns the old
+/* RESERVE_ALL_BUT_SI_DI: marks every register but SI and DI as used and returns the old
    mask. GENERATE_FUNCTION_CODE calls it around the first ASSIGN_REGISTER_VARIABLES, so
    that round can only hand out SI and DI. */
-unsigned int far pascal RESERVE_ALL_REGISTERS(void)
+unsigned int far pascal RESERVE_ALL_BUT_SI_DI(void)
 {
     unsigned int saved;
 
@@ -153,7 +153,7 @@ unsigned int far pascal RESERVE_ALL_REGISTERS(void)
 }
 
 
-/* RESTORE_RESERVED_REGISTERS: puts back the mask saved by RESERVE_ALL_REGISTERS, keeping
+/* RESTORE_RESERVED_REGISTERS: puts back the mask saved by RESERVE_ALL_BUT_SI_DI, keeping
    the SI/DI bits the register-variable round set. */
 void far pascal RESTORE_RESERVED_REGISTERS(unsigned int saved)
 {
@@ -181,8 +181,8 @@ unsigned int far pascal BLOCK_FREE_REGISTERS(unsigned int node)
 }
 
 
-/* ALL_REGISTERS_MASK: the allocatable registers: AX, DX, BX, CX, SI, DI, ES. */
-int far pascal ALL_REGISTERS_MASK(void)
+/* ALLOCATABLE_REGISTERS_MASK: the allocatable registers: AX, DX, BX, CX, SI, DI, ES. */
+int far pascal ALLOCATABLE_REGISTERS_MASK(void)
 {
     return REGS_ANY;
 }
@@ -240,11 +240,11 @@ unsigned int far pascal IS_MARKED_MEM_OPERAND(unsigned int regs, unsigned int op
 
 #define B(offset) (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, node + (offset))))
 
-/* IS_OP_97_98_OR_LONG_PAIR: for op record 'node': true for the register copies OP_COPY_B
+/* IS_COPY_OR_LONG_MEM_PAIR: for op record 'node': true for the register copies OP_COPY_B
    and OP_COPY_W, and for a live pair 'high word OP_MEM_W_HIGH, then low word OP_MEM_W' of
    an indirect long read when one of them is folded or the first one's register class is
    not 0x15. */
-unsigned int far pascal IS_OP_97_98_OR_LONG_PAIR(register unsigned int node)
+unsigned int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned int node)
 {
     if (B(COP_OPCODE) == OP_COPY_W || B(COP_OPCODE) == OP_COPY_B)
         return 1;
@@ -267,7 +267,7 @@ unsigned int far pascal IS_OP_97_98_OR_LONG_PAIR(register unsigned int node)
 
 /* IS_LONG_MEM_PAIR: true for the pair OP_MEM_W_HIGH, OP_MEM_W at op record 'node' when
    the second op is not dead and is folded, or the first one's register class is not
-   0x15. Unlike IS_OP_97_98_OR_LONG_PAIR it does not look at the flags of the first op. */
+   0x15. Unlike IS_COPY_OR_LONG_MEM_PAIR it does not look at the flags of the first op. */
 unsigned int far pascal IS_LONG_MEM_PAIR(register unsigned int node)
 {
     if (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, node)) != OP_MEM_W_HIGH) {

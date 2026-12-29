@@ -113,14 +113,14 @@ void SIMPLIFY_BLOCK_ZERO_CONSTS(u16 node)
 
 /* marks every register but SI and DI as used and returns the old mask (around the first
    ASSIGN_REGISTER_VARIABLES, so that round can only hand out SI and DI) */
-u16 RESERVE_ALL_REGISTERS(void)
+u16 RESERVE_ALL_BUT_SI_DI(void)
 {
     u16 value = CODEGEN_USED_REG_MASK;
     CODEGEN_USED_REG_MASK |= 0xFCFF;
     return value;
 }
 
-/* puts back the mask RESERVE_ALL_REGISTERS saved, keeping the SI/DI bits the
+/* puts back the mask RESERVE_ALL_BUT_SI_DI saved, keeping the SI/DI bits the
    register-variable round set */
 void RESTORE_RESERVED_REGISTERS(u16 value)
 {
@@ -145,7 +145,7 @@ u16 BLOCK_FREE_REGISTERS(u16 node)
 }
 
 /* the allocatable registers: AX, DX, BX, CX, SI, DI, ES */
-i16 ALL_REGISTERS_MASK(void)
+i16 ALLOCATABLE_REGISTERS_MASK(void)
 {
     return 0x1355;
 }
@@ -206,7 +206,7 @@ static u16 long_mem_pair(u16 node, int check_first_dead)
 
 /* for op record node: true for the register copies 97h/98h, and for the long pair above
    (either op folded, neither dead) */
-u16 IS_OP_97_98_OR_LONG_PAIR(u16 node)
+u16 IS_COPY_OR_LONG_MEM_PAIR(u16 node)
 {
     if (COP_B(node, COP_OPCODE) == 0x98 || COP_B(node, COP_OPCODE) == 0x97)
         return 1;

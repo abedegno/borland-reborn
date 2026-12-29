@@ -222,18 +222,18 @@ void far pascal EMIT_INSN_LOCAL(unsigned int insn, register unsigned int variabl
 
 
 static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn);
-extern struct Operand  INSN_9C_DEFERRED_OPERAND;
-extern signed char INSN_57_PENDING,INSN_9C_DEFERRED;
+extern struct Operand  ES_LOAD_DEFERRED_OPERAND;
+extern signed char FWAIT_PENDING,ES_LOAD_DEFERRED;
 extern void (far pascal *EMIT_INSTRUCTION_HOOK)(unsigned int);
 
 /* EMIT_INSN_OPTIMIZED: last-moment rewrites of instruction 'insn' with the operands
    already in FIRST_ASM_OPERAND/SECOND_ASM_OPERAND, then the output hook. Two
    instructions are held back instead of emitted at once:
    - a 'MOV ES,memory' (OP_COPY_W, OP_COPY_W_SAME or OP_MOV_W with REG_ES and a memory
-     operand) is kept in INSN_9C_DEFERRED_OPERAND; if the next instruction is MOV word
+     operand) is kept in ES_LOAD_DEFERRED_OPERAND; if the next instruction is MOV word
      reg,[same address-2] the pair becomes LES reg,[address], otherwise the held move is
      emitted first (the current operands are saved around it);
-   - FWAIT is only noted in INSN_57_PENDING and emitted by EMIT_PENDING_FWAIT before the
+   - FWAIT is only noted in FWAIT_PENDING and emitted by EMIT_PENDING_FWAIT before the
      next instruction that needs it.
    The other rewrites are size optimisations: CMP reg,0 becomes OR reg,reg, MOV reg,0
    becomes XOR reg,reg, a move of a register to itself is dropped, ADD/SUB by 1, -1 (and
@@ -242,20 +242,20 @@ extern void (far pascal *EMIT_INSTRUCTION_HOOK)(unsigned int);
 static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
 {
     unsigned char saved[27];
-    if(INSN_9C_DEFERRED) {
-        if(insn==OP_MOV_W && INSN_9C_DEFERRED_OPERAND.base_reg==SECOND_ASM_OPERAND.base_reg &&
-           INSN_9C_DEFERRED_OPERAND.index_reg==SECOND_ASM_OPERAND.index_reg && INSN_9C_DEFERRED_OPERAND.segment_reg==SECOND_ASM_OPERAND.segment_reg &&
-           INSN_9C_DEFERRED_OPERAND.symbol==SECOND_ASM_OPERAND.symbol && SECOND_ASM_OPERAND.number+2==INSN_9C_DEFERRED_OPERAND.number)
+    if(ES_LOAD_DEFERRED) {
+        if(insn==OP_MOV_W && ES_LOAD_DEFERRED_OPERAND.base_reg==SECOND_ASM_OPERAND.base_reg &&
+           ES_LOAD_DEFERRED_OPERAND.index_reg==SECOND_ASM_OPERAND.index_reg && ES_LOAD_DEFERRED_OPERAND.segment_reg==SECOND_ASM_OPERAND.segment_reg &&
+           ES_LOAD_DEFERRED_OPERAND.symbol==SECOND_ASM_OPERAND.symbol && SECOND_ASM_OPERAND.number+2==ES_LOAD_DEFERRED_OPERAND.number)
             insn=OP_LES;
         else {
             RTL_MEMMOVE(saved,&FIRST_ASM_OPERAND,27);
             FIRST_ASM_OPERAND.kind=OPK_REGISTER;
             FIRST_OPERAND_REG=REG_ES;
-            SECOND_ASM_OPERAND=INSN_9C_DEFERRED_OPERAND;
+            SECOND_ASM_OPERAND=ES_LOAD_DEFERRED_OPERAND;
             EMIT_INSTRUCTION_HOOK(OP_MOV_W);
             RTL_MEMMOVE(&FIRST_ASM_OPERAND,saved,27);
         }
-        INSN_9C_DEFERRED=0;
+        ES_LOAD_DEFERRED=0;
     }
     switch(insn) {
 #ifdef IDE   /* the IDE names the shift instructions here, BCC three other numbers */
@@ -270,7 +270,7 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
         break;
 #endif
     case OP_FWAIT:
-        INSN_57_PENDING=1;
+        FWAIT_PENDING=1;
         return;
     case OP_CMP_B: case OP_CMP_W:
         if(FIRST_ASM_OPERAND.kind==OPK_REGISTER && SECOND_ASM_OPERAND.kind==OPK_IMMEDIATE && SECOND_ASM_OPERAND.number==0) {
@@ -284,8 +284,8 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
         break;
     case OP_COPY_W: case OP_COPY_W_SAME: case OP_MOV_W:
         if(FIRST_ASM_OPERAND.kind==OPK_REGISTER && FIRST_OPERAND_REG==REG_ES && SECOND_ASM_OPERAND.kind==OPK_MEMORY) {
-            INSN_9C_DEFERRED_OPERAND=SECOND_ASM_OPERAND;
-            INSN_9C_DEFERRED=1;
+            ES_LOAD_DEFERRED_OPERAND=SECOND_ASM_OPERAND;
+            ES_LOAD_DEFERRED=1;
             return;
         }
         if(FIRST_ASM_OPERAND.kind==OPK_REGISTER && SECOND_ASM_OPERAND.kind==OPK_IMMEDIATE && SECOND_ASM_OPERAND.number==0) {
@@ -348,7 +348,7 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
 }
 
 
-extern signed char INSN_57_PENDING;
+extern signed char FWAIT_PENDING;
 
 /* EMIT_PENDING_FWAIT: if an FWAIT is pending, decides before instruction 'insn' whether
    it must be emitted now: when 'insn' has a memory operand, is LEAVE, POP, RETF, RET or
@@ -359,7 +359,7 @@ static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn)
 {
     unsigned int first_kind,second_kind;
     register unsigned char near *description;
-    if(!INSN_57_PENDING) return;
+    if(!FWAIT_PENDING) return;
     description=CODE_OP_INFO_TABLE-3+insn*19;
     if(FIRST_ASM_OPERAND.kind==OPK_MEMORY || SECOND_ASM_OPERAND.kind==OPK_MEMORY || insn==OP_LEAVE || insn==OP_POP ||
        insn==OP_IRET || insn==OP_RET || insn==OP_RETF ||
@@ -373,7 +373,7 @@ static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn)
             FIRST_ASM_OPERAND.kind=first_kind;
             SECOND_ASM_OPERAND.kind=second_kind;
         }
-        INSN_57_PENDING=0;
+        FWAIT_PENDING=0;
     }
 }
 

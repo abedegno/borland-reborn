@@ -8,7 +8,7 @@
    pointer, is the end) and then stored: inside a function as an asm block in the
    function's code (NEW_ASM_STATEMENT_BLOCK), at file level written at once to the data
    segment through EMIT_ASM_STATEMENT.  C names in operands go to ASM_IDENTIFIER_HOOK and
-   member selections ('.') to ASM_TOKEN_2F_HOOK, both set by the front end; a register
+   member selections ('.') to ASM_DOT_HOOK, both set by the front end; a register
    name marks that register used (CODEGEN_USED_REG_MASK).  The token codes are the asm
    scanner's own (5 '{', 6 '}', 7 ';', 31h name, 32h number, 7Ch end of line, 74h to 80h
    classes of keywords from the table, 7Bh any other character).  In C (CPP_MODE clear)
@@ -56,7 +56,7 @@ void BCC_NODE_ERROR(u16 error)
    whose first word is the keyword's text */
 i16 BCC_NAME_COMPARE(farptr name, farptr entry)
 {
-    return STRING_COMPARE(name, DSPTR(W(entry)));
+    return STRING_COMPARE_NOCASE(name, DSPTR(W(entry)));
 }
 
 /* one assembler token into TOKEN_TEXT_BUFFER; returns its code.  Blanks are copied to the
@@ -236,7 +236,7 @@ expression:
         BCC_LEX_SPECIAL(0);
         if (NO_ERRORS_YET) {
             if (CURRENT_SCOPE != GLOBAL_SCOPE) {
-                u16 chain = BCC_PARSE_BUFFER;           /* pascal: read before the call */
+                u16 chain = OPEN_FUNCTION_STATE;           /* pascal: read before the call */
                 u16 block = NEW_ASM_STATEMENT_BLOCK(FP_SEG(ASM_STATEMENT_BUFFER_P), FP_OFF(ASM_STATEMENT_BUFFER_P),
                                                     valid, TOKEN_FILE_NODE, TOKEN_LINE);
                 APPEND_BLOCK_CHAIN(chain, block, LOOP_NEST_FACTOR);
@@ -333,7 +333,7 @@ i16 SCAN_ASM_OPERANDS(void)
             B(fp_add(name, 2)) = (u8)RTL_TOUPPER(TOKEN_TEXT_BUFFER_AT(1));
             B(fp_add(name, 3)) = 0;
             for (farptr entry = PSEUDO_REGISTER_TABLE_P; W(entry); entry = fp_add(entry, 7)) {
-                if (COMPARE_NAME(DSPTR(W(entry)), name) == 0) {
+                if (STRING_COMPARE(DSPTR(W(entry)), name) == 0) {
                     CODEGEN_USED_REG_MASK |= (u16)(1u << (W(fp_add(entry, 2)) & 31));
                     break;
                 }
@@ -355,7 +355,7 @@ i16 SCAN_ASM_OPERANDS(void)
             BCC_LEX_ADVANCE();
             continue;
         case 0x2F: {
-            i16 result = (i16)CALL_FAR0(ASM_TOKEN_2F_HOOK);
+            i16 result = (i16)CALL_FAR0(ASM_DOT_HOOK);
             if (!result)
                 return 0;
             if (result == 1)

@@ -23,11 +23,11 @@ extern unsigned int far pascal RTL_READ(unsigned int,char far *,unsigned int);
 extern int far pascal RTL_CLOSE(unsigned int);
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
 extern unsigned int far pascal FREE_HANDLE_BLOCK(unsigned int far *);
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 extern int far pascal FINDFIRST(char far *,struct ffblk far *,int);
 extern void far cdecl REPORT_ERROR(unsigned int,...);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
-static int near pascal BCC_LINE_READ(char far *);
+static int near pascal READ_CONFIG_WORD(char far *);
 static int near pascal FILE_TEST(char far *);
-static void near pascal FILE_FATAL(char far *,char far *);
+static void near pascal BAD_OPTION_EXIT(char far *,char far *);
 #endif

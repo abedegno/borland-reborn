@@ -10,12 +10,12 @@
       their directories come before those of the configuration file.
    3. Reads the configuration file (current directory, then BCC.EXE's directory; a file
       named with + must exist) into a pool segment and applies each word as an option (pass
-      1).  BCC_LINE_READ hands out one word at a time; ';' starts a comment.
+      1).  READ_CONFIG_WORD hands out one word at a time; ';' starts a comment.
    4. Applies the leading command-line options again, all but -I/-L (pass 0), so they win
       over the file.
    5. Checks options that appear between file names: only -Yo, -Yo-, -v, -v-, -vi and -vi-
       are allowed there.
-   A bad option is fatal (FILE_FATAL), naming "command line" or "configuration file".  At
+   A bad option is fatal (BAD_OPTION_EXIT), naming "command line" or "configuration file".  At
    the end the warning switches are saved as the defaults each compile starts from. */
 #include "port.h"
 #include "data.h"
@@ -84,7 +84,7 @@ farptr READ_CONFIG_AND_ARGS(i16 argc, farptr argv)
             STRING_COPY(CONFIG_FILE_PATH, fp_add(D(cursor), 1));
             explicit_config = 1;
         } else if (!APPLY_OPTION(fp_add(D(cursor), 1), 65535U))
-            FILE_FATAL(COMMAND_LINE_TEXT_P, D(cursor));
+            BAD_OPTION_EXIT(COMMAND_LINE_TEXT_P, D(cursor));
     }
     i16 handle = RTL_OPEN(CONFIG_FILE_PATH, 0);
     if (handle < 0) {
@@ -108,25 +108,25 @@ farptr READ_CONFIG_AND_ARGS(i16 argc, farptr argv)
         RTL_READ(handle, MK_FP(BCC_LINE_SEGMENT, 0), size);
         RTL_CLOSE(handle);
         B(MK_FP(BCC_LINE_SEGMENT, BCC_LINE_OFFSET + size)) = 26;
-        while (BCC_LINE_READ(token) != -1)
+        while (READ_CONFIG_WORD(token) != -1)
             if (SB(token) != '-' || !APPLY_OPTION(fp_add(token, 1), 1))
-                FILE_FATAL(CONFIG_FILE_TEXT_P, token);
+                BAD_OPTION_EXIT(CONFIG_FILE_TEXT_P, token);
         FREE_HANDLE_BLOCK(BCC_LINE_SEGMENT_P);
     }
     --argc;
     argv = fp_add(argv, 4);
     for (; argc > 0 && (ARG_CHAR(argv) == '-' || ARG_CHAR(argv) == '+'); argv = fp_add(argv, 4), --argc)
         if (ARG_CHAR(argv) == '-' && !APPLY_OPTION(fp_add(D(argv), 1), 0))
-            FILE_FATAL(COMMAND_LINE_TEXT_P, D(argv));
+            BAD_OPTION_EXIT(COMMAND_LINE_TEXT_P, D(argv));
     for (; argc > 0; argv = fp_add(argv, 4), --argc) {
         if (ARG_CHAR(argv) != '-')
             continue;
         farptr argument = fp_add(D(argv), 1);
-        if (!COMPARE_NAME(argument, OPT_TEXT_YO_P) || !COMPARE_NAME(argument, OPT_TEXT_YO_OFF_P))
+        if (!STRING_COMPARE(argument, OPT_TEXT_YO_P) || !STRING_COMPARE(argument, OPT_TEXT_YO_OFF_P))
             OPTION_OVERLAY_CODE = 1;
-        else if (COMPARE_NAME(argument, OPT_TEXT_V_P) && COMPARE_NAME(argument, OPT_TEXT_V_OFF_P) &&
-                 COMPARE_NAME(argument, OPT_TEXT_VI_P) && COMPARE_NAME(argument, OPT_TEXT_VI_OFF_P))
-            FILE_FATAL(COMMAND_LINE_TEXT_P, D(argv));
+        else if (STRING_COMPARE(argument, OPT_TEXT_V_P) && STRING_COMPARE(argument, OPT_TEXT_V_OFF_P) &&
+                 STRING_COMPARE(argument, OPT_TEXT_VI_P) && STRING_COMPARE(argument, OPT_TEXT_VI_OFF_P))
+            BAD_OPTION_EXIT(COMMAND_LINE_TEXT_P, D(argv));
     }
     /* COMPILER_MODE here holds -S (assembly output only), which also means no link.  After
        this COMPILER_MODE is nonzero whenever assembly text is written: for -S and for -B
@@ -148,7 +148,7 @@ static i16 next_char(void)
    BCC_LINE_OFFSET) into out and returns 1; returns -1 at the end of the text.  A word
    starting with ';' begins a comment to the end of the line.  When the ^Z end mark is read
    the offset is stepped back, so later calls see it again */
-i16 BCC_LINE_READ(farptr out)
+i16 READ_CONFIG_WORD(farptr out)
 {
     i16 ch;
     for (;;) {
@@ -187,7 +187,7 @@ i16 FILE_TEST(farptr path)
 
 /* reports "Incorrect <where> option: <option>" (first = "command line" or "configuration
    file", second = the option) and exits with status 1 */
-void FILE_FATAL(farptr first, farptr second)
+void BAD_OPTION_EXIT(farptr first, farptr second)
 {
     OPTION_ERROR_LIMIT = 0;
     REPORT_ERROR(MSG_INCORRECT_OPTION, first, second);

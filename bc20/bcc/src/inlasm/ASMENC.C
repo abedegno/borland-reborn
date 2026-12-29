@@ -7,7 +7,7 @@
    symbol records, CSYM_POOL_SEG; ASMENC2.C holds the same three jobs for C++). The asm
    statement scanner (parser/ASMSTMT.C) rebuilds each statement as text; when it meets a
    C name it calls C_ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a '.' it calls
-   C_PARSE_ASM_MEMBER through ASM_TOKEN_2F_HOOK. Both work on the token text in
+   C_PARSE_ASM_MEMBER through ASM_DOT_HOOK. Both work on the token text in
    TOKEN_TEXT_BUFFER and leave there what goes into the statement:
    - for object output a coded name the inline assembler can resolve later
      (DECODE_ASM_SYMBOL in ASMOPND.C): "@S" + 4 letters (a static or global symbol

@@ -108,7 +108,7 @@ u16 NEW_PREAMBLE_TRIE_NODE(u16 node)
 static int same_directive(u16 node, u16 tree)
 {
     return PDIR_W(node, PDIR_KIND) == PCHTRIE_W(tree, PCHTRIE_KIND) &&
-           COMPARE_NAME(MK_FP(PREAMBLE_POOL_SEG, node + PDIR_TEXT), MK_FP(PCH_INDEX_POOL_SEG, tree + PCHTRIE_TEXT)) == 0;
+           STRING_COMPARE(MK_FP(PREAMBLE_POOL_SEG, node + PDIR_TEXT), MK_FP(PCH_INDEX_POOL_SEG, tree + PCHTRIE_TEXT)) == 0;
 }
 
 /* walks the trie from tree along the directive list starting at node, adding nodes where
@@ -685,7 +685,7 @@ static i16 scan_until(i16 value, i16 close)
 i16 PCH_DIRECTIVE_PRAGMA(i16 value)
 {
     value = SCAN_TOKEN(value);
-    if (COMPARE_NAME(STR_HDRFILE_P, NAME_BUFFER_P) == 0) {
+    if (STRING_COMPARE(STR_HDRFILE_P, NAME_BUFFER_P) == 0) {
         value = SCAN_NEXT(value);
         TOKEN_PTR = FP_OFF(TTB);
         TEXT(0) = 0;
@@ -702,7 +702,7 @@ i16 PCH_DIRECTIVE_PRAGMA(i16 value)
         BCC_SCAN_FINISH_FAR(value);
         return 1;
     }
-    if (COMPARE_NAME(STR_HDRSTOP_P, NAME_BUFFER_P) == 0) {
+    if (STRING_COMPARE(STR_HDRSTOP_P, NAME_BUFFER_P) == 0) {
         BCC_SCAN_FINISH_FAR(value);
         return 0;
     }
@@ -894,7 +894,7 @@ i16 SCAN_EXTERN_LINKAGE(void)
         return 1;
     }
     value = read_word(value);
-    if (COMPARE_NAME(STR_EXTERN_P, TTB)) {
+    if (STRING_COMPARE(STR_EXTERN_P, TTB)) {
         STRING_COPY(PUSHBACK, TTB);
         --INPUT_INDEX;
         return 0;
@@ -940,7 +940,7 @@ i16 SCAN_PREAMBLE_DIRECTIVE(void)
     value = read_word(value);
     value = (u16)SCAN_NEXT((i16)value);
     for (u16 entry = FP_OFF(PREAMBLE_DIRECTIVE_TABLE_P); entry < FP_OFF(PREAMBLE_DIRECTIVE_TABLE_P) + 9 * 4; entry += 4)
-        if (COMPARE_NAME(DSPTR(W(DSPTR(entry))), TTB) == 0)
+        if (STRING_COMPARE(DSPTR(W(DSPTR(entry))), TTB) == 0)
             return (i16)CALL_NEAR("PCH", W(DSPTR(entry + 2)), A16(value));
     STRING_COPY(PUSHBACK, STR_HASH_P);
     STRING_APPEND(PUSHBACK, TTB);
@@ -1149,9 +1149,9 @@ void PUSH_LANGUAGE_LINKAGE(farptr name)
     LINKSTK_W(node, LINKSTK_SAVED_LINKAGE) = CURRENT_LINKAGE;
     LINKSTK_W(node, LINKSTK_NEXT) = LINKAGE_STACK;
     LINKAGE_STACK = node;
-    if (COMPARE_NAME(name, STR_C_P) == 0)
+    if (STRING_COMPARE(name, STR_C_P) == 0)
         CURRENT_LINKAGE = 1;
-    else if (COMPARE_NAME(name, STR_C_2_P) == 0)
+    else if (STRING_COMPARE(name, STR_C_2_P) == 0)
         CURRENT_LINKAGE = 2;
     else {
         CURRENT_LINKAGE = 0;

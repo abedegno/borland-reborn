@@ -326,7 +326,7 @@ int far forgetMessages(int group, char far *file)
 		number = findHeading(number);
 		if (countedLines - messagesFull <= number) break;
 		if (BYTE(messagePosition + 1) != group) continue;
-		if (!file || COMPARE_NAME(file, HUGE_TEXT(messagePosition + 2)) == 0) {
+		if (!file || STRING_COMPARE(file, HUGE_TEXT(messagePosition + 2)) == 0) {
 			eraseGroup(number);
 			found = 1;
 		}
@@ -384,7 +384,7 @@ int far followLines(char far *file)
 	for (i = 0; i < count; ++i) {
 		skipNames();
 		if (messageFile) {
-			if (COMPARE_NAME(file, TEXT(messageFile)) == 0) same = 1;
+			if (STRING_COMPARE(file, TEXT(messageFile)) == 0) same = 1;
 			else same = 0;
 		} else same = 0;
 		if (BYTE(messagePosition) == HEADING) {
@@ -610,14 +610,14 @@ void far putMessage(char far *arguments, unsigned number, char far *function, un
 		STRING_COPY(file, MK_FP(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
 		fullPath(file, file);
 	} else file[0] = 0;
-	if (!messageFile || COMPARE_NAME(file, TEXT(messageFile))) {
+	if (!messageFile || STRING_COMPARE(file, TEXT(messageFile))) {
 		length = STRING_LENGTH(file) + length + 2;
 		newFile = 1;
 	}
 	if (function) place = function;
 	else if (linkModule) place = linkModule;
 	else place = "";
-	if (!messageFunction || COMPARE_NAME(place, TEXT(messageFunction))) {
+	if (!messageFunction || STRING_COMPARE(place, TEXT(messageFunction))) {
 		length = STRING_LENGTH(place) + length + 2;
 		newFunction = 1;
 	}

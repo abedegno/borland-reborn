@@ -216,7 +216,7 @@
 18C0	BCC_SET_OPTION_INCLUDE	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 18C8	BCC_SET_OPTION_LIBRARY_PATH	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 18D0	UNDEFINE_MACRO_OPTION	code	field of a 16-byte record in COMMAND_OPTION_TABLE
-18D8	BCC_SET_OPTION_LIBRARY	code	field of a 12-byte record in COMMAND_OPTION_TABLE
+18D8	SET_LINKER_SWITCHES_OPTION	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 18E0	ADD_NAME_LIST_OPTION	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 18E8	HANDLE_FLAG_OPTION	code	field of a 20-byte record in COMMAND_OPTION_TABLE
 18EA	HUGE_PTR_AHSHIFT_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
@@ -311,7 +311,7 @@
 1A9A	LANGUAGE_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1AA0	SET_OPTION_VALUE	code	field of a 16-byte record in COMMAND_OPTION_TABLE
 1AA2	LANGUAGE_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1AA8	RESTORE_OPTION_DEFAULT	code	field of a 24-byte record in COMMAND_OPTION_TABLE
+1AA8	KEEP_OPTION_VALUE	code	field of a 24-byte record in COMMAND_OPTION_TABLE
 1AAA	LANGUAGE_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1AB8	SET_OPTION_VALUE	code	field of a 24-byte record in COMMAND_OPTION_TABLE
 1ABA	OPTION_FLOAT_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
@@ -323,7 +323,7 @@
 1AD2	OPTION_FLOAT_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1AD8	SET_OPTION_VALUE	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1ADA	OPTION_FLOAT_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1AE0	RESTORE_OPTION_DEFAULT	code	field of a 4-byte record in COMMAND_OPTION_TABLE
+1AE0	KEEP_OPTION_VALUE	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1AE2	OPTION_FLOAT_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1AE8	HANDLE_FLAG_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1AEA	OPTION_FAST_FLOAT	data	field of a 8-byte record in COMMAND_OPTION_TABLE
@@ -337,7 +337,7 @@
 1B12	OPTIMIZE_ENABLED	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1B18	SET_OPTION_VALUE	code	field of a 24-byte record in COMMAND_OPTION_TABLE
 1B1A	OPTIMIZE_ENABLED	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1B20	RESTORE_OPTION_DEFAULT	code	field of a 16-byte record in COMMAND_OPTION_TABLE
+1B20	KEEP_OPTION_VALUE	code	field of a 16-byte record in COMMAND_OPTION_TABLE
 1B22	OPTIMIZE_ENABLED	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1B30	SET_OPTION_VALUE	code	field of a 16-byte record in COMMAND_OPTION_TABLE
 1B32	OPTION_MEMORY_MODEL	data	field of a 8-byte record in COMMAND_OPTION_TABLE
@@ -368,7 +368,7 @@
 1BAA	OPTION_REGISTER_VARS	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BB0	SET_OPTION_VALUE	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 1BB2	OPTION_REGISTER_VARS	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1BB8	RESTORE_OPTION_DEFAULT	code	field of a 4-byte record in COMMAND_OPTION_TABLE
+1BB8	KEEP_OPTION_VALUE	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1BBA	OPTION_REGISTER_VARS	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BC8	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1BCA	BSS_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
@@ -408,13 +408,13 @@
 1C62	OPTION_SOURCE_DEBUG	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C68	SET_OPTION_VALUE	code	field of a 20-byte record in COMMAND_OPTION_TABLE
 1C6A	OPTION_SOURCE_DEBUG	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1C70	RESTORE_OPTION_DEFAULT	code	field of a 16-byte record in COMMAND_OPTION_TABLE
+1C70	KEEP_OPTION_VALUE	code	field of a 16-byte record in COMMAND_OPTION_TABLE
 1C72	OPTION_SOURCE_DEBUG	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C78	SET_OPTION_VALUE	code	field of a 20-byte record in COMMAND_OPTION_TABLE
 1C7A	OPTION_EXPAND_INLINES	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C80	SET_OPTION_VALUE	code	field of a 16-byte record in COMMAND_OPTION_TABLE
 1C82	OPTION_EXPAND_INLINES	data	field of a 8-byte record in COMMAND_OPTION_TABLE
-1C88	RESTORE_OPTION_DEFAULT	code	field of a 4-byte record in COMMAND_OPTION_TABLE
+1C88	KEEP_OPTION_VALUE	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1C8A	OPTION_EXPAND_INLINES	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C90	HANDLE_FLAG_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1C92	OPTION_EXPAND_INLINES	data	field of a 8-byte record in COMMAND_OPTION_TABLE

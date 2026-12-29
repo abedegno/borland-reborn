@@ -81,7 +81,7 @@ void OPTIMIZE_JUMPS(void)
     do {
         JUMP_OPT_CHANGED = 0;
         for (u16 block = CODE_BLOCK_LIST_HEAD, next; block; block = next) {
-            NESTING_CHECK();
+            CHECK_CTRL_BREAK();
             next = CNODE_W(block, CNODE_NEXT);
             while (IS_SKIPPABLE_JUMP_TARGET(block))
                 RETARGET_JUMP(block, CNODE_W(CNODE_W(block, CNODE_TARGET), CNODE_NEXT));

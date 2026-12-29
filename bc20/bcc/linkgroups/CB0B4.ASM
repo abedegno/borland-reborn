@@ -2079,7 +2079,7 @@ STR_OBJ_2	label	byte
 		db	63h,73h
 
 ; DS:2520  used by C51UNIT.C, C51UNIT.H
-SPECIAL_NAME	label	byte
+STR_LIB_EXT	label	byte
 		db	'.lib',0
 		db	'maths.lib',0
 		db	'c0s.obj',0
@@ -3956,7 +3956,7 @@ REGISTER_MASK_TABLE	label	byte
 		db	00h,00h,04h,00h,01h,00h,55h,10h,01h,00h,10h,00h
 
 ; DS:4FE9  used by C223UNIT.C
-OPERAND_BASE_BY_KIND	label	byte
+OPCODE_BASE_BY_OPERATOR	label	byte
 		db	00h,0Fh,09h,00h,00h,0Fh,0Fh,0Fh,1Eh,27h,31h,36h,42h,44h,46h,4Ah
 		db	4Ch,4Eh,9Bh,1Eh
 		db	27h,'16BDFJLN',0
@@ -4119,7 +4119,7 @@ EVAL_STACK_SPILLED	label	byte
 		db	0FFh,0FFh
 
 ; DS:531A  used by C109UNIT.C
-POOLED_NODE_TOP	label	byte
+FREE_SPILL_TEMP_TOP	label	byte
 		db	0FFh,0FFh
 
 ; DS:531C  used by C109UNIT.C
@@ -4160,7 +4160,7 @@ REG_MASK_LOW_BYTES	label	byte
 		db	55h,00h
 
 ; DS:5362  used by C209UNIT.C
-SWITCH_BIT_200_FLAG	label	byte
+SWITCH_SELECTOR_UNSIGNED	label	byte
 		db	00h,00h
 
 ; DS:5364  used by C114UNIT.C

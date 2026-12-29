@@ -1,6 +1,6 @@
 /* target: SEGNAMES */
 /* opts: -mm -G- -O -Z -p */
-/* The same file as bcc's src/driver/SEGNAMES.C, without REGISTER_NAME, BCC_TOKEN_FLAG,
+/* The same file as bcc's src/driver/SEGNAMES.C, without REGISTER_NAME, DEBUG_REGISTER_CODE,
    FIND_PSEUDO_REGISTER, SET_MODEL_POINTER_SIZES, DEFINE_FAR_SEGMENT, PTR_SCALE_TYPE,
    EMIT_STARTUP_EXIT_RECORD, ADD_STARTUP_ENTRY and ADD_EXIT_ENTRY, which CPP.EXE does not have.
    "CPP.EXE:" marks the other differences. */

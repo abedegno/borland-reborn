@@ -165,7 +165,7 @@ void far pascal COLLECT_STRING_LITERAL(unsigned int far *value,
     register unsigned int index;
 
     /* CPP.EXE: only counts the characters; nothing is stored in a data pool and
-       value is not set (no BYTE_POOL_LENGTH, EMIT_VALUE or MERGE_DUPLICATE_BYTES). */
+       value is not set (no BYTE_POOL_LENGTH, APPEND_POOL_BYTE or MERGE_DUPLICATE_BYTES). */
     count = 0;
     while (CURRENT_TOKEN_RECORD == TOK_STRING) {
         index = 0;

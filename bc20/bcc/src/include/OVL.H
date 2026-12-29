@@ -216,10 +216,10 @@ unsigned int far pascal ANALYZE_COMMA_EXPR(unsigned int node,unsigned int mode,u
 void far pascal RUN_LINKER(int count,char far * far *arguments); /* DRVLINK.C */
 void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *arguments); /* DRVLINK.C */
 void far pascal FATAL_EXIT(int error);                           /* DRVLINK.C */
-void far pascal BCC_STRING_FILE_APPEND(char far *path);                /* DRVLINK.C */
+void far pascal ADD_LINK_OBJECTS(char far *path);                /* DRVLINK.C */
 void far pascal PROCESS_FILE_ARGUMENT(char far *path);                /* DRVLINK.C */
-void far pascal NESTING_CHECK(void);                                   /* DRVLINK.C */
-void far pascal PATH_PROCESS(char far *path,unsigned int remove_original,unsigned int mode); /* DRVLINK.C */
+void far pascal CHECK_CTRL_BREAK(void);                                   /* DRVLINK.C */
+void far pascal RUN_ASSEMBLER(char far *path,unsigned int remove_original,unsigned int mode); /* DRVLINK.C */
 char far * far pascal ADD_DEFAULT_EXTENSION(char far *first,char far *second); /* DRVLINK.C */
 unsigned int far pascal DEFINE_FAR_SEGMENT(void);                            /* SEGNAMES.C */
 unsigned int far pascal BCC_INTERN_STRING(char far *text);             /* SEGNAMES.C */

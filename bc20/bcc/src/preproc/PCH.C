@@ -95,7 +95,7 @@ static unsigned int near pascal NEW_PREAMBLE_TRIE_NODE(unsigned int node)
 
 #include <dos.h>
 static unsigned int near pascal NEW_PREAMBLE_TRIE_NODE(unsigned int);
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 
 /* FIND_OR_ADD_PREAMBLE: walks the trie from tree along the directive list starting at
    node, adding nodes where the path does not exist yet, and returns the trie node of
@@ -113,7 +113,7 @@ static unsigned int near pascal FIND_OR_ADD_PREAMBLE(register unsigned int tree,
             continue;
         }
         if (PDIR_W(node,PDIR_KIND)==PCHTRIE_W(tree,PCHTRIE_KIND) &&
-            COMPARE_NAME((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT),
+            STRING_COMPARE((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT),
                          (char far *)MK_FP(PCH_INDEX_POOL_SEG,tree+PCHTRIE_TEXT))==0) {
             tree=PCHTRIE_W(tree,PCHTRIE_CHILD);
             node=PDIR_W(node,PDIR_NEXT);
@@ -164,7 +164,7 @@ static unsigned int near pascal FIND_PREAMBLE(register unsigned int tree,registe
         if (tree==PCH_INDEX_POOL_USED)
             return saved;
         else if (PDIR_W(node,PDIR_KIND)==PCHTRIE_W(tree,PCHTRIE_KIND) &&
-            COMPARE_NAME((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT),
+            STRING_COMPARE((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT),
                          (char far *)MK_FP(PCH_INDEX_POOL_SEG,tree+PCHTRIE_TEXT))==0) {
             saved=tree;
             tree=PCHTRIE_W(tree,PCHTRIE_CHILD);
@@ -794,7 +794,7 @@ static int near pascal PCH_DIRECTIVE_PRAGMA(int value)
     register int close;
 
     value=SCAN_TOKEN(value);
-    if (COMPARE_NAME(STR_HDRFILE,NAME_BUFFER)==0) {
+    if (STRING_COMPARE(STR_HDRFILE,NAME_BUFFER)==0) {
         value=SCAN_NEXT(value);
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
         TOKEN_TEXT_BUFFER[0]=0;
@@ -813,7 +813,7 @@ static int near pascal PCH_DIRECTIVE_PRAGMA(int value)
         BCC_SCAN_FINISH_FAR(value);
         return 1;
     } else {
-        if (COMPARE_NAME(STR_HDRSTOP,NAME_BUFFER)==0) {
+        if (STRING_COMPARE(STR_HDRSTOP,NAME_BUFFER)==0) {
             BCC_SCAN_FINISH_FAR(value);
             return 0;
         } else {
@@ -1080,7 +1080,7 @@ static int near pascal SCAN_EXTERN_LINKAGE(void)
         value=GETBYTE;
     }
     *path=0;
-    if (COMPARE_NAME(STR_EXTERN,TOKEN_TEXT_BUFFER)) {
+    if (STRING_COMPARE(STR_EXTERN,TOKEN_TEXT_BUFFER)) {
         STRING_COPY(PREAMBLE_PUSHBACK_BUFFER,TOKEN_TEXT_BUFFER);
 rewind:
         --INPUT_INDEX;
@@ -1142,7 +1142,7 @@ static int near pascal SCAN_PREAMBLE_DIRECTIVE(void)
     *path=0;
     value=SCAN_NEXT(value);
     for (entry=PREAMBLE_DIRECTIVE_TABLE;entry<PREAMBLE_DIRECTIVE_TABLE+9;++entry) {
-        if (COMPARE_NAME(entry->name,TOKEN_TEXT_BUFFER)==0) return entry->run(value);
+        if (STRING_COMPARE(entry->name,TOKEN_TEXT_BUFFER)==0) return entry->run(value);
     }
     STRING_COPY(PREAMBLE_PUSHBACK_BUFFER,STR_HASH);
     STRING_APPEND(PREAMBLE_PUSHBACK_BUFFER,TOKEN_TEXT_BUFFER);
@@ -1384,8 +1384,8 @@ static void near pascal PUSH_LANGUAGE_LINKAGE(char far *name)
     LINKSTK_W(node,LINKSTK_SAVED_LINKAGE)=CURRENT_LINKAGE;
     LINKSTK_W(node,LINKSTK_NEXT)=LINKAGE_STACK;
     LINKAGE_STACK=node;
-    if(COMPARE_NAME(name,STR_C)==0) CURRENT_LINKAGE=1;
-    else if(COMPARE_NAME(name,STR_C_2)==0) CURRENT_LINKAGE=2;
+    if(STRING_COMPARE(name,STR_C)==0) CURRENT_LINKAGE=1;
+    else if(STRING_COMPARE(name,STR_C_2)==0) CURRENT_LINKAGE=2;
     else {
         CURRENT_LINKAGE=0;
         REPORT_CURRENT_TOKEN(MSG_UNKNOWN_LANGUAGE_MUST);

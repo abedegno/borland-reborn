@@ -31,7 +31,7 @@ extern void far pascal OPTIMIZE_JUMPS(void);
 extern void far pascal BEGIN_CODE_STREAM(void);
 extern void far pascal SIMPLIFY_ZERO_CONST_INSNS(void);
 extern void far pascal TALLY_WEIGHTED_USES(void);
-extern unsigned int far pascal RESERVE_ALL_REGISTERS(void);
+extern unsigned int far pascal RESERVE_ALL_BUT_SI_DI(void);
 extern void far pascal ASSIGN_REGISTER_VARIABLES(void);
 extern void far pascal RESTORE_RESERVED_REGISTERS(unsigned int);
 extern void far pascal MAP_SEGMENTS_MARK_OPERANDS(void);
@@ -65,7 +65,7 @@ void far pascal GENERATE_FUNCTION_CODE(void far *closing)
     if(OPTIMIZE_ENABLED) SIMPLIFY_ZERO_CONST_INSNS();
     TALLY_WEIGHTED_USES();
     if(OPTION_REGISTER_VARS) {
-        saved=RESERVE_ALL_REGISTERS();
+        saved=RESERVE_ALL_BUT_SI_DI();
         ASSIGN_REGISTER_VARIABLES();
         RESTORE_RESERVED_REGISTERS(saved);
     }

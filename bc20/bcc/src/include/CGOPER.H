@@ -21,7 +21,7 @@ extern unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned int,unsigned int,uns
 extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 extern unsigned int far pascal EMIT_FLOAT_CONSTANT(unsigned int);
 extern unsigned int far pascal GEN_FPU_BINARY_OP(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal FPU_STORE_NODE_6C(unsigned int,unsigned int);
+extern unsigned int far pascal GEN_FPU_STORE(unsigned int,unsigned int);
 extern void far pascal EMIT_OPERATOR_HELPER(unsigned int);
 extern void far pascal EMIT_HELPER_CALL(char near *,unsigned int);
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);

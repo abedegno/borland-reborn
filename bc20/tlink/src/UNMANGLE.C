@@ -26,7 +26,7 @@
    jumps back to UNMANGLE, which ends the text with "...". */
 
 /* the run-time library's string and memory routines (far pascal) */
-extern int far pascal COMPARE_NAME(char far *a, char far *b);
+extern int far pascal STRING_COMPARE(char far *a, char far *b);
 extern unsigned far pascal STRING_LENGTH(char far *string);
 extern char far * far pascal STRING_COPY(char far *destination, char far *source);
 extern char far * far pascal RTL_STRNCPY(char far *destination, char far *source,
@@ -79,7 +79,7 @@ static char _ds * near pascal operator_name(char far *name)
 {
 	struct { char _ds *mangled; char _ds *name; } far *p;
 
-	for (p = (void far *)operators; p->mangled && COMPARE_NAME(p->mangled, name);
+	for (p = (void far *)operators; p->mangled && STRING_COMPARE(p->mangled, name);
 	     p++)
 		;
 	if (p->mangled == 0)
@@ -525,9 +525,9 @@ cased:
 	if (*member_name == '$') {
 		member_name += 2;
 		if (member_name[-1] == 'b') {
-			if (COMPARE_NAME(member_name, "ctr") == 0)
+			if (STRING_COMPARE(member_name, "ctr") == 0)
 				kind = NAME_CONSTRUCTOR;
-			else if (COMPARE_NAME(member_name, "dtr") == 0)
+			else if (STRING_COMPARE(member_name, "dtr") == 0)
 				kind = NAME_DESTRUCTOR;
 			else
 				kind = NAME_OPERATOR;

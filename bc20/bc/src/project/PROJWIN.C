@@ -234,7 +234,7 @@ int commandOptionsOfItem(void)
 		else {
 			usualOutput = file.output[0] == 0;
 			if (usualOutput)
-				if (COMPARE_NAME(file.translator, "R~esource Compiler")) outputName(file.output, pathName, objectExtension);
+				if (STRING_COMPARE(file.translator, "R~esource Compiler")) outputName(file.output, pathName, objectExtension);
 				else outputName(file.output, pathName, compiledResourceExtension);
 			field = farAddress(&outputPathField);
 			field->text = file.output;
@@ -247,7 +247,7 @@ int commandOptionsOfItem(void)
 			if (itemTranslatorNumber > 0) {
 				copyTranslatorsTitle(itemTranslatorNumber - 1, file.translator);
 				copyTranslatorsOptions(itemTranslatorNumber - 1, usual);
-				if (COMPARE_NAME(file.options, usual)) file.flags |= OWN_OPTIONS;
+				if (STRING_COMPARE(file.options, usual)) file.flags |= OWN_OPTIONS;
 				else {
 					file.options[0] = 0;
 					file.flags &= ~OWN_OPTIONS;
@@ -291,7 +291,7 @@ void switchOptionsShown(void far *list, register int chosen, register int old)
 		if (!old && chosen) copyTranslatorsOptions(chosen - 1, options);
 		else {
 			copyTranslatorsOptions(old - 1, usual);
-			if (!COMPARE_NAME(options, usual))
+			if (!STRING_COMPARE(options, usual))
 				if (chosen) copyTranslatorsOptions(chosen - 1, options);
 				else *options = 0;
 		}
@@ -390,13 +390,13 @@ static int near addFile(register char *name)
 	STRING_COPY(file.name, name);
 	newWindowState(&file.window);
 	splitName(name);
-	if (!COMPARE_NAME(pathSuffix, libraryExtension) || !COMPARE_NAME(pathSuffix, objectExtension)
-	 || !COMPARE_NAME(pathSuffix, definitionExtension) || !COMPARE_NAME(pathSuffix, compiledResourceExtension)) fullPath(name, name);
-	else if (!COMPARE_NAME(pathSuffix, assemblerExtension)) {
+	if (!STRING_COMPARE(pathSuffix, libraryExtension) || !STRING_COMPARE(pathSuffix, objectExtension)
+	 || !STRING_COMPARE(pathSuffix, definitionExtension) || !STRING_COMPARE(pathSuffix, compiledResourceExtension)) fullPath(name, name);
+	else if (!STRING_COMPARE(pathSuffix, assemblerExtension)) {
 		outputName(name, pathName, objectExtension);
 		STRING_COPY(file.translator, "~Turbo Assembler");
 	}
-	else if (!COMPARE_NAME(pathSuffix, resourceExtension)) {
+	else if (!STRING_COMPARE(pathSuffix, resourceExtension)) {
 		outputName(name, pathName, compiledResourceExtension);
 		STRING_COPY(file.translator, "R~esource Compiler");
 		file.flags |= NOT_LINKED;

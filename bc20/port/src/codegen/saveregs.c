@@ -8,11 +8,11 @@
    replays.  A reloaded value can end up below the other operand, so the reload records that
    the next op must use its operand-swapped form (SWAP_OPERAND_OPCODE).
    State: EVAL_STACK_TOP (top level, -1 when empty), EVAL_STACK_SPILLED (levels up to this
-   one are in temporaries), EVAL_STACK_VALUES and EVAL_STACK_TEMP_NODES (two interleaved
-   word arrays, level*2 indexes both), EVAL_STACK_MAX; POOLED_NODE_STACK and POOLED_NODE_TOP
+   one are in temporaries), EVAL_STACK_VALUES and EVAL_STACK_TEMPS (two interleaved
+   word arrays, level*2 indexes both), EVAL_STACK_MAX; FREE_SPILL_TEMPS and FREE_SPILL_TEMP_TOP
    (free spill temporaries); SCRATCH_TEMP_VARIABLE (one temporary for conversions).
    The file also resolves the stack offsets of pushed float arguments
-   (RESOLVE_STACK_BALANCE) and emits the 8087 slots of SAVED_REG_MASK around the function
+   (RESOLVE_STACK_BALANCE) and emits the 8087 slots of FPU_SLOT_MASK around the function
    body (called from FRAME.C).
    Probable meanings of the ops: 57h FWAIT, 67h FLD and 6Ch FSTP of a memory operand (plus
    OPERAND_KIND_OPCODE_DELTA for its size), 8Ah FLDZ, 8Bh FLD1, 8Ch FLD ST(i), 90h discard
@@ -86,7 +86,7 @@ void GEN_FPU_COMPARE(u16 other, u16 value)
 
 /* store 8087 value mode into value (6Ch sized by value, in place on it), then FWAIT;
    returns the store op */
-u16 FPU_STORE_NODE_6C(u16 value, u16 mode)
+u16 GEN_FPU_STORE(u16 value, u16 mode)
 {
     u16 result = NEW_CODE_NODE(OPERAND_KIND_OPCODE_DELTA(value) + 0x6C, 2, value, mode);
     NEW_CONSTANT_NODE(0x57, 0, 0);
@@ -187,11 +187,11 @@ u16 EMIT_FLOAT_CONSTANT(u16 node)
     }
     u16 offset = BYTE_POOL_LENGTH();
     if (BCC_PACK_FLAG && (offset & 1)) {
-        EMIT_VALUE(0);
+        APPEND_POOL_BYTE(0);
         ++offset;
     }
     for (i16 i = 0; i < size; ++i)
-        EMIT_VALUE((i8)B(fp_add(first, i)));
+        APPEND_POOL_BYTE((i8)B(fp_add(first, i)));
     offset = MERGE_DUPLICATE_BYTES(offset);
     u8 leaf = LEAF_OPCODE_KIND_OFFSET_AT(kind) + 15;
     u16 symbol = (u16)CALL_FAR0(STRING_LITERAL_SYMBOL_HOOK);
@@ -263,32 +263,32 @@ void RESOLVE_STACK_BALANCE(void)
    each function) */
 void RESET_TEMP_POOL(void)
 {
-    POOLED_NODE_TOP = -1;
+    FREE_SPILL_TEMP_TOP = -1;
     SCRATCH_TEMP_VARIABLE = 0;
     EVAL_STACK_MAX = -1;
 }
 
 /* a 10-byte temporary for an 8087 spill: a released one if any, else a new variable-table
    entry (long double, kept in memory) */
-u16 ACQUIRE_POOLED_NODE(void)
+u16 ACQUIRE_SPILL_TEMP(void)
 {
-    if (POOLED_NODE_TOP < 0) {
+    if (FREE_SPILL_TEMP_TOP < 0) {
         u16 node = FIND_OR_ADD_VARIABLE(0, 11, 0);
         VAR_B(node, VAR_FLAGS) |= 4;
         VAR_W(node, VAR_USE_COUNT) = 1;
         return node;
     }
-    u16 node = POOLED_NODE_STACK_AT(POOLED_NODE_TOP);
-    POOLED_NODE_TOP--;
+    u16 node = FREE_SPILL_TEMPS_AT(FREE_SPILL_TEMP_TOP);
+    FREE_SPILL_TEMP_TOP--;
     return node;
 }
 
 /* returns spill temporary value for reuse (at most 100 are kept) */
-void RELEASE_POOLED_NODE(u16 value)
+void RELEASE_SPILL_TEMP(u16 value)
 {
-    if (POOLED_NODE_TOP < 99) {
-        POOLED_NODE_TOP++;
-        POOLED_NODE_STACK_AT(POOLED_NODE_TOP) = value;
+    if (FREE_SPILL_TEMP_TOP < 99) {
+        FREE_SPILL_TEMP_TOP++;
+        FREE_SPILL_TEMPS_AT(FREE_SPILL_TEMP_TOP) = value;
     }
 }
 
@@ -319,9 +319,9 @@ void SPILL_EVAL_STACK_TO_TEMPS(u16 value)
         RHIST_B(node, RHIST_IS_WORD) = 0;
         RHIST_B(node, RHIST_REGISTER) = 0;
         RHIST_W(node, RHIST_VALUE_OP) = EVAL_STACK_VALUES_AT(level * 2);
-        u16 temp = ACQUIRE_POOLED_NODE();
+        u16 temp = ACQUIRE_SPILL_TEMP();
         RHIST_W(node, RHIST_PARTNER) = temp;
-        EVAL_STACK_TEMP_NODES_AT(level * 2) = RHIST_W(node, RHIST_PARTNER);
+        EVAL_STACK_TEMPS_AT(level * 2) = RHIST_W(node, RHIST_PARTNER);
     }
     EVAL_STACK_SPILLED = EVAL_STACK_TOP;
 }
@@ -359,8 +359,8 @@ void RELOAD_SPILLED_EVAL_ENTRY(u16 first, u16 second)
     RHIST_B(node, RHIST_IS_WORD) = 0;
     RHIST_B(node, RHIST_REGISTER) = EVAL_STACK_SPILLED < EVAL_STACK_TOP;
     RHIST_W(node, RHIST_VALUE_OP) = first;
-    RHIST_W(node, RHIST_PARTNER) = EVAL_STACK_TEMP_NODES_AT(EVAL_STACK_SPILLED * 2);
-    RELEASE_POOLED_NODE(RHIST_W(node, RHIST_PARTNER));
+    RHIST_W(node, RHIST_PARTNER) = EVAL_STACK_TEMPS_AT(EVAL_STACK_SPILLED * 2);
+    RELEASE_SPILL_TEMP(RHIST_W(node, RHIST_PARTNER));
     EVAL_STACK_SPILLED--;
 }
 
@@ -423,11 +423,11 @@ i16 REMAP_JUMP_KIND(u16 index)
     return JUMP_KIND_REMAP_TABLE_AT(index);
 }
 
-/* one FLDZ (8Ah) per bit of SAVED_REG_MASK, probably reserving 8087 stack slots at
+/* one FLDZ (8Ah) per bit of FPU_SLOT_MASK, probably reserving 8087 stack slots at
    function entry */
-void EMIT_SAVED_REG_PUSHES(void)
+void EMIT_FPU_SLOT_FILLS(void)
 {
-    for (u16 state = SAVED_REG_MASK; state != 0; state >>= 1)
+    for (u16 state = FPU_SLOT_MASK; state != 0; state >>= 1)
         if (state & 1)
             EMIT_INSN_NO_OPERANDS(0x8A);
 }
@@ -436,10 +436,10 @@ void EMIT_SAVED_REG_PUSHES(void)
    says the function returns a floating value the first is 6Ch with the slot count
    (probably FSTP ST(count)), which moves the result into the deepest slot so it stays on
    top when the rest are dropped */
-void EMIT_SAVED_REG_POPS(u16 mode)
+void EMIT_FPU_SLOT_DROPS(u16 mode)
 {
     i16 count = 0;
-    for (u16 bits = SAVED_REG_MASK; bits != 0; bits >>= 1)
+    for (u16 bits = FPU_SLOT_MASK; bits != 0; bits >>= 1)
         count += bits & 1;
     if (mode != 0 && count > 0) {
         EMIT_INSN_REG(0x6C, (u8)count);

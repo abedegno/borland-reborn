@@ -44,7 +44,7 @@ static void near pascal COLLECT_REGISTER_HINTS(unsigned int node);
 static void near pascal ALLOCATE_BLOCK_REGISTERS(unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far cdecl REPORT_FATAL(unsigned int);
-extern unsigned int far pascal ALL_REGISTERS_MASK(void);
+extern unsigned int far pascal ALLOCATABLE_REGISTERS_MASK(void);
 extern unsigned int far pascal BLOCK_FREE_REGISTERS(unsigned int);
 
 /* ALLOCATE_REGISTERS: allocates registers for the current function: empties the history
@@ -72,7 +72,7 @@ void far pascal ALLOCATE_REGISTERS(unsigned int unused)
     }
     LIVE_VALUE_SPILL_END = 0;
     LIVE_VALUE_END = 0;
-    BLOCK_FREE_REGISTER_MASK = ALLOCATABLE_REGISTER_MASK = ALL_REGISTERS_MASK();
+    BLOCK_FREE_REGISTER_MASK = ALLOCATABLE_REGISTER_MASK = ALLOCATABLE_REGISTERS_MASK();
     node = CODE_BLOCK_LIST_HEAD;
     while (node) {
         CNODE_W(node, CNODE_HISTORY) = HISTORY_END_OFFSET;
@@ -131,7 +131,7 @@ extern int far pascal IS_MARKED_MEM_OPERAND(unsigned int,unsigned int);
 
 /* COLLECT_REGISTER_HINTS: walks block 'node''s ops backwards and passes register class
    wishes down to the operand ops (NARROW_REGISTER_HINT): from the operand classes in the
-   table (REFINE_KIND_10_OPERAND for ops with a folded operand), from OP_SEQUENCE and
+   table (REFINE_ADDRESS_CLASS for ops with a folded operand), from OP_SEQUENCE and
    OP_SELECT to their values, and, for ops that leave their result in their left
    operand's register (OPF_RESULT_IN_LEFT), the op's own wanted class to its left operand,
    unless the right operand needs that register or the class does not fit. */
@@ -235,7 +235,7 @@ static void near pascal RESOLVE_PENDING_NEXT_BLOCK(register unsigned int node);
 static void near pascal CLAIM_REGISTERS(register unsigned int mask);
 static void near pascal ADD_LIVE_VALUE(unsigned int value, unsigned char reg);
 static void near pascal COUNT_REGISTER_USES(unsigned int node);
-extern int far pascal IS_OP_97_98_OR_LONG_PAIR(unsigned int);
+extern int far pascal IS_COPY_OR_LONG_MEM_PAIR(unsigned int);
 extern int far pascal IS_LONG_MEM_PAIR(unsigned int);
 extern unsigned char far pascal REGISTER_HINT_CODE(unsigned char,unsigned int);
 extern void far pascal POP_EVAL_STACK_OPERANDS(unsigned int,unsigned int);
@@ -267,7 +267,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(unsigned int node)
         description=CODE_OP_INFO_TABLE-3+COP_B(cursor,COP_OPCODE)*19;
         /* Register copies and long-pair reads use their operands' values one more time, so the
            live values they read get an extra expected use. */
-        if(IS_OP_97_98_OR_LONG_PAIR(cursor)) {
+        if(IS_COPY_OR_LONG_MEM_PAIR(cursor)) {
             COUNT_REGISTER_USES(OPND_W(cursor,OPND_LEFT));
             COUNT_REGISTER_USES(OPND_W(cursor,OPND_RIGHT));
         }

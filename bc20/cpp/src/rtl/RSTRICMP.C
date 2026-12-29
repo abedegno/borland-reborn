@@ -1,8 +1,8 @@
 /* target: RSTRICMP */
 /* opts: -mm -G -O -Z -p */
 /* The same file as bcc's src/rtl/RSTRICMP.C. */
-/* Role: run-time library. Entry points: STRING_COMPARE. */
-/* Overview: STRING_COMPARE is the C library's stricmp: compares two far
+/* Role: run-time library. Entry points: STRING_COMPARE_NOCASE. */
+/* Overview: STRING_COMPARE_NOCASE is the C library's stricmp: compares two far
    strings ignoring case and returns -1, 0 or 1.  The characters are
    compared after TOLOWER, as signed chars.  When a ends, the sign of the
    character in b decides: a following character (positive char) means a
@@ -12,14 +12,14 @@
    names).  BCC.EXE's inline assembler parser, another caller there, is
    not in CPP.EXE. */
 /* Borland run-time library stricmp with pascal
-   calling (STRING_COMPARE = stricmp), comparing through TOLOWER (module
+   calling (STRING_COMPARE_NOCASE = stricmp), comparing through TOLOWER (module
    TOLOWER).  Returns -1, 0 or 1.
    Built with BC 2.0, not Turbo C 2.01: its two `dec sp` are BC's 2-byte
    frame.  The gotos jump into the if blocks so that both comparisons share
    the original's return blocks. */
 extern unsigned int far pascal TOLOWER(int);
 /* stricmp: compares a and b ignoring case; returns -1, 0 or 1. */
-int far pascal STRING_COMPARE(char far *a,char far *b)
+int far pascal STRING_COMPARE_NOCASE(char far *a,char far *b)
 {
     char lower_b;
     char lower_a;

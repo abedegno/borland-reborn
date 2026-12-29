@@ -2,21 +2,21 @@
    command line into work, used by RMAIN13C after all options are read.
    - EXPAND_RESPONSE_FILES (start-up) replaces each @file argument by the words in that file
      (blank-separated; a ';' starts a comment to the end of the line).  The file is read
-     whole into one MALLOC block, words are cut out in place (BCC_READ_FILE counts them)
+     whole into one MALLOC block, words are cut out in place (READ_RESPONSE_FILE counts them)
      and a new argv vector is built.
    - PROCESS_FILE_ARGUMENT is called for each file argument.  It adds the default source
-     extension when the name has none, expands wildcards (EXPAND_WILDCARDS) and calls EMIT_OBJECT_NAME
+     extension when the name has none, expands wildcards (EXPAND_WILDCARDS) and calls COMPILE_FILE_ARGUMENT
      for every matching file, which prints "name:" and compiles the file (.c/.cpp) or
-     assembles it (.asm, PATH_PROCESS); .obj files are only noted.  The first file also
+     assembles it (.asm, RUN_ASSEMBLER); .obj files are only noted.  The first file also
      gives the name of the .exe (LINK_OUTPUT_NAME) unless one is already set.
-   - PATH_PROCESS builds a TASM command line from the memory model, calling convention,
+   - RUN_ASSEMBLER builds a TASM command line from the memory model, calling convention,
      float and debug options and every -T argument (ARGUMENT_LIST), and runs TASM.
    - RUN_LINKER writes the TLINK response file TURBOC.$LN through the buffered output file:
      start-up object, object files with /o and /v switches where -Yo or -v change between
      files, the .exe name, the linker switches collected from -l options, then the
      libraries, and runs "tlink @turboc.$ln".
    Errors here set COMPILE_FAILED, which makes RUN_LINKER skip the link and BCC exit with
-   status 1.  The wildcard walk takes a near function pointer to its callback (EMIT_OBJECT_NAME,
+   status 1.  The wildcard walk takes a near function pointer to its callback (COMPILE_FILE_ARGUMENT,
    FILE_APPEND_CALLBACK, EMIT_LIBRARY_NAME: their offsets in this module). */
 #include "port.h"
 #include "data.h"
@@ -67,13 +67,13 @@
    plus bit 1, probably remembering that a C++ file was compiled.  Always returns 1, so the
    wildcard walk goes on.  The name parts sit in BCC's frame (12h bytes): extension at
    bp-6, base at bp-10h */
-i16 EMIT_OBJECT_NAME(farptr path)
+i16 COMPILE_FILE_ARGUMENT(farptr path)
 {
     u16 mark = scratch_mark();
     farptr v = scratch_alloc(0x12);
     farptr extension = fp_add(v, 0x0C), base = fp_add(v, 2);
     FNSPLIT(path, 0, 0, base, extension);
-    if (!STRING_COMPARE(extension, STR_OBJ_2_P)) {
+    if (!STRING_COMPARE_NOCASE(extension, STR_OBJ_2_P)) {
         STRIP_EXTENSION(path);
         if (!LINK_OUTPUT_NAME) {
             farptr copy = MALLOC(STRING_LENGTH(path) + 1);
@@ -83,11 +83,11 @@ i16 EMIT_OBJECT_NAME(farptr path)
     } else {
         WRITE_STDOUT_STRING(path);
         WRITE_STDOUT_STRING(STR_COLON_CRLF_P);
-        if (!STRING_COMPARE(extension, STR_ASM_EXT_P))
-            PATH_PROCESS(path, 0, 1);
+        if (!STRING_COMPARE_NOCASE(extension, STR_ASM_EXT_P))
+            RUN_ASSEMBLER(path, 0, 1);
         else {
             u8 saved = OPTION_FLAGS;
-            if (!STRING_COMPARE(extension, STR_CPP_EXT_P)) {
+            if (!STRING_COMPARE_NOCASE(extension, STR_CPP_EXT_P)) {
                 OPTION_FLAGS |= 1;
                 saved |= 2;
             }
@@ -119,7 +119,7 @@ farptr ADD_DEFAULT_EXTENSION(farptr first, farptr second)
 }
 
 /* replaces the extension of first by second: strips it (in place), then adds second */
-farptr BCC_STRING_CONCAT_NEAR(farptr first, farptr second)
+farptr REPLACE_EXTENSION(farptr first, farptr second)
 {
     STRIP_EXTENSION(first);
     return ADD_DEFAULT_EXTENSION(first, second);
@@ -156,7 +156,7 @@ void PROCESS_FILE_ARGUMENT(farptr path)
    the command through near pointers into its stack, which is in DGROUP, so the port keeps
    this frame (E6h bytes: original at bp-E6h, arguments at bp-94h, name at bp-10h) in the
    near scratch area */
-void PATH_PROCESS(farptr path, u16 remove_original, u16 mode)
+void RUN_ASSEMBLER(farptr path, u16 remove_original, u16 mode)
 {
     u16 mark = near_scratch_mark();
     farptr v = near_scratch_alloc(0xE6);
@@ -262,7 +262,7 @@ i16 FILE_APPEND_CALLBACK(farptr path)
     farptr v = scratch_alloc(0x10);
     farptr extension = fp_add(v, 0x0A), name = v;
     FNSPLIT(path, 0, 0, name, extension);
-    if (STRING_COMPARE(extension, STR_OBJ_2_P) == 0) {
+    if (STRING_COMPARE_NOCASE(extension, STR_OBJ_2_P) == 0) {
         STRIP_EXTENSION(path);
         PUT_STRING(STR_PLUS_CRLF_P);
         PUT_PATH(path);
@@ -279,7 +279,7 @@ i16 FILE_APPEND_CALLBACK(farptr path)
 
 /* adds one file argument to the object list of the response file.  A .lib argument only
    sets LINK_LIBRARY_ARG_SEEN; libraries are written later */
-void BCC_STRING_FILE_APPEND(farptr path)
+void ADD_LINK_OBJECTS(farptr path)
 {
     if (HAS_LIB_EXTENSION(path))
         LINK_LIBRARY_ARG_SEEN = 1;
@@ -386,7 +386,7 @@ void RUN_LINKER(i16 count, farptr arguments)
                     PUT_STRING(debug_emitted != 0 ? STR_V_P : STR_V_2_P);
                 }
             }
-            BCC_STRING_FILE_APPEND(D(arguments));
+            ADD_LINK_OBJECTS(D(arguments));
         } else
             LINK_LIBRARY_ARG_SEEN = 1;
     }
@@ -482,7 +482,7 @@ void RUN_LINKER(i16 count, farptr arguments)
     /* Windows: the module definition file <exe>.def if it exists (FILE_TIME is 0 when it
        does not) */
     if (OPTION_WINDOWS_MODE != 0) {
-        STRING_COPY(TOKEN_TEXT_BUFFER_P, BCC_STRING_CONCAT_NEAR(LINK_OUTPUT_NAME, STR_DEF_P));
+        STRING_COPY(TOKEN_TEXT_BUFFER_P, REPLACE_EXTENSION(LINK_OUTPUT_NAME, STR_DEF_P));
         SLASH_FIX(TOKEN_TEXT_BUFFER_P);
         if (FILE_TIME(TOKEN_TEXT_BUFFER_P) != 0) {
             PUT_STRING(fp_add(STR_COLON_CRLF_P, 1));
@@ -496,14 +496,14 @@ void RUN_LINKER(i16 count, farptr arguments)
         COMPILE_FAILED = 1;
 }
 
-/* 1 when path has the extension ".lib" (SPECIAL_NAME), else 0; the extension sits at bp-6
+/* 1 when path has the extension ".lib" (STR_LIB_EXT), else 0; the extension sits at bp-6
    in BCC's frame (8 bytes) */
 i16 HAS_LIB_EXTENSION(farptr path)
 {
     u16 mark = scratch_mark();
     farptr component = fp_add(scratch_alloc(8), 2);
     i16 result = FNSPLIT(path, 0, 0, 0, component);
-    i16 found = (result & 2) && STRING_COMPARE(component, SPECIAL_NAME_P) == 0;
+    i16 found = (result & 2) && STRING_COMPARE_NOCASE(component, STR_LIB_EXT_P) == 0;
     scratch_release(mark);
     return found;
 }
@@ -542,7 +542,7 @@ done:
 void STRIP_EXTENSION(farptr path)
 {
     if (FNSPLIT(path, 0, 0, 0, 0) & 2)
-        B(STRING_FIND_CHAR(path, '.')) = 0;
+        B(STRING_FIND_LAST_CHAR(path, '.')) = 0;
 }
 
 /* reports message number error (limits set to 0 so it always shows) and exits with 1 */
@@ -556,7 +556,7 @@ void FATAL_EXIT(i16 error)
 
 /* counts calls; every 200th call makes a DOS "check input status" call (int 21h, AH=0Bh),
    which lets DOS see Ctrl-C/Ctrl-Break during long work */
-void NESTING_CHECK(void)
+void CHECK_CTRL_BREAK(void)
 {
     BREAK_POLL_COUNTER++;
     if (BREAK_POLL_COUNTER > 200) {
@@ -595,7 +595,7 @@ done:
    a new LineBuffer node (far next, far text) at out and returns the number of words in it.
    Words are cut in place: the blank after each word is overwritten with 0.  Lines starting
    with ';' are comments */
-u16 BCC_READ_FILE(u16 handle, farptr out)
+u16 READ_RESPONSE_FILE(u16 handle, farptr out)
 {
     farptr node = MALLOC(8);
     D(out) = node;
@@ -637,7 +637,7 @@ u16 BCC_READ_FILE(u16 handle, farptr out)
    arguments (far pointers to the caller's argc and argv) to the new vector.  Does nothing
    when no argument starts with '@'.  A missing response file is fatal.  The first loop
    reads all files and counts the words; the second builds the new vector, taking pointers
-   into the file texts.  The node BCC_READ_FILE fills sits at bp-1Eh in BCC's frame */
+   into the file texts.  The node READ_RESPONSE_FILE fills sits at bp-1Eh in BCC's frame */
 void EXPAND_RESPONSE_FILES(farptr count, farptr arguments)
 {
     i16 original_count = SW(count);
@@ -665,7 +665,7 @@ void EXPAND_RESPONSE_FILES(farptr count, farptr arguments)
             SHUTDOWN_HEAP_BANKS();
             EXIT(1);
         }
-        total += BCC_READ_FILE(handle, node_p);
+        total += READ_RESPONSE_FILE(handle, node_p);
         RTL_CLOSE(handle);
         if (last != 0)
             D(last) = D(node_p);

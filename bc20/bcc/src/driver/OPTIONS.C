@@ -64,7 +64,7 @@ extern char OPTION_BLOCK[];
 extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
 extern unsigned char  COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
 extern unsigned char  ERROR_JUMP_BUFFER[];
-extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
+extern unsigned int SESSION_OWNER_TAG; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
 extern int  SESSION_PHASE;
 extern void (far pascal *FINISH_COMPILATION_HOOK)(int);
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
@@ -76,7 +76,7 @@ extern unsigned int far pascal POP_INPUT_CONTEXT(unsigned int);
 extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
 extern void far pascal BEGIN_SESSION(char far *);
 extern void far pascal COMPILE_C_SOURCE(char far *);
-extern void far pascal PATH_PROCESS(char far *,unsigned int,unsigned int);
+extern void far pascal RUN_ASSEMBLER(char far *,unsigned int,unsigned int);
 extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long);
 extern unsigned long far pascal GET_MEMORY_LIMIT(void);
 extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
@@ -100,7 +100,7 @@ extern char far *TASM_OBJECT_NAME;
 extern void far pascal BUILD_TASM_OPTIONS(char near *);         /* DRVLINK.C */
 
 /* SET_TASM_NAMES: only in the IDE: leaves the names and options for TASM, which the IDE
-   runs after the compiler has returned. BCC.EXE's PATH_PROCESS (DRVLINK.C) builds one
+   runs after the compiler has returned. BCC.EXE's RUN_ASSEMBLER (DRVLINK.C) builds one
    command line of them and runs TASM itself. Shortens path to the bare name when there
    is no object name. */
 static void near pascal SET_TASM_NAMES(char far *path)
@@ -135,12 +135,12 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     int result;
     int is_cpp;
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
-    if((OPTION_FLAGS&1) || STRING_COMPARE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+    if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
         is_cpp=1;
     else
         is_cpp=0;
     COMPILER_USE=1;
-    INIT_OPTION=ALLOCATE_OWNER_TAG();
+    SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
     ARGUMENT_LIST=0;
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
@@ -234,10 +234,10 @@ int far pascal COMPILE_ONE_FILE(char far *name)
    errors or the compile was abandoned by a long jump with code 2, 3 when abandoned with
    code 4. is_cpp is 1 when the file is compiled as C++ (-P given, OPTION_FLAGS bit 0,
    or the extension is .cpp), and then the C++ front end runs (BEGIN_SESSION), else the
-   C front end (COMPILE_C_SOURCE). INIT_OPTION gets a new heap owner tag for everything
+   C front end (COMPILE_C_SOURCE). SESSION_OWNER_TAG gets a new heap owner tag for everything
    the compile allocates; saved_owner_tag keeps the previous default tag so it can be
    restored at the end. ASM_OUTPUT_PATH (in the string pool) is
-   the output name without extension; when assembly was written PATH_PROCESS(path,1,0)
+   the output name without extension; when assembly was written RUN_ASSEMBLER(path,1,0)
    runs TASM on it and deletes the .asm file. */
 int far pascal COMPILE_ONE_FILE(char far *name)
 {
@@ -247,12 +247,12 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     register int is_cpp;
 
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
-    if((OPTION_FLAGS&1) || STRING_COMPARE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+    if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
         is_cpp=1;
     else
         is_cpp=0;
     SAVE_MALLOC_POOL_MARK();
-    INIT_OPTION=ALLOCATE_OWNER_TAG();
+    SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
     saved_owner_tag=GET_DEFAULT_OWNER_TAG();
@@ -291,7 +291,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
                 result=2;
             else {
                 result=0;
-                PATH_PROCESS(path,1,0);
+                RUN_ASSEMBLER(path,1,0);
             }
         }
     }
@@ -329,7 +329,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
         else {
             result=0;
             if(OPTION_COMPILE_VIA_ASM!=0)
-                PATH_PROCESS(path,1,0);
+                RUN_ASSEMBLER(path,1,0);
         }
     }
     SESSION_PHASE=0;
@@ -621,10 +621,10 @@ static int near pascal HANDLE_WARNING_OPTION(Option near *option,char far *argum
 }
 
 
-/* RESTORE_OPTION_DEFAULT: same as the "." case of HANDLE_FLAG_OPTION: keeps the current
+/* KEEP_OPTION_VALUE: same as the "." case of HANDLE_FLAG_OPTION: keeps the current
    value of the option byte past the end of the compile. Refused outside a compile.
    The name says the opposite of what it does: nothing is restored here. */
-static int near pascal RESTORE_OPTION_DEFAULT(Option near *option,char far *argument)
+static int near pascal KEEP_OPTION_VALUE(Option near *option,char far *argument)
 {
     int offset;
 
@@ -708,7 +708,7 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
 
 
 /* ADD_NAME_LIST_OPTION: appends the text to ARGUMENT_LIST, the list of extra TASM
-   arguments that PATH_PROCESS (DRVLINK.C) adds; the text "-" alone empties the list. A
+   arguments that RUN_ASSEMBLER (DRVLINK.C) adds; the text "-" alone empties the list. A
    node is a far link (4 bytes) and the text, hence MALLOC(length+5). */
 static int near pascal ADD_NAME_LIST_OPTION(Option near *option,char far *argument)
 {
@@ -772,14 +772,14 @@ extern char LINKER_SWITCH_FLAGS[];
 #define isalpha(c) (_CTYPE[(c)+1]&12)
 #define islower(c) (_CTYPE[(c)+1]&8)
 #define LINKER_SWITCH_COUNT 62  /* a..z, A..Z, 0..9 */
-/* BCC_SET_OPTION_LIBRARY: -l: linker switches for RUN_LINKER (not libraries, whatever the name says). "-l-" clears them all.
+/* SET_LINKER_SWITCHES_OPTION: -l: linker switches for RUN_LINKER (not libraries, whatever the name says). "-l-" clears them all.
    Otherwise each character (optionally preceded by '-' to turn it off) sets a flag:
    LINKER_SWITCH_FLAGS holds 62 bytes, a..z at 0..25, A..Z at 26..51 and 0..9 at 52..61
    (the LINK_UPPER_FLAGS and LINK_DIGIT_FLAGS arrays are the upper parts of the same
    block). "y?" and "T?" set the /y? and /T? flags (LINKER_Y_SWITCH_FLAGS and
    LINKER_T_SWITCH_FLAGS, indexed by the lower-case letter; their 'a'.. parts are
    LINK_Y_FLAGS and LINK_T_FLAGS). Setting /m or /s (map file) clears /x (no map). */
-static int near pascal BCC_SET_OPTION_LIBRARY(Option near *option, char far *argument)
+static int near pascal SET_LINKER_SWITCHES_OPTION(Option near *option, char far *argument)
 {
     int value;
     register int index;
@@ -997,7 +997,7 @@ void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value)
     char far *other;
 
     for (node = DEFINE_LIST_HEAD; node != 0; node = node->next) {
-        if (COMPARE_NAME(name, node->name) == 0) {
+        if (STRING_COMPARE(name, node->name) == 0) {
             text = node->name;
             text += STRING_LENGTH(text) + 1;
             other = value;
@@ -1036,7 +1036,7 @@ void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
 
     previous = 0;
     for (node = DEFINE_LIST_HEAD; node != 0; node = node->next) {
-        if (COMPARE_NAME(name, node->name) == 0) {
+        if (STRING_COMPARE(name, node->name) == 0) {
             if (previous != 0)
                 previous->next = node->next;
             else

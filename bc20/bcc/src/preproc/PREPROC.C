@@ -91,7 +91,7 @@ void far pascal DIRECTIVE_START(unsigned int process)
     *text=0;
     value=SCAN_NEXT(value);
     for(entry=DIRECTIVE_TABLE;entry<DIRECTIVE_TABLE+12;entry++) {
-        if(COMPARE_NAME(entry->name,TOKEN_TEXT_BUFFER)==0) {
+        if(STRING_COMPARE(entry->name,TOKEN_TEXT_BUFFER)==0) {
             if(process) {
                 MARK_LOGICAL_LINE();
                 entry->function(value);
@@ -419,7 +419,7 @@ static void near pascal PARSE_PRAGMA(register int value)
         value=SCAN_NEXT(SCAN_TOKEN(value));
         entry=PRAGMA_TABLE;
         while(entry->name!=0) {
-            if(COMPARE_NAME(NAME_BUFFER,entry->name)==0) {
+            if(STRING_COMPARE(NAME_BUFFER,entry->name)==0) {
                 value=entry->function(value);
                 break;
             }
@@ -608,7 +608,7 @@ static void near pascal BCC_PARSE_MACRO(int input)
         }
         value=SCAN_TOKEN(value);
         for(parameter=start;parameter<POOL_A_UNIT;parameter+=STRING_LENGTH(MK_FP(POOL_A,parameter))+1) {
-            if(COMPARE_NAME(MK_FP(POOL_A,parameter),NAME_BUFFER)==0) {
+            if(STRING_COMPARE(MK_FP(POOL_A,parameter),NAME_BUFFER)==0) {
                 REPORT_ERROR(MSG_MULTIPLE_DECLARATION,(char far *)NAME_BUFFER);
                 break;
             }
@@ -860,7 +860,7 @@ static void near pascal BCC_PARSE_LINE(int input)
         }
         ++text;
         *end=0;
-        if(STRING_COMPARE(MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME),text)!=0) {
+        if(STRING_COMPARE_NOCASE(MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME),text)!=0) {
             CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG,STRING_LENGTH(text)+1);
             STRING_COPY(MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME),text);
         }

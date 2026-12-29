@@ -13,7 +13,7 @@
    code, data and BSS segments; then it passes every source file name seen so far
    (SOURCE_FILE_LIST in the string pool) to EMIT_DEPENDENCY_HOOK.  CPP_END_COMPILE records the
    free-memory low-water mark, shuts the back end down and frees everything allocated under
-   the session's owner tag (INIT_OPTION).  A pool descriptor is segment, growth step
+   the session's owner tag (SESSION_OWNER_TAG).  A pool descriptor is segment, growth step
    ("capacity"), unit ("used") and an extra word. */
 #include "port.h"
 #include "data.h"
@@ -28,7 +28,7 @@
 #define OPTION_FLAGS B(OPTION_FLAGS_P)
 #define OPTION_WINDOWS_MODE B(OPTION_WINDOWS_MODE_P)
 #define PRAGMA_CODESEG_SEEN B(PRAGMA_CODESEG_SEEN_P)
-#define INIT_OPTION W(INIT_OPTION_P)
+#define SESSION_OWNER_TAG W(SESSION_OWNER_TAG_P)
 #define SESSION_PHASE W(SESSION_PHASE_P)
 #define CODE_SEGMENT_ID W(CODE_SEGMENT_ID_P)
 #define STRING_POOL_SEG W(STRING_POOL_SEG_P)
@@ -60,8 +60,8 @@ void CPP_END_COMPILE(u16 status)
         MIN_FREE_HEAP = left;
     if (SESSION_PHASE == 2)
         SHUT_DOWN_BACKEND(status);
-    FREE_TAG_NODES((u8)INIT_OPTION);
-    FREE_OWNER_TAG((u8)INIT_OPTION);
+    FREE_TAG_NODES((u8)SESSION_OWNER_TAG);
+    FREE_OWNER_TAG((u8)SESSION_OWNER_TAG);
     RESTORE_MALLOC_POOL_MARK();
 }
 
@@ -129,7 +129,7 @@ static void init_bank(farptr bank, u16 amount)
 }
 
 /* fresh front-end state for a compile: clears the 1024-entry name hash table, makes
-   INIT_OPTION the heap's default owner tag, sets up eight pools, resets the error counts,
+   SESSION_OWNER_TAG the heap's default owner tag, sets up eight pools, resets the error counts,
    warnings and back-end state, and clears TOKEN_TEXT_BUFFER together with the 1083h bytes
    of globals that follow it.  Bank 0 of TEXT_BANKS is set with CURRENT_BANK_INDEX set to 0.
    Then the keywords enter the name table, group by group: LANGUAGE_MODE (0 Borland, 1 ANSI,
@@ -140,7 +140,7 @@ static void init_bank(farptr bank, u16 amount)
 void INIT_POOLS_AND_KEYWORDS(void)
 {
     RTL_MEMSET(NAME_HASH_TABLE_P, 0, 2048);
-    SET_DEFAULT_OWNER_TAG((u8)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((u8)SESSION_OWNER_TAG);
     init_bank(SCOPE_POOL_SEG_P, 2);
     init_bank(NAME_POOL_SEG_P, 2);
     init_bank(HASH_CHAIN_LINK_SEG_P, 2);

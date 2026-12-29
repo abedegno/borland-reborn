@@ -43,7 +43,7 @@ extern void far pascal SET_PROJECT_SEGMENT(unsigned int far *,unsigned int,int,l
 #define SEGDEF_RECORD_SIZE 29
 extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int);
 extern void far pascal STOP_COMPILING(int);   /* Ctrl-Break: the IDE's takes an argument */
-#define LINE_HOOK() STOP_COMPILING(0)
+#define ABORT_AFTER_BREAK() STOP_COMPILING(0)
 /* a file's compile, as the IDE starts it */
 extern void far pascal SHOW_FILE_IN_MESSAGES(char far *);   /* 12EC:1125, message window: its name, with the full path */
 extern void far pascal APPLY_OPTION_TEXT(char far *);       /* 14C1:04AD: options as #pragma option takes them */

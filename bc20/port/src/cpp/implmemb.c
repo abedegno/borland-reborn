@@ -200,9 +200,9 @@ void CREATE_VTABLE_SYMBOL(void)
     SYM_B(symbol, SYM_FLAGS) |= 0x10;
     if (OPTION_FLAG || (TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_CLASS_FLAGS) & 0x100))
         SYM_B(symbol, SYM_FLAGS) |= 0x80;
-    if (CPU_IS_286)
+    if (VTABLES_PUBLIC)
         SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | 8;
-    else if (CPU_LEVEL_1_FLAG)
+    else if (VTABLES_EXTERNAL)
         SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | 0x10;
     u16 member = DECLARE_MEMBER(0, 2);
     MEMBER_W(member, MEMB_VALUE) = symbol;

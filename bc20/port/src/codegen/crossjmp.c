@@ -205,7 +205,7 @@ void CROSS_JUMP_PASS(void)
 {
     do {
         if (CTRL_BREAK_SEEN != 0)
-            LINE_HOOK();
+            ABORT_AFTER_BREAK();
         CROSS_JUMP_CHANGED = 0;
         for (u16 node = CODE_BLOCK_LIST_HEAD; node != 0; node = CNODE_W(node, CNODE_NEXT))
             CNODE_W(node, CNODE_PRED_LIST) = 0;

@@ -35,7 +35,7 @@
 #define OPTION_WINDOWS_MODE SB(OPTION_WINDOWS_MODE_P)
 #define MEMORY_LIMIT_GIVEN SB(MEMORY_LIMIT_GIVEN_P)
 #define COMPILER_MODE B(COMPILER_MODE_P)
-#define INIT_OPTION W(INIT_OPTION_P)
+#define SESSION_OWNER_TAG W(SESSION_OWNER_TAG_P)
 #define ERROR_COUNT W(ERROR_COUNT_P)
 #define STRING_POOL_SEG W(STRING_POOL_SEG_P)
 #define SESSION_PHASE SW(SESSION_PHASE_P)
@@ -80,19 +80,19 @@ static void copy_option_block(farptr to, farptr from) { memmove(at(to), at(from)
    was abandoned by a long jump with code 2, 3 when abandoned with code 4.  is_cpp is 1 when
    the file is compiled as C++ (-P given, OPTION_FLAGS bit 0, or the extension is .cpp), and
    then the C++ front end runs (BEGIN_SESSION), else the C front end (COMPILE_C_SOURCE).
-   INIT_OPTION gets a new heap owner tag for everything the compile allocates; option_state
+   SESSION_OWNER_TAG gets a new heap owner tag for everything the compile allocates; option_state
    keeps the previous default tag so it can be restored at the end.  ASM_OUTPUT_PATH is the
-   output name without extension; when assembly was written PATH_PROCESS(path,1,0) runs TASM
+   output name without extension; when assembly was written RUN_ASSEMBLER(path,1,0) runs TASM
    on it and deletes the .asm file.  The 80-byte path sits at bp-52h in BCC's frame */
 i16 COMPILE_ONE_FILE(farptr name)
 {
     u16 mark = scratch_mark();
     farptr path = scratch_alloc(0x52);
     FNSPLIT(name, 0, 0, 0, TOKEN_TEXT_BUFFER_P);
-    i16 is_cpp = (OPTION_FLAGS & 1) || STRING_COMPARE(TOKEN_TEXT_BUFFER_P, STR_CPP_P) == 0;
+    i16 is_cpp = (OPTION_FLAGS & 1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER_P, STR_CPP_P) == 0;
     SAVE_MALLOC_POOL_MARK_BODY();
     u8 tag = ALLOCATE_OWNER_TAG();
-    INIT_OPTION = (u16)(i16)(i8)tag;
+    SESSION_OWNER_TAG = (u16)(i16)(i8)tag;
     copy_option_block(SAVED_OPTION_BLOCK_P, OPTION_BLOCK_P);
     HUGE_PTR_AHSHIFT_MODE |= OPTION_WINDOWS_MODE;
     u8 option_state = GET_DEFAULT_OWNER_TAG();
@@ -125,7 +125,7 @@ i16 COMPILE_ONE_FILE(farptr name)
                 result = 2;
             else {
                 result = 0;
-                PATH_PROCESS(path, 1, 0);
+                RUN_ASSEMBLER(path, 1, 0);
             }
         }
     } else {
@@ -156,7 +156,7 @@ i16 COMPILE_ONE_FILE(farptr name)
         else {
             result = 0;
             if (OPTION_COMPILE_VIA_ASM != 0)
-                PATH_PROCESS(path, 1, 0);
+                RUN_ASSEMBLER(path, 1, 0);
         }
     }
     SESSION_PHASE = 0;
@@ -333,7 +333,7 @@ i16 HANDLE_WARNING_OPTION(u16 option, farptr argument)
 
 /* as the "." case of HANDLE_FLAG_OPTION: keeps the current value of the option byte past
    the end of the compile; refused outside a compile */
-i16 RESTORE_OPTION_DEFAULT(u16 option, farptr argument)
+i16 KEEP_OPTION_VALUE(u16 option, farptr argument)
 {
     (void)argument;
     if (SESSION_PHASE == 0)
@@ -402,7 +402,7 @@ i16 SET_INT_NUMBER_OPTION(u16 option, farptr argument)
     return 1;
 }
 
-/* appends the text to ARGUMENT_LIST, the list of extra TASM arguments PATH_PROCESS adds;
+/* appends the text to ARGUMENT_LIST, the list of extra TASM arguments RUN_ASSEMBLER adds;
    the text "-" alone empties the list.  A node is a far link (4 bytes) and the text, hence
    MALLOC(length+5) */
 i16 ADD_NAME_LIST_OPTION(u16 option, farptr argument)
@@ -458,7 +458,7 @@ i16 HANDLE_CPP_EXT_OPTION(u16 option, farptr argument)
    bytes, a..z at 0..25, A..Z at 26..51 and 0..9 at 52..61.  "y?" and "T?" set the /y? and
    /T? flags (LINKER_Y_SWITCH_FLAGS and LINKER_T_SWITCH_FLAGS, indexed by the lower-case
    letter).  Setting /m or /s (map file) clears /x (no map) */
-i16 BCC_SET_OPTION_LIBRARY(u16 option, farptr argument)
+i16 SET_LINKER_SWITCHES_OPTION(u16 option, farptr argument)
 {
     (void)option;
     if (SB(argument) == '-' && SB(fp_add(argument, 1)) == 0) {
@@ -586,7 +586,7 @@ void BCC_ADD_PATHS(farptr argument, farptr list)
 void ADD_COMMAND_LINE_MACRO(farptr name, farptr value)
 {
     for (farptr node = DEFINE_LIST_HEAD; node != 0; node = D(node)) {
-        if (COMPARE_NAME(name, fp_add(node, 4)) != 0)
+        if (STRING_COMPARE(name, fp_add(node, 4)) != 0)
             continue;
         farptr text = fp_add(node, 4);
         text = fp_add(text, STRING_LENGTH(text) + 1);
@@ -621,7 +621,7 @@ void REMOVE_COMMAND_LINE_MACRO(farptr name)
 {
     farptr previous = 0;
     for (farptr node = DEFINE_LIST_HEAD; node != 0; node = D(node)) {
-        if (COMPARE_NAME(name, fp_add(node, 4)) == 0) {
+        if (STRING_COMPARE(name, fp_add(node, 4)) == 0) {
             if (previous != 0)
                 D(previous) = D(node);
             else

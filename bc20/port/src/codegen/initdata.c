@@ -4,7 +4,7 @@
    in the node from EXPR_LEFT on, narrowed to float or double), or the address of a symbol
    (op 32h over a symbol node, possibly under casts, op 35h), which goes out through
    WORD_HOOK (near address) or ALT_HOOK (far address) so the output layer can add a fixup.
-   Anything else is an error.  Bytes go to the data byte pool (EMIT_VALUE) or to BYTE_HOOK.
+   Anything else is an error.  Bytes go to the data byte pool (APPEND_POOL_BYTE) or to BYTE_HOOK.
    The expression pool is reset at the end. */
 #include "port.h"
 #include "data.h"
@@ -17,7 +17,7 @@
 static void emit(u16 direct, u8 value)
 {
     if (direct != 0)
-        EMIT_VALUE((i8)value);
+        APPEND_POOL_BYTE((i8)value);
     else
         CALL_FAR(BYTE_HOOK, A16(value));
 }

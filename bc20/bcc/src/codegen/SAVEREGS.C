@@ -1,7 +1,7 @@
 /* target: ovr158_C109UNIT */
 /* Role: code generation: 8087 support (floating-point operations, compares, stores, the
    8087 register stack) and the saved-register pushes. Entry points: SWAP_OPERAND_OPCODE,
-   GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, FPU_STORE_NODE_6C, PUSH_FLOAT_ARGUMENT,
+   GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, GEN_FPU_STORE, PUSH_FLOAT_ARGUMENT,
    GEN_FLOAT_POSTINC_DEC, EMIT_FLOAT_CONSTANT, RESOLVE_STACK_BALANCE (+12 more). Map of all
    sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y */
@@ -17,13 +17,13 @@
    other operand, so the reload records that the next op must use its operand-swapped
    form (SWAP_OPERAND_OPCODE).
    State: EVAL_STACK_TOP (top index, -1 when empty), EVAL_STACK_SPILLED (entries up to
-   this index are in temporaries), EVAL_STACK_VALUES/EVAL_STACK_TEMP_NODES (the op and the
+   this index are in temporaries), EVAL_STACK_VALUES/EVAL_STACK_TEMPS (the op and the
    temporary of each level; level*2 indexes these interleaved word arrays), EVAL_STACK_MAX;
-   POOLED_NODE_STACK/POOLED_NODE_TOP (free spill temporaries), SCRATCH_TEMP_VARIABLE (one
+   FREE_SPILL_TEMPS/FREE_SPILL_TEMP_TOP (free spill temporaries), SCRATCH_TEMP_VARIABLE (one
    temporary for conversions, FLOAT_TEMP_NODE).
    The file also resolves stack offsets of pushed float arguments (RESOLVE_STACK_BALANCE)
-   and fills and empties one 8087 register for each bit of SAVED_REG_MASK around the
-   function body (called from FRAME.C). No source writes SAVED_REG_MASK, an uninitialised
+   and fills and empties one 8087 register for each bit of FPU_SLOT_MASK around the
+   function body (called from FRAME.C). No source writes FPU_SLOT_MASK, an uninitialised
    variable, so the mask is always 0 and no such code is ever made; with the case of a
    variable that lives in a register in EMIT_FPU_OP_ON_OPERAND and the loads of floating
    register parameters in FRAME.C it reads as support for floating register variables
@@ -117,10 +117,10 @@ void far pascal GEN_FPU_COMPARE(unsigned int left,register unsigned int right)
 }
 
 
-/* FPU_STORE_NODE_6C: builds the store of 8087 value 'source' into 'destination' (FSTP
+/* GEN_FPU_STORE: builds the store of 8087 value 'source' into 'destination' (FSTP
    sized by 'destination', working in place on it) followed by FWAIT; returns the store
    op. */
-unsigned int far pascal FPU_STORE_NODE_6C(unsigned int destination, unsigned int source)
+unsigned int far pascal GEN_FPU_STORE(unsigned int destination, unsigned int source)
 {
     register unsigned int target = destination;
     unsigned int result;
@@ -206,7 +206,7 @@ extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal BYTE_POOL_LENGTH(void);
 extern unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int);
-extern void far pascal EMIT_VALUE(unsigned char);
+extern void far pascal APPEND_POOL_BYTE(unsigned char);
 #define OPERAND ((void far *)MK_FP(EXPR_POOL_SEG,node+10))
 
 /* EMIT_FLOAT_CONSTANT: the op for floating constant 'node' (its long double at node+10).
@@ -245,10 +245,10 @@ unsigned int far pascal EMIT_FLOAT_CONSTANT(unsigned int node)
     }
     offset=BYTE_POOL_LENGTH();
     if (BCC_PACK_FLAG && (offset&1)) {
-        EMIT_VALUE(0);
+        APPEND_POOL_BYTE(0);
         ++offset;
     }
-    for (i=0;i<size;++i) EMIT_VALUE(((unsigned char far *)packed)[i]);
+    for (i=0;i<size;++i) APPEND_POOL_BYTE(((unsigned char far *)packed)[i]);
     offset=MERGE_DUPLICATE_BYTES(offset);
     return NEW_VARIABLE_NODE(LEAF_OPCODE_KIND_OFFSET[kind]+OP_VAR_B,STRING_LITERAL_SYMBOL_HOOK(),offset,0);
 }
@@ -322,40 +322,40 @@ void far pascal RESOLVE_STACK_BALANCE(void)
    depth (called by RELEASE_VARIABLE_TABLE after each function). */
 void far pascal RESET_TEMP_POOL(void)
 {
-    POOLED_NODE_TOP = -1;
+    FREE_SPILL_TEMP_TOP = -1;
     SCRATCH_TEMP_VARIABLE = 0;
     EVAL_STACK_MAX = -1;
 }
 
 
-unsigned int far pascal ACQUIRE_POOLED_NODE(void);
+unsigned int far pascal ACQUIRE_SPILL_TEMP(void);
 
 
 extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int, unsigned char, unsigned char);
 
-/* ACQUIRE_POOLED_NODE: a 10-byte temporary for an 8087 spill: a released one if any, else
+/* ACQUIRE_SPILL_TEMP: a 10-byte temporary for an 8087 spill: a released one if any, else
    a new variable-table entry (long double, kept in memory). Returns the variable. */
-unsigned int far pascal ACQUIRE_POOLED_NODE(void)
+unsigned int far pascal ACQUIRE_SPILL_TEMP(void)
 {
     register unsigned int variable;
-    if (POOLED_NODE_TOP < 0) {
+    if (FREE_SPILL_TEMP_TOP < 0) {
         variable = FIND_OR_ADD_VARIABLE(0, TK_LDOUBLE, 0);
         *((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG, variable + VAR_FLAGS)) |= VARF_IN_MEMORY;
         *((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG, variable + VAR_USE_COUNT)) = 1;
         return variable;
     } else
-        return POOLED_NODE_STACK[POOLED_NODE_TOP--];
+        return FREE_SPILL_TEMPS[FREE_SPILL_TEMP_TOP--];
 }
 
 
-/* RELEASE_POOLED_NODE: gives spill temporary 'variable' back for reuse (at most 100 are
+/* RELEASE_SPILL_TEMP: gives spill temporary 'variable' back for reuse (at most 100 are
    kept; one more is not remembered). */
-void far pascal RELEASE_POOLED_NODE(unsigned int variable)
+void far pascal RELEASE_SPILL_TEMP(unsigned int variable)
 {
-    if (POOLED_NODE_TOP < 99) {
-        POOLED_NODE_TOP++;
-        POOLED_NODE_STACK[POOLED_NODE_TOP] = variable;
+    if (FREE_SPILL_TEMP_TOP < 99) {
+        FREE_SPILL_TEMP_TOP++;
+        FREE_SPILL_TEMPS[FREE_SPILL_TEMP_TOP] = variable;
     }
 }
 
@@ -399,8 +399,8 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned int op_index)
         *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_IS_WORD)) = 0;
         *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_REGISTER)) = 0;
         *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_VALUE_OP)) = EVAL_STACK_VALUES[level * 2];
-        *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)) = ACQUIRE_POOLED_NODE();
-        EVAL_STACK_TEMP_NODES[level * 2] = *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER));
+        *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)) = ACQUIRE_SPILL_TEMP();
+        EVAL_STACK_TEMPS[level * 2] = *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER));
     }
     EVAL_STACK_SPILLED = EVAL_STACK_TOP;
 }
@@ -446,8 +446,8 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned int op, unsigned int o
     *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_IS_WORD)) = 0;
     *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_REGISTER)) = EVAL_STACK_SPILLED < EVAL_STACK_TOP;
     *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_VALUE_OP)) = op;
-    *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)) = EVAL_STACK_TEMP_NODES[EVAL_STACK_SPILLED * 2];
-    RELEASE_POOLED_NODE(*((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)));
+    *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)) = EVAL_STACK_TEMPS[EVAL_STACK_SPILLED * 2];
+    RELEASE_SPILL_TEMP(*((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_PARTNER)));
     EVAL_STACK_SPILLED--;
 }
 
@@ -534,12 +534,12 @@ int far pascal REMAP_JUMP_KIND(register unsigned int kind)
 }
 
 
-/* EMIT_SAVED_REG_PUSHES: emits one FLDZ for each bit set in SAVED_REG_MASK, which fills
+/* EMIT_FPU_SLOT_FILLS: emits one FLDZ for each bit set in FPU_SLOT_MASK, which fills
    that many registers of the 8087 stack at function entry (called from the prologue in
    FRAME.C). */
-void far pascal EMIT_SAVED_REG_PUSHES(void)
+void far pascal EMIT_FPU_SLOT_FILLS(void)
 {
-    unsigned int bits = SAVED_REG_MASK;
+    unsigned int bits = FPU_SLOT_MASK;
 
     while (bits != 0) {
         if (bits & 1)
@@ -551,18 +551,18 @@ void far pascal EMIT_SAVED_REG_PUSHES(void)
 
 extern void far pascal EMIT_INSN_REG(unsigned int insn, unsigned char reg);
 
-/* EMIT_SAVED_REG_POPS: empties those registers again at function exit: one OP_FPOP (FSTP
+/* EMIT_FPU_SLOT_DROPS: empties those registers again at function exit: one OP_FPOP (FSTP
    ST(0)) for each, except that when 'returns_real' is not 0 (the function returns a
    floating value, which is on top of them) the first instruction is FSTP ST(count),
    which moves the result into the deepest of them so that it is on top when the others
    are dropped. */
-void far pascal EMIT_SAVED_REG_POPS(unsigned int returns_real)
+void far pascal EMIT_FPU_SLOT_DROPS(unsigned int returns_real)
 {
     int count;
     register unsigned int bits;
 
     count = 0;
-    bits = SAVED_REG_MASK;
+    bits = FPU_SLOT_MASK;
     while (bits != 0) {
         count = count + (bits & 1);
         bits >>= 1;

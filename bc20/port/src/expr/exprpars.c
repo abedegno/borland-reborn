@@ -313,7 +313,7 @@ u16 STUNARY(u16 name, u16 context)
             count += LOW;
         } while (next_token() == 0x34);
         if (context) {
-            EMIT_VALUE(0);
+            APPEND_POOL_BYTE(0);
             if (OPTION_MERGE_STRINGS)
                 start = MERGE_DUPLICATE_BYTES(start);
         }

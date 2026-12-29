@@ -1745,7 +1745,7 @@ static void near dropSameTexts(char *text)
 
 	for (i = inputCount - 2; i >= 0; i--) {
 		other = formerText(formerTexts, offsetsOfTexts, i);
-		if (!COMPARE_NAME(other, text)) dropFormerText(i);
+		if (!STRING_COMPARE(other, text)) dropFormerText(i);
 	}
 }
 

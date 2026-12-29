@@ -100,7 +100,7 @@ extern signed char OPTION_SOURCE_DEBUG,COMPILER_MODE;
 extern void (far pascal *EMIT_LOAD_DGROUP_HOOK)(unsigned char);
 extern void (far pascal *EMIT_LOCALS_DEBUG_HOOK)(void);
 extern void (far pascal *FRAME_SYMBOL_MARK_HOOK)(unsigned int);
-extern void far pascal EMIT_SAVED_REG_PUSHES(void);
+extern void far pascal EMIT_FPU_SLOT_FILLS(void);
 extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
 
 /* EMIT_WINDOWS_PROLOGUE: prologue of a function compiled for Windows (OPTION_WINDOWS_MODE
@@ -154,7 +154,7 @@ static void near pascal EMIT_WINDOWS_PROLOGUE(void)
         if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE);
         CODEGEN_FUNCTION_FLAGS|=0x100;
     } else EMIT_FRAME_SETUP();
-    EMIT_SAVED_REG_PUSHES();
+    EMIT_FPU_SLOT_FILLS();
     if(FUNCTION_OUTER_SCOPE_BLOCK) {
         ASSIGN_PARAM_OFFSETS();
         if(OPTION_SOURCE_DEBUG && COMPILER_MODE) EMIT_LOCALS_DEBUG_HOOK();
@@ -169,7 +169,7 @@ extern unsigned char (far pascal *GET_TYPE_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern void far pascal EMIT_INSN_STACK_REG(unsigned int,unsigned int,unsigned char);
 extern void far pascal EMIT_INSN_REG_STACK(unsigned int,unsigned char,int);
-extern void far pascal EMIT_SAVED_REG_POPS(unsigned int);
+extern void far pascal EMIT_FPU_SLOT_DROPS(unsigned int);
 #define EXTRA ((CODEGEN_FUNCTION_FLAGS&1) && (OPTION_WINDOWS_MODE==WIN_ALL || OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_SMART || (OPTION_WINDOWS_MODE==WIN_EXPLICIT && (CODEGEN_FUNCTION_FLAGS&0x80)) || (OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT && (CODEGEN_FUNCTION_FLAGS&0x80))))
 
 /* EMIT_WINDOWS_EPILOGUE: the matching epilogue. Save-all functions store the return value
@@ -231,7 +231,7 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(void)
             EMIT_INSN_REG(OP_POP,REG_DS);
             FRAME_LOCALS_SIZE=0;
         }
-        EMIT_SAVED_REG_POPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
+        EMIT_FPU_SLOT_DROPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
         EMIT_FRAME_TEARDOWN();
         if (CODEGEN_FUNCTION_FLAGS&1) EMIT_INSN_REG(OP_DEC_W,REG_BP);
         if ((CODEGEN_CALL_CONV==CC_PASCAL || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
@@ -254,7 +254,7 @@ extern void (far pascal *SCOPE_ENTER_DEBUG_HOOK)(void);
    optimising for size without overlays, else [INC BP for overlays,] PUSH BP, MOV BP,SP,
    SUB SP,locals; then PUSH SI/DI if used (CODEGEN_USED_REG_MASK 0x100/0x200), and PUSH DS
    with a DGROUP load into DS for flag 2 or the huge model. Afterwards: the 8087 slots
-   (EMIT_SAVED_REG_PUSHES), parameter offsets, the locals debug hook when writing assembler
+   (EMIT_FPU_SLOT_FILLS), parameter offsets, the locals debug hook when writing assembler
    with debug information, and the loads of register parameters; FRAME_SYMBOL_MARK_HOOK
    when a frame was made. */
 void far pascal EMIT_PROLOGUE(void)
@@ -331,7 +331,7 @@ void far pascal EMIT_PROLOGUE(void)
             }
         }
     }
-    EMIT_SAVED_REG_PUSHES();
+    EMIT_FPU_SLOT_FILLS();
     if(FUNCTION_OUTER_SCOPE_BLOCK) {
         ASSIGN_PARAM_OFFSETS();
         if(OPTION_SOURCE_DEBUG && COMPILER_MODE) EMIT_LOCALS_DEBUG_HOOK();
@@ -385,7 +385,7 @@ void far pascal EMIT_EPILOGUE(unsigned int file,unsigned int line)
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) LINE_NUMBER_HOOK(file,line);
     if (OPTION_WINDOWS_MODE && CODEGEN_CALL_CONV!=CC_INTERRUPT) EMIT_WINDOWS_EPILOGUE();
     else if (CODEGEN_CALL_CONV==CC_INTERRUPT) {
-        EMIT_SAVED_REG_POPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
+        EMIT_FPU_SLOT_DROPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
         EMIT_FRAME_TEARDOWN();
         EMIT_INSN_REG(OP_POP,REG_DI);
         EMIT_INSN_REG(OP_POP,REG_SI);
@@ -440,7 +440,7 @@ void far pascal EMIT_EPILOGUE(unsigned int file,unsigned int line)
         if ((CODEGEN_FUNCTION_FLAGS&2) || OPTION_MEMORY_MODEL==MM_HUGE) EMIT_INSN_REG(OP_POP,REG_DS);
         if (CODEGEN_USED_REG_MASK&0x200) EMIT_INSN_REG(OP_POP,REG_DI);
         if (CODEGEN_USED_REG_MASK&0x100) EMIT_INSN_REG(OP_POP,REG_SI);
-        EMIT_SAVED_REG_POPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
+        EMIT_FPU_SLOT_DROPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
         EMIT_FRAME_TEARDOWN();
         if ((FRAME_LOCALS_SIZE || (CODEGEN_FUNCTION_FLAGS&0x100)) &&
             ((OPTION_OVERLAY_CODE==1 && (CODEGEN_FUNCTION_FLAGS&0x40)) ||

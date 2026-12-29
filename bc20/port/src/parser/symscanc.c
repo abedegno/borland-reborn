@@ -16,7 +16,7 @@
 #include "calls.h"
 
 #define SESSION_PHASE W(SESSION_PHASE_P)
-#define INIT_OPTION W(INIT_OPTION_P)
+#define SESSION_OWNER_TAG W(SESSION_OWNER_TAG_P)
 #define STRING_POOL_SEG W(STRING_POOL_SEG_P)
 #define NEAR_HELPER_CALLS B(NEAR_HELPER_CALLS_P)
 #define OPTION_WINDOWS_MODE B(OPTION_WINDOWS_MODE_P)
@@ -48,7 +48,7 @@ void COMPILE_C_SOURCE(farptr name)
 /* the end of a C compile; status is the error count.  The lowest free heap seen is kept
    (MIN_FREE_HEAP, for the statistics); on success the back end is opened if need be and
    the end-of-file scan run.  Then the back end is closed if it was started and the memory
-   of the compile's owner tag INIT_OPTION freed */
+   of the compile's owner tag SESSION_OWNER_TAG freed */
 void C_END_COMPILE(u16 status)
 {
     i32 elapsed = (i32)((u32)HEAP_SPACE_BELOW_LIMIT() - (u32)HEAP_RESERVE_BYTES);
@@ -60,8 +60,8 @@ void C_END_COMPILE(u16 status)
     }
     if (SESSION_PHASE == 2)
         SHUT_DOWN_BACKEND(status);
-    FREE_TAG_NODES((u8)INIT_OPTION);
-    FREE_OWNER_TAG((u8)INIT_OPTION);
+    FREE_TAG_NODES((u8)SESSION_OWNER_TAG);
+    FREE_OWNER_TAG((u8)SESSION_OWNER_TAG);
     RESTORE_MALLOC_POOL_MARK();
 }
 
@@ -211,7 +211,7 @@ static void init_pool(farptr bank, u16 size)
 void INIT_COMPILER_TABLES(void)
 {
     RTL_MEMSET(NAME_HASH_TABLE_P, 0, 2048);
-    SET_DEFAULT_OWNER_TAG((u8)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((u8)SESSION_OWNER_TAG);
     init_pool(TYPE_POOL_P, 0x82);
     init_pool(DECLARATOR_NODE_POOL_SEG_P, 2);
     RTL_MEMMOVE(MK_FP(TYPE_POOL, 0), INITIAL_TYPE_POOL_IMAGE_P, 0x82);

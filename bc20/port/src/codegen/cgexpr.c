@@ -679,7 +679,7 @@ i16 COMPARE_OP_TO_JUMP(u16 index, i16 kind)
 void EMIT_STACK_CHECK(void)
 {
     u16 code_segment = FIND_SEGMENT(FUNCTION_CODE_SEGMENT);
-    if (!COMPARE_NAME(MK_FP(W(STRING_POOL_SEG_P), SEGDEF_W(code_segment, SEGDEF_NAME)), STR_TEXT_P))
+    if (!STRING_COMPARE(MK_FP(W(STRING_POOL_SEG_P), SEGDEF_W(code_segment, SEGDEF_NAME)), STR_TEXT_P))
         ASM_OUTPUT_FLAGS |= 8;
     if (SB(OPTION_WINDOWS_MODE_P))
         return;

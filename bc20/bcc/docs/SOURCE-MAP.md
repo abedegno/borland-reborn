@@ -8,14 +8,14 @@ role column comes from each file's header comment, the functions column from its
 |---|---|---|---|
 | codegen/BITFIELD.C | ovr177_C215UNIT | bitfield load, store and increment | GENERATE_BITFIELD_LOAD, GENERATE_BITFIELD_STORE, GENERATE_BITFIELD_OP_ASSIGN, GENERATE_BITFIELD_INC_DEC, NEW_SHIFT_NODE |
 | codegen/BLKLAYOT.C | ovr153_C114UNIT | block layout, jump shortening, assembly or object byte output | BEGIN_CODE_STREAM, NEW_CODE_FRAGMENT, CLOSE_CODE_FRAGMENT, START_NEXT_FRAGMENT, ADD_FIXUP ... |
-| codegen/BYTEPOOL.C | ovr149_C221UNIT | code generation: the data byte pool: appends bytes and merges a byte string with an earlier identical copy (probably string literals) | BYTE_POOL_LENGTH, EMIT_VALUE, MERGE_DUPLICATE_BYTES |
+| codegen/BYTEPOOL.C | ovr149_C221UNIT | code generation: the data byte pool: appends bytes and merges a byte string with an earlier identical copy (probably string literals) | BYTE_POOL_LENGTH, APPEND_POOL_BYTE, MERGE_DUPLICATE_BYTES |
 | codegen/CGCALL.C | ovr178_C208UNIT | calls and argument passing | GENERATE_CALL, SPLIT_ARG_LIST_BY_COUNT, PUSH_ARGUMENT_LIST, PUSH_ARGUMENT_CHAIN, EMIT_CALL_INSTRUCTION ... |
 | codegen/CGDRIVER.C | ovr151_C220UNIT | per-function back-end driver (GENERATE_FUNCTION_CODE) | GENERATE_FUNCTION_CODE, BACKEND_NOOP_HOOK, LOWER_SWITCHES |
 | codegen/CGEXPR.C | ovr148_C203UNIT | x86 code generation: expression generator | GENERATE_EXPRESSION, EMIT_RETURN_VALUE, EMIT_TEST_ZERO, SEGMENT_REGISTER_CODE, EMIT_COMPARE ... |
 | codegen/CGOPER.C | CODE_7_R7MAIN | code generation: GENERATE_OPERATOR generates code for one operator node through the OPERATOR_RULES table, sending conversions to GENERATE_CONVERSION | GENERATE_OPERATOR, GENERATE_CONVERSION |
 | codegen/CODENODE.C | ovr147_C216UNIT | code-node allocators | NEW_CODE_NODE, NEW_VARIABLE_NODE, NEW_PLAIN_CODE_NODE, NEW_CONSTANT_NODE, MARK_VARIABLE_ACCESS |
-| codegen/CODEOP.C | ovr176_C223UNIT | code generation: maps an expression node to its code operation number through operand-kind tables; probably refines register-variable operands | CODE_OP_FOR_NODE, REFINE_KIND_10_OPERAND |
-| codegen/CODEPASS.C | ovr155_C205UNIT | code-node passes and register masks | SIMPLIFY_ZERO_CONST_INSNS, SIMPLIFY_BLOCK_ZERO_CONSTS, RESERVE_ALL_REGISTERS, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK ... |
+| codegen/CODEOP.C | ovr176_C223UNIT | code generation: maps an expression node to its code operation number through operand-kind tables; probably refines register-variable operands | CODE_OP_FOR_NODE, REFINE_ADDRESS_CLASS |
+| codegen/CODEPASS.C | ovr155_C205UNIT | code-node passes and register masks | SIMPLIFY_ZERO_CONST_INSNS, SIMPLIFY_BLOCK_ZERO_CONSTS, RESERVE_ALL_BUT_SI_DI, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK ... |
 | codegen/CROSSJMP.C | ovr172_C106UNIT | cross-jumping (merging common code tails) | OPERAND_TREES_EQUAL, COUNT_BLOCK_HISTORY_ENTRIES, SPLIT_COMMON_TAIL, CROSS_JUMP_PASS |
 | codegen/EMITFUNC.C | ovr162_STAOV0F3 | code generation: the instruction emitter: walks a function's blocks and turns their code ops into x86 instructions | EMIT_FUNCTION_BODY, EMIT_BLOCK_INSTRUCTIONS, EMIT_HELPER_CALL_FOR_NODE, EMIT_REG_ASSIGNED_BINARY, EMIT_EVAL_STACK_INSN ... |
 | codegen/EMITINSN.C | ovr161_C104UNIT | instruction emitters (EMIT_INSN_*) | EMIT_INSN_NO_OPERANDS, EMIT_INSN_STACK_REG, EMIT_INSN_REG_STACK, EMIT_INSN_REG, EMIT_INSN_NODE ... |
@@ -28,10 +28,10 @@ role column comes from each file's header comment, the functions column from its
 | codegen/PEEPHOLE.C | ovr173_C101UNIT | peephole pass over the code-node list: tracks register contents, drops redundant loads | CLEAR_REGISTER_SLOTS, CLEAR_SLOTS_BY_MASK, REGISTER_HOLDS_VALUE, FIND_ASSIGNED_REGISTER, MARK_REDUNDANT_OPERAND ... |
 | codegen/REGALLOC.C | ovr157_C204UNIT | register allocator | ALLOCATE_REGISTERS, TREE_USES_REGISTER_MASK, COLLECT_REGISTER_HINTS, NARROW_REGISTER_HINT, ALLOCATE_BLOCK_REGISTERS ... |
 | codegen/REGVARS.C | ovr156_C212UNIT | register variable allocation | ASSIGN_REGISTER_VARIABLES, FIND_BEST_REGISTER_VARIABLE, MARK_BLOCK_TREE_REGISTERS, LOWEST_SET_BIT_INDEX, REGISTER_VARIABLE_SCORE ... |
-| codegen/SAVEREGS.C | ovr158_C109UNIT | code generation: 8087 support (floating-point operations, compares, stores, the 8087 register stack) and the saved-register pushes | OPERAND_KIND_OPCODE_DELTA, SWAP_OPERAND_OPCODE, GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, FPU_STORE_NODE_6C ... |
+| codegen/SAVEREGS.C | ovr158_C109UNIT | code generation: 8087 support (floating-point operations, compares, stores, the 8087 register stack) and the saved-register pushes | OPERAND_KIND_OPCODE_DELTA, SWAP_OPERAND_OPCODE, GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, GEN_FPU_STORE ... |
 | codegen/STMTBLK.C | ovr058_C77UNIT | code generation: parser-to-back-end interface; appends function, scope, jump, return and expression blocks to the flow graph only while code generation is enabled | NEW_LABEL_IF_ENABLED, START_FUNCTION_STATE, FINISH_FUNCTION_STATE, APPEND_SCOPE_ENTER_BLOCK, APPEND_SCOPE_EXIT_BLOCK ... |
 | codegen/STORAGE.C | ovr057_C76UNIT | code generation: queries and setters for symbol storage records and type classes, runtime helper symbol declaration, parameter counts; probably called through back-end hooks | CPP_SYMBOL_OFFSET, CPP_SYMBOL_SEGMENT, CPP_SYMBOL_CLASS, CPP_TYPE_KIND, CPP_SYMBOL_ELEMENT_KIND ... |
-| codegen/SWITCH.C | ovr152_C209UNIT | switch lowering (compare tree, table scan, jump table) | LINK_NODE, LOWER_SWITCH, LOWER_SWITCH_TABLE_SCAN, LOWER_SWITCH_COMPARES, LOWER_SWITCH_JUMP_TABLE ... |
+| codegen/SWITCH.C | ovr152_C209UNIT | switch lowering (compare tree, table scan, jump table) | ADD_SWITCH_TABLE, LOWER_SWITCH, LOWER_SWITCH_TABLE_SCAN, LOWER_SWITCH_COMPARES, LOWER_SWITCH_JUMP_TABLE ... |
 | codegen/VARUSES.C | ovr154_STAOV087 | registers: tallies loop-weighted uses of each variable over the code-node list, probably to score register-variable candidates | TALLY_WEIGHTED_USES |
 | cpp/ACCESS.C | ovr168_C112UNIT | C++ classes: member lookup through base classes (ambiguity report), friend tests and access checks for members and symbols | MEMBER_RESULT_TYPE, FIND_MEMBER_IN_BASES, FIND_MEMBER_REPORT, FIND_MEMBER_QUIET, ACCESS_MODE_VIA_BASES ... |
 | cpp/BASECONV.C | ovr166_C116UNIT | C++ expressions: reference binding and dereference, derived-to-base and base-to-derived pointer conversion, virtual base pointers, base offsets, temporary objects | STRIP_REFERENCE, MAKE_REFERENCE, DEREF_REFERENCE_EXPR, MAKE_VBASE_POINTER_EXPR, BUILD_BASE_ADJUST_EXPR ... |
@@ -63,14 +63,14 @@ role column comes from each file's header comment, the functions column from its
 | diag/WARNREPT.C | CODE_4_R5BED | diagnostics: REPORT_WARNING prints a warning when that warning is enabled, counts it, and stops the compile when the warning limit is reached | REPORT_WARNING |
 | driver/BACKINIT.C | ovr139_C219UNIT | back end: initialisation and shutdown: owner tags and the code-generation pools (code nodes, operands, data bytes, line numbers, variables) | CLEAR_BACKEND_STATE, INIT_BACKEND, SHUT_DOWN_BACKEND |
 | driver/C0.ASM | CODE_0_C0 | CODE_0:0000..02C9, hand-written assembly: BCC's start-up code (C0). |  |
-| driver/CONFIG.C | ovr111_C53UNIT | options and initialisation: reads TURBOC.CFG (from the current or BCC.EXE directory) and command-line options, locates the default precompiled-header file | READ_CONFIG_AND_ARGS, BCC_LINE_READ, FILE_TEST, FILE_FATAL |
-| driver/DRVLINK.C | ovr109_C51UNIT | driver: handles each command-line file (compile .C/.CPP, assemble .ASM through TASM), builds the TASM command and TLINK response file, expands @response files | EMIT_OBJECT_NAME, ADD_DEFAULT_EXTENSION, BCC_STRING_CONCAT_NEAR, PROCESS_FILE_ARGUMENT, PATH_PROCESS ... |
+| driver/CONFIG.C | ovr111_C53UNIT | options and initialisation: reads TURBOC.CFG (from the current or BCC.EXE directory) and command-line options, locates the default precompiled-header file | READ_CONFIG_AND_ARGS, READ_CONFIG_WORD, FILE_TEST, BAD_OPTION_EXIT |
+| driver/DRVLINK.C | ovr109_C51UNIT | driver: handles each command-line file (compile .C/.CPP, assemble .ASM through TASM), builds the TASM command and TLINK response file, expands @response files | COMPILE_FILE_ARGUMENT, ADD_DEFAULT_EXTENSION, REPLACE_EXTENSION, PROCESS_FILE_ARGUMENT, RUN_ASSEMBLER ... |
 | driver/INITPOOL.C | ovr087_C31UNIT | compiler initialisation: pools, keywords | BEGIN_SESSION, CPP_END_COMPILE, OPEN_SESSION_SOURCE, CPP_BEGIN_OUTPUT, INIT_POOLS_AND_KEYWORDS |
 | driver/INITTYPE.C | ovr065_C9INIT | basic types and token tables initialisation | INITTYPE, INIT_TYPE_POOLS, MAKE_SCALAR_TYPE, MAKE_BASIC_POINTER_TYPE, PREPEND_PARAMETER ... |
 | driver/OPTIONS.C | ovr103_C238UNIT | command-line option handlers | COMPILE_ONE_FILE, MODE_FALLBACK, RECORD_SOURCE_NAME, RESET_WARNINGS_TO_DEFAULT, SAVE_WARNINGS_AS_DEFAULT ... |
 | driver/RDRV388.C | CODE_1_RDRV388 | run-time library | RUN_PROGRAM |
 | driver/RMAIN13C.C | CODE_1_RMAIN13C | run-time library | RMAIN13C |
-| driver/SEGNAMES.C | ovr110_C52UNIT | options and initialisation: per-module setup of segment, group and class names from memory model and -z options, predefined macros, far data segments, #pragma startup/exit records | REGISTER_NAME, BCC_TOKEN_FLAG, INIT_SEGMENT_NAMES, BCC_INTERN_STRING, DEFINE_FAR_SEGMENT ... |
+| driver/SEGNAMES.C | ovr110_C52UNIT | options and initialisation: per-module setup of segment, group and class names from memory model and -z options, predefined macros, far data segments, #pragma startup/exit records | REGISTER_NAME, DEBUG_REGISTER_CODE, INIT_SEGMENT_NAMES, BCC_INTERN_STRING, DEFINE_FAR_SEGMENT ... |
 | driver/USAGE.C | CODE_1_R4F8 | driver: PRINT_USAGE_AND_EXIT writes the "Syntax is: BCC [options]" usage text to stdout and terminates the program | PRINT_USAGE_AND_EXIT |
 | expr/CALLCHK.C | ovr061_C5UNIT | expressions: function call analysis; checks call arguments against the prototype (count, types, void values, structures passed by value, const/volatile this) | PROMOTE_CALL_ARGUMENT, RESOLVE_CALLEE, REPORT_ARGUMENT_MISMATCH, CONVERT_CALL_ARGUMENT, ADD_RESULT_ARGUMENT ... |
 | expr/COMMAEXP.C | ovr060_C4FLAT | expressions: analyses chains of comma expressions iteratively (no recursion), setting each comma node's type from its right operand | ANALYZE_COMMA_EXPR |
@@ -262,7 +262,7 @@ role column comes from each file's header comment, the functions column from its
 | rtl/RFILEIO.C | CODE_6_RFILEIO | run-time library | CREATE_OUTPUT_FILE, BCC_OUTPUT_STRING, OUTPUT_CHAR, CLOSE_OUTPUT_FILE, DISCARD_OUTPUT_FILE |
 | rtl/RFNSPLIT.C | CODE_19_RFNSPLIT | run-time library | SLICE_TEXT, FNSPLIT, COPY_TO_END, FNMERGE |
 | rtl/RGETENV.C | CODE_27_RGETENV | run-time library: getenv (Turbo C 2.01), finds a variable in the DOS environment and returns a far pointer to its value | RTL_GETENV |
-| rtl/RINIT.C | CODE_1_RINIT | run-time library | LINE_HOOK |
+| rtl/RINIT.C | CODE_1_RINIT | run-time library | ABORT_AFTER_BREAK |
 | rtl/RIRQ1B.C | CODE_1_RIRQ1B | run-time library | RIRQ1B |
 | rtl/RLMUL.ASM | CODE_0_RLMUL | CODE_0:03A9..03C2, Borland run-time library (hand-written assembly). |  |
 | rtl/RLSEEK.C | CODE_29_RLSEEK | run-time library | RTL_LSEEK |
@@ -276,13 +276,13 @@ role column comes from each file's header comment, the functions column from its
 | rtl/RPUTS.C | CODE_1_RPUTS | run-time library | WRITE_STDOUT_STRING |
 | rtl/RREAD.C | CODE_31_RREAD | run-time library | RTL_READ |
 | rtl/RSCAT.C | CODE_45_RSCAT | run-time library | STRING_APPEND, STRING_APPEND_N |
-| rtl/RSCMP.C | CODE_33_RSCMP | run-time library | COMPARE_NAME |
+| rtl/RSCMP.C | CODE_33_RSCMP | run-time library | STRING_COMPARE |
 | rtl/RSCPY.C | CODE_43_RSCPY | run-time library | STRING_COPY, RTL_STRNCPY |
 | rtl/RSHAR.ASM | CODE_0_RSHAR | CODE_0:038B..03A9, Borland run-time library (hand-written assembly). |  |
 | rtl/RSLEN.C | CODE_35_RSLEN | run-time library | STRING_LENGTH |
 | rtl/RSTACK.ASM | CODE_0_RSTACK | CODE_0:03C2..03E3, Borland run-time library (hand-written assembly). | BCC_RUNTIME_BUILD |
-| rtl/RSTRCHR.C | CODE_32_RSTRCHR | run-time library | RTL_STRCHR, STRING_FIND_CHAR |
-| rtl/RSTRICMP.C | CODE_34_RSTRICMP | run-time library | STRING_COMPARE |
+| rtl/RSTRCHR.C | CODE_32_RSTRCHR | run-time library | RTL_STRCHR, STRING_FIND_LAST_CHAR |
+| rtl/RSTRICMP.C | CODE_34_RSTRICMP | run-time library | STRING_COMPARE_NOCASE |
 | rtl/RSTRLOW.C | CODE_1_RSTRLOW | run-time library | RTL_STRUPR |
 | rtl/RTOUPPER.C | CODE_36_RTOUPPER | run-time library | RTL_TOUPPER |
 | rtl/RUNLINK.C | CODE_37_RACCESS | run-time library | DELETE_FILE |

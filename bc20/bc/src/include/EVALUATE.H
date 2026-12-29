@@ -18,7 +18,7 @@
 #define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 
 extern unsigned char evalDepth;
-extern unsigned INIT_OPTION;		/* a number of a heap owner; the name is that of bcc/src */
+extern unsigned SESSION_OWNER_TAG;		/* a number of a heap owner; the name is that of bcc/src */
 extern signed char showFlags;		/* SHOW_ */
 #define SHOW_CHARS	1		/* the letters behind an expression, from here on: C */
 #define SHOW_DECIMAL	2		/* D */

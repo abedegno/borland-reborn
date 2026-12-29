@@ -233,7 +233,7 @@ void tellNothingToDo(char *program)
 }
 
 /* the compiler calls it where statements begin and end */
-void NESTING_CHECK(void)
+void CHECK_CTRL_BREAK(void)
 {
 	if (breakPressed()) {
 		mayLink = 0;

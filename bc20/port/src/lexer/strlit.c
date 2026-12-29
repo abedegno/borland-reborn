@@ -18,13 +18,13 @@ void EMIT_ARGS(farptr value, farptr count_result)
         while ((token = NEXT_LITERAL_CHAR(index++)) != -1) {
             count++;
             if (NO_ERRORS_YET)
-                EMIT_VALUE((i8)token);
+                APPEND_POOL_BYTE((i8)token);
         }
         ADVANCE_TOKEN();
     }
     W(count_result) = count + 1;
     if (NO_ERRORS_YET)
-        EMIT_VALUE(0);
+        APPEND_POOL_BYTE(0);
     if (NO_ERRORS_YET && OPTION_MERGE_STRINGS)
         W(value) = MERGE_DUPLICATE_BYTES(W(value));
 }

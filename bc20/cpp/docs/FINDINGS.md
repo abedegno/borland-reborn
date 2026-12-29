@@ -64,7 +64,7 @@ type sizes and basic types stay too.
 
 - **Borland C++ 2.0**, `-mm -O -p` with register variables on, never `-Y`. `-G`/`-G-` and
   `-Z` vary per file, as in BCC. Proved by `proof/CFGPROOF.C`: with `-Y` or `-O-` it fails,
-  and with `-r-` BCC_LINE_READ fails.
+  and with `-r-` READ_CONFIG_WORD fails.
 - **Turbo C 2.01:** most of the run-time library (the same objects as BCC.EXE's), CPP's own
   C45JUMP.C (setjmp/longjmp), and about half of the heap files.
   - Turbo C has no `_loadds`. Its files get the same prologue from `huge pascal`, or from

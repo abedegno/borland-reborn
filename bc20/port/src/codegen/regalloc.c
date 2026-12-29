@@ -94,7 +94,7 @@ void ALLOCATE_REGISTERS(u16 unused)
         }
     LIVE_VALUE_SPILL_END = 0;
     LIVE_VALUE_END = 0;
-    set_scope_registers((u16)ALL_REGISTERS_MASK());
+    set_scope_registers((u16)ALLOCATABLE_REGISTERS_MASK());
     for (u16 node = CODE_BLOCK_LIST_HEAD; node; node = CNODE_W(node, CNODE_NEXT)) {
         CNODE_W(node, CNODE_HISTORY) = HISTORY_END_OFFSET;
         switch (CNODE_W(node, CNODE_KIND)) {
@@ -138,7 +138,7 @@ i16 TREE_USES_REGISTER_MASK(u16 mask, u16 node)
 }
 
 /* walks block node's ops backwards and passes register class wishes down to the operand
-   ops: from the operand classes in the table (REFINE_KIND_10_OPERAND for ops with a folded
+   ops: from the operand classes in the table (REFINE_ADDRESS_CLASS for ops with a folded
    operand), from ?: join ops 3 and carry ops 2 to their values, and, for ops that leave
    their result in their left operand's register (table flag 100h), the op's own wanted
    class to its left operand, unless the right operand needs that register or the class
@@ -168,14 +168,14 @@ void COLLECT_REGISTER_HINTS(u16 node)
             if (OPND_W(slot, OPND_LEFT)) {
                 u16 left = OPND_W(slot, OPND_LEFT) * 4;
                 if ((COP_B(left, COP_FLAGS) & 1) == 0)
-                    NARROW_REGISTER_HINT(left, REFINE_KIND_10_OPERAND(DESC(op, 9), OPND_W(slot, OPND_RIGHT)));
+                    NARROW_REGISTER_HINT(left, REFINE_ADDRESS_CLASS(DESC(op, 9), OPND_W(slot, OPND_RIGHT)));
             }
             if (OPND_W(slot, OPND_RIGHT) == 0)
                 continue;
             u16 right = OPND_W(slot, OPND_RIGHT) * 4;
             if (COP_B(right, COP_FLAGS) & 1)
                 continue;
-            NARROW_REGISTER_HINT(right, REFINE_KIND_10_OPERAND(DESC(op, 10), OPND_W(slot, OPND_LEFT)));
+            NARROW_REGISTER_HINT(right, REFINE_ADDRESS_CLASS(DESC(op, 10), OPND_W(slot, OPND_LEFT)));
             continue;
         }
         if (OPND_W(slot, OPND_RIGHT)) {
@@ -241,7 +241,7 @@ void ALLOCATE_BLOCK_REGISTERS(u16 node)
     for (; count; --count, cursor += 4, ++CURRENT_INSN_INDEX) {
         u8 op = COP_B(cursor, COP_OPCODE);
         u32 flags = OP_FLAGS(op);
-        if (IS_OP_97_98_OR_LONG_PAIR(cursor)) {
+        if (IS_COPY_OR_LONG_MEM_PAIR(cursor)) {
             COUNT_REGISTER_USES(OPND_W(cursor, OPND_LEFT));
             COUNT_REGISTER_USES(OPND_W(cursor, OPND_RIGHT));
         }
@@ -496,8 +496,8 @@ void ADD_NODE_REGISTER_REQUESTS(u16 index, u16 mode)
     }
     u16 first, second;
     if (COP_B(slot, COP_FLAGS) & 1) {
-        first = REFINE_KIND_10_OPERAND(DESC(op, 9), OPND_W(slot, OPND_RIGHT));
-        second = REFINE_KIND_10_OPERAND(DESC(op, 10), OPND_W(slot, OPND_LEFT));
+        first = REFINE_ADDRESS_CLASS(DESC(op, 9), OPND_W(slot, OPND_RIGHT));
+        second = REFINE_ADDRESS_CLASS(DESC(op, 10), OPND_W(slot, OPND_LEFT));
     } else {
         first = DESC(op, 9);
         second = DESC(op, 10);

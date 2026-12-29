@@ -219,7 +219,7 @@ i16 TYPE_RECORDS_COMPATIBLE(u16 left, u16 right, i8 mode)
             } else {
                 if (!TYPE_W(right, TYPE_C_PARAMS))
                     return 0;
-                if (COMPARE_NAME(MK_FP(POOL_HASH, TYPE_W(left, TYPE_C_PARAMS)),
+                if (STRING_COMPARE(MK_FP(POOL_HASH, TYPE_W(left, TYPE_C_PARAMS)),
                                  MK_FP(POOL_HASH, TYPE_W(right, TYPE_C_PARAMS))))
                     return 0;
             }

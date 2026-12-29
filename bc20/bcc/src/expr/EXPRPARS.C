@@ -175,7 +175,7 @@ extern unsigned int far pascal NEW_ARRAY_TYPE(unsigned long,unsigned int,unsigne
 extern unsigned int far pascal NEW_POINTER_TYPE(unsigned int,unsigned char,int,unsigned int,int);
 extern unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int);
 extern unsigned int far pascal BYTE_POOL_LENGTH(void);
-extern void far pascal EMIT_VALUE(unsigned char);
+extern void far pascal APPEND_POOL_BYTE(unsigned char);
 #define LOW (((unsigned int near *)&TOKEN_CONST_VALUE)[0])
 #define HIGH (((unsigned int near *)&TOKEN_CONST_VALUE)[1])
 #define NEXT() (TOKEN_PUSHED_BACK?(TOKEN_PUSHED_BACK=0,TOKEN_TYPE):LEX_NEXT_TOKEN())
@@ -338,7 +338,7 @@ static unsigned int near pascal STUNARY(unsigned int name,unsigned int context)
                 count+=LOW;
             } while(NEXT()==TOK_STRING);
             if(context) {
-                EMIT_VALUE(0);
+                APPEND_POOL_BYTE(0);
                 if(OPTION_MERGE_STRINGS) mode=MERGE_DUPLICATE_BYTES(mode);
             }
             type=NEW_ARRAY_TYPE((unsigned long)(count+1),STRING_CHAR_TYPE,0);

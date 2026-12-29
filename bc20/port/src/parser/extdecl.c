@@ -742,9 +742,9 @@ void PUSH_LINKAGE(void)
             p = fp_add(p, 1);
         }
     B(p) = 0;
-    if (!COMPARE_NAME(text, STR_C_7_P))
+    if (!STRING_COMPARE(text, STR_C_7_P))
         CURRENT_LINKAGE = 1;
-    else if (!COMPARE_NAME(text, STR_C_8_P))
+    else if (!STRING_COMPARE(text, STR_C_8_P))
         CURRENT_LINKAGE = 2;
     else {
         CURRENT_LINKAGE = 0;

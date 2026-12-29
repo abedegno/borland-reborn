@@ -237,7 +237,7 @@ u32 GENERATE_OPERATOR(u16 input)
         low = NEW_CODE_NODE(0x9C, 2, left_low, right_low);
         break;
     case 27:
-        low = FPU_STORE_NODE_6C(left_low, right_low);
+        low = GEN_FPU_STORE(left_low, right_low);
         break;
     case 28:
         low = NEW_CODE_NODE(0x1D, 0x12, left_low, right_low);

@@ -1,6 +1,6 @@
 /* bytepool.c: from bc20/bcc/src/codegen/BYTEPOOL.C: the data byte pool, a far pool
    (DATA_BYTE_POOL_SEG, its length in DATA_BYTE_POOL_LENGTH) that collects data bytes one at
-   a time.  EMIT_VALUE appends a byte; after a byte string has been appended,
+   a time.  APPEND_POOL_BYTE appends a byte; after a byte string has been appended,
    MERGE_DUPLICATE_BYTES looks for an identical earlier copy in the pool and, if there is
    one, drops the new copy and returns the old offset, so identical strings are stored once
    (string literals with -d).  The search is inline assembly in the original (repne scasb for
@@ -20,7 +20,7 @@ u16 BYTE_POOL_LENGTH(void)
 }
 
 /* appends one byte to the data byte pool */
-void EMIT_VALUE(i8 value)
+void APPEND_POOL_BYTE(i8 value)
 {
     u16 position = POOL_ALLOC(DATA_BYTE_POOL_SEG_P, 1);
     POOL_BYTE(position) = (u8)value;

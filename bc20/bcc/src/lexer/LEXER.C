@@ -58,17 +58,17 @@
    functions defined earlier are BC's own push cs; call near. */
 
 /* ---- INIT_LEXER_POOLS: lexer pool initialisation ---- */
-extern char  INIT_OPTION;
+extern char  SESSION_OWNER_TAG;
 extern void far POOL_INIT(unsigned int far *pool, unsigned int unit);
 
 #ifndef IDE     /* the IDE has this with other start-up functions, in segment 1322 */
 /* INIT_LEXER_POOLS: sets up the lexer's six pools (the POOL_A list of macro arguments,
    the line pool, the input context pool, TOKEN_POOL for macro and string text, and the
    scratch pools POOL_E and POOL_F) for a new compile, under the compile's owner tag
-   INIT_OPTION. */
+   SESSION_OWNER_TAG. */
 void far pascal INIT_LEXER_POOLS(void)
 {
-    SET_DEFAULT_OWNER_TAG(INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG(SESSION_OWNER_TAG);
 
     POOL_A_UNIT = POOL_A_STEP = 1;
     POOL_A_USED = 0;
@@ -648,7 +648,7 @@ static void near pascal LEX_ERROR(int name)
 }
 
 /* ---- NAME_VALIDATE ---- */
-extern int far COMPARE_NAME(char far *first, char far *second);
+extern int far STRING_COMPARE(char far *first, char far *second);
 extern char  OPTION_FLAGS;
 
 /* NAME_VALIDATE: recognises the predefined macro names. Returns 0 for any other name,
@@ -660,17 +660,17 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != '_' || text[1] != '_')
         return 0;
     text += 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI)
         return PREDEF_ONE;
-    else if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0 && (OPTION_FLAGS & 1))
+    else if (STRING_COMPARE(text, (char far *)PRED_NAME_2) == 0 && (OPTION_FLAGS & 1))
         return PREDEF_ONE;
-    else if (COMPARE_NAME(text, (char far *)PRED_NAME_3) == 0)
+    else if (STRING_COMPARE(text, (char far *)PRED_NAME_3) == 0)
         return PREDEF_FILE;
-    else if (COMPARE_NAME(text, (char far *)PRED_NAME_4) == 0)
+    else if (STRING_COMPARE(text, (char far *)PRED_NAME_4) == 0)
         return PREDEF_LINE;
-    else if (COMPARE_NAME(text, (char far *)PRED_NAME_5) == 0)
+    else if (STRING_COMPARE(text, (char far *)PRED_NAME_5) == 0)
         return PREDEF_DATE;
-    else if (COMPARE_NAME(text, (char far *)PRED_NAME_6) == 0)
+    else if (STRING_COMPARE(text, (char far *)PRED_NAME_6) == 0)
         return PREDEF_TIME;
     return 0;
 }
@@ -853,14 +853,14 @@ done:
 /* ---- LEX_NEWLINE ---- */
 
 #ifndef IDE
-extern void far LINE_HOOK(void);
+extern void far ABORT_AFTER_BREAK(void);
 #endif
 
 /* LEX_NEWLINE: consumes a line end whose first character has been read: a CR LF or LF
    CR pair counts as one. Advances CURRENT_LINE and LOGICAL_LINE, and records the
    position where the new line starts. CTRL_BREAK_SEEN is set by the Ctrl-Break handler
    (rtl/RIRQ1B.C), so once per line the compiler checks for a break and, if there was
-   one, LINE_HOOK (rtl/RINIT.C) ends the program. */
+   one, ABORT_AFTER_BREAK (rtl/RINIT.C) ends the program. */
 void far pascal LEX_NEWLINE(char line_end)
 {
     int c;
@@ -878,10 +878,10 @@ void far pascal LEX_NEWLINE(char line_end)
 #ifdef IDE
     LINES_COMPILED++;
     if ((LINES_COMPILED & 0x3F) == 0 && COMPILING)
-        LINE_HOOK();    /* also shows the progress in the status window (inferred) */
+        ABORT_AFTER_BREAK();    /* also shows the progress in the status window (inferred) */
 #endif
     if (CTRL_BREAK_SEEN != 0)
-        LINE_HOOK();
+        ABORT_AFTER_BREAK();
     TOKEN_POSITION = INPUT_POSITION();
 }
 
@@ -1116,7 +1116,7 @@ int far pascal CLASSIFY_IDENTIFIER(void)
             PENDING_STRING_TEXT = offset;
             return '"';
         }
-        if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
+        if (MACRO_MODE != 0 && STRING_COMPARE((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
             return LEX_DEFINED();
         else if (BCC_SYMBOL_CURRENT_TEST()) {
             if (COLLECT_MACRO_ARGUMENTS() == 0)
@@ -1704,7 +1704,7 @@ static char far pascal LEX_STRING_ESCAPE(unsigned int far *position)
 
 /* ---- BCC_LEX_RESTORE: pool replay ---- */
 
-extern void far EMIT_VALUE(char value);
+extern void far APPEND_POOL_BYTE(char value);
 extern void (far *BYTE_HOOK)(char value);
 
 #define POOL ((unsigned char far *)MK_FP(TOKEN_POOL, 0))
@@ -1736,7 +1736,7 @@ void far pascal BCC_LEX_RESTORE(register int mode)
                     c = LEX_STRING_ESCAPE((unsigned int far *)&offset);
                 else if (*(unsigned char far *)MK_FP(TOKEN_POOL, offset + TOKPOOL_NEXT_CHAR) == quote) {
                     if (mode == 2)
-                        EMIT_VALUE('\\');
+                        APPEND_POOL_BYTE('\\');
                     else if (mode == 1)
                         BYTE_HOOK('\\');
                     offset++;
@@ -1750,7 +1750,7 @@ void far pascal BCC_LEX_RESTORE(register int mode)
             }
             (*(unsigned int *)&TOKEN_CONST_VALUE)++;
             if (mode == 2)
-                EMIT_VALUE(c);
+                APPEND_POOL_BYTE(c);
             else if (mode == 1)
                 BYTE_HOOK(c);
 advance:
@@ -1761,7 +1761,7 @@ advance:
         while ((character = DECODE_ESCAPE_CHAR('"')) != -1) {
             (*(unsigned int *)&TOKEN_CONST_VALUE)++;
             if (mode == 2)
-                EMIT_VALUE(character);
+                APPEND_POOL_BYTE(character);
             else if (mode == 1)
                 BYTE_HOOK(character);
         }

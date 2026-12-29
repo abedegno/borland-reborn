@@ -479,7 +479,7 @@ void far pascal C_DEBUG_SCOPE_START(unsigned int offset)
 
 
 static void near pascal EMIT_DEBUG_SYMBOLS_END(void);
-extern int far pascal BCC_TOKEN_FLAG(signed char);
+extern int far pascal DEBUG_REGISTER_CODE(signed char);
 /* C_DEBUG_SCOPE_SYMBOLS: writes the debug symbols of a C scope as E6h records (types
    first) and closes the scope with an E7h record holding the current code offset (not
    in assembly mode). scope -2 only writes the E7h end. Skipped: externals, statics,
@@ -530,7 +530,7 @@ void far pascal C_DEBUG_SCOPE_SYMBOLS(int scope)
         case SC_AUTO:
             if(CSYM_W(record,CSYM_FLAGS)&CFLAG_IN_REGISTER) {
                 OBJ_PUT_BYTE(TDS_REGISTER);
-                OBJ_PUT_BYTE(BCC_TOKEN_FLAG(CSYM_B(record,CSYM_SEGMENT)));
+                OBJ_PUT_BYTE(DEBUG_REGISTER_CODE(CSYM_B(record,CSYM_SEGMENT)));
             } else {
                 OBJ_PUT_BYTE(TDS_FRAME);
                 OBJ_PUT_WORD(CSYM_W(record,CSYM_OFFSET));
@@ -539,7 +539,7 @@ void far pascal C_DEBUG_SCOPE_SYMBOLS(int scope)
         case SC_PARAM:
             if(CSYM_W(record,CSYM_FLAGS)&CFLAG_IN_REGISTER) {
                 OBJ_PUT_BYTE(TDS_REGISTER|TDS_PARAMETER);
-                OBJ_PUT_BYTE(BCC_TOKEN_FLAG(CSYM_B(record,CSYM_SEGMENT)));
+                OBJ_PUT_BYTE(DEBUG_REGISTER_CODE(CSYM_B(record,CSYM_SEGMENT)));
             } else {
                 OBJ_PUT_BYTE(TDS_FRAME|TDS_PARAMETER);
                 OBJ_PUT_WORD(CSYM_W(record,CSYM_OFFSET));

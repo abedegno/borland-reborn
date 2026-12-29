@@ -10,7 +10,7 @@
    address of a symbol (EOP_ADDR over an EOP_SYMBOL node, under any number of EOP_CAST),
    which goes out through WORD_HOOK (near address) or ALT_HOOK (far address) so the output
    layer can add a fixup. Anything else is reported as MSG_ILLEGAL_INITIALIZATION. Bytes go
-   either to the data byte pool (EMIT_VALUE, BYTEPOOL.C) or to the current output through
+   either to the data byte pool (APPEND_POOL_BYTE, BYTEPOOL.C) or to the current output through
    BYTE_HOOK. A constant of another kind (void, array, struct) writes no byte and gives no
    message. The expression pool is reset at the end (RESET_EXPR_POOL_HOOK). */
 #include <dos.h>
@@ -20,7 +20,7 @@
 extern unsigned int EXPR_POOL_SEG;
 typedef void (far pascal *EmitByte)(unsigned char);
 extern EmitByte BYTE_HOOK;
-extern void far pascal EMIT_VALUE(unsigned char);
+extern void far pascal APPEND_POOL_BYTE(unsigned char);
 extern void (far pascal *WORD_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *ALT_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
@@ -30,7 +30,7 @@ extern void far *far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
 extern void far pascal RTL_LDOUBLE_TO_FLOAT(void far *,void far *);
 extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
 /* EMIT_INITIALIZER_VALUE: emits constant expression 'node' as initialiser bytes, low byte
-   first; 'direct' non-zero sends them to the data byte pool (EMIT_VALUE), zero to
+   first; 'direct' non-zero sends them to the data byte pool (APPEND_POOL_BYTE), zero to
    BYTE_HOOK. No call of it is in this file: it is static and far, so it can only be
    reached through a pointer. */
 static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int direct)
@@ -39,7 +39,7 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
     EmitByte emit;
     unsigned char single[4],wide[8],extended[10];
     int index;
-    if(direct!=0) emit=EMIT_VALUE;
+    if(direct!=0) emit=APPEND_POOL_BYTE;
     else emit=BYTE_HOOK;
     if(EXPR_W(node,EXPR_OP)==EOP_CONST) {
         switch(EXPR_W(node,EXPR_KIND)) {

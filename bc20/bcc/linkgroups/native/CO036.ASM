@@ -222,7 +222,7 @@ CO036_TEXT	     ends
 CO036_TEXT	     segment byte public 'CODE'
         assume  cs:CO036_TEXT,ds:DGROUP
 
-BCC_LINE_READ   proc    near
+READ_CONFIG_WORD   proc    near
         inc     bp
         push    bp
         mov     bp,sp
@@ -302,7 +302,7 @@ M001_@@DONE:
         pop     bp
         dec     bp
         ret     4
-BCC_LINE_READ   endp
+READ_CONFIG_WORD   endp
 CO036_TEXT	     ends
 
 ; END LINEREAD

@@ -127,9 +127,9 @@ sourceLine startLineOf(char far *name)
 		STRING_APPEND(text, "@");
 		member += 2;
 		if (*member == '~') {
-			if (!COMPARE_NAME(name, member + 1))
+			if (!STRING_COMPARE(name, member + 1))
 				member = "$bdtr";
-		} else if (!COMPARE_NAME(name, member))
+		} else if (!STRING_COMPARE(name, member))
 			member = "$bctr";
 		STRING_APPEND(text, member);
 		STRING_APPEND(text, "$");

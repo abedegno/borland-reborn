@@ -205,7 +205,7 @@ isInside:
 }
 
 /* the flags that the program's INT has pushed, behind this return address. getCallersFlags() of Turbo Debugger's KEYHOOK.C */
-static void near getProgramsFlags(void)
+static void near getCallersFlags(void)
 {
 	asm	push	bp
 	asm	mov	bp, sp
@@ -255,7 +255,7 @@ void far dosInterrupt(void)
 {
 	asm	pop	di			/* the compiler pushed them */
 	asm	pop	si
-	asm	call	near ptr getProgramsFlags
+	asm	call	near ptr getCallersFlags
 	asm	pushf
 	asm	mov	byte ptr cs:dosCounts, 0
 	asm	cmp	ah, DOS_END
@@ -363,7 +363,7 @@ countDos:
 #define SLOT_HANDLER(name, slot)			\
 void far name(void)					\
 {							\
-	asm	call	near ptr getProgramsFlags;	\
+	asm	call	near ptr getCallersFlags;	\
 	asm	push	ax;				\
 	asm	push	dx;				\
 	asm	mov	dx, ax;				\

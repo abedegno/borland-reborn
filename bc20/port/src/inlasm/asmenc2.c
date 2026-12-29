@@ -1,7 +1,7 @@
 /* asmenc2.c: from bc20/bcc/src/inlasm/ASMENC2.C: the C++ front end's twin of asmenc.c: the hooks
    the asm statement scanner (parser/asmstmt.c) calls for C names (CPP_ENCODE_ASM_SYMBOL,
    through ASM_IDENTIFIER_HOOK) and for '.' member selections (CPP_PARSE_ASM_MEMBER, through
-   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).  They
+   ASM_DOT_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).  They
    read the C++ symbol records (SYMBOL_POOL_SEG, scopes from CURRENT_SCOPE) and leave the
    replacement text in TOKEN_TEXT_BUFFER: "@S"/"@V" coded names for object output (decoded
    by DECODE_ASM_SYMBOL in asmopnd.c), real spellings or the 1Ah marker for assembly output,
@@ -239,7 +239,7 @@ i16 CPP_PARSE_ASM_MEMBER(void)
    statement text, finds the label in LABEL_LIST_HEAD (record 0's name is set to the name
    first, as a sentinel, so the search always stops; stopping at 0 means not found) or
    creates it, and while code is being generated (NO_ERRORS_YET) adds a jump block of jump
-   kind kind (flag 100h) to the function's block chain (BCC_PARSE_BUFFER) */
+   kind kind (flag 100h) to the function's block chain (OPEN_FUNCTION_STATE) */
 void CPP_PARSE_ASM_JUMP(u16 kind)
 {
     BCC_LEX_SPECIAL(0x40);
@@ -261,6 +261,6 @@ void CPP_PARSE_ASM_JUMP(u16 kind)
         u16 node = NEW_JUMP_BLOCK(LABEL_W(label, LABEL_BLOCK), TOKEN_FILE_NODE, TOKEN_LINE, TOKEN_FILE_NODE, TOKEN_LINE);
         CNODE_W(node, CNODE_JUMP_KIND) = kind;
         CNODE_W(node, CNODE_FLAGS) |= 0x100;
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER, node, LOOP_NEST_FACTOR);
+        APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE, node, LOOP_NEST_FACTOR);
     }
 }

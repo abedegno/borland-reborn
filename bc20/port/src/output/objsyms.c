@@ -544,7 +544,7 @@ void C_DEBUG_SCOPE_SYMBOLS(i16 list)
             int parameter = CSYM_B(record, CSYM_CLASS) == 6;
             if (CSYM_W(record, CSYM_FLAGS) & 0x1000) {
                 OBJ_PUT_BYTE(parameter ? 12 : 4);
-                OBJ_PUT_BYTE((u8)BCC_TOKEN_FLAG((i8)CSYM_B(record, CSYM_SEGMENT)));
+                OBJ_PUT_BYTE((u8)DEBUG_REGISTER_CODE((i8)CSYM_B(record, CSYM_SEGMENT)));
             } else {
                 OBJ_PUT_BYTE(parameter ? 10 : 2);
                 OBJ_PUT_WORD(CSYM_W(record, CSYM_OFFSET));

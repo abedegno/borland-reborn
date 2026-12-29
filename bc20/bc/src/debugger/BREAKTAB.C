@@ -165,7 +165,7 @@ static struct breakpoint far * near findSameLine(struct breakpoint far *b, int n
 	struct breakpoint far *other;
 
 	for (other = breakpoints + 1; IS_BREAKPOINT(other); other++)
-		if (LOCKED(b)->at.line == LOCKED(other)->at.line && !never && !COMPARE_NAME(LOCKED(b)->fileName, LOCKED(other)->fileName))
+		if (LOCKED(b)->at.line == LOCKED(other)->at.line && !never && !STRING_COMPARE(LOCKED(b)->fileName, LOCKED(other)->fileName))
 			return other;
 	return 0;
 }
@@ -431,7 +431,7 @@ void restoreBreakpointLines(windowHandle window)
 
 	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
 		copyText(name, whichFile(window));
-		if (!COMPARE_NAME(LOCKED(b)->fileName, name)) {
+		if (!STRING_COMPARE(LOCKED(b)->fileName, name)) {
 			LOCKED(b)->place.line = 0;
 			line = LOCKED(b)->savedLine;
 			LOCKED(b)->at.line = line;
@@ -457,7 +457,7 @@ void showLinesOfBreaks(windowHandle window)
 		runs = MK_FP(!old ? allocOwnMemory(2) : handleOfWord(old), 0);
 		for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
 			copyText(name, whichFile(findTopmost()));
-			if (LOCKED(b)->at.line && !COMPARE_NAME(LOCKED(b)->fileName, name)) {
+			if (LOCKED(b)->at.line && !STRING_COMPARE(LOCKED(b)->fileName, name)) {
 				struct textPlace place;
 
 				count++;

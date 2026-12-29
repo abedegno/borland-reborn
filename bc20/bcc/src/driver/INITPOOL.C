@@ -31,7 +31,7 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    so far (SOURCE_FILE_LIST in the string pool) to EMIT_DEPENDENCY_HOOK, which probably
    writes them as dependency records into the object file.
    CPP_END_COMPILE records the free-memory low-water mark, shuts the back end down and frees
-   everything allocated under the session's owner tag (INIT_OPTION). */
+   everything allocated under the session's owner tag (SESSION_OWNER_TAG). */
 /* BEGIN_SESSION: compiles the C++ source file name. Unless a memory limit was given
    (MEMORY_LIMIT_GIVEN) it asks the heap to leave 135000 bytes (the IDE: 125000) of
    conventional memory free, probably for the overlay buffer; too little memory is
@@ -61,8 +61,8 @@ void far pascal CPP_END_COMPILE(unsigned int status)
 #endif
     if(SESSION_PHASE==2)
         SHUT_DOWN_BACKEND(status);
-    ((void (far pascal *)(unsigned int))FREE_TAG_NODES)(INIT_OPTION);
-    ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(INIT_OPTION);
+    ((void (far pascal *)(unsigned int))FREE_TAG_NODES)(SESSION_OWNER_TAG);
+    ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(SESSION_OWNER_TAG);
 #ifndef IDE
     RESTORE_MALLOC_POOL_MARK();     /* neither this nor the low-water mark is in the IDE */
 #endif
@@ -192,7 +192,7 @@ void far pascal CPP_BEGIN_OUTPUT(void)
     }
 }
 /* INIT_POOLS_AND_KEYWORDS: fresh front-end state for a compile: clears the 1024-entry
-   name hash table, makes INIT_OPTION the heap's default owner tag
+   name hash table, makes SESSION_OWNER_TAG the heap's default owner tag
    (SET_DEFAULT_OWNER_TAG), sets up eight pools, resets the error counts, warnings and
    back-end state, and clears TOKEN_TEXT_BUFFER together with the 0x1083 bytes of
    globals that follow it.
@@ -207,7 +207,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     register int group;
     register int left;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
-    SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
+    SET_DEFAULT_OWNER_TAG((unsigned char)SESSION_OWNER_TAG);
     SCOPE_POOL_SEG.used=SCOPE_POOL_SEG.capacity=2;
     SCOPE_POOL_SEG.free_list=0;
     POOL_INIT(&SCOPE_POOL_SEG.segment,2);
@@ -344,11 +344,11 @@ int far beginEvaluation(void)
     USE_STATE=2;
     CPP_MODE=DEBUG_LANGUAGE;
     CALLER_OWNER_TAG=GET_DEFAULT_OWNER_TAG();
-    INIT_OPTION=(signed char)ALLOCATE_OWNER_TAG();
+    SESSION_OWNER_TAG=(signed char)ALLOCATE_OWNER_TAG();
     if(SET_JUMP(EVALUATION_JUMP_BUFFER)) {
         COMPILER_USE=0;
         USE_STATE=0;
-        ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(INIT_OPTION);
+        ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(SESSION_OWNER_TAG);
         return 1;
     }
     BEGIN_DEBUG_EXPRESSIONS();

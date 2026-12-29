@@ -2,7 +2,7 @@
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: options and initialisation: per-module setup of segment, group and class names from
    memory model and -z options, predefined macros, far data segments, #pragma startup/exit
-   records. Entry points: REGISTER_NAME, BCC_TOKEN_FLAG, INIT_SEGMENT_NAMES,
+   records. Entry points: REGISTER_NAME, DEBUG_REGISTER_CODE, INIT_SEGMENT_NAMES,
    BCC_INTERN_STRING, DEFINE_FAR_SEGMENT, PTR_SCALE_TYPE, EMIT_STARTUP_EXIT_RECORD,
    ADD_STARTUP_ENTRY (+1 more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: names and set-up that depend on the memory model and the -z options, done
@@ -18,7 +18,7 @@
    __CDECL__ ...) and the output file name ASM_OUTPUT_PATH.
    DEFINE_FAR_SEGMENT makes a new far data segment ("<module><n>_FAR", n counting from
    5) for far variables. EMIT_STARTUP_EXIT_RECORD writes one #pragma startup/exit entry
-   into the _INIT_ or _EXIT_ segment. REGISTER_NAME and BCC_TOKEN_FLAG read PSEUDO_REGISTER_TABLE,
+   into the _INIT_ or _EXIT_ segment. REGISTER_NAME and DEBUG_REGISTER_CODE read PSEUDO_REGISTER_TABLE,
    the table of pseudo-register variables (_AX, _DX, ... with
    register number, type kind and a debugger register code). The *_HOOK pointers called
    here are back-end entry points reached through the hook table. */
@@ -47,10 +47,10 @@ char far * far pascal REGISTER_NAME(char number,char type)
     return 0;
 }
 
-/* BCC_TOKEN_FLAG: returns the debugger register code of the first pseudo-register entry
+/* DEBUG_REGISTER_CODE: returns the debugger register code of the first pseudo-register entry
    for register number number, or 0 (nothing to do with tokens or flags). Used for
    register variables in Turbo Debugger records (DEBUGREC.C, OBJSYMS.C). */
-int far pascal BCC_TOKEN_FLAG(signed char number)
+int far pascal DEBUG_REGISTER_CODE(signed char number)
 {
     struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     while(entry->name) {
@@ -62,7 +62,7 @@ int far pascal BCC_TOKEN_FLAG(signed char number)
 
 #ifdef IDE_GATHERED     /* only in the IDE */
 extern unsigned int NAME_POOL_SEG;
-extern int far pascal COMPARE_NAME(char far *,char far *);
+extern int far pascal STRING_COMPARE(char far *,char far *);
 #define NAME_RECORD_W(name,field) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(name)+(field)))
 #define NAME_RECORD_TEXT(name) ((char far *)MK_FP(*(unsigned int near *)NAME_RECORD_W(name,NAME_TEXT_BANK),NAME_RECORD_W(name,NAME_TEXT_OFFSET)))
 /* FIND_PSEUDO_REGISTER: the register that a name of the debugged expression stands for (_AX, _DL ...).
@@ -74,7 +74,7 @@ int far pascal FIND_PSEUDO_REGISTER(unsigned int name,int far *type)
     char far *text=NAME_RECORD_TEXT(name);
 
     for(entry=PSEUDO_REGISTER_TABLE;entry<PSEUDO_REGISTER_TABLE+22;entry++)
-        if(entry->name && COMPARE_NAME(entry->name,text)==0) {
+        if(entry->name && STRING_COMPARE(entry->name,text)==0) {
             *type=MODE_HOOK(entry->type);
             return (signed char)entry->debug_code[1];
         }
@@ -191,7 +191,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     if(*(char far *)MK_FP(STRING_POOL_SEG.segment,BSS_CLASS_NAME)!=0) {
         BSS_SEGMENT_SEPARATE=1;
         DATA_BSS_GROUPS_DIFFER=DATA_GROUP_NAME==0 || BSS_GROUP_NAME==0 ||
-            STRING_COMPARE((char far *)MK_FP(STRING_POOL_SEG.segment,DATA_GROUP_NAME),
+            STRING_COMPARE_NOCASE((char far *)MK_FP(STRING_POOL_SEG.segment,DATA_GROUP_NAME),
                            (char far *)MK_FP(STRING_POOL_SEG.segment,BSS_GROUP_NAME))!=0;
     } else DATA_BSS_GROUPS_DIFFER=0;
     /* Output name (without extension): -o's name, unless BCC writes a temporary .asm

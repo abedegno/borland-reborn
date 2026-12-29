@@ -53,7 +53,7 @@ void far pascal MACRO_REMOVE(char far *text);                                   
 void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *arguments); /* DRVLINK.C */
 void far pascal FATAL_EXIT(int error);                                              /* DRVLINK.C */
 void far pascal PROCESS_FILE_ARGUMENT(char far *path);                              /* DRVLINK.C */
-void far pascal NESTING_CHECK(void);                                                /* DRVLINK.C */
+void far pascal CHECK_CTRL_BREAK(void);                                                /* DRVLINK.C */
 char far * far pascal ADD_DEFAULT_EXTENSION(char far *first,char far *second);      /* DRVLINK.C */
 char far * far pascal READ_CONFIG_AND_ARGS(int argc,char far * far *argv);          /* CONFIG.C */
 unsigned int far pascal BUILD_LOGICAL_NOT(unsigned int expression,unsigned int context); /* UNARYOP.C */

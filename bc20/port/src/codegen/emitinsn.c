@@ -16,11 +16,11 @@
 #include "protos.h"
 #include "calls.h"
 
-#define INSN_57_PENDING B(INSN_57_PENDING_P)
-#define INSN_9C_DEFERRED B(INSN_9C_DEFERRED_P)
+#define FWAIT_PENDING B(FWAIT_PENDING_P)
+#define ES_LOAD_DEFERRED B(ES_LOAD_DEFERRED_P)
 #define FIRST FP_OFF(FIRST_ASM_OPERAND_P)
 #define SECOND FP_OFF(SECOND_ASM_OPERAND_P)
-#define DEFERRED FP_OFF(INSN_9C_DEFERRED_OPERAND_P)
+#define DEFERRED FP_OFF(ES_LOAD_DEFERRED_OPERAND_P)
 #define KIND(o) W(DSPTR(o))
 #define SEG(o) SB(DSPTR((o) + 2))
 #define INDEX(o) SB(DSPTR((o) + 3))
@@ -176,16 +176,16 @@ void EMIT_INSN_LOCAL(u16 value1, u16 value2)
 }
 
 /* last-moment rewrites of instruction kind with the operands already in place, then the
-   output hook.  A MOV ES,memory is held back in INSN_9C_DEFERRED_OPERAND; if the next
+   output hook.  A MOV ES,memory is held back in ES_LOAD_DEFERRED_OPERAND; if the next
    instruction is MOV word reg,[same address-2] the pair becomes LES reg,[address], otherwise
-   the held move is emitted first.  FWAIT is only noted in INSN_57_PENDING and emitted
+   the held move is emitted first.  FWAIT is only noted in FWAIT_PENDING and emitted
    before the next instruction that needs it.  Size optimisations: compare with 0 becomes
    4Ch/4Dh (OR of the register with itself), MOV reg,0 becomes 4Fh (XOR), a move of a
    register to itself is dropped, ADD/SUB by 1, -1 (and 2 for word registers) become INC/DEC
    instructions, and AEh/B1h emit nothing */
 void EMIT_INSN_OPTIMIZED(i16 kind)
 {
-    if (INSN_9C_DEFERRED) {
+    if (ES_LOAD_DEFERRED) {
         if (kind == 0x9C && REG(DEFERRED) == REG(SECOND) && INDEX(DEFERRED) == INDEX(SECOND) && SEG(DEFERRED) == SEG(SECOND)
             && SYMBOL(DEFERRED) == SYMBOL(SECOND) && (i16)(NUMBER(SECOND) + 2) == NUMBER(DEFERRED))
             kind = 0x96;
@@ -200,11 +200,11 @@ void EMIT_INSN_OPTIMIZED(i16 kind)
             for (int i = 0; i < 27; ++i)
                 B(DSPTR(FIRST + i)) = saved[i];
         }
-        INSN_9C_DEFERRED = 0;
+        ES_LOAD_DEFERRED = 0;
     }
     switch (kind) {
     case 0x57:
-        INSN_57_PENDING = 1;
+        FWAIT_PENDING = 1;
         return;
     case 0x80:
     case 0x81:
@@ -222,7 +222,7 @@ void EMIT_INSN_OPTIMIZED(i16 kind)
     case 0x9C:
         if (KIND(FIRST) == 1 && FIRST_OPERAND_REG == 12 && KIND(SECOND) == 5) {
             copy_bytes(DEFERRED, SECOND, OPERAND_SIZE);
-            INSN_9C_DEFERRED = 1;
+            ES_LOAD_DEFERRED = 1;
             return;
         }
         if (KIND(FIRST) == 1 && KIND(SECOND) == 4 && NUMBER(SECOND) == 0) {
@@ -279,7 +279,7 @@ void EMIT_INSN_OPTIMIZED(i16 kind)
    itself); either way the pending mark is then cleared */
 void EMIT_PENDING_FWAIT(u16 kind)
 {
-    if (!INSN_57_PENDING)
+    if (!FWAIT_PENDING)
         return;
     if (KIND(FIRST) == 5 || KIND(SECOND) == 5 || kind == 0x7E || kind == 0x7F || kind == 0xA3 || kind == 0xA2 || kind == 0xA1
         || (KIND(FIRST) == 1 && FIRST_OPERAND_REG == 11)) {
@@ -291,7 +291,7 @@ void EMIT_PENDING_FWAIT(u16 kind)
             KIND(FIRST) = first;
             KIND(SECOND) = second;
         }
-        INSN_57_PENDING = 0;
+        FWAIT_PENDING = 0;
     }
 }
 

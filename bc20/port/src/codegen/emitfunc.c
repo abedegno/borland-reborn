@@ -31,7 +31,7 @@ void EMIT_FUNCTION_BODY(void)
         CALL_FAR(BLOCK_START_HOOK, A16(block));
         REGISTER_HISTORY_CURSOR = CNODE_W(block, CNODE_HISTORY);
         if (CTRL_BREAK_SEEN)
-            LINE_HOOK();
+            ABORT_AFTER_BREAK();
         switch (CNODE_W(block, CNODE_KIND)) {
         case 5:
             EMIT_ASM_STATEMENT(CNODE_W(block, CNODE_ASM_TEXT));
