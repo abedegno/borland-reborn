@@ -12,7 +12,6 @@
 
 extern char far *RTL_STRCHR(char far *text, int c);		/* not `char c', as its source has it: a word is pushed */
 extern void RTL_STRLWR(char far *text);
-extern void copyProgram(void far *to, void far *from, unsigned n);	/* seg104_0014 */
 extern int memberOfClass(unsigned class, char far *name, long zero, void far *a, void far *b, void far *c);	/* ovr197_11F5 */
 
 /* The types of plain expressions, for when no program is loaded: readEntry() takes the numbers 1 to 23 from here. An integer type has

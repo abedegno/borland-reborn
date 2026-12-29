@@ -51,22 +51,15 @@ extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
 extern void C45_LONGJUMP(void far *frame, int value);
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
-extern void copyProgram(void far *to, void far *from, unsigned n);	/* seg104_0014 */
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
 
-extern void showMemberFunction(void far *at, unsigned type);	/* 1314:1627 */
+extern void memberPointerAsText(void far *at, unsigned type);	/* 1314:1627 */
 extern unsigned debugType(unsigned type);			/* 131A:25F0: its number in the program's symbol table */
 extern int isMemberPointer(unsigned type);			/* 131A:2601 */
 extern int isFunctionPointer(unsigned type);			/* 131A:262B */
 
 extern char registerPlaces[];		/* DS:31EE: for a symbol in a register, the register's place in `registers' */
 
-typedef struct {
-	struct { unsigned width:6, isPlace:1, last:1; } flags;	/* isPlace: no member; the next one lies at .name, if width is 0 */
-	unsigned name;
-	unsigned type;			/* of an enum: the value */
-} memberRecord;
-typedef struct { char unused[4]; unsigned members; } classRecord;
 
 #define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 #define END_TEXT()	(*((char _seg *)*outputSegment + outputAt) = 0)
@@ -656,7 +649,7 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 		break;
 	case TK_NEAR_PTR:
 		if (isMemberPointer(type)) {
-			showMemberFunction(at, debugType(type));
+			memberPointerAsText(at, debugType(type));
 			return 1;
 		}
 		switch (GET_TYPE_FLAGS_ALT_HOOK(type)) {

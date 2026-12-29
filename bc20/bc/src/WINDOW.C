@@ -45,7 +45,7 @@ extern void endIde(int kind);				/* 02EE:04F2 */
 extern void askToSave(windowHandle window);			/* 1219:0123 */
 extern void frameInspector(struct window near *w, int active);	/* 123E:14E3 */
 extern void dropInspector(unsigned inspector);			/* 123E:267C */
-extern void closeMenus(int item);					/* 124A:1912 */
+extern void closeMenus(int keep);					/* 124A:1912 */
 extern void showFatal(char far *text, long more);		/* 1254:005B */
 extern void copyWatch(char far *to, int number);		/* 12BF:012B */
 extern void paintWatch(int line, int colour);			/* 12BF:01C0 */
@@ -53,7 +53,6 @@ extern void paintWatch(int line, int colour);			/* 12BF:01C0 */
 extern char far *listColours;			/* DS:14F6 */
 extern unsigned currentInspector;		/* DS:9B64 */
 extern unsigned char numberUsed[9];		/* DS:A59E */
-extern char screenColours[];			/* DS:131C */
 extern int wordFromEditor;			/* DS:95A8 */
 extern int currentWatch;			/* DS:A58A */
 extern char wordLetters[];			/* DS:0F2D */
@@ -423,7 +422,7 @@ void quietClose(struct window near *w)
 
 void beginScreen(void)
 {
-	screenState = startPages(screenColours, 8);
+	screenState = startPages(borderKinds, 8);
 }
 
 void endAll(void)

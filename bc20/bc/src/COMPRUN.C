@@ -19,13 +19,14 @@
 #include "PROGRESS.H"
 #include "TEXTS.H"
 #include "IDETEXT.H"
+#include "VECTORS.H"
+#include "SHORTNAM.H"
 
 extern unsigned CURRENT_FILE_NAME, DIAGNOSTIC_COUNT;
 extern long HEAP_RESERVE_BYTES;
 /* its offset in the linker's texts; the segment moves, so linkText is asked for it */
 #define linkModuleAt	(*(unsigned *)&linkModule)
 
-extern int CTRL_BREAK_PRESSED(void);
 extern void USER_BREAK(void);
 extern void stopLinker(void);			/* 157A:B41E */
 extern long ROOM_LEFT(void);
@@ -84,7 +85,7 @@ void updateStatusWindow(int pass, int withMessages)
 	char text[80];
 	char path[80];
 
-	if (CTRL_BREAK_PRESSED()) {
+	if (breakPressed()) {
 		mayLink = 0;
 		if (linking) stopLinker();
 		else USER_BREAK();

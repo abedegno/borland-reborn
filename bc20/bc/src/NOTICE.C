@@ -11,6 +11,7 @@
 #include "DLGFUNCS.H"
 #include "MENUCMDS.H"
 #include "NOTICE.H"
+#include "SHORTNAM.H"
 
 #define ENTER		13
 #define ESCAPE		27
@@ -24,7 +25,6 @@ extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned 
 
 extern int askDialog(dialog far *what, int keepMenus);	/* 11D6:4B27: gives the answer */
 extern int askInDialog(dialog far *what);	/* 11D6:4CCB: askDialog(what, 1) */
-extern unsigned char windowsOpen;			/* DS:2240 */
 extern char escapeKey[];			/* DS:0CAC: the keys that answer, as capitals */
 extern char yesNoKeys[];			/* DS:0CAE */
 extern char retryKeys[];			/* DS:0CB2 */

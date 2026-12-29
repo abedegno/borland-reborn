@@ -58,6 +58,12 @@ extern void closePage(void);			/* 15D2:0000 */
 extern unsigned usePage(unsigned page);		/* 15B6:04B9: returns the one before */
 extern unsigned currentPage(void);		/* 15B6:0000 */
 extern struct page far *pageRecord(void);	/* 15B6:000E */
+/* what the library knows of the screen; the IDE reads only the rows. PAGES.INC has all of it */
+struct screens {
+	char notRead[0x14];
+	unsigned char columns, rows;
+};
+
 extern unsigned pageOfCursor(void);		/* 15B6:0264: the highest one that is shown */
 extern unsigned pageAt(unsigned at, unsigned far *place);	/* 15B6:041A: the page under a place, from 1; the place in it, border 0, text from 1 */
 extern int pageError(void);			/* 15B6:0542: the last error, 0 for none */
@@ -96,13 +102,17 @@ extern void setCursor(int shape);		/* 15B6:04D4 */
 extern int cursorNow(void);			/* 15B6:03AB: the shape */
 
 /* ---- the screen itself */
-extern void readScreen(char left, char top, char right, char bottom, void far *cells, char onlyCharacters);	/* 0ED6:000C */
-extern void writeScreen(char left, char top, char right, char bottom, void far *cells, char onlyCharacters);	/* 0ED6:0017 */
-extern void exchangeScreen(char left, char top, char right, char bottom, void far *cells, char onlyCharacters);	/* 0ED6:0022 */
+extern void readScreen(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 0ED6:000C */
+extern void writeScreen(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 0ED6:0017 */
+extern void exchangeScreen(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 0ED6:0022 */
 extern unsigned placeInPage(unsigned place);	/* 15B6:0550 */
 extern unsigned placeOnScreen(unsigned place);	/* 1628:0000: the other way */
-extern void far *startPages(char far *colours, int count);	/* 15DA:0561 */
+extern struct screens far *startPages(void far *kinds, int count);	/* 15DA:0561 */
 extern void endPages(void);			/* 15DA:0518 */
-extern void far *screenState;			/* DS:A59A */
+extern struct screens far *screenState;		/* DS:A59A */
+
+/* the characters of each kind of border */
+struct borderKind { char leftTop, rightTop, leftBottom, rightBottom, across, down, leftTee, rightTee; };
+extern struct borderKind borderKinds[8];	/* DS:131C */
 
 #endif

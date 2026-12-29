@@ -164,8 +164,9 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 TLINK: the linker is the same source as TLINK.EXE's, `../tlink/src/core/TLINK.ASM` and `TLDATA.ASM` with `/dIDE`; `idecheck.py` checks both here too.
 
-Done: A1; B; M; E1 to E3 (`src/editor`); K1-K4; S1, S2, S3; T1, T2; W1, W2; P3; the text pages of A3 (`src/pages`); all data overlays (O1-O3, T4, the menus and others).
-At work on 29 December: A2; the rest of A3, A4, H1, H2; M1, E4, E5, E6; D1 to D3; V1 to V4; G1 to G4; T3; P1, P2; F2, then M2; C.
+Done: A1 to A4 but seg037 and seg103; B; M; M1; E1 to E3 (`src/editor`); K1-K4; P1, P3; S1, S2, S3; T1, T2; V1, V2 (ovr196: what an Inspector shows), V3; W1, W2; all data
+overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
+At work on 29 December: seg037 with E; seg103 with G2; H1, H2; E4, E5, E6; D1 to D3; V4; G1 to G4; T3; P2; F2, then M2; C.
 
 ## What an identical BC.EXE still needs besides the packages
 
@@ -176,6 +177,7 @@ At work on 29 December: A2; the rest of A3, A4, H1, H2; M1, E4, E5, E6; D1 to D3
 | Stub of the linker, ovr323 | the source is one file, 166 entries | the modules it had; being separated |
 | Names in assembler | the linker sees the case of the name: a C name's key is that of its spelling | the names of modules named in capitals only are ours; another choice can change the order of a stub |
 | The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes | no source form is known that gives it |
+| Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |
 | Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
 | DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0 | the parts of `_DATA` that no source claims, IDETEXT (DS:0C12 to 1230) among them; the order of `_BSS` across all modules |
 | Data outside DGROUP | far data 107C (segment 112, 3,560 bytes), far uninitialised 113 to 117; segment 118 (16 zero bytes); segment 388 (17,104 bytes) | who defines them; only looked at for size |

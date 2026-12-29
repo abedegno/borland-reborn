@@ -28,20 +28,20 @@
 #include "TEXTS.H"
 #include "IDETEXT.H"
 #include "IDEMAIN.H"
+#include "VECTORS.H"
 
 extern void cdecl C0_TERMINATE(int);
-extern void RESTORE_BREAK_HANDLERS(int);
 extern void restoreErrorHandler(void);		/* 0496:050D */
 extern int lcdColours;				/* DS:9A86 */
 extern char dottedExtension[];			/* DS:220E */
 extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
-extern char noAbout;				/* DS:8D8C: from the configuration (inferred) */
+extern char anyProjectLoaded;				/* DS:8D8C: from the configuration (inferred) */
 extern int runFileDialog(char *name, int unused, char *pattern, dialog far *which);	/* 11EC:1C3F: -1 for Cancel */
-extern int openProject(char *name);		/* 11A7:190C: a command */
+extern int loadProjectByName(char *name);		/* 11A7:190C: a command */
 extern int commandCloseProject(void);		/* 11A7:1961 */
-extern void applySettings(void);		/* 11A7:12AB */
-extern int readConfiguration(void);		/* 11A7:13CA: 0 when there is no file */
+extern void applyNewValues(void);		/* 11A7:12AB */
+extern int readConfigurationFromFile(void);		/* 11A7:13CA: 0 when there is no file */
 extern void newFileName(char far *to);		/* 11FA:01B7: NONAME00.CPP */
 extern void openOutputEditor(void);		/* 11F4:0C29 */
 extern void makeTable(void);
@@ -127,7 +127,7 @@ void leaveForGood(register int code)
 	if (code == 1) {
 		writeText(notEnoughMemory);
 		writeText("\n");
-		RESTORE_BREAK_HANDLERS(1);
+		releaseBreak(1);
 		restoreErrorHandler();
 		switchInt9();
 		restoreEmulatorVector();
@@ -221,16 +221,16 @@ static int near openFirstProject(void)
 	GET_DTA(&dta);
 	SET_DTA(&found);
 	if (givenFile[0]) {
-		command = openProject(givenFile);
+		command = loadProjectByName(givenFile);
 		givenFile[0] = 0;
 	} else {
 		STRING_COPY(pattern, "*.PRJ");
 		if (FIND_FILE(pattern, 0, 0) == 0 && FIND_FILE(pattern, 1, 0) != 0) {
 			FIND_FILE(pattern, 0, 0);
-			command = openProject(found.ff_name);
+			command = loadProjectByName(found.ff_name);
 		} else command = commandCloseProject();
 	}
-	applySettings();
+	applyNewValues();
 	SET_DTA(dta);
 	return command;
 }
@@ -242,13 +242,13 @@ int startDesktop(void)
 	register int command;
 
 	startVideo();
-	configured = readConfiguration();
+	configured = readConfigurationFromFile();
 	setColours(ideScreen.colours);
 	prepareMessageText();
 	if (!takeScreenRoom() || !beginWatches() || !initMouse()) leaveForGood(1);
 	POOL_INIT((unsigned far *)&windowSeg, 0);
 	clearHiddenCells();
-	applySettings();
+	applyNewValues();
 	ideScreen.rows = screenSize;
 	if (ideScreen.adapter & VA_NEWER) {
 		_AL = screenSize;	/* match: screenSize - 1 is a DEC */
@@ -264,7 +264,7 @@ int startDesktop(void)
 	openOutputEditor();
 	makeTable();
 	activeWindow = NO_WINDOW;
-	if ((command = openFirstFiles(openFirstProject())) == -1 && !configured && !batchMode && !(int)noAbout) {
+	if ((command = openFirstFiles(openFirstProject())) == -1 && !configured && !batchMode && !(int)anyProjectLoaded) {
 		readTransfers();
 		command = commandAbout();
 	} else readTransfers();

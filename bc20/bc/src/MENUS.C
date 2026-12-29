@@ -2,6 +2,7 @@
 /* opts: -mm -p -Y -O -Z -d -y -zRMENUS_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* MENUS.C: the menus. Each has the texts of its items, the items, and then the menu itself. A menu that opens from another one stands before it */
 #include "DIALOG.H"
+#include "SCREEN.H"
 #include "MENUS.H"
 #include "HELPNUMS.H"
 #include "HINTS.H"
@@ -310,7 +311,6 @@ static menuItem mainMenuItems[] = {
 };
 menu mainMenu = MENU(ME_BAR, menuBarColours, mainMenuItems, 12);
 
-/* seg058 (0A50) copies one of them to DS:0A97, the second when there are more than 25 lines. Its last two bytes are the column and the width of
-   the open item in the bar, which ovr166 puts in; what the 0x11 and 1 are is not known */
-char menuLine25[] = { 0, 0x11, 0x11, 0, 0 };
-char menuLineMore[] = { 0, 1, 1, 0, 0 };
+/* drawDesktop() (VIDEO.C) copies one of them to menuLine, the second when there are more than 25 lines */
+struct menuLook menuLine25 = { 0, WIDE_BORDER + 1, WIDE_BORDER + 1 };
+struct menuLook menuLineMore = { 0, 1, 1 };

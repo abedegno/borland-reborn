@@ -29,6 +29,7 @@
 #include "FILENAME.H"
 #include "FILES.H"
 #include "NOTICE.H"
+#include "SHORTNAM.H"
 #include "TEXTS.H"
 #include "PROJDATE.H"
 #include "PROJECT.H"
@@ -82,7 +83,6 @@ struct comment {
 
 extern char objectExtension[], definitionExtension[];		/* DS:0CD5 0CF3 */
 extern char resourceExtension[], compiledResourceExtension[];	/* DS:0CF8 0CFC: ".RC", ".RES" */
-extern void shortenName(char *name);				/* 11AE:02AF */
 extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
 extern void objectNameOf(char *to, char *name);			/* 0074:0190 */
 extern void resourceNameOf(char *to, char *name);		/* 0074:01B6 */
@@ -90,7 +90,7 @@ extern void resourceNameOf(char *to, char *name);		/* 0074:01B6 */
 unsigned itemTexts = 0;
 unsigned itemWindows = 0;
 unsigned desktopWindows = 0;
-int currentItem = NO_ITEM;
+int currentItem = NO_CURRENT_ITEM;
 unsigned knownFiles;
 char mustSaveProject;
 int newDependencies;
@@ -364,7 +364,7 @@ int searchFile(char *name)
 	int i;
 
 	STRING_COPY(wanted, name);
-	shortenName(wanted);
+	makeRelative(wanted);
 	p = (int far *)(base = handleAddress(knownFiles));
 	for (i = p[0] - 1; p[i] != 0; i--)
 		if (p[i] != FREE && base[p[i]] != A_LIST)
@@ -448,7 +448,7 @@ int whereInList(int place, char *name)
 	int n;
 
 	STRING_COPY(wanted, name);
-	shortenName(wanted);
+	makeRelative(wanted);
 	p = (int far *)handleAddress(knownFiles);
 	list = AT(p, p[place]);
 	for (n = 0; list->files[n].file != -1; n++)
@@ -482,7 +482,7 @@ void noteDependency(register int *place, register char *name, long now, long tim
 
 	if (*name == 0) return;
 	STRING_COPY(record + FILE_NAME_AT, name);
-	shortenName(record + FILE_NAME_AT);
+	makeRelative(record + FILE_NAME_AT);
 	name = record;
 	*name++ = A_FILE;
 	*(long *)name = now;
@@ -540,7 +540,7 @@ int seekItem(char far *name, char far *output)
 	int i;
 
 	STRING_COPY(wanted, name);
-	shortenName(wanted);
+	makeRelative(wanted);
 	if (projectItems != 0)
 		for (i = 0; ITEM(i).flags != ITEM_LAST; i++)
 			if (COMPARE_NAME(wanted, ITEM(i).name) == 0) {
@@ -654,7 +654,7 @@ int updateItem(struct projectFile far *file, int item, int what)
 	register int found;
 
 	STRING_COPY(name, file->name);
-	shortenName(name);
+	makeRelative(name);
 	STRING_COPY(file->name, name);
 	mustSaveProject = 1;
 	if (projectItems == 0) {
@@ -870,7 +870,7 @@ void beginItemList(void)
 	dropTimesOfFiles();
 	if (findNextItem(&currentItem) == -1) {
 		if (*WINDOW_FILE_NAME(editorOnTop()) != 0) currentItem = EDITED_FILE;
-		else currentItem = NO_ITEM;
+		else currentItem = NO_CURRENT_ITEM;
 	}
 	else currentItem = NOT_BEGUN;
 }
@@ -878,10 +878,10 @@ void beginItemList(void)
 int nextItemToMake(register char *name)
 {
 	newDependencies = 0;
-	if (currentItem == NO_ITEM) return 0;
+	if (currentItem == NO_CURRENT_ITEM) return 0;
 	if (currentItem == EDITED_FILE) {
 		STRING_COPY(name, WINDOW_FILE_NAME(editorOnTop()));
-		currentItem = NO_ITEM;
+		currentItem = NO_CURRENT_ITEM;
 		return 1;
 	}
 	if (findNextItem(&currentItem) != -1) {
@@ -890,7 +890,7 @@ int nextItemToMake(register char *name)
 		return 1;
 	}
 	*name = 0;
-	currentItem = NO_ITEM;
+	currentItem = NO_CURRENT_ITEM;
 	return 0;
 }
 
@@ -902,12 +902,12 @@ int isListed(void)
 
 void stopMaking(void)
 {
-	currentItem = NO_ITEM;
+	currentItem = NO_CURRENT_ITEM;
 }
 
 void getCurrentFileName(register char *name)
 {
-	if (currentItem == NO_ITEM) *name = 0;
+	if (currentItem == NO_CURRENT_ITEM) *name = 0;
 	else if (currentItem == EDITED_FILE) STRING_COPY(name, WINDOW_FILE_NAME(editorOnTop()));
 	else {
 		ITEM(currentItem).unknown = 0;
@@ -997,7 +997,7 @@ int isItOutdated(char *object, long made)
 	if (currentItem > 0 && (list = ITEM(currentItem).dependencies) != 0 && ITEM(currentItem).made >= made)
 		return isListChangedSince(list, made);
 	STRING_COPY(name, object);
-	shortenName(name);
+	makeRelative(name);
 	list = 0;
 	readObjectFile(name, &list);
 	if (list == 0) return 0;
@@ -1072,7 +1072,7 @@ void closeCompilation(int ok)
 void setCurrentItem(char *name)
 {
 	newDependencies = 0;
-	if ((currentItem = seekItem(name, 0L)) < 0) currentItem = NO_ITEM;
+	if ((currentItem = seekItem(name, 0L)) < 0) currentItem = NO_CURRENT_ITEM;
 }
 
 /* before the project is saved: hidden files go, and the pools lose what is free */

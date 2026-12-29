@@ -31,7 +31,7 @@ static choice screenSizeChoices[] = {
 	{ { 3, 3, 0, HC_SCREEN_SIZE, hint25Lines }, lines25Text, 0 },
 	{ { 3, 4, 0, HC_SCREEN_SIZE, hint4350Lines }, lines43Text, 1 }
 };
-static radioGroup screenSizeGroup = { &screenLines, 2, 2, screenSizeChoices, &screenSizeTitle };
+static radioGroup screenSizeGroup = { &screenSmallLetters, 2, 2, screenSizeChoices, &screenSizeTitle };
 static drawnControl preferencesDrawn = { beginScreenPreferences, screenSizeChoices };
 static caption autoSaveTitle = { 25, 2, 0, autoSaveText };
 static checkBox preferencesBoxes[] = {
@@ -86,7 +86,7 @@ static choice shortPreferencesScreenSizeChoices[] = {
 	{ { 3, 7, 0, HC_SCREEN_SIZE, hint25Lines }, lines25Text, 0 },
 	{ { 3, 8, 0, HC_SCREEN_SIZE, hint4350Lines }, lines43Text, 1 }
 };
-static radioGroup shortPreferencesScreenSizeGroup = { &screenLines, 2, 2, shortPreferencesScreenSizeChoices, &shortPreferencesScreenSizeTitle };
+static radioGroup shortPreferencesScreenSizeGroup = { &screenSmallLetters, 2, 2, shortPreferencesScreenSizeChoices, &shortPreferencesScreenSizeTitle };
 static drawnControl shortPreferencesDrawn = { beginScreenPreferences, shortPreferencesScreenSizeChoices };
 static button shortPreferencesOk = { { 3, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button shortPreferencesCancel = { { 15, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };

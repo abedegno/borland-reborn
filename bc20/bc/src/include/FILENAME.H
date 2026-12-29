@@ -49,7 +49,6 @@ extern int completeName(char *path, char *directory, char *name, char *extension
 extern int splitName(char far *path);				/* 0B03:09D0 */
 extern void joinName(char far *path);				/* 0B03:09F1 */
 extern void fullPath(char *to, char *from);			/* 0B03:0A12: with drive and directory, in capitals */
-extern char *shortPath(char *path, char *to, int width);	/* 11AE:01DC */
 extern int findOnPath(char *name, char *path, int currentToo);	/* 0B03:0EC1 */
 
 /* ---- texts on the screen of DOS; a byte 0xFF and the one after it are left out */

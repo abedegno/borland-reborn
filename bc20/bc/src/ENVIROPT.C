@@ -21,7 +21,6 @@ extern void editorToDialog(void);		/* 11F4:0650: the bits of the editor's option
 extern void dialogToEditor(void);		/* 11F4:06E5: and back */
 extern void setTabSizes(void);			/* 11F4:05E4: tabSize to all editors */
 extern int checkNumber(char *number, char *text, int from, int to);	/* 1288:0B5A: takes it from the text; or a message, and 0 */
-extern int nextInput(void);			/* 03FF:096C */
 extern unsigned placeInPage(unsigned at);	/* 15B6:0550 */
 extern char tabSize;				/* DS:21B5 */
 extern char dottedExtension[];			/* DS:220E: the point, and defaultExtension */
@@ -59,8 +58,8 @@ int checkTabSize(void far *field, int key, int event)
 
 int donePreferencesDialog(int answer)
 {
-	if (screenLines && screenSize == 25 || !screenLines && screenSize > 25) {
-		if (screenLines) useSmallLetters();
+	if (screenSmallLetters && screenSize == 25 || !screenSmallLetters && screenSize > 25) {
+		if (screenSmallLetters) useSmallLetters();
 		else useLargeLetters();
 	}
 	return answer;

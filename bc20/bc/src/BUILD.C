@@ -30,6 +30,7 @@
 #include "IDEMEM.H"
 #include "IDEMAIN.H"
 #include "BUILD.H"
+#include "VECTORS.H"
 
 /* the lists of the linker, and flags for addForLinker() */
 #define LIST_OBJECTS		1
@@ -52,7 +53,6 @@
 
 extern long FILE_TIME(char far *name);
 extern void SET_FILE_TIME(char *name, long time);
-extern int CTRL_BREAK_PRESSED(void);
 extern int compareLetters(char far *a, char far *b, int n);
 extern char far *findAnyOf(char far *text, char far *characters);
 extern unsigned heapBlockSize(void far *block);
@@ -289,7 +289,7 @@ int buildProject(void)
 				break;
 			}
 			setSuffix(itemFile, dottedExtension, 0);
-			if (CTRL_BREAK_PRESSED()) {
+			if (breakPressed()) {
 				state = INTERRUPTED;
 				break;
 			}
@@ -507,7 +507,7 @@ int makeExe(int state)
 		}
 		setSuffix(itemFile, dottedExtension, 0);
 	first:
-		if (CTRL_BREAK_PRESSED()) {
+		if (breakPressed()) {
 			state = INTERRUPTED;
 			mayLink = 0;
 			break;

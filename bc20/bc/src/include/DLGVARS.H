@@ -5,7 +5,7 @@
 extern char versionText[];                        /* DS:008E */
 extern char yesText[];                            /* DS:0C2E */
 extern char noText[];                             /* DS:0C38 */
-extern int screenLines;                           /* DS:8E8C */
+extern int screenSmallLetters;                           /* DS:8E8C */
 extern char evalExpression[256];                  /* DS:8F0C */
 extern char evalResult[256];                      /* DS:901C */
 extern char evalNewValue[256];                    /* DS:911C */

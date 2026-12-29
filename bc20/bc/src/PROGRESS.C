@@ -20,25 +20,20 @@
 #include "IDETEXT.H"
 #include "IDEMAIN.H"
 #include "PROGRESS.H"
+#include "VECTORS.H"
 
 extern void closeMenus(int level);		/* 124A:1912 */
 extern void startMessages(int);			/* 117C:050A */
 extern void drawMessages(void);			/* 117C:00B0 */
 extern void goToFirstFileMessage(void);		/* 117C:017A */
 extern int commandMessages(void);		/* 1270:09B0 */
-extern void shortenPath(int width);		/* 11AE:00A5: the directory of the path that splitName() has left */
-extern statusItem far *STATUS_LINE_FOR_STATE(void);
-extern int READ_KEY(void);
-extern int CTRL_BREAK_PRESSED(void);
 extern void USER_BREAK(void);
-extern int CTRL_BREAK_SEEN;
 extern int STATUS_FILE_CHANGED;
 extern long ROOM_LEFT(void);
 extern void DOS_CALL(void);			/* 02C3:0008 */
 extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
 extern void unsignedLongText(unsigned long number, char far *to);	/* 0C06:0080 */
 extern unsigned stoppedSegment;			/* DS:1FCE */
-extern int DEBUG_PROGRAM_STATE;
 extern unsigned long programRoom;		/* DS:9E9C */
 extern unsigned long totalTime, lastStepTime;	/* DS:900C 9016: in microseconds */
 
@@ -82,7 +77,7 @@ void openProgress(register int purpose)
 		else text = thinking;
 		writeAt(TITLE_COLUMN, MAIN_FILE_LINE, text);
 		showHint(breakHint);
-		CTRL_BREAK_SEEN = 0;
+		stopSeen = 0;
 		showPage(1);
 	}
 }
@@ -174,7 +169,7 @@ int closeProgress(int state)
 	else {
 		next = NOTHING_ASKED;
 		if (!batchMode) {
-			statusText = STATUS_LINE_FOR_STATE();
+			statusText = statusForState();
 			helpNumber = 11;
 			next = keyOf(READ_KEY());
 			if (next == KEY_CLOSES) next = DONE;
@@ -239,7 +234,7 @@ void tellNothingToDo(char *program)
 /* the compiler calls it where statements begin and end */
 void NESTING_CHECK(void)
 {
-	if (CTRL_BREAK_PRESSED()) {
+	if (breakPressed()) {
 		mayLink = 0;
 		USER_BREAK();
 	}
@@ -273,7 +268,7 @@ void drawInfo(void far *control, int event)
 
 	copyText(line, fileInfo);
 	splitName(WINDOW_FILE_NAME(EDITED_WINDOW));
-	shortenPath(42);
+	shortenDirectory(42);
 	joinName(text);
 	joinText(line, text);
 	writeAt(LEFT_INFO, 3, line);

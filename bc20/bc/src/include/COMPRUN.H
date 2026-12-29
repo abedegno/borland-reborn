@@ -24,8 +24,6 @@ extern int mayLink;			/* DS:8A48: 0 after Ctrl-Break */
 #define FILE_WIDTH	26
 #define BLINKING	0x80
 
-#define NO_PAGE		(-1)		/* the window is closed: struct box, IDEWIN.H */
-
 /* ---- COMPRUN.C */
 extern void showStatusWindow(void);
 extern void showRoom(void);

@@ -1,0 +1,88 @@
+/* target: seg025 */
+/* opts: -mm -p -Y -O -Z -d -y */
+/* CTRLBRK.C: Ctrl-Break and Ctrl-C.  Neither ends the program: the compiler, the linker and all others who work for long ask
+   breakPressed() and stop by themselves. */
+#include <dos.h>
+#include "KEYS.H"
+#include "VECTORS.H"
+
+#define GET_BREAK	0x3300		/* DOS functions: whether every call of DOS looks for Ctrl-C, */
+#define SET_BREAK	0x3301		/* and whether it is to */
+#define BIOS_DATA	0x40
+#define BREAK_FLAG	0x71		/* its top bit: Ctrl-Break was pressed */
+
+#define KEY_CTRL_C	3
+#define HELP_BREAK	11		/* helpNumber */
+
+extern statusItem far *statusForState(void);	/* 03FF:0288: the line that suits what the IDE does */
+extern int READ_KEY(void);			/* 03FF:0960 */
+extern int VIDEO_CALL(void);			/* 02C3:0091: INT 10h */
+
+unsigned char dosBreak;			/* what GET_BREAK gave */
+int dosAtWork;				/* 1 during an INT 21h of DOSVIDEO.ASM */
+int stopSeen;
+void interrupt (far *oldBreak)();
+void interrupt (far *oldCtrlC)();
+
+/* INT 23h.  DOS has written ^C and begun a new line: puts the cursor one line up again */
+void interrupt ctrlCTyped(void)
+{
+	if (dosAtWork) {
+		_BH = 0;
+		_AH = 3;
+		VIDEO_CALL();
+		_DH--;
+		_BH = 0;
+		_AH = 2;
+		VIDEO_CALL();
+	}
+}
+
+/* INT 1Bh */
+void interrupt breakTyped(void)
+{
+	_ES = BIOS_DATA;
+	_BX = BREAK_FLAG;
+	asm and	byte ptr es:[bx], 7Fh
+	stopSeen = 1;
+}
+
+void catchBreak(int switchDos)
+{
+	if (switchDos) {
+		_AX = GET_BREAK;
+		geninterrupt(0x21);
+		dosBreak = _DL;
+		stopSeen = 0;
+		_AX = SET_BREAK;
+		_DL = 0;
+		geninterrupt(0x21);
+	}
+	oldBreak = RTL_GETVECT(BREAK_KEY);
+	RTL_SETVECT(BREAK_KEY, breakTyped);
+	oldCtrlC = RTL_GETVECT(CTRL_C);
+	RTL_SETVECT(CTRL_C, ctrlCTyped);
+}
+
+void releaseBreak(int switchDos)
+{
+	RTL_SETVECT(BREAK_KEY, oldBreak);
+	RTL_SETVECT(CTRL_C, oldCtrlC);
+	if (switchDos) {
+		_AX = SET_BREAK;
+		_DL = dosBreak;
+		geninterrupt(0x21);
+	}
+}
+
+int breakPressed(void)
+{
+	statusText = statusForState();
+	helpNumber = HELP_BREAK;
+	if ((PEEK_KEY() & 0xFF) == KEY_CTRL_C || stopSeen) {
+		READ_KEY();
+		stopSeen = 0;
+		return 1;
+	}
+	return 0;
+}

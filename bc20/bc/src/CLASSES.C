@@ -1,0 +1,945 @@
+/* target: ovr197 */
+/* opts: -mm -p -Y -Z -d -y */
+/* CLASSES.C: the debugger: the members of the program's classes, with those of the base classes: lists for the Inspector windows, the
+   search for a name, objects and pointers to members as text */
+#include "RTL.H"
+#include "HEAPPOOL.H"
+#include "FILENAME.H"
+#include "DEBUGTAB.H"
+#include "EVALUATE.H"
+#include "SHOWVAL.H"
+#include "INSPITEM.H"
+
+extern int UNMANGLE(char far *name, char far *buffer, int size, char far *class, char far *member, int arguments);
+
+/* ---- the virtual base classes that have been visited: they are in an object only once */
+extern unsigned _ss *seenLimit;		/* DS:A904 */
+extern unsigned _ss *seenStart, _ss *seenEnd;	/* DS:A910, A914 */
+
+/* ---- for the lists of members */
+extern unsigned membersFound, functionsFound;	/* DS:A8FE, A900 */
+extern unsigned currentClass;			/* DS:A906 */
+extern classMember *freeMembers;		/* DS:A92E: to be used again; nothing puts any there */
+
+/* ---- the search for a name, and what it has found */
+extern int notVirtual;			/* DS:A908: Class::function(): the function of this class itself */
+extern void far *foundAt;		/* DS:A90A */
+extern unsigned hasFarTable;		/* DS:A90E: of the class in question */
+extern char far *memberWanted;		/* DS:A916 */
+extern unsigned foundType;		/* DS:A91A */
+extern bitPlace foundBits;		/* DS:A91C: width is the whole kind of the member */
+
+/* ---- a pointer to a member, and what it points to */
+extern unsigned char pointsToNear;	/* DS:A902: a near function */
+extern unsigned foundMember;		/* DS:A912 */
+extern unsigned char pointsToFunction;	/* DS:A91E */
+extern struct {
+	unsigned offset;		/* of data: the place + 1; of a function: what is added to `this' */
+	unsigned slot;			/* a virtual function: its place in the virtual table + 1; or 0 */
+	void far *function;		/* or where an object has the address of the virtual table */
+} pointed;				/* DS:A924 */
+extern unsigned foundInClass;		/* DS:A92C */
+
+#define SEEN		64
+#define LISTS		16		/* the most base classes of one class */
+#define PARENT(c, i)	(((int _seg *)parents)[(c).parents + (i) - 1])
+#define SEGMENT_OF(p)	(((unsigned *)&(p))[1])
+#define OFFSET_OF(p)	(*(unsigned *)&(p))
+#define MEMBER(p, field)	(((classMember _seg *)*itemBlock + (p))->field)
+#define MEMBER_OF(block, p, field)	(((classMember _seg *)*(block) + (p))->field)
+
+/* machine code */
+#define MOV_BX_SP	0xDC8B		/* a word */
+#define SS_PREFIX	0x36
+#define BYTE_VALUE	2		/* in the code of ADD: a byte and not a word to add */
+#define JMP_NEAR	0xE9
+#define JMP_FAR		0xEA
+
+/* the bytes that a class without its virtual base classes takes in an object: where the last MEMBER_PLACE is */
+static unsigned sizeOfClass(unsigned class)
+{
+	unsigned size;
+	memberEntry far *m;
+	register unsigned member;
+
+	member = ((classRecord far *)readEntry(T_CLASSES, class, 0))->members;
+	do {
+		m = readEntry(T_MEMBERS, member++, 0);
+		if ((m->flags & 0x7F) == MEMBER_PLACE) size = m->name;
+	} while (!(m->flags & MEMBER_LAST));
+	return size;
+}
+
+/* Takes a compiler's name apart, as UNMANGLE; another one is copied */
+int unmangleName(char far *name, char far *buffer, int size, char far *member, char far *class, int arguments)
+{
+	char text[66];
+
+	if (*name != '@') {
+		if (buffer) STRING_COPY(buffer, name);
+		if (member) STRING_COPY(member, name);
+		if (class) *class = 0;
+		return 0;
+	} else {
+		STRING_COPY(text, name);
+		return UNMANGLE(text, buffer, size, class, member, arguments);
+	}
+}
+
+/* In a virtual table there may be a piece of code instead of a function: it corrects `this' and jumps to the function.
+   1: there is, and *TARGET is the function */
+int targetOfThunk(char far *code, int far *adjust, void far * far *target)
+{
+	unsigned segment;
+	register int instruction;
+	register unsigned offset;
+
+	if (*(unsigned far *)code != MOV_BX_SP) {
+notThunk:
+		*adjust = 0;
+		*target = code;
+		return 0;
+	}
+	code++;
+	code++;
+	if (*code == SS_PREFIX) code++;
+	instruction = *(int far *)code;
+	code++;
+	code++;
+	if (instruction < 0) code++;		/* a word to add to BX, and not a byte */
+	code++;
+	if (instruction & BYTE_VALUE)
+		*adjust = *code;
+	else {
+		*adjust = *(int far *)code;
+		code++;
+	}
+	code++;
+	instruction = *(unsigned char far *)code;
+	code++;
+	offset = *(unsigned far *)code;
+	if (instruction == JMP_NEAR) {
+		offset += (unsigned)code + 2;
+		segment = FP_SEG(code);
+	} else if (instruction == JMP_FAR) {
+		code++;
+		code++;
+		segment = *(unsigned far *)code;
+	} else
+		goto notThunk;
+	*target = FAR_POINTER(segment, offset);
+	return 1;
+}
+
+/* Puts the own members of currentClass, from MEMBER on, into a list in the item's block; the class begins at START in the object. *SIZE:
+   its size */
+static classMember * near listOwnMembers(unsigned member, int inherited, unsigned start, unsigned tablePointer, unsigned _ss *size)
+{
+	memberEntry m;
+	unsigned membersHere, functionsHere;
+	classMember *first, *last;
+	void far *at;
+	unsigned bit;
+	unsigned kind;
+	unsigned flags;
+	register classMember *item;
+
+	first = last = 0;
+	membersHere = functionsHere = 0;
+	SEGMENT_OF(at) = SEGMENT_OF(objectAt);
+	OFFSET_OF(at) = start;
+	bit = 0;
+	do {
+		readEntry(T_MEMBERS, member++, &m);
+		kind = MEMBER_KIND(m);
+		if (kind == MEMBER_PLACE) {
+			OFFSET_OF(at) = m.name + start;
+			bit = 0;
+			continue;
+		}
+		if (IS_FUNCTION(kind)) {
+			if (inherited && unmangleName(loadName(m.name), 0, 0, 0, 0, 0) != 1) continue;
+			functionsHere++;
+			flags = CM_FUNCTION;
+		} else {
+			if (m.name == 0) goto advance;
+			if (kind == MEMBER_STATIC && m.type == 0) continue;
+			membersHere++;
+			flags = 0;
+		}
+		if (freeMembers) {
+			item = freeMembers;
+			freeMembers = MEMBER(item, next);
+		} else
+			item = (classMember *)reserveRoom(sizeof(classMember));
+		if (last) MEMBER(last, next) = item;
+		else first = item;
+		last = item;
+		if (inherited) flags |= CM_INHERITED;
+		MEMBER(item, next) = 0;
+		MEMBER(item, flags) = flags;
+		MEMBER(item, name) = m.name;
+		MEMBER(item, number) = member - 1;
+		MEMBER(item, class) = currentClass;
+		if (flags & CM_FUNCTION) {
+			functionType t;
+			void far *address;
+
+			readEntry(T_TYPES, m.type, &t);
+			if (!(kind & MEMBER_VIRTUAL) || inherited) {
+				symbol found;
+				moduleRecord *module;
+				char name[66];
+				register symbol *s;
+
+				if (t.symbolNumber && t.symbolNumber != 0xFFFF) {
+					s = &found;
+					readEntry(T_SYMBOLS, t.symbolNumber, s);
+				} else {
+					STRING_COPY(name, loadName(m.name));
+					s = searchScope(1, headerOfSymbols.globals, name, 0, 0, 0);
+					if (!s && placeFlags.hasModule) {
+						module = currentModule;
+						s = searchScope(FIELD(modules, module, symbols), FIELD(modules, module, symbolCount), name, 0, 0, 0);
+					}
+				}
+				if (!s || t.kind & MF_DYNAMIC && !(t.kind & MF_KNOWN))
+					OFFSET_OF(address) = SEGMENT_OF(address) = 0;
+				else {
+					OFFSET_OF(address) = s->offset;
+					SEGMENT_OF(address) = s->segment;
+				}
+			} else {
+				void far *table;
+				int adjust;
+
+				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
+				OFFSET_OF(address) = tablePointer;
+				if (hasFarTable)
+					table = *(void far * far *)address;
+				else {
+					SEGMENT_OF(table) = errnoSegment;
+					OFFSET_OF(table) = *(unsigned far *)address;
+				}
+				OFFSET_OF(table) += t.slot;
+				copyProgram(&address, table, sizeof(address));
+				if (!farCalls()) SEGMENT_OF(address) = mainSegment;
+				targetOfThunk(address, &adjust, &address);
+			}
+			MEMBER(item, at.function) = address;
+			continue;
+		}
+		if (kind == MEMBER_STATIC) {
+			foundNumber = m.type;
+			if (foundNumber == 0) {		/* never: such ones have been left out */
+				char name[66];
+
+				STRING_COPY(name, loadName(m.name));
+				searchScope(1, headerOfSymbols.globals, name, 0, 0, 0);
+			}
+			MEMBER(item, flags) |= CM_STATIC;
+			MEMBER(item, at.symbolNumber) = foundNumber;
+			continue;
+		}
+		MEMBER(item, at.data.offset) = OFFSET_OF(at) - OFFSET_OF(objectAt);
+		MEMBER(item, at.data.bit) = bit;
+		MEMBER(item, at.data.kind) = kind;
+advance:
+		kind &= 0x3F;
+		if (kind != 0) {
+			bit += kind;
+			OFFSET_OF(at) += bit >> 3;
+			bit &= 7;
+		} else {
+			OFFSET_OF(at) += sizeOfTypeNumber(m.type);
+			bit = 0;
+		}
+	} while (!(m.flags & MEMBER_LAST));
+	membersFound += membersHere;
+	functionsFound += functionsHere;
+	*size = OFFSET_OF(at) - start;
+	return first;
+}
+
+/* The members of CLASS, whose part of the object begins at START: first those of its base classes, from the last one on */
+static classMember * near listMembers(unsigned class, int inherited, unsigned start, unsigned _ss *size)
+{
+	classMember *item;
+	classMember *own;
+	unsigned parentCount;
+	unsigned ownSize;
+	void far *at;
+	classRecord c;
+	classMember *lists[LISTS];
+	register unsigned i;
+	register unsigned n;
+
+	readEntry(T_CLASSES, class, &c);
+	hasFarTable = c.flags & CLASS_FAR_TABLES;
+	SEGMENT_OF(at) = SEGMENT_OF(objectAt);
+	OFFSET_OF(at) = start;
+	parentCount = n = c.parentCount;
+	if (parentCount) {
+		classMember * _ss *next;
+		unsigned partSize;
+		int parent;
+		classMember *part;
+		unsigned place;
+		unsigned _ss *seen;
+
+		n = 0;
+		next = lists;
+		for (i = 0; i < parentCount; i++) {
+			part = 0;
+			parent = PARENT(c, i);
+			if (parent < 0) {
+				parent &= CLASS_NUMBER;
+				for (seen = seenStart; seen < seenEnd; seen++)
+					if (*seen == parent) goto visited;
+				if (seenEnd < seenLimit) {
+					*seenEnd = parent;
+					seenEnd++;
+				}
+				copyProgram(&place, at, sizeof(place));
+				part = listMembers(parent, 1, place, &partSize);
+visited:
+				OFFSET_OF(at) += 2;
+			} else {
+				part = listMembers(parent, 1, i ? OFFSET_OF(at) : start, &partSize);
+				OFFSET_OF(at) += partSize;
+			}
+			if (part && n < LISTS) {
+				*next = part;
+				next++;
+				n++;
+			}
+		}
+	}
+	currentClass = class;
+	own = listOwnMembers(c.members, inherited, start, start + c.virtualPointer, &ownSize);
+	*size = ownSize;
+	if (n == 0) return own;
+	for (i = 1; i <= n; i++) {
+		classMember *head, *last;
+
+		item = head = *(classMember * _ss *)&lists[n - i];
+		if (!item) continue;
+		do {
+			last = item;
+			item = MEMBER(item, next);
+		} while (item);
+		MEMBER(last, next) = own;
+		own = head;
+	}
+	return own;
+}
+
+/* Makes the list for the item in itemBlock; OBJECT is an object of CLASS */
+classMember *listClass(unsigned class, void far *object, register unsigned _ss *members, register unsigned _ss *functions)
+{
+	classMember *list;
+	unsigned size;
+	unsigned seen[SEEN];
+
+	membersFound = 0;
+	functionsFound = 0;
+	seenStart = seenEnd = seen;
+	seenLimit = &size;			/* the end of `seen' */
+	objectAt = object;
+	freeMembers = 0;
+	list = listMembers(class, 0, OFFSET_OF(object), &size);
+	*members = membersFound;
+	*functions = functionsFound;
+	return list;
+}
+
+/* how many of the item's members the window shows */
+void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss *functions)
+{
+	inspectedItem *item;
+	unsigned dataCount;
+	unsigned flags;
+	register classMember *m;
+	register unsigned functionCount;
+
+	item = 0;
+	dataCount = functionCount = 0;
+	for (m = ((inspectedItem _seg *)*block + item)->members; m; m = MEMBER_OF(block, m, next)) {
+		flags = MEMBER_OF(block, m, flags);
+		if (!(flags & CM_HIDDEN) && (showInherited || !(flags & CM_INHERITED)))
+			if (MEMBER_OF(block, m, flags) & CM_FUNCTION) functionCount++;
+			else dataCount++;
+	}
+	if (!showFunctions) functionCount = 0;
+	*members = dataCount;
+	*functions = functionCount;
+}
+
+/* Finds what line LINE of an item shows; *BASE: the name of the base class it is from, or 0. The place is only valid with ISPLACE */
+memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int isPlace, memberEntry _ss *to, register unsigned _ss *base)
+{
+	inspectedItem *item;
+	memberPlace place;
+	classRecord far *c;
+	register classMember *m;
+
+	item = 0;
+	m = ((inspectedItem _seg *)*block + item)->members;
+	for (;;) {
+		unsigned flags;
+
+		flags = MEMBER_OF(block, m, flags);
+		if ((showInherited || !(flags & CM_INHERITED)) && !(flags & CM_FUNCTION)) {
+			if (line == 0) break;
+			line--;
+		}
+		m = MEMBER_OF(block, m, next);
+	}
+	if (MEMBER_OF(block, m, flags) & CM_INHERITED) {
+		c = readEntry(T_CLASSES, MEMBER_OF(block, m, class), 0);
+		*base = c->name;
+	} else
+		*base = 0;
+	readEntry(T_MEMBERS, MEMBER_OF(block, m, number), to);
+	if (isPlace) {
+		place.offset = MEMBER_OF(block, m, at.data.offset);
+		place.bit = MEMBER_OF(block, m, at.data.bit);
+	}
+	return place;
+}
+
+/* the same for a line of the functions; gives the flags of its memberEntry */
+char getMethod(unsigned far *block, register unsigned line, unsigned class, int isPlace, unsigned _ss *name, void far * _ss *at,
+	unsigned _ss *type, unsigned _ss *inherited)
+{
+	memberEntry m;
+	inspectedItem *item;
+	register classMember *p;
+
+	item = 0;
+	p = ((inspectedItem _seg *)*block + item)->members;
+	for (;;) {
+		unsigned flags;
+
+		flags = MEMBER_OF(block, p, flags);
+		if ((showInherited || !(flags & CM_INHERITED)) && flags & CM_FUNCTION && !(flags & CM_HIDDEN)) {
+			if (line == 0) break;
+			line--;
+		}
+		p = MEMBER_OF(block, p, next);
+	}
+	readEntry(T_MEMBERS, MEMBER_OF(block, p, number), &m);
+	*name = m.name;
+	*type = m.type;
+	*inherited = MEMBER_OF(block, p, flags) & CM_INHERITED;
+	if (isPlace) *at = MEMBER_OF(block, p, at.function);
+	return m.flags;
+}
+
+/* The texts of line LINE of an item's functions, as getPart() */
+int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *valueText, signed char far *how)
+{
+	unsigned itsName, type;
+	void far *at;
+	unsigned inherited;
+	char *prefix;
+	unsigned prefixLength;
+	register char _ss *plain;
+	register inspectedItem *item;
+	wholeType t;
+	char text[82], words[82];
+
+	itemBlock = block;
+	item = 0;
+	USE_STATE = 1;
+	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	itemUsed = ITEM(used);
+	itemSize = HEAPBLOCKSIZE(block);
+	*how = PART_CHANGES;
+	objectAt = ITEM(at);
+	readEntry(T_TYPES, ITEM(type), &t);
+	if (typeKinds[t.id] == KIND_POINTER) {
+		if (!(ITEM(flags) & IF_CONSTANT)) objectAt = whatItPointsTo(objectAt, &t);
+		readEntry(T_TYPES, t.to, &t);
+	}
+	if (getMethod(block, line, t.to, !(ITEM(flags) & IF_CONSTANT), &itsName, &at, &type, &inherited) & MEMBER_VIRTUAL) {
+		prefix = "virtual ";
+		prefixLength = 8;
+	} else {
+		prefix = "";
+		prefixLength = 0;
+	}
+	plain = text;
+	unmangleName(loadName(itsName), plain, TEXT_LINE, 0, 0, 1);
+	if (!inherited) {
+		while (*plain != 0 && *plain != ':') plain++;
+		if (*plain == ':') {
+			plain++;
+			plain++;
+		} else
+			plain = text;
+	}
+	if (ITEM(flags) & IF_CONSTANT) {
+		declaration(type, words, plain, TEXT_LINE);
+		*name = (char *)reserveRoom(STRING_LENGTH(words) + prefixLength + 1);
+		STRING_COPY(IN_ITEM(*name), prefix);
+		STRING_APPEND(IN_ITEM(*name), words);
+		*typeText = *valueText = ITEM(noText);
+	} else {
+		*name = (char *)reserveRoom(STRING_LENGTH(plain) + 1);
+		STRING_COPY(IN_ITEM(*name), plain);
+		declaration(type, text, 0, TEXT_LINE);
+		*typeText = (char *)reserveRoom(STRING_LENGTH(text) + prefixLength + 1);
+		STRING_COPY(IN_ITEM(*typeText), prefix);
+		STRING_APPEND(IN_ITEM(*typeText), text);
+		if (SEGMENT_OF(at) || OFFSET_OF(at)) formatInto(text, "%04X:%04X", FP_SEG(at), FP_OFF(at));
+		else STRING_COPY(text, "*inline* ");
+		*valueText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+		STRING_COPY(IN_ITEM(*valueText), text);
+	}
+	USE_STATE = 0;
+	return ITEM_GOOD;
+}
+
+/* gives the compiler's class TYPE the base classes of CLASS, and them theirs */
+void copyBases(unsigned class, unsigned type)
+{
+	unsigned i;
+	unsigned base;
+	classRecord c;
+	register int parent;
+	register unsigned offset;
+
+	readEntry(T_CLASSES, class, &c);
+	offset = 0;
+	for (i = 0; i < c.parentCount; i++) {
+		parent = PARENT(c, i);
+		if (parent < 0) {
+			parent &= CLASS_NUMBER;
+			base = defineBase(type, parent, offset, 1);
+			copyBases(parent, base);
+			offset += 2;
+		} else {
+			base = defineBase(type, parent, offset, 0);
+			copyBases(parent, base);
+			offset += sizeOfClass(parent);
+		}
+	}
+}
+
+/* Looks for memberWanted among the own members of C, whose part of the object begins at START. *SIZE: its size; SIZE may be 0.
+   bugs (read, not run): a member without a name counts as found; a function that has no symbol is taken from offset 0 of DGROUP when
+   there is no current module */
+static int near findOwnMember(register classRecord _ss *c, unsigned start, unsigned _ss *size)
+{
+	int found;
+	unsigned member;
+	unsigned bit;
+	void far *at;
+	memberEntry m;
+	unsigned kind;
+	int isFunction;
+
+	SEGMENT_OF(at) = SEGMENT_OF(objectAt);
+	OFFSET_OF(at) = start;
+	hasFarTable = c->flags & CLASS_FAR_TABLES;
+	member = c->members;
+	bit = 0;
+	found = 0;
+	do {
+		readEntry(T_MEMBERS, member++, &m);
+		kind = MEMBER_KIND(m);
+		if (kind == MEMBER_PLACE) {
+			OFFSET_OF(at) = m.name + start;
+			bit = 0;
+			continue;
+		}
+		isFunction = IS_FUNCTION(kind);
+		if (m.name) {
+			char name[66];
+
+			switch (unmangleName(loadName(m.name), 0, 0, name, 0, 0)) {
+			case 0:
+			case 1:
+			case 6:
+				if (COMPARE_NAME(memberWanted, name) == 0) break;
+			case 2:
+			case 3:
+			case 4:
+			case 5:
+				goto another;
+			}
+		}
+		if (found++) {
+another:
+			if (isFunction || kind == MEMBER_STATIC) continue;
+			else goto advance;
+		}
+		foundType = m.type;
+		if (isFunction) {
+			void far *address;
+			functionType t;
+
+			readEntry(T_TYPES, m.type, &t);
+			if (notVirtual || !(kind & MEMBER_VIRTUAL)) {
+				symbol itsSymbol;
+				moduleRecord *module;
+				char name[66];
+				register symbol *s;
+
+				if (t.symbolNumber) {
+					s = &itsSymbol;
+					readEntry(T_SYMBOLS, t.symbolNumber, s);
+				} else {
+					STRING_COPY(name, loadName(m.name));
+					s = searchScope(1, headerOfSymbols.globals, name, 0, 0, 0);
+					if (!s && placeFlags.hasModule) {
+						module = currentModule;
+						s = searchScope(FIELD(modules, module, symbols), FIELD(modules, module, symbolCount), name, 0, 0, 0);
+						if (!s) continue;
+					}
+				}
+				OFFSET_OF(address) = s->offset;
+				SEGMENT_OF(address) = s->segment;
+			} else {
+				void far *table;
+				int adjust;
+
+				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
+				OFFSET_OF(address) = start + c->virtualPointer;
+				if (hasFarTable)
+					table = *(void far * far *)address;
+				else {
+					SEGMENT_OF(table) = errnoSegment;
+					OFFSET_OF(table) = *(unsigned far *)address;
+				}
+				OFFSET_OF(table) += t.slot;
+				copyProgram(&address, table, sizeof(address));
+				if (!farCalls()) SEGMENT_OF(address) = mainSegment;
+				targetOfThunk(address, &adjust, &address);
+			}
+			foundAt = address;
+			continue;
+		}
+		if (kind == MEMBER_STATIC) {
+			symbol far *s;
+
+			foundNumber = m.type;
+			if (foundNumber == 0) {
+				char name[66];
+
+				STRING_COPY(name, loadName(m.name));
+				searchScope(1, headerOfSymbols.globals, name, 0, 0, 0);
+			}
+			s = readEntry(T_SYMBOLS, foundNumber, 0);
+			OFFSET_OF(foundAt) = s->offset;
+			SEGMENT_OF(foundAt) = s->segment;
+			foundType = s->type;
+			continue;
+		} else
+			foundAt = at;
+		foundBits.shift = bit;
+		foundBits.width = kind;
+advance:
+		kind &= 0x3F;
+		if (kind != 0) {
+			bit += kind;
+			OFFSET_OF(at) += bit >> 3;
+			bit &= 7;
+		} else {
+			OFFSET_OF(at) += sizeOfTypeNumber(m.type);
+			bit = 0;
+		}
+	} while (!(m.flags & MEMBER_LAST));
+	if (size) *size = OFFSET_OF(at) - start;
+	return found;
+}
+
+#define MEMBER_FOUND	0		/* the answers */
+#define NO_MEMBER	1
+#define AMBIGUOUS	2
+
+/* Looks for memberWanted in CLASS and its base classes */
+static int near findInClass(int class, register unsigned start, unsigned _ss *size)
+{
+	unsigned i;
+	unsigned found;
+	unsigned parentCount;
+	unsigned partSize;
+	unsigned _ss *seen;
+	unsigned place;
+	classRecord c, parentClass;		/* the second is only read */
+	register int parent;
+
+	for (;;) {
+		readEntry(T_CLASSES, class, &c);
+		if (findOwnMember(&c, start, size)) return MEMBER_FOUND;
+		size = 0;
+		parentCount = c.parentCount;
+		if (parentCount == 0) return NO_MEMBER;
+		if (parentCount > 1) break;
+		class = PARENT(c, 0);
+		if (class < 0) break;
+	}
+	found = 0;
+	for (i = 0; i < parentCount; i++) {
+		parent = PARENT(c, i);
+		readEntry(T_CLASSES, parent & CLASS_NUMBER, &parentClass);
+		if (parent < 0) {
+			parent &= CLASS_NUMBER;
+			for (seen = seenStart; seen < seenEnd; seen++)
+				if (*seen == parent) goto visited;
+			if (seenEnd < seenLimit) {
+				*seenEnd = parent;
+				seenEnd++;
+			}
+			copyProgram(&place, FAR_POINTER(SEGMENT_OF(objectAt), start), sizeof(place));
+			switch (findInClass(parent, place, 0)) {
+			case AMBIGUOUS:
+				return AMBIGUOUS;
+			case MEMBER_FOUND:
+				if (found++) return AMBIGUOUS;
+			default:
+				break;
+			}
+visited:
+			partSize = 2;
+		} else {
+			switch (findInClass(parent, start, &partSize)) {
+			case AMBIGUOUS:
+				return AMBIGUOUS;
+			case MEMBER_FOUND:
+				if (found++) return AMBIGUOUS;
+			default:
+				break;
+			}
+		}
+		start += partSize;
+	}
+	return found ? MEMBER_FOUND : NO_MEMBER;
+}
+
+/* Finds the member NAME of an object. CLASS less than 0: -CLASS, and a virtual function is that of the class itself. Gives 0, or 1: there
+   is none, 2: there are several */
+int memberOfClass(register int class, char far *name, void far *object, void far * far *at, unsigned far *type, bitPlace far *bits)
+{
+	int answer;
+	unsigned seen[SEEN];
+
+	seenStart = seenEnd = seen;
+	seenLimit = (unsigned _ss *)&answer;	/* the end of `seen' */
+	objectAt = object;
+	memberWanted = name;
+	notVirtual = 0;
+	if (class < 0) {
+		class = -class;
+		notVirtual++;
+	}
+	answer = findInClass(class, OFFSET_OF(objectAt), 0);
+	*at = foundAt;
+	*type = foundType;
+	*bits = foundBits;
+	return answer;
+}
+
+/* Shows the object of CLASS at AT, with its base classes. bug (read, not run): the word in the object for a virtual base class is taken
+   for a distance from itself; listMembers() and findInClass() take it for the address, as it is */
+void objectAsText(unsigned class, void far *at)
+{
+	void far *start;
+	int parent;
+	void far *base;
+	classRecord c;
+	register unsigned n;
+	register unsigned i;
+
+	start = at;
+	putChar('{');
+	readEntry(T_CLASSES, class, &c);
+	i = c.parents;
+	for (n = c.parentCount; n != 0; i++, n--) {
+		parent = ((int _seg *)parents)[i - 1];
+		if (parent < 0) {
+			copyProgram(&base, at, 2);
+			OFFSET_OF(base) += OFFSET_OF(at);
+			SEGMENT_OF(base) = SEGMENT_OF(at);
+			objectAsText(parent & CLASS_NUMBER, base);
+			OFFSET_OF(at) += 2;
+		} else {
+			objectAsText(parent, at);
+			OFFSET_OF(at) += shownSize;
+		}
+		putChar(' ');
+	}
+	showParts(c.members, start, 0, 0);
+	shownSize += OFFSET_OF(at) - OFFSET_OF(start);
+	putChar('}');
+}
+
+int farTables(unsigned class)
+{
+	return ((classRecord far *)readEntry(T_CLASSES, class, 0))->flags & CLASS_FAR_TABLES;
+}
+
+/* Looks among the own members of C for what `pointed' points to: foundMember, or 0; gives the size of the class */
+static int near findPointedAmongOwn(classRecord _ss *c, register unsigned at)
+{
+	unsigned start;
+	unsigned bit;
+	memberEntry m;
+	unsigned member;
+	symbol far *s;
+	void far *address;
+	moduleRecord *module;
+	register unsigned kind;
+	functionType t;
+	char name[66];
+
+	start = at;
+	bit = 0;
+	member = c->members;
+	do {
+		readEntry(T_MEMBERS, member++, &m);
+		kind = MEMBER_KIND(m);
+		if (kind == MEMBER_PLACE) {
+			at = m.name + start;
+			bit = 0;
+			continue;
+		}
+		if (IS_FUNCTION(kind)) {
+			if (!pointsToFunction) continue;
+			readEntry(T_TYPES, m.type, &t);
+			if (!(kind & MEMBER_VIRTUAL)) {
+				if (pointed.slot) continue;
+				if (t.symbolNumber)
+					s = readEntry(T_SYMBOLS, t.symbolNumber, 0);
+				else {
+					STRING_COPY(name, loadName(m.name));
+					s = searchScope(1, headerOfSymbols.globals, name, 0, 0, 0);
+					if (OFFSET_OF(s) == 0 && placeFlags.hasModule) {
+						module = currentModule;
+						s = searchScope(FIELD(modules, module, symbols), FIELD(modules, module, symbolCount), name, 0, 0, 0);
+						if (OFFSET_OF(s) == 0) continue;
+					}
+				}
+				OFFSET_OF(address) = s->offset;
+				SEGMENT_OF(address) = s->segment;
+				if (OFFSET_OF(pointed.function) == OFFSET_OF(address)
+					&& (pointsToNear || SEGMENT_OF(pointed.function) == SEGMENT_OF(address))) {
+					foundMember = member - 1;
+					return 0;
+				}
+			} else {
+				if (!pointed.slot) continue;
+				if (start + c->virtualPointer != OFFSET_OF(pointed.function) + pointed.offset) continue;
+				if (pointed.slot - 1 != t.slot) continue;
+				foundMember = member - 1;
+				return 0;
+			}
+		} else if (kind != MEMBER_STATIC) {
+			if (!pointsToFunction && bit == 0 && at == pointed.offset) {
+				foundMember = member - 1;
+				return 0;
+			}
+			kind &= 0x3F;
+			if (kind != 0) {
+				bit += kind;
+				at += bit >> 3;
+				bit &= 7;
+			} else {
+				at += sizeOfTypeNumber(m.type);
+				bit = 0;
+			}
+		}
+	} while (!(m.flags & MEMBER_LAST));
+	foundMember = 0;
+	return at - start;
+}
+
+/* the same in CLASS and its base classes, but not in theirs; the member's number, or 0, and foundInClass */
+static unsigned near findPointed(unsigned class, register unsigned start)
+{
+	int parent;
+	unsigned size;
+	classRecord c, parentClass;
+	register unsigned i;
+
+	readEntry(T_CLASSES, class, &c);
+	findPointedAmongOwn(&c, 0);
+	if (foundMember) {
+		foundInClass = class;
+		return foundMember;
+	}
+	for (i = 0; i < c.parentCount; i++) {
+		parent = PARENT(c, i);
+		readEntry(T_CLASSES, parent & CLASS_NUMBER, &parentClass);
+		if (parent < 0)
+			size = 2;
+		else {
+			size = findPointedAmongOwn(&parentClass, start);
+			if (foundMember) {
+				foundInClass = parent;
+				return foundMember;
+			}
+		}
+		start += size;
+	}
+	return 0;
+}
+
+/* Shows the pointer to a member at AT as "&class::member", or as numbers */
+void memberPointerAsText(void far *at, unsigned type)
+{
+	wholeType far *to;
+	memberEntry far *m;
+	classRecord far *c;
+	wholeType t;
+	char text[82], name[66];
+	register unsigned member;
+
+	copyProgram(&pointed, at, sizeof(pointed));
+	readEntry(T_TYPES, type, &t);
+	to = readEntry(T_TYPES, t.to, 0);
+	if (to->id == TID_FUNCTION || to->id == TID_SPECIAL) {
+		pointsToFunction = 1;
+		pointsToNear = ((typeRecord far *)to)->info < FAR_CALL;
+	} else {
+		pointsToFunction = 0;
+		pointed.offset--;
+	}
+	member = findPointed(t.more[0], 0);
+	if (member) {
+		putText("&");
+		m = readEntry(T_MEMBERS, member, 0);
+		if (m->flags == MEMBER_STATIC) {	/* never: findPointed() does not find those */
+			unmangleName(loadName(m->name), text, TEXT_LINE, 0, 0, 0);
+			putText(text);
+		} else {
+			c = readEntry(T_CLASSES, foundInClass, 0);
+			if (!unmangleName(loadName(m->name), text, TEXT_LINE, 0, 0, 1)) {
+				STRING_COPY(name, loadName(c->name));
+				putText(name);
+				putText("::");
+			}
+			putText(text);
+		}
+	} else {
+		putText("{");
+		if (pointsToFunction) {
+			showDigits(pointed.offset, 4);
+			putText(",");
+			showDigits(pointed.slot, 4);
+			putText(",{");
+			if (!pointsToNear) {
+				showDigits(SEGMENT_OF(pointed.function), 4);
+				putText(":");
+			}
+			showDigits(OFFSET_OF(pointed.function), 4);
+			putText(",");
+			showDigits(OFFSET_OF(pointed.function), 4);
+			putText("}");
+		} else
+			putUnsigned(pointed.offset);
+		putText("}");
+	}
+}

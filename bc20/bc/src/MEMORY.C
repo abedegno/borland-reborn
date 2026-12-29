@@ -30,6 +30,9 @@
 #include "LOADPROG.H"
 #include "NOTICE.H"
 #include "USERSCR.H"
+#include "IDEWIN.H"
+#include "VECTORS.H"
+#include "ERRORBOX.H"
 
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
@@ -71,10 +74,6 @@ extern void far C45_LONGJUMP(void far *, int);
 /* vectors, keyboard, errors */
 extern void interrupt (far *RTL_GETVECT(int))();
 extern void RTL_SETVECT(int, void interrupt (far *)());
-extern void INSTALL_BREAK_HANDLERS(int);
-extern void RESTORE_BREAK_HANDLERS(int);
-extern void installErrorHandler(void);			/* 0496:04EB: INT 24h */
-extern void restoreErrorHandler(void);			/* 0496:050D */
 extern int emulatorInterrupt;				/* DS:00A2 */
 extern unsigned far HANDLER_TABLE[];
 extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
@@ -82,7 +81,6 @@ extern void cdecl C0_TERMINATE(int);
 
 
 /* texts, names, boxes */
-extern void showBox(char near *buttons, char far *text);	/* 0496:036B */
 extern void numberText(int, char far *);		/* 0C06:00D0 */
 extern char howToReturn[];				/* DS:0D26: "Type EXIT to return" */
 extern char internalError[], exitError[], windowError[];	/* DS:0EEA 0F0E 0F1C */
@@ -99,13 +97,12 @@ extern void closeFiles(void);				/* 11B7:001A */
 extern void reportStart(int result, char near *program);	/* 11C2:0000 */
 extern void restoreDebugger(void);			/* 11C2:04E8 */
 extern void endAll(void);			/* 12C5:098D */
-extern void saveDesktop(int, int);			/* 11A7:1A17 */
-extern char windowsOpen;				/* DS:2240 */
+extern void saveFilesAndDesktop(int, int);			/* 11A7:1A17 */
 extern void far *EDITED_WINDOW;				/* DS:21BE */
 extern void initEditorFiles(void);			/* 1205:01CB */
 
 char swapDiskName[14] = "\0:\\TC000x.SWP";
-static char okButton[] = "\2", yesNoButtons[] = "\3";
+static int okButton[] = { OK_BUTTON, NO_BUTTON };
 static char couldNot[] = "Memory manager could not %s";
 static char hasDetected[] = "Memory manager detected %s";
 extern char lineTooLong[], tooManyLines[], outOfSwap[], swapFull[], readError[], fileTooLarge[];
@@ -183,7 +180,7 @@ void leaveScreen(int toUserScreen)
 
 void restoreSystem(void)
 {
-	RESTORE_BREAK_HANDLERS(1);
+	releaseBreak(1);
 	restoreErrorHandler();
 	switchInt9();
 	restoreEmulatorVector();
@@ -338,7 +335,7 @@ void endIde(int code)
 			clearIdeScreen();
 			showFatal(internalError, 0L);
 		}
-		if (pageTrouble || code) saveDesktop(1, 1);
+		if (pageTrouble || code) saveFilesAndDesktop(1, 1);
 		leaveIde(1);
 		if (pageTrouble || code) {
 			writeText(exitError);
@@ -459,7 +456,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 			}
 			restoreMouse(usersMouse);
 		}
-		RESTORE_BREAK_HANDLERS(!(flags & RUN_NOW) || flags & DOS_SHELL ? 1 : 0);
+		releaseBreak(!(flags & RUN_NOW) || flags & DOS_SHELL ? 1 : 0);
 		restoreErrorHandler();
 		switchInt9();
 		restoreEmulatorVector();
@@ -492,7 +489,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		installEmulatorVector();
 		switchInt9();
 		installErrorHandler();
-		INSTALL_BREAK_HANDLERS(flags & RUN_NOW && !(flags & DOS_SHELL) ? 1 : 0);
+		catchBreak(flags & RUN_NOW && !(flags & DOS_SHELL) ? 1 : 0);
 		if (!(flags & SAME_SCREEN)) {
 			saveMouse(usersMouse);
 			hideMouse();

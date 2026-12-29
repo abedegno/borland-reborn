@@ -72,7 +72,6 @@ extern int reopenAllKept(void);			/* 11C6:091C */
 extern unsigned stackBottom;				/* DS:0018 */
 extern int snowOption;					/* DS:009E */
 extern int closingAll;					/* DS:95A2: above 0 while all windows are closed */
-extern char windowsOpen;				/* DS:2240 */
 
 unsigned char egaPlanes;
 unsigned swapBytes;			/* size of the IDE's screen, which changes places with hiddenCells */
@@ -578,7 +577,7 @@ void far drawDesktop(void)
 	beginScreen();
 	fillWords(cells, statusColours[DESKTOP_COLOUR] << 8 | DESKTOP_CHARACTER, COLUMNS);
 	for (row = 1; row <= ideScreen.rows; row++) writeCells(1, row, COLUMNS, row, cells, 0);
-	RTL_MEMMOVE(menuLine, screenSize == ROWS ? farAddress(menuLine25) : farAddress(menuLineMore), sizeof(menuLine));
+	RTL_MEMMOVE(&menuLine, screenSize == ROWS ? farAddress(&menuLine25) : farAddress(&menuLineMore), sizeof(menuLine));
 	row = ideScreen.rows - 9 - (ideScreen.rows >= EGA_ROWS) * 3;
 	windowKinds[EDITOR_WINDOW].place.bottom = row;
 	windowKinds[MESSAGE_WINDOW].place.top = row + 1;
@@ -587,9 +586,9 @@ void far drawDesktop(void)
 	windowKinds[MESSAGE_WINDOW].place.bottom = ideScreen.rows - 2;
 	windowKinds[WATCH_WINDOW].place.bottom = ideScreen.rows - 2;
 	windowKinds[PROJECT_WINDOW].place.bottom = ideScreen.rows - 2;
-	useMenuLine(menuLine);
-	openMenu(0);
-	openMenu(&mainMenu);
-	drawMenu();
+	useLineOfMenu(&menuLine);
+	pushMenu(0);
+	pushMenu(&mainMenu);
+	drawOpenMenus();
 	openStatusLine();
 }

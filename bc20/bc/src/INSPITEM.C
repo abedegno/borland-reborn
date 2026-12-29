@@ -1,0 +1,1571 @@
+/* target: ovr196 */
+/* opts: -mm -p -Y -Z -d -y */
+/* INSPITEM.C: the debugger: what an Inspector window shows. A value is a block of memory with a record (inspectedItem), its texts and,
+   for a class, a list of its members; the texts of a line are put behind them when the window asks for them. The declaration of a
+   type as text is here, too */
+#include "RTL.H"
+#include "HEAPPOOL.H"
+#include "FILENAME.H"
+#include "LOADPROG.H"
+#include "DEBUGTAB.H"
+#include "EVALUATE.H"
+#include "SHOWVAL.H"
+#include "INSPITEM.H"
+
+extern void cdecl C0_TERMINATE(int code);
+extern void floatToExtended(void far *from, extended far *to);		/* seg097_0009 */
+extern void doubleToExtended(void far *from, extended far *to);		/* seg097_0076 */
+extern long timeOfProgram;					/* DS:A87C */
+extern signed char registerPlaces[];				/* DS:31EE */
+
+extern foundName *nextName;		/* DS:A8CE: for foundBefore() */
+extern unsigned dataSegment, stackSegment;	/* DS:A8D0, A8D2: places for a segment, for outputSegment */
+extern unsigned savedNames;		/* DS:A8D6 */
+extern int roomLeft;			/* DS:A8F0: how much longer the text of a value may become */
+extern unsigned declarationLength;	/* DS:A8F6 */
+extern char _ss *declarationText, _ss *declarationEnd;	/* DS:A8F8, A8FA */
+extern char *valueStart;		/* DS:A8FC */
+extern symbol symbolAgain;		/* DS:A89C */
+
+#define FIRST_OWN_TYPE	0x18		/* the numbers below are types that every program has */
+#define BLOCK_STEP	0x100
+#define VALUE_STEP	0x40
+#define VALUE_LENGTH	0xFA		/* the most characters */
+#define NEW_TEXT	0xFFFF		/* showValue(): in the item's block */
+#define DECLARED	80
+#define SEGMENT_OF(p)	(((unsigned *)&(p))[1])
+#define OFFSET_OF(p)	(*(unsigned *)&(p))
+
+signed char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
+unsigned USE_STATE = 0;
+static int (far *growText)(void) = getTextRoom;
+
+signed char typeKinds[] = {
+	7, 7, 7, 2, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 1, 1,
+	1, 7, 7, 7, 7, 3, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4,
+	4, 4, 0, 5, 5, 7, 7, 7, 6, 6, 0, 0, 5, 5, 4, 7,
+	3, 1, 2, 8, 3, 3
+};
+static char segmentLetters[] = { 'd', 'e', 'c', 's', 'd', 'f', 'g' };	/* by the register of a near pointer */
+
+static int near countMembers(unsigned member);
+static void near tryShowValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size);
+static void near showValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size);
+
+/* SIZE bytes more in the item's block: their offset. Without memory the program goes to the last SETJUMP(EVALUATION_JUMP_BUFFER) */
+unsigned reserveRoom(unsigned size)
+{
+	register unsigned at;
+
+	at = itemUsed;
+	itemUsed += size;
+	if (itemUsed < at) C0_TERMINATE(2);
+	if (itemUsed > itemSize) {
+		itemSize = itemUsed + BLOCK_STEP - 1 & ~(BLOCK_STEP - 1);
+		if (!itemSize) C0_TERMINATE(2);
+		if (RESIZE_POOL_BLOCK(itemBlock, itemSize)) {
+			USE_STATE = 0;
+			C45_LONGJUMP(EVALUATION_JUMP_BUFFER, -1);
+		}
+	}
+	return at;
+}
+
+/* for moreRoom of SHOWVAL.C */
+int getTextRoom(void)
+{
+	register int n;
+
+	if (roomLeft) {
+		n = roomLeft > VALUE_STEP ? VALUE_STEP : roomLeft;
+		roomLeft = roomLeft - n;
+		reserveRoom(n);
+		return n;
+	}
+	return 0;
+}
+
+static unsigned near bitsOf(unsigned value, int shift, int width, int id)
+{
+	unsigned n, limit;
+
+	if (width == 16) return value;
+	limit = 1 << width;
+	n = value >> shift & limit - 1;
+	if (id == TID_SCHAR || id == TID_SINT)
+		if (n & limit >> 1) n -= limit;
+	return n;
+}
+
+/* Does the item belong to a program that is no longer loaded? */
+int isOld(unsigned far *block)
+{
+	register inspectedItem *item;
+
+	itemBlock = block;
+	item = 0;
+	dataSegment = _DS;
+	stackSegment = _SS;
+	if (!symbolsLoaded && ITEM(type) >= FIRST_OWN_TYPE) {
+old:
+		ITEM(flags) |= IF_OLD;
+		return 1;
+	}
+	if (ITEM(timeOfProgram) != timeOfProgram && (ITEM(nameCount) || ITEM(type) >= FIRST_OWN_TYPE))
+		goto old;
+	ITEM(flags) &= ~IF_OLD;
+	return 0;
+}
+
+/* Makes an item in BLOCK of the expression TEXT, whose names are looked up at PLACE */
+int inspect(char far *text, unsigned far *block, textPlace place, int unused)
+{
+	unsigned type;
+	void far *at;
+	int isPlace, hasAddress;
+	unsigned registerNumber;
+	bitPlace bits;
+	unsigned segment;
+	register inspectedItem *item;
+
+	dataSegment = _DS;
+	stackSegment = _SS;
+	itemBlock = block;
+	item = 0;
+	itemUsed = itemSize = sizeof(inspectedItem);
+	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
+	USE_STATE = 1;
+	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	ITEM(noText) = (char *)(itemSize - 1);
+	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
+	setPlace(place);
+	ITEM(place) = CURRENT_PLACE;
+	resultText = valueText;
+	namesAreSaved = 1;
+	namesAreRepeated = 0;
+	savedNames = 0;
+	ITEM(names) = (foundName *)HEAPBLOCKSIZE(block);
+	segment = FP_SEG(text);
+	if (evaluateForItem(&segment, (char *)text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+failed:
+		STRING_COPY(TOKEN_TEXT_BUFFER, resultText);
+		USE_STATE = 0;
+		namesAreSaved = 0;
+		return ITEM_WRONG;
+	}
+	if (!type) {
+		STRING_COPY(resultText, "Cannot inspect: type not available");
+		goto failed;
+	}
+	if (symbolsLoaded) {
+		if (type > headerOfSymbols.types) {
+corrupted:
+			STRING_COPY(resultText, "Internal error: debug info corrupted");
+			goto failed;
+		}
+	} else if (type >= FIRST_OWN_TYPE)
+		goto corrupted;
+	namesAreSaved = 0;
+	ITEM(nameCount) = savedNames;
+	return describeInspected(text, text, at, registerNumber + 1, bits, type, isPlace, hasAddress, 0);
+}
+
+/* gives the memory back that the texts of the lines have taken */
+void trim(unsigned far *block)
+{
+	register inspectedItem *item;
+
+	itemBlock = block;
+	item = 0;
+	RESIZE_POOL_BLOCK(block, ITEM(used));
+}
+
+void doneItem(unsigned far *block)
+{
+}
+
+void setFormat(char inherited, char functions, char decimal, char hex)
+{
+	showInherited = inherited;
+	showFunctions = functions;
+	showDecimal = decimal;
+	showHex = hex;
+}
+
+/* whether functions are far where the current module does not say it */
+int farCalls(void)
+{
+	register int model;
+
+	model = FIELD(modules, currentModule, options).model;
+	return model == 2 || model == 4 || model == 5;
+}
+
+int hasFarData(void)
+{
+	register int model;
+
+	model = FIELD(modules, currentModule, options).model;
+	return model == 3 || model == 4;
+}
+
+unsigned sizeOfTypeNumber(unsigned type)
+{
+	return ((wholeType far *)readEntry(T_TYPES, type, 0))->size;
+}
+
+/* the program's segment for a near pointer; KIND is that of the pointer's type */
+unsigned segmentRegister(char kind)
+{
+	switch (kind) {
+	default:
+	case 4:
+		return programRegisters->ds;
+	case 1:
+		return programRegisters->es;
+	case 2:
+		return programRegisters->cs;
+	case 3:
+		return programRegisters->ss;
+	}
+}
+
+static char *distances[] = { "near ", "far ", "" };
+static struct plainType { unsigned id; char *name; } plainTypes[] = {
+	{ TID_SCHAR, "char" },
+	{ TID_UCHAR, "unsigned char" },
+	{ TID_SINT, "int" },
+	{ TID_UINT, "unsigned int" },
+	{ TID_SLONG, "long" },
+	{ TID_ULONG, "unsigned long" },
+	{ TID_FLOAT, "float" },
+	{ TID_DOUBLE, "double" },
+	{ TID_EXTENDED, "long double" },
+	{ TID_VOID, "void" },
+	{ 0, 0 }		/* the name is the 0 at the start of DGROUP */
+};
+
+/* the name of a type that is not made of others */
+static void near typeName(wholeType far *type, char far *to)
+{
+	register struct plainType *p;
+	register int id;
+
+	id = type->id;
+	if (id == TID_ENUM) {
+		STRING_COPY(to, "enum ");
+		to += 5;
+	}
+	if (type->name)
+		STRING_COPY(to, loadName(type->name));
+	else {
+		for (p = plainTypes; *p->name; p++)
+			if (p->id == id) {
+				STRING_COPY(to, p->name);
+				return;
+			}
+		if (type->id == TID_LABEL) {
+			if (type->info) STRING_COPY(to, "far ");
+			STRING_APPEND(to, "label");
+		} else if (type->id != TID_ENUM)
+			STRING_COPY(to, "**UNKNOWN**");
+	}
+}
+
+#define PART(text)	((char far *)(text))
+#define SO_FAR	0x10001L		/* for addParts(): what declarationText holds now */
+
+/* Puts texts in front of the declaration or behind it; the last argument is 0L */
+static void near cdecl addParts(int inFront, char far *part, ...)
+{
+	char far * _ss *next;
+	char _ss *before;
+	char far *text;
+	register unsigned n;
+	register int room;
+
+	room = DECLARED - declarationLength - 1;
+	if (room <= 0) return;
+	next = &part;
+	if (inFront) {
+		declarationLength = 0;
+		before = declarationEnd;
+	}
+	while ((text = *next++) != 0) {
+		if (text == (char far *)SO_FAR) {
+			text = declarationText;
+			n = before - (char _ss *)text;
+		} else
+			n = STRING_LENGTH(text);
+		if (n > room) n = room;
+		RTL_MEMMOVE(declarationEnd, text, n);
+		declarationEnd += n;
+		declarationLength += n;
+	}
+	*declarationEnd = 0;
+	if (inFront) {
+		RTL_MEMMOVE(declarationText, before, declarationLength + 1);
+		declarationEnd = declarationText + declarationLength;
+	}
+}
+
+#define NEEDS_BRACKETS(id) \
+	((id) == TID_NEAR || (id) == TID_FAR || (id) == TID_NAMED_SEG || (id) == TID_TO_MEMBER || (id) == TID_SEG)
+
+/* The declaration of NAME, or only the type when NAME is 0, in at most SIZE characters */
+void declaration(unsigned type, register char _ss *to, char far *name, unsigned size)
+{
+	unsigned _ss *next;
+	unsigned _ss *each;
+	unsigned id;
+	int first;
+	wholeType t;
+	char text[DECLARED];
+	unsigned chain[16];
+	wholeType t2, target;
+
+	*to = 0;
+	/* match: the far pointer keeps the order of the comparison */
+	for (next = chain; next < (unsigned far *)&chain[16]; next++) {
+		register int kind;
+
+		readEntry(T_TYPES, type, &t);
+		id = t.id;
+		kind = typeKinds[id];
+		if (t.name && kind != KIND_STRUCT) {
+			STRING_COPY(to, loadName(t.name));
+			STRING_APPEND(to, " ");
+			break;
+		}
+		if (kind != KIND_POINTER && kind != KIND_FUNCTION && kind != KIND_TO_MEMBER && kind != KIND_ARRAY) break;
+		*next = type;
+		type = t.to;
+	}
+	if (*to == 0) {
+		switch (id) {
+		case TID_CLASS: {
+			classRecord far *c;
+
+			c = readEntry(T_CLASSES, t.to, 0);
+			STRING_COPY(to, c->flags & CLASS_IS_STRUCT ? "struct " : "class ");
+			if (t.name) STRING_APPEND(to, loadName(t.name));
+			break;
+		}
+		case TID_STRUCT:
+		case TID_BIG_STRUCT:
+			STRING_COPY(to, "struct ");
+			if (t.name) STRING_APPEND(to, loadName(t.name));
+			break;
+		case TID_UNION:
+		case TID_BIG_UNION:
+			STRING_COPY(to, "union ");
+			if (t.name) STRING_APPEND(to, loadName(t.name));
+			break;
+		default:
+			typeName(&t, to);
+			break;
+		}
+		STRING_APPEND(to, " ");
+	}
+	size -= STRING_LENGTH(to);
+	declarationText = text;
+	if (name) STRING_COPY(declarationText, name);
+	else *declarationText = 0;
+	declarationLength = STRING_LENGTH(declarationText);
+	declarationEnd = declarationText + declarationLength;
+	first = 1;
+	for (each = chain; each < next; each++) {
+		unsigned count;
+		char number[6];
+		int distance;
+		classRecord far *c;
+		char letter;
+		register char *words;
+
+		readEntry(T_TYPES, *each, &t2);
+		switch (t2.id) {
+		case TID_FUNCTION:
+		case TID_PROTOTYPE:
+		case TID_SPECIAL:
+			if (NEEDS_BRACKETS(id)) addParts(1, PART("("), SO_FAR, PART(")"), 0L);
+			if (!first || declarationEnd[-1] != ')') addParts(0, PART("()"), 0L);
+			distance = 0;
+			switch (((typeRecord *)&t2)->info) {
+			case 5:
+				distance = 1;
+			case 1:
+				words = "pascal ";
+				break;
+			case 4:
+				distance = 1;
+			case 0:
+				words = "";
+				break;
+			case 7:
+				words = "interrupt ";
+				distance = farCalls();
+				break;
+			}
+			if (farCalls() == distance) distance = 2;
+			addParts(1, PART(words), PART(distances[distance]), SO_FAR, 0L);
+			break;
+		case TID_ARRAY:
+			if (NEEDS_BRACKETS(id)) addParts(1, PART("("), SO_FAR, PART(")"), 0L);
+			number[0] = 0;
+			count = t2.size / sizeOfTypeNumber(t2.to);
+			if (count) formatInto(number, "%u", count);
+			addParts(0, PART("["), PART(number), PART("]"), 0L);
+			break;
+		case TID_NEAR_REF:
+			words = hasFarData() ? "near " : "";
+			addParts(1, PART(words), PART("&"), SO_FAR, 0L);
+			break;
+		case TID_FAR_REF:
+			words = hasFarData() ? "" : "far ";
+			addParts(1, PART(words), PART("&"), SO_FAR, 0L);
+			break;
+		case TID_FAR:
+			if (t2.info == 1) words = "huge *";
+			else words = hasFarData() ? "*" : "far *";
+			addParts(1, PART(words), SO_FAR, 0L);
+			break;
+		case TID_NEAR:
+			readEntry(T_TYPES, t2.to, &target);
+			if (typeKinds[target.id] == KIND_FUNCTION) letter = 'c';
+			else letter = 'd';
+			if (segmentLetters[t2.info] == letter)
+				words = hasFarData() ? "near *" : "*";
+			else {
+				words = "_Xs *";
+				words[1] = segmentLetters[t2.info];
+			}
+			addParts(1, PART(words), SO_FAR, 0L);
+			break;
+		case TID_NAMED_SEG:
+			addParts(1, PART("* \""), loadName(t2.more[0]), PART("\" "), SO_FAR, 0L);
+			break;
+		case TID_SEG:
+			addParts(1, PART("_seg *"), SO_FAR, 0L);
+			break;
+		case TID_TO_MEMBER:
+			c = readEntry(T_CLASSES, t2.more[0], 0);
+			addParts(1, loadName(c->name), PART("::*"), SO_FAR, 0L);
+			break;
+		}
+		id = t2.id;
+		first = 0;
+	}
+	STRING_APPEND_N(to, text, size);
+	size = STRING_LENGTH(to);
+	if (to[size - 1] == ' ') to[size - 1] = 0;
+}
+
+/* never written: where a pointer into a segment with that name points to */
+static unsigned near namedSegment(unsigned name)
+{
+	return 0xABCD;
+}
+
+static void near putDigit(int n)
+{
+	putChar(n > 9 ? n + 'A' - 10 : n + '0');
+}
+
+static void near putByte(unsigned char n)
+{
+	putDigit(n >> 4);
+	putDigit(n & 0x0F);
+}
+
+static void near putWord(unsigned n)
+{
+	putByte(n >> 8);
+	putByte(n);
+}
+
+/* the name that VALUE has in an enum, as a remark */
+static void near showEnumName(unsigned value, register unsigned member)
+{
+	memberRecord far *m;
+	char name[66];
+
+	for (;; member++) {
+		m = readEntry(T_MEMBERS, member, 0);
+		if (m->type == value) {
+			STRING_COPY(name, loadName(m->name));
+			putText(" /* ");
+			putText(name);
+			putText(" */");
+			break;
+		} else if (m->flags.last)
+			break;
+	}
+}
+
+static int near isPrintable(char far *at)
+{
+	register int c;
+
+	while ((c = (unsigned char)loadByte(at)) != 0) {
+		at++;
+		if (c < ' ' || c >= 0x7F) return 0;
+	}
+	return 1;
+}
+
+static char *registerNames[] = {
+	"AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI", "AL", "CL", "DL", "BL", "AH", "CH", "DH", "BH", "ES", "CS", "SS", "DS", "*error*"
+};
+#define REGISTERS	20
+
+/* the name of the register at PLACE of `registers' */
+static char *registerName(int place, int isByte)
+{
+	register unsigned i;
+
+	for (i = 0; i < REGISTERS; i++)
+		if (registerPlaces[i] == place) break;
+	if (isByte && i < 4) i += 8;
+	return registerNames[i];
+}
+
+/* Fills the item in itemBlock with what is known of a value; AGAIN: only the address and the value, for a refresh */
+int describeInspected(char far *expression, char far *title, void far *at, unsigned registerNumber, bitPlace bits, unsigned type,
+	int isPlace, int hasAddress, int again)
+{
+	unsigned shown;
+	int kind;
+	char far *value;
+	unsigned n, functions;
+	void far *start;
+	unsigned length;
+	segmentRecord far *segment;
+	register inspectedItem *item;
+	register char _ss *end;
+	wholeType t;
+	char text[VALUE_LENGTH];
+
+	item = 0;
+	shown = type;
+	if (!again) {
+		if (expression) {
+			ITEM(expression) = (char *)reserveRoom(STRING_LENGTH(expression) + 1);
+			STRING_COPY(IN_ITEM(ITEM(expression)), expression);
+		}
+		ITEM(title) = (char *)reserveRoom(STRING_LENGTH(title) + 1);
+		STRING_COPY(IN_ITEM(ITEM(title)), title);
+		ITEM(flags) = hasAddress ? 0 : IF_CONSTANT;
+		ITEM(registerNumber) = registerNumber;
+		ITEM(lines) = ITEM(functions) = 0;
+		ITEM(typeText) = ITEM(valueText) = ITEM(expression) + STRING_LENGTH(IN_ITEM(ITEM(expression)));
+	}
+	ITEM(timeOfProgram) = timeOfProgram;
+	readEntry(T_TYPES, type, &t);
+	kind = typeKinds[t.id];
+	if (kind == KIND_FUNCTION) isPlace = 1;
+	text[0] = 0;
+	end = text;
+	if (hasAddress) {
+		if (isPlace) {
+			if (registerNumber)
+				formatInto(end, "Register (%s)", (char far *)registerName(registerNumber - 1, type == TID_UCHAR));
+			else if (!at && t.id == TID_SPECIAL) {
+				STRING_COPY(end, "**inline**");
+				isPlace = 0;
+			} else {
+				formatInto(end, "%04X:%04X", FP_SEG(at), FP_OFF(at));
+				if (bits.width) {
+					char where[20];
+
+					formatInto(where, " [bits %u..%u]", bits.shift, bits.shift + bits.width - 1);
+					STRING_APPEND(end, where);
+				}
+			}
+		} else
+			STRING_COPY(end, "Constant");
+		end += STRING_LENGTH(end);
+	}
+	ITEM(type) = type;
+	ITEM(typeId) = t.id;
+	ITEM(at) = at;
+	ITEM(bits) = bits;
+	if (!again) {
+		char words[DECLARED];
+
+		declaration(shown, words, 0, DECLARED);
+		ITEM(typeText) = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		STRING_COPY(IN_ITEM(ITEM(typeText)), words);
+		ITEM(usedWithoutValue) = itemUsed;
+	}
+	value = at;
+	if (kind == KIND_POINTER && hasAddress) {
+		*end++ = ' ';
+		*end++ = 0xAF;			/* a double arrow */
+		*end++ = ' ';
+		tryShowValue(type, &value, 1, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
+	}
+	ITEM(addressText) = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	STRING_COPY(IN_ITEM(ITEM(addressText)), text);
+	if (again) {
+		/* the parts stay as they are */
+	} else {
+		if (kind != KIND_POINTER) ITEM(usedWithoutValue) = itemUsed;
+		if (kind == KIND_POINTER || kind == KIND_ARRAY) ITEM(flags) |= IF_POINTER;
+		ITEM(lines) = ITEM(functions) = 0;
+		ITEM(kind) = ITEM_VALUE;
+	}
+	if (bits.width) {
+		copyProgram(&n, at, sizeof(n));
+		n = bitsOf(n, bits.shift, bits.width, t.id);
+		at = &n;
+	}
+	switch (kind) {
+	case KIND_FUNCTION: {
+		unsigned number;
+		scope locals;
+
+		ITEM(kind) = ITEM_FUNCTION;
+		segment = findSegment(FP_SEG(value), FP_OFF(value));
+		if (segment) {
+			number = blockWithOffset(segment, FP_OFF(value), &locals);
+			if (number) {
+				ITEM(scopeNumber) = number;
+				ITEM(lines) = locals.symbolCount;
+			}
+		}
+		ITEM(line) = lookUpLine(at, &start, &length);
+		break;
+	}
+	case KIND_NUMBER:
+	case KIND_FLOAT:
+	case KIND_LEADS_ON:
+	case KIND_TO_MEMBER:
+		if (hasAddress) {
+			tryShowValue(type, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+			ITEM(valueText) = valueStart;
+			if (isPlace && t.id != TID_TO_MEMBER) ITEM(flags) |= IF_CHANGEABLE;
+		}
+		break;
+	case KIND_POINTER:
+		ITEM(kind) = ITEM_PARTS;
+		type = t.to;
+		if ((type == CHAR_TYPE || type == UCHAR_TYPE) && t.id != TID_NEAR_REF && t.id != TID_FAR_REF) {
+			if (hasAddress) {
+				char c;
+
+				for (;;) {
+					c = loadByte(value);
+					if (c == 0) break;
+					if (++ITEM(lines) == 0xFFFF) break;
+					value++;
+				}
+			}
+			if (ITEM(lines) == 0) ITEM(lines)++;
+			break;
+		}
+		readEntry(T_TYPES, type, &t);
+		if (t.id == TID_VOID) {
+			ITEM(flags) &= ~IF_POINTER;
+			break;
+		}
+		if (typeKinds[t.id] != KIND_STRUCT) {
+			ITEM(lines) = 1;
+			break;
+		}
+	case KIND_STRUCT: {
+		unsigned allFunctions, all;
+
+		if (again) break;
+		n = functions = 0;
+		if (t.id == TID_CLASS) {
+			ITEM(members) = listClass(t.to, value, &all, &allFunctions);
+			ITEM(allFunctions) = allFunctions;
+			ITEM(allMembers) = all;
+			ITEM(withFunctions) = showFunctions;
+			ITEM(withInherited) = showInherited;
+			countMembersShown(itemBlock, &n, &functions);
+			ITEM(usedWithoutValue) = itemUsed;
+		} else
+			n = countMembers(t.to);
+		ITEM(kind) = ITEM_PARTS;
+		ITEM(lines) = n;
+		ITEM(functions) = functions;
+		break;
+	}
+	case KIND_ARRAY:
+		if (again) break;
+		ITEM(lines) = t.size / sizeOfTypeNumber(t.to);
+		ITEM(kind) = ITEM_PARTS;
+		break;
+	default:
+		ITEM(valueText) = (char *)reserveRoom(STRING_LENGTH("**UNKNOWN**") + 1);
+		STRING_COPY(IN_ITEM(ITEM(valueText)), "**UNKNOWN**");
+		break;
+	}
+	ITEM(used) = itemUsed;
+	ITEM(size) = itemSize;
+	USE_STATE = 0;
+	return ITEM_GOOD;
+}
+
+/* The pointer at AT, whose type is TYPE. bug (read, not run): for a _seg pointer the segment is whatever lies behind the pointer; its own
+   word, the segment, is cleared like an offset */
+void far *whatItPointsTo(void far *at, wholeType far *type)
+{
+	void far *to;
+
+	copyProgram(&to, at, sizeof(to));
+	switch (type->id) {
+	case TID_NEAR:
+		SEGMENT_OF(to) = segmentRegister(type->info);
+		break;
+	case TID_FAR:
+	case TID_FAR_REF:
+		break;
+	case TID_NEAR_REF:
+		SEGMENT_OF(to) = segmentRegister(0);
+		break;
+	case TID_SEG:
+		OFFSET_OF(to) = 0;
+		break;
+	case TID_NAMED_SEG:
+		SEGMENT_OF(to) = namedSegment(type->more[0]);
+		break;
+	}
+	return to;
+}
+
+/* showValue(); an error ends the text */
+static void near tryShowValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size)
+{
+	if (!C45_SETJUMP(ERROR_JUMP_BUFFER)) showValue(type, place, how, index, text, segment, size);
+}
+
+/* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW: 1: a whole
+   line, 2: a member; 0: behind a pointer. The text goes to TEXT in *SEGMENT, SIZE bytes; NEW_TEXT: to valueStart in the item's block;
+   0: it goes on with the last one */
+static void near showValue(register unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size)
+{
+	char far *at;
+	char *start;
+	union {
+		char c;
+		unsigned char byte;
+		int i;
+		unsigned u;
+		long l;
+		unsigned long ul;
+		unsigned words[5];
+	} value;
+	unsigned offset, itsSegment;
+	register int id;
+	wholeType t;
+
+	if (size) {
+		outputSegment = segment;
+		if (size == NEW_TEXT) {
+			outputAt = valueStart = (char *)reserveRoom(VALUE_STEP);
+			size = VALUE_STEP;
+			roomLeft = VALUE_LENGTH - VALUE_STEP;
+			moreRoom = growText;
+		} else {
+			outputAt = text;
+			moreRoom = 0;
+		}
+		outputEnd = MK_FP(*outputSegment, outputAt + size - 1);
+	}
+	at = *place;
+	copyProgram(&value, at, sizeof(value));
+	readEntry(T_TYPES, type, &t);
+	id = t.id;
+	switch (id) {
+	case TID_SCHAR:
+	case TID_UCHAR:
+		if (value.byte < 0x80) {
+			literalChar(value.c);
+			putText(" ");
+		}
+		if (!showDecimal) goto hexByte;
+		if (id == TID_SCHAR) putDecimal(value.c);
+		else putUnsigned(value.byte);
+		if (showHex && how == 1) {
+			putText(" (");
+hexByte:
+			putText("0x");
+			putByte(value.c);
+			if (showDecimal) putChar(')');
+		}
+		break;
+	case TID_SINT:
+		if (!showDecimal) goto hexInt;
+		putDecimal(value.i);
+		if (showHex && how == 1) {
+			putText(" (");
+hexInt:
+			putText("0x");
+			putWord(value.u);
+			if (showDecimal) putChar(')');
+		}
+		break;
+	case TID_UINT:
+		if (!showDecimal) goto hexUnsigned;
+		putUnsigned(value.u);
+		if (showHex && how == 1) {
+			putText(" (");
+hexUnsigned:
+			putText("0x");
+			putWord(value.u);
+			if (showDecimal) putChar(')');
+		}
+		break;
+	case TID_SLONG:
+		if (!showDecimal) goto hexLong;
+		putDecimal(value.l);
+		putChar('L');
+		if (showHex && how == 1) {
+			putText(" (");
+hexLong:
+			putText("0x");
+			putWord(value.l >> 16);
+			putWord(value.l);
+			if (showDecimal) putChar(')');
+		}
+		break;
+	case TID_ULONG:
+		if (!showDecimal) goto hexUnsignedLong;
+		putUnsigned(value.ul);
+		putChar('L');
+		if (showHex && how == 1) {
+			putText(" (");
+hexUnsignedLong:
+			putText("0x");
+			putWord(value.ul >> 16);
+			putWord(value.ul);
+			if (showDecimal) putChar(')');
+		}
+		break;
+	case TID_FLOAT: {
+		extended x;
+		float f;
+
+		copyProgram(&f, at, sizeof(f));
+		floatToExtended(&f, &x);
+		putFloat(&x, 7);
+		break;
+	}
+	case TID_DOUBLE: {
+		extended x;
+		double d;
+
+		copyProgram(&d, at, sizeof(d));
+		doubleToExtended(&d, &x);
+		putFloat(&x, 15);
+		break;
+	}
+	case TID_EXTENDED: {
+		extended x;
+
+		copyProgram(&x, at, sizeof(x));
+		putFloat(&x, 18);
+		break;
+	}
+	case TID_NEAR:
+	case TID_FAR:
+	case TID_SEG:
+	case TID_NAMED_SEG:
+	case TID_NEAR_REF:
+	case TID_FAR_REF:
+		start = outputAt;
+		offset = value.u;
+		if (id == TID_NEAR) {
+			if (offset == 0) {
+				putText("NULL");
+				break;
+			}
+			putChar(segmentLetters[t.info]);
+			putChar('s');
+			itsSegment = segmentRegister(t.info);
+		} else if (id == TID_NEAR_REF) {
+			putText("ds");
+			itsSegment = segmentRegister(0);
+		} else {
+			if (id == TID_SEG) {
+				itsSegment = offset;
+				offset = 0;
+			} else if (id == TID_NAMED_SEG)
+				itsSegment = namedSegment(t.more[0]);
+			else
+				itsSegment = value.words[1];
+			if (!(itsSegment | offset)) {
+				putText("NULL");
+				break;
+			}
+			putWord(itsSegment);
+		}
+		type = t.to;
+		readEntry(T_TYPES, type, &t);
+		offset += index * t.size;
+		putChar(':');
+		putWord(offset);
+		OFFSET_OF(at) = offset;
+		SEGMENT_OF(at) = itsSegment;
+		*place = at;
+		if (how == 1) {
+			if ((type == CHAR_TYPE || type == UCHAR_TYPE) && isPrintable(at)) {
+				putText(" ");
+				literalString(at, textSize(at));
+			}
+		} else if (how != 2 && typeKinds[id] != KIND_FUNCTION) {
+			outputAt = start;
+			*((char _seg *)*outputSegment + outputAt) = 0;
+			showValue(type, &at, 0, 0, 0, 0, 0);
+			break;
+		}
+		break;
+	case TID_TO_MEMBER:
+		memberPointerAsText(at, type);
+		break;
+	case TID_ARRAY: {
+		unsigned each, count, n;
+		void far *element;
+
+		type = t.to;
+		each = sizeOfTypeNumber(type);
+		count = t.size / each;
+		if (type == CHAR_TYPE || type == UCHAR_TYPE)
+			literalString(at, count);
+		else {
+			putChar('{');
+			n = count;
+			for (;;) {
+				element = at;
+				showValue(type, &element, 0, 0, 0, 0, 0);
+				at += each;
+				if (--n) putChar(',');
+				else break;
+			}
+			putChar('}');
+		}
+		break;
+	}
+	case TID_STRUCT:
+	case TID_UNION:
+		showParts(t.to, at, id == TID_UNION, 1);
+		break;
+	case TID_BIG_STRUCT:
+	case TID_BIG_UNION:
+		showParts(BIG_MEMBERS(t), at, id == TID_BIG_UNION, 1);
+		break;
+	case TID_CLASS:
+		objectAsText(t.to, at);
+		break;
+	case TID_VOID:
+	case TID_FUNCTION:
+	case TID_LABEL:
+	case TID_PROTOTYPE:
+	case TID_SPECIAL:
+		putWord(SEGMENT_OF(at));
+		putChar(':');
+		putWord(OFFSET_OF(at));
+		break;
+	case TID_ENUM: {
+		unsigned n;
+
+		n = value.u;
+		if (t.size == 1) n &= 0xFF;
+		putUnsigned(n);
+		/* bug (read, not run): the name is looked up with the byte behind an enum of one byte */
+		showEnumName(value.u, t.more[2]);
+		break;
+	}
+	}
+}
+
+/* how many members with a name a struct has, whose first one is MEMBER */
+static int near countMembers(register unsigned member)
+{
+	memberEntry far *m;
+	unsigned kind;
+	register int n;
+
+	n = 0;
+	do {
+		m = readEntry(T_MEMBERS, member++, 0);
+		kind = MEMBER_KIND(*m);
+		if (m->name && kind != MEMBER_PLACE) n++;
+	} while (!(m->flags & MEMBER_LAST));
+	return n;
+}
+
+/* Finds the member number *LINE, from 0, of those with a name, and gives its place in the struct */
+static memberPlace near partAt(register unsigned _ss *line, unsigned member, memberEntry _ss *to, int isUnion)
+{
+	memberEntry far *m;
+	unsigned n;
+	memberPlace place;
+	register unsigned kind;
+
+	place.offset = place.bit = 0;
+	n = *line;
+	do {
+		if (isUnion) place.offset = place.bit = 0;
+		m = readEntry(T_MEMBERS, member++, 0);
+		kind = MEMBER_KIND(*m);
+		if (m->name && kind != MEMBER_PLACE && n-- == 0) {
+			RTL_MEMMOVE(to, m, 5);
+			return place;
+		}
+		if (kind == MEMBER_PLACE) {
+			place.offset = m->name;
+			place.bit = 0;
+		} else if (kind) {
+			place.bit += m->flags & 0x3F;
+			place.offset += place.bit >> 3;
+			place.bit &= 7;
+		} else {
+			place.offset += sizeOfTypeNumber(m->type);
+			place.bit = 0;
+		}
+	} while (!(m->flags & MEMBER_LAST));
+	return place;
+}
+
+/* The texts of line LINE of an item. They hold until the block changes or is trimmed */
+int getPart(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *valueText, signed char far *how)
+{
+	unsigned type;
+	unsigned id;
+	int kind;
+	void far *at;
+	memberPlace place;
+	memberEntry m;
+	unsigned partType;
+	symbol far *s;
+	unsigned memberKind;
+	register inspectedItem *item;
+	register char _ss *end;
+	wholeType t;
+	char text[82];
+	wholeType target;
+	char words[66];
+
+	itemBlock = block;
+	item = 0;
+	USE_STATE = 1;
+	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	if (ITEM(flags) & IF_RANGE) line += ITEM(firstLine);
+	itemUsed = ITEM(used);
+	itemSize = HEAPBLOCKSIZE(block);
+	at = ITEM(at);
+	type = ITEM(type);
+	readEntry(T_TYPES, type, &t);
+	id = t.id;
+	kind = typeKinds[id];
+	if (kind == KIND_FUNCTION) {
+		scope far *locals;
+
+		locals = readEntry(T_SCOPES, ITEM(scopeNumber), 0);
+		s = readEntry(T_SYMBOLS, locals->symbols + locals->symbolCount - line - 1, 0);
+		STRING_COPY(text, loadName(s->name));
+		declaration(s->type, words, text, DECLARED);
+		*name = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		STRING_COPY(IN_ITEM(*name), words);
+		*valueText = *name + STRING_LENGTH(words);
+		*typeText = ITEM(typeText);
+		*how = 0;
+		USE_STATE = 0;
+		return ITEM_GOOD;
+	}
+	*how = PART_CHANGES;
+	if (kind == KIND_POINTER || kind == KIND_ARRAY) {
+		if (kind == KIND_POINTER) {
+			at = whatItPointsTo(at, &t);
+			type = t.to;
+		} else
+			type = t.to;
+		readEntry(T_TYPES, type, &target);
+		if (kind != KIND_POINTER || typeKinds[target.id] != KIND_STRUCT || ITEM(flags) & IF_RANGE) {
+			OFFSET_OF(at) += line * target.size;
+			tryShowValue(type, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+			*valueText = valueStart;
+			if (id == TID_NEAR_REF || id == TID_FAR_REF) text[0] = 0;
+			else formatInto(text, "[%d]", line);
+			*name = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+			STRING_COPY(IN_ITEM(*name), text);
+			declaration(type, text, 0, DECLARED);
+			*typeText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+			STRING_COPY(IN_ITEM(*typeText), text);
+			kind = typeKinds[target.id];
+			if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_LAST;
+			USE_STATE = 0;
+			return ITEM_GOOD;
+		}
+		t = target;
+		id = t.id;
+		kind = typeKinds[id];
+	}
+	end = text;
+	if (id == TID_CLASS) {
+		unsigned base;
+
+		objectAt = at;
+		place = dataMemberAt(block, line, t.to, !(ITEM(flags) & IF_CONSTANT), &m, &base);
+		if (base) {
+			STRING_COPY(end, loadName(base));
+			end += STRING_LENGTH(end);
+			*end++ = ':';
+			*end++ = ':';
+		}
+	} else
+		place = partAt(&line, t.to, &m, id == TID_UNION);
+	memberKind = MEMBER_KIND(m);
+	if (memberKind == MEMBER_STATIC)
+		unmangleName(loadName(m.name), 0, 0, end, 0, 0);
+	else {
+		STRING_COPY(end, loadName(m.name));
+		if (IS_BIT_FIELD(memberKind)) {
+			char width[6];
+
+			formatInto(width, " : %u", memberKind);
+			STRING_APPEND(text, width);
+		}
+	}
+	if (memberKind == MEMBER_STATIC) {
+		s = readEntry(T_SYMBOLS, m.type, 0);
+		partType = s->type;
+	} else
+		partType = m.type;
+	if (ITEM(flags) & IF_CONSTANT) {
+		declaration(partType, words, text, DECLARED);
+		*name = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		STRING_COPY(IN_ITEM(*name), words);
+		*typeText = *valueText = ITEM(noText);
+		USE_STATE = 0;
+		return ITEM_GOOD;
+	}
+	*name = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	STRING_COPY(IN_ITEM(*name), text);
+	declaration(partType, text, 0, DECLARED);
+	*typeText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	STRING_COPY(IN_ITEM(*typeText), text);
+	readEntry(T_TYPES, partType, &t);
+	kind = typeKinds[t.id];
+	if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_LAST;
+	if (memberKind == MEMBER_STATIC) {
+		SEGMENT_OF(at) = s->segment;
+		OFFSET_OF(at) = s->offset;
+		tryShowValue(partType, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+		*valueText = valueStart;
+		USE_STATE = 0;
+		return ITEM_GOOD;
+	}
+	OFFSET_OF(at) += place.offset;
+	if (IS_BIT_FIELD(memberKind)) {
+		unsigned word;
+
+		copyProgram(&word, at, sizeof(word));
+		at = &word;
+		word = bitsOf(word, place.bit, memberKind, t.id);
+		tryShowValue(partType, &at, 0, 0, 0, itemBlock, NEW_TEXT);
+		*valueText = valueStart;
+		USE_STATE = 0;
+		return ITEM_GOOD;
+	}
+	tryShowValue(partType, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+	*valueText = valueStart;
+	USE_STATE = 0;
+	return ITEM_GOOD;
+}
+
+#define FIELD_IN(block, p, field)	(((inspectedItem _seg *)*(block) + (p))->field)
+
+/* The expression for a part: FRONT, that of the whole, BEHIND, and NAME, which may be 0: the offset 0 of DGROUP, where a 0 is */
+static void near joinExpression(char _ss *front, char _ss *behind, char _ss *name, unsigned far *old, unsigned far *block)
+{
+	unsigned size;
+	char far *to;
+	register inspectedItem *whole;
+	register inspectedItem *item;
+
+	whole = 0;
+	item = 0;
+	size = STRING_LENGTH(front) + STRING_LENGTH(MK_FP(*old, FIELD_IN(old, whole, expression))) + STRING_LENGTH(behind)
+		+ STRING_LENGTH(name) + 1;
+	FIELD_IN(block, item, expression) = (char *)reserveRoom(size);
+	to = MK_FP(*block, FIELD_IN(block, item, expression));
+	STRING_COPY(to, front);
+	STRING_APPEND(to, MK_FP(*old, FIELD_IN(old, whole, expression)));
+	STRING_APPEND(to, behind);
+	STRING_APPEND(to, name);
+}
+
+/* Makes an item in BLOCK of line LINE of the item in OLD */
+int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigned line)
+{
+	bitPlace bits;
+	unsigned type;
+	unsigned id;
+	int kind;
+	void far *at;
+	memberPlace place;
+	memberEntry m;
+	char front[4];
+	char behind[8];			/* bug (read, not run): too short for a line over 9999 */
+	unsigned far *from;
+	register inspectedItem *whole;
+	register inspectedItem *item;
+	wholeType t;
+	char text[82];
+	wholeType target;
+
+	itemUsed = itemSize = sizeof(inspectedItem);
+	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
+	USE_STATE = 1;
+	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	from = old;
+	whole = 0;
+	itemBlock = block;
+	item = 0;
+	ITEM(noText) = (char *)(itemSize - 1);
+	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
+	{
+		int size;
+
+		size = FIELD_IN(from, whole, nameCount) * 14;	/* bug (read, not run): a foundName is smaller */
+		ITEM(names) = (foundName *)reserveRoom(size);
+		RTL_MEMMOVE(IN_ITEM(ITEM(names)), MK_FP(*from, FIELD_IN(from, whole, names)), size);
+	}
+	ITEM(nameCount) = FIELD_IN(from, whole, nameCount);
+	ITEM(place) = FIELD_IN(from, whole, place);
+	objectAt = at = FIELD_IN(from, whole, at);
+	type = FIELD_IN(from, whole, type);
+	readEntry(T_TYPES, type, &t);
+	id = t.id;
+	kind = typeKinds[id];
+	bits.width = 0;
+	front[0] = '(';
+	front[1] = 0;
+	behind[0] = ')';
+	behind[1] = 0;
+	if (kind == KIND_POINTER || kind == KIND_ARRAY) {
+		if (kind == KIND_POINTER) {
+			at = whatItPointsTo(at, &t);
+			type = t.to;
+		} else
+			type = t.to;
+		readEntry(T_TYPES, type, &target);
+		if (kind != KIND_POINTER || typeKinds[target.id] != KIND_STRUCT || FIELD_IN(from, whole, flags) & IF_RANGE) {
+			OFFSET_OF(at) += line * target.size;
+			if (kind == KIND_POINTER && line == 0) {
+				STRING_COPY(front, "*(");
+				STRING_COPY(text, "*");
+				STRING_APPEND_N(text, TEXT_AT((char _seg *)*from, FIELD_IN(from, whole, title)), TEXT_LINE);
+			} else {
+				formatInto(behind, ")[%d]", line);
+				RTL_STRNCPY(text, TEXT_AT((char _seg *)*from, FIELD_IN(from, whole, title)), TEXT_LINE);
+				STRING_APPEND_N(text, behind + 1, TEXT_LINE);
+			}
+			joinExpression(front, behind, 0, old, block);
+			return describeInspected(0, text, at, 0, bits, type, 1, !(FIELD_IN(from, whole, flags) & IF_CONSTANT), 0);
+		}
+		t = target;
+		id = t.id;
+		kind = typeKinds[id];
+		STRING_APPEND(behind, "->");
+	} else
+		STRING_APPEND(behind, ".");
+	if (isFunction) {
+		unsigned name, functionType;
+		void far *function;
+		unsigned inherited;
+
+		getMethod(old, line, t.to, 1, &name, &function, &functionType, &inherited);
+		unmangleName(loadName(name), 0, 0, text, 0, 0);
+		joinExpression(front, behind, text, old, block);
+		return describeInspected(0, text, function, 0, bits, functionType, 0, !(FIELD_IN(from, whole, flags) & IF_CONSTANT), 0);
+	} else {
+		unsigned memberKind;
+
+		if (id == TID_CLASS) {
+			unsigned base;
+
+			place = dataMemberAt(old, line, t.to, 1, &m, &base);
+		} else
+			place = partAt(&line, t.to, &m, id == TID_UNION);
+		memberKind = MEMBER_KIND(m);
+		if (memberKind == MEMBER_STATIC) {
+			symbol far *s;
+
+			s = readEntry(T_SYMBOLS, place.offset, 0);
+			SEGMENT_OF(at) = s->segment;
+			OFFSET_OF(at) = s->offset;
+			m.type = s->type;
+			unmangleName(loadName(m.name), text, TEXT_LINE, 0, 0, 0);
+		} else {
+			OFFSET_OF(at) += place.offset;
+			if (IS_BIT_FIELD(memberKind)) {
+				bits.shift = place.bit;
+				bits.width = memberKind;
+			}
+			RTL_STRNCPY(text, loadName(m.name), TEXT_LINE);
+		}
+		joinExpression(front, behind, text, old, block);
+		return describeInspected(0, text, at, 0, bits, m.type, 1, !(FIELD_IN(from, whole, flags) & IF_CONSTANT), 0);
+	}
+}
+
+/* Gives line LINE the value of the expression TEXT */
+int setPartValue(unsigned far *block, unsigned line, char far *text)
+{
+	unsigned id;
+	int kind;
+	void far *at;
+	memberPlace place;
+	memberEntry m;
+	unsigned memberKind;
+	bitPlace bits;
+	register inspectedItem *item;
+	register unsigned type;
+	wholeType t, target;
+
+	itemBlock = block;
+	item = 0;
+	at = ITEM(at);
+	type = ITEM(type);
+	readEntry(T_TYPES, type, &t);
+	id = t.id;
+	kind = typeKinds[id];
+	if (ITEM(kind) == ITEM_VALUE) {
+		bits = ITEM(bits);
+		goto assign;
+	}
+	bits.shift = bits.width = 0;
+	if (kind == KIND_POINTER || kind == KIND_ARRAY) {
+		if (kind == KIND_POINTER) {
+			at = whatItPointsTo(at, &t);
+			type = t.to;
+		} else
+			type = t.to;
+		readEntry(T_TYPES, type, &target);
+		if (kind != KIND_POINTER || typeKinds[target.id] != KIND_STRUCT) {
+			OFFSET_OF(at) += line * target.size;
+			goto assign;
+		}
+		t = target;
+		id = t.id;
+		kind = typeKinds[id];
+	}
+	if (id == TID_CLASS) {
+		unsigned base;
+
+		objectAt = at;
+		place = dataMemberAt(block, line, t.to, !(ITEM(flags) & IF_CONSTANT), &m, &base);
+	} else
+		place = partAt(&line, t.to, &m, id == TID_UNION);
+	memberKind = MEMBER_KIND(m);
+	if (memberKind == MEMBER_STATIC) {
+		symbol far *s;
+
+		s = readEntry(T_SYMBOLS, m.type, 0);
+		type = s->type;
+		SEGMENT_OF(at) = s->segment;
+		OFFSET_OF(at) = s->offset;
+	} else {
+		type = m.type;
+		OFFSET_OF(at) += place.offset;
+		if (IS_BIT_FIELD(memberKind)) {
+			bits.shift = place.bit;
+			bits.width = memberKind & 0x3F;
+		}
+	}
+assign:
+	resultText = valueText;
+	if (assignText(at, bits, type, text, resultText)) {
+		STRING_COPY(TOKEN_TEXT_BUFFER, resultText);
+		return ITEM_WRONG;
+	}
+	return ITEM_GOOD;
+}
+
+/* Works the item out again, after the program has run */
+int evaluateItemAgain(unsigned far *block)
+{
+	void far *at;
+	unsigned registerNumber;
+	bitPlace bits;
+	unsigned type;
+	int isPlace, hasAddress;
+	unsigned text;
+	unsigned flags;
+	unsigned lines;
+	int result;
+	register inspectedItem *item;
+	register unsigned size;
+
+	itemBlock = block;
+	item = 0;
+	dataSegment = _DS;
+	stackSegment = _SS;
+	if (!symbolsLoaded && (ITEM(type) >= FIRST_OWN_TYPE || ITEM(nameCount))) {
+		ITEM(flags) |= IF_LOST;
+		return ITEM_GOOD;
+	}
+	if (ITEM(timeOfProgram) != timeOfProgram && (ITEM(nameCount) || ITEM(type) >= FIRST_OWN_TYPE)) {
+		ITEM(flags) |= IF_LOST;
+		return ITEM_GOOD;
+	}
+	flags = ITEM(flags);
+	if (flags & IF_RANGE) {
+		lines = ITEM(lines);
+		ITEM(functions) = 0;
+	} else if (ITEM(kind) == ITEM_PARTS && ITEM(typeId) == TID_CLASS
+		&& (ITEM(withFunctions) != showFunctions || ITEM(withInherited) != showInherited)) {
+		unsigned count, functions;
+
+		ITEM(withFunctions) = showFunctions;
+		ITEM(withInherited) = showInherited;
+		countMembersShown(block, &count, &functions);
+		ITEM(lines) = count;
+		ITEM(functions) = functions;
+	}
+	if (ITEM(flags) & IF_CONSTANT) {
+		ITEM(flags) &= ~IF_LOST;
+		return ITEM_GOOD;
+	}
+	itemUsed = ITEM(used);
+	itemSize = HEAPBLOCKSIZE(block);
+	namesAreSaved = 0;
+	namesAreRepeated = 1;
+	nextName = ITEM(names);
+	CURRENT_PLACE = ITEM(place);
+	placeFlags.inFrame = 0;
+	if (scopeFunction) {
+		firstFrame();
+		while (nextFrame())
+			if (functionNumber == scopeFunction) {
+				placeFlags.inFrame = 1;
+				break;
+			}
+	}
+	size = STRING_LENGTH(IN_ITEM(ITEM(expression))) + 1;
+	POOL_INIT(&text, size);
+	RTL_MEMMOVE(MK_FP(text, 0), IN_ITEM(ITEM(expression)), size);
+	resultText = valueText;
+	if (evaluateForItem(&text, 0, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+failed:
+		FREE_HANDLE_BLOCK(&text);
+		ITEM(flags) |= IF_LOST;
+		namesAreRepeated = 0;
+		return ITEM_GOOD;
+	}
+	if (ITEM(type) != type) goto failed;
+	FREE_HANDLE_BLOCK(&text);
+	namesAreRepeated = 0;
+	ITEM(flags) &= ~IF_LOST;
+	result = describeInspected(0, 0, at, registerNumber + 1, bits, type, isPlace, hasAddress, 1);
+	if (flags & IF_RANGE) {
+		ITEM(flags) |= IF_RANGE;
+		ITEM(lines) = lines;
+		ITEM(functions) = 0;
+	}
+	return result;
+}
+
+/* shows the values of the members from MEMBER on, of the struct at AT */
+void showParts(unsigned member, void far *at, int isUnion, int braces)
+{
+	memberEntry m;
+	unsigned start;
+	int notFirst;
+	void far *value;
+	unsigned word;
+	register unsigned bit;
+	register unsigned kind;
+	wholeType t;
+
+	if (braces) putChar('{');
+	notFirst = bit = 0;
+	start = OFFSET_OF(at);
+	do {
+		readEntry(T_MEMBERS, member++, &m);
+		kind = MEMBER_KIND(m);
+		if (kind == MEMBER_STATIC) continue;
+		if (kind == MEMBER_PLACE) {
+			OFFSET_OF(at) = start + m.name;
+			bit = 0;
+			if (m.flags & MEMBER_LAST) break;
+			else continue;
+		}
+		if (IS_FUNCTION(kind)) continue;
+		if (isUnion) {
+			OFFSET_OF(at) = start;
+			bit = 0;
+		}
+		if (IS_BIT_FIELD(kind)) {
+			readEntry(T_TYPES, m.type, &t);
+			value = &word;
+			copyProgram(value, at, sizeof(word));
+			word = bitsOf(word, bit, kind, t.id);
+			bit += kind;
+			OFFSET_OF(at) += bit >> 3;
+			bit &= 7;
+		} else {
+			value = at;
+			OFFSET_OF(at) += sizeOfTypeNumber(m.type);
+			bit = 0;
+		}
+		if (m.name) {
+			if (notFirst) putChar(',');
+			notFirst = 1;
+			showValue(m.type, &value, 2, 0, 0, 0, 0);
+		}
+	} while (!(m.flags & MEMBER_LAST));
+	shownSize = OFFSET_OF(at) - start;
+	if (braces) putChar('}');
+}
+
+/* keeps the name that has just been looked up, foundNumber */
+void noteFound(void)
+{
+	symbol far *s;
+	register foundName *n;
+
+	savedNames++;
+	n = (foundName *)reserveRoom(sizeof(foundName));
+	((foundName _seg *)*itemBlock + n)->symbolNumber = foundNumber;
+	((foundName _seg *)*itemBlock + n)->scopeNumber = foundScope;
+	if (noFrame)
+		((foundName _seg *)*itemBlock + n)->kind = FOUND_NOWHERE;
+	else {
+		s = readEntry(T_SYMBOLS, foundNumber, 0);
+		if (s->flags.class == SC_STATIC || s->flags.class == SC_ABSOLUTE)
+			((foundName _seg *)*itemBlock + n)->kind = FOUND_STATIC;
+		else
+			((foundName _seg *)*itemBlock + n)->kind = FOUND_IN_FRAME;
+	}
+}
+
+/* The next one of the names that noteFound() has kept, as findSymbol() gives it */
+symbol *foundBefore(void)
+{
+	if (!symbolsLoaded) goto lost;
+	foundNumber = ((foundName _seg *)*itemBlock + nextName)->symbolNumber;
+	if (((foundName _seg *)*itemBlock + nextName)->kind) {
+		firstFrame();
+		while (nextFrame())
+			if (functionNumber == scopeFunction) goto found;
+lost:
+		noFrame = 0;
+		foundNumber = -1;
+		return 0;
+	}
+found:
+	if (((foundName _seg *)*itemBlock + nextName)->kind == FOUND_NOWHERE) {
+		noFrame = 1;
+		nextName++;
+		return 0;
+	}
+	nextName++;
+	readEntry(T_SYMBOLS, foundNumber, &symbolAgain);
+	return &symbolAgain;
+}

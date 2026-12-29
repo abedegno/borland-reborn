@@ -38,7 +38,9 @@ image = _module('image', ("self.dgroup = next(s for s in self.segs if not s.flag
                           "self.dgroup = max((s for s in self.segs if not s.flags & 1 and s.para and s.code), key=lambda s: len(s.code))"))
 targets = _module('targets')
 # a source for a part of a segment has only the stubs of its part
-multiseg = _module('multiseg', ("items[0],tuple) else items\n", "items[0],tuple) else items\n        offs=[x for x in offs if s.start<=x<s.end]\n"))
+multiseg = _module('multiseg', ("items[0],tuple) else items\n", "items[0],tuple) else items\n        offs=[x for x in offs if s.start<=x<s.end]\n"),
+    # a far name of which only the offset is taken, as in FP_OFF(a) - FP_OFF(b): there is no segment to compare
+    ("if n in kb and kb[n]!=v:", "if n in kb and kb[n]!=v and not (v[0]=='D' and kb[n] and kb[n][0]=='F' and kb[n][2]==v[1]):"))
 
 
 def segments(path, program=None):

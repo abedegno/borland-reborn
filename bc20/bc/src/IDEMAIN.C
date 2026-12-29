@@ -21,6 +21,7 @@
 #include "PARSENUM.H"
 #include "TRANSFER.H"
 #include "PROJECT.H"
+#include "SHORTNAM.H"
 #include "MESSAGE.H"
 #include "COMPRUN.H"
 #include "PROGRESS.H"
@@ -30,6 +31,7 @@
 #include "IDEMEM.H"
 #include "BUILD.H"
 #include "IDEMAIN.H"
+#include "VECTORS.H"
 
 /* results of compileFile() and translateFile(): 0 good, 1 warnings, 2 errors, 3 fatal, and */
 #define FOR_ASSEMBLER	4		/* there is an assembler file that must still be translated */
@@ -72,8 +74,7 @@ extern void clearPage(void);			/* 15B6:0254 */
 /* the other parts of the IDE */
 extern int startOnly(int how);			/* 11C2:0219 */
 extern void restoreDebugger(void);
-extern void closeMenus(int level);		/* 124A:1912 */
-extern void checkDirectories(void);		/* 11AE:0000 */
+extern void closeMenus(int keep);		/* 124A:1912 */
 extern void showFatal(char far *, char far *);
 extern void showProjectWindow(void);		/* 125F:031C */
 
@@ -82,19 +83,17 @@ extern void askSwitchLetter(void);		/* 0BFD:000D */
 extern int memoryForEms, extendedReserve, extendedSize;	/* DS:00B0 00B2 00B4 */
 extern int lcdColours;				/* DS:9A86 */
 extern int restorePalette;			/* DS:2AB0 */
-extern char pchFile[];				/* DS:8D90 */
+extern char pchFileName[];				/* DS:8D90 */
 extern char fileFromSwitch[];			/* DS:00C0: /n */
 extern char far programPath[];			/* 107C:009A */
 extern char far commandLineHelp[];		/* 1238:0000 */
 extern char far makingStatus[];			/* 12A4:03B7 */
 extern void cdecl C0_TERMINATE(int);
-extern void INSTALL_BREAK_HANDLERS(int);
 extern void switchInt9(void);
 extern void installErrorHandler(void);
 extern int startDesktop(void);			/* 123A:041A: the first command */
 extern void leaveForGood(int code);			/* 123A:0162 */
 extern int isSpecialWindow(void far *window);	/* 1268:1486 */
-extern void showStatus(char far *status);	/* 03FF:02F8 */
 extern void runMenus(int command);		/* 1268:17AB */
 extern void saveProject(void);			/* 11A7:1574 */
 extern void far *EDITED_WINDOW;
@@ -199,7 +198,7 @@ int compileFile(char *name)
 		OPTION_FLAGS = 1;
 		if (!alwaysCpp && compareTexts(pathSuffix, cppExtension)) OPTION_FLAGS = 0;
 		fetchCurrentOutput(object);
-		checkDirectories();
+		removeCurrentParts();
 		joinName(currentFile);
 		showCurrentFile(currentFile);
 		if (!object[0]) {
@@ -215,7 +214,7 @@ int compileFile(char *name)
 		getLocalOptions(options);
 		expandMacros(options, 7, 1);
 		IDE_EXTRA_OPTIONS = options;
-		PCH_FILE_NAME = pchFile;
+		PCH_FILE_NAME = pchFileName;
 		if (currentFlagsOfItem() & ITEM_OVERLAY) inOverlay = 1;
 		else inOverlay = 0;
 		result = COMPILE_ONE_FILE(currentFile);
@@ -360,7 +359,7 @@ int buildAll(void)
 {
 	int result;
 
-	deleteFile(pchFile);
+	deleteFile(pchFileName);
 	removeAllLists();
 	restoreDebugger();
 	closeMenus(-1);
@@ -448,7 +447,7 @@ int cdecl main(int count, char far * far *arguments)
 		writeText("\n");
 		C0_TERMINATE(1);
 	}
-	INSTALL_BREAK_HANDLERS(1);
+	catchBreak(1);
 	switchInt9();
 	installErrorHandler();
 	initMemory(arguments[0]);

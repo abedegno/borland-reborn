@@ -15,6 +15,23 @@ extern char compiledResourceExtension[];	/* DS:0CFC: ".RES", what the resource c
 
 extern char notEnoughMemory[];		/* DS:0D14 */
 
+/* critical errors.  @ stands for the letter of the drive, $ for the name of a device */
+extern char insertDisk[];		/* DS:0D4F: with %c, for formatInto */
+extern char writeProtected[];		/* DS:0D6B */
+extern char unknownUnit[];		/* DS:0D8E */
+extern char notReady[];			/* DS:0DA6 */
+extern char diskError[];		/* DS:0DC3 */
+extern char dataError[];		/* DS:0DE2 */
+extern char seekError[];		/* DS:0E02 */
+extern char unknownMedia[];		/* DS:0E18 */
+extern char sectorNotFound[];		/* DS:0E36 */
+extern char noPaper[];			/* DS:0E52 */
+extern char writeFault[];		/* DS:0E67 */
+extern char readFault[];		/* DS:0E7E */
+extern char hardwareFailure[];		/* DS:0E94 */
+extern char badFat[];			/* DS:0EB0 */
+extern char deviceError[];		/* DS:0ED1 */
+
 /* in the window of a compile or a link */
 extern char kilobytes[];		/* DS:0F53: "K          " */
 extern char fromEditor[];		/* DS:0F5F: "EDITOR", an arrow */

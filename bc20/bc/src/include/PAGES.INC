@@ -86,6 +86,7 @@ DGROUP	group	_DATA, _BSS
 _DATA	segment	word public 'DATA'
 _DATA	ends
 _BSS	segment	word public 'BSS'
+	ifndef	STARTPGS_ASM		; which defines these
 	extrn	pageInUse:word, cursorPage:word, topPage:word, lastError:word
 	extrn	videoSegment:word
 	extrn	textCovered:byte	; another page covers some of the text of pageInUse
@@ -93,11 +94,13 @@ _BSS	segment	word public 'BSS'
 	extrn	adapterKind:word	; ADAPTER_...
 	extrn	crtcPort:word		; 3B4h or 3D4h
 	extrn	snow:byte		; not 0: wait for the retrace before each word
+	extrn	snowPossible:byte	; the adapter shows snow without that
 	extrn	textColumns:byte, textRows:byte
 	extrn	cellParts:byte
 	extrn	mousePresent:byte
 	extrn	borderSize:byte		; bytes of a record in borderTable
 	extrn	borderTable:dword	; the segment is a handle
+	endif
 	ifndef	RECORDS_ASM		; which defines it
 	extrn	pageSeg:word
 	endif

@@ -49,8 +49,10 @@ typedef struct {
 	int (far *check)(void far *field, int key, int event);	/* or 0. Gets the key that leaves the field, and gives a key back; 0: stay in it */
 	int flags;			/* IF_ */
 	caption far *title;
-	int cursor, shift, end;		/* only in use while the dialog is open, as the next */
-	int selectedFrom, selectedTo;
+	int unknown;
+	int historyCount;		/* former inputs: how many */
+	int unknown2;
+	unsigned historyTexts, historyStarts;	/* handles, or 0; the desktop file keeps them (what the second one has is inferred) */
 } inputField;
 #define IF_CAPITALS	1		/* the text is put into capitals */
 #define IF_WORD		4		/* a word can be taken from the editor window (inferred) */

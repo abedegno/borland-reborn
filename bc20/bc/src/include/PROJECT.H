@@ -57,7 +57,7 @@ extern unsigned desktopWindows;			/* DS:28CA: windows for the desktop file; see 
 extern int currentItem;				/* DS:28CC: or one of the next three */
 #define NOT_BEGUN	(-1)
 #define EDITED_FILE	(-2)			/* no project: the file in the editor on top */
-#define NO_ITEM		(-3)
+#define NO_CURRENT_ITEM		(-3)
 extern unsigned knownFiles;			/* DS:9FD0 */
 extern char mustSaveProject;			/* DS:9FD2 */
 extern int newDependencies;			/* DS:9FD4: of the file that is being compiled */

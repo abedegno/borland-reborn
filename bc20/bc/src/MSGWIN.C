@@ -367,7 +367,7 @@ char far * far formatOfMessage(int group, unsigned number)
 		STRING_APPEND(formatText, " %f %n: ");
 	} else if (group == LINKING_GROUP) {
 		if (!linkErrors) linkErrors = lastLinkerError();
-		table = OVR_ENSURE_IMAGE_LOADED(MESSAGE_TABLE);
+		table = OVR_ENSURE_IMAGE_LOADED(linkerMessages);
 		text = (char far *)((unsigned long)FP_SEG(table) << 16 | table[number]);
 		if ((int)number < linkErrors) STRING_COPY(formatText, "Linker Error: ");
 		else if ((int)number > linkErrors) STRING_COPY(formatText, "Linker Warning: ");

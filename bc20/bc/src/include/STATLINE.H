@@ -29,9 +29,12 @@ typedef struct {
 #define SK_TRACE	(-106)			/* F7 */
 #define SK_STEP	(-105)				/* F8 */
 #define SK_ENTER	0x1D
+#define SK_ESC	0x1E
 #define SK_INS	0x1F
 #define SK_DEL	0x20
 #define SK_BREAK	0x34			/* Ctrl-C and Ctrl-Break */
+#define SK_RIGHT	0x3E
+#define SK_LEFT	0x3F
 #define SK_SPACE	0x4F
 #define SK_CTRL_O	0x50
 #define SK_NONE	(-1)				/* not a key: only text */

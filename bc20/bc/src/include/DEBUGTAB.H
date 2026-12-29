@@ -71,7 +71,7 @@ typedef struct {
 typedef struct {
 	unsigned name;
 	unsigned char language;		/* LANGUAGE_ */
-	unsigned char model;
+	struct { unsigned model:3, other:5; } options;	/* model: 0 to 5: tiny to huge */
 	unsigned symbols;
 	unsigned symbolCount;
 	unsigned files;
@@ -158,6 +158,7 @@ typedef struct {			/* a type; some take two records */
 #define TID_BIG_STRUCT	0x20
 #define TID_BIG_UNION	0x21
 #define TID_ENUM	0x22
+#define TID_NAMED_SEG	0x30		/* a pointer into a segment that has a name (inferred) */
 #define TID_SET		0x25
 #define TID_FUNCTION	0x23
 #define TID_LABEL	0x24
@@ -176,6 +177,43 @@ typedef struct {			/* a type; some take two records */
 #define TID_WORD_BOOL	0x36
 #define TID_LONG_BOOL	0x37
 #define FAR_CALL	4
+#define CHAR_TYPE	2		/* the numbers of two types that every program has (inferred) */
+#define UCHAR_TYPE	8
+
+typedef struct {
+	struct { unsigned width:6, isPlace:1, last:1; } flags;	/* isPlace: no member; the next one lies at .name, if width is 0 */
+	unsigned name;
+	unsigned type;			/* of an enum: the value */
+} memberRecord;
+typedef struct {
+	unsigned parents;		/* the first in the table of parents */
+	unsigned parentCount;
+	unsigned members;
+	unsigned name;
+	unsigned virtualPointer;	/* where an object has the address of its virtual table */
+	unsigned char flags;		/* CLASS_ */
+} classRecord;
+#define CLASS_IS_STRUCT	1
+#define CLASS_FAR_TABLES	2		/* the virtual table is far */
+#define VIRTUAL_PARENT	0x8000		/* in a number in the table of parents: it stands for an int less than 0 */
+#define CLASS_NUMBER	0x7FFF
+typedef struct {			/* the type of a function of a class, two records */
+	unsigned char id;
+	unsigned name;
+	unsigned size;
+	unsigned call:7;		/* less than FAR_CALL: near */
+	unsigned varargs:1;
+	unsigned to;
+	unsigned class;			/* a number in T_CLASSES */
+	unsigned slot;			/* of a virtual function: where its address is in the virtual table */
+	unsigned symbolNumber;		/* its symbol, or 0 */
+	unsigned char unused;
+	unsigned other:4;
+	unsigned kind:4;		/* MF_ */
+} functionType;
+#define MF_MEMBER	1
+#define MF_KNOWN	2		/* only tested */
+#define MF_DYNAMIC	8		/* of Turbo Pascal: found by its number, not by its place */
 
 /* the tables, for readRecord() */
 #define T_SYMBOLS	0
@@ -347,4 +385,9 @@ int nextFrame(void);
 
 /* the macro of DOS.H as it was before Borland C++ 2.0 */
 #define FAR_POINTER(segment, offset)	((void far *)((unsigned long)(segment) << 16 | (unsigned)(offset)))
+/* ---- COPYPROG.C (0EBC) */
+extern void forgetProgram(void);				/* 0004: there is none, and no symbols */
+extern void copyProgram(void far *to, void far *from, unsigned n);	/* 0014: from or to the debugged program */
+extern void outOfMemoryInCompiler(void);			/* 0113 */
+
 #endif

@@ -92,6 +92,7 @@ struct box {
 	unsigned char fill;
 	char shadow;
 };
+extern unsigned char windowsOpen;	/* DS:2240: the IDE's screen is shown (EVENTS.C) */
 extern struct box boxes[];		/* DS:2AC4 */
 
 extern void checkDisplay(void);

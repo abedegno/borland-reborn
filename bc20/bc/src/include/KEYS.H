@@ -16,6 +16,7 @@ extern struct keyEvent *lastKey;	/* DS:222C: the one that was taken last */
 /* values of .key that are no keys. MOUSEINT.ASM makes C000h to CF00h of the mouse */
 #define KEY_COMMAND	0xF100		/* givenCommand */
 #define KEY_MEANING	0xF200		/* givenMeaning */
+#define KEY_F1		0x3B00
 
 extern int givenMeaning, givenCommand;	/* DS:2230 2232: what KEY_MEANING and KEY_COMMAND stand for, or -1 */
 
@@ -34,6 +35,7 @@ extern unsigned sideKickSegment(void);	/* 0043:00FE: 0 without SideKick */
 extern long clockTicks(void);		/* 04EF:0039: the BIOS's */
 extern void collectKeys(void);		/* 04EF:00F9: takes the next key that was typed from the BIOS */
 extern void collectAll(void);		/* 04EF:011C: all of them */
+extern void dropKeys(void);		/* 04EF:0134: forgets what was typed and not collected yet */
 
 /* ---- KEYMAP.C (02D0) */
 extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the menus, or one of the following */
@@ -41,6 +43,8 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define LINE_DOWN	0x14
 #define COLUMN_LEFT	0x15
 #define COLUMN_RIGHT	0x16
+#define ENTER		0x1D
+#define ESCAPE		0x1E
 #define LEFT_END	0x22
 #define RIGHT_END	0x24
 #define PAGE_UP		0x26
@@ -51,6 +55,12 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define LAST_LINE	0x2D
 #define SCREEN_TOP	0x35
 #define SCREEN_BOTTOM	0x36
+#define NUM_LOCK	0x2E		/* the keys themselves; they come without being typed */
+#define CAPS_LOCK	0x2F
+#define SCROLL_LOCK	0x30
+#define SHIFT_KEY	0x31		/* the left one */
+#define CTRL_KEY	0x32
+#define ALT_KEY		0x33
 #define GIVEN_MEANING	0x40
 #define GIVEN_COMMAND	0x41
 #define MOUSE_MOVED	0x42
@@ -65,14 +75,35 @@ extern int ctrlCharacter(unsigned key);	/* 02D0:00A6 */
 extern int rightButton(void);		/* 02D0:00FF: what it means */
 extern void setRightButton(int meaning);	/* 02D0:0123 */
 
-/* ---- STATLINE.C (03FF) */
-extern int peekAnyKey(int keepHelp);	/* 03FF:0886: the key that waits, or 0. KEEPHELP: also when it is F1, which is done there otherwise */
-extern int readAnyKey(int keepHelp);	/* 03FF:093E */
-extern int nextEvent(void);		/* 03FF:03E5 */
-extern int pushKey(int key);		/* 03FF:031F */
-extern int command(int key);		/* 03FF:0339 */
-extern int mouseKey(int key);		/* 03FF:0349 */
-extern int PEEK_KEY(void);		/* 03FF:0925 */
+/* ---- EVENTS.C (03FF): what getEvent() gives is a key, or KEY_COMMAND, KEY_MEANING, or what MOUSEINT.ASM makes */
+extern struct keyEvent *nextKey, *freeKey;	/* DS:2224 2226: the oldest key in the queue, and the place behind the newest one */
+extern struct keyEvent *keyQueueStart, *keyQueueEnd;	/* DS:2228 222A */
+extern struct keyEvent *newestKey;		/* DS:222E */
+extern int dropMouse;		/* DS:2234: leave out the movements of the mouse and the end of its press, until a button goes down or a key */
+extern int noHelp;			/* DS:2236: F1 is a key like others */
+extern int dialogActive;		/* DS:95B4 */
+
+extern int getEvent(void);		/* 0796: what waits, or 0. It stays in the queue */
+extern int nextEvent(void);		/* 03E5: takes it */
+extern int keyReady(void);		/* 0387 */
+extern void dropKey(void);		/* 036E */
+extern void idle(void);			/* 0365 */
+extern int peekAnyKey(int givesHelp);	/* 0886: as getEvent(), without the keys that only change a state. GIVES_HELP: F1 shows help and does not come back */
+extern int readAnyKey(int givesHelp);	/* 093E: takes it, waits if there is none */
+extern int PEEK_KEY(void);		/* 0925: without help */
+extern int READ_KEY(void);		/* 0960 */
+extern int peekInput(void);		/* 0931: with help */
+extern int nextInput(void);		/* 096C */
+extern void pushKey(int key);		/* 031F: gives the last key back, as KEY */
+extern int command(int number);		/* 0339: the key that stands for a command, for pushKey() */
+extern int mouseKey(int meaning);	/* 0349: the same for a meaning; it repeats while the button is down */
+
+extern void showStatusLine(statusItem far *items);	/* 012C */
+extern void showStatus(statusItem far *items);	/* 02F8: until the next key */
+extern void setHint(char far *hint);		/* 0217: hintStatus with the hint of an item of a menu or a dialog */
+extern statusItem far *statusForState(void);	/* 0288 */
+extern void refreshStatus(int meaning);		/* 02B1 */
+#define REDRAW_STATUS	999		/* even if it is there already */
 
 extern int helpNumber;			/* DS:27E4: the text for F1 */
 
