@@ -6,11 +6,11 @@
 	locals
 	include EDIT.INC
 
-	extrn	FindCursor:far, LoadEdit:far
+	extrn	EK_FIND_CURSOR:far, EK_LOAD_EDIT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
-	public	BlockNotEmptyFar, BlockVisible
+	public	EK_BLOCK_NOT_EMPTY, EK_BLOCK_VISIBLE
 
 ; AX = 1 when the block has at least one character, else 0; the zero flag too
 BlockNotEmpty	proc	near
@@ -42,7 +42,7 @@ BlockNotEmpty	endp
 
 ; The same, but 0 when the block is hidden or when the next character would not go to it: with REPLACE_BLOCK
 ; the block is a selection, which must begin or end at the cursor
-BlockVisible	proc	far
+EK_BLOCK_VISIBLE	proc	far
 	EDITPROC
 	test	win.options, HIDE_BLOCK
 	jne	@@no
@@ -64,8 +64,8 @@ BlockVisible	proc	far
 	je	@@no
 	push	bx
 	push	cx
-	call	FindCursor
-	call	LoadEdit
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_EDIT
 	pop	ax			; AX = the end's column, CX = the begin's
 	pop	cx
 	jb	@@no
@@ -85,14 +85,14 @@ BlockVisible	proc	far
 	sub	ax, ax
 @@leave:
 	LEAVEPROC
-BlockVisible	endp
+EK_BLOCK_VISIBLE	endp
 
 ; BlockNotEmpty for other modules
-BlockNotEmptyFar	proc	far
+EK_BLOCK_NOT_EMPTY	proc	far
 	EDITPROC
 	call	BlockNotEmpty
 	LEAVEPROC
-BlockNotEmptyFar	endp
+EK_BLOCK_NOT_EMPTY	endp
 
 EDIT0_TEXT	ends
 	end

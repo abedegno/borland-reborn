@@ -22,42 +22,49 @@ _BSS	ends
 EDITRES_TEXT	segment	byte public 'code'
 	assume	cs:EDITRES_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	ClearUndo:far
-	public	ClearText, EditError, FreeBlock, LoadEdit, LoadText, NewBlock, SpreadNumbers
+	extrn	EK_CLEAR_UNDO:far
+	public	EK_ERROR, EK_FREE_BLOCK, EK_LOAD_EDIT, EK_LOAD_SEGMENT, EK_NEW_BLOCK
+	public	EK_SPREAD_NUMBERS, MCMD_CLEAR_TEXT
 
 ; DS = the segment of the engine's data. Keeps the other registers and the flags
-LoadEdit	proc	far
+EK_LOAD_EDIT	proc	far
 	push	ss
 	pop	ds
+	assume	ds:DGROUP
 	push	bx
-	lds	bx, ds:editData
+	lds	bx, editData
 	mov	ds, [bx]
+	assume	ds:EDITDATA
 	pop	bx
 	ret
-LoadEdit	endp
+EK_LOAD_EDIT	endp
 
 ; gives the call up: back to CallEditor, which clears the text and returns -2. Jumped to when a block cannot be
 ; brought into memory
-EditError	proc	far
+EK_ERROR	proc	far
 	push	ss
 	pop	ds
-	mov	sp, ds:errorFrame	; see CallEditor: its BP is on the stack
+	assume	ds:DGROUP
+	mov	sp, errorFrame	; see CallEditor: its BP is on the stack
 	pop	bp
 	ret
-EditError	endp
+EK_ERROR	endp
+	assume	ds:EDITDATA
 
 ; DS = the engine's data, ES = the block of the present TEXT, which is brought into memory. ES stays when there
 ; is no TEXT. Keeps the other registers and the flags
-LoadText	proc	far
+EK_LOAD_SEGMENT	proc	far
 	push	bp
 	mov	bp, sp
 	push	ss
 	pop	ds
+	assume	ds:DGROUP
 	pushf
 	push	ax
 	push	bx
-	lds	bx, ds:editData
+	lds	bx, editData
 	mov	ds, [bx]
+	assume	ds:EDITDATA
 	mov	bx, current
 	cmp	bx, textsEnd
 	jae	@@leave
@@ -99,8 +106,10 @@ LoadText	proc	far
 	push	cx
 	call	UNLOCK_HEAP_NODE
 @@unlocked:
-	lds	bx, ds:editData
+	assume	ds:DGROUP
+	lds	bx, editData
 	mov	ds, [bx]
+	assume	ds:EDITDATA
 	pop	bx
 	pop	es
 	pop	di
@@ -109,7 +118,7 @@ LoadText	proc	far
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	es, ax
 @@leave:
@@ -117,11 +126,11 @@ LoadText	proc	far
 	pop	ax
 	popf
 	LEAVEPROC
-LoadText	endp
+EK_LOAD_SEGMENT	endp
 
 ; DX:AX = the word of a new block of textSize zero bytes. Carry: there is none, and the engine may go on as long
 ; as the IDE has blocks that it can take back (EDITBLOCKSLEFT)
-NewBlock	proc	far
+EK_NEW_BLOCK	proc	far
 	EDITPROC
 	push	di
 	push	textSize
@@ -165,20 +174,22 @@ NewBlock	proc	far
 @@none:
 	pop	ax
 	pop	di
-	cmp	ds:EDITBLOCKSLEFT, 0
+	assume	ds:DGROUP
+	cmp	EDITBLOCKSLEFT, 0
 	je	@@1
 @@giveUp:
-	jmp	EditError
+	jmp	EK_ERROR
 @@1:
 	sub	ax, ax
 	sub	dx, dx
 	stc
 @@leave:
 	LEAVEPROC
-NewBlock	endp
+EK_NEW_BLOCK	endp
+	assume	ds:EDITDATA
 
 ; frees the block of the word DX:BX
-FreeBlock	proc	far
+EK_FREE_BLOCK	proc	far
 	push	bp
 	mov	bp, sp
 	push	dx
@@ -187,14 +198,14 @@ FreeBlock	proc	far
 	pop	ds
 	call	DROPEDITBLOCK
 	LEAVEPROC
-FreeBlock	endp
+EK_FREE_BLOCK	endp
 
 ; frees all blocks of the text and the records for undo
-ClearText	proc	far
+MCMD_CLEAR_TEXT	proc	far
 	EDITPROC
 	push	cs
-	call	near ptr ClearUndo
-	call	LoadEdit
+	call	near ptr EK_CLEAR_UNDO
+	call	EK_LOAD_EDIT
 	sub	ax, ax
 	mov	word ptr keptText, ax
 	mov	word ptr keptText+2, ax
@@ -212,19 +223,19 @@ ClearText	proc	far
 	push	bx
 	mov	dx, word ptr [bx].textBlock+2
 	mov	bx, word ptr [bx].textBlock
-	call	FreeBlock		; changes DS
-	call	LoadEdit
+	call	EK_FREE_BLOCK		; changes DS
+	call	EK_LOAD_EDIT
 	pop	bx
 	add	bx, size TEXT
 	jmp	@@next
 @@done:
 	mov	textsEnd, offset texts
 	LEAVEPROC
-ClearText	endp
+MCMD_CLEAR_TEXT	endp
 
 ; The TEXT at BX loses its number: its lines get their own, because one is about to be inserted or deleted.
 ; ES = its block
-SpreadNumbers	proc	far
+EK_SPREAD_NUMBERS	proc	far
 	cmp	bx, textsEnd
 	jae	@@leave
 	cmp	[bx].textNumber, 0
@@ -256,7 +267,7 @@ SpreadNumbers	proc	far
 	pop	ax
 @@leave:
 	ret
-SpreadNumbers	endp
+EK_SPREAD_NUMBERS	endp
 
 EDITRES_TEXT	ends
 	end

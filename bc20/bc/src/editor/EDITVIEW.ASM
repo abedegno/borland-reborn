@@ -6,25 +6,26 @@
 	locals
 	include EDIT.INC
 
-	extrn	LoadEdit:far
+	extrn	EK_LOAD_EDIT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FindText:far
-	public	CenterFixScreenPos, CheckPlace, LineFollows, ShowCursor
+	extrn	EK_FIND_LINE_SEGMENT:far
+	public	EK_CENTER_FIX_SCREEN_POS, EK_CHECK_LAST_LINE, EK_CHECK_PLACE
+	public	MCMD_CENTER_FIX_SCREEN_POS
 
 ; carry: the present line is the last one
-LineFollows	proc	far
+EK_CHECK_LAST_LINE	proc	far
 	EDITPROC
 	push	di
 	push	bx
 	mov	ax, win.line
 	inc	ax
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@leave
-; FindLine gave BX the TEXT and CX the lines before the present one
+; EK_FIND_A_LINE gave BX the TEXT and CX the lines before the present one
 	cmp	cx, [bx].textLines
 	stc
 	je	@@leave
@@ -33,12 +34,12 @@ LineFollows	proc	far
 	pop	bx
 	pop	di
 	LEAVEPROC
-LineFollows	endp
+EK_CHECK_LAST_LINE	endp
 
 ; when the cursor is outside the window, it comes into its middle, or three quarters to the right
 ScrollToMiddle	proc	near
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	sub	ax, win.topLine
 	jb	@@away
@@ -81,21 +82,21 @@ ScrollToMiddle	proc	near
 ScrollToMiddle	endp
 
 ; the same for other modules
-ShowCursor	proc	far
+EK_CENTER_FIX_SCREEN_POS	proc	far
 	EDITPROC
 	call	ScrollToMiddle
 	LEAVEPROC
-ShowCursor	endp
+EK_CENTER_FIX_SCREEN_POS	endp
 
 ; and as a command
-CenterFixScreenPos	proc	far
+MCMD_CENTER_FIX_SCREEN_POS	proc	far
 	EDITPROC
 	call	ScrollToMiddle
 	LEAVEPROC
-CenterFixScreenPos	endp
+MCMD_CENTER_FIX_SCREEN_POS	endp
 
 ; line and column get values that the text has: a line behind the end becomes the last one, 0 becomes 1
-CheckPlace	proc	far
+EK_CHECK_PLACE	proc	far
 	EDITPROC
 	cmp	win.column, 0
 	jne	@@line
@@ -104,8 +105,8 @@ CheckPlace	proc	far
 	mov	ax, win.line
 	test	ax, ax
 	je	@@empty
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@empty
 	mov	ax, firstLine
 	add	ax, [bx].textLines
@@ -122,7 +123,7 @@ CheckPlace	proc	far
 	mov	win.column, 1
 @@leave:
 	LEAVEPROC
-CheckPlace	endp
+EK_CHECK_PLACE	endp
 
 EDIT0_TEXT	ends
 	end

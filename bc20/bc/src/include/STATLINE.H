@@ -7,7 +7,7 @@ typedef struct {
 	int key;			/* SK_: what the key gives */
 	char left, right;		/* where it begins, and the column behind it; filled in when it is shown */
 } statusItem;
-#define NO_ITEM		{ 0, SK_NONE }		/* the end, or a place that the program fills in */
+#define EMPTY_ITEM		{ 0, SK_NONE }		/* the end, or a place that the program fills in */
 
 /* in a text: the key has another colour */
 #define KEY_ON		"\xFF\x03"

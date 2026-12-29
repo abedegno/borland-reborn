@@ -3,7 +3,7 @@
 ; /* opts: /mu */
 ; PUTCELLS.ASM: a rectangle of the page in use, from and to memory.
 ;
-; void getCells(char left, char top, char right, char bottom, void far *text, char onlyCharacters)
+; void readCells(char left, char top, char right, char bottom, void far *text, char onlyCharacters)
 ; void writeCells(char left, char top, char right, char bottom, void far *text, char onlyCharacters)
 ;
 ; The places are in the page, from 1; lastError says BAD_PLACE when they are not all in its text.  The text has a
@@ -21,9 +21,9 @@ writing	equ	<byte ptr [bp-2]>
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
-	public	getCells, writeCells
+	public	readCells, writeCells
 
-getCells	proc	far
+readCells	proc	far
 	push	bp
 	mov	bp, sp
 	sub	sp, 2
@@ -122,7 +122,7 @@ readOrWrite:
 	mov	sp, bp
 	pop	bp
 	ret	0eh
-getCells	endp
+readCells	endp
 
 PAGES_TEXT	ends
 	end

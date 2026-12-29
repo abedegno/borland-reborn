@@ -8,9 +8,9 @@
 ; ways; when these are full the oldest block is used again. undoNow and undoOffset are the place of the present
 ; record. What lies behind it was undone and can be done again, until a new record is written.
 ;
-; UnDo reads backwards and does the opposite of each record, ReDo reads forwards. Most records are turned into
-; their opposite then, so that the same procedures serve for both. The records of one command are a group: the
-; first record of the next group has the bit UNDO_GROUP.
+; MCMD_UNDO reads backwards and does the opposite of each record, MCMD_REDO reads forwards. Most records are
+; turned into their opposite then, so that the same procedures serve for both. The records of one command are a
+; group: the first record of the next group has the bit UNDO_GROUP.
 ;
 ; A deleted block is not copied: its TEXTs are taken out of the list, and the record has the word of the block in
 ; the place of the character, the column and the line.
@@ -18,11 +18,13 @@
 	locals
 	include EDIT.INC
 
-	extrn	BlockNotEmptyFar:far, CopyBlock:far, DeleteBlock:far, DivideText:far
-	extrn	DoCursorCharLeft:far, DoCursorCharRight:far, DoDeleteChar:far, DoMoveToBlockBeg:far
-	extrn	DoMoveToBlockEnd:far, DoMoveToTempPos:far, FindCursor:far, FindCursorLine:far
-	extrn	GrowEdit:far, HEAP_MODE_SET_BIT13:far, InsertPlain:far, LoadEdit:far, LoadText:far
-	extrn	MoveBlock:far, PackTexts:far, ReleaseText:far, ShowPlace:far
+	extrn	EK_BLOCK_NOT_EMPTY:far, EK_CURSOR_CHAR_LEFT:far, EK_CURSOR_CHAR_RIGHT:far
+	extrn	EK_DELETE_CHARACTER:far, EK_DIVIDE_SEGMENT:far, EK_FIND_CURSOR:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_FIX_SCREEN_POS:far, EK_GROW_BUFFER:far
+	extrn	EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_MOVE_TO_TEMP_POS:far
+	extrn	EK_PACK_SEGMENTS:far, EK_UNLOCK_THIS_SEGMENT:far, HEAP_MODE_SET_BIT13:far
+	extrn	MCMD_COPY_BLOCK:far, MCMD_DELETE_BLOCK:far, MCMD_MOVE_BLOCK:far
 
 UNDO_SIZE	equ	2000h		; of a block of records
 UBLOCK		struc			; what it begins with
@@ -74,10 +76,11 @@ noteChar	equ	byte ptr [bp-1ah]
 EDITRES_TEXT	segment	byte public 'code'
 	assume	cs:EDITRES_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FreeBlock:far, NewBlock:far
-	public	ClearUndo, CutText, EndUndoGroup, MarkBufModified, MarkBufUnModified, NoteBackspace
-	public	NoteBlock, NoteCopy, NoteDelete, NoteInsert, NoteMove, NotePlace, NotePut, NoteReplace
-	public	ReDo, UnDo
+	extrn	EK_FREE_BLOCK:far, EK_NEW_BLOCK:far
+	public	EK_CLEAR_UNDO, EK_CUT_TEXT, EK_END_UNDO_GROUP, EK_NOTE_BACKSPACE, EK_NOTE_BLOCK
+	public	EK_NOTE_COPY, EK_NOTE_DELETE, EK_NOTE_INSERT, EK_NOTE_MOVE, EK_NOTE_PLACE
+	public	EK_NOTE_PUT, EK_NOTE_REPLACE, MCMD_MARK_BUF_MODIFIED, MCMD_MARK_BUF_UNMODIFIED
+	public	MCMD_REDO, MCMD_UNDO
 
 ; takes the present record apart. ES:BX = the record. Carry: there is none, and undoneKind is 0
 ReadUndo	proc	near
@@ -107,7 +110,7 @@ ReadUndo	proc	near
 	push	ss
 	pop	ds
 	call	HEAP_MODE_SET_BIT13
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
 	mov	ax, es:[bx]
@@ -219,7 +222,7 @@ CutNewer	proc	near
 	push	ss
 	pop	ds
 	call	HEAP_MODE_SET_BIT13
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
 	mov	ax, es:[bx]
@@ -234,8 +237,8 @@ CutNewer	proc	near
 	mov	dx, word ptr linkBlock+2
 	mov	bx, word ptr linkBlock
 	push	cs
-	call	near ptr FreeBlock
-	call	LoadEdit
+	call	near ptr EK_FREE_BLOCK
+	call	EK_LOAD_EDIT
 	cmp	undoBlocks, 0
 	je	@@following
 	dec	undoBlocks
@@ -292,8 +295,8 @@ AddUndoBlock	proc	near
 	cmp	undoBlocks, MAX_BLOCKS
 	jae	@@full
 	push	cs
-	call	near ptr NewBlock
-	call	LoadEdit
+	call	near ptr EK_NEW_BLOCK
+	call	EK_LOAD_EDIT
 	jb	@@full
 	inc	undoBlocks
 	mov	word ptr newBlock, ax
@@ -415,7 +418,7 @@ PreviousUndo	proc	near
 PreviousUndo	endp
 
 ; frees all records
-ClearUndo	proc	far
+EK_CLEAR_UNDO	proc	far
 	EDITPROC	1ch
 	and	status, low (not (UNDO_READ or UNDOING))
 	les	bx, undoOldest
@@ -435,8 +438,8 @@ ClearUndo	proc	far
 	or	ax, dx
 	je	@@clear
 	push	cs
-	call	near ptr FreeBlock
-	call	LoadEdit
+	call	near ptr EK_FREE_BLOCK
+	call	EK_LOAD_EDIT
 @@clear:
 	sub	ax, ax
 	mov	undoBlocks, al
@@ -447,7 +450,7 @@ ClearUndo	proc	far
 	mov	undoOffset, ax
 @@leave:
 	LEAVEPROC
-ClearUndo	endp
+EK_CLEAR_UNDO	endp
 
 ; UNDO_PLACE: the cursor goes back, and the record gets the place where it was
 SwapPlace	proc	near
@@ -459,13 +462,13 @@ SwapPlace	proc	near
 	or	ah, undoneKind
 	mov	word ptr es:[bx].undoColumn, ax
 	mov	es:[bx].undoLine, dx
-	call	ShowPlace
-	call	LoadEdit
+	call	EK_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	ret
 SwapPlace	endp
 
 ; writes the place of the cursor. Keeps the registers but ES
-NotePlace	proc	far
+EK_NOTE_PLACE	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -492,10 +495,10 @@ NotePlace	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-NotePlace	endp
+EK_NOTE_PLACE	endp
 
 ; before the character at ES:BX goes; ES:DI = its line. Behind the line it is the end of the line that goes
-NoteDelete	proc	far
+EK_NOTE_DELETE	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -534,10 +537,10 @@ NoteDelete	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-NoteDelete	endp
+EK_NOTE_DELETE	endp
 
-; the last record was of DeleteChar, but the cursor stood behind the character
-NoteBackspace	proc	far
+; the last record was of MCMD_DELETE_CHARACTER, but the cursor stood behind the character
+EK_NOTE_BACKSPACE	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -548,10 +551,10 @@ NoteBackspace	proc	far
 	or	es:[bx].undoKind, UNDO_BACKSPACED
 @@leave:
 	LEAVEPROC
-NoteBackspace	endp
+EK_NOTE_BACKSPACE	endp
 
 ; the character in key was inserted at ES:SI; ES:DI = its line
-NoteInsert	proc	far
+EK_NOTE_INSERT	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -584,10 +587,10 @@ NoteInsert	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-NoteInsert	endp
+EK_NOTE_INSERT	endp
 
 ; before the character at ES:BX is replaced by another; ES:DI = its line
-NoteReplace	proc	far
+EK_NOTE_REPLACE	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -622,7 +625,7 @@ NoteReplace	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-NoteReplace	endp
+EK_NOTE_REPLACE	endp
 
 ; two records with the begin and the end of the block
 AddBlockPlace	proc	near
@@ -647,7 +650,7 @@ AddBlockPlace	proc	near
 AddBlockPlace	endp
 
 ; writes where the block is. Keeps the registers but ES
-NoteBlock	proc	far
+EK_NOTE_BLOCK	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
@@ -657,8 +660,8 @@ NoteBlock	proc	far
 	push	bx
 	push	cx
 	push	dx
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@none
 	call	AddBlockPlace
 @@none:
@@ -670,15 +673,15 @@ NoteBlock	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-NoteBlock	endp
+EK_NOTE_BLOCK	endp
 
 ; the block was copied to where it is now
-NoteCopy	proc	far
+EK_NOTE_COPY	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	call	NewUndo
 	jb	@@leave
@@ -698,16 +701,16 @@ NoteCopy	proc	far
 	mov	es:[bx].undoLine, ax
 @@leave:
 	LEAVEPROC
-NoteCopy	endp
+EK_NOTE_COPY	endp
 
 ; before the block is moved to tempLine and tempColumn. The record has the place where it begins, or, when it
 ; comes from above the new place, where it ends
-NoteMove	proc	far
+EK_NOTE_MOVE	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	call	AddBlockPlace
 	call	NewUndo
@@ -730,13 +733,13 @@ NoteMove	proc	far
 	mov	es:[bx].undoLine, dx
 @@leave:
 	LEAVEPROC
-NoteMove	endp
+EK_NOTE_MOVE	endp
 
 ; Takes the present TEXT out of the list. The block stays, and its first words, which had the place of a line,
 ; now have textEnd and textLines
 TakeTextOut	proc	near
 	push	cs
-	call	near ptr LoadText
+	call	near ptr EK_LOAD_SEGMENT
 	mov	bx, current
 	mov	ax, [bx].textEnd
 	mov	es:[nearOffset], ax
@@ -755,20 +758,20 @@ TakeTextOut	proc	near
 	ret
 TakeTextOut	endp
 
-; ReDo of UNDO_CUT: takes the text out once more. Before the first of several the text is split where the block
+; MCMD_REDO of UNDO_CUT: takes the text out once more. Before the first of several the text is split where the block
 ; begins and ends
 CutAgain	proc	near
 	cmp	textsDone, 0
 	jne	@@split
-	call	DoMoveToBlockBeg
-	call	PackTexts
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_PACK_SEGMENTS
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockEnd
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	mov	ax, win.blockLine
 	mov	win.endLine, ax
 @@split:
@@ -789,19 +792,19 @@ CutAgain	proc	near
 	ret
 CutAgain	endp
 
-; UnDo of UNDO_PUT, in the same way
+; MCMD_UNDO of UNDO_PUT, in the same way
 TakeBack	proc	near
 	cmp	textsDone, 0
 	jne	@@split
-	call	DoMoveToBlockBeg
-	call	PackTexts
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_PACK_SEGMENTS
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockEnd
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	mov	ax, win.blockLine
 	mov	win.endLine, ax
 @@split:
@@ -823,12 +826,12 @@ TakeBack	proc	near
 TakeBack	endp
 
 ; Texts were put in from blockLine to endLine: a record for each TEXT there
-NotePut	proc	far
+EK_NOTE_PUT	proc	far
 	EDITPROC	1ch
 	test	win.options, NO_UNDO
 	jne	@@leave
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	mov	bx, current
 @@next:
@@ -859,13 +862,13 @@ NotePut	proc	far
 	add	sp, 4*2			; what was pushed for this record and the next round
 @@leave:
 	LEAVEPROC
-NotePut	endp
+EK_NOTE_PUT	endp
 
 ; takes the present TEXT, all of which is in the block, out of the list, and writes a record with its block
-CutText	proc	far
+EK_CUT_TEXT	proc	far
 	EDITPROC	1ch
-	call	ReleaseText
-	call	LoadEdit
+	call	EK_UNLOCK_THIS_SEGMENT
+	call	EK_LOAD_EDIT
 	mov	bx, current
 	les	si, [bx].textBlock
 	push	es
@@ -885,10 +888,10 @@ CutText	proc	far
 ; with NO_UNDO, or without room for the record, nothing has the block any more: it is lost until the IDE ends
 @@leave:
 	LEAVEPROC
-CutText	endp
+EK_CUT_TEXT	endp
 
 ; The text is changed from now on. Writes a record if it was not
-MarkBufModified	proc	far
+MCMD_MARK_BUF_MODIFIED	proc	far
 	EDITPROC	1ch
 	or	status, MODIFIED_NOW
 	test	status, MODIFIED
@@ -916,11 +919,11 @@ MarkBufModified	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-MarkBufModified	endp
+MCMD_MARK_BUF_MODIFIED	endp
 
 ; The text was saved. Writes a record, and makes all older ones of this kind void: undo cannot come back to the
 ; text as it was saved at that time
-MarkBufUnModified	proc	far
+MCMD_MARK_BUF_UNMODIFIED	proc	far
 	EDITPROC	1ch
 	or	status, MODIFIED_NOW
 	test	status, MODIFIED
@@ -966,7 +969,7 @@ MarkBufUnModified	proc	far
 	pop	di
 @@leave:
 	LEAVEPROC
-MarkBufUnModified	endp
+MCMD_MARK_BUF_UNMODIFIED	endp
 
 SetUnmodified	proc	near
 	or	status, MODIFIED_NOW
@@ -993,9 +996,9 @@ TakeInsertBack	proc	near
 	mov	win.tempLine, ax
 	and	es:[bx].undoKind, UNDO_GROUP
 	or	es:[bx].undoKind, UNDO_BACKSPACED
-	call	DoMoveToTempPos
-	call	DoDeleteChar
-	call	LoadEdit
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_DELETE_CHARACTER
+	call	EK_LOAD_EDIT
 	ret
 TakeInsertBack	endp
 
@@ -1019,9 +1022,9 @@ PutCharBack	proc	near
 	or	es:[bx].undoKind, UNDO_INSERTED
 	mov	al, es:[bx].undoChar
 	mov	byte ptr key, al
-	call	DoMoveToTempPos
-	call	InsertPlain
-	call	LoadEdit
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_INSERT_LITERAL
+	call	EK_LOAD_EDIT
 	ret
 PutCharBack	endp
 
@@ -1031,7 +1034,7 @@ PutCharHere	proc	near
 	call	ReadUndo
 	and	es:[bx].undoKind, low (not UNDO_INSERTED)
 	or	es:[bx].undoKind, UNDO_INSERTED_HERE
-	call	DoCursorCharLeft
+	call	EK_CURSOR_CHAR_LEFT
 	ret
 PutCharHere	endp
 
@@ -1043,9 +1046,9 @@ SwapChar	proc	near
 	mov	win.tempColumn, ax
 	mov	ax, undoneLine
 	mov	win.tempLine, ax
-	call	DoMoveToTempPos
-	call	FindCursor
-	call	LoadText
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	jb	@@leave
 	mov	al, undoneChar
 	xchg	es:[bx], al
@@ -1079,16 +1082,16 @@ SetBlockFinish	proc	near
 	ret
 SetBlockFinish	endp
 
-; UnDo of UNDO_COPIED. The record before it has the end of the block
+; MCMD_UNDO of UNDO_COPIED. The record before it has the end of the block
 DeleteCopy	proc	near
 	mov	ax, undoneColumn
 	mov	dx, undoneLine
 	mov	win.blockLine, dx
 	mov	win.blockColumn, ax
 	and	win.options, not HIDE_BLOCK
-	call	DoMoveToBlockBeg
-	call	DeleteBlock
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
 	ret
 DeleteCopy	endp
 
@@ -1098,13 +1101,13 @@ CopyAgain	proc	near
 	mov	win.tempLine, dx
 	mov	win.tempColumn, ax
 	and	win.options, not HIDE_BLOCK
-	call	DoMoveToTempPos
-	call	CopyBlock
-	call	LoadEdit
+	call	EK_MOVE_TO_TEMP_POS
+	call	MCMD_COPY_BLOCK
+	call	EK_LOAD_EDIT
 	ret
 CopyAgain	endp
 
-; UNDO_MOVED, for UnDo and ReDo: the block goes to the place in the record, which gets the present one
+; UNDO_MOVED, for MCMD_UNDO and MCMD_REDO: the block goes to the place in the record, which gets the present one
 MoveBack	proc	near
 	mov	ax, undoneColumn
 	mov	dx, undoneLine
@@ -1125,24 +1128,24 @@ MoveBack	proc	near
 	mov	word ptr es:[bx].undoColumn, ax
 	mov	es:[bx].undoLine, dx
 	and	win.options, not HIDE_BLOCK
-	call	DoMoveToTempPos
-	call	MoveBlock
-	call	LoadEdit
+	call	EK_MOVE_TO_TEMP_POS
+	call	MCMD_MOVE_BLOCK
+	call	EK_LOAD_EDIT
 	ret
 MoveBack	endp
 
-; UnDo of UNDO_CUT: a TEXT for the block in the record goes into the list, at the cursor
+; MCMD_UNDO of UNDO_CUT: a TEXT for the block in the record goes into the list, at the cursor
 PutTextBack	proc	near
-	call	DivideText
+	call	EK_DIVIDE_SEGMENT
 	mov	ax, 0ah
-	call	GrowEdit
+	call	EK_GROW_BUFFER
 	jae	@@room
 	push	cs
-	call	near ptr LoadText
+	call	near ptr EK_LOAD_SEGMENT
 	jmp	@@leave
 @@room:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	word ptr es:[nearLines], 0
 	mov	si, textsEnd
 	lea	di, [si+size TEXT]
@@ -1164,12 +1167,12 @@ PutTextBack	proc	near
 	inc	si
 	inc	si
 	mov	ax, undoneColumn
-	mov	ah, undoneChar		; the word of the block, as CutText wrote it
+	mov	ah, undoneChar		; the word of the block, as EK_CUT_TEXT wrote it
 	mov	dx, undoneLine
 	mov	word ptr [si].textBlock, ax
 	mov	word ptr [si].textBlock+2, dx
 	push	cs
-	call	near ptr LoadText
+	call	near ptr EK_LOAD_SEGMENT
 	mov	bx, current
 	mov	ax, es:[nearOffset]
 	mov	[bx].textEnd, ax
@@ -1180,18 +1183,18 @@ PutTextBack	proc	near
 	ret
 PutTextBack	endp
 
-; ReDo of UNDO_PUT, the same
+; MCMD_REDO of UNDO_PUT, the same
 PutTextAgain	proc	near
-	call	DivideText
+	call	EK_DIVIDE_SEGMENT
 	mov	ax, 0ah
-	call	GrowEdit
+	call	EK_GROW_BUFFER
 	jae	@@room
 	push	cs
-	call	near ptr LoadText
+	call	near ptr EK_LOAD_SEGMENT
 	jmp	@@leave
 @@room:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	word ptr es:[nearLines], 0
 	push	ds
 	pop	es
@@ -1218,7 +1221,7 @@ PutTextAgain	proc	near
 	mov	word ptr [si].textBlock, ax
 	mov	word ptr [si].textBlock+2, dx
 	push	cs
-	call	near ptr LoadText
+	call	near ptr EK_LOAD_SEGMENT
 	mov	bx, current
 	mov	ax, es:[nearOffset]
 	mov	[bx].textEnd, ax
@@ -1348,7 +1351,7 @@ RedoRecord	proc	near
 	cmp	ah, UNDO_REPLACED
 	jne	@@k7
 	call	SwapChar
-	call	DoCursorCharRight
+	call	EK_CURSOR_CHAR_RIGHT
 	jmp	@@done
 @@k7:
 	cmp	ah, UNDO_BLOCK_BEGIN
@@ -1398,7 +1401,7 @@ RedoRecord	proc	near
 RedoRecord	endp
 
 ; takes the last command back; with GROUP_UNDO also those before it, as long as they did the same
-UnDo	proc	far
+MCMD_UNDO	proc	far
 	EDITPROC	1ch
 	mov	textsDone, 0
 	call	ReadUndo
@@ -1438,7 +1441,7 @@ UnDo	proc	far
 ; the block may be hidden or shown now; the other options are as before
 @@done:
 	push	cs
-	call	near ptr LoadEdit
+	call	near ptr EK_LOAD_EDIT
 	and	win.options, 8
 	pop	ax
 	and	ax, 0fff7h
@@ -1447,10 +1450,10 @@ UnDo	proc	far
 	or	win.redraw, DRAW_ALL or JOIN_TEXTS
 @@leave:
 	LEAVEPROC
-UnDo	endp
+MCMD_UNDO	endp
 
 ; the next record begins a new group
-EndUndoGroup	proc	far
+EK_END_UNDO_GROUP	proc	far
 	EDITPROC	1ch
 	call	ReadUndo
 	jb	@@leave
@@ -1459,10 +1462,10 @@ EndUndoGroup	proc	far
 	or	es:[bx].undoKind, UNDO_GROUP
 @@leave:
 	LEAVEPROC
-EndUndoGroup	endp
+EK_END_UNDO_GROUP	endp
 
-; does again what UnDo took back
-ReDo	proc	far
+; does again what MCMD_UNDO took back
+MCMD_REDO	proc	far
 	EDITPROC	1ch
 	push	win.options
 	or	win.options, NO_UNDO or KEEP_PLACES
@@ -1492,7 +1495,7 @@ ReDo	proc	far
 	or	win.options, ax
 	or	win.redraw, DRAW_ALL or JOIN_TEXTS
 	LEAVEPROC
-ReDo	endp
+MCMD_REDO	endp
 
 EDITRES_TEXT	ends
 	end

@@ -18,15 +18,15 @@ static char evaluateCancelText[] = " Cancel   ";
 static char evaluateHelpText[] = " Help     ";
 static caption expressionTitle = { 3, 2, 0, expressionText };
 inputField expressionField = { { 3, 3, 35, HC_EXPRESSION, hintExpression },
-	evalExpression, 256, 4, checkExpression, IF_WORD, &expressionTitle };
+	evalExpression, 256, 4, checkOperand, IF_WORD, &expressionTitle };
 static caption resultTitle = { 3, 5, 0, resultText };
 inputField resultField = { { 3, 6, 35, HC_RESULT, hintResult },
-	evalResult, 256, 0, checkResult, IF_READ_ONLY, &resultTitle };
+	resultLine, 256, 0, checkResult, IF_READ_ONLY, &resultTitle };
 static caption newValueTitle = { 3, 8, 0, newValueText };
 inputField newValueField = { { 3, 9, 35, HC_EVALUATE_NEW_VALUE, hintEvaluateNewValue },
-	evalNewValue, 256, 4, checkNewValue, 0, &newValueTitle };
-button evaluateEvaluate = { { 43, 3, 0, HC_EVALUATE, hintEvaluate }, evaluateText, pressedEvaluate };
-button evaluateModify = { { 43, 6, 0, HC_MODIFY_EXPRESSION, hintModifyExpression }, modifyText, pressedModify };
+	valueEntered, 256, 4, checkValueNew, 0, &newValueTitle };
+button evaluateEvaluate = { { 43, 3, 0, HC_EVALUATE, hintEvaluate }, evaluateText, pressedEvaluateNow };
+button evaluateModify = { { 43, 6, 0, HC_MODIFY_EXPRESSION, hintModifyExpression }, modifyText, modifyExpression };
 static button evaluateCancel = { { 43, 9, 0, HC_CANCEL, hintCancel }, evaluateCancelText, pressedCancel };
 static button evaluateHelp = { { 43, 12, 0, HC_EVALUATE_HELP, hintDialogHelp }, evaluateHelpText, pressedHelp };
 static control evaluateControls[] = {
@@ -124,7 +124,7 @@ dialog watchDialog = { DIALOG_SHAPE(0, 55, 6),
 static char callStackText[] = "~Call Stack                           ";
 static caption callStackTitle = { 1, 0, 0, callStackText };
 listBox callStackList = { { LIST_SHAPE(3, 2, 36, 10, WF_LIST), HC_CALL_STACK_LIST, hintCallStackList,
-	  listCallStack, &callStackTitle } };
+	  stackList, &callStackTitle } };
 static button callStackOk = { { 42, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button callStackCancel = { { 42, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button callStackHelp = { { 42, 12, 0, HC_CALL_STACK_HELP, hintDialogHelp }, helpText, pressedHelp };

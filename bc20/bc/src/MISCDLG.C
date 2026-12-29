@@ -54,17 +54,17 @@ dialog errorDialog = { DIALOG_SHAPE(errorWindowTitle, 40, 6),
 static button transferOk = { { 30, 2, 0, HC_OK, hintOk }, okText, pressedOk };
 
 static char editText[] = " ~Edit   ";
-static button transferEdit = { { 30, 4, 0, HC_TRANSFER_EDIT, hintTransferEdit }, editText, pressedTransferEdit };
+static button transferEdit = { { 30, 4, 0, HC_TRANSFER_EDIT, hintTransferEdit }, editText, pressedEditProgram };
 
 static char deleteText[] = " ~Delete ";
-static button transferDelete = { { 30, 6, 0, HC_TRANSFER_DELETE, hintTransferDelete }, deleteText, pressedTransferDelete };
+static button transferDelete = { { 30, 6, 0, HC_TRANSFER_DELETE, hintTransferDelete }, deleteText, pressedDeleteProgram };
 static button transferCancel = { { 30, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button transferHelp = { { 30, 10, 0, HC_TRANSFER_HELP, hintDialogHelp }, helpText, pressedHelp };
 
 static char programTitlesText[] = "Program ~Titles         ";
 static caption programTitlesTitle = { 1, 0, 0, programTitlesText };
 listBox programTitlesList = { { LIST_SHAPE(3, 2, 22, 10, WF_LIST), HC_PROGRAM_TITLES_LIST, hintProgramTitlesList,
-	  listTransfers, &programTitlesTitle, 0, 0, 0, 10 }, keyDel };
+	  showPrograms, &programTitlesTitle, 0, 0, 0, 10 }, keyDel };
 static control transferControls[] = {
 	{ CK_LIST, &programTitlesList },
 	{ CK_BUTTON, &transferOk },
@@ -87,7 +87,7 @@ inputField programTitleField = { { 3, 3, 39, HC_PROGRAM_TITLE, hintProgramTitle 
 	0, 0, 0, 0, 0, &programTitleTitle };
 static caption programPathTitle = { 3, 5, 0, programPathText };
 inputField programPathField = { { 3, 6, 39, HC_PROGRAM_PATH, hintProgramPath },
-	0, 0, 0, checkProgramPath, IF_CAPITALS, &programPathTitle };
+	0, 0, 0, verifyProgramPath, IF_CAPITALS, &programPathTitle };
 static caption commandLineTitle = { 3, 8, 0, commandLineText };
 inputField commandLineField = { { 3, 9, 39, HC_COMMAND_LINE, hintCommandLine },
 	0, 0, 0, 0, 0, &commandLineTitle };
@@ -123,7 +123,7 @@ static char modifyText[] = " ~Modify ";
 static char transferEditCancelText[] = " Cancel ";
 static char transferEditHelpText[] = " Help   ";
 button transferEditNew = { { 11, 14, 0, HC_TRANSFER_EDIT_NEW, hintTransferEditNew }, newText, pressedTransferNew };
-button transferEditModify = { { 24, 14, 0, HC_TRANSFER_EDIT_MODIFY, hintTransferEditModify }, modifyText, pressedTransferModify };
+button transferEditModify = { { 24, 14, 0, HC_TRANSFER_EDIT_MODIFY, hintTransferEditModify }, modifyText, pressedModifyTransfer };
 static button transferEditCancel = { { 37, 14, 0, HC_CANCEL, hintCancel }, transferEditCancelText, pressedCancel };
 static button transferEditHelp = { { 50, 14, 0, HC_TRANSFER_EDIT_HELP, hintDialogHelp }, transferEditHelpText, pressedHelp };
 

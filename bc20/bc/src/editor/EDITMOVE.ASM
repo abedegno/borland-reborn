@@ -6,21 +6,20 @@
 	locals
 	include EDIT.INC
 
-	extrn	LoadEdit:far, LoadText:far, SpreadNumbers:far
+	extrn	EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_SPREAD_NUMBERS:far
 
 nextBlock	equ	dword ptr [bp-4]	; the word of the next block
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FindCursorLine:far
-	extrn	GetNextText:near, NextUsedText:near
-	public	MoveLastLine, SplitText, TakeFirstLine
+	extrn	EK_FIND_CURSOR_LINE:far, EK_GET_NEXT_SEGMENT:near, EK_SKIP_EMPTY_SEGMENT:near
+	public	EK_MOVE_LAST_LINE, EK_SPLIT_SEGMENT, EK_TAKE_LINE_UP
 
 ; the last line of the present block becomes the first one of the next
-MoveLastLine	proc	far
+EK_MOVE_LAST_LINE	proc	far
 	EDITPROC	4
-	call	GetNextText
+	call	EK_GET_NEXT_SEGMENT
 	jb	@@jumpFailed
 	mov	word ptr nextBlock, ax
 	mov	word ptr nextBlock+2, dx
@@ -55,7 +54,7 @@ MoveLastLine	proc	far
 	mov	es, es:[bx]
 	mov	bx, current
 	add	bx, size TEXT
-	call	SpreadNumbers		; the TEXT of the next block
+	call	EK_SPREAD_NUMBERS	; the TEXT of the next block
 	mov	bx, current
 	mov	si, [bx+size TEXT].textEnd
 	inc	[bx+size TEXT].textLines
@@ -97,13 +96,13 @@ MoveLastLine	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-MoveLastLine	endp
+EK_MOVE_LAST_LINE	endp
 
 ; the lines from the present one to the end of the block go to the next block
-SplitText	proc	far
+EK_SPLIT_SEGMENT	proc	far
 	EDITPROC
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@jumpFailed
 	mov	ax, current
 	mov	si, ax
@@ -120,7 +119,7 @@ SplitText	proc	far
 	jb	@@jumpFailed
 	push	bx
 	push	cx
-	call	GetNextText
+	call	EK_GET_NEXT_SEGMENT
 	pop	cx
 	pop	bx
 	jae	@@move
@@ -135,7 +134,7 @@ SplitText	proc	far
 	mov	es, es:[bx]
 	mov	bx, current
 	add	bx, size TEXT
-	call	SpreadNumbers
+	call	EK_SPREAD_NUMBERS
 	mov	bx, si
 	mov	si, current
 	mov	dx, [si+size TEXT].textEnd
@@ -186,13 +185,13 @@ SplitText	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-SplitText	endp
+EK_SPLIT_SEGMENT	endp
 
 ; the first line of the next block becomes the last one of the present one. Carry with CX = 0: there is no next
 ; block, with CX = 1: there is no room
-TakeFirstLine	proc	far
+EK_TAKE_LINE_UP	proc	far
 	EDITPROC	4
-	call	NextUsedText
+	call	EK_SKIP_EMPTY_SEGMENT
 	jae	@@haveNext
 	sub	cx, cx
 	stc
@@ -212,12 +211,12 @@ TakeFirstLine	proc	far
 	jb	@@noRoom
 	les	si, keptText
 	mov	es, es:[si]
-	call	SpreadNumbers
+	call	EK_SPREAD_NUMBERS
 	les	si, nextBlock
 	mov	es, es:[si]
 	add	bx, size TEXT
-	call	SpreadNumbers
-	call	LoadEdit
+	call	EK_SPREAD_NUMBERS
+	call	EK_LOAD_EDIT
 	les	si, nextBlock
 	mov	es, es:[si]
 	sub	bx, size TEXT
@@ -252,7 +251,7 @@ TakeFirstLine	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-TakeFirstLine	endp
+EK_TAKE_LINE_UP	endp
 
 EDIT0_TEXT	ends
 	end

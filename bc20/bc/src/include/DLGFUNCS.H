@@ -27,27 +27,27 @@ extern int pressedMoreCodeGen(void);                              /* 0390 */
 extern int doneOutputKind(int answer);                            /* 03B1 */
 
 /* ovr136, 1197 */
-extern int pressedBreakOk(void);                                  /* 127E */
-extern int checkBreakFile(void far *field, int key, int event);   /* 1286 */
+extern int pressedBreakListOk(void);                                  /* 127E */
+extern int testFileOfBreakpoint(void far *field, int key, int event);   /* 1286 */
 extern int checkBreakLine(void far *field, int key, int event);   /* 1319 */
-extern int pressedBreakEdit(void);                                /* 1373 */
+extern int pressedEditButton(void);                                /* 1373 */
 extern int pressedBreakDelete(void);                              /* 16E1 */
-extern int pressedBreakView(void);                                /* 170A */
-extern int pressedBreakAt(void);                                  /* 17EB */
-extern int pressedBreakNew(void);                                 /* 1A5E */
-extern int pressedBreakModify(void);                              /* 1A71 */
-extern int listBreakpoints(void far *list, int line, int event);  /* 1A84 */
-extern int keyBreakpoints(void far *list, int key);               /* 1CEE */
+extern int pressedViewInBreaks(void);                                /* 170A */
+extern int pressedAtBreaks(void);                                  /* 17EB */
+extern int pressedNewBreakpoint(void);                                 /* 1A5E */
+extern int changeBreakpoint(void);                              /* 1A71 */
+extern int listBreaks(void far *list, int line, int event);  /* 1A84 */
+extern int keyInBreaks(void far *list, int key);               /* 1CEE */
 
 /* ovr143, 11B7 */
-extern int pressedIgnore(void);                                   /* 00BD */
-extern int listCallStack(void far *list, int line, int event);    /* 0223 */
-extern int checkExpression(void far *field, int key, int event);  /* 033D */
+extern int pressedWithout(void);                                   /* 00BD */
+extern int stackList(void far *list, int line, int event);    /* 0223 */
+extern int checkOperand(void far *field, int key, int event);  /* 033D */
 extern int checkResult(void far *field, int key, int event);      /* 0374 */
-extern int checkNewValue(void far *field, int key, int event);    /* 03AB */
-extern int pressedEvaluate(void);                                 /* 0572 */
-extern int pressedModify(void);                                   /* 0594 */
-extern int checkHeapSize(void far *field, int key, int event);    /* 0AC0 */
+extern int checkValueNew(void far *field, int key, int event);    /* 03AB */
+extern int pressedEvaluateNow(void);                                 /* 0572 */
+extern int modifyExpression(void);                                   /* 0594 */
+extern int checkHeap(void far *field, int key, int event);    /* 0AC0 */
 
 /* ovr148, 11CF */
 extern void beginScreenPreferences(void far *control, int event);       /* 0028 */
@@ -121,12 +121,12 @@ extern int listWindows(void far *list, int line, int event);      /* 080A */
 extern int pressedDeleteWindow(void);                             /* 0841 */
 
 /* ovr182, 12AB */
-extern int pressedTransferEdit(void);                             /* 2020 */
-extern int pressedTransferDelete(void);                           /* 23A2 */
+extern int pressedEditProgram(void);                             /* 2020 */
+extern int pressedDeleteProgram(void);                           /* 23A2 */
 extern int pressedTransferNew(void);                              /* 241C */
-extern int pressedTransferModify(void);                           /* 244B */
-extern int checkProgramPath(void far *field, int key, int event); /* 2453 */
-extern int listTransfers(void far *list, int line, int event);    /* 24A6 */
+extern int pressedModifyTransfer(void);                           /* 244B */
+extern int verifyProgramPath(void far *field, int key, int event); /* 2453 */
+extern int showPrograms(void far *list, int line, int event);    /* 24A6 */
 
 /* seg011, 0074 */
 extern void drawApplication(void far *control, int event);        /* 1370 */

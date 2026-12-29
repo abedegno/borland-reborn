@@ -16,9 +16,9 @@ _BSS	segment	word public 'BSS'
 	extrn	editorWindow:dword
 _BSS	ends
 
-	extrn	STARTLINES:far, CURRENTPAGE:far, EditError:far, STOPLINES:far, HANDLEADDRESS:far
-	extrn	KEYWAITING:far, LoadEdit:far, LoadText:far, PLACEEDITCURSOR:far, USEPAGE:far
-	extrn	DRAWLINE:far
+	extrn	CURRENTPAGE:far, DRAWLINE:far, EK_ERROR:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYWAITING:far, PLACEEDITCURSOR:far
+	extrn	STARTLINEDRAWING:far, STOPLINEDRAWING:far, USEPAGE:far
 
 ; variables on the stack, set up by the far procedures and used by all
 row		equ	word ptr [bp-2]
@@ -26,7 +26,7 @@ toNextColour	equ	word ptr [bp-4]	; characters until the colour changes, -1: it d
 runLength	equ	word ptr [bp-6]	; and then until it changes back
 colours		equ	word ptr [bp-8]	; the present one, and the other one in the high byte
 oldPage		equ	word ptr [bp-0ah]
-foundFrom	equ	word ptr [bp-0eh]	; what Search has found, as a pair of columns and lines, from 0; -1: nothing
+foundFrom	equ	word ptr [bp-0eh]	; what MCMD_SEARCH has found, as a pair of columns and lines, from 0; -1: nothing
 foundFromLine	equ	word ptr [bp-10h]
 foundTo		equ	word ptr [bp-12h]
 foundToLine	equ	word ptr [bp-14h]
@@ -40,8 +40,9 @@ thisWindow	equ	word ptr [bp-18h]
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	BlockVisible:far, FindLine:far
-	public	FullPaintScreen, PaintIfNoKey, PaintOthers, PaintScreen, SmartRefreshScreen
+	extrn	EK_BLOCK_VISIBLE:far, EK_FIND_A_LINE:far
+	public	EK_PAINT_ALL_WINDOWS, EK_PAINT_IF_NO_KEY, MCMD_FULL_PAINT_SCREEN
+	public	MCMD_PAINT_SCREEN, MCMD_SMART_REFRESH_SCREEN
 
 ; looks for line BX in the list of MARKs at the word ES:SI. AL = AH = its colour. Carry: found
 FindMark	proc	near
@@ -72,7 +73,7 @@ FindMark	proc	near
 FindMark	endp
 
 ; command: paints all, also what should be there already
-FullPaintScreen	proc	far
+MCMD_FULL_PAINT_SCREEN	proc	far
 	EDITPROC
 	push	ds
 	pop	es
@@ -81,17 +82,17 @@ FullPaintScreen	proc	far
 	mov	al, 0ffh
 	cld
 	rep stosb
-	call	PaintScreen
+	call	MCMD_PAINT_SCREEN
 	LEAVEPROC
-FullPaintScreen	endp
+MCMD_FULL_PAINT_SCREEN	endp
 
 ; command: paints all rows
-PaintScreen	proc	far
+MCMD_PAINT_SCREEN	proc	far
 	EDITPROC
 	or	win.redraw, DRAW_ALL
-	call	SmartRefreshScreen
+	call	MCMD_SMART_REFRESH_SCREEN
 	LEAVEPROC
-PaintScreen	endp
+MCMD_PAINT_SCREEN	endp
 
 ; sets foundFrom to foundToLine: from tempColumn to foundColumn, whichever is first
 FoundRange	proc	near
@@ -188,8 +189,8 @@ PaintRow	proc	near
 @@checkBlock:
 	mov	ax, -1
 	mov	toNextColour, ax
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@coloured
 	mov	ax, win.blockColumn
 	mov	bx, win.blockLine
@@ -218,8 +219,8 @@ PaintRow	proc	near
 ; the line. First what is to the left of the window: DX = the column, BX = what is left of toNextColour
 	mov	ax, win.topLine
 	add	ax, row
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@emptyRow
 	cmp	bx, dx
 	jae	@@emptyRow
@@ -413,7 +414,7 @@ PaintRow	proc	near
 	push	ss
 	pop	ds
 	call	DRAWLINE
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	pop	di
 	pop	si
 	ret
@@ -435,7 +436,7 @@ PaintWindow	proc	near
 	push	ss
 	pop	ds
 	call	USEPAGE
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	call	FoundRange
 	mov	ax, foundFrom
 	test	ax, ax
@@ -522,7 +523,7 @@ PaintWindow	proc	near
 	push	ss
 	pop	ds
 	call	KEYWAITING
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	test	ax, ax
 	je	@@noKey
 	or	status, KEY_WAITS
@@ -541,8 +542,8 @@ PaintWindow	proc	near
 	push	ax
 	push	ss
 	pop	ds
-	call	STARTLINES
-	call	LoadEdit
+	call	STARTLINEDRAWING
+	call	EK_LOAD_EDIT
 @@nextDown:
 	mov	al, win.repaintFrom
 	sub	ah, ah
@@ -560,8 +561,8 @@ PaintWindow	proc	near
 	push	ax
 	push	ss
 	pop	ds
-	call	STARTLINES
-	call	LoadEdit
+	call	STARTLINEDRAWING
+	call	EK_LOAD_EDIT
 @@nextUp:
 	dec	win.repaintTo
 	js	@@painted
@@ -574,8 +575,8 @@ PaintWindow	proc	near
 @@painted:
 	push	ss
 	pop	ds
-	call	STOPLINES
-	call	LoadEdit
+	call	STOPLINEDRAWING
+	call	EK_LOAD_EDIT
 @@nothingLeft:
 	sub	ax, ax
 	mov	word ptr win.repaintFrom, ax
@@ -608,7 +609,7 @@ PaintWindow	proc	near
 	push	ss
 	pop	ds
 	call	USEPAGE
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	ax, win.topLine
 	mov	win.paintedTop, ax
 	mov	ax, win.leftColumn
@@ -618,7 +619,7 @@ PaintWindow	proc	near
 PaintWindow	endp
 
 ; copies the record of the window back to the IDE, and paints the other windows with this text
-PaintOthers	proc	far
+EK_PAINT_ALL_WINDOWS	proc	far
 	EDITPROC	1eh
 	mov	ax, win.redraw
 	test	ax, 3ch
@@ -631,12 +632,14 @@ PaintOthers	proc	far
 	mov	paintLine, ax
 	push	ss
 	pop	ds
-	push	word ptr ds:editorWindow+2
+	assume	ds:DGROUP
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	mov	es, dx
-	mov	di, word ptr ds:editorWindow
-	lds	bx, ds:editData
+	mov	di, word ptr editorWindow
+	lds	bx, editData
 	mov	ds, [bx]
+	assume	ds:EDITDATA
 	sub	si, si
 	mov	cx, size EDWINDOW / 2
 	cld
@@ -648,17 +651,19 @@ PaintOthers	proc	far
 	push	si
 	push	ss
 	pop	ds
-	mov	ax, word ptr ds:editorWindow
+	assume	ds:DGROUP
+	mov	ax, word ptr editorWindow
 	mov	thisWindow, ax
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	cmp	dx, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	es, dx
-	lds	si, ds:editData
+	lds	si, editData
 	mov	ds, [si]
+	assume	ds:EDITDATA
 	pop	si
 @@search:
 	cmp	si, thisWindow
@@ -683,11 +688,13 @@ PaintOthers	proc	far
 @@restore:
 	push	ss
 	pop	ds
-	push	word ptr ds:editorWindow+2
+	assume	ds:DGROUP
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	mov	si, word ptr ds:editorWindow
-	les	bx, ds:editData
+	mov	si, word ptr editorWindow
+	les	bx, editData
 	mov	ds, dx
+	assume	ds:EDITDATA
 	mov	es, es:[bx]
 	sub	di, di
 	mov	cx, size EDWINDOW / 2
@@ -714,14 +721,16 @@ PaintOthers	proc	far
 	call	PaintWindow
 	push	ss
 	pop	ds
-	push	word ptr ds:editorWindow+2
+	assume	ds:DGROUP
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	cmp	dx, SWAPPED_OUT
 	ja	@@loadedAgain
-	jmp	EditError
+	jmp	EK_ERROR
 @@loadedAgain:
-	lds	si, ds:editData
+	lds	si, editData
 	mov	ds, [si]
+	assume	ds:EDITDATA
 	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
 	mov	es, dx
 	pop	di
@@ -735,10 +744,10 @@ PaintOthers	proc	far
 	jmp	@@next
 @@leave:
 	LEAVEPROC
-PaintOthers	endp
+EK_PAINT_ALL_WINDOWS	endp
 
 ; paints what redraw asks for, unless a key waits
-PaintIfNoKey	proc	far
+EK_PAINT_IF_NO_KEY	proc	far
 	EDITPROC	1eh
 	and	status, low (not KEY_WAITS)
 	mov	ax, win.columns
@@ -750,14 +759,14 @@ PaintIfNoKey	proc	far
 	call	PaintWindow
 	pop	ax
 	add	sp, ax
-	call	PaintOthers
-	call	LoadEdit
+	call	EK_PAINT_ALL_WINDOWS
+	call	EK_LOAD_EDIT
 	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
 	LEAVEPROC
-PaintIfNoKey	endp
+EK_PAINT_IF_NO_KEY	endp
 
 ; command: paints what redraw asks for
-SmartRefreshScreen	proc	far
+MCMD_SMART_REFRESH_SCREEN	proc	far
 	EDITPROC	1eh
 	mov	ax, win.columns
 	shl	ax, 1
@@ -769,11 +778,11 @@ SmartRefreshScreen	proc	far
 	call	PaintWindow
 	pop	ax
 	add	sp, ax
-	call	PaintOthers
-	call	LoadEdit
+	call	EK_PAINT_ALL_WINDOWS
+	call	EK_LOAD_EDIT
 	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
 	LEAVEPROC
-SmartRefreshScreen	endp
+MCMD_SMART_REFRESH_SCREEN	endp
 
 EDIT0_TEXT	ends
 	end

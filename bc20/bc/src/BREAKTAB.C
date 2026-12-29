@@ -1,20 +1,856 @@
-/* target: ovr136_0000 */
-/* part: 0000-0054 */
+/* target: ovr136 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* breakpoints: the table is made when it is first needed. Begin of ovr136 */
+/* BREAKTAB.C: the breakpoints: their table, the check before a run and at a stop, their colour in the editor's text, and what the
+   dialogs of Debug|Breakpoints (BREAKDLG.C) do.
+
+   The editor keeps for a text a list of coloured runs and moves their places when the text changes. Before that the lines of the
+   breakpoints go into the list, and afterwards they are read from there */
 #include <dos.h>
 #include "RTL.H"
 #include "HANDLES.H"
+#include "HEAPPOOL.H"
+#include "FILES.H"
+#include "FILENAME.H"
+#include "TEXTS.H"
+#include "NOTICE.H"
+#include "KEYS.H"
+#include "COMMANDS.H"
+#include "MENUS.H"
+#include "IDEWIN.H"
+#include "IDEMAIN.H"
+#include "IDEMEM.H"
 #include "EDITOR.H"
+#include "LOADPROG.H"
+#include "DIALOGS.H"
+#include "DLGVARS.H"
+#include "DLGFUNCS.H"
+#include "DLGTOOLS.H"
+#include "MENUCMDS.H"
 #include "BREAKS.H"
+#include "DEBUGGER.H"
 
-#define TABLE_SIZE (BREAKPOINTS * sizeof(struct breakpoint) + 2)
+#define RECORD_SIZE	sizeof(struct breakpoint)
+#define TABLE_END	(-1)
+#define IS_BREAKPOINT(b)	(*(int far *)farAddress(b) != TABLE_END)
+#define NUMBERED(number)	(LOCKED(breakpoints) + (number))
 
-void makeTable(void)
+extern unsigned char editorColours[];		/* DS:1407 */
+#define BREAK_COLOUR	13			/* in it */
+extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
+extern int wordFromEditor;			/* DS:95A8 */
+extern int IN_EDITOR(char far *name);		/* 1205:0076 */
+extern int evaluateCondition(char far *condition, char far *error);	/* 131A:0ACA: 0 false, 1 true, 2: an error */
+extern int changesSafe(windowHandle window);	/* 120A:108D: the text is as in the file, or another window has it too */
+extern windowHandle editorOfFile(char *name);	/* 120A:0333 */
+extern void enableControl(void far *control, int on);	/* 1168:00C6 */
+
+/* the list of coloured runs of an editor's text; its handle is for the word in the text's record */
+#define DELETED	(-2)				/* as a column */
+struct run { struct textPlace place; int colour; };
+struct runs { int count; struct run run[1]; };
+#define RUNS(r)	((struct runs far *)farAddress(r))
+#define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
+#define TEXT(text)	((struct editorText far *)MK_FP(*(text), 0))
+
+#define DELETE_KEY	0x20			/* keyOf()'s (inferred) */
+#define VIEWED		0x1002			/* the answer of the button View: closes the dialog */
+#define NEW_ONE		0x1001			/* that of the button New */
+#define FIELD_LEFT	0x400
+#define ITEM_CHOSEN	4			/* event of a list */
+
+char breakLine[80];			/* a line of the list in the dialog */
+struct breakpoint far *breakpoints;
+struct breakpoint far *savedBreakpoints;	/* the table before the dialog, for Cancel */
+int breakpointCount;
+int savedBreakpointCount;
+int breaksHaveAddresses;
+int currentBreak;			/* the bar in the list */
+
+/* ---- the table */
+void makeBreakpoints(void)
 {
-    if (!breakpoints) {
-        breakpoints = MK_FP(allocCleared(TABLE_SIZE), 0);
-        RTL_MEMSET(farAddress(breakpoints), 0, TABLE_SIZE - 2);
-        *(int far *)farAddress((char far *)breakpoints + TABLE_SIZE - 2) = -1;
-    }
+	if (!breakpoints) {
+		breakpoints = MK_FP(allocCleared(RECORD_SIZE + 2), 0);
+		RTL_MEMSET(farAddress(breakpoints), 0, RECORD_SIZE);
+		*(int far *)farAddress((char far *)breakpoints + RECORD_SIZE) = TABLE_END;
+	}
+}
+
+/* 0: no memory */
+static struct breakpoint far * near addBreakpoint(void)
+{
+	if (resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2))
+		return 0;
+	breakpointCount++;
+	*(int far *)NUMBERED(breakpointCount + 1) = TABLE_END;
+	RTL_MEMSET(NUMBERED(breakpointCount), 0, RECORD_SIZE);
+	return breakpoints + breakpointCount;
+}
+
+static void near removeRecord(struct breakpoint far *b)
+{
+	RTL_MEMMOVE(farAddress(b), LOCKED(b) + 1, (breakpointCount + 1) * RECORD_SIZE + 2 - (FP_OFF(b) + RECORD_SIZE));
+	resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + 2 - RECORD_SIZE);
+	breakpointCount--;
+}
+
+static void near dropTable(void)
+{
+	if (breakpoints) {
+		freeHandle(FP_SEG(breakpoints));
+		breakpoints = 0;
+		breakpointCount = breaksHaveAddresses = 0;
+	}
+}
+
+void deleteAllBreaks(void)
+{
+	dropTable();
+	makeBreakpoints();
+}
+
+static void near removeNumbered(int number)
+{
+	removeRecord(breakpoints + number);
+}
+
+static void near insertNumbered(register int number)
+{
+	resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2);
+	RTL_MEMMOVE(NUMBERED(number + 1), NUMBERED(number),
+		(breakpointCount + 1) * RECORD_SIZE + 2 - (FP_OFF(farAddress(breakpoints)) + number * RECORD_SIZE));
+	RTL_MEMSET(NUMBERED(number), 0, RECORD_SIZE);
+	breakpointCount++;
+}
+
+/* ---- addresses in the program */
+int setOneBreak(struct breakpoint far *b)
+{
+	windowHandle window;
+	struct breakpoint copy;
+	int line;
+
+	copy = *LOCKED(b);
+	if ((line = copy.at.line) != 0) {
+		if ((window = editorOfFile(copy.fileName)) != 0)
+			copy.at.line = CallEditor(window, ED_OLD_LINE_NUMBER, line);
+		if (!fileExists(copy.fileName) && !window)
+			return 0;
+		copy.at.file = lookUpFile(copy.fileName, copy.at.line);
+		if (!copy.at.file)
+			return 0;
+		if (!addressOfStart(copy.at, &copy.address))
+			return 0;
+	}
+	copy.at.line = line;
+	*LOCKED(b) = copy;
+	return 1;
+}
+
+void giveFileName(int file, char *name)
+{
+	struct breakpoint far *b;
+
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+		if (LOCKED(b)->at.file == file) {
+			STRING_COPY(LOCKED(b)->fileName, name);
+			setOneBreak(b);
+		}
+}
+
+void loseBreaksWithoutFile(int file)
+{
+	struct breakpoint far *b;
+
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+		if (LOCKED(b)->at.file == file)
+			LOCKED(b)->address = 0;
+}
+
+/* The breakpoint in the line of B, or 0. All callers give 0 for NEVER */
+static struct breakpoint far * near findSameLine(struct breakpoint far *b, int never)
+{
+	struct breakpoint far *other;
+
+	for (other = breakpoints + 1; IS_BREAKPOINT(other); other++)
+		if (LOCKED(b)->at.line == LOCKED(other)->at.line && !never && !COMPARE_NAME(LOCKED(b)->fileName, LOCKED(other)->fileName))
+			return other;
+	return 0;
+}
+
+/* finds the first character of the breakpoint's line */
+static void near findPlace(struct breakpoint far *b, windowHandle window)
+{
+	register int c, number;
+	int line;
+
+	if (changesSafe(window)) {
+		line = LOCKED(b)->at.line;
+		LOCKED(b)->savedLine = line;
+	}
+	line = LOCKED(b)->at.line;
+	EDITOR_RECORD(window)->temporary.line = line;
+	EDITOR_RECORD(window)->temporary.column = 1;
+	for (c = ' '; c && c != '\r' && c <= ' '; )
+		c = CallEditor(window, ED_READ_CHAR_AT_TEMP);
+	number = EDITOR_RECORD(window)->temporary.line;
+	LOCKED(b)->place.line = number;
+	number = EDITOR_RECORD(window)->temporary.column;
+	LOCKED(b)->place.column = number;
+}
+
+static void near dropBreakpoint(struct breakpoint far *b)
+{
+	removeRecord(b);
+}
+
+static void redrawBreakpoints(windowHandle window)
+{
+	showLinesOfBreaks(window);
+	paintEditor(window);
+}
+
+/* Finds the addresses of all. When one has none, the user is asked once whether such breakpoints are to go; QUIET: they stay */
+int checkBreakpointLines(int quiet)
+{
+	struct breakpoint far *b;
+	char name[80];
+	int answer;
+
+	if (quiet)
+		answer = ANSWER_NO;
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+		if (LOCKED(b)->at.line == 0)
+			continue;
+		if (setOneBreak(b))
+			continue;
+		if (!quiet) {
+			STRING_COPY(name, LOCKED(b)->fileName);
+			if (IN_EDITOR(name) || fileExists(name)) {
+				openAtLine(name, LOCKED(b)->at.line);
+				redrawBreakpoints(EDITED_WINDOW);
+			}
+			answer = showNoticeBox(NK_ERROR | NK_YES_NO, clearBreakpointsAsk, 0L);
+			quiet = 1;
+		}
+		switch (answer) {
+		case ANSWER_YES:
+			dropBreakpoint(b--);
+			redrawBreakpoints(EDITED_WINDOW);
+			break;
+		case ANSWER_CANCEL:
+			return NO_TRAPS;
+		}
+	}
+	return breaksHaveAddresses = 1;
+}
+
+void clearAllAddresses(void)
+{
+	struct breakpoint far *b;
+
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+		LOCKED(b)->address = 0;
+	stoppedHere.file = breaksHaveAddresses = 0;
+}
+
+int standsAtOneBreakpoint(void)
+{
+	struct breakpoint far *b;
+	void far *here;
+
+	here = FAR_POINTER(programRegisters->cs, programRegisters->ip);
+	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+		if (LOCKED(b)->address == here)
+			break;
+	return IS_BREAKPOINT(b);
+}
+
+static struct breakpoint far * near breakAtAddress(void far *address)
+{
+	struct breakpoint far *b;
+
+	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+		if (LOCKED(b)->address == address)
+			return b;
+	return 0;
+}
+
+void tellConditionalStop(sourceLine at)
+{
+	void far *address;
+	struct breakpoint far *b;
+	char condition[256];
+	char text[350];
+	char name[80];
+
+	if (addressOfStart(at, &address)) {
+		if ((b = breakAtAddress(address)) != 0 && LOCKED(b)->condition[0]) {
+			STRING_COPY(condition, LOCKED(b)->condition);
+			formatInto(text, "Conditional Breakpoint hit: %s \n In file: ", (char far *)condition);
+			STRING_COPY(name, getFileName(at.file));
+			showNoticeBox(NK_INFORMATION | NK_CANCEL, (char far *)text, (char far *)name, 0L);
+		}
+	}
+}
+
+/* An error in the condition stops the program too */
+int mustBreakHere(void far *address)
+{
+	int answer;
+	struct breakpoint far *b;
+	int left;
+	char condition[256];
+	char error[80];
+	int stop = 0;
+
+	if ((b = breakAtAddress(address)) == 0)
+		return 1;
+	if (LOCKED(b)->condition[0] == 0)
+		stop = 1;
+	else {
+		STRING_COPY(condition, LOCKED(b)->condition);
+		if (!openEvaluator()) {
+			answer = evaluateCondition(condition, error);
+			closeEvaluator();
+			switch (answer) {
+			case 0:
+				stop = 0;
+				break;
+			case 1:
+				stop = 1;
+				break;
+			case 2:
+				showFatal(error, 0);
+				stop = 1;
+			}
+		} else {
+			showFatal("Out of memory setting breakpoint", 0);
+			stop = 0;
+		}
+	}
+	if (stop && LOCKED(b)->passCount) {
+		if (LOCKED(b)->passesLeft) {
+			LOCKED(b)->passesLeft--;
+			stop = 0;
+		} else {
+			left = LOCKED(b)->passCount - 1;
+			LOCKED(b)->passesLeft = left;
+		}
+	}
+	return stop;
+}
+
+/* bug (read): without any editor window it goes on with the editor 0. The menu does not offer the command then */
+int commandToggleBreakpoint(void)
+{
+	struct breakpoint far *b;
+	windowHandle window;
+	struct breakpoint new;
+	char number[80];
+	int good = 1;
+
+	window = editorOnTop();
+	if (window && EDITED_WINDOW != window)
+		return DONE;
+	closeMenus(-1);
+	RTL_MEMSET(&new, 0, RECORD_SIZE);
+	new.at.line = EDITOR_RECORD(window)->cursor.line;
+	copyText(new.fileName, WINDOW_FILE_NAME(window));
+	if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
+		good = setOneBreak(&new);
+	if ((b = findSameLine(&new, 0)) != 0) {
+		dropBreakpoint(b);
+		redrawBreakpoints(window);
+	} else {
+		if (!good) {
+			formatInto(number, " %d ", new.at.line);
+			if (showNoticeBox(NK_WARNING | NK_YES_NO, invalidBreakpoint, (char far *)number, inModule, (char far *)new.fileName,
+					insertBreakpointAsk, 0L) != ANSWER_YES)
+				return DONE;
+		}
+		if ((b = addBreakpoint()) != 0) {
+			RTL_MEMMOVE(farAddress(b), &new, RECORD_SIZE);
+			findPlace(b, editorOnTop());
+			redrawBreakpoints(window);
+			(void)0;		/* match: this copy is not joined with the one above */
+		} else
+			showFatal(tooManyBreakpoints, 0);
+	}
+	return DONE;
+}
+
+/* is there a trap at ADDRESS already? */
+static int findTrap(struct trap *traps, void far *address, int count)
+{
+	for (; count; count--)
+		if ((traps++)->address == address)
+			break;
+	return count;
+}
+
+int collectTraps(struct trap *to)
+{
+	struct breakpoint far *b = breakpoints;
+	struct trap *trap = to;
+	int count = 0;
+
+	if (LOCKED(b)->at.line) {
+		STRING_COPY(LOCKED(b)->fileName, getFileName(LOCKED(b)->at.file));
+		setOneBreak(b);
+	}
+	if (!breaksHaveAddresses && checkBreakpointLines(0) <= 0)
+		return NO_TRAPS;
+	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+		if (LOCKED(b)->at.line && !findTrap(to, LOCKED(b)->address, count)) {
+			trap->address = LOCKED(b)->address;
+			trap++;
+			count++;
+		}
+	return count;
+}
+
+/* ---- the editor's text */
+void numberLinesOfWindow(windowHandle window)
+{
+	if (window)
+		CallEditor(window, ED_NUMBER_LINES);
+}
+
+void numberAllEditors(void)
+{
+	struct editorWindow far *w;
+
+	for (w = MK_FP(FP_SEG(handleAddress(editorStates)), 0); w->page != 0xFFFF; ) {
+		numberLinesOfWindow(w);
+		w++;
+		w = MK_FP(FP_SEG(handleAddress(editorStates)), FP_OFF(w));
+	}
+}
+
+void restoreBreakpointLines(windowHandle window)
+{
+	struct breakpoint far *b;
+	int line;
+	char name[80];
+
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+		copyText(name, WINDOW_FILE_NAME(window));
+		if (!COMPARE_NAME(LOCKED(b)->fileName, name)) {
+			LOCKED(b)->place.line = 0;
+			line = LOCKED(b)->savedLine;
+			LOCKED(b)->at.line = line;
+		}
+	}
+}
+
+void showLinesOfBreaks(windowHandle window)
+{
+	struct breakpoint far *b;
+	unsigned far *text;
+	struct runs far *runs;
+	int count = 0;
+	unsigned far *old;
+	char name[80];
+
+	if (!EDITED_WINDOW || editorOnTop() != EDITED_WINDOW)
+		return;
+	text = EDITOR_RECORD(window)->text;
+	NEED(text);
+	old = TEXT(text)->coloured;
+	if (breakpointCount) {
+		runs = MK_FP(!old ? allocCleared(2) : handleOfWord(old), 0);
+		for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+			copyText(name, WINDOW_FILE_NAME(editorOnTop()));
+			if (LOCKED(b)->at.line && !COMPARE_NAME(LOCKED(b)->fileName, name)) {
+				struct textPlace place;
+
+				count++;
+				resizeHandle(FP_SEG(runs), count * sizeof(struct run) + 2);
+				if (LOCKED(b)->place.column == -1)
+					findPlace(b, window);
+				place = LOCKED(b)->place;
+				RUNS(runs)->run[count - 1].place = place;
+				RUNS(runs)->run[count - 1].colour = editorColours[BREAK_COLOUR];
+				LOCKED(b)->run = count;
+			} else
+				LOCKED(b)->run = 0;
+		}
+		if (count) {
+			unsigned far *new;
+
+			RUNS(runs)->count = count;
+			NEED(text);
+			new = handleWord(FP_SEG(runs));
+			TEXT(text)->coloured = new;
+		} else {
+			freeHandle(FP_SEG(runs));
+			NEED(text);
+			TEXT(text)->coloured = 0;
+		}
+	} else if (old) {
+		freeHandle(handleOfWord(old));
+		NEED(text);
+		TEXT(text)->coloured = 0;
+	}
+}
+
+/* when lines have been joined, only the last breakpoint in a line stays */
+static void near dropDoubles(struct runs far *runs)
+{
+	struct run far *run, far *other;
+	unsigned i, j;
+
+	for (i = (runs = farAddress(runs))->count - 1; i; i--) {
+		run = &runs->run[i];
+		for (j = 0; j < i; j++) {
+			other = &runs->run[j];
+			if (other->place.line == run->place.line)
+				other->place.column = DELETED;
+		}
+	}
+}
+
+void readBreaksBack(windowHandle window)
+{
+	struct breakpoint far *b;
+	struct runs far *runs;
+	unsigned far *text;
+	unsigned far *old;
+	struct run run;
+	int number;
+
+	if (!breakpointCount)
+		return;
+	text = EDITOR_RECORD(window)->text;
+	NEED(text);
+	old = TEXT(text)->coloured;
+	if (!old)
+		return;
+	runs = MK_FP(handleOfWord(old), 0);
+	dropDoubles(runs);
+	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+		if ((number = LOCKED(b)->run) != 0) {
+			run = RUNS(runs)->run[number - 1];
+			if (run.place.column == DELETED)
+				dropBreakpoint(b--);
+			else {
+				LOCKED(b)->at.line = run.place.line;
+				LOCKED(b)->place = run.place;
+				findPlace(b, window);
+			}
+		}
+	}
+}
+
+/* ---- the dialogs */
+int pressedBreakListOk(void)
+{
+	return 1;
+}
+
+int testFileOfBreakpoint(void far *field, register int key, int event)
+{
+	char name[80];
+
+	if (!(event & FIELD_LEFT))
+		return key;
+	STRING_COPY(name, ((inputField far *)farAddress(field))->text);
+	capitals(name);
+	fullPath(name, name);
+	if (!findCharacter(name, '.'))
+		joinText(name, dottedExtension);
+	STRING_COPY(((inputField far *)farAddress(field))->text, name);
+	redrawDialog();
+	return key;
+}
+
+int checkBreakLine(void far *field, register int key, int event)
+{
+	int number;
+	char text[20];
+
+	if (!(event & FIELD_LEFT))
+		return key;
+	STRING_COPY(text, ((inputField far *)farAddress(field))->text);
+	if (!numberInRange(&number, text, 1, -1))
+		return 0;
+	return key;
+}
+
+/* the button Edit: changes the breakpoint at the bar, or makes a new one */
+int pressedEditButton(void)
+{
+	char lineText[10], passText[10];
+	struct breakpoint far *b;
+	int newLine;
+	int isNumber;
+	int inserted;
+	windowHandle window;
+	char name[80];
+	char condition[256];
+	register unsigned passes, line;
+
+	line = passes = 1;
+	name[0] = condition[0] = 0;
+	inserted = 0;
+	if (*(int far *)NUMBERED(currentBreak) != TABLE_END) {
+		STRING_COPY(name, NUMBERED(currentBreak)->fileName);
+		STRING_COPY(condition, NUMBERED(currentBreak)->condition);
+		line = NUMBERED(currentBreak)->at.line;
+		passes = NUMBERED(currentBreak)->passCount;
+	} else if (!(disabledCommands & 1 << CB_SOURCE)) {
+		window = editorOnTop();
+		line = EDITOR_RECORD(window)->cursor.line;
+		STRING_COPY(name, WINDOW_FILE_NAME(window));
+	}
+	formatInto(lineText, "%u", line);
+	if (passes > 1)
+		formatInto(passText, "%u", passes);
+	else
+		passText[0] = 0;
+	((inputField far *)farAddress(&fileNameField))->text = name;
+	((inputField far *)farAddress(&fileNameField))->size = sizeof(name);
+	((inputField far *)farAddress(&lineNumberField))->text = lineText;
+	((inputField far *)farAddress(&lineNumberField))->size = sizeof(lineText);
+	((inputField far *)farAddress(&conditionField))->text = condition;
+	((inputField far *)farAddress(&conditionField))->size = sizeof(condition);
+	((inputField far *)farAddress(&passCountField))->text = passText;
+	((inputField far *)farAddress(&passCountField))->size = sizeof(passText);
+	switch (runDialog(&breakEditDialog)) {
+	case NEW_ONE:
+		insertNumbered(currentBreak);
+		inserted = 1;
+		break;
+	case 1:
+		if (*(int far *)NUMBERED(currentBreak) == TABLE_END) {
+			insertNumbered(currentBreak);
+			inserted = 1;
+		}
+		break;
+	default:
+		return 0;
+	}
+	newLine = parseWord(lineText, &isNumber);
+	passes = parseWord(passText, &isNumber);
+	b = NUMBERED(currentBreak);
+	b->at.line = newLine;
+	b->passCount = passes > 1 ? passes : 0;
+	b->passesLeft = passes > 1 ? passes - 1 : 0;
+	b->place.column = -1;
+	STRING_COPY(b->condition, condition);
+	STRING_COPY(b->fileName, name);
+	if (inserted) {
+		((listPane far *)farAddress(&breakpointList))->count = breakpointCount + 1;
+		currentBreak++;
+		((listPane far *)farAddress(&breakpointList))->current = currentBreak;
+	}
+	currentControl(&breakpointList);
+	redrawDialog();
+	return 0;
+}
+
+int pressedBreakDelete(void)
+{
+	currentControl(&breakpointList);
+	if (currentBreak <= breakpointCount) {
+		removeNumbered(currentBreak);
+		redrawDialog();
+	}
+	return 0;
+}
+
+int pressedViewInBreaks(void)
+{
+	windowHandle window;
+	int line;
+	char name[80];
+
+	if (*(int far *)NUMBERED(currentBreak) != TABLE_END) {
+		STRING_COPY(name, NUMBERED(currentBreak)->fileName);
+		if (openInEditor(name)) {
+			window = editorOnTop();
+			line = NUMBERED(currentBreak)->at.line;
+			CallEditor(window, ED_GOTO_POSITION, line, 1);
+			CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+			showCursorLine(window);
+			return VIEWED;
+		}
+		showFatal(cannotFindFile, name);
+	}
+	return 0;
+}
+
+/* the button At: a breakpoint at the first line of a function */
+int pressedAtBreaks(void)
+{
+	sourceLine at;
+	struct breakpoint far *b;
+	char name[128];
+	struct breakpoint new;
+
+	RTL_MEMSET(&new, 0, RECORD_SIZE);
+	wordFromEditor = 1;
+	takeWordAtCursor(name, sizeof(name));
+	((inputField far *)farAddress(&symbolNameField))->text = name;
+	((inputField far *)farAddress(&symbolNameField))->size = sizeof(name);
+	switch (runDialog(&breakAtDialog)) {
+	case 1:
+		if (!openEvaluator()) {
+			at = startLineOf(name);
+			if (at.file == -1) {
+				at = noLine();
+				if (at.file == -1) {
+					closeEvaluator();
+					return 0;
+				}
+			}
+			closeEvaluator();
+			if (at.file == 0) {
+				showFatal(symbolNotFound, 0);
+				return 0;
+			}
+		} else {
+			showFatal("Out of memory", 0);
+			return 0;
+		}
+		new.at.line = at.line;
+		STRING_COPY(new.fileName, getFileName(at.file));
+		if (!setOneBreak(&new)) {
+			showFatal(symbolNotFound, 0);
+			return 0;
+		}
+		if ((b = addBreakpoint()) != 0) {
+			new.place.column = -1;
+			*LOCKED(b) = new;
+			redrawDialog();
+			break;
+		}
+		showFatal(tooManyBreakpoints, 0);
+		return 0;
+	default:
+		return 0;
+	}
+	return 0;
+}
+
+/* is there such a file, and code for the line? */
+static int near isGoodBreak(void)
+{
+	sourceLine at;
+	void far *address;
+	int isNumber;
+	char name[80];
+	char text[80];
+
+	STRING_COPY(name, ((inputField far *)farAddress(&fileNameField))->text);
+	if (IN_EDITOR(name) || fileExists(name)) {
+		if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED) {
+			STRING_COPY(text, ((inputField far *)farAddress(&lineNumberField))->text);
+			at.line = parseWord(text, &isNumber);
+			if ((at.file = lookUpFile(name, at.line)) == 0) {
+				showFatal(cannotFindFile, name);
+				return 0;
+			}
+			if (!isNumber || !addressOfStart(at, &address)) {
+				formatInto(text, " %d ", at.line);
+				if (showNoticeBox(NK_WARNING | NK_YES_NO, invalidBreakpoint, (char far *)text, inModule, (char far *)name,
+						insertBreakpointAsk, 0L) != ANSWER_YES)
+					return 0;
+			}
+		}
+	} else {
+		showFatal(cannotFindFile, name);
+		return 0;
+	}
+	return 1;
+}
+
+int pressedNewBreakpoint(void)
+{
+	return isGoodBreak() ? NEW_ONE : 0;
+}
+
+int changeBreakpoint(void)
+{
+	return isGoodBreak() ? 1 : 0;
+}
+
+/* writes a line of the list; the last one is empty, for a new breakpoint */
+int listBreaks(void far *list, int number, int event)
+{
+	char name[80];
+
+	breakLine[0] = 0;
+	((listPane far *)farAddress(list))->count = breakpointCount + 1;
+	if (event & ITEM_CHOSEN)
+		currentBreak = number;
+	if (number <= breakpointCount) {
+		if (NUMBERED(number)->at.line) {
+			STRING_COPY(name, NUMBERED(number)->fileName);
+			shortPath(name, name, 26);
+			formatInto(breakLine, "%-26s  %-5u  %-23s  %-5u ", (char far *)name, NUMBERED(number)->at.line,
+				NUMBERED(number)->condition, NUMBERED(number)->passCount);
+		}
+	} else
+		formatInto(breakLine, "%-26s  %-5s  %-23s  %-5s ", (char far *)emptyText, (char far *)emptyText, (char far *)emptyText,
+			(char far *)emptyText);
+	return drawListLine(list, breakLine, number, event);
+}
+
+static void near saveTable(void)
+{
+	unsigned size;
+
+	size = blockSize(FP_SEG(breakpoints));
+	savedBreakpoints = MK_FP(allocCleared(size), 0);
+	savedBreakpointCount = breakpointCount;
+	RTL_MEMMOVE((char far *)lockHandle(FP_SEG(savedBreakpoints)) + FP_OFF(savedBreakpoints), farAddress(breakpoints), size);
+	unfixHandle(FP_SEG(savedBreakpoints));
+}
+
+/* the end of the dialog; KEEP 0: the table is again what it was */
+static void near endChanges(int keep)
+{
+	unsigned size;
+
+	if (keep) {
+		freeHandle(FP_SEG(savedBreakpoints));
+		return;
+	}
+	size = blockSize(FP_SEG(savedBreakpoints));
+	breakpointCount = savedBreakpointCount;
+	resizeHandle(FP_SEG(breakpoints), size);
+	RTL_MEMMOVE((char far *)lockHandle(FP_SEG(breakpoints)) + FP_OFF(breakpoints), farAddress(savedBreakpoints), size);
+	unfixHandle(FP_SEG(breakpoints));
+	freeHandle(FP_SEG(savedBreakpoints));
+}
+
+int commandBreakpointList(void)
+{
+	int result = DONE;
+
+	saveTable();
+	((listPane far *)farAddress(&breakpointList))->count = breakpointCount + 1;
+	enableControl(&breakpointsAt, DEBUG_PROGRAM_STATE == PROGRAM_LOADED);
+	switch (runDialog(currentArgument())) {
+	case ANSWER_CANCEL:
+		endChanges(0);
+		break;
+	case VIEWED:
+		result = 1;
+	default:
+		endChanges(1);
+	}
+	return result;
+}
+
+/* the key Del works as the button Delete */
+int keyInBreaks(void far *list, int key)
+{
+	if (keyOf(lastKey->key) == DELETE_KEY) {
+		lastKey->key = 'D';
+		return -1;
+	}
+	return key;
 }

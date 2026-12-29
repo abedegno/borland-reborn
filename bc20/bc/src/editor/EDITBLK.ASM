@@ -10,10 +10,13 @@
 	locals
 	include EDIT.INC
 
-	extrn	AddLastText:far, BlockVisible:far, CountLines:far, CutText:far, DivideText:far
-	extrn	FindCursorLine:far, FindLine:far, FindText:far, FirstText:far, InsertBlank:far
-	extrn	KeepBlockFar:far, LoadEdit:far, LoadText:far, MarkBufModified:far, NoteBlock:far
-	extrn	NoteCopy:far, NoteMove:far, NotePlace:far, PackTexts:far, SpreadNumbers:far
+	extrn	EK_ADD_LAST_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_COUNT_TEXT_LINES:far
+	extrn	EK_CUT_TEXT:far, EK_DIVIDE_SEGMENT:far, EK_FIND_A_LINE:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_FIND_LINE_SEGMENT:far, EK_GOTO_FIRST_SEGMENT:far
+	extrn	EK_INSERT_BLANK:far, EK_KEEP_THE_BLOCK:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, EK_NOTE_BLOCK:far, EK_NOTE_COPY:far, EK_NOTE_MOVE:far
+	extrn	EK_NOTE_PLACE:far, EK_PACK_SEGMENTS:far, EK_SPREAD_NUMBERS:far
+	extrn	MCMD_MARK_BUF_MODIFIED:far
 
 SEPARATOR	equ	'x'		; see EDITREAD.ASM
 BREAK_TEMP	equ	1		; blockBreaks: at tempColumn
@@ -45,10 +48,11 @@ savedOptions	equ	word ptr [bp-6]
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	DeleteLeft:far, DoDeleteChar:far, DoEndCursor:far, DoMoveToBlockBeg:far
-	extrn	DoMoveToBlockEnd:far, DoMoveToTempPos:far, MarksDeleteBlock:far, MarksMoveBlock:far
-	extrn	SetBlockBeg:far, SetBlockEnd:far, SetTempPos:far
-	public	CopyBlock, DeleteBlock, MoveBlock, ReplaceFound
+	extrn	EK_BACKSPACE_DELETE:far, EK_DELETE_CHARACTER:far, EK_END_CURSOR:far
+	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_MOVE_TO_TEMP_POS:far
+	extrn	EK_UPDATE_AFTER_MOVE:far, EK_UPDATE_ON_DELETE:far, MCMD_SET_BLOCK_BEG:far
+	extrn	MCMD_SET_BLOCK_END:far, MCMD_SET_TEMP_POS:far
+	public	MCMD_COPY_BLOCK, MCMD_DELETE_BLOCK, MCMD_MOVE_BLOCK, MCMD_REPLACE_FOUND
 
 ; splits the line of the cursor. Carry: failed
 BreakTemp	proc	near
@@ -56,16 +60,16 @@ BreakTemp	proc	near
 	cmp	win.column, 1
 	jbe	@@leave
 	mov	byte ptr key, SEPARATOR
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@leave
 	mov	byte ptr key, 13
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@leave
 	mov	blockBreaks, BREAK_TEMP
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 	clc
 @@leave:
 	ret
@@ -74,37 +78,37 @@ BreakTemp	endp
 ; splits the lines where the block begins and ends. Carry: failed. When the block ends at the begin of a line
 ; there is carry too, and nothing is wrong
 BreakBlock	proc	near
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	cmp	win.column, 1
 	jbe	@@endOfBlock
 	mov	byte ptr key, SEPARATOR
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@checked
 	mov	byte ptr key, 13
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@leave
 	or	blockBreaks, BREAK_BEGIN
-	call	SetBlockBeg
+	call	MCMD_SET_BLOCK_BEG
 @@endOfBlock:
-	call	DoMoveToBlockEnd
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_LOAD_EDIT
 	cmp	win.column, 1
 	jbe	@@leave
 	mov	byte ptr key, SEPARATOR
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 @@checked:
 	jb	@@leave
 	mov	byte ptr key, 13
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@leave
 	or	blockBreaks, BREAK_END
-	call	SetBlockEnd
-	call	LoadEdit
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
 	clc
 @@leave:
 	ret
@@ -114,33 +118,33 @@ BreakBlock	endp
 JoinBreaks	proc	near
 	test	blockBreaks, BREAK_END
 	je	@@begin
-	call	DoMoveToBlockEnd
-	call	DeleteLeft
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 @@begin:
 	test	blockBreaks, BREAK_BEGIN
 	je	@@temp
-	call	DoMoveToBlockBeg
-	call	DeleteLeft
-	call	DeleteLeft
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
 @@temp:
-	call	DoMoveToTempPos
-	call	LoadEdit
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_LOAD_EDIT
 	test	blockBreaks, BREAK_TEMP
 	je	@@done
-	call	DeleteLeft
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 @@done:
 	mov	blockBreaks, 0
 	ret
 JoinBreaks	endp
 
 ; command
-DeleteBlock	proc	far
+MCMD_DELETE_BLOCK	proc	far
 	EDITPROC
-	call	BlockVisible
+	call	EK_BLOCK_VISIBLE
 	jne	@@visible
 	jmp	@@leave
 @@jumpRestore:
@@ -148,20 +152,20 @@ DeleteBlock	proc	far
 @@visible:
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
-	call	NotePlace
-	call	NoteBlock
-	call	MarkBufModified
-	call	LoadEdit
+	call	EK_NOTE_PLACE
+	call	EK_NOTE_BLOCK
+	call	MCMD_MARK_BUF_MODIFIED
+	call	EK_LOAD_EDIT
 	mov	ax, win.blockLine
 	cmp	ax, win.endLine
 	jne	@@lines
-	call	DoMoveToBlockBeg	; in one line: character by character
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG	; in one line: character by character
+	call	EK_LOAD_EDIT
 	mov	cx, win.endColumn
 	sub	cx, win.blockColumn
 @@nextChar:
 	push	cx
-	call	DoDeleteChar
+	call	EK_DELETE_CHARACTER
 	pop	cx
 	loop	@@nextChar
 	jmp	@@jumpRestore
@@ -169,27 +173,27 @@ DeleteBlock	proc	far
 	mov	blockBreaks, 0
 	call	BreakBlock
 	jb	@@jumpRestore
-	call	NoteBlock
-	call	DoMoveToBlockBeg
-	call	PackTexts
-	call	DivideText
+	call	EK_NOTE_BLOCK
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_PACK_SEGMENTS
+	call	EK_DIVIDE_SEGMENT
 	jb	@@jumpRestore
-	call	DoMoveToBlockEnd
-	call	DivideText
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_DIVIDE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpRestore
 	push	win.blockLine
 	push	win.endLine
 	push	win.line
-	call	MarksDeleteBlock
-	call	LoadEdit
+	call	EK_UPDATE_ON_DELETE
+	call	EK_LOAD_EDIT
 	pop	win.line
 	pop	win.endLine
 	pop	win.blockLine
-	call	DoMoveToBlockBeg
-	call	LoadEdit
-	call	FindCursorLine
-	call	LoadText
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 ; takes the TEXTs out one by one
 @@nextText:
 	mov	ax, win.endLine
@@ -199,61 +203,61 @@ DeleteBlock	proc	far
 	cmp	ax, win.blockLine
 	jb	@@lastText
 	mov	win.endLine, ax
-	call	CutText
-	call	LoadEdit
+	call	EK_CUT_TEXT
+	call	EK_LOAD_EDIT
 	jmp	@@nextText
 ; a part of the last one is left when the block did not end with it
 @@lastText:
 	mov	ax, firstLine
 	mov	win.line, ax
 	mov	win.column, 1
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	mov	es:[nearLines], 0
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	test	blockBreaks, BREAK_BEGIN
 	je	@@draw
-	call	DeleteLeft
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 @@draw:
 	or	win.redraw, DRAW_ALL or JOIN_TEXTS
 @@restore:
 	pop	win.options
 @@leave:
 	LEAVEPROC
-DeleteBlock	endp
+MCMD_DELETE_BLOCK	endp
 
 ; divides the blocks at the three places, the one that is first in the text first. Carry: no room
 DivideTexts	proc	near
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	ax, win.tempLine
 	cmp	ax, win.blockLine
 	jae	@@block
-	call	DoMoveToTempPos
-	call	DivideText
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
 @@block:
-	call	DoMoveToBlockBeg
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockEnd
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToTempPos
-	call	DivideText
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_DIVIDE_SEGMENT
 @@leave:
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	ret
 DivideTexts	endp
 
 ; moves the TEXTs of the block before the TEXT with tempLine, or behind the block when that is further down: two
 ; parts of the list next to each other change places. Each TEXT goes to the place that the one before left free
 MoveTexts	proc	near
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	ax, win.blockLine
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
 	mov	lowPart, bx
 	jcxz	@@beginFound		; the block must begin with a TEXT
@@ -261,8 +265,8 @@ MoveTexts	proc	near
 	jmp	@@jumpLeave2
 @@beginFound:
 	mov	ax, win.endLine
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
 	test	cx, cx
 	je	@@haveEnd
@@ -273,8 +277,8 @@ MoveTexts	proc	near
 	cmp	bx, lowPart
 	jbe	@@jumpLeave
 	mov	ax, win.tempLine
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
 	test	cx, cx
 	je	@@haveTemp
@@ -356,8 +360,8 @@ MoveTexts	endp
 
 ; AX = the lines of the text. Carry: there is no room for the three that the breaks may add
 RoomForLines	proc	near
-	call	CountLines
-	call	LoadEdit
+	call	EK_COUNT_TEXT_LINES
+	call	EK_LOAD_EDIT
 	push	ax
 	sub	cx, cx
 	mov	ax, 1			; one for each place that is inside a line
@@ -376,10 +380,10 @@ RoomForLines	proc	near
 RoomForLines	endp
 
 ; command: moves the block to the cursor. Carry: failed, or the cursor is in the block
-MoveBlock	proc	far
+MCMD_MOVE_BLOCK	proc	far
 	EDITPROC	16h
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	jne	@@visible
 	jmp	@@leave
 @@visible:
@@ -406,8 +410,8 @@ MoveBlock	proc	far
 	inc	ax
 @@keepTop:
 	push	ax
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 	mov	ax, win.tempLine
 	mov	bx, win.tempColumn
 	cmp	ax, win.blockLine
@@ -422,18 +426,18 @@ MoveBlock	proc	far
 	cmp	bx, win.endColumn
 	jbe	@@jumpFailed
 @@outside:
-	call	MarkBufModified
-	call	NoteMove
-	call	LoadEdit
+	call	MCMD_MARK_BUF_MODIFIED
+	call	EK_NOTE_MOVE
+	call	EK_LOAD_EDIT
 	push	win.options
 	or	win.options, NO_UNDO
 	and	win.options, not (INSERT_MODE or REPLACE_BLOCK)
 	or	win.redraw, DRAW_ALL or JOIN_TEXTS
 	mov	ax, win.tempLine
-	call	FindText
-	call	LoadText
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_SEGMENT
 	jb	@@number
-	call	SpreadNumbers
+	call	EK_SPREAD_NUMBERS
 @@number:
 	mov	ax, win.blockLine
 	mov	cx, win.endLine
@@ -442,10 +446,10 @@ MoveBlock	proc	far
 @@nextNumber:
 	push	ax
 	push	cx
-	call	FindText
-	call	LoadText
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_SEGMENT
 	jb	@@split
-	call	SpreadNumbers		; each line keeps its old number on its way
+	call	EK_SPREAD_NUMBERS	; each line keeps its old number on its way
 	pop	cx
 	pop	ax
 	inc	ax
@@ -457,39 +461,39 @@ MoveBlock	proc	far
 	jae	@@divide
 @@undo:
 	call	JoinBreaks
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 	jmp	@@failed
 @@divide:
 	call	DivideTexts
 	jae	@@move
 ; not enough blocks: fill up the others and try again
-	call	PackTexts
+	call	EK_PACK_SEGMENTS
 	call	DivideTexts
 	jb	@@undo
 @@move:
 	call	MoveTexts
-	call	FirstText
-	call	MarksMoveBlock
+	call	EK_GOTO_FIRST_SEGMENT
+	call	EK_UPDATE_AFTER_MOVE
 	push	ax
-	call	DoMoveToBlockEnd
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_LOAD_EDIT
 	pop	ax
 	add	ax, win.blockLine
 	mov	win.endLine, ax
 	test	blockBreaks, BREAK_BEGIN
 	je	@@join
-	call	DeleteLeft
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 	and	blockBreaks, low (not BREAK_BEGIN)
 @@join:
 	mov	ax, win.blockLine
 	mov	win.tempLine, ax
 	call	JoinBreaks
 	pop	win.options
-	call	NoteBlock
-	call	LoadEdit
+	call	EK_NOTE_BLOCK
+	call	EK_LOAD_EDIT
 	or	win.redraw, DRAW_ALL or JOIN_TEXTS
 	clc
 	jmp	@@restoreTop
@@ -502,12 +506,12 @@ MoveBlock	proc	far
 	pop	win.topLine
 @@leave:
 	LEAVEPROC
-MoveBlock	endp
+MCMD_MOVE_BLOCK	endp
 
 ; command: copies the block to the cursor. The copy is made behind the end of the text and then moved
-CopyBlock	proc	far
+MCMD_COPY_BLOCK	proc	far
 	EDITPROC	18h
-	call	BlockVisible
+	call	EK_BLOCK_VISIBLE
 	jne	@@visible
 	jmp	@@leave
 @@visible:
@@ -530,13 +534,13 @@ CopyBlock	proc	far
 @@haveRoom:
 	inc	cx
 	mov	firstCopied, cx
-	call	MarkBufModified
-	call	NoteBlock
-	call	FindCursorLine
-	call	LoadText
+	call	MCMD_MARK_BUF_MODIFIED
+	call	EK_NOTE_BLOCK
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	bx, current
-	call	SpreadNumbers
-	call	LoadEdit
+	call	EK_SPREAD_NUMBERS
+	call	EK_LOAD_EDIT
 	push	win.options
 	or	win.options, NO_UNDO
 	and	win.options, not (INSERT_MODE or REPLACE_BLOCK)
@@ -559,16 +563,16 @@ CopyBlock	proc	far
 	mov	oldLine, ax
 	mov	noRoom, 0
 @@newText:
-	call	AddLastText
-	call	LoadEdit
+	call	EK_ADD_LAST_SEGMENT
+	call	EK_LOAD_EDIT
 	jae	@@keep
 	jmp	@@failed
 @@keep:
-	call	KeepBlockFar
+	call	EK_KEEP_THE_BLOCK
 @@nextLine:
 	mov	ax, copyLine
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@failed
 	cmp	bx, dx
 	jae	@@failed
@@ -625,7 +629,7 @@ CopyBlock	proc	far
 	dec	cx
 	sub	cx, win.blockLine
 	jb	@@good
-; the copy is the block for MoveBlock
+; the copy is the block for MCMD_MOVE_BLOCK
 	mov	ax, firstCopied
 	mov	win.blockLine, ax
 	add	ax, cx
@@ -636,15 +640,15 @@ CopyBlock	proc	far
 	mov	win.endColumn, ax
 	cmp	noRoom, 0
 	jne	@@undo
-	call	MoveBlock
-	call	LoadEdit
+	call	MCMD_MOVE_BLOCK
+	call	EK_LOAD_EDIT
 	jae	@@good
 ; deletes the copy, and the block is where it was
 @@undo:
-	call	DeleteBlock
-	call	DoEndCursor
-	call	DeleteLeft
-	call	LoadEdit
+	call	MCMD_DELETE_BLOCK
+	call	EK_END_CURSOR
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 	mov	ax, oldBlockLine
 	mov	win.blockLine, ax
 	mov	ax, oldBlockColumn
@@ -662,24 +666,24 @@ CopyBlock	proc	far
 ; deletes the line that is left at the end
 @@good:
 	push	win.topLine
-	call	SetTempPos
-	call	DoEndCursor
-	call	DeleteLeft
-	call	DoMoveToTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_END_CURSOR
+	call	EK_BACKSPACE_DELETE
+	call	EK_MOVE_TO_TEMP_POS
+	call	EK_LOAD_EDIT
 	pop	win.topLine
 	pop	win.options
-	call	NoteCopy
-	call	LoadEdit
+	call	EK_NOTE_COPY
+	call	EK_LOAD_EDIT
 @@leave:
 	LEAVEPROC
-CopyBlock	endp
+MCMD_COPY_BLOCK	endp
 
-; command: argument = a FIND, whose text replaces what Search has found. The block stays where it is
-ReplaceFound	proc	far
+; command: argument = a FIND, whose text replaces what MCMD_SEARCH has found. The block stays where it is
+MCMD_REPLACE_FOUND	proc	far
 	EDITPROC	6
-	call	NoteBlock
-	call	LoadEdit
+	call	EK_NOTE_BLOCK
+	call	EK_LOAD_EDIT
 	mov	ax, win.endColumn	; savedColumn and tempColumn keep the block, and the found text is the block
 	mov	win.savedColumn, ax
 	mov	ax, win.endLine
@@ -708,8 +712,8 @@ ReplaceFound	proc	far
 	mov	ax, win.options
 	mov	savedOptions, ax
 	and	win.options, not HIDE_BLOCK
-	call	DeleteBlock
-	call	LoadEdit
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
 	les	si, dword ptr argument
 	mov	cl, es:[si+2]		; FIND: findLength and findText
 	mov	ch, 0
@@ -725,19 +729,19 @@ ReplaceFound	proc	far
 	push	cx
 	push	es
 	push	si
-	call	InsertBlank
+	call	EK_INSERT_BLANK
 	pop	si
 	pop	es
 	pop	cx
 	loop	@@nextChar
 @@inserted:
-	call	SetBlockEnd
-	call	LoadEdit
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
 	cmp	foundBehind, 0
 	je	@@forward
-; Search goes on at the cursor: before the new text, or behind it
-	call	DoMoveToBlockBeg
-	call	LoadEdit
+; MCMD_SEARCH goes on at the cursor: before the new text, or behind it
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	mov	bx, win.blockColumn
 	mov	ax, win.endColumn
 	mov	cx, win.endLine
@@ -761,7 +765,7 @@ ReplaceFound	proc	far
 	mov	ax, savedOptions
 	mov	win.options, ax
 	LEAVEPROC
-ReplaceFound	endp
+MCMD_REPLACE_FOUND	endp
 
 EDIT2_TEXT	ends
 	end

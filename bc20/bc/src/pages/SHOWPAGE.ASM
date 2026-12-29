@@ -4,7 +4,7 @@
 ; SHOWPAGE.ASM: void showPage(char withText): puts the page in use and its shadow on the screen.  With withText the page
 ; appears with the text it has; without, its place on the screen stays as it is until somebody writes there.
 	include	PAGES.INC
-	extrn	showShadow:far, moveBlock:far, exchangeAndShow:far
+	extrn	showShadows:far, moveBlock:far, exchangeAndShow:far
 
 withText	equ	<byte ptr [bp+6]>
 
@@ -21,7 +21,7 @@ showPage	proc	far
 	jne	@@leave
 	test	es:[bx].flags, HAS_SHADOW
 	je	@@shadowDone
-	call	showShadow
+	call	showShadows
 	LOAD_PAGE	bx
 @@shadowDone:
 	cmp	withText, 0

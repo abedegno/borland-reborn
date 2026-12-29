@@ -31,8 +31,8 @@ static radioGroup breakMakeOnGroup = { &stopAfter, 2, 4, breakMakeOnChoices, &br
 static caption generateImportLibraryTitle = { 3, 8, 0, generateImportLibraryText };
 static choice generateImportLibraryChoices[] = {
 	{ { 3, 9, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryNone }, makeNoText, 0 },
-	{ { 3, 10, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryFromDll }, useDllFileExportsText, 1 },
-	{ { 3, 11, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryFromDef }, useDefFileExportsText, 2 }
+	{ { 3, 10, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryFromDll }, useDllFileExportsText, LIBRARY_FROM_DLL },
+	{ { 3, 11, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryFromDef }, useDefFileExportsText, LIBRARY_FROM_DEF }
 };
 static radioGroup generateImportLibraryGroup = { &importLibraryKind, 2, 3, generateImportLibraryChoices, &generateImportLibraryTitle };
 static checkBox makeBoxes[] = {
@@ -184,7 +184,7 @@ static choice choices[] = {
 static radioGroup group = { &inspectNumbers, 2, 3, choices, 0 };
 static caption programHeapSizeTitle = { 22, 10, 0, programHeapSizeText };
 static inputField programHeapSizeField = { { 22, 11, 7, HC_PROGRAM_HEAP_SIZE, hintProgramHeapSize },
-	heapSizeText, 20, 0, checkHeapSize, 0, &programHeapSizeTitle };
+	heapSizeText, 20, 0, checkHeap, 0, &programHeapSizeTitle };
 static caption kBytesTitle = { 30, 11, 13, kBytesText };
 static button debuggerOk = { { 44, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button debuggerCancel = { { 44, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };

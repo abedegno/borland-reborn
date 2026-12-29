@@ -36,7 +36,7 @@ void openMenuWindow(void)
 	page = openPage(THE(menuNow)->left, THE(menuNow)->top, THE(menuNow)->right, THE(menuNow)->bottom, whichFrame(),
 		COLOURS_OF(colours)[IC_FRAME], COLOURS_OF(colours)[IC_TEXT], 0, 1, 1);
 	THE(menuNow)->page = page;
-	if (THE(menuNow)->kind != ME_BAR) castShadow(8);
+	if (THE(menuNow)->kind != ME_BAR) castAShadow(8);
 }
 
 /* one line of a menu that opens. ROWS counts the lines, unless it is 0 */

@@ -9,31 +9,35 @@
 	locals
 	include EDIT.INC
 
-	extrn	BlockVisible:far, CheckPlace:far, CountLines:far, CurrentText:far, DeleteBlock:far
-	extrn	DoCursorDown:far, DoDeleteChar:far, DoLeftOfLine:far, DoRightOfLine:far, DropText:far
-	extrn	EditError:far, FindCursorLine:far, FirstText:far, HEAP_MODE_SET_BIT13:far
-	extrn	KeepText:far, LineFollows:far, LoadEdit:far, LoadText:far, MarkBufModified:far
-	extrn	MoveLastLine:far, NoteInsert:far, NotePlace:far, NoteReplace:far, PackTexts:far
-	extrn	SplitText:far, SpreadNumbers:far
+	extrn	EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far, EK_CHECK_PLACE:far
+	extrn	EK_COUNT_TEXT_LINES:far, EK_CURRENT_SEGMENT:far, EK_CURSOR_DOWN:far
+	extrn	EK_DELETE_CHARACTER:far, EK_DELETE_CURRENT_SEGMENT:far, EK_ERROR:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_GOTO_FIRST_SEGMENT:far, EK_KEEP_CURRENT_SEGMENT:far
+	extrn	EK_LEFT_OF_LINE:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_MOVE_LAST_LINE:far, EK_NOTE_INSERT:far, EK_NOTE_PLACE:far
+	extrn	EK_NOTE_REPLACE:far, EK_PACK_SEGMENTS:far, EK_RIGHT_OF_LINE:far
+	extrn	EK_SPLIT_SEGMENT:far, EK_SPREAD_NUMBERS:far, HEAP_MODE_SET_BIT13:far
+	extrn	MCMD_DELETE_BLOCK:far, MCMD_MARK_BUF_MODIFIED:far
 
 oldText		equ	dword ptr [bp-4]	; the word of the present block
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	AddText:far, ColumnOfChar:far, CursorToFirstChar:far, DivideText:far, FindCursor:far
-	extrn	MarksInsertChar:far, MarksSplitLine:far
-	public	InsertBlank, InsertChar, InsertKey, InsertPlain, JoinPreviousText
+	extrn	EK_ADD_SEGMENT:far, EK_DIVIDE_SEGMENT:far, EK_FIND_CURSOR:far, EK_FIRST_CHAR:far
+	extrn	EK_GET_COLUMN:far, EK_UPDATE_FOR_INSERT_CHAR:far, EK_UPDATE_FOR_SPLIT_LINE:far
+	public	EK_INSERT_BLANK, EK_INSERT_LITERAL, EK_TYPE_CHAR, EK_USE_PREVIOUS_SEGMENT
+	public	EK_WRITE_CHAR
 
 ; the text changes: a record for undo. Keeps the registers, but loads DS and ES
 BeforeInsert	proc	near
 	or	win.redraw, DRAW_LINE
-	call	MarkBufModified
-	call	LoadEdit
+	call	MCMD_MARK_BUF_MODIFIED
+	call	EK_LOAD_EDIT
 	test	win.options, NO_UNDO
 	jne	@@leave
-	call	NoteInsert
-	call	LoadText
+	call	EK_NOTE_INSERT
+	call	EK_LOAD_SEGMENT
 @@leave:
 	ret
 BeforeInsert	endp
@@ -41,12 +45,12 @@ BeforeInsert	endp
 ; the same for a character that is written over another
 BeforeReplace	proc	near
 	or	win.redraw, DRAW_LINE
-	call	MarkBufModified
-	call	LoadText
+	call	MCMD_MARK_BUF_MODIFIED
+	call	EK_LOAD_SEGMENT
 	test	win.options, NO_UNDO
 	jne	@@leave
-	call	NoteReplace
-	call	LoadText
+	call	EK_NOTE_REPLACE
+	call	EK_LOAD_SEGMENT
 @@leave:
 	ret
 BeforeReplace	endp
@@ -59,15 +63,15 @@ AddFirstLine	proc	near
 	je	@@newText
 	cmp	[bx].textLines, 0
 	jne	@@notEmpty
-	call	FirstText		; an empty TEXT: take it out and look again
-	call	DropText
-	call	LoadEdit
+	call	EK_GOTO_FIRST_SEGMENT	; an empty TEXT: take it out and look again
+	call	EK_DELETE_CURRENT_SEGMENT
+	call	EK_LOAD_EDIT
 	jmp	@@next
 @@newText:
-	call	AddText
+	call	EK_ADD_SEGMENT
 	jb	@@leave
-	call	CurrentText
-	call	LoadText
+	call	EK_CURRENT_SEGMENT
+	call	EK_LOAD_SEGMENT
 	jb	@@leave
 	mov	bx, [bx].textEnd
 	mov	es:[bx].lineLength, 0
@@ -106,9 +110,9 @@ SplitLine	proc	near
 	jmp	@@leave
 @@fits:
 	call	BeforeInsert
-	call	MarksSplitLine
-	call	LoadText
-	call	SpreadNumbers
+	call	EK_UPDATE_FOR_SPLIT_LINE
+	call	EK_LOAD_SEGMENT
+	call	EK_SPREAD_NUMBERS
 ; the first line gets its length. The second one has the number only when the first one is empty
 	push	ds
 	xchg	[bx].textEnd, ax
@@ -167,8 +171,8 @@ SplitLine	proc	near
 	pop	ds
 	mov	win.column, 1
 	or	win.redraw, DRAW_FROM_ABOVE
-	call	DoCursorDown
-	call	LoadEdit
+	call	EK_CURSOR_DOWN
+	call	EK_LOAD_EDIT
 	clc
 @@leave:
 	ret
@@ -244,11 +248,11 @@ InsertInLine	proc	near
 	stosb
 	pop	ds
 	pop	di
-	call	MarksInsertChar
+	call	EK_UPDATE_FOR_INSERT_CHAR
 	inc	si
 	mov	bx, si
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
 	clc
 @@leave:
@@ -282,8 +286,8 @@ WriteChar	proc	near
 	mov	byte ptr es:[si].lineLength, al
 	inc	si
 	mov	bx, si
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
 	clc
 	jmp	@@leave
@@ -317,23 +321,23 @@ WriteChar	proc	near
 	jmp	@@leave
 ; over the end of the line: to the begin of the next one
 @@nextLine:
-	call	LineFollows
+	call	EK_CHECK_LAST_LINE
 	jb	@@lastLine
-	call	DoCursorDown
-	call	DoLeftOfLine
-	call	LoadEdit
+	call	EK_CURSOR_DOWN
+	call	EK_LEFT_OF_LINE
+	call	EK_LOAD_EDIT
 	test	win.options, AUTO_INDENT
 	je	@@leave
-	call	CursorToFirstChar
-	call	LoadEdit
+	call	EK_FIRST_CHAR
+	call	EK_LOAD_EDIT
 	jmp	@@leave
 @@lastLine:
-	call	DoRightOfLine
-	call	LoadEdit
+	call	EK_RIGHT_OF_LINE
+	call	EK_LOAD_EDIT
 	push	win.options
 	and	win.options, not INSERT_MODE
-	call	InsertKey
-	call	LoadEdit
+	call	EK_TYPE_CHAR
+	call	EK_LOAD_EDIT
 	pop	win.options
 @@leave:
 	ret
@@ -342,8 +346,8 @@ WriteChar	endp
 ; WriteChar at the cursor. When it is behind the end of its line, blanks fill the gap: with undo one by one, else
 ; all at once
 InsertHere	proc	near
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	jb	@@jumpLeave
 	cmp	byte ptr key, 13
 	je	@@write
@@ -358,8 +362,8 @@ InsertHere	proc	near
 	je	@@write
 	test	win.options, NO_UNDO
 	jne	@@write
-	call	NotePlace
-	call	LoadText
+	call	EK_NOTE_PLACE
+	call	EK_LOAD_SEGMENT
 	sub	win.column, cx
 	mov	al, byte ptr key
 	push	ax
@@ -369,8 +373,8 @@ InsertHere	proc	near
 @@nextBlank:
 	push	cx
 	call	WriteChar
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	pop	cx
 	loop	@@nextBlank
 	pop	win.options
@@ -410,14 +414,14 @@ InsertHere	proc	near
 	sub	ax, es:[di].lineLength
 	cmp	ax, cx
 	jae	@@nextText
-	call	DivideText
-	call	LoadEdit
+	call	EK_DIVIDE_SEGMENT
+	call	EK_LOAD_EDIT
 	jae	@@nextText
 @@jumpFailed:
 	jmp	@@jumpLeave
 @@nextText:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	ax, es:[bx].lineLength
 	add	ax, bx
 	add	ax, 6
@@ -425,26 +429,26 @@ InsertHere	proc	near
 	cmp	ax, [bx].textEnd
 	jae	@@again
 	inc	win.line
-	call	SplitText
-	call	LoadEdit
+	call	EK_SPLIT_SEGMENT
+	call	EK_LOAD_EDIT
 	dec	win.line
 	jae	@@splitText
-	call	AddText
-	call	LoadEdit
+	call	EK_ADD_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
 	inc	win.line
-	call	SplitText
-	call	LoadEdit
+	call	EK_SPLIT_SEGMENT
+	call	EK_LOAD_EDIT
 	dec	win.line
 	jae	@@again
 	jmp	@@jumpFailed
 @@splitText:
-	call	DivideText
-	call	LoadEdit
+	call	EK_DIVIDE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@jumpFailed
 @@again:
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	mov	cx, ax
 	inc	cx
 ; CX = the blanks and the character
@@ -484,8 +488,8 @@ InsertHere	proc	near
 	mov	ah, byte ptr key
 	jcxz	@@last
 	mov	byte ptr key, al
-	call	NotePlace		; the place before the blanks
-	call	LoadText
+	call	EK_NOTE_PLACE		; the place before the blanks
+	call	EK_LOAD_SEGMENT
 @@count:
 	call	BeforeInsert		; one record for each
 	xchg	si, di
@@ -497,11 +501,11 @@ InsertHere	proc	near
 	mov	al, ah
 	mov	byte ptr es:[si].lineLength, al
 	call	BeforeInsert
-	call	MarksInsertChar
+	call	EK_UPDATE_FOR_INSERT_CHAR
 	inc	si
 	mov	bx, si
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
 	clc
 @@leave:
@@ -509,12 +513,12 @@ InsertHere	proc	near
 InsertHere	endp
 
 ; makes room by moving the first line of the present block to the end of the one before. Carry: it cannot be done
-JoinPreviousText	proc	far
+EK_USE_PREVIOUS_SEGMENT	proc	far
 	EDITPROC	4
 	mov	bx, current
 	cmp	bx, offset texts
 	jbe	@@failed
-	call	KeepText
+	call	EK_KEEP_CURRENT_SEGMENT
 	jb	@@failed
 	mov	bx, current
 	les	bx, [bx-size TEXT].textBlock
@@ -530,13 +534,13 @@ JoinPreviousText	proc	far
 	push	ss
 	pop	ds
 	call	HEAP_MODE_SET_BIT13
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	bx, current
 	mov	ax, textSize
@@ -553,12 +557,12 @@ JoinPreviousText	proc	far
 	stc
 	jmp	@@leave
 @@move:
-	call	SpreadNumbers
+	call	EK_SPREAD_NUMBERS
 	les	bx, oldText
 	mov	es, es:[bx]
 	mov	bx, current
 	sub	bx, size TEXT
-	call	SpreadNumbers
+	call	EK_SPREAD_NUMBERS
 	add	bx, size TEXT
 	inc	[bx-size TEXT].textLines
 	dec	[bx].textLines
@@ -586,21 +590,21 @@ JoinPreviousText	proc	far
 	clc
 @@leave:
 	LEAVEPROC
-JoinPreviousText	endp
+EK_USE_PREVIOUS_SEGMENT	endp
 
 ; with REPLACE_BLOCK: deletes the block that the character replaces
 ReplaceBlock	proc	near
 	test	win.options, REPLACE_BLOCK
 	je	@@leave
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@leave
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
 	mov	al, byte ptr key
 	push	ax
-	call	DeleteBlock
-	call	LoadEdit
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
 	pop	ax
 	mov	byte ptr key, al
 	pop	win.options
@@ -614,8 +618,8 @@ PutChar	proc	near
 	jne	@@begin
 	cmp	byte ptr key, 13
 	jne	@@checkLength
-	call	CountLines
-	call	LoadEdit
+	call	EK_COUNT_TEXT_LINES
+	call	EK_LOAD_EDIT
 	cmp	ax, -1			; not more than 65534 lines
 	jb	@@nextLine
 	mov	ax, TOO_MANY_LINES
@@ -624,8 +628,8 @@ PutChar	proc	near
 	stc
 	jmp	@@leave
 @@checkLength:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@begin
 	cmp	es:[bx].lineLength, MAX_LINE
 	jle	@@begin
@@ -643,27 +647,27 @@ PutChar	proc	near
 	jmp	@@inner
 @@againOuter:
 	push	cx
-	call	PackTexts
+	call	EK_PACK_SEGMENTS
 @@inner:
 	mov	cx, 4
 @@again:
 	push	cx
 	call	InsertHere
 	jae	@@done
-	call	JoinPreviousText
+	call	EK_USE_PREVIOUS_SEGMENT
 	jb	@@split
 	call	InsertHere
 	jae	@@done
 	jmp	@@newText
 @@split:
-	call	MoveLastLine
+	call	EK_MOVE_LAST_LINE
 	jae	@@retry
 	call	AddFirstLine
 	jae	@@retry
 @@newText:
-	call	AddText
+	call	EK_ADD_SEGMENT
 	jb	@@noRoom
-	call	MoveLastLine
+	call	EK_MOVE_LAST_LINE
 	jb	@@noRoom
 @@retry:
 	pop	cx
@@ -681,48 +685,48 @@ PutChar	proc	near
 	pop	cx
 	sub	ax, ax
 @@leaveLoaded:
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 @@leave:
 	ret
 PutChar	endp
 
 ; the character is written at the cursor, with nothing else. Carry: failed
-InsertChar	proc	far
+EK_WRITE_CHAR	proc	far
 	EDITPROC
 	push	si
 	push	di
 	call	ReplaceBlock
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	call	PutChar
 	pop	di
 	pop	si
 	LEAVEPROC
-InsertChar	endp
+EK_WRITE_CHAR	endp
 
 ; the same as the engine needs it: always inserted, without looking at the block or the width of a tab
-InsertPlain	proc	far
+EK_INSERT_LITERAL	proc	far
 	EDITPROC
 	call	ReplaceBlock
 	push	win.options
 	and	win.options, not (INSERT_MODE or OPTIMAL_FILL)
 	or	win.options, TAB_MODE or KEEP_PLACES
-	call	InsertChar
-	call	LoadEdit
+	call	EK_WRITE_CHAR
+	call	EK_LOAD_EDIT
 	pop	win.options
 	LEAVEPROC
-InsertPlain	endp
+EK_INSERT_LITERAL	endp
 
 ; the character as the user types it: after the end of a line the new one can begin with the blanks of the one
 ; before. Carry: failed
-InsertKey	proc	far
+EK_TYPE_CHAR	proc	far
 	EDITPROC
 	push	si
 	push	di
 	call	ReplaceBlock
 	push	win.options
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	cmp	byte ptr key, 13
 	jne	@@noIndent
 	test	win.options, AUTO_INDENT
@@ -730,8 +734,8 @@ InsertKey	proc	far
 	test	win.options, INSERT_MODE
 	jne	@@noIndent
 	push	win.column
-	call	CursorToFirstChar
-	call	LoadEdit
+	call	EK_FIRST_CHAR
+	call	EK_LOAD_EDIT
 	pop	ax
 	jcxz	@@newLine
 	cmp	ax, win.column
@@ -755,13 +759,13 @@ InsertKey	proc	far
 @@previous:
 	dec	win.line
 	je	@@found
-	call	CursorToFirstChar
-	call	LoadEdit
+	call	EK_FIRST_CHAR
+	call	EK_LOAD_EDIT
 	jcxz	@@previous
 @@found:
 	pop	win.line
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	cmp	es:[bx].lineLength, 0
 	je	@@good
 	mov	cx, win.column
@@ -796,8 +800,8 @@ InsertKey	proc	far
 	jb	@@leave
 	loop	@@nextBlank
 @@deleteMark:
-	call	DoDeleteChar
-	call	LoadEdit
+	call	EK_DELETE_CHARACTER
+	call	EK_LOAD_EDIT
 @@good:
 	clc
 @@leave:
@@ -805,19 +809,19 @@ InsertKey	proc	far
 	pop	di
 	pop	si
 	LEAVEPROC
-InsertKey	endp
+EK_TYPE_CHAR	endp
 
-; InsertChar that always inserts, but without the rest: used for the blanks of a tab
-InsertBlank	proc	far
+; EK_WRITE_CHAR that always inserts, but without the rest: used for the blanks of a tab
+EK_INSERT_BLANK	proc	far
 	EDITPROC
 	call	ReplaceBlock
 	push	win.options
 	and	win.options, not INSERT_MODE
-	call	InsertChar
-	call	LoadEdit
+	call	EK_WRITE_CHAR
+	call	EK_LOAD_EDIT
 	pop	win.options
 	LEAVEPROC
-InsertBlank	endp
+EK_INSERT_BLANK	endp
 
 EDIT1_TEXT	ends
 	end

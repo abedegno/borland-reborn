@@ -12,66 +12,69 @@ _BSS	segment	word public 'BSS'
 	extrn	editorWindow:dword
 _BSS	ends
 
-	extrn	BlockNotEmptyFar:far, ColumnOfChar:far, EditError:far, FindCursor:far
-	extrn	FindCursorLine:far, HANDLEADDRESS:far, LoadEdit:far, LoadText:far, NextMacroByte:far
-	extrn	NotePlace:far
+	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_GET_COLUMN:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, EK_NEXT_COMMAND_BYTE:far, EK_NOTE_PLACE:far
+	extrn	HANDLEADDRESS:far
 
 thisWindow	equ	word ptr [bp+6]	; of the frame that is made for one instruction
 
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	LeaveLine:far
-	public	DoMoveToBlockBeg, DoMoveToBlockEnd, DoMoveToTempPos, DoSetTempPos, HideBlock
-	public	HighlightBlock, MarksDeleteBlock, MarksMoveBlock, MoveToBlockBeg, MoveToBlockEnd
-	public	MoveToMark, MoveToPrevPos, MoveToTempPos, SetBlockBeg, SetBlockEnd, SetMark
-	public	SetPrevPos, SetTempPos, SwapPrevPos, ToggleHideBlock
+	extrn	EK_CLEAN_LINE_UP:far
+	public	EK_MOVE_TO_BLOCK_BEG, EK_MOVE_TO_BLOCK_END, EK_MOVE_TO_TEMP_POS, EK_SET_TEMP_POS
+	public	EK_UPDATE_AFTER_MOVE, EK_UPDATE_ON_DELETE, MCMD_HIDE_BLOCK
+	public	MCMD_MOVE_TO_BLOCK_BEG, MCMD_MOVE_TO_BLOCK_END, MCMD_MOVE_TO_MARK
+	public	MCMD_MOVE_TO_PREV_POS, MCMD_MOVE_TO_TEMP_POS, MCMD_SET_BLOCK_BEG
+	public	MCMD_SET_BLOCK_END, MCMD_SET_MARK, MCMD_SET_PREV_POS, MCMD_SET_TEMP_POS
+	public	MCMD_SHOW_BLOCK, MCMD_SWAP_PREV_POS, MCMD_TOGGLE_HIDE_BLOCK
 
 ; command: the block is not shown any more
-HideBlock	proc	far
+MCMD_HIDE_BLOCK	proc	far
 	EDITPROC
 	test	win.options, HIDE_BLOCK
 	jne	@@leave
 	or	win.options, HIDE_BLOCK
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-HideBlock	endp
+MCMD_HIDE_BLOCK	endp
 
 ; command
-ToggleHideBlock	proc	far
+MCMD_TOGGLE_HIDE_BLOCK	proc	far
 	EDITPROC
 	xor	win.options, HIDE_BLOCK
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-ToggleHideBlock	endp
+MCMD_TOGGLE_HIDE_BLOCK	endp
 
 ; command: the block is shown again
-HighlightBlock	proc	far
+MCMD_SHOW_BLOCK	proc	far
 	EDITPROC
 	test	win.options, HIDE_BLOCK
 	je	@@leave
 	and	win.options, not HIDE_BLOCK
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-HighlightBlock	endp
+MCMD_SHOW_BLOCK	endp
 
 ; the cursor becomes the POS at DI. The column is that of the character, and at most one behind the last one
 PutPlace	proc	near
 	push	di
-	call	FindCursor
-	call	LoadEdit
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_EDIT
 	mov	ax, bx
 	sub	ax, di
 	je	@@haveColumn
@@ -88,52 +91,52 @@ PutPlace	proc	near
 PutPlace	endp
 
 ; command
-SetBlockBeg	proc	far
+MCMD_SET_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	di, offset win.blockColumn
 	call	PutPlace
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-SetBlockBeg	endp
+MCMD_SET_BLOCK_BEG	endp
 
 ; command
-SetBlockEnd	proc	far
+MCMD_SET_BLOCK_END	proc	far
 	EDITPROC
 	mov	di, offset win.endColumn
 	call	PutPlace
-	call	BlockNotEmptyFar
-	call	LoadEdit
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
 	je	@@leave
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-SetBlockEnd	endp
+MCMD_SET_BLOCK_END	endp
 
 ; command
-SetPrevPos	proc	far
+MCMD_SET_PREV_POS	proc	far
 	EDITPROC
 	mov	di, offset win.prevColumn
 	call	PutPlace
 	LEAVEPROC
-SetPrevPos	endp
+MCMD_SET_PREV_POS	endp
 
 ; command
-DoSetTempPos	label	far
-SetTempPos	proc	far
+EK_SET_TEMP_POS	label	far
+MCMD_SET_TEMP_POS	proc	far
 	EDITPROC
 	mov	di, offset win.tempColumn
 	call	PutPlace
 	LEAVEPROC
-SetTempPos	endp
+MCMD_SET_TEMP_POS	endp
 
 ; SI = the mark whose number follows in the macro. Carry: there is no such mark
 MarkFromMacro	proc	near
-	call	NextMacroByte
-	call	LoadEdit
+	call	EK_NEXT_COMMAND_BYTE
+	call	EK_LOAD_EDIT
 	cmp	al, 10
 	jae	@@none
 	mov	ah, 0
@@ -149,7 +152,7 @@ MarkFromMacro	proc	near
 MarkFromMacro	endp
 
 ; command
-SetMark	proc	far
+MCMD_SET_MARK	proc	far
 	EDITPROC
 	call	MarkFromMacro
 	jb	@@leave
@@ -157,7 +160,7 @@ SetMark	proc	far
 	call	PutPlace
 @@leave:
 	LEAVEPROC
-SetMark	endp
+MCMD_SET_MARK	endp
 
 ; the cursor goes to the POS at SI, if it is set
 GoToPlace	proc	near
@@ -171,14 +174,14 @@ GoToPlace	proc	near
 	cmp	ax, win.line
 	je	@@sameLine
 	push	ax
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	pop	ax
 @@sameLine:
 	mov	win.line, ax
 	mov	paintLine, ax
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	pop	si
 	mov	ax, 1
 	jb	@@setColumn
@@ -193,8 +196,8 @@ GoToPlace	proc	near
 @@inLine:
 	lea	bx, [di+LINE_HEAD-1]
 	add	bx, [si].posColumn
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 @@setColumn:
 	mov	win.column, ax
 @@leave:
@@ -204,15 +207,15 @@ GoToPlace	endp
 ; the same with a record for undo
 GoToPlaceNoted	proc	near
 	push	si
-	call	NotePlace
-	call	LoadEdit
+	call	EK_NOTE_PLACE
+	call	EK_LOAD_EDIT
 	pop	si
 	call	GoToPlace
 	ret
 GoToPlaceNoted	endp
 
 ; command: the cursor and the previous place change places
-SwapPrevPos	proc	far
+MCMD_SWAP_PREV_POS	proc	far
 	EDITPROC
 	mov	di, offset win.prevColumn
 	mov	ax, [di].posColumn
@@ -230,70 +233,70 @@ SwapPrevPos	proc	far
 	call	GoToPlaceNoted
 @@leave:
 	LEAVEPROC
-SwapPrevPos	endp
+MCMD_SWAP_PREV_POS	endp
 
 ; command
-MoveToBlockBeg	proc	far
+MCMD_MOVE_TO_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	si, offset win.blockColumn
 	call	GoToPlaceNoted
 	LEAVEPROC
-MoveToBlockBeg	endp
+MCMD_MOVE_TO_BLOCK_BEG	endp
 
-DoMoveToBlockBeg	proc	far
+EK_MOVE_TO_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	si, offset win.blockColumn
 	call	GoToPlace
 	LEAVEPROC
-DoMoveToBlockBeg	endp
+EK_MOVE_TO_BLOCK_BEG	endp
 
 ; command
-MoveToBlockEnd	proc	far
+MCMD_MOVE_TO_BLOCK_END	proc	far
 	EDITPROC
 	mov	si, offset win.endColumn
 	call	GoToPlaceNoted
 	LEAVEPROC
-MoveToBlockEnd	endp
+MCMD_MOVE_TO_BLOCK_END	endp
 
-DoMoveToBlockEnd	proc	far
+EK_MOVE_TO_BLOCK_END	proc	far
 	EDITPROC
 	mov	si, offset win.endColumn
 	call	GoToPlace
 	LEAVEPROC
-DoMoveToBlockEnd	endp
+EK_MOVE_TO_BLOCK_END	endp
 
 ; command
-MoveToPrevPos	proc	far
+MCMD_MOVE_TO_PREV_POS	proc	far
 	EDITPROC
 	mov	si, offset win.prevColumn
 	call	GoToPlaceNoted
 	LEAVEPROC
-MoveToPrevPos	endp
+MCMD_MOVE_TO_PREV_POS	endp
 
 ; command
-MoveToTempPos	proc	far
+MCMD_MOVE_TO_TEMP_POS	proc	far
 	EDITPROC
 	mov	si, offset win.tempColumn
 	call	GoToPlaceNoted
 	LEAVEPROC
-MoveToTempPos	endp
+MCMD_MOVE_TO_TEMP_POS	endp
 
-DoMoveToTempPos	proc	far
+EK_MOVE_TO_TEMP_POS	proc	far
 	EDITPROC
 	mov	si, offset win.tempColumn
 	call	GoToPlace
 	LEAVEPROC
-DoMoveToTempPos	endp
+EK_MOVE_TO_TEMP_POS	endp
 
 ; command
-MoveToMark	proc	far
+MCMD_MOVE_TO_MARK	proc	far
 	EDITPROC
 	call	MarkFromMacro
 	jb	@@leave
 	call	GoToPlaceNoted
 @@leave:
 	LEAVEPROC
-MoveToMark	endp
+MCMD_MOVE_TO_MARK	endp
 
 ; The lines from DI to DX-1 are moved before line BX: changes CX entries of a list at DS:SI, BP = the size of one
 MoveEntries	proc	near
@@ -338,7 +341,7 @@ MoveEntries	proc	near
 MoveEntries	endp
 
 ; all lists, when the block was moved before tempLine. AX = how many lines it has
-MarksMoveBlock	proc	far
+EK_UPDATE_AFTER_MOVE	proc	far
 	EDITPROC
 	mov	bx, win.tempLine
 	mov	di, win.blockLine
@@ -399,19 +402,21 @@ MarksMoveBlock	proc	far
 	mov	ax, DGROUP
 	mov	ds, ax
 ; the other windows with this text. The stack has editData, and before it the offset of this window
-	push	word ptr ds:editorWindow
-	push	word ptr ds:editData+2
-	push	word ptr ds:editData
+	assume	ds:DGROUP
+	push	word ptr editorWindow
+	push	word ptr editData+2
+	push	word ptr editData
 	push	bx
 	push	di
 	push	dx
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	cmp	dx, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
+	assume	ds:EDITDATA
 	pop	dx
 	pop	di
 	pop	bx
@@ -453,7 +458,7 @@ MarksMoveBlock	proc	far
 	mov	ax, dx
 	sub	ax, di
 	LEAVEPROC
-MarksMoveBlock	endp
+EK_UPDATE_AFTER_MOVE	endp
 
 ; the lines from DI to DX-1 are deleted
 DeleteEntries	proc	near
@@ -483,7 +488,7 @@ DeleteEntries	proc	near
 DeleteEntries	endp
 
 ; all lists, when the block was deleted. AX = how many lines it had
-MarksDeleteBlock	proc	far
+EK_UPDATE_ON_DELETE	proc	far
 	EDITPROC
 	mov	di, win.blockLine
 	mov	dx, win.endLine
@@ -542,18 +547,20 @@ MarksDeleteBlock	proc	far
 	pop	bp
 	mov	ax, DGROUP
 	mov	ds, ax
-	push	word ptr ds:editorWindow
-	push	word ptr ds:editData+2
-	push	word ptr ds:editData
+	assume	ds:DGROUP
+	push	word ptr editorWindow
+	push	word ptr editData+2
+	push	word ptr editData
 	push	di
 	push	dx
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	cmp	dx, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
+	assume	ds:EDITDATA
 	pop	dx
 	pop	di
 	sub	si, si
@@ -594,7 +601,7 @@ MarksDeleteBlock	proc	far
 	mov	ax, dx
 	sub	ax, di
 	LEAVEPROC
-MarksDeleteBlock	endp
+EK_UPDATE_ON_DELETE	endp
 
 EDIT2_TEXT	ends
 	end

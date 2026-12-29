@@ -18,6 +18,7 @@ extern void (far *controlDraws[CONTROL_KINDS])(void far *record, int event);		/*
 extern int runDialog(dialog far *which);		/* 11D6:4CB7: 1 for OK, -1 for Cancel */
 extern void redrawDialog(void);				/* 11D6:48BC */
 extern int currentControl(void far *record);		/* 11D6:016C: makes it so */
+extern int drawListLine(void far *list, char far *text, int line, int event);	/* 11D6:3539 */
 extern void drawControl(void far *record, int event);	/* 11D6:186F */
 extern void drawCaption(caption far *text, int event);	/* 11D6:062B */
 extern void watchLetter(int letter);			/* 11D6:025D: with Alt, too, it goes to the control that is drawn (inferred) */

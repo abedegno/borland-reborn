@@ -35,7 +35,7 @@ extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
 extern void unsignedLongText(unsigned long number, char far *to);	/* 0C06:0080 */
 extern unsigned stoppedSegment;			/* DS:1FCE */
 extern unsigned long programRoom;		/* DS:9E9C */
-extern unsigned long totalTime, lastStepTime;	/* DS:900C 9016: in microseconds */
+extern unsigned long totalRunTime, lastTime;	/* DS:900C 9016: in microseconds */
 
 #define TITLE_COLUMN	2
 #define MAIN_FILE_LINE	2
@@ -312,18 +312,18 @@ void drawInfo(void far *control, int event)
 	writeAt(RIGHT_INFO, 9, line);
 
 	copyText(line, "Total time: ");
-	unsignedLongText(totalTime / 1000, text);
+	unsignedLongText(totalRunTime / 1000, text);
 	joinText(line, text);
 	joinText(line, ".");
-	unsignedLongText(totalTime / 100 % 10, text);
+	unsignedLongText(totalRunTime / 100 % 10, text);
 	joinText(line, text);
 	joinText(line, " ms");
 	writeAt(LEFT_INFO, 10, line);
 	copyText(line, "Last step time: ");
-	unsignedLongText(lastStepTime / 1000, text);
+	unsignedLongText(lastTime / 1000, text);
 	joinText(line, text);
 	joinText(line, ".");
-	unsignedLongText(lastStepTime / 100 % 10, text);
+	unsignedLongText(lastTime / 100 % 10, text);
 	joinText(line, text);
 	joinText(line, " ms");
 	writeAt(RIGHT_INFO, 10, line);

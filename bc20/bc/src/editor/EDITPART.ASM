@@ -6,30 +6,30 @@
 	locals
 	include EDIT.INC
 
-	extrn	FindCursorLine:far, LoadEdit:far, SplitText:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_LOAD_EDIT:far, EK_SPLIT_SEGMENT:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	AddText:far
-	public	DivideText
+	extrn	EK_ADD_SEGMENT:far
+	public	EK_DIVIDE_SEGMENT
 
 ; the line of the cursor and all behind it go to another block, so that there is room before it. Carry: failed
-DivideText	proc	far
+EK_DIVIDE_SEGMENT	proc	far
 	EDITPROC
-	call	FindCursorLine
+	call	EK_FIND_CURSOR_LINE
 	jb	@@leave
 	cmp	bx, size NEAR_LINE	; it is the first one already
 	je	@@leave
-	call	SplitText
+	call	EK_SPLIT_SEGMENT
 	jae	@@leave
-	call	AddText			; the next block has no room for them: a new one
+	call	EK_ADD_SEGMENT		; the next block has no room for them: a new one
 	jb	@@leave
-	call	SplitText
+	call	EK_SPLIT_SEGMENT
 	jae	@@leave
 @@leave:
 	LEAVEPROC
-DivideText	endp
+EK_DIVIDE_SEGMENT	endp
 
 EDIT1_TEXT	ends
 	end

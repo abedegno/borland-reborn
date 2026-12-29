@@ -59,12 +59,24 @@ extern windowHandle editorOnTop(void);			/* 120A:01FB */
 extern int openInEditor(char *name);			/* 120A:040C */
 extern unsigned allocCleared(unsigned size);		/* 120A:087D */
 
+extern windowHandle editorOfFile(char *name);		/* 120A:0333: a window that shows the file, or 0 */
+extern int noMoreEditors(void);				/* 120A:02D7: 1, and a message, when there are too many */
+extern int isTextChanged(windowHandle window);		/* 120A:0FF1: a file that must be saved */
+extern void askForChangedFiles(void);			/* 120A:1174: asks for each file that is newer on the disk */
+
+/* ---- 1219: files */
+extern int saveEditor(windowHandle window);		/* 1219:0646 */
+
 /* ---- 11F4: their windows */
 extern void frameEditor(windowHandle window, int active);	/* 11F4:0833 */
 extern void editorTitle(windowHandle window, char colour);	/* 11F4:0AA0 */
 extern void dropEditor(windowHandle window);			/* 11F4:046F */
 extern void insertOutput(char far *text);			/* 11F4:0D17 */
 extern char *WINDOW_FILE_NAME(windowHandle window);		/* 11F4:3150 */
+
+extern void newEditor(windowHandle far *window);	/* 11F4:030A */
+extern int saveEditors(int all);			/* 11F4:2B92: 0: asks for each file */
+extern char staysChanged;		/* DS:94F6: a file that the user does not want to save still counts as changed */
 
 extern unsigned editorStates;		/* DS:94DE: segment of what 1639 keeps for the windows; a windowHandle points to one */
 #define EDITOR_STATE_SIZE	152

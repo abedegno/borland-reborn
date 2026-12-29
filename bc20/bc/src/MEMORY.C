@@ -93,7 +93,7 @@ extern void outOfMemoryInCompiler(void);		/* 0EBC:0113 */
 extern void far *runDebugger(int, long, int, int far *);	/* 11B2:0000 */
 extern unsigned stoppedSegment;				/* DS:1FCE */
 extern int programKept;					/* DS:921E */
-extern void closeFiles(void);				/* 11B7:001A */
+extern void repairStandardHandles(void);				/* 11B7:001A */
 extern void reportStart(int result, char near *program);	/* 11C2:0000 */
 extern void restoreDebugger(void);			/* 11C2:04E8 */
 extern void endAll(void);			/* 12C5:098D */
@@ -257,7 +257,7 @@ void heapTrouble(int domain, int status)
 	}
 	showBox(okButton, message);
 	if (DEBUG_PROGRAM_STATE) {
-		closeFiles();
+		repairStandardHandles();
 		endProgram();
 	}
 	leaveIde(0);
@@ -521,7 +521,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		restoreMouse(savedMouse);
 	}
 	if (failed != -1) {
-		closeFiles();
+		repairStandardHandles();
 		refreshOutput();
 	} else if (result == -4 && DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
 		showNoticeBox(NK_ERROR | NK_CANCEL, programTooBig, 0L);

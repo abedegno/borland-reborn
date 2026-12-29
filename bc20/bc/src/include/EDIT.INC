@@ -2,7 +2,7 @@
 ;
 ; The engine keeps nothing in DGROUP but three variables of EDITCALL.ASM. For each text it has a segment of data,
 ; EDITDATA below, in a block of the heap, and DS is that segment in all its procedures. The block can move
-; whenever the heap is called, so a procedure calls LoadEdit when it begins and again after each far call: the
+; whenever the heap is called, so a procedure calls EK_LOAD_EDIT when it begins and again after each far call: the
 ; caller gets registers back, but never DS.
 ;
 ; A text is a list of blocks of up to textSize bytes. EDITDATA has the list, texts, a TEXT for each. A block
@@ -11,6 +11,9 @@
 ;
 ; Lines and columns count from 1. Most procedures give their answer in registers, and in the carry flag that
 ; there is none.
+;
+; Public names: MCMD_ is a command of the table in EDITCMDS.ASM, EK_ a function for the other modules. The order of
+; the entries in the stubs of the overlays comes from these names, so a new name can change BC.EXE.
 
 DGROUP	group	_BSS
 _BSS	segment	word public 'BSS'
@@ -53,7 +56,7 @@ tempColumn	dw	?
 tempLine	dw	?
 savedColumn	dw	?
 savedLine	dw	?
-marks		dw	20 dup (?)	; SetMark: column and line of the marks 0 to 9
+marks		dw	20 dup (?)	; MCMD_SET_MARK: column and line of the marks 0 to 9
 EDWINDOW	ends
 PLACES		equ	15
 
@@ -93,7 +96,7 @@ NEAR_LINE	ends
 
 LINE		struc
 lineLength	dw	?
-lineNumber	dw	?		; its number when NumberLines was called last, 0: a new line
+lineNumber	dw	?		; its number when MCMD_NUMBER_LINES was called last, 0: a new line
 lineZero	db	?
 lineText	db	?		; the first character, at 5
 LINE		ends
@@ -126,7 +129,7 @@ editSize	dw	?		; of this segment
 textsEnd	dw	?		; behind the last TEXT
 current		dw	?		; the TEXT of the line that was looked for last
 firstLine	dw	?		; and the number of its first line
-foundColumn	dw	?		; Search: the other end of what it found, up to tempColumn; -1: nothing
+foundColumn	dw	?		; MCMD_SEARCH: the other end of what it found, up to tempColumn; -1: nothing
 keptText	dd	?		; a block that the heap must keep in memory
 macroPlace	dw	?		; offset in the key table: the next command
 result		dw	?		; for the caller; not 0: stop
@@ -150,7 +153,7 @@ MODIFIED	equ	1		; the text is not as it was read or written last
 MODIFIED_NOW	equ	2		; this has changed: the frame of the window shows it
 KEY_WAITS	equ	4		; painting stopped because a key was pressed
 UNDO_READ	equ	8		; the present record is read
-UNDOING		equ	10h		; the last command was UnDo
+UNDOING		equ	10h		; the last command was MCMD_UNDO
 
 ; failures
 LINE_TOO_LONG	equ	1
@@ -167,7 +170,7 @@ EDITPROC	macro	frame
 	ifnb	<frame>
 	sub	sp, frame
 	endif
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	endm
 
 ; ends it; ARGS: bytes of arguments

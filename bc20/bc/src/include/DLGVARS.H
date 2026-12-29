@@ -7,8 +7,8 @@ extern char yesText[];                            /* DS:0C2E */
 extern char noText[];                             /* DS:0C38 */
 extern int screenSmallLetters;                           /* DS:8E8C */
 extern char evalExpression[256];                  /* DS:8F0C */
-extern char evalResult[256];                      /* DS:901C */
-extern char evalNewValue[256];                    /* DS:911C */
+extern char resultLine[256];                      /* DS:901C */
+extern char valueEntered[256];                    /* DS:911C */
 extern int mouseReversed;                         /* DS:923A */
 extern int findWholeWords;                        /* DS:947E */
 extern int editBackspaceUnindents;                /* DS:94D0 */

@@ -6,14 +6,15 @@
 	locals
 	include EDIT.INC
 
-	extrn	BlockVisible:far, DeleteLeft:far, DoMoveToBlockBeg:far, FindCursorLine:far
-	extrn	LeaveLine:far, LoadEdit:far, LoadText:far, ShowCursor:far
+	extrn	EK_BACKSPACE_DELETE:far, EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far
+	extrn	EK_CLEAN_LINE_UP:far, EK_FIND_CURSOR_LINE:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, EK_MOVE_TO_BLOCK_BEG:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	InsertBlank:far
-	public	CursorToFirstChar, IndentBlock, OutdentBlock
+	extrn	EK_INSERT_BLANK:far
+	public	EK_FIRST_CHAR, MCMD_INDENT_BLOCK, MCMD_OUTDENT_BLOCK
 
 ; puts the cursor on the first character of the line at ES:DI that is neither blank nor tab. DX = how many columns
 ; are before it, ES:BX = it, CX = how many characters from it on
@@ -62,10 +63,10 @@ ToFirstChar	proc	near
 ToFirstChar	endp
 
 ; the same for the line of the cursor. Carry: there is none
-CursorToFirstChar	proc	far
+EK_FIRST_CHAR	proc	far
 	EDITPROC
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	di, bx
 	cmp	bx, dx
 	je	@@none
@@ -75,13 +76,13 @@ CursorToFirstChar	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-CursorToFirstChar	endp
+EK_FIRST_CHAR	endp
 
 ; command: a blank before the first character of each line of the block
-IndentBlock	proc	far
+MCMD_INDENT_BLOCK	proc	far
 	EDITPROC
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@leave
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
@@ -95,35 +96,35 @@ IndentBlock	proc	far
 	cmp	win.endColumn, 1
 	jbe	@@done
 @@line:
-	call	CursorToFirstChar
-	call	LoadEdit
+	call	EK_FIRST_CHAR
+	call	EK_LOAD_EDIT
 	jb	@@done
 	jcxz	@@nextLine
 	or	win.redraw, DRAW_BELOW
 	mov	byte ptr key, ' '
-	push	win.blockColumn		; InsertBlank must not move the begin of the block
-	call	InsertBlank
-	call	LoadEdit
+	push	win.blockColumn		; EK_INSERT_BLANK must not move the begin of the block
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	pop	win.blockColumn
 @@nextLine:
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	inc	win.line
 	jne	@@next
 @@done:
-	call	DoMoveToBlockBeg
-	call	ShowCursor
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	pop	win.options
 @@leave:
 	LEAVEPROC
-IndentBlock	endp
+MCMD_INDENT_BLOCK	endp
 
 ; command: takes a column away there. A tab becomes blanks, one less than it was wide
-OutdentBlock	proc	far
+MCMD_OUTDENT_BLOCK	proc	far
 	EDITPROC
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	jne	@@visible
 	jmp	@@leave
 @@visible:
@@ -141,8 +142,8 @@ OutdentBlock	proc	far
 @@jumpDone:
 	jmp	@@done
 @@line:
-	call	CursorToFirstChar
-	call	LoadText
+	call	EK_FIRST_CHAR
+	call	EK_LOAD_SEGMENT
 	jb	@@done
 	jcxz	@@nextLine
 	test	dx, dx
@@ -163,26 +164,26 @@ OutdentBlock	proc	far
 @@blanks:
 	mov	byte ptr key, ' '
 	push	cx
-	call	InsertBlank
+	call	EK_INSERT_BLANK
 	pop	cx
 	loop	@@blanks
 	jmp	@@nextLine
 @@deleteBlank:
-	call	DeleteLeft
+	call	EK_BACKSPACE_DELETE
 @@nextLine:
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	inc	win.line
 	je	@@done
 	jmp	@@next
 @@done:
-	call	DoMoveToBlockBeg
-	call	ShowCursor
-	call	LoadEdit
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	pop	win.options
 @@leave:
 	LEAVEPROC
-OutdentBlock	endp
+MCMD_OUTDENT_BLOCK	endp
 
 EDIT1_TEXT	ends
 	end

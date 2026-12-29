@@ -7,25 +7,25 @@
 	locals
 	include EDIT.INC
 
-	extrn	LoadEdit:far, LoadText:far
+	extrn	EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	CheckPlace:far, CurrentText:far
-	public	FindCursorLine, FindLine, FindText
+	extrn	EK_CHECK_PLACE:far, EK_CURRENT_SEGMENT:far
+	public	EK_FIND_A_LINE, EK_FIND_CURSOR_LINE, EK_FIND_LINE_SEGMENT
 
 ; ES:BX = line AX, DX = the end of its block, and its TEXT is the present one. Carry: there is no such line, and
 ; BX = DX
 LookForLine	proc	near
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	jb	@@none
 	cmp	cx, [bx].textLines	; CX = the lines before it in the block
 	je	@@none
 	push	cx
-	call	CurrentText
-	call	LoadText
+	call	EK_CURRENT_SEGMENT
+	call	EK_LOAD_SEGMENT
 	pop	cx
 	jb	@@none
 	sub	si, si
@@ -66,25 +66,25 @@ LookForLine	proc	near
 LookForLine	endp
 
 ; the line of the cursor, which gets a place that exists
-FindCursorLine	proc	far
+EK_FIND_CURSOR_LINE	proc	far
 	EDITPROC
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	call	LookForLine
 	LEAVEPROC
-FindCursorLine	endp
+EK_FIND_CURSOR_LINE	endp
 
 ; LookForLine for other modules
-FindLine	proc	far
+EK_FIND_A_LINE	proc	far
 	EDITPROC
 	call	LookForLine
 	LEAVEPROC
-FindLine	endp
+EK_FIND_A_LINE	endp
 
 ; the TEXT with line AX becomes the present one. BX = it, CX = the lines before AX in it. Carry: there is no text
 ; at all. After the last line: the last TEXT, and CX = all its lines
-FindText	proc	far
+EK_FIND_LINE_SEGMENT	proc	far
 	EDITPROC
 	cmp	ax, 1			; 0 counts as 1
 	adc	al, 0
@@ -129,7 +129,7 @@ FindText	proc	far
 	clc
 @@leave:
 	LEAVEPROC
-FindText	endp
+EK_FIND_LINE_SEGMENT	endp
 
 EDIT0_TEXT	ends
 	end

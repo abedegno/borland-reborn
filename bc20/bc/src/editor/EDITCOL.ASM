@@ -6,16 +6,16 @@
 	locals
 	include EDIT.INC
 
-	extrn	FindCursorLine:far, LoadEdit:far, LoadText:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
-	public	ColumnOfChar, FindCursor, WidthOfLine
+	public	EK_FIND_CURSOR, EK_GET_COLUMN, EK_WIDTH_OF_LINE
 
 ; ES:DI = the line at ES:BX, ES:BX = its character that covers column AX, which counts from 0 here. Carry: AX is
 ; inside a tab. AX = 0, or how many columns AX is behind the end of the line, or behind the begin of the tab
 CharAtColumn	proc	near
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	push	si
 	mov	cx, es:[bx].lineLength
 	mov	di, bx
@@ -66,11 +66,11 @@ CharAtColumn	proc	near
 CharAtColumn	endp
 
 ; AX = the columns of the line of the cursor
-WidthOfLine	proc	far
+EK_WIDTH_OF_LINE	proc	far
 	EDITPROC
 	push	di
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	mov	ax, 0			; the carry flag stays
 	jb	@@leave
 	cmp	bx, dx
@@ -81,13 +81,13 @@ WidthOfLine	proc	far
 @@leave:
 	pop	di
 	LEAVEPROC
-WidthOfLine	endp
+EK_WIDTH_OF_LINE	endp
 
 ; ES:BX = the character at the cursor, ES:DI = its line, AX as CharAtColumn has it. Carry: there is no text
-FindCursor	proc	far
+EK_FIND_CURSOR	proc	far
 	EDITPROC
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@none
 	mov	di, bx
 	cmp	bx, dx			; the line after the last one
@@ -108,12 +108,12 @@ FindCursor	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-FindCursor	endp
+EK_FIND_CURSOR	endp
 
 ; AX = the column, from 1, of the character at ES:BX in the line at ES:DI
-ColumnOfChar	proc	far
+EK_GET_COLUMN	proc	far
 	EDITPROC
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	sub	ax, ax
 	cmp	di, bx
 	je	@@first
@@ -151,7 +151,7 @@ ColumnOfChar	proc	far
 	inc	ax
 @@leave:
 	LEAVEPROC
-ColumnOfChar	endp
+EK_GET_COLUMN	endp
 
 EDIT1_TEXT	ends
 	end

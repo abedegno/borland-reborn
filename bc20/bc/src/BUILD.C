@@ -64,9 +64,7 @@ extern char exeProgram[];
 extern char dottedExtension[];			/* DS:220E: ".CPP", or what the user has chosen; defaultExtension begins behind the dot */
 extern unsigned *linkFiles;			/* DS:0684 */
 extern int linkObjects, linkMap, linkLibraries, linkDefinition;	/* DS:0688 068C 068E 0690 */
-extern char *findMacro(char *text, int number, int where);	/* 12AB:1E5A: the text behind the macro and its '(' */
-#define MACRO_DEP	0x18
-extern void updateBreakpoints(void);		/* 1197:0CE7 */
+extern void numberAllEditors(void);		/* 1197:0CE7 */
 extern void showProjectWindow(void);		/* 125F:031C */
 extern drawnControl far applicationDrawn;
 extern button far applicationOk;
@@ -336,7 +334,7 @@ static int near dependsOnNewer(long time)
 	directory[0] = 0;
 	getLocalOptions(options);
 	s = options;
-	while (*s != 0 && (file = findMacro(s, MACRO_DEP, 1)) != 0) {
+	while (*s != 0 && (file = findMacroInText(s, M_DEP, CUT_MACROS)) != 0) {
 		last = 0;
 		s = file;
 		if (!directory[0]) {
@@ -601,7 +599,7 @@ int makeExe(int state)
 		splitName(exeProgram);
 		STRING_COPY(pathSuffix, libraryExtension);
 		joinName(itemFile);
-		if (importLibraryKind == 2) {
+		if (importLibraryKind == LIBRARY_FROM_DEF) {
 			if (defText[0] != 0) {
 				definitionTime = FILE_TIME(defText);
 				if (!HAS_TIME(definitionTime)) make = 1;
@@ -610,7 +608,7 @@ int makeExe(int state)
 					if (!HAS_TIME(libraryTime) || libraryTime < definitionTime) make = 1;
 				}
 			} else make = 1;
-		} else if (importLibraryKind == 1) {
+		} else if (importLibraryKind == LIBRARY_FROM_DLL) {
 			if (hasLinked) make = 1;
 			else {
 				libraryTime = FILE_TIME(itemFile);
@@ -635,7 +633,7 @@ int makeExe(int state)
 	ERROR_TOTAL = DIAGNOSTIC_COUNT = 0;
 	if (!hasLinked && !bind && !mistakesMade && state != TO_RUN) tellNothingToDo(exeProgram);
 	if (linkResult || messagesMade && !stopAfter) mayLink = 0;
-	else updateBreakpoints();
+	else numberAllEditors();
 end:
 	stopMaking();
 	if (endLinkerFiles()) endIde(500);
@@ -735,19 +733,19 @@ void drawApplication(void far *control, int event)
 	writeAt(6, 6, farAddress(assumeSsEqualsDs));
 	writeAt(13, 7, farAddress(graphicsLibraryAsk));
 	STRING_COPY(text, farAddress(outputCaption));
-	dropTilde(text);
+	removeTitleTilde(text);
 	writeAt(27, 3, text);
 	STRING_COPY(text, farAddress(prologLabel));
-	dropTilde(text);
+	removeTitleTilde(text);
 	writeAt(27, 4, text);
 	STRING_COPY(text, farAddress(memoryModelNow));
-	dropTilde(text);
+	removeTitleTilde(text);
 	writeAt(27, 5, text);
 	STRING_COPY(text, farAddress(ssTitle));
-	dropTilde(text);
+	removeTitleTilde(text);
 	writeAt(27, 6, text);
 	STRING_COPY(text, farAddress(graphText));
-	dropTilde(text);
+	removeTitleTilde(text);
 	writeAt(27, 7, text);
 }
 

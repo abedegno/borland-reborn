@@ -212,7 +212,7 @@ int compileFile(char *name)
 		acceptAnyName = 1;
 		dropResults(1);
 		getLocalOptions(options);
-		expandMacros(options, 7, 1);
+		expandMacrosIn(options, 7, 1);
 		IDE_EXTRA_OPTIONS = options;
 		PCH_FILE_NAME = pchFileName;
 		if (currentFlagsOfItem() & ITEM_OVERLAY) inOverlay = 1;
@@ -249,14 +249,14 @@ int translateFile(char *name)
 	if (title[0] == 0) {
 		if ((result = compileFile(name)) == FOR_ASSEMBLER) {
 			formatInto(line, "$NOSWAP $CAP MSG(TASM2MSG) %s %s,%s", TASM_OPTIONS, TASM_SOURCE_NAME, TASM_OBJECT_NAME);
-			if ((program = findTransfer("~Turbo Assembler", 1)) == NOT_THERE) {
+			if ((program = findATranslator("~Turbo Assembler", 1)) == NOT_THERE) {
 				STRING_COPY(title, "~Turbo Assembler");
-				dropTilde(title);
+				removeTitleTilde(title);
 				showFatal(translatorMissing, title);
 				deleteFile(TASM_SOURCE_NAME);
 				result = FAILED;
 			} else {
-				result = runTransfer(program, line) == 0 ? 0 : stopAfter + 1;
+				result = startTranslator(program, line) == 0 ? 0 : stopAfter + 1;
 				closeCompilation(result <= stopAfter ? 1 : 0);
 				if (result) deleteFile(TASM_OBJECT_NAME);
 				else deleteFile(TASM_SOURCE_NAME);
@@ -271,17 +271,17 @@ int translateFile(char *name)
 		return result;
 	} else {
 		resourceWanted = COMPARE_NAME(pathSuffix, resourceExtension) == 0;
-		if ((program = findTransfer(title, 1)) == NOT_THERE) {
-			dropTilde(title);
+		if ((program = findATranslator(title, 1)) == NOT_THERE) {
+			removeTitleTilde(title);
 			showFatal(translatorMissing, title);
 			result = FAILED;
 		} else {
 			getLocalOptions(line);
-			if (line[0] == 0 && !(currentFlagsOfItem() & OWN_OPTIONS) && (number = transferByTitle(title)) != NOT_THERE)
+			if (line[0] == 0 && !(currentFlagsOfItem() & OWN_OPTIONS) && (number = numberByTitle(title)) != NOT_THERE)
 				addTransferOptions(number, line);
 			copyText(shown, line);
-			expandMacros(shown, 7, 0);
-			dropTilde(title);
+			expandMacrosIn(shown, 7, 0);
+			removeTitleTilde(title);
 			showStatusWindow();
 			clearPage();
 			writeWithOptions(1, 3, "Running: ", 0);
@@ -289,7 +289,7 @@ int translateFile(char *name)
 			writeWithOptions(1, (cursorPlace() >> 8) + 1, "Command Line: ", 0);
 			writeWithOptions(3, (cursorPlace() >> 8) + 1, shown, 0);
 			showHint(breakHint);
-			result = runTransfer(program, line) == 0 ? 0 : stopAfter + 1;
+			result = startTranslator(program, line) == 0 ? 0 : stopAfter + 1;
 			closeCompilation(result <= stopAfter ? 1 : 0);
 		}
 		progressReady = 0;

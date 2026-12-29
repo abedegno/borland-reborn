@@ -74,8 +74,8 @@ extern void raisePage(char draw);		/* 15D2:00A8: over all others; 0: as for show
 extern void putOver(unsigned lowerPage);	/* 15D2:0535: the page in use, which is hidden, directly over another one */
 extern void movePage(char direction, char distance);	/* 15FB:0000 */
 extern void movePageEdge(char edge, char amount);	/* 1604:0000: outwards, or inwards when negative */
-extern void castShadow(char colour);		/* 15D2:0363 */
-extern void closeShadow(void);			/* 15D2:027E */
+extern void castAShadow(char colour);		/* 15D2:0363 */
+extern void closeBothShadows(void);			/* 15D2:027E */
 
 /* ---- border and text */
 extern void setBorder(char kind, char colour);	/* 15B6:0223 */
@@ -89,10 +89,10 @@ extern void writeInColour(char column, char line, char far *text, char colour);	
 extern void writeWithOptions(char column, char line, char far *text, unsigned options);	/* 15E8:0183: high byte the colour */
 extern void rollPart(char from, char to, char down);	/* 160B:0000: moves lines by one; from 0: the first, to 0: the last */
 extern void writeCells(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 15B6:002A */
-extern void getCells(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 15B6:0020 */
-extern void startLines(char line, char down);	/* 15B6:0284: for drawLine: the first line, and the direction */
+extern void readCells(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 15B6:0020 */
+extern void startLineDrawing(char line, char down);	/* 15B6:0284: for drawLine: the first line, and the direction */
 extern void drawLine(char far *text, char count);	/* 15B6:031A: text and colours; the segment is a handle */
-extern void stopLines(void);			/* 15B6:0394 */
+extern void stopLineDrawing(void);			/* 15B6:0394 */
 
 /* ---- cursor */
 extern unsigned cursorPlace(void);		/* 15E8:0000: in the page, from 1 */

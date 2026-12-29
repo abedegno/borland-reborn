@@ -11,18 +11,18 @@
 static char breakpointListLineConditionText[] = "~Breakpoint List             Line#  Condition                Pass    ";
 static caption breakpointListLineConditionTitle = { 1, 0, 0, breakpointListLineConditionText };
 listBox breakpointList = { { LIST_SHAPE(3, 2, 67, 8, WF_LIST), HC_BREAKPOINT_LIST, hintBreakpointList,
-	  listBreakpoints, &breakpointListLineConditionTitle, 0, 0, 1 }, keyBreakpoints };
+	  listBreaks, &breakpointListLineConditionTitle, 0, 0, 1 }, keyInBreaks };
 
 static char breakpointsOkText[] = "  O~K  ";
 static char editText[] = " ~Edit ";
 static char deleteText[] = " ~Delete ";
 static char viewText[] = " ~View ";
 static char atText[] = "  ~At  ";
-static button breakpointsOk = { { 3, 12, 0, HC_OK, hintOk }, breakpointsOkText, pressedBreakOk };
-static button breakpointsEdit = { { 12, 12, 0, HC_BREAKPOINTS_EDIT, hintBreakpointsEdit }, editText, pressedBreakEdit };
+static button breakpointsOk = { { 3, 12, 0, HC_OK, hintOk }, breakpointsOkText, pressedBreakListOk };
+static button breakpointsEdit = { { 12, 12, 0, HC_BREAKPOINTS_EDIT, hintBreakpointsEdit }, editText, pressedEditButton };
 static button breakpointsDelete = { { 21, 12, 0, HC_BREAKPOINTS_DELETE, hintBreakpointsDelete }, deleteText, pressedBreakDelete };
-static button breakpointsView = { { 32, 12, 0, HC_BREAKPOINTS_VIEW, hintBreakpointsView }, viewText, pressedBreakView };
-button breakpointsAt = { { 41, 12, 0, HC_AT, hintBreakAt }, atText, pressedBreakAt };
+static button breakpointsView = { { 32, 12, 0, HC_BREAKPOINTS_VIEW, hintBreakpointsView }, viewText, pressedViewInBreaks };
+button breakpointsAt = { { 41, 12, 0, HC_AT, hintBreakAt }, atText, pressedAtBreaks };
 static button breakpointsCancel = { { 50, 12, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button breakpointsHelp = { { 61, 12, 0, HC_BREAKPOINTS_HELP, hintDialogHelp }, helpText, pressedHelp };
 static control breakpointsControls[] = {
@@ -57,12 +57,12 @@ inputField passCountField = { { 3, 6, 30, HC_PASS_COUNT, hintPassCount },
 	0, 0, 0, 0, 0, &passCountTitle };
 static caption fileNameTitle = { 3, 8, 0, fileNameText };
 inputField fileNameField = { { 3, 9, 30, HC_BREAK_FILE, hintBreakFile },
-	0, 0, 0, checkBreakFile, IF_CAPITALS, &fileNameTitle };
+	0, 0, 0, testFileOfBreakpoint, IF_CAPITALS, &fileNameTitle };
 static caption lineNumberTitle = { 3, 11, 0, lineNumberText };
 inputField lineNumberField = { { 3, 12, 30, HC_BREAK_LINE, hintBreakLine },
 	0, 0, 0, checkBreakLine, 0, &lineNumberTitle };
-static button breakEditModify = { { 38, 3, 0, HC_BREAK_EDIT_MODIFY, hintBreakEditModify }, modifyText, pressedBreakModify };
-static button breakEditNew = { { 38, 6, 0, HC_BREAK_EDIT_NEW, hintBreakEditNew }, newText, pressedBreakNew };
+static button breakEditModify = { { 38, 3, 0, HC_BREAK_EDIT_MODIFY, hintBreakEditModify }, modifyText, changeBreakpoint };
+static button breakEditNew = { { 38, 6, 0, HC_BREAK_EDIT_NEW, hintBreakEditNew }, newText, pressedNewBreakpoint };
 static button breakEditCancel = { { 38, 9, 0, HC_CANCEL, hintCancel }, breakEditCancelText, pressedCancel };
 static button breakEditHelp = { { 38, 12, 0, HC_BREAK_EDIT_HELP, hintDialogHelp }, breakEditHelpText, pressedHelp };
 static control breakEditControls[] = {

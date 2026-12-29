@@ -10,9 +10,9 @@ _BSS	segment	word public 'BSS'
 	extrn	SAVINGROOM:word
 _BSS	ends
 
-	extrn	BlockVisible:far, CountLines:far, EditError:far, FindLine:far, FreeBlock:far
-	extrn	KEEPNODEINMEMORY:far, LoadEdit:far, LoadText:far, MarkBufUnModified:far, NewBlock:far
-	extrn	WRITEEDITTEXT:far
+	extrn	EK_BLOCK_VISIBLE:far, EK_COUNT_TEXT_LINES:far, EK_ERROR:far, EK_FIND_A_LINE:far
+	extrn	EK_FREE_BLOCK:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_NEW_BLOCK:far
+	extrn	KEEPNODEINMEMORY:far, MCMD_MARK_BUF_UNMODIFIED:far, WRITEEDITTEXT:far
 
 PRINTER		equ	4		; the handle of PRN
 CLIPBOARD	equ	0fff0h		; not a handle of DOS, see WRITEEDITTEXT
@@ -37,8 +37,8 @@ expandTabs	equ	byte ptr [bp-20h]
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FillWithTabs:far, TrimLine:far
-	public	WriteBlock, WriteTextFile
+	extrn	EK_OPTIMAL_FILL:far, EK_TRIM_END_OF_LINE:far
+	public	MCMD_BLOCK_WRITE, MCMD_WRITE_FILE
 
 ; writes the buffer, which is filled up to DI. Zero flag: all was written. ES:DI = the empty buffer
 FlushBuffer	proc	near
@@ -49,7 +49,8 @@ FlushBuffer	proc	near
 	jne	@@write
 	push	ss
 	pop	ds
-	cmp	ds:SAVINGROOM, 0
+	assume	ds:DGROUP
+	cmp	SAVINGROOM, 0
 	jne	@@write
 	mov	ax, NO_ROOM
 	or	writeFailures, al
@@ -64,9 +65,10 @@ FlushBuffer	proc	near
 	push	ss
 	pop	ds
 	call	WRITEEDITTEXT
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	push	es
 	pop	ds
+	assume	ds:EDITDATA
 	les	di, writeBuffer
 	mov	es, es:[di]
 	sub	di, di
@@ -117,8 +119,8 @@ WriteLines	proc	near
 	mov	tabWidth, ax
 	mov	ax, textSize
 	mov	bufferSize, ax
-	call	NewBlock
-	call	LoadEdit
+	call	EK_NEW_BLOCK
+	call	EK_LOAD_EDIT
 	jae	@@allocated
 	jmp	@@failed
 @@allocated:
@@ -135,8 +137,8 @@ WriteLines	proc	near
 	sub	di, di
 @@nextLine:
 	mov	ax, writeLine
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@jumpEndOfText
 	cmp	bx, dx
 	jne	@@line
@@ -160,8 +162,8 @@ WriteLines	proc	near
 	ja	@@loaded
 	mov	bx, word ptr writeBuffer
 	mov	dx, word ptr writeBuffer+2
-	call	FreeBlock
-	jmp	EditError
+	call	EK_FREE_BLOCK
+	jmp	EK_ERROR
 @@loaded:
 	mov	es, es:[di]
 	mov	ax, bufferSize
@@ -230,9 +232,9 @@ WriteLines	proc	near
 	mov	ax, bx
 	or	ax, dx
 	je	@@leaveLoaded
-	call	FreeBlock
+	call	EK_FREE_BLOCK
 @@leaveLoaded:
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	ax, writeResult
 	test	ax, ax
 	je	@@leave
@@ -243,44 +245,44 @@ WriteLines	proc	near
 WriteLines	endp
 
 ; command: writes all the text to the handle in argument. It counts as saved then
-WriteTextFile	proc	far
+MCMD_WRITE_FILE	proc	far
 	EDITPROC	20h
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
 	test	status, MODIFIED
 	je	@@tidy
-	call	FillWithTabs
-	call	TrimLine
-	call	LoadEdit
+	call	EK_OPTIMAL_FILL
+	call	EK_TRIM_END_OF_LINE
+	call	EK_LOAD_EDIT
 @@tidy:
 	sub	ax, ax
 	mov	firstSkipped, ax
 	mov	lastLength, -1
 	mov	firstLineOut, 1
-	call	CountLines
-	call	LoadEdit
+	call	EK_COUNT_TEXT_LINES
+	call	EK_LOAD_EDIT
 	mov	lastLineOut, ax
 	call	WriteLines
 	jb	@@failed
-	call	MarkBufUnModified
-	call	LoadEdit
+	call	MCMD_MARK_BUF_UNMODIFIED
+	call	EK_LOAD_EDIT
 @@failed:
 	pop	win.options
 	LEAVEPROC
-WriteTextFile	endp
+MCMD_WRITE_FILE	endp
 
 ; command: writes the block
-WriteBlock	proc	far
+MCMD_BLOCK_WRITE	proc	far
 	EDITPROC	20h
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@leave
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
 	test	status, MODIFIED
 	je	@@tidy
-	call	FillWithTabs
-	call	TrimLine
+	call	EK_OPTIMAL_FILL
+	call	EK_TRIM_END_OF_LINE
 @@tidy:
 	mov	ax, win.blockColumn
 	dec	ax
@@ -296,7 +298,7 @@ WriteBlock	proc	far
 	pop	win.options
 @@leave:
 	LEAVEPROC
-WriteBlock	endp
+MCMD_BLOCK_WRITE	endp
 
 EDIT2_TEXT	ends
 	end

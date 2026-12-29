@@ -44,7 +44,7 @@ extern void applyNewValues(void);		/* 11A7:12AB */
 extern int readConfigurationFromFile(void);		/* 11A7:13CA: 0 when there is no file */
 extern void newFileName(char far *to);		/* 11FA:01B7: NONAME00.CPP */
 extern void openOutputEditor(void);		/* 11F4:0C29 */
-extern void makeTable(void);
+extern void makeBreakpoints(void);
 extern void readTransfers(void);		/* 12AB:0300 */
 extern int beginWatches(void);			/* 12BE:00B8 */
 extern void drawDesktop(void);			/* 0C25:0A12 */
@@ -262,7 +262,7 @@ int startDesktop(void)
 	drawDesktop();
 	startMouse();
 	openOutputEditor();
-	makeTable();
+	makeBreakpoints();
 	activeWindow = NO_WINDOW;
 	if ((command = openFirstFiles(openFirstProject())) == -1 && !configured && !batchMode && !(int)anyProjectLoaded) {
 		readTransfers();

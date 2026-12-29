@@ -73,7 +73,7 @@ static inputField cantFindSourceFileField = { { 3, 3, 31, HC_FILE_NAME, hintFile
 	0, 0, 0, checkFileName, IF_CAPITALS, &cantFindSourceFileTitle };
 
 static char ignoreText[] = " ~Ignore ";
-static button findSourceIgnore = { { 36, 6, 0, HC_OK, hintOk }, ignoreText, pressedIgnore };
+static button findSourceIgnore = { { 36, 6, 0, HC_OK, hintOk }, ignoreText, pressedWithout };
 static control findSourceControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &cantFindSourceFileField },

@@ -20,15 +20,15 @@ statusItem usualStatus[] = {		/* when nothing else is said */
 	{ compileKey, SK_COMPILE },
 	{ makeKey, SK_MAKE },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char lineText[] = "\xB3 ";
 statusItem hintStatus[] = {		/* while a menu or dialog is open: seg033_021E puts the hint of the item into the third record */
 	{ helpKey, SK_HELP },
 	{ lineText, SK_NONE },
-	NO_ITEM,
-	NO_ITEM
+	EMPTY_ITEM,
+	EMPTY_ITEM
 };
 
 static char prevMsgKey[] = " " KEY_ON "Alt-F7" KEY_OFF " Prev Msg ";
@@ -40,7 +40,7 @@ statusItem nextMessageStatus[] = {		/* while there are messages */
 	{ compileKey, SK_COMPILE },
 	{ makeKey, SK_MAKE },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char viewSourceKey[] = " " KEY_ON "Space" KEY_OFF " View source ";
@@ -50,7 +50,7 @@ statusItem messageStatus[] = {		/* the Message window has the keyboard */
 	{ viewSourceKey, SK_SPACE },
 	{ editSourceKey, SK_ENTER },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 statusItem debugStatus[] = {		/* a program is loaded */
@@ -59,7 +59,7 @@ statusItem debugStatus[] = {		/* a program is loaded */
 	{ stepKey, SK_STEP },
 	{ makeKey, SK_MAKE },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char helpOnHelpKey[] = " " KEY_ON "F1" KEY_OFF " Help on help ";
@@ -71,43 +71,43 @@ statusItem helpStatus[] = {		/* the help window */
 	{ previousTopicKey, SK_PREVIOUS_TOPIC },
 	{ helpIndexKey, SK_HELP_INDEX },
 	{ closeHelpKey, SK_CLOSE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char savingConfigurationFileText[] = " Saving Configuration File . . .";
 statusItem savingConfigStatus[] = {
 	{ savingConfigurationFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char loadingConfigurationFileText[] = " Loading Configuration File . . .";
 statusItem loadingConfigStatus[] = {
 	{ loadingConfigurationFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char savingDesktopFileText[] = " Saving Desktop File . . .";
 statusItem savingDesktopStatus[] = {
 	{ savingDesktopFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char loadingDesktopFileText[] = " Loading Desktop File . . .";
 statusItem loadingDesktopStatus[] = {
 	{ loadingDesktopFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char savingProjectFileText[] = " Saving Project File . . .";
 statusItem savingProjectStatus[] = {
 	{ savingProjectFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char loadingProjectFileText[] = " Loading Project File . . .";
 statusItem loadingProjectStatus[] = {
 	{ loadingProjectFileText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char autoBuildInProgressText[] = " Auto-build in progress ";
@@ -121,14 +121,14 @@ statusItem makingStatus[] = {		/* BC /m and BC /b */
 	{ orText, SK_NONE },
 	{ ctrlBreakKey, SK_BREAK },
 	{ toExitText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char scrollText[] = " \x18\x19\x1B\x1A Scroll ";
 statusItem scrollStatus[] = {		/* ovr134 */
 	{ helpKey, SK_HELP },
 	{ scrollText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char moveText[] = " \x18\x19\x1B\x1A Move ";
@@ -139,21 +139,21 @@ statusItem moveStatus[] = {		/* Window|Size/Move */
 	{ moveText, SK_NONE },
 	{ shiftResizeText, SK_NONE },
 	{ doneKey, SK_ENTER },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char dragTheTitleBarText[] = "\xB3 Drag the title bar to move window ";
 statusItem dragTitleStatus[] = {		/* the mouse holds the title bar */
 	{ helpKey, SK_HELP },
 	{ dragTheTitleBarText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char dragTheWindowCornerText[] = "\xB3 Drag the window corner to resize window ";
 statusItem dragCornerStatus[] = {		/* the mouse holds the corner */
 	{ helpKey, SK_HELP },
 	{ dragTheWindowCornerText, SK_NONE },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 static char editKey[] = " " KEY_ON "\x11\xC4\xD9" KEY_OFF " Edit ";
@@ -165,12 +165,12 @@ statusItem watchStatus[] = {		/* the Watch window */
 	{ addKey, SK_INS },
 	{ deleteKey, SK_DEL },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 statusItem fileStatus[] = {		/* ovr155 puts "Loading" or "Saving" and the name of the file there */
-	NO_ITEM,
-	NO_ITEM
+	EMPTY_ITEM,
+	EMPTY_ITEM
 };
 
 static char optionsKey[] = " " KEY_ON "^O" KEY_OFF " Options ";
@@ -184,7 +184,7 @@ statusItem projectStatus[] = {		/* the Project window */
 	{ includesKey, SK_SPACE },
 	{ projectEditKey, SK_ENTER },
 	{ menuKey, SK_MENU },
-	NO_ITEM
+	EMPTY_ITEM
 };
 
 /* ovr164 makes the line for the Inspector window from these */

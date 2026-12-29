@@ -10,27 +10,27 @@ _BSS	segment	word public 'BSS'
 	extrn	SAVINGROOM:word
 _BSS	ends
 
-	extrn	LoadEdit:far, NewBlock:far, RESIZE_POOL_BLOCK:far
+	extrn	EK_LOAD_EDIT:far, EK_NEW_BLOCK:far, RESIZE_POOL_BLOCK:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
-	public	AddLastText, AddText, NextText
+	public	EK_ADD_LAST_SEGMENT, EK_ADD_SEGMENT, EK_NEXT_SEGMENT
 
-; AddText behind the last TEXT; the present TEXT stays the same
-AddLastText	proc	far
+; EK_ADD_SEGMENT behind the last TEXT; the present TEXT stays the same
+EK_ADD_LAST_SEGMENT	proc	far
 	EDITPROC
 	push	current
 	mov	ax, textsEnd
 	mov	current, ax
-	call	AddText
-	call	LoadEdit
+	call	EK_ADD_SEGMENT
+	call	EK_LOAD_EDIT
 	pop	current
 	LEAVEPROC
-AddLastText	endp
+EK_ADD_LAST_SEGMENT	endp
 
 ; puts a TEXT with a new, empty block before the present one, and makes it the present one: the old one is behind
 ; it now. Carry: there is no room
-AddText	proc	far
+EK_ADD_SEGMENT	proc	far
 	EDITPROC
 	push	si
 	push	di
@@ -55,22 +55,24 @@ AddText	proc	far
 	push	ss
 	pop	ds
 	call	RESIZE_POOL_BLOCK
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	add	editSize, 16
 @@room:
 	push	ds
 	push	ss
 	pop	ds
-	cmp	ds:SAVINGROOM, 0
+	assume	ds:DGROUP
+	cmp	SAVINGROOM, 0
 	pop	ds
+	assume	ds:EDITDATA
 	jne	@@block
 	mov	ax, NO_ROOM
 	mov	result, ax
 	or	failures, al
 	jmp	@@failed
 @@block:
-	call	NewBlock
-	call	LoadEdit
+	call	EK_NEW_BLOCK
+	call	EK_LOAD_EDIT
 	mov	bx, ax
 	or	bx, dx
 	jne	@@insert
@@ -117,10 +119,10 @@ AddText	proc	far
 	pop	di
 	pop	si
 	LEAVEPROC
-AddText	endp
+EK_ADD_SEGMENT	endp
 
 ; the next TEXT becomes the present one, which was BX. Carry: there is none
-NextText	proc	far
+EK_NEXT_SEGMENT	proc	far
 	EDITPROC
 	mov	ax, current
 	mov	bx, ax
@@ -136,7 +138,7 @@ NextText	proc	far
 	stc
 @@leave:
 	LEAVEPROC
-NextText	endp
+EK_NEXT_SEGMENT	endp
 
 EDIT1_TEXT	ends
 	end

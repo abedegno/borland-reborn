@@ -4,7 +4,7 @@
 ; CLOSPAGE.ASM: void closePage(void): the page in use disappears with its shadow, its block and its record are free
 ; again.  Then the page that has the cursor is in use.
 	include	PAGES.INC
-	extrn	closeShadow:far, moveBlock:far, exchangeAndHide:far, freeHandle:far, freeRecord:far
+	extrn	closeBothShadows:far, moveBlock:far, exchangeAndHide:far, freeHandle:far, freeRecord:far
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
@@ -25,7 +25,7 @@ closePage	proc	far
 	mov	di, ax
 	test	es:[di].flags, HAS_SHADOW
 	je	@@shadowDone
-	call	closeShadow
+	call	closeBothShadows
 	LOAD_PAGE	di
 @@shadowDone:
 	cmp	es:[di].state, SHOWN

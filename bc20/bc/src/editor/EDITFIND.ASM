@@ -10,10 +10,11 @@
 	locals
 	include EDIT.INC
 
-	extrn	BlockVisible:far, ColumnOfChar:far, FindCursor:far, FindCursorLine:far, FindLine:far
-	extrn	LoadEdit:far, LoadText:far, ShowCursor:far, WidthOfLine:far
+	extrn	EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far, EK_FIND_A_LINE:far
+	extrn	EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far, EK_GET_COLUMN:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, EK_WIDTH_OF_LINE:far
 
-FIND		struc			; the argument of Search
+FIND		struc			; the argument of MCMD_SEARCH
 findOptions	dw	?		; FIND_
 findLength	db	?
 findText	db	?
@@ -40,7 +41,7 @@ PAIR		ends
 NESTED		equ	1
 LAST_PAIR	equ	2
 
-; variables of Search
+; variables of MCMD_SEARCH
 patternLength	equ	word ptr [bp-2]
 searchOptions	equ	word ptr [bp-4]	; FIND_
 textLeft	equ	word ptr [bp-6]	; characters up to the end of the line in the direction of the search
@@ -60,7 +61,7 @@ foundEnd	equ	word ptr [bp-20h]
 lineEnd		equ	word ptr [bp-22h]
 foundLine	equ	word ptr [bp-24h]	; the line where the found text ends
 pattern		equ	byte ptr [bp-0c4h]	; MAX_PATTERN bytes
-; variables of MatchPairForward and MatchPairBackward
+; variables of MCMD_MATCH_PAIR_RIGHT and MCMD_MATCH_PAIR_LEFT
 backward	equ	word ptr [bp-2]
 oldColumn	equ	word ptr [bp-4]
 oldLine		equ	word ptr [bp-6]
@@ -75,9 +76,9 @@ thisPair	equ	word ptr [bp-14h]	; those at the cursor
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	DoCursorCharLeft:far, DoCursorCharRight:far, DoEndCursor:far, IsWordChar:far
-	extrn	MoveToTempPos:far, SetTempPos:far
-	public	MatchPairBackward, MatchPairForward, Search
+	extrn	EK_CURSOR_CHAR_LEFT:far, EK_CURSOR_CHAR_RIGHT:far, EK_END_CURSOR:far
+	extrn	EK_IS_WORD_CHARACTER:far, MCMD_MOVE_TO_TEMP_POS:far, MCMD_SET_TEMP_POS:far
+	public	MCMD_MATCH_PAIR_LEFT, MCMD_MATCH_PAIR_RIGHT, MCMD_SEARCH
 
 ; SI = the pattern on the stack, AL = its first character
 BeginPattern	proc	near
@@ -244,8 +245,8 @@ MatchText	proc	near
 	mov	lastLineRead, ax
 	push	cx
 	push	si
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	pop	si
 	pop	cx
 	jb	@@differs
@@ -279,8 +280,8 @@ MatchText	proc	near
 	cmp	lastLineRead, 0
 	je	@@restore
 	mov	ax, searchLine		; back to the line where it began
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 @@restore:
 	mov	di, textPlace
 	pop	cx
@@ -314,15 +315,15 @@ MatchText	proc	near
 	push	di
 	mov	di, bx
 	mov	bx, si
-	call	IsWordChar
-	call	LoadEdit
+	call	EK_IS_WORD_CHARACTER
+	call	EK_LOAD_EDIT
 	mov	bx, di
 	pop	di
 	jne	@@differs
 @@checkEnd:
 	xchg	bx, di
-	call	IsWordChar
-	call	LoadEdit
+	call	EK_IS_WORD_CHARACTER
+	call	EK_LOAD_EDIT
 	xchg	bx, di
 	jne	@@differs
 @@found:
@@ -653,10 +654,10 @@ SearchLine	endp
 
 ; command: argument = a FIND. The cursor goes behind what is found, or before it (FIND_BACKWARD); foundColumn and
 ; tempColumn, tempLine have the other end. result -1: not found
-Search	proc	far
+MCMD_SEARCH	proc	far
 	EDITPROC	0c4h
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 	les	bx, dword ptr argument
 	mov	ax, es:[bx].findOptions
 	mov	searchOptions, ax
@@ -753,8 +754,8 @@ Search	proc	far
 	jne	@@inBlock
 	jmp	@@all
 @@inBlock:
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@nothing
 	test	searchOptions, FIND_ENTIRE
 	je	@@fromCursor
@@ -778,8 +779,8 @@ Search	proc	far
 @@fromCursor:
 	test	searchOptions, FIND_BACKWARD
 	je	@@forward
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 	mov	ax, win.tempLine
 	mov	bx, win.tempColumn
 	cmp	ax, win.blockLine
@@ -805,8 +806,8 @@ Search	proc	far
 @@jumpNothing:
 	jmp	@@nothing
 @@forward:
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 	mov	ax, win.tempLine
 	mov	bx, win.tempColumn
 	cmp	ax, win.endLine
@@ -833,7 +834,7 @@ Search	proc	far
 	je	@@atCursor
 	test	searchOptions, FIND_BACKWARD
 	je	@@textBegin
-	call	DoEndCursor
+	call	EK_END_CURSOR
 	jmp	@@startHere
 @@textBegin:
 	mov	ax, 1
@@ -845,16 +846,16 @@ Search	proc	far
 	jne	@@startHere
 ; behind the end of the line: from its end
 @@checkColumn:
-	call	WidthOfLine
-	call	LoadEdit
+	call	EK_WIDTH_OF_LINE
+	call	EK_LOAD_EDIT
 	inc	ax
 	cmp	ax, win.column
 	jae	@@startHere
-	call	DoCursorCharRight
-	call	LoadEdit
+	call	EK_CURSOR_CHAR_RIGHT
+	call	EK_LOAD_EDIT
 @@startHere:
-	call	SetTempPos
-	call	LoadEdit
+	call	MCMD_SET_TEMP_POS
+	call	EK_LOAD_EDIT
 @@start:
 	mov	ax, win.tempLine
 	mov	searchLine, ax
@@ -863,8 +864,8 @@ Search	proc	far
 @@nextLine:
 	mov	ax, win.tempLine
 	push	ax
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	pop	ax
 	jb	@@none
 	cmp	bx, dx
@@ -921,7 +922,7 @@ Search	proc	far
 	inc	cx
 	call	SearchLine
 	jb	@@following
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	ax, searchLine
 	mov	dx, foundBegin
 	mov	si, foundLine
@@ -937,8 +938,8 @@ Search	proc	far
 	push	dx
 	mov	win.tempLine, si
 	mov	win.tempColumn, di
-	call	MoveToTempPos
-	call	LoadEdit
+	call	MCMD_MOVE_TO_TEMP_POS
+	call	EK_LOAD_EDIT
 	pop	foundColumn
 	pop	win.tempLine
 	pop	ax
@@ -954,12 +955,12 @@ Search	proc	far
 	push	ax
 	test	searchOptions, FIND_BACKWARD
 	je	@@again
-	call	DoCursorCharLeft
-	call	LoadEdit
+	call	EK_CURSOR_CHAR_LEFT
+	call	EK_LOAD_EDIT
 	jmp	@@moved
 @@again:
-	call	DoCursorCharRight
-	call	LoadEdit
+	call	EK_CURSOR_CHAR_RIGHT
+	call	EK_LOAD_EDIT
 @@moved:
 	pop	ax
 	pop	dx
@@ -977,7 +978,7 @@ Search	proc	far
 @@leave:
 	cmp	ax, 0
 	LEAVEPROC
-Search	endp
+MCMD_SEARCH	endp
 
 ; AL = the character at the cursor, AH = the next one, 0 at the end of the line
 TwoChars	proc	near
@@ -995,8 +996,8 @@ TwoChars	endp
 
 ; the same, and ES:BX and charsBefore and charsBehind are set. Carry: no text
 CharsAtCursor	proc	near
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	jb	@@leave
 	mov	ax, bx
 	sub	ax, di
@@ -1015,8 +1016,8 @@ NextPairLine	proc	near
 	inc	win.line
 	mov	ax, win.line
 	push	ax
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	pop	ax
 	jb	@@leave
 	cmp	ax, win.line
@@ -1057,8 +1058,8 @@ PreviousPairLine	proc	near
 	and	ax, ax
 	jmp	@@leave
 @@found:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@leave
 	mov	charsBehind, 0
 	mov	ax, es:[bx].lineLength
@@ -1174,14 +1175,14 @@ MatchPair	proc	near
 	jb	@@next
 @@here:
 	push	bx
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	pop	bx
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
-	call	ShowCursor
-	call	LoadEdit
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	clc
 	jmp	@@leave
 @@notFound:
@@ -1235,20 +1236,20 @@ MatchPair	proc	near
 MatchPair	endp
 
 ; command
-MatchPairForward	proc	far
+MCMD_MATCH_PAIR_RIGHT	proc	far
 	EDITPROC	14h
 	sub	ax, ax
 	call	MatchPair
 	LEAVEPROC
-MatchPairForward	endp
+MCMD_MATCH_PAIR_RIGHT	endp
 
 ; command
-MatchPairBackward	proc	far
+MCMD_MATCH_PAIR_LEFT	proc	far
 	EDITPROC	14h
 	mov	ax, 1
 	call	MatchPair
 	LEAVEPROC
-MatchPairBackward	endp
+MCMD_MATCH_PAIR_LEFT	endp
 
 EDIT2_TEXT	ends
 	end

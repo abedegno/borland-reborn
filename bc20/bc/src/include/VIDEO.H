@@ -23,7 +23,7 @@ typedef struct {
 	char modeRegister;		/* 6D */
 	char palette;			/* 6E */
 	char notUsed[0x1D];
-	char lastRow;			/* 8C: 0040:0084 */
+	unsigned char lastRow;		/* 8C: 0040:0084 */
 	int characterHeight;
 	unsigned char egaInfo;		/* 8F: 0040:0087 */
 	char more[8];

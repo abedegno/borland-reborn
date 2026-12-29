@@ -109,7 +109,7 @@ int openSimpleWindow(int number)
 	checkDisplay();
 	box->page = openPage(box->left + 1, box->top + 1, box->right + 1, box->bottom + 1, box->border,
 		colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (box->shadow) castShadow(8);
+	if (box->shadow) castAShadow(8);
 	if (box->title) setTitle(box->title, colours[TITLE_COLOUR]);
 	setWriteOptions(box->fill);
 	showPage(1);
@@ -186,7 +186,7 @@ static void near activate(int quiet)
 	if (activeWindow == NO_WINDOW) return;
 	colours = kind->colours;
 	usePage(OF(activeWindow, page));
-	if (kind->flags & HAS_SHADOW) castShadow(8);
+	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (!OF(activeWindow, inspector)) {
 		hideSides(activeWindow, 15, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
@@ -360,7 +360,7 @@ unsigned putOnScreen(register struct window near *w)
 	checkDisplay();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (kind->flags & HAS_SHADOW) castShadow(8);
+	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	setWriteOptions(kind->fill);
 	if (kind->open) kind->open(w);
@@ -990,7 +990,7 @@ static void near placeWindow(register struct window near *w, int left, int right
 	closePage();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (kind->flags & HAS_SHADOW) castShadow(8);
+	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	else if (OF(w, editor)) EDITOR_RECORD(OF(w, editor))->page = OF(w, page);
 	setWriteOptions(kind->fill);

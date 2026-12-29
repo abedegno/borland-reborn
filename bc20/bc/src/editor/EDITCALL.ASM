@@ -12,20 +12,21 @@ _BSS	segment	word public 'BSS'
 	public	editorWindow, editData, errorFrame
 editorWindow	dd	?		; the window of the call: offset and handle of its record
 editData	dd	?		; the word that has the segment of its data, see EDIT.INC
-errorFrame	dw	?		; BP of CallEditor, for EditError
+errorFrame	dw	?		; BP of CallEditor, for EK_ERROR
 	extrn	NOMEMORYMODE:word
 _BSS	ends
 
-	extrn	ClearText:far, HANDLEADDRESS:far, HEAP_MODE_SET_BIT5:far, KEEPNODEINMEMORY:far
-	extrn	LoadEdit:far, TAKEEDITBLOCK:far
+	extrn	EK_LOAD_EDIT:far, HANDLEADDRESS:far, HEAP_MODE_SET_BIT5:far
+	extrn	KEEPNODEINMEMORY:far, MCMD_CLEAR_TEXT:far, TAKEEDITBLOCK:far
 
-EDIT_SIZE	equ	800h		; of EDITDATA at first; GrowEdit makes it larger
+EDIT_SIZE	equ	800h		; of EDITDATA at first; EK_GROW_BUFFER makes it larger
 TEXT_SIZE	equ	2000h
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	CheckPlace:far, DoCommand:far, KeyCommand:far, PaintScreen:far, ReleaseText:far
+	extrn	EK_CHECK_PLACE:far, EK_DO_KEY:far, EK_RUN_CMD:far, EK_UNLOCK_THIS_SEGMENT:far
+	extrn	MCMD_PAINT_SCREEN:far
 	public	_CallEditor
 
 ; what the first bytes mean is not known; no code of the IDE reads them
@@ -41,16 +42,17 @@ _CallEditor	proc	far
 	mov	bp, sp
 	mov	ax, DGROUP
 	mov	ds, ax
-	push	ds:errorFrame
-	push	word ptr ds:editorWindow+2
-	push	word ptr ds:editorWindow
-	push	word ptr ds:editData+2
-	push	word ptr ds:editData
+	assume	ds:DGROUP
+	push	errorFrame
+	push	word ptr editorWindow+2
+	push	word ptr editorWindow
+	push	word ptr editData+2
+	push	word ptr editData
 	push	si
 	push	di
 	les	ax, [bp+6]
-	mov	word ptr ds:editorWindow+2, es
-	mov	word ptr ds:editorWindow, ax
+	mov	word ptr editorWindow+2, es
+	mov	word ptr editorWindow, ax
 	push	ax
 	push	es
 	call	HANDLEADDRESS
@@ -66,15 +68,15 @@ _CallEditor	proc	far
 	mov	ax, EDIT_SIZE
 	push	ax
 	call	TAKEEDITBLOCK
-	mov	word ptr ds:editData, ax
-	mov	word ptr ds:editData+2, dx
+	mov	word ptr editData, ax
+	mov	word ptr editData+2, dx
 	mov	bx, ax
 	or	ax, dx
 	jne	@@allocated
 @@noMemory:
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	mov	si, word ptr ds:editorWindow
+	mov	si, word ptr editorWindow
 	mov	es, dx
 	mov	ax, -2
 	push	ax
@@ -114,9 +116,9 @@ _CallEditor	proc	far
 	mov	es:[di+foundColumn], -1
 	push	dx
 	push	bx
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	mov	si, word ptr ds:editorWindow
+	mov	si, word ptr editorWindow
 	pop	ax
 	pop	bx
 	mov	es, dx
@@ -124,16 +126,16 @@ _CallEditor	proc	far
 	mov	word ptr es:[si].edit+2, bx
 	jmp	@@copy
 @@haveText:
-	mov	word ptr ds:editData, bx
-	mov	word ptr ds:editData+2, dx
+	mov	word ptr editData, bx
+	mov	word ptr editData+2, dx
 	push	dx
 	push	bx
 	call	KEEPNODEINMEMORY
 @@copy:
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	mov	si, word ptr ds:editorWindow
-	les	bx, ds:editData
+	mov	si, word ptr editorWindow
+	les	bx, editData
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@2
@@ -142,6 +144,7 @@ _CallEditor	proc	far
 	mov	es, ax
 	sub	di, di
 	mov	ds, dx
+	assume	ds:EDITDATA
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw			; the window
@@ -153,37 +156,39 @@ _CallEditor	proc	far
 	rep movsw			; and the arguments
 	push	ss
 	pop	ds
-	push	ds:NOMEMORYMODE
-	mov	ds:NOMEMORYMODE, 2	; the heap returns, and the engine looks at what it got
-; EditError jumps to failed from any depth
+	assume	ds:DGROUP
+	push	NOMEMORYMODE
+	mov	NOMEMORYMODE, 2	; the heap returns, and the engine looks at what it got
+; EK_ERROR jumps to failed from any depth
 	mov	ax, offset @@failed
 	push	cs
 	push	ax
 	push	bp
 	mov	bp, sp
-	mov	ds:errorFrame, bp
+	mov	errorFrame, bp
 	push	es
 	pop	ds
+	assume	ds:EDITDATA
 	cmp	win.tabSize, 1
 	adc	win.tabSize, 0		; 0 counts as 1
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	mov	paintLine, ax		; painted before and after
 	mov	ax, key
 	cmp	ah, 0ffh
 	je	@@command
-	call	KeyCommand
+	call	EK_DO_KEY
 	jmp	@@returned
 @@command:
-	call	DoCommand
+	call	EK_RUN_CMD
 	jmp	@@returned
 @@failed:
-	call	ClearText
-	call	LoadEdit
+	call	MCMD_CLEAR_TEXT
+	call	EK_LOAD_EDIT
 	or	status, MODIFIED or MODIFIED_NOW
-	call	PaintScreen
-	call	LoadEdit
+	call	MCMD_PAINT_SCREEN
+	call	EK_LOAD_EDIT
 	mov	ax, NO_ROOM
 	mov	result, ax
 	or	failures, al
@@ -197,17 +202,19 @@ _CallEditor	proc	far
 @@finish:
 	push	ss
 	pop	ds
-	pop	ds:NOMEMORYMODE
+	assume	ds:DGROUP
+	pop	NOMEMORYMODE
 	push	ax
-	call	ReleaseText
+	call	EK_UNLOCK_THIS_SEGMENT
 	push	ss
 	pop	ds
-	push	word ptr ds:editorWindow+2
+	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
 	mov	es, dx
-	mov	di, word ptr ds:editorWindow
-	lds	bx, ds:editData
+	mov	di, word ptr editorWindow
+	lds	bx, editData
 	mov	ds, [bx]
+	assume	ds:EDITDATA
 	sub	si, si
 	mov	cx, size EDWINDOW / 2
 	cld
@@ -227,7 +234,8 @@ _CallEditor	proc	far
 @@leave:
 	push	ss
 	pop	ds
-	les	di, ds:editData
+	assume	ds:DGROUP
+	les	di, editData
 	mov	ax, es
 	test	ax, ax
 	je	@@3
@@ -240,13 +248,14 @@ _CallEditor	proc	far
 	pop	si
 	push	ss
 	pop	ds
-	pop	word ptr ds:editData
-	pop	word ptr ds:editData+2
-	pop	word ptr ds:editorWindow
-	pop	word ptr ds:editorWindow+2
-	pop	ds:errorFrame
+	pop	word ptr editData
+	pop	word ptr editData+2
+	pop	word ptr editorWindow
+	pop	word ptr editorWindow+2
+	pop	errorFrame
 	LEAVEPROC
 _CallEditor	endp
+	assume	ds:EDITDATA
 
 EDIT0_TEXT	ends
 	end

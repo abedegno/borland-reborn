@@ -8,7 +8,7 @@
 	locals
 	include EDIT.INC
 
-	extrn	LoadEdit:far, LoadText:far
+	extrn	EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
 
 FILE		struc			; filePlace and what is behind it, as outerFiles keeps it
 filePlaces	dd	?
@@ -27,8 +27,9 @@ readLength	equ	word ptr [bp-6]	; of the present line
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FindLine:far
-	public	CountLines, CountLinesCommand, FileClose, FileOpen, FileRead, FileSeek
+	extrn	EK_FIND_A_LINE:far
+	public	EK_COUNT_TEXT_LINES, MCMD_COUNT_LINES, MCMD_FILE_CLOSE, MCMD_OPEN_TEXT
+	public	MCMD_READ_TEXT, MCMD_SEEK
 
 ; AX = the number of lines, 0FFFFh when there are more
 CountTextLines	proc	near
@@ -51,7 +52,7 @@ CountTextLines	proc	near
 CountTextLines	endp
 
 ; command: the text is an open file, at its begin. result -1: it is open five times
-FileOpen	proc	far
+MCMD_OPEN_TEXT	proc	far
 	EDITPROC	4
 	cmp	fileLine, 0
 	je	@@begin
@@ -85,10 +86,10 @@ FileOpen	proc	far
 	mov	fileLine, ax
 @@leave:
 	LEAVEPROC
-FileOpen	endp
+MCMD_OPEN_TEXT	endp
 
 ; command: closes it; the one that was open before goes on
-FileClose	proc	far
+MCMD_FILE_CLOSE	proc	far
 	EDITPROC	4
 	cmp	fileLine, 0
 	je	@@leave
@@ -124,10 +125,10 @@ FileClose	proc	far
 	rep stosw
 @@leave:
 	LEAVEPROC
-FileClose	endp
+MCMD_FILE_CLOSE	endp
 
 ; command: argument = a long, and from where: 0 the begin, 1 the present place, 2 the end
-FileSeek	proc	far
+MCMD_SEEK	proc	far
 	EDITPROC	4
 	cmp	fileLine, 0
 	jne	@@open
@@ -172,8 +173,8 @@ FileSeek	proc	far
 ; AX = characters from the present place to the next line
 @@next:
 	mov	ax, fileLine
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@failed
 	cmp	dx, bx
 	je	@@behind
@@ -230,10 +231,10 @@ FileSeek	proc	far
 	mov	word ptr filePlace+2, dx
 @@leave:
 	LEAVEPROC
-FileSeek	endp
+MCMD_SEEK	endp
 
 ; command: argument = the word of a segment, the offset there, and the size. result = how many bytes it read
-FileRead	proc	far
+MCMD_READ_TEXT	proc	far
 	EDITPROC	8
 	cmp	fileLine, 0
 	jne	@@open
@@ -255,8 +256,8 @@ FileRead	proc	far
 @@line:
 	mov	ax, fileLine
 	push	cx
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	pop	cx
 	jb	@@jumpEnd
 	cmp	dx, bx
@@ -325,22 +326,22 @@ FileRead	proc	far
 	adc	word ptr filePlace+2, 0
 @@leave:
 	LEAVEPROC
-FileRead	endp
+MCMD_READ_TEXT	endp
 
 ; CountTextLines for other modules
-CountLines	proc	far
+EK_COUNT_TEXT_LINES	proc	far
 	EDITPROC
 	call	CountTextLines
 	LEAVEPROC
-CountLines	endp
+EK_COUNT_TEXT_LINES	endp
 
 ; the same as a command
-CountLinesCommand	proc	far
+MCMD_COUNT_LINES	proc	far
 	EDITPROC
 	call	CountTextLines
 	mov	result, ax
 	LEAVEPROC
-CountLinesCommand	endp
+MCMD_COUNT_LINES	endp
 
 EDIT0_TEXT	ends
 	end

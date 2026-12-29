@@ -146,11 +146,11 @@ static char toggleBreakpointText[] = "Toggle breakpoint  Ctrl-F8";
 static char breakpointsText[] = "Breakpoints...";
 static menuItem debugMenuItems[] = {
 	{ inspectText, 'I', commandInspect, CB_ALWAYS, MK_PLAIN, &inspectDialog, HC_INSPECT, hintInspect },
-	{ evaluateModifyText, 'E', commandEvaluate, CB_ALWAYS, MK_PLAIN, &evaluateDialog, HC_EVALUATE_MODIFY, hintEvaluateModify },
+	{ evaluateModifyText, 'E', evaluateCommand, CB_ALWAYS, MK_PLAIN, &evaluateDialog, HC_EVALUATE_MODIFY, hintEvaluateModify },
 	{ callStackText, 'C', commandCallStack, CB_CALL_STACK, MK_PLAIN, 0, HC_CALL_STACK, hintCallStack },
 	{ watchesText, 'W', commandMenu, CB_ALWAYS, MK_PLAIN, &watchesMenu, HC_WATCHES, hintWatches },
-	{ toggleBreakpointText, 'T', commandToggleBreak, CB_SOURCE, MK_PLAIN, 0, HC_TOGGLE_BREAKPOINT, hintToggleBreakpoint },
-	{ breakpointsText, 'B', commandBreakpoints, CB_ALWAYS, MK_PLAIN, &breakpointsDialog, HC_BREAKPOINTS, hintBreakpoints }
+	{ toggleBreakpointText, 'T', commandToggleBreakpoint, CB_SOURCE, MK_PLAIN, 0, HC_TOGGLE_BREAKPOINT, hintToggleBreakpoint },
+	{ breakpointsText, 'B', commandBreakpointList, CB_ALWAYS, MK_PLAIN, &breakpointsDialog, HC_BREAKPOINTS, hintBreakpoints }
 };
 static menu debugMenu = MENU(ME_FROM_BAR, menuColours, debugMenuItems, 6);
 
@@ -198,7 +198,7 @@ static menuItem optionsMenuItems[] = {
 	{ makeText, 'M', commandDialog, CB_ALWAYS, MK_PLAIN, &makeDialog, HC_MAKE, hintMake },
 	{ linkerText, 'L', commandDialog, CB_ALWAYS, MK_PLAIN, &linkerDialog, HC_LINKER, hintLinker },
 	{ applicationText, 'A', commandApplication, CB_ALWAYS, MK_PLAIN, 0, HC_APPLICATION, hintApplication },
-	{ debuggerText, 'b', commandDebugger, CB_ALWAYS, MK_PLAIN, &debuggerDialog, HC_DEBUGGER, hintDebugger },
+	{ debuggerText, 'b', commandDebugSetup, CB_ALWAYS, MK_PLAIN, &debuggerDialog, HC_DEBUGGER, hintDebugger },
 	{ directoriesText, 'D', commandDialog, CB_ALWAYS, MK_PLAIN, &directoriesDialog, HC_DIRECTORIES, hintDirectories },
 	SEPARATOR,
 	{ environmentText, 'E', commandMenu, CB_ALWAYS, MK_PLAIN, &environmentMenu, HC_ENVIRONMENT, hintEnvironment },
@@ -263,23 +263,23 @@ menuItem systemMenuItems[] = {
 	{ clearDesktopText, 'C', commandClearDesktop, CB_ALWAYS, MK_PLAIN, 0, HC_CLEAR_DESKTOP, hintClearDesktop },
 	{ repaintDesktopText, 'R', commandRepaint, CB_ALWAYS, MK_PLAIN, 0, HC_REPAINT_DESKTOP, hintRepaintDesktop },
 	SEPARATOR,
-	{ transferItems[0], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[1], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[2], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[3], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[4], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[5], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[6], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[7], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[8], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[9], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[10], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[11], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[12], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[13], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[14], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[15], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
-	{ transferItems[16], 0, commandTransferTo, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo }
+	{ menuNames[0], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[1], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[2], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[3], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[4], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[5], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[6], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[7], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[8], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[9], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[10], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[11], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[12], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[13], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[14], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[15], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo },
+	{ menuNames[16], 0, commandRunTransfer, CB_ALWAYS, MK_PLAIN, 0, HC_TRANSFER_TO, hintTransferTo }
 };
 menu systemMenu = MENU(ME_FROM_BAR, menuColours, systemMenuItems, 1);
 

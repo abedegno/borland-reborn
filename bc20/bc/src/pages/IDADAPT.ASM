@@ -96,7 +96,7 @@ finder		dd	?
 search		ends
 searches	label	search
 findsPs2	search	<, findPs2>
-findsEga	search	<, findEga>
+findsEga	search	<, searchEga>
 findsCga	search	<, findCga>
 findsMono	search	<, findMono>
 SEARCH_COUNT	equ	4
@@ -122,7 +122,7 @@ _DATA	ends
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
-	public	identifyVideo, addAdapter, findPs2, findEga, findCga, findMono
+	public	identifyVideo, addAdapter, findPs2, searchEga, findCga, findMono
 
 ; int VIDEO, or the same through DOS; the caller takes two bytes off the stack. Changes no register of its own
 CALL_VIDEO	macro	function
@@ -272,7 +272,7 @@ noPs2:
 	ret
 findPs2		endp
 
-findEga		proc	far
+searchEga		proc	far
 	mov	bl, 10h				; what does the BIOS know of an EGA?
 	mov	ah, 12h
 	int	VIDEO
@@ -293,7 +293,7 @@ egaIsMono:
 noEga:
 	mov	findsEga.wanted, 0
 	ret
-findEga		endp
+searchEga		endp
 
 findCga		proc	far
 	mov	dx, CRTC_COLOUR

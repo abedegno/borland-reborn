@@ -9,46 +9,53 @@
 	locals
 	include EDIT.INC
 
-	extrn	BlockVisible:far, CheckPlace:far, ColumnOfChar:far, FindCursor:far, FindText:far
-	extrn	FirstText:far, LineFollows:far, LoadEdit:far, LoadText:far, NotePlace:far
-	extrn	WidthOfLine:far
+	extrn	EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far, EK_CHECK_PLACE:far
+	extrn	EK_FIND_CURSOR:far, EK_FIND_LINE_SEGMENT:far, EK_GET_COLUMN:far
+	extrn	EK_GOTO_FIRST_SEGMENT:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_NOTE_PLACE:far, EK_WIDTH_OF_LINE:far
 
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	FillWithTabs:far, HideBlock:far, SetBlockBeg:far, SetBlockEnd:far, TrimLine:far
-	public	BottomOfScreen, CursorCharLeft, CursorCharRight, CursorDown, CursorLeft, CursorOffset
-	public	CursorRight, CursorSwitchedLeft, CursorSwitchedRight, CursorUp, DoCursorCharLeft
-	public	DoCursorCharRight, DoCursorDown, DoCursorLeft, DoCursorRight, DoCursorUp, DoEndCursor
-	public	DoHomeCursor, DoLeftOfLine, DoRightOfLine, DoSwitchedLeft, DoSwitchedRight, EndCursor
-	public	FixCursorPos, FixScreenPos, GotoPosition, HomeCursor, IsBlank, IsWordChar, LeaveLine
-	public	LeftOfLine, PageDown, PageScreenDown, PageScreenUp, PageUp, RightOfLine, RightOfWord
-	public	ScrollScreenDown, ScrollScreenUp, ShowPlace, TopOfScreen, WordLeft, WordRight
+	extrn	EK_OPTIMAL_FILL:far, EK_TRIM_END_OF_LINE:far, MCMD_HIDE_BLOCK:far
+	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far
+	public	EK_CHECK_WHITESPACE, EK_CLEAN_LINE_UP, EK_CURSOR_CHAR_LEFT, EK_CURSOR_CHAR_RIGHT
+	public	EK_CURSOR_DOWN, EK_CURSOR_LEFT, EK_CURSOR_RIGHT, EK_CURSOR_SWITCHED_LEFT
+	public	EK_CURSOR_SWITCHED_RIGHT, EK_CURSOR_UP, EK_END_CURSOR, EK_FIX_SCREEN_POS
+	public	EK_HOME_CURSOR, EK_IS_WORD_CHARACTER, EK_LEFT_OF_LINE, EK_RIGHT_OF_LINE
+	public	MCMD_BOTTOM_OF_SCREEN, MCMD_CURSOR_CHAR_LEFT, MCMD_CURSOR_CHAR_RIGHT
+	public	MCMD_CURSOR_DOWN, MCMD_CURSOR_LEFT, MCMD_CURSOR_RIGHT, MCMD_CURSOR_SWITCHED_LEFT
+	public	MCMD_CURSOR_SWITCHED_RIGHT, MCMD_CURSOR_UP, MCMD_END_CURSOR, MCMD_FIX_CURSOR_POS
+	public	MCMD_FIX_SCREEN_POS, MCMD_GET_CURSOR, MCMD_GO_TO_POSITION, MCMD_HOME_CURSOR
+	public	MCMD_LEFT_OF_LINE, MCMD_PAGE_DOWN, MCMD_PAGE_UP, MCMD_RIGHT_OF_LINE
+	public	MCMD_RIGHT_OF_WORD, MCMD_SCROLL_DOWN, MCMD_SCROLL_FORWARD_PAGE
+	public	MCMD_SCROLL_PRIOR_PAGE, MCMD_SCROLL_UP, MCMD_TOP_OF_SCREEN, MCMD_WORD_LEFT
+	public	MCMD_WORD_RIGHT
 
 ; writes the place of the cursor for undo. With REPLACE_BLOCK the block goes away
 BeginMove	proc	near
-	call	NotePlace
-	call	LoadEdit
+	call	EK_NOTE_PLACE
+	call	EK_LOAD_EDIT
 	test	win.options, REPLACE_BLOCK
 	je	@@leave
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@leave
-	call	HideBlock
-	call	SetBlockBeg
-	call	SetBlockEnd
-	call	LoadEdit
+	call	MCMD_HIDE_BLOCK
+	call	MCMD_SET_BLOCK_BEG
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
 @@leave:
 	ret
 BeginMove	endp
 
 ; puts the cursor on the character ES:BX of the line ES:DI
 CursorToChar	proc	near
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
-	call	ShowPlace
-	call	LoadEdit
+	call	EK_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	ret
 CursorToChar	endp
 
@@ -57,7 +64,7 @@ CursorToChar	endp
 PreviousChar	proc	near
 	test	di, di
 	je	@@none
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	cmp	di, bx
 	je	@@lineBefore
 	lea	ax, [di].lineText
@@ -72,14 +79,14 @@ PreviousChar	proc	near
 @@lineBefore:
 	cmp	win.line, 1
 	jbe	@@none
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	dec	win.line
 	mov	ax, win.line
 	mov	paintLine, ax
-	mov	win.column, -1		; behind the end; FindCursor says how far
-	call	FindCursor
-	call	LoadText
+	mov	win.column, -1		; behind the end; EK_FIND_CURSOR says how far
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	sub	win.column, ax
 	mov	al, 0ffh
 	clc
@@ -97,7 +104,7 @@ NextChar	proc	near
 	je	@@none
 	cmp	di, bx
 	je	@@none
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	mov	ax, es:[di].lineLength
 	add	ax, LINE_HEAD
 	add	ax, di
@@ -110,16 +117,16 @@ NextChar	proc	near
 	clc
 	jmp	@@leave
 @@lineBehind:
-	call	LineFollows
+	call	EK_CHECK_LAST_LINE
 	jb	@@none
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	inc	win.line
 	mov	win.column, 1
 	mov	ax, win.line
 	mov	paintLine, ax
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	mov	al, 1
 	clc
 	jmp	@@leave
@@ -130,36 +137,36 @@ NextChar	proc	near
 NextChar	endp
 
 ; command: to the begin of the word, or of the word before
-WordLeft	proc	far
+MCMD_WORD_LEFT	proc	far
 	EDITPROC
 	call	BeginMove
-	call	FindCursor
+	call	EK_FIND_CURSOR
 @@blanks:
 	call	PreviousChar
 	jb	@@done
 	cmp	al, 0ffh
 	je	@@done
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	je	@@blanks
 @@word:
 	call	PreviousChar
 	jb	@@done
 	cmp	al, 0ffh
 	je	@@begin
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	jne	@@word
 @@begin:
 	call	NextChar
 @@done:
 	call	CursorToChar
 	LEAVEPROC
-WordLeft	endp
+MCMD_WORD_LEFT	endp
 
 ; command: to the begin of the next word
-WordRight	proc	far
+MCMD_WORD_RIGHT	proc	far
 	EDITPROC
 	call	BeginMove
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	jmp	@@check
 @@word:
 	call	NextChar
@@ -167,97 +174,97 @@ WordRight	proc	far
 	cmp	al, 0ffh
 	je	@@done
 @@check:
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	jne	@@word
 @@blanks:
 	call	NextChar
 	jb	@@done
 	cmp	al, 0ffh
 	je	@@done
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	je	@@blanks
 @@done:
 	call	CursorToChar
 	LEAVEPROC
-WordRight	endp
+MCMD_WORD_RIGHT	endp
 
 ; command: behind the word, or the next word
-RightOfWord	proc	far
+MCMD_RIGHT_OF_WORD	proc	far
 	EDITPROC
 	call	BeginMove
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	jmp	@@check
 @@blanks:
 	call	NextChar
 	jb	@@done
 @@check:
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	je	@@blanks
 @@word:
 	call	NextChar
 	jb	@@done
 	cmp	al, 0ffh
 	je	@@done
-	call	IsWordChar
+	call	EK_IS_WORD_CHARACTER
 	jne	@@word
 @@done:
 	call	CursorToChar
 	LEAVEPROC
-RightOfWord	endp
+MCMD_RIGHT_OF_WORD	endp
 
 CharRight	proc	near
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	call	NextChar
 	call	CursorToChar
 	ret
 CharRight	endp
 
 ; command: to the next character, also into the next line
-CursorCharRight	proc	far
+MCMD_CURSOR_CHAR_RIGHT	proc	far
 	EDITPROC
 	call	BeginMove
 	call	CharRight
 	LEAVEPROC
-CursorCharRight	endp
+MCMD_CURSOR_CHAR_RIGHT	endp
 
-DoCursorCharRight	proc	far
+EK_CURSOR_CHAR_RIGHT	proc	far
 	EDITPROC
 	call	CharRight
 	LEAVEPROC
-DoCursorCharRight	endp
+EK_CURSOR_CHAR_RIGHT	endp
 
 CharLeft	proc	near
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	call	PreviousChar
 	call	CursorToChar
 	ret
 CharLeft	endp
 
 ; command: to the character before, also into the line before
-CursorCharLeft	proc	far
+MCMD_CURSOR_CHAR_LEFT	proc	far
 	EDITPROC
 	call	BeginMove
 	call	CharLeft
 	LEAVEPROC
-CursorCharLeft	endp
+MCMD_CURSOR_CHAR_LEFT	endp
 
-DoCursorCharLeft	proc	far
+EK_CURSOR_CHAR_LEFT	proc	far
 	EDITPROC
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	call	PreviousChar
 	call	CursorToChar
 	LEAVEPROC
-DoCursorCharLeft	endp
+EK_CURSOR_CHAR_LEFT	endp
 
 ; Is the character ES:BX of the line ES:DI one of a word, as the table of keys has it? Zero flag: no
-IsWordChar	proc	far
+EK_IS_WORD_CHARACTER	proc	far
 	push	bp
 	mov	bp, sp
 	test	di, di
 	je	@@leave
 	cmp	di, bx
 	je	@@leave
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	mov	ax, es:[di].lineLength
 	add	ax, LINE_HEAD
 	add	ax, di
@@ -285,17 +292,17 @@ IsWordChar	proc	far
 	xchg	si, ax
 @@leave:
 	LEAVEPROC
-IsWordChar	endp
+EK_IS_WORD_CHARACTER	endp
 
 ; Is the character ES:BX of the line ES:DI a blank or a tab? Zero flag: yes. Carry: it is the end of the line
-IsBlank	proc	far
+EK_CHECK_WHITESPACE	proc	far
 	push	bp
 	mov	bp, sp
 	test	di, di
 	je	@@no
 	cmp	di, bx
 	je	@@no
-	call	LoadText
+	call	EK_LOAD_SEGMENT
 	mov	ax, es:[di].lineLength
 	add	ax, LINE_HEAD
 	add	ax, di
@@ -316,7 +323,7 @@ IsBlank	proc	far
 	or	al, 1
 @@leave:
 	LEAVEPROC
-IsBlank	endp
+EK_CHECK_WHITESPACE	endp
 
 ColumnRight	proc	near
 	mov	ax, win.column
@@ -324,50 +331,50 @@ ColumnRight	proc	near
 	cmp	ax, 4000h
 	jae	@@leave
 	mov	win.column, ax
-	call	ShowPlace
+	call	EK_FIX_SCREEN_POS
 @@leave:
 	ret
 ColumnRight	endp
 
 ; command: to the next column
-CursorSwitchedRight	label	far
-CursorRight	proc	far
+MCMD_CURSOR_SWITCHED_RIGHT	label	far
+MCMD_CURSOR_RIGHT	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ColumnRight
 	LEAVEPROC
-CursorRight	endp
+MCMD_CURSOR_RIGHT	endp
 
-DoSwitchedRight	label	far
-DoCursorRight	proc	far
+EK_CURSOR_SWITCHED_RIGHT	label	far
+EK_CURSOR_RIGHT	proc	far
 	EDITPROC
 	call	ColumnRight
 	LEAVEPROC
-DoCursorRight	endp
+EK_CURSOR_RIGHT	endp
 
 ColumnLeft	proc	near
 	mov	ax, win.column
 	dec	ax
 	jbe	@@leave
 	mov	win.column, ax
-	call	ShowPlace
+	call	EK_FIX_SCREEN_POS
 @@leave:
 	ret
 ColumnLeft	endp
 
 ; command: to the column before
-CursorLeft	proc	far
+MCMD_CURSOR_LEFT	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ColumnLeft
 	LEAVEPROC
-CursorLeft	endp
+MCMD_CURSOR_LEFT	endp
 
-DoCursorLeft	proc	far
+EK_CURSOR_LEFT	proc	far
 	EDITPROC
 	call	ColumnLeft
 	LEAVEPROC
-DoCursorLeft	endp
+EK_CURSOR_LEFT	endp
 
 ; a column to the left, but without CURSOR_IN_TABS to the begin of a tab
 SwitchedLeft	proc	near
@@ -382,8 +389,8 @@ SwitchedLeft	proc	near
 	cmp	win.column, 1
 	jle	@@fix
 	dec	win.column
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	test	di, di
 	je	@@fix
 	cmp	di, bx
@@ -398,93 +405,93 @@ SwitchedLeft	proc	near
 	jae	@@fix
 	sub	win.column, ax
 @@fix:
-	call	ShowPlace
+	call	EK_FIX_SCREEN_POS
 @@leave:
 	ret
 SwitchedLeft	endp
 
 ; command: the same
-CursorSwitchedLeft	proc	far
+MCMD_CURSOR_SWITCHED_LEFT	proc	far
 	EDITPROC
 	call	BeginMove
 	call	SwitchedLeft
 	LEAVEPROC
-CursorSwitchedLeft	endp
+MCMD_CURSOR_SWITCHED_LEFT	endp
 
-DoSwitchedLeft	proc	far
+EK_CURSOR_SWITCHED_LEFT	proc	far
 	EDITPROC
 	call	SwitchedLeft
 	LEAVEPROC
-DoSwitchedLeft	endp
+EK_CURSOR_SWITCHED_LEFT	endp
 
 ; behind the last character of the line that is not a blank
 ToEndOfLine	proc	near
-	call	WidthOfLine
-	call	LoadEdit
+	call	EK_WIDTH_OF_LINE
+	call	EK_LOAD_EDIT
 	inc	ax
 	mov	win.column, ax
 	test	win.options, KEEP_PLACES
 	jne	@@fix
 	push	ax
-	call	FindCursor
+	call	EK_FIND_CURSOR
 	pop	cx
 @@next:
 	dec	cx
 	je	@@found
 	call	PreviousChar
 	jb	@@found
-	call	IsBlank
+	call	EK_CHECK_WHITESPACE
 	je	@@next
 	call	NextChar
 @@found:
-	call	ColumnOfChar
-	call	LoadEdit
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
 	mov	win.column, ax
 @@fix:
-	call	ShowPlace
+	call	EK_FIX_SCREEN_POS
 	ret
 ToEndOfLine	endp
 
-DoRightOfLine	proc	far
+EK_RIGHT_OF_LINE	proc	far
 	EDITPROC
 	call	ToEndOfLine
 	LEAVEPROC
-DoRightOfLine	endp
+EK_RIGHT_OF_LINE	endp
 
 ; command
-RightOfLine	proc	far
+MCMD_RIGHT_OF_LINE	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ToEndOfLine
 	LEAVEPROC
-RightOfLine	endp
+MCMD_RIGHT_OF_LINE	endp
 
 ToBeginOfLine	proc	near
 	mov	win.column, 1
-	call	ShowPlace
+	call	EK_FIX_SCREEN_POS
 	ret
 ToBeginOfLine	endp
 
-DoLeftOfLine	proc	far
+EK_LEFT_OF_LINE	proc	far
 	EDITPROC
 	call	ToBeginOfLine
 	LEAVEPROC
-DoLeftOfLine	endp
+EK_LEFT_OF_LINE	endp
 
 ; command
-LeftOfLine	proc	far
+MCMD_LEFT_OF_LINE	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ToBeginOfLine
 	LEAVEPROC
-LeftOfLine	endp
+MCMD_LEFT_OF_LINE	endp
 
 ; moves the window so that it shows the cursor. Without CURSOR_IN_TABS a cursor inside a tab goes behind it
 MakeVisible	proc	near
 	test	win.options, CURSOR_IN_TABS
 	jne	@@column
-	call	FindCursor
-	call	LoadText
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
 	test	ax, ax
 	je	@@column
 	mov	cx, es:[di].lineLength
@@ -522,8 +529,8 @@ MakeVisible	proc	near
 @@scroll:
 	add	win.leftColumn, ax
 @@lines:
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	sub	ax, win.topLine
 	jb	@@scrollLines
@@ -538,45 +545,45 @@ MakeVisible	proc	near
 MakeVisible	endp
 
 ; MakeVisible for the rest of the engine
-ShowPlace	proc	far
+EK_FIX_SCREEN_POS	proc	far
 	EDITPROC
 	call	MakeVisible
 	LEAVEPROC
-ShowPlace	endp
+EK_FIX_SCREEN_POS	endp
 
 ; command: the same
-FixScreenPos	proc	far
+MCMD_FIX_SCREEN_POS	proc	far
 	EDITPROC
 	call	MakeVisible
 	LEAVEPROC
-FixScreenPos	endp
+MCMD_FIX_SCREEN_POS	endp
 
 ; the cursor goes to line AX
 ToLine	proc	near
 	push	ax
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	pop	ax
 	cmp	ax, 1
 	adc	ax, 0
 	mov	win.line, ax
 	mov	paintLine, ax
-	call	ShowPlace
-	call	LoadEdit
+	call	EK_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	ret
 ToLine	endp
 
 ; command
-TopOfScreen	proc	far
+MCMD_TOP_OF_SCREEN	proc	far
 	EDITPROC
 	call	BeginMove
 	mov	ax, win.topLine
 	call	ToLine
 	LEAVEPROC
-TopOfScreen	endp
+MCMD_TOP_OF_SCREEN	endp
 
 ; command
-BottomOfScreen	proc	far
+MCMD_BOTTOM_OF_SCREEN	proc	far
 	EDITPROC
 	call	BeginMove
 	mov	ax, win.topLine
@@ -584,11 +591,11 @@ BottomOfScreen	proc	far
 	dec	ax
 	call	ToLine
 	LEAVEPROC
-BottomOfScreen	endp
+MCMD_BOTTOM_OF_SCREEN	endp
 
 ToHome	proc	near
-	call	FirstText
-	call	LoadEdit
+	call	EK_GOTO_FIRST_SEGMENT
+	call	EK_LOAD_EDIT
 	mov	ax, 1
 	mov	win.column, ax
 	call	ToLine
@@ -596,39 +603,39 @@ ToHome	proc	near
 ToHome	endp
 
 ; command: to the begin of the text
-HomeCursor	proc	far
+MCMD_HOME_CURSOR	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ToHome
 	LEAVEPROC
-HomeCursor	endp
+MCMD_HOME_CURSOR	endp
 
-DoHomeCursor	proc	far
+EK_HOME_CURSOR	proc	far
 	EDITPROC
 	call	ToHome
 	LEAVEPROC
-DoHomeCursor	endp
+EK_HOME_CURSOR	endp
 
 ToEnd	proc	near
-	mov	ax, -1			; CheckPlace makes the last line of it
+	mov	ax, -1			; EK_CHECK_PLACE makes the last line of it
 	call	ToLine
-	call	DoRightOfLine
+	call	EK_RIGHT_OF_LINE
 	ret
 ToEnd	endp
 
 ; command: to the end of the text
-EndCursor	proc	far
+MCMD_END_CURSOR	proc	far
 	EDITPROC
 	call	BeginMove
 	call	ToEnd
 	LEAVEPROC
-EndCursor	endp
+MCMD_END_CURSOR	endp
 
-DoEndCursor	proc	far
+EK_END_CURSOR	proc	far
 	EDITPROC
 	call	ToEnd
 	LEAVEPROC
-DoEndCursor	endp
+EK_END_CURSOR	endp
 
 LineUp	proc	near
 	mov	ax, win.line
@@ -640,19 +647,19 @@ LineUp	proc	near
 	ret
 LineUp	endp
 
-DoCursorUp	proc	far
+EK_CURSOR_UP	proc	far
 	EDITPROC
 	call	LineUp
 	LEAVEPROC
-DoCursorUp	endp
+EK_CURSOR_UP	endp
 
 ; command
-CursorUp	proc	far
+MCMD_CURSOR_UP	proc	far
 	EDITPROC
 	call	BeginMove
 	call	LineUp
 	LEAVEPROC
-CursorUp	endp
+MCMD_CURSOR_UP	endp
 
 LineDown	proc	near
 	mov	ax, win.line
@@ -664,27 +671,27 @@ LineDown	proc	near
 	ret
 LineDown	endp
 
-DoCursorDown	proc	far
+EK_CURSOR_DOWN	proc	far
 	EDITPROC
 	call	LineDown
 	LEAVEPROC
-DoCursorDown	endp
+EK_CURSOR_DOWN	endp
 
 ; command
-CursorDown	proc	far
+MCMD_CURSOR_DOWN	proc	far
 	EDITPROC
 	call	BeginMove
 	call	LineDown
 	LEAVEPROC
-CursorDown	endp
+MCMD_CURSOR_DOWN	endp
 
 ; line AX becomes the first one of the window, if the text has it
 ScrollTo	proc	near
 	cmp	ax, 1
 	adc	ax, 0
 	push	ax
-	call	FindText
-	call	LoadEdit
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
 	pop	ax
 	mov	cx, firstLine
 	add	cx, [bx].textLines
@@ -699,7 +706,7 @@ ScrollTo	proc	near
 ScrollTo	endp
 
 ; command: the text moves down by a line; the cursor stays where it is in the text
-ScrollScreenDown	proc	far
+MCMD_SCROLL_DOWN	proc	far
 	EDITPROC
 	mov	ax, win.topLine
 	test	ax, ax
@@ -708,10 +715,10 @@ ScrollScreenDown	proc	far
 @@go:
 	call	ScrollTo
 	LEAVEPROC
-ScrollScreenDown	endp
+MCMD_SCROLL_DOWN	endp
 
 ; command: the text moves up
-ScrollScreenUp	proc	far
+MCMD_SCROLL_UP	proc	far
 	EDITPROC
 	mov	ax, win.topLine
 	cmp	ax, -1
@@ -720,10 +727,10 @@ ScrollScreenUp	proc	far
 @@go:
 	call	ScrollTo
 	LEAVEPROC
-ScrollScreenUp	endp
+MCMD_SCROLL_UP	endp
 
 ; command: a page back, without the cursor
-PageScreenUp	proc	far
+MCMD_SCROLL_PRIOR_PAGE	proc	far
 	EDITPROC
 	mov	ax, win.topLine
 	sub	ax, win.rows
@@ -733,10 +740,10 @@ PageScreenUp	proc	far
 	inc	ax
 	call	ScrollTo
 	LEAVEPROC
-PageScreenUp	endp
+MCMD_SCROLL_PRIOR_PAGE	endp
 
 ; command: a page forward, without the cursor
-PageScreenDown	proc	far
+MCMD_SCROLL_FORWARD_PAGE	proc	far
 	EDITPROC
 	mov	ax, win.topLine
 	dec	ax
@@ -747,14 +754,14 @@ PageScreenDown	proc	far
 @@go:
 	call	ScrollTo
 	LEAVEPROC
-PageScreenDown	endp
+MCMD_SCROLL_FORWARD_PAGE	endp
 
 ; command: a page back, less one line
-PageUp	proc	far
+MCMD_PAGE_UP	proc	far
 	EDITPROC
 	call	BeginMove
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	mov	bx, win.rows
 	dec	bx
 	mov	ax, win.topLine
@@ -774,14 +781,14 @@ PageUp	proc	far
 @@go:
 	call	ScrollTo
 	LEAVEPROC
-PageUp	endp
+MCMD_PAGE_UP	endp
 
 ; command: a page forward, less one line
-PageDown	proc	far
+MCMD_PAGE_DOWN	proc	far
 	EDITPROC
 	call	BeginMove
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	mov	bx, win.rows
 	dec	bx
 	mov	ax, win.topLine
@@ -792,8 +799,8 @@ PageDown	proc	far
 	mov	win.line, ax
 @@check:
 	push	ax
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	pop	ax
 	cmp	ax, win.line
 	jbe	@@go
@@ -801,10 +808,10 @@ PageDown	proc	far
 @@go:
 	call	ScrollTo
 	LEAVEPROC
-PageDown	endp
+MCMD_PAGE_DOWN	endp
 
 ; command: when the window has moved away from the cursor, the cursor follows
-FixCursorPos	proc	far
+MCMD_FIX_CURSOR_POS	proc	far
 	EDITPROC
 	call	BeginMove
 	mov	ax, win.column
@@ -819,8 +826,8 @@ FixCursorPos	proc	far
 @@setColumn:
 	sub	win.column, ax
 @@lines:
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	ax, win.line
 	sub	ax, win.topLine
 	jb	@@setLine
@@ -830,38 +837,38 @@ FixCursorPos	proc	far
 @@setLine:
 	je	@@leave
 	push	ax
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	pop	ax
 	sub	win.line, ax
 	sub	paintLine, ax
 @@leave:
 	LEAVEPROC
-FixCursorPos	endp
+MCMD_FIX_CURSOR_POS	endp
 
 ; The cursor leaves its line. If the text was changed the line is tidied up: tabs instead of the blanks at its
 ; begin (OPTIMAL_FILL), and none at its end
-LeaveLine	proc	far
+EK_CLEAN_LINE_UP	proc	far
 	EDITPROC
 	test	status, MODIFIED
 	je	@@leave
-	call	FillWithTabs
-	call	TrimLine
-	call	LoadEdit
+	call	EK_OPTIMAL_FILL
+	call	EK_TRIM_END_OF_LINE
+	call	EK_LOAD_EDIT
 	test	win.redraw, DRAW_ANY	; what was to paint is not one line any more
 	je	@@leave
 	and	win.redraw, not DRAW_ANY
 	or	win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
-LeaveLine	endp
+EK_CLEAN_LINE_UP	endp
 
 ; command: result = the number of the character at the cursor in its line, from 1
-CursorOffset	proc	far
+MCMD_GET_CURSOR	proc	far
 	EDITPROC
-	call	CheckPlace
-	call	FindCursor
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_EDIT
 	mov	ax, bx
 	sub	ax, di
 	sub	ax, LINE_HEAD-1
@@ -870,26 +877,26 @@ CursorOffset	proc	far
 @@set:
 	mov	result, ax
 	LEAVEPROC
-CursorOffset	endp
+MCMD_GET_CURSOR	endp
 
 ; command: argument = the line and the column
-GotoPosition	proc	far
+MCMD_GO_TO_POSITION	proc	far
 	EDITPROC
 	call	BeginMove
 	mov	ax, argument
 	cmp	ax, win.line
 	je	@@column
 	push	ax
-	call	LeaveLine
-	call	LoadEdit
+	call	EK_CLEAN_LINE_UP
+	call	EK_LOAD_EDIT
 	pop	ax
 	mov	win.line, ax
 @@column:
 	mov	ax, argument+2
 	mov	win.column, ax
-	call	CheckPlace
+	call	EK_CHECK_PLACE
 	LEAVEPROC
-GotoPosition	endp
+MCMD_GO_TO_POSITION	endp
 
 EDIT2_TEXT	ends
 	end

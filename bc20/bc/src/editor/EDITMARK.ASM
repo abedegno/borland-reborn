@@ -16,8 +16,8 @@ _BSS	segment	word public 'BSS'
 	extrn	editorWindow:dword
 _BSS	ends
 
-	extrn	EditError:far, FindLine:far, HANDLEADDRESS:far, IsBlank:far, LoadEdit:far
-	extrn	LoadText:far
+	extrn	EK_CHECK_WHITESPACE:far, EK_ERROR:far, EK_FIND_A_LINE:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far
 
 adjust		equ	word ptr [bp+6]	; the procedure
 thisWindow	equ	word ptr [bp-2]
@@ -28,8 +28,8 @@ firstColumn	equ	word ptr [bp-0ch]	; column of the first character of the line
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
-	public	MarksCutLine, MarksDeleteChar, MarksDeleteLine, MarksInsertChar, MarksJoinLines
-	public	MarksSplitLine
+	public	EK_UPDATE_DELETE_LINE, EK_UPDATE_FOR_CUT_LINE, EK_UPDATE_FOR_DELETE_CHAR
+	public	EK_UPDATE_FOR_INSERT_CHAR, EK_UPDATE_FOR_SPLIT_LINE, EK_UPDATE_LINES_JOIN
 
 AdjustMarks	proc	far
 	push	bp
@@ -44,12 +44,12 @@ AdjustMarks	proc	far
 	lea	bx, [di].lineZero
 @@nextBlank:
 	inc	bx
-	call	IsBlank			; zero flag: a blank
+	call	EK_CHECK_WHITESPACE	; zero flag: a blank
 	je	@@nextBlank
 	sub	bx, di
 	sub	bx, 3
 	mov	firstColumn, bx
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	editSegment, ds
 	mov	bx, si
 	sub	bx, di
@@ -115,20 +115,22 @@ AdjustMarks	proc	far
 	push	dx
 	push	ss
 	pop	ds
-	mov	ax, word ptr ds:editData
+	assume	ds:DGROUP
+	mov	ax, word ptr editData
 	mov	editOffset, ax
-	mov	ax, word ptr ds:editData+2
+	mov	ax, word ptr editData+2
 	mov	editHandle, ax
-	mov	ax, word ptr ds:editorWindow
+	mov	ax, word ptr editorWindow
 	mov	thisWindow, ax
-	mov	ax, word ptr ds:editorWindow+2
+	mov	ax, word ptr editorWindow+2
 	push	ax
 	call	HANDLEADDRESS
 	cmp	dx, SWAPPED_OUT
 	ja	@@loaded
-	jmp	EditError
+	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
+	assume	ds:EDITDATA
 	sub	si, si
 	pop	dx
 	pop	bx
@@ -160,8 +162,8 @@ AdjustMarks	proc	far
 	sub	ax, bx
 	push	ax
 	mov	ax, win.line
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	mov	di, bx
 	pop	si
 	add	si, bx
@@ -238,7 +240,7 @@ RunLineUp	proc	near
 RunLineUp	endp
 
 ; the line of the cursor was split at column BX
-MarksSplitLine	proc	far
+EK_UPDATE_FOR_SPLIT_LINE	proc	far
 	EDITPROC
 	call	RunLineDown
 	push	ax
@@ -246,7 +248,7 @@ MarksSplitLine	proc	far
 	xchg	ax, [bp-2]		; puts the argument on the stack without a register
 	call	AdjustMarks
 	LEAVEPROC
-MarksSplitLine	endp
+EK_UPDATE_FOR_SPLIT_LINE	endp
 
 ; the line gets the next one behind the column
 JoinAt	proc	near
@@ -286,7 +288,7 @@ JoinAt	proc	near
 JoinAt	endp
 
 ; the line of the cursor was joined with the next one at column BX
-MarksJoinLines	proc	far
+EK_UPDATE_LINES_JOIN	proc	far
 	EDITPROC
 	call	RunLineUp
 	push	ax
@@ -294,7 +296,7 @@ MarksJoinLines	proc	far
 	xchg	ax, [bp-2]
 	call	AdjustMarks
 	LEAVEPROC
-MarksJoinLines	endp
+EK_UPDATE_LINES_JOIN	endp
 
 ; a character comes in at the column
 InsertAt	proc	near
@@ -316,14 +318,14 @@ InsertAt	proc	near
 InsertAt	endp
 
 ; a character was inserted at column BX
-MarksInsertChar	proc	far
+EK_UPDATE_FOR_INSERT_CHAR	proc	far
 	EDITPROC
 	push	ax
 	mov	ax, offset InsertAt
 	xchg	ax, [bp-2]
 	call	AdjustMarks
 	LEAVEPROC
-MarksInsertChar	endp
+EK_UPDATE_FOR_INSERT_CHAR	endp
 
 ; the character at the column goes
 DeleteAt	proc	near
@@ -342,14 +344,14 @@ DeleteAt	proc	near
 DeleteAt	endp
 
 ; a character was deleted at column BX
-MarksDeleteChar	proc	far
+EK_UPDATE_FOR_DELETE_CHAR	proc	far
 	EDITPROC
 	push	ax
 	mov	ax, offset DeleteAt
 	xchg	ax, [bp-2]
 	call	AdjustMarks
 	LEAVEPROC
-MarksDeleteChar	endp
+EK_UPDATE_FOR_DELETE_CHAR	endp
 
 ; the whole line goes
 RemoveLineAt	proc	near
@@ -383,7 +385,7 @@ RemoveLineAt	proc	near
 RemoveLineAt	endp
 
 ; the line of the cursor was deleted
-MarksDeleteLine	proc	far
+EK_UPDATE_DELETE_LINE	proc	far
 	EDITPROC
 	push	ax
 	call	RunLineUp
@@ -391,7 +393,7 @@ MarksDeleteLine	proc	far
 	xchg	ax, [bp-2]
 	call	AdjustMarks
 	LEAVEPROC
-MarksDeleteLine	endp
+EK_UPDATE_DELETE_LINE	endp
 
 ; the line loses what is behind the column
 CutAt	proc	near
@@ -411,14 +413,14 @@ CutAt	proc	near
 CutAt	endp
 
 ; the line of the cursor was cut off at column BX
-MarksCutLine	proc	far
+EK_UPDATE_FOR_CUT_LINE	proc	far
 	EDITPROC
 	push	ax
 	mov	ax, offset CutAt
 	xchg	ax, [bp-2]
 	call	AdjustMarks
 	LEAVEPROC
-MarksCutLine	endp
+EK_UPDATE_FOR_CUT_LINE	endp
 
 EDIT1_TEXT	ends
 	end

@@ -15,6 +15,9 @@ from ideimage import *
 from fixups import fixups, target_name
 from iced_x86 import Decoder, Formatter, FormatterSyntax
 
+# the source is one file and has not yet the names of its modules: the order of its stub is shown and does not count
+ORDER_OPEN = ['TLINK']
+
 
 def notes(path, includes=()):
     whole = open(path, encoding='latin1').read(); t = whole[:4000]
@@ -29,6 +32,14 @@ def notes(path, includes=()):
     return place, m.group(1) if m else '', absolute
 
 
+def slot(name):
+    """where TASM's hash table has a name, spelled as with /ml, when no other name was there first (then 11 further)"""
+    h = 0
+    for c in name.encode('latin1'):
+        h = ((h << 5 | h >> 11) & 0xFFFF) ^ c
+    return h & 8191
+
+
 def listing(code, ip, names=False):
     F, out, p = Formatter(FormatterSyntax.MASM), [], 0
     while p < len(code):
@@ -37,7 +48,7 @@ def listing(code, ip, names=False):
     return out
 
 
-def compare(o, place, im, show=12, absolute=()):
+def compare(o, place, im, show=12, absolute=(), order=1):
     """O: the object as fixups() reads it; PLACE: {segment: (name of BC.EXE's segment, offset)}. Returns (differences, {name: address}, messages)"""
     P = im.program; say = []; bad = 0; new = {}
     find = lambda n: im.dgroup if n == 'DS' else im.segs[im.index(n)]
@@ -86,6 +97,9 @@ def compare(o, place, im, show=12, absolute=()):
                 say.append('%s is not at %04X' % (name, where)); bad += 1
             b[at - 1:at + 4] = code; continue
         m, i = f['target']; name = target_name(o, f['target']); far = f['loc'] in (2, 3)
+        its = o['groups'][i][0] == 'DGROUP' if m == 1 else m == 2 and tables.get(name, '')[:3] == 'DS:'
+        if its and f['loc'] in (1, 5) and f['rel'] and f['frame'][0] == 0 and o['segs'][f['frame'][1]][0] in absolute:
+            say.append('%04X: %s counts from %s, not from DGROUP: TLINK gives an error or a wrong offset (see ASSUME DS)' % (base + at, name, o['segs'][f['frame'][1]][0])); bad += 1
         if m == 0:
             t = spots.get(i)
             if t is None and o['segs'][i][0] in absolute and not far:   # "segment at 40h": its offsets are plain numbers
@@ -162,7 +176,8 @@ def compare(o, place, im, show=12, absolute=()):
     for n, a in sorted(pubs.items()):
         if n in tables and tables[n] != a:
             say.append('the tables have %s at %s, this file at %s' % (n, tables[n], a)); bad += 1
-    # an overlay's stub has an entry for each name that is public, in ascending order of the linker's key within a module: only the set is checked here
+    # an overlay's stub has an entry for each name that is public. TASM writes the publics in the ascending order of its hash table (slot()
+    # in tools/ideasm.py), and TLINK makes the entries of a module from the last to the first
     for i in data:
         s, base = spots[i]
         if s.flags & 2:
@@ -171,6 +186,16 @@ def compare(o, place, im, show=12, absolute=()):
                 say.append('entries of the stub without a public name: %d (%s); public names without an entry: %d (%s)' % (
                     len(entries - mine), ' '.join('%04X' % x for x in sorted(entries - mine)[:8]), len(mine - entries), ' '.join('%04X' % x for x in sorted(mine - entries)[:8])))
                 if '-stubs' not in sys.argv: bad += 1
+            elif s.stubs:
+                entry = [(k, s.stubs[k]) for k in sorted(s.stubs)]; at = [n for n, (k, b) in enumerate(entry) if b in mine]
+                theirs = entry[at[0]:at[-1] + 1]; made = [(n, base + q) for n, (j, q) in o['pubs'].items() if j == i][::-1]
+                wrong = [(k, b, n) for (k, b), (n, c) in zip(theirs, made) if b != c]
+                if len(theirs) != len(made):
+                    say.append('the stub has entries of other modules between those of this one'); bad += 1
+                elif wrong:
+                    say.append('the ORDER of the stub differs in %d of %d entries, the first is %04X: it is for %04X, but %s is there now (slot %d)' % (len(wrong), len(made), *wrong[0], slot(wrong[0][2]))); bad += order
+                else:
+                    say.append('%-8s the %d entries of the stub are in the right order' % ('', len(made)))
     new.update({n: a for n, a in pubs.items() if n not in tables})
     im.checked = sum(len(got) for i, got in data.items() if spots[i][0] is not im.dgroup)
     return bad, new, say
@@ -185,7 +210,7 @@ def check(path, im, update=False):
     ok, said = build(cfg, [os.path.abspath(path)])[stem]
     if not ok:
         print('\n'.join(said)); return False
-    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute)
+    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute, order=stem not in ORDER_OPEN)
     print('\n'.join(say))
     if update and not bad:
         with open(im.program.path('symbols.tsv'), 'a') as f:

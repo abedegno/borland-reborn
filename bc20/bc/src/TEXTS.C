@@ -95,52 +95,52 @@ const char clipboardTitle[] = " Clipboard";
 
 /* the macros that can stand in the command line of a transfer program, after a $ */
 macroName transferMacros[] = {
-	{ "EDNAME", 0 },
-	{ "EXENAME", 1 },
-	{ "PRJNAME", 2 },
-	{ "ERRNAME", 3 },
-	{ "OUTNAME", 4 },
-	{ "NOSWAP", 5 },
-	{ "LINE", 6 },
-	{ "COL", 7 },
-	{ "ERRLINE", 8 },
-	{ "ERRCOL", 9 },
-	{ "TASM", 10 },
-	{ "SAVE", 11 },
-	{ "CONFIG", 12 },
-	{ "DRIVE(", 13 },
-	{ "DIR(", 14 },
-	{ "NAME(", 15 },
-	{ "EXT(", 16 },
-	{ "PROMPT", 17 },
-	{ "MEM(", 18 },
-	{ "CAP", 19 },
-	{ "RC", 20 },
-	{ "INC", 21 },
-	{ "LIB", 22 },
-	{ "DEF", 23 },
-	{ "DEP(", 24 },
-	{ "WRITEMSG(", 25 },
-	{ "IMPLIB", 26 },
-	{ "MSG(", 27 },
-	{ "EDIT", 28 },
-	{ "ALL", 29 },
-	{ "CUR", 30 },
+	{ "EDNAME", M_EDNAME },
+	{ "EXENAME", M_EXENAME },
+	{ "PRJNAME", M_PRJNAME },
+	{ "ERRNAME", M_ERRNAME },
+	{ "OUTNAME", M_OUTNAME },
+	{ "NOSWAP", M_NOSWAP },
+	{ "LINE", M_LINE },
+	{ "COL", M_COL },
+	{ "ERRLINE", M_ERRLINE },
+	{ "ERRCOL", M_ERRCOL },
+	{ "TASM", M_TASM },
+	{ "SAVE", M_SAVE },
+	{ "CONFIG", M_CONFIG },
+	{ "DRIVE(", M_DRIVE },
+	{ "DIR(", M_DIR },
+	{ "NAME(", M_NAME },
+	{ "EXT(", M_EXT },
+	{ "PROMPT", M_PROMPT },
+	{ "MEM(", M_MEM },
+	{ "CAP", M_CAP },
+	{ "RC", M_RC },
+	{ "INC", M_INC },
+	{ "LIB", M_LIB },
+	{ "DEF", M_DEF },
+	{ "DEP(", M_DEP },
+	{ "WRITEMSG(", M_WRITEMSG },
+	{ "IMPLIB", M_IMPLIB },
+	{ "MSG(", M_MSG },
+	{ "EDIT", M_EDIT },
+	{ "ALL", M_ALL },
+	{ "CUR", M_CUR },
 	{ "", -1 }
 };
 
 /* what can stand after $SAVE */
 macroName saveMacros[] = {
-	{ "PROMPT", 17 },
-	{ "ALL", 29 },
-	{ "CUR", 30 },
+	{ "PROMPT", M_PROMPT },
+	{ "ALL", M_ALL },
+	{ "CUR", M_CUR },
 	{ "", -1 }
 };
 
 /* what can stand after $CAP */
 macroName captureMacros[] = {
-	{ "MSG(", 27 },
-	{ "EDIT", 28 },
+	{ "MSG(", M_MSG },
+	{ "EDIT", M_EDIT },
 	{ "", -1 }
 };
 

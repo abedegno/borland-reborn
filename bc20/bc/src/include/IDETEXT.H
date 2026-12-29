@@ -2,6 +2,8 @@
 #ifndef IDETEXT_H
 #define IDETEXT_H
 
+extern char comspecName[];		/* DS:0CC8: "COMSPEC", the variable with the name of COMMAND.COM */
+
 /* endings of file names */
 extern char mapExtension[];		/* DS:0CD0 */
 extern char objectExtension[];		/* DS:0CD5 */

@@ -56,7 +56,7 @@ extern int configVersion;			/* DS:0067 */
 extern char configTitle[];			/* DS:0069 */
 
 extern unsigned breakpointTable;		/* DS:8D72 */
-extern int lastBreakpoint;			/* DS:8D78 */
+extern int breakpointCount;			/* DS:8D78 */
 extern int watchTextsUsed;			/* DS:A588 */
 extern int currentWatch;			/* DS:A58A */
 extern int watchCount;				/* DS:A58C */
@@ -67,14 +67,14 @@ extern unsigned imageSize(void far *image);			/* 0AAB:0015 */
 extern void OVR_NEW_DATA(void far *image, unsigned size);
 extern void refreshStatus(int how);				/* 03FF:02B1: draws the last line when statusText is another one */
 extern void openNotes(int withText);				/* 11F4:0C81 */
-extern int saveFiles(int unasked);				/* 11F4:2B92: 0 when the user stops it */
+extern int saveEditors(int unasked);				/* 11F4:2B92: 0 when the user stops it */
 extern int editorFlags(windowHandle window);			/* 120A:0602 */
 #define TEXT_CHANGED	1
 extern int runFileDialog(char *to, char *pattern, char *extension, void far *dialog);	/* 11EC:1C3F */
 extern int goToDirectory(char *path);				/* 1219:0462 */
 extern void readTransfers(void);				/* 12AB:0300 */
-extern void fillTransferMenu(void);				/* 12AB:0010 */
-extern void dropBreakpoints(void);				/* 1197:0165 */
+extern void updateMenuTitles(void);				/* 12AB:0010 */
+extern void deleteAllBreaks(void);				/* 1197:0165 */
 extern void restoreDebugger(void);				/* 11C2:04E8 */
 extern void closeMenus(int level);				/* 124A:1912 */
 extern void showProjectWindow(void);				/* 125F:031C */
@@ -462,7 +462,7 @@ next:
 				unsigned table = breakpointTable;
 				resizeHandle(table, head.size);
 				readAll(contextFile, handleAddress(table), head.size);
-				lastBreakpoint = (blockSize(table) - 2) / sizeof(struct breakpointRecord) - 1;
+				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpointRecord) - 1;
 				goto next;
 			}
 			default:
@@ -695,7 +695,7 @@ static int near writeSections(struct section *section)
 
 			if (!saveBreakpoints) break;
 			data = handleAddress(breakpointTable);
-			section->size = (lastBreakpoint + 1) * sizeof(struct breakpointRecord) + 2;
+			section->size = (breakpointCount + 1) * sizeof(struct breakpointRecord) + 2;
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
 		}
@@ -878,7 +878,7 @@ static int near openProject(char *name, register int *result)
 			noNameChosen = 1;
 			return DONE;
 		}
-	if (*projectName != 0 && autoSaveDesktop && !saveFiles(0)) {
+	if (*projectName != 0 && autoSaveDesktop && !saveEditors(0)) {
 		*result = STOPPED;
 		return -1;
 	}
@@ -891,7 +891,7 @@ static int near openProject(char *name, register int *result)
 		closeAllPools();
 	}
 	commandRemoveWatches();
-	dropBreakpoints();
+	deleteAllBreaks();
 	fullPath(projectName, path);
 	splitName(projectName);
 	STRING_COPY(pathSuffix, ".SYM");
@@ -915,12 +915,12 @@ static int near openProject(char *name, register int *result)
 				oldProjectCheck = checkOfList(listOfFile(PROJECT_LIST));
 				mustSaveProject = version == OTHER_VERSION;
 				if (mustSaveProject) {
-					findTransfer("R~esource Compiler", 0);
-					findTransfer("~Import Librarian", 0);
+					findATranslator("R~esource Compiler", 0);
+					findATranslator("~Import Librarian", 0);
 				}
 				anyProjectLoaded = 1;
 				readTransfers();
-				fillTransferMenu();
+				updateMenuTitles();
 				return reopenAllKept();
 			}
 		}
@@ -991,7 +991,7 @@ int saveFilesAndDesktop(register int how, int windowsToo)
 {
 	if (autoSaveProject) saveProject();
 	if (how & ASK_FOR_FILES || autoSaveFiles)
-		if (!saveFiles(how & ASK_FOR_FILES ? 0 : 1)) return -1;
+		if (!saveEditors(how & ASK_FOR_FILES ? 0 : 1)) return -1;
 	if (how & SAVE_DESKTOP && autoSaveDesktop) saveDesktopFile(0, windowsToo);
 	if (autoSaveEnvironment && listUnequal(sections, sumOfConfig) && !saveConfig()) {
 		if (showNoticeBox(NK_ERROR | NK_YES_NO, configSaveError, continueAsk, 0L) != ANSWER_YES) return -1;

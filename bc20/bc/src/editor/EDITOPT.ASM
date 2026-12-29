@@ -6,86 +6,88 @@
 	locals
 	include EDIT.INC
 
-	extrn	LoadEdit:far
+	extrn	EK_LOAD_EDIT:far
 
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
-	public	SetAutoIndent, SetAutoOutdent, SetCursorThroughTabMode, SetInsertMode
-	public	SetOptimalFillMode, SetTabbingMode, ToggleAutoIndent, ToggleAutoOutdent
-	public	ToggleCursorThroughTabMode, ToggleInsert, ToggleOptimalFillMode, ToggleTabbingMode
+	public	MCMD_SET_AUTO_INDENT, MCMD_SET_AUTO_OUTDENT, MCMD_SET_CURSOR_THROUGH_TABS
+	public	MCMD_SET_INSERT_MODE, MCMD_SET_OPTIMAL_FILL_MODE, MCMD_SET_TABBING_MODE
+	public	MCMD_TOGGLE_AUTO_INDENT, MCMD_TOGGLE_AUTO_OUTDENT
+	public	MCMD_TOGGLE_CURSOR_THROUGH_TABS, MCMD_TOGGLE_INSERT
+	public	MCMD_TOGGLE_OPTIMAL_FILL_MODE, MCMD_TOGGLE_TABBING_MODE
 
-ToggleInsert	proc	far
+MCMD_TOGGLE_INSERT	proc	far
 	EDITPROC
 	xor	win.options, INSERT_MODE
 	LEAVEPROC
-ToggleInsert	endp
+MCMD_TOGGLE_INSERT	endp
 
 ; What it does is to clear it
-SetInsertMode	proc	far
+MCMD_SET_INSERT_MODE	proc	far
 	EDITPROC
 	and	win.options, not INSERT_MODE
 	LEAVEPROC
-SetInsertMode	endp
+MCMD_SET_INSERT_MODE	endp
 
-ToggleAutoIndent	proc	far
+MCMD_TOGGLE_AUTO_INDENT	proc	far
 	EDITPROC
 	xor	win.options, AUTO_INDENT
 	LEAVEPROC
-ToggleAutoIndent	endp
+MCMD_TOGGLE_AUTO_INDENT	endp
 
-SetAutoIndent	proc	far
+MCMD_SET_AUTO_INDENT	proc	far
 	EDITPROC
 	or	win.options, AUTO_INDENT
 	LEAVEPROC
-SetAutoIndent	endp
+MCMD_SET_AUTO_INDENT	endp
 
-ToggleAutoOutdent	proc	far
+MCMD_TOGGLE_AUTO_OUTDENT	proc	far
 	EDITPROC
 	xor	win.options, AUTO_OUTDENT
 	LEAVEPROC
-ToggleAutoOutdent	endp
+MCMD_TOGGLE_AUTO_OUTDENT	endp
 
-SetAutoOutdent	proc	far
+MCMD_SET_AUTO_OUTDENT	proc	far
 	EDITPROC
 	or	win.options, AUTO_OUTDENT
 	LEAVEPROC
-SetAutoOutdent	endp
+MCMD_SET_AUTO_OUTDENT	endp
 
-ToggleTabbingMode	proc	far
+MCMD_TOGGLE_TABBING_MODE	proc	far
 	EDITPROC
 	xor	win.options, TAB_MODE
 	LEAVEPROC
-ToggleTabbingMode	endp
+MCMD_TOGGLE_TABBING_MODE	endp
 
-SetTabbingMode	proc	far
+MCMD_SET_TABBING_MODE	proc	far
 	EDITPROC
 	or	win.options, TAB_MODE
 	LEAVEPROC
-SetTabbingMode	endp
+MCMD_SET_TABBING_MODE	endp
 
-ToggleOptimalFillMode	proc	far
+MCMD_TOGGLE_OPTIMAL_FILL_MODE	proc	far
 	EDITPROC
 	xor	win.options, OPTIMAL_FILL
 	LEAVEPROC
-ToggleOptimalFillMode	endp
+MCMD_TOGGLE_OPTIMAL_FILL_MODE	endp
 
-SetOptimalFillMode	proc	far
+MCMD_SET_OPTIMAL_FILL_MODE	proc	far
 	EDITPROC
 	or	win.options, OPTIMAL_FILL
 	LEAVEPROC
-SetOptimalFillMode	endp
+MCMD_SET_OPTIMAL_FILL_MODE	endp
 
-ToggleCursorThroughTabMode	proc	far
+MCMD_TOGGLE_CURSOR_THROUGH_TABS	proc	far
 	EDITPROC
 	xor	win.options, CURSOR_IN_TABS
 	LEAVEPROC
-ToggleCursorThroughTabMode	endp
+MCMD_TOGGLE_CURSOR_THROUGH_TABS	endp
 
-SetCursorThroughTabMode	proc	far
+MCMD_SET_CURSOR_THROUGH_TABS	proc	far
 	EDITPROC
 	or	win.options, CURSOR_IN_TABS
 	LEAVEPROC
-SetCursorThroughTabMode	endp
+MCMD_SET_CURSOR_THROUGH_TABS	endp
 
 EDIT2_TEXT	ends
 	end

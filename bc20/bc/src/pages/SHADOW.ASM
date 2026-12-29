@@ -5,10 +5,10 @@
 ; the characters that are on the screen there, but in the shadow's colour.  They are flat copies: what changes under a
 ; shadow while it is shown does not come through.
 ;
-; void castShadow(char colour)	gives the page in use a shadow
-; void showShadow(void)
+; void castAShadow(char colour)	gives the page in use a shadow
+; void showShadows(void)
 ; void hideShadow(void)
-; void closeShadow(void)	the page has no shadow any more
+; void closeBothShadows(void)	the page has no shadow any more
 ; The other functions are for this file.  A shadow can be missing when there was no memory or no room: then its number is
 ; NO_PAGE.
 	include	PAGES.INC
@@ -27,10 +27,10 @@ pageBefore	equ	<word ptr [bp-0a2h]>
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
-	public	showGiven, showShadow, hideShadow, closeOther, closeShadow, halfShadow, castShadow
+	public	showGivenPage, showShadows, hideShadow, closeShadowPage, closeBothShadows, makeHalfShadow, castAShadow
 
-; showGiven(unsigned page, char show): shows or hides a page and comes back to the one in use
-showGiven	proc	far
+; showGivenPage(unsigned page, char show): shows or hides a page and comes back to the one in use
+showGivenPage	proc	far
 	push	bp
 	mov	bp, sp
 	sub	sp, 2
@@ -53,9 +53,9 @@ showGiven	proc	far
 	mov	sp, bp
 	pop	bp
 	ret	4
-showGiven	endp
+showGivenPage	endp
 
-showShadow	proc	far
+showShadows	proc	far
 	push	bp
 	mov	bp, sp
 	LOAD_PAGE	bx
@@ -64,11 +64,11 @@ showShadow	proc	far
 	push	ax
 	push	es:[bx].rightShadow
 	push	ax
-	call	showGiven
-	call	showGiven
+	call	showGivenPage
+	call	showGivenPage
 	pop	bp
 	ret
-showShadow	endp
+showShadows	endp
 
 hideShadow	proc	far
 	push	bp
@@ -79,14 +79,14 @@ hideShadow	proc	far
 	push	ax
 	push	es:[bx].rightShadow
 	push	ax
-	call	showGiven
-	call	showGiven
+	call	showGivenPage
+	call	showGivenPage
 	pop	bp
 	ret
 hideShadow	endp
 
-; closeOther(unsigned page): closes a page and comes back to the one in use
-closeOther	proc	far
+; closeShadowPage(unsigned page): closes a page and comes back to the one in use
+closeShadowPage	proc	far
 	push	bp
 	mov	bp, sp
 	sub	sp, 2
@@ -103,9 +103,9 @@ closeOther	proc	far
 	mov	sp, bp
 	pop	bp
 	ret	2
-closeOther	endp
+closeShadowPage	endp
 
-closeShadow	proc	far
+closeBothShadows	proc	far
 	push	bp
 	mov	bp, sp
 	WHOLE_CELLS
@@ -115,16 +115,16 @@ closeShadow	proc	far
 	and	es:[bx].flags, 0ffh-HAS_SHADOW
 	push	es:[bx].bottomShadow
 	push	es:[bx].rightShadow
-	call	closeOther
-	call	closeOther
+	call	closeShadowPage
+	call	closeShadowPage
 @@leave:
 	pop	bp
 	ret
-closeShadow	endp
+closeBothShadows	endp
 
-; unsigned halfShadow(unsigned leftTop, unsigned rightBottom, char colour): one of the two pages.  The places are
+; unsigned makeHalfShadow(unsigned leftTop, unsigned rightBottom, char colour): one of the two pages.  The places are
 ; those of the screen, from 1.  What lies outside of the screen is cut off
-halfShadow	proc	far
+makeHalfShadow	proc	far
 	push	bp
 	mov	bp, sp
 	sub	sp, 0a2h
@@ -210,9 +210,9 @@ halfShadow	proc	far
 	mov	sp, bp
 	pop	bp
 	ret	6
-halfShadow	endp
+makeHalfShadow	endp
 
-castShadow	proc	far
+castAShadow	proc	far
 	push	bp
 	mov	bp, sp
 	WHOLE_CELLS
@@ -236,7 +236,7 @@ castShadow	proc	far
 	push	cx
 	push	dx
 	push	colour
-	call	halfShadow
+	call	makeHalfShadow
 	LOAD_PAGE	bx
 	mov	es:[bx].bottomShadow, ax
 	pop	dx
@@ -252,17 +252,17 @@ castShadow	proc	far
 	push	cx
 	push	dx
 	push	colour
-	call	halfShadow
+	call	makeHalfShadow
 	LOAD_PAGE	bx
 	mov	es:[bx].rightShadow, ax
 	or	es:[bx].flags, HAS_SHADOW
 	cmp	es:[bx].state, SHOWN
 	jne	@@leave
-	call	showShadow
+	call	showShadows
 @@leave:
 	pop	bp
 	ret	2
-castShadow	endp
+castAShadow	endp
 
 PAGES_TEXT	ends
 	end

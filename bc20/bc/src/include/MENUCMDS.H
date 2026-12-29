@@ -6,19 +6,19 @@
 
 /* the texts of the items that show a file name, and of the transfer programs; an empty text is no item */
 extern char emptyText[];			/* DS:0CAD */
-extern char transferItems[17][41];		/* DS:A08A */
+extern char menuNames[16][41];		/* DS:A08A */
 
 /* ovr136, 1197 */
-extern int commandToggleBreak(void);            /* 0A1F */
-extern int commandBreakpoints(void);            /* 1C83 */
+extern int commandToggleBreakpoint(void);            /* 0A1F */
+extern int commandBreakpointList(void);            /* 1C83 */
 
 /* ovr139, 11A7 */
 extern int commandCloseProject(void);           /* 1961 */
 extern int commandOpenProject(void);            /* 19EC */
 
 /* ovr143, 11B7 */
-extern int commandEvaluate(void);               /* 06D8 */
-extern int commandDebugger(void);               /* 0AFE */
+extern int evaluateCommand(void);               /* 06D8 */
+extern int commandDebugSetup(void);               /* 0AFE */
 
 /* ovr163, 123A */
 extern int commandAbout(void);                  /* 01AD */
@@ -91,7 +91,7 @@ extern int commandRepaint(void);                /* 0BB4 */
 extern int commandClearDesktop(void);           /* 0BCE */
 
 /* ovr182, 12AB */
-extern int commandTransferTo(void);             /* 1F2A */
+extern int commandRunTransfer(void);             /* 1F2A */
 
 /* ovr185, 12BF */
 extern int commandAddWatch(void);               /* 051D */

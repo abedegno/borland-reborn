@@ -4,12 +4,12 @@
 ; /* opts: /mu */
 ; LINES.ASM: lines of a page one after another, quickly.  An editor window paints its text with these calls:
 ;
-; void startLines(char line, char down)		the first line, from 1 (0 is the same), and the direction
+; void startLineDrawing(char line, char down)		the first line, from 1 (0 is the same), and the direction
 ; void drawLine(char far *text, char count)	the next line: count cells; the segment of text is a handle
-; void stopLines(void)
+; void stopLineDrawing(void)
 ;
-; When nothing covers the text of the page, the lines go straight to the screen, and the mouse is hidden from startLines
-; to stopLines.  The lines of the screen are taken to be 80 columns wide.  Otherwise each line goes to writeCells.
+; When nothing covers the text of the page, the lines go straight to the screen, and the mouse is hidden from startLineDrawing
+; to stopLineDrawing.  The lines of the screen are taken to be 80 columns wide.  Otherwise each line goes to writeCells.
 	include	PAGES.INC
 	extrn	writeCells:far, handleAddress:far, copyToScreen:far
 
@@ -34,9 +34,9 @@ textOffset	equ	<word ptr [bp+6]>
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
-	public	startLines, drawLine, stopLines
+	public	startLineDrawing, drawLine, stopLineDrawing
 
-startLines	proc	far
+startLineDrawing	proc	far
 	push	bp
 	mov	bp, sp
 	WHOLE_CELLS
@@ -100,7 +100,7 @@ startLines	proc	far
 @@leave:
 	pop	bp
 	ret	4
-startLines	endp
+startLineDrawing	endp
 
 drawLine	proc	far
 	push	bp
@@ -159,7 +159,7 @@ drawLine	proc	far
 	ret	6
 drawLine	endp
 
-stopLines	proc	far
+stopLineDrawing	proc	far
 	push	bp
 	mov	bp, sp
 	WHOLE_CELLS
@@ -170,7 +170,7 @@ stopLines	proc	far
 @@leave:
 	pop	bp
 	ret
-stopLines	endp
+stopLineDrawing	endp
 
 PAGES_TEXT	ends
 	end

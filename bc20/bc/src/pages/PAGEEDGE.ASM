@@ -26,8 +26,8 @@ HORIZONTAL	equ	4		; in a record of borderTable: the character of the horizontal 
 VERTICAL	equ	5
 
 _DATA	segment	word public 'DATA'
-outwards	dd	growTop, growBottom, growLeftSide, growRight
-inwards		dd	cutTop, reduceBottom, cutLeftSide, reduceRight
+outwards	dd	growTopEdge, growBottomSide, extendLeftEdge, growRightEdge
+inwards		dd	trimTopEdge, reduceBottomEdge, trimLeftEdge, reduceRightEdge
 _DATA	ends
 
 edge	equ	<byte ptr [bp+8]>
@@ -50,8 +50,8 @@ screenColumn	equ	<[bp-180h]>
 
 PAGES_TEXT	segment	byte public 'CODE'
 	assume	cs:PAGES_TEXT, ds:DGROUP
-	public	movePageEdge, growTop, growBottom, growLeftSide, growRight, cutTop, reduceBottom
-	public	cutLeftSide, reduceRight
+	public	movePageEdge, growTopEdge, growBottomSide, extendLeftEdge, growRightEdge, trimTopEdge, reduceBottomEdge
+	public	trimLeftEdge, reduceRightEdge
 
 movePageEdge	proc	far
 	push	bp
@@ -133,7 +133,7 @@ movePageEdge	proc	far
 
 ; the four functions for growing leave by @@leave.  ES:BX = the page, DL and DH are lines or columns of the screen.
 ; Growing up or down: first room in the block, then the lines that come under the page go into the block
-growTop	label	far
+growTopEdge	label	far
 	mov	ax, oldSize
 	shr	ax, 1			; cells of the block, which makes room in front
 	mov	di, moreCells
@@ -148,7 +148,7 @@ growTop	label	far
 	mov	step, -1
 	jmp	short @@newLines
 
-growBottom	label	far
+growBottomSide	label	far
 	mov	al, amount
 	mov	dh, es:[bx].outerBottom
 	mov	dl, dh
@@ -228,7 +228,7 @@ growBottom	label	far
 
 ; growing to the left or right: the lines get longer in the block, the last one first, and take the cells of the new columns
 ; from the screen.  Then the old edge goes over the screen column by column
-growLeftSide	label	far
+extendLeftEdge	label	far
 	mov	al, amount
 	sub	es:[bx].outerLeft, al
 	sub	es:[bx].textLeft, al
@@ -289,7 +289,7 @@ growLeftSide	label	far
 	call	showMouse
 	jmp	@@leave
 
-growRight	label	far
+growRightEdge	label	far
 	mov	al, amount
 	add	es:[bx].outerRight, al
 	add	es:[bx].textRight, al
@@ -363,7 +363,7 @@ growRight	label	far
 	jmp	dword ptr inwards[si]
 
 ; shrinking up or down: the border goes to its new line, and the lines that are free come back from the block
-cutTop	label	far
+trimTopEdge	label	far
 	mov	dh, es:[bx].outerTop
 	mov	dl, dh
 	mov	al, amount
@@ -385,7 +385,7 @@ cutTop	label	far
 	call	moveInBlock
 	jmp	@@cursor
 
-reduceBottom	label	far
+reduceBottomEdge	label	far
 	mov	dh, es:[bx].outerBottom
 	mov	dl, dh
 	mov	al, amount
@@ -404,7 +404,7 @@ reduceBottom	label	far
 
 ; shrinking to the left or right: the edge goes back over the screen, and each column that it leaves comes from the block.
 ; Then the lines get shorter in the block, the first one first
-cutLeftSide	label	far
+trimLeftEdge	label	far
 	call	fromFirstLine
 	push	dx
 	push	es
@@ -457,7 +457,7 @@ cutLeftSide	label	far
 	sub	es:[bx].textLeft, al
 	jmp	short @@cursor
 
-reduceRight	label	far
+reduceRightEdge	label	far
 	call	fromFirstLine
 	push	dx
 	push	es

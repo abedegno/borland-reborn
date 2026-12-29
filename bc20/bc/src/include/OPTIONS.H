@@ -100,6 +100,10 @@ extern unsigned char OPTION_AUTO_FAR_DATA;        /* DS:6716, 293 */
 #define PROLOG_WINDOWS_SMART	0x400
 #define PROLOG_DLL_ALL		0x800
 #define PROLOG_DLL_EXPORTED	0x4000
+/* importLibraryKind: what the import librarian reads */
+#define LIBRARY_FROM_DLL	1
+#define LIBRARY_FROM_DEF	2
+
 /* outputKind: what the linker makes; the prologs that fit are bits of it */
 #define OUTPUT_DOS		0x8000
 #define OUTPUT_OVERLAID		1

@@ -11,12 +11,14 @@ _BSS	segment	word public 'BSS'
 	extrn	SAVINGROOM:word
 _BSS	ends
 
-	extrn	AddText:far, BlockVisible:far, CheckPlace:far, ClearText:far, ClearUndo:far
-	extrn	CurrentText:far, DivideText:far, EditError:far, FindCursorLine:far, FindLine:far
-	extrn	FreeBlock:far, InsertBlank:far, InsertChar:far, KEEPNODEINMEMORY:far, LoadEdit:far
-	extrn	LoadText:far, MarkBufModified:far, MarkBufUnModified:far, MoveLastLine:far
-	extrn	NewBlock:far, NextText:far, NoteBlock:far, NotePut:far, PackTexts:far
-	extrn	READEDITTEXT:far, ShowCursor:far
+	extrn	EK_ADD_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far
+	extrn	EK_CHECK_PLACE:far, EK_CLEAR_UNDO:far, EK_CURRENT_SEGMENT:far
+	extrn	EK_DIVIDE_SEGMENT:far, EK_ERROR:far, EK_FIND_A_LINE:far, EK_FIND_CURSOR_LINE:far
+	extrn	EK_FREE_BLOCK:far, EK_INSERT_BLANK:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_MOVE_LAST_LINE:far, EK_NEW_BLOCK:far, EK_NEXT_SEGMENT:far, EK_NOTE_BLOCK:far
+	extrn	EK_NOTE_PUT:far, EK_PACK_SEGMENTS:far, EK_WRITE_CHAR:far, KEEPNODEINMEMORY:far
+	extrn	MCMD_CLEAR_TEXT:far, MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far
+	extrn	READEDITTEXT:far
 
 SEPARATOR	equ	'x'		; a character that is written and deleted again. While it is there its line
 					; is not empty, and blanks in it are not at the end
@@ -35,18 +37,19 @@ readFailures	equ	word ptr [bp-14h]
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
 ; the other modules of this segment
-	extrn	DeleteBlock:far, DeleteLeft:far, DoEndCursor:far, DoHomeCursor:far
-	extrn	DoMoveToBlockBeg:far, DoMoveToBlockEnd:far, DoRightOfLine:far, HideBlock:far
-	extrn	HighlightBlock:far, MoveBlock:far, SetBlockBeg:far, SetBlockEnd:far
-	public	LoadTextFile, ReadBlock, ReadCharAtTemp
+	extrn	EK_BACKSPACE_DELETE:far, EK_END_CURSOR:far, EK_HOME_CURSOR:far
+	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_RIGHT_OF_LINE:far
+	extrn	MCMD_DELETE_BLOCK:far, MCMD_HIDE_BLOCK:far, MCMD_MOVE_BLOCK:far
+	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far, MCMD_SHOW_BLOCK:far
+	public	MCMD_READ_BLOCK, MCMD_READ_CHAR_AT_TEMP, MCMD_READ_FILE
 
 ; command: result = the character at tempColumn, which goes to the next one. The end of a line gives CR and LF,
 ; the end of the text 0
-ReadCharAtTemp	proc	far
+MCMD_READ_CHAR_AT_TEMP	proc	far
 	EDITPROC
 	mov	ax, win.tempLine
-	call	FindLine
-	call	LoadText
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
 	sub	ax, ax
 	cmp	bx, dx
 	je	@@leave
@@ -71,7 +74,7 @@ ReadCharAtTemp	proc	far
 	mov	ah, 0
 	mov	result, ax
 	LEAVEPROC
-ReadCharAtTemp	endp
+MCMD_READ_CHAR_AT_TEMP	endp
 
 ; the present TEXT ends at DI, and gets the lines that were counted
 EndText	proc	near
@@ -103,14 +106,16 @@ ReadLines	proc	near
 	push	ds
 	push	ss
 	pop	ds
-	cmp	ds:SAVINGROOM, 0
+	assume	ds:DGROUP
+	cmp	SAVINGROOM, 0
 	pop	ds
+	assume	ds:EDITDATA
 	jne	@@room
 	mov	readFailures, NO_ROOM
 	jmp	@@finish
 @@room:
-	call	NewBlock
-	call	LoadEdit
+	call	EK_NEW_BLOCK
+	call	EK_LOAD_EDIT
 	jae	@@allocated
 	jmp	@@finish
 @@allocated:
@@ -123,14 +128,14 @@ ReadLines	proc	near
 	push	ss
 	pop	ds
 	call	KEEPNODEINMEMORY
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	jbe	@@swappedOut
-	call	FindCursorLine
-	call	LoadEdit
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_EDIT
 	jae	@@more
 	jmp	@@done
 @@more:
@@ -143,8 +148,8 @@ ReadLines	proc	near
 @@swappedOut:
 	mov	bx, word ptr readBuffer
 	mov	dx, word ptr readBuffer+2
-	call	FreeBlock
-	jmp	EditError
+	call	EK_FREE_BLOCK
+	jmp	EK_ERROR
 @@read:
 	push	argument
 	push	es
@@ -153,15 +158,15 @@ ReadLines	proc	near
 	push	ss
 	pop	ds
 	call	READEDITTEXT
-	call	LoadEdit
+	call	EK_LOAD_EDIT
 	mov	readLength, ax
 	test	ax, ax
 	je	@@endOfFile
 	jg	@@begin
 	or	readFailures, FILE_ERROR
 @@endOfFile:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@jumpDone
 ; a Ctrl-Z at the end does not belong to the text
 	mov	ax, es:[bx].lineLength
@@ -183,8 +188,8 @@ ReadLines	proc	near
 	mov	readPlace, 0
 	cld
 @@nextText:
-	call	FindCursorLine
-	call	LoadText
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
 	jb	@@jumpDone
 ; DS:SI = the buffer, ES:DI = the text, ES:BX = the present line, CX = what is left in the buffer
 	lea	di, [bx].lineText
@@ -286,11 +291,11 @@ ReadLines	proc	near
 	mov	readPlace, si
 	pop	ds
 	call	EndText
-	call	AddText			; changes DS
+	call	EK_ADD_SEGMENT		; changes DS
 	jb	@@jumpEnd
-	call	MoveLastLine
+	call	EK_MOVE_LAST_LINE
 	jb	@@jumpEnd
-	call	DoRightOfLine
+	call	EK_RIGHT_OF_LINE
 	jmp	@@nextText
 @@jumpEnd:
 	jmp	@@done
@@ -300,12 +305,12 @@ ReadLines	proc	near
 	mov	readPlace, si
 	pop	ds
 	call	EndText
-	call	AddText
+	call	EK_ADD_SEGMENT
 	jb	@@done
-	call	NextText
+	call	EK_NEXT_SEGMENT
 	jb	@@done
-	call	CurrentText
-	call	LoadText
+	call	EK_CURRENT_SEGMENT
+	call	EK_LOAD_SEGMENT
 	jb	@@done
 	mov	bx, size NEAR_LINE
 	lea	di, [bx].lineText
@@ -322,8 +327,8 @@ ReadLines	proc	near
 @@done:
 	mov	bx, word ptr readBuffer
 	mov	dx, word ptr readBuffer+2
-	call	FreeBlock
-	call	LoadEdit
+	call	EK_FREE_BLOCK
+	call	EK_LOAD_EDIT
 @@finish:
 	mov	ax, oldOptions
 	mov	win.options, ax
@@ -336,8 +341,8 @@ ReadLines	endp
 IsSelection	proc	near
 	test	win.options, REPLACE_BLOCK
 	je	@@no
-	call	BlockVisible
-	call	LoadEdit
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
 	je	@@no
 	stc
 	jmp	@@leave
@@ -351,10 +356,10 @@ IsSelection	endp
 HideSelection	proc	near
 	call	IsSelection
 	jae	@@leave
-	call	HideBlock
-	call	SetBlockBeg
-	call	SetBlockEnd
-	call	LoadEdit
+	call	MCMD_HIDE_BLOCK
+	call	MCMD_SET_BLOCK_BEG
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
 @@leave:
 	ret
 HideSelection	endp
@@ -365,8 +370,8 @@ DeleteSelection	proc	near
 	jae	@@leave
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
-	call	DeleteBlock
-	call	LoadEdit
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
 	pop	win.options
 	stc
 	jmp	@@leave
@@ -378,18 +383,18 @@ DeleteSelection	endp
 
 ; command: reads the file with the handle in argument, and puts it into the text at the cursor as the block. It
 ; is read behind the end of the text first, and then moved
-ReadBlock	proc	far
+MCMD_READ_BLOCK	proc	far
 	EDITPROC	14h
 	call	DeleteSelection
-	call	CheckPlace
-	call	LoadEdit
+	call	EK_CHECK_PLACE
+	call	EK_LOAD_EDIT
 	mov	byte ptr key, SEPARATOR
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
 	mov	byte ptr key, 13
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	jae	@@ready
 @@jumpLeave:
 	jmp	@@leave
@@ -400,29 +405,29 @@ ReadBlock	proc	far
 	push	win.topLine
 	push	win.column
 	push	win.line
-	call	DoEndCursor
-	call	LoadEdit
+	call	EK_END_CURSOR
+	call	EK_LOAD_EDIT
 	mov	byte ptr key, 13
-	call	InsertChar
-	call	SetBlockBeg
-	call	LoadEdit
+	call	EK_WRITE_CHAR
+	call	MCMD_SET_BLOCK_BEG
+	call	EK_LOAD_EDIT
 	dec	win.blockLine		; the block begins in the line before the one that is read
 	call	ReadLines
 	inc	win.blockLine
-	call	DoEndCursor
-	call	LoadEdit
+	call	EK_END_CURSOR
+	call	EK_LOAD_EDIT
 	mov	byte ptr key, SEPARATOR
-	call	InsertBlank
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
 	mov	byte ptr key, 13
-	call	InsertBlank
-	call	LoadEdit
-	call	SetBlockEnd
-	call	LoadEdit
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
 	test	failures, NO_ROOM or READ_ERROR
 	je	@@good
-	call	DeleteBlock
-	call	LoadEdit
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
 	pop	win.line
 	pop	win.column
 	pop	win.topLine
@@ -431,48 +436,48 @@ ReadBlock	proc	far
 @@good:
 	pop	win.line
 	pop	win.column
-	call	BlockVisible		; nothing was read
+	call	EK_BLOCK_VISIBLE	; nothing was read
 	jne	@@move
-	call	SetBlockBeg
-	call	SetBlockEnd
+	call	MCMD_SET_BLOCK_BEG
+	call	MCMD_SET_BLOCK_END
 	jmp	@@moved
 @@move:
-	call	MoveBlock
+	call	MCMD_MOVE_BLOCK
 ; takes the line at the end away, and the separators around the block
 @@moved:
-	call	DoEndCursor
-	call	DeleteLeft
-	call	DoMoveToBlockBeg
-	call	PackTexts
-	call	DivideText
+	call	EK_END_CURSOR
+	call	EK_BACKSPACE_DELETE
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_PACK_SEGMENTS
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	call	DoMoveToBlockEnd
-	call	DivideText
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
 	pop	win.topLine
-	call	ShowCursor
-	call	LoadEdit
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_LOAD_EDIT
 	pop	win.options
 	push	win.options
 	and	win.options, not REPLACE_BLOCK
-	call	NotePut
-	call	NoteBlock
-	call	DoMoveToBlockEnd
-	call	DeleteLeft
-	call	DeleteLeft
-	call	DoMoveToBlockBeg
-	call	DeleteLeft
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_NOTE_PUT
+	call	EK_NOTE_BLOCK
+	call	EK_MOVE_TO_BLOCK_END
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_BACKSPACE_DELETE
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 	pop	win.options
-	call	HighlightBlock
+	call	MCMD_SHOW_BLOCK
 	call	HideSelection
 @@leave:
 	LEAVEPROC
-ReadBlock	endp
+MCMD_READ_BLOCK	endp
 
 ; command: the file with the handle in argument becomes the text
-LoadTextFile	proc	far
+MCMD_READ_FILE	proc	far
 	EDITPROC	14h
 	push	ds
 	pop	es
@@ -489,32 +494,32 @@ LoadTextFile	proc	far
 	mov	cx, leftColumn-rowLength-4
 	mov	al, 0ffh
 	rep stosb
-	call	ClearText
-	call	LoadEdit
+	call	MCMD_CLEAR_TEXT
+	call	EK_LOAD_EDIT
 	mov	ax, 1
 	mov	win.column, ax
 	mov	win.line, ax
 	mov	byte ptr key, SEPARATOR
-	call	InsertChar
-	call	DeleteLeft
-	call	LoadEdit
+	call	EK_WRITE_CHAR
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
 	call	ReadLines
 	test	failures, NO_ROOM
 	je	@@good
-	jmp	EditError
+	jmp	EK_ERROR
 @@good:
-	call	DoHomeCursor
-	call	MarkBufUnModified
-	call	ClearUndo
-	call	LoadEdit
+	call	EK_HOME_CURSOR
+	call	MCMD_MARK_BUF_UNMODIFIED
+	call	EK_CLEAR_UNDO
+	call	EK_LOAD_EDIT
 	and	status, low (not (MODIFIED or MODIFIED_NOW))
 	pop	win.options
 	cmp	failures, 0
 	je	@@leave
-	call	MarkBufModified		; a part of the file is missing: the text is not what is on the disk
+	call	MCMD_MARK_BUF_MODIFIED	; a part of the file is missing: the text is not what is on the disk
 @@leave:
 	LEAVEPROC
-LoadTextFile	endp
+MCMD_READ_FILE	endp
 
 EDIT2_TEXT	ends
 	end
