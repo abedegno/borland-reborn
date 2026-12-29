@@ -95,7 +95,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | A4 (done) | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
 | B1 (done) | Screens | seg010 1552=, seg012 551=, seg014 394=, seg029 1846=, seg031 1523=, seg035 758~ | 6624 | 86 | A3 B2 C2 B5 B4 |
 | B2 | Main loop, menus, keys, mouse | seg009 1241=, seg015 2302=, seg019 3103=, ovr076 5126=, ovr103 2794~, ovr104 9920=, ovr105 2533 | 27019 | 149 | B5 B1 C1 B3 B4 |
-| B3 | List pane and dialog boxes | seg038 3927~, ovr117 13635= | 17562 | 35 | B5 B1 B2 E1 B4 |
+| B3 (done) | List pane and dialog boxes | seg038 3927~, ovr117 13635= | 17562 | 35 | B5 B1 B2 E1 B4 |
 | B4 (done) | Prompts, messages, help | ovr107 1874~, ovr129 333=, ovr130 244=, ovr156 3394=, ovr159 3191=, ovr165 261, ovr166 443=, ovr168 588=, ovr170 633=, ovr171 222= | 11183 | 93 | B3 B5 A4 B1 B2 |
 | B5 (done) | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
 | C1 (done) | Running the program | seg016 2467, seg039 7265, seg041 2616, seg042 732, seg043 1526 | 14606 | 131 | C2 A4 C3 A3 E1 |
@@ -111,12 +111,12 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | D6 | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
 | D7 | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
 | E1 (done) | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
-| E2 | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
+| E2 (done) | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
 | E3 (done) | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |
 | E4 | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
 | E5 | Pascal expressions | ovr135 6124, ovr136 1715, ovr137 765 | 8604 | 32 | E2 E8 E1 D7 A4 |
 | E6 | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
-| E7 | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
+| E7 (done) | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
 | E8 (done) | Values and types as text | ovr144 6385, ovr145 2689, ovr148 2032, ovr149 2637, ovr150 2805, ovr151 1623 | 18171 | 93 | E1 C2 E3 E2 C3 |
 | F1 | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |
 | F2 (done) | Disassembler | ovr094 6934~, ovr095 711, ovr096 1481~ | 9126 | 40 | D7 C2 C3 E1 |
@@ -143,6 +143,12 @@ largest. Give each of them an agent of its own if a package turns out too long.
 
 ## After the packages
 
+- One definition of the records that several headers have: `fullItemState`, `fullListPane` and the more `DF_` and `DC_` flags of B3.H
+  should replace those of B4.H and B5.H; `listSource.unknown4` is the value of a line, `void * (*)(void far *context, int n)`; a list with
+  flag 80h has a `list **` where an input line has `initial`. `readableName()` in E1.H as UNMANGLE.H has it. The colours that B3.H
+  explains belong into `colourSet` of TD.H. `historyRoom` (2D27h) and `pageWidth` (2D41h) are fields of C5's configuration.
+  `lockedHandle()`'s second argument seems to be `isGlobal`.
+- `ovr144` to `ovr151` share texts and variables: one source with `#pragma codeseg`, it seems, as `DISASM.C` is.
 - DGROUP: the initialised data of every file in link order, the shared texts, and the uninitialised part by the key of the names.
 - The 155 small data segments with messages, and their four tables.
 - The link: the order of the files, which `data` and `bss` in segments.tsv suggest, with resident and overlaid files mixed. Then

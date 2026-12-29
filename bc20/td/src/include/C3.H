@@ -37,7 +37,7 @@ typedef struct { char bytes[32]; } savedMore;
 void far putTableAway(savedTable **to, char *program);
 void far useSavedTable(savedTable *t);
 void far forgetSavedTable(savedTable *t);
-void far ovr089_24FD(char *program);		/* fills selectors[] from the module of that name */
+void far fetchSelectors(char *program);		/* fills selectors[] from the module of that name */
 
 /* ---- without a program (NOPROG.C, ovr090) */
 void far startWithoutProgram(void);
@@ -47,7 +47,7 @@ void far noProgram(void);
 extern void far *programDta;		/* 9D02h: where DOS writes for the program */
 void far ovr162_00F0(void);		/* fetches the program's registers over the link */
 void far ovr162_029F(void);		/* makes the other side do without a program (inferred) */
-void far ovr089_2701(void);		/* empties the symbol table */
+void far setOwnTypes(void);		/* empties the symbol table */
 
 /* the table that target points to, as far as this package uses it: one for a program here, one under TD386, one for a
    program on the other machine */
@@ -75,8 +75,8 @@ extern char hasHardware;		/* 86FAh */
 
 /* ---- dialogs (ovr117): B4.H, with two more */
 #include "B4.H"
-int far ovr117_2FB0(dialog *d, int item, int choice);	/* turns on a choice of a group */
-int far ovr117_314B(dialog *d, int item);		/* which choice is on */
+void far selectRadioButton(dialog *d, int item, int choice);	/* turns on a choice of a group */
+int far whichIsOn(dialog *d, int item);		/* which choice is on */
 
 /* ---- a few options (OPTIONS.C, ovr131) */
 int far languageAnswer(dialog *d, int item, int event);
@@ -89,7 +89,7 @@ char * far screenSwappingName(void);
 void far pascal useSourceDirectories(char *names);
 extern unsigned char integerFormat;	/* 2D44h: how whole numbers are shown: 0 hexadecimal, 1 decimal, 2 both */
 extern char sourcePath[81];		/* 2F40h: the directories, with ; between them */
-void far pascal ovr089_273D(char *name);	/* adds a directory to sourceDirectories and sourcePath */
+void far pascal addSourceDirectory(char *name);	/* adds a directory to sourceDirectories and sourcePath */
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
 void far programChanged(void);		/* WINDOWS.C: every window looks anew at the program */
 
@@ -110,7 +110,7 @@ int far pascal loadCommandLine(char *command);
 int far reloadProgram(void);
 extern char *commandLine;		/* PROGMEM.C, 9CF8h: the program and its arguments, as they were typed */
 extern char *path;			/* PROGMEM.C, 5DA7h: the program's */
-extern char isExe;			/* 9CFAh, from ovr089_234B(): 0 for a .COM program, whose segments begin at its PSP */
+extern char isExe;			/* 9CFAh, from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
 extern char allowPspSwitch;		/* 2D35h: the option -i (inferred) */
 extern char stoppedInDll;		/* 9D06h: the last load answered LOAD_IN_DLL */
 extern char startStage;			/* 9794h */
@@ -118,10 +118,10 @@ extern char startStage;			/* 9794h */
 #define START_ON_THE_WAY 1		/* the program runs to the start of its own source */
 #define START_IN_DLL	2		/* it has stopped in a DLL that has symbols */
 #define START_IN_DLL_ONLY 3		/* or in one that has none */
-int far pascal ovr089_234B(char *name);	/* reads its symbol table: 0, or SYMBOLS_ */
+int far pascal loadTheTable(char *name);	/* reads its symbol table: 0, or SYMBOLS_ */
 #define SYMBOLS_NO_ROOM	2		/* inferred */
 #define SYMBOLS_NO_FILE	3
-void far pascal ovr089_2541(unsigned segment);	/* moves all symbols up to where the program was loaded */
+void far pascal shiftSymbols(unsigned segment);	/* moves all symbols up to where the program was loaded */
 int far pascal exec(char *name, void *block);	/* DOS's function 4B01h: loads and does not run. -1 with errno */
 void interrupt far breakKeyHandler();	/* the program's INT 23h */
 void interrupt far programTerminated();	/* INT 22h: where the program ends */

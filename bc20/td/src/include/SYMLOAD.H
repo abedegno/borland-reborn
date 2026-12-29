@@ -1,0 +1,44 @@
+/* SYMLOAD.H: package E7: reading the symbol table of a program (SYMLOAD.C, ovr089). Include it after TD.H and E1.H.
+   The compiler puts the functions of an overlay, and the variables of a file, in the order of a sum over their names. That is
+   why some of these names are odd */
+
+/* ---- what loadTheTable() gives */
+#define SYMBOLS_LOADED	0
+#define SYMBOLS_BAD	1		/* "Program has invalid symbol table" */
+#define SYMBOLS_NO_ROOM	2
+#define SYMBOLS_NO_FILE	3
+#define SYMBOLS_NEWER	4		/* "Program linked with wrong linker version" */
+#define SYMBOLS_NONE	5
+
+int far pascal loadTheTable(char *program);
+void far pascal readTableQuietly(char *program);	/* nothing calls it, and nothing looks at its flag */
+void far forgetSymbols(void);
+void far setOwnTypes(void);			/* an empty table, but for the types that every program has */
+int far pascal hasSymbolFile(char *program);
+long far positionInfo(int file);		/* where the symbol table begins in an open file, or the file's length */
+
+/* ---- where the program is */
+void far pascal shiftSymbols(unsigned by);	/* add it to all segments, or fill selectors[] for a Windows program */
+void far pascal setLoadSegmentTo(unsigned segment);	/* the program has moved there */
+void far fetchSelectors(char *program);		/* fill selectors[] from the module of that name */
+void far toNumber(address *at, address *to);	/* a selector becomes its segment's number */
+typedef void (far *selectorVisitor)(unsigned selector, int number, int context);
+void far everySelector(selectorVisitor visit, int context);
+
+/* ---- memory */
+void far reserveSymbolMemory(void);		/* as much as option -sm says */
+void far returnMemory(void);
+
+/* ---- sorting */
+int far sortingNames(void);			/* 1 while the task still sorts the names */
+
+void far pascal addSourceDirectory(char *name);
+
+/* ---- functions that do nothing. What they were for is not known, and nothing calls them */
+void far noOp1(void);
+void far nothing(void);
+int far always1(void);
+void far nothingNeeded(void);
+
+extern int loadSegment;			/* 879Ah: while tablesOnDisk, what is to be added to the segments in the file */
+extern int nameLength;			/* 87AEh: of the longest name. E1.H calls it nameLength */

@@ -29,7 +29,7 @@ void far useSavedTable(register savedTable *t)
 	debugInfo = t->info;
 	*(savedMore *)&debugMore = *(savedMore *)t->more;
 	current = t;
-	ovr089_24FD(t->program);
+	fetchSelectors(t->program);
 }
 
 void far forgetSavedTable(register savedTable *t)

@@ -5,6 +5,7 @@
 #include "B1.H"
 #include "E1.H"
 #include "C2.H"
+void far pascal moveSegment(void *code, int steps, segmentMove *move);	/* ovr082; E2.H has the real type of CODE */
 
 #define CANNOT_BREAK_HERE	20		/* errors: "Can't set a breakpoint here" */
 extern message far errors[];			/* seg303 */
@@ -13,9 +14,9 @@ void far pascal changedKind(int kind);		/* WINDOWS.C */
 
 /* the driver for hardware breakpoints (ovr085): each gives back the driver's number, or an error below 0 */
 extern char hasHardware;			/* 86FAh: the driver is there */
-int far pascal ovr085_0137(breakpoint *b);	/* watches the memory of a BC_CHANGED */
-int far pascal ovr085_00A3(breakpoint *b);	/* sets a BC_HARDWARE */
-int far pascal ovr085_01CA(int hardware);	/* clears one */
+int far pascal watchMemoryBreak(breakpoint *b);	/* watches the memory of a BC_CHANGED */
+int far pascal setInHardware(breakpoint *b);	/* sets a BC_HARDWARE */
+int far pascal dropHardwareBreak(int hardware);	/* clears one */
 
 typedef int (far *breakpointTest)(breakpoint *b, void *context);
 
@@ -360,7 +361,7 @@ int far needsStepping(void)
 void far pascal dropHardware(register breakpoint *b)
 {
 	if (isInHardware(b)) {
-		ovr085_01CA(b->u.hardware);
+		dropHardwareBreak(b->u.hardware);
 		b->u.hardware = NO_HARDWARE;
 	}
 }
@@ -370,9 +371,9 @@ void far pascal useHardware(register breakpoint *b)
 	if (hasHardware && b->isGlobal && b->condition != BC_NOT_SET && b->disabled != 1) {
 		dropHardware(b);
 		if (b->condition == BC_CHANGED && b->when.memory.where < BW_REGISTER)
-			b->u.hardware = ovr085_0137(b);
+			b->u.hardware = watchMemoryBreak(b);
 		else if (b->condition == BC_HARDWARE)
-			b->u.hardware = ovr085_00A3(b);
+			b->u.hardware = setInHardware(b);
 	}
 }
 
@@ -444,11 +445,11 @@ int far relocate(register breakpoint *b, register segmentMove *move)
 	if (b->at.segment == move->from)
 		b->at.segment = move->to;
 	if (b->condition == BC_TRUE)
-		ovr082_158F(b->when.test.code, b->when.test.steps, move);
+		moveSegment(b->when.test.code, b->when.test.steps, move);
 	else if (b->condition == BC_CHANGED && b->when.memory.at.segment == move->from)
 		b->when.memory.at.segment = move->to;
 	if (b->actionKind == BA_EXECUTE || b->actionKind == BA_LOG && *b->action.text)
-		ovr082_158F(b->action.code, b->action.steps, move);
+		moveSegment(b->action.code, b->action.steps, move);
 	return 1;
 }
 

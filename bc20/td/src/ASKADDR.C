@@ -3,7 +3,7 @@
 /* ASKADDR.C: addresses and numbers that the user types */
 #include "B4.H"
 
-/* what ovr080_02E3() is to find */
+/* what parseRange() is to find */
 #define A_NUMBER	0
 #define AN_ADDRESS	1
 #define A_RANGE		2		/* an address and, after a comma, a number of bytes; or a variable, whose size it takes */
@@ -25,7 +25,7 @@ static int near pascal evaluate(register char *text, address *to, int kind, int 
 		if (*text) {
 			char *at = text;
 
-			done = ovr080_02E3(&at, to, kind, size);
+			done = parseRange(&at, to, kind, size);
 		}
 		dispose(text);
 	}
@@ -44,7 +44,7 @@ int far pascal nextAddress(register char **text, register address *to, unsigned 
 
 	to->segment = segment;
 	if (*text && **text)
-		done = ovr080_02E3(text, to, A_RANGE, size);
+		done = parseRange(text, to, A_RANGE, size);
 	return done;
 }
 

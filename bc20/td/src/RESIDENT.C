@@ -54,7 +54,7 @@ void far goResident(void)
 			giveScreen();
 			useProgramVectors();
 			restoreEmsMap();
-			ovr085_0222();
+			activateHardwareBreaks();
 			if (debugDriver)
 				*(char far *)MK_FP(debugDriver, 0) = 1;
 			inDebugger = 0;

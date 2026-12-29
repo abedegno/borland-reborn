@@ -73,7 +73,7 @@ segmentRecord far * far pascal segmentHoldingAddress(register address *at)
 	address place;
 
 	if (windowsProgram) {
-		toSymbolSegment(at, &place);
+		toNumber(at, &place);
 		return findFirst(&place, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
 				(comparison)compareWithSegment);
 	}
@@ -87,7 +87,7 @@ static void far findSegment(register address *at)
 	address place;
 	segmentRecord far *s;
 
-	toSymbolSegment(at, &place);
+	toNumber(at, &place);
 	if (!segmentNumber || compareWithSegment(&place, &lastSegment)) {
 		s = segmentHoldingAddress(at);
 		if (s) {
@@ -318,7 +318,7 @@ int far pascal nameAddress(address *at, register char *to, char what)
 	moduleRecord m;
 	register char *p;
 
-	toSymbolSegment(at, &place);
+	toNumber(at, &place);
 	foundSymbol = 0;
 	if (what == NAME_ANY || what == NAME_GLOBAL) {
 		foundSymbol = globalSymbolAtAddress(&place);

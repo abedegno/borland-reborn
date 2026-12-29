@@ -48,7 +48,7 @@ void far pascal useSourceDirectories(register char *names)
 			*p = ' ';
 	p = strtok(names, blankText);
 	do {
-		ovr089_273D(p);
+		addSourceDirectory(p);
 	} while ((p = strtok(0, blankText)) != 0);
 }
 
@@ -114,11 +114,11 @@ int far languageAnswer(register dialog *d, int item, register int event)
 	switch (event) {
 	case DE_PREPARE:
 		d->first = (char)buttonForChosenLanguage() + 1;
-		ovr117_2FB0(d, ITEM_CHOICES, buttonForChosenLanguage());
+		selectRadioButton(d, ITEM_CHOICES, buttonForChosenLanguage());
 		return 1;
 	case DE_DONE:
 		if (item == ITEM_OK) {
-			chosenLanguage = (chosenLanguage = ovr117_314B(d, ITEM_CHOICES)) == 3 ? LANGUAGE_ASM : chosenLanguage;
+			chosenLanguage = (chosenLanguage = whichIsOn(d, ITEM_CHOICES)) == 3 ? LANGUAGE_ASM : chosenLanguage;
 			followLanguage();
 			programChanged();
 		}

@@ -956,7 +956,7 @@ static int near pascal lookUp(int class, char *name, unsigned *result, unsigned 
 					expressionError = ERROR_SILENT;
 				matches->count = 0;
 			} else
-				ovr077_1319();
+				twoSymbolsFit();
 			if (n) {
 				searchMode = SEARCH_NUMBER;
 				disposeList(foundIn);
@@ -968,7 +968,7 @@ static int near pascal lookUp(int class, char *name, unsigned *result, unsigned 
 				found = lookUp(class, (char *)n, &place.offset, mask, bits, noObject);
 			}
 		} else if (listCount(foundIn))
-			ovr077_1319();
+			twoSymbolsFit();
 		disposeList(virtualsSeen);
 		disposeList(foundIn);
 		disposeList(parentsSeen);
@@ -1332,7 +1332,7 @@ int far parentNamed(int type, char *name)
 						break;
 				}
 			} else if ((class & CLASS_NUMBER) == result)
-				ovr077_1319();
+				twoSymbolsFit();
 		}
 		disposeList(l);
 	}

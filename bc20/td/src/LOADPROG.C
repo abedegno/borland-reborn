@@ -126,7 +126,7 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 }
 
 /* load the program of commandLine and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
-   went well; another answer of ovr089_234B() when only the symbols are missing */
+   went well; another answer of loadTheTable() when only the symbols are missing */
 static int near pascal load(int isNew)
 {
 	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
@@ -173,7 +173,7 @@ static int near pascal load(int isNew)
 		if (stricmp(extension + 1, "COM") && stricmp(extension + 1, "EXE"))
 			answer = LOAD_FAILED;
 	}
-	if (!answer && !(isNew && ((answer = ovr089_234B(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
+	if (!answer && !(isNew && ((answer = loadTheTable(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
 		if (isNew && answer)
 			forgetSymbols();
 		symbols = answer;
@@ -226,7 +226,7 @@ int far reloadProgram(void)
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
 	moved = currentPsp - moved;
 	if (moved || windowsProgram && linkOpen)
-		ovr089_2541(moved);
+		shiftSymbols(moved);
 	forgetDlls();
 	if (answer == LOADED)
 		placeOf(&programAt, &currentPlace);
@@ -244,7 +244,7 @@ int far pascal loadCommandLine(register char *command)
 	switch (answer = load(1)) {
 	case 0:
 		if (!stoppedInDll)
-			ovr089_2541(currentPsp + (isExe ? EXE_IMAGE : 0));
+			shiftSymbols(currentPsp + (isExe ? EXE_IMAGE : 0));
 		lookForOverlayNames();
 		if (linkOpen)
 			currentPsp = 0;
@@ -255,6 +255,6 @@ int far pascal loadCommandLine(register char *command)
 	default:
 		answer = answer + FIRST_LOAD_MESSAGE;
 	}
-	ovr089_2701();
+	setOwnTypes();
 	return answer;
 }

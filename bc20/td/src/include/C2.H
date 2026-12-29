@@ -198,5 +198,4 @@ void far clearMessages(void);			/* the log and the breakpoints */
 extern char logsMessages;		/* 74D0h: messages go to the Log window, too */
 
 /* ---- functions of other packages that have no better name yet */
-void far pascal ovr082_158F(void *code, int steps, segmentMove *move);
 #endif

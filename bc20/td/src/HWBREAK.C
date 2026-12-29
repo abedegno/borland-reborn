@@ -1,0 +1,128 @@
+/* target: ovr085 */
+/* opts: -mm -O -d -Y -Z */
+/* HWBREAK.C: breakpoints in hardware. The driver for it is the device TDHDEBUG: a request is written to it, and the
+   answer is read */
+#include <io.h>
+#include <fcntl.h>
+#include "TD.H"
+#include "E1.H"
+#include "C2.H"
+#include "HWBREAK.H"
+
+static char driverName[] = "TDHDEBUG";
+static int driver = -1;			/* the open file */
+static hardwareReply driverStatus;	/* the answer to HC_STATUS */
+
+static int near pascal ask(register hardwareRequest *request, register hardwareReply *reply)
+{
+	if (write(driver, request, sizeof(hardwareRequest)) != -1 && read(driver, reply, sizeof(hardwareReply)) != -1)
+		return reply->status;
+	return HS_NO_HARDWARE;
+}
+
+void far pascal openHardwareDebugger(void far *whenItStops)
+{
+	hardwareRequest request;
+	hardwareReply reply;
+
+	if ((driver = open(driverName, O_RDWR | O_BINARY)) != -1) {
+		request.command = HC_INSTALL;
+		request.u.whenItStops = whenItStops;
+		if (ask(&request, &reply) == HS_OK) {
+			hasHardware = 1;
+			request.command = HC_STATUS;
+			ask(&request, &driverStatus);
+			debugDriver = driverStatus.u.about.flagSegment;
+		}
+	}
+}
+
+int far pascal setInHardware(register breakpoint *b)
+{
+	hardwareRequest request;
+	hardwareReply reply;
+	register int status;
+
+	request.command = HC_SET;
+	request.u.breaks.access = b->when.hardware.access;
+	request.u.breaks.data = b->when.hardware.data;
+	request.u.breaks.address = b->when.hardware.address;
+	request.u.breaks.passCount = 1;
+	request.u.breaks.unknown = 3;
+	request.u.breaks.size = 1;
+	request.u.breaks.mask = -1;
+	if ((request.u.breaks.access == HA_INPUT || request.u.breaks.access == HA_OUTPUT || request.u.breaks.access == HA_PORT)
+		&& request.u.breaks.address.match == HM_ANY)
+		return -HS_NOT_POSSIBLE;
+	if ((status = ask(&request, &reply)) == HS_OK)
+		return reply.u.number;
+	return -status;
+}
+
+int far pascal watchMemoryBreak(register breakpoint *b)
+{
+	hardwareRequest request;
+	hardwareReply reply;
+
+	request.command = HC_SET;
+	request.u.breaks.access = HA_WRITE;
+	request.u.breaks.address.match = HM_INSIDE;
+	request.u.breaks.address.low = ((unsigned long)b->when.memory.at.segment << 4) + b->when.memory.at.offset;
+	request.u.breaks.address.high = (unsigned long)request.u.breaks.address.low + b->when.memory.size - 1;
+	request.u.breaks.passCount = hardwareCounts() ? b->passCount : 1;
+	request.u.breaks.size = 1;
+	request.u.breaks.unknown = 3;
+	request.u.breaks.mask = -1;
+	request.u.breaks.data.match = HM_ANY;
+	if (ask(&request, &reply) == HS_OK)
+		return reply.u.number;
+	return -1;
+}
+
+int far pascal dropHardwareBreak(int number)
+{
+	hardwareRequest request;
+	hardwareReply reply;
+
+	if (hasHardware) {
+		request.command = HC_CLEAR;
+		request.u.number = number;
+		return ask(&request, &reply);
+	}
+	return HS_NO_HARDWARE;
+}
+
+static int near pascal giveCommand(int command)
+{
+	hardwareRequest request;
+	hardwareReply reply;
+
+	if (hasHardware) {
+		request.command = command;
+		return ask(&request, &reply);
+	}
+	return HS_NO_HARDWARE;
+}
+
+int far activateHardwareBreaks(void)
+{
+	return giveCommand(HC_ENABLE);
+}
+
+int far stopHardwareBreaks(void)
+{
+	return giveCommand(HC_DISABLE);
+}
+
+void far closeDriver(void)
+{
+	if (hasHardware) {
+		giveCommand(HC_RESTORE);
+		_close(driver);
+	}
+}
+
+int far hardwareCounts(void)
+{
+	return driverStatus.u.about.canCount;
+}

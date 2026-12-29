@@ -165,7 +165,6 @@ int far pascal typeOfObject(address *at, int scope);
 /* ---- VARIABLE.C (ovr150) */
 void far pascal copyData(void *to, int first, int n);
 int far pascal isNumber(int class);
-#define returnsNearCall	isNumber		/* for isNumberClass of E2.H */
 unsigned far pascal addressSymbols(int module);
 int far unitCount(void);
 symbol far * far pascal findThis(int number, int count);
@@ -190,20 +189,6 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 /* ---- TYPETEXT.C (ovr149) */
 void far pascal typeText(int type, char *to, char *name, int size);
 
-/* the earlier names, for the files of the expressions, which are not finished */
-#define typeClass		lookRecordType
-#define classOfType		getClassKind
-#define columnsOf		paneText
-#define valueText		putValue
-#define appendText		appendIfFits
-#define briefValue		showAllText
-#define fullValue		showShortLine
-#define isPointer		isOrdinaryKindPointer
-#define isPascalFunction	isPascalType
-#define dataPointerKind		modelDataKind
-#define pointsTo		findTarget
-#define pointerSegmentOf	pointerSegmentOfType
-#define hasInfoBit7		checkTopBit
 
 /* ---- VALTEXT.C (ovr144) */
 extern char quotes[];			/* 5345h: of a string: the second for Pascal */
@@ -321,7 +306,7 @@ int far pascal pickFromList(heading far *title, char * (far *text)(int n), void 
 	int (far *count)(void), int (far *key)(void *l, int key), void (far *unknown2)(void), char unknown3);	/* ovr166 */
 #endif
 void far pascal copyDataOut(void *to, address *from, int inDebugger, int size);	/* PARSER.C: reads a value that is anywhere */
-int far ovr077_1319(void);						/* error 74 */
+int far twoSymbolsFit(void);						/* error 74 */
 int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);	/* EXPRTEXT.C */
 int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bits);	/* MEMBNODE.C */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits);

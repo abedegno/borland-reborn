@@ -72,7 +72,7 @@ int far pascal compareSymbol(char *name, symbol far *s)
 	return order;
 }
 
-/* a new string: _ and NAME. No longer than longestName, as NAME may have been cut there */
+/* a new string: _ and NAME. No longer than nameLength, as NAME may have been cut there */
 char * far pascal prependUnderscoreName(char *name)
 {
 	register char *with;
@@ -82,8 +82,8 @@ char * far pascal prependUnderscoreName(char *name)
 	if ((with = newZeroed(length + 2)) != 0) {
 		*with = '_';
 		strcpy(with + 1, name);
-		if (length == longestName)
-			with[longestName] = 0;
+		if (length == nameLength)
+			with[nameLength] = 0;
 	}
 	return with;
 }
@@ -98,8 +98,8 @@ char * far pascal appendUnderbar(char *name)
 	if ((with = newZeroed(length + 2)) != 0) {
 		strcpy(with, name);
 		with[strlen(with)] = '_';
-		if (length == longestName)
-			with[longestName] = 0;
+		if (length == nameLength)
+			with[nameLength] = 0;
 	}
 	return with;
 }

@@ -1,0 +1,2001 @@
+/* target: ovr117 */
+/* opts: -mm -O -d -Y -Z */
+/* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened
+   below them. The names of the uninitialised variables and of the functions with stubs are chosen to fit their order */
+#include "B3.H"
+
+int far pascal altCharacter(int key);		/* KEYS.C (seg015, B2.H): the letter pressed together with Alt, or 0 */
+
+/* characters */
+#define TO_LEFT		0x11			/* there is more text on that side */
+#define TO_RIGHT	0x10
+#define ARROW_DOWN	0x19
+#define LEFT_HALF	0xDD
+#define RIGHT_HALF	0xDE
+#define MARK_LEFT	0xAF			/* around the current item, on a screen without colours */
+#define MARK_RIGHT	0xAE
+#define SMALL_LEFT	0x1A			/* around a line that is selected but not current, there */
+#define SMALL_RIGHT	0x1B
+#define DOT		7
+#define PRESSED		'\xDB'
+
+/* keys of an input line */
+#define K_CTRL_A	1
+#define K_CTRL_F	6
+#define K_CTRL_G	7
+#define K_CTRL_L	12
+#define K_CTRL_N	14
+#define K_CTRL_Y	0x19
+#define K_INS		0x152
+#define K_DEL		0x153
+#define K_CTRL_LEFT	0x173
+#define K_CTRL_RIGHT	0x174
+#define K_SPACE		0x3920
+
+#define NAMES_TITLE	7			/* listTitles[]: of the names that could complete what is typed */
+#define BLANK_PLACE	(-1)			/* in an item's place: below or beside the last one */
+
+/* an attribute of the window's colours by its place in the set, where the place depends on something */
+#define COLOUR(w, n)	(((unsigned char *)(w)->colours)[n])
+#define C_INPUT_BACK	10
+#define C_LIST_BACK	11
+
+/* how an item is drawn */
+#define DS_PLAIN	0
+#define DS_CURRENT	1
+#define DS_PRESSED	2			/* by the mouse */
+#define DS_TITLE	4			/* the title of a group again, but not its box */
+
+typedef int (far pascal *listKeys)(window *w, listPane *l, int key);
+
+void far showPane(window *w, int what);
+int far inputKey(window *w, int key);
+int far lineWasClicked(window *w, int row, int line);
+int far scrollListPane(window *w, int what);
+int far dialogToKey(window *w, int key);
+
+static listKeys keyFunctions[] = { listKey, findSortedKey, findKey };
+/* keys that belong to the text and not to its history */
+static int editingKeys[] = { K_LEFT, K_RIGHT, K_HOME, K_END, K_BACKSPACE, K_CTRL_S, K_CTRL_D, K_CTRL_H, 0 };
+static paneType inputPane = { showPane, inputKey, lineWasClicked, scrollListPane, 0, 0 };
+static paneType linesPane = { showPane, dialogToKey, lineWasClicked, scrollListPane, 0, 0 };
+static windowType dialogType = { 0, 1, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
+static char idleTimes[] = { 0, 4, 1 };		/* clock ticks between lines, while the mouse is held on an edge */
+
+static place nextBoxPlace;		/* where a check box without a place of its own goes */
+char dialogDepth;			/* 2: the history of an input line is being drawn */
+static itemState *dialogFocus;		/* the input line or list that is being used */
+static char historyWanted;		/* the user wants to see the history of an input line */
+static char rightReserved;		/* the current pane is 2 columns shorter, for the arrow beside an input line */
+static char textContinues;		/* TC_: there is text out of sight */
+#define TC_LEFT		1
+#define TC_RIGHT	2
+static char windowChanged;		/* it has to be brought to the screen */
+static char letterShown;		/* LS_ */
+#define LS_NO		0
+#define LS_YES		1		/* the letters that select an item have another colour */
+#define LS_REDRAW	2		/* they are to have it: draw all items again */
+static char listFunction;		/* DC_KEYS of the current list */
+static int windowGround;		/* the background that the dialog's colours really have; it changes for lists and lines */
+
+/* what a dialog that is opened on top of another has to put back */
+typedef struct {
+	itemState *dialogFocus;
+	char listFunction;
+	char letterShown;
+	char historyWanted;
+	char windowChanged;
+	int windowGround;
+	char rightReserved;
+} savedState;
+
+static void near pascal clearBox(window *w, rectangle *r, int colour);
+static void near pascal drawItem(dialogItem *i, int state, window *w);
+static int near pascal editKey(window *w, int key);
+
+/* is the current item an input line in which one can type? */
+static int near canType(void)
+{
+	return dialogFocus->isInput && dialogFocus->editable;
+}
+
+/* does the current pane have an arrow that opens the history? */
+static int near pascal hasArrow(register window *w)
+{
+	return insideHeight(w) == 1 && lineCount(dialogFocus->lines) > 1;
+}
+
+/* the pane without the place of the arrow; gives back whether it was so before */
+static int near reserveRight(register window *w)
+{
+	register int was = rightReserved;
+
+	if (dialogFocus->isInput && !rightReserved) {
+		w->inside.right -= 2;
+		rightReserved = 1;
+	}
+	return was;
+}
+
+static void near releaseRight(register window *w, register int was)
+{
+	if (was == 0 && dialogFocus->isInput && rightReserved != 0) {
+		w->inside.right += 2;
+		rightReserved = 0;
+	}
+}
+
+/* draws the current list, or the open history. WHAT is SL_ */
+void far showPane(register window *w, register int what)
+{
+	place at;
+	int background = w->colours->background;
+	int changed = 0;
+	int was;
+	int depth = dialogDepth;
+
+	if (canType()) {
+		w->colours->background = w->colours->inputBackground;
+		if (what == SL_SELECTED)
+			dialogDepth = 2;
+		else if (what == SL_ALL)
+			dialogFocus->lines->typed = strlen(listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line));
+	} else
+		w->colours->background = w->colours->listBackground;
+	was = reserveRight(w);
+	if (listFunction)
+		showLinesAndCursor(w, dialogFocus->lines, what);
+	else
+		showList(w, dialogFocus->lines, what);
+	releaseRight(w, was);
+	if (w->colours->flat) {
+		w->attribute = what == SL_SELECTED ? w->colours->selectedText | w->colours->background2
+			: w->colours->titleText | w->colours->background;
+		if (what != SL_ALL) {
+			at.column = 0;
+			at.row = dialogFocus->lines->line - dialogFocus->lines->top;
+			putCharacter(w, &at, what == SL_SELECTED ? MARK_LEFT : ' ');
+			at.column = insideWidth(w) - 1;
+			putCharacter(w, &at, what == SL_SELECTED ? MARK_RIGHT : ' ');
+		}
+		if (what != SL_SELECTED && dialogFocus->lines->marked != 0) {
+			at.column = 0;
+			at.row = dialogFocus->lines->marked - dialogFocus->lines->top;
+			if (between(at.row, 0, insideHeight(w) - 1)) {
+				putCharacter(w, &at, SMALL_LEFT);
+				at.column = insideWidth(w) - 1;
+				putCharacter(w, &at, SMALL_RIGHT);
+			}
+		}
+		changed = 1;
+	}
+	if (changed != 0 && !windowChanged)
+		showWindow(w);
+	if (!windowChanged && what == SL_SELECTED)
+		scrollListPane(w, 0);
+	w->colours->background = background;
+	dialogDepth = depth;
+}
+
+/* the function that the panes have for a click */
+int far lineWasClicked(window *w, register int row, int line)
+{
+	return dialogFocus->lines->marked = row;
+}
+
+/* the scroll bars of a list, the arrow of an input line, or a click on the ends of a text that is too long for its line.
+   WHAT is as for useBars() */
+int far scrollListPane(register window *w, register int what)
+{
+	rectangle vertical;
+	rectangle horizontal;
+	int background = w->colours->background;
+	int result = 0;
+	int first = 1;
+
+	if (canType())
+		w->colours->background = w->colours->inputBackground;
+	else
+		w->colours->background = w->colours->listBackground;
+	if (dialogFocus->lines == 0)
+		result = 0;
+	else if (what & PM_SIDEWAYS) {
+		what &= 0x7FFF;
+		if (what == BA_PRESSED) {
+			place at;
+
+			WHOLE(at) = WHOLE(lastMouseEvent()->at);
+			barAreas(w, &vertical, &horizontal);
+			for (;;) {
+				if (at.column == horizontal.left) {
+					result = 1;
+					if ((textContinues & TC_LEFT) && dialogFocus->shift != 0) {
+						dialogFocus->shift--;
+						dialogFocus->cursor--;
+						result = 2;
+					}
+				} else if (at.column == horizontal.right) {
+					result = 1;
+					if (textContinues & TC_RIGHT) {
+						int width = widthOf(&horizontal) - 3;
+
+						if (strlen(dialogFocus->text) - width > dialogFocus->shift) {
+							dialogFocus->shift++;
+							dialogFocus->cursor++;
+							result = 2;
+						}
+					}
+				}
+				if (result != 2)
+					break;
+				editKey(w, 0);
+				if (!stillPressed(what, first))
+					break;
+				first = 0;
+				markLine(w, PM_SHOW);
+			}
+		}
+	} else if (canType() && hasArrow(w)) {
+		int several = lineCount(dialogFocus->lines) > 1;
+
+		if (what == BA_DRAW) {
+			place at;
+
+			w->colours->background = windowGround;
+			at.column = insideWidth(w) - 1;
+			at.row = 0;
+			w->attribute = w->colours->arrowText | w->colours->background;
+			putCharacter(w, &at, several ? RIGHT_HALF : ' ');
+			at.column += 2;
+			putCharacter(w, &at, several ? LEFT_HALF : ' ');
+			at.column--;
+			w->attribute = several ? w->colours->selectedText | w->colours->buttonBackground
+				: w->colours->shadow | w->colours->background;
+			putCharacter(w, &at, ARROW_DOWN);
+			toScreen(areaAt(w->image), &w->frame);
+		} else if (several && what == BA_PRESSED)
+			result = historyWanted = 1;
+	} else if (what == BA_DRAW) {
+		int count = lineCount(dialogFocus->lines);
+		int position;
+		place at;
+		int height;
+		int was = rightReserved;
+
+		if (rightReserved != 0) {
+			w->inside.right += 2;
+			rightReserved = 0;
+		}
+		barAreas(w, &vertical, &horizontal);
+		if (was) {
+			w->inside.right -= 2;
+			rightReserved = 1;
+		}
+		height = heightOf(&vertical);
+		if (insideHeight(w) == 1 || count <= height)
+			position = -1;
+		else {
+			height -= 2;
+			if (height > 1) {
+				register int range;
+
+				position = ((range = count - height - 2) != 0 ? (dialogFocus->lines->top - 1) * (height - 1) / range : 0) + 1;
+			} else
+				position = 0;
+		}
+		if (rightReserved != 0)
+			w->inside.right += 2;
+		useBars(w, what, &at, &vertical, &horizontal, position, -1);
+		if (rightReserved != 0)
+			w->inside.right -= 2;
+	} else {
+		int depth = dialogDepth;
+		int function = listFunction;
+
+		if (canType()) {
+			dialogDepth = 2;
+			listFunction = 1;
+		}
+		result = markList(w, dialogFocus->lines, what, listFunction);
+		scrollListPane(w, 0);
+		dialogDepth = depth;
+		listFunction = function;
+	}
+	w->colours->background = background;
+	return result;
+}
+
+/* write TEXT, with another colour for the letter that selects the item */
+static void near pascal putLabel(register window *w, place *where, register dialogItem *i, char *text)
+{
+	place at;
+	char *rest;
+	char letter[2];
+	int attribute;
+	char buffer[64];
+
+	WHOLE(at) = WHOLE(*where);
+	rest = 0;
+	strcpy(buffer, text);
+	if ((i->flags & DF_CENTRED) || i->kind == DI_BUTTON)
+		at.column += (insideWidth(w) - strlen(buffer)) / 2;
+	if (i->key != 0 && !(i->flags & DF_HIDDEN))
+		rest = strchr(buffer, i->key);
+	if (rest == 0)
+		putText(w, &at, text);
+	else {
+		attribute = w->attribute;
+		letter[0] = *rest;
+		letter[1] = 0;
+		*rest = 0;
+		rest++;
+		putText(w, &at, buffer);
+		at.column += strlen(buffer);
+		if (letterShown != 0)
+			w->attribute = w->colours->flat ? w->colours->letterText : (w->attribute & 0xF0) | w->colours->letterText;
+		putText(w, &at, letter);
+		at.column++;
+		w->attribute = attribute;
+		putText(w, &at, rest);
+	}
+}
+
+/* the key function of a list; 0 when KEY is one of the dialog, -1 when the list says that it is like Enter */
+int far dialogToKey(register window *w, register int key)
+{
+	if (key != 0) {
+		int result;
+		int background = w->colours->background;
+		int was;
+
+		if (key & K_MOUSE)
+			key -= 0x101;			/* the frame */
+		if (canType())
+			w->colours->background = w->colours->inputBackground;
+		else
+			w->colours->background = w->colours->listBackground;
+		showPane(w, SL_PLAIN);
+		was = reserveRight(w);
+		result = keyFunctions[listFunction](w, dialogFocus->lines, key);
+		releaseRight(w, was);
+		if (result == 0 && KEYOF(dialogFocus) != 0) {
+			result = KEYOF(dialogFocus)(dialogFocus->lines, key);
+			showPane(w, SL_ALL);
+		}
+		showPane(w, SL_SELECTED);
+		w->colours->background = background;
+		if (result == 0 && altCharacter(key))
+			return 0;
+		if (result == -1)
+			return -1;
+	}
+	return 1;
+}
+
+static int near currentRow(void)
+{
+	return dialogFocus->lines->line - dialogFocus->lines->top;
+}
+
+/* in the columns on both sides of the text, show whether it goes on there */
+static void near pascal showSides(register window *w, char *text, int shift, int row, int width, register int colour)
+{
+	int far *cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (row + w->inside.top - w->frame.top)
+		+ w->inside.left - w->frame.left;
+
+	textContinues = 0;
+	if (shift) {
+		*cell = CELLOF(colour, TO_LEFT);
+		textContinues |= TC_LEFT;
+	}
+	if (strlen(text) > shift + width - 1) {
+		cell += width + 1;
+		*cell = CELLOF(colour, TO_RIGHT);
+		textContinues |= TC_RIGHT;
+	}
+}
+
+static void near pascal clearSides(register window *w, int row, int width, register int colour)
+{
+	int far *cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (row + w->inside.top - w->frame.top)
+		+ w->inside.left - w->frame.left;
+
+	textContinues = 0;
+	*cell = CELLOF(colour, ' ');
+	cell += width;
+	*cell = CELLOF(colour, ' ');
+	cell++;
+	*cell = CELLOF(colour, ' ');
+	showLine(w, row);
+}
+
+/* for pickFromList(): the names that can complete what is typed */
+char * far completionName(register int n, register list *names)
+{
+	if (n == 0)
+		return "---List truncated---";
+	nameText((int)listItem(names, n), scratch);
+	return scratch;
+}
+
+int far listNamesCount(register list *names)
+{
+	return listCount(names);
+}
+
+static int near pascal underscores(register char *name)
+{
+	register char *s;
+
+	for (s = name; *s != 0 && *s == '_'; s++)
+		;
+	return s - name;
+}
+
+/* how many underscores NAME has at its beginning that were not typed */
+static int near pascal extraUnderscores(register char *name, register char *typed)
+{
+	return underscores(name) - underscores(typed);
+}
+
+/* does what KEY says to the text of the current input line, and draws it. With 0 it only draws. Gives back a key for the
+   dialog, or 0 */
+static int near pascal editKey(register window *w, int key)
+{
+	int position;
+	int width;
+	int shift;
+	int length;
+	int column;
+	char *initial;
+	char *cursor;
+	place onScreen;
+	place at;
+	int rest;				/* characters from the cursor on, with the 0 */
+	int colour;
+	register char *text;
+
+	width = insideWidth(w) - 2 - hasArrow(w);
+	shift = dialogFocus->shift;
+	initial = listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line);
+	text = dialogFocus->text;
+	cursor = dialogFocus->cursor;
+	colour = w->colours->selectedText | w->colours->background;
+	WHOLE(at) = 1;
+	if (dialogFocus->untouched != 0) {
+		strcpy(text, initial);
+		cursor = text + (length = strlen(text));
+	}
+	rest = (length = strlen(text)) + 1 - (cursor - text);
+	if (menuPressed())
+		key = K_MENU;
+	switch (key) {
+	case K_DEL:
+	case K_CTRL_G:
+		if (dialogFocus->editable != 0)
+			movmem(cursor + 1, cursor, rest - 1);
+		break;
+	case K_LEFT:
+	case K_CTRL_S:
+		if (cursor > text)
+			cursor--;
+		break;
+	case K_RIGHT:
+	case K_CTRL_D:
+		if (*cursor != 0)
+			cursor++;
+		break;
+	case K_HOME:
+		cursor = text;
+		break;
+	case K_END:
+		cursor += rest - 1;
+		break;
+	case K_CTRL_LEFT:
+	case K_CTRL_A:
+		nameLeft(&cursor, text);
+		break;
+	case K_CTRL_RIGHT:
+	case K_CTRL_F:
+		nameRight(&cursor);
+		break;
+	case K_CTRL_N:
+		if (dialogFocus->editable != 0) {
+			int start = cursor - text;
+			char *typed;
+			int skipped;
+			list *names;
+
+			typed = findName(text, &start);
+			if (nameCase == 1)
+				lowerCase(typed);
+			else if (nameCase == 2)
+				toCapitals(typed);
+			if (typed != 0) {
+				skipped = 0;
+				switch (listCount(names = namesBeginning(typed))) {
+				case 0:
+					break;
+				case 1:
+					nameText((int)listItem(names, 1), scratch);
+					skipped = extraUnderscores(scratch, typed);
+					cursor += changeName(text, cursor - text, strlen(typed), scratch + skipped);
+					break;
+				default: {
+					itemState *state = dialogFocus;
+					int background = w->colours->background;
+					int chosen;
+
+					w->colours->background = windowGround;
+					chosen = pickFromList(&listTitles[NAMES_TITLE], (lineText)completionName, 0L, (lineCounter)listNamesCount, 0L,
+						(void far *)names, 1);
+					dialogFocus = state;
+					w->colours->background = background;
+					if (chosen > 0) {
+						nameText((int)listItem(names, chosen), scratch);
+						skipped = extraUnderscores(scratch, typed);
+						cursor += changeName(text, cursor - text, strlen(typed), scratch + skipped);
+					}
+				}
+				}
+				disposeList(names);
+				dispose(typed);
+			}
+		}
+		break;
+	case K_CTRL_Y:
+		/* bug: from the cursor on, it also erases a text that cannot be edited */
+		if (cursor != text && dialogFocus->editable != 0)
+			cursor = text;
+		*cursor = 0;
+		break;
+	case K_CTRL_L:
+		cursor = text;
+		strcpy(cursor, initial);
+		break;
+	case K_BACKSPACE:
+	case K_CTRL_H:
+		if (cursor > text && dialogFocus->editable != 0) {
+			cursor--;
+			movmem(cursor + 1, cursor, rest);
+			if (shift)
+				shift--;
+		}
+		break;
+	case K_RIGHT_CLICK:
+		return K_ENTER;
+	case K_CLICK: {
+		mouseEvent *e = lastMouseEvent();
+
+		if ((column = paneAt(w, &e->at, 1)) >= 0) {
+			column = (column >> 8) & 0x7F;
+			goto toColumn;		/* match: as if the mouse had been moved there */
+		}
+		break;
+	}
+	default:
+		if (key & K_MOUSE) {
+			mouseEvent *e = lastMouseEvent();
+
+			column = ((key >> 8) & 0x7F) - 1;
+			if ((e->buttons & MB_LEFT) && column >= 0) {
+toColumn:
+				cursor = text + smaller(strlen(text), shift + column);
+				if (currentRow() != (key & 0xFF)) {
+					dialogFocus->lines->typed = column;
+					if (lineCount(dialogFocus->lines) > 1) {
+						showPane(w, SL_ALL);
+						clearSides(w, at.row, width, colour);
+						inputKey(w, key);
+						return 0;
+					}
+				}
+			}
+		} else {
+			char *end;
+
+			if ((end = text + strlen(text)) < cursor) {
+				rest += cursor - end;
+				cursor = end;
+			}
+			if ((key & 0xFF00) != 0x100 && dialogFocus->editable != 0) {
+				key &= 0xFF;
+				if (key >= ' ') {
+					if (dialogFocus->untouched != 0) {
+						cursor = text;
+						*cursor = 0;
+						shift = 0;
+						rest = 1;
+					}
+					if (cursor + rest < text + INPUT_ROOM) {
+						movmem(cursor, cursor + 1, rest);
+						*cursor = key;
+						cursor++;
+					} else
+						shortBeep();
+					break;
+				}
+			}
+			if (altCharacter(key))
+				return key;
+			if (key != 0)
+				errorBeep();
+		}
+		break;
+	case K_INS:
+		break;
+	}
+	length = strlen(text);
+	position = cursor - text;
+	shift = position < shift ? position : shift + width - 1 > position ? shift : position - width + 1;
+	WHOLE(onScreen) = FIRST(&w->inside);
+	onScreen.row += at.row = currentRow();
+	onScreen.column += (dialogFocus->lines->typed = position - shift) + 1;
+	placeCursor(&onScreen);
+	w->attribute = colour;
+	fillLine(w, at.row, ' ');
+	putText(w, &at, text + shift);
+	showSides(w, text, shift, at.row, width, w->colours->symbol | w->colours->background);
+	showWindow(w);
+	dialogFocus->untouched = 0;
+	dialogFocus->cursor = cursor;
+	dialogFocus->shift = shift;
+	return 0;
+}
+
+static int near pascal isEditingKey(register int key)
+{
+	register int *k = editingKeys;
+
+	while (*k)
+		if (*k++ == key)
+			return 1;
+	return 0;
+}
+
+/* the key function of an input line */
+int far inputKey(register window *w, register int key)
+{
+	int result = 1;
+	int background = w->colours->background;
+
+	if (canType())
+		w->colours->background = w->colours->inputBackground;
+	else
+		w->colours->background = w->colours->listBackground;
+	switch (key) {
+	case K_DOWN:
+		if (!historyWanted && hasArrow(w)) {
+			historyWanted = 1;
+			break;
+		}
+	case K_UP:
+	case K_PGUP:
+	case K_PGDN:
+	case K_CTRL_PGUP:
+	case K_CTRL_PGDN:
+	case K_CTRL_C:
+	case K_CTRL_E:
+	case K_CTRL_R:
+	case K_CTRL_X:
+		clearSides(w, currentRow(), insideWidth(w) - 2 - hasArrow(w), w->colours->selectedText | w->colours->background);
+		showPane(w, SL_ALL);
+	}
+	if (key == K_CTRL_L || key == K_CLICK || isEditingKey(key) || altCharacter(key)
+			|| (key & 0xFF00) != 0x100 && (key & 0xFF) >= ' ' && (key & 0xFF) < 0x7F)
+		result = 0;
+	else {
+		int line = dialogFocus->lines->line;
+		int was;
+
+		if (key & K_MOUSE)
+			key -= 0x101;				/* the frame */
+		was = reserveRight(w);
+		result = historyKey(w, dialogFocus->lines, key);
+		releaseRight(w, was);
+		if (!(key & K_MOUSE)) {
+			dialogFocus->lines->typed = strlen(listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line));
+			showPane(w, SL_ALL);
+		} else {
+			if (dialogFocus->lines->line != line) {
+				showPane(w, SL_ALL);
+				dialogFocus->untouched = 1;
+			}
+			result = 0;
+		}
+		if (result != 0)
+			showPane(w, SL_SELECTED);
+	}
+	showCursor();
+	if (result == 0)
+		result = editKey(w, key);
+	else {
+		dialogFocus->lines->shift = 0;
+		dialogFocus->untouched = 1;
+		dialogFocus->shift = 0;
+		result = 0;
+	}
+	w->colours->background = background;
+	return result;
+}
+
+/* the number of the item at a place of the dialog, or NO_ITEM */
+static int near pascal itemAt(dialog *d, place *at)
+{
+	register int n;
+	register dialogItem *i;
+
+	for (n = 0; (i = &d->items[n])->kind != DI_END; n++) {
+		rectangle r;
+
+		r = *(rectangle *)&i->at;
+		if (i->flags & DF_HIDDEN)
+			continue;
+		switch (i->kind) {
+		case DI_CHECK:
+		case DI_RADIO:
+			LAST(&r) = FIRST(&r);
+			r.right += strlen(i->text) + 4;
+			break;
+		case DI_INPUT:
+			if (heightOf((rectangle *)&i->at) == 1 && lineCount(STATEOF(i)->lines) > 1)
+				r.right += 2;
+		case DI_LIST:
+			LAST(&r) += FIRST(&r) + 1;
+			break;
+		case DI_BUTTON:
+			r.right = (i->size.column == 0 ? strlen(i->text) : i->size.column) + 1;
+			r.bottom = 0;
+			LAST(&r) += FIRST(&r);
+			break;
+		default:
+			continue;
+		}
+		if (isInside(&r, at))
+			return n;
+	}
+	return NO_ITEM;
+}
+
+static void near pascal clearBox(register window *w, register rectangle *r, int colour)
+{
+	w->attribute = colour;
+	placePane(w, r);
+	clearInside(w);
+}
+
+/* STATE is DS_. An input line or a list is the current one from then on */
+static void near pascal drawItem(register dialogItem *i, int state, register window *w)
+{
+	int flat = w->colours->flat;
+	int framed;
+	rectangle r;
+	place at;
+	int titleColour;
+	int listColour;
+	int inputColour;
+	int plainColour;
+	int on;
+
+	WHOLE(at) = WHOLE(i->at);
+	on = i->flags & DF_ON;
+	FIRST(&r) = WHOLE(at);
+	plainColour = w->colours->text | w->colours->background;
+	inputColour = w->colours->markedText | w->colours->inputBackground;
+	if (state & DS_CURRENT) {
+		titleColour = w->colours->selectedText | w->colours->background;
+		listColour = w->colours->selectedText | w->colours->listBackground;
+	} else {
+		titleColour = w->colours->titleText | w->colours->background;
+		listColour = w->colours->titleText | w->colours->listBackground;
+	}
+	FIRST(&r) += 0x101;
+	LAST(&r) = FIRST(&r);
+	LAST(&r) += WHOLE(i->size) + 0x101;
+	selectPane(w, -1);
+	hideCursor();
+	if (i->flags & DF_ERASED) {
+		switch (i->kind) {
+		case DI_LINE:
+		case DI_LIST:
+		case DI_INPUT:
+			clearBox(w, &r, plainColour);
+		}
+	} else
+		switch (i->kind) {
+			char buffer[80];
+
+		case DI_RADIO:
+			sprintf(buffer, "%c(%c) ", (state & DS_CURRENT) && flat ? MARK_LEFT : ' ', on ? DOT : ' ');
+			goto drawBox;			/* match: the two cases share all that follows */
+		case DI_CHECK:
+			sprintf(buffer, "%c[%c] ", (state & DS_CURRENT) && flat ? MARK_LEFT : ' ', state & DS_PRESSED ? PRESSED : on ? 'X' : ' ');
+drawBox:
+			w->attribute = listColour;
+			if (at.column == BLANK_PLACE) {
+				WHOLE(at) = WHOLE(i->at) = WHOLE(nextBoxPlace);
+				nextBoxPlace.column += strlen(i->text) + 8;
+			}
+			if (at.row == BLANK_PLACE) {
+				WHOLE(at) = WHOLE(i->at) = WHOLE(nextBoxPlace);
+				nextBoxPlace.row++;
+			}
+			putText(w, &at, buffer);
+			if (state & DS_CURRENT) {
+				place cursor;
+
+				WHOLE(cursor) = WHOLE(at);
+				cursor.column += w->frame.left + 3;
+				cursor.row += w->frame.top + 1;
+				placeCursor(&cursor);
+				showCursor();
+			}
+			at.column += 5;
+			putLabel(w, &at, i, i->text);
+			break;
+		case DI_LINE:
+			if (i->size.column != 0) {
+				LAST(&r) -= 0x202;
+				clearBox(w, &r, plainColour);
+				selectPane(w, -1);
+			}
+			if (i->text != 0) {
+				if (i->flags & DF_CENTRED)
+					at.column += (insideWidth(w) - strlen(i->text)) / 2;
+				w->attribute = plainColour;
+				strcpy(buffer, i->text);
+				shortenText(buffer, insideWidth(w));
+				putText(w, &at, buffer);
+			}
+			break;
+		case DI_BUTTON:
+			r.right = (i->size.column == 0 ? strlen(i->text) : i->size.column) + 1;
+			r.bottom = 0;
+			LAST(&r) += FIRST(&r) + 0x101;
+			clearBox(w, &r, plainColour);
+			LAST(&r) -= 0x101;
+			if (state & DS_PRESSED) {
+				r.left++;
+				r.right++;
+			}
+			clearBox(w, &r, i->flags & DF_HIDDEN ? w->colours->shadow | w->colours->background
+				: state & DS_CURRENT ? w->colours->selectedText | w->colours->buttonBackground
+				: on ? w->colours->defaultText | w->colours->buttonBackground
+				: w->colours->titleText | w->colours->buttonBackground);
+			LAST(&r) -= FIRST(&r);
+			FIRST(&r) = 0;
+			if (flat) {
+				if (!(state & DS_PRESSED)) {
+					putCharacter(w, (place *)&r.left, '[');
+					putCharacter(w, (place *)&r.right, ']');
+				}
+			} else if (!(state & DS_PRESSED)) {
+				int attribute = w->attribute;
+
+				w->attribute = w->colours->titleText | w->colours->background;
+				shadowButton(w, &r);
+				w->attribute = attribute;
+			}
+			putLabel(w, (place *)&r.left, i, i->text);
+			if (flat) {
+				char left;
+				char right;
+
+				if (state & DS_CURRENT) {
+					left = MARK_LEFT;
+					right = MARK_RIGHT;
+				} else if (on) {
+					left = SMALL_LEFT;
+					right = SMALL_RIGHT;
+				} else
+					left = right = ' ';
+				w->attribute = w->colours->text | w->colours->background;
+				r.left--;
+				r.right++;
+				if (state & DS_PRESSED) {
+					r.left--;
+					putCharacter(w, (place *)&r.left, ' ');
+					r.left++;
+				} else {
+					r.right++;
+					putCharacter(w, (place *)&r.right, ' ');
+					r.right--;
+				}
+				putCharacter(w, (place *)&r.left, left);
+				putCharacter(w, (place *)&r.right, right);
+			}
+			break;
+		case DI_LIST:
+		case DI_INPUT:
+			dialogFocus = STATEOF(i);
+			/* match: written as a denial, or the last test compiles to another instruction */
+			framed = !(i->kind == DI_INPUT && !dialogFocus->untouched);
+			if (i->flags & DF_OPEN) {
+				w->attribute = w->colours->selectedText | w->colours->inputBackground;
+				if (framed) {
+					r.left--;
+					r.right++;
+					drawInnerBox(w, &r, WB_DOUBLE, w->attribute);
+					r.left++;
+					r.right--;
+				}
+			} else
+				w->attribute = flat ? plainColour : titleColour;
+			putLabel(w, &at, i, STATEOF(i)->title);
+			w->attribute = i->kind == DI_LIST || (i->flags & DF_FROM_HISTORY) ? listColour : inputColour;
+			WHOLE(nextBoxPlace)++;
+			r.bottom--;
+			r.top++;
+			if (!(i->flags & DF_OPEN)) {
+				int height = heightOf(&r);
+
+				if (framed)
+					drawInnerBox(w, &r, WB_BLANK, w->attribute);
+				if (height > 1 && lineCount(dialogFocus->lines) > height)
+					r.right--;
+			}
+			placePane(w, &r);
+			if (i->kind == DI_INPUT && (i->flags & DF_HIDDEN)) {
+				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->flags & DF_FROM_HISTORY ? C_LIST_BACK : C_INPUT_BACK));
+				putText(w, &origin, "<Not available>");
+				if (hasArrow(w)) {
+					place arrow;
+
+					arrow.column = insideWidth(w) - 1;
+					arrow.row = 0;
+					w->attribute = plainColour;
+					putCharacter(w, &arrow, ' ');
+					arrow.column++;
+					putCharacter(w, &arrow, ARROW_DOWN);
+					arrow.column++;
+					putCharacter(w, &arrow, ' ');
+				}
+				break;
+			}
+			if (state == DS_PLAIN && !(i->flags & DF_NO_LINE))
+				dialogFocus->lines->marked = dialogFocus->lines->line;
+			else
+				dialogFocus->lines->marked = 0;
+			switch (i->kind) {
+			case DI_INPUT:
+				addPane(w, 0, 0, &inputPane);
+				dialogFocus->editable = !(i->flags & DF_FROM_HISTORY);
+				if (!dialogFocus->untouched) {
+					showCursor();
+					break;
+				}
+				clearBox(w, &r, w->attribute);
+				if (insideHeight(w) == 1) {
+					place end;
+
+					w->attribute = plainColour;
+					end.column = insideWidth(w);
+					end.row = 0;
+					putCharacter(w, &end, ' ');
+					end.column++;
+					if (end.column + w->inside.left < w->frame.right)
+						putCharacter(w, &end, ' ');
+				}
+				showPane(w, SL_ALL);
+				if (state == DS_CURRENT) {
+					showPane(w, SL_SELECTED);
+					showCursor();
+					listFunction = 0;
+				}
+				break;
+			case DI_LIST:
+				addPane(w, 0, 0, &linesPane);
+				showPane(w, SL_ALL);
+				if (state != DS_PLAIN) {
+					listFunction = i->of.choice.flags & DC_KEYS;
+					showPane(w, SL_SELECTED);
+				}
+			}
+			break;
+		case DI_TEXT:
+			w->attribute = titleColour;
+			WHOLE(nextBoxPlace) = FIRST(&r);
+			/* bug: the ! takes the flags and not the test, so that no frame is ever drawn */
+			if (state == DS_PLAIN && !i->flags & DF_GROUP)
+				drawInnerBox(w, &r, WB_SINGLE, titleColour);
+			at.column++;
+			if (flat)
+				w->attribute = plainColour;
+			putText(w, &at, i->text);
+			if ((i->flags & DF_GROUP) && state == DS_PLAIN) {
+				FIRST(&r) += 0x101;
+				LAST(&r) -= 0x101;
+				clearBox(w, &r, listColour);
+			}
+		}
+}
+
+static int near pascal beginsGroup(register dialog *d, register int item)
+{
+	return d->items[item].flags & DF_GROUP;
+}
+
+static int near pascal canStop(register dialog *d, register int item)
+{
+	return (d->items[item].flags & (DF_STOP | DF_HIDDEN)) == DF_STOP;
+}
+
+static int near pascal isRadioButton(register dialogItem *i)
+{
+	return i->kind == DI_RADIO;
+}
+
+/* the item is no longer the current one; of a group, no longer the one that is on */
+static void near pascal leaveItem(register dialog *d, int item, window *w)
+{
+	register dialogItem *i;
+
+	i = &d->items[item];
+	if (isRadioButton(i))
+		i->flags &= ~DF_ON;
+	drawItem(i, DS_PLAIN, w);
+}
+
+static void near pascal enterItem(register dialog *d, int item)
+{
+	register dialogItem *i;
+
+	i = &d->items[item];
+	if (isRadioButton(i))
+		i->flags |= DF_ON;
+}
+
+/* for forEach(): takes a text out of the history that is TEXT; 0 when it was there */
+int far removeCopy(char *item, register char *text, register int number)
+{
+	if (strcmp(item, text) == 0) {
+		removeRange(dialogFocus->history, number, 1, 1);
+		return 0;
+	}
+	return 1;
+}
+
+static int near pascal hasLines(register dialogItem *i)
+{
+	return i->kind == DI_INPUT || i->kind == DI_LIST;
+}
+
+/* the first item of the group that ITEM is in; before the first group begins, the last item of the dialog */
+static int near pascal groupStart(register dialog *d, register int item)
+{
+	while (!beginsGroup(d, item))
+		if (--item < 0) {
+			do
+				item++;
+			while (d->items[item].kind != DI_END);
+			item--;
+		}
+	return item;
+}
+
+/* while no key waits */
+void far onNoKey(window *w, register idleState *s)
+{
+	int n;
+	int k;
+
+	if (letterShown == LS_REDRAW) {
+		register dialogItem *i;
+
+		for (i = s->d->items, n = 0; i->kind != DI_END; i++, n++)
+			if (s->item != n && i->kind != DI_TEXT)
+				drawItem(i, DS_PLAIN, w);
+		drawItem(&s->d->items[s->item], DS_CURRENT, w);
+		letterShown = LS_YES;
+		showWindow(w);
+	}
+	if ((n = s->handler(s->d, s->item, DE_IDLE, s->context, 0)) != 0) {
+		register dialogItem *i;
+
+		n--;
+		for (k = 0; (i = &s->d->items[k])->kind != DI_END; k++)
+			if (i->flags & DF_CHANGED) {
+				i->flags &= ~DF_CHANGED;
+				drawItem(i, DS_PLAIN, w);
+				if (s->item == k)
+					drawItem(i, DS_CURRENT, w);
+			}
+		drawItem(&s->d->items[n], s->item == n, w);
+		showWindow(w);
+	}
+}
+
+/* a button is the default one while it is the current item; when none is, the one that was so at the start */
+static void near pascal chooseDefault(dialog *d, int item, window *w)
+{
+	register dialogItem *i = &d->items[item];
+	register int n;
+	int isButton = i->kind == DI_BUTTON;
+
+	for (n = 0; (i = &d->items[n])->kind != DI_END; n++)
+		if (i->kind == DI_BUTTON) {
+			if (isButton && n == item || !isButton && (i->flags & DF_AT_START))
+				i->flags |= DF_ON;
+			else
+				i->flags &= ~DF_ON;
+			drawItem(i, n == item, w);
+		}
+}
+
+static void near showDialogTitle(register window *w, char far *title)
+{
+	farStrcpy(scratch, title);
+	setCurrentTitle(w, scratch);
+	addCloseBox(w);
+}
+
+/* closes the history below an input line, and draws all that it covered */
+static void near pascal closeHistory(register window *w, dialog *d, int item)
+{
+	register dialogItem *i;
+	int n;
+	rectangle r;
+	itemState *state;
+	int background;
+
+	i = &d->items[item];
+	if (i->flags & DF_OPEN) {
+		state = STATEOF(i);
+		background = w->colours->background;
+		i->flags &= ~DF_OPEN;
+		i->size.row = 1;
+		for (n = 0; (i = &d->items[n])->kind != DI_END; n++)
+			i->flags |= DF_CHANGED;
+		selectPane(w, -1);
+		w->colours->background = windowGround;
+		w->attribute = w->colours->text | w->colours->background;
+		clearInside(w);
+		FIRST(&r) = WHOLE(origin);
+		LAST(&r) = LAST(&w->frame) - FIRST(&w->frame);
+		drawInnerBox(w, &r, WB_DOUBLE, w->colours->frame | w->colours->background);
+		showDialogTitle(w, d->title);
+		setInputString(d, item, 0, KEEP_TEXT);
+		w->colours->background = background;
+		state->lines->shift = 0;
+		state->untouched = 1;
+		state->shift = 0;
+	}
+}
+
+static int near pascal keyToInput(window *w, register itemState *state, register int key)
+{
+	dialogFocus = state;
+	return inputKey(w, key);
+}
+
+/* draw the title of ITEM's group anew */
+static void near pascal drawGroupTitle(window *w, register dialog *d, int item)
+{
+	register dialogItem *i;
+	int first;
+
+	if (isRadioButton(&d->items[item]) && (first = groupStart(d, item)) > 0) {
+		i = &d->items[first - 1];
+		if (i->kind == DI_TEXT && (i->flags & DF_GROUP) && i->text != 0)
+			drawItem(i, DS_TITLE, w);
+	}
+}
+
+/* draws the first COUNT items as far as they have changed, and the titles of the groups: that of the group with CURRENT
+   as current. Gives back whether there was one */
+static int near pascal drawChanged(dialog *d, window *w, dialogItem *current, int count)
+{
+	register dialogItem *i;
+	register dialogItem *first;
+	int n;
+	int any = 0;
+
+	for (n = 0; n < count; n++) {
+		i = &d->items[n];
+		if (i->flags & DF_CHANGED) {
+			i->flags &= ~DF_CHANGED;
+			drawItem(i, DS_PLAIN, w);
+			any = 1;
+		}
+		if (i->kind == DI_TEXT && (i->flags & DF_GROUP) && i->text != 0 && !(current->flags & DF_OPEN)) {
+			any = 1;
+			for (first = current; first != 0 && !(first->flags & DF_GROUP); first--)
+				;
+			if (i + 1 == first)
+				drawItem(i, DS_CURRENT, w);
+			else
+				drawItem(i, DS_TITLE, w);
+		}
+	}
+	return any;
+}
+
+/* if the user wants to see the history of input line I, make room for it */
+static void near pascal openHistory(register dialog *d, register dialogItem *i)
+{
+	if (historyWanted != 0 && !(i->flags & DF_OPEN)) {
+		historyWanted = 0;
+		i->flags |= DF_OPEN | DF_CHANGED;
+		i->size.row = smaller(lineCount(dialogFocus->lines), smaller(5, heightOf((rectangle *)d) - 2 - i->at.row));
+	}
+}
+
+static void near pascal saveState(register savedState *s)
+{
+	s->dialogFocus = dialogFocus;
+	s->listFunction = listFunction;
+	s->letterShown = letterShown;
+	s->historyWanted = historyWanted;
+	s->windowChanged = windowChanged;
+	s->windowGround = windowGround;
+	s->rightReserved = rightReserved;
+}
+
+static void near pascal restoreState(register savedState *s)
+{
+	dialogFocus = s->dialogFocus;
+	listFunction = s->listFunction;
+	letterShown = s->letterShown;
+	historyWanted = s->historyWanted;
+	windowChanged = s->windowChanged;
+	windowGround = s->windowGround;
+	rightReserved = s->rightReserved;
+}
+
+/* shows the dialog, and lets the user work with it until a button or HANDLER closes it: 0 when it was Esc */
+int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
+{
+	register dialogItem *i;
+	int result = 1;
+	int repeats = 0;
+	int helpLine;
+	int item;
+	int n;
+	int count;
+	int cursorShown;
+	window *w;
+	window *before;
+	dialogItem *left = 0;			/* the item that was the current one */
+	rectangle r;
+	place cursor;
+	hintTable hints = setHints(0);
+	char depth = dialogDepth;
+	savedState saved;
+
+	d->open = 0;
+	getPlace(&cursor);
+	handler(d, NO_ITEM, DE_PREPARE, context, 0);
+	r = *(rectangle *)&d->at;
+	LAST(&r) += 0x101;
+	for (count = 0; (i = &d->items[count])->kind != DI_END; count++)
+		if (i->flags & DF_AT_START)
+			i->flags |= DF_ON;
+		else
+			i->flags &= ~DF_ON;
+	if (d->atCursor) {
+		FIRST(&r) += WHOLE(cursor) + 0x101;
+		LAST(&r) += WHOLE(cursor) + 0x101;
+	}
+	dialogDepth = 1;
+	if ((w = buildWindow(&r, &dialogType)) == 0) {
+		handler(d, NO_ITEM, DE_CLOSED, context, 0);
+		dialogDepth = depth;
+		setHints(hints);
+		return 0;
+	}
+	if (menusOpen)
+		helpLine = explanation();
+	saveState(&saved);
+	rightReserved = 0;
+	windowGround = w->colours->background;
+	letterShown = LS_REDRAW;
+	before = dialogWindow;
+	dialogWindow = w;
+	cursorShown = cursorIsShown();
+	hideCursor();
+	w->flags |= WF_CLOSEBOX | WF_CENTRED;
+	if (d->title == 0)
+		d->title = noText;
+	showDialogTitle(w, d->title);
+	w->flags |= WF_CLOSED;
+	handler(d, NO_ITEM, DE_OPENED, context, 0);
+	item = d->first;
+	for (n = 0; n < count; n++) {
+		dialogItem *i = &d->items[n];
+
+		switch (i->kind) {
+		case DI_INPUT: {
+			list *history;
+			char *initial = i->of.input.initial;
+			itemState *s;
+
+			s = dialogFocus = newZeroed(sizeof(itemState));
+			if (i->of.input.history == 0) {
+				history = newList(0);
+				s->ownHistory = 1;
+			} else {
+				history = *i->of.input.history == 0 ? (*i->of.input.history = newList(0)) : *i->of.input.history;
+				s->ownHistory = 0;
+			}
+			if (initial == 0)
+				initial = noText;
+			s->added = forEach(s->history = history, (visitor)removeCopy, initial);
+			pushAndDispose(history, copyText(initial), historyRoom + 1);
+			s->lines = newListPane(0L, history, LP_LIST);
+			firstLine(s->lines);
+			s->lines->typed = strlen(listItem(s->lines->from.items.lines, s->lines->line));
+			s->untouched = 1;
+			s->title = i->text;
+			s->text = newZeroed(INPUT_ROOM + 1);
+			s->isInput = 1;
+			i->text = (char *)s;
+			break;
+		}
+		case DI_LIST: {
+			itemState *s;
+
+			s = dialogFocus = newZeroed(sizeof(itemState));
+			if (i->of.choice.flags & DC_LIST)
+				s->lines = newListPane(0L, *LISTOF(i), LP_LIST);
+			else {
+				s->lines = newFunctionPane(i->of.choice.source->text, (lineValue)i->of.choice.source->unknown4,
+					i->of.choice.source->count, i->of.choice.source->context);
+				KEYOF(s) = i->of.choice.source->key;
+			}
+			s->title = i->text;
+			s->isInput = 0;
+			i->text = (char *)s;
+		}
+		}
+		drawItem(i, DS_PLAIN, w);
+	}
+	w->flags &= ~WF_CLOSED;
+	windowChanged = 1;
+	d->open = 1;
+	for (;;) {
+		int key;
+		int previous;
+		char redrawn = 0;
+
+		i = &d->items[item];
+		explain(i->line);
+		helpNumber = i->help;
+		openHistory(d, i);
+		handler(d, item, DE_ENTERED, context, 0);
+		if (drawChanged(d, w, i, count))
+			windowChanged = redrawn = 1;
+		if (redrawn != 0)
+			drawItem(i, DS_CURRENT, w);
+		else if (!hasLines(i) || i != left) {
+			drawItem(i, DS_CURRENT, w);
+			windowChanged = 1;
+		}
+		if (windowChanged != 0) {
+			showWindow(w);
+			windowChanged = 0;
+		}
+		while (!windowChanged) {
+			int edge;
+			mouseEvent *e;
+			char changed;
+			idleState idle;
+			int clicked;
+			int kind;
+			place at;
+			int pressed;
+			int flags;
+			place pressedAt;
+
+			idle.item = item;
+			idle.d = d;
+			idle.context = context;
+			idle.handler = handler;
+			key = waitDialogKey(w, (idler)onNoKey, &idle);
+			if (handler(d, item, DE_KEY, context, key))
+				key = K_ESC;
+			if (historyWanted != 0 || !(key & K_MOUSE) && key != K_CLICK && key != K_RIGHT_CLICK) {
+				repeats = 0;
+				break;
+			}
+			e = lastMouseEvent();
+			if (hasLines(i) && (edge = keyAboveBelow(e, w)) != 0) {
+				key = edge;
+				waitTicks(idleTimes[repeats]);
+				if (repeats < 2)
+					repeats++;
+				break;
+			}
+			changed = e->changed;
+			repeats = 0;
+			if (changed & (ME_LEFT_DOWN | ME_RIGHT_DOWN)) {
+				WHOLE(at) = WHOLE(e->at);
+				WHOLE(at) -= FIRST(&w->frame) + 0x101;
+				clicked = itemAt(d, &at);
+				if ((clicked == NO_ITEM || (kind = d->items[clicked].kind) != DI_BUTTON && kind != DI_CHECK) && clicked == item)
+					break;
+				pressed = 1;
+				flags = i->flags;
+				WHOLE(pressedAt) = WHOLE(at);
+				onNoKey(w, &idle);
+				if (clicked != NO_ITEM) {
+					dialogItem *c = &d->items[clicked];
+
+					closeHistory(w, d, item);
+					i->flags |= DF_CHANGED;
+					if (c->kind == DI_LIST || c->kind == DI_INPUT) {
+						dialogFocus = STATEOF(c);
+						dialogFocus->lines->line = dialogFocus->lines->top + at.row - c->at.row - 1;
+					}
+					drawChanged(d, w, c, count);
+					drawGroupTitle(w, d, item);
+					handler(d, clicked, DE_ENTERED, context, 0);
+					drawChanged(d, w, c, count);
+					drawItem(c, DS_CURRENT | DS_PRESSED, w);
+					showWindow(w);
+				}
+				while ((e = nextMouseEvent()) == 0 || e->buttons != 0) {
+					if (e != 0) {
+						WHOLE(at) = WHOLE(e->at);
+						WHOLE(at) -= FIRST(&w->frame) + 0x101;
+					}
+					if (clicked != NO_ITEM) {
+						if (itemAt(d, &at) == clicked) {
+							if (pressed == 0) {
+								dialogItem *c = &d->items[clicked];
+
+								if (c->kind == DI_LIST || c->kind == DI_INPUT) {
+									/* bug: this is the item that was the current one, and not C */
+									dialogFocus = STATEOF(i);
+									dialogFocus->lines->line = dialogFocus->lines->top + at.row - i->at.row - 1;
+								}
+								drawItem(c, DS_CURRENT | DS_PRESSED, w);
+								showWindow(w);
+								pressed = 1;
+							}
+						} else if (pressed != 0) {
+							drawItem(&d->items[clicked], DS_PLAIN, w);
+							showWindow(w);
+							pressed = 0;
+						}
+					}
+					keyWaits();
+				}
+				if (clicked != NO_ITEM) {
+					WHOLE(at) = WHOLE(e->at);
+					WHOLE(at) -= FIRST(&w->frame) + 0x101;
+					if (itemAt(d, &at) == clicked) {
+						setInputString(d, item, 0, KEEP_TEXT);
+						i = &d->items[clicked];
+						helpNumber = i->help;
+						previous = item;
+						item = clicked;
+						switch (i->kind) {
+						case DI_INPUT:
+							if (hasArrow(w)) {
+								rectangle horizontal;
+								rectangle vertical;
+
+								barAreas(w, &vertical, &horizontal);
+								vertical.bottom -= w->frame.top + 1;
+								vertical.top -= w->frame.top + 1;
+								vertical.right -= w->frame.left - 1;
+								vertical.left -= w->frame.left + 1;
+								if (isInside(&vertical, &pressedAt) && isInside(&vertical, &at)) {
+									windowChanged = historyWanted = 1;
+									dialogFocus->untouched = 1;
+									openHistory(d, i);
+								}
+							}
+							break;
+						case DI_BUTTON:
+							if (!(i->flags & DF_CANCEL) || !(flags & DF_OPEN))
+								goto finish;
+							/* Cancel only closes the history */
+							item = previous;
+							closeHistory(w, d, item);
+							windowChanged = 1;
+							break;
+						case DI_CHECK:
+						case DI_RADIO:
+							if (i->kind == DI_CHECK)
+								i->flags ^= DF_ON;
+							else {
+								int first = groupStart(d, clicked);
+
+								leaveItem(d, first + whichIsOn(d, first), w);
+								enterItem(d, clicked);
+							}
+							handler(d, clicked, DE_CHANGED, context, 0);
+							windowChanged = 1;
+							key = 0;
+						}
+					}
+					drawItem(i, DS_CURRENT, w);
+					if (!windowChanged) {
+						explain(i->line);
+						showWindow(w);
+					}
+				}
+			}
+		}
+		if (!hasLines(i))
+			drawItem(i, DS_PLAIN, w);
+		left = i;
+		switch (key) {
+		case K_TAB:
+		case K_SHIFT_TAB:
+			setInputString(d, item, 0, KEEP_TEXT);
+			break;
+		case K_SPACE:
+			if (i->kind == DI_BUTTON)
+				key = K_ENTER;
+		default:
+			if (i->kind == DI_INPUT || i->kind == DI_LIST) {
+				if (key & K_MOUSE) {
+					key -= i->at.row | ((i->at.column - 1) << 8);
+					if (!(key & 0xFF))
+						continue;
+				}
+				if (i->kind == DI_INPUT) {
+					if (!keyToInput(w, STATEOF(i), key))
+						continue;
+				} else {
+					int answer;
+
+					if ((answer = dialogToKey(w, key)) > 0)
+						continue;
+					if (answer < 0)
+						key = K_ENTER;
+				}
+			}
+			break;
+		case K_ESC:
+		case K_MENU:
+		case K_ENTER:
+		case K_DOUBLE_CLICK:
+			break;
+		}
+		switch (key) {
+		case K_UP:
+		case K_LEFT:
+			leaveItem(d, item, w);
+			do {
+				if (beginsGroup(d, item) || item == 0) {
+					if (count > 1)
+						while (item < count - 1 && !beginsGroup(d, item + 1))
+							item++;
+				} else
+					item--;
+				i = &d->items[item];
+			} while (i->flags & DF_HIDDEN);
+			enterItem(d, item);
+			if (i->kind == DI_RADIO)
+				handler(d, item, DE_CHANGED, context, 0);
+			continue;
+		case K_RIGHT:
+		case K_DOWN:
+			leaveItem(d, item, w);
+			do {
+				if (item == count - 1 || beginsGroup(d, item + 1)) {
+					while (!beginsGroup(d, item))
+						item--;
+				} else
+					item++;
+				i = &d->items[item];
+			} while (i->flags & DF_HIDDEN);
+			enterItem(d, item);
+			if (i->kind == DI_RADIO)
+				handler(d, item, DE_CHANGED, context, 0);
+			continue;
+		case K_TAB:
+		case K_SHIFT_TAB:
+			closeHistory(w, d, item);
+			if (hasLines(i))
+				drawItem(i, DS_PLAIN, w);
+			if (key == K_TAB) {
+				do {
+					item++;
+					if (item >= count)
+						item = 0;
+				} while (!canStop(d, item));
+				while (!((i = &d->items[item])->flags & DF_ON) && isRadioButton(i))
+					item++;
+			} else {
+				while (!canStop(d, item))
+					if (--item < 0)
+						item = count - 1;
+				do {
+					if (--item < 0)
+						item = count - 1;
+				} while (!((i = &d->items[item])->flags & DF_ON) && isRadioButton(i) || (i->flags & DF_HIDDEN));
+			}
+			chooseDefault(d, item, w);
+			continue;
+		case K_DOUBLE_CLICK:
+			if (i->kind != DI_INPUT && i->kind != DI_LIST)
+				continue;
+			key = K_ENTER;
+		case K_ESC:
+			if (i->flags & DF_OPEN) {
+				closeHistory(w, d, item);
+				continue;
+			}
+		case K_MENU:
+		case K_ENTER:
+			previous = item;
+finish:
+			closeHistory(w, d, item);
+			if (key == K_ESC || key == K_MENU) {
+				result = 0;
+				item = NO_ITEM;
+			}
+			if (result != 0) {
+				if (i->kind == DI_BUTTON) {
+					if (i->flags & DF_HELP) {
+						showHelp(0);
+						continue;
+					}
+					if (i->flags & DF_CANCEL) {
+						result = 0;
+						item = NO_ITEM;
+					} else if (!(i->flags & DF_DEFAULT)) {
+						handler(d, item, DE_PRESSED, context, 0);
+						continue;
+					}
+				} else if (key == K_ENTER) {
+					for (item = 0; item < count && !(d->items[item].flags & DF_DEFAULT); item++)
+						;
+					if (item == count)
+						item = previous;
+				}
+			}
+			if (drawChanged(d, w, i, count)) {
+				drawItem(i, DS_CURRENT, w);
+				showWindow(w);
+			}
+			if ((n = handler(d, item, DE_DONE, context, previous)) != 0) {
+				/* bug: after Esc, ITEM is NO_ITEM, and this writes in front of the items */
+				d->items[item].flags |= DF_CHANGED;
+				if (n - 1 == item)
+					continue;
+				closeHistory(w, d, item);
+				if (hasLines(i)) {
+					if (i->kind == DI_INPUT) {
+						rememberInput(d, item, 0, KEEP_TEXT);
+						STATEOF(i)->untouched = 1;
+					}
+					drawItem(i, DS_PLAIN, w);
+				}
+				item = n - 1;
+				continue;
+			}
+			for (n = 0; n < count; n++) {
+				i = &d->items[n];
+				switch (i->kind) {
+				case DI_INPUT: {
+					itemState *s = STATEOF(i);
+
+					if (result != 0)
+						rememberInput(d, n, 0, KEEP_TEXT);
+					else if (s->added != 0) {
+						removeRange(s->history, 1, 1, 1);
+						s->added = 0;
+					}
+					i->text = s->title;
+					if (i->of.input.history == 0)
+						disposeListAndItems(s->history);
+					dispose(s->lines);
+					dispose(s->text);
+					dispose(s);
+					break;
+				}
+				case DI_LIST: {
+					itemState *s = STATEOF(i);
+
+					i->text = s->title;
+					dispose(s->lines);
+					dispose(s);
+				}
+				}
+				if (i->flags & DF_OWN_TEXT) {
+					dispose(i->text);
+					i->text = 0;
+				}
+				if (i->flags & DF_OWN_INITIAL)
+					dispose(i->of.input.initial);
+				i->flags &= ~DF_OWN_INITIAL;
+			}
+			disposeWindow(w);
+			dialogWindow = before;
+			setCursorShown(cursorShown);
+			placeCursor(&cursor);
+			handler(d, item, DE_CLOSED, context, 0);
+			setHints(hints);
+			restoreState(&saved);
+			dialogDepth = depth;
+			if (menusOpen)
+				explain(helpLine);
+			return result;
+		default:
+			if ((n = altCharacter(key)) != 0)
+				key = n;
+			else if ((key & 0xFF00) == 0x100)
+				continue;
+			key &= 0xFF;
+			if ((key = upperCase(key)) == ' ' && i->kind == DI_CHECK) {
+				i->flags ^= DF_ON;
+				handler(d, item, DE_CHANGED, context, 0);
+				continue;
+			}
+			if (key == 0)
+				continue;
+			setInputString(d, item, 0, KEEP_TEXT);
+			for (n = 0; n < count; n++) {
+				dialogItem *c;
+
+				if (upperCase((c = &d->items[n])->key) == key && !(c->flags & DF_HIDDEN)) {
+					if (n != item) {
+						closeHistory(w, d, item);
+						drawItem(i, DS_PLAIN, w);
+						previous = item;
+						item = n;
+						chooseDefault(d, item, w);
+						if (c->kind == DI_RADIO) {
+							int on = groupStart(d, item);
+
+							while (!((i = &d->items[on])->flags & DF_ON) && isRadioButton(i))
+								on++;
+							leaveItem(d, on, w);
+							enterItem(d, item);
+							handler(d, item, DE_CHANGED, context, 0);
+						}
+					}
+					if (c->kind == DI_BUTTON) {
+						i = c;
+						goto finish;
+					}
+					if (c->kind == DI_CHECK) {
+						c->flags ^= DF_ON;
+						handler(d, item, DE_CHANGED, context, 0);
+					}
+					break;
+				}
+			}
+			if (n == count)
+				errorBeep();
+		}
+	}
+}
+
+/* ---- for the handlers of dialogs */
+
+void far switchBoxOn(register dialog *d, register int item, register int on)
+{
+	register dialogItem *i = &d->items[item];
+
+	if (on)
+		i->flags |= DF_AT_START | DF_ON;
+	else
+		i->flags &= ~(DF_AT_START | DF_ON);
+}
+
+void far selectRadioButton(register dialog *d, int first, int which)
+{
+	int n = first;
+	register dialogItem *i;
+
+	do {
+		i = &d->items[n];
+		if (i == 0 || i->kind == DI_END)
+			break;
+		i->flags &= ~(DF_AT_START | DF_ON);
+		i->flags |= DF_CHANGED;
+	} while (!beginsGroup(d, ++n));
+	d->items[first + which].flags |= DF_AT_START | DF_ON;
+}
+
+void far enterNumber(dialog *d, register int item, register int n)
+{
+	char text[10];
+
+	sprintf(text, "%d", n);
+	setInputString(d, item, text, 0);
+}
+
+int far isChecked(register dialog *d, register int item)
+{
+	return d->items[item].flags & DF_ON ? 1 : 0;
+}
+
+int far inputNumber(dialog *d, register int item)
+{
+	register char *text;
+	long number;
+
+	number = atol(text = itemText(d, item));
+	dispose(text);
+	return number >= 0 && number <= 0x7FFF ? (int)number : -1;
+}
+
+int far chosenNumber(register dialog *d, int item)
+{
+	register listPane *l = STATEOF(&d->items[item])->lines;
+
+	return lineCount(l) > 0 ? l->line : 0;
+}
+
+char * far itemText(dialog *d, int item)
+{
+	register dialogItem *i = &d->items[item];
+	register itemState *s = STATEOF(i);
+
+	if (i->kind == DI_INPUT)
+		return copyText(s->untouched != 0 ? listItem(s->lines->from.items.lines, s->lines->line) : s->text);
+	if (i->kind == DI_LIST)
+		return copyText(selectedValue(s->lines));
+	return 0;
+}
+
+int far whichIsOn(register dialog *d, register int first)
+{
+	register int n;
+
+	for (n = first; !(d->items[n].flags & DF_ON); n++)
+		;
+	return n - first;
+}
+
+void far setItemString(register dialog *d, int item, char *format, ...)
+{
+	void *arguments = &format + 1;
+	char text[120];
+	register dialogItem *i;
+
+	vsprintf(text, format, arguments);
+	if ((i = &d->items[item])->flags & DF_OWN_TEXT)
+		dispose(i->text);
+	i->text = copyText(text);
+	i->flags |= DF_OWN_TEXT;
+}
+
+void far changeList(dialog *d, int item)
+{
+	register dialogItem *i = &d->items[item];
+	register itemState *s = STATEOF(i);
+
+	i->flags |= DF_CHANGED;
+	firstLine(s->lines);
+	s->lines->typed = 0;
+	s->lines->from.items.lines = *LISTOF(i);
+}
+
+static void far changeFlags(register dialog *d, register int item, register int flags)
+{
+	register dialogItem *i = &d->items[item];
+
+	i->flags &= ~(DF_HIDDEN | DF_ERASED | DF_FROM_HISTORY);
+	i->flags |= flags | DF_CHANGED;
+}
+
+/* the item is drawn again, and can be reached, if there is any use in that */
+void far refreshItem(register dialog *d, int item)
+{
+	int kind = d->items[item].kind;
+
+	changeFlags(d, item, kind == DI_TEXT || kind == DI_LINE ? DF_HIDDEN : 0);
+}
+
+void far hideTheItem(register dialog *d, register int item)
+{
+	changeFlags(d, item, DF_ERASED | DF_HIDDEN);
+}
+
+void far setItemOff(register dialog *d, register int item)
+{
+	changeFlags(d, item, DF_HIDDEN);
+}
+
+/* with KEEP_TEXT as FLAGS, TEXT, or without one what is in the line, becomes the newest line of the history, but not if
+   that would change nothing and ALWAYS is 0 */
+static void far putInput(dialog *d, int item, char *text, int flags, int always)
+{
+	register dialogItem *i = &d->items[item];
+	register itemState *s = STATEOF(i);
+	char *new;
+	list *history;
+	int line;
+
+	if (i->kind == DI_INPUT)
+		if (flags != KEEP_TEXT) {
+			new = text != 0 ? copyText(text) : 0;
+			if (d->open) {
+				changeFlags(d, item, flags);
+				if (text != 0) {
+					disposeItems(s->history);
+					addItem(s->history, new);
+					firstLine(s->lines);
+				}
+			} else {
+				if (text != 0)
+					i->of.input.initial = new;
+				i->flags &= ~(DF_HIDDEN | DF_ERASED | DF_FROM_HISTORY);
+				i->flags |= flags | DF_OWN_INITIAL;
+			}
+		} else {
+			new = text != 0 ? text : itemText(d, item);
+			history = s->history;
+			line = s->untouched != 0 ? s->lines->line : 0;
+			if (always != 0 || line != 1) {
+				if (line != 0) {
+					removeRange(history, line, 1, 1);
+					if (line == 1)
+						s->added = 0;
+				}
+				if (line != 1 && s->added != 0) {
+					removeRange(history, 1, 1, 1);
+					s->added = 0;
+				}
+			}
+			/* bug: when the first line is selected and not ALWAYS, the copy that itemText() made is not given back */
+			if (new != 0 && (always != 0 || line != 1))
+				if (*new != 0) {
+					forEach(history, (visitor)removeCopy, new);
+					pushAndDispose(history, new, historyRoom);
+				} else
+					dispose(new);
+			s->untouched = 1;
+			firstLine(s->lines);
+		}
+}
+
+void far setInputString(dialog *d, int item, register char *text, register int flags)
+{
+	putInput(d, item, text, flags, 0);
+}
+
+void far rememberInput(dialog *d, int item, register char *text, register int flags)
+{
+	putInput(d, item, text, flags, 1);
+}
+
+void far resetChoice(dialog *d, register int item)
+{
+	register dialogItem *i = &d->items[item];
+	register itemState *s;
+
+	if (i->kind == DI_LIST) {
+		s = STATEOF(i);
+		if (s->lines->marked != 0) {
+			i->flags |= DF_CHANGED;
+			s->lines->marked = 0;
+		}
+	}
+}
+
+void far redrawLetters(void)
+{
+	if (!letterShown)
+		letterShown = LS_REDRAW;
+}
+
+void far paneAreas(window *w, register rectangle *vertical, register rectangle *horizontal, idleState *s)
+{
+	dialogItem *i = &s->d->items[s->item];
+	int arrow;
+
+	barAreas(w, vertical, horizontal);
+	if (i->kind == DI_INPUT) {
+		arrow = hasArrow(w);
+		dialogFocus = STATEOF(i);
+		if (!dialogFocus->untouched) {
+			/* not a bar, but the ends of the text, which can be clicked */
+			FIRST(horizontal) = LAST(horizontal) = FIRST(&w->inside) + (currentRow() << 8);
+			horizontal->right += insideWidth(w) - (arrow ? 2 : 1);
+		}
+		if (arrow) {
+			vertical->bottom--;
+			vertical->left--;
+			vertical->right++;
+		}
+	}
+}

@@ -359,7 +359,7 @@ extern list *matches;			/* the symbols found then, by their numbers */
 extern char wantedClass;		/* 0: anything but typedefs and tags; otherwise only this SC_ */
 extern char membersToo;			/* compareSymbol() also finds member functions */
 extern symbol far *foundSymbol;		/* by the last search */
-extern int longestName;			/* of a name of the program that is compared */
+extern int nameLength;			/* of a name of the program that is compared */
 extern unsigned char startAtEntry;	/* the configuration: do not go on to main() */
 extern address programEntry;		/* where the program begins */
 extern unsigned programStack;		/* its SS */
@@ -429,7 +429,7 @@ int far pascal addressOfMember(int member, address *to, int *flags);	/* ovr078_0
 scope far * far pascal unitScopeFor(segmentRecord far *s);		/* ovr158_0388 */
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);	/* ovr158_026E */
 int far pascal adjustSegment(unsigned *segment);			/* ovr152_0073 */
-void far toSymbolSegment(address *at, address *to);	/* ovr089_237D: a selector becomes its segment's number */
+void far toNumber(address *at, address *to);	/* ovr089_237D: a selector becomes its segment's number */
 int far sortingNames(void);				/* ovr089_03F8: the task that sorts the names is not ready */
 extern char scratch[];
 extern char hashText[];			/* "#" */

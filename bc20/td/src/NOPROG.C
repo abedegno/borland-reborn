@@ -59,7 +59,7 @@ void far startWithoutProgram(void)
 	routines->makePsp();
 	programAt = programCounter;
 	programState = PS_NONE;
-	ovr089_2701();
+	setOwnTypes();
 }
 
 void far noProgram(void)

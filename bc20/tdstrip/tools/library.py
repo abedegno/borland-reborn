@@ -1,12 +1,17 @@
 """What TDSTRIP and TDRF are both built with: the compiler, the start-up module and the library.
 
-compiler(out)   writes OUT/TCC.EXE, Turbo C++ 1.00's compiler with six bytes changed. Borland compiled the
-                two programs with a build of the compiler that was never sold. Every instruction it
-                made is one Turbo C++ 1.00 makes too, but for one thing: it stores the high word of a
+compiler(out)   writes OUT/TCC.EXE, Turbo C++ 1.00's compiler with two rules changed. Borland compiled the
+                two programs, and Turbo Debugger itself, with a build of the compiler that was never sold.
+                Every instruction it made is one Turbo C++ 1.00 makes too, but for two things. It stores the high word of a
                 long or a far pointer first, as Turbo C 2.01 and Borland C++ 2.0 do, and Turbo C++ 1.00
                 and 1.01 store the low word first. The rule that makes the store builds two MOVs one
                 after the other; the change swaps their operands. No switch and no way of writing the C
-                gives that order. The library's modules need the compiler as it was sold.
+                gives that order. That is six bytes.
+                The other rule is for joining equal ends of two branches (-O). In 1.00 and 1.01 two variables
+                are the same only when it is one variable; here, as in Borland C++ 2.0 (OPERAND_TREES_EQUAL
+                in ../bcc/src/codegen/CROSSJMP.C), also when both are in the same register. TAILS.ASM has the
+                routine. Only quickSortNumbers() in ../td/src/SYMLOAD.C shows it so far, at two places, and
+                nothing in the other sources is against it. The library's modules need the compiler as it was sold.
 prepare(out)    writes everything that DOS needs to build the library, and gives the file arguments for
                 dosrun.mjs and the commands that make C0M.OBJ and CM.LIB: Turbo C++ 1.01's CM.LIB with the
                 modules in REPLACED instead, from rtl/ or, where Borland C++ 2.0's source is the same, from
@@ -23,6 +28,13 @@ TCC_SHA = '1d08bb9fbd575782fee50391573e2e0c73747b823c7d8cbe9f7b2f13f751e7d4'
 PATCH_AT = 0x6F1B
 OLD = bytes.fromhex('b89b0050b00250ff76faff76f69a2500a8098946ecb89b0050b00250ff76fcff76f89a2500a8098946ee')
 NEW = bytes.fromhex('b89b0050b00250ff76fcff76f89a2500a8098946eeb89b0050b00250ff76faff76f69a2500a8098946ec')
+# TAILS.ASM, assembled: the comparison, and the call of it for the last instructions of two blocks
+TAILS = {0x6BF30: bytes.fromhex(
+    '558bec56578b76088b7e060bf674730bff7473d1e6d1e6d1e7d1e78e064c80268b04268b0d8adc0addf6c30174043bc17554268a4c02263a4d02'
+    '754af6c301743cb400ba1400f7ea8bd88b9f723b8e066480f6c3017405e85700eb1f268b04263b059cf6c308740d9d751b268b4402263b4502eb'
+    '06f6c32074169d7509b80100eb060bff74f733c05f5e8be55dca04009d26ff3426ff350ee865ff0bc074e78e06648026ff740226ff75020ee851'
+    'ffebd78e066480268b1c268b4c02268b05263b4d029c938e064280268b570e268a4f07932622770ff6c60274069d263a4f07c39d75023bd8c3'), 0x6C1EB: bytes.fromhex(
+    '56578b76fe8b7efce8ebfd5f5eeb14')}
 REPLACED = ['ACCESS', 'BIOSKEY', 'FINDFIRS', 'FSEEK', 'IOERROR', 'MKTEMP', 'NEARHEAP', 'PUTC', 'READ', 'SETUPIO', 'STRRCHR',
             'VPRINTER', 'WRITE']
 
@@ -36,7 +48,10 @@ def compiler(out):
     if hashlib.sha256(d).hexdigest() != TCC_SHA or d[PATCH_AT:PATCH_AT + len(OLD)] != OLD:
         sys.exit('toolchains/TC100/BIN/TCC.EXE is not the expected file')
     path = os.path.join(out, 'TCC.EXE')
-    open(path, 'wb').write(d[:PATCH_AT] + NEW + d[PATCH_AT + len(OLD):])
+    d = bytearray(d)
+    for at, new in {PATCH_AT: NEW, **TAILS}.items():
+        d[at:at + len(new)] = new
+    open(path, 'wb').write(d)
     return path
 
 

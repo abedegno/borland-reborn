@@ -196,7 +196,7 @@ void far reopenFiles(void);
 void far closeFiles(void);
 
 /* ---- other packages */
-int far pascal ovr080_02E3(char **text, address *to, int kind, int *size);	/* the value of an expression; *TEXT goes on behind it */
+int far pascal parseRange(char **text, address *to, int kind, int *size);	/* the value of an expression; *TEXT goes on behind it */
 int far saveConfiguration(char *name, int what);	/* ovr128_0BF4: SAVE_; it disposes of NAME; 0 when it failed */
 char * far configurationName(void);			/* ovr128_0EBC */
 #define SAVE_OPTIONS	1

@@ -163,7 +163,7 @@ void far unloadProgram(void);			/* lets the program end, and forgets it */
 void far closeFiles(void);
 void far closeLog(void);			/* ovr069_0074 */
 void far restoreEmulatorVectors(void);
-void far ovr085_023A(void);			/* closes the driver TDHDEBUG */
+void far closeDriver(void);			/* closes the driver TDHDEBUG */
 void far closeKeyLog(void);
 void far remoteQuit(void);			/* ovr162_0761 */
 void far seg019_0A3F(void);
@@ -197,7 +197,7 @@ void far remoteResident(void);			/* ovr162_076D */
 void far waitForRemote(void);			/* waits for the remote program to stop */
 void far giveScreen(void);
 void far useProgramVectors(void);
-void far ovr085_0222(void);
+void far activateHardwareBreaks(void);
 void far suspendFiles(void);
 int far playsBack(void);
 void far pascal setPsp(unsigned psp);		/* seg039_00B1 */

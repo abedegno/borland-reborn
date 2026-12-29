@@ -15,7 +15,7 @@ EXHUME = os.path.join(R, '..', '..', 'exhume', 'tools')
 
 
 def tool(name, *args):
-    r = subprocess.run([sys.executable, os.path.join(EXHUME, name), *args, '--config', os.path.join(R, 'exhume.toml')], capture_output=True, text=True, cwd=R)
+    r = subprocess.run([sys.executable, os.path.join(R, 'tools', name) if name == 'verify.py' else os.path.join(EXHUME, name), *args, '--config', os.path.join(R, 'exhume.toml')], capture_output=True, text=True, cwd=R)
     return r.stdout + r.stderr
 
 

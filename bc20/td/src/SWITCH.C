@@ -81,8 +81,8 @@ void far maskKeyboard(void);
 void far unmaskKeyboard(void);
 void far saveEmsMap(void);
 void far restoreEmsMap(void);
-void far ovr085_0222(void);		/* tells the hardware debugger's driver that the program runs */
-void far ovr085_022E(void);		/* and that it has stopped */
+void far activateHardwareBreaks(void);		/* tells the hardware debugger's driver that the program runs */
+void far stopHardwareBreaks(void);		/* and that it has stopped */
 void far ovr162_00F0(void);		/* gets the registers from the other machine */
 void far ovr162_0148(void);		/* sends them */
 void far ovr162_04D8(void);		/* the program is to run */
@@ -97,7 +97,7 @@ void far startProgram(void)
 	if (!(programRegs.flags.trap && runsByLines()) && !onBreakpoint && programState != PS_OVERLAY && !callRuns)
 		plantBreakpoints();
 	if (!reloadStage && !callRuns && hasHardware != 0)
-		ovr085_0222();
+		activateHardwareBreaks();
 	if (monitorRuns != 0) {
 		_BX = MONITOR_ARM_BREAKS;
 		geninterrupt(MONITOR);
@@ -145,7 +145,7 @@ void far keepState(void)
 	unmaskKeyboard();
 	saveEmsMap();
 	if (!callRuns && hasHardware != 0)
-		ovr085_022E();
+		stopHardwareBreaks();
 }
 
 /* the program has stopped, because of AL. On the stack are the return address of this function, AX, and the return

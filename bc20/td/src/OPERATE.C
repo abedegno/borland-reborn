@@ -1,0 +1,879 @@
+/* target: ovr082 */
+/* opts: -mm -O -d -Y -Z */
+/* OPERATE.C: what the operators in an expression do with the values of their nodes */
+#include "TD.H"
+#include "E1.H"
+#include "A2.H"
+#include "A4.H"
+#include "E8.H"
+#include "E3.H"
+#include "C2.H"
+#include "E2.H"
+
+#define STRING_TYPE	0x13		/* number of the type char */
+#define VALUE_FLAGS	(NF_MEMORY | NF_REGISTER | NF_BITS | NF_OWN)
+
+extern unsigned programData;		/* 94CAh: C1.H: segment of the program's data */
+
+static extended half = {0, 0, 0, 0x8000, 0x3FFE};		/* 0.5 */
+
+/* what an operator between two operands works on, by the TC_ of both */
+#define WITH_NONE	0
+#define WITH_REALS	1
+#define WITH_POINTERS	2
+#define WITH_OFFSET	4		/* a pointer and a number */
+#define WITH_INTEGERS	8
+#define WITH_SET	0x10
+#define WITH_CHOICES	0x20
+static char combinations[TC_NONE - 1][TC_NONE - 1] = {
+	{WITH_INTEGERS, WITH_REALS, WITH_OFFSET, WITH_OFFSET, 0, 0, WITH_SET, 0},
+	{WITH_REALS, WITH_REALS, 0, 0, 0, 0, 0, 0},
+	{WITH_OFFSET, 0, WITH_POINTERS, WITH_POINTERS, 0, 0, 0, 0},
+	{WITH_OFFSET, 0, WITH_POINTERS, WITH_POINTERS, 0, WITH_POINTERS, 0, 0},
+	{0, 0, 0, 0, 0, 0, 0, 0},
+	{0, 0, 0, WITH_POINTERS, 0, 0, 0, 0},
+	{0, 0, 0, 0, 0, 0, 0, 0},
+	{0, 0, 0, 0, 0, 0, WITH_SET, WITH_CHOICES}
+};
+
+int far pascal isMemory(register node *p)
+{
+	if (p->flags & (NF_MEMORY | NF_REGISTER | NF_BITS))
+		return 1;
+	noteMistakeOnce(ERROR_NOT_IN_MEMORY);
+	return 0;
+}
+
+/* P gets the type of the results of comparisons */
+static void near pascal makeInt(register node *p)
+{
+	p->kind = NK_OPERAND;
+	p->type = 4;
+}
+
+/* puts the value of P where it belongs */
+static void near pascal storeNode(register node *p)
+{
+	union {
+		extended real;
+		char *space;
+	} x;
+	register int kind;
+
+	if (p->flags & NF_BITS) {
+		writeBitField(p->v.w[2], p->v.w[0], &p->at);
+		p->v.i[0] = extractBitFieldValue(p->v.w[2], readWord(&p->at), p->type);
+	} else {
+		storeFrom(&p->v.real, &x, kind = typeKind(p->type));
+		if (kind == TID_SET)
+			putSetBack(p, x.space);
+		else if (kind == TID_PSTR)
+			writeBlock(x.space, &p->at, typeSize(p->type));
+		else
+			changeMemoryAt(&x, &p->at, p->flags & NF_OWN, typeSize(p->type));
+	}
+	if (p->type == 0x10 && p->flags & NF_OWN)
+		ovr178_033E(p->op, 1);
+	programChanged();
+}
+
+static void near pascal storeUnlessParsing(register node *p)
+{
+	if (!onlyParse)
+		storeNode(p);
+}
+
+int far pascal unitForPointer(register node *p)
+{
+	if (p->flags & NF_UNSCALED)
+		return 1;
+	return typeSize(findTarget(p->type, 0, p->flags & NF_OWN));
+}
+
+static int near pascal isBoolean(register int kind)
+{
+	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
+}
+
+/* works out the operator NUMBER, which has only an operand on the right */
+void far pascal doUnaryOperation(char number)
+{
+	register node *q, *p;
+	char op, keepsPlace;
+
+	p = &nodes[number];
+	q = &nodes[p->right];
+	op = p->op;
+	keepsPlace = 0;
+	if (op == OP_SIZEOF) {
+		if (typeKind(q->type) == TID_CLASS)
+			q->v.n = (unsigned)realSizeHere(q->type, &q->at);
+		else
+			q->v.n = typeSize(q->type);
+		p->type = 10;
+	} else {
+		char step = 1;
+		int class;
+
+		switch (class = getClassKind(q->type)) {
+		case TC_INTEGER:
+			switch (op) {
+			case OP_SUCC:
+			case OP_PRED:
+				ovr137_02AC(q, op);
+				break;
+			case OP_ABS:
+				if (q->v.n >= 0)
+					break;
+				/* fall through */
+			case OP_SUBTRACT:
+				switch (typeKind(q->type)) {
+				case TID_UCHAR:
+					q->v.n = -q->v.i[0];
+					p->type = 4;
+					break;
+				case TID_UINT:
+				case TID_ULONG:
+					q->v.n = -q->v.n;
+					p->type = 6;
+					break;
+				case TID_SCHAR:
+					q->v.n = -q->v.c[0];
+					break;
+				case TID_SINT:
+					q->v.n = -q->v.i[0];
+					break;
+				default:
+					q->v.n = -q->v.n;
+				}
+				break;
+			case OP_COMPLEMENT:
+				switch (typeKind(q->type)) {
+				case TID_UCHAR:
+					q->v.n = ~(unsigned char)q->v.c[0];
+					break;
+				case TID_UINT:
+					q->v.n = ~q->v.w[0];
+					break;
+				default:
+					q->v.n = ~q->v.n;
+				}
+				break;
+			case OP_NOT:
+				q->v.n = !q->v.n;
+				break;
+			case OP_DECREMENT:
+				step = -1;
+				/* fall through */
+			case OP_INCREMENT:
+				if (isMemory(q)) {
+					q->v.n += step;
+					storeUnlessParsing(q);
+				}
+				break;
+			case OP_LO:
+				q->v.n = (unsigned char)q->v.c[0];
+				break;
+			case OP_HI:
+				q->v.n = (unsigned char)(q->v.w[0] >> 8);
+				break;
+			case OP_SWAP: {
+				register unsigned swapped;
+
+				swapped = ((unsigned char)q->v.c[0] << 8) + (unsigned char)(q->v.w[0] >> 8);
+				q->v.n = swapped;
+				break;
+			}
+			case OP_ADD:
+			case OP_ROUND:
+			case OP_TRUNC:
+				break;
+			case OP_AND:
+				if (pointToOperandOf(q, p->type))
+					break;
+				/* fall through */
+			default:
+				noteMistakeOnce(ERROR_WITH_INTEGER);
+			}
+			break;
+		case TC_REAL:
+			switch (op) {
+			case OP_ADD:
+				break;
+			case OP_SUBTRACT:
+				q->v.w[4] = q->v.w[4] ^ 0x8000;
+				break;
+			case OP_ABS:
+				q->v.w[4] = q->v.w[4] & 0x7FFF;
+				break;
+			case OP_ROUND:
+				if (q->v.w[4] & 0x8000)
+					subtractExtended(&q->v.real, &half);
+				else
+					addExtended(&q->v.real, &half);
+				/* fall through */
+			case OP_TRUNC:
+				q->v.n = extendedToLong(&q->v.real);
+				break;
+			case OP_DECREMENT:
+				step = -1;
+				/* fall through */
+			case OP_INCREMENT:
+				if (isMemory(q)) {
+					extended x;
+
+					longToExtended(step, &x);
+					addExtended(&q->v.real, &x);
+					storeUnlessParsing(q);
+				}
+				break;
+			case OP_AND:
+				if (pointToOperandOf(q, p->type))
+					break;
+				/* fall through */
+			default:
+				noteMistakeOnce(ERROR_WITH_REAL);
+			}
+			break;
+		case TC_ARRAY:
+			switch (op) {
+			case OP_AND:
+				pointToOperandOf(q, p->type);
+				break;
+			case OP_MULTIPLY:
+				if (!followPointer(q))
+					noteMistakeOnce(ERROR_WITH_ARRAY);
+				keepsPlace = 1;
+				loadNodeHere(q, 1);
+				/* bug: the value that was just read is lost. With a pointer, below, the order is right (read, not
+				   run) */
+				q->v.n = p->v.n;
+				break;
+			case OP_LENGTH:
+				if (typeKind(q->type) == TID_PSTR) {
+					if (q->flags & NF_MEMORY)
+						loadNodeHere(q, 1);
+					q->v.n = *(unsigned char *)q->v.space;
+					q->type = 4;
+					break;
+				}
+				/* fall through */
+			default:
+				syntaxError();
+			}
+			break;
+		case TC_POINTER:
+			switch (op) {
+			case OP_INCREMENT:
+				q->v.w[0] += unitForPointer(q);
+				storeUnlessParsing(q);
+				break;
+			case OP_DECREMENT:
+				q->v.w[0] -= unitForPointer(q);
+				storeUnlessParsing(q);
+				break;
+			case OP_MULTIPLY:
+				if (!followPointer(q))
+					noteMistakeOnce(ERROR_WITH_ARRAY);
+				keepsPlace = 1;
+				q->v.n = p->v.n;
+				loadNodeHere(q, 1);
+				break;
+			case OP_NOT:
+				q->v.n = !nodeTrueHere(q);
+				break;
+			case OP_SEG:
+				q->v.n = q->v.w[1];
+				break;
+			case OP_OFS:
+				q->v.n = q->v.w[0];
+				break;
+			case OP_AND:
+				if (pointToOperandOf(q, p->type))
+					break;
+				/* fall through */
+			default:
+				noteMistakeOnce(ERROR_WITH_POINTER);
+			}
+			break;
+		case TC_FUNCTION:
+			if (op == OP_AND && typeKind(q->type) != TID_SPECIAL || op == OP_MULTIPLY) {
+				p->type = q->type;
+				q->v.at = q->at;
+			} else
+				noteMistakeOnce(ERROR_WITH_POINTER);
+			break;
+		case TC_CHOICE:
+			switch (op) {
+			case OP_AND:
+				if (pointToOperandOf(q, p->type))
+					break;
+				noteMistakeOnce(ERROR_WITH_INTEGER);
+				break;
+			case OP_SUCC:
+			case OP_PRED:
+				ovr137_02AC(q, op);
+				break;
+			case OP_COMPLEMENT:
+			case OP_NOT:
+				if (isBoolean(typeKind(q->type))) {
+					q->v.n = !nodeTrueHere(q);
+					break;
+				}
+				noteMistakeOnce(ERROR_WITH_INTEGER);
+				break;
+			case OP_LENGTH:
+				if (q->type == STRING_TYPE) {
+					q->v.n = 1;
+					q->type = 4;
+					break;
+				}
+				/* fall through */
+			default:
+				noteMistakeOnce(ERROR_WITH_INTEGER);
+			}
+			break;
+		case TC_STRUCT:
+		case TC_SET:
+		case TC_OTHER:
+		case TC_NONE:
+			if (op == OP_AND && pointToOperandOf(q, p->type))
+				break;
+			if (class == TC_STRUCT)
+				noteMistakeOnce(ERROR_WITH_STRUCT);
+			else if (class == TC_SET)
+				noteMistakeOnce(ERROR_WITH_SET);
+			else
+				noteMistakeOnce(ERROR_NO_TYPE);
+		}
+	}
+	if (!keepsPlace)
+		q->flags &= ~VALUE_FLAGS;
+	else
+		q->flags = p->flags;
+	q->type = p->type;
+	*p = *q;
+}
+
+/* a variable without a type is taken as a word */
+void far pascal loadWordValue(register node *p)
+{
+	if (p->type == 1 && p->flags & NF_MEMORY) {
+		p->type = 10;
+		loadNodeHere(p, 0);
+	}
+}
+
+/* P is an array: makes it a pointer to the first element */
+void far pascal arrayToPointer(register node *p)
+{
+	typeRecord far *t;
+	register int kind;
+	typeBuffer own;
+
+	t = typeNumbered(p->type);
+	if ((kind = programModelType()) == 0 && p->at.segment != programDs)
+		kind = 1;
+	setmem(&own, sizeof(own), 0);
+	chooseModel(&own, kind);
+	switch (t->id) {
+	case TID_ARRAY:
+	case TID_PARRAY:
+		own.type.to = t->to;
+		p->v.at = p->at;
+		break;
+	case TID_PSTR:
+		own.type.to = STRING_TYPE;
+		p->v.at = p->at;
+		break;
+	}
+	p->type = addType(&own);
+	if (p->flags & NF_MEMORY)
+		p->flags = p->flags & ~(NF_MEMORY | NF_REGISTER | NF_OWN);
+}
+
+/* works out the operator NUMBER between two operands */
+void far pascal applyTwoOperands(char number)
+{
+	register node *q, *r;
+	node *p;
+	int left, right;
+	int op;
+	char withOffset;
+
+	q = &nodes[nodes[number].left];
+	r = &nodes[nodes[number].right];
+	p = &nodes[number];
+	op = p->op;
+	withOffset = 0;
+	if (op == OP_COLON && p->flags & NF_UNSCALED) {
+		loadWordValue(q);
+		loadWordValue(r);
+	}
+	left = getClassKind(q->type);
+	right = getClassKind(r->type);
+	if (!bothKnownTypes(left, right))
+		return;
+	if (op == OP_COLON) {
+		if (combinations[left][right] == WITH_INTEGERS || combinations[left][right] == WITH_OFFSET
+		    || combinations[left][right] == WITH_POINTERS) {
+			r->v.w[0] = r->v.w[0];
+			r->v.w[1] = q->v.w[0];
+			r->flags = 0;
+			r->type = p->type;
+			q = r;
+		} else
+			wrongOperandType();
+	} else {
+		switch (combinations[left][right]) {
+		case WITH_REALS:
+			switch (op) {
+			case OP_ADD:
+				addExtended(&q->v.real, &r->v.real);
+				break;
+			case OP_SUBTRACT:
+				subtractExtended(&q->v.real, &r->v.real);
+				break;
+			case OP_MULTIPLY:
+				multiplyExtended(&q->v.real, &r->v.real);
+				break;
+			case OP_DIVIDE:
+				divideExtended(&q->v.real, &r->v.real);
+				break;
+			case OP_UNEQUAL:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) ? 1 : 0;
+				break;
+			case OP_EQUAL:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) == 0 ? 1 : 0;
+				break;
+			case OP_LESS:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) < 0 ? 1 : 0;
+				break;
+			case OP_GREATER:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) > 0 ? 1 : 0;
+				break;
+			case OP_NOT_LESS:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) >= 0 ? 1 : 0;
+				break;
+			case OP_NOT_GREATER:
+				q->v.n = compareExtended(&q->v.real, &r->v.real) <= 0 ? 1 : 0;
+				break;
+			default:
+				wrongOperandType();
+			}
+			if (makesComparisonResult(op)) {
+				q->v.n = q->v.n ? -1 : 0;
+				makeInt(q);
+			}
+			break;
+		case WITH_INTEGERS:
+			if (makesComparisonResult(op))
+				compareLongs(q, r, op, unsignedTypeHere(q->type));
+			else
+				switch (op) {
+				case OP_ADD:
+					q->v.n += r->v.n;
+					break;
+				case OP_SUBTRACT:
+					q->v.n -= r->v.n;
+					break;
+				case OP_MULTIPLY:
+					q->v.n *= r->v.n;
+					break;
+				case OP_DIVIDE:
+				case OP_DIV:
+					if (r->v.n == 0) {
+						noteMistakeOnce(ERROR_DIVIDE);
+						break;
+					} else
+						q->v.n /= r->v.n;
+					break;
+				case OP_REMAINDER:
+					if (r->v.n == 0) {
+						noteMistakeOnce(ERROR_DIVIDE);
+						break;
+					} else
+						q->v.n %= r->v.n;
+					break;
+				case OP_AND:
+					q->v.n &= r->v.n;
+					break;
+				case OP_OR:
+					q->v.n |= r->v.n;
+					break;
+				case OP_XOR:
+					q->v.n ^= r->v.n;
+					break;
+				case OP_EQV:
+					q->v.n = ~(q->v.n ^ r->v.n);
+					break;
+				case OP_IMP:
+					q->v.n = ~q->v.n | r->v.n;
+					break;
+				case OP_SHIFT_LEFT:
+					q->v.n <<= r->v.n;
+					break;
+				case OP_SHIFT_RIGHT:
+					q->v.n >>= r->v.n;
+					break;
+				}
+			break;
+		case WITH_OFFSET:
+			withOffset = 1;
+			/* fall through */
+		case WITH_POINTERS: {
+			int segments, offsets;		/* below 0, 0 or above it, as the segments and offsets compare */
+			int unit;
+			long apart;
+
+			if (left == TC_ARRAY)
+				arrayToPointer(q);
+			if (right == TC_ARRAY)
+				arrayToPointer(r);
+			if (left == TC_FUNCTION)
+				q->v.at = q->at;
+			if (right == TC_FUNCTION)
+				r->v.at = r->at;
+			segments = 0;
+			apart = (long)q->v.w[0] - r->v.w[0];
+			if (typeKind(q->type) == TID_FAR || typeKind(r->type) == TID_FAR) {
+				long apart;
+
+				apart = (long)q->v.w[1] - r->v.w[1];
+				segments = apart ? apart < 0 ? -1 : 1 : 0;
+			}
+			offsets = apart ? apart < 0 ? -1 : 1 : 0;
+			unit = unitForPointer(q);
+			switch (op) {
+			case OP_ADD:
+				if (left == TC_INTEGER) {
+					node *other;
+
+					other = q;
+					q = r;
+					r = other;
+					unit = unitForPointer(q);
+				}
+				if ((withOffset || q->flags & NF_UNSCALED && !segments) && unit) {
+					int kind;
+
+					kind = typeKind(q->type);
+					if (kind == TID_SEG)
+						q->v.w[1] = r->v.i[0] * unit;
+					else if (kind == TID_FAR && typeNumbered(q->type)->info == HUGE_POINTER) {
+						if (right == TC_INTEGER)
+							q->v.w[1] += r->v.n * unit >> 4;
+						else
+							q->v.w[1] += r->v.w[0] * (long)unit >> 4;
+						q->v.w[0] += r->v.w[0] * (long)unit & 0x0F;
+					} else
+						q->v.w[0] += r->v.i[0] * unit;
+				} else
+					noteMistakeOnce(ERROR_WITH_POINTER);
+				break;
+			case OP_SUBTRACT:
+				if (unit && left != TC_INTEGER) {
+					if (!withOffset) {
+						q->v.i[0] = (q->v.i[0] - r->v.i[0]) / unit;
+						makeInt(q);
+					} else
+						q->v.w[0] -= r->v.i[0] * unit;
+				} else
+					noteMistakeOnce(ERROR_WITH_POINTER);
+				break;
+			case OP_UNEQUAL:
+				q->v.n = segments || offsets ? 1 : 0;
+				break;
+			case OP_EQUAL:
+				q->v.n = !segments && !offsets ? 1 : 0;
+				break;
+			case OP_LESS:
+				q->v.n = segments == 0 ? offsets < 0 ? 1 : 0 : segments < 0 ? 1 : 0;
+				break;
+			case OP_GREATER:
+				q->v.n = segments == 0 ? offsets > 0 ? 1 : 0 : segments > 0 ? 1 : 0;
+				break;
+			case OP_NOT_LESS:
+				q->v.n = segments == 0 ? offsets >= 0 ? 1 : 0 : segments >= 0 ? 1 : 0;
+				break;
+			case OP_NOT_GREATER:
+				q->v.n = segments == 0 ? offsets <= 0 ? 1 : 0 : segments <= 0 ? 1 : 0;
+				break;
+			}
+			if (makesComparisonResult(op)) {
+				q->v.n = q->v.n ? -1 : 0;
+				makeInt(q);
+			}
+			break;
+		}
+		case WITH_CHOICES:
+			if (makesComparisonResult(op)) {
+				compareLongs(q, r, op, 0);
+				break;
+			}
+			if (isBoolean(typeKind(q->type)) && isBoolean(typeKind(r->type)))
+				switch (op) {
+				case OP_AND:
+					q->v.w[0] &= r->v.w[0];
+					break;
+				case OP_OR:
+					q->v.w[0] |= r->v.w[0];
+					break;
+				case OP_XOR:
+					q->v.w[0] ^= r->v.w[0];
+					break;
+				default:
+					wrongOperandType();
+				}
+			else
+				wrongOperandType();
+			break;
+		case WITH_SET:
+			if (op == OP_IN) {
+				q->v.n = r->v.space[(unsigned char)q->v.c[0] / 8] >> (unsigned char)q->v.c[0] % 8 & 1 ? -1 : 0;
+				makeInt(q);
+				break;
+			}
+			/* fall through */
+		case WITH_NONE:
+			wrongOperandType();
+		}
+		q->flags &= ~VALUE_FLAGS;
+	}
+	if (p->flags & NF_UNSCALED)
+		q->flags |= NF_UNSCALED;
+	*p = *q;
+}
+
+/* works out node NUMBER, an && or ||. The right side is only looked at when the left one does not decide */
+void far pascal logicalOperator(int number)
+{
+	register node *q, *p;
+	node *r;
+	int left, right;
+	int op;
+	char isTrue;
+
+	p = &nodes[number];
+	q = &nodes[p->left];
+	r = &nodes[p->right];
+	left = getClassKind(q->type);
+	right = getClassKind(r->type);
+	op = nodes[number].op;
+	if (!bothKnownTypes(left, right))
+		return;
+	isTrue = nodeTrueHere(q);
+	if (op == OP_LOGICAL_OR) {
+		if (!isTrue) {
+			evaluateNode(p->right);
+			q->v.n = nodeTrueHere(r);
+		} else
+			q->v.n = 1;
+	} else if (isTrue) {
+		evaluateNode(p->right);
+		q->v.n = nodeTrueHere(r);
+	}
+	q->flags &= ~VALUE_FLAGS;
+	makeInt(q);
+	nodes[number] = *q;
+}
+
+/* works out node NUMBER, an assignment */
+void far pascal applyAssignment(char number)
+{
+	register node *q, *r;
+	int left, right;
+	int longest;
+
+	q = &nodes[nodes[number].left];
+	r = &nodes[nodes[number].right];
+	left = getClassKind(q->type);
+	right = getClassKind(r->type);
+	if (!bothKnownTypes(left, right))
+		return;
+	if (q->flags & NF_BITS)
+		q->v.i[0] = r->v.i[0];
+	else if (left == TC_ARRAY) {
+		if (right == TC_CHOICE) {
+			((char far *)q->v.pointer)[0] = 1;
+			((char far *)q->v.pointer)[1] = r->v.c[0];
+		} else {
+			if ((longest = typeSize(q->type) - 1) < *(char far *)r->v.pointer)
+				*(char far *)r->v.pointer = longest;
+			q->v.real = r->v.real;
+		}
+	} else
+		q->v.real = r->v.real;
+	if (isMemory(q) && expressionError == NO_ERROR)
+		storeNode(q);
+	q->flags &= ~VALUE_FLAGS;
+	nodes[number] = *q;
+}
+
+/* does the ++ or -- behind an operand whose old value the expression has used */
+void far finishPendingSteps(void)
+{
+	register node *p;
+	extended old;
+	char flags;
+	register int class;
+
+	p = &nodes[pendingNode];
+	flags = p->flags;
+	if (expressionError == NO_ERROR) {
+		p->flags = pendingFlags;
+		old = p->v.real;
+		class = getClassKind(p->type);
+		if (isMemory(p)) {
+			if (class == TC_NONE)
+				noteMistakeOnce(ERROR_NO_TYPE);
+			else
+				switch (class) {
+				case TC_INTEGER:
+					p->v.n += pendingIncrement;
+					storeUnlessParsing(p);
+					break;
+				case TC_REAL: {
+					extended x;
+
+					longToExtended(pendingIncrement, &x);
+					addExtended(&p->v.real, &x);
+					storeUnlessParsing(p);
+					break;
+				}
+				case TC_POINTER:
+					p->v.w[0] += unitForPointer(p) * pendingIncrement;
+					storeUnlessParsing(p);
+					break;
+				default:
+					noteMistakeOnce(ERROR_COMBINATION);
+				}
+		}
+		p->flags = flags;
+		p->v.real = old;
+		pendingIncrement = 0;
+	}
+}
+
+/* works out the operator NUMBER, which comes behind its operand: ++, --, a member or a pointer to a member */
+void far pascal postfixOperatorStep(char number)
+{
+	register node *q, *p;
+	address at;
+	char step = 1;
+
+	p = &nodes[number];
+	q = &nodes[p->left];
+	switch (p->op) {
+	case OP_DECREMENT:
+		step = -1;
+		/* fall through */
+	case OP_INCREMENT:
+		if (pendingIncrement && isMemory(&nodes[p->left]))
+			finishPendingSteps();
+		pendingIncrement = step;
+		pendingNode = p->left;
+		pendingFlags = q->flags;
+		q->flags &= ~VALUE_FLAGS;
+		break;
+	case OP_DOT:
+		thisObject = q->at;
+		thisType = q->type;
+		q->type = p->type;
+		if (debugInfo.flags & DF_CPP && p->right == NO_NODE && isMethod(p->type))
+			thisOffset = offsetOfParent(typeNumbered(p->type)->unknown8[0], thisType, &thisObject);
+		else
+			thisOffset = 0;
+		q->flags |= NF_MEMORY;
+		if (p->flags & NF_STATIC_DATA) {
+			q->at = p->at;
+			loadNodeHere(q, 1);
+		} else if (p->flags & NF_VIRTUAL) {
+			if (debugInfo.flags & DF_CPP && p->right != NO_NODE) {
+				q->at = p->v.at;
+				findAddressInVirtualTable(nodes[p->right].v.i[0], &q->at, p->at.offset, q->type);
+			} else
+				findAddressInVirtualTable(classByType(thisType), &q->at, p->at.offset, q->type);
+		} else if (p->flags & NF_FUNCTION) {
+			q->at = p->at;
+			q->flags |= p->flags & NF_STATIC;
+		} else {
+			q->at.offset += p->at.offset;
+			if (getClassKind(q->type) == TC_INTEGER && p->v.bits[1]) {
+				q->v.i[0] = extractBitFieldValue(p->v.w[2], readWord(&q->at), q->type);
+				q->flags = q->flags & ~(NF_MEMORY | NF_REGISTER | NF_OWN) | NF_BITS;
+				q->v.bits[1] = p->v.bits[1];
+				q->flags &= ~NF_MEMORY;
+			} else {
+				q->v.n = p->v.n;
+				loadNodeHere(q, 1);
+			}
+		}
+		break;
+	case OP_THROUGH:
+		at = q->at;
+		at.offset += p->v.w[0];
+		at.offset = readWord(&at);
+		q->at = at;
+		break;
+	}
+	*p = *q;
+}
+
+/* node NUMBER is a member that the pointer to a member on its right gives: finds out which one */
+void far pascal useMemberPointer(char number)
+{
+	register node *p, *q;
+	typeRecord far *t;
+	struct {
+		int offset;		/* of the class that has the function, in the object */
+		int slot;		/* in the virtual table, counted from 1, or 0 */
+		address at;		/* the function, or where the pointer to the table lies */
+	} value;
+
+	p = &nodes[number];
+	q = &nodes[p->right];
+	t = typeNumbered(p->type);
+	if (t->id == TID_SPECIAL) {
+		copyDataOut(&value, &q->at, q->flags & NF_OWN, sizeof(value));
+		p->flags &= ~(NF_REGISTER | NF_OWN);
+		if (value.slot) {
+			p->flags |= NF_VIRTUAL | NF_MEMORY;
+			p->at.offset = value.slot - 1;
+			if (hasFarVirtualTable(nodes[p->right].v.i[0]))
+				p->v.at = value.at;
+			else {
+				p->v.at.offset = value.at.offset;
+				p->v.at.segment = programData;
+			}
+		} else {
+			p->flags |= NF_FUNCTION | NF_MEMORY;
+			p->at = value.at;
+			if ((t->info & 0x3F) <= 1)
+				p->at.segment = programAt.segment;
+		}
+		thisOffset += value.offset;
+	} else {
+		copyDataOut(&p->at, &q->at, q->flags & NF_OWN, 2);
+		if (--p->at.offset == 0xFFFF)
+			noteMistakeOnce(ERROR_COMBINATION);
+		p->v.bits[1] = 0;
+	}
+}
+
+/* a segment of the program has moved: changes it in COUNT nodes from P on.
+   match: `move = move' makes no code. It gives MOVE one use more than FLAGS, and so DI; without it FLAGS gets DI. The
+   original had something else there that made no code, and it is not known what */
+void far pascal moveSegment(register node *p, register int count, register segmentMove *move)
+{
+	register int flags;
+
+	move = move;
+	while (count--) {
+		flags = p->flags;
+		if (p->kind == NK_OPERAND && flags & (NF_MEMORY | NF_REGISTER) && !(flags & NF_COPROCESSOR)
+		    && !(flags & NF_MEMBER) && p->at.segment == move->from)
+			p->at.segment = move->to;
+		p++;
+	}
+}

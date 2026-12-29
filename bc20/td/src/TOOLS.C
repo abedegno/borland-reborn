@@ -107,7 +107,7 @@ void far cleanUp(void)
 	freeSymbolsEms();
 	freeHistoryEms();
 	freeSavedAreasEms();
-	ovr085_023A();
+	closeDriver();
 	closeKeyLog();
 	if (linkOpen) {
 		remoteQuit();

@@ -99,7 +99,7 @@ void far programChanged(void);
 int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* the value of a key, or -1 */
 char far pascal seg022_0007(unsigned segment, unsigned offset);	/* a byte of the program's memory */
 void far seg019_0573(void);			/* the mouse: forgets what was pressed (inferred) */
-int far pascal ovr080_046A(void *code, char steps, void *types, char typeCount);	/* the value: true or not */
+int far pascal testIsTrue(void *code, char steps, void *types, char typeCount);	/* the value: true or not */
 int far pascal disassemble(address *at, char *to, int size);	/* the length of the instruction there */
 void far saveStep(void);			/* records the state before the next instruction */
 int far pascal isCallTarget(address *at);	/* the length, when it is a call; AT becomes the target */
@@ -810,7 +810,7 @@ static int near tryBreakpoint(register breakpoint *b)
 		break;
 	case BC_TRUE:
 		beforeEvaluating();
-		if ((happened = ovr080_046A(b->when.test.code, b->when.test.steps, b->when.test.types, b->when.test.typeCount)) != 0)
+		if ((happened = testIsTrue(b->when.test.code, b->when.test.steps, b->when.test.types, b->when.test.typeCount)) != 0)
 			statusToShow = 1;
 		afterEvaluating();
 	}
@@ -824,7 +824,7 @@ static int near tryBreakpoint(register breakpoint *b)
 				break;
 			case BA_EXECUTE:
 				beforeEvaluating();
-				ovr080_046A(b->action.code, b->action.steps, b->action.types, b->action.typeCount);
+				testIsTrue(b->action.code, b->action.steps, b->action.types, b->action.typeCount);
 				afterEvaluating();
 				break;
 			case BA_LOG:

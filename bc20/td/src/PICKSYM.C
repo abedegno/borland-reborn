@@ -151,7 +151,7 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 			hasAsked = 1;
 			number = (int)listItem(matches, number);
 		} else
-			ovr077_1319();
+			twoSymbolsFit();
 	}
 	if (number) {
 		foundSymbol = symbolEntryAt(number);

@@ -40,8 +40,10 @@ comparison is with this copy; nothing else in it is changed.
 Tested here:
 
 - **Compiler: the changed Turbo C++ 1.00 that also builds [../tdstrip](../tdstrip/README.md)**, medium model, with
-  `-mm -O -Y`. It is Turbo C++ 1.00 with six bytes changed, so that it stores the high word of a `long` or far pointer
-  first. All 16 files match with it, resident and overlaid ones. With Turbo C++ 1.00 as it was sold 11 match, with 1.01
+  `-mm -O -Y`. It is Turbo C++ 1.00 with two rules changed. It stores the high word of a `long` or far pointer
+  first (six bytes). And when it joins equal ends of two branches, two variables count as the same when both are in the same
+  register, as in Borland C++ 2.0; `quickSortNumbers()` in `SYMLOAD.C` matches only with that, and no other file is against it.
+  The first 16 files, resident and overlaid ones, were tried with every compiler we have: all match with this one. With Turbo C++ 1.00 as it was sold 11 match, with 1.01
   8, with Borland C++ 2.0 5, and with Turbo C 2.01 none. No released compiler builds these files.
   That Borland used a pre-release compiler is an inference.
 - **Switches** ([map/compiler.tsv](map/compiler.tsv)). `-O` and `-Y` are needed, `-Y` in resident files too: it makes the
