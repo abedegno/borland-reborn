@@ -12,13 +12,7 @@
 #undef interruptPacket
 #undef filePacket
 
-/* ---- the kinds of the profiler's own windows, which show what was collected (window.kind) */
-#define W_FILES		0x5E
-#define W_INTERRUPTS	0x5F
-#define W_OVERLAYS	0x60
-#define W_CALLERS	0x61
-#define W_AREAS		0x62
-#define W_PROFILE	0x63		/* W_WATCHES in WINDOWS.H */
+#define W_FILES		0x5E		/* window.kind; the others are in P2.H */
 
 /* ---- what is kept. Times are those of the profiler's clock (TIMER.C). In active mode they count from the start of the program,
    without the time that the profiler took; in the others `at' is what the clock showed. The .tfs files hold both records as they
@@ -176,7 +170,7 @@ extern char printedLines[];		/* DS:135A */
 void far countRemotely(int number);			/* TDREMOTE hooks an interrupt */
 void far stopRemotely(int number);
 void far pascal clearMonitorVector(int number);		/* for setMonitorVector() */
-void far readClockHere(void);				/* as readClock(), but AX is destroyed */
+void far readClockHere(void);				/* TIMER.C: as readClock(), but AL bit 0 is 1 when a tick of the timer waits */
 #define hexNumber	ovr086_0697
 int far hexNumber(char *text);			/* 0 when another character is in it */
 void far ovr070_01CC(char *format, ...);		/* prints a line */

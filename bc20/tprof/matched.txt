@@ -1,6 +1,8 @@
 ../tprof/src/AREAS.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
+../tprof/src/INTCOUNT.C
+../tprof/src/INTWIN.C
 ../tprof/src/MODLINES.C
 ../tprof/src/ROUTCNT.C
 ../tprof/src/ROUTINES.C
