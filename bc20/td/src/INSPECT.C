@@ -78,7 +78,7 @@ int far toggleMethodPanes(void);
 char * far methodsText(void);
 int far toggleInheritedMembers(void);
 char * far parentsYesOrNo(void);
-int far openHierarchyWindow(window *w);
+int far hierarchyOfType(window *w);
 void far showPartList(window *w, int what);
 int far partsKey(window *w, int key);
 int far markParts(window *w, int what);
@@ -124,7 +124,7 @@ menuItem classItems[] = {
 	{ descendText, 'D', descendThePart, 0, 0, 243, 0, 0, MI_CLOSES, 42 },
 	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, 359, 0, 0, MI_CLOSES, 43 },
 	{ "Type cast", 'T', changeType, 0, MF_ASKS, 244, 0, 0, MI_CLOSES, 44 },
-	{ hierarchyTitle, 'H', openHierarchyWindow, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
+	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
 menu methodsMenu = { methodItems, 0, 0, 0, ML_BAR, 0 };
@@ -136,7 +136,7 @@ menuItem methodItems[] = {
 	{ descendText, 'D', descendThePart, 0, 0, 243, 0, 0, MI_CLOSES, 42 },
 	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, 359, 0, 0, MI_CLOSES, 43 },
 	{ "Type cast", 'T', changeType, 0, MF_ASKS, 244, 0, 0, MI_CLOSES, 44 },
-	{ hierarchyTitle, 'H', openHierarchyWindow, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
+	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
 #define INSPECTOR_HELP	139
@@ -772,7 +772,7 @@ char * far methodsText(void)
 }
 
 /* bug: for a pointer to an object, partOf() gets neither the address of the pointer nor where it is */
-int far openHierarchyWindow(window *w)
+int far hierarchyOfType(window *w)
 {
 	char where;
 	address at;
@@ -782,7 +782,7 @@ int far openHierarchyWindow(window *w)
 	type = i->type;
 	if (i->kind == IK_TO_CLASS)
 		type = partOf(&at, type, 2, 0, &where, 0);
-	return ovr110_00E5(0, classByType(type));
+	return openHierarchyWindow(0, classByType(type));
 }
 
 int far toggleInheritedMembers(void)

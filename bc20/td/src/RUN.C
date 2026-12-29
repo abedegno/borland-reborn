@@ -105,7 +105,7 @@ int far pascal isCallTarget(address *at);	/* the length, when it is a call; AT b
 void far mainLoop(void);
 void far pascal clearHistory(int show);		/* forgets the history of execution */
 int far distanceToSource(void);			/* steps back to the last line */
-void far ovr110_03B7(void);
+void far refreshTheHierarchy(void);
 void far pascal logAction(breakpoint *b);		/* writes the expression of a BA_LOG to the log */
 void far ovr122_0EC1(void);
 void far pascal ovr123_1E1B(window *cpu);	/* the CPU window goes to the program's place (inferred) */
@@ -932,7 +932,7 @@ void far showWhereStopped(void)
 	redraw = 1;
 	ovr185_00EC();
 	refreshVariables();
-	ovr110_03B7();
+	refreshTheHierarchy();
 	changedKind(W_BREAKPOINTS);
 	programChanged();
 	if (currentPlace.line != 0)

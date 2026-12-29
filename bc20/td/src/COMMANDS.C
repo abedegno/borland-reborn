@@ -41,8 +41,8 @@ int far pascal valueOfSelectedWatch(window *w, address *at, int *type, int unkno
 int far pascal ovr099_0000(window *w, address *at);
 int far pascal selectedVariable(window *w, address *at, int *type);
 int far pascal findSelectedPartValue(window *w, address *at, int *type, int unknown);	/* 1 when there is an address */
-void far pascal ovr110_00E5(int unknown, int unknown2);		/* opens the Hierarchy window */
-void far ovr112_02BB(void);			/* closes the windows of object types */
+int far pascal openHierarchyWindow(place *size, int class);		/* opens the Hierarchy window */
+void far closeClassWindows(void);			/* closes the windows of object types */
 int far pascal addressOfCurrentEntry(window *w, address *at);	/* of the selected breakpoint; 0 when it is a global one */
 int far breakOnMemory(char *text, breakpoint *b);	/* "address, count" becomes the condition of B; 0 when that is wrong */
 int far setConditionTrue(char *text, breakpoint *b);	/* the same with an expression */
@@ -421,7 +421,7 @@ void far viewNumericRegisters(void)
 
 void far openHierarchy(void)
 {
-	ovr110_00E5(0, 0);
+	openHierarchyWindow(0, 0);
 }
 
 /* a source file shows as its module; for another the File window is used that is there, if ANOTHER is 0 */
@@ -470,7 +470,7 @@ void far closeCurrentWindow(void)
 		leaveTiling(currentWindow);
 		if (currentWindow->kind == W_INSPECTOR || currentWindow->kind == W_CLASS) {
 			removeInspectors();
-			ovr112_02BB();
+			closeClassWindows();
 		} else
 			closeCurrent();
 	} else

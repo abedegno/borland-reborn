@@ -25,7 +25,7 @@ int strncmp(char *a, char *b, unsigned n);
 int far handleOfPath(char *path);		/* DLLS.C, seg047 */
 list * far segmentsOf(char *path);
 int far segmentOfProgram(int number);
-int far ovr118_05B9(void);			/* gets memory for a flag for each class; 0 when there is none */
+int far allocateClassTree(void);			/* gets memory for the children of each class; 0 when there is none */
 int far pascal addString(list *l, char *s);	/* LIST.C */
 void far disposeFarBlocks(void);		/* MEMORY.C */
 extern char ignoreCase;				/* 2D3Ah: the option that capital and small letters are the same (inferred) */
@@ -901,7 +901,7 @@ withoutEms:
 		symbolTable->globalCount = countGlobals();
 		if (debugInfo.modules && (symbolTable->modulesByName = newFarBlock(debugInfo.modules * sizeof(int))) == 0)
 			NO_ROOM()
-		if (!ovr118_05B9())
+		if (!allocateClassTree())
 			NO_ROOM()
 		if (debugInfo.modules && (symbolTable->moduleSymbols = newModuleIndexes()) == 0)
 			NO_ROOM()

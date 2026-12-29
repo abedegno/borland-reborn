@@ -58,7 +58,7 @@ int far pascal ovr177_0497(window *w, address *to);
 int far pascal ovr184_0107(window *w, address *to);
 int far pascal addressOfCurrentEntry(window *w, address *to);
 int far pascal ovr177_05EA(address *at, char unknown);	/* shows the source of a function */
-int far pascal ovr110_00E5(int unknown, int class);	/* opens the Hierarchy window */
+int far pascal openHierarchyWindow(place *size, int class);	/* opens the Hierarchy window */
 extern char *logPlaceTexts[];				/* 5AA0h: "No", "Yes" */
 void far pascal ovr176_0124(int lines);			/* the Module window becomes so many lines lower (inferred) */
 int far ovr176_0118(void);				/* lets the user pick a module; its number, or 0 */

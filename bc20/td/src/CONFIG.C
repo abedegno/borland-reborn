@@ -41,7 +41,7 @@ int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump wi
 int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
 int far pascal openBreakpointWindow(int n, place *size);	/* the Breakpoints window */
 int far pascal openVariableWindow(place *at);			/* a Variables window */
-int far pascal ovr110_00E5(place *at, int unknown);	/* the Hierarchy window */
+int far pascal openHierarchyWindow(place *size, int class);	/* the Hierarchy window */
 int far pascal ovr122_11FC(window *w);			/* of a CPU window: the mode for ovr122_0FC9() */
 void far ovr122_1507(void);				/* the current window shows the registers of a 386 */
 int far ovr122_1548(window *w);				/* it does */
@@ -190,7 +190,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					break;
 				case W_HIERARCHY:
 					if (hasProgramName() && debugMore.classes)
-						ovr110_00E5(SIZE, 0);
+						openHierarchyWindow(SIZE, 0);
 					break;
 				default:
 					if (w.kind < W_EVERY && openers[w.kind])
