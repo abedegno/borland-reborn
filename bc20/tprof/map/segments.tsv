@@ -109,7 +109,7 @@ ovr120	1AC0	44BE0	1569	3	2	1	ovr169	1569	100.0	B5	moves and sizes a window with 
 ovr121	1AC3	45260	633	6	1	5	ovr170	633	100.0	B4	message boxes, for errors and questions
 ovr122	1AC7	45500	222	2	0	2	ovr171	222	100.0	B4	asks to overwrite a file
 ovr123	1ACA	455F0	443	2	0	2	ovr166	443	100.0	B4	asks for a text, in a dialog
-ovr124	1ACD	457C0	67	2	0	2	ovr189	199	31.7	C3	puts the state of one symbol table away and takes another
+ovr124	1ACD	457C0	67	2	0	2	-	-	0.0	-	a list pane and its marked line, called from nowhere: OLDLIST.C
 ovr125	1AD0	45810	1327	5	1	4	ovr155	1404	90.4	C3	loads the program
 ovr126	1AD4	45DD0	889	4	2	2	ovr102	915	97.7	C5	DOS shell and editor, with the program swapped to disk
 ovr127	1AD7	461B0	1597	31	1	28	ovr162	2575	74.9	C4	requests to TDREMOTE

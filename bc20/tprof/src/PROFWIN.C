@@ -607,7 +607,7 @@ int far orderByCalls(register int *a, register int *b)
 
 int far compareByName(register int *a, register int *b)
 {
-	return compareModuleNames(a, b);
+	return compareModule(a, b);
 }
 
 int far compareByNumber(register int *a, register int *b)

@@ -172,10 +172,10 @@ typedef struct {
 	long nameOffsets;		/* from here on made by the debugger: where each name starts */
 	long globalsByName;		/* the numbers of the global symbols */
 	long sortedNames;		/* the numbers of all names */
-#ifdef PROFILER
-	long unknownTable;		/* TPROF.EXE has 4 bytes more here; not known what for */
-#endif
 	unsigned far *modulesByName;
+#ifdef PROFILER
+	long far *moduleTicks;		/* for each module, how often the timer found the program in it */
+#endif
 	sortedSymbols far * far *moduleSymbols;		/* while tablesInFile as many segmentIndex pointers follow */
 	sortedSymbols far * far *unitSymbols;		/* the same */
 	unsigned globalCount;		/* in globalsByName; as many are in the index by address */

@@ -8,6 +8,7 @@
 ../tprof/src/INTWIN.C
 ../tprof/src/MAINCMDS.C
 ../tprof/src/MODLINES.C
+../tprof/src/OLDLIST.C
 ../tprof/src/OVERWIN.C
 ../tprof/src/PRINT.C
 ../tprof/src/PROFWIN.C
@@ -71,6 +72,7 @@ src/SEARCH.C
 src/SERIAL.C
 src/STARTUP.C
 src/STRINGS.C
+src/SYMLOAD.C
 src/TABPAGES.C
 src/TASKS.C
 src/UNMANGLE.C

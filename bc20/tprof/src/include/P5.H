@@ -61,11 +61,10 @@ extern char lastModeUsed;		/* 6E3Fh. P2.H has its first name, modeOfRun */
 /* ---- of other packages. The names in the object files are placeholders */
 #define chooseModule	ovr073_046C
 #define ticksInModule	ovr088_152F
-#define compareModuleNames ovr129_08F8
 #define openWindowOfKind seg041_0173
 int far chooseModule(void);			/* the user picks one of a list: its number, or 0 */
 unsigned long far ticksInModule(int number);	/* what countAtAddress() has counted. From 1 */
-int far pascal compareModuleNames(int far *a, int far *b);
+int far pascal compareModule(int far *a, int far *b);
 window * far pascal openWindowOfKind(int kind);	/* one that is not an icon, or 0 */
 extern int moduleTotal;				/* 849Ch */
 extern char profileWindowTitle[];		/* 19B7h: "Execution Profile" */

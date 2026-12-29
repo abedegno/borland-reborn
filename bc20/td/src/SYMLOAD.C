@@ -1,4 +1,5 @@
 /* target: ovr089 */
+/* tprof: ovr129 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0B20 0B25 0B2D 0B32 1F88 24B3 */
 /* SYMLOAD.C: reads the symbol table of a program, which TLINK or TDSTRIP has put behind it or into a .TDS file, sorts
@@ -27,6 +28,19 @@
 #include "CLASSWIN.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#ifdef PROFILER
+/* of P4.H, whose countUnits() is another one */
+extern int routineCount;			/* all functions of the program */
+extern int globalRoutines;			/* those among the global symbols */
+extern unsigned far *globalModules;		/* the module of each global symbol */
+void far findProgramEnd(void);
+void far findModules(void);			/* fills globalModules */
+/* the names in the object files are placeholders */
+#define clearModuleTicks ovr088_1550
+#define findOverlays	seg037_0500
+void far clearModuleTicks(void);
+void far findOverlays(void);			/* sets withOverlays, if VROOMM's or Turbo Pascal's symbols are there */
+#endif
 
 #define DEBUG_MAGIC	0x52FB			/* debugHeader.magic */
 #define CODEVIEW_MAGIC	('N' | 'B' << 8)	/* "NB": what stands before and behind Microsoft's tables */
@@ -114,7 +128,9 @@ static struct {
 
 /* the compiler puts these in the order of a sum over their names, so loadSegment and the ones round it must stay */
 static unsigned far *publicNumbers;
+#ifndef PROFILER
 static char *debuggedModule;			/* the Windows program that the table is for */
+#endif
 static void far *reservedMemory;
 static int sortTask;
 static unsigned far *sortedArray;		/* what quickSort() works on; only set */
@@ -892,9 +908,17 @@ withoutEms:
 		symbolTable->units = countUnits();
 		symbolTable->globalCount = countGlobals();
 		if (headerOfSymbols.modules && (symbolTable->modulesByName = newFarBlock(headerOfSymbols.modules * sizeof(int))) == 0)
+#ifdef PROFILER
+			result = SYMBOLS_NO_ROOM;	/* bug: it goes on, and sortModules() writes through the pointer (read) */
+		if (headerOfSymbols.modules && (symbolTable->moduleTicks = newFarBlock(headerOfSymbols.modules * sizeof(long))) == 0)
+			NO_ROOM()
+		if (headerOfSymbols.globals && (globalModules = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
+			NO_ROOM()
+#else
 			NO_ROOM()
 		if (!allocateClassTree())
 			NO_ROOM()
+#endif
 		if (headerOfSymbols.modules && (symbolTable->moduleSymbols = newModuleIndexes()) == 0)
 			NO_ROOM()
 		if (symbolTable->units && (symbolTable->unitSymbols = newUnitIndexes()) == 0)
@@ -935,6 +959,11 @@ withoutEms:
 done:
 	if (!result)
 		hasSymbolTable++;
+#ifdef PROFILER
+	/* bug: also when there was no memory for the tables. moduleTicks is 0:0 then, and the zeros go over the interrupt vectors,
+	   4 bytes for each module (read) */
+	clearModuleTicks();
+#endif
 	return result;
 }
 
@@ -1108,6 +1137,7 @@ static int near pascal readSymbols(char *program, int load)
 	if (load) {
 		if (!startingUp)
 			setState(1);
+#ifndef PROFILER
 		if (isWindows()) {
 			int i;
 
@@ -1121,6 +1151,7 @@ static int near pascal readSymbols(char *program, int load)
 			for (i = 0; i < MOST_SEGMENTS; i++)
 				selectors[i] = i;
 		}
+#endif
 		forgetSymbols();
 	}
 	if ((file = open(program, O_RDONLY | O_BINARY)) == -1)
@@ -1178,10 +1209,12 @@ again:
 			close(file);
 		if (result) {
 			setmem(&headerOfSymbols, sizeof(debugHeader), 0);
+#ifndef PROFILER
 			dispose(debuggedModule);
 			debuggedModule = 0;
 			/* bug: without Windows selectors is 0, and this clears the first word of DGROUP */
 			setmem(selectors, sizeof(unsigned), 0);
+#endif
 		}
 		reserveSymbolMemory();
 	} else {
@@ -1201,6 +1234,7 @@ int far pascal hasSymbolFile(register char *program)
 	return readSymbols(program, 0) == SYMBOLS_LOADED;
 }
 
+#ifndef PROFILER
 void far toNumber(register address *at, register address *to)
 {
 	register unsigned *p;
@@ -1216,6 +1250,8 @@ void far toNumber(register address *at, register address *to)
 		to->offset = at->offset;
 	}
 }
+
+#endif
 
 /* the number of a type for functions that are far, or 0 */
 static int near findFarFunction(void)
@@ -1257,6 +1293,7 @@ void far pascal setLoadSegmentTo(register unsigned segment)
 	loadTo = segment;
 }
 
+#ifndef PROFILER
 void far everySelector(selectorVisitor visit, register int context)
 {
 	register unsigned *p;
@@ -1281,6 +1318,8 @@ void far fetchSelectors(char *program)
 		}
 }
 
+#endif
+
 /* a symbol of a function in an overlay is an entry of VROOMM's stubs. Once the overlay is in memory, or when it is one that
    stays, the entry is a far jump, and the symbol is moved to where that leads */
 void far pascal shiftSymbols(register unsigned by)
@@ -1292,6 +1331,7 @@ void far pascal shiftSymbols(register unsigned by)
 
 	farFunction = findFarFunction();
 	s = symbolAt(1);
+#ifndef PROFILER
 	if (isWindows()) {
 		int n;
 		int selector;
@@ -1304,6 +1344,7 @@ void far pascal shiftSymbols(register unsigned by)
 		}
 		return;
 	}
+#endif
 	if (!tablesInFile) {
 		for (i = 1; i <= headerOfSymbols.symbols; i++) {
 			if (classOf(s) == SC_STATIC) {
@@ -1318,6 +1359,11 @@ void far pascal shiftSymbols(register unsigned by)
 						at.offset++;
 						s->offset = readWord(&at);
 						s->type = farFunction;
+#ifdef PROFILER
+						if (i <= headerOfSymbols.globals)
+							globalRoutines++;
+						routineCount++;
+#endif
 					}
 				}
 			}
@@ -1343,6 +1389,11 @@ void far pascal shiftSymbols(register unsigned by)
 			shiftIndex(*p, by);
 		shiftIndex(symbolTable->globalIndex, by);
 	}
+#ifdef PROFILER
+	findOverlays();
+	findProgramEnd();
+	findModules();
+#endif
 	loadTo = by;
 }
 
