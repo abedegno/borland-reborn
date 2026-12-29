@@ -4,7 +4,6 @@
 
 extern int far *linkText;		/* DS:0684 */
 extern int linkTextAt;			/* DS:068A */
-extern char firstLibrary[];		/* DS:0B42 */
 extern int debugInfo;			/* DS:06AC */
 extern char linkForDebug;		/* DS:0676 */
 extern char linkLines;			/* DS:0671 */
@@ -15,5 +14,8 @@ extern int runLinker(void);		/* 157A */
 /* ---- CALLLINK.C */
 extern void linkerName(char far *to);
 extern int callLinker(void);
+/* ---- data and messages of the linker itself */
+extern unsigned far linkerMessages[];		/* 15B0:08CD: offsets of its messages, by number */
+extern int lastLinkerError(void);		/* 157A:B5F2 */
 
 #endif

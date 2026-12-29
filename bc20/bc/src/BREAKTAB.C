@@ -5,7 +5,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "HANDLES.H"
-#include "EDBUFFER.H"
+#include "EDITOR.H"
 #include "BREAKS.H"
 
 #define TABLE_SIZE (BREAKPOINTS * sizeof(struct breakpoint) + 2)

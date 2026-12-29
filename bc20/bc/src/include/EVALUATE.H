@@ -16,5 +16,6 @@ extern void endEvaluation(void);
 /* ---- SHOWCHAR.C */
 extern void literalString(char far *at, int length);
 extern void literalChar(char c);
+extern void debuggerError(char far *arguments, unsigned number);	/* 1329:0AF1 */
 
 #endif

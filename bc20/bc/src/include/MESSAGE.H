@@ -1,4 +1,6 @@
 /* MESSAGE.H: the messages that the IDE collects from the compiler, the linker and other programs */
+#ifndef MESSAGE_H
+#define MESSAGE_H
 
 /* a pool as POOLS.C keeps it: the variable that holds its segment, and three words behind it */
 typedef struct {
@@ -52,3 +54,7 @@ extern void far beginLinkerMessages(void);
 
 extern char far * far groupTitle(int group);			/* 117C:07AC */
 extern char far * far formatOfMessage(int group, unsigned number);	/* 117C:082A */
+
+extern char firstFile[];		/* DS:0B42: the first file that the last build compiled, " " for none */
+
+#endif

@@ -1,0 +1,786 @@
+/* target: ovr191 */
+/* opts: -mm -p -Y -d -DIDE */
+/* MESSAGE.C: the messages of the Message window: storing, finding, showing and removing them.
+
+   All messages lie one behind another in the pool "messages".  A record begins with a byte or a word:
+	7, text		the file that the next messages are about; an empty text for none
+	5, text		likewise the function, or the module when the linker runs
+	3, group, text	the heading of a group ("Compiling ...", "Linking ..."); text is the file
+	message		word: twice the number of the text, so that the low byte is even;
+			word: the line; word: the line as it is now, after changes in the editor;
+			word: the column; then the arguments as text, each with a 0 at its end
+   The arguments are kept and not the finished line, because the format is in an overlay.  A message
+   has always two texts, empty ones when it has fewer arguments: SKIP_MESSAGE relies on that.
+   7 and 5 are not lines of the window and do not count as messages.
+
+   The index has eight bytes for each line of the window: the file, the function, the record and the
+   group.  It is made when a line is wanted and thrown away when a message is added.
+
+   When a file with messages is open in an editor window, trackedLines has the lines and columns of
+   its messages; the editor keeps them right while text is put in and taken out. */
+#include <dos.h>
+#include "RTL.H"
+#include "DATA.H"
+#include "MSG.H"
+#include "IDE.H"
+#include "HEAPPOOL.H"
+#include "CATCH.H"
+#include "FILENAME.H"
+#include "LINKER.H"
+#include "EVALUATE.H"
+#include "MESSAGE.H"
+
+#define TEXT(at)	((char far *)MK_FP(messages.segment, at))
+/* match: the same address; with (char huge *) the offset is worked out before the segment is pushed */
+#define TEXT_AT(at)	((char far *)(char huge *)MK_FP(messages.segment, at))
+#define BYTE(at)	(*(unsigned char far *)MK_FP(messages.segment, at))
+#define WORD(at, field)	(*(unsigned far *)MK_FP(messages.segment, (at) + (field)))
+#define INDEX(at, field)	(*(unsigned far *)MK_FP(messageIndex, (at) + (field)))
+#define TRACK(at, field)	(*(unsigned far *)MK_FP(trackedLines, (at) + (field)))
+
+/* the records in the pool */
+#define FILE_NAME	7
+#define FUNCTION_NAME	5
+#define HEADING		3
+
+/* a message's record */
+#define NUMBER_TWICE	0
+#define FIRST_LINE	2
+#define LINE		4
+#define COLUMN		6
+#define ARGUMENTS	8
+
+/* an entry of the index */
+#define IN_FILE		0
+#define IN_FUNCTION	2
+#define RECORD		4
+#define GROUP		6
+#define ENTRY_SIZE	8
+
+/* an entry of trackedLines, which begins with a word, the number of entries */
+#define NOW_COLUMN	0
+#define NOW_LINE	2
+#define OF_MESSAGE	4
+#define TRACK_SIZE	6
+
+extern void RTL_ITOA10(int value, char far *text);
+extern void C45_LONGJUMP(void far *buffer, int value);
+extern unsigned char ERROR_JUMP_BUFFER[];
+extern char far *FUNCTION_NAME_TEXT;
+extern int DIAGNOSTIC_COUNT, ERROR_COUNT;
+extern signed char warningsOn;		/* DS:66A1: the switch "Display warnings" */
+
+int firstWarning = 333, firstError = 10;
+
+static void near skipText(void);
+static void near skipMessage(void);
+
+void far prepareMessageText(void)
+{
+	messages.next = messages.size = 0;
+	messages.freed = 0;
+	POOL_INIT(&messages.segment, 0);
+}
+
+/* reads the file and function names in front of the next message */
+static void near skipNames(void)
+{
+	register int kind;
+
+	for (;;) {
+		if (messagePosition >= messages.next) break;
+		kind = BYTE(messagePosition);
+		if (kind == FILE_NAME) {
+			++messagePosition;
+			if (BYTE(messagePosition)) messageFile = messagePosition;
+			else messageFile = 0;
+			skipText();
+		} else if (kind == FUNCTION_NAME) {
+			++messagePosition;
+			if (BYTE(messagePosition)) messageFunction = messagePosition;
+			else messageFunction = 0;
+			skipText();
+		} else break;
+	}
+}
+
+/* when the messages take more than LIMIT bytes: keeps the first ones that do not; 1 if any went */
+int far trimMessageText(unsigned long limit)
+{
+	long total;
+	int number, at, start;
+
+	if (messagesFull) {
+		messagesFull = 0;
+		--messageCount;
+	}
+	number = 0;
+	at = 0;
+	total = 4;
+	do {
+		start = at;
+		while (BYTE(at) == FILE_NAME || BYTE(at) == FUNCTION_NAME) {
+			while (BYTE(at)) ++at;
+			++at;
+		}
+		if (BYTE(at) == HEADING || BYTE(at) == 1) {	/* nothing here writes a record that begins with 1 */
+			while (BYTE(at)) ++at;
+			++at;
+		} else {
+			at += ARGUMENTS;
+			while (BYTE(at)) ++at;
+			++at;
+			while (BYTE(at)) ++at;
+			++at;
+		}
+		total += at - start + 10;
+		if (total > limit) {
+			messages.freed = 0;
+			messages.next = start;
+			messageCount = number;
+			return 1;
+		}
+		++number;
+	} while (number < messageCount);
+	return 0;
+}
+
+static void near skipText(void)
+{
+	while (BYTE(messagePosition)) ++messagePosition;
+	++messagePosition;
+}
+
+/* from one message or heading to the next */
+static void near skipMessage(void)
+{
+	if (BYTE(messagePosition) == HEADING) {
+		++messagePosition;
+		++messagePosition;
+		messageFile = messagePosition;
+		skipText();
+	} else {
+		messagePosition += ARGUMENTS;
+		skipText();
+		skipText();
+	}
+	skipNames();
+}
+
+/* puts the lines and columns that the editor has changed into the messages */
+void far refreshMovedLines(void)
+{
+	unsigned entry;
+	int left, at, record;
+
+	left = TRACK(0, 0);
+	for (at = 2; left; at += TRACK_SIZE, --left) {
+		entry = (TRACK(at, OF_MESSAGE) - 1) * ENTRY_SIZE;
+		record = INDEX(entry, RECORD);
+		WORD(record, LINE) = TRACK(at, NOW_LINE);
+		WORD(record, COLUMN) = TRACK(at, NOW_COLUMN);
+	}
+}
+
+void far dropTracking(void)
+{
+	if (trackedLines) {
+		refreshMovedLines();
+		FREE_HANDLE_BLOCK(&trackedLines);
+		trackedLines = 0;
+	}
+}
+
+/* before new messages: throws away the index and, unless KEEP is set, all messages */
+void far restartMessages(int keep)
+{
+	if (keep) {
+		if (trackedLines) refreshMovedLines();
+	} else {
+		messages.next = 0;
+		messages.freed = 0;
+		messageCount = 0;
+		messagesFull = 0;
+	}
+	if (trackedLines) FREE_HANDLE_BLOCK(&trackedLines);
+	if (messageIndex) FREE_HANDLE_BLOCK(&messageIndex);
+	trackedLines = 0;
+	messageIndex = 0;
+}
+
+/* makes the index; returns the number of its entries */
+int far indexMessageList(void)
+{
+	int i, group, count;
+	register int at, entries;
+
+	entries = 0;
+	i = messageCount * ENTRY_SIZE;
+	if (messageIndex) RESIZE_POOL_BLOCK(&messageIndex, i);
+	else POOL_INIT(&messageIndex, i);
+	at = 0;
+	messageFile = 0;
+	messageFunction = 0;
+	messagePosition = 0;
+	skipNames();
+	group = 0;
+	count = messageCount - messagesFull;
+	for (i = 0; i < count; ++i, at += ENTRY_SIZE) {
+		switch (BYTE(messagePosition)) {
+		case HEADING:
+			messageFile = messagePosition + 2;
+			++entries;
+			group = BYTE(messagePosition + 1);
+		case FUNCTION_NAME:
+		case FILE_NAME:
+			break;
+		default:
+			++entries;
+		}
+		INDEX(at, IN_FILE) = messageFile;
+		INDEX(at, IN_FUNCTION) = messageFunction;
+		INDEX(at, RECORD) = messagePosition;
+		INDEX(at, GROUP) = group;
+		skipMessage();
+	}
+	RESIZE_POOL_BLOCK(&messageIndex, entries * ENTRY_SIZE);
+	return entries;
+}
+
+/* from message NUMBER, at which messagePosition is, to the next heading; returns its number */
+static int far findHeading(int number)
+{
+	int count;
+
+	count = messageCount - messagesFull;
+	while (number < count) {
+		if (BYTE(messagePosition) == HEADING) return number;
+		skipMessage();
+		++number;
+	}
+	return number;
+}
+
+/* removes the heading NUMBER, at which messagePosition is, and the messages under it */
+static void far eraseGroup(register int number)
+{
+	int start, removed, count;
+
+	count = messageCount - messagesFull;
+	start = messagePosition;
+	++number;
+	skipMessage();
+	removed = 1;
+	while (number < count) {
+		if (BYTE(messagePosition) == HEADING) break;
+		skipMessage();
+		++removed;
+		++number;
+	}
+	if (number < count) RTL_MEMMOVE(TEXT(start), TEXT(messagePosition), messages.next - messagePosition);
+	messages.freed = 0;
+	messages.next = messages.next - (messagePosition - start);
+	messagePosition = start;
+	messageCount -= removed;
+	messagesFull = 0;
+}
+
+/* removes the groups of kind GROUP about FILE, or all of the kind when FILE is 0; 1 if there were any */
+int far forgetMessages(int group, char far *file)
+{
+	register int number, found;
+
+	messagePosition = 0;
+	number = 0;
+	found = 0;
+	for (;; ++number, skipMessage()) {
+		number = findHeading(number);
+		if (messageCount - messagesFull <= number) break;
+		if (BYTE(messagePosition + 1) != group) continue;
+		if (!file || COMPARE_NAME(file, TEXT_AT(messagePosition + 2)) == 0) {
+			eraseGroup(number);
+			found = 1;
+		}
+	}
+	return found;
+}
+
+/* removes line NUMBER of the window; with a heading, its messages too.  0 when there is no such line */
+int far eraseMessage(register int number)
+{
+	int entry, start;
+
+	if (messagesFull && number == messageCount) {
+		messagesFull = 0;
+		return 1;
+	}
+	if (number > messageCount) return 0;
+	if (!messageIndex) indexMessageList();
+	entry = (number - 1) * ENTRY_SIZE;
+	messagePosition = INDEX(entry, RECORD);
+	if (BYTE(messagePosition) == HEADING) eraseGroup(number - 1);
+	else {
+		start = messagePosition;
+		if (messageCount - messagesFull > number) {
+			skipMessage();
+			RTL_MEMMOVE(TEXT(start), TEXT(messagePosition), messages.next - messagePosition);
+		}
+		messages.freed = 0;
+		messages.next = messages.next - (messagePosition - start);
+		messagePosition = start;
+		--messageCount;
+	}
+	return 1;
+}
+
+/* FILE comes into an editor window: collects the lines of its messages in trackedLines, so that the
+   editor can keep them right.  Returns their number */
+int far followLines(char far *file)
+{
+	int same, found;
+	unsigned record, count;
+	register unsigned i, at;
+
+	count = messageCount - messagesFull;
+	i = messageCount * TRACK_SIZE + 2;
+	if (!trackedLines) POOL_INIT(&trackedLines, i);
+	else {
+		refreshMovedLines();
+		RESIZE_POOL_BLOCK(&trackedLines, i);
+	}
+	same = 0;
+	at = 2;
+	found = 0;
+	messagePosition = 0;
+	for (i = 0; i < count; ++i) {
+		skipNames();
+		if (messageFile) {
+			if (COMPARE_NAME(file, TEXT(messageFile)) == 0) same = 1;
+			else same = 0;
+		} else same = 0;
+		if (BYTE(messagePosition) == HEADING) {
+			++messagePosition;
+			++messagePosition;
+			messageFile = messagePosition;
+			skipText();
+		} else {
+			record = messagePosition;
+			messagePosition += ARGUMENTS;
+			if (same) {
+				TRACK(at, NOW_COLUMN) = WORD(record, COLUMN);
+				TRACK(at, NOW_LINE) = WORD(record, LINE);
+				TRACK(at, OF_MESSAGE) = i + 1;
+				at += TRACK_SIZE;
+				++found;
+			}
+			skipText();
+			skipText();
+		}
+	}
+	TRACK(0, 0) = found;
+	return found;
+}
+
+/* writes line NUMBER of the window into TOKEN_TEXT_BUFFER, and its place into messageGroup, messageNumber,
+   LOGICAL_LINE, LOGICAL_COLUMN and CURRENT_FILE_NAME.  In a format, %f is the file and %n the line;
+   every other argument is a text already */
+int far writeMessageAsText(unsigned number)
+{
+	unsigned record;
+	char far *format;
+	unsigned entry;
+	register char *to;
+	register unsigned argument;
+
+	if (number > messageCount) return NO_MESSAGE;
+	CURRENT_FILE_NAME = 0;
+	CURRENT_FILE_POOL = 0;
+	if (messagesFull && number == messageCount) {
+		STRING_COPY(TOKEN_TEXT_BUFFER, "** Too Many Messages **");
+		return A_MESSAGE;
+	}
+	if (!messageIndex) indexMessageList();
+	entry = (number - 1) * ENTRY_SIZE;
+	messagePosition = INDEX(entry, RECORD);
+	messageFunction = INDEX(entry, IN_FUNCTION);
+	messageFile = INDEX(entry, IN_FILE);
+	messageGroup = INDEX(entry, GROUP);
+	if (BYTE(messagePosition) == HEADING) {
+		messagePosition += 2;
+		STRING_COPY(TOKEN_TEXT_BUFFER, groupTitle(messageGroup));
+		STRING_APPEND(TOKEN_TEXT_BUFFER, " ");
+		STRING_APPEND(TOKEN_TEXT_BUFFER, TEXT(messagePosition));
+		STRING_APPEND(TOKEN_TEXT_BUFFER, ":");
+		if (messageGroup == COMPILING_GROUP) {
+			CURRENT_FILE_NAME = messagePosition;
+			CURRENT_FILE_POOL = &messages.segment;
+		}
+		return A_HEADING;
+	}
+	record = messagePosition;
+	messageNumber = WORD(record, NUMBER_TWICE) >> 1;
+	format = formatOfMessage(messageGroup, messageNumber);
+	CURRENT_LINE = LOGICAL_LINE = WORD(record, FIRST_LINE);
+	LOGICAL_COLUMN = WORD(record, COLUMN);
+	argument = record + ARGUMENTS;
+	TOKEN_TEXT_BUFFER[0] = 0;
+	to = TOKEN_TEXT_BUFFER;
+	while (*format) {
+		if (*format == '%') {
+			++format;
+			if (*format == 'f') {
+				if (messageFile) {
+					STRING_COPY(to, TEXT(messageFile));
+					to += STRING_LENGTH(to);
+				}
+			} else if (*format == 'n') {
+				if (CURRENT_LINE) {
+					RTL_ITOA10(CURRENT_LINE, to);
+					to += STRING_LENGTH(to);
+				}
+			} else {
+				while (BYTE(argument)) {
+					*to = BYTE(argument);
+					++argument;
+					++to;
+				}
+				++argument;
+				if (*format == 'l' && format[1] == 'd') ++format;
+			}
+		} else *to++ = *format;
+		++format;
+	}
+	*to = 0;
+	if (messageGroup == COMPILING_GROUP) {
+		if (messageFunction) {
+			STRING_COPY(to, " in function ");
+			STRING_APPEND(to, TEXT(messageFunction));
+		}
+	} else if (messageGroup == LINKING_GROUP) {
+		if (messageFunction) {
+			STRING_COPY(to, " in module ");
+			STRING_APPEND(to, TEXT(messageFunction));
+		}
+	}
+	if (messageFile) {
+		CURRENT_FILE_NAME = messageFile;
+		CURRENT_FILE_POOL = &messages.segment;
+	}
+	return A_MESSAGE;
+}
+
+/* like writeMessageAsText(), but only the file, the group and the number */
+int far lookUpMessage(unsigned number)
+{
+	unsigned record;
+	register unsigned entry;
+
+	if (number > messageCount) return NO_MESSAGE;
+	CURRENT_FILE_NAME = 0;
+	CURRENT_FILE_POOL = 0;
+	if (messagesFull && number == messageCount) return A_MESSAGE;
+	if (!messageIndex) indexMessageList();
+	entry = (number - 1) * ENTRY_SIZE;
+	messagePosition = INDEX(entry, RECORD);
+	messageFile = INDEX(entry, IN_FILE);
+	messageGroup = INDEX(entry, GROUP);
+	if (BYTE(messagePosition) == HEADING) {
+		messagePosition += 2;
+		if (messageGroup == COMPILING_GROUP) {
+			CURRENT_FILE_NAME = messagePosition;
+			CURRENT_FILE_POOL = &messages.segment;
+		}
+		return A_HEADING;
+	} else {
+		record = messagePosition;
+		messageNumber = WORD(record, NUMBER_TWICE) >> 1;
+		if (messageFile) {
+			CURRENT_FILE_NAME = messageFile;
+			CURRENT_FILE_POOL = &messages.segment;
+		}
+		return A_MESSAGE;
+	}
+}
+
+/* the room that VALUE needs as a decimal number */
+static int near digits(unsigned value)
+{
+	if (value > 9999) return 5;
+	else if (value > 999) return 4;
+	else if (value > 99) return 3;
+	else if (value > 9) return 2;
+	else return 1;
+}
+
+/* writes VALUE as two hexadecimal digits */
+static void near putHex(unsigned value, char far *to)
+{
+	unsigned digit;
+
+	digit = value >> 4 & 15;
+	*to = digit > 9 ? digit - 10 + 'a' : digit + '0';
+	++to;
+	value &= 15;
+	*to = value > 9 ? value - 10 + 'a' : value + '0';
+	++to;
+	*to = 0;
+}
+
+/* begins a group, for example for the compilation of the file TEXT, and removes the old one for it.
+   0 when there is no room */
+int far addHeader(int group, char far *text)
+{
+	register unsigned at;
+	register int length;
+
+	if (messagesFull) return 0;
+	if (!text) text = "";
+	restartMessages(1);
+	forgetMessages(group, text);
+	length = STRING_LENGTH(text) + 3;
+	if ((long)messages.next + length > 0xFFFFL) {
+		messagesFull = 1;
+		++messageCount;
+		return 0;
+	}
+	at = POOL_ALLOC(&messages.segment, length);
+	BYTE(at) = HEADING;
+	++at;
+	BYTE(at) = group;
+	++at;
+	messageFile = at;
+	messageFunction = 0;
+	messageGroup = group;
+	STRING_COPY(TEXT(at), text);
+	++messageCount;
+	return 1;
+}
+
+/* the next argument, of the type given */
+#define NEXT(type)	(*((type far *)arguments)++)
+
+/* stores message NUMBER of the present group.  ARGUMENTS are those of a printf */
+void far putMessage(char far *arguments, unsigned number, char far *function, unsigned line, unsigned column)
+{
+	int left, newFile, newFunction;
+	char far *first;
+	unsigned record;
+	unsigned char far *format;
+	char far *place;
+	unsigned char far *start;
+	char file[80];
+	register unsigned at;
+	register int length;
+
+	length = 10;
+	newFile = 0;
+	newFunction = 0;
+	if (!COMPILING) debuggerError(arguments, number);
+	if (messagesFull) return;
+	if (CURRENT_FILE_NAME) {
+		STRING_COPY(file, MK_FP(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
+		fullPath(file, file);
+	} else file[0] = 0;
+	if (!messageFile || COMPARE_NAME(file, TEXT(messageFile))) {
+		length = STRING_LENGTH(file) + length + 2;
+		newFile = 1;
+	}
+	if (function) place = function;
+	else if (linkModule) place = linkModule;
+	else place = "";
+	if (!messageFunction || COMPARE_NAME(place, TEXT(messageFunction))) {
+		length = STRING_LENGTH(place) + length + 2;
+		newFunction = 1;
+	}
+
+	/* first only the length */
+	first = arguments;
+	format = formatOfMessage(messageGroup, number);
+	start = format;
+	while (*format) {
+		if (*format != '%') {
+			++format;
+			continue;
+		}
+		++format;
+		switch (*format) {
+		case 's':
+			length = length + STRING_LENGTH(NEXT(char far *));
+			break;
+		case 'c':
+			if (NEXT(int)) ++length;
+			break;
+		case 'd':
+			length += digits(NEXT(int));
+			break;
+		case 'l':
+			if (format[1] != 'd') break;
+			length += digits((unsigned)NEXT(long));
+			++format;
+			break;
+		case 'x':
+			length += 2;
+		}
+		++format;
+	}
+	arguments = first;
+	format = start;
+	if ((long)messages.next + length > 0xFFF0L) {
+		messagesFull = 1;
+		++messageCount;
+		return;
+	}
+
+	at = POOL_ALLOC(&messages.segment, length);
+	if (newFile) {
+		BYTE(at) = FILE_NAME;
+		++at;
+		messageFile = at;
+		STRING_COPY(TEXT(at), file);
+		at += STRING_LENGTH(TEXT(at)) + 1;
+	}
+	if (newFunction) {
+		BYTE(at) = FUNCTION_NAME;
+		++at;
+		messageFunction = at;
+		STRING_COPY(TEXT(at), place);
+		at += STRING_LENGTH(TEXT(at)) + 1;
+	}
+	record = at;
+	WORD(record, NUMBER_TWICE) = number << 1;
+	WORD(record, FIRST_LINE) = line;
+	WORD(record, LINE) = line;
+	WORD(record, COLUMN) = column;
+	at += ARGUMENTS;
+	left = 2;
+	while (*format) {
+		if (*format != '%') {
+			++format;
+			continue;
+		}
+		++format;
+		switch (*format) {
+		case 's':
+			STRING_COPY(TEXT(at), NEXT(char far *));
+			at += STRING_LENGTH(TEXT(at)) + 1;
+			--left;
+			break;
+		case 'c':
+			if ((BYTE(at++) = NEXT(int)) != 0) {
+				BYTE(at) = 0;
+				++at;
+			}
+			--left;
+			break;
+		case 'd':
+			RTL_ITOA10(NEXT(int), TEXT(at));
+			at += STRING_LENGTH(TEXT(at)) + 1;
+			--left;
+			break;
+		case 'l':
+			if (format[1] != 'd') break;
+			RTL_ITOA10((int)NEXT(long), TEXT(at));
+			++format;
+			at += STRING_LENGTH(TEXT(at)) + 1;
+			--left;
+			break;
+		case 'x':
+			putHex(NEXT(int), TEXT(at));
+			at += 3;
+			--left;
+			break;
+		}
+		++format;
+	}
+	while (left--) {
+		BYTE(at) = 0;
+		++at;
+	}
+	++messageCount;
+}
+
+/* 1 when there are as many errors or warnings as the options allow; then a message says so */
+int far checkErrors(char far *arguments)
+{
+	if (OPTION_ERROR_LIMIT && OPTION_ERROR_LIMIT <= (int)ERROR_TOTAL
+	 || OPTION_WARNING_LIMIT && OPTION_WARNING_LIMIT <= DIAGNOSTIC_COUNT - (int)ERROR_TOTAL) {
+		++ERROR_TOTAL;
+		++DIAGNOSTIC_COUNT;
+		putMessage(arguments, COMPILER_USE == 2 ? linkLimitNumber : 61, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+		return 1;
+	}
+	return 0;
+}
+
+/* The compiler's and the linker's error functions.  In BCC.EXE they print (../../bcc/src/diag) */
+
+void far cdecl REPORT_FATAL(int error, ...)
+{
+	char far *arguments;
+
+	arguments = (char far *)&error + sizeof(error);
+	putMessage(arguments, error, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+	++ERROR_TOTAL;
+	++DIAGNOSTIC_COUNT;
+	STOP_COMPILING(0);
+	C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+}
+
+void far cdecl REPORT_ERROR(int error, ...)
+{
+	char far *arguments;
+
+	arguments = (char far *)&error + sizeof(error);
+	putMessage(arguments, error, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+	++ERROR_COUNT;
+	++ERROR_TOTAL;
+	++DIAGNOSTIC_COUNT;
+	STOP_COMPILING(0);
+	if (checkErrors(arguments)) C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+}
+
+void far cdecl ADD_WARNING_LINE(unsigned error, ...)
+{
+	char far *arguments;
+	register unsigned number = error;
+
+	if (!warningsOn) return;
+	if (COMPILER_USE != 2 && !WARNING_ENABLED_TABLE[number]) return;
+	arguments = (char far *)&error + sizeof(error);
+	putMessage(arguments, number, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+	++DIAGNOSTIC_COUNT;
+	STOP_COMPILING(0);
+	if (checkErrors(arguments)) C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+}
+
+/* a file is compiled: the heading "Compiling" and its name */
+void far SHOW_FILE_IN_MESSAGES(char far *file)
+{
+	char name[80];
+
+	STRING_COPY(name, file);
+	if (*file) fullPath(name, name);
+	addHeader(COMPILING_GROUP, name);
+}
+
+/* the linker begins with another module: for its messages and for the status window */
+void far showLinkModule(char far *module, int ask)
+{
+	messageFunction = 0;
+	linkModule = module;
+	STATUS_FILE_CHANGED = 1;
+	STOP_COMPILING(ask);
+}
+
+/* the linker begins: the heading "Linking" and the name of the program */
+void far beginLinkerMessages(void)
+{
+	char name[80];
+
+	LOGICAL_LINE = 0;
+	LOGICAL_COLUMN = 0;
+	ERROR_TOTAL = 0;
+	DIAGNOSTIC_COUNT = 0;
+	linkerName(name);
+	addHeader(LINKING_GROUP, name);
+}

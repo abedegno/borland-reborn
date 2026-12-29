@@ -11,5 +11,7 @@ extern void far *lockHandle(unsigned handle);			/* 0AC8:01F3 */
 extern void far *farAddress(void far *p);			/* 0AC8:0251 */
 
 /* MALLOC() of RTL.H, bcc/src/rtl/R5ALLOC.C, gives a new block that is locked */
+/* puts SIZE bytes of a pool at the end of a list of texts */
+extern void appendOutput(int *output, unsigned far *pool, int size);	/* 12BA:0047 */
 
 #endif

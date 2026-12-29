@@ -1,1 +1,4 @@
 # near data of each verified file (check.py --update): file, segment, DS offset, length
+MSGWIN	_DATA	0A9C	87
+MESSAGE	_DATA	2D72	3A
+MSGWIN	_BSS	87CC	15A

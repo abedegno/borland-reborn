@@ -107,7 +107,7 @@ class Ide(image.Program):
         if p == 'DS':
             return address
         for s in self.image.bypara.get(int(p, 16), []):
-            if s.flags & 2:
+            if s.flags & 2 and s.stubs:                     # an overlay that holds only data has none
                 e = [k for k, b in s.stubs.items() if b == int(o, 16)]
                 return '%s:%04X' % (p, e[0]) if e else 'OVL:%04X:%s' % (s.index, o)
         return address

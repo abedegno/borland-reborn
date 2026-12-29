@@ -22,7 +22,7 @@ int callLinker(void)
     int result = 0;
 
     if (!CATCH_ERROR()) {
-        if (firstLibrary[0] == ' ') firstLibrary[0] = 0;
+        if (firstFile[0] == ' ') firstFile[0] = 0;
         forgetMessages(2, 0L);
         linkForDebug = debugInfo != 2;
         linkLines = OPTION_LINE_NUMBERS;
