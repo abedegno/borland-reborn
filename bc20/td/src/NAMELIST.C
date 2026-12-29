@@ -1,0 +1,98 @@
+/* target: ovr143 */
+/* opts: -mm -O -d -Y -Z */
+/* NAMELIST.C: all names of the symbol table that begin with what was typed */
+#include "TD.H"
+#include "E1.H"
+
+int far pascal comparePrefix(register char *prefix, unsigned far *number)
+{
+	int result;
+	int page;
+	char far *text;
+
+	page = holdPageOrMark();
+	text = nameBytes(*number);
+	result = farMemcmp(prefix, text, strlen(prefix));
+	switchToPage(page);
+	return result;
+}
+
+/* the place, in the order of the alphabet, of the first name with PREFIX, or 0 */
+static int near pascal firstName(register char *prefix)
+{
+	unsigned far *names, far *found;
+
+	found = findSorted(prefix, (char far *)(names = recordAt(1, T_SORTED_NAMES)), debugInfo.names, sizeof(int), (comparison)comparePrefix);
+	if (found) {
+		for (;;) {
+			if (comparePrefix(prefix, found) == 0) {
+				if (found == names)
+					break;
+				found--;
+			} else {
+				found++;
+				break;
+			}
+		}
+		return found - names + 1;
+	}
+	return 0;
+}
+
+/* add the numbers of the names with PREFIX to L, each text once; a 0 at the end when the memory was not enough.
+   bug: (read) it goes on behind the last name of the table when that one has the prefix */
+static void far addNames(list *l, char *prefix)
+{
+	int number;
+	unsigned far *p;
+	int page;
+	register int added;
+	register int first;
+
+	if ((number = firstName(prefix)) != 0) {
+		p = recordAt(number, T_SORTED_NAMES);
+		first = 1;
+		added = 0;
+		while (comparePrefix(prefix, p) == 0) {
+			page = holdPageOrMark();
+			farStrcpy(nameBuffer, nameBytes(*p));
+			switchToPage(page);
+			if (first || strcmp(scratch, nameBuffer)) {
+				added++;
+				addItem(l, (void *)*p);
+				first = 0;
+				if (added % 100 == 0 && !enoughMemory(0x800)) {
+					addItem(l, 0);
+					break;
+				}
+			}
+			strcpy(scratch, nameBuffer);
+			p++;
+		}
+	}
+}
+
+/* the numbers of the names that begin with WITH, or with _ and WITH, which come first unless WITH is a capital */
+list * far namesBeginning(register char *with)
+{
+	list *l;
+	list *underscored;
+	char name[NAME_SIZE];
+
+
+	l = newList(0);
+	if (!sortingNames()) {
+		underscored = newList(0);
+		addNames(l, with);
+		name[0] = '_';
+		strcpy(name + 1, with);
+		addNames(underscored, name);
+		insertList(l, underscored, *with >= 'A' && *with <= 'Z' ? listCount(l) : 0);
+	}
+	return l;
+}
+
+int far matchCount(void)
+{
+	return listCount(matches);
+}

@@ -1,0 +1,9 @@
+# segment seg017 base 0xBF18 size 0x288 org 0x8
+_handleKeyFiles	seg017_0008	0x0	0x50
+_setCallersFlags	seg017_0058	0x50	0xC
+_oldHandler	seg017_0064	0x5C	0x5
+_getCallersFlags	seg017_0069	0x61	0x9
+_keyboardHook	seg017_0072	0x6A	0xE3
+_monitorKeyboardHook	seg017_0155	0x14D	0xDA
+_installKeyboardHook	seg017_022F	0x227	0x45
+_hookProgramKeyboard	seg017_0274	0x26C	0x1C

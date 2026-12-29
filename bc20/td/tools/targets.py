@@ -4,7 +4,8 @@
 
 The segment is the one in the source's `target:` line. The functions of the source and of the segment must be in the
 same order and of the same number. A function is recognised by a line that starts in the first column and ends in ')'
-with '{' on the next one. A pascal function is NAME in the object file, any other _name."""
+with '{' on the next one. A pascal function is NAME in the object file, any other _name.
+`/* also at: 0064 0155 */` gives the offsets of functions that the tools do not find, because only a pointer leads to them."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image
@@ -25,6 +26,10 @@ def write(im, path):
     seg, src = names(path)
     s = im.segs[im.index(seg)]
     f = im.functions(s)
+    also = re.search(r'/\* also at: ([0-9A-F ]+) \*/', open(path, encoding='latin1').read())
+    if also:                           # places that nothing in the code points to
+        at = sorted({x[0] for x in f} | {int(x, 16) for x in also.group(1).split()})
+        f = [(a, b - a, 0) for a, b in zip(at, at[1:] + [s.end])]
     if len(f) != len(src):
         print('%s: %d functions, %s has %d:' % (path, len(src), seg, len(f)))
         for k in range(max(len(f), len(src))):

@@ -1,0 +1,341 @@
+/* target: ovr139 */
+/* opts: -mm -O -d -Y -Z */
+/* RECORDS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
+   current module and language. The odd names (symbolNumberName) give the overlay's entries their order */
+#include "TD.H"
+#include "E1.H"
+
+moduleRecord far * far pascal moduleRecordAt(register int number)
+{
+	return recordAt(number, T_MODULES);
+}
+
+lineRecord far * far pascal lineRecordAt(register int number)
+{
+	return recordAt(number, T_LINES);
+}
+
+sourceFile far * far pascal getFileAt(register int number)
+{
+	return recordAt(number, T_FILES);
+}
+
+segmentRecord far * far pascal codeSegmentNumber(register int number)
+{
+	return recordAt(number, T_SEGMENTS);
+}
+
+correlation far * far pascal correlationRecord(register int number)
+{
+	return recordAt(number, T_CORRELATIONS);
+}
+
+char far * far pascal nameBytes(register int number)
+{
+	return recordAt(number, T_NAMES);
+}
+
+/* the number among all files of file NUMBER of MODULE, or 0 */
+int far moduleFile(register int number, register int module)
+{
+	moduleRecord far *m;
+
+	m = moduleRecordAt(module);
+	if (m && m->files)
+		return m->files + number - 1;
+	return 0;
+}
+
+/* the name of file NUMBER of MODULE, or "" */
+char * far fileNameFor(int number, register int module)
+{
+	register int file;
+
+	if ((file = moduleFile(number, module)) != 0)
+		nameText(getFileAt(file)->name, nameBuffer);
+	else
+		nameBuffer[0] = 0;
+	return nameBuffer;
+}
+
+char * far pascal moduleNameAt(register int number)
+{
+	nameText(moduleRecordAt(number)->name, nameBuffer);
+	return nameBuffer;
+}
+
+/* the name of the module that sourceModule(NUMBER) finds, or 0 */
+char * far moduleNameNumber(register int number)
+{
+	if ((number = sourceModule(number)) != 0)
+		return moduleNameAt(number);
+	return 0;
+}
+
+/* the number of the module that comes at PLACE when they are sorted by name */
+int far pascal sortedNameNumber(register int place)
+{
+	return *(symbolTable->modulesByName + place - 1);
+}
+
+/* among the modules that have source files, by name: the one that comes as number NUMBER, or 0 */
+int far pascal sourceModule(int number)
+{
+	register int place, found;
+
+	for (place = 1, found = 0; place <= debugInfo.modules; place++) {
+		if (moduleRecordAt(sortedNameNumber(place))->fileCount)
+			found++;
+		if (found == number)
+			return sortedNameNumber(place);
+	}
+	return 0;
+}
+
+/* how many modules have source files */
+int far sourceModules(void)
+{
+	moduleRecord far *m;
+	register int i, found;
+
+	m = moduleRecordAt(1);
+	for (i = found = 0; i < debugInfo.modules; i++, m++)
+		if (m->fileCount)
+			found++;
+	return found;
+}
+
+int far filesCount(register int module)
+{
+	return moduleRecordAt(module)->fileCount;
+}
+
+symbol far * far pascal symbolEntryAt(register int number)
+{
+	return recordAt(number, T_SYMBOLS);
+}
+
+typeRecord far * far pascal rawTypeAt(register int number)
+{
+	return recordAt(number, T_TYPES);
+}
+
+/* put the address of S into TO; the result is its type */
+int far pascal symbolPlace(symbol far *s, register address *to)
+{
+	char name[NAME_SIZE];
+
+	if (isImports(s)) {
+		nameText(s->offset, name);
+		importAddress(name, s->segment & 0x3FFF, to);
+	} else {
+		to->segment = symbolSegmentNumber(s);
+		to->offset = s->offset;
+	}
+	return s->type;
+}
+
+int far pascal addressOfNumbered(register int number, register address *to)
+{
+	return symbolPlace(symbolEntryAt(number), to);
+}
+
+/* type NUMBER: of the symbol table, or one that the debugger has made */
+typeRecord far * far pascal typeNumbered(register int number)
+{
+	if (number >= FIRST_OWN_TYPE)
+		return &firstTypes[number - FIRST_OWN_TYPE].type;
+	return rawTypeAt(number);
+}
+
+/* is S in another module of a Windows program? */
+int far isImports(symbol far *s)
+{
+	return isWindows() && (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
+}
+
+/* put the name of S into TO: of a member function with its class, and of a C++ name what stands for the parameters
+   too, when INFULL */
+void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
+{
+	int page;
+	typeRecord far *type;
+	char name[NAME_SIZE];
+	register int used;
+
+	page = holdPageOrMark();
+	used = 0;
+	if (!(debugInfo.flags & DF_CPP)) {
+		if (isMemberFunction(type = typeNumbered(s->type))) {
+			nameText(typeNumbered(type->unknown8[0])->name, to);
+			strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
+			used = strlen(to);
+			to += used;
+		}
+	}
+	switchToPage(page);
+	nameText(s->name, to);
+	if (*to == '@' && (debugMore.classes || (debugInfo.flags & DF_CPP))) {
+		strcpy(name, to);
+		if (inFull)
+			readableName(name, to, NAME_SIZE - used - 1, 0, 0, 1);
+		else
+			readableName(name, to, NAME_SIZE - used - 1, 0, 0, 0);
+	}
+}
+
+char * far symbolNumberName(register int number)
+{
+	putFullSymbolName(symbolEntryAt(number), nameBuffer, 1);
+	return nameBuffer;
+}
+
+/* the address of the symbol that comes as number NUMBER by address in MODULE; the result is its type */
+int far pascal addressInModule(int number, register address *to, register int module)
+{
+	return symbolPlace(symbolByAddress(number, module), to);
+}
+
+/* the name of the same symbol */
+char * far nameInModule(register int number, register int module)
+{
+	putFullSymbolName(symbolByAddress(number, module), nameBuffer, 1);
+	return nameBuffer;
+}
+
+/* a visitor of sourceDirectories: 0, and the whole path in NAME, when the file is in DIRECTORY */
+int far searchPlace(register char *directory, register char *name)
+{
+	char path[80];
+
+	strcpy(path, directory);
+	pathAndName(path, name);
+	if (fileFound(path)) {
+		strcpy(name, path);
+		return 0;
+	}
+	return 1;
+}
+
+/* where the source file of PLACE is now: under the name that the compiler noted, in the directories for source
+   files, in the current directory, or beside the program. 1 when it is there; the name is in TO */
+int far pascal findSourceFile(register char *to, register sourcePlace *place)
+{
+	char *p;
+	char path[128];
+
+	strcpy(to, fileNameFor(place->file + 1, place->module));
+	if (*to) {
+		if (fileFound(to))
+			return 1;
+		if (sourceDirectories && listCount(sourceDirectories)) {
+			strcpy(path, to);
+			strcpy(to, nameIn(to));
+			if (!forEach(sourceDirectories, (visitor)searchPlace, to))
+				return 1;
+			strcpy(to, path);
+		}
+		strcpy(to, nameIn(to));
+		if (fileFound(to))
+			return 1;
+		strcpy(path, programPath());
+		if ((p = strrchr(path, '\\')) != 0) {
+			strcpy(p + 1, to);
+			if (fileFound(path)) {
+				strcpy(to, path);
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+
+int far pascal compareModuleName(register char *name, unsigned far *number)
+{
+	nameText(moduleRecordAt(*number)->name, nameBuffer);
+	return strcmp(name, nameBuffer);
+}
+
+/* the number of the module NAME, or 0. NAME itself is changed to the case of the symbol table */
+int far pascal moduleNamed(register char *name)
+{
+	unsigned far *found;
+
+	if (nameCase == CASE_SMALL)
+		lowerCase(name);
+	else if (nameCase == CASE_CAPITALS)
+		toCapitals(name);
+	found = findSorted(name, (char far *)symbolTable->modulesByName, debugInfo.modules, sizeof(int), (comparison)compareModuleName);
+	if (!found && !nameCase) {
+		toCapitals(name);
+		found = findSorted(name, (char far *)symbolTable->modulesByName, debugInfo.modules, sizeof(int), (comparison)compareModuleName);
+	}
+	return found ? *found : 0;
+}
+
+/* which file of MODULE is called NAME: its number from 1, or 0 */
+int far pascal whichFile(char *name, int module)
+{
+	register int i, left;
+
+	left = moduleRecordAt(module)->fileCount;
+	i = 0;
+	while (left--)
+		if (stricmp(name, fileNameFor(++i, module)) == 0)
+			return i;
+	return 0;
+}
+
+int far pascal languageOf(register int module)
+{
+	return moduleRecordAt(module)->language;
+}
+
+/* take the language that was chosen, or that of the current module; without a module assembler */
+void far followLanguage(void)
+{
+	register int page;
+
+	if (chosenLanguage == 0) {
+		if (currentModule) {
+			page = holdPageOrMark();
+			if ((moduleLanguage = language = languageOf(currentModule)) == 0)
+				language = LANGUAGE_C;
+			switchToPage(page);
+		} else
+			language = LANGUAGE_ASM;
+	} else
+		language = chosenLanguage;
+	showLanguage();
+}
+
+void far pascal switchToModule(register int number)
+{
+	if (currentModule != number && (currentModule = number) != 0)
+		followLanguage();
+}
+
+/* the same, and the language stays */
+void far pascal assumeModuleNumber(register int number)
+{
+	currentModule = number;
+}
+
+/* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
+   A module without a file for them is not tried again */
+int far loadSymbolsFor(unsigned segment)
+{
+	register int number;
+	register char *name;
+
+	if (isWindows() && (number = moduleOfSegment(segment)) > 0 && moduleHasSymbols(number)
+			&& !moduleRejected(number) && moduleHandle(number) != symbolsModuleHandle) {
+		name = dllName(number);
+		if (hasSymbolFile(name)) {
+			loadSymbolTable(name, 0);
+			return 1;
+		}
+		rejectModule(number);
+	}
+	return 0;
+}

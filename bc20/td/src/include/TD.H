@@ -185,7 +185,7 @@ typedef struct {
 #define LAST_MEMBER	0x80
 
 member far * far pascal memberAt(int number);
-typeRecord far * far pascal typeAt(int number);
+typeRecord far * far pascal typeNumbered(int number);
 void far pascal nameText(int name, char *to);
 void far pascal enumerationName(char *to, int value, typeRecord far *type);
 typeRecord far * far plainType(typeRecord far *type);

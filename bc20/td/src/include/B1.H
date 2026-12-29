@@ -174,7 +174,6 @@ void far pascal setCursorShape(int lines);
 int far getCursorShape(void);
 
 /* ---- of other packages. symbols.tsv has names for these three that do not fit what they are */
-#define linkOpen programLoaded
 					/* A4: the link to TDREMOTE is open */
 #define menusOpen	programRuns	/* ovr076 counts the open menus here */
 #define boxShows	largeReserve

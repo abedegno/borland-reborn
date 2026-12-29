@@ -3,11 +3,11 @@
 /* USERSCRN.C: the command that shows the program's screen */
 #include "TD.H"
 
-extern char programLoaded, screenSwapping, displayMode;
+extern char linkOpen, screenSwapping, displayMode;
 
 int far showUserScreen(void)
 {
-	if (programLoaded || screenSwapping == 0 || displayMode == 0)
+	if (linkOpen || screenSwapping == 0 || displayMode == 0)
 		shortBeep();
 	else {
 		hideMouse();

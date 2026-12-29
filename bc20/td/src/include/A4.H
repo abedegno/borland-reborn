@@ -8,7 +8,6 @@ struct packet {
 extern struct packet send, reply;
 /* The link to TDREMOTE is open: the program is on the other machine. symbols.tsv has this byte under a name
    that does not fit; without the next line the name linkOpen can take its place */
-#define linkOpen programLoaded
 extern char linkOpen;
 extern void interrupt (far *programVectors[])();	/* the interrupt vectors that the program sees */
 void far pascal setHandler(void (far *f)(void));
@@ -110,7 +109,7 @@ int far isWindows(void);
 int far isLoadedSegment(int segment);
 int far mayLeaveWindows(void);
 int far remoteConsole(int what);
-extern char windowsProgram;		/* 2D3Dh */
+extern unsigned char windowsProgram;		/* 2D3Dh */
 extern char ctrlBreakHit;
 extern char hasNumberedCalls;
 extern char errorBoxRuns;

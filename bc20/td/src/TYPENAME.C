@@ -3,7 +3,7 @@
 /* TYPENAME.C: names for values of types */
 #include "TD.H"
 
-extern char ownTypes;
+extern char tablesOnDisk;
 
 /* the name of VALUE of the enumeration TYPE, with the number behind it, in TO */
 void far pascal enumerationName(register char *to, int value, typeRecord far *type)
@@ -12,7 +12,7 @@ void far pascal enumerationName(register char *to, int value, typeRecord far *ty
 	member far *m;
 
 	n = type->members;
-	for (m = memberAt(n); ; m = ownTypes ? memberAt(++n) : m + 1) {
+	for (m = memberAt(n); ; m = tablesOnDisk ? memberAt(++n) : m + 1) {
 		if (m->value == value) {
 			nameText(m->name, to);
 			strcat(to, blankText);
@@ -31,7 +31,7 @@ typeRecord far * far plainType(typeRecord far *type)
 	typeRecord far *next;
 
 	while (type->to) {
-		if ((next = typeAt(type->to))->id != TID_TYPEDEF)
+		if ((next = typeNumbered(type->to))->id != TID_TYPEDEF)
 			break;
 		type = next;
 	}

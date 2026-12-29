@@ -91,9 +91,9 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 |---|---|---|---|---|---|
 | A1 (done) | Overlay manager | seg002 5545= | 5545 | 49 | - |
 | A2 (done) | Long double library | seg048 1718=, seg049 114, seg050 464, seg051 309=, seg052 458=, seg053 153, seg054 139=, seg055 401, seg056 479= | 4235 | 25 | - |
-| A3 | Assembler parts and video | seg017 648, seg023 883~, seg024 837, seg028 814=, seg030 999=, ovr116 1626= | 5807 | 80 | B1 C1 A4 A1 C2 |
-| A4 | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
-| B1 | Screens | seg010 1552=, seg012 551=, seg014 394=, seg029 1846=, seg031 1523=, seg035 758~ | 6624 | 86 | A3 B2 C2 B5 B4 |
+| A3 (done) | Assembler parts and video | seg017 648, seg023 883~, seg024 837, seg028 814=, seg030 999=, ovr116 1626= | 5807 | 80 | B1 C1 A4 A1 C2 |
+| A4 (done) | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
+| B1 (done) | Screens | seg010 1552=, seg012 551=, seg014 394=, seg029 1846=, seg031 1523=, seg035 758~ | 6624 | 86 | A3 B2 C2 B5 B4 |
 | B2 | Main loop, menus, keys, mouse | seg009 1241=, seg015 2302=, seg019 3103=, ovr076 5126=, ovr103 2794~, ovr104 9920=, ovr105 2533 | 27019 | 149 | B5 B1 C1 B3 B4 |
 | B3 | List pane and dialog boxes | seg038 3927~, ovr117 13635= | 17562 | 35 | B5 B1 B2 E1 B4 |
 | B4 | Prompts, messages, help | ovr107 1874~, ovr129 333=, ovr130 244=, ovr156 3394=, ovr159 3191=, ovr165 261, ovr166 443=, ovr168 588=, ovr170 633=, ovr171 222= | 11183 | 93 | B3 B5 A4 B1 B2 |
@@ -110,7 +110,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | D5 | Class windows | ovr110 1112, ovr111 598, ovr112 734, ovr113 955, ovr118 3181 | 6580 | 73 | B5 E3 B3 E1 B1 |
 | D6 | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
 | D7 | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
-| E1 | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
+| E1 (done) | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
 | E2 | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
 | E3 | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |
 | E4 | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
