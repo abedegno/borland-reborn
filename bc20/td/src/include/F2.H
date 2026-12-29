@@ -6,27 +6,27 @@
 /* ---- the numbers of the instructions: their places in instructionNames[]. In opcodeTable[] they are also what an opcode
    is, so there are numbers without a name behind them, and those of the other tables */
 enum {
-	OP_AAA, OP_AAD, OP_AAM, OP_AAS, OP_ADC, OP_ADD, OP_AND, OP_CALL,
-	OP_CBW, OP_CLC, OP_CLD, OP_CLI, OP_CMC, OP_CMP, OP_CMPSB, OP_CWD,
-	OP_DAA, OP_DAS, OP_DEC, OP_DIV, OP_ESC, OP_HLT, OP_IDIV, OP_IMUL,
-	OP_IN, OP_INC, OP_INT, OP_INTO, OP_IRET, OP_JCXZ, OP_JMP, OP_JO,
-	OP_JNO, OP_JB, OP_JNB, OP_JE, OP_JNE, OP_JBE, OP_JA, OP_JS,
-	OP_JNS, OP_JP, OP_JNP, OP_JL, OP_JNL, OP_JLE, OP_JG, OP_LAHF,
-	OP_LDS, OP_LEA, OP_LES, OP_LOCK, OP_LODSB, OP_LOOP, OP_LOOPNZ, OP_LOOPZ,
-	OP_MOV, OP_MOVSB, OP_MUL, OP_NEG, OP_NOP, OP_NOT, OP_OR, OP_OUT,
-	OP_POP, OP_POPF, OP_PUSH, OP_PUSHF, OP_RCL, OP_RCR, OP_REPNZ, OP_RET,
-	OP_ROL, OP_ROR, OP_SAHF, OP_SAR, OP_SBB, OP_SCASB, OP_SHL, OP_SHR,
-	OP_STC, OP_STD, OP_STI, OP_STOSB, OP_SUB, OP_TEST, OP_WAIT, OP_XCHG,
-	OP_XLAT, OP_XOR, OP_ES, OP_SS, OP_CS, OP_DS, OP_INT3, OP_MOVSW,
-	OP_LODSW, OP_SCASW, OP_CMPSW, OP_STOSW, OP_DB, OP_DW, OP_REP, OP_RETF,
-	OP_FS, OP_GS, OP_ADDRESS_SIZE, OP_OPERAND_SIZE
+	INS_AAA, INS_AAD, INS_AAM, INS_AAS, INS_ADC, INS_ADD, INS_AND, INS_CALL,
+	INS_CBW, INS_CLC, INS_CLD, INS_CLI, INS_CMC, INS_CMP, INS_CMPSB, INS_CWD,
+	INS_DAA, INS_DAS, INS_DEC, INS_DIV, INS_ESC, INS_HLT, INS_IDIV, INS_IMUL,
+	INS_IN, INS_INC, INS_INT, INS_INTO, INS_IRET, INS_JCXZ, INS_JMP, INS_JO,
+	INS_JNO, INS_JB, INS_JNB, INS_JE, INS_JNE, INS_JBE, INS_JA, INS_JS,
+	INS_JNS, INS_JP, INS_JNP, INS_JL, INS_JNL, INS_JLE, INS_JG, INS_LAHF,
+	INS_LDS, INS_LEA, INS_LES, INS_LOCK, INS_LODSB, INS_LOOP, INS_LOOPNZ, INS_LOOPZ,
+	INS_MOV, INS_MOVSB, INS_MUL, INS_NEG, INS_NOP, INS_NOT, INS_OR, INS_OUT,
+	INS_POP, INS_POPF, INS_PUSH, INS_PUSHF, INS_RCL, INS_RCR, INS_REPNZ, INS_RET,
+	INS_ROL, INS_ROR, INS_SAHF, INS_SAR, INS_SBB, INS_SCASB, INS_SHL, INS_SHR,
+	INS_STC, INS_STD, INS_STI, INS_STOSB, INS_SUB, INS_TEST, INS_WAIT, INS_XCHG,
+	INS_XLAT, INS_XOR, INS_ES, INS_SS, INS_CS, INS_DS, INS_INT3, INS_MOVSW,
+	INS_LODSW, INS_SCASW, INS_CMPSW, INS_STOSW, INS_DB, INS_DW, INS_REP, INS_RETF,
+	INS_FS, INS_GS, INS_ADDRESS_SIZE, INS_OPERAND_SIZE
 };
-#define OP_SHIFT_BY	0x79		/* C0, C1: groups of instructions that the middle bits of the second byte select */
-#define OP_TWO_BYTES	0x7A		/* 0F */
-#define OP_GROUP_FE	0x7B		/* FE, FF */
-#define OP_GROUP_F6	0x7C		/* F6, F7 */
-#define OP_SHIFT	0x7D		/* D0 to D3 */
-#define OP_IMMEDIATE	0x7E		/* 80 to 83 */
+#define INS_SHIFT_BY	0x79		/* C0, C1: groups of instructions that the middle bits of the second byte select */
+#define INS_TWO_BYTES	0x7A		/* 0F */
+#define INS_GROUP_FE	0x7B		/* FE, FF */
+#define INS_GROUP_F6	0x7C		/* F6, F7 */
+#define INS_SHIFT	0x7D		/* D0 to D3 */
+#define INS_IMMEDIATE	0x7E		/* 80 to 83 */
 enum {
 	OP186_BOUND = 0x80, OP186_ENTER, OP186_INSB, OP186_INSW, OP186_LEAVE,
 	OP186_OUTSB, OP186_OUTSW, OP186_POPA, OP186_PUSHA, OP186_PUSH
@@ -86,6 +86,8 @@ extern char *floatNames[];		/* 11F9h: F87_; the first one is 0 */
 extern unsigned char opcodeTable[256];	/* 13B2h: OP_ or OP186_ for the first byte of an instruction */
 extern unsigned char floatTable[128];	/* 14D2h: F87_, see FLOAT_INDEX */
 extern unsigned char secondOpcodes[];	/* 10C7h: pairs for lookUp(): the byte behind 0F, and OP386_ */
+extern unsigned char groupNames[32];	/* 14B2h: INS_ by the opcode's group and the middle bits of the second byte */
+extern unsigned char namesD9E0[8], namesD9E8[8], namesD9F0[8], namesD9F8[8], namesDBE0[8];	/* 1552h: F87_ */
 extern unsigned char longForms[];	/* 111Ah: pairs: an instruction, and what it is with 32 bits */
 
 /* the place of an escape in floatTable[]: opcode D8 to DF, and the second byte */

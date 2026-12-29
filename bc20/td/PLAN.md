@@ -118,7 +118,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | E6 (done) | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
 | E7 (done) | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
 | E8 (done) | Values and types as text | ovr144 6385, ovr145 2689, ovr148 2032, ovr149 2637, ovr150 2805, ovr151 1623 | 18171 | 93 | E1 C2 E3 E2 C3 |
-| F1 | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |
+| F1 (done) | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |
 | F2 (done) | Disassembler | ovr094 6934~, ovr095 711, ovr096 1481~ | 9126 | 40 | D7 C2 C3 E1 |
 
 Besides these there is `seg001`, the library. `library.tsv` explains all of it. Left to do: `SETARGV`, `REALCVT`, `EXEC` and

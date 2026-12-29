@@ -14,7 +14,7 @@
 #include "F2.H"
 
 /* ---- tables */
-static unsigned char segmentOverride = 0xFF;	/* the prefix OP_ES to OP_GS, or the segment that is used without one */
+static unsigned char segmentOverride = 0xFF;	/* the prefix INS_ES to INS_GS, or the segment that is used without one */
 #define NO_OVERRIDE	0xFF
 
 unsigned char secondOpcodes[] = {
@@ -27,17 +27,17 @@ unsigned char secondOpcodes[] = {
 	0x9E, OP386_SETLE, 0x93, OP386_SETNB, 0x95, OP386_SETNE, 0x9D, OP386_SETNL,
 	0x91, OP386_SETNO, 0x9B, OP386_SETNP, 0x99, OP386_SETNS, 0x90, OP386_SETO,
 	0x9A, OP386_SETP, 0x98, OP386_SETS, 0xA4, OP386_SHLD, 0xA5, OP386_SHLD,
-	0xAC, OP386_SHRD, 0xAD, OP386_SHRD, 0x20, OP_MOV, 0x22, OP_MOV,
-	0x21, OP_MOV, 0x23, OP_MOV, 0x24, OP_MOV, 0x26, OP_MOV,
-	0xAF, OP_IMUL
+	0xAC, OP386_SHRD, 0xAD, OP386_SHRD, 0x20, INS_MOV, 0x22, INS_MOV,
+	0x21, INS_MOV, 0x23, INS_MOV, 0x24, INS_MOV, 0x26, INS_MOV,
+	0xAF, INS_IMUL
 };
 unsigned char longForms[] = {
 	15,
-	OP_CBW, OP386_CWDE, OP_CWD, OP386_CDQ, OP_IRET, OP386_IRETD,
-	OP186_POPA, OP386_POPAD, OP_POPF, OP386_POPFD, OP186_PUSHA, OP386_PUSHAD,
-	OP_PUSHF, OP386_PUSHFD, OP_CMPSW, OP386_CMPSD, OP186_INSW, OP386_INSD,
-	OP_LODSW, OP386_LODSD, OP_MOVSW, OP386_MOVSD, OP186_OUTSW, OP386_OUTSD,
-	OP_SCASW, OP386_SCASD, OP_STOSW, OP386_STOSD, OP_JCXZ, OP386_JECXZ
+	INS_CBW, OP386_CWDE, INS_CWD, OP386_CDQ, INS_IRET, OP386_IRETD,
+	OP186_POPA, OP386_POPAD, INS_POPF, OP386_POPFD, OP186_PUSHA, OP386_PUSHAD,
+	INS_PUSHF, OP386_PUSHFD, INS_CMPSW, OP386_CMPSD, OP186_INSW, OP386_INSD,
+	INS_LODSW, OP386_LODSD, INS_MOVSW, OP386_MOVSD, OP186_OUTSW, OP386_OUTSD,
+	INS_SCASW, OP386_SCASD, INS_STOSW, OP386_STOSD, INS_JCXZ, OP386_JECXZ
 };
 #define LOW_WORD(r)	(char *)&programRegs.r
 #define LOW_BYTE(r)	(char *)&programRegs.r
@@ -128,38 +128,38 @@ static char *baseNames[8] = {			/* addresses of 16 bits, by the last bits of the
 };
 
 unsigned char opcodeTable[256] = {
-/* 00 */	OP_ADD, OP_ADD, OP_ADD, OP_ADD, OP_ADD, OP_ADD, OP_PUSH, OP_POP,
-/* 08 */	OP_OR, OP_OR, OP_OR, OP_OR, OP_OR, OP_OR, OP_PUSH, OP_TWO_BYTES,
-/* 10 */	OP_ADC, OP_ADC, OP_ADC, OP_ADC, OP_ADC, OP_ADC, OP_PUSH, OP_POP,
-/* 18 */	OP_SBB, OP_SBB, OP_SBB, OP_SBB, OP_SBB, OP_SBB, OP_PUSH, OP_POP,
-/* 20 */	OP_AND, OP_AND, OP_AND, OP_AND, OP_AND, OP_AND, OP_ES, OP_DAA,
-/* 28 */	OP_SUB, OP_SUB, OP_SUB, OP_SUB, OP_SUB, OP_SUB, OP_CS, OP_DAS,
-/* 30 */	OP_XOR, OP_XOR, OP_XOR, OP_XOR, OP_XOR, OP_XOR, OP_SS, OP_AAA,
-/* 38 */	OP_CMP, OP_CMP, OP_CMP, OP_CMP, OP_CMP, OP_CMP, OP_DS, OP_AAS,
-/* 40 */	OP_INC, OP_INC, OP_INC, OP_INC, OP_INC, OP_INC, OP_INC, OP_INC,
-/* 48 */	OP_DEC, OP_DEC, OP_DEC, OP_DEC, OP_DEC, OP_DEC, OP_DEC, OP_DEC,
-/* 50 */	OP_PUSH, OP_PUSH, OP_PUSH, OP_PUSH, OP_PUSH, OP_PUSH, OP_PUSH, OP_PUSH,
-/* 58 */	OP_POP, OP_POP, OP_POP, OP_POP, OP_POP, OP_POP, OP_POP, OP_POP,
-/* 60 */	OP186_PUSHA, OP186_POPA, OP186_BOUND, OP286_ARPL, OP_FS, OP_GS, OP_OPERAND_SIZE, OP_ADDRESS_SIZE,
-/* 68 */	OP_PUSH, OP_IMUL, OP_PUSH, OP_IMUL, OP186_INSB, OP186_INSW, OP186_OUTSB, OP186_OUTSW,
-/* 70 */	OP_JO, OP_JNO, OP_JB, OP_JNB, OP_JE, OP_JNE, OP_JBE, OP_JA,
-/* 78 */	OP_JS, OP_JNS, OP_JP, OP_JNP, OP_JL, OP_JNL, OP_JLE, OP_JG,
-/* 80 */	OP_IMMEDIATE, OP_IMMEDIATE, OP_IMMEDIATE, OP_IMMEDIATE, OP_TEST, OP_TEST, OP_XCHG, OP_XCHG,
-/* 88 */	OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_LEA, OP_MOV, OP_POP,
-/* 90 */	OP_NOP, OP_XCHG, OP_XCHG, OP_XCHG, OP_XCHG, OP_XCHG, OP_XCHG, OP_XCHG,
-/* 98 */	OP_CBW, OP_CWD, OP_CALL, OP_WAIT, OP_PUSHF, OP_POPF, OP_SAHF, OP_LAHF,
-/* A0 */	OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOVSB, OP_MOVSW, OP_CMPSB, OP_CMPSW,
-/* A8 */	OP_TEST, OP_TEST, OP_STOSB, OP_STOSW, OP_LODSB, OP_LODSW, OP_SCASB, OP_SCASW,
-/* B0 */	OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV,
-/* B8 */	OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV, OP_MOV,
-/* C0 */	OP_SHIFT_BY, OP_SHIFT_BY, OP_RET, OP_RET, OP_LES, OP_LDS, OP_MOV, OP_MOV,
-/* C8 */	OP186_ENTER, OP186_LEAVE, OP_RETF, OP_RETF, OP_INT3, OP_INT, OP_INTO, OP_IRET,
-/* D0 */	OP_SHIFT, OP_SHIFT, OP_SHIFT, OP_SHIFT, OP_AAM, OP_AAD, OP_DB, OP_XLAT,
-/* D8 */	OP_ESC, OP_ESC, OP_ESC, OP_ESC, OP_ESC, OP_ESC, OP_ESC, OP_ESC,
-/* E0 */	OP_LOOPNZ, OP_LOOPZ, OP_LOOP, OP_JCXZ, OP_IN, OP_IN, OP_OUT, OP_OUT,
-/* E8 */	OP_CALL, OP_JMP, OP_JMP, OP_JMP, OP_IN, OP_IN, OP_OUT, OP_OUT,
-/* F0 */	OP_LOCK, OP_DB, OP_REPNZ, OP_REP, OP_HLT, OP_CMC, OP_GROUP_F6, OP_GROUP_F6,
-/* F8 */	OP_CLC, OP_STC, OP_CLI, OP_STI, OP_CLD, OP_STD, OP_GROUP_FE, OP_GROUP_FE
+/* 00 */	INS_ADD, INS_ADD, INS_ADD, INS_ADD, INS_ADD, INS_ADD, INS_PUSH, INS_POP,
+/* 08 */	INS_OR, INS_OR, INS_OR, INS_OR, INS_OR, INS_OR, INS_PUSH, INS_TWO_BYTES,
+/* 10 */	INS_ADC, INS_ADC, INS_ADC, INS_ADC, INS_ADC, INS_ADC, INS_PUSH, INS_POP,
+/* 18 */	INS_SBB, INS_SBB, INS_SBB, INS_SBB, INS_SBB, INS_SBB, INS_PUSH, INS_POP,
+/* 20 */	INS_AND, INS_AND, INS_AND, INS_AND, INS_AND, INS_AND, INS_ES, INS_DAA,
+/* 28 */	INS_SUB, INS_SUB, INS_SUB, INS_SUB, INS_SUB, INS_SUB, INS_CS, INS_DAS,
+/* 30 */	INS_XOR, INS_XOR, INS_XOR, INS_XOR, INS_XOR, INS_XOR, INS_SS, INS_AAA,
+/* 38 */	INS_CMP, INS_CMP, INS_CMP, INS_CMP, INS_CMP, INS_CMP, INS_DS, INS_AAS,
+/* 40 */	INS_INC, INS_INC, INS_INC, INS_INC, INS_INC, INS_INC, INS_INC, INS_INC,
+/* 48 */	INS_DEC, INS_DEC, INS_DEC, INS_DEC, INS_DEC, INS_DEC, INS_DEC, INS_DEC,
+/* 50 */	INS_PUSH, INS_PUSH, INS_PUSH, INS_PUSH, INS_PUSH, INS_PUSH, INS_PUSH, INS_PUSH,
+/* 58 */	INS_POP, INS_POP, INS_POP, INS_POP, INS_POP, INS_POP, INS_POP, INS_POP,
+/* 60 */	OP186_PUSHA, OP186_POPA, OP186_BOUND, OP286_ARPL, INS_FS, INS_GS, INS_OPERAND_SIZE, INS_ADDRESS_SIZE,
+/* 68 */	INS_PUSH, INS_IMUL, INS_PUSH, INS_IMUL, OP186_INSB, OP186_INSW, OP186_OUTSB, OP186_OUTSW,
+/* 70 */	INS_JO, INS_JNO, INS_JB, INS_JNB, INS_JE, INS_JNE, INS_JBE, INS_JA,
+/* 78 */	INS_JS, INS_JNS, INS_JP, INS_JNP, INS_JL, INS_JNL, INS_JLE, INS_JG,
+/* 80 */	INS_IMMEDIATE, INS_IMMEDIATE, INS_IMMEDIATE, INS_IMMEDIATE, INS_TEST, INS_TEST, INS_XCHG, INS_XCHG,
+/* 88 */	INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_LEA, INS_MOV, INS_POP,
+/* 90 */	INS_NOP, INS_XCHG, INS_XCHG, INS_XCHG, INS_XCHG, INS_XCHG, INS_XCHG, INS_XCHG,
+/* 98 */	INS_CBW, INS_CWD, INS_CALL, INS_WAIT, INS_PUSHF, INS_POPF, INS_SAHF, INS_LAHF,
+/* A0 */	INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOVSB, INS_MOVSW, INS_CMPSB, INS_CMPSW,
+/* A8 */	INS_TEST, INS_TEST, INS_STOSB, INS_STOSW, INS_LODSB, INS_LODSW, INS_SCASB, INS_SCASW,
+/* B0 */	INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV,
+/* B8 */	INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV, INS_MOV,
+/* C0 */	INS_SHIFT_BY, INS_SHIFT_BY, INS_RET, INS_RET, INS_LES, INS_LDS, INS_MOV, INS_MOV,
+/* C8 */	OP186_ENTER, OP186_LEAVE, INS_RETF, INS_RETF, INS_INT3, INS_INT, INS_INTO, INS_IRET,
+/* D0 */	INS_SHIFT, INS_SHIFT, INS_SHIFT, INS_SHIFT, INS_AAM, INS_AAD, INS_DB, INS_XLAT,
+/* D8 */	INS_ESC, INS_ESC, INS_ESC, INS_ESC, INS_ESC, INS_ESC, INS_ESC, INS_ESC,
+/* E0 */	INS_LOOPNZ, INS_LOOPZ, INS_LOOP, INS_JCXZ, INS_IN, INS_IN, INS_OUT, INS_OUT,
+/* E8 */	INS_CALL, INS_JMP, INS_JMP, INS_JMP, INS_IN, INS_IN, INS_OUT, INS_OUT,
+/* F0 */	INS_LOCK, INS_DB, INS_REPNZ, INS_REP, INS_HLT, INS_CMC, INS_GROUP_F6, INS_GROUP_F6,
+/* F8 */	INS_CLC, INS_STC, INS_CLI, INS_STI, INS_CLD, INS_STD, INS_GROUP_FE, INS_GROUP_FE
 };
 
 /* the instructions that share an opcode, by the middle bits of the second byte */
@@ -167,11 +167,11 @@ unsigned char opcodeTable[256] = {
 #define GROUP_SHIFT	1
 #define GROUP_F6	2
 #define GROUP_FE	3
-static unsigned char groupNames[32] = {
-/* 80 to 83 */	OP_ADD, OP_OR, OP_ADC, OP_SBB, OP_AND, OP_SUB, OP_XOR, OP_CMP,
-/* C0, D0   */	OP_ROL, OP_ROR, OP_RCL, OP_RCR, OP_SHL, OP_SHR, OP_DW, OP_SAR,
-/* F6, F7   */	OP_TEST, OP_DW, OP_NOT, OP_NEG, OP_MUL, OP_IMUL, OP_DIV, OP_IDIV,
-/* FE, FF   */	OP_INC, OP_DEC, OP_CALL, OP_CALL, OP_JMP, OP_JMP, OP_PUSH, OP_DW
+unsigned char groupNames[32] = {
+/* 80 to 83 */	INS_ADD, INS_OR, INS_ADC, INS_SBB, INS_AND, INS_SUB, INS_XOR, INS_CMP,
+/* C0, D0   */	INS_ROL, INS_ROR, INS_RCL, INS_RCR, INS_SHL, INS_SHR, INS_DW, INS_SAR,
+/* F6, F7   */	INS_TEST, INS_DW, INS_NOT, INS_NEG, INS_MUL, INS_IMUL, INS_DIV, INS_IDIV,
+/* FE, FF   */	INS_INC, INS_DEC, INS_CALL, INS_CALL, INS_JMP, INS_JMP, INS_PUSH, INS_DW
 };
 
 unsigned char floatTable[128] = {
@@ -472,29 +472,30 @@ static char far noOperand(register unsigned char *names, register unsigned char 
 	return n;
 }
 
+unsigned char namesD9E0[8] = {
+F87_FCHS, F87_FABS, F87_NONE, F87_NONE,
+F87_FTST, F87_FXAM, F87_NONE, F87_NONE
+};
+unsigned char namesD9E8[8] = {
+F87_FLD1, F87_FLDL2T, F87_FLDL2E, F87_FLDPI,
+F87_FLDLG2, F87_FLDLN2, F87_FLDZ, F87_NONE
+};
+unsigned char namesD9F0[8] = {
+F87_F2XM1, F87_FYL2X, F87_FPTAN, F87_FPATAN,
+F87_FXTRACT, F87_FPREM1, F87_FDECSTP, F87_FINCSTP
+};
+unsigned char namesD9F8[8] = {
+F87_FPREM, F87_FYL2XP1, F87_FSQRT, F87_FSINCOS,
+F87_FRNDINT, F87_FSCALE, F87_FSIN, F87_FCOS
+};
+unsigned char namesDBE0[8] = {
+F87_FENI, F87_FDISI, F87_FCLEX, F87_FINIT,
+F87_FSETPM, F87_NONE, F87_NONE, F87_NONE
+};
+
 /* an instruction for the 8087: the rest of it, its name and operands. 0 when there is none with this code */
 char far escapeOperands(unsigned char opcode)
 {
-	static unsigned char namesD9E0[8] = {
-	F87_FCHS, F87_FABS, F87_NONE, F87_NONE,
-	F87_FTST, F87_FXAM, F87_NONE, F87_NONE
-	};
-	static unsigned char namesD9E8[8] = {
-	F87_FLD1, F87_FLDL2T, F87_FLDL2E, F87_FLDPI,
-	F87_FLDLG2, F87_FLDLN2, F87_FLDZ, F87_NONE
-	};
-	static unsigned char namesD9F0[8] = {
-	F87_F2XM1, F87_FYL2X, F87_FPTAN, F87_FPATAN,
-	F87_FXTRACT, F87_FPREM1, F87_FDECSTP, F87_FINCSTP
-	};
-	static unsigned char namesD9F8[8] = {
-	F87_FPREM, F87_FYL2XP1, F87_FSQRT, F87_FSINCOS,
-	F87_FRNDINT, F87_FSCALE, F87_FSIN, F87_FCOS
-	};
-	static unsigned char namesDBE0[8] = {
-	F87_FENI, F87_FDISI, F87_FCLEX, F87_FINIT,
-	F87_FSETPM, F87_NONE, F87_NONE, F87_NONE
-	};
 	unsigned char n;
 	unsigned char index;
 
@@ -612,9 +613,9 @@ static void near pascal addNewName(register int n, register char **names)
 
 int far opcode186(unsigned char opcode)
 {
-	addNewName(opcodeTable[opcode] == OP_PUSH ? OP186_PUSH : opcodeTable[opcode], names186);
+	addNewName(opcodeTable[opcode] == INS_PUSH ? OP186_PUSH : opcodeTable[opcode], names186);
 	switch (opcodeTable[opcode]) {
-	case OP_PUSH:
+	case INS_PUSH:
 		wideData = opcode & 2 ? 0 : 1;
 		valueTo(first);
 		break;
@@ -748,11 +749,11 @@ int far opcode386(void)
 		char *special[] = { "cr", "dr", noText, noText, "tr" };	/* by bits 0 and 2 */
 
 		if ((code & 0xF0) == 0x80) {
-			addName(instructionNames[(code & 0xF) + OP_JO]);
+			addName(instructionNames[(code & 0xF) + INS_JO]);
 			flow = FLOW_CONDITIONAL;
 			relativeTarget();
 		} else if ((code & 0xF6) == 0xA0) {
-			addName(instructionNames[code & 1 ? OP_POP : OP_PUSH]);
+			addName(instructionNames[code & 1 ? INS_POP : INS_PUSH]);
 			appendFirst(segmentText(code));
 			if (recordEffects == RECORD_CHANGES) {
 				stackBytes = code & 1 ? -2 : 2;
@@ -765,7 +766,7 @@ int far opcode386(void)
 				return 0;
 			}
 			if (recordEffects == RECORD_CHANGES)
-				noteChanges(changes386[n - FIRST_386]);	/* bug: for OP_MOV and OP_IMUL this is before the table */
+				noteChanges(changes386[n - FIRST_386]);	/* bug: for INS_MOV and INS_IMUL this is before the table */
 			switch (n) {
 			case OP386_SHLD:
 			case OP386_SHRD:
@@ -779,18 +780,18 @@ int far opcode386(void)
 				} else
 					appendHex(second, nextByte());
 				break;
-			case OP_IMUL:
+			case INS_IMUL:
 				reversed++;
 				registerOfModrm();
-				addName(instructionNames[OP_IMUL]);
+				addName(instructionNames[INS_IMUL]);
 				return 1;
-			case OP_MOV:
+			case INS_MOV:
 				reversed = code & 2;
 				appendTo(second, special[code & 5], sizeof(second));
 				code = nextByte();
 				appendFirst(longNames[RM(code)]);
 				addChar(second, REG(code) + '0');
-				addName(instructionNames[OP_MOV]);
+				addName(instructionNames[INS_MOV]);
 				return 1;
 			case OP386_MOVSX:
 			case OP386_MOVZX:
@@ -872,7 +873,7 @@ static char * far operandSegment(void)
 {
 	static unsigned char prefixes[] = {
 		6,
-		OP_ES, SP_ES, OP_SS, SP_SS, OP_CS, SP_CS, OP_DS, SP_DS, OP_FS, SP_FS, OP_GS, SP_GS
+		INS_ES, SP_ES, INS_SS, SP_SS, INS_CS, SP_CS, INS_DS, SP_DS, INS_FS, SP_FS, INS_GS, SP_GS
 	};
 	register segmentPrefix *p = &segmentPrefixes[lookUp(prefixes, segmentOverride)];
 
@@ -883,7 +884,7 @@ static char * far operandSegment(void)
 /* "db" and the byte, for what is no instruction */
 static void near pascal unknownOpcode(char opcode)
 {
-	addName(instructionNames[OP_DB]);
+	addName(instructionNames[INS_DB]);
 	if (segmentOverride != NO_OVERRIDE) {
 		segmentOverride = NO_OVERRIDE;
 		nextAt.offset -= 2;
@@ -925,8 +926,8 @@ static void near pascal groupInstruction(unsigned char opcode)
 {
 	static unsigned char groups[] = {
 		5,
-		OP_IMMEDIATE, GROUP_IMMEDIATE, OP_SHIFT_BY, GROUP_SHIFT, OP_SHIFT, GROUP_SHIFT, OP_GROUP_F6, GROUP_F6,
-		OP_GROUP_FE, GROUP_FE
+		INS_IMMEDIATE, GROUP_IMMEDIATE, INS_SHIFT_BY, GROUP_SHIFT, INS_SHIFT, GROUP_SHIFT, INS_GROUP_F6, GROUP_F6,
+		INS_GROUP_FE, GROUP_FE
 	};
 	unsigned char modrm;
 	unsigned char n;
@@ -940,50 +941,50 @@ static void near pascal groupInstruction(unsigned char opcode)
 	}
 	addName(instructionNames[n = groupNames[group << 3 | REG(modrm)]]);
 	switch (n) {
-	case OP_ADC:
-	case OP_ADD:
-	case OP_AND:
-	case OP_CMP:
-	case OP_OR:
-	case OP_SBB:
-	case OP_SUB:
-	case OP_TEST:
-	case OP_XOR:
+	case INS_ADC:
+	case INS_ADD:
+	case INS_AND:
+	case INS_CMP:
+	case INS_OR:
+	case INS_SBB:
+	case INS_SUB:
+	case INS_TEST:
+	case INS_XOR:
 		sizedOperand(modrm);
 		if (firstOpcode & 4)
 			signByte = 0;
 constant:
 		valueTo(second);
 		break;
-	case OP_NOT:
-	case OP_RCL:
-	case OP_RCR:
-	case OP_ROL:
-	case OP_ROR:
-	case OP_SAR:
-	case OP_SHL:
-	case OP_SHR:
+	case INS_NOT:
+	case INS_RCL:
+	case INS_RCR:
+	case INS_ROL:
+	case INS_ROR:
+	case INS_SAR:
+	case INS_SHL:
+	case INS_SHR:
 		sizedOperand(modrm);
-		if (n == OP_NOT)
+		if (n == INS_NOT)
 			break;
-		if (opcodeTable[opcode] == OP_SHIFT_BY) {
+		if (opcodeTable[opcode] == INS_SHIFT_BY) {
 			wideData = 0;
 			goto constant;
 		}
 		appendTo(second, firstOpcode & 2 ? clText : "1", sizeof(second));
 		break;
-	case OP_CALL:
+	case INS_CALL:
 		stackBytes = 2;
-	case OP_JMP:
+	case INS_JMP:
 		if (firstOpcode == 0xFF) {
-			if (n == OP_CALL)
+			if (n == INS_CALL)
 				flow = FLOW_CALL | FLOW_INDIRECT;
 			else {
 				flow = FLOW_JUMP | FLOW_INDIRECT;
 				atJump++;
 			}
 			if (modrm & 8) {
-				if (recordEffects == RECORD_CHANGES && n == OP_CALL)
+				if (recordEffects == RECORD_CHANGES && n == INS_CALL)
 					stackBytes += 2;
 				valueIsPointer++;
 				appendFirst(farPrefix);
@@ -1003,23 +1004,23 @@ constant:
 			}
 			break;
 		}
-	case OP_DW:
+	case INS_DW:
 		nextAt.offset--;
 		unknownOpcode(firstOpcode);
 		break;
-	case OP_PUSH:
+	case INS_PUSH:
 		stackBytes = bigRegisters ? 4 : 2;
 		sizedOperand(modrm);
 		break;
-	case OP_DEC:
-	case OP_INC:
+	case INS_DEC:
+	case INS_INC:
 		sizedOperand(modrm);
 		break;
-	case OP_DIV:
-	case OP_IDIV:
-	case OP_IMUL:
-	case OP_MUL:
-	case OP_NEG:
+	case INS_DIV:
+	case INS_IDIV:
+	case INS_IMUL:
+	case INS_MUL:
+	case INS_NEG:
 		sizedOperand(modrm);
 		break;
 	}
@@ -1096,19 +1097,19 @@ static void near directAddress(char inBrackets)
 	char *name;
 
 	switch (segmentOverride) {
-	case OP_ES:
+	case INS_ES:
 		a.segment = programRegs.es;
 		break;
-	case OP_SS:
+	case INS_SS:
 		a.segment = programRegs.ss;
 		break;
-	case OP_CS:
+	case INS_CS:
 		a.segment = programRegs.cs;
 		break;
-	case OP_FS:
+	case INS_FS:
 		a.segment = programRegs.fs;
 		break;
-	case OP_GS:
+	case INS_GS:
 		a.segment = programRegs.gs;
 		break;
 	default:
@@ -1130,7 +1131,7 @@ static void near directAddress(char inBrackets)
 		if (inBrackets)
 			closeAddress();
 	}
-	defaultSegment(OP_DS);
+	defaultSegment(INS_DS);
 }
 
 /* adds the registers of an address of 16 bits to operandAddress */
@@ -1143,10 +1144,10 @@ static void near pascal addRegisters(char rm)
 {
 	static char base[8] = { BX, BX, BP, BP, SI, DI, BP, BX };
 	static char index[4] = { SI, DI, SI, DI };
-	static char segments[8] = { OP_DS, OP_DS, OP_SS, OP_SS, OP_DS, OP_DS, OP_SS, OP_DS };
+	static char segments[8] = { INS_DS, INS_DS, INS_SS, INS_SS, INS_DS, INS_DS, INS_SS, INS_DS };
 
 	if (wideData && bigRegisters)			/* bug: this is right for addresses of 32 bits, not for operands. */
-		defaultSegment(rm == BP ? OP_SS : OP_DS);	/* Here 5 is [di], and [bp+...] gets ds: */
+		defaultSegment(rm == BP ? INS_SS : INS_DS);	/* Here 5 is [di], and [bp+...] gets ds: */
 	defaultSegment(segments[rm]);
 	operandAddress.offset += WORD_REGISTER(base[rm]);
 	if (rm <= 3)
@@ -1156,7 +1157,7 @@ static void near pascal addRegisters(char rm)
 /* the same for an address of 32 bits, of which only the low word counts */
 static void near pascal addLongRegister(char n)
 {
-	static char segments[8] = { OP_DS, OP_DS, OP_DS, OP_DS, OP_SS, OP_SS, OP_DS, OP_DS };
+	static char segments[8] = { INS_DS, INS_DS, INS_DS, INS_DS, INS_SS, INS_SS, INS_DS, INS_DS };
 
 	defaultSegment(segments[n]);
 	operandAddress.offset += WORD_REGISTER(n);
@@ -1215,19 +1216,19 @@ again:
 	n = opcodeTable[opcode];
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(opcodeChanges[opcode]);
-	if ((bigRegisters || (bigAddresses && n == OP_JCXZ)) && (longForm = lookUp(longForms, n)) != -1) {
+	if ((bigRegisters || (bigAddresses && n == INS_JCXZ)) && (longForm = lookUp(longForms, n)) != -1) {
 		n = longForm;
 		addName(names386[n - FIRST_386]);
 		if (n == OP386_JECXZ)
-			n = OP_JCXZ;
-	} else if (n < OP_ADDRESS_SIZE)
+			n = INS_JCXZ;
+	} else if (n < INS_ADDRESS_SIZE)
 		addName(instructionNames[n]);
 	wideData = opcode & 1;
 	reversed = 0;
 	signByte = opcode & 2;
 	lowRegister = opcode & 7;
 	switch (n) {
-	case OP_IMUL:				/* with a constant */
+	case INS_IMUL:				/* with a constant */
 		i = (opcode & 2) == 0;
 		opcode = nextByte();
 		reversed = 1;
@@ -1241,12 +1242,12 @@ again:
 		wideData = i;
 		valueTo(first);
 		break;
-	case OP_DEC:
-	case OP_INC:
+	case INS_DEC:
+	case INS_INC:
 		wideData = 1;
 		appendLowRegister();
 		break;
-	case OP_XCHG:
+	case INS_XCHG:
 		if (opcode & 0x10) {
 			wideData = 1;
 			appendFirst(generalRegisterText(lowRegister));
@@ -1254,7 +1255,7 @@ again:
 		} else
 			registerOfModrm();
 		break;
-	case OP_MOV:
+	case INS_MOV:
 		if ((opcode & 0xFD) == 0x8C) {			/* a segment register */
 			wideData = 1;
 			reversed = opcode & 2;
@@ -1277,14 +1278,14 @@ again:
 			valueTo(second);
 		}
 		break;
-	case OP_PUSH:
+	case INS_PUSH:
 		stackBytes = bigRegisters ? 4 : 2;
 		if (opcode == 0x68 || opcode == 0x6A) {
 			if (!opcode186(opcode))
 				unknownOpcode(opcode);
 			break;
 		}		/* bug: it goes on into the next case, and stackBytes is less than 0 at the end, as for POP */
-	case OP_POP:
+	case INS_POP:
 		if (opcode & 0x80)
 			sizedOperand(nextByte());
 		else if (opcode & 0x40) {
@@ -1294,7 +1295,7 @@ again:
 			appendFirst(segmentText(opcode));
 		stackBytes = bigRegisters ? -4 : -2;
 		break;
-	case OP_ESC:
+	case INS_ESC:
 		if (_8087)
 			;
 		if (escapeOperands(opcode))
@@ -1302,17 +1303,17 @@ again:
 		appendHex(second, RM(opcode) << 3 | REG(nextModrmOperand()));
 		reversed = 1;
 		break;
-	case OP_ADC:
-	case OP_ADD:
-	case OP_AND:
-	case OP_CMP:
-	case OP_OR:
-	case OP_SBB:
-	case OP_SUB:
-	case OP_TEST:
-	case OP_XOR:
+	case INS_ADC:
+	case INS_ADD:
+	case INS_AND:
+	case INS_CMP:
+	case INS_OR:
+	case INS_SBB:
+	case INS_SUB:
+	case INS_TEST:
+	case INS_XOR:
 		reversed = opcode & 2;
-		if (n == OP_TEST)
+		if (n == INS_TEST)
 			opcode = ~opcode;		/* its opcodes are 84, 85, A8 and A9 */
 		if (opcode & 4) {
 			appendFirst(generalRegisterText(AX));
@@ -1320,18 +1321,18 @@ again:
 		} else
 			registerOfModrm();
 		break;
-	case OP_IN:
+	case INS_IN:
 		reversed = 1;
-	case OP_OUT:
+	case INS_OUT:
 		if (opcode & 8)
 			appendFirst(dxText);
 		else
 			appendHex(first, nextByte());
 		appendTo(second, generalRegisterText(AX), sizeof(second));
 		break;
-	case OP_CALL:
-	case OP_JMP:
-		if (n == OP_CALL) {
+	case INS_CALL:
+	case INS_JMP:
+		if (n == INS_CALL) {
 			stackBytes = 2;
 			flow = FLOW_CALL;
 		} else {
@@ -1368,109 +1369,109 @@ again:
 		} else
 			relativeTarget();
 		break;
-	case OP_JCXZ:
-	case OP_JO:
-	case OP_JNO:
-	case OP_JB:
-	case OP_JNB:
-	case OP_JE:
-	case OP_JNE:
-	case OP_JBE:
-	case OP_JA:
-	case OP_JS:
-	case OP_JNS:
-	case OP_JP:
-	case OP_JNP:
-	case OP_JL:
-	case OP_JNL:
-	case OP_JLE:
-	case OP_JG:
-	case OP_LOOP:
-	case OP_LOOPNZ:
-	case OP_LOOPZ:
+	case INS_JCXZ:
+	case INS_JO:
+	case INS_JNO:
+	case INS_JB:
+	case INS_JNB:
+	case INS_JE:
+	case INS_JNE:
+	case INS_JBE:
+	case INS_JA:
+	case INS_JS:
+	case INS_JNS:
+	case INS_JP:
+	case INS_JNP:
+	case INS_JL:
+	case INS_JNL:
+	case INS_JLE:
+	case INS_JG:
+	case INS_LOOP:
+	case INS_LOOPNZ:
+	case INS_LOOPZ:
 		if (atJump)
 			switch (opcodeTable[opcode]) {
-			case OP_LOOP:
-			case OP_LOOPNZ:
-			case OP_LOOPZ:
+			case INS_LOOP:
+			case INS_LOOPNZ:
+			case INS_LOOPZ:
 				if (REG16(ecx) == 1)
 					break;
-				if (opcodeTable[opcode] == OP_LOOPZ) {
+				if (opcodeTable[opcode] == INS_LOOPZ) {
 					if (FLAGS16 & FLAG_ZERO)
 						atJump++;
-				} else if (opcodeTable[opcode] == OP_LOOPNZ) {
+				} else if (opcodeTable[opcode] == INS_LOOPNZ) {
 					if (!(FLAGS16 & FLAG_ZERO))
 						atJump++;
 				} else
 					atJump++;
 				break;
-			case OP_JCXZ:
+			case INS_JCXZ:
 				if (REG16(ecx) == 0)
 					atJump++;
 				break;
-			case OP_JE:
+			case INS_JE:
 				if (FLAGS16 & FLAG_ZERO)
 					atJump++;
 				break;
-			case OP_JLE:
+			case INS_JLE:
 				if (FLAGS16 & FLAG_ZERO) {
 					atJump++;
 					break;
 				}
-			case OP_JL:
+			case INS_JL:
 				if (CONDITION.sign != CONDITION.overflow)
 					atJump++;
 				break;
-			case OP_JBE:
+			case INS_JBE:
 				if (FLAGS16 & FLAG_ZERO) {
 					atJump++;
 					break;
 				}
-			case OP_JB:
+			case INS_JB:
 				if (FLAGS16 & FLAG_CARRY)
 					atJump++;
 				break;
-			case OP_JP:
+			case INS_JP:
 				if (FLAGS16 & FLAG_PARITY)
 					atJump++;
 				break;
-			case OP_JO:
+			case INS_JO:
 				if (FLAGS16 & FLAG_OVERFLOW)
 					atJump++;
 				break;
-			case OP_JS:
+			case INS_JS:
 				if (FLAGS16 & FLAG_SIGN)
 					atJump++;
 				break;
-			case OP_JNE:
+			case INS_JNE:
 				if (!(FLAGS16 & FLAG_ZERO))
 					atJump++;
 				break;
-			case OP_JNL:
+			case INS_JNL:
 				if (CONDITION.sign == CONDITION.overflow)
 					atJump++;
 				break;
-			case OP_JG:
+			case INS_JG:
 				if (CONDITION.sign == CONDITION.overflow && !(FLAGS16 & FLAG_ZERO))
 					atJump++;
 				break;
-			case OP_JNB:
+			case INS_JNB:
 				if (!(FLAGS16 & FLAG_CARRY))
 					atJump++;
 				break;
-			case OP_JA:
+			case INS_JA:
 				if (!(FLAGS16 & FLAG_CARRY) && !(FLAGS16 & FLAG_ZERO))
 					atJump++;
 				break;
-			case OP_JNP:
+			case INS_JNP:
 				if (!(FLAGS16 & FLAG_PARITY))
 					atJump++;
 				break;
-			case OP_JNO:
+			case INS_JNO:
 				if (!(FLAGS16 & FLAG_OVERFLOW))
 					atJump++;
 				break;
-			case OP_JNS:
+			case INS_JNS:
 				if (!(FLAGS16 & FLAG_SIGN))
 					atJump++;
 				break;
@@ -1479,12 +1480,12 @@ again:
 byDistance:
 		shortTarget();
 		break;
-	case OP_IRET:
+	case INS_IRET:
 		stackBytes = -4;			/* bug: it takes 6 bytes */
 		break;
-	case OP_RET:
-	case OP_RETF:
-		if (n == OP_RETF)
+	case INS_RET:
+	case INS_RETF:
+		if (n == INS_RETF)
 			stackBytes = -4;
 		else
 			stackBytes = -2;
@@ -1511,7 +1512,7 @@ byDistance:
 		if (!opcode186(opcode))
 			unknownOpcode(opcode);
 		break;
-	case OP_TWO_BYTES:
+	case INS_TWO_BYTES:
 	case OP286_ARPL:
 		{
 			unsigned start = nextAt.offset;
@@ -1526,14 +1527,14 @@ byDistance:
 					break;
 			}
 		}
-	case OP_DB:
+	case INS_DB:
 		unknownOpcode(opcode);
 		break;
-	case OP_INT3:
+	case INS_INT3:
 		stackBytes = 6;
 		appendHex(first, 3);
 		break;
-	case OP_INT:
+	case INS_INT:
 		stackBytes = 6;
 		flow = FLOW_INT;
 		i = nextByte();
@@ -1561,79 +1562,79 @@ byDistance:
 			target.segment = wordAt(0, i + 2);
 		}
 		break;
-	case OP_SHIFT_BY:
-	case OP_GROUP_FE:
-	case OP_GROUP_F6:
-	case OP_SHIFT:
-	case OP_IMMEDIATE:
+	case INS_SHIFT_BY:
+	case INS_GROUP_FE:
+	case INS_GROUP_F6:
+	case INS_SHIFT:
+	case INS_IMMEDIATE:
 		groupInstruction(opcode);
 		break;
-	case OP_LDS:
-	case OP_LEA:
-	case OP_LES:
+	case INS_LDS:
+	case INS_LEA:
+	case INS_LES:
 		wideData = 1;
 		registerOfModrm();
 		reversed = 1;
 		break;
-	case OP_LOCK:
-	case OP_REPNZ:
-	case OP_REP:
+	case INS_LOCK:
+	case INS_REPNZ:
+	case INS_REP:
 		strcat(operation, blankText);
 		mnemonicSeen++;
 		goto again;
-	case OP_ES:
-	case OP_SS:
-	case OP_CS:
-	case OP_DS:
-	case OP_FS:
-	case OP_GS:
+	case INS_ES:
+	case INS_SS:
+	case INS_CS:
+	case INS_DS:
+	case INS_FS:
+	case INS_GS:
 		segmentOverride = n;
 		first[0] = 0;
 		appendFirst(operation);
 		goto newName;
-	case OP_OPERAND_SIZE:
+	case INS_OPERAND_SIZE:
 		bigRegisters++;
 		goto again;
-	case OP_ADDRESS_SIZE:
+	case INS_ADDRESS_SIZE:
 		bigAddresses++;
 		goto again;
-	case OP_AAD:
-	case OP_AAM:
+	case INS_AAD:
+	case INS_AAM:
 		if (nextByte() == 10)
 			break;
 		changesOf.changes = 0;
 		changesOf.segments = 0;
 		nextAt.offset--;
-		n = OP_DB;
+		n = INS_DB;
 		unknownOpcode(opcode);
 		break;
-	case OP_STOSW:
+	case INS_STOSW:
 		stackBytes = 1;
-	case OP_STOSB:
+	case INS_STOSB:
 		stackBytes++;
 		operandAddress.segment = programRegs.es;
 		operandAddress.offset = REG16(edi);
-	case OP_SCASB:
-	case OP_SCASW:
+	case INS_SCASB:
+	case INS_SCASW:
 		flow = FLOW_ES;
 		break;
-	case OP_LODSB:
-	case OP_LODSW:
+	case INS_LODSB:
+	case INS_LODSW:
 		flow = FLOW_DS;
 		break;
-	case OP_MOVSW:
+	case INS_MOVSW:
 		stackBytes = 1;
-	case OP_MOVSB:
+	case INS_MOVSB:
 		stackBytes++;
 		operandAddress.segment = programRegs.es;
 		operandAddress.offset = REG16(edi);
-	case OP_CMPSB:
-	case OP_CMPSW:
+	case INS_CMPSB:
+	case INS_CMPSW:
 		flow = FLOW_DS_ES;
 		break;
-	case OP_XLAT:
+	case INS_XLAT:
 		wideData = 0;
-		defaultSegment(OP_DS);
+		defaultSegment(INS_DS);
 		operandAddress.offset = REG16(ebx) + *(unsigned char *)&programRegs.eax;
 		break;
 	}
@@ -1654,9 +1655,9 @@ byDistance:
 		if (size > 0)
 			putTogether(to, size);
 	} else if (flow == FLOW_NEXT) {
-		if (segmentOverride == OP_ES)
+		if (segmentOverride == INS_ES)
 			flow = FLOW_ES;
-		else if (segmentOverride == OP_DS)
+		else if (segmentOverride == INS_DS)
 			flow = FLOW_DS;
 	}
 	segmentOverride = NO_OVERRIDE;

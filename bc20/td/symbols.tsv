@@ -540,6 +540,7 @@ _dumpSelected	17A4:002F	provisional
 _dumpSize	DS:4373	provisional
 _dumpTitle	DS:57D3	provisional
 _dumpWindow	DS:4375	provisional
+_dwordOperands	DS:87DD	provisional
 _dwordText	DS:5AB8	provisional
 _dxText	DS:5965	provisional
 _dynamicText	DS:384F	provisional
@@ -556,6 +557,7 @@ _editText	DS:576B	provisional
 _editThisFile	1859:0048	provisional
 _editWatch	16F7:0048	provisional
 _edxText	DS:59CB	provisional
+_emitPrefixes	177F:0052	provisional
 _emptyPane	DS:2D02	provisional
 _emptyRegister	1977:0043	provisional
 _emptyRemoteProgram	191E:0057	provisional
@@ -767,6 +769,7 @@ _gotoPending	DS:9A26	provisional
 _gotoText	DS:5753	provisional
 _greaterText	DS:5B43	provisional
 _groupChanges	DS:3500	provisional
+_groupNames	DS:14B2	provisional
 _gsText	DS:5983	provisional
 _halfByte	DS:9D20	provisional
 _halfDays	DS:5ED6	provisional
@@ -897,7 +900,9 @@ _inspectWatchedVariable	16F7:0057	provisional
 _installKeyboardHook	0931:022F	provisional
 _installVectors	0DB1:00BD	provisional
 _instructionNames	DS:12CC	provisional
+_instructionNumber	DS:87DE	provisional
 _instructionPaneKey	195A:0034	provisional
+_instructionSegment	DS:87EC	provisional
 _instructionText	195A:002F	provisional
 _int10	0E04:000F	provisional
 _int24Handler	0D7A:027D	provisional
@@ -1104,6 +1109,7 @@ _logStop	0897:069F	provisional
 _logTitle	DS:57F2	provisional
 _logTitles	DS:0156	provisional
 _logWindow	DS:0210	provisional
+_longAddress	DS:87DC	provisional
 _longByDefault	DS:3E9C	provisional
 _longEnd	DS:54ED	provisional
 _longFormats	DS:5364	provisional
@@ -1275,6 +1281,11 @@ _names286	DS:116F	provisional
 _names386	DS:1193	provisional
 _names486	DS:11ED	provisional
 _namesBeginning	18BD:0020	provisional
+_namesD9E0	DS:1552	provisional
+_namesD9E8	DS:155A	provisional
+_namesD9F0	DS:1562	provisional
+_namesD9F8	DS:156A	provisional
+_namesDBE0	DS:1572	provisional
 _nearText	DS:5B13	provisional
 _needsStepping	0F4F:06EE	provisional
 _neverUsed	DS:5DBD	provisional
@@ -1396,6 +1407,9 @@ _openTables	1824:002A	provisional
 _openText	DS:5B49	provisional
 _openTheNext	DS:8080	provisional
 _openTreeClass	17E1:0048	provisional
+_operand1	DS:87B6	provisional
+_operand2	DS:87C2	provisional
+_operand3	DS:87CE	provisional
 _operatorFlags	DS:8092	provisional
 _option2D25	DS:2D25	provisional
 _optionItems	DS:21DE	provisional
@@ -2484,10 +2498,19 @@ EDITFILE	17AE:0020	provisional
 EDITWITHHISTORY	1943:003E	provisional
 ELEMENTBRACKETS	190D:0052	provisional
 ELEMENTCOUNT	18C0:007F	provisional
+EMITMODRMBYTES	177F:0020	provisional
 EMPTYPAIRLIST	18F9:0020	provisional
 EMSFORHISTORY	068F:016F	provisional
 EMSFORSAVEDAREAS	068F:0136	provisional
 EMSFORSYMBOLS	068F:0107	provisional
+ENCODE186	177F:0043	provisional
+ENCODE286	1785:002A	provisional
+ENCODE386	1785:0025	provisional
+ENCODE486	1785:0020	provisional
+ENCODE8086OPCODE	177F:0039	provisional
+ENCODEFLOATOPCODE	177F:003E	provisional
+ENCODEJUMPSYNONYM	177F:0048	provisional
+ENCODESETALIAS	177F:002F	provisional
 ENOUGHMEMORY	06D0:008E	provisional
 ENUMERATIONNAME	18DC:0020	provisional
 EVALUATEADDRESS	1935:0025	provisional
@@ -2685,6 +2708,7 @@ JUMPFRAME	0375:0A62	provisional
 KEEPEXPRESSION	174A:0025	provisional
 KEEPINSIDE	0EE9:0409	provisional
 KEYABOVEBELOW	099E:0ABA	provisional
+KEYBEFOREVALUE	177F:0025	provisional
 KEYLEFTRIGHT	099E:0B49	provisional
 KEYTOPANE	0A60:12D2	provisional
 KEYTOWINDOW	0A60:1315	provisional
@@ -2906,6 +2930,7 @@ READDIRECTORY	171A:0020	provisional
 READFILEBLOCK	17D0:0075	provisional
 READHEADER	1867:0039	provisional
 READHERE	12F4:0491	provisional
+READINSTRUCTIONOPERAND	1788:0020	provisional
 READINTEGERFROMFILE	17D0:0039	provisional
 READLINEFROMFILE	17D0:002F	provisional
 READLINES	0500:112C	provisional
@@ -2980,6 +3005,7 @@ SELECTEDVALUE	1038:0153	provisional
 SELECTEDVARIABLE	1984:002F	provisional
 SELECTPANE	0A60:1725	provisional
 SENDREMOTEBYTES	191E:002A	provisional
+SERVESAS	177F:0034	provisional
 SETBIOSDATA	0E37:007B	provisional
 SETBREAKPOINT	0F4F:0297	provisional
 SETCURRENTTITLE	0A60:0A93	provisional
@@ -2987,6 +3013,7 @@ SETCURSOR	0DE5:000C	provisional
 SETCURSORSHAPE	0DE5:004A	provisional
 SETCURSORSHOWN	0FFC:010A	provisional
 SETEDITOR	12F4:002F	provisional
+SETERROR	177F:004D	provisional
 SETEXPRESSION	0F4F:03A9	provisional
 SETHANDLER	04CF:00C1	provisional
 SETHINTS	06FA:034B	provisional
