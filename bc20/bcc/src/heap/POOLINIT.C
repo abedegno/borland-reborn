@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1B1C */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: POOL_INIT allocates a pool's bank-0 block and keeps its segment in
    the pool's handle word. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that allocates a bank-0 block of request bytes for a

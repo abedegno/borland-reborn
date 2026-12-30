@@ -32,11 +32,17 @@
 #include "SYMCLASS.H"
 #include "KIND.H"
 #include "POOL.H"
+#include "VERSION.H"
 
 
 static void near pascal EMIT_FUNCTION_DEBUG_RECORD(unsigned int node);
-static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node);
-static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int flag);
+static int near pascal ADD_EXTDEF_ENTRY(unsigned int node);
+static void near pascal EMIT_PUBDEF_RECORD(unsigned int node,int flag);
+#ifdef TC101
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#else
+#define REGISTER_101
+#endif
 extern unsigned char  OPTION_SOURCE_DEBUG;
 extern signed char  OPTION_OVERLAY_CODE,OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
@@ -62,10 +68,16 @@ void far pascal CPP_WRITE_OBJ_SYMBOLS(unsigned int base)
 {
     int mode;
     register unsigned int node,type;
+#ifdef TC101       /* 1.01 counts the records */
+    unsigned int number;
+#define EACH_NODE node=0,node+=10,number=1; number<=STORAGE_RECORD_COUNT; ++number,node+=10
+#else
+#define EACH_NODE node=0,node+=10; node<NODE_COUNT; node+=10
+#endif
     OBJ_RESET_RECORD();
     PENDING_EXTERN_RECORD_TYPE=0;
     /* record 0 is skipped: the walk starts at node 10 */
-    for(node=0,node+=10; node<NODE_COUNT; node+=10) {
+    for(EACH_NODE) {
         type=GET_PREPARED_SYMBOL(node);
         if((SYM_B(type,SYM_STORAGE_CLASS)>>3)==SC_EXTERN) {
             if(CSYM_W(node,CSYM_PREP_FLAGS)&PREPF_AT_NAME) EMIT_FUNCTION_DEBUG_RECORD(node);
@@ -81,7 +93,7 @@ void far pascal CPP_WRITE_OBJ_SYMBOLS(unsigned int base)
         OBJ_PUT_BYTE(0);
         OBJ_WRITE_RECORD(OMF_EXTDEF);
     } else if(PENDING_EXTERN_RECORD_TYPE) OBJ_WRITE_RECORD(PENDING_EXTERN_RECORD_TYPE);
-    for(node=0,node+=10; node<NODE_COUNT; node+=10) {
+    for(EACH_NODE) {
         type=GET_PREPARED_SYMBOL(node);
         switch(SYM_B(type,SYM_STORAGE_CLASS)>>3) {
         case SC_GLOBAL:
@@ -93,10 +105,17 @@ void far pascal CPP_WRITE_OBJ_SYMBOLS(unsigned int base)
                 SET_SYMBOL_SEGMENT_HOOK(node,DATA_SEGMENT_ID);
                 SET_SYMBOL_OFFSET_HOOK(node,SYMBOL_INDEX_HOOK(node)+base);
             }
+#ifdef TC101
+            if(OPTION_OVERLAY_CODE) {
+                if(TYPE_W(SYM_W(type,SYM_TYPE),TYPE_KIND)==TK_FUNCTION && (TYPE_B(SYM_W(type,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR) && (SYM_B(type,SYM_FUNC_FLAGS)&SYMF_ADDRESS_TAKEN))
+                    EMIT_PUBDEF_RECORD(node,1);
+            }
+#else
             if(OPTION_OVERLAY_CODE|OPTION_WINDOWS_MODE) {
                 if(TYPE_W(SYM_W(type,SYM_TYPE),TYPE_KIND)==TK_FUNCTION && (TYPE_B(SYM_W(type,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR) && (SYM_W(type,SYM_FUNC_FLAGS)&SYMF_ADDRESS_TAKEN))
                     EMIT_PUBDEF_RECORD(node,1);
             }
+#endif
             break;
         }
     }
@@ -105,7 +124,11 @@ void far pascal CPP_WRITE_OBJ_SYMBOLS(unsigned int base)
 
 
 extern void far pascal OBJ_PUT_SYMBOL_NAME(unsigned int type,int flag);
+#ifdef TC101
+#define GET_TYPE_DEBUG_ID(type) TYPE_W(type,TYPE_DEBUG_ID)
+#else
 extern unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int);
+#endif
 extern unsigned int far pascal GET_PREPARED_FLAGS(unsigned int);
 extern void far pascal OBJ_PUT_INDEX(unsigned int);
 extern void far pascal OBJ_PUT_WORD(unsigned int);
@@ -149,7 +172,7 @@ extern long far pascal TYPE_SIZE(unsigned int);
    BSS: total size); a length is one byte up to 80h, else 81h + word or 88h + dword.
    With -v the record is written at once and followed by the type records and a COMENT
    class E0h. Returns the record type used (8Ch or B0h). */
-static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node)
+static int near pascal ADD_EXTDEF_ENTRY(REGISTER_20 unsigned int node)
 {
     int mode;
     register unsigned int type;
@@ -164,7 +187,7 @@ static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node)
     OBJ_PUT_SYMBOL_NAME(type,0);
     OBJ_PUT_BYTE(0);
     if(CSYM_W(node,CSYM_PREP_FLAGS)&PREPF_COMMUNAL) {
-        unsigned int tp;
+        REGISTER_101 unsigned int tp;
         unsigned long size;
         tp=SYM_W(type,SYM_TYPE);
         if(GET_SYMBOL_SEGMENT_HOOK(node)!=BSS_SEGMENT_ID) {
@@ -192,7 +215,7 @@ static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node)
         }
     }
     if(OPTION_SOURCE_DEBUG) {
-        unsigned int tp;
+        REGISTER_101 unsigned int tp;
         tp=SYM_W(type,SYM_TYPE);
         OBJ_WRITE_RECORD(mode);
         if(CPP_MODE && TYPE_W(tp,TYPE_KIND)==TK_FUNCTION && (SYM_B(type,SYM_FLAGS)&SFLAG_MEMBER))
@@ -220,19 +243,22 @@ extern unsigned int far pascal FIND_SEGMENT(unsigned int);
    size. A symbol in a virtual segment (SEGMENT_VIRTUAL and up) gets no PUBDEF here.
    With -v and is_local 0 a COM_PUBLIC_TYPE with the type follows; an exported symbol
    also gets a COM_EXPORT. */
-static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int is_local)
+static void near pascal EMIT_PUBDEF_RECORD(REGISTER_20 unsigned int node,int is_local)
 {
     int count;
     int segment;
     unsigned int handle;
-    unsigned int tp;
+    REGISTER_101 unsigned int tp;
     register unsigned int type;
     type=GET_PREPARED_SYMBOL(node);
     segment=GET_SYMBOL_SEGMENT_HOOK(node);
     if(!segment) segment=DATA_SEGMENT_ID;
     handle=FIND_SEGMENT(segment);
     count=SEGDEF_W(handle,SEGDEF_GROUP) ? SEGDEF_W(SEGDEF_W(handle,SEGDEF_GROUP),SEGDEF_GROUP) : 0;
-    if(segment<SEGMENT_VIRTUAL) {
+#ifndef TC101       /* 1.01 has no virtual segments */
+    if(segment<SEGMENT_VIRTUAL)
+#endif
+    {
         OBJ_RESET_RECORD();
         OBJ_PUT_BYTE(count);
         OBJ_PUT_BYTE(segment);
@@ -260,6 +286,7 @@ static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int is_loc
         OBJ_PUT_BYTE(count);
         OBJ_WRITE_RECORD(OMF_COMENT);
     }
+#ifndef TC101       /* 1.01 has no _export */
     if(CSYM_W(node,CSYM_PREP_FLAGS)&PREPF_EXPORT) {
         OBJ_RESET_RECORD();
         OBJ_PUT_WORD(COM_EXPORT);
@@ -268,6 +295,7 @@ static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int is_loc
         OBJ_PUT_BYTE(0);
         OBJ_WRITE_RECORD(OMF_COMENT);
     }
+#endif
 }
 
 

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1AE0 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: GROW_HEAP_TO grows the heap up to a requested top, used after TASM
    or TLINK has run. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that grows bank 0 back up after it was shrunk with

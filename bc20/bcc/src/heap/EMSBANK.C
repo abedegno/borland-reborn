@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2BEND */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: the EMS bank; read, write and move nodes and find free space in
    EMS pages, INIT_EMS_BANK, and the empty null bank. Entry points: INIT_DISCARD_BANK,
    RH_SELF_CALL_BEFORE_EMS, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE,

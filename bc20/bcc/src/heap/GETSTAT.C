@@ -1,5 +1,7 @@
 /* target: CODE_2_GETSTAT */
 /* opts: -mm -G -O -Z -p */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: returns HEAP_STATUS, the result of the last heap call. Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that returns HEAP_STATUS, the result of the last heap

@@ -1,5 +1,7 @@
 /* target: CODE_2_RHSWAP */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: exchanges a node with the next one in the address chain. Map of
    all sources: docs/SOURCE-MAP.md. */
 /* Overview: RHSWAP exchanges node with the node after it in the address

@@ -1,5 +1,7 @@
 /* target: CODE_2_RNOOPS */
 /* opts: -mm -G -O -Z -p */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: the empty bank's do-nothing hooks. Entry points:
    DISCARD_BANK_NO_MOVE, DISCARD_BANK_NO_SPACE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: bank 5's empty hooks (installed by INIT_DISCARD_BANK): bank 5 has

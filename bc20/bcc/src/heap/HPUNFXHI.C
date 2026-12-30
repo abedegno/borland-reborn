@@ -1,5 +1,7 @@
 /* target: CODE_2_RH07D4 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: UNFIX_HIGH_NODE releases a node that was fixed at the high end of
    the heap. Entry points: UNFIX_HIGH_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: UNFIX_HIGH_NODE, the mirror of UNFIX_LOW_NODE: clears flag NODE_FIXED_HIGH;

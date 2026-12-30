@@ -755,12 +755,11 @@ unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
 
 /* EXPR_REGISTER_NEED: the registers that the operator of 'node' needs by itself, from
    REGISTER_NEED_TABLE: 21 bytes, one for each value kind, for each class of operators
-   (the class of an operator is in the byte table that ends just before
-   OPERATOR_HELPER_NAME_TABLE). */
+   (OPERATOR_CLASSES, DATA.H). */
 static int near pascal EXPR_REGISTER_NEED(register unsigned int node)
 {
     return ((signed char near *)REGISTER_NEED_TABLE)[
-        *((signed char near *)(*(unsigned int far *)MK_FP(EXPR_POOL_SEG, node) + (unsigned)((char near *)OPERATOR_HELPER_NAME_TABLE - 1))) * 21 +
+        *((signed char near *)(*(unsigned int far *)MK_FP(EXPR_POOL_SEG, node) + (unsigned)OPERATOR_CLASSES)) * 21 +
         ((unsigned int far *)MK_FP(EXPR_POOL_SEG, node))[1]];
 }
 

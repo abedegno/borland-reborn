@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A7 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: RECLAIM_FOR_SPACE walks the nodes, giving up reclaimable ones
    until the needed space is free. Entry points: RECLAIM_FOR_SPACE. Map of all sources:
    docs/SOURCE-MAP.md. */

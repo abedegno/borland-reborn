@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2BMID */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: the extended-memory bank; read, write and move nodes and find free
    space there, and INIT_EXT_BANK sets the bank up. Entry points: EXT_READ_NODE,
    EXT_WRITE_NODE, EXT_MOVE_NODE, EXT_FIND_FREE_NODE, INIT_EXT_BANK. Map of all sources:

@@ -1,5 +1,7 @@
 /* target: CODE_2_R25FF */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: FREE_TAG_NODES releases every heap node owned by a given tag.
    Entry points: FREE_TAG_NODES. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: frees, in one call, every heap block that belongs to an owner

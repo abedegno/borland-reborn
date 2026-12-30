@@ -16,6 +16,10 @@
 /* context-call: 0xF0 RVECSET RVECSET_BODY */
 #include "DATA.H"
 #include "MSG.H"
+#ifdef TC101       /* 1.01 sets the vectors through the library function itself */
+extern void far pascal RTL_SETVECT(unsigned int,void far *);
+#define RVECSET RTL_SETVECT
+#endif
 /* Overview: RUN_PROGRAM runs an external program, TASM for -B and .ASM files
    (RUN_ASSEMBLER in DRVLINK.C) or TLINK for the link step (RUN_LINKER), and waits for it.
    Because BCC holds almost all of conventional memory as its far heap, it first shrinks
@@ -27,7 +31,6 @@
    the heap banks (EMS, extended memory, swap file) are released, and BCC exits with 1. */
 #pragma option -G
 
-typedef void far *VectorAddress;
 /* The parameter block of DOS function 4Bh (EXEC). */
 struct ExecutionBlock {
     unsigned int environment;
@@ -36,7 +39,7 @@ struct ExecutionBlock {
     void far *second_fcb;
 };
 extern unsigned int ENVIRONMENT_SEG;
-extern VectorAddress SAVED_INT23_VECTOR,SAVED_INT18_VECTOR,SAVED_INT1B_VECTOR;
+extern void far *SAVED_INT23_VECTOR,far *SAVED_INT18_VECTOR,far *SAVED_INT1B_VECTOR;
 extern unsigned char far C0_INT_DISPATCH_HANDLER[];
 extern unsigned char far CTRL_C_HANDLER_ENTRY[];
 extern unsigned char far CTRL_BREAK_HANDLER_ENTRY[];

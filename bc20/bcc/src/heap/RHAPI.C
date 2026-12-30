@@ -1,5 +1,7 @@
 /* target: CODE_2_RHAPI */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: CODE_2 far-memory heap: nodes, banks (conventional, EMS, extended, swap file),
    overlay support. Entry points: SET_NODE_INFO, DISCARD_HANDLE, ALLOC_DISCARDED_NODE,
    SET_MEMORY_LIMIT, GET_MEMORY_LIMIT, SET_NODE_REQUEST_SIZE, LOCK_HEAP_NODE,

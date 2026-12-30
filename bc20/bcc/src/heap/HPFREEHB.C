@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1C4F */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: frees a handle's block (FREE_HANDLE_BLOCK). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: far entry that frees the block behind a handle word: the handle

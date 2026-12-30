@@ -44,7 +44,11 @@ unsigned char far pascal IS_LVALUE(register unsigned int expression);
 /* TOKEN_TO_OPERATOR: maps token op to its binary operator, or with unary set to the
    unary operator of the same token: + to EOP_POS, - to EOP_NEG, * to EOP_DEREF, & to
    EOP_ADDR, and ^, which is no unary operator of the language, to EOP_REF_DEREF. */
+#ifdef TC101       /* 1.01 keeps the token in no register */
+static unsigned int far pascal TOKEN_TO_OPERATOR(unsigned int op,unsigned char unary)
+#else
 static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsigned char unary)
+#endif
 {
     register unsigned int code;
 
@@ -566,7 +570,11 @@ unsigned int far pascal SWAP_OPERANDS(register unsigned int node)
 
 /* JOIN_COMMA_EXPR: "left, right", or just the one that is not 0. The comma is marked as
    not needing operator lookup (NODEF_OPERATOR cleared). */
+#ifdef TC101       /* 1.01 keeps the right operand in a register */
+unsigned int far pascal JOIN_COMMA_EXPR(unsigned int left,register unsigned int right)
+#else
 unsigned int far pascal JOIN_COMMA_EXPR(register unsigned int left,unsigned int right)
+#endif
 {
     register unsigned int result;
 
@@ -599,7 +607,11 @@ static unsigned char far pascal NEAR_PTR_BASES_MATCH(register unsigned int left,
     right_mode=TYPE_SC(right,TYPE_PTR_MODE);
     if (left_mode!=right_mode) {
         if ((left_mode==3 && right_mode==4) || (left_mode==4 && right_mode==3))
+#ifdef TC101       /* 1.01 has no separate SS-equals-DS case here */
+            return !(OPTION_DS_NOT_SS || MODEL_FAR_DATA);
+#else
             return !(OPTION_DS_NOT_SS || ((signed char)MODEL_FAR_DATA & !(signed char)OPTION_SS_EQUALS_DS));
+#endif
         else
             return 0;
     }
@@ -668,12 +680,14 @@ unsigned char far pascal IS_ASSIGNABLE_TYPE(register unsigned int left,register 
             right_target=TYPE_W(right,TYPE_TARGET);
             if ((TYPE_B(left_target,TYPE_ATTRS)&TYPEF_CONST)<(TYPE_B(right_target,TYPE_ATTRS)&TYPEF_CONST) || (TYPE_B(left_target,TYPE_ATTRS)&TYPEF_VOLATILE)<(TYPE_B(right_target,TYPE_ATTRS)&TYPEF_VOLATILE))
                 return 0;
+#ifndef TC101      /* 1.01 has no reference to an array of other size here */
             if ((TYPE_B(left,TYPE_ATTRS)&TYPEF_REFERENCE) && TYPE_W(left_target,TYPE_KIND)==TK_ARRAY && TYPE_W(right_target,TYPE_KIND)==TK_ARRAY) {
                 if (TYPE_L(left_target,TYPE_ARRAY_COUNT)==0 || TYPE_L(right_target,TYPE_ARRAY_COUNT)==TYPE_L(left_target,TYPE_ARRAY_COUNT))
                     return TYPES_COMPATIBLE(TYPE_W(left_target,TYPE_TARGET),TYPE_W(right_target,TYPE_TARGET),1);
                 else
                     return 0;
             }
+#endif
             if (TYPES_COMPATIBLE(left_target,right_target,1))
                 return 1;
             else if (CPP_MODE && (EXPR_FLAGS[TYPE_W(left_target,TYPE_KIND)]&TAG_KIND) && (EXPR_FLAGS[TYPE_W(right_target,TYPE_KIND)]&TAG_KIND))

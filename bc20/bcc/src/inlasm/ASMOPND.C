@@ -17,6 +17,7 @@
    - ASM_COLON_LABEL_STUB and ASM_FLUSH_KIND2_STUB are entries that do nothing and return
      0 (success).
    A nonzero return value tells the assembler to stop with that error code. */
+#ifndef TC101      /* 1.01 has no assembler of its own: asm needs TASM */
 #include <dos.h>
 #include "DATA.H"
 #include "OPCODE.H"
@@ -186,3 +187,4 @@ int far pascal EMIT_SEGMENT_PREFIX(unsigned char opcode,signed char prefix,unsig
     return 0;
 }
 #undef TEXT
+#endif

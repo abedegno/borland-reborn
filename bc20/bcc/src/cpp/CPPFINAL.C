@@ -46,6 +46,17 @@
 #include "POOL.H"
 #include "SYMCLASS.H"
 #include "OMF.H"
+#include "VERSION.H"
+
+#define DEF_POSITION (*(long *)&FUNCTION_DEF_POSITION)   /* a long: the position in the file */
+#ifdef TC101
+/* 1.01 keeps the function flags in a byte. */
+#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#else
+#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
+#define REGISTER_101
+#endif
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
@@ -74,13 +85,12 @@ static unsigned int near pascal BEGIN_STARTUP_FUNCTION(char far *name)
     symbol=DECLARE_GLOBAL_SYMBOL(name,VOID_NOARG_FUNC_TYPE,0,0);
     SB(symbol,SYM_STORAGE_CLASS)=(SB(symbol,SYM_STORAGE_CLASS)&7)|0x18;
     SB(symbol,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_USED);
-    SW(symbol,SYM_FUNC_FLAGS)|=SYMF_ADDRESS_TAKEN;
+    FUNC_FLAGS_OF(symbol)|=SYMF_ADDRESS_TAKEN;
     CURRENT_TOKEN_FILE=0;
     CURRENT_TOKEN_LINE=0;
     CURRENT_SOURCE_FILE=0;
     FUNCTION_DEF_LINE=0;
-    FUNC_START_CLEARED_WORD=0;
-    FUNCTION_DEF_POSITION=0;
+    DEF_POSITION=0;
     BEGIN_FUNCTION_BODY(symbol,VOID_NOARG_FUNC_TYPE);
     return PREPARE_SYMBOL(symbol);
 }
@@ -146,8 +156,7 @@ static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
     member=SW(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR;
     CURRENT_SOURCE_FILE=0;
     FUNCTION_DEF_LINE=0;
-    FUNC_START_CLEARED_WORD=0;
-    FUNCTION_DEF_POSITION=0;
+    DEF_POSITION=0;
     if(SB(symbol,SYM_FLAGS)&SFLAG_MEMBER)
         CURRENT_CLASS_TYPE=SW(SW(symbol,SYM_OWNER_CLASS),SYM_TYPE);
     BEGIN_FUNCTION_BODY(symbol,SW(symbol,SYM_TYPE));
@@ -161,7 +170,9 @@ static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
             : MAKE_UNARY_NODE(TOK_STAR,expression);
         expression=MAKE_BINARY_NODE(TOK_RETURN,0,expression);
         XW(expression,EXPR_TYPE)=result_type;
+#ifndef TC101
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,VOID_TYPE),0);
+#endif
         APPEND_RETURN_JUMP_BLOCK(expression,NO_SOURCE_LOCATION);
     }
     END_FUNCTION_BODY();
@@ -204,10 +215,10 @@ static void near pascal COMPILE_PENDING_DEFINITIONS(void)
    queued. */
 void far pascal FLUSH_PENDING_INITIALIZERS(unsigned char partial)
 {
-    unsigned int expression;
-    unsigned int saved;
+    REGISTER_101 unsigned int expression;
     register unsigned int node=PENDING_INIT_LIST;
-    register unsigned int previous=0;
+    REGISTER_20 unsigned int previous=0;
+    unsigned int saved;
     for(previous=0,node=PENDING_INIT_LIST;node;node=FW(node,MINIT_NEXT)) {
         if(partial && (SB(FW(node,MINIT_TARGET),SYM_STORAGE_CLASS)>>3)!=SC_BLOCK_STATIC) {
             previous=node;
@@ -250,6 +261,238 @@ static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned in
     return binding;
 }
 
+#ifdef TC101     /* 1.01 builds the slots in an array of EMIT_VTABLE, not in a pool */
+/* EMIT_VTABLE_SLOTS: writes the count+1 entries of the slot table as constant data into
+   the current stream; *size gets the bytes written. An offset above 0 is not used. */
+static void near pascal EMIT_VTABLE_SLOTS(int count,struct VtableSlot far *table,unsigned int far *size)
+{
+    unsigned int expression;
+    register unsigned int symbol;
+    register int index;
+    *size=0;
+    for(index=0;index<=count;++index) {
+        if((int)table[index].offset>0)
+            table[index].offset=0;
+        symbol=table[index].symbol;
+        if(FUNC_FLAGS_OF(symbol)&SYMF_PURE_VIRTUAL)
+            symbol=(TB(SW(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR)?FAR_PURE_ERROR_SYMBOL:NEAR_PURE_ERROR_SYMBOL;
+        else if(table[index].offset)
+            symbol=NEW_THUNK_SYMBOL(table[index].offset,symbol);
+        expression=BUILD_SYMBOL_EXPR(symbol);
+        *size+=(unsigned int)TYPE_SIZE(XW(expression,EXPR_TYPE));
+        EMIT_CONST_INIT_VALUE(expression);
+    }
+}
+
+/* FIND_VTABLE_SLOT: finds or inserts the slot with virtual index key in the sorted table
+   (binary search over *count+1 slots, *count being the last index); a new slot has no
+   function yet and *count grows. */
+static struct VtableSlot far * near pascal FIND_VTABLE_SLOT(unsigned int key,
+    struct VtableSlot far *table,int far *count)
+{
+    int low;
+    struct VtableSlot far *position;
+    struct VtableSlot far *end;
+    register int middle;
+    int high;
+    high=*count;
+    low=0;
+    middle=0;
+    while(low<=high) {
+        middle=(low+high)/2;
+        position=&table[middle];
+        if(position->key==key)
+            return position;
+        if(position->key>key)
+            high=middle-1;
+        else
+            low=middle+1;
+    }
+    position=&table[high+1];
+    ++*count;
+    for(end=&table[*count];end>position;--end)
+        *end=end[-1];
+    position->key=key;
+    position->symbol=0;
+    return position;
+}
+
+/* COLLECT_VIRTUALS: enters every virtual function of class type, which lies at offset,
+   into its slot, unless the slot already has a function: classes are visited most
+   derived first, so the overriding function wins. */
+static void near pascal COLLECT_VIRTUALS(unsigned int type,unsigned int offset,int far *count,
+    struct VtableSlot far *table)
+{
+    struct VtableSlot far *slot;
+    register unsigned int symbol;
+    register unsigned int member=LW(CLASS_BODY(type),TAG_MEMBERS);
+    for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+        if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
+            for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
+                if(SW(symbol,SYM_VIRTUAL_INDEX)>0) {
+                    slot=FIND_VTABLE_SLOT(SW(symbol,SYM_VIRTUAL_INDEX),table,count);
+                    if(!slot->symbol) {
+                        slot->symbol=symbol;
+                        slot->offset=offset;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* COLLECT_INHERITED_VIRTUALS: fills the slot table for class type, which lies at offset,
+   and the chain of bases that share its table pointer (BASE_USED); *count is the last
+   slot index, -1 when the class has no virtual table. */
+static void near pascal COLLECT_INHERITED_VIRTUALS(register unsigned int type,unsigned int offset,
+    int far *count,struct VtableSlot far *table)
+{
+    register unsigned int base;
+    *count=-1;
+    if(LW(CLASS_BODY(type),TAG_VTABLE_SIZE)>0) {
+        while(type) {
+            COLLECT_VIRTUALS(type,offset,count,table);
+            base=LW(CLASS_BODY(type),TAG_BASES);
+            type=0;
+            while(base) {
+                if(PB(base,BASE_USED)) {
+                    type=PW(base,BASE_TYPE);
+                    offset=offset+PW(base,BASE_OFFSET);
+                }
+                base=PW(base,BASE_NEXT);
+            }
+        }
+    }
+}
+
+/* APPLY_OVERRIDERS: path is the chain of classes from the complete object down to the
+   subobject whose table is being filled, which lies at offset. For each slot it
+   searches the classes from the top (most derived) down for a function with the same
+   name and signature (SAME_SIGNATURE); the first found replaces the slot's function,
+   and the slot's offset becomes the difference between that class's offset and the
+   subobject's, the this adjustment a thunk must make. */
+static void near pascal APPLY_OVERRIDERS(unsigned int path,unsigned int offset,int count,
+    struct VtableSlot far *table)
+{
+    int index;
+    unsigned int name;
+    unsigned int type;
+    unsigned int member;
+    register unsigned int node;
+    register unsigned int symbol;
+    if(path) {
+        for(index=0;index<=count;++index) {
+            name=SW(table[index].symbol,SYM_NAME);
+            type=SW(table[index].symbol,SYM_TYPE);
+            node=path;
+            while(CW(node,0))
+                node=CW(node,0);
+            while(node) {
+                member=FIND_MEMBER_BY_NAME(name,CW(node,4));
+                for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
+                    if(SAME_SIGNATURE(SW(symbol,SYM_TYPE),type)) {
+                        table[index].symbol=symbol;
+                        table[index].offset=CW(node,6)-offset;
+                        break;
+                    }
+                }
+                if(symbol)
+                    break;
+                node=CW(node,2);
+            }
+        }
+    }
+}
+
+/* EMIT_BASE_VTABLES: emits the table parts of class type (at offset in the complete class)
+   and recursively of its non-virtual bases. A base that shares its derived class's
+   table pointer (indirect, BASE_USED) emits nothing itself. parent is the last entry of
+   the path chain down to type, table room for the slots; *size adds up the bytes
+   emitted. */
+static void near pascal EMIT_BASE_VTABLES(unsigned int type,unsigned int offset,
+    unsigned int parent,unsigned char indirect,struct VtableSlot far *table,unsigned int far *size)
+{
+    int count;
+    unsigned int emitted;
+    register unsigned int base;
+    register unsigned int path;
+    if(!indirect) {
+        COLLECT_INHERITED_VIRTUALS(type,offset,&count,table);
+        APPLY_OVERRIDERS(parent,offset,count,table);
+        EMIT_VTABLE_SLOTS(count,table,&emitted);
+        *size+=emitted;
+    }
+    base=LW(CLASS_BODY(type),TAG_BASES);
+    if(base) {
+        path=POOL_ALLOC_REUSE(&BASE_PATH_POOL_SEG,8);
+        CW(path,0)=parent;
+        CW(path,2)=0;
+        CW(path,6)=offset;
+        CW(path,4)=type;
+        if(parent)
+            CW(parent,2)=path;
+        while(base) {
+            if(!PB(base,BASE_VIRTUAL))
+                EMIT_BASE_VTABLES(PW(base,BASE_TYPE),PW(base,BASE_OFFSET)+offset,path,PB(base,BASE_USED),table,size);
+            base=PW(base,BASE_NEXT);
+        }
+        POOL_FREE_ITEM(&BASE_PATH_POOL_SEG,path);
+        if(parent)
+            CW(parent,2)=0;
+    }
+}
+
+/* OVERRIDE_ALONG_PATHS: for a virtual base target, walks every derivation path from class type
+   (at offset from target) down to it, extending the path chain (parent, linked both ways
+   while the walk is inside), and runs APPLY_OVERRIDERS for each path that reaches
+   target, so overriders declared in any branch that derives from the shared virtual
+   base are found. */
+static void near pascal OVERRIDE_ALONG_PATHS(unsigned int type,unsigned int offset,
+    unsigned int target,unsigned int parent,int count,struct VtableSlot far *table)
+{
+    register unsigned int base;
+    unsigned int path;
+    path=POOL_ALLOC_REUSE(&BASE_PATH_POOL_SEG,8);
+    CW(path,0)=parent;
+    CW(path,2)=0;
+    CW(path,6)=offset;
+    CW(path,4)=type;
+    if(parent)
+        CW(parent,2)=path;
+    base=LW(CLASS_BODY(type),TAG_BASES);
+    while(base) {
+        if(PB(base,BASE_VIRTUAL) && PW(base,BASE_TYPE)==target)
+            APPLY_OVERRIDERS(path,0,count,table);
+        else
+            OVERRIDE_ALONG_PATHS(PW(base,BASE_TYPE),PW(base,BASE_OFFSET)+offset,target,path,count,table);
+        base=PW(base,BASE_NEXT);
+    }
+    POOL_FREE_ITEM(&BASE_PATH_POOL_SEG,path);
+    if(parent)
+        CW(parent,2)=0;
+}
+
+/* EMIT_VIRTUAL_BASE_VTABLES: emits the table of each virtual base of type. */
+static void near pascal EMIT_VIRTUAL_BASE_VTABLES(unsigned int type,struct VtableSlot far *table,
+    unsigned int far *size)
+{
+    int count;
+    unsigned int emitted;
+    register unsigned int node;
+    register unsigned int old;
+    node=COLLECT_VBASES(type);
+    while(node) {
+        COLLECT_INHERITED_VIRTUALS(PW(node,BASE_TYPE),0,&count,table);
+        OVERRIDE_ALONG_PATHS(type,-PW(node,BASE_OFFSET),PW(node,BASE_TYPE),0,count,table);
+        EMIT_VTABLE_SLOTS(count,table,&emitted);
+        *size+=emitted;
+        old=node;
+        node=PW(node,BASE_NEXT);
+        POOL_FREE_ITEM(&BASE_LIST_SEG,old);
+    }
+}
+
+#else
 /* EMIT_VTABLE_SLOTS: writes the count+1 entries of the slot table (VTABLE_SLOT_POOL from offset
    0) as constant data into the current stream; *size gets the bytes written. */
 static void near pascal EMIT_VTABLE_SLOTS(int count,unsigned int far *size)
@@ -262,7 +505,7 @@ static void near pascal EMIT_VTABLE_SLOTS(int count,unsigned int far *size)
     *size=0;
     for(index=0;index<=count;++index) {
         symbol=SLOT(base,index).symbol;
-        if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_PURE_VIRTUAL)
+        if(FUNC_FLAGS_OF(symbol)&SYMF_PURE_VIRTUAL)
             symbol=(TB(SW(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR)?FAR_PURE_ERROR_SYMBOL:NEAR_PURE_ERROR_SYMBOL;
         else if(SLOT(base,index).offset)
             symbol=NEW_THUNK_SYMBOL(SLOT(base,index).offset,symbol);
@@ -321,7 +564,7 @@ static void near pascal COLLECT_VIRTUALS(unsigned int type,int far *count)
     for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
-                if(SW(symbol,SYM_VIRTUAL_INDEX)>0 && !(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)) {
+                if(SW(symbol,SYM_VIRTUAL_INDEX)>0 && !(FUNC_FLAGS_OF(symbol)&SYMF_DDVT)) {
                     slot=FIND_VTABLE_SLOT(SW(symbol,SYM_VIRTUAL_INDEX),count);
                     if(!AT_W(VTABLE_SLOT_POOL.segment,slot+2)) {
                         AT_W(VTABLE_SLOT_POOL.segment,slot+2)=symbol;
@@ -498,19 +741,25 @@ static void near pascal EMIT_VIRTUAL_BASE_VTABLES(unsigned int type,unsigned int
     }
 }
 
+#endif
 /* THUNK_SEGMENT: the code segment for the class's thunks: with VTABLE_MODE 3 a new
    segment named after the mangled table symbol plus STR_VSF (far thunks, special set)
    or STR_VSN (near), otherwise the current CODE_SEGMENT_ID. */
-static unsigned int near pascal THUNK_SEGMENT(register unsigned int type,
+static unsigned int near pascal THUNK_SEGMENT(REGISTER_20 unsigned int type,
     unsigned char special)
 {
     char far *name;
     register unsigned int segment;
     segment=DEFAULT_CODE_SEGMENT_ID;
+#ifdef TC101                    /* 1.01 makes a segment of its own in every mode */
+    if(special)
+        segment=segment|0x8000;
+#else
     if(VTABLE_MODE!=3)
         return CODE_SEGMENT_ID;
     if(special)
         segment|=0x8000;
+#endif
     name=MANGLE_SYMBOL_NAME(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL));
     name=STRING_APPEND(name,special?STR_VSF:STR_VSN);
     return DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX++ +0x4000,segment,2,
@@ -529,7 +778,11 @@ static int near pascal THIS_STACK_OFFSET(unsigned int type)
     width=(unsigned int)TYPE_SIZE(result_type);
     if((EXPR_FLAGS[TW(result_type,TYPE_KIND)]&TAG_KIND) &&
         ((TB(result_type,TYPE_ATTRS)&TYPEF_CTOR) || (width!=1 && width!=2 && width!=4)))
+#ifdef TC101
+        return KIND_SIZE_TABLE[56];     /* bug in 1.01: the size of a _seg pointer, 2 */
+#else
         return KIND_SIZE_TABLE[60];
+#endif
     return 0;
 }
 
@@ -540,12 +793,12 @@ static int near pascal THIS_STACK_OFFSET(unsigned int type)
 static void near pascal EMIT_THUNKS(unsigned int type)
 {
     unsigned int end;
-    unsigned int special_label;
+    REGISTER_20 unsigned int normal_label;
+    REGISTER_101 unsigned int special_label;
     unsigned int label;
     unsigned int saved;
     unsigned int special;
     register unsigned int position;
-    register unsigned int normal_label;
     normal_label=0;
     special_label=0;
     end=THUNK_POOL.used;
@@ -568,6 +821,7 @@ static void near pascal EMIT_THUNKS(unsigned int type)
     }
 }
 
+#ifndef TC101
 /* EMIT_DDVT_HEADER: the header in front of the table of a class with dynamically dispatched
    (DDVT) functions: the addresses of all its DDVT functions, their dispatch ids
    (SYM_VIRTUAL_INDEX) as shorts, their count (TAG_DDVT_COUNT), then a pointer into the
@@ -585,14 +839,14 @@ static void far pascal EMIT_DDVT_HEADER(register unsigned int type,
     for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
-                if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
+                if(FUNC_FLAGS_OF(symbol)&SYMF_DDVT)
                     EMIT_CONST_INIT_VALUE(BUILD_SYMBOL_EXPR(symbol));
         }
     }
     for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
-                if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
+                if(FUNC_FLAGS_OF(symbol)&SYMF_DDVT)
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)SW(symbol,SYM_VIRTUAL_INDEX)));
         }
     }
@@ -653,6 +907,42 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     EMIT_THUNKS(type);
 }
 
+#else
+/* EMIT_VTABLE: emits the whole virtual table of class type: gives the table symbol its own
+   named segment in mode 3, selects its stream and writes the parts of the class and its
+   non-virtual bases, then those of the virtual bases, and finally the thunks. *size gets
+   the table size. A class may have at most 128 virtual functions here; nothing checks
+   it. */
+static void near pascal EMIT_VTABLE(unsigned int type,
+    unsigned int far *size)
+{
+    unsigned int saved;
+    unsigned int symbol;
+    unsigned int label;
+    struct VtableSlot table[128];
+    register unsigned int prepared;
+    THUNK_POOL.free_list=0;
+    THUNK_POOL.used=0;
+    if(VTABLE_MODE==3) {
+        symbol=LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL);
+        prepared=PREPARE_SYMBOL(symbol);
+        if(GET_SYMBOL_SEGMENT_HOOK(prepared)==0) {
+            label=DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX+0x4000,DATA_SEGMENT_ID,2,
+                BCC_INTERN_STRING(MANGLE_SYMBOL_NAME(symbol)));
+            SET_SYMBOL_SEGMENT_HOOK(prepared,label);
+            SET_SYMBOL_OFFSET_HOOK(prepared,OBJ_EXTERN_INDEX++);
+            SET_PREPARED_FLAGS(prepared,PREPF_AT_NAME);
+        }
+    }
+    saved=SELECT_SYMBOL_STREAM(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL));
+    *size=0;
+    EMIT_BASE_VTABLES(type,0,0,0,table,size);
+    EMIT_VIRTUAL_BASE_VTABLES(type,table,size);
+    SET_STREAM(saved);
+    EMIT_THUNKS(type);
+}
+
+#endif
 /* EMIT_USED_VTABLES: emits the virtual table of each class on VTABLE_CLASS_LIST whose
    table symbol is used (SFLAG_USED) or always in mode 2 (VTABLES_PUBLIC), once
    (SFLAG_INITIALIZED marks it done), and stores the size in the table symbol's array
@@ -671,7 +961,7 @@ static void near pascal EMIT_USED_VTABLES(void)
                 SB(symbol,SYM_FLAGS)|=SFLAG_INITIALIZED;
                 EMIT_VTABLE(type,&size);
                 *(unsigned long far *)MK_FP(TYPE_POOL,
-                    (unsigned int)SW(symbol,SYM_TYPE)+9)=size;
+                    (unsigned int)SW(symbol,SYM_TYPE)+TYPE_ARRAY_COUNT)=size;
             }
         }
     }
@@ -683,9 +973,11 @@ void far pascal PROCESS_DEFERRED_DECLS(void)
 {
     LEX_FILE_SERIAL_NODE=0xFFFF;
     if(NO_ERRORS_YET) {
+#ifndef TC101
         VTABLE_SLOT_POOL.used=VTABLE_SLOT_POOL.capacity=0;
         VTABLE_SLOT_POOL.free_list=0;
         POOL_INIT(&VTABLE_SLOT_POOL.segment,0);
+#endif
         THUNK_POOL.used=THUNK_POOL.capacity=0;
         THUNK_POOL.free_list=0;
         POOL_INIT(&THUNK_POOL.segment,0);

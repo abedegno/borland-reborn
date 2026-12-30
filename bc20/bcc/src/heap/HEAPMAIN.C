@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2BTAIL */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: main heap set-up (INIT_MAIN_HEAP), conventional bank, swap-file
    bank, handle pointers, segment pinning and block moves. Entry points:
    HANDLE_ITEM_POINTER, PIN_SEGMENT, UNPIN_SEGMENT, CONV_FIND_FREE_NODE, RH_ROUND_REQUEST,

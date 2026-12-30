@@ -1,5 +1,7 @@
 /* target: CODE_2_RH38C7 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: DISCARD_SWAP_BANK closes and deletes a swap-file bank. Entry
    points: DISCARD_SWAP_BANK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: closes a swap-file bank's file and deletes it.  A swap bank's

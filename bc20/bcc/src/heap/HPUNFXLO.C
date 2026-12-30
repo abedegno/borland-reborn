@@ -1,5 +1,7 @@
 /* target: CODE_2_RH077F */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: UNFIX_LOW_NODE releases a node that was fixed at the low end of
    the heap. Entry points: UNFIX_LOW_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: UNFIX_LOW_NODE clears a node's fixed-low flag (8).  When the

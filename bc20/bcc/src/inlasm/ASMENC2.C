@@ -30,11 +30,19 @@ extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
    is 2 (tags) and which is not an enum. Returns the member record or 0. */
 unsigned int far pascal FIND_ASM_MEMBER(unsigned int name)
 {
+#ifdef TC101
+    unsigned int scope;
+    unsigned int result;
+    int bucket;
+    register unsigned int entry;
+    register unsigned int chain;
+#else
     unsigned int result;
     int bucket;
     unsigned int chain;
     register unsigned int entry;
     register unsigned int scope;
+#endif
     for(scope=CURRENT_SCOPE;scope!=GLOBAL_SCOPE;scope=SCOPE_W(scope,SCOPE_PARENT)) {
         for(entry=SCOPE_W(scope,SCOPE_TAGS);entry;entry=SYM_W(entry,SYM_NEXT)) {
             result=FIND_MEMBER_BY_NAME(name,SYM_W(entry,SYM_TYPE));
@@ -45,7 +53,10 @@ unsigned int far pascal FIND_ASM_MEMBER(unsigned int name)
         for(chain=NAME_HASH_TABLE[bucket];chain;chain=HLINK_W(chain,HLINK_NEXT)) {
             for(entry=NAME_W(chain,NAME_SYMBOLS);entry;entry=SYM_W(entry,SYM_NEXT)) {
                 if((SYM_B(entry,SYM_STORAGE_CLASS)&7)==2
-                   && TYPE_W(SYM_W(entry,SYM_TYPE),TYPE_KIND)!=TK_ENUM) {
+#ifndef TC101
+                   && TYPE_W(SYM_W(entry,SYM_TYPE),TYPE_KIND)!=TK_ENUM
+#endif
+                   ) {
                     result=FIND_MEMBER_BY_NAME(name,SYM_W(entry,SYM_TYPE));
                     if(result) return result;
                 }
@@ -84,6 +95,9 @@ extern void far cdecl REPORT_ERROR(unsigned int);
    typedef symbol". C++ mangled names are not produced here. */
 void far pascal CPP_ENCODE_ASM_SYMBOL(void)
 {
+#ifdef TC101
+    long number;
+#endif
     char far *p;
     unsigned int name;
     unsigned int entry;
@@ -96,6 +110,7 @@ void far pascal CPP_ENCODE_ASM_SYMBOL(void)
     if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION) SYM_B(symbol,SYM_FLAGS)|=SFLAG_DEFINED;
     TOKEN_TEXT_BUFFER[0]=0;
     dest=TOKEN_TEXT_BUFFER;
+#ifndef TC101       /* 1.01 has only the assembly output here */
     if(!COMPILER_MODE) {
         switch(SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
         case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_BLOCK_STATIC:
@@ -119,7 +134,9 @@ void far pascal CPP_ENCODE_ASM_SYMBOL(void)
             RTL_ITOA10(SYM_W(symbol,SYM_STORAGE),TOKEN_TEXT_BUFFER);
             break;
         }
-    } else {
+    } else
+#endif
+    {
         switch(SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
             /* Falls into SC_EXTERN on purpose; SC_STATIC below likewise falls into SC_BLOCK_STATIC. */
         case SC_GLOBAL:
@@ -147,12 +164,18 @@ void far pascal CPP_ENCODE_ASM_SYMBOL(void)
             }
         case SC_BLOCK_STATIC: case SC_AUTO: case SC_PARAM:
             {
+#ifdef TC101
+                dest[0]=0x1A;
+#else
                 unsigned int number;
+#endif
                 entry=FIND_OR_ADD_VARIABLE(PREPARE_SYMBOL(symbol),0,GET_PREPARED_FLAGS(PREPARE_SYMBOL(symbol)));
                 ++VAR_W(entry,VAR_USE_COUNT);
                 VAR_B(entry,VAR_FLAGS)|=VARF_IN_MEMORY;
                 number=entry;
+#ifndef TC101
                 dest[0]=0x1A;
+#endif
                 dest[1]=NIB(number,12);dest[2]=NIB(number,8);
                 dest[3]=NIB(number,4);dest[4]=((unsigned char)number&15)+'a';
                 dest[5]=0;
@@ -179,6 +202,11 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
 extern int far pascal LEX_NEXT_TOKEN(void);
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
+#ifdef TC101
+#define ASMT_CODE(n) ((n)-1)    /* 1.01 has one class less: no 75h */
+#else
+#define ASMT_CODE(n) (n)
+#endif
 /* CPP_PARSE_ASM_MEMBER: handles '.' in an asm operand: ".member" or "(type).member"
    (the type must be a struct). A data member (MEMB_FLAGS kind 0) found in the type, or
    by FIND_ASM_MEMBER, turns TOKEN_TEXT_BUFFER into "+offset" (MEMB_VALUE); otherwise
@@ -186,8 +214,13 @@ extern void far pascal BCC_LEX_SPECIAL(unsigned char);
    (token 7Ch of SCAN_ASM_TOKEN) or ';', 2 after an error. */
 int far pascal CPP_PARSE_ASM_MEMBER(void)
 {
+#ifdef TC101
+    int token;
+    unsigned int name;
+#else
     unsigned int name;
     int token;
+#endif
     register unsigned int type;
     register unsigned int member;
     token=SCAN_ASM_TOKEN();
@@ -214,9 +247,10 @@ int far pascal CPP_PARSE_ASM_MEMBER(void)
         token=TOK_IDENT;
     } else type=0;
     switch(token) {
-    case TOK_IDENT: case 0x74: case 0x76: case 0x77: case 0x78: case 0x79:
-    case 0x7A: case 0x7B: case 0x7C: case 0x7D: case 0x7E: case 0x7F:
-    case 0x80: case 0x81:
+    case TOK_IDENT: case 0x74: case ASMT_CODE(0x76): case ASMT_CODE(0x77):
+    case ASMT_CODE(0x78): case ASMT_CODE(0x79): case ASMT_CODE(0x7A): case ASMT_CODE(0x7B):
+    case ASMT_CODE(0x7C): case ASMT_CODE(0x7D): case ASMT_CODE(0x7E): case ASMT_CODE(0x7F):
+    case ASMT_CODE(0x80): case ASMT_CODE(0x81):
         name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
         if(type==0) member=FIND_ASM_MEMBER(name);
         else member=FIND_MEMBER_BY_NAME(name,type);
@@ -227,7 +261,7 @@ int far pascal CPP_PARSE_ASM_MEMBER(void)
         break;
     default:
         BCC_LEX_SPECIAL('.');
-        if(token==0x7C) return 0;
+        if(token==ASMT_CODE(0x7C)) return 0;
         else if(token==TOK_SEMICOLON) return 0;
     }
     return 1;

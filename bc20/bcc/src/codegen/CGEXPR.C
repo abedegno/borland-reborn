@@ -778,8 +778,7 @@ static int near pascal IS_IMMEDIATE_OPERAND(unsigned int node)
 
 /* COMPARE_OP_TO_JUMP: the jump kind for comparison operator 'index' (EOP_EQ to EOP_LE)
    on operands of kind 'kind': from the table of signed jumps for char, short, int, long
-   and enum, else from the table of unsigned jumps. Both tables are addressed from
-   OPERATOR_HELPER_NAME_TABLE and have one byte for each operator. */
+   and enum, else from the table of unsigned jumps. Both tables (DATA.H) have one byte for each operator. */
 static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind)
 {
     switch (kind) {
@@ -788,9 +787,9 @@ static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind)
     case TK_INT:
     case TK_LONG:
     case TK_ENUM:
-        return ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+51))[index];
+        return SIGNED_JUMPS[index];
     default:
-        return ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+45))[index];
+        return UNSIGNED_JUMPS[index];
     }
 }
 
@@ -1022,7 +1021,7 @@ void far pascal EMIT_OPERATOR_HELPER(unsigned int node)
     _AX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, node))[1];
     _AX <<= 1;
     _BX += _AX;
-    EMIT_HELPER_CALL((char near *)*(unsigned int near *)((char near *)OPERATOR_HELPER_NAME_TABLE + _BX), REGS_GENERAL);
+    EMIT_HELPER_CALL((char near *)*(unsigned int near *)(OPERATOR_HELPER_NAMES + _BX), REGS_GENERAL);
 }
 
 

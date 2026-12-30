@@ -1,5 +1,7 @@
 /* target: CODE_2_R3513 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: allocates and frees the owner tags that group heap nodes for
    release together. Entry points: ALLOCATE_OWNER_TAG, FREE_OWNER_TAG. Map of all sources:
    docs/SOURCE-MAP.md. */

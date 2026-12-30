@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0DCB */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: RH_RECLAIM_NODE decides whether a node can be given up to make
    room, moving it to another bank (flag NODE_MAY_MOVE_OUT) or discarding it (flag NODE_DISCARDABLE). Entry points:
    RH_RECLAIM_NODE. Map of all sources: docs/SOURCE-MAP.md. */

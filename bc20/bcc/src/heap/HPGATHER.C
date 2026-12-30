@@ -1,5 +1,7 @@
 /* target: CODE_2_RH19FB */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: GATHER_ALL_FREE_SPACE moves nodes so all free space forms one
    block at the high end. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that compacts the movable area of bank 0 so that all

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0C40 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: TAG_NODE marks a node as tagged, adds its size to the tagged total
    and tells its bank. Entry points: TAG_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: TAG_NODE puts a block on probation in the handle ring (see

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH12D3 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: ALLOC_FIXED_HIGH allocates a node fixed at the high end of the
    heap, reclaiming and gathering free space as needed. Entry points: ALLOC_FIXED_HIGH. Map
    of all sources: docs/SOURCE-MAP.md. */

@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A6 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: moves a node's contents out to another bank (MOVE_NODE_OUT) or to
    bank 5 (DISCARD_NODE) and frees its place; clears ring entries. Entry points:
    MOVE_NODE_OUT, DISCARD_NODE, RING_REMOVE_NODE. Map of all sources: docs/SOURCE-MAP.md. */

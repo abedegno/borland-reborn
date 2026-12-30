@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1A2F */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B -k */
 /* Role: far-memory heap: shrinks the heap to a given size (SHRINK_HEAP_TO). Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that lowers the top of bank 0 by up to limit

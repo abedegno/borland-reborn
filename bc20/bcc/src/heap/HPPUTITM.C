@@ -1,5 +1,7 @@
 /* target: CODE_2_RH03B6 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: returns a handle item to its page and frees the page when it
    empties. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: HEAP_FREE_ITEM gives a handle item back to its page (see

@@ -1,5 +1,7 @@
 /* target: CODE_2_RT2F09 */
 /* opts: -mm -G -O -Z -p */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: far wrapper that resolves a heap handle word to its bank and node.
    Entry points: RESOLVE_HANDLE_FAR. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far wrapper of RESOLVE_HANDLE (HPDISP.C) for code outside

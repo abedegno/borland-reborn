@@ -1,5 +1,7 @@
 /* target: CODE_2_R36F7 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: HEAP_SPACE_BELOW_LIMIT returns the heap space still available
    below the limit. Entry points: HEAP_SPACE_BELOW_LIMIT. Map of all sources:
    docs/SOURCE-MAP.md. */

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1441 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: RESIZE_HANDLE_BLOCK changes the size of the block behind a handle.
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: shrinks the block behind a handle word to request bytes

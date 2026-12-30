@@ -1,5 +1,7 @@
 /* target: CODE_2_RH110A */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: HEAP_ALLOC_NODE allocates a node: rounds the request, reclaims or
    extends space, first fit on the free list, then the request bank. Entry points:
    HEAP_ALLOC_NODE. Map of all sources: docs/SOURCE-MAP.md. */

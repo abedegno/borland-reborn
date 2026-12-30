@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2B */
 /* opts: -mm -G -O -Z -p -r- -a */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS
    reports a node's address, RESOLVE_HANDLE finds a handle's node and bank. Entry
    points: CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE. Map of all

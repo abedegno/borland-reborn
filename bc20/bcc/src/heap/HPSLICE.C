@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A1 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: RHSLICE splits a free node to a requested size; RH_COALESCE_FREE
    and RH_MARK_FREE_AND_MERGE merge free neighbours. Entry points: RHSLICE,
    RH_COALESCE_FREE, RH_MARK_FREE_AND_MERGE. Map of all sources: docs/SOURCE-MAP.md. */

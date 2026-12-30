@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1B9A */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: the far allocation entry: allocates a node and a handle item
    pointing at it. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: HEAP_ALLOC_HANDLE, the far allocation entry for blocks that get

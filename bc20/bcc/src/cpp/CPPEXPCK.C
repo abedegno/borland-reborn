@@ -31,6 +31,16 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#include "VERSION.H"
+
+#ifdef TC101
+/* 1.01 keeps the class flags in a byte. */
+#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define REGISTER_101
+#endif
 
 
 extern unsigned int EXPR_POOL_SEG;
@@ -153,12 +163,16 @@ unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int node)
         rtype=EXPR_W(right,EXPR_TYPE);
         if(IS_ASSIGNABLE_TYPE(type,rtype,0)) return node;
         right=REWRITE_FOR_REFERENCE_BIND(right);
+#ifndef TC101
         if(TYPE_W(rtype,TYPE_KIND)==TK_ARRAY && TYPE_L(rtype,TYPE_ARRAY_COUNT)==0 && TYPE_SIZE(TYPE_W(type,TYPE_TARGET)))
             return REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,FORMAT_TYPE(type),FORMAT_TYPE(rtype),node);
+#endif
         if((IS_LVALUE(right) || IS_NAMED_OBJECT_EXPR(right)) && !IS_BIT_FIELD_NODE(right) &&
            (TYPES_COMPATIBLE(TYPE_W(type,TYPE_TARGET),rtype,1) || IS_BASE_CLASS(TYPE_W(type,TYPE_TARGET),rtype,1))) {
+#ifndef TC101                   /* 1.01 lets a reference member be bound to a parameter */
             if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_DOT && EXPR_W(right,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(right,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM)
                 return REPORT_EXPR_ERROR(MSG_REFERENCE_MEMBER,(long)NAME_TEXT_COPY(EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_MEMBER_NAME)),0L,node);
+#endif
             right=MAKE_REFERENCE(MAKE_ADDRESS_OF(right));
             EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(type,right,EXPR_W(node,EXPR_LEFT));
             return node;
@@ -166,7 +180,7 @@ unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int node)
         EXPR_W(node,EXPR_RIGHT)=right=DEREF_REFERENCE_EXPR(right);
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_DOT)
             return REPORT_EXPR_ERROR(MSG_REFERENCE_MEMBER_NEEDS,(long)NAME_TEXT_COPY(EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_MEMBER_NAME)),0L,node);
-        if((EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) && (TAG_W(CLASS_BODY(TYPE_W(type,TYPE_TARGET)),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+        if((EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) && (CLASS_FLAGS_OF(TYPE_W(type,TYPE_TARGET))&TAGF_ABSTRACT))
             return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,CLASS_NAME_OF_TYPE(TYPE_W(type,TYPE_TARGET)),0L,node);
         if(IS_LVALUE(right) && !(TYPE_B(TYPE_W(type,TYPE_TARGET),TYPE_ATTRS)&TYPEF_CONST))
             REPORT_DIAGNOSTIC_AT(MSG_TEMPORARY_USED,(long)(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL ? SYMBOL_NAME_TEXT(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT)) : (char far *)STR_REFERENCE),
@@ -266,10 +280,13 @@ unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int node,unsigned int sc
             if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&SCALAR_KIND) && (EXPR_FLAGS[TYPE_W(rtype,TYPE_KIND)]&TAG_KIND))
                 right=APPLY_CONVERSION_FUNCTION(right,SCALAR_KIND,type);
             else {
+#ifndef TC101
                 if(ELIDE_COPY_ASSIGN(&node)) {
                     node=JOIN_COMMA_EXPR(node,BUILD_TEMP_DESTRUCTORS(SCOPE_WORD(0x10),scope));
                     return ANALYZE_EXPRESSION(node,0,0);
-                } else {
+                } else
+#endif
+                {
                     conversion=FIND_USER_CONVERSION(type,rtype,1,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));
                     if(conversion && SYM_W(conversion,SYM_FUNC_KIND)!=FK_CONSTRUCTOR)
                         right=CONVERT_EXPR_TO_TYPE(type,right,EXPR_W(node,EXPR_LEFT));
@@ -396,6 +413,9 @@ unsigned int far pascal ANALYZE_MEMBER_SELECT(register unsigned int node,unsigne
         else {
             qualifier=EXPR_W(right,EXPR_RIGHT);
             scope=qualifier==0 ? ltype : qualifier;
+#ifdef TC101                    /* the class without const and volatile */
+            scope=TYPE_W(scope,TYPE_TAG_BODY);
+#endif
             FIND_MEMBER_IN_BASES(EXPR_W(right,EXPR_LEFT),scope,&bad,&member,&access);
             if(bad)
                 return REPORT_EXPR_ERROR(MSG_FIELD_AMBIGUOUS,(long)FORMAT_MEMBER_NAME(EXPR_W(right,EXPR_LEFT),EXPR_W(right,EXPR_NAME_KIND),0,scope),CLASS_NAME_OF_TYPE(bad),right);
@@ -421,8 +441,13 @@ unsigned int far pascal ANALYZE_MEMBER_SELECT(register unsigned int node,unsigne
             FREE_EXPR_TREE(node);
             return result;
         }
+#ifdef TC101
+        if(CLASS_BODY(MEMBER_W(member,MEMB_CLASS))!=TYPE_W(ltype,TYPE_TAG_BODY)) {
+            left=CONVERT_DERIVED_TO_BASE(MAKE_ADDRESS_OF(left),TYPE_W(ltype,TYPE_TAG_BODY),qualifier,MEMBER_W(member,MEMB_CLASS),0,0);
+#else
         if(CLASS_BODY(MEMBER_W(member,MEMB_CLASS))!=CLASS_BODY(ltype)) {
             left=CONVERT_DERIVED_TO_BASE(MAKE_ADDRESS_OF(left),ltype,qualifier,MEMBER_W(member,MEMB_CLASS),0,0);
+#endif
             EXPR_W(node,EXPR_LEFT)=MAKE_DEREFERENCE(left);
         }
         EXPR_W(node,EXPR_RIGHT)=MAKE_MEMBER_NODE(member,LOCATION(right));
@@ -624,7 +649,11 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
     work=EXPR_W(node,EXPR_RIGHT);
     placement=EXPR_W(work,EXPR_LEFT);
     init=EXPR_W(work,EXPR_RIGHT);
+#ifdef TC101
+    global=!(EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_OPERATOR) || placement;
+#else
     global=!(EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_OPERATOR);
+#endif
     ptype=MAKE_POINTER_TYPE(type,0,0);
     if(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR) {
         while(TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
@@ -642,9 +671,13 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
     size=TYPE_SIZE(type);
     if(global) symbol=NEW_OPERATOR_SYMBOL;
     if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
-        if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT) return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,FORMAT_TYPE(type),0L,node);
-        special=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+        if(CLASS_FLAGS_OF(type)&TAGF_ABSTRACT) return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,FORMAT_TYPE(type),0L,node);
+        special=(CLASS_FLAGS_OF(type)&TAGF_VIRTUAL_BASES)!=0;
+#ifdef TC101
+        if(!global || placement) {
+#else
         if(!global) {
+#endif
             unsigned int member;
             member=FIND_MEMBER_REPORT(OPERATOR_NEW_NAME,type);
             if(member) symbol=MEMBER_W(member,MEMB_VALUE);
@@ -700,9 +733,9 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
 
 /* FIND_DELETE_OPERATOR: the class's own operator delete, preferring the overload
    with a second (size) parameter; 0 for a non-class or a class without one. */
-static unsigned int near pascal FIND_DELETE_OPERATOR(register unsigned int type)
+static unsigned int near pascal FIND_DELETE_OPERATOR(REGISTER_20 unsigned int type)
 {
-    unsigned int member;
+    REGISTER_101 unsigned int member;
     register unsigned int symbol;
     if(!(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND)) return 0;
     member=FIND_MEMBER_REPORT(OPERATOR_DELETE_NAME,type);

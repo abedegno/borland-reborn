@@ -1,5 +1,7 @@
 /* target: CODE_2_R19EC */
 /* opts: -mm -G -O -Z -p */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: RELEASE_DISCARDED_NODE, a release callback that unlinks a
    pool node and returns 0. Entry points: RELEASE_DISCARDED_NODE. Map of all sources:
    docs/SOURCE-MAP.md. */

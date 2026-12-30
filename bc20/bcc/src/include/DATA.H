@@ -465,7 +465,24 @@ extern unsigned int REGISTER_MASK_TABLE[];
 extern unsigned char OPCODE_BASE_BY_OPERATOR[];
 extern unsigned char LEAF_OPCODE_KIND_OFFSET[];
 extern unsigned char OPER_OPCODE_KIND_OFFSET[];
+/* The operator tables. 2.0 addresses them all from one name, 1.01 has them in another order:
+   the class of each operator (from operator 1), the names of the helpers called for an operator
+   (from offset 54, operator*4+kind*2), and the jumps for == to <= (from EOP_EQ, 29). */
 extern unsigned int near OPERATOR_HELPER_NAME_TABLE[];
+#ifdef TC101
+extern signed char near OPERATOR_CLASS_TABLE[];
+extern signed char near UNSIGNED_COMPARE_JUMPS[];
+extern signed char near SIGNED_COMPARE_JUMPS[];
+#define OPERATOR_CLASSES ((char near *)OPERATOR_CLASS_TABLE-1)
+#define OPERATOR_HELPER_NAMES ((char near *)OPERATOR_HELPER_NAME_TABLE-54)
+#define UNSIGNED_JUMPS ((signed char near *)UNSIGNED_COMPARE_JUMPS-29)
+#define SIGNED_JUMPS ((signed char near *)SIGNED_COMPARE_JUMPS-29)
+#else
+#define OPERATOR_CLASSES ((char near *)OPERATOR_HELPER_NAME_TABLE-1)
+#define OPERATOR_HELPER_NAMES ((char near *)OPERATOR_HELPER_NAME_TABLE)
+#define UNSIGNED_JUMPS ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+45))
+#define SIGNED_JUMPS ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+51))
+#endif
 extern char near STR_PCMP[];
 extern char near STR_OVERFLOW[];
 extern char near STR_SPUSH[];

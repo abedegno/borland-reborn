@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1893 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: INIT_BANK builds the descriptor table and free list of a newly
    set-up bank. Entry points: INIT_BANK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: INIT_BANK sets up a bank's control record (see HEAPMAIN.C's

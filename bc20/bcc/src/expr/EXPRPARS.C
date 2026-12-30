@@ -1508,7 +1508,7 @@ static void near pascal STBIN4(int opcode,register unsigned int node,int type)
 #undef L
 
 
-#define KIND(t) (*((unsigned char far *)MK_FP(TYPE_POOL,*((unsigned int far *)MK_FP(TYPE_POOL,(t)+3)))))
+#define KIND(t) (*((unsigned char far *)MK_FP(TYPE_POOL,*((unsigned int far *)MK_FP(TYPE_POOL,(t)+TYPE_C_TARGET)))))
 /* STBIN5: converts the pointer node to the pointer type "type" for a comparison,
    warning when the targets are not compatible. */
 static unsigned int near pascal STBIN5(unsigned int node,register unsigned int type)

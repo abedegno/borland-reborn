@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A9 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: RESIZE_NODE grows or shrinks a node in place or by moving it, with
    SWAP_WITH_FREE_NODE exchanging a node with a free one. Entry points: RESIZE_NODE. Map of
    all sources: docs/SOURCE-MAP.md. */

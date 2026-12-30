@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0349 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: takes a free handle item from the first heap page with room,
    adding a page when needed. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: handle items.  A block allocated through HEAP_ALLOC_HANDLE

@@ -1,5 +1,7 @@
 /* target: CODE_2_RHLINK */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: inserts a node into the active bank's address-ordered node chain.
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: RHLINK inserts node into the active bank's address-ordered node

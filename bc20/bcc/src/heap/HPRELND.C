@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0845 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: RH_RELEASE_DESCRIPTOR frees a node: drops its bank copy and ring
    entry, unfixes it, and returns it to the free list. Map of all sources:
    docs/SOURCE-MAP.md. */

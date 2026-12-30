@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1222 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: ALLOC_FIXED_LOW allocates a node fixed at the low end of the heap,
    reclaiming and gathering free space as needed. Entry points: ALLOC_FIXED_LOW. Map of all
    sources: docs/SOURCE-MAP.md. */

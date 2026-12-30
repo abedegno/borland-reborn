@@ -18,6 +18,19 @@
 /* context-call: 0x244 EXIT EXIT_BODY */
 /* The helper sources named above change the -G switch; the #pragma option below sets
    it for this file again. */
+#ifdef TC101       /* 1.01 sets and reads the vectors through the library functions themselves */
+extern void far *far pascal RTL_GETVECT(unsigned int);
+extern void far pascal RTL_SETVECT(unsigned int,void far *);
+#define RVECGET RTL_GETVECT
+#define RVECSET RTL_SETVECT
+#ifdef ONE_OBJECT  /* 1.01 has the driver's small functions in one object, in this order */
+#include "RCTRL23.C"
+#include "REXIT09F.C"
+#include "RINIT.C"
+#include "RIRQ1B.C"
+#include "RARGV0F0.C"
+#endif
+#endif
 #include "DATA.H"
 #include "HEAP.H"
 #include "MSG.H"
@@ -81,7 +94,9 @@ static void far cdecl RMAIN13C(int argc,ArgVector argv)
 {
     int saved_count;
     ArgVector saved_argv;
+#ifndef TC101
     unsigned char saved_option;
+#endif
     long available;
 
     SAVED_INT18_VECTOR=RVECGET(0x18);
@@ -119,18 +134,24 @@ static void far cdecl RMAIN13C(int argc,ArgVector argv)
     if(argc==0) FATAL_EXIT(MSG_NO_FILE_NAMES_GIVEN);
     saved_count=argc;
     saved_argv=argv;
+#ifndef TC101      /* 1.01 has no -v between the files */
     saved_option=OPTION_SOURCE_DEBUG;
+#endif
     /* Process every file argument in order. Options are skipped except -v, which is
        applied again here so it takes effect for the files after it. */
     while(argc>0) {
         if(**argv!='-') PROCESS_FILE_ARGUMENT(*argv);
+#ifndef TC101
         else if((*argv)[1]=='v') APPLY_OPTION(*argv+1,0);
+#endif
         ++argv;
         --argc;
     }
     /* Back to the -v state set by the leading options, for the link step. RUN_LINKER
        sees the full argument list again (saved_count/saved_argv). */
+#ifndef TC101
     OPTION_SOURCE_DEBUG=saved_option;
+#endif
     RUN_LINKER(saved_count,saved_argv);
     /* Update the low-water mark of free heap once more and print it. */
     available=HEAP_SPACE_BELOW_LIMIT()-HEAP_RESERVE_BYTES;
@@ -140,3 +161,9 @@ static void far cdecl RMAIN13C(int argc,ArgVector argv)
     SHUTDOWN_HEAP_BANKS();
     EXIT(COMPILE_FAILED!=0);
 }
+#if defined(TC101) && defined(ONE_OBJECT)
+#include "RDRV388.C"
+#include "RPUTS.C"
+#include "USAGE.C"
+#include "RSTRLOW.C"
+#endif

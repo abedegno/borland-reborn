@@ -1,6 +1,6 @@
 /* target: CODE_4_MSGGET */
 /* opts: -mm -G- -O -Z -r- -p */
-/* opts101: -a -mm -G- -O -Z -r- -p -Y */
+/* opts101: -a -mm -G- -O -Z -p -Y */
 /* Role: diagnostics: returns the text of a message number from BCC's message table, loading
    its overlay image first. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: BCC's message texts are not in the data segment. They live in a separate

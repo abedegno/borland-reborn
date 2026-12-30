@@ -1,5 +1,7 @@
 /* target: CODE_2_RHSETCUR */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: moves the active bank's roving cursor past the node just
    allocated. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: RHSETCUR moves the active bank's roving cursor

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0C86 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: UNTAG_NODE clears a node's tagged flag and tells its bank. Entry
    points: UNTAG_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: UNTAG_NODE takes a block off probation (see HPRING.C and

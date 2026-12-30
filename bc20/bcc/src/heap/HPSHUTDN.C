@@ -1,5 +1,7 @@
 /* target: CODE_2_RH2D67 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: at exit releases the swap, EMS and extended-memory banks and shuts
    the overlay manager down. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry called before BCC exits (at the end of main in

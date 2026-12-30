@@ -58,9 +58,15 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
 {
     long number;
     char far *p;
+#ifdef TC101
+    unsigned int name,entry;
+    register char near *dest;
+    register unsigned int record;
+#else
     unsigned int entry,name;
     register unsigned int record;
     register char near *dest;
+#endif
     name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
     record=LOOKUP_SYMBOL(name,C_DECL_SCOPE,0);
     if (record) {
@@ -70,6 +76,7 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
         entry=FIND_OR_ADD_VARIABLE(record,0,CSYM_B(record,CSYM_FLAGS));
         ++VAR_W(entry,VAR_USE_COUNT);
         VAR_B(entry,VAR_FLAGS)|=VARF_IN_MEMORY;
+#ifndef TC101       /* 1.01 has only the assembly output here */
         if (!COMPILER_MODE) {
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
             case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_BLOCK_STATIC:
@@ -90,7 +97,9 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
                 RTL_ITOA10(CSYM_W(record,CSYM_OFFSET),TOKEN_TEXT_BUFFER);
                 break;
             }
-        } else {
+        } else
+#endif
+        {
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
                 /* Falls into SC_EXTERN on purpose. */
             case SC_GLOBAL:
@@ -106,9 +115,14 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
                     while (*p) *dest++=RTL_TOUPPER((int)*p++);
                     *dest++=0;
                 } else if (CSYM_W(record,CSYM_FLAGS)&0x2000) {
+#ifndef TC101
                     *dest++='@';
+#endif
                     STRING_COPY(dest,p);
                     dest+=STRING_LENGTH(dest);
+#ifdef TC101       /* 1.01 puts a '$' behind such a name */
+                    *dest='$';
+#endif
                 } else {
                     if (OPTION_UNDERSCORES) *dest++='_';
                     STRING_COPY(dest,p);
@@ -141,7 +155,13 @@ extern int far pascal LEX_NEXT_TOKEN(void);
 extern int far pascal TOKEN_STARTS_TYPE(int);
 extern unsigned int far pascal PARSE_TYPE_NAME_PAREN(void);
 extern unsigned int far pascal LOOKUP_MEMBER(unsigned int,unsigned int,unsigned int);
+#ifdef TC101
+extern void far pascal BCC_LEX_SPECIAL(int);
+#define ASMT_CODE(n) ((n)-1)    /* 1.01 has one class less: no 75h */
+#else
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
+#define ASMT_CODE(n) (n)
+#endif
 /* C_PARSE_ASM_MEMBER: handles '.' in an asm operand. Forms: ".member" or
    "(type).member" (the type must be a struct or union). If the name
    after the dot is a member (looked up in the given type or the C scopes),
@@ -177,9 +197,10 @@ int far pascal C_PARSE_ASM_MEMBER(void)
         token=TOK_IDENT;
     } else type=0;
     switch(token) {
-    case TOK_IDENT: case 116: case 118: case 119: case 120: case 121:
-    case 122: case 123: case 124: case 125: case 126: case 127:
-    case 128: case 129:
+    case TOK_IDENT: case 0x74: case ASMT_CODE(0x76): case ASMT_CODE(0x77):
+    case ASMT_CODE(0x78): case ASMT_CODE(0x79): case ASMT_CODE(0x7A): case ASMT_CODE(0x7B):
+    case ASMT_CODE(0x7C): case ASMT_CODE(0x7D): case ASMT_CODE(0x7E): case ASMT_CODE(0x7F):
+    case ASMT_CODE(0x80): case ASMT_CODE(0x81):
         name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
         member=LOOKUP_MEMBER(name,C_DECL_SCOPE,type);
         if(member!=0) {
@@ -189,7 +210,7 @@ int far pascal C_PARSE_ASM_MEMBER(void)
         break;
     default:
         BCC_LEX_SPECIAL('.');
-        if(token==124) return 0;
+        if(token==ASMT_CODE(0x7C)) return 0;
         else if(token==TOK_SEMICOLON) return 0;
     }
     return 1;

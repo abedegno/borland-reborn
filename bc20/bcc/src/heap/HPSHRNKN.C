@@ -1,5 +1,7 @@
 /* target: CODE_2_RH1399 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: SHRINK_NODE shrinks a node and returns the freed tail to the free
    list. Entry points: SHRINK_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: SHRINK_NODE cuts a node down to request bytes; the tail becomes

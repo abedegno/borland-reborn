@@ -1,5 +1,7 @@
 /* target: CODE_2_RH180E */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: EXTEND_HEAP grows the heap by an amount and returns the new free
    node. Entry points: EXTEND_HEAP. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: EXTEND_HEAP adds amount units at the top of the active bank:

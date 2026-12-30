@@ -1,5 +1,7 @@
 /* target: CODE_2_RH2C48 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: HANDLE_BLOCK_SIZE returns the size of the block behind a handle.
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that returns the byte size last asked for (request_size) of

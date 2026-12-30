@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: the descriptor table: grow it, release flagged entries, prepare it
    for a request. Entry points: RH_GROW_DESCRIPTORS, RH_PREPARE_DESCRIPTORS. Map of all
    sources: docs/SOURCE-MAP.md. */

@@ -1,5 +1,7 @@
 /* target: CODE_2_R34F0 */
 /* opts: -mm -G -O -Z -p */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: SET_DEFAULT_OWNER_TAG stores the owner tag the heap gives new
    nodes. Entry points: SET_DEFAULT_OWNER_TAG. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: one resident helper. SET_DEFAULT_OWNER_TAG

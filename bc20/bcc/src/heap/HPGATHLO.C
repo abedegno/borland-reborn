@@ -1,5 +1,7 @@
 /* target: CODE_2_RH100A */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: GATHER_FREE_AT_LOW_END moves nodes to collect a free block of the
    needed size at the low end of the heap. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the mirror of GATHER_FREE_AT_HIGH_END: from start walking up

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH19BD */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: NEW_DISCARDED_NODE allocates a node in bank 5. Entry points:
    NEW_DISCARDED_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: bank 5's allocate hook (allocate_node): bank 5 has no memory, so a

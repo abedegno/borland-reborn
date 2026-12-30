@@ -1,5 +1,7 @@
 /* target: CODE_2_RG2A2 */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -B */
 /* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
    Entry points: NEW_ITEM_PAGE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and

@@ -1,5 +1,7 @@
 /* target: CODE_2_RHINIT */
 /* opts: -mm -G -O -Z -p -r- -B */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- -B */
 /* Role: far-memory heap: INIT_HEAP, the heap's start-up entry (banks, handle-item pages,
    hooks). Entry points: INIT_HEAP. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: INIT_HEAP is the far entry that INIT_MEMORY_MANAGER (MEMINIT.C)

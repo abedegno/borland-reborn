@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0D8E */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p -r- */
 /* Role: far-memory heap: RH_AVAILABLE_SPACE returns the free space in the active heap,
    probably less a reserve kept for overlay code nodes. Entry points: RH_AVAILABLE_SPACE.
    Map of all sources: docs/SOURCE-MAP.md. */

@@ -1,5 +1,7 @@
 /* target: CODE_2_RH0826 */
 /* opts: -mm -G -O -Z -p -r- */
+/* compiler101: TC201 */
+/* opts101: -a -mm -G -O -Z -p */
 /* Role: far-memory heap: UNFIX_NODE releases a fixed node through UNFIX_LOW_NODE or
    UNFIX_HIGH_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: used by RH_RELEASE_DESCRIPTOR when the node being freed is fixed

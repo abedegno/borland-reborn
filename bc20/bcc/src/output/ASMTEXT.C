@@ -36,6 +36,12 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
+/* the ")" and line break at the end of STR_ST_0 */
+#ifdef TC101
+#define STR_CLOSE_PAREN (STR_ST_0+6)
+#else
+#define STR_CLOSE_PAREN (STR_ST_0+8)
+#endif
 
 
 extern void far pascal PUT_CODE_CHAR(unsigned int value);
@@ -570,7 +576,7 @@ void far pascal ASM_PUT_INSTRUCTION(int opcode)
     case OP_FLD_ST: case OP_FFREE:
         PUT_CODE_STRING(TEXT(STR_P_ST+2));
         EMIT_DECIMAL((int)FIRST_ASM_OPERAND.reg);
-        PUT_CODE_STRING(TEXT(STR_ST_0+8));
+        PUT_CODE_STRING(TEXT(STR_CLOSE_PAREN));
         return;
     case OP_FDIVR_LDBL: case OP_FCOMP_FLT: case OP_FCOMP_DBL: case OP_FCOMP_LDBL:
     case OP_FADD_FLT: case OP_FADD_DBL: case OP_FADD_LDBL:
@@ -580,7 +586,7 @@ void far pascal ASM_PUT_INSTRUCTION(int opcode)
         if(FIRST_ASM_OPERAND.kind==OPK_REGISTER) {
             PUT_CODE_STRING(TEXT(STR_ST_0_ST));
             EMIT_DECIMAL((int)FIRST_ASM_OPERAND.reg);
-            PUT_CODE_STRING(TEXT(STR_ST_0+8));
+            PUT_CODE_STRING(TEXT(STR_CLOSE_PAREN));
             return;
         }
         break;
