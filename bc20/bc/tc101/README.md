@@ -5,8 +5,7 @@ in this repository, with `TC101` defined, links it with Turbo C++ 1.01's own TLI
 (`toolchains/TC101/IDE/TC.EXE`, not in the repository). The result is byte-identical:
 SHA-256 `16a2fee8ac511f81b7cc20988aa57e54dddaad9c286503bc1232471a8155b869`.
 
-810,084 bytes come from sources. The other 4,754 bytes of code and data (0.6%) have no matching source yet, and the link takes them from the
-original: the preprocessor's overlay (330, 4,682 bytes) and some small pieces. So the identical file does not prove those bytes.
+All code and data come from sources; the link takes only 25 bytes of alignment padding from the original.
 
 ## What 1.01 tells about itself
 
@@ -16,6 +15,7 @@ original: the preprocessor's overlay (330, 4,682 bytes) and some small pieces. S
 - The order of the relocations shows that `SYMBOLS.C` and `MOUSE.C`, which have assembler lines, did not go through TASM: Borland's compiler for
   this file could assemble them itself. Its `mov dl, al` is 88 C2, which is what the built-in assembler of BC 2.0 writes.
 - The compiler's heap was one file, compiled through TASM.
+- There is no `#pragma codeseg` in this IDE, though TCC.EXE 1.01 has it.
 - The editor has no undo. What are two functions in 2.0, a command and its inner part, is one function in 1.01 (`EDIT.INC`).
 
 ## The tables

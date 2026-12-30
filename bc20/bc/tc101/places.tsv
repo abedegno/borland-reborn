@@ -45,3 +45,5 @@ bcc/src/diag/MESSAGES.C	ovr304:0000
 tlink/src/core/TLDATA.ASM	TLDATA=ovr369:0000
 bc/src/pages/WRITECOL.ASM	PAGETYPE_TEXT=ovr202:014D
 bc/src/pages/WRITEOPT.ASM	PAGETYPE_TEXT=ovr202:0183
+bcc/src/heap/HPSTUBIN.C	seg042:276E
+bcc/src/heap/HPSTUBOV.C	seg042:3F90

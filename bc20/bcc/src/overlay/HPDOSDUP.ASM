@@ -32,6 +32,7 @@ RH_DOS_DUP:
 		pop	bp
 		ret	2
 
+ifndef TC101				; the IDE of 1.01 has only RH_DOS_DUP
 ifdef IDE
 ; No direct call to the next three was found.  The first calls only itself, probably a leftover.
 ; The other two are DOS's allocate and free (in BCX.OVY the extender's allocate).
@@ -190,6 +191,7 @@ DOS_FREE:
 		assume	ds:nothing
 		pop	bp
 		retf	4
+endif
 endif
 endif
 

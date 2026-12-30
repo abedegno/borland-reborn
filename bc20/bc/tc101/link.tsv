@@ -89,6 +89,7 @@ bcc/src/heap/HPDEFTAG.C	seg042:268C
 bcc/src/heap/HPOWNTAG.C	seg042:269B
 bcc/src/heap/HPHSIZE.C	seg042:270F
 bcc/src/heap/HPINBNK5.C	seg042:2741
+bcc/src/heap/HPSTUBIN.C	seg042:276E
 bcc/src/heap/RHINIT.C	seg042:2773
 bcc/src/heap/HPSHUTDN.C	seg042:2822
 bcc/src/heap/GETSTAT.C	seg042:2863
@@ -104,10 +105,12 @@ bcc/src/heap/HPEMSREL.C	seg042:36C4
 bcc/src/heap/HPSTUBEM.C	seg042:36CE
 bcc/src/heap/EXTBANK.C	seg042:36D3
 bcc/src/heap/HPEXTREL.C	seg042:3942
+bcc/src/heap/HPSTUBOV.C	seg042:3F90
 bcc/src/heap/HPSTUBIO.C	seg042:4945
 bcc/src/heap/HPDOSIO.ASM	seg042:494A
 bcc/src/heap/HPDOSDEL.C	seg042:49C8
 bcc/src/heap/HPDOSCLS.C	seg042:49D8
+bcc/src/overlay/HPDOSDUP.ASM	seg042:49E6
 bcc/src/overlay/OVRLOAD.ASM	seg043:0008
 bc/src/tools/SORT.C	seg044:0004
 bc/src/tools/FILENAME.C	seg046:0005
@@ -401,6 +404,7 @@ bcc/src/expr/SIMPLIFY.C	ovr326:0000
 bcc/src/expr/EXPRPACK.C	ovr327:0000
 bcc/src/cpp/CPPSCOPE.C	ovr328:0000
 bcc/src/driver/OPTIONS.C	ovr329:0000
+bcc/src/preproc/PREPROC.C	ovr330:0000
 bcc/src/lexer/INPUT.C	ovr331:0000
 bcc/src/parser/INITLIST.C	ovr332:0000
 bcc/src/lexer/TOKADV.C	ovr333:0000
@@ -496,6 +500,7 @@ bc/build/tc101/cdata/CDD610E.ASM	_DATA=DS:610E
 bc/build/tc101/cdata/CDD6118.ASM	_DATA=DS:6118
 bc/build/tc101/cdata/CDD633C.ASM	_DATA=DS:633C
 bc/build/tc101/cdata/CDD6403.ASM	_DATA=DS:6403
+bc/build/tc101/cdata/CDD6CB3.ASM	_DATA=DS:6CB3
 bc/build/tc101/cdata/CDD6CEE.ASM	_DATA=DS:6CEE
 bc/build/tc101/cdata/CDD6D02.ASM	_DATA=DS:6D02
 bc/build/tc101/cdata/CDD7106.ASM	_DATA=DS:7106
@@ -509,7 +514,6 @@ bc/build/tc101/cdata/CDD7D10.ASM	_DATA=DS:7D10
 bc/build/tc101/cdata/CDD7E58.ASM	_DATA=DS:7E58
 bc/build/tc101/cdata/CDD7E60.ASM	_DATA=DS:7E60
 bc/build/tc101/cdata/CDD7E6E.ASM	_DATA=DS:7E6E
-bc/build/tc101/cdata/CDD7E9D.ASM	_DATA=DS:7E9D
 bc/build/tc101/cdata/CDD7ED6.ASM	_DATA=DS:7ED6
 bc/build/tc101/cdata/CDD7F44.ASM	_DATA=DS:7F44
 bc/build/tc101/cdata/CDD803E.ASM	_DATA=DS:803E

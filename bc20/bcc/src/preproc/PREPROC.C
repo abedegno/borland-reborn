@@ -335,6 +335,7 @@ static int near pascal PRAGMA_NORETVAL(int value)
 #include <dos.h>
 
 
+#if !defined(TC101) || !defined(IDE)      /* the IDE of 1.01 has no #pragma codeseg */
 /* SCAN_ALNUM: copies a run of letters, digits and '_' that starts with value into the
    token text buffer; returns the first other character. */
 static int far pascal SCAN_ALNUM(int value)
@@ -423,6 +424,7 @@ static int near pascal PRAGMA_CODESEG(int input)
     return value;
 }
 #undef GETBYTE
+#endif
 
 
 struct Handler { int (near pascal *function)(int); char near *name; };

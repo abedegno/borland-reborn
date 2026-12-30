@@ -626,6 +626,16 @@ STR_DEBUG_C_2	label	byte
 		db	9,43h,20h,0
 STR_CR_NL	label	byte
 		db	0Dh,0Ah,0
+ifdef	IDE				; TCC.EXE has these in front of ASM_TEXT_EXTERN (DATA2.ASM)
+STR_COMM	label	byte
+		db	9
+		db	'$comm'
+		db	9,0
+STR_FAR_4	label	byte
+		db	'far,',0
+STR_NEAR_5	label	byte
+		db	'near,',0
+endif
 STR_EXTRN	label	byte
 		db	9
 		db	'extrn'
