@@ -1,4 +1,5 @@
 /* opts: -mm -O -d */
+/* opts30: -mm -O -Z -d */
 /* TDRF.C: works with files on another machine, on which TDREMOTE runs, over a serial line */
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,8 +14,18 @@
 #include <io.h>
 #include <sys\stat.h>
 #include "REMOTE.H"
+#ifdef BC30
+#include <mem.h>
+#include "NETBIOS.H"
+#endif
 
+#ifdef BC30
+#define VERSION		"3.00"
+#define WAITING		"Waiting for handshake from remote driver (press Ctrl-Break to quit)\n"
+#else
 #define VERSION		"2.51"
+#define WAITING		"Waiting for handshake from TDREMOTE (press Ctrl-Break to quit)\n"
+#endif
 #define ALLFILES	"????????.???"
 #define FILEBLOCK	128	/* the most bytes of a file in one packet */
 #define CTRL_C		3	/* the character */
@@ -35,11 +46,18 @@ char noRemoteFiles[] = "No matching files on remote";
 char noFiles[] = "No matching files";
 char writeFlag = 0;			/* -w */
 char connected = 0;			/* TDREMOTE has answered */
+#ifdef BC30
+struct options options = { "$(*!@#$", 0, 3, SERIAL, "LOCAL", "REMOTE" };
+#else
 struct options options = { "$(*!@#$", 0, 3 };
+#endif
 char breakHit = 0;			/* how often Ctrl-Break was pressed */
 char usageText[] =
 	"Syntax:  TDRF [options] command [arguments]\n"
 	"\n"
+#ifdef BC30
+	"  -rn<L;R>    Debug on a network with local machine L and remote machine R\n"
+#endif
 	"  -rp<#>      Set COM # port for remote link: 1=COM1, 2=COM2\n"
 	"  -rs<#>      Set link speed: 1=9600 bps, 2=19Kbps, 3=38Kbps, 4=115Kbps\n"
 	"  -w          Write options to exe file\n"
@@ -142,9 +160,19 @@ static void near pascal sendByte(char c)
 /* breaks the link, which TDREMOTE is told of, and ends the program */
 void far quit(int code)
 {
+#ifdef BC30
+	if (connected && !netFailed)
+#else
 	if (connected)
+#endif
 		sendByte(R_QUIT);
 	closeLink();
+#ifdef BC30
+	if (options.link == NETWORK && netOpen && !netFailed) {
+		endSession();
+		deleteName(options.localName);
+	}
+#endif
 	exit(code);
 }
 
@@ -169,6 +197,11 @@ static void near pascal badOption(char *arg)
 static void near pascal option(char *arg)
 {
 	char *p;
+#ifdef BC30
+	char *names;
+	char *end;
+	int length;
+#endif
 
 	p = arg + 2;
 	switch (arg[1]) {
@@ -181,16 +214,54 @@ static void near pascal option(char *arg)
 		break;
 	case 'r':
 		switch (*p++) {
+#ifdef BC30
+		case 'n':	/* -rn- for no network, or the machines' names */
+			if (*p == '-')
+				options.link = SERIAL;
+			else {
+				options.link = NETWORK;
+				if (*p == 0 || *p == ' ')
+					break;
+				names = strchr(p, ';');
+				if ((end = strchr(p, ' ')) == NULL)
+					end = strchr(p, 0);
+				if (names == NULL || end < names) {
+					if (end != p) {
+						setmem(options.localName, sizeof options.localName, 0);
+						length = end - p > NAMELEN ? NAMELEN : end - p;
+						strncpy(options.localName, p, length);
+					}
+				} else {
+					if (names - p != 0) {
+						setmem(options.localName, sizeof options.localName, 0);
+						length = names - p > NAMELEN ? NAMELEN : names - p;
+						strncpy(options.localName, p, length);
+					}
+					setmem(options.remoteName, sizeof options.remoteName, 0);
+					length = end - names - 1 > NAMELEN ? NAMELEN : end - names - 1;
+					strncpy(options.remoteName, names + 1, length);
+				}
+				p = strchr(p, ' ');
+				break;
+			}
+			break;
+#endif
 		case 'p':
-			if ((options.port = atoi(p) - 1) < 0 || options.port > 1) {
+			options.port = atoi(p) - 1;
+			if (options.port < 0 || options.port > 1) {
 				badOption(arg);
+#ifndef BC30
 				(void)0;	/* match: keeps this call apart from the next ones */
+#endif
 			}
 			break;
 		case 's':
-			if ((options.speed = atoi(p) - 1) < 0 || options.speed > 3) {
+			options.speed = atoi(p) - 1;
+			if (options.speed < 0 || options.speed > 3) {
 				badOption(arg);
+#ifndef BC30
 				(void)arg;	/* match: as above */
+#endif
 			}
 			break;
 		default:
@@ -228,12 +299,43 @@ static void near acknowledge(void)
 /* waits until TDREMOTE answers, and looks at its version */
 void far handshake(void)
 {
+#ifdef BC30
+	char called;
+	char tries;
+#endif
 	char waiting;
+#ifdef BC30
+	char text[80];
+#endif
 
+#ifdef BC30
+	called = 0;
+	tries = 0;
+#endif
 	waiting = 0;
 	for (;;) {
 		if (breakPressed())
 			fatal("Interrupted");
+#ifdef BC30
+		if (options.link == NETWORK && !called) {
+			waiting = 1;
+			if (findNetbios() != NO_COMMAND || resetAdapter() != 0)
+				fatal("\nNo network present");
+			sprintf(text, "Adding local name \"%s\"", options.localName);
+			puts(text);
+			netError(addName(options.localName));
+			while (!breakPressed() && callName(options.localName, options.remoteName, 0, 0) != 0)
+				;
+			if (breakHit) {
+				deleteName(options.localName);
+				fatal("Interrupted");
+			}
+			netOpen = 1;
+			called = 1;
+			printf(WAITING);
+		}
+		if (options.link != NETWORK || !tries++)
+#endif
 		acknowledge();
 		waitTicks(10);
 		if (received() && reply.data[0] == 'A') {
@@ -241,14 +343,14 @@ void far handshake(void)
 				break;
 			if (reply.data[3] == 3) {
 				setNoWait();
+			} else {
+				fatal("Wrong version of TDREMOTE");
 				break;
 			}
-			fatal("Wrong version of TDREMOTE");
 			break;
-		}
-		if (!waiting) {
+		} else if (!waiting) {
 			waiting = 1;
-			printf("Waiting for handshake from TDREMOTE (press Ctrl-Break to quit)\n");
+			printf(WAITING);
 		}
 	}
 }
@@ -484,13 +586,18 @@ static void near pascal receiveFile(char *from, char *to)
 {
 	char failed;
 	long time;
+#ifdef BC30
+	int file;
+#else
 	register int file;
+#endif
 	register char *p;
 
 	failed = 0;
 	time = remoteTime(from);
 	check(command(R_RECEIVE, from), "Can't find file on remote");
-	if ((file = open(to, O_RDWR | O_CREAT | O_TRUNC | O_BINARY, S_IWRITE)) < 0)
+	file = open(to, O_RDWR | O_CREAT | O_TRUNC | O_BINARY, S_IWRITE);
+	if (file < 0)
 		fatal("Can't create file on local system: %s", to);
 	acknowledge();
 	printf("Copying \"%s\" on remote to \"%s\"\n", from, to);
@@ -592,7 +699,9 @@ void far copyFrom(int argc, register char **argv)
 				fatal(badDrive);
 			else {
 				strcpy(to, argv[1]);
+#ifndef BC30
 				(void)0;	/* match: keeps this end apart from the other branch's */
+#endif
 			}
 		} else
 			strcpy(to, baseName(argv[0]));

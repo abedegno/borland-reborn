@@ -1,4 +1,5 @@
 /* opts: -mm -O -d */
+/* opts30: -mm -O -Z -d */
 /* WRITEOPT.C: -w, which writes the options into the program file */
 #include <stdio.h>
 #include <string.h>
@@ -8,11 +9,20 @@
 #include <sys\stat.h>
 #include "REMOTE.H"
 
-#define MAXPROGRAM	32000	/* bytes; must be a whole number of paragraphs */
+#ifdef BC30
+#define MAXPROGRAM	40000U	/* bytes; must be a whole number of paragraphs */
+#else
+#define MAXPROGRAM	32000
+#endif
 #define PARAS_64K	0x1000
 
+#ifdef BC30
+static unsigned imageSize;	/* match: the compiler puts these two in the opposite order */
+static char *image;		/* the program file; a DOS block, reached through ds */
+#else
 static char *image;		/* the program file; a DOS block, reached through ds */
 static unsigned imageSize;
+#endif
 
 /* gives the memory for the program file back */
 void far release(void)
@@ -65,12 +75,18 @@ void far pascal writeOptions(char *program)
 			writeFailed("Can't create new exe file");
 		if ((imageSize = read(old, image, MAXPROGRAM)) == MAXPROGRAM)
 			writeFailed("Program too big");
+#ifdef BC30
+		if (imageSize == -1)
+#else
 		if (imageSize <= 0)		/* bug: imageSize is unsigned, so -1 for an error passes */
+#endif
 			writeFailed("Error reading from old exe file");
 		if (write(file, image, imageSize) != imageSize)
 			writeFailed("Error writing to new exe file (disk may be full)");
 		close(old);
+#ifndef BC30
 		(void)0;	/* match: keeps this end apart from the other branch's */
+#endif
 	} else if ((imageSize = read(file, image, MAXPROGRAM)) == MAXPROGRAM)
 		writeFailed("Program too big");
 	matched = 0;
@@ -84,6 +100,11 @@ void far pascal writeOptions(char *program)
 			lseek(file, (long)(p - image), SEEK_SET);
 			write(file, &options.port, 1);
 			write(file, &options.speed, 1);
+#ifdef BC30
+			write(file, &options.link, 1);
+			write(file, options.localName, sizeof options.localName);
+			write(file, options.remoteName, sizeof options.remoteName);
+#endif
 			close(file);
 			release();
 			quit(0);

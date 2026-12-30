@@ -13,6 +13,20 @@ for byte, with a Turbo C++ 1.00 compiler in which six bytes are changed.
 | Source | three C files and a header |
 | Build | **byte-identical** to the original, with a changed compiler |
 
+## Borland C++ 3.0's version
+
+`make bc30` builds 3.0's `TDRF.EXE` 3.00 (21,580 bytes, SHA-256
+`5a74dec6ac68d2e02cde7b9ada6984fa7b6766429d9dceffe84e9a8de82f4d60`), byte-identical too, from the same files with `BC30` defined and
+one more, [NETBIOS.C](src/NETBIOS.C). It is built as [TDSTRIP](../tdstrip/) 3.00: 3.0's own BCC (`-mm -O -Z -d`) and TLINK 5.0, with
+2.0's `CM.LIB` as released and the older start-up module.
+
+- New is `-rn<L;R>`: the link can be a NetBIOS session over a network, between a machine called L (`LOCAL` when it is not given)
+  and one called R (`REMOTE`). `-w` writes the names into the program too. The usage text does not mention `-rn-`, which goes back
+  to the serial line.
+- With `-w` a program file of 32,000 to 39,999 bytes is no longer too big, and a read error is noticed now.
+- A name of 16 characters, the longest that `-rn` takes, is copied with a 0 behind it, which lands in the field after it. `callName`
+  sets the local name first, so a remote name of 16 characters makes the local one empty (read, not run).
+
 ## Building
 
 As [../tdstrip/](../tdstrip/), whose compiler, start-up module and library this uses: `make check` (or

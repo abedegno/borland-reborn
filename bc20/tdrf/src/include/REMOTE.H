@@ -45,10 +45,24 @@ struct options {
 	char signature[8];
 	char port;		/* 0: COM1, 1: COM2 */
 	char speed;		/* 0 to 3 */
+#ifdef BC30
+	char link;		/* SERIAL or NETWORK */
+	char localName[17];	/* of the two machines on the network */
+	char remoteName[17];
+#endif
 };
+#ifdef BC30
+#define SERIAL		1
+#define NETWORK		2
+#endif
 
 /* SERIAL.C */
 extern struct packet send, reply;
+#ifdef BC30
+extern char netOpen;		/* there is a session over the network */
+extern char netFailed;
+void far netError(char result);
+#endif
 int far pascal openLink(int port, int speed);
 void far closeLink(void);
 int far received(void);

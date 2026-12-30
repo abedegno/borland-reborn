@@ -214,7 +214,11 @@ HOOK_TICK:
 	int	21h
 
 BAD_OPTION	db	'Invalid command line option', CR, LF, '$'
+IFDEF BC30
+BANNER		db	'TD NMI handler  Version 1.50  Copyright (c) 1988, 1989 Borland Intl', CR, LF, '$'
+ELSE
 BANNER		db	'TD NMI handler  Version 1.50  Copyright (c) 1988, 1991 Borland Intl', CR, LF, '$'
+ENDIF
 HELP_TEXT	db	CR, LF, 'Syntax:  TDNMI [-p[<#>]]', CR, LF, CR, LF
 		db	'  -p     enables the handler for the Periscope I board at the', CR, LF
 		db	'         default base address of 300', CR, LF, CR, LF

@@ -1,7 +1,14 @@
 /* opts: -mm -O -d */
+/* opts30: -mm -O -Z -d */
 /* SERIAL.C: the link over a serial port: packets come in by interrupt and go out by waiting */
 #include <dos.h>
 #include "REMOTE.H"
+#ifdef BC30
+#include <mem.h>
+#include "NETBIOS.H"
+#undef inportb		/* match: calls the functions of the library */
+#undef outportb
+#endif
 
 /* the serial ports' addresses */
 #define COM1		0x3F8	/* interrupt request 4 */
@@ -23,9 +30,14 @@
 #define END_INTERRUPT	0x20
 
 #define SECOND		18	/* ticks */
+#define TWOMINUTES	2160
 
 static void far noHandler(void);
 
+#ifdef BC30
+char netOpen = 0;
+char netFailed = 0;
+#endif
 static char noWait = 0;		/* the other side does not answer a packet's length */
 static char irq = 4;
 static int port = COM1;
@@ -34,11 +46,20 @@ static char timedOut = 0;
 static char linkOpen = 0;
 static char divisors[4] = { 12, 6, 3, 1 };	/* of the clock, for 9600 to 115200 bits a second */
 
+#ifdef BC30
+/* match: the compiler puts these after send and reply, which REMOTE.H declares, and in the opposite order */
+static int notUsed;
+static void interrupt (far *oldVector)();
+static char gotOne;		/* a packet has come in */
+struct packet send, reply;
+static unsigned char savedMask;	/* of the interrupt controller */
+#else
 /* match: the compiler puts these in the order of a sum over their names */
 static char gotOne;		/* a packet has come in */
 struct packet send, reply;
 static void interrupt (far *oldVector)();
 static unsigned char savedMask;	/* of the interrupt controller */
+#endif
 
 /* the handler when there is none */
 static void far noHandler(void)
@@ -131,6 +152,10 @@ void far closeLink(void)
 {
 	if (linkOpen) {
 		linkOpen = 0;
+#ifdef BC30
+		if (options.link == NETWORK)
+			return;
+#endif
 		outportb(PIC + 1, savedMask);
 		outportb(port + INTERRUPTS, 0);
 		outportb(port + MODEM, DTR_RTS);
@@ -138,6 +163,143 @@ void far closeLink(void)
 	}
 }
 
+#ifdef BC30
+/* ends the program when NetBIOS's return code is an error */
+void far netError(char result)
+{
+	char *message;
+
+	if (netFailed)
+		return;
+	switch ((unsigned char)result) {
+	case 0x01:
+		message = "Illegal buffer length";
+		break;
+	case 0x03:
+		message = "Illegal command";
+		break;
+	case 0x05:
+		message = "Command timed out";
+		break;
+	case 0x06:
+		message = "Message incomplete";
+		break;
+	case 0x07:
+		message = "No acknowledgement";
+		break;
+	case 0x08:
+		message = "Session number out of range";
+		break;
+	case 0x09:
+		message = "No resource available";
+		break;
+	case 0x0A:
+		message = "Session closed";
+		break;
+	case 0x0B:
+		message = "Command cancelled";
+		break;
+	case 0x0D:
+		message = "Duplicate name";
+		break;
+	case 0x0E:
+		message = "Name table full";
+		break;
+	case 0x11:
+		message = "Local session table full";
+		break;
+	case 0x12:
+		message = "No listen is pending";
+		break;
+	case 0x13:
+		message = "Illegal names number";
+		break;
+	case 0x14:
+		message = "Couldn't find called name";
+		break;
+	case 0x15:
+		message = "Can't put * in name";
+		break;
+	case 0x16:
+		message = "Name in use";
+		break;
+	case 0x17:
+		message = "Name deleted";
+		break;
+	case 0x18:
+		message = "Session ended abnormally";
+		break;
+	case 0x19:
+		message = "Name conflict";
+		break;
+	case 0x1A:
+		message = "Incompatible remote device";
+		break;
+	case 0x21:
+		message = "Interface busy";
+		break;
+	case 0x22:
+		message = "Too many commands";
+		break;
+	case 0x23:
+		message = "Invalid LANA_NUM value";
+		break;
+	case 0x24:
+		message = "Command completed while cancel occurring";
+		break;
+	case 0x25:
+		message = "Reserved name";
+		break;
+	case 0x26:
+		message = "Command not valid to cancel";
+		break;
+	case 0x40:
+		message = "System error";
+		break;
+	case 0x41:
+		message = "Continuous carrier detected (not me)";
+		break;
+	case 0x42:
+		message = "Continuous carrier detected (me)";
+		break;
+	case 0x43:
+		message = "No carrier";
+		break;
+	case 0xFD:
+		message = "Bad application";
+		break;
+	default:
+		return;
+	}
+	netFailed = 1;
+	fatal(message);
+}
+
+/* has a packet come in since the last call? Over the network it waits for one */
+int far received(void)
+{
+	char got;
+
+	if (options.link == NETWORK) {
+		if (!receivePacket()) {
+			netError(netPacket.result);
+			if (netPacket.result == 0 && netPacket.command == N_RECEIVE) {
+				reply.length = netPacket.length;
+				_fmemcpy(reply.data, netPacket.data, netPacket.length);
+				got = 1;
+			} else
+				got = 0;
+		} else
+			got = 0;
+	} else {
+		disable();
+		got = gotOne;
+		gotOne = 0;
+		enable();
+	}
+	return got;
+}
+#else
 /* has a packet come in since the last call? */
 int far received(void)
 {
@@ -149,6 +311,7 @@ int far received(void)
 	enable();
 	return got;
 }
+#endif
 
 /* sends the packet in send */
 void far sendPacket(void)
@@ -159,6 +322,12 @@ void far sendPacket(void)
 
 	p = send.data;
 	n = send.length;
+#ifdef BC30
+	if (options.link == NETWORK) {
+		netError(sendNet(p, n));
+		return;
+	}
+#endif
 	startReceiving();
 	if (!timedOut) {
 		writeByte(n);
@@ -181,14 +350,25 @@ void far waitReply(void)
 		;
 }
 
-/* the same, but gives up after a second; not used by TDRF */
+/* the same, but gives up after a second, or two minutes over a network; not used by TDRF */
 void far waitSecond(void)
 {
 	long start;
+#ifdef BC30
+	int limit;
+#else
+#define limit	SECOND
+#endif
 
 	start = ticks();
+#ifdef BC30
+	if (options.link == NETWORK)
+		limit = TWOMINUTES;
+	else
+		limit = SECOND;
+#endif
 	while (!timedOut && !received())
-		if (ticks() > start + SECOND) {
+		if (ticks() > start + limit) {
 			timedOut++;
 			fatal("Remote link timeout");
 		}
