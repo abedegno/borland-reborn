@@ -2,6 +2,7 @@
  * TEMC needs, and scanLetters is not used at all, so the module was probably the environment's
  * own. */
 /* opts: -mc -N -d -K -O -Z -G -y */
+/* opts101: -mc -d -K -O -Z -G */
 #include "CONFIG.H"
 
 /* First the editor's keys, up to F3 (3D00h), where the environment's own begin; initActions()
@@ -12,20 +13,30 @@
  * KEYS.ASM): 01FFh Ctrl-Ins, 02FFh Shift-Ins, 03FFh Ctrl-Del, 04FFh Shift-Del, 05FFh Alt-Space,
  * 06FFh to 09FFh Shift with Up, Left, Right and Down, 0AFFh to 0DFFh Shift with Home, End, PgUp
  * and PgDn. (0FFFFh is not one of them; what it stands for is not known.) */
+#ifdef TC101
+#define ED(command)	((command) - 1)	/* the editor of 1.01 has one command less, before all of these */
+#else
+#define ED(command)	(command)
+#endif
+
 HOTKEY keyTable[] = {
-	{ 0x4800, 19 }, { 0x0005, 19 }, { 0x06FF, 23 }, { 0x5000, 20 }, { 0x0018, 20 },
-	{ 0x09FF, 24 }, { 0x4B00, 21 }, { 0x0013, 21 }, { 0x07FF, 25 }, { 0x7300, 27 },
-	{ 0x4D00, 22 }, { 0x0004, 22 }, { 0x08FF, 26 }, { 0x7400, 28 }, { 0x000D, 29 },
-	{ 0x001B, 30 }, { 0x4700, 34 }, { 0x0001, 34 }, { 0x0AFF, 35 }, { 0x4F00, 36 },
-	{ 0x0006, 36 }, { 0x0BFF, 37 }, { 0x4900, 38 }, { 0x0012, 38 }, { 0x0CFF, 39 },
-	{ 0x5100, 40 }, { 0x0003, 40 }, { 0x0DFF, 41 }, { 0x8400, 44 }, { 0x7600, 45 },
-	{ 0x0008, 33 }, { 0x5200, 31 }, { 0x0016, 31 }, { 0x5300, 32 }, { 0x0007, 32 },
-	{ 0x0019, 59 }, { 0x000E, 60 }, { 0x5300, 32 }, { 0x0007, 32 }, { 0x0019, 59 },
-	{ 0x000E, 60 }, { 0x2A00, 49 }, { 0x1D00, 50 }, { 0x3800, 51 }, { 0x4500, 46 },
-	{ 0x4600, 48 }, { 0x3A00, 47 }, { 0x0009, 62 }, { 0x0F00, 63 }, { 0x3200, 77 },
-	{ 0xC000, 66 }, { 0xC100, 67 }, { 0xC200, 68 }, { 0xC300, 69 }, { 0xC400, -122 },
-	{ 0xC800, 71 }, { 0xCC00, -122 }, { 0xF200, 64 }, { 0xF100, 65 }, { 0xFFFF, 52 },
-	{ 0x7700, 53 }, { 0x8400, 53 }, { 0x7500, 54 }, { 0x7600, 54 }, { 0x1700, 61 },
+	{ 0x4800, ED(19) }, { 0x0005, ED(19) }, { 0x06FF, ED(23) }, { 0x5000, ED(20) },
+	{ 0x0018, ED(20) }, { 0x09FF, ED(24) }, { 0x4B00, ED(21) }, { 0x0013, ED(21) },
+	{ 0x07FF, ED(25) }, { 0x7300, ED(27) }, { 0x4D00, ED(22) }, { 0x0004, ED(22) },
+	{ 0x08FF, ED(26) }, { 0x7400, ED(28) }, { 0x000D, ED(29) }, { 0x001B, ED(30) },
+	{ 0x4700, ED(34) }, { 0x0001, ED(34) }, { 0x0AFF, ED(35) }, { 0x4F00, ED(36) },
+	{ 0x0006, ED(36) }, { 0x0BFF, ED(37) }, { 0x4900, ED(38) }, { 0x0012, ED(38) },
+	{ 0x0CFF, ED(39) }, { 0x5100, ED(40) }, { 0x0003, ED(40) }, { 0x0DFF, ED(41) },
+	{ 0x8400, ED(44) }, { 0x7600, ED(45) }, { 0x0008, ED(33) }, { 0x5200, ED(31) },
+	{ 0x0016, ED(31) }, { 0x5300, ED(32) }, { 0x0007, ED(32) }, { 0x0019, ED(59) },
+	{ 0x000E, ED(60) }, { 0x5300, ED(32) }, { 0x0007, ED(32) }, { 0x0019, ED(59) },
+	{ 0x000E, ED(60) }, { 0x2A00, ED(49) }, { 0x1D00, ED(50) }, { 0x3800, ED(51) },
+	{ 0x4500, ED(46) }, { 0x4600, ED(48) }, { 0x3A00, ED(47) }, { 0x0009, ED(62) },
+	{ 0x0F00, ED(63) }, { 0x3200, ED(77) }, { 0xC000, ED(66) }, { 0xC100, ED(67) },
+	{ 0xC200, ED(68) }, { 0xC300, ED(69) }, { 0xC400, -122 }, { 0xC800, ED(71) },
+	{ 0xCC00, -122 }, { 0xF200, ED(64) }, { 0xF100, ED(65) }, { 0xFFFF, ED(52) },
+	{ 0x7700, ED(53) }, { 0x8400, ED(53) }, { 0x7500, ED(54) }, { 0x7600, ED(54) },
+	{ 0x1700, ED(61) },
 
 	/* the environment's */
 	{ 0x3D00, CMD_OPEN_FILE },		/* F3 */

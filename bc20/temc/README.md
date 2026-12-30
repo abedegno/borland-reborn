@@ -5,6 +5,9 @@ the editor of the Borland C++ 2.0 environment, and puts the result into the envi
 configuration file: `TEMC [-c] SCRIPT TCCONFIG.TC`. It shipped as a 47,968-byte `.EXE` written in C.
 The files in [src/](src/) rebuild it byte for byte.
 
+The same source builds the TEMC of Turbo C++ 1.01 and of 1.00; see
+[below](#the-versions-of-turbo-c-101-and-100).
+
 ## Status
 
 | | |
@@ -12,6 +15,8 @@ The files in [src/](src/) rebuild it byte for byte.
 | The original | `IDE/TEMC.EXE` of Borland C++ 2.0, 47,968 bytes, SHA-256 `228da27315263c51f67ede5a018172d9a403e781f41ee63e60d590c707ed2005` |
 | Source | six C files and two headers, below: 74 functions |
 | Build | **byte-identical** to the original |
+| Turbo C++ 1.01's | `BIN/TEMC.EXE`, 34,032 bytes, SHA-256 `0389a0361dd7f294f69ffcee31383cda5211a0b477c75e1cc2a45315f0b54322`: **byte-identical** |
+| Turbo C++ 1.00's | `BIN/TEMC.EXE`, 33,984 bytes, SHA-256 `27f8a88315a6980c47957591389124943c34b904825f6c737c5d612366e84a4c`: **byte-identical** |
 
 ## Building
 
@@ -33,6 +38,8 @@ In the order of the link:
 | [CONFIG.C](src/CONFIG.C) | reads and writes sections of the configuration file |
 | [CONFIG.H](src/include/CONFIG.H) | the format of the configuration file and of the command table |
 | [TEMC.H](src/include/TEMC.H) | what the modules share |
+| [GRAM101.H](src/include/GRAM101.H) | the grammar's tables of Turbo C++ 1.0x |
+| [NAMES101.H](src/include/NAMES101.H) | the predefined names of Turbo C++ 1.0x |
 
 ## How Borland built it
 
@@ -90,3 +97,45 @@ not tried.
 | Errors while copying the sections before the table are ignored. | `writeSection` | read |
 | `read` is not checked, a file can stay open, and `_fmode` stays binary. | `readSection` | read |
 | A byte is stored before the buffer is made larger. | `actCommand` | read |
+
+## The versions of Turbo C++ 1.01 and 1.00
+
+`make tc101` and `make tc100` build them. The differences are under `TC101`, and what only 1.00 has is
+under `TC100`. The build needs Turbo C 2.0, Turbo C 2.01 and Turbo C++ 1.01 in `../../toolchains`, and the
+original to compare with.
+
+How they were built:
+
+- **Compiler: Turbo C 2.01**, `TCC -mc -d -K -O -Z -G`. Without any one of these the program differs, and
+  also with `-N` or `-a`. `-y` makes no difference.
+- **Startup: Turbo C 2.01's `C0C.OBJ`. Library: Turbo C 2.0's `CC.LIB`**; the one of 2.01 does not fit.
+- **Linker:** the build uses Turbo C++ 1.01's TLINK 3.01. For 1.01's TEMC, TLINK 3.00 and 4.0 give the same
+  file, and the TLINKs of Turbo C 2.0 and 2.01 do not. There is no `/i`, so the file is smaller.
+- The files and their order are those of 2.0. Turbo C 2.01 orders uninitialised variables by another
+  hash of the name, so the source has a second set of names for that order (`match:` comments).
+
+What a user of 1.0x would notice:
+
+- There is no `-c`. TEMC always adds to the old table, and the configuration file must exist. It must be
+  of version 0Axxh; 2.0 wants 0Bxxh.
+- Ctrl with a digit or a punctuation mark is an invalid key, and so is `Alt-Bksp`. The names
+  `star`, `minus`, `plus`, `space` and `prtsc` are missing, and so are `@` between keys and `^`.
+- The editor has fewer commands of its own. PageUp, HomeCursor and others are macros of several commands.
+  RestoreLine, MarkLine, MarkWord, OpenLine and BreakLine are names that 2.0 does not have.
+- The buffers do not grow. A macro of more than 1024 bytes ends the program with "Script too complex".
+- A second "SetReturnCode" in a macro is an error. In 2.0, any command after the first one is.
+
+Bugs that 2.0 does not have. As above, what the environment does with a wrong table was not tried.
+
+| | Version | |
+|---|---|---|
+| **The table is written after errors, too.** A key with an undefined command gets an empty macro, and the macro of an invalid key goes to the key that was read before it, if need be one of the old file. | both | run |
+| **InsertText from the old file can be lost.** TEMC reads on for 255 bytes too many there. If two commands that leave the editor stand in those bytes, the key becomes Exit. | both | run |
+| **Ctrl and Alt are exchanged for F1 to F10**: `Ctrl-F1` sets Alt-F1. | 1.00 | run |
+| **A 1 inside a macro ends it.** `Exit` has one, and loses a byte of its command. | 1.00 | run |
+| **More than 1000 bytes of macros give a wrong table**, without a message. | 1.00 | run |
+| `MoveToPrevPos` is a macro that begins with the code of SetPrevPos, so it seems to set the position, not to go there. | both | codes seen in the file, not tried in the editor |
+| The check of the size of the name table never finds it too small. | both | read |
+
+Uncertain: 1.0x allocates a second stack of names that nothing uses, and has a few variables without a
+use. What they were for is a guess.

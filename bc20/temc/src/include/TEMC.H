@@ -1,4 +1,7 @@
-/* TEMC.H: what TEMC's modules share. */
+/* TEMC.H: what TEMC's modules share.
+ *
+ * Without a define, the source is Borland C++ 2.0's TEMC. With TC101 it is Turbo C++ 1.01's, and with
+ * TC100 as well, 1.00's. In the comments, 1.0x means both, and so does 1.01 where 1.00 is not named. */
 
 #define CTRL_Z 0x1A		/* closes the text of the script */
 
@@ -14,6 +17,22 @@
 #define T_BADNUMBER	(-T_NUMBER)
 #define T_OPENSTRING	(-T_STRING)
 #define T_OPENCOMMENT	(-T_EOF)
+
+#ifdef TC101
+/* match: Turbo C 2.01 places variables by another hash of the name than BCC 2.0 does. These names
+ * give the order of the data in Turbo C++ 1.0x's TEMC; the names in the source give 2.0's.
+ * PARSER.C and ACTIONS.C have such names for their own variables. */
+#define acceptedUpTo	shiftedToLimit
+#define acceptedStart	previousPosition
+#define scriptPath	macroFile
+#define unusedSetting	scanState
+#define tokenEndPos	scanNext
+#define configName	targetPath
+#define lineNo		currentLine
+#define thisLine	lineStart
+#define charClass	characterClass
+#define errorsReported	numberOfErrors
+#endif
 
 /* the scanner's place in the script (SCANNER.C) */
 extern char *tokenPos, *tokenEndPos;		/* the token that was read last */

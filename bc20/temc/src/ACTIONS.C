@@ -2,6 +2,7 @@
  * the command table that is made of them (see CONFIG.H). The parser calls the act...
  * functions. */
 /* opts: -mc -N -d -K -O -Z -G -y */
+/* opts101: -mc -d -K -O -Z -G */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,13 +10,36 @@
 #include "TEMC.H"
 #include "CONFIG.H"
 
+#ifdef TC101
+/* match: names for the order of 1.01's data; see TEMC.H */
+#define messageText	message
+#define notUsedInt	idleFlag
+#define keyPrefix	modifier
+#define argBlock	arguments
+#define symbolHeads	hashChains
+#define inTable	currentTable
+#define openNames	pushedNames
+#define namesEnd	tableEndPos
+#define spareAllocation	secondBuffer
+#define commands	commandBuffer
+#define tableDir	outDirectory
+#define keysOfTable	firstKeyInTable
+#define nameTable	knownListText
+#define codePool	macroCodesPool
+#define argumentBytes	parameterBytes
+#endif
+
 /* the types of SYMBOL */
 #define UNDEFINED	0
 #define EDITOR		1	/* a command of the editor: code is its code */
 #define MACRO		2	/* code is where its codes are in codePool */
 
 typedef struct symbol {
+#ifdef TC101
+	char *name;
+#else
 	int name;		/* offset in nameTable */
+#endif
 	int type;
 	unsigned code;
 	struct symbol *next;	/* with the same hash */
@@ -38,7 +62,7 @@ typedef struct key {
 
 #define NTABLES		10	/* tables 0 and 1, and 8 for the keys that start a sequence */
 
-/* the sizes of the buffers; grow() makes them larger */
+/* the sizes of the buffers; grow() makes them larger. 1.0x has no grow(). */
 unsigned nameSpace = 0x400;
 unsigned codeSpace = 0x1000;
 unsigned nameStackSpace = 20;
@@ -54,12 +78,28 @@ char msgTooMany[] = "Too many commands in block.";
 char msgParams[] = "Parameters to a macro call illegal";
 char msgUndefined[] = "Undefined symbol '%s'.";
 char msgHotKey[] = "Redefiniton of environment hot key.";
+#ifdef TC101
+char msgAfterReturn[] = "Cannot have two \"SetReturnCode\" macros in the same key binding or macro.";
+#else
 char msgAfterReturn[] = "Commands after a \"SetReturnCode\" macro.";
+#endif
 
 char lastTable = 1;		/* the highest table; in actGoal(), the number of tables */
 
+#ifdef TC101
+/* for each code of the old file, the bytes that belong to it; -1 for a text. SetReturnCode is
+ * counted in, LiteralChar (OP_LITERAL) is not */
+char operandBytes[89] = {
+	0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, -1
+};
+#endif
+
 /* a macro that leaves the editor with a command of the environment */
 #define RETURN(n) { OP_RETURN, (n) & 0xFF, ((n) >> 8) & 0xFF, OP_END }
+#ifdef TC101
+#include "NAMES101.H"
+#else
 char returnMacros[58][4] = {
 	RETURN(CMD_EXIT), RETURN(CMD_WRITE_BLOCK), RETURN(CMD_READ_BLOCK),
 	RETURN(CMD_GET_FIND_STRING), RETURN(CMD_REPEAT_SEARCH), RETURN(CMD_REPLACE),
@@ -238,7 +278,7 @@ PREDEF predefined[] = {
 	{ "ClipShow", MACRO, 57 },
 	{ NULL, 0, 0 }
 };
-
+#endif
 
 void loadConfig(char *file);
 
@@ -246,37 +286,92 @@ void loadConfig(char *file);
  * data. */
 char messageText[80];		/* makeMessage()'s result */
 char *commands;			/* the codes of the macro that is being read */
+#ifdef TC101
+char *commandPtr;		/* their end; in actGoal(), the end of what it has put together */
+#endif
 char *unusedBuffer;		/* allocated, never used */
 unsigned argumentBytes;		/* bytes in argBlock */
 char *codePool;			/* the codes of all macros; SYMBOL.code is an offset in it */
 int notUsedInt;
+#ifdef TC101
+char **openNames;		/* stack of the names whose rule is not complete yet */
+char **openNamesNext;		/* after the last one */
+#else
 int *openNames;			/* stack of the names whose rule is not complete yet */
+#endif
 KEY *curKey;			/* the key that was read last */
+#ifndef TC101
 int stackDepth;			/* names in openNames */
+#endif
 DIRENTRY tableDir[NTABLES];
+#ifdef TC100
+char outBuffer[1000];		/* the codes as they go into the file */
+#else
 char outBuffer[8192];		/* the codes as they go into the file */
+#endif
 char nextKind;			/* NEXT_ of the key that is being read */
+#ifdef TC101
+char *namesEnd;			/* end of the names in nameTable */
+#else
 int namesEnd;			/* end of the names in nameTable */
+#endif
 int keyPrefix;			/* PLAIN, SHIFT, CTRL or ALT, of the key that is being read */
 char *nameTable;		/* the names of the symbols, one after the other */
+#ifndef TC101
 unsigned cmdLength;		/* bytes in commands */
+#endif
 SYMBOL *symbolHeads[256];	/* the symbols, by hashName() */
 unsigned macrosBytes;		/* bytes in codePool */
 char *argBlock;			/* the parameters of the command that is being read */
 char inTable;			/* the table where findKey() looks */
 KEY *keysOfTable[NTABLES];
 char *spareAllocation;		/* allocated, never used */
+#ifdef TC101
+char *unusedNext;		/* the same address */
+char **unusedNames;		/* a second stack as large as openNames, never used */
+char **spareNameTop;
+char **otherStackEnd;
+
+void report(char *kind, char *msg, char *start, char *end);
+
+/* the end of the program if a buffer is too small */
+#define NEED(buf, size, need) \
+	if ((need) > size) { \
+		report("Error", "Script too complex", "", ""); \
+		exit(1); \
+	}
+
+#define cmdLength	(commandPtr - commands)
+#define HAVE_COMMANDS	(commandPtr != commands)
+#define CLEAR_COMMANDS	commandPtr = commands
+#define ADD_COMMAND	*commandPtr++
+#define NEXT_COMMAND	*commandPtr
+#define NAME(n)		(n)
+#else
+void grow(char **buf, unsigned *size, unsigned need);
+
+#define NEED(buf, size, need)	grow(&buf, &size, need);
+#define HAVE_COMMANDS	(cmdLength != 0)
+#define CLEAR_COMMANDS	cmdLength = 0
+#define ADD_COMMAND	commands[cmdLength++]
+#define NEXT_COMMAND	commands[cmdLength]
+#define NAME(n)		(nameTable + (n))
+#endif
 
 /* Makes a message; a %s in msg is arg in capitals. Returns NULL if arg is empty.
+ * bug: 1.01 does not look for a NULL in arg, though many calls have one. It then takes whatever text
+ * is at address 0, the interrupt vectors. That does no harm, as those messages have no %s.
  * bug: messageText has 80 bytes, whatever the length of arg. After an undefined name of 150 letters the
  * program ends without printing anything. */
 char *makeMessage(char *msg, char *arg)
 {
 	char *upper;
 
+#ifndef TC101
 	if (arg == NULL)
 		strcpy(messageText, msg);
 	else {
+#endif
 		if (*arg == 0)
 			return NULL;
 		if ((upper = strdup(arg)) == NULL)
@@ -286,7 +381,9 @@ char *makeMessage(char *msg, char *arg)
 		sprintf(messageText, msg, upper);
 		if (arg != upper)
 			free(upper);
+#ifndef TC101
 	}
+#endif
 	return messageText;
 }
 
@@ -302,13 +399,19 @@ int hashName(char *name)
 	return sum & 0xFF;
 }
 
+#ifdef TC101
+#define NO_MEMORY	fprintf(stderr, "Out of memory!\n")
+#else
+#define NO_MEMORY	error("Out of memory!", NULL, NULL)
+#endif
+
 /* malloc(), or the end of the program */
 void *allocate(int size)
 {
 	void *p;
 
 	if ((p = malloc(size)) == NULL) {
-		error("Out of memory!", NULL, NULL);
+		NO_MEMORY;
 		exit(1);
 	}
 	return p;
@@ -320,11 +423,167 @@ void *reallocate(void *old, int size)
 	void *p;
 
 	if ((p = realloc(old, size)) == NULL) {
-		error("Out of memory!", NULL, NULL);
+		NO_MEMORY;
 		exit(1);
 	}
 	return p;
 }
+
+#ifdef TC101
+/* Adds a macro to codePool, and returns where it is; or 0, if it has a second OP_RETURN.
+ * bug: it takes any 3 for an OP_RETURN, also one that is a parameter. */
+int storeMacro(int length, char *code)
+{
+	unsigned start;
+	unsigned i;
+	int returns = 0;
+
+	NEED(codePool, codeSpace, macrosBytes + length)
+	start = macrosBytes;
+	do {
+		codePool[macrosBytes++] = *code++;
+	} while (--length);
+	for (i = start; i < macrosBytes; i++) {
+		if (codePool[i] == OP_RETURN) {
+			if (returns)
+				return 0;
+			returns++;
+			i += 2;
+		}
+	}
+	return start;
+}
+
+#ifndef TC100
+/* Returns the length of a macro, with its OP_END.
+ * bug: a parameter that the script does not give is not noticed, and a number counts as one byte,
+ * but actNumber() stores two. See codeLength() below, 2.0's. */
+int macroLength(char *code)
+{
+	int n = 0;
+
+	while (code[n] != OP_END) {
+		switch (code[n]) {
+		case OP_RETURN:
+			n += 2;
+			break;
+		case OP_INSERT:
+			do
+				n++;
+			while (code[n]);
+			break;
+		case OP_MOVEMARK:
+		case OP_SETMARK:
+		case OP_LITERAL:
+			n++;
+			break;
+		}
+		n++;
+	}
+	return n + 1;
+}
+#endif
+
+/* Sets up the buffers and the predefined symbols, and loads the keys of the old file. */
+int initActions(void)
+{
+	char *code;
+#ifdef TC100
+	int h;
+#endif
+	SYMBOL *first;
+	SECHEAD head;
+	char *old;
+	int status;
+#ifdef TC100
+	int n;
+#endif
+	unsigned i;
+#ifndef TC100
+	int h;
+#endif
+
+	codePool = allocate(codeSpace);
+	commands = allocate(commandSpace);
+	commandPtr = commands;
+	for (i = 0; i < NPREDEFINED; i++) {
+		h = hashName(predefined[i].name);
+		first = symbolHeads[h];
+		symbolHeads[h] = &predefined[i];
+		predefined[i].next = first;
+		if (predefined[i].type == MACRO) {
+			code = macros[predefined[i].code];
+#ifdef TC100
+			for (n = 0; code[n] != OP_END; n++) {
+				switch (code[n]) {
+				case OP_RETURN:
+					n += 2;
+					break;
+				case OP_INSERT:
+					do
+						n++;
+					while (code[n]);
+					break;
+				case OP_MOVEMARK:
+				case OP_SETMARK:
+					n++;
+					break;
+				}
+			}
+			predefined[i].code = storeMacro(n + 1, code);
+#else
+			predefined[i].code = storeMacro(macroLength(code), code);
+#endif
+		}
+	}
+	nameTable = allocate(nameSpace);
+	namesEnd = nameTable;
+	unusedNames = allocate(nameStackSpace * sizeof(char *));
+	spareNameTop = unusedNames;
+	otherStackEnd = spareNameTop + nameStackSpace;
+	openNames = allocate(nameStackSpace * sizeof(char *));
+	openNamesNext = openNames;
+	argBlock = allocate(paramSpace);
+	unusedBuffer = allocate(unusedSize);
+	spareAllocation = allocate(spareSize);
+	unusedNext = spareAllocation;
+	while ((char)hotKeys->command != (char)CMD_OPEN_FILE)
+		hotKeys++;
+	head.id = SEC_KEYS;
+	if ((old = readSection(configName, head, &status)) == NULL) {
+		if (status == CFG_FORMAT) {
+			fprintf(stderr, "\nInvalid config file.\n");
+			exit(1);
+		} else
+			warning("Creating new editor command table.");
+	} else
+		loadConfig(old);
+	return 0;
+}
+
+/* Adds a name to nameTable, unless it is there, and returns it. The first letter is stored as a
+ * small one, so that memchr() finds it.
+ * bug: the check of the size comes when p is NULL, so it never finds the table too small. */
+char *addName(char *name)
+{
+	char *p;
+
+	p = nameTable;
+	while ((p = memchr(p, *name | 0x20, namesEnd - p)) != NULL) {
+		if (stricmp(name, p) == 0)
+			return p;
+		p++;
+	}
+	NEED(nameTable, nameSpace, strlen(name) + (p - nameTable) + 1)
+	p = namesEnd;
+	namesEnd += strlen(name) + 1;
+	strcpy(p, name);
+	if (*p)
+		*p |= 0x20;
+	return p;
+}
+
+#else
 
 /* Makes the buffer *buf larger if its size is less than need. */
 void grow(char **buf, unsigned *size, unsigned need)
@@ -412,6 +671,8 @@ int addName(char *name)
 	return end;
 }
 
+#endif
+
 /* Finds a symbol, whatever its case, or makes a new one that is UNDEFINED. */
 SYMBOL *findSymbol(char *name)
 {
@@ -419,7 +680,7 @@ SYMBOL *findSymbol(char *name)
 	SYMBOL *first, *s;
 
 	for (first = s = symbolHeads[h = hashName(name)]; s != NULL; s = s->next)
-		if (stricmp(name, nameTable + s->name) == 0)
+		if (stricmp(name, NAME(s->name)) == 0)
 			return s;
 	s = allocate(sizeof(SYMBOL));
 	s->name = addName(name);
@@ -430,6 +691,7 @@ SYMBOL *findSymbol(char *name)
 	return s;
 }
 
+#ifndef TC101
 /* Sets up the buffers and the predefined symbols, and loads the keys of the old file. */
 int initActions(void)
 {
@@ -480,6 +742,8 @@ int initActions(void)
 	return 0;
 }
 
+#endif
+
 /* Makes a symbol without a name, for the macro of a key. */
 SYMBOL *newSymbol(void)
 {
@@ -493,6 +757,26 @@ SYMBOL *newSymbol(void)
 	return s;
 }
 
+#ifdef TC101
+/* Puts a name on the stack openNames.
+ * The check adds the size of a pointer to the number of names, so it stops at 16 names, though there is
+ * room for 20. */
+void pushName(char *name)
+{
+	NEED(openNames, nameStackSpace, openNamesNext - openNames + sizeof(char *))
+	*openNamesNext++ = addName(name);
+}
+
+/* Takes one off; NULL if there is none. */
+char *popName(void)
+{
+	if (--openNamesNext < openNames) {
+		openNamesNext++;
+		return NULL;
+	}
+	return *openNamesNext;
+}
+#else
 /* Puts a name on the stack openNames. */
 void pushName(char *name)
 {
@@ -507,6 +791,7 @@ int popName(void)
 		return openNames[--stackDepth];
 	return 0;
 }
+#endif
 
 /* KeySpecifier: Key */
 char *actPlain(void)
@@ -555,10 +840,35 @@ char altCodes[26] = {
 
 /* the keys with a name: their codes alone, with Ctrl and with Alt (0 if there is none), and
  * whether those are extended codes. TEMC has 9 for tab as an extended code. */
+#ifdef TC101
+#define NKEYNAMES	16	/* without an Alt column */
+struct {
+	char *name;
+	char plain, ctrl, extended;
+} keyNames[NKEYNAMES] = {
+	{ "home", 0x47, 0x77, 1 },
+	{ "end", 0x4F, 0x75, 1 },
+	{ "pgup", 0x49, 0x84, 1 },
+	{ "pgdn", 0x51, 0x76, 1 },
+	{ "lfar", 0x4B, 0x73, 1 },
+	{ "rgar", 0x4D, 0x74, 1 },
+	{ "upar", 0x48, 0x00, 1 },
+	{ "dnar", 0x50, 0x00, 1 },
+	{ "ins", 0x52, 0x00, 1 },
+	{ "del", 0x53, 0x00, 1 },
+	{ "enter", 0x0D, 0x00, 0 },
+	{ "return", 0x0D, 0x00, 0 },
+	{ "bksp", 0x08, 0x7F, 0 },
+	{ "tab", 0x09, 0x00, 0 },
+	{ "bktab", 0x0F, 0x00, 1 },
+	{ "esc", 0x1B, 0x00, 0 }
+};
+#else
+#define NKEYNAMES	21
 struct {
 	char *name;
 	char plain, ctrl, alt, extended;
-} keyNames[21] = {
+} keyNames[NKEYNAMES] = {
 	{ "home", 0x47, 0x77, 0x00, 1 },
 	{ "end", 0x4F, 0x75, 0x00, 1 },
 	{ "pgup", 0x49, 0x84, 0x00, 1 },
@@ -581,6 +891,7 @@ struct {
 	{ "space", 0x20, 0x00, 0x00, 0 },
 	{ "prtsc", 0x00, 0x72, 0x00, 1 }
 };
+#endif
 
 /* Returns the code of the key that was read last, with keyPrefix, and whether it is an extended one;
  * 0 if there is no such key. With Shift there are only the function keys: a character is taken as it
@@ -588,8 +899,13 @@ struct {
  * A key's name stays cut off with a zero byte; the scanner is past that place already. */
 int keyCode(int *extended)
 {
+#ifdef TC101
+	char *end;
+	char c;
+#else
 	char c;
 	char *end;
+#endif
 	unsigned n;
 	int i;
 
@@ -613,26 +929,35 @@ int keyCode(int *extended)
 				return KEY_ALT_0;
 			}
 			if (keyPrefix == CTRL) {
+#ifndef TC101
 				if (c == '2') {
 					*extended = 1;
 					return KEY_CTRL_2;
 				}
 				if (c == '6')
 					return '^' - '@';
+#endif
 				return 0;
 			}
+#ifdef TC101
+			goto character;		/* match: a return makes an extra jump */
+#else
 			return c;
+#endif
 		}
 		if (keyPrefix == CTRL) {
+#ifndef TC101
 			if (strchr("[\\]^", c))
 				return (c & ~0x20) - '@';
 			if (c == '@') {
 				*extended = 1;
 				return KEY_CTRL_2;
 			}
+#endif
 			return 0;
 		}
 		if (keyPrefix == ALT) {
+#ifndef TC101
 			if (c == '=') {
 				*extended = 1;
 				return KEY_ALT_EQUALS;
@@ -641,23 +966,33 @@ int keyCode(int *extended)
 				*extended = 1;
 				return KEY_ALT_MINUS;
 			}
+#endif
 			return 0;
 		}
+character:
 		return c;
 	}
 	/* F1 to F10 */
 	if ((c == 'f' || c == 'F') && (n = strtoul(acceptedStart + 1, &end, 10)) != 0
 			&& end == acceptedUpTo && n <= 10) {
 		*extended = 1;
+#ifdef TC100
+		/* bug: the two are exchanged. Ctrl-F1 gives the code of Alt-F1. */
+		if (keyPrefix == CTRL)
+			return n + (KEY_ALT_F1 - 1);
+		if (keyPrefix == ALT)
+			return n + (KEY_CTRL_F1 - 1);
+#else
 		if (keyPrefix == CTRL)
 			return n + (KEY_CTRL_F1 - 1);
 		if (keyPrefix == ALT)
 			return n + (KEY_ALT_F1 - 1);
+#endif
 		if (keyPrefix == SHIFT)
 			return n + (KEY_SHIFT_F1 - 1);
 		return n + (KEY_F1 - 1);
 	}
-	for (i = 0; i < 21; i++) {
+	for (i = 0; i < NKEYNAMES; i++) {
 		*acceptedUpTo = 0;
 		if (stricmp(acceptedStart, keyNames[i].name) == 0) {
 			if (keyNames[i].extended)
@@ -666,9 +1001,11 @@ int keyCode(int *extended)
 				return keyNames[i].ctrl;
 			if (keyPrefix == PLAIN)
 				return keyNames[i].plain;
+#ifndef TC101
 			if (keyPrefix == ALT)
 				return keyNames[i].alt;
 			return 0;
+#endif
 		}
 	}
 	return 0;
@@ -712,11 +1049,26 @@ found:
 void checkHotKey(int key, int extended)
 {
 	int i;
+#ifdef TC101
+	int mask;		/* 1.01 seems to have looked for characters, too */
 
 	if (extended) {
 		key <<= 8;
+		mask = 0xFF00;
+	} else
+		mask = 0xFF;
+#endif
+
+	if (extended) {
+#ifndef TC101
+		key <<= 8;
+#endif
 		for (i = 0; hotKeys[i].key != 0; i++)
+#ifdef TC101
+			if ((hotKeys[i].key & mask) == key) {
+#else
 			if (hotKeys[i].key == key) {
+#endif
 				warning(msgHotKey);
 				break;
 			}
@@ -790,12 +1142,14 @@ char *actNextCtrl(void)
 	return actNextKey();
 }
 
+#ifndef TC101
 /* KeySequence: KeySequence + @ KeySpecifier */
 char *actNextAt(void)
 {
 	nextKind = NEXT_AT;
 	return actNextKey();
 }
+#endif
 
 /* ScriptItem: KeyAssignment. Gives the key the macro in commands.
  * bug: after msgAfterReturn, commands is not emptied, here and in actMacro(). Each key after that adds
@@ -803,15 +1157,15 @@ char *actNextAt(void)
 char *actAssign(void)
 {
 	checkFirst = 1;
-	if (cmdLength != 0) {
-		grow(&commands, &commandSpace, cmdLength + 2);
-		commands[cmdLength++] = OP_END;
-		commands[cmdLength] = 0;
+	if (HAVE_COMMANDS) {
+		NEED(commands, commandSpace, cmdLength + 2)
+		ADD_COMMAND = OP_END;
+		NEXT_COMMAND = 0;
 		curKey->macro = newSymbol();
 		curKey->macro->type = MACRO;
 		if ((curKey->macro->code = storeMacro(cmdLength, commands)) == 0)
 			return msgAfterReturn;
-		cmdLength = 0;
+		CLEAR_COMMANDS;
 	} else
 		return makeMessage("Nothing defined", NULL);
 	return NULL;
@@ -835,7 +1189,7 @@ char *actNumber(void)
 	int n;
 
 	n = atoi(acceptedStart);
-	grow(&argBlock, &paramSpace, argumentBytes + 2);
+	NEED(argBlock, paramSpace, argumentBytes + 2)
 	argBlock[argumentBytes++] = n & 0xFF;
 	argBlock[argumentBytes++] = n >> 8;
 	return NULL;
@@ -845,9 +1199,14 @@ char *actNumber(void)
  * carriage return, as \r is. */
 char *actString(void)
 {
+#ifdef TC101
+	char c;
+	char *p;
+#else
 	char *p;
 	int c;
 	int tooBig = 0;
+#endif
 
 	p = acceptedStart;
 	for (p = acceptedStart + 1; p < acceptedUpTo - 1; p++) {
@@ -889,20 +1248,24 @@ char *actString(void)
 				c = *p;
 				break;
 			}
-			grow(&argBlock, &paramSpace, argumentBytes + 2);
+			NEED(argBlock, paramSpace, argumentBytes + 2)
+#ifndef TC101
 			if (c > 0xFF) {
 				tooBig = 1;
 				c = c & 0xFF;
 			}
+#endif
 			argBlock[argumentBytes++] = c;
 		} else {
-			grow(&argBlock, &paramSpace, argumentBytes + 2);
+			NEED(argBlock, paramSpace, argumentBytes + 2)
 			argBlock[argumentBytes++] = *p;
 		}
 	}
 	argBlock[argumentBytes++] = 0;
+#ifndef TC101	/* it uses the low byte, without a message */
 	if (tooBig)
 		return makeMessage("Numeric constant in string literal out of range", NULL);
+#endif
 	return NULL;
 }
 
@@ -914,12 +1277,12 @@ char *actCommandArgs(void)
 	SYMBOL *s;
 	int i;
 
-	s = findSymbol(nameTable + popName());
+	s = findSymbol(NAME(popName()));
 	if (s->type == EDITOR) {
-		grow(&commands, &commandSpace, cmdLength + argumentBytes + 1);
-		commands[cmdLength++] = s->code;
+		NEED(commands, commandSpace, cmdLength + argumentBytes + 1)
+		ADD_COMMAND = s->code;
 		for (i = 0; i < argumentBytes; i++)
-			commands[cmdLength++] = argBlock[i];
+			ADD_COMMAND = argBlock[i];
 		argumentBytes = 0;
 	} else
 		return makeMessage(msgParams, NULL);
@@ -930,27 +1293,50 @@ char *actCommandArgs(void)
  * bug: grow() comes after the byte is stored, so the first byte can be past the end. */
 char *actCommand(void)
 {
+#ifdef TC101
+	char *code;
+	SYMBOL *s;
+	char *name;
+#else
 	SYMBOL *s;
 	char *name;
 	unsigned from;
+#endif
+#ifndef TC100
 	int n;
+#endif
 
-	s = findSymbol(name = nameTable + popName());
+	s = findSymbol(name = NAME(popName()));
 	if (s->type == EDITOR) {
-		grow(&commands, &commandSpace, cmdLength + 1);
-		commands[cmdLength++] = s->code;
+		NEED(commands, commandSpace, cmdLength + 1)
+		ADD_COMMAND = s->code;
 	} else if (s->type == MACRO) {
+#ifdef TC101
+		code = codePool + s->code;
+#ifdef TC100
+		/* bug: a parameter with the value of OP_END ends the macro. Exit loses the second byte
+		 * of its command, as the first one is 1. */
+		while ((*commandPtr++ = *code++) != OP_END) {
+#else
+		for (n = macroLength(code); n; n--) {
+			*commandPtr++ = *code++;
+#endif
+			NEED(commands, commandSpace, cmdLength + argumentBytes + 1)
+		}
+		commandPtr--;
+#else
 		from = s->code;
 		for (n = macroLength(codePool + from); n; n--) {
 			commands[cmdLength] = codePool[from];
 			from++;
 			cmdLength++;
-			grow(&commands, &commandSpace, cmdLength + argumentBytes + 1);
+			NEED(commands, commandSpace, cmdLength + argumentBytes + 1)
 		}
 		cmdLength--;
+#endif
 	} else if (s->type == UNDEFINED) {
-		grow(&commands, &commandSpace, cmdLength + argumentBytes + 1);
-		commands[cmdLength++] = OP_END;
+		NEED(commands, commandSpace, cmdLength + argumentBytes + 1)
+		ADD_COMMAND = OP_END;
 		return makeMessage(msgUndefined, name);
 	} else
 		return "Unsupported command usage";
@@ -963,17 +1349,17 @@ char *actMacro(void)
 	SYMBOL *s;
 	char *name;
 
-	s = findSymbol(name = nameTable + popName());
+	s = findSymbol(name = NAME(popName()));
 	if (s->type != UNDEFINED) {
-		cmdLength = 0;
+		CLEAR_COMMANDS;
 		return makeMessage(msgMacroRedefined, name);
 	}
-	grow(&commands, &commandSpace, cmdLength + argumentBytes + 1);
-	commands[cmdLength++] = OP_END;
+	NEED(commands, commandSpace, cmdLength + argumentBytes + 1)
+	ADD_COMMAND = OP_END;
 	s->type = MACRO;
 	if ((s->code = storeMacro(cmdLength, commands)) == 0)
 		return msgAfterReturn;
-	cmdLength = 0;
+	CLEAR_COMMANDS;
 	return NULL;
 }
 
@@ -984,6 +1370,9 @@ void loadTable(int offset, char *file)
 	DIRENTRY dir;
 	KEYENTRY *p;
 	int table;
+#ifdef TC101
+	int n;
+#endif
 
 	memcpy(&dir, file + offset, sizeof dir);
 	while (dir.count > 0) {
@@ -998,9 +1387,28 @@ void loadTable(int offset, char *file)
 			findKey(p->key);
 			curKey->keep = 1;
 			curKey->modifier = p->modifier;
+#ifdef TC101
+			/* bug: a char is never -1 here, as -K makes it unsigned. InsertText is taken
+			 * for a command with 255 bytes, and what follows the macro in the file is taken
+			 * with it, up to the next OP_END there. If there are two OP_RETURN in that,
+			 * storeMacro() returns 0, and the key gets the first macro of all, Exit. */
+			for (n = p->macro; file[n] != OP_END; n++) {
+				if (operandBytes[file[n]] == -1) {
+					while (file[n])
+						n++;
+				} else
+					n += operandBytes[file[n]];
+			}
+#endif
 			curKey->macro = newSymbol();
 			curKey->macro->type = MACRO;
+#ifdef TC101
+			/* match: with ints, the two are loaded in the other order */
+			curKey->macro->code = storeMacro((char near *)n - (char near *)p->macro + 1,
+							file + p->macro);
+#else
 			curKey->macro->code = storeMacro(macroLength(file + p->macro), file + p->macro);
+#endif
 		}
 		dir.count--;
 		dir.offset += sizeof(KEYENTRY);
@@ -1024,28 +1432,43 @@ void loadConfig(char *file)
 	inTable = 1;
 	loadTable(sizeof(HEADER) + sizeof(DIRENTRY), file);
 	inTable = 0;
+#ifndef TC101
 	memcpy(header.keys, file + 4 + sizeof header.word, sizeof header.keys);
+#endif
 }
 
 /* Script: ScriptName ScriptItems. Makes the command table, and puts it into the configuration file if
  * there were no errors.
- * bug: outBuffer has 8192 bytes, and no check. A string of 9500 characters hangs the program. */
+ * bug: outBuffer has 8192 bytes, and no check. A string of 9500 characters hangs the program. In 1.00
+ * it has 1000 bytes; with more codes than that, the table is wrong, and there is no message. */
 char *actGoal(void)
 {
 	KEY *k;
+#ifdef TC101
+#define out commandPtr
+#else
 	char *out;
+#endif
 	unsigned codeSize;
 	unsigned codeStart;
 	unsigned offset;
 	int count;
+#ifndef TC100
 	int n;
+#endif
 	int t;
 
+#ifdef TC101
+	lastTable++;
+#else
 	lastTable = lastTable + 1;	/* match: ++ makes other code */
+#endif
 	for (k = keysOfTable[0]; k != NULL; k = k->next)
 		header.keys[k->key / 8] |= 0x80 >> (k->key % 8);
 	header.keys[0] |= 0x80;
+#ifndef TC101
 	header.keys[1] |= 0x80;
+#endif
 	header.keys[31] |= 1;
 	out = outBuffer;
 	codeStart = lastTable * sizeof(DIRENTRY) + sizeof(HEADER);
@@ -1056,8 +1479,13 @@ char *actGoal(void)
 
 				from = codePool + k->macro->code;
 				k->macro->code = codeStart + (out - outBuffer);
+#ifdef TC100
+				while ((*out++ = *from++) != OP_END)
+					;
+#else
 				for (n = macroLength(from); n; n--)
 					*out++ = *from++;
+#endif
 			}
 		}
 		tableDir[t].count = count;
@@ -1077,6 +1505,9 @@ char *actGoal(void)
 	{
 		SECHEAD head;
 		char *image;
+#ifdef TC100
+		int n;
+#endif
 		int result;
 
 		n = 0;
@@ -1099,8 +1530,15 @@ char *actGoal(void)
 			}
 		}
 		memcpy(out, pairs, sizeof pairs);
-		if (errorsReported == 0) {
-			if ((result = writeSection(configName, &head, image)) != CFG_OK) {
+#ifdef TC101
+		/* bug: writes the table after errors, too */
+#define HEADER_OF_TABLE	head
+#else
+		if (errorsReported == 0)
+#define HEADER_OF_TABLE	&head
+#endif
+		{
+			if ((result = writeSection(configName, HEADER_OF_TABLE, image)) != CFG_OK) {
 				switch (result) {
 				case CFG_READ:
 					return makeMessage("Invalid config file %s\n", configName);

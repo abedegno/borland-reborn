@@ -48,14 +48,41 @@
  * and in its place, and also leaving the wrong one out, and takes the repair with which the
  * parser gets furthest. */
 /* opts: -mc -N -d -K -O -Z -G -y */
+/* opts101: -mc -d -K -O -Z -G */
 #include <stdio.h>
 #include <stdlib.h>
+#ifndef TC101	/* match: without it, memcpy() gets its count as a long, as it is written here */
 #include <string.h>
+#endif
 #include "TEMC.H"
 
+#ifdef TC101
+#define NTERMINALS 42
+#else
 #define NTERMINALS 43
-#define NHASH 172
+#endif
+#define NHASH (4 * NTERMINALS)
 #define STACKSIZE 200
+
+#ifdef TC101
+/* match: names for the order of 1.01's data; see TEMC.H */
+#define stackTop	stackHere
+#define savedLineNumber	firstLineNo
+#define hashSlot	symbolSlot
+#define state	presentState
+#define thisToken	terminalCode
+#define possible	legalTokens
+#define savedAcceptEnd	keptAcceptEnd
+#define errorState	errorStateNo
+#define savedAccStart	prevGoodFrom
+#define maxStackTop	upperMaximum
+#define earlierStates	statesBelow
+#define savedUnusedInt	previousSwitch
+#define reportingOn	parsingForReal
+#define savedLineStart	backupLineText
+#define indexByHash	terminalIndex
+#define terminalScores	insertProgress
+#endif
 
 /* a reduction whose action is still to be done, and what it wrote over on the stack */
 typedef struct {
@@ -69,7 +96,11 @@ int lookupPrefix(int dflt);
 /* The terminals. The words among them are also what lookupTerminal() finds. */
 char *terminalNames[NTERMINALS] = {
 	"<error>", "<identifier>", "<operator>", "<punctuator>", "<number>", "<string>",
-	"<eof>", "SCRIPT", ";", ":", "+", "^", "@", "END", "`", "~", "!", "#", "$", "%",
+	"<eof>", "SCRIPT", ";", ":", "+", "^",
+#ifndef TC101
+	"@",
+#endif
+	"END", "`", "~", "!", "#", "$", "%",
 	"&", "*", "(", ")", "}", "{", "[", "]", "|", "\\", "'", "<", ">", ",", ".", "?",
 	"/", "CTRL", "-", "ALT", "SHIFT", "BEGIN", "MACRO"
 };
@@ -92,6 +123,9 @@ char *nonterminalNames[] = {
 /* The states. From state s, a shift goes to one of shiftTo[shiftStart[s]] up to
  * shiftTo[shiftStart[s + 1] - 1]: the one whose stateSymbol is the token. After a reduction,
  * gotoStart and gotoTo are used in the same way with the nonterminal. */
+#ifdef TC101
+#include "GRAM101.H"
+#else
 int shiftStart[] = {
 	0, 1, 2, 3, 3, 4, 4, 38, 38, 39, 39, 39, 39, 40, 41, 42, 42, 42, 42, 42, 42, 42,
 	42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42,
@@ -171,6 +205,7 @@ int ruleAction[] = {
 	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 	-1, -1, -1, -1, 7, 8, 9, -1, -1, -1, -1, 10, 11, 12, -1, -1, 13, 14, 15, -1, -1
 };
+#endif
 
 /* the line of the last message */
 int errorLine = -1;
@@ -199,6 +234,9 @@ unsigned hashSlot;
 int *savedTop;
 int ruleNumber;
 int *maxStackTop;
+#ifdef TC101
+int unusedCount;			/* not used */
+#endif
 
 void initParser(void);
 void readToken(void);
@@ -571,8 +609,14 @@ void error(char *msg, char *start, char *end)
  * place overruns it, and the program hangs. */
 void report(char *kind, char *msg, char *start, char *end)
 {
+#ifdef TC101
+	int unused = 0;
+	char text[160];
+	char c;
+#else
 	char c;
 	char text[160];
+#endif
 
 	errorLine = lineNo;
 	if (end != NULL) {
@@ -601,9 +645,15 @@ int lookupTerminal(int dflt)
 	c = *tokenEndPos;
 	*tokenEndPos = 0;
 	p = tokenPos;
+#ifdef TC101
+	hashSlot = *p++ | 0x20;
+	while (p < tokenEndPos)
+		hashSlot += *p++ | 0x20;
+#else
 	hashSlot = *p | 0x20;
 	while (++p < tokenEndPos)
 		hashSlot += *p | 0x20;
+#endif
 	for (hashSlot %= NHASH; (i = indexByHash[hashSlot]) != -1; hashSlot = (hashSlot + 1) % NHASH) {
 		if (stricmp(tokenPos, terminalNames[i]) == 0) {
 			*tokenEndPos = c;
@@ -625,8 +675,7 @@ int lookupPrefix(int dflt)
 shorter:
 	if ((i = lookupTerminal(-1)) != -1)
 		return i;
-	tokenEndPos--;
-	if (tokenEndPos > tokenPos)
+	if (--tokenEndPos > tokenPos)
 		goto shorter;
 	tokenEndPos = end;
 	return dflt;

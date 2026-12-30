@@ -1,8 +1,17 @@
 /* SCANNER.C: splits the script into tokens. It knows more than a script needs, such as numbers
  * with a fraction and an exponent. */
 /* opts: -mc -N -d -K -O -Z -G -y */
+/* opts101: -mc -d -K -O -Z -G */
 #include <string.h>
+#include <dos.h>
 #include "TEMC.H"
+
+/* In 1.01, scan() keeps the segment of the text in ES, and stores only the offset of its p. */
+#ifdef TC101
+#define ENDTOKEN(p)	*(char _es **)&tokenEndPos = p
+#else
+#define ENDTOKEN(p)	tokenEndPos = p
+#endif
 
 /* the classes of characters; scan() compares them, so their order matters */
 #define C_LETTER	0
@@ -17,7 +26,11 @@
 
 char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_";
 char digits[] = "0123456789";
+#ifdef TC101
+char operators[] = "+-*/%|!^&<=>:.";
+#else
 char operators[] = "+-*/%|!^&<=>:.@\\";
+#endif
 char punctuators[] = "([{}]);,?";
 char blanks[] = " \t";
 char quotes[] = "'\"";
@@ -68,17 +81,26 @@ void initScanner(void)
  * numbers in messages are n too low. */
 int scan(void)
 {
+#ifdef TC101
+	register char _es *p;
+#else
 	char *p;
+#endif
 	int c;
 
+#ifdef TC101
+	p = (char _es *)tokenEndPos;
+	_ES = FP_SEG(tokenEndPos);
+#else
 	p = tokenEndPos;
+#endif
 	for (;;) {
 		switch (charClass[*p]) {
 		case C_LETTER:
 			tokenPos = p;
 			while (charClass[*++p] <= C_DIGIT)
 				;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_NAME;
 		case C_DIGIT:
 			tokenPos = p;
@@ -99,13 +121,13 @@ fraction:
 				if (p[1] == '-' || p[1] == '+')
 					p++;
 				if (charClass[p[1]] != C_DIGIT) {
-					tokenEndPos = p;
+					ENDTOKEN(p);
 					return T_BADNUMBER;
 				}
 				while (charClass[*++p] == C_DIGIT)
 					;
 			}
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_NUMBER;
 hex:
 			do {
@@ -113,10 +135,10 @@ hex:
 					;
 			} while ((c = *p | 0x20) >= 'a' && c <= 'f');
 			if (c > 'f' && c <= 'z') {
-				tokenEndPos = p;
+				ENDTOKEN(p);
 				return T_BADNUMBER;
 			}
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_NUMBER;
 		case C_OPERATOR:
 			tokenPos = p;
@@ -126,7 +148,7 @@ hex:
 				goto fraction;
 			while (charClass[*++p] == C_OPERATOR)
 				;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_OPERATOR;
 comment:
 			/* bug: when the text ends right after a '*', the step past that '*' is also a step
@@ -135,9 +157,8 @@ comment:
 			do {
 				p++;
 				while (*p != '*') {
-					p++;
-					if (*p == CTRL_Z) {
-						tokenEndPos = p;
+					if (*++p == CTRL_Z) {
+						ENDTOKEN(p);
 						return T_OPENCOMMENT;
 					}
 				}
@@ -147,7 +168,7 @@ comment:
 		case C_PUNCTUATOR:
 			tokenPos = p;
 			p++;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_PUNCTUATOR;
 		case C_BLANK:
 			while (charClass[*++p] == C_BLANK)
@@ -157,7 +178,7 @@ comment:
 			tokenPos = p;
 			while (charClass[*++p] == C_OTHER)
 				;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_UNKNOWN;
 		case C_QUOTE:
 			tokenPos = p;
@@ -167,12 +188,12 @@ comment:
 				while (charClass[*++p] < C_QUOTE)
 					;
 				if (charClass[*p] > C_QUOTE) {
-					tokenEndPos = p;
+					ENDTOKEN(p);
 					return T_OPENSTRING;
 				}
 			} while (*p != *tokenPos || p[-1] == '\\');
 			p++;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_STRING;
 		case C_NEWLINE:
 			lineNo++;
@@ -181,7 +202,7 @@ comment:
 			break;
 		case C_EOF:
 			tokenPos = p;
-			tokenEndPos = p;
+			ENDTOKEN(p);
 			return T_EOF;
 		}
 	}

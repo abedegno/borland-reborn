@@ -1,5 +1,6 @@
 /* CONFIG.C: reads and writes sections of the configuration file. CONFIG.H has the format. */
 /* opts: -mc -N -d -K -O -Z -G -y */
+/* opts101: -mc -d -K -O -Z -G */
 #include <stdio.h>
 #include <string.h>
 #include <dir.h>
@@ -90,11 +91,11 @@ int skipSection(int file)
 }
 
 /* Writes a section: its header, and head->size bytes of data. */
-int putSection(int file, SECHEAD *head, char *data)
+int putSection(int file, HEAD_ARG, char *data)
 {
-	if (write(file, head, sizeof *head) != sizeof *head)
+	if (write(file, &HEAD, sizeof(SECHEAD)) != sizeof(SECHEAD))
 		return CFG_WRITE;
-	if (write(file, data, head->size) != head->size)
+	if (write(file, data, HEAD.size) != HEAD.size)
 		return CFG_WRITE;
 	return CFG_OK;
 }
@@ -109,11 +110,11 @@ char *tempName(char *name)
 	return workFile;
 }
 
-/* Is it a configuration file of version 0Bxxh? Leaves file at the first section. */
+/* Is it a configuration file of the right version? Leaves file at the first section. */
 int checkHeader(int file)
 {
-	int version;
 	char text[82];
+	int version;
 
 	if (read(file, text, sizeof signature) == sizeof signature) {
 		if (memcmp(text, signature, sizeof signature) != 0)
@@ -136,8 +137,14 @@ int copyHeader(int from, int to)
 {
 	int version;
 
+#ifdef TC101
+	/* bug: a return is missing. It does no harm, as readSection() has refused such a file. */
+	if (checkHeader(from) != CFG_OK)
+		CFG_FORMAT;
+#else
 	if (checkHeader(from) != CFG_OK)
 		return CFG_FORMAT;
+#endif
 	if (write(to, signature, sizeof signature) != sizeof signature)
 		return CFG_WRITE;
 	if (write(to, mark, sizeof mark) != sizeof mark)
@@ -163,7 +170,7 @@ void abandon(int from, int to, char *name)
  * included, and each run adds another.
  * bug: errors before the section are not looked at. After a CFG_READ or CFG_WRITE from the first
  * copyUntil(), the section is written all the same. */
-int writeSection(char *name, SECHEAD *head, char *data)
+int writeSection(char *name, HEAD_ARG, char *data)
 {
 	int from;
 	int mode;
@@ -182,21 +189,21 @@ int writeSection(char *name, SECHEAD *head, char *data)
 		abandon(from, to, name);
 		return status;
 	}
-	if ((status = copyUntil(from, to, head->id)) == CFG_OK) {
+	if ((status = copyUntil(from, to, HEAD.id)) == CFG_OK) {
 		if ((status = skipSection(from)) != CFG_OK) {
 			abandon(from, to, name);
 			return status;
 		}
 	}
-	if ((status = putSection(to, head, data)) != CFG_OK) {
+	if ((status = putSection(to, section, data)) != CFG_OK) {
 		abandon(from, to, name);
 		return status;
 	}
 	if ((status = copyUntil(from, to, SEC_END)) != CFG_OK && status != CFG_NONE) {
 		if (status == CFG_READ) {	/* no SEC_END in the old file */
-			head->size = 0;
-			head->id = SEC_END;
-			putSection(to, head, NULL);
+			HEAD.size = 0;
+			HEAD.id = SEC_END;
+			putSection(to, section, NULL);
 		} else {
 			abandon(from, to, name);
 			return status;
@@ -214,13 +221,19 @@ int writeSection(char *name, SECHEAD *head, char *data)
  * bug: read() is not checked. At the end of a file without a SEC_END, head keeps what it had.
  * bug: a section that is larger than the rest of the file leaves the file open.
  * bug: does not put _fmode back. */
-char *readSection(char *name, int id, int *status)
+char *readSection(char *name, ID_ARG, int *status)
 {
+#ifdef TC101
+	int mode;		/* never used again */
+#endif
 	SECHEAD head;
 	char *data;
 	long length;
 	int file;
 
+#ifdef TC101
+	mode = _fmode;
+#endif
 	_fmode = O_BINARY;
 	if ((file = open(name, O_RDONLY)) == -1) {
 		*status = CFG_OPEN;
@@ -239,7 +252,7 @@ char *readSection(char *name, int id, int *status)
 			*status = CFG_FORMAT;
 			return NULL;
 		}
-		if (head.id == id) {
+		if (head.id == WANTED) {
 			data = allocate(head.size);
 			read(file, data, head.size);
 			close(file);
@@ -253,6 +266,7 @@ char *readSection(char *name, int id, int *status)
 	return NULL;
 }
 
+#ifndef TC101
 /* Makes a new file that has only the header: not even a SEC_END. */
 void createConfig(char *name)
 {
@@ -273,3 +287,4 @@ void createConfig(char *name)
 	write(file, &version, sizeof version);
 	close(file);
 }
+#endif

@@ -5,7 +5,8 @@
  *
  *	0	"Turbo C Configuration File \x1a", with its zero byte (29 bytes)
  *	29	the mark 01 0D 12 17 01 1A 00 (7 bytes)
- *	36	the version (an int; 0B00h here, and any 0Bxxh is accepted)
+ *	36	the version (an int; 0B00h here, and any 0Bxxh is accepted;
+ *		0A00h and 0Axxh in Turbo C++ 1.01)
  *	38	sections, one after the other
  *
  * and each section is a header (SECHEAD) and then size bytes of data. The section SEC_END,
@@ -60,10 +61,17 @@ typedef struct {
 #define OP_TABLE	2	/* + table: read another key, and look it up in that table */
 #define OP_RETURN	3	/* + int: leave the editor with this code, a command of the
 				 * environment; OP_END must follow */
-#define OP_MOVEMARK	0x36	/* + number */
-#define OP_SETMARK	0x37	/* + number */
-#define OP_INSERT	0x38	/* + text, closed by a zero byte */
-#define OP_LITERAL	0x39	/* + number */
+#ifdef TC101
+#define OP_MOVEMARK	0x37	/* + number */
+#define OP_SETMARK	0x38	/* + number */
+#define OP_INSERT	0x39	/* + text, closed by a zero byte */
+#define OP_LITERAL	0x3A	/* + number */
+#else
+#define OP_MOVEMARK	0x36
+#define OP_SETMARK	0x37
+#define OP_INSERT	0x38
+#define OP_LITERAL	0x39
+#endif
 
 /* the commands of the environment that OP_RETURN can give; the names are those a script uses */
 #define CMD_EXIT		1
@@ -74,7 +82,11 @@ typedef struct {
 #define CMD_REPLACE		6
 #define CMD_WORD_HELP		9
 #define CMD_PRINT_BLOCK		11
+#ifdef TC101
+#define CMD_SAVE_FILE		(-113)
+#else
 #define CMD_SAVE_FILE		18
+#endif
 #define CMD_QUIT		(-126)
 #define CMD_NEXT_WINDOW		(-125)
 #define CMD_HELP		(-124)
@@ -134,7 +146,11 @@ typedef struct {
 #define SEC_KEYS	9
 #define SEC_END		(-1)
 
+#ifdef TC101
+#define CONFIG_VERSION	0xA00
+#else
 #define CONFIG_VERSION	0xB00
+#endif
 
 /* what the functions of CONFIG.C return, or put in *status */
 #define CFG_OK		0
@@ -155,6 +171,19 @@ extern HOTKEY *hotKeys;
 extern char *configName;
 extern char createNew;
 
-char *readSection(char *name, int id, int *status);
-int writeSection(char *name, SECHEAD *head, char *data);
+/* how a section's header is passed: in 1.01 itself, in 2.0 its address, and for reading only the id */
+#ifdef TC101
+#define HEAD_ARG	SECHEAD section
+#define HEAD		section
+#define ID_ARG		SECHEAD section
+#define WANTED		section.id
+#else
+#define HEAD_ARG	SECHEAD *section
+#define HEAD		(*section)
+#define ID_ARG		int id
+#define WANTED		id
+#endif
+
+char *readSection(char *name, ID_ARG, int *status);
+int writeSection(char *name, HEAD_ARG, char *data);
 void createConfig(char *name);
