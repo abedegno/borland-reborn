@@ -3,7 +3,8 @@
 INSTALL puts Borland C++ 2.0 on a hard disk. In its data it calls itself "INSTALL Interpreter", with the version
 numbers 4, 1 and 1. The program knows nothing about the product, and does what a script says. The script is data that is linked in. It
 has the texts, the menus, the settings, the disks and what to do with each file on them. The program shipped as a
-64,332-byte `.EXE`, written in C and assembler. The files in [src/](src/) rebuild it byte for byte.
+64,332-byte `.EXE`, written in C and assembler. The files in [src/](src/) rebuild it byte for byte. They also rebuild
+[the one of Turbo C++ 1.01](#the-version-of-turbo-c-101).
 
 ## Status
 
@@ -51,6 +52,8 @@ In the order in which they are linked:
 - **Assembler: TASM 2.51**, and **linker: TLINK 4.0**, both from Borland C++ 2.0. No other versions were tried.
 - **Order of the modules.** The code gives the order of the modules. CATCHOUT has a code segment of its own at the end. The
   order of the relocation table shows that it was linked between BREAK and VIDEO; its place there is a guess.
+  Turbo C++ 1.01's version shows that the segment need not start at a multiple of 16 (it starts at 9AC2h there).
+  Word alignment is TASM's usual one; byte alignment would give the same files.
 - **Names.** The program has no symbols, so all names are descriptive. The names of the uninitialised variables
   also give the original's order in memory, as the compiler places those by a sum over the name.
 - **`setdta` and `execv`** are in the program, but nothing calls them. BCC leaves out a call that can never be
@@ -81,3 +84,32 @@ Each has a `bug:` comment at its place in the source. "Run" means seen by runnin
 | A disk's label is not looked up: an instruction changes the number of the DOS function first. This script does not use labels. | `haslabel` in SEARCH.C | read |
 | The search for the mark never ends when the program to be marked does not have it. Nothing calls this. | `findmark` in BRAND.C | read |
 | Output by DOS's function 6 is taken for a text at DS:DX, but it is one character in DL. This script does not catch output. | CATCHOUT.ASM | read |
+
+## The version of Turbo C++ 1.01
+
+`make tc101` (or `../../.venv/bin/python tools/build.py tc101`) builds the INSTALL.EXE of Turbo C++ 1.01 (54,716 bytes,
+SHA-256 `f6edfb4846409ebe55a248b96e88594af2b5a63940d1b27abd9b9352e53114f8`), **byte-identical**. It has the same
+sources, with the differences under `TC101`, and a script of its own, [src/tc101/SCRIPT.C](src/tc101/SCRIPT.C).
+
+It was built with the same tools as 2.0's: Borland C++ 2.0's BCC with the same switches, the same mixed library and
+start-up module, TASM 2.51 and TLINK 4.0, and the files are in the same order. So the installer of Turbo C++ 1.01 was
+not made with Turbo C++ 1.01, whose compiler gives other code for most of the functions.
+
+What is different:
+
+- The script installs Turbo C++ 1.01: one menu with the directories, and a second one with the memory models. It asks
+  whether to install the Tour and whether to unpack the examples. It needs 7,500 KB instead of 15,000 KB. The disks are
+  four of 720 KB, two of 1.44 MB, eight of 360 KB or three of 1.2 MB, and a hard disk counts as the last set.
+- The directories are written into `TC.EXE`. The code for the overlay file `BCX.OVY` is not there yet.
+- A message has the spelling mistake "Problem dectected in $", and the usage text has the year 1990.
+- The script has two settings that no menu shows: one memory model to pick, and the floating point (emulation, 8087 or
+  none). Nothing uses them.
+
+The bugs in the table above are in code that both versions share. Only 2.0's program was run.
+
+Turbo C++ 1.00's INSTALL.EXE (53,150 bytes) is not built here. It is an older state of the same program, made with
+Turbo C 2.01's compiler, library and start-up module. The files are in the same order, the assembler files that were
+compared (DOSCALLS and the window manager) are nearly the same, and so are about seventy of the C functions. About 25
+differ, most of them only in their variables. Some do something else: 1.00 knows only two sets of disks, four of
+720 KB and eight of 360 KB, the check of the settings before the installation works in another way, and the rules have
+no command that changes a setting (`CMD_ASSIGN`). It needs a script of its own, too.

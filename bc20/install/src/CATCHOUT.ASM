@@ -3,7 +3,8 @@
 ; to a function. It stays away from the output to files: only handles 1 and 2 of function 40h, and the functions
 ; 2 and 6 that write a character. The variables are in the code segment, where the interrupt can find them
 
-CATCHOUT_TEXT	segment	para public 'CODE'
+; the segment begins behind the rest of the code; Turbo C++ 1.01's INSTALL.EXE shows that it is not aligned to 16
+CATCHOUT_TEXT	segment	word public 'CODE'
 	assume	cs:CATCHOUT_TEXT
 	public	_catchoutput, _releaseoutput
 

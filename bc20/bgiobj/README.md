@@ -39,6 +39,11 @@ Read in the code, not run:
   one is not used again.
 - The public name is copied into 50 bytes and the paths into 80 without a check.
 
+## The version of Turbo C++ 1.01
+
+`make tc101` builds the BGIOBJ.EXE of Turbo C++ 1.01 and 1.00 (one file, 11,400 bytes), **byte-identical**. Only its first line of
+output is different: it calls itself version 3.0, of 1990. So the later product, Borland C++ 2.0, has the version with the lower number.
+
 ## Uncertain
 
 BGIOBJ.EXE keeps no symbols. All names are descriptive; Turbo C orders uninitialised variables by a key made from their names,

@@ -262,6 +262,16 @@ def message_filters(disks, tc):
     unzip(z, tc / 'EXAMPLES', ['GREP2MSG.C', 'TASM2MSG.C', 'FILTER.H'])
 
 
+def installer_and_bgiobj(disks, tc):
+    """INSTALL.EXE and BGIOBJ.EXE (in BGI.ZIP), to compare with: beside the IDE, as for Borland C++ 2.0"""
+    installer, z = find(disks, 'INSTALL.EXE'), find(disks, 'BGI.ZIP')
+    if not installer or not z:
+        die('INSTALL.EXE or BGI.ZIP not found on the Turbo C++ disks')
+    (tc / 'IDE').mkdir(parents=True, exist_ok=True)
+    shutil.copy(installer, tc / 'IDE' / 'INSTALL.EXE')
+    unzip(z, tc / 'IDE', ['BGIOBJ.EXE'])
+
+
 def setup_tc101(path, work):
     disks = work / 'tc101-disks'
     for img in images(path, work):
@@ -287,6 +297,7 @@ def setup_tc101(path, work):
     joined.write_bytes(b''.join(find(disks, p).read_bytes()[4:] for p in ('TC.CA1', 'TC.CA2')))
     unzip(joined, tc / 'IDE', ['TC.EXE'])
     message_filters(disks, tc)
+    installer_and_bgiobj(disks, tc)
 
 
 def setup_tc100(path, work):
@@ -309,6 +320,7 @@ def setup_tc100(path, work):
             to.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, to / f.name.upper())
     message_filters(disks, DEST / 'TC100')
+    installer_and_bgiobj(disks, DEST / 'TC100')
 
 
 def setup_tasm101(path, work):

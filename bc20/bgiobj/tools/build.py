@@ -1,6 +1,7 @@
 """Build BGIOBJ.EXE from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py [ORIGINAL]
+    python3 tools/build.py [ORIGINAL]    Borland C++ 2.0's
+    python3 tools/build.py tc101         that of Turbo C++ 1.01 and 1.00 (one file), with TC101 defined
 
 1. src/BGIOBJ.C with the switches of its /* opts: */ line: Turbo C 2.01's TCC, small model. It has
    inline assembler, so TCC starts TASM.
@@ -16,13 +17,15 @@ import interim_rtl as rtl
 TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 ORIGINAL_SHA = '6dd2ca0cba512e9d22be1841db5a54d161a5839ef3e6808a8b6857e6e512ebd8'
+SHA101 = '7b5adb4af3ae82ed5b073dca0ce5bb363f148027744fe8ffadb8e1d08fffc146'
 
 
 def main():
-    places = sys.argv[1:] or [os.path.join(TC, 'BC20', 'IDE', 'BGIOBJ.EXE'), os.path.join(R, 'build', 'orig', 'BGIOBJ.EXE')]
+    tc101 = sys.argv[1:] == ['tc101']
+    places = [os.path.join(TC, 'TC101', 'IDE', 'BGIOBJ.EXE')] if tc101 else sys.argv[1:] or [os.path.join(TC, 'BC20', 'IDE', 'BGIOBJ.EXE'), os.path.join(R, 'build', 'orig', 'BGIOBJ.EXE')]
     original = next((p for p in places if os.path.exists(p)), None)
     if not original:
-        sys.exit('no BGIOBJ.EXE to compare with: it is in BGI.ZIP on the Borland C++ 2.0 disks')
+        sys.exit('no BGIOBJ.EXE to compare with: it is in BGI.ZIP on the disks of Borland C++ 2.0 and Turbo C++ 1.01')
     tc201 = os.path.join(TC, 'TC201')
     for need in ('BIN/TCC.EXE', 'BIN/TLINK.EXE', 'LIB/C0S.OBJ', 'LIB/CS.LIB'):
         if not os.path.exists(os.path.join(tc201, need)):
@@ -30,7 +33,7 @@ def main():
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
     src = os.path.join(R, 'src', 'BGIOBJ.C')
-    opts = re.search(r'/\* opts: (.*?) \*/', open(src, encoding='latin1').read()).group(1)
+    opts = re.search(r'/\* opts: (.*?) \*/', open(src, encoding='latin1').read()).group(1) + (' -DTC101' if tc101 else '')
     cmd = ['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), os.path.join(B, 'out'), '-t', '600',
            '-f', os.path.join(tc201, 'BIN', 'TCC.EXE'), '-f', os.path.join(tc201, 'BIN', 'TLINK.EXE'),
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE'), '-f', os.path.join(tc201, 'INCLUDE') + '=INCLUDE',
@@ -43,7 +46,7 @@ def main():
         print(open(log, encoding='latin1').read() if os.path.exists(log) else r.stdout + r.stderr)
         sys.exit('bc20/bgiobj: the build failed')
     sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
-    if sha(original) != ORIGINAL_SHA:
+    if sha(original) != (SHA101 if tc101 else ORIGINAL_SHA):
         print(f'note: {original} is not the expected file (SHA-256 {sha(original)})')
     if open(exe, 'rb').read() == open(original, 'rb').read():
         print(f'BGIOBJ.EXE: byte-identical to the original (SHA-256 {sha(exe)})')

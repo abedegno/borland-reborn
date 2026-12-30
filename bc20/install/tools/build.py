@@ -1,6 +1,7 @@
 """Build INSTALL.EXE from src/ with the original tools, then compare it with Borland's.
 
-    ../../.venv/bin/python tools/build.py
+    ../../.venv/bin/python tools/build.py           INSTALL.EXE of Borland C++ 2.0
+    ../../.venv/bin/python tools/build.py tc101     INSTALL.EXE of Turbo C++ 1.01
 
 1. The library: ../../scripts/interim_rtl.py writes the modules of Borland C++ 2.0's CS.LIB to build/link/M,
    but FFLUSH and SEARCHP from Turbo C++ 1.01's. TLIB puts them together again, in Borland C++ 2.0's order,
@@ -9,7 +10,10 @@
 3. INSTALL's own files: Borland C++ 2.0's BCC and TASM, each with the switches of its opts: line.
 4. TLINK links them in the order of their code in INSTALL.EXE.
 5. SHA-256 of build/link/out/INSTALL.EXE against toolchains/BC20/IDE/INSTALL.EXE. Exit status 0 when they
-   are identical."""
+   are identical.
+
+Turbo C++ 1.01's is built in the same way with the same tools and library, in build/tc101, with TC101 defined and
+the script src/tc101/SCRIPT.C; it is compared with toolchains/TC101/IDE/INSTALL.EXE."""
 import hashlib, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -17,14 +21,22 @@ sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
 import interim_rtl as rtl
 
 TC = rtl.toolchains(R)
-B = os.path.join(R, 'build', 'link')
-ORIGINAL = os.path.join(TC, 'BC20', 'IDE', 'INSTALL.EXE')
-SHA = '10a339e8dae4d98c10f60a4a5197af2dbe97f61ca35d31dac5af91644612b378'
+# the directory below build/, the original's product, its SHA-256 and the compiler's switch
+VERSIONS = {
+    '': ('link', 'BC20', '10a339e8dae4d98c10f60a4a5197af2dbe97f61ca35d31dac5af91644612b378', ''),
+    'tc101': ('tc101', 'TC101', 'f6edfb4846409ebe55a248b96e88594af2b5a63940d1b27abd9b9352e53114f8', '-DTC101 '),
+}
 # SCRIPT and MESSAGES have only data; the others are in the order of their code
 FILES = ['SCRIPT.C', 'MESSAGES.C', 'PATCHCFG.C', 'BRAND.C', 'INTERP.C', 'ASK.C', 'EDIT.C', 'RULES.C', 'DOSCALLS.ASM',
          'MAKEPATH.C', 'SEARCH.C', 'COPY.C', 'INT21.ASM', 'FILEIO.C', 'BREAK.C', 'GUARD.C', 'TEXT.C', 'CATCHOUT.ASM', 'WINCALLS.ASM',
          'VIDEO.ASM', 'WINMAN.ASM']
 TC101_MODULES = ('FFLUSH', 'SEARCHP')
+
+
+def source(version, f):
+    """the file of the sources; a file of the version's own stands in src/VERSION"""
+    own = os.path.join(R, 'src', version, f)
+    return own if version and os.path.exists(own) else os.path.join(R, 'src', f)
 
 
 def tool(*path):
@@ -49,7 +61,14 @@ def library(out):
 
 
 def main():
-    original = tool('IDE', 'INSTALL.EXE')
+    version = sys.argv[1] if len(sys.argv) > 1 else ''
+    if version not in VERSIONS:
+        sys.exit('usage: build.py [tc101]')
+    where, product, sha, define = VERSIONS[version]
+    B = os.path.join(R, 'build', where)
+    original = os.path.join(TC, product, 'IDE', 'INSTALL.EXE')
+    if not os.path.exists(original):
+        sys.exit('no toolchains/%s/IDE/INSTALL.EXE: run scripts/setup-toolchains.py (docs/SETUP.md)' % product)
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
     put = lambda name, text: open(os.path.join(B, name), 'w', newline='\r\n').write(text)
@@ -66,9 +85,9 @@ def main():
         args += ['-f', os.path.join(B, f)]
     commands += ['TLIB CSI.LIB @CSI.RSP', rtl.TASM_C0.format(model='SMALL', obj='C0S')]
     for f in FILES:
-        src = os.path.join(R, 'src', f)
+        src = source(version, f)
         args += ['-f', src]
-        commands.append(f'TASM {opts(src)} {f}' if f.endswith('.ASM') else f'BCC -c {opts(src)} -IINCLUDE;BCINC {f}')
+        commands.append(f'TASM {opts(src)} {f}' if f.endswith('.ASM') else f'BCC -c {opts(src)} {define}-IINCLUDE;BCINC {f}')
     commands.append('TLINK /c /m @LINK.RSP')
     for c in commands:
         args += ['-c', c]
@@ -81,7 +100,7 @@ def main():
         print(re.sub(r'(?m)^\+.*\n', '', text))         # without TLIB's list of modules
         sys.exit('bc20/install: the build failed')
     digest = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
-    if digest(original) != SHA:
+    if digest(original) != sha:
         print(f'note: {original} is not the expected file (SHA-256 {digest(original)})')
     if open(exe, 'rb').read() == open(original, 'rb').read():
         print(f'INSTALL.EXE: byte-identical to the original (SHA-256 {digest(exe)})')

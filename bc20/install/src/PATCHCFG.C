@@ -1,6 +1,7 @@
 /* opts: -ms -O -Z -G */
 /* PATCHCFG.C: writes the directories into the configuration in an installed BC.EXE or BCX.OVY. In both
-   the compiler's settings are in tables that begin with a mark, "Turbo C Configuration File" */
+   the compiler's settings are in tables that begin with a mark, "Turbo C Configuration File". Turbo C++ 1.01 has only
+   TC.EXE, without an overlay file */
 #include <string.h>
 #include <io.h>
 #include "DOSIO.H"
@@ -12,6 +13,7 @@ union filepointer {
 	long	linear;
 };
 
+#ifndef TC101
 /* the header of the .OVY file */
 struct ovyheader {
 	int	signature[2];
@@ -28,6 +30,7 @@ struct ovyblock {
 	unsigned char addrhigh;
 	char	unused[3];
 };
+#endif
 
 /* a table of configuration values */
 struct cfgblock {
@@ -56,6 +59,7 @@ static void makelinear(union filepointer *fp)
 	fp->linear = ((long)fp->p.seg << 4) + fp->p.off;
 }
 
+#ifndef TC101
 /* read the .OVY file's header, seek the start of its blocks, and return that place; *base gets its base */
 static long readovyheader(int handle, long *base, struct ovyheader *hdr)
 {
@@ -81,6 +85,7 @@ static void findovyblock(int handle, long *start, unsigned long pos, struct ovyh
 	} while (next <= pos);
 	*start = previous;
 }
+#endif
 
 /* seeks an .EXE file's data segment; the program's first relocation is its number */
 static long seekdata(int handle)
@@ -113,16 +118,23 @@ int patchcfg(char *file, char *includedir, char *libdir)
 	long valuespos;
 	long libpos;
 	long includepos;
+#ifndef TC101
 	struct ovyblock ovyblock;
+#endif
 	unsigned blockoff;
 	unsigned dataoff;
+#ifndef TC101
 	long blockbase;
 	int overlay;
 	struct ovyheader ovyhdr;
+#endif
 	register char *p;
 	register int handle;
 
 	handle = dosopen(file, OPEN_READWRITE);
+#ifdef TC101
+	pos = seekdata(handle);
+#else
 	if (strstr(file, ".OVY")) {
 		overlay = 1;
 		pos = readovyheader(handle, &blockbase, &ovyhdr);
@@ -130,6 +142,7 @@ int patchcfg(char *file, char *includedir, char *libdir)
 		overlay = 0;
 		pos = seekdata(handle);
 	}
+#endif
 	getftime(handle, &time);
 	/* find the mark; the last 100 bytes of a buffer are read again, as it can lie across the end */
 	p = filebuf;
@@ -141,10 +154,12 @@ int patchcfg(char *file, char *includedir, char *libdir)
 				if (strcmp(p, cfgmark) == 0) {
 					found = 1;
 					pos = dosseek(handle, (long)(p + sizeof cfgmark + 2 - (filebuf + sizeof filebuf)), 1);
+#ifndef TC101
 					if (overlay) {
 						findovyblock(handle, &blockbase, pos - 2, &ovyhdr, &ovyblock);
 						dosseek(handle, pos, 0);
 					}
+#endif
 					break;
 				}
 				p++;
@@ -173,15 +188,23 @@ int patchcfg(char *file, char *includedir, char *libdir)
 	do {
 		dosread(handle, &value, sizeof value);
 		if (value.id == CFG_LIBDIR) {
+#ifdef TC101
+			libpos = valuespos + (value.value - valuesoff);
+#else
 			if (!overlay)
 				libpos = valuespos + (value.value - valuesoff);
 			else
 				libpos = blockbase + value.value;
+#endif
 		} else if (value.id == CFG_INCLUDEDIR) {
+#ifdef TC101
+			includepos = valuespos + (value.value - valuesoff);
+#else
 			if (!overlay)
 				includepos = valuespos + (value.value - valuesoff);
 			else
 				includepos = blockbase + value.value;
+#endif
 		}
 	} while (value.id != -1);
 	dosseek(handle, libpos, 0);

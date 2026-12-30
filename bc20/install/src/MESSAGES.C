@@ -66,7 +66,11 @@ char err_wrongdisk[] = "Wrong disk in drive $. Press ESC.";
 char ask_abort[] = "Abort installation? (Y/N)";
 char pack_diskfull[] = "Disk Full. Press ESC.";
 char pack_notfound[] = "File $ not found. Press ESC.";
+#ifdef TC101
+char pack_problem[] = "Problem dectected in $. Press ESC.";
+#else
 char pack_problem[] = "Problem detected in $. Press ESC.";
+#endif
 char note_writing[] = "\n Writing files:\n     ";
 char note_reading[] = "\n Reading files:\n     ";
 char note_creating[] = "\n Creating file:\n     ";
@@ -75,7 +79,11 @@ char insert_please[] = "Please insert your";
 char insert_presskey[] = "Press any key to continue";
 int insert_width = 27;		/* the smallest width of the window that asks for a disk */
 char usage[] =
+#ifdef TC101
+	"INSTALL Copyright (c) 1990 by Borland International, Inc.\r\n"
+#else
 	"INSTALL Copyright (c) 1991 by Borland International, Inc.\r\n"
+#endif
 	"\r\n"
 	"USAGE: INSTALL [/b]\r\n"
 	"  /b - Default to Black and White color set.\r\n";

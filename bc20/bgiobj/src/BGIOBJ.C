@@ -224,7 +224,11 @@ void main(int argc, register char **argv)
 	char name[MAXFILE];
 	int first;			/* 1 when argv[1] is an option */
 
+#ifdef TC101
+	printf("BGI to OBJ Converter  Version 3.0  Copyright (c) 1987, 1990 Borland International\n");
+#else
 	printf("BGI to OBJ Converter  Version 2.0  Copyright (c) 1987,1988 Borland International\n");
+#endif
 	if (argc < 2)
 		usage();
 	first = 0;
