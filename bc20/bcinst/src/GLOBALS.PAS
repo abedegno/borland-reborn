@@ -12,7 +12,11 @@ uses
   Dos;
 
 const
+{$IFDEF TC101}
+  MaxCommand  = 83;                     { 1.01 has Restore Line, but not Undo and Redo }
+{$ELSE}
   MaxCommand  = 84;                     { the editor's commands are 0 to 84 }
+{$ENDIF}
   MaxKeyBytes = 300;                    { the last byte of a list of keys }
 
   { keys as ReadKey gives them, after ReadCommand has put the cursor keys on WordStar's }
@@ -64,16 +68,33 @@ type
 const
   { a mark that a program can look for, and then the program's version and name }
   Mark        : array[1..6] of Char = '$*$*$*';
+{$IFDEF TC101}
+{$IFDEF TC100}
+  MarkBuild   : Word = $1B01;
+  MarkVersion : Word = $0200;
+{$ELSE}
+  MarkBuild   : Word = $0200;
+  MarkVersion : Word = $0301;
+{$ENDIF}
+{$ELSE}
   MarkBuild   : Word = $2B00;
   MarkVersion : Word = $0200;
+{$ENDIF}
   MarkName    : array[1..8] of Char = 'TCINST'#0#0;
 
+{$IFDEF TC101}
+  VersionText : string[5] = {$IFDEF TC100} '1.0' {$ELSE} '1.01' {$ENDIF};
+  txInstallationMenu           : string[17] = 'Installation Menu';
+{$ELSE}
   VersionText : string[5] = '2.0';
 
   { the main menu }
   txInstalling                 : string[17] = 'Installing ';
+{$ENDIF}
   txEditor                     : string[6] = 'Editor';
+{$IFNDEF TC101}
   txDesktop                    : string[7] = 'Desktop';
+{$ENDIF}
   txSearch                     : string[6] = 'Search';
   txRun                        : string[3] = 'Run';
   txOptions                    : string[7] = 'Options';
@@ -115,7 +136,9 @@ const
 
   { Compiler }
   txCodeGeneration             : string[15] = 'Code Generation';
+{$IFNDEF TC101}
   txEntryExitCode              : string[15] = 'Entry/Exit Code';
+{$ENDIF}
   txCppOptions                 : string[21] = 'C++ Options';
   txMessages                   : string[8] = 'Messages';
   txNames                      : string[5] = 'Names';
@@ -123,17 +146,34 @@ const
   txSource                     : string[6] = 'Source';
 
   { Code Generation }
+{$IFDEF TC101}
+  txOverlaySupport             : string[25] = 'Overlay support          ';
+{$ELSE}
   txTreatEnumsAsInts           : string[26] = 'Treat ~enums as ints      ';
+{$ENDIF}
   txWordAlignment              : string[25] = 'Word alignment           ';
+{$IFDEF TC101}
+  txDuplicateStringsMerged     : string[25] = 'Duplicate strings merged ';
+{$ELSE}
   txDuplicateStringsMerged     : string[26] = 'Du~plicate strings merged ';
+{$ENDIF}
   txUnsignedCharacters         : string[25] = 'Unsigned characters      ';
+{$IFDEF TC101}
+  txStandardStackFrame         : string[25] = 'Standard stack frame     ';
+  txTestStackOverflow          : string[25] = 'Test stack overflow      ';
+{$ENDIF}
   txDefines                    : string[25] = 'Defines                  ';
+{$IFNDEF TC101}
   txPrecompiledHeaders         : string[26] = 'Prec~ompiled headers      ';
   txAssumeSSNotEqualDS         : string[25] = 'Assume SS not equal DS   ';
   txDefaultForMemoryModel      : string[26] = 'De~fault for memory model ';
   txNever                      : string[25] = 'Never                    ';
   txAlways                     : string[25] = 'Always                   ';
+{$ENDIF}
   txModel                      : string[25] = 'Model                    ';
+{$IFDEF TC101}
+  txMore                       : string[4] = 'More';
+{$ENDIF}
   txTiny                       : string[7] = 'Tiny   ';
   txSmall                      : string[7] = 'Small  ';
   txMedium                     : string[7] = 'Medium ';
@@ -142,33 +182,54 @@ const
   txHuge                       : string[7] = 'Huge   ';
 
   { Advanced Code Generation }
+{$IFNDEF TC101}
   txMore                       : string[4] = 'More';
   txAdvancedCodeGeneration     : string[24] = 'Advanced Code Generation';
+{$ENDIF}
   txGenerateUnderbars          : string[25] = 'Generate underbars       ';
   txLineNumbersDebugInfo       : string[25] = 'Line numbers debug info  ';
   txDebugInfoInOBJs            : string[25] = 'Debug info in OBJs       ';
+{$IFDEF TC101}
+  txAssumeSSNotEqualDS         : string[25] = 'Assume SS not equal DS   ';
+  txTreatEnumsAsInts           : string[25] = 'Treat enums as ints      ';
+  txFastHugePointers           : string[26] = 'Fast ~huge pointers       ';
+  txFastFloatingPoint          : string[26] = 'Fast ~floating point      ';
+{$ELSE}
   txFastFloatingPoint          : string[25] = 'Fast floating point      ';
   txFastHugePointers           : string[26] = 'Fast huge po~inters       ';
   txGenerateCOMDEFs            : string[26] = 'Generate CO~MDEFs         ';
   txAutomaticFarData           : string[25] = 'Automatic far data       ';
   txFarDataThreshold           : string[26] = 'Far Data ~Threshold       ';
+{$ENDIF}
   txFloatingPoint              : string[25] = 'Floating point           ';
+{$IFDEF TC101}
+  txInstructionSet             : string[25] = 'Instruction set          ';
+  txCallingConvention          : string[25] = 'Calling convention       ';
+{$ENDIF}
   txNone                       : string[9] = 'None     ';
   txEmulation                  : string[9] = 'Emulation';
   tx8087                       : string[9] = '8087     ';
+{$IFDEF TC101}
+  tx80287                      : string[9] = '80287    ';
+  tx8088                       : string[9] = '8088/8086';
+{$ELSE}
   tx80287                      : string[10] = '8028~7    ';
   txInstructionSet             : string[25] = 'Instruction set          ';
   tx8088                       : string[10] = '8088/808~6';
+{$ENDIF}
   tx80186                      : string[10] = '80~186    ';
   tx80286                      : string[10] = '80~286    ';
 
   { Entry/Exit Code }
+{$IFNDEF TC101}
   txPrologEpilogCodeGeneration : string[37] = 'Prolog/Epilog Code Generation      ';
   txCallingConvention          : string[37] = 'Calling convention                 ';
   txStandardStackFrame         : string[36] = 'Standard stack ~frame               ';
   txTestStackOverflow          : string[36] = 'Test stack o~verflow                ';
+{$ENDIF}
   txC                          : string[6] = 'C     ';
   txPascal                     : string[6] = 'Pascal';
+{$IFNDEF TC101}
   txDOSStandard                : string[44] = 'DOS ~standard                               ';
   txDOSOverlay                 : string[44] = 'DOS ~overlay                                ';
   txWindowsAllFunctions        : string[44] = 'Windows ~all functions exportable           ';
@@ -176,17 +237,24 @@ const
   txWindowsSmartCallbacks      : string[44] = 'Windows s~mart callbacks                    ';
   txWindowsDLLAllFunctions     : string[44] = 'Windows ~DLL all functions exportable       ';
   txWindowsDLLExplicit         : string[44] = 'Windows DLL ~explicit functions exported    ';
+{$ENDIF}
 
   { C++ Options }
   txCppVirtualTables           : string[30] = 'C++ Virtual tables            ';
   txUseCppCompiler             : string[30] = 'Use C++ compiler              ';
   txOutOfLineInlineFunctions   : string[30] = 'Out-of-line inline functions  ';
+{$IFNDEF TC101}
   txFarVirtualTablePointers    : string[30] = 'Far virtual table pointers    ';
+{$ENDIF}
   txSmart                      : string[8] = 'Smart   ';
   txLocal                      : string[8] = 'Local   ';
   txExternal                   : string[8] = 'External';
   txPublic                     : string[8] = 'Public  ';
+{$IFDEF TC101}
+  txCPPExtensionOnly           : string[18] = 'CPP extension only';
+{$ELSE}
   txCPPExtensionOnly           : string[19] = 'CPP e~xtension only';
+{$ENDIF}
   txCppAlways                  : string[18] = 'C++ always        ';
 
   { Optimizations }
@@ -204,10 +272,22 @@ const
   txNestedComments             : string[19] = 'Nested comments    ';
   txKeywords                   : string[19] = 'Keywords           ';
   txIdentifierLength           : string[19] = 'Identifier length  ';
+{$IFDEF TC101}
+{$IFDEF TC100}
+  txTurboCpp                   : string[21] = 'Turbo C              ';
+{$ELSE}
+  txTurboCpp                   : string[21] = 'Turbo C++            ';
+{$ENDIF}
+{$ELSE}
   txBorlandCpp                 : string[21] = 'Borland C++          ';
+{$ENDIF}
   txANSI                       : string[21] = 'ANSI                 ';
   txUNIXV                      : string[21] = 'UNIX V               ';
+{$IFDEF TC101}
+  txKernighanAndRitchie        : string[21] = 'Kernighan and Ritchie';
+{$ELSE}
   txKernighanAndRitchie        : string[22] = 'Kernighan and ~Ritchie';
+{$ENDIF}
 
   { Messages }
   txErrorsStopAfter            : string[21] = 'Errors  : stop after ';
@@ -234,12 +314,20 @@ const
   txUndefinedStructureIdent    : string[44] = 'Undefined structure ''ident''                 ';
   txRedefinitionOfIdentIsNot   : string[44] = 'Redefinition of ''ident'' is not identical    ';
   txHexadecimalValueMoreThan   : string[44] = 'Hexadecimal value more than three digits    ';
+{$IFDEF TC101}
+  txCaseBypassesInitialization : string[55] = 'Case bypasses initialization of a local variable       ';
+  txGotoBypassesInitialization : string[55] = 'Goto bypasses initialization of a local variable       ';
+{$ENDIF}
   txUntypedBitFieldAssumed     : string[55] = 'Untyped bit field assumed signed int                   ';
   txIdentDeclaredAsBoth        : string[56] = '''ident'' declared as both e~xternal and static           ';
   txDeclareIdentPriorToUseIn   : string[55] = 'Declare ''ident'' prior to use in prototype              ';
   txDivisionByZero             : string[56] = 'Division by ~zero                                       ';
   txInitializingIdentWithIdent : string[55] = 'Initializing ''ident'' with ''ident''                      ';
   txThisInitializationIsOnly   : string[56] = 'This initialization is only ~partially bracketed        ';
+{$IFDEF TC101}
+  txBitFieldsMustBe            : string[55] = 'Bit fields must be signed or unsigned int              ';
+  txDeclarationDoesNotSpecify  : string[56] = 'Declaration does not ~specify a tag or an identifier    ';
+{$ENDIF}
 
   { C++ warnings }
   txAssignmentToThisIsObsolete : string[53] = 'Assignment to ''this'' is obsolete                     ';
@@ -277,50 +365,69 @@ const
   txUnknownAssembler           : string[56] = 'Unknown assembler instruction                           ';
   txFunctionDefinitionCannotBe : string[56] = 'Function definition cannot be a typedef''ed declaration  ';
   txIllFormedPragma            : string[56] = 'Ill formed pragma                                       ';
+{$IFNDEF TC101}
   txArrayVariableIdentIsNear   : string[57] = 'Array ~variable ''ident'' is near                          ';
+{$ENDIF}
 
   { Names }
   txCodeNames                  : string[10] = 'Code names';
   txDataNames                  : string[10] = 'Data names';
   txBSSNames                   : string[9] = 'BSS names';
+{$IFNDEF TC101}
   txFarDataNames               : string[14] = 'Far Data Names';
+{$ENDIF}
   txSegmentName                : string[16] = 'Segment name    ';
   txGroupName                  : string[16] = 'Group name      ';
   txClassName                  : string[16] = 'Class name      ';
 
   { Make }
   txBreakMakeOn                : string[25] = 'Break make on            ';
+{$IFNDEF TC101}
   txGenerateImportLibrary      : string[25] = 'Generate Import Library  ';
+{$ENDIF}
   txCheckAutoDependencies      : string[25] = 'Check auto-dependencies  ';
   txWarnings                   : string[12] = 'Warnings    ';
   txErrors                     : string[12] = 'Errors      ';
   txFatalErrors                : string[12] = 'Fatal errors';
   txLink                       : string[12] = 'Link        ';
+{$IFNDEF TC101}
   txNo                         : string[21] = 'No                   ';
   txUseDLLFileExports          : string[21] = 'Use DLL file exports ';
   txUseDEFFileExports          : string[22] = 'Use ~DEF file exports ';
+{$ENDIF}
 
   { Linker }
   txMapFile                    : string[24] = 'Map file                ';
   txInitializeSegments         : string[24] = 'Initialize segments     ';
+{$IFDEF TC101}
+  txDefaultLibraries           : string[24] = 'Default libraries       ';
+{$ELSE}
   txDefaultLibraries           : string[25] = 'Default ~libraries       ';
+{$ENDIF}
   txGraphicsLibrary            : string[24] = 'Graphics library        ';
   txWarnDuplicateSymbols       : string[24] = 'Warn duplicate symbols  ';
   txNoStackWarning             : string[25] = '"~No stack" warning      ';
   txCaseSensitiveLink          : string[24] = 'Case-sensitive link     ';
+{$IFDEF TC101}
+  txOverlayEXE                 : string[24] = 'Overlay EXE             ';
+  txOff                        : string[8] = 'Off     ';
+{$ELSE}
   txCaseSensitiveExports       : string[25] = 'Cas~e-sensitive exports  ';
   txPackCodeSegments           : string[25] = 'P~ack code segments      ';
   txCodePackSize               : string[25] = 'Code Pack Si~ze          ';
   txSegmentAligment            : string[25] = 'Seg~ment Aligment        ';
   txOutput                     : string[24] = 'Output                  ';
   txOff                        : string[9] = 'O~ff     ';
+{$ENDIF}
   txSegments                   : string[8] = 'Segments';
   txPublics                    : string[8] = 'Publics ';
   txDetailed                   : string[8] = 'Detailed';
+{$IFNDEF TC101}
   txStandardDOSEXE             : string[18] = 'S~tandard DOS EXE ';
   txOverlaidDOSEXE             : string[18] = 'O~verlaid DOS EXE ';
   txWindowsEXE                 : string[18] = 'Windows E~XE      ';
   txWindowsDLL                 : string[18] = 'Wind~ows DLL      ';
+{$ENDIF}
 
   { Debugger }
   txSourceDebugging            : string[21] = 'Source debugging     ';
@@ -350,9 +457,14 @@ const
 
   { Preferences and memory }
   txScreenSize                 : string[21] = 'Screen size          ';
+{$IFDEF TC101}
+  txUseEMSMemory               : string[22] = 'Use ~EMS memory       ';
+  txUseExtendedMemory          : string[22] = 'Use E~xtended memory  ';
+{$ELSE}
   txEMSMemoryPages             : string[40] = 'E~MS memory pages                       ';
   txExtendedMemoryStartAddress : string[40] = 'Extended memory start address in Kbytes ';
   txExtendedMemorySizeInKbytes : string[40] = 'E~xtended memory size in Kbytes         ';
+{$ENDIF}
   txSaveOldMessages            : string[22] = 'Save old ~messages    ';
   txSourceTracking             : string[22] = 'Source ~tracking      ';
   txAutoSave                   : string[9] = 'Auto save';
@@ -364,10 +476,12 @@ const
   txEnvironment2               : string[14] = 'Environment   ';
   txDesktop2                   : string[14] = 'Desktop       ';
   txProject                    : string[14] = 'Project       ';
+{$IFNDEF TC101}
   txHistoryLists               : string[20] = 'History lists       ';
   txClipboard                  : string[20] = 'Clipboard           ';
   txWatchExpressions           : string[20] = 'Watch expressions   ';
   txBreakpoints                : string[20] = 'Breakpoints         ';
+{$ENDIF}
 
   { Editor }
   txTabSize                    : string[22] = 'Tab size              ';
@@ -379,8 +493,10 @@ const
   txOptimalFill                : string[22] = 'Optimal fill          ';
   txBackspaceUnindents         : string[22] = 'Backspace unindents   ';
   txCursorThroughTabs          : string[22] = 'Cursor through tabs   ';
+{$IFNDEF TC101}
   txGroupUndo                  : string[22] = 'Group Undo            ';
   txPersistentBlocks           : string[22] = 'Persistent blocks     ';
+{$ENDIF}
   txDefaultExtension           : string[22] = 'Default extension     ';
 
   { Mouse }
@@ -422,7 +538,11 @@ const
   txWatchWindow                : string[12] = 'Watch Window';
   txProjectWindow              : string[15] = 'Pro~ject Window';
   txInspectorWindow            : string[16] = 'Inspector Window';
+{$IFDEF TC101}
+  txHelp                       : string[4] = 'Help';
+{$ELSE}
   txHelpAndDesktop             : string[16] = 'Help and Desktop';
+{$ENDIF}
   txModalHelp                  : string[11] = 'Moda~l Help';
   txDialogBox                  : string[10] = 'Dialog Box';
 
@@ -472,7 +592,9 @@ const
   txLists                      : string[5] = 'Lists';
   txCheckBoxes                 : string[11] = 'Check Boxes';
   txLabels                     : string[6] = 'Labels';
+{$IFNDEF TC101}
   txDesktop3                   : string[7] = 'Desktop';
+{$ENDIF}
   txBackground                 : string[10] = 'Background';
   txDestruct                   : string[8] = 'Destruct';
   txNormal                     : string[6] = 'Normal';
@@ -490,10 +612,18 @@ const
   txMaybeAlwaysCheckThe2       : string[32] = 'Maybe, always check the hardware';
   txNoAlwaysTurnOffSnow2       : string[37] = 'No, always turn off snow detection';
 
+{$IFDEF TC101}
+  ProgramTitle : string[30] = 'Turbo C++ Installation Program';
+{$ELSE}
   ProgramTitle : string[32] = 'Borland C++ Installation Program';
+{$ENDIF}
 
   { the file that is changed; the command line can name another one }
+{$IFDEF TC101}
+  ConfigName  : Str128 = 'TC.EXE';
+{$ELSE}
   ConfigName  : Str128 = 'BC.EXE';
+{$ENDIF}
 
   { what the files start with }
   ConfigMark  : string[29] = 'Turbo C Configuration File '^Z#0;
@@ -501,6 +631,14 @@ const
   SectionMark : string[7] = #1#13#18#23#1^Z#0;
 
   { the versions that fit this program }
+{$IFDEF TC101}
+  TableVersion   : Word = $0800;
+  ConfigVersion  : Word = $0A00;
+  ProjectVersion : Word = $0700;
+
+  extExe      : string[4] = '.EXE';
+  nameTC      : string[2] = 'TC';
+{$ELSE}
   TableVersion   : Word = $0900;
   ConfigVersion  : Word = $0B00;
   ProjectVersion : Word = $0701;
@@ -509,6 +647,7 @@ const
   nameBC      : string[2] = 'BC';
   extOvy      : string[4] = '.OVY';
   nameBCX     : string[3] = 'BCX';
+{$ENDIF}
 
   txSigned    : string[8] = 'Signed  ';
   txUnsigned  : string[8] = 'Unsigned';

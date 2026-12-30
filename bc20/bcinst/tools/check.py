@@ -1,6 +1,8 @@
 """Compare the code of BCINST's units with the original, one unit at a time.
 
-    ../../.venv/bin/python tools/check.py [-v] [UNIT ...]
+    ../../.venv/bin/python tools/check.py [-v] [tc101 | tc100] [UNIT ...]
+
+tc101 and tc100 compare with TCINST.EXE of Turbo C++ 1.01 and 1.00 instead of Borland C++ 2.0's BCINST.EXE.
 
 Links the units named (all of UNITS without a name) into a small program that takes the address of every
 routine in their interfaces, because Turbo Pascal leaves out what nothing uses. Each unit's code segment is
@@ -17,9 +19,17 @@ import tpbuild
 from tpbuild import padlib, TOOLCHAINS
 from iced_x86 import Decoder, Formatter, FormatterSyntax, FlowControl, OpKind, Register
 
-ORIGINAL = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'BCINST.EXE')
-UNITS = {'COLORMNU': 0x4C1, 'MODEMENU': 0x543, 'EDITCMDS': 0x58D, 'CONFIG': 0x7F6, 'KEYTABLE': 0x9BF,
-         'MENUS': 0xB31, 'INPUT': 0xD02, 'MENUWIN': 0xD4C, 'CONSOLE': 0xDF5, 'VIDEO': 0xED0, 'FASTWR': 0xEFF}
+NAMES = ('COLORMNU', 'MODEMENU', 'EDITCMDS', 'CONFIG', 'KEYTABLE', 'MENUS', 'INPUT', 'MENUWIN', 'CONSOLE', 'VIDEO',
+         'FASTWR')
+# the original, what is defined, and the segment of each unit
+VERSIONS = {
+    'bc20': (('BC20', 'IDE', 'BCINST.EXE'), '',
+             (0x4C1, 0x543, 0x58D, 0x7F6, 0x9BF, 0xB31, 0xD02, 0xD4C, 0xDF5, 0xED0, 0xEFF)),
+    'tc101': (('TC101', 'BIN', 'TCINST.EXE'), '/DTC101',
+              (0x458, 0x4DA, 0x524, 0x76B, 0x907, 0xA74, 0xC5C, 0xCA6, 0xD4F, 0xE2A, 0xE59)),
+    'tc100': (('TC100', 'BIN', 'TCINST.EXE'), '/DTC101 /DTC100',
+              (0x458, 0x4DA, 0x524, 0x779, 0x915, 0xA82, 0xC6A, 0xCB4, 0xD5D, 0xE38, 0xE67)),
+}
 FMT = Formatter(FormatterSyntax.MASM)
 
 
@@ -99,7 +109,24 @@ class Exe:
         return out
 
 
-def dos_files(names):
+def chosen(text, defines):
+    """the source without the lines that {$IFDEF} and {$IFNDEF} leave out"""
+    out, keep = [], [True]
+    for part in re.split(r'(\{\$(?:IFN?DEF \w+|ELSE|ENDIF)\})', text):
+        m = re.match(r'\{\$(IFN?DEF|ELSE|ENDIF) ?(\w*)\}', part)
+        if not m:
+            if all(keep):
+                out.append(part)
+        elif m[1] == 'ELSE':
+            keep[-1] = not keep[-1]
+        elif m[1] == 'ENDIF':
+            keep.pop()
+        else:
+            keep.append(('/D' + m[2] in defines.split()) == (m[1] == 'IFDEF'))
+    return ''.join(out)
+
+
+def dos_files(names, defines):
     files = [(p, '') for p in tpbuild.compiler('TP55')] + [(os.path.join(TOOLCHAINS, 'BC20', 'BIN', 'TASM.EXE'), '')]
     b = os.path.join(R, 'build', 'check')
     os.makedirs(b, exist_ok=True)
@@ -109,7 +136,7 @@ def dos_files(names):
         files.append((p, ''))
     lines = ['program CHK;', '{$F+}', 'uses Dos, Crt, ' + ', '.join(names) + ';', 'var P : Pointer;', 'begin']
     for n in names:
-        text = open(os.path.join(R, 'src', n + '.PAS')).read()
+        text = chosen(open(os.path.join(R, 'src', n + '.PAS')).read(), defines)
         head = re.sub(r'\{.*?\}', '', text, flags=re.S).split('interface', 1)[1].split('implementation', 1)[0]
         objects = re.findall(r'(\w+)\s*=\s*object', head)
         head = re.sub(r'=\s*object.*?\bend;', '', head, flags=re.S)
@@ -122,20 +149,23 @@ def dos_files(names):
 
 def main(argv):
     verbose = '-v' in argv
-    names = [a.upper() for a in argv if a != '-v'] or [u for u in reversed(UNITS)
-                                                      if os.path.exists(os.path.join(R, 'src', u + '.PAS'))]
+    version = ([a.lower() for a in argv if a.lower() in VERSIONS] or ['bc20'])[0]
+    original, defines, segments = VERSIONS[version]
+    UNITS = dict(zip(NAMES, segments))
+    names = [a.upper() for a in argv if a != '-v' and a.lower() != version] or list(reversed(NAMES))
     out = os.path.join(R, 'build', 'check', 'out')
     os.makedirs(out, exist_ok=True)
     for f in ('CHK.EXE', 'CHK.MAP'):
         if os.path.exists(os.path.join(out, f)):
             os.remove(os.path.join(out, f))
     asm = [f[:-4] for f in os.listdir(os.path.join(R, 'src')) if f.endswith('.ASM')]
-    padlib.dosrun(out, dos_files(names), ['TASM ' + a for a in asm] + ['TPC /M /GS CHK'], ['CHK.EXE', 'CHK.MAP'])
+    padlib.dosrun(out, dos_files(names, defines), ['TASM %s %s' % (defines, a) for a in asm] +
+                  ['TPC /M /GS %s CHK' % defines], ['CHK.EXE', 'CHK.MAP'])
     if not os.path.exists(os.path.join(out, 'CHK.EXE')):
         log = open(os.path.join(out, 'RUN.LOG'), encoding='latin1').read()
         print(re.sub(r'(\w+\.PAS\(\d+\)\s*)+(?=\w+\.PAS\(\d+\))', '', log)[-700:])
         return 2
-    ours, orig = Exe(os.path.join(out, 'CHK.EXE')), Exe(ORIGINAL)
+    ours, orig = Exe(os.path.join(out, 'CHK.EXE')), Exe(os.path.join(TOOLCHAINS, *original))
     where = {m[2].upper(): (int(m[0][:4], 16), int(m[1], 16)) for m in
              re.findall(r'^\s*([0-9A-F]{5})H [0-9A-F]{5}H ([0-9A-F]{5})H (\w+)',
                         open(os.path.join(out, 'CHK.MAP')).read(), re.M)}

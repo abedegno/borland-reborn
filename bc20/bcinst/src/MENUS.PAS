@@ -15,11 +15,18 @@ type
   WordPtr   = ^Word;
   LongPtr   = ^LongInt;
 
+  { what the menus compare: an option's value. In 1.01 the high byte is lost }
+{$IFDEF TC101}
+  ItemValue = Byte;
+{$ELSE}
+  ItemValue = Word;
+{$ENDIF}
+
   { a value that an option can have }
   ValuePtr = ^ValueRec;
   ValueRec = record
     Text  : ItemTextPtr;
-    Value : Word;
+    Value : ItemValue;
     Next  : ValuePtr;
   end;
 
@@ -133,11 +140,22 @@ type
     procedure Act; virtual;
   end;
 
+{$IFDEF TC101}
+  { a number that the file has twice, the second time as a text }
+  NumberTextItemPtr = ^NumberTextItem;
+  NumberTextItem = object(NumberItem)
+    TextOption : ConfigItemPtr;
+    constructor Init(AName : ItemTextPtr; AOption, ATextOption : ConfigItemPtr; AMin, AMax : LongInt;
+      ATitle : string; ANext : ItemPtr);
+    procedure Act; virtual;
+  end;
+{$ENDIF}
+
 function NewItem(Name : ItemTextPtr; Next : ItemPtr) : ItemPtr;
 function NewMenu(Name : ItemTextPtr; X, Y : Byte; Help : string; Items : ItemPtr) : MenuPtr;
 function NewSubMenu(Name : ItemTextPtr; SubMenu : MenuPtr; Next : ItemPtr) : ItemPtr;
 function NewChoice(Name : ItemTextPtr; Option : ConfigItemPtr; Values : ValuePtr; Next : ItemPtr) : ItemPtr;
-function NewValue(AText : ItemTextPtr; AValue : Word; ANext : ValuePtr) : ValuePtr;
+function NewValue(AText : ItemTextPtr; AValue : ItemValue; ANext : ValuePtr) : ValuePtr;
 function NewNumber(Name : ItemTextPtr; Option : ConfigItemPtr; Min, Max : LongInt; Title : string;
   Next : ItemPtr) : ItemPtr;
 function NewText(Name : ItemTextPtr; Option : ConfigItemPtr; Title : string; Upper : Boolean;
@@ -148,6 +166,10 @@ function NewList(Name : ItemTextPtr; Option : ConfigItemPtr; Help : string; Valu
   Next : ItemPtr) : ItemPtr;
 function NewBits(Name : ItemTextPtr; Option : ConfigItemPtr; Shift, Count : Byte; Values : ValuePtr;
   Next : ItemPtr) : ItemPtr;
+{$IFDEF TC101}
+function NewNumberText(Name : ItemTextPtr; Option, TextOption : ConfigItemPtr; Min, Max : LongInt;
+  Title : string; Next : ItemPtr) : ItemPtr;
+{$ENDIF}
 
 implementation
 
@@ -423,7 +445,7 @@ end;
 
 procedure SubMenuItem.Act;
 var
-  Key : Integer;
+  Key : {$IFDEF TC101} Byte {$ELSE} Integer {$ENDIF};
 begin
   Key := SubMenu^.Run(True);
 end;
@@ -468,7 +490,11 @@ var
   Value : LongInt;
 begin
   Value := GetValue(Option);
+{$IFDEF TC101}
+  while (Byte(Value) <> Current^.Value) and (Current <> nil) do
+{$ELSE}
   while (Current^.Value <> Value) and (Current <> nil) do
+{$ENDIF}
     Current := Current^.Next;
   if Current = nil then
     Current := Values;
@@ -501,7 +527,7 @@ begin
     NewChoice := Next;
 end;
 
-function NewValue(AText : ItemTextPtr; AValue : Word; ANext : ValuePtr) : ValuePtr;
+function NewValue(AText : ItemTextPtr; AValue : ItemValue; ANext : ValuePtr) : ValuePtr;
 var
   P : ValuePtr;
 begin
@@ -726,7 +752,7 @@ end;
 procedure ListItem.Act;
 var
   N     : Byte;
-  Value : Word;
+  Value : ItemValue;
 begin
   Value := GetValue(Option);
   Current := Values;
@@ -835,6 +861,38 @@ begin
   else
     NewBits := Next;
 end;
+
+{$IFDEF TC101}
+constructor NumberTextItem.Init(AName : ItemTextPtr; AOption, ATextOption : ConfigItemPtr;
+  AMin, AMax : LongInt; ATitle : string; ANext : ItemPtr);
+begin
+  TextOption := ATextOption;
+  NumberItem.Init(AName, AOption, AMin, AMax, ATitle, ANext);
+end;
+
+procedure NumberTextItem.Act;
+var
+  S : string;
+begin
+  NumberItem.Act;
+  Str(GetValue(Option), S);
+  Move(S[1], TextOption^.Data^, Length(S));
+  TextOption^.Data^[Length(S)] := 0;
+end;
+
+function NewNumberText(Name : ItemTextPtr; Option, TextOption : ConfigItemPtr; Min, Max : LongInt;
+  Title : string; Next : ItemPtr) : ItemPtr;
+var
+  P : NumberTextItemPtr;
+begin
+  if (Option <> nil) and (TextOption <> nil) then begin
+    New(P, Init(Name, Option, TextOption, Min, Max, Title, Next));
+    NewNumberText := P;
+  end
+  else
+    NewNumberText := Next;
+end;
+{$ENDIF}
 
 begin
   Depth := 0;

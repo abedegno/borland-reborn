@@ -12,6 +12,8 @@ in Turbo Pascal with a little assembler. The files in [src/](src/) rebuild it by
 | The original | `IDE/BCINST.EXE` of Borland C++ 2.0, 110,608 bytes, SHA-256 `6a43bdc8483956c282545699a9a1064adef1466d139248b03702d9b65fd2ce03` |
 | Source | 14 Pascal files and two assembler files |
 | Build | **byte-identical** to the original, with released tools |
+| Turbo C++ 1.01 | its `TCINST.EXE`, 106,432 bytes, from the same sources: **byte-identical**, SHA-256 `4d76b89aa6a09839c63c270bfe39a0c98d6bfd3ace04d555ed83326995481e42` |
+| Turbo C++ 1.00 | its `TCINST.EXE`, 106,656 bytes, from the same sources: **byte-identical**, SHA-256 `c69afa3f1f364e96d1e516f36e1f5908ebfaba4a392180e6d1ab6574dbace609` |
 
 ## Building
 
@@ -19,8 +21,11 @@ Install Borland C++ 2.0 and Turbo Pascal 5.5 with `scripts/setup-toolchains.py` 
 [../../docs/SETUP.md](../../docs/SETUP.md)). Then run `make check` (or
 `../../.venv/bin/python tools/build.py`).
 
-`tools/check.py [UNIT ...]` compares single units without the main program. It shows the instructions that
-differ, and the addresses that do not agree.
+`make tc101` and `make tc100` build the two `TCINST.EXE` files. They need `--tc101` and `--tc100` of the same
+script, and Borland C++ 2.0 for its assembler.
+
+`tools/check.py [tc101 | tc100] [UNIT ...]` compares single units without the main program. It shows the
+instructions that differ, and the addresses that do not agree.
 
 ## The sources
 
@@ -47,9 +52,43 @@ differ, and the addresses that do not agree.
 - **Names.** The program has no symbols, so the names are descriptive. Those of FASTWR are like the ones in the
   public FASTWRIT routines, from memory and not compared. The editor's commands have the names of
   [TEMC](../temc/).
-- **An older program.** TCINST.EXE of Turbo C++ 1.00 and 1.01 seems to be the same program: many of its units
-  have the same bytes. These sources were not tried on it.
 - **Odd shape.** A `match:` comment marks each statement that is there only to give the original's bytes.
+
+## The version of Turbo C++ 1.01
+
+In Turbo C++ 1.01 and 1.00 the program is called `TCINST.EXE`, and it changes `TC.EXE`. It is an earlier state of
+the same sources. `{$IFDEF TC101}` marks what is different in both, and `{$IFDEF TC100}` what is different only in
+1.00; the build for 1.00 defines both names. The compiler, its switches and the library are the same as for
+BCINST. The units and their order are also the same. FASTWR, VIDEO, CONSOLE and INPUT needed no change at all.
+
+What a user of 1.01 would notice, compared with BCINST:
+
+- It has no options for Windows programs, precompiled headers, far data or the undo of the editor, and none for
+  what the desktop file keeps. It has separate On/Off options for overlays, EMS memory and extended memory.
+- There is no version for protected mode, so it only looks into `.EXE` files.
+- The editor has the command Restore Line (Ctrl-Q L), and no Undo and Redo.
+- It does not report a conflict between the first keys of one command and the second keys of another.
+- A command's keys can be set to "Ignore case", but the IDE's table does not get this setting (read in the code
+  only).
+- The table of keys may have up to 10 parts, not 100.
+- "Select" is misspelled as "Selecte" in the help line of the C++ options.
+
+What is different in 1.00, compared with 1.01:
+
+- "No stack warning" in the linker's menu changes the wrong option, the compiler's "Test stack overflow" (read in
+  the code only).
+- "Unsigned characters" and two of the three answers about snow on the screen have the opposite values. The list
+  that TCINST reads from the IDE has the meaning of these values, and the IDE of 1.00 was not at hand, so it is not
+  known which of the two versions was right.
+- The default table of the editor's keys has another form for a new line and for the commands that switch a mode,
+  such as Insert. The rest of the program does not know this form and gives up on the table, so "restore
+  factory defaults" should leave the keys as they were (read in the code only).
+- The default table is too long: its last 202 bytes are zeros and the start of a list that `TCC.EXE` of 1.00 also
+  has. Nothing uses them.
+- Two colors in the pictures of the color menus are different.
+
+Two things are not certain. The build uses TASM 2.51 of Borland C++ 2.0, which is later than these programs; which
+version Borland used does not show. And the names of what only 1.01 has are descriptive, like all others.
 
 ## Facts about the IDE's options
 

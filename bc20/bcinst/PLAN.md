@@ -11,7 +11,8 @@ BCINST.EXE (110,608 bytes) changes the settings inside BC.EXE, or in a configura
   Proved by the units that are equal (below). Not packed, no overlays, no debug information.
 - No code is shared with BC.EXE, Turbo Debugger or TDINST, which are C. Shared are the format of the
   configuration file and the numbers and texts of the options.
-- TCINST.EXE of Turbo C++ 1.00 and 1.01 is the same program, unit for unit (inferred from equal byte runs).
+- TCINST.EXE of Turbo C++ 1.01 and 1.00 is the same program, unit for unit. The same sources build both, with
+  `TC101` (and `TC100`) defined.
 - Turbo Pascal links only procedures that are used, and starts the units in the reverse order of their
   segments. That gives the order in which the units were loaded.
 

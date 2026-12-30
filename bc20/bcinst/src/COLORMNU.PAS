@@ -14,6 +14,9 @@ const
   PictureWidth  = 48;
   PictureHeight = 19;
 
+  { the color of the arrow behind a field: that of a button, and in 1.00 of a selected one }
+  ArrowButton   = {$IFDEF TC100} 214 {$ELSE} 218 {$ENDIF};
+
 type
   PictureLine = string[PictureWidth];
 
@@ -75,7 +78,7 @@ var
 procedure SetMixedColor(var Colors : ColorTable);
 begin
   SavedColor := Colors[$B9];
-  Colors[$B9] := Colors[$BE] shr 4 or Colors[$DA] and $F0;
+  Colors[$B9] := Colors[$BE] shr 4 or Colors[ArrowButton] and $F0;
 end;
 
 procedure ResetMixedColor(var Colors : ColorTable);

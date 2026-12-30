@@ -23,6 +23,16 @@ var
 implementation
 
 const
+  { the mode of a sequence in the byte with its length. KEYTABLE of 1.01 only knows flWordStar, so there
+    'Ignore case' is stored but the IDE's table does not get it }
+{$IFDEF TC101}
+  flIgnoreCase = $40;
+  flWordStar   = $C0;
+{$ELSE}
+  flIgnoreCase = $80;
+  flWordStar   = $40;
+{$ENDIF}
+
   { how a sequence is matched: as typed, without regard to case, or as WordStar does, where Ctrl-K B and
     Ctrl-K Ctrl-B are the same }
   mdVerbatim   = 0;
@@ -48,40 +58,58 @@ const
   ModeMarks : array[0..3] of Char = #249#254'*'#0;
   KeyMode   : ShortInt = mdWordStar;    { for the next sequence that is typed }
 
+  { BC 2.0 also stores Backspace and the grey keys as a zero and their scan code (see TypeSequence). In 1.01 these
+    codes only come from the BIOS, for the same keys with Alt }
+{$IFDEF TC101}
+  nmBksp      = 'AltBks';
+  nmAltBksp   = '?';
+  nmGreyStar  = '?';
+  nmGreyMinus = 'AltMin';
+  nmGreyPlus  = 'AltPls';
+{$ELSE}
+  nmBksp      = 'Bks';
+  nmAltBksp   = 'AltBks';
+  nmGreyStar  = 'Grey*';
+  nmGreyMinus = 'Grey-';
+  nmGreyPlus  = 'Grey+';
+{$ENDIF}
+
   ExtendedKeys : array[Char] of string[8] = (
-    '?', 'Alt[', '?', 'Ctrl2', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', 'Bks', 'ShiftTab', 'AltQ', 'AltW',
-    'AltE', 'AltR', 'AltT', 'AltY', 'AltU', 'AltI', 'AltO', 'AltP', 'Alt[', 'AltBks', 'AltEnter', '?', 'AltA',
+    '?', 'Alt[', '?', 'Ctrl2', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', nmBksp, 'ShiftTab', 'AltQ', 'AltW',
+    'AltE', 'AltR', 'AltT', 'AltY', 'AltU', 'AltI', 'AltO', 'AltP', 'Alt[', nmAltBksp, 'AltEnter', '?', 'AltA',
     'AltS', 'AltD', 'AltF', 'AltG', 'AltH', 'AltJ', 'AltK', 'AltL', 'Alt;', 'Alt''', 'Alt`', '?', '?', 'AltZ',
-    'AltX', 'AltC', 'AltV', 'AltB', 'AltN', 'AltM', 'Alt,', 'Alt.', '?', '?', 'Grey*', '?', '?', '?', 'F1', 'F2',
-    'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', '?', '?', 'Home', 'Up', 'PgUp', 'Grey-', 'Lft', 'Ctr', 'Rgt',
-    'Grey+', 'End', 'Dn', 'PgDn', 'Ins', 'Del', 'ShiftF1', 'ShiftF2', 'ShiftF3', 'ShiftF4', 'ShiftF5', 'ShiftF6',
-    'ShiftF7', 'ShiftF8', 'ShiftF9', 'ShiftF10', 'CtrlF1', 'CtrlF2', 'CtrlF3', 'CtrlF4', 'CtrlF5', 'CtrlF6',
-    'CtrlF7', 'CtrlF8', 'CtrlF9', 'CtrlF10', 'AltF1', 'AltF2', 'AltF3', 'AltF4', 'AltF5', 'AltF6', 'AltF7', 'AltF8',
-    'AltF9', 'AltF10', 'CtrlPrt', 'CtrlLft', 'CtrlRgt', 'CtrlEnd', 'CtrlPgDn', 'CtrlHome', 'Alt1', 'Alt2', 'Alt3',
-    'Alt4', 'Alt5', 'Alt6', 'Alt7', 'Alt8', 'Alt9', 'Alt0', 'Alt-', 'Alt=', 'CtrlPgUp', 'F11', 'F12', 'ShiftF11',
-    'ShiftF12', 'CtrlF11', 'CtrlF12', 'AltF11', 'AltF12', 'CtrlUp', 'CtrlMin', 'CtrlCtr', 'CtrlPls', 'CtrlDn',
-    'CtrlIns', 'CtrlDel', 'CtrlTab', '?', '?', 'AltHome', 'AltUp', 'AltPgUp', '?', 'AltLft', 'AltCtr', 'AltRgt',
-    '?', 'AltEnd', 'AltDn', 'AltPgDn', 'AltIns', 'AltDel', '?', 'AltTab', '?', '?', '?', '?', '?', '?', '?', '?',
-    '?', '?', '?', 'Ctrl=', 'Ctrl''', 'Ctrl`', 'Ctrl,', 'Ctrl/', '?', '?', 'Ctrl0', 'Ctrl1', 'Ctrl;', 'Ctrl3',
-    'Ctrl4', 'Ctrl5', 'Ctrl.', 'Ctrl7', 'Ctrl8', 'Ctrl9', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?',
+    'AltX', 'AltC', 'AltV', 'AltB', 'AltN', 'AltM', 'Alt,', 'Alt.', '?', '?', nmGreyStar, '?', '?', '?', 'F1', 'F2',
+    'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', '?', '?', 'Home', 'Up', 'PgUp', nmGreyMinus, 'Lft', 'Ctr',
+    'Rgt', nmGreyPlus, 'End', 'Dn', 'PgDn', 'Ins', 'Del', 'ShiftF1', 'ShiftF2', 'ShiftF3', 'ShiftF4', 'ShiftF5',
+    'ShiftF6', 'ShiftF7', 'ShiftF8', 'ShiftF9', 'ShiftF10', 'CtrlF1', 'CtrlF2', 'CtrlF3', 'CtrlF4', 'CtrlF5',
+    'CtrlF6', 'CtrlF7', 'CtrlF8', 'CtrlF9', 'CtrlF10', 'AltF1', 'AltF2', 'AltF3', 'AltF4', 'AltF5', 'AltF6', 'AltF7',
+    'AltF8', 'AltF9', 'AltF10', 'CtrlPrt', 'CtrlLft', 'CtrlRgt', 'CtrlEnd', 'CtrlPgDn', 'CtrlHome', 'Alt1', 'Alt2',
+    'Alt3', 'Alt4', 'Alt5', 'Alt6', 'Alt7', 'Alt8', 'Alt9', 'Alt0', 'Alt-', 'Alt=', 'CtrlPgUp', 'F11', 'F12',
+    'ShiftF11', 'ShiftF12', 'CtrlF11', 'CtrlF12', 'AltF11', 'AltF12', 'CtrlUp', 'CtrlMin', 'CtrlCtr', 'CtrlPls',
+    'CtrlDn', 'CtrlIns', 'CtrlDel', 'CtrlTab', '?', '?', 'AltHome', 'AltUp', 'AltPgUp', '?', 'AltLft', 'AltCtr',
+    'AltRgt', '?', 'AltEnd', 'AltDn', 'AltPgDn', 'AltIns', 'AltDel', '?', 'AltTab', '?', '?', '?', '?', '?', '?',
+    '?', '?', '?', '?', '?', 'Ctrl=', 'Ctrl''', 'Ctrl`', 'Ctrl,', 'Ctrl/', '?', '?', 'Ctrl0', 'Ctrl1', 'Ctrl;',
+    'Ctrl3', 'Ctrl4', 'Ctrl5', 'Ctrl.', 'Ctrl7', 'Ctrl8', 'Ctrl9', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?',
     '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?',
     '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?', '?',
-    '?', '?', '?', '?', '?', '?', '?');
+    '?', '?', '?', '?', '?', '?', '?', '?');
 
   { those without a name are not shown }
   CommandNames : array[0..MaxCommand] of string[21] = (
     'Cursor Left', 'Cursor Right', 'Word Left', 'Word Right', 'Cursor Up', 'Cursor Down', 'Scroll Up',
     'Scroll Down', 'Page Up', 'Page Down', 'Left of Line', 'Right of Line', 'Top of Screen', 'Bottom of Screen',
     'Top of File', 'Bottom of File', '', '', '', '', 'Move to Block Begin', 'Move to Block End',
-    'Move to Previous Pos', 'Undo Command', 'Redo Command', 'Move to Marker 0', 'Move to Marker 1',
-    'Move to Marker 2', 'Move to Marker 3', 'Move to Marker 4', 'Move to Marker 5', 'Move to Marker 6',
-    'Move to Marker 7', 'Move to Marker 8', 'Move to Marker 9', 'Toggle Insert', 'Insert Line', 'Delete Line',
+    'Move to Previous Pos',{$IFNDEF TC101} 'Undo Command', 'Redo Command',{$ENDIF}
+    'Move to Marker 0', 'Move to Marker 1', 'Move to Marker 2', 'Move to Marker 3',
+    'Move to Marker 4', 'Move to Marker 5', 'Move to Marker 6', 'Move to Marker 7',
+    'Move to Marker 8', 'Move to Marker 9', 'Toggle Insert', 'Insert Line', 'Delete Line',
     'Delete to End of Line', 'Delete Word', 'Delete Char', 'Delete Char Left', 'Set Block Begin', 'Set Block End',
     'Mark Word', 'Mark Line', 'Hide Block', 'Set Marker 0', 'Set Marker 1', 'Set Marker 2', 'Set Marker 3',
     'Set Marker 4', 'Set Marker 5', 'Set Marker 6', 'Set Marker 7', 'Set Marker 8', 'Set Marker 9', 'Copy Block',
     'Move Block', 'Delete Block', 'Read Block', 'Write Block', '', 'Print Block', 'Exit Editor', 'Tab',
-    'Toggle Autoindent', 'Toggle Tabs', '', '', '', '', 'Find String', 'Find and Replace', 'Search Again',
-    'Insert Control Char', 'Save file', 'Match pair', 'Match pair backward', '', 'Toggle optimal fill',
+    'Toggle Autoindent', 'Toggle Tabs', '', '', '', '',{$IFDEF TC101} 'Restore Line',{$ENDIF}
+    'Find String', 'Find and Replace', 'Search Again', 'Insert Control Char', 'Save file',
+    'Match pair', 'Match pair backward', '', 'Toggle optimal fill',
     'Toggle unindent', 'Block indent', 'Block unindent', 'Cursor through tabs');
 
 procedure DefaultTable; external;
@@ -240,8 +268,8 @@ var
         with Second do begin
           Len := Ord(SecondList[AtSecond]);
           case Len and $C0 of
-            $40: Mode := mdWordStar;
-            $80: Mode := mdIgnoreCase;
+            flWordStar: Mode := mdWordStar;
+            flIgnoreCase: Mode := mdIgnoreCase;
             else Mode := mdVerbatim;
           end;
           Len := Len and not $C0 + 1;
@@ -254,8 +282,8 @@ var
         with First do begin
           Len := Ord(FirstList[AtFirst]);
           case Len and $C0 of
-            $40: Mode := mdWordStar;
-            $80: Mode := mdIgnoreCase;
+            flWordStar: Mode := mdWordStar;
+            flIgnoreCase: Mode := mdIgnoreCase;
             else Mode := mdVerbatim;
           end;
           Len := Len and not $C0 + 1;
@@ -440,11 +468,14 @@ var
                       Done := True;
                   end;
                 #14:
+{$IFNDEF TC101}
                   if Literal then begin
                     Keys := Keys + #0;
                     Keys := Keys + #14;
                   end
-                  else if Length(Keys) > 0 then begin
+                  else
+{$ENDIF}
+                  if Length(Keys) > 0 then begin
                     Delete(Keys, Length(Keys), 1);
                     if (Length(Keys) > 0) and (Keys[Length(Keys)] = #0) then
                       Delete(Keys, Length(Keys), 1);
@@ -466,6 +497,19 @@ var
             if not Typed then
               Keys[0] := #0;
             if Length(Keys) < 6 then
+{$IFDEF TC101}
+            begin
+              case KeyMode of
+                mdVerbatim: ;
+                mdIgnoreCase, mdWordStar:
+                  C := ConvertKey(C, KeyMode);
+              end;
+              if (C > #31) and (C <> #127) and (Length(Keys) = 0) then
+                ShowMessage('First character in command cannot be alphanumeric', True)
+              else
+                Keys := Keys + C;
+            end;
+{$ELSE}
               case KeyMode of
                 mdVerbatim:
                   if (C > #31) and (C <> #127) and (KeyScan <> #53) and (KeyScan <> #55) and
@@ -487,6 +531,7 @@ var
                       Keys := Keys + C;
                   end;
               end;
+{$ENDIF}
           end;
         end;
         Typed := True;
@@ -772,7 +817,7 @@ var
     end;
 
     { look at command N, if its mode is this one. Which: 0 primary with primary, 1 secondary with secondary,
-      2 primary with secondary }
+      2 primary with secondary, which 1.01 does not do }
     function FindConflicts(Which : Byte; N, InMode : ShortInt) : Boolean;
     var
       M          : ShortInt;
@@ -785,7 +830,7 @@ var
       Len1, Len2 : Integer;
     begin
       case Which of
-        0, 2:
+        0{$IFNDEF TC101}, 2{$ENDIF}:
           with Commands[N].First do begin
             Keys1 := Keys;
             Mode1 := Mode;
@@ -806,7 +851,7 @@ var
       if (Mode1 = InMode) and not Conflict1 and (Len1 > 0) then begin
         ConvertToAll(Keys1, Mode1);
         for M := 0 to MaxCommand do
-          if (N <> M) or (Which = 2) then begin
+          if (N <> M){$IFNDEF TC101} or (Which = 2){$ENDIF} then begin
             case Which of
               0:
                 with Commands[M].First do begin
@@ -814,7 +859,7 @@ var
                   Mode2 := Mode;
                   Len2 := Length(Keys2);
                 end;
-              1, 2:
+              1{$IFNDEF TC101}, 2{$ENDIF}:
                 with Commands[M].Second do begin
                   Keys2 := Keys;
                   Mode2 := Mode;
@@ -839,11 +884,13 @@ var
                       Commands[N].Second.Conflict := True;
                       Commands[M].Second.Conflict := True;
                     end;
+{$IFNDEF TC101}
                   2:
                     begin
                       Commands[N].First.Conflict := True;
                       Commands[M].Second.Conflict := True;
                     end;
+{$ENDIF}
                 end;
               end;
             end;
@@ -868,9 +915,11 @@ var
     for Mode := 0 to 2 do
       for N := 0 to MaxCommand do
         Found := Found or FindConflicts(1, N, Mode);
+{$IFNDEF TC101}
     for Mode := 0 to 2 do
       for N := 0 to MaxCommand do
         Found := Found or FindConflicts(2, N, Mode);
+{$ENDIF}
     if Found then
       ShowMessage('Command conflicts need to be corrected', True);
     RestoreWindow(Line, 1, 25, 80, 25);
@@ -896,8 +945,8 @@ var
           Len := Length(Keys);
           case Mode of
             mdVerbatim: ;
-            mdIgnoreCase: Keys[0] := Chr(Len or $80);
-            mdWordStar: Keys[0] := Chr(Len or $40);
+            mdIgnoreCase: Keys[0] := Chr(Len or flIgnoreCase);
+            mdWordStar: Keys[0] := Chr(Len or flWordStar);
           end;
           Next := AtSecond + Len + 1;
           if Next <= MaxKeyBytes then
@@ -915,8 +964,8 @@ var
           Len := Length(Keys);
           case Mode of
             mdVerbatim: ;
-            mdIgnoreCase: Keys[0] := Chr(Len or $80);
-            mdWordStar: Keys[0] := Chr(Len or $40);
+            mdIgnoreCase: Keys[0] := Chr(Len or flIgnoreCase);
+            mdWordStar: Keys[0] := Chr(Len or flWordStar);
           end;
           Next := AtFirst + Len + 1;
           if Next <= MaxKeyBytes then

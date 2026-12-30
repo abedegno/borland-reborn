@@ -36,9 +36,11 @@ procedure MarkSaved;
 implementation
 
 const
+{$IFNDEF TC101}
   { what the image of the .OVY file has before its first segment, and the data segment before its data }
   ImageStart  : Integer = $0100;
   DataStart   : Integer = $0010;
+{$ENDIF}
 
   { the program's date, which writing does not change }
   ProgramTime : LongInt = 0;
@@ -59,6 +61,7 @@ type
   IntPtr      = ^Integer;
   ShortPtr    = ^ShortInt;
 
+{$IFNDEF TC101}
   { the start of the .OVY file, a program for protected mode (bc20/tools/mz2yo.py makes such a file), and a
     descriptor in its table }
   OvyHeader = record
@@ -77,6 +80,7 @@ type
     Access   : Byte;
     Unused   : Word;
   end;
+{$ENDIF}
 
 var
   Items      : ItemListPtr;
@@ -161,6 +165,7 @@ begin
     Fatal('Internal write count error #' + IntToStr(Writes));
 end;
 
+{$IFNDEF TC101}
 { go to the first segment of the .OVY file }
 procedure OpenOvy(var Image : LongInt; var Header : OvyHeader);
 begin
@@ -216,12 +221,15 @@ begin
   DataSegment := HeaderSize * 16 + Data * 16;
   SeekTo(ConfigFile, DataSegment);
 end;
+{$ENDIF}
 
 { find the list of the options in the program. It follows Mark: a version, the list's own address, its offset,
   and then the options with number, size and address }
 procedure FindLists(Mark : Str128);
 var
+{$IFNDEF TC101}
   Header    : OvyHeader;
+{$ENDIF}
   Found     : string;
   Msg       : String80;
   I         : Integer;
@@ -229,23 +237,45 @@ var
   Unused1   : Integer;
   Block     : array[1..BlockSize] of Char;
   Address   : Pointer;                  { of the list in the program }
+{$IFNDEF TC101}
   Entry     : Descriptor;
+{$ENDIF}
   P         : Pointer;
   DataAt    : LongInt;                  { where the data segment is }
+{$IFNDEF TC101}
   ExeSize   : LongInt;                  { where the overlays start in BC.EXE }
   EntryAt   : LongInt;
+{$ENDIF}
   MarkAt    : LongInt;
   AddressAt : LongInt;
   Linear    : LongInt;
   Start     : LongInt;                  { Address as one number }
   List8At   : LongInt;
   List50At  : LongInt;
+{$IFDEF TC101}
+  { from the header of the .EXE file, as in OpenExe of BC 2.0 }
+  HeaderSize : LongInt;                 { in paragraphs }
+  Offset     : LongInt;
+  Segment    : LongInt;
+  Data       : LongInt;
+  ExeSize    : LongInt;                 { where the overlays start in TC.EXE }
+  Pages      : Word;
+  LastPage   : Word;
+{$ENDIF}
   Item      : ConfigItem;               { here Place is an address }
   Unused2   : LongInt;
   OneEnd    : Boolean;                  { one end was seen; the list has two }
   At        : LongInt;
+{$IFNDEF TC101}
   IsOvy     : Boolean;
+{$ENDIF}
 begin
+{$IFDEF TC101}
+  HeaderSize := 0;
+  Offset := 0;
+  Segment := 0;
+  Data := 0;
+{$ENDIF}
   Msg := 'Wrong version of ' + ConfigName;
   FillChar(Found, SizeOf(Found), 0);
   Found[0] := Mark[0];
@@ -254,14 +284,35 @@ begin
   Reset(ConfigFile, 1);
   if IOResult <> 0 then
     Fatal('Can''t find ''' + ConfigName + '''');
+{$IFDEF TC101}
+  { go to the data segment. The first word that DOS relocates is the one that loads DS }
+  ReadBytes(ConfigFile, Block, 50);
+  Move(Block[1 + 8], HeaderSize, 2);
+  Move(Block[1 + 4], Pages, 2);
+  Move(Block[1 + 2], LastPage, 2);
+  ExeSize := LastPage + LongInt(Pages - 1) * 512 + 16;
+  Move(Block[1 + 8], HeaderSize, 2);
+  Move(Block[1 + $18], Offset, 2);
+  Move(Block[1 + $1A], Segment, 2);
+  SeekTo(ConfigFile, Segment * 16 + Offset);
+  ReadBytes(ConfigFile, Offset, 2);
+  ReadBytes(ConfigFile, Segment, 2);
+  SeekTo(ConfigFile, HeaderSize * 16 + Segment * 16 + Offset);
+  ReadBytes(ConfigFile, Data, 2);
+  DataAt := HeaderSize * 16 + Data * 16;
+  SeekTo(ConfigFile, DataAt);
+{$ELSE}
   IsOvy := Pos('.OVY', ConfigName) > 0;
   if IsOvy then
     OpenOvy(DataAt, Header)
   else
     OpenExe(DataAt, ExeSize);
+{$ENDIF}
   repeat
     ReadBytes(ConfigFile, Block, BlockSize);
+{$IFNDEF TC101}
     Count := BlockSize;
+{$ENDIF}
     I := 0;
     repeat
       Inc(I);
@@ -278,8 +329,10 @@ begin
           Move(Block[I], Found[1], Length(Found));
           if Found = Mark then begin
             MarkAt := I - 1 + (FilePos(ConfigFile) - BlockSize);
+{$IFNDEF TC101}
             if IsOvy then
               FindSegment(DataAt, Length(Found) + MarkAt, Header, Entry);
+{$ENDIF}
             SeekTo(ConfigFile, Length(Found) + MarkAt);
             ReadBytes(ConfigFile, Version, 2);
             if Hi(Version) <> Hi(TableVersion) then
@@ -306,7 +359,10 @@ begin
                   P := Pointer(Item.Place);
                   if (Item.ID in [9, 11]) and (Size = 0) then
                     { a table with its size before it: the address is that of a pointer to it }
-                    if not IsOvy then begin
+{$IFNDEF TC101}
+                    if not IsOvy then
+{$ENDIF}
+                    begin
                       Linear := LongInt(Seg(P^)) * 16;
                       Place := Linear - Start + AddressAt + 4;
                       SeekTo(ConfigFile, Place);
@@ -314,6 +370,7 @@ begin
                       Place := Place + ExeSize;
                       ReadBytes(ConfigFile, Size, 2);
                     end
+{$IFNDEF TC101}
                     else begin
                       Linear := Seg(P^);
                       Linear := Linear shr 3;
@@ -327,6 +384,7 @@ begin
                       Place := Place + Header.Image + Header.ImageSize + DataStart;
                       ReadBytes(ConfigFile, Size, 2);
                     end
+{$ENDIF}
                   else begin
                     Linear := Ofs(P^) + LongInt(Seg(P^)) * 16;
                     Place := Linear - Start + AddressAt;

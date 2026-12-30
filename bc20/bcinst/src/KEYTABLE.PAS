@@ -23,7 +23,7 @@ uses
   Dos, Crt, FastWr, Globals, Video, Console;
 
 const
-  MaxTableSize = 1021;
+  MaxTableSize = {$IFDEF TC100} 1001 {$ELSE} 1021 {$ENDIF};
 
 type
   EditorTable = array[1..MaxTableSize] of Byte;
@@ -79,116 +79,209 @@ type
   end;
 
 const
-  { the commands that a parameter follows }
-  WithParam : set of 0..95 = [2, 3, 54..57];
+{$IFDEF TC101}
+  MaxTable = 10;
+{$ELSE}
+  MaxTable = 100;
+{$ENDIF}
 
-  { the macros of the commands. The numbers of the editor's commands and their names are those of TEMC }
-  mcCharLeft          : array[1..2] of ShortInt = (18, 1);              { CursorLeft }
-  mcCharRight         : array[1..2] of ShortInt = (17, 1);              { CursorRight }
-  mcNextChar          : array[1..2] of ShortInt = (19, 1);              { CursorCharRight }
-  mcPreviousChar      : array[1..2] of ShortInt = (20, 1);              { CursorCharLeft }
-  mcCursorRight       : array[1..2] of ShortInt = (84, 1);              { CursorSwitchedRight }
-  mcCursorLeft        : array[1..2] of ShortInt = (85, 1);              { CursorSwitchedLeft }
-  mcCursorUp          : array[1..2] of ShortInt = (21, 1);              { CursorUp }
-  mcCursorDown        : array[1..2] of ShortInt = (22, 1);              { CursorDown }
-  mcScrollDown        : array[1..3] of ShortInt = (25, 61, 1);          { ScrollScreenUp, FixCursorPos }
-  mcScrollUp          : array[1..3] of ShortInt = (26, 61, 1);          { ScrollScreenDown, FixCursorPos }
-  mcPageUp            : array[1..4] of ShortInt = (62, 86, 61, 1);      { FixScreenPos, PageUp, FixCursorPos }
-  mcPageDown          : array[1..4] of ShortInt = (62, 87, 61, 1);      { FixScreenPos, PageDown, FixCursorPos }
-  mcWordLeft          : array[1..2] of ShortInt = (23, 1);              { WordLeft }
-  mcWordRight         : array[1..2] of ShortInt = (24, 1);              { WordRight }
-  mcDeleteCharLeft    : array[1..2] of ShortInt = (41, 1);              { BackspaceDelete }
-  mcDeleteChar        : array[1..2] of ShortInt = (40, 1);              { DeleteChar }
-  mcDeleteLine        : array[1..3] of ShortInt = (37, 29, 1);          { DeleteLine, LeftOfLine }
-  mcDeleteToEndOfLine : array[1..2] of ShortInt = (38, 1);              { DeleteToEOL }
-  mcDeleteWord        : array[1..2] of ShortInt = (39, 1);              { DeleteWord }
-  mcLeftOfLine        : array[1..2] of ShortInt = (29, 1);              { LeftOfLine }
-  mcRightOfLine       : array[1..2] of ShortInt = (30, 1);              { RightOfLine }
-  mcTopOfScreen       : array[1..3] of ShortInt = (51, 31, 1);          { SetPrevPos, TopOfScreen }
-  mcBottomOfScreen    : array[1..3] of ShortInt = (51, 32, 1);          { SetPrevPos, BottomOfScreen }
-  mcTopOfFile         : array[1..3] of ShortInt = (51, 33, 1);          { SetPrevPos, HomeCursor }
-  mcBottomOfFile      : array[1..3] of ShortInt = (51, 34, 1);          { SetPrevPos, EndCursor }
-  mcBreakLine         : array[1..4] of ShortInt = (30, 57, 13, 1);      { RightOfLine, LiteralChar 13 }
-  mcSetBlockBegin     : array[1..4] of ShortInt = (78, 42, 44, 1);      { HideBlock, SetBlockBeg, HighlightBlock }
-  mcSetBlockEnd       : array[1..4] of ShortInt = (78, 43, 44, 1);      { HideBlock, SetBlockEnd, HighlightBlock }
-  { HideBlock, SetTempPos, RightOfLine, CursorCharRight, SetBlockEnd, CursorCharLeft, LeftOfLine, SetBlockBeg,
-    HighlightBlock, MoveToTempPos }
-  mcMarkLine          : array[1..11] of ShortInt = (78, 65, 30, 19, 43, 20, 29, 42, 44, 66, 1);
-  { HideBlock, SetTempPos, CursorRight, WordLeft, RightOfWord, SetBlockEnd, WordLeft, SetBlockBeg,
-    HighlightBlock, MoveToTempPos }
-  mcMarkWord          : array[1..11] of ShortInt = (78, 65, 17, 23, 75, 43, 23, 42, 44, 66, 1);
-  { SetPrevPos, MoveToBlockBeg, CenterFixScreenPos }
-  mcMoveToBlockBegin  : array[1..4] of ShortInt = (51, 46, 63, 1);
-  { SetPrevPos, MoveToBlockEnd, CenterFixScreenPos }
-  mcMoveToBlockEnd    : array[1..4] of ShortInt = (51, 47, 63, 1);
-  mcMoveToPreviousPos : array[1..3] of ShortInt = (52, 63, 1);          { SwapPrevPos, CenterFixScreenPos }
-  mcUndoCommand       : array[1..2] of ShortInt = (91, 1);              { UnDo }
-  mcRedoCommand       : array[1..2] of ShortInt = (92, 1);              { ReDo }
-  mcHideBlock         : array[1..2] of ShortInt = (45, 1);              { ToggleHideBlock }
-  { CopyBlock, HighlightBlock, CenterFixScreenPos }
-  mcCopyBlock         : array[1..4] of ShortInt = (48, 44, 63, 1);
-  { MoveBlock, HighlightBlock, CenterFixScreenPos }
-  mcMoveBlock         : array[1..4] of ShortInt = (49, 44, 63, 1);
-  { DeleteBlock, CenterFixScreenPos, HideBlock }
-  mcDeleteBlock       : array[1..4] of ShortInt = (50, 63, 78, 1);
-  mcBlockIndent       : array[1..2] of ShortInt = (69, 1);              { IndentBlock }
-  mcBlockUnindent     : array[1..2] of ShortInt = (70, 1);              { OutdentBlock }
-  mcInsertLine        : array[1..4] of ShortInt = (57, 13, 20, 1);      { LiteralChar 13, CursorCharLeft }
-  mcTab               : array[1..2] of ShortInt = (83, 1);              { SmartTab }
-  mcSetMarker0        : array[1..3] of ShortInt = (55, 0, 1);           { SetMark 0 }
-  mcSetMarker1        : array[1..3] of ShortInt = (55, 1, 1);           { SetMark 1 }
-  mcSetMarker2        : array[1..3] of ShortInt = (55, 2, 1);           { SetMark 2 }
-  mcSetMarker3        : array[1..3] of ShortInt = (55, 3, 1);           { SetMark 3 }
-  mcSetMarker4        : array[1..3] of ShortInt = (55, 4, 1);           { SetMark 4 }
-  mcSetMarker5        : array[1..3] of ShortInt = (55, 5, 1);           { SetMark 5 }
-  mcSetMarker6        : array[1..3] of ShortInt = (55, 6, 1);           { SetMark 6 }
-  mcSetMarker7        : array[1..3] of ShortInt = (55, 7, 1);           { SetMark 7 }
-  mcSetMarker8        : array[1..3] of ShortInt = (55, 8, 1);           { SetMark 8 }
-  mcSetMarker9        : array[1..3] of ShortInt = (55, 9, 1);           { SetMark 9 }
-  mcMoveToMarker0     : array[1..4] of ShortInt = (54, 0, 63, 1);       { MoveToMark 0, CenterFixScreenPos }
-  mcMoveToMarker1     : array[1..4] of ShortInt = (54, 1, 63, 1);       { MoveToMark 1, CenterFixScreenPos }
-  mcMoveToMarker2     : array[1..4] of ShortInt = (54, 2, 63, 1);       { MoveToMark 2, CenterFixScreenPos }
-  mcMoveToMarker3     : array[1..4] of ShortInt = (54, 3, 63, 1);       { MoveToMark 3, CenterFixScreenPos }
-  mcMoveToMarker4     : array[1..4] of ShortInt = (54, 4, 63, 1);       { MoveToMark 4, CenterFixScreenPos }
-  mcMoveToMarker5     : array[1..4] of ShortInt = (54, 5, 63, 1);       { MoveToMark 5, CenterFixScreenPos }
-  mcMoveToMarker6     : array[1..4] of ShortInt = (54, 6, 63, 1);       { MoveToMark 6, CenterFixScreenPos }
-  mcMoveToMarker7     : array[1..4] of ShortInt = (54, 7, 63, 1);       { MoveToMark 7, CenterFixScreenPos }
-  mcMoveToMarker8     : array[1..4] of ShortInt = (54, 8, 63, 1);       { MoveToMark 8, CenterFixScreenPos }
-  mcMoveToMarker9     : array[1..4] of ShortInt = (54, 9, 63, 1);       { MoveToMark 9, CenterFixScreenPos }
-  mcMatchPair         : array[1..2] of ShortInt = (76, 1);              { MatchPairForward }
-  mcMatchPairBackward : array[1..2] of ShortInt = (77, 1);              { MatchPairBackward }
-  mcInsertControlChar : array[1..2] of ShortInt = (57, 1);              { LiteralChar }
-  mcExitEditor        : array[1..4] of ShortInt = (3, 1, 0, 1);         { leave the editor with 1, Exit }
-  mcWriteBlock        : array[1..4] of ShortInt = (3, 2, 0, 1);         { leave the editor with 2, WriteBlock }
-  mcReadBlock         : array[1..4] of ShortInt = (3, 3, 0, 1);         { leave the editor with 3, ReadBlock }
-  mcFindString        : array[1..4] of ShortInt = (3, 4, 0, 1);         { leave the editor with 4, GetFindString }
-  mcSearchAgain       : array[1..4] of ShortInt = (3, 5, 0, 1);         { leave the editor with 5, RepeatSearch }
-  mcFindAndReplace    : array[1..4] of ShortInt = (3, 6, 0, 1);         { leave the editor with 6, Replace }
-  mcWordHelp          : array[1..4] of ShortInt = (3, 9, 0, 1);         { leave the editor with 9, WordHelp }
-  mcReturn10          : array[1..4] of ShortInt = (3, 10, 0, 1);        { leave the editor with 10 }
-  mcPrintBlock        : array[1..4] of ShortInt = (3, 11, 0, 1);        { leave the editor with 11, PrintBlock }
-  mcToggleInsert      : array[1..2] of ShortInt = (35, 1);              { ToggleInsert }
-  mcToggleAutoindent  : array[1..2] of ShortInt = (71, 1);              { ToggleAutoIndent }
-  mcToggleUnindent    : array[1..2] of ShortInt = (73, 1);              { ToggleAutoOutdent }
-  mcToggleOptimalFill : array[1..2] of ShortInt = (82, 1);              { ToggleOptimalFillMode }
-  mcToggleTabs        : array[1..2] of ShortInt = (80, 1);              { ToggleTabbingMode }
-  mcCursorThroughTabs : array[1..2] of ShortInt = (89, 1);              { ToggleCursorThroughTabMode }
-  mcSaveFile          : array[1..4] of ShortInt = (3, 18, 0, 1);        { leave the editor with 18, SaveFile }
-  mcReturn19          : array[1..4] of ShortInt = (3, 19, 0, 1);        { leave the editor with 19 }
-  mcNone              : array[1..1] of ShortInt = (1);
+  { the commands of the editor. The numbers and names are those of TEMC. The editor of 1.01 has RestoreLine as
+    number 42, so all later ones are one higher there }
+{$IFDEF TC101}
+  RestoreLine = 42;
+  Up = 1;
+{$ELSE}
+  Up = 0;
+{$ENDIF}
+  CursorRight                = 17;
+  CursorLeft                 = 18;
+  CursorCharRight            = 19;
+  CursorCharLeft             = 20;
+  CursorUp                   = 21;
+  CursorDown                 = 22;
+  WordLeft                   = 23;
+  WordRight                  = 24;
+  ScrollScreenUp             = 25;
+  ScrollScreenDown           = 26;
+  LeftOfLine                 = 29;
+  RightOfLine                = 30;
+  TopOfScreen                = 31;
+  BottomOfScreen             = 32;
+  HomeCursor                 = 33;
+  EndCursor                  = 34;
+  ToggleInsert               = 35;
+  DeleteLine                 = 37;
+  DeleteToEOL                = 38;
+  DeleteWord                 = 39;
+  DeleteChar                 = 40;
+  BackspaceDelete            = 41;
+  SetBlockBeg                = 42 + Up;
+  SetBlockEnd                = 43 + Up;
+  HighlightBlock             = 44 + Up;
+  ToggleHideBlock            = 45 + Up;
+  MoveToBlockBeg             = 46 + Up;
+  MoveToBlockEnd             = 47 + Up;
+  CopyBlock                  = 48 + Up;
+  MoveBlock                  = 49 + Up;
+  DeleteBlock                = 50 + Up;
+  SetPrevPos                 = 51 + Up;
+  SwapPrevPos                = 52 + Up;
+  MoveToMark                 = 54 + Up;
+  SetMark                    = 55 + Up;
+  InsertText                 = 56 + Up;
+  LiteralChar                = 57 + Up;
+  FixCursorPos               = 61 + Up;
+  FixScreenPos               = 62 + Up;
+  CenterFixScreenPos         = 63 + Up;
+  SetTempPos                 = 65 + Up;
+  MoveToTempPos              = 66 + Up;
+  IndentBlock                = 69 + Up;
+  OutdentBlock               = 70 + Up;
+  ToggleAutoIndent           = 71 + Up;
+  ToggleAutoOutdent          = 73 + Up;
+  RightOfWord                = 75 + Up;
+  MatchPairForward           = 76 + Up;
+  MatchPairBackward          = 77 + Up;
+  HideBlock                  = 78 + Up;
+  ToggleTabbingMode          = 80 + Up;
+  ToggleOptimalFillMode      = 82 + Up;
+  SmartTab                   = 83 + Up;
+  CursorSwitchedRight        = 84 + Up;
+  CursorSwitchedLeft         = 85 + Up;
+  PageUp                     = 86 + Up;
+  PageDown                   = 87 + Up;
+  ToggleCursorThroughTabMode = 89 + Up;
+{$IFNDEF TC101}
+  UnDo = 91;
+  ReDo = 92;
+{$ENDIF}
+
+  { not commands: the end of a macro; read another key, and look it up in the table with this number; and leave
+    the editor with this word, a command of the IDE }
+  opEnd    = 1;
+  opTable  = 2;
+  opReturn = 3;
+
+  { the commands that a parameter follows }
+{$IFDEF TC100}
+  WithParam : set of 0..95 = [opTable, opReturn, MoveToMark..InsertText];
+{$ELSE}
+  WithParam : set of 0..95 = [opTable, opReturn, MoveToMark..LiteralChar];
+{$ENDIF}
+
+  { the macros of the commands }
+  mcCharLeft          : array[1..2] of ShortInt = (CursorLeft, opEnd);
+  mcCharRight         : array[1..2] of ShortInt = (CursorRight, opEnd);
+  mcNextChar          : array[1..2] of ShortInt = (CursorCharRight, opEnd);
+  mcPreviousChar      : array[1..2] of ShortInt = (CursorCharLeft, opEnd);
+  mcCursorRight       : array[1..2] of ShortInt = (CursorSwitchedRight, opEnd);
+  mcCursorLeft        : array[1..2] of ShortInt = (CursorSwitchedLeft, opEnd);
+  mcCursorUp          : array[1..2] of ShortInt = (CursorUp, opEnd);
+  mcCursorDown        : array[1..2] of ShortInt = (CursorDown, opEnd);
+  mcScrollDown        : array[1..3] of ShortInt = (ScrollScreenUp, FixCursorPos, opEnd);
+  mcScrollUp          : array[1..3] of ShortInt = (ScrollScreenDown, FixCursorPos, opEnd);
+  mcPageUp            : array[1..4] of ShortInt = (FixScreenPos, PageUp, FixCursorPos, opEnd);
+  mcPageDown          : array[1..4] of ShortInt = (FixScreenPos, PageDown, FixCursorPos, opEnd);
+  mcWordLeft          : array[1..2] of ShortInt = (WordLeft, opEnd);
+  mcWordRight         : array[1..2] of ShortInt = (WordRight, opEnd);
+  mcDeleteCharLeft    : array[1..2] of ShortInt = (BackspaceDelete, opEnd);
+  mcDeleteChar        : array[1..2] of ShortInt = (DeleteChar, opEnd);
+  mcDeleteLine        : array[1..3] of ShortInt = (DeleteLine, LeftOfLine, opEnd);
+  mcDeleteToEndOfLine : array[1..2] of ShortInt = (DeleteToEOL, opEnd);
+  mcDeleteWord        : array[1..2] of ShortInt = (DeleteWord, opEnd);
+{$IFDEF TC101}
+  mcRestoreLine       : array[1..2] of ShortInt = (RestoreLine, opEnd);
+{$ENDIF}
+  mcLeftOfLine        : array[1..2] of ShortInt = (LeftOfLine, opEnd);
+  mcRightOfLine       : array[1..2] of ShortInt = (RightOfLine, opEnd);
+  mcTopOfScreen       : array[1..3] of ShortInt = (SetPrevPos, TopOfScreen, opEnd);
+  mcBottomOfScreen    : array[1..3] of ShortInt = (SetPrevPos, BottomOfScreen, opEnd);
+  mcTopOfFile         : array[1..3] of ShortInt = (SetPrevPos, HomeCursor, opEnd);
+  mcBottomOfFile      : array[1..3] of ShortInt = (SetPrevPos, EndCursor, opEnd);
+  mcBreakLine         : array[1..4] of ShortInt = (RightOfLine, LiteralChar, 13, opEnd);
+  mcSetBlockBegin     : array[1..4] of ShortInt = (HideBlock, SetBlockBeg, HighlightBlock, opEnd);
+  mcSetBlockEnd       : array[1..4] of ShortInt = (HideBlock, SetBlockEnd, HighlightBlock, opEnd);
+  mcMarkLine          : array[1..11] of ShortInt = (
+    HideBlock, SetTempPos, RightOfLine, CursorCharRight, SetBlockEnd, CursorCharLeft, LeftOfLine, SetBlockBeg,
+    HighlightBlock, MoveToTempPos, opEnd);
+  mcMarkWord          : array[1..11] of ShortInt = (
+    HideBlock, SetTempPos, CursorRight, WordLeft, RightOfWord, SetBlockEnd, WordLeft, SetBlockBeg,
+    HighlightBlock, MoveToTempPos, opEnd);
+  mcMoveToBlockBegin  : array[1..4] of ShortInt = (SetPrevPos, MoveToBlockBeg, CenterFixScreenPos, opEnd);
+  mcMoveToBlockEnd    : array[1..4] of ShortInt = (SetPrevPos, MoveToBlockEnd, CenterFixScreenPos, opEnd);
+  mcMoveToPreviousPos : array[1..3] of ShortInt = (SwapPrevPos, CenterFixScreenPos, opEnd);
+{$IFNDEF TC101}
+  mcUndoCommand       : array[1..2] of ShortInt = (UnDo, opEnd);
+  mcRedoCommand       : array[1..2] of ShortInt = (ReDo, opEnd);
+{$ENDIF}
+  mcHideBlock         : array[1..2] of ShortInt = (ToggleHideBlock, opEnd);
+  mcCopyBlock         : array[1..4] of ShortInt = (CopyBlock, HighlightBlock, CenterFixScreenPos, opEnd);
+  mcMoveBlock         : array[1..4] of ShortInt = (MoveBlock, HighlightBlock, CenterFixScreenPos, opEnd);
+  mcDeleteBlock       : array[1..4] of ShortInt = (DeleteBlock, CenterFixScreenPos, HideBlock, opEnd);
+  mcBlockIndent       : array[1..2] of ShortInt = (IndentBlock, opEnd);
+  mcBlockUnindent     : array[1..2] of ShortInt = (OutdentBlock, opEnd);
+  mcInsertLine        : array[1..4] of ShortInt = (LiteralChar, 13, CursorCharLeft, opEnd);
+  mcTab               : array[1..2] of ShortInt = (SmartTab, opEnd);
+  mcSetMarker0        : array[1..3] of ShortInt = (SetMark, 0, opEnd);
+  mcSetMarker1        : array[1..3] of ShortInt = (SetMark, 1, opEnd);
+  mcSetMarker2        : array[1..3] of ShortInt = (SetMark, 2, opEnd);
+  mcSetMarker3        : array[1..3] of ShortInt = (SetMark, 3, opEnd);
+  mcSetMarker4        : array[1..3] of ShortInt = (SetMark, 4, opEnd);
+  mcSetMarker5        : array[1..3] of ShortInt = (SetMark, 5, opEnd);
+  mcSetMarker6        : array[1..3] of ShortInt = (SetMark, 6, opEnd);
+  mcSetMarker7        : array[1..3] of ShortInt = (SetMark, 7, opEnd);
+  mcSetMarker8        : array[1..3] of ShortInt = (SetMark, 8, opEnd);
+  mcSetMarker9        : array[1..3] of ShortInt = (SetMark, 9, opEnd);
+  mcMoveToMarker0     : array[1..4] of ShortInt = (MoveToMark, 0, CenterFixScreenPos, opEnd);
+  mcMoveToMarker1     : array[1..4] of ShortInt = (MoveToMark, 1, CenterFixScreenPos, opEnd);
+  mcMoveToMarker2     : array[1..4] of ShortInt = (MoveToMark, 2, CenterFixScreenPos, opEnd);
+  mcMoveToMarker3     : array[1..4] of ShortInt = (MoveToMark, 3, CenterFixScreenPos, opEnd);
+  mcMoveToMarker4     : array[1..4] of ShortInt = (MoveToMark, 4, CenterFixScreenPos, opEnd);
+  mcMoveToMarker5     : array[1..4] of ShortInt = (MoveToMark, 5, CenterFixScreenPos, opEnd);
+  mcMoveToMarker6     : array[1..4] of ShortInt = (MoveToMark, 6, CenterFixScreenPos, opEnd);
+  mcMoveToMarker7     : array[1..4] of ShortInt = (MoveToMark, 7, CenterFixScreenPos, opEnd);
+  mcMoveToMarker8     : array[1..4] of ShortInt = (MoveToMark, 8, CenterFixScreenPos, opEnd);
+  mcMoveToMarker9     : array[1..4] of ShortInt = (MoveToMark, 9, CenterFixScreenPos, opEnd);
+  mcMatchPair         : array[1..2] of ShortInt = (MatchPairForward, opEnd);
+  mcMatchPairBackward : array[1..2] of ShortInt = (MatchPairBackward, opEnd);
+  mcInsertControlChar : array[1..2] of ShortInt = (LiteralChar, opEnd);
+  mcExitEditor        : array[1..4] of ShortInt = (opReturn, 1, 0, opEnd);        { Exit }
+  mcWriteBlock        : array[1..4] of ShortInt = (opReturn, 2, 0, opEnd);        { WriteBlock }
+  mcReadBlock         : array[1..4] of ShortInt = (opReturn, 3, 0, opEnd);        { ReadBlock }
+  mcFindString        : array[1..4] of ShortInt = (opReturn, 4, 0, opEnd);        { GetFindString }
+  mcSearchAgain       : array[1..4] of ShortInt = (opReturn, 5, 0, opEnd);        { RepeatSearch }
+  mcFindAndReplace    : array[1..4] of ShortInt = (opReturn, 6, 0, opEnd);        { Replace }
+  mcWordHelp          : array[1..4] of ShortInt = (opReturn, 9, 0, opEnd);        { WordHelp }
+  mcReturn10          : array[1..4] of ShortInt = (opReturn, 10, 0, opEnd);       { not known }
+  mcPrintBlock        : array[1..4] of ShortInt = (opReturn, 11, 0, opEnd);       { PrintBlock }
+  mcToggleInsert      : array[1..2] of ShortInt = (ToggleInsert, opEnd);
+  mcToggleAutoindent  : array[1..2] of ShortInt = (ToggleAutoIndent, opEnd);
+  mcToggleUnindent    : array[1..2] of ShortInt = (ToggleAutoOutdent, opEnd);
+  mcToggleOptimalFill : array[1..2] of ShortInt = (ToggleOptimalFillMode, opEnd);
+  mcToggleTabs        : array[1..2] of ShortInt = (ToggleTabbingMode, opEnd);
+  mcCursorThroughTabs : array[1..2] of ShortInt = (ToggleCursorThroughTabMode, opEnd);
+  mcSaveFile          : array[1..4] of ShortInt = (opReturn, 18, 0, opEnd);       { SaveFile }
+{$IFNDEF TC101}
+  mcReturn19          : array[1..4] of ShortInt = (opReturn, 19, 0, opEnd);       { not known }
+{$ENDIF}
+  mcNone              : array[1..1] of ShortInt = (opEnd);
 
   { the sets of a new table; in these, character 0 is the top bit of the first byte }
   WordSet : array[1..32] of Byte = (
     $00, $00, $00, $00, $00, $00, $FF, $C0, $7F, $FF, $FF, $E1, $7F, $FF, $FF, $E0,
     $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00);
   KeySet : array[1..32] of Byte = (
+{$IFDEF TC100}
+    $FF, $BB, $FF, $FF, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00,
+{$ELSE}
     $FF, $FB, $FF, $FF, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01,
+{$ENDIF}
     $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01);
 
 var
   Commands   : array[0..MaxCommand] of CommandRec;
   Macros     : array[0..100] of MacroPtr;       { of each command }
-  Tables     : array[0..100] of NodePtr;
+  Tables     : array[0..MaxTable] of NodePtr;
   TableCount : Integer;
   LastMacro  : Word;
   Pairs      : Pointer;
@@ -281,7 +374,7 @@ begin
   KeyCount := 0;
   TableCount := 2;
   Fits := True;
-  for I := 0 to 100 do
+  for I := 0 to MaxTable do
     Tables[I] := nil;
   for I := 1 to 2 do begin
     At := 0;
@@ -291,10 +384,16 @@ begin
       List := @SecondKeys;
     for N := 0 to MaxCommand do begin
       Len := Ord(List^[At]);
+{$IFDEF TC101}
+      { a sequence is as typed, or not: 1.01 does not tell the modes of EDITCMDS apart }
+      if Len and $C0 = $C0 then
+        Modifier := 1
+{$ELSE}
       if Len and $40 = $40 then
         Modifier := 1
       else if Len and $80 = $80 then
         Modifier := 2
+{$ENDIF}
       else
         Modifier := 0;
       Len := Len and $3F;
@@ -532,10 +631,15 @@ var
       with Commands[I] do
         if HasFirst then begin
           Len := Length(First);
+{$IFDEF TC101}
+          if FirstMode <> 0 then
+            Len := Len or $C0;
+{$ELSE}
           case FirstMode of
             1: Len := Len or $40;
             2: Len := Len or $80;
           end;
+{$ENDIF}
           FirstKeys[AtFirst] := Chr(Len);
           Move(First[1], FirstKeys[AtFirst + 1], Length(First));
           AtFirst := Length(First) + AtFirst + 1;
@@ -548,10 +652,15 @@ var
       with Commands[I] do
         if HasSecond then begin
           Len := Length(Second);
+{$IFDEF TC101}
+          if SecondMode <> 0 then
+            Len := Len or $C0;
+{$ELSE}
           case SecondMode of
             1: Len := Len or $40;
             2: Len := Len or $80;
           end;
+{$ENDIF}
           SecondKeys[AtSecond] := Chr(Len);
           Move(Second[1], SecondKeys[AtSecond + 1], Length(Second));
           AtSecond := Length(Second) + AtSecond + 1;
@@ -608,8 +717,10 @@ begin
   Macros[Next(Count)] := @mcMoveToBlockBegin;
   Macros[Next(Count)] := @mcMoveToBlockEnd;
   Macros[Next(Count)] := @mcMoveToPreviousPos;
+{$IFNDEF TC101}
   Macros[Next(Count)] := @mcUndoCommand;
   Macros[Next(Count)] := @mcRedoCommand;
+{$ENDIF}
   Macros[Next(Count)] := @mcMoveToMarker0;
   Macros[Next(Count)] := @mcMoveToMarker1;
   Macros[Next(Count)] := @mcMoveToMarker2;
@@ -657,6 +768,9 @@ begin
   Macros[Next(Count)] := @mcNone;
   Macros[Next(Count)] := @mcNone;
   Macros[Next(Count)] := @mcNone;
+{$IFDEF TC101}
+  Macros[Next(Count)] := @mcRestoreLine;
+{$ENDIF}
   Macros[Next(Count)] := @mcFindString;
   Macros[Next(Count)] := @mcFindAndReplace;
   Macros[Next(Count)] := @mcSearchAgain;

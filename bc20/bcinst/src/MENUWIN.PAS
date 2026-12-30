@@ -13,7 +13,11 @@ const
   MaxItems = 19;
 
 type
+{$IFDEF TC101}
+  ItemText    = string[62];
+{$ELSE}
   ItemText    = string[75];
+{$ENDIF}
   ItemTextPtr = ^ItemText;
 
   SavedScreen = array[0..65520] of Byte;

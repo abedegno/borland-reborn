@@ -5,7 +5,7 @@
 
   /C is for a color screen, /B for black and white. The file is BC.EXE without a name.
 
-  Turbo C++ 1.0 has the same program with the name TCINST. }
+  With TC101 defined this is TCINST.EXE of Turbo C++ 1.01, for TC.EXE, and with TC100 as well that of 1.00. }
 
 {$A+,B-,D-,E-,F-,I-,L-,N-,O-,R-,S-,V-}
 {$M 16384,0,655360}
@@ -17,6 +17,7 @@ uses
   ColorMnu, Screens;
 
 const
+{$IFNDEF TC101}
   { values of two options, Prolog/Epilog Code Generation and Output, by the kind of program: one bit for each
     kind, and the second option takes all bits of its kind }
   opWinAll        : Word = $0100;
@@ -28,6 +29,7 @@ const
   opOverlay       : Word = $0001;
   opWindowsEXE    : Word = $0700;
   opWindowsDLL    : Word = $4800;
+{$ENDIF}
 
   OnText          : string[4] = 'On  ';
   OffText         : string[4] = 'Off ';
@@ -57,7 +59,9 @@ const
 var
   MainMenu        : MenuPtr;
   SnowValues      : ValuePtr;
+{$IFNDEF TC101}
   TwoOrOff        : ValuePtr;           { On is 2 }
+{$ENDIF}
   Inverted        : ValuePtr;           { On is 0: the option switches something off }
   OnOrOff         : ValuePtr;
   MouseOption     : ConfigItemPtr;      { of the right mouse button }
@@ -69,7 +73,9 @@ var
   ColorOption     : ConfigItemPtr;
   SearchOption    : ConfigItemPtr;
   Unused          : string;
+{$IFNDEF TC101}
   MenuTitle       : String80;
+{$ENDIF}
 
   { in the BIOS: the model of the computer, and a place where Compaq writes its name }
   BiosModel       : Byte absolute $F000:$FFFE;
@@ -83,10 +89,12 @@ var
   HasEGA  : Boolean;                    { or VGA }
   Compaq  : Boolean;
   R       : Registers;
+{$IFNDEF TC101}
   Path    : PathStr;
   Name    : NameStr;
   Dir     : DirStr;
   Ext     : ExtStr;
+{$ENDIF}
 
   procedure SetMonoColors;
   begin
@@ -184,6 +192,9 @@ begin
     else
       ConfigName := Arg;
   end;
+{$IFDEF TC101}
+  CompleteName(ConfigName, nameTC, extExe, 79);
+{$ELSE}
   Path := ConfigName;
   FSplit(Path, Dir, Name, Ext);
   if Name = 'BCX' then begin
@@ -193,6 +204,7 @@ begin
   end
   else
     CompleteName(ConfigName, nameBC, extExe, 79);
+{$ENDIF}
   case Mode of
     0, 2 : begin
       Mode := 2;
@@ -328,6 +340,7 @@ begin
   end;
 end;
 
+{$IFNDEF TC101}
 {$F-}
 
 function FileName(Path : string) : string;
@@ -339,6 +352,7 @@ begin
 end;
 
 {$F+}
+{$ENDIF}
 
 { the option holds three tables with the colors: for color, for monochrome, and for black and white. Gives the
   place of the one for the mode that the user has chosen }
@@ -370,13 +384,22 @@ begin
     ProcessProgram(True);
   HidePeriod;
   OldItems[1].Address := @OldValue;
+{$IFNDEF TC101}
   MenuTitle := txInstalling + FileName(ConfigName);
+{$ENDIF}
   OldItems[2].Address := @SaveInConfigFile;
   OnOrOff := NewValue(@OnText, 1, NewValue(@OffText, 0, nil));
+{$IFNDEF TC101}
   TwoOrOff := NewValue(@OnText, 2, NewValue(@OffText, 0, nil));
+{$ENDIF}
   Inverted := NewValue(@OffText, 1, NewValue(@OnText, 0, nil));
+{$IFDEF TC100}
+  SnowValues := NewValue(@txYesTheScreenWasSnowy2, 0,
+    NewValue(@txNoAlwaysTurnOffSnow2, 1,
+{$ELSE}
   SnowValues := NewValue(@txYesTheScreenWasSnowy2, 1,
     NewValue(@txNoAlwaysTurnOffSnow2, 0,
+{$ENDIF}
     NewValue(@txMaybeAlwaysCheckThe2, 2, nil)));
   ColorOption := FindItem(11);
   SearchOption := FindItem(419);
@@ -385,7 +408,11 @@ begin
   if MouseOption <> nil then
     Dec(MouseOption^.Size);
   MainMenu :=
+{$IFDEF TC101}
+    NewMenu(@txInstallationMenu, 20, 2, ProgramTitle + ' ' + VersionText,
+{$ELSE}
     NewMenu(@MenuTitle, 20, 2, ProgramTitle + ' ' + VersionText,
+{$ENDIF}
       NewSubMenu(@txSearch,
         NewMenu(@txSearch, 0, 0, 'Install default search settings',
           NewBits(@txDirection, SearchOption, 0, 1,
@@ -411,6 +438,18 @@ begin
             NewMenu(@txCompiler, 0, 0, 'Select compiler options to install',
               NewSubMenu(@txCodeGeneration,
                 NewMenu(@txCodeGeneration, 0, 0, 'Installing code generation options',
+{$IFDEF TC101}
+                  NewChoice(@txOverlaySupport, FindItem(279), OnOrOff,
+                  NewChoice(@txWordAlignment, FindItem(255), OnOrOff,
+                  NewChoice(@txDuplicateStringsMerged, FindItem(278), OnOrOff,
+{$IFDEF TC100}
+                  NewChoice(@txUnsignedCharacters, FindItem(260), Inverted,
+{$ELSE}
+                  NewChoice(@txUnsignedCharacters, FindItem(260), OnOrOff,
+{$ENDIF}
+                  NewChoice(@txStandardStackFrame, FindItem(276), OnOrOff,
+                  NewChoice(@txTestStackOverflow, FindItem(269), OnOrOff,
+{$ENDIF}
                   NewList(@txModel, FindItem(252), txSelectOption,
                     NewValue(@txTiny, 0,
                     NewValue(@txSmall, 1,
@@ -418,6 +457,7 @@ begin
                     NewValue(@txCompact, 3,
                     NewValue(@txLarge, 4,
                     NewValue(@txHuge, 5, nil)))))),
+{$IFNDEF TC101}
                   NewChoice(@txTreatEnumsAsInts, FindItem(287), OnOrOff,
                   NewChoice(@txWordAlignment, FindItem(255), OnOrOff,
                   NewChoice(@txDuplicateStringsMerged, FindItem(278), OnOrOff,
@@ -427,9 +467,26 @@ begin
                     NewValue(@txDefaultForMemoryModel, 0,
                     NewValue(@txNever, 1,
                     NewValue(@txAlways, 256, nil))),
+{$ENDIF}
                   NewText(@txDefines, FindItem(307), txDefines, False,
                   NewSubMenu(@txMore,
+{$IFDEF TC101}
+                    NewMenu(@txMore, 0, 0, 'Select compiler options to install',
+                      NewChoice(@txGenerateUnderbars, FindItem(284), OnOrOff,
+                      NewChoice(@txLineNumbersDebugInfo, FindItem(271), OnOrOff,
+                      NewChoice(@txDebugInfoInOBJs, FindItem(270), OnOrOff,
+{$IFDEF TC100}
+                      NewChoice(@txAssumeSSNotEqualDS, FindItem(281), OnOrOff,
+                      NewChoice(@txTreatEnumsAsInts, FindItem(287), OnOrOff,
+                      NewChoice(@txFastFloatingPoint, FindItem(257), OnOrOff,
+{$ELSE}
+                      NewChoice(@txTreatEnumsAsInts, FindItem(287), OnOrOff,
+                      NewChoice(@txFastFloatingPoint, FindItem(257), OnOrOff,
+                      NewChoice(@txAssumeSSNotEqualDS, FindItem(281), OnOrOff,
+{$ENDIF}
+{$ELSE}
                     NewMenu(@txAdvancedCodeGeneration, 0, 0, 'Select compiler options to install',
+{$ENDIF}
                       NewList(@txFloatingPoint, FindItem(256), txSelectOption,
                         NewValue(@txNone, 0,
                         NewValue(@txEmulation, 1,
@@ -439,6 +496,11 @@ begin
                         NewValue(@tx8088, 0,
                         NewValue(@tx80186, 1,
                         NewValue(@tx80286, 2, nil))),
+{$IFDEF TC101}
+                      NewChoice(@txCallingConvention, FindItem(275),
+                        NewValue(@txC, 0,
+                        NewValue(@txPascal, 1, nil)), nil)))))))))), nil)))))))))),
+{$ELSE}
                       NewChoice(@txGenerateUnderbars, FindItem(284), OnOrOff,
                       NewChoice(@txLineNumbersDebugInfo, FindItem(271), OnOrOff,
                       NewChoice(@txDebugInfoInOBJs, FindItem(270), OnOrOff,
@@ -463,8 +525,13 @@ begin
                     NewValue(@txPascal, 1, nil)),
                   NewChoice(@txStandardStackFrame, FindItem(276), OnOrOff,
                   NewChoice(@txTestStackOverflow, FindItem(269), OnOrOff, nil))))),
+{$ENDIF}
               NewSubMenu(@txCppOptions,
+{$IFDEF TC101}
+                NewMenu(@txCppOptions, 0, 0, 'Selecte option to install',
+{$ELSE}
                 NewMenu(@txCppOptions, 0, 0, 'Select option to install',
+{$ENDIF}
                   NewList(@txCppVirtualTables, FindItem(286), txSelectOption,
                     NewValue(@txSmart, 3,
                     NewValue(@txLocal, 0,
@@ -473,8 +540,12 @@ begin
                   NewChoice(@txUseCppCompiler, FindItem(299),
                     NewValue(@txCPPExtensionOnly, 0,
                     NewValue(@txCppAlways, 1, nil)),
+{$IFDEF TC101}
+                  NewChoice(@txOutOfLineInlineFunctions, FindItem(288), OnOrOff, nil)))),
+{$ELSE}
                   NewChoice(@txOutOfLineInlineFunctions, FindItem(288), Inverted,
                   NewChoice(@txFarVirtualTablePointers, FindItem(291), Inverted, nil))))),
+{$ENDIF}
               NewSubMenu(@txOptimizations,
                 NewMenu(@txOptimizations, 0, 0, 'Installing optimization options',
                   NewChoice(@txRegisterOptimization, FindItem(274), OnOrOff,
@@ -490,15 +561,28 @@ begin
                 NewMenu(@txSource, 0, 0, 'Installing source options',
                   NewChoice(@txNestedComments, FindItem(261), OnOrOff,
                   NewList(@txKeywords, FindItem(259), txSelectOption,
+{$IFDEF TC101}
+                    NewValue(@txTurboCpp, 0,
+{$ELSE}
                     NewValue(@txBorlandCpp, 0,
+{$ENDIF}
                     NewValue(@txANSI, 1,
                     NewValue(@txUNIXV, 2,
                     NewValue(@txKernighanAndRitchie, 3, nil)))),
+{$IFDEF TC101}
+                  NewNumberText(@txIdentifierLength, FindItem(265), FindItem(304), 1, 32, 'identifier', nil)))),
+{$ELSE}
                   NewNumber(@txIdentifierLength, FindItem(265), 1, 32, 'identifier', nil)))),
+{$ENDIF}
               NewSubMenu(@txMessages,
                 NewMenu(@txMessages, 0, 0, 'Installing warning options',
+{$IFDEF TC101}
+                  NewNumberText(@txErrorsStopAfter, FindItem(263), FindItem(305), 0, 255, 'error',
+                  NewNumberText(@txWarningsStopAfter, FindItem(264), FindItem(306), 0, 255, 'warning',
+{$ELSE}
                   NewNumber(@txErrorsStopAfter, FindItem(263), 0, 255, 'error',
                   NewNumber(@txWarningsStopAfter, FindItem(264), 0, 255, 'warning',
+{$ENDIF}
                   NewChoice(@txDisplayWarnings, FindItem(262), OnOrOff,
                   NewSubMenu(@txPortability,
                     NewMenu(@txPortability, 0, 0, 'Toggle Warnings between "On" and "Off" by pressing ENTER',
@@ -518,12 +602,22 @@ begin
                       NewChoice(@txHexadecimalValueMoreThan, FindItem(645), OnOrOff,
                       NewSubMenu(@txMore,
                         NewMenu(@txMore, 0, 0, 'Toggle Warnings between "On" and "Off" by pressing ENTER',
+{$IFDEF TC101}
+                          NewChoice(@txCaseBypassesInitialization, FindItem(649), OnOrOff,
+                          NewChoice(@txGotoBypassesInitialization, FindItem(626), OnOrOff,
+{$ENDIF}
                           NewChoice(@txUntypedBitFieldAssumed, FindItem(652), OnOrOff,
                           NewChoice(@txIdentDeclaredAsBoth, FindItem(651), OnOrOff,
                           NewChoice(@txDeclareIdentPriorToUseIn, FindItem(653), OnOrOff,
                           NewChoice(@txDivisionByZero, FindItem(648), OnOrOff,
                           NewChoice(@txInitializingIdentWithIdent, FindItem(603), OnOrOff,
+{$IFDEF TC101}
+                          NewChoice(@txThisInitializationIsOnly, FindItem(616), OnOrOff,
+                          NewChoice(@txBitFieldsMustBe, FindItem(619), OnOrOff,
+                          NewChoice(@txDeclarationDoesNotSpecify, FindItem(620), OnOrOff, nil))))))))))), nil)))))))),
+{$ELSE}
                           NewChoice(@txThisInitializationIsOnly, FindItem(616), OnOrOff, nil))))))), nil)))))))),
+{$ENDIF}
                   NewSubMenu(@txCppWarnings,
                     NewMenu(@txCppWarnings, 0, 0, 'Toggle Warnings between "On" and "Off" by pressing ENTER',
                       NewChoice(@txAssignmentToThisIsObsolete, FindItem(601), OnOrOff,
@@ -560,9 +654,14 @@ begin
                           NewChoice(@txRestartingCompileUsing, FindItem(624), OnOrOff,
                           NewChoice(@txUnknownAssembler, FindItem(625), OnOrOff,
                           NewChoice(@txFunctionDefinitionCannotBe, FindItem(655), OnOrOff,
+{$IFDEF TC101}
+                          NewChoice(@txIllFormedPragma, FindItem(639), OnOrOff, nil))))))))))),
+                              nil))))))))), nil)))))))),
+{$ELSE}
                           NewChoice(@txIllFormedPragma, FindItem(639), OnOrOff,
                           NewChoice(@txArrayVariableIdentIsNear, FindItem(659), OnOrOff, nil)))))))))))),
                               nil))))))))), nil)))))))),
+{$ENDIF}
               NewSubMenu(@txNames,
                 NewMenu(@txNames, 0, 0, 'Installing names',
                   NewSubMenu(@txCodeNames,
@@ -579,12 +678,16 @@ begin
                     NewMenu(@txBSSNames, 0, 0, 'Select BSS name to install',
                       NewText(@txSegmentName, FindItem(314), txSegmentName, True,
                       NewText(@txGroupName, FindItem(315), txGroupName, True,
+{$IFDEF TC101}
+                      NewText(@txClassName, FindItem(316), txClassName, True, nil)))), nil)))), nil))))))),
+{$ELSE}
                       NewText(@txClassName, FindItem(316), txClassName, True, nil)))),
                   NewSubMenu(@txFarDataNames,
                     NewMenu(@txFarDataNames, 0, 0, 'Select FAR DATA name to install',
                       NewText(@txSegmentName, FindItem(317), txSegmentName, True,
                       NewText(@txGroupName, FindItem(318), txGroupName, True,
                       NewText(@txClassName, FindItem(319), txClassName, True, nil)))), nil))))), nil)))))))),
+{$ENDIF}
           NewSubMenu(@txMake,
             NewMenu(@txMake, 0, 0, 'Installing make options',
               NewList(@txBreakMakeOn, FindItem(201), txSelectOption,
@@ -592,11 +695,17 @@ begin
                 NewValue(@txErrors, 1,
                 NewValue(@txFatalErrors, 2,
                 NewValue(@txLink, 3, nil)))),
+{$IFNDEF TC101}
               NewList(@txGenerateImportLibrary, FindItem(215), 'Generate Import Library',
                 NewValue(@txNo, 0,
                 NewValue(@txUseDLLFileExports, 1,
                 NewValue(@txUseDEFFileExports, 2, nil))),
+{$ENDIF}
+{$IFDEF TC101}
+              NewChoice(@txCheckAutoDependencies, FindItem(203), OnOrOff, nil))),
+{$ELSE}
               NewChoice(@txCheckAutoDependencies, FindItem(203), OnOrOff, nil)))),
+{$ENDIF}
           NewSubMenu(@txLinker,
             NewMenu(@txLinker, 0, 0, 'Installing linker options',
               NewList(@txMapFile, FindItem(241), txSelectOption,
@@ -604,23 +713,38 @@ begin
                 NewValue(@txSegments, 1,
                 NewValue(@txPublics, 2,
                 NewValue(@txDetailed, 3, nil)))),
+{$IFNDEF TC101}
               NewList(@txOutput, FindItem(246), txSelectOption,
                 NewValue(@txStandardDOSEXE, opStandard,
                 NewValue(@txOverlaidDOSEXE, opOverlay,
                 NewValue(@txWindowsEXE, opWindowsEXE,
                 NewValue(@txWindowsDLL, opWindowsDLL, nil)))),
+{$ENDIF}
               NewChoice(@txInitializeSegments, FindItem(242), OnOrOff,
+{$IFDEF TC101}
+              NewChoice(@txDefaultLibraries, FindItem(243), OnOrOff,
+{$ELSE}
               NewChoice(@txDefaultLibraries, FindItem(243), Inverted,
+{$ENDIF}
               NewChoice(@txGraphicsLibrary, FindItem(206), OnOrOff,
               NewChoice(@txWarnDuplicateSymbols, FindItem(245), OnOrOff,
+{$IFDEF TC100}
+              { bug: 269 is the compiler's 'Test stack overflow'. The linker's option is 247 }
+              NewChoice(@txNoStackWarning, FindItem(269), Inverted,
+{$ELSE}
               NewChoice(@txNoStackWarning, FindItem(247), Inverted,
+{$ENDIF}
               NewChoice(@txCaseSensitiveLink, FindItem(244), OnOrOff,
+{$IFDEF TC101}
+              NewChoice(@txOverlayEXE, FindItem(246), OnOrOff, nil))))))))),
+{$ELSE}
               NewChoice(@txCaseSensitiveExports, FindItem(249), OnOrOff,
               { bug (seen by running): Inverted is wrong here. 1 packs, as in the IDE's Linker dialog and in TLINK,
                 so this line shows Off when the segments are packed, and On when they are not }
               NewChoice(@txPackCodeSegments, FindItem(248), Inverted,
               NewNumber(@txCodePackSize, FindItem(250), 2, 65535, 'code packing',
               NewNumber(@txSegmentAligment, FindItem(1200), 2, 65535, 'segment alignment', nil))))))))))))),
+{$ENDIF}
           NewSubMenu(@txDebugger,
             NewMenu(@txDebugger, 0, 0, 'Installing debugger options',
               NewList(@txSourceDebugging, FindItem(205), txSelectOption,
@@ -671,10 +795,20 @@ begin
                   NewBits(@txOptimalFill, FindItem(416), 8, 1, OnOrOff,
                   NewBits(@txBackspaceUnindents, FindItem(416), 5, 1, OnOrOff,
                   NewBits(@txCursorThroughTabs, FindItem(416), 9, 1, OnOrOff,
+{$IFNDEF TC101}
                   NewBits(@txGroupUndo, FindItem(416), 11, 1, OnOrOff,
                   NewBits(@txPersistentBlocks, FindItem(416), 4, 1, OnOrOff,
+{$ENDIF}
+{$IFDEF TC101}
+                  NewNumberText(@txTabSize, FindItem(405), FindItem(412), 2, 16, 'Tab',
+{$ELSE}
                   NewNumber(@txTabSize, FindItem(405), 2, 16, 'Tab',
+{$ENDIF}
+{$IFDEF TC101}
+                  NewText(@txDefaultExtension, FindItem(323), txDefaultExtension, True, nil)))))))))),
+{$ELSE}
                   NewText(@txDefaultExtension, FindItem(323), txDefaultExtension, True, nil)))))))))))),
+{$ENDIF}
               NewSubMenu(@txMouse,
                 NewMenu(@txMouse, 0, 0, 'Change the editing environment settings.',
                   NewList(@txMouseDoubleClick, FindItem(409), txSelectOption,
@@ -689,6 +823,9 @@ begin
                     NewValue(@txInspect, 163,
                     NewValue(@txEvaluate, 155,
                     NewValue(@txAddWatch, 159, nil))))))),
+{$IFDEF TC101}
+                  NewChoice(@txReverseMouse, FindItem(408), OnOrOff, nil)))), nil)))),
+{$ELSE}
                   NewChoice(@txReverseMouse, FindItem(408), OnOrOff, nil)))),
               NewSubMenu(@txDesktop,
                 NewMenu(@txDesktop, 0, 0, 'Change the desktop environment settints.',
@@ -696,12 +833,19 @@ begin
                   NewChoice(@txClipboard, FindItem(423), OnOrOff,
                   NewChoice(@txWatchExpressions, FindItem(424), OnOrOff,
                   NewChoice(@txBreakpoints, FindItem(425), OnOrOff, nil))))), nil))))),
+{$ENDIF}
           NewSubMenu(@txSwapToMemory,
             NewMenu(@txSwapToMemory, 0, 0, 'Memory swapping options',
+{$IFDEF TC101}
+              NewChoice(@txUseEMSMemory, FindItem(207), OnOrOff,
+              NewChoice(@txUseExtendedMemory, FindItem(208), Inverted, nil))),
+                  nil))))))))),
+{$ELSE}
               NewNumber(@txEMSMemoryPages, FindItem(207), 0, 65535, 'EMS page',
               NewNumber(@txExtendedMemoryStartAddress, FindItem(208), 0, 65535, 'start address for extended memory',
               NewNumber(@txExtendedMemorySizeInKbytes, FindItem(209), 0, 65535, 'extended memory', nil)))),
                   nil))))))))),
+{$ENDIF}
       NewProc(@txEditorCommands, ChangeCommands, True, FindItem(9) <> nil,
       NewSubMenu(@txModeForDisplay,
         NewChoiceMenu(@txModeForDisplay, 0, 0, 'Installing display mode', FindItem(415), @VideoModes,
@@ -711,7 +855,13 @@ begin
           NewSnow(@txLCDOrComposite, FindItem(413), txWasThereSnowOnTheScreen, SnowValues,
           NewItem(@txMonochrome, nil)))))),
       NewSubMenu(@txAdjustColors,
+{$IFDEF TC101}
+        NewMenu(@txAdjustColors, 0, 0, 'Select new color set',
+          { the only item }
+          NewSubMenu(@txCustomizeColors, NewMenu(@txCustomizeColors, 2, 3, 'Customizing colors',
+{$ELSE}
         NewMenu(@txAdjustColors, 2, 3, 'Select new color set',
+{$ENDIF}
           NewSubMenu(@txMainMenu,
             NewColorMenu(@txMainMenu, 0, 0, 'Select main menu color to change', @MainPicture, ColorOption,
                 ColorOffset,
@@ -728,7 +878,11 @@ begin
               NewColor(@txSelectionBar, @MainPicture, 9,
               NewColor(@txSelectedLetter, @MainPicture, 13,
               NewColor(@txDisabledEntry, @MainPicture, 11,
+{$IFDEF TC100}
+              NewColor(@txDisabledSelected, @MainPicture, 0, nil)))))))),
+{$ELSE}
               NewColor(@txDisabledSelected, @MainPicture, 7, nil)))))))),
+{$ENDIF}
           NewSubMenu(@txPopUpMenus,
             NewColorMenu(@txPopUpMenus, 0, 0, 'Select pop-up menu color to change', @MainPicture, ColorOption,
                 ColorOffset,
@@ -857,10 +1011,16 @@ begin
                 NewMenu(@txText, 0, 0, 'Select inspector color to change',
                   NewColor(@txNormalInspector, @InspectPicture, 174,
                   NewColor(@txSelectedInspector, @InspectPicture, 173, nil))), nil)))),
+{$IFDEF TC101}
+          NewSubMenu(@txHelp,
+            NewColorMenu(@txHelp, 0, 0, 'Select help color to change', @HelpPicture, ColorOption,
+                ColorOffset,
+{$ELSE}
           NewSubMenu(@txHelpAndDesktop,
             NewColorMenu(@txHelpAndDesktop, 0, 0, 'Select help color to change', @HelpPicture, ColorOption,
                 ColorOffset,
               NewColor(@txDesktop3, @HelpPicture, 116,
+{$ENDIF}
               NewSubMenu(@txActiveBorder,
                 NewMenu(@txActiveBorder, 0, 0, 'Select help color to change',
                   NewColor(@txTitle, @HelpPicture, 101,
@@ -886,7 +1046,11 @@ begin
                       NewColor(@txText, @HelpPicture, 108,
                       NewColor(@txSelectedKeywords, @HelpPicture, 109,
                       NewColor(@txKeywords2, @HelpPicture, 107,
+{$IFDEF TC101}
+                      NewColor(@txTurboExample, @HelpPicture, 110, nil))))), nil))), nil)))),
+{$ELSE}
                       NewColor(@txTurboExample, @HelpPicture, 110, nil))))), nil))), nil))))),
+{$ENDIF}
           NewSubMenu(@txModalHelp,
             NewColorMenu(@txModalHelp, 0, 0, 'Select modal help color to change', @ModalHelpPicture, ColorOption,
                 ColorOffset,
@@ -909,8 +1073,12 @@ begin
               NewSubMenu(@txFrame,
                 NewMenu(@txFrame, 0, 0, 'Select dialog box fram color to change',
                   NewColor(@txBorder, @DialogPicture, 187,
+{$IFDEF TC101}
+                  NewColor(@txTitle, @DialogPicture, 186, nil))),
+{$ELSE}
                   NewColor(@txTitle, @DialogPicture, 186,
                   NewColor(@txIcons, @DialogPicture, 194, nil)))),
+{$ENDIF}
               NewSubMenu(@txTypeIns,
                 NewMenu(@txTypeIns, 0, 0, 'Select dialog box type in color to change',
                   NewColor(@txDestruct, @DialogPicture, 222,
@@ -968,7 +1136,11 @@ begin
                   NewSubMenu(@txFirstLetters,
                     NewMenu(@txFirstLetters, 0, 0, 'Select dialog box label color to change',
                       NewColor(@txSelected, @DialogPicture, 202,
+{$IFDEF TC101}
+                      NewColor(@txActive, @DialogPicture, 204, nil))), nil)))))), nil))))))))), nil)))))))))))))), nil)),
+{$ELSE}
                       NewColor(@txActive, @DialogPicture, 204, nil))), nil)))))), nil))))))))), nil)))))))))))))),
+{$ENDIF}
       NewProc(@txSaveConfiguration, Save, True, True,
       NewProc(@txQuit, AskToQuit, False, True, nil)))))))));
   repeat

@@ -56,7 +56,7 @@ end;
 
 function ChoiceMenu.Run(Stay : Boolean) : Byte;
 var
-  Key   : Integer;
+  Key   : {$IFDEF TC101} Byte {$ELSE} Integer {$ENDIF};
   I     : Byte;
   Value : Byte;
 begin
