@@ -116,8 +116,8 @@ struct optab {
 };
 
 static jmp_buf bad;		/* where a malformed name ends up */
-static unsigned poolfree;	/* room left in poolptr */
 static char _ss *poolptr;	/* the next free byte of unmangle()'s buffer of argument types */
+static unsigned poolfree;	/* room left in poolptr */
 #ifdef BC30
 static int memberof;		/* dtype()'s QUAL is the class of a pointer to a member function */
 static int templseen;		/* copyname() has got as far as a template's arguments */

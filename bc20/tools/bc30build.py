@@ -5,7 +5,8 @@ Most were compiled with Borland C++ 2.0's BCC and linked by its TLINK, with a li
 release: 3.0's own, except for three modules that changed once more. EARLY30 marks what they were like in
 ../rtl/lib/clib: READA, WRITEA and VPRINTER, the core of printf().
 IMPLIB came later: 3.0's own compiler and linker made it (compiler='BC30'), and of the library only VPRINTER is
-older than the release, in a third version, LATE30."""
+older than the release, in a third version, LATE30.
+IMPDEF was made like IMPLIB, but its stream classes were compiled without expanding the inline functions (streams)."""
 import hashlib, os, re, shutil, sys
 import padlib
 sys.path.insert(0, os.path.join(padlib.ROOT, 'scripts'))
@@ -20,9 +21,14 @@ MODELS = {'t': 's'}        # the tiny model has the small one's library
 NEW = ['BCC.EXE', 'TLINK.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL']
 
 
-def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), version='EARLY30'):
+# 3.0's stream modules (../rtl/lib/iostream) are compiled with -O1 -Vs
+STREAMS = '-O1 -Vs'
+
+
+def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), version='EARLY30', streams=()):
     """the library as C?.LIB in the DOS directory LIB: what to put in the DOS machine, and the lines that make it.
-    older: modules taken from 2.0's library; source: those compiled from bc20/rtl"""
+    older: modules taken from 2.0's library; source: those compiled from bc20/rtl; streams: sources of stream modules, to
+    compile with 3.0's BCC and without expanding the inline functions"""
     model = MODELS.get(model, model)
     name = 'C%s.LIB' % model.upper()
     before = dict(rtl.lib_modules(os.path.join(TC, 'BC20', 'LIB', name)))
@@ -31,19 +37,23 @@ def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), versio
     printf = modules.pop([n for n, _ in modules].index('PRINTF'))       # it stood elsewhere: TRANCOPY shows that
     modules.insert([n for n, _ in modules].index('REALCVT'), printf)
     names = []
+    made = list(source) + [os.path.basename(p).split('.')[0] for p in streams]
     for n, data in modules:
         names.append(n)
-        if n not in source:
+        if n not in made:
             with open(os.path.join(out, 'M', n + '.OBJ'), 'wb') as f:
                 f.write(before[n] if n in older else data)
     with open(os.path.join(out, 'LIB.RSP'), 'w', newline='\r\n') as f:
-        f.write(' &\n'.join('+' + ('' if n in source else 'M\\') + n + '.OBJ' for n in names) + '\n')
+        f.write(' &\n'.join('+' + ('' if n in made else 'M\\') + n + '.OBJ' for n in names) + '\n')
     put = [(os.path.join(out, 'M'), 'M'), (os.path.join(out, 'LIB.RSP'), 'LIB.RSP'), (os.path.join(LIB, 'include'), 'RTLINC')]
     lines = []
     for n in source:
         path = os.path.join(LIB, 'clib', n + '.C')
         put.append((path, n + '.C'))
         lines.append('BCC -c -m%s -zC_TEXT -DBC30 -D%s %s -IRTLINC -IINCLUDE %s.C' % (model, version, switches(path), n))
+    for p in streams:
+        put.append((p, os.path.basename(p)))
+        lines.append('BCC -c -m%s -DBC30 -D%s %s -vi- -IRTLINC;INCLUDE %s' % (model, version, STREAMS, os.path.basename(p)))
     for n in ('EMU.LIB', 'MATH%s.LIB' % model.upper()):
         put.append((os.path.join(TC, 'BC30', 'LIB', n), 'LIB/' + n))
     return put, lines + ['TLIB LIB\\%s @LIB.RSP' % name]
@@ -69,7 +79,7 @@ def run(where, model, sources, lines, names, startup=None, headers=(), compiler=
     stage = [os.path.join(TC, 'BC20', 'BIN')]
     if compiler == 'BC30':
         put += [(os.path.join(stage[0], n), 'OLD/' + n) for n in ('BCC.EXE', 'TLIB.EXE', 'TASM.EXE')]
-        before = ['OLD\\' + l for l in before]
+        before = [l if STREAMS in l else 'OLD\\' + l for l in before]
         stage = [os.path.join(TC, 'BC30', 'BIN', n) for n in NEW] + [os.path.join(stage[0], 'TASM.EXE')]
     put += [(os.path.join(TC, compiler, 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'BC30', 'LIB', startup), 'LIB/' + startup)]
     put += [(p, os.path.basename(p)) for p in list(sources) + list(headers)]

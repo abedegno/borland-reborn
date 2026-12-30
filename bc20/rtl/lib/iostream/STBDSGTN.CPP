@@ -11,7 +11,7 @@ int _Cdecl streambuf::do_sgetn(char *s, int n)
     if (i > 0) {
         memcpy(s, gptr_, i);
         s += i;
-        gptr_ += i;
+        gbump(i);
     }
     while (i < n && (c = sbumpc()) != EOF) {
         *s++ = c;

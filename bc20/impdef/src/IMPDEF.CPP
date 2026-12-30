@@ -1,14 +1,27 @@
 /* target: IMPDEF */
 /* opts: -mc -O -Z -k- */
+/* opts30: -mc -O -k- */
 /* IMPDEF.CPP: IMPDEF, which writes a module-definition (.DEF) file from a DLL.
  *
  * The names come from the DLL's two name tables (NEWEXE.H). The first entry of the nonresident
  * table gives the DESCRIPTION line and the first of the resident table the LIBRARY line; every
  * other entry with an ordinal becomes a line under EXPORTS. C++ names are explained in a comment
- * at the end of their line. */
+ * at the end of their line.
+ *
+ * match: 3.0's IMPDEF was compiled by a version of Borland C++ that was never sold. It has two peculiarities, and the
+ * BC30 parts below write them out for the compiler that was sold:
+ *   an argument of an inline function is used where it is, and not copied to a variable first. Those parts call what
+ *   the inline functions of FSTREAM.H call; one of those members, outstr(), is private.
+ *   out.good() reads the state through ES, but nothing puts out's segment there (see main()). */
 #include <stdio.h>
 #include <string.h>
+#ifdef BC30
+#define private public
+#endif
 #include <fstream.h>
+#ifdef BC30
+#undef private
+#endif
 #include <iomanip.h>
 #include "NEWEXE.H"
 #include "IMPDEF.H"
@@ -18,8 +31,23 @@
 #define LIBRARY		1
 #define EXPORT		2
 
+#ifdef BC30
+/* out << text, for a text that is a variable */
+#define PUTTEXT(text)	out.outstr((const signed char *)(text), 0)
+/* the offset of out's ios, whose address is the first word of out, and of ios::state in it */
+#define OUTIOS		(*(unsigned *)&out)
+#define IOSTATE		8
+#endif
+
 ofstream out;				/* the .DEF file */
+#ifdef BC30
+char libpath[1];			/* for ERRORS.C: IMPLIB's library */
+#endif
 int libfile = -1;			/* for ERRORS.C: IMPLIB's library file, never open here */
+#ifdef BC30
+char srcname[80];			/* the DLL */
+char destname[80];			/* the .DEF file */
+#endif
 char nowarningsflag = 0;		/* for ERRORS.C: IMPLIB's option /w */
 char *headings[] = {
 	"DESCRIPTION ",
@@ -30,29 +58,45 @@ char banner[] = "Turbo ImpDef  Version 1.0  Copyright (c) 1991 Borland Internati
 	"All rights reserved.  \n\n";
 char usage[] = "Syntax:  IMPDEF destname[.def] srcname[.dll]\n";
 
+#ifndef BC30
 char libpath[1];			/* for ERRORS.C: IMPLIB's library */
 char srcname[80];			/* the DLL */
 char destname[80];			/* the .DEF file */
+#endif
 
 /* writes one line of the .DEF file */
 void writename(int kind, char *name, unsigned ordinal)
 {
 	char cppname[128];
 
+#ifdef BC30
+	PUTTEXT(headings[kind]);
+#else
 	out << headings[kind];
+#endif
 	if (kind == DESCRIPTION)
 		out << "'";
 	if (kind == DESCRIPTION)
 		out << setw(28);
 	else
 		out << setw(30);
+#ifdef BC30
+	out << setiosflags(ios::left);
+	PUTTEXT(name);
+#else
 	out << setiosflags(ios::left) << name;
+#endif
 	if (kind == DESCRIPTION)
 		out << "'";
 	if (kind != EXPORT)
 		out << endl << endl;
 	else {
+#ifdef BC30
+		out << " @" << setw(4);
+		out << (unsigned long)ordinal;
+#else					/* bug: nothing between a name of 30 characters or more and the @ */
 		out << "@" << setw(4) << ordinal;
+#endif
 		if (unmangle(name, cppname, sizeof(cppname), NULL, NULL, 1))
 			out << "; " << cppname;
 		out << endl;
@@ -153,8 +197,13 @@ int main(int argc, char **argv)
 		strcat(text, " file");
 		error(text, destname, 0);
 	}
+#ifdef BC30
+	out.fstreambase::open(destname, ios::out, filebuf::openprot);
+	if (*(int _es *)(OUTIOS + IOSTATE) != 0) {	/* bug: ES is what open() left in it */
+#else
 	out.open(destname);
 	if (!out.good()) {
+#endif
 		ioerror(destname);
 		return 1;
 	}

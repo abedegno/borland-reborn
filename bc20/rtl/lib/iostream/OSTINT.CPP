@@ -3,6 +3,13 @@
 #include <iostream.h>
 
 #define BUFFER 16       /* the longest, 32 bits in octal, takes 11 digits and the zero byte */
+#ifdef LATE30
+/* match: the version of 3.0's compiler that made IMPDEF's library did not add up these two numbers; the one that was sold
+ * does, unless they stand like this */
+#define LASTOF(buffer)  ((buffer) - 1 + BUFFER)
+#else
+#define LASTOF(buffer)  (&(buffer)[BUFFER - 1])
+#endif
 
 static char lowerdigits[16] = {
     '0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'
@@ -51,26 +58,26 @@ ostream& _Cdecl ostream::operator<< (long n)
 {
     char *prefix = 0;
     char *s;
-    int base = x_flags & hex ? 16 : x_flags & oct ? 8 : 10;
+    int base = flags() & hex ? 16 : flags() & oct ? 8 : 10;
     int negative = base == 10 && n < 0;
     unsigned long u = negative ? -n : n;
     int upper;
     char buffer[BUFFER];
 
     if (base == 10) {
-        s = decimal(&buffer[BUFFER - 1], u);
+        s = decimal(LASTOF(buffer), u);
         if (u)
             if (negative) prefix = "-";
-            else if (x_flags & showpos) prefix = "+";
+            else if (flags() & showpos) prefix = "+";
     }
     else if (base == 16) {
-        upper = x_flags & uppercase ? 1 : 0;
-        s = hexadecimal(&buffer[BUFFER - 1], u, upper);
-        if (x_flags & showbase) prefix = upper ? "0X" : "0x";
+        upper = flags() & uppercase ? 1 : 0;
+        s = hexadecimal(LASTOF(buffer), u, upper);
+        if (flags() & showbase) prefix = upper ? "0X" : "0x";
     }
     else {
-        s = octal(&buffer[BUFFER - 1], u);
-        if (x_flags & showbase) prefix = "0";
+        s = octal(LASTOF(buffer), u);
+        if (flags() & showbase) prefix = "0";
     }
     outstr((signed char *)s, (signed char *)prefix);
     return *this;
@@ -84,18 +91,18 @@ ostream& _Cdecl ostream::operator<< (unsigned long n)
     int upper;
     char buffer[BUFFER];
 
-    if (x_flags & hex) {
-        upper = x_flags & uppercase ? 1 : 0;
-        s = hexadecimal(&buffer[BUFFER - 1], n, upper);
-        if (x_flags & showbase) prefix = upper ? "0X" : "0x";
+    if (flags() & hex) {
+        upper = flags() & uppercase ? 1 : 0;
+        s = hexadecimal(LASTOF(buffer), n, upper);
+        if (flags() & showbase) prefix = upper ? "0X" : "0x";
     }
-    else if (x_flags & oct) {
-        s = octal(&buffer[BUFFER - 1], n);
-        if (x_flags & showbase) prefix = "0";
+    else if (flags() & oct) {
+        s = octal(LASTOF(buffer), n);
+        if (flags() & showbase) prefix = "0";
     }
     else {
-        s = decimal(&buffer[BUFFER - 1], n);
-        if (n && (x_flags & showpos)) prefix = "+";
+        s = decimal(LASTOF(buffer), n);
+        if (n && (flags() & showpos)) prefix = "+";
     }
     outstr((signed char *)s, (signed char *)prefix);
     return *this;

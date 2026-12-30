@@ -10,7 +10,7 @@ int _Cdecl streambuf::do_sputn(const char *s, int n)
     if (i > 0) {
         memcpy(pptr_, s, i);
         s += i;
-        pptr_ += i;
+        pbump(i);
     }
     while (i < n && sputc(*s++) != EOF) i++;
     return i;

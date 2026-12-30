@@ -8,6 +8,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | Program | Bytes | Status | Made with |
 |---|---|---|---|
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
+| [`IMPDEF`](../bc20/impdef/) | 32,534 | byte-identical | as `IMPLIB`, but its main file by a version of 3.0's BCC that was not sold; its stream classes without inline functions |
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | as the message filters |
@@ -17,7 +18,11 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 
 `make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are
 [in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it. `VPRINTER` has
-a third version, which came between those two and is in `IMPLIB`.
+a third version, which came between those two and is in `IMPLIB` and `IMPDEF`.
+
+The stream classes are nearly done. Borland compiled 3.0's library with the new switch `-O1` (optimise for size). With `-O1 -Vs`,
+180 of the 191 [stream sources](../bc20/rtl/lib/iostream/) of 2.0 give the code of 3.0's modules in the compact model, unchanged. The other eleven
+are `ISTELNG`, `OSTFLOAT`, `SRBCTR1` to `SRBCTR3`, `SRBINIT`, `SRBOFLOW`, `STBTALC`, `STSETF1`, `STSETF2` and `STUNSET`.
 
 ### What `printf()` did
 
