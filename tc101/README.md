@@ -1,6 +1,6 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Fourteen of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; `TEMC` and three small ones (`EMSTEST`, `GREP2MSG`, `TASM2MSG`) are still to do.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Fifteen of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; `TEMC` and two small ones (`GREP2MSG`, `TASM2MSG`) are still to do.
 Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`. `MAKE` changed too much for that and has its source in [make](make/).
 
     make check        builds what is done and compares it with Borland's files
@@ -24,7 +24,8 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `PRJ2MAK.EXE` | 40,308 | 14% | **Complete**: byte-identical, from [../bc20/prj2mak](../bc20/prj2mak/) with `-DTC101`; five files are its own |
 | `TC.EXE`, the IDE | 887,104 | | **Complete**: byte-identical, from [../bc20/bc](../bc20/bc/), [../bc20/bcc](../bc20/bcc/) and [../bc20/tlink](../bc20/tlink/) with `TC101`: 558 sources. The order of 9 runs of relocations is written after the link. It can change size, and a larger one ran like Borland's; see [bc/tc101](../bc20/bc/tc101/README.md) |
 | `TCINST.EXE` | 106,432 | not measured | **Complete**: byte-identical, from [../bc20/bcinst](../bc20/bcinst/) with `/DTC101`: Turbo Pascal 5.5. The version of Turbo C++ 1.00, too |
-| `EMSTEST.COM`, `GREP2MSG.EXE`, `TASM2MSG.EXE` | 19,664, 5,934 and 6,984 | not measured | not begun |
+| `EMSTEST.COM` | 19,664 | all but the title | **Complete**: byte-identical, from [../bc20/emstest](../bc20/emstest/); needs Turbo Pascal 3.02A. Turbo C++ 1.00 has the same file |
+| `GREP2MSG.EXE`, `TASM2MSG.EXE` | 5,934 and 6,984 | not measured | Borland shipped their C sources as examples. The best builds so far use Turbo C++ 1.01's compiler, large model, and Turbo C 2.0's `CL.LIB`; they still need Turbo C 2.0's `C0L.OBJ` |
 
 The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two
 programs, and so do the instructions of another compiler, so the share of the source that is the same should be higher. It says which program is near, not

@@ -12,6 +12,11 @@ written in Turbo Pascal 3. It shipped as a 19,664-byte `.COM`.
 | Build | **byte-identical** to the original, with two documented native differences (below) |
 | Source | [src/EMSTEST.PAS](src/EMSTEST.PAS), recovered in full. |
 
+`EMSTEST.COM` of Turbo C++ 1.01 and 1.00 (one file, 19,664 bytes, SHA-256
+`29d3ea3a79270131cb42eaaebd26e3d181adf56d2bd2dfe1b0663a29a6d6919d`) is the same program with another
+product name and year in its title. `make tc101` builds it, **byte-identical**: Turbo Pascal 3 has no
+conditional compilation, so the build changes the two title lines.
+
 ## Building
 
 The build needs Turbo Pascal 3.02A, which is not in `scripts/setup-toolchains.py`. Put its
