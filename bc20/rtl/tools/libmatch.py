@@ -45,6 +45,10 @@ sys.path[:0] = [os.path.join(R, '..', 'tools'), os.path.join(ROOT, 'scripts')]
 import padlib
 import interim_rtl as rtl
 
+# the DOS sessions here use DEL, which Exhume's emu2 backend cannot run: leave the choice to it without emu2
+os.environ.pop('EXHUME_EMU2', None)
+if os.environ.get('EXHUME_DOS') == 'emu2': del os.environ['EXHUME_DOS']
+
 TC = os.path.join(ROOT, 'toolchains', 'BC20')
 WORK = os.path.join(R, 'build', 'libmatch')
 MODELS = {'s': 'SMALL', 'c': 'COMPACT', 'm': 'MEDIUM', 'l': 'LARGE', 'h': 'HUGE'}
