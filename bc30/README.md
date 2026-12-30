@@ -87,4 +87,19 @@ fifth and a quarter of the C library's modules are the same as in 2.0, and all o
 - The compiler of 3.0 runs under the DOS emulator of the other projects. It needs `DPMI16BI.OVL`,
   `DPMILOAD.EXE` and `DPMIMEM.DLL` beside it.
 
+### `TD286.EXE`, the way to Turbo Debugger 3.0
+
+Its debugger is Turbo Debugger 3.0 itself. The compiler looks like the same Turbo C as for 2.0's (its start-up module's text is in the file), so it is the best
+place to recover the debugger's changed sources, which `TD`, `TPROF` and `TDW` of 3.0 probably share. Measured against 2.0's `TD286.EXE`, with addresses and
+numbers from 100h left out (`../.venv/bin/python tools/td286.py`, which also lists the functions of a segment):
+
+| Functions of 3.0's `TD286` | Number | Bytes |
+|---|---|---|
+| the same | 1,720 | 131,369 |
+| more than 90% the same | 411 | 114,384 |
+| 40 to 90% the same | 256 | 49,881 |
+| new, or changed beyond that | 345 | 38,651 |
+
+It has 215 code segments (2.0's has 204), of which 96 have only functions that are the same. The parts of A.I. Architects' in it are new versions.
+
 There is also an update disk for `TCW`, `IMPLIBW`, `WINSIGHT` and `WSIHOOK.DLL`, which has not been looked at.

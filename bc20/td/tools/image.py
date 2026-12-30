@@ -434,7 +434,7 @@ class Image:
         out, p, end, rel = [], start, start + size, set(s.relocs)
         tables = {}
         while p < end:
-            if p in tables:
+            if tables.get(p):                       # a table whose size is not known has 0 here
                 n = tables[p]
                 for k in range(n):
                     if p >= end: break
