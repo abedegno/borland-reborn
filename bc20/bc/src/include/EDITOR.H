@@ -29,12 +29,19 @@ struct editorWindow {
 	int flags;			/* BLOCK_HIDDEN and the other options */
 	int tabSize;
 	unsigned far *text;		/* the word that has the segment of its struct editorText */
+#ifdef TC101
+	char repaintFrom, repaintTo, rowLength[56];
+#else
 	char repaintFrom, repaintTo, rowLength[50];
+#endif
 	void far *errorRoutine;
 	struct textPlace corner, cursor;	/* corner: what the window shows at the top left */
 	struct textPlace previous;		/* ED_MOVE_TO_PREV_POS goes there */
 	struct textPlace blockStart, blockEnd;
 	struct textPlace temporary, saved;
+#ifdef TC101
+	struct textPlace others[2];
+#endif
 	struct textPlace marks[10];
 };
 struct editorText {

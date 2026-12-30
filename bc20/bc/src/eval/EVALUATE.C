@@ -100,11 +100,19 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 
 
 /* messages that only the IDE has */
+#ifdef TC101
+#define MSG_BAD_FORMAT		49
+#define MSG_NO_TYPE		71
+#define MSG_REPEAT_NEEDS_LVALUE	92
+#define MSG_SIDE_EFFECTS	94
+#define MSG_INACTIVE_SCOPE	182
+#else
 #define MSG_BAD_FORMAT		50	/* Not a valid expression format type */
 #define MSG_NO_TYPE		72	/* No type information */
 #define MSG_REPEAT_NEEDS_LVALUE	93	/* Repeat count needs an lvalue */
 #define MSG_SIDE_EFFECTS	95	/* Side effects are not allowed */
 #define MSG_INACTIVE_SCOPE	183	/* Cannot access an inactive scope */
+#endif
 
 
 /* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones. result...: of the last expression that

@@ -3,6 +3,17 @@
 #define PROGRESS_H
 
 /* what is done, or how it has ended: the purpose of openProgress() and the state of closeProgress() */
+#ifdef TC101
+#define TO_COMPILE	0
+#define TO_MAKE		0
+#define TO_RUN		1
+#define TO_BUILD	2
+#define COMPILED	3
+#define INTERRUPTED	4
+#define BROKEN_OFF	5
+#define TO_LINK		6
+#define NOTHING_DONE	7
+#else
 #define TO_COMPILE	1		/* one file */
 #define TO_MAKE		1		/* files that are out of date, and the program */
 #define TO_RUN		2		/* the same, and then the program is started */
@@ -12,6 +23,7 @@
 #define BROKEN_OFF	0x20		/* by an error */
 #define TO_LINK		0x40		/* only that */
 #define NOTHING_DONE	0x80
+#endif
 
 extern int progressReady;			/* its texts for a compile are there */
 

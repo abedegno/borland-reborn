@@ -3,10 +3,17 @@
    The few places where the IDE's source differs are under #ifdef IDE or test COMPILING. */
 /* messages 286 to 289, for expressions of the debugger. BCC.EXE does not have them, nor the
    IDE's messages 50, 72, 93, 95, 98, 99 and 183 */
+#ifdef TC101
+#define MSG_NO_FUNCTION_CALLS 285
+#define MSG_NO_OVERLOADED_FUNCTIONS 286
+#define MSG_NO_NEW_AND_DELETE 287
+#define MSG_NO_TEMPORARIES 288
+#else
 #define MSG_NO_FUNCTION_CALLS 286       /* Function calls not supported */
 #define MSG_NO_OVERLOADED_FUNCTIONS 287 /* Overloaded function resolution not supported */
 #define MSG_NO_NEW_AND_DELETE 288       /* 'new' and 'delete' not supported */
 #define MSG_NO_TEMPORARIES 289          /* Cannot evaluate; requires a temporary variable */
+#endif
 #ifdef IDE
 extern unsigned char COMPILER_USE;      /* what the compiler is running for: 1 a compile,
                                            2 probably a link or make, 3 one expression, probably

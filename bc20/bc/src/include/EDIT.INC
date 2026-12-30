@@ -53,7 +53,11 @@ tabSize		dw	?
 edit		dd	?		; the word that has the segment of EDITDATA, 0: no text yet
 repaintFrom	db	?		; the rows that are still to paint; the end is not one of them
 repaintTo	db	?
+ifdef	TC101
+rowLength	db	56 dup (?)
+else
 rowLength	db	50 dup (?)	; characters of each row that are not blank
+endif
 errorRoutine	dd	?		; called with an error number, or 0
 leftColumn	dw	?		; the corner of the window in the text
 topLine		dw	?
@@ -69,9 +73,16 @@ tempColumn	dw	?
 tempLine	dw	?
 savedColumn	dw	?
 savedLine	dw	?
+ifdef	TC101
+otherPlaces	dw	4 dup (?)	; two more places in 1.01
+endif
 marks		dw	20 dup (?)	; MCMD_SET_MARK: column and line of the marks 0 to 9
 EDWINDOW	ends
+ifdef	TC101
+PLACES		equ	17
+else
 PLACES		equ	15
+endif
 
 ; redraw
 DRAW_LINE	equ	4		; paintLine
