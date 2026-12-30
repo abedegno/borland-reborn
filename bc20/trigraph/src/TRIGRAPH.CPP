@@ -74,7 +74,11 @@ int main(register int argc, register char **argv)
 			else
 				inserttri();
 			closefiles();
+#ifdef BC30
+			finish(*argv);
+#else
 			finish(*argv, outdir, outext);
+#endif
 		}
 	}
 	return 0;

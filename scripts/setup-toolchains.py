@@ -363,6 +363,7 @@ BC30_PLACES = [
     ('BGI', ['*.BGI', '*.CHR'], ['BGI']),
     ('LIB', ['*.LIB', '*.OBJ'], ['SLIB', 'CLIB', 'MLIB', 'LLIB', 'HLIB', 'XLIB', 'WINLIB', 'CLASSLIB', 'RWBCLIB']),
     ('STARTUP', [], ['STARTUP']),
+    ('EXAMPLES', ['*MSG.C', 'FILTER.H'], ['EXAMPLES']),         # the message filters' source (bc20/msgfilters)
     ('INCLUDE', ['*.H'], ['INCLUDE', 'WINCLUDE', 'RWBCINC'])]
 
 

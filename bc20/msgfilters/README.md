@@ -31,3 +31,10 @@ Turbo C++ has only GREP2MSG.EXE (5,934 bytes) and TASM2MSG.EXE (6,984 bytes), an
 - **Linker:** the two versions hold the same program and differ only in the header of the `.EXE`. 1.01's was
   linked with the TLINK of Turbo C 2.0 or 2.01, and 1.00's with a later one: the TLINKs of Turbo C++ 1.00 and
   1.01 and of Borland C++ 2.0 all give the same file.
+
+## The versions of Borland C++ 3.0
+
+`make bc30` builds all four, **byte-identical**: GREP2MSG.EXE (7,688 bytes), IMPL2MSG.EXE (7,458), RC2MSG.EXE (7,576)
+and TASM2MSG.EXE (8,772). Two of the sources changed a little. The compiler, its switches and the linker are still
+2.0's. The start-up module is 3.0's, and the library is 3.0's from shortly before its release: `_read()` and `_write()` do not yet refuse a
+file that was opened for the other direction ([../tools/bc30build.py](../tools/bc30build.py)).

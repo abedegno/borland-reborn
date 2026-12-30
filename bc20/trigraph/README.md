@@ -65,3 +65,14 @@ The `TRIGRAPH.EXE` of Turbo C++ 1.00 holds the same code of the program itself, 
 - `tmpname` is 14 or 15 bytes (the BSS shows which only up to the word alignment); `L_tmpnam`
   is 13.
 - TRIGRAPH.EXE keeps no symbols; all names are descriptive.
+
+## The version of Borland C++ 3.0
+
+`make bc30` builds it, **byte-identical** (13,678 bytes, SHA-256 `269ac613...`), from the same source with `BC30` defined,
+and with the compiler and library of 2.0's. It still calls itself 1.0. What changed:
+
+- `-n` and `-x` work. The temporary file gets the output file's name at the end, where 2.0 gave it the input file's.
+- The temporary file is in the directory of the output file, since DOS cannot rename a file to another drive. Its name is put
+  together in a buffer of 14 bytes, so a longer path runs into the variables after it.
+- The two messages for files that cannot be opened name the file.
+- After an error the output file is not deleted any more.

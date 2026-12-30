@@ -1,6 +1,7 @@
 """Build TRIGRAPH.EXE from src/ with the original tools, then compare it with Borland's.
 
     python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py bc30       Borland C++ 3.0's, into build/bc30: as 2.0's, with BC30 defined
     python3 tools/build.py tc101      Turbo C++ 1.01's, into build/tc101
 
 Borland C++ 2.0's:
@@ -34,9 +35,11 @@ import interim_rtl as rtl
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
 OLD = sys.argv[1:] == ['tc101']
-B = os.path.join(R, 'build', 'tc101' if OLD else 'link')
-ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC20', 'BIN', 'TRIGRAPH.EXE')
+NEW = sys.argv[1:] == ['bc30']
+B = os.path.join(R, 'build', 'tc101' if OLD else 'bc30' if NEW else 'link')
+ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC30' if NEW else 'BC20', 'BIN', 'TRIGRAPH.EXE')
 ORIGINAL_SHA = 'c7022392f593719654e218f1d69388eb3b8e2447ea0b4b54818f0ee4f3297f28' if OLD else \
+               '269ac613eb9d75c681b5bbe090641a220713bd76c9d9dd4eff4a55f5ae72632b' if NEW else \
                'b9810f093f6a279845547fcb4d03ef538ad7a18f2160fb1fe5d8e650cb741e1b'
 TC101_MODULES = ('FFLUSH', 'PUTC', 'GETC', 'OPEN')
 
@@ -73,7 +76,7 @@ def command_bc20():
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE'),
            '-c', 'TLIB CSI.LIB @CSI.RSP', '-c', rtl.TASM_C0.format(model='SMALL', obj='C0S')]
     for src in srcs:
-        cmd += ['-f', src, '-c', 'BCC -c ' + ' '.join(opts(src)) + ' -IINCLUDE ' + os.path.basename(src)]
+        cmd += ['-f', src, '-c', 'BCC -c ' + ('-DBC30 ' if NEW else '') + ' '.join(opts(src)) + ' -IINCLUDE ' + os.path.basename(src)]
     cmd += [
            '-c', 'TLINK /c /m C0S FILEIO TRIGRAPH WILDARGS,TRIGRAPH,TRIGRAPH,CSI', '-o', 'TRIGRAPH.EXE', '-o', 'TRIGRAPH.MAP']
     return cmd

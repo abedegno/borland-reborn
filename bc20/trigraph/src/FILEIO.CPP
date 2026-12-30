@@ -20,8 +20,13 @@
 /* the messages for each value of err */
 char *msgs[] = {
 	"",
+#ifdef BC30
+	"Unable to open input file: ",
+	"Unable to open temporary file: ",
+#else
 	"Unable to open input file.",
 	"Unable to open temporary file.",
+#endif
 	"Error reading input file.",
 	"Error writing output file.",
 	"System error."
@@ -121,6 +126,29 @@ void makeoutname(char *name, register char *dir, register char *ext)
 	fnmerge(outname, drive, d, file, e);
 }
 
+#ifdef BC30
+/* the temporary file's name: tmpnam()'s, with the drive and directory of NAME, or the directory of -n.
+ * bug: a path of more than 13 characters runs past the end of tmpname */
+void maketmpname(char *name, register char *dir)
+{
+	char file[MAXFILE];
+	char e[MAXEXT + 1];
+	char tmpfile[MAXFILE];
+	char tmpext[MAXEXT + 1];
+	char drive[MAXDIR];
+	char d[MAXPATH];
+
+	tmpnam(tmpname);
+	fnsplit(tmpname, drive, d, file, e);
+	strcpy(tmpfile, file);
+	strcpy(tmpext, e);
+	fnsplit(name, drive, d, file, e);
+	if (dir)
+		strcpy(d, dir);
+	fnmerge(tmpname, drive, d, tmpfile, tmpext);
+}
+
+#endif
 /* opens the input file and a temporary output file; 0 on an error */
 int openfiles(register char *name, char *dir, char *ext)
 {
@@ -128,11 +156,21 @@ int openfiles(register char *name, char *dir, char *ext)
 	makeoutname(name, dir, ext);
 	if ((fin = fopen(inname, "rb")) == NULL) {
 		err = 1;
+#ifdef BC30
+		printf("%s %s\n", msgs[1], inname);
+#endif
 		return 0;
 	}
+#ifdef BC30
+	maketmpname(name, dir);
+#else
 	tmpnam(tmpname);
+#endif
 	if ((fout = fopen(tmpname, "wb")) == NULL) {
 		err = 2;
+#ifdef BC30
+		printf("%s %s\n", msgs[2], tmpname);
+#endif
 		return 0;
 	}
 	return 1;
@@ -147,7 +185,7 @@ void closefiles(void)
 		fclose(fout);
 }
 
-/* renames the input file to NAME.BAK and the temporary file to the input file */
+/* renames the input file to NAME.BAK and the temporary file to the input file (3.0: the output file) */
 void backup(char *name)
 {
 	char *p;
@@ -161,7 +199,11 @@ void backup(char *name)
 	unlink(bak);
 	if (rename(inname, bak) == -1)
 		err = 5;
+#ifdef BC30
+	else if (rename(tmpname, outname) == -1) {
+#else
 	else if (rename(tmpname, inname) == -1) {
+#endif
 		err = 5;
 		rename(bak, inname);
 	}
@@ -170,7 +212,17 @@ void backup(char *name)
 /* After a file: on an error, removes the output and says the file was not modified;
  * otherwise, without -n or -x, replaces the input file by the output.
  * With -n or -x nothing renames the temporary file to outname, and on an error the file
- * removed is outname, not the temporary file. */
+ * removed is outname, not the temporary file. In 3.0 backup() gives
+ * the temporary file that name, so the two options work. */
+#ifdef BC30
+void finish(register char *name)
+{
+	if (err)
+		notmod(name);
+	else
+		backup(name);
+}
+#else
 void finish(register char *name, char *dir, char *ext)
 {
 	if (err) {
@@ -179,4 +231,4 @@ void finish(register char *name, char *dir, char *ext)
 	} else if (!dir && !ext)
 		backup(name);
 }
-
+#endif

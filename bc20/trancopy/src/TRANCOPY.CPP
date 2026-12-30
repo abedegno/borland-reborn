@@ -33,13 +33,20 @@ public:
 	virtual int write(PrjFile *out);
 };
 
+/* the code of the first of the ten hot keys the IDE offers */
+#ifdef BC30
+#define FIRST_HOTKEY (-53)
+#else
+#define FIRST_HOTKEY (-56)
+#endif
+
 /* a Transfer menu item, as the IDE stores it */
 struct Transfer {
 	char flags;
 	char title[40];
 	char program[80];
 	char options[200];
-	int hotkey;		/* 0, or a code from -56 to -47 (see merge) */
+	int hotkey;		/* 0, or a code from FIRST_HOTKEY on (see merge) */
 };
 
 /* section 10: the Transfer menu */
@@ -140,7 +147,7 @@ Transfer *TransferSection::item(int i)
 /* Merges this project's items into dst's: an item with the same title replaces dst's (when
  * it differs), any other is added before dst's last item, at most 16 in all. A hot key that
  * one of dst's first ten items uses is cleared. Returns how many items did not fit, or -1 when out of memory.
- * used[] is indexed by hotkey + 0x38: a hot key outside -56..-47 would fall outside it. */
+ * used[] has room for ten hot keys: a code outside FIRST_HOTKEY to FIRST_HOTKEY + 9 would fall outside it. */
 int TransferSection::merge(TransferSection *dst)
 {
 	Transfer *s, *d;
@@ -155,7 +162,7 @@ int TransferSection::merge(TransferSection *dst)
 	for (i = 0; i < 10; i++) {
 		d = dst->item(i);
 		if (d && d->hotkey)
-			used[d->hotkey + 0x38] = 1;
+			used[d->hotkey - FIRST_HOTKEY] = 1;
 	}
 	for (i = 0; i < count; i++) {
 		room = dst->count < 16;
@@ -169,7 +176,7 @@ int TransferSection::merge(TransferSection *dst)
 			if (strcmp(s->program, d->program) || strcmp(s->options, d->options)) {
 				strcpy(name, s->title);
 				printf("Replacing %s", name);
-				if (s->hotkey && used[s->hotkey + 0x38]) {
+				if (s->hotkey && used[s->hotkey - FIRST_HOTKEY]) {
 					printf(" (hot key changed to \"Unassigned\")");
 					s->hotkey = 0;
 				}
@@ -183,7 +190,7 @@ int TransferSection::merge(TransferSection *dst)
 		strcpy(name, s->title);
 		if (room) {
 			printf("Adding %s", name);
-			if (s->hotkey && used[s->hotkey + 0x38]) {
+			if (s->hotkey && used[s->hotkey - FIRST_HOTKEY]) {
 				printf(" (hot key changed to \"Unassigned\")");
 				s->hotkey = 0;
 			}

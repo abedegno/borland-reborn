@@ -1,8 +1,34 @@
 # bc30: Borland C++ 3.0 (November 1991)
 
-The product after [Borland C++ 2.0](../bc20/). Work on it has begun with this survey; there is no source here yet. As for
-[Turbo C++ 1.01](../tc101/), a program that did not change much will share its source with 2.0 in `../bc20`, with the
-differences in an `ifdef`.
+The product after [Borland C++ 2.0](../bc20/). As for [Turbo C++ 1.01](../tc101/), a program that did not change much shares
+its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This directory has the survey and the state of the work.
+
+## What is rebuilt
+
+| Program | Bytes | Status | Made with |
+|---|---|---|---|
+| [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
+| [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | the same |
+| [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
+
+`make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are
+[in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it.
+
+### What `printf()` did
+
+The same calls, run with each library (the version before 3.0 is the one in `TRANCOPY`):
+
+| Format and value | Turbo C++ 1.01 | 2.0 | before 3.0 | 3.0 |
+|---|---|---|---|---|
+| `%+d`, 7 | `+7` | `+7` | `7` | `+7` |
+| `%+05d`, 7 | `+0007` | `+00007` | `+0007` | `+0007` |
+| `%05d`, -7 | `-00007` | `-00007` | `-0007` | `-0007` |
+| `%+.3d`, 7 | `+07` | `+007` | `+07` | `+007` |
+| `%5.0d`, 0 | five spaces | five spaces | nothing | nothing |
+
+Only 3.0 fills to the right width in both the second and the third line, but it broke the last one.
+
+## The survey
 
     ../.venv/bin/python tools/survey.py      compares every program and library with the older ones
 

@@ -366,6 +366,9 @@ value:
 		asm	jnz	notZero
 		asm	cmp	word ptr precision, 0
 		asm	jne	convert
+#ifdef BC30
+		asm	jmp	nextItem		/* bug: 0 with precision 0: nothing is written, not even the width */
+#else
 		asm	mov	di, item		/* 0 with precision 0: only the width is filled */
 		asm	mov	cx, width
 		asm	jcxz	noDigits
@@ -384,6 +387,7 @@ fill:
 		asm	loop	fill
 noDigits:
 		asm	jmp	nextText
+#endif
 notZero:
 		asm	or	word ptr flags, NOT_ZERO
 convert:
@@ -402,7 +406,11 @@ convert:
 		asm	pop	es
 		asm	mov	dx, precision
 		asm	or	dx, dx
+#ifdef BC30
+		asm	jge	digits
+#else
 		asm	jg	digits
+#endif
 		asm	jmp	numeric
 digits:
 		asm	jmp	addZeros
@@ -495,7 +503,7 @@ stringLength:
 		asm	jna	stringDone
 		asm	mov	cx, precision
 stringDone:
-#ifdef TC101
+#if defined(TC101) || defined(BC30) && !defined(EARLY30)
 		asm	jmp	pad
 #else
 		asm	jmp	short pad
@@ -544,14 +552,32 @@ numeric:					/* es:di: the number's text */
 		asm	jle	putSign
 addZeros:					/* dx: how many digits there should be */
 		asm	call	Length
+#ifndef EARLY30
 		asm	cmp	byte ptr es:[di], '-'
 		asm	jne	notNegative
 		asm	dec	cx
 notNegative:
+#endif
 		asm	sub	dx, cx
 		asm	jle	putSign
 		asm	mov	zeros, dx
 putSign:
+#if defined(BC30) && !defined(EARLY30)
+		asm	cmp	byte ptr es:[di], '-'
+		asm	je	hasSign
+		asm	mov	al, sign
+		asm	or	al, al
+		asm	jz	numberLength
+		asm	dec	di
+		asm	mov	es:[di], al
+hasSign:
+		asm	cmp	word ptr zeros, 0	/* the sign takes the place of a zero, unless a */
+		asm	jle	numberLength		/* precision asked for that many digits */
+		asm	mov	cx, precision
+		asm	or	cx, cx
+		asm	jge	numberLength
+		asm	dec	word ptr zeros
+#else
 		asm	mov	al, sign
 		asm	or	al, al
 		asm	jz	numberLength
@@ -561,8 +587,14 @@ putSign:
 		asm	sub	word ptr zeros, 1	/* the sign takes the place of a zero, */
 		asm	adc	word ptr zeros, 0	/* if there are any */
 #endif
+#ifdef EARLY30
+		asm	cmp	word ptr zeros, 0	/* the same, but bug: without zeros the sign is lost */
+		asm	jle	numberLength
+		asm	dec	word ptr zeros
+#endif
 		asm	dec	di
 		asm	mov	es:[di], al
+#endif
 numberLength:
 		asm	call	Length
 

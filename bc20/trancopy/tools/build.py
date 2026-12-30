@@ -1,6 +1,9 @@
 """Build TRANCOPY.EXE from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py bc30       Borland C++ 3.0's, into build/bc30 (../tools/bc30build.py)
+
+Borland C++ 2.0's:
 
 1. The library: every module of Borland C++ 2.0's CL.LIB, in that library's order, with PUTC
    compiled from src/PUTC.C instead (TRANCOPY.EXE's fputc and __fputn differ from the
@@ -30,7 +33,16 @@ def opts(path):
     return m.group(1).split() if m else []
 
 
+def build_bc30():
+    """Borland C++ 3.0's TRANCOPY.EXE"""
+    sys.path.insert(0, os.path.join(R, '..', 'tools'))
+    import bc30build
+    return bc30build.build(R, 'TRANCOPY', FILES, '5a853b451e892609457ef567450140711a10076ea20a4a0c66170025e5aed29f', 'l')
+
+
 def main():
+    if sys.argv[1:] == ['bc30']:
+        return build_bc30()
     if not os.path.exists(ORIGINAL):
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)

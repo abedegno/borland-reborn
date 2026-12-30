@@ -4,7 +4,11 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 check:
 	$(PYTHON) tools/build.py
 
+# Borland C++ 3.0's and Turbo C++ 1.01's
+bc30 tc101:
+	$(PYTHON) tools/build.py $@
+
 gate:
 	sh tools/gate.sh
 
-.PHONY: check gate
+.PHONY: check bc30 tc101 gate

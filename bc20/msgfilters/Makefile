@@ -4,8 +4,8 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 check:
 	$(PYTHON) tools/build.py
 
-# Turbo C++ 1.01's and 1.00's
-tc101 tc100:
+# Borland C++ 3.0's, and Turbo C++ 1.01's and 1.00's
+bc30 tc101 tc100:
 	$(PYTHON) tools/build.py $@
 
-.PHONY: check tc101 tc100
+.PHONY: check bc30 tc101 tc100

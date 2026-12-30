@@ -1,0 +1,98 @@
+"""Builds a program of Borland C++ 3.0 whose source it shares with Borland C++ 2.0's, and compares it with
+Borland's file. Used by the tools/build.py of the small programs.
+
+They were compiled with Borland C++ 2.0's BCC and linked by its TLINK, with a library from shortly before 3.0's
+release: 3.0's own, except for three modules that changed once more. EARLY30 marks what they were like in
+../rtl/lib/clib: READA, WRITEA and VPRINTER, the core of printf()."""
+import hashlib, os, re, shutil, sys
+import padlib
+sys.path.insert(0, os.path.join(padlib.ROOT, 'scripts'))
+import interim_rtl as rtl
+
+TC = os.path.join(padlib.ROOT, 'toolchains')
+LIB = os.path.join(padlib.ROOT, 'bc20', 'rtl', 'lib')
+MODELS = {'t': 's'}        # the tiny model has the small one's library
+
+
+def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER')):
+    """the library as C?.LIB in the DOS directory LIB: what to put in the DOS machine, and the lines that make it.
+    older: modules taken from 2.0's library; source: those compiled from bc20/rtl"""
+    model = MODELS.get(model, model)
+    name = 'C%s.LIB' % model.upper()
+    before = dict(rtl.lib_modules(os.path.join(TC, 'BC20', 'LIB', name)))
+    os.makedirs(os.path.join(out, 'M'))
+    modules = list(rtl.lib_modules(os.path.join(TC, 'BC30', 'LIB', name)))
+    printf = modules.pop([n for n, _ in modules].index('PRINTF'))       # it stood elsewhere: TRANCOPY shows that
+    modules.insert([n for n, _ in modules].index('REALCVT'), printf)
+    names = []
+    for n, data in modules:
+        names.append(n)
+        if n not in source:
+            with open(os.path.join(out, 'M', n + '.OBJ'), 'wb') as f:
+                f.write(before[n] if n in older else data)
+    with open(os.path.join(out, 'LIB.RSP'), 'w', newline='\r\n') as f:
+        f.write(' &\n'.join('+' + ('' if n in source else 'M\\') + n + '.OBJ' for n in names) + '\n')
+    put = [(os.path.join(out, 'M'), 'M'), (os.path.join(out, 'LIB.RSP'), 'LIB.RSP'), (os.path.join(LIB, 'include'), 'RTLINC')]
+    lines = []
+    for n in source:
+        path = os.path.join(LIB, 'clib', n + '.C')
+        put.append((path, n + '.C'))
+        lines.append('BCC -c -m%s -zC_TEXT -DBC30 -DEARLY30 %s -IRTLINC -IINCLUDE %s.C' % (model, switches(path), n))
+    for n in ('EMU.LIB', 'MATH%s.LIB' % model.upper()):
+        put.append((os.path.join(TC, 'BC30', 'LIB', n), 'LIB/' + n))
+    return put, lines + ['TLIB LIB\\%s @LIB.RSP' % name]
+
+
+def switches(path):
+    """the switches of a file: its opts30: line, or its opts: line"""
+    text = open(path, encoding='latin1').read()
+    m = re.search(r'/\* opts30: (.*?) \*/', text) or re.search(r'/\* opts: (.*?) \*/', text)
+    return m[1] if m else ''
+
+
+def run(where, model, sources, lines, names, startup=None, headers=(), **lib):
+    """the files called names, made by the DOS commands lines from sources, with the library and 2.0's programs"""
+    if not os.path.exists(os.path.join(TC, 'BC30', 'LIB', 'CL.LIB')):
+        sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
+    out = os.path.join(where, 'build', 'bc30')
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    put, before = library(out, model, **lib)
+    startup = startup or 'C0%s.OBJ' % model.upper()
+    put += [(os.path.join(TC, 'BC20', 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'BC30', 'LIB', startup), 'LIB/' + startup)]
+    put += [(p, os.path.basename(p)) for p in list(sources) + list(headers)]
+    rc, log = padlib.dosrun(os.path.join(out, 'out'), put, before + lines, names, stage=[os.path.join(TC, 'BC20', 'BIN')])
+    made = {n: padlib.read(os.path.join(out, 'out', n)) for n in names}
+    for n in names:
+        if made[n] is None:
+            print(log)
+            sys.exit('%s of Borland C++ 3.0: the build failed' % n)
+    return made
+
+
+def compare(name, ours, original, sha):
+    """says whether ours is Borland's file; True when it is"""
+    theirs = padlib.read(original)
+    digest = lambda d: hashlib.sha256(d).hexdigest()
+    if digest(theirs) != sha:
+        print('note: %s is not the expected file (SHA-256 %s)' % (original, digest(theirs)))
+    if ours == theirs:
+        print('%s of Borland C++ 3.0: byte-identical to the original (SHA-256 %s)' % (name, digest(ours)))
+        return True
+    print('%s of Borland C++ 3.0: differs from the original (%d bytes, the original has %d)' % (name, len(ours), len(theirs)))
+    return False
+
+
+def build(where, name, files, sha, model, place='BIN', objects=(), **lib):
+    """compiles src/FILE.CPP or FILE.C of the directory where, in the order of the link, and links them as name.
+    objects: modules of 3.0's LIB directory to link after them; returns the exit status"""
+    src = os.path.join(where, 'src')
+    path = lambda f: next(p for p in (os.path.join(src, f + x) for x in ('.CPP', '.C')) if os.path.exists(p))
+    inc = os.path.join(src, 'include')
+    headers = [os.path.join(inc, h) for h in sorted(os.listdir(inc))] if os.path.isdir(inc) else []
+    headers += [os.path.join(TC, 'BC30', 'LIB', o + '.OBJ') for o in objects]
+    lines = ['BCC -c -DBC30 %s -IINCLUDE %s' % (switches(path(f)), os.path.basename(path(f))) for f in files]
+    lines.append('TLINK /c /m LIB\\C0%s %s,%s,%s,LIB\\C%s' % (model.upper(), ' '.join(list(files) + list(objects)), name, name,
+                                                         MODELS.get(model, model).upper()))
+    made = run(where, model, [path(f) for f in files], lines, [name + '.EXE', name + '.MAP'], headers=headers, **lib)
+    return 0 if compare(name + '.EXE', made[name + '.EXE'], os.path.join(TC, 'BC30', place, name + '.EXE'), sha) else 1

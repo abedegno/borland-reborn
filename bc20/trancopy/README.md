@@ -50,3 +50,10 @@ with Exhume.
   open.
 - `PrjFile` has four bytes that nothing uses.
 - TRANCOPY.EXE keeps no symbols. The class, member and function names are descriptive.
+
+## The version of Borland C++ 3.0
+
+`make bc30` builds it, **byte-identical** (18,102 bytes, SHA-256 `5a853b45...`), from the same source with `BC30` defined.
+One constant changed: the codes of the ten hot keys start at -53, not at -56. It still calls itself 2.0. The compiler
+is Borland C++ 2.0's, and the library is 3.0's from shortly before its release ([../tools/bc30build.py](../tools/bc30build.py)). The
+`PUTC` module is that library's own.

@@ -24,4 +24,8 @@ void flush(void);
 void unget(char c);
 int openfiles(char *name, char *dir, char *ext);
 void closefiles(void);
+#ifdef BC30
+void finish(char *name);
+#else
 void finish(char *name, char *dir, char *ext);
+#endif
