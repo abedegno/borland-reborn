@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /*
  * The symbol table of Microsoft's CodeView debugger (the NB00 format).
  */
@@ -20,9 +21,24 @@ struct DIRECTORY {
 	int length;
 };
 
+#ifdef BC30
+typedef unsigned char LENGTH;		/* of a name */
+typedef unsigned NUMBER;		/* of a type */
+typedef unsigned long BITS;		/* the size of a type */
+#else
+typedef char LENGTH;
+typedef int NUMBER;
+typedef long BITS;
+#endif
+
 struct MODULE {
-	unsigned offset;
+#ifdef BC30
 	unsigned segment;
+	unsigned offset;
+#else
+	unsigned offset;		/* bug: turned round, the segment is first */
+	unsigned segment;
+#endif
 	long length;
 	unsigned unused[2];
 	char name[1];			/* with a length byte, as all names here */
@@ -32,7 +48,7 @@ struct PUBLIC {
 	unsigned offset;
 	unsigned segment;
 	int type;
-	char length;
+	LENGTH length;
 	char name[1];
 };
 
@@ -44,7 +60,7 @@ struct PROCEDURE {
 	unsigned bodyEnd;
 	unsigned type;
 	char unused;
-	char nameLength;
+	LENGTH nameLength;
 	char name[1];
 };
 
@@ -91,14 +107,14 @@ char readBuffer[40];
 char nameText[40];
 char typeText[80];
 
-char *getText(char *p);
-char *typeName(int type);
-void dumpType(int kind, int index, unsigned char *p, int length);
-long getSize(unsigned char **pp);
+char *readLeafString(LENGTH *p);
+char *typeName(NUMBER type);
+void outTypeRecord(int kind, int index, unsigned char *p, int length);
+BITS getNumber(unsigned char **pp);
 void dumpLeaves(unsigned char *p, int length);
 
 /* prints the tables in the order of the directory. The offsets in it count from the signature, where f is now */
-void dumpCodeView(FILE *f)
+void printCodeView(FILE *f)
 {
 	struct DIRECTORY *directory;
 	struct MODULE *module;
@@ -112,23 +128,37 @@ void dumpCodeView(FILE *f)
 	int n;
 	int index;
 	int entries;
+#ifdef BC30
+	int indent;
+#endif
 	unsigned segment;
 	unsigned offset;
 	unsigned line;
+#ifdef BC30
+	unsigned type;
+#endif
 	unsigned size;
+#ifndef BC30
 	int indent;
+#endif
 	long directoryAt;
 	long start;
 	char buffer[80];
 	int length;
+#ifndef BC30
 	int type;
+#endif
 
 	out("Microsoft CodeView Symbol Table Present:\n\n");
 	start = ftell(f);
 	fread(buffer, 8, 1, f);
 	directoryAt = LONG(buffer + 4);
 	fseek(f, directoryAt + start, SEEK_SET);
+#ifdef BC30
+	fread(&entries, sizeof entries, 1, f);
+#else
 	entries = getw(f);
+#endif
 	directory = calloc(sizeof *directory, entries);
 	fread(directory, sizeof *directory, entries, f);
 	for (i = 0; i < entries; i++) {
@@ -143,8 +173,12 @@ void dumpCodeView(FILE *f)
 		switch (directory[i].kind - 1) {
 		case MODULES:
 			module = (struct MODULE *)p;
-			name = getText(module->name);
+			name = readLeafString(module->name);
+#ifdef BC30
+			out("Object File: %-12s   Base: %04X:%04X   Length: %04X\n", name,
+#else
 			out("Object File: %s   Base: %04X:%04X   Length: %04X\n", name,
+#endif
 				module->segment, module->offset, module->length);
 			break;
 		case PUBLICS:
@@ -166,7 +200,7 @@ void dumpCodeView(FILE *f)
 				length = WORD(p);
 				p += 2;
 				type = *p++;
-				dumpType(type, index++, p, length - 1);
+				outTypeRecord(type, index++, p, length - 1);
 				p += length - 1;
 			}
 			break;
@@ -210,8 +244,12 @@ void dumpCodeView(FILE *f)
 					p += 2;
 					type = WORD(p);
 					p += 2;
-					name = getText(p);
+					name = readLeafString(p);
+#ifdef BC30
+					out("BP relative symbol [BP%+-3d] %-20s %s\n", offset,
+#else
 					out("BP relative symbol [BP%-3d] %-20s %s\n", offset,
+#endif
 						typeName(type), name);
 					p += strlen(name) + 1;
 					break;
@@ -222,7 +260,7 @@ void dumpCodeView(FILE *f)
 					p += 2;
 					type = WORD(p);
 					p += 2;
-					name = getText(p);
+					name = readLeafString(p);
 					out("Local (data) symbol   %04X:%04X   %-20s %s\n", segment,
 						offset, typeName(type), name);
 					p += strlen(name) + 1;
@@ -239,7 +277,7 @@ void dumpCodeView(FILE *f)
 					offset = WORD(p);
 					p += 2;
 					type = *p++;
-					name = getText(p);
+					name = readLeafString(p);
 					out("Code label  Offset %04X  (%02X)  %s\n", offset, type, name);
 					p += strlen(name) + 1;
 					break;
@@ -251,7 +289,7 @@ void dumpCodeView(FILE *f)
 					type = WORD(p);
 					p += 2;
 					offset = *p++;		/* bug: all but SI are shown as DI */
-					name = getText(p);
+					name = readLeafString(p);
 					out("Register Symbol  %s %-20s %s\n", offset == REGISTER_SI ? "SI" : "DI",
 						typeName(type), name);
 					p += strlen(name) + 1;
@@ -281,7 +319,7 @@ void dumpCodeView(FILE *f)
 		case LINES:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
-				name = getText(p);
+				name = readLeafString(p);
 				p += strlen(name) + 1;
 				out("\2Module Name: %s\n", name);
 				n = WORD(p);
@@ -299,7 +337,7 @@ void dumpCodeView(FILE *f)
 			out("%s Table\n", tables[n]);
 			type = *p++;
 			while (p < end) {
-				name = getText(p);
+				name = readLeafString(p);
 				out("\2Library: %s\n", name);
 				p += strlen(name) + 1;
 			}
@@ -322,7 +360,7 @@ void dumpCodeView(FILE *f)
 		case SEGMENT_LINES:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
-				name = getText(p);
+				name = readLeafString(p);
 				p += strlen(name) + 1;
 				index = WORD(p);
 				p += 2;
@@ -345,7 +383,7 @@ void dumpCodeView(FILE *f)
 }
 
 /* reads a name with its length byte */
-char *readName(FILE *f)
+char *readPascalString(FILE *f)
 {
 	char *to;
 	int n;
@@ -359,10 +397,10 @@ char *readName(FILE *f)
 }
 
 /* the name with a length byte at p */
-char *getText(char *p)
+char *readLeafString(LENGTH *p)
 {
 	char *to;
-	char *from;
+	LENGTH *from;
 	int n;
 
 	to = nameText;
@@ -385,14 +423,19 @@ char *pointers[] = { "far pointer ", "near pointer ", "hugh pointer " };
 /* what a type's number says: a type that is built in, perhaps a pointer to it, or a type of the table. bug:
    the kind of pointer is in bits 5 and 6, so it is 2, 4 or 6 here (../tdconvrt has it right). A far or a huge
    pointer gets something from after the end of pointers */
-char *typeName(int type)
+char *typeName(NUMBER type)
 {
-	int n;
+	NUMBER n;
 
 	typeText[0] = 0;
 	if (type < PRIMITIVE) {
 		sprintf(typeText, "Type: ");
+#ifdef BC30
+		n = (int)(type & 0x70) >> 4;	/* match: the shift is a signed one */
+		if (n)
+#else
 		if ((n = (type & 0x70) >> 4) != 0)
+#endif
 			strcat(typeText, pointers[n - 1]);
 		n = type & 0xF;
 		strcat(typeText, primitives[n]);
@@ -402,10 +445,10 @@ char *typeName(int type)
 }
 
 /* one type */
-void dumpType(int kind, int index, unsigned char *p, int length)
+void outTypeRecord(int kind, int index, unsigned char *p, int length)
 {
 	unsigned char *end;
-	long size;
+	BITS size;
 
 	end = p + length;
 	if (kind == LF_NOTHING)
@@ -416,7 +459,7 @@ void dumpType(int kind, int index, unsigned char *p, int length)
 		out("Bitfield: %02X bits  Shift Count: %02X\n", p[0], p[2]);
 		break;
 	case LF_TYPEDEF:
-		out("Typedef: %02X %s\n", p[0], getText(p + 1));
+		out("Typedef: %02X %s\n", p[0], readLeafString(p + 1));
 		dumpLeaves(p, length);
 		break;
 	case LF_PROCEDURE:
@@ -432,7 +475,7 @@ void dumpType(int kind, int index, unsigned char *p, int length)
 		dumpLeaves(p, length);
 		break;
 	case LF_STRUCTURE:
-		size = getSize(&p);
+		size = getNumber(&p);
 		out("Struct/Union  Fields: %3d  Length: %lx bits (%ld. Bytes)\n", *p++, size,
 			size / 8);
 		length = end - p - 1;
@@ -462,10 +505,10 @@ void dumpType(int kind, int index, unsigned char *p, int length)
 }
 
 /* the number at *pp; -1 if it is none */
-long getSize(unsigned char **pp)
+BITS getNumber(unsigned char **pp)
 {
 	unsigned char *p;
-	long n;
+	BITS n;
 
 	p = *pp;
 	if (*p < LF_NOTHING) {
@@ -492,7 +535,7 @@ void dumpLeaves(unsigned char *p, int length)
 	unsigned char *end;
 	unsigned char leaf;
 	char *name;
-	long size;
+	BITS size;
 	int type;
 
 	end = p + length;
@@ -515,7 +558,7 @@ void dumpLeaves(unsigned char *p, int length)
 				p++;
 			} else {
 				if (*p++ == LF_NAME) {
-					name = getText(p);
+					name = readLeafString(p);
 					out("\4Field Name: %s\n", name);
 					p += strlen(name) + 1;
 				} else {
@@ -530,7 +573,7 @@ void dumpLeaves(unsigned char *p, int length)
 			out("\4Parameter Count: %d\n", *p++);
 			break;
 		case LF_NAME:
-			name = getText(p);
+			name = readLeafString(p);
 			p += strlen(name) + 1;
 			if (strlen(name)) {
 				out("\4Field Name: %-20s", name);
@@ -544,8 +587,13 @@ void dumpLeaves(unsigned char *p, int length)
 			p += 2;
 			break;
 		case LF_WORD:
+#ifdef BC30
+			size = WORD(p);
+			out("\4Size: %ld Bits (%lu. Bytes)\n", size, size / 8);
+#else
 			size = *(int *)p;
 			out("\4Size: %ld Bits (%ld. Bytes)\n", size, size / 8);
+#endif
 			p += 2;
 			break;
 		case LF_LONG:
@@ -563,7 +611,11 @@ void dumpLeaves(unsigned char *p, int length)
 			out("\4Offset: %02X\n", type);
 			break;
 		default:
+#ifdef BC30
+			out("\4Size: %d. Bits (%u. Bytes)\n", leaf, leaf / 8);
+#else
 			out("\4Size: %d. Bits (%d. Bytes)\n", leaf, leaf / 8);
+#endif
 		}
 	}
 }

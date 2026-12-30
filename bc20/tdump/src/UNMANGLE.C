@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /* UNMANGLE.C: turns a Borland C++ 2.0 mangled name ("@class@member$qi") back
    into C++ ("class::member(int)").
 
@@ -12,6 +13,11 @@
    pointer/reference, m/n far pointer/reference; a<dim>$ array; q<args>$<ret>
    function; a decimal length then that many characters: a class name;
    t<digit> repeats an earlier argument type (1-9, then a-z for 10-35).
+   Borland C++ 3.0 adds: M<class><type> a pointer to a member of the class;
+   '@' inside a class name, for a class in a class; "%name$args%" the class of
+   a template, where an argument is t<type>, or i, g or m, a type, '$' and a
+   number, the name of something global, or a class, '$' and its member's
+   name; and "@$vc1$..." for a thunk that calls a virtual function.
 
    TLINK 4.0 has the same source, compiled for its own memory model (../tlink).
    A malformed name jumps back to unmangle() with longjmp(), which ends the
@@ -22,6 +28,41 @@
 #include <setjmp.h>
 #include <string.h>
 
+#ifdef BC30
+/* a mark like the one in TDUMP.C. Nothing reads it. */
+char unmangler_stamp[] = "$*$*$*\0\0\0\3UNMANGLER";
+
+/* Spells a virtual-call thunk of the only kind there is, 1: `code' has three
+   letters, and then three fields that each end with '$'. */
+static void near spell_thunk(char *to, char *code, int thunk_kind)
+{
+	switch (thunk_kind) {
+	case 1:
+		strcpy(to, "__vc1$thunk__[");
+		to += 14;
+		*to++ = *code++;
+		*to++ = ',';
+		*to++ = *code++;
+		*to++ = ',';
+		*to++ = *code++;
+		*to++ = ',';
+		while (*code != '$')
+			*to++ = *code++;
+		*to++ = ',';
+		code++;
+		while (*code != '$')
+			*to++ = *code++;
+		*to++ = ',';
+		code++;
+		while (*code != '$')
+			*to++ = *code++;
+		*to++ = ']';
+		code++;
+		*to = 0;
+	}
+}
+
+#endif
 /* operator names: the mangled spelling after "$b", and the C++ one */
 static struct {
 	char near *mangled;
@@ -29,6 +70,9 @@ static struct {
 } operators[] = {
 	{ "add", "+" }, { "adr", "&" }, { "and", "&" }, { "asg", "=" },
 	{ "land", "&&" }, { "lor", "||" }, { "call", "()" }, { "cmp", "~" },
+#ifdef BC30
+	{ "fnc", "()" },
+#endif
 	{ "dec", "--" }, { "dele", "delete" }, { "div", "/" }, { "eql", "==" },
 	{ "geq", ">=" }, { "gtr", ">" }, { "inc", "++" }, { "ind", "*" },
 	{ "leq", "<=" }, { "lsh", "<<" }, { "lss", "<" }, { "mod", "%" },
@@ -44,6 +88,14 @@ static unsigned arena_room;		/* free bytes in the argument arena */
 static char _ss *arena_next;		/* its next free byte (UNMANGLE's stack) */
 /* the names of the three statics give the order that the original has */
 static jmp_buf failed;		/* where a malformed name jumps to */
+#ifdef BC30
+static int templseen;		/* copy_name() has reached a template's arguments */
+static int member_of;		/* decode_type()'s `name' is the class of a pointer
+				   to a member function */
+
+static void near decode_type(char **source, char **destination,
+	unsigned *room, char *name);
+#endif
 
 /* the C++ spelling of operator `name' (the part after "$b") */
 static char near * near operator_name(char *name)
@@ -58,13 +110,140 @@ static char near * near operator_name(char *name)
 	return p->name;
 }
 
+#ifdef BC30
+/* Copies the class name `from' to `to' (room bytes), with '@' as "::" and a
+   template's arguments in <>. Returns the length. */
+static unsigned near copy_name(char *to, char *from, unsigned room)
+{
+	unsigned start;
+	unsigned limit;
+	int kind;
+
+	start = (unsigned)to;
+	limit = (unsigned)to + room;
+	for (; *from; from++) {
+		if ((unsigned)to >= limit)
+			longjmp(failed, 1);
+		if (*from == '@') {
+			*to++ = ':';
+			*to++ = ':';
+		} else if (*from == '%') {
+			from++;
+			while (*from != '$') {
+				if (*from == 0)
+					longjmp(failed, 1);
+				*to++ = *from++;
+			}
+			*to++ = '<';
+			while (*from == '$') {
+				templseen = 1;
+				from++;
+				kind = *from;
+				from++;
+				room = limit - (unsigned)to;
+				if (kind == 't')
+					decode_type(&from, &to, &room, 0);
+				else {
+					/* a value: its type is decoded, but not shown */
+					char *saved_to;
+					unsigned saved_room;
+
+					saved_to = to;
+					saved_room = room;
+					decode_type(&from, &to, &room, 0);
+					to = saved_to;
+					room = saved_room;
+					if (*from != '$')
+						longjmp(failed, 1);
+					from++;
+					switch (kind) {
+						char *class_name;
+
+					case 'g':
+						*to++ = '&';
+						/* falls through */
+					case 'i':
+						while (*from != '$' && *from != '%')
+							*to++ = *from++;
+						break;
+					case 'm':
+						*to++ = '&';
+						class_name = from;
+						while (*from != '$') {
+							if (*from == 0)
+								longjmp(failed, 1);
+							from++;
+						}
+						*from = 0;
+						room = limit - (unsigned)to;
+						to += copy_name(to, class_name, room);
+						*to++ = ':';
+						*to++ = ':';
+						from++;
+						while (*from != '$' && *from != '%') {
+							if ((unsigned)to >= limit)
+								longjmp(failed, 1);
+							*to++ = *from++;
+						}
+						break;
+					default:
+						longjmp(failed, 1);
+					}
+				}
+				if (*from == '$')
+					*to++ = ',';
+			}
+			*to++ = '>';
+			if (*from != '%' || from[1] != '@')
+				break;
+		} else
+			*to++ = *from;
+	}
+	*to = 0;
+	return (unsigned)to - start;
+}
+
+/* What follows the template that starts at p, a '%'. A type argument that
+   is a class has a length, which is skipped as it is, for the name may have a
+   '%' of its own. */
+char *skip_template(char *p)
+{
+	char *end;
+
+	end = p + strlen(p);
+	while (*++p != '%') {
+		if (*p == 0)
+			return p;
+		if (*p == '$' && p[1] == 't') {
+			unsigned n;
+
+			n = 0;
+			p += 2;
+			while (isdigit(*p)) {
+				n = n * 10 + *p - '0';
+				p++;
+			}
+			p += n - 1;
+		}
+	}
+	return p >= end ? end : p + 1;
+}
+
+#endif
 /* Reads a decimal length at *pp and the name of that many characters after
    it.  The name is moved down over the last digit and given a terminating
-   0, so that *pp ends up pointing at it as a string. */
+   0, so that *pp ends up pointing at it as a string.  In 3.0 *length has an
+   '@' twice, since it becomes "::". */
 static void near read_length(char * *pp, unsigned *length)
 {
+#ifdef BC30
+	int n = 0;
+	unsigned i;
+	char *p = *pp;
+#else
 	char *p = *pp;
 	int n = 0;
+#endif
 
 	do {
 		n = n * 10 + *p - '0';
@@ -76,6 +255,13 @@ static void near read_length(char * *pp, unsigned *length)
 	memmove(p, p + 1, n);
 	p[n] = 0;
 	*pp = p;
+#ifdef BC30
+	for (i = n; i != 0; i--) {
+		if (*p == '@')
+			n++;
+		p++;
+	}
+#endif
 	*length = n;
 }
 
@@ -89,8 +275,6 @@ static void near decode_arguments(char **source,
 static void near decode_type(char **source,
 	char **destination, unsigned *room, char *name)
 {
-	unsigned n;
-	int is_function;
 	char *word;
 	char *s;
 	char *d;
@@ -180,17 +364,30 @@ basic:
 compound:
 	if (isdigit(*s)) {
 		/* a class name */
+#ifdef BC30
+		unsigned written;
+
+		read_length(&s, &length);
+		if (*room >= length) {
+			written = copy_name(d, s, *room);
+			d += written;
+			*room -= written;
+		} else
+#else
 		read_length(&s, &length);
 		if (*room >= length) {
 			strcpy(d, s);
 			d += length;
 			*room -= length;
 		} else
+#endif
 			*room = 0;
 		s += length + 1;
 	} else if (*s == 'p' || *s == 'r' || *s == 'm' || *s == 'n') {
 		/* a pointer or a reference: the type pointed to, then the
 		   declarator */
+		int is_function;
+		unsigned n;
 		int is_reference;
 		char is_const, is_volatile;
 		char *t;
@@ -249,6 +446,7 @@ compound:
 	} else if (*s == 'a') {
 		/* an array: the element type, then the dimensions */
 		char dimensions[90];
+		unsigned n;
 
 		n = 0;
 		do {
@@ -279,23 +477,45 @@ compound:
 		/* a function: "(name*)(arguments)", then the return type
 		   moved to the front */
 		char *t;
+		unsigned n;
 
 		t = d;
 		s++;
 		if (*room >= 3) {
 			*d++ = '(';
-			if (name) {
+#ifdef BC30
+			(*room)--;
+#endif
+			if (name)
+#ifdef BC30
+			    if (member_of) {
+				length = copy_name(d, name, *room);
+				d += length;
+				*room -= length;
+				if (*room >= 2) {
+					strcpy(d, "::");
+					d += 2;
+					*room -= 2;
+				}
+			    } else
+#endif
+			    {
 				n = strlen(name);
 				if (*room >= n + 2) {
 					strcpy(d, name);
 					d += n;
 					*room -= n;
 				}
-			}
+			    }
 			*d++ = '*';
 			*d++ = ')';
+#ifdef BC30
+			*room -= 2;
+			*d = 0;
+#else
 			*room -= 3;
 			*d = 0;
+#endif
 		} else
 			*room = 0;
 		decode_arguments(&s, &d, room);
@@ -313,6 +533,43 @@ compound:
 				memmove(t, returned, n);
 			}
 		}
+#ifdef BC30
+	} else if (*s == 'M') {
+		/* a pointer to a member: of a function the class goes with the
+		   name, else it follows the type */
+		char *class_name;
+		unsigned class_length;
+		char *function_class;
+		int points_to_function;
+
+		s++;
+		class_name = s;
+		read_length(&class_name, &class_length);
+		s += class_length + 1;
+		points_to_function = 0;
+		function_class = 0;
+		if (*s == 'q') {
+			points_to_function++;
+			function_class = class_name;
+			member_of = 1;
+		}
+		decode_type(&s, &d, room, function_class);
+		member_of = 0;
+		if (!points_to_function) {
+			if (*room != 0) {
+				*d++ = ' ';
+				*room -= 2;	/* bug: it was one */
+			}
+			length = copy_name(d, class_name, *room);
+			d += length;
+			*room -= length;
+			if (*room >= 3) {
+				strcpy(d, "::*");
+				d += 3;
+				*room -= 3;
+			}
+		}
+#endif
 	} else if (*s)
 		longjmp(failed, 1);
 done:
@@ -327,8 +584,8 @@ done:
 static void near decode_arguments(char **source,
 	char **destination, unsigned *roomp)
 {
-	int k;
-	int count;
+	unsigned k;
+	unsigned count;
 	char *s;
 	char *d;
 	unsigned room;
@@ -364,6 +621,10 @@ static void near decode_arguments(char **source,
 					k = *s - ('a' - 10);
 				else
 					longjmp(failed, 1);
+#ifdef BC30
+				if (k > count)
+					longjmp(failed, 1);
+#endif
 				if (*s)
 					s++;
 				if (arguments[k]) {
@@ -407,12 +668,26 @@ static void near decode_arguments(char **source,
 	*roomp = room;
 }
 
+#ifdef BC30
+/* What follows the last "::" in name. */
+static char * near last_name(char *name)
+{
+	char *p;
+
+	for (p = name; *p; p++)
+		if (*p == ':' && p[1] == ':')
+			name = p + 2;
+	return name;
+}
+
+#endif
 /* Demangles `name' into buffer (size bytes; with a member's arguments when
    arguments is nonzero) and copies the class name to classname and the
    member name to member, either of which may be 0.  A name that does not
    start with '@' is copied as it is.  Returns 0 for a plain name, 1 for a
    member function or data, 2 a constructor, 3 a destructor, 4 an operator,
-   5 a conversion operator, 6 a member without arguments. */
+   5 a conversion operator, 6 a member without arguments, 7 (3.0) a thunk that
+   calls a virtual function. */
 int unmangle(char *name, char *buffer, int size,
 	char *classname, char *member, int arguments)
 {
@@ -421,11 +696,20 @@ int unmangle(char *name, char *buffer, int size,
 	char *out;
 	char *member_name;
 	char *class_name;
+#ifdef BC30
+	char *class_out;	/* where the class name went */
+	unsigned length;
+	int room;
+#else
 	unsigned length;
 	unsigned room;
+#endif
 	char is_const, is_volatile;
 	char arena_space[128];
 	char copy[64];
+#ifdef BC30
+	int thunk_kind;
+#endif
 
 	if (name == 0)
 		return 0;
@@ -433,6 +717,19 @@ int unmangle(char *name, char *buffer, int size,
 		strcpy(buffer, name);
 		return 0;
 	}
+#ifdef BC30
+	if (buffer) {
+		char *q;
+		unsigned end;
+
+		q = buffer;
+		end = (unsigned)q + size;
+		do
+			*q++ = 0;
+		while ((unsigned)q < end);
+	}
+	member_of = 0;
+#endif
 	strncpy(copy, name, 62);
 	copy[62] = 0;
 	/* a name in upper case only (from an object file made with /U) is
@@ -446,9 +743,40 @@ cased:
 	p = copy + 1;
 	if (*p == '$' && (p[1] == 'b' || p[1] == 'o'))
 		p += 3;
+#ifdef BC30
+	while (*p) {
+		if (*p == '@' || *p == '$')
+			break;
+		if (*p == '%')
+			p = skip_template(p);
+		else
+			p++;
+	}
+#else
 	while (*p && *p != '@' && *p != '$')
 		p++;
+#endif
 	if (*p == 0) {
+#ifdef BC30
+		if (*name == '@' && name[1] == '%') {
+			templseen = 0;
+			if (setjmp(failed) == 0) {
+				if (buffer)
+					copy_name(buffer, name + 1, size);
+				if (member)
+					copy_name(member, name + 1, size);
+				return 0;
+			}
+			if (templseen) {
+				if (buffer)
+					strcat(buffer, "...>");
+				if (member)
+					strcat(member, "...>");
+				return 0;
+			}
+		}
+plain:
+#endif
 		if (buffer)
 			strcpy(buffer, name);
 		if (member)
@@ -456,6 +784,17 @@ cased:
 		return 0;
 	}
 	if (*p == '@') {
+#ifdef BC30
+		char *q;
+
+		for (q = p + 1; *q; q++)	/* the last '@' ends the class's name */
+			if (*q == '@')
+				p = q;
+			else if (*q == '$')
+				break;
+			else if (*q == '%')
+				q = skip_template(q);
+#endif
 		*p++ = 0;
 		class_name = copy + 1;
 		while (isdigit(*p))
@@ -472,6 +811,16 @@ cased:
 	} else {
 		class_name = 0;
 		member_name = copy + 1;
+#ifdef BC30
+		if (member_name == p) {
+			if (strncmp(p, "$vc1$", 5) != 0)
+				goto plain;
+			p += 5;
+			kind = 7;
+			thunk_kind = 1;
+			goto named;
+		}
+#endif
 	}
 	*p++ = 0;
 	if (*member_name == '$') {
@@ -488,12 +837,23 @@ cased:
 	} else
 		kind = 1;
 named:
+#ifdef BC30
+	class_out = 0;
+	if (classname)
+		copy_name(classname, class_name, size);
+#else
 	if (classname)
 		strcpy(classname, class_name);
+#endif
 	if (member) {
 		if (buffer == 0) {
 			out = member;
 			arguments = 0;
+#ifdef BC30
+			room = 63;
+			if (setjmp(failed))
+				goto overflow;
+#endif
 			goto spell;
 		}
 		strcpy(member, member_name);
@@ -501,7 +861,11 @@ named:
 	if (buffer == 0)
 		return kind;
 	out = buffer;
+#ifdef BC30
+	room = size - 5u;
+#else
 	room = size - 1;
+#endif
 	if (setjmp(failed)) {
 overflow:
 		buffer[size - 4u] = 0;	/* room for "..." (match: unsigned 4) */
@@ -511,8 +875,13 @@ overflow:
 	arena_next = arena_space;
 	arena_room = 128;
 	if (class_name) {
+#ifdef BC30
+		class_out = out;
+		length = copy_name(out, class_name, room);
+#else
 		length = strlen(class_name);
 		strcpy(out, class_name);
+#endif
 		out += length;
 		*out++ = ':';
 		*out++ = ':';
@@ -524,8 +893,24 @@ spell:
 		*out++ = '~';
 		/* falls through: the class name */
 	case 2:
+#ifdef BC30
+		if (class_out) {	/* the class's own name, without those around it */
+			char *colon;
+
+			colon = out - 2;
+			if (colon[-1] == ':')
+				colon--;
+			*colon = 0;
+			strcpy(out, last_name(class_out));
+			out += strlen(out);
+			*colon = ':';
+		} else
+			out += copy_name(out, class_name, room);
+		break;
+#else
 		strcpy(out, class_name);
 		break;
+#endif
 	case 4:
 		strcpy(out, "operator ");
 		out += 9;
@@ -542,6 +927,11 @@ spell:
 	case 6:
 		strcpy(out, member_name);
 		break;
+#ifdef BC30
+	case 7:
+		spell_thunk(out, p, thunk_kind);
+		break;
+#endif
 	}
 	if (!arguments)
 		return kind;

@@ -14,3 +14,17 @@ enum {
 	REC_LIBLOC = 0xA8, REC_LIBDIC = 0xAA, REC_COMDEF = 0xB0, REC_LPUBDF = 0xB6, REC_MSLIBR = 0xF0,
 	REC_MSLEND = 0xF1
 };
+
+#ifdef BC30
+#define FIRST_TYPE	REC_RHEADR
+#define LAST_TYPE	REC_MSLEND
+
+/* RECNAMES.C: one for each type from the first to the last */
+struct RECORD {
+	char *name;
+	int (*print)(void);		/* OBJDUMP.C; not 0 ends the dump */
+	char wanted;
+};
+
+extern struct RECORD records[];
+#endif

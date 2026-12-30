@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /*
  * The new executable (NE) of OS/2 1.x and Windows.
  */
@@ -15,6 +16,67 @@
 #define ENTRY_EXPORTED		1
 #define ENTRY_SINGLE_DATA	2
 
+/* struct NEW_EXE's system */
+#define OS2			1
+#define WINDOWS			2
+#define BOSS			5
+
+#ifdef BC30
+#define LAST_SYSTEM		BOSS
+#define IS_DATA(type)		((type) & 1)
+#define REAL_MODE		4	/* of a segment's type, for BOSS */
+#define WHERE(position)		(position)
+#define READ_WORD(word)		fread(&word, sizeof word, 1, f)
+#define IF_NO_LENGTH(value)	length = (value); if (length == 0)
+
+/* what the texts of 3.0 have in another way */
+#define SIZE_END		". )\n"
+#define TABLE_OFFSET		"\t\t\toffset: %04lXh\n"
+#define SEGMENT_TITLE		"\4Segment Number: %02Xh\n"
+#define MOVABLE_TEXT		"Moveable"
+#define BIT_9_TEXT		"Conforming  "
+#define TYPE_FORMAT		"%s"
+#define TYPE_TEXT		"type"
+#define RESOURCE_TITLE		"\10  Identifier: "
+#define RESOURCE_NUMBER		"%-5u\t\t"
+#define RESOURCE_ATTRIBUTES	"\10  Attributes: "
+#define NAMES			"\4"
+#define BEFORE_ENTRY		""
+#define AT_ENTRY		"\t"
+#define RELOCATIONS		"\4"
+#define RELOCATION_GAP		"\n"
+#define RELOCATION_TITLE	"\4type    offset\ttarget\n"
+#define RELOCATION_LINE		"\4%-8s%04Xh\t"
+#define ADDRESS			"%04Xh:%04Xh"
+#define NO_ENTRY_TYPE		""
+#else
+#define LAST_SYSTEM		4
+#define IS_DATA(type)		(type)
+#define WHERE(position)		ftell(f)	/* bug: wrong for the last two tables */
+#define READ_WORD(word)		word = getw(f)
+#define IF_NO_LENGTH(value)	if ((length = (value)) == 0)
+
+#define SIZE_END		" )\n"
+#define TABLE_OFFSET		"\t\toffset: %04lXh\n"
+#define SEGMENT_TITLE		"\2Segment Number: %04Xh\n"
+#define MOVABLE_TEXT		"Movable"
+#define BIT_9_TEXT		"Debug_info  "
+#define TYPE_FORMAT		"%-14s"
+#define TYPE_TEXT		"Resource type"
+#define RESOURCE_TITLE		"\10Resource: "
+#define RESOURCE_NUMBER		"%5u\t\t"
+#define RESOURCE_ATTRIBUTES	"\10  Attributes : "
+#define NAMES			"\2"
+#define BEFORE_ENTRY		" "
+#define AT_ENTRY		"\2"
+#define RELOCATIONS		"\6"
+#define RELOCATION_GAP		""
+#define RELOCATION_TITLE	"\6type     offset\ttarget\n"
+#define RELOCATION_LINE		"\6%s\t%04Xh\t"
+#define ADDRESS			"%04X:%04X"
+#define NO_ENTRY_TYPE		"?? "
+#endif
+
 struct NEW_EXE {
 	unsigned signature;
 	unsigned char linkerVersion;
@@ -28,8 +90,13 @@ struct NEW_EXE {
 	unsigned stack;
 	void far *entryPoint;
 	void far *stackPointer;
+#ifdef BC30
+	unsigned segments;
+	unsigned modules;
+#else
 	int segments;
 	int modules;
+#endif
 	unsigned nonresidentLength;
 	unsigned segmentTable;
 	unsigned resourceTable;
@@ -58,7 +125,7 @@ struct SEGMENT_ENTRY {
 	unsigned preloaded:1;
 	unsigned readOnly:1;
 	unsigned relocations:1;
-	unsigned debugInfo:1;
+	unsigned debugInfo:1;		/* 3.0 takes it for "conforming" */
 	unsigned dpl:2;
 	unsigned discardable:1;
 	unsigned priority:3;
@@ -107,7 +174,11 @@ struct RESOURCE {
 	long reserved;
 };
 
+#ifdef BC30
+char *systems[] = { "Unknown", "OS/2", "Windows", "MS-DOS 4.x", "Windows 386", "BOSS" };
+#else
 char *systems[] = { "Unknown", "OS/2", "Windows", "MS-DOS 4.x", "Windows 386" };
+#endif
 char *resourceTypes[] = {
 	"Unknown", "Cursor", "Bitmap", "Icon", "Menu", "Dialog", "String Table",
 	"Font Directory", "Font", "Accelerator", "RC Data", "Error Table",
@@ -119,7 +190,11 @@ unsigned char *entryTable = NULL;
 void outEntry(unsigned number);
 
 /* prints the header, and then each table that it names. f may be at any place */
+#ifdef BC30
+void dumpNewExe(FILE *f, long header)		/* the caller has read its signature */
+#else
 void dumpNewExe(FILE *f)
+#endif
 {
 	struct SEGMENT_ENTRY segment;
 	struct RELOCATION relocation;
@@ -138,7 +213,9 @@ void dumpNewExe(FILE *f)
 	char *start;
 	long size;
 	long position;
+#ifndef BC30
 	long header;
+#endif
 	int module;
 	unsigned unit;
 	int j;
@@ -147,29 +224,37 @@ void dumpNewExe(FILE *f)
 	int known;
 	int id;
 	struct NEW_EXE exe;
+#ifdef BC30
+	unsigned length;
+#else
 	int length;
+#endif
 	int i;
 
 	imported = NULL;
 	modules = NULL;
 	count = 1;
 	out("\nNew Executable header\n");
+#ifndef BC30
 	fseek(f, 60L, SEEK_SET);
 	fread(&header, sizeof header, 1, f);
+#endif
 	fseek(f, header, SEEK_SET);
 	fread(&exe, sizeof exe, 1, f);
+#ifndef BC30
 	if (exe.signature != NEW_SIGNATURE) {
 		out("Invalid signature for a new EXE file - found %04X, expected %04X\n\n",
 			exe.signature, NEW_SIGNATURE);
 		return;
 	}
 	outChar('\n');
+#endif
 	position = ftell(f);
 	fseek(f, 0L, SEEK_END);
 	size = ftell(f);
 	fseek(f, position, SEEK_SET);
 	out("%-52s%s\n", "Operating system",
-		exe.system >= 0 && exe.system <= 4 ? systems[exe.system] : "invalid");
+		exe.system >= 0 && exe.system <= LAST_SYSTEM ? systems[exe.system] : "invalid");
 	out("%-50s  0%08lXh\n", "File Load CRC", exe.crc);
 	out("%-50s  %Fp\n", "Program Entry Point   (CS:IP)", exe.entryPoint);
 	out("%-50s  %Fp\n", "Initial Stack Pointer (SS:SP)", exe.stackPointer);
@@ -180,17 +265,30 @@ void dumpNewExe(FILE *f)
 	outWord("Module reference count", exe.modules);
 	outWord("Moveable Entry Point Count", exe.movableEntries);
 	outWord("File alignment unit size", 1 << exe.alignShift);
-	out("%-48s  %6lXh  (%6ld )\n", "DOS File Size", size, size);
+	out("%-48s  %6lXh  (%6ld" SIZE_END, "DOS File Size", size, size);
 	out("%-50s  %d.%02d\n", "Linker Version", exe.linkerVersion, exe.linkerRevision);
 	out("Program Flags\n");
 	out("\4%-22s : %s\n", "DGROUP", dataGroups[exe.flags & 3]);
 	out("\4%-22s : %s\n", "Global initializaton", yesNo(exe.flags & 4));
 	out("\4%-22s : %s\n", "Protected mode only", yesNo(exe.flags & 8));
+#ifndef BC30
 	out("\4%-22s : %s\n", "8086 instructions only", yesNo(exe.flags & 0x10));
 	out("\4%-22s : %s\n", "80286 instructions", yesNo(exe.flags & 0x20));
 	out("\4%-22s : %s\n", "80386 instructions", yesNo(exe.flags & 0x40));
 	out("\4%-22s : %s\n", "80x87 instructions", yesNo(exe.flags & 0x80));
+#endif
 	switch (exe.flags & 0x700) {
+#ifdef BC30
+	case 0x100:
+		name = "Not compatible with windowing API";
+		break;
+	case 0x200:
+		name = "Compatible with windowing API";
+		break;
+	case 0x300:
+		name = "Uses windowing API";
+		break;
+#else
 	case 0x100:
 		name = "Full screen";
 		break;
@@ -200,15 +298,25 @@ void dumpNewExe(FILE *f)
 	case 0x300:
 		name = "Uses Windows/P.M. API";
 		break;
+#endif
 	default:
 		name = "Unknown";
 	}
 	out("\4%-22s : %s\n", "Application type", name);
+#ifdef BC30
+	out("\4%-22s : %s\n", "Self Loading", yesNo(exe.flags & 0x800));
+#endif
 	out("\4%-22s : %s\n", "Errors in image", yesNo(exe.flags & 0x2000));
 	out("\4%-22s : %s\n", "Module type",
 		exe.flags & 0x8000 ? "Dynamic link Library (DLL)" : "Application");
+#ifdef BC30
+	if (exe.system == WINDOWS || exe.system == OS2)
+		out("Other EXE Flags\n");
+	if (exe.system == WINDOWS) {
+#else
 	out("Other EXE Flags\n");
 	out("\4%-22s : %s\n", "Support for long file names", yesNo(exe.otherFlags & 1));
+#endif
 	out("\4%-22s : %s\n", "2.X protected mode", yesNo(exe.otherFlags & 2));
 	out("\4%-22s : %s\n", "2.X proportional font", yesNo(exe.otherFlags & 4));
 	out("\4%-22s : %s\n", "Gangload area", yesNo(exe.otherFlags & 8));
@@ -222,7 +330,12 @@ void dumpNewExe(FILE *f)
 		out("%-52s%04Xh\n", "Offset to segment ref thunks", exe.gangloadLength);
 	}
 	out("%-52s%u\n", "Miminum code swap area size", exe.swapArea);
-	if (exe.system == 2 && exe.windowsVersion)
+#ifdef BC30
+	}
+	if (exe.system == OS2)
+		out("\4%-22s : %s\n", "Support for long file names", yesNo(exe.otherFlags & 1));
+#endif
+	if (exe.system == WINDOWS && exe.windowsVersion)
 		out("%-52s%x.%02X\n", "Expected Windows Version",
 			exe.windowsVersion >> 8, exe.windowsVersion & 0xFF);
 	out("%-40sOffset: %04lXh\tLength: %04Xh\n", "Segment Table",
@@ -241,7 +354,7 @@ void dumpNewExe(FILE *f)
 		exe.nonresidentNames, exe.nonresidentLength);
 
 	/* bug: longer than the names, which start at importedNames */
-	if ((length = exe.entryTable - exe.moduleTable) == 0)
+	IF_NO_LENGTH(exe.entryTable - exe.moduleTable)
 		imported = NULL;
 	else {
 		if ((imported = malloc(length)) == NULL)
@@ -249,7 +362,7 @@ void dumpNewExe(FILE *f)
 		fseek(f, header + exe.importedNames, SEEK_SET);
 		fread(imported, length, 1, f);
 	}
-	if ((length = exe.importedNames - exe.moduleTable) == 0)
+	IF_NO_LENGTH(exe.importedNames - exe.moduleTable)
 		modules = NULL;
 	else {
 		if ((modules = malloc(length + 2)) == NULL)
@@ -257,7 +370,7 @@ void dumpNewExe(FILE *f)
 		fseek(f, header + exe.moduleTable, SEEK_SET);
 		fread(modules + 1, length, 1, f);
 	}
-	if ((length = exe.nonresidentNames - exe.entryTable - header) == 0)
+	IF_NO_LENGTH(exe.nonresidentNames - exe.entryTable - header)
 		entryTable = NULL;
 	else {
 		fseek(f, header + exe.entryTable, SEEK_SET);
@@ -267,30 +380,54 @@ void dumpNewExe(FILE *f)
 	}
 
 	fseek(f, header + exe.segmentTable, SEEK_SET);
-	out("\nSegment Table\t\toffset: %04lXh\n\n", ftell(f));
+	out("\nSegment Table" TABLE_OFFSET "\n", WHERE(header + exe.segmentTable));
 	for (i = 1; i <= exe.segments; i++) {
-		out("\2Segment Number: %04Xh\n", i);
+		out(SEGMENT_TITLE, i);
 		fread(&segment, sizeof segment, 1, f);
-		out("\4Segment Type:   %s\t", segment.type ? "DATA" : "CODE");
+		out("\4Segment Type:   %s\t", IS_DATA(segment.type) ? "DATA" : "CODE");
+#ifdef BC30
+		if (segment.allocate)
+			out("Alloc Size : %04Xh\n", segment.allocate);
+		else
+			out("Alloc Size : 10000h\n");
+#else
 		if (segment.allocate)
 			out("Alloc Size:       %04Xh\n", segment.allocate);
 		else
 			out("Alloc Size:      10000h\n");
+#endif
 		out("\4Sector Offset:  %04Xh\t", segment.sector);
+#ifdef BC30
+		out("File length: ");
+		if (segment.length)
+			out("%04Xh\n", segment.length);
+#else
 		out("File length:     ");
 		if (segment.length)
 			out(" %04Xh\n", segment.length);
+#endif
 		else if (segment.sector)
 			out("10000h\n");
 		else
 			out(" 0000h\n");
+#ifdef BC30
+		if (exe.system != WINDOWS) {
+			out("\00480286 DPL Bits: %X\t\t", segment.dpl);
+			out("Discard Priority: %02X\n", segment.priority);
+		}
+#else
 		out("\00480286 DPL Bits: %X\t\t", segment.dpl);
 		out("Discard Priority: %02X\n", segment.priority);
+#endif
 		out("\4Attributes: ");
+#ifdef BC30
+		if (segment.type & REAL_MODE && exe.system == BOSS)
+			out("REALMODE  ");
+#endif
 		if (segment.iterated)
 			out("Iterated  ");
 		if (segment.movable)
-			out("Movable  ");
+			out(MOVABLE_TEXT "  ");
 		if (segment.sharable)
 			out("Sharable  ");
 		if (segment.preloaded)
@@ -300,14 +437,14 @@ void dumpNewExe(FILE *f)
 		if (segment.relocations)
 			out("Relocations  ");
 		if (segment.debugInfo)
-			out("Debug_info  ");
+			out(BIT_9_TEXT);
 		if (segment.discardable)
 			out("Discardable ");
 		out("\n\n");
 	}
 	outChar('\n');
 
-	if ((length = exe.residentNames - exe.resourceTable) == 0)
+	IF_NO_LENGTH(exe.residentNames - exe.resourceTable)
 		out("No Resource table present\n");
 	else {
 		if ((resources = malloc(length)) == NULL)
@@ -315,7 +452,13 @@ void dumpNewExe(FILE *f)
 		fseek(f, header + exe.resourceTable, SEEK_SET);
 		fread(resources, length, 1, f);
 		unit = 1 << *resources;
+#ifdef BC30
+		out("Resource Table\t\t\toffset: %04lXh\n", header + exe.resourceTable);
+		outChar('\n');
+		out("\4Sector size: %04Xh\n\n", unit);
+#else
 		out("Resource Table\t\toffset: %04lXh\n", header + exe.resourceTable);
+#endif
 		type = (struct RESOURCE_TYPE *)(resources + 2);
 		for (;;) {
 			known = 1;
@@ -330,28 +473,38 @@ void dumpNewExe(FILE *f)
 					name = resourceTypes[id];
 			else
 				name = pascalString(resources + type->id);
-			out("\4%-14s: %s", "Resource type", name);
+			out("\4" TYPE_FORMAT ": %s", TYPE_TEXT, name);
 			if (!known)
 				out(" resource #%u", type->id & NUMBER);
 			outChar('\n');
 			resource = (struct RESOURCE *)(type + 1);
 			for (i = 0; i < type->count; i++) {
-				out("\10Resource: ");
+				out(RESOURCE_TITLE);
 				if (resource->id & BY_NUMBER)
-					out("%5u\t\t", resource->id & NUMBER);
+					out(RESOURCE_NUMBER, resource->id & NUMBER);
 				else
 					out("%s\t", pascalString(resources + resource->id));
+#ifdef BC30
+				if (exe.system != WINDOWS)
+					out("Discard priority: %u", resource->priority);
+				outChar('\n');
+				out("\10      offset: %05lXh\tlength: %04lXh\n",
+#else
 				out("Discard priority: %u\n", resource->priority);
 				out("\10  offset: %05lXh\tlength: %04lXh\n",
+#endif
 					(long)resource->offset * unit, (long)resource->length * unit);
-				out("\10  Attributes : ");
+				out(RESOURCE_ATTRIBUTES);
 				if (resource->movable)
-					out("Movable\t");
+					out(MOVABLE_TEXT "\t");
 				if (resource->sharable)
 					out("Shareable\t");
 				if (resource->preload)
 					out("Preload");
 				outChar('\n');
+#ifdef BC30
+				outChar('\n');
+#endif
 				resource++;
 			}
 			outChar('\n');
@@ -365,25 +518,25 @@ void dumpNewExe(FILE *f)
 		abort();
 	start = names;
 	fseek(f, header + exe.residentNames, SEEK_SET);
-	out("\nResident Name Table\t\toffset: %04lXh\n", ftell(f));
+	out("\nResident Name Table\t\toffset: %04lXh\n", WHERE(header + exe.residentNames));
 	fread(names, length, 1, f);
-	out("\2Module Name: '%s'\n", pascalString(names));
+	out(NAMES "Module Name: '%s'\n", pascalString(names));
 	length -= *names + 3;
 	names += *names + 3;
 	while (length > 0 && *names) {
-		out("\2Name: %-20s ", pascalString(names));
+		out(NAMES "Name: %-20s" BEFORE_ENTRY, pascalString(names));
 		length -= *names + 3;
 		names += *names + 1;
-		out("\2Entry: %04X\n", *(unsigned *)names);
+		out(AT_ENTRY "Entry: %04X\n", *(unsigned *)names);
 		names += 2;
 	}
 	farfree(start);
 	out("\n\n");
 
-	out("Module Reference Table\t\toffset: %04lXh\n", ftell(f));
+	out("Module Reference Table\t\toffset: %04lXh\n", WHERE(header + exe.moduleTable));
 	for (i = 1; i <= exe.modules; i++) {
-		module = getw(f);
-		out("\2Module %2d: %-40s\n", i, pascalString(imported + module));
+		READ_WORD(module);
+		out(NAMES "Module %2d: %-40s\n", i, pascalString(imported + module));
 	}
 	out("\n\n");
 
@@ -407,7 +560,7 @@ void dumpNewExe(FILE *f)
 	}
 
 	length = exe.nonresidentNames - exe.entryTable - header;
-	out("Entry Table\t\toffset: %04lXh\n", ftell(f));	/* bug: of the last table read */
+	out("Entry Table" TABLE_OFFSET, WHERE(exe.entryTable + header));
 	number = 1;
 	entries = entryTable;
 	if (debugSelf)
@@ -419,7 +572,7 @@ void dumpNewExe(FILE *f)
 		if (count == 0)
 			break;
 		if (i == MOVABLE) {
-			out("\2Movable Segment Records\t(%3d Entries)\n", count);
+			out("\2" MOVABLE_TEXT " Segment Records\t(%3d Entries)\n", count);
 			movable = (struct MOVABLE_ENTRY *)entries;
 			length -= count * sizeof(struct MOVABLE_ENTRY);
 			for (i = 1; i <= count; i++) {
@@ -464,15 +617,15 @@ void dumpNewExe(FILE *f)
 			abort();
 		start = nonresident;
 		fread(nonresident, length, 1, f);
-		out("Non-Resident Name Table\t\toffset: %04lXh\n", ftell(f));	/* bug: its end */
-		out("\2Module Description: '%s'\n", pascalString(nonresident));
+		out("Non-Resident Name Table\t\toffset: %04lXh\n", WHERE(exe.nonresidentNames));
+		out(NAMES "Module Description: '%s'\n", pascalString(nonresident));
 		length -= *nonresident + 3;
 		nonresident += *nonresident + 3;
 		while (length > 0 && *nonresident) {
-			out("\2Name: %-20s ", pascalString(nonresident));
+			out(NAMES "Name: %-20s" BEFORE_ENTRY, pascalString(nonresident));
 			length -= *nonresident + 3;
 			nonresident += *nonresident + 1;
-			out("\2Entry: %5u\n", *(unsigned *)nonresident);
+			out(AT_ENTRY "Entry: %5u\n", *(unsigned *)nonresident);
 			nonresident += 2;
 		}
 		farfree(start);
@@ -485,15 +638,20 @@ void dumpNewExe(FILE *f)
 		for (i = 1; i <= exe.segments; i++) {
 			fread(&segment, sizeof segment, 1, f);
 			if (segment.relocations) {
-				out("\4Segment %04Xh relocations\n", i);
+				out("\4Segment %04Xh relocations\n" RELOCATION_GAP, i);
 				position = ftell(f);
 				fseek(f, ((long)segment.sector << exe.alignShift) + segment.length,
 					SEEK_SET);
-				relocations = getw(f);
-				out("\6type     offset\ttarget\n");
+				READ_WORD(relocations);
+				out(RELOCATION_TITLE);
 				for (j = 1; j <= relocations; j++) {
 					fread(&relocation, sizeof relocation, 1, f);
 					switch (relocation.type) {
+#ifdef BC30
+					case 0:
+						name = "LOBYTE";
+						break;
+#endif
 					case 2:
 						name = "BASE";
 						break;
@@ -503,14 +661,22 @@ void dumpNewExe(FILE *f)
 					case 5:
 						name = "OFFS";
 						break;
+#ifdef BC30
+					case 11:
+						name = "PTR48";
+						break;
+					case 13:
+						name = "OFFS32";
+						break;
+#endif
 					default:
 						name = "...";
 					}
-					out("\6%s\t%04Xh\t", name, relocation.offset);
+					out(RELOCATION_LINE, name, relocation.offset);
 					switch (relocation.flags & 3) {
 					case 0:
 						if (relocation.to.segment != MOVABLE)
-							out("%04X:%04X", relocation.to.segment, relocation.target);
+							out(ADDRESS, relocation.to.segment, relocation.target);
 						else
 							outEntry(relocation.target);
 						break;
@@ -530,7 +696,7 @@ void dumpNewExe(FILE *f)
 						out(" additive");
 					outChar('\n');
 				}
-				out("\6Relocations: %u\n", relocations);
+				out(RELOCATIONS "Relocations: %u\n", relocations);
 				fseek(f, position, SEEK_SET);
 				outChar('\n');
 			}
@@ -567,10 +733,10 @@ void outEntry(unsigned number)
 	index = number - before - 1;
 	if (bundle[1] == MOVABLE) {
 		movable = (struct MOVABLE_ENTRY *)(bundle + 2);
-		out("%04X:%04X", movable[index].segment, movable[index].offset);
+		out(ADDRESS, movable[index].segment, movable[index].offset);
 	} else {
 		out("%u\t", number);
 		fixed = (struct FIXED_ENTRY *)(bundle + 2);
-		out("?? %04X:%04X", bundle[1], fixed[index].offset);
+		out(NO_ENTRY_TYPE ADDRESS, bundle[1], fixed[index].offset);
 	}
 }

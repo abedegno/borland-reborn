@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /*
  * The symbol table that TLINK writes with /v.
  */
@@ -12,6 +13,10 @@
 
 #define BY_VERSION_209		0x209
 #define BY_VERSION_300		0x300
+#ifdef BC30
+#define BY_VERSION_310		0x310
+#define FIRST_OPTIMIZED		40		/* a register's number from here on is an index + 39 */
+#endif
 #define VIRTUAL			0x8000		/* in struct SYMBOL's segment, and for a parent */
 #define BY_NUMBER		0x4000		/* in an import's segment */
 #define NESTED			0x40		/* in a function's convention */
@@ -22,6 +27,31 @@
 #define LARGE(type)		((struct LARGE_STRUCT_TYPE huge *)(type))
 #define ENUMERATION(type)	((struct ENUM_TYPE huge *)(type))
 #define MEMBER_FUNCTION(type)	((struct MEMBER_FUNCTION_TYPE huge *)(type))
+
+#ifdef BC30
+typedef unsigned COUNTER;
+typedef unsigned long BYTES;
+/* how a number of a record is shown: in hexadecimal */
+#define NUMBER		"%X"
+#define NUMBER_2	"%2X"
+#define NUMBER_3	"%3X"
+#define NUMBER_4	"%4X"
+#define NUMBER_04	"%04X"
+#define NUMBER_LEFT	"%-4X"
+#define NUMBER_OF_TYPE	"%4X"
+#define NUMBER_OF_CLASS	"%3X"
+#else
+typedef int COUNTER;
+typedef long BYTES;
+#define NUMBER		"%u"
+#define NUMBER_2	"%2d"
+#define NUMBER_3	"%3d"
+#define NUMBER_4	"%5d"
+#define NUMBER_04	"%04d"
+#define NUMBER_LEFT	"%-5d"
+#define NUMBER_OF_TYPE	"%3d"
+#define NUMBER_OF_CLASS	"%d"
+#endif
 
 char *typeNames[] = {
 	"void", "BASIC literal string", "BASIC dynamic string", "PASCAL string",
@@ -49,7 +79,7 @@ enum {						/* the same types; those that the program must know */
 	C_ARRAY, LARGE_ARRAY, PASCAL_ARRAY,
 	STRUCT = 30, UNION, LARGE_STRUCT, LARGE_UNION, ENUM, FUNCTION, PASCAL_ENUM = 41,
 	PROTOTYPE = 44, SPECIAL_FUNCTION, HANDLE_POINTER = 48, MEMBER_POINTER = 51,
-	NEAR_REFERENCE, FAR_REFERENCE, LAST_TYPE = 63
+	NEAR_REFERENCE, FAR_REFERENCE, UNKNOWN_38 = 0x38, LAST_TYPE = 63
 };
 char *classes[] = {		/* by STATIC... */
 	"static ", "absolute ", "auto ", "Pascal var ", "register ", "Pascal const ", "typedef ",
@@ -93,7 +123,9 @@ char noMemory[] = "Not enough memory to load debug information";
 
 /* Where each table is in the file, and its copy in memory. The compiler places these variables by a sum
    over the name, and the names were chosen to give the order that the original has. */
+#ifndef BC30
 char shownName[128];			/* nameOf()'s result */
+#endif
 long classOffset;
 struct CLASS huge *classesArray;
 char huge **startOfNames;
@@ -121,27 +153,35 @@ long positionOfOverloads;
 struct OVERLOAD huge *allOverloadings;
 struct DEBUG_EXTENSION headerRest;
 char huge *bytesOfNames;
-long correlationPosition;
-long classesByScopeTableAt;
-long coverageOffsetStart;
-long modulesAt;
-long blockScopesBase;
-struct CORRELATION huge *fileLinesRecs;
+long correlatedListInFile;
+long classScopeInFile;
+long coverageOffsetInFile;
+long compiledModulesTable;
+long codeScopesListInFile;
+struct CORRELATION huge *correlationsByModule;
 struct SCOPE_CLASS huge *classScopesTable;
 unsigned huge *allCoverageOffset;
 struct MODULE huge *linkedModules;
 struct SCOPE huge *tableOfScopes;
+#ifdef BC30
+long browserSymbolListInFile;
+long variableRangeTableOffset;
+long moduleOptionsTableAt;
+struct BROWSER huge *definedLines;
+struct OPTIMIZED_SYMBOL huge *symbolRangesDefinitions;
+long huge *compilerOptions;		/* how each module was optimized */
+#endif
 
 void loadNames(FILE *f, int windows);
 int loadTable(void far *table, unsigned size, unsigned count);
-void outVirtual(struct SYMBOL huge *symbol, int kind);
+void outVirtualName(struct SYMBOL huge *symbol, int kind);
 void dumpRaw(void);
-void dumpFormatted(void);
+void outFormattedDebugInfo(void);
 void outType(struct TYPE huge *type);
-int isTwoRecords(int id);
-void heading(char *name, int count, long at);
+int spansTwoRecords(int id);
+void headSection(char *name, int count, long at);
 char *nameOf(int index);
-int outSymbolType(struct SYMBOL huge *symbol);
+int showSymType(struct SYMBOL huge *symbol);
 void outAddress(struct SYMBOL huge *symbol);
 
 /* reads the names, which end with a 0 each, and makes startOfNames */
@@ -149,7 +189,7 @@ void loadNames(FILE *f, int windows)
 {
 	long position;
 	char huge *p;
-	long left;
+	BYTES left;
 	char huge *to;
 	unsigned i;
 
@@ -170,7 +210,11 @@ void loadNames(FILE *f, int windows)
 	left = debugInfo.nameBytes;
 	while (left) {
 		fread(to, 1, left >= CHUNK ? CHUNK : left, f);
+#ifdef BC30
+		to += (unsigned)(left >= CHUNK ? CHUNK : left);	/* match: the original adds 16 bits here */
+#else
 		to += left >= CHUNK ? CHUNK : left;
+#endif
 		left -= left >= CHUNK ? CHUNK : left;
 	}
 	startOfNames[0] = to = p = bytesOfNames;
@@ -185,7 +229,7 @@ void loadNames(FILE *f, int windows)
 
 /* prints the header, which is at the file's place now, and then the tables. windows: 8 bytes of LINK's come
    after the names */
-void dumpDebugInfo(FILE *f, int windows)
+void outDebugInfo(FILE *f, int windows)
 {
 	long position;
 
@@ -225,30 +269,46 @@ void dumpDebugInfo(FILE *f, int windows)
 			if (debugInfo.version >= BY_VERSION_300)
 				outWord("Number of Coverage Analysis Offsets",
 					headerRest.coverageOffsets);
+#ifdef BC30
+			if (debugInfo.version >= BY_VERSION_310) {
+				outWord("Number of Browser Entries", headerRest.browserEntries);
+				outWord("Number of Optimized Symbol Entries",
+					headerRest.optimizedSymbols);
+				outWord("Debug Flags", headerRest.debugFlags);
+			}
+#endif
 			fseek(f, position + debugInfo.extensionSize, SEEK_SET);
 		}
 	}
 	symbolTableAt = ftell(f);
-	modulesAt = symbolTableAt + (long)debugInfo.symbols * sizeof(struct SYMBOL);
-	fileRecordsAt = modulesAt + (long)debugInfo.modules * sizeof(struct MODULE);
+	compiledModulesTable = symbolTableAt + (long)debugInfo.symbols * sizeof(struct SYMBOL);
+	fileRecordsAt = compiledModulesTable + (long)debugInfo.modules * sizeof(struct MODULE);
 	lineNumbersAt = fileRecordsAt + (long)debugInfo.files * sizeof(struct SOURCE_FILE);
-	blockScopesBase = lineNumbersAt + (long)debugInfo.lines * sizeof(struct LINE);
-	codeSegmentOffset = blockScopesBase + (long)debugInfo.scopes * sizeof(struct SCOPE);
-	correlationPosition = codeSegmentOffset + (long)debugInfo.segments * sizeof(struct SEGMENT);
-	typePlace = correlationPosition + (long)debugInfo.correlations * sizeof(struct CORRELATION);
+	codeScopesListInFile = lineNumbersAt + (long)debugInfo.lines * sizeof(struct LINE);
+	codeSegmentOffset = codeScopesListInFile + (long)debugInfo.scopes * sizeof(struct SCOPE);
+	correlatedListInFile = codeSegmentOffset + (long)debugInfo.segments * sizeof(struct SEGMENT);
+	typePlace = correlatedListInFile + (long)debugInfo.correlations * sizeof(struct CORRELATION);
 	memberTableAt = typePlace + (long)debugInfo.types * sizeof(struct TYPE);
 	if (debugInfo.version >= BY_VERSION_209) {
 		classOffset = memberTableAt + (long)debugInfo.members * sizeof(struct MEMBER);
 		parentTableAt = classOffset + (long)headerRest.classes * sizeof(struct CLASS);
 		positionOfOverloads = parentTableAt + (long)headerRest.parents * sizeof(unsigned);
-		classesByScopeTableAt = positionOfOverloads + (long)headerRest.overloads * sizeof(struct OVERLOAD);
-		moduleClassFrom = classesByScopeTableAt
+		classScopeInFile = positionOfOverloads + (long)headerRest.overloads * sizeof(struct OVERLOAD);
+		moduleClassFrom = classScopeInFile
 			+ (long)headerRest.scopeClasses * sizeof(struct SCOPE_CLASS);
 		segmentCoveragePosition = moduleClassFrom
 			+ (long)headerRest.moduleClasses * sizeof(struct MODULE_CLASS);
 	}
 	if (debugInfo.version >= BY_VERSION_300)
-		coverageOffsetStart = segmentCoveragePosition + (long)debugInfo.segments * sizeof(unsigned);
+		coverageOffsetInFile = segmentCoveragePosition + (long)debugInfo.segments * sizeof(unsigned);
+#ifdef BC30
+	if (debugInfo.version >= BY_VERSION_310) {
+		browserSymbolListInFile = coverageOffsetInFile + (long)headerRest.coverageOffsets * sizeof(unsigned);
+		variableRangeTableOffset = browserSymbolListInFile + (long)headerRest.browserEntries * sizeof(struct BROWSER);
+		moduleOptionsTableAt = variableRangeTableOffset
+			+ (long)headerRest.optimizedSymbols * sizeof(struct OPTIMIZED_SYMBOL);
+	}
+#endif
 	loadNames(f, windows);
 	if (verbose)
 		dumpRaw();
@@ -260,11 +320,11 @@ void dumpDebugInfo(FILE *f, int windows)
 			haveLines = loadTable(&lineTable, sizeof *lineTable, debugInfo.lines);
 		else {
 			haveLines = 1;
-			fseek(f, blockScopesBase, SEEK_SET);
+			fseek(f, codeScopesListInFile, SEEK_SET);
 		}
 		haveScopes = loadTable(&tableOfScopes, sizeof *tableOfScopes, debugInfo.scopes);
 		haveSegments = loadTable(&codeSegmentsRecords, sizeof *codeSegmentsRecords, debugInfo.segments);
-		haveCorrelations = loadTable(&fileLinesRecs, sizeof *fileLinesRecs,
+		haveCorrelations = loadTable(&correlationsByModule, sizeof *correlationsByModule,
 			debugInfo.correlations);
 		haveTypes = loadTable(&typesList, sizeof *typesList, debugInfo.types);
 		haveMembers = loadTable(&memberArray, sizeof *memberArray, debugInfo.members);
@@ -280,15 +340,20 @@ void dumpDebugInfo(FILE *f, int windows)
 				|| !haveClasses || !haveParents || !haveOverloads
 				|| !haveScopeClasses || !haveModuleClasses)
 			fatal(noMemory);
-		dumpFormatted();
+		outFormattedDebugInfo();
 	}
 }
 
 /* allocates and reads a table; returns 0 if that fails */
 int loadTable(void far *table, unsigned size, unsigned count)
 {
+#ifdef BC30
+	int n;
+	unsigned long bytes;
+#else
 	unsigned long bytes;
 	int n;
+#endif
 
 	if (count == 0)
 		return 1;
@@ -301,7 +366,7 @@ int loadTable(void far *table, unsigned size, unsigned count)
 }
 
 /* prints a symbol of another program: DLL.NAME or DLL.NUMBER */
-void outVirtual(struct SYMBOL huge *symbol, int kind)
+void outVirtualName(struct SYMBOL huge *symbol, int kind)
 {
 	char module[64];
 	char entry[64];
@@ -312,11 +377,19 @@ void outVirtual(struct SYMBOL huge *symbol, int kind)
 		itoa(symbol->segment & ~(VIRTUAL | BY_NUMBER), entry, 10);
 	else
 		strcpy(entry, nameOf(symbol->name));
+#ifdef BC30
+	sprintf(text, "%-8s.%-3s  ", module, entry);
+	if (kind == 1)
+		out("%s", text);
+	else
+		out("%s Type: ", text);
+#else
 	sprintf(text, "%s.%s", module, entry);
 	if (kind == 1)
 		out("%-34s", text);
 	else
 		out("%-36s Dll type: ", text);
+#endif
 }
 
 /* -v: the tables one after another */
@@ -339,20 +412,51 @@ void dumpRaw(void)
 	struct MODULE_CLASS huge *moduleClass;
 	unsigned huge *map;
 	unsigned huge *offset;
-	int i;
+#ifdef BC30
+	struct BROWSER huge *browser;
+	struct OPTIMIZED_SYMBOL huge *optimized;
+	long huge *options;
+	char mark;
+#endif
+	COUNTER i;
 
-	heading("Symbol", debugInfo.symbols, symbolTableAt);
+	headSection("Symbol", debugInfo.symbols, symbolTableAt);
 	out("Global Symbols\n\n");
 	fseek(inFile, symbolTableAt, SEEK_SET);
 	if (!loadTable(&symbolArray, sizeof *symbolArray, debugInfo.symbols))
 		fatal(noMemory);
 	symbol = symbolArray;
+#ifdef BC30
+	out("\2Index Address\n\n");
+	for (i = 1; i <= debugInfo.symbols; i++, symbol++) {
+		if (i == debugInfo.globals + 1)
+			out("\nLocal Symbols\n\n");
+		if (symbol->segment & VIRTUAL && symbol->class != CONSTANT) {
+			out("  %04X: ", i);
+			outVirtualName(symbol, 1);
+		} else
+			out("\2%04X: %04X:%04X", i, symbol->segment, symbol->offset);
+		out(" Type: %04X", symbol->type);
+		out(" Class: %X", symbol->class);
+		out(" BP: %d", symbol->hasReturn);
+		out(" Offs: %2d", symbol->returnWords);
+		if (debugInfo.version >= BY_VERSION_310) {
+			if (symbol->class == REGISTER && symbol->offset >= FIRST_OPTIMIZED)
+				mark = '*';
+			else
+				mark = ' ';
+		} else
+			mark = ' ';
+		out(" [%03X] %c%s", symbol->name, mark, nameOf(symbol->name));
+		outChar('\n');
+	}
+#else
 	for (i = 0; i < (int)debugInfo.symbols; i++, symbol++) {
 		if (i == debugInfo.globals)
 			out("\nLocal Symbols\n\n");
 		if (symbol->segment & VIRTUAL && symbol->class != CONSTANT) {
 			out("  ");
-			outVirtual(symbol, 1);
+			outVirtualName(symbol, 1);
 		} else
 			out("\2%04X:%04X [%03X] %-18s", symbol->segment, symbol->offset, symbol->name,
 				nameOf(symbol->name));
@@ -362,14 +466,15 @@ void dumpRaw(void)
 		out(" RET Offset: %d\n", symbol->returnWords);
 	}
 	farfree(symbolArray);
+#endif
 
-	heading("Module", debugInfo.modules, modulesAt);
-	fseek(inFile, modulesAt, SEEK_SET);
+	headSection("Module", debugInfo.modules, compiledModulesTable);
+	fseek(inFile, compiledModulesTable, SEEK_SET);
 	if (!loadTable(&linkedModules, sizeof *linkedModules, debugInfo.modules))
 		fatal(noMemory);
 	module = linkedModules;
 	for (i = 0; i < (int)debugInfo.modules; i++, module++) {
-		out("\2Module #%3d : [%03x]  %s\n", i + 1, module->name, nameOf(module->name));
+		out("\2Module #" NUMBER_3 " : [%03x]  %s\n", i + 1, module->name, nameOf(module->name));
 		out("\4Language:           %s\n", languages[module->language]);
 		out("\4Underbars:          %-4s", yesNo(module->underbars));
 		out("\4Memory Model:       %s\n", memoryModels[module->model]);
@@ -380,21 +485,24 @@ void dumpRaw(void)
 		out("\4Correlation Index:  %04X", module->correlations);
 		out("\4Correlation Count:  %04X\n\n", module->correlationCount);
 	}
-	farfree(linkedModules);
+#ifdef BC30
+	if (debugInfo.version < BY_VERSION_310)		/* else the last table needs the names */
+#endif
+		farfree(linkedModules);
 
-	heading("Source File", debugInfo.files, fileRecordsAt);
+	headSection("Source File", debugInfo.files, fileRecordsAt);
 	fseek(inFile, fileRecordsAt, SEEK_SET);
 	if (!loadTable(&fileTable, sizeof *fileTable, debugInfo.files))
 		fatal(noMemory);
 	file = fileTable;
 	for (i = 0; i < (int)debugInfo.files; i++, file++) {
-		out("\2File #%3d: [%03x] %-15s ", i + 1, file->name, nameOf(file->name));
+		out("\2File #" NUMBER_3 ": [%03x] %-15s ", i + 1, file->name, nameOf(file->name));
 		out("\2Time Stamp: %s\n", timeText(&file->time));
 	}
 	farfree(fileTable);
 
 	if (!showLines) {				/* bug: turned round: only with -el */
-		heading("Line Number", debugInfo.lines, lineNumbersAt);
+		headSection("Line Number", debugInfo.lines, lineNumbersAt);
 		fseek(inFile, lineNumbersAt, SEEK_SET);
 		if (!loadTable(&lineTable, sizeof *lineTable, debugInfo.lines))
 			fatal(noMemory);
@@ -404,13 +512,13 @@ void dumpRaw(void)
 		farfree(lineTable);
 	}
 
-	heading("Scopes", debugInfo.scopes, blockScopesBase);
-	fseek(inFile, blockScopesBase, SEEK_SET);
+	headSection("Scopes", debugInfo.scopes, codeScopesListInFile);
+	fseek(inFile, codeScopesListInFile, SEEK_SET);
 	if (!loadTable(&tableOfScopes, sizeof *tableOfScopes, debugInfo.scopes))
 		fatal(noMemory);
 	scope = tableOfScopes;
 	for (i = 0; i < (int)debugInfo.scopes; i++, scope++) {
-		out("\2Scope # %3d:\n", i + 1);
+		out("\2Scope # " NUMBER_3 ":\n", i + 1);
 		out("\4Autos Index:        %04X", scope->symbols);
 		out("\4Autos Count:        %04X\n", scope->symbolCount);
 		out("\4Parent Scope:       %04X", scope->parent);
@@ -420,26 +528,34 @@ void dumpRaw(void)
 	}
 	farfree(tableOfScopes);
 
-	heading("Line numbers", debugInfo.lines, lineNumbersAt);
+	headSection("Line numbers", debugInfo.lines, lineNumbersAt);
 	fseek(inFile, lineNumbersAt, SEEK_SET);
 	if (!loadTable(&lineTable, sizeof *lineTable, debugInfo.lines))
 		fatal(noMemory);
 	line2 = lineTable;
+#ifdef BC30
+	for (i = 0; i < debugInfo.lines; i++, line2++) {
+		if (i && i % 5 == 0)
+			out("\n");
+		out("\2%4d:%04Xh", line2->number, line2->offset);
+	}
+#else
 	for (i = 0; i <= (int)debugInfo.lines; i++, line2++) {	/* bug: one too many */
 		if (i % 3 == 0)
 			out("\n");
 		out("\2Line %2d : Offset %04X", line2->number, line2->offset);
 	}
+#endif
 	out("\n");
 	farfree(lineTable);
 
-	heading("Segments", debugInfo.segments, codeSegmentOffset);
+	headSection("Segments", debugInfo.segments, codeSegmentOffset);
 	fseek(inFile, codeSegmentOffset, SEEK_SET);
 	if (!loadTable(&codeSegmentsRecords, sizeof *codeSegmentsRecords, debugInfo.segments))
 		fatal(noMemory);
 	segment = codeSegmentsRecords;
 	for (i = 0; i < (int)debugInfo.segments; i++, segment++) {
-		out("\2Segment # %3d:\n", i + 1);
+		out("\2Segment # " NUMBER_3 ":\n", i + 1);
 		out("\4Module Index:       %04X", segment->module);
 		out("\4Code Length:        %04X\n", segment->codeLength);
 		out("\4Code Segment:       %04X", segment->codeSegment);
@@ -451,34 +567,34 @@ void dumpRaw(void)
 	}
 	farfree(codeSegmentsRecords);
 
-	heading("Correlation", debugInfo.correlations, correlationPosition);
-	fseek(inFile, correlationPosition, SEEK_SET);
-	if (!loadTable(&fileLinesRecs, sizeof *fileLinesRecs, debugInfo.correlations))
+	headSection("Correlation", debugInfo.correlations, correlatedListInFile);
+	fseek(inFile, correlatedListInFile, SEEK_SET);
+	if (!loadTable(&correlationsByModule, sizeof *correlationsByModule, debugInfo.correlations))
 		fatal(noMemory);
-	correlation = fileLinesRecs;
+	correlation = correlationsByModule;
 	for (i = 0; i < (int)debugInfo.correlations; i++, correlation++) {
-		out("\2Correlation # %3d:\n", i + 1);
+		out("\2Correlation # " NUMBER_3 ":\n", i + 1);
 		out("\4Segment Index: %04X", correlation->segment);
 		out("\4File Index:    %04X\n", correlation->file);
 		out("\4Line Index:    %04X", correlation->lines);
 		out("\4Line Count:    %04X\n\n", correlation->lineCount);
 	}
-	farfree(fileLinesRecs);
+	farfree(correlationsByModule);
 
-	heading("Types", debugInfo.types, typePlace);
+	headSection("Types", debugInfo.types, typePlace);
 	fseek(inFile, typePlace, SEEK_SET);
 	if (!loadTable(&typesList, sizeof *typesList, debugInfo.types))
 		fatal(noMemory);
 	type = typesList;
 	for (i = 0; i < (int)debugInfo.types; i++, type++) {
-		out("\2Type Number: %3d  ", i + 1);
+		out("\2Type Number: " NUMBER_OF_TYPE "  ", i + 1);
 		outType(type);
 		outChar('\n');
 		out("\4Type Name:     %04X\t\t   ", type->name);
 		out("Type ID:       %04X\n", type->id);
 		out("\4Type Size:     %04X\t\t   ", type->size);
 		out("Type Record:   %02X %04X\n\n", type->u.info, type->to);
-		if (isTwoRecords(type->id)) {
+		if (spansTwoRecords(type->id)) {
 			type++;
 			i++;
 			out("\4Type Name:     %04X\t\t   ", type->name);
@@ -490,12 +606,24 @@ void dumpRaw(void)
 	}
 	farfree(typesList);
 
-	heading("Members", debugInfo.members, memberTableAt);
+	headSection("Members", debugInfo.members, memberTableAt);
 	fseek(inFile, memberTableAt, SEEK_SET);
 	if (!loadTable(&memberArray, sizeof *memberArray, debugInfo.members))
 		fatal(noMemory);
 	member = memberArray;
 	for (i = 0; i < (int)debugInfo.members; i++, member++) {
+#ifdef BC30
+		if (*(char huge *)member == M_SPECIAL)
+			out("\2Member #%3X: New Offset: %04lX\n", i + 1,
+				((struct NEW_OFFSET huge *)member)->offset);
+		else {
+			out("\2Member #%3X: Info byte: %02X\n", i + 1, *(unsigned char huge *)member);
+			if (*(unsigned char huge *)member != (M_SPECIAL | M_LAST))
+				out("\2[%03x] %-20s\tMember Type:    %04X", member->name,
+					nameOf(member->name), member->type);
+			outChar('\n');
+		}
+#else
 		if (*(char huge *)member == 0x40)	/* bug: 0C0h is one too: the last */
 			/* bug: the cast is of member->isOffset, which gives an address and not
 			   the record */
@@ -506,6 +634,7 @@ void dumpRaw(void)
 			out("\2[%03x] %-20s\tMember Type:    %u\n", member->name, nameOf(member->name),
 				member->type);
 		}
+#endif
 		if (member->last)
 			outChar('\n');
 	}
@@ -514,91 +643,182 @@ void dumpRaw(void)
 	if (debugInfo.version >= BY_VERSION_209) {
 		if (!loadTable(&classesArray, sizeof *classesArray, headerRest.classes))
 			fatal(noMemory);
-		heading("Class", headerRest.classes, classOffset);
+		headSection("Class", headerRest.classes, classOffset);
 		class = classesArray;
 		for (i = 0; i < headerRest.classes; i++, class++) {
-			out("\2Class #%2d [%04d] %s\n", i + 1, class->name, nameOf(class->name));
-			out("\6Member index: [%04d]\n", class->members);
+			out("\2Class #" NUMBER_2 " [" NUMBER_04 "] %s\n", i + 1, class->name, nameOf(class->name));
+			out("\6Member index: [" NUMBER_04 "]\n", class->members);
 			if (class->parentCount)
-				out("\6Parent index: [%04d]\tcount: %d\n", class->parents,
+				out("\6Parent index: [" NUMBER_04 "]\tcount: %d\n", class->parents,
 					class->parentCount);
 			out("\6Virtual Pointer: [%04X]\tInfo    [%04X]\n\n", class->virtualPointer,
 				class->info);
 		}
+#ifndef BC30
 		farfree(classesArray);		/* bug: the parents need it */
+#endif
 
 		if (!loadTable(&parentArray, sizeof *parentArray, headerRest.parents))
 			fatal(noMemory);
-		heading("Parent", headerRest.parents, parentTableAt);
+		headSection("Parent", headerRest.parents, parentTableAt);
 		parent = parentArray;
 		for (i = 0; i < headerRest.parents; i++, parent++)
-			out("\2Parent #%2d [%04d] %s %s\n", i + 1, *parent & ~VIRTUAL,
+			out("\2Parent #" NUMBER_2 " [" NUMBER_04 "] %s %s\n", i + 1, *parent & ~VIRTUAL,
 				nameOf(classesArray[(int)(*parent & ~VIRTUAL) - 1].name),
 				*parent & VIRTUAL ? "(Virtual)" : "");
 		outChar('\n');
+#ifdef BC30
+		farfree(classesArray);
+#endif
 		farfree(parentArray);
 
 		if (!loadTable(&allOverloadings, sizeof *allOverloadings, headerRest.overloads))
 			fatal(noMemory);
-		heading("Overload", headerRest.overloads, positionOfOverloads);
+		headSection("Overload", headerRest.overloads, positionOfOverloads);
 		overload = allOverloadings;
 		for (i = 0; i < headerRest.overloads; i++, overload++) {
-			out("\3#%-5d Overload entry:  File index: [%5d]  Source line [%5d]\n", i + 1,
+			out("\3#" NUMBER_LEFT " Overload entry:  File index: [" NUMBER_4 "]  Source line [%5d]\n", i + 1,
 				overload->file, overload->line);
-			out("\t\t\tName index: [%5d]  Line offset [%5d]\n", overload->name,
+			out("\t\t\tName index: [" NUMBER_4 "]  Line offset [%5d]\n", overload->name,
 				overload->lineOffset);
 		}
 		farfree(allOverloadings);
 
 		if (!loadTable(&classScopesTable, sizeof *classScopesTable, headerRest.scopeClasses))
 			fatal(noMemory);
-		heading("Scope Class", headerRest.scopeClasses, classesByScopeTableAt);
+		headSection("Scope Class", headerRest.scopeClasses, classScopeInFile);
 		scopeClass = classScopesTable;
 		for (i = 0; i < headerRest.scopeClasses; i++, scopeClass++)
-			out("\3#%-5d Class index: %d\tcount:%d\n", i + 1, scopeClass->classes,
+			out("\3#" NUMBER_LEFT " Class index: " NUMBER_OF_CLASS "\tcount:%d\n", i + 1, scopeClass->classes,
 				scopeClass->count);
 		farfree(classScopesTable);
 
 		if (!loadTable(&moduleClassesArray, sizeof *moduleClassesArray, headerRest.moduleClasses))
 			fatal(noMemory);
-		heading("Module Class", headerRest.moduleClasses, classesByScopeTableAt);	/* bug:
+#ifdef BC30
+		headSection("Module Class", headerRest.moduleClasses, moduleClassFrom);
+#else
+		headSection("Module Class", headerRest.moduleClasses, classScopeInFile);	/* bug:
 								   moduleClassFrom is meant */
+#endif
 		moduleClass = moduleClassesArray;
 		for (i = 0; i < headerRest.moduleClasses; i++, moduleClass++) {
-			out("\2 #%-5d Class index: %d\tcount:%d\n", i + 1, moduleClass->classes,
+			out("\2 #" NUMBER_LEFT " Class index: " NUMBER_OF_CLASS "\tcount:%d\n", i + 1, moduleClass->classes,
 				moduleClass->count);
+#ifdef BC30
+			out("\6Overload index: %3X\tcount:%d\n", moduleClass->overloads,
+#else
 			out("\6 Overload index: %d\tcount:%d\n", moduleClass->overloads,
+#endif
 				moduleClass->overloadCount);
 		}
 		farfree(moduleClassesArray);
 
+#ifdef BC30
+		fseek(inFile, segmentCoveragePosition, SEEK_SET);
+#endif
 		if (headerRest.coverageOffsets > 0) {
 			if (!loadTable(&coverageMapRecords, sizeof *coverageMapRecords, debugInfo.segments))
 				fatal(noMemory);
-			heading("Coverage Map", debugInfo.segments, segmentCoveragePosition);
+			headSection("Coverage Map", debugInfo.segments, segmentCoveragePosition);
 			map = coverageMapRecords;
 			for (i = 0; i < (int)debugInfo.segments; i++, map++)
-				out("\2 Segment #%3d: %-5d\n", i + 1, *map);
+				out("\2 Segment #" NUMBER_3 ": " NUMBER_LEFT "\n", i + 1, *map);
 			farfree(coverageMapRecords);
+#ifdef BC30
+			fseek(inFile, coverageOffsetInFile, SEEK_SET);
+#endif
 
 			if (!loadTable(&allCoverageOffset, sizeof *allCoverageOffset, headerRest.coverageOffsets))
 				fatal(noMemory);
-			heading("Coverage Offsets", headerRest.coverageOffsets, coverageOffsetStart);
+			headSection("Coverage Offsets", headerRest.coverageOffsets, coverageOffsetInFile);
 			offset = allCoverageOffset;
 			for (i = 0; i < headerRest.coverageOffsets; i++, offset++)
+#ifdef BC30
+				out("\2%4X: %04X\n", i + 1, *offset);
+#else
 				out("\2%4u: %04X\n", i + 1, *offset);
+#endif
 			farfree(allCoverageOffset);
 			outChar('\n');
 		}
 	}
 
-	heading("Names", debugInfo.names, nameRecordsAt);
+#ifdef BC30
+	if (debugInfo.version >= BY_VERSION_310) {
+		fseek(inFile, browserSymbolListInFile, SEEK_SET);
+		if (!loadTable(&definedLines, sizeof *definedLines, headerRest.browserEntries))
+			fatal(noMemory);
+		headSection("Browser definitions", headerRest.browserEntries, browserSymbolListInFile);
+		browser = definedLines;
+		for (i = 0; i < headerRest.browserEntries; i++, browser++)
+			out("\2Symbol: %4X: File: %3X Line #: %4u\n", browser->symbol, browser->file,
+				browser->line);
+		outChar('\n');
+
+		fseek(inFile, variableRangeTableOffset, SEEK_SET);
+		if (!loadTable(&symbolRangesDefinitions, sizeof *symbolRangesDefinitions, headerRest.optimizedSymbols))
+			fatal(noMemory);
+		headSection("Optimized symbols", headerRest.optimizedSymbols, variableRangeTableOffset);
+		optimized = symbolRangesDefinitions;
+		for (i = 1; i <= headerRest.optimizedSymbols; i++, optimized++) {
+			out("%4u Next: %4X  Offset: %04X  class: %2X  range: %04X - %04X", i,
+				optimized->next, optimized->offset, optimized->class,
+				optimized->start, optimized->end);
+			if ((optimized->class & 7) == REGISTER)
+				out(" (%s)", registers[optimized->offset]);
+			outChar('\n');
+		}
+		outChar('\n');
+
+		fseek(inFile, moduleOptionsTableAt, SEEK_SET);
+		if (!loadTable(&compilerOptions, sizeof *compilerOptions, debugInfo.modules))
+			fatal(noMemory);
+		headSection("Module Optimization Flags", debugInfo.modules, moduleOptionsTableAt);
+		options = compilerOptions;
+		for (i = 0; i < debugInfo.modules; i++, options++) {
+			out("\2Module [%03x] %s\n", linkedModules[i].name, nameOf(linkedModules[i].name));
+			if (*options == 0) {
+				out("\4No optimizations\n");
+				continue;
+			}
+			if (*options & 1)
+				out("\4Global common subexpression elimination\n");
+			if (*options & 2)
+				out("\4Local common subexpression elimination\n");
+			if (*options & 4)
+				out("\4Induction variables\n");
+			if (*options & 0x10)
+				out("\4Load optimization\n");
+			if (*options & 0x40)
+				out("\4Loop optimization\n");
+			if (*options & 0x80)
+				out("\4Intrinsics\n");
+			if (*options & 0x100)
+				out("\4Dead store elimination\n");
+			if (*options & 0x200)
+				out("\4Copy propagation\n");
+			if (*options & 0x400)
+				out("\4Jump optimization\n");
+			if (*options & 0x800)
+				out("\4Optimize for speed\n");
+			if (*options & 0x1000)
+				out("\4No aliasing\n");
+			outChar('\n');
+		}
+		outChar('\n');
+	}
+	if (debugInfo.version >= BY_VERSION_310)
+		farfree(linkedModules);
+#endif
+
+	headSection("Names", debugInfo.names, nameRecordsAt);
 	for (i = 0; i < debugInfo.names; i++)
 		out("\2[%03x] %-25s\n", i + 1, nameOf(i + 1));
 }
 
 /* the symbols, then what each module and each class has */
-void dumpFormatted(void)
+void outFormattedDebugInfo(void)
 {
 	struct SYMBOL huge *symbol;
 	struct MODULE huge *module;
@@ -611,25 +831,25 @@ void dumpFormatted(void)
 	struct TYPE huge *type;
 	struct NEW_OFFSET huge *newOffset;
 	struct CLASS huge *class;
-	int i;
+	COUNTER i;
 	int last;
-	int moduleNumber;
-	int fileNumber;
-	int symbolNumber;
-	int scopeNumber;
-	int localNumber;
-	int lineNumber;
-	int j;
+	COUNTER moduleNumber;
+	COUNTER fileNumber;
+	COUNTER symbolNumber;
+	COUNTER scopeNumber;
+	COUNTER localNumber;
+	COUNTER lineNumber;
+	COUNTER j;
 	int id;
 
-	heading("Global", debugInfo.globals, symbolTableAt);
+	headSection("Global", debugInfo.globals, symbolTableAt);
 	symbol = symbolArray;
 	for (i = 0; i < (int)debugInfo.globals; i++, symbol++) {
 		char *name;
 
 		out("\2");
 		if (symbol->segment & VIRTUAL && symbol->class != CONSTANT)
-			outVirtual(symbol, 0);
+			outVirtualName(symbol, 0);
 		else {
 			outAddress(symbol);
 			name = nameOf(symbol->name);
@@ -646,7 +866,7 @@ void dumpFormatted(void)
 	}
 	outChar('\n');
 
-	heading("Module", debugInfo.modules, modulesAt);
+	headSection("Module", debugInfo.modules, compiledModulesTable);
 	module = linkedModules;
 	for (moduleNumber = 0; moduleNumber < (int)debugInfo.modules; moduleNumber++, module++) {
 		out("\2Module: [%03x] %s\n", module->name, nameOf(module->name));
@@ -666,7 +886,7 @@ void dumpFormatted(void)
 			out("\4Module Type Definitions:\n");
 			for (symbolNumber = 0; symbolNumber < module->symbolCount; symbolNumber++, symbol++) {
 				out("\6[%03x] %-20s ", symbol->name, nameOf(symbol->name));
-				id = outSymbolType(symbol);
+				id = showSymType(symbol);
 				if (id == STRUCT || id == UNION || id == ENUM || id == PASCAL_ENUM
 						|| id == LARGE_STRUCT || id == LARGE_UNION) {
 					type = &typesList[symbol->type - 1];
@@ -677,11 +897,20 @@ void dumpFormatted(void)
 					else
 						member = &memberArray[type->to - 1];
 					for (last = 0; !last; member++) {
+#ifdef BC30
+						if (*(char huge *)member == M_SPECIAL) {
+#else
 						if (member->isOffset) {
+#endif
 							newOffset = (struct NEW_OFFSET huge *)member;
 							out("\10  New record offset: %ld",
 								newOffset->offset);
+#ifdef BC30
+						} else if (*(unsigned char huge *)member
+								!= (M_SPECIAL | M_LAST)) {
+#else
 						} else {
+#endif
 							type = &typesList[member->type - 1];
 							out("\10  [%03x] %-20s ", member->name,
 								nameOf(member->name));
@@ -700,7 +929,7 @@ void dumpFormatted(void)
 			outChar('\n');
 		}
 		if (module->correlationCount) {
-			correlation = &fileLinesRecs[module->correlations - 1];
+			correlation = &correlationsByModule[module->correlations - 1];
 			out("\4Correlation Records:\n");
 			for (j = 0; j < module->correlationCount; j++, correlation++) {
 				file = &fileTable[correlation->file - 1];
@@ -711,7 +940,7 @@ void dumpFormatted(void)
 				scope = &tableOfScopes[segment->scopes - 1];
 				for (scopeNumber = 0; scopeNumber < segment->scopeCount; scopeNumber++, scope++) {
 					outChar('\n');
-					out("\6Parent Scope:  %u\t", scope->parent);
+					out("\6Parent Scope:  " NUMBER "\t", scope->parent);
 					if (scope->function)
 						if (scope->function == NO_FUNCTION)
 							out("Parent Function: None");
@@ -727,7 +956,7 @@ void dumpFormatted(void)
 							out("\10");
 							outAddress(symbol);
 							out("\2%-20s ", nameOf(symbol->name));
-							outSymbolType(symbol);
+							showSymType(symbol);
 						}
 					}
 				}
@@ -750,9 +979,9 @@ void dumpFormatted(void)
 
 	if (haveClasses && headerRest.classes > 0) {
 		struct MEMBER huge *member;
-		int parent;
+		COUNTER parent;
 
-		heading("Class", headerRest.classes, classOffset);
+		headSection("Class", headerRest.classes, classOffset);
 		class = classesArray;
 		for (j = 0; j < headerRest.classes; j++, class++) {
 			out("\2Class [%03X] %s", class->name, nameOf(class->name));
@@ -772,7 +1001,19 @@ void dumpFormatted(void)
 				isMember = 1;
 				info = *(unsigned char huge *)member;
 				out("\4");
+#ifdef BC30
+				if (info == (M_SPECIAL | M_LAST))
+					isMember = 0;
+				else if (info == M_SPECIAL) {
+					isMember = 0;
+					out("New Offset %02lX\n", ((struct NEW_OFFSET huge *)member)->offset);
+				} else if (info == M_LAST && member->type == 0 && member->name == 0) {
+					isMember = 0;
+					out("Unused - stripped by linker\n");
+				} else {
+#else
 				if (info != M_SPECIAL) {
+#endif
 					if (info & M_STATIC)
 						out("Static ");
 					else if (info & M_STATIC_FUNCTION)
@@ -786,13 +1027,20 @@ void dumpFormatted(void)
 					if (info & M_FUNCTION)
 						out("method/function ");
 				}
+#ifndef BC30
 				if (info == M_SPECIAL) {	/* bug: 0C0h, the last one, is taken for a member */
 					isMember = 0;
 					out("New Offset %02lX\n", ((struct NEW_OFFSET huge *)member)->offset);
 				}
+#endif
 				if (isMember) {
 					out("%-15s\t", nameOf(member->name));
-					outType(&typesList[member->type - 1]);
+#ifdef BC30
+					if (info == M_STATIC_MEMBER)
+						showSymType(&symbolArray[member->type - 1]);
+					else
+#endif
+						outType(&typesList[member->type - 1]);
 					outChar('\n');
 				}
 				last = member->last;
@@ -912,6 +1160,9 @@ void outType(struct TYPE huge *type)
 		outType(&typesList[type->to - 1]);
 		break;
 	case MEMBER_POINTER:
+#ifdef BC30
+	case UNKNOWN_38:
+#endif
 		out(" to ");
 		outType(&typesList[type->to - 1]);
 		break;
@@ -919,7 +1170,7 @@ void outType(struct TYPE huge *type)
 }
 
 /* whether a type takes two records */
-int isTwoRecords(int id)
+int spansTwoRecords(int id)
 {
 	switch (id) {
 	case SIGNED_CHAR:
@@ -946,7 +1197,7 @@ int isTwoRecords(int id)
 }
 
 /* the line above a table */
-void heading(char *name, int count, long at)
+void headSection(char *name, int count, long at)
 {
 	char title[40];
 
@@ -957,6 +1208,9 @@ void heading(char *name, int count, long at)
 /* a name as the user knows it. The next call may write over it */
 char *nameOf(int index)
 {
+#ifdef BC30
+	static char shownName[128];
+#endif
 	int i;
 
 	i = index - 1;
@@ -973,13 +1227,16 @@ char *nameOf(int index)
 }
 
 /* prints a symbol's type; returns the type's id.
-   bug: without a type the result is not set. */
-int outSymbolType(struct SYMBOL huge *symbol)
+   bug: without a type the result is not set (3.0 returns 0). */
+int showSymType(struct SYMBOL huge *symbol)
 {
 	struct TYPE huge *type;
 	int id;
 
 	type = &typesList[symbol->type - 1];
+#ifdef BC30
+	id = 0;
+#endif
 	if (symbol->type) {
 		if (symbol->class)
 			out(classes[symbol->class]);
@@ -1014,7 +1271,12 @@ void outAddress(struct SYMBOL huge *symbol)
 		out("[BP%c%d]%s", offset < 0 ? '-' : '+', abs(offset), direct ? "\t " : "");
 		break;
 	case REGISTER:
-		out("%s\t ", registers[symbol->offset]);
+#ifdef BC30
+		if (symbol->offset >= FIRST_OPTIMIZED)
+			out("Opt. Idx: %X\t", symbol->offset - (FIRST_OPTIMIZED - 1));
+		else
+#endif
+			out("%s\t ", registers[symbol->offset]);
 		break;
 	case TYPEDEF:
 		out("\t\t ");

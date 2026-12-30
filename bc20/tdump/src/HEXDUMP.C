@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /*
  * HEXDUMP.C: -h, and files of no known kind.
  */
@@ -27,9 +28,15 @@ void makeHexPairs(void)
 /* writes the lines itself, not through out(): that is faster */
 void dumpHex(FILE *f, FILE *to)
 {
+#ifdef BC30
+	unsigned long offset;
+	unsigned char c;
+	unsigned column;
+#else
 	long offset;
 	int c;
 	int column;
+#endif
 
 	offset = 0;
 	fflush(to);
@@ -40,7 +47,12 @@ void dumpHex(FILE *f, FILE *to)
 	outChar('\r');
 	outChar('\n');
 	while (!feof(f)) {
+#ifdef BC30
+		column = 15 & offset;
+		if (column == 0 && offset) {
+#else
 		if ((column = 15 & offset) == 0 && offset) {
+#endif
 			fputs(lineText, to);
 			strcpy(lineText, emptyLine);
 			*(int *)&lineText[0] = hexPairs[(int)(offset >> 16) & 0xFF];

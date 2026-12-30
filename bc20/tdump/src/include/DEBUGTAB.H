@@ -37,8 +37,31 @@ struct DEBUG_EXTENSION {
 	unsigned moduleClasses;
 	unsigned coverageOffsets;	/* from here on since version 3.00 */
 	long names;			/* where the names are, from the end of this structure */
+#ifdef BC30
+	unsigned browserEntries;	/* from here on since version 3.10 */
+	unsigned optimizedSymbols;
+	unsigned debugFlags;
+	char unused[8];
+#else
 	char unused[14];
+#endif
 };
+
+#ifdef BC30
+struct BROWSER {			/* where a symbol is defined */
+	unsigned symbol;
+	unsigned file;
+	unsigned line;
+};
+
+struct OPTIMIZED_SYMBOL {		/* where a variable is in one part of its function */
+	unsigned next;			/* the same variable's next part */
+	unsigned offset;		/* as in struct SYMBOL */
+	unsigned char class;
+	unsigned start;
+	unsigned end;
+};
+#endif
 
 struct SYMBOL {
 	unsigned name;
@@ -164,6 +187,9 @@ struct MEMBER {
 #define M_CONSTRUCTOR		2
 #define M_CONVERSION		3
 #define M_BITS			0x3F
+#ifdef BC30
+#define M_STATIC_MEMBER		(M_SPECIAL | M_STATIC)	/* its type is the number of a symbol */
+#endif
 
 struct NEW_OFFSET {
 	unsigned unused:6;

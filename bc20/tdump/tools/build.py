@@ -1,6 +1,7 @@
 """Build TDUMP.EXE from src/ with the original tools, then compare it with Borland's.
 
-    ../../.venv/bin/python tools/build.py
+    ../../.venv/bin/python tools/build.py          Borland C++ 2.0's
+    ../../.venv/bin/python tools/build.py bc30     Borland C++ 3.0's: see build30()
 
 1. Turbo C++ 1.00's TCC compiles the twelve modules, each with the switches of its opts: line.
 2. Its TLINK 3.0 links them with its start-up module C0L.OBJ and its library CL.LIB, all as sold.
@@ -71,5 +72,41 @@ def build():
     return 1
 
 
+# 3.0's: PLINK and YALTA are gone, LINEXE and MAPSYM are new. All but the first are overlays
+MODULES30 = ['TDUMP', 'OLDEXE', 'TDINFO', 'CODEVIEW', 'ASCII', 'OBJDUMP', 'HEXDUMP', 'NEWEXE', 'RECNAMES', 'UNMANGLE',
+             'LINEXE', 'MAPSYM']
+SHA30 = '886ddcdca06b7489f86302d5ac8442514f87bd7edeac258c041eb0dbf28a9458'
+# TLINK writes the day of the link behind the program's name in the overlay manager's segment _EXEINFO_. This is Borland's
+LINK_DAY = '10/28/1991'
+
+
+def build30():
+    """Borland C++ 3.0's TDUMP.EXE: Borland C++ 2.0's BCC, TLINK, start-up module and libraries, all as sold. BC30 is
+    defined, and the switches are those of the opts30: lines"""
+    sys.path.insert(0, os.path.join(R, '..', 'tools'))
+    import bc30build, padlib
+    original = tool('BC30', 'IDE', NAME + '.EXE')
+    out = os.path.join(R, 'build', 'bc30')
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    rsp = os.path.join(out, 'LINK.RSP')
+    with open(rsp, 'w', newline='\r\n') as f:
+        f.write('C0L TDUMP /o +\n' + ' +\n'.join(MODULES30[1:]) + ' /o-\nTDUMP,TDUMP,OVERLAY CL\n')
+    src = lambda *n: os.path.join(R, 'src', *n)
+    put = [(tool('BC20', 'INCLUDE'), 'INCLUDE'), (rsp, 'LINK.RSP')]
+    put += [(tool('BC20', 'LIB', n), n) for n in ('C0L.OBJ', 'CL.LIB', 'OVERLAY.LIB')]
+    put += [(src(m + '.C'), m + '.C') for m in MODULES30]
+    put += [(src('include', h), h) for h in ('TDUMP.H', 'DEBUGTAB.H', 'OBJREC.H')]
+    lines = ['BCC -c -DBC30 %s -IINCLUDE %s.C' % (bc30build.switches(src(m + '.C')), m) for m in MODULES30]
+    lines += ['DATE ' + LINK_DAY, 'TLINK /c /m /s @LINK.RSP']
+    _, log = padlib.dosrun(os.path.join(out, 'out'), put, lines, [NAME + '.EXE', NAME + '.MAP'],
+                           stage=[tool('BC20', 'BIN', n) for n in ('BCC.EXE', 'TLINK.EXE')])
+    ours = padlib.read(os.path.join(out, 'out', NAME + '.EXE'))
+    if ours is None or re.search(r'^Error[: ](?!messages)', log, re.M):
+        print(log)
+        sys.exit(NAME + ' of Borland C++ 3.0: the build failed')
+    return 0 if bc30build.compare(NAME + '.EXE', ours, original, SHA30) else 1
+
+
 if __name__ == '__main__':
-    sys.exit(build())
+    sys.exit(build30() if sys.argv[1:] == ['bc30'] else build())

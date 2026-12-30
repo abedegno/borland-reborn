@@ -1,4 +1,4 @@
-# bc20/tdump: TDUMP.EXE 2.51, as source
+# bc20/tdump: TDUMP.EXE 2.51 and 3.0, as source
 
 TDUMP shows what is in a file: the header and symbols of an `.EXE` for DOS, Windows or OS/2, the records of
 an object file or library, a protected-mode overlay, or plain bytes. It shipped with Borland C++ 2.0 as a
@@ -10,7 +10,7 @@ as it was sold.
 | | |
 |---|---|
 | The original | `IDE/TDUMP.EXE` of Borland C++ 2.0, 79,394 bytes, SHA-256 `a475261d4b68acdb452f07ee581d9af81abeec41aaeb94969e36df95096d7624` |
-| Source | twelve C files and three headers |
+| Source | twelve C files and three headers; two more C files for [3.0's version](#borland-c-30s-version) |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -37,6 +37,8 @@ In the order of their code in the program:
 | [RECNAMES.C](src/RECNAMES.C) | the names of the object records, for `-oi` and `-ox` |
 | [UNMANGLE.C](src/UNMANGLE.C) | C++ names back as they were written; TLINK has the same code |
 | [YALTA.C](src/YALTA.C) | `.OVY` and `.YO`, Borland's protected-mode overlays |
+| [LINEXE.C](src/LINEXE.C) | only in 3.0: linear executables (LE), of OS/2 2.0 and of Windows' 386 enhanced mode |
+| [MAPSYM.C](src/MAPSYM.C) | only in 3.0: `.SYM` files, the symbols that Microsoft's MAPSYM makes |
 | [TDUMP.H](src/include/TDUMP.H), [DEBUGTAB.H](src/include/DEBUGTAB.H), [OBJREC.H](src/include/OBJREC.H) | what the modules share; the records of TLINK's symbol table; the types of the object records |
 
 ## How Borland built it
@@ -59,7 +61,46 @@ In the order of their code in the program:
 - The program has a block in its data that starts with `$*$*$*` and has its name after four bytes
   0, 7, 5, 2. It sets a pointer to it and does not use it. What it was for is not known.
 
-## Bugs
+## Borland C++ 3.0's version
+
+`make bc30` builds 3.0's `TDUMP.EXE` 3.0 (96,432 bytes, SHA-256
+`886ddcdca06b7489f86302d5ac8442514f87bd7edeac258c041eb0dbf28a9458`), byte-identical too, from the same files with `BC30` defined.
+PLINK.C and YALTA.C are gone from it, and LINEXE.C and MAPSYM.C are new.
+
+How it was built:
+
+- **Borland C++ 2.0's compiler, linker and libraries**, all as sold: `BCC -ml -O -Z -d -v -Y` and TLINK 4.0. (`-y` for `-v` gives the
+  same code.)
+- **Overlays.** All modules but TDUMP.C are overlays: `TLINK /o`, with `OVERLAY.LIB`. An overlay's entries are numbered by the same sum
+  over the names as the variables, so some function names were chosen for their place.
+- **The day of the link is in the program.** TLINK writes it behind the program's name in the segment `_EXEINFO_`: 28 October 1991.
+  The build sets the date of the DOS machine to that day before it links.
+- 168 bytes of uninitialised data before LINEXE.C's variables are not used by anything.
+
+What is new. "Run" means seen with Borland's program; the rest was read in the code.
+
+- `.386` files are shown as programs and `.SYM` files as MAPSYM's (run). `.OVY` and `.YO` are no longer known.
+- `-oi` and `-ox` take a record's name in small letters too, but no longer a shortened one (run). LNAMES are shown without
+  asking for them.
+- Object files: the records and comment classes that came with Borland C++ 3.0 and Microsoft C 7, such as COMDAT and LEXTDEF. Of
+  some, only the name is shown. The line numbers of 32-bit files are right now. A record type outside 6Eh to F1h ends the dump.
+- TLINK's symbols: version 3.10 of the table, with variables that are in a register for a part of a function, and the browser's
+  table. The mistakes with too many line numbers, with freed memory and with the last "New Offset" are mended.
+- The second header of a program decides what is shown: NE, LE, or "Unknown secondary signature".
+- `-oc` still checks nothing, and a new `exit(200)` after a write error is never reached.
+
+New bugs, read and not run:
+
+| | Where |
+|---|---|
+| The start address in MODEND is read two bytes too far on. | OBJDUMP.C |
+| WKEXT and LZEXT are told apart by a variable that has no value. | OBJDUMP.C |
+| LPUBD32's offsets are read as 16 bits. | OBJDUMP.C |
+| Class and overlay names of a segment from number 128 on are wrong, because the number is kept in a `char`. | OBJDUMP.C |
+| In a linear executable, the entries of every bundle are numbered from 1. | LINEXE.C |
+| With an entry table that is too large, a pointer that was not set is tested. | LINEXE.C |
+
+## Bugs in 2.51
 
 Each has a `bug:` comment at its place in the source. "Run" means seen by running Borland's program in DOS
 with small files; "read" means found in the code only.
@@ -75,15 +116,15 @@ with small files; "read" means found in the code only.
 | The offset of a REDATA record is printed as a string. | `dumpObj` | run |
 | Of repeated blocks inside a block, in LIDATA, only the first is shown. | `iterated` | run |
 | An object file with more than 50 segments, or 500 names or external symbols, writes past the tables. With 300 segments the names in the later lines were gone. | `dumpObj` | run |
-| **The end of a class's member list is taken for a member**, which gives a line such as "_ABORT Bad Type ID". | `dumpFormatted`, `dumpRaw` | run |
+| **The end of a class's member list is taken for a member**, which gives a line such as "_ABORT Bad Type ID". | `outFormattedDebugInfo`, `dumpRaw` | run |
 | With `-v`, "New Offset" of a member is garbage. | `dumpRaw` | run |
 | With `-v`, one line number too many is shown, and `-el` adds a table of line numbers instead of leaving one out. | `dumpRaw` | run |
 | The offsets in the headings of a Windows program's entry table and non-resident names are wrong. The table at the start has the right ones. | `dumpNewExe` | run |
 | With `-v`, the module classes have the scope classes' place in the file, and the parents' names come from memory that was freed. | `dumpRaw` | read |
 | "member", "friend" and "duplicate" of a member function are never shown. | `outType` | read |
 | The names buffer of a Windows program is read longer than the names. It does no harm. | `dumpNewExe` | read |
-| In a CodeView table, a far or huge pointer to a type that is built in gets its text from after the end of a table. Every register but SI is shown as DI. | `typeName`, `dumpCodeView` | read |
-| The place of a function's return address is shown only for the type with number 35. The type's kind was meant, which is 35 for a function. | `outSymbolType` | read |
+| In a CodeView table, a far or huge pointer to a type that is built in gets its text from after the end of a table. Every register but SI is shown as DI. | `typeName`, `printCodeView` | read |
+| The place of a function's return address is shown only for the type with number 35. The type's kind was meant, which is 35 for a function. | `showSymType` | read |
 | A name number one past the last is not refused. | `nameOf` | read |
 | Whether TLINK made the file is not set when it did not. | `dumpExe` | read |
 | Every third line end in PLINK86's line numbers goes to the screen, not to the list file. | `dumpPlink` | read |

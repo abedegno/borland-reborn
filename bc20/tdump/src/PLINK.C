@@ -46,18 +46,18 @@ void dumpPlink(FILE *f)
 				out("Overlay Number: %d\n", number);
 			break;
 		case 3:
-			name = readName(f);
+			name = readPascalString(f);
 			out("Module: %s\n", name);
 			break;
 		case 4:
-			name = readName(f);
+			name = readPascalString(f);
 			segment = getw(f);
 			offset = getw(f);
 			out("\2Public Symbol:  %-15s   %04X:%04X  %s\n", name, segment, offset,
 				0x80 & code ? "Abs" : "Rel");
 			break;
 		case 5:
-			name = readName(f);
+			name = readPascalString(f);
 			segment = getw(f);
 			offset = getw(f);
 			out("\2Local Symbol:   %-15s   %04X:%04X  %s\n", name, segment, offset,

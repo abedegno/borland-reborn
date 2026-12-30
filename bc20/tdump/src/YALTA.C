@@ -113,6 +113,6 @@ void dumpYalta(FILE *f)
 	fread(&signature, 4, 1, f);
 	if ((signature & 0xFFFF) == DEBUG_MAGIC) {
 		fseek(f, -4, SEEK_CUR);
-		dumpDebugInfo(f, 0);
+		outDebugInfo(f, 0);
 	}
 }

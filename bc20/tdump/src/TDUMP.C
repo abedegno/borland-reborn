@@ -1,4 +1,5 @@
 /* opts: -ml -O -Z -N -d -v */
+/* opts30: -ml -O -Z -d -v -Y */
 /*
  * TDUMP.C: the options, the choice of what to show, and the output routines of the other modules.
  */
@@ -21,6 +22,32 @@ char checkCrc = 0;
 char debugSelf = 0;
 char verbose = 0;
 char demangle = 1;
+#ifdef BC30
+char usage[] =
+	"Syntax:   TDUMP [options] InputFile [ListFile] [options]\n"
+	"  -a      ASCII file display\n"
+	"  -a7     Display file in 7-Bit mode\n"
+	"  -b#     Offset into file for display\n"
+	"  -e      Force Executable file display\n"
+	"  -el     Disable line number display\n"
+	"  -er     Disable relocation record display\n"
+	"  -ex     Disable New Executable Display\n"
+	"  -h      Force hexadecimal file display\n"
+	"  -l      Library format file Display\n"
+	"  -m      Disable C++ name de-mangling\n"
+	"  -o      Force .OBJ format file display\n"
+	"  -oc     CRC Check .OBJ file records\n"
+	"  -oiID   Include .OBJ file record \"ID\" (i.e. -oiPUBDEF)\n"
+	"  -oxID   Exclude .OBJ file record \"ID\"\n"
+	"  -v      Verbose display\n"
+	"TDUMP will display the following file types & information:\n"
+	"DOS Executable files\n"
+	"New Executable files & Linear Executable files\n"
+	"OMF files (.OBJ & .LIB)\n"
+	"Turbo Debugger symbolic debug information\n"
+	"Microsoft symbolic debug information";
+char title[] = "Turbo Dump  Version 3.0 Copyright (c) 1988, 1991 Borland International\n";
+#else
 char usage[] =
 	"Syntax:   TDUMP [options] InputFile [ListFile] [options]\n\n"
 	"TDUMP dumps InputFile (executable or object) file information.\n\n"
@@ -41,9 +68,15 @@ char usage[] =
 	"  -v      Verbatim Record Display\n";
 char title[] =
 	"Turbo Dump  Version 2.51 Copyright (c) 1988, 1991 Borland International\n\n";
-/* a mark and the program's name; what the four numbers are is not known. Nothing reads it. */
+#endif
+/* a mark and the program's name; what the numbers are is not known. Nothing reads it. */
+#ifdef BC30
+char idblock[16] = "$*$*$*\0\5\0\3TDUMP";
+char outputOn = 1;
+#else
 char idblock[16] = "$*$*$*\0\7\5\2TDUMP";
 int outputOn = 1;
+#endif
 long fileOffset = 0;
 char yes[] = "Yes";
 char no[] = "No ";
@@ -59,7 +92,11 @@ long parseNumber(char *s);
    hexadecimal */
 int main(int argc, char **argv)
 {
+#ifdef BC30
+	char needInput;
+#else
 	int needInput;
+#endif
 	char *p;
 	int margin;
 	int handle;
@@ -116,7 +153,7 @@ int main(int argc, char **argv)
 			case 'L':
 				objMode = 1;
 				break;
-			case 'O':		/* bug: C, for checkCrc, is forgotten */
+			case 'O':		/* bug: C, for checkCrc, is forgotten in both versions */
 				p++;
 				if (*p == 'I') {
 					if (!objMode)
@@ -175,21 +212,32 @@ int main(int argc, char **argv)
 		dumpHex(inFile, outputFile);
 	else if (asciiMode)
 		dumpAscii(inFile);
-	else if (exeMode || !strcmp(".EXE", p) || !strcmp(".DLL", p))
+	else if (exeMode || !strcmp(".EXE", p) || !strcmp(".DLL", p)
+#ifdef BC30
+			|| !strcmp(".386", p)
+#endif
+			)
 		dumpExe(inFile);
 	else if (objMode || !strcmp(".OBJ", p) || !strcmp(".LIB", p))
 		dumpObj(inFile);
+#ifndef BC30
 	else if (!strcmp(".YO", p) || !strcmp(".OVY", p))
 		dumpYalta(inFile);
+#endif
 	else if (!strcmp(".TDS", p)) {
 		fread(&magic, 1, sizeof magic, inFile);
 		fseek(inFile, 0, SEEK_SET);
 		if (magic == DEBUG_MAGIC)
-			dumpDebugInfo(inFile, 0);
+			outDebugInfo(inFile, 0);
 		else {
 			dumpHex(inFile, outputFile);
 		}
-	} else
+	}
+#ifdef BC30
+	else if (!strcmp(".SYM", p))
+		dumpMapSym(inFile);
+#endif
+	else
 		dumpHex(inFile, outputFile);
 	outputOn = 1;
 	outChar('\n');
@@ -220,6 +268,24 @@ void checkMemory(void *p, char *what)
 void out(char *format, ...)
 {
 	va_list args;
+#ifdef BC30
+	int n;
+	int written;
+
+	if (outputOn) {
+		va_start(args, format);
+		while (*(unsigned char *)format < '\n' && *format) {
+			n = *(unsigned char *)format++;
+			while (n--)
+				putc(' ', outputFile);
+		}
+		written = vfprintf(outputFile, format, args);
+		if (written == EOF) {
+			fatal("Can not write to output file.");
+			exit(200);	/* bug: fatal() has ended the program, with 100 */
+		}
+	}
+#else
 	int n;
 
 	if (outputOn) {
@@ -233,6 +299,7 @@ void out(char *format, ...)
 		if (n < 0)
 			fatal("Can not write to output file.");
 	}
+#endif
 }
 
 void outChar(char c)
@@ -247,17 +314,29 @@ char *yesNo(int flag)
 	return flag ? yes : no;
 }
 
+#ifdef BC30
+/* the same for a bit of a long */
+char *longYesNo(long flag)
+{
+	return flag ? yes : no;
+}
+#endif
+
 /* a string with its length in the first byte, with C++ names as they were written */
 char *pascalString(unsigned char *p)
 {
 	char *to;
 	unsigned char *from;
+#ifdef BC30
+	unsigned n;
+#else
 	int n;
+#endif
 	char mangled[128];
 
 	to = nameBuffer;
 	from = p;
-	if ((n = *from++) > 127)
+	if ((n = *from++, n) > 127)	/* match: tests n again, not the byte just read */
 		n = 127;
 	while (n--)
 		*to++ = *from++;
@@ -287,10 +366,18 @@ char *timeText(struct ftime *t)
 /* 16 bytes a line, and the characters behind them */
 void dumpBytes(unsigned char *p, int count)
 {
+#ifdef BC30
+	unsigned offset;
+	unsigned column;
+	char text[17];
+
+	column = 0;
+#else
 	int offset;
 	int column;
 	char text[17];
 
+#endif
 	offset = 0;
 	if (outputOn) {
 		text[0] = text[16] = 0;
