@@ -96,7 +96,7 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
         S(object,SYM_NEXT)=AT_W(NAME_POOL_SEG,S(object,SYM_NAME));
         AT_W(NAME_POOL_SEG,S(object,SYM_NAME))=object;
         if((EXPR_FLAGS[T(T(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) &&
-           (LINK(T(T(type,TYPE_TARGET),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+           (LINK(CLASS_BODY(T(type,TYPE_TARGET)),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(T(type,TYPE_TARGET)),0L);
         expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),expression);
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0);
@@ -277,7 +277,7 @@ void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol
     }
     target=MAKE_SYMBOL_NODE(symbol);
     E(target,EXPR_RIGHT)+=(unsigned int)*cursor;
-    owner_type=(LINK(T(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
+    owner_type=(LINK(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
     expression=MAKE_CALL_NODE(
         MAKE_SYMBOL_NODE(owner_type),
         MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,target)),

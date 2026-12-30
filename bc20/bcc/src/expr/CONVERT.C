@@ -148,7 +148,7 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
     source_type=EXPR_W(expression,EXPR_TYPE);
     if(expression==0) return 0;
     if(TYPE_W(source_type,TYPE_KIND)==TK_ENUM)
-        source_type=TAG_W(TYPE_W(source_type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        source_type=ENUM_BASE_TYPE(source_type);
     if(TYPES_COMPATIBLE(destination,source_type,2)) {
         EXPR_W(expression,EXPR_TYPE)=destination;
         return expression;
@@ -239,8 +239,12 @@ unsigned int far pascal CONVERT_TO_RVALUE(register unsigned int node)
 /* ENUM_UNDERLYING_TYPE: an enum type's integer type; other types unchanged. */
 unsigned int far pascal ENUM_UNDERLYING_TYPE(register unsigned int type)
 {
+#ifdef TC101
+    if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&3))
+        return TYPE_W(type,TYPE_UNQUALIFIED);
+#endif
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
-        return TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        return ENUM_BASE_TYPE(type);
     return type;
 }
 
@@ -250,7 +254,7 @@ unsigned int far pascal NODE_ENUM_TO_INT(register unsigned int node)
     if(!node)
         return node;
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ENUM)
-        EXPR_W(node,EXPR_TYPE)=TAG_W(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TAG_BODY),TAG_ENUM_BASE);
+        EXPR_W(node,EXPR_TYPE)=ENUM_BASE_TYPE(EXPR_W(node,EXPR_TYPE));
     return node;
 }
 
@@ -264,7 +268,7 @@ static unsigned char far pascal IS_CONST_OBJECT(register unsigned int type)
 
     if(!(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) || (TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST))
         return TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST;
-    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
     while(member) {
         if(((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) && IS_CONST_OBJECT(MEMBER_W(member,MEMB_TYPE)))
             return 1;
@@ -272,7 +276,7 @@ static unsigned char far pascal IS_CONST_OBJECT(register unsigned int type)
     }
     if(!CPP_MODE)
         return 0;
-    parameter=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(type),TAG_BASES);
     while(parameter) {
         if(IS_CONST_OBJECT(BASE_W(parameter,BASE_TYPE)))
             return 1;

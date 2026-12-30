@@ -34,6 +34,18 @@
 #define FAR_SC(s,r,o) (*(signed char far *)MK_FP((s),(r)+(o)))
 #define FAR_W(s,r,o) (*(unsigned int far *)MK_FP((s),(r)+(o)))
 #define TAG_W(r,o) (*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
+/* The body record of class type t: in 1.01 its type record itself. */
+#ifdef TC101
+#define CLASS_BODY(t) (t)
+#else
+#define CLASS_BODY(t) TYPE_W(t,TYPE_TAG_BODY)
+#endif
+/* The underlying integer type of enum type t. */
+#ifdef TC101
+#define ENUM_BASE_TYPE(t) TYPE_W(t,TYPE_ENUM_BASE)
+#else
+#define ENUM_BASE_TYPE(t) TAG_W(TYPE_W(t,TYPE_TAG_BODY),TAG_ENUM_BASE)
+#endif
 #define MEMBER_B(r,o) (*(unsigned char far *)MK_FP(MEMBER_SEGMENT,(r)+(o)))
 #define MEMBER_W(r,o) (*(unsigned int far *)MK_FP(MEMBER_SEGMENT,(r)+(o)))
 #define MINIT_W(r,o) (*(unsigned int far *)MK_FP(INIT_RECORD_POOL_SEG,(r)+(o)))

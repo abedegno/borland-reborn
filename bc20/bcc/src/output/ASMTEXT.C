@@ -460,11 +460,11 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand,unsign
 {
     register int length;
     unsigned char near *entry;
-    entry=CODE_OP_INFO_TABLE-3+type*19;
+    entry=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+type*OP_INFO_SIZE;
     switch(operand->kind) {
     case OPK_IMMEDIATE:
-        if(entry[7]==0) return 1;
-        if((*((unsigned long near *)(entry+3))&0x8000L)==0L) return 2;
+        if(entry[OP_INFO(7)]==0) return 1;
+        if((*((unsigned long near *)(entry+OP_INFO_FLAGS))&0x8000L)==0L) return 2;
         if((int)operand->offset>127 || (int)operand->offset< -128)
             return 2;
         else
@@ -616,7 +616,7 @@ void far pascal ASM_PUT_INSTRUCTION(int opcode)
    width) of instruction index, from its descriptor through ASM_OPERAND_FORMAT_MAP. */
 static int near pascal INSN_OPERAND_FORMAT(int index)
 {
-    return ASM_OPERAND_FORMAT_MAP[OPCODE_DESC_BYTE8[index * 19]];
+    return ASM_OPERAND_FORMAT_MAP[OPCODE_DESC_BYTE8[index * OP_INFO_SIZE]];
 }
 
 

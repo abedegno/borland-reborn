@@ -45,7 +45,7 @@ unsigned int far pascal C_FIND_FUNCTION(unsigned int required)
         REPORT_PRAGMA_ERROR(MSG_UNDEFINED_SYMBOL,NAME_BUFFER);
         return 0xFFFF;
     }
-    if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
+    if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_C_KIND)==TK_FUNCTION) {
         if(required!=0 || TYPE_W(CSYM_W(node,CSYM_TYPE),TYPE_C_PARAMS)!=0) return node;
     } else return 0;
     /* The path ends without a return, with node still in AX. */

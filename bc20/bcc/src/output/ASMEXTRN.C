@@ -113,8 +113,8 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
             if (CSYM_W(symbol,CSYM_FLAGS)&CFLAG_TENTATIVE) {
                 type_node=CSYM_W(symbol,CSYM_TYPE);
                 product=1;
-                while (TYPE_B(type_node,TYPE_KIND)==TK_ARRAY) {
-                    product*=*((long far *)MK_FP(TYPE_POOL,type_node+TYPE_MEMBER_CLASS));
+                while (TYPE_B(type_node,TYPE_C_KIND)==TK_ARRAY) {
+                    product*=*((long far *)MK_FP(TYPE_POOL,type_node+TYPE_C_TARGET));
                     type_node=TYPE_W(type_node,TYPE_TARGET);
                 }
                 EMIT_COMM_DECLARATION(symbol,(CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(type_node),product);
@@ -130,7 +130,7 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
             PUT_CODE_STRING(TEXT(STR_CR_NL));
             break;
         case SC_GLOBAL:
-            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION && (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT))
+            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_KIND)==TK_FUNCTION && (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT))
                 PUT_CODE_STRING(TEXT(STR_PUBLICDLL));
             else PUT_CODE_STRING(TEXT(STR_PUBLIC_2));
             NAME_HOOK(symbol);
@@ -138,7 +138,7 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
         case SC_STATIC:
             if (CSYM_W(symbol,CSYM_SEGMENT)!=0)
                 break;
-            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION)
+            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_KIND)==TK_FUNCTION)
                 break;
             NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_EQU_S));
@@ -196,7 +196,7 @@ static void near pascal EMIT_ASM_FUNCTION_DEBUG(unsigned int records)
     DEBUG_HEADER_DONE_HOOK();
     for(record=records;record!=0;record=CSYM_W(record,CSYM_NEXT)) {
         if(CSYM_B(record,CSYM_CLASS)!=SC_STATIC) continue;
-        if(TYPE_B(RECORD_TYPE(record),TYPE_KIND)!=TK_FUNCTION) continue;
+        if(TYPE_B(RECORD_TYPE(record),TYPE_C_KIND)!=TK_FUNCTION) continue;
         flags=0;
         if(CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION)
             flags |= TYPE_B(RECORD_TYPE(record),TYPE_C_CALL_CONV)==CC_INTERRUPT ? TDF_INTERRUPT : TDF_FUNCTION;

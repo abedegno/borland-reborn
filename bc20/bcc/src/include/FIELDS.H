@@ -59,6 +59,7 @@
 #define TYPEF_ASSIGN                 0x10   /* class with an assignment operator */
 #define TYPEF_REFERENCE              0x20   /* pointer that stands for a reference */
 #define TYPEF_FAR_ARRAY              0x40   /* far array */
+#define TYPE_C_KIND                  0x00   /* kind (C layout) */
 #define TYPE_C_SIZE                  0x03   /* size or array extent (C layout) */
 #define TYPE_C_TARGET                0x03   /* pointee or return type (C layout) */
 #define TYPE_FREE_NEXT               0x03   /* next record on the free list of duplicate pointer types */
@@ -651,4 +652,7 @@
 /* TOKEN_POOL records: macro argument token text; offset+1 is the byte after a text cursor
    (not a record). Prefix TOKPOOL_. */
 #define TOKPOOL_NEXT_CHAR            0x01   /* byte after a text cursor (not a record) */
+#ifdef TC101
+#include "FIELD101.H"
+#endif
 #endif

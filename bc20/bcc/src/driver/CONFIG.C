@@ -32,20 +32,31 @@
 /* READ_CONFIG_AND_ARGS: argc/argv: the expanded command line, argv[0] the program name.
    Returns the argv entry after the last argument (the vector's end); RMAIN13C ignores
    it. */
+#ifdef TC101
+char far * far pascal READ_CONFIG_AND_ARGS(int argc,char far * far *argv)
+#else
 char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *argv)
+#endif
 {
     char far * far *cursor;
     char drive[MAXDRIVE+1];
+#ifndef TC101
     int remaining;
+#endif
     unsigned int size;
     int explicit_config;
     char far *environment;
+#ifndef TC101
     char far *argument;
+#endif
     char token[129];
     char directory[MAXDIR+1];
     char pathname[MAXPATH+1];
     register int handle;
 
+#ifdef TC101
+    register int remaining;
+#endif
     RESET_WARNINGS_TO_DEFAULT();
     environment=0;
     /* DOS function 30h (get version): AL is the major version (kept in remaining for
@@ -92,10 +103,28 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
             REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,CONFIG_FILE_PATH);
             SHUTDOWN_HEAP_BANKS();
             EXIT(1);
+#ifdef TC101
+        } else {
+            /* the program's directory, found as 2.0 does at the start of the function */
+            remaining=DOS_CALL_AH(48,0,0)&255;
+            if(remaining>=3) {
+                environment=(char far *)((long)ENVIRONMENT_SEG<<16);
+                while(*environment) {
+                    while(*++environment) ;
+                    ++environment;
+                }
+                environment+=3;
+                FNSPLIT(environment,drive,directory,0,0);
+                FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
+                handle=RTL_OPEN(pathname,0);
+            }
+        }
+#else
         } else if(environment) {
             FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
             handle=RTL_OPEN(pathname,0);
         }
+#endif
     }
     /* Read the whole configuration file into a new pool segment (BCC_LINE_SEGMENT),
        put END_MARK after it and apply its words one by one. */
@@ -125,12 +154,18 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     }
     while(argc>0) {
         if(**argv=='-') {
+#ifdef TC101
+            if((*argv)[1]!='Y' || (*argv)[2]!='o' || ((*argv)[3]!='-' && (*argv)[3]!=0))
+                BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
+            OPTION_OVERLAY_CODE=1;
+#else
             argument=*argv+1;
             if(!STRING_COMPARE(argument,OPT_TEXT_YO) || !STRING_COMPARE(argument,OPT_TEXT_YO_OFF))
                 OPTION_OVERLAY_CODE=1;
             else if(STRING_COMPARE(argument,OPT_TEXT_V) && STRING_COMPARE(argument,OPT_TEXT_V_OFF) &&
                     STRING_COMPARE(argument,OPT_TEXT_VI) && STRING_COMPARE(argument,OPT_TEXT_VI_OFF))
                 BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
+#endif
         }
         ++argv;
         --argc;
@@ -173,11 +208,13 @@ static int near pascal READ_CONFIG_WORD(char far *out)
 }
 
 /* FILE_TEST: returns 1 when path names an existing file. */
+#ifndef TC101
 static int near pascal FILE_TEST(char far *path)
 {
     struct ffblk info;
     return FINDFIRST(path,&info,0)==0;
 }
+#endif
 
 /* BAD_OPTION_EXIT: reports "Incorrect <where> option: <option>" (where = "command line" or
    "configuration file") and exits with status 1. */

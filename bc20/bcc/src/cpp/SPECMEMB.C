@@ -71,12 +71,12 @@ static unsigned char near pascal CHECK_COPY_CTOR_MEMBERS(unsigned int node)
     register unsigned int member,base;
     unsigned char result;
     result=1;
-    base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+    base=TAG_W(CLASS_BODY(node),TAG_BASES);
     while(base!=0) {
         result = result & CHECK_MEMBER_CLASS_CALLABLE(BASE_W(base,BASE_TYPE),NAME_CONSTRUCTOR,FIND_COPY_CTOR);
         base=BASE_W(base,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(node),TAG_MEMBERS);
     while(member!=0) {
         if ((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD)
             result = result & CHECK_MEMBER_CLASS_CALLABLE(MEMBER_W(member,MEMB_TYPE),NAME_CONSTRUCTOR,FIND_COPY_CTOR);
@@ -93,12 +93,12 @@ static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)
     register unsigned int member,base;
     unsigned char result;
     result=1;
-    base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+    base=TAG_W(CLASS_BODY(node),TAG_BASES);
     while(base!=0) {
         result = result & CHECK_MEMBER_CLASS_CALLABLE(BASE_W(base,BASE_TYPE),TOK_ASSIGN,FIND_COPY_ASSIGN);
         base=BASE_W(base,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(node),TAG_MEMBERS);
     while(member!=0) {
         if ((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD)
             result = result & CHECK_MEMBER_CLASS_CALLABLE(MEMBER_W(member,MEMB_TYPE),TOK_ASSIGN,FIND_COPY_ASSIGN);
@@ -145,7 +145,7 @@ unsigned int far pascal INIT_VECTOR_ELEMENTS(unsigned int array,register unsigne
         product*=*((long far *)MK_FP(TYPE_POOL,type+TYPE_PARAMS));
         type=TYPE_W(type,TYPE_TARGET);
     }
-    has_hidden=(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+    has_hidden=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
     member=FIND_MEMBER_BY_NAME(CTOR_NAME,type);
     entry=member==0 ? 0 : MEMBER_W(member,MEMB_VALUE);
     while (entry) {
@@ -187,7 +187,7 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
         product*=*((long far *)MK_FP(TYPE_POOL,type+TYPE_PARAMS));
         type=TYPE_W(type,TYPE_TARGET);
     }
-    has_hidden=(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) && mode==NAME_CONSTRUCTOR;
+    has_hidden=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) && mode==NAME_CONSTRUCTOR;
     member=FIND_MEMBER_BY_NAME(TOKEN_NAMES[mode],type);
     node=MEMBER_W(member,MEMB_VALUE);
     while (node) {
@@ -243,7 +243,7 @@ static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int 
     a=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(field,FORMAL_NEXT),FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     plain=0;
     calls=0;
-    base=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
+    base=TAG_W(CLASS_BODY(type),TAG_BASES);
     while (base) {
         if (BASE_B(base,BASE_VIRTUAL)) {
             left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(b),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
@@ -258,7 +258,7 @@ static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int 
         else plain=JOIN_COMMA_EXPR(plain,MAKE_BINARY_NODE(TOK_ASSIGN,left,right));
         base=BASE_W(base,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
     while (member) {
         if ((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) {
             _AL=MEMBER_B(member,MEMB_FLAGS)&mask;
@@ -300,12 +300,12 @@ static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned 
     self=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     cursor=FORMAL_W(cursor,FORMAL_NEXT);
     source=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
-    if(TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
+    if(TAG_W(CLASS_BODY(input),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
         hidden=source;
         source=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(cursor,FORMAL_NEXT),FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     } else hidden=0;
     result=BUILD_VBASE_INITS(hidden,0);
-    base=TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_BASES);
+    base=TAG_W(CLASS_BODY(input),TAG_BASES);
     while(base!=0) {
         if(!BASE_B(base,BASE_VIRTUAL)) {
             if(TYPE_B(BASE_W(base,BASE_TYPE),TYPE_ATTRS)&TYPEF_CTOR) left=MAKE_SYMBOL_NODE(self);
@@ -316,7 +316,7 @@ static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned 
         }
         base=BASE_W(base,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(input),TAG_MEMBERS);
     while(member!=0) {
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) {
             if(!((unsigned int)MEMBER_B(member,MEMB_FLAGS)&0xA0)) {
@@ -349,7 +349,7 @@ static unsigned int far pascal BUILD_DEFAULT_CTOR_BODY(unsigned int node,unsigne
     register unsigned int result,link;
     link=TYPE_W(other,TYPE_PARAMS);
     self=FIND_NAME_IN_LIST(FORMAL_W(link,FORMAL_NAME),SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
-    if(TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+    if(TAG_W(CLASS_BODY(node),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
         hidden=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(link,FORMAL_NEXT),FORMAL_NAME),
                        SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     else hidden=0;

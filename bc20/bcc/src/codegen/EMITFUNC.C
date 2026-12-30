@@ -26,6 +26,7 @@
 #include "RTL.H"
 #include "DATA.H"
 #include "FIELDS.H"
+#include "OPCODE.H"
 #include "SYMCLASS.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -87,8 +88,8 @@ static int near pascal REG_MOVE_OPCODE(int);
 static void near pascal EMIT_REGISTER_HISTORY(unsigned int);
 
 #define EMIT() BLOCK_JUMP_HOOK(CNODE_W(block,CNODE_JUMP_KIND),CNODE_W(block,CNODE_TARGET),((CNODE_W(block,CNODE_JUMP_KIND)&0xF8FF)!=1 && (CNODE_W(block,CNODE_FLAGS)&0x100)))
-#define FLAGS (*((unsigned long near *)(description+3)))
-#define HINT description[7]
+#define FLAGS (*((unsigned long near *)(description+OP_INFO_FLAGS)))
+#define HINT description[OP_INFO(7)]
 #define VALUE (*((unsigned long far *)MK_FP(CODE_OPERAND_POOL_SEG,cursor)))
 #define ARG(r) (*((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(r))))
 #define SYMBOL_FLAGS(r) (*((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,(r)+14)))
@@ -191,7 +192,7 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
                 LINE_NUMBER_HOOK(OPND_W(cursor,OPND_LEFT),OPND_W(cursor,OPND_SOURCE_LINE));
             continue;
         }
-        description=CODE_OP_INFO_TABLE-3+COP_B(cursor,COP_OPCODE)*19;
+        description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(cursor,COP_OPCODE)*OP_INFO_SIZE;
         /* Table flag 0x2000: the op never produces code. Flag 0x1000: done by a run-time helper. */
         if (FLAGS&0x2000L) continue;
         if (FLAGS&0x1000L) {
@@ -526,7 +527,7 @@ default_case:
    tested in EMIT_BLOCK_INSTRUCTIONS). This file turns such a code op into a call: it makes
    the op a leaf op (16) naming the helper symbol, emits the call, then puts back the op's
    assigned register. 'Descriptor' is the op's CODE_OP_INFO_TABLE entry seen from 3 bytes
-   earlier (the caller passes CODE_OP_INFO_TABLE-3+opcode*19), so 'index' is the word at
+   earlier (the caller passes CODE_OP_INFO_TABLE-OP_INFO_FLAGS+opcode*19), so 'index' is the word at
    offset 10 of the entry: the helper's number in a table of near name pointers at DS:5338.
    Instruction numbers used: 0x94 probably PUSH, 0x77 near CALL, 0x78 far CALL; register 14
    is probably CS (see EMIT_INSN_REG_REG, which moves segment registers 12 and up through
@@ -588,7 +589,7 @@ static void near pascal EMIT_REG_ASSIGNED_BINARY(register unsigned int node,
        COP_FLAGS 0x80 says it is already done, then copy the new value into the result
        register: from the right operand's register when it has one, else from the left
        operand. */
-    if((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(node,COP_OPCODE)*19))&4L)!=0L) {
+    if((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(node,COP_OPCODE)*OP_INFO_SIZE))&4L)!=0L) {
         if((COP_B(node,COP_FLAGS)&0x80)==0)
             EMIT_INSN_NODE_NODE(COP_B(node,COP_OPCODE),(OPND_W(node,OPND_LEFT)),OPND_W(node,OPND_RIGHT));
         if(COP_B(node,COP_REGISTER)!=right) {
@@ -642,7 +643,7 @@ static void near pascal EMIT_EVAL_STACK_INSN(register unsigned int node)
            instruction 0x68 does it. Otherwise first emit 0x8C with register 0 (probably a copy of
            the stack top, so the stored value stays on the stack) and then the store itself. */
         child=ARG(node)*4;
-        if((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(child,COP_OPCODE)*19))&1L)!=0L) {
+        if((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(child,COP_OPCODE)*OP_INFO_SIZE))&1L)!=0L) {
             symbol=ARG(child);
             if((SYMBOL_FLAGS(symbol)&2)!=0) {
                 EMIT_INSN_NODE(0x68,ARG(node));

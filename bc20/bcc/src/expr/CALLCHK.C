@@ -225,7 +225,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     if(CPP_MODE && TYPE_W(type,TYPE_MEMBER_CLASS)!=0) {
         position=0;
         if(symbol && SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR &&
-                (TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
+                (TAG_W(CLASS_BODY(TYPE_W(type,TYPE_MEMBER_CLASS)),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
             position=-1;
     }
     while(argument) {

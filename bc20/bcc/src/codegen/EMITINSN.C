@@ -360,11 +360,11 @@ static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn)
     unsigned int first_kind,second_kind;
     register unsigned char near *description;
     if(!FWAIT_PENDING) return;
-    description=CODE_OP_INFO_TABLE-3+insn*19;
+    description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+insn*OP_INFO_SIZE;
     if(FIRST_ASM_OPERAND.kind==OPK_MEMORY || SECOND_ASM_OPERAND.kind==OPK_MEMORY || insn==OP_LEAVE || insn==OP_POP ||
        insn==OP_IRET || insn==OP_RET || insn==OP_RETF ||
        (FIRST_ASM_OPERAND.kind==OPK_REGISTER && FIRST_OPERAND_REG==REG_SP)) {
-        if((*((unsigned long near *)(description+3))&OPF_FPU)==0L) {
+        if((*((unsigned long near *)(description+OP_INFO_FLAGS))&OPF_FPU)==0L) {
             first_kind=FIRST_ASM_OPERAND.kind;
             second_kind=SECOND_ASM_OPERAND.kind;
             FIRST_ASM_OPERAND.kind=OPK_NONE;
@@ -440,7 +440,7 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
             if (VAR_B(variable,VAR_FLAGS)&VARF_IN_REGISTER) {
                 OB(O_REG)=VAR_B(variable,VAR_REGISTER);
                 OW(O_KIND)=OPK_REGISTER;
-                if ((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(cell,COP_OPCODE)*19))&OPF_FPU) || OB(O_REG)>=16)
+                if ((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(cell,COP_OPCODE)*OP_INFO_SIZE))&OPF_FPU) || OB(O_REG)>=16)
                     OB(O_REG)=(COP_B(cell,COP_REG_CLASS)&0x3F)+OB(O_REG)+0xF0;
                 return;
             }

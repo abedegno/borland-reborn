@@ -59,7 +59,7 @@ unsigned char far pascal CPP_TYPE_KIND(register unsigned int type)
     if(CPP_MODE && TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==TO_MEMBER &&
        (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         return TK_STRUCT;
-    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
+    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(ENUM_BASE_TYPE(type),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
 /* CPP_SYMBOL_ELEMENT_KIND: the same classification for the type TYPE_HOOK gives for
@@ -72,7 +72,7 @@ unsigned char far pascal CPP_SYMBOL_ELEMENT_KIND(unsigned int storage)
     if(CPP_MODE && TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==TO_MEMBER &&
        (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         return TK_STRUCT;
-    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
+    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(ENUM_BASE_TYPE(type),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
 /* CPP_SYMBOL_VAR_ENTRY: the first word of a storage record: the code generator's

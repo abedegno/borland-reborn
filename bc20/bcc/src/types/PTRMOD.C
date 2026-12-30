@@ -38,12 +38,12 @@ unsigned int far pascal PTR_TYPE_FOR_MODIFIER(register unsigned int node,signed 
     case 7:kind=TK_SEG_PTR;break;
     case 10:kind=TK_HUGE_PTR;break;
     case 8:
-        if(TYPE_SC(node,TYPE_KIND)==TK_FUNCTION) mode=2;
+        if(TYPE_SC(node,TYPE_C_KIND)==TK_FUNCTION) mode=2;
         else mode=4;
         kind=TK_NEAR_PTR;
         break;
     case 0:
-        if(TYPE_SC(node,TYPE_KIND)==TK_FUNCTION) {
+        if(TYPE_SC(node,TYPE_C_KIND)==TK_FUNCTION) {
             flags=TYPE_SC(node,TYPE_C_FUNC_FLAGS);
             if(MODEL_FAR_CODE || (flags&FUNCF_FAR)) kind=TK_FAR_PTR;
             else {mode=2;kind=TK_NEAR_PTR;(void)0;}    /* match: keeps this store out of the tail merge */

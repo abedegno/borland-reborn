@@ -460,7 +460,11 @@ static int near pascal OPEN_IN_DIRECTORIES(char far *directories,char far *name)
 #ifndef IDE     /* the IDE has these two with its start-up functions */
 
 
+#ifdef TC101
+#define LAST_WARNING 58
+#else
 #define LAST_WARNING 59         /* index of the last of the 60 warnings */
+#endif
 #define WARNING_ENTRY_SIZE 4    /* a WARNING_SWITCH_TABLE entry: the 3-letter -w code, then the default state */
 #define WARNING_DEFAULT 3       /* offset of the default state in an entry */
 /* RESET_WARNINGS_TO_DEFAULT: sets the on/off state of all 60 warnings
@@ -693,6 +697,7 @@ static int near pascal SET_BYTE_NUMBER_OPTION(register Option near *option,char 
 
 
 /* SET_INT_NUMBER_OPTION: as SET_BYTE_NUMBER_OPTION, storing into a word. */
+#ifndef TC101
 static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char far *argument)
 {
     unsigned int number;
@@ -705,6 +710,7 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
     *(int near *)option->variable=RTL_ATOL(argument);
     return 1;
 }
+#endif
 
 
 /* ADD_NAME_LIST_OPTION: appends the text to ARGUMENT_LIST, the list of extra TASM
@@ -1136,7 +1142,9 @@ void far pascal DEFINE_COMMAND_LINE_MACROS(void)
    use n KB, stored in 16 KB pages rounded up; "=0" means none. */
 static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument)
 {
+#ifndef TC101
     long size;
+#endif
 
     switch (*argument) {
     case '-':
@@ -1145,6 +1153,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
     case 0:
         EMS_PAGE_LIMIT = 0;
         break;
+#ifndef TC101
     case '=':
         argument++;
         if (isdigit(*argument)) {
@@ -1157,6 +1166,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
         else
             return 0;
         break;
+#endif
     default:
         return 0;
     }
@@ -1176,6 +1186,10 @@ static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *a
         if (isdigit(*argument)) {
             EXT_MEMORY_BASE = (RTL_ATOL(argument) + 1024) << 10;
             EXT_MEMORY_BANK_SIZE = -1L;
+#ifdef TC101
+            break;
+        }
+#else
             while (isdigit(*argument))
                 argument++;
             if (*argument == 0)
@@ -1192,6 +1206,7 @@ static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *a
                 argument++;
             break;
         }
+#endif
         return 0;
     case '-':
         EXT_MEMORY_BASE = -1L;

@@ -334,7 +334,7 @@ parameters:
             OBJ_PUT_NAME(STRING_COPY(BCC_DEBUG_NAME,
                 AT_NAME(POOL_HASH,AT_W(TYPE_POOL,node+TYPE_PARAMS))));
         else if (flags == TD_MEMBER_PTR)
-            OBJ_PUT_INDEX(AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,AT_W(TYPE_POOL,AT_W(TYPE_POOL,node+TYPE_TARGET)+TYPE_MEMBER_CLASS)+TYPE_TAG_BODY)+TAG_DEBUG_CLASS_INDEX) & 0x7FFF);
+            OBJ_PUT_INDEX(AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(AT_W(TYPE_POOL,AT_W(TYPE_POOL,node+TYPE_TARGET)+TYPE_MEMBER_CLASS))+TAG_DEBUG_CLASS_INDEX) & 0x7FFF);
         else
             OBJ_PUT_BYTE(AT_B(TYPE_POOL,node+TYPE_PTR_MODE));
         break;
@@ -448,7 +448,7 @@ static void near pascal EMIT_DEBUG_ENUM_MEMBERS(register unsigned int type)
 
     OBJ_RESET_RECORD();OBJ_PUT_WORD(COM_ENUM_MEMBERS);
     if(TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY) {
-        for(m=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);m;
+        for(m=TAG_W(CLASS_BODY(type),TAG_MEMBERS);m;
             m=(MEMBER_B(m,MEMB_FLAGS)&MEMBF_LAST_ENUMERATOR)?0:MEMBER_W(m,MEMB_NEXT)) {
             TYPE_MEMCHECK(COM_ENUM_MEMBERS);
             OBJ_PUT_BYTE((MEMBER_B(m,MEMB_FLAGS)&MEMBF_LAST_ENUMERATOR)?TDM_LAST:0);
@@ -456,7 +456,7 @@ static void near pascal EMIT_DEBUG_ENUM_MEMBERS(register unsigned int type)
             OBJ_PUT_WORD(MEMBER_W(m,MEMB_VALUE));
         }
     } else {
-        for(m=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);m;m=SYM_W(m,SYM_FUNC_FLAGS)) {
+        for(m=TAG_W(CLASS_BODY(type),TAG_MEMBERS);m;m=SYM_W(m,SYM_FUNC_FLAGS)) {
             TYPE_MEMCHECK(COM_ENUM_MEMBERS);
             OBJ_PUT_BYTE(SYM_W(m,SYM_FUNC_FLAGS)==0?TDM_LAST:0);
             OBJ_PUT_NAME(STRING_COPY(BCC_DEBUG_NAME,
@@ -489,16 +489,16 @@ static void near pascal EMIT_DEBUG_CLASS(register unsigned int type,unsigned int
     unsigned int flags;
 
     OBJ_PUT_BYTE(TD_CLASS);
-    OBJ_PUT_INDEX(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DEBUG_CLASS_INDEX)&0x7FFF);
+    OBJ_PUT_INDEX(TAG_W(CLASS_BODY(type),TAG_DEBUG_CLASS_INDEX)&0x7FFF);
     OBJ_WRITE_RECORD(OMF_COMENT);OBJ_RESET_RECORD();OBJ_PUT_WORD(COM_CLASS);OBJ_PUT_BYTE(0);
-    OBJ_PUT_INDEX(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DEBUG_CLASS_INDEX)&0x7FFF);
+    OBJ_PUT_INDEX(TAG_W(CLASS_BODY(type),TAG_DEBUG_CLASS_INDEX)&0x7FFF);
     OBJ_PUT_WORD(BCC_TYPE_PARAM0(type));
-    flags=(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x20)?0:1;
-    if(OPTION_MEMORY_MODEL==MM_HUGE || OPTION_FLAG!=0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0) flags|=2;
+    flags=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&0x20)?0:1;
+    if(OPTION_MEMORY_MODEL==MM_HUGE || OPTION_FLAG!=0 || (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0) flags|=2;
     OBJ_PUT_BYTE((unsigned char)flags);
     OBJ_PUT_INDEX(count);
-    for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
-        flags=TAG_W(TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY),TAG_DEBUG_CLASS_INDEX)&0x7FFF;
+    for(param=TAG_W(CLASS_BODY(type),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
+        flags=TAG_W(CLASS_BODY(BASE_W(param,BASE_TYPE)),TAG_DEBUG_CLASS_INDEX)&0x7FFF;
         if(BASE_B(param,BASE_VIRTUAL)!=0) flags|=0x8000;
         OBJ_PUT_WORD(flags);
     }
@@ -528,7 +528,7 @@ static unsigned int near pascal EMIT_DEBUG_STRUCT_MEMBERS(unsigned int node,unsi
     register unsigned int type;
     register unsigned int member;
 
-    for (member = AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,node+TYPE_TAG_BODY)+TAG_MEMBERS); member; member = AT_W(MEMBER_SEGMENT,member)) {
+    for (member = AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(node)+TAG_MEMBERS); member; member = AT_W(MEMBER_SEGMENT,member)) {
         if (AT_B(MEMBER_SEGMENT,member+MEMB_FLAGS) & MEMBF_HIDDEN)
             continue;
         switch (AT_B(MEMBER_SEGMENT,member+MEMB_FLAGS) & MEMBF_KIND) {
@@ -554,7 +554,7 @@ static unsigned int near pascal EMIT_DEBUG_STRUCT_MEMBERS(unsigned int node,unsi
     AT_B(MEMBER_SEGMENT,MEMB_FLAGS) &= ~MEMBF_HIDDEN;
     bits = 0;
     cursor = distance = 0;
-    for (member = AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,node+TYPE_TAG_BODY)+TAG_MEMBERS); member; member = AT_W(MEMBER_SEGMENT,member)) {
+    for (member = AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(node)+TAG_MEMBERS); member; member = AT_W(MEMBER_SEGMENT,member)) {
         if (AT_B(MEMBER_SEGMENT,member+MEMB_FLAGS) & MEMBF_HIDDEN)
             continue;
         ++DEBUG_MEMBER_COUNTER;

@@ -189,7 +189,7 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
     if(TYPE_W(target_type,TYPE_KIND)==TK_ARRAY || TYPE_W(target_type,TYPE_KIND)==TK_FUNCTION)
         REPORT_CURRENT_TOKEN(MSG_FUNCTIONS_CANNOT);
     else if(CPP_MODE && (EXPR_FLAGS[TYPE_W(target_type,TYPE_KIND)]&TAG_KIND) &&
-            (TAG_W(TYPE_W(target_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+            (TAG_W(CLASS_BODY(target_type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
         REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(target_type),0L);
 
     if(old_record &&
@@ -282,8 +282,8 @@ void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclAttributes
         record=BCC_TYPE_CREATE(name,1);
         SYM_W(record,SYM_TYPE)=type;
         SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|(SC_TYPEDEF<<3);
-        if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) && SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
-            SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)=name;
+        if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) && SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)==0)
+            SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)=name;
     } else if(((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=SC_TYPEDEF && ((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=SC_TAG || !CPP_MODE)) ||
                !TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
@@ -346,14 +346,14 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             while(TYPE_W(temporary,TYPE_KIND)==TK_ARRAY) temporary=TYPE_W(temporary,TYPE_TARGET);
             if((EXPR_FLAGS[TYPE_W(temporary,TYPE_KIND)]&TAG_KIND) && TYPE_SIZE(temporary)==0L) {
                 if(token!=TOK_EXTERN)
-                    REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_STRUCTURE,SYM_W(TAG_W(TYPE_W(temporary,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME));
+                    REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_STRUCTURE,SYM_W(TAG_W(CLASS_BODY(temporary),TAG_SYMBOL),SYM_NAME));
             } else REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,name);
         }
     }
     if(CPP_MODE && (TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)) {
         temporary=type;
         while(TYPE_W(temporary,TYPE_KIND)==TK_ARRAY) temporary=TYPE_W(temporary,TYPE_TARGET);
-        if(TAG_W(TYPE_W(temporary,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
+        if(TAG_W(CLASS_BODY(temporary),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)FORMAT_TYPE(temporary),0L);
     }
     DECLARE_IN_SCOPE(name,token,requested_kind,&record,&created);
@@ -381,7 +381,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             ((kind==SC_EXTERN || (kind==SC_GLOBAL && TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD)) &&
              ((MODEL_FAR_DATA && OPTION_AUTO_FAR_DATA) || OPTION_MEMORY_MODEL==MM_HUGE))) {
             if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) &&
-                (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))==0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+                (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))==0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
             SYM_B(record,SYM_FLAGS)|=SFLAG_FAR;
         }
         if(!defining && CPP_MODE && token==TOK_NONE) {
@@ -597,7 +597,7 @@ static void near pascal PARSE_EXTERNAL_DECLARATION(void)
     if(!(TYPE_FLAGS[CURRENT_TOKEN]&0x10) && TYPE_W(type,TYPE_KIND)!=TK_ENUM) {
         if(CPP_MODE) BCC_TYPE_RELATION(type,token);
         else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
-            if(SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0) REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT_352);
+            if(SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)==0) REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT_352);
         } else REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
         REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_DECLARATION_MISSING);
     } else {

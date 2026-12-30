@@ -59,13 +59,13 @@ static unsigned int near pascal CTORBODY(register unsigned int owner,
     unsigned int found;
     register unsigned int parameter;
 
-    parameter=TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(owner),TAG_BASES);
     while(parameter) {
-        if(TYPE_W(BASE_W(parameter,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(target,TYPE_TAG_BODY))
+        if(CLASS_BODY(BASE_W(parameter,BASE_TYPE))==CLASS_BODY(target))
             return parameter;
         parameter=BASE_W(parameter,BASE_NEXT);
     }
-    parameter=TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(owner),TAG_BASES);
     while(parameter) {
         found=CTORBODY(BASE_W(parameter,BASE_TYPE),target);
         if(found)
@@ -125,7 +125,7 @@ static unsigned int near pascal PARSE_BASE_INITIALIZER(unsigned int parameter,
     type=BASE_W(parameter,BASE_TYPE);
     for(scan=list;scan;scan=MINIT_W(scan,MINIT_NEXT)) {
         if(MINIT_W(scan,MINIT_TARGET)==type) {
-            REPORT_NAME_DIAGNOSTIC(MSG_BASE_CLASS_INITIALIZED,SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME));
+            REPORT_NAME_DIAGNOSTIC(MSG_BASE_CLASS_INITIALIZED,SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME));
             SKIP_INITIALIZER_ARGUMENTS();
             return list;
         }
@@ -157,8 +157,8 @@ static unsigned int near pascal PARSE_UNNAMED_INITIALIZER(unsigned char hidden,
 {
     unsigned int result;
 
-    result=PARSE_BASE_INITIALIZER(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),hidden,list);
-    if(BASE_W(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT))
+    result=PARSE_BASE_INITIALIZER(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_BASES),hidden,list);
+    if(BASE_W(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_BASES),BASE_NEXT))
         REPORT_CURRENT_TOKEN(MSG_MULTIPLE_BASE_CLASSES);
     else
         REPORT_CURRENT_TOKEN(MSG_BASE_INITIALIZATION);
@@ -184,7 +184,7 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
     register unsigned int symbol;
 
     members=ordinary=inherited=0;
-    parameters=TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES);
+    parameters=TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_BASES);
     result=0;
     if(CURRENT_TOKEN==TOK_COLON) {
         ADVANCE_TOKEN();
@@ -261,7 +261,7 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     CTOR_DTOR_MODE=1;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     CTOR_CHECK_THIS_ASSIGN=0;
-    hidden=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    hidden=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     initial=FIND_NAME_IN_LIST(VTABLE_PTR_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     expression=PARSE_MEMBER_INITIALIZERS(hidden,initial);
@@ -332,7 +332,7 @@ void far pascal COMPILE_DESTRUCTOR(void)
     CTOR_DTOR_MODE=2;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     begin=NEW_LABEL_IF_ENABLED();
-    CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    CTOR_CHECK_THIS_ASSIGN=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     PACKED_INIT_EXPR=0;
     CTOR_THIS_ASSIGNED=0;
     CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);

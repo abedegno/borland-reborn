@@ -200,7 +200,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
     register unsigned int kind;
     if(EXPR_W(current,EXPR_OP)==0) return current;
     current=FOLD_EXPRESSION(current);
-    if(TYPE_B(type,TYPE_KIND)==TK_ENUM) if(TYPE_W(type,TYPE_C_SIZE)==1)
+    if(TYPE_B(type,TYPE_C_KIND)==TK_ENUM) if(TYPE_W(type,TYPE_C_SIZE)==1)
         type=MODE_HOOK(TK_CHAR);
     else
         type=PLAIN_INT_TYPE;

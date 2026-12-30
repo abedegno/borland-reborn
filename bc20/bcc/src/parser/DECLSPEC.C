@@ -118,10 +118,15 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     unsigned int member;
     unsigned int scope;
     struct DeclAttributes spec;
+#ifndef TC101
     struct DeclAttributes scratch;
+#endif
     unsigned char named;
     unsigned char modifier1;
     unsigned char modifier2;
+#ifdef TC101
+    unsigned int unused;            /* cleared below and never read */
+#endif
     unsigned int saved;
     unsigned int context;
     register unsigned int parameter;
@@ -134,6 +139,9 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     *variadic=0;
     *head=0;
     tail=0;
+#ifdef TC101
+    unused=0;
+#endif
     if(IS_VOID_PARAM_LIST()) {
         PEEK_TOKEN();
         if(TOKEN_TYPE==TOK_RPAREN) {
@@ -147,7 +155,11 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
         PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
         if((kind!=TOK_NONE && kind!=TOK_REGISTER) || modifier1 || modifier2)
             REPORT_CURRENT_TOKEN(MSG_REGISTER_ONLY_STORAGE);
+#ifdef TC101       /* 1.01: one set of modifiers */
+        PARSE_DECLARATOR(type,1,&type,&name,&member,&scope,&spec);
+#else
         PARSE_DECLARATOR(type,1,&type,&name,&member,&scope,&spec,&scratch);
+#endif
         if(T(type,TYPE_KIND)==TK_FUNCTION)
             type=MAKE_POINTER_TYPE(type,0,0);
         else if(T(type,TYPE_KIND)==TK_ARRAY)
@@ -320,7 +332,11 @@ static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
     long count;
     unsigned char expression_bound;
     unsigned int expression;
+#ifdef TC101
+    register unsigned int result;
+#else
     unsigned int result;
+#endif
     if((EXPR_FLAGS[T(type,TYPE_KIND)]&POINTER_KIND) && (TB(type,TYPE_ATTRS)&TYPEF_REFERENCE))
         REPORT_CURRENT_TOKEN(MSG_ARRAY_REFERENCES_NOT);
     ADVANCE_TOKEN();
@@ -467,7 +483,9 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
         switch(T(declarator,TYPE_KIND)) {
         case TK_NEAR_PTR:case TK_SEG_PTR:case TK_FAR_PTR:case TK_HUGE_PTR:
             next=T(declarator,TYPE_TARGET);
+#ifndef TC101
             TB(declarator,TYPE_PTR_MODE)&=0x7F;
+#endif
             break;
         case TK_ARRAY:
             next=ARRAY_ELEMENT(declarator);

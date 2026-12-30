@@ -145,7 +145,7 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
         type=EXPR_W(node,EXPR_TYPE);
         if(TYPE_W(type,TYPE_C_SIZE)==1) EXPR_W(node,EXPR_TYPE)=MODE_HOOK(TK_CHAR);
         else EXPR_W(node,EXPR_TYPE)=PLAIN_INT_TYPE;
-        EXPR_W(node,EXPR_KIND)=TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_KIND);
+        EXPR_W(node,EXPR_KIND)=TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_C_KIND);
     }
     if((int)EXPR_W(node,EXPR_OP)<=EOP_ELLIPSIS) return node;
     left=EXPR_W(node,EXPR_LEFT)=FOLD_EXPRESSION(EXPR_W(node,EXPR_LEFT));

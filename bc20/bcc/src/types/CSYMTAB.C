@@ -378,12 +378,12 @@ void far pascal WARN_UNUSED_SYMBOLS(register word list)
 static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)
 {
     register unsigned int left=first,right=second;
-    if(TYPE_B(left,TYPE_KIND)==TK_FUNCTION) {
+    if(TYPE_B(left,TYPE_C_KIND)==TK_FUNCTION) {
         if(TYPE_W(left,TYPE_C_PARAMS)==0 && (TYPE_W(right,TYPE_C_PARAMS)!=0 || (TYPE_B(right,TYPE_C_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)==0))
             return right;
         return left;
     } else {
-        if(TYPE_B(left,TYPE_KIND)==TK_ARRAY) {
+        if(TYPE_B(left,TYPE_C_KIND)==TK_ARRAY) {
             if(TYPE_UL(left,TYPE_C_SIZE)==0L)
                 return right;
             else return left;
@@ -597,8 +597,8 @@ unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)
 {
     register unsigned int node;
     node=*(unsigned int far *)MK_FP(CSYM_POOL_SEG,input+CSYM_TYPE);
-    while(TYPE_B(node,TYPE_KIND)==TK_ARRAY) node=TYPE_W(node,TYPE_TARGET);
-    return TYPE_B(node,TYPE_KIND);
+    while(TYPE_B(node,TYPE_C_KIND)==TK_ARRAY) node=TYPE_W(node,TYPE_TARGET);
+    return TYPE_B(node,TYPE_C_KIND);
 }
 
 /* The functions from here on are one-line accessors of C symbol fields, used by the

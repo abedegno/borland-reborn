@@ -166,7 +166,7 @@ unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int node)
         EXPR_W(node,EXPR_RIGHT)=right=DEREF_REFERENCE_EXPR(right);
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_DOT)
             return REPORT_EXPR_ERROR(MSG_REFERENCE_MEMBER_NEEDS,(long)NAME_TEXT_COPY(EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_MEMBER_NAME)),0L,node);
-        if((EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) && (TAG_W(TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+        if((EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) && (TAG_W(CLASS_BODY(TYPE_W(type,TYPE_TARGET)),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
             return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,CLASS_NAME_OF_TYPE(TYPE_W(type,TYPE_TARGET)),0L,node);
         if(IS_LVALUE(right) && !(TYPE_B(TYPE_W(type,TYPE_TARGET),TYPE_ATTRS)&TYPEF_CONST))
             REPORT_DIAGNOSTIC_AT(MSG_TEMPORARY_USED,(long)(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL ? SYMBOL_NAME_TEXT(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT)) : (char far *)STR_REFERENCE),
@@ -421,7 +421,7 @@ unsigned int far pascal ANALYZE_MEMBER_SELECT(register unsigned int node,unsigne
             FREE_EXPR_TREE(node);
             return result;
         }
-        if(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY)!=TYPE_W(ltype,TYPE_TAG_BODY)) {
+        if(CLASS_BODY(MEMBER_W(member,MEMB_CLASS))!=CLASS_BODY(ltype)) {
             left=CONVERT_DERIVED_TO_BASE(MAKE_ADDRESS_OF(left),ltype,qualifier,MEMBER_W(member,MEMB_CLASS),0,0);
             EXPR_W(node,EXPR_LEFT)=MAKE_DEREFERENCE(left);
         }
@@ -642,8 +642,8 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
     size=TYPE_SIZE(type);
     if(global) symbol=NEW_OPERATOR_SYMBOL;
     if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT) return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,FORMAT_TYPE(type),0L,node);
-        special=(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+        if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT) return REPORT_EXPR_ERROR(MSG_CANNOT_CREATE_VARIABLE,FORMAT_TYPE(type),0L,node);
+        special=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
         if(!global) {
             unsigned int member;
             member=FIND_MEMBER_REPORT(OPERATOR_NEW_NAME,type);

@@ -94,7 +94,7 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
                 /* Falls into SC_EXTERN on purpose. */
             case SC_GLOBAL:
-                if (TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
+                if (TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_C_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
                     STRING_COPY(TOKEN_TEXT_BUFFER,(char far *)MK_FP(STRING_POOL_SEG,DATA_GROUP_NAME));
                     STRING_APPEND(TOKEN_TEXT_BUFFER,(char near *)(STR_COLON_2));
                 }
@@ -163,7 +163,7 @@ int far pascal C_PARSE_ASM_MEMBER(void)
         }
         type=PARSE_TYPE_NAME_PAREN();
         if(!type) return 0;
-        if(TYPE_B(type,TYPE_KIND)!=TK_STRUCT && TYPE_B(type,TYPE_KIND)!=TK_UNION) {
+        if(TYPE_B(type,TYPE_C_KIND)!=TK_STRUCT && TYPE_B(type,TYPE_C_KIND)!=TK_UNION) {
             REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
             type=0;
         }

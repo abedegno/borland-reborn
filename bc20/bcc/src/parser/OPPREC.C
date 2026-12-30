@@ -551,7 +551,11 @@ static unsigned int near pascal PARSE_LITERAL(void)
 
 struct DeclAttributes { signed char convention,distance,flags; };
 extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
+#ifdef TC101    /* 1.01: one set of attributes */
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *);
+#else
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
+#endif
 
 /* PARSE_TYPE_NAME: parses a type name (specifiers and an abstract declarator, as in a
    cast or sizeof) and returns the type. Storage classes, friend and virtual are not

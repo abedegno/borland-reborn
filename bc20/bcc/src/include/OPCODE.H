@@ -7,6 +7,17 @@
    functions take. They index OPCODE_DESCRIPTOR_TABLE and CODE_OP_INFO_TABLE, which are the
    same 19-byte entries 3 bytes apart. The size of the operands is the end of the name: _B
    byte, _W word, _D dword, _FLT float, _DBL double, _LDBL long double. */
+#ifdef TC101
+#define OPN(n)            ((n)-1)       /* 1.01 has one op less in front of these */
+#define OP_INFO_SIZE      20            /* an entry of the tables; word aligned */
+#define OP_INFO_FLAGS     4             /* where its flags are */
+#define OP_INFO(n)        ((n)+1)       /* byte n of an entry in 2.0, behind the flags' place */
+#else
+#define OPN(n)            (n)
+#define OP_INFO_SIZE      19
+#define OP_INFO_FLAGS     3
+#define OP_INFO(n)        (n)
+#endif
 #define OP_NOP            0x00
 #define OP_LINE           0x01  /* a source line begins here */
 #define OP_SELECT         0x02  /* the value of one arm of a ?: */
@@ -122,101 +133,101 @@
 #define OP_INT            0x72
 #define OP_PUSHF          0x73
 #define OP_POPF           0x74
-#define OP_CALL_NEAR_PTR  0x75  /* CALL through a near pointer */
-#define OP_CALL_FAR_PTR   0x76  /* CALL through a far pointer */
-#define OP_CALL_NEAR      0x77
-#define OP_CALL_FAR       0x78
-#define OP_DW             0x79  /* a word in the code, of __emit__ */
-#define OP_DB             0x7A  /* a byte in the code */
-#define OP_DW_SEGMENT     0x7B  /* the segment of a symbol as a word in the code */
-#define OP_DW_OFFSET      0x7C  /* the offset of a symbol as a word in the code */
-#define OP_LEAVE          0x7E
-#define OP_POP            0x7F
-#define OP_CMP_B          0x80
-#define OP_CMP_W          0x81
-#define OP_FCOMP_FLT      0x82
-#define OP_FCOMP_DBL      0x83
-#define OP_FCOMP_LDBL     0x84
-#define OP_TEST_B         0x85
-#define OP_TEST_W         0x86
-#define OP_FTST_FLT       0x87
-#define OP_FTST_DBL       0x88
-#define OP_FTST_LDBL      0x89
-#define OP_FLDZ           0x8A
-#define OP_FLD1           0x8B
-#define OP_FLD_ST         0x8C  /* FLD ST(n) */
-#define OP_FFREE          0x8D
-#define OP_FDECSTP        0x8E
-#define OP_FSTSW          0x8F
-#define OP_FPOP           0x90  /* FSTP ST(0): drops the top value */
-#define OP_FXCH           0x91
-#define OP_ENTER          0x92
-#define OP_PUSH_B         0x93
-#define OP_PUSH_W         0x94
-#define OP_LEA            0x95
-#define OP_LES            0x96
-#define OP_COPY_B         0x97  /* a copy of the left operand in a register of its own */
-#define OP_COPY_W         0x98
-#define OP_COPY_W_SAME    0x99  /* the same; it may stay in the register of the operand */
-#define OP_XCHG           0x9A
-#define OP_MOV_B          0x9B  /* MOV left,right */
-#define OP_MOV_W          0x9C
-#define OP_MOV_D          0x9D
-#define OP_MOV_FLT        0x9E
-#define OP_MOV_DBL        0x9F
-#define OP_MOV_LDBL       0xA0
-#define OP_RETF           0xA1
-#define OP_RET            0xA2
-#define OP_IRET           0xA3
-#define OP_DW_ADDRESS     0xA4  /* a near address in the code */
-#define OP_DD_ADDRESS     0xA5  /* a far address in the code */
-#define OP_CLI            0xA6
-#define OP_STI            0xA7
-#define OP_LAHF           0xA8
-#define OP_SAHF           0xA9
-#define OP_ZERO_EXTEND    0xAA  /* a byte made a word with a high byte of 0 */
-#define OP_CBW            0xAB
-#define OP_CWD            0xAC
-#define OP_DROP_ARGS      0xAD  /* takes n bytes off the stack after a call */
-#define OP_ARGS_DROPPED   0xAE  /* the called function took n bytes off the stack */
-#define OP_SWITCH_JUMP    0xAF  /* JMP CS:[BX+n] */
-#define OP_SWITCH_TABLE   0xB0  /* MOV BX,offset of a switch table */
-#define OP_STACK_SLOT     0xB2  /* a value on the stack */
-#define OP_FPU_TOP        0xB3  /* the value that a call left on the 8087 stack */
-#define OP_TO_FPU_TOP     0xB4  /* a value that a helper wants on the 8087 stack */
-#define OP_TO_AX_DX       0xB5  /* left in AX, right in DX; and so on */
-#define OP_TO_BX_CX       0xB6
-#define OP_TO_AX          0xB7
-#define OP_TO_DX          0xB8
-#define OP_TO_CX          0xB9
-#define OP_TO_AL          0xBA
-#define OP_TO_DL          0xBB
-#define OP_TO_BL          0xBC
-#define OP_TO_CL          0xBD
-#define OP_TO_BX_ES       0xBE
-#define OP_TO_SI_ES       0xBF
-#define OP_TO_DI_ES       0xC0
-#define OP_TO_DI          0xC1
-#define OP_FROM_AX        0xC2  /* the value that is in AX now; and so on */
-#define OP_FROM_DX        0xC3
-#define OP_FROM_CX        0xC4
-#define OP_FROM_BX        0xC5
-#define OP_FROM_DI        0xC6
-#define OP_FROM_ES        0xC7
-#define OP_REP            0xC8
-#define OP_REPZ           0xC9
-#define OP_REPNZ          0xCA
-#define OP_SCASB          0xCB
-#define OP_MOVSB          0xCC
-#define OP_MOVSW          0xCD
-#define OP_CMPSB          0xCE
-#define OP_STOSB          0xCF
-#define OP_STOSW          0xD0
-#define OP_STD            0xD1
-#define OP_CLD            0xD2
-#define OP_ROL_W          0xD3
-#define OP_ROR_W          0xD4
-#define OP_FABS           0xD5
+#define OP_CALL_NEAR_PTR  OPN(0x75)  /* CALL through a near pointer */
+#define OP_CALL_FAR_PTR   OPN(0x76)  /* CALL through a far pointer */
+#define OP_CALL_NEAR      OPN(0x77)
+#define OP_CALL_FAR       OPN(0x78)
+#define OP_DW             OPN(0x79)  /* a word in the code, of __emit__ */
+#define OP_DB             OPN(0x7A)  /* a byte in the code */
+#define OP_DW_SEGMENT     OPN(0x7B)  /* the segment of a symbol as a word in the code */
+#define OP_DW_OFFSET      OPN(0x7C)  /* the offset of a symbol as a word in the code */
+#define OP_LEAVE          OPN(0x7E)
+#define OP_POP            OPN(0x7F)
+#define OP_CMP_B          OPN(0x80)
+#define OP_CMP_W          OPN(0x81)
+#define OP_FCOMP_FLT      OPN(0x82)
+#define OP_FCOMP_DBL      OPN(0x83)
+#define OP_FCOMP_LDBL     OPN(0x84)
+#define OP_TEST_B         OPN(0x85)
+#define OP_TEST_W         OPN(0x86)
+#define OP_FTST_FLT       OPN(0x87)
+#define OP_FTST_DBL       OPN(0x88)
+#define OP_FTST_LDBL      OPN(0x89)
+#define OP_FLDZ           OPN(0x8A)
+#define OP_FLD1           OPN(0x8B)
+#define OP_FLD_ST         OPN(0x8C)  /* FLD ST(n) */
+#define OP_FFREE          OPN(0x8D)
+#define OP_FDECSTP        OPN(0x8E)
+#define OP_FSTSW          OPN(0x8F)
+#define OP_FPOP           OPN(0x90)  /* FSTP ST(0): drops the top value */
+#define OP_FXCH           OPN(0x91)
+#define OP_ENTER          OPN(0x92)
+#define OP_PUSH_B         OPN(0x93)
+#define OP_PUSH_W         OPN(0x94)
+#define OP_LEA            OPN(0x95)
+#define OP_LES            OPN(0x96)
+#define OP_COPY_B         OPN(0x97)  /* a copy of the left operand in a register of its own */
+#define OP_COPY_W         OPN(0x98)
+#define OP_COPY_W_SAME    OPN(0x99)  /* the same; it may stay in the register of the operand */
+#define OP_XCHG           OPN(0x9A)
+#define OP_MOV_B          OPN(0x9B)  /* MOV left,right */
+#define OP_MOV_W          OPN(0x9C)
+#define OP_MOV_D          OPN(0x9D)
+#define OP_MOV_FLT        OPN(0x9E)
+#define OP_MOV_DBL        OPN(0x9F)
+#define OP_MOV_LDBL       OPN(0xA0)
+#define OP_RETF           OPN(0xA1)
+#define OP_RET            OPN(0xA2)
+#define OP_IRET           OPN(0xA3)
+#define OP_DW_ADDRESS     OPN(0xA4)  /* a near address in the code */
+#define OP_DD_ADDRESS     OPN(0xA5)  /* a far address in the code */
+#define OP_CLI            OPN(0xA6)
+#define OP_STI            OPN(0xA7)
+#define OP_LAHF           OPN(0xA8)
+#define OP_SAHF           OPN(0xA9)
+#define OP_ZERO_EXTEND    OPN(0xAA)  /* a byte made a word with a high byte of 0 */
+#define OP_CBW            OPN(0xAB)
+#define OP_CWD            OPN(0xAC)
+#define OP_DROP_ARGS      OPN(0xAD)  /* takes n bytes off the stack after a call */
+#define OP_ARGS_DROPPED   OPN(0xAE)  /* the called function took n bytes off the stack */
+#define OP_SWITCH_JUMP    OPN(0xAF)  /* JMP CS:[BX+n] */
+#define OP_SWITCH_TABLE   OPN(0xB0)  /* MOV BX,offset of a switch table */
+#define OP_STACK_SLOT     OPN(0xB2)  /* a value on the stack */
+#define OP_FPU_TOP        OPN(0xB3)  /* the value that a call left on the 8087 stack */
+#define OP_TO_FPU_TOP     OPN(0xB4)  /* a value that a helper wants on the 8087 stack */
+#define OP_TO_AX_DX       OPN(0xB5)  /* left in AX, right in DX; and so on */
+#define OP_TO_BX_CX       OPN(0xB6)
+#define OP_TO_AX          OPN(0xB7)
+#define OP_TO_DX          OPN(0xB8)
+#define OP_TO_CX          OPN(0xB9)
+#define OP_TO_AL          OPN(0xBA)
+#define OP_TO_DL          OPN(0xBB)
+#define OP_TO_BL          OPN(0xBC)
+#define OP_TO_CL          OPN(0xBD)
+#define OP_TO_BX_ES       OPN(0xBE)
+#define OP_TO_SI_ES       OPN(0xBF)
+#define OP_TO_DI_ES       OPN(0xC0)
+#define OP_TO_DI          OPN(0xC1)
+#define OP_FROM_AX        OPN(0xC2)  /* the value that is in AX now; and so on */
+#define OP_FROM_DX        OPN(0xC3)
+#define OP_FROM_CX        OPN(0xC4)
+#define OP_FROM_BX        OPN(0xC5)
+#define OP_FROM_DI        OPN(0xC6)
+#define OP_FROM_ES        OPN(0xC7)
+#define OP_REP            OPN(0xC8)
+#define OP_REPZ           OPN(0xC9)
+#define OP_REPNZ          OPN(0xCA)
+#define OP_SCASB          OPN(0xCB)
+#define OP_MOVSB          OPN(0xCC)
+#define OP_MOVSW          OPN(0xCD)
+#define OP_CMPSB          OPN(0xCE)
+#define OP_STOSB          OPN(0xCF)
+#define OP_STOSW          OPN(0xD0)
+#define OP_STD            OPN(0xD1)
+#define OP_CLD            OPN(0xD2)
+#define OP_ROL_W          OPN(0xD3)
+#define OP_ROR_W          OPN(0xD4)
+#define OP_FABS           OPN(0xD5)
 /* the op for operands of a size (OPS_): of a family of integer ops from its byte op, of FLD */
 #define OP_OF_SIZE(byte_op,size) ((size)+((byte_op)-1))
 #define OP_FLD_OF_SIZE(size)     ((size)+(OP_FLD_FLT-4))

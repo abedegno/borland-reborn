@@ -317,8 +317,8 @@ static void near pascal COLLECT_VIRTUALS(unsigned int type,int far *count)
 {
     unsigned int slot;
     unsigned int symbol;
-    register unsigned int member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);
-    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+    register unsigned int member=LW(CLASS_BODY(type),TAG_MEMBERS);
+    for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
                 if(SW(symbol,SYM_VIRTUAL_INDEX)>0 && !(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)) {
@@ -340,10 +340,10 @@ static void near pascal COLLECT_INHERITED_VIRTUALS(register unsigned int type,in
 {
     register unsigned int base;
     *count=-1;
-    if(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0) {
+    if(LW(CLASS_BODY(type),TAG_VTABLE_SIZE)>0) {
         while(type) {
             COLLECT_VIRTUALS(type,count);
-            base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
+            base=LW(CLASS_BODY(type),TAG_BASES);
             type=0;
             while(base) {
                 if(PB(base,BASE_USED))
@@ -399,7 +399,7 @@ static unsigned int near pascal VBASE_PATH_OFFSET(register unsigned int path,
     register unsigned int type)
 {
     while(path) {
-        if(TW(PW(path,BASE_TYPE),TYPE_TAG_BODY)==TW(type,TYPE_TAG_BODY))
+        if(CLASS_BODY(PW(path,BASE_TYPE))==CLASS_BODY(type))
             return PW(path,BASE_OFFSET);
         path=PW(path,BASE_NEXT);
     }
@@ -424,10 +424,10 @@ static void near pascal OVERRIDE_ALONG_PATHS(unsigned int type,unsigned int offs
     CW(path,4)=type;
     if(parent)
         CW(parent,2)=path;
-    base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
+    base=LW(CLASS_BODY(type),TAG_BASES);
     while(base) {
         displacement=PB(base,BASE_VIRTUAL) ? VBASE_PATH_OFFSET(bases,PW(base,BASE_TYPE)) : PW(base,BASE_OFFSET)+offset;
-        if(TW(PW(base,BASE_TYPE),TYPE_TAG_BODY)==TW(target,TYPE_TAG_BODY))
+        if(CLASS_BODY(PW(base,BASE_TYPE))==CLASS_BODY(target))
             APPLY_OVERRIDERS(path,displacement,count);
         else
             OVERRIDE_ALONG_PATHS(PW(base,BASE_TYPE),displacement,target,bases,path,count);
@@ -459,7 +459,7 @@ static void near pascal EMIT_BASE_VTABLES(unsigned int type,unsigned int root,
         EMIT_VTABLE_SLOTS(count,&emitted);
         *size+=emitted;
     }
-    base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
+    base=LW(CLASS_BODY(type),TAG_BASES);
     if(base) {
         path=POOL_ALLOC_REUSE(&BASE_PATH_POOL_SEG,8);
         CW(path,0)=parent;
@@ -511,7 +511,7 @@ static unsigned int near pascal THUNK_SEGMENT(register unsigned int type,
         return CODE_SEGMENT_ID;
     if(special)
         segment|=0x8000;
-    name=MANGLE_SYMBOL_NAME(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL));
+    name=MANGLE_SYMBOL_NAME(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL));
     name=STRING_APPEND(name,special?STR_VSF:STR_VSN);
     return DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX++ +0x4000,segment,2,
         BCC_INTERN_STRING(name));
@@ -582,32 +582,32 @@ static void far pascal EMIT_DDVT_HEADER(register unsigned int type,
     unsigned int displacement;
     register unsigned int member;
     result_type=MW(BCC_MEMBER_LOOKUP(type),MEMB_TYPE);
-    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+    for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
                 if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
                     EMIT_CONST_INIT_VALUE(BUILD_SYMBOL_EXPR(symbol));
         }
     }
-    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+    for(member=LW(CLASS_BODY(type),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
         if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
                 if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)SW(symbol,SYM_VIRTUAL_INDEX)));
         }
     }
-    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT)));
+    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)LW(CLASS_BODY(type),TAG_DDVT_COUNT)));
     *size+=(unsigned int)TYPE_SIZE(SHORT_TYPE)+(unsigned int)TYPE_SIZE(result_type)+
         ((unsigned int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(unsigned int)TYPE_SIZE(SHORT_TYPE))*
-        LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT);
-    type=LW(TW(type,TYPE_TAG_BODY),TAG_BASES)==0?0:PW(LW(TW(type,TYPE_TAG_BODY),TAG_BASES),BASE_TYPE);
-    if(!type || !(LW(TW(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS))
+        LW(CLASS_BODY(type),TAG_DDVT_COUNT);
+    type=LW(CLASS_BODY(type),TAG_BASES)==0?0:PW(LW(CLASS_BODY(type),TAG_BASES),BASE_TYPE);
+    if(!type || !(LW(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS))
         EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(result_type,0L));
     else {
         displacement=(unsigned int)TYPE_SIZE(SHORT_TYPE)+(unsigned int)TYPE_SIZE(result_type)+
             ((unsigned int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(unsigned int)TYPE_SIZE(SHORT_TYPE))*
-            LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT);
-        expression=MAKE_BINARY_NODE(TOK_PLUS,BUILD_SYMBOL_EXPR(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)),
+            LW(CLASS_BODY(type),TAG_DDVT_COUNT);
+        expression=MAKE_BINARY_NODE(TOK_PLUS,BUILD_SYMBOL_EXPR(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL)),
             MAKE_INT_CONSTANT(INT_TYPE,(long)displacement));
         expression=MAKE_CAST_NODE(result_type,expression);
         EMIT_CONST_INIT_VALUE(SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0));
@@ -626,7 +626,7 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     unsigned int prepared;
     unsigned int label;
     register unsigned int symbol;
-    symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
+    symbol=LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL);
     VTABLE_SLOT_POOL.free_list=0;
     VTABLE_SLOT_POOL.used=0;
     THUNK_POOL.free_list=0;
@@ -642,10 +642,10 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
             SET_PREPARED_FLAGS(prepared,PREPF_AT_NAME);
         }
     } else if(SB(symbol,SYM_FLAGS)&SFLAG_FAR)
-        SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)),CODE_SEGMENT_ID);
-    saved=SELECT_SYMBOL_STREAM(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL));
+        SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL)),CODE_SEGMENT_ID);
+    saved=SELECT_SYMBOL_STREAM(LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL));
     *size=0;
-    if(LW(TW(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
+    if(LW(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
         EMIT_DDVT_HEADER(type,size);
     EMIT_BASE_VTABLES(type,type,0,0,0,0,size);
     EMIT_VIRTUAL_BASE_VTABLES(type,size);
@@ -665,7 +665,7 @@ static void near pascal EMIT_USED_VTABLES(void)
     register unsigned int node;
     for(node=VTABLE_CLASS_LIST;node;node=DW(node,CONS_NEXT)) {
         type=SW(DW(node,CONS_VALUE),SYM_TYPE);
-        symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
+        symbol=LW(CLASS_BODY(type),TAG_VTABLE_SYMBOL);
         if((SB(symbol,SYM_FLAGS)&SFLAG_USED) || VTABLES_PUBLIC) {
             if(!((unsigned int)SB(symbol,SYM_FLAGS)&SFLAG_INITIALIZED)) {
                 SB(symbol,SYM_FLAGS)|=SFLAG_INITIALIZED;

@@ -51,9 +51,11 @@ retry:
         _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
         goto retry;
     }
+#ifndef TC101   /* 1.01 does not give the item back */
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     HEAP_FREE_ITEM(item);
+#endif
 failed:
 #ifdef IDE
     asm mov ax,DGROUP;      /* the order of the relocations in BC.EXE shows the asm form */

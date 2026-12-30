@@ -259,13 +259,16 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
     } else
         type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_SIZE[kind]);
     RTL_MEMSET(MK_FP(TYPE_POOL,type),0,TYPE_RECORD_SIZE[kind]);
+#ifndef TC101
     TYPE_W(type,TYPE_KIND)=kind;
+#endif
     return type;
 }
 
 
 /* ALLOC_ENUM_LINK / ALLOC_STRUCT_LINK: a zeroed tag body: C++ classes have a longer one
    (bases, vtable data, class flags). */
+#ifndef TC101      /* 1.01: a type has no tag body */
 static unsigned int near pascal ALLOC_ENUM_LINK(void)
 {
     unsigned int link;
@@ -288,6 +291,7 @@ static unsigned int near pascal ALLOC_STRUCT_LINK(void)
     RTL_MEMSET(MK_FP(TAG_BODY_POOL_SEG,link),0,size);
     return link;
 }
+#endif
 
 
 /* CREATE_TYPE: a new type record of kind; enum, struct and union types get a new tag
@@ -298,10 +302,12 @@ unsigned int far pascal CREATE_TYPE(unsigned int kind)
 
     type=ALLOC_TYPE_RECORD(kind);
     TYPE_W(type,TYPE_KIND)=kind;
+#ifndef TC101
     if (kind==0x15)
-        TYPE_W(type,TYPE_TAG_BODY)=ALLOC_ENUM_LINK();
+        CLASS_BODY(type)=ALLOC_ENUM_LINK();
     else if (kind==0x13 || kind==0x14)
-        TYPE_W(type,TYPE_TAG_BODY)=ALLOC_STRUCT_LINK();
+        CLASS_BODY(type)=ALLOC_STRUCT_LINK();
+#endif
     return type;
 }
 
@@ -552,7 +558,7 @@ unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
     slot=((name^type)+((name^type)>>4))&0x1f;
     if (MEMBER_CACHE_NAMES[slot]==name && MEMBER_CACHE_TYPES[slot]==type)
         return MEMBER_CACHE_MEMBERS[slot];
-    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
     MEMBER_W(0,MEMB_NAME)=name;
     while (MEMBER_W(member,MEMB_NAME)!=name)
         member=MEMBER_W(member,MEMB_NEXT);
@@ -639,8 +645,8 @@ unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
     if (member && !(MEMBER_B(member,MEMB_FLAGS)&MEMBF_HIDDEN))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
     member=ALLOC_MEMBER_RECORD(kind);
-    MEMBER_W(member,MEMB_NEXT)=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
-    TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS)=member;
+    MEMBER_W(member,MEMB_NEXT)=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS);
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS)=member;
     MEMBER_W(member,MEMB_NAME)=name;
     CACHE_MEMBER_LOOKUP(name,STRUCT_BODY_TYPE,member);
     MEMBER_B(member,MEMB_FLAGS)=(MEMBER_B(member,MEMB_FLAGS)&0xFC)|((unsigned char)kind&3);

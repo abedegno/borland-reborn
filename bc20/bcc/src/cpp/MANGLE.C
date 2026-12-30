@@ -107,7 +107,7 @@ static void near pascal MANGLE_CLASS_PREFIX(register unsigned int owner,
     if(owner) {
         MANGLE_NAME_OF(owner,out);
         MANGLE_CHAR('@',out);
-        if(OPTION_FLAG || (TAG_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
+        if(OPTION_FLAG || (TAG_W(CLASS_BODY(SYM_W(owner,SYM_TYPE)),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
             MANGLE_CHAR('0',out);
     }
 }
@@ -137,7 +137,7 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         MANGLE_CHAR('w',out);
     switch(TYPE_W(type,TYPE_KIND)) {
     case TK_ENUM:
-        MANGLE_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        MANGLE_COUNTED_NAME(TAG_W(CLASS_BODY(type),TAG_SYMBOL),out);
         return;
     case TK_NEAR_PTR:
         MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)?'r':'p',out);
@@ -161,7 +161,7 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         return;
     case TK_STRUCT:
     case TK_UNION:
-        MANGLE_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        MANGLE_COUNTED_NAME(TAG_W(CLASS_BODY(type),TAG_SYMBOL),out);
         return;
     case TK_FUNCTION:
         MANGLE_CHAR('q',out);
@@ -485,7 +485,7 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
     register unsigned int owner;
 
     owner=(SYM_B(symbol,SYM_FLAGS)&SFLAG_MEMBER)?SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE):0;
-    owner_symbol=owner==0?0:TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_SYMBOL);
+    owner_symbol=owner==0?0:TAG_W(CLASS_BODY(owner),TAG_SYMBOL);
     if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
         skip_this=owner && !(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER);
         skip_hidden=0;
@@ -494,7 +494,7 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
             if(SYM_W(symbol,SYM_FUNC_KIND)==FK_DESTRUCTOR)
                 skip_hidden=1;
             else if(SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR)
-                skip_hidden=(TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+                skip_hidden=(TAG_W(CLASS_BODY(owner),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
         }
         MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),skip_this,skip_hidden,out);
     } else
@@ -539,7 +539,7 @@ char far * far pascal MANGLE_MEMBER_NAME(register unsigned int member)
     char far *text;
 
     MANGLED_NAME_BUFFER.length=0;
-    MANGLE_CLASS_PREFIX(TAG_W(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY),TAG_SYMBOL),&MANGLED_NAME_BUFFER);
+    MANGLE_CLASS_PREFIX(TAG_W(CLASS_BODY(MEMBER_W(member,MEMB_CLASS)),TAG_SYMBOL),&MANGLED_NAME_BUFFER);
     reference.raw=NAME_REF(MEMBER_W(member,MEMB_NAME));
     text=MK_FP(*reference.parts.segment,reference.parts.offset);
     MANGLE_STRING(text,&MANGLED_NAME_BUFFER);

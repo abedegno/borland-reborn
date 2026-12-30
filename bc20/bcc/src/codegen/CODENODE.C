@@ -43,13 +43,13 @@ unsigned int far pascal NEW_CODE_NODE(unsigned int opcode, unsigned char flags,
     POOL_ALLOC((char far *)MK_FP(_DS, (unsigned)&CODE_OPERAND_POOL_SEG), 4);
     *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op)) = opcode;
     *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op + COP_FLAGS)) = flags;
-    description = CODE_OP_INFO_TABLE - 3 + opcode * 19;
-    if (*((unsigned long near *)(description + 3)) & OPF_STORES_LEFT)
+    description = CODE_OP_INFO_TABLE - OP_INFO_FLAGS + opcode * OP_INFO_SIZE;
+    if (*((unsigned long near *)(description + OP_INFO_FLAGS)) & OPF_STORES_LEFT)
         *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, left * 4 + COP_FLAGS)) |= COPF_WRITTEN;
     if (flags & COPF_ASSIGN) {
         *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, left * 4 + COP_FLAGS)) |= COPF_FOLDED;
     }
-    if ((*((unsigned long near *)(description + 3)) & OPF_NO_USE) == 0) {
+    if ((*((unsigned long near *)(description + OP_INFO_FLAGS)) & OPF_NO_USE) == 0) {
         if (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op)) != OP_LINE) {
             if (left)
                 *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, left * 4 + COP_FLAGS)) |= COPF_USED;
@@ -160,7 +160,7 @@ void far pascal MARK_VARIABLE_ACCESS(register unsigned int list)
             cursor = CNODE_W(list, CNODE_FIRST_OP) * 4;
             for (count = CNODE_W(list, CNODE_OP_COUNT); count; count--, cursor += 4) {
                 attributes = *((unsigned long near *)(CODE_OP_INFO_TABLE +
-                    COP_B(cursor, COP_OPCODE) * 19));
+                    COP_B(cursor, COP_OPCODE) * OP_INFO_SIZE));
                 if ((attributes & OPF_VARIABLE) == 0) continue;
                 if (attributes & OPF_NO_OPERANDS)
                     VAR_B(OPND_W(cursor, OPND_LEFT), VAR_FLAGS) |= 0x30|VARF_IN_MEMORY;

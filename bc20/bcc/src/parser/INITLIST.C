@@ -288,7 +288,7 @@ static void far pascal INIT_STRUCT_MEMBERS(unsigned int symbol,unsigned int type
         if(CURRENT_TOKEN==TOK_RBRACE) REPORT_CURRENT_TOKEN(MSG_EXPRESSION_EXPECTED);
     } else REPORT_CURRENT_TOKEN(MSG_INITIALIZATION_ONLY);
     active=0;base=*position;packed=0;
-    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
     while(member && (CURRENT_TOKEN==TOK_LBRACE || (TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK))) {
         MEMBER_B(0,MEMB_FLAGS)=0;
         while((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND) || ((MEMBER_B(member,MEMB_FLAGS)&MEMBF_OF_ANONYMOUS_UNION) && !(MEMBER_B(member,MEMB_FLAGS)&MEMBF_HIDDEN)))
@@ -353,7 +353,7 @@ void far pascal INIT_OBJECT(register unsigned int symbol,register unsigned int t
     } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
         if(TYPE_SIZE(type)==0) {IN_ERROR_RECOVERY=1;END_BRACE_INIT();return;}
         if(TYPE_W(type,TYPE_KIND)==TK_UNION) {
-            member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+            member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
             MEMBER_B(0,MEMB_FLAGS)=0;
             while((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)!=MEMBER_IS_FIELD) member=MEMBER_W(member,MEMB_NEXT);
             type=MEMBER_W(member,MEMB_TYPE);
@@ -375,7 +375,7 @@ void far pascal INIT_DECLARATOR(register unsigned int symbol,register unsigned i
     unsigned int saved;
     unsigned char advance,empty;
     if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) && CURRENT_TOKEN==TOK_LBRACE &&
-       (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x40)) {
+       (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&0x40)) {
         REPORT_CURRENT_TOKEN(MSG_CLASSES_CANNOT);IN_ERROR_RECOVERY=1;
     } else if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) ||
               (TYPE_W(type,TYPE_KIND)==TK_ARRAY && CURRENT_TOKEN!=TOK_STRING && !(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR))) &&

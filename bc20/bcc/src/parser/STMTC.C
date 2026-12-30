@@ -585,19 +585,19 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *reachable)
             if(NEXT()!=TOK_SEMICOLON) {
                 node=PARSE_EXPRESSION(0,0);
                 if(!node) return;
-                if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_VOID) REPORT_WARNING(MSG_VOID_FUNCTIONS_MAY_NOT);
+                if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_C_KIND)==TK_VOID) REPORT_WARNING(MSG_VOID_FUNCTIONS_MAY_NOT);
                 else node=STASSIGN(node,CURRENT_FUNCTION_TYPE);
                 if(RETURN_FORM_SEEN==1) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
                 RETURN_FORM_SEEN=2;
                 if(TOKEN_TYPE!=TOK_SEMICOLON) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_RETURN);
             } else {
-                if(CURRENT_FUNCTION_TYPE!=PLAIN_INT_TYPE && TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)!=TK_VOID) REPORT_WARNING(MSG_FUNCTION_SHOULD_RETURN_367); else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
+                if(CURRENT_FUNCTION_TYPE!=PLAIN_INT_TYPE && TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_C_KIND)!=TK_VOID) REPORT_WARNING(MSG_FUNCTION_SHOULD_RETURN_367); else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
                 RETURN_FORM_SEEN=1;
                 node=0;
             }
             MARK_SYMBOLS_REFERENCED(node);
             node=FOLD_EXPRESSION(node);
-            if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_STRUCT) node=COPY_STRUCT_RETURN(node);
+            if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_C_KIND)==TK_STRUCT) node=COPY_STRUCT_RETURN(node);
             label=NEW_RETURN_JUMP_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
             return;
@@ -798,7 +798,7 @@ void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
             if(EXPR_I(child,EXPR_OP)==EOP_SYMBOL || EXPR_I(child,EXPR_OP)==6 || EXPR_I(child,EXPR_OP)==EOP_LOCAL) CSYM_W(EXPR_I(child,EXPR_LEFT),CSYM_FLAGS)|=0x1C0;
             if(EXPR_I(child,EXPR_KIND)==TK_ARRAY) {
                 EXPR_I(child,EXPR_TYPE)=TYPE_W(EXPR_I(child,EXPR_TYPE),TYPE_TARGET);
-                EXPR_I(child,EXPR_KIND)=TYPE_B(EXPR_I(child,EXPR_TYPE),TYPE_KIND);
+                EXPR_I(child,EXPR_KIND)=TYPE_B(EXPR_I(child,EXPR_TYPE),TYPE_C_KIND);
             }
         default:
             if(EXPR_I(node,EXPR_LEFT)) MARK_SYMBOLS_REFERENCED(EXPR_I(node,EXPR_LEFT));

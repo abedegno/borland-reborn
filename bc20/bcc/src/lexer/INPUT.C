@@ -633,7 +633,9 @@ void far pascal SEEK_ECHO_FILE(unsigned int line,unsigned int source,long positi
         }
     } else {
         INPUT_ACTIVE=0;
+#ifndef TC101
         return;
+#endif
     }
     INPUT_FILE_POS=RTL_LSEEK(INPUT_ACTIVE,0L,1);
     RTL_LSEEK(INPUT_ACTIVE,position,0);

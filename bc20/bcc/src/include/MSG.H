@@ -4,6 +4,30 @@
    pass as literals are named. */
 #ifndef MSG_H
 #define MSG_H
+#ifdef TC101
+#include "MSG101.H"
+#endif
+/* only in 2.0 */
+#define MSG_COMPILER_TABLE_LIMIT 9          /* Compiler table limit exceeded */
+#define MSG_STACK_OVERFLOW 302              /* Stack overflow */
+#define MSG_MEMORY_REFERENCE 303            /* Memory reference expected */
+#define MSG_CANNOT_ADD_SUBTRACT 304         /* Cannot add or subtract relocatable symbols */
+#define MSG_INVALID_REGISTER 305            /* Invalid register combination (e.g. [BP+BX]) */
+#define MSG_INVALID_COMBINATION 306         /* Invalid combination of opcode and operands */
+#define MSG_286_287_INSTRUCTIONS 307        /* 286/287 instructions not enabled */
+#define MSG_DERIVE_HUGE_FROM_FAR 308        /* Trying to derive a huge class from the far base '%s' */
+#define MSG_DERIVE_FAR_FROM_HUGE 309        /* Trying to derive a far class from the huge base '%s' */
+#define MSG_DERIVE_HUGE_FROM_NEAR 310       /* Trying to derive a huge class from the near base '%s' */
+#define MSG_DERIVE_NEAR_FROM_HUGE 311       /* Trying to derive a near class from the huge base '%s' */
+#define MSG_CANNOT_HAVE_NEAR_312 312        /* Cannot have a near member in a huge class */
+#define MSG_CANNOT_USE_TINY_HUGE 313        /* Cannot use tiny or huge memory model with Windows */
+#define MSG_CANNOT_HAVE_LOCAL 314           /* Cannot have a %s in a local class */
+#define MSG_REFERENCE_MEMBER 315            /* Reference member '%s' initialized with a non-reference parameter */
+#define MSG_CANNOT_CALL 316                 /* Cannot call dynamically dispatched function '%s' */
+#define MSG_CANNOT_USE_MULTIPLE 317         /* Cannot use multiple inheritance with DDVT's. */
+#define MSG_MATCHING_BASE_CLASS 318         /* Matching base class function for '%s' has different dispatch number. */
+#define MSG_MATCHING_BASE_CLASS_319 319     /* Matching base class function for '%s' is not dynamic. */
+#ifndef TC101
 #define MSG_IRREDUCIBLE_EXPRESSION 1        /* Irreducible expression tree */
 #define MSG_REGISTER_ALLOCATION 2           /* Register allocation failure */
 #define MSG_BAD_CALL_INTRINSIC 3            /* Bad call of intrinsic function */
@@ -12,7 +36,6 @@
 #define MSG_OUT_MEMORY 6                    /* Out of memory */
 #define MSG_ERROR_WRITING_OUTPUT 7          /* Error writing output file */
 #define MSG_ERROR_DIRECTIVE 8               /* Error directive: %s */
-#define MSG_COMPILER_TABLE_LIMIT 9          /* Compiler table limit exceeded */
 #define MSG_DECLARATION_SYNTAX 10           /* Declaration syntax error */
 #define MSG_WRONG_NUMBER_ARGUMENTS 11       /* Wrong number of arguments in call of '%s' */
 #define MSG_ARRAY_SIZE_TOO_LARGE 12         /* Array size too large */
@@ -289,24 +312,6 @@
 #define MSG_CASE_CONSTANT_OUT 299           /* Case constant is out of range of the selector */
 #define MSG_FIELD_CANNOT_USED 300           /* Field %s cannot be used without an object */
 #define MSG_ATTEMPTING_RETURN_301 301       /* Attempting to return a reference to a temporary object */
-#define MSG_STACK_OVERFLOW 302              /* Stack overflow */
-#define MSG_MEMORY_REFERENCE 303            /* Memory reference expected */
-#define MSG_CANNOT_ADD_SUBTRACT 304         /* Cannot add or subtract relocatable symbols */
-#define MSG_INVALID_REGISTER 305            /* Invalid register combination (e.g. [BP+BX]) */
-#define MSG_INVALID_COMBINATION 306         /* Invalid combination of opcode and operands */
-#define MSG_286_287_INSTRUCTIONS 307        /* 286/287 instructions not enabled */
-#define MSG_DERIVE_HUGE_FROM_FAR 308        /* Trying to derive a huge class from the far base '%s' */
-#define MSG_DERIVE_FAR_FROM_HUGE 309        /* Trying to derive a far class from the huge base '%s' */
-#define MSG_DERIVE_HUGE_FROM_NEAR 310       /* Trying to derive a huge class from the near base '%s' */
-#define MSG_DERIVE_NEAR_FROM_HUGE 311       /* Trying to derive a near class from the huge base '%s' */
-#define MSG_CANNOT_HAVE_NEAR_312 312        /* Cannot have a near member in a huge class */
-#define MSG_CANNOT_USE_TINY_HUGE 313        /* Cannot use tiny or huge memory model with Windows */
-#define MSG_CANNOT_HAVE_LOCAL 314           /* Cannot have a %s in a local class */
-#define MSG_REFERENCE_MEMBER 315            /* Reference member '%s' initialized with a non-reference parameter */
-#define MSG_CANNOT_CALL 316                 /* Cannot call dynamically dispatched function '%s' */
-#define MSG_CANNOT_USE_MULTIPLE 317         /* Cannot use multiple inheritance with DDVT's. */
-#define MSG_MATCHING_BASE_CLASS 318         /* Matching base class function for '%s' has different dispatch number. */
-#define MSG_MATCHING_BASE_CLASS_319 319     /* Matching base class function for '%s' is not dynamic. */
 #define MSG_ASSIGNMENT_THIS 333             /* Assignment to 'this' is obsolete, use X::operator new instead */
 #define MSG_BIT_FIELDS_MUST_SIGNED_334 334  /* Bit fields must be signed or unsigned int */
 #define MSG_INITIALIZING 336                /* Initializing %s with %s */
@@ -358,4 +363,5 @@
 #define MSG_NON_CONST_FUNCTION 390          /* Non-const function %s called for const object */
 #define MSG_NON_VOLATILE_FUNCTION 391       /* Non-volatile function %s called for volatile object */
 #define MSG_ARRAY_VARIABLE_NEAR 392         /* Array variable '%s' is near */
+#endif
 #endif

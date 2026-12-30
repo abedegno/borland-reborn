@@ -7,7 +7,7 @@
    C front end's twin of OBJPUBS.C and DEBUGREC.C. It reads the C symbol records
    (CSYM_POOL_SEG, the C global scope's list SCOPE_C_SYMBOLS) and C-layout types; note
    that the code reads the C layout's offset 3 (pointee, or array count as a long)
-   through the C++ field name TYPE_MEMBER_CLASS.
+   through the C++ field name TYPE_C_TARGET.
    - C_WRITE_OBJ_SYMBOLS (end of module): EXTDEF/COMDEF records for used externals, the
      extra "__turboFloat" external when floating point was used, PUBDEF for publics,
      LPUBDEF for far static functions (overlay or Windows code), export COMENTs, and with
@@ -83,7 +83,7 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
                 if(CSYM_W(record,CSYM_SEGMENT)!=BSS_SEGMENT_ID) {
                     OBJ_PUT_BYTE(COMDEF_FAR);
                     extent=1UL;
-                    while(TYPE_B(item,TYPE_KIND)==TK_ARRAY) {
+                    while(TYPE_B(item,TYPE_C_KIND)==TK_ARRAY) {
                         extent*=*(unsigned long far *)MK_FP(TYPE_POOL,item+TYPE_C_SIZE);
                         item=TYPE_W(item,TYPE_TARGET);
                     }
@@ -145,13 +145,13 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
                 OBJ_RESET_RECORD();
                 OBJ_PUT_WORD(COM_PUBLIC_TYPE);
                 OBJ_PUT_INDEX(TYPE_W(type,TYPE_C_DEBUG_INDEX));
-                if(TYPE_B(type,TYPE_KIND)==TK_FUNCTION && (CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION))
+                if(TYPE_B(type,TYPE_C_KIND)==TK_FUNCTION && (CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION))
                     OBJ_PUT_BYTE(TYPE_B(type,TYPE_C_CALL_CONV)==CC_INTERRUPT? TDF_INTERRUPT : TDF_FUNCTION);
                 else
                     OBJ_PUT_BYTE(0);
                 OBJ_WRITE_RECORD(OMF_COMENT);
             }
-            if(TYPE_B(TYPE(record),TYPE_KIND)==TK_FUNCTION && (TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT)) {
+            if(TYPE_B(TYPE(record),TYPE_C_KIND)==TK_FUNCTION && (TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT)) {
                 OBJ_RESET_RECORD();
                 OBJ_PUT_WORD(COM_EXPORT);
                 OBJ_PUT_WORD(2);
@@ -163,7 +163,7 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
         } else if(KIND(record)==SC_STATIC) {
             if(!CSYM_W(record,CSYM_SEGMENT)) {CSYM_W(record,CSYM_SEGMENT)=DATA_SEGMENT_ID;CSYM_W(record,CSYM_OFFSET)+=offset;}
             if(OPTION_OVERLAY_CODE|OPTION_WINDOWS_MODE) {
-                if(TYPE_B(TYPE(record),TYPE_KIND)!=TK_FUNCTION)
+                if(TYPE_B(TYPE(record),TYPE_C_KIND)!=TK_FUNCTION)
                     continue;
                 if((TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&FUNCF_FAR)==0)
                     continue;
@@ -223,7 +223,7 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
 static void near pascal EMIT_ENUM_DEBUG_INFO(unsigned int node);
 static void near pascal EMIT_STRUCT_DEBUG_INFO(unsigned int node,unsigned int kind);
 extern unsigned int NAME_POOL_SEG;
-#define K(n) TYPE_B(n,TYPE_KIND)
+#define K(n) TYPE_B(n,TYPE_C_KIND)
 #define NODE_NAME(n) ((char far *)MK_FP(*(unsigned int near *)FAR_W(NAME_POOL_SEG,FAR_W(CSYM_POOL_SEG,FAR_W(TYPE_POOL,n,TYPE_C_TAG_SYMBOL),CSYM_NAME),NAME_TEXT_BANK),FAR_W(NAME_POOL_SEG,FAR_W(CSYM_POOL_SEG,FAR_W(TYPE_POOL,n,TYPE_C_TAG_SYMBOL),CSYM_NAME),NAME_TEXT_OFFSET)))
 /* EMIT_TYPE_DEBUG_INFO: writes the debug record (COMENT E3h) of C type node once,
    giving it the next debug index; types it refers to are written first (recursively).
@@ -247,7 +247,7 @@ static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node)
         if(TYPE_W(node,TYPE_C_TAG_SYMBOL)) name=NODE_NAME(node);
         break;
     case TK_STRUCT:case TK_UNION:
-        if(!TYPE_W(node,TYPE_TAG_BODY)) {
+        if(!TYPE_W(node,TYPE_C_MEMBERS)) {
             TYPE_W(node,TYPE_C_DEBUG_INDEX)=1;
             --DEBUG_TYPE_COUNTER;
             return;
@@ -260,7 +260,7 @@ static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node)
         EMIT_TYPE_DEBUG_INFO(TYPE_W(node,TYPE_TARGET));
         break;
     case TK_NEAR_PTR:
-        if(TYPE_W(node,TYPE_TAG_BODY)) ++DEBUG_TYPE_COUNTER;
+        if(TYPE_W(node,TYPE_C_MEMBERS)) ++DEBUG_TYPE_COUNTER;
     case TK_SEG_PTR:case TK_FAR_PTR:case TK_HUGE_PTR:case TK_FUNCTION:
         EMIT_TYPE_DEBUG_INFO(TYPE_W(node,TYPE_C_TARGET));
         break;
@@ -286,13 +286,13 @@ static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node)
         OBJ_PUT_INDEX(TYPE_W(TYPE_W(node,TYPE_TARGET),TYPE_C_DEBUG_INDEX));
         break;
     case TK_NEAR_PTR:
-        if(TYPE_W(node,TYPE_TAG_BODY))
+        if(TYPE_W(node,TYPE_C_MEMBERS))
             OBJ_PUT_BYTE(TD_BASED_PTR);
         else
             OBJ_PUT_BYTE(TD_NEAR_PTR);
         OBJ_PUT_INDEX(TYPE_W(TYPE_W(node,TYPE_C_TARGET),TYPE_C_DEBUG_INDEX));
-        if(TYPE_W(node,TYPE_TAG_BODY)) {
-            STRING_COPY(BCC_DEBUG_NAME,AT_NAME(POOL_HASH,TYPE_W(node,TYPE_TAG_BODY)));
+        if(TYPE_W(node,TYPE_C_MEMBERS)) {
+            STRING_COPY(BCC_DEBUG_NAME,AT_NAME(POOL_HASH,TYPE_W(node,TYPE_C_MEMBERS)));
             OBJ_PUT_NAME(BCC_DEBUG_NAME);
         } else {
             OBJ_PUT_BYTE(TYPE_B(node,TYPE_C_FUNC_FLAGS));
@@ -339,7 +339,7 @@ static void near pascal EMIT_ENUM_DEBUG_INFO(unsigned int node)
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(COM_ENUM_MEMBERS);
     _BX=node;
-    member=TYPE_W(_BX,TYPE_TAG_BODY);
+    member=TYPE_W(_BX,TYPE_C_MEMBERS);
     while(member) {
         if(OBJ_RECORD_LENGTH()>210) {
             OBJ_WRITE_RECORD(OMF_COMENT);
@@ -367,14 +367,14 @@ static void near pascal EMIT_STRUCT_DEBUG_INFO(unsigned int node,unsigned int ki
     register unsigned int member;
     register unsigned int position=0;
     bits=0;
-    member=TYPE_W(node,TYPE_TAG_BODY);
+    member=TYPE_W(node,TYPE_C_MEMBERS);
     while(member) {
         EMIT_TYPE_DEBUG_INFO(MEMBER_W(member,MEMB_C_TYPE));
         member=MEMBER_W(member,MEMB_NEXT);
     }
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(COM_MEMBERS);
-    member=TYPE_W(node,TYPE_TAG_BODY);
+    member=TYPE_W(node,TYPE_C_MEMBERS);
     while(member) {
         if(kind==TD_STRUCT && MEMBER_W(member,MEMB_FLAGS)!=position) {
             delta=MEMBER_W(member,MEMB_FLAGS)-position;
@@ -422,7 +422,7 @@ static void near pascal EMIT_DEBUG_SYMBOL_ENTRY(register unsigned int node)
 {
     unsigned char flags=0;
     register unsigned int segment;
-    if(TYPE_B(TYPE(node),TYPE_KIND)==TK_FUNCTION) {
+    if(TYPE_B(TYPE(node),TYPE_C_KIND)==TK_FUNCTION) {
         if(COMPILER_MODE) return;
         if(CSYM_W(node,CSYM_FLAGS)&CFLAG_HAS_DEFINITION)
             flags|=TYPE_B(TYPE(node),TYPE_C_CALL_CONV)==CC_INTERRUPT ? TDF_INTERRUPT : TDF_FUNCTION;
@@ -590,7 +590,7 @@ void far pascal C_DEBUG_PARAMETERS(void)
         }
         count++;
         WRITE_DEBUG_NAME(CSYM_W(VAR_W(variable,VAR_SYMBOL),CSYM_NAME));
-        if(TYPE_B(VAR_W(variable,VAR_TYPE),TYPE_KIND)==TK_FLOAT && !CODEGEN_PARAM_LIST) OBJ_PUT_BYTE(TYPE_ID_DOUBLE);
+        if(TYPE_B(VAR_W(variable,VAR_TYPE),TYPE_C_KIND)==TK_FLOAT && !CODEGEN_PARAM_LIST) OBJ_PUT_BYTE(TYPE_ID_DOUBLE);
         else OBJ_PUT_INDEX(TYPE_W(VAR_W(variable,VAR_TYPE),TYPE_C_DEBUG_INDEX));
         OBJ_PUT_BYTE(TDS_FRAME|TDS_PARAMETER);
         OBJ_PUT_WORD(VAR_W(variable,VAR_FRAME_OFFSET));
@@ -635,7 +635,7 @@ void far pascal C_DEBUG_GLOBALS(void)
             OBJ_RESET_RECORD(); OBJ_PUT_WORD(COM_PUBLIC);
             WRITE_LINKER_NAME(record);
             OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-            if(TYPE_B(TYPE(record),TYPE_KIND)==TK_FUNCTION && (CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION))
+            if(TYPE_B(TYPE(record),TYPE_C_KIND)==TK_FUNCTION && (CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION))
                 OBJ_PUT_BYTE(TYPE_B(TYPE(record),TYPE_C_CALL_CONV)==CC_INTERRUPT ? TDF_INTERRUPT : TDF_FUNCTION);
             else
                 OBJ_PUT_BYTE(0);

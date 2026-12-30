@@ -237,8 +237,8 @@ static void near pascal DUMP_FINISH(void)
                         break;
                     case SC_TAG:
                         if(CPP_MODE && (EXPR_FLAGS[TW(NW(node,SYM_TYPE),TYPE_KIND)]&TAG_KIND) &&
-                                (W(TAG_BODY_POOL_SEG,TW(NW(node,SYM_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&1)) {
-                            for(member=W(TAG_BODY_POOL_SEG,TW(NW(node,SYM_TYPE),TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+                                (W(TAG_BODY_POOL_SEG,CLASS_BODY(NW(node,SYM_TYPE)),TAG_CLASS_FLAGS)&1)) {
+                            for(member=W(TAG_BODY_POOL_SEG,CLASS_BODY(NW(node,SYM_TYPE)),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
                                 if((MB(member,MEMB_FLAGS)&MEMBF_KIND)!=MEMBER_IS_FUNCTION || (MB(member,MEMB_FLAGS)&MEMBF_HIDDEN)!=0) continue;
                                 for(associated=MW(member,MEMB_VALUE);associated;associated=NW(associated,SYM_NEXT_OVERLOAD)) {
                                     if((NB(associated,SYM_INLINE_ACCESS)&3)==1 && (NW(associated,SYM_FUNC_FLAGS)&2))

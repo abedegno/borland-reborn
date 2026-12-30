@@ -98,7 +98,11 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
 struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes value);
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
+#ifdef TC101       /* 1.01: one set of modifiers */
+    unsigned int far *owner,struct DeclAttributes far *spec);
+#else
     unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch);
+#endif
 unsigned int far pascal NEW_RECORD_TYPE(unsigned int token,register unsigned int access);
 static unsigned int near pascal DECLARE_TAG_SYMBOL(unsigned int type,unsigned int name);
 static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigned int access,

@@ -19,7 +19,7 @@
 #include "OPCODE.H"
 #include "POOL.H"
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
-#define FLAGS(r) (*((unsigned long near *)(CODE_OP_INFO_TABLE + FAR_B(CODE_OP_POOL_SEG,(r),COP_OPCODE)*19)))
+#define FLAGS(r) (*((unsigned long near *)(CODE_OP_INFO_TABLE + FAR_B(CODE_OP_POOL_SEG,(r),COP_OPCODE)*OP_INFO_SIZE)))
 
 /* TALLY_WEIGHTED_USES: fills the weight counters described above for the current function. */
 void far pascal TALLY_WEIGHTED_USES(void)

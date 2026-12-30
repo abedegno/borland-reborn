@@ -68,12 +68,12 @@ static unsigned char near pascal CAN_DEFAULT_CONSTRUCT(void)
     register unsigned int parameter;
     register unsigned int member;
 
-    parameter=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_BASES);
     while(parameter) {
         valid=valid&IMPLMEMB(BASE_W(parameter,BASE_TYPE),0);
         parameter=BASE_W(parameter,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) {
             valid=valid&IMPLMEMB(MEMBER_W(member,MEMB_TYPE),member);
@@ -120,12 +120,12 @@ static unsigned char near pascal CAN_DESTROY(void)
     register unsigned int parameter;
     register unsigned int member;
 
-    parameter=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_BASES);
     while(parameter) {
         valid=valid&DESTRUCTOR_ACCESSIBLE(BASE_W(parameter,BASE_TYPE));
         parameter=BASE_W(parameter,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD)
             valid=valid&DESTRUCTOR_ACCESSIBLE(MEMBER_W(member,MEMB_TYPE));
@@ -231,7 +231,7 @@ static void near pascal DECLARE_DESTRUCTOR(void)
     ADD_HIDDEN_PARAMETER(SYM_W(symbol,SYM_TYPE),TOK_DELETE);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE,SYM_W(symbol,SYM_TYPE));
     SYM_W(symbol,SYM_VIRTUAL_INDEX)=TYPE_OFFSET_FAR(0,symbol);
-    TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_VTABLE_SIZE)=CLASS_VTABLE_SIZE;
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_VTABLE_SIZE)=CLASS_VTABLE_SIZE;
 }
 
 /* CREATE_VTABLE_SYMBOL: creates the class's virtual table symbol: an unnamed static
@@ -254,7 +254,7 @@ static void near pascal CREATE_VTABLE_SYMBOL(void)
     SYM_W(symbol,SYM_NAME)=BCC_SYMBOL_CREATE((char far *)STR_EMPTY_2,0);
     SYM_W(symbol,SYM_OWNER_CLASS)=ACTIVE_LIST;
     SYM_B(symbol,SYM_FLAGS)|=SFLAG_MEMBER;
-    if(OPTION_FLAG || (TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
+    if(OPTION_FLAG || (TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
         SYM_B(symbol,SYM_FLAGS)|=SFLAG_FAR;
     if(VTABLES_PUBLIC)
         SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|8;
@@ -263,7 +263,7 @@ static void near pascal CREATE_VTABLE_SYMBOL(void)
     member=DECLARE_MEMBER(0,2);
     MEMBER_W(member,MEMB_VALUE)=symbol;
     MEMBER_B(member,MEMB_FLAGS)|=MEMBF_HIDDEN;
-    TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)=symbol;
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_VTABLE_SYMBOL)=symbol;
     expression=PREPARE_SYMBOL(symbol);
     if(VTABLE_MODE==3) {
         SET_PREPARED_FLAGS(expression,PREPF_AT_NAME);
@@ -282,7 +282,7 @@ static void near pascal COMPILE_RECORDED_BODIES(void)
     register unsigned int member;
     register unsigned int symbol;
 
-    member=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
             symbol=MEMBER_W(member,MEMB_VALUE);
@@ -313,7 +313,7 @@ static void near pascal CHECK_PURE_VIRTUALS(unsigned int type)
     register unsigned int member;
     register unsigned int symbol;
 
-    for(member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
+    for(member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
         peer=0;
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)!=MEMBER_IS_FUNCTION) continue;
         for(symbol=MEMBER_W(member,MEMB_VALUE);symbol;symbol=SYM_W(symbol,SYM_NEXT_OVERLOAD)) {
@@ -358,7 +358,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     register unsigned int owner;
 
     owner=STRUCT_BODY_TYPE;
-    flags=TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS);
+    flags=TAG_W(CLASS_BODY(owner),TAG_CLASS_FLAGS);
     attributes=TYPE_B(owner,TYPE_ATTRS);
     hidden=CLASS_VTABLE_SIZE>0 || (flags&0xC00);
     ctor_qualifiers=1;
@@ -376,8 +376,8 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
         flags|=0x45;
     }
     while(bases) {
-        size=size+TAG_W(TYPE_W(BASE_W(bases,BASE_TYPE),TYPE_TAG_BODY),TAG_OWN_SIZE);
-        if(TAG_W(TYPE_W(BASE_W(bases,BASE_TYPE),TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0)
+        size=size+TAG_W(CLASS_BODY(BASE_W(bases,BASE_TYPE)),TAG_OWN_SIZE);
+        if(TAG_W(CLASS_BODY(BASE_W(bases,BASE_TYPE)),TAG_VTABLE_SIZE)>0)
             hidden=1;
         oldparameter=bases;
         bases=BASE_W(bases,BASE_NEXT);
@@ -388,15 +388,15 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
         ownsize=size;
     }
     /* Direct bases: inherit attributes and model flags; copy qualifiers needed. */
-    parameter=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_BASES);
+    parameter=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_BASES);
     simple=BASE_W(parameter,BASE_NEXT)==0 && !(flags&4);
     while(parameter) {
         type=BASE_W(parameter,BASE_TYPE);
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
+        if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
             CHECK_PURE_VIRTUALS(type);
         attributes|=TYPE_B(type,TYPE_ATTRS)&(TYPEF_CTOR|TYPEF_DTOR|TYPEF_ASSIGN);
-        flags|=0x41|(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_NEAR_CLASS|TAGF_HUGE_CLASS));
-        simple=simple && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES);
+        flags|=0x41|(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_NEAR_CLASS|TAGF_HUGE_CLASS));
+        simple=simple && (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES);
         if(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)
             ctor_qualifiers&=COPY_PARAM_QUALIFIERS(5,type);
         if(TYPE_B(type,TYPE_ATTRS)&TYPEF_ASSIGN)
@@ -405,7 +405,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     }
     /* Members: access other than public, statics and functions make it a C++ class;
      user constructors, destructors and operator= set the attribute bits. */
-    for(member=TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
+    for(member=TAG_W(CLASS_BODY(owner),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
         if(((int)MEMBER_B(member,MEMB_FLAGS)>>2)&7)
             flags|=0x41;
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_STATIC)
@@ -441,7 +441,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
                 flags|=0x41;
             }
             if(EXPR_FLAGS[TYPE_W(fieldtype,TYPE_KIND)]&TAG_KIND)
-                flags|=TAG_W(TYPE_W(fieldtype,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x159;
+                flags|=TAG_W(CLASS_BODY(fieldtype),TAG_CLASS_FLAGS)&0x159;
             if(TYPE_B(fieldtype,TYPE_ATTRS)&TYPEF_CTOR)
                 ctor_qualifiers&=COPY_PARAM_QUALIFIERS(5,fieldtype);
             if(TYPE_B(fieldtype,TYPE_ATTRS)&TYPEF_ASSIGN)
@@ -471,9 +471,9 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     if(simple)
         flags|=2;
     TYPE_B(owner,TYPE_ATTRS)=attributes;
-    TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)=flags;
-    TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_OWN_SIZE)=ownsize;
-    TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_SIZE)=size;
+    TAG_W(CLASS_BODY(owner),TAG_CLASS_FLAGS)=flags;
+    TAG_W(CLASS_BODY(owner),TAG_OWN_SIZE)=ownsize;
+    TAG_W(CLASS_BODY(owner),TAG_SIZE)=size;
     KEEP_POOL_RECORDS(1);
     CURRENT_CLASS_TYPE=saved;
     COMPILE_RECORDED_BODIES();

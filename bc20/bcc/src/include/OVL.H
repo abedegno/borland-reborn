@@ -2,9 +2,35 @@
    prototype each, written as its definition is (the defining source on each line). */
 #ifndef OVL_H
 #define OVL_H
+#ifdef TC101
+/* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take
+   it out of the prototypes, the definitions and the calls alike. */
+#define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
+#define CHECK_SUBTRACTION(node,context,type) CHECK_SUBTRACTION(node,type)
+#define CHECK_INTEGRAL_OP(node,context) CHECK_INTEGRAL_OP(node)
+#define CHECK_COMPARISON(node,context) CHECK_COMPARISON(node)
+#define CHECK_LOGICAL_OP(node,context) CHECK_LOGICAL_OP(node)
+#define CHECK_ADDITION(node,context,type) CHECK_ADDITION(node,type)
+#define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
+#define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
+#define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
+#endif
 unsigned int far pascal TYPE_BUILD(unsigned int scope,unsigned int type,unsigned int name,unsigned int kind); /* FUNCDECL.C */
 unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(unsigned int value1,unsigned int value2,unsigned int value3,unsigned int value4); /* OBJSEGS.C */
 long far pascal CURRENT_SEGMENT_SIZE(void);                                    /* OBJSEGS.C */
+#ifdef TC101
+/* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take
+   it out of the prototypes, the definitions and the calls alike. */
+#define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
+#define CHECK_SUBTRACTION(node,context,type) CHECK_SUBTRACTION(node,type)
+#define CHECK_INTEGRAL_OP(node,context) CHECK_INTEGRAL_OP(node)
+#define CHECK_COMPARISON(node,context) CHECK_COMPARISON(node)
+#define CHECK_LOGICAL_OP(node,context) CHECK_LOGICAL_OP(node)
+#define CHECK_ADDITION(node,context,type) CHECK_ADDITION(node,type)
+#define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
+#define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
+#define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
+#endif
 unsigned char far pascal TYPES_COMPATIBLE(unsigned int first, unsigned int second,unsigned int mode); /* TYPESIZE.C */
 unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type, unsigned int kind,unsigned char reference); /* TYPESIZE.C */
 unsigned int far pascal CPP_TYPE_ALIGNMENT(unsigned int type);                    /* TYPESIZE.C */

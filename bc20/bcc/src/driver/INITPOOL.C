@@ -73,6 +73,9 @@ void far pascal CPP_END_COMPILE(unsigned int status)
    defined. */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
 {
+#ifdef TC101
+    CODE_SEGMENT_ID=0;          /* as BCC does; nothing in CPP.EXE reads it, and 2.0 has dropped it */
+#endif
 #ifdef IDE
     char far *text;
     char near *value;
@@ -248,7 +251,11 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     CLEAR_BACKEND_STATE();
     INIT_LEXER_POOLS();
 #endif
+#ifdef TC101
+    RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1086);
+#else
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);
+#endif
     /* Enter keywords into the name table, group by group. LANGUAGE_MODE (the
        language-mode switch: 0 Borland, 1 ANSI, and so on, set by -A) is the first
        group used, so stricter modes skip the leading groups of extension keywords

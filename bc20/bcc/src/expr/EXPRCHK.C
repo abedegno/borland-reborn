@@ -89,6 +89,9 @@ extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsi
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
+#ifdef TC101   /* 1.01: no context parameter, here and in the CHECK_* functions (OVL.H) */
+#define PREPARE_BINARY_OPERANDS(output,mode,scope,mask) PREPARE_BINARY_OPERANDS(output,scope,mask)
+#endif
 extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
 extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 

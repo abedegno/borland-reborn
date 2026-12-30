@@ -70,7 +70,7 @@ static unsigned char near pascal IS_PROMOTION(unsigned int left,register unsigne
 {
     register int kind;
     int other;
-    if(TYPE_W(right,TYPE_KIND)==TK_ENUM) right=AT_W(TAG_BODY_POOL_SEG,TYPE_W(right,TYPE_TAG_BODY)+TAG_ENUM_BASE);
+    if(TYPE_W(right,TYPE_KIND)==TK_ENUM) right=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(right)+TAG_ENUM_BASE);
     kind=TYPE_W(left,TYPE_KIND); other=TYPE_W(right,TYPE_KIND);
     if(EXPR_FLAGS[kind]&INTEGER_KIND) {
         if(kind==other||(kind==TK_INT&&other<TK_USHORT)||(kind==TK_UINT&&other==TK_USHORT)) return 1;
@@ -372,7 +372,7 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
         symbol=SYM_W(symbol,SYM_NEXT_OVERLOAD);
     }
     if(!count) {
-        base=AT_W(TAG_BODY_POOL_SEG,TYPE_W(type,TYPE_TAG_BODY)+TAG_BASES);
+        base=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_BASES);
         while(base) {
             symbol=FIND_CONVERSION_FUNCTION(desired,AT_W(BASE_LIST_SEG,base+BASE_TYPE),exact,mask,line,column,reported);
             if(symbol&&symbol!=first) {
@@ -413,7 +413,7 @@ unsigned int far pascal FIND_USER_CONVERSION(register unsigned int desired,unsig
     if(F(type)&TAG_KIND) found=FIND_CONVERSION_FUNCTION(desired,type,exact,0,line,column,&reported);
     if(!reported&&(F(desired)&TAG_KIND)) {
         expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(type,1L),0);
-        if(AT_W(TAG_BODY_POOL_SEG,TYPE_W(desired,TYPE_TAG_BODY)+TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+        if(AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(desired)+TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
             expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),expression);
         expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(desired,1L),expression);
         EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_OBJECT;

@@ -24,7 +24,12 @@ void far cdecl REPORT_ERROR(int error,...)
     BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,error);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
+#ifdef TC101    /* 1.01: an error can also reach the warning limit, counted over all messages */
+    if((OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) ||
+       (OPTION_WARNING_LIMIT && (int)OPTION_WARNING_LIMIT<=DIAGNOSTIC_COUNT)) {
+#else
     if(OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) {
+#endif
         BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,MSG_TOO_MANY_MESSAGES);
         ++ERROR_COUNT;
         LONG_JUMP(ERROR_JUMP_BUFFER,2);

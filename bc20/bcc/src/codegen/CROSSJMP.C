@@ -95,7 +95,7 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal NEW_BLOCK(void);
 /* The two operand words of an op, as an array. */
 #define OPERANDS(position) ((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,position))
-#define FLAGS (*((unsigned long near *)(description+3)))
+#define FLAGS (*((unsigned long near *)(description+OP_INFO_FLAGS)))
 /* SPLIT_COMMON_TAIL: compares blocks 'left' and 'right' backwards from their last ops
    (skipping dead ops, COPF_DEAD) and their history entries backwards in step. If at
    least one op matches, the matching tail of 'right' is moved into a new block placed
@@ -133,7 +133,7 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
                   COP_B(position1,COP_FLAGS)!=COP_B(position2,COP_FLAGS) ||
                   COP_B(position1,COP_REGISTER)!=COP_B(position2,COP_REGISTER))
             break;
-        description=CODE_OP_INFO_TABLE-3+COP_B(position1,COP_OPCODE)*19;
+        description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(position1,COP_OPCODE)*OP_INFO_SIZE;
         if((FLAGS&OPF_VARIABLE)!=0L) {
             variable1=OPND_W(position1,OPND_VARIABLE);
             variable2=OPND_W(position2,OPND_VARIABLE);

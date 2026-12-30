@@ -576,6 +576,9 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
     count = BCC_INPUT_BYTE(token);
     if (count == 0xFF) {
         MACRO_EXPANSION_DEPTH++;
+#ifdef TC101
+no_arguments:
+#endif
         PUSH_MACRO_EXPANSION(symbol, 0, token); return 1;
     }
     first = 0;    /* match: a dead store */
@@ -824,7 +827,11 @@ done:
     for (;;) {
         switch (LEX_NEXT_TOKEN()) {
         case '1':
+#ifdef TC101
+        if (MACRO_NAME_UNEXPANDED) {
+#else
             if (MACRO_NAME_UNEXPANDED && TOKEN_PTR < &TOKEN_LIMIT) {
+#endif
                 RTL_MEMMOVE((char far *)(TOKEN_PTR + 1), (char far *)TOKEN_PTR,
                              STRING_LENGTH((char far *)TOKEN_PTR) + 1);
                 *TOKEN_PTR = MARK_NO_EXPAND;
@@ -836,7 +843,9 @@ done:
             if (TOKEN_PTR >= &TOKEN_LIMIT)
                 REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
             CHAR_CLASS_PTR = saved_class;
+#ifndef TC101
             *TOKEN_PTR = 0;
+#endif
             TOKEN_PTR = saved_ptr;
             (void)GETBYTE;
             INPUT_INDEX--;

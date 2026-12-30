@@ -45,9 +45,9 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
     if(!type)
         return;
     if(AT_W(TYPE_POOL,type)==0x14) {
-        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+TYPE_TAG_BODY)+TAG_SYMBOL)+SYM_NAME)==0) {
+        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_SYMBOL)+SYM_NAME)==0) {
             if(op!=0x35) REPORT_CURRENT_TOKEN(MSG_GLOBAL_ANONYMOUS_UNION);
-            member=AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+TYPE_TAG_BODY)+TAG_MEMBERS);
+            member=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_MEMBERS);
             converted=CREATE_TEMP_SYMBOL(type,0);
             while(member) {
                 if((AT_B(MEMBER_SEGMENT,member+MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) DECLARE_MEMBER_ALIAS(member,converted);
@@ -56,7 +56,7 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
             }
         }
     } else if(AT_W(TYPE_POOL,type)==0x13) {
-        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+TYPE_TAG_BODY)+TAG_SYMBOL)+SYM_NAME)==0) {
+        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_SYMBOL)+SYM_NAME)==0) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
         } else if(op!=0x36 && op!=0x35 && op!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
     } else
@@ -308,7 +308,7 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     case NAME_CONSTRUCTOR:
         requires_result=1;
         formal=FORMAL_W(TYPE_W(type,TYPE_PARAMS),FORMAL_NEXT);
-        if(TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {formal=FORMAL_W(formal,FORMAL_NEXT);}
+        if(TAG_W(CLASS_BODY(TYPE_W(type,TYPE_MEMBER_CLASS)),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {formal=FORMAL_W(formal,FORMAL_NEXT);}
         if(formal && (FORMAL_W(formal,FORMAL_NEXT)==0 || FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_DEFAULT_ARG)!=0) &&
            TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),(TYPE_W(type,TYPE_MEMBER_CLASS)),1)) {
             REPORT_DIAGNOSTIC(MSG_CONSTRUCTOR_NOT,FORMAT_SYMBOL(record),0L);
@@ -400,7 +400,7 @@ unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned
             while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+SYM_TYPE),1))
                 result = AT_W(SYMBOL_POOL_SEG,result+SYM_NEXT_OVERLOAD);
         }
-        if (!result && (AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,scope+TYPE_TAG_BODY)+TAG_CLASS_FLAGS) & TAGF_DDVT_CLASS) &&
+        if (!result && (AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(scope)+TAG_CLASS_FLAGS) & TAGF_DDVT_CLASS) &&
                        (AT_B(TYPE_POOL,type+TYPE_FUNC_FLAGS) & FUNCF_NEAR)) {
             AT_B(TYPE_POOL,type+TYPE_FUNC_FLAGS) &= 0xBF;
             AT_B(TYPE_POOL,type+TYPE_FUNC_FLAGS) |= FUNCF_FAR;
@@ -423,7 +423,7 @@ unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned
 finish:
     if (!result) {
         DECLARE_FUNCTION(type,name,kind,0x36,&result,&flag);
-        AT_W(SYMBOL_POOL_SEG,result) = AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,scope+TYPE_TAG_BODY)+TAG_SYMBOL);
+        AT_W(SYMBOL_POOL_SEG,result) = AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(scope)+TAG_SYMBOL);
         AT_B(SYMBOL_POOL_SEG,result+SYM_FLAGS) |= SFLAG_MEMBER;
         AT_W(SYMBOL_POOL_SEG,result+SYM_FUNC_FLAGS) |= 1;
     }

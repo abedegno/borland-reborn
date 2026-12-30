@@ -68,7 +68,7 @@ void far pascal FIND_MEMBER_IN_BASES(unsigned int name,unsigned int node,
     member=FIND_MEMBER_BY_NAME(name,node);
     virtual_path=0;
     if(CPP_MODE!=0 && member==0) {
-        base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+        base=TAG_W(CLASS_BODY(node),TAG_BASES);
         while(base!=0) {
             FIND_MEMBER_IN_BASES(name,(BASE_W(base,BASE_TYPE)),&error,&child,&child_virtual_path);
             if(error!=0) {member=child; break;}
@@ -138,13 +138,13 @@ static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsign
     register unsigned int link;
     if(TYPES_COMPATIBLE(node,type,1) || !IS_BASE_CLASS(type,node,0))
         return fallback;
-    cursor=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_ACCESS_DECLS);
+    cursor=TAG_W(CLASS_BODY(node),TAG_ACCESS_DECLS);
     LCELL_W(2,LCELL_NULL_VALUE)=key;
     while(LCELL_W(cursor,LCELL_VALUE)!=key)
         cursor=LCELL_W(cursor,LCELL_NEXT);
     if(cursor!=0) return fallback;
     best=3;
-    link=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+    link=TAG_W(CLASS_BODY(node),TAG_BASES);
     while(link!=0 && best>0) {
         candidate=ACCESS_MODE_VIA_BASES(fallback,key,type,BASE_W(link,BASE_TYPE));
         if(candidate>1) candidate=3;
@@ -194,7 +194,7 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigne
 static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,register unsigned int node,unsigned int other)
 {
     if(node==0 || mode==4) return 1;
-    if(IS_FRIEND(TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_SYMBOL)) && (other==0 || IS_BASE_CLASS(node,other,0)))
+    if(IS_FRIEND(TAG_W(CLASS_BODY(node),TAG_SYMBOL)) && (other==0 || IS_BASE_CLASS(node,other,0)))
         return mode!=3;
     mode=ACCESS_MODE_VIA_BASES(mode,key,node,other);
     if(mode==0) return 1;
@@ -202,7 +202,7 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mod
         if(TYPES_COMPATIBLE(CURRENT_CLASS_TYPE,node,1) || TYPES_COMPATIBLE(CURRENT_CLASS_TYPE,other,1)) return mode!=3;
         if(IS_BASE_CLASS(node,CURRENT_CLASS_TYPE,0) && TYPES_COMPATIBLE(CURRENT_CLASS_TYPE,other,1)) return mode<=1;
     }
-    if(IS_FRIEND(TAG_W(TYPE_W(other,TYPE_TAG_BODY),TAG_SYMBOL))) return mode!=3;
+    if(IS_FRIEND(TAG_W(CLASS_BODY(other),TAG_SYMBOL))) return mode!=3;
     return 0;
 }
 

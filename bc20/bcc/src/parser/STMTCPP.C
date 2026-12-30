@@ -380,8 +380,8 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
         token=kind;
     if(!(TYPE_FLAGS[CURRENT_TOKEN]&0x10) && TYPE_W(type,TYPE_KIND)!=TK_ENUM) {
         if(CPP_MODE) {
-            if(TYPE_W(type,TYPE_KIND)==TK_UNION && SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0) {
-                member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+            if(TYPE_W(type,TYPE_KIND)==TK_UNION && SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)==0) {
+                member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
                 record=CREATE_LOCAL_TEMP(type);
                 while(member!=0) {
                     if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD)
@@ -391,14 +391,14 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                     member=MEMBER_W(member,MEMB_NEXT);
                 }
             } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
-                if(SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
+                if(SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)==0)
                     REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
                 else if(kind==TOK_EXTERN || kind==TOK_STATIC)
                     REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,NAME_TEXT_COPY(TOKEN_NAMES[kind]),0L);
             } else
                 REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
         } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
-            if(SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
+            if(SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME)==0)
                 REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT_352);
         } else
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
@@ -975,7 +975,7 @@ static void near pascal PARSE_SWITCH(void)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     if(expr && EXPR_W(expr,EXPR_OP)) {
         if(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)==TK_ENUM)
-            EXPR_W(expr,EXPR_TYPE)=TAG_W(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_TAG_BODY),TAG_ENUM_BASE);
+            EXPR_W(expr,EXPR_TYPE)=TAG_W(CLASS_BODY(EXPR_W(expr,EXPR_TYPE)),TAG_ENUM_BASE);
         if(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)<TK_SHORT)
             expr=ANALYZE_AND_DECAY(MAKE_CAST_NODE(INT_TYPE,expr),INT_TYPE);
     }
@@ -993,7 +993,7 @@ static void near pascal PARSE_SWITCH(void)
     expr=CHECK_SWITCH_SELECTOR(expr);
     CURRENT_SWITCH.kind=TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND);
     if(CURRENT_SWITCH.kind==TK_ENUM)
-        CURRENT_SWITCH.kind=TYPE_I(TAG_W(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND);
+        CURRENT_SWITCH.kind=TYPE_I(TAG_W(CLASS_BODY(EXPR_W(expr,EXPR_TYPE)),TAG_ENUM_BASE),TYPE_KIND);
     saved_no_goto=STMT_NO_GOTO_OR_LABEL_FLAG;
     STMT_NO_GOTO_OR_LABEL_FLAG=LOOP_NEST_FACTOR==1;
     body=APPEND_SWITCH_BLOCK(expr,location);

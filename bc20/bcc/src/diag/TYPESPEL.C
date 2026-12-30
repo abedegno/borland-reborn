@@ -7,6 +7,7 @@
 #include <dos.h>
 #include "TYPESPEL.H"
 #include "FIELDS.H"
+#include "POOL.H"
 #include "SYMCLASS.H"
 /* Overview: turns types and symbols into readable text for message arguments, such as
    "int far *", "X::f(int,char *) const" or "operator =". Used by the parser and the C++
@@ -126,8 +127,8 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
     case TK_ENUM:
         if(!CPP_MODE)
             APPEND_TEXT(STR_ENUM,out);
-        if((SYB(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_STORAGE_CLASS)>>3)==SC_TAG)
-            APPEND_SYMBOL_NAME(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        if((SYB(LINK(CLASS_BODY(type),TAG_SYMBOL),SYM_STORAGE_CLASS)>>3)==SC_TAG)
+            APPEND_SYMBOL_NAME(LINK(CLASS_BODY(type),TAG_SYMBOL),out);
         else if(CPP_MODE)
             APPEND_TEXT(STR_ENUM_2,out);
         break;
@@ -183,8 +184,8 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
     case TK_UNION:
         if(!CPP_MODE)
             APPEND_TEXT(TYPE_KIND_NAMES[T(type,TYPE_KIND)],out);
-        if((SYB(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_STORAGE_CLASS)>>3)==SC_TAG)
-            APPEND_SYMBOL_NAME(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        if((SYB(LINK(CLASS_BODY(type),TAG_SYMBOL),SYM_STORAGE_CLASS)>>3)==SC_TAG)
+            APPEND_SYMBOL_NAME(LINK(CLASS_BODY(type),TAG_SYMBOL),out);
         else if(CPP_MODE)
             APPEND_TEXT(T(type,TYPE_KIND)==TK_STRUCT?STR_STRUCT:STR_UNION,out);
         break;
@@ -212,7 +213,7 @@ static void near pascal APPEND_FUNCTION_NAME(register unsigned int symbol,regist
         if(!owner && (SYB(symbol,SYM_FLAGS)&SFLAG_MEMBER))
             owner=S(S(symbol,SYM_OWNER_CLASS),SYM_TYPE);
         if(owner) {
-            APPEND_SYMBOL_NAME(LINK(T(owner,TYPE_TAG_BODY),TAG_SYMBOL),out);
+            APPEND_SYMBOL_NAME(LINK(CLASS_BODY(owner),TAG_SYMBOL),out);
             APPEND_TEXT(STR_COLON_COLON,out);
         }
         if((SYB(symbol,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST || T(S(symbol,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION) {
@@ -231,12 +232,12 @@ static void near pascal APPEND_FUNCTION_NAME(register unsigned int symbol,regist
                 APPEND_TYPE_SPELLING(T(S(symbol,SYM_TYPE),TYPE_TARGET),out);
                 break;
             case FK_CONSTRUCTOR:
-                *skip=(LINK(T(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
-                APPEND_SYMBOL_NAME(LINK(T(owner,TYPE_TAG_BODY),TAG_SYMBOL),out);
+                *skip=(LINK(CLASS_BODY(owner),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+                APPEND_SYMBOL_NAME(LINK(CLASS_BODY(owner),TAG_SYMBOL),out);
                 break;
             case FK_DESTRUCTOR:
                 APPEND_CHAR('~',out);
-                APPEND_SYMBOL_NAME(LINK(T(owner,TYPE_TAG_BODY),TAG_SYMBOL),out);
+                APPEND_SYMBOL_NAME(LINK(CLASS_BODY(owner),TAG_SYMBOL),out);
                 break;
             }
         }
@@ -323,7 +324,7 @@ long far pascal FORMAT_MEMBER(register unsigned int member)
         type=M(member,MEMB_CLASS);
         break;
     }
-    APPEND_SYMBOL_NAME(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL),&DIAG_NAME_BUFFER);
+    APPEND_SYMBOL_NAME(LINK(CLASS_BODY(type),TAG_SYMBOL),&DIAG_NAME_BUFFER);
     APPEND_TEXT(STR_COLON_COLON,&DIAG_NAME_BUFFER);
     reference.raw=*(char far * far *)MK_FP(NAME_POOL_SEG,M(member,MEMB_NAME)+NAME_TEXT_OFFSET);
     text=MK_FP(*reference.parts.segment,reference.parts.offset);
@@ -348,7 +349,7 @@ long far pascal SPELL_SYMBOL_WITH_TYPE(register unsigned int symbol,unsigned int
 /* CLASS_NAME_OF_TYPE: the name of the class, struct, union or enum type type, as text. */
 long far pascal CLASS_NAME_OF_TYPE(register unsigned int type)
 {
-    return (long)SYMBOL_NAME_TEXT(LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL));
+    return (long)SYMBOL_NAME_TEXT(LINK(CLASS_BODY(type),TAG_SYMBOL));
 }
 /* FORMAT_SPECIAL_MEMBER: spells a compiler-generated special member of class type: kind
    TOK_ASSIGN "X::operator=(...)", kind 6 the destructor "X::~X(...)", else the
@@ -359,7 +360,7 @@ long far pascal FORMAT_SPECIAL_MEMBER(unsigned int kind,unsigned int reference,u
     char far *start;
     register unsigned int symbol;
     start=BCC_DEBUG_NAME+DIAG_NAME_BUFFER.count;
-    symbol=LINK(T(type,TYPE_TAG_BODY),TAG_SYMBOL);
+    symbol=LINK(CLASS_BODY(type),TAG_SYMBOL);
     APPEND_SYMBOL_NAME(symbol,&DIAG_NAME_BUFFER);
     APPEND_TEXT(STR_COLON_COLON,&DIAG_NAME_BUFFER);
     if(kind==11)
@@ -441,13 +442,13 @@ append_name:
     case FK_DESTRUCTOR:
         if(kind==FK_DESTRUCTOR)
             APPEND_CHAR('~',&DIAG_NAME_BUFFER);
-        APPEND_SYMBOL_NAME(LINK(T(member_type,TYPE_TAG_BODY),TAG_SYMBOL),&DIAG_NAME_BUFFER);
+        APPEND_SYMBOL_NAME(LINK(CLASS_BODY(member_type),TAG_SYMBOL),&DIAG_NAME_BUFFER);
         break;
     default:
         return 0;
     }
     if(type && T(type,TYPE_KIND)==TK_FUNCTION)
-        APPEND_PARAM_LIST(type,kind==FK_CONSTRUCTOR && (LINK(T(member_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES),&DIAG_NAME_BUFFER);
+        APPEND_PARAM_LIST(type,kind==FK_CONSTRUCTOR && (LINK(CLASS_BODY(member_type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES),&DIAG_NAME_BUFFER);
     APPEND_CHAR(0,&DIAG_NAME_BUFFER);
     return start;
 }

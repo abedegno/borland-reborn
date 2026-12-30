@@ -21,9 +21,14 @@ extern void far pascal LONG_JUMP(void far *,int);
    allocation failure") and "Error" for all others, as the code reads. */
 void far cdecl REPORT_FATAL(int error,...)
 {
+#ifdef TC101
+    char far *arguments=(char far *)&error+sizeof(error);
+    BCC_FORMAT_DIAGNOSTIC(error<4?STR_FATAL:STR_ERROR,arguments,error);
+#else
     register int code=error;
     char far *arguments=(char far *)&error+sizeof(error);
     BCC_FORMAT_DIAGNOSTIC(code<4?STR_FATAL:STR_ERROR,arguments,code);
+#endif
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
     LONG_JUMP(ERROR_JUMP_BUFFER,2);

@@ -472,8 +472,13 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
             goto out;
         }
         if(node->callback_index) {
+#ifdef TC101    /* 1.01 passes no segment */
+            if(bank==DISCARD_BANK) CALL_NODE_CALLBACK(node,NODE_REBUILD,handle,0);
+            else CALL_NODE_CALLBACK(node,NODE_BROUGHT_BACK,handle,0);
+#else
             if(bank==DISCARD_BANK) CALL_NODE_CALLBACK(node,NODE_REBUILD,handle,*handle);
             else CALL_NODE_CALLBACK(node,NODE_BROUGHT_BACK,handle,*handle);
+#endif
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
         }

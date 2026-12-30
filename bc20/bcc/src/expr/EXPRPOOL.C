@@ -122,10 +122,19 @@ void far pascal FREE_EXPR_TREE(register unsigned int node)
             POOL_FREE_ITEM(&EXPR_POOL_SEG,node);
             node=0;
         } else if(EXPR_W(node,EXPR_RIGHT)!=0) {
+#ifdef TC101    /* 1.01: a variable of its own, in DX */
+            unsigned int right;
+
+            right=EXPR_W(node,EXPR_RIGHT);
+            EXPR_W(node,EXPR_RIGHT)=stack;
+            stack=node;
+            node=right;
+#else
             next=EXPR_W(node,EXPR_RIGHT);
             EXPR_W(node,EXPR_RIGHT)=stack;
             stack=node;
             node=next;
+#endif
         } else {
             next=node;
             node=EXPR_W(node,EXPR_LEFT);

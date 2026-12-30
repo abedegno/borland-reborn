@@ -109,7 +109,11 @@ void far pascal PROCESS_FILE_ARGUMENT(char far *path)
 {
     unsigned int error_limit,warning_limit;
     if(!HAS_LIB_EXTENSION(path)) {
+#ifdef TC101    /* 1.01 picks the extension by the C++ flag */
+    path=ADD_DEFAULT_EXTENSION(path,OPTION_FLAGS&1 ? STR_CPP_EXT : STR_C_EXT);
+#else
         path=ADD_DEFAULT_EXTENSION(path,DEFAULT_SOURCE_EXT);
+#endif
         if(EXPAND_WILDCARDS(path,COMPILE_FILE_ARGUMENT)<0) {
             error_limit=OPTION_ERROR_LIMIT;
             warning_limit=OPTION_WARNING_LIMIT;

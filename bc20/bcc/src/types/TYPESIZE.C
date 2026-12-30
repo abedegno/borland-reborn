@@ -37,7 +37,7 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
             kind=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR;
         else if(MODEL_FAR_DATA || (CPP_MODE &&
             (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) &&
-            (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))))
+            (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))))
             kind=TK_FAR_PTR;
         else
             kind=TK_NEAR_PTR;
@@ -58,7 +58,7 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
 static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int type)
 {
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
-        type=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        type=ENUM_BASE_TYPE(type);
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&INTEGER_KIND) && (int)TYPE_W(type,TYPE_KIND)<TK_INT)
         return INT_TYPE;
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&REAL_KIND) && (int)TYPE_W(type,TYPE_KIND)<TK_DOUBLE)
@@ -117,10 +117,10 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
         mode=0;
     switch(TYPE_W(first,TYPE_KIND)) {
     case TK_ENUM:
-        return TYPE_W(first,TYPE_TAG_BODY)==TYPE_W(second,TYPE_TAG_BODY);
+        return CLASS_BODY(first)==CLASS_BODY(second);
     case TK_STRUCT:
     case TK_UNION:
-        return TYPE_W(first,TYPE_TAG_BODY)==TYPE_W(second,TYPE_TAG_BODY);
+        return CLASS_BODY(first)==CLASS_BODY(second);
     case TK_ARRAY:
         return (TYPE_L(first,TYPE_ARRAY_COUNT)==TYPE_L(second,TYPE_ARRAY_COUNT) || TYPE_L(first,TYPE_ARRAY_COUNT)==0 ||
                 TYPE_L(second,TYPE_ARRAY_COUNT)==0) &&
@@ -226,7 +226,7 @@ long far pascal TYPE_SIZE(register unsigned int type)
         return TYPE_SIZE(TYPE_W(type,TYPE_TARGET))*TYPE_L(type,TYPE_ARRAY_COUNT);
     case TK_STRUCT:
     case TK_UNION:
-        return (long)TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SIZE);
+        return (long)TAG_W(CLASS_BODY(type),TAG_SIZE);
     case TK_NEAR_PTR:
         if(TYPE_B(type,TYPE_PTR_MODE)==TO_MEMBER) {
             if(TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
@@ -235,7 +235,7 @@ long far pascal TYPE_SIZE(register unsigned int type)
         }
         break;
     case TK_ENUM:
-        return TYPE_SIZE(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE));
+        return TYPE_SIZE(ENUM_BASE_TYPE(type));
     }
     return KIND_SIZE_TABLE[TYPE_W(type,TYPE_KIND)*4];
 }

@@ -192,7 +192,11 @@ extern unsigned int MIRROR_COMPARE_TABLE[];
 extern char near STR_IF_2[];
 extern char near STR_A_STANDARD_CONVERSION[];
 extern int near COMPARE_NEGATE_TABLE[];
+#ifdef TC101
+extern signed char TYPE_RECORD_SIZE[][2];       /* by kind, for C and for C++ */
+#else
 extern signed char TYPE_RECORD_SIZE[];
+#endif
 extern signed char MEMBER_RECORD_SIZE[];
 extern unsigned int DUPLICATE_TYPE_FREE_LIST;
 extern char near DEFAULT_SOURCE_EXT[];
@@ -310,6 +314,9 @@ extern char near STR_X5F_2[];
 extern char near STR_BSS[];
 extern char near STR_FAR_DATA[];
 extern char near STR_TEXT_2[];
+#ifdef TC101
+extern char near STR_C_EXT[];           /* ".c", DS:4FAE; only 1.01 has it */
+#endif
 extern char near STR_1[];
 extern char near STR_XFB[];
 extern char near STR___MULTI_THREAD__[];
@@ -319,7 +326,12 @@ extern char near STR___OS2__[];
 extern char near STR___MSDOS__[];
 extern char near STR__WINDOWS[];
 extern char near STR___TURBOC__[];
+#ifdef TC101
+extern char near STR_0X0296[];
+extern char near STR_0X0100[];
+#else
 extern char near STR_0X0297[];
+#endif
 extern char near STR___BORLANDC__[];
 extern char near STR_0X0200[];
 extern char near STR___TCPLUSPLUS__[];

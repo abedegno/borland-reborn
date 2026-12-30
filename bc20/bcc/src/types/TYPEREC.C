@@ -65,7 +65,7 @@ unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned in
     }
     node=POOL_ALLOC_REUSE(&TYPE_POOL,10);
     RTL_MEMSET(MK_FP(TYPE_POOL,node),0,10);
-    TYPE_B(node,TYPE_KIND)=TK_ARRAY;
+    TYPE_B(node,TYPE_C_KIND)=TK_ARRAY;
     TYPE_W(node,TYPE_TARGET)=child;
     TYPE_L(node,TYPE_C_SIZE)=extent;
     TYPE_B(node,TYPE_C_BYTE9)=(unsigned char)is_huge;
@@ -152,11 +152,11 @@ long far pascal C_SIZE_OF_TYPE(unsigned int node)
     register unsigned int factor;
     if (!current) return 1L;
     length=1L;
-    while(TYPE_B(current,TYPE_KIND)==TK_ARRAY) {
+    while(TYPE_B(current,TYPE_C_KIND)==TK_ARRAY) {
         length*=TYPE_L(current,TYPE_C_SIZE);
         current=TYPE_W(current,TYPE_TARGET);
     }
-    switch((unsigned int)TYPE_B(current,TYPE_KIND)) {
+    switch((unsigned int)TYPE_B(current,TYPE_C_KIND)) {
     case TK_STRUCT: case TK_UNION:
         factor=TYPE_W(current,TYPE_C_SIZE);
         if (!factor) {
@@ -169,7 +169,7 @@ long far pascal C_SIZE_OF_TYPE(unsigned int node)
         factor=TYPE_W(current,TYPE_C_SIZE);
         break;
     default:
-        factor=KIND_INFO_TABLE[(unsigned int)TYPE_B(current,TYPE_KIND)*4+3];
+        factor=KIND_INFO_TABLE[(unsigned int)TYPE_B(current,TYPE_C_KIND)*4+3];
     }
     return length*factor;
 }
@@ -336,7 +336,7 @@ static long far pascal ARRAY_DATA_LENGTH(unsigned int node,unsigned int far *adj
     register unsigned int type=node;
     register int padding;
     length=1L;
-    while(TYPE_B(type,TYPE_KIND)==TK_ARRAY) {
+    while(TYPE_B(type,TYPE_C_KIND)==TK_ARRAY) {
         length*=TYPE_L(type,TYPE_C_SIZE);
         type=TYPE_W(type,TYPE_TARGET);
     }
@@ -455,12 +455,12 @@ void far pascal RESERVE_ARRAY_REMAINDER(unsigned int node,unsigned int offset)
 int far pascal C_TYPE_ALIGNMENT(register unsigned int node)
 {
     unsigned int result;
-    if(TYPE_B(node,TYPE_KIND)==TK_ARRAY && TYPE_B(node,TYPE_C_BYTE9)!=0) {
+    if(TYPE_B(node,TYPE_C_KIND)==TK_ARRAY && TYPE_B(node,TYPE_C_BYTE9)!=0) {
         ARRAY_DATA_LENGTH(node,&result);
         return result;
     }
-    while(TYPE_B(node,TYPE_KIND)==TK_ARRAY) node=TYPE_W(node,TYPE_TARGET);
-    return KIND_INFO_TABLE[(unsigned int)TYPE_B(node,TYPE_KIND)*4+2];
+    while(TYPE_B(node,TYPE_C_KIND)==TK_ARRAY) node=TYPE_W(node,TYPE_TARGET);
+    return KIND_INFO_TABLE[(unsigned int)TYPE_B(node,TYPE_C_KIND)*4+2];
 }
 
 /* C_FUNCTION_FLAGS, C_POINTER_MODE (identical), C_IS_BASED_POINTER, C_CALL_CONVENTION,
@@ -476,7 +476,7 @@ int far pascal C_FUNCTION_FLAGS(unsigned int node)
 
 int far pascal C_IS_BASED_POINTER(register unsigned int node)
 {
-    if(TYPE_B(node,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
+    if(TYPE_B(node,TYPE_C_KIND)==TK_NEAR_PTR && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
     else return 0;
 }
 /* C_CALL_CONVENTION: returns the calling convention of a function type (for a pointer the
@@ -521,6 +521,6 @@ int far pascal C_COUNT_PARAMETERS(unsigned int input)
         count++;
     }
     node=TYPE_W(node,TYPE_C_TARGET);
-    if(TYPE_B(node,TYPE_KIND)==TK_STRUCT && (TYPE_W(node,TYPE_C_SIZE)>4 || TYPE_W(node,TYPE_C_SIZE)==3)) count++;
+    if(TYPE_B(node,TYPE_C_KIND)==TK_STRUCT && (TYPE_W(node,TYPE_C_SIZE)>4 || TYPE_W(node,TYPE_C_SIZE)==3)) count++;
     return count;
 }

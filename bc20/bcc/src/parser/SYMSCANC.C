@@ -129,8 +129,8 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                 SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS)=record;
                 switch(CSYM_B(record,CSYM_CLASS)) {
                 case SC_TAG:
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=TK_ENUM
-                       && TYPE_W(CSYM_W(record,CSYM_TYPE),TYPE_MEMBER_CLASS)==0) {
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_C_KIND)!=TK_ENUM
+                       && TYPE_W(CSYM_W(record,CSYM_TYPE),TYPE_C_TARGET)==0) {
                         DIAG_NAME_BUFFER=0;
                         REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
                     }
@@ -152,7 +152,7 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     /* fall through */
                 case SC_GLOBAL:
                     if(CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION) break;
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_C_KIND)==TK_FUNCTION) {
                         if(CSYM_W(record,CSYM_FLAGS)&CFLAG_USED) {
                             DIAG_NAME_BUFFER=0;
                             REPORT_ERROR(MSG_UNDEFINED_SYMBOL,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
@@ -162,7 +162,7 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     if(CSYM_W(record,CSYM_SEGMENT)==0xFFFF)
                         CSYM_W(record,CSYM_SEGMENT)=BSS_SEGMENT_ID;
                     STREAM_HOOK(CSYM_W(record,CSYM_SEGMENT));
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==TK_ARRAY
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_C_KIND)==TK_ARRAY
                        && TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_PARAMS)!=0) {
                         RESERVE_ARRAY_STORAGE(record);
                         break;

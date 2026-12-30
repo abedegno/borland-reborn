@@ -264,7 +264,7 @@ void far pascal DECLARE_PARAMETERS(unsigned int parameter,unsigned char existing
         while(EXPR_FLAGS[T(type,TYPE_KIND)]&POINTER_KIND)
             type=T(type,TYPE_TARGET);
         if(T(type,TYPE_KIND)==TK_ENUM && (TB(type,TYPE_ATTRS)&TYPEF_REFERENCE))
-            for(symbol=LINK(T(type,TYPE_TAG_BODY),TAG_MEMBERS);symbol;symbol=S(symbol,10)) {
+            for(symbol=LINK(CLASS_BODY(type),TAG_MEMBERS);symbol;symbol=S(symbol,10)) {
                 S(symbol,0)=CW(CURRENT_SCOPE,SCOPE_NAMES);
                 CW(CURRENT_SCOPE,SCOPE_NAMES)=symbol;
             }

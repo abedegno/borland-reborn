@@ -114,7 +114,7 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
             ;
         else
 #endif
-        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+TAG_ENUM_BASE);
+        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(EXPR_W(result,EXPR_TYPE))+TAG_ENUM_BASE);
     else if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(result,EXPR_TYPE),TYPE_PTR_MODE)==TO_MEMBER && TYPE_W(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         EXPR_W(result,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     switch(EXPR_W(result,EXPR_OP)) {

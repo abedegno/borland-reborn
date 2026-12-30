@@ -267,7 +267,11 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
         EXPR_L(expr,EXPR_VALUE)=TOKEN_CONVERT(-EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND));
     else if (EXPR_W(expr,EXPR_OP)==EOP_REAL_CONST) {
         RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
+#ifdef TC101
+        value[4]=value[4]^0x8000;
+#else
         value[4]^=0x8000;
+#endif
         RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),value,10);
         return;
     }
@@ -1203,7 +1207,11 @@ static void near pascal CHECK_COMPARE_RANGE(unsigned int expr)
     long value;
     int op;
     unsigned int low;
+#ifdef TC101
+    register int kind;
+#else
     int kind;
+#endif
 
     op=EXPR_W(expr,EXPR_OP);
     if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST) {
@@ -1494,6 +1502,11 @@ NODE_PART pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int flags,
     old=0;
     assigns=EXPR_OP_FLAGS[EXPR_W(expr,EXPR_OP)]&OPF_SIDE_EFFECT;
     want=(mode==0 && !assigns) ? 0 : 4;
+#ifdef TC101                                        /* 1.01: a comma expression comes here, too */
+    if (EXPR_W(expr,EXPR_OP)==EOP_COMMA)
+        level=0;
+    else
+#endif
     if (EXPR_W(expr,EXPR_OP)==EOP_DOT)
         level=mode;
     else if (assigns)
@@ -1507,7 +1520,11 @@ NODE_PART pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int flags,
     else if (EXPR_W(expr,EXPR_OP)!=EOP_DOT)
         flags=want;
     EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_LEFT),flags,level);
+#ifdef TC101
+    if (EXPR_W(expr,EXPR_OP)==EOP_COMMA || EXPR_W(expr,EXPR_OP)==EOP_ANDAND || EXPR_W(expr,EXPR_OP)==EOP_OROR)
+#else
     if (EXPR_W(expr,EXPR_OP)==EOP_ANDAND || EXPR_W(expr,EXPR_OP)==EOP_OROR)
+#endif
         level=mode;
     else
         level=1;
@@ -1702,6 +1719,9 @@ NODE_DISPATCHER pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
         case EOP_SUB_ASSIGN: case EOP_MUL_ASSIGN: case EOP_DIV_ASSIGN: case EOP_MOD_ASSIGN: case EOP_SHL_ASSIGN: case EOP_SHR_ASSIGN:
         case EOP_AND_ASSIGN: case EOP_OR_ASSIGN: case EOP_XOR_ASSIGN: case EOP_EQ: case EOP_NE: case EOP_GT:
         case EOP_LT: case EOP_GE: case EOP_LE: case EOP_LIST: case EOP_FAR_ADDR: case EOP_DOT:
+#ifdef TC101
+        case EOP_COMMA:
+#endif
             expr=SIMPLIFY_BINARY(expr,flags,mode);
             break;
         case EOP_ANDAND:

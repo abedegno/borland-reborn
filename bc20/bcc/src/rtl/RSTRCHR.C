@@ -14,7 +14,9 @@
    assembly (two characters per lodsw); on a match the asm leaves the result
    in DX:AX and the function falls off its end.
    RTL_STRCHR = strchr, STRING_FIND_LAST_CHAR = strrchr. */
+#ifndef TC101   /* 1.01 compiles this file directly, 2.0 through TASM (as -B does) */
 #pragma inline
+#endif
 extern unsigned int far pascal STRING_LENGTH(char far *);
 /* strchr: returns the first c in string, or 0. */
 char far * far pascal RTL_STRCHR(char far *string,char c)

@@ -173,9 +173,9 @@ static void far pascal ACCUMULATE_BASE_OFFSET(register unsigned int left,unsigne
         *state=1;
         return;
     }
-    cursor=*((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,TYPE_W(right,TYPE_TAG_BODY)+TAG_BASES));
+    cursor=*((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,CLASS_BODY(right)+TAG_BASES));
     BASE_W(2,BASE_NEXT)=left;
-    while(TYPE_W(BASE_W(cursor,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(left,TYPE_TAG_BODY)) {
+    while(CLASS_BODY(BASE_W(cursor,BASE_TYPE))!=CLASS_BODY(left)) {
         ACCUMULATE_BASE_OFFSET(left,BASE_W(cursor,BASE_TYPE),delta,out,state);
         if(*state!=0) break;
         cursor=BASE_W(cursor,BASE_NEXT);
@@ -401,7 +401,7 @@ unsigned int far pascal GET_BASE_OFFSET(unsigned int left,unsigned int right)
     cursor=COLLECT_VBASES(right);
     result=0;
     while (cursor) {
-        if (TYPE_W(BASE_W(cursor,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(left,TYPE_TAG_BODY))
+        if (CLASS_BODY(BASE_W(cursor,BASE_TYPE))==CLASS_BODY(left))
             result=BASE_W(cursor,BASE_OFFSET);
         entry=cursor;
         cursor=BASE_W(cursor,BASE_NEXT);

@@ -255,7 +255,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
         }
         member=FIND_MEMBER_BY_NAME(DTOR_NAME,type);
         if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE)) {
-            REPORT_DIAGNOSTIC_LINE(MSG_DESTRUCTOR_NOT,(long)SYMBOL_NAME_TEXT(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL)),0L);
+            REPORT_DIAGNOSTIC_LINE(MSG_DESTRUCTOR_NOT,(long)SYMBOL_NAME_TEXT(TAG_W(CLASS_BODY(type),TAG_SYMBOL)),0L);
             FREE_EXPR_TREE(tree);
             return 0;
         }
@@ -291,7 +291,7 @@ static unsigned int far pascal BUILD_SUBOBJECT_DTORS(unsigned int tree,unsigned 
     register unsigned int node;
 
     result=0;
-    param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
+    param=TAG_W(CLASS_BODY(type),TAG_BASES);
     while(param) {
         if(!BASE_B(param,BASE_VIRTUAL) && (TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&TYPEF_DTOR)) {
             node=BUILD_SINGLE_DTOR_CALL(COPY_EXPR_TREE(tree),BASE_W(param,BASE_TYPE),0);
@@ -299,7 +299,7 @@ static unsigned int far pascal BUILD_SUBOBJECT_DTORS(unsigned int tree,unsigned 
         }
         param=BASE_W(param,BASE_NEXT);
     }
-    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    member=TAG_W(CLASS_BODY(type),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_DTOR)) {
             node=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(tree),MAKE_FIELD_REF_NODE(member));
@@ -352,7 +352,7 @@ unsigned int far pascal REGISTER_TEMP_DESTRUCTOR(unsigned int tree,unsigned int 
     if(!expr)
         return next;
     if(CONDITIONAL_ARM_DEPTH)
-        REPORT_NAME_DIAGNOSTIC(MSG_DESTRUCTOR_REQUIRED,SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME));
+        REPORT_NAME_DIAGNOSTIC(MSG_DESTRUCTOR_REQUIRED,SYM_W(TAG_W(CLASS_BODY(type),TAG_SYMBOL),SYM_NAME));
     if(INLINE_FUNCTION_STACK) {
         REPORT_DIAGNOSTIC(MSG_FUNCTIONS_CONTAINING,(char far *)STR_LOCAL_DESTRUCTORS,0L);
         SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=~4;
@@ -410,7 +410,7 @@ int far pascal DESTRUCTOR_CALL_FLAGS(unsigned int type,unsigned int symbol)
         flags=1;
     if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_CALL_CONV)==CC_PASCAL)
         flags|=2;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))
+    if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))
         flags|=4;
     return flags;
 }
@@ -559,11 +559,11 @@ unsigned int far pascal BCC_MEMBER_LOOKUP(register unsigned int type)
     unsigned int member;
 
     member=0;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) {
+    if(TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE)>0 || (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) {
         while(!member) {
             member=FIND_MEMBER_BY_NAME(VTABLE_PTR_NAME,type);
             if(!member)
-                type=BASE_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES),BASE_TYPE);
+                type=BASE_W(TAG_W(CLASS_BODY(type),TAG_BASES),BASE_TYPE);
         }
     }
     return member;
@@ -615,7 +615,7 @@ unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsig
    virtual bases the hidden first argument 0 is added (build the virtual bases). */
 unsigned int far pascal BUILD_CONSTRUCTOR_CALL(unsigned int tree,unsigned int type,unsigned int arguments)
 {
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+    if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
     return BUILD_SPECIAL_MEMBER_CALL(NAME_CONSTRUCTOR,tree,arguments);
 }
@@ -628,7 +628,7 @@ unsigned int far pascal BUILD_BASE_CONSTRUCTOR_CALL(unsigned int tree,register u
 {
     unsigned int node;
 
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+    if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,1L),arguments);
     node=BUILD_SPECIAL_MEMBER_CALL(NAME_CONSTRUCTOR,tree,arguments);
     EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_RIGHT)=type;
@@ -686,11 +686,11 @@ static void near pascal COUNT_BASE_PATHS(register unsigned int target,unsigned i
     unsigned char virt;
     register unsigned int param;
 
-    param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
+    param=TAG_W(CLASS_BODY(type),TAG_BASES);
     *count=0;
     *ambiguous=0;
     while(param) {
-        if(TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(target,TYPE_TAG_BODY)) {
+        if(CLASS_BODY(BASE_W(param,BASE_TYPE))==CLASS_BODY(target)) {
             found=1;
             virt=BASE_B(param,BASE_VIRTUAL);
         } else {
@@ -728,17 +728,17 @@ unsigned char far pascal IS_BASE_CLASS(register unsigned int derived,register un
 
     if(!(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(derived,TYPE_KIND)]&TAG_KIND))
         return 0;
-    if(TYPE_W(base,TYPE_TAG_BODY)==TYPE_W(derived,TYPE_TAG_BODY))
+    if(CLASS_BODY(base)==CLASS_BODY(derived))
         return 1;
     COUNT_BASE_PATHS(derived,base,&virt,&count);
     if(strict) {
         if(count!=1)
             return 0;
         access=ACCESS_MODE_VIA_BASES_FAR(0,0,derived,base);
-        if(IS_FRIEND(TAG_W(TYPE_W(derived,TYPE_TAG_BODY),TAG_SYMBOL)) || access==0)
+        if(IS_FRIEND(TAG_W(CLASS_BODY(derived),TAG_SYMBOL)) || access==0)
             return 1;
-        if(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY)==TYPE_W(base,TYPE_TAG_BODY) || TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY)==TYPE_W(derived,TYPE_TAG_BODY) ||
-           IS_FRIEND(TAG_W(TYPE_W(base,TYPE_TAG_BODY),TAG_SYMBOL)))
+        if(CLASS_BODY(CURRENT_CLASS_TYPE)==CLASS_BODY(base) || CLASS_BODY(CURRENT_CLASS_TYPE)==CLASS_BODY(derived) ||
+           IS_FRIEND(TAG_W(CLASS_BODY(base),TAG_SYMBOL)))
             return access!=3;
         return 0;
     }
@@ -756,7 +756,7 @@ unsigned char far pascal IS_UNIQUE_NONVIRTUAL_BASE(unsigned int left,unsigned in
 
     if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&TAG_KIND))
         return 0;
-    if(TYPE_W(right,TYPE_TAG_BODY)==TYPE_W(left,TYPE_TAG_BODY))
+    if(CLASS_BODY(right)==CLASS_BODY(left))
         return 1;
     COUNT_BASE_PATHS(left,right,&ambiguous,&count);
     return count==1 && !ambiguous;
@@ -771,7 +771,7 @@ unsigned char far pascal IS_UNIQUE_BASE(unsigned int left,unsigned int right)
 
     if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&TAG_KIND))
         return 0;
-    if(TYPE_W(right,TYPE_TAG_BODY)==TYPE_W(left,TYPE_TAG_BODY))
+    if(CLASS_BODY(right)==CLASS_BODY(left))
         return 1;
     COUNT_BASE_PATHS(left,right,&ambiguous,&count);
     return count==1;
@@ -795,7 +795,7 @@ unsigned int far pascal FIND_DEFAULT_CTOR(unsigned int type,unsigned char any)
     node=MEMBER_W(member,MEMB_VALUE);
     while(node) {
         symbol=TYPE_W(SYM_W(node,SYM_TYPE),TYPE_PARAMS);
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+        if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
             symbol=FORMAL_W(symbol,FORMAL_NEXT);
         if(FORMAL_W(symbol,FORMAL_NEXT)==0 || (FORMAL_W(FORMAL_W(symbol,FORMAL_NEXT),FORMAL_DEFAULT_ARG) && !any))
             return node;
@@ -825,7 +825,7 @@ static unsigned int far pascal FIND_COPY_MEMBER(unsigned int kind,unsigned int t
         return 0;
     for(node=MEMBER_W(member,MEMB_VALUE); node; node=SYM_W(node,SYM_NEXT_OVERLOAD)) {
         symbol=TYPE_W(SYM_W(node,SYM_TYPE),TYPE_PARAMS);
-        if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
+        if(kind==5 && (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
             symbol=FORMAL_W(symbol,FORMAL_NEXT);
         symbol=FORMAL_W(symbol,FORMAL_NEXT);
         if(!symbol)
@@ -869,7 +869,7 @@ unsigned int far pascal COPY_PARAM_QUALIFIERS(unsigned int kind,unsigned int typ
     }
     symbol=TYPE_W(SYM_W(FIND_COPY_MEMBER(kind,type,indirect),SYM_TYPE),TYPE_PARAMS);
     symbol=FORMAL_W(symbol,FORMAL_NEXT);
-    if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
+    if(kind==5 && (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
         symbol=FORMAL_W(symbol,FORMAL_NEXT);
     return TYPE_B(TYPE_W(FORMAL_W(symbol,FORMAL_TYPE),TYPE_TARGET),TYPE_ATTRS);
 }
@@ -891,11 +891,11 @@ unsigned int far pascal CREATE_PARAM_RECORD(unsigned int type,unsigned int flags
         unsigned int pointer;
 
         pointer=ADD_CV_QUALIFIERS(type,(flags&2)!=0,flags&1);
-        pointer=MAKE_POINTER_TYPE(pointer,TYPE_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE),TYPE_KIND),1);
-        TYPE_B(pointer,TYPE_ATTRS)|=TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE),TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE);
+        pointer=MAKE_POINTER_TYPE(pointer,TYPE_W(TAG_W(CLASS_BODY(type),TAG_THIS_TYPE),TYPE_KIND),1);
+        TYPE_B(pointer,TYPE_ATTRS)|=TYPE_B(TAG_W(CLASS_BODY(type),TAG_THIS_TYPE),TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE);
         FORMAL_W(symbol,FORMAL_TYPE)=pointer;
     } else
-        FORMAL_W(symbol,FORMAL_TYPE)=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE);
+        FORMAL_W(symbol,FORMAL_TYPE)=TAG_W(CLASS_BODY(type),TAG_THIS_TYPE);
     FORMAL_W(symbol,FORMAL_NAME)=TOKEN_NAMES[kind];
     FORMAL_B(symbol,FORMAL_IS_REGISTER)=0;
     FORMAL_W(symbol,FORMAL_DEFAULT_ARG)=0;
@@ -985,13 +985,13 @@ static unsigned int far pascal MERGE_VBASE_LIST(unsigned int head,unsigned int l
             BASE_W(list,BASE_OFFSET)=0;
         } else {
             cur=head;
-            while(BASE_W(cur,BASE_NEXT) && TYPE_W(BASE_W(cur,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(BASE_W(list,BASE_TYPE),TYPE_TAG_BODY))
+            while(BASE_W(cur,BASE_NEXT) && CLASS_BODY(BASE_W(cur,BASE_TYPE))!=CLASS_BODY(BASE_W(list,BASE_TYPE)))
                 cur=BASE_W(cur,BASE_NEXT);
-            if(TYPE_W(BASE_W(cur,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(BASE_W(list,BASE_TYPE),TYPE_TAG_BODY))
+            if(CLASS_BODY(BASE_W(cur,BASE_TYPE))==CLASS_BODY(BASE_W(list,BASE_TYPE)))
                 POOL_FREE_ITEM(&BASE_LIST_SEG,list);
             else {
                 BASE_W(list,BASE_NEXT)=0;
-                BASE_W(list,BASE_OFFSET)=BASE_W(cur,BASE_OFFSET)+TAG_W(TYPE_W(BASE_W(cur,BASE_TYPE),TYPE_TAG_BODY),TAG_OWN_SIZE);
+                BASE_W(list,BASE_OFFSET)=BASE_W(cur,BASE_OFFSET)+TAG_W(CLASS_BODY(BASE_W(cur,BASE_TYPE)),TAG_OWN_SIZE);
                 BASE_W(cur,BASE_NEXT)=list;
             }
         }
@@ -1012,8 +1012,8 @@ static unsigned int far pascal COLLECT_VBASES_REC(unsigned int type)
     register unsigned int copy;
 
     list=0;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
-        for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
+    if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
+        for(param=TAG_W(CLASS_BODY(type),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
             list=MERGE_VBASE_LIST(list,COLLECT_VBASES_REC(BASE_W(param,BASE_TYPE)));
             if(BASE_B(param,BASE_VIRTUAL)) {
                 copy=POOL_ALLOC_REUSE(&BASE_LIST_SEG,9);
@@ -1038,7 +1038,7 @@ unsigned int far pascal COLLECT_VBASES(unsigned int type)
 
     list=COLLECT_VBASES_REC(type);
     for(param=list;param;param=BASE_W(param,BASE_NEXT))
-        BASE_W(param,BASE_OFFSET)=BASE_W(param,BASE_OFFSET)+TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_OWN_SIZE);
+        BASE_W(param,BASE_OFFSET)=BASE_W(param,BASE_OFFSET)+TAG_W(CLASS_BODY(type),TAG_OWN_SIZE);
     return list;
 }
 
@@ -1074,7 +1074,7 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
     register unsigned int result;
 
     result=0;
-    for(member=TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
+    for(member=TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
         if(MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)
             continue;
         found=FIND_INIT_BY_MEMBER(member,keys);
@@ -1159,7 +1159,7 @@ unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
     register unsigned int result;
 
     result=0;
-    for(param=TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
+    for(param=TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
         if(BASE_B(param,BASE_VIRTUAL))
             continue;
         found=FIND_INIT_BY_BASE(BASE_W(param,BASE_TYPE),keys);
@@ -1205,15 +1205,15 @@ static unsigned int far pascal BUILD_VBASE_POINTER_INITS(unsigned int type,unsig
     register unsigned int param;
 
     result=0;
-    for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
-        if(BASE_B(param,BASE_VIRTUAL) && TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(BASE_W(target,BASE_TYPE),TYPE_TAG_BODY)) {
+    for(param=TAG_W(CLASS_BODY(type),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
+        if(BASE_B(param,BASE_VIRTUAL) && CLASS_BODY(BASE_W(param,BASE_TYPE))==CLASS_BODY(BASE_W(target,BASE_TYPE))) {
             left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(context),offset+BASE_W(param,BASE_OFFSET),BASE_W(param,BASE_TYPE));
             right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(context),BASE_W(target,BASE_OFFSET),BASE_W(target,BASE_TYPE));
             result=JOIN_COMMA_EXPR(result,MAKE_BINARY_NODE(TOK_LBRACE,left,MAKE_UNARY_NODE(TOK_XOR,right)));
         }
         if(BASE_B(param,BASE_VIRTUAL)) {
             for(cur=list;;cur=BASE_W(cur,BASE_NEXT))
-                if(TYPE_W(BASE_W(cur,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)) {
+                if(CLASS_BODY(BASE_W(cur,BASE_TYPE))==CLASS_BODY(BASE_W(param,BASE_TYPE))) {
                     base=BASE_W(cur,BASE_OFFSET);
                     break;
                 }
@@ -1287,13 +1287,13 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
     register unsigned int param;
 
     result=0;
-    if((TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) && !nested) {
-        base=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE);
+    if((TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE)>0 || (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) && !nested) {
+        base=TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE);
         member=BCC_MEMBER_LOOKUP(type);
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
+        if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
             /* 16-bit arithmetic on the low words of TYPE_SIZE's long results. match:
                not written with +=. */
-            *size=((int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(int)TYPE_SIZE(SHORT_TYPE))*TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DDVT_COUNT)+
+            *size=((int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(int)TYPE_SIZE(SHORT_TYPE))*TAG_W(CLASS_BODY(type),TAG_DDVT_COUNT)+
                 ((int)TYPE_SIZE(SHORT_TYPE)+(int)TYPE_SIZE(MEMBER_W(member,MEMB_TYPE)))+*size;
         result=BUILD_BASE_ADDRESS(COPY_EXPR_TREE(context),offset,type);
         result=MAKE_BINARY_NODE(TOK_DOT,result,MAKE_FIELD_REF_NODE(member));
@@ -1302,7 +1302,7 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
         result=MAKE_BINARY_NODE(TOK_ASSIGN,result,expr);
         *size+=base;
     }
-    for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
+    for(param=TAG_W(CLASS_BODY(type),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
         if(!BASE_B(param,BASE_VIRTUAL)) {
             expr=BUILD_VPTR_INITS_REC(BASE_W(param,BASE_TYPE),context,BASE_W(param,BASE_OFFSET)+offset,scope,size,
                 BASE_B(param,BASE_USED));
@@ -1329,11 +1329,11 @@ unsigned int far pascal BUILD_VPTR_INITS(unsigned int context,unsigned int type)
     register unsigned int param;
     register unsigned int old;
 
-    scope=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
+    scope=TAG_W(CLASS_BODY(type),TAG_VTABLE_SYMBOL);
     size=0;
     mark=MAKE_SYMBOL_NODE(context);
     result=BUILD_VPTR_INITS_REC(type,mark,0,scope,&size,0);
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
+    if(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
         param=COLLECT_VBASES(type);
         sum=0;
         FREE_EXPR_NODE(mark);
@@ -1365,7 +1365,7 @@ void far pascal ADD_UNIQUE_PARAM(unsigned int far *list,struct ParameterItem bas
 
     param=*list;
     BASE_W(0,BASE_TYPE)=base.type;     /* sentinel in record 0 ends the search */
-    while(TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(base.type,TYPE_TAG_BODY))
+    while(CLASS_BODY(BASE_W(param,BASE_TYPE))!=CLASS_BODY(base.type))
         param=BASE_W(param,BASE_NEXT);
     if(param)
         *found=1;

@@ -82,7 +82,7 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
 
         if (COP_B(op, COP_FLAGS) & COPF_ASSIGN)
             goto next;
-        description = CODE_OP_INFO_TABLE - 3 + COP_B(op, COP_OPCODE) * 19;
+        description = CODE_OP_INFO_TABLE - OP_INFO_FLAGS + COP_B(op, COP_OPCODE) * OP_INFO_SIZE;
         switch ((int)COP_B(op, COP_OPCODE)) {
         case OP_VARARGS:
             ASM_OUTPUT_FLAGS |= ASMF_USES_VARARGS;
@@ -336,7 +336,7 @@ static unsigned int near pascal NODE_REGISTER_NUMBER(register unsigned int entry
 static void near pascal MARK_SEGMENT_REGISTER_OPERAND(unsigned int op);
 static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node);
 extern unsigned char OPTION_TARGET_CPU;
-#define INFO description[8]
+#define INFO description[OP_INFO(8)]
 /* Explicit AX uses retain the original call-tail boundaries. */
 #define CALL(v,m) MARK_OPERAND_FOR_MODE((v),(m),flags,(unsigned int)INFO)
 
@@ -365,8 +365,8 @@ static void near pascal MARK_BLOCK_OPERANDS(unsigned int node)
         COP_B(cursor,COP_REGISTER)=REG_NONE;
         COP_B(cursor,COP_REG_CLASS)=0;
         if(COP_B(cursor,COP_FLAGS)&(COPF_FOLDED|COPF_DEAD)) goto next;
-        description=CODE_OP_INFO_TABLE-3+COP_B(cursor,COP_OPCODE)*19;
-        flags=*((unsigned int near *)(description+3));
+        description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(cursor,COP_OPCODE)*OP_INFO_SIZE;
+        flags=*((unsigned int near *)(description+OP_INFO_FLAGS));
         if(flags&(unsigned int)(OPF_VARIABLE|OPF_NO_OPERANDS|OPF_NO_USE)) goto next;
         mode=FORM_ANY;
         switch((int)COP_B(cursor,COP_OPCODE)) {
@@ -510,7 +510,7 @@ static unsigned int near pascal MARK_OPERAND_FOR_MODE(unsigned int node,unsigned
         }
         return FORM_ANY;
     }
-    size=CODE_OP_INFO_TABLE[COP_B(entry,COP_OPCODE)*19+4];
+    size=CODE_OP_INFO_TABLE[COP_B(entry,COP_OPCODE)*OP_INFO_SIZE+4];
     if (wanted && size!=wanted && size<=3 && wanted<=3) return FORM_ANY;
     switch(COP_B(entry,COP_OPCODE)) {
     case OP_VAR_ADDRESS:

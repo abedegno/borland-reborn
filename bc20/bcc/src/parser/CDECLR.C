@@ -294,7 +294,7 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
         }
         RESTORE_SCOPE();
         if(TOKEN_TYPE!=TOK_RPAREN) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);PARAM_LIST_KIND=0;return 0;}
-        if(list && TYPE_B(CPARM_W(list,CPARM_TYPE),TYPE_KIND)==TK_VOID && CPARM_W(list,CPARM_NEXT)==0 && CPARM_W(list,CPARM_NAME)==0) list=0;
+        if(list && TYPE_B(CPARM_W(list,CPARM_TYPE),TYPE_C_KIND)==TK_VOID && CPARM_W(list,CPARM_NEXT)==0 && CPARM_W(list,CPARM_NAME)==0) list=0;
         return list;
     } else {
         if(!input) {REPORT_AND_SKIP(MSG_PARAMETER_NAMES_ARE,0L);PARAM_LIST_KIND=0;return 0;}
@@ -378,8 +378,8 @@ unsigned int far pascal BCC_STMT_BIND_TYPE(unsigned int input,unsigned int type)
     while(node) {
         child=DCLR_W(node,DCLR_CHILD);
         if(DCLR_SC(node,DCLR_KIND)==TK_ARRAY) {
-            if(TYPE_B(type,TYPE_KIND)==TK_FUNCTION || TYPE_B(type,TYPE_KIND)==TK_VOID) REPORT_TYPE_NOT_ALLOWED();
-            if(TYPE_B(type,TYPE_KIND)==TK_ARRAY && TYPE_B(type,TYPE_C_BYTE9)!=0) DCLR_SC(node,DCLR_FLAGS)=1;
+            if(TYPE_B(type,TYPE_C_KIND)==TK_FUNCTION || TYPE_B(type,TYPE_C_KIND)==TK_VOID) REPORT_TYPE_NOT_ALLOWED();
+            if(TYPE_B(type,TYPE_C_KIND)==TK_ARRAY && TYPE_B(type,TYPE_C_BYTE9)!=0) DCLR_SC(node,DCLR_FLAGS)=1;
             type=NEW_ARRAY_TYPE(DCLR_L(node,DCLR_ARRAY_SIZE),type,DCLR_SC(node,DCLR_FLAGS));
         } else if(DCLR_SC(node,DCLR_KIND)==TK_FUNCTION) {
             distance=DCLR_SC(node,DCLR_DISTANCE);convention=DCLR_SC(node,DCLR_CALL_CONV);
