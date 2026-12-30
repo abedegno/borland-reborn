@@ -16,7 +16,11 @@
  * A Turbo C 1.0 to 2.0 project file is plain text: file names, each with the files it depends
  * on after it in parentheses. */
 
+#ifdef TC101
+#define PRJ_VERSION	0x0700
+#else
 #define PRJ_VERSION	0x0701
+#endif
 #define CFG_VERSION	0x0100
 
 #define SECT_OPTIONS	0x32

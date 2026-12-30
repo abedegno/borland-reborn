@@ -1,7 +1,7 @@
 # Turbo C++ 1.01: build each recovered program and compare it with Borland's.
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 
-check: grep touch objxref tlib trigraph make cpp tlink tcc tc thelp
+check: grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcc tc thelp
 
 grep:
 	cd ../bc20/grep && $(PYTHON:../%=../../%) tools/build.py tc101
@@ -31,6 +31,9 @@ cpp:
 tlink:
 	$(MAKE) -C ../bc20/tlink tc101 tc100
 
+prjcnvt prj2mak:
+	cd ../bc20/$@ && $(PYTHON:../%=../../%) tools/build.py tc101
+
 tcc:
 	cd ../bc20/bcc && $(PYTHON:../%=../../%) tools/tcc101.py
 
@@ -43,4 +46,4 @@ thelp:
 	cmp ../toolchains/TC101/BIN/THELP.COM ../toolchains/BC20/BIN/THELP.COM
 	$(MAKE) -C ../bc20/thelp check
 
-.PHONY: check grep touch objxref tlib trigraph make cpp tlink tcc tc thelp
+.PHONY: check grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcc tc thelp

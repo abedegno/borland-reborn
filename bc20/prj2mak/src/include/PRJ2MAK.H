@@ -4,7 +4,9 @@
 typedef struct trans {
 	char *title;
 	char *program;
+#ifndef TC101
 	char *options;
+#endif
 	struct trans *next;
 } TRANS;
 
@@ -65,6 +67,14 @@ typedef struct optnode {
 } OPTNODE;
 
 /* the switch of an option */
+#ifdef TC101
+typedef struct {
+	int id;				/* of the option */
+	int kind;			/* SW_... */
+	void *text;			/* SW_CONVERT: a function of SWITCHES.C; else the switch, with
+					 * a % for the option's value but for SW_FLAG */
+} SWITCH;
+#else
 typedef struct {
 	int id;				/* of the option */
 	char text[8];
@@ -74,6 +84,7 @@ typedef struct {
 	void *data;			/* never used: the table of options has it too */
 	char *(*convert)();	/* SW_CONVERT: a function of SWITCHES.C */
 } SWITCH;
+#endif
 
 #define SW_FLAG		0		/* text as it is: the option is not the default */
 #define SW_STRING	1		/* text, then the option, a string */
@@ -81,48 +92,77 @@ typedef struct {
 #define SW_CONVERT	3
 
 /* PRJ2MAK.C */
-extern char *cfgfname;
-extern char *prjfname;
+extern char *cfgfilename;
+extern char *prjfilename;
 extern char exename[];
-extern int switch_count;
 extern int any_nodebug;
+#ifdef TC101
+extern FILE *makfp;
+extern char *makfilename;
+#else
+extern int switch_count;
 extern int writing;
+#endif
 
 /* CONFIG.C */
 extern char auto_depend;
 OPTNODE *read_options(FILE *fp);
 char *linker_switches(OPTNODE *list);
+#ifndef TC101
 int sort_switches(SWITCH *table);
+#endif
 void write_config(FILE *out, OPTNODE *list, char *cfgname, char *makname);
 
 /* PROJECT.C */
-extern char cc_macro[];
-extern int have_rc;
-extern char resname[];
-extern char defname[];
 PRJNODE *read_project(FILE *fp);
 TRANS *read_transfers(FILE *fp);
 int is_project(FILE *fp);
+
+/* TARGETS.C */
+extern char cc_macro[];
+TARGET *build_targets(char *exename, PRJNODE *file, TRANS *transfers);
+char *expand(char **pp, char *filename);
+#ifndef TC101
+extern int have_rc;
+extern char resname[];
+extern char defname[];
 char *find_program(TRANS *list, char *title);
 char *find_options(TRANS *list, char *title);
-char *expand(char **pp, char *filename);
-TARGET *build_targets(char *exename, PRJNODE *file, TRANS *transfers);
+#endif
 
 /* MAKEFILE.C */
 void write_header(FILE *out, TRANS *transfers);
+#ifdef TC101
+void write_link(FILE *out, TARGET *prj, char *cfgname, char *switches);
+void finish_makefile(FILE *out);
+#else
 void write_link(FILE *out, TARGET *prj, char *cfgname, char *switches, TRANS *transfers);
+#endif
 void write_rule(FILE *out, TARGET *target);
 
-/* UTIL.C */
-extern int errcount;
+/* MESSAGES.C */
 extern char msg_memory[], msg_nofile[], msg_badprj[], msg_empty[], msg_diskfull[], msg_missing[];
+#ifndef TC101
 extern char head_translators[], head_implicit[], head_files[], head_path[], implicit_rules[];
 extern char head_lists[], head_explicit[], head_config[];
+#endif
+
+#ifdef TC101
+/* SWITCHES.C */
+char *switch_text(int id, void *data);
+
+#endif
+/* UTIL.C */
+extern int err_count;
 void error(char *fmt, ...);
 void warning(char *fmt, ...);
 void *xmalloc(unsigned n);
 char *xstrdup(char *s);
+#ifdef TC101
+char *find_file(char *dirs, char *name, char *missing);
+#else
 char *upper(char *s);
+#endif
 int is_linked(char *name);
 int not_source(char *name);
 char *add_ext(char *name, char *ext, int force, int keepdir);

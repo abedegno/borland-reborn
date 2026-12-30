@@ -1,4 +1,5 @@
 /* opts: -ms */
+/* opts101: -ml */
 /* PRJWRITE.C: writes the Borland C++ 2.0 project file. */
 #include <stdio.h>
 #include <string.h>

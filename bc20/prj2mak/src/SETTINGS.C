@@ -1,4 +1,5 @@
 /* opts: -ms -d */
+/* opts101: -ml */
 /* SETTINGS.C: the values of the options, with the IDE's defaults: an option that the project file
  * does not have, or has with this value, needs no switch. */
 #include <stdio.h>
@@ -31,21 +32,26 @@ char data_class_name[30] = "*";	/* -zT */
 char bss_seg_name[30] = "*";	/* -zD */
 char bss_group_name[30] = "*";	/* -zG */
 char bss_class_name[30] = "*";	/* -zB */
+#ifndef TC101
 char far_seg_name[30] = "*";	/* -zE */
 char far_group_name[30] = "*";	/* -zF */
 char far_class_name[30] = "*";	/* -zH */
+#endif
 char userdefs[127] = "";	/* -D: defines */
 char unused_8[4] = "8";
 char include_dirs[128] = "";	/* -I */
 char objpath[68] = "";		/* -n: output directory */
 char lib_dirs[128] = "";	/* -L: library directories */
 char prog_args[128] = "";	/* the command line of a program that the IDE runs */
+#ifndef TC101
 char opt_text324[8] = "32767";
 char opt_text325[8] = "4096";
 char unused_512[8] = "512";
+#endif
 char unused_64[21] = "64";
 char unused_134a[4] = { 1, 1, 0, 0 };
 
+#ifndef TC101
 COMPOPTS compopts = {
 	0, 1, 0, 0, 0, 1, 1, 0, 0, 0,
 	1, 25, 100, 32,			/* warn, errstop, warnstop, identlen */
@@ -80,3 +86,4 @@ WARNING warnings[60] = {
 	{ 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 },
 	{ 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 }
 };
+#endif

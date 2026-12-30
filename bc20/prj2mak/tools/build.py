@@ -1,6 +1,7 @@
 """Build PRJ2MAK.EXE from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py          PRJ2MAK.EXE 2.0, of Borland C++ 2.0
+    python3 tools/build.py tc101    PRJ2MAK.EXE 1.0, of Turbo C++ 1.01
 
 1. The library: every module of Borland C++ 2.0's CS.LIB, in that library's order, with PUTC
    compiled from ../trancopy/src/PUTC.C instead, for the small model (PRJ2MAK.EXE's __fputn
@@ -9,20 +10,27 @@
 2. Borland C++ 2.0's BCC compiles the sources, each with the switches of its /* opts: */ line.
 3. Borland C++ 2.0's TLINK 4.0 links C0S.OBJ, the objects and the library.
 4. SHA-256 of build/link/out/PRJ2MAK.EXE against toolchains/BC20/IDE/PRJ2MAK.EXE. Exit status 0
-   when they are identical."""
+   when they are identical.
+
+Turbo C++ 1.01's is built by ../tools/tc101build.py from the files of FILES101 with 1.01's own TCC,
+C0L.OBJ, CL.LIB and TLINK: the large model, with TC101 defined."""
 import hashlib, os, re, shutil, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path[:0] = [os.path.join(R, '..', 'tools'), os.path.join(R, '..', '..', 'scripts')]
-import padlib
+import padlib, tc101build
 from interim_rtl import lib_modules
 
 BC20 = os.path.join(padlib.ROOT, 'toolchains', 'BC20')
 B = os.path.join(R, 'build', 'link')
 ORIGINAL = os.path.join(BC20, 'IDE', 'PRJ2MAK.EXE')
 ORIGINAL_SHA = '3bb9c85337a1b1fe848326738547d998920f2fbbca61098e02468774b8f400f6'
-FILES = ['PRJ2MAK', 'CONFIG', 'PROJECT', 'MAKEFILE', 'UTIL', 'OPTTABLE', 'SETTINGS',
-         'SWITCHES', 'SWTABLE']
+FILES = ['PRJ2MAK', 'CONFIG', 'PROJECT', 'TARGETS', 'MAKEFILE', 'MESSAGES', 'UTIL', 'OPTTABLE',
+         'SETTINGS', 'SWITCHES', 'SWTABLE']
+# Turbo C++ 1.01's: those in src/tc101 stand for the ones of the same name in src
+FILES101 = ['COMPOPTS', 'MAKEFILE', 'TARGETS', 'PROJECT', 'CONFIG', 'PRJ2MAK', 'MESSAGES', 'SWITCHES',
+            'UTIL', 'OPTTABLE', 'SETTINGS']
+SHA101 = '13013fc3eef94f30c9d5da910c990b80b5a8086ebc208b4fceb19fd715bb26c7'
 EXT = '.C'
 PUTC = os.path.join(R, '..', 'trancopy', 'src', 'PUTC.C')
 
@@ -33,6 +41,8 @@ def opts(path):
 
 
 def main():
+    if sys.argv[1:] == ['tc101']:
+        return tc101build.build(R, 'PRJ2MAK', FILES101, SHA101)
     if not os.path.exists(ORIGINAL):
         sys.exit('no toolchains/BC20/IDE: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)

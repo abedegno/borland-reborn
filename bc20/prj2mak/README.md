@@ -1,5 +1,7 @@
 # bc20/prj2mak: Borland C++ 2.0's PRJ2MAK.EXE, as source
 
+The same directory builds PRJ2MAK 1.0 of Turbo C++ 1.01; see [below](#the-version-of-turbo-c-101).
+
 PRJ2MAK 2.0 makes a makefile from a project file (`.PRJ`) of the Borland C++ 2.0 IDE. The
 makefile also has a rule that writes the compiler's configuration file (`.CFG`) with the
 project's options. It shipped as a 33,076-byte `.EXE` written in C. The files in
@@ -10,16 +12,17 @@ project's options. It shipped as a 33,076-byte `.EXE` written in C. The files in
 | | |
 |---|---|
 | The original | `IDE/PRJ2MAK.EXE` of Borland C++ 2.0, 33,076 bytes, SHA-256 `3bb9c85337a1b1fe848326738547d998920f2fbbca61098e02468774b8f400f6` |
-| Source | nine C files and three headers in [src/](src/), below |
+| Source | eleven C files and three headers in [src/](src/), below |
 | Build | **byte-identical** to the original |
 
 | File | |
 |---|---|
 | [PRJ2MAK.C](src/PRJ2MAK.C) | the command line and the order of the work |
 | [CONFIG.C](src/CONFIG.C) | reads the options and writes the configuration file's rule |
-| [PROJECT.C](src/PROJECT.C) | reads the files and the Transfer menu, replaces the Transfer macros, builds the targets |
+| [PROJECT.C](src/PROJECT.C) | reads the files and the Transfer menu |
+| [TARGETS.C](src/TARGETS.C) | replaces the Transfer macros and builds the targets |
 | [MAKEFILE.C](src/MAKEFILE.C) | writes the rest of the makefile |
-| [UTIL.C](src/UTIL.C) | messages, memory and file names |
+| [UTIL.C](src/UTIL.C), [MESSAGES.C](src/MESSAGES.C) | memory and file names; the texts of the messages |
 | [OPTTABLE.C](src/OPTTABLE.C), [SETTINGS.C](src/SETTINGS.C) | the table of options, and their default values |
 | [SWITCHES.C](src/SWITCHES.C), [SWTABLE.C](src/SWTABLE.C) | the functions and the table that turn options into switches |
 | [PRJFILE.H](src/include/PRJFILE.H) | the project file's format |
@@ -74,12 +77,45 @@ These were only read:
 - When a nested section 32h has no option that differs from its default, `read_options()`
   follows a null pointer, and later options can be lost.
 
+## The version of Turbo C++ 1.01
+
+    python3 tools/build.py tc101
+
+builds PRJ2MAK 1.0 (40,308 bytes, SHA-256
+`13013fc3eef94f30c9d5da910c990b80b5a8086ebc208b4fceb19fd715bb26c7`), **byte-identical**. It needs
+Turbo C++ 1.01 in `../../toolchains` (`scripts/setup-toolchains.py --tc101`).
+
+It was built with Turbo C++ 1.01's own compiler, library and TLINK, in the large model. That
+model gives each source file a code segment of its own, so the far calls show where its files began.
+
+The reader of the project file, `PRJ2MAK.C`, `CONFIG.C`, `UTIL.C` and `SETTINGS.C` are shared, with the
+differences under `TC101`. Five files changed nearly everywhere and stand in
+[src/tc101](src/tc101/): `MAKEFILE.C`, `TARGETS.C`, `SWITCHES.C`, `OPTTABLE.C` and `COMPOPTS.C`.
+
+What 1.0 does in another way:
+
+- It knows no Windows programs, `.DEF` or `.RC` files, and no `~Import Library`.
+- It looks for the libraries on the library path itself and writes their full names. For those it
+  does not find, it puts a section `Warning:` at the top of the makefile, with commands that print
+  the messages.
+- It works out the full name of the `.EXE` from the current directory.
+- Each switch is a `printf()` format, or a function of its own.
+
+Bugs, read in the code and not run:
+
+- The test for the run-time library looks at the third letter of the name in place of the second. It
+  does not know `CS.LIB`, which is then linked twice.
+- The library path is copied into 80 bytes; the project file has room for 128.
+- A file with an output name of its own is treated as a library when the file before it was one.
+
 ## Uncertain
 
 - PRJ2MAK.EXE keeps no symbols. All names are descriptive. BCC orders uninitialised variables
-  by a key made from their names, so those names were also chosen to give the original order.
-- The split into source files follows the word alignment of the data and is not proven. The data
-  files in particular may have been one file or more.
+  by a key made from their names, so those names were also chosen to give the original order. The
+  two versions start that order at different keys, and a name has to fit both.
+- The split into source files is the one of version 1.0, where the large model proves it for the
+  code. For the data files it follows the word alignment of the data, and there may have been one
+  file or more.
 - The names `opt` and `opt_text` with a number, and `unused...`, are of values whose meaning is not known:
   [BCINST](../bcinst/) does not have them in its menus either.
 - The sizes of a few buffers (`outname`, `tasmname`, `unused_64`) are the distance to the next

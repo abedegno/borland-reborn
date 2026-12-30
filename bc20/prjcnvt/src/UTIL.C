@@ -1,4 +1,5 @@
 /* opts: -ms */
+/* opts101: -ml */
 /* UTIL.C: messages, memory and file names. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,22 +9,14 @@
 #include "PRJFILE.H"
 #include "PRJCNVT.H"
 
-int errcount;			/* not 0: cleanup() deletes the output file */
+int error_count;			/* not 0: cleanup() deletes the output file */
 int warncount;
-
-char msg_memory[] = "Out of memory";
-char msg_nofile[] = "Input file not found";
-char msg_badprj[] = "Invalid project file";
-char msg_empty[] = "Project file is empty";
-char msg_diskfull[] = "Disk is full";
-char msg_missing[] = "File \"%s\" does not exist";	/* never used */
-char msg_renaming[] = "Renaming \"%s\" to \"%s\"";
 
 /* prints msg and ends the program with status 1 */
 void error(char *msg)
 {
 	fprintf(stderr, "\nError: %s\n", msg);
-	errcount++;
+	error_count++;
 	exit(1);
 }
 

@@ -44,11 +44,15 @@
 #define IMPLIB_DEF	2		/* from the .DEF file */
 
 /* OPTTABLE.C */
+#ifdef TC101
+extern char exetype;
+#else
 extern int codegen;
 extern int exetype;
 extern int implib;
 extern int ss_ds;
 extern char opt_text326[];
+#endif
 extern OPTION options[];
 
 /* SETTINGS.C */
@@ -93,7 +97,11 @@ typedef struct {
 	char stdframe;		/* standard stack frame; 0: -k- */
 	char regvars;		/* register variables: 0 none, 1 automatic, 2 keyword only */
 	char mergestr;		/* -d: merge duplicate strings */
+#ifdef TC101
+	char overlay;		/* -Y: overlay support */
+#else
 	char unused1;
+#endif
 	char fasthuge;		/* -h: fast huge pointers */
 	char never_ds;		/* the model has a "!": SS never equals DS */
 	char asmout;		/* -S: produce assembler source */
@@ -105,15 +113,21 @@ typedef struct {
 	char virtuals;		/* C++ virtual tables: 0 smart, 1 external (-V0), 2 public (-V1) */
 	char enumints;		/* treat enums as ints; 0: -b- */
 	char headers;		/* 2: precompiled headers (-H) */
+#ifdef TC101
+	char unused3[6];
+#else
 	char unused3[9];
+#endif
 	char outline;		/* -vi: out-of-line inline functions */
 	char unused4;
+#ifndef TC101
 	char unused5;
 	char farvirt;		/* -Vf: far virtual tables */
 	char comdefs;		/* -Fc: generate COMDEFs */
 	char unused6;
 	char fardata;		/* -Ff: automatic far data */
 	int threshold;		/* the size of what goes there, -Ff=n */
+#endif
 } COMPOPTS;
 extern COMPOPTS compopts;
 
@@ -126,6 +140,11 @@ typedef struct {
 	char initall;		/* /i: write uninitialized segments */
 	char dupwarn;		/* /d: warn of duplicate symbols */
 	char nodeflibs;		/* /n: ignore default libraries */
+#ifdef TC101
+	char other3[3];
+	char nostackwarn;
+	char other5[18];
+#else
 	char other3[2];
 	char pack;		/* /P: pack code segments */
 	char caseexport;	/* /C: case-sensitive exports */
@@ -134,6 +153,7 @@ typedef struct {
 	char other5[23];
 	int packsize;		/* /P=n */
 	int align;		/* /A=n: segment alignment */
+#endif
 } LINKOPTS;
 extern LINKOPTS linkopts;
 
@@ -151,5 +171,7 @@ extern int far_data;
 extern int cpp_always;
 
 /* SWTABLE.C */
+#ifndef TC101
 extern char defext[];
 extern SWITCH switches[];
+#endif

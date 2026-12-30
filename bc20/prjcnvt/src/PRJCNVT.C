@@ -1,4 +1,5 @@
 /* opts: -ms */
+/* opts101: -ml */
 /* PRJCNVT.C: PRJCNVT 2.0, which makes a Borland C++ 2.0 project file (.PRJ) from a project of
  * Turbo C 1.0, 1.5 or 2.0: the command line and the order of the work. */
 #include <stdio.h>
@@ -9,25 +10,40 @@
 #include "PRJCNVT.H"
 
 char *infilename;		/* the file being read; later the old project file, or its .BAK name */
+#ifndef TC101
 FILE *mapfile;			/* never used */
+#endif
 FILE *outfile;			/* the new project file, while it is open */
 FILE *infile;
 char *outfilename;
 
+#ifdef TC101
+char banner[] = "PRJCNVT 1.0  Copyright (C) 1990 Borland International.";
+#else
 char banner[] = "PRJCNVT 2.0  Copyright (C) 1990, 1991 Borland International.";
+#endif
+#ifdef TC101
+#define PRODUCT	"Turbo C++ 1.0"
+#define SHORT	"TC++ 1.0"
+#define OLD	"2.0"
+#else
+#define PRODUCT	"Borland C++ 2.0"
+#define SHORT	"BC++ 2.0"
+#define OLD	"TC 2.0"
+#endif
 char usage[] =
 	"\nConverts Turbo C 1.0, 1.5 or 2.0 style project files to\n"
-	"Borland C++ 2.0 project files.\n\n"
+	PRODUCT " project files.\n\n"
 	"  Syntax:\n"
 	"    PRJCNVT infile[.prj] [outfile[.prj]]\n"
 	"      or\n"
 	"    PRJCNVT infile[.tc]  [outfile[.prj]]\n\n"
 	"   If a configuration file is specified as input, it must have a\n"
 	"project file defined.  The compiler options in the .CFG file\n"
-	"and the dependencies in the TC 2.0 style .PRJ file will be placed \n"
-	"into the corresponding BC++ 2.0 style .PRJ file.\n"
+	"and the dependencies in the " OLD " style .PRJ file will be placed \n"
+	"into the corresponding " SHORT " style .PRJ file.\n"
 	"   If a project file is specified as input, only dependencies\n"
-	"information will be placed into the BC++ 2.0 style .PRJ file.  All \n"
+	"information will be placed into the " SHORT " style .PRJ file.  All \n"
 	"compiler options will remain default.\n"
 	"   If no extension is provided .TC is assumed.  If no .TC file\n"
 	"is found a .PRJ file will be looked for.\n"
@@ -35,12 +51,17 @@ char usage[] =
 	"input file with the extension .PRJ (i.e. FOO.TC will turn into\n"
 	"FOO.PRJ).  If the input and the output name are the same, the\n"
 	"the old file will be renamed to a .BAK file.";
-char idblock[] = "$*$*$*\1\0\0\2PRJCNVT";	/* never read by PRJCNVT itself */
+/* never read by PRJCNVT itself */
+#ifdef TC101
+char idblock[] = "$*$*$*\1\5\0\1PRJCNVT";
+#else
+char idblock[] = "$*$*$*\1\0\0\2PRJCNVT";
+#endif
 
 /* run at exit: after an error, closes and deletes the unfinished output file */
 void cleanup(void)
 {
-	if (errcount) {
+	if (error_count) {
 		if (outfile)
 			fclose(outfile);
 		unlink(outfilename);
@@ -50,9 +71,11 @@ void cleanup(void)
 /* PRJCNVT infile [outfile] */
 int main(int argc, char **argv)
 {
+#ifndef TC101
 	int config;
 	char msg[128];
 
+#endif
 	puts(banner);
 	if (argc < 2 || argc > 3) {
 		puts(usage);
@@ -65,16 +88,48 @@ int main(int argc, char **argv)
 			error(msg_nofile);
 	}
 	outfilename = add_ext(argv[(argc != 2) + 1], ".PRJ", argc == 2);
+#ifdef TC101
+	if (stricmp(infilename, outfilename) == 0) {
+		infilename = add_ext(infilename, ".BAK", 1);
+		unlink(infilename);
+		if (rename(outfilename, infilename)) {
+			perror(outfilename);
+			return 1;
+		}
+	}
+
+	if ((infile = fopen(infilename, "rb")) == NULL) {
+		perror(infilename);
+		error_count = 1;
+		return 1;
+	}
+	if ((outfile = fopen(outfilename, "wb")) == NULL) {
+		perror(outfilename);
+		error_count = 1;
+		return 1;
+	}
+	atexit(cleanup);
+	write_header(outfile);
+	if (is_config(infile, CFG_VERSION)) {
+		read_config(infile);
+		write_options(outfile);
+		if (projfilename[0] == 0)
+			error("No project file specified in configuration file.");
+		/* bug: infilename has only the room of the configuration file's name */
+		strcpy(infilename, projfilename);
+	}
+	fclose(infile);
+#else
 	atexit(cleanup);
 
 	if ((infile = fopen(infilename, "rb")) == NULL) {
 		perror(infilename);
-		errcount = 1;
+		error_count = 1;
 		return 1;
 	}
 	if (is_project(infile)) {
 		error("Input file is already a Borland C++ project file");
-		errcount = 1;
+		error_count = 1;
 		return 1;
 	}
 	rewind(infile);
@@ -103,15 +158,16 @@ int main(int argc, char **argv)
 
 	if ((outfile = fopen(outfilename, "wb")) == NULL) {
 		perror(outfilename);
-		errcount = 1;
+		error_count = 1;
 		return 1;
 	}
 	write_header(outfile);
 	if (config)
 		write_options(outfile);
+#endif
 	if ((infile = fopen(infilename, "r")) == NULL) {
 		perror(infilename);
-		errcount = 1;
+		error_count = 1;
 		return 1;
 	}
 	convert(infile, outfile);

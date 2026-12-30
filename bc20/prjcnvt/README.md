@@ -1,5 +1,7 @@
 # bc20/prjcnvt: Borland C++ 2.0's PRJCNVT.EXE, as source
 
+The same directory builds PRJCNVT 1.0 of Turbo C++ 1.01; see [below](#the-version-of-turbo-c-101).
+
 PRJCNVT 2.0 makes a Borland C++ 2.0 project file (`.PRJ`) from a project of Turbo C 1.0,
 1.5 or 2.0: a text file of file names, or a configuration file (`.TC`) that names one. It
 shipped as a 16,186-byte `.EXE` written in C. The files in [src/](src/) rebuild it byte
@@ -10,7 +12,7 @@ for byte.
 | | |
 |---|---|
 | The original | `IDE/PRJCNVT.EXE` of Borland C++ 2.0, 16,186 bytes, SHA-256 `487a2078cad527332e43cad050652ce9d32b9835fa5e58464130e759f6a39c02` |
-| Source | four C files and two headers: [PRJCNVT.C](src/PRJCNVT.C) (the command line), [PRJREAD.C](src/PRJREAD.C) (the old files), [PRJWRITE.C](src/PRJWRITE.C) (the new one), [UTIL.C](src/UTIL.C) (messages, memory, names), [PRJFILE.H](src/include/PRJFILE.H) (the file formats), [PRJCNVT.H](src/include/PRJCNVT.H) |
+| Source | eight C files and two headers: [PRJCNVT.C](src/PRJCNVT.C) (the command line), [CONFIG.C](src/CONFIG.C) (the `.TC` file), [PRJREAD.C](src/PRJREAD.C) (the list of files), [CONVERT.C](src/CONVERT.C), [STAMP.C](src/STAMP.C), [PRJWRITE.C](src/PRJWRITE.C) (the new file), [UTIL.C](src/UTIL.C) and [MESSAGES.C](src/MESSAGES.C) (messages, memory, names), [PRJFILE.H](src/include/PRJFILE.H) (the file formats), [PRJCNVT.H](src/include/PRJCNVT.H) |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -55,9 +57,26 @@ Bugs. Each was seen by running the program in DOSBox-X, except where it says so.
 
 `warning()`, `free_list()`, `mapfile` and `msg_missing` are never used.
 
+## The version of Turbo C++ 1.01
+
+    python3 tools/build.py tc101
+
+builds PRJCNVT 1.0 (20,458 bytes, SHA-256
+`3e67c10afa580590f65d29457e69654145231de6eb5b38d85837bd3ed6326d3f`), **byte-identical**, from the same files
+with the differences under `TC101`. It needs Turbo C++ 1.01 in `../../toolchains`
+(`scripts/setup-toolchains.py --tc101`).
+
+It was built with Turbo C++ 1.01's own compiler, library and TLINK, in the large model. That model
+gives each source file a code segment of its own, so the far calls show where its files began.
+
+1.0 does not test whether its input is a project file of the IDE already, and has no message for a
+failed rename. It copies the project's name into a smaller buffer without a check (read in the code,
+not run).
+
 ## Uncertain
 
 - PRJCNVT.EXE keeps no symbols. All names are descriptive. BCC orders uninitialised variables
   by a key made from their names, so those names were also chosen to give the original order.
-- The split into source files follows the word alignment of the data and is not proven.
+- The split into source files is the one of version 1.0, where the large model proves it. That 2.0 kept
+  it is likely, not proven.
 - The meaning of `cfg_item_320` (option 321 of a project file) is not known.

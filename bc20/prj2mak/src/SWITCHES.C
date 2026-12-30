@@ -45,7 +45,7 @@ char *hdr_switch(char *s)
 	if (writing == 1) {
 		switch (*s) {
 		case 2:
-			strcpy(name, prjfname);
+			strcpy(name, prjfilename);
 			if ((dot = strchr(name, '.')) == NULL)
 				dot = name + strlen(name);
 			strcpy(dot, ".SYM");

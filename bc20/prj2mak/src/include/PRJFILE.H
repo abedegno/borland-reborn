@@ -30,6 +30,9 @@ typedef struct {
 
 /* flags of a file */
 #define FILE_OVERLAY	0x0008		/* overlay this module */
+#ifdef TC101
+#define FILE_OPTIONS	0x0010		/* it has command line options of its own */
+#endif
 #define FILE_NODEBUG	0x0020		/* exclude debug information */
 #define FILE_NOLINK	0x0040		/* exclude from link */
 #define FILE_LAST	0x8000		/* the record after the last file */

@@ -1,6 +1,7 @@
 """Build PRJCNVT.EXE from src/ with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py          PRJCNVT.EXE 2.0, of Borland C++ 2.0
+    python3 tools/build.py tc101    PRJCNVT.EXE 1.0, of Turbo C++ 1.01
 
 1. The library: every module of Borland C++ 2.0's CS.LIB, in that library's order, with PUTC
    compiled from ../trancopy/src/PUTC.C instead, for the small model (PRJCNVT.EXE's __fputn
@@ -9,7 +10,10 @@
 2. Borland C++ 2.0's BCC compiles the sources, each with the switches of its /* opts: */ line.
 3. Borland C++ 2.0's TLINK 4.0 links C0S.OBJ, the objects and the library.
 4. SHA-256 of build/link/out/PRJCNVT.EXE against toolchains/BC20/IDE/PRJCNVT.EXE. Exit status 0
-   when they are identical."""
+   when they are identical.
+
+Turbo C++ 1.01's is built by ../tools/tc101build.py from the files of FILES101 with 1.01's own TCC,
+C0L.OBJ, CL.LIB and TLINK: the large model, with TC101 defined."""
 import hashlib, os, re, shutil, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -21,7 +25,10 @@ BC20 = os.path.join(padlib.ROOT, 'toolchains', 'BC20')
 B = os.path.join(R, 'build', 'link')
 ORIGINAL = os.path.join(BC20, 'IDE', 'PRJCNVT.EXE')
 ORIGINAL_SHA = '487a2078cad527332e43cad050652ce9d32b9835fa5e58464130e759f6a39c02'
-FILES = ['PRJCNVT', 'PRJREAD', 'PRJWRITE', 'UTIL']
+FILES = ['PRJCNVT', 'CONFIG', 'CONVERT', 'STAMP', 'PRJREAD', 'PRJWRITE', 'MESSAGES', 'UTIL']
+# Turbo C++ 1.01's, in the order of its link
+FILES101 = ['PRJCNVT', 'PRJREAD', 'UTIL', 'MESSAGES', 'STAMP', 'CONFIG', 'CONVERT', 'PRJWRITE']
+SHA101 = '3e67c10afa580590f65d29457e69654145231de6eb5b38d85837bd3ed6326d3f'
 EXT = '.C'
 PUTC = os.path.join(R, '..', 'trancopy', 'src', 'PUTC.C')
 
@@ -32,6 +39,9 @@ def opts(path):
 
 
 def main():
+    if sys.argv[1:] == ['tc101']:
+        import tc101build
+        return tc101build.build(R, 'PRJCNVT', FILES101, SHA101)
     if not os.path.exists(ORIGINAL):
         sys.exit('no toolchains/BC20/IDE: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)

@@ -1,47 +1,21 @@
 /* opts: -ms -d */
+/* opts101: -ml */
 /* UTIL.C: messages, memory and file names. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
 #include <dir.h>
+#include <io.h>
 #include "PRJFILE.H"
 #include "PRJ2MAK.H"
 #include "OPTIONS.H"
 
-int errcount;			/* not 0: cleanup() deletes the makefile */
+int err_count;			/* not 0: cleanup() deletes the makefile */
+#ifndef TC101
 LINKOPTS linkopts;		/* read_options() sets its defaults */
-int warncount;
-
-char msg_memory[] = "Out of memory";
-char msg_nofile[] = "Input file not found";		/* never used */
-char msg_badprj[] = "Invalid project file";
-char msg_empty[] = "Project file is empty";		/* never used */
-char msg_diskfull[] = "Disk is full";
-/* the next six are never used: a warning section for the makefile that no code writes */
-char msg_missing[] = "File \"%s\" does not exist";
-char msg_warning[] = "Warning:";
-char msg_notfound[] = "Not found in the library path : %s\n";
-char rule_warning[] = "  @echo WARNING - prj2mak\n";
-char rule_correct[] =
-	"  @echo Please correct the path of these elements in the makefile,\n"
-	"  @echo and delete this warning section\n";
-char head_nodebug[] =
-	"#\tProject file specifies \"Exclude Debug Information\" on specific\n"
-	"#\tfiles.  This is not supported by prj2mak. The makefile will include\n"
-	"#\tdebug info for all files.\n\n";
-char head_translators[] = "#\t\t*Translator Definitions*\n";
-char head_implicit[] = "#\t\t*Implicit Rules*\n";
-char head_files[] = "#\t\t*Individual File Dependencies*\n";
-char head_path[] = ".PATH.obj =";
-char implicit_rules[] =
-	".c.obj:\n"
-	"  $(CC) -c {$< }\n\n"
-	".cpp.obj:\n"
-	"  $(CC) -c {$< }\n\n";
-char head_lists[] = "#\t\t*List Macros*\n";
-char head_explicit[] = "#\t\t*Explicit Rules*\n";
-char head_config[] = "#\t\t*Compiler Configuration File*\n";
+#endif
+int warn_count;
 
 /* prints a message and ends the program with status 1 */
 void error(char *fmt, ...)
@@ -52,7 +26,7 @@ void error(char *fmt, ...)
 	printf("Error: ");
 	vprintf(fmt, args);
 	putchar('\n');
-	errcount++;
+	err_count++;
 	exit(1);
 }
 
@@ -65,7 +39,7 @@ void warning(char *fmt, ...)
 	printf("Warning: ");
 	vprintf(fmt, args);
 	putchar('\n');
-	warncount++;
+	warn_count++;
 }
 
 /* allocates n bytes, or ends the program */
@@ -88,6 +62,7 @@ char *xstrdup(char *s)
 	return p;
 }
 
+#ifndef TC101
 /* returns s in capitals.
  * bug: buf is gone when the function returns; the callers copy it at once */
 char *upper(char *s)
@@ -98,33 +73,43 @@ char *upper(char *s)
 	strupr(buf);
 	return buf;
 }
+#endif
 
-/* 1 when the file is one that needs no compiler: .obj, .lib, .def or .res */
+/* 1 when the file is one that needs no compiler: .obj or .lib, and in 2.0 .def or .res */
 int is_linked(char *name)
 {
 	char *ext;
 
 	ext = strrchr(name, '.');
+#ifdef TC101
+	if (strcmp(ext, ".obj") && strcmp(ext, ".lib"))
+#else
 	if (strcmp(ext, ".obj") && strcmp(ext, ".lib") && strcmp(ext, ".def") && strcmp(ext, ".res"))
+#endif
 		return 0;
 	else
 		return 1;
 }
 
-/* 0 when the file is a source: .c, .cpp or .asm */
+/* 0 when the file is a source: .c or .cpp, and in 2.0 .asm */
 int not_source(char *name)
 {
 	char *ext;
 
 	ext = strrchr(name, '.');
+#ifdef TC101
+	if (strcmp(ext, ".c") && strcmp(ext, ".cpp"))
+#else
 	if (strcmp(ext, ".c") && strcmp(ext, ".cpp") && strcmp(ext, ".asm"))
+#endif
 		return 1;
 	else
 		return 0;
 }
 
 /* returns, in new memory, name with the extension ext when it has none, or always when force is
- * not 0; without its drive and directory when keepdir is 0 */
+ * not 0; without its drive and directory when keepdir is 0
+ * (bug in 1.0: only without its drive) */
 char *add_ext(char *name, char *ext, int force, int keepdir)
 {
 	char drive[MAXDRIVE];
@@ -137,12 +122,88 @@ char *add_ext(char *name, char *ext, int force, int keepdir)
 		strcpy(oldext, ext);
 	if (keepdir == 0) {
 		drive[0] = 0;
+#ifndef TC101
 		dir[0] = 0;
+#endif
 	}
 	fnmerge(path, drive, dir, file, oldext);
 	return xstrdup(path);
 }
 
+#ifdef TC101
+/* returns the full name of the .exe file of the project name: in the directory dir, which may be
+ * relative to the current one.
+ * bug: path is gone when the function returns; main() copies it at once */
+char *exe_name(char *name, char *dir)
+{
+	char drive[MAXDRIVE];
+	char file[MAXFILE];
+	char ext[MAXEXT];
+	char *p;
+	char *next;
+	char *last;
+	char path[80];
+	char rest[80];
+	char outdir[MAXDIR];
+
+	strcpy(rest, dir);
+	getcwd(path, 80);
+	strcat(path, "\\");
+	while ((p = strchr(name, ':')) != NULL)
+		strcpy(name, ++p);
+	while ((p = strchr(name, '\\')) != NULL)
+		strcpy(name, ++p);
+	strcat(path, name);
+	fnsplit(path, drive, outdir, file, ext);
+	/* one part of dir after the other */
+	while (rest[0] != 0) {
+		if ((p = strchr(rest, '\\')) == NULL) {
+			p = rest;
+			next = rest + strlen(rest);
+		} else {
+			next = p + 1;
+			*p = 0;
+		}
+		if (strstr(rest, "..")) {
+			if ((last = strrchr(outdir, '\\')) != NULL)
+				*++last = 0;
+			else
+				outdir[0] = 0;
+		} else if (strstr(rest, "."))
+			rest[0] = 0;
+		else
+			strcat(outdir, rest);
+		strcpy(rest, next);
+	}
+	sprintf(path, "%s%s\\%s.exe", drive, outdir, file);
+	return strlwr(path);
+}
+
+/* looks for the file name in the directories of dirs, which are separated by ";". Returns its full
+ * name, or name itself, with *missing not 0, when it is in none.
+ * bug: path is gone when the function returns; the callers copy it at once.
+ * match: the strings of separators have a second NUL in the original */
+char *find_file(char *dirs, char *name, char *missing)
+{
+	char *dir;
+	char list[80];		/* bug: the project file has room for 128 */
+	char path[80];
+
+	if (strchr(name, '\\')) {
+		*missing = 0;
+		return name;
+	}
+	strcpy(list, dirs);
+	dir = strtok(list, "; \0");
+	do {
+		sprintf(path, "%s\\%s", dir, name);
+	} while ((*missing = access(path, 0)) != 0 && (dir = strtok(NULL, "; \0")) != NULL);
+	if (!*missing)
+		return strlwr(path);
+	else
+		return name;
+}
+#else
 /* returns the name of the .exe or .dll file of the project name, in the directory dir if there is
  * one.
  * bug: path is gone when the function returns; main() copies it at once */
@@ -166,3 +227,4 @@ char *exe_name(char *name, char *dir)
 		sprintf(path, "%s%s", file, ext);
 	return strlwr(path);
 }
+#endif

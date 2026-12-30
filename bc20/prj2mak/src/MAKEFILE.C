@@ -35,7 +35,7 @@ void write_header(FILE *out, TRANS *transfers)
 		if (fprintf(out, "%s %s\n\n", head_path, strupr(objpath)) == EOF)
 			error(msg_diskfull);
 	if (fputs(head_translators, out) == EOF ||
-	    fprintf(out, "CC = bcc +%s\n", cfgfname) == EOF ||
+	    fprintf(out, "CC = bcc +%s\n", cfgfilename) == EOF ||
 	    fprintf(out, "TASM = %s\n", tasmname) == EOF ||
 	    fprintf(out, "TLINK = tlink\n\n\n") == EOF)
 		error(msg_diskfull);

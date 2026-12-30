@@ -1,6 +1,6 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Eleven of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; four small programs are still to do.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Thirteen of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; `TEMC`, `TCINST` and a few others are still to do.
 Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`. `MAKE` changed too much for that and has its source in [make](make/).
 
     make check        builds what is done and compares it with Borland's files
@@ -20,8 +20,8 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `TLINK.EXE` | 53,510 | 43% | **Complete**: byte-identical, from [../bc20/tlink](../bc20/tlink/) with `/dTC101` (TLINK 3.01; Borland C++ 2.0 has 4.0). The version of Turbo C++ 1.00, 3.00, too |
 | `TCC.EXE` | 465,680 | 42% | **Complete**: byte-identical, from [../bc20/bcc](../bc20/bcc/) with `-DTC101`: 275 objects. Four things in the finished file are not made by TLINK 3.01 and are written after the link; see [bcc/tc101](../bc20/bcc/tc101/README.md) |
 | `TEMC.EXE` | 34,032 | 33% | not begun |
-| `PRJCNVT.EXE` | 20,458 | 23% | not begun |
-| `PRJ2MAK.EXE` | 40,308 | 14% | not begun |
+| `PRJCNVT.EXE` | 20,458 | 23% | **Complete**: byte-identical, from [../bc20/prjcnvt](../bc20/prjcnvt/) with `-DTC101` |
+| `PRJ2MAK.EXE` | 40,308 | 14% | **Complete**: byte-identical, from [../bc20/prj2mak](../bc20/prj2mak/) with `-DTC101`; five files are its own |
 | `TC.EXE`, the IDE | 887,104 | | **Complete**: byte-identical, from [../bc20/bc](../bc20/bc/), [../bc20/bcc](../bc20/bcc/) and [../bc20/tlink](../bc20/tlink/) with `TC101`: 558 sources. The order of 9 runs of relocations is written after the link. It can change size, and a larger one ran like Borland's; see [bc/tc101](../bc20/bc/tc101/README.md) |
 | `TCINST.EXE` and others | | not measured | not begun |
 
