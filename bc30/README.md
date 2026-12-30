@@ -9,6 +9,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 |---|---|---|---|
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
 | [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | the same |
+| [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 
 `make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are

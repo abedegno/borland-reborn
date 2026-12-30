@@ -133,7 +133,12 @@ char lookup(int create, struct table *t, char *name, unsigned h, char **result);
 int tcount(struct table *t);
 char *walk(struct table *t, char *data);
 
-/* ERROR.C: messages */
+/* ERROR.C: messages. 3.0 writes them to standard output */
+#ifdef BC30
+#define MESSAGES	stdout
+#else
+#define MESSAGES	stderr
+#endif
 void conmode(void);
 void error(int level, char *fmt, ...);
 #define WARNING		0

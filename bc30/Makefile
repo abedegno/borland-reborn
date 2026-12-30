@@ -1,6 +1,6 @@
 # Borland C++ 3.0: build the programs that are recovered so far and compare them with Borland's.
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
-PROGRAMS = msgfilters trancopy trigraph
+PROGRAMS = msgfilters tlib trancopy trigraph
 
 check: $(PROGRAMS)
 

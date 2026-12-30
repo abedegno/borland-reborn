@@ -1,6 +1,7 @@
 """Build TLIB.EXE from src/ with the original tools, then compare it with Borland's.
 
     python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py bc30       Borland C++ 3.0's, into build/bc30: as 2.0's, with BC30 defined
     python3 tools/build.py tc101      Turbo C++ 1.01's, into build/tc101
     python3 tools/build.py tc100      Turbo C++ 1.00's, into build/tc100
 
@@ -30,14 +31,19 @@ import interim_rtl as rtl
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
 OLD = sys.argv[1] if len(sys.argv) > 1 else ''
+NEW = OLD == 'bc30'
+if NEW:
+    OLD = ''
 if OLD not in ('', 'tc100', 'tc101'):
-    sys.exit(f'no version {OLD}: tc100 or tc101')
-B = os.path.join(R, 'build', OLD or 'link')
+    sys.exit(f'no version {OLD}: bc30, tc101 or tc100')
+B = os.path.join(R, 'build', OLD or ('bc30' if NEW else 'link'))
 
-ORIGINAL = os.path.join(TC, OLD.upper() or 'BC20', 'BIN', 'TLIB.EXE')
+ORIGINAL = os.path.join(TC, OLD.upper() or ('BC30' if NEW else 'BC20'), 'BIN', 'TLIB.EXE')
 ORIGINAL_SHA = {'': 'b06333a799afde9f2070d199c94108e25a0e671dca462927d23c570c7ffc7ce4',
                 'tc101': 'e0fe4b91d4e0f90d8a15366b54b3304688d47622827e56bec95d24a77f8c0b9a',
                 'tc100': 'c3b5e314c1102b037a5d4008ecd83df33e09f55cd7cc2320af85f8944b3a7199'}[OLD]
+if NEW:
+    ORIGINAL_SHA = 'b1d38b750c97c639e25aceaad80572c4145a66b46a5532d65d92e9b19c311360'
 
 # TLIB's object files in link order: the startup module, then TLIB's own files in the order
 # of their code in TLIB.EXE. GLOBALS.C has no code; its data sits between FNAME.C's and
@@ -85,7 +91,7 @@ def main():
            '-f', os.path.join(TC, 'TC201', 'INCLUDE') + '=INCLUDE',
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE'), '-f', os.path.join(B, 'LINK.RSP')]
     cmd += library_tc201() if OLD else library_bc20()
-    defines = {'': '', 'tc101': '-DTC101 ', 'tc100': '-DTC101 -DTC100 '}[OLD]
+    defines = {'': '-DBC30 ' if NEW else '', 'tc101': '-DTC101 ', 'tc100': '-DTC101 -DTC100 '}[OLD]
     cmd += ['-f', os.path.join(R, 'src', 'include', 'TLIB.H')]
     for f in FILES:
         src = os.path.join(R, 'src', f + '.C')

@@ -42,7 +42,11 @@ void usage(void);
 #ifdef TC100
 char stamp[] = "$*$*$*\1\0\0\3TLIB";
 #else
+#ifdef BC30
+char stamp[] = "$*$*$*\3\0\0\3TLIB";
+#else
 char stamp[] = "$*$*$*\2\0\0\3TLIB";
+#endif
 #endif
 int mode = FROM_TAIL0;		/* where nextc() reads from */
 int cont = 0;			/* the line ended in '&': read on from standard input */
@@ -304,7 +308,12 @@ void parsecmds(struct cmd **head)
 /* The help screen, for a command line without a library name. */
 void usage(void)
 {
-	puts("Syntax: TLIB libname [/C] [/E] commands, listfile\n"
+	puts(
+#ifdef BC30
+	     "Syntax: TLIB libname [/C] [/E] [/P] commands, listfile\n"
+#else
+	     "Syntax: TLIB libname [/C] [/E] commands, listfile\n"
+#endif
 	     "    libname     library file pathname\n"
 	     "    commands    sequence of operations to be performed (optional)\n"
 	     "    listfile    file name for listing file (optional)\n"
@@ -318,6 +327,9 @@ void usage(void)
 	     "\n"
 	     "    /C          case-sensitive library\n"
 	     "    /E          create extended dictionary\n"
+#ifdef BC30
+	     "    /PSIZE      set the library page size to SIZE\n"
+#endif
 	     "\n"
 	     "Use @filepath to continue from file \"filepath\".\n"
 	     "Use '&' at end of a line to continue onto the next line.\n");
@@ -370,12 +382,16 @@ void main(void)
 
 	conmode();
 #ifdef TC100
-	fputs("TLIB 3.0  Copyright (c) 1987, 1990 Borland International\n", stderr);
+	fputs("TLIB 3.0  Copyright (c) 1987, 1990 Borland International\n", MESSAGES);
 #else
 #ifdef TC101
-	fputs("TLIB 3.01 Copyright (c) 1987, 1990 Borland International\n", stderr);
+	fputs("TLIB 3.01 Copyright (c) 1987, 1990 Borland International\n", MESSAGES);
 #else
-	fputs("TLIB 3.01 Copyright (c) 1991 Borland International\n", stderr);
+#ifdef BC30
+	fputs("TLIB 3.02 Copyright (c) 1991 Borland International\n", MESSAGES);
+#else
+	fputs("TLIB 3.01 Copyright (c) 1991 Borland International\n", MESSAGES);
+#endif
 #endif
 #endif
 	if (setjmp(fatal_jmp)) {

@@ -31,7 +31,7 @@ void conmode(void)
 	asm int 21h
 }
 
-/* Prints a message to stderr: "Warning: " (LEVEL 0), "\nError: " (1), or the DOS error
+/* Prints a message to MESSAGES: "Warning: " (LEVEL 0), "\nError: " (1), or the DOS error
  * through perror() (2), then FMT and its arguments and a newline. Levels 1 and 2 are fatal:
  * main() takes over at fatal_jmp, removes the half-written library and exits. */
 void error(int level, char *fmt, ...)
@@ -40,11 +40,11 @@ void error(int level, char *fmt, ...)
 
 	va_start(ap, fmt);
 	if (level != 2)
-		fputs(level == 1 ? "\nError: " : "Warning: ", stderr);
+		fputs(level == 1 ? "\nError: " : "Warning: ", MESSAGES);
 	else
 		perror("DOS-reported error");
-	vfprintf(stderr, fmt, ap);
-	fputc('\n', stderr);
+	vfprintf(MESSAGES, fmt, ap);
+	fputc('\n', MESSAGES);
 	if (level)
 		longjmp(fatal_jmp, 1);
 }

@@ -43,7 +43,12 @@
 #define LIBHDR	0xF0	/* a library's header record */
 #define LIBEND	0xF1	/* the record that pads a library's last page */
 
-#define NAME_MAX	61	/* longer names are cut */
+#define DICT_NAME_MAX	61	/* longer names are cut, in the dictionary */
+#ifdef BC30
+#define NAME_MAX	63	/* and in the records read */
+#else
+#define NAME_MAX	61
+#endif
 #define DICT_BLOCK	512	/* bytes in a block of the dictionary: a byte for each bucket, one for
 				 * the free space, then the names */
 #define NBUCKETS	37
@@ -76,7 +81,7 @@ struct libhdr {
 };
 
 char cbuf[129];			/* demangle()'s result (CMDLINE.C) */
-char nbuf[62];			/* omfstring()'s result */
+char nbuf[NAME_MAX + 1];	/* omfstring()'s result */
 char lidata;			/* the module's last data record was LIDATA */
 jmp_buf abortjb;		/* writeext() returns here when the extended dictionary is abandoned */
 byte *recbuf;			/* the current record: type, length, contents */
@@ -216,29 +221,53 @@ void padpage(void)
 	}
 }
 
+/* 3.0's messages name the module, so the functions that read records get the command they work for.
+ * bug: that is NULL for a module without a command, and process() has none yet for the header */
+#ifdef BC30
+#define FOR_CMD(c)	, c
+#define FOR_CMD_PARAM	, struct cmd *c
+#else
+#define FOR_CMD(c)
+#define FOR_CMD_PARAM
+#endif
+
 /* Reads the next record of FP into recbuf, growing it when needed, and sets rec_type,
  * rec_size and recordlimit. Under /0 (zeroflag) it skips line numbers and debugging
  * comments; under /E it notes that there were some (edict 2), for a warning at the end. */
-void readrec(FILE *fp)
+void readrec(FILE *fp FOR_CMD_PARAM)
 {
-	word c;
+	word type;
 
 again:
 	rec_p = recbuf;
-	rec_type = ((*rec_p = c = (byte)getc(fp)) - 0x6E) >> 1;
+	rec_type = ((*rec_p = type = (byte)getc(fp)) - 0x6E) >> 1;
 	rec_p++;
 	if (rec_type >= KIND(0xB8))
-		if ((c & 0xFE) == 0xF0)
-			rec_type = c;
+		if ((type & 0xFE) == 0xF0)
+			rec_type = type;
 		else
-			error(ERROR, "bad OMF record type 0x%X encountered", c);
+#ifdef BC30
+		{
+			strcpy(module_name, c->path);
+			error(ERROR, "bad OMF record type 0x%X encountered in module %s", type, module_name);
+		}
+#else
+			error(ERROR, "bad OMF record type 0x%X encountered", type);
+#endif
 	*(word *)rec_p = recdatalen = getw(fp);
 	rec_size = recdatalen + 3;
 	rec_p += 2;
 	if (rec_size > bufsize) {
 		bufsize = rec_size;
 		if ((recbuf = realloc(recbuf, bufsize)) == NULL)
+#ifdef BC30
+		{
+			strcpy(module_name, c->path);
+			error(ERROR, "record length %u exceeds available buffer in module %s", rec_size, module_name);
+		}
+#else
 			error(ERROR, "record length %u exceeds available buffer.", rec_size);
+#endif
 		rec_p = recbuf + 3;
 	}
 	fread(rec_p, 1, recdatalen, fp);
@@ -254,7 +283,7 @@ again:
 
 /* Moves to the next module of FP, whose modules start on PAGE boundaries, and reads its
  * THEADR or LHEADR, setting module_name. Returns 0 at the library's end record. */
-char nextmod(FILE *fp, word page)
+char nextmod(FILE *fp, word page FOR_CMD_PARAM)
 {
 	word skip;
 	char *p;
@@ -263,16 +292,25 @@ char nextmod(FILE *fp, word page)
 		fread(recbuf, 1, skip, fp);
 		in_pos += skip;
 	}
-	readrec(fp);
+	readrec(fp FOR_CMD(c));
 	if (rec_type == KIND(LHEADR) || rec_type == KIND(THEADR)) {
 		strncpy(module_name, omfstring(), 63);
 		if ((p = strrchr(module_name, '.')) != NULL)
 			*p = 0;
+#ifndef BC30
 		strupr(module_name);
+#endif
 	} else if ((rec_type & 0xFE) == 0xF0)
 		return 0;
 	else
+#ifdef BC30
+	{
+		strcpy(module_name, c->path);
+		error(ERROR, " record kind 0x%X found, expected theadr or lheadr in module %s", rec_type * 2 + 0x6E, module_name);
+	}
+#else
 		error(ERROR, " record kind 0x%X found, expected theadr or lheadr", rec_type * 2 + 0x6E);
+#endif
 	return 1;
 }
 
@@ -419,7 +457,7 @@ void grpdef(void)
 	g->name = lnamemap[getindex() - 1];
 	while (rec_p < recordlimit) {
 		if (*rec_p++ != 0xFF) {
-			fprintf(stderr, "Bogus GCD type byte in GRPDEF, extended dict aborted\n");
+			fprintf(MESSAGES, "Bogus GCD type byte in GRPDEF, extended dict aborted\n");
 			giveup();
 		}
 		it = calloc(1, sizeof(struct gitem));
@@ -706,7 +744,7 @@ void copymod(struct cmd *c)
 			omfrec(rec_type);
 		if (rec_type == KIND(MODEND))
 			break;
-		readrec(in_file);
+		readrec(in_file FOR_CMD(c));
 	}
 	if (out != NULL)
 		fclose(out);
@@ -722,7 +760,7 @@ void addmod(FILE *fp, struct cmd *c)
 	char ok;
 	word page;
 
-	if (nextmod(fp, page = 16)) {
+	if (nextmod(fp, page = 16 FOR_CMD(c))) {
 		ok = 0;
 		strcpy(module_name, c->modname);
 		p = recbuf + 4;
@@ -735,7 +773,7 @@ void addmod(FILE *fp, struct cmd *c)
 			sum -= *p++;
 		*p = sum;
 	} else {
-		if (rec_type != LIBHDR || !nextmod(fp, page = rec_size)) {
+		if (rec_type != LIBHDR || !nextmod(fp, page = rec_size FOR_CMD(c))) {
 			error(WARNING, "added file '%s' does not begin correctly, ignored", c->path);
 			return;
 		}
@@ -753,12 +791,12 @@ again:
 			padpage();
 		if (!ok)
 			return;
-		if (!nextmod(fp, page))
+		if (!nextmod(fp, page FOR_CMD(c)))
 			return;
 		goto loop;
 	} else {
 		omfrec(rec_type);
-		readrec(fp);
+		readrec(fp FOR_CMD(c));
 		goto again;
 	}
 }
@@ -913,7 +951,11 @@ word dictadd(byte *name)
 			if (p[bucket] == 0) {
 				off = p[NBUCKETS] * 2;
 				len = (*name + 4) & ~1;
+#ifdef BC30				/* a name that just fits fills the block too */
+				if (DICT_BLOCK - off <= len)
+#else
 				if (DICT_BLOCK - off < len)
+#endif
 					p[NBUCKETS] = BLOCK_FULL;
 				else {
 					p[bucket] = off >> 1;
@@ -954,7 +996,7 @@ char writedict(void)
 		memset(buf, 0, 64);
 		data = *sp;
 		sp++;
-		buf[0] = n = strlen(data + 6) < NAME_MAX ? strlen(data + 6) : NAME_MAX;
+		buf[0] = n = strlen(data + 6) < DICT_NAME_MAX ? strlen(data + 6) : DICT_NAME_MAX;
 		memcpy(buf + 1, data + 6, n);
 		*(word *)&buf[++n] = (*(struct mod **)data)->page;	/* match: the increment in the index orders the code as the original's */
 		if (n & 1)
@@ -1277,7 +1319,7 @@ void process(void)
 		seedlnames();
 	in_pos = 0;
 	if (in_file != NULL) {
-		readrec(in_file);
+		readrec(in_file FOR_CMD(c));
 		if (rec_type != LIBHDR || rec_size < 16)
 			error(ERROR, "Bad header in input LIB");
 		page = rec_size;
@@ -1298,7 +1340,7 @@ void process(void)
 	}
 	if (in_file != NULL)
 		for (;;) {
-			if (!nextmod(in_file, page))
+			if (!nextmod(in_file, page FOR_CMD(c)))
 				break;
 			for (c = commandlist; c != NULL; c = c->next)
 				if (strcmp(module_name, c->modname) == 0) {
@@ -1354,7 +1396,11 @@ void process(void)
 		if (edict) {
 			writeext();
 			if (edict > 1)
+#ifdef BC30
+				error(WARNING, "use /e with TLINK to obtain debug information from library");
+#else
 				error(WARNING, "use /E with TLINK to obtain debug information from library");
+#endif
 		}
 		rewind(outfile);
 		fwrite(&hdr, 1, 9, outfile);

@@ -78,6 +78,21 @@ older one. The two differ from each other in two bytes: the version in the copyr
 - **Startup code and library: Turbo C 2.01's own** `C0C.OBJ` and `CC.LIB`, unchanged.
 - **The source:** the demangler is the older one ([OBJXREF](../objxref/README.md) tells what changed), and the check for a library that is too large for its page size is missing.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds `TLIB.EXE` 3.02 (37,220 bytes), **byte-identical**, from the same source with `BC30` defined. The
+compiler, the library and the linker are the same as for 3.01. What changed:
+
+- **C++ names.** The listing now understands templates (`List<int,5>::add(int)`), classes in classes (`Out::In::h()`), pointers
+  to members (`pm(int S::*,void(S::*)(int))`) and the thunks for calls of virtual functions (`__vc1$thunk__[...]`). 3.01
+  prints `Out::In@h()` and `pm(...` for two of these. DEMANGLE.C describes how they are coded.
+- **Messages** go to standard output, not to standard error, and those about bad records name the module. That name comes
+  from the command that is being carried out, and there is none for a module that is only copied: the code then reads through a
+  null pointer.
+- **The dictionary** counts a block as full when a name fits it exactly.
+- **Names** in the records of a module are cut at 63 characters, not at 61, and a module's name is no longer made upper case.
+- The help shows `/P`, which 3.01 has as well but does not mention.
+
 ## What the code shows
 
 - **Where each file's variables are.** Turbo C 2.01 puts a file's function-local statics
