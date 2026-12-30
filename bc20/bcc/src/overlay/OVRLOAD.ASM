@@ -147,8 +147,12 @@ OVR_ENSURE_IMAGE_LOADED	proc	far
 		push	ds
 		les	bx,dword ptr [bp+6]
 		mov	dx,es
+ifdef IDE
+		xor	dl,byte ptr DGROUP:HOST_MODE
+else
 ifndef TC101
 		xor	dl,byte ptr DGROUP:HOST_MODE
+endif
 endif
 		mov	es,dx
 		push	bx

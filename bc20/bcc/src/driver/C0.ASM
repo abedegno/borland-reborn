@@ -25,17 +25,29 @@
 ; Borland's names only _abort applies; the local labels are (inferred).  The command
 ; line splitter is the one in ../../../cpp/src/driver/C0.ASM, by the same author.
 ;
+; Turbo C++ 1.01 has two start-up codes from this file: TCC.EXE's is the preprocessor's (TCC101
+; below), TC.EXE's is the one for 2.0 without the call E802h.
+ifdef IDE
+ifndef TC101
+BC20IDE		equ	1
+endif
+else
+ifdef TC101
+TCC101		equ	1
+endif
+endif
+
 ; The start-up words are written as numbers (es:[16h]) in the code, as names below.
 ; They are plain EQUs with the offsets of DGROUP.ASM's names (DATA.H), so they assemble
 ; exactly as the numbers did; 0Ch and 10h have no name there.
-ifdef TC101
+ifdef TCC101
 HEAP_END_SEG	equ	000Eh	; word: the paragraph past the far heap; its start is linked in
 else
 HEAP_START_SEG	equ	0004h	; word: the first paragraph of the far heap
 HEAP_END_SEG	equ	0008h	; word: the paragraph past it (DOS only)
 endif
 _PSP		equ	0012h	; word: the PSP's segment
-ifdef TC101
+ifdef TCC101
 HEAP_MIDDLE_SEG	equ	0016h	; word: halfway up the far heap
 PROGRAM_PSP	equ	001Ch
 ENVIRONMENT_SEG	equ	001Eh
@@ -54,7 +66,7 @@ PSP_TAIL	equ	0081h	; the command tail
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
 		extrn	HEAP_STATUS:word,HEAP_HOOK_CALLSITE:dword
-ifdef TC101
+ifdef TCC101
 		extrn	SAVED_INT18_VECTOR:dword
 endif
 _DATA		ends
@@ -64,7 +76,7 @@ _BSS		ends
 		extrn	BSS_START:byte,BSS_CLEAR_END:byte,STACK_BOTTOM:byte
 		.186
 		locals
-ifdef TC101
+ifdef TCC101
 ; 1.01 has the rest (from OVR_HEAP_HOOK's default on) as a module of its own, linked after the heap:
 ; this file is assembled twice for it, the second time with OVERLAY_ABORT defined.
 ifdef OVERLAY_ABORT
@@ -103,7 +115,7 @@ if PART_1
 ; (under the extender the old stack is taken to start at STACK_BOTTOM), clears the
 ; stack below SP down to STACK_BOTTOM and calls COMPILER_MAIN_ENTRY(argc, argv),
 ; cdecl, with BP = 0.  Its result falls into C0_TERMINATE as the exit status.
-ifdef TC101
+ifdef TCC101
 ; ---------------------------------------------------------------------------
 ; 1.01's start-up code is the preprocessor's (../../../cpp/src/driver/C0.ASM): no DOS extender,
 ; no program path in argv[0], and SS:SP is set to the top of DGROUP first.
@@ -248,7 +260,7 @@ C0_INT_DISPATCH_HANDLER:
 		pop	bp
 		ret
 else
-ifdef IDE
+ifdef BC20IDE
 BCC_START:
 		jmp	short @@start
 		db	0,0,0,0,1,0,2		; seven bytes that only the IDE has
@@ -277,6 +289,12 @@ endif
 		int	21h
 		mov	ax, 0E800h
 		int	21h
+ifdef TC101
+		pop	dx
+		mov	word ptr es:[HEAP_START_SEG], ax
+		mov	word ptr es:[0Ch], ax		; unnamed in DGROUP.ASM
+		mov	byte ptr es:[DOS_HOST_MODE], 8
+else
 		mov	word ptr es:[HEAP_START_SEG], ax
 		mov	word ptr es:[0Ch], ax		; unnamed in DGROUP.ASM
 		mov	byte ptr es:[DOS_HOST_MODE], 8
@@ -289,6 +307,7 @@ endif
 		mov	word ptr es:[EXTENDER_HEAP_TOP], ax
 		mov	word ptr es:[EXTENDER_BASE], bx
 		pop	dx
+endif
 		jmp	short @@save_psp
 @@dos_memory:
 		mov	word ptr es:[HEAP_START_SEG], bx
@@ -401,7 +420,7 @@ endif
 		mov	ss, bx
 		add	sp, ax
 		sti
-ifndef IDE			; the IDE leaves its stack as it is
+ifndef BC20IDE			; the IDE of 2.0 leaves its stack as it is
 		xor	ax, ax
 		mov	es, bx
 		mov	cx, sp		; clear the stack below SP
@@ -466,7 +485,7 @@ HANDLER_TABLE	label	word		; 128 words filled at run time; C0_INT_DISPATCH_HANDLE
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
-ifdef IDE
+ifdef BC20IDE
 CODE0		ends
 ; The rest is behind the run-time library's long arithmetic in the IDE.
 CODE1		segment byte public 'CODE'
@@ -516,13 +535,13 @@ _abort:
 		smart
 endif	; PART_2
 
-ifdef IDE
+ifdef BC20IDE
 CODE1		ends
 else
 CODE0		ends
 endif
 		ends
-ifdef TC101
+ifdef TCC101
 ; declared after its use, so that TASM writes its fixup after that of the call in BCC_START
 		extrn	PROGRAM_END:far
 endif

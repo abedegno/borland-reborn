@@ -78,9 +78,9 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned int held,unsigned int wante
         if (OPCODE_DESCRIPTOR_TABLE[COP_B(op,COP_OPCODE)].flags&OPF_NO_OPERANDS) return 1;
         _AX=OPND_W(op,OPND_LEFT);
         _CX=_AX;
-        if (VAR_W(_CX,VAR_STORE_STAMP)>stamp) { op=op; return 0; }
-        if ((VAR_B(_CX,VAR_FLAGS)&VARF_IN_MEMORY) && PEEPHOLE_MEMORY_STORE_STAMP>stamp) { op=op; return 0; }
-        if (VAR_B(_CX,VAR_FLAGS)&0x80) { op=op; return 0; }
+        if (VAR_W(_CX,VAR_STORE_STAMP)>stamp) return 0;
+        if ((VAR_B(_CX,VAR_FLAGS)&VARF_IN_MEMORY) && PEEPHOLE_MEMORY_STORE_STAMP>stamp) return 0;
+        if (VAR_B(_CX,VAR_FLAGS)&0x80) return 0;
         return 1;
     }
     if (OPCODE_DESCRIPTOR_TABLE[COP_B(op,COP_OPCODE)].flags&OPF_NO_OPERANDS)

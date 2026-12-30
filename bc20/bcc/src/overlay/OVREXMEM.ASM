@@ -43,8 +43,13 @@
 
 ; ---- __OVRGROUP (BCC_SEG_46): names from bccx/OVRDATA.INC, bcc's offsets ----
 ifdef TC101
+ifdef IDE
+OVR_TABLE_DATA		equ	0000h	; TC.EXE
+OVR_MEMORY_DATA		equ	0040h
+else
 OVR_TABLE_DATA		equ	0040h	; the VDISK name and the callback table's words
 OVR_MEMORY_DATA		equ	0080h	; the EMS and extended-memory words
+endif
 else
 OVR_TABLE_DATA		equ	0000h
 OVR_MEMORY_DATA		equ	0020h
@@ -326,8 +331,13 @@ endif
 		je	@@done
 		mov	dx, word ptr ds:[OVR_EMS_HANDLE]
 ifdef IDE
+ifndef TC101
 		cmp	dx, -1
 		je	@@done
+else
+		or	dx, dx
+		js	@@done
+endif
 else
 		or	dx, dx
 		js	@@done

@@ -524,6 +524,12 @@ unsigned char far pascal C_TYPE_KIND(REGISTER_20 unsigned int node)
    function without a prototype (any count accepted). One is added for the hidden
    return-slot pointer when the function returns a struct that is not 1, 2 or 4 bytes. */
 
+#if defined(TC101) && defined(IDE)
+int far pascal C_COUNT_PARAMETERS(register unsigned int node)
+{
+    unsigned int parameter;
+    register int count;
+#else
 int far pascal C_COUNT_PARAMETERS(unsigned int input)
 {
 #ifdef TC101
@@ -534,6 +540,7 @@ int far pascal C_COUNT_PARAMETERS(unsigned int input)
     unsigned int node=input;
     unsigned int parameter;
     int count;
+#endif
 #endif
     if(TYPE_B(node,TYPE_C_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) return 0x7FFF;
     count=0;
@@ -549,6 +556,6 @@ int far pascal C_COUNT_PARAMETERS(unsigned int input)
     if(TYPE_B(node,TYPE_C_KIND)==TK_STRUCT && (TYPE_W(node,TYPE_C_SIZE)>4 || TYPE_W(node,TYPE_C_SIZE)==3)) count++;
     return count;
 }
-#ifdef TC101
+#if defined(TC101) && !defined(IDE)
 #undef node
 #endif

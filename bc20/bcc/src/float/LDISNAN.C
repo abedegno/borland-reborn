@@ -1,5 +1,6 @@
 /* target: CODE_9_R9SPEC */
 /* opts: -mm -G -O- -Z -r- -p */
+/* opts101ide: -mm -p */
 /* Role: run-time library: BCC_EXTENDED_HAS_PAYLOAD tests whether an 80-bit real is a NaN
    (exponent 7FFFh with a mantissa other than infinity's). Entry points:
    BCC_EXTENDED_HAS_PAYLOAD. Map of all sources: docs/SOURCE-MAP.md. */

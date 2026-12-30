@@ -894,7 +894,11 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 					goto next;
 				if (_AL == '$' && mangled && _DL != '@')
 					break;
+#ifdef TC101
+				asm	db	88h, 0C2h	/* match: mov dl, al, as the compiler's own assembler writes it; TASM writes 8Ah, 0D0h */
+#else
 				asm	mov	dl, al
+#endif
 				asm	inc	bx
 			} while (_AL);
 			if (tags) {

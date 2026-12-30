@@ -58,10 +58,17 @@
 
 ; ---- __OVRGROUP's segment (BCC_SEG_46, _OVERLAY_ in tools/modlink.py), reached as DS ----
 ifdef TC101
+ifdef IDE
+OVR_BUFFER_DATA		equ	0020h	; TC.EXE
+OVR_HOOK_DATA		equ	0090h
+OVR_FILE_DATA		equ	0120h
+OVR_DATA_START		equ	0000h
+else
 OVR_BUFFER_DATA		equ	0060h	; the fixup buffer, the trap vector and the event table
 OVR_HOOK_DATA		equ	00D0h	; the hook and the file name
 OVR_FILE_DATA		equ	0000h	; the words from OVR_TRAP_INSN on
 OVR_DATA_START		equ	0040h	; where the manager's own data (OVR_DATA_SEG) start in __OVRGROUP
+endif
 else
 OVR_BUFFER_DATA		equ	0070h
 OVR_HOOK_DATA		equ	0090h
@@ -95,7 +102,11 @@ OVR_FILE_HANDLE		equ	OVR_FILE_DATA+18h	; word: the open overlay file, 0 when it 
 OVR_CURRENT_HEADER	equ	OVR_FILE_DATA+1Ch	; word: the header OVR_READ_AT_OFFSET reads for
 OVR_SEGMENT_TABLE	equ	01B0h	; TLINK's segment table, SEGTAB_SIZE bytes per segment
 ifdef IDE
+ifdef TC101
+OVR_SEGMENT_TABLE_END	equ	0D68h
+else
 OVR_SEGMENT_TABLE_END	equ	0DD8h	; the IDE has more overlays
+endif
 else
 ifdef TC101
 OVR_SEGMENT_TABLE_END	equ	0770h
@@ -140,7 +151,11 @@ BLOCK_OWNER		equ	000Ch	; word: the overlay header the block's code belongs to
 
 ; ---- elsewhere ----
 ifdef IDE
+ifdef TC101
+SEGTABLE_OVR_NAME	equ	0BB8h
+else
 SEGTABLE_OVR_NAME	equ	0C28h	; as below, after the IDE's longer table
+endif
 else
 ifdef TC101
 SEGTABLE_OVR_NAME	equ	05C0h	; as below
@@ -149,12 +164,20 @@ SEGTABLE_OVR_NAME	equ	05E0h	; __SEGTABLE__:5E0h, the overlay file name __OVRINIT
 					; uses when it is given none
 endif
 endif
+; OWN_START: the start-up words are where BCC 2.0 and both IDEs have them; TCC.EXE 1.01 has
+; the preprocessor's start-up code, with these two in other places.
+OWN_START		=	1
 ifdef TC101
-ENVIRONMENT_SEG		equ	001Eh	; as below
-PROGRAM_PSP		equ	001Ch
-else
+ifndef IDE
+OWN_START		=	0
+endif
+endif
+if OWN_START
 ENVIRONMENT_SEG		equ	0014h	; DGROUP word: the environment's segment
 PROGRAM_PSP		equ	0016h	; DGROUP word: the PSP's segment
+else
+ENVIRONMENT_SEG		equ	001Eh	; as above
+PROGRAM_PSP		equ	001Ch
 endif
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -288,9 +311,11 @@ __OVRINIT:
 		mul	dx
 		add	ax, cx
 ifdef IDE
-		add	ax, 0Fh		; the IDE's overlay data starts at a multiple of 16
+ifndef TC101
+		add	ax, 0Fh		; the overlay data of 2.0's IDE starts at a multiple of 16
 		adc	dx, 0
 		and	ax, 0FFF0h
+endif
 endif
 @@next_block:
 		push	dx		; DX:AX = the next block
@@ -311,12 +336,16 @@ endif
 		adc	dx, 0
 		cmp	word ptr [bp-14h], 4246h		; 'FB'
 		mov	cx, 0FFFCh
+ifdef TC101
+		jne	@@close_fail
+else
 ifdef IDE
 		je	@@block		; the jump below, written the long way round
 		jmp	@@close_fail
 @@block:
 else
 		jne	@@close_fail
+endif
 endif
 		cmp	word ptr [bp-12h], 564Fh		; 'OV'
 		je	@@found

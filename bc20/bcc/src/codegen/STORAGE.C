@@ -203,12 +203,20 @@ unsigned int far pascal ELEMENT_TYPE_OF(unsigned int type)
     return TYPE_W(type,TYPE_TARGET);
 }
 
-#ifndef TC101
+#if !defined(TC101) || defined(IDE)
 /* TYPE_KIND_OF: the kind of a type, as a byte. */
+#ifdef TC101
+unsigned char far pascal TYPE_KIND_OF(unsigned int type)
+{
+    _BX=type;
+    return *(unsigned char far *)MK_FP(TYPE_POOL,_BX+TYPE_KIND);
+}
+#else
 unsigned char far pascal TYPE_KIND_OF(register unsigned int type)
 {
     return TYPE_B(type,TYPE_KIND);
 }
+#endif
 #endif
 #endif
 
