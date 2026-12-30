@@ -20,3 +20,14 @@ statements of the "Warning" and "Error" branches into one, and Borland's program
 The sources stay in your own copy of the product (toolchains/BC20/EXAMPLES, put there by
 [../../scripts/setup-toolchains.py](../../scripts/setup-toolchains.py)); they are not in this
 repository.
+
+## The versions of Turbo C++ 1.01 and 1.00
+
+Turbo C++ has only GREP2MSG.EXE (5,934 bytes) and TASM2MSG.EXE (6,984 bytes), and their sources as examples.
+`make tc101` and `make tc100` build them, **byte-identical**:
+
+- **Compiler:** Turbo C++'s own TCC with `-ml` and no other switch. 1.01's and 1.00's give the same program.
+- **Startup and library: Turbo C 2.0's** `C0L.OBJ` and `CL.LIB`, not Turbo C++'s.
+- **Linker:** the two versions hold the same program and differ only in the header of the `.EXE`. 1.01's was
+  linked with the TLINK of Turbo C 2.0 or 2.01, and 1.00's with a later one: the TLINKs of Turbo C++ 1.00 and
+  1.01 and of Borland C++ 2.0 all give the same file.

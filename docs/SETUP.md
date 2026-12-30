@@ -41,7 +41,7 @@ historic software:
 | Product | WinWorld page | Download to pick | Size |
 |---|---|---|---|
 | Borland C++ 2.0 (DOS) | [winworldpc.com/product/borland-c/20](https://winworldpc.com/product/borland-c/20) | **Borland CPP 2.0 (1991) (3.5-720k)**: eleven 3.5" 720 KB floppy images | 12 MB |
-| Borland Turbo C 2.0 (only for [`tc101/`](../tc101/)) | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.0 (3.5-720k)**: its libraries and compiler, with `--tc20` | 3 MB |
+| Borland Turbo C 2.0 (only for [`tc101/`](../tc101/)) | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.0 (3.5-720k)**: its libraries, startup modules and compiler, with `--tc20` | 3 MB |
 | Borland Turbo C 2.01 | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.01 (1989) (3.5-720k)**: three 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.01 (for most directories, but not for `bc20/bcc`, `bc20/cpp` and `bc20/port`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.00 (for `bc20/tdump`, Turbo Debugger, Turbo Profiler and most of their small programs) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Borland Turbo CPP 1.00 (5.25-360k)**: eight 5.25" 360 KB floppy images | 3 MB |
@@ -75,6 +75,7 @@ other utilities have modules of its library.
 python3 scripts/setup-toolchains.py \
     --bc20  ~/Downloads/"Borland CPP 2.0 (1991) (3.5-720k).7z" \
     --tc201 ~/Downloads/"Borland Turbo C 2.01 (1989) (3.5-720k).7z" \
+    --tc20 ~/Downloads/"Borland Turbo C 2.0 (1988) (3.5-720k).7z" \
     --tc101 ~/Downloads/"Borland Turbo C++ 1.01 (3.5).7z" \
     --tc100 ~/Downloads/"Borland Turbo CPP 1.00 (5.25-360k).7z" \
     --tasm101 ~/Downloads/"Borland Turbo Assembler 1.01 (5.25-360k).7z" \
@@ -84,8 +85,8 @@ python3 scripts/setup-toolchains.py \
     --freedos ~/Downloads/FD13-FloppyEdition.zip
 ```
 
-This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC101, TC100,
-TASM101, TP55, TP60, BC30 and FREEDOS; git ignores them all). `--tc101`, `--tc100`,
+This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC20, TC101, TC100,
+TASM101, TP55, TP60, BC30 and FREEDOS; git ignores them all). `--tc20`, `--tc101`, `--tc100`,
 `--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30` (five files of its DPMI host) and
 `--freedos` (one boot floppy) are optional, and each product can be
 installed in a run of its own. It also installs the sources of Borland's example programs and container class

@@ -1,6 +1,6 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Sixteen of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; two small ones (`GREP2MSG`, `TASM2MSG`) are still to do.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). The eighteen programs that it installs in `BIN` rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`.
 Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`. `MAKE` changed too much for that and has its source in [make](make/).
 
     make check        builds what is done and compares it with Borland's files
@@ -25,8 +25,11 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `TC.EXE`, the IDE | 887,104 | | **Complete**: byte-identical, from [../bc20/bc](../bc20/bc/), [../bc20/bcc](../bc20/bcc/) and [../bc20/tlink](../bc20/tlink/) with `TC101`: 558 sources. The order of 9 runs of relocations is written after the link. It can change size, and a larger one ran like Borland's; see [bc/tc101](../bc20/bc/tc101/README.md) |
 | `TCINST.EXE` | 106,432 | not measured | **Complete**: byte-identical, from [../bc20/bcinst](../bc20/bcinst/) with `/DTC101`: Turbo Pascal 5.5. The version of Turbo C++ 1.00, too |
 | `EMSTEST.COM` | 19,664 | all but the title | **Complete**: byte-identical, from [../bc20/emstest](../bc20/emstest/); needs Turbo Pascal 3.02A. Turbo C++ 1.00 has the same file |
-| `GREP2MSG.EXE`, `TASM2MSG.EXE` | 5,934 and 6,984 | not measured | Borland shipped their C sources as examples. The best builds so far use Turbo C++ 1.01's compiler, large model, and Turbo C 2.0's `CL.LIB`; they still need Turbo C 2.0's `C0L.OBJ` |
+| `GREP2MSG.EXE`, `TASM2MSG.EXE` | 5,934 and 6,984 | not measured | **Complete**: byte-identical, from the C sources that Borland shipped as examples; see [../bc20/msgfilters](../bc20/msgfilters/). The versions of Turbo C++ 1.00, too |
 
 The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two
 programs, and so do the instructions of another compiler, so the share of the source that is the same should be higher. It says which program is near, not
 how much work is left. `TOUCH.COM` shows it: 32% of the bytes are the same, but nearly all of the source.
+
+Not begun: what else is on the disks. That is the installer `INSTALL.EXE`, the tour (`TCTOUR.EXE`, `TCTOUR.OVL`), `BGIOBJ.EXE` and the six graphics
+drivers (`.BGI`), and the libraries. `README.COM` is the file of Borland C++ 2.0 ([../bc20/readme](../bc20/readme/)), and `UNZIP.EXE` is PKWARE's.

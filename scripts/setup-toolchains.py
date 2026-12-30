@@ -57,13 +57,13 @@ DEST = ROOT / 'toolchains'
 MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
-            'TC201/LIB/C0T.OBJ', 'TC20/LIB/CS.LIB', 'TC20/LIB/CC.LIB', 'TC20/BIN/TCC.EXE',
+            'TC201/LIB/C0T.OBJ', 'TC20/LIB/CS.LIB', 'TC20/LIB/CC.LIB', 'TC20/LIB/C0L.OBJ', 'TC20/LIB/CL.LIB', 'TC101/EXAMPLES/GREP2MSG.C', 'TC101/EXAMPLES/TASM2MSG.C', 'TC20/BIN/TCC.EXE',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
             'TC100/BIN/TCC.EXE', 'TC100/BIN/TLINK.EXE', 'TC100/LIB/CL.LIB', 'TC100/LIB/CM.LIB', 'TC100/LIB/C0L.OBJ', 'TASM101/BIN/TASM.EXE',
             'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
-NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE and CPP.EXE of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
              'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl/tools/overlay101.py',
              'TP55': 'bc20/tdmem, bc20/tddev', 'TP60': 'bc20/tdmap, bc20/tdpack',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
@@ -189,7 +189,8 @@ def install_examples(disks, bc):
 
 
 def setup_tc20(path, work):
-    """Turbo C 2.0: its libraries (tc101's TOUCH.COM is linked with CS.LIB, MAKE.EXE with CC.LIB)
+    """Turbo C 2.0: its libraries (tc101's TOUCH.COM is linked with CS.LIB, MAKE.EXE with CC.LIB), its
+    startup modules (the message filters of Turbo C++ 1.0x have C0L.OBJ)
     and its compiler (the heap and run-time files of Turbo C++ 1.01's CPP.EXE)"""
     disks = work / 'tc20-disks'
     for img in images(path, work):
@@ -202,8 +203,9 @@ def setup_tc20(path, work):
     if not find(disks, 'CS.LIB'):
         die('CS.LIB not found on the Turbo C 2.0 disks')
     for f in disks.rglob('*'):
-        if f.is_file() and f.suffix.upper() == '.LIB':
-            shutil.copy(f, lib / f.name.upper())
+        name = f.name.upper()
+        if f.is_file() and (name.endswith('.LIB') or (name.startswith('C0') and name.endswith('.OBJ'))):
+            shutil.copy(f, lib / name)
         elif f.is_file() and f.suffix.upper() == '.H' and f.parent.name.upper() != 'SYS':
             (DEST / 'TC20' / 'INCLUDE').mkdir(exist_ok=True)
             shutil.copy(f, DEST / 'TC20' / 'INCLUDE' / f.name.upper())
@@ -251,6 +253,15 @@ TC101_DIRS = {'.EXE': 'BIN', '.COM': 'BIN', '.H': 'INCLUDE', '.OBJ': 'LIB', '.LI
               '.ASM': 'STARTUP', '.ASI': 'STARTUP', '.BAT': 'STARTUP'}
 
 
+def message_filters(disks, tc):
+    """the C sources of GREP2MSG.EXE and TASM2MSG.EXE, which Borland shipped as examples"""
+    z = find(disks, 'EXAMPLES.ZIP')
+    if not z:
+        die('EXAMPLES.ZIP not found on the Turbo C++ disks')
+    (tc / 'EXAMPLES').mkdir(parents=True, exist_ok=True)
+    unzip(z, tc / 'EXAMPLES', ['GREP2MSG.C', 'TASM2MSG.C', 'FILTER.H'])
+
+
 def setup_tc101(path, work):
     disks = work / 'tc101-disks'
     for img in images(path, work):
@@ -275,6 +286,7 @@ def setup_tc101(path, work):
     joined = work / 'TC-joined.ZIP'
     joined.write_bytes(b''.join(find(disks, p).read_bytes()[4:] for p in ('TC.CA1', 'TC.CA2')))
     unzip(joined, tc / 'IDE', ['TC.EXE'])
+    message_filters(disks, tc)
 
 
 def setup_tc100(path, work):
@@ -296,6 +308,7 @@ def setup_tc100(path, work):
                 to = to / 'SYS'
             to.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, to / f.name.upper())
+    message_filters(disks, DEST / 'TC100')
 
 
 def setup_tasm101(path, work):
