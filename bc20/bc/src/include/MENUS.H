@@ -23,14 +23,9 @@ typedef struct {
 #define MK_PATH		6		/* a shownText: a file with its directory, shortened to the width */
 #define MK_LINE		7		/* a line between items */
 #define MK_KIND		0x1F
-/* the two bits hide an item. None of the records has them, and nothing sets fullMenus: a remainder of the short menus of earlier versions */
-#define MK_FULL_ONLY	0x20		/* there while fullMenus is not 0 */
-#define MK_SHORT_ONLY	0x40		/* there while it is 0 */
-#ifdef TC101
-/* here the menus have such items, and fullMenus is not 0 while they are short */
-#define MK_IN_SHORT	0x20
-#define MK_IN_FULL	0x40
-#endif
+/* the two bits hide an item. Turbo C++ 1.01 has such items. In 2.0 they are a remainder: no record has them, and nothing sets shortMenus */
+#define MK_SHORT_ONLY	0x20		/* there while shortMenus is not 0 */
+#define MK_FULL_ONLY	0x40		/* there while it is 0 */
 #define SEPARATOR	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE, 0, 0, 0 }
 
 /* a text beside an item, as the name of a file */
@@ -137,7 +132,7 @@ extern menu far *menuNow;
 extern int itemNow;			/* the marked item, or -1 */
 extern int openMenus;			/* how many in this chain */
 extern int menuBarStarts[20];		/* columns of the items of the bar */
-extern int fullMenus;			/* see MK_FULL_ONLY */
+extern int shortMenus;			/* see MK_SHORT_ONLY */
 
 /* ---- MENUDRAW.C */
 extern void drawMenuItem(int item);
@@ -149,6 +144,6 @@ extern void openMenuWindow(void);
 
 #define THE(m)		((menu far *)farAddress(m))
 #define ITEMS(m)	((menuItem far *)farAddress(THE(m)->items))
-#define HIDDEN(kind)	((kind) & MK_FULL_ONLY && !fullMenus || (kind) & MK_SHORT_ONLY && fullMenus)
+#define HIDDEN(kind)	((kind) & MK_SHORT_ONLY && !shortMenus || (kind) & MK_FULL_ONLY && shortMenus)
 
 #endif

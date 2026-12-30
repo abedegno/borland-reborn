@@ -35,7 +35,11 @@
 
 extern int barActive;
 
+#ifdef TC101
+char dottedExtension[5] = ".C";
+#else
 char dottedExtension[] = ".CPP";
+#endif
 
 static char *inDirectory(REGISTER_20 char *name, char *directory)
 {

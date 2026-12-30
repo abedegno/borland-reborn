@@ -62,13 +62,15 @@ extern char configTitle[];
 
 extern void OVR_NEW_DATA(void far *image, unsigned size);
 
-char withoutProject;
+char defaultProject;
 char timesOfClosing;				/* how deep commandCloseProject() is at work: it can call itself through openProject() */
 unsigned check;
 int contextFile;				/* the file that is read or written */
 char anyProjectLoaded;
+#ifndef TC101
 int noNameChosen;
 char pchFileName[PATH_SIZE];
+#endif
 unsigned buffer;				/* handle, or 0 */
 unsigned placeInBuffer;
 char configurationFile[PATH_SIZE];
@@ -360,10 +362,10 @@ static void near readSavedWindows(register struct sectionHead *head, REGISTER_20
 {
 	REGISTER_101 unsigned handle;
 
-	usedInList[which] = 0;
+	sizeOfLists[which] = 0;
 	if ((handle = savedHandle[which] = allocHandle(head->size)) != NO_HANDLE) {
 		readAll(contextFile, fixHandle(handle), head->size);
-		usedInList[which] = head->size;
+		sizeOfLists[which] = head->size;
 		unfixHandle(handle);
 		unlockHandle(handle);
 	}
@@ -465,7 +467,7 @@ next:
 				goto next;
 			}
 			case BREAKPOINT_LIST: {
-				unsigned table = FP_SEG(breakpoints);
+				unsigned table = FP_SEG(breakArray);
 				resizeHandle(table, head.size);
 				readAll(contextFile, handleAddress(table), head.size);
 				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpoint) - 1;
@@ -640,8 +642,8 @@ static int near writeSections(struct section *section)
 			}
 			break;
 		case CLOSED_WINDOWS:
-			if (savedHandle[0] != 0 && usedInList[0] != 0) {
-				section->size = usedInList[0];
+			if (savedHandle[0] != 0 && sizeOfLists[0] != 0) {
+				section->size = sizeOfLists[0];
 				failed = !WRITE_HEAD();
 				if (!failed) {
 					failed = !WRITE_DATA(fixHandle(savedHandle[0]));
@@ -651,8 +653,8 @@ static int near writeSections(struct section *section)
 			}
 			break;
 		case DESKTOP_WINDOWS:
-			if (savedHandle[1] != 0 && usedInList[1] != 0) {
-				section->size = usedInList[1];
+			if (savedHandle[1] != 0 && sizeOfLists[1] != 0) {
+				section->size = sizeOfLists[1];
 				failed = !WRITE_HEAD();
 				if (!failed) {
 					failed = !WRITE_DATA(fixHandle(savedHandle[1]));
@@ -711,7 +713,7 @@ static int near writeSections(struct section *section)
 			char far *data;
 
 			if (!saveBreakpoints) break;
-			data = handleAddress(FP_SEG(breakpoints));
+			data = handleAddress(FP_SEG(breakArray));
 			section->size = (breakpointCount + 1) * sizeof(struct breakpoint) + 2;
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
@@ -974,7 +976,7 @@ static int near openProject(char *name, register int *result)
 #endif
 	STRING_COPY(pathSuffix, ".DSK");
 	STRING_APPEND(STRING_COPY(desktop, pathName), pathSuffix);
-	if (withoutProject)
+	if (defaultProject)
 		if (fileExists(desktop)) fullPath(contextDesktopName, desktop);
 		else STRING_APPEND(STRING_COPY(contextDesktopName, systemPath), desktop);
 	else joinName(contextDesktopName);
@@ -1018,7 +1020,7 @@ static int near openProject(char *name, register int *result)
 }
 
 /* a project with a name of its own; goes to its directory.
-   bug (seen by running): when the user leaves the dialog of Project|Open project, withoutProject stays 0 though no project may be open: F9 makes
+   bug (seen by running): when the user leaves the dialog of Project|Open project, defaultProject stays 0 though no project may be open: F9 makes
    TCDEF.EXE then. bug (read, not run): result has what the stack had, and with a 1 there the IDE goes to the directory of the project
    that is still open */
 int loadProjectByName(char *name)
@@ -1031,7 +1033,7 @@ int loadProjectByName(char *name)
 #endif
 	char directory[PATH_SIZE];
 
-	withoutProject = 0;
+	defaultProject = 0;
 	command = openProject(name, &result);
 	if (result == OPENED) {
 #ifdef TC101
@@ -1059,14 +1061,14 @@ int commandCloseProject(void)
 		closeMenus(-1);
 		if (fileExists("TCDEF.DPR")) fullPath(name, "TCDEF.DPR");
 		else STRING_APPEND(STRING_COPY(name, systemPath), "TCDEF.DPR");
-		withoutProject = 1;
+		defaultProject = 1;
 		command = openProject(name, &result);
 		if (result != STOPPED_BY_USER) {
-			withoutProject = 1;
+			defaultProject = 1;
 			showProjectAgain();
 		}
 	}
-	else withoutProject = 1;
+	else defaultProject = 1;
 	timesOfClosing--;
 	return command;
 }

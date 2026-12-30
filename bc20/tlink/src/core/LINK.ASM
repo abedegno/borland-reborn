@@ -4200,8 +4200,8 @@ ifdef	IDE3
 	pop	ds
 	push	si
 	xor	si, si
-	mov	word ptr ds:[TOKEN_POSITION], si
-	mov	word ptr ds:[TOKEN_POSITION+2], si
+	mov	word ptr ds:[FUNCTION_NAME_TEXT], si
+	mov	word ptr ds:[FUNCTION_NAME_TEXT+2], si
 	pop	si
 	xor	cx, cx
 	mov	word ptr es:[MESSAGE_KIND], 1

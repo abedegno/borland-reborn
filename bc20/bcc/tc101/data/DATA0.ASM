@@ -309,7 +309,10 @@ REAL_MINUS_ONE	label	byte
 		db	80h,0FFh
 EXPR_FLAGS	label	byte
 		db	0BFh,1,21h,1,21h,1,21h,1,21h,2,2,2
-		db	0,0Ch,18h,0Ch,0Ch,0,0,40h,40h,1,0
+		db	0,0Ch,18h,0Ch,0Ch,0,0,'@@',1
+ifndef	IDE
+		db	0
+endif
 RESERVED_NAME_TOKENS	label	byte
 		db	0,0,81h,0,0,0,1,0,0,0,2,0
 		db	0,0,3,0,0,0,4,0,0,0,5,0

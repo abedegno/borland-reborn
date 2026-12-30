@@ -62,7 +62,12 @@
 extern void SET_FILE_TIME(char *name, long time);
 extern unsigned ERROR_TOTAL;
 
+#ifdef TC101
+char projectName[PATH_SIZE] = "";
+char exeProgram[PATH_SIZE] = "";		/* the program that is made */
+#else
 extern char exeProgram[];
+#endif
 extern drawnControl far applicationDrawn;
 extern button far applicationOk;
 
@@ -76,6 +81,7 @@ static char modelLetters[6] = "TSMCLH";
 /* the compiler lays these out by a key of their names, which is why not all of them are the first that come to mind */
 char makeItemName[NAME_SIZE];		/* the parts of itemFile: setSuffix() */
 char makeItemType[EXTENSION_SIZE];
+#ifndef TC101
 int applicationButton;			/* DOS_STANDARD... */
 int resourceWanted;		/* the file being translated goes to the resource compiler */
 char far *outputCaption;		/* the five options as the dialog shows them */
@@ -85,20 +91,27 @@ char far *graphText;
 char far *ssTitle;
 char projectName[PATH_SIZE];
 int presetPressed;		/* one of the buttons of the dialog was */
+#endif
 long exeTime;		/* of the program before this make */
 char itemFile[PATH_SIZE];		/* the file that makeExe() is at, and a buffer for names */
+#ifndef TC101
 char exeProgram[PATH_SIZE];		/* the program that is made */
 int mustRunRc;		/* the resources are newer than the program */
+#endif
 unsigned finalMap;		/* the last item of a list, or 0 */
 unsigned finalObj;
 int mayLink;		/* 0 after an error, or Ctrl-Break */
 unsigned finalLib;
 int mustLink;
 unsigned namesEnd;		/* the used part of linkItems */
+#ifndef TC101
 char defText[PATH_SIZE];		/* the module definition file */
+#endif
 unsigned lastExe;
+#ifndef TC101
 char resText[PATH_SIZE];		/* the compiled resources */
 int forImportLibrary;
+#endif
 unsigned linkItems;		/* the block for the linker */
 char overlayOn;		/* the files at the end of the lists go to overlays */
 int makeParts;

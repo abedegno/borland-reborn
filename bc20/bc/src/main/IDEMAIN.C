@@ -363,7 +363,7 @@ char *programSource(char *to)
 	int number = -1;
 
 	if (projectName[0]) {
-		if (withoutProject) {
+		if (defaultProject) {
 			if (findNextItem(&number) == -1) {	/* match: the same as after the if, so BCC joins the two */
 				STRING_COPY(to, whichFile(findTopmost()));
 				return to;
@@ -404,7 +404,7 @@ void nameResults(void)
 	splitName(fileOnTop());
 	if (pathName[0]) joinText(copyText(objName + 2, pathName), objectExtension);
 	else objName[0] = 0;
-	if (withoutProject) givenFile[0] = 0;
+	if (defaultProject) givenFile[0] = 0;
 	else STRING_COPY(givenFile, projectName);
 }
 
@@ -578,7 +578,7 @@ int cdecl main(int count, char far * far *arguments)
 	else RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, sizeof outerFrame);
 	i = startDesktop();
 	if (batchMode) {
-		if (withoutProject && isSpecialWindow(EDITED_WINDOW)) {
+		if (defaultProject && isSpecialWindow(EDITED_WINDOW)) {
 			leaveIde(1);
 			return 0;
 		}
@@ -719,7 +719,7 @@ int cdecl main(int count, char far * far *arguments)
 	i = startDesktop();
 	if (given) STRING_COPY(sourceDirectories, arguments[given] + 2);
 	if (batchMode) {
-		if (withoutProject && isSpecialWindow(EDITED_WINDOW)) {
+		if (defaultProject && isSpecialWindow(EDITED_WINDOW)) {
 			leaveIde(1);
 			return 0;
 		}

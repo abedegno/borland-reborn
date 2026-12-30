@@ -161,7 +161,7 @@ runLine		dw	?		; the line in runColour, 0: none
 paintLine	dw	?
 textSize	dw	?		; of a block with text: 2000h
 trackedLines	dd	?		; the word that has the segment of a list of MARKs, or 0. A word before them
-colouredLines	dd	?		; counts them. These have a colour as well: breakpoints
+colouredLines	dd	?		; counts them. These have a colour as well: breakArray
 keyList		db	?		; the list of the key table for the next key; 80h: the key is a character
 keyModifier	db	?
 editSize	dw	?		; of this segment
@@ -228,3 +228,22 @@ LEAVEPROC	macro	args
 	pop	bp
 	ret	args
 	endm
+
+ifdef	TC101
+; 1.01 has no undo, so a command (MCMD_) is also what the editor itself calls. In 2.0 the function without the undo has a name of its own
+EK_CURSOR_CHAR_RIGHT	equ	<MCMD_CURSOR_CHAR_RIGHT>
+EK_CURSOR_CHAR_LEFT	equ	<MCMD_CURSOR_CHAR_LEFT>
+EK_CURSOR_RIGHT	equ	<MCMD_CURSOR_RIGHT>
+EK_CURSOR_SWITCHED_RIGHT	equ	<MCMD_CURSOR_SWITCHED_RIGHT>
+EK_CURSOR_LEFT	equ	<MCMD_CURSOR_LEFT>
+EK_CURSOR_SWITCHED_LEFT	equ	<MCMD_CURSOR_SWITCHED_LEFT>
+EK_HOME_CURSOR	equ	<MCMD_HOME_CURSOR>
+EK_END_CURSOR	equ	<MCMD_END_CURSOR>
+EK_DELETE_CHARACTER	equ	<MCMD_DELETE_CHARACTER>
+EK_DELETE_TO_END_OF_LINE	equ	<MCMD_DELETE_TO_END_OF_LINE>
+EK_DELETE_LINE	equ	<MCMD_DELETE_LINE>
+EK_SET_TEMP_POS	equ	<MCMD_SET_TEMP_POS>
+EK_MOVE_TO_BLOCK_BEG	equ	<MCMD_MOVE_TO_BLOCK_BEG>
+EK_MOVE_TO_BLOCK_END	equ	<MCMD_MOVE_TO_BLOCK_END>
+EK_MOVE_TO_TEMP_POS	equ	<MCMD_MOVE_TO_TEMP_POS>
+endif

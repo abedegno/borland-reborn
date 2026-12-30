@@ -29,7 +29,7 @@ extern void reopenHelp(char far *at, int size);
 char restoring = 0;
 int savedList = 0;
 
-int usedInList[2];			/* bytes of the two blocks */
+int sizeOfLists[2];			/* bytes of the two blocks */
 char forgetClosed;
 char openingAgain;
 char far *editorState;
@@ -44,11 +44,11 @@ static struct saved far *newRecord(int size)
 
 	if (!savedHandle[savedList]) {
 		unlockHandle(savedHandle[savedList] = allocHandle(size));
-		usedInList[savedList] = size;
+		sizeOfLists[savedList] = size;
 	} else {
-		at = usedInList[savedList];
-		usedInList[savedList] += size;
-		resizeHandle(savedHandle[savedList], usedInList[savedList]);
+		at = sizeOfLists[savedList];
+		sizeOfLists[savedList] += size;
+		resizeHandle(savedHandle[savedList], sizeOfLists[savedList]);
 	}
 	return (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
 }
@@ -61,9 +61,9 @@ void forgetRecord(struct saved far *p)
 	if (!p) return;
 	p = (struct saved far *)farAddress(p);
 	size = p->size;
-	RTL_MEMMOVE(p, (char far *)p + size, usedInList[savedList] - ((unsigned)p + size));
-	usedInList[savedList] -= size;
-	resizeHandle(savedHandle[savedList], usedInList[savedList]);
+	RTL_MEMMOVE(p, (char far *)p + size, sizeOfLists[savedList] - ((unsigned)p + size));
+	sizeOfLists[savedList] -= size;
+	resizeHandle(savedHandle[savedList], sizeOfLists[savedList]);
 }
 
 /* record N of this kind and state, from 1 on, or 0. The segment of the pointer is the handle of the block */
@@ -73,7 +73,7 @@ struct saved far *getRecord(int n, int kind, int state)
 	struct saved far *p;
 
 	for (;;) {
-		if (usedInList[savedList] <= at) return 0;
+		if (sizeOfLists[savedList] <= at) return 0;
 		p = (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
 		if (p->kind == kind && p->state == state) n--;
 		if (n == 0) return MK_FP(savedHandle[savedList], at);
@@ -95,7 +95,7 @@ int recordCount(int kind)
 
 	if (!savedHandle[savedList]) return 0;
 	n = at = 0;
-	while (usedInList[savedList] > at) {
+	while (sizeOfLists[savedList] > at) {
 		/* match: MK_FP(FP_SEG(handleAddress(...)), at) puts at into the pointer without AX */
 		handleAddress(savedHandle[savedList]);
 		_AX = at;
@@ -194,7 +194,7 @@ void keepWindow(register struct window near *w)
 					size += valueSize = blockSize(value);
 				}
 				p = addRecord(w, kind, size, 1);
-				to = ADDRESS(savedHandle[savedList], usedInList[savedList] - valueSize - sizeof(struct inspector));
+				to = ADDRESS(savedHandle[savedList], sizeOfLists[savedList] - valueSize - sizeof(struct inspector));
 				forbidSwap(FP_SEG(to));
 				from = handleAddress(inspector);
 				RTL_MEMMOVE(farAddress(to), from, sizeof(struct inspector));
@@ -210,7 +210,7 @@ void keepWindow(register struct window near *w)
 void beginSavedList(void)
 {
 	savedList = 1;
-	savedHandle[savedList] = usedInList[savedList] = 0;
+	savedHandle[savedList] = sizeOfLists[savedList] = 0;
 }
 
 /* frees the list in use; list 0 is in use again */
@@ -229,7 +229,7 @@ void reopenNext(struct saved far *p, char *name)
 	register int kind;
 
 	r = farAddress(p);
-	if (usedInList[savedList] > (unsigned)r + r->size) reopenNext(ADDRESS(FP_SEG(p), (unsigned)r + r->size), name);
+	if (sizeOfLists[savedList] > (unsigned)r + r->size) reopenNext(ADDRESS(FP_SEG(p), (unsigned)r + r->size), name);
 	openingAgain = 1;
 	r = farAddress(p);
 	RTL_MEMMOVE(&savedView, &r->view, sizeof(savedView));
@@ -306,7 +306,7 @@ int reopenAllKept(void)
 	register int part;
 
 	part = -1;
-	if (!savedHandle[1] || !usedInList[1]) {
+	if (!savedHandle[1] || !sizeOfLists[1]) {
 		if (!savedHandle[0]) return -1;
 		return DONE;
 	}
@@ -470,7 +470,7 @@ void dropLists(register int from)
 		if (savedHandle[from]) {
 			freeHandle(savedHandle[from]);
 			savedHandle[from] = 0;
-			usedInList[from] = 0;
+			sizeOfLists[from] = 0;
 		}
 	}
 	savedList = 0;

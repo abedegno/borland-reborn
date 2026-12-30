@@ -12,6 +12,7 @@
 #include "OPTIONS.H"
 #include "WARNINGS.H"
 #include "MOUSE.H"
+#include "MENUS.H"
 #include "PROJECT.H"
 #include "PROJFILE.H"
 #include "PROJDATE.H"
@@ -33,30 +34,56 @@ extern unsigned int FAR_DATA_THRESHOLD;
 
 extern unsigned char far EDITORKEYS[];			/* EDITKEYS.ASM */
 
+#ifdef TC101
+extern unsigned char OPTION_OVERLAY_CODE, OPTION_DS_NOT_SS;
+
+char outputKind = 0;			/* 1: with overlays */
+#endif
+
 /* the version of the program, with a mark that a program can look for */
 struct {
 	char mark[6];
 	char build[2];
 	int version;
 	char name[4];
+#ifdef TC101
+} madeBy = { { '$', '*', '$', '*', '$', '*' }, { 1, 61 }, 0x206, "IDE" };
+#else
 } madeBy = { { '$', '*', '$', '*', '$', '*' }, { 3, 38 }, 0x300, "IDE" };
+#endif
 
 /* how the files begin */
 char fileMark[] = "\1\r\x12\x17\1\x1a";
+#ifdef TC101
+int projectVersion = 0x700;
+#else
 int projectVersion = 0x701;
+#endif
 char projectFileTitle[] = "Turbo C Project File \x1a";
 int contextVersion = 0x900;
 char contextTitle[] = "Turbo C Context File \x1a";
+#ifdef TC101
+int configVersion = 0xA00;
+#else
 int configVersion = 0xB00;
+#endif
 char configTitle[] = "Turbo C Configuration File \x1a";
 
 /* for BCINST: the version of what follows, and from the address of tablePlace here and in the file it knows where DGROUP is there; then the
    place of the list of sections */
+#ifdef TC101
+int tableVersion = 0x800;
+#else
 int tableVersion = 0x900;
+#endif
 void far *tablePlace = &tablePlace;
 struct section *sectionTable = sections;
 
+#ifdef TC101
+char versionText[] = " Version 1.01";
+#else
 char versionText[] = " Version 2.0 ";
+#endif
 
 /* options of the environment */
 int screenMode = 0xFF;			/* ANY_MODE of STARTUP.C */
@@ -66,22 +93,26 @@ int dispatchInterrupt = 0x18;		/* not an option, and not of the floating point e
 					   part calls its near routines, an INT and a byte (C0_INT_DISPATCH_HANDLER) */
 int autoSaveDesktop = 1;
 int autoSaveProject = 1;
+#ifndef TC101
 int saveHistories = 1;
 int saveClipboard = 1;
 int saveWatches = 0;
 int saveBreakpoints = 0;
+#endif
 
 /* the memory for swapping; -1: all there is */
 int memoryForEms = -1;
 int extendedReserve = -1;
 int extendedSize = -1;
 
+#ifndef TC101
 int unusedKind = 0x8000;		/* nobody uses it */
 int prologKind = PROLOG_DOS;
 int outputKind = OUTPUT_DOS;
 int importLibraryKind = LIBRARY_FROM_DLL;
 int assumeSsIsDs = SS_BY_MODEL;
 char sourceDirectories[127] = "";		/* directories in which the debugger looks for a source file: from a switch, and option 326 */
+#endif
 
 /* the options of the configuration file. Behind a number the size in the file */
 struct option environmentOptions[] = {
@@ -92,6 +123,9 @@ struct option environmentOptions[] = {
 	{ 407, 2, &screenSize },
 	{ 408, 2, &buttonsSwapped },
 	{ 409, 2, &doubleClickTime },
+#ifdef TC101
+	{ 410, 2, &shortMenus },
+#endif
 	{ 412, 4, tabSizeText },
 	{ 413, 2, &snowOption },
 	{ 415, 2, &screenMode },
@@ -101,10 +135,12 @@ struct option environmentOptions[] = {
 	{ 419, 2, &findFlags },
 	{ 420, 2, &autoSaveProject },
 	{ 421, 1, &messageTracking },
+#ifndef TC101
 	{ 422, 2, &saveHistories },
 	{ 423, 2, &saveClipboard },
 	{ 424, 2, &saveWatches },
 	{ 425, 2, &saveBreakpoints },
+#endif
 	{ END_OF_LIST, 0, 0 }
 };
 
@@ -123,18 +159,26 @@ struct option projectOptions[] = {
 	{ 211, 2, &inspectMethods },
 	{ 212, 2, &inspectNumbers },
 	{ 214, 2, &heapSize },
+#ifndef TC101
 	{ 215, 2, &importLibraryKind },
+#endif
 	{ 241, 1, &mapFileKind },
 	{ 242, 1, &linkInitSegments },
 	{ 243, 1, &linkDefaultLibraries },
 	{ 244, 1, &linkCaseSensitive },
 	{ 245, 1, &linkWarnDuplicates },
+#ifdef TC101
+	{ 246, 1, &outputKind },
+#else
 	{ 246, 2, &outputKind },
+#endif
 	{ 247, 1, &linkWarnNoStack },
+#ifndef TC101
 	{ 248, 1, &linkPackCode },
 	{ 249, 1, &linkCaseExports },
 	{ 250, 2, &codePackSize },
 	{ 1200, 2, &segmentAlign },
+#endif
 	{ 251, 1, &OPTION_BLOCK },
 	{ 252, 1, &OPTION_MEMORY_MODEL },
 	{ 253, 1, &OPTION_TARGET_CPU },
@@ -162,9 +206,17 @@ struct option projectOptions[] = {
 	{ 276, 1, &OPTION_STANDARD_FRAME },
 	{ 277, 1, &OPTION_REGISTER_VARS },
 	{ 278, 1, &OPTION_MERGE_STRINGS },
+#ifdef TC101
+	{ 279, 1, &OPTION_OVERLAY_CODE },
+#else
 	{ 279, 2, &prologKind },
+#endif
 	{ 280, 1, &HUGE_PTR_AHSHIFT_MODE },
+#ifdef TC101
+	{ 281, 1, &OPTION_DS_NOT_SS },
+#else
 	{ 281, 2, &assumeSsIsDs },
+#endif
 	{ 282, 1, &COMPILER_MODE },
 	{ 283, 1, &OPTION_COMPILE_VIA_ASM },
 	{ 284, 1, &OPTION_UNDERSCORES },
@@ -172,12 +224,14 @@ struct option projectOptions[] = {
 	{ 286, 1, &VTABLE_MODE },
 	{ 287, 1, &OPTION_ENUMS_AS_INT },
 	{ 288, 1, &OPTION_EXPAND_INLINES },
+#ifndef TC101
 	{ 290, 1, &PCH_OPTION_MODE },
 	{ 291, 1, &OPTION_FLAG },
 	{ 292, 1, &OPTION_COMDEFS },
 	{ 293, 1, &OPTION_AUTO_FAR_DATA },
 	{ 294, 2, &FAR_DATA_THRESHOLD },
 	{ 295, 0, 0 },
+#endif
 	{ 299, 2, &alwaysCpp },
 	{ 601, 1, WARNING(WARN_ATT) },
 	{ 619, 1, WARNING(WARN_BBF) },
@@ -236,7 +290,9 @@ struct option projectOptions[] = {
 	{ 656, 1, WARNING(WARN_EAS) },
 	{ 657, 1, WARNING(WARN_HID) },
 	{ 658, 1, WARNING(WARN_NCF) },
+#ifndef TC101
 	{ 659, 1, WARNING(WARN_IAS) },
+#endif
 	{ 301, 68, outputDirectory },
 	{ 302, 128, includeDirectories },
 	{ 303, 128, libraryDirectories },
@@ -253,13 +309,17 @@ struct option projectOptions[] = {
 	{ 314, 30, bssSegmentName },
 	{ 315, 30, bssGroupName },
 	{ 316, 30, bssClassName },
+#ifndef TC101
 	{ 317, 30, farSegmentName },
 	{ 318, 30, farGroupName },
 	{ 319, 30, farClassName },
+#endif
 	{ 320, 128, programArguments },
+#ifndef TC101
 	{ 324, 8, farThresholdText },
 	{ 325, 8, codePackSizeText },
 	{ 326, 127, sourceDirectories },
+#endif
 	{ 323, 5, dottedExtension },
 	{ END_OF_LIST, 0, 0 }
 };
@@ -291,13 +351,17 @@ struct section sections[] = {
 	{ 121, 0, &newTextField },
 	{ 122, 0, &addItemNameField },
 	{ 123, 0, &commandLineOptionsField },
+#ifndef TC101
 	{ 124, 0, &watchExpressionField },
 	{ 125, 0, &conditionField },
+#endif
 	{ CLOSED_WINDOWS, 0, 0 },
 	{ DESKTOP_WINDOWS, 0, 0 },
 	{ CLIPBOARD_TEXT, 0, 0 },
+#ifndef TC101
 	{ WATCH_TEXTS, 0, 0 },
 	{ WATCH_LIST, 0, 0 },
 	{ BREAKPOINT_LIST, 0, 0 },
+#endif
 	{ END_OF_LIST, 0, 0 }
 };

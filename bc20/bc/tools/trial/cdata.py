@@ -110,7 +110,8 @@ deduced, SEG = {}, []
 for l in open(listed('near.tsv')):
     if l[0] != '#': r = l.rstrip('\n').split('\t'); deduced[r[0]] = int(r[1], 16), r[2], r[3]
 VALUE = [l.rstrip('\n').split('\t') for l in open(TABLES + '/idevalue.tsv') if l[0] != '#']
-TEXT = {f: open(f, encoding='latin1').read() for f in __import__('glob').glob(BCC + '/src/*/*.C')}
+import tc101_program
+TEXT = {f: tc101_program.for_101(open(f, encoding='latin1').read(), ()) for f in __import__('glob').glob(BCC + '/src/*/*.C')}
 DEF = r'^\w[^;=\n(]*\b%s\s*\([^;{]*\)\s*\{'
 def segment(n):
     """the segment in BCC.EXE of a function without a public name: that of the public functions in its source"""

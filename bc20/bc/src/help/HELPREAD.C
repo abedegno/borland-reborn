@@ -60,7 +60,7 @@ struct topic {
 char helpStamp[] = "$*$* &&&&$*$";		/* the help file begins with it, behind a byte (inferred) */
 
 /* ---- while a page is read */
-unsigned room;					/* size of the block with its lines */
+unsigned bytesAllocated;					/* size of the block with its lines */
 unsigned endOfText;				/* what is used of it */
 unsigned place;					/* of the next packed byte */
 unsigned linkAt;				/* the same as endOfText for the links */
@@ -188,8 +188,8 @@ static void keepLine(void)
 
 	length = lineEnd - unpacked;
 	used = length + endOfText;
-	while (used > room)
-		if (resizeHandle(filling->text, room += 0x800)) GIVE_UP();
+	while (used > bytesAllocated)
+		if (resizeHandle(filling->text, bytesAllocated += 0x800)) GIVE_UP();
 	RTL_MEMMOVE(ADDRESS(*textAt, endOfText), unpacked, length);
 	endOfText = used;
 	lineEnd = unpacked;
@@ -329,7 +329,7 @@ int loadHelpText(struct helpPage *page, int *line)
 		filling = page;
 		for (number = filling->at.topic; (before = findTopic(number)->before) != 0; number = before)
 			;
-		room = blockSize(filling->text);
+		bytesAllocated = blockSize(filling->text);
 		endOfText = 0;
 		textAt = handleWord(filling->text);
 		filling->textSize = 0;

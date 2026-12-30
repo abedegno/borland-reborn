@@ -1,8 +1,8 @@
 # kinds of corrections that tools/link.py makes in the objects, and how many are allowed; make trial lowers a number by itself, only --accept raises it. Names and classes of segments follow the sources
-address counted from another segment	6
+address counted from another segment	0
 near reference to another part of one module	0
 order of the entries changed	99
-outside name replaced	166
+outside name replaced	179
 public name added	99
 public name without an entry taken back	149
 relocations of C data turned round	1006

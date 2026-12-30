@@ -11,6 +11,7 @@ bc/src/main/IDESTATE.C	seg012:0005
 bc/src/screen/SETCOLRS.C	seg013:0005
 bc/src/main/IDEMAIN.C	seg014:0006
 bc/src/texts/IDETEXT.C	seg015:0008
+# bc/src/main/BANKSIZE.C	seg016:0008	only in the IDE of Turbo C++ 1.01
 bc/src/screen/BORDERS.C	seg016:0008
 bc/src/screen/SCRCOLRS.C	seg017:0008
 bc/src/screen/DOSVIDEO.ASM	DOSVIDEO_TEXT=seg019:0008,_BSS=DS:8D80
@@ -80,7 +81,7 @@ bc/src/tools/FILLWORD.C	seg052:0008
 bc/src/tools/SWITCHAR.C	seg054:000D
 bc/src/keys/KEYTIMER.C	seg055:0005
 bc/src/tools/NUMTEXT.ASM	CODE_40=seg056:0002,_DATA=DS:29F4
-# bcc/src/rtl/ULDIV10.ASM	seg056:0002	the IDE has its own source, NUMTEXT.ASM
+# bcc/src/rtl/ULDIV10.ASM	seg056:0112	the IDE has its own source, NUMTEXT.ASM
 bcc/src/rtl/RAHELP.ASM	seg056:013F
 bcc/src/rtl/RLTOA.ASM	seg056:0195
 bcc/src/rtl/RMSET0.ASM	seg056:01DD

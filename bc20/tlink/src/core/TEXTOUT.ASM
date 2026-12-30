@@ -115,11 +115,13 @@ WRITE_HEXWORD:	push	ax	;@09860
 	call	PUT_HEX_PAIR	;@09867
 	ret	;@0986A
 endif
-; FOUR_HEX_DIGITS: AX as four hex digits at DI (no flush).
+; FOUR_HEX_DIGITS: AX as four hex digits at DI (no flush). 3.01 has WRITE_HEXWORD only.
 ifdef	TC101
 WRITE_HEXWORD:
+else
+FOUR_HEX_DIGITS:
 endif
-FOUR_HEX_DIGITS:	push	ax	;@0986B
+	push	ax	;@0986B
 	mov	al, ah	;@0986C
 ifdef	TC101
 	call	PUT_HEX_PAIR	;~08133

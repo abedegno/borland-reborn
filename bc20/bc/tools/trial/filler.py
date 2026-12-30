@@ -10,11 +10,11 @@ data), both are one fixup to the name; elsewhere (mov ax,seg X) the offset is a 
 such a number too: a filler does not follow when DGROUP moves."""
 import bisect, collections, struct
 from omfw import Obj
-from orig import BCX, DGROUP, PARTS, order_key
+from orig import BCX, DGROUP, GROUP, PARTS, SEGTABLE, STUBS, order_key
 
 import os
 OVERLAID, DATA_OVERLAY = 'CODE', os.environ.get('TRIAL_DATACLASS', '@OVYDATA')
-MANAGER_NAMES = {112: '_OVRDATA_', 113: '_STUB_', 114: '_EXTSEG_', 115: '_EMSSEG_', 116: '_VDISKSEG_', 117: '_EXEINFO_'}
+MANAGER_NAMES = dict(enumerate(('_OVRDATA_', '_STUB_', '_EXTSEG_', '_EMSSEG_', '_VDISKSEG_', '_EXEINFO_'), GROUP))
 
 
 NAMES = {}                                                  # {region: name} that the sources give, set by link.py
@@ -27,7 +27,7 @@ def segment_of(B, region):
     if region == 'MID' or BCX and region == DGROUP + 1: return 'BUILTIN_NAME_TEXT', 'FAR_DATA', 3, 2     # as in tlink/src/core/LINKER.INC
     if region == 'BSS': return '_BSS', 'BSS', 2, 2
     if region in B.manager: return MANAGER_NAMES[region], 'OVRINFO', 3, 2
-    if region == 118: return '_1STUB_', 'STUBSEG', 3, 2
+    if region == STUBS: return '_1STUB_', 'STUBSEG', 3, 2
     s = im.segs[region]; own = NAMES.get(region)
     if s.flags & 2:
         return own or 'O%03d' % region, DATA_OVERLAY if s.code and not s.stubs else OVERLAID, 1, 2
@@ -41,7 +41,7 @@ class Fillers:
         self.counts = collections.Counter(); self.targets = collections.defaultdict(set)     # {region: offsets that need a name}
         im = B.im
         for r, o, f in B.sites:
-            if r != 117:
+            if r != SEGTABLE:
                 self._target(B.d, f, False, r)
         for s in im.segs:
             if s.flags & 2:
@@ -129,7 +129,7 @@ class Fillers:
                     for x in {self.best(n)} | (self.used & set(n)):
                         if x not in self.defined: o.public(x, seg[r], off - a, dg)
             elif r in B.manager:
-                if r == 113: o.public('__OVRTRAP__', seg[r], 0, mg)
+                if r == GROUP + 1: o.public('__OVRTRAP__', seg[r], 0, mg)
                 for (i, off), l in B.code_names.items():
                     if i == r and a <= off < b:
                         for x in dict.fromkeys(l):
@@ -137,7 +137,7 @@ class Fillers:
             elif im.segs[r].flags & 2 and im.segs[r].stubs:
                 for n, off in self.entries(im.segs[r], a, b)[::-1]:         # TLINK takes the last one first
                     o.public(n, seg[r], off - a)
-            elif r != 118 and not (im.segs[r].flags & 2 and not im.segs[r].code):       # an empty overlay has no public name: that would be an entry
+            elif r != STUBS and not (im.segs[r].flags & 2 and not im.segs[r].code):       # an empty overlay has no public name: that would be an entry
                 if a == B.extent(r)[0]: o.public('f%d_' % r, seg[r], 0)
                 for off in sorted({x for i, x in B.code_names if i == r} | self.targets[r]):
                     if a <= off < b:
@@ -147,19 +147,19 @@ class Fillers:
         # the bytes, then each relocation in the order of the original's table
         sites = []
         for r, a, b in regions:
-            if r == 'BSS' or r == 117 or a == b: continue
+            if r == 'BSS' or r == SEGTABLE or a == b: continue
             s = im.segs[r] if isinstance(r, int) and r not in B.manager else None
             if s and s.flags & 2:
                 sites += [(r, x, s.base + x, True) for x in s.relocs if a <= x < b]
             o.bytes(seg[r], 0, B.bytes(r, a, b))
             self.counts['bytes'] += b - a
             if s and s.flags & 2: self.near_calls(o, s, seg[r], a, b)
-        sites += [(r, x, f, False) for r, x, f in B.sites if inside(r, x) and r != 117]
+        sites += [(r, x, f, False) for r, x, f in B.sites if inside(r, x) and r != SEGTABLE]
         for r, x, f, overlaid in sites:
             kind, i, off = self._target(im.d, f, overlaid, r); at = x - start[r]
             if i is None:
                 raise SystemExit('no segment for the relocation at %s:%04X' % (r, x))
-            if i in B.manager or i == 118 or kind != 'ptr' and i != DGROUP and not self.anchor(i):      # a segment of the overlay manager's data by itself
+            if i in B.manager or i == STUBS or kind != 'ptr' and i != DGROUP and not self.anchor(i):      # a segment of the overlay manager's data by itself
                 if i not in seg: seg[i] = o.segment(*segment_of(B, i))
                 o.bytes(seg[r], at, b'\0\0', [(0, 'base', ('seg', seg[i]))]); self.counts['segment word'] += 1
             elif i == DGROUP:

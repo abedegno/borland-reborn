@@ -124,7 +124,9 @@ MCMD_SET_PREV_POS	proc	far
 MCMD_SET_PREV_POS	endp
 
 ; command
+ifndef	TC101
 EK_SET_TEMP_POS	label	far
+endif
 MCMD_SET_TEMP_POS	proc	far
 	EDITPROC
 	mov	di, offset win.tempColumn
@@ -242,7 +244,6 @@ MCMD_SWAP_PREV_POS	endp
 
 ; command
 ifdef	TC101
-EK_MOVE_TO_BLOCK_BEG	label	far
 MCMD_MOVE_TO_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	si, offset win.blockColumn
@@ -267,7 +268,6 @@ endif
 
 ; command
 ifdef	TC101
-EK_MOVE_TO_BLOCK_END	label	far
 MCMD_MOVE_TO_BLOCK_END	proc	far
 	EDITPROC
 	mov	si, offset win.endColumn
@@ -304,7 +304,6 @@ MCMD_MOVE_TO_PREV_POS	endp
 
 ; command
 ifdef	TC101
-EK_MOVE_TO_TEMP_POS	label	far
 MCMD_MOVE_TO_TEMP_POS	proc	far
 	EDITPROC
 	mov	si, offset win.tempColumn

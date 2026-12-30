@@ -73,6 +73,9 @@ struct window {
 	void far *editor;		/* the editor's record, or 0 */
 	unsigned inspector;		/* the inspector's handle, or 0 */
 };
+#ifdef TC101
+#define windowSegment	windowRecords		/* it is the last in WINDOW.C's _BSS there */
+#endif
 extern struct window _seg *windowSegment;
 extern struct window near *activeWindow;	/* or NO_WINDOW */
 #define NUMBERS	9			/* so many windows can have a number */

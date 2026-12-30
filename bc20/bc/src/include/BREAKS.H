@@ -19,7 +19,7 @@ struct breakpoint {
 	int passCount;			/* stop only every so many times; 0 is always */
 	int passesLeft;
 };
-extern struct breakpoint far *breakpoints;
+extern struct breakpoint far *breakArray;
 extern int breakpointCount;
 #define LOCKED(b)	((struct breakpoint far *)farAddress(b))	/* with HANDLES.H */
 

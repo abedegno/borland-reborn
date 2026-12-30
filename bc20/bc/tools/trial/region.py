@@ -57,7 +57,7 @@ def compare(want, got, B, verbose=False, say=print):
     spot = lambda x, i, o: x['hdr'] + x['segs'][i][0] * 16 + o
     for s in im.segs:
         i = s.index; p, q = a['segs'][i], b['segs'][i]
-        if s.flags & 2 or not s.code or i in (112, GHOST): continue
+        if s.flags & 2 or not s.code or i in (GROUP, GHOST): continue
         if i == DGROUP:
             c, d = p[1], q[1]; bs, be = (b['segs'][BSS_ROW][0] - q[0]) * 16 + b['segs'][BSS_ROW][3], (b['segs'][END_ROW][0] - q[0]) * 16 + b['segs'][END_ROW][3]
             region('DGROUP _DATA', want[spot(a, i, 0):spot(a, i, B.bss)], got[spot(b, i, 0):spot(b, i, bs)])                      # with LINKDATA
@@ -65,7 +65,7 @@ def compare(want, got, B, verbose=False, say=print):
             region('stack', want[spot(a, i, B.bss_end):spot(a, i, c)], got[spot(b, i, be):spot(b, i, d)], B.bss_end); continue
         region(im.name(i), want[spot(a, i, p[3]):spot(a, i, p[1])], got[spot(b, i, q[3]):spot(b, i, q[1])], p[3])
     for i, (x, y) in B.manager.items():
-        o = lambda z: z['hdr'] + z['segs'][112][0] * 16
+        o = lambda z: z['hdr'] + z['segs'][GROUP][0] * 16
         region('manager, segment %d' % i, want[o(a) + x:o(a) + y], got[o(b) + x:o(b) + y])
     fa, fb = want[a['end']:a['end'] + 16], got[b['end']:b['end'] + 16]; region('FBOV header', fa, fb)
     stub = lambda d, x, i: d[spot(x, i, 0):spot(x, i, x['segs'][i][1])]
@@ -93,5 +93,5 @@ def compare(want, got, B, verbose=False, say=print):
 
 
 if __name__ == '__main__':
-    v = '-v' in sys.argv; f = [x for x in sys.argv[1:] if x != '-v'] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out', 'BCX.TMP' if BCX else 'BC.EXE')]
+    v = '-v' in sys.argv; f = [x for x in sys.argv[1:] if x != '-v'] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out', 'TC.EXE' if TC101 else 'BCX.TMP' if BCX else 'BC.EXE')]
     B = Original(); sys.exit(compare(B.d, open(f[0], 'rb').read(), B, v) != 0)

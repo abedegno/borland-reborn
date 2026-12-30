@@ -26,7 +26,11 @@
 #define GO_BACK		-1		/* close this menu */
 
 static int menuDepth = -1;		/* number of the last one in menuStack */
-int fullMenus = 0;
+#ifdef TC101
+int shortMenus = 1;
+#else
+int shortMenus = 0;
+#endif
 static int leavingKey = 0;
 static int pageNow = -1;		/* the page of the last menu */
 
@@ -46,9 +50,9 @@ static void near fitOnScreen(menu far *m)
 		p->left -= p->right - (LAST_COLUMN - 1);
 		p->right -= p->right - (LAST_COLUMN - 1);
 	}
-	if (p->bottom >= libraryScreen->rows) {
-		p->top -= p->bottom - libraryScreen->rows + 1;
-		p->bottom -= p->bottom - libraryScreen->rows + 1;
+	if (p->bottom >= pagesLibrary->rows) {
+		p->top -= p->bottom - pagesLibrary->rows + 1;
+		p->bottom -= p->bottom - pagesLibrary->rows + 1;
 	}
 }
 
@@ -71,8 +75,8 @@ static void near measureMenu(menu far *m)
 		p = &ITEMS(m)[i];
 		argument = p->argument;
 		kind = p->kind;
-		if (kind & MK_FULL_ONLY && !fullMenus) continue;
-		if (kind & MK_SHORT_ONLY && fullMenus) continue;
+		if (kind & MK_SHORT_ONLY && !shortMenus) continue;
+		if (kind & MK_FULL_ONLY && shortMenus) continue;
 		rows++;
 		kind = kind & MK_KIND;
 		length = STRING_LENGTH(farAddress(p->text));
@@ -213,11 +217,11 @@ static int near nextItem(int item, int step)
 		if (item == -1) item = last;
 		else if (item > last) item = 0;
 		kind = ITEMS(menuNow)[item].kind;
-		if (kind & MK_FULL_ONLY && !fullMenus) {
+		if (kind & MK_SHORT_ONLY && !shortMenus) {
 			if (step) continue;
 			item = -1;
 		}
-		if (kind & MK_SHORT_ONLY && fullMenus) {
+		if (kind & MK_FULL_ONLY && shortMenus) {
 			if (step) continue;
 			item = -1;
 		}

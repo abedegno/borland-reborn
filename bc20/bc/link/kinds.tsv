@@ -3,7 +3,7 @@ address counted from another segment	0
 empty data segment aligned to more than a word	0
 near reference to another part of one module	0
 order of the entries changed	98
-outside name replaced	145
+outside name replaced	158
 public name added	70
 public name without an entry taken back	149
 relocations of C data turned round	1140

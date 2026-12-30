@@ -1090,7 +1090,7 @@ static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsign
     CURRENT_CLASS_TYPE=STRUCT_BODY_TYPE;
     CLASS_KEY_TOKEN=token;
 #ifdef TC101
-    CTXW(0x24)=access;
+    CTXW(0x22+2*WORD_PAD)=access;
     CTXW(4)=0;
     CTXW(6)=0;
     CTXW(8)=0;

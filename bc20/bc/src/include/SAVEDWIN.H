@@ -28,7 +28,7 @@ struct saved {
 
 extern char restoring;			/* reopenAllKept() opens all windows again: an empty NONAME window is not taken for the next file */
 extern int savedList;			/* the list that is in use */
-extern int usedInList[2];		/* how much of the lists' blocks */
+extern int sizeOfLists[2];		/* how much of the lists' blocks */
 extern char forgetClosed;		/* a window that closes leaves no record */
 extern char openingAgain;			/* a new window takes its place from savedView */
 extern char far *editorState;		/* a struct windowState for the next editor window, or 0 */

@@ -266,10 +266,18 @@ CURRENT_FUNCTION_TYPE	label	byte
 		db	2 dup (?)
 RETURN_FORM_SEEN	label	byte
 		db	2 dup (?)
+ifdef	IDE
+STMT_SCOPE_BLOCK	equ	byte ptr BCC_TREE_LINK-1
+else
 STMT_SCOPE_BLOCK	label	byte
+endif
 BCC_TREE_LINK	label	byte
 		db	2 dup (?)
+ifdef	IDE
+STRUCT_RETURN_PARAM	equ	byte ptr CODE_UNREACHABLE-1
+else
 STRUCT_RETURN_PARAM	label	byte
+endif
 CODE_UNREACHABLE	label	byte
 		db	1 dup (?)
 STMT_NO_GOTO_OR_LABEL_FLAG	label	byte
@@ -442,7 +450,11 @@ STORAGE_CLASS_TOKEN	label	byte
 		db	2 dup (?)
 TYPE_EXPR	label	byte
 		db	2 dup (?)
+ifdef	IDE
+WARNING_ENABLED_TABLE	equ	byte ptr MEMBER_QUALIFIER_CLASS-2
+else
 WARNING_ENABLED_TABLE	label	byte
+endif
 MEMBER_QUALIFIER_CLASS	label	byte
 		db	2 dup (?)
 PARSE_FLAG2	label	byte
@@ -688,6 +700,11 @@ COMPILE_FILE_COUNT	label	byte
 		db	2 dup (?)
 HEAP_RESERVE_BYTES	label	byte
 		db	4 dup (?)
+ifdef	IDE
+		public	IDE_MEMORY_LIMIT
+IDE_MEMORY_LIMIT	label	byte
+		db	4 dup (?)
+endif
 SESSION_OWNER_TAG	label	byte
 		db	2 dup (?)
 PRAGMA_CODESEG_SEEN	label	byte
@@ -764,6 +781,11 @@ C_FUNC_DEF_SET_ONLY_FLAG	label	byte
 		db	15 dup (?)
 C_STRING_LITERAL_SYMBOL	label	byte
 		db	2 dup (?)
+ifdef	IDE
+		public	TASM_OBJECT_NAME
+TASM_OBJECT_NAME	label	byte
+		db	4 dup (?)
+endif
 SCOPE_POOL_SEG	label	byte
 		db	4 dup (?)
 PARAM_SCOPE_MARK	label	byte
@@ -772,6 +794,14 @@ PARAM_SCOPE_MARK_AUX	label	byte
 		db	2 dup (?)
 NAME_POOL_SEG	label	byte
 		db	8 dup (?)
+ifdef	IDE
+		public	TASM_OPTIONS
+TASM_OPTIONS	label	byte
+		db	4 dup (?)
+		public	TASM_SOURCE_NAME
+TASM_SOURCE_NAME	label	byte
+		db	4 dup (?)
+endif
 HASH_CHAIN_LINK_SEG	label	byte
 		db	8 dup (?)
 SEARCH_LIST	label	byte
@@ -943,6 +973,11 @@ TOKEN_PTR	label	byte
 		db	2 dup (?)
 PENDING_STRING_TEXT	label	byte
 		db	2 dup (?)
+ifdef	IDE
+		public	LINES_COMPILED
+LINES_COMPILED	label	byte
+		db	2 dup (?)
+endif
 LINE_POOL	label	byte
 		db	2 dup (?)
 LINE_POOL_STEP	label	byte

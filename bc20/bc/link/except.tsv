@@ -5,3 +5,4 @@ bcc/src/rtl/RCTRL23.C	-	the IDE has its own source, CTRLBRK.C
 bcc/src/rtl/ULDIV10.ASM	-	the IDE has its own source, NUMTEXT.ASM
 bcc/src/rtl/RSTACK.ASM	-	it begins at 03A3: H_SPUSH.ASM and H_SCOPY.ASM of rtl/lib/helpers
 bcc/src/codegen/CGDRIVER.C	-	two modules, split.tsv
+bc/src/main/BANKSIZE.C	-	only in the IDE of Turbo C++ 1.01

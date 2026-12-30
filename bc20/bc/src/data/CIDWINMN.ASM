@@ -5,8 +5,13 @@
 DGROUP	group	_DATA
 _DATA	segment word public 'DATA'
 
+ifdef	TC101
+	db	'$*$*$*',2
+	dw	000Ch
+else
 	db	'$*$*$*',1
 	dw	000Dh
+endif
 	db	2,'WINMAN',0,0
 _DATA	ends
 	end

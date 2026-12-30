@@ -2,7 +2,7 @@
 ; /* place: EDIT1_TEXT ovr381:09DD */
 ; /* opts: /ml /m3 */
 ; EDITMARK.ASM: keeps places in the text where they belong when lines and characters come and go: the marks and
-; the block of all windows with this text, and the lines that others have marked, breakpoints for example.
+; the block of all windows with this text, and the lines that others have marked, breakArray for example.
 ;
 ; AdjustMarks calls a procedure for each list: DS:SI = the first entry, CX = how many, DI = the size of one, BX =
 ; the column and DX = the line of the change. Carry is clear for

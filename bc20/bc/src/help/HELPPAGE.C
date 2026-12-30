@@ -42,8 +42,8 @@ struct linePlace {
 };
 #define NOT_WRAPPED	0xFF	/* a column: the line was kept as it is */
 
-int hotLink;			/* page->link */
-unsigned wrapColumns;		/* the new width of the lines */
+int selectedLink;			/* page->link */
+unsigned wrapLimit;		/* the new width of the lines */
 unsigned copiedEnd;		/* length of the line in lineBlock */
 int exampleOn, linkOn;		/* whether nextLetter() is in an example, in a link */
 char *wordAddress;		/* the word that nextWord() found */
@@ -193,7 +193,7 @@ static char nextLetter(void)
 			textRest--;
 			return 0;
 		case LINK_CODE:
-			thisColour = (linkOn = !linkOn) != 0 ? linksShown++ == hotLink ? HOT_COLOUR : LINK_COLOUR : PLAIN_TEXT_COLOUR;
+			thisColour = (linkOn = !linkOn) != 0 ? linksShown++ == selectedLink ? HOT_COLOUR : LINK_COLOUR : PLAIN_TEXT_COLOUR;
 			break;
 		case EXAMPLE_CODE:
 			thisColour = (exampleOn = !exampleOn) != 0 ? EXAMPLE_COLOUR : PLAIN_TEXT_COLOUR;
@@ -231,7 +231,7 @@ void paintCells(struct helpPage *page, char *cells, int line, int column, int wi
 		thisColour = (exampleOn = exampleOpen) != 0 ? EXAMPLE_COLOUR : PLAIN_TEXT_COLOUR;
 		linkOn = 0;
 		linksShown = linksUpTo;
-		hotLink = page->link;
+		selectedLink = page->link;
 		if ((skip = page->margin - column) >= 0) {
 			cell += skip * 2;
 			if ((left -= skip) < 0) left = 0;
@@ -749,12 +749,12 @@ static void wrapLines(void)
 		} else
 			while (nextWord()) {
 				if (newNext > lineOut) {
-					if (newColumn + lettersSeen > wrapColumns) endLine();
+					if (newColumn + lettersSeen > wrapLimit) endLine();
 					else takeWord();
 				}
 				if (newNext == lineOut) {
 					takeWord();
-					if (lineColumns > wrapColumns) endLine();
+					if (lineColumns > wrapLimit) endLine();
 				}
 			}
 	}
@@ -765,9 +765,9 @@ void wrapPage(struct helpPage *page, int moving)
 {
 	if (page->flags & HP_WRAPS) {
 		if (moving == 1) {
-			if ((wrapColumns = page->width - page->margin * 2) == page->wrapped) goto done;
+			if ((wrapLimit = page->width - page->margin * 2) == page->wrapped) goto done;
 		} else
-			wrapColumns = page->at.width;
+			wrapLimit = page->at.width;
 		if ((textWritten = allocHandle(0)) == NO_HANDLE) GIVE_UP();
 		if (CATCH_ERROR()) {
 			catchDepth--;
@@ -793,7 +793,7 @@ void wrapPage(struct helpPage *page, int moving)
 			moveCursorToNew(page);
 			moveMarkedBlock(page);
 		}
-		page->wrapped = wrapColumns;
+		page->wrapped = wrapLimit;
 		page->text = textWritten;
 		page->lineCount = linesWritten;
 		page->textSize = newTextEnd;

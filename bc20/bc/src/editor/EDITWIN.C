@@ -135,7 +135,9 @@ static struct shiftKey {
 };
 static char commentMark[2] = { '/', '*' };
 
+#ifndef TC101
 char lastBlockFile[PATH_SIZE];			/* for EDBUFFER.C: the file of the last block that was read or written */
+#endif
 static int anySearched;			/* since the program has started; before that, Search again takes the last inputs of the dialogs */
 windowHandle projectNotes;
 int onlyWholeWord;
@@ -794,7 +796,7 @@ static int dragSelection(windowHandle window, register int key)
 	CallEditor(window, ED_SET_PREV_POS);
 	watchMoves(1);
 #ifdef TC101
-	usePage(currentPage());
+	usePage(frontPage());
 #else
 	flags = EDITOR_RECORD(window)->flags;
 	EDITOR_RECORD(window)->flags &= ~REPLACE_BLOCK;
@@ -919,7 +921,7 @@ static void markWithKeys(windowHandle window, unsigned *place, register int mean
 
 	for (s = shiftKeys; s->meaning != meaning; s++) if (!s->meaning) return;
 #ifdef TC101
-	usePage(currentPage());
+	usePage(frontPage());
 	EDITOR_RECORD(window)->flags &= ~BLOCK_HIDDEN;
 #else
 	flags = EDITOR_RECORD(window)->flags;
@@ -1403,11 +1405,11 @@ int runKey(windowHandle window, unsigned *place, register int key)
 		case ORDER_BREAKPOINT_AT_MOUSE:
 		case ORDER_ADD_WATCH_AT_MOUSE:
 		case ORDER_INSPECT_AT_MOUSE:
-			if (pageAt(lastKey->at, place) == currentPage() && clickCursor(window)) result--;
+			if (pageAt(lastKey->at, place) == frontPage() && clickCursor(window)) result--;
 			goto leave;
 		case MOUSE_DOWN:
 		case MOUSE_TWICE:
-			if (pageAt(lastKey->at, place) == currentPage()) {
+			if (pageAt(lastKey->at, place) == frontPage()) {
 				if (lastKey->shifts & CTRL_SHIFT) clickCursor(window);
 				else dragSelection(window, result);
 				break;

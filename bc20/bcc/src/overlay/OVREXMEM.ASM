@@ -123,7 +123,13 @@ _BSS		ends
 		extrn	CHANGE_HEAP_NODE_MODE:far
 		extrn	POOL_INIT:far
 		extrn	FREE_HANDLE_BLOCK:far
+BOOT_HANDLER_HERE =	0
 ifdef TC101
+ifndef IDE
+BOOT_HANDLER_HERE =	1
+endif
+endif
+if BOOT_HANDLER_HERE
 _VDISK_		segment para public 'OVRINFO'
 BCC_SEG_50	label	byte
 _VDISK_		ends

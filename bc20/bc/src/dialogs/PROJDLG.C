@@ -53,7 +53,11 @@ inputField commandLineOptionsField = { { 3, 4, 38, HC_COMMAND_LINE_OPTIONS, hint
 	0, 0, 8, 0, IF_BLANKS, &commandLineOptionsTitle };
 static caption outputPathTitle = { 3, 6, 0, outputPathText };
 inputField outputPathField = { { 3, 7, 40, HC_OUTPUT_PATH, hintOutputPath },
+#ifdef TC101
+	0, 0, 0, 0, 0, &outputPathTitle };		/* 1.01 does not check the path */
+#else
 	0, 0, 0, checkOutput, 0, &outputPathTitle };
+#endif
 static caption projectFileTranslatorsTitle = { 1, 0, 0, projectFileTranslatorsText };
 listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, 3, 9, 0, 0, WF_LIST, 7, 7, WRITE_CUT, 0 },
 	  HC_PROJECT_FILE_TRANSLATORS_LIST, hintProjectFileTranslatorsList,

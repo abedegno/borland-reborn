@@ -11,7 +11,11 @@ ifdef	IDE
 ; program. That it is this one is inferred: 42D0h is MESSAGE_LINE, the last variable, and 400h bytes. When the linker runs, its variables
 ; are in a block of 0A000h bytes that STARTLINKER takes from the heap.
 LINKER_VARIABLES	segment para public '__GHOST__'
+ifdef	IDE3
+	db	3D30h dup (?)			; 3.01 has fewer
+else
 	db	42D0h dup (?)
+endif
 LINKER_VARIABLES	ends
 endif
 
@@ -19,6 +23,70 @@ ifdef	TLINKX
 TLDATA	segment para public 'CODE'
 else
 TLDATA	segment para public 'TLDATA'
+endif
+ifdef	IDE3
+; Turbo C++ 1.01's IDE has the messages of 3.01 with a table; from number 20 on they are warnings.
+MSG_INTERNAL_UNDEFINED	db	'Internal undefined error', 0
+MSG_CANT_OPEN_FILE	db	'Unable to open file %s', 0
+MSG_WRITE_FAILED	db	'Write failed, disk full?', 0
+MSG_OUT_OF_MEMORY	db	'Out of memory', 0
+MSG_DOS_ERROR	db	'DOS error, ax = %d', 0
+MSG_BAD_OBJECT_FILE	db	'Bad object file %s', 0
+MSG_BAD_SEGMENT_DEF	db	'Invalid segment definition', 0
+MSG_BAD_GROUP_DEF	db	'Illegal group definition: %s', 0
+MSG_TABLE_LIMIT	db	'Table limit exceeded', 0
+MSG_GROUP_OVER_64K	db	'Group %s exceeds 64k', 0
+MSG_SEGMENT_OVER_64K	db	'Segment %s exceeds 64k', 0
+MSG_BAD_STACK_OFFSET	db	'Invalid initial stack offset', 0
+MSG_BAD_PARAM_VERSION	db	'Bad version number in parameter block', 0
+MSG_FIXUP_OVERFLOW	db	'Fixup overflow in segment %s', 0
+MSG_DUPLICATE	db	'%s is duplicated', 0
+MSG_DUPLICATE_IN_MODULE	db	'%s defined in module %s is duplicated', 0
+MSG_UNDEFINED_SYMBOL	db	'Undefined symbol %s', 0
+MSG_ENTRY_IN_OVERLAY	db	'Program entry point may not reside in an overlay', 0
+MSG_TOO_MANY_MESSAGES	db	'Too many error or warning messages', 0
+MSG_USER_BREAK	db	'User Break', 0
+MSG_W_DUPLICATE	db	'%s is duplicated', 0
+MSG_W_DUPLICATE_IN_MODULE	db	'%s defined in module %s is duplicated', 0
+MSG_NO_STACK	db	'No stack', 0
+MSG_CONFLICTS_WITH_MODULE	db	'%s conflicts with module %s', 0
+MSG_UNCOMBINABLE_SEGMENT	db	'Uncombinable segment %s in module %s', 0
+MSG_NO_STUB_FOR_FIXUP	db	'No stub for fixup at %s:%s', 0
+MSG_SEGMENT_IN_TWO_GROUPS	db	'Segment %s is in two groups', 0
+MSG_GROUPS_OVERLAP	db	'Group %s overlaps group %s', 0
+MSG_NO_OVERLAY_MANAGER	db	'Overlays generated and no overlay manager included', 0
+; Each message's offset in this segment, by number.
+	public	LINKERMESSAGES, MESSAGE_TABLE
+LINKERMESSAGES	label	word		; the name that the IDE uses
+MESSAGE_TABLE	dw	offset MSG_INTERNAL_UNDEFINED
+	dw	offset MSG_CANT_OPEN_FILE
+	dw	offset MSG_WRITE_FAILED
+	dw	offset MSG_OUT_OF_MEMORY
+	dw	offset MSG_DOS_ERROR
+	dw	offset MSG_BAD_OBJECT_FILE
+	dw	offset MSG_BAD_SEGMENT_DEF
+	dw	offset MSG_BAD_GROUP_DEF
+	dw	offset MSG_TABLE_LIMIT
+	dw	offset MSG_GROUP_OVER_64K
+	dw	offset MSG_SEGMENT_OVER_64K
+	dw	offset MSG_BAD_STACK_OFFSET
+	dw	offset MSG_BAD_PARAM_VERSION
+	dw	offset MSG_FIXUP_OVERFLOW
+	dw	offset MSG_DUPLICATE
+	dw	offset MSG_DUPLICATE_IN_MODULE
+	dw	offset MSG_UNDEFINED_SYMBOL
+	dw	offset MSG_ENTRY_IN_OVERLAY
+	dw	offset MSG_TOO_MANY_MESSAGES
+	dw	offset MSG_USER_BREAK
+	dw	offset MSG_W_DUPLICATE
+	dw	offset MSG_W_DUPLICATE_IN_MODULE
+	dw	offset MSG_NO_STACK
+	dw	offset MSG_CONFLICTS_WITH_MODULE
+	dw	offset MSG_UNCOMBINABLE_SEGMENT
+	dw	offset MSG_NO_STUB_FOR_FIXUP
+	dw	offset MSG_SEGMENT_IN_TWO_GROUPS
+	dw	offset MSG_GROUPS_OVERLAP
+	dw	offset MSG_NO_OVERLAY_MANAGER
 endif
 ifndef	TC101	; 3.01's messages are behind the calls that print them
 ; The messages, by number (the M_ equates of MESSAGES.INC): FATAL, ERROR and WARNING print them

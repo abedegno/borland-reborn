@@ -1,5 +1,6 @@
 /* target: CODE_5_R5ALLOC */
 /* opts: -mm -G -O -Z -p -B */
+/* opts101ide: -mm -p -Y -O -Z -y -d */
 /* Role: run-time library: MALLOC allocates a word-rounded block from the malloc pool and
    returns a far pointer to it. Entry points: MALLOC. Map of all sources:
    docs/SOURCE-MAP.md. */

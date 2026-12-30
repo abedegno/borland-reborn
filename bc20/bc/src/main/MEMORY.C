@@ -102,7 +102,11 @@ char swapDiskName[14] = "\0:\\TC000x.SWP";
 static int okButton[] = { OK_BUTTON, NO_BUTTON };
 static char couldNot[] = "Memory manager could not %s";
 static char hasDetected[] = "Memory manager detected %s";
+#ifdef TC101
+static char far *textTroubles[5] = { lineTooLong, tooManyLines, outOfSwap, swapFull, 0 };
+#else
 static char far *textTroubles[7] = { lineTooLong, tooManyLines, outOfSwap, swapFull, readError, fileTooLarge, 0 };
+#endif
 static char okOnly[] = "\2", yesNoOnly[] = "\3";
 static int leaving = 0;
 
@@ -275,7 +279,11 @@ void showTextTroubles(int troubles)
 void noSwapSpace(void)
 {
 	leaveIde(0);
+#ifdef TC101
+	writeText("Disk full! Not enough swap space.");
+#else
 	writeText("Disk full! Not enough swap space.\n");
+#endif
 	C0_TERMINATE(400);
 }
 
@@ -298,7 +306,11 @@ void initMemory(char far *program)
 	if (INIT_HEAP(HEAP_START_SEG, haveExtended == 8 ? EXTENDER_HEAP_TOP : HEAP_END_SEG, 0x20, heapTrouble, swapPath)) {
 #endif
 		leaveIde(0);
+#ifdef TC101
+		writeText("Memory Manager cannot initialize");
+#else
 		writeText("Memory Manager cannot initialize.\n");
+#endif
 		C0_TERMINATE(400);
 	}
 #ifndef TC101

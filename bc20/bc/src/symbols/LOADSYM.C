@@ -70,7 +70,7 @@ extern void overlayHook(void);				/* the program's overlay manager calls it */
 long parentBytes;
 long symbolBytes;
 nameBlock *firstFreeBlock;
-debugExtension extensionOfSymbols;
+debugExtension optionalInfoPart;
 long segmentBytes;
 int tablesInFile;
 segmentPool pagePool;
@@ -253,26 +253,26 @@ again:
 		goto again;
 	}
 #ifdef TC101
-	if (tableHeader.extensionSize == sizeof(extensionOfSymbols)) {
-		i = IDE_READ(symbolFile, &segment, (unsigned)&extensionOfSymbols, sizeof(extensionOfSymbols));
-		if (i != sizeof(extensionOfSymbols))
+	if (tableHeader.extensionSize == sizeof(optionalInfoPart)) {
+		i = IDE_READ(symbolFile, &segment, (unsigned)&optionalInfoPart, sizeof(optionalInfoPart));
+		if (i != sizeof(optionalInfoPart))
 			return failLoading(NO_SYMBOLS);
 #else
 	namesAt = 0;
 	if (tableHeader.extensionSize) {
 		unsigned size;
 
-		RTL_MEMSET(&extensionOfSymbols, 0, sizeof(extensionOfSymbols));
+		RTL_MEMSET(&optionalInfoPart, 0, sizeof(optionalInfoPart));
 		size = tableHeader.extensionSize;
-		if (size > sizeof(extensionOfSymbols))
-			size = sizeof(extensionOfSymbols);
-		i = IDE_READ(symbolFile, &segment, (unsigned)&extensionOfSymbols, size);
+		if (size > sizeof(optionalInfoPart))
+			size = sizeof(optionalInfoPart);
+		i = IDE_READ(symbolFile, &segment, (unsigned)&optionalInfoPart, size);
 		if (i != size)
 			return failLoading(NO_SYMBOLS);
-		if (tableHeader.extensionSize > sizeof(extensionOfSymbols))
-			IDE_LSEEK(symbolFile, tableHeader.extensionSize - sizeof(extensionOfSymbols), 1);
+		if (tableHeader.extensionSize > sizeof(optionalInfoPart))
+			IDE_LSEEK(symbolFile, tableHeader.extensionSize - sizeof(optionalInfoPart), 1);
 		if (size >= 16 && tableHeader.version >= 0x300)
-			namesAt = extensionOfSymbols.names;
+			namesAt = optionalInfoPart.names;
 #endif
 		hasExtension = 1;
 	} else
@@ -298,9 +298,9 @@ again:
 	typeBytes = (unsigned long)tableHeader.types * sizeof(typeRecord);
 	memberBytes = (unsigned long)tableHeader.members * MEMBER_SIZE;
 	if (hasExtension) {
-		classBytes = (unsigned long)extensionOfSymbols.classes * CLASS_SIZE;
-		parentBytes = (unsigned long)extensionOfSymbols.parents * sizeof(unsigned);
-		overloadBytes = (unsigned long)extensionOfSymbols.overloads * OVERLOAD_SIZE;
+		classBytes = (unsigned long)optionalInfoPart.classes * CLASS_SIZE;
+		parentBytes = (unsigned long)optionalInfoPart.parents * sizeof(unsigned);
+		overloadBytes = (unsigned long)optionalInfoPart.overloads * OVERLOAD_SIZE;
 	} else
 		classBytes = parentBytes = overloadBytes = 0;
 
@@ -326,11 +326,11 @@ again:
 		if (HIGH_WORD(parentBytes))
 			return failLoading(NO_MEMORY);
 		classTableAt = position;
-		position = position + (classBytes + extensionOfSymbols.globalClasses * 4);
+		position = position + (classBytes + optionalInfoPart.globalClasses * 4);
 		parentsAt = position;
 		position = position + parentBytes;
 		overloadsAt = position;
-		position = position + (overloadBytes + extensionOfSymbols.scopeClasses * 4 + extensionOfSymbols.moduleClasses * 8);
+		position = position + (overloadBytes + optionalInfoPart.scopeClasses * 4 + optionalInfoPart.moduleClasses * 8);
 	}
 #ifndef TC101
 	if (!namesAt)

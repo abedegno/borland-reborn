@@ -171,7 +171,7 @@ int listKey(int countOf, int linesOf, int columnsOf, int far *columnAt, int far 
 	topRow = from;
 	if (peekAnyKey(kind & HELP_AT_ONCE)) {
 		if ((key = keyOf(readAnyKey(kind & HELP_AT_ONCE))) == MOUSE_DOWN || key == MOUSE_TWICE) {
-			if (pageAt(lastKey->at, &place) != pageForClicks()) {
+			if (pageAt(lastKey->at, &place) != frontPage()) {
 				watchMoves(0);
 				return PRESSED_OUTSIDE;
 			}

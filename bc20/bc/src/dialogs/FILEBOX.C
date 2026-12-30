@@ -91,7 +91,7 @@ static int nameWrong;			/* the user has typed a directory that does not exist */
 
 /* ---- the name that was typed last, taken apart. What a new one leaves out comes from here */
 static char askedDriveName[DRIVE_SIZE];
-static char directoryChosen[PATH_SIZE];
+static char isDir[PATH_SIZE];
 static char givenNamePattern[NAME_SIZE];
 static char endingPattern[EXTENSION_SIZE];
 static int typedBits;			/* HAS_ */
@@ -108,14 +108,16 @@ static unsigned listedDirs;		/* handle: the lines of the tree */
 static int numberInTree;
 static int directoryLineNumber;		/* how many lines lead to the current directory: its own is the last of them */
 static int drivesShown;			/* the tree shows the drives; meanwhile */
+#ifndef TC101
 static int keptTreeLine;		/* this keeps directoryLineNumber */
+#endif
 
 /* ---- the window of the list of files */
-static int entryWithBar;		/* the file that the bar is on */
+static int currentEntry;		/* the file that the bar is on */
 static int topFileShown;		/* the first one that shows */
 static int oldTop;
 static int rowsInWindow;
-static int filesInWindow;		/* as many have room */
+static int numberShown;		/* as many have room */
 
 /* ---- the user types the beginning of a name in the list */
 static char soughtName[TITLE_SIZE];	/* it, filled up with question marks */
@@ -356,7 +358,7 @@ static int near findTyped(char *typed)
 static void near keepParts(register int parts)
 {
 	if (parts & HAS_DRIVE) copyText(askedDriveName, pathDrive);
-	if (parts & HAS_DIRECTORY) copyText(directoryChosen, pathDirectory);
+	if (parts & HAS_DIRECTORY) copyText(isDir, pathDirectory);
 	if (parts & HAS_NAME) copyText(givenNamePattern, pathName);
 	if (parts & HAS_EXTENSION) copyText(endingPattern, pathSuffix);
 }
@@ -365,7 +367,7 @@ static void near keepParts(register int parts)
 static void near giveParts(register int parts)
 {
 	if ((parts & HAS_DRIVE) && *askedDriveName) copyText(pathDrive, askedDriveName);
-	if ((parts & HAS_DIRECTORY) && *directoryChosen) copyText(pathDirectory, directoryChosen);
+	if ((parts & HAS_DIRECTORY) && *isDir) copyText(pathDirectory, isDir);
 	if ((parts & HAS_NAME) && *givenNamePattern) copyText(pathName, givenNamePattern);
 	if ((parts & HAS_EXTENSION) && *endingPattern) copyText(pathSuffix, endingPattern);
 }
@@ -374,7 +376,7 @@ static void near joinParts(register char *to, register int parts)
 {
 	*to = 0;
 	if ((parts & HAS_DRIVE) && *askedDriveName) joinText(to, askedDriveName);
-	if ((parts & HAS_DIRECTORY) && *directoryChosen) joinText(to, directoryChosen);
+	if ((parts & HAS_DIRECTORY) && *isDir) joinText(to, isDir);
 	if ((parts & HAS_NAME) && *givenNamePattern) joinText(to, givenNamePattern);
 	if ((parts & HAS_EXTENSION) && *endingPattern) joinText(to, endingPattern);
 }
@@ -385,7 +387,7 @@ static void near emptyLists(void)
 	listPane far *tree;
 	listPane far *files;
 
-	numberInTree = filesFound = topFileShown = entryWithBar = 0;
+	numberInTree = filesFound = topFileShown = currentEntry = 0;
 	if (dirList) {
 		tree = farAddress(dirList);
 		tree->top = tree->current = tree->shift = 0;
@@ -407,7 +409,7 @@ static void near readDirectory(void)
 	register char *name;
 	register int directories;
 
-	joinInto(pattern, askedDriveName, directoryChosen, "*", ".*");
+	joinInto(pattern, askedDriveName, isDir, "*", ".*");
 	GET_DTA(&oldDta);
 	SET_DTA(&dta);
 	directories = next = 0;
@@ -496,10 +498,10 @@ done:
 /* keeps the bar on a file, and the column that it is in on the screen */
 static void near keepInRange(void)
 {
-	if (entryWithBar < 0) entryWithBar = 0;
-	else if (filesFound && entryWithBar >= filesFound) entryWithBar = filesFound - 1;
-	if (entryWithBar < topFileShown) topFileShown = entryWithBar / rowsInWindow * rowsInWindow;
-	else while (topFileShown + filesInWindow - 1 < entryWithBar) topFileShown += rowsInWindow;
+	if (currentEntry < 0) currentEntry = 0;
+	else if (filesFound && currentEntry >= filesFound) currentEntry = filesFound - 1;
+	if (currentEntry < topFileShown) topFileShown = currentEntry / rowsInWindow * rowsInWindow;
+	else while (topFileShown + numberShown - 1 < currentEntry) topFileShown += rowsInWindow;
 	if (topFileShown < 0) topFileShown = 0;
 }
 
@@ -529,7 +531,7 @@ static void near writeDate(char far *to, unsigned month, unsigned day, unsigned 
 /* the path of the file that the bar is on; nothing when there is none */
 void copyFileName(char *to)
 {
-	if (filesFound && entryWithBar < filesFound) STRING_APPEND(STRING_COPY(to, shownDir), fileAt(entryWithBar)->name);
+	if (filesFound && currentEntry < filesFound) STRING_APPEND(STRING_COPY(to, shownDir), fileAt(currentEntry)->name);
 }
 
 /* draws one file. EVENT, here and below: CD_ */
@@ -648,16 +650,16 @@ static void near drawAllFiles(void far *list, int event)
 	drawFrameText(COLUMN_STEP, 1, COLUMN_STEP, rowsInWindow, line, dialogColours[DC_FRAME]);
 	bottom = PANE(list)->window.height + 1;
 	width = PANE(list)->window.width;
-	for (number = topFileShown; topFileShown + filesInWindow > number; number++) {
+	for (number = topFileShown; topFileShown + numberShown > number; number++) {
 		how = event;
-		if (event == CD_ACTIVE) how = number == entryWithBar ? CD_ACTIVE : CD_NORMAL;
-		else if (event == CD_NORMAL) how = number == entryWithBar ? CD_SECOND : CD_NORMAL;
+		if (event == CD_ACTIVE) how = number == currentEntry ? CD_ACTIVE : CD_NORMAL;
+		else if (event == CD_NORMAL) how = number == currentEntry ? CD_SECOND : CD_NORMAL;
 		drawFile(number, how);
 	}
-	showFile(list, entryWithBar, event);
+	showFile(list, currentEntry, event);
 	if (filesFound && PANE(list)->window.flags & HAS_ACROSS_BAR) {
 		drawLowerScrollBar(activeWindow);
-		changeAcrossSlider(activeWindow, partAt(0, filesFound / rowsInWindow, entryWithBar / rowsInWindow));
+		changeAcrossSlider(activeWindow, partAt(0, filesFound / rowsInWindow, currentEntry / rowsInWindow));
 		drawFrameText(1, bottom, 1, bottom, " ", dialogColours[DC_FRAME]);
 		drawFrameText(width, bottom, width, bottom, " ", dialogColours[DC_FRAME]);
 	}
@@ -670,9 +672,9 @@ static void near openFileList(void far *list, register int event)
 
 	pane = farAddress(list);
 	rowsInWindow = pane->window.height;
-	filesInWindow = pane->window.width / COLUMN_WIDTH * rowsInWindow;
+	numberShown = pane->window.width / COLUMN_WIDTH * rowsInWindow;
 	topFileShown = pane->top;
-	entryWithBar = pane->current;
+	currentEntry = pane->current;
 	keepInRange();
 	borderColour = dialogColours[DC_BORDER];
 	colour = dialogColours[DC_INPUT];
@@ -685,74 +687,74 @@ static void near openFileList(void far *list, register int event)
 void putFileRows(void far *list, int event)
 {
 	openFileList(list, event);
-	showFile(list, entryWithBar, CD_SECOND);
+	showFile(list, currentEntry, CD_SECOND);
 	endListPane(list, 0);
 }
 
 /* ---- moving the bar */
 static void near toFirstFile(void)
 {
-	topFileShown = entryWithBar = 0;
+	topFileShown = currentEntry = 0;
 }
 
 static void near toLastFile(void)
 {
 	register int rest;
 
-	rest = filesFound % filesInWindow;
+	rest = filesFound % numberShown;
 	if (filesFound > 0) {
-		entryWithBar = filesFound - 1;
+		currentEntry = filesFound - 1;
 		topFileShown = filesFound - (rest ? (rest > rowsInWindow ? rest : rest + rowsInWindow) : filesFound);
 	}
 }
 
 static void near toLeftColumn(void)
 {
-	if (entryWithBar - rowsInWindow >= 0) {
-		entryWithBar -= rowsInWindow;
-		if (entryWithBar < topFileShown) topFileShown -= rowsInWindow;
+	if (currentEntry - rowsInWindow >= 0) {
+		currentEntry -= rowsInWindow;
+		if (currentEntry < topFileShown) topFileShown -= rowsInWindow;
 	}
 }
 
 /* the same for the mouse, when it leaves the list */
 static void near dragLeft(void)
 {
-	if (entryWithBar - rowsInWindow >= 0) {
-		entryWithBar -= rowsInWindow;
-		if (entryWithBar < topFileShown) topFileShown -= rowsInWindow;
+	if (currentEntry - rowsInWindow >= 0) {
+		currentEntry -= rowsInWindow;
+		if (currentEntry < topFileShown) topFileShown -= rowsInWindow;
 	}
 }
 
 static void near toSlider(void)
 {
-	entryWithBar = sliderAt(1, filesFound, lastKey->at);
+	currentEntry = sliderAt(1, filesFound, lastKey->at);
 }
 
 static void near toRightColumn(void)
 {
-	if (entryWithBar + rowsInWindow < filesFound) {
-		if ((entryWithBar += rowsInWindow) >= topFileShown + filesInWindow) topFileShown += rowsInWindow;
-	} else if (entryWithBar + 1 < filesFound) toLastFile();
+	if (currentEntry + rowsInWindow < filesFound) {
+		if ((currentEntry += rowsInWindow) >= topFileShown + numberShown) topFileShown += rowsInWindow;
+	} else if (currentEntry + 1 < filesFound) toLastFile();
 }
 
 static void near dragRight(void)
 {
-	if (entryWithBar + rowsInWindow < filesFound) {
-		if ((entryWithBar += rowsInWindow) >= topFileShown + filesInWindow) topFileShown += rowsInWindow;
+	if (currentEntry + rowsInWindow < filesFound) {
+		if ((currentEntry += rowsInWindow) >= topFileShown + numberShown) topFileShown += rowsInWindow;
 	}
 }
 
 static void near toPageBefore(void)
 {
-	if ((entryWithBar -= filesInWindow) > 0) topFileShown -= filesInWindow;
+	if ((currentEntry -= numberShown) > 0) topFileShown -= numberShown;
 	else toFirstFile();
 }
 
 static void near toNextPage(void)
 {
 	if (filesFound) {
-		entryWithBar += filesInWindow;
-		if (entryWithBar < filesFound) topFileShown += filesInWindow;
+		currentEntry += numberShown;
+		if (currentEntry < filesFound) topFileShown += numberShown;
 		else toLastFile();
 	}
 }
@@ -769,14 +771,14 @@ static int near searchFile(int meaning, int key)
 	switch (meaning) {
 	case TYPED:
 		if (letterCount < TITLE_SIZE - 2) {
-			if (letterCount == 2 && *soughtName == '.') return entryWithBar;
+			if (letterCount == 2 && *soughtName == '.') return currentEntry;
 			if (key == '.' && letterCount < NAME_LETTERS + 1) copyText(soughtName + letterCount++, ".???");
 			else {
 				soughtName[letterCount] = key;
 				letterCount++;
 			}
 			if ((found = findTyped(soughtName)) >= 0) return found;
-		} else return entryWithBar;
+		} else return currentEntry;
 		/* fall through */
 	case BACKSPACE:
 		if (letterCount) {
@@ -786,7 +788,7 @@ static int near searchFile(int meaning, int key)
 				while (left--) *end++ = '?';
 				copyText(end, ".???");
 			} else *end = '?';
-		} else return entryWithBar;
+		} else return currentEntry;
 		break;
 	default:
 		copyText(soughtName, anyFileName);
@@ -824,12 +826,12 @@ static int near barFollowsMouse(void far *list)
 				place = placeInPage(lastKey->at);
 				number = topFileShown + ROW_OF(place) + (COLUMN_OF(place) - 1) / COLUMN_STEP * rowsInWindow - 1;
 				if (number >= filesFound || COLUMN_OF(place) == COLUMN_STEP) {
-					number = entryWithBar;
+					number = currentEntry;
 					before = -1;
-				} else before = entryWithBar;
-				if (number != entryWithBar) {
-					drawFile(entryWithBar, CD_NORMAL);
-					entryWithBar = number;
+				} else before = currentEntry;
+				if (number != currentEntry) {
+					drawFile(currentEntry, CD_NORMAL);
+					currentEntry = number;
 				}
 			} else {
 				column = COLUMN_OF(lastKey->at);
@@ -846,7 +848,7 @@ static int near barFollowsMouse(void far *list)
 				drawAllFiles(list, CD_NORMAL);
 				oldTop = topFileShown;
 			}
-			showFile(list, entryWithBar, CD_ACTIVE);
+			showFile(list, currentEntry, CD_ACTIVE);
 			if (wait) pause(wait);
 		}
 		useHelpAndHint(PANE(list)->help, PANE(list)->hint);
@@ -856,7 +858,7 @@ static int near barFollowsMouse(void far *list)
 			return before;
 		}
 		if (meaning != MOUSE_MOVED) continue;
-		drawFile(entryWithBar, CD_NORMAL);
+		drawFile(currentEntry, CD_NORMAL);
 		moved = 1;
 	}
 }
@@ -882,10 +884,10 @@ static int near runFileKeys(void far *list)
 			letterCount = 0;
 		}
 		searchingGoesOn = 0;
-		showFile(list, entryWithBar, CD_ACTIVE);
+		showFile(list, currentEntry, CD_ACTIVE);
 		useHelpAndHint(PANE(list)->help, PANE(list)->hint);
 		meaning = keyOf(key = nextInput());
-		drawFile(entryWithBar, CD_NORMAL);
+		drawFile(currentEntry, CD_NORMAL);
 		switch (meaning) {
 		case MOUSE_DOWN:
 		case MOUSE_TWICE:
@@ -893,16 +895,16 @@ static int near runFileKeys(void far *list)
 				if (barFollowsMouse(list) < 0) break;
 				if (meaning != MOUSE_TWICE) break;
 				meaning = ENTER;
-				drawFile(entryWithBar, CD_SECOND);
+				drawFile(currentEntry, CD_SECOND);
 				list = farAddress(list);
 				((listPane far *)list)->top = topFileShown;
-				((listPane far *)list)->current = entryWithBar;
+				((listPane far *)list)->current = currentEntry;
 				return meaning;
 			}
-			drawFile(entryWithBar, CD_SECOND);
+			drawFile(currentEntry, CD_SECOND);
 			list = farAddress(list);
 			((listPane far *)list)->top = topFileShown;
-			((listPane far *)list)->current = entryWithBar;
+			((listPane far *)list)->current = currentEntry;
 			return meaning;
 		case COLUMN_LEFT:
 			toLeftColumn();
@@ -916,10 +918,10 @@ static int near runFileKeys(void far *list)
 			toPageBefore();
 			break;
 		case LINE_UP:
-			entryWithBar--;
+			currentEntry--;
 			break;
 		case LINE_DOWN:
-			entryWithBar++;
+			currentEntry++;
 			break;
 		case WORD_RIGHT:
 		case PAGE_DOWN:
@@ -927,19 +929,19 @@ static int near runFileKeys(void far *list)
 			toNextPage();
 			break;
 		case LEFT_END:
-			entryWithBar = topFileShown;
+			currentEntry = topFileShown;
 			break;
 		case FIRST_LINE:
 			toFirstFile();
 			break;
 		case RIGHT_END:
-			entryWithBar = topFileShown + filesInWindow - 1;
+			currentEntry = topFileShown + numberShown - 1;
 			break;
 		case LAST_LINE:
 			toLastFile();
 			break;
 		case BACKSPACE:
-			if ((number = searchFile(meaning, key)) >= 0) entryWithBar = number;
+			if ((number = searchFile(meaning, key)) >= 0) currentEntry = number;
 			break;
 		case ACROSS_BAR_DRAGGED:
 			toSlider();
@@ -953,24 +955,24 @@ static int near runFileKeys(void far *list)
 				key = TOLOWER(key);
 				if (key == '>') key = '.';
 				if (key == '.') {
-					if (directoryChosen[1] == 0) break;		/* the root has no ".." */
+					if (isDir[1] == 0) break;		/* the root has no ".." */
 					if (*soughtName == '?' && letterCount == 0 || *soughtName == '.' && letterCount == 1) {
 						soughtName[letterCount] = key;
 						letterCount++;
-						entryWithBar = number = filesFound - 1;
+						currentEntry = number = filesFound - 1;
 						searchingGoesOn++;
 						break;
 					}
 				}
 			} else key = RTL_TOUPPER(key);
-			if ((number = searchFile(meaning, key)) >= 0) entryWithBar = number;
+			if ((number = searchFile(meaning, key)) >= 0) currentEntry = number;
 			break;
 		default:
 leave:
-			drawFile(entryWithBar, CD_SECOND);
+			drawFile(currentEntry, CD_SECOND);
 			list = farAddress(list);
 			((listPane far *)list)->top = topFileShown;
-			((listPane far *)list)->current = entryWithBar;
+			((listPane far *)list)->current = currentEntry;
 			return meaning;
 		}
 		keepInRange();
@@ -988,9 +990,9 @@ int operateFileRows(void far *list)
 	openFileList(list, CD_ACTIVE);
 	usedLast = FILES_USED;
 	meaning = runFileKeys(list);
-	if (filesFound && entryWithBar >= 0 && meaning == ENTER) {
+	if (filesFound && currentEntry >= 0 && meaning == ENTER) {
 		joinParts(enteredName, HAS_DRIVE | HAS_DIRECTORY);
-		STRING_APPEND(enteredName, fileAt(entryWithBar)->name);
+		STRING_APPEND(enteredName, fileAt(currentEntry)->name);
 	}
 	displayTitle(PANE(list)->title, CD_NORMAL);
 	endListPane(list, 0);
@@ -1260,8 +1262,8 @@ int obeyChoice(void)
 	default:
 		if (filesFound) {
 			keepParts(HAS_NAME | HAS_EXTENSION);
-			if (fileAt(entryWithBar)->attributes & DIRECTORY) {
-				STRING_APPEND(STRING_COPY(pathDirectory, fileAt(entryWithBar)->name), &slash);
+			if (fileAt(currentEntry)->attributes & DIRECTORY) {
+				STRING_APPEND(STRING_COPY(pathDirectory, fileAt(currentEntry)->name), &slash);
 				wholeDirectory(0, pathDirectory, shownDir);
 				keepParts(HAS_DIRECTORY);
 				joinParts(shownDir, HAS_DRIVE | HAS_DIRECTORY);
@@ -1275,13 +1277,13 @@ int obeyChoice(void)
 				catchDepth--;
 				return 0;
 			} else {
-				joinInto(resultPath, askedDriveName, directoryChosen, 0, 0);
-				STRING_APPEND(resultPath, fileAt(entryWithBar)->name);
+				joinInto(resultPath, askedDriveName, isDir, 0, 0);
+				STRING_APPEND(resultPath, fileAt(currentEntry)->name);
 				return FILE_REPLACE;
 			}
 		} else if ((typedBits & (IS_COMPLETE | HAS_WILDCARD)) == IS_COMPLETE) {
 			keepParts(typedBits);
-			joinInto(resultPath, askedDriveName, directoryChosen, 0, 0);
+			joinInto(resultPath, askedDriveName, isDir, 0, 0);
 			joinText(joinText(resultPath, givenNamePattern), endingPattern);
 			return FILE_REPLACE;
 		}

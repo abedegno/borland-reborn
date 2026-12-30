@@ -114,6 +114,7 @@ extern struct keyEvent *keyQueueStart, *keyQueueEnd;
 extern struct keyEvent *newestKey;
 extern int dropMouse;		/* leave out the movements of the mouse and the end of its press, until a button goes down or a key */
 extern int noHelp;			/* F1 is a key like others */
+extern statusItem far *drawnLine;		/* what the status line shows; 0 makes it draw again. In front of dialogActive: their keys are equal */
 extern int dialogActive;
 
 extern int getEvent(void);		/* what waits, or 0. It stays in the queue */

@@ -36,7 +36,7 @@
 #define RECORD_SIZE	sizeof(struct breakpoint)
 #define TABLE_END	(-1)
 #define IS_BREAKPOINT(b)	(*(int far *)farAddress(b) != TABLE_END)
-#define NUMBERED(number)	(LOCKED(breakpoints) + (number))
+#define NUMBERED(number)	(LOCKED(breakArray) + (number))
 
 #define BREAK_COLOUR	13			/* in it */
 extern void enableControl(void far *control, int on);	/* OPTFUNCS.C */
@@ -51,9 +51,8 @@ struct runs { int count; struct run run[1]; };
 #define NEW_ONE		0x1001			/* that of the button New */
 #define ITEM_CHOSEN	4			/* event of a list */
 
-char breakLine[80];			/* a line of the list in the dialog */
-struct breakpoint far *breakpoints;
-struct breakpoint far *savedBreakpoints;	/* the table before the dialog, for Cancel */
+struct breakpoint far *breakArray;
+struct breakpoint far *earlierBreaks;	/* the table before the dialog, for Cancel */
 int breakpointCount;
 int savedBreakpointCount;
 int breaksHaveAddresses;
@@ -62,37 +61,37 @@ int currentBreak;			/* the bar in the list */
 /* ---- the table */
 void makeBreakpoints(void)
 {
-	if (!breakpoints) {
-		breakpoints = MK_FP(allocOwnMemory(RECORD_SIZE + 2), 0);
-		RTL_MEMSET(farAddress(breakpoints), 0, RECORD_SIZE);
-		*(int far *)farAddress((char far *)breakpoints + RECORD_SIZE) = TABLE_END;
+	if (!breakArray) {
+		breakArray = MK_FP(allocOwnMemory(RECORD_SIZE + 2), 0);
+		RTL_MEMSET(farAddress(breakArray), 0, RECORD_SIZE);
+		*(int far *)farAddress((char far *)breakArray + RECORD_SIZE) = TABLE_END;
 	}
 }
 
 /* 0: no memory */
 static struct breakpoint far * near addBreakpoint(void)
 {
-	if (resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2))
+	if (resizeHandle(FP_SEG(breakArray), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2))
 		return 0;
 	breakpointCount++;
 	*(int far *)NUMBERED(breakpointCount + 1) = TABLE_END;
 	RTL_MEMSET(NUMBERED(breakpointCount), 0, RECORD_SIZE);
-	return breakpoints + breakpointCount;
+	return breakArray + breakpointCount;
 }
 
 static void near removeRecord(struct breakpoint far *b)
 {
 	RTL_MEMMOVE(farAddress(b), LOCKED(b) + 1, (breakpointCount + 1) * RECORD_SIZE + 2 - (FP_OFF(b) + RECORD_SIZE));
-	resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + 2 - RECORD_SIZE);
+	resizeHandle(FP_SEG(breakArray), (breakpointCount + 1) * RECORD_SIZE + 2 - RECORD_SIZE);
 	breakpointCount--;
 }
 
 #ifndef TC101
 static void near dropTable(void)
 {
-	if (breakpoints) {
-		freeHandle(FP_SEG(breakpoints));
-		breakpoints = 0;
+	if (breakArray) {
+		freeHandle(FP_SEG(breakArray));
+		breakArray = 0;
 		breakpointCount = breaksHaveAddresses = 0;
 	}
 }
@@ -106,14 +105,14 @@ void deleteAllBreaks(void)
 
 static void near removeNumbered(int number)
 {
-	removeRecord(breakpoints + number);
+	removeRecord(breakArray + number);
 }
 
 static void near insertNumbered(register int number)
 {
-	resizeHandle(FP_SEG(breakpoints), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2);
+	resizeHandle(FP_SEG(breakArray), (breakpointCount + 1) * RECORD_SIZE + RECORD_SIZE + 2);
 	RTL_MEMMOVE(NUMBERED(number + 1), NUMBERED(number),
-		(breakpointCount + 1) * RECORD_SIZE + 2 - (FP_OFF(farAddress(breakpoints)) + number * RECORD_SIZE));
+		(breakpointCount + 1) * RECORD_SIZE + 2 - (FP_OFF(farAddress(breakArray)) + number * RECORD_SIZE));
 	RTL_MEMSET(NUMBERED(number), 0, RECORD_SIZE);
 	breakpointCount++;
 }
@@ -146,7 +145,7 @@ void giveFileName(int file, char *name)
 {
 	struct breakpoint far *b;
 
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->at.file == file) {
 			STRING_COPY(LOCKED(b)->fileName, name);
 			setOneBreak(b);
@@ -157,7 +156,7 @@ void loseBreaksWithoutFile(int file)
 {
 	struct breakpoint far *b;
 
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->at.file == file)
 			LOCKED(b)->address = 0;
 }
@@ -167,7 +166,7 @@ static struct breakpoint far * near findSameLine(struct breakpoint far *b, int n
 {
 	struct breakpoint far *other;
 
-	for (other = breakpoints + 1; IS_BREAKPOINT(other); other++)
+	for (other = breakArray + 1; IS_BREAKPOINT(other); other++)
 		if (LOCKED(b)->at.line == LOCKED(other)->at.line && !never && !STRING_COMPARE(LOCKED(b)->fileName, LOCKED(other)->fileName))
 			return other;
 	return 0;
@@ -232,7 +231,7 @@ int checkBreakpointLines(int quiet)
 
 	if (quiet)
 		answer = ANSWER_NO;
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++) {
 		if (LOCKED(b)->at.line == 0)
 			continue;
 		if (setOneBreak(b))
@@ -262,7 +261,7 @@ void clearAllAddresses(void)
 {
 	struct breakpoint far *b;
 
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++)
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++)
 		LOCKED(b)->address = 0;
 	stoppedHere.file = breaksHaveAddresses = 0;
 }
@@ -273,7 +272,7 @@ int standsAtOneBreakpoint(void)
 	void far *here;
 
 	here = FAR_POINTER(programRegisters->cs, programRegisters->ip);
-	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+	for (b = breakArray; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->address == here)
 			break;
 	return IS_BREAKPOINT(b);
@@ -284,7 +283,7 @@ static struct breakpoint far * near breakAtAddress(void far *address)
 {
 	struct breakpoint far *b;
 
-	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+	for (b = breakArray; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->address == address)
 			return b;
 	return 0;
@@ -411,7 +410,7 @@ static int findTrap(struct trap *traps, void far *address, int count)
 
 int collectTraps(struct trap *to)
 {
-	struct breakpoint far *b = breakpoints;
+	struct breakpoint far *b = breakArray;
 	struct trap *trap = to;
 	int count = 0;
 
@@ -421,7 +420,7 @@ int collectTraps(struct trap *to)
 	}
 	if (!breaksHaveAddresses && checkBreakpointLines(0) <= 0)
 		return NO_TRAPS;
-	for (b = breakpoints; IS_BREAKPOINT(b); b++)
+	for (b = breakArray; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->at.line && !findTrap(to, LOCKED(b)->address, count)) {
 			trap->address = LOCKED(b)->address;
 			trap++;
@@ -454,7 +453,7 @@ void restoreBreakpointLines(windowHandle window)
 	int line;
 	char name[PATH_SIZE];
 
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++) {
 		copyText(name, whichFile(window));
 		if (!STRING_COMPARE(LOCKED(b)->fileName, name)) {
 			LOCKED(b)->place.line = 0;
@@ -484,7 +483,7 @@ void showLinesOfBreaks(windowHandle window)
 	old = TEXT(text)->coloured;
 	if (breakpointCount) {
 		runs = MK_FP(!old ? allocOwnMemory(2) : handleOfWord(old), 0);
-		for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+		for (b = breakArray + 1; IS_BREAKPOINT(b); b++) {
 			copyText(name, whichFile(findTopmost()));
 			if (LOCKED(b)->at.line && !STRING_COMPARE(LOCKED(b)->fileName, name)) {
 				struct textPlace place;
@@ -553,7 +552,7 @@ void readBreaksBack(windowHandle window)
 		return;
 	runs = MK_FP(handleOfWord(old), 0);
 	dropDoubles(runs);
-	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
+	for (b = breakArray + 1; IS_BREAKPOINT(b); b++) {
 		if ((number = LOCKED(b)->run) != 0) {
 			run = RUNS(runs)->run[number - 1];
 			if (run.place.column == DELETED)
@@ -812,6 +811,7 @@ int changeBreakpoint(void)
 void listBreaks(void far *list, int number, int event)
 {
 	char name[PATH_SIZE];
+	static char breakLine[80];
 
 	breakLine[0] = 0;
 	((listPane far *)farAddress(list))->count = breakpointCount + 1;
@@ -834,11 +834,11 @@ static void near saveTable(void)
 {
 	unsigned size;
 
-	size = blockSize(FP_SEG(breakpoints));
-	savedBreakpoints = MK_FP(allocOwnMemory(size), 0);
+	size = blockSize(FP_SEG(breakArray));
+	earlierBreaks = MK_FP(allocOwnMemory(size), 0);
 	savedBreakpointCount = breakpointCount;
-	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(savedBreakpoints)) + FP_OFF(savedBreakpoints), farAddress(breakpoints), size);
-	unfixHandle(FP_SEG(savedBreakpoints));
+	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(earlierBreaks)) + FP_OFF(earlierBreaks), farAddress(breakArray), size);
+	unfixHandle(FP_SEG(earlierBreaks));
 }
 
 /* the end of the dialog; KEEP 0: the table is again what it was */
@@ -847,15 +847,15 @@ static void near endChanges(int keep)
 	unsigned size;
 
 	if (keep) {
-		freeHandle(FP_SEG(savedBreakpoints));
+		freeHandle(FP_SEG(earlierBreaks));
 		return;
 	}
-	size = blockSize(FP_SEG(savedBreakpoints));
+	size = blockSize(FP_SEG(earlierBreaks));
 	breakpointCount = savedBreakpointCount;
-	resizeHandle(FP_SEG(breakpoints), size);
-	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(breakpoints)) + FP_OFF(breakpoints), farAddress(savedBreakpoints), size);
-	unfixHandle(FP_SEG(breakpoints));
-	freeHandle(FP_SEG(savedBreakpoints));
+	resizeHandle(FP_SEG(breakArray), size);
+	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(breakArray)) + FP_OFF(breakArray), farAddress(earlierBreaks), size);
+	unfixHandle(FP_SEG(breakArray));
+	freeHandle(FP_SEG(earlierBreaks));
 }
 
 int commandBreakpointList(void)

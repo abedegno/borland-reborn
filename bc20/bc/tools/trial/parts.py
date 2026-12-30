@@ -14,6 +14,7 @@ from fixups import fixups, target_name
 from omf import records, idx
 import ideimage
 from paths import HOME, TABLES, TOP, table
+if TC101: import tc101_program
 if BCX:
     import bcx_program
     BCX_HOME = bcx_program.HOME
@@ -96,7 +97,7 @@ def places(p, B, spec):
     o, im = p.o, B.im; full = [i for i, s in enumerate(o['segs']) if s and len(o['data'][i]) and s[0] not in ('_DATA', '_BSS')]
     def where(a):
         r, x = im.index(a.split(':')[0]), int(a.split(':')[1], 16)
-        return next(((i, x - s) for i, (s, e) in B.manager.items() if s <= x < e), (r, x)) if r == 112 else (r, x)
+        return next(((i, x - s) for i, (s, e) in B.manager.items() if s <= x < e), (r, x)) if r == GROUP else (r, x)
     def region(a):
         if a[:3] == 'DS:': x = int(a[3:], 16); return (B.part(x), x)
         return where(a)
@@ -182,6 +183,9 @@ def differs(p, B):
 RENAMED = []
 
 
+BY_COMPILER = '/symbols/SYMBOLS.C', '/keys/MOUSE.C'          # with assembler lines, which TC.EXE's compiler could assemble itself; the TCC 1.01 that was sold needs TASM for them
+
+
 def ready(p, segment, order, alias, private=(), address=lambda n: None, inner=lambda n, r: None):
     """the object for the link. SEGMENT(region) -> (name, class); ORDER {region: [function offsets in the order of the stub's entries]}; ALIAS {name: name}"""
     out, names, pubs = [], [''], {}; done = False; stat = collections.Counter(); k = 0; new = []; gone = False
@@ -201,9 +205,11 @@ def ready(p, segment, order, alias, private=(), address=lambda n: None, inner=la
         if t == 0x90 and idx(b, idx(b, 0)[1])[0] in p.drop: continue
         if t in (0xA0, 0xA2): z, i = idx(b, 0); where = z, word(b, i)
         if t == 0x9C and where[0] in p.at: p.fix = [f for f in p.o['fixups'] if f['seg'] == where[0]]; b = frames(p, where[1], b, address, inner)
-        if t == 0x9C and '/cdata/' in p.path:                   # data that Borland had in C: the compiler lists a record's addresses from the last to the first, TASM the other way
-            z = _fixes(b)
-            if z: b = b''.join(z[::-1]); stat['relocations of C data turned round'] += len(z)
+        if t == 0x9C and '/cdata/' in p.path or TC101 and t == 0x9C and p.path.endswith(BY_COMPILER):
+            z = _fixes(b)                                       # data that Borland had in C, and C that 1.01's compiler made without TASM: the compiler lists a record's addresses from the last to the first
+            if z: b = b''.join(sorted(z, key=lambda x: -((x[0] & 3) << 8 | x[1]))); stat['relocations of C data turned round'] += len(z)
+        if t == 0x9C and TC101 and p.path.endswith('/CGDRIVER.C'):  # the fixup of its last function stood in a record of its own (bcc/tools/tcc101.py has the same)
+            z = _fixes(b); b = b''.join(z[1:] + z[:1])
         if t == 0x98 and k + 1 in p.drop: b = b[:1] + b'\0\0' + b[3:]
         if t == 0x98:
             if not done:
@@ -273,7 +279,7 @@ def ready(p, segment, order, alias, private=(), address=lambda n: None, inner=la
     return b''.join(out), stat
 
 
-MANAGER = {'BCC_SEG_46': 112, 'BCC_SEG_47': 113, 'BCC_SEG_50': 116, '__SEGTABLE__': 117}       # the compiler part's names for segments of the overlay manager
+MANAGER = {'BCC_SEG_46': GROUP, 'BCC_SEG_47': GROUP + 1, 'BCC_SEG_50': GROUP + 4, '__SEGTABLE__': SEGTABLE}       # the compiler part's names for segments of the overlay manager
 PLACES = []
 KINDS = collections.Counter()                               # what is changed in the objects, and how often: kinds.tsv has the limits
 EXTRA, INNER = {}, collections.defaultdict(set)
@@ -358,7 +364,7 @@ def unit(name):
             out.append(z)
         out += ['\r\n#undef %s\r\n' % w for w in own]
     t = ''.join(out); sw = next((x[5:] for x in other if x[:5] == 'opts:'), None)
-    if sw: t = re.sub(r'(/\*\s*opts:).*?\*/', lambda m: m[1] + ' ' + sw + ' */', t, count=1)       # the switches of the first file are not right for all
+    if sw: t = re.sub(r'(/\*\s*opts%s:).*?\*/' % ('101' if TC101 and 'opts101:' in t else ''), lambda m: m[1] + ' ' + sw + ' */', t, count=1)       # the switches of the first file are not right for all
     q = os.path.join(d, os.path.basename(l[0])); open(q, 'w', encoding='latin1', newline='').write(t); return q
 
 
@@ -381,7 +387,9 @@ def _objects(rows, B):
     heap = {p: 'pm/' + os.path.basename(n) for n, p in full.items() if n.startswith('xloader/') or BCX and n.startswith('bcc/src/heap/HPDOS')}
     bcc = [p for n, p in full.items() if isbcc(n) and p not in heap]; ide = [p for n, p in full.items() if not isbcc(n)]
     ide = [p for p in ide if p not in heap]
-    raw = compile_bcc(bcc); raw.update(compile_ide(ide, B)); out = {}
+    if TC101: raw = tc101_program.compiled(full)
+    else: raw = compile_bcc(bcc); raw.update(compile_ide(ide, B))
+    out = {}
     if heap: import compilercheck; made = compilercheck.heap_only(os.environ.get('BCX_XLOADER')); raw.update({p: made.get(k) for p, k in heap.items()})
     for r in rows:
         d = raw.get(full[r[0]])

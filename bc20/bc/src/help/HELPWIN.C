@@ -375,7 +375,7 @@ static int isOverPage(unsigned at)
 {
 	unsigned place;
 
-	return pageAt(at, &place) == pageForClicks();
+	return pageAt(at, &place) == frontPage();
 }
 
 static int isOverText(unsigned at)

@@ -843,7 +843,7 @@ int commandSaveOptions(void)
 {
 	saveEnvironmentNow = saveDesktopNow = saveProjectNow = 1;
 #ifdef TC101
-	if (!fullMenus && showDialog(&saveOptionsDialog) == ANSWER_LEFT) return DONE;
+	if (!shortMenus && showDialog(&saveOptionsDialog) == ANSWER_LEFT) return DONE;
 	if (saveEnvironmentNow) saveConfig();
 	if (saveDesktopNow) saveDesktopFile(0);
 	if (saveProjectNow) saveProject();
@@ -964,9 +964,9 @@ static void near enableUsual(void)
 	enableCommands(COMMAND_BIT(CB_NEXT_ERROR), countedLines == 0 || nextMessage(1) == currentLine ? 1 : 0);
 #ifdef TC101
 	enableCommands(COMMAND_BIT(CB_SAVE_ALL), !isFileOpen());
-	enableCommands(COMMAND_BIT(CB_PROJECT), withoutProject);
+	enableCommands(COMMAND_BIT(CB_PROJECT), defaultProject);
 #else
-	enableCommands(COMMAND_BIT(CB_PROJECT), withoutProject);
+	enableCommands(COMMAND_BIT(CB_PROJECT), defaultProject);
 	enableEditing();
 #endif
 }
@@ -979,8 +979,8 @@ static void near enableOfProject(void)
 
 	files = countOfFiles();
 	loaded = DEBUG_PROGRAM_STATE ? 1 : 0;
-	enableCommands(COMMAND_BIT(CB_MAKE), !(!withoutProject && files) ? 1 : 0);
-	enableCommands(COMMAND_BIT(CB_RUN), !(!withoutProject && files) && !loaded ? 1 : 0);
+	enableCommands(COMMAND_BIT(CB_MAKE), !(!defaultProject && files) ? 1 : 0);
+	enableCommands(COMMAND_BIT(CB_RUN), !(!defaultProject && files) && !loaded ? 1 : 0);
 }
 
 #define DISABLE(commands)	(disabledCommands |= (commands))
@@ -1034,7 +1034,7 @@ void runMenusAndWindows(register int part)
 		}
 		if (part != PART_PROJECT) {
 			DISABLE(NEEDS_ITEM);
-			if (withoutProject || part != PART_EDITOR || isSpecialWindow(EDITED_WINDOW)) DISABLE(COMMAND_BIT(CB_INCLUDES));
+			if (defaultProject || part != PART_EDITOR || isSpecialWindow(EDITED_WINDOW)) DISABLE(COMMAND_BIT(CB_INCLUDES));
 		}
 		switch (part) {
 			case PART_EDITOR:
@@ -1082,7 +1082,7 @@ void runMenusAndWindows(register int part)
 				part = useInspector();
 				break;
 			case PART_PROJECT:
-				if (!withoutProject) {
+				if (!defaultProject) {
 					commandProjectItems();
 					part = visitProject();
 				} else part = DONE;

@@ -9,6 +9,10 @@ trial: build/state.json
 trial-bcx:
 	$(PYTHON) tools/trial/run.py --bcx
 
+# the same for TC.EXE of Turbo C++ 1.01, from the same sources: tc101/
+trial-tc101:
+	$(PYTHON) tools/trial/run.py --tc101
+
 # take the present result as the new target
 trial-accept: build/state.json
 	$(PYTHON) tools/trial/run.py --accept
@@ -22,4 +26,4 @@ padded: trial
 build/state.json:
 	$(PYTHON) tools/compare.py
 
-.PHONY: trial trial-bcx trial-accept padded
+.PHONY: trial trial-bcx trial-tc101 trial-accept padded

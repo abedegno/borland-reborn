@@ -31,19 +31,31 @@ char dataClassName[30] = "*";
 char bssSegmentName[30] = "*";
 char bssGroupName[30] = "*";
 char bssClassName[30] = "*";
+#ifndef TC101
 char farSegmentName[30] = "*";
 char farGroupName[30] = "*";
 char farClassName[30] = "*";
+#endif
 
 char definesText[127] = "";
 char tabSizeText[4] = "8";
+#ifdef TC101
+char includeDirectories[128] = "C:\\TCLITE\\INCLUDE";
+#else
 char includeDirectories[128] = "";
+#endif
 char outputDirectory[68] = "";
+#ifdef TC101
+char libraryDirectories[128] = "C:\\TCLITE\\LIB";
+#else
 char libraryDirectories[128] = "";
+#endif
 char programArguments[128] = "";
+#ifndef TC101
 char farThresholdText[8] = "32767";
 char codePackSizeText[8] = "4096";
 char segmentAlignText[8] = "512";
+#endif
 char heapSizeText[20] = "64";
 
 struct menuLook menuLine = { 0, 1, 1 };

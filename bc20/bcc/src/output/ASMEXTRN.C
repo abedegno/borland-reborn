@@ -87,6 +87,7 @@ extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
 extern void far pascal PUT_CODE_CHAR(unsigned int);
 extern void far pascal PUT_CODE_STRING(char far *);
 extern void far pascal EMIT_COMM_DECLARATION(unsigned int,unsigned int,unsigned int,long);
+extern void far pascal EMIT_DECIMAL(unsigned int);
 extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
 #define TEXT(n) ((char near *)(n))
 /* C_WRITE_ASM_EXTERNALS: end-of-module declarations for every used or assigned symbol:
@@ -140,7 +141,7 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
                     type_node=TYPE_W(type_node,TYPE_TARGET);
                 }
 #ifdef TC101
-                EMIT_SIGNED_DECIMAL(SIZE_OF_TYPE_CHECKED_HOOK(type_node));
+                EMIT_DECIMAL(SIZE_OF_TYPE_CHECKED_HOOK(type_node));
                 PUT_CODE_CHAR(',');
                 if (product>=0x10000L) {
                     EMIT_HEX_BYTE(product>>24);
@@ -148,7 +149,7 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
                     EMIT_HEX_BYTE(product>>8);
                     EMIT_HEX_BYTE(product);
                     PUT_CODE_CHAR('H');
-                } else EMIT_SIGNED_DECIMAL(product);
+                } else EMIT_DECIMAL(product);
 #else
                 EMIT_COMM_DECLARATION(symbol,(CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(type_node),product);
 #endif

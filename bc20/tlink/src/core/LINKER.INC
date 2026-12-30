@@ -170,7 +170,7 @@ ifdef	IDE
 	extrn	ERROR_JUMP_BUFFER:byte
 	extrn	CTRL_BREAK_SEEN:word
 ifdef	IDE3
-	extrn	TOKEN_POSITION:dword
+	extrn	FUNCTION_NAME_TEXT:dword
 endif
 ; linkModule and linkLimitNumber of bc/src/include/MESSAGE.H, which has the reason for the longer names
 LINKMODULE	equ	<DEBUGLINKMODULESAVED>

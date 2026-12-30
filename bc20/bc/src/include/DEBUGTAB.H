@@ -278,7 +278,8 @@ typedef struct { int file, line; } sourceLine;
    plain name would give another place, it stands for a longer one that keeps this place */
 #define frameBp		frameBpVar
 #define frameSp		frameSpPlace
-#define frameCs		frameCsSet
+#define frameCs		itsFrameSegmentVar
+#define segmentsTable		theSegmentTableVar
 #define frameIp		ourFrameIpNow
 #define frameDi		ideFrameDiSet
 #define callerIp		debugCallerIpCurrent
@@ -378,12 +379,8 @@ extern debugPlace DEBUG_PLACE;				/* where the program stands */
 #define outerScope	DEBUG_PLACE.scopeNumber		/* where getInstance() begins without another scope */
 
 /* ---- answers of SYMBOLS.C */
-extern sourceLine matchingLine;
-extern symbol symbolsFound[2];				/* one variable: the second record lies on an odd address */
-#define foundSymbol	symbolsFound[0]
-#define foundThis	symbolsFound[1]
 extern char far *memberName;
-extern int foundNumber;					/* the number of foundSymbol; 0: not found; -1: found, but it has no value here */
+extern int foundNumber;					/* the number of the symbol that searchScope() gave; 0: not found; -1: found, but it has no value here */
 extern unsigned foundScope;
 extern moduleRecord far *moduleOfLine;
 extern segmentRecord far *segmentOfLine;

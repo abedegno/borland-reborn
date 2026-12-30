@@ -60,7 +60,7 @@ int donePreferencesDialog(REGISTER_101 int answer)
 		else useLargeLetters();
 	}
 #ifdef TC101
-	if (answer != ANSWER_LEFT && answer != -1 && fullMenus) setTabSizes();
+	if (answer != ANSWER_LEFT && answer != -1 && shortMenus) setTabSizes();
 #endif
 	return answer;
 }

@@ -19,7 +19,7 @@
    When a file with messages is open in an editor window, trackedLines has the lines and columns of
    its messages; the editor keeps them right while text is put in and taken out. */
 /* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
-#define CURRENT_FILE_POOL	Current_file_poOl
+#define CURRENT_FILE_POOL	current_file_poOl
 #define ERROR_TOTAL	error_total
 #define FUNCTION_NAME_TEXT	Function_name_teXt
 #define CURRENT_FILE_NAME	Current_file_name
@@ -104,7 +104,11 @@ unsigned messagePosition;
 pool allMessages;
 unsigned LOGICAL_COLUMN;
 
+#ifdef TC101
+int firstWarning = 310, firstError = 9;
+#else
 int firstWarning = 333, firstError = 10;
+#endif
 
 static void near skipText(void);
 static void near skipMessage(void);

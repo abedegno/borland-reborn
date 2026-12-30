@@ -58,8 +58,8 @@ extern control far *theControl;			/* the one that gets the keys, in the dialog t
 
 int firstShown = 1;				/* the file on the first line of the window */
 
-int addingAnotherItem;				/* the dialog Add item was closed only to take a file, and opens again as it was: */
-int filesListTop, filesListLine;		/* its list of files */
+int addingAnotherFile;				/* the dialog Add item was closed only to take a file, and opens again as it was: */
+int fileListOffset, filesListLine;		/* its list of files */
 char overlayItem;				/* the boxes of the local options */
 int windowHasKeys;				/* visitProject() is at work */
 int itemTranslatorNumber;			/* line in the list of translators, 0 is the compiler */
@@ -69,7 +69,9 @@ char projectTitle[24];				/* match: PROJWIN.H declares it far, so BCC loads its 
 int includesList;				/* place of the list that the dialog Include files shows */
 int projectWidth;
 button far *usualButton;			/* in Add item: the one that Enter presses */
+#ifndef TC101
 int usualOutput;				/* the output path in the dialog is the one that the IDE would take itself */
+#endif
 int projectLeftColumn;				/* the characters scrolled out on the left */
 int projectCurrentLine;				/* the line with the bar */
 int chosenInclude;				/* line in the dialog Include files, or -1 */
@@ -178,7 +180,7 @@ void showProjectAgain(void)
 	register struct window near *window;
 
 	if ((window = topOfKind(PROJECT_WINDOW)) != NO_WINDOW)
-		if (withoutProject) endOneWindow(window);
+		if (defaultProject) endOneWindow(window);
 		else showItemsList(window);
 }
 
@@ -575,16 +577,16 @@ void startAddDialog(void far *control, int event)
 	listBox far *list;
 	dialog far *box;
 
-	if (addingAnotherItem) {
+	if (addingAnotherFile) {
 		box = farAddress(&addItemDialog);
 		theControl = box->keptControl;
 		currentIndex = box->keptIndex;
 		box->marked = usualButton;
 		list = farAddress(&filesList);
-		list->pane.top = filesListTop;
+		list->pane.top = fileListOffset;
 		list->pane.current = filesListLine;
 	}
-	addingAnotherItem = 0;
+	addingAnotherFile = 0;
 }
 
 /* the button Add: keeps where the dialog is and which control and line of the list have the keys, for startAddDialog(), and closes the
@@ -604,9 +606,9 @@ int pressedAddButton(void)
 	box->keptControl = theControl;
 	box->keptIndex = currentIndex;
 	usualButton = box->marked;
-	addingAnotherItem = 1;
+	addingAnotherFile = 1;
 	list = farAddress(&filesList);
-	filesListTop = list->pane.top;
+	fileListOffset = list->pane.top;
 	filesListLine = list->pane.current;
 	return pressedOkWithFile();
 }
@@ -620,7 +622,7 @@ int leaveAddItem(register int answer)
 		box = farAddress(&addItemDialog);
 		box->window.place.left = CENTRED;
 		box->window.place.top = CENTRED;
-		addingAnotherItem = 0;
+		addingAnotherFile = 0;
 	}
 	return answer;
 }

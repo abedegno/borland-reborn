@@ -16,16 +16,13 @@
 #include "VERSION.H"
 
 /* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones */
-#define symbolAgain		ideSymbolAgainSet
-#define nextName		nextNameWord
+#define nextName		nextFoundPlace
 #define dataSegment		dataSegmentSet
 #define stackSegment		stackSegmentData
 #define savedNames		savedNamesShared
 #define declarationLength	declarationLengthVariable
 #define declarationEnd		ownDeclarationEnd
 
-symbol symbolAgain;
-char theUnusedTextItem[40];	/* not used */
 foundName *nextName;	/* for foundBefore() */
 unsigned dataSegment;	/* places for a segment, for outputSegment */
 unsigned stackSegment;
@@ -1616,6 +1613,9 @@ void noteFound(void)
 /* The next one of the names that noteFound() has kept, as findSymbol() gives it */
 symbol *foundBefore(void)
 {
+	static symbol symbolAgain;
+	static char unusedText[40];	/* not used */
+
 	if (!symbolsLoaded) goto lost;
 	foundNumber = ((foundName _seg *)*itemBlock + nextName)->symbolNumber;
 	if (((foundName _seg *)*itemBlock + nextName)->kind) {

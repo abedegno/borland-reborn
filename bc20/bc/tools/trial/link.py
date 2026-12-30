@@ -20,8 +20,8 @@ def claims(O):
     c = collections.defaultdict(list); out = set()
     for n, p in O.items():
         mine = [(r, a, a + p.o['segs'][i][2]) for i, (r, a) in p.at.items() if p.o['segs'][i][2]]
-        over = [(r, x[2]) for r, a, b in mine for x in c[r] if x[0] < b and a < x[1]]
-        if over: print('LEFT OUT %s: its place is taken by %s' % (n, over[0][1])); out.add(n); continue
+        over = [(r, x[2], '%s:%04X-%04X, %04X-%04X' % (r, a, b, x[0], x[1])) for r, a, b in mine for x in c[r] if x[0] < b and a < x[1]]
+        if over: print('LEFT OUT %s: its place is taken by %s (%s)' % (n, *over[0][1:])); out.add(n); continue
         for r, a, b in mine: c[r].append((a, b, n))
     for n in out: del O[n]
     for l in c.values(): l.sort()
@@ -78,7 +78,7 @@ def ordered(B, mods):
     for x, y in zip(over, over[1:]): edge(where[x][0][2], where[y][0][2], 'overlays %d, %d' % (x, y))
     last = None; rank = {}; soft = []
     for r, o, f in () if BCX else B.sites:                  # BCX.OVY has no list
-        if r == 117: continue
+        if r == SEGTABLE: continue
         m = next(z[2] for z in where[r] if z[0] <= o < z[1]); rank.setdefault(m, len(rank))
         if last and m != last: soft.append((last, m, '%s:%04X' % (r, o)))
         last = m
@@ -220,7 +220,7 @@ def main(arguments):
     for n, l in noname.items(): print('%s: entries of the stub without a public name in the source: %s' % (n, ' '.join(l)))
     probe = Fillers(B, defined, used); hole, pad = gaps(B, c); wanted = set()
     for r, off, f, over in [(r, o, f, False) for r, o, f in B.sites] + [(s.index, x, s.base + x, True) for s in im.segs if s.flags & 2 for x in s.relocs]:
-        if r == 117 or not any(q == r and a <= off < b for q, a, b in hole): continue       # the fillers' own relocations
+        if r == SEGTABLE or not any(q == r and a <= off < b for q, a, b in hole): continue       # the fillers' own relocations
         t = probe._target(im.d, f, over, r)
         if t[0] == 'ptr' and t[1] != 'DS': wanted.add((t[1], t[2]))
     for k in sorted(wanted):
@@ -236,9 +236,9 @@ def main(arguments):
     F = Fillers(B, defined, [x for x in used if x not in alias])
     mods = {n: [(r, a, a + p.o['segs'][i][2]) for i, (r, a) in p.at.items()if p.o['segs'][i][2]] for n, p in O.items()}
     for r, x, y in hole:
-        mods[('MANAGER' if r in range(112, 117) else 'EXEINFO') if r in B.manager else '%s%s' % (r if isinstance(r, str) else 'F%03d' % r, '_%04X' % x if x or isinstance(r, str) else '')] = []
+        mods[('MANAGER' if r in range(GROUP, SEGTABLE) else 'EXEINFO') if r in B.manager else '%s%s' % (r if isinstance(r, str) else 'F%03d' % r, '_%04X' % x if x or isinstance(r, str) else '')] = []
     for r, x, y in hole:
-        n = ('MANAGER' if r in range(112, 117) else 'EXEINFO') if r in B.manager else '%s%s' % (r if isinstance(r, str) else 'F%03d' % r, '_%04X' % x if x or isinstance(r, str) else '')
+        n = ('MANAGER' if r in range(GROUP, SEGTABLE) else 'EXEINFO') if r in B.manager else '%s%s' % (r if isinstance(r, str) else 'F%03d' % r, '_%04X' % x if x or isinstance(r, str) else '')
         if n != 'EXEINFO': mods[n].append((r, x, y))
     mods.pop('EXEINFO', None); order = ordered(B, mods)
     entries = {}
@@ -279,12 +279,14 @@ def main(arguments):
     src, fil = collections.Counter(), collections.Counter()
     for r, l in c.items(): src[kind(r)] += sum(y - x for x, y, _ in l)
     for r, x, y in hole:
-        if r != 117: fil[kind(r)] += y - x
+        if r != SEGTABLE: fil[kind(r)] += y - x
     for k in ('resident code', 'overlays', '_DATA', '_BSS'):
         print('  %-14s %7d bytes from sources, %7d from fillers, %5.1f%%' % (k, src[k], fil[k], 100 * src[k] / (src[k] + fil[k])))
     s, f = sum(src.values()), sum(fil.values()); print('  %-14s %7d bytes from sources, %7d from fillers, %5.1f%%; %d bytes of padding between modules' % ('all', s, f, 100 * s / (s + f), pad))
     drift.drift(B); worse = kinds('--accept' in verbose); globals().update(WORSE=worse)
     RESULT.update({'bytes from sources': s})
+    if TC101 and os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)):
+        import tc101_program; q = os.path.join(OUT, tlinkrun.PROGRAM); got = tc101_program.relocated(open(q, 'rb').read()); open(q, 'wb').write(got)
     if os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)): got = open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(); RESULT['bytes that differ'] = sum(x != y for x, y in zip(B.d, got)) + abs(len(B.d) - len(got)); return 0 if BCX else region.compare(B.d, open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(), B, '-v' in verbose) != 0 or worse
     return 1
 

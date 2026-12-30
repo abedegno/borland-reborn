@@ -1,0 +1,15 @@
+# Runs of the relocations of TC.EXE 1.01 whose order our objects do not give: segment, then the offsets (hex) in the original's order.
+# tools/trial/tc101_program.py puts exactly these entries in this order after the link. No byte of code or data depends on it.
+# 42: the heap and the overlay manager. Borland compiled the heap as one file through TASM; ours are single files. TCC.EXE 1.01 has the
+#     same (../../bcc/tc101/relocations.tsv).
+# 181: EDITBLK.ASM. What decides the place of the four calls of EK_DIVIDE_SEGMENT is not known.
+# 238: SYMBOLS.C. TC.EXE's compiler assembled its assembler lines itself, and cut the code into records at other places than TASM.
+42	16A7 167D
+42	23D9 2472 2537 2390
+42	2717 2749 26F2
+42	2810 285E 2A4E 2778 2827 2868 2877 28AC 28B9 291F 29C1 29DE 2A10 2AF8
+42	408C 4299 4166
+181	2230 2235 2245 225F 22A7 22B2 22BD 22C8
+238	7E2 7C9 7B6 6BE 664 640 5F6 5DB 5C8 594 54E 533 50D 45B 44B A74 843
+238	FF6 FD8 FC1 135B 1342 1141 10D7 1041 1027
+238	17F7 17B4 17A3 1761 1750 1741 15EB 15D8 1582 1571 1525 151B 14FF 14EE 1968 1945 1927 1907 18EA 18CA 1867 1856 1847 1803

@@ -46,11 +46,6 @@ PROGRAM_ENDED	EQU	3
 
 DGROUP	GROUP	_DATA, _BSS
 
-_OVRDATA_	SEGMENT	PARA PUBLIC 'OVRINFO'	; the overlay manager's data
-	EXTRN	OVR_EXT_MEMORY_END:WORD
-_OVRDATA_	ENDS
-_OVRGROUP_	GROUP	_OVRDATA_
-
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	ENVIRONMENT_SEG:WORD, PROGRAM_PSP:WORD, DEBUG_PROGRAM_STATE:WORD
 	EXTRN	debuggerStack:WORD	; SP for the load and after the debugged program
@@ -83,11 +78,17 @@ serverBlock	DD	?		; 20h bytes
 serverRegisters	DD	?		; the program's registers
 serverCopy	DD	?		; room for them once more
 endif
-ifndef	BCX
+ifdef	TC101
+ROOM_APART	=	1
+endif
+ifdef	BCX
+ROOM_APART	=	1
+endif
+ifndef	ROOM_APART
 	PUBLIC	programRoom
 programRoom	DD	?		; for PROGRESS.C and DEBUGRUN.C: the free memory before the program was loaded
 else
-	EXTRN	programRoom:DWORD	; not of this module: in BCX.OVY it lies in front of MENU.C's data, and this data elsewhere
+	EXTRN	programRoom:DWORD	; not of this module: in BCX.OVY and TC.EXE 1.01 it lies in front of MENU.C's data, and this data elsewhere
 endif
 _BSS	ENDS
 
@@ -237,11 +238,9 @@ endif
 	mov	ax, dx
 	stosw
 ; bug (read, not run): the stack in the prefix was meant here, but DS is DGROUP: these are two words of the
-; overlay manager, which has its end of extended memory there.  Before DOS 2.10 they even go into the prefix.
-	ASSUME	DS:_OVRGROUP_
-	push	OVR_EXT_MEMORY_END
-	push	OVR_EXT_MEMORY_END+2
-	ASSUME	DS:DGROUP
+; start code's variables and the program's settings.  Before DOS 2.10 they even go into the prefix.
+	push	WORD PTR DS:[PSP_STACK]
+	push	WORD PTR DS:[PSP_STACK+2]
 	mov	ownSP, sp
 	mov	sp, debuggerStack
 	lds	dx, [bp+6]
@@ -261,19 +260,15 @@ endif
 	cmp	ax, 20Ah
 	jge	dosKeepsIt
 	mov	es, PROGRAM_PSP
-	ASSUME	DS:_OVRGROUP_
-	mov	ax, OVR_EXT_MEMORY_END
+	mov	ax, WORD PTR DS:[PSP_STACK]
 	mov	es:[PSP_STACK], ax
-	mov	ax, OVR_EXT_MEMORY_END+2
-	ASSUME	DS:DGROUP
+	mov	ax, WORD PTR DS:[PSP_STACK+2]
 	mov	es:[PSP_STACK+2], ax
 dosKeepsIt:
 	pop	ax
 	popf
-	ASSUME	DS:_OVRGROUP_
-	pop	OVR_EXT_MEMORY_END+2
-	pop	OVR_EXT_MEMORY_END
-	ASSUME	DS:DGROUP
+	pop	WORD PTR DS:[PSP_STACK+2]
+	pop	WORD PTR DS:[PSP_STACK]
 	jb	failed
 	add	programSP, 2		; DOS has pushed AX for the program there
 	call	keepDosStack

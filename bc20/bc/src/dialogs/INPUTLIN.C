@@ -362,7 +362,7 @@ int far editInput(inputEdit *line)
 				break;
 			case MOUSE_DOWN:
 			case MOUSE_TWICE:
-				if (pageAt(lastKey->at, &at) == pageForClicks()) {
+				if (pageAt(lastKey->at, &at) == frontPage()) {
 					if (isInWindow(lastKey->at)) {
 #ifdef TC101
 						markWithMouse(text);

@@ -187,6 +187,10 @@ _BSS		segment word public 'BSS'
 _BSS		ends
 		extrn	BCC_SEG_46:far
 		extrn	BCC_SEG_47:far
+ifdef IDE
+CODE2		segment byte public 'CODE'	; the code's relocations come first
+CODE2		ends
+endif
 ifdef TC101
 ; two pieces of __OVRGROUP, reached here by their own segments
 _OVRDATA_	segment para public 'OVRINFO'

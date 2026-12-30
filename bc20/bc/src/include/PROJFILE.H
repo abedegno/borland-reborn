@@ -37,7 +37,7 @@ extern struct section sections[];		/* for the configuration, and behind their en
 #define PROJECT_LIST	1
 
 extern char pchFileName[PATH_SIZE];			/* precompiled headers: the project's name with .SYM */
-extern char withoutProject;			/* none is open; projectName is then the file TCDEF.DPR */
+extern char defaultProject;			/* none is open; projectName is then the file TCDEF.DPR */
 extern char anyProjectLoaded;			/* a project file has been read */
 extern int screenSmallLetters;			/* more than 25 lines */
 

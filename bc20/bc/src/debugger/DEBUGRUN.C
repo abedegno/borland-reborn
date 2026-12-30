@@ -93,11 +93,11 @@ static int near breakAtCursor(void)
 		showFatal(noCodeForLine, 0);
 		result = -1;
 	} else if ((file = lookUpFile(name, oldLine)) != 0) {
-		STRING_COPY(LOCKED(breakpoints)->fileName, name);
+		STRING_COPY(LOCKED(breakArray)->fileName, name);
 		line = EDITOR_RECORD(EDITED_WINDOW)->cursor.line;
-		LOCKED(breakpoints)->at.line = line;
-		LOCKED(breakpoints)->at.file = file;
-		if (!setOneBreak(breakpoints)) {
+		LOCKED(breakArray)->at.line = line;
+		LOCKED(breakArray)->at.file = file;
+		if (!setOneBreak(breakArray)) {
 			showFatal(noCodeForLine, 0);
 			result = -1;
 		}
@@ -167,8 +167,8 @@ int startOnly(int how)
 			goto lost;
 		}
 		if ((unsigned)loaded.file > 0 && (unsigned)loaded.line > 0) {
-			LOCKED(breakpoints)->at.line = loaded.line;
-			LOCKED(breakpoints)->at.file = loaded.file;
+			LOCKED(breakArray)->at.line = loaded.line;
+			LOCKED(breakArray)->at.file = loaded.file;
 		} else if (showNoticeBox(NK_WARNING | NK_YES_NO, noDebugInfoAtStart, 0L) != ANSWER_YES) {
 			programReset();
 			(void)0;		/* match: keeps this copy apart from the first */

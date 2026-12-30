@@ -27,10 +27,10 @@ static menuItem fileMenuItems[] = {
 	{ openText, 'O', loadOtherFileCommand, CB_ALWAYS, MK_PLAIN, 0, HC_OPEN, hintOpen },
 	{ newText, 'N', createNewSource, CB_ALWAYS, MK_PLAIN, 0, HC_NEW, hintNew },
 	{ saveText, 'S', writeFileCommand, CB_SOURCE, MK_PLAIN, 0, HC_SAVE, hintSave },
-	{ saveAsText, 'a', writeFileAs, CB_EDITOR, MK_IN_FULL, 0, HC_SAVE_AS, hintSaveAs },
-	{ saveAllText, 'l', saveChangedFilesCommand, CB_SAVE_ALL, MK_IN_FULL, 0, HC_SAVE_ALL, hintSaveAll },
+	{ saveAsText, 'a', writeFileAs, CB_EDITOR, MK_FULL_ONLY, 0, HC_SAVE_AS, hintSaveAs },
+	{ saveAllText, 'l', saveChangedFilesCommand, CB_SAVE_ALL, MK_FULL_ONLY, 0, HC_SAVE_ALL, hintSaveAll },
 	SEPARATOR,
-	{ changeDirText, 'C', commandChdir, CB_ALWAYS, MK_IN_FULL, 0, HC_CHANGE_DIR, hintChangeDir },
+	{ changeDirText, 'C', commandChdir, CB_ALWAYS, MK_FULL_ONLY, 0, HC_CHANGE_DIR, hintChangeDir },
 	{ printText, 'P', printWhole, CB_EDITOR, MK_PLAIN, 0, HC_PRINT, hintPrint },
 	{ getInfoText, 'G', showGivenDialog, CB_ALWAYS, MK_PLAIN, &informationDialog, HC_GET_INFO, hintGetInfo },
 	{ dosShellText, 'D', shellToDosCommand, CB_ALWAYS, MK_PLAIN, 0, HC_DOS_SHELL, hintDosShell },
@@ -52,7 +52,7 @@ static menuItem editMenuItems[] = {
 	{ copyText, 'C', copyTextCommand, CB_COPY, MK_PLAIN, 0, HC_COPY, hintCopy },
 	{ pasteText, 'P', pasteFromClipboardCommand, CB_PASTE, MK_PLAIN, 0, HC_PASTE, hintPaste },
 	{ copyExampleText, 'e', copyFromHelp, CB_COPY_EXAMPLE, MK_PLAIN, 0, HC_COPY_EXAMPLE, hintCopyExample },
-	{ showClipboardText, 'S', clipboardWindowCommand, CB_ALWAYS, MK_IN_FULL, 0, HC_SHOW_CLIPBOARD, hintShowClipboard },
+	{ showClipboardText, 'S', clipboardWindowCommand, CB_ALWAYS, MK_FULL_ONLY, 0, HC_SHOW_CLIPBOARD, hintShowClipboard },
 	SEPARATOR,
 	{ clearText, 'l', clearBlock, CB_CUT, MK_PLAIN, 0, HC_CLEAR, hintClear }
 };
@@ -101,12 +101,12 @@ static char linkExeFileText[] = "Link EXE file";
 static char buildAllText[] = "Build all";
 static char removeMessagesText[] = "Remove messages";
 static menuItem compileMenuItems[] = {
-	{ compileToObjText, 'C', compileOnTop, CB_SOURCE, MK_SHOWS | MK_IN_FULL, &objectFileShown, HC_COMPILE_TO_OBJ, hintCompileToObj },
+	{ compileToObjText, 'C', compileOnTop, CB_SOURCE, MK_SHOWS | MK_FULL_ONLY, &objectFileShown, HC_COMPILE_TO_OBJ, hintCompileToObj },
 	{ makeExeFileText, 'M', makeProgram, CB_MAKE, MK_SHOWS, &makeTargetShown, HC_MAKE_EXE_FILE, hintMakeExeFile },
-	{ linkExeFileText, 'L', linkProgram, CB_MAKE, MK_IN_FULL, 0, HC_LINK_EXE_FILE, hintLinkExeFile },
+	{ linkExeFileText, 'L', linkProgram, CB_MAKE, MK_FULL_ONLY, 0, HC_LINK_EXE_FILE, hintLinkExeFile },
 	{ buildAllText, 'B', buildAll, CB_MAKE, MK_PLAIN, 0, HC_BUILD_ALL, hintBuildAll },
-	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE | MK_IN_FULL, 0, 0, 0 },
-	{ removeMessagesText, 'R', removeMessages, CB_MESSAGES, MK_IN_FULL, 0, HC_REMOVE_MESSAGES, hintRemoveMessages }
+	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE | MK_FULL_ONLY, 0, 0, 0 },
+	{ removeMessagesText, 'R', removeMessages, CB_MESSAGES, MK_FULL_ONLY, 0, HC_REMOVE_MESSAGES, hintRemoveMessages }
 };
 static menu compileMenu = MENU(ME_FROM_BAR, menuColours, compileMenuItems, 6);
 
@@ -117,14 +117,14 @@ static char sourceText[] = "Source...";
 static char messagesText[] = "Messages...";
 static char namesText[] = "Names...";
 static menuItem compilerMenuItems[] = {
-	{ codeGenerationText, 'C', showGivenDialog, CB_ALWAYS, MK_IN_SHORT, &shortCodeGenDialog, HC_CODE_GENERATION, hintCodeGeneration },
-	{ codeGenerationText, 'C', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &codeGenDialog, HC_CODE_GENERATION, hintCodeGeneration },
-	{ cppOptionsText, '+', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &cppDialog, HC_CPP_OPTIONS, hintCppOptions },
-	{ optimizationsText, 'O', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &optimizeDialog, HC_OPTIMIZATIONS, hintOptimizations },
-	{ sourceText, 'S', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &sourceDialog, HC_SOURCE, hintSource },
-	{ messagesText, 'M', showGivenDialog, CB_ALWAYS, MK_IN_SHORT, &shortMessagesDialog, HC_MESSAGES, hintMessages },
-	{ messagesText, 'M', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &messagesDialog, HC_MESSAGES, hintMessages },
-	{ namesText, 'N', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &namesDialog, HC_NAMES, hintNames }
+	{ codeGenerationText, 'C', showGivenDialog, CB_ALWAYS, MK_SHORT_ONLY, &shortCodeGenDialog, HC_CODE_GENERATION, hintCodeGeneration },
+	{ codeGenerationText, 'C', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &codeGenDialog, HC_CODE_GENERATION, hintCodeGeneration },
+	{ cppOptionsText, '+', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &cppDialog, HC_CPP_OPTIONS, hintCppOptions },
+	{ optimizationsText, 'O', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &optimizeDialog, HC_OPTIMIZATIONS, hintOptimizations },
+	{ sourceText, 'S', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &sourceDialog, HC_SOURCE, hintSource },
+	{ messagesText, 'M', showGivenDialog, CB_ALWAYS, MK_SHORT_ONLY, &shortMessagesDialog, HC_MESSAGES, hintMessages },
+	{ messagesText, 'M', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &messagesDialog, HC_MESSAGES, hintMessages },
+	{ namesText, 'N', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &namesDialog, HC_NAMES, hintNames }
 };
 static menu compilerMenu = MENU(ME_FROM_MENU, submenuColours, compilerMenuItems, 8);
 
@@ -168,7 +168,7 @@ static menuItem projectMenuItems[] = {
 	SEPARATOR,
 	{ addItemText, 'A', commandAddItem, CB_ADD_ITEM, MK_PLAIN, 0, HC_ADD_ITEM, hintAddItem },
 	{ deleteItemText, 'D', commandDeleteItem, CB_DELETE_ITEM, MK_PLAIN, 0, HC_DELETE_ITEM, hintDeleteItem },
-	{ localOptionsText, 'L', commandOptionsOfItem, CB_DELETE_ITEM, MK_IN_FULL, 0, HC_LOCAL_OPTIONS, hintLocalOptions },
+	{ localOptionsText, 'L', commandOptionsOfItem, CB_DELETE_ITEM, MK_FULL_ONLY, 0, HC_LOCAL_OPTIONS, hintLocalOptions },
 	{ includeFilesText, 'I', commandShowIncludes, CB_INCLUDES, MK_PLAIN, 0, HC_INCLUDE_FILES, hintIncludeFiles }
 };
 static menu projectMenu = MENU(ME_FROM_BAR, menuColours, projectMenuItems, 7);
@@ -177,10 +177,10 @@ static char preferencesText[] = "Preferences...";
 static char editorText[] = "Editor...";
 static char mouseText[] = "Mouse...";
 static menuItem environmentMenuItems[] = {
-	{ preferencesText, 'P', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &preferencesDialog, HC_PREFERENCES, hintPreferences },
-	{ preferencesText, 'P', showGivenDialog, CB_ALWAYS, MK_IN_SHORT, &shortPreferencesDialog, HC_PREFERENCES, hintPreferences },
-	{ editorText, 'E', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &editorDialog, HC_EDITOR, hintEditor },
-	{ mouseText, 'M', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &mouseDialog, HC_MOUSE, hintMouse }
+	{ preferencesText, 'P', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &preferencesDialog, HC_PREFERENCES, hintPreferences },
+	{ preferencesText, 'P', showGivenDialog, CB_ALWAYS, MK_SHORT_ONLY, &shortPreferencesDialog, HC_PREFERENCES, hintPreferences },
+	{ editorText, 'E', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &editorDialog, HC_EDITOR, hintEditor },
+	{ mouseText, 'M', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &mouseDialog, HC_MOUSE, hintMouse }
 };
 static menu environmentMenu = MENU(ME_FROM_MENU, submenuColours, environmentMenuItems, 4);
 
@@ -196,20 +196,20 @@ static char environmentText[] = "Environment       \x10";
 static char optionsSaveText[] = "Save...";
 static char shortSaveText[] = "Save";
 static menuItem optionsMenuItems[] = {
-	{ fullMenusOffText, 'F', shortMenusCommand, CB_ALWAYS, MK_IN_SHORT, 0, HC_FULL_MENUS, hintFullMenus },
-	{ fullMenusOnText, 'F', fullMenusCommand, CB_ALWAYS, MK_IN_FULL, 0, HC_FULL_MENUS, hintFullMenus },
+	{ fullMenusOffText, 'F', fullMenusCommand, CB_ALWAYS, MK_SHORT_ONLY, 0, HC_FULL_MENUS, hintFullMenus },
+	{ fullMenusOnText, 'F', shortMenusCommand, CB_ALWAYS, MK_FULL_ONLY, 0, HC_FULL_MENUS, hintFullMenus },
 	SEPARATOR,
 	{ compilerText, 'C', commandMenu, CB_ALWAYS, MK_PLAIN, &compilerMenu, HC_COMPILER, hintCompiler },
-	{ transferText, 'T', changeTransfers, CB_ALWAYS, MK_IN_FULL, &transferDialog, HC_TRANSFER, hintTransfer },
+	{ transferText, 'T', changeTransfers, CB_ALWAYS, MK_FULL_ONLY, &transferDialog, HC_TRANSFER, hintTransfer },
 	{ makeText, 'M', showGivenDialog, CB_ALWAYS, MK_PLAIN, &makeDialog, HC_MAKE, hintMake },
-	{ linkerText, 'L', showGivenDialog, CB_ALWAYS, MK_IN_FULL, &linkerDialog, HC_LINKER, hintLinker },
-	{ debuggerText, 'b', commandDebugSetup, CB_ALWAYS, MK_IN_FULL, &debuggerDialog, HC_DEBUGGER, hintDebugger },
+	{ linkerText, 'L', showGivenDialog, CB_ALWAYS, MK_FULL_ONLY, &linkerDialog, HC_LINKER, hintLinker },
+	{ debuggerText, 'b', commandDebugSetup, CB_ALWAYS, MK_FULL_ONLY, &debuggerDialog, HC_DEBUGGER, hintDebugger },
 	{ directoriesText, 'D', showGivenDialog, CB_ALWAYS, MK_PLAIN, &directoriesDialog, HC_DIRECTORIES, hintDirectories },
 	SEPARATOR,
 	{ environmentText, 'E', commandMenu, CB_ALWAYS, MK_PLAIN, &environmentMenu, HC_ENVIRONMENT, hintEnvironment },
 	SEPARATOR,
-	{ optionsSaveText, 'S', commandSaveOptions, CB_ALWAYS, MK_IN_FULL, 0, HC_SAVE_OPTIONS, hintSaveOptions },
-	{ shortSaveText, 'S', commandSaveOptions, CB_ALWAYS, MK_IN_SHORT, 0, HC_SAVE_OPTIONS, hintSaveOptions }
+	{ optionsSaveText, 'S', commandSaveOptions, CB_ALWAYS, MK_FULL_ONLY, 0, HC_SAVE_OPTIONS, hintSaveOptions },
+	{ shortSaveText, 'S', commandSaveOptions, CB_ALWAYS, MK_SHORT_ONLY, 0, HC_SAVE_OPTIONS, hintSaveOptions }
 };
 static menu optionsMenu = MENU(ME_FROM_BAR, menuColours, optionsMenuItems, 14);
 
@@ -239,9 +239,9 @@ static menuItem windowMenuItems[] = {
 	{ outputText, 'O', commandOutputPage, CB_ALWAYS, MK_PLAIN, 0, HC_OUTPUT, hintOutput },
 	{ watchText, 'W', watchWindowCommand, CB_ALWAYS, MK_PLAIN, 0, HC_WATCH, hintWatch },
 	{ userScreenText, 'U', showUserScreenCommand, CB_ALWAYS, MK_PLAIN, 0, HC_USER_SCREEN, hintUserScreen },
-	{ registerText, 'R', commandRegisters, CB_ALWAYS, MK_IN_FULL, 0, HC_REGISTER, hintRegister },
+	{ registerText, 'R', commandRegisters, CB_ALWAYS, MK_FULL_ONLY, 0, HC_REGISTER, hintRegister },
 	{ projectText, 'P', commandProjectItems, CB_PROJECT, MK_PLAIN, 0, HC_PROJECT, hintProject },
-	{ projectNotesText, 'n', commandNotes, CB_PROJECT, MK_IN_FULL, 0, HC_PROJECT_NOTES, hintProjectNotes },
+	{ projectNotesText, 'n', commandNotes, CB_PROJECT, MK_FULL_ONLY, 0, HC_PROJECT_NOTES, hintProjectNotes },
 	SEPARATOR,
 	{ listText, 'L', commandListWindows, CB_ALWAYS, MK_PLAIN, 0, HC_LIST, hintList }
 };

@@ -72,11 +72,14 @@ struct windowKind windowKinds[] = {
 	{ inspectorColours, 0, PART_INSPECTOR, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, paintWholeInspector },
 	{ projectColours, projectTitle, PART_PROJECT, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
 };
+#ifdef TC101
+char unusedByte = 0;			/* no code uses it */
+#endif
 int stripOrder[] = { 0, 3, 2, 1 };	/* uncoverSides() takes the strips away in this order: top, right, left, bottom */
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */
 char barShade[] = "\xB1";		/* the scroll bars are filled with it */
 
-struct screens far *libraryScreen;		/* what the page library knows of the screen (startPages()); nothing is saved in it */
+struct screens far *pagesLibrary;		/* what the page library knows of the screen (startPages()); nothing is saved in it */
 unsigned char numbersInUse[NUMBERS];		/* of windows, from number 1 on */
 struct window _seg *windowSegment;
 char far *windowColours;
@@ -432,7 +435,7 @@ void quietClose(struct window near *w)
 /* starts the page library */
 void beginScreen(void)
 {
-	libraryScreen = startPages(borderKinds, 8);
+	pagesLibrary = startPages(borderKinds, 8);
 }
 
 /* closes every box and window and ends the page library */
@@ -443,7 +446,7 @@ void endAll(void)
 	for (i = 0; i < BOXES; ++i) dropOpenBox(i);
 	while (windowCount) endOneWindow(0);
 	endPages();
-	libraryScreen = 0;
+	pagesLibrary = 0;
 }
 
 /* moves the record of W behind the others, where the active window's is; the pages stay */
@@ -750,7 +753,7 @@ int keyForClick(int key)
 
 	w = 0;
 	raisePage(1);
-	if ((page = pageAt(lastKey->at, &hit)) != pageForClicks()) return 0;
+	if ((page = pageAt(lastKey->at, &hit)) != frontPage()) return 0;
 	for (w = 0, i = 0; i < windowCount; ++i, ++w) if (OF(w, page) == page) break;
 	if (i >= windowCount || !(flags = OF(w, flags)) || isInWindow(lastKey->at)) return 0;
 	isInspector = OF(w, inspector) ? 1 : 0;

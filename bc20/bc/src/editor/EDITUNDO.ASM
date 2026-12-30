@@ -28,42 +28,6 @@ ifdef	TC101
 	extrn	EK_UNLOCK_THIS_SEGMENT:far, DROPBLOCK:far, HEAP_MODE_SET_BIT5:far
 	extrn	KEEPNODEINMEMORY:far, TAKEEDITMEMORY:far
 
-EDITRES_TEXT	segment	byte public 'code'
-	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
-	public	EK_CLEAR_UNDO
-
-; forgets the line that EK_KEEP_LINE has copied
-EK_CLEAR_UNDO	proc	far
-	EDITPROC
-	test	ds:win.options, NO_UNDO
-	jne	@@leave
-	mov	bx, word ptr ds:win.restoreText
-	mov	dx, word ptr ds:win.restoreText+2
-	mov	ax, bx
-	or	ax, dx
-	je	@@freed
-	push	dx
-	push	bx
-	push	ss
-	pop	ds
-	call	DROPBLOCK
-	call	EK_LOAD_EDIT
-	xor	ax, ax
-	mov	word ptr ds:win.restoreText, ax
-	mov	word ptr ds:win.restoreText+2, ax
-@@freed:
-	mov	ds:win.restoreLine, ax
-	mov	ds:win.restoreEndLine, ax
-	dec	ax
-	mov	ds:win.restoreColumn, ax
-	mov	ds:win.restoreEndColumn, ax
-	mov	ds:win.restoreLength, ax
-@@leave:
-	LEAVEPROC
-EK_CLEAR_UNDO	endp
-
-EDITRES_TEXT	ends
-
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_KEEP_LINE
@@ -220,10 +184,46 @@ EK_KEEP_LINE	endp
 
 EDIT1_TEXT	ends
 
+EDITRES_TEXT	segment	byte public 'code'
+	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
+	public	EK_CLEAR_UNDO
+
+; forgets the line that EK_KEEP_LINE has copied
+EK_CLEAR_UNDO	proc	far
+	EDITPROC
+	test	ds:win.options, NO_UNDO
+	jne	@@leave
+	mov	bx, word ptr ds:win.restoreText
+	mov	dx, word ptr ds:win.restoreText+2
+	mov	ax, bx
+	or	ax, dx
+	je	@@freed
+	push	dx
+	push	bx
+	push	ss
+	pop	ds
+	call	DROPBLOCK
+	call	EK_LOAD_EDIT
+	xor	ax, ax
+	mov	word ptr ds:win.restoreText, ax
+	mov	word ptr ds:win.restoreText+2, ax
+@@freed:
+	mov	ds:win.restoreLine, ax
+	mov	ds:win.restoreEndLine, ax
+	dec	ax
+	mov	ds:win.restoreColumn, ax
+	mov	ds:win.restoreEndColumn, ax
+	mov	ds:win.restoreLength, ax
+@@leave:
+	LEAVEPROC
+EK_CLEAR_UNDO	endp
+
+EDITRES_TEXT	ends
+
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
-	extrn	EK_MOVE_TO_BLOCK_BEG:far, MCMD_DELETE_BLOCK:far, MCMD_MOVE_TO_BLOCK_BEG:far
+	extrn	EK_FIX_SCREEN_POS:far, MCMD_DELETE_BLOCK:far, MCMD_MOVE_TO_BLOCK_BEG:far
 	public	MCMD_RESTORE_LINE
 
 ; command: the line as it was before the user began to change it. The marks of the block stay where they are
@@ -294,7 +294,7 @@ MCMD_RESTORE_LINE	proc	far
 	call	EK_UNLOCK_THIS_SEGMENT
 @@inserted:
 	call	MCMD_MOVE_TO_BLOCK_BEG
-	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
 	and	ds:win.options, not NO_UNDO
 	call	EK_CLEAR_UNDO

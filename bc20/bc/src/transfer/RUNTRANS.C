@@ -90,25 +90,37 @@ int kilobytesOfProgram;		/* $MEM(), or -1 */
 int readAt;			/* place in fileBlock */
 char gotMessages;		/* the last program has put something into the message window */
 int transfersCount;		/* the programs, and one more */
+#ifndef TC101
 int forProjectItem;		/* names of files are those of the project's file that is being made */
+#endif
 int runMode;			/* OUTPUT_TO_EDITOR ... */
 unsigned keysUsed;		/* KEY_BIT() of the keys that programs have */
 unsigned fileBlock;		/* handle: what has been read of the filter's output */
 char menuNames[MAX_PROGRAMS][41];	/* the texts of the menu; MENUS.C points to them, and to a 17th */
+#ifndef TC101
 char *macroNow;			/* the place in the line */
+#endif
 int keyFirst;			/* the key that the program had when the dialog Modify/New was opened */
 transferProgram far *listEdited;	/* the copy, while the dialog is open. Its segment is a handle */
 int pipeNumber;			/* the file that takes the output: of the program, then of the filter */
 char filterFile[PATH_SIZE];	/* the name of the filter, then its whole path */
+#ifndef TC101
 int cutDepsToo;			/* CUT_DEPENDENCIES */
 char macroText[16];		/* the name that is being compared */
+#endif
 int changedPrograms;		/* transfersCount for the copy */
+#ifndef TC101
 int lineTrouble;		/* the line has become too long, and the user knows */
 int macroWidth;			/* letters of macroText */
+#endif
 long filterOffset;		/* the place in the filter's output for the next block */
+#ifndef TC101
 char *firstOfLine;		/* the start of the line that macroNow goes through */
+#endif
 int bufferSize;			/* bytes in fileBlock */
+#ifndef TC101
 int cutOutMacro;		/* CUT_MACROS */
+#endif
 
 /* where the copy is at this moment */
 static transferProgram far *near copyNow(void)

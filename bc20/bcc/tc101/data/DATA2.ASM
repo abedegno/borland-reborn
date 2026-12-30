@@ -36,9 +36,9 @@ DGROUP		group	_DATA
 		public	COMPARE_NEGATE_TABLE,COMPARE_NEGATION_TABLE,COMPILER_MODE
 		public	CONFIG_FILE_PATH,CONFIG_FILE_TEXT,DATA_10B6
 		public	DATA_10BC,DATA_10C2,DATA_10C8
-		public	DATA_14AA,DATA_156E,DATA_159E
+		public	TOKEN_TEXTS,CPP_KEYWORD_TEXTS,DATA_159E
 		public	DATA_15DA,DATA_15E6,DATA_15EE
-		public	DATA_1B54,DATA_23FF,DATA_2408
+		public	TOKEN_STAR,DATA_23FF,DATA_2408
 		public	DATA_2652,DATA_265B,DATA_2665
 		public	DATA_2670,DATA_267C,DATA_2686
 		public	DATA_CLASS_OPTION,DATA_GROUP_OPTION,DATA_NAME_OPTION
@@ -140,6 +140,40 @@ DGROUP		group	_DATA
 		extrn	PRAGMA_WARN:abs,SET_BYTE_NUMBER_OPTION:abs
 		extrn	SET_LINKER_SWITCHES_OPTION:abs,SET_OPTION_VALUE:abs
 		extrn	SET_STRING_OPTION:abs,UNDEFINE_MACRO_OPTION:abs
+; The options of the command line, and after them what may follow the letters that have a table of their own (OPTIONS.C). An option: its letter,
+; or 0 for none; where it is allowed: 0 command line only, 1 also in #pragma option before any declaration, 2 also between functions; the
+; function, its variable or table, and its value. The IDE sets directories, the linker and the assembler in its menus.
+option		macro	letter,level,handler,variable,value
+		db	letter,level
+		dw	handler
+		dw	variable
+		dw	value
+		endm
+lastOption	macro
+		db	8 dup (0)
+		endm
+ifdef	IDE
+WORD_PAD	equ	0			; the IDE's records are not word-aligned
+else
+WORD_PAD	equ	1
+endif
+; a directive of the preprocessor: its name, number and function
+directive	macro	name,number,function
+		dw	name
+		db	number
+ifndef	IDE
+		db	0
+endif
+		dw	function
+		endm
+; a register's name for C: the text, the number in an instruction, the type, the register class and the number of the code generator
+pseudoRegister	macro	name,number,type,class,code
+		dw	name,number
+		db	type,class,code
+ifndef	IDE
+		db	0
+endif
+		endm
 _DATA		segment byte public 'DATA'
 		dd	DGROUP:DATA_10B6
 		dd	DGROUP:DATA_10BC
@@ -310,10 +344,14 @@ REAL_SUB_FN	label	byte
 NO_REAL_FOLD_FN	label	byte
 		dd	NO_REAL_FOLD
 TYPE_RECORD_SIZE	label	byte
-		db	22h,22h,6,8,6,8,6,8,6,8,6,8
-		db	6,8,6,8,6,8,6,8,6,8,6,8
-		db	6,8,10h,10h,10h,10h,10h,10h,10h,10h,0Eh,10h
-		db	0Eh,0Eh,10h,22h,10h,22h,10h,10h
+		db	20h+2*WORD_PAD,20h+2*WORD_PAD,6,8,6,8
+		db	6,8,6,8,6,8
+		db	6,8,6,8,6,8
+		db	6,8,6,8,6,8
+		db	6,8,0Eh+2*WORD_PAD,0Eh+2*WORD_PAD,0Eh+2*WORD_PAD,0Eh+2*WORD_PAD
+		db	0Eh+2*WORD_PAD,0Eh+2*WORD_PAD,0Eh+2*WORD_PAD,0Eh+2*WORD_PAD,0Eh,10h
+		db	0Eh,0Eh,10h,20h+2*WORD_PAD,10h,20h+2*WORD_PAD
+		db	10h,10h
 MEMBER_RECORD_SIZE	label	byte
 		db	0Ch,0Ch,8,8
 SYMBOL_RECORD_SIZE	label	byte
@@ -325,29 +363,70 @@ SESSION_PHASE	label	byte
 		db	0Ch,8Ch,9,2
 		db	'TURBOC',0
 		db	0
-DATA_14AA	label	byte
-		db	1,0,1Ch,1Bh,2,0,1Dh,1Bh,3,0,1Fh,1Bh
-		db	4,0,20h,1Bh,5,0,22h,1Bh,6,0,24h,1Bh
-		db	7,0,26h,1Bh,8,0,28h,1Bh,9,0,2Ah,1Bh
-		db	0Bh,0,2Eh,1Bh,0Ch,0,30h,1Bh,0Dh,0,33h,1Bh
-		db	0Eh,0,36h,1Bh,0Fh,0,39h,1Bh,10h,0,3Ch,1Bh
-		db	11h,0,3Fh,1Bh,12h,0,42h,1Bh,13h,0,45h,1Bh
-		db	14h,0,48h,1Bh,15h,0,4Ch,1Bh,16h,0,50h,1Bh
-		db	17h,0,52h,1Bh,18h,0,54h,1Bh,19h,0,56h,1Bh
-		db	1Ah,0,58h,1Bh,1Bh,0,5Ah,1Bh,1Ch,0,5Ch,1Bh
-		db	1Dh,0,5Eh,1Bh,1Eh,0,60h,1Bh,1Fh,0,63h,1Bh
-		db	20h,0,66h,1Bh,21h,0,68h,1Bh,22h,0,6Ah,1Bh
-		db	23h,0,6Dh,1Bh,24h,0,70h,1Bh,25h,0,73h,1Bh
-		db	26h,0,61h,1Bh,27h,0,64h,1Bh,28h,0,49h,1Bh
-		db	29h,0,4Dh,1Bh,2Ah,0,76h,1Bh,2Bh,0,78h,1Bh
-		db	2Dh,0,7Ah,1Bh,2Eh,0,7Dh,1Bh,2Fh,0,2Ch,1Bh
-		db	30h,0,80h,1Bh,64h,0,83h,1Bh,66h,0,86h,1Bh
-		db	67h,0,8Ah,1Bh
-DATA_156E	label	byte
-		db	68h,0,8Dh,1Bh,69h,0,93h,1Bh,6Ah,0,9Ah,1Bh
-		db	6Bh,0,0A1h,1Bh,6Ch,0,0A8h,1Bh,6Dh,0,0ACh,1Bh
-		db	6Eh,0,0B5h,1Bh,6Fh,0,0BEh,1Bh,70h,0,0C6h,1Bh
-		db	71h,0,0D0h,1Bh,72h,0,0D7h,1Bh,73h,0,0DCh,1Bh
+; for the messages that name a token: its number and its text
+TOKEN_TEXTS	label	byte
+		dw	1,DGROUP:TOKEN_PARENTHESES	; ()
+		dw	2,DGROUP:TOKEN_PARENTHESES+1	; )
+		dw	3,DGROUP:TOKEN_BRACKETS	; []
+		dw	4,DGROUP:TOKEN_BRACKETS+1	; ]
+		dw	5,DGROUP:TOKEN_OPEN_BRACE	; {
+		dw	6,DGROUP:TOKEN_CLOSE_BRACE	; }
+		dw	7,DGROUP:TOKEN_SEMICOLON	; ;
+		dw	8,DGROUP:TOKEN_COMMA	; ,
+		dw	9,DGROUP:TOKEN_ELLIPSIS	; ...
+		dw	11,DGROUP:TOKEN_ASSIGN	; =
+		dw	12,DGROUP:TOKEN_ADD_ASSIGN	; +=
+		dw	13,DGROUP:TOKEN_SUBTRACT_ASSIGN	; -=
+		dw	14,DGROUP:TOKEN_MULTIPLY_ASSIGN	; *=
+		dw	15,DGROUP:TOKEN_DIVIDE_ASSIGN	; /=
+		dw	16,DGROUP:TOKEN_MODULO_ASSIGN	; %=
+		dw	17,DGROUP:TOKEN_AND_ASSIGN	; &=
+		dw	18,DGROUP:TOKEN_OR_ASSIGN	; |=
+		dw	19,DGROUP:TOKEN_XOR_ASSIGN	; ^=
+		dw	20,DGROUP:TOKEN_SHIFT_LEFT_ASSIGN	; <<=
+		dw	21,DGROUP:TOKEN_SHIFT_RIGHT_ASSIGN	; >>=
+		dw	22,DGROUP:TOKEN_PLUS	; +
+		dw	23,DGROUP:TOKEN_MINUS	; -
+		dw	24,DGROUP:TOKEN_STAR	; *
+		dw	25,DGROUP:TOKEN_SLASH	; /
+		dw	26,DGROUP:TOKEN_PERCENT	; %
+		dw	27,DGROUP:TOKEN_AMPERSAND	; &
+		dw	28,DGROUP:TOKEN_BAR	; |
+		dw	29,DGROUP:TOKEN_CARET	; ^
+		dw	30,DGROUP:TOKEN_SHIFT_LEFT	; <<
+		dw	31,DGROUP:TOKEN_SHIFT_RIGHT	; >>
+		dw	32,DGROUP:TOKEN_QUESTION	; ?
+		dw	33,DGROUP:TOKEN_COLON	; :
+		dw	34,DGROUP:TOKEN_LOGICAL_OR	; ||
+		dw	35,DGROUP:TOKEN_LOGICAL_AND	; &&
+		dw	36,DGROUP:TOKEN_EQUAL	; ==
+		dw	37,DGROUP:TOKEN_NOT_EQUAL	; !=
+		dw	38,DGROUP:TOKEN_SHIFT_LEFT+1	; <
+		dw	39,DGROUP:TOKEN_SHIFT_RIGHT+1	; >
+		dw	40,DGROUP:TOKEN_SHIFT_LEFT_ASSIGN+1	; <=
+		dw	41,DGROUP:TOKEN_SHIFT_RIGHT_ASSIGN+1	; >=
+		dw	42,DGROUP:TOKEN_NOT	; !
+		dw	43,DGROUP:TOKEN_TILDE	; ~
+		dw	45,DGROUP:TOKEN_INCREMENT	; ++
+		dw	46,DGROUP:TOKEN_DECREMENT	; --
+		dw	47,DGROUP:TOKEN_ELLIPSIS+2	; .
+		dw	48,DGROUP:TOKEN_ARROW	; ->
+		dw	100,DGROUP:TOKEN_DOT_STAR	; .*
+		dw	102,DGROUP:TOKEN_ARROW_STAR	; ->*
+		dw	103,DGROUP:TOKEN_SCOPE	; ::
+CPP_KEYWORD_TEXTS	label	byte
+		dw	104,DGROUP:TOKEN_CLASS	; class
+		dw	105,DGROUP:TOKEN_DELETE	; delete
+		dw	106,DGROUP:TOKEN_FRIEND	; friend
+		dw	107,DGROUP:TOKEN_INLINE	; inline
+		dw	108,DGROUP:TOKEN_NEW	; new
+		dw	109,DGROUP:TOKEN_OPERATOR	; operator
+		dw	110,DGROUP:TOKEN_OVERLOAD	; overload
+		dw	111,DGROUP:TOKEN_PRIVATE	; private
+		dw	112,DGROUP:TOKEN_PROTECTED	; protected
+		dw	113,DGROUP:TOKEN_PUBLIC	; public
+		dw	114,DGROUP:TOKEN_THIS	; this
+		dw	115,DGROUP:TOKEN_VIRTUAL	; virtual
 DATA_159E	label	byte
 		db	51h,0,0E4h,1Bh,52h,0,0E8h,1Bh,53h,0,0ECh,1Bh
 		db	55h,0,0F0h,1Bh,54h,0,0F5h,1Bh,57h,0,0F9h,1Bh
@@ -377,9 +456,9 @@ KEYWORD_GROUPS	label	byte
 		db	2,0
 		dd	DGROUP:DATA_15EE
 		db	1Bh,0
-		dd	DGROUP:DATA_14AA
+		dd	DGROUP:TOKEN_TEXTS
 		db	31h,0
-		dd	DGROUP:DATA_156E
+		dd	DGROUP:CPP_KEYWORD_TEXTS
 		db	0Ch,0
 OPTION_BLOCK	label	byte
 		db	0
@@ -414,7 +493,11 @@ OPTION_NO_AUTODEPEND	label	byte
 OPTION_STACK_CHECK	label	byte
 		db	0
 OPTION_SOURCE_DEBUG	label	byte
+ifdef	IDE
+		db	1
+else
 		db	0
+endif
 OPTION_LINE_NUMBERS	label	byte
 		db	0
 OPTION_OPTIMIZE_SPEED	label	byte
@@ -433,6 +516,7 @@ OPTION_MERGE_STRINGS	label	byte
 		db	0
 OPTION_OVERLAY_CODE	label	byte
 		db	0
+ifndef	IDE
 OS2_OPTION	label	byte
 		db	0
 MULTITHREAD_OPTION	label	byte
@@ -443,6 +527,7 @@ OS2_DLL_EMULATOR	label	byte
 		db	0
 MODULE_DEFINITION_FILE	label	byte
 		db	0,0,0,0
+endif
 HUGE_PTR_AHSHIFT_MODE	label	byte
 		db	0
 OPTION_DS_NOT_SS	label	byte
@@ -454,37 +539,90 @@ OPTION_COMPILE_VIA_ASM	label	byte
 OPTION_UNDERSCORES	label	byte
 		db	1,0,0,0
 CODE_NAME_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:CODESEGMENTNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 CODE_GROUP_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:CODEGROUPNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 CODE_CLASS_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:CODECLASSNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 DATA_NAME_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:DATASEGMENTNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 DATA_GROUP_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:DATAGROUPNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 DATA_CLASS_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:DATACLASSNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 BSS_NAME_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:BSSSEGMENTNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 BSS_GROUP_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:BSSGROUPNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 BSS_CLASS_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+ifdef	IDE
+		dd	DGROUP:BSSCLASSNAME
+else
+		dd	DGROUP:TOKEN_STAR
+endif
 FAR_NAME_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+		dd	DGROUP:TOKEN_STAR
 FAR_GROUP_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+		dd	DGROUP:TOKEN_STAR
 FAR_CLASS_OPTION	label	byte
-		dd	DGROUP:DATA_1B54
+		dd	DGROUP:TOKEN_STAR
 OPTION_OUTPUT_DIR	label	byte
+ifdef	IDE
+		dd	DGROUP:OUTPUTDIRECTORY
+else
 		dd	DGROUP:STR_EMPTY_MACRO_VALUE
+endif
 OPTION_OBJECT_NAME	label	byte
 		db	0,0,0,0
+ifdef	IDE
+		dd	DGROUP:LIBRARYDIRECTORIES
+else
 		dd	DGROUP:STR_EMPTY_MACRO_VALUE
+endif
 INCLUDE_OPTION_TEXT_PTR	label	byte
+ifdef	IDE
+		dd	DGROUP:INCLUDEDIRECTORIES
+else
 		dd	DGROUP:STR_EMPTY_MACRO_VALUE
+endif
+ifdef	IDE
+IDE_DEFINES	label	byte
+		dd	DGROUP:DEFINESTEXT
+else
 		db	0,0,0,0
+endif
 LINK_OUTPUT_NAME	label	byte
 		db	0,0,0,0
 OPTION_FLAGS	label	byte
@@ -493,307 +631,296 @@ VTABLE_MODE	label	byte
 		db	3
 OPTION_ENUMS_AS_INT	label	byte
 		db	1,0
+ifdef	IDE
+IDE_EXTRA_OPTIONS	label	byte
+		db	0,0,0,0
+else
 EMS_PAGE_LIMIT	label	byte
 		db	0,0
 EXT_MEMORY_BASE	label	byte
 		db	0FFh,0FFh,0FFh,0FFh
 EXT_MEMORY_BANK_SIZE	label	byte
 		db	0,0,0,0
+endif
 OPTION_LINK_OVERLAY	label	byte
+INOVERLAY	label	byte
 		db	0
 OPTION_EXPAND_INLINES	label	byte
+ifdef	IDE
+		db	0
+else
 		db	1
+endif
 MEMORY_LIMIT_GIVEN	label	byte
-		db	1,0
+		db	1
+ifndef	IDE
+		db	0
+endif
 COMMAND_OPTION_TABLE	label	byte
-		db	41h,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0CCh,18h,0,0,66h,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0Ch,19h,0,0,6Dh,1
-		dw	HANDLE_SUBTABLE_OPTION
-		db	84h,19h,0,0,72h,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0ECh,19h,0,0,7Ah,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	1Ch,1Ah,0,0,31h,2
-		dw	HANDLE_FLAG_OPTION
-		db	80h,16h,0,0,32h,2
-		dw	SET_OPTION_VALUE
-		db	80h,16h,2,0,43h,2
-		dw	HANDLE_FLAG_OPTION
-		db	87h,16h,0,0,47h,2
-		dw	HANDLE_FLAG_OPTION
-		db	92h,16h,0,0,4Bh,2
-		dw	HANDLE_FLAG_OPTION
-		db	86h,16h,0,0,4Eh,2
-		dw	HANDLE_FLAG_OPTION
-		db	8Fh,16h,0,0,4Fh,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	4Ch,19h,0,0,5Ah,2
-		dw	HANDLE_FLAG_OPTION
-		db	94h,16h,0,0,61h,2
-		dw	HANDLE_FLAG_OPTION
-		db	82h,16h,0,0,62h,2
-		dw	HANDLE_FLAG_OPTION
-		db	0F4h,16h,0,0,64h,2
-		dw	HANDLE_FLAG_OPTION
-		db	98h,16h,0,0,6Bh,2
-		dw	HANDLE_FLAG_OPTION
-		db	96h,16h,0,0,70h,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	84h,18h,0,0,75h,1
-		dw	HANDLE_FLAG_OPTION
-		db	0A6h,16h,0,0,76h,2
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0ACh,1Ah,0,0,79h,2
-		dw	HANDLE_FLAG_OPTION
-		db	91h,16h,0,0,6Eh,1
-		dw	SET_STRING_OPTION
-		db	0DAh,16h,0,0,6Fh,1
-		dw	SET_STRING_OPTION
-		db	0DEh,16h,0,0,67h,2
-		dw	SET_BYTE_NUMBER_OPTION
-		db	8Ah,16h,0FFh,0,69h,1
-		dw	SET_BYTE_NUMBER_OPTION
-		db	8Bh,16h,20h,0,6Ah,2
-		dw	SET_BYTE_NUMBER_OPTION
-		db	89h,16h,0FFh,0,77h,2
-		dw	HANDLE_WARNING_OPTION
-		db	0,0,0,0,59h,1
-		dw	HANDLE_SUBTABLE_OPTION
-		db	9Ch,18h,0,0,42h,0
-		dw	HANDLE_FLAG_OPTION
-		db	0A5h,16h,0,0,53h,0
-		dw	HANDLE_FLAG_OPTION
-		db	0A4h,16h,0,0,79h,0
-		dw	HANDLE_FLAG_OPTION
-		db	0B1h,22h,0,0,45h,0
-		dw	SET_STRING_OPTION
-		db	9Eh,22h,0,0,4Dh,0
-		dw	HANDLE_FLAG_OPTION
-		db	8Dh,16h,1,0,4Dh,0
-		dw	HANDLE_FLAG_OPTION
-		db	0B2h,22h,0,0,4Dh,0
-		dw	HANDLE_NEGATED_FLAG_OPTION
-		db	0BDh,22h,0,0,63h,0
-		dw	HANDLE_FLAG_OPTION
-		db	8Ch,16h,0,0,65h,0
-		dw	SET_STRING_OPTION
-		db	0EEh,16h,0,0,44h,0
-		dw	DEFINE_MACROS_OPTION
-		db	0,0,0,0,49h,0
-		dw	BCC_SET_OPTION_INCLUDE
-		db	0,0,0,0,4Ch,0
-		dw	BCC_SET_OPTION_LIBRARY_PATH
-		db	0,0,0,0,55h,0
-		dw	UNDEFINE_MACRO_OPTION
-		db	0,0,0,0,6Ch,0
-		dw	SET_LINKER_SWITCHES_OPTION
-		db	0,0,0,0,54h,0
-		dw	ADD_NAME_LIST_OPTION
-		db	0,0,0,0,50h,0
-		dw	HANDLE_FLAG_OPTION
-		db	0F2h,16h,0,0,58h,0
-		dw	HANDLE_FLAG_OPTION
-		db	8Eh,16h,0,0,56h,0
-		dw	HANDLE_SUBTABLE_OPTION
-		db	84h,1Ah,0,0,51h,0
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0FCh,1Ah
-		db	11 dup (0)
-		db	2
-		dw	SET_OPTION_VALUE
-		db	95h,16h,1,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	95h,16h
-		db	11 dup (0)
-		db	1
-		dw	SET_OPTION_VALUE
-		db	99h,16h,1,0,2Dh,1
-		dw	SET_OPTION_VALUE
-		db	99h,16h,0,0,66h,1
-		dw	SET_OPTION_VALUE
-		db	99h,16h,1,0,6Eh,1
-		dw	SET_OPTION_VALUE
-		db	99h,16h,2,0,6Fh,1
-		dw	HANDLE_FLAG_OPTION
-		db	0,17h
-		db	11 dup (0)
-		db	2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,1,0,2Bh,2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,1,0,4Bh,2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,3,0,54h,2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,0,0,55h,2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,2,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	85h,16h,0,0,2Eh,2
-		dw	KEEP_OPTION_VALUE
-		db	85h,16h
-		db	11 dup (0)
-		db	1
-		dw	SET_OPTION_VALUE
-		db	83h,16h,1,0,2Bh,1
-		dw	SET_OPTION_VALUE
-		db	83h,16h,1,0,32h,1
-		dw	SET_OPTION_VALUE
-		db	83h,16h,3,0,38h,1
-		dw	SET_OPTION_VALUE
-		db	83h,16h,2,0,2Dh,1
-		dw	SET_OPTION_VALUE
-		db	83h,16h,0,0,2Eh,1
-		dw	KEEP_OPTION_VALUE
-		db	83h,16h,0,0,66h,2
-		dw	HANDLE_FLAG_OPTION
-		db	84h,16h
-		db	11 dup (0)
-		db	2
-		dw	SET_OPTION_VALUE
-		db	93h,16h,1,0,30h,2
-		dw	SET_OPTION_VALUE
-		db	93h,16h,0,0,31h,2
-		dw	SET_OPTION_VALUE
-		db	93h,16h,1,0,32h,2
-		dw	SET_OPTION_VALUE
-		db	93h,16h,2,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	93h,16h,0,0,2Eh,2
-		dw	KEEP_OPTION_VALUE
-		db	93h,16h
-		db	10 dup (0)
-		db	63h,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,3,0,68h,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,5,0,6Ch,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,4,0,6Dh,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,2,0,73h,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,1,0,74h,1
-		dw	SET_OPTION_VALUE
-		db	7Fh,16h,0,0,6Dh,1
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0D4h,19h,0,0,73h,1
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0D4h,19h,0,0,74h,1
-		dw	HANDLE_SUBTABLE_OPTION
-		db	0D4h,19h
-		db	11 dup (0)
-		db	1
-		dw	IGNORE_OPTION
-		db	0,0,0,0,21h,1
-		dw	HANDLE_FLAG_OPTION
-		db	0A3h,16h
-		db	10 dup (0)
-		db	64h,2
-		dw	SET_OPTION_VALUE
-		db	97h,16h,2,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	97h,16h,0,0,2Bh,2
-		dw	SET_OPTION_VALUE
-		db	97h,16h,1,0,0,2
-		dw	SET_OPTION_VALUE
-		db	97h,16h,1,0,2Eh,2
-		dw	KEEP_OPTION_VALUE
-		db	97h,16h
-		db	10 dup (0)
-		db	44h,1
-		dw	SET_STRING_OPTION
-		db	0C2h,16h,0,0,47h,1
-		dw	SET_STRING_OPTION
-		db	0C6h,16h,0,0,42h,1
-		dw	SET_STRING_OPTION
-		db	0CAh,16h,0,0,43h,1
-		dw	SET_STRING_OPTION
-		db	0AAh,16h,0,0,50h,1
-		dw	SET_STRING_OPTION
-		db	0AEh,16h,0,0,41h,1
-		dw	SET_STRING_OPTION
-		db	0B2h,16h,0,0,52h,1
-		dw	SET_STRING_OPTION
-		db	0B6h,16h,0,0,53h,1
-		dw	SET_STRING_OPTION
-		db	0BAh,16h,0,0,54h,1
-		dw	SET_STRING_OPTION
-		db	0BEh,16h,0,0,45h,2
-		dw	SET_STRING_OPTION
-		db	0CEh,16h,0,0,48h,2
-		dw	SET_STRING_OPTION
-		db	0D2h,16h,0,0,46h,2
-		dw	SET_STRING_OPTION
-		db	0D6h,16h
-		db	12 dup (0)
-		dw	SET_OPTION_VALUE
-		db	0F3h,16h,3,0,30h,0
-		dw	SET_OPTION_VALUE
-		db	0F3h,16h,1,0,31h,0
-		dw	SET_OPTION_VALUE
-		db	0F3h,16h,2,0,73h,0
-		dw	SET_OPTION_VALUE
-		db	0F3h,16h
-		db	11 dup (0)
-		db	2
-		dw	SET_OPTION_VALUE
-		db	90h,16h,1,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	90h,16h,0,0,2Eh,2
-		dw	KEEP_OPTION_VALUE
-		db	90h,16h,0,0,0,2
-		dw	SET_OPTION_VALUE
-		db	1,17h,0,0,2Dh,2
-		dw	SET_OPTION_VALUE
-		db	1,17h,1,0,2Eh,2
-		dw	KEEP_OPTION_VALUE
-		db	1,17h,0,0,69h,2
-		dw	HANDLE_FLAG_OPTION
-		db	1,17h,0,0,2Dh,0
-		dw	SET_OPTION_VALUE
-		db	0BBh,22h,0,0,0,0
-		dw	SET_OPTION_VALUE
-		db	0BBh,22h,1
-		db	9 dup (0)
-		db	65h,0
-		dw	HANDLE_EMS_OPTION
-		db	0,0,0,0,78h,0
-		dw	HANDLE_EXT_MEMORY_OPTION
-		db	0,0,0,0,73h,0,95h,3,2,17h
-		db	10 dup (0)
-		db	28h,29h
+		option	'A',2,HANDLE_SUBTABLE_OPTION,DGROUP:languageOptions,0
+		option	'f',2,HANDLE_SUBTABLE_OPTION,DGROUP:floatOptions,0
+		option	'm',1,HANDLE_SUBTABLE_OPTION,DGROUP:modelOptions,0
+		option	'r',2,HANDLE_SUBTABLE_OPTION,DGROUP:registerOptions,0
+		option	'z',2,HANDLE_SUBTABLE_OPTION,DGROUP:segmentOptions,0
+		option	'1',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_TARGET_CPU,0
+		option	'2',2,SET_OPTION_VALUE,DGROUP:OPTION_TARGET_CPU,2
+		option	'C',2,HANDLE_FLAG_OPTION,DGROUP:COMMENT_NESTED,0
+		option	'G',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_OPTIMIZE_SPEED,0
+		option	'K',2,HANDLE_FLAG_OPTION,DGROUP:UNSIGNED_CHAR,0
+		option	'N',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_STACK_CHECK,0
+		option	'O',2,HANDLE_SUBTABLE_OPTION,DGROUP:optimizeOptions,0
+		option	'Z',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_SUPPRESS_RELOADS,0
+		option	'a',2,HANDLE_FLAG_OPTION,DGROUP:BCC_PACK_FLAG,0
+		option	'b',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_ENUMS_AS_INT,0
+		option	'd',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_MERGE_STRINGS,0
+		option	'k',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_STANDARD_FRAME,0
+		option	'p',2,HANDLE_SUBTABLE_OPTION,DGROUP:callOptions,0
+		option	'u',1,HANDLE_FLAG_OPTION,DGROUP:OPTION_UNDERSCORES,0
+		option	'v',2,HANDLE_SUBTABLE_OPTION,DGROUP:debugOptions,0
+		option	'y',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_LINE_NUMBERS,0
+		option	'n',1,SET_STRING_OPTION,DGROUP:OPTION_OUTPUT_DIR,0
+		option	'o',1,SET_STRING_OPTION,DGROUP:OPTION_OBJECT_NAME,0
+		option	'g',2,SET_BYTE_NUMBER_OPTION,DGROUP:OPTION_WARNING_LIMIT,255
+		option	'i',1,SET_BYTE_NUMBER_OPTION,DGROUP:NAME_LIMIT,32
+		option	'j',2,SET_BYTE_NUMBER_OPTION,DGROUP:OPTION_ERROR_LIMIT,255
+		option	'w',2,HANDLE_WARNING_OPTION,0,0
+		option	'Y',1,HANDLE_SUBTABLE_OPTION,DGROUP:overlayOptions,0
+		option	'B',0,HANDLE_FLAG_OPTION,DGROUP:OPTION_COMPILE_VIA_ASM,0
+		option	'S',0,HANDLE_FLAG_OPTION,DGROUP:COMPILER_MODE,0
+ifndef	IDE
+		option	'y',0,HANDLE_FLAG_OPTION,DGROUP:LINKER_SWITCH_FLAGS+11,0
+		option	'E',0,SET_STRING_OPTION,DGROUP:TASM_PROGRAM_NAME,0
+		option	'M',0,HANDLE_FLAG_OPTION,DGROUP:SKIP_LINK+1,1
+		option	'M',0,HANDLE_FLAG_OPTION,DGROUP:LINKER_SWITCH_FLAGS+12,0
+		option	'M',0,HANDLE_NEGATED_FLAG_OPTION,DGROUP:LINKER_SWITCH_FLAGS+23,0
+		option	'c',0,HANDLE_FLAG_OPTION,DGROUP:SKIP_LINK,0
+		option	'e',0,SET_STRING_OPTION,DGROUP:LINK_OUTPUT_NAME,0
+		option	'D',0,DEFINE_MACROS_OPTION,0,0
+		option	'I',0,BCC_SET_OPTION_INCLUDE,0,0
+		option	'L',0,BCC_SET_OPTION_LIBRARY_PATH,0,0
+		option	'U',0,UNDEFINE_MACRO_OPTION,0,0
+		option	'l',0,SET_LINKER_SWITCHES_OPTION,0,0
+endif
+		option	'T',0,ADD_NAME_LIST_OPTION,0,0
+ifdef	IDE
+		option	'D',1,DEFINE_MACROS_OPTION,0,0
+		option	'U',1,UNDEFINE_MACRO_OPTION,0,0
+endif
+		option	'P',0,HANDLE_FLAG_OPTION,DGROUP:OPTION_FLAGS,0
+		option	'X',0,HANDLE_FLAG_OPTION,DGROUP:OPTION_NO_AUTODEPEND,0
+		option	'V',0,HANDLE_SUBTABLE_OPTION,DGROUP:virtualTableOptions,0
+ifndef	IDE
+		option	'Q',0,HANDLE_SUBTABLE_OPTION,DGROUP:memoryOptions,0
+endif
+		lastOption
+callOptions	label	byte			; -p
+		option	0,2,SET_OPTION_VALUE,DGROUP:OPTION_CALLING_CONVENTION,1
+		option	'-',2,SET_OPTION_VALUE,DGROUP:OPTION_CALLING_CONVENTION,0
+		lastOption
+overlayOptions	label	byte			; -Y
+		option	0,1,SET_OPTION_VALUE,DGROUP:OPTION_OVERLAY_CODE,1
+		option	'-',1,SET_OPTION_VALUE,DGROUP:OPTION_OVERLAY_CODE,0
+		option	'f',1,SET_OPTION_VALUE,DGROUP:OPTION_OVERLAY_CODE,1
+		option	'n',1,SET_OPTION_VALUE,DGROUP:OPTION_OVERLAY_CODE,2
+		option	'o',1,HANDLE_FLAG_OPTION,DGROUP:OPTION_LINK_OVERLAY,0
+		lastOption
+languageOptions	label	byte			; -A
+		option	0,2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,1
+		option	'+',2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,1
+		option	'K',2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,3
+		option	'T',2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,0
+		option	'U',2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,2
+		option	'-',2,SET_OPTION_VALUE,DGROUP:LANGUAGE_MODE,0
+		option	'.',2,KEEP_OPTION_VALUE,DGROUP:LANGUAGE_MODE,0
+		lastOption
+floatOptions	label	byte			; -f
+		option	0,1,SET_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,1
+		option	'+',1,SET_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,1
+		option	'2',1,SET_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,3
+		option	'8',1,SET_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,2
+		option	'-',1,SET_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,0
+		option	'.',1,KEEP_OPTION_VALUE,DGROUP:OPTION_FLOAT_MODE,0
+		option	'f',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_FAST_FLOAT,0
+		lastOption
+optimizeOptions	label	byte			; -O
+		option	0,2,SET_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,1
+		option	'0',2,SET_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,0
+		option	'1',2,SET_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,1
+		option	'2',2,SET_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,2
+		option	'-',2,SET_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,0
+		option	'.',2,KEEP_OPTION_VALUE,DGROUP:OPTIMIZE_ENABLED,0
+		lastOption
+modelOptions	label	byte			; -m
+		option	'c',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,3
+		option	'h',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,5
+		option	'l',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,4
+		option	'm',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,2
+		option	's',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,1
+		option	't',1,SET_OPTION_VALUE,DGROUP:OPTION_MEMORY_MODEL,0
+		option	'm',1,HANDLE_SUBTABLE_OPTION,DGROUP:stackOptions,0
+		option	's',1,HANDLE_SUBTABLE_OPTION,DGROUP:stackOptions,0
+		option	't',1,HANDLE_SUBTABLE_OPTION,DGROUP:stackOptions,0
+		lastOption
+stackOptions	label	byte			; -ms and so on: is SS equal to DS?
+		option	0,1,IGNORE_OPTION,0,0
+		option	'!',1,HANDLE_FLAG_OPTION,DGROUP:OPTION_DS_NOT_SS,0
+		lastOption
+registerOptions	label	byte			; -r
+		option	'd',2,SET_OPTION_VALUE,DGROUP:OPTION_REGISTER_VARS,2
+		option	'-',2,SET_OPTION_VALUE,DGROUP:OPTION_REGISTER_VARS,0
+		option	'+',2,SET_OPTION_VALUE,DGROUP:OPTION_REGISTER_VARS,1
+		option	0,2,SET_OPTION_VALUE,DGROUP:OPTION_REGISTER_VARS,1
+		option	'.',2,KEEP_OPTION_VALUE,DGROUP:OPTION_REGISTER_VARS,0
+		lastOption
+segmentOptions	label	byte			; -z
+		option	'D',1,SET_STRING_OPTION,DGROUP:BSS_NAME_OPTION,0
+		option	'G',1,SET_STRING_OPTION,DGROUP:BSS_GROUP_OPTION,0
+		option	'B',1,SET_STRING_OPTION,DGROUP:BSS_CLASS_OPTION,0
+		option	'C',1,SET_STRING_OPTION,DGROUP:CODE_NAME_OPTION,0
+		option	'P',1,SET_STRING_OPTION,DGROUP:CODE_GROUP_OPTION,0
+		option	'A',1,SET_STRING_OPTION,DGROUP:CODE_CLASS_OPTION,0
+		option	'R',1,SET_STRING_OPTION,DGROUP:DATA_NAME_OPTION,0
+		option	'S',1,SET_STRING_OPTION,DGROUP:DATA_GROUP_OPTION,0
+		option	'T',1,SET_STRING_OPTION,DGROUP:DATA_CLASS_OPTION,0
+		option	'E',2,SET_STRING_OPTION,DGROUP:FAR_NAME_OPTION,0
+		option	'H',2,SET_STRING_OPTION,DGROUP:FAR_GROUP_OPTION,0
+		option	'F',2,SET_STRING_OPTION,DGROUP:FAR_CLASS_OPTION,0
+		lastOption
+virtualTableOptions	label	byte			; -V
+		option	0,0,SET_OPTION_VALUE,DGROUP:VTABLE_MODE,3
+		option	'0',0,SET_OPTION_VALUE,DGROUP:VTABLE_MODE,1
+		option	'1',0,SET_OPTION_VALUE,DGROUP:VTABLE_MODE,2
+		option	's',0,SET_OPTION_VALUE,DGROUP:VTABLE_MODE,0
+		lastOption
+debugOptions	label	byte			; -v
+		option	0,2,SET_OPTION_VALUE,DGROUP:OPTION_SOURCE_DEBUG,1
+		option	'-',2,SET_OPTION_VALUE,DGROUP:OPTION_SOURCE_DEBUG,0
+		option	'.',2,KEEP_OPTION_VALUE,DGROUP:OPTION_SOURCE_DEBUG,0
+		option	0,2,SET_OPTION_VALUE,DGROUP:OPTION_EXPAND_INLINES,0
+		option	'-',2,SET_OPTION_VALUE,DGROUP:OPTION_EXPAND_INLINES,1
+		option	'.',2,KEEP_OPTION_VALUE,DGROUP:OPTION_EXPAND_INLINES,0
+		option	'i',2,HANDLE_FLAG_OPTION,DGROUP:OPTION_EXPAND_INLINES,0
+ifndef	IDE
+		option	'-',0,SET_OPTION_VALUE,DGROUP:LINKER_SWITCH_FLAGS+21,0
+		option	0,0,SET_OPTION_VALUE,DGROUP:LINKER_SWITCH_FLAGS+21,1
+endif
+		lastOption
+ifndef	IDE
+memoryOptions	label	byte			; -Q: only for the command line compiler
+		option	'e',0,HANDLE_EMS_OPTION,0,0
+		option	'x',0,HANDLE_EXT_MEMORY_OPTION,0,0
+		option	's',0,0395h,DGROUP:MEMORY_LIMIT_GIVEN,0
+		lastOption
+endif
+TOKEN_PARENTHESES	label	byte
+		db	'()'
 STR_EMPTY_MACRO_VALUE	label	byte
-		db	0,5Bh,5Dh,0,7Bh,0,7Dh,0,3Bh,0,2Ch,0
+		db	0		; also the value of a macro that is defined without one
+TOKEN_BRACKETS	label	byte
+		db	'[]',0
+TOKEN_OPEN_BRACE	label	byte
+		db	'{',0
+TOKEN_CLOSE_BRACE	label	byte
+		db	'}',0
+TOKEN_SEMICOLON	label	byte
+		db	';',0
+TOKEN_COMMA	label	byte
+		db	',',0
+TOKEN_ELLIPSIS	label	byte
 		db	'...',0
-		db	3Dh,0,2Bh,3Dh,0,2Dh,3Dh,0,2Ah,3Dh,0,2Fh
-		db	3Dh,0,25h,3Dh,0,26h,3Dh,0,7Ch,3Dh,0,5Eh
-		db	3Dh,0
+TOKEN_ASSIGN	label	byte
+		db	'=',0
+TOKEN_ADD_ASSIGN	label	byte
+		db	'+=',0
+TOKEN_SUBTRACT_ASSIGN	label	byte
+		db	'-=',0
+TOKEN_MULTIPLY_ASSIGN	label	byte
+		db	'*=',0
+TOKEN_DIVIDE_ASSIGN	label	byte
+		db	'/=',0
+TOKEN_MODULO_ASSIGN	label	byte
+		db	'%=',0
+TOKEN_AND_ASSIGN	label	byte
+		db	'&=',0
+TOKEN_OR_ASSIGN	label	byte
+		db	'|=',0
+TOKEN_XOR_ASSIGN	label	byte
+		db	'^=',0
+TOKEN_SHIFT_LEFT_ASSIGN	label	byte
 		db	'<<=',0
+TOKEN_SHIFT_RIGHT_ASSIGN	label	byte
 		db	'>>=',0
-		db	2Bh,0,2Dh,0
-DATA_1B54	label	byte
-		db	2Ah,0,2Fh,0,25h,0,26h,0,7Ch,0,5Eh,0
-		db	3Ch,3Ch,0,3Eh,3Eh,0,3Fh,0,3Ah,0,7Ch,7Ch
-		db	0,26h,26h,0,3Dh,3Dh,0,21h,3Dh,0,21h,0
-		db	7Eh,0,2Bh,2Bh,0,2Dh,2Dh,0,2Dh,3Eh,0,2Eh
-		db	2Ah,0
+TOKEN_PLUS	label	byte
+		db	'+',0
+TOKEN_MINUS	label	byte
+		db	'-',0
+TOKEN_STAR	label	byte
+		db	'*',0
+TOKEN_SLASH	label	byte
+		db	'/',0
+TOKEN_PERCENT	label	byte
+		db	'%',0
+TOKEN_AMPERSAND	label	byte
+		db	'&',0
+TOKEN_BAR	label	byte
+		db	'|',0
+TOKEN_CARET	label	byte
+		db	'^',0
+TOKEN_SHIFT_LEFT	label	byte
+		db	'<<',0
+TOKEN_SHIFT_RIGHT	label	byte
+		db	'>>',0
+TOKEN_QUESTION	label	byte
+		db	'?',0
+TOKEN_COLON	label	byte
+		db	':',0
+TOKEN_LOGICAL_OR	label	byte
+		db	'||',0
+TOKEN_LOGICAL_AND	label	byte
+		db	'&&',0
+TOKEN_EQUAL	label	byte
+		db	'==',0
+TOKEN_NOT_EQUAL	label	byte
+		db	'!=',0
+TOKEN_NOT	label	byte
+		db	'!',0
+TOKEN_TILDE	label	byte
+		db	'~',0
+TOKEN_INCREMENT	label	byte
+		db	'++',0
+TOKEN_DECREMENT	label	byte
+		db	'--',0
+TOKEN_ARROW	label	byte
+		db	'->',0
+TOKEN_DOT_STAR	label	byte
+		db	'.*',0
+TOKEN_ARROW_STAR	label	byte
 		db	'->*',0
-		db	3Ah,3Ah,0
+TOKEN_SCOPE	label	byte
+		db	'::',0
+TOKEN_CLASS	label	byte
 		db	'class',0
+TOKEN_DELETE	label	byte
 		db	'delete',0
+TOKEN_FRIEND	label	byte
 		db	'friend',0
+TOKEN_INLINE	label	byte
 		db	'inline',0
+TOKEN_NEW	label	byte
 		db	'new',0
+TOKEN_OPERATOR	label	byte
 		db	'operator',0
+TOKEN_OVERLOAD	label	byte
 		db	'overload',0
+TOKEN_PRIVATE	label	byte
 		db	'private',0
+TOKEN_PROTECTED	label	byte
 		db	'protected',0
+TOKEN_PUBLIC	label	byte
 		db	'public',0
+TOKEN_THIS	label	byte
 		db	'this',0
+TOKEN_VIRTUAL	label	byte
 		db	'virtual',0
 		db	'_cs',0
 		db	'_ds',0
@@ -847,65 +974,62 @@ STR_INCLUDE_GIVEN_MARK	label	byte
 STR_CPP		label	byte
 		db	'.cpp',0
 STR_BACKSLASH	label	byte
-		db	5Ch,0,0
+ifndef	IDE
+		db	5Ch
+endif
+		db	0
+ifndef	IDE
+		db	0
+endif
 DISCARD_CHAR_EMIT_FN	label	byte
 		dd	SCAN_EMPTY
 DIRECTIVE_TABLE	label	byte
-		db	7Eh,1Dh,0Bh,0
-		dw	PARSE_PRAGMA
-		db	85h,1Dh,0Ch,0
-		dw	PARSE_ERROR_DIRECTIVE
-		db	8Bh,1Dh,1,0
-		dw	DIRECTIVE_INCLUDE
-		db	93h,1Dh,2,0
-		dw	BCC_PARSE_MACRO
-		db	9Ah,1Dh,3,0
-		dw	PARSE_UNDEF
-		db	0A0h,1Dh,7,0
-		dw	PARSE_CONDITIONAL
-		db	0A3h,1Dh,4,0
-		dw	PARSE_IFDEF_DIRECTIVE
-		db	0A9h,1Dh,5,0
-		dw	PARSE_IFNDEF_DIRECTIVE
-		db	0B0h,1Dh,8,0
-		dw	PARSE_ELSE
-		db	0B5h,1Dh,0Ah,0
-		dw	PARSE_ELIF
-		db	0BAh,1Dh,6,0
-		dw	PARSE_ENDIF
-		db	0C0h,1Dh,9,0
-		dw	BCC_PARSE_LINE
+		directive	DGROUP:STR_PRAGMA,0Bh,PARSE_PRAGMA
+		directive	DGROUP:DIR_ERROR,0Ch,PARSE_ERROR_DIRECTIVE
+		directive	DGROUP:DIR_INCLUDE,1,DIRECTIVE_INCLUDE
+		directive	DGROUP:STR_DEFINE,2,BCC_PARSE_MACRO
+		directive	DGROUP:DIR_UNDEF,3,PARSE_UNDEF
+		directive	DGROUP:DIR_IF,7,PARSE_CONDITIONAL
+		directive	DGROUP:DIR_IFDEF,4,PARSE_IFDEF_DIRECTIVE
+		directive	DGROUP:DIR_IFNDEF,5,PARSE_IFNDEF_DIRECTIVE
+		directive	DGROUP:DIR_ELSE,8,PARSE_ELSE
+		directive	DGROUP:DIR_ELIF,0Ah,PARSE_ELIF
+		directive	DGROUP:DIR_ENDIF,6,PARSE_ENDIF
+		directive	DGROUP:STR_LINE,9,BCC_PARSE_LINE
 PRAGMA_TABLE	label	byte
-		dw	PRAGMA_WARN
-		db	0F2h,1Dh
-		dw	CHECK_NAME_CONTEXT
-		db	0F7h,1Dh
-		dw	PRAGMA_SAVEREGS
-		db	0FEh,1Dh
-		dw	PRAGMA_OPTION
-		db	7,1Eh
-		dw	PRAGMA_STARTUP
-		db	0Eh,1Eh
-		dw	PRAGMA_EXIT
-		db	16h,1Eh
-		dw	PRAGMA_ARGSUSED
-		db	1Bh,1Eh
-		dw	PRAGMA_NORETVAL
-		db	24h,1Eh
-		dw	PRAGMA_CODESEG
-		db	2Dh,1Eh,0,0,0,0
+		dw	PRAGMA_WARN,offset DGROUP:PR_WARN
+		dw	CHECK_NAME_CONTEXT,offset DGROUP:PR_INLINE
+		dw	PRAGMA_SAVEREGS,offset DGROUP:PR_SAVEREGS
+		dw	PRAGMA_OPTION,offset DGROUP:PR_OPTION
+		dw	PRAGMA_STARTUP,offset DGROUP:PR_STARTUP
+		dw	PRAGMA_EXIT,offset DGROUP:PR_EXIT
+		dw	PRAGMA_ARGSUSED,offset DGROUP:PR_ARGSUSED
+		dw	PRAGMA_NORETVAL,offset DGROUP:PR_NORETVAL
+ifndef	IDE
+		dw	PRAGMA_CODESEG,offset DGROUP:PR_CODESEG
+endif
+		dd	0
 STR_PRAGMA	label	byte
 		db	'pragma',0
+DIR_ERROR	label	byte
 		db	'error',0
+DIR_INCLUDE	label	byte
 		db	'include',0
 STR_DEFINE	label	byte
 		db	'define',0
+DIR_UNDEF	label	byte
 		db	'undef',0
+DIR_IF	label	byte
 		db	69h,66h,0
+DIR_IFDEF	label	byte
 		db	'ifdef',0
+DIR_IFNDEF	label	byte
 		db	'ifndef',0
+DIR_ELSE	label	byte
 		db	'else',0
+DIR_ELIF	label	byte
 		db	'elif',0
+DIR_ENDIF	label	byte
 		db	'endif',0
 STR_LINE	label	byte
 		db	'line',0
@@ -913,16 +1037,30 @@ STR_MISSING_FUNCTION	label	byte
 		db	'missing function identifier',0
 STR_PRAGMA_DIRECTIVE	label	byte
 		db	'pragma directive',0
+ifdef	IDE
+		db	'project override',0	; the options of one source in the project (PREPROC.C)
+endif
+PR_WARN	label	byte
 		db	'warn',0
+PR_INLINE	label	byte
 		db	'inline',0
+PR_SAVEREGS	label	byte
 		db	'saveregs',0
+PR_OPTION	label	byte
 		db	'option',0
+PR_STARTUP	label	byte
 		db	'startup',0
+PR_EXIT	label	byte
 		db	'exit',0
+PR_ARGSUSED	label	byte
 		db	'argsused',0
+PR_NORETVAL	label	byte
 		db	'noretval',0
+ifndef	IDE
+PR_CODESEG	label	byte
 		db	'codeseg',0
 		db	0
+endif
 LITERAL_CHAR_EMIT_PTR	label	byte
 		dd	SCAN_EMIT_FAR
 MONTH_ABBREVIATIONS	label	byte
@@ -1213,21 +1351,28 @@ MODEL_INFO	label	byte
 		dd	DGROUP:DATA_2686
 		db	1,1
 PSEUDO_REGISTER_TABLE	label	byte
-		db	8Fh,26h,0,0,6,0,0,0,93h,26h,2,0
-		db	6,2,6,0,97h,26h,4,0,6,3,2,0
-		db	9Bh,26h,6,0,6,1,4,0,9Fh,26h,8,0
-		db	6,6,0Ah,0,0A3h,26h,9,0,6,7,0Ch,0
-		db	0A7h,26h,0Ah,0,6,5,8,0,0ABh,26h,0Bh,0
-		db	6,4,18h,0,0AFh,26h,0Ch,0,6,10h,10h,0
-		db	0B3h,26h,0Dh,0,6,13h,0Eh,0,0B7h,26h,0Eh,0
-		db	6,11h,14h,0,0BBh,26h,0Fh,0,6,12h,1Ah,0
-		db	0BFh,26h,0,0,2,8,0,0,0C3h,26h,4,0
-		db	2,0Bh,2,0,0C7h,26h,6,0,2,9,4,0
-		db	0CBh,26h,2,0,2,0Ah,6,0,0CFh,26h,1,0
-		db	2,0Ch,1,0,0D3h,26h,5,0,2,0Fh,3,0
-		db	0D7h,26h,7,0,2,0Dh,5,0,0DBh,26h,3,0
-		db	2,0Eh,7,0,0DFh,26h,0FFh,0FFh,6,0,16h
-		db	9 dup (0)
+		pseudoRegister	DGROUP:REG_AX,0,6,0,0
+		pseudoRegister	DGROUP:REG_DX,2,6,2,6
+		pseudoRegister	DGROUP:REG_BX,4,6,3,2
+		pseudoRegister	DGROUP:REG_CX,6,6,1,4
+		pseudoRegister	DGROUP:REG_SI,8,6,6,0Ah
+		pseudoRegister	DGROUP:REG_DI,9,6,7,0Ch
+		pseudoRegister	DGROUP:REG_BP,0Ah,6,5,8
+		pseudoRegister	DGROUP:REG_SP,0Bh,6,4,18h
+		pseudoRegister	DGROUP:REG_ES,0Ch,6,10h,10h
+		pseudoRegister	DGROUP:REG_DS,0Dh,6,13h,0Eh
+		pseudoRegister	DGROUP:REG_CS,0Eh,6,11h,14h
+		pseudoRegister	DGROUP:REG_SS,0Fh,6,12h,1Ah
+		pseudoRegister	DGROUP:REG_AL,0,2,8,0
+		pseudoRegister	DGROUP:REG_BL,4,2,0Bh,2
+		pseudoRegister	DGROUP:REG_CL,6,2,9,4
+		pseudoRegister	DGROUP:REG_DL,2,2,0Ah,6
+		pseudoRegister	DGROUP:REG_AH,1,2,0Ch,1
+		pseudoRegister	DGROUP:REG_BH,5,2,0Fh,3
+		pseudoRegister	DGROUP:REG_CH,7,2,0Dh,5
+		pseudoRegister	DGROUP:REG_DH,3,2,0Eh,7
+		pseudoRegister	DGROUP:REG_FLAGS,0FFFFh,6,0,16h
+		pseudoRegister	0,0,0,0,0
 DATA_2652	label	byte
 		db	'__TINY__'
 STR_EMPTY_3	label	byte
@@ -1242,26 +1387,47 @@ DATA_267C	label	byte
 		db	'__LARGE__',0
 DATA_2686	label	byte
 		db	'__HUGE__',0
+REG_AX	label	byte
 		db	'_AX',0
+REG_DX	label	byte
 		db	'_DX',0
+REG_BX	label	byte
 		db	'_BX',0
+REG_CX	label	byte
 		db	'_CX',0
+REG_SI	label	byte
 		db	'_SI',0
+REG_DI	label	byte
 		db	'_DI',0
+REG_BP	label	byte
 		db	'_BP',0
+REG_SP	label	byte
 		db	'_SP',0
+REG_ES	label	byte
 		db	'_ES',0
+REG_DS	label	byte
 		db	'_DS',0
+REG_CS	label	byte
 		db	'_CS',0
+REG_SS	label	byte
 		db	'_SS',0
+REG_AL	label	byte
 		db	'_AL',0
+REG_BL	label	byte
 		db	'_BL',0
+REG_CL	label	byte
 		db	'_CL',0
+REG_DL	label	byte
 		db	'_DL',0
+REG_AH	label	byte
 		db	'_AH',0
+REG_BH	label	byte
 		db	'_BH',0
+REG_CH	label	byte
 		db	'_CH',0
+REG_DH	label	byte
 		db	'_DH',0
+REG_FLAGS	label	byte
 		db	'_FLAGS',0
 STR__TEXT	label	byte
 		db	'_TEXT',0

@@ -68,11 +68,11 @@ struct screens {
 
 extern unsigned pageOfCursor(void);		/* the highest one that is shown */
 extern unsigned pageAt(unsigned at, unsigned far *place);	/* the page under a place, from 1; the place in it, border 0, text from 1 */
-/* the page in which a click counts */
+/* the page that keys and clicks are for */
 #ifdef TC101
-#define pageForClicks	pageOfCursor
+#define frontPage	pageOfCursor
 #else
-#define pageForClicks	currentPage
+#define frontPage	currentPage
 #endif
 extern int pageError(void);			/* the last error, 0 for none */
 extern int takePageError(void);			/* and forgets it */
@@ -117,7 +117,7 @@ extern unsigned placeInPage(unsigned place);
 extern unsigned placeOnScreen(unsigned place);	/* the other way */
 extern struct screens far *startPages(void far *kinds, int count);
 extern void endPages(void);
-extern struct screens far *libraryScreen;
+extern struct screens far *pagesLibrary;
 
 /* the characters of each kind of border */
 struct borderKind { unsigned char leftTop, rightTop, leftBottom, rightBottom, across, down, leftTee, rightTee; };

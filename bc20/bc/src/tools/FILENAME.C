@@ -27,7 +27,7 @@ static struct { char name[5]; char port; } devices[] = {
 };
 static char notInNames[] = ";,=+<>|\"[]";
 
-int lengthWritten;
+int lettersWritten;
 char pathDirectory[DIRECTORY_SIZE];
 char far *formatPlace;
 char pathName[NAME_SIZE];
@@ -605,16 +605,16 @@ static void near putFormatted(int c)
 {
 	*formatPlace = c;
 	formatPlace++;
-	lengthWritten++;
+	lettersWritten++;
 }
 
 int cdecl formatInto(char far *to, char far *format, ...)
 {
-	lengthWritten = 0;
+	lettersWritten = 0;
 	formatPlace = to;
 	formatText(putFormatted, format, (char _ss *)(&format + 1));
 	*formatPlace = 0;
-	return lengthWritten;
+	return lettersWritten;
 }
 
 #ifndef TC101		/* there they are in another file, and findOnPath() has its own list of directories */

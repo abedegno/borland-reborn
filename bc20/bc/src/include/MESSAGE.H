@@ -25,9 +25,9 @@ typedef struct {
    plain name would give another place, it stands for a longer one that keeps this place */
 #define messageIndex		ownMessageIndexData
 #define messageGroup		ideMessageGroup_
-#define trackedLines		ideTrackedLinesVar
-#define messageNumber		ownMessageNumberWord
-#define linkLimitNumber	ideLinkLimitNumber
+#define trackedLines		filePositions
+#define messageNumber		currentMessage
+#define linkLimitNumber	theLinkLimitNumber
 #define messagesFull		theMessagesFullSet
 #define messageFile		messageFileVariable
 #define messageFunction	messageFunctionSaved
@@ -41,6 +41,7 @@ extern unsigned LOGICAL_LINE;		/* the line of a message */
 extern int DIAGNOSTIC_COUNT;		/* errors and warnings of this run */
 extern pool allMessages;			/* all messages, see MESSAGE.C */
 extern int countedLines;		/* messages and headings */
+extern unsigned linkLimitNumber;	/* the linker's message that there are too many messages */
 extern int messagesFull;		/* 1 when there is no room; the last line then says so */
 extern unsigned messageIndex;		/* segment of the index, 0 when there is none */
 extern unsigned trackedLines;		/* segment of the lines followed in an editor window, or 0 */
@@ -50,7 +51,6 @@ extern unsigned messageFunction;	/* likewise the function, or the module when li
 extern unsigned messageGroup;		/* the group it belongs to */
 extern unsigned messageNumber;		/* the number of its text */
 extern char far *linkModule;		/* the module being linked, or 0 */
-extern unsigned linkLimitNumber;	/* the linker's message that there are too many messages */
 extern int firstWarning, firstError;	/* the message numbers below firstError are fatal */
 
 extern void far prepareMessageText(void);

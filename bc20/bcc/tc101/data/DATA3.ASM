@@ -178,6 +178,38 @@ DGROUP		group	_DATA
 		public	STR_WHILE_2,STR_WORD,SWITCH_SELECTOR_UNSIGNED
 		public	TERNARY_ELSE_LEVEL,TYPECHECK_OP_FLAGS,TYPE_RANGE_TABLE
 		public	UNSIGNED_COMPARE_JUMPS,_CTYPE
+ifdef	IDE
+OP_INFO_FLAGS	equ	3
+else
+OP_INFO_FLAGS	equ	4
+endif
+; What the code generator knows of each operation (OPCODE.H): the mnemonic and its length, the flags (OPF_...), the classes of result and
+; operands, the opcodes. The command line compiler has its data word-aligned, the IDE has not.
+codeOp		macro	mnemonic,nameLength,flags,rest
+		local	begin
+		dw	mnemonic
+		db	nameLength
+ifndef	IDE
+		db	0
+endif
+		dd	flags
+begin		label	byte
+		db	rest
+if ($-begin) lt 12
+		db	12-($-begin) dup (0)
+endif
+		endm
+; the first types: kind and size
+typeRecord	macro	kind,bytes
+		db	kind
+ifndef	IDE
+		db	0
+endif
+		db	bytes,8 dup (0)
+ifndef	IDE
+		db	0
+endif
+		endm
 _DATA		segment byte public 'DATA'
 ASM_KEYWORD_COMPARE_FUNC	label	byte
 		dd	BCC_NAME_COMPARE
@@ -432,9 +464,17 @@ OPERATOR_BY_TOKEN	label	byte
 		db	'%&('
 		db	27h,1Dh,1Eh,20h,1Fh,22h,21h
 LEVEL_ASSOCIATIVITY	label	byte
+ifdef	IDE
+TYPECHECK_OP_FLAGS	equ	byte ptr LEVEL_ASSOCIATIVITY-1
+else
 TYPECHECK_OP_FLAGS	label	byte
+endif
 		db	0,1,2,2,2,1,1,1,1,1,1,1
-		db	1,1,1,0,90h,21h,90h,20h,10h,20h,10h,20h
+		db	1,1,1
+ifndef	IDE
+		db	0
+endif
+		db	90h,'!',90h,20h,10h,20h,10h,20h
 		db	0,20h,6,20h,6,20h
 		db	6 dup (0)
 		db	0D1h,81h,91h,80h,91h,80h,11h,80h,11h,80h,1,80h
@@ -445,9 +485,13 @@ TYPECHECK_OP_FLAGS	label	byte
 		db	10h,20h,0
 OPERAND_KIND_MASK	label	byte
 		db	20h,90h,1,80h,1
-OPERAND_KIND_MESSAGE	label	byte
-		db	0D0h,1,0,0,10h,10h,10h,20h,80h,0,80h,80h
-		db	80h,80h,40h,40h,0,0,2Eh,0,2Eh,0,2Eh,0
+		db	0D0h,1,0,0,10h,10h,10h,20h,80h,0,80h,80h,80h,80h,'@@',0
+ifndef	IDE
+		db	0
+endif
+operandMessages	label	byte			; for the kinds from 9 on
+OPERAND_KIND_MESSAGE	equ	byte ptr operandMessages-12h
+		db	'.',0,'.',0,'.',0
 		db	13h,0,12h,0,12h,0,12h,0,12h
 POST_TO_ASSIGN_OP	label	byte
 		db	0,12h,0,12h,0,53h,0,53h,0
@@ -534,31 +578,19 @@ C_FRONTEND_HOOK_TABLE	label	byte
 		dd	C_SYMBOL_TYPE
 		dd	C_SYMBOL_VAR_ENTRY
 INITIAL_TYPE_POOL_IMAGE	label	byte
-		db	12 dup (0)
-		db	1,0,2
-		db	9 dup (0)
-		db	2,0,8
-		db	9 dup (0)
-		db	3,0,4
-		db	9 dup (0)
-		db	4,0,0Ah
-		db	9 dup (0)
-		db	5,0,4
-		db	9 dup (0)
-		db	6,0,0Ah
-		db	9 dup (0)
-		db	7,0,6
-		db	9 dup (0)
-		db	8,0,0Ch
-		db	9 dup (0)
-		db	9,0,0Eh
-		db	9 dup (0)
-		db	0Ah,0,0Fh
-		db	9 dup (0)
-		db	0Bh,0,10h
-		db	9 dup (0)
-		db	0Ch,0,1
-		db	9 dup (0)
+		typeRecord	0,0
+		typeRecord	1,2
+		typeRecord	2,8
+		typeRecord	3,4
+		typeRecord	4,0Ah
+		typeRecord	5,4
+		typeRecord	6,0Ah
+		typeRecord	7,6
+		typeRecord	8,0Ch
+		typeRecord	9,0Eh
+		typeRecord	10,0Fh
+		typeRecord	11,10h
+		typeRecord	12,1
 STR_S		label	byte
 		db	73h,40h,0
 STR_MAIN	label	byte
@@ -572,14 +604,17 @@ STR_SETENVP	label	byte
 STR_SETENVP_2	label	byte
 		db	'__setenvp__',0
 STORAGE_CLASS_NAMES	label	byte
-		db	0,0,0,0,20h,34h,27h,34h,27h
-		db	'4.4',0
-		db	0,0,0,33h,34h
-		db	8 dup (0)
-		db	';4extern',0
+		dw	0,0,DGROUP:SC_EXTERN,DGROUP:SC_STATIC,DGROUP:SC_STATIC,DGROUP:SC_AUTO,0,0,DGROUP:SC_TYPEDEF
+		dw	0,0,0,0,DGROUP:SC_REGISTER
+SC_EXTERN	label	byte
+		db	'extern',0
+SC_STATIC	label	byte
 		db	'static',0
+SC_AUTO	label	byte
 		db	'auto',0
+SC_TYPEDEF	label	byte
 		db	'typedef',0
+SC_REGISTER	label	byte
 		db	'register',0
 STR_DEBUG_C	label	byte
 		db	9
@@ -804,499 +839,221 @@ STR_FTOL	label	byte
 		db	'ftol@',0
 		db	0
 OPCODE_DESCRIPTOR_TABLE	label	byte
-		db	1Dh,4Dh,1,0
-CODE_OP_INFO_TABLE	label	byte
-		db	0,20h,0,0,0
-OPCODE_DESC_BYTE8	label	byte
-		db	36 dup (0)
-		db	1,4,0,0,0,10h,0,10h
-		db	12 dup (0)
-		db	1,4,0,0,0,10h,0,10h
-		db	11 dup (0)
-		db	8,0,3,0,2,0,0,0,10h
-		db	11 dup (0)
-		db	8,0,4
-		db	17 dup (0)
-		db	8,0,4
-		db	17 dup (0)
-		db	20h,0,4,0,1,0,0,0,0Ch
-		db	11 dup (0)
-		db	20h,0,4,0,2,0,0,0,10h
-		db	11 dup (0)
-		db	8,0,0,0,1,0,0,0,0Ch
-		db	11 dup (0)
-		db	8,0,0,0,2,0,0,0,0Ah
-		db	11 dup (0)
-		db	8,0,0,0,3,0,0,0,0Ah
-		db	11 dup (0)
-		db	9,0,0,0,2,0,0,0,0Ah
-		db	11 dup (0)
-		db	9,0,0,0,2,0,0,0,0Ah
-		db	11 dup (0)
-		db	8,0,0,0,2,0,0,0,10h
-		db	11 dup (0)
-		db	1,0,0,0,1,0,0,0,0Ch
-		db	11 dup (0)
-		db	1,0,0,0,2,0,0,0,10h
-		db	11 dup (0)
-		db	1,0,0,0,2,0,0,0,10h
-		db	11 dup (0)
-		db	3,0,0,0,4
-		db	15 dup (0)
-		db	3,0,0,0,5
-		db	15 dup (0)
-		db	3,0,0,0,6
-		db	17 dup (0)
-		db	3,0,1,2,0Eh,15h,0Ch
-		db	13 dup (0)
-		db	3,0,2,2,0Eh,15h,10h
-		db	13 dup (0)
-		db	3,0,2,2,0Eh,15h,10h
-		db	11 dup (0)
-		db	2,0,3,0,4,2,0Eh,15h
-		db	12 dup (0)
-		db	2,0,3,0,5,2,0Eh,15h
-		db	12 dup (0)
-		db	2,0,3,0,6,2,0Eh,15h
-		db	14 dup (0)
-		db	3,0,2,2,0Eh,15h,10h
-		db	7 dup (0)
-		db	21h,4Dh,0FEh,0,0,41h,3,0,1,1,0Ch,0Ch
-		db	0Ch
-		db	5 dup (0)
-		db	4,0,21h,4Dh,0FEh,0,0,0C1h,3,0,2,2
-		db	0Ah,0Ah,0Ah,0,0,0,1,0,5,0,21h,4Dh
-		db	0FEh,0,10h,41h,3,0,1,1,0Ch,0Ch,0Ch
-		db	5 dup (0)
-		db	4,0,21h,4Dh,0FEh,0,10h,0C1h,3,0,2,2
-		db	0Ah,0Ah,0Ah,0,0,0,1,0,5,0,25h,4Dh
-		db	3,0,12h,0,3,0,4,4,0,0,0,0
-		db	0DEh,0C1h,0D8h,0C0h,0D8h,0,25h,4Dh,3,0,12h,0
-		db	3,0,5,5,0,0,0,0,0DEh,0C1h,0D8h,0C0h
-		db	0DCh,0,25h,4Dh,3,0,12h,0,3,0,6,6
-		db	0,0,0,0,0DEh,0C1h,0D8h,0C0h,0DCh,0,2Ah,4Dh
-		db	0FEh,0,10h,41h,3,0,1,1,0Ch,0Ch,0Ch,0
-		db	0,0,10h,0,14h,0,2Ah,4Dh,0FEh,0,10h,0C1h
-		db	3,0,2,2,0Ah,0Ah,0Ah,0,0,0,11h,0
-		db	15h,0,2Eh,4Dh,0FEh,0,0,41h,3,0,1,1
-		db	0Ch,0Ch,0Ch,0,0,0,28h,0,2Ch,0,2Eh,4Dh
-		db	0FEh,0,0,0C1h,3,0,2,2,0Ah,0Ah,0Ah,0
-		db	0,0,29h,0,2Dh,0,2Eh,4Dh,0FEh,0,0,41h
-		db	3,0,1,1,0Ch,0Ch,0Ch,0,0,0,28h,0
-		db	2Ch,0,2Eh,4Dh,0FEh,0,0,0C1h,3,0,2,2
-		db	0Ah,0Ah,0Ah,0,0,0,29h,0,2Dh,0,32h,4Dh
-		db	3,0,2,0,3,0,4,4,0,0,0,0
-		db	0DEh,0E9h,0D8h,0E0h,0D8h
-		db	' 2M'
-		db	3,0,2,0,3,0,5,5,0,0,0,0
-		db	0DEh,0E9h,0D8h,0E0h,0DCh
-		db	' 2M'
-		db	3,0,2,0,3,0,6,6,0,0,0,0
-		db	0DEh,0E9h,0D8h,0E0h,0DCh
-		db	' 7M'
-		db	3,0,2,0,3,0,4,4,0,0,0,0
-		db	0DEh,0E1h,0D8h,0E8h,0D8h
-		db	'(7M'
-		db	3,0,2,0,3,0,5,5,0,0,0,0
-		db	0DEh,0E1h,0D8h,0E8h,0DCh
-		db	'(7M'
-		db	3,0,2,0,3,0,6,6,0,0,0,0
-		db	0DEh,0E1h,0D8h,0E8h,0DCh
-		db	'(=M'
-		db	0FEh,0,0,41h,3,0,1,1,0Ch,0Ch,0Ch,0
-		db	0,0,18h,0,1Ch,0,3Dh,4Dh,0FEh,0,0,0C1h
-		db	3,0,2,2,0Ah,0Ah,0Ah,0,0,0,19h,0
-		db	1Dh,0,41h,4Dh,2,0,10h,0,3,0,1,1
-		db	1,1Bh,1,0,0F6h,0,28h,0,0,0,41h,4Dh
-		db	2,0,10h,0,3,0,2,2,9,19h,9,1
-		db	0,0,28h,0,0,0,46h,4Dh,3,0,12h,0
-		db	3,0,4,4,0,0,0,0,0DEh,0C9h,0D8h,0C8h
-		db	0D8h,8,46h,4Dh,3,0,12h,0,3,0,5,5
-		db	0,0,0,0,0DEh,0C9h,0D8h,0C8h,0DCh,8,46h,4Dh
-		db	3,0,12h,0,3,0,6,6,0,0,0,0
-		db	0DEh,0C9h,0D8h,0C8h,0DCh,8,4Bh,4Dh,2,0,0,0
-		db	3,0,1,1,9,1Ch,1,0,0F6h,0,38h,0
-		db	0,0,4Bh,4Dh,2,0,0,0,3,0,2,2
-		db	9,1Ah,9,1,0F7h,0,38h,0,0,0,50h,4Dh
-		db	3,0,2,0,3,0,4,4,0,0,0,0
-		db	0DEh,0F9h,0D8h,0F0h,0D8h
-		db	'0PM'
-		db	3,0,2,0,3,0,5,5,0,0,0,0
-		db	0DEh,0F9h,0D8h,0F0h,0DCh
-		db	'0PM'
-		db	3,0,2,0,3,0,6,6,0,0,0,0
-		db	0DEh,0F9h,0D8h,0F0h,0DCh
-		db	'0UM'
-		db	3,0,2,0,3,0,4,4,0,0,0,0
-		db	0DEh,0F1h,0D8h,0F8h,0D8h
-		db	'8UM'
-		db	3,0,2,0,3,0,5,5,0,0,0,0
-		db	0DEh,0F1h,0D8h,0F8h,0DCh
-		db	'8UM'
-		db	3,0,2,0,3,0,6,6,0,0,0,0
-		db	0DEh,0F1h,0D8h,0F8h,0DCh
-		db	'8LM'
-		db	2,0,0,0,3,0,1,1,9,1Ch,9,1
-		db	0F6h,0,30h,0,0,0,4Ch,4Dh,2,0,0,0
-		db	3,0,2,2,9,1Ah,9,1,0F7h,0,30h,0
-		db	0,0,4Ch,4Dh,2,0,0,0,3,0,1,1
-		db	9,1Ch,1,1,0F6h,0,30h,0,0,0,4Ch,4Dh
-		db	2,0,0,0,3,0,2,2,9,1Ah,0Bh,2
-		db	0F7h,0,30h,0,0,0,4Bh,4Dh,2,0,0,0
-		db	3,0,1,1,9,1Ch,1,0,0F6h,0,38h,0
-		db	0,0,4Bh,4Dh,2,0,0,0,3,0,2,2
-		db	9,1Ah,0Bh,2,0F7h,0,38h,0,0,0,5Bh,4Dh
-		db	0FEh,0,0,1,3,0,1,1,1Eh,7,0Ch
-		db	5 dup (0)
-		db	20h,0,5Bh,4Dh,0FEh,0,0,1,3,0,2,2
-		db	1Dh,7,0Ah,0,0,0,1,0,20h,0,5Fh,4Dh
-		db	0FEh,0,0,1,3,0,1,1,1Eh,7,0Ch
-		db	5 dup (0)
-		db	28h,0,5Fh,4Dh,0FEh,0,0,1,3,0,2,2
-		db	1Dh,7,0Ah,0,0,0,1,0,28h,0,63h,4Dh
-		db	0FEh,0,0,1,3,0,1,1,1Eh,7,0Ch
-		db	5 dup (0)
-		db	38h,0,63h,4Dh,0FEh,0,0,1,3,0,2,2
-		db	1Dh,7,0Ah,0,0,0,1,0,38h,0,67h,4Dh
-		db	0FEh,0,10h,41h,3,0,1,1,0Ch,0Ch,0Ch,0
-		db	0,0,20h,0,24h,0,67h,4Dh,0FEh,0,10h,41h
-		db	3,0,2,2,0Ah,0Ah,0Ah,0,0,0,21h,0
-		db	25h,0,6Bh,4Dh,0FEh,0,10h,41h,3,0,1,1
-		db	0Ch,0Ch,0Ch,0,0,0,8,0,0Ch,0,6Bh,4Dh
-		db	0FEh,0,10h,41h,3,0,2,2,0Ah,0Ah,0Ah,0
-		db	0,0,9,0,0Dh,0,6Eh,4Dh,0FEh,0,10h,41h
-		db	3,0,1,1,0Ch,0Ch,0Ch,0,0,0,30h,0
-		db	34h,0,6Eh,4Dh,0FEh,0,10h,41h,3,0,2,2
-		db	0Ah,0Ah,0Ah,0,0,0,31h,0,35h,0,72h,4Dh
-		db	2,0,0,1,3,0,1,1,0Ch,0,0Ch,0
-		db	0F6h,0,18h,0,0,0,72h,4Dh,2,0,0,1
-		db	3,0,2,2,0Ah,0,0Ah,0,0F7h,0,18h,0
-		db	0,0,76h,4Dh,3,0,2,0,3,0,6,6
-		db	0,0,0,0,0D9h,0E0h,0,0,0,0,7Bh,4Dh
-		db	0FEh,0,0,1,3,0,1,1,0Ch,0,0Ch,0
-		db	0F6h,0,10h,0,0,0,7Bh,4Dh,0FEh,0,0,1
-		db	3,0,2,2,0Ah,0,0Ah,0,0F7h,0,10h,0
-		db	0,0,7Fh,4Dh,0FEh,0,0,1,3,0,2,2
-		db	1Dh,7,0Ah,0,0,0,1,0,18h,0,83h,4Dh
-		db	0FEh,0,0,1,3,0,2,2,1Dh,7,0Ah,0
-		db	0,0,1,0,10h,0,87h,4Dh,2
-		db	17 dup (0)
-		db	8Dh,4Dh,0FFh,0,0,1,3,0,1,1,0Ch,0
-		db	0Ch
-		db	7 dup (0)
-		db	8Dh,4Dh,0FFh,0,0,1,3,0,2,2,0Ah,0
-		db	0Ah
-		db	7 dup (0)
-		db	91h,4Dh,0FFh,0,0,1,3,0,1,1,0Ch,0
-		db	0Ch
-		db	7 dup (0)
-		db	91h,4Dh,0FFh,0,0,1,3,0,2,2,0Ah,0
-		db	0Ah
-		db	7 dup (0)
-		db	95h,4Dh,3,0,2,0,0,0,4,2
-		db	8 dup (0)
-		db	0DFh,0,95h,4Dh,3,0,2,0,0,0,5,2
-		db	8 dup (0)
-		db	0DBh,0,95h,4Dh,3,0,2,0,0,0,6,5
-		db	8 dup (0)
-		db	0DFh,28h,9Ah,4Dh,3,0,6,0,3,0,2,4
-		db	8 dup (0)
-		db	0DFh,18h,9Ah,4Dh,3,0,6,0,3,0,3,5
-		db	8 dup (0)
-		db	0DBh,18h,9Ah,4Dh,3,0,6,0,3,0,5,6
-		db	8 dup (0)
-		db	0DFh,38h,0A0h,4Dh,3,0,6,0,3,0,2,2
-		db	8 dup (0)
-		db	0DFh,10h,0A0h,4Dh,3,0,6,0,3,0,3,3
-		db	8 dup (0)
-		db	0DBh,18h,0A0h,4Dh,3,0,6,0,3,0,5,5
-		db	10 dup (0)
-		db	0A5h,4Dh,3,0,2,0,0,0,4,4
-		db	6 dup (0)
-		db	0D9h,0C0h,0D9h,0,0A5h,4Dh,3,0,2,0,0,0
-		db	5,5
-		db	6 dup (0)
-		db	0D9h,0C0h,0DDh,0,0A5h,4Dh,3,0,2,0,0,0
-		db	6,6
-		db	6 dup (0)
-		db	0D9h,0C0h,0DBh,28h,0A9h,4Dh,3,0,6,0,0,0
-		db	4,4
-		db	6 dup (0)
-		db	0DDh,0D0h,0D9h,10h,0A9h,4Dh,3,0,6,0,0,0
-		db	5,5
-		db	6 dup (0)
-		db	0DDh,0D0h,0DDh,10h,0ADh,4Dh,3,0,6,0,0,0
-		db	4,4
-		db	6 dup (0)
-		db	0DDh,0D8h,0D9h,18h,0ADh,4Dh,3,0,6,0,0,0
-		db	5,5
-		db	6 dup (0)
-		db	0DDh,0D8h,0DDh,18h,0ADh,4Dh,3,0,6,0,0,0
-		db	6,6
-		db	6 dup (0)
-		db	0DDh,0D8h,0DBh,38h
-		db	6 dup (0)
-		db	3,0,0,0,9,0,9,1
-		db	6 dup (0)
-		db	0B2h,4Dh,2,0,0,40h,0,0,2,2,0Bh,1
-		db	8 dup (0)
-		db	0B2h,4Dh,2,0,0,40h,0,0,2,2,0Bh,9
-		db	8 dup (0)
-		db	0B6h,4Dh,2,0,0,40h,0,0,2,2,1,0Bh
-		db	1
-		db	7 dup (0)
-		db	0B6h,4Dh,2,0,0,40h,0,0,2,2,9,0Bh
-		db	9
-		db	7 dup (0)
-		db	0B9h,4Dh,2,0,8
-		db	15 dup (0)
-		db	0BDh,4Dh,1
-		db	9 dup (0)
-		db	0Ah,0,9Ch
-		db	5 dup (0)
-		db	0C3h,4Dh,2,0,0,4,4,0,2,2,0Ah,0
-		db	9,0,0FFh,0,10h,0,0,0,0C3h,4Dh,2,0
-		db	0,4,4,0,2,2,10h,10h,9,0,0FFh,0
-		db	18h,0,0,0,0C3h,4Dh,1,0,9,4,4,0
-		db	2,0,0,0,9
-		db	7 dup (0)
-		db	0C3h,4Dh,3,0,9,4,4,0,2,0,0,0
-		db	9
-		db	7 dup (0)
-		db	0C8h,4Dh,2,0,8
-		db	15 dup (0)
-		db	0CBh,4Dh,1,0,8
-		db	15 dup (0)
-		db	0C8h,4Dh,2,0,9
-		db	15 dup (0)
-		db	0C8h,4Dh,2,0,9
-		db	21 dup (0)
-		db	3
-		db	13 dup (0)
-		db	0CEh,4Dh,1
-		db	11 dup (0)
-		db	0C9h
-		db	5 dup (0)
-		db	0D4h,4Dh,0FFh
-		db	5 dup (0)
-		db	2,2,0,0,10h
-		db	7 dup (0)
-		db	0D8h,4Dh,0FEh,0,40h,40h,4,0,1,1,0Ch,0Ch
-		db	0,0,0,0,38h,0,3Ch,0,0D8h,4Dh,0FEh,0
-		db	40h,0C0h,4,0,2,2,0Ah,0Ah,0,0,0,0
-		db	39h,0,3Dh,0,0DCh,4Dh,3,0,2,0,4,0
-		db	4,4,0,0,0,0,0DEh,0D9h,0D8h,0D8h,0D8h,18h
-		db	0DCh,4Dh,3,0,2,0,4,0,5,5,0,0
-		db	0,0,0DEh,0D9h,0D8h,0D8h,0DCh,18h,0DCh,4Dh,3,0
-		db	2,0,4,0,6,6,0,0,0,0,0DEh,0D9h
-		db	0D8h,0D8h,0DCh,18h,0E2h,4Dh,0FEh,0,40h,40h,4,0
-		db	1,1,0Ch,0Ch,0,0,0,0,84h,0,0A8h,0
-		db	0E2h,4Dh,0FEh,0,40h,40h,4,0,2,2,0Ah,0Ah
-		db	0,0,0,0,85h,0,0A9h,0,0E7h,4Dh,3,0
-		db	2,0,4,0,4,4,0,0,0,0,0D9h,0E4h
-		db	0,0,0,0,0E7h,4Dh,3,0,2,0,4,0
-		db	5,5,0,0,0,0,0D9h,0E4h,0,0,0,0
-		db	0E7h,4Dh,3,0,2,0,4,0,6,6,0,0
-		db	0,0,0D9h,0E4h,0,0,0,0,0ECh,4Dh,3,0
-		db	2,0,0,0,4
-		db	5 dup (0)
-		db	0D9h,0EEh,0,0,0,0,0F1h,4Dh,3,0,2,0
-		db	0,0,4
-		db	5 dup (0)
-		db	0D9h,0E8h,0,0,0,0,0A5h,4Dh,3,0,2,0
-		db	0,0,6,6
-		db	6 dup (0)
-		db	0D9h,0C0h,0,0,0F6h,4Dh,3,0,2,0,0,0
-		db	6,6,0,0,0,0,0DDh,0C0h,0,0,0,0
-		db	0FCh,4Dh,3,0,2,0,0,0,6,6,0,0
-		db	0,0,0D9h,0F6h,0,0,0,0,3,4Eh,3,0
-		db	2,0,0,0,2,2
-		db	6 dup (0)
-		db	0DFh,0E0h,0DDh,38h,9,4Eh,2,0,2
-		db	9 dup (0)
-		db	0DDh,0D8h,0,0,0,0,14h,4Eh,2,0,2
-		db	9 dup (0)
-		db	0D9h,0C9h,0,0,0,0,1Fh,4Eh,4
-		db	11 dup (0)
-		db	0C8h
-		db	5 dup (0)
-		db	25h,4Eh,0FFh,0,40h,40h,0,0,0,1,0Ch
-		db	9 dup (0)
-		db	25h,4Eh,0FFh,0,40h,40h,0,0,0,2,0Ah
-		db	9 dup (0)
-		db	2Ah,4Eh,2,0,0,0,3,0,2,2,0,0
-		db	0Ah,0,8Dh
-		db	5 dup (0)
-		db	2Eh,4Eh,2
-		db	5 dup (0)
-		db	2,3,0,0,0,0,0C4h
-		db	5 dup (0)
-		db	32h,4Eh,0FEh,0,0,40h,3,0,1,1,0Ch,0Ch
-		db	0Ch
-		db	7 dup (0)
-		db	32h,4Eh,0FEh,0,0,40h,3,0,2,2,0Ah,0Ah
-		db	10h
-		db	7 dup (0)
-		db	32h,4Eh,0FEh,0,0,41h,3,0,2,2,10h,10h
-		db	10h
-		db	7 dup (0)
-		db	36h,4Eh,0FEh,0,0,0,3,0,2,2,0Ah,0Ah
-		db	0Ah,0,0,0,85h,0,0,0,32h,4Eh,0FEh,0
-		db	4,40h,3,0,1,1,0Ch,0Ch,0Ch
-		db	7 dup (0)
-		db	32h,4Eh,0FEh,0,4,40h,3,0,2,2,10h,10h
-		db	10h
-		db	7 dup (0)
-		db	32h,4Eh,0FEh,0,4,40h,3,0,3,3
-		db	10 dup (0)
-		db	32h,4Eh,0FEh,0,4,0,3,0,4,4
-		db	10 dup (0)
-		db	32h,4Eh,0FEh,0,4,0,3,0,5,5
-		db	10 dup (0)
-		db	32h,4Eh,0FEh,0,4,0,3,0,6,6
-		db	10 dup (0)
-		db	3Bh,4Eh,1
-		db	13 dup (0)
-		db	0CAh,0,0CBh,0,3Bh,4Eh,1
-		db	13 dup (0)
-		db	0C2h,0,0C3h,0,3Fh,4Eh,1
-		db	11 dup (0)
-		db	0CFh
-		db	5 dup (0)
-		db	0C8h,4Dh,2
-		db	17 dup (0)
-		db	22h,4Dh,4
-		db	17 dup (0)
-		db	44h,4Eh,1
-		db	11 dup (0)
-		db	0FAh
-		db	5 dup (0)
-		db	48h,4Eh,1
-		db	11 dup (0)
-		db	0FBh
-		db	5 dup (0)
-		db	4Ch,4Eh,1
-		db	9 dup (0)
-		db	9,0,9Fh
-		db	5 dup (0)
-		db	51h,4Eh,1
-		db	7 dup (0)
-		db	2,0,9,0,9Eh
-		db	5 dup (0)
-		db	32h,4Eh,1,0,0,1,3,0,2,1,0Ch,0
-		db	1Fh,0,98h
-		db	5 dup (0)
-		db	56h,4Eh,1,0,0,1,3,0,2,1,1,0
-		db	9,0,98h
-		db	5 dup (0)
-		db	5Ah,4Eh,1,0,0,1,3,0,3,2,9,0
-		db	9,1,99h
-		db	9 dup (0)
-		db	8,0,4
-		db	17 dup (0)
-		db	8,0,4
-		db	17 dup (0)
-		db	8
-		db	19 dup (0)
-		db	8
-		db	8 dup (0)
-		db	5
-		db	10 dup (0)
-		db	8,20h,4
-		db	17 dup (0)
-		db	8
-		db	19 dup (0)
-		db	2,0,0,0,6,6
-		db	14 dup (0)
-		db	2,0,4,0,6,6
-		db	15 dup (0)
-		db	20h,4,0,0,2,9,0Bh
-		db	13 dup (0)
-		db	20h,4,0,0,2,0Dh,0Fh
-		db	13 dup (0)
-		db	20h,4,0,0,2,9
-		db	14 dup (0)
-		db	20h,4,0,0,2,0Bh
-		db	14 dup (0)
-		db	20h,4,0,0,2,0Fh
-		db	14 dup (0)
-		db	20h,4,0,0,1,1
-		db	14 dup (0)
-		db	20h,4,0,0,1,3
-		db	14 dup (0)
-		db	20h,4,0,0,1,5
-		db	14 dup (0)
-		db	20h,4,0,0,1,7
-		db	14 dup (0)
-		db	20h,4,0,0,2,0Dh,15h
-		db	13 dup (0)
-		db	20h,4,0,0,2,11h,15h
-		db	13 dup (0)
-		db	20h,4,0,0,2,12h,15h
-		db	13 dup (0)
-		db	20h,4,0,0,2,12h
-		db	14 dup (0)
-		db	20h,4,0,2,0,0,0,9
-		db	12 dup (0)
-		db	20h,4,0,2,0,0,0,0Bh
-		db	12 dup (0)
-		db	20h,4,0,2,0,0,0,0Fh
-		db	12 dup (0)
-		db	20h,4,0,2,0,0,0,0Dh
-		db	12 dup (0)
-		db	20h,4,0,2,0,0,0,12h
-		db	12 dup (0)
-		db	20h,4,0,2,0,0,0,15h
-		db	7 dup (0)
-		db	5Eh,4Eh
-		db	12 dup (0)
-		db	0F3h
-		db	5 dup (0)
-		db	62h,4Eh
-		db	12 dup (0)
-		db	0F3h
-		db	5 dup (0)
-		db	67h,4Eh
-		db	12 dup (0)
-		db	0F2h
-		db	5 dup (0)
-		db	6Dh,4Eh
-		db	12 dup (0)
-		db	0AEh
-		db	5 dup (0)
-		db	73h,4Eh
-		db	12 dup (0)
-		db	0A4h
-		db	5 dup (0)
-		db	79h,4Eh
-		db	12 dup (0)
-		db	0A5h
-		db	5 dup (0)
-		db	7Fh,4Eh
-		db	12 dup (0)
-		db	0A6h
-		db	5 dup (0)
-		db	85h,4Eh
-		db	12 dup (0)
-		db	0AAh
-		db	5 dup (0)
-		db	8Bh,4Eh
-		db	12 dup (0)
-		db	0ABh
-		db	5 dup (0)
-		db	91h,4Eh
-		db	12 dup (0)
-		db	0FDh
-		db	5 dup (0)
-		db	95h,4Eh
-		db	12 dup (0)
-		db	0FCh
-		db	5 dup (0)
-		db	99h,4Eh,0FEh,0,0,1,3,0,2,2,1Dh,7
-		db	0Ah,0,0,0,1,0,0,0,9Dh,4Eh,0FEh,0
-		db	0,1,3,0,2,2,1Dh,7,0Ah,0,0,0
-		db	1,0,8,0,0A1h,4Eh,3,0,2,0,3,0
-		db	6,6,0,0,0,0,0D9h,0E1h,0,0,0,0
+		codeOp	MN_NOP,1,2000h,<0>
+CODE_OP_INFO_TABLE	equ	byte ptr OPCODE_DESCRIPTOR_TABLE+OP_INFO_FLAGS
+OPCODE_DESC_BYTE8	equ	byte ptr CODE_OP_INFO_TABLE+5
+		codeOp	0,0,0,<0>
+		codeOp	0,0,40100h,<0,0,10h,0,10h>
+		codeOp	0,0,40100h,<0,0,10h,0,10h>
+		codeOp	0,0,30008h,<2,0,0,0,10h>
+		codeOp	0,0,40008h,<0>
+		codeOp	0,0,40008h,<0>
+		codeOp	0,0,40020h,<1,0,0,0,0Ch>
+		codeOp	0,0,40020h,<2,0,0,0,10h>
+		codeOp	0,0,8,<1,0,0,0,0Ch>
+		codeOp	0,0,8,<2,0,0,0,0Ah>
+		codeOp	0,0,8,<3,0,0,0,0Ah>
+		codeOp	0,0,9,<2,0,0,0,0Ah>
+		codeOp	0,0,9,<2,0,0,0,0Ah>
+		codeOp	0,0,8,<2,0,0,0,10h>
+		codeOp	0,0,1,<1,0,0,0,0Ch>
+		codeOp	0,0,1,<2,0,0,0,10h>
+		codeOp	0,0,1,<2,0,0,0,10h>
+		codeOp	0,0,3,<4>
+		codeOp	0,0,3,<5>
+		codeOp	0,0,3,<6>
+		codeOp	0,0,30000h,<1,2,0Eh,15h,0Ch>
+		codeOp	0,0,30000h,<2,2,0Eh,15h,10h>
+		codeOp	0,0,30000h,<2,2,0Eh,15h,10h>
+		codeOp	0,0,30002h,<4,2,0Eh,15h>
+		codeOp	0,0,30002h,<5,2,0Eh,15h>
+		codeOp	0,0,30002h,<6,2,0Eh,15h>
+		codeOp	0,0,30000h,<2,2,0Eh,15h,10h>
+		codeOp	MN_ADD,-2,34100h,<1,1,0Ch,0Ch,0Ch,0,0,0,0,0,4>
+		codeOp	MN_ADD,-2,3C100h,<2,2,0Ah,0Ah,0Ah,0,0,0,1,0,5>
+		codeOp	MN_ADD,-2,34110h,<1,1,0Ch,0Ch,0Ch,0,0,0,0,0,4>
+		codeOp	MN_ADD,-2,3C110h,<2,2,0Ah,0Ah,0Ah,0,0,0,1,0,5>
+		codeOp	MN_FADD,3,30012h,<4,4,0,0,0,0,0DEh,0C1h,0D8h,0C0h,0D8h>
+		codeOp	MN_FADD,3,30012h,<5,5,0,0,0,0,0DEh,0C1h,0D8h,0C0h,0DCh>
+		codeOp	MN_FADD,3,30012h,<6,6,0,0,0,0,0DEh,0C1h,0D8h,0C0h,0DCh>
+		codeOp	MN_ADC,-2,34110h,<1,1,0Ch,0Ch,0Ch,0,0,0,10h,0,14h>
+		codeOp	MN_ADC,-2,3C110h,<2,2,0Ah,0Ah,0Ah,0,0,0,11h,0,15h>
+		codeOp	MN_SUB,-2,34100h,<1,1,0Ch,0Ch,0Ch,0,0,0,28h,0,2Ch>
+		codeOp	MN_SUB,-2,3C100h,<2,2,0Ah,0Ah,0Ah,0,0,0,29h,0,2Dh>
+		codeOp	MN_SUB,-2,34100h,<1,1,0Ch,0Ch,0Ch,0,0,0,28h,0,2Ch>
+		codeOp	MN_SUB,-2,3C100h,<2,2,0Ah,0Ah,0Ah,0,0,0,29h,0,2Dh>
+		codeOp	MN_FSUB,3,30002h,<4,4,0,0,0,0,0DEh,0E9h,0D8h,0E0h,0D8h,20h>
+		codeOp	MN_FSUB,3,30002h,<5,5,0,0,0,0,0DEh,0E9h,0D8h,0E0h,0DCh,20h>
+		codeOp	MN_FSUB,3,30002h,<6,6,0,0,0,0,0DEh,0E9h,0D8h,0E0h,0DCh,20h>
+		codeOp	MN_FSUBR,3,30002h,<4,4,0,0,0,0,0DEh,0E1h,0D8h,0E8h,0D8h,28h>
+		codeOp	MN_FSUBR,3,30002h,<5,5,0,0,0,0,0DEh,0E1h,0D8h,0E8h,0DCh,28h>
+		codeOp	MN_FSUBR,3,30002h,<6,6,0,0,0,0,0DEh,0E1h,0D8h,0E8h,0DCh,28h>
+		codeOp	MN_SBB,-2,34100h,<1,1,0Ch,0Ch,0Ch,0,0,0,18h,0,1Ch>
+		codeOp	MN_SBB,-2,3C100h,<2,2,0Ah,0Ah,0Ah,0,0,0,19h,0,1Dh>
+		codeOp	MN_IMUL,2,30010h,<1,1,1,1Bh,1,0,0F6h,0,28h>
+		codeOp	MN_IMUL,2,30010h,<2,2,9,19h,9,1,0,0,28h>
+		codeOp	MN_FMUL,3,30012h,<4,4,0,0,0,0,0DEh,0C9h,0D8h,0C8h,0D8h,8>
+		codeOp	MN_FMUL,3,30012h,<5,5,0,0,0,0,0DEh,0C9h,0D8h,0C8h,0DCh,8>
+		codeOp	MN_FMUL,3,30012h,<6,6,0,0,0,0,0DEh,0C9h,0D8h,0C8h,0DCh,8>
+		codeOp	MN_IDIV,2,30000h,<1,1,9,1Ch,1,0,0F6h,0,38h>
+		codeOp	MN_IDIV,2,30000h,<2,2,9,1Ah,9,1,0F7h,0,38h>
+		codeOp	MN_FDIV,3,30002h,<4,4,0,0,0,0,0DEh,0F9h,0D8h,0F0h,0D8h,30h>
+		codeOp	MN_FDIV,3,30002h,<5,5,0,0,0,0,0DEh,0F9h,0D8h,0F0h,0DCh,30h>
+		codeOp	MN_FDIV,3,30002h,<6,6,0,0,0,0,0DEh,0F9h,0D8h,0F0h,0DCh,30h>
+		codeOp	MN_FDIVR,3,30002h,<4,4,0,0,0,0,0DEh,0F1h,0D8h,0F8h,0D8h,38h>
+		codeOp	MN_FDIVR,3,30002h,<5,5,0,0,0,0,0DEh,0F1h,0D8h,0F8h,0DCh,38h>
+		codeOp	MN_FDIVR,3,30002h,<6,6,0,0,0,0,0DEh,0F1h,0D8h,0F8h,0DCh,38h>
+		codeOp	MN_IDIV+1,2,30000h,<1,1,9,1Ch,9,1,0F6h,0,30h>
+		codeOp	MN_IDIV+1,2,30000h,<2,2,9,1Ah,9,1,0F7h,0,30h>
+		codeOp	MN_IDIV+1,2,30000h,<1,1,9,1Ch,1,1,0F6h,0,30h>
+		codeOp	MN_IDIV+1,2,30000h,<2,2,9,1Ah,0Bh,2,0F7h,0,30h>
+		codeOp	MN_IDIV,2,30000h,<1,1,9,1Ch,1,0,0F6h,0,38h>
+		codeOp	MN_IDIV,2,30000h,<2,2,9,1Ah,0Bh,2,0F7h,0,38h>
+		codeOp	MN_SHL,-2,30100h,<1,1,1Eh,7,0Ch,0,0,0,0,0,20h>
+		codeOp	MN_SHL,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,20h>
+		codeOp	MN_SHR,-2,30100h,<1,1,1Eh,7,0Ch,0,0,0,0,0,28h>
+		codeOp	MN_SHR,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,28h>
+		codeOp	MN_SAR,-2,30100h,<1,1,1Eh,7,0Ch,0,0,0,0,0,38h>
+		codeOp	MN_SAR,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,38h>
+		codeOp	MN_AND,-2,34110h,<1,1,0Ch,0Ch,0Ch,0,0,0,20h,0,24h>
+		codeOp	MN_AND,-2,34110h,<2,2,0Ah,0Ah,0Ah,0,0,0,21h,0,25h>
+		codeOp	MN_OR,-2,34110h,<1,1,0Ch,0Ch,0Ch,0,0,0,8,0,0Ch>
+		codeOp	MN_OR,-2,34110h,<2,2,0Ah,0Ah,0Ah,0,0,0,9,0,0Dh>
+		codeOp	MN_XOR,-2,34110h,<1,1,0Ch,0Ch,0Ch,0,0,0,30h,0,34h>
+		codeOp	MN_XOR,-2,34110h,<2,2,0Ah,0Ah,0Ah,0,0,0,31h,0,35h>
+		codeOp	MN_NEG,2,30100h,<1,1,0Ch,0,0Ch,0,0F6h,0,18h>
+		codeOp	MN_NEG,2,30100h,<2,2,0Ah,0,0Ah,0,0F7h,0,18h>
+		codeOp	MN_FCHS,3,30002h,<6,6,0,0,0,0,0D9h,0E0h>
+		codeOp	MN_NOT,-2,30100h,<1,1,0Ch,0,0Ch,0,0F6h,0,10h>
+		codeOp	MN_NOT,-2,30100h,<2,2,0Ah,0,0Ah,0,0F7h,0,10h>
+		codeOp	MN_RCR,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,18h>
+		codeOp	MN_RCL,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,10h>
+		codeOp	MN_FWAIT,2,0,<0>
+		codeOp	MN_INC,-1,30100h,<1,1,0Ch,0,0Ch>
+		codeOp	MN_INC,-1,30100h,<2,2,0Ah,0,0Ah>
+		codeOp	MN_DEC,-1,30100h,<1,1,0Ch,0,0Ch>
+		codeOp	MN_DEC,-1,30100h,<2,2,0Ah,0,0Ah>
+		codeOp	MN_FILD,3,2,<4,2,0,0,0,0,0,0,0,0,0DFh>
+		codeOp	MN_FILD,3,2,<5,2,0,0,0,0,0,0,0,0,0DBh>
+		codeOp	MN_FILD,3,2,<6,5,0,0,0,0,0,0,0,0,0DFh,28h>
+		codeOp	MN_FISTP,3,30006h,<2,4,0,0,0,0,0,0,0,0,0DFh,18h>
+		codeOp	MN_FISTP,3,30006h,<3,5,0,0,0,0,0,0,0,0,0DBh,18h>
+		codeOp	MN_FISTP,3,30006h,<5,6,0,0,0,0,0,0,0,0,0DFh,38h>
+		codeOp	MN_FIST,3,30006h,<2,2,0,0,0,0,0,0,0,0,0DFh,10h>
+		codeOp	MN_FIST,3,30006h,<3,3,0,0,0,0,0,0,0,0,0DBh,18h>
+		codeOp	MN_FIST,3,30006h,<5,5>
+		codeOp	MN_FLD,3,2,<4,4,0,0,0,0,0,0,0D9h,0C0h,0D9h>
+		codeOp	MN_FLD,3,2,<5,5,0,0,0,0,0,0,0D9h,0C0h,0DDh>
+		codeOp	MN_FLD,3,2,<6,6,0,0,0,0,0,0,0D9h,0C0h,0DBh,28h>
+		codeOp	MN_FST,3,6,<4,4,0,0,0,0,0,0,0DDh,0D0h,0D9h,10h>
+		codeOp	MN_FST,3,6,<5,5,0,0,0,0,0,0,0DDh,0D0h,0DDh,10h>
+		codeOp	MN_FSTP,3,6,<4,4,0,0,0,0,0,0,0DDh,0D8h,0D9h,18h>
+		codeOp	MN_FSTP,3,6,<5,5,0,0,0,0,0,0,0DDh,0D8h,0DDh,18h>
+		codeOp	MN_FSTP,3,6,<6,6,0,0,0,0,0,0,0DDh,0D8h,0DBh,38h>
+		codeOp	0,0,30000h,<0,0,9,0,9,1>
+		codeOp	MN_OUT,2,4000h,<2,2,0Bh,1>
+		codeOp	MN_OUT,2,4000h,<2,2,0Bh,9>
+		codeOp	MN_IN,2,4000h,<2,2,1,0Bh,1>
+		codeOp	MN_IN,2,4000h,<2,2,9,0Bh,9>
+		codeOp	MN_INT,2,8,<0>
+		codeOp	MN_PUSHF,1,0,<0,0,0,0,0Ah,0,9Ch>
+		codeOp	MN_CALL,2,40400h,<2,2,0Ah,0,9,0,0FFh,0,10h>
+		codeOp	MN_CALL,2,40400h,<2,2,10h,10h,9,0,0FFh,0,18h>
+		codeOp	MN_CALL,1,40409h,<2,0,0,0,9>
+		codeOp	MN_CALL,3,40409h,<2,0,0,0,9>
+		codeOp	MN_DW,2,8,<0>
+		codeOp	MN_DB,1,8,<0>
+		codeOp	MN_DW,2,9,<0>
+		codeOp	MN_DW,2,9,<0>
+		codeOp	0,0,30000h,<0>
+		codeOp	MN_LEAVE,1,0,<0,0,0,0,0,0,0C9h>
+		codeOp	MN_POP,-1,0,<2,2,0,0,10h>
+		codeOp	MN_CMP,-2,44040h,<1,1,0Ch,0Ch,0,0,0,0,38h,0,3Ch>
+		codeOp	MN_CMP,-2,4C040h,<2,2,0Ah,0Ah,0,0,0,0,39h,0,3Dh>
+		codeOp	MN_FCOMP,3,40002h,<4,4,0,0,0,0,0DEh,0D9h,0D8h,0D8h,0D8h,18h>
+		codeOp	MN_FCOMP,3,40002h,<5,5,0,0,0,0,0DEh,0D9h,0D8h,0D8h,0DCh,18h>
+		codeOp	MN_FCOMP,3,40002h,<6,6,0,0,0,0,0DEh,0D9h,0D8h,0D8h,0DCh,18h>
+		codeOp	MN_TEST,-2,44040h,<1,1,0Ch,0Ch,0,0,0,0,84h,0,0A8h>
+		codeOp	MN_TEST,-2,44040h,<2,2,0Ah,0Ah,0,0,0,0,85h,0,0A9h>
+		codeOp	MN_FTST,3,40002h,<4,4,0,0,0,0,0D9h,0E4h>
+		codeOp	MN_FTST,3,40002h,<5,5,0,0,0,0,0D9h,0E4h>
+		codeOp	MN_FTST,3,40002h,<6,6,0,0,0,0,0D9h,0E4h>
+		codeOp	MN_FLDZ,3,2,<4,0,0,0,0,0,0D9h,0EEh>
+		codeOp	MN_FLD1,3,2,<4,0,0,0,0,0,0D9h,0E8h>
+		codeOp	MN_FLD,3,2,<6,6,0,0,0,0,0,0,0D9h,0C0h>
+		codeOp	MN_FFREE,3,2,<6,6,0,0,0,0,0DDh,0C0h>
+		codeOp	MN_FDECSP,3,2,<6,6,0,0,0,0,0D9h,0F6h>
+		codeOp	MN_FSTSW,3,2,<2,2,0,0,0,0,0,0,0DFh,0E0h,0DDh,38h>
+		codeOp	MN_FSTP_ST_0,2,2,<0,0,0,0,0,0,0DDh,0D8h>
+		codeOp	MN_FXCH_ST_1,2,2,<0,0,0,0,0,0,0D9h,0C9h>
+		codeOp	MN_ENTER,4,0,<0,0,0,0,0,0,0C8h>
+		codeOp	MN_PUSH,-1,4040h,<0,1,0Ch>
+		codeOp	MN_PUSH,-1,4040h,<0,2,0Ah>
+		codeOp	MN_LEA,2,30000h,<2,2,0,0,0Ah,0,8Dh>
+		codeOp	MN_LES,2,0,<2,3,0,0,0,0,0C4h>
+		codeOp	MN_MOV,-2,34000h,<1,1,0Ch,0Ch,0Ch>
+		codeOp	MN_MOV,-2,34000h,<2,2,0Ah,0Ah,10h>
+		codeOp	MN_MOV,-2,34100h,<2,2,10h,10h,10h>
+		codeOp	MN_XCHG,-2,30000h,<2,2,0Ah,0Ah,0Ah,0,0,0,85h>
+		codeOp	MN_MOV,-2,34004h,<1,1,0Ch,0Ch,0Ch>
+		codeOp	MN_MOV,-2,34004h,<2,2,10h,10h,10h>
+		codeOp	MN_MOV,-2,34004h,<3,3>
+		codeOp	MN_MOV,-2,30004h,<4,4>
+		codeOp	MN_MOV,-2,30004h,<5,5>
+		codeOp	MN_MOV,-2,30004h,<6,6>
+		codeOp	MN_RET,1,0,<0,0,0,0,0,0,0,0,0CAh,0,0CBh>
+		codeOp	MN_RET,1,0,<0,0,0,0,0,0,0,0,0C2h,0,0C3h>
+		codeOp	MN_IRET,1,0,<0,0,0,0,0,0,0CFh>
+		codeOp	MN_DW,2,0,<0>
+		codeOp	MN_ADD+1,4,0,<0>
+		codeOp	MN_CLI,1,0,<0,0,0,0,0,0,0FAh>
+		codeOp	MN_STI,1,0,<0,0,0,0,0,0,0FBh>
+		codeOp	MN_LAHF,1,0,<0,0,0,0,9,0,9Fh>
+		codeOp	MN_SAHF,1,0,<0,0,2,0,9,0,9Eh>
+		codeOp	MN_MOV,1,30100h,<2,1,0Ch,0,1Fh,0,98h>
+		codeOp	MN_CBW,1,30100h,<2,1,1,0,9,0,98h>
+		codeOp	MN_CWD,1,30100h,<3,2,9,0,9,1,99h>
+		codeOp	0,0,40008h,<0>
+		codeOp	0,0,40008h,<0>
+		codeOp	0,0,8,<0>
+		codeOp	0,0,8,<0,0,0,0,0,5>
+		codeOp	0,0,42008h,<0>
+		codeOp	0,0,8,<0>
+		codeOp	0,0,2,<6,6>
+		codeOp	0,0,40002h,<6,6>
+		codeOp	0,0,42000h,<0,2,9,0Bh>
+		codeOp	0,0,42000h,<0,2,0Dh,0Fh>
+		codeOp	0,0,42000h,<0,2,9>
+		codeOp	0,0,42000h,<0,2,0Bh>
+		codeOp	0,0,42000h,<0,2,0Fh>
+		codeOp	0,0,42000h,<0,1,1>
+		codeOp	0,0,42000h,<0,1,3>
+		codeOp	0,0,42000h,<0,1,5>
+		codeOp	0,0,42000h,<0,1,7>
+		codeOp	0,0,42000h,<0,2,0Dh,15h>
+		codeOp	0,0,42000h,<0,2,11h,15h>
+		codeOp	0,0,42000h,<0,2,12h,15h>
+		codeOp	0,0,42000h,<0,2,12h>
+		codeOp	0,0,42000h,<2,0,0,0,9>
+		codeOp	0,0,42000h,<2,0,0,0,0Bh>
+		codeOp	0,0,42000h,<2,0,0,0,0Fh>
+		codeOp	0,0,42000h,<2,0,0,0,0Dh>
+		codeOp	0,0,42000h,<2,0,0,0,12h>
+		codeOp	0,0,42000h,<2,0,0,0,15h>
+		codeOp	MN_REP,0,0,<0,0,0,0,0,0,0F3h>
+		codeOp	MN_REPZ,0,0,<0,0,0,0,0,0,0F3h>
+		codeOp	MN_REPNZ,0,0,<0,0,0,0,0,0,0F2h>
+		codeOp	MN_SCASB,0,0,<0,0,0,0,0,0,0AEh>
+		codeOp	MN_MOVSB,0,0,<0,0,0,0,0,0,0A4h>
+		codeOp	MN_MOVSW,0,0,<0,0,0,0,0,0,0A5h>
+		codeOp	MN_CMPSB,0,0,<0,0,0,0,0,0,0A6h>
+		codeOp	MN_STOSB,0,0,<0,0,0,0,0,0,0AAh>
+		codeOp	MN_STOSW,0,0,<0,0,0,0,0,0,0ABh>
+		codeOp	MN_STD,0,0,<0,0,0,0,0,0,0FDh>
+		codeOp	MN_CLD,0,0,<0,0,0,0,0,0,0FCh>
+		codeOp	MN_ROL,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1>
+		codeOp	MN_ROR,-2,30100h,<2,2,1Dh,7,0Ah,0,0,0,1,0,8>
+		codeOp	MN_FABS,3,30002h,<6,6,0,0,0,0,0D9h,0E1h>
 REG_CLASS_MASK_TABLE	label	byte
 		db	0,0,1,0,2,0,4,0,8,0,10h,0
 		db	20h,0,40h,0,80h,0,1,0,55h,7,4,0
@@ -1327,89 +1084,171 @@ LEAF_OPCODE_KIND_OFFSET	label	byte
 OPER_OPCODE_KIND_OFFSET	label	byte
 		db	0,0,0,1,1,1,1,1,1,2,3,4
 		db	1,1,1,1,1,0,1,1,1,1
+MN_NOP	label	byte
 		db	'nop',0
+MN_ADD	label	byte
 		db	'add',0
+MN_FADD	label	byte
 		db	'FADD',0
+MN_ADC	label	byte
 		db	'adc',0
+MN_SUB	label	byte
 		db	'sub',0
+MN_FSUB	label	byte
 		db	'FSUB',0
+MN_FSUBR	label	byte
 		db	'FSUBR',0
+MN_SBB	label	byte
 		db	'sbb',0
+MN_IMUL	label	byte
 		db	'imul',0
+MN_FMUL	label	byte
 		db	'FMUL',0
+MN_IDIV	label	byte
 		db	'idiv',0
+MN_FDIV	label	byte
 		db	'FDIV',0
+MN_FDIVR	label	byte
 		db	'FDIVR',0
+MN_SHL	label	byte
 		db	'shl',0
+MN_SHR	label	byte
 		db	'shr',0
+MN_SAR	label	byte
 		db	'sar',0
+MN_AND	label	byte
 		db	'and',0
+MN_OR	label	byte
 		db	6Fh,72h,0
+MN_XOR	label	byte
 		db	'xor',0
+MN_NEG	label	byte
 		db	'neg',0
+MN_FCHS	label	byte
 		db	'FCHS',0
+MN_NOT	label	byte
 		db	'not',0
+MN_RCR	label	byte
 		db	'rcr',0
+MN_RCL	label	byte
 		db	'rcl',0
+MN_FWAIT	label	byte
 		db	'FWAIT',0
+MN_INC	label	byte
 		db	'inc',0
+MN_DEC	label	byte
 		db	'dec',0
+MN_FILD	label	byte
 		db	'FILD',0
+MN_FISTP	label	byte
 		db	'FISTP',0
+MN_FIST	label	byte
 		db	'FIST',0
+MN_FLD	label	byte
 		db	'FLD',0
+MN_FST	label	byte
 		db	'FST',0
+MN_FSTP	label	byte
 		db	'FSTP',0
+MN_OUT	label	byte
 		db	'out',0
+MN_IN	label	byte
 		db	69h,6Eh,0
+MN_INT	label	byte
 		db	'int',0
+MN_PUSHF	label	byte
 		db	'pushf',0
+MN_CALL	label	byte
 		db	'call',0
-		db	64h,77h,0,64h,62h,0
+MN_DW	label	byte
+		db	'dw',0
+MN_DB	label	byte
+		db	'db',0
+MN_LEAVE	label	byte
 		db	'leave',0
+MN_POP	label	byte
 		db	'pop',0
+MN_CMP	label	byte
 		db	'cmp',0
+MN_FCOMP	label	byte
 		db	'FCOMP',0
+MN_TEST	label	byte
 		db	'test',0
+MN_FTST	label	byte
 		db	'FTST',0
+MN_FLDZ	label	byte
 		db	'FLDZ',0
+MN_FLD1	label	byte
 		db	'FLD1',0
+MN_FFREE	label	byte
 		db	'FFREE',0
+MN_FDECSP	label	byte
 		db	'FDECSP',0
+MN_FSTSW	label	byte
 		db	'FSTSW',0
+MN_FSTP_ST_0	label	byte
 		db	'FSTP'
 		db	9
 		db	'st(0)',0
+MN_FXCH_ST_1	label	byte
 		db	'FXCH'
 		db	9
 		db	'st(1)',0
+MN_ENTER	label	byte
 		db	'enter',0
+MN_PUSH	label	byte
 		db	'push',0
+MN_LEA	label	byte
 		db	'lea',0
+MN_LES	label	byte
 		db	'les',0
+MN_MOV	label	byte
 		db	'mov',0
+MN_XCHG	label	byte
 		db	'xchg',0
+MN_RET	label	byte
 		db	'ret',0
+MN_IRET	label	byte
 		db	'iret',0
+MN_CLI	label	byte
 		db	'cli',0
+MN_STI	label	byte
 		db	'sti',0
+MN_LAHF	label	byte
 		db	'lahf',0
+MN_SAHF	label	byte
 		db	'sahf',0
+MN_CBW	label	byte
 		db	'cbw',0
+MN_CWD	label	byte
 		db	'cwd',0
+MN_REP	label	byte
 		db	'rep',0
+MN_REPZ	label	byte
 		db	'repz',0
+MN_REPNZ	label	byte
 		db	'repnz',0
+MN_SCASB	label	byte
 		db	'scasb',0
+MN_MOVSB	label	byte
 		db	'movsb',0
+MN_MOVSW	label	byte
 		db	'movsw',0
+MN_CMPSB	label	byte
 		db	'cmpsb',0
+MN_STOSB	label	byte
 		db	'stosb',0
+MN_STOSW	label	byte
 		db	'stosw',0
+MN_STD	label	byte
 		db	'std',0
+MN_CLD	label	byte
 		db	'cld',0
+MN_ROL	label	byte
 		db	'rol',0
+MN_ROR	label	byte
 		db	'ror',0
+MN_FABS	label	byte
 		db	'FABS'
 REGISTER_NEED_TABLE	label	byte
 		db	22 dup (0)
@@ -1889,15 +1728,19 @@ STR_NEAR_6	label	byte
 		db	0
 DEBUG_STATE	label	byte
 ASM_TYPE_NAME_TABLE	label	byte
-		db	0FFh,0FFh,0B6h,55h,0B6h,55h,0BBh,55h,0BBh,55h,0BBh,55h
-		db	0BBh,55h,0BBh,55h,0BBh,55h,0C0h,55h,0C6h,55h,0C6h,55h
-		db	0BBh,55h,0BBh,55h,0BBh,55h,0C0h,55h,0C0h,55h,0,0
-		db	0CCh,55h,0BBh,55h,0BBh,55h,0BBh
+		dw	-1,DGROUP:STR_BYTE,DGROUP:STR_BYTE,DGROUP:STR_WORD
+		dw	DGROUP:STR_WORD,DGROUP:STR_WORD,DGROUP:STR_WORD,DGROUP:STR_WORD
+		dw	DGROUP:STR_WORD,DGROUP:STR_TYPE_DWORD,DGROUP:STR_TYPE_QWORD,DGROUP:STR_TYPE_QWORD
+		dw	DGROUP:STR_WORD,DGROUP:STR_WORD,DGROUP:STR_WORD,DGROUP:STR_TYPE_DWORD
+		dw	DGROUP:STR_TYPE_DWORD,0,DGROUP:STR_FAR_2,DGROUP:STR_WORD
+		dw	DGROUP:STR_WORD,DGROUP:STR_WORD
 STR_BYTE	label	byte
-		db	'Ubyte',0
+		db	'byte',0
 STR_WORD	label	byte
 		db	'word',0
+STR_TYPE_DWORD	label	byte
 		db	'dword',0
+STR_TYPE_QWORD	label	byte
 		db	'qword',0
 STR_FAR_2	label	byte
 		db	'far',0

@@ -533,7 +533,7 @@ sourceLine runToStop(int how)
 #endif
 	catchBreak(1);
 	afterDebugger();
-	RTL_MEMSET(farAddress(breakpoints), 0, sizeof(struct breakpoint));
+	RTL_MEMSET(farAddress(breakArray), 0, sizeof(struct breakpoint));
 	dropKeys();
 	if (trapNumber)
 		tellConditionalStop(result);

@@ -1,0 +1,47 @@
+# places in TC.EXE 1.01 that tools/trial/mktc101.py does not find by itself: source (from bc20/), place, why
+rtl/lib/helpers/H_LDIV.ASM	seg000:02B1	the library's long arithmetic, in the order of the library
+rtl/lib/helpers/H_LLSH.ASM	seg000:035F
+rtl/lib/helpers/H_LRSH.ASM	seg000:0380
+rtl/lib/helpers/H_LURSH.ASM	seg000:03A0
+rtl/lib/helpers/F_LXMUL.ASM	seg000:03C1
+rtl/lib/helpers/H_SPUSH.ASM	seg000:03D8
+rtl/lib/helpers/H_SCOPY.ASM	seg000:03FF
+bcc/src/driver/C0.ASM	CODE0=seg000:0000,CODE1=-	its second part is a module of its own, OVRHALT.ASM: its relocations come after the overlay manager's
+bcc/src/rtl/RSTACK.ASM	-	H_SPUSH.ASM and H_SCOPY.ASM of rtl/lib/helpers
+bcc/src/rtl/RIRQ1B.C	-	the IDE has its own source, CTRLBRK.C
+bcc/src/rtl/RCTRL23.C	-	the IDE has its own source, CTRLBRK.C
+bcc/src/overlay/OVREXMEM.ASM	CODE2=seg042:394C,_OVRDATA_=seg103:0000
+bcc/src/overlay/OVRMGR.ASM	CODE2=seg042:3F95,_OVRDATA_=seg103:0020
+bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg103:0040,_EXTSEG_=seg103:0140,_EMSSEG_=seg103:0150,_VDISKSEG_=seg103:0160
+bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg103:0090,_STUB_=seg103:0120,_1STUB_=seg109:0000
+bc/src/main/CTRLBRK.C	CTRLBRK_TEXT=seg023:000F,_DATA=DS:14E2	its data are zeros: found by the code that uses them
+bc/src/editor/EDBUFFER.C	EDBUFFER_TEXT=ovr143:0000,_BSS=DS:8DEE
+bc/src/main/SETTINGS.C	SETTINGS_TEXT=seg006:0007,_DATA=DS:001C	no code: its empty segment stands where BC.EXE's order of the modules has it. So do the next
+bc/src/make/LINKOPTS.C	LINKOPTS_TEXT=seg008:0007,_DATA=DS:0534
+bc/src/main/OPTVALUE.C	OPTVALUE_TEXT=seg009:0007,_DATA=DS:0552
+bc/src/main/IDESTATE.C	IDESTATE_TEXT=seg010:0007,_BSS=DS:8398
+bc/src/texts/IDETEXT.C	seg013:0009
+bc/src/screen/BORDERS.C	seg014:0009
+bc/src/screen/SCRCOLRS.C	SCRCOLRS_TEXT=seg015:0009,_DATA=DS:122E
+bc/src/tools/CATCH.C	CATCH_TEXT=seg033:0003,_DATA=DS:1878,_BSS=DS:9638
+bc/src/keys/KEYTABLE.C	seg035:000D
+bcc/src/expr/TRUNCVAL.C	ovr337:0000	the same bytes stand in segment 354, which includes it
+bc/src/main/IDEUSAGE.C	-	1.01 has no such help
+bc/src/dialogs/EXITDLG.C	-	no such dialog in 1.01
+bc/src/transfer/TRANSLAT.C	-	empty in 1.01
+bc/src/pages/SHADOW.ASM	-	empty in 1.01
+bc/src/pages/CURPAGE.ASM	PAGES_TEXT=ovr185:0000	three with the same bytes, in BC.EXE's order
+bc/src/pages/CURSPAGE.ASM	PAGES_TEXT=ovr185:0264
+bc/src/pages/PAGEERR.ASM	PAGES_TEXT=ovr185:0513
+bc/src/main/BANKSIZE.C	BANKSIZE_TEXT=seg016:0009,_BSS=DS:85B4
+bc/src/data/CIDPOST.ASM	_DATA=DS:811C
+bc/src/data/CIDLINK.ASM	_DATA=DS:81B2
+bc/src/data/CIDWINMN.ASM	_DATA=DS:2CC0
+bc/src/data/CIDSETAC.ASM	_DATA=DS:2CF2
+bc/src/data/CIDROOM.ASM	_BSS=DS:96C4
+bc/src/data/CIDWORD.ASM	_BSS=DS:97FE
+bc/src/data/CIDSTART.ASM	_DATA=DS:0000
+bcc/src/diag/MESSAGES.C	ovr304:0000
+tlink/src/core/TLDATA.ASM	TLDATA=ovr369:0000
+bc/src/pages/WRITECOL.ASM	PAGETYPE_TEXT=ovr202:014D
+bc/src/pages/WRITEOPT.ASM	PAGETYPE_TEXT=ovr202:0183

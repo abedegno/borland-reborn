@@ -14,7 +14,6 @@
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *class, char far *member, int arguments);
 
 /* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones */
-#define pointsToNear		idePointsToNearNow
 #define seenLimit		seenLimitStore
 #define currentClass		currentClassItem
 #define hasFarTable		hasFarTableValue
@@ -24,8 +23,8 @@ extern int UNMANGLE(char far *name, char far *buffer, int size, char far *class,
 #define pointsToFunction	idePointsToFunctionNow
 
 unsigned membersFound;	/* for the lists of members */
-unsigned functionsFound;
-unsigned char pointsToNear;	/* a pointer to a member: to a near function */
+unsigned functionsTotal;
+unsigned char isNear;	/* a pointer to a member: to a near function */
 unsigned _ss *seenLimit;	/* the virtual base classes that have been visited: they are in an object only once */
 unsigned currentClass;
 int notVirtual;	/* Class::function(): the function of this class itself */
@@ -268,7 +267,7 @@ advance:
 		}
 	} while (!(m.flags & MEMBER_LAST));
 	membersFound += membersHere;
-	functionsFound += functionsHere;
+	functionsTotal += functionsHere;
 	*size = OFFSET_OF(at) - start;
 	return first;
 }
@@ -356,14 +355,14 @@ classMember *listClass(unsigned class, void far *object, REGISTER_20 unsigned _s
 	unsigned seen[SEEN];
 
 	membersFound = 0;
-	functionsFound = 0;
+	functionsTotal = 0;
 	seenStart = seenEnd = seen;
 	seenLimit = seen + SEEN;
 	objectAt = object;
 	spareMembers = 0;
 	list = listMembers(class, 0, OFFSET_OF(object), &size);
 	*members = membersFound;
-	*functions = functionsFound;
+	*functions = functionsTotal;
 	return list;
 }
 
@@ -847,7 +846,7 @@ static int near findPointedAmongOwn(classRecord _ss *c, REGISTER_20 unsigned at)
 				OFFSET_OF(address) = s->offset;
 				SEGMENT_OF(address) = s->segment;
 				if (OFFSET_OF(pointedMember.function) == OFFSET_OF(address)
-					&& (pointsToNear || SEGMENT_OF(pointedMember.function) == SEGMENT_OF(address))) {
+					&& (isNear || SEGMENT_OF(pointedMember.function) == SEGMENT_OF(address))) {
 					foundMember = member - 1;
 					return 0;
 				}
@@ -924,7 +923,7 @@ void memberPointerAsText(void far *at, unsigned type)
 	to = readEntry(T_TYPES, t.to, 0);
 	if (to->id == TID_FUNCTION || to->id == TID_SPECIAL) {
 		pointsToFunction = 1;
-		pointsToNear = ((typeRecord far *)to)->info < FAR_CALL;
+		isNear = ((typeRecord far *)to)->info < FAR_CALL;
 	} else {
 		pointsToFunction = 0;
 		pointedMember.offset--;
@@ -952,7 +951,7 @@ void memberPointerAsText(void far *at, unsigned type)
 			putText(",");
 			showDigits(pointedMember.slot, 4);
 			putText(",{");
-			if (!pointsToNear) {
+			if (!isNear) {
 				showDigits(SEGMENT_OF(pointedMember.function), 4);
 				putText(":");
 			}

@@ -22,8 +22,6 @@ extern void RTL_STRLWR(char far *text);
 
 /* ---- what the debugger knows of the program and of the place where it stands: DEBUGTAB.H. In the order in which they lie in _BSS.
    FRAMES.C, CALLS.C and LOADSYM.C use them, too */
-sourceLine matchingLine;
-symbol symbolsFound[2];
 unsigned frameBp;
 unsigned frameCs;
 segmentRecord _seg *segmentsTable;
@@ -539,6 +537,7 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 	unsigned firstPage, lastPage, nearPage, size;
 	correlation *c;
 	pageHead *h;
+	static sourceLine matchingLine;
 
 	matchingLine.file = matchingLine.line = best = 0;
 	p = findSegment(FP_SEG(address), FP_OFF(address));
@@ -818,13 +817,14 @@ static hashedName * near findName(char *name)
 	return 0;
 }
 
-/* Looks for a name among COUNT symbols from FIRST: foundSymbol and foundNumber, and a copy in *TO. TAGS: 0 no names of structures, 1
+/* Looks for a name among COUNT symbols from FIRST: the result and foundNumber, and a copy in *TO. TAGS: 0 no names of structures, 1
    only these, 2 other names first, then these. A name @class@function$parameters is compared only up to the $; when it fits several
    functions, the result is 0 and foundNumber is 1. HASHED may have the name's place in the hash table */
 symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to)
 {
 	symbol far *p;
 	int mangled, matches;
+	static symbol foundSymbol;
 
 	mangled = *name == '@' && RTL_STRCHR(name, '$');
 	matches = 0;
@@ -952,6 +952,7 @@ symbol * getInstance(unsigned scopeNumber)
 	typeRecord far *t;
 	unsigned class;
 	unsigned number, function;
+	static symbol foundThis;
 
 	outOfScope = 0;
 	number = scopeNumber;

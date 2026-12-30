@@ -574,15 +574,15 @@ stopped:
 
 #ifdef TC101
 /* Options|Full menus: the menus are short, or have all items */
-int shortMenusCommand(void)
+int fullMenusCommand(void)
 {
-	fullMenus = 0;
+	shortMenus = 0;
 	return DONE;
 }
 
-int fullMenusCommand(void)
+int shortMenusCommand(void)
 {
-	fullMenus = 1;
+	shortMenus = 1;
 	return DONE;
 }
 #endif

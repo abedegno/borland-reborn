@@ -216,7 +216,6 @@ endif
 ; deletes the character at the cursor, or the end of the line. Carry: nothing is there, or the lines cannot be
 ; joined
 ifdef	TC101
-EK_DELETE_CHARACTER	label	far
 MCMD_DELETE_CHARACTER	proc	far
 	EDITPROC
 else
@@ -458,7 +457,6 @@ EK_BACKSPACE_DELETE	endp
 
 ; deletes from the cursor to the end of the line
 ifdef	TC101
-EK_DELETE_TO_END_OF_LINE	label	far
 MCMD_DELETE_TO_END_OF_LINE	proc	far
 	EDITPROC
 else
@@ -729,7 +727,6 @@ EK_OPTIMAL_FILL	endp
 
 ; deletes the line of the cursor
 ifdef	TC101
-EK_DELETE_LINE	label	far
 MCMD_DELETE_LINE	proc	far
 	EDITPROC
 else

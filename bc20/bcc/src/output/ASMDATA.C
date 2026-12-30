@@ -75,7 +75,11 @@ unsigned int far pascal ASM_SELECT_SEGMENT(register unsigned int segment)
     PUT_CODE_STRING(TEXT(STR_SEGMENT));
     if (SEGDEF_B(entry,SEGDEF_ALIGN)==16) PUT_CODE_STRING(TEXT(STR_PARA));
     else if (SEGDEF_SC(entry,SEGDEF_ALIGN)>1) PUT_CODE_STRING(TEXT(STR_WORD));
+#ifdef TC101
+    else PUT_CODE_STRING(TEXT(STR_BYTE));
+#else
     else PUT_CODE_STRING(TEXT(STR_BYTE+1));
+#endif
     PUT_CODE_STRING(TEXT(STR_PUBLIC));
     if (FAR_B(STRING_POOL_SEG,SEGDEF_W(entry,SEGDEF_CLASS_NAME),STRPOOL_CHAR)) {
         PUT_CODE_CHAR('\'');

@@ -17,6 +17,9 @@
 
 int closingAll;				/* above 0 while all windows are closed */
 int namesUsed;				/* how many names newNoName() has given */
+#ifdef TC101
+char lastBlockFile[PATH_SIZE];		/* for EDBUFFER.C: the file of the last block that was read or written */
+#endif
 int editBlocksLeft;
 
 

@@ -12,7 +12,7 @@ def drift(B, say=print):
     got = collections.defaultdict(list); path = os.path.join(HOME, 'work', 'SEGMENTS.txt')
     if filler.NAMES: open(path, 'w').write(''.join('%s\t%s\n' % (n, r) for r, n in filler.NAMES.items()))
     own = dict(rows(path)) if os.path.exists(path) else {}
-    for l in open(os.path.join(HOME, 'out', tlinkrun.MAP[-6:]), encoding='latin1'):
+    for l in open(os.path.join(HOME, 'out', tlinkrun.MAP.split('\\')[-1]), encoding='latin1'):
         m = re.match(r'\s*([0-9A-F]+):([0-9A-F]+) ([0-9A-F]+) C=(\S*)\s+S=(\S+)\s+G=(\S+)\s+M=(\S+)', l)
         if not m or not int(m[3], 16): continue
         s = m[5]; r = {'_DATA': 'DATA', '_BSS': 'BSS', 'BUILTIN_NAME_TEXT': 'MID'}.get(s) or own.get(s) or (str(int(s[1:])) if re.fullmatch(r'[SO]\d{3}', s) else None)

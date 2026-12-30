@@ -80,8 +80,8 @@ void (far *controlDraws[])(void far *control, int event) = {
 };
 
 static unsigned long shortcutLetters;	/* letters and digits that select a control, a bit for each */
-static unsigned dialogDigits;
-static unsigned currentLength;		/* of the text in the line with the bar */
+static unsigned typedDigits;
+static unsigned typedLength;		/* of the text in the line with the bar */
 static unsigned inputCount;		/* former inputs of the field at hand */
 static struct windowKind listWindowKind;
 static int commandEnds;			/* a command of the menus ends the dialog. Nothing sets it */
@@ -175,7 +175,7 @@ int far letterKnownHere(unsigned c)
 	c &= 0xFF;
 	if (!IS_ASCII(c)) return 0;
 	if (IS_LETTER(c)) return shortcutLetters & 1L << (char)(RTL_TOUPPER(c) - 'A') ? 1 : 0;
-	if (IS_DIGIT(c)) return dialogDigits & 1 << (char)(c - '0') ? 1 : 0;
+	if (IS_DIGIT(c)) return typedDigits & 1 << (char)(c - '0') ? 1 : 0;
 	return 0;
 }
 
@@ -184,7 +184,7 @@ void far addLetter(unsigned c)
 	c &= 0xFF;
 	if (IS_ASCII(c)) {
 		if (IS_LETTER(c)) shortcutLetters |= 1L << (char)(RTL_TOUPPER(c) - 'A');
-		else if (IS_DIGIT(c)) dialogDigits |= 1 << (char)(c - '0');
+		else if (IS_DIGIT(c)) typedDigits |= 1 << (char)(c - '0');
 	}
 }
 
@@ -886,7 +886,7 @@ static int near holdButton(void far *which)
 	drawDownButton(which);
 	setMousePlace(COLUMN_OF(start = lastKey->at) + 1, AT_ROW);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at + isDown, &at) == pageForClicks()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at + isDown, &at) == frontPage()) {
 			if (isOnControl(which, COLUMN_OF(at), ROW_OF(at))) {
 				if (!isDown) {
 					setMousePlace(COLUMN_OF(start = lastKey->at) + 1, AT_ROW);
@@ -1129,13 +1129,13 @@ void far dragRadioButtons(void far *group)
 	row = item->head.row;
 	cursorTo(column, row);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == pageForClicks()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == frontPage()) {
 			if (isOnControl(&ITEM(choice, RECORD(radioGroup, group)->choices, i)->head, COLUMN_OF(at), ROW_OF(at))) cursorTo(column, row);
 			else noCursor();
 		}
 	}
 	watchMoves(0);
-	if (pageAt(lastKey->at, &at) == pageForClicks() &&
+	if (pageAt(lastKey->at, &at) == frontPage() &&
 		isOnControl(&ITEM(choice, RECORD(radioGroup, group)->choices, i)->head, COLUMN_OF(at), ROW_OF(at))) takeChoice(group);
 	displayRadioItems(group, CD_END | CD_TITLE | CD_ACTIVE);
 	cursorTo(column, row);
@@ -1423,13 +1423,13 @@ static void near holdCheck(void far *box, int kind)
 	else writeGroupedCheck(box, CD_ACTIVE);
 	cursorTo(column, row);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == pageForClicks()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == frontPage()) {
 			if (isOnControl(box, COLUMN_OF(at), ROW_OF(at))) cursorTo(column, row);
 			else noCursor();
 		}
 	}
 	watchMoves(0);
-	if (pageAt(lastKey->at, &at) == pageForClicks() && isOnControl(box, COLUMN_OF(at), ROW_OF(at))) toggleCheck(box);
+	if (pageAt(lastKey->at, &at) == frontPage() && isOnControl(box, COLUMN_OF(at), ROW_OF(at))) toggleCheck(box);
 	if (kind == CK_CHECK) writeCheckField(box, CD_ACTIVE);
 	else writeGroupedCheck(box, CD_ACTIVE);
 	cursorTo(column, row);
@@ -1676,8 +1676,8 @@ static int near workInList(void far *list)
 			(*RECORD(listPane, list)->does)(list, current, CD_ACTIVE);
 		} else if (oldShift != shift) {
 			c = RECORD(listPane, list)->window.width;
-			if ((int)currentLength < c) shift = 0;
-			else if (currentLength - c < shift) shift = currentLength - c;
+			if ((int)typedLength < c) shift = 0;
+			else if (typedLength - c < shift) shift = typedLength - c;
 			RECORD(listPane, list)->shift = shift;
 			drawLines(list, CD_NORMAL);
 			(*RECORD(listPane, list)->does)(list, current, CD_ACTIVE);
@@ -1710,14 +1710,14 @@ void far displayListText(void far *list, char far *text, int line, int event)
 	switch (event & CD_KIND) {
 		case CD_ACTIVE:
 			colour = asInput ? dialogColours[DC_INPUT_ACTIVE] : dialogColours[DC_LIST_ACTIVE];
-			currentLength = length;
+			typedLength = length;
 			break;
 		case CD_NORMAL:
 			colour = asInput ? dialogColours[DC_INPUT] : dialogColours[DC_LIST];
 			break;
 		case CD_DISABLED:
 			colour = asInput ? dialogColours[DC_INPUT_OTHER] : dialogColours[DC_LIST_GREY];
-			currentLength = length;
+			typedLength = length;
 			break;
 		default:
 			colour = asInput ? dialogColours[DC_INPUT] : dialogColours[DC_LIST_SECOND];
@@ -2224,7 +2224,7 @@ static void near workWithControl(void)
 		case PRESSED_OUTSIDE:
 		case MOUSE_DOWN:
 		case MOUSE_TWICE:
-			if (pageAt(lastKey->at, &at) == pageForClicks()) {
+			if (pageAt(lastKey->at, &at) == frontPage()) {
 				int before;
 
 				before = currentIndex;
@@ -2406,13 +2406,13 @@ int far askDialog(dialog far *what, REGISTER_20 int keepMenus)
 	oldIndex = currentIndex;
 	wasInDialog = dialogActive;
 	oldLetters = shortcutLetters;
-	oldDigits = dialogDigits;
+	oldDigits = typedDigits;
 	oldTotal = controlTotal;
 	oldCommandEnds = commandEnds;
 	theDialog = what;
 	commandEnds = 0;
 	shortcutLetters = 0;
-	dialogDigits = 0;
+	typedDigits = 0;
 	dialogActive = 1;
 	saved = 0;
 	result = 1;
@@ -2443,7 +2443,7 @@ int far askDialog(dialog far *what, REGISTER_20 int keepMenus)
 	theDialog = oldDialog;
 	dialogActive = wasInDialog;
 	shortcutLetters = oldLetters;
-	dialogDigits = oldDigits;
+	typedDigits = oldDigits;
 	commandEnds = oldCommandEnds;
 	return answer;
 }

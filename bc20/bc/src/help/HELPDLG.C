@@ -16,7 +16,6 @@
 #define NO_USE		0x200		/* a flag that WINDOW.C does not look at */
 #define HINT_ITEM	2		/* the item of hintStatus that has the hint */
 
-extern statusItem far *shownStatusText;		/* EVENTS.C: what the status line shows; 0 makes it draw again */
 
 int helpNumber = HELP_ON_HELP;
 struct helpPage pageInDialog = { 0 };
@@ -63,7 +62,7 @@ void showHelp(void)
 	usePage(page);
 	if (oldStatus == hintStatus) RECORD(statusItem, oldStatus)[HINT_ITEM].text = hint;
 	statusText = oldStatus;
-	shownStatusText = 0;
+	drawnLine = 0;
 	helpNumber = oldHelp;
 	helpShows--;
 }
@@ -147,7 +146,7 @@ int hitOnHelp(void far *control, int column, int row)
 	unsigned place;
 
 	window = openPane(CD_ACTIVE, 0);
-	hit = pageAt(lastKey->at, &place) == pageForClicks();
+	hit = pageAt(lastKey->at, &place) == frontPage();
 	closePane(window);
 	keyForPage = -1;
 	return hit;

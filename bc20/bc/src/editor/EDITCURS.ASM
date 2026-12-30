@@ -229,7 +229,6 @@ endif
 MCMD_RIGHT_OF_WORD	endp
 
 ifdef	TC101
-EK_CURSOR_CHAR_RIGHT	label	far
 MCMD_CURSOR_CHAR_RIGHT	proc	far
 	EDITPROC
 else
@@ -261,7 +260,6 @@ EK_CURSOR_CHAR_RIGHT	endp
 endif
 
 ifdef	TC101
-EK_CURSOR_CHAR_LEFT	label	far
 MCMD_CURSOR_CHAR_LEFT	proc	far
 	EDITPROC
 else
@@ -365,8 +363,6 @@ EK_CHECK_WHITESPACE	endp
 
 ifdef	TC101
 MCMD_CURSOR_SWITCHED_RIGHT	label	far
-EK_CURSOR_SWITCHED_RIGHT	label	far
-EK_CURSOR_RIGHT	label	far
 MCMD_CURSOR_RIGHT	proc	far
 	EDITPROC
 else
@@ -404,7 +400,6 @@ EK_CURSOR_RIGHT	endp
 endif
 
 ifdef	TC101
-EK_CURSOR_LEFT	label	far
 MCMD_CURSOR_LEFT	proc	far
 	EDITPROC
 else
@@ -440,7 +435,6 @@ endif
 
 ; a column to the left, but without CURSOR_IN_TABS to the beginning of a tab
 ifdef	TC101
-EK_CURSOR_SWITCHED_LEFT	label	far
 MCMD_CURSOR_SWITCHED_LEFT	proc	far
 	EDITPROC
 else
@@ -675,7 +669,6 @@ endif
 MCMD_BOTTOM_OF_SCREEN	endp
 
 ifdef	TC101
-EK_HOME_CURSOR	label	far
 MCMD_HOME_CURSOR	proc	far
 	EDITPROC
 else
@@ -709,7 +702,6 @@ EK_HOME_CURSOR	endp
 endif
 
 ifdef	TC101
-EK_END_CURSOR	label	far
 MCMD_END_CURSOR	proc	far
 	EDITPROC
 else

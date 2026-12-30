@@ -63,7 +63,7 @@ int inspectInherited = 1, inspectMethods = 1;	/* Options|Debugger, for the next 
 int inspectNumbers = INSPECT_DECIMAL | INSPECT_HEX;
 
 /* what drawListLine() and showBar() find out about the line with the bar */
-char shownType[TEXT_LINE + 1];		/* for the bottom row */
+char typeInspected[TEXT_LINE + 1];		/* for the bottom row */
 int barEnd;				/* the length of its text */
 int canEnter;				/* an inspector for it alone is possible */
 char shownValue[TEXT_LINE];		/* the first word of its value, for the dialog that changes it */
@@ -396,8 +396,8 @@ static int far drawListLine(register int line, char colour, int write)
 			putTwoColumns(shownInspector, name, valueText, text);
 		}
 		if (line == it.line || line == it.function) {
-			RTL_STRNCPY(shownType, ITEM_TEXT(typeText), sizeof shownType);
-			shownType[sizeof shownType - 1] = 0;
+			RTL_STRNCPY(typeInspected, ITEM_TEXT(typeText), sizeof typeInspected);
+			typeInspected[sizeof typeInspected - 1] = 0;
 			canEnter = how & PART_CAN_ENTER;
 			if (line == it.line) canSetPart = how & PART_CAN_CHANGE;
 		}
@@ -423,8 +423,8 @@ static int far drawListLine(register int line, char colour, int write)
 			column = it.functionColumn + 1;
 			row = line - it.topFunction + 1;
 		}
-		RTL_STRNCPY(shownType, ITEM_TEXT(typeText), sizeof shownType);
-		shownType[sizeof shownType - 1] = 0;
+		RTL_STRNCPY(typeInspected, ITEM_TEXT(typeText), sizeof typeInspected);
+		typeInspected[sizeof typeInspected - 1] = 0;
 		canSetPart = how & PART_CAN_CHANGE;
 		canEnter = how & PART_CAN_ENTER;
 		break;
@@ -475,8 +475,8 @@ static void far showType(register struct inspector *it)
 	unsigned oldPage;
 
 	oldPage = usePage(it->page);
-	formatInto(shownType, "%-80s", (char far *)shownType);
-	writeLine(1, it->typeRule + 1, shownType, PLAIN_LINE, it->width);
+	formatInto(typeInspected, "%-80s", (char far *)typeInspected);
+	writeLine(1, it->typeRule + 1, typeInspected, PLAIN_LINE, it->width);
 	usePage(oldPage);
 }
 
@@ -490,7 +490,7 @@ static void far showBar(register struct inspector *it, char colour, int write)
 	canEnter = 0;
 	canSetPart = 0;
 	shownValue[0] = 0;
-	shownType[0] = 0;
+	typeInspected[0] = 0;
 	inspectorOutOfScope = value.flags & IF_LOST;
 	canSetRange = value.flags & IF_POINTER;
 	if (!inspectorOutOfScope) {

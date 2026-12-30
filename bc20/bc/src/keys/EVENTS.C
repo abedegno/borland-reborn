@@ -26,9 +26,8 @@
 /* an item in its usual colours */
 #define SHOW_ITEM(p)	setColour(statusColours[PLAIN_COLOUR], 0); moveCursor(ITEM(p)->left, 0); showText(ITEM(p)->text)
 
-int gettingEvent;			/* above 0 while getEvent() works */
 unsigned long repeatMoment;		/* when a button that is held down gives its command again; 0: not begun */
-statusItem far *shownStatusText;	/* what the line shows */
+statusItem far *drawnLine;		/* what the status line shows */
 int dialogActive;
 char lastDirectory[64];			/* for DOSFILE.ASM: the current directory of a drive, */
 char lastDirectoryDrive;		/* and that drive; 0: ask DOS */
@@ -127,7 +126,7 @@ void far setHint(char far *hint)
 	if (statusText != hintStatus || ITEM(hintStatus)[2].text != hint) {
 		ITEM(hintStatus)[2].text = hint;
 		statusText = hintStatus;
-		shownStatusText = 0;
+		drawnLine = 0;
 	}
 }
 
@@ -144,11 +143,11 @@ void far refreshStatus(int meaning)
 {
 	if (!!windowsOpen) {
 #ifdef TC101
-		if (statusText != shownStatusText || meaning == REDRAW_STATUS)
-			showStatusLine(heldStatus ? heldStatus : (shownStatusText = statusText));
+		if (statusText != drawnLine || meaning == REDRAW_STATUS)
+			showStatusLine(heldStatus ? heldStatus : (drawnLine = statusText));
 #else
-		if (statusText != shownStatusText && !heldStatus || meaning == REDRAW_STATUS) {
-			showStatusLine(shownStatusText = statusText);
+		if (statusText != drawnLine && !heldStatus || meaning == REDRAW_STATUS) {
+			showStatusLine(drawnLine = statusText);
 		}
 #endif
 	}
@@ -252,7 +251,7 @@ int far followMouse(int key)
 
 	if ((unsigned char)(lastKey->at >> 8) == ideScreen.rows) {
 		watchMoves(1);
-		items = heldStatus ? heldStatus : shownStatusText;
+		items = heldStatus ? heldStatus : drawnLine;
 		page = usePage(boxes[STATUS_LINE_BOX].page);
 		for (;;) {
 			if (begun++) {
@@ -317,6 +316,7 @@ int far getEvent(void)
 {
 	register int key = 0, meaning;
 	int clicked;
+	static int gettingEvent;	/* above 0 while this works */
 
 	idle();
 	collectKeys();

@@ -36,6 +36,9 @@ typedef void far *fileNumber;
 /* match: here and below in the order of the overlay's stub. The linker takes these names by a key */
 
 /* ---- EDFILE.C */
+#ifdef TC101
+#define lastBlockFile	blockFileName		/* in EDFILE.C there, for its place in _BSS */
+#endif
 extern int closingAll;			/* above 0 while all windows are closed */
 extern int namesUsed;			/* by newNoName() */
 extern int keyIsWaiting(void);		/* for the engine, which then stops painting */

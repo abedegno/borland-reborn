@@ -1,0 +1,4 @@
+# names whose address no source gives: name, segment:offset
+HANDLER_TABLE	seg000:0168
+OVR_EXT_MEMORY_END	seg103:004E
+BCC_MESSAGE_IMAGE	ovr304:0000

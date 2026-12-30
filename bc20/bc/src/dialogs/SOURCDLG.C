@@ -29,10 +29,17 @@ static checkBox sourceBoxes[] = {
 static checkGroup sourceChecks = { 0, 1, sourceBoxes, &sourceOptionsTitle };
 static caption keywordsTitle = { 3, 5, 0, keywordsText };
 static choice keywordsChoices[] = {
+#ifdef TC101					/* 1.01 has no hints for these */
+	{ { 3, 6, 0, HC_KEYWORDS, hintNoText }, borlandCppText, 0 },
+	{ { 3, 7, 0, HC_KEYWORDS, hintNoText }, ansiText, 1 },
+	{ { 3, 8, 0, HC_KEYWORDS, hintNoText }, unixVText, 2 },
+	{ { 3, 9, 0, HC_KEYWORDS, hintNoText }, kernighanAndRitchieText, 3 }
+#else
 	{ { 3, 6, 0, HC_KEYWORDS, hintBorlandCpp }, borlandCppText, 0 },
 	{ { 3, 7, 0, HC_KEYWORDS, hintAnsi }, ansiText, 1 },
 	{ { 3, 8, 0, HC_KEYWORDS, hintUnixV }, unixVText, 2 },
 	{ { 3, 9, 0, HC_KEYWORDS, hintKernighanAndRitchie }, kernighanAndRitchieText, 3 }
+#endif
 };
 static radioGroup keywordsGroup = { &LANGUAGE_MODE, 1, 4, keywordsChoices, &keywordsTitle };
 static caption identifierLengthTitle = { 3, 11, 0, identifierLengthText };

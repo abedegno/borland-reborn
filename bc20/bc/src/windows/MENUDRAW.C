@@ -66,8 +66,8 @@ static void drawItemLine(int number, int near *rows)
 
 		flags = it->kind;
 		kind = flags & MK_KIND;
-		if (flags & MK_FULL_ONLY && !fullMenus) return;
-		if (flags & MK_SHORT_ONLY && fullMenus) return;
+		if (flags & MK_SHORT_ONLY && !shortMenus) return;
+		if (flags & MK_FULL_ONLY && shortMenus) return;
 		text = it->text;
 		argument = it->argument;
 		letter = it->letter;

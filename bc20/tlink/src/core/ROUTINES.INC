@@ -113,7 +113,12 @@ ifndef	IDE
 endif
 ; TEXTOUT.ASM: text for the map and the console
 	global	WRITE_OUT_OUTPUT:near, EMIT_CHAR:near, PUT_HEX_DIGIT:near, BYTE_IN_HEX:near
-	global	PUT_HEX_PAIR:near, WRITE_HEXWORD:near, FOUR_HEX_DIGITS:near, END_LINE:near
+	global	PUT_HEX_PAIR:near, WRITE_HEXWORD:near, END_LINE:near
+ifdef	TC101
+FOUR_HEX_DIGITS	equ	<WRITE_HEXWORD>		; one function in 3.01
+else
+	global	FOUR_HEX_DIGITS:near
+endif
 	global	PRINT_PASCAL_STRING:near, PUT_ZERO_STRING:near, PUT_INLINE:near, UNMANGLE_NAME:near
 	global	PUT_SYMBOL_NAME:near, WRITE_ENTRYS_NAME:near, PRINT_DECIMAL:near, PUT_DECIMAL_WORD_FLUSH:near
 	global	WRITE_PATH_NAME:near, BEGIN_CONSOLE_COPY:near, END_CONSOLE:near, DISPLAY_MESSAGE:near

@@ -485,9 +485,9 @@ HANDLER_TABLE	label	word		; 128 words filled at run time; C0_INT_DISPATCH_HANDLE
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
-ifdef BC20IDE
+ifdef IDE
 CODE0		ends
-; The rest is behind the run-time library's long arithmetic in the IDE.
+; The rest is a module of its own in the IDE: ../../../bc/src/overlay/OVRHALT.ASM.
 CODE1		segment byte public 'CODE'
 		assume	cs:CODE1
 endif
@@ -535,7 +535,7 @@ _abort:
 		smart
 endif	; PART_2
 
-ifdef BC20IDE
+ifdef IDE
 CODE1		ends
 else
 CODE0		ends

@@ -123,15 +123,10 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 
 /* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones. result...: of the last expression that
    expressionAsText() or assignThePart() has worked on, for a new value */
-#define textSegment		ideTextSegmentSet
-#define conditionSegment	conditionSegmentSlot
 #define classesMade		madeClassesChain
 #define resultType		resultTypeStore
 #define resultShift		ownResultShift
 
-unsigned textSegment;	/* of the texts; the compiler part keeps the address */
-unsigned char numberValue[10];	/* of an expression that has no address */
-unsigned conditionSegment;
 unsigned newValueSegment;
 unsigned classesMade;		/* a list of the structs, unions and classes that compilerType() has made */
 unsigned resultType;
@@ -208,6 +203,7 @@ void setEvaluationPlace(textPlace place)
    -1: no memory */
 int expressionAsText(char far *text, char far *result, int far *isChangeable, int sideEffects, textPlace place, int unused)
 {
+	static unsigned textSegment;	/* the compiler part keeps its address */
 	unsigned node;
 	int flag;
 	unsigned toMember;
@@ -352,6 +348,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 	int triedType;
 	register unsigned lowered;
 	register unsigned node;
+	static unsigned char numberValue[10];	/* of an expression that has no address */
 
 	options = OPTION_FLAGS;
 	isFunction = 0;
@@ -476,6 +473,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 /* whether the condition of a breakpoint is not 0: 1 or 0; or how far the text was read when an error was found, plus 1 */
 int conditionMet(char far *text, char far *message)
 {
+	static unsigned conditionSegment;	/* as textSegment */
 	char options;
 	register unsigned lowered;
 	register unsigned node;

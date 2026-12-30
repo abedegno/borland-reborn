@@ -12,7 +12,11 @@ unsigned long disabledCommands = 0;
 
 /* the commands that a key gives, too. The items of the menus have their bits themselves */
 struct commandBit commandBits[COMMAND_BITS] = {
+#ifdef TC101
+	{ SK_SAVE, CB_SOURCE },
+#else
 	{ SK_SAVE, CB_EDITOR },
+#endif
 	{ ORDER_CUT, CB_CUT },
 	{ ORDER_COPY, CB_COPY },
 	{ ORDER_PASTE, CB_PASTE },
