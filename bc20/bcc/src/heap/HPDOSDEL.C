@@ -1,7 +1,7 @@
 /* target: CODE_2_RH4664 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- */
+/* opts101: -a -mm -G -O -Z -p -k -r- */
 /* Role: far-memory heap: RH_DOS_DELETE deletes a file (DOS 41h), used for the swap file.
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: deletes a file by its far path (int 21h AH=41h), errors

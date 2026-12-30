@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2B */
 /* opts: -mm -G -O -Z -p -r- -a */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -r- -B */
 /* Role: far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS
    reports a node's address, RESOLVE_HANDLE finds a handle's node and bank. Entry
    points: CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE. Map of all
@@ -52,22 +52,42 @@ unsigned int near cdecl CALL_BANK_HOOK(unsigned int bank,unsigned int operation,
     result=0;
     /* Remember the caller's bank (FFh: the caller was in DGROUP). */
     caller=0xFF;
+#ifdef TC101
+    _AX=_DS;
+    asm cmp ax,DGROUP;
+    asm je in_dgroup;
+    caller=ACTIVE_HEAP.bank_number;
+    asm mov ax,DGROUP;
+    asm mov ds,ax;
+in_dgroup:
+#else
     if((_AX=_DS)!=FP_SEG(&SWAP_GROW_FILE_ALLOWED)) {
         caller=ACTIVE_HEAP.bank_number;
         _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
     }
+#endif
     if(HEAP_DESCRIPTOR_SEGMENTS[bank]) {
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
         switch(operation) {
         case 0: result=ACTIVE_HEAP.allocate_node(first); goto restore;
         case 1: result=ACTIVE_HEAP.release_node((HeapNode near *)first); goto restore;
+#ifdef TC101
+        case 2: ACTIVE_HEAP.write_node((HeapNode near *)first,second); break;
+        case 3: ACTIVE_HEAP.read_node((HeapNode near *)first,second);
+#else
         case 2: ACTIVE_HEAP.write_node((HeapNode near *)first,second); result=0; goto restore;
         case 3: ACTIVE_HEAP.read_node((HeapNode near *)first,second); result=0; goto restore;
+#endif
         }
         result=0;
     }
 restore:
+#ifdef TC101
+    asm mov ax,DGROUP;
+    asm mov ds,ax;
+#else
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
+#endif
     if(caller!=0xFF) _DS=HEAP_DESCRIPTOR_SEGMENTS[caller];
     return result;
 }
@@ -88,9 +108,17 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
         *((struct HeapOutputNodeView near *)_BX)->output=_AX;
     }
     else {
+#ifdef TC101
+        _CX=node->key;
+        *((struct HeapOutputNodeView near *)node)->output=_CX;
+        _ES=--_CX;
+        _AX=(unsigned int)node;
+        asm mov es:[0Eh],ax;
+#else
         *((struct HeapOutputNodeView near *)node)->output=node->key;
         _CX=_AX;
         *(unsigned int far *)MK_FP(--_CX,0x0E)=(unsigned int)node;
+#endif
     }
 }
 
@@ -99,7 +127,13 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
 unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset)
 {
     if(handle>=0x1000) {
+#ifdef TC101
+        _AX=handle-1;
+        _ES=_AX;
+        asm mov cx,es:[0Eh]
+#else
         _CX=*(unsigned int far *)MK_FP(handle-1,0x0E);
+#endif
         asm mov ax,0
     } else {
         _AX=handle;

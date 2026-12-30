@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A8 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -r- -B */
 /* Role: far-memory heap: the 256-slot handle ring; RING_PUSH_NODE records a node as newest
    and tags or untags older ones, RING_ADVANCE_CURSOR moves the tag cursor. Entry points:
    RING_PUSH_NODE, RING_ADVANCE_CURSOR. Map of all sources: docs/SOURCE-MAP.md. */

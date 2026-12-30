@@ -156,6 +156,7 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
                     OBJ_PUT_BYTE(0);
                 OBJ_WRITE_RECORD(OMF_COMENT);
             }
+#ifndef TC101       /* 1.01 has no _export */
             if(TYPE_B(TYPE(record),TYPE_C_KIND)==TK_FUNCTION && (TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT)) {
                 OBJ_RESET_RECORD();
                 OBJ_PUT_WORD(COM_EXPORT);
@@ -165,9 +166,14 @@ void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
                 OBJ_WRITE_RECORD(OMF_COMENT);
                 record=record;
             }
+#endif
         } else if(KIND(record)==SC_STATIC) {
             if(!CSYM_W(record,CSYM_SEGMENT)) {CSYM_W(record,CSYM_SEGMENT)=DATA_SEGMENT_ID;CSYM_W(record,CSYM_OFFSET)+=offset;}
+#ifdef TC101
+            if(OPTION_OVERLAY_CODE) {
+#else
             if(OPTION_OVERLAY_CODE|OPTION_WINDOWS_MODE) {
+#endif
                 if(TYPE_B(TYPE(record),TYPE_C_KIND)!=TK_FUNCTION)
                     continue;
                 if((TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&FUNCF_FAR)==0)

@@ -28,6 +28,7 @@
    - The names STCVT* and STBIN* say little; the comment above each says what it does.
    - LANGUAGE_MODE is the language mode (1 = strict ANSI); MACRO_MODE is set while
      parsing a #if expression. */
+#include "VERSION.H"
 #include <dos.h>
 #include "BUILD.H"
 #include "DATA.H"
@@ -72,14 +73,16 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,u
    handling. Returns the tree, or 0 after a syntax error. */
 static unsigned int near pascal STEVALN(int minimum,unsigned int unary,int mode,int previous,unsigned int context)
 {
-    register unsigned int node,item;
+    register unsigned int node;
+    REGISTER_20 unsigned int item;
     unsigned int else_part;
     int associativity;
     unsigned int line;
 #ifdef IDE
     unsigned int column;
 #endif
-    int op,priority;
+    int op;
+    REGISTER_101 int priority;
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     item=STUNARY(unary,context);
     if(item==0) return 0;
@@ -265,7 +268,9 @@ static unsigned int near pascal STUNARY(unsigned int name,unsigned int context)
                 type=EXPR_W(EXPR_W(one,EXPR_LEFT),EXPR_TYPE);
             else if(EXPR_W(one,EXPR_OP)==EOP_BITFIELD) {
                 REPORT_ERROR(MSG_SIZEOF_MAY_NOT_APPLIED);
+#ifndef TC101       /* 1.01 leaves type unset after this error */
                 type=PLAIN_INT_TYPE;
+#endif
             } else
                 type=EXPR_W(one,EXPR_TYPE);
             if(TYPE_B(type,TYPE_C_KIND)==TK_FUNCTION) {
@@ -621,9 +626,15 @@ unsigned int far pascal STASSIGN(register unsigned int expression,unsigned int t
 static unsigned int near pascal STCVT5(register unsigned int node);
 /* SCALE_INDEX: converts the index left to int (long for a huge pointer right) and
    multiplies it by the element size of right (EOP_MUL). */
+#ifdef TC101       /* 1.01 keeps the scaled type in a register, the index in memory */
+static unsigned int near pascal SCALE_INDEX(register unsigned int left,unsigned int right)
+{
+    register unsigned int type;
+#else
 static unsigned int near pascal SCALE_INDEX(register unsigned int left,register unsigned int right)
 {
     unsigned int type;
+#endif
         type=MODE_HOOK(EXPR_W(right,EXPR_KIND)==TK_HUGE_PTR?7:5);
     left=STASSIGN(left,type);
     left=NEW_EXPR_NODE_HOOK(EOP_MUL,type,left,STCVT5(right));
@@ -1006,7 +1017,9 @@ static int near pascal STCVT7(register unsigned int node,unsigned int type)
     switch(oldtype) {
     case TK_NEAR_PTR: case TK_SEG_PTR: case TK_FAR_PTR: case TK_HUGE_PTR:
         if (!((unsigned int)EXPR_FLAGS[kind]&POINTER_KIND)) {
+#ifndef TC101       /* 1.01 has no Windows mode */
             if(OPTION_WINDOWS_MODE && kind<=TK_ULONG) return 1;
+#endif
             return 0;
         }
         if(oldtype==TK_SEG_PTR && kind==TK_NEAR_PTR) return 0;
@@ -1019,7 +1032,9 @@ static int near pascal STCVT7(register unsigned int node,unsigned int type)
     case TK_LONG: case TK_ULONG: case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE: case TK_ENUM:
         if(EXPR_W(node,EXPR_OP)==EOP_CONST && !*((long far *)MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT)) &&
            (EXPR_FLAGS[kind]&POINTER_KIND)) return 1;
+#ifndef TC101
         if(OPTION_WINDOWS_MODE && oldtype<=TK_ULONG && (EXPR_FLAGS[kind]&POINTER_KIND)) return 1;
+#endif
         if(kind>TK_LDOUBLE && kind!=TK_ENUM)
             return 0;
         break;
@@ -1218,7 +1233,11 @@ unsigned int far pascal TYPECHECK_OPERATOR(int op,unsigned int left,unsigned int
                 node=EXPR_W(node,EXPR_LEFT);
                 EXPR_W(node,EXPR_TYPE)=type;
                 EXPR_W(node,EXPR_KIND)=TYPE_B(type,TYPE_C_KIND);
+#ifdef TC101
+                EXPR_W(node,EXPR_QUAL_FLAGS)=EXPR_W(node,EXPR_QUAL_FLAGS)&0xFFFC;
+#else
                 EXPR_W(node,EXPR_QUAL_FLAGS)&=0xFFFC;
+#endif
                 EXPR_W(node,EXPR_QUAL_FLAGS)|=TYPE_SC(pointer_type,TYPE_C_PTR_QUALS);
                 return node;
             }
@@ -1412,7 +1431,11 @@ unsigned int far pascal TYPECHECK_OPERATOR(int op,unsigned int left,unsigned int
     } else {
         if(conversion==1) {
             unsigned int child;
+#ifdef TC101       /* 1.01 does this for every compound operator, and compares the kinds */
+            if(op!=EOP_ASSIGN && KIND(other)>KIND(node)) {
+#else
             if(op>=EOP_ADD_ASSIGN && op<=EOP_MOD_ASSIGN && RANK(other)>RANK(node)) {
+#endif
                 result=NEW_EXPR_NODE_HOOK(op,EXPR_W(other,EXPR_TYPE),node,other);
                 result=EXPAND_COMPOUND_ASSIGN_HOOK(result);
                 child=EXPR_W(result,EXPR_RIGHT);

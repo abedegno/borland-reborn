@@ -1,7 +1,7 @@
 /* target: CODE_2_RH03B6 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p */
+/* opts101: -a -mm -G -O -Z -p -k */
 /* Role: far-memory heap: returns a handle item to its page and frees the page when it
    empties. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: HEAP_FREE_ITEM gives a handle item back to its page (see
@@ -28,15 +28,25 @@ extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int 
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)   /* Gives a handle item back to its page, freeing the page when it empties. */
 {
+#ifdef TC101
+    union HeapAddress previous;
+    unsigned int descriptor;
+    union HeapAddress page;
+#else
     union HeapAddress page;
     unsigned int descriptor;
     union HeapAddress previous;
+#endif
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     asm mov ds,word ptr HEAP_DESCRIPTOR_SEGMENTS;
     page.words.segment=FP_SEG(item);
     page.words.offset=0;
+#ifdef TC101
+    if(--page.page->count==0) {
+#else
     if((page.page->count=page.page->count-1)==0) {
+#endif
         if(page.words.segment==ACTIVE_HEAP.page_segment)
             ACTIVE_HEAP.page_segment=page.page->next_segment;
         else {

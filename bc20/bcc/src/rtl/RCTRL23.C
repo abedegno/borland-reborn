@@ -76,6 +76,7 @@ int far CTRL_BREAK_PRESSED(void)
     return 0;
 }
 #else
+#include <dos.h>
 /* context: RVECSET.C */
 /* context-helper-entry: RVECSET */
 /* context-call: 0x15 RVECSET RVECSET_BODY */
@@ -93,6 +94,10 @@ static void far pascal _loadds RCTRL23(void)   /* Ctrl-C handler: restores vecto
     RVECSET(0x1B,SAVED_INT1B_VECTOR);
     DISCARD_OUTPUT_FILE();
     SHUTDOWN_HEAP_BANKS();
+#ifdef TC101
+    __emit__(0xF9);     /* stc */
+#else
     asm stc;
+#endif
 }
 #endif

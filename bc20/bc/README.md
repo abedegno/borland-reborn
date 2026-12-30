@@ -45,7 +45,7 @@ The tables below are about the compiler, the part that was done first.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 259 of 293, 450,406 bytes |
+| Sources of BCC that give the same code | 259 of 294, 450,406 bytes |
 | Functions that are the same | 1,972 of 1,981, 450,421 bytes |
 
 "The same" means every byte of the code outside the linker's fixups, every entry of the jump tables, and the

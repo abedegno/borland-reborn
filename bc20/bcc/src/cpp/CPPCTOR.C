@@ -48,15 +48,11 @@
 #include "VERSION.H"
 struct ParameterItem { unsigned int next,type,offset; unsigned char scope,qualifier,used; };
 
-/* 1.01 keeps the class flags and the function flags in a byte. */
+/* 1.01 keeps the function flags in a byte. */
 #ifdef TC101
-#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
 #define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 #else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#define REGISTER_101
 #endif
 
 
@@ -1145,7 +1141,11 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
                 continue;
             } else if(FIND_DEFAULT_CTOR(MEMBER_W(member,MEMB_TYPE),0)) {
                 expr=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
+#ifdef TC101       /* 1.01 calls the constructor as for a base: hidden argument 1, name qualified by the type */
+                result=JOIN_COMMA_EXPR(result,BUILD_BASE_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));
+#else
                 result=JOIN_COMMA_EXPR(result,BUILD_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));
+#endif
                 continue;
             }
             REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_224,(char far *)FORMAT_SPECIAL_MEMBER(NAME_CONSTRUCTOR,0,MEMBER_W(member,MEMB_TYPE)),(long)MEMBER_NAME_TEXT(member));
@@ -1479,7 +1479,13 @@ void far pascal ADD_HIDDEN_PARAMETER(unsigned int type,unsigned int kind)
     FORMAL_W(symbol,FORMAL_NAME)=TOKEN_NAMES[kind];
     FORMAL_B(symbol,FORMAL_IS_REGISTER)=0;
     FORMAL_W(symbol,FORMAL_DEFAULT_ARG)=0;
-    FORMAL_W(symbol,FORMAL_NEXT)=TYPE_W(type,TYPE_PARAMS);
+#ifdef TC101
+    _BX=type;       /* match: 1.01 keeps type in BX here, not in DI */
+#define PARAM_LIST_TYPE _BX
+#else
+#define PARAM_LIST_TYPE type
+#endif
+    FORMAL_W(symbol,FORMAL_NEXT)=TYPE_W(PARAM_LIST_TYPE,TYPE_PARAMS);
     FORMAL_B(symbol,FORMAL_IMPLICIT)=1;
-    TYPE_W(type,TYPE_PARAMS)=symbol;
+    TYPE_W(PARAM_LIST_TYPE,TYPE_PARAMS)=symbol;
 }

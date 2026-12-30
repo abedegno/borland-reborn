@@ -1,7 +1,7 @@
 /* target: CODE_2_RH1B9A */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: the far allocation entry: allocates a node and a handle item
    pointing at it. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: HEAP_ALLOC_HANDLE, the far allocation entry for blocks that get
@@ -19,6 +19,11 @@
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 struct HeapItem;
@@ -29,7 +34,7 @@ extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 /* Allocates a bank-0 block of request bytes with a heap-owned handle item; returns the item, or 0. */
-static unsigned int far * far pascal _loadds HEAP_ALLOC_HANDLE(unsigned int request)
+static unsigned int far * HEAP_ENTRY HEAP_ALLOC_HANDLE(unsigned int request)
 {
     HeapNode near *node;
     struct HeapItem far *item;
@@ -59,7 +64,7 @@ retry:
     HEAP_FREE_ITEM(item);
 #endif
 failed:
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
     asm mov ax,DGROUP;      /* the order of the relocations in BC.EXE shows the asm form */
     asm mov ds,ax;
 #else

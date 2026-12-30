@@ -1,7 +1,7 @@
 /* target: CODE_2_RH180E */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: EXTEND_HEAP grows the heap by an amount and returns the new free
    node. Entry points: EXTEND_HEAP. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: EXTEND_HEAP adds amount units at the top of the active bank:
@@ -18,7 +18,11 @@ extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 /* Adds amount units at the top of the active bank; returns the free node now at the top. */
+#ifdef TC101
+HeapNode near * near pascal EXTEND_HEAP(volatile unsigned int amount)   /* not in a register */
+#else
 HeapNode near * near pascal EXTEND_HEAP(unsigned int amount)
+#endif
 {
     HeapNode near *node=RNEWNODE();
     node->key=ACTIVE_HEAP.chain_tail->key;

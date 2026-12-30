@@ -26,7 +26,7 @@ static char far * far pascal BCC_MESSAGE_TEXT(unsigned int index)
     return (char far *)(((unsigned long)FP_SEG(table)<<16)|table[index]);
 #endif
 }
-#if defined(TC101) && defined(ONE_OBJECT)
+#ifdef TC101
 /* 1.01 has the five functions of the diagnostic printer in one object, in this order. */
 #include "DIAGFMT.C"
 #include "FATAL.C"

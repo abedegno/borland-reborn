@@ -743,7 +743,12 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
     if(COP_B(cursor,COP_FLAGS)&COPF_ASSIGN) return;
     switch((int)COP_B(cursor,COP_OPCODE)) {
     case OP_REG_W:
+#ifdef TC101       /* 1.01 chooses the value with a conditional that is switched off, probably a disabled
+                      feature; what it tested is not known, only that the first half was a constant 0 */
+        switch(0 && variable ? 0 : OPND_W(cursor,OPND_REGISTER)) {
+#else
         switch(OPND_W(cursor,OPND_REGISTER)) {
+#endif
         case REG_BX: case REG_SI: case REG_DI: case REG_BP:
             COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
             COP_B(cursor,COP_REGISTER)=OPND_B(cursor,OPND_REGISTER);

@@ -1,5 +1,6 @@
 /* target: ovr068_C12CHECK */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: C++ classes: declares the implicit special members (default and copy constructor,
    assignment, destructor) at class end; checks const/reference members and pure functions.
    Entry points: DECLARE_IMPLICIT_MEMBERS. Map of all sources: docs/SOURCE-MAP.md. */
@@ -32,17 +33,13 @@
 #include "OMF.H"
 #include "VERSION.H"
 
-/* 1.01 keeps the class flags and the function flags in a byte. */
+/* 1.01 keeps the function flags in a byte. */
 #ifdef TC101
-#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
 #define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
 #define SET_BITS(variable,bits) variable=variable|(bits)
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 #else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
 #define SET_BITS(variable,bits) variable|=bits
-#define REGISTER_101
 #endif
 
 /* IMPLMEMB: for an implicit default constructor: a base (member 0) or data member of
@@ -477,11 +474,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
                         SET_BITS(flags,0x400);
 #endif
                 }
-#ifdef TC101
-                continue;
-#else
                 break;
-#endif
             }
         } else if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD && MEMBER_W(member,MEMB_TYPE)!=0) {
 #ifdef TC101

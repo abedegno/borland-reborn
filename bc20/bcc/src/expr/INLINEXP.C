@@ -11,6 +11,7 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "VERSION.H"
 /* Overview: expansion of calls to C++ inline functions (and of compiler-generated
    special members) into the calling expression. EXPAND_INLINE_CALL is called by
    CHECK_CALL_ARGUMENTS (expr/CALLCHK.C) for a call that should be expanded. The body of
@@ -39,12 +40,18 @@
    TOK_INLINE as the code of a conditional stands for EOP_IF, 5 probably for EOP_INIT. */
 
 
+/* Turbo C++ 1.01 expands an if in a simpler way: PARSE_INLINE_IF gives back, next to the
+   expression, the statements that follow the if (when one arm returns), and there is no
+   list of conditional results. */
+
 /* 6-byte statement context passed down the inline-body parser. */
 struct InlineContext {
     unsigned char returned;     /* 0 */
     unsigned int type;          /* 1 */
     unsigned char by_ref;       /* 3 */
+#ifndef TC101
     unsigned int temps;         /* 4 */
+#endif
 };
 unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct InlineContext far *context);
 struct TokenRecord {
@@ -88,6 +95,7 @@ static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *return
 
 extern unsigned int  EXPR_POOL_SEG;
 
+#ifndef TC101
 /* APPEND_EXPR_CHAIN: appends list tail to list head (cells linked through EXPR_LEFT). */
 static unsigned int near pascal APPEND_EXPR_CHAIN(register unsigned int head,unsigned int tail)
 {
@@ -129,6 +137,9 @@ static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsig
     }
     return;
 }
+#else
+extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
+#endif
 
 
 extern void far pascal ADVANCE_TOKEN(void);
@@ -140,6 +151,84 @@ extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
 
+#ifdef TC101
+/* PARSE_INLINE_IF: parses "if (cond) stmt [else stmt]" into cond ? then : else in
+   *output (missing arms become 0). If only the else arm returns the arms are swapped and
+   the condition negated. If only one arm returns, the statements after the if are parsed
+   here and joined to the other arm; *tail receives them, so that an outer if can add them
+   to its own arm. A dead if (after a return) is parsed and dropped. */
+static void far pascal PARSE_INLINE_IF(unsigned int far *output,unsigned int far *tail,
+    struct InlineContext far *context)
+{
+    unsigned int then_part;
+    unsigned int else_part;
+    unsigned char saved;
+    unsigned char then_flag;
+    unsigned char else_flag;
+    unsigned int then_tail;
+    unsigned int else_tail;
+    register unsigned int condition;
+    register unsigned int swap;
+
+    *tail=0;
+    saved=context->returned;
+    then_flag=0;
+    else_flag=0;
+    then_tail=0;
+    else_tail=0;
+    IN_ERROR_RECOVERY=0;
+    ADVANCE_TOKEN();
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_IF_2);
+    condition=PARSE_COMMA_EXPRESSION(2);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_IF_2);
+    if(CURRENT_TOKEN==TOK_IF)
+        PARSE_INLINE_IF(&then_part,&then_tail,context);
+    else
+        then_part=PARSE_INLINE_STATEMENT(&then_flag,context);
+    context->returned=saved;
+    else_part=0;
+    if(CURRENT_TOKEN==TOK_ELSE) {
+        ADVANCE_TOKEN();
+        IN_ERROR_RECOVERY=0;
+        if(CURRENT_TOKEN==TOK_IF)
+            PARSE_INLINE_IF(&else_part,&else_tail,context);
+        else
+            else_part=PARSE_INLINE_STATEMENT(&else_flag,context);
+        context->returned=saved;
+    }
+    if(else_flag && !then_flag) {
+        swap=then_part;
+        then_part=else_part;
+        else_part=swap;
+        swap=then_tail;
+        then_tail=else_tail;
+        else_tail=swap;
+        condition=MAKE_UNARY_NODE(TOK_NOT,condition);
+        then_flag=1;
+        else_flag=0;
+    }
+    then_part=JOIN_COMMA_EXPR(then_part,COPY_EXPR_TREE(else_tail));
+    *tail=else_tail;
+    if(then_flag) {
+        if(else_flag)
+            context->returned=1;
+        else {
+            *tail=PARSE_INLINE_STATEMENTS(&else_flag,context);
+            else_part=JOIN_COMMA_EXPR(else_part,*tail);
+        }
+    }
+    if(saved) {
+        *output=0;
+        FREE_EXPR_TREE(condition);
+    } else {
+        if(then_part==0)
+            then_part=MAKE_INT_CONSTANT(INT_TYPE,0L);
+        if(else_part==0)
+            else_part=MAKE_INT_CONSTANT(INT_TYPE,0L);
+        *output=MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,then_part,else_part);
+    }
+}
+#else
 /* PARSE_INLINE_IF: parses "if (cond) stmt [else stmt]" into cond ? then : else (missing
    arms become 0). If only the else arm returns the arms are swapped and the condition
    negated. chained is 1 for a statement-level if, whose following statements may then
@@ -227,6 +316,7 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     }
     return result;
 }
+#endif
 
 
 unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct InlineContext far *context);
@@ -240,8 +330,14 @@ extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
    for dead code (after a return). */
 unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *returns,struct InlineContext far *context)
 {
+#ifdef TC101
+    unsigned int result;
+    unsigned int tail;
+    unsigned char saved;
+#else
     unsigned char saved;
     register unsigned int result;
+#endif
 
     saved=context->returned;
     while((CURRENT_TOKEN==TOK_IDENT && (PEEK_TOKEN(),TOKEN_TYPE.kind)==0x21) || CURRENT_TOKEN==TOK_COLON) {
@@ -259,7 +355,11 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *returns,struct
         result=PARSE_INLINE_BLOCK(returns,context);
         break;
     case TOK_IF:
+#ifdef TC101
+        PARSE_INLINE_IF(&result,&tail,context);
+#else
         result=PARSE_INLINE_IF(1,returns,context);
+#endif
         break;
     case TOK_ELSE:   /* bug (read, not run): result is returned without a value.
                   In the one test tried, BCC reported a misplaced else and went on. */
@@ -525,7 +625,7 @@ static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned
     unsigned int result;
     struct InlineParameter far *entry;
     struct InlineParameters map;
-    register unsigned int argument;
+    REGISTER_20 unsigned int argument;
     register unsigned int parameter;
 
     map.list=0;
@@ -673,7 +773,7 @@ static unsigned int far pascal EXPAND_CONSTRUCTOR_BODY(unsigned int call,struct 
     CTOR_DTOR_MODE=1;
     IN_ERROR_RECOVERY=0;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
-    member=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    member=(CLASS_FLAGS_OF(CURRENT_CLASS_TYPE)&TAGF_SIMPLE_BASES)!=0;
     name=FIND_NAME_IN_LIST(VTABLE_PTR_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     MEMBER_INIT_EXPR=PARSE_MEMBER_INITIALIZERS(member,name);
     EXPECT_TOKEN_ELSE_REPORT(TOK_LBRACE,MSG_EXPECTED_216,(char far *)0);
@@ -711,7 +811,7 @@ static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct I
     body=JOIN_COMMA_EXPR(body,BUILD_DESTRUCTOR_BODY(CURRENT_CLASS_TYPE,name,ASSIGNS_TO_THIS(body),alias));
     this_node=BUILD_THIS_NODE(name);
     result=MAKE_CONDITIONAL_NODE(TOK_INLINE,this_node,body,MAKE_INT_CONSTANT(VOID_TYPE,0L));
-    CTOR_CHECK_THIS_ASSIGN=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    CTOR_CHECK_THIS_ASSIGN=(CLASS_FLAGS_OF(CURRENT_CLASS_TYPE)&TAGF_SIMPLE_BASES)!=0;
     result=BIND_INLINE_PARAMETERS(call,result);
     return result;
 }
@@ -734,7 +834,7 @@ extern unsigned int far pascal LIST_CONS(unsigned int,unsigned int);
 
 /* CHECK_RECURSIVE_EXPANSION: 1 when symbol is already being expanded; otherwise pushes
    it on INLINE_FUNCTION_STACK and returns 0. */
-static unsigned char far pascal CHECK_RECURSIVE_EXPANSION(register unsigned int symbol)
+static unsigned char far pascal CHECK_RECURSIVE_EXPANSION(REGISTER_20 unsigned int symbol)
 {
     if(LIST_CONTAINS_VALUE(symbol,INLINE_FUNCTION_STACK))
         return 1;
@@ -773,7 +873,7 @@ static unsigned int far pascal REPLAY_FUNCTION_BODY(register unsigned int call,
     STREAM_SEEK(TOKEN_STREAM_HANDLE,SYM_W(EXPR_W(EXPR_W(call,EXPR_LEFT),EXPR_LEFT),SYM_INLINE_POS));
     STREAM_GET_TOKEN(TOKEN_STREAM_HANDLE,&CURRENT_TOKEN_RECORD);
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
-    TOKEN_TYPE.kind=0x82;
+    TOKEN_TYPE.kind=TOK_NONE;
     context->returned=0;
     mark=EXPR_BANK_MARK();
     if(SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_KIND)==FK_CONSTRUCTOR) result=EXPAND_CONSTRUCTOR_BODY(call,context);
@@ -850,10 +950,19 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
     function=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT);
     if(CHECK_RECURSIVE_EXPANSION(function)) {
         QUEUE_DEFERRED_SYMBOL(function);
+#ifdef TC101
+        SYM_B(function,SYM_FUNC_FLAGS)=SYM_B(function,SYM_FUNC_FLAGS)&~SYMF_INLINE_ACTIVE;
+#else
         SYM_W(function,SYM_FUNC_FLAGS)&=0xFFFB;
+#endif
         node=ANALYZE_AND_DECAY(node,TYPE_W(SYM_W(function,SYM_TYPE),TYPE_TARGET));
         if(EXPR_W(node,EXPR_OP)==EOP_CALL)
+#ifdef TC101
+            SYM_B(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)=
+                SYM_B(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)|SYMF_INLINE_ACTIVE;
+#else
             SYM_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)|=SYMF_INLINE_ACTIVE;
+#endif
     } else {
         INLINE_EXPANSION_DEPTH++;
         saved_class_type=CURRENT_CLASS_TYPE;
@@ -891,7 +1000,9 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
         context.by_ref=(EXPR_FLAGS[TYPE_W(context.type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(context.type,TYPE_ATTRS)&TYPEF_REFERENCE);
         if(context.by_ref)
             context.type=TYPE_W(context.type,TYPE_TARGET);
+#ifndef TC101
         context.temps=0;
+#endif
         if(is_inline) body=EXPAND_SPECIAL_MEMBER_BODY(node);
         else {
             SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)++;

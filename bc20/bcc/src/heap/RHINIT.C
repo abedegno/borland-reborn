@@ -1,7 +1,7 @@
 /* target: CODE_2_RHINIT */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -r- -B */
 /* Role: far-memory heap: INIT_HEAP, the heap's start-up entry (banks, handle-item pages,
    hooks). Entry points: INIT_HEAP. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: INIT_HEAP is the far entry that INIT_MEMORY_MANAGER (MEMINIT.C)
@@ -29,6 +29,11 @@
 #include "RHHOOK.H"
 #include "RHOUT.H"
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
@@ -38,7 +43,7 @@ extern void near pascal INIT_SWAP_BANK(unsigned int bank,unsigned long size,
 extern unsigned int far pascal __OVRINIT(unsigned int start_seg,
     unsigned int end_seg,void far *table);   /* table 0: its default */
 
-unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
+unsigned int HEAP_ENTRY INIT_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int count,HeapHookCallsite hook,void far *extra)
 {
     HEAP_DEFAULT_OWNER_TAG=0;

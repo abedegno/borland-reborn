@@ -25,6 +25,7 @@
    records are FIELDS.H SEGDEF_*; NAME(n,o) reads a string-pool name whose offset is at
    offset o of segment record n (SEGDEF_NAME, SEGDEF_CLASS_NAME; a group has its name in
    SEGDEF_INDEX). */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "KIND.H"
@@ -115,6 +116,7 @@ void far pascal OBJ_WRITE_RECORD(unsigned char type)
 
 
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
+#ifndef TC101       /* 1.01 does not record code offsets for the debugger */
 /* OBJ_QUEUE_WORD: queues one word (a code offset, from BLKLAYOT.C under -v) for OBJ_FLUSH_QUEUED_WORDS. */
 void far pascal OBJ_QUEUE_WORD(unsigned int word)
 {
@@ -155,6 +157,7 @@ void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
         QUEUED_WORD_POOL_USED=0;
     }
 }
+#endif
 
 
 extern unsigned int STRING_POOL_SEG; extern unsigned int SRCFILE_POOL_SEG;
@@ -449,7 +452,11 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
 static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
 {
     unsigned int record=node;
+#ifdef TC101
+    unsigned int block,link,amount,total,saved,start,relative;
+#else
     unsigned int block,link,amount,saved,start,relative,total;
+#endif
     total=0;
     for(block=SEGDEF_W(record,SEGDEF_FIRST_BLOCK);block;block=SEGBLK_W(block,SEGBLK_NEXT)) {
         saved=amount=SEGBLK_W(block,SEGBLK_LENGTH);
@@ -482,11 +489,17 @@ static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
    segment node (the bytes live in a heap buffer reached through SEGDEF_BUFFER_HANDLE,
    starting at segment offset SEGDEF_BUFFER_BASE). Used to put the known part of a
    fixup's value into the data. */
+#ifdef TC101
+static void near pascal OBJ_PATCH_FIXUP_WORD(unsigned int record,unsigned int block,unsigned int position,unsigned int amount)
+{
+    register unsigned int relative;
+#else
 static void near pascal OBJ_PATCH_FIXUP_WORD(unsigned int node,unsigned int block,unsigned int offset,unsigned int amount)
 {
     unsigned int relative;
     register unsigned int record=node;
     register unsigned int position=offset;
+#endif
     position+=*(unsigned int far *)MK_FP(SEG_DATA_BLOCK_POOL_SEG,block);
     relative=position-*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_BUFFER_BASE);
     *(unsigned int far *)MK_FP(**(unsigned int far * far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_BUFFER_HANDLE),relative)+=amount;
@@ -515,7 +528,7 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
     unsigned int kind;
     int code;
     unsigned int offset,other,distance;
-    register unsigned int segment=record;
+    REGISTER_20 unsigned int segment=record;
     register unsigned int symbol;
     symbol=RELOC_W(link,RELOC_SYMBOL);
     offset=RELOC_W(link,RELOC_OFFSET);
@@ -538,7 +551,11 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
         symbol=0;
     }
     code=FIXUP_CODE_TABLE[kind];
+#ifdef TC101
+    if(OPTION_OVERLAY_CODE && kind==FIX_OFFSET && SYMBOL_ELEMENT_KIND_HOOK(symbol)==TK_FUNCTION && (FLAG_HOOK(TYPE_HOOK(symbol))&1))
+#else
     if((OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) && kind==FIX_OFFSET && SYMBOL_ELEMENT_KIND_HOOK(symbol)==TK_FUNCTION && (FLAG_HOOK(TYPE_HOOK(symbol))&1))
+#endif
         code=0xD4;
     EMIT((unsigned char)code|(offset>>8));
     EMIT(offset&0xFF);
@@ -620,6 +637,25 @@ static void near pascal OBJ_END_RECORD(void)
 }
 
 
+#ifdef TC101
+/* OBJ_WRITE_SHORT_RECORD: writes a complete record that was built at record: its type, the length of
+   its data as a byte, the data; fills in the checksum. Only 1.01 has it, and does not call it. */
+static void near pascal OBJ_WRITE_SHORT_RECORD(unsigned char far *record)
+{
+    unsigned char far *p;
+    int checksum;
+    register int count;
+    checksum=0;
+    for(p=record,count=record[1]+2;count>0;--count,++p)
+        checksum+=*p;
+    *p=-(unsigned char)checksum;
+    count=record[1]+3;
+    for(p=record;record+count>p;++p)
+        OUTPUT_CHAR(*p);
+}
+
+
+#endif
 /* OBJ_RECORD_BUFFER: returns the record buffer. */
 char near * far pascal OBJ_RECORD_BUFFER(void)
 {

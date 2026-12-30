@@ -33,6 +33,10 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#ifdef TC101
+/* 1.01's ADJUST_MEMBER_FUNC_PTR_BASE has no context parameter. */
+#define ADJUST_MEMBER_FUNC_PTR_BASE(node,left,right,context) ADJUST_MEMBER_FUNC_PTR_BASE(node,left,right)
+#endif
 
 
 typedef struct { unsigned char bytes[10]; } RealBytes;
@@ -217,8 +221,12 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
             }
         }
         if(!(EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&POINTER_KIND)) {
+#ifdef TC101
+            if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=TO_MEMBER)
+#else
             if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=TO_MEMBER ||
                (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&POINTER_KIND)==0 || TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
+#endif
                 return 0;
             EXPR_W(expression,EXPR_LEFT)=CHECK_NULL_CONSTANT(EXPR_W(expression,EXPR_LEFT),&changed);
             if(!changed)
@@ -246,6 +254,18 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
                 ((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(source,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION))) {
                 target_inner=TYPE_W(target,TYPE_TARGET);
                 if(TYPES_COMPATIBLE(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),1)) return expression;
+#ifdef TC101                    /* 1.01 converts only from a base to a class derived from it */
+                if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0)) {
+                    if(TYPE_W(target_inner,TYPE_KIND)==TK_FUNCTION) {
+                        node=EXPR_W(expression,EXPR_LEFT);
+                        FREE_EXPR_NODE(expression);
+                        return ADJUST_MEMBER_FUNC_PTR_BASE(node,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),context);
+                    }
+                    node=EXPR_W(expression,EXPR_LEFT);
+                    FREE_EXPR_NODE(expression);
+                    return CONVERT_BASE_TO_DERIVED(node,source_inner,target_inner,0);
+                }
+#else
                 if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0) ||
                    IS_BASE_CLASS(TYPE_W(target_inner,TYPE_MEMBER_CLASS),TYPE_W(source_inner,TYPE_MEMBER_CLASS),0)) {
                     if(TYPE_W(target_inner,TYPE_KIND)==TK_FUNCTION) {
@@ -254,6 +274,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
                     } else
                         return ADJUST_NODE_BASE_OFFSET(expression,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS));
                 }
+#endif
             }
 fail:
             return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);

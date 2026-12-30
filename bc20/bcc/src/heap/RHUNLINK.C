@@ -1,7 +1,7 @@
 /* target: CODE_2_RHUNLINK */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p */
+/* opts101: -a -mm -G -O -Z -p -k */
 /* Role: far-memory heap: takes a free node off the free list (it stays in the address
    chain). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: RHUNLINK takes a free node off the active bank's free list and

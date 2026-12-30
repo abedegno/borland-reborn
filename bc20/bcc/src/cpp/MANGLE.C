@@ -30,6 +30,7 @@
    cut-off part. The operator names come from TOKEN_FROM_NAME of the function name
    (token codes, see TOKEN.H). */
 #include <dos.h>
+#include "VERSION.H"
 #include "MANGLE.H"
 #include "TOKEN.H"
 #include "SYMCLASS.H"
@@ -208,7 +209,7 @@ static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_th
     unsigned char skip_hidden,struct NameBuffer far *out)
 {
     unsigned char variadic;
-    union ArgumentHistory workspace;
+    unsigned int earlier[36];
     register unsigned int parameter;
     register int search;
     int count;
@@ -225,13 +226,13 @@ static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_th
     else {
         do {
             if(count<=35)
-                ((unsigned int far *)workspace.slots)[++count]=FORMAL_W(parameter,FORMAL_TYPE);
+                ((unsigned int far *)earlier)[++count]=FORMAL_W(parameter,FORMAL_TYPE);
             if(HAS_SHORT_CODE(FORMAL_W(parameter,FORMAL_TYPE)))
                 MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
             else {
                 for(search=1;
                     search<count &&
-                        !TYPES_COMPATIBLE(((unsigned int far *)workspace.slots)[search],
+                        !TYPES_COMPATIBLE(((unsigned int far *)earlier)[search],
                             FORMAL_W(parameter,FORMAL_TYPE),0);
                     ++search)
                     ;
@@ -572,14 +573,14 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
    two-character checksum of the removed tail (letters from a 63-character alphabet)
    in the last two places, so long names stay distinct (probably for the 63-character
    limit of OMF names, or of the linker). */
-static void near pascal SHORTEN_NAME(register int limit,
+static void near pascal SHORTEN_NAME(REGISTER_20 int limit,
     struct NameBuffer far *out)
 {
     char far *alphabet=(char far *)STR_ZYXWVUTSRQPONMLKJIHGFEDC;
-    register int checksum;
+    REGISTER_20 int checksum;
 
     if((int)out->length>limit-2) {
-        int index;
+        REGISTER_101 int index;
         checksum=0;
         for(index=limit-2;index<(int)out->length;++index)
             checksum=checksum+out->text[index];

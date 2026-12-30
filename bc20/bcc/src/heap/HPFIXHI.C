@@ -1,7 +1,7 @@
 /* target: CODE_2_RH12D3 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: ALLOC_FIXED_HIGH allocates a node fixed at the high end of the
    heap, reclaiming and gathering free space as needed. Entry points: ALLOC_FIXED_HIGH. Map
    of all sources: docs/SOURCE-MAP.md. */
@@ -27,7 +27,11 @@ extern void near pascal RHSETCUR(HeapNode near *node);
 HeapNode near * near pascal ALLOC_FIXED_HIGH(unsigned int request)
 {
     HeapNode near *node=ACTIVE_HEAP.chain_tail;
+#ifdef TC101
+    volatile unsigned int needed=RH_ROUND_REQUEST(request);     /* not in a register */
+#else
     unsigned int needed=RH_ROUND_REQUEST(request);
+#endif
     HeapNode near *split;
     while(node!=ACTIVE_HEAP.end) {
         node=node->previous;

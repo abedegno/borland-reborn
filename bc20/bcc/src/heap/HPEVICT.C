@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A6 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: moves a node's contents out to another bank (MOVE_NODE_OUT) or to
    bank 5 (DISCARD_NODE) and frees its place; clears ring entries. Entry points:
    MOVE_NODE_OUT, DISCARD_NODE, RING_REMOVE_NODE. Map of all sources: docs/SOURCE-MAP.md. */
@@ -42,7 +42,16 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 extern unsigned int near pascal OVR_IMAGE_SIZE(void far *metadata);
+#ifdef TC101
+#include "RHOUT.H"
+#define NODE_METADATA(n) (((struct HeapOutputNodeView near *)(n))->output)
+/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
+   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
+#define ON_STACK(v) (void)&v
+#else
+#define ON_STACK(v)
 #define NODE_METADATA(n) MK_FP((unsigned int)(n)->next_free,(unsigned int)(n)->previous_free)
+#endif
 
 void near pascal RING_REMOVE_NODE(HeapNode near *node);
 
@@ -59,6 +68,8 @@ unsigned int near pascal MOVE_NODE_OUT(HeapNode near *node)
     int bank;
     int low;
     HeapNode near *copy;
+    ON_STACK(bank);
+    ON_STACK(low);
     if(node->flags&NODE_HAS_COPY) {
         low=0;
         bank=node->bank_bits>>3;
@@ -119,6 +130,7 @@ unsigned int near pascal DISCARD_NODE(HeapNode near *node)
 {
     HeapNode near *copy;
     unsigned int result;
+    ON_STACK(result);
     result=0;
     RH_UPDATE_NODE_ADDRESS(node,4);
     if(node->flags&NODE_HAS_COPY) {
@@ -170,8 +182,12 @@ unsigned int near pascal DISCARD_NODE(HeapNode near *node)
 void near pascal RING_REMOVE_NODE(HeapNode near *node)
 {
     _ES=ACTIVE_HEAP.program_segment;
+#ifdef TC101
+    _BL=node->ring_slot;
+#else
     asm mov bx,node;
     asm mov bl,[bx+0Dh];
+#endif
     asm xor bh,bh;
     asm shl bx,1;
     asm mov word ptr es:[bx+offset DGROUP:HANDLE_RING_NODES],0;

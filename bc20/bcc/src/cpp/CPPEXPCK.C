@@ -33,14 +33,6 @@
 #include "IDE.H"
 #include "VERSION.H"
 
-#ifdef TC101
-/* 1.01 keeps the class flags in a byte. */
-#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
-#else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
-#define REGISTER_101
-#endif
 
 
 extern unsigned int EXPR_POOL_SEG;

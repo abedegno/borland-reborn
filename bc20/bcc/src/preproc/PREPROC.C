@@ -1052,3 +1052,9 @@ return_character:
     return value;
 }
 #endif
+#ifdef TC101
+/* 1.01 has these three in the same object */
+#include "DIRTAIL.C"
+#include "SKIPLINE.C"
+#include "COMMENT.C"
+#endif

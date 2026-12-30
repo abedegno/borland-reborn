@@ -1,7 +1,7 @@
 /* target: CODE_2_RH1222 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: ALLOC_FIXED_LOW allocates a node fixed at the low end of the heap,
    reclaiming and gathering free space as needed. Entry points: ALLOC_FIXED_LOW. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -28,7 +28,11 @@ HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request)
 {
     HeapNode near *node=
         ACTIVE_HEAP.chain_head->next;
+#ifdef TC101
+    volatile unsigned int needed=RH_ROUND_REQUEST(request);     /* not in a register */
+#else
     unsigned int needed=RH_ROUND_REQUEST(request);
+#endif
     for(;node!=ACTIVE_HEAP.head;node=node->next) {
         if((node->flags&NODE_FREE) && node->size>=needed) {
             RHSLICE(node,needed,0x18);

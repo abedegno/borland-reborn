@@ -1,7 +1,7 @@
 /* target: CODE_2_RH110A */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: HEAP_ALLOC_NODE allocates a node: rounds the request, reclaims or
    extends space, first fit on the free list, then the request bank. Entry points:
    HEAP_ALLOC_NODE. Map of all sources: docs/SOURCE-MAP.md. */
@@ -36,17 +36,29 @@ extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates a used node of at least request bytes in the active bank's movable area; returns it, or 0. */
 {
     HeapNode near *node=0;
+#ifdef TC101
+    volatile unsigned int needed=RH_ROUND_REQUEST(request);     /* not in a register */
+#else
     unsigned int needed=RH_ROUND_REQUEST(request);
+#endif
 #ifdef IDE
     /* The IDE's swap file is made here, before a swap bank's first block; BCC.EXE's
        swap routines each see to it themselves (HEAPMAIN.C). */
     if((ACTIVE_HEAP.bank_flags&0x80) && SWAP_PREPARE_FILE()) return 0;
 #endif
     if(ACTIVE_HEAP.bank_flags&4) {
+#ifdef TC101
+        if(RH_AVAILABLE_SPACE()<needed) {
+            if(RECLAIM_FOR_SPACE(needed,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
+                   ACTIVE_HEAP.end))
+                return 0;
+        }
+#else
         if(RH_AVAILABLE_SPACE()<needed &&
            RECLAIM_FOR_SPACE(needed,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
                   ACTIVE_HEAP.end))
             return 0;
+#endif
     } else if(ACTIVE_HEAP.free_size<needed) {
         if((ACTIVE_HEAP.bank_flags&0x80) && SWAP_GROW_FILE_ALLOWED) {
             if(!SWAP_EXTEND_FILE(0x10000UL))

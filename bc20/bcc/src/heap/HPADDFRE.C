@@ -1,7 +1,7 @@
 /* target: CODE_2_RHFADD */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p */
+/* opts101: -a -mm -G -O -Z -p -k */
 /* Role: far-memory heap: ADD_FREE_NODE links a node into the free list. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: ADD_FREE_NODE marks a node free (flags = 4) and puts it at the

@@ -309,6 +309,9 @@ void far pascal SET_STREAM(unsigned int segment)
     if(NO_ERRORS_YET) STREAM_HOOK(segment);
 }
 
+#ifdef TC101
+extern void (far pascal *RESERVE_BYTES_HOOK)(unsigned int);
+#endif
 /* EMIT_ZERO_BYTES: emits 'count' zero bytes to the current output; cpp/CPPINIT.C uses it
    to fill uninitialised parts of data. */
 void far pascal EMIT_ZERO_BYTES(unsigned int count)

@@ -18,6 +18,7 @@
    EXPR_FLAGS[kind] says what sort of kind it is. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
+#include "VERSION.H"
 #include "FLDPLACE.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -69,7 +70,7 @@ void far pascal PLACE_BITFIELD_MEMBER(int requested_width,long far *total,int fa
    the hidden parameter HIDDEN_RETURN_PARAM_NAME in the function's name list
    (SCOPE_NAMES of BCC_TREE_LINK) and returns "*param", the return slot itself, not its
    address. */
-unsigned int far pascal MAKE_RETURN_SLOT(register unsigned int symbol)
+unsigned int far pascal MAKE_RETURN_SLOT(REGISTER_20 unsigned int symbol)
 {
     unsigned int size,expression;
     register unsigned int type=TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET);

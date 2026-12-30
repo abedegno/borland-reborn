@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A1 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: RHSLICE splits a free node to a requested size; RH_COALESCE_FREE
    and RH_MARK_FREE_AND_MERGE merge free neighbours. Entry points: RHSLICE,
    RH_COALESCE_FREE, RH_MARK_FREE_AND_MERGE. Map of all sources: docs/SOURCE-MAP.md. */
@@ -89,7 +89,9 @@ void near pascal RH_COALESCE_FREE(HeapNode near *node)
 {
     HeapNode near *next;
     if(node->previous->flags&NODE_FREE) node=node->previous;
+#ifndef TC101
     else (void)0;
+#endif
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
     RHUNLINK(next);
@@ -110,10 +112,16 @@ test:
    regions), which the allocators do not search. */
 void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node)
 {
+#ifdef TC101
+    register HeapNode near *next;   /* next in SI, node in DI */
+#else
     HeapNode near *next;
+#endif
     node->flags=NODE_FREE;
     if(node->previous->flags&NODE_FREE) node=node->previous;
+#ifndef TC101
     else (void)0;
+#endif
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
     node->next=next->next;

@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -r- -B */
 /* Role: far-memory heap: the descriptor table: grow it, release flagged entries, prepare it
    for a request. Entry points: RH_GROW_DESCRIPTORS, RH_PREPARE_DESCRIPTORS. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -132,10 +132,17 @@ again:
     asm jcxz skip;
     asm push es;
     asm push bx;
+#ifdef TC101
+    asm mov node,cx;
+    if(node->flags&NODE_OVERLAY) {
+        DISCARD_NODE(node);
+        if(--count==0) {
+#else
     node=(HeapNode near *)_CX;
     if(node->flags&NODE_OVERLAY) {
         DISCARD_NODE(node);
         if((count=count-1)==0) {
+#endif
             asm add sp,4;     /* drop the saved es and bx */
             goto out;
         }
@@ -156,9 +163,15 @@ out:
    hook does with -1 is not known from this module. */
 unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
 {
+#ifdef TC101
+    unsigned char saved_grow_allowed,saved_exchange_allowed;
+    int bank;
+    unsigned char pass;
+#else
     unsigned char pass;
     int bank;
     unsigned char saved_grow_allowed,saved_exchange_allowed;
+#endif
     /* find_free_node is each bank's find-free-space hook (CONV_FIND_FREE_NODE,
        SWAP_MAKE_ROOM, EMS_FIND_FREE_NODE, EXT_FIND_FREE_NODE, a no-op in
        bank 5).  Called with -1, i.e. a request of FFFFh units, they compact

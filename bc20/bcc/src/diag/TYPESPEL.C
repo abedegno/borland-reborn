@@ -6,6 +6,7 @@
    SPELL_SYMBOL_WITH_TYPE, CLASS_NAME_OF_TYPE, FORMAT_SPECIAL_MEMBER, FORMAT_TYPE,
    REQUIRED_TYPE_TEXT (+2 more). Map of all sources: docs/SOURCE-MAP.md. */
 #include <dos.h>
+#include "VERSION.H"
 #include "TYPESPEL.H"
 #include "FIELDS.H"
 #include "POOL.H"
@@ -155,8 +156,10 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
                 APPEND_TEXT(STR_COLON_COLON,out);
             } else
                 APPEND_TEXT(TYPE_KIND_NAMES[T(type,TYPE_KIND)],out);
+#ifndef TC101       /* 1.01 does not name the calling convention */
             if(TB(function,TYPE_CALL_CONV)==CC_PASCAL)
                 APPEND_TEXT(STR_PASCAL,out);
+#endif
             APPEND_TEXT(STR_STAR_RPAREN,out);
             APPEND_PARAM_LIST(function,0,out);
         } else {
@@ -188,6 +191,9 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
         break;
     case TK_STRUCT:
     case TK_UNION:
+#ifdef TC101       /* 1.01 goes on with the unqualified type, which is the class record */
+        type=T(type,TYPE_TAG_BODY);
+#endif
         if(!CPP_MODE)
             APPEND_TEXT(TYPE_KIND_NAMES[T(type,TYPE_KIND)],out);
         if((SYB(LINK(CLASS_BODY(type),TAG_SYMBOL),SYM_STORAGE_CLASS)>>3)==SC_TAG)
@@ -430,8 +436,8 @@ long far pascal LINKAGE_NAME(unsigned int language)
    "type conversion" when type is 0), FK_CONSTRUCTOR the class name of member_type,
    FK_DESTRUCTOR "~" and that name. When type
    is a function type its parameter list follows. Returns 0 for an unknown kind. */
-char far * far pascal FORMAT_MEMBER_NAME(register unsigned int name,unsigned int kind,
-    unsigned int type,unsigned int member_type)
+char far * far pascal FORMAT_MEMBER_NAME(REGISTER_20 unsigned int name,unsigned int kind,
+    REGISTER_101 unsigned int type,unsigned int member_type)
 {
     char far *start;
     start=BCC_DEBUG_NAME+DIAG_NAME_BUFFER.count;

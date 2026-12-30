@@ -562,7 +562,6 @@ extern unsigned int PACKED_INIT_EXPR;
 extern unsigned int FNBODY_WORD_A_SAVE;
 extern unsigned int FNBODY_WORD_B_SAVE;
 extern unsigned int CPP_BODY_END_LABEL;
-extern unsigned int FUNC_START_CLEARED_WORD;
 extern unsigned int FUNCTION_DEF_LINE;
 extern unsigned int CURRENT_SOURCE_FILE;
 extern unsigned char STARTUP_BODY_ACTIVE;

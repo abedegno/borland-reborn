@@ -1,7 +1,7 @@
 /* target: CODE_2_RH0F0A */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: GATHER_FREE_AT_HIGH_END moves nodes to collect a free block of the
    needed size at the high end of the heap. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: compaction toward the low end (see HEAPMAIN.C's overview for
@@ -26,7 +26,11 @@ extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,   /* Slides used blocks down to collect free space into one node below start; returns it when needed units were found, else 0. */
     HeapNode near *stop,HeapNode near *start)
 {
+#ifdef TC101
+    register HeapNode near *cursor=start;
+#else
     HeapNode near *cursor=start;
+#endif
     unsigned int space=0;
     while(cursor!=stop && space<needed) {
         cursor=cursor->previous;
@@ -35,7 +39,11 @@ HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,   /* Sl
     }
     if(space) {
         unsigned int key=cursor->key;
+#ifdef TC101
+        register HeapNode near *next=cursor;
+#else
         HeapNode near *next=cursor;
+#endif
         ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
         while(cursor!=start) {
             if(cursor->flags&NODE_FREE) {

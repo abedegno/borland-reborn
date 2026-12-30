@@ -42,8 +42,14 @@ void interrupt far CTRL_BREAK_HANDLER(void)
 }
 #else
 #include "DATA.H"
+#ifdef TC101
+extern void far *SAVED_INT1B_VECTOR;
+#endif
 static void interrupt RIRQ1B(void)   /* Ctrl-Break interrupt handler: sets CTRL_BREAK_SEEN. */
 {
     CTRL_BREAK_SEEN=1;
+#ifdef TC101       /* 1.01 also calls the handler that was there before */
+    (*(void interrupt (far *)())SAVED_INT1B_VECTOR)();
+#endif
 }
 #endif

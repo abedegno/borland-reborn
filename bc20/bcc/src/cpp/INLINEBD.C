@@ -30,6 +30,12 @@
 #define SB(n,o) AT_B(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
+#ifdef TC101
+/* 1.01's parser context is two bytes longer. */
+struct ParserContext101 { unsigned char bytes[82]; };
+#define ParserContext ParserContext101
+#define BCC_TREE_SPECIAL (*(struct ParserContext101 *)&BCC_TREE_SPECIAL)
+#endif
 #define P(n,o) AT_W(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 
 /* RECORD_INLINE_BODY: records the tokens from the current token (a ':' starting a
@@ -78,8 +84,13 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
         nesting=0;
         for(;;) {
             if(CURRENT_TOKEN==0) {
+#ifdef TC101
+                nesting=0;
+#endif
                 REPORT_CURRENT_TOKEN(MSG_COMPOUND_STATEMENT);
+#ifndef TC101
                 break;
+#endif
             } else {
                 if(CURRENT_TOKEN==TOK_LBRACE)
                     ++nesting;
@@ -102,11 +113,11 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
                     eligible=0;
                 }
                 ADVANCE_TOKEN();
-#ifdef TC101
-                if(nesting==0)
-                    break;
-#endif
             }
+#ifdef TC101
+            if(nesting==0)
+                break;
+#endif
         }
     }
     if(symbol && !eligible)
@@ -170,7 +181,6 @@ void far pascal COMPILE_INLINE_BODY(register unsigned int symbol,unsigned char e
     INLINE_OPTION_BLOCK_FLAG=INLINE_OPTION_BLOCK_FLAG && enabled;
     FUNCTION_DEF_LINE=CURRENT_TOKEN_RECORD.location[1];
     CURRENT_SOURCE_FILE=CURRENT_TOKEN_RECORD.location[0];
-    FUNC_START_CLEARED_WORD=0;
     FUNCTION_DEF_POSITION=0;
     owner=(SB(symbol,SYM_FLAGS)&SFLAG_MEMBER)?S(S(symbol,SYM_OWNER_CLASS),SYM_TYPE):0;
     COMPILE_FUNCTION_DEFINITION(S(symbol,SYM_TYPE),owner,S(symbol,SYM_NAME),S(symbol,SYM_FUNC_KIND),0x35,0,1);

@@ -1,7 +1,7 @@
 /* target: CODE_2_RH1B1C */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: POOL_INIT allocates a pool's bank-0 block and keeps its segment in
    the pool's handle word. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that allocates a bank-0 block of request bytes for a
@@ -17,6 +17,11 @@
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 /* Existing real program-data byte supplies only its fixed segment here;
    this body neither reads it nor depends on its value or offset. */
@@ -26,7 +31,7 @@ extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 /* Allocates a bank-0 block of request bytes whose segment the heap keeps in *output; returns 0, or 1000h. */
-static unsigned int far pascal _loadds POOL_INIT(unsigned int far *output,
+static unsigned int HEAP_ENTRY POOL_INIT(unsigned int far *output,
     unsigned int request)
 {
     HeapNode near *node;
@@ -45,7 +50,12 @@ retry:
     if(HEAP_STATUS==0)
         goto retry;
 failed:
+#ifdef TC101
+    asm mov ax,DGROUP;
+    asm mov ds,ax;
+#else
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
+#endif
     HEAP_STATUS=0x1000;
     HEAP_HOOK_CALLSITE(1,0x1000);
     return 0x1000;

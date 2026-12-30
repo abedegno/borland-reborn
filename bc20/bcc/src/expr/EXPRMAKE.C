@@ -27,6 +27,7 @@
    KIND_INFO_TABLE has a 4-byte row per kind: byte 0 is used as the size and byte 1
    probably as an integer rank. LANGUAGE_MODE is the language mode; 1 is strict ANSI
    (see lexer/LEXER.C), which turns off the in-place shortcuts. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -516,7 +517,7 @@ extern unsigned int (far pascal *NEW_BITFIELD_NODE_HOOK)(unsigned int,unsigned i
    (EOP_BITFIELD). Creates a temporary t for p, changes node in place to read *t, and
    returns a new tree *(t = p) (with the same bitfield wrapper). Using the new tree once
    and node afterwards evaluates p only once. */
-static unsigned int near pascal HOIST_LVALUE_ADDR_TO_TEMP(register unsigned int node)
+static unsigned int near pascal HOIST_LVALUE_ADDR_TO_TEMP(REGISTER_20 unsigned int node)
 {
     unsigned int root,target,save,result,temporary;
     register unsigned int child;

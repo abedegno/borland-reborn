@@ -1,7 +1,7 @@
 /* target: CODE_2_RH0D8E */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- */
+/* opts101: -a -mm -G -O -Z -p -k -r- */
 /* Role: far-memory heap: RH_AVAILABLE_SPACE returns the free space in the active heap,
    probably less a reserve kept for overlay code nodes. Entry points: RH_AVAILABLE_SPACE.
    Map of all sources: docs/SOURCE-MAP.md. */
@@ -17,12 +17,20 @@ unsigned int near pascal RH_AVAILABLE_SPACE(void)   /* Returns the active bank's
 {
     int difference=ACTIVE_HEAP.overlay_size-ACTIVE_HEAP.overlay_reserve;
     if(difference<0) {
+#ifdef TC101
+        ACTIVE_HEAP.bank_flags|=0x40;
+#else
         ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|0x40;
+#endif
         if((unsigned char)(ACTIVE_HEAP.bank_flags&1))
             return ACTIVE_HEAP.free_size;
         else
             return ACTIVE_HEAP.free_size+difference;
     } else
+#ifdef TC101
+        ACTIVE_HEAP.bank_flags&=~0x40;
+#else
         ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&~0x40;
+#endif
     return ACTIVE_HEAP.free_size;
 }

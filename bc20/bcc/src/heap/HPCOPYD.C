@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A4 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: RH_COPY_DESCRIPTOR copies a node descriptor's data bytes from one
    bank's descriptor table to another's. Entry points: RH_COPY_DESCRIPTOR. Map of all
    sources: docs/SOURCE-MAP.md. */

@@ -13,6 +13,7 @@
    either to the data byte pool (APPEND_POOL_BYTE, BYTEPOOL.C) or to the current output through
    BYTE_HOOK. A constant of another kind (void, array, struct) writes no byte and gives no
    message. The expression pool is reset at the end (RESET_EXPR_POOL_HOOK). */
+#include "VERSION.H"
 #include <dos.h>
 #include "MSG.H"
 #include "EXPROP.H"
@@ -35,10 +36,10 @@ extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
    reached through a pointer. */
 static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int direct)
 {
-    unsigned int inner;
+    REGISTER_101 unsigned int inner;
     EmitByte emit;
     unsigned char single[4],wide[8],extended[10];
-    int index;
+    REGISTER_101 int index;
     if(direct!=0) emit=APPEND_POOL_BYTE;
     else emit=BYTE_HOOK;
     if(EXPR_W(node,EXPR_OP)==EOP_CONST) {

@@ -57,37 +57,51 @@
 ; 90h higher from 2Ah on (bcc 120h is BCCX 1B0h).
 
 ; ---- __OVRGROUP's segment (BCC_SEG_46, _OVERLAY_ in tools/modlink.py), reached as DS ----
-OVR_FIXUP_BUFFER	equ	0070h	; word: a heap block (a segment here) for an overlay's
+ifdef TC101
+OVR_BUFFER_DATA		equ	0060h	; the fixup buffer, the trap vector and the event table
+OVR_HOOK_DATA		equ	00D0h	; the hook and the file name
+OVR_FILE_DATA		equ	0000h	; the words from OVR_TRAP_INSN on
+OVR_DATA_START		equ	0040h	; where the manager's own data (OVR_DATA_SEG) start in __OVRGROUP
+else
+OVR_BUFFER_DATA		equ	0070h
+OVR_HOOK_DATA		equ	0090h
+OVR_FILE_DATA		equ	0120h
+endif
+OVR_FIXUP_BUFFER	equ	OVR_BUFFER_DATA+00h	; word: a heap block (a segment here) for an overlay's
 					; fixups when its code and fixups do not fit one segment
-OVR_TRAP_VECTOR		equ	0072h	; dword: the INT 3Fh handler not installed now (in the
+OVR_TRAP_VECTOR		equ	OVR_BUFFER_DATA+02h	; dword: the INT 3Fh handler not installed now (in the
 					; image OVR_TRAP_HANDLER; the old vector while ours is in)
-OVR_EVENT_HANDLERS	equ	0076h	; words: near handler for each heap event, by event-1:
+OVR_EVENT_HANDLERS	equ	OVR_BUFFER_DATA+06h	; words: near handler for each heap event, by event-1:
 					; 1 and 4 discard, 2 load, 3 moved, 5 set address,
 					; 6 back to INT 3Fh, 7 to jmp far (OVR_HEAP_EVENT)
-OVR_HEAP_HOOK		equ	0090h	; dword: a far routine told about loads and calls of
+OVR_HEAP_HOOK		equ	OVR_HOOK_DATA+00h	; dword: a far routine told about loads and calls of
 					; overlays (AX = -1, 0, 1 or 8; BX = an offset or -1);
 					; in the image C0's retf at 0000:0280
-OVR_FILE_NAME		equ	009Ah	; the overlay file's path, as it was found
-OVR_TRAP_INSN		equ	0120h	; word: the "int 3Fh" an unloaded entry starts with
+OVR_FILE_NAME		equ	OVR_HOOK_DATA+0Ah	; the overlay file's path, as it was found
+OVR_TRAP_INSN		equ	OVR_FILE_DATA+00h	; word: the "int 3Fh" an unloaded entry starts with
 					; (0CDh, then the number; TLINK writes it, __OVRTRAP__);
 					; 0 if there are no overlays
-OVR_TRAP_NUMBER		equ	0121h	; byte: the interrupt number in it
-OVR_DATA_OFFSET		equ	0124h	; dword: the file offset of the overlay data (FBOV)
-OVR_MAX_SIZE		equ	012Ah	; word: the paragraphs of the largest overlay block,
+OVR_TRAP_NUMBER		equ	OVR_FILE_DATA+01h	; byte: the interrupt number in it
+OVR_DATA_OFFSET		equ	OVR_FILE_DATA+04h	; dword: the file offset of the overlay data (FBOV)
+OVR_MAX_SIZE		equ	OVR_FILE_DATA+0Ah	; word: the paragraphs of the largest overlay block,
 					; plus 2 (the port keeps bytes)
-OVR_AREA_BASE		equ	0130h	; word: the base the size routines measure from
-OVR_DISABLED		equ	0132h	; word: not 0: __OVRINIT does nothing
-OVR_HEAP_START		equ	0134h	; word: the heap's first segment (__OVRINIT's start_seg;
+OVR_AREA_BASE		equ	OVR_FILE_DATA+10h	; word: the base the size routines measure from
+OVR_DISABLED		equ	OVR_FILE_DATA+12h	; word: not 0: __OVRINIT does nothing
+OVR_HEAP_START		equ	OVR_FILE_DATA+14h	; word: the heap's first segment (__OVRINIT's start_seg;
 					; the port's OVR_STUB_FIRST)
-OVR_HEAP_END		equ	0136h	; word: the segment past the heap (end_seg; the port's
+OVR_HEAP_END		equ	OVR_FILE_DATA+16h	; word: the segment past the heap (end_seg; the port's
 					; OVR_STUB_LIMIT)
-OVR_FILE_HANDLE		equ	0138h	; word: the open overlay file, 0 when it is closed
-OVR_CURRENT_HEADER	equ	013Ch	; word: the header OVR_READ_AT_OFFSET reads for
+OVR_FILE_HANDLE		equ	OVR_FILE_DATA+18h	; word: the open overlay file, 0 when it is closed
+OVR_CURRENT_HEADER	equ	OVR_FILE_DATA+1Ch	; word: the header OVR_READ_AT_OFFSET reads for
 OVR_SEGMENT_TABLE	equ	01B0h	; TLINK's segment table, SEGTAB_SIZE bytes per segment
 ifdef IDE
 OVR_SEGMENT_TABLE_END	equ	0DD8h	; the IDE has more overlays
 else
+ifdef TC101
+OVR_SEGMENT_TABLE_END	equ	0770h
+else
 OVR_SEGMENT_TABLE_END	equ	0790h
+endif
 endif
 
 ; ---- an entry of OVR_SEGMENT_TABLE ----
@@ -128,11 +142,20 @@ BLOCK_OWNER		equ	000Ch	; word: the overlay header the block's code belongs to
 ifdef IDE
 SEGTABLE_OVR_NAME	equ	0C28h	; as below, after the IDE's longer table
 else
+ifdef TC101
+SEGTABLE_OVR_NAME	equ	05C0h	; as below
+else
 SEGTABLE_OVR_NAME	equ	05E0h	; __SEGTABLE__:5E0h, the overlay file name __OVRINIT
 					; uses when it is given none
 endif
+endif
+ifdef TC101
+ENVIRONMENT_SEG		equ	001Eh	; as below
+PROGRAM_PSP		equ	001Ch
+else
 ENVIRONMENT_SEG		equ	0014h	; DGROUP word: the environment's segment
 PROGRAM_PSP		equ	0016h	; DGROUP word: the PSP's segment
+endif
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
 		extrn	OVERLAY_DATA_SIZE:word	; the overlay data size, from the FBOV header (inferred)
@@ -140,6 +163,9 @@ _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
 		extrn	BCC_SEG_46:far
+ifdef TC101
+		extrn	OVR_DATA_SEG:far	; 4 paragraphs above BCC_SEG_46, which is the group's base
+endif
 		extrn	BCC_SEG_47:far
 		extrn	__SEGTABLE__:far
 		extrn	_abort:far
@@ -300,6 +326,12 @@ endif
 		call	OVR_INIT_SEGMENTS
 		or	ax, ax
 		jne	@@return
+ifdef TC101
+		xor	di, di		; the largest block: 1.01's limit is in paragraphs
+		push	di
+		mov	si, word ptr ds:[OVR_MAX_SIZE]
+		push	si
+else
 		mov	ax, word ptr ds:[OVR_MAX_SIZE]		; the largest block, paragraphs to bytes
 		xor	dx, dx
 		shl	ax, 1
@@ -314,6 +346,7 @@ endif
 		push	ax
 		mov	di, dx
 		mov	si, ax
+endif
 		call	far ptr SET_MEMORY_LIMIT
 		cmp	dx, di
 		jb	@@no_memory
@@ -364,9 +397,17 @@ OVR_TOGGLE_TRAP:
 		mov	word ptr ds:[OVR_FILE_HANDLE], 0
 		jmp	short @@done
 @@open:
+ifdef TC101
+		mov	ax,seg OVR_DATA_SEG
+else
 		mov	ax,seg BCC_SEG_46
+endif
 		push	ax
+ifdef TC101
+		mov	ax, OVR_FILE_NAME-OVR_DATA_START
+else
 		mov	ax, OVR_FILE_NAME
+endif
 		push	ax
 		xor	ax, ax
 		push	ax
@@ -540,9 +581,17 @@ OVR_COPY_NAME_AND_OPEN:
 		sub	al, al
 		stosb
 @@open:
+ifdef TC101
+		mov	ax,seg OVR_DATA_SEG
+else
 		mov	ax,seg BCC_SEG_46
+endif
 		push	ax
+ifdef TC101
+		mov	ax, OVR_FILE_NAME-OVR_DATA_START
+else
 		mov	ax, OVR_FILE_NAME
+endif
 		push	ax
 		xor	ax, ax
 		push	ax
@@ -603,7 +652,9 @@ OVR_INIT_SEGMENTS:
 		cmp	byte ptr es:[OVH_FLAGS], 0FFh
 		jne	@@set_up
 		pop	es
+ifndef TC101
 		mov	word ptr es:[OVH_NEXT], 0		; not set up: unlink it again
+endif
 		jmp	@@next
 @@set_up:
 		pop	ax
@@ -1075,8 +1126,10 @@ OVR_PRELOAD_SEGMENT:
 		mov	bp, sp
 		push	ds
 		mov	ds, word ptr cs:__OVRGROUP
+ifndef TC101
 		push	si
 		push	di
+endif
 		mov	es, word ptr [bp+6]
 		cmp	word ptr es:[OVH_LOADED], 0
 		je	@@load
@@ -1092,8 +1145,10 @@ OVR_PRELOAD_SEGMENT:
 		mov	ds, word ptr cs:__OVRGROUP
 		call	dword ptr ds:[OVR_HEAP_HOOK]
 @@done:
+ifndef TC101
 		pop	di
 		pop	si
+endif
 		pop	ds
 		pop	bp
 		retf	2
@@ -1328,7 +1383,11 @@ LONG_JUMP:
 		mov	ds, word ptr cs:__OVRGROUP
 		mov	byte ptr [bp-2], 0
 		les	si, dword ptr [bp+8]
+ifdef TC101
+		mov	cx, word ptr es:[si]		; SET_JUMP's BP: the frames up to it are dropped
+else
 		mov	cx, word ptr es:[si+2]		; the caller's BP: the frames below it are dropped
+endif
 		mov	bx, bp
 		mov	ax, word ptr ds:[OVR_TRAP_INSN]
 		mov	dx, word ptr ds:[OVR_HEAP_START]
@@ -1338,7 +1397,11 @@ LONG_JUMP:
 		mov	bx, si
 @@dropped_frame:
 		cmp	bx, cx
+ifdef TC101
+		ja	@@dropped_done
+else
 		jae	@@dropped_done
+endif
 		mov	si, word ptr ss:[bx]
 		shr	si, 1
 		je	@@dropped_done

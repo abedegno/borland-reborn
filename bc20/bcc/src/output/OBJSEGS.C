@@ -114,9 +114,17 @@ void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
    COMDEF records inside their parent. Returns segment. */
 unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(PARAM_REGISTER unsigned int segment,unsigned int parent,unsigned int alignment,unsigned int name)
 {
+#ifdef TC101       /* 1.01 also keeps the new number and compares the count, both without use */
+    register unsigned int saved;
+    unsigned int created;
+    saved=SEGMENT_COUNT;
+    created=DEFINE_SEGMENT(alignment,name,0,0);
+    if(SEGMENT_COUNT==saved) ;
+#else
     unsigned int saved;
     saved=SEGMENT_COUNT;
     DEFINE_SEGMENT(alignment,name,0,0);
+#endif
     SEGMENT_COUNT=saved;
     *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_INDEX)=segment;
     *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_PARENT_ID)=parent;
@@ -436,6 +444,7 @@ void far pascal OBJ_PUT_FAR_ADDRESS(unsigned int target, unsigned int offset)
 }
 
 
+#ifndef TC101
 /* ANY_SEGMENT_HAS_DATA: returns 1 if any segment has a nonzero size, else 0. */
 unsigned int far pascal ANY_SEGMENT_HAS_DATA(void)
 {
@@ -448,3 +457,4 @@ unsigned int far pascal ANY_SEGMENT_HAS_DATA(void)
     }
     return 0;
 }
+#endif

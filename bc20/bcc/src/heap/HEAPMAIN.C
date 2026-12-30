@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2BTAIL */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: main heap set-up (INIT_MAIN_HEAP), conventional bank, swap-file
    bank, handle pointers, segment pinning and block moves. Entry points:
    HANDLE_ITEM_POINTER, PIN_SEGMENT, UNPIN_SEGMENT, CONV_FIND_FREE_NODE, RH_ROUND_REQUEST,
@@ -97,6 +97,18 @@ extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
 extern unsigned int near pascal NEW_ITEM_PAGE(void);
 #include "RHHOOK.H"
 #include "HEAPNODE.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
+#ifdef TC101
+/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
+   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
+#define ON_STACK(v) (void)&v
+#else
+#define ON_STACK(v)
+#endif
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 extern unsigned char far SWAP_EXCHANGE_ALLOWED;
 extern unsigned int near pascal RH_PREPARE_DESCRIPTORS(void);
@@ -118,10 +130,11 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
    the word where the heap keeps that block's handle (the owner's handle word
    or a heap item).  DS is switched to the node's bank only for the lookup;
    _loadds restores it. */
-unsigned int far * far pascal _loadds HANDLE_ITEM_POINTER(unsigned int handle)
+unsigned int far * HEAP_ENTRY HANDLE_ITEM_POINTER(unsigned int handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(handle,(unsigned int far *)&node_offset);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     return ((struct HeapOutputNodeView near *)node_offset)->output;
@@ -138,13 +151,15 @@ unsigned int far * far pascal _loadds HANDLE_ITEM_POINTER(unsigned int handle)
    (SET_MEMORY_LIMIT) is raised by the block's size for the change and
    put back after.  Returns 0, 1000h when the limit cannot be raised, or the
    result of CHANGE_HEAP_NODE_MODE.  UNPIN_SEGMENT undoes it. */
-unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
+unsigned int HEAP_ENTRY PIN_SEGMENT(unsigned int segment)
 {
     unsigned int far *header;
     HeapNode near *node;
     unsigned long limit;
+#ifndef TC101
     unsigned long bytes;
     unsigned int size;
+#endif
     header=(unsigned int far *)(((unsigned long)segment<<16)|0x0e);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[RESOLVE_HANDLE(*header,
         (unsigned int far *)&node)];
@@ -154,6 +169,9 @@ unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
         _DS=HEAP_DESCRIPTOR_SEGMENTS[RESOLVE_HANDLE(*header,
             (unsigned int far *)&node)];
         limit=GET_MEMORY_LIMIT();
+#ifdef TC101
+        if(SET_MEMORY_LIMIT(limit+node->size)!=limit+node->size) return 0x1000;    /* in paragraphs */
+#else
         /* bytes = size << 4, a paragraph count in bytes, without the
            runtime's long-shift helper */
         size=node->size;
@@ -170,25 +188,38 @@ unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
         asm mov word ptr bytes,ax;
         asm mov word ptr bytes+2,dx;
         if(SET_MEMORY_LIMIT(limit+bytes)!=limit+bytes) return 0x1000;
+#endif
         if(node->flags&NODE_OVERLAY) ACTIVE_HEAP.overlay_size-=node->size;
         --ACTIVE_HEAP.tracked_nodes;
         ACTIVE_HEAP.tracked_size-=node->size;
         node->flags&=~(NODE_RECLAIMABLE|NODE_OVERLAY);
         SET_MEMORY_LIMIT(limit);
+#ifdef TC101
+        return CHANGE_HEAP_NODE_MODE(NODE_FIXED_LOW,NODE_FIXED_LOW,header,0);
+    } else return 0;
+#else
         return CHANGE_HEAP_NODE_MODE(NODE_FIXED_LOW,NODE_FIXED_LOW,header,0);
     }
     return 0;
+#endif
 }
 
 /* Undo PIN_SEGMENT: when the block is fixed low (flag NODE_FIXED_LOW), release the fix
    (CHANGE_HEAP_NODE_MODE(0, 8)), make it reclaimable again (flags 460h) and
    count it back into overlay_size, tracked_nodes and tracked_size.  When it has a
    copy in another bank (flag NODE_HAS_COPY), that copy is flagged 400h too. */
-void far pascal _loadds UNPIN_SEGMENT(unsigned int segment)
+void HEAP_ENTRY UNPIN_SEGMENT(unsigned int segment)
 {
+#ifdef TC101
+    int bank;
+    unsigned int far *header;
+    HeapNode near *node;
+#else
     unsigned int far *header;
     HeapNode near *node;
     int bank;
+#endif
+    ON_STACK(bank);
     header=(unsigned int far *)(((unsigned long)segment<<16)|0x0e);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[RESOLVE_HANDLE(*header,
         (unsigned int far *)&node)];
@@ -216,7 +247,12 @@ void far pascal _loadds UNPIN_SEGMENT(unsigned int segment)
 HeapNode near * near pascal CONV_FIND_FREE_NODE(unsigned int size)
 {
     HeapNode near *node;
+#ifdef TC101
+    node=ACTIVE_HEAP.free_head->next_free;
+    if(node==ACTIVE_HEAP.free_head) return 0;
+#else
     if((node=ACTIVE_HEAP.free_head->next_free)==ACTIVE_HEAP.free_head) return 0;
+#endif
     if(node->next_free==ACTIVE_HEAP.free_head) {
         if(node->size>=size) return node;
         return 0;
@@ -243,7 +279,9 @@ unsigned int near pascal RH_ROUND_REQUEST(unsigned int request)
    stubs in CODE_2, probably placeholders kept from Borland's source). */
 void near pascal RH_SELF_CALL_BEFORE_MOVES(void)
 {
+#ifndef TC101      /* empty in 1.01 */
     RH_SELF_CALL_BEFORE_MOVES();
+#endif
 }
 
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
@@ -329,6 +367,9 @@ void near pascal MOVE_BLOCK_HIGHER(HeapNode near *node,unsigned int target)
     asm std;
     asm move_down_386 label near;
     asm jmp short down_words;
+#ifdef TC101
+    asm .386;           /* so that TASM leaves room for a near jae */
+#endif
     asm shr cx,1;
     asm jae down_even;
     asm mov di,si;
@@ -418,6 +459,8 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
 {
     HeapDescriptor near *entry;
     HeapDescriptor near *end;
+    ON_STACK(entry);
+    ON_STACK(end);
     end=(HeapDescriptor near *)(descriptors*sizeof(HeapDescriptor)+0x1e0);
     if(HEAP_CPU_TYPE==3) {
         asm mov ax,9090h;           /* nop nop over the three word-copy jmps */
@@ -432,7 +475,9 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
     asm push ds;
     ++start_seg;
     HEAP_DESCRIPTOR_SEGMENTS[0]=start_seg;
+#ifndef TC101
     asm mov ax,start_seg;
+#endif
     asm mov ds,ax;
     asm mov es,ax;
     asm xor di,di;
@@ -453,13 +498,22 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
        block, locked (8000h), whose handle word is HEAP_DESCRIPTOR_SEGMENTS[0]
        itself, so moving the block updates the bank table. */
     INIT_BANK(start_seg,end_seg-start_seg,0,0x13,0x10);
+#ifdef TC101
+    ACTIVE_HEAP.bank_flags|=6;
+#else
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|6;
+#endif
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     /* The block's output points at the bank table in the program's DS:
        offset in C, segment (DGROUP) in asm through the BX the C store left
        loaded with entry, as the original does at 33B2/33B7. */
+#ifdef TC101
+    asm mov bx,entry;
+    asm mov word ptr [bx+0Eh],offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
+#else
     ((struct HeapOutputWords near *)entry)->offset=FP_OFF(HEAP_DESCRIPTOR_SEGMENTS);
+#endif
     asm mov word ptr [bx+10h],DGROUP;
     ((HeapNode near *)entry)->flags|=NODE_LOCKED;
     RH_UPDATE_NODE_ADDRESS((HeapNode near *)entry,0);
@@ -479,7 +533,9 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
 /* Calls itself forever; another uncalled stub like RH_SELF_CALL_BEFORE_MOVES. */
 void near pascal RH_SELF_CALL_BEFORE_SWAP(void)
 {
+#ifndef TC101      /* empty in 1.01 */
     RH_SELF_CALL_BEFORE_SWAP();
+#endif
 }
 
 /* Swap-file bank (set up by INIT_SWAP_BANK): ACTIVE_HEAP.page_segment holds
@@ -490,12 +546,13 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size);
 
 /* The IDE prepares the swap file in HEAP_ALLOC_NODE (HPALLOC.C) and SWAP_EXTEND_FILE,
    which look at the result; BCC.EXE does it in every swap routine and ignores it. */
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
 #define PREPARE_SWAP_FILE()
 #else
 #define PREPARE_SWAP_FILE() SWAP_PREPARE_FILE()
 #endif
 
+#ifndef TC101  /* 1.01 grows the file in INIT_SWAP_BANK */
 /* Called at the start of every swap-bank operation.  The first time (the
    program-DS counter SWAP_FILE_PREPARED, shared by banks 1 and 2) it grows the
    swap file by 128K.  When that fails the bank is closed and deleted
@@ -523,6 +580,7 @@ unsigned int near pascal SWAP_PREPARE_FILE(void)
     asm pop ds;
     return 0;
 }
+#endif
 
 /* Grow the active swap bank's file by size bytes: seek to its end and write
    size bytes in pieces of at most 32K taken from whatever memory is at
@@ -534,25 +592,42 @@ unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size)
 {
     unsigned int buffer;
     unsigned int chunk;
+    ON_STACK(buffer);
+    ON_STACK(chunk);
 #ifdef IDE
     if(SWAP_PREPARE_FILE()) return 0x1003;
 #else
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
 #endif
     buffer=0x4000;
     if(RH_DOS_SEEK(ACTIVE_HEAP.page_segment,0UL,2)!=0xFFFFFFFFUL) {
         while(size) {
             if(size>0x8000) chunk=0x8000;
             else chunk=(unsigned int)size;
+#ifdef TC101
+            if(RH_DOS_WRITE(ACTIVE_HEAP.page_segment,MK_FP(buffer,0),chunk)!=chunk)
+#else
             if(RH_DOS_WRITE(ACTIVE_HEAP.page_segment,(void far *)((unsigned long)buffer<<16),chunk)!=chunk)
+#endif
                 return 0x1003;
             size-=chunk;
         }
+#ifdef TC101
+        if(RH_DOS_DUP(ACTIVE_HEAP.page_segment)>0) {
+            RH_DOS_CLOSE(_AX);
+            return 0;
+        }
+        return 0x1003;
+    }
+    return 0x1003;
+error:                  /* nothing comes here */
+#else
         if(RH_DOS_DUP(ACTIVE_HEAP.page_segment)>0) { RH_DOS_CLOSE(_AX); goto ok; }
     } else return 0x1003;
     return 0x1003;      /* separate returns, as the original: tail-merged */
 ok:
     return 0;
+#endif
     asm pop ds;
     return 0x1003;
 }
@@ -561,6 +636,46 @@ ok:
    node's key times the unit (unit_size), then read or write the node's request_size
    bytes at segment target, in two pieces when they exceed FFF0h.  An I/O
    error is reported through the status hook (1, E000h/E001h). */
+#ifdef TC101    /* 1.01 splits only a request of FFFFh, into FE00h and 200h bytes */
+#define SWAP_TRANSFER(io,code) \
+    RH_DOS_SEEK(ACTIVE_HEAP.page_segment,(unsigned long)node->key*ACTIVE_HEAP.unit_size,0); \
+    asm push word ptr DGROUP:ACTIVE_HEAP.page_segment; \
+    asm push target; \
+    asm mov bx,node; \
+    asm cmp word ptr [bx+8],-1; \
+    asm jne one_piece; \
+    asm mov cx,0FE00h; \
+    asm push cx; \
+    asm mov ax,200h; \
+    asm push ax; \
+    asm push word ptr DGROUP:ACTIVE_HEAP.page_segment; \
+    asm push target; \
+    asm xor cx,cx; \
+    asm push cx; \
+    asm mov ax,0FE00h; \
+    asm push ax; \
+    asm call io; \
+    asm jae second_piece; \
+    asm add sp,8; \
+    asm jmp short io_error; \
+one_piece: \
+    asm xor cx,cx; \
+    asm push cx; \
+    asm push word ptr [bx+8]; \
+second_piece: \
+    asm call io; \
+    asm jae done; \
+io_error: \
+    asm push ds; \
+    asm mov ax,1; \
+    asm push ax; \
+    asm mov ax,code; \
+    asm push ax; \
+    asm mov ds,word ptr cs:HEAP_PROGRAM_DS; \
+    asm call dword ptr DGROUP:HEAP_HOOK_CALLSITE; \
+    asm pop ds; \
+done: ;
+#else
 #define SWAP_TRANSFER(io,code) \
     RH_DOS_SEEK(ACTIVE_HEAP.page_segment,(unsigned long)node->key*ACTIVE_HEAP.unit_size,0); \
     asm mov ax,target; \
@@ -600,11 +715,14 @@ io_error: \
     asm call dword ptr DGROUP:HEAP_HOOK_CALLSITE; \
     asm pop ds; \
 done: ;
+#endif
 
 /* Swap bank's read_node: read a node's request_size bytes from the swap file into
    the paragraph target. */
 void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned int target)
 {
+    ON_STACK(node);
+    ON_STACK(target);
     PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_READ,0E000h)
@@ -615,6 +733,8 @@ void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned int target)
    target to its place in the swap file. */
 void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned int target)
 {
+    ON_STACK(node);
+    ON_STACK(target);
     PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_WRITE,0E001h)
@@ -626,6 +746,8 @@ void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned int target)
 void near pascal SWAP_MOVE_NODE(HeapNode near *node,unsigned int key)
 {
     unsigned int base;
+    ON_STACK(base);
+    ON_STACK(key);
     PREPARE_SWAP_FILE();
     _ES=ACTIVE_HEAP.program_segment;
     asm mov es,es:[offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS];
@@ -653,6 +775,11 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size)
     unsigned int count;
     unsigned int delta;
     unsigned int bank;
+    ON_STACK(base);
+    ON_STACK(count);
+    ON_STACK(delta);
+    ON_STACK(bank);
+    ON_STACK(size);
     count=0;
     delta=0;
     bank=ACTIVE_HEAP.bank_number;
@@ -664,10 +791,20 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size)
         if(node->size>=size) goto done;
     }
     if(SWAP_EXCHANGE_ALLOWED==0) return 0;
+#ifdef TC101
+    node=ACTIVE_HEAP.free_head->next_free;
+    if(node==ACTIVE_HEAP.free_head) return 0;
+#else
     if((node=ACTIVE_HEAP.free_head->next_free)==ACTIVE_HEAP.free_head) return 0;
+#endif
     if(node->next_free==ACTIVE_HEAP.free_head) {
+#ifdef TC101
+        if(node->size>=size) return node;
+        else return 0;
+#else
         if(node->size>=size) goto done;
         return 0;
+#endif
     }
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
@@ -689,8 +826,13 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size)
         }
         _ES=ACTIVE_HEAP.leading_fields[0]+ACTIVE_HEAP.leading_fields[1]-node->size;
         delta=_ES-_DS;
+#ifdef TC101
+        _CX=node->request_size;
+        count=_CX;
+#else
         count=node->request_size;
         _CX=_AX;        /* C rather than asm: keeps the jae over this block short */
+#endif
         asm mov bx,cx;
         asm dec bx;
         asm dec bx;
@@ -747,13 +889,22 @@ done:
 /* The swap bank keeps its file's name where other banks keep overlay_size/overlay_reserve. */
 struct SwapControl {
     unsigned char preceding_fields[0x34];
+#ifdef TC101
+    char far *path;
+#else
     unsigned long path;
+#endif
 };
 /* Sets up swap-file bank bank: creates the file at path and makes size bytes of it a heap bank (nothing below 128K); returns 0, or 1002h when the file cannot be created. */
 unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned long path)
 {
     HeapNode near *node;
+#ifdef TC101
+    volatile int handle;
+#else
     int handle;
+#endif
+    ON_STACK(bank);
     if(size<0x20000UL) return 0;
     /* The path is built in DX:AX before the push (as the original does). */
     _AX=(unsigned int)path;
@@ -764,7 +915,18 @@ unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned lon
     HEAP_DESCRIPTOR_SEGMENTS[bank]=HEAP_DESCRIPTOR_SEGMENTS[0]+bank*5;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     ACTIVE_HEAP.page_segment=handle;
+#ifdef TC101
+    ((struct SwapControl near *)&ACTIVE_HEAP)->path=(char far *)path;
+    if(SWAP_EXTEND_FILE(0x20000UL)) {
+        asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
+        DISCARD_SWAP_BANK(bank);
+        HEAP_DESCRIPTOR_SEGMENTS[bank]=0;
+        asm pop ds;
+        return 0x1003;
+    }
+#else
     ((struct SwapControl near *)&ACTIVE_HEAP)->path=path;
+#endif
     asm pop ds;
     asm push ds;
     /* Units of 512 bytes from key 0.  The first node, FFFFh bytes (80h
@@ -776,7 +938,11 @@ unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned lon
     node->flags|=NODE_FIXED_LOW|NODE_LOCKED;
     ((struct HeapOutputNodeView near *)node)->output=0;
     ACTIVE_HEAP.head=ACTIVE_HEAP.current=node->next;
+#ifdef TC101
+    ACTIVE_HEAP.bank_flags|=0x80;
+#else
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|0x80;
+#endif
     ACTIVE_HEAP.write_node=SWAP_WRITE_NODE;
     ACTIVE_HEAP.read_node=SWAP_READ_NODE;
     ACTIVE_HEAP.move_node_lower=SWAP_MOVE_NODE;
@@ -788,7 +954,7 @@ unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned lon
 /* Far entry: set up swap bank 2 as a 128K file at path, after making sure
    there are spare descriptors.  Returns 0, 1002h when the file cannot be
    created, or 1000h. */
-unsigned int far pascal _loadds START_SWAP_BANK(char far *path)
+unsigned int HEAP_ENTRY START_SWAP_BANK(char far *path)
 {
     if(RH_PREPARE_DESCRIPTORS()==0) return INIT_SWAP_BANK(2,0x20000UL,(unsigned long)path);
     return 0x1000;

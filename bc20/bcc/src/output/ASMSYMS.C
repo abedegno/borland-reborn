@@ -19,7 +19,11 @@
    the PREPF_ bits. The string name ASM_TEXT_EQU_STATIC misleads: it is "\tequ\ts@+" (an
    offset in the string-literal block s@, not the stack). STR_BSS_BASE_LABEL is "b@",
    the BSS base label. */
+#include "VERSION.H"
 #include "ASMSYMS.H"
+#ifdef TC101       /* 1.01 has the texts of a communal declaration here */
+extern char near ASM_TEXT_COMM[],ASM_TEXT_FAR_COMMA[],ASM_TEXT_NEAR_COMMA[];
+#endif
 #include "KIND.H"
 #include "SYMCLASS.H"
 #include "POOL.H"
@@ -92,7 +96,11 @@ void far pascal CPP_WRITE_DEBUG_BYTES(int count)
 static void near pascal DUMP_ONE(register unsigned int node)
 {
     int kind;
+#ifdef TC101
+    unsigned long count;
+#else
     long count;
+#endif
     unsigned int type;
     unsigned int flags;
     int state;
@@ -108,12 +116,31 @@ static void near pascal DUMP_ONE(register unsigned int node)
     case SC_EXTERN:
         type=NW(node,SYM_TYPE);
         if(flags&PREPF_COMMUNAL) {
+#ifdef TC101
+            PUT_CODE_STRING(ASM_TEXT_COMM);
+            NAME_HOOK(name);
+            ((PutCharWithWord)PUT_CODE_CHAR)(',');
+            if(flags&PREPF_FAR_DATA) PUT_CODE_STRING(ASM_TEXT_FAR_COMMA);
+            else PUT_CODE_STRING(ASM_TEXT_NEAR_COMMA);
+#endif
             count=1;
             while(TW(type,TYPE_KIND)==TK_ARRAY) {
                 count*=TYPE_L(type,TYPE_PARAMS);
                 type=TW(type,TYPE_TARGET);
             }
+#ifdef TC101
+            EMIT_DECIMAL((unsigned int)TYPE_SIZE(type));
+            ((PutCharWithWord)PUT_CODE_CHAR)(',');
+            if(count>=0x10000L) {
+                EMIT_HEX_BYTE((unsigned int)(count>>24));
+                EMIT_HEX_BYTE((unsigned int)(count>>16));
+                EMIT_HEX_BYTE((unsigned int)(count>>8));
+                EMIT_HEX_BYTE((unsigned int)count);
+                ((PutCharWithWord)PUT_CODE_CHAR)('H');
+            } else EMIT_DECIMAL((unsigned int)count);
+#else
             EMIT_COMM_DECLARATION(name,flags&PREPF_FAR_DATA,(unsigned int)TYPE_SIZE(type),count);
+#endif
         } else {
             PUT_CODE_STRING(ASM_TEXT_EXTERN);
             NAME_HOOK(name);
@@ -122,14 +149,20 @@ static void near pascal DUMP_ONE(register unsigned int node)
             if(kind==TK_FUNCTION && GET_SYMBOL_SEGMENT_HOOK(name)!=-1)
                 PUT_CODE_STRING(ASM_TEXT_NEAR);
             else
+#ifdef TC101       /* 1.01's table has near pointers */
+                PUT_CODE_STRING(((char near * near *)ASM_TYPE_NAME_TABLE)[kind]);
+#else
                 PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[kind]);
+#endif
         }
         PUT_CODE_STRING(DEBUG_SUFFIX);
         break;
     case SC_GLOBAL:
+#ifndef TC101       /* 1.01 has no _export */
         if(W(CSYM_POOL_SEG,name,CSYM_PREP_FLAGS)&PREPF_EXPORT)
             PUT_CODE_STRING(ASM_TEXT_PUBLICDLL);
         else
+#endif
             PUT_CODE_STRING(ASM_TEXT_PUBLIC);
         NAME_HOOK(name);
         PUT_CODE_STRING(DEBUG_SUFFIX);
@@ -193,8 +226,8 @@ void far pascal CPP_WRITE_ASM_EXTERNALS(void)
 static void near pascal DUMP_NODE(register unsigned int node)
 {
     unsigned char kind;
-    int flags;
-    register unsigned int name;
+    REGISTER_101 int flags;
+    REGISTER_20 unsigned int name;
 
     name = PREPARE_SYMBOL(node);
     flags = GET_PREPARED_FLAGS(name);
@@ -209,7 +242,11 @@ static void near pascal DUMP_NODE(register unsigned int node)
     PUT_CODE_STRING(DEBUG_NODE_PREFIX);
     NAME_HOOK(name);
     ((PutCharWithWord)PUT_CODE_CHAR)(' ');
+#ifdef TC101       /* 1.01: every type record has its debug id */
+    EMIT_DECIMAL(TW(NW(node,SYM_TYPE),TYPE_DEBUG_ID));
+#else
     EMIT_DECIMAL(GET_TYPE_DEBUG_ID(((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[SYM_TYPE/2]));
+#endif
     ((PutCharWithWord)PUT_CODE_CHAR)(' ');
     EMIT_DECIMAL(kind);
     PUT_CODE_STRING(DEBUG_SUFFIX);

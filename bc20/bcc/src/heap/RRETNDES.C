@@ -1,7 +1,7 @@
 /* target: CODE_2_RRETNDES */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p */
+/* opts101: -a -mm -G -O -Z -p -k */
 /* Role: far-memory heap: unlinks a node from the address chain and gives back its
    descriptor. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: RRETNDES unlinks a node from the active bank's address chain and

@@ -1,7 +1,7 @@
 /* target: CODE_2_RHAPI */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: CODE_2 far-memory heap: nodes, banks (conventional, EMS, extended, swap file),
    overlay support. Entry points: SET_NODE_INFO, DISCARD_HANDLE, ALLOC_DISCARDED_NODE,
    SET_MEMORY_LIMIT, GET_MEMORY_LIMIT, SET_NODE_REQUEST_SIZE, LOCK_HEAP_NODE,
@@ -70,6 +70,18 @@
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
+#ifdef TC101
+/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
+   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
+#define ON_STACK(v) (void)&v
+#else
+#define ON_STACK(v)
+#endif
 struct HeapItem;
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
@@ -119,10 +131,11 @@ extern HeapNode near * near pascal RH_COPY_DESCRIPTOR(unsigned int source_bank,
    index) and store the index in the node's callback_index; the heap then reports
    moves and evictions of that block through CALL_NODE_CALLBACK.  Returns 0,
    or 1002h for a bad handle or when registration fails. */
-unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far *info)
+unsigned int HEAP_ENTRY SET_NODE_INFO(unsigned int far *handle,void far *info)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     if(bank<BANKS) {
         HEAP_STATUS=0;
@@ -137,10 +150,11 @@ unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far 
 /* Discard a bank-0 block to bank 5 (DISCARD_NODE), after making sure there
    are spare descriptors.  Returns 0, or 1000h when the block is not in bank 0
    or no descriptors could be made; DISCARD_NODE's own result is ignored. */
-unsigned int far pascal _loadds DISCARD_HANDLE(unsigned int far *handle)
+unsigned int HEAP_ENTRY DISCARD_HANDLE(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     if(bank==0 && RH_PREPARE_DESCRIPTORS()==0) {
         HEAP_STATUS=0;
@@ -159,7 +173,7 @@ unsigned int far pascal _loadds DISCARD_HANDLE(unsigned int far *handle)
    its handle word and info registered as its callback.  The handle gets the
    node's descriptor index.  Probably used for overlay code that the callback
    loads on first use.  Returns 0, or 1002h (no info or no descriptors). */
-unsigned int far pascal _loadds ALLOC_DISCARDED_NODE(unsigned int far *output,
+unsigned int HEAP_ENTRY ALLOC_DISCARDED_NODE(unsigned int far *output,
     unsigned int request,void far *info)
 {
     HeapNode near *node;
@@ -183,7 +197,29 @@ unsigned int far pascal _loadds ALLOC_DISCARDED_NODE(unsigned int far *output,
    would exceed overlay_size plus the free space, blocks are reclaimed first; the
    reserve is then clipped to what is available.  Returns the new reserve in
    bytes.  PIN_SEGMENT raises it briefly. */
-unsigned long far pascal _loadds SET_MEMORY_LIMIT(unsigned long bytes)
+#ifdef TC101
+/* 1.01 takes the limit as a number of paragraphs and returns the new one so,
+   although the low word of a long. */
+unsigned long HEAP_ENTRY SET_MEMORY_LIMIT(unsigned long paragraphs)
+{
+    unsigned int available;
+    ON_STACK(available);
+    _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+    if(ACTIVE_HEAP.overlay_size+ACTIVE_HEAP.free_size<(unsigned int)paragraphs)
+        RECLAIM_FOR_SPACE((unsigned int)paragraphs-ACTIVE_HEAP.overlay_size,ACTIVE_HEAP.current,
+            ACTIVE_HEAP.head,ACTIVE_HEAP.end);
+    available=ACTIVE_HEAP.overlay_size+ACTIVE_HEAP.free_size;
+    return ACTIVE_HEAP.overlay_reserve=(unsigned int)paragraphs<available?(unsigned int)paragraphs:available;
+}
+
+/* Returns overlay_reserve of bank 0, in paragraphs. */
+unsigned long HEAP_ENTRY GET_MEMORY_LIMIT(void)
+{
+    _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+    return ACTIVE_HEAP.overlay_reserve;
+}
+#else
+unsigned long HEAP_ENTRY SET_MEMORY_LIMIT(unsigned long bytes)
 {
     unsigned int available;
     unsigned int paragraphs;
@@ -224,7 +260,7 @@ unsigned long far pascal _loadds SET_MEMORY_LIMIT(unsigned long bytes)
 
 /* Return overlay_reserve of bank 0, the reserve set by SET_MEMORY_LIMIT, in
    bytes. */
-unsigned long far pascal _loadds GET_MEMORY_LIMIT(void)
+unsigned long HEAP_ENTRY GET_MEMORY_LIMIT(void)
 {
     unsigned long result;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
@@ -242,13 +278,15 @@ unsigned long far pascal _loadds GET_MEMORY_LIMIT(void)
     asm mov word ptr result+2,dx;
     return result;
 }
+#endif
 
 /* Set the byte size (request_size) of a block that is in bank 5 (not loaded).
    Returns 0, or 1002h when the block is elsewhere. */
-unsigned int far pascal _loadds SET_NODE_REQUEST_SIZE(unsigned int far *handle,unsigned int request)
+unsigned int HEAP_ENTRY SET_NODE_REQUEST_SIZE(unsigned int far *handle,unsigned int request)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     if(bank==DISCARD_BANK) {
         HEAP_STATUS=0;
@@ -263,19 +301,21 @@ unsigned int far pascal _loadds SET_NODE_REQUEST_SIZE(unsigned int far *handle,u
 /* Lock a block (flag NODE_LOCKED): it is then never tagged or reclaimed (moved
    out of bank 0), though compaction may still move it within the bank.
    UNLOCK_HEAP_NODE clears the flag. */
-void far pascal _loadds LOCK_HEAP_NODE(unsigned int far *handle)
+void HEAP_ENTRY LOCK_HEAP_NODE(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     ((HeapNode near *)node_offset)->flags|=NODE_LOCKED;
 }
 /* Clears the locked flag (8000h) of the block behind a handle word. */
-void far pascal _loadds UNLOCK_HEAP_NODE(unsigned int far *handle)
+void HEAP_ENTRY UNLOCK_HEAP_NODE(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     ((HeapNode near *)node_offset)->flags&=~NODE_LOCKED;
@@ -284,11 +324,13 @@ void far pascal _loadds UNLOCK_HEAP_NODE(unsigned int far *handle)
 /* Move a bank-0 block out to another bank (MOVE_NODE_OUT) to free its
    conventional memory; a block with no bytes (request_size 0) counts as done.
    Returns, and stores in HEAP_STATUS, 0 or 1000h. */
-unsigned int far pascal _loadds MOVE_HANDLE_OUT(unsigned int far *handle)
+unsigned int HEAP_ENTRY MOVE_HANDLE_OUT(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank;
     unsigned int result;
+    ON_STACK(bank);
+    ON_STACK(result);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     result=0x1000;
     if(bank==0 && RH_PREPARE_DESCRIPTORS()==0) {
@@ -303,10 +345,11 @@ unsigned int far pascal _loadds MOVE_HANDLE_OUT(unsigned int far *handle)
     return result;
 }
 /* Returns the node flags of the block behind a handle word. */
-unsigned int far pascal _loadds GET_HEAP_NODE_FLAGS(unsigned int far *handle)
+unsigned int HEAP_ENTRY GET_HEAP_NODE_FLAGS(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     return ((HeapNode near *)node_offset)->flags;
@@ -328,14 +371,27 @@ HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int mode,unsigned int far 
 {
     HeapNode near *node;
     unsigned int key;
+#ifdef TC101
+    asm mov ax,DGROUP;
+    asm mov ds,ax;
+#else
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
+#endif
 retry:
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+#ifdef TC101
+    if(mode&NODE_OVERLAY) ACTIVE_HEAP.bank_flags|=1;
+#else
     if(mode&NODE_OVERLAY) ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|1;
+#endif
     if(mode&NODE_FIXED_LOW) node=ALLOC_FIXED_LOW(request);
     else if(mode&NODE_FIXED_HIGH) node=ALLOC_FIXED_HIGH(request);
     else node=HEAP_ALLOC_NODE(request);
+#ifdef TC101
+    ACTIVE_HEAP.bank_flags&=~1;
+#else
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&~1;
+#endif
     if(!node) {
 #ifdef IDE      /* here DS is bank 0's again after a hook that freed nothing: the code below reads node */
         asm push ds;
@@ -399,14 +455,28 @@ retry:
    10h below toggle the fixed state.  Returns 0, 1000h (no memory), 1001h (no
    descriptors) or 1002h (bad handle), also in HEAP_STATUS; any error is
    passed to the status hook. */
-unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned int mask,
+unsigned int HEAP_ENTRY CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned int mask,
     unsigned int far *handle,unsigned int size)
 {
+#ifdef TC101
+    int delta;
+    HeapNode near *node;
+    HeapNode near *other;
+    int bank;
+    unsigned int result;
+#else
     HeapNode near *node;
     HeapNode near *other;
     int bank;
     unsigned int result;
     int delta;
+#endif
+    ON_STACK(mode);
+    ON_STACK(mask);
+    ON_STACK(size);
+    ON_STACK(delta);
+    ON_STACK(bank);
+    ON_STACK(result);
     result=0;
     HEAP_STATUS=0;
     if((result=RH_PREPARE_DESCRIPTORS())!=0 && (mode&(MODE_REQUESTS|NODE_FIXED))) {
@@ -605,7 +675,7 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
         }
     }
 out:
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
     asm mov ax,DGROUP;      /* the order of the relocations in BC.EXE shows the asm form */
     asm mov ds,ax;
 #else
@@ -619,12 +689,16 @@ out:
 /* Apply CHANGE_HEAP_NODE_MODE(mode, mask) to every used node, in every bank
    that is set up, whose owner tag (owner_tag) is tag, or the default owner
    tag when tag is 0.  Stops at and returns the first error, else 0. */
-unsigned int far pascal _loadds CHANGE_TAG_NODES_MODE(unsigned int mode,unsigned int mask,
+unsigned int HEAP_ENTRY CHANGE_TAG_NODES_MODE(unsigned int mode,unsigned int mask,
     unsigned int tag)
 {
     HeapNode near *node;
     int bank;
     unsigned int result;
+    ON_STACK(mode);
+    ON_STACK(mask);
+    ON_STACK(tag);
+    ON_STACK(result);
     if(tag==0) tag=HEAP_DEFAULT_OWNER_TAG;
     for(bank=0;bank<BANKS;bank++) {
         asm mov bx,bank;
@@ -703,7 +777,7 @@ union RegionAddress {
    over its old descriptor (kept as a copy in banks 1 to 4, else released),
    joins the handle ring, and is prepared by the overlay manager
    (_OvrPrepare with ES = the region).  See the header for the bug in free. */
-void far pascal _loadds ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int source)
+void HEAP_ENTRY ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int source)
 {
     union RegionAddress block;
     unsigned long free;
@@ -714,6 +788,7 @@ void far pascal _loadds ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int 
     HeapNode near *rest;
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     limit=0xFFFFFFFFUL;
     count=0;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
@@ -723,6 +798,9 @@ void far pascal _loadds ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int 
         limit=block.header->size;
     }
     block.words.segment=target;
+#ifdef TC101
+    free=(unsigned long)ACTIVE_HEAP.free_size<<4;       /* 2.0 loses the result of this */
+#else
     asm mov ax,word ptr DGROUP:ACTIVE_HEAP.free_size;  /* result unused, see header */
     asm xor dx,dx;
     asm shl ax,1;
@@ -733,6 +811,7 @@ void far pascal _loadds ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int 
     asm rcl dx,1;
     asm shl ax,1;
     asm rcl dx,1;
+#endif
     if(free+block.header->size<limit) limit=free+block.header->size;
     /* Count the leading regions of target's chain until the first whose size
        is not below limit (signed test, jns). */
@@ -821,6 +900,7 @@ void near pascal MOVE_NODE_TO_RING_HEAD(unsigned int handle)
 {
     unsigned int node_offset;
     int bank;
+    ON_STACK(bank);
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     bank=RESOLVE_HANDLE(handle,(unsigned int far *)&node_offset);
@@ -835,5 +915,7 @@ void near pascal MOVE_NODE_TO_RING_HEAD(unsigned int handle)
    reaches it. */
 void near pascal CALL_SELF_FOREVER(void)
 {
+#ifndef TC101      /* empty in 1.01 */
     CALL_SELF_FOREVER();
+#endif
 }

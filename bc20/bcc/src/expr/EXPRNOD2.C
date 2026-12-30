@@ -19,6 +19,7 @@
      CPP_HAS_SIDE_EFFECTS      = C_HAS_SIDE_EFFECTS
    See the comments in expr/EXPRMAKE.C for what each one does. The local macros W, B and
    L read a word, a byte and a long of a node, K its operator. */
+#include "VERSION.H"
 #include "EXPRNOD2.H"
 #include "FIELDS.H"
 #define W(node,field) (*(NodeWord far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
@@ -324,7 +325,7 @@ static unsigned int near pascal BCC_NODE_COPY_NEAR(unsigned int node)
 
 /* BCC_NODE_NORMALIZE: *p (or a bitfield of *p) into *(t = p), leaving node reading *t
    (HOIST_LVALUE_ADDR_TO_TEMP). */
-static unsigned int near pascal BCC_NODE_NORMALIZE(register unsigned int node)
+static unsigned int near pascal BCC_NODE_NORMALIZE(REGISTER_20 unsigned int node)
 {
     unsigned int root,target,save,result,temporary;
     register unsigned int child;

@@ -23,6 +23,14 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+
+#ifdef TC101
+#define ANY_FAR_CLASS TAGF_FAR_CLASS                        /* 1.01 has no huge classes */
+#define TOKEN_NAME_OFFSET 0x0A          /* the name in a token record */
+#else
+#define ANY_FAR_CLASS (TAGF_FAR_CLASS|TAGF_HUGE_CLASS)
+#define TOKEN_NAME_OFFSET 9
+#endif
 #include "SYMCLASS.H"
 
 
@@ -92,7 +100,10 @@ extern void far pascal PLACE_STRUCT_MEMBER(long,long far *,int far *,int far *);
 void far pascal ADD_DATA_MEMBER(void)
 {
     int result;
-    long size,offset;
+#ifndef TC101
+    long size;
+#endif
+    long offset;
     int align;
     register unsigned int member;
     if(CLASS_KEY_TOKEN==TOK_UNION) {
@@ -109,13 +120,22 @@ void far pascal ADD_DATA_MEMBER(void)
         REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,(long)NAME_TEXT_COPY(MEMBER_W(member,MEMB_NAME)),0L);
         return;
     }
+#ifdef TC101
+#define size TYPE_SIZE(TYPE_EXPR)       /* 1.01 does not limit the size to 64K */
+#else
     size=TYPE_SIZE(TYPE_EXPR);
+#endif
     if(!size && (TYPE_W(TYPE_EXPR,TYPE_KIND)!=TK_ARRAY || CPP_MODE!=0)) {
         REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,CURRENT_DECLARATOR_NAME);
         return;
     }
+#ifndef TC101
     if(size>0xFFFFL) size=2L;
+#endif
     PLACE_STRUCT_MEMBER(size,&offset,&align,&result);
+#ifdef TC101
+#undef size
+#endif
     if(CLASS_KEY_TOKEN==TOK_UNION) {
         offset+=(align+7)/8;
         if(offset>TYPE_SIZE_LOW) TYPE_SIZE_LOW=offset;
@@ -132,10 +152,14 @@ void far pascal ADD_DATA_MEMBER(void)
         ((EXPR_FLAGS[TYPE_W(TYPE_EXPR,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&TYPEF_REFERENCE))))
         REPORT_CURRENT_TOKEN(MSG_UNION_MEMBERS_CANNOT);
     if(CPP_MODE &&
-       (TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS)) &&
+       (CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&ANY_FAR_CLASS) &&
        (EXPR_FLAGS[TYPE_W(TYPE_EXPR,TYPE_KIND)]&TAG_KIND) &&
-       (TAG_W(CLASS_BODY(TYPE_EXPR),TAG_CLASS_FLAGS)&TAGF_NEAR_CLASS))
-        REPORT_CURRENT_TOKEN((TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)?MSG_CANNOT_HAVE_NEAR_312:MSG_CANNOT_HAVE_NEAR);
+       (CLASS_FLAGS_OF(TYPE_EXPR)&TAGF_NEAR_CLASS))
+#ifdef TC101
+        REPORT_CURRENT_TOKEN(MSG_CANNOT_HAVE_NEAR);
+#else
+        REPORT_CURRENT_TOKEN((CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&TAGF_HUGE_CLASS)?MSG_CANNOT_HAVE_NEAR_312:MSG_CANNOT_HAVE_NEAR);
+#endif
 }
 
 
@@ -362,20 +386,21 @@ skip_separator:
     }
     if (CPP_MODE != 0)
         TYPE_DEFER_FAR();
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY) + 2) =
-        TYPE_REVERSE(*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-            *(unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY) + 2));
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS) =
+        TYPE_REVERSE(TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS));
     if (BITFIELD_ALIGN_BITS > 0)
         TYPE_SIZE_LOW++;
     if (BCC_PACK_FLAG != 0)
         TYPE_SIZE_LOW = (TYPE_SIZE_LOW + 1L) & 0xFFFFFFFEL;
+#ifdef TC101
+    if (TYPE_SIZE_LOW > 0x10000L) {     /* 64K itself is not reported */
+#else
     if (TYPE_SIZE_LOW > 0xFFFFL) {
+#endif
         TYPE_SIZE_LOW = 0xFFBFL;
         REPORT_CURRENT_TOKEN(MSG_STRUCTURE_SIZE_TOO);
     }
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY) + 4) =
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_SIZE) =
         (unsigned int)TYPE_SIZE_LOW;
     REQUIRE_TOKEN_ELSE_ERROR(TOK_RBRACE, MSG_EXPECTED_230);
 }
@@ -434,22 +459,22 @@ unsigned int far pascal ENUM_BUILD(void far *outer, unsigned char nested)
     scoped = 0;
     ADVANCE_TOKEN();
     if (nested != 0)
-        result = DECLARE_TAG(*(unsigned int far *)((unsigned char far *)outer + 9));
+        result = DECLARE_TAG(*(unsigned int far *)((unsigned char far *)outer + TOKEN_NAME_OFFSET));
     else
         result = ALLOC_SYMBOL_ENTRY(0, SC_GLOBAL);
     expression = CREATE_TYPE(TK_ENUM);
+#ifdef TC101
+    TYPE_W(expression,TYPE_TAG_BODY) = expression;
+#endif
     *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG, result + SYM_TYPE) = expression;
     *(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, result + SYM_STORAGE_CLASS) =
         (*(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, result + SYM_STORAGE_CLASS) & 0xF8) | 2;
     *(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, result + SYM_STORAGE_CLASS) =
         (*(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, result + SYM_STORAGE_CLASS) & 7) |
         (((nested != 0 ? 0x0B : 8) & 0x1F) << 3);
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, expression + TYPE_TAG_BODY) + 2) = 0;
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, expression + TYPE_TAG_BODY) + 6) = result;
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, expression + TYPE_TAG_BODY) + 4) = INT_TYPE;
+    TAG_W(CLASS_BODY(expression),TAG_MEMBERS) = 0;
+    TAG_W(CLASS_BODY(expression),TAG_SYMBOL) = result;
+    ENUM_BASE_TYPE(expression) = INT_TYPE;
     if (PARAM_LIST_DEPTH != 0)
         *(unsigned char far *)MK_FP(TYPE_POOL, expression + TYPE_ATTRS) |= TYPEF_REFERENCE;
     else if (CPP_MODE != 0 && BCC_TREE_FLAG != 0) {
@@ -497,8 +522,7 @@ unsigned int far pascal ENUM_BUILD(void far *outer, unsigned char nested)
     }
     if (scoped != 0)
         *(unsigned char far *)MK_FP(MEMBER_SEGMENT,
-            *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                *(unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY) + 2) + 4) |= 0x20;
+            TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS) + 4) |= 0x20;
     if (ENUMS_AS_INT_FLAG != 0)
         selected = INT_TYPE;
     else if (minimum >= 0L && maximum <= INT_LIMIT)
@@ -507,8 +531,7 @@ unsigned int far pascal ENUM_BUILD(void far *outer, unsigned char nested)
         selected = CHAR_TYPE;
     else
         selected = INT_TYPE;
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        *(unsigned int far *)MK_FP(TYPE_POOL, expression + TYPE_TAG_BODY) + 4) = selected;
+    ENUM_BASE_TYPE(expression) = selected;
     REQUIRE_TOKEN_ELSE_ERROR(TOK_RBRACE, MSG_EXPECTED_230);
     return expression;
 }

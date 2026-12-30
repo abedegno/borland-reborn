@@ -11,6 +11,7 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#include "VERSION.H"
 
 /* Expression-tree simplification and constant folding. */
 /* Overview: tree simplification and constant folding for the C-mode front end (20-byte
@@ -134,10 +135,17 @@ extern unsigned int far pascal INVERT_COMPARE_OP(unsigned int);
    leaves are returned unchanged; bitfield nodes only fold their object. */
 unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
 {
+#ifdef TC101
+    int bit;
+    unsigned int left,temp,type,newtype;
+    register unsigned int node=input;
+    register unsigned int right;
+#else
     int bit;
     unsigned int right,temp,type,newtype;
     register unsigned int node=input;
     register unsigned int left;
+#endif
     /* the recursion must leave some stack */
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(node==0 || EXPR_W(node,EXPR_KIND)==TK_UNDEFINED || EXPR_W(node,EXPR_OP)==EOP_CAST) return node;
@@ -315,13 +323,18 @@ extern void far pascal RTL_LDOUBLE_DIV(void far *,void far *);
 extern long far pascal LMUL_WITH_OVERFLOW(long,long);
 static void near pascal REPORT_CONSTANT_TOO_LARGE(void);
 
-unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)
+#ifdef TC101
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#else
+#define REGISTER_101
+#endif
+unsigned int far pascal FOLD_CONSTANT_NODE(REGISTER_20 unsigned int node)
 {
     unsigned int right;
     long left_value;
     int relation;
     long right_value;
-    unsigned int left;
+    REGISTER_101 unsigned int left;
 
     left=EXPR_W(node,EXPR_LEFT);
     right=EXPR_W(node,EXPR_RIGHT);
@@ -350,7 +363,11 @@ unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)
             RTL_LDOUBLE_DIV(left_real,right_real);
             break;
         case EOP_NEG:
+#ifdef TC101
+            left_real[4]=left_real[4]^0x8000;
+#else
             left_real[4]^=0x8000;
+#endif
             break;
         default:
             return node;
@@ -702,7 +719,7 @@ static int near pascal FAR_POINTER_NARROW_MASK(register unsigned int node)
         return 0;
     case EOP_CAST:
         if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_KIND)==TK_NEAR_PTR)
-            return *(signed char far *)MK_FP(TYPE_POOL,EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_TYPE)+8);
+            return *(signed char far *)MK_FP(TYPE_POOL,EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_TYPE)+TYPE_C_FUNC_FLAGS);
         return 0;
     case EOP_ADDR:
         if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL) {
@@ -716,7 +733,9 @@ static int near pascal FAR_POINTER_NARROW_MASK(register unsigned int node)
         } else {
             if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==EOP_CALL || EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==EOP_DEREF)
                 return 0;
+#ifndef TC101
             else if(OPTION_SS_EQUALS_DS) return 4;
+#endif
             else return 3;
         }
     case EOP_COMMA:return FAR_POINTER_NARROW_MASK(EXPR_I(node,EXPR_RIGHT));

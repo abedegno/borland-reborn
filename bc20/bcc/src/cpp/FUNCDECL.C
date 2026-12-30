@@ -25,6 +25,23 @@
 #include "TOKEN.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "VERSION.H"
+
+/* the three messages for a wrong number of operands of an operator function */
+#ifdef TC101
+#define MSG_OPERANDS_MEMBER_UNARY 143
+#else
+#define MSG_OPERANDS_MEMBER_UNARY 144
+#endif
+#define MSG_OPERANDS_ONE (MSG_OPERANDS_MEMBER_UNARY+1)
+#define MSG_OPERANDS_TWO (MSG_OPERANDS_MEMBER_UNARY+2)
+
+#ifdef TC101
+/* 1.01 keeps the function flags in a byte. */
+#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
+#else
+#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
+#endif
 
 
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
@@ -38,13 +55,13 @@ extern void far pascal DECLARE_MEMBER_ALIAS(unsigned int,unsigned int);
    scope it must be static (MSG_GLOBAL_ANONYMOUS_UNION). A named struct may take only
    extern, static or no storage class; an unnamed struct or anything else is
    MSG_DECLARATION_DOES_NOT. */
-void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
+void far pascal BCC_TYPE_RELATION(REGISTER_20 unsigned int type,unsigned int op)
 {
     unsigned int converted;
-    unsigned int member;
+    REGISTER_101 unsigned int member;
     if(!type)
         return;
-    if(AT_W(TYPE_POOL,type)==0x14) {
+    if(AT_W(TYPE_POOL,type+TYPE_KIND)==0x14) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_SYMBOL)+SYM_NAME)==0) {
             if(op!=0x35) REPORT_CURRENT_TOKEN(MSG_GLOBAL_ANONYMOUS_UNION);
             member=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_MEMBERS);
@@ -55,7 +72,7 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
                 member=AT_W(MEMBER_SEGMENT,member);
             }
         }
-    } else if(AT_W(TYPE_POOL,type)==0x13) {
+    } else if(AT_W(TYPE_POOL,type+TYPE_KIND)==0x13) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_SYMBOL)+SYM_NAME)==0) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
         } else if(op!=0x36 && op!=0x35 && op!=TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
@@ -106,19 +123,27 @@ unsigned int far pascal DEFINE_STATIC_DATA_MEMBER(unsigned int base,unsigned int
     }
     if (member) {
     method = AT_W(MEMBER_SEGMENT,member+MEMB_VALUE);
-    special = AT_W(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,method+SYM_TYPE)) == 0x11 &&
+    special = AT_W(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,method+SYM_TYPE)+TYPE_KIND) == 0x11 &&
               (AT_B(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,method+SYM_TYPE)+TYPE_ATTRS) & TYPEF_FAR_ARRAY);
     AT_B(SYMBOL_POOL_SEG,method+SYM_STORAGE_CLASS) = (AT_B(SYMBOL_POOL_SEG,method+SYM_STORAGE_CLASS) & 7) | 8;
     AT_B(SYMBOL_POOL_SEG,method+SYM_FLAGS) |= SFLAG_INITIALIZED;
     prepared = PREPARE_SYMBOL(method);
     CLEAR_PREPARED_FLAGS(prepared,0x80);
     if (initialized) {
+#ifdef TC101
+        SET_SYMBOL_SEGMENT_HOOK(prepared,special ? 0xFFFF : DATA_SEGMENT_ID);     /* no segment for a far array */
+#else
         SET_SYMBOL_SEGMENT_HOOK(prepared,(special || (AT_B(SYMBOL_POOL_SEG,method+SYM_FLAGS) & SFLAG_FAR)) ? DEFINE_FAR_SEGMENT() : DATA_SEGMENT_ID);
+#endif
     } else if (special) {
         SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(AT_W(SYMBOL_POOL_SEG,method+SYM_TYPE)));
         EMIT_HUGE_DATA(method);
     } else {
+#ifdef TC101
+        SET_SYMBOL_SEGMENT_HOOK(prepared,BSS_SEGMENT_ID);
+#else
         SET_SYMBOL_SEGMENT_HOOK(prepared,DATA_SEGMENT_ID);
+#endif
         saved = SELECT_SYMBOL_STREAM(method);
         EMIT_ZERO_BYTES(TYPE_SIZE(base));
         SET_STREAM(saved);
@@ -136,6 +161,20 @@ unsigned int far pascal DEFINE_STATIC_DATA_MEMBER(unsigned int base,unsigned int
    of TYPE_FUNC_FLAGS is carried over from the old type. */
 void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
 {
+#ifdef TC101                    /* 1.01 does not look for a missing default value */
+    register unsigned int old_formal,new_formal;
+    old_formal=TYPE_W(right,TYPE_PARAMS);
+    new_formal=TYPE_W(left,TYPE_PARAMS);
+    while(old_formal) {
+        if(FORMAL_W(old_formal,FORMAL_DEFAULT_ARG)!=0) {
+            if(FORMAL_W(new_formal,FORMAL_DEFAULT_ARG)!=0)
+                REPORT_CURRENT_TOKEN(MSG_DEFAULT_ARGUMENT_CHANGED);
+            else
+                FORMAL_W(new_formal,FORMAL_DEFAULT_ARG)=FORMAL_W(old_formal,FORMAL_DEFAULT_ARG);
+        }
+        old_formal=FORMAL_W(old_formal,FORMAL_NEXT);new_formal=FORMAL_W(new_formal,FORMAL_NEXT);
+    }
+#else
     register unsigned int formal,old_formal;
     unsigned int seen;
     seen=0;
@@ -154,6 +193,7 @@ void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
     }
     _AL=0x80 & TYPE_B(right,TYPE_FUNC_FLAGS);
     TYPE_B(left,TYPE_FUNC_FLAGS)|=_AL;
+#endif
 }
 
 
@@ -164,9 +204,9 @@ extern unsigned char far pascal BCC_TYPE_PRED(unsigned int, unsigned int);
    arithmetic type and the other a reference to it. The ellipsis flag must agree too. */
 unsigned char far pascal BCC_TYPE_COMPARE(unsigned int left, unsigned int right)
 {
-    unsigned int left_type, right_type;
-    register unsigned int left_formal;
-    register unsigned int right_formal;
+    REGISTER_101 unsigned int left_type, right_type;
+    REGISTER_20 unsigned int left_formal;
+    REGISTER_20 unsigned int right_formal;
     left_formal = AT_W(TYPE_POOL,left+TYPE_PARAMS);
     right_formal = AT_W(TYPE_POOL,right+TYPE_PARAMS);
     if (AT_W(TYPE_POOL,left+TYPE_MEMBER_CLASS) != AT_W(TYPE_POOL,right+TYPE_MEMBER_CLASS)) {
@@ -177,13 +217,13 @@ unsigned char far pascal BCC_TYPE_COMPARE(unsigned int left, unsigned int right)
         left_type = AT_W(FORMAL_POOL_SEG,left_formal+FORMAL_TYPE);
         right_type = AT_W(FORMAL_POOL_SEG,right_formal+FORMAL_TYPE);
         if(!BCC_TYPE_PRED(left_type,right_type)) {
-            if ((EXPR_FLAGS[AT_W(TYPE_POOL,left_type)] & NUMBER_KIND) &&
-                (EXPR_FLAGS[AT_W(TYPE_POOL,right_type)] & POINTER_KIND) &&
+            if ((EXPR_FLAGS[AT_W(TYPE_POOL,left_type+TYPE_KIND)] & NUMBER_KIND) &&
+                (EXPR_FLAGS[AT_W(TYPE_POOL,right_type+TYPE_KIND)] & POINTER_KIND) &&
                 (AT_B(TYPE_POOL,right_type+TYPE_ATTRS) & TYPEF_REFERENCE)) {
                 if (!BCC_TYPE_PRED(left_type,AT_W(TYPE_POOL,right_type+TYPE_TARGET)))
                     return 1;
-            } else if((EXPR_FLAGS[AT_W(TYPE_POOL,right_type)] & NUMBER_KIND) &&
-                       (EXPR_FLAGS[AT_W(TYPE_POOL,left_type)] & POINTER_KIND) &&
+            } else if((EXPR_FLAGS[AT_W(TYPE_POOL,right_type+TYPE_KIND)] & NUMBER_KIND) &&
+                       (EXPR_FLAGS[AT_W(TYPE_POOL,left_type+TYPE_KIND)] & POINTER_KIND) &&
                        (AT_B(TYPE_POOL,left_type+TYPE_ATTRS) & TYPEF_REFERENCE)) {
                 if (!BCC_TYPE_PRED(right_type,AT_W(TYPE_POOL,left_type+TYPE_TARGET)))
                     return 1;
@@ -209,16 +249,20 @@ extern long far pascal LINKAGE_NAME(unsigned int);
    redeclaring one is MSG_MULTIPLE_DECLARATION. main cannot be overloaded. *result is 1
    when a new overload must be added, 0 when an existing function was matched (or on
    error). */
-void far pascal BCC_TYPE_MATCH(unsigned int node,register unsigned int value,unsigned int mode,unsigned int far *selected,unsigned char far *result)
+void far pascal BCC_TYPE_MATCH(unsigned int node,REGISTER_20 unsigned int value,unsigned int mode,unsigned int far *selected,unsigned char far *result)
 {
     register unsigned int cursor;
-    unsigned int type;
+    REGISTER_101 unsigned int type;
     unsigned char found, special, active;
     active = value != 0;
     found = 0;
     cursor = node;
     special = AT_W(SYMBOL_POOL_SEG,cursor+SYM_FUNC_KIND) == FK_CONVERSION;
+#ifdef TC101
+    if (AT_W(SYMBOL_POOL_SEG,node+SYM_NAME) == MAIN_SYMBOL) {     /* also for a member called main */
+#else
     if (AT_W(SYMBOL_POOL_SEG,node+SYM_NAME) == MAIN_SYMBOL && !(AT_B(SYMBOL_POOL_SEG,node+SYM_FLAGS) & SFLAG_MEMBER)) {
+#endif
         *result = 0;
         REPORT_CURRENT_TOKEN(MSG_CANNOT_OVERLOAD_MAIN);
         return;
@@ -279,7 +323,7 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     unsigned int argument;
     unsigned char has_result,requires_result;
     mode=0;requires_result=0;
-    if(SYM_W(record,SYM_FUNC_KIND)!=FK_CONVERSION) SYM_W(record,SYM_FUNC_FLAGS)|=1;
+    if(SYM_W(record,SYM_FUNC_KIND)!=FK_CONVERSION) FUNC_FLAGS_OF(record)|=1;
     count=0;
     formal=TYPE_W(type,TYPE_PARAMS);
     while(formal) {++count;formal=FORMAL_W(formal,FORMAL_NEXT);}
@@ -308,7 +352,7 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     case NAME_CONSTRUCTOR:
         requires_result=1;
         formal=FORMAL_W(TYPE_W(type,TYPE_PARAMS),FORMAL_NEXT);
-        if(TAG_W(CLASS_BODY(TYPE_W(type,TYPE_MEMBER_CLASS)),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {formal=FORMAL_W(formal,FORMAL_NEXT);}
+        if(CLASS_FLAGS_OF(TYPE_W(type,TYPE_MEMBER_CLASS))&TAGF_VIRTUAL_BASES) {formal=FORMAL_W(formal,FORMAL_NEXT);}
         if(formal && (FORMAL_W(formal,FORMAL_NEXT)==0 || FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_DEFAULT_ARG)!=0) &&
            TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),(TYPE_W(type,TYPE_MEMBER_CLASS)),1)) {
             REPORT_DIAGNOSTIC(MSG_CONSTRUCTOR_NOT,FORMAT_SYMBOL(record),0L);
@@ -336,14 +380,14 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     if(requires_result!=0 && !has_result) REPORT_DIAGNOSTIC(MSG_MUST_MEMBER_FUNCTION_192,FORMAT_SYMBOL(record),0L);
     if(mode!=0 && (mode!=count || mode>2)) {
         if(mode==1 && has_result!=0) {
-            _AX=0x90;
+            _AX=MSG_OPERANDS_MEMBER_UNARY;
             REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
         } else {
             if(mode==1 || (has_result!=0 && mode==2)) {
-                _AX=0x91;
+                _AX=MSG_OPERANDS_ONE;
                 REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
             } else {
-                _AX=0x92;
+                _AX=MSG_OPERANDS_TWO;
                 REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
             }
         }
@@ -373,9 +417,10 @@ extern void far pascal DECLARE_FUNCTION(unsigned int,unsigned int,unsigned int,u
    defaults). When none matches, MSG_NOT_MEMBER is reported and a new member function
    symbol is declared anyway (DECLARE_FUNCTION), so parsing can go on. Uses symbol
    record 0's type word as the search sentinel. */
-unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned int type,unsigned int name,unsigned int kind)
+unsigned int far pascal TYPE_BUILD(REGISTER_20 unsigned int scope,register unsigned int type,unsigned int name,unsigned int kind)
 {
-    unsigned int previous, result, member;
+    unsigned int previous, result;
+    REGISTER_101 unsigned int member;
     unsigned char flag;
             result = LOOKUP_NAME(name);
     if (result && (AT_B(SYMBOL_POOL_SEG,result+SYM_STORAGE_CLASS) >> 3) == SC_TAG && AT_W(SYMBOL_POOL_SEG,result+SYM_TYPE) == scope) {
@@ -400,6 +445,7 @@ unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned
             while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+SYM_TYPE),1))
                 result = AT_W(SYMBOL_POOL_SEG,result+SYM_NEXT_OVERLOAD);
         }
+#ifndef TC101
         if (!result && (AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(scope)+TAG_CLASS_FLAGS) & TAGF_DDVT_CLASS) &&
                        (AT_B(TYPE_POOL,type+TYPE_FUNC_FLAGS) & FUNCF_NEAR)) {
             AT_B(TYPE_POOL,type+TYPE_FUNC_FLAGS) &= 0xBF;
@@ -410,6 +456,7 @@ unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned
                 result = AT_W(SYMBOL_POOL_SEG,result+SYM_NEXT_OVERLOAD);
             if (result && (AT_W(SYMBOL_POOL_SEG,result+SYM_FUNC_FLAGS) & SYMF_DDVT)==0) { result = 0; }
         }
+#endif
     } else result = 0;
     if (!result)  {
     REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(name,kind,type,scope),FORMAT_TYPE(scope));
@@ -425,7 +472,7 @@ finish:
         DECLARE_FUNCTION(type,name,kind,0x36,&result,&flag);
         AT_W(SYMBOL_POOL_SEG,result) = AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(scope)+TAG_SYMBOL);
         AT_B(SYMBOL_POOL_SEG,result+SYM_FLAGS) |= SFLAG_MEMBER;
-        AT_W(SYMBOL_POOL_SEG,result+SYM_FUNC_FLAGS) |= 1;
+        FUNC_FLAGS_OF(result) |= 1;
     }
     return result;
 }
@@ -439,7 +486,7 @@ extern void far pascal ADD_HIDDEN_PARAMETER(unsigned int, unsigned int);
    type of pointer to the class (they return this) and the hidden virtual-base flag when
    the class has virtual bases, and destructors a void result and the hidden flags
    parameter. flag 0 (probably: a return type was written) is an error for both. */
-void far pascal BCC_TYPE_NORMALIZE(unsigned int current, unsigned int node, unsigned int owner, unsigned int far *kind, unsigned char flag)
+void far pascal BCC_TYPE_NORMALIZE(unsigned int current, REGISTER_101 unsigned int node, unsigned int owner, unsigned int far *kind, unsigned char flag)
 {
     register unsigned int outer;
     CURRENT_CLASS_TYPE = current;
@@ -451,8 +498,7 @@ void far pascal BCC_TYPE_NORMALIZE(unsigned int current, unsigned int node, unsi
         *kind = 3;
     }
     if (*kind == 3) {
-        if (*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-             *(unsigned int far *)MK_FP(TYPE_POOL, current + TYPE_TAG_BODY) + 24) & 4)
+        if (CLASS_FLAGS_OF(current) & TAGF_VIRTUAL_BASES)
             ADD_HIDDEN_PARAMETER(node,TOK_VIRTUAL);
         if (!flag)
             REPORT_NAME_DIAGNOSTIC(MSG_CONSTRUCTOR_CANNOT, owner);

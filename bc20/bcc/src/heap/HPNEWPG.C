@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A2 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
    Entry points: NEW_ITEM_PAGE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and
@@ -60,7 +60,11 @@ unsigned int near pascal NEW_ITEM_PAGE(void)
         asm push di;
         asm les di,page;
         asm mov dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
+#ifdef TC101
+        _DI+=8;
+#else
         asm add di,8;
+#endif
         asm cld;
     link:
         asm xor ax,ax;

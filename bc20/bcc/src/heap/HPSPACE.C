@@ -1,7 +1,7 @@
 /* target: CODE_2_R36F7 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- -B */
+/* opts101: -a -mm -G -O -Z -p -k -r- -B */
 /* Role: far-memory heap: HEAP_SPACE_BELOW_LIMIT returns the heap space still available
    below the limit. Entry points: HEAP_SPACE_BELOW_LIMIT. Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -17,8 +17,13 @@
    the field offsets.  Callers declare it long (FLOWBLK, SYMSCANC). */
 #include "RHHEAP.H"
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 /* Returns, in bytes, the bank-0 space free or reclaimable, less the 400h reserve. */
-long far pascal _loadds HEAP_SPACE_BELOW_LIMIT(void)
+long HEAP_ENTRY HEAP_SPACE_BELOW_LIMIT(void)
 {
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     asm mov ax,word ptr DGROUP:ACTIVE_HEAP.free_size;

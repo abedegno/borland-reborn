@@ -32,6 +32,7 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#include "VERSION.H"
 /* LOWER_OP48_TO_TEMP_SYMBOL: replaces the member pointer constant "expression" by a new
    static temporary (CREATE_TEMP_SYMBOL, storage class set to 4) and queues an
    initialiser record {next, symbol, packed value list} on PENDING_INIT_LIST. The value
@@ -41,8 +42,13 @@
    pointer (no symbol) is two long zeros. */
 static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
 {
+#ifdef TC101
+    register unsigned int arguments,record;
+    unsigned int symbol,type;
+#else
     unsigned int record,symbol,type;
     register unsigned int arguments;
+#endif
     record=POOL_ALLOC_REUSE(&INIT_RECORD_POOL_SEG,6);
     AT_W(INIT_RECORD_POOL_SEG,record)=PENDING_INIT_LIST;
     PENDING_INIT_LIST=record;
@@ -114,7 +120,7 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
             ;
         else
 #endif
-        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(EXPR_W(result,EXPR_TYPE))+TAG_ENUM_BASE);
+        EXPR_W(result,EXPR_TYPE)=ENUM_BASE_TYPE(EXPR_W(result,EXPR_TYPE));
     else if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(result,EXPR_TYPE),TYPE_PTR_MODE)==TO_MEMBER && TYPE_W(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         EXPR_W(result,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     switch(EXPR_W(result,EXPR_OP)) {

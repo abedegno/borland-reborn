@@ -14,7 +14,7 @@ extern struct TokenRecord CURRENT_TOKEN_RECORD,TOKEN_TYPE;
 extern struct ParserContext BCC_TREE_SPECIAL;
 extern unsigned int TOKEN_RECORD_STREAM;
 extern int TOKEN_STREAM_POS;
-extern unsigned int FUNCTION_DEF_POSITION; extern unsigned int ERROR_COUNT;
+extern long FUNCTION_DEF_POSITION; extern unsigned int ERROR_COUNT;
 extern unsigned char FUNCTION_BODY_DEPTH;
 extern char far *FUNCTION_NAME_TEXT;
 extern void far pascal STREAM_SEEK(unsigned int,int);

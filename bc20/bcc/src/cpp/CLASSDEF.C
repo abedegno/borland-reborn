@@ -41,6 +41,15 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "VERSION.H"
+
+/* 1.01 keeps the function flags in a byte. */
+#ifdef TC101
+#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
+#else
+#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
+#endif
+
 extern unsigned long CURRENT_TOKEN_VALUE;
 
 
@@ -67,7 +76,6 @@ extern unsigned int far pascal BCC_TYPE_PRIMARY(unsigned int);
 extern unsigned int far pascal LOOKUP_NAME(unsigned int);
 extern void far pascal REPORT_CURRENT_TOKEN(int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
-#define POOL_WORD(r) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)))
 /* BCC_TYPE_RESOLVE_NAME: the class type named by the current identifier
    (CURRENT_TOKEN_VALUE), as used before '::': a tag or typedef (SC_TAG or SC_TYPEDEF)
    of a class type, else MSG_TYPE_QUALIFIER_MUST (or MSG_UNDEFINED_SYMBOL) and 0. Does
@@ -82,7 +90,7 @@ unsigned int far pascal BCC_TYPE_RESOLVE_NAME(void)
     else {
         if ((SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TAG || (SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF) {
             if (SYM_W(node,SYM_TYPE)) {
-                if (EXPR_FLAGS[POOL_WORD(SYM_W(node,SYM_TYPE))]&TAG_KIND) {
+                if (EXPR_FLAGS[TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)]&TAG_KIND) {
                     result=SYM_W(node,SYM_TYPE);
                     goto done;
                 }
@@ -93,7 +101,6 @@ unsigned int far pascal BCC_TYPE_RESOLVE_NAME(void)
 done:
     return result;
 }
-#undef POOL_WORD
 
 
 struct DeclarationFlags { unsigned char convention,distance,flags; };
@@ -111,17 +118,28 @@ extern void far pascal PEEK_TOKEN(void);
    left over in front of the name is returned in *result (0 if none). mode 0 also
    accepts "X:" (reported as MSG_FOUND_INSTEAD). text and scratch receive the modifier
    sets. Returns the type built; _SI holds it and _DI the pending qualifier class. */
+#ifdef TC101
+static unsigned int far pascal TYPE_PATH(register unsigned int initial,unsigned int mode,unsigned int far *result,struct DeclarationFlags far *text)
+#else
 static unsigned int far pascal TYPE_PATH(register unsigned int initial,unsigned int mode,unsigned int far *result,struct DeclarationFlags far *text,struct DeclarationFlags far *scratch)
+#endif
 {
     register unsigned int item;
     unsigned char changed;
+#ifdef TC101
+#define temp (*text)                    /* 1.01 works on the caller's modifiers */
+    item=0;changed=0;
+#else
     struct DeclarationFlags temp;
     item=0;changed=0;
     *scratch=EXPR_TEMP2;
+#endif
     *result=0;
     while(CURRENT_TOKEN==TOK_SCOPE) {REPORT_CURRENT_TOKEN(MSG_REQUIRES_PRECEEDING);ADVANCE_TOKEN();}
     *text=PARSE_TYPE_MODIFIERS(*text);
+#ifndef TC101
     temp=*text;
+#endif
     goto loop_test;
 loop_body:
     if(CURRENT_TOKEN==TOK_STAR && item!=0) {
@@ -136,12 +154,16 @@ loop_body:
     }
     if(CURRENT_TOKEN==TOK_STAR || CURRENT_TOKEN==TOK_AMPERSAND) {
         changed=1;
+#ifndef TC101
         *scratch=temp;
+#endif
         initial=PARSE_POINTER_DECLARATOR(initial,temp);
         *(unsigned int far *)MK_FP(TYPE_POOL,initial+TYPE_CALL_CONV)=item;
         item=0;
         temp=PARSE_TYPE_MODIFIERS(EXPR_TEMP2);
+#ifndef TC101
         if(*(unsigned int far *)MK_FP(TYPE_POOL,initial+TYPE_CALL_CONV)!=0) *scratch=temp;
+#endif
     } else {
         if(item!=0) REPORT_CURRENT_TOKEN(MSG_MULTIPLE_SCOPE);
         item=BCC_TYPE_RESOLVE_NAME();
@@ -162,7 +184,11 @@ loop_test:
         if(mode==0) {PEEK_TOKEN();if(TOKEN_TYPE==TOK_COLON) goto loop_body;}
     }
     if(!changed) *result=item;
+#ifdef TC101
+#undef temp
+#else
     *text=temp;
+#endif
     return initial;
 }
 
@@ -271,15 +297,10 @@ static int near pascal LIST_FIND(register unsigned int target,
 {
     while (list != 0) {
         if (list != target &&
-            *(unsigned int far *)MK_FP(TYPE_POOL,
-                ((unsigned int far *)MK_FP(BASE_LIST_SEG, target))[1] + 5) ==
-            *(unsigned int far *)MK_FP(TYPE_POOL,
-                ((unsigned int far *)MK_FP(BASE_LIST_SEG, list))[1] + 5) &&
+            CLASS_BODY(BASE_W(target,BASE_TYPE)) == CLASS_BODY(BASE_W(list,BASE_TYPE)) &&
             (((unsigned char far *)MK_FP(BASE_LIST_SEG, target))[7] == 0 ||
              ((unsigned char far *)MK_FP(BASE_LIST_SEG, list))[7] == 0) || LIST_FIND(target,
-                *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                    *(unsigned int far *)MK_FP(TYPE_POOL,
-                        ((unsigned int far *)MK_FP(BASE_LIST_SEG, list))[1] + 5) + 12)))
+                TAG_W(CLASS_BODY(BASE_W(list,BASE_TYPE)),TAG_BASES)))
             break;
         list = ((unsigned int far *)MK_FP(BASE_LIST_SEG, list))[0];
     }
@@ -311,7 +332,7 @@ static unsigned int near pascal LIST_PARSE(void)
     struct ParameterItem item;
     unsigned int duplicate;
     unsigned char status;
-    register unsigned int node;
+    REGISTER_20 unsigned int node;
 
     ADVANCE_TOKEN();
     if (CURRENT_TOKEN == TOK_LBRACE)
@@ -354,12 +375,11 @@ outer_body:
         REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
         goto item_done;
     }
-    if (!((unsigned int)EXPR_FLAGS[(*(unsigned int far *)MK_FP(TYPE_POOL,node))]&TAG_KIND) || *(unsigned int far *)MK_FP(TYPE_POOL,node)==0x14 ||
+    if (!((unsigned int)EXPR_FLAGS[(TYPE_W(node,TYPE_KIND))]&TAG_KIND) || TYPE_W(node,TYPE_KIND)==0x14 ||
         TYPE_SIZE(node) == 0) {
             REPORT_NAME_DIAGNOSTIC(MSG_MUST_PREVIOUSLY,
                 ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG,
-                    ((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                        ((unsigned int far *)MK_FP(TYPE_POOL, node + TYPE_TAG_BODY))[0] + 6))[0] + 2))[0]);
+                    TAG_W(CLASS_BODY(node),TAG_SYMBOL) + 2))[0]);
             goto item_done;
     }
     {
@@ -372,8 +392,7 @@ outer_body:
         if (status != 0)
             REPORT_NAME_DIAGNOSTIC(MSG_BASE_CLASS_INCLUDED,
                 ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG,
-                    ((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                        ((unsigned int far *)MK_FP(TYPE_POOL, node + TYPE_TAG_BODY))[0] + 6))[0] + 2))[0]);
+                    TAG_W(CLASS_BODY(node),TAG_SYMBOL) + 2))[0]);
         qualifier = 0;
         scope = 0;
         seen = 0;
@@ -440,40 +459,53 @@ static void near pascal LIST_FINISH(unsigned int list)
     register unsigned int base;
     unsigned long total;
     unsigned int base_type;
-    unsigned char size_flag,is_far,is_near,is_huge;
+    unsigned char size_flag,is_far,is_near;
+#ifndef TC101
+    unsigned char is_huge;              /* 1.01 has no huge classes */
+#endif
     register unsigned int context;
     context=STRUCT_BODY_TYPE;
-    is_far=(TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)!=0;
-    is_near=(TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)&TAGF_NEAR_CLASS)!=0;
-    is_huge=(TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0;
+    is_far=(CLASS_FLAGS_OF(context)&TAGF_FAR_CLASS)!=0;
+    is_near=(CLASS_FLAGS_OF(context)&TAGF_NEAR_CLASS)!=0;
+#ifndef TC101
+    is_huge=(CLASS_FLAGS_OF(context)&TAGF_HUGE_CLASS)!=0;
+#endif
     total=0;
     base=list;CLASS_VTABLE_SIZE=0;size_flag=0;
     while(base) {
         BASE_W(base,BASE_OFFSET)=(unsigned int)total;base_type=BASE_W(base,BASE_TYPE);
-        TAG_W(CLASS_BODY(base_type),TAG_CLASS_FLAGS)|=1;
-        TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)|=TAG_W(CLASS_BODY(base_type),TAG_CLASS_FLAGS)&0x400;
-        if((TAG_W(CLASS_BODY(base_type),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)!=0) {
-            TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)|=TAGF_DDVT_CLASS;
+        CLASS_FLAGS_OF(base_type)|=1;
+#ifndef TC101
+        CLASS_FLAGS_OF(context)|=CLASS_FLAGS_OF(base_type)&0x400;
+        if((CLASS_FLAGS_OF(base_type)&TAGF_DDVT_CLASS)!=0) {
+            CLASS_FLAGS_OF(context)|=TAGF_DDVT_CLASS;
             BASE_B(base,BASE_USED)=1;
         }
-        if((TAG_W(CLASS_BODY(base_type),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)!=0) {
+#endif
+        if((CLASS_FLAGS_OF(base_type)&TAGF_FAR_CLASS)!=0) {
             if(is_near!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_NEAR_FROM_FAR,FORMAT_TYPE(base_type),0L);
+#ifndef TC101
             else if(is_huge!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_HUGE_FROM_FAR,FORMAT_TYPE(base_type),0L);
+#endif
             else is_far=1;
-        } else if((TAG_W(CLASS_BODY(base_type),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0) {
+#ifndef TC101
+        } else if((CLASS_FLAGS_OF(base_type)&TAGF_HUGE_CLASS)!=0) {
             if(is_near!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_NEAR_FROM_HUGE,FORMAT_TYPE(base_type),0L);
             else if(is_far!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_FAR_FROM_HUGE,FORMAT_TYPE(base_type),0L);
             else is_huge=1;
+#endif
         } else {
             if(is_far!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_FAR_FROM_NEAR,FORMAT_TYPE(base_type),0L);
+#ifndef TC101
             else if(is_huge!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_HUGE_FROM_NEAR,FORMAT_TYPE(base_type),0L);
+#endif
             else is_near=1;
         }
         if(BASE_B(base,BASE_VIRTUAL)!=0) {
             total+=TYPE_SIZE(TAG_W(CLASS_BODY(BASE_W(base,BASE_TYPE)),TAG_THIS_TYPE));
             size_flag=1;
         } else {
-            size_flag=size_flag!=0 || (TAG_W(CLASS_BODY(BASE_W(base,BASE_TYPE)),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+            size_flag=size_flag!=0 || (CLASS_FLAGS_OF(BASE_W(base,BASE_TYPE))&TAGF_VIRTUAL_BASES)!=0;
             if(CLASS_VTABLE_SIZE==0 && total==0L) {
                 CLASS_VTABLE_SIZE=TAG_W(CLASS_BODY(BASE_W(base,BASE_TYPE)),TAG_VTABLE_SIZE);
                 if(CLASS_VTABLE_SIZE!=0) {BASE_B(base,BASE_USED)=1;}
@@ -483,12 +515,18 @@ static void near pascal LIST_FINISH(unsigned int list)
         base=BASE_W(base,BASE_NEXT);
     }
     TAG_W(CLASS_BODY(context),TAG_BASES)=list;
-    if(size_flag!=0) TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)|=TAGF_VIRTUAL_BASES;
+    if(size_flag!=0) CLASS_FLAGS_OF(context)|=TAGF_VIRTUAL_BASES;
+#ifdef TC101
+    if(!is_far && !is_near)
+        is_far=MODEL_FAR_DATA;
+    CLASS_FLAGS_OF(context)|=is_far!=0?8:0x10;
+#else
     if(!is_far && !is_near && !is_huge) {
         if(OPTION_FLAG!=0) is_huge=1;
         else is_far=MODEL_FAR_DATA;
     }
-    TAG_W(CLASS_BODY(context),TAG_CLASS_FLAGS)|=is_far!=0?8:is_huge!=0?0x100:0x10;
+    CLASS_FLAGS_OF(context)|=is_far!=0?8:is_huge!=0?0x100:0x10;
+#endif
     TYPE_SIZE_LOW=total;
 }
 
@@ -498,7 +536,7 @@ extern int far LIST_CONS(unsigned int cached, unsigned int value);
 
 /* CACHE_ADD: adds class type to the friend list of function key in the CACHE_HEAD
    records (6 bytes: next, function, CONS list of classes), creating the record. */
-static void near pascal CACHE_ADD(register unsigned int key, unsigned int type)
+static void near pascal CACHE_ADD(REGISTER_20 unsigned int key, unsigned int type)
 {
     register unsigned int node;
 
@@ -546,17 +584,15 @@ static int far pascal TYPE_FINALIZE(void)
 
     if (PARSE_FLAG2 != 0 && MEMBER_QUALIFIER_CLASS == 0)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258, (char far *)STR_VIRTUAL_4, 0L);
-    if (EXPR_FLAGS[*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR)] & TAG_KIND) {
+    if (EXPR_FLAGS[TYPE_W(TYPE_EXPR,TYPE_KIND)] & TAG_KIND) {
         if (CURRENT_DECLARATOR_NAME != 0)
             REPORT_CURRENT_TOKEN(MSG_FRIENDS_MUST_FUNCTIONS);
-        *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-            ((unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TAG_BODY))[0] + 10) =
-            LIST_CONS(*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                ((unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TAG_BODY))[0] + 10),
+        TAG_W(CLASS_BODY(TYPE_EXPR),TAG_FRIEND_OF) =
+            LIST_CONS(TAG_W(CLASS_BODY(TYPE_EXPR),TAG_FRIEND_OF),
                 ACTIVE_LIST);
         return 0;
     }
-    if (*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) == 0x12) {
+    if (TYPE_W(TYPE_EXPR,TYPE_KIND) == 0x12) {
         if (SPECIAL_MEMBER_KIND == 0) {
             node = LOOKUP_NAME(CURRENT_DECLARATOR_NAME);
             if (node != 0 &&
@@ -575,8 +611,7 @@ static int far pascal TYPE_FINALIZE(void)
                 NO_THIS_PARAMETER = 1;
             }
         } else if (SPECIAL_MEMBER_KIND == 3) {
-            if ((*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                ((unsigned int far *)MK_FP(TYPE_POOL, MEMBER_QUALIFIER_CLASS + TYPE_TAG_BODY))[0] + 24) & 4) != 0)
+            if ((CLASS_FLAGS_OF(MEMBER_QUALIFIER_CLASS) & 4) != 0)
                 ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_VIRTUAL);
             *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=MAKE_POINTER_TYPE(MEMBER_QUALIFIER_CLASS,0,0);
         } else if (SPECIAL_MEMBER_KIND == 4) {
@@ -624,7 +659,11 @@ extern unsigned int far pascal LIST_CONS_ALT(unsigned int,unsigned int);
    ACCESS_MODE_VIA_BASES consults. */
 static void far pascal TYPE_DECLARE(void)
 {
-    unsigned int result,name,kind,inherit;
+    unsigned int result;
+#ifdef TC101
+    unsigned int type;                  /* not used after it is set */
+#endif
+    unsigned int name,kind,inherit;
     result=TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE);
     if(SCOPE_STATE==2) REPORT_CURRENT_TOKEN(MSG_ACCESS_CHANGED_ONLY);
     else if(result==0) REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
@@ -637,7 +676,11 @@ static void far pascal TYPE_DECLARE(void)
     }
     ADVANCE_TOKEN();ADVANCE_TOKEN();
     if(CURRENT_TOKEN==TOK_OPERATOR) {
+#ifdef TC101
+        type=TYPE_OPERATOR(0,0,&name,&kind);
+#else
         TYPE_OPERATOR(0,0,&name,&kind);
+#endif
         if(kind==2) {
             REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);return;
         }
@@ -678,8 +721,7 @@ static void near pascal TYPE_COMMIT(void)
             NO_THIS_PARAMETER = 1;
         }
     } else if (SPECIAL_MEMBER_KIND == 3) {
-        if ((*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-            ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 24) & 4) != 0)
+        if ((CLASS_FLAGS_OF(STRUCT_BODY_TYPE) & 4) != 0)
             ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_VIRTUAL);
         *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0);
     } else if (SPECIAL_MEMBER_KIND == 4) {
@@ -695,6 +737,13 @@ extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern unsigned char far pascal SAME_SIGNATURE(unsigned int,unsigned int);
 extern char far * far pascal FORMAT_SYMBOL(unsigned int);
+#ifdef TC101                    /* 1.01 has no DDVT functions; TYPE_RESOLVE gives the function's slot */
+#define IS_VIRTUAL_FUNCTION(s) (SYM_W(s,SYM_VIRTUAL_INDEX)!=0)
+#define RESOLVED_VIRTUAL(s) SYM_W(s,SYM_VIRTUAL_INDEX)
+#else
+#define IS_VIRTUAL_FUNCTION(s) (SYM_W(s,SYM_VIRTUAL_INDEX)!=0 || (FUNC_FLAGS_OF(s)&SYMF_DDVT)!=0)
+#define RESOLVED_VIRTUAL(s) (s)
+#endif
 /* TYPE_RESOLVE: looks in class expr and its bases (only the bases sharing the table
    pointer, BASE_USED, when shared_only is set) for a virtual or DDVT function that
    function symbol type would override: same name and signature (a conversion function:
@@ -714,9 +763,9 @@ static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type
         } else {
             while(!SAME_SIGNATURE(SYM_W(_DI,SYM_TYPE),base)) _DI=SYM_W(_DI,SYM_NEXT_OVERLOAD);
         }
-        if(_DI!=0 && (SYM_W(_DI,SYM_VIRTUAL_INDEX)!=0 || (SYM_W(_DI,SYM_FUNC_FLAGS)&SYMF_DDVT)!=0)) {
+        if(_DI!=0 && IS_VIRTUAL_FUNCTION(_DI)) {
             if(!TYPES_COMPATIBLE(TYPE_W(SYM_W(_DI,SYM_TYPE),TYPE_TARGET),TYPE_W(base,TYPE_TARGET),0)) REPORT_DIAGNOSTIC(MSG_VIRTUAL_FUNCTION,FORMAT_SYMBOL(type),FORMAT_SYMBOL(_DI));
-            return _DI;
+            return RESOLVED_VIRTUAL(_DI);
         }
     }
     while(_SI) {
@@ -740,11 +789,16 @@ static unsigned int far pascal TYPE_OFFSET(unsigned char is_virtual,unsigned int
 {
     unsigned int previous;
     register unsigned int result;
-    register unsigned int current=node;
+    REGISTER_20 unsigned int current=node;
     current=current;    /* match: does nothing */
     result=TYPE_RESOLVE(STRUCT_BODY_TYPE,current,1);
+#ifdef TC101
+    if(result>0)
+        return result;
+#else
     if(result!=0 && *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX)>0)
         return *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX);
+#endif
     if(!is_virtual && TYPE_RESOLVE(STRUCT_BODY_TYPE,current,0)==0) return 0;
     previous=CLASS_VTABLE_SIZE;
     CLASS_VTABLE_SIZE+=(unsigned int)TYPE_SIZE((*(unsigned char far *)MK_FP(TYPE_POOL,*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,current+SYM_TYPE)+TYPE_FUNC_FLAGS)&FUNCF_FAR)?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE);
@@ -752,6 +806,7 @@ static unsigned int far pascal TYPE_OFFSET(unsigned char is_virtual,unsigned int
 }
 
 
+#ifndef TC101
 extern void far pascal PARSE_CONSTANT_EXPR_VALUE(unsigned int,long far *);
 
 /* TYPE_SETUP: parses "= [ n ]" after a member function declarator, Borland's dynamic
@@ -763,14 +818,14 @@ static void far pascal TYPE_SETUP(void)
 {
     long value;
     register unsigned int type;
-    if((TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)==0) {
+    if((CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&TAGF_DDVT_CLASS)==0) {
         type=STRUCT_BODY_TYPE;
         for(;;) {
             if(TAG_W(CLASS_BODY(type),TAG_BASES)==0) break;
             if(BASE_W(TAG_W(CLASS_BODY(type),TAG_BASES),BASE_NEXT)!=0) {REPORT_WARNING(MSG_CANNOT_USE_MULTIPLE);break;}
             type=BASE_W(TAG_W(CLASS_BODY(type),TAG_BASES),BASE_TYPE);
         }
-        TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)|=TAGF_DDVT_CLASS;
+        CLASS_FLAGS_OF(STRUCT_BODY_TYPE)|=TAGF_DDVT_CLASS;
     }
     ADVANCE_TOKEN();ADVANCE_TOKEN();
     PARSE_CONSTANT_EXPR_VALUE(4,&value);
@@ -792,8 +847,8 @@ static void far pascal TYPE_INHERIT(unsigned int node)
     register unsigned int current=node;
     register unsigned int resolved;
     resolved=TYPE_RESOLVE(STRUCT_BODY_TYPE,current,0);
-    if(resolved!=0 && (SYM_W(resolved,SYM_FUNC_FLAGS)&SYMF_DDVT)!=0) {
-        SYM_W(current,SYM_FUNC_FLAGS)|=SYMF_DDVT;
+    if(resolved!=0 && (FUNC_FLAGS_OF(resolved)&SYMF_DDVT)!=0) {
+        FUNC_FLAGS_OF(current)|=SYMF_DDVT;
         SYM_W(current,SYM_VIRTUAL_INDEX)=SYM_W(resolved,SYM_VIRTUAL_INDEX);
         ++TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_DDVT_COUNT);
         TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)&=0xBF;
@@ -802,7 +857,7 @@ static void far pascal TYPE_INHERIT(unsigned int node)
         if(DISPATCH_NUMBER_GIVEN!=0 && SYM_W(current,SYM_VIRTUAL_INDEX)!=DISPATCH_NUMBER)
             REPORT_DIAGNOSTIC(MSG_MATCHING_BASE_CLASS,FORMAT_SYMBOL(current),0L);
     } else if(DISPATCH_NUMBER_GIVEN!=0) {
-        SYM_W(current,SYM_FUNC_FLAGS)|=SYMF_DDVT;SYM_W(current,SYM_VIRTUAL_INDEX)=DISPATCH_NUMBER;
+        FUNC_FLAGS_OF(current)|=SYMF_DDVT;SYM_W(current,SYM_VIRTUAL_INDEX)=DISPATCH_NUMBER;
         ++TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_DDVT_COUNT);
         TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)&=0xBF;
         TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)|=FUNCF_FAR;
@@ -813,6 +868,8 @@ static void far pascal TYPE_INHERIT(unsigned int node)
     }
 }
 
+
+#endif
 
 extern void far pascal SKIP_BRACE_GROUP(void);
 extern unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int,unsigned int);
@@ -835,7 +892,9 @@ static unsigned int far pascal TYPE_DEFINE(void)
     unsigned char flag;
     if(STORAGE_CLASS_TOKEN!=TOK_INLINE && STORAGE_CLASS_TOKEN!=TOK_NONE) REPORT_CURRENT_TOKEN(MSG_MEMBER_FUNCTIONS_CAN);
     if(PARSE_FLAG2!=0 && (SPECIAL_MEMBER_KIND==3 || NO_THIS_PARAMETER!=0)) REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,(char far *)STR_VIRTUAL_4,0L);
+#ifndef TC101
     if(CURRENT_TOKEN==TOK_ASSIGN) {PEEK_TOKEN();if(TOKEN_TYPE==TOK_LBRACKET) TYPE_SETUP();}
+#endif
     TYPE_COMMIT();
     member=FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME,STRUCT_BODY_TYPE);
     if(member!=0) {
@@ -846,7 +905,7 @@ static unsigned int far pascal TYPE_DEFINE(void)
 member_done:
     search=0;
     if(symbol!=0) {
-        if(SYM_W(symbol,SYM_FUNC_KIND)!=FK_CONVERSION) SYM_W(symbol,SYM_FUNC_FLAGS)|=1;
+        if(SYM_W(symbol,SYM_FUNC_KIND)!=FK_CONVERSION) FUNC_FLAGS_OF(symbol)|=1;
         search=symbol;
         SYM_W(0,SYM_TYPE)=TYPE_EXPR;
         while(!TYPES_COMPATIBLE(SYM_W(search,SYM_TYPE),TYPE_EXPR,0)) {
@@ -864,12 +923,15 @@ member_done:
     SYM_W(result,SYM_NEXT)=ACTIVE_LIST;
     MERGE_FUNCTION_DECLARATION(SPECIAL_MEMBER_KIND,TYPE_EXPR,&result,symbol,STORAGE_CLASS_TOKEN,&flag);
     SYM_B(result,SYM_INLINE_ACCESS)=(SYM_B(result,SYM_INLINE_ACCESS)&0xE3)|(((unsigned char)SCOPE_STATE&7)<<2);
-    if(symbol!=0 && SPECIAL_MEMBER_KIND!=2) SYM_W(result,SYM_FUNC_FLAGS)|=1;
-    if(SPECIAL_MEMBER_KIND==3) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_CTOR_ASSIGNS_THIS;}
-    if(NO_THIS_PARAMETER!=0) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_STATIC_MEMBER;}
+    if(symbol!=0 && SPECIAL_MEMBER_KIND!=2) FUNC_FLAGS_OF(result)|=1;
+    if(SPECIAL_MEMBER_KIND==3) {FUNC_FLAGS_OF(result)|=SYMF_CTOR_ASSIGNS_THIS;}
+    if(NO_THIS_PARAMETER!=0) {FUNC_FLAGS_OF(result)|=SYMF_STATIC_MEMBER;}
+#ifndef TC101
     if(MEMBER_FLAG_200_SWITCH!=0) {TYPE_B(TYPE_EXPR,TYPE_FUNC_FLAGS)|=FUNCF_EXPORT;}
-    if(TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS) TYPE_INHERIT(result);
-    else {
+    if(CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&TAGF_DDVT_CLASS) TYPE_INHERIT(result);
+    else
+#endif
+    {
         SYM_W(result,SYM_VIRTUAL_INDEX)=TYPE_OFFSET(PARSE_FLAG2,result);
     }
     SYM_W(result,SYM_LINKAGE)=1;
@@ -884,8 +946,8 @@ member_done:
         if(CURRENT_TOKEN==TOK_INT_CONST && CURRENT_TOKEN_VALUE==0L) {
             if(SYM_W(result,SYM_VIRTUAL_INDEX)==0) REPORT_DIAGNOSTIC(MSG_NON_VIRTUAL_FUNCTION,FORMAT_SYMBOL(result),0L);
             else {
-                SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_PURE_VIRTUAL;
-                TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)|=TAGF_ABSTRACT;
+                FUNC_FLAGS_OF(result)|=SYMF_PURE_VIRTUAL;
+                CLASS_FLAGS_OF(STRUCT_BODY_TYPE)|=TAGF_ABSTRACT;
             }
             ADVANCE_TOKEN();
         } else {REPORT_CURRENT_TOKEN(MSG_BAD_SYNTAX_PURE);SKIP_BRACE_GROUP();}
@@ -898,6 +960,8 @@ extern int FUNCTION_BODY_DEPTH;
 
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
 extern void far pascal SET_PREPARED_FLAGS(unsigned int,unsigned int);
+extern unsigned int far pascal DEFINE_FAR_SEGMENT(void);
+extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 /* TYPE_VIRTUAL: declares a static data member: a MEMBER_IS_STATIC member whose value is
    an extern (SC_EXTERN) member symbol, far when the class is far or huge (unless
    declared near, PARSE_CLASS 8), when declared far (PARSE_CLASS 9), or for a far array.
@@ -905,12 +969,16 @@ extern void far pascal SET_PREPARED_FLAGS(unsigned int,unsigned int);
    FUNCDECL.C). Not allowed in a local class. */
 static void far pascal TYPE_VIRTUAL(void)
 {
-    unsigned int result;
+    REGISTER_101 unsigned int result;
+    REGISTER_20 unsigned int member;
     unsigned char special;
-    register unsigned int member;
     register unsigned int node;
+#ifdef TC101
+    special=((CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&TAGF_FAR_CLASS)!=0 && PARSE_CLASS!=8) ||
+#else
     if(FUNCTION_BODY_DEPTH>0) REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL,(char far *)STR_STATIC_MEMBER,0L);
-    special=((TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))!=0 && PARSE_CLASS!=8) ||
+    special=((CLASS_FLAGS_OF(STRUCT_BODY_TYPE)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))!=0 && PARSE_CLASS!=8) ||
+#endif
         PARSE_CLASS==9 || (TYPE_W(TYPE_EXPR,TYPE_KIND)==TK_ARRAY && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&TYPEF_FAR_ARRAY));
     member=DECLARE_MEMBER(CURRENT_DECLARATOR_NAME,2);
     MEMBER_W(member,MEMB_VALUE)=node=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,SC_AUTO);
@@ -920,8 +988,13 @@ static void far pascal TYPE_VIRTUAL(void)
     SYM_B(node,SYM_FLAGS)|=(SFLAG_DEFINED|SFLAG_MEMBER) | (special?0x80:0);
     SYM_W(node,SYM_STORAGE)=0;
     result=PREPARE_SYMBOL(node);
+#ifdef TC101
+    SET_SYMBOL_SEGMENT_HOOK(result,special?DEFINE_FAR_SEGMENT():BSS_SEGMENT_ID);
+    SET_PREPARED_FLAGS(result,0x80|(special?0x10:4));
+#else
     SET_PREPARED_FLAGS(result,special?0x10:4);
     if(MEMBER_FLAG_200_SWITCH) SET_PREPARED_FLAGS(result,PREPF_EXPORT);
+#endif
 }
 
 
@@ -948,7 +1021,9 @@ static void far pascal TYPE_RELINK(void)
         if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) {
             created=COPY_MEMBER_RECORD(member,inherited,TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS),SCOPE_STATE);
             TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS)=created;
+#ifndef TC101
             CACHE_MEMBER_LOOKUP(MEMBER_W(created,MEMB_NAME),STRUCT_BODY_TYPE,created);
+#endif
             MEMBER_W(created,MEMB_CLASS)=STRUCT_BODY_TYPE;
             MEMBER_B(created,MEMB_FLAGS)|=MEMBF_OF_ANONYMOUS_UNION;
         } else REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_DECLARED,MEMBER_W(member,MEMB_NAME));
@@ -975,7 +1050,7 @@ static void far pascal TYPE_BASE(void)
         if(CURRENT_TOKEN!=TOK_LBRACE) REPORT_CURRENT_TOKEN(MSG_CANNOT_SPECIFY_BASE);
     }
     LIST_FINISH(list);
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,*(unsigned int far *)MK_FP(TYPE_POOL,STRUCT_BODY_TYPE+TYPE_TAG_BODY)+TAG_THIS_TYPE)=MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,1);
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_THIS_TYPE)=MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,1);
 }
 
 
@@ -1033,8 +1108,11 @@ static unsigned char far pascal TYPE_ENUM(void)
         if (CURRENT_TOKEN == TOK_SEMICOLON)
             ADVANCE_TOKEN();
         return 1;
-    } else if (FUNCTION_BODY_DEPTH > 0)
+    }
+#ifndef TC101                   /* 1.01 does not look for a local class */
+    else if (FUNCTION_BODY_DEPTH > 0)
         REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL, (char far *)STR_NON_INLINE_FUNCTION, 0L);
+#endif
     return 0;
 }
 
@@ -1049,25 +1127,29 @@ static void far pascal TYPE_DEFER(void)
     register unsigned int cursor;
     register unsigned int member;
 
+#ifdef TC101
+    if (CLASS_VTABLE_SIZE == 0)
+#else
     if (CLASS_VTABLE_SIZE == 0 &&
-        ((*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-            ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 24)
+        ((CLASS_FLAGS_OF(STRUCT_BODY_TYPE)
             & 0xC00) == 0))
+#endif
         return;
-    *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 16) =
+    TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_VTABLE_SIZE) =
         CLASS_VTABLE_SIZE;
-    cursor = *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 12);
+    cursor = TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_BASES);
     *(unsigned char far *)MK_FP(BASE_LIST_SEG, 8) = 1;
     while (!*(unsigned char far *)MK_FP(BASE_LIST_SEG, cursor + BASE_USED))
         cursor = *(unsigned int far *)MK_FP(BASE_LIST_SEG, cursor);
     if (cursor != 0)
         return;
     CURRENT_DECLARATOR_NAME = VTABLE_PTR_NAME;
-    TYPE_EXPR = (*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 24)
+#ifdef TC101
+    TYPE_EXPR = TYPE_LOCAL;
+#else
+    TYPE_EXPR = (CLASS_FLAGS_OF(STRUCT_BODY_TYPE)
         & 0x100) != 0 ? FAR_CHAR_POINTER_TYPE : TYPE_LOCAL;
+#endif
     SCOPE_STATE = 4;
     ADD_DATA_MEMBER();
     member = FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME, STRUCT_BODY_TYPE);
@@ -1108,7 +1190,7 @@ static unsigned char far pascal TYPE_ARRAY(unsigned int depth)
     }
     if (CURRENT_TOKEN == TOK_LBRACE &&
         *(unsigned int far *)MK_FP(TYPE_POOL,
-            *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node + SYM_TYPE)) == 0x12) {
+            *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node + SYM_TYPE) + TYPE_KIND) == 0x12) {
         if (depth > 1)
             REPORT_CURRENT_TOKEN(MSG_OTHER_OBJECTS_CANNOT);
         RECORD_INLINE_BODY(node);
@@ -1118,8 +1200,11 @@ static unsigned char far pascal TYPE_ARRAY(unsigned int depth)
         if (CURRENT_TOKEN == TOK_SEMICOLON)
             ADVANCE_TOKEN();
         return 1;
-    } else if (FUNCTION_BODY_DEPTH > 0)
+    }
+#ifndef TC101                   /* 1.01 does not look for a local class */
+    else if (FUNCTION_BODY_DEPTH > 0)
         REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL, (char far *)STR_NON_INLINE_FUNCTION, 0L);
+#endif
     return 0;
 }
 
@@ -1180,8 +1265,11 @@ static unsigned char far pascal TYPE_RECORD(unsigned int depth)
         if (CURRENT_TOKEN == TOK_SEMICOLON)
             ADVANCE_TOKEN();
         return 1;
-    } else if (FUNCTION_BODY_DEPTH > 0)
+    }
+#ifndef TC101                   /* 1.01 does not look for a local class */
+    else if (FUNCTION_BODY_DEPTH > 0)
         REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL, (char far *)STR_NON_INLINE_FUNCTION, 0L);
+#endif
     return 0;
 }
 
@@ -1213,7 +1301,9 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
     NO_THIS_PARAMETER = 0;
     MEMBER_DECL_ATTRIBUTES = EXPR_TEMP2;
     MEMBER_QUALIFIER_CLASS = 0;
+#ifndef TC101
     DISPATCH_NUMBER_GIVEN = 0;
+#endif
     if (TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) != 0) {
         if (CURRENT_TOKEN == TOK_INLINE) {
             ADVANCE_TOKEN();
@@ -1238,18 +1328,16 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
     if (MEMBER_DECL_FRIEND != 0)
         return 5;
     if (TYPE_EXPR != 0 &&
-        *(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) == 0x14 &&
+        TYPE_W(TYPE_EXPR,TYPE_KIND) == 0x14 &&
         *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,
-            *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                ((unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TAG_BODY))[0] + 6) + 2) == 0)
+            TAG_W(CLASS_BODY(TYPE_EXPR),TAG_SYMBOL) + 2) == 0)
         return 4;
-    if (*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) != 0x15) {
-        _AX = *(unsigned char near *)(*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) +
+    if (TYPE_W(TYPE_EXPR,TYPE_KIND) != 0x15) {
+        _AX = *(unsigned char near *)(TYPE_W(TYPE_EXPR,TYPE_KIND) +
             (unsigned)EXPR_FLAGS);
         if ((_AX & 0x40) == 0 ||
             *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,
-                *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                    ((unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TAG_BODY))[0] + 6) + 2) == 0)
+                TAG_W(CLASS_BODY(TYPE_EXPR),TAG_SYMBOL) + 2) == 0)
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
     }
     return 0;
@@ -1262,7 +1350,9 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
    for functions; storage classes and special names that do not fit are reported. */
 static unsigned int far pascal TYPE_DISPATCH(void)
 {
+#ifndef TC101
     unsigned int parsed[2];
+#endif
     register unsigned int previous;
 
     previous = TYPE_EXPR;
@@ -1281,16 +1371,17 @@ static unsigned int far pascal TYPE_DISPATCH(void)
             return 2;
         }
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
+#ifndef TC101
         CURRENT_DECLARATOR_NAME = TOKEN_NAMES[CURRENT_TOKEN_RECORD];
+#endif
         goto classify;
     }
     if (RETURN_TYPE_OMITTED != 0 &&
-        *(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) != 0x12) {
+        TYPE_W(TYPE_EXPR,TYPE_KIND) != 0x12) {
         if (!MEMBER_DECL_FRIEND) {
-            if ((*(unsigned char near *)(*(unsigned int far *)MK_FP(TYPE_POOL,
-                    TYPE_EXPR) + (unsigned)EXPR_FLAGS) & 0x14) == 0 ||
+            if ((*(unsigned char near *)(TYPE_W(TYPE_EXPR,TYPE_KIND) + (unsigned)EXPR_FLAGS) & 0x14) == 0 ||
                 *(unsigned int far *)MK_FP(TYPE_POOL,
-                    *(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TARGET)) != 0x12) {
+                    *(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TARGET) + TYPE_KIND) != 0x12) {
                 if (STORAGE_CLASS_TOKEN == TOK_NONE)
                     REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
             }
@@ -1301,7 +1392,7 @@ classify:
         return 4;
     if (MEMBER_DECL_FRIEND != 0)
         return 5;
-    if (*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR) == 0x12) {
+    if (TYPE_W(TYPE_EXPR,TYPE_KIND) == 0x12) {
         if (previous == TYPE_EXPR && MEMBER_DECL_TYPE_NAMED != 0)
             REPORT_CURRENT_TOKEN(MSG_FUNCTION_DEFINITION);
         return 6;
@@ -1316,6 +1407,10 @@ classify:
     }
     if (STORAGE_CLASS_TOKEN != TOK_NONE)
         REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT, TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
+#ifdef TC101                    /* 1.01 allows no modifiers on a data member */
+    if (MEMBER_DECL_ATTRIBUTES.convention || MEMBER_DECL_ATTRIBUTES.flags || MEMBER_DECL_ATTRIBUTES.distance)
+        REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+#endif
     if (SPECIAL_MEMBER_KIND != 0)
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     if (CURRENT_TOKEN == TOK_COLON)
@@ -1327,18 +1422,15 @@ classify:
 /* TYPE_ATTACH: an enumerator of enum source declared inside a class becomes a
    MEMBER_IS_ENUMERATOR member named type with value value (a long passed as two words:
    context is its high word, unused). The first one is also stored as the enum's
-   TAG_MEMBERS. DECLARE_MEMBER's result is taken from _AX. */
-static void far pascal TYPE_ATTACH(unsigned int source, unsigned int type,
+   TAG_MEMBERS. */
+static void far pascal TYPE_ATTACH(REGISTER_20 unsigned int source, unsigned int type,
     unsigned int context, unsigned int value)
 {
-    _SI = source;
-    DECLARE_MEMBER(type, 1);
-    _DI = _AX;
-    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, _DI + MEMB_TYPE) = _SI;
-    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, _DI + MEMB_VALUE) = value;
-    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, _DI + MEMB_CLASS) = STRUCT_BODY_TYPE;
-    if (*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-        ((unsigned int far *)MK_FP(TYPE_POOL, _SI + TYPE_TAG_BODY))[0] + 2) == 0)
-        *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-            ((unsigned int far *)MK_FP(TYPE_POOL, _SI + TYPE_TAG_BODY))[0] + 2) = _DI;
+    REGISTER_101 unsigned int member;
+    member = DECLARE_MEMBER(type, 1);
+    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, member + MEMB_TYPE) = source;
+    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, member + MEMB_VALUE) = value;
+    *(unsigned int far *)MK_FP(MEMBER_SEGMENT, member + MEMB_CLASS) = STRUCT_BODY_TYPE;
+    if (TAG_W(CLASS_BODY(source),TAG_MEMBERS) == 0)
+        TAG_W(CLASS_BODY(source),TAG_MEMBERS) = member;
 }

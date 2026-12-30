@@ -1,7 +1,7 @@
 /* target: CODE_2_RH0845 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p */
+/* opts101: -a -mm -G -O -Z -p -k */
 /* Role: far-memory heap: RH_RELEASE_DESCRIPTOR frees a node: drops its bank copy and ring
    entry, unfixes it, and returns it to the free list. Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -23,7 +23,11 @@ extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node)   /* Frees a used node in the active bank (the default release hook); returns 0. */
 {
+#ifdef TC101
+    volatile unsigned int result=1;     /* not in a register */
+#else
     unsigned int result=1;
+#endif
     if((ACTIVE_HEAP.bank_flags&4) && (node->flags&NODE_RECLAIMABLE)) {
         --ACTIVE_HEAP.tracked_nodes;
         ACTIVE_HEAP.tracked_size-=node->size;

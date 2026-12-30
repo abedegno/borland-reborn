@@ -28,29 +28,20 @@
    the name reads a byte. EXPR_SCOPE_CLASS is the X of X::f. Nodes are built from token
    codes, see CPPCTOR.C. */
 #include <dos.h>
-#ifdef TC101
-/* 1.01's operator calls do not pass the context on. */
-#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
-#define TRY_BINARY_OPERATOR_CALL(output,operation,context) TRY_BINARY_OPERATOR_CALL(output,operation)
-#endif
+#include "VERSION.H"
 #include "CPPCALL.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
 #include "SYMCLASS.H"
-#include "VERSION.H"
 #ifdef TC101
-/* 1.01 keeps the class flags and the function flags in a byte. */
-#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
+/* 1.01 keeps the function flags in a byte. */
 #define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
 #define MSG_TEMPORARY_FOR_PARAMETER 316     /* Temporary used for a parameter of a call */
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 /* 1.01 takes const and volatile off a class type by going to its record without them. */
 #define STRIP_CV_QUALIFIERS(type) T(type,TYPE_TAG_BODY)
 #else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#define REGISTER_101
 #endif
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))

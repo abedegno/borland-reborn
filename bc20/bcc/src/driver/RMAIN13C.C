@@ -23,13 +23,12 @@ extern void far *far pascal RTL_GETVECT(unsigned int);
 extern void far pascal RTL_SETVECT(unsigned int,void far *);
 #define RVECGET RTL_GETVECT
 #define RVECSET RTL_SETVECT
-#ifdef ONE_OBJECT  /* 1.01 has the driver's small functions in one object, in this order */
+/* 1.01 has the driver's small functions in one object, in this order */
 #include "RCTRL23.C"
 #include "REXIT09F.C"
 #include "RINIT.C"
 #include "RIRQ1B.C"
 #include "RARGV0F0.C"
-#endif
 #endif
 #include "DATA.H"
 #include "HEAP.H"
@@ -161,7 +160,7 @@ static void far cdecl RMAIN13C(int argc,ArgVector argv)
     SHUTDOWN_HEAP_BANKS();
     EXIT(COMPILE_FAILED!=0);
 }
-#if defined(TC101) && defined(ONE_OBJECT)
+#ifdef TC101
 #include "RDRV388.C"
 #include "RPUTS.C"
 #include "USAGE.C"

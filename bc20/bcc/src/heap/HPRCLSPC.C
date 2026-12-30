@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A7 */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: RECLAIM_FOR_SPACE walks the nodes, giving up reclaimable ones
    until the needed space is free. Entry points: RECLAIM_FOR_SPACE. Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -36,11 +36,19 @@ extern HeapNode near *HANDLE_RING_NODES[];
 extern unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 /* Reclaims bank-0 nodes until needed units are free; returns 0 then, else 1000h. */
+#ifdef TC101
+unsigned int near pascal RECLAIM_FOR_SPACE(volatile unsigned int needed,    /* not in a register */
+    HeapNode near *first,register HeapNode near *restart,HeapNode near *stop)
+{
+    HeapNode near *node;
+    unsigned char first_round;
+#else
 unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,HeapNode near *first,
     HeapNode near *restart,HeapNode near *stop)
 {
     HeapNode near *node;
     unsigned char first_round;
+#endif
     first_round=1;
     node=first;
     for(;;) {
@@ -66,9 +74,18 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,HeapNode near *fi
             }
         next: ;
         } while((node=node->next)!=stop);
+#ifdef TC101
+        if(first_round) {
+            node=restart;
+            first_round=0;
+            continue;
+        }
+        break;
+#else
         if(first_round==0) break;
         node=restart;
         first_round=0;
+#endif
     }
     _ES=ACTIVE_HEAP.program_segment;
     /* Last walk: every slot of the handle ring, newest first going back
@@ -83,7 +100,11 @@ again:
     asm jcxz skip;
     asm push es;
     asm push bx;
+#ifdef TC101
+    asm mov node,cx;
+#else
     node=(HeapNode near *)_CX;
+#endif
     if(!(node->flags&(NODE_FIXED|NODE_LOCKED)) && !RH_RECLAIM_NODE(node)
             && RH_AVAILABLE_SPACE()>=needed) {
         asm add sp,4;

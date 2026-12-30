@@ -1,7 +1,7 @@
 /* target: CODE_2_RH1893 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: INIT_BANK builds the descriptor table and free list of a newly
    set-up bank. Entry points: INIT_BANK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: INIT_BANK sets up a bank's control record (see HEAPMAIN.C's
@@ -46,18 +46,30 @@ void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     ACTIVE_HEAP.unit_size=unit_size;
     HEAP_ENTRY_BANK->allocate_node=HEAP_ALLOC_NODE;
     HEAP_ENTRY_BANK->release_node=RH_RELEASE_DESCRIPTOR;
+#ifdef TC101
+    asm mov word ptr DGROUP:ACTIVE_HEAP.program_segment,DGROUP;
+#else
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
+#endif
 
+#ifdef TC101
+    ACTIVE_HEAP.free_head=node=RNEWNODE();
+#else
     node=RNEWNODE();
     ACTIVE_HEAP.free_head=node;
+#endif
     node->key=ACTIVE_HEAP.leading_fields[0];
     node->flags=NODE_FREE|NODE_LOCKED;
     node->next=node->previous=node;
     node->next_free=node->previous_free=node;
     node->size=0;
 
+#ifdef TC101
+    ACTIVE_HEAP.chain_head=node=RNEWNODE();
+#else
     node=RNEWNODE();
     ACTIVE_HEAP.chain_head=node;
+#endif
     node->key=ACTIVE_HEAP.leading_fields[0];
     node->flags=NODE_LOCKED;
     node->next=node->previous=node;

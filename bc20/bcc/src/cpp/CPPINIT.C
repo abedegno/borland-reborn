@@ -1,5 +1,6 @@
 /* target: ovr085_C29UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: C++ initialization: references, class objects through constructors, constant
    initializers, array element construction, queued initializer expressions. Entry points:
    QUEUE_INIT_EXPR, INIT_REFERENCE, PARSE_OBJECT_INIT, INIT_CLASS_OBJECT,
@@ -28,14 +29,6 @@
 #include "POOL.H"
 #include "SYMCLASS.H"
 #include "VERSION.H"
-#ifdef TC101
-/* 1.01 keeps the class flags in a byte. */
-#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
-#else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
-#define REGISTER_101
-#endif
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define TL(n,o) AT_L(TYPE_POOL,(unsigned int)(n)+(o))

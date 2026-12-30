@@ -52,10 +52,8 @@
 #ifdef TC101
 /* 1.01 keeps the function flags in a byte. */
 #define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 #else
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#define REGISTER_101
 #endif
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
@@ -779,7 +777,7 @@ static int near pascal THIS_STACK_OFFSET(unsigned int type)
     if((EXPR_FLAGS[TW(result_type,TYPE_KIND)]&TAG_KIND) &&
         ((TB(result_type,TYPE_ATTRS)&TYPEF_CTOR) || (width!=1 && width!=2 && width!=4)))
 #ifdef TC101
-        return KIND_SIZE_TABLE[56];     /* bug in 1.01: the size of a _seg pointer, 2 */
+        return KIND_SIZE_TABLE[56];     /* the row of _seg pointers: 2 */
 #else
         return KIND_SIZE_TABLE[60];
 #endif

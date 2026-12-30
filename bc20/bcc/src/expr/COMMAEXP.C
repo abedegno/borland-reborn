@@ -20,6 +20,7 @@
 #include "COMMAEXP.H"
 #include "POOL.H"
 
+#ifndef TC101           /* 1.01 has this function at the end of EXPRCHK.C */
 /* ANALYZE_COMMA_EXPR: node is the comma node; mode is passed to the operator-call check
    of the outermost comma only; leaf_mode is the expected-value mode for the rightmost
    operand only (inner right operands that sit on the left of another comma get 0).
@@ -82,3 +83,4 @@ unsigned int far pascal ANALYZE_COMMA_EXPR(unsigned int node,unsigned int mode,u
         return node;
     }
 }
+#endif

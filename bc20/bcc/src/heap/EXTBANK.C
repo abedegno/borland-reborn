@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2BMID */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: the extended-memory bank; read, write and move nodes and find free
    space there, and INIT_EXT_BANK sets the bank up. Entry points: EXT_READ_NODE,
    EXT_WRITE_NODE, EXT_MOVE_NODE, EXT_FIND_FREE_NODE, INIT_EXT_BANK. Map of all sources:
@@ -19,6 +19,11 @@
 #include "RHHEAP.H"
 #include "RHHOOK.H"
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned long far OVR_EXT_MEMORY_START;
 extern unsigned long far OVR_EXT_MEMORY_END;
@@ -138,7 +143,12 @@ void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
 HeapNode near * near pascal EXT_FIND_FREE_NODE(unsigned int size)
 {
     HeapNode near *node;
+#ifdef TC101
+    node=ACTIVE_HEAP.free_head->next_free;
+    if(node==ACTIVE_HEAP.free_head) return 0;
+#else
     if((node=ACTIVE_HEAP.free_head->next_free)==ACTIVE_HEAP.free_head) return 0;
+#endif
     if(node->next_free==ACTIVE_HEAP.free_head) {
         if(node->size>=size) return node;
         return 0;
@@ -151,7 +161,7 @@ HeapNode near * near pascal EXT_FIND_FREE_NODE(unsigned int size)
    length of size>>16, the smallest power of two above size/64K, so that
    size/unit fits in 16 bits (size 10000h gives unit 2); INIT_BANK gets
    (0, size/unit, 4, unit-1, unit).  Returns the size used, or 0. */
-long far pascal _loadds INIT_EXT_BANK(unsigned long base,unsigned long size)
+long HEAP_ENTRY INIT_EXT_BANK(unsigned long base,unsigned long size)
 {
     unsigned char tried;
     tried=0;

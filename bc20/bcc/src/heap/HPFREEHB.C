@@ -1,7 +1,7 @@
 /* target: CODE_2_RH1C4F */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- */
+/* opts101: -a -mm -G -O -Z -p -k -r- */
 /* Role: far-memory heap: frees a handle's block (FREE_HANDLE_BLOCK). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: far entry that frees the block behind a handle word: the handle
@@ -15,13 +15,18 @@
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int HEAP_STATUS;
 extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 /* Frees the block behind a handle word; returns 0, or 1002h for a bad handle. */
-unsigned int far pascal _loadds FREE_HANDLE_BLOCK(unsigned int far *handle)
+unsigned int HEAP_ENTRY FREE_HANDLE_BLOCK(unsigned int far *handle)
 {
     unsigned int node_offset;
     int bank=(int)RESOLVE_HANDLE(*handle,

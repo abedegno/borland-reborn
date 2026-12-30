@@ -1,5 +1,6 @@
 /* target: ovr095_C71MSG */
 /* opts: -mm -zCCO026_TEXT -zECO026_TEXT -zFCODE */
+/* opts101: -a -mm -zCCO026_TEXT -zECO026_TEXT -zFCODE */
 /* Role: diagnostic message table. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the text of every compiler message, as one data block that is linked as its
    own overlay segment (the far data goes to segment CO026_TEXT, class CODE, by the -z
@@ -22,6 +23,9 @@
    evaluated in the debugger and for its Break key, and without three that only the command-line
    compiler prints. In ide_message_NNN the number is the message number. */
 #include <stddef.h>
+#ifdef TC101
+#include "MSGS101.H"
+#else
 /* The block: the offsets, then the texts. BCC_MESSAGE_IMAGE (MSGGET.C) is the overlay
    manager's descriptor of this block, not the block itself. */
 struct diagnostic_message_payload {
@@ -1252,3 +1256,4 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Non-volatile function %s called for volatile object",
     "Array variable '%s' is near",
 };
+#endif

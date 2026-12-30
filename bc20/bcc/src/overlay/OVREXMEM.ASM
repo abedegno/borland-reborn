@@ -42,38 +42,45 @@
 		locals
 
 ; ---- __OVRGROUP (BCC_SEG_46): names from bccx/OVRDATA.INC, bcc's offsets ----
-OVR_VDISK_NAME		equ	0000h	; 'VDISK', the name VDISK's boot record and
+ifdef TC101
+OVR_TABLE_DATA		equ	0040h	; the VDISK name and the callback table's words
+OVR_MEMORY_DATA		equ	0080h	; the EMS and extended-memory words
+else
+OVR_TABLE_DATA		equ	0000h
+OVR_MEMORY_DATA		equ	0020h
+endif
+OVR_VDISK_NAME		equ	OVR_TABLE_DATA+00h	; 'VDISK', the name VDISK's boot record and
 					; device header carry (name inferred)
-OVR_CALLBACK_CAPACITY	equ	0010h	; word: bytes the callback table can hold
-OVR_CALLBACK_USED	equ	0012h	; word: bytes in use, 4 per far pointer
-OVR_EMS_FRAME_SEG	equ	0020h	; word: the page frame segment (EMS function 41h)
-OVR_EMS_HANDLE		equ	0022h	; word: our handle, -1 when there is none
-OVR_EMS_FIRST_PAGE	equ	0024h	; word: the first logical page the heap uses
-OVR_EMS_PAGE_COUNT	equ	0026h	; word: free pages (function 42h), then pages in use
-OVR_EMS_FLAGS		equ	0028h	; byte: EMS_xxx below
-OVR_EMS_VERSION		equ	0029h	; byte: the EMM version, BCD (function 46h)
+OVR_CALLBACK_CAPACITY	equ	OVR_TABLE_DATA+10h	; word: bytes the callback table can hold
+OVR_CALLBACK_USED	equ	OVR_TABLE_DATA+12h	; word: bytes in use, 4 per far pointer
+OVR_EMS_FRAME_SEG	equ	OVR_MEMORY_DATA+00h	; word: the page frame segment (EMS function 41h)
+OVR_EMS_HANDLE		equ	OVR_MEMORY_DATA+02h	; word: our handle, -1 when there is none
+OVR_EMS_FIRST_PAGE	equ	OVR_MEMORY_DATA+04h	; word: the first logical page the heap uses
+OVR_EMS_PAGE_COUNT	equ	OVR_MEMORY_DATA+06h	; word: free pages (function 42h), then pages in use
+OVR_EMS_FLAGS		equ	OVR_MEMORY_DATA+08h	; byte: EMS_xxx below
+OVR_EMS_VERSION		equ	OVR_MEMORY_DATA+09h	; byte: the EMM version, BCD (function 46h)
 EMS_PRESENT		equ	01h	; an EMM 3.2 or later was found
 EMS_CLAIMED		equ	02h	; ALLOCATE_EMS_PAGES has run
 EMS_OWN_HANDLE		equ	04h	; the handle is ours to free
-OVR_EXT_MEMORY_START	equ	002Ah	; dword: first linear address the heap may use
-OVR_EXT_MEMORY_END	equ	002Eh	; dword: the address past the last one
-OVR_EXT_FLAGS		equ	0032h	; byte: EXT_xxx below
+OVR_EXT_MEMORY_START	equ	OVR_MEMORY_DATA+0Ah	; dword: first linear address the heap may use
+OVR_EXT_MEMORY_END	equ	OVR_MEMORY_DATA+0Eh	; dword: the address past the last one
+OVR_EXT_FLAGS		equ	OVR_MEMORY_DATA+12h	; byte: EXT_xxx below
 EXT_PRESENT		equ	01h	; DETECT_EXTENDED_MEMORY has run
 EXT_CLAIMED		equ	02h	; CLAIM_EXTENDED_MEMORY has run
-OVR_XMS_DRIVER		equ	0033h	; dword: the XMS driver's entry point, 0 if none
-OVR_XMS_HANDLE		equ	0037h	; word: our XMS block, 0 if none
-OVR_XMS_BASE		equ	0039h	; dword: the linear address of the locked block
+OVR_XMS_DRIVER		equ	OVR_MEMORY_DATA+13h	; dword: the XMS driver's entry point, 0 if none
+OVR_XMS_HANDLE		equ	OVR_MEMORY_DATA+17h	; word: our XMS block, 0 if none
+OVR_XMS_BASE		equ	OVR_MEMORY_DATA+19h	; dword: the linear address of the locked block
 ; The block move's parameters: an XMS extended memory move structure, and for int 15h
 ; function 87h the start of its GDT, whose descriptors overlap the structure's tail.
-XMS_MOVE_LENGTH		equ	003Dh	; dword: bytes to move
-XMS_MOVE_SRC_HANDLE	equ	0041h	; word: 0 means a real-mode seg:offset follows
-XMS_MOVE_SRC_OFFSET	equ	0043h	; dword
-XMS_MOVE_DST_HANDLE	equ	0047h	; word
-XMS_MOVE_DST_OFFSET	equ	0049h	; dword
-GDT_SOURCE_BASE		equ	004Fh	; int 15h/87h: the source descriptor's base, low word
-GDT_SOURCE_BASE_HI	equ	0051h	; and its high byte
-GDT_DEST_BASE		equ	0057h	; the destination descriptor's base, low word
-GDT_DEST_BASE_HI	equ	0059h	; and its high byte
+XMS_MOVE_LENGTH		equ	OVR_MEMORY_DATA+1Dh	; dword: bytes to move
+XMS_MOVE_SRC_HANDLE	equ	OVR_MEMORY_DATA+21h	; word: 0 means a real-mode seg:offset follows
+XMS_MOVE_SRC_OFFSET	equ	OVR_MEMORY_DATA+23h	; dword
+XMS_MOVE_DST_HANDLE	equ	OVR_MEMORY_DATA+27h	; word
+XMS_MOVE_DST_OFFSET	equ	OVR_MEMORY_DATA+29h	; dword
+GDT_SOURCE_BASE		equ	OVR_MEMORY_DATA+2Fh	; int 15h/87h: the source descriptor's base, low word
+GDT_SOURCE_BASE_HI	equ	OVR_MEMORY_DATA+31h	; and its high byte
+GDT_DEST_BASE		equ	OVR_MEMORY_DATA+37h	; the destination descriptor's base, low word
+GDT_DEST_BASE_HI	equ	OVR_MEMORY_DATA+39h	; and its high byte
 
 ; ---- the fake VDISK header (BCC_SEG_50), names from bccx/OVRDATA.INC ----
 VDISK_DEVICE_NAME	equ	0012h	; 'VDISK' in a VDISK device header (name inferred)
@@ -84,6 +91,12 @@ VDISK_INT19_HANDLER	equ	003Fh	; our int 19h handler: on to VDISK_SAVED_INT19
 
 ; ---- the program's data segment (DGROUP), bcc's offset (bcc/symbols.tsv) ----
 ifdef IDE
+OWNER_TAG_BY_NAME	equ	1
+endif
+ifdef TC101
+OWNER_TAG_BY_NAME	equ	1
+endif
+ifdef OWNER_TAG_BY_NAME
 DEFAULT_OWNER_TAG	equ	<offset DGROUP:HEAP_DEFAULT_OWNER_TAG>	; byte
 else
 DEFAULT_OWNER_TAG	equ	06C0h	; the same byte, written as a number as in BCC.EXE
@@ -96,7 +109,7 @@ VDISK_BOOT_SECTOR_SIZE	equ	-15h	; +0Bh: bytes per sector
 VDISK_BOOT_SECTORS	equ	-0Dh	; +13h: total sectors
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
-ifdef IDE
+ifdef OWNER_TAG_BY_NAME
 		extrn	HEAP_DEFAULT_OWNER_TAG:byte
 endif
 _DATA		ends
@@ -220,7 +233,9 @@ DETECT_EMS:
 		jmp	short @@done
 @@no_ems:
 		xor	ax, ax
+ifndef TC101
 		mov	byte ptr ds:[OVR_EMS_FLAGS], 0
+endif
 @@done:
 		pop	di
 		pop	si
@@ -261,7 +276,9 @@ ALLOCATE_EMS_PAGES:
 		int	67h
 		or	ah, ah
 		jne	@@fail
+ifndef TC101
 		or	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE
+endif
 @@have_handle:
 		mov	word ptr ds:[OVR_EMS_HANDLE], dx
 		mov	ah, 47h		; EMS: save page map
@@ -288,7 +305,11 @@ FREE_EMS_HANDLE:
 		mov	bp, sp
 		push	ds
 		mov	ds, word ptr cs:__OVRGROUP
+ifdef TC101				; 1.01 frees any handle, also one passed in
+		cmp	byte ptr ds:[OVR_EMS_FLAGS], 0
+else
 		test	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE
+endif
 		je	@@done
 		mov	dx, word ptr ds:[OVR_EMS_HANDLE]
 ifdef IDE

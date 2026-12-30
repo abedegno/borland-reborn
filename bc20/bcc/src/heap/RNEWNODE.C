@@ -1,7 +1,7 @@
 /* target: CODE_2_RNEWNODE */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- */
+/* opts101: -a -mm -G -O -Z -p -k -r- */
 /* Role: far-memory heap: takes a descriptor from the shared free-descriptor list. Map of
    all sources: docs/SOURCE-MAP.md. */
 /* Overview: RNEWNODE takes a descriptor from the shared free-descriptor

@@ -33,7 +33,13 @@
 /* Overload candidate ranking and conversion selection. */
 /* opts: -mm -G- -O -Z -p -Y -TjNOSMART -Tm2 */
 #include <dos.h>
+#include "VERSION.H"
 #include "OVERLOAD.H"
+#ifdef TC101       /* 1.01 reads the function flags as a byte */
+#define SYM_FUNC_BITS(symbol) SYM_B(symbol,SYM_FUNC_FLAGS)
+#else
+#define SYM_FUNC_BITS(symbol) SYM_W(symbol,SYM_FUNC_FLAGS)
+#endif
 #include "SYMCLASS.H"
 #include "EXPROP.H"
 #include "MSG.H"
@@ -209,10 +215,11 @@ static unsigned int near pascal COMPARE_CONVERSIONS(register unsigned int left,r
 static unsigned int near pascal PREFER_CANDIDATE(unsigned int arguments,unsigned char user,unsigned int left,unsigned int right)
 {
     register unsigned int preference=0;
-    unsigned int a=TYPE_W(SYM_W(left,SYM_TYPE),TYPE_PARAMS),b=TYPE_W(SYM_W(right,SYM_TYPE),TYPE_PARAMS),next;
-    if(arguments&&((SYM_W(left,SYM_FUNC_FLAGS)|SYM_W(right,SYM_FUNC_FLAGS))&SYMF_STATIC_MEMBER)&&(EXPR_B(arguments,EXPR_NODE_FLAGS)&NODEF_OBJECT)) {
-        if(SYM_W(left,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER) {
-            if(!(SYM_W(right,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) {
+    REGISTER_101 unsigned int a=TYPE_W(SYM_W(left,SYM_TYPE),TYPE_PARAMS);
+    unsigned int b=TYPE_W(SYM_W(right,SYM_TYPE),TYPE_PARAMS),next;
+    if(arguments&&((SYM_FUNC_BITS(left)|SYM_FUNC_BITS(right))&SYMF_STATIC_MEMBER)&&(EXPR_B(arguments,EXPR_NODE_FLAGS)&NODEF_OBJECT)) {
+        if(SYM_FUNC_BITS(left)&SYMF_STATIC_MEMBER) {
+            if(!(SYM_FUNC_BITS(right)&SYMF_STATIC_MEMBER)) {
                 if(RANK_CONVERSION(FORMAL_W(b,FORMAL_TYPE),EXPR_W(arguments,EXPR_RIGHT),user,1)!=7) preference=1;
                 b=FORMAL_W(b,FORMAL_NEXT);
             }
@@ -248,7 +255,7 @@ static unsigned int near pascal PREFER_CANDIDATE(unsigned int arguments,unsigned
    converted to the built-in kind mask (directly or by a conversion function); then the
    built-in operator would do as well and the call is ambiguous. Member functions
    always give 0. */
-static unsigned char near pascal ARGS_CONVERT_FOR_CANDIDATE(register unsigned int arguments,unsigned int symbol,unsigned int mask)
+static unsigned char near pascal ARGS_CONVERT_FOR_CANDIDATE(REGISTER_20 unsigned int arguments,unsigned int symbol,unsigned int mask)
 {
     register unsigned int parameter;
     unsigned int desired,actual;
@@ -289,11 +296,7 @@ static unsigned int near pascal PICK_BEST_CANDIDATE(unsigned int expression,unsi
         has_ellipsis=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)!=0;
         parameter=TYPE_W(type,TYPE_PARAMS); arguments=EXPR_W(expression,EXPR_RIGHT);
         object=is_member&&(EXPR_B(arguments,EXPR_NODE_FLAGS)&NODEF_OBJECT);
-#ifdef TC101       /* 1.01 reads the function flags as a byte */
-        if(object&&(SYM_B(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) {
-#else
-        if(object&&(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) {
-#endif
+        if(object&&(SYM_FUNC_BITS(symbol)&SYMF_STATIC_MEMBER)) {
             arguments=EXPR_W(arguments,EXPR_LEFT); object=0;
         }
 #ifdef TC101
@@ -371,7 +374,11 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
     unsigned int rank;
     *reported=0;
     count=0;exact_found=0;first=0;second=0;
+#ifdef TC101       /* 1.01 reports an ambiguous conversion here */
+    member=FIND_MEMBER_REPORT(TOKEN_NAMES[TOK_TYPEDEF],type);
+#else
     member=FIND_MEMBER_BY_NAME(TOKEN_NAMES[TOK_TYPEDEF],type);
+#endif
     symbol=member==0?0:AT_W(MEMBER_SEGMENT,member+MEMB_VALUE);
     while(symbol) {
         returned=TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET);

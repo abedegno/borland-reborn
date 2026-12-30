@@ -147,7 +147,9 @@ OVR_ENSURE_IMAGE_LOADED	proc	far
 		push	ds
 		les	bx,dword ptr [bp+6]
 		mov	dx,es
+ifndef TC101
 		xor	dl,byte ptr DGROUP:HOST_MODE
+endif
 		mov	es,dx
 		push	bx
 		mov	dx,word ptr es:[10h]

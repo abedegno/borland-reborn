@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2A9 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: RESIZE_NODE grows or shrinks a node in place or by moving it, with
    SWAP_WITH_FREE_NODE exchanging a node with a free one. Entry points: RESIZE_NODE. Map of
    all sources: docs/SOURCE-MAP.md. */
@@ -53,8 +53,10 @@ HeapNode near *node;
 HeapNode near *free;
 char outside;
 {
+#ifndef TC101
     outside=outside;    /* ARGSUSED-style self-assignment: the original
                            narrows the char parameter in place */
+#endif
     ACTIVE_HEAP.move_node_lower(node,free->key);
     RHSWAP(free);
     if(outside) RH_MARK_FREE_AND_MERGE(free);
@@ -69,12 +71,21 @@ void near pascal SWAP_WITH_FREE_NODE(HeapNode near *node,HeapNode near *free,
    tracked node. */
 HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
 {
+#ifdef TC101
+    unsigned int key;
+    struct HeapLinks links;
+    unsigned int rounded;
+    unsigned int delta;
+    HeapNode near *other;
+    unsigned char outside;
+#else
     unsigned int rounded;
     unsigned int delta;
     HeapNode near *other;
     unsigned char outside;
     unsigned int key;
     struct HeapLinks links;
+#endif
     rounded=RH_ROUND_REQUEST(size);
     delta=rounded-node->size;
     outside=node->key<ACTIVE_HEAP.head->key || node->key>=ACTIVE_HEAP.end->key;

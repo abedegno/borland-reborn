@@ -1,7 +1,7 @@
 /* target: CODE_2_R25FF */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: FREE_TAG_NODES releases every heap node owned by a given tag.
    Entry points: FREE_TAG_NODES. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: frees, in one call, every heap block that belongs to an owner
@@ -28,10 +28,15 @@
 #include "RHOUT.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 /* Frees every heap block in every bank that belongs to owner tag owner (0 means the default tag). */
-void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
+void HEAP_ENTRY FREE_TAG_NODES(unsigned char owner)
 {
     unsigned char tag;
     int bank;
@@ -41,11 +46,15 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
         asm mov bx,bank;
         asm shl bx,1;
         asm mov cx,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
+#ifdef TC101
+        asm jcxz next;
+#else
         asm jcxz empty;     /* stepped around, as the original does */
         asm jmp short load;
     empty:
         continue;
     load:
+#endif
         asm mov ds,cx;
         for(node=ACTIVE_HEAP.chain_head->next;node!=ACTIVE_HEAP.chain_tail;
                 node=node->next) {
@@ -62,5 +71,8 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
         }
         asm mov ax,DGROUP;      /* back to the program's DS */
         asm mov ds,ax;
+#ifdef TC101
+    next: ;
+#endif
     }
 }

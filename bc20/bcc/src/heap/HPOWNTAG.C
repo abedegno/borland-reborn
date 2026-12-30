@@ -1,7 +1,7 @@
 /* target: CODE_2_R3513 */
 /* opts: -mm -G -O -Z -p -r- */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -r- */
+/* opts101: -a -mm -G -O -Z -p -k -r- */
 /* Role: far-memory heap: allocates and frees the owner tags that group heap nodes for
    release together. Entry points: ALLOCATE_OWNER_TAG, FREE_OWNER_TAG. Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -28,21 +28,26 @@
    (FREE_TAG_NODES), then clears the tag's bit (rol builds the mask; C has no
    rotate operator).  The two were one module in an earlier stage of the recovery. */
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern void far pascal FREE_TAG_NODES(unsigned char tag);
 /* Hands out the first free owner tag from OWNER_TAG_BITMAP; returns it, or 0 when all are in use. */
-unsigned char far pascal _loadds ALLOCATE_OWNER_TAG(void)
+unsigned char HEAP_ENTRY ALLOCATE_OWNER_TAG(void)
 {
     /* Scan the 16 words of OWNER_TAG_BITMAP for the first clear bit: ror
        moves bit 0 into the carry, so CX counts down from 16 at the bit
        found.  Then set it (or 8000h, rotated back into place) and turn the
        word and bit position into the tag number in AL. */
     asm cld
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
     asm nosmart     /* compiled with -B there: TASM would make mov of lea */
 #endif
     asm lea dx,OWNER_TAG_BITMAP+32
     asm lea si,OWNER_TAG_BITMAP
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
     asm smart
 #endif
 next_word:
@@ -71,7 +76,7 @@ found:
     return _AL;     /* documented pseudo-register read */
 }
 /* Frees every block owned by tag, then marks the tag free again. */
-void far pascal _loadds FREE_OWNER_TAG(unsigned char tag)
+void HEAP_ENTRY FREE_OWNER_TAG(unsigned char tag)
 {
     FREE_TAG_NODES(tag);
     _BL=tag;

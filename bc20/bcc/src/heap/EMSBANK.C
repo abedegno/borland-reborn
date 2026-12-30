@@ -1,7 +1,7 @@
 /* target: CODE_2_RG2BEND */
 /* opts: -mm -G -O -Z -p -r- -B */
 /* compiler101: TC201 */
-/* opts101: -a -mm -G -O -Z -p -B */
+/* opts101: -a -mm -G -O -Z -p -k -B */
 /* Role: far-memory heap: the EMS bank; read, write and move nodes and find free space in
    EMS pages, INIT_EMS_BANK, and the empty null bank. Entry points: INIT_DISCARD_BANK,
    RH_SELF_CALL_BEFORE_EMS, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE,
@@ -27,6 +27,11 @@
 #include "RHHEAP.H"
 #include "RHHOOK.H"
 #include "DATA.H"
+#ifdef TC101
+#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
+#else
+#define HEAP_ENTRY far pascal _loadds
+#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int far OVR_EMS_FRAME_SEG;
 extern unsigned int far OVR_EMS_HANDLE;
@@ -71,7 +76,9 @@ unsigned int near pascal INIT_DISCARD_BANK(void)
 /* Calls itself; nothing references it (RH_SELF_CALL_AFTER_EMS_BANK has the same pattern). */
 void near pascal RH_SELF_CALL_BEFORE_EMS(void)
 {
+#ifndef TC101      /* empty in 1.01 */
     RH_SELF_CALL_BEFORE_EMS();
+#endif
 }
 
 /* EMS transfers through the page frame, 16K pages.  3955 copies the
@@ -180,9 +187,14 @@ done: ;
 void near pascal EMS_WRITE_NODE(HeapNode near *node,unsigned int source)
 {
     unsigned char to_ems;
+#ifdef TC101
+    register int keep_si,keep_di;       /* not used: they have SI and DI saved, which ems_copy restores */
+#endif
     to_ems=1;
+#ifndef TC101
     asm mov si,2;
     asm mov di,2;
+#endif
     asm call ems_copy;
 }
 
@@ -320,7 +332,12 @@ moved:
 HeapNode near * near pascal EMS_FIND_FREE_NODE(unsigned int size)
 {
     HeapNode near *node;
+#ifdef TC101
+    node=ACTIVE_HEAP.free_head->next_free;
+    if(node==ACTIVE_HEAP.free_head) return 0;
+#else
     if((node=ACTIVE_HEAP.free_head->next_free)==ACTIVE_HEAP.free_head) return 0;
+#endif
     if(node->next_free==ACTIVE_HEAP.free_head) {
         if(node->size>=size) goto done;
         return 0;
@@ -357,7 +374,7 @@ done:
    At least 4 pages.  The unit is computed as in EXTBANK (smallest power of
    two above size/64K); INIT_BANK gets (0, size/unit, 3, unit-1, unit).
    Returns the bytes used, or 0. */
-long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
+long HEAP_ENTRY INIT_EMS_BANK(unsigned int handle,unsigned int first,
     unsigned int pages)
 {
     unsigned long start;
