@@ -26,7 +26,7 @@ The same calls, run with each library (the version before 3.0 is the one in `TRA
 | `%+.3d`, 7 | `+07` | `+007` | `+07` | `+007` |
 | `%5.0d`, 0 | five spaces | five spaces | nothing | nothing |
 
-Only 3.0 fills to the right width in both the second and the third line, but it broke the last one.
+Of the released libraries only 3.0's fills to the right width in both the second and the third line, but it broke the last one.
 
 ## The survey
 
