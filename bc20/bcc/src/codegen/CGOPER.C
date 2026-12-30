@@ -29,6 +29,7 @@
 #include "BUILD.H"
 #include "EXPROP.H"
 #include "CGOPER.H"
+#include "OPCODE.H"
 #include "MSG.H"
 #include "POOL.H"
 #define PAYLOAD_WORD(n,o) (*(unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(n)*4+(o)))
@@ -36,24 +37,36 @@
 /* The names of the huge pointer helpers ("padd@" and the others from DS:3F66 on) are given
    as numbers in BCC.EXE. The IDE is compiled without -O, where a name gives the same code:
    DATA_3F66 is the label of DGROUP.ASM. */
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
 extern char near DATA_3F66[],DATA_3F6C[],DATA_3F72[],DATA_3F78[],DATA_3F7E[],DATA_3F84[];
 #define HELPER_NAME(place) DATA_##place
 #else
 #define HELPER_NAME(place) ((char near *)DS_NUM(0x##place))
 #endif
 
+#ifdef TC101
+#define chain item
+#endif
 /* GENERATE_OPERATOR: generates operator or leaf node 'input' (casts, op 0x35, go to
    GENERATE_CONVERSION) and returns its result op pair packed in a long. Unknown rules
    report MSG_IRREDUCIBLE_EXPRESSION. */
 unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
 {
+#ifdef TC101
+    unsigned int child;
+    EmissionPair left;
+    EmissionPair right;
+    unsigned int first;
+    unsigned int second;
+    unsigned int zero;
+#else
     unsigned int chain;
     unsigned int child;
     EmissionPair left;
     EmissionPair right;
     unsigned int first;
     unsigned int second;
+#endif
     EmissionPair result;
     EmissionPair pointer_operand;
     EmissionPair integer_operand;
@@ -86,20 +99,20 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
        9: the far address of a stack variable (offset and SS). */
     case 2:
         if(EXPR_W(node,EXPR_QUAL_FLAGS)&0x10) {
-            first=NEW_VARIABLE_NODE(0x0D,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
-            second=NEW_VARIABLE_NODE(0x0C,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
+            first=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+            second=NEW_VARIABLE_NODE(OP_VAR_SEGMENT,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
             result.words.low=NEW_CODE_NODE(LEAF_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+0x15,0,first,second);
         } else
             result.words.low=NEW_VARIABLE_NODE(CODE_OP_FOR_NODE(node),EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
         break;
     case 3:
         if(EXPR_W(node,EXPR_QUAL_FLAGS)&0x10) {
-            first=NEW_VARIABLE_NODE(0x0D,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
-            second=NEW_VARIABLE_NODE(0x0C,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
-            result.words.high=NEW_CODE_NODE(0x1B,0,first,second);
-            result.words.low=NEW_CODE_NODE(0x16,0,first,second);
+            first=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+            second=NEW_VARIABLE_NODE(OP_VAR_SEGMENT,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
+            result.words.high=NEW_CODE_NODE(OP_MEM_W_HIGH,0,first,second);
+            result.words.low=NEW_CODE_NODE(OP_MEM_W,0,first,second);
         } else {
-            result.words.high=NEW_VARIABLE_NODE(0x11,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT)+2,EXPR_B(node,EXPR_QUAL_FLAGS));
+            result.words.high=NEW_VARIABLE_NODE(OP_VAR_W_HIGH,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT)+2,EXPR_B(node,EXPR_QUAL_FLAGS));
             result.words.low=NEW_PLAIN_CODE_NODE(0x10,PAYLOAD_WORD(result.words.high,OPND_LEFT),EXPR_W(node,EXPR_RIGHT));
         }
         break;
@@ -109,29 +122,29 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
            FFFF sentinel test, including count FF; this is target dependent. */
         CODEGEN_USED_REG_MASK|=1U<<(unsigned char)first;
         if(first==0xFFFF)
-            result.words.low=NEW_CODE_NODE(0x73,0,0,0);
+            result.words.low=NEW_CODE_NODE(OP_PUSHF,0,0,0);
         else if((int)EXPR_W(node,EXPR_KIND)<=TK_UCHAR)
-            result.words.low=NEW_CODE_NODE(7,0,first,0);
+            result.words.low=NEW_CODE_NODE(OP_REG_B,0,first,0);
         else
-            result.words.low=NEW_CODE_NODE(8,0,first,0);
+            result.words.low=NEW_CODE_NODE(OP_REG_W,0,first,0);
         break;
     case 5:
-        result.words.low=NEW_VARIABLE_NODE(0x0D,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
-        result.words.high=NEW_VARIABLE_NODE(0x0C,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
+        result.words.low=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+        result.words.high=NEW_VARIABLE_NODE(OP_VAR_SEGMENT,EXPR_W(node,EXPR_LEFT),0,EXPR_B(node,EXPR_QUAL_FLAGS));
         break;
     case 6:
         result.words.low=NEW_CONSTANT_NODE(CODE_OP_FOR_NODE(node),EXPR_UL(node,EXPR_VALUE));
         break;
     case 7:
-        result.words.high=NEW_CONSTANT_NODE(0x0A,(long)(int)EXPR_W(node,EXPR_RIGHT));
-        result.words.low=NEW_CONSTANT_NODE(0x0A,EXPR_UL(node,EXPR_VALUE));
+        result.words.high=NEW_CONSTANT_NODE(OP_CONST_W,(long)(int)EXPR_W(node,EXPR_RIGHT));
+        result.words.low=NEW_CONSTANT_NODE(OP_CONST_W,EXPR_UL(node,EXPR_VALUE));
         break;
     case 8:
         result.words.low=EMIT_FLOAT_CONSTANT(node);
         break;
     case 9:
-        result.words.low=NEW_VARIABLE_NODE(0x0D,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
-        result.words.high=NEW_CODE_NODE(8,0,0x0F,0);
+        result.words.low=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+        result.words.high=NEW_CODE_NODE(OP_REG_W,0,0x0F,0);
         break;
     /* Arithmetic. 10: one op for the whole value. 11: 32-bit add. 12: 8087 operation. 13: an
        op working in place on its left operand. 14: an op on the low words that keeps
@@ -146,8 +159,8 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0,left.words.low,right.words.low);
         break;
     case 11:
-        result.words.low=NEW_CODE_NODE(0x1D,0x10,left.words.low,right.words.low);
-        result.words.high=NEW_CODE_NODE(0x24,0x20,left.words.high,right.words.high);
+        result.words.low=NEW_CODE_NODE(OP_ADD_W_CARRY,0x10,left.words.low,right.words.low);
+        result.words.high=NEW_CODE_NODE(OP_ADC_W,0x20,left.words.high,right.words.high);
         break;
     case 12:
         result.words.low=GEN_FPU_BINARY_OP(node,left.words.low,right.words.low);
@@ -171,40 +184,42 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             pointer_operand.value=right.value;
             integer_operand.value=left.value;
         }
+#ifndef TC101
         if(HUGE_PTR_AHSHIFT_MODE) {
-            first=NEW_CONSTANT_NODE(0x0A,0UL);
+            first=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
             if(EXPR_W(node,EXPR_OP)==EOP_ADD) {
-                result.words.low=NEW_CODE_NODE(0x1D,0x10,integer_operand.words.low,pointer_operand.words.low);
-                item=NEW_CODE_NODE(0x24,0x20,integer_operand.words.high,first);
-                second=NEW_VARIABLE_NODE(0x0D,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
-                item=NEW_CODE_NODE(0x45,0,item,second);
-                result.words.high=NEW_CODE_NODE(0x1F,0,item,pointer_operand.words.high);
+                result.words.low=NEW_CODE_NODE(OP_ADD_W_CARRY,0x10,integer_operand.words.low,pointer_operand.words.low);
+                item=NEW_CODE_NODE(OP_ADC_W,0x20,integer_operand.words.high,first);
+                second=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
+                item=NEW_CODE_NODE(OP_SHL_W,0,item,second);
+                result.words.high=NEW_CODE_NODE(OP_ADD_W,0,item,pointer_operand.words.high);
             } else {
-                result.words.low=NEW_CODE_NODE(0x26,0x10,pointer_operand.words.low,integer_operand.words.low);
-                item=NEW_CODE_NODE(0x24,0x20,integer_operand.words.high,first);
-                second=NEW_VARIABLE_NODE(0x0D,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
-                item=NEW_CODE_NODE(0x45,0,item,second);
-                result.words.high=NEW_CODE_NODE(0x28,0,pointer_operand.words.high,item);
+                result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x10,pointer_operand.words.low,integer_operand.words.low);
+                item=NEW_CODE_NODE(OP_ADC_W,0x20,integer_operand.words.high,first);
+                second=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
+                item=NEW_CODE_NODE(OP_SHL_W,0,item,second);
+                result.words.high=NEW_CODE_NODE(OP_SUB_W,0,pointer_operand.words.high,item);
             }
             break;
         }
+#endif
         if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
-            NEW_CODE_NODE(0xB6,0,integer_operand.words.low,integer_operand.words.high);
-            NEW_CODE_NODE(0xB5,0,pointer_operand.words.low,pointer_operand.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,integer_operand.words.low,integer_operand.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,pointer_operand.words.low,pointer_operand.words.high);
         } else {
-            NEW_CODE_NODE(0xB5,0,pointer_operand.words.low,pointer_operand.words.high);
-            NEW_CODE_NODE(0xB6,0,integer_operand.words.low,integer_operand.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,pointer_operand.words.low,pointer_operand.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,integer_operand.words.low,integer_operand.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_ADD)
             EMIT_HELPER_CALL(HELPER_NAME(3F66),0x1055);
         else
             EMIT_HELPER_CALL(HELPER_NAME(3F6C),0x1055);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 16:
-        result.words.low=NEW_CODE_NODE(0x26,0x10,left.words.low,right.words.low);
-        result.words.high=NEW_CODE_NODE(0x30,0x20,left.words.high,right.words.high);
+        result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x10,left.words.low,right.words.low);
+        result.words.high=NEW_CODE_NODE(OP_SBB_W,0x20,left.words.high,right.words.high);
         break;
     case 17:
         if(OPTION_TARGET_CPU==0 && EXPR_SC(node,EXPR_NODE_FLAGS)>0) {
@@ -212,43 +227,43 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             left.words.low=right.words.low;
             right.words.low=first;
         }
-        result.words.low=NEW_CODE_NODE(0x32,0,left.words.low,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_IMUL_W,0,left.words.low,right.words.low);
         break;
     case 18:
         if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
-            NEW_CODE_NODE(0xB5,0,right.words.low,right.words.high);
-            NEW_CODE_NODE(0xB6,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,right.words.low,right.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,left.words.low,left.words.high);
         } else {
-            NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
-            NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
         }
         EMIT_OPERATOR_HELPER(node);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 19:
-        NEW_CODE_NODE(0xAC,0x10,left.words.low,0);
+        NEW_CODE_NODE(OP_CWD,0x10,left.words.low,0);
         result.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0x20,left.words.low,right.words.low);
         break;
     case 20:
-        NEW_CODE_NODE(0xB5,0x10,0,NEW_CONSTANT_NODE(0x0A,0UL));
-        result.words.low=NEW_CODE_NODE(0x3F,0x20,left.words.low,right.words.low);
+        NEW_CODE_NODE(OP_TO_AX_DX,0x10,0,NEW_CONSTANT_NODE(OP_CONST_W,0UL));
+        result.words.low=NEW_CODE_NODE(OP_DIV_W,0x20,left.words.low,right.words.low);
         break;
     case 21:
-        NEW_CODE_NODE(0xB5,0x10,0,NEW_CONSTANT_NODE(0x0A,0UL));
-        result.words.low=NEW_CODE_NODE(0x41,0x20,left.words.low,right.words.low);
+        NEW_CODE_NODE(OP_TO_AX_DX,0x10,0,NEW_CONSTANT_NODE(OP_CONST_W,0UL));
+        result.words.low=NEW_CODE_NODE(OP_MOD_W,0x20,left.words.low,right.words.low);
         break;
     case 22:
         if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
-            NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
-            NEW_CODE_NODE(0xBD,0,right.words.low,0);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_CL,0,right.words.low,0);
         } else {
-            NEW_CODE_NODE(0xBD,0,right.words.low,0);
-            NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_CL,0,right.words.low,0);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
         }
         EMIT_OPERATOR_HELPER(node);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 23:
         result.words.low=NEW_CODE_NODE(OPER_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+0x48,0,left.words.low,right.words.low);
@@ -264,15 +279,20 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,left.words.low,right.words.low);
         break;
     case 26:
-        result.words.high=NEW_CODE_NODE(0x9C,2,left.words.high,right.words.high);
-        result.words.low=NEW_CODE_NODE(0x9C,2,left.words.low,right.words.low);
+#ifdef TC101
+        result.words.low=NEW_CODE_NODE(OP_MOV_W,2,left.words.low,right.words.low);
+        result.words.high=NEW_CODE_NODE(OP_MOV_W,2,left.words.high,right.words.high);
+#else
+        result.words.high=NEW_CODE_NODE(OP_MOV_W,2,left.words.high,right.words.high);
+        result.words.low=NEW_CODE_NODE(OP_MOV_W,2,left.words.low,right.words.low);
+#endif
         break;
     case 27:
         result.words.low=GEN_FPU_STORE(left.words.low,right.words.low);
         break;
     case 28:
-        result.words.low=NEW_CODE_NODE(0x1D,0x12,left.words.low,right.words.low);
-        result.words.high=NEW_CODE_NODE(0x24,0x22,left.words.high,right.words.high);
+        result.words.low=NEW_CODE_NODE(OP_ADD_W_CARRY,0x12,left.words.low,right.words.low);
+        result.words.high=NEW_CODE_NODE(OP_ADC_W,0x22,left.words.high,right.words.high);
         break;
     case 29:
         result.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,left.words.low,right.words.low);
@@ -283,39 +303,41 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.words.high=left.words.high;
         break;
     case 31:
+#ifndef TC101
         if(HUGE_PTR_AHSHIFT_MODE) {
-            first=NEW_CONSTANT_NODE(0x0A,0UL);
+            first=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
             if(EXPR_W(node,EXPR_OP)==EOP_ADD_ASSIGN) {
-                result.words.low=NEW_CODE_NODE(0x1D,0x12,left.words.low,right.words.low);
-                item=NEW_CODE_NODE(0x24,0x20,first,right.words.high);
+                result.words.low=NEW_CODE_NODE(OP_ADD_W_CARRY,0x12,left.words.low,right.words.low);
+                item=NEW_CODE_NODE(OP_ADC_W,0x20,first,right.words.high);
             } else {
-                result.words.low=NEW_CODE_NODE(0x26,0x12,left.words.low,right.words.low);
-                item=NEW_CODE_NODE(0x30,0x20,first,right.words.high);
+                result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x12,left.words.low,right.words.low);
+                item=NEW_CODE_NODE(OP_SBB_W,0x20,first,right.words.high);
             }
-            second=NEW_VARIABLE_NODE(0x0D,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
-            item=NEW_CODE_NODE(0x45,0,item,second);
-            result.words.high=NEW_CODE_NODE(0x1F,2,left.words.high,item);
+            second=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT_2),1),0,0x10);
+            item=NEW_CODE_NODE(OP_SHL_W,0,item,second);
+            result.words.high=NEW_CODE_NODE(OP_ADD_W,2,left.words.high,item);
             break;
         }
+#endif
         if(left.words.high==0)
-            left.words.high=NEW_CODE_NODE(8,0,0x0D,0);
+            left.words.high=NEW_CODE_NODE(OP_REG_W,0,0x0D,0);
         if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
-            NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
-            NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
         } else {
-            NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
-            NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
+            NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
+            NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_SUB_ASSIGN)
             EMIT_HELPER_CALL(HELPER_NAME(3F72),0x1055);
         else
             EMIT_HELPER_CALL(HELPER_NAME(3F78),0x1055);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 32:
-        result.words.low=NEW_CODE_NODE(0x26,0x12,left.words.low,right.words.low);
-        result.words.high=NEW_CODE_NODE(0x30,0x22,left.words.high,right.words.high);
+        result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x12,left.words.low,right.words.low);
+        result.words.high=NEW_CODE_NODE(OP_SBB_W,0x22,left.words.high,right.words.high);
         break;
     /* 33-38: compound assignment on a byte (or word) done in a register: copy the target into
        a register, operate, store back with MOV; the target's 'written' flag (COP_FLAGS 4) is
@@ -323,45 +345,53 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
        extension for unsigned with op 0x3E) for byte division; 36 and 38 take the remainder
        from AH (register op 7 with register 1). */
     case 33:
-        first=NEW_CODE_NODE(0x97,0,left.words.low,0);
+        first=NEW_CODE_NODE(OP_COPY_B,0,left.words.low,0);
         right.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0,first,right.words.low);
-        result.words.low=NEW_CODE_NODE(0x9B,2,left.words.low,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_MOV_B,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     case 34:
-        first=NEW_CODE_NODE(0x98,0,left.words.low,0);
+        first=NEW_CODE_NODE(OP_COPY_W,0,left.words.low,0);
         right.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0,first,right.words.low);
-        result.words.low=NEW_CODE_NODE(0x9C,2,left.words.low,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_MOV_W,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     case 35:
-        first=NEW_CODE_NODE(0x97,0,left.words.low,0);
-        first=NEW_CODE_NODE(0xAB,0x10,first,0);
+        first=NEW_CODE_NODE(OP_COPY_B,0,left.words.low,0);
+#ifdef TC101
+        NEW_CODE_NODE(OP_CBW,0x10,first,0);
+#else
+        first=NEW_CODE_NODE(OP_CBW,0x10,first,0);
+#endif
         right.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0x20,first,right.words.low);
-        result.words.low=NEW_CODE_NODE(0x9B,2,left.words.low,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_MOV_B,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     case 36:
-        first=NEW_CODE_NODE(0x97,0,left.words.low,0);
-        first=NEW_CODE_NODE(0xAB,0x10,first,0);
+        first=NEW_CODE_NODE(OP_COPY_B,0,left.words.low,0);
+#ifdef TC101
+        NEW_CODE_NODE(OP_CBW,0x10,first,0);
+#else
+        first=NEW_CODE_NODE(OP_CBW,0x10,first,0);
+#endif
         right.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0x30,first,right.words.low);
-        right.words.low=NEW_CODE_NODE(7,0,1,0);
-        result.words.low=NEW_CODE_NODE(0x9B,2,left.words.low,right.words.low);
+        right.words.low=NEW_CODE_NODE(OP_REG_B,0,1,0);
+        result.words.low=NEW_CODE_NODE(OP_MOV_B,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     case 37:
-        first=NEW_CODE_NODE(0x97,0,left.words.low,0);
-        first=NEW_CODE_NODE(0xAA,0,first,0);
-        right.words.low=NEW_CODE_NODE(0x3E,0,first,right.words.low);
-        result.words.low=NEW_CODE_NODE(0x9B,2,left.words.low,right.words.low);
+        first=NEW_CODE_NODE(OP_COPY_B,0,left.words.low,0);
+        first=NEW_CODE_NODE(OP_ZERO_EXTEND,0,first,0);
+        right.words.low=NEW_CODE_NODE(OP_DIV_B,0,first,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_MOV_B,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     case 38:
-        first=NEW_CODE_NODE(0x97,0,left.words.low,0);
-        first=NEW_CODE_NODE(0xAA,0,first,0);
-        right.words.low=NEW_CODE_NODE(0x3E,0,first,right.words.low);
-        right.words.low=NEW_CODE_NODE(7,0,1,0);
-        result.words.low=NEW_CODE_NODE(0x9B,2,left.words.low,right.words.low);
+        first=NEW_CODE_NODE(OP_COPY_B,0,left.words.low,0);
+        first=NEW_CODE_NODE(OP_ZERO_EXTEND,0,first,0);
+        right.words.low=NEW_CODE_NODE(OP_DIV_B,0,first,right.words.low);
+        right.words.low=NEW_CODE_NODE(OP_REG_B,0,1,0);
+        result.words.low=NEW_CODE_NODE(OP_MOV_B,2,left.words.low,right.words.low);
         INSTRUCTION_FLAGS(left.words.low)&=0xFB;
         break;
     /* 39: in-place shift. 40/41: the value of the left or right operand as it is. 42: SUB
@@ -379,28 +409,36 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.value=right.value;
         break;
     case 42:
-        result.words.low=NEW_CODE_NODE(0x28,0,left.words.low,right.words.low);
+        result.words.low=NEW_CODE_NODE(OP_SUB_W,0,left.words.low,right.words.low);
         break;
     case 43:
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)==TK_HUGE_PTR) {
             if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
-                NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
-                NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
+                NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
+                NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
             } else {
-                NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
-                NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
+                NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
+                NEW_CODE_NODE(OP_TO_AX_DX,0,left.words.low,left.words.high);
             }
+#ifndef TC101
             if(HUGE_PTR_AHSHIFT_MODE)
                 EMIT_HELPER_CALL(HELPER_NAME(3F7E),0x1055);
             else
+#endif
                 EMIT_HELPER_CALL(HELPER_NAME(3F84),0x1055);
-            result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-            result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+            result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+            result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         } else {
-            first=NEW_CONSTANT_NODE(0x0A,0UL);
-            item=NEW_CONSTANT_NODE(0x0A,0UL);
-            result.words.low=NEW_CODE_NODE(0x26,0x10,left.words.low,right.words.low);
-            result.words.high=NEW_CODE_NODE(0x30,0x20,first,item);
+            first=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+#ifdef TC101
+            zero=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+            result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x10,left.words.low,right.words.low);
+            result.words.high=NEW_CODE_NODE(OP_SBB_W,0x20,first,zero);
+#else
+            item=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+            result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x10,left.words.low,right.words.low);
+            result.words.high=NEW_CODE_NODE(OP_SBB_W,0x20,first,item);
+#endif
         }
         break;
     case 44:
@@ -411,46 +449,51 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
         result.words.low=NEW_CODE_NODE(CODE_OP_FOR_NODE(node),0,left.words.low,0);
         break;
     case 46:
-        second=NEW_CODE_NODE(0x51,0,left.words.high,0);
-        result.words.low=NEW_CODE_NODE(0x51,0x10,left.words.low,0);
-        item=NEW_CONSTANT_NODE(0x0A,0UL);
-        result.words.high=NEW_CODE_NODE(0x30,0x20,second,item);
+        second=NEW_CODE_NODE(OP_NEG_W,0,left.words.high,0);
+        result.words.low=NEW_CODE_NODE(OP_NEG_W,0x10,left.words.low,0);
+#ifdef TC101
+        zero=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        result.words.high=NEW_CODE_NODE(OP_SBB_W,0x20,second,zero);
+#else
+        item=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        result.words.high=NEW_CODE_NODE(OP_SBB_W,0x20,second,item);
+#endif
         break;
     case 47:
-        result.words.low=NEW_CODE_NODE(0x52,0,left.words.low,0);
+        result.words.low=NEW_CODE_NODE(OP_FCHS,0,left.words.low,0);
         break;
     case 48:
-        result.words.low=NEW_CODE_NODE(0x54,0,left.words.low,0);
-        result.words.high=NEW_CODE_NODE(0x54,0,left.words.high,0);
+        result.words.low=NEW_CODE_NODE(OP_NOT_W,0,left.words.low,0);
+        result.words.high=NEW_CODE_NODE(OP_NOT_W,0,left.words.high,0);
         break;
     /* 49: logical not: NEG sets the carry for a nonzero value, SBB x,x turns that into -1 or
        0, INC gives 0 or 1. */
     case 49:
         first=left.words.low;
         if((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)<=TK_UCHAR)
-            first=NEW_CODE_NODE(0xAB,0,first,0);
+            first=NEW_CODE_NODE(OP_CBW,0,first,0);
         /* The original deliberately overwrites the temporary using left. */
-        first=NEW_CODE_NODE(0x51,0x10,left.words.low,0);
-        first=NEW_CODE_NODE(0x30,0x20,first,first);
-        result.words.low=NEW_CODE_NODE(0x59,0,first,0);
+        first=NEW_CODE_NODE(OP_NEG_W,0x10,left.words.low,0);
+        first=NEW_CODE_NODE(OP_SBB_W,0x20,first,first);
+        result.words.low=NEW_CODE_NODE(OP_INC_W,0,first,0);
         break;
     /* 50: struct copy through a helper: pushes the far addresses of the destination (SS and
        offset) and the source (DS and offset), puts the size in CX (op 0xB6), calls the helper
        named at DS:3F8A, which removes the 8 bytes of arguments itself (op 0xAE, no code). */
     case 50:
         chain=EXPR_W(node,EXPR_LEFT);
-        NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,0x0F,0),0);
+        NEW_CODE_NODE(OP_PUSH_W,0,NEW_CODE_NODE(OP_REG_W,0,0x0F,0),0);
         child=EXPR_W(chain,EXPR_LEFT);
-        left.words.low=NEW_VARIABLE_NODE(0x0D,EXPR_W(child,EXPR_LEFT),EXPR_W(child,EXPR_RIGHT),EXPR_B(child,EXPR_QUAL_FLAGS));
-        NEW_CODE_NODE(0x94,0,left.words.low,0);
-        NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,0x0D,0),0);
+        left.words.low=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(child,EXPR_LEFT),EXPR_W(child,EXPR_RIGHT),EXPR_B(child,EXPR_QUAL_FLAGS));
+        NEW_CODE_NODE(OP_PUSH_W,0,left.words.low,0);
+        NEW_CODE_NODE(OP_PUSH_W,0,NEW_CODE_NODE(OP_REG_W,0,0x0D,0),0);
         chain=EXPR_W(chain,EXPR_RIGHT);
-        right.words.low=NEW_VARIABLE_NODE(0x0D,EXPR_W(chain,EXPR_LEFT),EXPR_W(chain,EXPR_RIGHT),EXPR_B(chain,EXPR_QUAL_FLAGS));
-        NEW_CODE_NODE(0x94,0,right.words.low,0);
-        first=NEW_CONSTANT_NODE(0x0A,EXPR_UL(EXPR_W(node,EXPR_RIGHT),EXPR_VALUE));
-        NEW_CODE_NODE(0xB6,0,0,first);
+        right.words.low=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(chain,EXPR_LEFT),EXPR_W(chain,EXPR_RIGHT),EXPR_B(chain,EXPR_QUAL_FLAGS));
+        NEW_CODE_NODE(OP_PUSH_W,0,right.words.low,0);
+        first=NEW_CONSTANT_NODE(OP_CONST_W,EXPR_UL(EXPR_W(node,EXPR_RIGHT),EXPR_VALUE));
+        NEW_CODE_NODE(OP_TO_BX_CX,0,0,first);
         EMIT_HELPER_CALL((char near *)(STR_SCOPY_2),0x1040);
-        NEW_CONSTANT_NODE(0xAE,8UL);
+        NEW_CONSTANT_NODE(OP_ARGS_DROPPED,8UL);
         break;
     case 51:
         REPORT_FATAL(MSG_IRREDUCIBLE_EXPRESSION);
@@ -511,57 +554,57 @@ unsigned long near pascal GENERATE_CONVERSION(unsigned int input)
         }
         break;
     case 3:
-        result.words.low=NEW_CODE_NODE(0xAB,0,operand.words.low,0);
+        result.words.low=NEW_CODE_NODE(OP_CBW,0,operand.words.low,0);
         break;
     case 4:
-        operand.words.low=NEW_CODE_NODE(0xAB,0,operand.words.low,0);
-        result.words.low=NEW_CODE_NODE(0xAC,0x10,operand.words.low,0);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        operand.words.low=NEW_CODE_NODE(OP_CBW,0,operand.words.low,0);
+        result.words.low=NEW_CODE_NODE(OP_CWD,0x10,operand.words.low,0);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 5:
-        operand.words.low=NEW_CODE_NODE(0xAB,0,operand.words.low,0);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        result.words.low=NEW_CODE_NODE(0x5C,0,0,FLOAT_TEMP_NODE(3,0));
+        operand.words.low=NEW_CODE_NODE(OP_CBW,0,operand.words.low,0);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        result.words.low=NEW_CODE_NODE(OP_FILD_W,0,0,FLOAT_TEMP_NODE(3,0));
         break;
     case 6:
-        result.words.low=NEW_CODE_NODE(0xAA,0,operand.words.low,0);
+        result.words.low=NEW_CODE_NODE(OP_ZERO_EXTEND,0,operand.words.low,0);
         break;
     case 7:
-        operand.words.low=NEW_CODE_NODE(0xAA,0,operand.words.low,0);
-        result.words.high=NEW_CONSTANT_NODE(0x0A,0UL);
+        operand.words.low=NEW_CODE_NODE(OP_ZERO_EXTEND,0,operand.words.low,0);
+        result.words.high=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
         result.words.low=operand.words.low;
         break;
     case 8:
-        operand.words.low=NEW_CODE_NODE(0xAA,0,operand.words.low,0);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        result.words.low=NEW_CODE_NODE(0x5C,0,0,FLOAT_TEMP_NODE(3,0));
+        operand.words.low=NEW_CODE_NODE(OP_ZERO_EXTEND,0,operand.words.low,0);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        result.words.low=NEW_CODE_NODE(OP_FILD_W,0,0,FLOAT_TEMP_NODE(3,0));
         break;
     case 9:
         result.words.low=operand.words.low;
         break;
     case 10:
-        result.words.low=NEW_CODE_NODE(0xAC,0x10,operand.words.low,0);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CODE_NODE(OP_CWD,0x10,operand.words.low,0);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 11:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        result.words.low=NEW_CODE_NODE(0x5C,0,0,FLOAT_TEMP_NODE(3,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        result.words.low=NEW_CODE_NODE(OP_FILD_W,0,0,FLOAT_TEMP_NODE(3,0));
         break;
     case 12:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,2),operand.words.low);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),temporary);
-        result.words.low=NEW_CODE_NODE(0x5D,0,0,FLOAT_TEMP_NODE(7,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,2),operand.words.low);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),temporary);
+        result.words.low=NEW_CODE_NODE(OP_FILD_D,0,0,FLOAT_TEMP_NODE(7,0));
         break;
     case 13:
-        result.words.high=NEW_CONSTANT_NODE(0x0A,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
         result.words.low=operand.words.low;
         break;
     case 14:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,2),temporary);
-        result.words.low=NEW_CODE_NODE(0x5D,0,0,FLOAT_TEMP_NODE(7,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,2),temporary);
+        result.words.low=NEW_CODE_NODE(OP_FILD_D,0,0,FLOAT_TEMP_NODE(7,0));
         break;
     case 15:
         result.words.low=operand.words.low;
@@ -570,52 +613,52 @@ unsigned long near pascal GENERATE_CONVERSION(unsigned int input)
         result.words.low=operand.words.high;
         break;
     case 17:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,2),operand.words.high);
-        result.words.low=NEW_CODE_NODE(0x5D,0,0,FLOAT_TEMP_NODE(7,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,2),operand.words.high);
+        result.words.low=NEW_CODE_NODE(OP_FILD_D,0,0,FLOAT_TEMP_NODE(7,0));
         break;
     case 18:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,2),operand.words.high);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,4),temporary);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,6),temporary);
-        result.words.low=NEW_CODE_NODE(0x5E,0,0,FLOAT_TEMP_NODE(0x0A,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,2),operand.words.high);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,4),temporary);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,6),temporary);
+        result.words.low=NEW_CODE_NODE(OP_FILD_Q,0,0,FLOAT_TEMP_NODE(0x0A,0));
         break;
     case 19:
-        result.words.high=NEW_CODE_NODE(8,0,(int)(signed char)SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE))),0);
+        result.words.high=NEW_CODE_NODE(OP_REG_W,0,(int)(signed char)SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE))),0);
         result.words.low=operand.words.low;
         break;
     case 20:
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
-        temporary=NEW_CODE_NODE(8,0,(int)(signed char)SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE))),0);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,2),temporary);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,4),temporary);
-        temporary=NEW_CONSTANT_NODE(0x0A,0UL);
-        NEW_CODE_NODE(0x9C,2,FLOAT_TEMP_NODE(3,6),temporary);
-        result.words.low=NEW_CODE_NODE(0x5E,0,0,FLOAT_TEMP_NODE(0x0A,0));
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,0),operand.words.low);
+        temporary=NEW_CODE_NODE(OP_REG_W,0,(int)(signed char)SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE))),0);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,2),temporary);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,4),temporary);
+        temporary=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
+        NEW_CODE_NODE(OP_MOV_W,2,FLOAT_TEMP_NODE(3,6),temporary);
+        result.words.low=NEW_CODE_NODE(OP_FILD_Q,0,0,FLOAT_TEMP_NODE(0x0A,0));
         break;
     case 21:
-        result.words.low=NEW_CONSTANT_NODE(0x0A,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
         result.words.high=operand.words.low;
         break;
     case 22:
-        NEW_CODE_NODE(0xB4,0,operand.words.low,0);
+        NEW_CODE_NODE(OP_TO_FPU_TOP,0,operand.words.low,0);
         EMIT_HELPER_CALL((char near *)(STR_FTOL),0x1055);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
         break;
     case 23:
-        NEW_CODE_NODE(0xB4,0,operand.words.low,0);
+        NEW_CODE_NODE(OP_TO_FPU_TOP,0,operand.words.low,0);
         EMIT_HELPER_CALL((char near *)(STR_FTOL),0x1055);
-        result.words.low=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 24:
-        NEW_CODE_NODE(0xB4,0,operand.words.low,0);
+        NEW_CODE_NODE(OP_TO_FPU_TOP,0,operand.words.low,0);
         EMIT_HELPER_CALL((char near *)(STR_FTOL),0x1055);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
     case 25:
         REPORT_FATAL(MSG_IRREDUCIBLE_EXPRESSION);

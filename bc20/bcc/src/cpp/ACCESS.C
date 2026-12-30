@@ -107,7 +107,11 @@ extern long far pascal CLASS_NAME_OF_TYPE(unsigned int);
 unsigned int far pascal FIND_MEMBER_REPORT(unsigned int name,unsigned int type)
 {
     unsigned int result,conflict,virtual_path;
+#ifdef TC101
+    FIND_MEMBER_IN_BASES(name,TYPE_W(type,TYPE_TAG_BODY),&conflict,&result,&virtual_path);
+#else
     FIND_MEMBER_IN_BASES(name,type,&conflict,&result,&virtual_path);
+#endif
     if(conflict) REPORT_DIAGNOSTIC(MSG_FIELD_AMBIGUOUS,MEMBER_NAME_TEXT(result),CLASS_NAME_OF_TYPE(conflict));
     return result;
 }
@@ -118,7 +122,11 @@ unsigned int far pascal FIND_MEMBER_REPORT(unsigned int name,unsigned int type)
 unsigned int far pascal FIND_MEMBER_QUIET(unsigned int name,unsigned int type)
 {
     unsigned int result,conflict,virtual_path;
+#ifdef TC101
+    FIND_MEMBER_IN_BASES(name,TYPE_W(type,TYPE_TAG_BODY),&conflict,&result,&virtual_path);
+#else
     FIND_MEMBER_IN_BASES(name,type,&conflict,&result,&virtual_path);
+#endif
     return result;
 }
 
@@ -134,8 +142,13 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,register unsigned int node)
 {
     int best,candidate;
+#ifdef TC101
+    register unsigned int link;
+    register unsigned int cursor;
+#else
     unsigned int cursor;
     register unsigned int link;
+#endif
     if(TYPES_COMPATIBLE(node,type,1) || !IS_BASE_CLASS(type,node,0))
         return fallback;
     cursor=TAG_W(CLASS_BODY(node),TAG_ACCESS_DECLS);
@@ -174,9 +187,7 @@ unsigned char far pascal IS_FRIEND(unsigned int tag)
     while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
         entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
     if (entry == 0 && CURRENT_CLASS_TYPE != 0) {
-        entry = *((unsigned int far *)MK_FP(
-            TAG_BODY_POOL_SEG,
-            *((unsigned int far *)MK_FP(TYPE_POOL, CURRENT_CLASS_TYPE + TYPE_TAG_BODY)) + 0x0A));
+        entry = TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE), TAG_FRIEND_OF);
         while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
             entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
     }
@@ -226,7 +237,11 @@ unsigned char far pascal MEMBER_ACCESSIBLE(register unsigned int member, unsigne
         target = SYM_W(SYM_W(MEMBER_W(member, MEMB_VALUE), SYM_OWNER_CLASS), SYM_TYPE);
         break;
     }
+#ifdef TC101
+    return ACCESS_ALLOWED(member, (MEMBER_B(member, MEMB_FLAGS) >> 2) & 7, target, TYPE_W(object_class, TYPE_TAG_BODY));
+#else
     return ACCESS_ALLOWED(member, (MEMBER_B(member, MEMB_FLAGS) >> 2) & 7, target, object_class);
+#endif
 }
 
 

@@ -3,6 +3,7 @@
    earlier identical copy (string literals and floating constants). Entry points: BYTE_POOL_LENGTH,
    APPEND_POOL_BYTE, MERGE_DUPLICATE_BYTES. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -O -Z -p -Y -y -B */
+/* opts101: -a -mm -G -O -Z -p -Y -y */
 /* Overview: the data byte pool, a far pool (DATA_BYTE_POOL_SEG, its length in
    DATA_BYTE_POOL_LENGTH) that collects data bytes one at a time. APPEND_POOL_BYTE appends a byte
    (INITDATA.C uses it for initialisers in 'direct' mode); after a byte string has been

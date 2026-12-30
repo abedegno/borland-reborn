@@ -1,6 +1,7 @@
 /* FUNCDEF.H: the declarations and record layouts of parser/FUNCDEF.C. */
 #ifndef FUNCDEF_H
 #define FUNCDEF_H
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"

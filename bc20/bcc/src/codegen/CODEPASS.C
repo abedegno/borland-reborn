@@ -58,6 +58,7 @@ void far pascal SIMPLIFY_ZERO_CONST_INSNS(void)
 }
 
 
+#undef OPND_L
 #define OPND_L(op) (*((unsigned long far *)MK_FP(CODE_OPERAND_POOL_SEG, (op) + OPND_CONST_VALUE)))
 /* SIMPLIFY_BLOCK_ZERO_CONSTS: walks the ops of block 'node' from the last to the first,
    skipping ops that work in place (COPF_ASSIGN). 'x AND 0' (OP_AND_B, OP_AND_W) becomes
@@ -69,20 +70,36 @@ void far pascal SIMPLIFY_ZERO_CONST_INSNS(void)
    build a BP frame. */
 static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
 {
+#ifdef TC101
+    register unsigned int op,right;
+    unsigned char near *description;
+    unsigned int count;
+    unsigned int index;
+
+#else
     register unsigned int op,left;
     unsigned int count;
     unsigned int index;
 
+#endif
     count = CNODE_W(node, CNODE_OP_COUNT);
     index = CNODE_W(node, CNODE_FIRST_OP) + count - 1;
     op = index * 4;
     while (count) {
+#ifdef TC101
+        unsigned int left;
+
+        description = CODE_OP_INFO_TABLE - OP_INFO_FLAGS + COP_B(op, COP_OPCODE) * OP_INFO_SIZE;
+        if (COP_B(op, COP_FLAGS) & COPF_ASSIGN)
+            goto next;
+#else
         unsigned int right;
         unsigned char near *description;
 
         if (COP_B(op, COP_FLAGS) & COPF_ASSIGN)
             goto next;
         description = CODE_OP_INFO_TABLE - OP_INFO_FLAGS + COP_B(op, COP_OPCODE) * OP_INFO_SIZE;
+#endif
         switch ((int)COP_B(op, COP_OPCODE)) {
         case OP_VARARGS:
             ASM_OUTPUT_FLAGS |= ASMF_USES_VARARGS;
@@ -96,14 +113,24 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
                 OPND_L(right) == 0L) {
                 COP_B(right, COP_FLAGS) |= COPF_DEAD;
                 COP_B(left, COP_FLAGS) &= ~COPF_USED;
+#ifdef TC101
+                COP_B(op, COP_OPCODE) = COP_B(right, COP_OPCODE);
+                OPND_L(op) = OPND_L(right);
+#else
                 COP_B(op, COP_OPCODE) = COP_B(right, COP_OPCODE);
                 OPND_L(op) = 0L;
+#endif
             } else if ((COP_B(left, COP_OPCODE) == OP_CONST_W || COP_B(left, COP_OPCODE) == OP_CONST_B) &&
                 OPND_L(left) == 0L) {
                 COP_B(left, COP_FLAGS) |= COPF_DEAD;
                 COP_B(right, COP_FLAGS) &= ~COPF_USED;
+#ifdef TC101
+                COP_B(op, COP_OPCODE) = COP_B(left, COP_OPCODE);
+                OPND_L(op) = OPND_L(left);
+#else
                 COP_B(op, COP_OPCODE) = COP_B(left, COP_OPCODE);
                 OPND_L(op) = 0L;
+#endif
             }
             break;
         case OP_OR_W: case OP_XOR_W:
@@ -115,7 +142,7 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
                 OPND_L(right) == 0L) {
                 COP_B(right, COP_FLAGS) |= COPF_DEAD;
                 OPND_W(op, OPND_RIGHT) = 0;
-                if (*((unsigned char near *)(((unsigned int)description) + 7)) == 2) {
+                if (*((unsigned char near *)(((unsigned int)description) + OP_INFO_FLAGS + 4)) == 2) {
                     COP_B(op, COP_OPCODE) = OP_COPY_W_SAME;
                 } else {
                     COP_B(op, COP_OPCODE) = OP_COPY_B;
@@ -125,7 +152,7 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
                 COP_B(left, COP_FLAGS) |= COPF_DEAD;
                 OPND_W(op, OPND_LEFT) = OPND_W(op, OPND_RIGHT);
                 OPND_W(op, OPND_RIGHT) = 0;
-                if (*((unsigned char near *)(((unsigned int)description) + 7)) == 2) {
+                if (*((unsigned char near *)(((unsigned int)description) + OP_INFO_FLAGS + 4)) == 2) {
                     COP_B(op, COP_OPCODE) = OP_COPY_W_SAME;
                 } else {
                     COP_B(op, COP_OPCODE) = OP_COPY_B;
@@ -209,10 +236,15 @@ int far pascal REGISTER_HINT_CODE(char reg, unsigned int size)
 /* REGISTER_CLASS_FOR_SIZE: register class for an op of size 'size' whose class was
    'regclass' (a number, used as an index into REG_CLASS_IS_WORD): 11 for operands bigger
    than a byte, else 9 when 'regclass' is a word class, else 1. */
+#ifdef TC101
+int far pascal REGISTER_CLASS_FOR_SIZE(int size, unsigned char near *index)
+{
+#else
 int far pascal REGISTER_CLASS_FOR_SIZE(int size, unsigned char near *regclass)
 {
     register unsigned char near *index = regclass;
 
+#endif
     if (size > 1)
         return 11;
     else if (index[(unsigned)REG_CLASS_IS_WORD] != 0)
@@ -256,10 +288,17 @@ unsigned int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned int node)
         return 0;
     if (B(4 + COP_FLAGS) & COPF_DEAD)
         return 0;
+#ifdef TC101
+    if (B(4 + COP_FLAGS) & COPF_FOLDED)
+        return 1;
+    if (B(COP_FLAGS) & COPF_FOLDED)
+        return 1;
+#else
     if (B(COP_FLAGS) & COPF_FOLDED)
         return 1;
     if (B(4 + COP_FLAGS) & COPF_FOLDED)
         return 1;
+#endif
     return B(COP_REG_CLASS) != 0x15;
 }
 #undef B
@@ -298,27 +337,55 @@ extern unsigned char OPTION_OVERLAY_CODE;
 void far pascal MAP_SEGMENTS_MARK_OPERANDS(void)
 {
     register unsigned int op,variable;
+#ifdef TC101
+    unsigned int node,count;
+    for (count = CODE_OP_NEXT_INDEX - 1, op = 4; count; count--, op += 4) {
+#else
     op = 4;
     {
     unsigned int count;
     for (count = CODE_OP_NEXT_INDEX - 1; count; count--, op += 4) {
+#endif
         if (COP_B(op, COP_OPCODE) != OP_VAR_SEGMENT)
             continue;
         if (VAR_W(OPND_W(op, OPND_VARIABLE), VAR_SYMBOL) == 0)
             continue;
+#ifdef TC101
         variable = OPND_W(op, OPND_VARIABLE);
+        if (VAR_B(variable, VAR_FLAGS) & 1)
+            continue;
+#else
+        variable = OPND_W(op, OPND_VARIABLE);
+#endif
         if (VAR_W(variable, VAR_SEGMENT) == CODE_SEGMENT_ID) {
             if (OPTION_OVERLAY_CODE)
                 continue;
             OPND_W(op, OPND_REGISTER) = REG_CS;
             COP_B(op, COP_OPCODE) = OP_REG_W;
+#ifdef TC101
+        } else if (VAR_W(variable, VAR_SEGMENT) == DATA_SEGMENT_ID) {
+            OPND_W(op, OPND_REGISTER) = REG_DS;
+            COP_B(op, COP_OPCODE) = OP_REG_W;
+        } else if (VAR_W(variable, VAR_SEGMENT) == BSS_SEGMENT_ID && DATA_BSS_GROUPS_DIFFER == 0) {
+#else
         } else if (!(VAR_B(variable, VAR_FLAGS) & 1) &&
             (VAR_W(variable, VAR_SEGMENT) == DATA_SEGMENT_ID ||
              (VAR_W(variable, VAR_SEGMENT) == BSS_SEGMENT_ID && DATA_BSS_GROUPS_DIFFER == 0))) {
+#endif
             OPND_W(op, OPND_REGISTER) = REG_DS;
             COP_B(op, COP_OPCODE) = OP_REG_W;
         }
     }
+#ifdef TC101
+    node = CODE_BLOCK_LIST_HEAD;
+    while (node) {
+        switch (CNODE_W(node, CNODE_KIND)) {
+        case BLOCK_CODE: case BLOCK_SWITCH:
+            MARK_BLOCK_OPERANDS(node);
+        }
+        node = CNODE_W(node, CNODE_NEXT);
+    }
+#else
     }
     op = CODE_BLOCK_LIST_HEAD;
     while (op) {
@@ -328,6 +395,7 @@ void far pascal MAP_SEGMENTS_MARK_OPERANDS(void)
         }
         op = CNODE_W(op, CNODE_NEXT);
     }
+#endif
 }
 
 
@@ -355,9 +423,15 @@ extern unsigned char OPTION_TARGET_CPU;
    the left operand first when they work in place, else the right one. */
 static void near pascal MARK_BLOCK_OPERANDS(unsigned int node)
 {
+#ifdef TC101
+    unsigned int left,right,count,mode,index,flags;
+    register unsigned int cursor;
+    register unsigned char near *description;
+#else
     unsigned int count,index,left,right,mode,flags;
     register unsigned int cursor;
     register unsigned char near *description;
+#endif
     count=CNODE_W(node,CNODE_OP_COUNT);
     index=CNODE_W(node,CNODE_FIRST_OP)+count-1;
     cursor=index*4;
@@ -659,7 +733,12 @@ static void near pascal MARK_SEGMENT_REGISTER_OPERAND(unsigned int op)
    operand in BX. Each folded op gets COPF_FOLDED. */
 static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
 {
+#ifdef TC101
+    register unsigned int cursor,left;
+    unsigned int right,variable,index;
+#else
     register unsigned int cursor,right;
+#endif
     cursor=node*4;
     if(COP_B(cursor,COP_FLAGS)&COPF_ASSIGN) return;
     switch((int)COP_B(cursor,COP_OPCODE)) {
@@ -671,9 +750,15 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
         }
         break;
     case OP_VAR_W:
+#ifdef TC101
+        variable=OPND_W(cursor,OPND_VARIABLE);
+        if((VAR_B(variable,VAR_FLAGS)&VARF_IN_REGISTER)==0) break;
+        switch((int)*(signed char far *)MK_FP(VARIABLE_TABLE_SEG,variable+VAR_REGISTER)) {
+#else
         right=OPND_W(cursor,OPND_VARIABLE);
         if((VAR_B(right,VAR_FLAGS)&VARF_IN_REGISTER)==0) break;
         switch((int)*(signed char far *)MK_FP(VARIABLE_TABLE_SEG,right+VAR_REGISTER)) {
+#endif
         case REG_BX: case REG_SI: case REG_DI: case REG_BP:
             COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
         }
@@ -682,7 +767,9 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
         COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
         break;
     case OP_ADD_W: {
+#ifndef TC101
         unsigned int left,index;
+#endif
         if(COP_B(cursor,COP_FLAGS)&COPF_PAIR_FIRST) break;
         left=OPND_W(cursor,OPND_LEFT)*4;
         right=OPND_W(cursor,OPND_RIGHT)*4;
@@ -711,12 +798,24 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
         case REG_BP:
             index=NODE_REGISTER_NUMBER(right);
             if(index==REG_SI || index==REG_DI) {
+#ifdef TC101
+                COP_B(right,COP_FLAGS)|=COPF_FOLDED;
+                COP_B(left,COP_FLAGS)|=COPF_FOLDED;
+                COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
+                return;
+            }
+            COP_B(left,COP_FLAGS)|=COPF_FOLDED;
+            COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
+            return;
+        }
+#else
                 COP_B(right,COP_FLAGS)|=COPF_FOLDED;
             }
             COP_B(left,COP_FLAGS)|=COPF_FOLDED;
             COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
             return;
         }
+#endif
         switch(NODE_REGISTER_NUMBER(right)) {
         case REG_SI: case REG_DI:
             if(IS_FRAME_VARIABLE_NODE(left)) {

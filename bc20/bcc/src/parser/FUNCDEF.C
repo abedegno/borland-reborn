@@ -24,9 +24,6 @@
    6 register, 7 implicit), CW scope records.  BCC_TREE_SPECIAL is the
    per-function state block cleared at the start of every body. */
 #include <dos.h>
-#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
-#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
-#endif
 #include "FUNCDEF.H"
 #ifdef TC101       /* 1.01's parser state is one word longer */
 #define PARSER_STATE_SIZE (sizeof(BCC_TREE_SPECIAL)+2)

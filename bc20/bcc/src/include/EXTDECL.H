@@ -1,6 +1,7 @@
 /* EXTDECL.H: the declarations and record layouts of parser/EXTDECL.C. */
 #ifndef EXTDECL_H
 #define EXTDECL_H
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int NAME_POOL_SEG;

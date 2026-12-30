@@ -29,10 +29,6 @@
 #include "MSG.H"
 #include "POOL.H"
 #ifdef TC101       /* the C layout is word aligned in 1.01 */
-#undef TYPE_C_FUNC_FLAGS
-#define TYPE_C_FUNC_FLAGS 0x09
-#undef MEMB_C_TYPE
-#define MEMB_C_TYPE 0x0A
 #define C_MEMBER_RECORD_SIZE 12
 #define REGISTER_20
 #else

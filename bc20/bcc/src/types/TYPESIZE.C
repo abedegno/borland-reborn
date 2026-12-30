@@ -35,11 +35,12 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
 
     if(!kind) {
 #ifdef TC101       /* 1.01 looks at far classes first, and does not know huge ones */
-        kind=TYPE_W(type,TYPE_KIND)==TK_FUNCTION ?
-                ((TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR) :
-            CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) ?
-                ((FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)?TK_FAR_PTR:TK_NEAR_PTR) :
-                (MODEL_FAR_DATA?TK_FAR_PTR:TK_NEAR_PTR);
+        if(TYPE_W(type,TYPE_KIND)==TK_FUNCTION)
+            kind=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR;
+        else if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND))
+            kind=(FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)?TK_FAR_PTR:TK_NEAR_PTR;
+        else
+            kind=MODEL_FAR_DATA?TK_FAR_PTR:TK_NEAR_PTR;
 #else
         if(TYPE_W(type,TYPE_KIND)==TK_FUNCTION)
             kind=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR;
@@ -88,18 +89,21 @@ static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int typ
    ellipsis (FUNCF_ELLIPSIS) and every parameter type must already be its own promoted
    type (no char, short or float parameters). */
 #ifdef TC101
-/* match: 1.01 reads the argument from the stack each time instead of keeping it in DI */
-#define type (*(unsigned int *)&function_type)
-static unsigned char near pascal MATCHES_UNPROTOTYPED(unsigned int function_type)
+/* match: 1.01 loads the argument into BX for each use instead of keeping it in DI */
+#define FUNCTION_TYPE_W(offset) (_BX=type,TYPE_W(_BX,offset))
+#define FUNCTION_TYPE_B(offset) (_BX=type,TYPE_B(_BX,offset))
+static unsigned char near pascal MATCHES_UNPROTOTYPED(unsigned int type)
 #else
+#define FUNCTION_TYPE_W(offset) TYPE_W(type,offset)
+#define FUNCTION_TYPE_B(offset) TYPE_B(type,offset)
 static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type)
 #endif
 {
     register unsigned int parameter;
 
-    if(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)
+    if(FUNCTION_TYPE_B(TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)
         return 0;
-    parameter=TYPE_W(type,TYPE_PARAMS);
+    parameter=FUNCTION_TYPE_W(TYPE_PARAMS);
     while(parameter) {
         if(PROMOTED_ARGUMENT_TYPE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
             return 0;
@@ -107,9 +111,6 @@ static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type
     }
     return 1;
 }
-#ifdef TC101
-#undef type
-#endif
 
 /* TYPES_COMPATIBLE: returns 1 when first and second are compatible types (a null type
    is compatible with anything). mode 0: const/volatile must match at every level; mode

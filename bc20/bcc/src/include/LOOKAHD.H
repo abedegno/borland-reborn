@@ -1,6 +1,7 @@
 /* LOOKAHD.H: the declarations and record layouts of parser/LOOKAHD.C. */
 #ifndef LOOKAHD_H
 #define LOOKAHD_H
+#include "VERSION.H"
 #include "DATA.H"
 #include "OVL.H"
 struct TokenRecord {

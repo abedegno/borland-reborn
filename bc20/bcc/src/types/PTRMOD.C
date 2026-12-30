@@ -17,10 +17,6 @@
 #include "DATA.H"
 #include "POOL.H"
 #include "KIND.H"
-#ifdef TC101
-#undef TYPE_C_FUNC_FLAGS
-#define TYPE_C_FUNC_FLAGS 0x09
-#endif
 extern unsigned char MODEL_FAR_CODE;
 extern unsigned int far pascal NEW_POINTER_TYPE(unsigned int,unsigned char,int,unsigned int,int);
 /* PTR_TYPE_FOR_MODIFIER: node is the pointed-to type, qualifier the const/volatile bits

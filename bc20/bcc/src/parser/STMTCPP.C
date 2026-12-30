@@ -28,9 +28,6 @@
    everything between here and their target (BUILD_TEMP_DESTRUCTORS).
    DECL_INIT_SERIAL counts initialised declarations so that a goto or case
    label that jumps past an initialisation can be reported. */
-#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
-#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
-#endif
 #include <dos.h>
 #include "DATA.H"
 #include "SYMCLASS.H"

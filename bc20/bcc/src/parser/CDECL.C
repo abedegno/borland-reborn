@@ -35,12 +35,6 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
-#ifdef TC101
-#undef TYPE_C_FUNC_FLAGS
-#define TYPE_C_FUNC_FLAGS 0x09
-#undef MEMB_C_TYPE
-#define MEMB_C_TYPE 0x0A
-#endif
 static unsigned int near pascal BCC_STMT_CHECK_TYPE_NEAR(unsigned int kind,unsigned int type);
 
 

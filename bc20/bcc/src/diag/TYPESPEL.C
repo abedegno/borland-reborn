@@ -41,6 +41,11 @@
 #define M(n,o) W(MEMBER_SEGMENT,(unsigned int)(n)+(o))
 #define MB(n,o) B(MEMBER_SEGMENT,(unsigned int)(n)+(o))
 #define LINK(n,o) W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
+#ifdef TC101       /* 1.01: the class flags are a byte in the class type record */
+#define CLASS_FLAGS(t) (*(unsigned char far *)MK_FP(TYPE_POOL,(t)+TAG_CLASS_FLAGS))
+#else
+#define CLASS_FLAGS(t) LINK(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#endif
 #define PARAM(n,o) W(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 #define NAME(n) (*(struct NameRecord far *)MK_FP(NAME_POOL_SEG,(n)))
 
@@ -233,7 +238,7 @@ static void near pascal APPEND_FUNCTION_NAME(register unsigned int symbol,regist
                 APPEND_TYPE_SPELLING(T(S(symbol,SYM_TYPE),TYPE_TARGET),out);
                 break;
             case FK_CONSTRUCTOR:
-                *skip=(LINK(CLASS_BODY(owner),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+                *skip=(CLASS_FLAGS(owner)&TAGF_VIRTUAL_BASES)!=0;
                 APPEND_SYMBOL_NAME(LINK(CLASS_BODY(owner),TAG_SYMBOL),out);
                 break;
             case FK_DESTRUCTOR:
@@ -258,8 +263,10 @@ char far * far pascal FORMAT_CALL_SIGNATURE(unsigned int expression,unsigned int
     unsigned char skip;
     char far *start;
     start=BCC_DEBUG_NAME+DIAG_NAME_BUFFER.count;
+#ifndef TC101       /* 1.01 takes the owner as given, without the scope class of the call */
     if(E(E(expression,EXPR_LEFT),EXPR_SCOPE_CLASS))
         owner=E(E(expression,EXPR_LEFT),EXPR_SCOPE_CLASS);
+#endif
     APPEND_FUNCTION_NAME(E(E(expression,EXPR_LEFT),EXPR_LEFT),owner,&skip,&DIAG_NAME_BUFFER);
     APPEND_CHAR('(',&DIAG_NAME_BUFFER);
     if(!CPP_MODE || S(E(E(expression,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_KIND)!=FK_DESTRUCTOR) {
@@ -453,7 +460,7 @@ append_name:
         return 0;
     }
     if(type && T(type,TYPE_KIND)==TK_FUNCTION)
-        APPEND_PARAM_LIST(type,kind==FK_CONSTRUCTOR && (LINK(CLASS_BODY(member_type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES),&DIAG_NAME_BUFFER);
+        APPEND_PARAM_LIST(type,kind==FK_CONSTRUCTOR && (CLASS_FLAGS(member_type)&TAGF_VIRTUAL_BASES),&DIAG_NAME_BUFFER);
     APPEND_CHAR(0,&DIAG_NAME_BUFFER);
     return start;
 }

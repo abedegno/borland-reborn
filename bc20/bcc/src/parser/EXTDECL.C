@@ -6,9 +6,6 @@
    SET_FUNCTION_SYMBOL_TYPE, MERGE_FUNCTION_DECLARATION, DECLARE_FUNCTION, DECLARE_TYPEDEF,
    DECLARE_VARIABLE, PARSE_DECL_INITIALIZER, PARSE_EXTERNAL_DECLARATIONS. Map of all
    sources: docs/SOURCE-MAP.md. */
-#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
-#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
-#endif
 #include <dos.h>
 #include "BUILD.H"
 #include "SYMCLASS.H"

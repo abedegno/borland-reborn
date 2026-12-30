@@ -1,5 +1,6 @@
 /* target: ovr109_C51UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: driver: handles each command-line file (compile .C/.CPP, assemble .ASM through
    TASM), builds the TASM command and TLINK response file, expands @response files. Entry
    points: ADD_DEFAULT_EXTENSION, PROCESS_FILE_ARGUMENT, RUN_ASSEMBLER,
@@ -92,6 +93,7 @@ char far * far pascal ADD_DEFAULT_EXTENSION(char far *path,char far *extension)
     return path;
 }
 
+#ifndef TC101
 /* REPLACE_EXTENSION: replaces the extension of path by extension: strips it, then
    adds the new one. path itself is changed (STRIP_EXTENSION cuts it in place); the
    result is a new MALLOC block. */
@@ -100,6 +102,7 @@ static char far * near pascal REPLACE_EXTENSION(char far *path,char far *extensi
     STRIP_EXTENSION(path);
     return ADD_DEFAULT_EXTENSION(path,extension);
 }
+#endif
 
 /* PROCESS_FILE_ARGUMENT: handles one file argument from the command line (see the
    overview). .lib files are left for RUN_LINKER. If no file matches, reports "Could not
@@ -184,7 +187,11 @@ void far pascal RUN_ASSEMBLER(char far *path,unsigned int remove_original,unsign
     FNSPLIT(path,0,0,name,0);
     STRIP_EXTENSION(path);
     STRING_COPY(command,path);
+#ifdef TC101
+    if(OPTION_OVERLAY_CODE) STRING_APPEND(command,STR_O);
+#else
     if(OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) STRING_APPEND(command,STR_O);
+#endif
     switch(OPTION_MEMORY_MODEL) {
     case MM_TINY:model=STR_D_TINY;break;
     case MM_SMALL:model=STR_D_SMALL;break;
@@ -288,7 +295,11 @@ void far pascal ADD_LINK_OBJECTS(char far *path)
 {
     if(HAS_LIB_EXTENSION(path)) LINK_LIBRARY_ARG_SEEN=1;
     else {
+#ifdef TC101
+        path=ADD_DEFAULT_EXTENSION(path,OPTION_FLAGS&1 ? STR_CPP_EXT : STR_C_EXT);
+#else
         path=ADD_DEFAULT_EXTENSION(path,DEFAULT_SOURCE_EXT);
+#endif
         EXPAND_WILDCARDS(path,FILE_APPEND_CALLBACK);
     }
 }
@@ -308,6 +319,141 @@ static int near pascal EMIT_LIBRARY_NAME(char far *path)
    order: objects (start-up object first), .exe name, switches, libraries, and for
    Windows the .def file if one exists. TLINK reads a line break in a response file as
    the next field and a trailing "+" as "continued". */
+#ifdef TC101
+/* 1.01 can still link for OS/2 (OS2_OPTION): it has start-up objects and libraries of its
+   own there, emulator libraries, DOSCALLS.LIB and a module definition file. It knows nothing
+   of Windows, and switches only /o per file: the options among the arguments are all -Yo. */
+extern struct ModelLibraries near OS2_LIBRARIES[];
+extern unsigned char OS2_DLL_EMULATOR;      /* link EMU2DLL.LIB, not EMU2.LIB */
+extern char far *MODULE_DEFINITION_FILE;
+extern char near STR_PLUS_O[],STR_PLUS_O_MINUS[];   /* "+", line break, "/O" and "/O-" */
+extern char near STR_SLASH_2[],STR_O_PLUS[];        /* "/2"; "/O+" and a line break */
+extern char near STR_EMU2DLL_LIB[],STR_EMU2_LIB[],STR_EMU2STUB_LIB[],STR_DOSCALLS_LIB[];
+
+void far pascal RUN_LINKER(int count,char far * far *arguments)
+{
+    int result,saved_count;
+    char far * far *saved_arguments;
+    int overlay_requested;
+    register struct ModelLibraries near *libraries;
+    register int overlay_emitted;
+
+    if(SET_JUMP(ERROR_JUMP_BUFFER)!=0 || SKIP_LINK!=0 || (int)COMPILE_FAILED>0)
+        return;
+    result=CREATE_OUTPUT_FILE(STR_TURBOC_LN);
+    if(result<0) FATAL_EXIT(MSG_UNABLE_CREATE_TURBOC);
+    /* The OS/2 names end in 2s for one thread and in 2m for several; the start-up object of
+       a DLL ends in 2d. */
+    if(OS2_OPTION!=0) {
+        char threads;
+
+        libraries=OS2_LIBRARIES+OPTION_MEMORY_MODEL;
+        if(MULTITHREAD_OPTION!=0) threads='m';
+        else threads='s';
+        if(DLL_OPTION!=0) libraries->startup[4]='d';
+        else libraries->startup[4]=threads;
+        libraries->runtime[3]=threads;
+    } else libraries=DOS_LIBRARIES+OPTION_MEMORY_MODEL;
+    FIND_FILE(libraries->startup,0);
+    PUT_PATH(TOKEN_TEXT_BUFFER);
+    saved_count=count;
+    saved_arguments=arguments;
+    /* The object files, with /O or /O- where the -Yo state changes. */
+    overlay_emitted=0;
+    overlay_requested=(signed char)OPTION_LINK_OVERLAY;
+    while(count>0) {
+        if((*arguments)[0]=='-') overlay_requested=!(*arguments)[3];
+        else {
+            if(overlay_requested!=overlay_emitted) {
+                overlay_emitted=overlay_requested;
+                PUT_STRING(overlay_emitted!=0 ? STR_PLUS_O : STR_PLUS_O_MINUS);
+            }
+            ADD_LINK_OBJECTS(*arguments);
+        }
+        ++arguments;
+        --count;
+    }
+    /* STR_COLON_CRLF is ":\r\n"; +1 writes just the line break that ends a field. */
+    PUT_STRING(STR_COLON_CRLF+1);
+    STRING_COPY(TOKEN_TEXT_BUFFER,OPTION_OUTPUT_DIR);
+    ADD_TRAILING_BACKSLASH(TOKEN_TEXT_BUFFER);
+    PUT_PATH(TOKEN_TEXT_BUFFER);
+    PUT_PATH(LINK_OUTPUT_NAME);
+    PUT_STRING(STR_COLON_CRLF+1);
+    /* Linker switches: the letters and digits of -l, then the /y switches. */
+    if(OS2_OPTION!=0) PUT_STRING(STR_SLASH_2);
+    for(result=0;result<26;++result) {
+        if(LINKER_SWITCH_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'a'); }
+    }
+    for(;result<36;++result) {
+        if(LINKER_SWITCH_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result-26+'0'); }
+    }
+    for(result=0;result<26;++result) {
+        if(LINK_Y_FLAGS[result]!=0) { PUT_STRING(STR_Y);OUTPUT_CHAR(result+'a'); }
+    }
+    PUT_STRING(STR_COLON_CRLF+1);
+    /* The user's libraries, again with the /O switches. */
+    if(LINK_LIBRARY_ARG_SEEN!=0) {
+        overlay_emitted=overlay_requested=0;
+        while(saved_count>0) {
+            if((*saved_arguments)[0]=='-') overlay_requested=!(*saved_arguments)[3];
+            else if(HAS_LIB_EXTENSION(*saved_arguments)) {
+                if(overlay_requested!=overlay_emitted) {
+                    overlay_emitted=overlay_requested;
+                    PUT_STRING(overlay_emitted!=0 ? STR_O_PLUS : STR_O_3);
+                }
+                FIND_FILE(*saved_arguments,1);
+                EXPAND_WILDCARDS(TOKEN_TEXT_BUFFER,EMIT_LIBRARY_NAME);
+            }
+            ++saved_arguments;
+            --saved_count;
+        }
+        if(overlay_emitted!=0) PUT_STRING(STR_O_3);
+    }
+    /* Then the standard libraries. */
+    if(OPTION_OVERLAY_CODE!=0) {
+        FIND_FILE(STR_OVERLAY_LIB,0);
+        PUT_PATH(TOKEN_TEXT_BUFFER);
+        PUT_STRING(STR_PLUS_CRLF);
+    }
+    if(OPTION_FLOAT_MODE!=0) {
+        if(OS2_OPTION!=0) {
+            if(OS2_DLL_EMULATOR!=0) FIND_FILE(STR_EMU2DLL_LIB,0);
+            else FIND_FILE(STR_EMU2_LIB,0);
+        }
+        else if(OPTION_FLOAT_MODE==1) FIND_FILE(STR_EMU_LIB,0);
+        else FIND_FILE(STR_FP87_LIB,0);
+        PUT_PATH(TOKEN_TEXT_BUFFER);
+        PUT_STRING(STR_PLUS_CRLF);
+        FIND_FILE(libraries->math,0);
+        PUT_PATH(TOKEN_TEXT_BUFFER);
+        PUT_STRING(STR_PLUS_CRLF);
+    } else if(OS2_OPTION!=0) {
+        FIND_FILE(STR_EMU2STUB_LIB,0);
+        PUT_PATH(TOKEN_TEXT_BUFFER);
+        PUT_STRING(STR_PLUS_CRLF);
+    }
+    FIND_FILE(libraries->runtime,0);
+    PUT_PATH(TOKEN_TEXT_BUFFER);
+    if(OS2_OPTION!=0) {
+        PUT_STRING(STR_PLUS_CRLF);
+        FIND_FILE(STR_DOSCALLS_LIB,0);
+        PUT_PATH(TOKEN_TEXT_BUFFER);
+        /* The module definition file: the one given, or <exe>.def for a DLL. */
+        if(MODULE_DEFINITION_FILE!=0) {
+            PUT_STRING(STR_COLON_CRLF+1);
+            PUT_PATH(MODULE_DEFINITION_FILE);
+        } else if(DLL_OPTION!=0) {
+            PUT_STRING(STR_COLON_CRLF+1);
+            PUT_PATH(ADD_DEFAULT_EXTENSION(LINK_OUTPUT_NAME,STR_DEF));
+        }
+    }
+    CLOSE_OUTPUT_FILE();
+    result=RUN_PROGRAM(STR_TLINK_EXE,STR_TURBOC_LN_2);
+    DELETE_FILE(STR_TURBOC_LN);
+    if(result>=1) COMPILE_FAILED=1;
+}
+#else
 void far pascal RUN_LINKER(int count,char far * far *arguments)
 {
     int result,saved_count;
@@ -509,6 +655,7 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     DELETE_FILE(STR_TURBOC_LN);
     if(result>=1) COMPILE_FAILED=1;
 }
+#endif
 
 /* HAS_LIB_EXTENSION: returns 1 when path has the extension ".lib" (STR_LIB_EXT), else 0. */
 static int near pascal HAS_LIB_EXTENSION(char far *path)

@@ -36,7 +36,9 @@ extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
    recursively. */
 static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
 {
+#ifndef TC101
     unsigned int lvar,rvar;
+#endif
     struct Descriptor near *entry;
     register unsigned int lpos,rpos;
     if (left==0) return right==0;
@@ -50,6 +52,10 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
         COP_B(lpos,COP_REGISTER)!=COP_B(rpos,COP_REGISTER)) return 0;
     entry=&OPCODE_DESCRIPTOR_TABLE[COP_B(lpos,COP_OPCODE)];
     if (entry->flags&OPF_VARIABLE) {
+#ifdef TC101
+        /* 1.01 does not see two register variables in one register as equal */
+        return OPND_W(lpos,OPND_VARIABLE)==OPND_W(rpos,OPND_VARIABLE) && OPND_W(lpos,OPND_RIGHT)==OPND_W(rpos,OPND_RIGHT);
+#else
         lvar=OPND_W(lpos,OPND_VARIABLE);
         rvar=OPND_W(rpos,OPND_VARIABLE);
         if (VAR_B(lvar,VAR_FLAGS)&VARF_IN_REGISTER) {
@@ -57,6 +63,7 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
                 return VAR_B(lvar,VAR_REGISTER)==VAR_B(rvar,VAR_REGISTER);
         }
         return lvar==rvar && OPND_W(lpos,OPND_RIGHT)==OPND_W(rpos,OPND_RIGHT);
+#endif
     } else if (entry->flags&OPF_NO_OPERANDS) {
         return OPND_L(lpos,OPND_CONST_VALUE)==OPND_L(rpos,OPND_CONST_VALUE);
     } else if (entry->flags&OPF_NO_USE) {
@@ -83,7 +90,7 @@ static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int node)
     count = 0;
     while (history < HISTORY_END_OFFSET && RHIST_W(history, RHIST_INSN_INDEX) >= first &&
            RHIST_W(history, RHIST_INSN_INDEX) <= last) {
-        history += 9;
+        history += RHIST_SIZE;
         count++;
     }
     return count;
@@ -109,7 +116,9 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     unsigned int position1,position2,changed,equal,count1,count2,remaining1,remaining2,result;
     unsigned int history1,history2;
     unsigned char near *description;
+#ifndef TC101
     unsigned int variable1,variable2;
+#endif
     count1=CNODE_W(left,CNODE_OP_COUNT);
     count2=CNODE_W(right,CNODE_OP_COUNT);
     position1=(CNODE_W(left,CNODE_FIRST_OP)+count1-1)*4;
@@ -135,12 +144,17 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
             break;
         description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(position1,COP_OPCODE)*OP_INFO_SIZE;
         if((FLAGS&OPF_VARIABLE)!=0L) {
+#ifdef TC101
+            if(OPND_W(position1,OPND_VARIABLE)!=OPND_W(position2,OPND_VARIABLE) || OPERANDS(position1)[1]!=OPERANDS(position2)[1])
+                break;
+#else
             variable1=OPND_W(position1,OPND_VARIABLE);
             variable2=OPND_W(position2,OPND_VARIABLE);
             if((VAR_B(variable1,VAR_FLAGS)&VARF_IN_REGISTER) && (VAR_B(variable2,VAR_FLAGS)&VARF_IN_REGISTER)) {
                 if(VAR_B(variable1,VAR_REGISTER)!=VAR_B(variable2,VAR_REGISTER)) break;
             } else if(variable1!=variable2 || OPERANDS(position1)[1]!=OPERANDS(position2)[1])
                 break;
+#endif
         } else if((FLAGS&OPF_NO_OPERANDS)!=0L) {
             if(OPND_L(position1,OPND_CONST_VALUE)!=OPND_L(position2,OPND_CONST_VALUE)) break;
         } else if((FLAGS&OPF_NO_USE)!=0L) {
@@ -169,8 +183,8 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
                 equal=0;
                 break;
             }
-            history1-=9;
-            history2-=9;
+            history1-=RHIST_SIZE;
+            history2-=RHIST_SIZE;
             remaining1--;
             remaining2--;
         }

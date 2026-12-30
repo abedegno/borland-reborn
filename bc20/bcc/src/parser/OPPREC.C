@@ -30,6 +30,7 @@
 #include "TOKEN.H"
 #include "POOL.H"
 #include "IDE.H"
+#include "VERSION.H"
 
 /* "( expected" */
 #ifdef TC101
@@ -558,11 +559,7 @@ static unsigned int near pascal PARSE_LITERAL(void)
 
 struct DeclAttributes { signed char convention,distance,flags; };
 extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
-#ifdef TC101    /* 1.01: one set of attributes */
-extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *);
-#else
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
-#endif
 
 /* PARSE_TYPE_NAME: parses a type name (specifiers and an abstract declarator, as in a
    cast or sizeof) and returns the type. Storage classes, friend and virtual are not
@@ -585,11 +582,7 @@ unsigned int far pascal PARSE_TYPE_NAME(unsigned int mode)
     if(storage!=TOK_NONE || is_friend || is_virtual)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_3 :
             is_virtual ? (char far *)STR_VIRTUAL_3 : NAME_TEXT_COPY(TOKEN_NAMES[storage]),0L);
-#ifdef TC101
-    PARSE_DECLARATOR(base,mode,&type,&second_value,&third_value,&fourth_value,&spec);
-#else
     PARSE_DECLARATOR(base,mode,&type,&second_value,&third_value,&fourth_value,&spec,&spec);
-#endif
     return type;
 }
 
@@ -612,7 +605,6 @@ static unsigned char near pascal IS_CONSTRUCTOR_CALL_AHEAD(void)
 
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
 #ifdef TC101
-#define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()    /* 1.01: as if with mode 3 */
 extern unsigned char far pascal IS_PAREN_TYPE_NAME(void);
 #else
 extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);

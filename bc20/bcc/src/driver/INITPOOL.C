@@ -10,6 +10,8 @@
 #ifdef IDE
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
 #define OVERLAY_MEMORY 125000L
+#elif defined(TC101)
+#define OVERLAY_MEMORY (135000L/16)    /* 1.01 counts it in paragraphs */
 #else
 #define OVERLAY_MEMORY 135000L
 #endif
@@ -41,7 +43,11 @@ void far pascal BEGIN_SESSION(char far *name)
     if(!MEMORY_LIMIT_GIVEN)
         if(SET_MEMORY_LIMIT(OVERLAY_MEMORY)<OVERLAY_MEMORY)
             REPORT_FATAL(MSG_OUT_MEMORY);
+#ifdef TC101
+    HEAP_RESERVE_BYTES=(OVERLAY_MEMORY-GET_MEMORY_LIMIT())<<4;
+#else
     HEAP_RESERVE_BYTES=OVERLAY_MEMORY-(long)GET_MEMORY_LIMIT();
+#endif
     OBJ_RECORD_HOOK=CPP_FRONTEND_HOOK_TABLE;
     OPEN_SESSION_SOURCE(name);
     PARSE_EXTERNAL_DECLARATIONS();
@@ -73,9 +79,6 @@ void far pascal CPP_END_COMPILE(unsigned int status)
    defined. */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
 {
-#ifdef TC101
-    CODE_SEGMENT_ID=0;          /* as BCC does; nothing in CPP.EXE reads it, and 2.0 has dropped it */
-#endif
 #ifdef IDE
     char far *text;
     char near *value;
@@ -89,7 +92,9 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
     INIT_POOLS_AND_KEYWORDS();
     OBJ_EXTERN_INDEX=1;
     INIT_LEXER_STATE();
+#ifndef TC101
     INIT_PCH_STATE();
+#endif
     CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(name)+1);
 #ifdef IDE
     CURRENT_FILE_POOL=&STRING_POOL_SEG.segment;
@@ -180,7 +185,11 @@ void far pascal CPP_BEGIN_OUTPUT(void)
     STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG.segment,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_SEGMENT_NAMES(BCC_DEBUG_NAME);
     INIT_BACKEND(BCC_DEBUG_NAME);
+#ifdef TC101
+    DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
+#else
     DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(OPTION_WINDOWS_MODE?2:1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
+#endif
     CODE_SEGMENT_ID=((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
     DATA_SEGMENT_ID=((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(2,DATA_SEGMENT_NAME,DATA_GROUP_NAME,DATA_CLASS_NAME);
     if(BSS_SEGMENT_SEPARATE)
@@ -226,9 +235,11 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     STRING_POOL_SEG.used=STRING_POOL_SEG.capacity=1;
     STRING_POOL_SEG.free_list=0;
     POOL_INIT(&STRING_POOL_SEG.segment,1);
+#ifndef TC101
     POOL_HASH.used=POOL_HASH.capacity=1;
     POOL_HASH.free_list=0;
     POOL_INIT(&POOL_HASH.segment,1);
+#endif
     TEXT_BANKS[CURRENT_BANK_INDEX=0].used=TEXT_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
     TEXT_BANKS[CURRENT_BANK_INDEX=0].free_list=0;
     POOL_INIT(&TEXT_BANKS[CURRENT_BANK_INDEX=0].segment,1);

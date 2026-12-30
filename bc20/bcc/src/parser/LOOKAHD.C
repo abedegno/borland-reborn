@@ -20,9 +20,6 @@
    tokens that may appear inside a bracketed or parenthesised group.
    TOK_SCOPE is '::' (TOK_SCOPE); a name followed by '::' is a qualifier, not a type
    name. */
-#ifdef TC101       /* 1.01: no parameter, the tokens are always recorded in stream mode 3 */
-#define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
-#endif
 #include "LOOKAHD.H"
 #include "TOKEN.H"
 #define PEEK_KIND() (PEEK_TOKEN(), TOKEN_TYPE.kind)

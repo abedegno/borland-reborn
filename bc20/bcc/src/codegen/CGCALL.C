@@ -96,15 +96,13 @@ long far pascal GENERATE_CALL(unsigned int input,unsigned int mode)
             switch(EXPR_W(input,EXPR_KIND)) {
             case TK_STRUCT: case TK_UNION:
                 size=SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(input,EXPR_TYPE));
-                if(size==4)
-                    goto two_words;
-                if(size<=2) registers|=1;
+                if(size==4) registers|=5;
+                else if(size<=2) registers|=1;
                 break;
             default:
                 registers|=1;
                 break;
             case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
-            two_words:
                 registers|=5;
                 break;
             }

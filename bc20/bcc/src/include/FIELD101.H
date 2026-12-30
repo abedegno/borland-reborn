@@ -139,6 +139,10 @@
 #define TAG_BODY_POOL_SEG TYPE_POOL
 #undef SEGDEF_BUFFER_HANDLE
 #define SEGDEF_BUFFER_HANDLE         0x14
+#undef TYPE_C_FUNC_FLAGS
+#define TYPE_C_FUNC_FLAGS            0x09
+#undef MEMB_C_TYPE
+#define MEMB_C_TYPE                  0x0A
 /* sizes of records */
 #undef RHIST_SIZE
 #define RHIST_SIZE                   10

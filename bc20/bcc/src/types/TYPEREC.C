@@ -37,10 +37,6 @@
 #include "MSG.H"
 #include "POOL.H"
 #ifdef TC101       /* the C layout is word aligned in 1.01 */
-#undef TYPE_C_FUNC_FLAGS
-#define TYPE_C_FUNC_FLAGS 0x09
-#undef MEMB_C_TYPE
-#define MEMB_C_TYPE 0x0A
 #define C_TYPE_RECORD_SIZE 12
 #define REGISTER_20
 #else
@@ -532,9 +528,9 @@ unsigned char far pascal C_TYPE_KIND(REGISTER_20 unsigned int node)
 int far pascal C_COUNT_PARAMETERS(unsigned int input)
 {
 #ifdef TC101
+#define node input
     register unsigned int parameter;
     register int count;
-    unsigned int node=input;
 #else
     unsigned int node=input;
     unsigned int parameter;
@@ -554,3 +550,6 @@ int far pascal C_COUNT_PARAMETERS(unsigned int input)
     if(TYPE_B(node,TYPE_C_KIND)==TK_STRUCT && (TYPE_W(node,TYPE_C_SIZE)>4 || TYPE_W(node,TYPE_C_SIZE)==3)) count++;
     return count;
 }
+#ifdef TC101
+#undef node
+#endif

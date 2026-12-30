@@ -176,11 +176,7 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
         PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
         if((kind!=TOK_NONE && kind!=TOK_REGISTER) || modifier1 || modifier2)
             REPORT_CURRENT_TOKEN(MSG_REGISTER_ONLY_STORAGE);
-#ifdef TC101       /* 1.01: one set of modifiers */
-        PARSE_DECLARATOR(type,1,&type,&name,&member,&scope,&spec);
-#else
         PARSE_DECLARATOR(type,1,&type,&name,&member,&scope,&spec,&scratch);
-#endif
         if(T(type,TYPE_KIND)==TK_FUNCTION)
             type=MAKE_POINTER_TYPE(type,0,0);
         else if(T(type,TYPE_KIND)==TK_ARRAY)
@@ -702,7 +698,7 @@ struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes attr
    and *spec receives the inner ones. */
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
-    unsigned int far *owner,struct DeclAttributes far *spec)
+    unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch)
 {
     unsigned int declarator;
     unsigned int built;
@@ -739,7 +735,7 @@ void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode
         PEEK_TOKEN();
         if(TYPE_FLAGS[TOKEN_TYPE]&0x10) {
             ADVANCE_TOKEN();
-            PARSE_DECLARATOR(0,mode,&declarator,name,scope,owner,&nested);
+            PARSE_DECLARATOR(0,mode,&declarator,name,scope,owner,&nested,&suffix);   /* VERSION.H drops the last one */
             if(!declarator) {
                 if(nested.distance) {
                     if(current.distance)

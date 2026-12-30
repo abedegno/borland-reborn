@@ -32,6 +32,10 @@
 #include "SYMCLASS.H"
 #include "KIND.H"
 #include "POOL.H"
+#ifdef TC101       /* 1.01's C type record keeps the debug index at offset 2 */
+#undef TYPE_C_DEBUG_INDEX
+#define TYPE_C_DEBUG_INDEX 0x02
+#endif
 
 
 static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node);
@@ -454,8 +458,13 @@ void far pascal WRITE_LINKER_NAME(unsigned int node)
         while(*p) OBJ_PUT_BYTE(RTL_TOUPPER((int)*p++));
     } else if(CSYM_W(symbol,CSYM_FLAGS)&CFLAG_AT_NAME) {
         OBJ_PUT_BYTE(STRING_LENGTH(p)+1);
+#ifdef TC101       /* 1.01 writes its sigil after the name, not before it */
+        while(*p) OBJ_PUT_BYTE(*p++);
+        OBJ_PUT_BYTE('$');
+#else
         OBJ_PUT_BYTE('@');
         while(*p) OBJ_PUT_BYTE(*p++);
+#endif
     } else {
         if(OPTION_UNDERSCORES) {
             OBJ_PUT_BYTE(STRING_LENGTH(p)+1);

@@ -1,0 +1,25 @@
+/* VERSION.H: where the compiler of Turbo C++ 1.01 (TC101) and that of Borland C++ 2.0 differ in how a function
+   is declared.  The record layouts and numbers are in FIELD101.H and MSG101.H. */
+#ifndef VERSION_H
+#define VERSION_H
+#ifdef TC101
+#define REGISTER_20                     /* a variable that only 2.0 keeps in a register */
+/* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take
+   it out of the prototypes, the definitions and the calls alike. */
+#define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
+#define CHECK_SUBTRACTION(node,context,type) CHECK_SUBTRACTION(node,type)
+#define CHECK_INTEGRAL_OP(node,context) CHECK_INTEGRAL_OP(node)
+#define CHECK_COMPARISON(node,context) CHECK_COMPARISON(node)
+#define CHECK_LOGICAL_OP(node,context) CHECK_LOGICAL_OP(node)
+#define CHECK_ADDITION(node,context,type) CHECK_ADDITION(node,type)
+#define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
+#define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
+#define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
+/* 1.01: PARSE_DECLARATOR reports one set of modifiers, and IS_PAREN_TYPE_NAME always records
+   the tokens in stream mode 3. */
+#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
+#define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
+#else
+#define REGISTER_20 register
+#endif
+#endif

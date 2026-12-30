@@ -119,7 +119,9 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         BSS_GROUP_NAME=0;
         BSS_CLASS_NAME=BCC_INTERN_STRING(STR_EMPTY_3);
         DATA_GROUP_NAME=0;
+#ifndef TC101
         DATA_CLASS_NAME=BCC_INTERN_STRING(STR_FAR_DATA);
+#endif
         /* Falls through: the huge model names its code segment as medium and large do. */
     case MM_MEDIUM: case MM_LARGE:
         CODE_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(MODULE_BASE_NAME)+6);
@@ -134,7 +136,9 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
             LOGICAL_LINE=saved_line;
         }
     }
+#ifndef TC101
     if(OPTION_WINDOWS_MODE!=0 && (OPTION_MEMORY_MODEL==MM_TINY || OPTION_MEMORY_MODEL==MM_HUGE)) REPORT_ERROR(MSG_CANNOT_USE_TINY_HUGE);
+#endif
     /* Model macro, and the model's default pointer sizes: MODEL_FAR_DATA set means data
        pointers are far by default, MODEL_FAR_CODE that functions are far. */
     MACRO_DEFINE(MODEL_INFO[OPTION_MEMORY_MODEL].name,STR_1,-1,0);
@@ -239,10 +243,17 @@ unsigned int far pascal BCC_INTERN_STRING(char far *text)
    class FAR_DATA unless overridden; group only if one was given. */
 unsigned int far pascal DEFINE_FAR_SEGMENT(void)
 {
+#ifdef TC101
+    unsigned int segment_class;
+    char number[8];
+    register unsigned int segment;
+    register unsigned int group;
+#else
     unsigned int group;
     char number[8];
     register unsigned int segment;
     register unsigned int segment_class;
+#endif
     segment_class=BCC_INTERN_STRING(STR_FAR_DATA);
     if(*FAR_CLASS_OPTION!='*') {
         segment_class=BCC_INTERN_STRING(FAR_CLASS_OPTION);
@@ -269,9 +280,13 @@ unsigned int far pascal DEFINE_FAR_SEGMENT(void)
    expression node: long when the node's value kind (EXPR_KIND) is TK_HUGE_PTR, int
    otherwise (MODE_HOOK maps a type kind to its basic type). Used by EXPRPARS.C for
    sizeof. */
+#ifdef TC101
+unsigned int far pascal PTR_SCALE_TYPE(unsigned int node)
+#else
 unsigned int far pascal PTR_SCALE_TYPE(register unsigned int node)
+#endif
 {
-    return MODE_HOOK(((unsigned int far *)MK_FP(EXPR_POOL_SEG.segment,node))[1]==TK_HUGE_PTR ? TK_LONG : TK_INT);
+    return MODE_HOOK(*(unsigned int far *)MK_FP(EXPR_POOL_SEG.segment,node+2)==TK_HUGE_PTR ? TK_LONG : TK_INT);
 }
 
 /* EMIT_STARTUP_EXIT_RECORD: writes one #pragma startup/exit table entry: switches the
@@ -279,9 +294,17 @@ unsigned int far pascal PTR_SCALE_TYPE(register unsigned int node)
    (_INIT_/INITDATA or _EXIT_/EXITDATA), writes a byte 1 if the function node is far
    else 0, the priority byte, then the function's address (tiny model: a near offset
    padded with two zero bytes; else a far pointer), and switches the stream back. */
+#ifdef TC101
+void far pascal EMIT_STARTUP_EXIT_RECORD(unsigned int node,unsigned char priority,unsigned int segment_name,unsigned int class_name)
+#else
 void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned char priority,unsigned int segment_name,unsigned int class_name)
+#endif
 {
+#ifdef TC101
+    register unsigned int stream;
+#else
     unsigned int stream;
+#endif
     stream=STREAM_HOOK(((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(2,segment_name,0,class_name));
     if(FLAG_HOOK(TYPE_HOOK(node))&1)
         BYTE_HOOK(1);

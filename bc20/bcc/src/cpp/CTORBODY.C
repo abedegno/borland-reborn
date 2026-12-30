@@ -265,6 +265,18 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
    not. CTOR_DTOR_MODE is 1 while compiling. */
 void far pascal COMPILE_CONSTRUCTOR(void)
 {
+#ifdef TC101
+    unsigned int insertion;
+    unsigned int allocate;
+    unsigned int skip;
+    unsigned int leave;
+    unsigned int initial;
+    unsigned int finish;
+    unsigned char hidden;
+    unsigned int checkpoint;
+    register unsigned int expression;
+    register unsigned int begin;
+#else
     unsigned int allocate;
     unsigned int skip;
     unsigned int leave;
@@ -275,6 +287,7 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     unsigned int checkpoint;
     register unsigned int expression;
     register unsigned int insertion;
+#endif
 
     CTOR_DTOR_MODE=1;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
@@ -310,7 +323,11 @@ void far pascal COMPILE_CONSTRUCTOR(void)
         APPEND_BLOCK_IF_NONZERO(skip);
         APPEND_BLOCK_IF_NONZERO(leave);
         APPEND_BLOCK_IF_NONZERO(begin);
+#ifdef TC101
+        SYM_B(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xEF;
+#else
         SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xFFEF;
+#endif
         APPEND_BLOCK_IF_NONZERO(finish);
     }
     /* The constructor's own statements, then temporaries' destructors, return this. */
@@ -325,7 +342,11 @@ void far pascal COMPILE_CONSTRUCTOR(void)
             SPLICE_STATEMENT_CHAIN(skip,insertion);
             SPLICE_STATEMENT_CHAIN(allocate,insertion);
             SPLICE_STATEMENT_CHAIN(finish,begin);
+#ifdef TC101
+            SYM_B(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xEF;
+#else
             SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xFFEF;
+#endif
         }
         EXPR_BANK_RESET(checkpoint);
     }

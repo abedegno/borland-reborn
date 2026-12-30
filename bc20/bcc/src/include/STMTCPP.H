@@ -1,6 +1,7 @@
 /* STMTCPP.H: the declarations and record layouts of parser/STMTCPP.C. */
 #ifndef STMTCPP_H
 #define STMTCPP_H
+#include "VERSION.H"
 #include "DATA.H"
 
 extern unsigned int SCOPE_POOL_SEG;
