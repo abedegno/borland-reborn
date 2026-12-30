@@ -186,7 +186,11 @@ unsigned char far pascal IS_FRIEND(unsigned int tag)
     entry = RETURN_FORM_SEEN;
     while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
         entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
+#ifdef TC101
+    if (entry == 0) {
+#else
     if (entry == 0 && CURRENT_CLASS_TYPE != 0) {
+#endif
         entry = TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE), TAG_FRIEND_OF);
         while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
             entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
@@ -202,7 +206,11 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigne
    but code 3; members of a class derived from node may use public and protected members
    through an object of their own class; friends of other may use all but 3. Note
    IS_BASE_CLASS(a,b,0) means "a is a base of b" (see CPPCTOR.C). */
+#ifdef TC101
+static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,unsigned int node,register unsigned int other)
+#else
 static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,register unsigned int node,unsigned int other)
+#endif
 {
     if(node==0 || mode==4) return 1;
     if(IS_FRIEND(TAG_W(CLASS_BODY(node),TAG_SYMBOL)) && (other==0 || IS_BASE_CLASS(node,other,0)))

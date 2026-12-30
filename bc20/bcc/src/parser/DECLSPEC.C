@@ -24,9 +24,6 @@
    a pointer that is not attached to its target yet. In TAG_CLASS_FLAGS, 0x20 means
    declared with "class" and 0x200 that the definition had errors. The macros T, TB and
    CL read a field of a type record and of a class body record. */
-#ifdef TC101      /* 1.01: no scratch parameter */
-#define TYPE_PATH_FAR(type,mode,owner,spec,scratch) TYPE_PATH_FAR(type,mode,owner,spec)
-#endif
 #include <dos.h>
 #include "DECLSPEC.H"
 #include "SYMCLASS.H"

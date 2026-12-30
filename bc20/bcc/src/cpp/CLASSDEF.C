@@ -210,7 +210,7 @@ static unsigned int far pascal TYPE_OPERATOR(unsigned int fallback,
                 PARSE_DECL_SPECIFIERS(6, (void far *)&code, (void far *)&first,
                     (void far *)&second, (void far *)&value,
                     (void far *)&pair1[0], (void far *)&third);
-                if (code != 0x82 || first != 0 || second != 0) {
+                if (code != TOK_NONE || first != 0 || second != 0) {
                     REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_4 :
                         second ? (char far *)STR_VIRTUAL_4 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
                 }
@@ -586,7 +586,7 @@ static int far pascal TYPE_FINALIZE(void)
         if (MEMBER_QUALIFIER_CLASS != 0) {
             result = TYPE_BUILD(MEMBER_QUALIFIER_CLASS, TYPE_EXPR, CURRENT_DECLARATOR_NAME, SPECIAL_MEMBER_KIND);
         } else {
-            DECLARE_FUNCTION(TYPE_EXPR, CURRENT_DECLARATOR_NAME, SPECIAL_MEMBER_KIND, 0x82,
+            DECLARE_FUNCTION(TYPE_EXPR, CURRENT_DECLARATOR_NAME, SPECIAL_MEMBER_KIND, TOK_NONE,
                     (unsigned int far *)&result, (unsigned char far *)&extra);
         }
         CACHE_ADD(result, ACTIVE_LIST);
@@ -605,7 +605,7 @@ static int far pascal TYPE_FINALIZE(void)
         if (MEMBER_QUALIFIER_CLASS == 0 && SPECIAL_MEMBER_KIND == 0) {
             node = DECLARE_TAG(CURRENT_DECLARATOR_NAME);
             SYM_B(node,SYM_STORAGE_CLASS)=(SYM_B(node,SYM_STORAGE_CLASS)&7)|0x58;
-            SYM_W(node,SYM_TYPE)=NEW_RECORD_TYPE(TOK_STRUCT,0x82);
+            SYM_W(node,SYM_TYPE)=NEW_RECORD_TYPE(TOK_STRUCT,TOK_NONE);
             TAG_W(CLASS_BODY(SYM_W(node,SYM_TYPE)),TAG_SYMBOL)=node;
             TAG_W(CLASS_BODY(SYM_W(node,SYM_TYPE)),TAG_FRIEND_OF)=LIST_CONS(0, ACTIVE_LIST);
             (void)0;    /* match: without it BCC merges the store above with the one at the start */
@@ -1163,7 +1163,7 @@ static unsigned char far pascal TYPE_RECORD(unsigned int depth)
                 FORMAT_MEMBER_NAME(SPECIAL_MEMBER_KIND, TYPE_EXPR, STRUCT_BODY_TYPE), 0L);
         else
             NO_THIS_PARAMETER = 1;
-        STORAGE_CLASS_TOKEN = 0x82;
+        STORAGE_CLASS_TOKEN = TOK_NONE;
     }
     result = TYPE_DEFINE();
     if (CURRENT_TOKEN == TOK_SEMICOLON) {
@@ -1203,7 +1203,7 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
         if (TOKEN_TYPE == TOK_SCOPE && TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE) != STRUCT_BODY_TYPE)
             return 3;
     }
-    STORAGE_CLASS_TOKEN = 0x82;
+    STORAGE_CLASS_TOKEN = TOK_NONE;
     _AL = 0;
     PARSE_FLAG2 = _AL;
     MEMBER_DECL_FRIEND = _AL;
@@ -1225,7 +1225,7 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
         if (STORAGE_CLASS_TOKEN != TOK_NONE && STORAGE_CLASS_TOKEN != TOK_STATIC &&
             STORAGE_CLASS_TOKEN != TOK_INLINE && STORAGE_CLASS_TOKEN != TOK_TYPEDEF) {
             REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT, TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
-            STORAGE_CLASS_TOKEN = 0x82;
+            STORAGE_CLASS_TOKEN = TOK_NONE;
         }
     }
     if (TYPE_EXPR == STRUCT_BODY_TYPE && CURRENT_TOKEN == TOK_LPAREN) {

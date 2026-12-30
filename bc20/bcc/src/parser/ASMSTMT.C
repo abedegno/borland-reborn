@@ -24,6 +24,7 @@
    of line, 0x74 to 0x80 classes of keywords from the table, 123 any other
    character).  In C (CPP_MODE clear) some problems are only
    warnings. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "MSG.H"
@@ -36,11 +37,6 @@
 #else
 #define ASMT_CODE(n) (n)
 #define ASM_KEYWORD_COUNT 245
-#endif
-#ifdef TC101       /* the two versions keep other variables in registers */
-#define REGISTER_20
-#else
-#define REGISTER_20 register
 #endif
 #define ASMT_PLAIN       0x74
 #ifndef TC101

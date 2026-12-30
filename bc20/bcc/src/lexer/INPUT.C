@@ -36,6 +36,7 @@
    separate: they read source lines through the file handle again to copy
    them into assembly output as comments, probably for -S listings with
    source lines. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -45,12 +46,7 @@
 #include "POOL.H"
 #include "IDE.H"
 #ifdef TC101       /* the two versions keep other variables in registers */
-#define REGISTER_101 register
-#define REGISTER_20
 extern unsigned char OPTION_LINE_NUMBERS,OPTION_SOURCE_DEBUG,COMPILER_MODE;
-#else
-#define REGISTER_101
-#define REGISTER_20 register
 #endif
 #ifdef IDE          /* a source may be an editor's text, which has a position of its own */
 #define RTL_LSEEK IDE_LSEEK

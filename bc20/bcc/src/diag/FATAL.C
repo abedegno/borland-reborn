@@ -11,7 +11,7 @@
    BC.EXE, the IDE, has its own function, which adds the message to the message
    window; it is one source with that window and is not recovered. */
 #include "DATA.H"
-extern unsigned int ERROR_COUNT,DIAGNOSTIC_COUNT;
+extern int ERROR_COUNT,DIAGNOSTIC_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern void near pascal BCC_FORMAT_DIAGNOSTIC(char far *,char far *,unsigned int);
 extern void far pascal LONG_JUMP(void far *,int);

@@ -100,6 +100,17 @@ static void near pascal MANGLE_COUNTED_NAME(unsigned int symbol,
 
 /* MANGLE_CLASS_PREFIX: appends '@' and, for a member, the class name, '@' and the marker '0'
    for a huge class (or with OPTION_FLAG). owner is the class's tag symbol or 0. */
+#ifdef TC101       /* 1.01 has no huge classes, so no 0 after the class name */
+static void near pascal MANGLE_CLASS_PREFIX(unsigned int owner,
+    struct NameBuffer far *out)
+{
+    MANGLE_CHAR('@',out);
+    if(owner) {
+        MANGLE_NAME_OF(owner,out);
+        MANGLE_CHAR('@',out);
+    }
+}
+#else
 static void near pascal MANGLE_CLASS_PREFIX(register unsigned int owner,
     struct NameBuffer far *out)
 {
@@ -111,6 +122,7 @@ static void near pascal MANGLE_CLASS_PREFIX(register unsigned int owner,
             MANGLE_CHAR('0',out);
     }
 }
+#endif
 
 /* MANGLE_PLAIN_NAME: out = @[Class@]name, the mangled name of a data symbol, or the
    start of a function's name. */
@@ -191,6 +203,52 @@ static unsigned char near pascal HAS_SHORT_CODE(register unsigned int type)
    virtual-base flag of a constructor or the flags of a destructor). A type equal to an
    earlier parameter's (up to 35 remembered) is written as 't' plus the earlier
    position's code. */
+#ifdef TC101       /* 1.01 keeps the back-reference search in a register and the count in memory */
+static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_this,
+    unsigned char skip_hidden,struct NameBuffer far *out)
+{
+    unsigned char variadic;
+    union ArgumentHistory workspace;
+    register unsigned int parameter;
+    register int search;
+    int count;
+
+    parameter=TYPE_W(type,TYPE_PARAMS);
+    variadic=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)!=0;
+    if(skip_this)
+        parameter=FORMAL_W(parameter,FORMAL_NEXT);
+    if(skip_hidden)
+        parameter=FORMAL_W(parameter,FORMAL_NEXT);
+    count=0;
+    if(!parameter)
+        MANGLE_CHAR('v',out);
+    else {
+        do {
+            if(count<=35)
+                ((unsigned int far *)workspace.slots)[++count]=FORMAL_W(parameter,FORMAL_TYPE);
+            if(HAS_SHORT_CODE(FORMAL_W(parameter,FORMAL_TYPE)))
+                MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
+            else {
+                for(search=1;
+                    search<count &&
+                        !TYPES_COMPATIBLE(((unsigned int far *)workspace.slots)[search],
+                            FORMAL_W(parameter,FORMAL_TYPE),0);
+                    ++search)
+                    ;
+                if(search>=count)
+                    MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
+                else {
+                    MANGLE_CHAR('t',out);
+                    MANGLE_CHAR(MANGLE_BACKREF_CODES[search],out);
+                }
+            }
+            parameter=FORMAL_W(parameter,FORMAL_NEXT);
+        } while(parameter);
+    }
+    if(variadic)
+        MANGLE_CHAR('e',out);
+}
+#else
 static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_this,
     unsigned char skip_hidden,struct NameBuffer far *out)
 {
@@ -234,6 +292,7 @@ static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_th
     if(variadic)
         MANGLE_CHAR('e',out);
 }
+#endif
 
 /* MANGLE_BINARY_OPERATOR: @[Class@]$b<name> for a binary operator function; operation is the
    operator's token code and selects the short name (add, sub, asg, ...; '?' if unknown;
@@ -487,14 +546,22 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
     owner=(SYM_B(symbol,SYM_FLAGS)&SFLAG_MEMBER)?SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE):0;
     owner_symbol=owner==0?0:TAG_W(CLASS_BODY(owner),TAG_SYMBOL);
     if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
+#ifdef TC101       /* 1.01 reads the function flags as a byte */
+        skip_this=owner && !(SYM_B(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER);
+#else
         skip_this=owner && !(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER);
+#endif
         skip_hidden=0;
         MANGLE_FUNCTION_PREFIX(owner_symbol,symbol,out);
         if(owner) {
             if(SYM_W(symbol,SYM_FUNC_KIND)==FK_DESTRUCTOR)
                 skip_hidden=1;
             else if(SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR)
+#ifdef TC101       /* 1.01 reads the class flags as a byte */
+                skip_hidden=(*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,CLASS_BODY(owner)+TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+#else
                 skip_hidden=(TAG_W(CLASS_BODY(owner),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+#endif
         }
         MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),skip_this,skip_hidden,out);
     } else

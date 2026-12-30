@@ -36,6 +36,7 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "SYMCLASS.H"
+#include "VERSION.H"
 
 
 static unsigned int near pascal STRIP_REFERENCE(register unsigned int value);
@@ -97,12 +98,19 @@ unsigned int far pascal DEREF_REFERENCE_EXPR(unsigned int node)
         return node;
     if (EXPR_W(node,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_MEMBER_ALIAS)
         return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_STRUCTURE,node);
+#ifdef TC101
+    /* 1.01 dereferences a reference to a function, too, and does not compare the types */
+    if ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+            (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)) {
+        if (EXPR_W(node,EXPR_OP)==EOP_ADDR) {
+#else
     if ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
             (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) &&
             !((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
               TYPE_W(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)) {
         if (EXPR_W(node,EXPR_OP)==EOP_ADDR &&
                 TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET)==EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE)) {
+#endif
             next=EXPR_W(node,EXPR_LEFT);
             FREE_EXPR_NODE(node);
             node=next;
@@ -168,6 +176,10 @@ static void far pascal ACCUMULATE_BASE_OFFSET(register unsigned int left,unsigne
                                unsigned char far *state)
 {
     register unsigned int cursor;
+#ifdef TC101                    /* the class types without const and volatile */
+    right=TYPE_W(right,TYPE_TAG_BODY);
+    left=TYPE_W(left,TYPE_TAG_BODY);
+#endif
     *state=0;
     if(right==left) {
         *state=1;
@@ -207,12 +219,17 @@ extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsi
    is saved in a temporary and tested: p ? adjusted : (char *)p. Without any offset the
    conversion is just a checked cast. */
 unsigned int far pascal CONVERT_DERIVED_TO_BASE(unsigned int node,unsigned int target,
-                                 register unsigned int middle,register unsigned int type,
+                                 REGISTER_20 unsigned int middle,register unsigned int type,
                                  unsigned char to_reference,unsigned char null_test)
 {
     unsigned int offset,virtual_base;
     unsigned char state;
     unsigned int result,save;
+#ifdef TC101                    /* the class types without const and volatile */
+    type=TYPE_W(type,TYPE_TAG_BODY);
+    target=TYPE_W(target,TYPE_TAG_BODY);
+    middle=TYPE_W(middle,TYPE_TAG_BODY);
+#endif
             if (type==target)
         return node;
     if (to_reference) null_test=0;
@@ -273,6 +290,9 @@ unsigned int far pascal CONVERT_BASE_TO_DERIVED(unsigned int node,unsigned int t
 }
 
 
+#ifdef TC101                    /* 1.01 has no parameter for a temporary to use */
+#define ADJUST_MEMBER_FUNC_PTR_BASE(node,left,right,temp) ADJUST_MEMBER_FUNC_PTR_BASE(node,left,right)
+#endif
 unsigned int far pascal ADJUST_MEMBER_FUNC_PTR_BASE(unsigned int node,unsigned int left, unsigned int right,unsigned int temp);
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 extern unsigned char far pascal IS_SIDE_EFFECT_FREE(unsigned int);
@@ -289,6 +309,39 @@ extern unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int);
    make a new local. */
 unsigned int far pascal ADJUST_MEMBER_FUNC_PTR_BASE(register unsigned int node,unsigned int left,
                                  unsigned int right,unsigned int temp)
+#ifdef TC101
+{
+    unsigned int temp;
+    unsigned int saved;
+    int delta;
+    unsigned int unused;
+    unsigned char state;
+    unsigned int result;
+    register unsigned int aux;
+    delta=0;
+    unused=0;
+    state=0;
+    ACCUMULATE_BASE_OFFSET(left,right,&delta,&unused,&state);
+    if (delta) {
+        if (EXPR_W(node,EXPR_OP)==EOP_MEMBER_PTR)
+            EXPR_W(node,EXPR_LEFT)+=delta;
+        else {
+            saved=EXPR_W(node,EXPR_TYPE);
+            temp=CREATE_LOCAL_TEMP(saved);
+            node=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(temp),node);
+            aux=ANALYZE_EXPRESSION(MAKE_SYMBOL_NODE(temp),0,0);
+            EXPR_W(aux,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
+            aux=MAKE_BINARY_NODE(TOK_DOT,aux,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
+            result=MAKE_CONDITIONAL_NODE(TOK_QUESTION,MAKE_SYMBOL_NODE(temp),
+                MAKE_INT_CONSTANT(INT_TYPE,(long)delta),MAKE_INT_CONSTANT(INT_TYPE,0L));
+            aux=MAKE_BINARY_NODE(TOK_ADD_ASSIGN,aux,result);
+            node=JOIN_COMMA_EXPR(node,aux);
+            node=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(node,MAKE_SYMBOL_NODE(temp)),0,0);
+            EXPR_W(node,EXPR_TYPE)=saved;
+        }
+    }
+    return node;
+#else
 {
     unsigned int saved;
     int delta;
@@ -333,9 +386,11 @@ unsigned int far pascal ADJUST_MEMBER_FUNC_PTR_BASE(register unsigned int node,u
     node=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(node,COPY_EXPR_TREE(temp)),0,0);
     EXPR_W(node,EXPR_TYPE)=saved;
     return node;
+#endif
 }
 
 
+#ifndef TC101
 unsigned int far pascal ADJUST_NODE_BASE_OFFSET(unsigned int node,unsigned int left,unsigned int right);
 /* ADJUST_NODE_BASE_OFFSET: the same for a pointer to data member, which is an offset:
    adds the difference between classes left and right to a constant, or builds
@@ -374,6 +429,7 @@ unsigned int far pascal ADJUST_NODE_BASE_OFFSET(register unsigned int node,unsig
     node=MAKE_CAST_NODE(type,node);
     return ANALYZE_EXPRESSION(node,type,0);
 }
+#endif
 
 
 unsigned int far pascal GET_BASE_OFFSET(unsigned int left,unsigned int right);

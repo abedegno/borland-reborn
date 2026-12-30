@@ -1210,14 +1210,16 @@ extern char far * far pascal FORMAT_SYMBOL(unsigned int);
    constructor's result is stored back into this. Frees keys. */
 unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
 {
-    REGISTER_101 unsigned int expr;
+#ifdef TC101
+    unsigned int result;
+    register unsigned int expr;
+#else
+    unsigned int expr;
+#endif
     unsigned int symbol;
     unsigned int found;
-#ifdef TC101
     register unsigned int param;
-    unsigned int result;
-#else
-    register unsigned int param;
+#ifndef TC101
     register unsigned int result;
 #endif
 
@@ -1349,13 +1351,14 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
     unsigned int member;
     register unsigned int param;
 
-#ifdef TC101
     result=0;
+#ifdef TC101                    /* 1.01 has no DDVT, and skips the bases of a class without a vtable */
+    if(TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE)>0) {
     param=TAG_W(CLASS_BODY(type),TAG_BASES);
-    if((base=TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE))>0 && !nested) {
+    base=TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE);
+    if(!nested) {
         member=BCC_MEMBER_LOOKUP(type);
 #else
-    result=0;
     if((TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE)>0 || (CLASS_FLAGS_OF(type)&TAGF_DDVT_CLASS)) && !nested) {
         base=TAG_W(CLASS_BODY(type),TAG_VTABLE_SIZE);
         member=BCC_MEMBER_LOOKUP(type);
@@ -1383,6 +1386,9 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
             result=JOIN_COMMA_EXPR(result,expr);
         }
     }
+#ifdef TC101
+    }
+#endif
     return result;
 }
 
@@ -1466,7 +1472,7 @@ void far pascal FREE_PARAM_ITEM(unsigned int param)
    flag of constructors, TOK_DELETE for the flags of destructors. */
 void far pascal ADD_HIDDEN_PARAMETER(unsigned int type,unsigned int kind)
 {
-    REGISTER_20 unsigned int symbol;
+    register unsigned int symbol;
 
     symbol=ALLOC_FORMAL_RECORD();
     FORMAL_W(symbol,FORMAL_TYPE)=INT_TYPE;

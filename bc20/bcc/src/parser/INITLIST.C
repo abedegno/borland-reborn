@@ -24,6 +24,7 @@
    TYPEF_FAR_ARRAY are written through NEXT_DATA_BANK / EMIT_DATA_SPANS, probably the
    huge data path. Records are read through the accessors of POOL.H (EXPR_W, TYPE_W,
    SYM_B, TAG_W, MEMBER_W ...). */
+#include "VERSION.H"
 #include <dos.h>
 #include "INITLIST.H"
 #include "SYMCLASS.H"
@@ -31,13 +32,6 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
-#ifdef TC101       /* the two versions keep other variables in registers */
-#define REGISTER_101 register
-#define REGISTER_20
-#else
-#define REGISTER_101
-#define REGISTER_20 register
-#endif
 
 /* END_BRACE_INIT: expects the '}' closing a brace initializer. Anything else is
    reported (as "too many initializers" if it could start another value) and skipped up

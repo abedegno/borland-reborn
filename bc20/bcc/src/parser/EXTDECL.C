@@ -6,6 +6,7 @@
    SET_FUNCTION_SYMBOL_TYPE, MERGE_FUNCTION_DECLARATION, DECLARE_FUNCTION, DECLARE_TYPEDEF,
    DECLARE_VARIABLE, PARSE_DECL_INITIALIZER, PARSE_EXTERNAL_DECLARATIONS. Map of all
    sources: docs/SOURCE-MAP.md. */
+#include "VERSION.H"
 #include <dos.h>
 #include "BUILD.H"
 #include "SYMCLASS.H"
@@ -33,13 +34,6 @@
    function starts as 6), 8 typedef, 9 a constant whose value is known (C++ const
    scalars), 10 probably a predeclared intrinsic. The storage class of a declaration is
    its token, TOK_NONE when none is given. */
-#ifdef TC101       /* the two versions keep other variables in registers */
-#define REGISTER_101 register
-#define REGISTER_20
-#else
-#define REGISTER_101
-#define REGISTER_20 register
-#endif
 #ifdef TC101       /* message: the '=' of an initializer is missing */
 #define MSG_ASSIGN_MISSING 196
 #else

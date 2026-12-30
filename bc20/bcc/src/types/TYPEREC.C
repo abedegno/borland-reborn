@@ -29,6 +29,7 @@
    alignment, byte 3 the size (the same byte TYPESIZE.C reads as KIND_SIZE_TABLE).
    C_TRUNCATE_CONSTANT is a copy of CPP_TRUNCATE_CONSTANT in expr/TRUNCVAL.C. */
 /* opts: -mm -G -O -Z -p -Y */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -38,10 +39,8 @@
 #include "POOL.H"
 #ifdef TC101       /* the C layout is word aligned in 1.01 */
 #define C_TYPE_RECORD_SIZE 12
-#define REGISTER_20
 #else
 #define C_TYPE_RECORD_SIZE 10
-#define REGISTER_20 register
 #endif
 
 

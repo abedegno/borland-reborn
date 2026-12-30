@@ -1,5 +1,6 @@
 /* target: ovr105_C138UNIT */
 /* opts: -mm -O- -Z -p -Y -y -B */
+/* opts101: -a -mm -O -Z -p -Y -y */
 /* Role: lexer: comment skipping (block and line comments) in the input buffer, written as
    inline assembly. Entry points: COMMENT_BLOCK, COMMENT_LINE, SCAN_EMPTY. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -26,8 +27,8 @@ extern void far pascal LEX_NEWLINE(char);
 extern unsigned int  INPUT_INDEX;
 extern unsigned int  INPUT_LIMIT;
 
-#ifdef IDE
-/* The IDE has both functions in C, with one INPUT_REFILL test per character.  BCC.EXE's are the
+#if defined(IDE) || defined(TC101)
+/* The IDE and 1.01 have both functions in C, with one INPUT_REFILL test per character.  BCC.EXE's are the
    faster assembly versions below. */
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* COMMENT_BLOCK: skips a block comment. Called after the opening delimiter; returns

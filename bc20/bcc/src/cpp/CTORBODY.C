@@ -27,6 +27,7 @@
    THIS_NAME is this, VTABLE_PTR_NAME the constructor's virtual-base flag and
    OPERATOR_DELETE_NAME the destructor's flags; see CPPCTOR.C. BCC_TREE_LINK is the
    function's outermost scope and BCC_TREE_SPECIAL the function symbol. */
+#include "VERSION.H"
 #include <dos.h>
 #include "CTORBODY.H"
 #include "SYMCLASS.H"
@@ -35,10 +36,6 @@
 #include "POOL.H"
 #ifdef TC101
 /* 1.01 reads the class flags of a class as a byte */
-#define TAG_B(r,o) (*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
-#define CLASS_FLAGS_OF(t) TAG_B(CLASS_BODY(t),TAG_CLASS_FLAGS)
-#else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
 #endif
 
 

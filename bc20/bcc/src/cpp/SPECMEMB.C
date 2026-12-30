@@ -21,6 +21,7 @@
    (TOK_XOR), which COMPILE_SPECIAL_MEMBER turns into the returned value.
    INIT_VECTOR_ELEMENTS, also used by CPPCTOR.C and CPPINIT.C, builds the run-time call
    that default constructs every element of an array. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "TOKEN.H"
@@ -29,10 +30,6 @@
 #include "POOL.H"
 #ifdef TC101
 /* 1.01 reads the class flags of a class as a byte */
-#define TAG_B(r,o) (*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
-#define CLASS_FLAGS_OF(t) TAG_B(CLASS_BODY(t),TAG_CLASS_FLAGS)
-#else
-#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
 #endif
 
 

@@ -4,6 +4,7 @@
 #define VERSION_H
 #ifdef TC101
 #define REGISTER_20                     /* a variable that only 2.0 keeps in a register */
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 /* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take
    it out of the prototypes, the definitions and the calls alike. */
 #define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
@@ -15,11 +16,24 @@
 #define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
 #define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
 #define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
+#define BUILD_DEREF(node,context,reference) BUILD_DEREF(node,reference)
+#define BUILD_ADDRESS_OF(node,context,type) BUILD_ADDRESS_OF(node,type)
+#define BUILD_INCDEC(node,context) BUILD_INCDEC(node)
+#define PREPARE_OPERAND(output,context,hint,mask) PREPARE_OPERAND(output,hint,mask)
+#define CHECK_SUBSCRIPT(node,context) CHECK_SUBSCRIPT(node)
+#define CHECK_POINTER_INDIRECTION(node,context,kind) CHECK_POINTER_INDIRECTION(node,kind)
+#define CHECK_COMPOUND_ASSIGNMENT(node,context,hint) CHECK_COMPOUND_ASSIGNMENT(node,hint)
+#define ANALYZE_COMMA_EXPR(node,context,type) ANALYZE_COMMA_EXPR(node,type)
+#define TRY_BINARY_OPERATOR_CALL(output,operation,context) TRY_BINARY_OPERATOR_CALL(output,operation)
+#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
+/* 1.01: TYPE_PATH_FAR takes no scratch parameter. */
+#define TYPE_PATH_FAR(type,mode,owner,spec,scratch) TYPE_PATH_FAR(type,mode,owner,spec)
 /* 1.01: PARSE_DECLARATOR reports one set of modifiers, and IS_PAREN_TYPE_NAME always records
    the tokens in stream mode 3. */
 #define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
 #define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
 #else
 #define REGISTER_20 register
+#define REGISTER_101
 #endif
 #endif

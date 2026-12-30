@@ -76,7 +76,13 @@ static void near pascal EMIT_ASM_FUNCTION_DEBUG(unsigned int records);
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int NAME_POOL_SEG;
 extern unsigned char OPTION_SOURCE_DEBUG;
 extern signed char OPTION_UNDERSCORES;
+#ifdef TC101
+extern char near *ASM_TYPE_NAME_TABLE[];
+#undef TYPE_C_DEBUG_INDEX
+#define TYPE_C_DEBUG_INDEX 2
+#else
 extern char far *ASM_TYPE_NAME_TABLE[];
+#endif
 extern void (far pascal *NAME_HOOK)(unsigned int);
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
@@ -98,9 +104,13 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    spellings. */
 void far pascal C_WRITE_ASM_EXTERNALS(void)
 {
+#ifdef TC101
+    register unsigned int symbol,number;
+#else
     register unsigned int symbol,type_node;
     unsigned int number;
     long product;
+#endif
     unsigned int head;
     char far *p;
     head=SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS);
@@ -110,6 +120,7 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
             /* Note: case 1 has no break and continues into case 3. */
         switch ((unsigned int)CSYM_B(symbol,CSYM_CLASS)) {
         case SC_EXTERN:
+#ifndef TC101       /* 1.01 has no communal variables */
             if (CSYM_W(symbol,CSYM_FLAGS)&CFLAG_TENTATIVE) {
                 type_node=CSYM_W(symbol,CSYM_TYPE);
                 product=1;
@@ -118,7 +129,9 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
                     type_node=TYPE_W(type_node,TYPE_TARGET);
                 }
                 EMIT_COMM_DECLARATION(symbol,(CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(type_node),product);
-            } else {
+            } else
+#endif
+            {
                 PUT_CODE_STRING(TEXT(STR_EXTRN));
                 NAME_HOOK(symbol);
                 PUT_CODE_CHAR(':');
@@ -130,9 +143,12 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
             PUT_CODE_STRING(TEXT(STR_CR_NL));
             break;
         case SC_GLOBAL:
+#ifndef TC101       /* 1.01 has no _export */
             if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_KIND)==TK_FUNCTION && (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_FUNC_FLAGS)&FUNCF_EXPORT))
                 PUT_CODE_STRING(TEXT(STR_PUBLICDLL));
-            else PUT_CODE_STRING(TEXT(STR_PUBLIC_2));
+            else
+#endif
+            PUT_CODE_STRING(TEXT(STR_PUBLIC_2));
             NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_CR_NL));
         case SC_STATIC:
@@ -223,6 +239,13 @@ extern unsigned int NAME_POOL_SEG;
 void far pascal C_PUT_SYMBOL_NAME(register unsigned int node)
 {
     char far *p;
+#ifdef TC101
+    p=STRING_COPY(TEXT(BCC_DEBUG_NAME),(char far *)MK_FP(
+        *((unsigned int near *)NAME_WORD(node,4)),NAME_WORD(node,2)));
+    if (CSYM_B(node,CSYM_CLASS)==SC_STATIC)
+        PUT_CODE_STRING(p);
+    else
+#endif
     if (CSYM_B(node,CSYM_CLASS)==SC_BLOCK_STATIC) {
         if (CSYM_W(node,CSYM_SEGMENT)==DATA_SEGMENT_ID) PUT_CODE_STRING(TEXT(STR_D));
         else PUT_CODE_STRING(TEXT(STR_B));
@@ -230,19 +253,27 @@ void far pascal C_PUT_SYMBOL_NAME(register unsigned int node)
         PUT_CODE_CHAR('+');
         EMIT_DECIMAL(CSYM_W(node,CSYM_OFFSET));
     } else {
+#ifndef TC101
         p=STRING_COPY(TEXT(BCC_DEBUG_NAME),(char far *)MK_FP(
             *((unsigned int near *)NAME_WORD(node,4)),NAME_WORD(node,2)));
         if (CSYM_B(node,CSYM_CLASS)==SC_STATIC)
             PUT_CODE_STRING(p);
-        else if (CSYM_W(node,CSYM_FLAGS)&CFLAG_PASCAL) {
+        else
+#endif
+        if (CSYM_W(node,CSYM_FLAGS)&CFLAG_PASCAL) {
             while (*p) {
                 PUT_CODE_CHAR(RTL_TOUPPER((int)*p));
                 ++p;
             }
         } else {
             if (CSYM_W(node,CSYM_FLAGS)&CFLAG_AT_NAME) {
+#ifdef TC101       /* 1.01 marks such a name with '$' at its end */
+                PUT_CODE_STRING(p);
+                PUT_CODE_CHAR('$');
+#else
                 PUT_CODE_CHAR('@');
                 PUT_CODE_STRING(p);
+#endif
             } else {
                 if (OPTION_UNDERSCORES) PUT_CODE_CHAR('_');
                 PUT_CODE_STRING(p);

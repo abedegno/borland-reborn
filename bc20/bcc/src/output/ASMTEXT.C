@@ -148,10 +148,15 @@ static void far pascal ASM_OPEN_OUTPUT(char far *filename)
     if(!(CODE_OUTPUT_FLAGS&CODEF_PATH_GIVEN)) {
 #endif
         STRING_APPEND(path,TEXT(STR_ASM_2));
+#ifndef TC101
         ASM_OUTPUT_PATH=POOL_ALLOC(&STRING_POOL_SEG,STRING_LENGTH(path)+1);
         STRING_COPY((char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH),path);
+#endif
     }
     if(CREATE_OUTPUT_FILE(path)==-1) REPORT_FATAL(MSG_UNABLE_CREATE_OUTPUT,path);
+#ifdef TC101        /* 1.01 writes the longer name over the old one */
+    STRING_COPY((char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH),path);
+#endif
     if(OPTION_TARGET_CPU==1) {
         PUT_CODE_STRING(TEXT(STR_286));
         if(OPTION_FLOAT_MODE==2) PUT_CODE_STRING(TEXT(STR_287));
@@ -175,10 +180,16 @@ static void near pascal EMIT_GROUP_DEFINITION(unsigned int group)
 {
     register unsigned int node;
     unsigned int emitted;
+#ifndef TC101
     emitted = 0;
     node = SEGMENT_LIST_HEAD;
+#endif
     PUT_FAR_STRING(*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, group + SEGDEF_INDEX), (unsigned)&STRING_POOL_SEG);
     PUT_CODE_STRING((char near *)(STR_GROUP));
+#ifdef TC101
+    emitted = 0;
+    node = SEGMENT_LIST_HEAD;
+#endif
     for (; node != 0; node = *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node)) {
         if (*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_GROUP) != group)
             continue;
@@ -240,9 +251,15 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    ASM_TRAILER_HOOK, and "\tend" followed by ^Z. */
 void far pascal ASM_FINISH_OUTPUT(void)
 {
+#ifdef TC101
+    int count;
+    register unsigned int offset,index;
+    unsigned int group;
+#else
     register unsigned int group;
     register unsigned int offset,index;
     int count;
+#endif
     PUT_CODE_STRING(TEXT(STR_DEBUG_C_E9));
     for(group=GROUP_LIST_HEAD;group;group=SEGDEF_W(group,SEGDEF_NEXT)) {
         if(SEGDEF_W(group,SEGDEF_GROUP)) EMIT_GROUP_DEFINITION(group);
@@ -441,7 +458,7 @@ static int near pascal INSTRUCTION_SIZE(unsigned int kind)
             return count+2;
     } else if(length==-2) {
         if(SECOND_ASM_OPERAND.kind==OPK_IMMEDIATE && FIRST_ASM_OPERAND.kind==OPK_REGISTER && FIRST_ASM_OPERAND.reg==0) {
-            if(((unsigned char near *)entry)[7]==2)
+            if(entry->tail[0]==2)
                 return 3;
             else
                 return 2;
@@ -632,7 +649,9 @@ extern void (far pascal *NAME_HOOK)(unsigned int);
    register), reg (register or base), offset, symbol. */
 static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,int type)
 {
+#ifndef TC101
     int owner;
+#endif
     unsigned int node;
     int printed;
     printed=0;
@@ -661,15 +680,24 @@ static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,i
         }
         break;
     case OPK_SEGMENT:
+#ifdef TC101
+        if(GET_SYMBOL_KIND_HOOK(operand->symbol)==SC_STATIC && SYMBOL_ELEMENT_KIND_HOOK(operand->symbol)!=TK_FUNCTION) {
+            if(GET_SYMBOL_SEGMENT_HOOK(operand->symbol)==0) node=FIND_SEGMENT(DATA_SEGMENT_ID);
+            else node=FIND_SEGMENT(GET_SYMBOL_SEGMENT_HOOK(operand->symbol));
+#else
         owner=GET_SYMBOL_SEGMENT_HOOK(operand->symbol);
         if(GET_SYMBOL_KIND_HOOK(operand->symbol)==SC_STATIC && SYMBOL_ELEMENT_KIND_HOOK(operand->symbol)!=TK_FUNCTION && owner!=-1) {
             node=owner==0 ? FIND_SEGMENT(DATA_SEGMENT_ID) : FIND_SEGMENT(owner);
+#endif
             if(SEGDEF_W(node,SEGDEF_GROUP)!=0)
                 PUT_FAR_STRING(SEGDEF_W(SEGDEF_W(node,SEGDEF_GROUP),SEGGRP_NAME),(unsigned)&STRING_POOL_SEG);
             else
                 PUT_FAR_STRING(SEGDEF_W(node,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
         } else {
             PUT_CODE_STRING(S(STR_SEG));
+#ifdef TC101
+            EMIT_GROUP_PREFIX(operand->symbol);
+#endif
             if(operand->symbol!=0) NAME_HOOK(operand->symbol);
         }
         break;
@@ -761,6 +789,7 @@ void far pascal ASM_PUT_CODE_BYTE(unsigned char value)
 }
 
 
+#ifndef TC101       /* 1.01 has no communal variables */
 extern char far *ASM_TYPE_NAME_TABLE[];
 #define TEXT(n) ((char near *)(n))
 /* EMIT_COMM_DECLARATION: communal variable: "\tcomm\tfar|near name:type" for a single
@@ -791,3 +820,4 @@ void far pascal EMIT_COMM_DECLARATION(unsigned int node,unsigned int indirect,un
     }
 }
 #undef TEXT
+#endif

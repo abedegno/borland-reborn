@@ -66,11 +66,21 @@ static unsigned char far pascal IS_STANDARD_CONVERSION(register unsigned int lef
    unsigned char or short (kinds below 4), unsigned int from unsigned short, or a
    floating type to a larger one other than long double. An enum counts as its
    underlying type (TAG_ENUM_BASE, tag word 4). */
-static unsigned char near pascal IS_PROMOTION(unsigned int left,register unsigned int right)
+static unsigned char near pascal IS_PROMOTION(unsigned int left,
+#ifdef TC101
+    unsigned int right)
+#else
+    register unsigned int right)
+#endif
 {
     register int kind;
+#ifdef TC101       /* 1.01 keeps the other kind in a register and the enum base in its type record */
+    register int other;
+    if(TYPE_W(right,TYPE_KIND)==TK_ENUM) right=ENUM_BASE_TYPE(right);
+#else
     int other;
     if(TYPE_W(right,TYPE_KIND)==TK_ENUM) right=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(right)+TAG_ENUM_BASE);
+#endif
     kind=TYPE_W(left,TYPE_KIND); other=TYPE_W(right,TYPE_KIND);
     if(EXPR_FLAGS[kind]&INTEGER_KIND) {
         if(kind==other||(kind==TK_INT&&other<TK_USHORT)||(kind==TK_UINT&&other==TK_USHORT)) return 1;
@@ -279,10 +289,18 @@ static unsigned int near pascal PICK_BEST_CANDIDATE(unsigned int expression,unsi
         has_ellipsis=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)!=0;
         parameter=TYPE_W(type,TYPE_PARAMS); arguments=EXPR_W(expression,EXPR_RIGHT);
         object=is_member&&(EXPR_B(arguments,EXPR_NODE_FLAGS)&NODEF_OBJECT);
+#ifdef TC101       /* 1.01 reads the function flags as a byte */
+        if(object&&(SYM_B(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) {
+#else
         if(object&&(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) {
+#endif
             arguments=EXPR_W(arguments,EXPR_LEFT); object=0;
         }
+#ifdef TC101
+        if(is_member&&!object&&!(SYM_B(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) rank=0;
+#else
         if(is_member&&!object&&!(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER)) rank=0;
+#endif
         else {
             /* The candidate's rank is the worst rank of its arguments; extra arguments
                need an ellipsis (rank 1, only in the second pass). */
@@ -320,12 +338,21 @@ static unsigned int near pascal PICK_BEST_CANDIDATE(unsigned int expression,unsi
 /* SELECT_OVERLOAD: the best overload for call node expression among chains first and
    second (see the overview); mask is the built-in operator kind for operator calls,
    0 for ordinary calls. */
+#ifdef TC101       /* 1.01 keeps only the found candidate in a register */
+unsigned int far pascal SELECT_OVERLOAD(unsigned int expression,unsigned int first,unsigned int second,unsigned int mask)
+{
+    register unsigned int found=PICK_BEST_CANDIDATE(expression,first,second,0,0);
+    if(found) return found;
+    return PICK_BEST_CANDIDATE(expression,first,second,mask,1);
+}
+#else
 unsigned int far pascal SELECT_OVERLOAD(register unsigned int expression,register unsigned int first,unsigned int second,unsigned int mask)
 {
     unsigned int found=PICK_BEST_CANDIDATE(expression,first,second,0,0);
     if(found) return found;
     return PICK_BEST_CANDIDATE(expression,first,second,mask,1);
 }
+#endif
 /* FIND_CONVERSION_FUNCTION: a conversion function of class type (or, when the class has
    none that fits, of its bases) to use for a value wanted as desired. With exact the
    result type must be compatible with desired; with mask it must be of the built-in
@@ -375,7 +402,11 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
         base=AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_BASES);
         while(base) {
             symbol=FIND_CONVERSION_FUNCTION(desired,AT_W(BASE_LIST_SEG,base+BASE_TYPE),exact,mask,line,column,reported);
+#ifdef TC101
+            if(symbol) {
+#else
             if(symbol&&symbol!=first) {
+#endif
                 ++count;
                 if(MATCH_RANK(desired,TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET),0)) {
                     if(!exact_found) count=1;
@@ -402,18 +433,30 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
    preferred; if both fit exactly it is an ambiguity, reported when line is given,
    else 0 is returned. The result's SYM_FUNC_KIND tells which (3 constructor, 2
    conversion function). */
+#ifdef TC101       /* 1.01 keeps the found function in a register, not the target */
+unsigned int far pascal FIND_USER_CONVERSION(unsigned int desired,unsigned int type,unsigned char exact,unsigned int line,unsigned int column)
+{
+    register unsigned int expression;
+    register unsigned int found;
+    unsigned char reported;
+#else
 unsigned int far pascal FIND_USER_CONVERSION(register unsigned int desired,unsigned int type,unsigned char exact,unsigned int line,unsigned int column)
 {
     register unsigned int expression;
     unsigned int found;
     unsigned char reported;
+#endif
     unsigned int member,candidates,constructor;
     if(!desired||!type) return 0;
     found=0;reported=0;
     if(F(type)&TAG_KIND) found=FIND_CONVERSION_FUNCTION(desired,type,exact,0,line,column,&reported);
     if(!reported&&(F(desired)&TAG_KIND)) {
         expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(type,1L),0);
+#ifdef TC101       /* 1.01 reads the class flags as a byte */
+        if(AT_B(TAG_BODY_POOL_SEG,CLASS_BODY(desired)+TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+#else
         if(AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(desired)+TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+#endif
             expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),expression);
         expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(desired,1L),expression);
         EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_OBJECT;
@@ -441,7 +484,11 @@ unsigned int far pascal APPLY_CONVERSION_FUNCTION(register unsigned int expressi
     register unsigned int symbol;
     unsigned int callee;
     unsigned char reported;
+#ifdef TC101       /* 1.01 tries the conversion for every class-typed operand */
+    if(!(F(EXPR_W(expression,EXPR_TYPE))&TAG_KIND)) return expression;
+#else
     if(!(F(EXPR_W(expression,EXPR_TYPE))&TAG_KIND)||(!desired&&!mask)) return expression;
+#endif
     {
         symbol=FIND_CONVERSION_FUNCTION(desired,EXPR_W(expression,EXPR_TYPE),0,mask,EXPR_W(expression,EXPR_SRC_LINE),EXPR_W(expression,EXPR_SRC_WORD3),&reported);
         if(symbol) {

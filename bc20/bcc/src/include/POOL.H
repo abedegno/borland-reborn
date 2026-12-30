@@ -34,6 +34,7 @@
 #define FAR_SC(s,r,o) (*(signed char far *)MK_FP((s),(r)+(o)))
 #define FAR_W(s,r,o) (*(unsigned int far *)MK_FP((s),(r)+(o)))
 #define TAG_W(r,o) (*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
+#define TAG_B(r,o) (*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
 /* The body record of class type t: in 1.01 its type record itself. */
 #ifdef TC101
 #define CLASS_BODY(t) (t)
@@ -116,4 +117,10 @@
 #define VAR_B(r,o) (*(unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,(r)+(o)))
 #define VAR_SC(r,o) (*(signed char far *)MK_FP(VARIABLE_TABLE_SEG,(r)+(o)))
 #define VAR_W(r,o) (*(unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,(r)+(o)))
+/* the flags of a class's body: 1.01 reads them as a byte */
+#ifdef TC101
+#define CLASS_FLAGS_OF(t) TAG_B(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#endif
 #endif

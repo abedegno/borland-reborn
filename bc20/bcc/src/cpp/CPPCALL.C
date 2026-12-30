@@ -24,21 +24,38 @@
      constructors by address, references bound to objects or to temporaries) and
      DEFAULT_ARGUMENT supplies default arguments.
    The local macros read a field of a record: E an expression node, S a symbol, T a
-   type, CL the tag body of a type, M a member, A a formal parameter, N a scope; a B in
+   type, M a member, A a formal parameter, N a scope; a B in
    the name reads a byte. EXPR_SCOPE_CLASS is the X of X::f. Nodes are built from token
    codes, see CPPCTOR.C. */
 #include <dos.h>
+#ifdef TC101
+/* 1.01's operator calls do not pass the context on. */
+#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
+#define TRY_BINARY_OPERATOR_CALL(output,operation,context) TRY_BINARY_OPERATOR_CALL(output,operation)
+#endif
 #include "CPPCALL.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
 #include "SYMCLASS.H"
+#include "VERSION.H"
+#ifdef TC101
+/* 1.01 keeps the class flags and the function flags in a byte. */
+#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
+#define MSG_TEMPORARY_FOR_PARAMETER 316     /* Temporary used for a parameter of a call */
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+/* 1.01 takes const and volatile off a class type by going to its record without them. */
+#define STRIP_CV_QUALIFIERS(type) T(type,TYPE_TAG_BODY)
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
+#define REGISTER_101
+#endif
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define SB(n,o) AT_B(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
-#define C(n,o) AT_W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
-#define CL(n,o) C(T(n,5),(o))
 #define M(n,o) AT_W(MEMBER_SEGMENT,(unsigned int)(n)+(o))
 #define A(n,o) AT_W(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
@@ -63,7 +80,7 @@ static unsigned int near pascal ADJUST_THIS_ARGUMENT(register unsigned int expre
     callee=E(expression,EXPR_LEFT);
     direct=!(EXPR_FLAGS[T(type,TYPE_KIND)]&TAG_KIND) || E(callee,EXPR_OP)!=EOP_SYMBOL ||
         T(E(callee,EXPR_TYPE),TYPE_KIND)!=TK_FUNCTION ||
-        ((S(E(callee,EXPR_LEFT),SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER) && !(EB(E(expression,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_OBJECT)) ||
+        ((FUNC_FLAGS_OF(E(callee,EXPR_LEFT))&SYMF_STATIC_MEMBER) && !(EB(E(expression,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_OBJECT)) ||
         !(SB(E(callee,EXPR_LEFT),SYM_FLAGS)&SFLAG_MEMBER);
     context=direct?CURRENT_CLASS_TYPE:E(E(E(expression,EXPR_RIGHT),EXPR_RIGHT),EXPR_TYPE);
     if(E(callee,EXPR_OP)==EOP_SYMBOL && T(E(callee,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION &&
@@ -76,7 +93,7 @@ static unsigned int near pascal ADJUST_THIS_ARGUMENT(register unsigned int expre
         temporary=CONVERT_DERIVED_TO_BASE(temporary,type,E(callee,EXPR_SCOPE_CLASS),target,0,0);
         E(E(expression,EXPR_RIGHT),EXPR_RIGHT)=MAKE_DEREFERENCE(temporary);
     }
-    if((S(E(callee,EXPR_LEFT),SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER) && (EB(E(expression,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_OBJECT)) {
+    if((FUNC_FLAGS_OF(E(callee,EXPR_LEFT))&SYMF_STATIC_MEMBER) && (EB(E(expression,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_OBJECT)) {
         temporary=E(expression,EXPR_RIGHT);
         E(expression,EXPR_RIGHT)=E(temporary,EXPR_LEFT);
         E(temporary,EXPR_LEFT)=0;
@@ -89,9 +106,9 @@ static unsigned int near pascal ADJUST_THIS_ARGUMENT(register unsigned int expre
    picks the overload with SELECT_OVERLOAD; none fitting is MSG_COULD_NOT_FIND_MATCH.
    The argument positions are saved around the analysis so messages still point at
    the source. type is the object's class for member calls. */
-unsigned int far pascal RESOLVE_OVERLOADED_CALL(register unsigned int expression,unsigned int type)
+unsigned int far pascal RESOLVE_OVERLOADED_CALL(REGISTER_20 unsigned int expression,unsigned int type)
 {
-    unsigned int argument;
+    REGISTER_101 unsigned int argument;
     unsigned int selected;
     struct SourceLocation saved;
     unsigned char is_zero;
@@ -117,13 +134,17 @@ unsigned int far pascal RESOLVE_OVERLOADED_CALL(register unsigned int expression
    number index of class type, where expression points to the object and vptr is the
    hidden member found by BCC_MEMBER_LOOKUP; the entry type is far for a huge class
    (TAGF_HUGE_CLASS), else near. */
-unsigned int far pascal VIRTUAL_TABLE_ENTRY(unsigned int index,register unsigned int type,unsigned int expression)
+unsigned int far pascal VIRTUAL_TABLE_ENTRY(unsigned int index,REGISTER_20 unsigned int type,unsigned int expression)
 {
-    unsigned int member;
+    REGISTER_101 unsigned int member;
     register unsigned int result;
     member=BCC_MEMBER_LOOKUP(type);
     result=MAKE_BINARY_NODE(TOK_ARROW,expression,MAKE_FIELD_REF_NODE(member));
-    result=MAKE_CAST_NODE((CL(type,TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)?FAR_VTABLE_ENTRY_PTR_TYPE:VTABLE_ENTRY_PTR_TYPE,
+#ifdef TC101                    /* 1.01 has no huge classes */
+    result=MAKE_CAST_NODE(VTABLE_ENTRY_PTR_TYPE,
+#else
+    result=MAKE_CAST_NODE((CLASS_FLAGS_OF(type)&TAGF_HUGE_CLASS)?FAR_VTABLE_ENTRY_PTR_TYPE:VTABLE_ENTRY_PTR_TYPE,
+#endif
         MAKE_BINARY_NODE(TOK_PLUS,result,index));
     result=MAKE_UNARY_NODE(TOK_STAR,result);
     result=ANALYZE_EXPRESSION(result,0,0);
@@ -142,7 +163,7 @@ void far pascal LOWER_VIRTUAL_CALL(unsigned int expression,unsigned int far *typ
 {
     unsigned int index;
     unsigned int result;
-    unsigned int pointer_type;
+    REGISTER_101 unsigned int pointer_type;
     unsigned int context;
     unsigned int temporary;
     unsigned int member_expression;
@@ -151,9 +172,11 @@ void far pascal LOWER_VIRTUAL_CALL(unsigned int expression,unsigned int far *typ
     callee=E(expression,EXPR_LEFT);
     index=0;
     if(!E(callee,EXPR_SCOPE_CLASS) && T(S(E(callee,EXPR_LEFT),SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
-        if(S(E(callee,EXPR_LEFT),SYM_FUNC_FLAGS)&SYMF_DDVT)
+#ifndef TC101
+        if(FUNC_FLAGS_OF(E(callee,EXPR_LEFT))&SYMF_DDVT)
             REPORT_DIAGNOSTIC(MSG_CANNOT_CALL,FORMAT_SYMBOL(E(callee,EXPR_LEFT)),0L);
         else
+#endif
             index=S(E(callee,EXPR_LEFT),SYM_VIRTUAL_INDEX);
     }
     if(index>0) {
@@ -233,7 +256,11 @@ unsigned char far pascal TRY_UNARY_OPERATOR_CALL(unsigned int far *output,unsign
         CHECK_CONST_THIS(symbol,E(wrapper,EXPR_RIGHT));
     result=ADJUST_THIS_ARGUMENT(result,type);
     FREE_EXPR_NODE(node);
+#ifdef TC101
+    *output=CHECK_CALL_ARGUMENTS(result,0);
+#else
     *output=CHECK_CALL_ARGUMENTS(result,context);
+#endif
     return 1;
 }
 /* TRY_BINARY_OPERATOR_CALL: the same for a binary operator where either operand is a
@@ -265,7 +292,7 @@ unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *output,unsig
     arguments=MAKE_LIST_NODE(E(node,EXPR_RIGHT),0);
     assignment=0;
     if(E(node,EXPR_OP)==EOP_INIT && (EXPR_FLAGS[T(type,TYPE_KIND)]&TAG_KIND))
-        assignment=(CL(type,TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+        assignment=(CLASS_FLAGS_OF(type)&TAGF_VIRTUAL_BASES)!=0;
     if(!(EXPR_FLAGS[T(type,TYPE_KIND)]&TAG_KIND))
         type=0;
     if(assignment)
@@ -295,7 +322,11 @@ unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *output,unsig
         CHECK_CONST_THIS(symbol,E(arguments,EXPR_RIGHT));
     result=ADJUST_THIS_ARGUMENT(result,type);
     FREE_EXPR_NODE(node);
+#ifdef TC101
+    *output=CHECK_CALL_ARGUMENTS(result,0);
+#else
     *output=CHECK_CALL_ARGUMENTS(result,context);
+#endif
     return 1;
 }
 /* LOWER_MEMBER_POINTER_CALL: (object.*pmf)(args). *left is the member pointer value,
@@ -313,12 +344,21 @@ static void near pascal LOWER_MEMBER_POINTER_CALL(unsigned int far *left,unsigne
     unsigned int offset;
     unsigned int dispatch;
     unsigned char far_model;
+#ifndef TC101                   /* 1.01 has no huge classes */
     unsigned char wide;
+#define ENTRY_POINTER_KIND (wide?0x0F:0x0D)
+#else
+#define ENTRY_POINTER_KIND 0
+#endif
     register unsigned int work;
     register unsigned int address;
     original_type=E(*left,EXPR_TYPE);
     far_model=(TB(T(original_type,TYPE_TARGET),TYPE_FUNC_FLAGS)&FUNCF_FAR)!=0;
-    wide=(CL(E(*right,EXPR_TYPE),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0;
+#ifndef TC101
+    wide=(CLASS_FLAGS_OF(E(*right,EXPR_TYPE))&TAGF_HUGE_CLASS)!=0;
+#else
+#define wide 0
+#endif
     E(*left,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     EB(*left,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     SAVE_EXPR_IN_TEMP(left,&saved);
@@ -333,7 +373,7 @@ static void near pascal LOWER_MEMBER_POINTER_CALL(unsigned int far *left,unsigne
     address=MAKE_UNARY_NODE(TOK_STAR,right_pointer);
     work=MAKE_BINARY_NODE(TOK_MINUS,COPY_EXPR_TREE(offset),MAKE_INT_CONSTANT(INT_TYPE,1L));
     address=MAKE_BINARY_NODE(TOK_PLUS,address,work);
-    address=MAKE_CAST_NODE(MAKE_POINTER_TYPE(far_model?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE,wide?0x0F:0x0D,0),address);
+    address=MAKE_CAST_NODE(MAKE_POINTER_TYPE(far_model?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE,ENTRY_POINTER_KIND,0),address);
     address=MAKE_UNARY_NODE(TOK_STAR,address);
     dispatch=MAKE_BINARY_NODE(TOK_DOT,*left,MAKE_FIELD_REF_NODE(far_model?MEMBER_PTR_FAR_FUNC_MEMBER:MEMBER_PTR_NEAR_FUNC_MEMBER));
     *left=MAKE_CAST_NODE(MAKE_POINTER_TYPE(T(original_type,TYPE_TARGET),0,0),
@@ -343,6 +383,10 @@ static void near pascal LOWER_MEMBER_POINTER_CALL(unsigned int far *left,unsigne
     work=MAKE_UNARY_NODE(TOK_STAR,work);
     *right=ANALYZE_EXPRESSION(work,0,0);
 }
+#undef ENTRY_POINTER_KIND
+#ifdef TC101
+#undef wide
+#endif
 /* REWRITE_MEMBER_CALL: the callee of call node expression is object.f or object.*pmf.
    Makes f the callee and puts the object in front of the argument list (NODEF_OBJECT).
    When the object is a variable of exactly the function's class, the callee is marked
@@ -391,10 +435,10 @@ static unsigned int near pascal FIND_CALL_OPERATOR(register unsigned int express
    Reports calls of main (MSG_CANNOT_CALL_MAIN_FROM) and of a member function without
    an object (MSG_USE_CALL). *sequence gets side effects that must run before the call
    (from member pointer calls), or 0. Returns the call node. */
-unsigned int far pascal PREPARE_CALL(register unsigned int expression,unsigned int far *sequence)
+unsigned int far pascal PREPARE_CALL(REGISTER_20 unsigned int expression,unsigned int far *sequence)
 {
     unsigned int type;
-    unsigned int callee;
+    REGISTER_101 unsigned int callee;
     *sequence=0;
     type=0;
     E(expression,EXPR_LEFT)=DEREF_REFERENCE_EXPR(E(expression,EXPR_LEFT));
@@ -445,8 +489,12 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
         LOCATION(expression)=saved;
         if(TB(type,TYPE_ATTRS)&TYPEF_CONST)
             expression=REWRITE_FOR_REFERENCE_BIND(expression);
+#ifndef TC101
         if(TYPES_COMPATIBLE(E(expression,EXPR_TYPE),type,2) &&
            (IS_NAMED_OBJECT_EXPR(expression) || (IS_LVALUE(expression) && (TB(type,TYPE_ATTRS)&TYPEF_CONST))))
+#else
+        if(IS_NAMED_OBJECT_EXPR(expression) || (IS_LVALUE(expression) && (TB(type,TYPE_ATTRS)&TYPEF_CONST)))
+#endif
             expression=MAKE_ADDRESS_OF(expression);
         else {
             temporary=CREATE_LOCAL_TEMP(type);
@@ -460,13 +508,21 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
         goto converted;
     }
     if((EXPR_FLAGS[T(type,TYPE_KIND)]&POINTER_KIND) && (TB(type,TYPE_ATTRS)&TYPEF_REFERENCE)) {
+#ifdef TC101
+        expression=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression,type,0));
+#else
         expression=DEREF_REFERENCE_EXPR(ANALYZE_EXPRESSION(expression,type,0));
+#endif
         if(FIND_USER_CONVERSION(type,E(expression,EXPR_TYPE),1,0,0))
             expression=CONVERT_EXPR_TO_TYPE(type,expression,0);
         LOCATION(expression)=saved;
         expression=REWRITE_FOR_REFERENCE_BIND(expression);
         if(!IS_ASSIGNABLE_TYPE(type,E(expression,EXPR_TYPE),0)) {
+#ifdef TC101
+            expression=CONVERT_TO_RVALUE(expression);
+#else
             expression=DEREF_REFERENCE_EXPR(expression);
+#endif
             constant=IS_LVALUE(expression);
             pointer_type=MAKE_POINTER_TYPE(E(expression,EXPR_TYPE),0,1);
             if((constant || IS_NAMED_OBJECT_EXPR(expression)) && !IS_BIT_FIELD_NODE(expression) &&
@@ -475,6 +531,11 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
                 E(expression,EXPR_TYPE)=pointer_type;
                 goto converted;
             }
+#ifdef TC101
+            if(constant && !IS_LINK_TIME_CONSTANT(expression) && !(TB(T(type,TYPE_TARGET),TYPE_ATTRS)&TYPEF_CONST))
+                REPORT_ARGUMENT_MISMATCH(expression,formal,symbol,position,MSG_TEMPORARY_FOR_PARAMETER);
+            if(CANNOT_CONVERT_TYPES(T(type,TYPE_TARGET),E(expression,EXPR_TYPE))) {
+#else
             if(constant && !IS_LINK_TIME_CONSTANT(expression) && !(TB(T(type,TYPE_TARGET),TYPE_ATTRS)&TYPEF_CONST)) {
                 REPORT_DIAGNOSTIC(MSG_TEMPORARY_USED,(char far *)FORMAT_TYPE(type),0L);
                 E(expression,EXPR_TYPE)=STRIP_CV_QUALIFIERS(E(expression,EXPR_TYPE));
@@ -482,14 +543,22 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
             if(CANNOT_CONVERT_TYPES(T(type,TYPE_TARGET),E(expression,EXPR_TYPE)) ||
                (T(E(expression,EXPR_TYPE),TYPE_KIND)==TK_ARRAY && T(T(type,TYPE_TARGET),TYPE_KIND)==TK_ARRAY &&
                 !IS_ASSIGNABLE_TYPE(type,pointer_type,0))) {
+#endif
                 REPORT_ARGUMENT_MISMATCH(expression,formal,symbol,position,MSG_TYPE_MISMATCH_77);
                 return REPORT_EXPR_ERROR_PLAIN(0,expression);
             }
+#ifdef TC101
+            if(IS_BASE_CLASS(T(type,TYPE_TARGET),E(expression,EXPR_TYPE),1))
+                temporary=CREATE_LOCAL_TEMP(E(expression,EXPR_TYPE));
+            else
+                temporary=CREATE_LOCAL_TEMP(T(type,TYPE_TARGET));
+#else
             if(IS_BASE_CLASS(T(type,TYPE_TARGET),E(expression,EXPR_TYPE),1)) {
                 temporary=CREATE_LOCAL_TEMP(E(expression,EXPR_TYPE));
                 E(expression,EXPR_TYPE)=STRIP_CV_QUALIFIERS(E(expression,EXPR_TYPE));
             } else
                 temporary=CREATE_LOCAL_TEMP(T(type,TYPE_TARGET));
+#endif
             N(CURRENT_SCOPE,SCOPE_TEMPS)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(temporary),S(temporary,SYM_TYPE),N(CURRENT_SCOPE,SCOPE_TEMPS));
             expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(temporary),expression);
             LOCATION(expression)=LOCATION(E(expression,EXPR_RIGHT));
@@ -510,7 +579,11 @@ converted:
        (EXPR_FLAGS[T(E(expression,EXPR_TYPE),TYPE_KIND)]&TAG_KIND) ||
        IS_ASSIGNABLE_TYPE(type,E(expression,EXPR_TYPE),0)) {
         if(T(type,TYPE_KIND)==TK_ENUM && !TYPES_COMPATIBLE(type,E(expression,EXPR_TYPE),1))
+#ifdef TC101
+            REPORT_DIAGNOSTIC_AT(MSG_ASSIGNING,(char far *)FORMAT_TYPE(type),FORMAT_TYPE(E(expression,EXPR_TYPE)),E(expression,EXPR_SRC_LINE),0);
+#else
             REPORT_DIAGNOSTIC_AT(MSG_ASSIGNING,(char far *)FORMAT_TYPE(E(expression,EXPR_TYPE)),FORMAT_TYPE(type),E(expression,EXPR_SRC_LINE),0);
+#endif
         return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(expression),0);
     }
     REPORT_ARGUMENT_MISMATCH(expression,formal,symbol,position,MSG_TYPE_MISMATCH_77);

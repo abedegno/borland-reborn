@@ -159,7 +159,11 @@ static unsigned int near pascal TYPE_REVERSE(unsigned int member)
 
 struct DeclAttributes { signed char convention,distance,flags; };
 extern struct DeclAttributes  MEMBER_DECL_ATTRIBUTES;
+#ifdef TC101
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *);
+#else
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
+#endif
 #define POOL(r) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)))
 /* BCC_TYPE_FINISH: C mode: parses one member declarator. A declaration without a type
    gets int (MSG_TYPE_NAME_EXPECTED unless it declares a function); a storage class,
@@ -170,14 +174,20 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
 {
     unsigned char changed=0;
     unsigned int previous;
+#ifndef TC101
     unsigned char detail[4];
+#endif
     previous=TYPE_EXPR;
     if (!previous) { TYPE_EXPR=INT_TYPE;changed=1; }
+#ifdef TC101
+    PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES);
+#else
     PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES,(struct DeclAttributes far *)detail);
+#endif
     if (!CURRENT_DECLARATOR_NAME && CURRENT_TOKEN!=TOK_COLON) {
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     } else if (changed) {
-        if (POOL(TYPE_EXPR)!=0x12 && !((EXPR_FLAGS[POOL(TYPE_EXPR)]&POINTER_KIND) && POOL(POOL(TYPE_EXPR+7))==0x12) &&
+        if (POOL(TYPE_EXPR+TYPE_KIND)!=0x12 && !((EXPR_FLAGS[POOL(TYPE_EXPR+TYPE_KIND)]&POINTER_KIND) && POOL(POOL(TYPE_EXPR+TYPE_TARGET)+TYPE_KIND)==0x12) &&
                 STORAGE_CLASS_TOKEN==TOK_NONE)
             REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
     }
@@ -215,7 +225,9 @@ unsigned char far pascal TYPE_LOOP_FAR(void)
     for(count=1;CURRENT_TOKEN==TOK_TILDE || CURRENT_TOKEN==TOK_COLON || TYPE_FLAGS[CURRENT_TOKEN]&0x10;++count) {
         TYPE_EXPR=active;
         MEMBER_DECL_ATTRIBUTES=saved;
+#ifndef TC101
         DISPATCH_NUMBER_GIVEN=0;
+#endif
         switch(CPP_MODE?BCC_TYPE_FINISH_FAR():BCC_TYPE_FINISH()) {
         case 4:BCC_DECL_CASE0();break;
         case 5:if(BCC_DECL_CASE2(count)) return 1;break;
@@ -257,7 +269,7 @@ extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,uns
    (MSG_DECLARATION_DOES_NOT). */
 int far pascal TYPE_CHECK2(void)
 {
-    STORAGE_CLASS_TOKEN=0x82;
+    STORAGE_CLASS_TOKEN=TOK_NONE;
     TYPE_EXPR=0;
     MEMBER_DECL_TYPE_NAMED=0;
     CURRENT_DECLARATOR_NAME=0;
@@ -269,8 +281,8 @@ int far pascal TYPE_CHECK2(void)
         if(STORAGE_CLASS_TOKEN!=TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
     }
     if((TYPE_FLAGS[CURRENT_TOKEN]&0x10)!=0 || CURRENT_TOKEN==TOK_COLON) return 1;
-    if(AT_W(TYPE_POOL,TYPE_EXPR)!=0x15) {
-        if(!(EXPR_FLAGS[AT_W(TYPE_POOL,TYPE_EXPR)]&TAG_KIND) ||
+    if(TYPE_W(TYPE_EXPR,TYPE_KIND)!=0x15) {
+        if(!(EXPR_FLAGS[TYPE_W(TYPE_EXPR,TYPE_KIND)]&TAG_KIND) ||
            AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(TYPE_EXPR)+TAG_SYMBOL)+SYM_NAME)==0)
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
     }

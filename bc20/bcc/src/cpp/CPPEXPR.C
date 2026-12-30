@@ -24,6 +24,7 @@
 #include "TOKEN.H"
 #include "POOL.H"
 #include "IDE.H"
+#include "VERSION.H"
 
 
 struct DeclAttributes { signed char convention,distance,flags; };
@@ -61,8 +62,13 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     unsigned char is_friend;
     unsigned char is_virtual;
     unsigned char spare;
+#ifdef TC101
+    register unsigned int type;
+    unsigned int result;
+#else
     register unsigned int result;
     register unsigned int type;
+#endif
 
     bad=0;
     scope=0;
@@ -100,7 +106,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
                 if(TOKEN_TYPE!=TOK_SCOPE) {
                 context=INT_TYPE;
                 PARSE_DECL_SPECIFIERS(6,&code,&is_friend,&is_virtual,&context,&spec,&spare);
-                if(code!=0x82 || is_friend || is_virtual)
+                if(code!=TOK_NONE || is_friend || is_virtual)
                     REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
                         is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
                 PARSE_DECLARATOR(context,6,&value,&second_value,&third_value,&fourth_value,&spec,&spec);
@@ -178,11 +184,16 @@ extern unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int,unsigned int);
    ignored (purpose not clear). */
 unsigned int far pascal PARSE_QUALIFIED_NAME(void)
 {
+#ifdef TC101
+    unsigned int type;
+#endif
     unsigned char destructor;
     unsigned int scope;
     unsigned int name;
     unsigned int kind;
+#ifndef TC101
     unsigned int result;
+#endif
     unsigned char inherited;
     unsigned int conversion;
     struct SourceLocation where;
@@ -197,7 +208,11 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     unsigned char spare;
     struct TokenRecord token;
     register unsigned int member;
+#ifdef TC101
+    register unsigned int result;
+#else
     register unsigned int type;
+#endif
 
     inherited=0;
     scope=0;
@@ -233,7 +248,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             name=CONVERSION_FUNC_NAME;
             context=INT_TYPE;
             PARSE_DECL_SPECIFIERS(6,&code,&is_friend,&is_virtual,&context,&spec,&spare);
-            if(code!=0x82 || is_friend || is_virtual)
+            if(code!=TOK_NONE || is_friend || is_virtual)
                 REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
                     is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
             PARSE_DECLARATOR(context,6,&conversion,&second_value,&third_value,&fourth_value,&spec,&spec);
@@ -371,7 +386,7 @@ unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void)
 
     context=INT_TYPE;
     PARSE_DECL_SPECIFIERS(3,&code,&is_friend,&is_virtual,&context,&spec,&spare);
-    if(code!=0x82 || is_friend || is_virtual)
+    if(code!=TOK_NONE || is_friend || is_virtual)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
             is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
     initializer=PARSE_ARGUMENT_LIST(0);

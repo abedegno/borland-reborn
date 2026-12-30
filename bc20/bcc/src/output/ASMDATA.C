@@ -51,7 +51,11 @@ extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
    the previous id when segment is 0. */
 unsigned int far pascal ASM_SELECT_SEGMENT(register unsigned int segment)
 {
+#ifdef TC101       /* 1.01 declares the outer segment first */
+    unsigned int outer,old;
+#else
     unsigned int old,outer;
+#endif
     register unsigned int entry;
     if (!(ASM_OUTPUT_FLAGS&ASMF_HEADER_DONE)) EMIT_ASM_HEADER_FAR();
     if (SELECTED_SEGMENT_ID==segment)
@@ -115,10 +119,20 @@ void far pascal ASM_ALIGN_SEGMENT(int value);
 /* ASM_ALIGN_SEGMENT: for an alignment of 2 or more, adds one byte when the segment size is odd. */
 void far pascal ASM_ALIGN_SEGMENT(int alignment)
 {
+#ifdef TC101       /* 1.01 keeps the selected segment entry in a register */
+    register unsigned int entry;
+
+    if (alignment < 2)
+        return;
+    entry = SELECTED_SEGDEF_ENTRY;
+    if ((*(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, entry + SEGDEF_SIZE) & 1UL) != 0)
+        ASM_RESERVE_BYTES(1);
+#else
     if (alignment < 2)
         return;
     if ((*(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) & 1UL) != 0)
         ASM_RESERVE_BYTES(1);
+#endif
 }
 
 
@@ -129,6 +143,16 @@ void far pascal EMIT_SIGNED_DECIMAL(int value);
 void far pascal ASM_PUT_DATA_BYTE(unsigned char value)
 {
     register unsigned int node = SELECTED_SEGDEF_ENTRY;
+#ifdef TC101       /* 1.01 writes the byte first and checks the size after it */
+    *((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_FIRST_BLOCK)) = 1;
+    PUT_CODE_STRING((char near *)(STR_DB_2));
+    EMIT_SIGNED_DECIMAL((unsigned int)value);
+    PUT_CODE_STRING((char near *)(STR_CRLF_3));
+    if (*((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) >= 0x10000L) {
+            REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, *((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_NAME)));
+    }
+    *((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) += 1;
+#else
     if (*((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) >= 0x10000L) {
             REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, *((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_NAME)));
     }
@@ -137,6 +161,7 @@ void far pascal ASM_PUT_DATA_BYTE(unsigned char value)
     PUT_CODE_STRING((char near *)(STR_DB_2));
     EMIT_SIGNED_DECIMAL((unsigned int)value);
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
+#endif
 }
 
 
@@ -172,7 +197,11 @@ void far pascal ASM_DEFINE_SYMBOL(register unsigned int symbol)
         } else {
             NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_LABEL));
+#ifdef TC101       /* 1.01's type name table holds near pointers */
+            PUT_CODE_STRING((char far *)((char near * near *)ASM_TYPE_NAME_TABLE)[SYMBOL_ELEMENT_KIND_HOOK(symbol)]);
+#else
             PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[SYMBOL_ELEMENT_KIND_HOOK(symbol)]);
+#endif
         }
         PUT_CODE_STRING(TEXT(STR_CRLF_3));
     }
@@ -193,6 +222,21 @@ void far pascal ASM_END_PROC(void)
 void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int name,register unsigned int value);
 extern void far pascal EMIT_GROUP_PREFIX(unsigned int);
 /* ASM_PUT_NEAR_ADDRESS: writes "\tdw\t[group:]symbol[+offset]", a near address, and grows the segment by 2. */
+#ifdef TC101       /* 1.01 writes the address without the size check */
+void far pascal ASM_PUT_NEAR_ADDRESS(unsigned int symbol,unsigned int offset)
+{
+    SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=2;
+    SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_FIRST_BLOCK)=1;
+    PUT_CODE_STRING((char near *)(STR_DW_2));
+    EMIT_GROUP_PREFIX(symbol);
+    NAME_HOOK(symbol);
+    if(offset) {
+        PUT_CODE_CHAR('+');
+        EMIT_DECIMAL(offset);
+    }
+    PUT_CODE_STRING((char near *)(STR_CRLF_3));
+}
+#else
 void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int symbol,register unsigned int offset)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=2;
@@ -208,10 +252,26 @@ void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int symbol,register unsig
     }
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
+#endif
 
 
 void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int name,register unsigned int value);
 /* ASM_PUT_FAR_ADDRESS: writes "\tdd\t[group:]symbol[+offset]", a far address, and grows the segment by 4. */
+#ifdef TC101       /* 1.01 writes the address without the size check */
+void far pascal ASM_PUT_FAR_ADDRESS(unsigned int symbol,unsigned int offset)
+{
+    SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=4;
+    SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_FIRST_BLOCK)=1;
+    PUT_CODE_STRING((char near *)(STR_DD));
+    EMIT_GROUP_PREFIX(symbol);
+    NAME_HOOK(symbol);
+    if(offset) {
+        PUT_CODE_CHAR('+');
+        EMIT_DECIMAL(offset);
+    }
+    PUT_CODE_STRING((char near *)(STR_CRLF_3));
+}
+#else
 void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int symbol,register unsigned int offset)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=4;
@@ -227,6 +287,7 @@ void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int symbol,register unsign
     }
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
+#endif
 
 
 void far pascal ASM_DEFINE_LOCAL_LABEL(unsigned int value);

@@ -27,6 +27,15 @@
 #include "TOKEN.H"
 #include "POOL.H"
 #include "SYMCLASS.H"
+#include "VERSION.H"
+#ifdef TC101
+/* 1.01 keeps the class flags in a byte. */
+#define CLASS_FLAGS_OF(t) FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#define REGISTER_101
+#endif
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define TL(n,o) AT_L(TYPE_POOL,(unsigned int)(n)+(o))
@@ -35,7 +44,6 @@
 #define SL(n,o) AT_L(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define EL(n,o) AT_L(EXPR_POOL_SEG,(unsigned int)(n)+(o))
-#define LINK(n,o) AT_W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
 #define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(unsigned int)(n)+20))
 
 /* QUEUE_INIT_EXPR: packs initialization expression (consumed) into a
@@ -74,7 +82,11 @@ static void near pascal PAD_TO_POSITION(long end,long far *cursor)
    a different known size are an error. */
 void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
 {
+#ifdef TC101
+#define initial_type E(expression,EXPR_TYPE)
+#else
     unsigned int initial_type;
+#endif
     unsigned int object;
     unsigned int saved_scope;
     unsigned int tree;
@@ -85,7 +97,9 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
     tree=PARSE_ASSIGNMENT_EXPR(8);
     NO_ERRORS_YET=0;
     expression=SIMPLIFY_EXPRESSION(ANALYZE_EXPRESSION(COPY_EXPR_TREE(tree),type,0),0);
+#ifndef TC101
     initial_type=E(expression,EXPR_TYPE);
+#endif
     if(!IS_ASSIGNABLE_TYPE(type,initial_type,0)) {
         if(IS_BIT_FIELD_NODE(expression)==0 && IS_LVALUE(expression) &&
            TYPES_COMPATIBLE(T(type,TYPE_TARGET),initial_type,1))
@@ -96,7 +110,7 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
         S(object,SYM_NEXT)=AT_W(NAME_POOL_SEG,S(object,SYM_NAME));
         AT_W(NAME_POOL_SEG,S(object,SYM_NAME))=object;
         if((EXPR_FLAGS[T(T(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) &&
-           (LINK(CLASS_BODY(T(type,TYPE_TARGET)),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+           (CLASS_FLAGS_OF(T(type,TYPE_TARGET))&TAGF_ABSTRACT))
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(T(type,TYPE_TARGET)),0L);
         expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),expression);
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0);
@@ -119,9 +133,11 @@ finish_tree:
     }
     NO_ERRORS_YET=saved_parse && !ERROR_COUNT;
     saved_scope=SELECT_SYMBOL_STREAM(symbol);
+#ifndef TC101                   /* 1.01 does not compare the sizes of arrays */
     if(T(T(type,TYPE_TARGET),TYPE_KIND)==TK_ARRAY && T(initial_type,TYPE_KIND)==TK_ARRAY &&
        TL(T(type,TYPE_TARGET),TYPE_ARRAY_COUNT)!=0L && TL(T(type,TYPE_TARGET),TYPE_ARRAY_COUNT)!=TL(initial_type,TYPE_ARRAY_COUNT))
         REPORT_DIAGNOSTIC(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(type),FORMAT_TYPE(initial_type));
+#endif
     if(!IS_CONSTANT_INITIALIZER(expression)) {
         tree=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(symbol),tree);
         EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(type));
@@ -131,6 +147,50 @@ finish_tree:
         EMIT_CONST_INIT_VALUE(CONVERT_EXPR_TO_TYPE(MAKE_POINTER_TYPE(T(type,TYPE_TARGET),T(type,TYPE_KIND),0),expression,0));
     SET_STREAM(saved_scope);
 }
+#ifdef TC101
+#undef initial_type
+#endif
+#ifdef TC101
+extern unsigned int CURRENT_TOKEN_VALUE;
+extern unsigned int far pascal TYPE_LOOKUP_FAR(unsigned int);
+/* PARSE_OBJECT_INIT: parses the initializer of class object symbol: "(args)" and
+   "= X(args)", where X is the object's own class (a constructor call through
+   BUILD_INIT_CALL), "= expression" (the same with one argument), or nothing (default
+   construction; arrays element by element through INIT_VECTOR_ELEMENTS; arrays cannot
+   take arguments, MSG_VECTORS_CLASSES_MUST). The result carries the position where the
+   initializer started. */
+unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,unsigned int type)
+{
+    unsigned int named;
+    struct SourceLocation location;
+    register unsigned int initial;
+    register unsigned int expression;
+    location.file=CURRENT_TOKEN_RECORD.location.file;
+    location.line=CURRENT_TOKEN_RECORD.location.line;
+    location.column=CURRENT_TOKEN_RECORD.location.column;
+    if(CURRENT_TOKEN==TOK_LPAREN)
+        initial=PARSE_ARGUMENT_LIST(0);
+    else if(CURRENT_TOKEN==TOK_ASSIGN) {
+        ADVANCE_TOKEN();
+        if(CURRENT_TOKEN==TOK_IDENT && (named=TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE))!=0 &&
+           TYPES_COMPATIBLE(named,type,1)) {
+            ADVANCE_TOKEN();
+            initial=PARSE_ARGUMENT_LIST(0);
+        } else
+            initial=MAKE_LIST_NODE(PARSE_ASSIGNMENT_EXPR(8),0);
+    } else
+        initial=0;
+    if(T(type,TYPE_KIND)==TK_ARRAY) {
+        if(initial)
+            expression=REPORT_EXPR_ERROR_PLAIN(MSG_VECTORS_CLASSES_MUST,0);
+        else
+            expression=INIT_VECTOR_ELEMENTS(MAKE_SYMBOL_NODE(symbol),type);
+    } else
+        expression=BUILD_INIT_CALL(MAKE_SYMBOL_NODE(symbol),type,initial,0,0);
+    LOCATION(expression)=location;
+    return expression;
+}
+#else
 /* PARSE_OBJECT_INIT: parses the initializer of class object symbol: "= expression"
    (an initialization node), "(args)" (a constructor call through BUILD_INIT_CALL), or
    nothing (default construction; arrays element by element through
@@ -161,15 +221,16 @@ unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned 
     LOCATION(expression)=location;
     return expression;
 }
+#endif
 /* INIT_CLASS_OBJECT: initializes class object symbol. "= {" is an aggregate list
    (INIT_DECLARATOR); anything else goes through PARSE_OBJECT_INIT, is checked and
    queued, and a static object's storage is reserved as zeros. At file scope the
    object's destructor is registered for the end of the program. */
-void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,register unsigned int type)
+void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,REGISTER_20 unsigned int type)
 {
     long cursor;
     unsigned int saved_scope;
-    unsigned int expression;
+    REGISTER_101 unsigned int expression;
     unsigned char saved_parse;
     saved_parse=NO_ERRORS_YET;
     if(CURRENT_TOKEN==TOK_ASSIGN && (PEEK_TOKEN(),TOKEN_TYPE.kind)==5) {
@@ -195,10 +256,10 @@ void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,register unsigned
    the (non-constant) expression initial: at file scope a static (storage class
    SC_STATIC) with storage in its data segment, inside a function an auto variable
    registered with REGISTER_SYMBOL_VARIABLE; INIT_SCALAR does the initialization. */
-void far pascal DEFINE_SCALAR_INITIALIZER(register unsigned int symbol,register unsigned int type,unsigned int initial)
+void far pascal DEFINE_SCALAR_INITIALIZER(register unsigned int symbol,REGISTER_20 unsigned int type,unsigned int initial)
 {
     long cursor;
-    unsigned int saved_scope;
+    REGISTER_101 unsigned int saved_scope;
     cursor=0L;
     saved_scope=0;
     S(symbol,SYM_STORAGE)=0;
@@ -255,10 +316,10 @@ store_type:
    bases) with the address, element size, element count, mode and the default
    constructor, and pads a static array's storage up to the end. forbidden reports
    MSG_ARRAY_SIZE_TOO_LARGE instead. */
-void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol,register unsigned int type,
+void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,REGISTER_20 unsigned int symbol,register unsigned int type,
     long far *cursor,unsigned char forbidden,unsigned char unused)
 {
-    unsigned int constructor;
+    REGISTER_101 unsigned int constructor;
     unsigned int target;
     unsigned int expression;
     unsigned int owner_type;
@@ -277,7 +338,7 @@ void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol
     }
     target=MAKE_SYMBOL_NODE(symbol);
     E(target,EXPR_RIGHT)+=(unsigned int)*cursor;
-    owner_type=(LINK(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
+    owner_type=(CLASS_FLAGS_OF(type)&TAGF_VIRTUAL_BASES)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
     expression=MAKE_CALL_NODE(
         MAKE_SYMBOL_NODE(owner_type),
         MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,target)),

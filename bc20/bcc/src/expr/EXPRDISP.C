@@ -20,16 +20,7 @@
    returned structure, for others probably similar).
    The stack check at the top of ANALYZE_EXPRESSION stops very deep recursion with
    MSG_OUT_MEMORY instead of running out of stack. */
-#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
-#define BUILD_DEREF(node,context,reference) BUILD_DEREF(node,reference)
-#define BUILD_ADDRESS_OF(node,context,type) BUILD_ADDRESS_OF(node,type)
-#define BUILD_INCDEC(node,context) BUILD_INCDEC(node)
-#define CHECK_SUBSCRIPT(node,context) CHECK_SUBSCRIPT(node)
-#define CHECK_POINTER_INDIRECTION(node,context,kind) CHECK_POINTER_INDIRECTION(node,kind)
-#define CHECK_COMPOUND_ASSIGNMENT(node,context,hint) CHECK_COMPOUND_ASSIGNMENT(node,hint)
-#define ANALYZE_COMMA_EXPR(node,context,type) ANALYZE_COMMA_EXPR(node,type)
-#define STACK_FLOOR 0x892C
-#endif
+#include "VERSION.H"
 #include <dos.h>
 #include "BUILD.H"
 #include "SYMCLASS.H"

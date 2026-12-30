@@ -19,16 +19,7 @@
    &function, &Class::member (a member pointer constant, stored as offset + 1 so that 0
    can be the null member pointer) and the near-pointer mode of addresses of stack
    variables when DS may differ from SS. INT_TYPE is the int type. */
-#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
-#define PREPARE_OPERAND(output,context,hint,mask) PREPARE_OPERAND(output,hint,mask)
-#define BUILD_DEREF(node,context,keep) BUILD_DEREF(node,keep)
-#define BUILD_ADDRESS_OF(node,context,policy) BUILD_ADDRESS_OF(node,policy)
-#define BUILD_INCDEC(node,context) BUILD_INCDEC(node)
-#define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
-#define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
-#define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
-#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
-#endif
+#include "VERSION.H"
 #include <dos.h>
 #include "UNARYOP.H"
 #include "SYMCLASS.H"

@@ -22,6 +22,7 @@
    small accessors at the end exist so that the back end can reach the C symbol fields
    through the hook table. */
 /* opts: -mm -G -O -Z -p -Y -y -k- */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -30,10 +31,8 @@
 #include "POOL.H"
 #ifdef TC101       /* the C layout is word aligned in 1.01 */
 #define C_MEMBER_RECORD_SIZE 12
-#define REGISTER_20
 #else
 #define C_MEMBER_RECORD_SIZE 11
-#define REGISTER_20 register
 #endif
 
 /* CREATE_SCOPE: makes a new, empty C scope cell as the first child of "owner" and

@@ -33,10 +33,6 @@
 #include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
-#ifdef TC101
-#undef STACK_FLOOR
-#define STACK_FLOOR 0x892C
-#endif
 
 extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 

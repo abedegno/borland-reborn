@@ -44,7 +44,11 @@ static int near pascal NEEDS_CPP_MANGLING(register unsigned int node)
     return CPP_MODE &&
         ((PREDICATE_NODE(node)->flags&SFLAG_MEMBER) ||
          (TW(PREDICATE_NODE(node)->type,TYPE_KIND)==TK_FUNCTION &&
+#ifdef TC101       /* 1.01's symbol record has the predicate value at offset 10h */
+          NW(node,0x10)==1));
+#else
           PREDICATE_NODE(node)->predicate_value==1));
+#endif
 }
 
 /* CPP_WRITE_DEBUG_BYTES: writes the current object record buffer (skipping its first
@@ -170,9 +174,15 @@ static void near pascal DUMP_ONE(register unsigned int node)
 void far pascal CPP_WRITE_ASM_EXTERNALS(void)
 {
     register unsigned int node;
+#ifdef TC101       /* 1.01 counts the records in a register, up to STORAGE_RECORD_COUNT */
+    register unsigned int index;
 
+    for (node = 0, node += 10, index = 1; index <= STORAGE_RECORD_COUNT; index++, node += 10)
+        DUMP_ONE(GET_PREPARED_SYMBOL(node));
+#else
     for (node = 0, node += 10; node < NODE_COUNT; node += 10)
         DUMP_ONE(GET_PREPARED_SYMBOL(node));
+#endif
     if (OPTION_SOURCE_DEBUG)
         DUMP_FINISH();
 }
@@ -237,11 +247,19 @@ static void near pascal DUMP_FINISH(void)
                         break;
                     case SC_TAG:
                         if(CPP_MODE && (EXPR_FLAGS[TW(NW(node,SYM_TYPE),TYPE_KIND)]&TAG_KIND) &&
+#ifdef TC101       /* 1.01 reads the class flags and the function flags as bytes */
+                                (B(TAG_BODY_POOL_SEG,CLASS_BODY(NW(node,SYM_TYPE)),TAG_CLASS_FLAGS)&1)) {
+#else
                                 (W(TAG_BODY_POOL_SEG,CLASS_BODY(NW(node,SYM_TYPE)),TAG_CLASS_FLAGS)&1)) {
+#endif
                             for(member=W(TAG_BODY_POOL_SEG,CLASS_BODY(NW(node,SYM_TYPE)),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
                                 if((MB(member,MEMB_FLAGS)&MEMBF_KIND)!=MEMBER_IS_FUNCTION || (MB(member,MEMB_FLAGS)&MEMBF_HIDDEN)!=0) continue;
                                 for(associated=MW(member,MEMB_VALUE);associated;associated=NW(associated,SYM_NEXT_OVERLOAD)) {
+#ifdef TC101
+                                    if((NB(associated,SYM_INLINE_ACCESS)&3)==1 && (NB(associated,SYM_FUNC_FLAGS)&2))
+#else
                                     if((NB(associated,SYM_INLINE_ACCESS)&3)==1 && (NW(associated,SYM_FUNC_FLAGS)&2))
+#endif
                                         DUMP_NODE(associated);
                                 }
                             }

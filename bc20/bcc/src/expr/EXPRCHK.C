@@ -24,19 +24,7 @@
    class operands, and assignment, initialisation and return go to their C++ versions
    (CHECK_CPP_ASSIGNMENT and friends). INT_TYPE is the int type; NOT_ANSI_FLAG is set
    when not in strict ANSI mode. */
-#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
-#define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
-#define CHECK_SUBTRACTION(node,context,type) CHECK_SUBTRACTION(node,type)
-#define CHECK_INTEGRAL_OP(node,context) CHECK_INTEGRAL_OP(node)
-#define CHECK_COMPARISON(node,context) CHECK_COMPARISON(node)
-#define CHECK_LOGICAL_OP(node,context) CHECK_LOGICAL_OP(node)
-#define CHECK_ADDITION(node,context,type) CHECK_ADDITION(node,type)
-#define CHECK_COMPOUND_ASSIGNMENT(node,context,hint) CHECK_COMPOUND_ASSIGNMENT(node,hint)
-#define CHECK_SUBSCRIPT(node,context) CHECK_SUBSCRIPT(node)
-#define CHECK_POINTER_INDIRECTION(node,context,kind) CHECK_POINTER_INDIRECTION(node,kind)
-#define TRY_BINARY_OPERATOR_CALL(output,operation,context) TRY_BINARY_OPERATOR_CALL(output,operation)
-#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
-#endif
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "TOKEN.H"
@@ -848,7 +836,6 @@ unsigned int far pascal CHECK_COMPARISON(unsigned int node,unsigned int mode)
 }
 
 #ifdef TC101      /* 1.01 has the comma here and does no more (2.0: COMMAEXP.C) */
-#define ANALYZE_COMMA_EXPR(node,context,type) ANALYZE_COMMA_EXPR(node,type)
 extern unsigned int VOID_TYPE;
 
 /* ANALYZE_COMMA_EXPR: analyses a , b: a for its effect only, b with the wanted type,

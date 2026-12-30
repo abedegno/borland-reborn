@@ -20,6 +20,7 @@
    function returning a class or a member function pointer gets a hidden return slot
    (ADD_RESULT_ARGUMENT). An intrinsic function (SC_INTRINSIC) is exempt from the
    promotion and "no prototype" checks. */
+#include "VERSION.H"
 #include <dos.h>
 #include "CALLCHK.H"
 #include "SYMCLASS.H"
@@ -52,9 +53,6 @@ static unsigned int far pascal PROMOTE_CALL_ARGUMENT(unsigned int expression)
 
 #ifdef TC101
 /* 1.01 keeps the class flags of a class in one byte of its type record */
-#define CLASS_FLAGS_OF(c) (*(unsigned char far *)MK_FP(TYPE_POOL,(c)+0x20))
-#else
-#define CLASS_FLAGS_OF(c) TAG_W(CLASS_BODY(c),TAG_CLASS_FLAGS)
 #endif
 
 #ifdef TC101

@@ -58,7 +58,7 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
     } else if(AT_W(TYPE_POOL,type)==0x13) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,CLASS_BODY(type)+TAG_SYMBOL)+SYM_NAME)==0) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
-        } else if(op!=0x36 && op!=0x35 && op!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
+        } else if(op!=0x36 && op!=0x35 && op!=TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
     } else
         REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
 }
@@ -95,7 +95,7 @@ unsigned int far pascal DEFINE_STATIC_DATA_MEMBER(unsigned int base,unsigned int
     unsigned char special;
     unsigned int saved;
     unsigned int member;
-    if (token != 0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[token]);
+    if (token != TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[token]);
     member = FIND_MEMBER_BY_NAME(name,context);
     if (!member)
         REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,NAME_TEXT_COPY(name),FORMAT_TYPE(context));

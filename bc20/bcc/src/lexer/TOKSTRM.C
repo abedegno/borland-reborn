@@ -28,6 +28,7 @@
    something, and POP rewinds by replaying the recorded tokens from the start.
    CURRENT_TOKEN_VALUE is the value word of CURRENT_TOKEN_RECORD ; for a replayed string
    literal it counts the characters still to be read. */
+#include "VERSION.H"
 #include <dos.h>
 #include "LEXER.H"
 #include "TOKSTRM.H"
@@ -38,9 +39,6 @@
 #define STREAM_LINE       0x82
 #undef STREAM_FILE
 #define STREAM_FILE       0x83
-#define REGISTER_20                 /* a parameter only 2.0 keeps in a register */
-#else
-#define REGISTER_20 register
 #endif
 #define STREAM(n) (*(struct TokenStream far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))
 #define BLOCK(n) (*(struct StreamBlock far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))

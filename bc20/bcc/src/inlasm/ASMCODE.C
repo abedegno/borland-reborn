@@ -12,6 +12,7 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "FIELDS.H"
+#include "VERSION.H"
 
 /* Overview: the machine-code side of instruction output, used when BCC writes an object
    file directly. The code generator (EMITINSN.C) and the inline assembler describe each
@@ -81,13 +82,12 @@ void far pascal OBJ_PUT_CODE_BYTE(unsigned char value)
 }
 
 /* EMIT_CODE_WORD: appends a little-endian word to the code buffer; segment size grows by 2. */
-void far pascal EMIT_CODE_WORD(unsigned int value)
+void far pascal EMIT_CODE_WORD(REGISTER_20 unsigned int value)
 {
-    register unsigned int word=value;
     if((unsigned int)(OUTPUT_BUFFER_POS+1)>=OUTPUT_BUFFER_LIMIT) {
-        *(unsigned int far *)MK_FP(CODE_BYTE_POOL_SEG,POOL_ALLOC(&CODE_BYTE_POOL_SEG,2))=word;
+        *(unsigned int far *)MK_FP(CODE_BYTE_POOL_SEG,POOL_ALLOC(&CODE_BYTE_POOL_SEG,2))=value;
     } else {
-        *(unsigned int far *)MK_FP(CODE_BYTE_POOL_SEG,OUTPUT_BUFFER_POS)=word;
+        *(unsigned int far *)MK_FP(CODE_BYTE_POOL_SEG,OUTPUT_BUFFER_POS)=value;
         OUTPUT_BUFFER_POS+=2;
     }
     *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG,SELECTED_SEGDEF_ENTRY+SEGDEF_SIZE)+=2;
@@ -141,7 +141,7 @@ static void near pascal ADD_FIXUP_KIND(signed char kind,unsigned int node)
      displacement as the values need. far_jump selects the far jump (EAh with a far
      address) and the 4-byte return address; the near jump (E9h) gets a self-relative
      fixup. Text twin: ASM_THIS_ADJUST_THUNK. */
-void far pascal OBJ_THIS_ADJUST_THUNK(register unsigned int target,int addend,register int far_jump,int offset)
+void far pascal OBJ_THIS_ADJUST_THUNK(REGISTER_20 unsigned int target,int addend,REGISTER_20 int far_jump,int offset)
 {
     OBJ_PUT_DATA_BYTE(0x8B);
     OBJ_PUT_DATA_BYTE(0xDC);
@@ -268,7 +268,11 @@ void far pascal OBJ_JUMP_CS_BX(int value)
 
 /* ADD_NAMED_FIXUP: adds a fixup (FIX_EMULATOR) to the external called name, declaring it on
    first use (DECLARE_NAMED_GLOBAL_HOOK); used for the floating-point emulator symbols. */
+#ifdef TC101
+static void near pascal ADD_NAMED_FIXUP(char near *name)
+#else
 void far pascal ADD_NAMED_FIXUP(char near *name)
+#endif
 {
     ADD_FIXUP_KIND(FIX_EMULATOR,DECLARE_NAMED_GLOBAL_HOOK(name,1));
 }
@@ -279,7 +283,7 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
 /* the strings of the emulator's names, by their labels in DGROUP.ASM */
-#ifdef IDE   /* without -O a name gives the same code as the number */
+#if defined(IDE) || defined(TC101)      /* without -O a name gives the same code as the number */
 extern char near DATA_54E7[],DATA_54EE[],DATA_54F5[],DATA_54FC[],DATA_5503[],DATA_550A[],DATA_5511[],
     DATA_5518[],DATA_551F[];
 #define EMU_FIXUP(name) ADD_NAMED_FIXUP(name)
@@ -307,7 +311,7 @@ extern char near DATA_54E7[],DATA_54EE[],DATA_54F5[],DATA_54FC[],DATA_5503[],DAT
    OP_CLI and the like) are the descriptor's prefix byte alone, written before the
    switch. EMU_FIXUP adds an emulator fixup named by the string at
    that place (FIDRQQ etc.). */
-void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
+void far pascal OBJ_PUT_INSTRUCTION(REGISTER_20 int instruction)
 {
     unsigned int symbol;
     int value,bits;
@@ -347,6 +351,20 @@ void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
         if(LEFT.offset==3) OUT(0xcc);
         else { OUT(0xcd);OUT(LEFT.offset); }
         break;
+#ifdef TC101       /* 1.01 has the byte forms only */
+    case OP_IN_B:
+        if(RIGHT.kind==OPK_IMMEDIATE) {
+            OUT(0xe4);
+            OUT(RIGHT.offset);
+        } else OUT(0xec);
+        break;
+    case OP_OUT_B:
+        if(LEFT.kind!=OPK_REGISTER) {
+            OUT(0xe6);
+            OUT(LEFT.offset);
+        } else OUT(0xee);
+        break;
+#else
     case OP_IN_B: case OP_IN_W:
         if(RIGHT.kind==OPK_IMMEDIATE) {
             OUT(instruction==OP_IN_B ? 0xe4 : 0xe5);
@@ -359,6 +377,7 @@ void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
             OUT(LEFT.offset);
         } else OUT(instruction==OP_OUT_B ? 0xee : 0xef);
         break;
+#endif
     case OP_FADD_FLT: case OP_FADD_DBL: case OP_FADD_LDBL: case OP_FSUB_FLT: case OP_FSUB_DBL:
     case OP_FSUB_LDBL: case OP_FSUBR_FLT: case OP_FSUBR_DBL: case OP_FSUBR_LDBL:
     case OP_FMUL_FLT: case OP_FMUL_DBL: case OP_FMUL_LDBL: case OP_FDIV_FLT: case OP_FDIV_DBL:

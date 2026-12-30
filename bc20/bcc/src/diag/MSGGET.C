@@ -1,5 +1,6 @@
 /* target: CODE_4_MSGGET */
 /* opts: -mm -G- -O -Z -r- -p */
+/* opts101: -a -mm -G- -O -Z -r- -p -Y */
 /* Role: diagnostics: returns the text of a message number from BCC's message table, loading
    its overlay image first. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: BCC's message texts are not in the data segment. They live in a separate
@@ -19,5 +20,16 @@ static char far * far pascal BCC_MESSAGE_TEXT(unsigned int index)
 {
     unsigned int far *table;
     table=OVR_ENSURE_IMAGE_LOADED(BCC_MESSAGE_IMAGE);
+#ifdef TC101
+    return (char far *)MK_FP(_DX,table[index]);     /* DX still holds the image's segment */
+#else
     return (char far *)(((unsigned long)FP_SEG(table)<<16)|table[index]);
+#endif
 }
+#if defined(TC101) && defined(ONE_OBJECT)
+/* 1.01 has the five functions of the diagnostic printer in one object, in this order. */
+#include "DIAGFMT.C"
+#include "FATAL.C"
+#include "ERRREPT.C"
+#include "WARNREPT.C"
+#endif

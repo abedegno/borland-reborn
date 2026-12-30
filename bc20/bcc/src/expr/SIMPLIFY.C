@@ -27,9 +27,6 @@
       nodes propagate: an operator with an error operand becomes the error node.
       CONSTANT_TRUTH_VALUE answers 0 (false), 1 (true) or 2 (unknown). */
 #include <dos.h>
-#ifdef TC101
-#define STACK_FLOOR 0x892C
-#endif
 #include "BUILD.H"
 #include "RTL.H"
 #include "DATA.H"
