@@ -9,6 +9,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 |---|---|---|---|
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
+| [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | as the message filters |
 | [`TDSTRIP`](../bc20/tdstrip/) 3.00 | 13,836 | byte-identical | 3.0's own BCC and TLINK 5.0; 2.0's library as released, with an older start-up module |
 | [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |

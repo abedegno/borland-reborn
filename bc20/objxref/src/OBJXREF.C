@@ -1,5 +1,6 @@
 /* target: OBJXREF */
 /* opts: -mc -G -O -Z -d */
+/* opts30: -mc -G -O -Z -d -k- -y */
 /* OBJXREF.C: OBJXREF 3.0 of Borland C++ 2.0, the cross-reference of object modules and
  * libraries. It reads every module named on the command line, in response files (@file,
  * /L linker response files) or in Turbo C project files (/P), into tables of symbols,
@@ -83,6 +84,7 @@
 
 /* OMF record types */
 #define THEADR		0x80
+#define COMENT		0x88
 #define MODEND		0x8A
 #define EXTDEF		0x8C
 #define PUBDEF		0x90
@@ -92,6 +94,12 @@
 #define LIDATA		0xA2
 #define LIBHDR		0xF0
 #define LIBEND		0xF1
+
+/* the comment with which IMPLIB's libraries and _export describe a DLL's names: its attribute and class
+ * bytes as a word, then what it is */
+#define DLLCOMENT	0xA000
+#define IMPDEF		1		/* a name to import */
+#define EXPDEF		2		/* a name to export */
 
 /* a SEGDEF's attribute byte */
 #define SEG_ALIGN	0xE0		/* alignment; 0 is an absolute segment */
@@ -175,7 +183,7 @@ struct piece {
 	struct seg *seg;
 	struct mod *mod;
 	long size;
-	char hasdata;			/* the module has LEDATA or LIDATA for it */
+	unsigned char hasdata;		/* the module has LEDATA or LIDATA for it */
 };
 
 /* A name from an LNAMES record; the same name is kept once (lnamelist). */
@@ -192,7 +200,35 @@ struct prjent {
 	struct prjent *next;
 };
 
-/* The uninitialised variables, in the order of their addresses (see the top). */
+#ifdef BC30
+/* match: Borland C++ 2.0's compiler, which made 3.0's OBJXREF, places variables by another sum over their names; these
+ * names give the original's order */
+#define symhashtab	symsbuckets
+#define seghashtab	segmentsindex
+#define objectbuf	objtext
+#define nsegindex	modidx
+#define modcnt		n_mods
+#define syms		sym_list_ptr
+#define lnamecnt	lnamenum
+#define segs		first_seg_ptr
+#define binary		projectprj
+#define lnamelist	lnameslist
+#define numcls		nclass
+#define modhashtab	modheads
+#define stdoutcon	istocon
+#define allmodules	modlist
+#define outfp		rptfp
+#define symcnt		ntot
+#define outname		rptnam
+#define memptr		memp
+#define memspace	spacecnt
+#define numsegs		numseg
+#define names		nametab
+#define search		srch
+#define nameopt		selstr
+#endif
+
+/* The uninitialised variables, in the order of their addresses in 2.0's (see the top). */
 struct sym *syms;			/* every symbol, sorted by name for the reports */
 struct seg *segs;			/* every segment, sorted */
 char msgbuf[256];			/* a message or report line, formatted */
@@ -231,7 +267,9 @@ char idblock[] = "$*$*$*\2\0\0\3OBJXREF";
 #else
 char idblock[] = "$*$*$*\1\0\1\2OBJXREF";	/* never read by OBJXREF itself */
 #endif
-#ifdef TC101
+#if defined(BC30)
+char banner[] = "\r\nOBJXREF  Version 3.0 Copyright (c) 1991 Borland Intl\r\n";
+#elif defined(TC101)
 char banner[] = "\r\nOBJXREF  Version 3.0  Copyright (c) 1988, 1990 Borland Intl\r\n";
 #else
 char banner[] = "\r\nOBJXREF  Version 3.0  Copyright (c) 1991 Borland Intl\r\n";
@@ -313,6 +351,9 @@ char totalfmt[] = "        %6lu (%05lXh)    total\r\n\r\n";
 char unrefhdr[] = "UNREFERENCED PUBLIC SYMBOLS BY MODULE NAME\r\n\r\n";
 char unreffmt[] = "MODULE: %s defines the following unreferenced symbols\r\n";
 char unrefsym[] = "        %s\r\n";
+#ifdef BC30
+char badcomentmsg[] = "Invalid format in file : %s\r\n";
+#endif
 
 unsigned flags = 0;			/* R_... and O_... */
 int rspstate = RSP_OBJS;		/* rsptoken(): RSP_... */
@@ -351,7 +392,11 @@ struct mod *newmod(char *name);
 struct seg *newseg(char *name, unsigned char attr);
 struct cls *newcls(char *name);
 struct piece *newpiece(long size);
+#ifdef BC30
+struct ref *addref(struct mod *m, struct sym *s);
+#else
 void addref(struct mod *m, struct sym *s);
+#endif
 struct lname *addlname(char *name);
 struct mod *getmod(char *name);
 struct cls *getcls(char *name);
@@ -359,6 +404,10 @@ void addpiece(struct piece *p, struct seg *s, struct cls *c, struct mod *m);
 void skip(unsigned n);
 void pubdef(unsigned len, struct mod *m);
 void extdef(unsigned len, struct mod *m);
+#ifdef BC30
+void impdef(unsigned len, char *fname, char *lib);
+void expdef(unsigned len);
+#endif
 char *basename(char *path);
 struct mod *theadr(char *fname, char *lib);
 void clearlnames(void);
@@ -425,8 +474,12 @@ char *dname(char *name)
  * match: the register variables are unused; they make Turbo C save SI and DI */
 int isdev(int fd)
 {
+#ifdef BC30
+	_DI = _DI;			/* match: makes no code but the saving of DI */
+#else
 	register int a, b;		/* match: unused */
 
+#endif
 	_BX = fd;
 	_AX = DOS_IOCTL;
 	geninterrupt(DOS_INT);
@@ -507,7 +560,7 @@ unsigned rread(register struct rbuf near *rb, char *dst, unsigned n)
 	while (n) {
 		if (rb->len - rb->pos == 0) {
 			if (rb->eof)
-				break;
+				return got;
 			readblk(rb);
 		}
 		k = rb->len - rb->pos >= n ? n : rb->len - rb->pos;
@@ -546,8 +599,7 @@ char *getmem(register unsigned n)
 		putmsg();
 		exit(2);
 	}
-	memspace -= n;
-	if (memspace < lowwater)
+	if ((memspace -= n) < lowwater)
 		lowwater = memspace;
 	p = (char *)memptr;
 	memptr += n;
@@ -629,7 +681,7 @@ struct seg *findseg(char *name, unsigned char attr)
 {
 	struct seg *p;
 
-	if (!(attr & SEG_COMBINE))
+	if ((attr & SEG_COMBINE) == SEG_PRIVATE)
 		return NULL;
 	for (p = seghashtab[hash(name, SEGCHAINS)]; p; p = p->next)
 		if (namecmp(name, p->name) == 0 && (p->attr & SEG_COMBINE) == (attr & SEG_COMBINE))
@@ -685,7 +737,7 @@ struct sym *newsym(char *name)
 }
 
 /* records that m defines s.
- * match: no return statement; resolve() takes the value it leaves in DX:AX, the new
+ * match: before 3.0 it has no return statement; resolve() takes the value it leaves in DX:AX, the new
  * definition */
 struct def *adddef(struct mod *m, struct sym *s)
 {
@@ -697,6 +749,9 @@ struct def *adddef(struct mod *m, struct sym *s)
 	d->sym = s;
 	s->def = m->defs = d;
 	m->ndefs++;
+#ifdef BC30
+	return d;
+#endif
 }
 
 /* a new module that is not linked yet; name must stay where it is */
@@ -772,7 +827,11 @@ struct piece *newpiece(long size)
 }
 
 /* records that m refers to s */
+#ifdef BC30
+struct ref *addref(struct mod *m, struct sym *s)
+#else
 void addref(struct mod *m, struct sym *s)
+#endif
 {
 	struct ref *r;
 
@@ -785,6 +844,9 @@ void addref(struct mod *m, struct sym *s)
 	r->symnext = s->refs;
 	s->refs = r;
 	s->nrefs++;
+#ifdef BC30
+	return r;
+#endif
 }
 
 /* a new entry; name must stay where it is */
@@ -848,8 +910,12 @@ void pubdef(unsigned len, struct mod *m)
 	struct sym *s;
 	struct mod *cm;
 	unsigned char n;
-	register int seg;
-	register int grp;
+	register unsigned seg;
+#ifdef BC30
+	unsigned grp;
+#else
+	register unsigned grp;
+#endif
 
 	grp = getindex(&len);
 	seg = getindex(&len);
@@ -916,6 +982,110 @@ void extdef(unsigned len, struct mod *m)
 	skip(len);
 }
 
+#ifdef BC30
+/* an IMPDEF comment, one per module in a library that IMPLIB made: a new module, named after the DLL, defines the
+ * name. A DLL named A takes the name of the file, as in theadr().
+ * bug: a comment without a name still records a definition, of whatever s holds */
+void impdef(register unsigned len, char *fname, char *lib)
+{
+	unsigned char byord;		/* imported by number, not by name */
+	struct sym *s;
+	char *name;
+	char *entry;			/* the DLL's name for it; not used */
+	char *dll;
+	unsigned char n;
+	unsigned ord;			/* not used */
+	struct mod *m;
+	char *p;
+	char buf[128];
+
+	rread(&objrdr, &byord, 1);
+	len--;
+	rread(&objrdr, &n, 1);
+	len--;
+	if (n) {
+		name = getmem(n + 1);
+		rread(&objrdr, name, n);
+		len -= n;
+		name[n] = 0;
+		if ((s = findsym(name)) == NULL)
+			s = newsym(name);
+		else
+			release(n + 1);
+	}
+	rread(&objrdr, &n, 1);
+	len--;
+	dll = getmem(n + 1);
+	rread(&objrdr, dll, n);
+	len -= n;
+	dll[n] = 0;
+	strcpy(buf, dll);
+	if (!*lib && *(int *)buf == 'A') {
+		for (p = &fname[strlen(fname) - 1]; p >= fname && *p != '\\' && *p != '/' && *p != ':'; p--)
+			;
+		strcpy(buf, p);
+	}
+	strcpy(buf, basename(buf));
+	if (*lib)
+		p = strcat(strcat(strcat(strcpy(getmem(strlen(buf) + strlen(lib) + 4), buf), " ("), lib), ")");
+	else
+		p = strcpy(getmem(strlen(buf) + 1), buf);
+	m = newmod(p);
+	m->linked = !*lib || flags & O_FULLLIB;
+	nsegindex = 0;
+	adddef(m, s);
+	if (byord == 0) {
+		rread(&objrdr, &n, 1);
+		len--;
+		entry = getmem(n + 1);
+		rread(&objrdr, entry, n);
+		len -= n;
+		entry[n] = 0;
+	} else {
+		rread(&objrdr, (char *)&ord, 2);
+		len -= 2;
+	}
+	skip(len);
+}
+
+/* an EXPDEF comment: a name that the module exports becomes a symbol, if it was not one yet */
+void expdef(register unsigned len)
+{
+	unsigned char attr;		/* 80h: exported with a number */
+	struct sym *s;
+	char *inside;			/* the name inside the program; not used */
+	char *name;
+	unsigned char n;
+	unsigned ord;			/* not used */
+
+	rread(&objrdr, &attr, 1);
+	len--;
+	rread(&objrdr, &n, 1);
+	len--;
+	name = getmem(n + 1);
+	rread(&objrdr, name, n);
+	len -= n;
+	name[n] = 0;
+	if ((s = findsym(name)) == NULL)
+		s = newsym(name);
+	else
+		release(n + 1);
+	rread(&objrdr, &n, 1);
+	len--;
+	if (n) {
+		inside = getmem(n + 1);
+		rread(&objrdr, inside, n);
+		len -= n;
+		inside[n] = 0;
+	} else if (attr & 0x80) {
+		rread(&objrdr, (char *)&ord, 2);
+		len -= 2;
+	} else
+		ord = 0;
+	skip(len);
+}
+
+#endif
 /* the name part of path, in capitals, without its extension (in place) */
 char *basename(char *path)
 {
@@ -949,7 +1119,7 @@ struct mod *theadr(char *fname, char *lib)
 	rread(&objrdr, &n, 1);
 	rread(&objrdr, buf, n + 1);
 	buf[n] = 0;
-	if (*lib == 0 && *(int *)buf == 'A') {
+	if (!*lib && *(int *)buf == 'A') {
 		for (p = &fname[strlen(fname) - 1]; p >= fname && *p != '\\' && *p != '/' && *p != ':'; p--)
 			;
 		strcpy(buf, p);
@@ -960,7 +1130,7 @@ struct mod *theadr(char *fname, char *lib)
 	else
 		p = strcpy(getmem(strlen(buf) + 1), buf);
 	m = newmod(p);
-	m->linked = *lib == 0 || flags & O_FULLLIB;
+	m->linked = !*lib || flags & O_FULLLIB;
 	nsegindex = 0;
 	return m;
 }
@@ -1006,16 +1176,21 @@ void getlnames(register unsigned len)
 void segdef(unsigned len, struct mod *m)
 {
 	char frame[3];
+#ifdef BC30
+	unsigned ci;
+#endif
 	long size;
 	unsigned char attr;
 	struct seg *s;
 	struct cls *c;
 	register unsigned ni;
+#ifndef BC30
 	register unsigned ci;
+#endif
 
 	rread(&objrdr, &attr, 1);
 	len--;
-	if (!(attr & SEG_ALIGN)) {
+	if ((attr & SEG_ALIGN) == 0) {
 		rread(&objrdr, frame, 3);
 		len -= 3;
 	}
@@ -1055,11 +1230,18 @@ void ledata(unsigned len)
 void load(char *fname)
 {
 	struct mod *m;
+#ifndef BC30
 	char lib[128];
+#endif
 	struct {
 		unsigned char type;
 		unsigned len;
 	} hdr;
+#ifdef BC30
+	unsigned comment;
+	unsigned char kind;
+	char lib[128];
+#endif
 	register unsigned pagesize;
 	register int inmod;
 
@@ -1081,10 +1263,27 @@ void load(char *fname)
 			if (!inmod) {
 				m = theadr(fname, lib);
 				inmod = 1;
-				break;
-			}
-			skip(hdr.len);
+			} else
+				skip(hdr.len);
 			break;
+#ifdef BC30
+		case COMENT:
+			rread(&objrdr, (char *)&comment, 2);
+			if (comment == DLLCOMENT) {
+				rread(&objrdr, &kind, 1);
+				if (kind == IMPDEF)
+					impdef(hdr.len - 3, fname, lib);
+				else if (kind == EXPDEF)
+					expdef(hdr.len - 3);
+				else {
+					sprintf(msgbuf, badcomentmsg, fname);
+					putmsg();
+					exit(2);
+				}
+			} else
+				skip(hdr.len - 2);
+			break;
+#endif
 		case EXTDEF:
 			extdef(hdr.len, m);
 			break;
@@ -1172,11 +1371,13 @@ void fileset(char *spec)
 		fnmerge(path, drive, dir, name, ext);
 		if (findfirst(path, &ff, 0)) {
 			if (fl & WILDCARDS) {
-				if (errno == ENOENT)
+				if (errno == ENOENT) {
 					sprintf(msgbuf, nomatchmsg, path);
-				else
+					putmsg();
+				} else {
 					sprintf(msgbuf, badspecmsg, path);
-				putmsg();
+					putmsg();
+				}
 			}
 		} else {
 			found++;
@@ -1278,7 +1479,7 @@ int rsptoken(struct rbuf near *rb, char *tok)
 				continue;
 			default:
 				st = rspstate &= RSP_FIELD;
-				if (st != RSP_EXE && st != RSP_MAP)
+				if (rspstate != RSP_EXE && rspstate != RSP_MAP)
 					strncat(tok, (char *)&c, MAXTOKEN);
 				continue;
 			}
@@ -1292,8 +1493,7 @@ done:
 }
 
 /* the next file of a project file in text form; (...) holds dependencies, and a .C file
- * stands for its .OBJ.
- * match: paren is cleared and then copied into c */
+ * stands for its .OBJ */
 int prjtoken(struct rbuf near *rb, char *tok)
 {
 	int c;
@@ -1302,7 +1502,7 @@ int prjtoken(struct rbuf near *rb, char *tok)
 	register int paren;
 
 	paren = 0;
-	c = paren;			/* match: see above */
+	c = 0;
 	*tok = 0;
 	while (rread(rb, (char *)&c, 1)) {
 		switch (c) {
@@ -1336,7 +1536,7 @@ done:
 }
 
 /* the next name of a free-form @file */
-int token(register struct rbuf near *rb, char *tok)
+int token(struct rbuf near *rb, char *tok)
 {
 	int c;
 
@@ -1351,17 +1551,16 @@ int token(register struct rbuf near *rb, char *tok)
 		case '+':
 		case ',':
 		case ';':
-			if (*tok == 0)
-				break;
-			goto done;
+			if (*tok)
+				return *tok;
+			break;
 		case CTRL_Z:
-			goto done;
+			return *tok;
 		default:
 			strncat(tok, (char *)&c, MAXTOKEN);
 			break;
 		}
 	}
-done:
 	return *tok;
 }
 
@@ -1400,7 +1599,8 @@ void option(char *opt)
 			f = R_ALL;
 			break;
 		default:
-			goto bad;
+			sprintf(msgbuf, badoptmsg, opt);
+			putmsg();
 		}
 		break;
 	case 'I':
@@ -1432,7 +1632,6 @@ void option(char *opt)
 	case 'P':
 		break;
 	default:
-bad:
 		sprintf(msgbuf, badoptmsg, opt);
 		putmsg();
 	}
@@ -1493,7 +1692,7 @@ void purge(void)
 	prev = NULL;
 	for (p = allmodules; p; ) {
 		m = p;
-		p = p->next;
+		p = m->next;
 		if (m->linked == 0) {
 			for (r = m->refs; r; r = r->modnext) {
 				pr = NULL;
@@ -1540,7 +1739,7 @@ void quicksort(void **a, int lo, int hi, int (*cmp)())
 
 	i = lo;
 	j = hi;
-	pivot = a[(i + j) / 2];
+	pivot = a[(lo + hi) / 2];
 	do {
 		while ((*cmp)(a[i], pivot) < 0 && i < hi)
 			i++;
@@ -2018,7 +2217,7 @@ void rptsegs(void)
 				output(stackstr);
 				break;
 			}
-			if (!(s->attr & SEG_ALIGN))
+			if ((s->attr & SEG_ALIGN) == 0)
 				output(absstr);
 			output(crlf);
 			sortspieces(s);

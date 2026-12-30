@@ -11,7 +11,7 @@ The C files in [src](src) rebuild it byte for byte.
 | | |
 |---|---|
 | The original | `BIN/OBJXREF.COM` of Borland C++ 2.0, 37,957 bytes, SHA-256 `835a536ac3c01b2f8633fb6e98980f45b55dfa924215023fc2087d494d1152e1` |
-| Source | 3 C files, 2,935 lines |
+| Source | 3 C files; one of them is TLIB's |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -34,7 +34,7 @@ Exhume (`tools/match.py`).
 | File | What it does |
 |---|---|
 | [src/OBJXREF.C](src/OBJXREF.C) | everything of OBJXREF's own: reading, the tables, linking, sorting, the reports, `main()` |
-| [src/DEMANGLE.C](src/DEMANGLE.C) | C++ names for the reports: TLIB's demangler, the same file |
+| [../tlib/src/DEMANGLE.C](../tlib/src/DEMANGLE.C) | C++ names for the reports: TLIB's demangler, the same file |
 | [src/PRJ.C](src/PRJ.C) | reading a Turbo C project file in its binary form |
 
 They are in link order, which is the order of their code in OBJXREF.COM. OBJXREF.COM keeps
@@ -64,7 +64,7 @@ step.
 ## The version of Turbo C++ 1.01
 
 `tools/build.py tc101` builds the `OBJXREF.COM` of Turbo C++ 1.01 (Turbo C++ 1.00 has the same file) from the same source, with `TC101` defined. The tools,
-the switches, the library and the packer are the same. The copyright line and the ID block differ, and so does the demangler, DEMANGLE.C. Three
+the switches, the library and the packer are the same. The copyright line and the ID block differ, and so does the demangler, `DEMANGLE.C`. Three
 mistakes in it were corrected for Borland C++ 2.0:
 
 - `dargs()` never counts what it puts into its 128-byte pool, so a long argument list writes past the end of it.
@@ -73,6 +73,31 @@ mistakes in it were corrected for Borland C++ 2.0:
 
 `kind` in `unmangle()` is `volatile` in both versions: without it, Turbo C 2.01 keeps `kind` in a register in the older version, and the original does not.
 These come from reading the code; they have not been run.
+
+## The version of Borland C++ 3.0
+
+`tools/build.py bc30` (or `make bc30`) builds the `OBJXREF.COM` of Borland C++ 3.0 (40,261 bytes) from the same source, with `BC30`
+defined. It needs `toolchains/BC30`. It still calls itself 3.0.
+
+**What is new.** It reads the comment records that describe DLLs. A library made by `IMPLIB` has only such records, so before
+3.0 every function of Windows was reported as undefined. Now each one is a module, named after its DLL, that defines one
+name (`impdef()`). Both versions were run on a small library to check this: 2.0's reports `BEEP (-undefined-)`, 3.0's `BEEP (MYDLL (MY))`. A name that a module exports is entered as a symbol (`expdef()`). The demangler knows templates, classes in classes and
+pointers to members; it is the one of 3.0's `TLIB`.
+
+**What was corrected.** `adddef()` now returns its record. In the older versions it has no `return`.
+
+**Found in the new code, kept as it is** (from reading it; not run):
+
+- An import record without a name still records a definition, of whatever symbol the variable held before.
+- `expdef()` reads the export's number only when the record has no second name.
+
+**How it was built.** Borland changed the compiler: this one is made with the `BCC` of Borland C++ **2.0** and its TLINK, start-up module and library,
+all as sold, and not with 3.0's. The switches are `-mc -G -O -Z -d -k- -y`. With `-y` (or `-v`) this compiler no longer joins equal ends of branches,
+and the original has them separate. The program is then packed as before.
+
+That compiler places uninitialised variables by another sum over their names than Turbo C 2.01 (the two rules are in
+Exhume's `bssorder.py` and at the top of OBJXREF.C). No set of plain names was found that fits both orders, so 23 variables get another name
+through `#define` when `BC30` is defined. These names were chosen for their place only.
 
 ## What the code shows
 
@@ -94,7 +119,7 @@ These come from reading the code; they have not been run.
   - The sorts compare names ignoring case whether or not `/I` was given, and so does `/N`.
   - The usage text says "extentions" and the segment report "ABSOULTE"; the limit messages
     say "Modules defines".
-  - `adddef()` has no `return`, and `resolve()` stores what it leaves in DX:AX in a variable
+  - `adddef()` has no `return` before 3.0, and `resolve()` stores what it leaves in DX:AX in a variable
     it never reads.
   - These come from reading the code; they have not been run.
 - **Never used:** PRJ.C's `prjstring()` and the "Turbo C Configuration File" signature, and

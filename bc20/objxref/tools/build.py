@@ -2,6 +2,7 @@
 
     python3 tools/build.py            Borland C++ 2.0's
     python3 tools/build.py tc101      Turbo C++ 1.01's (and 1.00's, the same file), with TC101 defined
+    python3 tools/build.py bc30       Borland C++ 3.0's, with BC30 defined: see build30()
 
 1. OBJXREF's three files, each with the switches of its /* opts: */ line: Turbo C 2.01's
    TCC, compact model.
@@ -26,14 +27,45 @@ ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC20', 'BIN', 'OBJXREF.COM')
 ORIGINAL_SHA = '362161ad0b04b6d70a0584974befd4a3438da6ebeddf8efc1d5afd7d4560ecdf' if OLD else \
                '835a536ac3c01b2f8633fb6e98980f45b55dfa924215023fc2087d494d1152e1'
 
-# OBJXREF's object files in link order: its own file, then the demangler (TLIB's, the same
-# source) and the reader of Turbo C project files
+# OBJXREF's object files in link order: its own file, then the demangler (TLIB's file, compiled with OBJXREF's
+# switches) and the reader of Turbo C project files
 FILES = ['OBJXREF', 'DEMANGLE', 'PRJ']
 
 
-def opts(path):
-    m = re.search(r'/\* opts: (.*?) \*/', open(path, encoding='latin1').read())
-    return m.group(1).split() if m else []
+def source(name):
+    return os.path.join(R, '..', 'tlib', 'src', 'DEMANGLE.C') if name == 'DEMANGLE' else os.path.join(R, 'src', name + '.C')
+
+
+def opts(key='opts'):
+    """the switches, which are the same for the three files, from OBJXREF.C"""
+    return re.search(r'/\* %s: (.*?) \*/' % key, open(source('OBJXREF'), encoding='latin1').read()).group(1).split()
+
+
+def build30(sha):
+    """Borland C++ 3.0's OBJXREF.COM: made with Borland C++ 2.0's BCC and TLINK and its library, all as sold, then
+    packed like the others"""
+    sys.path.insert(0, os.path.join(R, '..', 'tools'))
+    import bc30build, padlib
+    bc20 = lambda *n: os.path.join(TC, 'BC20', *n)
+    original = os.path.join(TC, 'BC30', 'BIN', 'OBJXREF.COM')
+    if not os.path.exists(original):
+        sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
+    out = os.path.join(R, 'build', 'bc30')
+    shutil.rmtree(out, ignore_errors=True)
+    put = [(bc20('INCLUDE'), 'INCLUDE'), (bc20('LIB', 'C0C.OBJ'), 'C0C.OBJ'), (bc20('LIB', 'CC.LIB'), 'CC.LIB')]
+    put += [(source(f), f + '.C') for f in FILES]
+    lines = ['BCC -c -DBC30 %s -IINCLUDE %s.C' % (' '.join(opts('opts30')), f) for f in FILES]
+    lines.append('TLINK /c /m C0C %s,OBJXREF,OBJXREF,CC' % ' '.join(FILES))
+    _, log = padlib.dosrun(os.path.join(out, 'out'), put, lines, ['OBJXREF.EXE', 'OBJXREF.MAP'],
+                           stage=[bc20('BIN', n) for n in ('BCC.EXE', 'TLINK.EXE')])
+    exe = padlib.read(os.path.join(out, 'out', 'OBJXREF.EXE'))
+    if exe is None:
+        print(log)
+        sys.exit('OBJXREF of Borland C++ 3.0: the build failed')
+    com = compack.pack(exe)
+    with open(os.path.join(out, 'out', 'OBJXREF.COM'), 'wb') as f:
+        f.write(com)
+    return 0 if bc30build.compare('OBJXREF.COM', com, original, sha) else 1
 
 
 def main():
@@ -48,8 +80,7 @@ def main():
            '-f', os.path.join(tc201, 'INCLUDE') + '=INCLUDE',
            '-f', os.path.join(tc201, 'LIB', 'C0C.OBJ'), '-f', os.path.join(tc201, 'LIB', 'CC.LIB')]
     for f in FILES:
-        src = os.path.join(R, 'src', f + '.C')
-        cmd += ['-f', src, '-c', 'TCC -c ' + ('-DTC101 ' if OLD else '') + ' '.join(opts(src)) + ' -IINCLUDE ' + f + '.C']
+        cmd += ['-f', source(f), '-c', 'TCC -c ' + ('-DTC101 ' if OLD else '') + ' '.join(opts()) + ' -IINCLUDE ' + f + '.C']
     cmd += ['-c', 'TLINK /c /m C0C ' + ' '.join(FILES) + ',OBJXREF,OBJXREF,CC',
             '-o', 'OBJXREF.EXE', '-o', 'OBJXREF.MAP']
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -71,4 +102,6 @@ def main():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bc30']:
+        sys.exit(build30('5ab01d60357aff7607cd82322f45bbc7419408e804f94772331dd3bbc0677726'))
     sys.exit(main())

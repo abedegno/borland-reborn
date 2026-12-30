@@ -36,7 +36,8 @@ TRAILER = bytes.fromhex(
     '00000000')
 ORG = 0x31                           # where TRAILER was assembled in OBJXREF.COM's trailer
 # words in TRAILER, by index: offsets within the trailer (moved with the code) ...
-MOVED = (0x04, 0x35, 0x46, 0x4B, 0x77, 0x96)
+MOVED = (0x04, 0x46, 0x4B, 0x96)
+F_SAVED, F_TABLE = 0x35, 0x77         # ... where the saved bytes and the chains are, before the code ...
 # ... and values
 F_NEED, F_PARAS, F_GROUPS = 0x1E, 0x58, 0x72
 F_SRCSEG, F_SRC, F_DSTSEG, F_DST = 0xA5, 0xAA, 0xAE, 0xB3
@@ -111,11 +112,11 @@ def pack(exe):
     for i in MOVED:
         struct.pack_into('<H', code, i, struct.unpack_from('<H', code, i)[0] - ORG + entry)
     paras = (len(img) + 15) >> 4
-    for i, v in ((F_NEED, paras + 0x10), (F_PARAS, paras), (F_GROUPS, len(groups)),
+    for i, v in ((F_SAVED, tofs), (F_TABLE, tofs + SAVED), (F_NEED, paras + 0x10), (F_PARAS, paras), (F_GROUPS, len(groups)),
                  (F_SRCSEG, 0), (F_SRC, len(f) - 1), (F_DSTSEG, 0), (F_DST, len(img) - 1),
                  (F_SS, ss), (F_SP, sp), (F_IP, ip), (F_CS, cs)):
         struct.pack_into('<H', code, i, v)
-    assert len(img) <= 0x10000 and struct.unpack_from('<H', code, 0x35)[0] == tofs
+    assert len(img) <= 0x10000
     stub = bytearray(STUB)
     struct.pack_into('<H', stub, STUB_T, t)
     struct.pack_into('<H', stub, STUB_ENTRY, entry)
@@ -130,7 +131,7 @@ def unpack(com):
     tr = com[t * 16:]
     code = tr[entry:]
     w = lambda i: struct.unpack_from('<H', code, i)[0]
-    tofs = w(0x35)                   # mov si,tofs: the saved bytes
+    tofs = w(F_SAVED)                # mov si,tofs: the saved bytes
     mem = bytearray(0x10000)
     mem[:t * 16 + tofs] = com[:t * 16 + tofs]
     mem[:SAVED] = tr[tofs:tofs + SAVED]

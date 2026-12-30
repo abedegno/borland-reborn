@@ -48,11 +48,12 @@ static unsigned strsize;
 /* string idx of the table in section SEC_STRINGS, the record list starting at pos; never called */
 char *prjstring(int idx, FILE *fp, long pos)
 {
-	long save;
-	struct prjrec hdr;
-	register int i;
+	int i;
 
 	if (strtab == NULL) {
+		long save;
+		struct prjrec hdr;
+
 		save = ftell(fp);
 		fseek(fp, pos, SEEK_SET);
 		hdr.size = 0;
@@ -109,8 +110,6 @@ next:
  * match: entered through a goto to its read, as readfiles() */
 struct prjent *readprj(FILE *fp)
 {
-	struct prjent *save;
-	struct prjent *sub;
 	struct prjrec hdr;
 	struct prjent *list;
 
@@ -120,7 +119,11 @@ struct prjent *readprj(FILE *fp)
 		if (hdr.type == SEC_FILES)
 			list = readfiles(fp, hdr.size);
 		if (hdr.type == SEC_OPTIONS) {
+			struct prjent *sub;
+
 			if ((sub = readprj(fp)) != NULL) {
+				struct prjent *save;
+
 				save = list;
 				list = sub;
 				while (sub->next)

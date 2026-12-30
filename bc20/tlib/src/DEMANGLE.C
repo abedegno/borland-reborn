@@ -116,11 +116,11 @@ struct optab {
 };
 
 static jmp_buf bad;		/* where a malformed name ends up */
-static unsigned poolfree;	/* room left in seenpool */
-static char _ss *seenpool;	/* the next free byte of unmangle()'s buffer of argument types */
+static unsigned poolfree;	/* room left in poolptr */
+static char _ss *poolptr;	/* the next free byte of unmangle()'s buffer of argument types */
 #ifdef BC30
 static int memberof;		/* dtype()'s QUAL is the class of a pointer to a member function */
-static int seentempl;		/* copyname() has got as far as a template's arguments */
+static int templseen;		/* copyname() has got as far as a template's arguments */
 #endif
 
 void dargs(char **src, char **dst, unsigned *roomp);
@@ -158,9 +158,6 @@ char near *opname(char *name)
  * Returns the length. */
 unsigned copyname(char *dst, char *src, unsigned room)
 {
-	char *member;
-	char *savedst;
-	unsigned saveroom;
 	unsigned start;
 	register unsigned limit;
 	register int kind;
@@ -182,7 +179,7 @@ unsigned copyname(char *dst, char *src, unsigned room)
 			}
 			*dst++ = '<';
 			while (*src == '$') {
-				seentempl = 1;
+				templseen = 1;
 				src++;
 				kind = *src;
 				src++;
@@ -190,6 +187,8 @@ unsigned copyname(char *dst, char *src, unsigned room)
 				if (kind == 't')
 					dtype(&src, &dst, &room, NULL);
 				else {
+					char *savedst;
+					unsigned saveroom;
 					savedst = dst;		/* the value's type is not shown */
 					saveroom = room;
 					dtype(&src, &dst, &room, NULL);
@@ -199,6 +198,7 @@ unsigned copyname(char *dst, char *src, unsigned room)
 						longjmp(bad, 1);
 					src++;
 					switch (kind) {
+						char *member;
 					case 'g':
 						*dst++ = '&';
 					case 'i':
@@ -247,13 +247,13 @@ unsigned copyname(char *dst, char *src, unsigned room)
 char *skiptempl(char *p)
 {
 	char *end;
-	register unsigned n;
 
 	end = p + strlen(p);
 	while (*++p != '%') {
 		if (*p == 0)
 			return p;
 		if (*p == '$' && p[1] == 't') {
+			unsigned n;
 			n = 0;
 			p += 2;
 			while (isdigit(*p)) {
@@ -273,7 +273,11 @@ char *skiptempl(char *p)
 void getnum(char **pp, unsigned *out)
 {
 	char *p;
+#ifdef __BORLANDC__
+	register int n;
+#else
 	register unsigned n;
+#endif
 #ifdef BC30
 	register unsigned i;
 #endif
@@ -403,7 +407,11 @@ compound:
 		char iscon;
 		char isvol;
 		char *p;
+#ifdef __BORLANDC__
+		unsigned n;
+#else
 		register unsigned n;
+#endif
 		isref = 0;
 		if (ptrname == NULL) {
 			isref = *s == 'r' || *s == 'm';
@@ -481,8 +489,6 @@ compound:
 		} else
 			*room = 0;
 	} else if (*s == 'q') {
-		char buf[64];
-		char *mid;
 		char *start;
 		register unsigned n;
 		start = d;
@@ -524,6 +530,8 @@ compound:
 			*room = 0;
 		dargs(&s, &d, room);
 		if (*s == '$') {
+			char buf[64];
+			char *mid;
 			s++;
 			mid = d;
 			dtype(&s, &d, room, NULL);
@@ -577,11 +585,13 @@ done:
 }
 
 /* Spells an argument list "(int, char *)": the codes up to the next '$' or the end. Each
- * argument's spelling is kept in seenpool for later t<n> codes. */
+ * argument's spelling is kept in poolptr for later t<n> codes. */
 void dargs(char **src, char **dst, unsigned *roomp)
 {
+#ifndef BC30
 	char *start;
-#if defined(TC101) || defined(BC30)
+#endif
+#ifdef TC101
 	unsigned k;
 #endif
 	char *s;
@@ -612,7 +622,7 @@ void dargs(char **src, char **dst, unsigned *roomp)
 	room = *roomp;
 	n = 0;
 	savefree = poolfree;
-	savepool = seenpool;
+	savepool = poolptr;
 	if (room > 0) {
 		*d++ = '(';
 		room--;
@@ -648,13 +658,17 @@ void dargs(char **src, char **dst, unsigned *roomp)
 				} else
 					longjmp(bad, 1);
 			} else {
+#ifdef BC30
+				char *start;
+				unsigned k;
+#endif
 				start = d;
 				dtype(&s, &d, &room, NULL);
 				k = strlen(start) + 1;
 				if (poolfree >= k) {
-					seen[n] = seenpool;
-					strcpy(seenpool, start);
-					seenpool += k;
+					seen[n] = poolptr;
+					strcpy(poolptr, start);
+					poolptr += k;
 #ifndef TC101				/* bug: Turbo C++ 1.01 never counts what the pool holds */
 					poolfree -= k;
 #endif
@@ -674,7 +688,7 @@ void dargs(char **src, char **dst, unsigned *roomp)
 	}
 	*d = 0;
 	poolfree = savefree;
-	seenpool = savepool;
+	poolptr = savepool;
 	*src = s;
 	*dst = d;
 	*roomp = room;
@@ -701,7 +715,11 @@ char *lastname(char *name)
 #ifdef TC101
 int unmangle(char *src, char *dest, unsigned maxlen, char *qualP, char *baseP, int doArgs)
 #else
+#ifdef __BORLANDC__
+int unmangle(char *src, char *dest, unsigned maxlen, char *qualP, char *baseP, int doArgs)
+#else
 int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char *baseP, int doArgs)
+#endif
 #endif
 {
 	char *p;
@@ -710,6 +728,9 @@ int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char 
 	char *qual;
 #ifdef BC30
 	char *class;		/* where the class name went */
+#ifdef __BORLANDC__
+	unsigned n;
+#endif
 	int room;
 #else
 	unsigned room;
@@ -718,7 +739,11 @@ int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char 
 	char isvol;
 	char pool[128];
 	char buf[63];
+#ifdef __BORLANDC__
+	register int kind;
+#else
 	volatile int kind;	/* setjmp() may return a second time */
+#endif
 #ifdef BC30
 	int vckind;
 #endif
@@ -735,9 +760,13 @@ int unmangle(char *src, char *dest, register unsigned maxlen, char *qualP, char 
 #ifdef BC30
 	if (dest != NULL) {
 		char *q;
+#ifdef __BORLANDC__
+		unsigned end;
+#else
 		unsigned short end;	/* match: a short stays on the stack */
+#endif
 		q = dest;
-		end = (unsigned)dest + maxlen;
+		end = (unsigned)q + maxlen;
 		do
 			*q++ = 0;
 		while ((unsigned)q < end);
@@ -771,7 +800,7 @@ mixed:
 	if (*p == 0) {
 #ifdef BC30
 		if (*src == '@' && src[1] == '%') {
-			seentempl = 0;
+			templseen = 0;
 			if (setjmp(bad) == 0) {
 				if (dest != NULL)
 					copyname(dest, src + 1, maxlen);
@@ -779,7 +808,7 @@ mixed:
 					copyname(baseP, src + 1, maxlen);
 				return 0;
 			}
-			if (seentempl) {
+			if (templseen) {
 				if (dest != NULL)
 					strcat(dest, "...>");
 				if (baseP != NULL)
@@ -892,10 +921,10 @@ truncated:
 		strcat(d, "...");
 		return kind;
 	}
-	seenpool = pool;
+	poolptr = pool;
 	poolfree = 128;
 	if (qual != NULL) {
-#ifndef TC101
+#if !defined(TC101) && !defined(__BORLANDC__)
 		register unsigned n;
 
 #endif
