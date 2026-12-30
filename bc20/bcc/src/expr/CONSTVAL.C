@@ -13,6 +13,7 @@
    The function is static: it is reached from the other code of overlay ovr118. */
 
 #include <dos.h>
+#include "VERSION.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "FIELDS.H"
@@ -28,7 +29,7 @@ extern unsigned int EXPR_POOL_SEG;
 /* CONST_EXPR_VALUE_BODY: "type" is passed straight to PARSE_ASSIGNMENT_EXPR; *result
    receives the value (left unchanged after an error). A constant node keeps its long
    value at EXPR_VALUE, the same offset as EXPR_LEFT used here. */
-static void far pascal CONST_EXPR_VALUE_BODY(unsigned int type, long far *result)
+STATIC_20 void far pascal CONST_EXPR_VALUE_BODY(unsigned int type, long far *result)
 {
     register unsigned int node;
 

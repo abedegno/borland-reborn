@@ -9,6 +9,7 @@
    TREE_INVOKE (TCALL.C) it does not set IN_ERROR_RECOVERY. The other files call it
    REQUIRE_TOKEN_ELSE_ERROR. */
 
+#include "VERSION.H"
 #include "DATA.H"
 extern void far ADVANCE_TOKEN(void);
 extern void far REPORT_CURRENT_TOKEN(int error);
@@ -16,7 +17,7 @@ extern void far REPORT_CURRENT_TOKEN(int error);
 /* REQUIRE_TOKEN_BODY: parameters: context is the expected token; error is the message
    number to report if the current token is something else. The token is not skipped on
    error. */
-static void far pascal REQUIRE_TOKEN_BODY(unsigned int context, int error)
+STATIC_20 void far pascal REQUIRE_TOKEN_BODY(unsigned int context, int error)
 {
     if (CURRENT_TOKEN == context)
         ADVANCE_TOKEN();

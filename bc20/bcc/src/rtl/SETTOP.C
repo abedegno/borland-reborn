@@ -25,7 +25,9 @@
 /* Resizes BCC's memory block to end at paragraph top; returns 0, or on failure how much memory is on offer. */
 unsigned int near pascal SET_PROGRAM_TOP(unsigned int top)
 {
+#ifndef TC101      /* 1.01 does not know the DOS extender */
     if(DOS_HOST_MODE!=8) {
+#endif
         asm mov es,word ptr DGROUP:PROGRAM_PSP
         asm mov ax,top
         asm sub ax,word ptr DGROUP:PROGRAM_PSP
@@ -36,6 +38,7 @@ unsigned int near pascal SET_PROGRAM_TOP(unsigned int top)
         return _BX+PROGRAM_PSP; /* DOS offers BX paragraphs */
 dos_ok:
         return 0;
+#ifndef TC101
     }
     /* DOS extender: size in bytes = (top - EXTENDER_BASE) * 16, in CX:DX. */
     asm mov ax,top
@@ -63,4 +66,5 @@ dos_ok:
     return _DX;     /* offered size in paragraphs */
 extender_ok:
     return 0;
+#endif
 }

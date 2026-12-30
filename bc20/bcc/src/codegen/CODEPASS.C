@@ -798,9 +798,13 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
             COP_B(left,COP_FLAGS)|=COPF_FOLDED;
             COP_B(cursor,COP_FLAGS)|=COPF_FOLDED;
             return;
+#ifdef TC101       /* 1.01 treats BX like BP here */
+        case REG_BX: case REG_BP:
+#else
         case REG_BX:
             return;
         case REG_BP:
+#endif
             index=NODE_REGISTER_NUMBER(right);
             if(index==REG_SI || index==REG_DI) {
 #ifdef TC101

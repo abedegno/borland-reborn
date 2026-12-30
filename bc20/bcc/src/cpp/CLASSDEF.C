@@ -885,7 +885,7 @@ extern unsigned int far pascal DECLARE_MEMBER(unsigned int,unsigned int);
    specifier "= 0" (TOK_INT_CONST with value 0: SYMF_PURE_VIRTUAL and TAGF_ABSTRACT;
    only for virtual functions, MSG_NON_VIRTUAL_FUNCTION). A virtual pascal function is
    MSG_CONFLICTING_TYPE. Returns the symbol. */
-static unsigned int far pascal TYPE_DEFINE(void)
+STATIC_20 unsigned int far pascal TYPE_DEFINE(void)
 {
     register unsigned int member,symbol;
     unsigned int result,search;

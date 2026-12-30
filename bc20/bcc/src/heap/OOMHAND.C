@@ -13,6 +13,7 @@
    message and stops the compiler with "Out of memory": an error and exit(1)
    while SESSION_PHASE is 0, else a fatal error.  It never returns to the
    heap normally, so the heap's retry paths are not used in BCC. */
+#include "VERSION.H"
 #include "DATA.H"
 #include "MSG.H"
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG,SESSION_PHASE;
@@ -23,7 +24,7 @@ extern void far pascal EXIT(int);
 /* Actual hook callsites pass status first on the stack, followed by domain.
    Neither value is inspected by this callback. Its error paths do not return
    normally through the allocator hook's wider stack contract. */
-static void far cdecl OUT_OF_MEMORY_HANDLER(unsigned int status,unsigned int domain)
+STATIC_20 void far cdecl OUT_OF_MEMORY_HANDLER(unsigned int status,unsigned int domain)
 {
     FREE_HANDLE_BLOCK(&NAME_POOL_SEG);
     FREE_HANDLE_BLOCK(&HASH_CHAIN_LINK_SEG);

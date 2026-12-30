@@ -32,6 +32,7 @@
 #include "OPCODE.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "VERSION.H"
 #define PAYLOAD_WORD(n,o) (*(unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(n)*4+(o)))
 #define INSTRUCTION_FLAGS(n) (*(unsigned char far *)MK_FP(CODE_OP_POOL_SEG,(n)*4+1))
 /* The names of the huge pointer helpers ("padd@" and the others from DS:3F66 on) are given
@@ -525,7 +526,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
 /* GENERATE_CONVERSION: generates conversion node 'input' (its value kind EXPR_KIND, the
    operand EXPR_LEFT) and returns the result op pair packed in a long (low word: value or
    low half, high word: high half or 0). */
-unsigned long near pascal GENERATE_CONVERSION(unsigned int input)
+STATIC_101 unsigned long near pascal GENERATE_CONVERSION(unsigned int input)
 {
     unsigned int source_class;
     unsigned int destination_class;

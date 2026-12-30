@@ -40,7 +40,77 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
    NAME_POOL_SEG: +0 head of the symbols bound to this name, +2 offset of the
                text, +4 near pointer to its PoolBank entry. */
 
-#ifdef IDE
+#ifdef TC101
+/* Where a name's text is: the last two words of its NAME_POOL_SEG record. */
+struct NameText { unsigned int offset; struct PoolBank near *bank; };
+
+/* Copy text into the current pool bank, opening a new bank when used+length reaches 0xFF00.
+   As the original has it, the index is counted up in each of the four places that set up the
+   new bank, not once: capacity and used go to bank+2, extra to bank+3, and only bank+4 gets a
+   segment and is used from then on. */
+struct NameText far pascal COPY_NAME_TO_BANK(char far *text)
+{
+    struct NameText copy;
+    register unsigned int length;
+
+    length=STRING_LENGTH(text)+1;
+    if(TEXT_BANKS[CURRENT_BANK_INDEX].used+length>=0xFF00) {
+        TEXT_BANKS[++CURRENT_BANK_INDEX].used=TEXT_BANKS[++CURRENT_BANK_INDEX].capacity=1;
+        TEXT_BANKS[++CURRENT_BANK_INDEX].free_list=0;
+        POOL_INIT(&TEXT_BANKS[++CURRENT_BANK_INDEX].segment,1);
+    }
+    copy.bank=&TEXT_BANKS[CURRENT_BANK_INDEX];
+    copy.offset=POOL_ALLOC(&TEXT_BANKS[CURRENT_BANK_INDEX].segment,length);
+    STRING_COPY((char far *)MK_FP(copy.bank->segment,copy.offset),text);
+    return copy;
+}
+
+/* Return the record for the name text, creating it with value if it is new. */
+unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
+{
+    int hash;
+    register unsigned int node;
+    register unsigned int created;
+
+    /* hash: for two or more characters, the length and the first and last two
+       characters; otherwise the first character, sign-extended and unmasked */
+    hash=STRING_LENGTH(text);
+    if(hash>1)
+        hash=((hash<<6)+*(unsigned int far *)text
+              +(*(unsigned int far *)&text[hash-2]<<3))&0x3FF;
+    else
+        hash=*text;
+    /* bucket empty: the new record becomes the chain head */
+    if(NAME_HASH_TABLE[hash]==0) {
+        node=POOL_ALLOC(&NAME_POOL_SEG,6);
+        POOL_ALLOC(&HASH_CHAIN_LINK_SEG,6);
+        NAME_HASH_TABLE[hash]=node;
+        HLINK_W(node,HLINK_NEXT)=0;
+        NAME_W(node,NAME_SYMBOLS)=0;
+        HLINK_W(node,HLINK_MACRO)=0;
+        HLINK_W(node,HLINK_TOKEN)=value;
+        *(struct NameText far *)MK_FP(NAME_POOL_SEG,node+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text);
+        return node;
+    }
+    node=NAME_HASH_TABLE[hash];
+    for(;;) {
+        if(STRING_COMPARE((char far *)MK_FP(((struct PoolBank near *)NAME_W(node,NAME_TEXT_BANK))->segment,
+                                            NAME_W(node,NAME_TEXT_OFFSET)),text)==0) return node;
+        if(HLINK_W(node,HLINK_NEXT)==0) break;
+        node=HLINK_W(node,HLINK_NEXT);
+    }
+    /* not found: node is the last record of the chain; append a new one */
+    created=POOL_ALLOC(&NAME_POOL_SEG,6);
+    POOL_ALLOC(&HASH_CHAIN_LINK_SEG,6);
+    HLINK_W(node,HLINK_NEXT)=created;
+    HLINK_W(created,HLINK_NEXT)=0;
+    NAME_W(created,NAME_SYMBOLS)=0;
+    HLINK_W(created,HLINK_MACRO)=0;
+    HLINK_W(created,HLINK_TOKEN)=value;
+    *(struct NameText far *)MK_FP(NAME_POOL_SEG,created+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text);
+    return created;
+}
+#elif defined(IDE)
 /* The IDE has both functions without assembly, on the library's string functions. */
 struct NamePlace { unsigned int offset; struct PoolBank near *bank; };
 

@@ -14,6 +14,7 @@
    C++ mode flag (INIT_PARSER sets it from OPTION_FLAGS bit 0).  The
    exported entry is TOKEN_IS_TYPE_START; this file holds its body. */
 
+#include "VERSION.H"
 #include "DATA.H"
 #include "TOKEN.H"
 extern int far pascal TYPE_LOOKUP(unsigned int name);
@@ -23,7 +24,7 @@ extern int far pascal TYPE_LOOKUP(unsigned int name);
    TYPE_FLAGS entry has bit 0x08 (the type keywords), or, when CPP_MODE is set, '~'
    (TOK_TILDE: a destructor name in C++). The fallback test is a bitwise & of the flag
    byte and the result of the comparison, . */
-static int far pascal TOKEN_IS_TYPE_START_BODY(unsigned int far *node)
+STATIC_20 int far pascal TOKEN_IS_TYPE_START_BODY(unsigned int far *node)
 {
     if (node[0] == TOK_IDENT)
 #ifdef TC101    /* 1.01: the token's name word is one byte further on in the record */

@@ -11,6 +11,7 @@
    messages, so one syntax error does not cascade into many.  Linked into
    the CO03D overlay group (stub BCC_TREE_INVOKE in linkgroups/CO03D.ASM). */
 
+#include "VERSION.H"
 #include "DATA.H"
 extern void far ADVANCE_TOKEN(void);
 extern void far REPORT_DIAGNOSTIC(unsigned int first, unsigned int second,
@@ -20,7 +21,7 @@ extern void far REPORT_DIAGNOSTIC(unsigned int first, unsigned int second,
    argument_high and argument_low are probably the high and low words of the message's
    first long argument (they are pushed in that order ahead of a 0L second argument), so
    together they form a far pointer such as a name string. */
-static void far pascal TREE_INVOKE(unsigned int token, unsigned int error,
+STATIC_20 void far pascal TREE_INVOKE(unsigned int token, unsigned int error,
                                    unsigned int argument_high, unsigned int argument_low)
 {
     if (CURRENT_TOKEN == token) {

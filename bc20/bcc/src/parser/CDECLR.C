@@ -503,3 +503,6 @@ unsigned int far pascal BUILD_FUNCTION_TYPE(register unsigned int node,unsigned 
     }
     return NEW_FUNCTION_TYPE(node,parameters,mode,(signed char)flags);
 }
+#ifdef TC101       /* 1.01 has this function in the same file */
+#include "PTRMOD.C"
+#endif

@@ -18,6 +18,7 @@
    new string by an identical earlier copy.
    The function is static far, linked into an overlay group whose stub
    is the real entry point. */
+#include "VERSION.H"
 #include "DATA.H"
 #include "TOKEN.H"
 extern int far MERGE_DUPLICATE_BYTES(int value);
@@ -30,7 +31,7 @@ extern unsigned int CURRENT_TOKEN_RECORD;
 /* EMIT_ARGS: *offset receives the offset of the string in the data byte pool (the start
    of a merged earlier copy when strings are merged); length receives its length in
    bytes including the closing 0. */
-static void far pascal EMIT_ARGS(unsigned int far *offset,
+STATIC_20 void far pascal EMIT_ARGS(unsigned int far *offset,
                                  unsigned int far *length)
 {
     int token;

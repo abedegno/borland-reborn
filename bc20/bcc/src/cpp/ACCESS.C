@@ -32,6 +32,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "VERSION.H"
 
 
 static unsigned int near pascal MEMBER_RESULT_TYPE(unsigned int value);
@@ -199,7 +200,7 @@ unsigned char far pascal IS_FRIEND(unsigned int tag)
 }
 
 
-static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigned int node,unsigned int other);
+STATIC_20 unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigned int node,unsigned int other);
 /* ACCESS_ALLOWED: may member key with access code mode, declared in class node, be used
    through an object of class other? Yes when node is 0 or the code is 4; friends of
    node (when other is 0 or derives from node) and members of node or other may use all
@@ -207,9 +208,9 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigne
    through an object of their own class; friends of other may use all but 3. Note
    IS_BASE_CLASS(a,b,0) means "a is a base of b" (see CPPCTOR.C). */
 #ifdef TC101
-static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,unsigned int node,register unsigned int other)
+STATIC_20 unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,unsigned int node,register unsigned int other)
 #else
-static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,register unsigned int node,unsigned int other)
+STATIC_20 unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,register unsigned int node,unsigned int other)
 #endif
 {
     if(node==0 || mode==4) return 1;

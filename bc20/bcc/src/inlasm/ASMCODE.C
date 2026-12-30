@@ -351,14 +351,14 @@ void far pascal OBJ_PUT_INSTRUCTION(REGISTER_20 int instruction)
         if(LEFT.offset==3) OUT(0xcc);
         else { OUT(0xcd);OUT(LEFT.offset); }
         break;
-#ifdef TC101       /* 1.01 has the byte forms only */
-    case OP_IN_B:
+#ifdef TC101       /* bug: 1.01 writes the byte form for the word instructions too */
+    case OP_IN_B: case OP_IN_W:
         if(RIGHT.kind==OPK_IMMEDIATE) {
             OUT(0xe4);
             OUT(RIGHT.offset);
         } else OUT(0xec);
         break;
-    case OP_OUT_B:
+    case OP_OUT_B: case OP_OUT_W:
         if(LEFT.kind!=OPK_REGISTER) {
             OUT(0xe6);
             OUT(LEFT.offset);

@@ -31,9 +31,14 @@
 /* 1.01: PARSE_DECLARATOR reports one set of modifiers, and IS_PAREN_TYPE_NAME always records
    the tokens in stream mode 3. */
 #define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
+/* Functions that are static in only one of the two versions (the entries of the overlays show it). */
+#define STATIC_20
+#define STATIC_101 static
 #define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
 #else
 #define REGISTER_20 register
 #define REGISTER_101
+#define STATIC_20 static
+#define STATIC_101
 #endif
 #endif

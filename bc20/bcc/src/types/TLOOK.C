@@ -17,6 +17,7 @@
    driver/INITTYPE.C INIT_TYPE_POOLS). */
 
 #include <dos.h>
+#include "VERSION.H"
 #include "DATA.H"
 #include "IDE.H"
 #include "POOL.H"
@@ -30,7 +31,7 @@ extern int far FIND_MEMBER_QUIET(unsigned int name, unsigned int type);
 /* TYPE_LOOKUP: returns the type record named by the name record name when that
    identifier currently names a type, else 0. An expression of the IDE's debugger asks
    the debugged program's symbol table instead. */
-static int far pascal TYPE_LOOKUP(unsigned int name)
+STATIC_20 int far pascal TYPE_LOOKUP(unsigned int name)
 {
     unsigned int node;
 #ifdef IDE

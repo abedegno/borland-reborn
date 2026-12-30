@@ -163,11 +163,18 @@ _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
 		extrn	BCC_SEG_46:far
-ifdef TC101
-		extrn	OVR_DATA_SEG:far	; 4 paragraphs above BCC_SEG_46, which is the group's base
-endif
 		extrn	BCC_SEG_47:far
+ifdef TC101
+; two pieces of __OVRGROUP, reached here by their own segments
+_OVRDATA_	segment para public 'OVRINFO'
+OVR_DATA_SEG	label	byte		; 4 paragraphs above BCC_SEG_46, the group's base
+_OVRDATA_	ends
+_EXEINFO_	segment byte public 'OVRINFO'
+		extrn	__SEGTABLE__:byte
+_EXEINFO_	ends
+else
 		extrn	__SEGTABLE__:far
+endif
 		extrn	_abort:far
 		extrn	SET_MEMORY_LIMIT:far
 		extrn	ALLOC_DISCARDED_NODE:far

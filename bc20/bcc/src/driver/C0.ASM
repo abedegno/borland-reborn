@@ -28,11 +28,21 @@
 ; The start-up words are written as numbers (es:[16h]) in the code, as names below.
 ; They are plain EQUs with the offsets of DGROUP.ASM's names (DATA.H), so they assemble
 ; exactly as the numbers did; 0Ch and 10h have no name there.
+ifdef TC101
+HEAP_END_SEG	equ	000Eh	; word: the paragraph past the far heap; its start is linked in
+else
 HEAP_START_SEG	equ	0004h	; word: the first paragraph of the far heap
 HEAP_END_SEG	equ	0008h	; word: the paragraph past it (DOS only)
+endif
 _PSP		equ	0012h	; word: the PSP's segment
+ifdef TC101
+HEAP_MIDDLE_SEG	equ	0016h	; word: halfway up the far heap
+PROGRAM_PSP	equ	001Ch
+ENVIRONMENT_SEG	equ	001Eh
+else
 ENVIRONMENT_SEG	equ	0014h	; word: the environment's segment
 PROGRAM_PSP	equ	0016h	; word: the PSP's segment (also tested for 7, below)
+endif
 DOS_HOST_MODE	equ	001Ah	; byte: 8 when running under the DOS extender
 EXTENDER_HEAP_TOP equ	001Bh	; word: the extender's answer to E802h
 EXTENDER_BASE	equ	001Dh	; word: the paragraph past the start-up stack
@@ -44,6 +54,9 @@ PSP_TAIL	equ	0081h	; the command tail
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
 		extrn	HEAP_STATUS:word,HEAP_HOOK_CALLSITE:dword
+ifdef TC101
+		extrn	SAVED_INT18_VECTOR:dword
+endif
 _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
@@ -51,12 +64,31 @@ _BSS		ends
 		extrn	BSS_START:byte,BSS_CLEAR_END:byte,STACK_BOTTOM:byte
 		.186
 		locals
+ifdef TC101
+; 1.01 has the rest (from OVR_HEAP_HOOK's default on) as a module of its own, linked after the heap:
+; this file is assembled twice for it, the second time with OVERLAY_ABORT defined.
+ifdef OVERLAY_ABORT
+PART_1		=	0
+PART_2		=	1
+else
+PART_1		=	1
+PART_2		=	0
+endif
+else
+PART_1		=	1
+PART_2		=	1
+endif
 CODE0		segment byte public 'CODE'
 		assume	cs:CODE0
+if PART_1
 		public	BCC_START
 		public	C0_TERMINATE
 		public	C0_INT_DISPATCH_HANDLER
+endif
+if PART_2
 		public	_abort
+endif
+if PART_1
 
 ; ---------------------------------------------------------------------------
 ; BCC_START: the program entry, DS = ES = the PSP.  Under the DOS extender (the
@@ -71,6 +103,151 @@ CODE0		segment byte public 'CODE'
 ; (under the extender the old stack is taken to start at STACK_BOTTOM), clears the
 ; stack below SP down to STACK_BOTTOM and calls COMPILER_MAIN_ENTRY(argc, argv),
 ; cdecl, with BP = 0.  Its result falls into C0_TERMINATE as the exit status.
+ifdef TC101
+; ---------------------------------------------------------------------------
+; 1.01's start-up code is the preprocessor's (../../../cpp/src/driver/C0.ASM): no DOS extender,
+; no program path in argv[0], and SS:SP is set to the top of DGROUP first.
+BCC_START:
+		mov	dx,DGROUP
+		mov	es, dx
+		cli
+		mov	ss, dx
+		mov	sp, 9E70h		; the top of DGROUP
+		sti
+		mov	ax, seg PROGRAM_END	; the paragraph past DGROUP (declared at the end)
+		mov	bx, ax
+		mov	cx, word ptr ds:[PSP_MEMORY_TOP]	; PSP: top of memory
+		mov	word ptr es:[HEAP_END_SEG], cx
+		mov	word ptr es:[12h], cx
+		sub	cx, ax
+		shr	cx, 1
+		add	cx, bx			; halfway between that segment and the top
+		mov	word ptr es:[HEAP_MIDDLE_SEG], cx
+		mov	word ptr es:[1Ah], cx
+		mov	word ptr es:[PROGRAM_PSP], ds
+		mov	word ptr es:[20h], ds
+		mov	cx, word ptr ds:[PSP_ENVIRONMENT]	; the environment segment
+		mov	word ptr es:[ENVIRONMENT_SEG], cx
+		mov	di, sp
+		mov	si, PSP_TAIL
+		mov	ch, 0
+		mov	cl, byte ptr ds:[PSP_TAIL_LENGTH]
+		mov	ax, cx
+		sub	di, cx
+		dec	di
+		and	di, 0FFFEh
+		mov	sp, di
+		push	ss
+		pop	es
+		cld
+		rep movsb
+		mov	bp, di
+		mov	ds, dx
+		mov	es, dx
+		push	ax
+		xor	ax, ax
+		mov	cx, offset DGROUP:BSS_CLEAR_END
+		mov	di, offset DGROUP:BSS_START
+		sub	cx, di
+		rep stosb
+		pop	cx
+		mov	bx, 1
+		push	ax
+		push	ax
+		mov	byte ptr [bp], al	; end the copy with a 0; AX = 0: AL the 0 to
+		jcxz	@@tail_done		; store, AH not 0 while inside a word
+@@scan_char:
+		dec	bp			; BP walks the copy backwards
+		cmp	byte ptr [bp], 20h
+		je	@@separator
+		cmp	byte ptr [bp], 9
+		je	@@separator
+		mov	ah, 1			; inside a word
+		jmp	short @@next_char
+@@separator:
+		or	ah, ah
+		mov	byte ptr [bp], al	; a blank or tab ends the word after it
+		je	@@next_char
+		inc	bp			; push the word's far pointer
+		push	ss
+		push	bp
+		dec	bp
+		inc	bx			; argc
+		xor	ax, ax
+@@next_char:
+		loop	@@scan_char
+@@tail_done:
+		or	ah, ah			; a word at the very start of the tail
+		je	@@push_argv0
+		inc	bx
+		push	ss
+		push	bp
+@@push_argv0:
+		push	ss			; argv[0]
+		push	bp
+		mov	ax, sp
+		push	ss
+		push	ax
+		push	bx
+		xor	bp, bp
+		call	far ptr COMPILER_MAIN_ENTRY
+		push	ax
+		push	ax
+		push	ax			; so that [bp+4] in C0_TERMINATE is main's result
+
+; C0_TERMINATE(status): as below, but it puts INT 18h back first if the driver hooked it.
+C0_TERMINATE:
+		mov	ax, word ptr ds:SAVED_INT18_VECTOR
+		or	ax, word ptr ds:SAVED_INT18_VECTOR+2
+		je	@@terminate
+		lds	dx, dword ptr ds:SAVED_INT18_VECTOR
+		mov	ax, 2518h
+		int	21h
+@@terminate:
+		mov	bp, sp
+		mov	al, byte ptr [bp+4]
+		mov	ah, 4Ch
+		int	21h
+
+; Neither has a caller: each writes its text on the console and ends the program with status 4.
+OVERLAY_RUNTIME_TEXT	db	'OVERLAY RUNTIME ERROR',13,10,'$'
+OVERLAY_INIT_TEXT	db	'OVERLAY INITIALIZATION ERROR',13,10,'$'
+OVERLAY_RUNTIME_ERROR:
+		mov	dx, offset OVERLAY_RUNTIME_TEXT
+PRINT_AND_STOP:
+		push	cs
+		pop	ds
+		mov	ah, 9
+		int	21h
+		mov	al, 4
+		mov	ah, 4Ch
+		int	21h
+OVERLAY_INIT_ERROR:
+		mov	dx, offset OVERLAY_INIT_TEXT
+		jmp	short PRINT_AND_STOP
+
+; C0_INT_DISPATCH_HANDLER: as below, with the registers kept in another order.
+C0_INT_DISPATCH_HANDLER:
+		push	ax
+		push	bp
+		mov	bp, sp
+		pushf
+		push	bx
+		push	es
+		les	bx, dword ptr [bp+4]
+		inc	word ptr [bp+4]
+		mov	bl, byte ptr es:[bx]
+		mov	bh, 0
+		shl	bx, 1
+		pop	es
+		neg	bx
+		mov	bx, word ptr cs:[bx+offset HANDLER_TABLE+0FEh]	; table end - 2*n
+		mov	word ptr [bp+2], bx
+		pop	bx
+		popf
+		pop	bp
+		ret
+else
 ifdef IDE
 BCC_START:
 		jmp	short @@start
@@ -278,6 +455,7 @@ C0_INT_DISPATCH_HANDLER:
 		popf
 		ret
 		db	90h
+endif
 HANDLER_TABLE	label	word		; 128 words filled at run time; C0_INT_DISPATCH_HANDLER
 					; indexes them down from the last one
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
@@ -293,6 +471,11 @@ CODE0		ends
 ; The rest is behind the run-time library's long arithmetic in the IDE.
 CODE1		segment byte public 'CODE'
 		assume	cs:CODE1
+endif
+endif	; PART_1
+if PART_2
+if PART_1 EQ 0
+		extrn	C0_TERMINATE:far
 endif
 		retf		; OVR_HEAP_HOOK's default
 		int	40h
@@ -327,6 +510,7 @@ _abort:
 		nosmart
 		call	far ptr C0_TERMINATE
 		smart
+endif	; PART_2
 
 ifdef IDE
 CODE1		ends
@@ -334,4 +518,8 @@ else
 CODE0		ends
 endif
 		ends
+ifdef TC101
+; declared after its use, so that TASM writes its fixup after that of the call in BCC_START
+		extrn	PROGRAM_END:far
+endif
 		end

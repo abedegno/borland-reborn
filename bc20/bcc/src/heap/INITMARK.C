@@ -1,5 +1,6 @@
 /* target: ovr123_C70S42 */
 /* opts: -mm -zCCO042_TEXT -zECO042_TEXT -zFCODE */
+/* opts101: -a -mm -zCCO042_TEXT -zECO042_TEXT -zFCODE */
 /* Role: far-memory heap: one-byte marker at the start of a memory region that
    INIT_MEMORY_MANAGER passes to the heap; no code. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: only its segment matters: INIT_MEMORY_MANAGER passes

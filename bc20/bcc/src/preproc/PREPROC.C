@@ -57,7 +57,7 @@ extern char _CTYPE[];
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern int far pascal SCAN_NEXT(volatile int);
 #ifdef TC101
-extern void near pascal SCAN_FINISH(int);      /* 1.01 has it in this segment */
+static void near pascal SCAN_FINISH(int);      /* 1.01 has it in this segment */
 #else
 extern void far pascal SCAN_FINISH(int);
 #endif

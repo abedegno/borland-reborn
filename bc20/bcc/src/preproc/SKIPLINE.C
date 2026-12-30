@@ -30,7 +30,7 @@ extern int far pascal COPY_STRING_LITERAL(signed char,void (far pascal *)(signed
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* BCC_SCAN_FINISH_FAR: value: the first character of the rest of the line. */
 #ifdef TC101       /* 1.01 has the function once, as PREPROC.C's own SCAN_FINISH */
-void near pascal SCAN_FINISH(int value)
+static void near pascal SCAN_FINISH(int value)
 #else
 void far pascal BCC_SCAN_FINISH_FAR(int value)
 #endif

@@ -118,7 +118,13 @@ _BSS		ends
 		extrn	CHANGE_HEAP_NODE_MODE:far
 		extrn	POOL_INIT:far
 		extrn	FREE_HANDLE_BLOCK:far
+ifdef TC101
+_VDISK_		segment para public 'OVRINFO'
+BCC_SEG_50	label	byte
+_VDISK_		ends
+else
 		extrn	BCC_SEG_50:far
+endif
 		.186
 ifdef IDE
 ; this file's own part of __OVRGROUP; the EQUs above have its offsets there
@@ -132,6 +138,9 @@ CODE2		segment byte public 'CODE'
 		assume	cs:CODE2
 		extrn	__OVRGROUP:word
 		extrn	HEAP_PROGRAM_DS:word
+ifdef TC101
+		public	CALLBACK_TABLE_PTR_SEG
+endif
 		public	DETECT_EMS
 		public	ALLOCATE_EMS_PAGES
 		public	FREE_EMS_HANDLE

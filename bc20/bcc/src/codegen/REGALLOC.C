@@ -38,6 +38,7 @@
 #include "OPCODE.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "VERSION.H"
 
 
 static void near pascal COLLECT_REGISTER_HINTS(unsigned int node);
@@ -253,7 +254,7 @@ static void near pascal NARROW_REGISTER_HINT(register unsigned int op, unsigned 
 
 static void near pascal ENSURE_REGISTERS_FREE(unsigned int mask);
 static void near pascal RESOLVE_PENDING_REGISTERS(unsigned int node,unsigned int mode);
-static unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred, unsigned int allowed);
+STATIC_20 unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred, unsigned int allowed);
 static void near pascal SPILL_REGISTER(void);
 static void near pascal RECORD_REGISTER_MOVE(unsigned char action, unsigned char is_word, unsigned char reg, unsigned int value_op, unsigned int partner);
 static unsigned char near pascal FIND_VALUE_REGISTER(unsigned int value);
@@ -610,7 +611,7 @@ static void near pascal ADD_OPERAND_REQUEST(register unsigned int op,
 
 /* PICK_FREE_REGISTER: returns the lowest free register in mask 'allowed', preferring those
    also in 'preferred' that no pending request holds; spills live values until one is free. */
-static unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred,
+STATIC_20 unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred,
                                                unsigned int allowed)
 {
     unsigned int bits;

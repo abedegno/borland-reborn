@@ -36,6 +36,7 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "VERSION.H"
 /* the ")" and line break at the end of STR_ST_0 */
 #ifdef TC101
 #define STR_CLOSE_PAREN (STR_ST_0+6)
@@ -437,7 +438,7 @@ void far pascal ASM_WRITE_DEPENDENCY(char far *text)
 }
 
 
-static int near pascal INSTRUCTION_SIZE(unsigned int kind);
+STATIC_20 int near pascal INSTRUCTION_SIZE(unsigned int kind);
 struct Descriptor { char near *name; unsigned char pad; long flags; unsigned char tail[12]; };
 extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
 struct Operand { unsigned int kind; signed char index,scale,reg; unsigned int offset,symbol; };
@@ -448,7 +449,7 @@ extern struct Operand FIRST_ASM_OPERAND,SECOND_ASM_OPERAND;
    class -1: 1 extra byte for a register operand, else 2 (ModRM form); -2: 2 or 3 bytes
    for the short accumulator-immediate form, else operands + 2. OP_FWAIT under the float
    emulator (OPTION_FLOAT_MODE 1) gets one byte more. */
-static int near pascal INSTRUCTION_SIZE(unsigned int kind)
+STATIC_20 int near pascal INSTRUCTION_SIZE(unsigned int kind)
 {
     register unsigned int count;
     int length;

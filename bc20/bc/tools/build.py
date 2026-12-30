@@ -61,6 +61,7 @@ def for_ide(path):
         if m and m[1] in ('if', 'ifdef', 'ifndef'): on.append(True if re.match(r'\s*#\s*if\s+defined\(IDE\)(\s*\|\||\s*$)', b)
             else {'ifdefIDE': True, 'ifndefIDE': False}.get(m[1] + m[2]))
         elif m and m[1] == 'elif' and on[-1] is not None: on[-1] = False if on[-1] else None
+        elif m and m[1] == 'elif' and re.match(r'\s*#\s*elif\s+defined\(IDE\)\s*$', b): on[-1] = True
         elif m and m[1] == 'else' and on[-1] is not None: on[-1] = not on[-1]
         elif m and m[1] == 'endif': on.pop()
         elif False in on: l = re.sub(r'[^\r\n]', '', l)        # BCC.EXE's own part

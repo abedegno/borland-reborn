@@ -27,7 +27,7 @@ extern void far pascal COMMENT_BLOCK_BODY(void);
 extern void far pascal COMMENT_LINE_BODY(void);
 extern void far pascal LEX_NEWLINE(char);
 #ifdef TC101
-extern void near pascal SCAN_FINISH(int);
+static void near pascal SCAN_FINISH(int);
 #else
 extern void far pascal SCAN_FINISH(int);
 #endif
