@@ -1,6 +1,6 @@
 # Turbo C++ 1.01 (1990)
 
-The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Ten of its programs rebuild byte for byte, the command-line compiler `TCC.EXE` among them; the IDE and four small programs are still to do.
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). Eleven of its programs rebuild byte for byte, among them the command-line compiler `TCC.EXE` and the IDE, `TC.EXE`; four small programs are still to do.
 Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`. `MAKE` changed too much for that and has its source in [make](make/).
 
     make check        builds what is done and compares it with Borland's files
@@ -22,7 +22,7 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `TEMC.EXE` | 34,032 | 33% | not begun |
 | `PRJCNVT.EXE` | 20,458 | 23% | not begun |
 | `PRJ2MAK.EXE` | 40,308 | 14% | not begun |
-| `TC.EXE`, the IDE | 887,104 | | begun. It has the compiler of `TCC.EXE`, compiled with `-O -Z -y` and without word alignment, so its records have no padding (`WORD_PAD` in bcc's `VERSION.H`). About 395 KB of its 757 KB of code is in functions that the sources of `bcc` and [../bc20/bc](../bc20/bc/) already give exactly |
+| `TC.EXE`, the IDE | 887,104 | | **Complete**: byte-identical, from [../bc20/bc](../bc20/bc/), [../bc20/bcc](../bc20/bcc/) and [../bc20/tlink](../bc20/tlink/) with `TC101`: 558 sources. The order of 9 runs of relocations is written after the link. It can change size, and a larger one ran like Borland's; see [bc/tc101](../bc20/bc/tc101/README.md) |
 | `TCINST.EXE` and others | | not measured | not begun |
 
 The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two

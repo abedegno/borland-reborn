@@ -7,6 +7,8 @@ SHA-256 `16a2fee8ac511f81b7cc20988aa57e54dddaad9c286503bc1232471a8155b869`.
 
 All code and data come from sources, except 24 bytes of zeros in three places of the data (`DS:1806`, `DS:2AB8`, `DS:2CAA`), whose variables are not known.
 
+One thing is written after the link: the order of the relocations in three segments (`relocations.tsv`), which our objects do not give. No byte of code or data changes.
+
 ## It can change size
 
 `make padded-tc101` links `TC.EXE` with padding between everything, about 46,000 bytes and 3,100 pieces ([how](../README.md#the-padded-link)).
