@@ -77,7 +77,30 @@ Odd spellings that the match needs are marked `match:` in the source. There are 
 DEFLEX.C: the headers' `getc()` and `putc()` written in another way, and unreachable lines that
 make the compiler keep two dead jumps.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds the `IMPLIB.EXE` of Borland C++ 3.0 (39,352 bytes), **byte-identical**, from the same source with
+`BC30` defined. It still calls itself version 1.0. What changed:
+
+- **No limit of 4,000 names.** The symbols and their names come from pools of 4 KB, linked together, instead of two
+  tables of a fixed size. A `.DEF` file with 4,050 names, which 2.0's refuses, works.
+- **`SEGMENTS` may be empty** in a `.DEF` file. The grammar has one rule more for it, and so other rule numbers and tables.
+- **A full disk is noticed**: `Disk Full`.
+- **The messages** for a name that is there twice and for too little memory are two different ones, without a number, and
+  `/v` prints the names of a DLL without the bytes of the ordinal behind them.
+
+How it was built, which differs from the other small programs of 3.0:
+
+- **Compiler and linker: Borland C++ 3.0's own** BCC and TLINK 5.0, with `-O -k-` and without `-Z`. IMPLIB.C and LIBDICT.C still
+  went through the assembler. This compiler places uninitialised variables in the reverse order of their first
+  declaration, where 2.0's sorts them by a hash of the name. So the order of the declarations in the source is the original one.
+- **Library: 3.0's**, except for the core of `printf()`. That is a third version, between the one in the other small programs and the
+  release (`LATE30` in [VPRINTER.C](../rtl/lib/clib/VPRINTER.C); [bc30](../../bc30/README.md) shows what each prints).
+
 ## Bugs
+
+These are of 2.0's version.
+
 
 Seen by running IMPLIB.EXE in DOS:
 

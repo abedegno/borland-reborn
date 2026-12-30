@@ -8,24 +8,27 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | Program | Bytes | Status | Made with |
 |---|---|---|---|
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
-| [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | the same |
+| [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
+| [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | as the message filters |
+| [`TDSTRIP`](../bc20/tdstrip/) 3.00 | 13,836 | byte-identical | 3.0's own BCC and TLINK 5.0; 2.0's library as released, with an older start-up module |
 | [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 
 `make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are
-[in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it.
+[in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it. `VPRINTER` has
+a third version, which came between those two and is in `IMPLIB`.
 
 ### What `printf()` did
 
 The same calls, run with each library (the version before 3.0 is the one in `TRANCOPY`):
 
-| Format and value | Turbo C++ 1.01 | 2.0 | before 3.0 | 3.0 |
-|---|---|---|---|---|
-| `%+d`, 7 | `+7` | `+7` | `7` | `+7` |
-| `%+05d`, 7 | `+0007` | `+00007` | `+0007` | `+0007` |
-| `%05d`, -7 | `-00007` | `-00007` | `-0007` | `-0007` |
-| `%+.3d`, 7 | `+07` | `+007` | `+07` | `+007` |
-| `%5.0d`, 0 | five spaces | five spaces | nothing | nothing |
+| Format and value | Turbo C++ 1.01 | 2.0 | before 3.0 | in `IMPLIB` | 3.0 |
+|---|---|---|---|---|---|
+| `%+d`, 7 | `+7` | `+7` | `7` | `+7` | `+7` |
+| `%+05d`, 7 | `+0007` | `+00007` | `+0007` | `+0007` | `+0007` |
+| `%05d`, -7 | `-00007` | `-00007` | `-0007` | `-00007` | `-0007` |
+| `%+.3d`, 7 | `+07` | `+007` | `+07` | `+007` | `+007` |
+| `%5.0d`, 0 | five spaces | five spaces | nothing | nothing | nothing |
 
 Of the released libraries only 3.0's fills to the right width in both the second and the third line, but it broke the last one.
 

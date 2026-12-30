@@ -1,9 +1,11 @@
 """Builds a program of Borland C++ 3.0 whose source it shares with Borland C++ 2.0's, and compares it with
 Borland's file. Used by the tools/build.py of the small programs.
 
-They were compiled with Borland C++ 2.0's BCC and linked by its TLINK, with a library from shortly before 3.0's
+Most were compiled with Borland C++ 2.0's BCC and linked by its TLINK, with a library from shortly before 3.0's
 release: 3.0's own, except for three modules that changed once more. EARLY30 marks what they were like in
-../rtl/lib/clib: READA, WRITEA and VPRINTER, the core of printf()."""
+../rtl/lib/clib: READA, WRITEA and VPRINTER, the core of printf().
+IMPLIB came later: 3.0's own compiler and linker made it (compiler='BC30'), and of the library only VPRINTER is
+older than the release, in a third version, LATE30."""
 import hashlib, os, re, shutil, sys
 import padlib
 sys.path.insert(0, os.path.join(padlib.ROOT, 'scripts'))
@@ -14,7 +16,11 @@ LIB = os.path.join(padlib.ROOT, 'bc20', 'rtl', 'lib')
 MODELS = {'t': 's'}        # the tiny model has the small one's library
 
 
-def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER')):
+# what 3.0's BCC and TLINK need beside them, and 2.0's TASM for -B
+NEW = ['BCC.EXE', 'TLINK.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL']
+
+
+def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), version='EARLY30'):
     """the library as C?.LIB in the DOS directory LIB: what to put in the DOS machine, and the lines that make it.
     older: modules taken from 2.0's library; source: those compiled from bc20/rtl"""
     model = MODELS.get(model, model)
@@ -37,7 +43,7 @@ def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER')):
     for n in source:
         path = os.path.join(LIB, 'clib', n + '.C')
         put.append((path, n + '.C'))
-        lines.append('BCC -c -m%s -zC_TEXT -DBC30 -DEARLY30 %s -IRTLINC -IINCLUDE %s.C' % (model, switches(path), n))
+        lines.append('BCC -c -m%s -zC_TEXT -DBC30 -D%s %s -IRTLINC -IINCLUDE %s.C' % (model, version, switches(path), n))
     for n in ('EMU.LIB', 'MATH%s.LIB' % model.upper()):
         put.append((os.path.join(TC, 'BC30', 'LIB', n), 'LIB/' + n))
     return put, lines + ['TLIB LIB\\%s @LIB.RSP' % name]
@@ -50,8 +56,9 @@ def switches(path):
     return m[1] if m else ''
 
 
-def run(where, model, sources, lines, names, startup=None, headers=(), **lib):
-    """the files called names, made by the DOS commands lines from sources, with the library and 2.0's programs"""
+def run(where, model, sources, lines, names, startup=None, headers=(), compiler='BC20', **lib):
+    """the files called names, made by the DOS commands lines from sources, with the library and the programs of
+    compiler; the library is always made with 2.0's"""
     if not os.path.exists(os.path.join(TC, 'BC30', 'LIB', 'CL.LIB')):
         sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
     out = os.path.join(where, 'build', 'bc30')
@@ -59,9 +66,14 @@ def run(where, model, sources, lines, names, startup=None, headers=(), **lib):
     os.makedirs(out)
     put, before = library(out, model, **lib)
     startup = startup or 'C0%s.OBJ' % model.upper()
-    put += [(os.path.join(TC, 'BC20', 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'BC30', 'LIB', startup), 'LIB/' + startup)]
+    stage = [os.path.join(TC, 'BC20', 'BIN')]
+    if compiler == 'BC30':
+        put += [(os.path.join(stage[0], n), 'OLD/' + n) for n in ('BCC.EXE', 'TLIB.EXE', 'TASM.EXE')]
+        before = ['OLD\\' + l for l in before]
+        stage = [os.path.join(TC, 'BC30', 'BIN', n) for n in NEW] + [os.path.join(stage[0], 'TASM.EXE')]
+    put += [(os.path.join(TC, compiler, 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'BC30', 'LIB', startup), 'LIB/' + startup)]
     put += [(p, os.path.basename(p)) for p in list(sources) + list(headers)]
-    rc, log = padlib.dosrun(os.path.join(out, 'out'), put, before + lines, names, stage=[os.path.join(TC, 'BC20', 'BIN')])
+    rc, log = padlib.dosrun(os.path.join(out, 'out'), put, before + lines, names, stage=stage)
     made = {n: padlib.read(os.path.join(out, 'out', n)) for n in names}
     for n in names:
         if made[n] is None:

@@ -1,5 +1,6 @@
 /* target: DEFLEX */
 /* opts: -mc -O -k- */
+/* opts30: -mc -O -k- */
 /* DEFLEX.C: the scanner for module-definition (.DEF) files.
  *
  * This is the output of a lex: the scanner is the same for any set of rules, and the tables
@@ -34,12 +35,14 @@
 
 /* match: STDIO.H's getc() and putc() with the count changed by an assignment. The headers write
  * --level and ++level, which BCC turns into one instruction where the original has three. */
+#ifndef BC30				/* 3.0 has the macros of the header */
 #undef getc
 #undef putc
 #define getc(f) \
 	((((f)->level = (f)->level - 1) >= 0) ? (unsigned char)(*(f)->curp++) : _fgetc(f))
 #define putc(c, f) \
 	((((f)->level = (f)->level + 1) < 0) ? (unsigned char)(*(f)->curp++ = (c)) : _fputc((c), f))
+#endif
 
 #define YYLMAX		100		/* the longest token */
 #define YYNEWLINE	'\n'
@@ -61,14 +64,20 @@ unsigned char yytext[YYLMAX + 1];
 int yy_state[YYLMAX + 1];		/* the state before each character of yytext */
 unsigned char yy_nextc;			/* the character after the token */
 
+extern YYSTYPE yylval;
 int input(void);
 
 /* gives the next token, or 0 at the end of the last file */
 int yylex(void)
 {
 	int i;
+#ifdef BC30
+	int c;
+	int yyst;
+#else
 	int yyst;
 	int c;
+#endif
 	int yybase;
 	int yyfmin, yyfmax;		/* the rules of a final state */
 	int yyoldi;
@@ -300,6 +309,12 @@ yy_found:
 yy_reject:				/* REJECT goes here, for the next best match */
 	goto yy_search;
 yy_more:				/* and yymore(), to add to this token; no action has either */
+#ifdef BC30
+	YY_RESTORE;
+	i = yyleng;
+	if (i > 0)
+		yy_lastc = yytext[i - 1];
+#endif
 	goto yy_contin;
 
 	/* match: nothing reaches these lines and they leave no code. They make BCC keep the two

@@ -1,6 +1,7 @@
 """Build TDSTRIP.EXE from src/ with the original tools, then compare it with Borland's.
 
-    ../../.venv/bin/python tools/build.py
+    ../../.venv/bin/python tools/build.py          Borland C++ 2.0's
+    ../../.venv/bin/python tools/build.py bc30     Borland C++ 3.0's: see build30()
 
 1. The compiler is Turbo C++ 1.00's TCC with six bytes changed, which library.py explains and does.
 2. The library is Turbo C++ 1.01's CM.LIB with the thirteen modules that library.py lists
@@ -58,5 +59,36 @@ def build(root, name, sha, modules, headers=()):
     return 1
 
 
+def build30(sha):
+    """Borland C++ 3.0's TDSTRIP.EXE: the same start-up module and FULLPATH.ASM, but TDSTRIP.C compiled with 3.0's BCC,
+    2.0's released CM.LIB, and 3.0's TLINK"""
+    sys.path.insert(0, os.path.join(lib.R, '..', 'tools'))
+    import bc30build, padlib
+    src = lambda *n: os.path.join(lib.R, 'src', *n)
+    tc = lambda *n: os.path.join(lib.TC, *n)
+    if not os.path.exists(tc('BC30', 'IDE', 'TDSTRIP.EXE')):
+        sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
+    out = os.path.join(lib.R, 'build', 'bc30')
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    with open(os.path.join(out, 'C0.ASM'), 'wb') as f:
+        f.write(lib.startup.source(lib.TC))
+    put = [(os.path.join(out, 'C0.ASM'), 'C0.ASM'), (tc('TC101', 'STARTUP', 'RULES.ASI'), 'RULES.ASI'),
+           (src('FULLPATH.ASM'), 'FULLPATH.ASM'), (src('TDSTRIP.C'), 'TDSTRIP.C'), (src('include', 'DEBUGEXE.H'), 'DEBUGEXE.H'),
+           (tc('BC30', 'INCLUDE'), 'INCLUDE'), (tc('BC20', 'LIB', 'CM.LIB'), 'CM.LIB')]
+    lines = [lib.startup.ASSEMBLE, 'TASM %s FULLPATH.ASM' % lib.opts(src('FULLPATH.ASM')),
+             'BCC -c -DBC30 %s -IINCLUDE TDSTRIP.C' % bc30build.switches(src('TDSTRIP.C')),
+             'TLINK /c /m C0M FULLPATH TDSTRIP,TDSTRIP,TDSTRIP,CM']
+    stage = [tc('BC20', 'BIN', 'TASM.EXE')] + [tc('BC30', 'BIN', n) for n in bc30build.NEW]
+    _, log = padlib.dosrun(os.path.join(out, 'out'), put, lines, ['TDSTRIP.EXE', 'TDSTRIP.MAP'], stage=stage)
+    ours = padlib.read(os.path.join(out, 'out', 'TDSTRIP.EXE'))
+    if ours is None:
+        print(log)
+        sys.exit('TDSTRIP of Borland C++ 3.0: the build failed')
+    return 0 if bc30build.compare('TDSTRIP.EXE', ours, tc('BC30', 'IDE', 'TDSTRIP.EXE'), sha) else 1
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bc30']:
+        sys.exit(build30('80da3c18e588ce77dae045ac94a77866606ccbd941aacd6e425fceb83ce79e88'))
     sys.exit(build(lib.R, 'TDSTRIP', '9708a2c4b1757c9c147dd324e35c6472df9f3aaea9a3472aba06eb907d0f45a0', ['FULLPATH.ASM', 'TDSTRIP.C'], ['DEBUGEXE.H']))

@@ -1,4 +1,5 @@
 /* opts: -mm -O -d */
+/* opts30: -mm -O -Z -d */
 /* TDSTRIP.C: takes Turbo Debugger's symbols out of an EXE or OBJ file, and with -s puts those of an EXE
    in a file of their own. With -c the stripped EXE becomes a COM file. */
 #include <stdio.h>
@@ -22,11 +23,11 @@ char nbWrapped = 0;		/* findTable: the symbols are between NB blocks */
 char exeTemp[] = "A:XXXXXX";	/* the temporary file, on the drive of the file it replaces */
 char objTemp[] = "A:XXXXXX";
 
-/* match: the compiler puts these in the order of a sum over their names */
-unsigned char objRecord[3];	/* the start of an object record: its type, and the length of the rest */
-long bssSize;			/* zeros in the file after the image */
+/* match: 2.0's compiler puts these in the order of a sum over their names, 3.0's in the reverse of this order */
 struct exeheader header;	/* findTable: of the file it looked at */
 struct block ovrHeader;
+long bssSize;			/* zeros in the file after the image */
+unsigned char objRecord[3];	/* the start of an object record: its type, and the length of the rest */
 
 void far pascal fullPath(char far *name, char far *path);	/* FULLPATH.ASM */
 
@@ -104,7 +105,8 @@ static void near pascal dropExt(char *name)
 	char *dot;
 	char *slash;
 
-	if ((dot = strrchr(name, '.')) != NULL) {
+	dot = strrchr(name, '.');
+	if (dot != NULL) {
 		slash = strrchr(name, '\\');
 		if (dot > slash)
 			*dot = 0;
@@ -113,10 +115,11 @@ static void near pascal dropExt(char *name)
 
 static int near pascal hasExt(char *name)
 {
-	register char *dot;
+	char *dot;
 	char *slash;
 
-	if ((dot = strrchr(name, '.')) != NULL) {
+	dot = strrchr(name, '.');
+	if (dot != NULL) {
 		slash = strrchr(name, '\\');
 		return dot > slash;
 	}
@@ -128,7 +131,8 @@ static int near pascal isExt(char *name, char *ext)
 	char *dot;
 	char *slash;
 
-	if ((dot = strrchr(name, '.')) != NULL) {
+	dot = strrchr(name, '.');
+	if (dot != NULL) {
 		slash = strrchr(name, '\\');
 		if (dot > slash)
 			return !stricmp(dot + 1, ext);
@@ -258,7 +262,8 @@ static void near pascal copyFile(int in, long start, long size, char *name, char
 	total = size;
 	if (bufSize > 0x7E00)
 		bufSize = 0x7E00;
-	if ((buffer = (char *)malloc(bufSize)) == NULL || bufSize < 512)
+	buffer = (char *)malloc(bufSize);
+	if (buffer == NULL || bufSize < 512)
 		fatal("Not enough memory");
 	out = createFile(name);
 	lseek(in, start, SEEK_SET);
@@ -391,7 +396,9 @@ void stripObj(register char *name, char *outName)
 		copyObj(file, temp = mktemp(objTemp));
 		unlink(path);
 		rename(temp, path);
+#ifndef BC30
 		(void)0;	/* match: keeps this end apart from the other branch's */
+#endif
 	} else {
 		defaultExt(outPath, "obj");
 		copyObj(file, outPath);
@@ -402,7 +409,11 @@ int main(int argc, char **argv)
 {
 	char path[82], outPath[82], symPath[80];
 
+#ifdef BC30
+	printf("Turbo Debugger Symbol Table Stripper Version 3.00 (c) 1988-91 Borland Intl\n\n");
+#else
 	printf("Turbo Debugger Symbol Table Stripper Version 2.51 (c) 1988-91 Borland Intl\n\n");
+#endif
 	if (argc == 1)
 		usage();
 	while (--argc && (**++argv == '-' || **argv == '/'))
@@ -428,7 +439,9 @@ int main(int argc, char **argv)
 		dropExt(symPath);
 		saveTable(argv[0], argc == 2 ? argv[1] : symPath);
 		stripExe(argv[0], NULL);
+#ifndef BC30
 		(void)0;	/* match: as in stripObj */
+#endif
 	} else
 		stripExe(argv[0], argc == 2 ? argv[1] : NULL);
 	return 0;

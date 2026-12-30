@@ -1,5 +1,6 @@
 /* target: READDLL */
 /* opts: -mc -O -Z -k- */
+/* opts30: -mc -O -k- */
 /* READDLL.C: the exported functions of a DLL.
  *
  * A DLL's exports are in the two name tables of its New Executable header (NEWEXE.H). Each
@@ -8,8 +9,13 @@
 #include "NEWEXE.H"
 #include "IMPLIB.H"
 
-char *dllname;				/* the DLL being read, for messages */
-char dllentry[80];			/* the last entry read: length, characters, ordinal */
+#ifdef BC30				/* match: with values, which puts them in _DATA */
+char *dllname = NULL;			/* the DLL being read, for messages */
+char dllentry[80] = { 0 };		/* the last entry read: length, characters, ordinal */
+#else
+char *dllname;
+char dllentry[80];
+#endif
 
 /* reads the next entry of a name table into dllentry and returns the length of its name.
  * bug: at the end of a table it reads the two bytes after the zero length byte as an ordinal.

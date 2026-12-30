@@ -1,5 +1,6 @@
 /* target: ERRORS */
 /* opts: -mc -O -Z -k- */
+/* opts30: -mc -O -k- */
 /* ERRORS.C: IMPLIB's messages.
  *
  * They have the form of the compiler's: a message about a line of a .DEF file is

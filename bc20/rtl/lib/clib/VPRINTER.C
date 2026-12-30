@@ -563,11 +563,19 @@ notNegative:
 		asm	mov	zeros, dx
 putSign:
 #if defined(BC30) && !defined(EARLY30)
+#ifdef LATE30
+		asm	mov	al, sign		/* bug: a negative number gets one zero too many */
+		asm	or	al, al
+		asm	jz	numberLength
+		asm	cmp	byte ptr es:[di], '-'
+		asm	je	hasSign
+#else
 		asm	cmp	byte ptr es:[di], '-'
 		asm	je	hasSign
 		asm	mov	al, sign
 		asm	or	al, al
 		asm	jz	numberLength
+#endif
 		asm	dec	di
 		asm	mov	es:[di], al
 hasSign:

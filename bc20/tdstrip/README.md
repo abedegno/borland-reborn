@@ -58,6 +58,19 @@ tools/build.py`). The build makes the changed compiler itself, in `build/`. It u
 - **Odd shapes** have a `match:` comment: a statement `(void)0;` in two places of TDSTRIP.C, an unused
   value in FSEEK.C, and three places in PUTC.C.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds `TDSTRIP.EXE` 3.00 (13,836 bytes), **byte-identical**, from the same source with `BC30` defined. Nothing changed in
+the program but the version number. How it was built changed almost completely:
+
+- **Compiler:** Borland C++ 3.0's own BCC as released, `-mm -O -Z -d`.
+- **Library:** Borland C++ 2.0's `CM.LIB` as released. None of the thirteen older modules is in it.
+- **Start-up module:** still the old one of 1989, and FULLPATH.ASM is unchanged.
+- **Linker:** Borland C++ 3.0's TLINK 5.0, which turns a far call inside a segment into `NOP`, `PUSH CS` and a near call.
+
+The compiler of 3.0 places uninitialised variables in the reverse order of their declaration, so the order of the four in
+TDSTRIP.C is the original one.
+
 ## What the code shows
 
 - TLINK `/v` writes the uninitialised data into the `.EXE` as zeros and asks for no memory after the

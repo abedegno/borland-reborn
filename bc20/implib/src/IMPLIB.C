@@ -1,5 +1,6 @@
 /* target: IMPLIB */
 /* opts: -mc -O -Z -k- -B */
+/* opts30: -mc -O -k- -B */
 /* IMPLIB.C: IMPLIB, which makes an import library from Windows DLLs and .DEF files.
  *
  * The library has one small module for each function that a DLL exports. The module holds no
@@ -18,7 +19,9 @@
 #include "PSTRING.H"
 
 #define OUTSIZE		8192		/* the size of the output buffer */
+#ifndef BC30
 #define MAXSYMBOLS	4000
+#endif
 
 extern unsigned _stklen = 0x4000;
 
@@ -33,24 +36,24 @@ static char usage[] = "Syntax:  IMPLIB [options] libname[.lib] [srcname[.def|.dl
 	"    /w    No warnings\n";
 static int bufleft = OUTSIZE;		/* the free bytes of writebuf */
 
-char writebuf[OUTSIZE];
-char *bufp;				/* the next free byte of writebuf */
-char nowarningsflag;			/* /w */
-char dllmodule[80];			/* the DLL's module name, length first */
-char zeros[PAGESIZE];			/* fills up a library page */
 long code_attributes;			/* of the .DEF file's CODE and DATA statements */
-char terseflag;				/* /t */
-char *defpath;				/* the .DEF file being read, for messages */
+long dataattrs;
+long lib_size;				/* the size of the records written so far */
 char libpath[80];			/* the library's name */
+char *defpath;				/* the .DEF file being read, for messages */
+char dllmodule[80];			/* the DLL's module name, length first */
+char terseflag;				/* /t */
+char verboseflag;			/* /v */
+char nowarningsflag;			/* /w */
+char dropwep;				/* /i */
 struct {				/* the record being made */
 	char type;
 	unsigned length;
-	char data[521];
+	char data[520];
 } objrec;
-long dataattrs;
-long lib_size;				/* the size of the records written so far */
-char verboseflag;			/* /v */
-char dropwep;				/* /i */
+char zeros[PAGESIZE];			/* fills up a library page */
+char *bufp;				/* the next free byte of writebuf */
+char writebuf[OUTSIZE];
 
 /* reports an error at the current line of the .DEF file and ends IMPLIB */
 void yyerror(char *format, ...)
@@ -150,9 +153,16 @@ int main(int argc, char **argv)
 	char text[30];
 
 	for (i = 1; i < argc; i++) {
+#ifdef BC30
+		if (argv[i][0] == '/' || argv[i][0] == '-')
+			setoptions(argv[i] + 1);
+		else
+			break;
+#else
 		if (argv[i][0] != '/' && argv[i][0] != '-')
 			break;
 		setoptions(argv[i] + 1);
+#endif
 	}
 	if (!terseflag)
 		fputs(banner, stdout);
@@ -162,8 +172,12 @@ int main(int argc, char **argv)
 		fputs(usage, stderr);
 		return 1;
 	}
+#ifdef BC30
+	freesymbols();
+#else
 	if (initsymbols(MAXSYMBOLS))
 		error("", "Insufficient memory", 0);
+#endif
 
 	strcpy(libpath, argv[i]);
 	if (strchr(libpath, '.') == NULL)
@@ -192,15 +206,24 @@ int main(int argc, char **argv)
 
 /* writes n bytes at data to file through writebuf; n of 0 writes what the buffer holds. Gives
  * n.
- * bug: the results of write() are not looked at, so a full disk goes unnoticed. */
+ * bug: before 3.0 the results of write() are not looked at, so a full disk goes unnoticed. */
 static int putbytes(int file, char *data, int n)
 {
 	int count = n;
+#ifdef BC30
+	int size;
+#endif
 
 	if (bufp == NULL)
 		bufp = writebuf;
 	if (n == 0) {
+#ifdef BC30
+		size = bufp - writebuf;
+		if (write(file, writebuf, bufp - writebuf) != size)
+			error("", "Disk Full", 0);
+#else
 		write(file, writebuf, bufp - writebuf);
+#endif
 		bufp = writebuf;
 		bufleft = OUTSIZE;
 		return 0;
@@ -209,7 +232,13 @@ static int putbytes(int file, char *data, int n)
 		memcpy(bufp, data, bufleft);
 		data = data + bufleft;
 		n -= bufleft;
+#ifdef BC30
+		size = OUTSIZE;
+		if (write(file, writebuf, OUTSIZE) != size)
+			error("", "Disk Full", 0);
+#else
 		write(file, writebuf, OUTSIZE);
+#endif
 		bufleft = OUTSIZE;
 		bufp = writebuf;
 	}
@@ -347,9 +376,11 @@ static void writeend(void)
 /* adds the module for one function to the library. name has its length first; ordinal is
  * NOWORD to import the function by name, and words is the size of its parameters, only shown,
  * or NOWORD.
- * bug: when the table of symbols is full, the message is "Duplicate symbol 'NAME' -1". For a
+ * In 3.0 the name gets a zero byte behind it for the messages. With a name from a DLL that byte is the
+ * low one of its ordinal, which the caller has read already.
+ * bug: before 3.0, when the table of symbols is full, the message is "Duplicate symbol 'NAME' -1". For a
  * name from a DLL there is no .DEF file, so the message says "(null)" for the file.
- * bug: /v prints the name up to the next zero byte, but after a name from a DLL come its
+ * bug: before 3.0 /v prints the name up to the next zero byte, but after a name from a DLL come its
  * ordinal's bytes. */
 void addimport(char *name, int ordinal, int words)
 {
@@ -359,8 +390,17 @@ void addimport(char *name, int ordinal, int words)
 	if (dropwep && pstrcmp("\3WEP", name) == 0)
 		return;
 	result = addsymbol(name, (int)(lib_size >> 4));
+#ifdef BC30
+	if (result < 0)
+		yyerror("Out of memory");
+	else if (result > 0) {
+		name[*name + 1] = 0;
+		yyerror("Duplicate symbol '%s'", name + 1);
+	}
+#else
 	if (result)
 		yyerror("Duplicate symbol '%s' %d", name + 1, result);
+#endif
 	writetheadr(name);
 	objrec.type = COMENT;
 	p = objrec.data;
@@ -380,6 +420,9 @@ void addimport(char *name, int ordinal, int words)
 	objrec.length = p - objrec.data + 1;
 	writerecord();
 	if (verboseflag) {
+#ifdef BC30
+		name[*name + 1] = 0;
+#endif
 		printf("    %s", name + 1);
 		if (ordinal != NOWORD)
 			printf("@%d", ordinal);

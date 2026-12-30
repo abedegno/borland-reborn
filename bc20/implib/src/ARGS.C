@@ -1,5 +1,6 @@
 /* target: ARGS */
 /* opts: -mc -O -Z -k- */
+/* opts30: -mc -O -k- */
 /* ARGS.C: the source files named on the command line.
  *
  * IMPLIB reads its sources in two passes: first every .DEF file, as one long input to the
