@@ -18,6 +18,7 @@
 #include "INSPITEM.H"
 #include "INSPECT.H"
 #include "EDBUFFER.H"
+#include "VERSION.H"
 
 #define MOST_WINDOWS	63
 
@@ -65,8 +66,7 @@ static void far placeInspector(register struct window near *w)
 	value = VALUE(it.value);
 	width = STRING_LENGTH(handleAddress(it.value) + value.title) + 30;
 	if (width > SCREEN_COLUMNS) width = SCREEN_COLUMNS;
-	least = windowKinds[INSPECTOR_WINDOW].width + 2;
-	if (least > width) width = least;
+	if ((least = windowKinds[INSPECTOR_WINDOW].width + 2) > width) width = least;
 	at = (unsigned char)newInspectorAt + 1;
 	if (at + width >= SCREEN_COLUMNS) at -= at + width - SCREEN_COLUMNS;
 	OF(w, place.left) = at;
@@ -117,10 +117,10 @@ void chooseListsShown(void)
 }
 
 /* opens a window for the expression TEXT or, with FOLLOW, for LINE of the list in the current inspector that has the bar */
-int makeInspector(char far *text, int follow, register int line)
+int makeInspector(char far *text, int follow, REGISTER_20 int line)
 {
 	int result;
-	unsigned made;
+	REGISTER_101 unsigned made;
 	unsigned i;			/* match: these three are used for one thing after another */
 	int n, count;
 	itemHead value;
@@ -186,9 +186,9 @@ int makeInspector(char far *text, int follow, register int line)
 }
 
 /* inspects the word at the cursor, or asks when there is none */
-int inspectWord(register int withWord)
+int inspectWord(REGISTER_20 int withWord)
 {
-	int file;
+	REGISTER_101 int file;
 	windowHandle editor;
 
 	closeMenus(-1);

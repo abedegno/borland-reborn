@@ -38,6 +38,7 @@
 #include "MENUS.H"
 #include "PROJWIN.H"
 #include "MAINLOOP.H"
+#include "VERSION.H"
 
 #define BUFFER_SIZE	4096
 #define POLYNOMIAL	0x8404		/* of the check sum */
@@ -77,7 +78,11 @@ unsigned bufferLimit;				/* up to where it is filled; when a file is written: it
 int freeFlag;					/* match: nothing uses these two bytes */
 int sumOfConfig;
 int screenSmallLetters;
+#ifdef TC101
+char *currentName;				/* for the messages */
+#else
 char far *currentName;				/* for the messages */
+#endif
 
 /* ---- check sum */
 
@@ -217,7 +222,7 @@ static int near writeBytes(int file, char far *from, register unsigned size)
 }
 
 /* when the file is too short: a message, and back to the last CATCH_ERROR() */
-static void near readAll(int file, char far *to, register int size)
+static void near readAll(int file, char far *to, REGISTER_20 int size)
 {
 	if (readBytes(file, to, size) != size) {
 		showFatal(unexpectedEnd, currentName);
@@ -243,8 +248,9 @@ static struct section *near findSection(int id, register struct section *list)
 	return 0;
 }
 
-/* is it the right kind of file? Returns SAME_VERSION, OTHER_VERSION when the user takes a file with another minor version, or 0 */
-static int near checkTitle(register int file, register char *title, int version)
+/* is it the right kind of file? Returns SAME_VERSION, OTHER_VERSION when the user takes a file with another minor version, or 0.
+   1.01 does not look at the minor version */
+static int near checkTitle(register int file, REGISTER_20 char *title, int version)
 {
 	int found;
 	char text[82];
@@ -254,11 +260,15 @@ static int near checkTitle(register int file, register char *title, int version)
 		readAll(file, text, MARK_SIZE);
 		if (compareTexts(text, fileMark) == 0) {
 			readAll(file, (char far *)&found, sizeof(int));
+#ifdef TC101
+			if ((found & 0xFF00) == (version & 0xFF00)) return SAME_VERSION;
+#else
 			if ((found & 0xFF00) == (version & 0xFF00)) {
 				if ((found & 0xFF) == (version & 0xFF)) return SAME_VERSION;
 				if (showNoticeBox(NK_WARNING | NK_YES_NO, minorVersion, FILE_NAME_NEXT, currentName, useAnywayAsk, 0L) == ANSWER_YES) return OTHER_VERSION;
 				return 0;
 			}
+#endif
 		}
 	}
 	showFatal(invalidConfigFile, currentName);
@@ -277,7 +287,12 @@ static int near openForReading(register char *name, char *title, int version)
 	}
 	contextFile = openContext(name, READ_ONLY);
 	if (contextFile < 0) showFatal(cannotAccess, name);
+#ifdef TC101
+	else if (checkTitle(contextFile, title, version)) result = SAME_VERSION;
+	else if (buffer != 0) closeContext(contextFile);
+#else
 	else if ((result = checkTitle(contextFile, title, version)) == 0 && buffer != 0) closeContext(contextFile);
+#endif
 	catchDepth--;
 	return result;
 }
@@ -288,7 +303,7 @@ static int near readOptions(struct option *list)
 	struct { int id; unsigned size; } head;
 	char *data;
 	register struct option *option;
-	register unsigned size;
+	REGISTER_20 unsigned size;
 
 	if (list == 0) return 1;
 	if (CATCH_ERROR()) {
@@ -341,9 +356,9 @@ static void near readHistory(struct sectionHead *head, struct section *section)
 }
 
 /* reads one of the two lists of SAVEDWIN.H into a new block: 0 the closed windows, 1 those of the desktop */
-static void near readSavedWindows(register struct sectionHead *head, register int which)
+static void near readSavedWindows(register struct sectionHead *head, REGISTER_20 int which)
 {
-	unsigned handle;
+	REGISTER_101 unsigned handle;
 
 	usedInList[which] = 0;
 	if ((handle = savedHandle[which] = allocHandle(head->size)) != NO_HANDLE) {
@@ -359,9 +374,9 @@ static void near readSavedWindows(register struct sectionHead *head, register in
 static int near readSections(struct section *list)
 {
 	struct sectionHead head;
+	REGISTER_20 unsigned size;
 	char far *data;
 	register struct section *section;
-	register unsigned size;
 
 	if (CATCH_ERROR()) {
 		catchDepth--;
@@ -433,6 +448,7 @@ next:
 				}
 				goto next;
 			}
+#ifndef TC101
 			case WATCH_TEXTS:
 				resizeHandle(watchBlock, head.size);
 				readAll(contextFile, handleAddress(watchBlock), head.size);
@@ -455,6 +471,7 @@ next:
 				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpoint) - 1;
 				goto next;
 			}
+#endif
 			default:
 				RTL_MEMSET(data = section->data, 0, size = section->size);
 				if (head.size < size) size = head.size;
@@ -474,9 +491,9 @@ next:
 /* ---- writing */
 
 /* makes the file and writes its title, mark and version. 0 when it fails; the user has been told */
-static int near createFile(register char *name, register char *title, int version)
+static int near createFile(REGISTER_20 char *name, REGISTER_20 char *title, int version)
 {
-	int length;
+	REGISTER_101 int length;
 
 	currentName = name;
 	if ((contextFile = openContext(name, NEW_FILE)) < 0) {
@@ -524,9 +541,9 @@ static int near writeOptions(register struct option *option)
 }
 
 /* returns -1 when it fails */
-static int near writeHistory(register struct section *section)
+static int near writeHistory(REGISTER_20 struct section *section)
 {
-	unsigned starts;
+	REGISTER_101 unsigned starts;
 	register unsigned texts;
 	int good;
 	struct historyHead head;
@@ -568,7 +585,11 @@ static int near writeSections(struct section *section)
 			break;
 		}
 		if (IS_HISTORY(section->id)) {
+#ifdef TC101
+			failed = writeHistory(section);
+#else
 			if (saveHistories) failed = writeHistory(section);
+#endif
 		}
 		else switch (section->id) {
 		case IDE_OPTIONS:
@@ -641,7 +662,11 @@ static int near writeSections(struct section *section)
 			}
 			break;
 		case CLIPBOARD_TEXT:
+#ifdef TC101
+			if (CallEditor(clipboardEditor, ED_COUNT_LINES_COMMAND)) {
+#else
 			if (CallEditor(clipboardEditor, ED_COUNT_LINES_COMMAND) && saveClipboard) {
+#endif
 				int text;
 				char far *data;
 				int block;
@@ -660,6 +685,7 @@ static int near writeSections(struct section *section)
 				if ((movedBlockText = text) != 0) clearOutputList(&movedBlockText);
 			}
 			break;
+#ifndef TC101
 		case WATCH_TEXTS: {
 			char far *data;
 
@@ -690,6 +716,7 @@ static int near writeSections(struct section *section)
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
 		}
+#endif
 		default:
 			failed = !WRITE_HEAD() || !WRITE_DATA(section->data);
 			break;
@@ -748,7 +775,7 @@ int projectChangesToSave(void)
    options are not saved */
 int saveConfig(void)
 {
-	int good;
+	REGISTER_101 int good;
 
 	statusText = savingConfigStatus;
 	refreshStatus(-1);
@@ -757,6 +784,23 @@ int saveConfig(void)
 	return good;
 }
 
+#ifdef TC101
+/* the file in the current directory, or else the one beside TC.EXE */
+int readConfigurationFromFile(void)
+{
+	register int good;
+
+	if (fileExists("TCCONFIG.TC")) fullPath(configurationFile, "TCCONFIG.TC");
+	else STRING_APPEND(STRING_COPY(configurationFile, systemPath), "TCCONFIG.TC");
+	if (!fileExists(configurationFile)) return 0;
+	statusText = loadingConfigStatus;
+	refreshStatus(-1);
+	if (!(good = openForReading(configurationFile, configTitle, configVersion))) return good;
+	if ((good = readSections(sections)) == 1) sumOfConfig = checkOfList(sections);
+	closeContext(contextFile);
+	return good;
+}
+#else
 /* the file in the current directory, or else the one beside BC.EXE */
 int readConfigurationFromFile(void)
 {
@@ -776,6 +820,7 @@ int readConfigurationFromFile(void)
 	}
 	return opened && good;
 }
+#endif
 
 /* ---- the desktop */
 
@@ -787,6 +832,19 @@ static void near desktopNameOf(char *to, char *name)
 	joinName(to);
 }
 
+#ifdef TC101
+/* first makes the records of the windows that are open; closeWindows: then closes them */
+void saveDesktopFile(int closeWindows)
+{
+	keepAll(0);
+	if (*projectName != 0) {
+		statusText = savingDesktopStatus;
+		refreshStatus(-1);
+		if (createFile(contextDesktopName, contextTitle, contextVersion)) writeSections(listOfFile(DESKTOP_LIST));
+		if (closeWindows) keepAll(1);
+	}
+}
+#else
 /* windowsToo: first makes the records of the windows that are open; closeWindows: then closes them */
 void saveDesktopFile(int closeWindows, register int windowsToo)
 {
@@ -798,6 +856,7 @@ void saveDesktopFile(int closeWindows, register int windowsToo)
 		if (closeWindows && windowsToo) keepAll(1);
 	}
 }
+#endif
 
 /* before the project `name` is opened: the windows go only when it has a desktop of its own */
 static void near leaveDesktop(register char *name)
@@ -812,7 +871,11 @@ static void near leaveDesktop(register char *name)
 				found = 1;
 				closeContext(contextFile);
 			}
+#ifdef TC101
+		saveDesktopFile(found);
+#else
 		saveDesktopFile(found, 1);
+#endif
 		dropLists(1);
 	}
 }
@@ -838,7 +901,7 @@ int saveProject(void)
 
 /* reads the desktop file NAME when there is one: the lists of windows, the former inputs, the watches and breakpoints, and the text of the
    clipboard with the place of its window */
-void readDesktopOf(register char *name)
+void readDesktopOf(REGISTER_20 char *name)
 {
 	struct saved far *record;
 	struct windowState state;
@@ -867,6 +930,11 @@ void readDesktopOf(register char *name)
 /* closes the project that is open, and opens this one, or a new one when there is no such file. A name with * or ? goes
    through the file dialog first. Returns DONE when the user leaves that dialog, the command of reopenAllKept() when the project is read, else -1.
    bug (read, not run): when the user leaves the dialog, *result is not set: see loadProjectByName() */
+#ifdef TC101
+static int near openProject(register char *path, register int *result)	/* the name is a whole one here: commandOpenProject() */
+{
+	char desktop[PATH_SIZE];
+#else
 static int near openProject(char *name, register int *result)
 {
 	int version;
@@ -877,6 +945,7 @@ static int near openProject(char *name, register int *result)
 			noNameChosen = 1;
 			return DONE;
 		}
+#endif
 	if (*projectName != 0 && autoSaveDesktop && !saveEditorsTexts(0)) {
 		*result = STOPPED_BY_USER;
 		return -1;
@@ -885,16 +954,24 @@ static int near openProject(char *name, register int *result)
 	*result = OPENED;
 	if (*projectName != 0) {
 		packWholeProject();
+#ifdef TC101
+		saveProject();
+#else
 		if (autoSaveProject) saveProject();
+#endif
 		if (autoSaveDesktop) leaveDesktop(path);
 		closeAllPools();
 	}
+#ifndef TC101
 	commandRemoveWatches();
 	deleteAllBreaks();
+#endif
 	fullPath(projectName, path);
 	splitName(projectName);
+#ifndef TC101
 	STRING_COPY(pathSuffix, ".SYM");
 	joinName(pchFileName);
+#endif
 	STRING_COPY(pathSuffix, ".DSK");
 	STRING_APPEND(STRING_COPY(desktop, pathName), pathSuffix);
 	if (withoutProject)
@@ -904,7 +981,11 @@ static int near openProject(char *name, register int *result)
 	if (fileExists(path)) {
 		statusText = loadingProjectStatus;
 		refreshStatus(-1);
+#ifdef TC101
+		if (openForReading(path, projectFileTitle, projectVersion)) {
+#else
 		if ((version = openForReading(path, projectFileTitle, projectVersion)) != 0) {
+#endif
 			movedBlockText = 0;
 			if (readSections(listOfFile(PROJECT_LIST))) {
 				startNotes(movedBlockText != 0);
@@ -912,11 +993,15 @@ static int near openProject(char *name, register int *result)
 				closeContext(contextFile);
 				readDesktopOf(contextDesktopName);
 				oldProjectCheck = checkOfList(listOfFile(PROJECT_LIST));
+#ifdef TC101
+				mustSaveProject = 0;
+#else
 				mustSaveProject = version == OTHER_VERSION;
 				if (mustSaveProject) {
 					findATranslator("R~esource Compiler", 0);
 					findATranslator("~Import Librarian", 0);
 				}
+#endif
 				anyProjectLoaded = 1;
 				countInstalledPrograms();
 				updateMenuTitles();
@@ -938,13 +1023,22 @@ static int near openProject(char *name, register int *result)
    that is still open */
 int loadProjectByName(char *name)
 {
+#ifdef TC101
+	register int command;
+	int result;
+#else
 	int command, result;
+#endif
 	char directory[PATH_SIZE];
 
 	withoutProject = 0;
 	command = openProject(name, &result);
 	if (result == OPENED) {
+#ifdef TC101
+		splitName(name);
+#else
 		splitName(projectName);
+#endif
 		STRING_APPEND(STRING_COPY(directory, pathDrive), pathDirectory);
 		setDirectory(directory);
 	}
@@ -980,9 +1074,17 @@ int commandCloseProject(void)
 /* Project|Open project */
 int commandOpenProject(void)
 {
+#ifdef TC101
+	char name[PATH_SIZE];
+
+	copyText(name, "*.PRJ");
+	if (runFileDialog(name, name, ".PRJ", &openProjectDialog) == -1) return DONE;
+	loadProjectByName(name);
+#else
 	noNameChosen = 0;
 	loadProjectByName("*.PRJ");
 	if (noNameChosen) return DONE;
+#endif
 	applyNewValues();
 	showProjectAgain();
 	return PART_PROJECT;
@@ -992,12 +1094,20 @@ int commandOpenProject(void)
 
 /* saves what the options of Auto save name: the project, the texts of the editor (with ASK_FOR_FILES the user is asked for each that has changed), the desktop with
    SAVE_DESKTOP, and the configuration when it has changed. -1: the user has stopped it */
+#ifdef TC101
+int saveFilesAndDesktop(register int how)
+#else
 int saveFilesAndDesktop(register int how, int windowsToo)
+#endif
 {
 	if (autoSaveProject) saveProject();
 	if (how & ASK_FOR_FILES || autoSaveFiles)
 		if (!saveEditorsTexts(how & ASK_FOR_FILES ? 0 : 1)) return -1;
+#ifdef TC101
+	if (how & SAVE_DESKTOP && autoSaveDesktop) saveDesktopFile(0);
+#else
 	if (how & SAVE_DESKTOP && autoSaveDesktop) saveDesktopFile(0, windowsToo);
+#endif
 	if (autoSaveEnvironment && listUnequal(sections, sumOfConfig) && !saveConfig()) {
 		if (showNoticeBox(NK_ERROR | NK_YES_NO, configSaveError, continueAsk, 0L) != ANSWER_YES) return -1;
 		sumOfConfig = checkOfList(sections);

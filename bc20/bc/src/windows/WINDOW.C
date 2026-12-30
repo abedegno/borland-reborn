@@ -31,6 +31,7 @@
 #include "PROJWIN.H"
 #include "MAINLOOP.H"
 #include "IDEMAIN.H"
+#include "VERSION.H"
 
 
 #define WHOLE		10000		/* the lower or right end of a scroll bar */
@@ -48,10 +49,17 @@ extern void drawOutput(struct window near *w);		/* USERSCR.C */
 extern void drawHelp(struct window near *w);		/* HELPCMD.C */
 extern void drawRegisters(struct window near *w);	/* REGISTER.C */
 
+/* 1.01 has no shadows */
+#ifdef TC101
+#define SHADOW(on)
+#else
+#define SHADOW(on)	, on
+#endif
+
 struct box boxes[BOXES] = {
-	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT, 0 },
-	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, WRITE_CUT, 1 },
-	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT, 1 }
+	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT SHADOW(0) },
+	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, WRITE_CUT SHADOW(1) },
+	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT SHADOW(1) }
 };
 struct windowKind windowKinds[] = {
 	{ editorColours, 0, PART_EDITOR, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, openEditorWindow },
@@ -92,7 +100,9 @@ int openSimpleWindow(int number)
 	checkDisplay();
 	box->page = openPage(box->left + 1, box->top + 1, box->right + 1, box->bottom + 1, box->border,
 		colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
+#ifndef TC101
 	if (box->shadow) castAShadow(8);
+#endif
 	if (box->title) setTitle(box->title, colours[TITLE_COLOUR]);
 	setWriteOptions(box->writeOptions);
 	showPage(1);
@@ -170,7 +180,9 @@ static void near activate(int quiet)
 	if (activeWindow == NO_WINDOW) return;
 	colours = kind->colours;
 	usePage(OF(activeWindow, page));
+#ifndef TC101
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
+#endif
 	if (!OF(activeWindow, inspector)) {
 		hideSides(activeWindow, ALL_SIDES, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
@@ -352,7 +364,9 @@ unsigned putOnScreen(register struct window near *w)
 	checkDisplay();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
+#ifndef TC101
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
+#endif
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	setWriteOptions(kind->writeOptions);
 	if (kind->open) kind->open(w);
@@ -396,7 +410,7 @@ void closeAndQuiet(register struct window near *w, int quiet)
 }
 
 /* keeps the window's place for the next time and closes it */
-void closeKeeping(register struct window near *w, int quiet)
+void closeKeeping(REGISTER_20 struct window near *w, int quiet)
 {
 	checkDisplay();
 	keepWindow(w);
@@ -544,10 +558,11 @@ struct window near *topOfKind(int number)
 
 /* draws the lines of the Message window (MESSAGES is 1) or the Watch window, and scrolls it so that the CURRENT one
    of the COUNT lines is in it */
-void redrawLines(int kind, int count, int current, int active, register int *first, register int *height, int *width, int *column, int messages)
+void redrawLines(int kind, int count, int current, int active, register int *first, REGISTER_20 int *height, int *width, int *column, int messages)
 {
 	struct window near *w;
-	int line, i;
+	REGISTER_101 int line;
+	int i;
 
 	if (!kindIsOpen(kind)) return;
 	w = topOfKind(kind);
@@ -577,7 +592,7 @@ void redrawLines(int kind, int count, int current, int active, register int *fir
 
 /* writes TEXT as line ROW of a list in a window WIDTH wide, from its character *COLUMN on, which is lowered when the text ends
    before the right edge; a line that is not PLAIN gets a mark in front. COLOUR: PLAIN, SELECTED or SELECTED_ACTIVE */
-void paintEntryLine(register char *text, int row, int colour, int width, register int *column)
+void paintEntryLine(REGISTER_20 char *text, int row, int colour, REGISTER_101 int width, register int *column)
 {
 	/* match: the original has the number of columns left out in CX and then the colour in CL, where the compiler puts no
 	   variable of a function that calls others */
@@ -626,6 +641,9 @@ unsigned insideOf(unsigned at, unsigned page)
 /* AT, when it is inside of the current page, or 0 */
 unsigned isInWindow(unsigned at)
 {
+#ifdef TC101
+	usePage(pageOfCursor());
+#endif
 	return insideOf(at, currentPage());
 }
 
@@ -636,9 +654,9 @@ int windowWidth(register struct window near *w)
 }
 
 /* and its lines */
-int windowLines(register struct window near *w)
+int windowLines(REGISTER_20 struct window near *w)
 {
-	return OF(w, place.bottom) - OF(w, place.top) - 1;
+	return OF(w, place).bottom - OF(w, place).top - 1;
 }
 
 /* writes TEXT into a part of the frame */
@@ -732,7 +750,7 @@ int keyForClick(int key)
 
 	w = 0;
 	raisePage(1);
-	if ((page = pageAt(lastKey->at, &hit)) != currentPage()) return 0;
+	if ((page = pageAt(lastKey->at, &hit)) != pageForClicks()) return 0;
 	for (w = 0, i = 0; i < windowCount; ++i, ++w) if (OF(w, page) == page) break;
 	if (i >= windowCount || !(flags = OF(w, flags)) || isInWindow(lastKey->at)) return 0;
 	isInspector = OF(w, inspector) ? 1 : 0;
@@ -789,13 +807,13 @@ int keyForClick(int key)
 }
 
 /* at most the whole way */
-static int near limitPart(register unsigned part)
+static int near limitPart(REGISTER_20 unsigned part)
 {
 	return part > WHOLE ? WHOLE : part;
 }
 
 /* draws the slider of a scroll bar in its new place of the frame and the shade where it was */
-static void near moveSlider(struct window near *w, register unsigned oldColumn, register unsigned oldRow, unsigned column, unsigned row)
+static void near moveSlider(struct window near *w, REGISTER_20 unsigned oldColumn, REGISTER_20 unsigned oldRow, REGISTER_101 unsigned column, REGISTER_101 unsigned row)
 {
 	char far *colours;
 
@@ -814,9 +832,10 @@ static int near downBar(register struct window near *w, register unsigned *botto
 }
 
 /* moves the slider of the scroll bar on the right to PART ten thousandths */
-void changeSliderDown(register struct window near *w, register unsigned part)
+void changeSliderDown(register struct window near *w, REGISTER_20 unsigned part)
 {
-	unsigned bottom, right, top, old, new, oldAt;
+	unsigned bottom, right, top, old, new;
+	REGISTER_101 unsigned oldAt;
 
 	if (downBar(w, &bottom, &right, &top) && bottom >= 4) {
 		old = limitPart(OF(w, down));
@@ -849,7 +868,7 @@ void writeDownScrollBar(register struct window near *w)
 }
 
 /* likewise for the scroll bar at the bottom */
-static int near acrossBar(register struct window near *w, register unsigned *indent, unsigned *bottom, register unsigned *left, unsigned *right)
+static int near acrossBar(register struct window near *w, REGISTER_20 unsigned *indent, unsigned *bottom, REGISTER_20 unsigned *left, REGISTER_101 unsigned *right)
 {
 	*indent = OF(w, editor) ? EDITOR_INDENT : 0;
 	*left = 0;
@@ -859,9 +878,10 @@ static int near acrossBar(register struct window near *w, register unsigned *ind
 }
 
 /* moves the slider of the scroll bar at the bottom to PART ten thousandths */
-void changeAcrossSlider(register struct window near *w, register unsigned part)
+void changeAcrossSlider(register struct window near *w, REGISTER_20 unsigned part)
 {
-	unsigned bottom, left, right, indent, old, new, oldAt;
+	unsigned bottom, left, right, indent, old, new;
+	REGISTER_101 unsigned oldAt;
 
 	if (acrossBar(w, &indent, &bottom, &left, &right)) {
 		old = limitPart(OF(w, across));
@@ -892,7 +912,7 @@ void drawLowerScrollBar(register struct window near *w)
 }
 
 /* both */
-void drawScrollBars(register struct window near *w)
+void drawScrollBars(REGISTER_20 struct window near *w)
 {
 	drawLowerScrollBar(w);
 	writeDownScrollBar(w);
@@ -916,9 +936,9 @@ void writeNumber(register struct window near *w)
 void drawFrameIcons(void)
 {
 	int top, height, left;
-	unsigned flag;
+	REGISTER_101 unsigned flag;
 	register struct windowKind near *kind;
-	register unsigned width;
+	REGISTER_20 unsigned width;
 
 	kind = OF(activeWindow, kind);
 	if (currentPage() != OF(activeWindow, page)) return;
@@ -948,7 +968,7 @@ void drawFrameIcons(void)
 }
 
 /* the row or column of the slider, PART ten thousandths of the way from FROM to TO */
-unsigned sliderAt(register unsigned from, register unsigned to, unsigned part)
+unsigned sliderAt(REGISTER_20 unsigned from, REGISTER_20 unsigned to, unsigned part)
 {
 	unsigned long size, share;
 
@@ -1011,7 +1031,9 @@ static void near placeWindow(register struct window near *w, int left, int right
 	closePage();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
+#ifndef TC101
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
+#endif
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	else if (OF(w, editor)) EDITOR_RECORD(OF(w, editor))->page = OF(w, page);
 	setWriteOptions(kind->writeOptions);
@@ -1030,9 +1052,9 @@ static void near placeWindow(register struct window near *w, int left, int right
 #define EDITOR_ROWS	(ideScreen.rows - 10 - (ideScreen.rows >= EGA_ROWS) * 3)
 
 /* the place of window I of the COUNT others, side by side; 0 after the last one */
-static int near tileOther(register int count, register int *i, int *left, int *right, int *top, int *bottom)
+static int near tileOther(REGISTER_20 int count, register int *i, int *left, int *right, int *top, int *bottom)
 {
-	int width;
+	REGISTER_101 int width;
 	register int step;
 
 	if (*i >= count) return 0;
@@ -1048,9 +1070,9 @@ static int near tileOther(register int count, register int *i, int *left, int *r
 }
 
 /* likewise for the editor windows, which are laid out in rows and columns */
-static int near tileEditor(register int count, register int *i, int *left, int *right, int *top, int *bottom)
+static int near tileEditor(register int count, REGISTER_20 int *i, int *left, int *right, int *top, int *bottom)
 {
-	int rows;
+	REGISTER_101 int rows;
 	register int columns;
 
 	if (*i >= count) return 0;
@@ -1086,7 +1108,9 @@ int shareOut(void)
 	w = 0;
 	i = 0;
 	count = countEditors();
+#ifndef TC101
 	closeMenus(-1);
+#endif
 	if (count > 36) showFatal(tooManyToTile, 0);
 	else {
 		while (tileEditor(count, &i, &x1, &x2, &y1, &y2)) {
@@ -1121,7 +1145,9 @@ int staggerAll(void)
 	register int i;
 
 	w = 0;
+#ifndef TC101
 	closeMenus(-1);
+#endif
 	left = 0;
 	top = 1;
 	right = LAST_COLUMN;
@@ -1160,9 +1186,10 @@ int staggerAll(void)
    bug (read, not run): with MOVE 0 the record is not moved; it is the last one, and second to last when the caller has raised
    the window that was active. With a Watch and a Message window over the only editor window, an editor window that
    openInEditor() adds while the Message window is active lies under the Watch window on the screen and over it in the records. */
-void sendWindowAbove(register struct window near *w, register struct window near *other, int move)
+void sendWindowAbove(register struct window near *w, REGISTER_20 struct window near *other, int move)
 {
-	unsigned page, old;
+	REGISTER_101 unsigned page;
+	unsigned old;
 	struct window copy;
 
 	page = other != NO_WINDOW ? OF(other, page) : 0;

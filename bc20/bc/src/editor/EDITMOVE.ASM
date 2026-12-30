@@ -65,7 +65,7 @@ EK_MOVE_LAST_LINE	proc	far
 	push	ds
 	push	es
 	pop	ds
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	cx, si
 	sub	cx, size NEAR_LINE
 	shr	cx, 1
@@ -80,7 +80,7 @@ EK_MOVE_LAST_LINE	proc	far
 	push	ds
 	lds	si, ds:keptText
 	mov	ds, [si]
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	si, dx
 	add	si, bx
 	dec	si
@@ -169,7 +169,7 @@ EK_SPLIT_SEGMENT	proc	far
 	shr	cx, 1
 	rep movsw
 	cld
-	mov	es:[nearLines], 0
+	mov	es:[nearLines], NO_NEAR_LINE
 	pop	ds
 ; firstLine is still that of the present TEXT
 	mov	ax, ds:win.line
@@ -238,7 +238,7 @@ EK_TAKE_LINE_UP	proc	far
 	push	ds
 	pop	es
 	mov	di, size NEAR_LINE
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	cx, dx
 	sub	cx, si
 	shr	cx, 1

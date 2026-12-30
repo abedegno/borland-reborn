@@ -149,7 +149,7 @@ endif
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 1	;@05962
 	jne NEXT_RECORD	;@05967
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~04B87
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~04B87
 endif
 	mov	di, word ptr ds:[CURRENT_MODULE]	;@05969
 ifndef	TC101
@@ -178,11 +178,15 @@ endif
 	jmp GO_TO_NEXT_LINKED_MODULE	;@0599C
 ; REFILL_NEXT, REFILL_DISPATCH: refill the record buffer (READ_MORE_INPUT), then go on to the next
 ; record, or dispatch the current one.
-ifdef	IDE
+ifdef	IDE4
 ; BREAK_SEEN: Ctrl-Break in the IDE. SHOWLINKMODULE does not come back then (inferred), so the internal error is never shown.
 BREAK_SEEN:	call	UPDATE_STATUS	;+4675
 	mov	ax, 2	;+4678
 	call	LINKER_FAULT	;+467B
+endif
+ifdef	IDE3
+BREAK_SEEN:	call	UPDATE_STATUS
+	int	3			; UPDATE_STATUS does not come back then
 endif
 REFILL_NEXT:	call READ_MORE_INPUT	;@0599F
 	jmp short NEXT_RECORD	;@059A2
@@ -508,7 +512,7 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp	;@05DA7
 	push	di	;@05DAC
 	mov	si, word ptr [bp+FMS_MODULE]	;@05DAD
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~04FB8
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~04FB8
 else
 	push	si	;@05DB0
 	and	si, 3	;@05DB1
@@ -617,7 +621,7 @@ endif
 	mov	dx, word ptr es:[si+CM_SEGMENT]	;@05E77
 	mov	si, word ptr es:[si]	;@05E7B
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~05050
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~05050
 else
 	push	bx	;@05E7E
 	and	bx, 3	;@05E7F
@@ -727,7 +731,7 @@ endif
 ifdef	TC101
 	push	word ptr es:[si+DSC_CORREL_COUNT]	;~05136
 	push	word ptr es:[si+DSC_SCOPE_COUNT]	;~0513A
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~0513E
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~0513E
 else
 	push	word ptr es:[si+DSC_COVERAGE_SIZE]	;@05F85
 	push	word ptr es:[si+DSC_COVERAGE_COUNT]	;@05F89
@@ -801,7 +805,7 @@ endif
 	push	cx	;@06041
 	push	dx	;@06042
 	push	si	;@06043
-ifndef	TC101
+ifndef	TL3
 	push	di	;@06044
 endif
 	push	di	;@06045
@@ -812,6 +816,83 @@ endif
 	shl	di, 1	;@0604E
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@06050
 	pop	di	;@06054
+ifdef	IDE3
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	si, word ptr es:[di+SY_NAME]
+	push	si
+	and	si, 3
+	shl	si, 1
+	shl	si, 1
+	shl	si, 1
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
+	pop	si
+	cmp	byte ptr es:[si+NM_TEXT], 40h
+	mov	di, MESSAGE_NAME_1
+	je	@@30
+	call	TAKE_NAME
+	jmp	short @@31
+@@30:	push	bx
+	call	UNMANGLE_NAME
+	pop	bx
+@@31:	mov	si, word ptr [bp+CC_MODULE]
+	LOADTAB	es, MODULE_POOL_SEGMENTS
+	mov	si, word ptr es:[si]
+	mov	di, MESSAGE_NAME_2
+	call	TAKE_NAME
+	push	bx
+	mov	ds, word ptr TABLES_SEGMENT
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	cs
+	mov	ax, offset MODULE_ENTRY_SIZES+6
+	push	ax
+	call	far ptr STRING_APPEND
+	pop	bx
+	push	bx
+	push	ss
+	lea	ax, [bp+CC_NAME_BUFFER]
+	push	ax
+	LOADTAB	es, MODULE_POOL_SEGMENTS
+	mov	si, word ptr es:[bx]
+	push	si
+	and	si, 3
+	shl	si, 1
+	shl	si, 1
+	shl	si, 1
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
+	pop	si
+	inc	si
+	inc	si
+	push	es
+	push	si
+	call	PASCAL_TO_ASCIZ
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ss
+	lea	ax, [bp+CC_NAME_BUFFER]
+	push	ax
+	call	far ptr STRING_APPEND
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	cx, 8
+	mov	ax, M_CONFLICTS_WITH_MODULE
+	call	DISPLAY_MESSAGE
+	pop	bx
+	pop	di
+	push	di
+	and	di, 3
+	shl	di, 1
+	shl	di, 1
+	shl	di, 1
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
+	pop	di
+endif
 ifdef	TC101
 	push	word ptr es:[di+SY_NAME]	;~051A3
 	call	BEGIN_WARNING	;~051A7
@@ -988,7 +1069,7 @@ ifdef	TC101
 	div	dl	;~05240
 	add	ax, 4141h	;~05242
 	push	si	;~05245
-	mov	si, 32Ah	;~05246
+	mov	si, COMDEF_NAME_TEXT	;~05246
 	mov	byte ptr [si], 0Bh	;~05249
 	mov	word ptr [si+1], 435Fh	;~0524C
 	mov	word ptr [si+3], 4D4Fh	;~05251
@@ -1091,7 +1172,9 @@ endif
 	add	ax, word ptr [bp+CTB_SIZE_LOW]	;@06218
 	mov	word ptr es:[di+SD_LENGTH], ax	;@0621B
 ifdef	IDE
+ifndef	IDE3
 	jb	@@13	;+4FCA
+endif
 else
 	mov	al, byte ptr es:[di+SD_LENGTH_HI]	;@0621F
 	mov	ah, 0	;@06223
@@ -1300,7 +1383,7 @@ endif
 	ret	;@063C8
 ifdef	TC101
 ; PROCESS_MODULE: link module entry SI and, first, every module it needs, unless that is done.
-PROCESS_MODULE:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~05370
+PROCESS_MODULE:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~05370
 endif
 ; PROCESS_MODULE frame: frame opened in the middle, after the done check: @@1: push bp / mov bp,sp / sub sp,2; recursive; SI = module (register).
 PM_NEXT_MODULE	equ	-2	; the module entry after this one, whose start offsets end this one's extern and segment ranges; FFFFh when this is the current (last) module
@@ -1357,7 +1440,7 @@ endif
 @@2:	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@06417
 	mov	bh, 0	;@0641B
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~0538C
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~0538C
 	add	ax, word ptr es:[si+MD_RELOC_COUNT]	;~05390
 endif
 	mov	bx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@0641D
@@ -1434,7 +1517,7 @@ endif
 @@8:	add	bx, 2	;@064B8
 	jmp	@@4	;@064BB
 ifdef	TC101
-@@18:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~053D3
+@@18:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~053D3
 else
 @@9:	pop	si	;@064BE
 	push	si	;@064BF
@@ -1533,7 +1616,7 @@ endif
 @@8:	xor	si, si	;@0656C
 ifdef	TC101
 	jmp	short @@11	;~0543F
-@@9:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~05441
+@@9:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~05441
 else
 	push	si	;@0656E
 	mov	di, MODULE_POOLS	;@0656F
@@ -1553,7 +1636,7 @@ else
 endif
 	call	PROCESS_MODULE	;@06588
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~0544F
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~0544F
 else
 @@4:	cmp	si, word ptr ds:[LAST_MODULE_ENTRY]	;@0658B
 	je	@@7	;@0658F
@@ -1619,7 +1702,7 @@ CHECK_OVR_PREPARE:	mov	si, offset S_OVRPREPARE	;@065E9
 	jne	@@1	;@0660B
 	mov	bx, word ptr es:[bx+SY_MODULE]	;@0660D
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~05497
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~05497
 else
 	push	bx	;@06611
 	and	bx, 3	;@06612
@@ -1693,7 +1776,7 @@ endif
 	jmp	short @@6	;@06688
 @@3:	mov	ax, word ptr es:[si+SD_NAME]	;@0668A
 	cmp	ax, word ptr es:[di+SD_NAME]	;@0668D
-ifdef	IDE
+ifdef	IDE4
 	je	@@5	;+54C2
 else
 ifdef	TC101
@@ -1969,7 +2052,7 @@ MAKE_STUB_SEGMENTS:	push	bp	;@0689A
 	mov	word ptr [bp+MSS_TABLE_END], ax	;@068A7
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@068AA
 	jmp	short @@3	;@068AE
-ifdef	TC101
+ifdef	TL3
 @@1:	jmp	short @@7	;~05704
 else
 @@1:	jmp	@@7	;@068B0
@@ -2014,7 +2097,7 @@ ifndef	TC101
 endif
 	xchg	word ptr es:[di+SG_NEXT_COMBINED], ax	;@0691C
 	cmp	ax, 0FFFEh	;@06920
-	JFAR	je, jne, @@2	;@06923
+	JFAR4	je, jne, @@2	;@06923
 	xchg	ax, di	;@06925
 	mov	word ptr es:[di+SG_FRAME], dx	;@06926
 	cmp	byte ptr [bp+MSS_KIND], 3	;@06929
@@ -2136,7 +2219,7 @@ LINK_COMBINED_SEGMENTS:	push	bp	;@069D0
 	push	di	;@069D4
 	xor	si, si	;@069D5
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~0580E
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~0580E
 endif
 	jmp	short @@3	;@069D7
 ifndef	TC101
@@ -2145,7 +2228,7 @@ endif
 @@7:	mov	byte ptr es:[si+SD_ACBP], 0FFh	;@069DD
 @@2:	add	si, size SEGMENT_ENTRY	;@069E2
 @@3:	cmp	si, word ptr ds:[SEGDEF_TABLE_END]	;@069E5
-	JFAR	jae, jb, @@5	;@069E9
+	JFAR4	jae, jb, @@5	;@069E9
 ifndef	TC101
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@069EB
 endif
@@ -2154,7 +2237,7 @@ endif
 	je	@@2	;@069F6
 	mov	bx, word ptr es:[si+SD_MODULE]	;@069F8
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~0582D
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~0582D
 else
 	push	bx	;@069FC
 	and	bx, 3	;@069FD
@@ -2166,7 +2249,7 @@ else
 endif
 	mov	ax, word ptr es:[bx+MD_LINK_ORDER]	;@06A0B
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~05835
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~05835
 endif
 	cmp	ax, 1	;@06A0F
 ifdef	TC101
@@ -2223,6 +2306,18 @@ else
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@06A6A
 endif
 	push	word ptr es:[si+SD_NAME]	;@06A6E
+ifdef	IDE3
+	mov	si, word ptr es:[bx+SG_FRAME]
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	cx, 4
+	mov	ax, M_SEGMENT_IN_TWO_GROUPS
+	call	DISPLAY_MESSAGE
+endif
 ifdef	TC101
 	call	BEGIN_WARNING	;~05895
 	call	PUT_INLINE	;~05898
@@ -2528,6 +2623,17 @@ ifdef	TC101
 ifndef	TC100
 	jne	@@27	;~059A9
 endif
+ifdef	IDE3
+	LOADTAB	es, SEGDEF_TABLE_SEG
+	mov	si, word ptr es:[si+SD_NAME]
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	push	ds
+	mov	bx, MESSAGE_NAME_1
+	push	bx
+	STOP	M_SEGMENT_OVER_64K, 4
+; What follows is not reached in the IDE: STOP does not come back.
+endif
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 4	;~059AB
 	push	bx	;~059B0
 	push	cx	;~059B1
@@ -2539,7 +2645,7 @@ endif
 	db	8, 'Segment '	;~059BE
 	pop	si	;~059C7
 	push	si	;~059C8
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~059C9
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~059C9
 else
 	jne	@@18	;@06C33
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@06C35
@@ -2897,13 +3003,44 @@ else
 endif
 @@45:	mov	cx, word ptr [bp+CG_GROUP_NAME]	;@06E9E
 	cmp	cx, -1	;@06EA1
+ifdef	IDE3
+	JFAR	je, jne, @@9
+else
 	je	@@9	;@06EA4
+endif
 	cmp	cx, word ptr [bp+CG_CURRENT_GROUP]	;@06EA6
+ifdef	IDE3
+	JFAR	je, jne, @@9
+else
 	je	@@9	;@06EA9
+endif
 	mov	al, byte ptr ds:[NEW_EXE_OUTPUT]	;@06EAB
 	or	al, byte ptr ds:[OVERLAYS_PRESENT]	;@06EAE
+ifdef	IDE3
+	JFAR	je, jne, @@9
+else
 	je	@@9	;@06EB2
+endif
 	push	si	;@06EB4
+ifdef	IDE3
+	mov	si, word ptr [bp+CG_CURRENT_GROUP]
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	mov	si, word ptr [bp+CG_GROUP_NAME]
+	mov	di, MESSAGE_NAME_2
+	call	TAKE_NAME
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	mov	cx, 8
+	mov	ax, M_GROUPS_OVERLAP
+	call	DISPLAY_MESSAGE
+endif
 ifdef	TC101
 	call	BEGIN_WARNING	;~05B98
 	call	PUT_INLINE	;~05B9B
@@ -2925,7 +3062,7 @@ ifdef	TC101
 	db	11, ' in module '	;~05BC8
 	pop	si	;~05BD4
 	push	si	;~05BD5
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~05BD6
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~05BD6
 	mov	si, word ptr es:[si+SD_MODULE]	;~05BDA
 	call	PUT_OTHER_MODULE_NAME	;~05BDE
 	call	CLOSE_LINE	;~05BE1
@@ -3172,7 +3309,7 @@ endif
 	or	cx, cx	;@070B4
 	je	@@36	;@070B6
 	or	ax, ax	;@070B8
-	JFAR	jne, je, @@40	;@070BA
+	JFAR4	jne, je, @@40	;@070BA
 @@36:	LOADTAB	es, <GROUP_TABLE_SEG>	;@070BC
 	mov	word ptr es:[di+GE_SIZE], ax	;@070C0
 	mov	word ptr es:[di+GE_SIZE_HI], cx	;@070C4
@@ -3217,9 +3354,17 @@ endif
 @@40:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@07133
 ifdef	TC101
 	cmp	word ptr es:[si+SG_FRAME], 0FFFFh	;~05E13
+ifdef	IDE3
+	JFAR	je, jne, @@36
+else
 	je	@@36	;~05E18
+endif
 	cmp	word ptr ds:[GROUP_OVER_64K_REPORTED], 0FFFFh	;~05E1A
+ifdef	IDE3
+	JFAR	jne, je, @@36
+else
 	jne	@@36	;~05E1F
+endif
 else
 	cmp	word ptr [bp+CG_CURRENT_GROUP], -1	;@07137
 	jne	@@41	;@0713B
@@ -3231,6 +3376,17 @@ else
 	jmp	@@36	;@0714D
 endif
 @@42:	mov	word ptr ds:[GROUP_OVER_64K_REPORTED], 1	;@07150
+ifdef	IDE3
+	LOADTAB	es, SEGDEF_TABLE_SEG
+	mov	si, word ptr es:[si+SG_FRAME]
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	push	ds
+	mov	bx, MESSAGE_NAME_1
+	push	bx
+	STOP	M_GROUP_OVER_64K, 4
+; What follows is not reached in the IDE.
+endif
 ifdef	TC101
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 4	;~05E27
 endif
@@ -3249,7 +3405,7 @@ ifdef	TC101
 	db	6, 'Group '	;~05E3C
 	pop	si	;~05E43
 	push	si	;~05E44
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~05E45
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~05E45
 else
 	push	di	;@0715B
 	mov	si, word ptr [bp+CG_CURRENT_GROUP]	;@0715C
@@ -3402,7 +3558,10 @@ ifdef	TC101
 	ja	@@33	;~05F16
 	mov	bx, 1	;~05F18
 	jmp	short @@14	;~05F1B
-@@33:	jl	@@34	;~05F1D
+@@33:
+ifdef	TL3
+	jl	@@34	;~05F1D
+endif
 else
 	je	@@13	;@0725A
 	cmp	byte ptr es:[si], 80h	;@0725C
@@ -3411,18 +3570,22 @@ else
 endif
 	mov	bx, 0Fh	;@07264
 	jmp	short @@14	;@07267
-ifdef	TC101
+ifdef	TL3
 @@34:	cmp	byte ptr es:[si], 80h	;~05F24
 	jb	@@13	;~05F28
-else
+endif
+ifndef	TC101
 @@11:	mov	bx, 0FFh	;@07269
 	jmp	short @@14	;@0726C
 endif
+ifndef	IDE3
 @@12:	mov	bx, 3	;@0726E
 	jmp	short @@14	;@07271
-ifdef	TC101
+endif
+ifdef	TL3
 @@13:	mov	bx, 0FFFh	;~05F2F
-else
+endif
+ifndef	TC101
 @@13:	mov	bx, 1	;@07273
 endif
 @@14:	add	cx, bx	;@07276
@@ -3541,7 +3704,7 @@ endif
 	mov	sp, bp	;@07368
 	pop	bp	;@0736A
 	ret	;@0736B
-ifdef	TC101
+ifdef	TL3
 @@25:	mov	si, offset S_COM_STACK	;~06005
 COM_IMPOSSIBLE	label	near	; not "COM_IMPOSSIBLE:", which would end the reach of the @@ labels
 	push	si	;~06008
@@ -3590,10 +3753,15 @@ else
 endif
 	pop	di	;@0738B
 	pop	si	;@0738C
+ifdef	IDE3
+	STOP	M_BAD_STACK_OFFSET
+endif
 ifdef	TC101
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 2	;~06064
 	jmp	@@22	;~06069
+ifdef	TL3
 S_COM_STACK	db	21, 'stack segment present'	;~0606C
+endif
 else
 	pop	dx	;@0738D
 	pop	cx	;@0738E
@@ -3632,7 +3800,7 @@ ADD_FRAME_BASES:	push	ax	;@073AD
 	push	di	;@073B1
 	sub	si, si	;@073B2
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~060B4
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~060B4
 endif
 	jmp	short @@3	;@073B4
 ifndef	TC101
@@ -4019,11 +4187,32 @@ endif
 	call	END_LINE	;@076D7
 	mov	word ptr ds:[OUTPUT_POINTER], di	;@076DA
 	cmp	byte ptr ds:[STACK_SEGMENT_FOUND], 1	;@076DE
-ifndef	TC101
+ifndef	TL3
 	je	@@7	;@076E3
 	cmp	byte ptr ds:[NO_STACK_WARNING_OFF], 1	;@076E5
 endif
+ifdef	IDE3
+	je	@@8
+	push	ds
+	push	ds
+	pop	es
+	push	ss
+	pop	ds
+	push	si
+	xor	si, si
+	mov	word ptr ds:[TOKEN_POSITION], si
+	mov	word ptr ds:[TOKEN_POSITION+2], si
+	pop	si
+	xor	cx, cx
+	mov	word ptr es:[MESSAGE_KIND], 1
+	mov	word ptr es:[MESSAGE_IN_MODULE], 0FFFFh
+	mov	ax, M_NO_STACK
+	call	DISPLAY_MESSAGE
+	pop	ds
+@@8:
+else
 	je	@@7	;@076EA
+endif
 	call	WARN_STACK_MISSING	;@076EC
 @@7:	ret	;@076EF
 ; PREPARE_OVERLAY_TABLES: before LAYOUT_FRAMES places the frames, size the _EXEINFO_ segment
@@ -4064,7 +4253,7 @@ endif
 @@3:	pop	bx	;@0774A
 	add	word ptr es:[bx+GE_RELOC_COUNT], ax	;@0774B
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~063A9
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~063A9
 else
 	push	si	;@0774F
 	and	si, 3	;@07750
@@ -4145,6 +4334,12 @@ CHECK_OVERLAY_MANAGER:	mov	si, offset S_OVRTRAP	;@077D3
 	mov	word ptr ds:[OVRTRAP_OFFSET], 0FFFFh	;@07802
 	cmp	word ptr ds:[FIRST_OVERLAY_FRAME], -1	;@07808
 	je	@@2	;@0780D
+ifdef	IDE3
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	xor	cx, cx
+	mov	ax, M_NO_OVERLAY_MANAGER
+	call	DISPLAY_MESSAGE
+endif
 ifdef	TC101
 	call	BEGIN_WARNING	;~0646E
 	call	PUT_INLINE	;~06471
@@ -4179,7 +4374,7 @@ SEGMENT_EXTENT:	push	cx	;@07839
 	sub	ax, ax	;@0783D
 	cwd	;@0783F
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~064D2
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~064D2
 	jmp	short @@8	;~064D6
 @@7:	mov	cl, byte ptr es:[si]	;~064D8
 else
@@ -4417,7 +4612,7 @@ endif
 	db	0Ah, '<none>    '	;@07A4C
 	jmp	short @@14	;@07A57
 ifdef	TC101
-@@16:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~06692
+@@16:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~06692
 else
 @@13:	push	si	;@07A59
 	and	si, 3	;@07A5A
@@ -4817,7 +5012,7 @@ endif
 	cmp	bx, -1	;@07DE7
 	je	@@6	;@07DEA
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~069BF
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~069BF
 else
 	push	bx	;@07DEC
 	and	bx, 3	;@07DED
@@ -5468,7 +5663,7 @@ PREDEFINE_NAMES:	mov	si, offset S_CODE	;~06ED4
 else
 PREDEFINE_NAMES:	mov	di, offset PREDEFINED_NAMES	;@08333
 endif
-ifdef	IDE
+ifdef	IDE4
 	mov	cx, 1Bh	;+7243
 else
 ifndef	TC101
@@ -5527,10 +5722,15 @@ DEFINE_EDATA_END:	push	ax	;+7291
 	pop	ax	;+72B1
 	ret	;+72B2
 @@2:	mov	ax, M_OUT_OF_MEMORY	;+72B3
+ifdef	IDE3
+	xor	cx, cx
+	jmp	FATAL_INLINE
+else
 	push	ax	;+72B6
 	xor	cx, cx	;+72B7
 	push	cx	;+72B9
 	call	FATAL	;+72BA
+endif
 PERFORM_LINK:	mov	word ptr ds:[TABLES_SEGMENT_WORD], ds	;+72BD
 	mov	word ptr ds:[CODE_SEGMENT_WORD], cs	;+72C1
 ifdef	BCX
@@ -5707,12 +5907,13 @@ endif
 ifndef	IDE
 	call	RELEASE_BUFFER	;@0852D
 endif
-ifdef	IDE
+ifdef	IDE4
 	mov	byte ptr ds:[NO_EXT_DICTIONARY], 2	;+73CD
-else
-	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1	;@08530
 endif
 ifndef	IDE
+	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1	;@08530
+endif
+ifndef	IDE4
 	mov	byte ptr ds:[LINK_PHASE], 2	;@08535
 ifdef	TC101
 	call	DEFINE_EXEINFO_SYMBOLS	;~0716F
@@ -5911,9 +6112,10 @@ endif
 	je	@@25	;@0872C
 	call	WRITE_DEBUG_TABLES	;@0872E
 @@25:
-ifdef	IDE
+ifdef	IDE4
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;+75E3
-else
+endif
+ifndef	IDE
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@08731
 endif
 ifndef	IDE
@@ -5931,9 +6133,10 @@ ifndef	TC101
 @@26:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@08748
 endif
 endif
-ifdef	TC101
+ifdef	TL3
 	jmp	COM_BAD_ENTRY	;~0731C
-else
+endif
+ifndef	TC101
 	je	@@27	;@0874D
 	call	WRITE_NE_TABLES	;@0874F
 	jmp	short @@28	;@08752

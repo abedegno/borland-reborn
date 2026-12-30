@@ -147,7 +147,7 @@ int hitOnHelp(void far *control, int column, int row)
 	unsigned place;
 
 	window = openPane(CD_ACTIVE, 0);
-	hit = pageAt(lastKey->at, &place) == currentPage();
+	hit = pageAt(lastKey->at, &place) == pageForClicks();
 	closePane(window);
 	keyForPage = -1;
 	return hit;

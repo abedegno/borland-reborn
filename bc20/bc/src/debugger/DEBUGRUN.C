@@ -55,9 +55,11 @@ void reportStart(int result, char near *program)
 	case -6:			/* loadProgram(): another error */
 		text = cannotLoad;
 		break;
+#ifndef TC101
 	case WINDOWS_PROGRAM:
 		text = cannotRunWindows;
 		break;
+#endif
 	default:
 		text = dosExecError;
 	}
@@ -114,7 +116,11 @@ int startOnly(int how)
 	unsigned length;
 	register int result = -1;
 
+#ifdef TC101
+	if (saveFilesAndDesktop(2) < 0)
+#else
 	if (saveFilesAndDesktop(2, 0) < 0)
+#endif
 		return;			/* with what saveFilesAndDesktop() has given */
 	exitCode = NOT_ENDED;
 	programReset();
@@ -216,7 +222,11 @@ int continueProgram(int how)
 		if (how == GO_TO_CURSOR && (how = breakAtCursor()) == -1)
 			return -1;
 		how = runAndShow(how);
+#ifdef TC101
+		if (how != -1 && OF(activeWindow, kind)->part == PART_MESSAGES)
+#else
 		if (how != -1 && activeWindow != NO_WINDOW && OF(activeWindow, kind)->part == PART_MESSAGES)
+#endif
 			how = 1;
 	}
 	return how;

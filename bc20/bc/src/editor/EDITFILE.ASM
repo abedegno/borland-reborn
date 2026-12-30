@@ -290,9 +290,11 @@ MCMD_READ_TEXT	proc	far
 @@lineEnd:
 	mov	cx, readLeft
 	jcxz	@@end
+ifndef	TC101
 	call	CountTextLines
 	cmp	ax, ds:fileLine
 	jbe	@@end
+endif
 	mov	ax, ds:fileOffset
 	cmp	ax, readLength
 	je	@@return

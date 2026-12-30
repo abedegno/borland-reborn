@@ -1,5 +1,8 @@
 /* target: ovr192 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* opts101: -mm -p -Y -O -Z -d -y -DIDE -TjNOSMART */
+/* The assembler lines send the file through TASM. In 1.01 the compiler seems to have assembled them itself: far calls are as it makes them,
+   and only the encoding of `mov dl, al' in searchScope() differs */
 /* SYMBOLS.C: the debugger: the symbol table of the program: its records, names, lines and files, and the search for a name */
 /* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
 #define DEBUG_PROGRAM_STATE	Debug_program_state
@@ -356,7 +359,7 @@ void setFileName(unsigned number, char far *name)
 		}
 		for (q = 0, i = 0; i < tableHeader.files; i++, q++)
 			if (FIELD(programFilesTable, q, name) > place)
-				FIELD(programFilesTable, q, name) += change;
+				ADD_TO(FIELD(programFilesTable, q, name), change);
 	} else if (length) {
 		RESIZE_POOL_BLOCK((unsigned far *)&fileNames, fileNamesUsed + length);
 		place = fileNamesUsed;
@@ -396,7 +399,11 @@ void far * readEntry(int table, unsigned number, void _ss *to)
 	k = &tableKinds[table];
 	size = k->size;
 	if (table == T_TYPES) {
+#ifdef TC101
+		size /= 2;
+#else
 		size >>= 1;
+#endif
 		if (!symbolsLoaded) {
 			p = (char far *)((typeRecord *)&builtInTypes + (number - 1));
 			goto copy;
@@ -434,7 +441,7 @@ copy:
 
 		s = (symbol far *)p;
 		if (s->flags.class == SC_STATIC)
-			s->segment += loadSegment;
+			ADD_TO(s->segment, loadSegment);
 	}
 #ifdef BCX
 	/* a type may have two records, but behind the last one the segment ends, and with it what may be read */
@@ -475,7 +482,13 @@ int addressOfStart(sourceLine line, void far * far *to)
 			n = FIELD(allModules, m, correlationCount);
 			c += n - 1;
 			for (; n > 0; c--, n--) {
+#ifdef TC101
+				if (FIELD(debugCorrelationTable, c, file) != line.file)
+					continue;
+				{
+#else
 				if (FIELD(debugCorrelationTable, c, file) == line.file) {
+#endif
 					number = FIELD(debugCorrelationTable, c, lines) - 1;
 					count = FIELD(debugCorrelationTable, c, lineCount);
 					p = readEntry(T_LINES, (number >> 4) + 1, 0);
@@ -580,7 +593,13 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 			line = *q;
 		else if (line.number == -1)
 			goto next;
+#ifdef TC101
+		if (line.offset < best)
+			goto next;
+		{
+#else
 		if (line.offset >= best) {
+#endif
 			best = line.offset;
 			matchingLine.line = line.number;
 			matchingLine.file = FIELD(debugCorrelationTable, c, file);
@@ -730,7 +749,8 @@ char far * loadName(unsigned number)
 	b = firstName;
 	do {
 		if (FIELD(pagePool.segment, b, name) == number)
-			return (char far *)(pagePool.segment + (char *)(b + 1));
+			/* match: with the cast -O does not join this with the last return */
+			return MK_FP(pagePool.segment, (unsigned long)(unsigned)(b + 1));
 		b = FIELD(pagePool.segment, b, next);
 	} while (b != firstName);
 	length = (unsigned)NAME_POSITIONS[number] - (unsigned)NAME_POSITIONS[number - 1];
@@ -780,7 +800,11 @@ static hashedName * near findName(char *name)
 	e = nameHash[key];
 	last = 0;
 	while (e) {
+#ifdef TC101
+		if (!compareLetters(name, loadName(FIELD(hashedNames.segment, e, name)), nameLength)) {
+#else
 		if (!compareLetters(name, loadName(FIELD(hashedNames.segment, e, name)), nameLength + 1)) {
+#endif
 			if (last) {
 				FIELD(hashedNames.segment, last, next) = FIELD(hashedNames.segment, e, next);
 				FIELD(hashedNames.segment, e, next) = nameHash[key];
@@ -912,7 +936,7 @@ symbol * lookInRange(unsigned first, unsigned count, char *name, hashedName *has
 	return searchScope(first, count, name, hashed, tags, to);
 }
 
-extern char thisText[];						/* LOADSYM.C: "this" */
+extern char thisText[];						/* LOADSYM.C, in 1.01 CALLS.C: "this" */
 
 /* When the scope is in a function of a class: the symbol of its parameter `this', if the function is on the stack; if not, outOfScope is
    set. With a scope of its own, memberName must be a member of the class */

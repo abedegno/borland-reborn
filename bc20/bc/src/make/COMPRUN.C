@@ -58,8 +58,12 @@ void showRoom(void)
 	char text[20];
 	int kilo;
 
+#ifdef TC101
+	room = ROOM_LEFT() - HEAP_RESERVE_BYTES;
+#else
 	room = ROOM_LEFT();
 	if (!linking) room -= HEAP_RESERVE_BYTES;
+#endif
 	if ((kilo = (int)(room >> 10)) != roomShown) {
 		if (room > 0) {
 			swappingShown = 0;

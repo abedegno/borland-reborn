@@ -15,6 +15,7 @@
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
+#include "VERSION.H"
 
 #define FAILED		1		/* for ERROR_JUMP_BUFFER */
 
@@ -177,16 +178,16 @@ void storeValue(void far *to, unsigned node)
 		RTL_MEMMOVE(&x, VALUE_AT(node), sizeof(x));
 		RTL_LDOUBLE_TO_FLOAT(&x, &f);
 		storeInProgram(to, &f, sizeof(f));
-		break;
 	}
+		break;
 	case TK_DOUBLE: {
 		double d;
 
 		RTL_MEMMOVE(&x, VALUE_AT(node), sizeof(x));
 		RTL_LDOUBLE_TO_DOUBLE(&x, &d);
 		storeInProgram(to, &d, sizeof(d));
-		break;
 	}
+		break;
 	case TK_LDOUBLE:
 		storeInProgram(to, VALUE_AT(node), sizeof(x));
 		break;
@@ -431,10 +432,10 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 	unsigned size;
 	union { float f; double d; } real;
 	extended x;
-	unsigned count;
+	REGISTER_20 unsigned type;
+	REGISTER_101 unsigned count;
 	long value;
 	unsigned segment;
-	register unsigned type;
 
 	segment = FP_SEG(to);
 	outputSegment = &segment;
@@ -600,7 +601,11 @@ static struct area { unsigned start; char far *name; } areas[] = {
 	{ 0, " Interrupt vector table" },
 	{ 0x40, " BIOS Data area" },
 	{ 0x50, " MSDOS / TSR's" },
+#ifdef TC101
+	{ 0, " Turbo C" },		/* these three are filled in by showArea() */
+#else
 	{ 0, " Borland C++" },		/* these three are filled in by showArea() */
+#endif
 	{ 0, " User Process PSP" },
 	{ 0, 0 },
 	{ 0xA000, " EGA Video RAM" },
@@ -862,7 +867,6 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		int bit;
 		unsigned number;
 		char comma;
-		int bits;
 
 		comma = 0;
 		record = readEntry(T_TYPES, debugType(type), 0);
@@ -890,6 +894,8 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 				}
 				memberType = compilerType(member.type);
 				if (member.flags.width) {
+					int bits;
+
 					bits = PROGRAM_WORD(at + place);
 					if (EXPR_FLAGS[GET_TYPE_KIND_HOOK(memberType)] & UNSIGNED_KIND) {
 						bits >>= bit;

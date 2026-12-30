@@ -345,7 +345,12 @@ extern unsigned char CPP_MODE;
 extern int far pascal SET_JUMP(void far *);
 extern void far pascal INIT_LEXER_POOLS(void);
 extern void far pascal INIT_PARSER(void);
+#ifdef TC101
+#include "POOL.H"
+extern unsigned int TYPE_POOL;
+#else
 extern void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id);
+#endif
 extern void far firstFrame(void);       /* starts at the place where the program stopped */
 extern int far nextFrame(void);         /* goes to the next function on the stack */
 extern unsigned int far pascal whichFunction(char far *address,int is_function,struct DebugSymbol far *found);
@@ -377,7 +382,12 @@ int far beginEvaluation(void)
     SET_MODEL_POINTER_SIZES();
     INIT_LEXER_POOLS();
     INIT_PARSER();
+#ifdef TC101
+    TYPE_W(0,TYPE_DEBUG_ID)=0;
+    TYPE_W(0,TAG_DEBUG_CLASS_INDEX)=0;
+#else
     SET_TYPE_DEBUG_ID(0,0);
+#endif
     classesMade=0;
     savedRegisters=*programRegisters;
 #ifdef BCX

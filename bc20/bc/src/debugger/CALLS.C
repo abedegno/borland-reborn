@@ -26,6 +26,19 @@ int numberOfCalls(void)
 	return count;
 }
 
+#ifdef TC101
+char thisText[] = "this";		/* also for getInstance() of SYMBOLS.C */
+
+/* 0: the symbol is this. Nothing calls it */
+static int near isThis(symbol far *s)
+{
+	char far *name;
+
+	name = loadName(s->name);
+	return STRING_COMPARE(name, (char far *)(tableHeader.flags & DF_CASE ? thisText : "THIS"));
+}
+#endif
+
 /* The function NUMBER, which counts from 1 for the innermost one: "name(argument, argument)" in valueText */
 char far *describeCall(unsigned number)
 {

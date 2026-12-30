@@ -6,7 +6,11 @@
 	locals
 	include EDIT.INC
 
+ifdef	TC101
+	extrn	EK_LOAD_EDIT:far
+else
 	extrn	EK_FIND_CURSOR:far, EK_LOAD_EDIT:far
+endif
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
@@ -46,6 +50,7 @@ EK_BLOCK_VISIBLE	proc	far
 	EDITPROC
 	test	ds:win.options, HIDE_BLOCK
 	jne	@@no
+ifndef	TC101
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@visible
 	sub	bx, bx
@@ -78,6 +83,7 @@ EK_BLOCK_VISIBLE	proc	far
 	je	@@visible
 	cmp	cx, bx
 	jne	@@no
+endif
 @@visible:
 	call	BlockNotEmpty
 	jmp	@@leave

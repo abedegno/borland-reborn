@@ -11,6 +11,13 @@ _DATA	segment	word public 'DATA'
 	extrn	SAVINGROOM:word
 _DATA	ends
 
+ifdef	TC101
+	extrn	EK_ADD_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far
+	extrn	EK_CHECK_PLACE:far, EK_CURRENT_SEGMENT:far, EK_ERROR:far, EK_FIND_A_LINE:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_FREE_BLOCK:far, EK_KEEP_LINE:far, EK_LOAD_EDIT:far
+	extrn	EK_LOAD_SEGMENT:far, EK_MOVE_LAST_LINE:far, EK_NEW_BLOCK:far, EK_NEXT_SEGMENT:far
+	extrn	EK_WRITE_CHAR:far, KEEPNODEINMEMORY:far, MCMD_CLEAR_TEXT:far, READEDITORPART:far
+else
 	extrn	EK_ADD_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far
 	extrn	EK_CHECK_PLACE:far, EK_CLEAR_UNDO:far, EK_CURRENT_SEGMENT:far
 	extrn	EK_DIVIDE_SEGMENT:far, EK_ERROR:far, EK_FIND_A_LINE:far, EK_FIND_CURSOR_LINE:far
@@ -19,6 +26,7 @@ _DATA	ends
 	extrn	EK_NOTE_PUT:far, EK_PACK_SEGMENTS:far, EK_WRITE_CHAR:far, KEEPNODEINMEMORY:far
 	extrn	MCMD_CLEAR_TEXT:far, MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far
 	extrn	READEDITORPART:far
+endif
 
 CTRL_Z		equ	1ah
 SEPARATOR	equ	'x'		; a character that is written and deleted again. While it is there its line
@@ -39,8 +47,12 @@ EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_BACKSPACE_DELETE:far, EK_END_CURSOR:far, EK_HOME_CURSOR:far
+ifdef	TC101
+	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_RIGHT_OF_LINE:far, MCMD_DELETE_BLOCK:far, MCMD_MOVE_BLOCK:far
+else
 	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_RIGHT_OF_LINE:far
 	extrn	MCMD_DELETE_BLOCK:far, MCMD_HIDE_BLOCK:far, MCMD_MOVE_BLOCK:far
+endif
 	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far, MCMD_SHOW_BLOCK:far
 	public	MCMD_READ_BLOCK, MCMD_READ_CHAR_AT_TEMP, MCMD_READ_FILE
 
@@ -97,11 +109,20 @@ ReadLines	proc	near
 	mov	afterCR, ax
 	mov	afterLF, ax
 	mov	ax, ds:textSize
+ifdef	TC101
+	mov	textLimit, ax
+	mov	ax, ds:win.options
+else
 	mov	readLength, ax
 	mov	textLimit, ax
 	mov	ax, ds:win.options
+endif
 	mov	oldOptions, ax
+ifdef	TC101
+	or	ds:win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
+else
 	or	ds:win.options, TAB_MODE or KEEP_PLACES
+endif
 	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or OPTIMAL_FILL)
 	or	ds:win.redraw, DRAW_ALL
 	push	ds
@@ -140,9 +161,11 @@ ReadLines	proc	near
 	jae	@@more
 	jmp	@@done
 @@more:
+ifndef	TC101
 	mov	ax, ds:textSize
 	cmp	ax, readLength		; less than a buffer: that was the end
 	ja	@@endOfFile
+endif
 	les	bx, readBuffer
 	cmp	word ptr es:[bx], SWAPPED_OUT
 	ja	@@read
@@ -162,9 +185,13 @@ ReadLines	proc	near
 	call	EK_LOAD_EDIT
 	mov	readLength, ax
 	test	ax, ax
+ifdef	TC101
+	jg	@@begin
+else
 	je	@@endOfFile
 	jg	@@begin
 	or	readFailures, FILE_ERROR
+endif
 @@endOfFile:
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
@@ -338,6 +365,7 @@ ReadLines	proc	near
 	ret
 ReadLines	endp
 
+ifndef	TC101
 ; carry: REPLACE_BLOCK is set and there is a block to see
 IsSelection	proc	near
 	test	ds:win.options, REPLACE_BLOCK
@@ -381,9 +409,63 @@ DeleteSelection	proc	near
 @@leave:
 	ret
 DeleteSelection	endp
+endif
 
 ; command: reads the file with the handle in argument, and puts it into the text at the cursor as the block. It
 ; is read behind the end of the text first, and then moved
+ifdef	TC101
+MCMD_READ_BLOCK	proc	far
+	EDITPROC	14h
+	call	EK_CHECK_PLACE
+	call	EK_KEEP_LINE
+	call	EK_LOAD_EDIT
+	push	ds:win.options
+	or	ds:win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
+	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or HIDE_BLOCK or OPTIMAL_FILL)
+	push	ds:win.topLine
+	push	ds:win.column
+	push	ds:win.line
+	call	EK_END_CURSOR
+	mov	byte ptr ds:key, 13
+	call	EK_WRITE_CHAR
+	call	MCMD_SET_BLOCK_BEG
+	call	EK_LOAD_EDIT
+	dec	ds:win.blockLine		; the block begins in the line before the one that is read
+	call	ReadLines
+	inc	ds:win.blockLine
+	call	EK_END_CURSOR
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
+	test	ds:failures, NO_ROOM or READ_ERROR
+	je	@@good
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
+	pop	ds:win.line
+	pop	ds:win.column
+	jmp	@@restoreTop
+@@good:
+	pop	ds:win.line
+	pop	ds:win.column
+	call	EK_BLOCK_VISIBLE	; nothing was read
+	jne	@@move
+	call	MCMD_SET_BLOCK_BEG
+	call	MCMD_SET_BLOCK_END
+	jmp	@@moved
+@@move:
+	call	MCMD_MOVE_BLOCK
+; takes the line at the end away
+@@moved:
+	call	EK_END_CURSOR
+	call	EK_BACKSPACE_DELETE
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
+@@restoreTop:
+	pop	ds:win.topLine
+	pop	ds:win.options
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	MCMD_SHOW_BLOCK
+	LEAVEPROC
+else
 MCMD_READ_BLOCK	proc	far
 	EDITPROC	14h
 	call	DeleteSelection
@@ -475,6 +557,7 @@ MCMD_READ_BLOCK	proc	far
 	call	HideSelection
 @@leave:
 	LEAVEPROC
+endif
 MCMD_READ_BLOCK	endp
 
 ; command: the file with the handle in argument becomes the text
@@ -488,11 +571,22 @@ MCMD_READ_FILE	proc	far
 	cld
 	rep stosw
 	dec	ax
+ifdef	TC101
+	mov	ds:win.restoreLength, ax
+endif
 	push	ds:win.options
 	or	ds:win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
+ifdef	TC101
+	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or OPTIMAL_FILL)
+else
 	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or OPTIMAL_FILL or REPLACE_BLOCK)
+endif
 	mov	di, offset win.rowLength
+ifdef	TC101
+	mov	cx, restoreLength-rowLength
+else
 	mov	cx, errorRoutine-rowLength
+endif
 	mov	al, 0ffh
 	rep stosb
 	call	MCMD_CLEAR_TEXT
@@ -510,6 +604,17 @@ MCMD_READ_FILE	proc	far
 	jmp	EK_ERROR
 @@good:
 	call	EK_HOME_CURSOR
+ifdef	TC101
+	call	EK_LOAD_EDIT
+	sub	ax, ax
+	cmp	al, ds:failures
+	je	@@setStatus
+	mov	al, MODIFIED or MODIFIED_NOW	; a part of the file is missing: the text is not what is on the disk
+@@setStatus:
+	mov	ds:status, al
+	pop	ds:win.options
+	and	ds:win.options, not NO_UNDO
+else
 	call	MCMD_MARK_BUF_UNMODIFIED
 	call	EK_CLEAR_UNDO
 	call	EK_LOAD_EDIT
@@ -519,6 +624,7 @@ MCMD_READ_FILE	proc	far
 	je	@@leave
 	call	MCMD_MARK_BUF_MODIFIED	; a part of the file is missing: the text is not what is on the disk
 @@leave:
+endif
 	LEAVEPROC
 MCMD_READ_FILE	endp
 

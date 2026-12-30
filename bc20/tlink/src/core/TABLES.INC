@@ -23,6 +23,26 @@ EMS_ENABLED	equ	9h	; Use expanded memory for swapping, set by /ye and on by defa
 MODULE_CACHE_ENABLED	equ	0Ah	; Keep small object modules in the heap; cleared by /b or the heap callback.
 ; The numbers that are not the same in the IDE and in TLINKX
 ifdef	IDE
+ifdef	TC101
+LOW_SHIFT	equ	0
+FILE_ENTRY_SIZE	equ	0Ah
+MESSAGE_NAME_1	equ	3C80h	; text for a message: 50h bytes
+MESSAGE_NAME_2	equ	3CD0h	; text for a message: 50h bytes
+MESSAGE_NAME_3	equ	027Ah
+DEBUG_RECORD	equ	0150h
+INPUT_BUFFER	equ	01226h	; the buffer of the file being read
+INPUT_BUFFER_SIZE	equ	01000h
+IMAGE_PAGE_SIZE	equ	01000h
+IMAGE_PAGE_SHIFT	equ	0Ch
+OUTPUT_BUFFER_SIZE	equ	0800h
+OUTPUT_BUFFER	equ	03374h
+OUTPUT_BUFFER_END	equ	03B74h
+NAME_HASH_BYTES	equ	01000h
+DATA_BUFFER_STEP	equ	0800h
+DEF_HASH_TABLE	equ	0225Ah
+DEMANGLED_NAME	equ	03C35h
+MESSAGE_LINE	equ	03D30h	; TODO
+else
 FILE_ENTRY_SIZE	equ	0Ah	; size of an entry of the table of open files (MAKE_FILE_TABLE has 20h)
 MESSAGE_NAME_1	equ	028h+LOW_SHIFT	; text for a message: 50h bytes
 MESSAGE_NAME_2	equ	078h+LOW_SHIFT	; text for a message: 50h bytes
@@ -43,6 +63,7 @@ DEF_TOKEN_TEXT	equ	02E28h	; the word or number read last: its length and 7Fh byt
 DEMANGLED_NAME	equ	03E05h	; UNMANGLE_NAME puts the name here
 FP_NAME_ENTRIES	equ	040Eh	; the entries of FIARQQ, FISRQQ, FICRQQ, FIERQQ, FIDRQQ, FIWRQQ, FJARQQ, FJSRQQ and FJCRQQ, a word each
 MESSAGE_LINE	equ	03ED0h	; REPORT makes the message here
+endif
 else
 ifdef	TLINKX
 FILE_ENTRY_SIZE	equ	0Ah
@@ -105,7 +126,11 @@ endif
 endif
 endif
 ifdef	IDE
+ifdef	TC101
+	include	TL3IDE.INC
+else
 	include	TLVARS.INC	; the same variables where the linker of the IDE has them
+endif
 else
 ifdef	TLINKX
 	include	TLXVARS.INC

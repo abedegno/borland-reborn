@@ -419,7 +419,13 @@ END_CONSOLE:	call	WRITE_OUT_OUTPUT	;@09A27
 	ret	;@09A2F
 ifdef	TC101
 ; FATAL_INLINE: print the counted string after the call and end TLINK: close the files, delete the output file, exit code 2.
+; In the IDE it first reports message AX, with the CX bytes of its arguments (STOP). Three places still call it with a text only.
+; match: after STOP there is no return address, so the text that it prints is whatever the stack points to in this segment.
+ifdef	IDE
+FATAL_INLINE:	call	DISPLAY_MESSAGE
+else
 FATAL_INLINE:	mov	ds, word ptr TABLES_SEGMENT	;~082E6
+endif
 	call	BEGIN_CONSOLE_COPY	;~082EB
 	pop	si	;~082EE
 	push	cs	;~082EF
@@ -427,6 +433,10 @@ FATAL_INLINE:	mov	ds, word ptr TABLES_SEGMENT	;~082E6
 	call	PRINT_PASCAL_STRING	;~082F1
 	call	END_LINE	;~082F4
 	call	WRITE_OUT_OUTPUT	;~082F7
+ifdef	IDE
+	mov	ax, 0FFFFh
+	jmp	FINISH_LINK
+else
 	mov	bx, word ptr ds:[MAP_FILE_HANDLE]	;~082FA
 	call	CLOSE_FILE	;~082FE
 	mov	bx, word ptr ds:[OUTPUT_FILE_HANDLE]	;~08301
@@ -448,6 +458,7 @@ FATAL_INLINE:	mov	ds, word ptr TABLES_SEGMENT	;~082E6
 	add	byte ptr [bx+si], al	;~0832A
 	add	byte ptr [bx+si], al	;~0832C
 	add	byte ptr [bx+si], al	;~0832E
+endif
 endif
 ifdef	IDE
 ; DISPLAY_MESSAGE: REPORT's text for the IDE: AX = the message, CX = the bytes of its arguments, which are on the stack already.
@@ -484,10 +495,14 @@ DISPLAY_MESSAGE:	mov	ds, TABLES_SEGMENT	;+8A01
 	mov	word ptr ds:[MESSAGE_KIND], 0FFFFh	;+8A6F
 	add	sp, word ptr ds:[MESSAGE_ARGUMENT_BYTES]	;+8A75
 	jmp	word ptr ds:[MESSAGE_RETURN]	;+8A79
+ifdef	IDE3
+@@3:	call	far ptr _REPORT_WARNING
+else
 @@3:	OUTCALL	_ADD_WARNING_LINE	;+8A7D
+endif
 	jmp	short @@4	;+8A93
 endif
-ifndef	TC101
+ifndef	TL3
 ; TAKE_NAME: the name of name entry SI to DI in TLINK's tables (ES is set here) as an ASCIZ string.
 TAKE_NAME:	push	ds	;@09A30
 	mov	es, word ptr TABLES_SEGMENT	;@09A31

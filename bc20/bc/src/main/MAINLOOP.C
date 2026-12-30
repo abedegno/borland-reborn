@@ -6,6 +6,7 @@
 
    A window's record moves when another window comes to the top; so most functions work on activeWindow, or look for the
    window again */
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
@@ -237,7 +238,9 @@ int doOrder(register int order)
 			return continueProgram(order);
 		case ORDER_RESET:
 			programReset();
+#ifndef TC101
 			checkNewerFiles();
+#endif
 			return DONE;
 		case ORDER_EVALUATE:
 			return evaluateCommand();
@@ -393,7 +396,7 @@ done:
 }
 
 /* listPane.does */
-void drawWindowLine(void far *list, register int line, register int event)
+void drawWindowLine(void far *list, register int line, REGISTER_20 int event)
 {
 	char text[LINE_SIZE + 8];
 
@@ -460,7 +463,11 @@ int commandListWindows(void)
 static void fitEditor(void)
 {
 	if (OF(activeWindow, editor)) {
+#ifdef TC101
+		CallEditor(OF(activeWindow, editor), ED_FIX_CURSOR_POS);
+#else
 		CallEditor(OF(activeWindow, editor), ED_FIX_SCREEN_POS);
+#endif
 		showScrolled(OF(activeWindow, editor));
 	}
 }
@@ -639,15 +646,18 @@ static void near drawContents(void)
 int moveWindow(int order)
 {
 	struct windowKind near *kind;
-	int down, row, column, newRow, newColumn, key, fromLeft, meaning, flags;
 	register int changed = 0;
-	register int across;
+	REGISTER_20 int across;
+	REGISTER_101 int down;
+	int row, column, newRow, newColumn, key, fromLeft, meaning, flags;
 
 	setMousePlace(column = COLUMN_OF(lastKey->at), row = ROW_OF(lastKey->at));
 	watchMoves(1);
 	kind = OF(activeWindow, kind);
 	usePage(OF(activeWindow, page));
+#ifndef TC101
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
+#endif
 	if (OF(activeWindow, inspector)) adjustInspectorWindow(activeWindow);
 	else {
 		setBorder(MOVING_FRAME, kind->colours[ICON_COLOUR]);
@@ -735,7 +745,9 @@ int sizeMoveCommand(void)
 	putWindowOnTop(activeWindow);
 	flags = allowed = OF(activeWindow, flags);
 	OF(activeWindow, flags) = allowed = flags & (CAN_MOVE | HAS_CORNER);
+#ifndef TC101
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
+#endif
 	if (OF(activeWindow, inspector)) adjustInspectorWindow(activeWindow);
 	else {
 		setBorder(MOVING_FRAME, kind->colours[ICON_COLOUR]);
@@ -775,6 +787,7 @@ int sizeMoveCommand(void)
 			case MARK_RIGHT:
 				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, 0, 1);
 				break;
+#ifndef TC101
 			case PAGE_UP:
 				shiftActiveWindow(-FAR_AWAY, -FAR_AWAY, 0, 0);
 				break;
@@ -799,6 +812,7 @@ int sizeMoveCommand(void)
 			case MARK_RIGHT_END:
 				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, 0, FAR_AWAY);
 				break;
+#endif
 			case ENTER:
 			case ESCAPE:
 				key = DONE;
@@ -828,6 +842,12 @@ int sizeMoveCommand(void)
 int commandSaveOptions(void)
 {
 	saveEnvironmentNow = saveDesktopNow = saveProjectNow = 1;
+#ifdef TC101
+	if (!fullMenus && showDialog(&saveOptionsDialog) == ANSWER_LEFT) return DONE;
+	if (saveEnvironmentNow) saveConfig();
+	if (saveDesktopNow) saveDesktopFile(0);
+	if (saveProjectNow) saveProject();
+#else
 	if (showDialog(&saveOptionsDialog) == ANSWER_LEFT) return DONE;
 	if (saveEnvironmentNow) saveConfig();
 	if (saveDesktopNow) saveDesktopFile(0, 1);
@@ -835,6 +855,7 @@ int commandSaveOptions(void)
 		mustSaveProject = 1;
 		saveProject();
 	}
+#endif
 	return DONE;
 }
 
@@ -897,6 +918,7 @@ static int near isFileOpen(void)
 	return 0;
 }
 
+#ifndef TC101
 static int near hasBlock(windowHandle window)
 {
 	window = farAddress(window);
@@ -930,6 +952,7 @@ static void near enableEditing(void)
 	enableCommands(COMMAND_BIT(CB_UNDO), !(status & CAN_UNDO));
 	enableCommands(COMMAND_BIT(CB_REDO), !(status & CAN_REDO));
 }
+#endif
 
 static void near enableUsual(void)
 {
@@ -939,8 +962,13 @@ static void near enableUsual(void)
 	enableCommands(COMMAND_BIT(CB_MESSAGES), countedLines == 0 ? 1 : 0);
 	enableCommands(COMMAND_BIT(CB_PREVIOUS_ERROR), countedLines == 0 || nextMessage(-1) == currentLine ? 1 : 0);
 	enableCommands(COMMAND_BIT(CB_NEXT_ERROR), countedLines == 0 || nextMessage(1) == currentLine ? 1 : 0);
+#ifdef TC101
+	enableCommands(COMMAND_BIT(CB_SAVE_ALL), !isFileOpen());
+	enableCommands(COMMAND_BIT(CB_PROJECT), withoutProject);
+#else
 	enableCommands(COMMAND_BIT(CB_PROJECT), withoutProject);
 	enableEditing();
+#endif
 }
 
 /* Make and Run without a file in an editor window: they need a project with items. Run can also go on with a program */
@@ -958,7 +986,11 @@ static void near enableOfProject(void)
 #define DISABLE(commands)	(disabledCommands |= (commands))
 #define NEEDS_FILE	(COMMAND_BIT(CB_COPY_EXAMPLE) | COMMAND_BIT(CB_EDITOR) | COMMAND_BIT(CB_SOURCE) \
 			 | COMMAND_BIT(CB_COPY) | COMMAND_BIT(CB_PASTE) | COMMAND_BIT(CB_CUT))
+#ifdef TC101
+#define NEEDS_EDITOR	COMMAND_BIT(CB_PRINT)
+#else
 #define NEEDS_EDITOR	(COMMAND_BIT(CB_UNDO) | COMMAND_BIT(CB_PRINT) | COMMAND_BIT(CB_REDO))
+#endif
 #define NEEDS_WINDOW	(COMMAND_BIT(CB_ZOOM) | COMMAND_BIT(CB_WINDOW))
 #define NEEDS_ITEM	(COMMAND_BIT(CB_ADD_ITEM) | COMMAND_BIT(CB_DELETE_ITEM))
 
@@ -971,7 +1003,9 @@ void runMenusAndWindows(register int part)
 	for (;;) {
 		if (part == STAY || part == PART_WINDOW) part = windowCount ? OF(activeWindow, kind)->part : PART_MENUS;
 		if (part < 0) {
+#ifndef TC101
 			enableEditing();
+#endif
 			part = doOrder(part);
 			continue;
 		}
@@ -981,7 +1015,11 @@ void runMenusAndWindows(register int part)
 					enableUsual();
 					enableOfProject();
 					DISABLE(NEEDS_FILE | NEEDS_EDITOR | NEEDS_WINDOW | NEEDS_ITEM | COMMAND_BIT(CB_INCLUDES));
+#ifdef TC101
+				}
+#else
 				} else enableEditing();
+#endif
 				part = runMenus();
 				continue;
 		}
@@ -1013,7 +1051,11 @@ void runMenusAndWindows(register int part)
 				part = useMessages();
 				break;
 			case PART_OUTPUT:
+#ifdef TC101
+				putWindowOnTop(topOfKind(OUTPUT_WINDOW));
+#else
 				commandOutputPage();
+#endif
 				part = keyInOutput();
 				break;
 			case PART_WATCHES:

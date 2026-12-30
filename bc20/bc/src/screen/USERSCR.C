@@ -3,6 +3,7 @@
 /* USERSCR.C: the Output window, which shows a part of the user's screen: text only.  The user's screen is in video
    memory, but the beginning of it is where the IDE's own screen is; that part has been saved in a block. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HANDLES.H"
 #include "HEAPPOOL.H"
@@ -30,13 +31,13 @@ int topHidden = 0;
 unsigned dragFrom;			/* where the mouse was when it last moved the text */
 
 /* how many columns of the user's screen a window of this width cannot show */
-static int columnsHidden(register unsigned width)
+static int columnsHidden(REGISTER_20 unsigned width)
 {
 	return width >= userScreen.columns ? 0 : userScreen.columns - width;
 }
 
 /* and how many rows one of this height cannot show */
-static int rowsHidden(register int height)
+static int rowsHidden(REGISTER_20 int height)
 {
 	return userScreen.rows <= height ? 0 : userScreen.rows - height;
 }
@@ -67,9 +68,15 @@ static void limitRow(int height)
 
 /* writes the part of the user's screen from leftHidden and topHidden on into window W, whose page is in use, and puts the cursor
    where the program has it, when that is in the window. SLIDERS: moves the sliders of the scroll bars too */
-static void drawUserScreen(register struct window near *w, int sliders)
+static void drawUserScreen(REGISTER_20 struct window near *w, int sliders)
 {
+#ifdef TC101
+	unsigned line, width;
+	register unsigned height;
+	unsigned columns, rows, size, first;
+#else
 	unsigned line, width, height, columns, rows, size, first;
+#endif
 	char far *saved;
 	char cells[LONGEST_LINE * CELL], empty[LONGEST_LINE * CELL];
 	register unsigned at;
@@ -131,11 +138,16 @@ static void redrawOutput(void)
 }
 
 /* moves the text in the window; returns the key, or the command that a click outside gives */
-static int moveOutput(register struct window near *w, int key)
+static int moveOutput(REGISTER_20 struct window near *w, int key)
 {
+#ifdef TC101
+	register int width, height;
+	unsigned at;
+#else
 	unsigned at;
 	int height;
 	register int width;
+#endif
 
 	width = windowWidth(w);
 	height = windowLines(w);
@@ -210,8 +222,13 @@ done:
 /* the keys while the Output window is active, until one means a command */
 int keyInOutput(void)
 {
+#ifdef TC101
+	register int key;
+	unsigned place;
+#else
 	unsigned place;
 	register int key;
+#endif
 	register struct window near *w;
 
 	w = topOfKind(OUTPUT_WINDOW);
@@ -257,6 +274,7 @@ void refreshOutput(void)
 	}
 }
 
+#ifndef TC101
 /* takes the characters out of SIZE bytes of video memory and ends the line */
 static void takeCharacters(char far *cells, char far *text, int size)
 {
@@ -315,3 +333,4 @@ void copyUserScreen(int where)
 		FREE_HANDLE_BLOCK(&block);
 	}
 }
+#endif

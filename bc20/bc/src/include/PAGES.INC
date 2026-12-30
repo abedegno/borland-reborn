@@ -36,8 +36,10 @@ below		dw	?		; the next page under it
 		dw	2 dup (?)	; nobody uses these
 state		db	?
 flags		db	?
+	ifndef	TC101
 bottomShadow	dw	?		; two pages for the shadow
 rightShadow	dw	?
+	endif
 PAGE_RECORD	ends
 
 NO_BLOCK	equ	0ffffh
@@ -50,7 +52,7 @@ SHOWN		equ	2
 ; flags; openPage takes the first one together with the kind of the border
 BORDER_KIND	equ	0fh
 WIDE_BORDER	equ	10h		; an empty column on the left and right of the border
-HAS_SHADOW	equ	20h
+HAS_SHADOW	equ	20h		; 1.01 has no shadows
 IS_SHADOW	equ	40h
 SAME_COLOUR	equ	0ffh		; for a colour: leave it
 

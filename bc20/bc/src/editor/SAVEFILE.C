@@ -3,6 +3,7 @@
 /* SAVEFILE.C: the files of the editor as the user sees them: opening one, in the window at hand or in a new one, the questions
    before a changed text is lost, and saving */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HEAPPOOL.H"
 #include "HANDLES.H"
@@ -36,14 +37,14 @@ extern int barActive;
 
 char dottedExtension[] = ".CPP";
 
-static char *inDirectory(register char *name, char *directory)
+static char *inDirectory(REGISTER_20 char *name, char *directory)
 {
 	completeName(name, directory, 0, 0);
 	return name;
 }
 
 /* GIVEN, or when that is empty USUAL, if there is such a file here or where the IDE is */
-void findDefaultPath(register char *given, char *usual, char *to)
+void findDefaultPath(REGISTER_20 char *given, REGISTER_101 char *usual, char *to)
 {
 	register char *found = emptyText;
 	char path[PATH_SIZE];
@@ -54,6 +55,7 @@ void findDefaultPath(register char *given, char *usual, char *to)
 	copyText(to, found);
 }
 
+#ifndef TC101
 void forgetChanges(windowHandle window)
 {
 	if (trackedLines) *(int far *)MK_FP(trackedLines, 0) = 0;
@@ -61,20 +63,36 @@ void forgetChanges(windowHandle window)
 	clearChanged(window);
 	restoreBreakpointLines(window);
 }
+#endif
 
-/* asks whether the changed text of WINDOW is to be saved, and saves it then. SAVE_DONE: it is saved; SAVE_NOT: the user does not want
+/* asks whether the changed text of WINDOW is to be saved, and saves it then. SAVE_DONE: it is saved; SAVE_NOT, in 1.01 also SAVE_DONE: the user does not want
    that; SAVE_STAY: the user cancels, or it could not be saved */
 int askSaving(windowHandle window)
 {
+#ifdef TC101
+	register int answer = SAVE_DONE;
+#else
 	register int answer;
+#endif
 
 	switch (showNoticeBox(NK_YES_NO | NK_WARNING, FILE_NAME_NEXT, (char far *)whichFile(window), notSavedAsk, 0L)) {
 	case ANSWER_YES:
+#ifdef TC101
+		answer = saveEditor(window) != DONE ? SAVE_DONE : SAVE_STAY;
+#else
 		if (saveEditor(window) != DONE) answer = SAVE_DONE;
 		else answer = SAVE_STAY;
+#endif
 		break;
 	case ANSWER_NO:
+#ifdef TC101
+		if (trackedLines) *(int far *)MK_FP(trackedLines, 0) = 0;
+		endTracking(window);
+		clearChanged(window);
+		restoreBreakpointLines(window);
+#else
 		answer = SAVE_NOT;
+#endif
 		break;
 	case ANSWER_CANCEL:
 		answer = SAVE_STAY;
@@ -85,11 +103,17 @@ int askSaving(windowHandle window)
 /* before the text of WINDOW goes away: asks when it cannot simply be dropped. Returns 0 when it must stay */
 int offerSave(windowHandle window)
 {
+#ifndef TC101
 	int answer;
 
+#endif
 	if (!mayDrop(window) && !closingAll) {
+#ifdef TC101
+		return askSaving(window);
+#else
 		if ((answer = askSaving(window)) == SAVE_STAY) return 0;
 		if (answer == SAVE_NOT) forgetChanges(window);
+#endif
 	}
 	return 1;
 }
@@ -194,10 +218,14 @@ int setDirectory(register char *path)
 
 /* the file NAME into EDITED_WINDOW in place of its text. Returns 1; or 0: the directory is not valid, the user keeps the old text, NAME
    is empty or the file cannot be read */
-int loadNewFile(register char *name)
+int loadNewFile(REGISTER_20 char *name)
 {
 	int parts;
+#ifdef TC101
+	register int active;
+#else
 	int active;
+#endif
 	char path[PATH_SIZE];
 	register int loaded;
 
@@ -260,7 +288,11 @@ int saveEditor(windowHandle window)
 		if (runFileDialog(path, path, dottedExtension, &saveFileDialog) == -1) return result;
 		if (fileExists(path) && !mayOverwrite(path)) return result;
 		fullPath(path, path);
+#ifdef TC101
+	}
+#else
 	} else if (!mayOverwriteChanged(path)) return result;
+#endif
 	if (saveUnder(window, path)) {
 		if (trackedLines) refreshMovedLines();
 		if (compareTexts(whichFile(window), path)) {

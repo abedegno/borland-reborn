@@ -29,7 +29,7 @@ struct openFile far *findFileRecord(char *name)
 	fullPath(path, name);
 	at = 0;
 	while ((number = nextUsedInPool(openFilePool, &at)) != -1) {
-		file = MK_FP(FP_SEG(handleAddress(openFilePool)), offsetInPool(openFilePool, number));
+		file = OPEN_FILE_AT(FP_SEG(handleAddress(openFilePool)), offsetInPool(openFilePool, number));
 		if (STRING_COMPARE(path, file->name) == 0) return MK_FP(openFilePool, FP_OFF(file));
 	}
 	return 0;

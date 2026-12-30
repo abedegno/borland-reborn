@@ -84,8 +84,10 @@ MCMD_INDENT_BLOCK	proc	far
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@leave
+ifndef	TC101
 	push	ds:win.options
 	and	ds:win.options, not REPLACE_BLOCK
+endif
 	mov	ax, ds:win.blockLine
 	mov	ds:win.line, ax
 @@next:
@@ -114,8 +116,10 @@ MCMD_INDENT_BLOCK	proc	far
 @@done:
 	call	EK_MOVE_TO_BLOCK_BEG
 	call	EK_CENTER_FIX_SCREEN_POS
+ifndef	TC101
 	call	EK_LOAD_EDIT
 	pop	ds:win.options
+endif
 @@leave:
 	LEAVEPROC
 MCMD_INDENT_BLOCK	endp
@@ -128,8 +132,10 @@ MCMD_OUTDENT_BLOCK	proc	far
 	jne	@@visible
 	jmp	@@leave
 @@visible:
+ifndef	TC101
 	push	ds:win.options
 	and	ds:win.options, not REPLACE_BLOCK
+endif
 	mov	ax, ds:win.blockLine
 	mov	ds:win.line, ax
 @@next:
@@ -179,8 +185,10 @@ MCMD_OUTDENT_BLOCK	proc	far
 @@done:
 	call	EK_MOVE_TO_BLOCK_BEG
 	call	EK_CENTER_FIX_SCREEN_POS
+ifndef	TC101
 	call	EK_LOAD_EDIT
 	pop	ds:win.options
+endif
 @@leave:
 	LEAVEPROC
 MCMD_OUTDENT_BLOCK	endp

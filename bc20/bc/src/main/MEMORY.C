@@ -41,6 +41,13 @@
 #include "DEBUGGER.H"
 #include "PROJFILE.H"
 
+/* what the evaluator of expressions gets */
+#ifdef TC101
+#define FOR_EXPRESSIONS	0x400
+#else
+#define FOR_EXPRESSIONS	0x4000
+#endif
+
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
 
@@ -68,7 +75,11 @@ typedef unsigned block;
 extern unsigned INIT_HEAP(unsigned from, unsigned to, unsigned handles, void (far *trouble)(int, int), char far *swapFile);
 extern unsigned SHRINK_HEAP_TO(unsigned paragraphs);
 extern void GROW_HEAP_TO(unsigned top);
+#ifdef TC101
+extern int largestOverlay(void);			/* its bytes */
+#else
 extern unsigned largestOverlay(void);			/* its bytes */
+#endif
 extern int CHANGE_HEAP_NODE_MODE(unsigned mask, unsigned mode, block far *, unsigned size);
 extern int MOVE_HANDLE_OUT(block far *);
 extern void CHANGE_TAG_NODES_MODE(unsigned mask, unsigned mode, int tag);
@@ -113,7 +124,7 @@ int openEvaluator(void)
 	if (poolsAreOpen) return 0;
 	poolsAreOpen++;
 	outerLimit = GET_MEMORY_LIMIT();
-	SET_MEMORY_LIMIT(outerLimit + 0x4000);
+	SET_MEMORY_LIMIT(outerLimit + FOR_EXPRESSIONS);
 	if ((failed = beginEvaluation()) != 0) SET_MEMORY_LIMIT(outerLimit);
 	return failed;
 }
@@ -281,12 +292,18 @@ void initMemory(char far *program)
 	}
 	STRING_APPEND(swapPath, "TC000x.SWP");
 	swapPath[STRING_LENGTH(swapPath) - 5] = sessionNumber + 'A';
+#ifdef TC101
+	if (INIT_HEAP(HEAP_START_SEG, HEAP_END_SEG, 0x20, heapTrouble, swapPath)) {
+#else
 	if (INIT_HEAP(HEAP_START_SEG, haveExtended == 8 ? EXTENDER_HEAP_TOP : HEAP_END_SEG, 0x20, heapTrouble, swapPath)) {
+#endif
 		leaveIde(0);
 		writeText("Memory Manager cannot initialize.\n");
 		C0_TERMINATE(400);
 	}
+#ifndef TC101
 	wholeHeapLimit = GET_MEMORY_LIMIT();
+#endif
 	for (i = 0; i < 3; i++) {
 		if (CHANGE_HEAP_NODE_MODE(SWAP_BLOCK, SWAP_BLOCK, &savingRoom[i], 0xF000)) noSwapSpace();
 		if (MOVE_HANDLE_OUT(&savingRoom[i])) noSwapSpace();
@@ -321,7 +338,11 @@ void endIde(int code)
 			clearIdeScreen();
 			showFatal(internalError, 0L);
 		}
+#ifdef TC101
+		if (pageTrouble || code) saveFilesAndDesktop(ASK_FOR_FILES | SAVE_DESKTOP);
+#else
 		if (pageTrouble || code) saveFilesAndDesktop(1, 1);
+#endif
 		leaveIde(1);
 		if (pageTrouble || code) {
 			writeText(exitError);
@@ -336,6 +357,16 @@ void endIde(int code)
 	C0_TERMINATE(code);
 }
 
+#ifdef TC101
+/* The program's block in DOS now ends at paragraph top. Returns what DOS leaves in AX, which nobody uses. */
+unsigned setProgramTop(unsigned top)
+{
+	_ES = PROGRAM_PSP;
+	_BX = top - PROGRAM_PSP;
+	_AX = 0x4A00;
+	return DOS_CALL();
+}
+#else
 /* The program's block in DOS now ends at paragraph top.  Returns 0, or the paragraphs there can be. */
 unsigned setProgramTop(unsigned top)
 {
@@ -388,6 +419,7 @@ unsigned setProgramTop(unsigned top)
 end:
 	return possible;
 }
+#endif
 
 /* The heap shrinks to size paragraphs, or to what must stay, and DOS gets the rest. */
 void giveMemory(unsigned size, int flags)
@@ -397,11 +429,16 @@ void giveMemory(unsigned size, int flags)
 	wholeHeapLimit = GET_MEMORY_LIMIT();
 	if (flags & GIVE_KEEP_OWNED) CHANGE_TAG_NODES_MODE(TAG_IN_MEMORY, TAG_IN_MEMORY, keptOwner);
 	if (flags & GIVE_KEEP_OVERLAY) {
+#ifdef TC101
+		SET_MEMORY_LIMIT((unsigned long)((largestOverlay() + 15) / 16));
+		if ((needed = (unsigned)((unsigned long)(HEAP_SPACE_BELOW_LIMIT() + 15) >> 4) + 0xF000) < size) size = needed;
+#else
 		if (!haveExtended) {
 			SET_MEMORY_LIMIT((unsigned long)largestOverlay());
 			if ((needed = (unsigned)((unsigned long)(HEAP_SPACE_BELOW_LIMIT() + 15) >> 4) + 0xF000) < size)
 				size = needed;
 		}
+#endif
 	} else SET_MEMORY_LIMIT(0L);
 	setProgramTop(SHRINK_HEAP_TO(size));
 }
@@ -510,8 +547,11 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	if (failed != -1) {
 		repairStandardHandles();
 		refreshOutput();
-	} else if (result == -4 && DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
+	}
+#ifndef TC101
+	else if (result == -4 && DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
 		showNoticeBox(NK_ERROR | NK_CANCEL, programTooBig, 0L);
+#endif
 	else
 		reportStart(result, program);
 	return failed;

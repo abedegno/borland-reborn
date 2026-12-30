@@ -4,6 +4,7 @@
    printing, the line where the program has stopped, the word at the cursor, and files that other programs change */
 #include <dos.h>
 #include <stddef.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HEAPPOOL.H"
 #include "HANDLES.H"
@@ -256,6 +257,9 @@ void setStatus(windowHandle window, int status)
 	}
 }
 
+#ifdef TC101
+#define setLastRow(printing)		/* 1.01 leaves it */
+#else
 /* the BIOS's number of lines: of the user's screen while something goes to the printer, when the IDE shows more lines than
    the user's program */
 static void near setLastRow(int printing)
@@ -265,9 +269,14 @@ static void near setLastRow(int printing)
 		else biosData[BD_LAST_ROW] = ideScreen.lastRow;
 	}
 }
+#endif
 
 /* .status is put back: a text that is printed is not saved */
+#ifdef TC101
+int printWhole(void)
+#else
 void printWhole(void)
+#endif
 {
 	int status;
 
@@ -279,6 +288,9 @@ void printWhole(void)
 	--catchDepth;
 	setLastRow(0);
 	setStatus(EDITED_WINDOW, status);
+#ifdef TC101
+	return DONE;
+#endif
 }
 
 int printBlock(void)
@@ -302,8 +314,12 @@ int goToPlace(char far *name, unsigned line)
 
 	STRING_COPY(path, name);
 	if (openInEditor(path) && line && CallEditor(EDITED_WINDOW, ED_COUNT_LINES_COMMAND) >= line) {
+#ifdef TC101
+		EDITOR_RECORD(EDITED_WINDOW)->cursor.line = line;
+#else
 		CallEditor(EDITED_WINDOW, ED_GOTO_POSITION, line, EDITOR_RECORD(EDITED_WINDOW)->cursor.column);
 		CallEditor(EDITED_WINDOW, ED_CENTER_FIX_SCREEN_POS);
+#endif
 		refreshEditor(EDITED_WINDOW);
 		showPosition(EDITED_WINDOW, windowOfEditor(EDITED_WINDOW) == activeWindow);
 		return 1;
@@ -335,17 +351,23 @@ windowHandle editorOfScreen(unsigned page)
 /* a step of the engine may move lines that have breakpoints */
 void revokeStep(windowHandle window)
 {
+#ifdef TC101
+	CallEditor(window, ED_RESTORE_LINE);
+#else
 	CallEditor(window, ED_UN_DO);
 	readBreaksBack(window);
+#endif
 	redrawUppermost(window);
 }
 
+#ifndef TC101
 void stepAgain(windowHandle window)
 {
 	CallEditor(window, ED_RE_DO);
 	readBreaksBack(window);
 	redrawUppermost(window);
 }
+#endif
 
 /* the engine colours the whole line; LINE 0: none */
 static void setRunLine(int line)
@@ -372,12 +394,21 @@ void markExecutionLine(void)
 
 	window = findTopmost();
 	if (window) {
+#ifdef TC101
+		if (stoppedHere.file && STRING_COMPARE(getFileName(stoppedHere.file), whichFile(window)) == 0) {
+#else
 		if (stoppedHere.file && sameFile(getFileName(stoppedHere.file), whichFile(window))) {
+#endif
 			line = EDITOR_RECORD(window)->cursor.line;
 			column = EDITOR_RECORD(window)->cursor.column;
 			CallEditor(window, ED_GOTO_OLD_LINE, stoppedHere.line);
 			setRunLine(EDITOR_RECORD(window)->cursor.line);
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.line = line;
+			EDITOR_RECORD(window)->cursor.column = column;
+#else
 			CallEditor(window, ED_GOTO_POSITION, line, column);
+#endif
 		} else setRunLine(0);
 		updateAnyWindow(window);
 	}
@@ -394,7 +425,7 @@ static int isIn(char *letters, unsigned char c)
 	return RTL_STRCHR(letters, RTL_TOUPPER(c)) ? 1 : 0;
 }
 
-char charFrom(windowHandle window, register int n)
+char charFrom(windowHandle window, REGISTER_20 int n)
 {
 	char c, last = 0;
 	int column, line;
@@ -415,13 +446,18 @@ char charFrom(windowHandle window, register int n)
 }
 
 /* LETTERS: what a word has. The cursor may be behind the word. TO has room for SIZE characters with the 0 */
-void wordInText(windowHandle window, char *to, register char *letters, unsigned size)
+void wordInText(windowHandle window, char *to, REGISTER_20 char *letters, unsigned size)
 {
 	char c;
 	char far *p;
 	int column, line;
 	int top, left;
+#ifdef TC101
+	int temporaryColumn;
+	register int temporaryLine;
+#else
 	int temporaryColumn, temporaryLine;
+#endif
 	register unsigned count;
 
 	column = EDITOR_RECORD(window)->cursor.column;
@@ -444,21 +480,31 @@ void wordInText(windowHandle window, char *to, register char *letters, unsigned 
 	temporaryLine = EDITOR_RECORD(window)->temporary.line;
 	for (count = 0, p = to; ++count < size && (c = CallEditor(window, ED_READ_CHAR_AT_TEMP)) != 0 && isIn(letters, c); *p++ = c);
 	*p = 0;
+#ifdef TC101
+	EDITOR_RECORD(window)->cursor.column = column;
+	EDITOR_RECORD(window)->cursor.line = line;
+#endif
 	EDITOR_RECORD(window)->corner.column = left;
 	EDITOR_RECORD(window)->corner.line = top;
 	EDITOR_RECORD(window)->temporary.column = temporaryColumn;
 	EDITOR_RECORD(window)->temporary.line = temporaryLine;
+#ifndef TC101
 	CallEditor(window, ED_GOTO_POSITION, line, column);
+#endif
 }
 
 /* ---- the records of files */
 
-void addNewFileEntry(register char *name, unsigned far *text)
+void addNewFileEntry(REGISTER_20 char *name, unsigned far *text)
 {
 	struct openFile file;
 
 	file.text = text;
+#ifdef TC101
+	file.time = DISK_FILE_TIME(name);
+#else
 	file.timeOnDisk = file.time = DISK_FILE_TIME(name);
+#endif
 	fullPath(file.name, name);
 	putIntoData(&openFilePool, &file, offsetof(struct openFile, name) + 1 + STRING_LENGTH(file.name));
 }
@@ -484,7 +530,7 @@ int nameOfText(windowHandle window, register char *to)
 
 	file = recordOfEditor(window);
 	if (file) {
-		file = MK_FP(FP_SEG(handleAddress(FP_SEG(file))), offsetInPool(FP_SEG(file), FP_OFF(file)));
+		file = OPEN_FILE_AT(FP_SEG(handleAddress(FP_SEG(file))), offsetInPool(FP_SEG(file), FP_OFF(file)));
 		STRING_COPY(to, file->name);
 		return 1;
 	}
@@ -543,6 +589,7 @@ int mayDrop(windowHandle window)
 	return 1;
 }
 
+#ifndef TC101
 int mayOverwriteChanged(char *name)
 {
 	windowHandle window;
@@ -559,6 +606,7 @@ int mayOverwriteChanged(char *name)
 	}
 	return 1;
 }
+#endif
 
 /* a user who does not want to read a file again is not asked a second time: the new time counts */
 void checkNewerFiles(void)
@@ -573,7 +621,11 @@ void checkNewerFiles(void)
 			file = recordOfEditor(window);
 			file = ADDRESS(FP_SEG(file), (unsigned)offsetInPool(FP_SEG(file), FP_OFF(file)));
 			STRING_COPY(path, FILE_RECORD(file)->name);
+#ifdef TC101
+			if (FILE_RECORD(file)->time < DISK_FILE_TIME(path)) {
+#else
 			if (FILE_RECORD(file)->timeOnDisk != DISK_FILE_TIME(path)) {
+#endif
 				switch (showNoticeBox(NK_YES_NO | NK_WARNING, FILE_NAME_NEXT, (char far *)whichFile(window), changedReloadAsk, 0L)) {
 				case ANSWER_YES: {
 					long time;
@@ -582,13 +634,17 @@ void checkNewerFiles(void)
 					if (opened > 0) {
 						CallEditor(window, ED_LOAD_TEXT_FILE, opened);
 						CLOSE_FILE(opened);
+#ifndef TC101
 						updateAnyWindow(window);
+#endif
 					} else {
 						if (EDITOR_RECORD(window)->text) CallEditor(window, ED_CLEAR_TEXT);
 						CallEditor(window, ED_NO_COMMAND);
 					}
 					time = DISK_FILE_TIME(path);
+#ifndef TC101
 					FILE_RECORD(file)->timeOnDisk = time;
+#endif
 					FILE_RECORD(file)->time = time;
 					break;
 				}
@@ -597,7 +653,9 @@ void checkNewerFiles(void)
 					long time;
 
 					time = DISK_FILE_TIME(path);
+#ifndef TC101
 					FILE_RECORD(file)->timeOnDisk = time;
+#endif
 					FILE_RECORD(file)->time = time;
 				}
 				default:

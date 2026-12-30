@@ -18,6 +18,303 @@
 	locals
 	include EDIT.INC
 
+ifdef	TC101
+; In 1.01 there is no undo, only MCMD_RESTORE_LINE: EK_KEEP_LINE takes a copy of the line of the cursor before it is
+; changed, and restoreColumn to restoreEndLine are the place of what was made of it. These move with the text as the
+; other PLACES do, so the user can insert lines in it, and the command deletes all of them for the one that was there.
+
+	extrn	EK_FIND_A_LINE:far, EK_FIND_CURSOR_LINE:far, EK_INSERT_BLANK:far
+	extrn	EK_KEEP_CURRENT_SEGMENT:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_UNLOCK_THIS_SEGMENT:far, DROPBLOCK:far, HEAP_MODE_SET_BIT5:far
+	extrn	KEEPNODEINMEMORY:far, TAKEEDITMEMORY:far
+
+EDITRES_TEXT	segment	byte public 'code'
+	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
+	public	EK_CLEAR_UNDO
+
+; forgets the line that EK_KEEP_LINE has copied
+EK_CLEAR_UNDO	proc	far
+	EDITPROC
+	test	ds:win.options, NO_UNDO
+	jne	@@leave
+	mov	bx, word ptr ds:win.restoreText
+	mov	dx, word ptr ds:win.restoreText+2
+	mov	ax, bx
+	or	ax, dx
+	je	@@freed
+	push	dx
+	push	bx
+	push	ss
+	pop	ds
+	call	DROPBLOCK
+	call	EK_LOAD_EDIT
+	xor	ax, ax
+	mov	word ptr ds:win.restoreText, ax
+	mov	word ptr ds:win.restoreText+2, ax
+@@freed:
+	mov	ds:win.restoreLine, ax
+	mov	ds:win.restoreEndLine, ax
+	dec	ax
+	mov	ds:win.restoreColumn, ax
+	mov	ds:win.restoreEndColumn, ax
+	mov	ds:win.restoreLength, ax
+@@leave:
+	LEAVEPROC
+EK_CLEAR_UNDO	endp
+
+EDITRES_TEXT	ends
+
+EDIT1_TEXT	segment	byte public 'CODE'
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
+	public	EK_KEEP_LINE
+
+; copies the line of the cursor for MCMD_RESTORE_LINE, unless the cursor is still in the one that it has. The copy
+; ends with a CR when there is a line after it. Keeps the registers
+EK_KEEP_LINE	proc	far
+	EDITPROC
+	test	ds:win.options, NO_UNDO
+	je	@@wanted
+	jmp	@@leave
+@@wanted:
+	push	ax
+	push	bx
+	push	cx
+	push	dx
+	push	di
+	push	si
+	mov	ax, ds:win.line
+	mov	bx, ds:win.column
+	cmp	ax, ds:win.restoreLine
+	jb	@@newLine
+	ja	@@checkEnd
+	cmp	bx, ds:win.restoreColumn
+	jb	@@newLine
+@@checkEnd:
+	cmp	ax, ds:win.restoreEndLine
+	ja	@@newLine
+	jb	@@same
+	cmp	bx, ds:win.restoreEndColumn
+	jae	@@newLine
+@@same:
+	jmp	@@done
+@@jumpForget:
+	jmp	@@forget
+@@newLine:
+	call	EK_CLEAR_UNDO
+	call	EK_FIND_CURSOR_LINE
+	call	EK_LOAD_SEGMENT
+	jb	@@empty
+	cmp	bx, dx
+	je	@@empty
+	mov	cx, es:[bx].lineLength
+	push	cx
+	mov	ax, ds:win.line
+	inc	ax
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_EDIT
+	pop	cx
+	jb	@@haveLength
+	cmp	bx, dx
+	je	@@haveLength
+	inc	cx			; the CR
+@@haveLength:
+	test	cx, cx
+	jl	@@jumpForget
+	mov	ds:win.restoreLength, cx
+	push	cx
+	mov	ax, ds:win.line
+	call	EK_FIND_A_LINE
+	call	EK_KEEP_CURRENT_SEGMENT
+	call	EK_LOAD_EDIT
+	pop	cx
+	test	cx, cx
+	jne	@@copy
+@@empty:
+	sub	ax, ax
+	mov	ds:win.restoreLength, ax
+	call	EK_UNLOCK_THIS_SEGMENT
+	call	EK_LOAD_EDIT
+	jmp	@@setPlace
+@@copy:
+	push	cx
+	push	ss
+	pop	ds
+	call	TAKEEDITMEMORY
+	mov	bx, ax
+	or	bx, dx
+	jne	@@haveBlock
+@@noMemory:
+	call	EK_UNLOCK_THIS_SEGMENT
+	jmp	@@forget
+@@haveBlock:
+	push	dx
+	push	ax
+	push	dx
+	push	ax
+	push	ss
+	pop	ds
+	call	KEEPNODEINMEMORY
+	call	EK_LOAD_EDIT
+	pop	di
+	pop	dx
+	mov	word ptr ds:win.restoreText, di
+	mov	word ptr ds:win.restoreText+2, dx
+	mov	es, dx
+	cmp	word ptr es:[di], SWAPPED_OUT
+	jbe	@@noMemory
+@@setPlace:
+	mov	ax, 1
+	mov	ds:win.restoreColumn, ax
+	mov	ds:win.restoreEndColumn, ax
+	mov	ax, ds:win.line
+	mov	ds:win.restoreLine, ax
+	inc	ax
+	mov	ds:win.restoreEndLine, ax
+	dec	ax
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
+	jb	@@done
+	mov	cx, es:[bx].lineLength
+	mov	ax, ds:win.restoreLength
+	test	ax, ax
+	je	@@done
+	sub	ax, cx			; 1 with the CR
+	push	ds
+	push	ax
+	push	es
+	lea	si, [bx].lineText
+	les	di, ds:win.restoreText
+	mov	es, es:[di]
+	sub	di, di
+	pop	ds
+	shr	cx, 1
+	rep movsw
+	rcl	cx, 1
+	rep movsb
+	pop	ax
+	test	ax, ax
+	je	@@copied
+	mov	al, 13
+	stosb
+@@copied:
+	pop	ds
+	push	word ptr ds:win.restoreText+2
+	push	word ptr ds:win.restoreText
+	push	ss
+	pop	ds
+	call	HEAP_MODE_SET_BIT5
+	call	EK_UNLOCK_THIS_SEGMENT
+	jmp	@@done
+@@forget:
+	call	EK_CLEAR_UNDO
+@@done:
+	pop	si
+	pop	di
+	pop	dx
+	pop	cx
+	pop	bx
+	pop	ax
+@@leave:
+	LEAVEPROC
+EK_KEEP_LINE	endp
+
+EDIT1_TEXT	ends
+
+EDIT2_TEXT	segment	byte public 'CODE'
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
+; the other modules of this segment
+	extrn	EK_MOVE_TO_BLOCK_BEG:far, MCMD_DELETE_BLOCK:far, MCMD_MOVE_TO_BLOCK_BEG:far
+	public	MCMD_RESTORE_LINE
+
+; command: the line as it was before the user began to change it. The marks of the block stay where they are
+MCMD_RESTORE_LINE	proc	far
+	EDITPROC
+	mov	ax, ds:win.blockColumn
+	mov	ds:win.tempColumn, ax
+	mov	ax, ds:win.blockLine
+	mov	ds:win.tempLine, ax
+	mov	ax, ds:win.endColumn
+	mov	ds:win.savedColumn, ax
+	mov	ax, ds:win.endLine
+	mov	ds:win.savedLine, ax
+	mov	ax, ds:win.restoreLength
+	test	ax, ax
+	jl	@@nothing
+	mov	ax, ds:win.restoreColumn
+	test	ax, ax
+	jle	@@nothing
+	mov	ds:win.blockColumn, ax
+	mov	ax, ds:win.restoreLine
+	test	ax, ax
+	jne	@@haveLine
+@@nothing:
+	jmp	@@done
+@@haveLine:
+	mov	ds:win.blockLine, ax
+	mov	ax, ds:win.restoreEndColumn
+	mov	ds:win.endColumn, ax
+	mov	ax, ds:win.restoreEndLine
+	mov	ds:win.endLine, ax
+	call	MCMD_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
+	push	ds:win.options
+	or	ds:win.options, NO_UNDO		; EK_CLEAR_UNDO and EK_KEEP_LINE leave the copy alone
+	and	ds:win.options, not HIDE_BLOCK
+	call	MCMD_DELETE_BLOCK
+	call	EK_LOAD_EDIT
+	mov	cx, ds:win.restoreLength
+	jcxz	@@inserted
+	push	cx
+	call	EK_KEEP_CURRENT_SEGMENT
+	call	EK_LOAD_EDIT
+	push	word ptr ds:win.restoreText+2
+	push	word ptr ds:win.restoreText
+	push	ss
+	pop	ds
+	call	KEEPNODEINMEMORY
+	call	EK_LOAD_EDIT
+	sub	si, si
+	pop	cx
+@@next:
+	les	bx, ds:win.restoreText
+	cmp	word ptr es:[bx], SWAPPED_OUT
+	jbe	@@unlock
+	mov	es, es:[bx]
+	mov	al, es:[si]
+	inc	si
+	mov	byte ptr ds:key, al
+	push	si
+	push	cx
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
+	pop	cx
+	pop	si
+	loop	@@next
+@@unlock:
+	call	EK_UNLOCK_THIS_SEGMENT
+@@inserted:
+	call	MCMD_MOVE_TO_BLOCK_BEG
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_LOAD_EDIT
+	and	ds:win.options, not NO_UNDO
+	call	EK_CLEAR_UNDO
+	call	EK_LOAD_EDIT
+	pop	ds:win.options
+@@done:
+	mov	ax, ds:win.tempColumn
+	mov	ds:win.blockColumn, ax
+	mov	ax, ds:win.tempLine
+	mov	ds:win.blockLine, ax
+	mov	ax, ds:win.savedColumn
+	mov	ds:win.endColumn, ax
+	mov	ax, ds:win.savedLine
+	mov	ds:win.endLine, ax
+	LEAVEPROC
+MCMD_RESTORE_LINE	endp
+
+EDIT2_TEXT	ends
+
+else
 	extrn	EK_BLOCK_NOT_EMPTY:far, EK_CURSOR_CHAR_LEFT:far, EK_CURSOR_CHAR_RIGHT:far
 	extrn	EK_DELETE_CHARACTER:far, EK_DIVIDE_SEGMENT:far, EK_FIND_CURSOR:far
 	extrn	EK_FIND_CURSOR_LINE:far, EK_FIX_SCREEN_POS:far, EK_GROW_BUFFER:far
@@ -1498,4 +1795,6 @@ MCMD_REDO	proc	far
 MCMD_REDO	endp
 
 EDITRES_TEXT	ends
+endif
+
 	end

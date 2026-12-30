@@ -3,6 +3,7 @@
 /* PROGRESS.C: what the window of COMPRUN.C shows besides the numbers: which step is at work, and how it has ended. Also the text of the
    dialog File|Get info */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "SCREEN.H"
 #include "FILENAME.H"
@@ -103,7 +104,7 @@ void prepareStatusWindow(int purpose)
 }
 
 /* between two files: the first line says again that the files are checked, and what belongs to one file is taken away */
-void showCheckText(register int purpose)
+void showCheckText(REGISTER_20 int purpose)
 {
 	register char *text;
 
@@ -131,7 +132,9 @@ void showCurrentFile(char *name)
 	char text[FILE_WIDTH + 2];
 
 	lastTold = -1;
+#ifndef TC101
 	STATUS_FILE_CHANGED = 0;
+#endif
 	shortPath(name, text, FILE_WIDTH);
 	showStatusWindow();
 	writeAt(FILE_COLUMN, MAIN_FILE_LINE, text);
@@ -143,7 +146,7 @@ void showCurrentFile(char *name)
 	STOP_COMPILING(0);
 }
 
-/* says how it has ended, waits for a key and closes the window. Returns what the IDE does next: TO_RUN, the program can be started (no key
+/* says how it has ended, waits for a key and closes the window. Returns what the IDE does next: CAN_RUN, the program can be started (no key
    then); ORDER_QUIT in batch mode (no key either); DONE after Esc; PART_MESSAGES after a plain key; or the order that the key is, and
    with messages their window opens for it too */
 int closeProgress(int state)
@@ -162,7 +165,7 @@ int closeProgress(int state)
 	else if (stopAfter <= STOP_AT_FATAL && mistakesMade) text = endedByFatal;
 	else if (stopAfter == STOP_BEFORE_LINK) text = endedBeforeLink;
 	showEnd(text);
-	if (state == TO_RUN && mayLink && !mistakesMade) next = TO_RUN;
+	if (state == TO_RUN && mayLink && !mistakesMade) next = CAN_RUN;
 	else {
 		next = ORDER_QUIT;
 		if (!batchMode) {
@@ -203,6 +206,7 @@ void showLinkerTitles(char *program)
 	linkPass = 1;
 }
 
+#ifndef TC101
 /* a step behind the link, by another program: the window gets its title */
 void beginStep(char *title)
 {
@@ -220,6 +224,7 @@ void clearStepLines(void)
 	writeAt(TITLE_COLUMN, FILE_LINE, "");
 	clearTail();
 }
+#endif
 
 /* nothing had to be made: "PROGRAM is up to date" */
 void tellNothingToDo(char *program)

@@ -12,7 +12,11 @@
 static char sourceOptionsText[] = "Source Options             ";
 static char nestedCommentsText[] = "~Nested comments       ";
 static char keywordsText[] = "Keywords                   ";
+#ifdef TC101
+static char borlandCppText[] = "~Turbo C++             ";
+#else
 static char borlandCppText[] = "~Borland C++           ";
+#endif
 static char ansiText[] = "~ANSI                  ";
 static char unixVText[] = "~UNIX V                ";
 static char kernighanAndRitchieText[] = "Kernighan and ~Ritchie ";

@@ -16,7 +16,9 @@ struct page {
 	unsigned above, below;
 	unsigned unused[2];
 	char state, flags;						/* state: 1 hidden, 2 shown */
+#ifndef TC101
 	unsigned bottomShadow, rightShadow;				/* pages */
+#endif
 };
 #define NO_PAGE		0xFFFF
 
@@ -66,6 +68,12 @@ struct screens {
 
 extern unsigned pageOfCursor(void);		/* the highest one that is shown */
 extern unsigned pageAt(unsigned at, unsigned far *place);	/* the page under a place, from 1; the place in it, border 0, text from 1 */
+/* the page in which a click counts */
+#ifdef TC101
+#define pageForClicks	pageOfCursor
+#else
+#define pageForClicks	currentPage
+#endif
 extern int pageError(void);			/* the last error, 0 for none */
 extern int takePageError(void);			/* and forgets it */
 extern void showPage(char withText);		/* 0: the screen stays as it is, and somebody writes the text */

@@ -20,6 +20,7 @@
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
 #include "IDEMAIN.H"
+#include "VERSION.H"
 
 /* ---- the compiler part */
 struct TokenRecord;
@@ -53,8 +54,13 @@ extern unsigned MAKE_MEMBER_NAME_NODE(unsigned name, unsigned kind);
 extern unsigned CREATE_TYPE(unsigned kind);
 extern unsigned MAKE_POINTER_TYPE(unsigned to, unsigned kind, unsigned char attributes);
 extern long TYPE_SIZE(unsigned type);
+#ifdef TC101
+#define GET_TYPE_DEBUG_ID(type)		TYPE_W(type, TYPE_DEBUG_ID)
+#define SET_TYPE_DEBUG_ID(type, number)	(TYPE_W(type, TYPE_DEBUG_ID) = (number))
+#else
 extern unsigned GET_TYPE_DEBUG_ID(unsigned type);
 extern void SET_TYPE_DEBUG_ID(unsigned type, unsigned number);
+#endif
 extern unsigned ALLOC_SYMBOL_ENTRY(unsigned name, unsigned space);
 extern unsigned PREPARE_SYMBOL(unsigned entry);
 extern void SET_PREPARED_FLAGS(unsigned prepared, unsigned flags);
@@ -74,7 +80,7 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 #define IS_CLASS	1		/* in TAG_CLASS_FLAGS */
 
 #define TYPE_OF(node)	EXPR_W(node, EXPR_TYPE)
-#define TAG_OF(type)	TYPE_W(type, TYPE_TAG_BODY)
+#define TAG_OF(type)	CLASS_BODY(type)
 #define NAME_AT(name)	MK_FP(*(unsigned *)NAME_W(name, NAME_TEXT_BANK), NAME_W(name, NAME_TEXT_OFFSET))
 #define NAME_ROOM	64
 #define IS_TO_MEMBER(node) \
@@ -599,16 +605,21 @@ static unsigned near newClass(unsigned kind, unsigned size, unsigned number)
 
 	type = CREATE_TYPE(kind == TID_UNION ? TK_UNION : TK_STRUCT);
 	TAG_W(TAG_OF(type), TAG_MEMBERS) = 0;
+#ifdef TC101
+	TYPE_W(type, TYPE_TAG_BODY) = type;
+#endif
 	TAG_W(TAG_OF(type), TAG_SYMBOL) = 0;
 	if (kind == TID_CLASS) {
 		TAG_W(TAG_OF(type), TAG_DEBUG_CLASS_INDEX) = number;
-		TAG_W(TAG_OF(type), TAG_CLASS_FLAGS) = IS_CLASS | (MODEL_FAR_DATA ? TAGF_FAR_CLASS : TAGF_NEAR_CLASS);
+		CLASS_FLAGS_OF(type) = IS_CLASS | (MODEL_FAR_DATA ? TAGF_FAR_CLASS : TAGF_NEAR_CLASS);
+#ifndef TC101
 		if (farTables(number)) TAG_W(TAG_OF(type), TAG_CLASS_FLAGS) |= TAGF_HUGE_CLASS;
+#endif
 	} else {
 		TAG_W(TAG_OF(type), TAG_DEBUG_CLASS_INDEX) = 0;
-		TAG_W(TAG_OF(type), TAG_CLASS_FLAGS) = 0;
+		CLASS_FLAGS_OF(type) = 0;
 	}
-	TAG_W(TAG_OF(type), 0x0A) = 0;
+	TAG_W(TAG_OF(type), TAG_FRIEND_OF) = 0;
 	TAG_W(TAG_OF(type), TAG_BASES) = 0;
 	TAG_W(TAG_OF(type), TAG_ACCESS_DECLS) = 0;
 	TAG_W(TAG_OF(type), TAG_VTABLE_SIZE) = 0;
@@ -621,6 +632,30 @@ static unsigned near newClass(unsigned kind, unsigned size, unsigned number)
 /* the same, but each only once. NUMBERINTYPES: in T_TYPES, or 0 when only the class is known */
 static unsigned near classType(unsigned numberInTypes, unsigned number, unsigned size, unsigned kind)
 {
+#ifdef TC101
+	unsigned char found = 0;
+	register unsigned type;
+	register unsigned cell;
+
+	cell = classesMade;
+	CONS_W(0, CONS_VALUE) = 0;		/* the end of the list */
+	while ((type = CONS_W(cell, CONS_VALUE)) != 0 && !found)
+		if (numberInTypes && GET_TYPE_DEBUG_ID(type) == numberInTypes)
+			found = 1;
+		else if ((!numberInTypes || !GET_TYPE_DEBUG_ID(type)) && kind == TID_CLASS
+			&& CLASS_FLAGS_OF(type) & IS_CLASS && TAG_W(TAG_OF(type), TAG_DEBUG_CLASS_INDEX) == number) {
+			if (numberInTypes) SET_TYPE_DEBUG_ID(type, numberInTypes);
+			TAG_W(TAG_OF(type), TAG_SIZE) = TAG_W(TAG_OF(type), TAG_OWN_SIZE) = size;
+			found = 1;
+		} else
+			cell = CONS_W(cell, CONS_NEXT);
+	if (!type) {
+		type = newClass(kind, size, number);
+		SET_TYPE_DEBUG_ID(type, numberInTypes);
+		if (kind == TID_CLASS) copyBases(number, type);
+	}
+	return type;
+#else
 	register unsigned cell;
 	register unsigned type;
 
@@ -641,21 +676,33 @@ static unsigned near classType(unsigned numberInTypes, unsigned number, unsigned
 	SET_TYPE_DEBUG_ID(type, numberInTypes);
 	if (kind == TID_CLASS) copyBases(number, type);
 	return type;
+#endif
 }
 
 /* gives TYPE the base class with the number CLASS, whose part lies at OFFSET; returns that one's type */
 unsigned addBaseClass(unsigned type, unsigned class, unsigned offset, int isVirtual)
 {
 	unsigned derived;
+	register unsigned item;
+#ifdef TC101
+	register unsigned base;
+	unsigned cell;
+
+	derived = type;
+	cell = classesMade;
+	CONS_W(0, CONS_VALUE) = 0;		/* the end of the list */
+	while ((base = CONS_W(cell, CONS_VALUE)) != 0 && TAG_W(TAG_OF(base), TAG_DEBUG_CLASS_INDEX) != class)
+		cell = CONS_W(cell, CONS_NEXT);
+#else
 	unsigned base;
 	register unsigned cell;
-	register unsigned item;
 
 	derived = type;
 	cell = classesMade;
 	while (CONS_W(cell, CONS_VALUE) && TAG_W(TAG_OF(CONS_W(cell, CONS_VALUE)), TAG_DEBUG_CLASS_INDEX) != class)
 		cell = CONS_W(cell, CONS_NEXT);
 	base = CONS_W(cell, CONS_VALUE);
+#endif
 	if (base) {
 		for (item = TAG_W(TAG_OF(derived), TAG_BASES); item; item = BASE_W(item, BASE_NEXT))
 			if (BASE_W(item, BASE_TYPE) == base) return base;
@@ -735,6 +782,7 @@ unsigned compilerType(unsigned type)
 		TYPE_L(result, TYPE_ARRAY_COUNT) = (long)t.size / TYPE_SIZE(TYPE_W(result, TYPE_TARGET));
 		if (CPP_MODE) TYPE_W(result, TYPE_DIM_EXPR) = 0;
 		break;
+#ifndef TC101
 	case TID_HUGE_ARRAY:
 		result = CREATE_TYPE(TK_ARRAY);
 		TYPE_W(result, TYPE_TARGET) = compilerType(((hugeArray _ss *)&t)->to);
@@ -742,6 +790,7 @@ unsigned compilerType(unsigned type)
 		TYPE_B(result, TYPE_ATTRS) |= HUGE_ARRAY;
 		if (CPP_MODE) TYPE_W(result, TYPE_DIM_EXPR) = 0;
 		break;
+#endif
 	case TID_STRUCT:
 	case TID_UNION:
 		result = classType(type, 0, t.size, t.id);
@@ -751,7 +800,7 @@ unsigned compilerType(unsigned type)
 		break;
 	case TID_ENUM:
 		result = CREATE_TYPE(TK_ENUM);
-		TAG_W(TAG_OF(result), TAG_ENUM_BASE) = DEBUG_INT_SIZE == t.size ? INT_TYPE : t.size == 1 ? BCC_TYPE_PTR[TK_CHAR] : LONG_TYPE;
+		ENUM_BASE_TYPE(result) = DEBUG_INT_SIZE == t.size ? INT_TYPE : t.size == 1 ? BCC_TYPE_PTR[TK_CHAR] : LONG_TYPE;
 		TAG_W(TAG_OF(result), TAG_MEMBERS) = type;
 		TAG_W(TAG_OF(result), TAG_SYMBOL) = 0;
 		break;
@@ -765,13 +814,13 @@ unsigned compilerType(unsigned type)
 }
 
 /* the node for symbol S of the program, whose number is foundNumber; NAME: a record in NAME_POOL_SEG */
-static unsigned near nodeForSymbol(symbol far *s, register unsigned type, unsigned name, unsigned class)
+static unsigned near nodeForSymbol(symbol far *s, REGISTER_20 unsigned type, unsigned name, unsigned class)
 {
 	unsigned prepared;
-	unsigned node;
+	register unsigned entry;
+	REGISTER_101 unsigned node;
 	unsigned space;
 	unsigned pointer;
-	register unsigned entry;
 
 	if (class == AS_THE_SYMBOL) class = s->flags.class;
 	if (class == SC_CONSTANT) space = SPACE_CONSTANT;
@@ -796,7 +845,7 @@ static unsigned near nodeForSymbol(symbol far *s, register unsigned type, unsign
 	case SC_ABSOLUTE:
 		STORAGE(entry, ST_STATIC);
 		if (TYPE_W(type, TYPE_KIND) == TK_FUNCTION) {
-			SYM_W(entry, SYM_FUNC_FLAGS) = 0;
+			FUNC_FLAGS_OF(entry) = 0;
 			SYM_B(entry, SYM_INLINE_ACCESS) = SYM_B(entry, SYM_INLINE_ACCESS) & 0xFC;
 			if (CPP_MODE) {
 				SYM_W(entry, SYM_NEXT_OVERLOAD) = 0;
@@ -823,13 +872,13 @@ static unsigned near nodeForSymbol(symbol far *s, register unsigned type, unsign
 }
 
 /* module.name (the compiler part asks) */
-unsigned moduleSymbolNode(register unsigned module, unsigned name)
+unsigned moduleSymbolNode(REGISTER_20 unsigned module, unsigned name)
 {
+	register moduleRecord *p;
 	symbol *s;
-	unsigned n;
+	REGISTER_101 unsigned n;
 	unsigned type;
 	char text[NAME_ROOM];
-	register moduleRecord *p;
 
 	p = 0;
 	for (n = 0; n < tableHeader.modules; n++, p++)
@@ -843,7 +892,7 @@ unsigned moduleSymbolNode(register unsigned module, unsigned name)
 }
 
 /* this->name; THISSYMBOL: the program's `this'; CLASS: 0, or the base class that name is a member of */
-static unsigned near memberOfThis(register unsigned class, symbol far *thisSymbol, unsigned name)
+static unsigned near memberOfThis(REGISTER_20 unsigned class, symbol far *thisSymbol, unsigned name)
 {
 	register unsigned node;
 
@@ -886,7 +935,7 @@ static unsigned near nodeForVariable(unsigned name, int locals, int others)
 }
 
 /* the program's symbol for a static member or a function of a class: by the name that the compiler makes of both */
-static symbol * near findClassSymbol(unsigned name, register unsigned class)
+static symbol * near findClassSymbol(unsigned name, REGISTER_20 unsigned class)
 {
 	register unsigned entry;
 
@@ -898,19 +947,19 @@ static symbol * near findClassSymbol(unsigned name, register unsigned class)
 }
 
 /* a name in the expression, CLASS::name when CLASS is not 0 (the compiler part asks) */
-unsigned nodeForName(register unsigned name, unsigned class, char isDestructor)
+unsigned nodeForName(REGISTER_20 unsigned name, unsigned class, char isDestructor)
 {
-	unsigned node;
+	REGISTER_101 unsigned node;
 	int type;
 	int number;
 
 	if (isDestructor)
 		node = nodeForVariable(name, 0, 1);
 	else if (!class) {
+		register unsigned entry;
+
 		number = FIND_PSEUDO_REGISTER(name, &type);
 		if (number >= 0) {
-			register unsigned entry;
-
 			if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) _REPORT_ERROR(MSG_UNDEFINED_SYMBOL, NAME_TEXT_COPY(name));
 			entry = ALLOC_SYMBOL_ENTRY(name, SPACE_VARIABLE);
 			SYM_W(entry, SYM_TYPE) = type;
@@ -994,7 +1043,7 @@ unsigned needProgramClass(void)
 	register unsigned type;
 
 	type = findProgramType(CURRENT_TOKEN_VALUE, 0);
-	if (!type || !(EXPR_FLAGS[TYPE_W(type, TYPE_KIND)] & TAG_KIND) || !(TAG_W(TAG_OF(type), TAG_CLASS_FLAGS) & IS_CLASS))
+	if (!type || !(EXPR_FLAGS[TYPE_W(type, TYPE_KIND)] & TAG_KIND) || !(CLASS_FLAGS_OF(type) & IS_CLASS))
 		_REPORT_ERROR(MSG_TYPE_QUALIFIER_MUST, NAME_TEXT_COPY(CURRENT_TOKEN_VALUE));
 	return type;
 }
@@ -1012,7 +1061,7 @@ unsigned localOfFunction(unsigned node)
 	scope block;
 	char text[NAME_ROOM];
 	register symbol *s;
-	register unsigned name;
+	REGISTER_20 unsigned name;
 
 	name = EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_LEFT);
 	result = 0;
@@ -1149,7 +1198,11 @@ unsigned getMember(unsigned node)
 			if (m.flags.isPlace != 0) {
 				bit = 0;
 				offset = m.name;
+#ifdef TC101
+			} else if (STRING_COMPARE(TOKEN_TEXT_BUFFER, loadName(m.name)) == 0) {
+#else
 			} else if (m.name && STRING_COMPARE(TOKEN_TEXT_BUFFER, loadName(m.name)) == 0) {
+#endif
 				member = ALLOC_EXPR_NODE();
 				EXPR_W(member, EXPR_OP) = EOP_MEMBER;
 				TYPE_OF(member) = compilerType(m.type);
@@ -1203,7 +1256,7 @@ static unsigned near wordOfPointer(unsigned node, int offset, int isLong, unsign
 unsigned functionThroughPointer(unsigned node)
 {
 	unsigned offset;
-	unsigned slot;
+	REGISTER_101 unsigned slot;
 	unsigned table;
 	unsigned type;
 	unsigned pointerType;

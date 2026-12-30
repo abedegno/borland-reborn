@@ -278,8 +278,13 @@ void whereIsLink(struct helpPage *page, int link, int *line, int *column, int *w
 
 int linkOfLetters(struct helpPage *page, int *length)
 {
+#ifdef TC101
+	char far *line;
+	int link;
+#else
 	int link;
 	char far *line;
+#endif
 	int size, links;
 	char far *text;
 	int blanks, n;
@@ -336,8 +341,14 @@ int linkUnderCursor(struct helpPage *page, int line, int column)
 /* the first link behind the cursor's place, or behind the link that the cursor is in; the first of the page after the last */
 int nextLink(struct helpPage *page)
 {
+#ifdef TC101
+	int codes;
+	unsigned char far *text;
+	int left;
+#else
 	unsigned char far *text;
 	int codes, left;
+#endif
 
 	if (page->linkCount == 0) return NO_LINK;
 	toLine(page, page->at.line);
@@ -583,8 +594,7 @@ static void moveToNew(struct helpPage *page, int *line, int *column)
 					left--;
 					new++;
 				} else if (letter == END_OF_LINE) {
-					now++;
-					if (now == next.line && next.column == NOT_WRAPPED) {
+					if (++now == next.line && next.column == NOT_WRAPPED) {
 						now--;
 						if (new) new--;
 						goto done;

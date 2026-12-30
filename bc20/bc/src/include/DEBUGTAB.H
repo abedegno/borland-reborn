@@ -42,9 +42,13 @@ typedef struct {			/* behind it since version 2.09 */
 	unsigned overloads;
 	unsigned scopeClasses;
 	unsigned moduleClasses;
+#ifdef TC101
+	char later[4];
+#else
 	unsigned coverageOffsets;	/* since version 3.00 */
 	long names;			/* where the names are, from the end of this record */
 	char later[14];
+#endif
 } debugExtension;
 
 typedef struct {
@@ -429,6 +433,13 @@ int nextFrame(void);
 /* A field of the record at P, a near pointer, in a table. The address of the field is a near pointer too, and is added to the _seg
    pointer */
 #define FIELD(table, p, field)	(*((void _seg *)(table) + &(p)->field))
+
+/* FIELD(..) += n, as it was written in each version */
+#ifdef TC101
+#define ADD_TO(field, n)	field = field + (n)
+#else
+#define ADD_TO(field, n)	field += (n)
+#endif
 
 /* the text at an offset in a segment of texts */
 #define TEXT_AT(segment, offset)	((char far *)(char huge *)((segment) + (offset)))

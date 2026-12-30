@@ -10,6 +10,19 @@
 #include "DIALOGS.H"
 
 /* ---- System menu|About */
+#ifdef TC101
+static char byMwDjLfText[] = "By: MW, PG, DJ, LF, SD, SM, ES,";
+static char bjPkJsPbText[] = "    BJ, PK, DS, LC, RS, PW & BC";
+static char borlandCppText[] = "Turbo C++";
+static char copyrightC19901991Text[] = "Copyright (c) 1990 by";
+static char borlandInternationalIncText[] = "Borland International, Inc.";
+static caption borlandCppTitle = { 14, 2, 10, borlandCppText };
+static caption versionTitle = { 11, 4, 16, versionText };
+static caption copyrightC19901991Title = { 8, 6, 22, copyrightC19901991Text };
+static caption borlandInternationalIncTitle = { 5, 8, 28, borlandInternationalIncText };
+static caption byMwDjLfTitle = { 3, 4, 32, byMwDjLfText };
+static caption bjPkJsPbTitle = { 3, 6, 32, bjPkJsPbText };
+#else
 static char byMwDjLfText[] = "By: MW,DJ,LF,SD,SM,ES,DC,BC,";
 static char bjPkJsPbText[] = "    BJ,PK,JS,PB,LC,RS,PW,PG";
 static char borlandCppText[] = "Borland C++";
@@ -21,6 +34,7 @@ static caption copyrightC19901991Title = { 5, 6, 28, copyrightC19901991Text };
 static caption borlandInternationalIncTitle = { 5, 8, 28, borlandInternationalIncText };
 static caption byMwDjLfTitle = { 5, 4, 29, byMwDjLfText };
 static caption bjPkJsPbTitle = { 5, 6, 28, bjPkJsPbText };
+#endif
 static ownControl aboutOwn = { 0, letterInAbout, 0, drawAbout, &byMwDjLfTitle };
 static button aboutOk = { { 14, 10, 0, HC_ABOUT_OK, hintOk }, okText, pressedOk };
 static control aboutControls[] = {

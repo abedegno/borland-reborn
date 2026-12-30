@@ -26,6 +26,11 @@ typedef struct {
 /* the two bits hide an item. None of the records has them, and nothing sets fullMenus: a remainder of the short menus of earlier versions */
 #define MK_FULL_ONLY	0x20		/* there while fullMenus is not 0 */
 #define MK_SHORT_ONLY	0x40		/* there while it is 0 */
+#ifdef TC101
+/* here the menus have such items, and fullMenus is not 0 while they are short */
+#define MK_IN_SHORT	0x20
+#define MK_IN_FULL	0x40
+#endif
 #define SEPARATOR	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE, 0, 0, 0 }
 
 /* a text beside an item, as the name of a file */
@@ -95,10 +100,16 @@ struct menuLook {
 #define CB_ADD_ITEM	17
 #define CB_DELETE_ITEM	18
 #define CB_INCLUDES	19
+#ifdef TC101
+#define CB_RESTORE_LINE	20
+#define CB_PRINT	20
+#define CB_ALWAYS	21		/* nothing sets it */
+#else
 #define CB_UNDO		20
 #define CB_PRINT	21
 #define CB_REDO		22
 #define CB_ALWAYS	23		/* nothing sets it */
+#endif
 
 
 /* ---- MENUS.C */

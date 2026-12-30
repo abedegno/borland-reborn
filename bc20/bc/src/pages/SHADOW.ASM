@@ -10,8 +10,9 @@
 ; void hideShadow(void)
 ; void closeBothShadows(void)	the page has no shadow any more
 ; The other functions are for this file.  A shadow can be missing when there was no memory or no room: then its number is
-; NO_PAGE.
+; NO_PAGE.  1.01 has no shadows.
 	include	PAGES.INC
+	ifndef	TC101
 	extrn	usePage:far, showPage:far, hidePage:far, closePage:far, openPage:far
 	extrn	writeCells:far, readScreen:far
 
@@ -265,4 +266,5 @@ castAShadow	proc	far
 castAShadow	endp
 
 PAGEPILE_TEXT	ends
+	endif
 	end

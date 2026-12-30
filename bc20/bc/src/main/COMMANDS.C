@@ -43,8 +43,14 @@
 
 static char saveAsName[PATH_SIZE];	/* what the dialog of Save as begins with; it leaves the last name here */
 
+#ifdef TC101
+#define END_MENUS()			/* the menu engine has done it, and an editor has no undo groups to end */
+#define FINISH_KEYS(window)
+#else
+#define END_MENUS()	closeMenus(-1)
 /* ends what the keys have begun in the window */
 #define FINISH_KEYS(window)	CallEditor(window, ED_END_MACRO)
+#endif
 
 int loadOtherFileCommand(void)
 {
@@ -57,7 +63,7 @@ int toErrorLine(int step)
 	int trackingBefore;
 	register int line;
 
-	closeMenus(-1);
+	END_MENUS();
 	if (countedLines == 0) return STAY;
 	line = currentLine;
 	if ((currentLine = nextMessage(step)) == line) return STAY;
@@ -118,7 +124,7 @@ int createNewSource(void)
 	unsigned page;
 	register int opened;
 
-	closeMenus(-1);
+	END_MENUS();
 	if (atMostEditors()) return DONE;
 	before = EDITED_WINDOW;
 	newNoName(currentFile);
@@ -138,11 +144,18 @@ int createNewSource(void)
 
 int writeFileCommand(void)
 {
+#ifdef TC101
+	int next;
+#else
 	register int next = DONE;
+#endif
 
-	closeMenus(-1);
+	END_MENUS();
 	if (!EDITED_WINDOW) return PART_MENUS;
 	FINISH_KEYS(EDITED_WINDOW);
+#ifdef TC101
+	if ((next = saveEditor(EDITED_WINDOW)) != -1) next = DONE;
+#else
 	/* the project's notes and the clipboard are not in files of their own */
 	if (EDITED_WINDOW == projectNotes) {
 		mustSaveProject = 1;
@@ -150,12 +163,13 @@ int writeFileCommand(void)
 	} else if (EDITED_WINDOW == clipboardEditor) saveDesktopFile(0, 1);
 	else if (EDITED_WINDOW == programOutputWindow) writeFileAs();
 	else if ((next = saveEditor(EDITED_WINDOW)) != -1) next = DONE;
+#endif
 	return next;
 }
 
 int saveChangedFilesCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	if (EDITED_WINDOW) saveEditorsTexts(1);
 	return DONE;
 }
@@ -163,7 +177,7 @@ int saveChangedFilesCommand(void)
 /* Save as */
 int writeFileAs(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	if (!EDITED_WINDOW) return PART_MENUS;
 	if (runFileDialog(currentFile, saveAsName, dottedExtension, &saveAsDialog) == ANSWER_LEFT) return DONE;
 	if (fileExists(currentFile) && !mayOverwrite(currentFile)) return DONE;
@@ -186,9 +200,10 @@ int commandChdir(void)
 	return DONE;
 }
 
+#ifndef TC101
 int commandPrintActive(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	if (windowCount) {
 		if (OF(activeWindow, kind) == &windowKinds[MESSAGE_WINDOW]) sendMessages(TO_PRINTER);
 		if (OF(activeWindow, kind) == &windowKinds[OUTPUT_WINDOW]) copyUserScreen(TO_PRINTER);
@@ -199,13 +214,18 @@ int commandPrintActive(void)
 	}
 	return DONE;
 }
+#endif
 
 int shellToDosCommand(void)
 {
 	int stopped;
 
-	closeMenus(-1);
+	END_MENUS();
+#ifdef TC101
+	if ((stopped = saveFilesAndDesktop(SAVE_DESKTOP)) < 0) return stopped;
+#else
 	if ((stopped = saveFilesAndDesktop(SAVE_DESKTOP, 0)) < 0) return stopped;
+#endif
 	dosShell();
 	checkNewerFiles();
 	return DONE;
@@ -216,11 +236,19 @@ int changeTransfers(void)
 {
 	register unsigned count;
 
-	closeMenus(-1);
+	END_MENUS();
+#ifdef TC101
+	count = countTransferList(transferPrograms);
+#else
 	if ((count = countTransferList(transferPrograms)) >= MOST_TRANSFERS) count--;
+#endif
 	((listPane far *)farAddress(&programTitlesList))->count = count;
 	beginListEdit();
+#ifdef TC101
+	finishListChanges(showDialog(currentArgument()) == ANSWER_OK ? 1 : 0);
+#else
 	finishListChanges(showDialog(&transferDialog) == ANSWER_OK ? 1 : 0);
+#endif
 	return DONE;
 }
 
@@ -228,8 +256,12 @@ int quitProgramCommand(void)
 {
 	register int stopped;
 
-	closeMenus(-1);
+	END_MENUS();
+#ifdef TC101
+	stopped = saveFilesAndDesktop(ASK_FOR_FILES | SAVE_DESKTOP);
+#else
 	stopped = saveFilesAndDesktop(ASK_FOR_FILES | SAVE_DESKTOP, 1);
+#endif
 	if (stopped >= 0) leaveForGood(0);
 	return stopped;
 }
@@ -239,7 +271,7 @@ int askForLineNumber(void)
 {
 	int next = STAY;
 
-	closeMenus(-1);
+	END_MENUS();
 	if (EDITED_WINDOW) {
 		putWindowOnTop(topOfKind(EDITOR_WINDOW));
 		FINISH_KEYS(EDITED_WINDOW);
@@ -251,7 +283,7 @@ int askForLineNumber(void)
 
 int searchForStringCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	findInEditor(EDITED_WINDOW);
@@ -260,7 +292,7 @@ int searchForStringCommand(void)
 
 int commandSearchReplace(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	beginReplacing(EDITED_WINDOW);
@@ -281,7 +313,7 @@ int clipboardWindowCommand(void)
 {
 	unsigned page;
 
-	closeMenus(-1);
+	END_MENUS();
 	EDITED_WINDOW = clipboardEditor;
 	if (EDITOR_RECORD(clipboardEditor)->page == HAS_NO_WINDOW) {
 		makeInactive(activeWindow);
@@ -301,7 +333,13 @@ int clipboardWindowCommand(void)
 
 int copyTextCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
+#ifdef TC101
+	if (windowCount) {
+		if (OF(activeWindow, kind) == &windowKinds[HELP_WINDOW]) copyHelpText();
+		else if (OF(activeWindow, editor)) copyPart(EDITED_WINDOW);
+	}
+#else
 	if (windowCount) {
 		if (OF(activeWindow, kind) == &windowKinds[HELP_WINDOW]) copyHelpText();
 		else if (OF(activeWindow, kind) == &windowKinds[MESSAGE_WINDOW]) sendMessages(TO_EDITOR);
@@ -311,36 +349,40 @@ int copyTextCommand(void)
 			copyPart(EDITED_WINDOW);
 		}
 	}
+#endif
 	return DONE;
 }
 
 /* Copy example */
 int copyFromHelp(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	if (windowCount && OF(activeWindow, kind) == &windowKinds[HELP_WINDOW]) copyHelpExample();
 	return DONE;
 }
 
+/* 1.01: the item is "Restore line" */
 int undoCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	FINISH_KEYS(EDITED_WINDOW);
 	revokeStep(EDITED_WINDOW);
 	return DONE;
 }
 
+#ifndef TC101
 int redoChangeCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	FINISH_KEYS(EDITED_WINDOW);
 	stepAgain(EDITED_WINDOW);
 	return DONE;
 }
+#endif
 
 int cutBlock(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	FINISH_KEYS(EDITED_WINDOW);
 	cutSelectedText(EDITED_WINDOW);
 	return DONE;
@@ -348,7 +390,7 @@ int cutBlock(void)
 
 int pasteFromClipboardCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	FINISH_KEYS(EDITED_WINDOW);
 	pasteFromClipboard(EDITED_WINDOW);
 	return DONE;
@@ -356,7 +398,7 @@ int pasteFromClipboardCommand(void)
 
 int clearBlock(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	FINISH_KEYS(EDITED_WINDOW);
 	eraseSelected(EDITED_WINDOW);
 	return DONE;
@@ -369,7 +411,7 @@ int showAFunction(void)
 	sourceLine at;
 	register int next = DONE;
 
-	closeMenus(-1);
+	END_MENUS();
 	((inputField far *)farAddress(&functionNameField))->text = name;
 	((inputField far *)farAddress(&functionNameField))->size = FIELD_SIZE;
 	takeWordAtCursor(name, FIELD_SIZE);
@@ -431,8 +473,10 @@ int openMessages(void)
 		makeNewWindow(MESSAGE_WINDOW);
 		showPage(1);
 	}
+#ifndef TC101
 	enableCommands(COMMAND_BIT(CB_COPY), !countedLines);
 	enableCommands(COMMAND_BIT(CB_PRINT), !countedLines);
+#endif
 	return DONE;
 }
 
@@ -443,8 +487,10 @@ int commandOutputPage(void)
 		makeNewWindow(OUTPUT_WINDOW);
 		showPage(1);
 	}
+#ifndef TC101
 	enableCommands(COMMAND_BIT(CB_COPY), 0);
 	enableCommands(COMMAND_BIT(CB_PRINT), 0);
+#endif
 	return DONE;
 }
 
@@ -507,7 +553,7 @@ int takeNextWindowCommand(void)
 /* ---- the system menu */
 int repaintWholeScreenCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	resetIdeScreen(1);
 	return DONE;
 }
@@ -515,7 +561,7 @@ int repaintWholeScreenCommand(void)
 /* Clear desktop: closes all windows until the user stops it, and forgets the closed ones and the former inputs */
 int emptyAllWindowsCommand(void)
 {
-	closeMenus(-1);
+	END_MENUS();
 	while (windowCount) {
 		if (OF(activeWindow, editor) && !offerSave(OF(activeWindow, editor))) goto stopped;
 		endOneWindow(activeWindow);
@@ -525,3 +571,18 @@ int emptyAllWindowsCommand(void)
 stopped:
 	return DONE;
 }
+
+#ifdef TC101
+/* Options|Full menus: the menus are short, or have all items */
+int shortMenusCommand(void)
+{
+	fullMenus = 0;
+	return DONE;
+}
+
+int fullMenusCommand(void)
+{
+	fullMenus = 1;
+	return DONE;
+}
+#endif

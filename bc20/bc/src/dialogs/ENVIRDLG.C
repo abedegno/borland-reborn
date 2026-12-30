@@ -23,7 +23,11 @@ static char lines43Text[] = "~43/50 lines    ";
 static char sourceTrackingText[] = "Source Tracking     ";
 static char newWindowText[] = "~New window     ";
 static char currentWindowText[] = "~Current window ";
+#ifdef TC101
+static char autoSaveText[] = "Auto Save              ";
+#else
 static char autoSaveText[] = "Auto-save              ";
+#endif
 static char editorFilesText[] = "~Editor files      ";
 static char environmentText[] = "En~vironment       ";
 static char desktopText[] = "~Desktop           ";
@@ -106,6 +110,12 @@ static control shortPreferencesControls[] = {
 dialog shortPreferencesDialog = { DIALOG_SHAPE(shortPreferencesWindowTitle, 36, 11),
 	&shortPreferencesOk, 7, shortPreferencesControls, donePreferencesDialog };
 
+#ifdef TC101
+#define EDITOR_DIALOG_HEIGHT 14
+#else
+#define EDITOR_DIALOG_HEIGHT 16
+#endif
+
 /* ---- Options|Environment|Editor */
 static char editorOptionsText[] = "Editor Options           ";
 char createBackupFilesText[] = "Create backup ~files ";
@@ -115,14 +125,20 @@ static char useTabCharacterText[] = "~Use tab character   ";
 static char optimalFillText[] = "~Optimal fill        ";
 static char backspaceUnindentsText[] = "~Backspace unindents ";
 static char cursorThroughTabsText[] = "~Cursor through tabs ";
+#ifndef TC101
 static char groupUndoText[] = "~Group undo          ";
 static char persistentBlocksText[] = "~Persistent blocks   ";
+#endif
 char shortPreferencesTabSizeText[] = "~Tab Size";
 static char defaultExtensionText[] = "~Default Extension";
 static caption editorOptionsTitle = { 3, 2, 0, editorOptionsText };
 static checkBox editorBoxes[] = {
 	{ { 3, 3, 0, HC_CREATE_BACKUP_FILES, hintCreateBackupFiles }, createBackupFilesText,
+#ifdef TC101
+	  &createBackups, 2, 1, 0, 6, 1, 6, 1 },
+#else
 	  &createBackups, 2, 1, 0, 8, 1, 8, 1 },
+#endif
 	{ { 3, 4, 0, HC_INSERT_MODE, hintInsertMode }, insertModeText,
 	  &isOverwriteMode, 2, 0, 1, 0, 2, 0, 2 },
 	{ { 3, 5, 0, HC_AUTOINDENT_MODE, hintAutoindentMode }, autoindentModeText,
@@ -133,23 +149,50 @@ static checkBox editorBoxes[] = {
 	  &optimalFill, 2, 1, 0, 3, 5, 3, 5 },
 	{ { 3, 8, 0, HC_BACKSPACE_UNINDENTS, hintBackspaceUnindents }, backspaceUnindentsText,
 	  &editBackspaceUnindents, 2, 1, 0, 4, 6, 4, 6 },
+#ifdef TC101
+	{ { 3, 9, 0, HC_CURSOR_THROUGH_TABS, hintCursorThroughTabs }, cursorThroughTabsText,
+	  &editThroughTabs, 2, 1, 0, 5, 0, 5, 0 },
+#else
 	{ { 3, 9, 0, HC_CURSOR_THROUGH_TABS, hintCursorThroughTabs }, cursorThroughTabsText,
 	  &editThroughTabs, 2, 1, 0, 5, 7, 5, 7 },
+#endif
+#ifndef TC101
 	{ { 3, 10, 0, HC_GROUP_UNDO, hintGroupUndo }, groupUndoText,
 	  &editGroupUndos, 2, 1, 0, 6, 8, 6, 8 },
 	{ { 3, 11, 0, HC_PERSISTENT_BLOCKS, hintPersistentBlocks }, persistentBlocksText,
 	  &keysReplace, 2, 0, 1, 7, 0, 7, 0 }
+#endif
 };
+#ifdef TC101
+static checkGroup editorChecks = { 0, 7, editorBoxes, &editorOptionsTitle };
+#else
 static checkGroup editorChecks = { 0, 9, editorBoxes, &editorOptionsTitle };
+#endif
+#ifdef TC101
+static caption editorTabSizeTitle = { 3, 11, 0, shortPreferencesTabSizeText };
+static inputField editorTabSizeField = { { 12, 11, 5, HC_TAB_SIZE, hintTabSize },
+#else
 static caption editorTabSizeTitle = { 3, 13, 0, shortPreferencesTabSizeText };
 static inputField editorTabSizeField = { { 12, 13, 5, HC_TAB_SIZE, hintTabSize },
+#endif
 	tabSizeText, 4, 0, checkTabSize, 0, &editorTabSizeTitle };
+#ifdef TC101
+static caption defaultExtensionTitle = { 3, 13, 0, defaultExtensionText };
+static inputField defaultExtensionField = { { 21, 13, 6, HC_DEFAULT_EXTENSION, hintDefaultExtension },
+#else
 static caption defaultExtensionTitle = { 3, 15, 0, defaultExtensionText };
 static inputField defaultExtensionField = { { 21, 15, 6, HC_DEFAULT_EXTENSION, hintDefaultExtension },
+#endif
 	defaultExtension, 4, 0, checkDefaultExtension, IF_CAPITALS, &defaultExtensionTitle };
+#ifdef TC101
+static button editorOk = { { 30, 7, 0, HC_OK, hintOk }, okText, pressedOk };
+static button editorCancel = { { 30, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
+static button editorHelp = { { 30, 13, 0, HC_EDITOR_HELP, hintDialogHelp }, helpText, pressHelp };
+#else
 static button editorOk = { { 30, 4, 0, HC_OK, hintOk }, okText, pressedOk };
 static button editorCancel = { { 30, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button editorHelp = { { 30, 12, 0, HC_EDITOR_HELP, hintDialogHelp }, helpText, pressHelp };
+#endif
 static drawnControl editorDrawn = { enterEditorOptions, 0 };
 static control editorControls[] = {
 	{ CK_DRAWN, &editorDrawn },
@@ -162,7 +205,7 @@ static control editorControls[] = {
 };
 
 static char editorWindowTitle[] = " Editor Options ";
-dialog editorDialog = { DIALOG_SHAPE(editorWindowTitle, 40, 16),
+dialog editorDialog = { DIALOG_SHAPE(editorWindowTitle, 40, EDITOR_DIALOG_HEIGHT),
 	&editorOk, 7, editorControls, leaveEditOptions };
 
 /* ---- Options|Environment|Mouse */
@@ -240,6 +283,7 @@ static char saveOptionsWindowTitle[] = " Save Options ";
 dialog saveOptionsDialog = { DIALOG_SHAPE(saveOptionsWindowTitle, 36, 7),
 	&saveOptionsOk, 4, saveOptionsControls };
 
+#ifndef TC101
 /* ---- Options|Environment|Desktop */
 static char historyListsText[] = "~History lists     ";
 static char clipboardText[] = "~Clipboard         ";
@@ -269,3 +313,4 @@ static control desktopControls[] = {
 static char desktopWindowTitle[] = " Desktop Preferences ";
 dialog desktopDialog = { DIALOG_SHAPE(desktopWindowTitle, 36, 8),
 	&desktopOk, 4, desktopControls };
+#endif

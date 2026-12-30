@@ -23,20 +23,34 @@ _DATA	ends
 
 adjust		equ	word ptr [bp+6]	; the procedure
 thisWindow	equ	word ptr [bp-2]
+ifdef	TC101
+editOffset	equ	word ptr [bp-4]	; editData
+editHandle	equ	word ptr [bp-6]
+editSegment	equ	word ptr [bp-8]	; DS
+firstColumn	equ	word ptr [bp-0ah]	; column of the first character of the line
+else
 editOffset	equ	word ptr [bp-6]	; editData
 editHandle	equ	word ptr [bp-8]
 editSegment	equ	word ptr [bp-0ah]	; DS
 firstColumn	equ	word ptr [bp-0ch]	; column of the first character of the line
+endif
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_UPDATE_DELETE_LINE, EK_UPDATE_FOR_CUT_LINE, EK_UPDATE_FOR_DELETE_CHAR
 	public	EK_UPDATE_FOR_INSERT_CHAR, EK_UPDATE_FOR_SPLIT_LINE, EK_UPDATE_LINES_JOIN
+ifdef	TC101
+	public	EK_UPDATE_FOR_CUT_BLANKS
+endif
 
 AdjustMarks	proc	far
 	push	bp
 	mov	bp, sp
+ifdef	TC101
+	sub	sp, 0ah
+else
 	sub	sp, 0ch
+endif
 	push	ax
 	push	bx
 	push	cx
@@ -86,9 +100,13 @@ AdjustMarks	proc	far
 	lodsw
 	mov	cx, ax
 	jcxz	@@colouredDone
+ifdef	TC101
+	mov	di, size MARK
+else
 	push	si
 	push	cx
 	mov	di, size MARK
+endif
 ; a breakpoint stands at the first character
 	mov	ax, firstColumn
 @@nextColoured:
@@ -100,9 +118,16 @@ AdjustMarks	proc	far
 @@notThis:
 	add	si, di
 	loop	@@nextColoured
+ifdef	TC101
+	sub	si, si
+	lodsw
+	mov	cx, ax
+	stc
+else
 	pop	cx
 	pop	si
 	stc
+endif
 	call	adjust
 @@colouredDone:
 	mov	ds, editSegment
@@ -133,9 +158,15 @@ AdjustMarks	proc	far
 @@loaded:
 	mov	ds, dx
 	assume	ds:nothing
+ifdef	TC101
+	pop	dx
+	pop	bx
+	sub	si, si
+else
 	sub	si, si
 	pop	dx
 	pop	bx
+endif
 @@nextWindow:
 	cmp	si, thisWindow
 	je	@@notSame
@@ -264,6 +295,7 @@ JoinAt	proc	near
 @@next:
 	mov	ax, [si].posLine
 	cmp	ax, dx
+ifndef	TC101
 	jne	@@other
 	cmp	di, size POS			; not a MARK
 	je	@@notThis
@@ -272,6 +304,7 @@ JoinAt	proc	near
 	mov	[si].posColumn, DELETED
 	jmp	@@notThis
 @@other:
+endif
 	jbe	@@notThis
 	inc	ax
 	je	@@notThis
@@ -355,6 +388,34 @@ EK_UPDATE_FOR_DELETE_CHAR	proc	far
 	LEAVEPROC
 EK_UPDATE_FOR_DELETE_CHAR	endp
 
+ifdef	TC101
+; the line loses BX characters at its beginning
+DeleteFirstAt	proc	near
+@@next:
+	cmp	[si].posLine, dx
+	je	@@sameLine
+@@notThis:
+	add	si, di
+	loop	@@next
+	ret
+@@sameLine:
+	sub	[si].posColumn, bx
+	jg	@@notThis
+	mov	[si].posColumn, 1
+	jmp	@@notThis
+DeleteFirstAt	endp
+
+; BX characters were deleted at the beginning of the line of the cursor
+EK_UPDATE_FOR_CUT_BLANKS	proc	far
+	EDITPROC
+	push	ax
+	mov	ax, offset DeleteFirstAt
+	xchg	ax, [bp-2]
+	call	AdjustMarks
+	LEAVEPROC
+EK_UPDATE_FOR_CUT_BLANKS	endp
+endif
+
 ; the whole line goes
 RemoveLineAt	proc	near
 	jb	@@next
@@ -404,10 +465,15 @@ CutAt	proc	near
 	cmp	[si].posLine, dx
 	jne	@@notThis
 	cmp	[si].posColumn, bx
+ifdef	TC101
+	jl	@@notThis
+	mov	[si].posColumn, bx
+else
 	jl	@@notThis
 	cmp	di, size POS
 	je	@@notThis
 	mov	[si].posColumn, DELETED
+endif
 @@notThis:
 	add	si, di
 	loop	@@next

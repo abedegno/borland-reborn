@@ -49,7 +49,11 @@ typedef unsigned JUMP_BUFFER[10];
 extern int far pascal SETJMP(JUMP_BUFFER far *buffer);
 extern void far pascal LONGJMP(JUMP_BUFFER far *buffer, int value);
 
-#ifdef TC101
+#if defined(TC101) && !defined(IDE)
+#define TLINK301	/* TLINK 3.01's version; TC.EXE 1.01 has one between it and 2.0's */
+#endif
+
+#ifdef TLINK301
 /* match: enums, since Turbo C 2.0 never keeps an enum in a register, and 1.01 has
    the variables of these types on the stack */
 typedef enum { FALSE, TRUE } BOOL;
@@ -230,7 +234,7 @@ compound:
 		register unsigned n;
 #else
 		register unsigned n;
-#ifdef TC101
+#ifdef TLINK301
 		BOOL is_function;
 #else
 		register int is_function;
@@ -238,7 +242,7 @@ compound:
 #endif
 		/* a pointer or a reference: the type pointed to, then the
 		   declarator */
-#ifdef TC101
+#ifdef TLINK301
 		BOOL is_reference;
 #else
 		int is_reference;
@@ -298,7 +302,7 @@ compound:
 			}
 		}
 	} else if (*s == 'a') {
-#ifdef TC101
+#ifdef TLINK301
 		register int n;
 #else
 		register unsigned n;
@@ -357,7 +361,7 @@ compound:
 			*room = 0;
 		decode_arguments(&s, &d, room);
 		if (*s == '$') {
-#ifdef TC101
+#ifdef TLINK301
 			char returned[64];
 			char far *start;
 #else
@@ -393,7 +397,7 @@ static void near pascal decode_arguments(char far * far *source,
 	register int k;
 	register int count;
 #else
-#ifdef TC101
+#ifdef TLINK301
 	register unsigned length;
 #else
 	register int count;
@@ -403,7 +407,7 @@ static void near pascal decode_arguments(char far * far *source,
 	char far *s;
 	char far *d;
 	unsigned room;
-#ifdef TC101
+#ifdef TLINK301
 	int count;
 	char _ss *arguments[36];
 #else
@@ -411,7 +415,7 @@ static void near pascal decode_arguments(char far * far *source,
 #endif
 	unsigned saved_room;
 	char _ss *saved_arena;
-#ifndef TC101
+#ifndef TLINK301
 	char far *start;
 	unsigned size;
 	char _ss *arguments[36];
@@ -455,7 +459,7 @@ static void near pascal decode_arguments(char far * far *source,
 				} else
 					LONGJMP(&failed, 1);
 			} else {
-#ifdef TC101
+#ifdef TLINK301
 				char far *start;
 				unsigned size;
 
@@ -508,11 +512,17 @@ enum name_kind {
    member name to member, either of which may be 0.  A name that does not
    start with '@' is copied as it is.  Returns the
    kind of name. */
-#ifdef TC101
+#ifdef TLINK301
 int far pascal UNMANGLE(char far *name, char far *buffer, int size,
 	char far *classname, char far *member, int arguments)
 {
 	register unsigned length;
+#elif defined(TC101)
+int far pascal UNMANGLE(char far *name, char far *buffer, int size,
+	char far *classname, char far *member, int arguments)
+{
+	register unsigned length;
+	register int kind;
 #else
 int far pascal UNMANGLE(char far *name, char far *buffer, register int size,
 	char far *classname, char far *member, int arguments)
@@ -530,7 +540,7 @@ int far pascal UNMANGLE(char far *name, char far *buffer, register int size,
 	char is_const, is_volatile;
 	char arena_space[128];
 	char copy[64];
-#ifdef TC101
+#ifdef TLINK301
 	enum name_kind kind;
 #endif
 
@@ -600,7 +610,7 @@ named:
 	if (classname)
 		STRING_COPY(classname, class_name);
 	if (member) {
-#ifndef TC101
+#ifndef TLINK301
 		if (buffer == 0) {
 			out = member;
 			arguments = 0;
@@ -631,7 +641,7 @@ overflow:
 		*out++ = ':';
 		room -= length + 2;
 	}
-#ifndef TC101
+#ifndef TLINK301
 spell:
 #endif
 	switch (kind) {

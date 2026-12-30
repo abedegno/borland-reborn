@@ -22,6 +22,14 @@ lowPart		equ	word ptr [bp-10h]	; the first part begins here
 highPart	equ	word ptr [bp-12h]	; the second part, and later where the first one will be
 partsEnd	equ	word ptr [bp-14h]
 freePlace	equ	word ptr [bp-16h]
+ifdef	TC101
+copyLine	equ	word ptr [bp-2]	; the line that is copied
+skipped		equ	word ptr [bp-4]	; characters of the first line before the block
+lastLength	equ	word ptr [bp-6]	; those of the last line that are in the block
+firstCopied	equ	word ptr [bp-8]	; the line where the copy begins
+copiedLength	equ	word ptr [bp-0ah]
+noRoom		equ	word ptr [bp-0ch]
+else
 oldBlockColumn	equ	word ptr [bp-2]
 oldBlockLine	equ	word ptr [bp-4]
 oldEndColumn	equ	word ptr [bp-6]
@@ -34,6 +42,7 @@ lastLength	equ	word ptr [bp-12h]	; those of the last line that are in the block
 firstCopied	equ	word ptr [bp-14h]	; the line where the copy begins
 copiedLength	equ	word ptr [bp-16h]
 noRoom		equ	word ptr [bp-18h]
+endif
 foundBehind	equ	word ptr [bp-2]	; the cursor is before the found text
 savedOptions	equ	word ptr [bp-6]
 
@@ -42,10 +51,62 @@ EDIT2_TEXT	segment	byte public 'CODE'
 ; the other modules of this segment
 	extrn	EK_BACKSPACE_DELETE:far, EK_DELETE_CHARACTER:far, EK_END_CURSOR:far
 	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_MOVE_TO_TEMP_POS:far
+ifdef	TC101
+	extrn	EK_DELETE_LINE:far, EK_DELETE_TO_END_OF_LINE:far, EK_UPDATE_AFTER_MOVE:far
+	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far, MCMD_SET_TEMP_POS:far
+else
 	extrn	EK_UPDATE_AFTER_MOVE:far, EK_UPDATE_ON_DELETE:far, MCMD_SET_BLOCK_BEG:far
 	extrn	MCMD_SET_BLOCK_END:far, MCMD_SET_TEMP_POS:far
+endif
 	public	MCMD_COPY_BLOCK, MCMD_DELETE_BLOCK, MCMD_MOVE_BLOCK, MCMD_REPLACE_FOUND
 
+ifdef	TC101
+; command: the lines in the block go one by one, and MCMD_RESTORE_LINE can bring back the one that is left
+MCMD_DELETE_BLOCK	proc	far
+	EDITPROC
+	call	EK_BLOCK_VISIBLE
+	je	@@leave
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_KEEP_LINE
+	call	EK_LOAD_EDIT
+	push	ds:win.options
+	or	ds:win.options, NO_UNDO
+	call	EK_MOVE_TO_BLOCK_END	; what is behind the block becomes a line
+	call	EK_LOAD_EDIT
+@@split:
+	mov	byte ptr ds:key, 13
+	call	EK_INSERT_BLANK
+	call	EK_LOAD_EDIT
+	jae	@@isSplit
+	call	EK_MOVE_TO_BLOCK_END	; no room: the block gets shorter
+	call	EK_BACKSPACE_DELETE
+	call	EK_LOAD_EDIT
+	jmp	@@split
+@@isSplit:
+	mov	ax, ds:win.blockLine
+	mov	cx, ds:win.endLine
+	sub	cx, ax
+	jbe	@@firstLine
+	inc	ax
+	mov	ds:win.line, ax
+@@nextLine:
+	push	cx
+	call	EK_DELETE_LINE
+	pop	cx
+	loop	@@nextLine
+@@firstLine:
+	call	EK_MOVE_TO_BLOCK_BEG
+	call	EK_DELETE_TO_END_OF_LINE
+	call	EK_DELETE_CHARACTER
+	call	EK_LOAD_EDIT
+	or	ds:win.redraw, DRAW_ALL or JOIN_TEXTS
+	pop	ds:win.options
+	clc
+@@leave:
+	LEAVEPROC
+MCMD_DELETE_BLOCK	endp
+
+endif
 ; splits the line of the cursor. Carry: failed
 BreakTemp	proc	near
 	mov	ds:blockBreaks, 0
@@ -129,10 +190,13 @@ JoinBreaks	proc	near
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
 @@done:
+ifndef	TC101
 	mov	ds:blockBreaks, 0
+endif
 	ret
 JoinBreaks	endp
 
+ifndef	TC101
 ; command
 MCMD_DELETE_BLOCK	proc	far
 	EDITPROC
@@ -204,7 +268,7 @@ MCMD_DELETE_BLOCK	proc	far
 	mov	ds:win.line, ax
 	mov	ds:win.column, 1
 	call	EK_LOAD_SEGMENT
-	mov	es:[nearLines], 0
+	mov	es:[nearLines], NO_NEAR_LINE
 	call	EK_MOVE_TO_BLOCK_BEG
 	call	EK_LOAD_EDIT
 	test	ds:blockBreaks, BREAK_BEGIN
@@ -219,6 +283,7 @@ MCMD_DELETE_BLOCK	proc	far
 @@leave:
 	LEAVEPROC
 MCMD_DELETE_BLOCK	endp
+endif
 
 EDIT2_TEXT	ends
 
@@ -344,7 +409,11 @@ MoveTexts	proc	near
 @@nextCycle:
 	mov	si, ax
 	lea	di, heldText
+ifdef	TC101
+	mov	ax, ss
+else
 	mov	ax, DGROUP
+endif
 	mov	es, ax
 	mov	cx, size TEXT / 2
 	rep movsw
@@ -370,11 +439,16 @@ RoomForLines	proc	near
 	adc	cx, 0
 	cmp	ax, ds:win.endColumn
 	adc	cx, 0
+ifdef	TC101
+	pop	ax
+	add	cx, ax
+else
 	mov	ax, cx
 	mov	cx, -1
 	sub	cx, ax
 	pop	ax
 	cmp	cx, ax
+endif
 	ret
 RoomForLines	endp
 
@@ -391,8 +465,12 @@ MCMD_MOVE_BLOCK	proc	far
 	mov	ax, TOO_MANY_LINES
 	or	ds:failures, al
 	mov	ds:result, ax
+ifdef	TC101
+	jmp	@@leave
+else
 @@jumpFailed:
 	jmp	@@failedNow
+endif
 ; where the window will be: lines above it that go away count
 @@haveRoom:
 	mov	ax, ds:win.topLine
@@ -409,6 +487,11 @@ MCMD_MOVE_BLOCK	proc	far
 	inc	ax
 @@keepTop:
 	push	ax
+ifdef	TC101
+	push	ds:win.options
+	or	ds:win.options, NO_UNDO
+	and	ds:win.options, not OVERWRITE_MODE
+endif
 	call	MCMD_SET_TEMP_POS
 	call	EK_LOAD_EDIT
 	mov	ax, ds:win.tempLine
@@ -421,16 +504,26 @@ MCMD_MOVE_BLOCK	proc	far
 @@checkEnd:
 	cmp	ax, ds:win.endLine
 	ja	@@outside
+ifdef	TC101
+	jb	@@failed
+	cmp	bx, ds:win.endColumn
+	jbe	@@failed
+else
 	jb	@@jumpFailed
 	cmp	bx, ds:win.endColumn
 	jbe	@@jumpFailed
+endif
 @@outside:
+ifdef	TC101
+	or	ds:status, MODIFIED or MODIFIED_NOW
+else
 	call	MCMD_MARK_BUF_MODIFIED
 	call	EK_NOTE_MOVE
 	call	EK_LOAD_EDIT
 	push	ds:win.options
 	or	ds:win.options, NO_UNDO
 	and	ds:win.options, not (OVERWRITE_MODE or REPLACE_BLOCK)
+endif
 	or	ds:win.redraw, DRAW_ALL or JOIN_TEXTS
 	mov	ax, ds:win.tempLine
 	call	EK_FIND_LINE_SEGMENT
@@ -461,9 +554,17 @@ MCMD_MOVE_BLOCK	proc	far
 @@undo:
 	call	JoinBreaks
 	call	EK_BACKSPACE_DELETE
+ifdef	TC101
+	call	EK_LOAD_EDIT
+@@failed:
+	stc
+	jmp	@@restoreTop
+@@divide:
+else
 	call	EK_LOAD_EDIT
 	jmp	@@failed
 @@divide:
+endif
 	call	DivideTexts
 	jae	@@move
 ; not enough blocks: fill up the others and try again
@@ -490,6 +591,17 @@ MCMD_MOVE_BLOCK	proc	far
 	mov	ax, ds:win.blockLine
 	mov	ds:win.tempLine, ax
 	call	JoinBreaks
+ifdef	TC101
+	call	EK_CLEAR_UNDO
+	call	EK_LOAD_EDIT
+	clc
+@@restoreTop:
+	pop	ds:win.options
+	pop	ds:win.topLine
+	lahf				; the carry flag
+	or	ds:win.redraw, DRAW_ALL or JOIN_TEXTS
+	sahf
+else
 	pop	ds:win.options
 	call	EK_NOTE_BLOCK
 	call	EK_LOAD_EDIT
@@ -503,13 +615,18 @@ MCMD_MOVE_BLOCK	proc	far
 	stc
 @@restoreTop:
 	pop	ds:win.topLine
+endif
 @@leave:
 	LEAVEPROC
 MCMD_MOVE_BLOCK	endp
 
 ; command: copies the block to the cursor. The copy is made behind the end of the text and then moved
 MCMD_COPY_BLOCK	proc	far
+ifdef	TC101
+	EDITPROC	0ch
+else
 	EDITPROC	18h
+endif
 	call	EK_BLOCK_VISIBLE
 	jne	@@visible
 	jmp	@@leave
@@ -522,9 +639,13 @@ MCMD_COPY_BLOCK	proc	far
 	inc	ax
 	je	@@tooMany
 	add	ax, cx
+ifdef	TC101
+	jae	@@haveRoom
+else
 	jb	@@tooMany
 	cmp	ax, -1
 	jb	@@haveRoom
+endif
 @@tooMany:
 	mov	ax, TOO_MANY_LINES
 	or	ds:failures, al
@@ -533,15 +654,33 @@ MCMD_COPY_BLOCK	proc	far
 @@haveRoom:
 	inc	cx
 	mov	firstCopied, cx
+ifdef	TC101
+	call	EK_FIND_CURSOR_LINE
+else
 	call	MCMD_MARK_BUF_MODIFIED
 	call	EK_NOTE_BLOCK
 	call	EK_FIND_CURSOR_LINE
+endif
 	call	EK_LOAD_SEGMENT
 	mov	bx, ds:current
 	call	EK_SPREAD_NUMBERS
+ifdef	TC101
+	call	EK_KEEP_LINE
+endif
 	call	EK_LOAD_EDIT
 	push	ds:win.options
 	or	ds:win.options, NO_UNDO
+ifdef	TC101
+	and	ds:win.options, not OVERWRITE_MODE
+	mov	ax, ds:win.blockLine
+	mov	copyLine, ax
+	mov	ax, ds:win.blockColumn
+	dec	ax
+	mov	skipped, ax
+	mov	ax, ds:win.endColumn
+	dec	ax
+	mov	lastLength, ax
+else
 	and	ds:win.options, not (OVERWRITE_MODE or REPLACE_BLOCK)
 	mov	ax, ds:win.blockLine
 	mov	oldBlockLine, ax
@@ -560,6 +699,7 @@ MCMD_COPY_BLOCK	proc	far
 	mov	oldColumn, ax
 	mov	ax, ds:win.line
 	mov	oldLine, ax
+endif
 	mov	noRoom, 0
 @@newText:
 	call	EK_ADD_LAST_SEGMENT
@@ -642,9 +782,16 @@ MCMD_COPY_BLOCK	proc	far
 	call	MCMD_MOVE_BLOCK
 	call	EK_LOAD_EDIT
 	jae	@@good
+ifdef	TC101
+; deletes the copy
+else
 ; deletes the copy, and the block is where it was
+endif
 @@undo:
 	call	MCMD_DELETE_BLOCK
+ifdef	TC101
+	call	EK_LOAD_EDIT
+else
 	call	EK_END_CURSOR
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
@@ -662,6 +809,7 @@ MCMD_COPY_BLOCK	proc	far
 	mov	ds:win.line, ax
 	pop	ds:win.options
 	jmp	@@leave
+endif
 ; deletes the line that is left at the end
 @@good:
 	push	ds:win.topLine
@@ -672,8 +820,10 @@ MCMD_COPY_BLOCK	proc	far
 	call	EK_LOAD_EDIT
 	pop	ds:win.topLine
 	pop	ds:win.options
+ifndef	TC101
 	call	EK_NOTE_COPY
 	call	EK_LOAD_EDIT
+endif
 @@leave:
 	LEAVEPROC
 MCMD_COPY_BLOCK	endp
@@ -681,8 +831,10 @@ MCMD_COPY_BLOCK	endp
 ; command: argument = a FIND, whose text replaces what MCMD_SEARCH has found. The block stays where it is
 MCMD_REPLACE_FOUND	proc	far
 	EDITPROC	6
+ifndef	TC101
 	call	EK_NOTE_BLOCK
 	call	EK_LOAD_EDIT
+endif
 	mov	ax, ds:win.endColumn	; savedColumn and tempColumn keep the block, and the found text is the block
 	mov	ds:win.savedColumn, ax
 	mov	ax, ds:win.endLine
@@ -768,10 +920,17 @@ MCMD_REPLACE_FOUND	endp
 
 EDIT2_TEXT	ends
 
+ifdef	TC101
+	extrn	EK_ADD_LAST_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CLEAR_UNDO:far, EK_COUNT_TEXT_LINES:far
+	extrn	EK_FIND_A_LINE:far, EK_FIND_CURSOR_LINE:far, EK_FIND_LINE_SEGMENT:far
+	extrn	EK_GOTO_FIRST_SEGMENT:far, EK_INSERT_BLANK:far, EK_KEEP_LINE:far, EK_KEEP_THE_BLOCK:far
+	extrn	EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_PACK_SEGMENTS:far, EK_SPREAD_NUMBERS:far
+else
 	extrn	EK_ADD_LAST_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_COUNT_TEXT_LINES:far, EK_CUT_TEXT:far
 	extrn	EK_FIND_A_LINE:far, EK_FIND_CURSOR_LINE:far, EK_FIND_LINE_SEGMENT:far
 	extrn	EK_GOTO_FIRST_SEGMENT:far, EK_INSERT_BLANK:far, EK_KEEP_THE_BLOCK:far, EK_LOAD_EDIT:far
 	extrn	EK_LOAD_SEGMENT:far, EK_NOTE_BLOCK:far, EK_NOTE_COPY:far, EK_NOTE_MOVE:far, EK_NOTE_PLACE:far
 	extrn	EK_PACK_SEGMENTS:far, EK_SPREAD_NUMBERS:far, MCMD_MARK_BUF_MODIFIED:far
+endif
 
 	end

@@ -19,7 +19,11 @@ EDIT2_TEXT	segment	byte public 'CODE'
 ; the other modules of this segment
 	extrn	EK_CLEAN_LINE_UP:far
 	public	EK_MOVE_TO_BLOCK_BEG, EK_MOVE_TO_BLOCK_END, EK_MOVE_TO_TEMP_POS, EK_SET_TEMP_POS
+ifdef	TC101
+	public	EK_UPDATE_AFTER_MOVE, MCMD_HIDE_BLOCK
+else
 	public	EK_UPDATE_AFTER_MOVE, EK_UPDATE_ON_DELETE, MCMD_HIDE_BLOCK
+endif
 	public	MCMD_MOVE_TO_BLOCK_BEG, MCMD_MOVE_TO_BLOCK_END, MCMD_MOVE_TO_MARK
 	public	MCMD_MOVE_TO_PREV_POS, MCMD_MOVE_TO_TEMP_POS, MCMD_SET_BLOCK_BEG
 	public	MCMD_SET_BLOCK_END, MCMD_SET_MARK, MCMD_SET_PREV_POS, MCMD_SET_TEMP_POS
@@ -199,6 +203,7 @@ GoToPlace	proc	near
 	ret
 GoToPlace	endp
 
+ifndef	TC101
 ; the same with a record for undo
 GoToPlaceNoted	proc	near
 	push	si
@@ -208,6 +213,7 @@ GoToPlaceNoted	proc	near
 	call	GoToPlace
 	ret
 GoToPlaceNoted	endp
+endif
 
 ; command: the cursor and the previous place change places
 MCMD_SWAP_PREV_POS	proc	far
@@ -225,12 +231,25 @@ MCMD_SWAP_PREV_POS	proc	far
 	mov	si, offset win.column
 	pop	[si].posColumn
 	pop	[si].posLine
+ifdef	TC101
+	call	GoToPlace
+else
 	call	GoToPlaceNoted
+endif
 @@leave:
 	LEAVEPROC
 MCMD_SWAP_PREV_POS	endp
 
 ; command
+ifdef	TC101
+EK_MOVE_TO_BLOCK_BEG	label	far
+MCMD_MOVE_TO_BLOCK_BEG	proc	far
+	EDITPROC
+	mov	si, offset win.blockColumn
+	call	GoToPlace
+	LEAVEPROC
+MCMD_MOVE_TO_BLOCK_BEG	endp
+else
 MCMD_MOVE_TO_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	si, offset win.blockColumn
@@ -244,8 +263,18 @@ EK_MOVE_TO_BLOCK_BEG	proc	far
 	call	GoToPlace
 	LEAVEPROC
 EK_MOVE_TO_BLOCK_BEG	endp
+endif
 
 ; command
+ifdef	TC101
+EK_MOVE_TO_BLOCK_END	label	far
+MCMD_MOVE_TO_BLOCK_END	proc	far
+	EDITPROC
+	mov	si, offset win.endColumn
+	call	GoToPlace
+	LEAVEPROC
+MCMD_MOVE_TO_BLOCK_END	endp
+else
 MCMD_MOVE_TO_BLOCK_END	proc	far
 	EDITPROC
 	mov	si, offset win.endColumn
@@ -259,16 +288,30 @@ EK_MOVE_TO_BLOCK_END	proc	far
 	call	GoToPlace
 	LEAVEPROC
 EK_MOVE_TO_BLOCK_END	endp
+endif
 
 ; command
 MCMD_MOVE_TO_PREV_POS	proc	far
 	EDITPROC
 	mov	si, offset win.prevColumn
+ifdef	TC101
+	call	GoToPlace
+else
 	call	GoToPlaceNoted
+endif
 	LEAVEPROC
 MCMD_MOVE_TO_PREV_POS	endp
 
 ; command
+ifdef	TC101
+EK_MOVE_TO_TEMP_POS	label	far
+MCMD_MOVE_TO_TEMP_POS	proc	far
+	EDITPROC
+	mov	si, offset win.tempColumn
+	call	GoToPlace
+	LEAVEPROC
+MCMD_MOVE_TO_TEMP_POS	endp
+else
 MCMD_MOVE_TO_TEMP_POS	proc	far
 	EDITPROC
 	mov	si, offset win.tempColumn
@@ -282,13 +325,18 @@ EK_MOVE_TO_TEMP_POS	proc	far
 	call	GoToPlace
 	LEAVEPROC
 EK_MOVE_TO_TEMP_POS	endp
+endif
 
 ; command
 MCMD_MOVE_TO_MARK	proc	far
 	EDITPROC
 	call	MarkFromMacro
 	jb	@@leave
+ifdef	TC101
+	call	GoToPlace
+else
 	call	GoToPlaceNoted
+endif
 @@leave:
 	LEAVEPROC
 MCMD_MOVE_TO_MARK	endp
@@ -455,6 +503,7 @@ EK_UPDATE_AFTER_MOVE	proc	far
 	LEAVEPROC
 EK_UPDATE_AFTER_MOVE	endp
 
+ifndef	TC101
 ; the lines from DI to DX-1 are deleted
 DeleteEntries	proc	near
 @@nextEntry:
@@ -597,11 +646,16 @@ EK_UPDATE_ON_DELETE	proc	far
 	sub	ax, di
 	LEAVEPROC
 EK_UPDATE_ON_DELETE	endp
+endif
 
 EDIT2_TEXT	ends
 
 	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far
 	extrn	EK_GET_COLUMN:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_NEXT_COMMAND_BYTE:far
+ifdef	TC101
+	extrn	HANDLEADDRESS:far
+else
 	extrn	EK_NOTE_PLACE:far, HANDLEADDRESS:far
+endif
 
 	end

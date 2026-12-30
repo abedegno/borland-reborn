@@ -14,6 +14,7 @@
 #include "DIALOG.H"
 #include "INPUTLIN.H"
 #include "EDBUFFER.H"
+#include "VERSION.H"
 
 #define LONGEST_LINE	256
 #define CTRL_P		0x10
@@ -98,18 +99,24 @@ void far displayInput(register inputEdit *line)
 }
 
 /* The mouse was pressed in the line: the cursor goes there, and what the mouse passes until it is let go is marked.
-   Gives KEY, or MOUSE_DOWN when the line had to be shifted */
+   Gives KEY, or MOUSE_DOWN when the line had to be shifted (1.01 gives nothing) */
+#ifdef TC101
+static void near markWithMouse(char far *text)
+#else
 static int near markWithMouse(char far *text, int key)
+#endif
 {
 	struct page far *page;
 	unsigned left, right;			/* columns of the screen */
 	int wait, moved, anchor, typed, meaning;
-	unsigned where;
 	register unsigned column, before;
 
 	watchMoves(1);
 	moved = wait = before = 0;
 	column = COLUMN_OF(lastKey->at);
+#ifdef TC101
+	usePage(pageOfCursor());
+#endif
 	page = pageRecord();
 	left = page->textLeft + 2;
 	right = page->textRight;
@@ -135,7 +142,9 @@ static int near markWithMouse(char far *text, int key)
 			} else lastSelected = markedFrom = cursorAt;
 			drawInput(text);
 			if (wait) {
+#ifndef TC101
 				key = MOUSE_DOWN;
+#endif
 				pause(wait);
 			}
 			before = column;
@@ -144,7 +153,11 @@ static int near markWithMouse(char far *text, int key)
 		if ((typed = PEEK_KEY()) != 0) {
 			if ((meaning = keyOf(typed)) == MOUSE_UP) {
 				watchMoves(0);
+#ifdef TC101
+				return;
+#else
 				return key;
+#endif
 			}
 			READ_KEY();
 			if (meaning != MOUSE_MOVED) continue;
@@ -154,6 +167,8 @@ static int near markWithMouse(char far *text, int key)
 			if (before == column) continue;
 			moved = 1;
 			if (inputLength < width) {
+				unsigned where;
+
 				if ((where = column - left) <= inputLength) cursorAt = where;
 				continue;
 			}
@@ -187,9 +202,9 @@ static int near markWithMouse(char far *text, int key)
 }
 
 /* Shift and an arrow mark text, until another key comes. The marking begins at the cursor, or, with Ctrl, at the end of what was marked */
-static void near markWithKeys(register int key, char far *text)
+static void near markWithKeys(REGISTER_20 int key, char far *text)
 {
-	int typed;
+	REGISTER_101 int typed;
 
 	if (lastKey->shifts & CTRL_PRESSED) markedFrom = lastSelected;
 	else markedFrom = lastSelected = cursorAt;
@@ -234,7 +249,6 @@ int far editInput(inputEdit *line)
 	char *before;
 	int insert;
 	int literal;			/* the next key is a character, whatever it means */
-	int high;
 	register int key, flags;
 
 	takeLine(line);
@@ -268,6 +282,8 @@ int far editInput(inputEdit *line)
 			}
 		}
 		if ((c = typed & 0xFF) == 0xFF) {			/* the mouse's events are no characters */
+			int high;
+
 			if ((high = (unsigned char)(typed >> 8)) != 0 && high <= 15) c = 0;
 		}
 		if (c == CTRL_P && flags & IF_LITERAL && !literal) {
@@ -346,9 +362,13 @@ int far editInput(inputEdit *line)
 				break;
 			case MOUSE_DOWN:
 			case MOUSE_TWICE:
-				if (pageAt(lastKey->at, &at) == currentPage()) {
+				if (pageAt(lastKey->at, &at) == pageForClicks()) {
 					if (isInWindow(lastKey->at)) {
+#ifdef TC101
+						markWithMouse(text);
+#else
 						key = markWithMouse(text, key);
+#endif
 						if (key == MOUSE_DOWN) break;
 						key = ENTER;
 						done = 1;
@@ -414,8 +434,14 @@ int far editInput(inputEdit *line)
 
 /* ---- numbers. The variable keeps its value when the text is wrong, and the text shows it again */
 
+#ifdef TC101
+#define CHECKED	int		/* 65535 is the same as a wrong number */
+#else
+#define CHECKED	long
+#endif
+
 /* Reads the number in TEXT. When it is not one from LEAST to MOST, the user is told so, TEXT gets OLD and the result is -1 */
-static long near numberOrMessage(unsigned old, register char *text, unsigned least, unsigned most)
+static CHECKED near numberOrMessage(unsigned old, REGISTER_20 char *text, unsigned least, unsigned most)
 {
 	int ok;
 	char message[80];
@@ -428,13 +454,13 @@ static long near numberOrMessage(unsigned old, register char *text, unsigned lea
 		ok = 0;
 	}
 	formatInto(text, "%u", number);
-	return ok ? (long)number : -1L;
+	return ok ? (CHECKED)number : (CHECKED)-1;
 }
 
 /* puts the number of the field into *VARIABLE; 0 when it is not allowed: then *VARIABLE stays. The second one does it for a word */
 int far checkByteInField(register unsigned char *variable, char *text, unsigned least, unsigned most)
 {
-	long number;
+	CHECKED number;
 
 	if ((number = numberOrMessage(*variable, text, least, most)) != -1) {
 		*variable = number;
@@ -445,7 +471,7 @@ int far checkByteInField(register unsigned char *variable, char *text, unsigned 
 
 int far checkWordInField(register unsigned *variable, char *text, unsigned least, unsigned most)
 {
-	long number;
+	CHECKED number;
 
 	if ((number = numberOrMessage(*variable, text, least, most)) != -1) {
 		*variable = number;

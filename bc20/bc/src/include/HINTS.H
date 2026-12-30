@@ -420,4 +420,11 @@ extern char hintDosExe[];
 extern char hintWindowsExe[];
 extern char hintWindowsLibrary[];
 
+#ifdef TC101
+extern char hintRestoreLine[];
+extern char hintWarnBbf[];
+extern char hintWarnDcl[];
+extern char hintOverlayExe[];
+#endif
+
 #endif

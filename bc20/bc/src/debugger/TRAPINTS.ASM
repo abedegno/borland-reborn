@@ -82,8 +82,12 @@ TRAPINTS_TEXT	SEGMENT	BYTE PUBLIC 'code'
 
 	PUBLIC	watchedVectors, prepareVectors, overlayHook, traceHandler, keyboardHandler
 dataSegment	DW	DGROUP
+ifdef	TC101
+		DB	'$*$*$*', 0, 0Fh, 0, 1, 'DEBUG', 0	; not used in the IDE; what it is for is not known
+else
 		DB	'$*$*$*', 0, 1, 0, 2, 'DEBUG', 0	; not used in the IDE; what it is for is not known
 		DW	5	; the vectors that follow; RUNDEBUG.ASM has the number itself
+endif
 ; for each vector that is watched while the program runs: its place in memory, the program's own handler, and the one here
 watchedVectors	DW	1 * 4
 oldTrace	DD	0

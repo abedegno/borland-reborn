@@ -89,7 +89,7 @@ endif
 	push	ds	;@04A5A
 	pop	es	;@04A5B
 ifdef	TC101
-	mov	ds, word ptr ds:[MODULE_POOL_SEGMENTS]	;~03FBF
+	LOADTAB	ds, MODULE_POOL_SEGMENTS	;~03FBF
 	jmp	short @@42	;~03FC3
 else
 @@1:	push	si	;@04A5C
@@ -98,7 +98,7 @@ else
 	shl	si, 1	;@04A62
 	shl	si, 1	;@04A64
 endif
-ifdef	IDE
+ifdef	IDE4
 	LOADSEG	ds, <si+MODULE_POOL_SEGMENTS>	;+35D8
 else
 ifndef	TC101
@@ -233,7 +233,7 @@ endif
 ifdef	TC101
 	mov	dx, word ptr ds:[HAS_SCOPE_CLASSES+2]	;~0407D
 	xor	si, si	;~04081
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~04083
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~04083
 else
 	mov	si, MODULE_POOLS	;@04B71
 	mov	word ptr [bp+SDC_MODULE_POOL], si	;@04B74
@@ -356,7 +356,7 @@ endif
 ifdef	TC101
 	mov	dx, word ptr ds:[HAS_SCOPE_CLASSES+2]	;~040CD
 	mov	ax, word ptr ds:[TYPE_MAP_BASE]	;~040D1
-@@45:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~040D4
+@@45:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~040D4
 else
 	mov	ax, word ptr ds:[TYPE_MAP_LOW]	;@04C3B
 	mov	word ptr [bp+SDC_TYPE_MAP_SEG], ax	;@04C3E
@@ -412,7 +412,7 @@ endif
 	rep stosw	;@04C88
 	pop	ax	;@04C8A
 ifdef	TC101
-@@46:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~040FF
+@@46:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~040FF
 	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;~04103
 	cmp	si, dx	;~04108
 	jb	@@45	;~0410A
@@ -956,7 +956,7 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	mov	di, RECORD_DATA_BUFFER	;@050DC
 	mov	dx, word ptr ds:[SEGDEF_TABLE_END]	;@050DF
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~04445
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~04445
 endif
 	jmp	short @@3	;@050E3
 ifndef	TC101
@@ -1039,7 +1039,7 @@ endif
 	call	GET_FRAME	;@05182
 	pop	si	;@05185
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~044DC
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~044DC
 else
 	push	si	;@05186
 	and	si, 3	;@05187
@@ -1068,7 +1068,11 @@ endif
 	add	bx, 10h	;@051BE
 	add	di, 2	;@051C1
 	cmp	di, bx	;@051C4
+ifdef	IDE3
+	ja	@@5
+else
 	JFAR	ja, jbe, @@5	;@051C6
+endif
 @@6:	mov	word ptr ds:[DEBUG_SEGMENTS_END], bx	;@051C8
 	pop	di	;@051CC
 	pop	si	;@051CD
@@ -1282,7 +1286,7 @@ endif
 	cmp	al, 61h	;@0534F
 	jb	@@3	;@05351
 	cmp	al, 7Ah	;@05353
-ifdef	IDE
+ifdef	IDE4
 	db	077h	;+3FA3
 	db	2, 2Ch, 20h	;+3FA4
 else

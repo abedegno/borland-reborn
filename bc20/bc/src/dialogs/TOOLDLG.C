@@ -15,10 +15,12 @@ static char makeWarningsText[] = "~Warnings                ";
 static char makeErrorsText[] = "~Errors                  ";
 static char fatalErrorsText[] = "~Fatal errors            ";
 static char makeLinkText[] = "~Link                    ";
+#ifndef TC101
 static char generateImportLibraryText[] = "Generate Import Library      ";
 static char makeNoText[] = "~No                      ";
 static char useDllFileExportsText[] = "~Use DLL file exports    ";
 static char useDefFileExportsText[] = "Use ~DEF file exports    ";
+#endif
 static char checkAutoDependenciesText[] = "~Check auto-dependencies ";
 static caption breakMakeOnTitle = { 3, 2, 0, breakMakeOnText };
 static choice breakMakeOnChoices[] = {
@@ -28,6 +30,7 @@ static choice breakMakeOnChoices[] = {
 	{ { 3, 6, 0, HC_BREAK_MAKE_ON, hintStopAtLinkErrors }, makeLinkText, STOP_BEFORE_LINK }
 };
 static radioGroup breakMakeOnGroup = { &stopAfter, 2, 4, breakMakeOnChoices, &breakMakeOnTitle };
+#ifndef TC101
 static caption generateImportLibraryTitle = { 3, 8, 0, generateImportLibraryText };
 static choice generateImportLibraryChoices[] = {
 	{ { 3, 9, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryNone }, makeNoText, 0 },
@@ -35,16 +38,30 @@ static choice generateImportLibraryChoices[] = {
 	{ { 3, 11, 0, HC_GENERATE_IMPORT_LIBRARY, hintImportLibraryFromDef }, useDefFileExportsText, LIBRARY_FROM_DEF }
 };
 static radioGroup generateImportLibraryGroup = { &importLibraryKind, 2, 3, generateImportLibraryChoices, &generateImportLibraryTitle };
+#endif
+#ifdef TC101
+static checkBox makeBoxes[] = {
+	{ { 3, 8, 0, HC_CHECK_AUTO_DEPENDENCIES, hintCheckAutoDependencies }, checkAutoDependenciesText,
+#else
 static checkBox makeBoxes[] = {
 	{ { 3, 13, 0, HC_CHECK_AUTO_DEPENDENCIES, hintCheckAutoDependencies }, checkAutoDependenciesText,
+#endif
 	  &checkAutoDependencies, 2, 1, 0, 0, 0, 0, 0 }
 };
+#ifdef TC101
+static button makeOk = { { 3, 10, 0, HC_OK, hintOk }, okText, pressedOk };
+static button makeCancel = { { 15, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
+static button makeHelp = { { 27, 10, 0, HC_MAKE_HELP, hintDialogHelp }, helpText, pressHelp };
+#else
 static button makeOk = { { 3, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button makeCancel = { { 15, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button makeHelp = { { 27, 15, 0, HC_MAKE_HELP, hintDialogHelp }, helpText, pressHelp };
+#endif
 static control makeControls[] = {
 	{ CK_RADIO, &breakMakeOnGroup },
+#ifndef TC101
 	{ CK_RADIO, &generateImportLibraryGroup },
+#endif
 	{ CK_CHECK, makeBoxes },
 	{ CK_BUTTON, &makeOk },
 	{ CK_BUTTON, &makeCancel },
@@ -52,10 +69,68 @@ static control makeControls[] = {
 };
 
 static char makeWindowTitle[] = " Make ";
+#ifdef TC101
+dialog makeDialog = { DIALOG_SHAPE(makeWindowTitle, 38, 11),
+	&makeOk, 5, makeControls };
+#else
 dialog makeDialog = { DIALOG_SHAPE(makeWindowTitle, 38, 16),
 	&makeOk, 6, makeControls };
+#endif
 
 /* ---- Options|Linker */
+#ifdef TC101
+static char mapFileText[] = "Map File      ";
+static char offText[] = "O~ff      ";
+static char segmentsText[] = "~Segments ";
+static char publicsText[] = "~Publics  ";
+static char detailedText[] = "~Detailed ";
+static char initializeSegmentsText[] = "~Initialize segments    ";
+static char defaultLibrariesText[] = "Default ~libraries      ";
+static char graphicsLibraryText[] = "~Graphics library       ";
+static char warnDuplicateSymbolsText[] = "~Warn duplicate symbols ";
+static char noStackWarningText[] = "\"~No stack\" warning     ";
+static char caseSensitiveLinkText[] = "~Case-sensitive link    ";
+static char overlayEXEText[] = "~Overlay EXE            ";
+static choice mapFileChoices[] = {
+	{ { 3, 3, 0, HC_MAP_FILE, hintMapOff }, offText, 0 },
+	{ { 3, 4, 0, HC_MAP_FILE, hintMapSegments }, segmentsText, 1 },
+	{ { 3, 5, 0, HC_MAP_FILE, hintMapPublics }, publicsText, 2 },
+	{ { 3, 6, 0, HC_MAP_FILE, hintMapDetailed }, detailedText, 3 }
+};
+static caption mapFileTitle = { 3, 2, 0, mapFileText };
+static radioGroup mapFileGroup = { &mapFileKind, 1, 4, mapFileChoices, &mapFileTitle };
+static checkBox linkerBoxes[] = {
+	{ { 19, 2, 0, HC_INITIALIZE_SEGMENTS, hintInitializeSegments }, initializeSegmentsText,
+	  &linkInitSegments, 1, 1, 0, 5, 1, 5, 1 },
+	{ { 19, 3, 0, HC_DEFAULT_LIBRARIES, hintDefaultLibraries }, defaultLibrariesText,
+	  &linkDefaultLibraries, 1, 0, 1, 0, 2, 0, 2 },
+	{ { 19, 4, 0, HC_GRAPHICS_LIBRARY, hintGraphicsLibrary }, graphicsLibraryText,
+	  &linkGraphics, 2, 1, 0, 1, 3, 1, 3 },
+	{ { 19, 5, 0, HC_WARN_DUPLICATE_SYMBOLS, hintWarnDuplicateSymbols }, warnDuplicateSymbolsText,
+	  &linkWarnDuplicates, 1, 1, 0, 2, 4, 2, 4 },
+	{ { 19, 6, 0, HC_NO_STACK_WARNING, hintNoStackWarning }, noStackWarningText,
+	  &linkWarnNoStack, 1, 0, 1, 3, 5, 3, 5 },
+	{ { 19, 7, 0, HC_CASE_SENSITIVE_LINK, hintCaseSensitiveLink }, caseSensitiveLinkText,
+	  &linkCaseSensitive, 1, 1, 0, 4, 6, 4, 6 },
+	{ { 19, 8, 0, HC_OVERLAY_EXE, hintOverlayExe }, overlayEXEText,
+	  &outputKind, 1, 1, 0, 5, 0, 5, 0 }
+};
+static checkGroup linkerChecks = { 0, 7, linkerBoxes, 0 };
+static button linkerOk = { { 14, 10, 0, HC_OK, hintOk }, okText, pressedOk };
+static button linkerCancel = { { 26, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
+static button linkerHelp = { { 37, 10, 0, HC_LINKER_HELP, hintDialogHelp }, helpText, pressHelp };
+static control linkerControls[] = {
+	{ CK_RADIO, &mapFileGroup },
+	{ CK_CHECKS, &linkerChecks },
+	{ CK_BUTTON, &linkerOk },
+	{ CK_BUTTON, &linkerCancel },
+	{ CK_BUTTON, &linkerHelp }
+};
+
+static char linkerWindowTitle[] = " Linker ";
+dialog linkerDialog = { DIALOG_SHAPE(linkerWindowTitle, 48, 11),
+	&linkerOk, 5, linkerControls };
+#else
 static char mapFileText[] = "Map File              ";
 static char offText[] = "O~ff              ";
 static char segmentsText[] = "~Segments         ";
@@ -136,6 +211,7 @@ static control linkerControls[] = {
 static char linkerWindowTitle[] = " Linker ";
 dialog linkerDialog = { DIALOG_SHAPE(linkerWindowTitle, 56, 16),
 	&linkerOk, 8, linkerControls, closeOptionsDialog };
+#endif
 
 /* ---- Options|Debugger */
 static char sourceDebuggingText[] = "Source Debugging";
@@ -206,6 +282,65 @@ dialog debuggerDialog = { DIALOG_SHAPE(debuggerWindowTitle, 54, 12),
 	&debuggerOk, 9, debuggerControls };
 
 /* ---- Options|Compiler|Names */
+#ifdef TC101
+static char codeSegmentText[] = "Code ~Segment Name";
+static char codeGroupText[] = "Code ~Group Name  ";
+static char codeClassText[] = "Code ~Class Name  ";
+static char dataSegmentText[] = "~Data Segment Name ";
+static char dataGroupText[] = "D~ata Group Name  ";
+static char dataClassText[] = "Da~ta Class Name  ";
+static char bssSegmentText[] = "~BSS Segment Name  ";
+static char bssGroupText[] = "BSS G~roup Name   ";
+static char bssClassText[] = "BSS C~lass Name   ";
+static caption codeSegmentTitle = { 3, 2, 0, codeSegmentText };
+static inputField codeSegmentField = { { 21, 2, 35, HC_NAME_OF_SEGMENT, hintCodeSegment },
+	codeSegmentName, 30, 0, 0, IF_CAPITALS, &codeSegmentTitle };
+static caption codeGroupTitle = { 3, 4, 0, codeGroupText };
+static inputField codeGroupField = { { 21, 4, 35, HC_NAME_OF_SEGMENT, hintCodeGroup },
+	codeGroupName, 30, 0, 0, IF_CAPITALS, &codeGroupTitle };
+static caption codeClassTitle = { 3, 6, 0, codeClassText };
+static inputField codeClassField = { { 21, 6, 35, HC_NAME_OF_SEGMENT, hintCodeClass },
+	codeClassName, 30, 0, 0, IF_CAPITALS, &codeClassTitle };
+static caption dataSegmentTitle = { 3, 8, 0, dataSegmentText };
+static inputField dataSegmentField = { { 21, 8, 35, HC_NAME_OF_SEGMENT, hintDataSegment },
+	dataSegmentName, 30, 0, 0, IF_CAPITALS, &dataSegmentTitle };
+static caption dataGroupTitle = { 3, 10, 0, dataGroupText };
+static inputField dataGroupField = { { 21, 10, 35, HC_NAME_OF_SEGMENT, hintDataGroup },
+	dataGroupName, 30, 0, 0, IF_CAPITALS, &dataGroupTitle };
+static caption dataClassTitle = { 3, 12, 0, dataClassText };
+static inputField dataClassField = { { 21, 12, 35, HC_NAME_OF_SEGMENT, hintDataClass },
+	dataClassName, 30, 0, 0, IF_CAPITALS, &dataClassTitle };
+static caption bssSegmentTitle = { 3, 14, 0, bssSegmentText };
+static inputField bssSegmentField = { { 21, 14, 35, HC_NAME_OF_SEGMENT, hintBssSegment },
+	bssSegmentName, 30, 0, 0, IF_CAPITALS, &bssSegmentTitle };
+static caption bssGroupTitle = { 3, 16, 0, bssGroupText };
+static inputField bssGroupField = { { 21, 16, 35, HC_NAME_OF_SEGMENT, hintBssGroup },
+	bssGroupName, 30, 0, 0, IF_CAPITALS, &bssGroupTitle };
+static caption bssClassTitle = { 3, 18, 0, bssClassText };
+static inputField bssClassField = { { 21, 18, 35, HC_NAME_OF_SEGMENT, hintBssClass },
+	bssClassName, 30, 0, 0, IF_CAPITALS, &bssClassTitle };
+static button namesOk = { { 23, 20, 0, HC_OK, hintOk }, okText, pressedOk };
+static button namesCancel = { { 35, 20, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
+static button namesHelp = { { 47, 20, 0, HC_NAME_OF_SEGMENT, hintDialogHelp }, helpText, pressHelp };
+static control namesControls[] = {
+	{ CK_INPUT, &codeSegmentField },
+	{ CK_INPUT, &codeGroupField },
+	{ CK_INPUT, &codeClassField },
+	{ CK_INPUT, &dataSegmentField },
+	{ CK_INPUT, &dataGroupField },
+	{ CK_INPUT, &dataClassField },
+	{ CK_INPUT, &bssSegmentField },
+	{ CK_INPUT, &bssGroupField },
+	{ CK_INPUT, &bssClassField },
+	{ CK_BUTTON, &namesOk },
+	{ CK_BUTTON, &namesCancel },
+	{ CK_BUTTON, &namesHelp }
+};
+
+static char namesWindowTitle[] = " Segment Names ";
+dialog namesDialog = { DIALOG_SHAPE(namesWindowTitle, 57, 21),
+	&namesOk, 12, namesControls };
+#else
 static char codeSegmentText[] = "Code ~Segment ";
 static char codeGroupText[] = "Code ~Group   ";
 static char codeClassText[] = "Code ~Class   ";
@@ -278,6 +413,7 @@ static control namesControls[] = {
 static char namesWindowTitle[] = " Segment Names ";
 dialog namesDialog = { DIALOG_SHAPE(namesWindowTitle, 68, 15),
 	&namesOk, 15, namesControls };
+#endif
 
 /* ---- Options|Directories */
 static char includeDirectoriesText[] = "~Include Directories                                  ";

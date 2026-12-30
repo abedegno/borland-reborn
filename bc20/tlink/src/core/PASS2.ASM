@@ -164,7 +164,7 @@ endif
 	jmp	LEAVE_REST_OF_RECORD	;@02613
 @@1:	dec	byte ptr ds:[MODULE_NESTING]	;@02616
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~01E22
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~01E22
 endif
 	mov	si, word ptr ds:[CURRENT_MODULE]	;@0261A
 	mov	word ptr ds:[PASS2_MODULE], si	;@0261E
@@ -763,7 +763,7 @@ FIND_DEBUG_SEGMENT:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@02A54
 	je	@@2	;@02A63
 ifdef	TC101
 	mov	bx, word ptr es:[bx+SD_MODULE]	;~02241
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~02245
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~02245
 else
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@02A65
 	mov	bx, word ptr es:[bx+SD_MODULE]	;@02A69
@@ -1694,8 +1694,43 @@ endif
 ; offset: warn "No stub for fixup at <segment>:<offset>" with the fixup's own segment
 ; (RECORD_DATA_SEGMENT) and offset, and return through FIX_LOBYTE with the offset unchanged (BX
 ; is already the stub segment).
-ifdef	TC101
+ifdef	IDE3
+; the IDE's message; then the text for the map file, as in the other program
+FIXUP_OVERLAY_STUB:	push	si
+	mov	si, word ptr ds:[RECORD_DATA_SEGMENT]
+	LOADTAB	es, SEGDEF_TABLE_SEG
+	mov	si, word ptr es:[si+SD_NAME]
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	mov	ax, word ptr ds:[FIXUP_LOCAT_WORD]
+	and	ax, 3FFh
+	add	ax, word ptr ds:[DATA_RECORD_OFFSET]
+	mov	di, MESSAGE_NAME_2
+	push	ax
+	mov	al, ah
+	call	BYTE_IN_HEX
+	pop	ax
+	call	BYTE_IN_HEX
+	mov	byte ptr [di], 0
+	mov	ds, word ptr TABLES_SEGMENT
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	cx, 8
+	mov	ax, M_NO_STUB_FOR_FIXUP
+	call	DISPLAY_MESSAGE
+	pop	si
+	push	bx
+endif
+ifdef	TL3
 FIXUP_OVERLAY_STUB:	push	bx	;~02997
+endif
+ifdef	TC101
 	push	cx	;~02998
 	push	ds	;~02999
 	call	BEGIN_WARNING	;~0299A
@@ -2178,7 +2213,7 @@ endif
 @@64:	mov	bx, word ptr es:[bx+SG_FRAME]	;@0364E
 	jmp	@@53	;@03651
 @@44:	dec	bx	;@03654
-ifdef	TC101
+ifdef	TL3
 	jl	@@49	;~02CDD
 else
 	jge	@@45	;@03655
@@ -2385,11 +2420,11 @@ endif
 	pop	di	;@03801
 ifdef	TC101
 	pushf	;~02E2E
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~02E2F
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~02E2F
 	popf	;~02E33
 	jae	DECODE_OVERFLOW	;~02E34
 endif
-ifdef	IDE
+ifdef	IDE4
 	jb	@@2	;+28E1
 else
 ifndef	TC101
@@ -2411,6 +2446,9 @@ endif
 endif
 ifndef	TC101
 @@2:	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@03814
+endif
+ifdef	IDE3
+@@2:
 endif
 @@5:	mov	di, word ptr es:[bx+SD_CLASS]	;@03818
 	cmp	di, word ptr ds:[OVYDATA_NAME]	;@0381C
@@ -2528,7 +2566,7 @@ endif
 	pop	di	;@03901
 	pop	bx	;@03902
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~02F24
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~02F24
 endif
 	test	ah, 0F0h	;@03903
 	jne	DECODE_OVERFLOW	;@03906
@@ -2551,7 +2589,59 @@ ifdef	TC101
 	push	cx	;~02F40
 endif
 	push	di	;@0391C
-ifdef	TC101
+ifdef	IDE3
+	call	BEGIN_ERROR
+	call	PUT_INLINE
+	db	26, 'Fixup overflow in segment '
+	mov	si, word ptr ds:[RECORD_DATA_SEGMENT]
+	LOADTAB	es, SEGDEF_TABLE_SEG
+	mov	si, word ptr es:[si+SD_NAME]
+	push	di
+	push	si
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	pop	si
+	pop	di
+	call	WRITE_ENTRYS_NAME
+	call	PUT_INLINE
+	db	11, ', target = '
+	mov	si, word ptr ds:[FIXUP_TARGET_NAME]
+	inc	si
+	je	@@8
+	dec	si
+	add	sp, 4
+	push	di
+	push	si
+	mov	di, MESSAGE_NAME_2
+	call	TAKE_NAME
+	pop	si
+	pop	di
+	call	PUT_SYMBOL_NAME
+	jmp	short @@9
+@@8:	pop	si
+	LOADTAB	es, SEGDEF_TABLE_SEG
+	mov	si, word ptr es:[si+SD_NAME]
+	call	WRITE_ENTRYS_NAME
+	call	PUT_INLINE
+	db	1, 3Ah
+	pop	ax
+	add	ax, word ptr ds:[FIXUP_LOCATION]
+	call	WRITE_HEXWORD
+@@9:	push	di
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	mov	cx, 8
+	mov	ax, M_FIXUP_OVERFLOW
+	call	DISPLAY_MESSAGE
+	pop	di
+	jmp	END_FIXUP_MESSAGE
+else
+ifdef	TL3
 	call	BEGIN_ERROR	;~02F42
 	call	PUT_INLINE	;~02F45
 	db	25, 'Fixup overflow in module '	;~02F48
@@ -2658,7 +2748,7 @@ else
 	jmp	short @@6	;@03986
 endif
 @@3:	pop	ax	;@03988
-ifdef	TC101
+ifdef	TL3
 	push	dx	;~02FED
 endif
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]	;@03989
@@ -2670,7 +2760,7 @@ ifndef	TC101
 	pop	si	;@03995
 endif
 	push	ax	;@03996
-ifdef	TC101
+ifdef	TL3
 	mov	ax, dx	;~02FFB
 	call	WRITE_HEXWORD	;~02FFD
 	mov	al, 3Ah	;~03000
@@ -2735,17 +2825,47 @@ ifdef	TC101
 else
 	jmp	short RETURN_CARRY	;@039E6
 endif
+endif
 ; UNDEFINED_SYMBOL: (DECODE_FIXUP) the fixup's target or frame external ES:BX is not defined:
 ; report "Undefined symbol" (demangled for a name starting with @) the first time only
 ; (SYF_UNDEF_REPORTED), and return with carry set.
 UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], SYF_UNDEF_REPORTED	;@039E8
+ifdef	IDE3
+	JFAR	jne, je, RETURN_CARRY	;@039ED
+else
 	jne	RETURN_CARRY	;@039ED
+endif
 	or	byte ptr es:[bx+SY_FLAGS], SYF_UNDEF_REPORTED	;@039EF
-ifndef	TC101
+ifndef	TL3
 	mov	bx, word ptr ds:[FIXUP_TARGET_NAME]	;@039F4
 	push	bx	;@039F8
 endif
 	push	si	;@039F9
+ifdef	IDE3
+	mov	si, bx
+	mov	di, MESSAGE_NAME_1
+	push	ds
+	push	di
+	push	si
+	and	si, 3
+	shl	si, 1
+	shl	si, 1
+	shl	si, 1
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
+	pop	si
+	cmp	byte ptr es:[si+NM_TEXT], 40h
+	je	@@3
+	call	TAKE_NAME
+	jmp	short @@4
+@@3:	call	UNMANGLE_NAME
+@@4:	mov	cx, 4
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	mov	ax, M_UNDEFINED_SYMBOL
+	call	DISPLAY_MESSAGE
+	pop	si
+	pop	bx
+	push	si
+endif
 ifdef	TC101
 	call	BEGIN_ERROR	;~03023
 	call	PUT_INLINE	;~03026
@@ -3024,7 +3144,7 @@ MODEND2:	inc	byte ptr ds:[MODULE_NESTING]	;@03C2A
 	call	P2_FLUSH_DATA	;@03C2E
 	mov	al, byte ptr [si]	;@03C31
 	cmp	al, 0C1h	;@03C33
-ifdef	IDE
+ifdef	IDE4
 	jne	@@6	;+2D0E
 	cmp	word ptr ds:[EXE_INITIAL_CS], 0FFFFh	;+2D10
 	jne	@@6	;+2D15
@@ -3046,6 +3166,11 @@ endif
 	cmp	al, 2	;@03C56
 ifdef	TC101
 	jl	@@7	;~031CB
+ifdef	IDE3
+	xor	cx, cx
+	mov	ax, M_ENTRY_IN_OVERLAY
+	call	DISPLAY_MESSAGE
+endif
 	push	si	;~031CD
 	call	BEGIN_ERROR	;~031CE
 	call	PUT_INLINE	;~031D1
@@ -3085,14 +3210,18 @@ ifndef	TC101
 	mov	word ptr ds:[START_CS], bx	;@03C9F
 endif
 @@6:
+ifdef	IDE3
+MODEND_DEBUG:
+endif
 ifdef	IDE
 	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;+2D88
 else
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@03CA3
 endif
-ifdef	IDE
+ifdef	IDE4
 MODEND_DEBUG:
-else
+endif
+ifndef	IDE
 	jne	BAD_ENTRY_OFFSET	;@03CA8
 	and	bx, bx	;@03CAA
 	jne	COM_BAD_ENTRY	;@03CAC
@@ -3145,7 +3274,7 @@ endif
 MODEND_NEXT_MODULE:	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@03CE3
 ifdef	TC101
 	jne	@@4	;~0328F
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~03291
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~03291
 else
 	jb	@@4	;@03CE8
 	je	@@1	;@03CEA
@@ -3186,7 +3315,7 @@ endif
 	adc	si, ax	;@03D35
 	jmp NEXT_RECORD	;@03D37
 @@4:	ret	;@03D3A
-ifdef	TC101
+ifdef	TL3
 S_COM_ENTRY	db	35, 'invalid initial entry point address'	;~032D5
 endif
 ; WRITE_LINE_NUMBERS: the line numbers of a LINNUM record (4 bytes each), written to the debug
@@ -3574,7 +3703,7 @@ else
 	je	@@2	;@04062
 endif
 	ret	;@04064
-ifdef	TC101
+ifdef	TL3
 @@6:	mov	si, offset S_COM_RELOCATIONS	;~0361C
 	jmp	COM_IMPOSSIBLE	;~0361F
 S_COM_RELOCATIONS	db	33, 'segment-relocatable items present'	;~03622
@@ -3769,8 +3898,12 @@ ifndef	IDE
 endif
 @@37:	add	word ptr [di+RECORD_DATA_BUFFER], cx	;@04192
 @@16:	cmp	si, word ptr ds:[RECORD_END]	;@04196
+ifdef	IDE3
+	jae	@@1	;@0419A
+else
 	jb	@@17	;@0419A
 	jmp	@@1	;@0419C
+endif
 @@17:	lodsb	;@0419F
 	test	al, 80h	;@041A0
 	jne	@@18	;@041A2

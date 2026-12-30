@@ -12,6 +12,7 @@
    The records of the dialogs are in overlays, so each use of one goes through farAddress(). An address holds only until the next call that
    loads an overlay or takes memory. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HEAPPOOL.H"
 #include "HANDLES.H"
@@ -88,18 +89,34 @@ static void near makeTitle(void)
 }
 
 /* LINE is a line of the window, from 0 on */
-static void near drawItem(register int line, int colour, register int *leftColumn)
+static void near drawItem(REGISTER_20 int line, int colour, REGISTER_20 int *leftColumn)
 {
+#ifdef TC101
+	int length, shown;
+	char name[PATH_SIZE];
+	char text[80];
+	struct projectFile file;
+#else
 	int length, shown;
 	char name[84];
 	char directory[70];
 	char text[80];
 	struct projectFile file;
+#endif
 
 	shown = *leftColumn;
 	if (nthShownItem(&file, line + firstShown - 1) != -1) {
 		STRING_COPY(name, file.name);
 		splitName(name);
+#ifdef TC101
+		STRING_APPEND(STRING_COPY(name, pathName), pathSuffix);
+		if ((length = STRING_LENGTH(pathDirectory)) != 0) pathDirectory[length - 1] = 0;
+		else *(int *)pathDirectory = '.';
+		if (file.codeSize != UNKNOWN)
+			formatInto(text, " %-13s %-35s%8u%8lu%8lu", (char far *)name, (char far *)pathDirectory, file.lines, file.codeSize, file.dataSize);
+		else formatInto(text, " %-13s %-39s%-8s%-8s%-8s", (char far *)name, (char far *)pathDirectory,
+			(char far *)notKnown, (char far *)notKnown, (char far *)notKnown);
+#else
 		STRING_APPEND(STRING_COPY(directory, pathDrive), pathDirectory);
 		STRING_APPEND(STRING_COPY(name, pathName), pathSuffix);
 		if ((length = STRING_LENGTH(directory)) != 0) (directory - 1)[length] = 0;	/* match: listInclude() has it as directory[length - 1] */
@@ -108,6 +125,7 @@ static void near drawItem(register int line, int colour, register int *leftColum
 			formatInto(text, " %-13s %-35s%8u%8lu%8lu", (char far *)name, (char far *)directory, file.lines, file.codeSize, file.dataSize);
 		else formatInto(text, " %-13s %-39s%-8s%-8s%-8s", (char far *)name, (char far *)directory,
 			(char far *)notKnown, (char far *)notKnown, (char far *)notKnown);
+#endif
 	}
 	else text[0] = 0;
 	windowColours = windowKinds[PROJECT_WINDOW].colours;
@@ -118,7 +136,7 @@ static void near drawItem(register int line, int colour, register int *leftColum
 #define COLUMNS_IN(from, to)	((int)(OF(to, place.right) - OF(from, place.left)) - 2)
 
 /* draws the window, and brings the line with the bar into it */
-void showItemsList(register struct window near *window)
+void showItemsList(REGISTER_20 struct window near *window)
 {
 	unsigned strips[4];
 	int lines, count, last;
@@ -189,6 +207,65 @@ int commandNotes(void)
 /* ---- Project|Local options: for the file with the bar */
 #define FAR(type, record)	((type far *)farAddress(&(record)))
 
+#ifdef TC101
+/* fills the dialog from the file, and takes the new options, translator and flags from it */
+int commandOptionsOfItem(void)
+{
+	struct projectFile file;
+	char usual[200];
+	int number;
+
+	if (countOfFiles() - 1 >= projectCurrentLine - 1) {
+		loadItemByNumber(&file, projectCurrentLine - 1);
+		FAR(caption, itemNameTitle)->text = file.name;
+		FAR(caption, itemNameTitle)->width = STRING_LENGTH(file.name) + 1;
+		if (file.output[0] == 0) {
+			splitName(file.name);
+			outputName(file.output, pathName, objectExtension);
+		}
+		overlayItem = (file.flags & ITEM_OVERLAY) != 0;
+		itemExcludeFromLink = (file.flags & NOT_LINKED) != 0;
+		itemExcludeDebugInfo = (file.flags & NO_DEBUG_INFO) != 0;
+
+		FAR(inputField, outputPathField)->text = file.output;
+		FAR(inputField, outputPathField)->size = sizeof(file.output) - 1;
+		FAR(inputField, commandLineOptionsField)->text = file.options;
+		FAR(inputField, commandLineOptionsField)->size = sizeof(file.options) - 1;
+
+		FAR(listBox, projectFileTranslatorsList)->pane.count = howManyTranslators() + 1;
+		if ((number = numberByTitle(file.translator)) != NOT_THERE) {
+			FAR(listBox, projectFileTranslatorsList)->pane.current = number + 2;
+			if (!(file.flags & OWN_OPTIONS)) copyTranslatorsOptions(number, file.options);
+		}
+		else FAR(listBox, projectFileTranslatorsList)->pane.current = 1;
+
+		if (showDialog(&localOptionsDialog) != ANSWER_LEFT) {
+			if (itemTranslatorNumber > 0) {
+				copyTranslatorsTitle(itemTranslatorNumber - 1, file.translator);
+				copyTranslatorsOptions(itemTranslatorNumber - 1, usual);
+				if (STRING_COMPARE(file.options, usual)) file.flags |= OWN_OPTIONS;
+				else {
+					file.options[0] = 0;
+					file.flags &= ~OWN_OPTIONS;
+				}
+			}
+			else {
+				file.translator[0] = 0;
+				file.output[0] = 0;
+				if (file.options[0]) file.flags |= OWN_OPTIONS;
+			}
+			if (overlayItem) file.flags |= ITEM_OVERLAY;
+			else file.flags &= ~ITEM_OVERLAY;
+			if (itemExcludeFromLink) file.flags |= NOT_LINKED;
+			else file.flags &= ~NOT_LINKED;
+			if (itemExcludeDebugInfo) file.flags |= NO_DEBUG_INFO;
+			else file.flags &= ~NO_DEBUG_INFO;
+			updateItem(&file, projectCurrentLine - 1, SET_TEXTS | SET_FLAGS);
+		}
+	}
+	return DONE;
+}
+#else
 /* fills the dialog from the file, and takes the new options, translator, output and flags from it. A file that nothing is made of (.DEF, .OBJ,
    .LIB, .RES) has the options, the translators and the output path grey */
 int commandOptionsOfItem(void)
@@ -268,6 +345,7 @@ int commandOptionsOfItem(void)
 	}
 	return DONE;
 }
+#endif
 
 /* draws FIELD of this dialog while the keys belong to LIST of it */
 #define DRAW_FIELD(field) \
@@ -280,7 +358,7 @@ int commandOptionsOfItem(void)
 
 /* The user has gone from translator OLD to CHOSEN: the field with the options gets those of CHOSEN, but options that the user has typed stay.
    0 is the compiler */
-void switchOptionsShown(void far *list, register int chosen, register int old)
+void switchOptionsShown(void far *list, register int chosen, REGISTER_20 int old)
 {
 	char far *options;
 	struct window near *window;
@@ -299,6 +377,7 @@ void switchOptionsShown(void far *list, register int chosen, register int old)
 	}
 }
 
+#ifndef TC101
 /* the name of the file with .OBJ, or .RES when it goes through the resource compiler */
 static void near usualOutputName(register char *to)
 {
@@ -327,9 +406,10 @@ static void near showUsualOutput(void far *list)
 	STRING_COPY(FAR(inputField, outputPathField)->text, name);
 	DRAW_FIELD(outputPathField);
 }
+#endif
 
 /* draws a line of the list of translators; line 1 is the compiler. When the bar comes to the line, the options and the usual output follow it */
-void drawProjectTranslators(void far *list, register int line, register int event)
+void drawProjectTranslators(void far *list, register int line, REGISTER_20 int event)
 {
 	int old;
 	char title[40];
@@ -338,13 +418,16 @@ void drawProjectTranslators(void far *list, register int line, register int even
 		old = itemTranslatorNumber;
 		itemTranslatorNumber = line - 1;
 		switchOptionsShown(list, itemTranslatorNumber, old);
+#ifndef TC101
 		if (usualOutput) showUsualOutput(list);
+#endif
 	}
 	if (line - 1 == 0) STRING_COPY(title, OVR_ENSURE_IMAGE_LOADED(compilerTitle));
 	else copyTranslatorsTitle(line - 2, title);
 	displayListText(list, title, line, event);
 }
 
+#ifndef TC101
 /* when the user leaves the field Output path: it must have a name and an extension. An empty field gets the usual name */
 int checkOutput(void far *field, register int key, int event)
 {
@@ -370,17 +453,22 @@ int checkOutput(void far *field, register int key, int event)
 	}
 	return key;
 }
+#endif
 
 /* ---- Project|Add item */
 
 /* puts a file into the project, before the line with the bar; NAME then has the name of what is made of it. 0: the project is full */
-static int near addFile(register char *name)
+static int near addFile(REGISTER_20 char *name)
 {
 	long now;
 	struct projectFile file;
 
 	if (countOfFiles() > MOST_FILES) {
+#ifdef TC101
+		showFatal("Can't add any more files to project", 0L);
+#else
 		showFatal(projectFull, 0L);
+#endif
 		return 0;
 	}
 	RTL_MEMSET(&file, 0, sizeof(file));
@@ -390,6 +478,9 @@ static int near addFile(register char *name)
 	STRING_COPY(file.name, name);
 	newWindowState(&file.window);
 	splitName(name);
+#ifdef TC101
+	outputName(name, pathName, objectExtension);
+#else
 	if (!STRING_COMPARE(pathSuffix, libraryExtension) || !STRING_COMPARE(pathSuffix, objectExtension)
 	 || !STRING_COMPARE(pathSuffix, definitionExtension) || !STRING_COMPARE(pathSuffix, compiledResourceExtension)) fullPath(name, name);
 	else if (!STRING_COMPARE(pathSuffix, assemblerExtension)) {
@@ -402,6 +493,7 @@ static int near addFile(register char *name)
 		file.flags |= NOT_LINKED;
 	}
 	else outputName(name, pathName, objectExtension);
+#endif
 	readObjectFile(name, &file.dependencies);
 	updateItem(&file, projectCurrentLine - 1 >= 0 ? projectCurrentLine - 1 : (projectCurrentLine = fileListSize() + 1),
 		SET_TEXTS | SET_FLAGS | SET_DEPENDENCIES);
@@ -413,9 +505,13 @@ static int near addFile(register char *name)
 /* ---- Project|Include files */
 
 /* A line without a name would show what DIRECTORY has by chance, but the list asks only for lines that have one (read, not run) */
-void listInclude(void far *list, register int line, int event)
+void listInclude(void far *list, REGISTER_20 int line, int event)
 {
+#ifdef TC101
+	char text[80], name[PATH_SIZE];
+#else
 	char text[80], directory[70], name[PATH_SIZE];
+#endif
 	register int length;
 
 	text[0] = 0;
@@ -424,6 +520,16 @@ void listInclude(void far *list, register int line, int event)
 		if (event & (CD_ACTIVE | CD_SECOND)) chosenInclude = length > 0 ? line : -1;
 		if (name[0]) {
 			splitName(name);
+#ifdef TC101
+			STRING_APPEND(STRING_COPY(name, pathName), pathSuffix);
+			if ((length = STRING_LENGTH(pathDirectory)) != 0) pathDirectory[length - 1] = 0;
+			else {
+				pathDirectory[0] = '.';
+				pathDirectory[1] = 0;
+			}
+		}
+		formatInto(text, "%-21s %-20s", (char far *)name, (char far *)pathDirectory, 0, 0, 0);	/* the format has no use for the zeros */
+#else
 			STRING_APPEND(STRING_COPY(directory, pathDrive), pathDirectory);
 			STRING_APPEND(STRING_COPY(name, pathName), pathSuffix);
 			if ((length = STRING_LENGTH(directory)) != 0) directory[length - 1] = 0;
@@ -433,6 +539,7 @@ void listInclude(void far *list, register int line, int event)
 			}
 		}
 		formatInto(text, "%-20s%-22s", (char far *)name, (char far *)directory, 0, 0, 0);	/* the format has no use for the zeros */
+#endif
 	}
 	displayListText(list, text, line, event);
 }
@@ -455,7 +562,7 @@ int commandProjectItems(void)
 /* ---- the dialog Add item */
 
 /* what the dialog begins with: the name or pattern that was typed last, or all files with the usual extension */
-static void near firstPattern(register char *to)
+static void near firstPattern(REGISTER_20 char *to)
 {
 	if (FAR(inputField, addItemNameField)->historyTexts)
 		fetchHistoryItem(to, &addItemNameField, blockSize(FAR(inputField, addItemNameField)->historyStarts) / sizeof(int) - 1);
@@ -521,10 +628,11 @@ int leaveAddItem(register int answer)
 /* the dialog opens again after each file that it has given, until the user leaves it or the project is full */
 int commandAddItem(void)
 {
-	int before, after;
-	char name[PATH_SIZE];
-	register struct window near *window;
+	REGISTER_20 struct window near *window;
+	int before;
 	register int lines;
+	REGISTER_101 int after;
+	char name[PATH_SIZE];
 
 	while ((firstPattern(name), runFileDialog(name, name, dottedExtension, &addItemDialog)) == ANSWER_OK) {
 		before = countOfFiles();
@@ -553,16 +661,30 @@ int commandDeleteItem(void)
 }
 
 /* the files that file ITEM includes; the one that the user chooses goes into an editor window. Gives its answer, or DONE */
-static int near showIncludesOf(register int item)
+static int near showIncludesOf(REGISTER_20 int item)
 {
-	int count;
+	REGISTER_101 int count;
 	struct projectFile file;
 	char name[PATH_SIZE];
 
+#ifdef TC101
+	if (item == -1) showFatal("No include file information available", 0L);
+#else
 	if (item == -1) showFatal(noIncludeInformation, 0L);
+#endif
 	else if (nthShownItem(&file, item) != -1) {
 		includesList = file.dependencies;
 		if (includesList) {
+#ifdef TC101
+			count = countListFiles(includesList) - 1;
+			FAR(listBox, includeFilesList)->pane.count = count;
+			FAR(caption, sourceNameTitle)->text = file.name;
+			FAR(caption, sourceNameTitle)->width = STRING_LENGTH(file.name) + 1;
+			if (showDialog(&includesDialog) == ANSWER_OK) {
+				nthFileOfList(includesList, chosenInclude, name);
+				return openEditor(name, 1);
+			}
+#else
 			if ((count = countListFiles(includesList) - 1) == 0) showFatal(noIncludeFiles, 0L);
 			else {
 				FAR(listBox, includeFilesList)->pane.count = count;
@@ -573,6 +695,7 @@ static int near showIncludesOf(register int item)
 					return openEditor(name, 1);
 				}
 			}
+#endif
 		}
 	}
 	return DONE;
@@ -581,7 +704,7 @@ static int near showIncludesOf(register int item)
 /* for the file in the current editor window, or for the one with the bar */
 int commandShowIncludes(void)
 {
-	return showIncludesOf(OF(activeWindow, editor) ? seekItem(whichFile(OF(activeWindow, editor)), 0L) : projectCurrentLine - 1);
+	return showIncludesOf(OF(activeWindow, editor) ? ITEM_NUMBER(whichFile(OF(activeWindow, editor))) : projectCurrentLine - 1);
 }
 
 /* ---- the window has the keyboard until the user leaves it. Gives the key that did it, or PART_EDITOR: a file was opened in an editor window */
@@ -589,10 +712,13 @@ int commandShowIncludes(void)
 
 int visitProject(void)
 {
-	int lines, count, oldLine, oldFirst, oldLeft;
+	register int key;
+	REGISTER_20 int first;
+	int lines, count;
+	REGISTER_101 int oldLine;
+	int oldFirst, oldLeft;
 	struct projectFile file;
 	char name[PATH_SIZE];
-	register int key, first;
 
 	first = 1;
 	lines = LINES_IN(activeWindow, topOfKind(PROJECT_WINDOW));

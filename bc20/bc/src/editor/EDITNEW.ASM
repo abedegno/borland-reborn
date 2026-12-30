@@ -7,14 +7,78 @@
 	include EDIT.INC
 
 _DATA	segment	word public 'DATA'
+ifdef	TC101
+	extrn	EDITBLOCKSLEFT:word
+endif
 	extrn	SAVINGROOM:word
 _DATA	ends
 
+ifdef	TC101
+	extrn	EK_ERROR:far, EK_LOAD_EDIT:far, HEAP_MODE_SET_BIT13:far, RESIZE_POOL_BLOCK:far, TAKEEDITMEMORY:far
+else
 	extrn	EK_LOAD_EDIT:far, EK_NEW_BLOCK:far, RESIZE_POOL_BLOCK:far
+endif
 
 EDIT1_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_ADD_LAST_SEGMENT, EK_ADD_SEGMENT, EK_NEXT_SEGMENT
+ifdef	TC101
+	public	EK_NEW_BLOCK
+endif
+
+ifdef	TC101
+; DX:AX = the word of a new block of textSize bytes. Carry: there is none, and the engine may go on as long as the
+; IDE has blocks that it can take back (EDITBLOCKSLEFT)
+EK_NEW_BLOCK	proc	far
+	EDITPROC
+	push	ds:textSize
+	push	ss
+	pop	ds
+	call	TAKEEDITMEMORY
+	mov	bx, ax
+	or	bx, dx
+	je	@@none
+	push	di
+	mov	es, dx
+	mov	di, ax
+	mov	bx, es:[di]
+	cmp	bx, SWAPPED_OUT
+	ja	@@inMemory
+	push	dx
+	push	ax
+	push	dx
+	push	ax
+	call	HEAP_MODE_SET_BIT13
+	pop	ax
+	pop	dx
+	mov	es, dx
+	mov	di, ax
+	mov	bx, es:[di]
+	cmp	bx, SWAPPED_OUT
+	jbe	@@giveUp
+@@inMemory:
+	xor	di, di
+	mov	es, bx
+	mov	es:[di].nearLines, NO_NEAR_LINE
+	pop	di
+	clc
+	jmp	@@leave
+@@none:
+	assume	ds:DGROUP
+	cmp	EDITBLOCKSLEFT, 0
+	je	@@noneLeft
+@@giveUp:
+	jmp	EK_ERROR
+@@noneLeft:
+	sub	ax, ax
+	sub	dx, dx
+	stc
+@@leave:
+	LEAVEPROC
+EK_NEW_BLOCK	endp
+	assume	ds:nothing
+
+endif
 
 ; EK_ADD_SEGMENT behind the last TEXT; the present TEXT stays the same
 EK_ADD_LAST_SEGMENT	proc	far
@@ -43,11 +107,15 @@ EK_ADD_SEGMENT	proc	far
 	add	ax, 16
 	jb	@@tooMany
 	cmp	ax, MOST_EDIT_DATA
+ifdef	TC101
+	ja	@@tooMany
+else
 	jbe	@@grow
 @@tooMany:
 	or	ds:failures, TOO_MANY_TEXTS
 	jmp	@@failed
 @@grow:
+endif
 	les	bx, ds:win.edit
 	push	es
 	push	bx
@@ -76,6 +144,9 @@ EK_ADD_SEGMENT	proc	far
 	mov	bx, ax
 	or	bx, dx
 	jne	@@insert
+ifdef	TC101
+@@tooMany:
+endif
 @@failed:
 	sub	ax, ax
 	sub	dx, dx
@@ -89,6 +160,9 @@ EK_ADD_SEGMENT	proc	far
 	mov	si, ds:textsEnd
 	lea	di, [si+size TEXT]
 	mov	ds:textsEnd, di
+ifdef	TC101
+	std
+endif
 	mov	cx, si
 	sub	cx, ds:current
 	je	@@last
@@ -99,7 +173,9 @@ EK_ADD_SEGMENT	proc	far
 	dec	si
 	dec	di
 	dec	di
+ifndef	TC101
 	std
+endif
 	rep movsw
 	cld
 	pop	ax

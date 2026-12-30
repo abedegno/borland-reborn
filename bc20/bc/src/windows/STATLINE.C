@@ -110,7 +110,11 @@ statusItem loadingProjectStatus[] = {
 	EMPTY_ITEM
 };
 
+#ifdef TC101
+static char autoBuildInProgressText[] = " Auto build in progress ";
+#else
 static char autoBuildInProgressText[] = " Auto-build in progress ";
+#endif
 static char ctrlCKey[] = KEY_ON "Ctrl-C" KEY_OFF " ";
 static char orText[] = "or ";
 static char ctrlBreakKey[] = KEY_ON "Ctrl-Break" KEY_OFF " ";

@@ -16,6 +16,9 @@ extern char far alwaysText[];
 extern button far codeGenOk;
 extern dialog far codeGenDialog;
 extern dialog far moreCodeDialog;
+#ifdef TC101
+extern dialog far shortCodeGenDialog;
+#endif
 extern dialog far cppDialog;
 
 /* ---- EXITDLG.C */
@@ -55,6 +58,9 @@ extern button far messagesCppWarnings;
 extern button far messagesFrequentErrors;
 extern button far messagesOk;
 extern dialog far messagesDialog;
+#ifdef TC101
+extern dialog far shortMessagesDialog;
+#endif
 extern dialog far portabilityDialog;
 extern button far ansiOk;
 extern dialog far ansiDialog;

@@ -43,7 +43,11 @@ void interrupt breakTyped(void)
 {
 	_ES = BIOS_DATA;
 	_BX = BREAK_FLAG;
+#ifdef TC101
+	*(char _es *)_BX &= 0x7F;
+#else
 	asm and	byte ptr es:[bx], 7Fh
+#endif
 	stopSeen = 1;
 }
 

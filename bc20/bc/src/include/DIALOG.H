@@ -69,7 +69,11 @@ typedef struct {
 	int history;			/* lines of the window with the former inputs, or 0: they are not kept */
 	int (far *check)(void far *field, int key, int event);	/* or 0. Called with CD_ENTERED, and with CD_LEFT and the key that
 					   leaves the field; gives back the key that counts: 0 keeps the user in the field */
+#ifdef TC101
+	unsigned flags;			/* IF_ */
+#else
 	int flags;			/* IF_ */
+#endif
 	caption far *title;
 	/* former inputs; the desktop file keeps them, too */
 	int historyLine;		/* the one with the bar, */
@@ -178,7 +182,11 @@ typedef struct {
 	char far *hint;
 	void (far *does)(void far *list, int line, int event);	/* fills the lines, and hears what happens to them */
 	caption far *title;
+#ifdef TC101
+	unsigned inputFlags;		/* IF_: of a pickInput */
+#else
 	int inputFlags;			/* IF_: of a pickInput */
+#endif
 	int state;			/* CS_ */
 	int current;			/* number of the line that the bar is on, from 1 on */
 	int count;			/* of lines */

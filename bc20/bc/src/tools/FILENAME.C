@@ -9,6 +9,7 @@
 #include "FILENAME.H"
 #include "COMPILER.H"
 #include "VIDEO.H"
+#include "VERSION.H"
 
 /* a character and the 0 after it in one go */
 #define PUT_LAST(text, c)	(*(int *)(text) = (c))
@@ -109,7 +110,11 @@ int splitPath(char far *path, char *drive, char *directory, char *name, char *ex
 {
 	char *end, *second;
 	int i, wrong;
+#ifdef TC101
+	char text[PATH_SIZE + 2];	/* a 0, then the path */
+#else
 	char text[160];		/* a 0, then the path */
+#endif
 	char *p;
 	int parts;
 
@@ -335,7 +340,11 @@ int sameFile(char far *a, char far *b)
 int completeName(char *path, char *directory, char *name, char *extension)
 {
 	int parts = 0;
+#ifdef TC101
+	char given[PATH_SIZE], whole[68];
+#else
 	char given[160], whole[68];
+#endif
 
 	if (CATCH_ERROR()) {
 		parts = 0;
@@ -347,7 +356,9 @@ int completeName(char *path, char *directory, char *name, char *extension)
 		parts |= IS_COMPLETE;
 	}
 	parts = splitName(given);
+#ifndef TC101
 	if (!parts && given[0]) goto done;
+#endif
 	if (!(parts & (HAS_DRIVE | HAS_DIRECTORY)) && directory && *directory) {
 		copyText(whole, directory);
 		addSlash(whole);
@@ -405,6 +416,7 @@ void writeText(char *text)
 	}
 }
 
+#ifndef TC101
 void printCharacter(char c)
 {
 	_AH = 6;
@@ -424,6 +436,7 @@ void printText(char far *text)
 		printCharacter(*text++);
 	}
 }
+#endif
 
 /* splitPath() into pathDrive, pathDirectory, pathName and pathSuffix */
 int splitName(char far *path)
@@ -604,6 +617,7 @@ int cdecl formatInto(char far *to, char far *format, ...)
 	return lengthWritten;
 }
 
+#ifndef TC101		/* there they are in another file, and findOnPath() has its own list of directories */
 /* the next of the directories in PATH, which blanks and semicolons part. Returns the place after it, 0 at the end */
 static char * near nextDirectory(char *path, char *directory)
 {
@@ -647,3 +661,4 @@ int findOnPath(char *name, char *path, int currentToo)
 	}
 	return 0;
 }
+#endif

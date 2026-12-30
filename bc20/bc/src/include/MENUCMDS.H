@@ -89,6 +89,10 @@ extern int showUserScreenCommand(void);
 extern int takeNextWindowCommand(void);
 extern int repaintWholeScreenCommand(void);
 extern int emptyAllWindowsCommand(void);
+#ifdef TC101
+extern int shortMenusCommand(void);			/* Options: the menus are short, or have all items */
+extern int fullMenusCommand(void);
+#endif
 
 /* ---- RUNTRANS.C */
 extern int commandRunTransfer(void);

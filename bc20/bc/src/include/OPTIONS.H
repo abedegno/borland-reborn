@@ -12,7 +12,11 @@ extern int saveClipboard;                         /* 423 */
 extern int saveWatches;                           /* 424 */
 extern int saveBreakpoints;                       /* 425 */
 extern int prologKind;                            /* 279 */
+#ifdef TC101
+extern char outputKind;                           /* 246 */
+#else
 extern int outputKind;                            /* 246 */
+#endif
 extern int importLibraryKind;                     /* 215 */
 extern int assumeSsIsDs;                          /* 281 */
 extern char mapFileKind;                          /* 241 */
@@ -98,6 +102,10 @@ extern unsigned char OPTION_EXPAND_INLINES;       /* 288 */
 extern unsigned char OPTION_FLAG;                 /* 291 */
 extern signed char OPTION_COMDEFS;              /* 292 */
 extern unsigned char OPTION_AUTO_FAR_DATA;        /* 293 */
+#ifdef TC101
+extern unsigned char OPTION_OVERLAY_CODE;
+extern unsigned char OPTION_DS_NOT_SS;
+#endif
 
 /* prologKind: what the code at the start of each function is for */
 #define PROLOG_DOS		0x8000
@@ -112,10 +120,15 @@ extern unsigned char OPTION_AUTO_FAR_DATA;        /* 293 */
 #define LIBRARY_FROM_DEF	2
 
 /* outputKind: what the linker makes; the prologs that fit are bits of it */
+#ifdef TC101
+#define OUTPUT_DOS		0
+#define OUTPUT_OVERLAID		1
+#else
 #define OUTPUT_DOS		0x8000
 #define OUTPUT_OVERLAID		1
 #define OUTPUT_WINDOWS		0x700
 #define OUTPUT_DLL		0x4800
+#endif
 /* assumeSsIsDs */
 #define SS_BY_MODEL		0
 #define SS_NEVER_DS		1

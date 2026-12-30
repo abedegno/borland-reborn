@@ -53,10 +53,10 @@ tabSize		dw	?
 edit		dd	?		; the word that has the segment of EDITDATA, 0: no text yet
 repaintFrom	db	?		; the rows that are still to paint; the end is not one of them
 repaintTo	db	?
-ifdef	TC101
-rowLength	db	56 dup (?)
-else
 rowLength	db	50 dup (?)	; characters of each row that are not blank
+ifdef	TC101
+restoreLength	dw	?		; what MCMD_RESTORE_LINE puts back, see EDITUNDO.ASM: how many characters, -1: nothing
+restoreText	dd	?		; the word that has the segment of them
 endif
 errorRoutine	dd	?		; called with an error number, or 0
 leftColumn	dw	?		; the corner of the window in the text
@@ -74,7 +74,10 @@ tempLine	dw	?
 savedColumn	dw	?
 savedLine	dw	?
 ifdef	TC101
-otherPlaces	dw	4 dup (?)	; two more places in 1.01
+restoreColumn	dw	?		; what the user has made of the line since
+restoreLine	dw	?
+restoreEndColumn	dw	?
+restoreEndLine	dw	?
 endif
 marks		dw	20 dup (?)	; MCMD_SET_MARK: column and line of the marks 0 to 9
 EDWINDOW	ends
@@ -115,8 +118,13 @@ TEXT		ends
 
 NEAR_LINE	struc			; a line that was looked for last
 nearOffset	dw	?
-nearLines	dw	?		; how many lines are before it, 0: none is known
+nearLines	dw	?		; how many lines are before it, or NO_NEAR_LINE
 NEAR_LINE	ends
+ifdef	TC101
+NO_NEAR_LINE	equ	0ffffh		; nearLines when none is known: more than any line
+else
+NO_NEAR_LINE	equ	0
+endif
 
 LINE		struc
 lineLength	dw	?
@@ -164,11 +172,16 @@ foundColumn	dw	?		; MCMD_SEARCH: the other end of what it found, up to tempColum
 keptText	dd	?		; a block that the heap must keep in memory
 macroPlace	dw	?		; offset in the key table: the next command
 result		dw	?		; for the caller; not 0: stop
+ifndef	TC101
 undoOldest	dd	?		; the records for undo, see EDITUNDO.ASM: the first block
 undoNow		dd	?		; the block and place of the present record
 undoOffset	dw	?
 undoBlocks	db	?		; how many blocks
+endif
 failures	db	?		; LINE_TOO_LONG and the others
+ifdef	TC101
+		db	3 dup (?)	; nothing uses them
+endif
 filePlace	dd	?		; EDITFILE.ASM: the offset of the next byte that is read,
 fileOffset	dw	?		; and where it is: in this line. The end of a line is two characters
 fileLine	dw	?		; 0: not open

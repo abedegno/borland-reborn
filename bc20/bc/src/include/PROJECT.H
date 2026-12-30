@@ -112,9 +112,18 @@ extern int countListFiles(int place);
 extern int updateItem(struct projectFile far *file, int item, int what);
 extern int popLowestOffset(unsigned pool);
 extern void stopMaking(void);
+#ifdef TC101
+extern void restoreWindowState(char far *record);
+#endif
 extern int loadItemByNumber(struct projectFile far *to, int item);
 extern int nthShownItem(struct projectFile far *to, int n);
+#ifdef TC101
+extern int seekItem(char far *name);
+#define ITEM_NUMBER(name)	seekItem(name)
+#else
 extern int seekItem(char far *name, char far *output);
+#define ITEM_NUMBER(name)	seekItem(name, 0L)	/* when the output is not wanted */
+#endif
 extern int pushPlace(unsigned pool, int offset);
 extern int whereInList(int place, char *name);
 extern int isListChangedSince(int place, long made);

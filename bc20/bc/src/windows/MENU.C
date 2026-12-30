@@ -11,6 +11,7 @@
 #include "HELPNUMS.H"
 #include "MENUS.H"
 #include "MAINLOOP.H"
+#include "VERSION.H"
 
 #define LAST_COLUMN	80
 #define LEAVE		((int)PRESSED_OUTSIDE)	/* leave all menus; the click goes on to the windows */
@@ -54,11 +55,16 @@ static void near fitOnScreen(menu far *m)
 /* computes right, bottom and secondColumn from the texts */
 static void near measureMenu(menu far *m)
 {
+#ifdef TC101
+	int i, j, count, widest, second, widestSecond, width, rows;
+	register int length, kind;
+#else
 	int i, count, widest, second, widestSecond, width, kind, rows;
+	register int j, length;
+#endif
 	menuItem far *p;
 	void far *argument;
 	char far * far *texts;
-	register int j, length;
 
 	rows = widestSecond = widest = 0;
 	for (i = 0; THE(m)->count > i; i++) {
@@ -286,7 +292,7 @@ static void near closeMenuNow(void)
 	else pageNow = -1;
 }
 
-static void near openMenuNow(register int withHint)
+static void near openMenuNow(REGISTER_20 int withHint)
 {
 	fillTransfers(menuNow);
 	placeMenu();
@@ -654,7 +660,11 @@ static int near chooseItem(void)
 int doMenu(void)
 {
 	int item;
+#ifdef TC101
+	register int done, key;
+#else
 	register int key, done;
+#endif
 
 	key = -1;
 	if (menuDepth >= 0) {

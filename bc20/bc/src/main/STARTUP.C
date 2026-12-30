@@ -4,6 +4,7 @@
    enough memory to begin */
 #include <dir.h>
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HANDLES.H"
 #include "HEAPPOOL.H"
@@ -119,7 +120,7 @@ static void near startVideo(void)
 }
 
 /* code 1: there is not enough memory to start, and little to take back */
-void leaveForGood(register int code)
+void leaveForGood(REGISTER_20 int code)
 {
 	if (code == 1) {
 		writeText(notEnoughMemory);
@@ -144,7 +145,7 @@ int commandAbout(void)
 #define NAMES_SCAN_CODE	0x1700
 
 /* the control of the dialog About that draws itself: its two texts appear only after Alt-I */
-void drawAbout(void far *control, register int event)
+void drawAbout(void far *control, REGISTER_20 int event)
 {
 	addLetter(NAMES_LETTER);
 	if (creditsShown) {
@@ -184,10 +185,10 @@ static char near openFile(register char *name)
 }
 
 /* the files of the command line; without any, and without a project, a new file */
-static int near openFirstFiles(register int command)
+static int near openFirstFiles(REGISTER_20 int command)
 {
 	unsigned size;
-	int opened = 0;
+	REGISTER_101 int opened = 0;
 	char name[PATH_SIZE];
 	register int at;
 

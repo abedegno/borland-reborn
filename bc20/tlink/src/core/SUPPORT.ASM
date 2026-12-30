@@ -13,7 +13,7 @@ END_FAILED:	mov	di, word ptr ds:[OUTPUT_POINTER]	;@087D0
 	call	END_LINE	;@087D4
 	call	WRITE_OUT_OUTPUT	;@087D7
 endif
-ifdef	IDE
+ifdef	IDE4
 	mov	ax, 0FFFFh	;+761C
 	jmp	near ptr FINISH_LINK	;+761F
 else
@@ -85,8 +85,16 @@ READ_MORE_INPUT:	push	ax	;@087E1
 	ret	;@08859
 @@3:	call	CORRUPT_OBJECT	;@0885A
 ; CORRUPT_OBJECT: "Bad object file", fatal.
+ifdef	IDE3
+; match: the second is this one's address, so it runs twice
+CORRUPT_OBJECT:	les	si, dword ptr ds:[DATA_SEGMENT_PTR]
+	push	word ptr es:[si]
+	push	word ptr ds:[INPUT_NAME]
+	STOP	M_BAD_OBJECT_FILE, 4
+else
 CORRUPT_OBJECT:	push	ds	;@0885D
-ifdef	TC101
+endif
+ifdef	TL3
 	call	BEGIN_CONSOLE_COPY	;~073CD
 	pop	ds	;~073D0
 	call	PUT_INLINE	;~073D1
@@ -95,7 +103,8 @@ ifdef	TC101
 	call	CLOSE_LINE	;~073E8
 	call	FATAL_INLINE	;~073EB
 	db	1, 0	;~073EE
-else
+endif
+ifndef	TC101
 	mov	ax, INPUT_FILE_NAME	;@0885E
 	push	ax	;@08861
 	mov	ax, 4	;@08862
@@ -169,11 +178,16 @@ DOS_CALL_FULL:	push	cx	;+76EA
 	cmp	ax, cx	;+772B
 	jne	@@3	;+772D
 @@2:	ret	;+772F
-@@3:	xor	cx, cx	;+7730
+@@3:
+ifdef	IDE3
+	STOP	M_WRITE_FAILED
+else
+	xor	cx, cx	;+7730
 	push	cx	;+7732
 	mov	ax, M_WRITE_FAILED	;+7733
 	push	ax	;+7736
 	call	FATAL	;+7737
+endif
 endif
 ; FLUSH_OUTPUT_PAGES: (the end of PERFORM_LINK) write every page of the output image up to IMAGE_LAST_PAGE
 ; to the output file and free them: a page never made is written as zeros (in page 0's buffer),
@@ -339,7 +353,7 @@ ADDRESS_TO_IMAGE_BYTE:	push	ax	;@0899E
 	jmp	short LOCATE_IMAGE_BYTE	;@089B1
 ; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
 ; image data below the start offset (COM_ENTRY_OFFSET).
-ifdef	TC101
+ifdef	TL3
 COM_DATA_BELOW_ENTRY:	mov	si, offset S_COM_LOW_DATA	;~07536
 	jmp	COM_IMPOSSIBLE	;~07539
 S_COM_LOW_DATA	db	32, 'data below initial CS:IP defined'	;~0753C
@@ -990,11 +1004,15 @@ PROCESS_FILE_LIST:	push	bp	;@08D03
 	sub	sp, 80h	;@08D06
 endif
 @@1:	and	si, si	;@08D0A
+ifdef	IDE3
+	je	@@24
+else
 	jne	@@2	;@08D0C
 ifdef	TC101
 	jmp	@@24	;~0788F
 else
 	jmp	@@23	;@08D0E
+endif
 endif
 @@2:	add	si, 2	;@08D11
 	call	FILE_LIST_OPTION	;@08D14
@@ -1015,7 +1033,7 @@ ifndef	TC101
 	OUTCALL	STRING_COPY	;@08D27
 	cmp	word ptr ds:[LIB_SEARCH_PATHS], 0	;@08D2C
 endif
-ifdef	IDE
+ifdef	IDE4
 	je	@@25	;+7D64
 else
 ifndef	TC101
@@ -1032,7 +1050,7 @@ ifndef	TC101
 	je	@@3	;@08D47
 	cmp	ax, 3063h	;@08D49
 endif
-ifdef	IDE
+ifdef	IDE4
 	jne	@@25	;+7D7F
 else
 ifndef	TC101
@@ -1050,7 +1068,7 @@ ifndef	TC101
 	mov	al, 5Ch	;@08D5C
 	repne scasb	;@08D5E
 endif
-ifdef	IDE
+ifdef	IDE4
 	je	@@25	;+7DA4
 else
 ifndef	TC101
@@ -1063,7 +1081,7 @@ ifndef	TC101
 	push	ax	;@08D66
 	call	LOCATE_FILE	;@08D67
 endif
-ifdef	IDE
+ifdef	IDE4
 	jae	@@25	;+7DAE
 else
 ifndef	TC101
@@ -1085,7 +1103,7 @@ ifndef	TC101
 	push	ax	;@08D84
 	call	SCAN_PATHS	;@08D85
 endif
-ifdef	IDE
+ifdef	IDE4
 	jb	@@25	;+7DCC
 else
 ifndef	TC101
@@ -1140,9 +1158,14 @@ ifndef	TC101
 	mov	dx, INPUT_FILE_NAME	;@08DC6
 endif
 ifdef	IDE
+ifdef	IDE3
+	mov	dx, word ptr ds:[INPUT_NAME]
+	les	bx, ds:[DATA_SEGMENT_PTR]
+else
 	push	ds	;+7E06
 	pop	es	;+7E07
 	mov	bx, TABLES_SEGMENT_WORD	;+7E08
+endif
 	xor	ax, ax	;+7E0B
 else
 	call	FILE_SIZE	;@08DC9
@@ -1226,13 +1249,17 @@ else
 endif
 endif
 endif
-ifdef	IDE
+ifdef	IDE4
 @@12:
 else
 ifndef	TLINKX
+ifndef	IDE3
 	jmp	@@19	;@08E41
 endif
+endif
+ifndef	IDE3
 @@12:	call	CORRUPT_OBJECT	;@08E44
+endif
 ifdef	TC101
 @@24:	ret	;~07958
 endif
@@ -1310,17 +1337,23 @@ endif
 @@16:	push	ds	;@08ED2
 ifdef	TC101
 	mov	dx, word ptr ds:[FILE_CACHING_ENABLED+2]	;~079E5
+ifdef	IDE
+	les	bx, ds:[DATA_SEGMENT_PTR]
+	xor	ax, ax
+else
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;~079E9
 	mov	ds, word ptr [bx]	;~079ED
+endif
 else
 	mov	dx, INPUT_FILE_NAME	;@08ED3
 endif
-ifdef	IDE
+ifdef	IDE4
 	push	ds	;+7E80
 	pop	es	;+7E81
 	mov	bx, TABLES_SEGMENT_WORD	;+7E82
 	xor	ax, ax	;+7E85
-else
+endif
+ifndef	IDE
 	mov	ax, 3D00h	;@08ED6
 endif
 	call	OPEN_INPUT	;@08ED9
@@ -1672,7 +1705,7 @@ WRITE_NAME_OF_MODULE:	mov	si, word ptr ds:[MODULE_NAME]	;@090E6
 ; PUT_OTHER_MODULE_NAME: WRITE_ENTRYS_NAME of the name (MD_NAME) of module entry SI (nothing calls
 ; this).
 ifdef	TC101
-PUT_OTHER_MODULE_NAME:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~07BFB
+PUT_OTHER_MODULE_NAME:	LOADTAB	es, MODULE_POOL_SEGMENTS	;~07BFB
 else
 PUT_OTHER_MODULE_NAME:	push	si	;@090EE
 	and	si, 3	;@090EF
@@ -1855,7 +1888,11 @@ endif
 	pop	bx	;@09216
 	jae	@@12	;@09217
 ; GOTO_TABLES_FULL: FAIL_POOL_FULL, for a jump from further away.
+ifdef	IDE3
+GOTO_TABLES_FULL:	STOP	M_TABLE_LIMIT
+else
 GOTO_TABLES_FULL:	call	FAIL_POOL_FULL	;@09219
+endif
 ; LOOK_UP_SYMBOL: BX = the symbol of a name (LOOKUP_COUNTED_NAME, which adds the name if new). Carry set when the
 ; name has no symbol, or the symbol is not SYF_REFERENCED and its segment was dropped (SD_ACBP
 ; FFh). ES is the symbol pool only when the symbol is SYF_REFERENCED, else SEGDEF_TABLE_SEG.
@@ -2139,7 +2176,7 @@ endif
 	cmp	di, -1	;@0942B
 	je	@@3	;@0942E
 ifdef	TC101
-	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~07F22
+	LOADTAB	es, MODULE_POOL_SEGMENTS	;~07F22
 else
 	push	di	;@09430
 	and	di, 3	;@09431
@@ -2350,7 +2387,7 @@ SEGMENT_CLASS_KIND:	push	si	;@09591
 ; PASCAL_TO_ASCIZ frame: push bp / mov bp,sp, no locals; ret 8, pascal. Callers push the destination then the source.
 P2A_SOURCE	equ	4	; argument: far pointer to the counted string
 P2A_DEST	equ	8	; argument: far pointer to the ASCIZ buffer
-ifndef	TC101
+ifndef	TL3
 ; PASCAL_TO_ASCIZ: copy a counted string ([bp+P2A_SOURCE]) to [bp+P2A_DEST] as an ASCIZ string.
 PASCAL_TO_ASCIZ:	push	bp	;@095A3
 	mov	bp, sp	;@095A4

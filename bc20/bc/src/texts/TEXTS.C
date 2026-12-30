@@ -11,7 +11,11 @@ const char continueAsk[] = ".  Continue? ";
 const char noFileName[] = "No file name.";
 const char invalidDirectory[] = "Invalid drive or directory";
 const char fileCreationError[] = "File creation error";
+#ifdef TC101
+const char fileWriteError[] = "File write error";
+#else
 const char fileWriteError[] = "File write error or disk full";
+#endif
 const char fileCloseError[] = "File close error";
 const char fileReadOnly[] = "File is read only";
 const char invalidBreakpoint[] = "Invalid breakpoint: line";
@@ -32,11 +36,23 @@ const char noDebugInfoAsk[] = "No debug info.\nRun anyway?";
 const char noCodeForLine[] = "No code generated for this line";
 const char fileNotInProgram[] = "Program does not contain file ";
 const char dosExecError[] = "DOS error on execute.";
+#ifdef TC101
+#ifndef TC101
 const char programTooBig[] = "Debugging program does not leave\nenough memory. Use program reset\nor restart with larger program heap.";
+#endif
+#else
+const char programTooBig[] = "Debugging program does not leave\nenough memory. Use program reset\nor restart with larger program heap.";
+#endif
 const char notAnExe[] = "Not an EXE: ";
 const char badDebugInfo[] = "Bad debug info in ";
 const char cannotLoad[] = "Can't load ";
+#ifdef TC101
+#ifndef TC101
 const char cannotRunWindows[] = "Can't run a Windows EXE file";
+#endif
+#else
+const char cannotRunWindows[] = "Can't run a Windows EXE file";
+#endif
 const char pathNotFound[] = "Path not found";
 const char sourceModifiedAsk[] = "\nSource modified, rebuild?";
 const char symbolNotFound[] = "Symbol not found";
@@ -52,8 +68,15 @@ const char unexpectedEnd[] = "Unexpected end of file on ";
 const char invalidConfigFile[] = "Invalid configuration file: ";
 const char cannotCreate[] = "Can't create ";
 const char cannotWriteTo[] = "Can't write to ";
+#ifdef TC101
+#ifndef TC101
 const char minorVersion[] = "Minor version differences in\n";
 const char useAnywayAsk[] = "\nUse anyway?";
+#endif
+#else
+const char minorVersion[] = "Minor version differences in\n";
+const char useAnywayAsk[] = "\nUse anyway?";
+#endif
 const char invalidHelpFile[] = "Invalid help file ";
 const char wrongHelpVersion[] = "Incorrect version of help file ";
 const char evaluateTitle[] = " Evaluate ";
@@ -62,11 +85,25 @@ const char resultTitle[] = " Result ";
 const char cannotModify[] = "Can't be modified";
 const char notInRange[] = "Value is not within the legal range.\nLegal range is:\n        %6u - %-6u";	/* the numbers for printf */
 const char overwriteAsk[] = "Overwrite existing file:\n";
+#ifdef TC101
+#ifndef TC101
 const char changedOverwriteAsk[] = "Date/time of disk file has changed.\nOverwrite existing file:\n";
+#endif
+#else
+const char changedOverwriteAsk[] = "Date/time of disk file has changed.\nOverwrite existing file:\n";
+#endif
 const char configSaveError[] = "Error saving configuration";
 const char notSavedAsk[] = "\nnot saved.  Save?";
+#ifdef TC101
+const char changedReloadAsk[] = "\nis updated on disk. Reload?";
+#else
 const char changedReloadAsk[] = "\ndate/time of disk file has changed.\nReload from disk?";
+#endif
+#ifdef TC101
+const char compilerTitle[] = "Turbo C++ Integrated Compiler";
+#else
 const char compilerTitle[] = "Borland C++ Integrated Compiler";
+#endif
 const char illegalFileName[] = "Illegal file name: ";
 const char fileReadError[] = "Read error";
 const char loadingTitle[] = " Loading ";
@@ -80,20 +117,45 @@ const char editWatchTitle[] = " Edit Watch ";
 const char emulatorLibrary[] = "EMU.LIB";		/* libraries for the linker; %c is the letter of the memory model */
 const char graphicsLibrary[] = "GRAPHICS.LIB";
 const char fp87Library[] = "FP87.LIB";
+#ifdef TC101
+/* 1.01 has the letter of the memory model in place of the x */
+const char mathLibrary[] = "MATHx.LIB";
+const char cLibrary[] = "Cx.LIB";
+const char startupObject[] = "C0x.OBJ";
+#else
 const char mathLibrary[] = "MATH%c.LIB";
 const char cLibrary[] = "C%c.LIB";
-const char startupObject[] = "C0%c.OBJ";		/* start-up modules: usual, F (inferred: all segments in _TEXT), Windows, DLL */
+const char startupObject[] = "C0%c.OBJ";
+#endif		/* start-up modules: usual, F (inferred: all segments in _TEXT), Windows, DLL */
+#ifdef TC101
+#ifndef TC101
 const char fullStartupObject[] = "C0F%c.OBJ";
 const char windowsStartupObject[] = "C0W%c.OBJ";
 const char dllStartupObject[] = "C0D%c.OBJ";
 const char windowsLibrary[] = "CWIN%c.LIB";
 const char importLibrary[] = "IMPORT.LIB";
+#endif
+#else
+const char fullStartupObject[] = "C0F%c.OBJ";
+const char windowsStartupObject[] = "C0W%c.OBJ";
+const char dllStartupObject[] = "C0D%c.OBJ";
+const char windowsLibrary[] = "CWIN%c.LIB";
+const char importLibrary[] = "IMPORT.LIB";
+#endif
 const char overlayLibrary[] = "OVERLAY.LIB";
 const char transferOutputTitle[] = " Transfer Output";
 const char projectNotesTitle[] = " Project Notes";
 const char clipboardTitle[] = " Clipboard";
 
 /* the macros that can stand in the command line of a transfer program, after a $ */
+#ifdef TC101
+/* 1.01: the names only, in the order of the M_ numbers */
+char transferMacros[][MACRO_ROOM] = {
+	"EDNAME", "EXENAME", "PRJNAME", "ERRNAME", "NOSWAP", "LINE", "COL", "ERRLINE",
+	"ERRCOL", "TASM", "SAVE", "CONFIG", "DRIVE(", "DIR(", "NAME(", "EXT(", "PROMPT", "MEM(",
+	"CAP", "MSG(", "EDIT", "ALL", "CUR", "PROMPT"
+};
+#else
 macroName transferMacros[] = {
 	{ "EDNAME", M_EDNAME },
 	{ "EXENAME", M_EXENAME },
@@ -128,7 +190,9 @@ macroName transferMacros[] = {
 	{ "CUR", M_CUR },
 	{ "", -1 }
 };
+#endif
 
+#ifndef TC101
 /* what can stand after $SAVE */
 macroName saveMacros[] = {
 	{ "PROMPT", M_PROMPT },
@@ -143,6 +207,7 @@ macroName captureMacros[] = {
 	{ "EDIT", M_EDIT },
 	{ "", -1 }
 };
+#endif
 
 char monthNames[12][4] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
@@ -159,11 +224,18 @@ const char mouseTestLine[] = " Fast      Test       Slow ";
 const char noRoomForHistory[] = "Not enough memory to add to history";
 const char commandLineTooLong[] = "Command line is too long";
 const char sideKick[] = "SideKick";
+#ifdef TC101
+#ifndef TC101
 const char translatorMissing[] = "Translator not installed: ";
+#endif
+#else
+const char translatorMissing[] = "Translator not installed: ";
+#endif
 const char executableMissing[] = "Cannot find executable: ";
 const char filterMissing[] = "Cannot find filter: ";
 const char cannotOpenTemporary[] = "Cannot open temporary file: ";
 const char redefineHotKey[] = "Hot key needs to be redefined.";
+#ifndef TC101
 const char notInstalledAsk[] = "\nnot installed.  Install?";
 const char onlyOneDefinitionFile[] = "Only one DEF, RC, RES file allowed";
 const char notBothRcAndRes[] = "Can't add both RC and RES files";
@@ -179,3 +251,4 @@ const char assumeSsEqualsDs[] = "Assume SS equals DS";
 const char graphicsLibraryLabel[] = "Graphics lib";
 const char optionYes[] = "Yes";
 const char optionNo[] = "No ";
+#endif

@@ -4,12 +4,20 @@
 ; such tables; KEYTABLE.INC has the layout, and the names of the commands are TEMC's. The numbers are those of the
 ; table in EDITCMDS.ASM. BCINST has the same table (bc20/bcinst/src/DEFTABLE.ASM).
 
+ifdef   TC101
+SHIFT                   equ     1       ; the commands from 42 on: RestoreLine is a command more
+AFTERCTRL               equ     0       ; the second key after Ctrl-K, Ctrl-O and Ctrl-Q stands in the tables as the letter
+else
+SHIFT                   equ     0
+AFTERCTRL               equ     40h     ; and here as its control character
+endif
+
 OP_END                  equ     1       ; the end of a macro
 OP_TABLE                equ     2       ; + table: read another key, and look it up there
 OP_RETURN               equ     3       ; + word: leave the editor with this number, a command of the IDE
-OP_MOVEMARK             equ     36h     ; + number
-OP_SETMARK              equ     37h     ; + number
-OP_LITERAL              equ     39h     ; + character
+OP_MOVEMARK             equ     36h+SHIFT     ; + number
+OP_SETMARK              equ     37h+SHIFT     ; + number
+OP_LITERAL              equ     39h+SHIFT     ; + character
 
 ; the commands of the editor
 CursorRight                 equ  17
@@ -34,40 +42,45 @@ DeleteToEOL                 equ  38
 DeleteWord                  equ  39
 DeleteChar                  equ  40
 BackspaceDelete             equ  41
-SetBlockBeg                 equ  42
-SetBlockEnd                 equ  43
-HighlightBlock              equ  44
-ToggleHideBlock             equ  45
-MoveToBlockBeg              equ  46
-MoveToBlockEnd              equ  47
-CopyBlock                   equ  48
-MoveBlock                   equ  49
-DeleteBlock                 equ  50
-SetPrevPos                  equ  51
-SwapPrevPos                 equ  52
-FixCursorPos                equ  61
-FixScreenPos                equ  62
-CenterFixScreenPos          equ  63
-SetTempPos                  equ  65
-MoveToTempPos               equ  66
-IndentBlock                 equ  69
-OutdentBlock                equ  70
-ToggleAutoIndent            equ  71
-ToggleAutoOutdent           equ  73
-RightOfWord                 equ  75
-MatchPairForward            equ  76
-MatchPairBackward           equ  77
-HideBlock                   equ  78
-ToggleTabbingMode           equ  80
-ToggleOptimalFillMode       equ  82
-SmartTab                    equ  83
-CursorSwitchedRight         equ  84
-CursorSwitchedLeft          equ  85
-PageUp                      equ  86
-PageDown                    equ  87
-ToggleCursorThroughTabMode  equ  89
+ifdef   TC101
+RestoreLine                 equ  42
+endif
+SetBlockBeg                 equ  42+SHIFT
+SetBlockEnd                 equ  43+SHIFT
+HighlightBlock              equ  44+SHIFT
+ToggleHideBlock             equ  45+SHIFT
+MoveToBlockBeg              equ  46+SHIFT
+MoveToBlockEnd              equ  47+SHIFT
+CopyBlock                   equ  48+SHIFT
+MoveBlock                   equ  49+SHIFT
+DeleteBlock                 equ  50+SHIFT
+SetPrevPos                  equ  51+SHIFT
+SwapPrevPos                 equ  52+SHIFT
+FixCursorPos                equ  61+SHIFT
+FixScreenPos                equ  62+SHIFT
+CenterFixScreenPos          equ  63+SHIFT
+SetTempPos                  equ  65+SHIFT
+MoveToTempPos               equ  66+SHIFT
+IndentBlock                 equ  69+SHIFT
+OutdentBlock                equ  70+SHIFT
+ToggleAutoIndent            equ  71+SHIFT
+ToggleAutoOutdent           equ  73+SHIFT
+RightOfWord                 equ  75+SHIFT
+MatchPairForward            equ  76+SHIFT
+MatchPairBackward           equ  77+SHIFT
+HideBlock                   equ  78+SHIFT
+ToggleTabbingMode           equ  80+SHIFT
+ToggleOptimalFillMode       equ  82+SHIFT
+SmartTab                    equ  83+SHIFT
+CursorSwitchedRight         equ  84+SHIFT
+CursorSwitchedLeft          equ  85+SHIFT
+PageUp                      equ  86+SHIFT
+PageDown                    equ  87+SHIFT
+ToggleCursorThroughTabMode  equ  89+SHIFT
+ifndef  TC101
 UnDo                        equ  91
 ReDo                        equ  92
+endif
 
         include KEYTABLE.INC
 
@@ -122,11 +135,16 @@ Keys0                   label   byte
         KEYENTRY <'X'-40h, 0, mCursorDown-EDITORKEYS>
         KEYENTRY <'Y'-40h, 0, mDeleteLine-EDITORKEYS>
         KEYENTRY <'Z'-40h, 0, mScrollDown-EDITORKEYS>
+ifdef   TC101
+        KEYENTRY <127, 0, mDeleteCharLeft-EDITORKEYS>                 ; Ctrl-Backspace
+endif
 
 ; table 1: the keys without a character, by their second byte
 Keys1                   label   byte
+ifndef  TC101
         KEYENTRY <14, 0, mDeleteCharLeft-EDITORKEYS>
         KEYENTRY <9, 0, mTab-EDITORKEYS>
+endif
         KEYENTRY <71, 0, mLeftOfLine-EDITORKEYS>                      ; Home
         KEYENTRY <72, 0, mCursorUp-EDITORKEYS>                        ; Up
         KEYENTRY <73, 0, mPageUp-EDITORKEYS>                          ; PgUp
@@ -143,26 +161,28 @@ Keys1                   label   byte
         KEYENTRY <118, 0, mBottomOfFile-EDITORKEYS>                   ; Ctrl-PgDn
         KEYENTRY <119, 0, mTopOfScreen-EDITORKEYS>                    ; Ctrl-Home
         KEYENTRY <132, 0, mTopOfFile-EDITORKEYS>                      ; Ctrl-PgUp
+ifndef  TC101
         KEYENTRY <27, 0, mUndoCommand-EDITORKEYS>
+endif
 
 ; table 2: the keys after Ctrl-K
 Keys2                   label   byte
-        KEYENTRY <'B'-40h, SAME_CTRL, mSetBlockBegin-EDITORKEYS>
-        KEYENTRY <'C'-40h, SAME_CTRL, mCopyBlock-EDITORKEYS>
-        KEYENTRY <'D'-40h, SAME_CTRL, mExitEditor-EDITORKEYS>
-        KEYENTRY <'H'-40h, SAME_CTRL, mHideBlock-EDITORKEYS>
-        KEYENTRY <'I'-40h, SAME_CTRL, mBlockIndent-EDITORKEYS>
-        KEYENTRY <'K'-40h, SAME_CTRL, mSetBlockEnd-EDITORKEYS>
-        KEYENTRY <'L'-40h, SAME_CTRL, mMarkLine-EDITORKEYS>
-        KEYENTRY <'P'-40h, SAME_CTRL, mPrintBlock-EDITORKEYS>
-        KEYENTRY <'Q'-40h, SAME_CTRL, mExitEditor-EDITORKEYS>
-        KEYENTRY <'R'-40h, SAME_CTRL, mReadBlock-EDITORKEYS>
-        KEYENTRY <'S'-40h, SAME_CTRL, mSaveFile-EDITORKEYS>
-        KEYENTRY <'T'-40h, SAME_CTRL, mMarkWord-EDITORKEYS>
-        KEYENTRY <'U'-40h, SAME_CTRL, mBlockUnindent-EDITORKEYS>
-        KEYENTRY <'V'-40h, SAME_CTRL, mMoveBlock-EDITORKEYS>
-        KEYENTRY <'W'-40h, SAME_CTRL, mWriteBlock-EDITORKEYS>
-        KEYENTRY <'Y'-40h, SAME_CTRL, mDeleteBlock-EDITORKEYS>
+        KEYENTRY <'B'-AFTERCTRL, SAME_CTRL, mSetBlockBegin-EDITORKEYS>
+        KEYENTRY <'C'-AFTERCTRL, SAME_CTRL, mCopyBlock-EDITORKEYS>
+        KEYENTRY <'D'-AFTERCTRL, SAME_CTRL, mExitEditor-EDITORKEYS>
+        KEYENTRY <'H'-AFTERCTRL, SAME_CTRL, mHideBlock-EDITORKEYS>
+        KEYENTRY <'I'-AFTERCTRL, SAME_CTRL, mBlockIndent-EDITORKEYS>
+        KEYENTRY <'K'-AFTERCTRL, SAME_CTRL, mSetBlockEnd-EDITORKEYS>
+        KEYENTRY <'L'-AFTERCTRL, SAME_CTRL, mMarkLine-EDITORKEYS>
+        KEYENTRY <'P'-AFTERCTRL, SAME_CTRL, mPrintBlock-EDITORKEYS>
+        KEYENTRY <'Q'-AFTERCTRL, SAME_CTRL, mExitEditor-EDITORKEYS>
+        KEYENTRY <'R'-AFTERCTRL, SAME_CTRL, mReadBlock-EDITORKEYS>
+        KEYENTRY <'S'-AFTERCTRL, SAME_CTRL, mSaveFile-EDITORKEYS>
+        KEYENTRY <'T'-AFTERCTRL, SAME_CTRL, mMarkWord-EDITORKEYS>
+        KEYENTRY <'U'-AFTERCTRL, SAME_CTRL, mBlockUnindent-EDITORKEYS>
+        KEYENTRY <'V'-AFTERCTRL, SAME_CTRL, mMoveBlock-EDITORKEYS>
+        KEYENTRY <'W'-AFTERCTRL, SAME_CTRL, mWriteBlock-EDITORKEYS>
+        KEYENTRY <'Y'-AFTERCTRL, SAME_CTRL, mDeleteBlock-EDITORKEYS>
         KEYENTRY <'0', 0, mSetMarker0-EDITORKEYS>
         KEYENTRY <'1', 0, mSetMarker1-EDITORKEYS>
         KEYENTRY <'2', 0, mSetMarker2-EDITORKEYS>
@@ -176,18 +196,21 @@ Keys2                   label   byte
 
 ; table 3: the keys after Ctrl-Q
 Keys3                   label   byte
-        KEYENTRY <'A'-40h, SAME_CTRL, mFindAndReplace-EDITORKEYS>
-        KEYENTRY <'B'-40h, SAME_CTRL, mMoveToBlockBegin-EDITORKEYS>
-        KEYENTRY <'C'-40h, SAME_CTRL, mBottomOfFile-EDITORKEYS>
-        KEYENTRY <'D'-40h, SAME_CTRL, mRightOfLine-EDITORKEYS>
-        KEYENTRY <'E'-40h, SAME_CTRL, mTopOfScreen-EDITORKEYS>
-        KEYENTRY <'F'-40h, SAME_CTRL, mFindString-EDITORKEYS>
-        KEYENTRY <'K'-40h, SAME_CTRL, mMoveToBlockEnd-EDITORKEYS>
-        KEYENTRY <'P'-40h, SAME_CTRL, mMoveToPreviousPos-EDITORKEYS>
-        KEYENTRY <'R'-40h, SAME_CTRL, mTopOfFile-EDITORKEYS>
-        KEYENTRY <'S'-40h, SAME_CTRL, mLeftOfLine-EDITORKEYS>
-        KEYENTRY <'X'-40h, SAME_CTRL, mBottomOfScreen-EDITORKEYS>
-        KEYENTRY <'Y'-40h, SAME_CTRL, mDeleteToEndOfLine-EDITORKEYS>
+        KEYENTRY <'A'-AFTERCTRL, SAME_CTRL, mFindAndReplace-EDITORKEYS>
+        KEYENTRY <'B'-AFTERCTRL, SAME_CTRL, mMoveToBlockBegin-EDITORKEYS>
+        KEYENTRY <'C'-AFTERCTRL, SAME_CTRL, mBottomOfFile-EDITORKEYS>
+        KEYENTRY <'D'-AFTERCTRL, SAME_CTRL, mRightOfLine-EDITORKEYS>
+        KEYENTRY <'E'-AFTERCTRL, SAME_CTRL, mTopOfScreen-EDITORKEYS>
+        KEYENTRY <'F'-AFTERCTRL, SAME_CTRL, mFindString-EDITORKEYS>
+        KEYENTRY <'K'-AFTERCTRL, SAME_CTRL, mMoveToBlockEnd-EDITORKEYS>
+ifdef   TC101
+        KEYENTRY <'L'-AFTERCTRL, SAME_CTRL, mRestoreLine-EDITORKEYS>
+endif
+        KEYENTRY <'P'-AFTERCTRL, SAME_CTRL, mMoveToPreviousPos-EDITORKEYS>
+        KEYENTRY <'R'-AFTERCTRL, SAME_CTRL, mTopOfFile-EDITORKEYS>
+        KEYENTRY <'S'-AFTERCTRL, SAME_CTRL, mLeftOfLine-EDITORKEYS>
+        KEYENTRY <'X'-AFTERCTRL, SAME_CTRL, mBottomOfScreen-EDITORKEYS>
+        KEYENTRY <'Y'-AFTERCTRL, SAME_CTRL, mDeleteToEndOfLine-EDITORKEYS>
         KEYENTRY <'0', 0, mMoveToMarker0-EDITORKEYS>
         KEYENTRY <'1', 0, mMoveToMarker1-EDITORKEYS>
         KEYENTRY <'2', 0, mMoveToMarker2-EDITORKEYS>
@@ -198,17 +221,17 @@ Keys3                   label   byte
         KEYENTRY <'7', 0, mMoveToMarker7-EDITORKEYS>
         KEYENTRY <'8', 0, mMoveToMarker8-EDITORKEYS>
         KEYENTRY <'9', 0, mMoveToMarker9-EDITORKEYS>
-        KEYENTRY <'['-40h, SAME_CTRL, mMatchPair-EDITORKEYS>
-        KEYENTRY <']'-40h, SAME_CTRL, mMatchPairBackward-EDITORKEYS>
+        KEYENTRY <'['-AFTERCTRL, SAME_CTRL, mMatchPair-EDITORKEYS>
+        KEYENTRY <']'-AFTERCTRL, SAME_CTRL, mMatchPairBackward-EDITORKEYS>
 
 ; table 4: the keys after Ctrl-O
 Keys4                   label   byte
-        KEYENTRY <'F'-40h, SAME_CTRL, mToggleOptimalFill-EDITORKEYS>
-        KEYENTRY <'I'-40h, SAME_CTRL, mToggleAutoindent-EDITORKEYS>
-        KEYENTRY <'O'-40h, SAME_CTRL, mBreakLine-EDITORKEYS>
-        KEYENTRY <'R'-40h, SAME_CTRL, mCursorThroughTabs-EDITORKEYS>
-        KEYENTRY <'T'-40h, SAME_CTRL, mToggleTabs-EDITORKEYS>
-        KEYENTRY <'U'-40h, SAME_CTRL, mToggleUnindent-EDITORKEYS>
+        KEYENTRY <'F'-AFTERCTRL, SAME_CTRL, mToggleOptimalFill-EDITORKEYS>
+        KEYENTRY <'I'-AFTERCTRL, SAME_CTRL, mToggleAutoindent-EDITORKEYS>
+        KEYENTRY <'O'-AFTERCTRL, SAME_CTRL, mBreakLine-EDITORKEYS>
+        KEYENTRY <'R'-AFTERCTRL, SAME_CTRL, mCursorThroughTabs-EDITORKEYS>
+        KEYENTRY <'T'-AFTERCTRL, SAME_CTRL, mToggleTabs-EDITORKEYS>
+        KEYENTRY <'U'-AFTERCTRL, SAME_CTRL, mToggleUnindent-EDITORKEYS>
 
 ; the macros. TEMC has no name for what mReturn10 and mReturn19 do
 Macros                  label   byte
@@ -234,6 +257,9 @@ mDeleteChar             db      DeleteChar, OP_END
 mDeleteLine             db      DeleteLine, LeftOfLine, OP_END
 mDeleteToEndOfLine      db      DeleteToEOL, OP_END
 mDeleteWord             db      DeleteWord, OP_END
+ifdef   TC101
+mRestoreLine            db      RestoreLine, OP_END
+endif
 mLeftOfLine             db      LeftOfLine, OP_END
 mRightOfLine            db      RightOfLine, OP_END
 mTopOfScreen            db      SetPrevPos, TopOfScreen, OP_END
@@ -250,8 +276,10 @@ mMarkWord               db      HideBlock, SetTempPos, CursorRight, WordLeft, Ri
 mMoveToBlockBegin       db      SetPrevPos, MoveToBlockBeg, CenterFixScreenPos, OP_END
 mMoveToBlockEnd         db      SetPrevPos, MoveToBlockEnd, CenterFixScreenPos, OP_END
 mMoveToPreviousPos      db      SwapPrevPos, CenterFixScreenPos, OP_END
+ifndef  TC101
 mUndoCommand            db      UnDo, OP_END
 mRedoCommand            db      ReDo, OP_END
+endif
 mHideBlock              db      ToggleHideBlock, OP_END
 mCopyBlock              db      CopyBlock, HighlightBlock, CenterFixScreenPos, OP_END
 mMoveBlock              db      MoveBlock, HighlightBlock, CenterFixScreenPos, OP_END

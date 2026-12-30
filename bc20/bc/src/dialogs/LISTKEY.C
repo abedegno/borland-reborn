@@ -118,6 +118,9 @@ static int near followMouse(void)
 	register unsigned row;
 	register int moved;
 
+#ifdef TC101
+	usePage(pageOfCursor());
+#endif
 	thisPage = pageRecord();
 	found = 1;
 	if (isInWindow(lastKey->at)) {
@@ -168,7 +171,7 @@ int listKey(int countOf, int linesOf, int columnsOf, int far *columnAt, int far 
 	topRow = from;
 	if (peekAnyKey(kind & HELP_AT_ONCE)) {
 		if ((key = keyOf(readAnyKey(kind & HELP_AT_ONCE))) == MOUSE_DOWN || key == MOUSE_TWICE) {
-			if (pageAt(lastKey->at, &place) != currentPage()) {
+			if (pageAt(lastKey->at, &place) != pageForClicks()) {
 				watchMoves(0);
 				return PRESSED_OUTSIDE;
 			}

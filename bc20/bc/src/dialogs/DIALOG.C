@@ -27,6 +27,7 @@
 #include "MAINLOOP.H"
 #include "COMPILER.H"
 #include "HELPNUMS.H"
+#include "VERSION.H"
 
 #define THE_DIALOG	RECORD(dialog, theDialog)
 /* one of several records behind each other, of which P is the first */
@@ -42,6 +43,13 @@
 
 #define LEFT_BY_COMMAND	8		/* an answer, when commandEnds is set */
 #define PRESS_TIME	20		/* milliseconds that a button stays down after a key */
+
+/* a control that cannot be reached: 1.01 also forgot what happens to it (the high byte of EVENT) */
+#ifdef TC101
+#define DRAW_GREY(event)	event = CD_DISABLED
+#else
+#define DRAW_GREY(event)	event &= ~CD_KIND; event |= CD_DISABLED
+#endif
 
 #define IS_ASCII(c)	((unsigned)((c) + 1) < 0x81)
 
@@ -107,12 +115,12 @@ static int near canBeReached(void far *record)
 	return !(RECORD(controlHead, record)->state & CS_DISABLED) ? 1 : 0;
 }
 
-static int near isOnTitle(caption far *title, register unsigned column, int row)
+static int near isOnTitle(caption far *title, REGISTER_20 unsigned column, int row)
 {
 	return (title = farAddress(title)) != 0 && title->row == row && title->column <= column && title->width > column;
 }
 
-static int near isOnControl(controlHead far *head, register unsigned column, int row)
+static int near isOnControl(controlHead far *head, REGISTER_20 unsigned column, int row)
 {
 	return (head = farAddress(head))->row == row && head->column <= column && head->width > column && !(head->state & CS_DISABLED);
 }
@@ -240,14 +248,15 @@ void far putInformationLine(void far *text, int event)
 
 /* The screen library draws a frame only around a page. So this opens one, shows it without its text, and closes it again:
    what was behind it is not brought back, and the frame stays */
-void far paintTitledBox(void far *box, register int event)
+void far paintTitledBox(void far *box, REGISTER_20 int event)
 {
 	char colour;
 
+#ifndef TC101
 	if (RECORD(titledBox, box)->state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
+#endif
 	switch (event & CD_KIND) {
 		case CD_ACTIVE: colour = dialogColours[DC_CHECK_ACTIVE]; break;
 		case CD_NORMAL: colour = dialogColours[DC_CHECK]; break;
@@ -281,21 +290,41 @@ void far showRule(void far *line, int event)
 void far displayTitle(caption far *title, int event)
 {
 	caption far *p;
+#ifdef TC101
+	unsigned char colour, letterColour;
+	int column, row;
+	char text[80];		/* the mark, and the title behind it */
+	register char *mark;
+	register int end;
+#else
 	unsigned char colour, letterColour, plain;
 	int column, row;
 	int mark;		/* a text with one character */
 	int end;
 	char text[82];
+#endif
 
 	if (!title) return;
+#ifdef TC101
+	mark = text;
+	*(int *)mark = 0;
+	*mark = ' ';
+#else
 	mark = 0;
 	*(char *)&mark = ' ';
 	plain = dialogColours[DC_TEXT];
+#endif
 	switch (event & CD_KIND) {
 		case CD_ACTIVE:
+#ifdef TC101
+			colour = dialogColours[DC_TITLE_ACTIVE];
+			letterColour = dialogColours[DC_TITLE_ACTIVE + 1];
+			*mark = '\xAF';
+#else
 			plain = colour = dialogColours[DC_TITLE_ACTIVE];
 			letterColour = dialogColours[DC_TITLE_ACTIVE + 1];
 			*(char *)&mark = '\xAF';
+#endif
 			break;
 		case CD_NORMAL:
 			colour = dialogColours[DC_TITLE];
@@ -308,9 +337,16 @@ void far displayTitle(caption far *title, int event)
 	p = RECORD(caption, title);
 	column = p->column;
 	row = p->row;
+#ifdef TC101
+	STRING_APPEND(text, farAddress(p->text));
+	if (!IN_COLOUR) column--;
+	else mark++;
+	writeHotText(column, row, mark, colour, letterColour);
+#else
 	STRING_COPY(text, farAddress(p->text));
 	if (!IN_COLOUR) writeHotText(column - 1, row, (char *)&mark, plain, plain);
 	writeHotText(column, row, text, colour, letterColour);
+#endif
 	end = COLUMN_OF(cursorPlace());
 	RECORD(caption, title)->width = end;
 }
@@ -554,10 +590,10 @@ static int near mustSkip(void)
 
 /* ---- a press of the mouse: is it for this control */
 
-int far hitsInputField(void far *field, register unsigned column, register unsigned row)
+int far hitsInputField(void far *field, register unsigned column, REGISTER_20 unsigned row)
 {
 	inputField far *p;
-	int end;
+	REGISTER_101 int end;
 
 	p = RECORD(inputField, field);
 	end = p->head.column + p->head.width;
@@ -574,9 +610,9 @@ int far hitsInputField(void far *field, register unsigned column, register unsig
 	return 0;
 }
 
-int far hitRadioGroup(void far *group, register unsigned column, unsigned row)
+int far hitRadioGroup(void far *group, REGISTER_20 unsigned column, unsigned row)
 {
-	int count;
+	REGISTER_101 int count;
 	register int i;
 
 	count = RECORD(radioGroup, group)->count;
@@ -598,9 +634,9 @@ int far insideLoneCheck(void far *box, unsigned column, unsigned row)
 	return isOnControl(box, column, row);
 }
 
-int far insideCheckList(void far *group, register unsigned column, unsigned row)
+int far insideCheckList(void far *group, REGISTER_20 unsigned column, unsigned row)
 {
-	int count;
+	REGISTER_101 int count;
 	register int i;
 
 	count = RECORD(checkGroup, group)->count;
@@ -745,8 +781,7 @@ void far drawPushButton(void far *which, register int event)
 	text = p->text;
 	if (p->head.state & CS_HIDDEN) return;
 	if (p->head.state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
 	switch (event & CD_KIND) {
 		case CD_ACTIVE:
@@ -851,7 +886,7 @@ static int near holdButton(void far *which)
 	drawDownButton(which);
 	setMousePlace(COLUMN_OF(start = lastKey->at) + 1, AT_ROW);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at + isDown, &at) == currentPage()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at + isDown, &at) == pageForClicks()) {
 			if (isOnControl(which, COLUMN_OF(at), ROW_OF(at))) {
 				if (!isDown) {
 					setMousePlace(COLUMN_OF(start = lastKey->at) + 1, AT_ROW);
@@ -929,13 +964,18 @@ int far editInputLine(void far *field, char *text, register int event)
 	key = NO_MEANING;
 	p = RECORD(inputField, field);
 	if (p->head.state & CS_HIDDEN) return key;
+#ifdef TC101
+	if (p->head.state & CS_GREY) {
+		DRAW_GREY(event);
+	}
+#else
 	if (event & CD_TITLE) {
 		if (p->head.state & CS_GREY) {
-			event &= ~CD_KIND;
-			event |= CD_DISABLED;
+			DRAW_GREY(event);
 		}
 		displayTitle(p->title, event);
 	}
+#endif
 	line.width = p->head.width + -2;
 	listColours = colours;
 	switch (event & CD_KIND) {
@@ -952,6 +992,9 @@ int far editInputLine(void far *field, char *text, register int event)
 	}
 	line.cursor = line.shift = line.markedFrom = line.markedTo = 0;
 	line.text = text;
+#ifdef TC101
+	if (event & CD_TITLE) displayTitle(p->title, event);
+#endif
 	before = currentPage();
 	page = openInputPage(field);
 	if (event & CD_ACTIVE) {
@@ -1028,7 +1071,7 @@ int far handleInputField(void far *field)
 	return key;
 }
 
-void far displayInputField(void far *field, register int event)
+void far displayInputField(void far *field, REGISTER_20 int event)
 {
 	inputField far *p;
 	int end, row;
@@ -1039,10 +1082,11 @@ void far displayInputField(void far *field, register int event)
 	row = (p = RECORD(inputField, field))->head.row;
 	end = p->head.column + p->head.width;
 	if (p->head.state & CS_HIDDEN) return;
+#ifndef TC101
 	if (p->head.state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
+#endif
 	if (p->history) writeCells(end, row, end + 2, row, historyMark, 0);
 	STRING_COPY(text, farAddress(RECORD(inputField, field)->text));
 	editInputLine(field, text, event | CD_BEGIN | CD_TITLE);
@@ -1072,8 +1116,10 @@ void far dragRadioButtons(void far *group)
 {
 	choice far *item;
 	unsigned at;
-	int key, row;
-	register int i, column;
+	int key;
+	REGISTER_20 int i;
+	register int column;
+	REGISTER_101 int row;
 
 	watchMoves(1);
 	displayRadioItems(group, CD_ENTERED);
@@ -1083,13 +1129,13 @@ void far dragRadioButtons(void far *group)
 	row = item->head.row;
 	cursorTo(column, row);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == currentPage()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == pageForClicks()) {
 			if (isOnControl(&ITEM(choice, RECORD(radioGroup, group)->choices, i)->head, COLUMN_OF(at), ROW_OF(at))) cursorTo(column, row);
 			else noCursor();
 		}
 	}
 	watchMoves(0);
-	if (pageAt(lastKey->at, &at) == currentPage() &&
+	if (pageAt(lastKey->at, &at) == pageForClicks() &&
 		isOnControl(&ITEM(choice, RECORD(radioGroup, group)->choices, i)->head, COLUMN_OF(at), ROW_OF(at))) takeChoice(group);
 	displayRadioItems(group, CD_END | CD_TITLE | CD_ACTIVE);
 	cursorTo(column, row);
@@ -1116,7 +1162,7 @@ static void near findCurrentChoice(void far *group)
 	}
 }
 
-void far displayRadioItems(void far *group, register int event)
+void far displayRadioItems(void far *group, REGISTER_20 int event)
 {
 	choice far *item;
 	radioGroup far *p;
@@ -1125,7 +1171,8 @@ void far displayRadioItems(void far *group, register int event)
 	char far *text;
 	void far *variable;
 	unsigned char colour, letterColour;
-	int isActive, how;
+	int isActive;
+	REGISTER_101 int how;
 	char line[80];
 	register int i;
 
@@ -1135,10 +1182,11 @@ void far displayRadioItems(void far *group, register int event)
 	count = p->count;
 	variable = p->variable;
 	size = p->size;
+#ifndef TC101
 	if (p->state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
+#endif
 	displayTitle(RECORD(radioGroup, group)->title, event);
 	for (i = 0; i < count; i++) {
 		item = ITEM(choice, RECORD(radioGroup, group)->choices, i);
@@ -1184,9 +1232,15 @@ int far handleRadioControl(void far *group)
 {
 	choice far *item;
 	choice far *p;
+#ifdef TC101
+	int first;
+	radioGroup far *all;
+	register int key, count;
+#else
 	int count;
 	radioGroup far *all;
 	register int first, key;
+#endif
 
 	count = RECORD(radioGroup, group)->count;
 	if (isMouseDown()) dragRadioButtons(group);
@@ -1261,8 +1315,7 @@ void far writeCheckField(void far *box, register int event)
 	p = RECORD(checkBox, box);
 	if (p->head.state & CS_HIDDEN) return;
 	if (p->head.state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
 	switch (event & CD_KIND) {
 		case CD_ACTIVE:
@@ -1281,7 +1334,7 @@ void far writeCheckField(void far *box, register int event)
 }
 
 /* one of a group */
-static void near writeGroupedCheck(void far *box, register int event)
+static void near writeGroupedCheck(void far *box, REGISTER_20 int event)
 {
 	unsigned char colour, letterColour;
 
@@ -1301,19 +1354,24 @@ static void near writeGroupedCheck(void far *box, register int event)
 	writeCheck(box, event, colour, letterColour);
 }
 
-void far showChecks(void far *group, register int event)
+void far showChecks(void far *group, REGISTER_20 int event)
 {
 	checkGroup far *p;
-	int current, count, how;
+	int current, count;
 	register int i;
+	REGISTER_101 int how;
 
+#ifdef TC101
+	if (RECORD(checkGroup, group)->state & CS_HIDDEN) return;
+	displayTitle(RECORD(checkGroup, group)->title, event);
+#else
 	p = RECORD(checkGroup, group);
 	if (p->state & CS_HIDDEN) return;
 	if (p->state & CS_GREY) {
-		event &= ~CD_KIND;
-		event |= CD_DISABLED;
+		DRAW_GREY(event);
 	}
 	displayTitle(p->title, event);
+#endif
 	p = RECORD(checkGroup, group);
 	count = p->count;
 	current = p->current;
@@ -1365,13 +1423,13 @@ static void near holdCheck(void far *box, int kind)
 	else writeGroupedCheck(box, CD_ACTIVE);
 	cursorTo(column, row);
 	while ((key = keyOf(nextInput())) != MOUSE_UP) {
-		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == currentPage()) {
+		if (key == MOUSE_MOVED && pageAt(lastKey->at, &at) == pageForClicks()) {
 			if (isOnControl(box, COLUMN_OF(at), ROW_OF(at))) cursorTo(column, row);
 			else noCursor();
 		}
 	}
 	watchMoves(0);
-	if (pageAt(lastKey->at, &at) == currentPage() && isOnControl(box, COLUMN_OF(at), ROW_OF(at))) toggleCheck(box);
+	if (pageAt(lastKey->at, &at) == pageForClicks() && isOnControl(box, COLUMN_OF(at), ROW_OF(at))) toggleCheck(box);
 	if (kind == CK_CHECK) writeCheckField(box, CD_ACTIVE);
 	else writeGroupedCheck(box, CD_ACTIVE);
 	cursorTo(column, row);
@@ -1409,8 +1467,10 @@ int far workCheck(void far *box)
 int far doCheckGroup(void far *group)
 {
 	checkBox far *p;
-	int typed, column, row, key;
-	register int current, first;
+	REGISTER_20 int first;
+	int typed, column, row;
+	REGISTER_101 int key;
+	register int current;
 
 	current = RECORD(checkGroup, group)->current;
 	if (isMouseDown()) {
@@ -1509,22 +1569,25 @@ void far endListPane(void far *list, int how)
 }
 
 /* the lines that show, and the scroll bar at the right */
-static void near drawLines(void far *list, register int event)
+static void near drawLines(void far *list, REGISTER_20 int event)
 {
 	listPane far *p;
 	int end, count;
 	char empty[2];
-	int how;
 	register int line;
+	REGISTER_101 int how;
 
 	empty[0] = 0;
 	if (event & CD_TITLE) {
+#ifdef TC101
+		displayTitle(RECORD(listPane, list)->title, event);
+#else
 		p = RECORD(listPane, list);
 		if (p->state & CS_GREY) {
-			event &= ~CD_KIND;
-			event |= CD_DISABLED;
+			DRAW_GREY(event);
 		}
 		displayTitle(p->title, event);
+#endif
 	}
 	p = RECORD(listPane, list);
 	count = p->count;
@@ -1557,11 +1620,17 @@ static int near workInList(void far *list)
 	listPane far *p;
 	register int key, c;
 
+#ifdef TC101
+	inFront = RECORD(listPane, list)->window.flags & WF_IN_FRONT ? 1 : 0;
+	drawLines(list, CD_ENTERED);
+#endif
 	oldTop = (p = RECORD(listPane, list))->top;
 	oldCurrent = p->current;
 	oldShift = p->shift;
+#ifndef TC101
 	inFront = p->window.flags & WF_IN_FRONT ? 1 : 0;
 	drawLines(list, CD_ENTERED);
+#endif
 	for (;;) {
 		top = (p = RECORD(listPane, list))->top;
 		current = p->current;
@@ -1706,7 +1775,7 @@ static char far * near formerText(unsigned texts, unsigned offsets, int i)
 	return handleAddress(texts) + at;
 }
 
-char * far fetchHistoryItem(register char *to, void far *field, int line)
+char * far fetchHistoryItem(REGISTER_20 char *to, void far *field, int line)
 {
 	inputField far *p;
 
@@ -1715,9 +1784,10 @@ char * far fetchHistoryItem(register char *to, void far *field, int line)
 	return to;
 }
 
-static void near dropFormerText(register int i)
+static void near dropFormerText(REGISTER_20 int i)
 {
-	unsigned length, later, start;
+	unsigned length, later;
+	REGISTER_101 unsigned start;
 	unsigned far *offset;
 	char far *text;
 	register unsigned size;
@@ -1751,11 +1821,11 @@ static void near dropSameTexts(char *text)
 
 /* 0 when there was room.
    bug (read, not run): when only the second block cannot grow, the text is not counted out again */
-static int near appendText(register char *text)
+static int near appendText(REGISTER_20 char *text)
 {
 	int length;
 	unsigned offsetsSize;
-	int failed;
+	REGISTER_101 int failed;
 	register unsigned size;
 
 	if (inputCount >= mostInputs) dropFormerText(0);
@@ -1789,7 +1859,7 @@ static void near endHistory(void far *field)
 
 /* TEXT is the newest input of the field.
    bug (read, not run): whether there was memory for the blocks is asked of the variables of the field before, not of the new handles */
-static void near keepInput(void far *field, register char *text)
+static void near keepInput(void far *field, REGISTER_20 char *text)
 {
 	inputField far *p;
 	register unsigned handle;
@@ -1830,7 +1900,7 @@ static void near endPickHistory(void far *list)
 	if (offsetsOfTexts != NO_HANDLE) freeHandle(offsetsOfTexts);
 }
 
-static void near keepPicked(void far *list, register char *text)
+static void near keepPicked(void far *list, REGISTER_20 char *text)
 {
 	pickInput far *p;
 	register unsigned handle;
@@ -1893,9 +1963,9 @@ static void near drawPickTitle(void far *list, int event)
 }
 
 /* a line of former inputs. The one with the bar is an input field; the key that leaves it goes back into the queue */
-void far writeHistoryLine(void far *list, register int line, register int event)
+void far writeHistoryLine(void far *list, REGISTER_20 int line, register int event)
 {
-	int key;
+	REGISTER_101 int key;
 	pickInput far *p;
 	char text[256];
 	inputField field;
@@ -2116,8 +2186,9 @@ int far lettersListBox(void far *list, char key)
 static int near goToLetter(char key)
 {
 	control far *p;
-	int tried;
-	register int i, kind;
+	REGISTER_101 int tried;
+	register int i;
+	REGISTER_20 int kind;
 
 	if (letterKnownHere(key)) {
 		i = currentIndex + 1;
@@ -2153,7 +2224,7 @@ static void near workWithControl(void)
 		case PRESSED_OUTSIDE:
 		case MOUSE_DOWN:
 		case MOUSE_TWICE:
-			if (pageAt(lastKey->at, &at) == currentPage()) {
+			if (pageAt(lastKey->at, &at) == pageForClicks()) {
 				int before;
 
 				before = currentIndex;
@@ -2247,10 +2318,14 @@ static void near workInDialog(void)
 static int near openDialog(register struct windowKind near *window, int inWindow)
 {
 	int size;
+#ifndef TC101
 	register int kind;
+#endif
 
 	RTL_MEMMOVE(window, farAddress(theDialog), sizeof(*window));
+#ifndef TC101
 	window->flags |= HAS_SHADOW;
+#endif
 	if (window->place.left == CENTRED) {
 		window->place.left = 39 - window->width / 2;
 		window->place.top = (ideScreen.rows > USUAL_ROWS) * 4 + 11 - window->height / 2;	/* with small letters above the middle */
@@ -2268,6 +2343,9 @@ static int near openDialog(register struct windowKind near *window, int inWindow
 	for (currentIndex = 0; mustSkip(); currentIndex++);
 	theControl = controlAt(currentIndex);
 	if (inWindow) {
+#ifdef TC101
+		register int kind;
+#endif
 		struct window near *w;
 
 		kind = THE_DIALOG->windowNumber;
@@ -2275,7 +2353,7 @@ static int near openDialog(register struct windowKind near *window, int inWindow
 		w = topOfKind(kind);
 		THE_DIALOG->record = w;
 	} else {
-		struct window near *w;
+		REGISTER_101 struct window near *w;
 
 		w = fillNew(makeWindowRecord(), window);
 		THE_DIALOG->record = w;
@@ -2307,12 +2385,14 @@ static void near closeDialog(int quiet)
 
 /* Runs the dialog and gives its answer.
    bug (read, not run): the block with the old values is freed only when the user leaves with Esc or Cancel */
-int far askDialog(dialog far *what, register int keepMenus)
+int far askDialog(dialog far *what, REGISTER_20 int keepMenus)
 {
 	int size;
 	dialog far *oldDialog;
 	control far *oldControl;
-	int oldResult, answer, oldIndex, wasInDialog, oldTotal;
+	int oldResult;
+	REGISTER_101 int answer;
+	int oldIndex, wasInDialog, oldTotal;
 	unsigned long oldLetters;
 	unsigned oldDigits;
 	int oldCommandEnds;
@@ -2350,7 +2430,12 @@ int far askDialog(dialog far *what, register int keepMenus)
 		}
 	}
 	closeDialog(keepMenus);
+#ifdef TC101
+	if (THE_DIALOG->done) answer = (*THE_DIALOG->done)(result);
+	else answer = result;
+#else
 	answer = THE_DIALOG->done ? (*THE_DIALOG->done)(result) : result;
+#endif
 	controlTotal = oldTotal;
 	result = oldResult;
 	theControl = oldControl;

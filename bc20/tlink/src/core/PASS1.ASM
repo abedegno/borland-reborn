@@ -938,6 +938,9 @@ else
 endif
 	call	FAIL_POOL_FULL	;@01855
 @@2:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@01858
+ifdef	IDE3
+	RELOADTAB	es, <EXTERN_TABLE_SEG>
+endif
 ifndef	TC101
 	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+0881
 @@3:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@0185C
@@ -1032,7 +1035,7 @@ SYMBOL_MODULE_OF_NAME:	push	bx	;@018DC
 ; with /d.
 DEF_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	je	@@1	;@01906
-ifdef	TC101
+ifdef	TL3
 	db	0E9h	;~013D7
 	dw	@@6-$-2	; jmp near ptr: TASM would make it short
 else
@@ -1061,7 +1064,7 @@ endif
 	test	al, 2	;@01945
 	jne	@@4	;@01947
 ifdef	TC101
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~01418
+	LOADTAB	es, SEGDEF_TABLE_SEG	;~01418
 endif
 	mov	bx, word ptr ds:[PUBDEF_BASE_SEGMENT]	;@01949
 	mov	cx, word ptr ds:[OVERLAY_CLASS_NAME]	;@0194D
@@ -1119,6 +1122,71 @@ endif
 	jne	@@5	;@019C4
 @@9:	push	si	;@019C6
 	push	di	;@019C7
+ifdef	IDE3
+; the IDE's message; then the text for the map file, as in the other program
+	push	bx
+	push	di
+	push	ax
+	push	dx
+	push	bx
+	call	SYMBOL_MODULE_OF_NAME
+	mov	bx, si
+	pop	si
+	push	bx
+	mov	di, MESSAGE_NAME_1
+	push	si
+	and	si, 3
+	shl	si, 1
+	shl	si, 1
+	shl	si, 1
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
+	pop	si
+	cmp	byte ptr es:[si+NM_TEXT], 40h
+	je	@@20
+	call	TAKE_NAME
+	jmp	short @@21
+@@20:	call	UNMANGLE_NAME
+@@21:	pop	si
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	and	si, -2
+	cmp	si, word ptr ds:[CURRENT_MODULE_NUMBER]
+	je	@@23
+	LOADTAB	es, MODULE_POOL_SEGMENTS
+	mov	si, word ptr es:[si]
+	mov	di, MESSAGE_NAME_2
+	call	TAKE_NAME
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	ax, M_W_DUPLICATE_IN_MODULE
+	cmp	byte ptr ds:[MODULE_ORIGIN], 1
+	je	@@22
+	mov	byte ptr ds:[EXIT_CODE], 1
+	mov	ax, M_DUPLICATE_IN_MODULE
+	mov	word ptr ds:[MESSAGE_KIND], 0FFFFh
+@@22:	mov	cx, 8
+	call	DISPLAY_MESSAGE
+	jmp	short @@25
+@@23:	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	ax, M_W_DUPLICATE
+	cmp	byte ptr ds:[MODULE_ORIGIN], 1
+	je	@@24
+	mov	byte ptr ds:[EXIT_CODE], 1
+	mov	ax, M_DUPLICATE
+	mov	word ptr ds:[MESSAGE_KIND], 0FFFFh
+@@24:	mov	cx, 4
+	call	DISPLAY_MESSAGE
+@@25:	pop	dx
+	pop	ax
+	pop	di
+	pop	bx
+endif
 ifdef	TC101
 	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;~01493
 else
@@ -1529,7 +1597,11 @@ endif
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@01D14
 	call	NUMBER_NAME_AND_CLASS	;@01D18
 	jmp	LEAVE_REST_OF_RECORD	;@01D1B
-ifdef	TC101
+ifdef	IDE3
+@@15:	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	STOP	M_BAD_SEGMENT_DEF
+endif
+ifdef	TL3
 @@15:	call	BEGIN_ERROR	;~0175B
 	call	PUT_INLINE	;~0175E
 	db	37, 'Invalid segment definition in module '	;~01761
@@ -1537,7 +1609,8 @@ ifdef	TC101
 	mov	word ptr ds:[OUTPUT_POINTER], di	;~0178A
 	call	FATAL_INLINE	;~0178E
 	db	1, 0	;~01791
-else
+endif
+ifndef	TC101
 @@13:	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@01D1E
 	xor	ax, ax	;@01D24
 	push	ax	;@01D26
@@ -1570,13 +1643,25 @@ endif
 	jne	@@1	;@01D4D
 	mov	cx, bx	;@01D4F
 @@1:	ret	;@01D51
-ifdef	TC101
+ifdef	TL3
 @@3:	call	BEGIN_ERROR	;~017B9
 	call	PUT_INLINE	;~017BC
 	db	26, 'Invalid group definition: '	;~017BF
 endif
+ifdef	IDE3
+@@3:
+endif
 @@2:	mov	si, dx	;@01D52
-ifdef	TC101
+ifdef	IDE3
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	STOP	M_BAD_GROUP_DEF, 4
+endif
+ifdef	TL3
 	call	WRITE_ENTRYS_NAME	;~017DC
 	call	PUT_INLINE	;~017DF
 	db	11, ' in module '	;~017E2
@@ -1584,7 +1669,8 @@ ifdef	TC101
 	mov	word ptr ds:[OUTPUT_POINTER], di	;~017F1
 	call	FATAL_INLINE	;~017F5
 	db	1, 0	;~017F8
-else
+endif
+ifndef	TC101
 	mov	di, MESSAGE_NAME_1	;@01D54
 	call	TAKE_NAME	;@01D57
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@01D5A
@@ -1731,7 +1817,7 @@ ifndef	TC101
 ; (RELOC_TABLE_OVERFLOW). NE output goes to P1_FIXUPP_NE.
 FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
 endif
-ifdef	IDE
+ifdef	IDE4
 	je	@@18	;+0EA6
 else
 ifndef	TC101
@@ -1741,11 +1827,15 @@ endif
 ifndef	TC101
 	jmp	P1_FIXUPP_NE	;@01E40
 endif
+ifdef	IDE3
+FIXUPP1:
+else
 @@1:
-ifndef	IDE
 ifdef	TC101
 FIXUPP1:
 endif
+endif
+ifndef	IDE
 	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@01E43
 	shl	ax, 1	;@01E46
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax	;@01E48
@@ -2034,21 +2124,21 @@ ifndef	TC101
 	JFAR	je, jne, @@19	;@02066
 	cmp	dh, 14h	;@02068
 endif
-ifdef	IDE
+ifdef	IDE4
 	jne	@@21	;+1033
 else
 ifndef	TC101
 	je	@@19	;@0206B
 endif
 endif
-ifdef	IDE
+ifdef	IDE4
 	jmp	near ptr @@19	;+1035
 else
 ifndef	TC101
 	jmp	short @@20	;@0206D
 endif
 endif
-ifdef	IDE
+ifdef	IDE4
 @@21:	jmp	near ptr @@20	;+1038
 endif
 ifndef	TC101
@@ -2319,7 +2409,7 @@ else
 	mov	byte ptr ds:[MODULE_ORIGIN], 2	;@0229D
 	cmp	byte ptr ds:[LINK_PHASE], 1	;@022A2
 endif
-ifdef	IDE
+ifdef	IDE4
 	je	@@2	;+1290
 else
 ifndef	TC101
@@ -2329,7 +2419,7 @@ endif
 ifndef	TC101
 	cmp	byte ptr ds:[LINK_PHASE], 4	;@022A9
 endif
-ifdef	IDE
+ifdef	IDE4
 	je	@@2	;+1297
 else
 ifndef	TC101
@@ -2536,6 +2626,9 @@ else
 endif
 	call	FAIL_POOL_FULL	;@0241E
 @@19:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@02421
+ifdef	IDE3
+	RELOADTAB	es, <EXTERN_TABLE_SEG>
+endif
 ifndef	TC101
 	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+1419
 @@20:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@02425
@@ -2566,6 +2659,40 @@ endif
 	jmp	@@15	;@0246B
 @@24:	push	si	;@0246E
 	push	di	;@0246F
+ifdef	IDE3
+	mov	word ptr ds:[MESSAGE_KIND], 1
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
+	push	di
+	mov	di, word ptr es:[di+SY_COMMUNAL_LIST]
+	LOADTAB	es, COMMUNAL_LIST_SEG
+	push	word ptr es:[di+CM_MODULE]
+	mov	si, bx
+	mov	di, MESSAGE_NAME_1
+	call	TAKE_NAME
+	pop	si
+	LOADTAB	es, MODULE_POOL_SEGMENTS
+	mov	si, word ptr es:[si]
+	mov	di, MESSAGE_NAME_2
+	call	TAKE_NAME
+	mov	ds, word ptr TABLES_SEGMENT
+	push	ds
+	mov	ax, MESSAGE_NAME_2
+	push	ax
+	push	ds
+	mov	ax, MESSAGE_NAME_1
+	push	ax
+	mov	cx, 8
+	mov	ax, M_CONFLICTS_WITH_MODULE
+	call	DISPLAY_MESSAGE
+	pop	di
+	push	di
+	and	di, 3
+	shl	di, 1
+	shl	di, 1
+	shl	di, 1
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
+	pop	di
+endif
 ifndef	TC101
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@02470
 endif

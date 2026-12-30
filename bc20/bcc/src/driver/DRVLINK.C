@@ -138,7 +138,11 @@ void far pascal ASSEMBLER_OPTIONS(register char *command)
     register char *model;
 
     *command=0;
+#ifdef TC101
+    if(OPTION_OVERLAY_CODE) STRING_APPEND(command,STR_O);
+#else
     if(OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) STRING_APPEND(command,STR_O);
+#endif
     switch(OPTION_MEMORY_MODEL) {
     case MM_TINY:model=STR_D_TINY;break;
     case MM_SMALL:model=STR_D_SMALL;break;

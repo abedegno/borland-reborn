@@ -244,7 +244,11 @@ int deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned d
 	to = text;
 	name[0] = ' ';
 	if (driveOrFlag & 0x8000) {		/* not a drive: the header of the driver tells what */
+#ifdef TC101
+		device = ADDRESS((int)deviceSegment, deviceOffset);
+#else
 		device = ADDRESS(selectorOf(deviceSegment, 0xFFFF), deviceOffset);
+#endif
 		if (device[5] & 0x80) {		/* a device with characters: its name */
 			int n = 8;		/* match: declared here, for DX */
 
@@ -256,7 +260,9 @@ int deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned d
 			error = DEVICE_ERROR;
 		} else
 			error = BAD_FAT;
+#ifndef TC101
 		freeSelector((unsigned)((unsigned long)device >> 16));
+#endif
 	} else if (error < 0 || error > LAST_ERROR)
 		error = OTHER_ERROR;
 	for (from = errorTexts[error]; *from; from++)
@@ -275,8 +281,12 @@ int deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned d
 	if (showBox(errorButtons, text) == RETRY_BUTTON) return RETRY_CALL;
 	if (dosAtWork) abortPending++;
 	abortError = abort;
+#ifdef TC101
+	failDosCall(abort);
+#else
 	if (haveExtended) answerDos(FAIL_CALL);
 	else failDosCall(0);
+#endif
 }
 
 void installErrorHandler(void)

@@ -28,12 +28,21 @@ char hintSave[] = "Save the file in the active window";
 char hintSaveAs[] = "Save the current file under a different name, directory, or drive";
 char hintSaveAll[] = "Save all modified files";
 char hintChangeDir[] = "Choose a new default directory";
+#ifdef TC101
+char hintPrint[] = "Print the file in the active window";
+#else
 char hintPrint[] = "Print the contents of the active window";
+#endif
 char hintGetInfo[] = "Show status information";
 char hintDosShell[] = "Temporarily exit to DOS";
+#ifdef TC101
+char hintQuit[] = "Exit Turbo C++ ";
+char hintRestoreLine[] = "Cancel edits to the last modified line";
+#else
 char hintQuit[] = "Exit Borland C++ ";
 char hintUndo[] = "Undo last editor action";
 char hintRedo[] = "Redo last editor action";
+#endif
 char hintCut[] = "Remove the selected text and put it in the Clipboard";
 char hintCopy[] = "Copy the selected text and put it in the Clipboard";
 char hintPaste[] = "Insert selected text from the Clipboard at the cursor position";
@@ -76,9 +85,11 @@ char hintLocalOptions[] = "Set or view file-by-file override options for project
 char hintIncludeFiles[] = "View include files for project item";
 
 /* Project|Add item */
+#ifndef TC101
 char hintAdd[] = "Add file to project items";
 char hintAddItemDone[] = "Close the dialog box";
-char hintFullMenus[] = "Use or don't use full set of menu commands";	/* nothing uses it */
+#endif
+char hintFullMenus[] = "Use or don't use full set of menu commands";	/* 2.0 does not use it */
 
 /* the menus */
 char hintCompiler[] = "Set compiler defaults for code generation, error messages, and names";
@@ -86,7 +97,11 @@ char hintTransfer[] = "Create or change Transfer programs";
 char hintMake[] = "Set make options";
 char hintLinker[] = "Set linker options (e.g. map files, overlays)";
 char hintDebugger[] = "Set debugging options (e.g. display swapping, inspector options)";
+#ifdef TC101
+char hintEnvironment[] = "Set environment, editor, and mouse preferences";
+#else
 char hintEnvironment[] = "Set environment, editor, mouse, and desktop preferences";
+#endif
 char hintDirectories[] = "Set paths for include files, libraries, and binary output files";
 char hintSaveOptions[] = "Save all the settings you've made in the Options menu";
 char hintLoadOptions[] = "Load file already created with the Save Options command";	/* nothing uses it */
@@ -94,13 +109,21 @@ char hintCodeGeneration[] = "Specify how compiler prepares object code (memory m
 char hintCppOptions[] = "Specify how C++ compiler prepares object code";
 char hintOptimizations[] = "Specify what optimizations compiler should perform";
 char hintSource[] = "Specify source code related options";
+#ifdef TC101
+char hintMessages[] = "Specify how IDE handles errors";
+#else
 char hintMessages[] = "Specify how the IDE handles errors";
+#endif
 char hintNames[] = "Change the default segment, group, and class names";
+#ifndef TC101
 char hintEntryExitCode[] = "Change the entry/exit code generated for functions";
+#endif
 char hintPreferences[] = "Specify environment settings";
 char hintEditor[] = "Specify editor settings";
 char hintMouse[] = "Specify mouse settings";
+#ifndef TC101
 char hintDesktop[] = "Specify desktop settings";
+#endif
 char hintSizeMove[] = "Change the size or position of the active window";
 char hintZoom[] = "Enlarge or restore the size of the active window";
 char hintTile[] = "Arrange windows on desktop by tiling";
@@ -124,7 +147,11 @@ char hintHelpOnHelp[] = "How to use online Help";
 /* Options|Compiler|Code generation */
 char hintOk[] = "Accept the settings in this dialog box";
 char hintCancel[] = "Close the dialog box without making any changes";
+#ifdef TC101
+char hintDialogHelp[] = "View a help screen on this dialog box";
+#else
 char hintDialogHelp[] = "View a help screen about this dialog box";
+#endif
 
 /* File|Open */
 char hintFileName[] = "Enter directory path and file mask";
@@ -177,7 +204,9 @@ char hintReplaceOk[] = "Find the first occurrence of the search text and replace
 char hintReplaceChangeAll[] = "Find all occurrences of the search text and replace them";
 
 /* the question at each text that Replace finds */
+#ifndef TC101
 char hintReplaceAskChangeAll[] = "Replace all remaining occurrences of the search text";
+#endif
 
 /* Search|Go to line number */
 char hintEnterNewLineNumber[] = "Enter edit buffer line number to position cursor on";
@@ -239,12 +268,16 @@ char hintItemNoLink[] = "Select whether this item should be linked into the prog
 /* Project|Include files */
 char hintIncludeFilesList[] = "Use cursor keys to examine list of dependent (include) files";
 char hintIncludesView[] = "Load the selected include file into an editor window for viewing";
-char hintOverlayCode[] = "Generate overlay safe code";	/* nothing uses it */
+char hintOverlayCode[] = "Generate overlay safe code";	/* 2.0 does not use it */
 
 /* Options|Compiler|Code generation */
 char hintWordAlignment[] = "Align noncharacter data at even addresses";
 char hintMergeStrings[] = "Merge two strings when one matches another";
+#ifdef TC101
+char hintUnsignedCharacters[] = "Treat all char declarations as if they were signed char type";
+#else
 char hintUnsignedCharacters[] = "Treat all char declarations as if they were unsigned char type";
+#endif
 
 /* Options|Compiler|Entry/Exit Code */
 char hintStandardStackFrame[] = "Generate a standard function entry and exit code";
@@ -286,9 +319,12 @@ char hintFastFloatingPoint[] = "Generate code for fast floating point operations
 
 /* Options|Compiler|Code generation */
 char hintSsNeverDs[] = "Generate code which doesn't assume that SS and DS are equal";
+#ifndef TC101
 char hintSsAlwaysDs[] = "Generate code which assumes that SS and DS are equal";
 char hintSsByModel[] = "Memory model determines whether to assume SS and DS are equal";
+#endif
 
+#ifndef TC101
 /* its button More...: Advanced Code Generation */
 char hintAutomaticFarData[] = "Place data objects exceeding the threshold in far data segments";
 char hintGenerateCOMDEFs[] = "Generate COMDEFs for uninitialized global data";
@@ -297,16 +333,26 @@ char hintFarDataThreshold[] = "Automatic far data generation minimum size";
 
 /* Options|Compiler|Code generation */
 char hintPreCompiledHeaders[] = "Generate and use pre-compiled headers";
+#endif
 
 /* Options|Compiler|C++ options */
+#ifdef TC101
+char hintVtablesSmart[] = "Let compiler choose placement of Virtual Tables";
+char hintVtablesLocal[] = "Force Virtual Tables to be local";
+char hintVtablesExternal[] = "Force Virtual Tables to be external";
+char hintVtablesPublic[] = "Force Virtual Tables to be public";
+#else
 char hintVtablesSmart[] = "Let compiler choose placement of virtual tables";
 char hintVtablesLocal[] = "Force virtual tables to be local";
 char hintVtablesExternal[] = "Force virtual tables to be external";
 char hintVtablesPublic[] = "Force virtual tables to be public";
+#endif
 char hintCppByExtension[] = "Use file extension to determine which compiler to use";
 char hintCppAlways[] = "Always use the C++ compiler, regardless of file extension";
 char hintOutLineInlineFunctions[] = "Force all functions to be generated 'out-of-line' (not inline)";
+#ifndef TC101
 char hintFarVirtualTables[] = "Force virtual table pointers to be far";
+#endif
 
 /* Options|Compiler|Optimizations */
 char hintRegisterOptimization[] = "Suppress redundant load operations";
@@ -318,9 +364,15 @@ char hintForSize[] = "Optimize code to favor smaller size";
 char hintForSpeed[] = "Optimize code to favor fast execution speed";
 
 /* Options|Compiler|Source */
+#ifdef TC101
+char hintNestedComments[] = "Allow nested comments in Turbo C source files";
+char hintBorlandCpp[] = "Recognize extended Turbo C keywords";
+char hintAnsi[] = "Recognize only ANSI keywords (treat TC keywords as identifiers)";
+#else
 char hintNestedComments[] = "Allow nested comments in Borland C source files";
 char hintBorlandCpp[] = "Recognize extended Borland C keywords";
 char hintAnsi[] = "Recognize only ANSI keywords (treat BC++ keywords as identifiers)";
+#endif
 char hintUnixV[] = "Recognize UNIX System V keywords";
 char hintKernighanAndRitchie[] = "Recognize keywords from the original K & R definition of C";
 char hintIdentifierLength[] = "Enter significant length of indentifiers";
@@ -360,6 +412,10 @@ char hintWarnDpu[] = "Select or disable this warning";
 char hintWarnZdi[] = "Select or disable this warning";
 char hintWarnBei[] = "Select or disable this warning";
 char hintWarnPin[] = "Select or disable this warning";
+#ifdef TC101
+char hintWarnBbf[] = "Select or disable this warning";
+char hintWarnDcl[] = "Select or disable this warning";
+#endif
 
 /* C++ Warnings */
 char hintWarnAtt[] = "Select or disable this warning";
@@ -398,7 +454,9 @@ char hintWarnAsc[] = "Select or disable this warning";
 char hintWarnAsm[] = "Select or disable this warning";
 char hintWarnFdt[] = "Select or disable this warning";
 char hintWarnIll[] = "Select or disable this warning";
+#ifndef TC101
 char hintWarnIas[] = "Variable size is larger than threshold, but detected too late";
+#endif
 
 /* Options|Compiler|Names */
 char hintCodeSegment[] = "Change the segment name for code sections";
@@ -410,9 +468,11 @@ char hintDataClass[] = "Change the class name for data sections";
 char hintBssSegment[] = "Change the segment name for BSS sections";
 char hintBssGroup[] = "Change the group name for BSS sections";
 char hintBssClass[] = "Change the class name for BSS sections";
+#ifndef TC101
 char hintFarDataSegment[] = "Change the segment name for far data sections";
 char hintFarDataGroup[] = "Change the group name for far data sections";
 char hintFarDataClass[] = "Change the class name for far data sections";
+#endif
 
 /* Options|Transfer: the list of programs */
 char hintTransferEdit[] = "View and modify the description of the selected transfer item";
@@ -433,9 +493,11 @@ char hintStopAtWarnings[] = "Stop a project-make on any warning message";
 char hintStopAtErrors[] = "Stop a project-make on any error message";
 char hintStopAtFatalErrors[] = "Stop a project-make on any fatal error message";
 char hintStopAtLinkErrors[] = "Stop a project-make on any linking error";
+#ifndef TC101
 char hintImportLibraryNone[] = "Don't generate an import library after the link";
 char hintImportLibraryFromDll[] = "Generate an import library of exports in the DLL";
 char hintImportLibraryFromDef[] = "Generate an import library of exports in the DEF file";
+#endif
 char hintCheckAutoDependencies[] = "Check dependencies for .OBJ files";
 
 /* Options|Linker */
@@ -449,6 +511,9 @@ char hintGraphicsLibrary[] = "Link GRAPHICS.LIB to use BGI graphics";
 char hintWarnDuplicateSymbols[] = "Warn if a symbol appears in more than one library file";
 char hintNoStackWarning[] = "Warn if no stack segment defined in any object files or libraries";
 char hintCaseSensitiveLink[] = "Differentiate lowercase and uppercase letters in symbols";
+#ifdef TC101
+char hintOverlayExe[] = "Build overlayable executable";
+#else
 char hintCaseSensitiveExports[] = "Differentiate lowercase and uppercase letters in DEF file symbols";
 char hintPackCodeSegments[] = "Pack code segments";
 char hintCodePackSize[] = "Pack code segments into blocks of this size";
@@ -457,6 +522,7 @@ char hintOutputDos[] = "Output is a standard DOS executable";
 char hintOutputOverlaid[] = "Output is an overlaid DOS executable";
 char hintOutputWindows[] = "Output is a Windows executable";
 char hintOutputWindowsDll[] = "Output is a Windows dynamic link library";
+#endif
 
 /* Options|Debugger */
 char hintDebugInfoOn[] = "Include debug info for both integrated debugger & Turbo Debugger";
@@ -498,8 +564,10 @@ char hintUseTabCharacter[] = "Insert actual tab characters into file";
 char hintOptimalFill[] = "Optimally replace consecutive spaces with tabs";
 char hintBackspaceUnindents[] = "Backspace uninidents based on previous starting columns";
 char hintCursorThroughTabs[] = "Allow cursor to move through tabs one column at a time";
+#ifndef TC101
 char hintGroupUndo[] = "Group similar editor actions into one undo action";
 char hintPersistentBlocks[] = "Selected text remains highlighted when cursor moves";
+#endif
 
 /* a shorter form of it that no code uses */
 char hintTabSize[] = "Change the number of columns to use for tab width";
@@ -518,11 +586,13 @@ char hintRightAddWatch[] = "Selects adding expression watches";
 char hintMouseDoubleClickList[] = "Adjust the double-click speed of your mouse";
 char hintReverseMouseButtons[] = "Make the active mouse button the rightmost one, not the leftmost";
 
+#ifndef TC101
 /* Options|Environment|Desktop */
 char hintHistoryLists[] = "Save all history lists";
 char hintClipboard[] = "Save the contents of the clipboard";
 char hintWatchExpressions[] = "Save all watch expressions";
 char hintDesktopBreakpoints[] = "Save all breakpoints";
+#endif
 
 /* Options|Save */
 char hintSaveOptionsEnvironment[] = "Save state of environment options";
@@ -533,6 +603,7 @@ char hintSaveOptionsProject[] = "Save state of project";
 char hintWindowsList[] = "Use cursor keys to examine windows in window list";
 char hintWindowListDelete[] = "Remove the selected entry from the window list";
 
+#ifndef TC101
 /* Options|Compiler|Entry/Exit Code */
 char hintPrologDosStandard[] = "Generate standard DOS prolog/epilog code";
 char hintPrologDosOverlay[] = "Generate overlayable DOS prolog/epilog code";
@@ -554,3 +625,4 @@ char hintApplication[] = "Specify what kind of executable file you are compiling
 char hintDosExe[] = "Generate a DOS executable file";	/* nothing uses it */
 char hintWindowsExe[] = "Generate a Windows executable file (EXE)";	/* nothing uses it */
 char hintWindowsLibrary[] = "Generate a Windows dynamic link library (DLL)";	/* nothing uses it */
+#endif

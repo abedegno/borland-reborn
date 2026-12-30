@@ -9,6 +9,7 @@
    OVR_ENSURE_IMAGE_LOADED brings one into memory and returns its present address, which holds until the
    next overlay is loaded. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "IDE.H"
@@ -63,10 +64,10 @@ int linkErrors;			/* the linker's messages below this number are errors; 0 until
 #define FAR(segment, offset)	((void far *)((unsigned long)(segment) << 16 | (offset)))
 #define FILE_OF_MESSAGE	((char far *)FAR(*CURRENT_FILE_POOL, CURRENT_FILE_NAME))
 
-void far paintLine(register unsigned line, int colour)
+void far paintLine(REGISTER_20 unsigned line, int colour)
 {
 	unsigned page;
-	char *text;
+	REGISTER_101 char *text;
 	register struct window near *window;
 
 	if (kindIsOpen(MESSAGE_WINDOW)) {
@@ -115,10 +116,10 @@ void far drawSelection(void)
 }
 
 /* the message STEP lines from the bar, over headings; the present one when there is none */
-int far nextMessage(register int step)
+int far nextMessage(REGISTER_20 int step)
 {
-	int kind;
 	register int line;
+	REGISTER_101 int kind;
 
 	line = currentLine;
 	do {
@@ -220,7 +221,7 @@ static void near trackBar(void)
 }
 
 /* before a compilation: the counts go to 0 and, unless KEEP is set, the messages are removed */
-void far startMessages(register int keep)
+void far startMessages(REGISTER_20 int keep)
 {
 	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = mistakesMade = messagesMade = 0);
 	if (countedLines) {
@@ -266,8 +267,11 @@ static void near setHelp(void)
    PART_EDITOR when Enter has taken the user to the place of a message */
 int far useMessages(void)
 {
-	int oldFirst, tracked, oldColumn, oldTracking, first;
-	register int key, oldLine;
+	register int key;
+	REGISTER_20 int oldLine;
+	int oldFirst, tracked, oldColumn;
+	REGISTER_101 int oldTracking;
+	int first;
 
 	oldTracking = -1;
 	first = 1;
@@ -370,6 +374,7 @@ char far * far formatOfMessage(int group, unsigned number)
 	STRING_APPEND(formatText, text);
 	return formatText;
 }
+#ifndef TC101
 /* the messages as text: into a new editor window when WHERE is TO_EDITOR (0), or to the printer when it is TO_PRINTER */
 void far sendMessages(register int where)
 {
@@ -400,3 +405,4 @@ void far sendMessages(register int where)
 		FREE_HANDLE_BLOCK(&text);
 	}
 }
+#endif

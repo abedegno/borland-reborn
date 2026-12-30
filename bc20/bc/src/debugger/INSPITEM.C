@@ -13,6 +13,7 @@
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
+#include "VERSION.H"
 
 /* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones */
 #define symbolAgain		ideSymbolAgainSet
@@ -427,7 +428,6 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 		char number[6];
 		int distance;
 		classRecord far *c;
-		char letter;
 		register char *words;
 
 		readEntry(T_TYPES, *each, &t2);
@@ -477,7 +477,9 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 			else words = hasFarData() ? "*" : "far *";
 			addParts(1, PART(words), SO_FAR, 0L);
 			break;
-		case TID_NEAR:
+		case TID_NEAR: {
+			char letter;
+
 			readEntry(T_TYPES, t2.to, &target);
 			if (typeKinds[target.id] == KIND_FUNCTION) letter = 'c';
 			else letter = 'd';
@@ -488,6 +490,7 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 				words[1] = segmentLetters[t2.info];
 			}
 			addParts(1, PART(words), SO_FAR, 0L);
+		}
 			break;
 		case TID_NAMED_SEG:
 			addParts(1, PART("* \""), loadName(t2.more[0]), PART("\" "), SO_FAR, 0L);
@@ -906,8 +909,8 @@ hexUnsignedLong:
 		READ_VALUE(&f, at, inIde, sizeof(f));
 		floatToExtended(&f, &x);
 		putFloat(&x, 7);
-		break;
 	}
+		break;
 	case TID_DOUBLE: {
 		extended x;
 		double d;
@@ -915,15 +918,15 @@ hexUnsignedLong:
 		READ_VALUE(&d, at, inIde, sizeof(d));
 		doubleToExtended(&d, &x);
 		putFloat(&x, 15);
-		break;
 	}
+		break;
 	case TID_EXTENDED: {
 		extended x;
 
 		READ_VALUE(&x, at, inIde, sizeof(x));
 		putFloat(&x, 18);
-		break;
 	}
+		break;
 	case TID_NEAR:
 	case TID_FAR:
 	case TID_SEG:
@@ -1026,18 +1029,22 @@ hexUnsignedLong:
 	case TID_ENUM: {
 		unsigned n;
 
+#ifdef TC101
+		putUnsigned(value.u);		/* n is not used */
+#else
 		n = value.u;
 		if (t.size == 1) n &= 0xFF;
 		putUnsigned(n);
+#endif
 		/* bug (seen by running): the name is looked up with the byte behind an enum of one byte, and is missing unless that is 0 */
 		showEnumName(value.u, t.more[2]);
-		break;
 	}
+		break;
 	}
 }
 
 /* how many members with a name a struct has, whose first one is MEMBER */
-static int near countMembers(register unsigned member)
+static int near countMembers(REGISTER_20 unsigned member)
 {
 	memberEntry far *m;
 	unsigned kind;
@@ -1053,7 +1060,7 @@ static int near countMembers(register unsigned member)
 }
 
 /* Finds the member number *LINE, from 0, of those with a name, and gives its place in the struct */
-static memberPlace near partAt(register unsigned _ss *line, unsigned member, memberEntry _ss *to, int isUnion)
+static memberPlace near partAt(REGISTER_20 unsigned _ss *line, unsigned member, memberEntry _ss *to, int isUnion)
 {
 	memberEntry far *m;
 	unsigned n;
@@ -1273,7 +1280,6 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	register inspectedItem *item;
 	wholeType t;
 	char text[TEXT_LINE + 2];
-	wholeType target;
 
 	itemUsed = itemRoom = sizeof(inspectedItem);
 	if (RESIZE_POOL_BLOCK(block, itemRoom)) return ITEM_NO_ROOM;
@@ -1305,6 +1311,8 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	behind[0] = ')';
 	behind[1] = 0;
 	if (kind == KIND_POINTER || kind == KIND_ARRAY) {
+		wholeType target;
+
 		if (kind == KIND_POINTER) {
 			at = whatItPointsTo(at, &t);
 			type = t.to;
@@ -1376,15 +1384,15 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
    for element 5 goes to element 0 */
 int setPartValue(unsigned far *block, unsigned line, char far *text)
 {
-	unsigned id;
+	register inspectedItem *item;
+	REGISTER_20 unsigned type;
+	REGISTER_101 unsigned id;
 	int kind;
 	void far *at;
 	memberPlace place;
 	memberEntry m;
 	unsigned memberKind;
 	bitPlace bits;
-	register inspectedItem *item;
-	register unsigned type;
 	wholeType t, target;
 
 	itemBlock = block;
@@ -1449,17 +1457,17 @@ assign:
 /* Works the item out again, after the program has run or the range has been set. A value that cannot be found is only marked, IF_LOST */
 int evaluateItemAgain(unsigned far *block)
 {
+	register inspectedItem *item;
 	void far *at;
 	unsigned registerNumber;
 	bitPlace bits;
 	unsigned type;
 	int isPlace, hasAddress;
 	unsigned text;
-	unsigned flags;
+	REGISTER_20 unsigned size;
+	REGISTER_101 unsigned flags;
 	unsigned lines;
 	int result;
-	register inspectedItem *item;
-	register unsigned size;
 
 	itemBlock = block;
 	item = 0;

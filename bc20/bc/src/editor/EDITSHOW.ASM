@@ -2,7 +2,7 @@
 ; /* place: EDIT0_TEXT ovr380:0C3F */
 ; /* opts: /ml /m3 */
 ; EDITSHOW.ASM: paints the window. A row is made on the stack, characters and attributes, and DRAWLINE puts it on
-; the screen.
+; the screen. In Turbo C++ 1.01 the row is made behind the list of TEXTs in EDITDATA.
 ;
 ; Several windows can show the same text. The record of the IDE for this window is one of an array, which ends
 ; with the page -1, and the others with the same text are painted as well: their records take the place of the
@@ -20,13 +20,27 @@ _DATA	ends
 	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYISWAITING:far, PLACEEDITCURSOR:far
 	extrn	STARTLINEDRAWING:far, STOPLINEDRAWING:far, USEPAGE:far
 
+ifdef	TC101
+; variables on the stack, set up by the far procedures and used by all
+FRAME		equ	18h
+else
 ; variables on the stack, set up by the far procedures and used by all. The row lies below them
 FRAME		equ	1eh
+endif
 row		equ	word ptr [bp-2]
 toNextColour	equ	word ptr [bp-4]	; characters until the colour changes, -1: it does not
 runLength	equ	word ptr [bp-6]	; and then until it changes back
 colours		equ	word ptr [bp-8]	; the present one, and the other one in the high byte
 oldPage		equ	word ptr [bp-0ah]
+ifdef	TC101
+foundFrom	equ	word ptr [bp-0ch]	; what MCMD_SEARCH has found, as a pair of columns and lines, from 0; -1: nothing
+foundFromLine	equ	word ptr [bp-0eh]
+foundTo		equ	word ptr [bp-10h]
+foundToLine	equ	word ptr [bp-12h]
+thisWindow	equ	word ptr [bp-14h]	; offset of the record of the window with the cursor
+redrawAll	equ	word ptr [bp-16h]	; its redraw
+otherWindow	equ	word ptr [bp-18h]	; 0: the window with the cursor. What was found is shown there alone
+else
 foundFrom	equ	word ptr [bp-0eh]	; what MCMD_SEARCH has found, as a pair of columns and lines, from 0; -1: nothing
 foundFromLine	equ	word ptr [bp-10h]
 foundTo		equ	word ptr [bp-12h]
@@ -35,11 +49,17 @@ stopForKey	equ	byte ptr [bp-16h]	; painting can stop when a key waits
 thisWindow	equ	word ptr [bp-18h]	; offset of the record of the window with the cursor
 redrawAll	equ	word ptr [bp-1ch]	; its redraw
 otherWindow	equ	word ptr [bp-1eh]	; 0: the window with the cursor. What was found is shown there alone
+endif
 
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
+ifdef	TC101
+; the other modules of this segment
+	extrn	EK_BLOCK_VISIBLE:far, EK_FIND_A_LINE:far, EK_GROW_BUFFER:far
+else
 ; the other modules of this segment
 	extrn	EK_BLOCK_VISIBLE:far, EK_FIND_A_LINE:far
+endif
 	public	EK_PAINT_ALL_WINDOWS, EK_PAINT_IF_NO_KEY, MCMD_FULL_PAINT_SCREEN
 	public	MCMD_PAINT_SCREEN, MCMD_SMART_REFRESH_SCREEN
 
@@ -77,7 +97,11 @@ MCMD_FULL_PAINT_SCREEN	proc	far
 	push	ds
 	pop	es
 	mov	di, offset win.rowLength
+ifdef	TC101
+	mov	cx, restoreLength-rowLength
+else
 	mov	cx, errorRoutine-rowLength
+endif
 	mov	al, 0ffh
 	cld
 	rep stosb
@@ -143,6 +167,15 @@ FoundRange	endp
 ; paints row AX of the window
 PaintRow	proc	near
 	mov	row, ax
+ifdef	TC101
+	mov	ax, ds:win.columns
+	shl	ax, 1
+	call	EK_GROW_BUFFER
+	call	EK_LOAD_EDIT
+	jae	@@haveRoom
+	ret
+@@haveRoom:
+endif
 	mov	ax, word ptr ds:win.textColour
 	mov	colours, ax
 	mov	ax, -1
@@ -270,6 +303,15 @@ PaintRow	proc	near
 	mov	dx, ax
 	loop	@@nextHidden
 @@emptyRow:
+ifdef	TC101
+	push	ds
+	pop	es
+	mov	di, ds:textsEnd
+	mov	cx, ds:win.columns
+	mov	bx, di
+	add	bx, cx
+	add	bx, cx
+else
 	push	ss
 	pop	es
 	mov	cx, ds:win.columns
@@ -277,6 +319,7 @@ PaintRow	proc	near
 	mov	bx, di
 	sub	di, cx
 	sub	di, cx
+endif
 	jmp	@@fill
 @@visible:
 	inc	bx
@@ -284,19 +327,28 @@ PaintRow	proc	near
 ; the first character that can be seen. It may be a tab that began to the left, and AX is its rest
 	mov	ax, dx
 	sub	ax, di
+ifdef	TC101
+	mov	di, ds:textsEnd
+	mov	bx, ds:win.columns
+	cmp	ax, bx
+	jb	@@firstColumn
+else
 	lea	di, [bp-FRAME]
 	mov	bx, ds:win.columns
 	sub	di, bx
 	sub	di, bx
 	cmp	ax, bx
 	jbe	@@firstColumn
+endif
 	mov	ax, bx
 @@firstColumn:
 	shl	bx, 1
 	add	bx, di
 	mov	ah, byte ptr colours
 	push	ds
+ifndef	TC101
 	push	ss
+endif
 	push	es
 	pop	ds
 	pop	es
@@ -324,17 +376,25 @@ PaintRow	proc	near
 	je	@@change
 	loop	@@nextChar
 	jmp	@@endOfLine
+ifdef	TC101
+@@tab:
+else
 @@tab:
 	pop	es
 	push	es
+endif
 	push	cx
 	push	ax
 	mov	ax, dx
 	sub	dx, dx
 	mov	cx, es:[ds:win.tabSize]
+ifdef	TC101
+	cmp	cx, 1
+else
 	push	ss
 	pop	es
 	cmp	cx, 1
+endif
 	jle	@@haveWidth
 	div	cx
 	sub	cx, dx
@@ -362,6 +422,9 @@ PaintRow	proc	near
 	xchg	ah, al
 	loop	@@nextChar
 @@endOfLine:
+ifdef	TC101
+	push	es
+endif
 	pop	ds
 	mov	cx, bx
 	sub	cx, di
@@ -376,10 +439,15 @@ PaintRow	proc	near
 	mov	al, ' '
 	rep stosw
 @@length:
+ifdef	TC101
+	mov	ax, di
+	sub	ax, ds:textsEnd
+else
 	lea	ax, [di+FRAME]		; DI - (BP - FRAME - 2 * columns), in characters
 	sub	ax, bp
 	add	ax, ds:win.columns
 	add	ax, ds:win.columns
+endif
 	shr	ax, 1
 	mov	si, row
 	xchg	al, [si].rowLength	; the new length, and the old one
@@ -396,9 +464,13 @@ PaintRow	proc	near
 	mov	al, ' '
 	rep stosw
 @@write:
+ifdef	TC101
+	mov	bx, ds:textsEnd
+else
 	lea	bx, [bp-FRAME]
 	sub	bx, ds:win.columns
 	sub	bx, ds:win.columns
+endif
 	sub	di, bx
 	shr	di, 1
 	cmp	di, ds:win.columns
@@ -408,9 +480,15 @@ PaintRow	proc	near
 	mov	ax, row
 	inc	ax
 	push	di
+ifdef	TC101
+	push	ds
+	push	bx
+	push	ss
+else
 	push	es
 	push	bx
 	push	ss
+endif
 	pop	ds
 	call	DRAWLINE
 	call	EK_LOAD_EDIT
@@ -503,9 +581,13 @@ PaintWindow	proc	near
 	mov	ds:win.repaintFrom, bl
 	mov	ds:win.repaintTo, cl
 	cmp	bl, cl
+ifdef	TC101
+	jae	@@nothingLeft
+else
 	jb	@@paint
 	jmp	@@nothingLeft
 @@paint:
+endif
 	mov	ax, ds:paintLine
 	sub	ax, ds:win.topLine
 	cmp	al, bl
@@ -514,6 +596,10 @@ PaintWindow	proc	near
 	jae	@@up
 	sub	cx, bx
 	shr	cl, 1
+ifdef	TC101
+	sub	al, bl
+	cmp	al, cl
+else
 	mov	ah, cl
 	sub	al, bl
 	push	ax
@@ -531,6 +617,7 @@ PaintWindow	proc	near
 @@noKey:
 	pop	ax
 	cmp	al, ah
+endif
 	ja	@@up
 @@down:
 	mov	al, ds:win.repaintFrom
@@ -617,18 +704,55 @@ PaintWindow	proc	near
 	ret
 PaintWindow	endp
 
+ifdef	TC101
+; paints what redraw asks for, unless a key waits
+EK_PAINT_IF_NO_KEY	proc	far
+	EDITPROC	FRAME
+	and	ds:status, low (not KEY_WAITS)
+	push	ss
+	pop	ds
+	call	KEYISWAITING
+	call	EK_LOAD_EDIT
+	test	ax, ax
+	je	@@paint
+	or	ds:status, KEY_WAITS
+	jmp	@@leave
+@@paint:
+	mov	otherWindow, 0
+	call	PaintWindow
+@@leave:
+	LEAVEPROC
+EK_PAINT_IF_NO_KEY	endp
+
+; command: paints what redraw asks for
+MCMD_SMART_REFRESH_SCREEN	proc	far
+	EDITPROC	FRAME
+	and	ds:status, low (not KEY_WAITS)
+	mov	otherWindow, 0
+	call	PaintWindow
+	LEAVEPROC
+MCMD_SMART_REFRESH_SCREEN	endp
+
+; paints the other windows with this text
+else
 ; copies the record of the window back to the IDE, and paints the other windows with this text
+endif
 EK_PAINT_ALL_WINDOWS	proc	far
 	EDITPROC	FRAME
 	mov	ax, ds:win.redraw
 	test	ax, DRAW_ANY
+ifdef	TC101
+	je	@@restore
+else
 	jne	@@paint
 	jmp	@@leave
 @@paint:
+endif
 	mov	redrawAll, ax
 	mov	otherWindow, 1
 	mov	ax, ds:win.line
 	mov	ds:paintLine, ax
+ifndef	TC101
 	push	ss
 	pop	ds
 	assume	ds:DGROUP
@@ -643,6 +767,7 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
+endif
 	sub	si, si
 @@next:
 	test	ds:status, KEY_WAITS
@@ -685,6 +810,7 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	jmp	@@search
 ; back to the window with the cursor
 @@restore:
+ifndef	TC101
 	push	ss
 	pop	ds
 	assume	ds:DGROUP
@@ -699,13 +825,16 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
+endif
 	jmp	@@leave
 ; its record comes into EDITDATA, with the redraw of the first one
 @@found:
+ifndef	TC101
 	mov	ax, es:[si].columns
 	shl	ax, 1
 	sub	sp, ax			; the row of PaintRow
 	push	ax
+endif
 	push	si
 	sub	di, di
 	mov	ax, ds
@@ -716,9 +845,14 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	cld
 	rep movsw
 	mov	ds, ax
+ifdef	TC101
+	call	PaintWindow
+	push	ss
+else
 	mov	stopForKey, 0
 	call	PaintWindow
 	push	ss
+endif
 	pop	ds
 	assume	ds:DGROUP
 	push	word ptr editorWindow+2
@@ -737,14 +871,19 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
+ifdef	TC101
+	mov	si, di
+else
 	mov	si, di
 	pop	ax
 	add	sp, ax
+endif
 	jmp	@@next
 @@leave:
 	LEAVEPROC
 EK_PAINT_ALL_WINDOWS	endp
 
+ifndef	TC101
 ; paints what redraw asks for, unless a key waits
 EK_PAINT_IF_NO_KEY	proc	far
 	EDITPROC	FRAME
@@ -782,6 +921,7 @@ MCMD_SMART_REFRESH_SCREEN	proc	far
 	and	ds:win.redraw, not DRAW_ANY
 	LEAVEPROC
 MCMD_SMART_REFRESH_SCREEN	endp
+endif
 
 EDIT0_TEXT	ends
 	end

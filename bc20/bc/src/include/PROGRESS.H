@@ -13,6 +13,7 @@
 #define BROKEN_OFF	5
 #define TO_LINK		6
 #define NOTHING_DONE	7
+#define CAN_RUN		2		/* closeProgress() */
 #else
 #define TO_COMPILE	1		/* one file */
 #define TO_MAKE		1		/* files that are out of date, and the program */
@@ -23,6 +24,7 @@
 #define BROKEN_OFF	0x20		/* by an error */
 #define TO_LINK		0x40		/* only that */
 #define NOTHING_DONE	0x80
+#define CAN_RUN		TO_RUN		/* closeProgress() */
 #endif
 
 extern int progressReady;			/* its texts for a compile are there */
@@ -32,7 +34,7 @@ extern void openProgress(int purpose);
 extern void prepareStatusWindow(int purpose);
 extern void showCheckText(int purpose);
 extern void showCurrentFile(char *name);
-extern int closeProgress(int state);		/* waits for a key when that is needed. The next command, DONE, TO_RUN when the program can be
+extern int closeProgress(int state);		/* waits for a key when that is needed. The next command, DONE, CAN_RUN when the program can be
 						   started, or ORDER_QUIT in batch mode */
 extern void showLinkerTitles(char *program);
 extern void beginStep(char *title);		/* another program works on the result */

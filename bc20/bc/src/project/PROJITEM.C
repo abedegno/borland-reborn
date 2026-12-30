@@ -20,6 +20,7 @@
 #include <dos.h>
 #include <stddef.h>
 #include <stdio.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HEAP.H"
 #include "OVL.H"
@@ -38,6 +39,11 @@
 #include "EDBUFFER.H"
 #include "BUILD.H"
 
+#ifdef TC101
+#define LEAST_ROOM	4		/* bytes that stay free between the places and the data */
+#else
+#define LEAST_ROOM	6
+#endif
 #define FREE		0xFFFF
 #define FIRST_SIZE	1024		/* bytes of a new pool */
 #define MORE_ROOM	256
@@ -96,7 +102,7 @@ unsigned projectItems;
 /* ---- pools */
 
 /* adds a place at the end and returns the offset */
-int pushPlace(unsigned pool, register int offset)
+int pushPlace(unsigned pool, REGISTER_20 int offset)
 {
 	int far *p = (int far *)handleAddress(pool);
 
@@ -168,7 +174,7 @@ int putIntoData(unsigned *pool, void far *data, int size)
 	else handle = *pool;
 	lowest = popLowestOffset(handle);
 	p = (int far *)(base = handleAddress(handle));
-	if (p[0] * 2 + 6 >= lowest - size) {
+	if (p[0] * 2 + LEAST_ROOM >= lowest - size) {
 		oldSize = blockSize(handle);
 		resizeHandle(handle, oldSize + MORE_ROOM);
 		p = (int far *)(base = handleAddress(handle));
@@ -207,7 +213,11 @@ void releaseData(unsigned pool, int place)
 
 	if (place == 0 || pool == 0) return;
 	p = (unsigned far *)handleAddress(pool);
+#ifdef TC101
+	offset = p[place];
+#else
 	if ((offset = p[place]) == FREE) return;
+#endif
 	for (i = p[0] - 1, next = NO_OFFSET; p[i] != 0; i--)
 		if ((int)p[i] > offset && (int)p[i] < next && p[i] != FREE) next = p[i];
 	if (next == NO_OFFSET) next = blockSize(pool);
@@ -219,7 +229,7 @@ void releaseData(unsigned pool, int place)
 
 /* gives a place a larger copy of its data: takes a new place, exchanges the offsets and frees the new one. What it puts into the new
    data first does not matter: the bytes behind filler on the stack */
-void growInPool(unsigned pool, int place, register int size, int oldSize)
+void growInPool(unsigned pool, int place, REGISTER_20 int size, int oldSize)
 {
 	char filler = FILLER;
 	unsigned far *p;
@@ -286,9 +296,10 @@ void forgetUnusedRecords(void)
 /* ---- the files of the project */
 
 /* copies a text or another part of a file; size 0: a text, up to its end */
-void getTheTextOfItem(register unsigned pool, int item, int which, char far *to, register int size)
+void getTheTextOfItem(REGISTER_20 unsigned pool, int item, int which, char far *to, REGISTER_20 int size)
 {
-	int offset, place;
+	REGISTER_101 int offset;
+	int place;
 
 	if (pool == 0) ITEM(item).places[which] = 0;
 	if ((place = ITEM(item).places[which]) == 0) {
@@ -301,7 +312,7 @@ void getTheTextOfItem(register unsigned pool, int item, int which, char far *to,
 }
 
 /* gives a file this state of its window: over the one that it has, or in a new place */
-void replaceWindowOfItem(register int item, struct windowState far *state)
+void replaceWindowOfItem(REGISTER_20 int item, struct windowState far *state)
 {
 	int offset, new;
 	register int place = ITEM(item).places[ITEM_WINDOW];
@@ -327,7 +338,7 @@ void readProjectFile(register int item, struct projectFile far *to)
 }
 
 /* frees one text of a file, or its window, and puts the new one into the pool */
-void renewItemText(register unsigned *pool, int item, int which, void far *text, int size)
+void renewItemText(REGISTER_20 unsigned *pool, int item, int which, void far *text, int size)
 {
 	int place;
 
@@ -538,6 +549,20 @@ int fileListSize(void)
 }
 
 /* the number of a file, or -1; output may be 0 */
+#ifdef TC101
+int seekItem(char far *name)
+{
+	char wanted[PATH_SIZE];
+	int i;
+
+	STRING_COPY(wanted, name);
+	makeRelative(wanted);
+	if (projectItems != 0)
+		for (i = 0; ITEM(i).flags != ITEM_LAST; i++)
+			if (STRING_COMPARE(wanted, ITEM(i).name) == 0) return i;
+	return -1;
+}
+#else
 int seekItem(char far *name, char far *output)
 {
 	char wanted[PATH_SIZE];
@@ -558,7 +583,9 @@ int seekItem(char far *name, char far *output)
 	if (output != 0) *output = 0;
 	return -1;
 }
+#endif
 
+#ifndef TC101
 /* the first file with this extension, or -1. name and output may be 0 */
 int locateItemWithEnding(char *suffix, char far *name, char far *output)
 {
@@ -604,6 +631,7 @@ static int near findResources(void)
 		}
 	return -1;
 }
+#endif
 
 /* the next file that is not hidden, or -1 */
 int findNextItem(register int *item)
@@ -653,12 +681,21 @@ int condenseWindowState(struct projectFile far *file)
 
 /* ---- changing the project */
 
+#ifdef TC101
+/* adds a file before `item`, or changes what the file has that is there. Returns the number of the file.
+   bug (read, not run): for the first file of a project, when the list is made here, `found` is never set and the result is what its register had */
+#else
 /* adds a file before `item`, or changes what the file has that is there. A project has only one .DEF file, and one with resources; the user is told so.
    Returns the number of the file.
    bug (read, not run): for the first file of a project, when the list is made here, `found` is never set and the result is what its register had */
+#endif
 int updateItem(struct projectFile far *file, int item, int what)
 {
+#ifdef TC101
+	int size = 0;
+#else
 	int size = 0, sameKind = 0, otherResource = 0;
+#endif
 	char name[PATH_SIZE];
 	register int found;
 
@@ -676,7 +713,10 @@ int updateItem(struct projectFile far *file, int item, int what)
 		ITEM(1).flags = ITEM_LAST;
 	}
 	else {
-		found = seekItem(name, 0L);
+#ifdef TC101
+		if ((found = ITEM_NUMBER(file->name)) == -1) {
+#else
+		found = ITEM_NUMBER(name);
 		if (found == -1 && what & SET_DEPENDENCIES) {
 			splitName(name);
 			if (STRING_COMPARE(pathSuffix, definitionExtension) == 0) {
@@ -693,14 +733,17 @@ int updateItem(struct projectFile far *file, int item, int what)
 			}
 		}
 		if (found == -1) {
+#endif
 			size = blockSize(projectItems);
 			resizeHandle(projectItems, size + sizeof(struct projectItem));
 			RTL_MEMMOVE(&ITEM(item + 1), &ITEM(item), size - (unsigned)&ITEM(item));
 			setNewEntry(file, item);
 			found = item;
 		}
+#ifndef TC101
 		else if (otherResource) showFatal(notBothRcAndRes, 0L);
 		else if (sameKind) showFatal(onlyOneDefinitionFile, 0L);
+#endif
 		else {
 			if (what & SET_WINDOW) replaceWindowOfItem(found, &file->window);
 			if (what & SET_TEXTS) {
@@ -733,7 +776,9 @@ void takeOutAFile(register int item)
 	releaseData(itemTexts, ITEM(item).places[ITEM_TRANSLATOR]);
 	releaseData(itemTexts, ITEM(item).places[ITEM_OUTPUT]);
 	releaseData(itemWindows, ITEM(item).places[ITEM_WINDOW]);
+#ifndef TC101
 	deleteListOfItem(item);
+#endif
 	if (!(ITEM(item).flags & ITEM_HIDDEN)) {
 		now = timeNow();
 		((projectDate far *)farAddress(&projectChanged))->when = now;
@@ -743,8 +788,37 @@ void takeOutAFile(register int item)
 	resizeHandle(projectItems, size - sizeof(struct projectItem));
 }
 
+#ifdef TC101
+/* gives a file the state of its window from a record as condenseWindowState() makes it. A file that the project does not have comes into it, hidden */
+void restoreWindowState(char far *record)
+{
+	struct projectFile file;
+	int item;
+
+	record++;
+	if ((item = seekItem(record)) != -1) {
+		record += STRING_LENGTH(record) + 1;
+		replaceWindowOfItem(item, (struct windowState far *)record);
+	}
+	else {
+		RTL_MEMMOVE(file.name, record, STRING_LENGTH(record) + 1);
+		file.options[0] = 0;
+		file.output[0] = 0;
+		file.translator[0] = 0;
+		file.dependencies = 0;
+		file.codeSize = UNKNOWN;
+		file.dataSize = UNKNOWN;
+		file.lines = 0;
+		record += STRING_LENGTH(record) + 1;
+		RTL_MEMMOVE(&file.window, record, sizeof(struct windowState));
+		file.flags = ITEM_HIDDEN;
+		updateItem(&file, fileListSize(), SET_WINDOW);
+	}
+}
+#endif
+
 /* a file with all its texts; 0 when the project has no such one */
-int loadItemByNumber(struct projectFile far *to, register int item)
+int loadItemByNumber(struct projectFile far *to, REGISTER_20 int item)
 {
 	if (projectItems == 0) return 0;
 	if (ITEM(item).flags == ITEM_LAST) return 0;
@@ -816,7 +890,7 @@ void saveWindow(windowHandle window)
 	struct windowState state;
 	int item;
 
-	if ((item = seekItem(whichFile(window), 0L)) == -1) return;
+	if ((item = ITEM_NUMBER(whichFile(window))) == -1) return;
 	place = ITEM(item).places[ITEM_WINDOW];
 	if (place == 0) {
 		new = putIntoData(&itemWindows, &state, sizeof(struct windowState));
@@ -834,8 +908,14 @@ void applyToWindow(windowHandle window, struct windowState far *from)
 	if (from != 0) RTL_MEMMOVE(&state, farAddress(from), sizeof(struct windowState));
 	else newWindowState(&state);
 	takeState(&state);
+#ifdef TC101
+	window = farAddress(window);
+	WINDOW->cursor.line = state.cursor.line;
+	WINDOW->cursor.column = state.cursor.column;
+#else
 	CallEditor(window, ED_GOTO_POSITION, state.cursor.line, state.cursor.column);
 	window = farAddress(window);
+#endif
 	WINDOW->corner.line = state.corner.line;
 	WINDOW->corner.column = state.corner.column;
 	WINDOW->marks[0].column = state.marks[0].column;
@@ -859,7 +939,7 @@ void showKeptState(windowHandle window)
 {
 	int item;
 
-	if ((item = seekItem(whichFile(window), 0L)) != -1 && ITEM(item).places[ITEM_WINDOW] != 0) {
+	if ((item = ITEM_NUMBER(whichFile(window))) != -1 && ITEM(item).places[ITEM_WINDOW] != 0) {
 		int offset = offsetInPool(itemWindows, ITEM(item).places[ITEM_WINDOW]);
 		applyToWindow(window, ADDRESS(itemWindows, (unsigned)offset));
 	}
@@ -871,7 +951,7 @@ void setNamedWindow(char *name, struct windowState *state)
 {
 	int item;
 
-	if ((item = seekItem(name, 0L)) != -1) replaceWindowOfItem(item, state);
+	if ((item = ITEM_NUMBER(name)) != -1) replaceWindowOfItem(item, state);
 }
 
 /* ---- making the project */
@@ -908,6 +988,7 @@ int nextItemToMake(register char *name)
 	return 0;
 }
 
+#ifndef TC101
 /* is a file of the project being made? */
 int isListed(void)
 {
@@ -919,6 +1000,7 @@ void stopMaking(void)
 {
 	currentItem = NO_CURRENT_ITEM;
 }
+#endif
 
 /* the name of the file that is being made, or an empty text */
 void getCurrentFileName(register char *name)
@@ -932,7 +1014,7 @@ void getCurrentFileName(register char *name)
 }
 
 /* frees the list of what a file depends on, but leaves its place in the record */
-void deleteListOfItem(register int item)
+void deleteListOfItem(REGISTER_20 int item)
 {
 	mustSaveProject = 1;
 	if (ITEM(item).dependencies != 0) releaseData(knownFiles, ITEM(item).dependencies);
@@ -1071,8 +1153,12 @@ void closeCompilation(int ok)
 				list = ITEM(currentItem).dependencies;
 				STRING_COPY(name, ITEM(currentItem).name);
 				splitName(name);
+#ifdef TC101
+				objectNameOf(output, pathName);
+#else
 				if (STRING_COMPARE(pathSuffix, resourceExtension) != 0) objectNameOf(output, pathName);
 				else resourceNameOf(output, pathName);
+#endif
 				readObjectFile(output, &list);
 				ITEM(currentItem).dependencies = list;
 			}
@@ -1090,7 +1176,7 @@ void closeCompilation(int ok)
 void setCurrentItem(char *name)
 {
 	newDependencies = 0;
-	if ((currentItem = seekItem(name, 0L)) < 0) currentItem = NO_CURRENT_ITEM;
+	if ((currentItem = ITEM_NUMBER(name)) < 0) currentItem = NO_CURRENT_ITEM;
 }
 
 /* before the project is saved: hidden files go, and the pools lose what is free */
@@ -1161,6 +1247,7 @@ void closeAllPools(void)
 	mustSaveProject = 0;
 }
 
+#ifndef TC101
 /* so that all is made again */
 void removeAllLists(void)
 {
@@ -1174,6 +1261,7 @@ void removeAllLists(void)
 	}
 	mustSaveProject = 1;
 }
+#endif
 
 /* SET_PROJECT_SEGMENT of the compiler's sources, which calls it for each segment of the object file (match: capitals in this name would give it another
    entry in the stub); the numbers are its own: 0 code, 1 data, 2 uninitialised data */
@@ -1224,7 +1312,7 @@ void restoreWindows(void)
 
 	while ((i = nextUsedInPool(desktopWindows, &number)) != -1) {
 		STRING_COPY(name, IN_POOL(desktopWindows, i = offsetInPool(desktopWindows, i)));
-		if ((item = seekItem(name, 0L)) != -1) {
+		if ((item = ITEM_NUMBER(name)) != -1) {
 			RTL_MEMMOVE(name, IN_POOL(desktopWindows, i + STRING_LENGTH(name) + 1), sizeof(struct windowState));
 			replaceWindowOfItem(item, (struct windowState far *)name);
 		}

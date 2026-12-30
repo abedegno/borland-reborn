@@ -12,6 +12,7 @@
 #include "DIALOGS.H"
 #include "HELPFILE.H"
 #include "HANDLES.H"
+#include "VERSION.H"
 
 #define COLUMNS		155
 #define SCROLL_DELAY	50		/* while the mouse is held outside of the text */
@@ -374,7 +375,7 @@ static int isOverPage(unsigned at)
 {
 	unsigned place;
 
-	return pageAt(at, &place) == currentPage();
+	return pageAt(at, &place) == pageForClicks();
 }
 
 static int isOverText(unsigned at)
@@ -421,7 +422,7 @@ static int pressAt(unsigned at)
 /* until the button is up */
 static void markWithMouse(unsigned at)
 {
-	int event;
+	REGISTER_101 int event;
 
 	watchMoves(1);
 	for (;;) {
@@ -468,7 +469,7 @@ static void showNewPage(struct helpPage *p, int dialogToo)
 
 int useHelp(struct helpPage *p, unsigned history, int dialogToo, int firstKey, int typeWord)
 {
-	unsigned key;
+	REGISTER_101 unsigned key;
 	int given;
 	char *word;
 	int meaning;

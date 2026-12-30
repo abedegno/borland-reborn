@@ -145,12 +145,8 @@ void far changeMode(videoState *from, videoState *to)
 				*biosEgaInfo &= ~EGA_CURSOR_AS_IS;
 			else {
 				*biosEgaInfo |= EGA_CURSOR_AS_IS;
-				_DX = to->port;
-				_AL = CRT_UNDERLINE;
-				asm	out	dx, al
-				_DX++;
-				_AL = 7;
-				asm	out	dx, al
+				outportb(to->port, CRT_UNDERLINE);
+				outportb(_DX + 1, 7);
 				_AH = VB_ALTERNATE;
 				_BL = PRINT_ANY_LINES;
 				VIDEO_CALL();

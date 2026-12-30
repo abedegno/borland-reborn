@@ -145,6 +145,7 @@ int checkWarningLimitValue(void far *field, int key, int event)
 	return 0;
 }
 
+#ifndef TC101
 int checkFarThresholdText(void far *field, int key, int event)
 {
 	if (!(event & CD_END)) return key;
@@ -165,6 +166,7 @@ int checkSegmentAlignEntry(void far *field, int key, int event)
 	if (checkWordInField(&segmentAlign, segmentAlignText, 2, 0xFFFF)) return key;
 	return 0;
 }
+#endif
 
 /* ---- Code Generation */
 int pressedMoreCodeGen(void)
@@ -174,9 +176,11 @@ int pressedMoreCodeGen(void)
 	return 0;
 }
 
+#ifndef TC101
 /* Entry/Exit Code and Linker */
 int closeOptionsDialog(int answer)
 {
 	takeOptions();
 	return answer;
 }
+#endif

@@ -15,7 +15,11 @@ _DATA	segment	word public 'DATA'
 	extrn	editData:dword
 _DATA	ends
 
+ifdef	TC101
+COMMANDS	equ	94
+else
 COMMANDS	equ	98
+endif
 LITERAL		equ	80h		; keyList: MCMD_INSERT_LITERAL was the last command
 
 EDIT0_TEXT	segment	byte public 'CODE'
@@ -68,6 +72,60 @@ commands	label	dword
 	dd	MCMD_DELETE_WORD	; 39
 	dd	MCMD_DELETE_CHARACTER	; 40
 	dd	MCMD_BACKSPACE_DELETE	; 41
+ifdef	TC101
+	dd	MCMD_RESTORE_LINE	; 42
+	dd	MCMD_SET_BLOCK_BEG	; 43
+	dd	MCMD_SET_BLOCK_END	; 44
+	dd	MCMD_SHOW_BLOCK		; 45
+	dd	MCMD_TOGGLE_HIDE_BLOCK	; 46
+	dd	MCMD_MOVE_TO_BLOCK_BEG	; 47
+	dd	MCMD_MOVE_TO_BLOCK_END	; 48
+	dd	MCMD_COPY_BLOCK		; 49
+	dd	MCMD_MOVE_BLOCK		; 50
+	dd	MCMD_DELETE_BLOCK	; 51
+	dd	MCMD_SET_PREV_POS	; 52
+	dd	MCMD_SWAP_PREV_POS	; 53
+	dd	MCMD_MOVE_TO_PREV_POS	; 54
+	dd	MCMD_MOVE_TO_MARK	; 55
+	dd	MCMD_SET_MARK		; 56
+	dd	MCMD_INSERT_TEXT	; 57
+	dd	MCMD_INSERT_LITERAL	; 58
+	dd	MCMD_SEEK		; 59
+	dd	MCMD_READ_TEXT		; 60
+	dd	MCMD_COUNT_LINES	; 61
+	dd	MCMD_FIX_CURSOR_POS	; 62
+	dd	MCMD_FIX_SCREEN_POS	; 63
+	dd	MCMD_CENTER_FIX_SCREEN_POS	; 64
+	dd	MCMD_REPLACE_FOUND	; 65
+	dd	MCMD_SET_TEMP_POS	; 66
+	dd	MCMD_MOVE_TO_TEMP_POS	; 67
+	dd	MCMD_READ_CHAR_AT_TEMP	; 68
+	dd	MCMD_INSERT_STRING	; 69
+	dd	MCMD_INDENT_BLOCK	; 70
+	dd	MCMD_OUTDENT_BLOCK	; 71
+	dd	MCMD_TOGGLE_AUTO_INDENT	; 72
+	dd	MCMD_SET_AUTO_INDENT	; 73
+	dd	MCMD_TOGGLE_AUTO_OUTDENT	; 74
+	dd	MCMD_SET_AUTO_OUTDENT	; 75
+	dd	MCMD_RIGHT_OF_WORD	; 76
+	dd	MCMD_MATCH_PAIR_RIGHT	; 77
+	dd	MCMD_MATCH_PAIR_LEFT	; 78
+	dd	MCMD_HIDE_BLOCK		; 79
+	dd	MCMD_SET_TABBING_MODE	; 80
+	dd	MCMD_TOGGLE_TABBING_MODE	; 81
+	dd	MCMD_SET_OPTIMAL_FILL_MODE	; 82
+	dd	MCMD_TOGGLE_OPTIMAL_FILL_MODE	; 83
+	dd	MCMD_SMART_TAB		; 84
+	dd	MCMD_CURSOR_SWITCHED_RIGHT	; 85
+	dd	MCMD_CURSOR_SWITCHED_LEFT	; 86
+	dd	MCMD_PAGE_UP		; 87
+	dd	MCMD_PAGE_DOWN		; 88
+	dd	MCMD_GET_CURSOR		; 89
+	dd	MCMD_TOGGLE_CURSOR_THROUGH_TABS	; 90
+	dd	MCMD_SET_CURSOR_THROUGH_TABS	; 91
+	dd	MCMD_OPEN_TEXT		; 92
+	dd	MCMD_FILE_CLOSE		; 93
+else
 	dd	MCMD_SET_BLOCK_BEG	; 42
 	dd	MCMD_SET_BLOCK_END	; 43
 	dd	MCMD_SHOW_BLOCK		; 44
@@ -124,6 +182,7 @@ commands	label	dword
 	dd	MCMD_MARK_BUF_MODIFIED	; 95
 	dd	MCMD_MARK_BUF_UNMODIFIED	; 96
 	dd	MCMD_GO_TO_POSITION	; 97
+endif
 
 ; does what the key in key stands for. AX = the result of CallEditor
 EK_DO_KEY	proc	far
@@ -133,6 +192,9 @@ EK_DO_KEY	proc	far
 	mov	ds:failures, al
 	les	bx, ds:win.keyTable
 	mov	es, es:[bx]
+ifdef	TC101
+	mov	al, byte ptr ds:key
+else
 	mov	ax, ds:key
 	cmp	ax, 0effh		; Ctrl-Backspace, as some BIOSes give it
 	jne	@@notCtrlBack
@@ -154,6 +216,7 @@ EK_DO_KEY	proc	far
 	sub	al, al
 	mov	ds:key, ax
 @@haveKey:
+endif
 	sub	bx, bx
 	xchg	ds:keyList, bl
 	mov	ds:blockBreaks, bl
@@ -169,7 +232,11 @@ EK_DO_KEY	proc	far
 	mov	bx, 2
 	jmp	@@list
 @@inSet:
+ifdef	TC101
+	mov	ah, 0			; the first list has the keys of the set only
+else
 	sub	ah, ah			; the first list has the keys of the set only
+endif
 	mov	si, ax
 	mov	cl, 3
 	shr	si, cl
@@ -178,16 +245,38 @@ EK_DO_KEY	proc	far
 	and	cl, 7
 	shr	ah, cl
 	and	ah, es:commandKeys[si]
+ifdef	TC101
+	je	@@insert
+else
 	jne	@@list
 	jmp	@@insert
+endif
+ifdef	TC101
+; BX = the list. AL = the key, and with it AH = Ctrl and the letter
+else
 ; BX = the list. AL = the key, and with it AH = Ctrl and the letter, DL = as AL but for a letter, then the same
 ; as AH, DH = the small letter
+endif
 @@list:
 	shl	bx, 1
 	mov	cx, es:keyCount[bx]
 	mov	bx, es:keyOffset[bx]
 	jcxz	@@notFound
 	mov	ah, al
+ifdef	TC101
+	cmp	al, 1
+	jb	@@nextEntry
+	cmp	al, 1fh
+	jbe	@@letter
+	cmp	al, 'a'
+	jb	@@nextEntry
+	cmp	al, 'z'
+	ja	@@nextEntry
+@@letter:
+	and	ah, 1fh
+	add	ah, 40h
+@@nextEntry:
+else
 	mov	dx, ax
 	cmp	al, 1
 	jb	@@nextEntry
@@ -219,23 +308,33 @@ EK_DO_KEY	proc	far
 	or	ah, 40h
 	jmp	@@nextEntry
 @@nextEntry:
+endif
 	test	es:[bx].keyShift, SAME_CTRL
 	jne	@@withCtrl
+ifndef	TC101
 	cmp	al, 1fh
 	jbe	@@compare
 	test	es:[bx].keyShift, SAME_CASE
 	jne	@@withCtrl
 @@compare:
+endif
 	cmp	al, es:[bx].keyChar
+ifdef	TC101
+	je	@@found
+else
 	jne	@@notThis
 @@jumpFound:
 	jmp	@@found
 @@notThis:
+endif
 	add	bx, size KEYENTRY
 	loop	@@nextEntry
 	jmp	@@notFound
 @@withCtrl:
 	cmp	ah, es:[bx].keyChar
+ifdef	TC101
+	je	@@found
+else
 	je	@@jumpFound
 	cmp	dh, es:[bx].keyChar
 	je	@@jumpFound
@@ -244,8 +343,12 @@ EK_DO_KEY	proc	far
 	cmp	dl, es:[bx].keyChar
 	je	@@jumpFound
 @@notThisEither:
+endif
 	add	bx, size KEYENTRY
 	loop	@@nextEntry
+ifdef	TC101
+@@notFound:
+else
 ; a grey key without a command is its character
 @@notFound:
 	mov	ah, '*'
@@ -270,7 +373,10 @@ EK_DO_KEY	proc	far
 	sub	bh, bh
 	mov	bl, ds:blockBreaks
 	jmp	@@search
+endif
+ifndef	TC101
 @@unknown:
+endif
 	call	EK_COMBINE_TWO_SEGMENTS	; a key of a list after the first, or without a character
 	call	EK_LOAD_EDIT
 	mov	ax, NOT_DONE
@@ -279,6 +385,20 @@ EK_DO_KEY	proc	far
 @@insert:
 	cmp	ds:blockBreaks, 0
 	jne	@@notFound
+ifdef	TC101
+	call	EK_TYPE_CHAR
+	jb	@@finish
+	jmp	@@inserted
+@@literal:
+	call	EK_INSERT_LITERAL
+	jb	@@finish
+@@inserted:
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_COMBINE_TWO_SEGMENTS
+	call	EK_PAINT_IF_NO_KEY
+	call	EK_LOAD_EDIT
+	jmp	@@finish
+else
 	call	EK_END_UNDO_GROUP
 	call	EK_TYPE_CHAR
 	jb	@@jumpDone
@@ -295,13 +415,18 @@ EK_DO_KEY	proc	far
 	call	EK_LOAD_EDIT
 @@jumpDone:
 	jmp	@@finish
+endif
 @@found:
 	mov	al, es:[bx].keyShift
 	mov	ds:keyModifier, al
 	mov	ax, es:[bx].keyMacro
+ifdef	TC101
+	mov	ds:macroPlace, ax
+else
 	mov	ds:macroPlace, ax
 	call	EK_END_UNDO_GROUP
 	call	EK_LOAD_EDIT
+endif
 @@nextCommand:
 	les	bx, ds:win.keyTable	; the macro
 	mov	es, es:[bx]
@@ -378,7 +503,9 @@ MCMD_RETURN	endp
 MCMD_MACRO_END	proc	far
 	EDITPROC
 	call	EK_COMBINE_TWO_SEGMENTS
+ifndef	TC101
 	call	EK_END_UNDO_GROUP
+endif
 	call	EK_PAINT_IF_NO_KEY
 	call	EK_LOAD_EDIT
 	mov	ds:result, MACRO_DONE
@@ -474,7 +601,12 @@ EK_NEXT_COMMAND_BYTE	endp
 
 EDIT0_TEXT	ends
 
+ifdef	TC101
+	extrn	MCMD_RESTORE_LINE:far
+	extrn	EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
+else
 	extrn	EK_END_UNDO_GROUP:far, EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
+endif
 	extrn	MCMD_BACKSPACE_DELETE:far, MCMD_BLOCK_WRITE:far, MCMD_BOTTOM_OF_SCREEN:far
 	extrn	MCMD_CLEAR_TEXT:far, MCMD_COPY_BLOCK:far, MCMD_CURSOR_CHAR_LEFT:far
 	extrn	MCMD_CURSOR_CHAR_RIGHT:far, MCMD_CURSOR_DOWN:far, MCMD_CURSOR_LEFT:far, MCMD_CURSOR_RIGHT:far
@@ -482,14 +614,26 @@ EDIT0_TEXT	ends
 	extrn	MCMD_DELETE_BLOCK:far, MCMD_DELETE_CHARACTER:far, MCMD_DELETE_LINE:far
 	extrn	MCMD_DELETE_TO_END_OF_LINE:far, MCMD_DELETE_WORD:far, MCMD_END_CURSOR:far
 	extrn	MCMD_FIX_CURSOR_POS:far, MCMD_FIX_SCREEN_POS:far, MCMD_GET_CURSOR:far
+ifdef	TC101
+	extrn	MCMD_GOTO_OLD_LINE:far, MCMD_HIDE_BLOCK:far, MCMD_HOME_CURSOR:far
+else
 	extrn	MCMD_GO_TO_POSITION:far, MCMD_GOTO_OLD_LINE:far, MCMD_HIDE_BLOCK:far, MCMD_HOME_CURSOR:far
+endif
 	extrn	MCMD_INDENT_BLOCK:far, MCMD_INSERT_STRING:far, MCMD_INSERT_TEXT:far, MCMD_LEFT_OF_LINE:far
+ifdef	TC101
+	extrn	MCMD_MATCH_PAIR_LEFT:far
+else
 	extrn	MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far, MCMD_MATCH_PAIR_LEFT:far
+endif
 	extrn	MCMD_MATCH_PAIR_RIGHT:far, MCMD_MOVE_BLOCK:far, MCMD_MOVE_TO_BLOCK_BEG:far
 	extrn	MCMD_MOVE_TO_BLOCK_END:far, MCMD_MOVE_TO_MARK:far, MCMD_MOVE_TO_PREV_POS:far
 	extrn	MCMD_MOVE_TO_TEMP_POS:far, MCMD_NUMBER_LINES:far, MCMD_OLD_LINE_NUMBER:far
 	extrn	MCMD_OUTDENT_BLOCK:far, MCMD_PAGE_DOWN:far, MCMD_PAGE_UP:far, MCMD_READ_BLOCK:far
+ifdef	TC101
+	extrn	MCMD_READ_CHAR_AT_TEMP:far, MCMD_READ_FILE:far, MCMD_REPLACE_FOUND:far
+else
 	extrn	MCMD_READ_CHAR_AT_TEMP:far, MCMD_READ_FILE:far, MCMD_REDO:far, MCMD_REPLACE_FOUND:far
+endif
 	extrn	MCMD_RIGHT_OF_LINE:far, MCMD_RIGHT_OF_WORD:far, MCMD_SCROLL_DOWN:far
 	extrn	MCMD_SCROLL_FORWARD_PAGE:far, MCMD_SCROLL_PRIOR_PAGE:far, MCMD_SCROLL_UP:far, MCMD_SEARCH:far
 	extrn	MCMD_SET_AUTO_INDENT:far, MCMD_SET_AUTO_OUTDENT:far, MCMD_SET_BLOCK_BEG:far
@@ -499,6 +643,10 @@ EDIT0_TEXT	ends
 	extrn	MCMD_SWAP_PREV_POS:far, MCMD_TOGGLE_AUTO_INDENT:far, MCMD_TOGGLE_AUTO_OUTDENT:far
 	extrn	MCMD_TOGGLE_CURSOR_THROUGH_TABS:far, MCMD_TOGGLE_HIDE_BLOCK:far, MCMD_TOGGLE_INSERT:far
 	extrn	MCMD_TOGGLE_OPTIMAL_FILL_MODE:far, MCMD_TOGGLE_TABBING_MODE:far, MCMD_TOP_OF_SCREEN:far
+ifdef	TC101
+	extrn	MCMD_WORD_LEFT:far, MCMD_WORD_RIGHT:far, MCMD_WRITE_FILE:far
+else
 	extrn	MCMD_UNDO:far, MCMD_WORD_LEFT:far, MCMD_WORD_RIGHT:far, MCMD_WRITE_FILE:far
+endif
 
 	end

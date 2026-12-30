@@ -82,6 +82,9 @@
 #define HC_INCLUDE_FILES                98
 #define HC_ADD_ITEM_ADD                 99
 #define HC_ADD_ITEM_DONE                100
+#ifdef TC101
+#define HC_FULL_MENUS                   101
+#endif
 #define HC_COMPILER                     102
 #define HC_TRANSFER                     103
 #define HC_MAKE                         104
@@ -90,7 +93,11 @@
 #define HC_DIRECTORIES                  107
 #define HC_ENVIRONMENT                  108
 #define HC_SAVE_OPTIONS                 109
+#ifdef TC101
+#define HC_WINDOW_MENU                  24
+#else
 #define HC_WINDOW_MENU                  110
+#endif
 #define HC_APPLICATION                  111
 #define HC_CODE_GENERATION              112
 #define HC_CPP_OPTIONS                  113
@@ -220,6 +227,9 @@
 #define HC_INCLUDE_FILES_LIST           285
 #define HC_INCLUDES_VIEW                286
 #define HC_INCLUDES_HELP                287
+#ifdef TC101
+#define HC_OVERLAY_CODE                 290
+#endif
 #define HC_WORD_ALIGNMENT               291
 #define HC_MERGE_STRINGS                292
 #define HC_UNSIGNED_CHARACTERS          293
@@ -234,6 +244,9 @@
 #define HC_DEFINES                      302
 #define HC_CODE_GEN_MORE                303
 #define HC_CODE_GEN_HELP                304
+#ifdef TC101
+#define HC_SHORT_CODE_GEN_HELP          305
+#endif
 #define HC_FLOATING_POINT               308
 #define HC_CALLING_CONVENTION           312
 #define HC_INSTRUCTION_SET              314
@@ -248,10 +261,16 @@
 #define HC_MORE_CODE_HELP               323
 #define HC_PRE_COMPILED_HEADERS         324
 #define HC_SS_BY_MODEL                  325
+#ifndef TC101
 #define HC_GENERATE_COMDEFS             326
+#endif
 #define HC_FAST_HUGE_POINTERS           327
 #define HC_FAR_DATA_THRESHOLD           328
+#ifdef TC101
+#define HC_CPP_VIRTUAL_TABLES           326
+#else
 #define HC_CPP_VIRTUAL_TABLES           329
+#endif
 #define HC_USE_CPP_COMPILER             330
 #define HC_OUT_LINE_INLINE_FUNCTIONS    332
 #define HC_CPP_HELP                     333
@@ -272,6 +291,9 @@
 #define HC_ANSI_VIOLATIONS              359
 #define HC_CPP_WARNINGS                 360
 #define HC_FREQUENT_ERRORS              361
+#ifdef TC101
+#define HC_SHORT_MESSAGES_HELP          362
+#endif
 #define HC_MESSAGES_HELP                363
 #define HC_PORTABILITY_HELP             367
 #define HC_ANSI_MORE                    371
@@ -305,7 +327,11 @@
 #define HC_WARN_DUPLICATE_SYMBOLS       425
 #define HC_NO_STACK_WARNING             426
 #define HC_CASE_SENSITIVE_LINK          427
+#ifdef TC101
+#define HC_OVERLAY_EXE                  428
+#else
 #define HC_CASE_SENSITIVE_EXPORTS       428
+#endif
 #define HC_LINKER_HELP                  429
 #define HC_PACK_CODE_SEGMENTS           430
 #define HC_CODE_PACK_SIZE               431
@@ -358,57 +384,73 @@
 #define HC_OUTPUT_OVERLAID              496
 #define HC_OUTPUT_WINDOWS               497
 #define HC_OUTPUT_WINDOWS_DLL           498
-#define HC_WARN_ATT                     833
-#define HC_WARN_BDF                     835
-#define HC_WARN_BEI                     836
-#define HC_WARN_SCP                     837
-#define HC_WARN_LIN                     838
-#define HC_WARN_LVC4                    842
-#define HC_WARN_RET                     843
-#define HC_WARN_NCI                     844
-#define HC_WARN_INL                     845
-#define HC_WARN_OBI                     846
-#define HC_WARN_OFP                     847
-#define HC_WARN_OVL                     848
-#define HC_WARN_PIN                     849
-#define HC_WARN_OMF                     850
-#define HC_WARN_AMB                     853
-#define HC_WARN_AMP                     854
-#define HC_WARN_PAR                     855
-#define HC_WARN_ASC                     856
-#define HC_WARN_ASM                     857
-#define HC_WARN_BGT                     858
-#define HC_WARN_PRO2                    860
-#define HC_WARN_CLN                     861
-#define HC_WARN_CPT                     862
-#define HC_WARN_DEF                     863
-#define HC_WARN_RNG                     864
-#define HC_WARN_DUP                     865
-#define HC_WARN_PIA                     866
-#define HC_WARN_RVL                     867
-#define HC_WARN_SIG                     868
-#define HC_WARN_NOD                     869
-#define HC_WARN_EFF                     870
-#define HC_WARN_AUS                     871
-#define HC_WARN_ILL                     872
-#define HC_WARN_SUS                     873
-#define HC_WARN_RCH                     874
-#define HC_WARN_RPT                     875
-#define HC_WARN_STV                     876
-#define HC_WARN_VRT                     877
-#define HC_WARN_BIG                     878
-#define HC_WARN_UCP                     879
-#define HC_WARN_USE                     880
-#define HC_WARN_ZDI                     881
-#define HC_WARN_BCS                     882
-#define HC_WARN_STU                     883
-#define HC_WARN_EXT                     884
-#define HC_WARN_BFS                     885
-#define HC_WARN_DPU                     886
-#define HC_WARN_FDT                     887
-#define HC_WARN_EAS                     888
-#define HC_WARN_HID                     889
-#define HC_WARN_NCF                     890
-#define HC_WARN_IAS                     892
+/* the warnings have a topic each, in the order of WARNINGS.H */
+#ifdef TC101
+#define HC_WARNINGS                     810
+#else
+#define HC_WARNINGS                     833
+#endif
+#define HC_WARN_ATT                     (HC_WARNINGS + 0)
+#ifdef TC101
+#define HC_WARN_BBF                     (HC_WARNINGS + 1)
+#endif
+#define HC_WARN_BDF                     (HC_WARNINGS + 2)
+#define HC_WARN_BEI                     (HC_WARNINGS + 3)
+#define HC_WARN_SCP                     (HC_WARNINGS + 4)
+#define HC_WARN_LIN                     (HC_WARNINGS + 5)
+#ifdef TC101
+#define HC_WARN_LVC4                    (HC_WARNINGS + 7)
+#else
+#define HC_WARN_LVC4                    (HC_WARNINGS + 9)
+#endif
+#define HC_WARN_RET                     (HC_WARNINGS + 10)
+#define HC_WARN_NCI                     (HC_WARNINGS + 11)
+#define HC_WARN_INL                     (HC_WARNINGS + 12)
+#define HC_WARN_OBI                     (HC_WARNINGS + 13)
+#define HC_WARN_OFP                     (HC_WARNINGS + 14)
+#define HC_WARN_OVL                     (HC_WARNINGS + 15)
+#define HC_WARN_PIN                     (HC_WARNINGS + 16)
+#define HC_WARN_OMF                     (HC_WARNINGS + 17)
+#ifdef TC101
+#define HC_WARN_DCL                     (HC_WARNINGS + 19)
+#endif
+#define HC_WARN_AMB                     (HC_WARNINGS + 20)
+#define HC_WARN_AMP                     (HC_WARNINGS + 21)
+#define HC_WARN_PAR                     (HC_WARNINGS + 22)
+#define HC_WARN_ASC                     (HC_WARNINGS + 23)
+#define HC_WARN_ASM                     (HC_WARNINGS + 24)
+#define HC_WARN_BGT                     (HC_WARNINGS + 25)
+#define HC_WARN_PRO2                    (HC_WARNINGS + 27)
+#define HC_WARN_CLN                     (HC_WARNINGS + 28)
+#define HC_WARN_CPT                     (HC_WARNINGS + 29)
+#define HC_WARN_DEF                     (HC_WARNINGS + 30)
+#define HC_WARN_RNG                     (HC_WARNINGS + 31)
+#define HC_WARN_DUP                     (HC_WARNINGS + 32)
+#define HC_WARN_PIA                     (HC_WARNINGS + 33)
+#define HC_WARN_RVL                     (HC_WARNINGS + 34)
+#define HC_WARN_SIG                     (HC_WARNINGS + 35)
+#define HC_WARN_NOD                     (HC_WARNINGS + 36)
+#define HC_WARN_EFF                     (HC_WARNINGS + 37)
+#define HC_WARN_AUS                     (HC_WARNINGS + 38)
+#define HC_WARN_ILL                     (HC_WARNINGS + 39)
+#define HC_WARN_SUS                     (HC_WARNINGS + 40)
+#define HC_WARN_RCH                     (HC_WARNINGS + 41)
+#define HC_WARN_RPT                     (HC_WARNINGS + 42)
+#define HC_WARN_STV                     (HC_WARNINGS + 43)
+#define HC_WARN_VRT                     (HC_WARNINGS + 44)
+#define HC_WARN_BIG                     (HC_WARNINGS + 45)
+#define HC_WARN_UCP                     (HC_WARNINGS + 46)
+#define HC_WARN_USE                     (HC_WARNINGS + 47)
+#define HC_WARN_ZDI                     (HC_WARNINGS + 48)
+#define HC_WARN_BCS                     (HC_WARNINGS + 49)
+#define HC_WARN_STU                     (HC_WARNINGS + 50)
+#define HC_WARN_EXT                     (HC_WARNINGS + 51)
+#define HC_WARN_BFS                     (HC_WARNINGS + 52)
+#define HC_WARN_DPU                     (HC_WARNINGS + 53)
+#define HC_WARN_FDT                     (HC_WARNINGS + 54)
+#define HC_WARN_EAS                     (HC_WARNINGS + 55)
+#define HC_WARN_HID                     (HC_WARNINGS + 56)
+#define HC_WARN_NCF                     (HC_WARNINGS + 57)
+#define HC_WARN_IAS                     (HC_WARNINGS + 59)
 
 #endif

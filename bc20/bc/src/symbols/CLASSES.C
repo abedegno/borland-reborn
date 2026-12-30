@@ -9,6 +9,7 @@
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
+#include "VERSION.H"
 
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *class, char far *member, int arguments);
 
@@ -29,7 +30,9 @@ unsigned _ss *seenLimit;	/* the virtual base classes that have been visited: the
 unsigned currentClass;
 int notVirtual;	/* Class::function(): the function of this class itself */
 void far *foundPlace;	/* what the search for a name has found */
+#ifndef TC101			/* 1.01 knows only virtual tables in DGROUP */
 unsigned hasFarTable;	/* of the class in question */
+#endif
 unsigned _ss *seenStart;
 unsigned foundMember;
 unsigned _ss *seenEnd;
@@ -167,7 +170,9 @@ static classMember * near listOwnMembers(unsigned member, int inherited, unsigne
 			flags = CM_FUNCTION;
 		} else {
 			if (m.name == 0) goto advance;
+#ifndef TC101
 			if (kind == MEMBER_STATIC && m.type == 0) continue;
+#endif
 			membersHere++;
 			flags = 0;
 		}
@@ -219,9 +224,12 @@ static classMember * near listOwnMembers(unsigned member, int inherited, unsigne
 
 				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
 				OFFSET_OF(address) = tablePointer;
+#ifndef TC101
 				if (hasFarTable)
 					table = (void far *)PROGRAM_LONG(address);
-				else {
+				else
+#endif
+				{
 					SEGMENT_OF(table) = errnoIsIn;
 					OFFSET_OF(table) = PROGRAM_WORD(address);
 				}
@@ -270,16 +278,18 @@ static classMember * near listMembers(unsigned class, int inherited, unsigned st
 {
 	classMember *item;
 	classMember *own;
+	register unsigned i;
+	REGISTER_20 unsigned n;
 	unsigned parentCount;
 	unsigned ownSize;
 	void far *at;
 	classRecord c;
 	classMember *lists[LISTS];
-	register unsigned i;
-	register unsigned n;
 
 	readEntry(T_CLASSES, class, &c);
+#ifndef TC101
 	hasFarTable = c.flags & CLASS_FAR_TABLES;
+#endif
 	SEGMENT_OF(at) = SEGMENT_OF(objectAt);
 	OFFSET_OF(at) = start;
 	parentCount = n = c.parentCount;
@@ -339,7 +349,7 @@ visited:
 }
 
 /* Makes the list for the item in itemBlock; OBJECT is an object of CLASS */
-classMember *listClass(unsigned class, void far *object, register unsigned _ss *members, register unsigned _ss *functions)
+classMember *listClass(unsigned class, void far *object, REGISTER_20 unsigned _ss *members, REGISTER_20 unsigned _ss *functions)
 {
 	classMember *list;
 	unsigned size;
@@ -348,7 +358,7 @@ classMember *listClass(unsigned class, void far *object, register unsigned _ss *
 	membersFound = 0;
 	functionsFound = 0;
 	seenStart = seenEnd = seen;
-	seenLimit = &size;			/* the end of `seen' */
+	seenLimit = seen + SEEN;
 	objectAt = object;
 	spareMembers = 0;
 	list = listMembers(class, 0, OFFSET_OF(object), &size);
@@ -380,7 +390,7 @@ void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss 
 }
 
 /* Finds what line LINE of an item shows; *BASE: the name of the base class it is from, or 0. The place is only valid with ISPLACE */
-memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int isPlace, memberEntry _ss *to, register unsigned _ss *base)
+memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int isPlace, memberEntry _ss *to, REGISTER_20 unsigned _ss *base)
 {
 	inspectedItem *item;
 	memberPlace place;
@@ -413,7 +423,7 @@ memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int
 }
 
 /* the same for a line of the functions; gives the flags of its memberEntry */
-char getMethod(unsigned far *block, register unsigned line, unsigned class, int isPlace, unsigned _ss *name, void far * _ss *at,
+char getMethod(unsigned far *block, REGISTER_20 unsigned line, unsigned class, int isPlace, unsigned _ss *name, void far * _ss *at,
 	unsigned _ss *type, unsigned _ss *inherited)
 {
 	memberEntry m;
@@ -535,7 +545,7 @@ void copyBases(unsigned class, unsigned type)
    bug (seen by running): a member without a name counts as found, so Evaluate says "No type information" for each member behind `int :4;'.
    bug (read, not run): a function that has no symbol is taken from offset 0 of DGROUP when
    there is no current module */
-static int near findOwnMember(register classRecord _ss *c, unsigned start, unsigned _ss *size)
+static int near findOwnMember(REGISTER_20 classRecord _ss *c, unsigned start, unsigned _ss *size)
 {
 	int found;
 	unsigned member;
@@ -547,7 +557,9 @@ static int near findOwnMember(register classRecord _ss *c, unsigned start, unsig
 
 	SEGMENT_OF(at) = SEGMENT_OF(objectAt);
 	OFFSET_OF(at) = start;
+#ifndef TC101
 	hasFarTable = c->flags & CLASS_FAR_TABLES;
+#endif
 	member = c->members;
 	bit = 0;
 	found = 0;
@@ -612,9 +624,12 @@ another:
 
 				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
 				OFFSET_OF(address) = start + c->virtualPointer;
+#ifndef TC101
 				if (hasFarTable)
 					table = (void far *)PROGRAM_LONG(address);
-				else {
+				else
+#endif
+				{
 					SEGMENT_OF(table) = errnoIsIn;
 					OFFSET_OF(table) = PROGRAM_WORD(address);
 				}
@@ -665,7 +680,7 @@ advance:
 #define AMBIGUOUS	2
 
 /* Looks for memberSearchedFor in CLASS and its base classes */
-static int near findInClass(int class, register unsigned start, unsigned _ss *size)
+static int near findInClass(int class, REGISTER_20 unsigned start, unsigned _ss *size)
 {
 	unsigned i;
 	unsigned found;
@@ -732,7 +747,7 @@ int memberOfClass(register int class, char far *name, void far *object, void far
 	unsigned seen[SEEN];
 
 	seenStart = seenEnd = seen;
-	seenLimit = (unsigned _ss *)&answer;	/* the end of `seen' */
+	seenLimit = seen + SEEN;
 	objectAt = object;
 	memberSearchedFor = name;
 	notVirtual = 0;
@@ -751,12 +766,12 @@ int memberOfClass(register int class, char far *name, void far *object, void far
    for a distance from itself; listMembers() and findInClass() take it for the address, as it is */
 void objectAsText(unsigned class, void far *at)
 {
+	REGISTER_20 unsigned n;
 	void far *start;
-	int parent;
+	REGISTER_101 int parent;
 	void far *base;
 	classRecord c;
-	register unsigned n;
-	register unsigned i;
+	REGISTER_20 unsigned i;
 
 	start = at;
 	putChar('{');
@@ -781,13 +796,15 @@ void objectAsText(unsigned class, void far *at)
 	putChar('}');
 }
 
+#ifndef TC101
 int farTables(unsigned class)
 {
 	return ((classRecord far *)readEntry(T_CLASSES, class, 0))->flags & CLASS_FAR_TABLES;
 }
+#endif
 
 /* Looks among the own members of C for what `pointedMember' points to: foundMember, or 0; gives the size of the class */
-static int near findPointedAmongOwn(classRecord _ss *c, register unsigned at)
+static int near findPointedAmongOwn(classRecord _ss *c, REGISTER_20 unsigned at)
 {
 	unsigned start;
 	unsigned bit;
@@ -862,7 +879,7 @@ static int near findPointedAmongOwn(classRecord _ss *c, register unsigned at)
 }
 
 /* the same in CLASS and its base classes, but not in theirs; the member's number, or 0, and foundInClass */
-static unsigned near findPointed(unsigned class, register unsigned start)
+static unsigned near findPointed(unsigned class, REGISTER_20 unsigned start)
 {
 	int parent;
 	unsigned size;

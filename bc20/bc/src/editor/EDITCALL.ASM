@@ -28,11 +28,18 @@ EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CHECK_PLACE:far, EK_DO_KEY:far, EK_RUN_CMD:far, EK_UNLOCK_THIS_SEGMENT:far
+ifdef	TC101
+	extrn	EK_PAINT_ALL_WINDOWS:far
+endif
 	extrn	MCMD_PAINT_SCREEN:far
 	public	_CallEditor
 
 ; what the first bytes mean is not known; no code of the IDE reads them
+ifdef	TC101
+editorMark	db	'$*$*$*', 1, 13, 1, 1, 'TEDIT', 0
+else
 editorMark	db	'$*$*$*', 1, '@', 1, 1, 'TEDIT', 0
+endif
 
 ; int cdecl CallEditor(EDWINDOW far *window, int command, ...). The segment of the pointer is a handle. When the
 ; high byte of the command is 0FFh, the low one is a command of the table in EDITCMDS.ASM, else it is a key as
@@ -155,9 +162,11 @@ _CallEditor	proc	far
 	mov	cx, 8
 	push	ss
 	pop	ds
+ifndef	TC101
 	rep movsw			; and the arguments
 	push	ss
 	pop	ds
+endif
 	assume	ds:DGROUP
 	push	NOMEMORYMODE
 	mov	NOMEMORYMODE, 2	; the heap returns, and the engine looks at what it got
@@ -168,6 +177,9 @@ _CallEditor	proc	far
 	push	bp
 	mov	bp, sp
 	mov	errorFrame, bp
+ifdef	TC101
+	rep movsw			; and the arguments
+endif
 	push	es
 	pop	ds
 	assume	ds:nothing
@@ -215,12 +227,27 @@ _CallEditor	proc	far
 	mov	es, dx
 	mov	di, word ptr editorWindow
 	lds	bx, editData
+ifdef	TC101
+	mov	ax, [bx]
+	mov	ds, ax
+	assume	ds:nothing
+	sub	si, si
+	mov	ax, ds:win.redraw
+	and	ds:win.redraw, not DRAW_ANY
+	mov	cx, size EDWINDOW / 2
+	cld
+	rep movsw
+	mov	ds:win.redraw, ax
+	call	EK_PAINT_ALL_WINDOWS	; what is still to be drawn, in the other windows with this text
+	call	EK_LOAD_EDIT
+else
 	mov	ds, [bx]
 	assume	ds:nothing
 	sub	si, si
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
+endif
 	cmp	ds:failures, 0
 	je	@@leave
 	cmp	word ptr ds:win.errorRoutine+2, 0

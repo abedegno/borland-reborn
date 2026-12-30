@@ -32,8 +32,10 @@ EK_GROW_BUFFER	proc	far
 	jb	@@failed
 	cmp	ax, ds:editSize
 	jbe	@@good
+ifndef	TC101
 	cmp	ax, MOST_EDIT_DATA
 	ja	@@failed
+endif
 	push	ax
 	les	bx, ds:win.edit
 	push	es
@@ -48,7 +50,9 @@ EK_GROW_BUFFER	proc	far
 	clc
 	jmp	@@leave
 @@failed:
+ifndef	TC101
 	or	ds:failures, TOO_MANY_TEXTS
+endif
 	stc
 @@leave:
 	LEAVEPROC
@@ -229,7 +233,7 @@ FillTexts	proc	near
 	push	ds
 	mov	ds, cx
 	mov	es, cx
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	cx, bx
 	sub	cx, si
 	jae	@@rest
@@ -371,8 +375,13 @@ KeepBlock	proc	near
 	cmp	ax, SWAPPED_OUT
 	ja	@@kept
 	jmp	EK_ERROR
+ifdef	TC101
+	clc
+@@kept:
+else
 @@kept:
 	clc
+endif
 	ret
 KeepBlock	endp
 

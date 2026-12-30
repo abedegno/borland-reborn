@@ -37,6 +37,7 @@
 #include "EDBUFFER.H"
 #include "NUMTEXT.H"
 #include "WATCH.H"
+#include "VERSION.H"
 
 extern void afterDebugger(void);		/* does nothing */
 
@@ -139,6 +140,20 @@ int showLineOfFile(sourceLine at)
 			break;
 		}
 		tried = 1;
+#ifdef TC101
+		if ((answer = runFileDialog(name, name, dottedExtension, &findSourceDialog)) == -1) {
+			result = NO_LINE;
+			break;
+		}
+		if (answer == WITHOUT) {
+			name[0] = 0;
+			loseBreaksWithoutFile(at.file);
+			setFileName(at.file, name);
+			giveFileName(at.file, name);
+			result = NO_LINE;
+			break;
+		}
+#else
 		if (!findOnPath(name, sourceDirectories, 0)) {
 			STRING_COPY(name, getFileName(at.file));
 			if ((answer = runFileDialog(name, name, dottedExtension, &findSourceDialog)) == -1) {
@@ -154,10 +169,13 @@ int showLineOfFile(sourceLine at)
 				break;
 			}
 		}
+#endif
 	}
 	if (result != NO_LINE && (editor = findTopmost()) != 0) {
 		CallEditor(editor, ED_GOTO_OLD_LINE, at.line);
+#ifndef TC101
 		CallEditor(editor, ED_CENTER_FIX_SCREEN_POS);
+#endif
 		refreshEditor(editor);
 	}
 	return result;
@@ -254,7 +272,11 @@ static int near evaluate(int onlyLook)
 	hasValid = 0;
 	if (evalExpression[0]) {
 		if (!wasEvaluated) {
+#ifdef TC101
+			if (findTopmost() == EDITED_WINDOW) {
+#else
 			if (EDITED_WINDOW && findTopmost() == EDITED_WINDOW) {
+#endif
 				/* the names are looked up from the place of the cursor on */
 				if ((file = lookUpFile(whichFile(EDITED_WINDOW), EDITOR_RECORD(EDITED_WINDOW)->cursor.line)) != 0) {
 					from.line.file = file;
@@ -413,13 +435,19 @@ int announceTheStop(sourceLine stop)
 	if (text[0])
 		showNoticeBox(terminated ? NK_ERROR | NK_CANCEL : NK_WARNING | NK_CANCEL, (char far *)text, 0L);
 	shown = showLineOfFile(stoppedHere);
+#ifdef TC101
+	if (shown != NO_LINE && findTopmost())
+#else
 	if (shown == NO_LINE)
 		stoppedHere.file = 0;
 	else if (findTopmost())
+#endif
 		markExecutionLine();
 	if (stop.file == 0 || stop.file < 0 && stop.line <= 0) {
 		programReset();
+#ifndef TC101
 		checkNewerFiles();
+#endif
 	}
 	return DONE;
 }
@@ -479,7 +507,9 @@ sourceLine runToStop(int how)
 	default:
 		mode = HOW_TRACE;
 	}
+#ifndef TC101
 	keysOff();
+#endif
 	afterHeap();
 	releaseBreak(1);
 	setTimerMode(2);
@@ -498,7 +528,9 @@ sourceLine runToStop(int how)
 		refreshOutput();
 	}
 	restoreMouse(savedMouse);
+#ifndef TC101
 	keysOn();
+#endif
 	catchBreak(1);
 	afterDebugger();
 	RTL_MEMSET(farAddress(breakpoints), 0, sizeof(struct breakpoint));

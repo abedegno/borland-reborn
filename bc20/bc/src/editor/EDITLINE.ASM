@@ -32,8 +32,10 @@ LookForLine	proc	near
 	mov	dx, [bx].textEnd
 	mov	bx, size NEAR_LINE
 	mov	ax, cx
+ifndef	TC101
 	cmp	es:[si].nearLines, 0
 	je	@@haveStart
+endif
 	cmp	ax, es:[si].nearLines	; it is before the one that is known
 	jb	@@haveStart
 	mov	bx, es:[si].nearOffset
@@ -58,7 +60,7 @@ LookForLine	proc	near
 	mov	bx, dx
 	jmp	@@failed
 @@broken:
-	mov	word ptr es:[nearLines], 0	; fewer lines than the TEXT says
+	mov	word ptr es:[nearLines], NO_NEAR_LINE	; fewer lines than the TEXT says
 @@failed:
 	stc
 @@leave:

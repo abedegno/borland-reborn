@@ -15,13 +15,20 @@ FAIL_OUT_OF_MEMORY:	xor	ax, ax	;+B139
 	push	si	;+B145
 	mov	ax, M_OUT_OF_MEMORY	;+B146
 	push	ax	;+B149
+ifndef	IDE3
 	mov	ss:COMPILER_USE, 0	;+B14A
+endif
 	push	ss	;+B150
 	pop	ds	;+B151
+ifdef	IDE3
+	mov	ds:COMPILER_USE, 0
+	call	far ptr	_REPORT_FATAL
+else
 	xchg	bp, word ptr ss:IDE_BP	;+B152
 	call	far ptr	_REPORT_FATAL	;+B157
 	xchg	bp, word ptr ss:IDE_BP	;+B15C
 	mov	ds, word ptr ds:LINKER_TABLES_SEGMENT	;+B161
+endif
 	ret	;+B165
 ; INT_21: DOS, with BX kept. (Nothing calls it.)
 INT_21:	push	bx	;+B166
@@ -83,11 +90,15 @@ MAKE_FILE:	push	cx	;+B16B
 	push	es	;+B1D7
 	mov	ax, MESSAGE_NAME_1	;+B1D8
 	push	ax	;+B1DB
+ifdef	IDE3
+	STOP	M_CANT_OPEN_FILE, 4
+else
 	mov	cx, 4	;+B1DC
 	push	cx	;+B1DF
 	mov	ax, M_CANT_OPEN_FILE	;+B1E0
 	push	ax	;+B1E3
 	call	FATAL	;+B1E4
+endif
 ; OPEN_INPUT: the same for a file that exists; AL = the mode.
 OPEN_INPUT:	push	cx	;+B1E7
 @@1:	push	bp	;+B1E8
@@ -140,11 +151,15 @@ OPEN_INPUT:	push	cx	;+B1E7
 	push	es	;+B24A
 	mov	ax, MESSAGE_NAME_1	;+B24B
 	push	ax	;+B24E
+ifdef	IDE3
+	STOP	M_CANT_OPEN_FILE, 4
+else
 	mov	cx, 4	;+B24F
 	push	cx	;+B252
 	mov	ax, M_CANT_OPEN_FILE	;+B253
 	push	ax	;+B256
 	call	FATAL	;+B257
+endif
 ; SEEK_FILE: move the pointer of file BX to CX:DX, from the start (AL = 0), here (1) or the end (2). DX:AX = the new place.
 SEEK_FILE:	push	bx	;+B25A
 	push	cx	;+B25B
@@ -177,11 +192,16 @@ FILE_WRITE:	push	cx	;+B296
 	cmp	ax, cx	;+B2B6
 	jne	@@1	;+B2B8
 	ret	;+B2BA
-@@1:	xor	cx, cx	;+B2BB
+@@1:
+ifdef	IDE3
+	STOP	M_WRITE_FAILED
+else
+	xor	cx, cx	;+B2BB
 	push	cx	;+B2BD
 	mov	ax, M_WRITE_FAILED	;+B2BE
 	push	ax	;+B2C1
 	call	FATAL	;+B2C2
+endif
 ; CLEAR_TABLES: fill the 0A000h bytes of the tables with 0FFh. (TLINK.EXE does it in its own CLEAR_TABLES.)
 CLEAR_TABLES:	xor	ax, ax	;+B2C5
 	mov	di, ax	;+B2C7
@@ -263,11 +283,20 @@ GET_OPTIONS:	push	ds	;+B3CF
 	mov	ds, ax	;+B3D3
 	mov	si, offset LINK_PARAMETERS	;+B3D5
 	mov	di, LP_VERSION	;+B3D8
+ifdef	IDE3
+	mov	cx, 0Fh
+	rep	movsw
+else
 	mov	cx, 2Ah	;+B3DB
 	rep	movsb	;+B3DE
+endif
 	push	es	;+B3E0
 	pop	ds	;+B3E1
+ifdef	IDE3
+	cmp	word ptr ds:[LP_VERSION], 2
+else
 	cmp	word ptr ds:[LP_VERSION], 3	;+B3E2
+endif
 	jne	@@3	;+B3E7
 	mov	al, byte ptr ds:[LP_MAP_KIND]	;+B3E9
 	xor	bx, bx	;+B3EC
@@ -293,11 +322,19 @@ GET_OPTIONS:	push	ds	;+B3CF
 ; BREAKLINK: (far) while the linker runs: message M_USER_BREAK, "User Break", and out of the linker.
 BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	jne	@@1	;+B423
+ifdef	IDE3
+	mov	es, ds:LINKER_TABLES_SEGMENT
+endif
 	mov	word ptr ds:LINKMODULE, 0	;+B425
 	mov	word ptr ds:LINKMODULE+2, 0	;+B42B
 	mov	word ptr ds:CURRENT_FILE_NAME, 0	;+B431
 	mov	ax, M_USER_BREAK	;+B437
 	push	ax	;+B43A
+ifdef	IDE3
+	call	far ptr	_REPORT_ERROR
+	add	sp, 2
+	push	ds
+else
 	push	ss	;+B43B
 	pop	ds	;+B43C
 	xchg	bp, word ptr ss:IDE_BP	;+B43D
@@ -306,17 +343,49 @@ BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	mov	ds, word ptr ds:LINKER_TABLES_SEGMENT	;+B44C
 	add	sp, 2	;+B450
 	push	ss	;+B453
+endif
 	mov	bx, offset ERROR_JUMP_BUFFER	;+B454
 	push	bx	;+B457
 	mov	ax, M_USER_BREAK	;+B458
 	push	ax	;+B45B
+ifdef	IDE3
+	push	ss
+	pop	ds
+	xchg	bp, ss:IDE_BP
+	call	far ptr LONG_JUMP
+	xchg	bp, ss:IDE_BP
+	mov	ds, ds:LINKER_TABLES_SEGMENT
+else
 	OUTCALL	LONG_JUMP	;+B45C
+endif
 @@1:	retf	;+B472
 ; NOMEMORYINLINKER: (far) likewise message 3, "Out of memory"; gives back the memory first.
 NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	jne	@@1	;+B478
 	mov	ax, word ptr ss:TABLES_OWNER_TAG	;+B47A
 	push	ax	;+B47E
+ifdef	IDE3
+	call	far ptr	FREE_OWNER_TAG
+	mov	es, ds:LINKER_TABLES_SEGMENT
+	mov	word ptr ds:LINKMODULE, 0
+	mov	word ptr ds:LINKMODULE+2, 0
+	mov	word ptr ds:CURRENT_FILE_NAME, 0
+	mov	ax, M_OUT_OF_MEMORY
+	push	ax
+	call	far ptr _REPORT_ERROR
+	add	sp, 2
+	push	ds
+	mov	bx, offset ERROR_JUMP_BUFFER
+	push	bx
+	mov	ax, M_OUT_OF_MEMORY
+	push	ax
+	push	ss
+	pop	ds
+	xchg	bp, ss:IDE_BP
+	call	far ptr LONG_JUMP
+	xchg	bp, ss:IDE_BP
+	mov	ds, ds:LINKER_TABLES_SEGMENT
+else
 	push	ss	;+B47F
 	pop	ds	;+B480
 	xchg	bp, word ptr ss:IDE_BP	;+B481
@@ -336,6 +405,7 @@ NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	mov	ax, M_OUT_OF_MEMORY	;+B4CB
 	push	ax	;+B4CE
 	OUTCALL	LONG_JUMP	;+B4CF
+endif
 @@1:	retf	;+B4E5
 ; STARTLINKER: (far) the linker for the IDE. AX = 0, or the message that stopped it. COMPILER_USE is 2 meanwhile. The memory
 ; that it takes has owner tags of its own, so that it can be given back whatever happens; _REPORT_FATAL and the two routines
@@ -425,5 +495,10 @@ LINK_FILES:	push	bp	;+B5C3
 	call	RUN	;+B5EB
 	call	FINISH_LINK	;+B5EE
 	ret	;+B5F1
+ifdef	IDE3
+; LASTLINKERERROR: AX = the number of the last error message, M_USER_BREAK. The warnings are after it.
+LASTLINKERERROR:	mov	ax, M_USER_BREAK
+	retf
+endif
 CODE_END
 	end

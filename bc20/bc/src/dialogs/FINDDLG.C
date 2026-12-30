@@ -97,6 +97,7 @@ static char findWindowTitle[] = " Find ";
 dialog findDialog = { DIALOG_SHAPE(findWindowTitle, 53, 14),
 	&findOk, 8, findControls };
 
+#ifndef TC101
 /* ---- the question at each text that Replace finds */
 static char replaceThisOccurrenceText[] = "Replace this occurrence?";
 static caption replaceThisOccurrenceTitle = { 4, 2, 25, replaceThisOccurrenceText };
@@ -115,6 +116,7 @@ static control replaceAskControls[] = {
 static char replaceAskWindowTitle[] = " Replace Prompt ";
 dialog replaceAskDialog = { DIALOG_SHAPE(replaceAskWindowTitle, 53, 5),
 	&replaceAskYes, 5, replaceAskControls };
+#endif
 
 /* ---- Search|Replace */
 static char newTextText[] = "    ~New Text";

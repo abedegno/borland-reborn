@@ -31,7 +31,11 @@ int callLinker(void)
 		linkForDebug = debugInfo != DEBUG_INFO_NONE;
 		linkLines = OPTION_LINE_NUMBERS;
 		limit = GET_MEMORY_LIMIT();
+#ifdef TC101
+		SET_MEMORY_LIMIT(limit + (int)(linkerSize() + 15) / 16);
+#else
 		if (!haveExtended) SET_MEMORY_LIMIT(limit + linkerSize());
+#endif
 		PIN_SEGMENT(FP_SEG(startLinker));
 		result = startLinker();
 		UNPIN_SEGMENT(FP_SEG(startLinker));

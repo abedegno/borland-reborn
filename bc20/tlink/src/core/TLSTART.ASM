@@ -44,7 +44,7 @@ SET_DEFAULTS:	mov	byte ptr ds:[EXIT_CODE], 0	;@00012
 	mov	byte ptr ds:[MAP_FILE_WANTED], 1	;@00017
 	mov	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@0001C
 	mov	byte ptr ds:[KEEP_DEBUG_RECORDS], 0	;@00021
-ifdef	TC101
+ifdef	TL3
 	mov	byte ptr ds:[OUTPUT_FILE_KIND], 0	;~00026
 endif
 ifndef	IDE
@@ -60,6 +60,10 @@ ifndef	TC100
 	mov	word ptr ds:[FILE_COUNT], 0	;~00045
 endif
 endif
+endif
+ifdef	IDE3
+	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 1
+	mov	word ptr ds:[FILE_COUNT], 0
 endif
 ifndef	TC101
 	xor	ax, ax	;@00040
@@ -81,10 +85,16 @@ else
 endif
 ifdef	IDE
 	or	ax, ax	;+0044
+ifdef	IDE3
+	je	@@1
+	xor	cx, cx
+	jmp	FATAL_INLINE
+else
 	je	@@7	;+0046
 	xor	cx, cx	;+0048
 	push	cx	;+004A
 	push	ax	;+004B
+endif
 else
 	call	PUT_INLINE	;@00060
 	db	14h, 'Turbo Link  Version '	;@00063
@@ -107,16 +117,17 @@ endif
 	call	END_LINE	;@000AC
 	call	END_CONSOLE	;@000AF
 endif
-ifdef	IDE
+ifdef	IDE4
 	call	FATAL	;+004C
 else
 ifndef	TC101
 	call	GET_OPTIONS	;@000B2
 endif
 endif
-ifdef	TC101
+ifdef	TL3
 	call	GET_OPTIONS	;~000B1
-else
+endif
+ifndef	TC101
 @@7:	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@000B5
 	jne	@@1	;@000BA
 	cmp	byte ptr ds:[FULL_DEBUG_OPTION], 0	;@000BC

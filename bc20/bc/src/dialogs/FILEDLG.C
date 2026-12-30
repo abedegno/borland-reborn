@@ -243,11 +243,20 @@ dialog changeDirDialog = { DIALOG_SHAPE(changeDirWindowTitle, 41, 15),
 static drawnControl addItemDrawn = { startAddDialog, 0 };
 
 static char addText[] = " ~Add     ";
+#ifdef TC101
+static button addItemAdd = { { 36, 6, 0, HC_OK, hintOk }, addText, pressedAddButton };
+#else
 static button addItemAdd = { { 36, 6, 0, HC_ADD_ITEM_ADD, hintAdd }, addText, pressedAddButton };
+#endif
 
+#ifdef TC101
+static char addItemNameText[] = "~Name";
+static caption addItemNameTitle = { 3, 2, 0, addItemNameText };
+#else
 static char doneText[] = " ~Done    ";
 static button addItemDone = { { 36, 11, 0, HC_ADD_ITEM_DONE, hintAddItemDone }, doneText, pressedCancel };
 static caption addItemNameTitle = { 3, 2, 0, nameText };
+#endif
 inputField addItemNameField = { { 3, 3, 28, HC_FILE_NAME, hintFileName },
 	0, 0, 8, checkFile, IF_CAPITALS, &addItemNameTitle };
 static control addItemControls[] = {
@@ -256,7 +265,11 @@ static control addItemControls[] = {
 	{ CK_INPUT, &addItemNameField },
 	{ CK_FILES, &filesList },
 	{ CK_BUTTON, &addItemAdd },
+#ifdef TC101
+	{ CK_BUTTON, &openFileCancel },
+#else
 	{ CK_BUTTON, &addItemDone },
+#endif
 	{ CK_BUTTON, &openFileHelp },
 	{ CK_TEXT9, &pathTitle },
 	{ CK_TEXT9, &filenameExtTitle },

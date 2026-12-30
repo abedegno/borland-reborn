@@ -31,8 +31,10 @@ pageAt	proc	far
 	mov	es, pageSeg
 	cmp	es:[si].state, SHOWN
 	jne	@@next
+	ifndef	TC101
 	test	es:[si].flags, IS_SHADOW
 	jne	@@next
+	endif
 	mov	bx, word ptr es:[si].outerLeft
 	mov	cx, word ptr es:[si].outerRight
 	cmp	al, bl

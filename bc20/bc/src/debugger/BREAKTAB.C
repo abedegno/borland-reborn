@@ -31,6 +31,7 @@
 #include "INSPITEM.H"
 #include "SCRCOLRS.H"
 #include "EDBUFFER.H"
+#include "VERSION.H"
 
 #define RECORD_SIZE	sizeof(struct breakpoint)
 #define TABLE_END	(-1)
@@ -86,6 +87,7 @@ static void near removeRecord(struct breakpoint far *b)
 	breakpointCount--;
 }
 
+#ifndef TC101
 static void near dropTable(void)
 {
 	if (breakpoints) {
@@ -100,6 +102,7 @@ void deleteAllBreaks(void)
 	dropTable();
 	makeBreakpoints();
 }
+#endif
 
 static void near removeNumbered(int number)
 {
@@ -173,6 +176,20 @@ static struct breakpoint far * near findSameLine(struct breakpoint far *b, int n
 /* finds the first character of the breakpoint's line that is not a blank: the place of its coloured run */
 static void near findPlace(struct breakpoint far *b, windowHandle window)
 {
+#ifdef TC101			/* 1.01 goes there with the cursor, and back */
+	register int c;
+	int number;
+
+	if (mayDrop(window)) {
+		number = LOCKED(b)->at.line;
+		LOCKED(b)->savedLine = number;
+	}
+	CallEditor(window, ED_SET_PREV_POS);
+	number = LOCKED(b)->at.line;
+	EDITOR_RECORD(window)->cursor.line = number;
+	CallEditor(window, ED_LEFT_OF_LINE);
+	CallEditor(window, ED_SET_TEMP_POS);
+#else
 	register int c, number;
 	int line;
 
@@ -183,12 +200,16 @@ static void near findPlace(struct breakpoint far *b, windowHandle window)
 	line = LOCKED(b)->at.line;
 	EDITOR_RECORD(window)->temporary.line = line;
 	EDITOR_RECORD(window)->temporary.column = 1;
+#endif
 	for (c = ' '; c && c != '\r' && c <= ' '; )
 		c = CallEditor(window, ED_READ_CHAR_AT_TEMP);
 	number = EDITOR_RECORD(window)->temporary.line;
 	LOCKED(b)->place.line = number;
 	number = EDITOR_RECORD(window)->temporary.column;
 	LOCKED(b)->place.column = number;
+#ifdef TC101
+	CallEditor(window, ED_MOVE_TO_PREV_POS);
+#endif
 }
 
 static void near dropBreakpoint(struct breakpoint far *b)
@@ -346,7 +367,11 @@ int commandToggleBreakpoint(void)
 	int good = 1;
 
 	window = findTopmost();
+#ifdef TC101
+	if (EDITED_WINDOW != window)
+#else
 	if (window && EDITED_WINDOW != window)
+#endif
 		return DONE;
 	closeMenus(-1);
 	RTL_MEMSET(&new, 0, RECORD_SIZE);
@@ -448,7 +473,11 @@ void showLinesOfBreaks(windowHandle window)
 	unsigned far *old;
 	char name[PATH_SIZE];
 
+#ifdef TC101
+	if (findTopmost() != EDITED_WINDOW)
+#else
 	if (!EDITED_WINDOW || findTopmost() != EDITED_WINDOW)
+#endif
 		return;
 	text = EDITOR_RECORD(window)->text;
 	NEED(text);
@@ -544,7 +573,7 @@ int pressedBreakListOk(void)
 	return 1;
 }
 
-int testFileOfBreakpoint(void far *field, register int key, int event)
+int testFileOfBreakpoint(void far *field, REGISTER_20 int key, int event)
 {
 	char name[PATH_SIZE];
 
@@ -560,7 +589,7 @@ int testFileOfBreakpoint(void far *field, register int key, int event)
 	return key;
 }
 
-int checkBreakLine(void far *field, register int key, int event)
+int checkBreakLine(void far *field, REGISTER_20 int key, int event)
 {
 	int number;
 	char text[20];
@@ -579,12 +608,13 @@ int pressedEditButton(void)
 	char lineText[10], passText[10];
 	struct breakpoint far *b;
 	int newLine;
+	REGISTER_20 unsigned line;
 	int isNumber;
 	int inserted;
 	windowHandle window;
 	char name[PATH_SIZE];
 	char condition[256];
-	register unsigned passes, line;
+	register unsigned passes;
 
 	line = passes = 1;
 	name[0] = condition[0] = 0;
@@ -665,9 +695,16 @@ int pressedViewInBreaks(void)
 		STRING_COPY(name, NUMBERED(currentBreak)->fileName);
 		if (openInEditor(name)) {
 			window = findTopmost();
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.column = 1;
+#endif
 			line = NUMBERED(currentBreak)->at.line;
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.line = line;
+#else
 			CallEditor(window, ED_GOTO_POSITION, line, 1);
 			CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+#endif
 			refreshEditor(window);
 			return VIEWED;
 		}

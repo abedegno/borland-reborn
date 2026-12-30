@@ -40,7 +40,11 @@ MCMD_INSERT_STRING	endp
 MCMD_INSERT_TEXT	proc	far
 	EDITPROC
 	push	ds:win.options
+ifdef	TC101
+	and	ds:win.options, not OVERWRITE_MODE
+else
 	and	ds:win.options, not (OVERWRITE_MODE or OPTIMAL_FILL)
+endif
 	or	ds:win.options, TAB_MODE or KEEP_PLACES
 @@next:
 	call	EK_NEXT_COMMAND_BYTE

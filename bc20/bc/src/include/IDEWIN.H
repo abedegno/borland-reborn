@@ -99,7 +99,9 @@ struct box {
 	unsigned char left, top, right, bottom;
 	char border;
 	unsigned char writeOptions;	/* WRITE_, SCREEN.H */
+#ifndef TC101
 	char shadow;
+#endif
 };
 extern unsigned char windowsOpen;	/* the IDE's screen is shown (EVENTS.C) */
 extern struct box boxes[];

@@ -23,6 +23,7 @@
 #include "DEBUGGER.H"
 #include "INSPITEM.H"
 #include "WATCH.H"
+#include "VERSION.H"
 
 #define EXPRESSION	256			/* the most characters of an expression, with the 0 */
 #define WATCH_LINE	(2 * EXPRESSION + 2)	/* expression, ": ", value */
@@ -42,11 +43,11 @@ int firstColumn;		/* the characters scrolled out on the left */
 char *chosenWatchLine;		/* the line with the bar as text, in a variable of the function that is at work */
 
 /* puts TEXT in front of the current watch, which stays the current one */
-static void near insertWatch(register char *text)
+static void near insertWatch(REGISTER_20 char *text)
 {
 	char far *to;
 	int far *start;
-	int at;
+	REGISTER_101 int at;
 	register int i;
 
 	resizeHandle(watchBlock, watchTextsUsed + STRING_LENGTH(text) + 1);
@@ -91,7 +92,7 @@ void readWatch(char far *to, int number)
 }
 
 /* the line of a watch: expression and value. The evaluator must be open */
-static void near makeLine(register unsigned number, register char *line)
+static void near makeLine(REGISTER_20 unsigned number, register char *line)
 {
 	int isChangeable;
 	textPlace from;
@@ -149,9 +150,9 @@ void redrawWatches(void)
 }
 
 /* the dialog in which the user writes an expression into TEXT. REPLACED: the size of the one that goes away. -1: he gave up */
-static int near askExpression(char far *title, register char *text, unsigned replaced)
+static int near askExpression(char far *title, REGISTER_20 char *text, unsigned replaced)
 {
-	unsigned room;
+	REGISTER_101 unsigned room;
 	register int length;
 
 	room = 0xFFFF - watchTextsUsed + replaced;
@@ -172,10 +173,11 @@ static int near askExpression(char far *title, register char *text, unsigned rep
 /* removes the current watch */
 static void near removeWatch(void)
 {
-	unsigned at;
+	REGISTER_20 int size;
+	REGISTER_101 unsigned at;
 	char far *text;
 	unsigned far *start;
-	register int size, i;
+	register int i;
 
 	text = watchText(chosenWatch);
 	size = STRING_LENGTH(text) + 1;

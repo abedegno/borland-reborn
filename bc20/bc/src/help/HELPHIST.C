@@ -97,7 +97,9 @@ void readHelpPage(struct helpPage *page, unsigned history)
 		freePage(page);
 		GIVE_UP();
 	}
+#ifndef TC101
 	backToFirst();
+#endif
 	if (page->at.topic == INDEX_TOPIC) page->flags &= ~HP_WRAPS;
 	unlockHandle(page->text);
 	unlockHandle(page->links);

@@ -88,7 +88,11 @@ int chooseHelp(int command)
 				unsigned topic;
 
 				topic = 0;
+#ifdef TC101
+				if (OF(activeWindow, kind) == &windowKinds[EDITOR_WINDOW]) {
+#else
 				if (activeWindow != NO_WINDOW && OF(activeWindow, kind) == &windowKinds[EDITOR_WINDOW]) {
+#endif
 					wordInText(EDITED_WINDOW, helpWord, helpWordLetters, sizeof(helpWord));
 					if ((topic = findInIndex(helpWord)) == 0) {
 						topic = INDEX_TOPIC;

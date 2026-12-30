@@ -11,19 +11,27 @@
 	include EDIT.INC
 
 _DATA	segment	word public 'DATA'
+ifndef	TC101
 	extrn	EDITBLOCKSLEFT:word
+endif
 	extrn	editData:dword
 	extrn	errorFrame:word
 _DATA	ends
 
 	extrn	DROPBLOCK:far, HEAP_MODE_SET_BIT13:far, LOCK_HEAP_NODE:far
-	extrn	OVR_SEGMENT_TO_STUB:far, TAKEEDITMEMORY:far, UNLOCK_HEAP_NODE:far
+	extrn	OVR_SEGMENT_TO_STUB:far, UNLOCK_HEAP_NODE:far
+ifndef	TC101
+	extrn	TAKEEDITMEMORY:far
+endif
 
 EDITRES_TEXT	segment	byte public 'code'
 	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CLEAR_UNDO:far
-	public	EK_ERROR, EK_FREE_BLOCK, EK_LOAD_EDIT, EK_LOAD_SEGMENT, EK_NEW_BLOCK
+	public	EK_ERROR, EK_FREE_BLOCK, EK_LOAD_EDIT, EK_LOAD_SEGMENT
+ifndef	TC101
+	public	EK_NEW_BLOCK
+endif
 	public	EK_SPREAD_NUMBERS, MCMD_CLEAR_TEXT
 
 ; DS = the segment of the engine's data. Keeps the other registers and the flags
@@ -128,6 +136,7 @@ EK_LOAD_SEGMENT	proc	far
 	LEAVEPROC
 EK_LOAD_SEGMENT	endp
 
+ifndef	TC101
 ; DX:AX = the word of a new block of textSize zero bytes. Carry: there is none, and the engine may go on as long
 ; as the IDE has blocks that it can take back (EDITBLOCKSLEFT)
 EK_NEW_BLOCK	proc	far
@@ -187,6 +196,7 @@ EK_NEW_BLOCK	proc	far
 	LEAVEPROC
 EK_NEW_BLOCK	endp
 	assume	ds:nothing
+endif
 
 ; frees the block of the word DX:BX
 EK_FREE_BLOCK	proc	far

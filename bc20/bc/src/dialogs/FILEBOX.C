@@ -34,6 +34,7 @@
 #include "FILEBOX.H"
 #include "EDBUFFER.H"
 #include "COMPILER.H"
+#include "VERSION.H"
 
 /* what DOS tells about a file. This is the end of the record that it fills, from offset 15h on */
 struct foundFile {
@@ -300,7 +301,7 @@ static int near fillParts(char *path, register char *name, register char *extens
 /* 0 when NAME matches PATTERN, else which one comes first. The extension of a pattern that has none counts only when
    STRICT is set. A name without an extension gets a dot at its end.
    match: the result of comparePart() stays in _AX; through a variable it is copied */
-static int near compareWithPattern(register char *name, char *pattern, int strict)
+static int near compareWithPattern(REGISTER_20 char *name, char *pattern, int strict)
 {
 	char nameLetters[NAME_LETTERS + 1], extension[EXTENSION_SIZE];
 	char patternLetters[NAME_LETTERS + 1], patternExtension[EXTENSION_SIZE];
@@ -998,9 +999,9 @@ int operateFileRows(void far *list)
 
 /* ---- begins a dialog: the name FROM, or the current directory; what it leaves out comes from USUAL, a pattern, or is "*" and
    the extension of the language. Fills enteredName and the lists. Returns 0 when that fails */
-static int near beginName(char *to, register char *from, register char *usual)
+static int near beginName(char *to, register char *from, REGISTER_20 char *usual)
 {
-	int done;
+	REGISTER_101 int done;
 
 	done = 0;
 	*standardName = 0;
@@ -1108,11 +1109,13 @@ static void near takeTyped(void)
 		if (length > 2 && enteredName[length - 1] != slash) joinText(enteredName, &slash);
 	}
 	typedBits = completeName(enteredName, inChdir ? shownDir : 0, standardName, standardExt);
+#ifndef TC101
 	if (!(typedBits & IS_COMPLETE)) {
 		showFatal(invalidDirectory, 0L);
 		nameWrong = 1;
 		return;
 	}
+#endif
 	if (typedBits & HAS_DRIVE) {
 		if (*enteredName != *shownDir) currentDirectory(*enteredName, shownDir);
 	} else currentDirectory(0, shownDir);
@@ -1194,7 +1197,9 @@ int enterTreeLine(void)
 	keepParts(HAS_NAME | HAS_EXTENSION);
 	tree = farAddress(dirList);
 	if ((line = tree->current) == 1) {
+#ifndef TC101
 		if (!drivesShown) keptTreeLine = directoryLineNumber;
+#endif
 		count = listDrives() + 1;
 		tree = farAddress(dirList);
 		tree->count = count;
@@ -1209,9 +1214,11 @@ int enterTreeLine(void)
 				return 0;
 			}
 			if (drivesShown) {
+#ifndef TC101
 				tree = farAddress(dirList);
 				tree->current = directoryLineNumber = keptTreeLine;
 				tree->count = numberInTree;
+#endif
 				currentDirectory(driveLetters[line - 1], shownDir);
 			} else {
 				STRING_COPY(shownDir, directoryAt(1)->name);
@@ -1347,7 +1354,7 @@ int revertPressed(void)
 	return 0;
 }
 
-void askDirectory(register char *path)
+void askDirectory(REGISTER_20 char *path)
 {
 	inputField far *field;
 	char before[PATH_SIZE];

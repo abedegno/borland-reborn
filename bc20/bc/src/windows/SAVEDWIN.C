@@ -18,6 +18,7 @@
 #include "SAVEDWIN.H"
 #include "EDBUFFER.H"
 #include "FILENAME.H"
+#include "VERSION.H"
 
 #define EDITORS_KEPT	15		/* so many records of closed files, at most */
 #define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
@@ -364,7 +365,7 @@ void takeSavedPlaces(register struct window near *w, struct saved far *p)
 }
 
 /* makes a place as high as the kind of window needs, and moves it up when it goes below the screen */
-static void leastHeight(register struct window near *w, struct place far *p)
+static void leastHeight(REGISTER_20 struct window near *w, struct place far *p)
 {
 	int least;
 	int over;

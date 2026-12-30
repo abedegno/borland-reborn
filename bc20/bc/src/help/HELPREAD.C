@@ -2,7 +2,7 @@
 /* opts: -mm -p -Y -O -Z -d -B */
 /* HELPREAD.C: the help file, TCHELP.TCH.
 
-   It begins with a text (signature), 0, a stamp, and '3' for its version.  Then come records, each with a byte for its kind and a word
+   It begins with a text (signature), 0, a stamp, and VERSION.  Then come records, each with a byte for its kind and a word
    for its size before it: the header, the table of the most frequent letters, and the table of the topics with three bytes for
    the place of each.  Behind that table is the index (HELPFILE.C).  A topic has two records: its packed text, and three words with its
    links behind them.  The three words are the topic before it and the one after it on the same page, and the number of links. */
@@ -19,9 +19,14 @@
 #include "MENUCMDS.H"
 #include "NOTICE.H"
 #include "EDBUFFER.H"
+#include "VERSION.H"
 
 
+#ifdef TC101
+#define VERSION		5
+#else
 #define VERSION		'3'
+#endif
 #define SIGNATURE_SIZE	40
 #define PLACE_SIZE	3		/* a place in the file, in the table of the topics */
 #define NO_PLACE	(-1L)		/* two special places */
@@ -355,11 +360,17 @@ void closeHelpFile(void)
 	CLOSE_FILE(file);
 }
 
-int openHelpFile(register int keepMenus)
+int openHelpFile(REGISTER_20 int keepMenus)
 {
+#ifdef TC101
+	register unsigned left;
+	char name[PATH_SIZE], text[SIGNATURE_SIZE];
+	register char *next;
+#else
 	char *next;
 	char name[PATH_SIZE], text[SIGNATURE_SIZE];
 	register unsigned left;
+#endif
 
 	copyText(name, helpFileName);
 	findDefaultPath(emptyText, name, name);

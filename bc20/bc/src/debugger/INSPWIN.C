@@ -32,6 +32,7 @@
 #include "INSPITEM.H"
 #include "INSPECT.H"
 #include "WATCH.H"
+#include "VERSION.H"
 
 extern void setScreenCursor(unsigned at);			/* LOWSCR.ASM */
 
@@ -78,7 +79,7 @@ struct windowKind newPaneKind;	/* for the pane that is made */
 
 /* ---- the panes. INSPECTOR is in the window W */
 
-static void far makeLinesPane(register unsigned inspector, register struct window near *w)
+static void far makeLinesPane(REGISTER_20 unsigned inspector, register struct window near *w)
 {
 	struct window near *made;
 	struct inspector it;
@@ -118,7 +119,7 @@ static struct window near *far openLinesPane(unsigned inspector, char borderColo
 	return w;
 }
 
-static struct window near *far showLinesPane(register unsigned inspector, struct window near *w, char borderColour, char textColour)
+static struct window near *far showLinesPane(REGISTER_20 unsigned inspector, struct window near *w, char borderColour, char textColour)
 {
 	checkDisplay();
 	makeLinesPane(inspector, w);
@@ -126,7 +127,7 @@ static struct window near *far showLinesPane(register unsigned inspector, struct
 }
 
 /* KEEP: the text comes back when the pane is shown again */
-static void far closeLinesPane(register unsigned inspector, int keep)
+static void far closeLinesPane(REGISTER_20 unsigned inspector, int keep)
 {
 	struct inspector it;
 
@@ -144,7 +145,7 @@ static void far closeLinesPane(register unsigned inspector, int keep)
 }
 
 /* the same for the functions */
-static void far makeFunctionsPane(register unsigned inspector, register struct window near *w)
+static void far makeFunctionsPane(REGISTER_20 unsigned inspector, register struct window near *w)
 {
 	struct window near *made;
 	struct inspector it;
@@ -186,14 +187,14 @@ static struct window near *far openFunctionsPane(unsigned inspector, char border
 	return w;
 }
 
-static struct window near *far showFunctionsPane(register unsigned inspector, struct window near *w, char borderColour, char textColour)
+static struct window near *far showFunctionsPane(REGISTER_20 unsigned inspector, struct window near *w, char borderColour, char textColour)
 {
 	checkDisplay();
 	makeFunctionsPane(inspector, w);
 	return openFunctionsPane(inspector, borderColour, textColour);
 }
 
-static void far closeFunctionsPane(register unsigned inspector, int keep)
+static void far closeFunctionsPane(REGISTER_20 unsigned inspector, int keep)
 {
 	struct inspector it;
 
@@ -268,10 +269,11 @@ static void far putIntoLine(char far *line, register int at, char far *text)
 /* LINE gets NAME, and SECOND in another column. If there is not room for all of it, SECOND begins further to the left, but behind the name */
 static void far putTwoColumns(unsigned inspector, unsigned name, unsigned second, char far *line)
 {
+	register int length;
+	REGISTER_20 int nameLength;
 	int width;
-	int at;
+	REGISTER_101 int at;
 	struct inspector it;
-	register int length, nameLength;
 
 	it = INSPECTOR(inspector);
 	nameLength = STRING_LENGTH(ITEM_TEXT(name));
@@ -286,7 +288,7 @@ static void far putTwoColumns(unsigned inspector, unsigned name, unsigned second
 }
 
 /* writes TEXT from COLUMN on, which is from 1 on, into a row of WIDTH columns. TEXT changes */
-static void far writeLine(register unsigned column, int row, char far *text, char colour, unsigned width)
+static void far writeLine(REGISTER_20 unsigned column, int row, char far *text, char colour, unsigned width)
 {
 	unsigned length;
 
@@ -315,13 +317,13 @@ static int far drawListLine(register int line, char colour, int write)
 	unsigned name, typeText;	/* offsets in the item's block, as getPart() gives them */
 	unsigned valueText;
 	signed char how;
-	int row;
+	REGISTER_20 int column;
+	REGISTER_101 int row;
 	int length;
 	unsigned oldPage;
 	struct inspector it;
 	itemHead value;
 	char text[TEXT_SIZE];
-	register int column;
 
 	valueText = 0;
 	how = 0;
@@ -614,14 +616,14 @@ void fillListsOfInspector(register struct window near *w)
 /* ---- the frame */
 
 /* shares the rows of W between the lists, in proportion to their lines */
-void divideInspector(register struct window near *w)
+void divideInspector(REGISTER_20 struct window near *w)
 {
-	int functionRows;
+	register int lineRows;
+	REGISTER_101 int functionRows;
 	int height;
 	int rows;
 	itemHead value;
 	struct inspector it;
-	register int lineRows;
 
 	it = INSPECTOR(OF(w, inspector));
 	value = VALUE(it.value);
@@ -676,7 +678,7 @@ void divideInspector(register struct window near *w)
 }
 
 /* a line across the window at ROW; RIGHT: the column of the frame */
-static void far drawRule(register int row, register int right, int active, char colour)
+static void far drawRule(REGISTER_20 int row, register int right, int active, char colour)
 {
 	char line[SCREEN_WIDTH + 2];
 
@@ -767,7 +769,7 @@ void adjustInspectorWindow(register struct window near *w)
 }
 
 /* the open() of the kind of window */
-void paintWholeInspector(register struct window near *w)
+void paintWholeInspector(REGISTER_20 struct window near *w)
 {
 	if (!quietInspectors) {
 		adjustInspectorWindow(w);
@@ -777,10 +779,11 @@ void paintWholeInspector(register struct window near *w)
 
 /* tells the evaluator how INSPECTOR shows its value, or, for -1, how the options say. Returns the format as struct inspector keeps it:
    8 with inherited members, 4 with functions, 2 hexadecimal, 1 decimal */
-int setInspectorFormat(register int inspector)
+int setInspectorFormat(REGISTER_20 int inspector)
 {
-	int decimal, hex;
 	register int format;
+	int decimal;
+	REGISTER_101 int hex;
 
 	if (inspector == -1) {
 		decimal = inspectNumbers & INSPECT_DECIMAL;
@@ -915,7 +918,7 @@ static int far pressedOtherList(unsigned at)
 /* ---- working in the window */
 
 /* how many columns there are from FROM to TO */
-static int far columnsBetween(register unsigned from, register unsigned to)
+static int far columnsBetween(REGISTER_20 unsigned from, REGISTER_20 unsigned to)
 {
 	register int count;
 
@@ -955,7 +958,11 @@ int useInspector(void)
 	if (it.part == IP_LINES || it.part == IP_VALUE) {
 		lastLine = it.topLine + it.lineRows - 1;
 		if (lastLine < it.line) {
+#ifdef TC101
+			it.line = lastLine;
+#else
 			it.line = lastLine ? lastLine : 1;
+#endif
 			INSPECTOR(shownInspector) = it;
 		}
 		oldLine = it.line;

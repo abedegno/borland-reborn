@@ -42,8 +42,12 @@
 #define LIST_LIBRARIES		2
 #define LIST_PROGRAM		4
 #define LIST_MAP		8
+#ifdef TC101
+#define ALL_LISTS		0xF
+#else
 #define LIST_DEFINITION		0x100
 #define ALL_LISTS		0x10F
+#endif
 #define DEBUG_INFO_AGAIN	0x10	/* only addForLinker() sets it: debug information is wanted again behind this file */
 #define WITHOUT_DEBUG		0x20
 #define IN_OVERLAY		0x40
@@ -124,11 +128,55 @@ static int near isCLibrary(void)
 	return makeItemName[0] == 'C' && findCharacter(startupLetters, makeItemName[1]);
 }
 
+#ifdef TC101
+/* the next of the directories in PATH, which blanks and semicolons part. Returns the place after it, 0 at the end */
+static char *near nextDirectory(char *path, char *directory)
+{
+	char *end;
+	int length;
+
+	if (!path || !*path) return 0;
+	while (*path && findCharacter(" ;", *path)) path++;
+	end = path;
+	while (*end && !findCharacter(" ;", *end)) end++;
+	copyLetters(directory, path, length = end - path);
+	directory[length] = 0;
+	return path + length;
+}
+
+/* looks for NAME in the library directories, and in the current one first when currentToo is set. When it is there, NAME becomes the
+   whole name */
+static void near findLibrary(char *name, int currentToo)
+{
+	char *rest;
+	char directory[68], list[130], found[PATH_SIZE];
+
+	rest = list;
+	splitName(copyText(found, name));
+	if (currentToo) joinText(copyText(list, ".;"), libraryDirectories);
+	else if (libraryDirectories[0]) copyText(list, libraryDirectories);
+	else copyText(list, ".;");
+	while (rest = nextDirectory(rest, directory)) {
+		if (directory[1] == ':') {
+			pathDrive[0] = directory[0];
+			*(int *)(pathDrive + 1) = ':';
+			copyText(directory, directory + 2);
+		} else pathDrive[0] = 0;
+		copyText(pathDirectory, directory);
+		joinName(found);
+		if (fileExists(found)) {
+			copyText(name, found);
+			break;
+		}
+	}
+}
+#else
 /* looks for NAME in the library directories, in the way of findOnPath() */
 static int near findLibrary(char *name, int currentToo)
 {
 	return findOnPath(name, libraryDirectories, currentToo);
 }
+#endif
 
 /* the first file of the project begins with C0: no start-up code is added */
 static int near isStartup(void)
@@ -149,10 +197,17 @@ static void near checkLinkTime(char *file)
 {
 	long time;
 
+#ifdef TC101
+	if (!mustLink) {
+		time = FILE_TIME(file);
+		if (time == NO_TIME || FILE_TIME(file) > exeTime) mustLink = 1;
+	}
+#else
 	if (!mustLink) {
 		time = FILE_TIME(file);
 		if (time == NO_TIME || exeTime < time) mustLink = 1;
 	}
+#endif
 }
 
 void objectNameOf(char *to, char *name)
@@ -161,11 +216,13 @@ void objectNameOf(char *to, char *name)
 	if (!*to) outputName(to, name, objectExtension);
 }
 
+#ifndef TC101
 void resourceNameOf(char *to, char *name)
 {
 	fetchCurrentOutput(to);
 	if (!*to) outputName(to, name, compiledResourceExtension);
 }
+#endif
 
 void outputName(char *to, char *name, char *suffix)
 {
@@ -209,9 +266,11 @@ static void near linkItem(int list)
 				finalMap = namesEnd;
 			}
 			break;
+#ifndef TC101
 		case LIST_DEFINITION:
 			linkDefinition = namesEnd;
 			break;
+#endif
 	}
 	*(int far *)MK_FP(linkItems, namesEnd) = 0;
 }
@@ -229,7 +288,11 @@ static void near addForLinker(char *text, int list)
 	}
 	if (list & IN_OVERLAY) {
 		list &= ~IN_OVERLAY;
+#ifdef TC101
+		if (!overlayOn && outputKind) {
+#else
 		if (!overlayOn && (outputKind & OUTPUT_OVERLAID)) {
+#endif
 			addForLinker(overlayBegins, list & (LIST_OBJECTS | LIST_LIBRARIES));
 			overlayOn = 1;
 		}
@@ -249,6 +312,12 @@ static void near addForLinker(char *text, int list)
 
 static void near addStartup(void)
 {
+#ifdef TC101
+	char name[PATH_SIZE];
+
+	STRING_COPY(name, OVR_ENSURE_IMAGE_LOADED(startupObject));
+	name[2] = modelLetters[OPTION_MEMORY_MODEL];
+#else
 	char far *format;
 	char name[PATH_SIZE];
 
@@ -257,9 +326,12 @@ static void near addStartup(void)
 	else if (assumeSsIsDs == SS_ALWAYS_DS) format = fullStartupObject;
 	else format = startupObject;
 	formatInto(name, OVR_ENSURE_IMAGE_LOADED(format), modelLetters[OPTION_MEMORY_MODEL]);
+#endif
 	findLibrary(name, 0);
 	addForLinker(name, LIST_OBJECTS);
+#ifndef TC101
 	checkLinkTime(name);
+#endif
 }
 
 /* Makes all object files old, so that the next make translates all */
@@ -286,12 +358,18 @@ int buildProject(void)
 			}
 			if (!hasSuffix(objectExtension) && !hasSuffix(libraryExtension)) {
 				splitName(itemFile);
+#ifdef TC101
+				objectNameOf(itemFile, pathName);
+#else
 				if (!hasSuffix(resourceExtension)) objectNameOf(itemFile, pathName);
 				else resourceNameOf(itemFile, pathName);
+#endif
 				SET_FILE_TIME(itemFile, 0L);
 			}
 		}
+#ifndef TC101
 		stopMaking();
+#endif
 	}
 	if (state != NOTHING_DONE) result = closeProgress(state);
 	catchDepth--;
@@ -314,6 +392,43 @@ static int near endLinkerFiles(void)
 	return 0;
 }
 
+#ifdef TC101
+/* Translates the file of itemFile when that is needed. An error is told to the caller in *state, and in mayLink */
+static void near makeItem(int *state)
+{
+	long sourceTime, resultTime;
+	int flags;
+	char object[PATH_SIZE];
+	int result = 0;
+
+	splitName(itemFile);
+	objectNameOf(object, pathName);
+	if (!((flags = currentFlagsOfItem()) & NOT_LINKED)) addForLinker(object, FOR_ITEM(LIST_OBJECTS, flags));
+	if (*state != TO_LINK) {
+		resultTime = FILE_TIME(object);
+		if (HAS_TIME(resultTime)) {
+			mustLink |= exeTime < resultTime ? 1 : 0;
+			if ((sourceTime = FILE_TIME(itemFile)) != 0 && sourceTime != NO_TIME && resultTime >= sourceTime) {
+				if (!checkAutoDependencies) return;
+				showCheckText(*state);
+				if ((result = isItOutdated(object, resultTime)) <= 0) {
+					if (result == -1) {
+						*state = BROKEN_OFF;
+						mayLink = 0;
+					}
+					return;
+				}
+			}
+		}
+		mustLink = 1;
+		if (!progressReady) prepareStatusWindow(TO_MAKE);
+		if ((result = translateFile(itemFile)) > stopAfter) {
+			if (result == STOPPED) *state = BROKEN_OFF;
+			mayLink = 0;
+		}
+	}
+}
+#else
 /* The options of an item can name files that it depends on: $DEP(a.h, b.h). They are looked for from the project's directory.
    1: one is newer than the time, -1: a directory is wrong */
 static int near dependsOnNewer(long time)
@@ -437,10 +552,134 @@ close:
 	CLOSE_FILE(file);
 	return 0;
 }
+#endif
 
 /* the library is looked for in the library directories only */
 #define ADD_LIBRARY()	findLibrary(itemFile, 0); addForLinker(itemFile, LIST_LIBRARIES)
 
+#ifdef TC101
+/* Makes the files of the project and links the program. STATE is what the user has asked for, TO_LINK and so on. Returns the next command,
+   or DONE, as closeProgress() has it */
+int makeExe(int state)
+{
+	int more;
+	int ownLibrary = 0;
+	int flags;
+	int result = DONE;
+
+	mustLink = state == TO_LINK ? 1 : 0;
+	mayLink = 1;
+	openProgress(state);
+	progressReady = 0;
+	if (CATCH_ERROR()) {
+		state = BROKEN_OFF;
+		goto end;
+	}
+	beginItemList();
+	if (beginLinkerFiles()) goto end;
+	programSource(itemFile);
+	splitName(itemFile);
+	outputName(itemFile, pathName, exeExtension);
+	fullPath(exeProgram, itemFile);
+	exeTime = FILE_TIME(exeProgram);
+	addForLinker(exeProgram, LIST_PROGRAM);
+	if (!mustLink) {
+		if (!fileExists(exeProgram)) mustLink = 1;
+		else exeTime = FILE_TIME(exeProgram);
+		if (getListChange() > exeTime) mustLink = 1;
+	}
+	if (mapFileKind != 0) {
+		copyText(itemFile, exeProgram);
+		setSuffix(itemFile, mapExtension, 1);
+		addForLinker(itemFile, LIST_MAP);
+	}
+	if (nextItemToMake(itemFile) <= 0) goto end;
+	setSuffix(itemFile, dottedExtension, 0);
+	checkLinkTime(itemFile);
+	if (isStartup()) {
+		if (hasSuffix(objectExtension)) {
+			addForLinker(itemFile, LIST_OBJECTS);
+			goto next;
+		}
+	} else addStartup();
+	goto first;
+	while (mayLink && (more = nextItemToMake(itemFile)) != 0) {
+		if (more < 0) {
+			state = BROKEN_OFF;
+			mayLink = 0;
+			break;
+		}
+		setSuffix(itemFile, dottedExtension, 0);
+	first:
+		if (breakPressed()) {
+			state = INTERRUPTED;
+			mayLink = 0;
+			break;
+		}
+		if (hasSuffix(libraryExtension)) {
+			if (!(makeParts & (HAS_DIRECTORY | HAS_DRIVE))) findLibrary(itemFile, 1);
+			if (!((flags = currentFlagsOfItem()) & NOT_LINKED)) addForLinker(itemFile, FOR_ITEM(LIST_LIBRARIES, flags));
+			ownLibrary |= isCLibrary();
+		} else if (hasSuffix(objectExtension)) {
+			if (!((flags = currentFlagsOfItem()) & NOT_LINKED)) addForLinker(itemFile, FOR_ITEM(LIST_OBJECTS, flags));
+		} else makeItem(&state);
+		checkLinkTime(itemFile);
+	next:	;
+	}
+	if (mistakesMade || !mayLink) goto end;
+	if (stopAfter == STOP_BEFORE_LINK && state != TO_LINK) {
+		mayLink = 0;
+		goto end;
+	}
+	if (state == TO_RUN && !mustLink) goto end;
+	if (!mustLink) {
+		tellNothingToDo(exeProgram);
+		goto end;
+	}
+	showLinkerTitles(exeProgram);
+	if (outputKind) {
+		STRING_COPY(itemFile, OVR_ENSURE_IMAGE_LOADED(overlayLibrary));
+		ADD_LIBRARY();
+	}
+	if (!ownLibrary) {
+		char letter = startupLetters[OPTION_MEMORY_MODEL];
+
+		if (OPTION_FLOAT_MODE != 0) {
+			STRING_COPY(itemFile, OPTION_FLOAT_MODE == 1 ? OVR_ENSURE_IMAGE_LOADED(emulatorLibrary) : OVR_ENSURE_IMAGE_LOADED(fp87Library));
+			ADD_LIBRARY();
+			STRING_COPY(itemFile, OVR_ENSURE_IMAGE_LOADED(mathLibrary));
+			itemFile[4] = letter;
+			ADD_LIBRARY();
+		}
+		if (linkGraphics) {
+			STRING_COPY(itemFile, OVR_ENSURE_IMAGE_LOADED(graphicsLibrary));
+			ADD_LIBRARY();
+		}
+		STRING_COPY(itemFile, OVR_ENSURE_IMAGE_LOADED(cLibrary));
+		itemFile[1] = letter;
+		ADD_LIBRARY();
+	}
+	if ((more = callLinker()) == 0) {
+		long now = FILE_TIME(exeProgram);
+
+		((projectDate far *)farAddress(&projectChanged))->when = now;
+	}
+	*(int *)&linkModule = 0;
+	STOP_COMPILING(0);
+	mistakesMade += ERROR_TOTAL;
+	messagesMade += DIAGNOSTIC_COUNT;
+	ERROR_TOTAL = DIAGNOSTIC_COUNT = 0;
+	if (more || messagesMade && !stopAfter) mayLink = 0;
+	else numberAllEditors();
+end:
+	if (endLinkerFiles()) endIde(500);
+	if (progressReady) showRoom();
+	result = closeProgress(state);
+	if (state != TO_LINK) showProjectAgain();
+	catchDepth--;
+	return result;
+}
+#else
 /* Makes the files of the project and links the program; then come the resources and the import library of one for Windows. STATE is what
    the user has asked for, TO_LINK and so on. Returns the next command, or DONE, as closeProgress() has it */
 int makeExe(int state)
@@ -801,3 +1040,4 @@ int pressedWindowsDll(void)
 	showChoice();
 	return 0;
 }
+#endif

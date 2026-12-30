@@ -1,5 +1,6 @@
 /* target: seg042 */
 /* opts: -mm -p -Y -Z -d -y */
+/* opts101: -mm -p -Y -O -Z -d -y -TjNOSMART */
 /* ADAPTER.C: what the IDE does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an EGA or VGA,
    the mode of an MDA, a CGA or a Hercules, and the palette of a VGA. The debugger has the same file in a later form
    (td/src/screen/ADAPTER.C) */
@@ -26,6 +27,12 @@ char herculesTiming[12] = {
 	0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57,
 	0x02, 0x03, 0, 0
 };
+
+#ifdef TC101
+#define NEAR_20
+#else
+#define NEAR_20 near		/* only in 2.0 */
+#endif
 
 /* the screen of an MDA or CGA goes dark, and comes back. Both keep the registers */
 void far screenOff(videoState *v)
@@ -87,7 +94,7 @@ void far screenOn(videoState *v)
 }
 
 /* sets the register AL, whose index port is DX, to AH */
-static void near setRegister(void)
+static void NEAR_20 setRegister(void)
 {
 	asm	out	dx, al
 	asm	jmp	short $+2
@@ -100,8 +107,16 @@ static void near setRegister(void)
 }
 
 /* bytes from offset SI of the adapter's memory to es:di */
-static void near readPlane(void)
+static void NEAR_20 readPlane(void)
 {
+#ifdef TC101
+	asm	xor	bx, bx
+	if (egaPlanes & PS_ODD_EVEN)
+		asm	inc	bx
+	asm	push	ds
+	asm	mov	ax, VIDEO_MEMORY
+	asm	mov	ds, ax
+#else
 	asm	push	ds
 	asm	push	es
 	selectorOf(VIDEO_MEMORY, 0xFFFF);
@@ -110,6 +125,7 @@ static void near readPlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	mov	ds, dx
+#endif
 	asm	mov	cx, FONT_PLANE
 	asm	cld
 next:
@@ -119,11 +135,15 @@ next:
 	asm	lodsb
 single:
 	asm	loop	next
+#ifdef TC101
+	asm	pop	ds
+#else
 	asm	pop	es
 	asm	pop	ds
 	asm	push	es
 	freeSelector(_DX);
 	asm	pop	es
+#endif
 }
 
 /* the characters' shapes from plane 2 to savedPlane, and back */
@@ -148,17 +168,24 @@ void far savePlane(void)
 }
 
 /* bytes from es:si to offset DI of the adapter's memory */
-static void near writePlane(void)
+static void NEAR_20 writePlane(void)
 {
 	asm	push	ds
 	asm	push	es
+#ifndef TC101
 	selectorOf(VIDEO_MEMORY, 0xFFFF);
 	asm	mov	dx, ax
+#endif
 	asm	xor	bx, bx
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	es
+#ifdef TC101
+	asm	mov	ax, VIDEO_MEMORY
+	asm	mov	es, ax
+#else
 	asm	mov	es, dx
+#endif
 	asm	mov	cx, FONT_PLANE
 	asm	pop	ds
 	asm	cld
@@ -171,9 +198,11 @@ single:
 	asm	loop	next
 	asm	pop	es
 	asm	pop	ds
+#ifndef TC101
 	asm	push	es
 	freeSelector(_DX);
 	asm	pop	es
+#endif
 }
 
 void far restorePlane(void)
@@ -189,19 +218,21 @@ void far restorePlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		_DI = 0x4000;
 	writePlane();
+#ifndef TC101
 	_DX = SEQUENCER_INDEX;
+#endif
 	_AX = 0x0F02;				/* write all planes */
 	setRegister();
 }
 
-static void near setBiosMode(unsigned char mode)
+static void NEAR_20 setBiosMode(unsigned char mode)
 {
 	_AX = mode;
 	VIDEO_CALL();
 	*biosEgaInfo &= ~MODE_NOT_CLEARED;
 }
 
-static void near setVideo7Mode(unsigned char mode)
+static void NEAR_20 setVideo7Mode(unsigned char mode)
 {
 	_BL = mode;
 	_AX = VIDEO7_SET_MODE;
@@ -218,6 +249,13 @@ void far setMode(videoState *from, videoState *to)
 	_AX = to->adapter;
 	if (_AX & VA_VIDEO7) {
 		setVideo7Mode(_CX);
+#ifdef TC101
+		return;
+	} else if (_AX & VA_NEWER || to->computer & PC_JUNIOR) {
+		setBiosMode(_CX);
+		return;
+	}
+#else
 done:
 		return;
 	}
@@ -225,6 +263,7 @@ done:
 		setBiosMode(_CX);
 		goto done;			/* match: without this the compiler makes a longer jump */
 	}
+#endif
 	if (to->otherAdapter & VA_NEWER)
 		*biosEgaInfo |= EGA_NOT_ACTIVE;
 	_DX = to->port;

@@ -1,5 +1,37 @@
 ; MESSAGES.INC: the numbers of the messages.
 ; Message numbers: FATAL, ERROR and WARNING take one of these (their texts are in TLDATA).
+; Turbo C++ 1.01's IDE has a table of its own (overlay 369 of TC.EXE); from 20 on they are warnings.
+ifdef	IDE3
+M_INTERNAL_UNDEFINED	equ	0	; Internal undefined error
+M_CANT_OPEN_FILE	equ	1	; Unable to open file %s
+M_WRITE_FAILED	equ	2	; Write failed, disk full?
+M_OUT_OF_MEMORY	equ	3	; Out of memory
+M_DOS_ERROR	equ	4	; DOS error, ax = %d
+M_BAD_OBJECT_FILE	equ	5	; Bad object file %s
+M_BAD_SEGMENT_DEF	equ	6	; Invalid segment definition
+M_BAD_GROUP_DEF	equ	7	; Illegal group definition: %s
+M_TABLE_LIMIT	equ	8	; Table limit exceeded
+M_GROUP_OVER_64K	equ	9	; Group %s exceeds 64k
+M_SEGMENT_OVER_64K	equ	10	; Segment %s exceeds 64k
+M_BAD_STACK_OFFSET	equ	11	; Invalid initial stack offset
+M_BAD_PARAM_VERSION	equ	12	; Bad version number in parameter block
+M_FIXUP_OVERFLOW	equ	13	; Fixup overflow in segment %s
+M_DUPLICATE	equ	14	; %s is duplicated
+M_DUPLICATE_IN_MODULE	equ	15	; %s defined in module %s is duplicated
+M_UNDEFINED_SYMBOL	equ	16	; Undefined symbol %s
+M_ENTRY_IN_OVERLAY	equ	17	; Program entry point may not reside in an overlay
+M_TOO_MANY_MESSAGES	equ	18	; Too many error or warning messages
+M_USER_BREAK	equ	19	; User Break
+M_W_DUPLICATE	equ	20	; %s is duplicated
+M_W_DUPLICATE_IN_MODULE	equ	21	; %s defined in module %s is duplicated
+M_NO_STACK	equ	22	; No stack
+M_CONFLICTS_WITH_MODULE	equ	23	; %s conflicts with module %s
+M_UNCOMBINABLE_SEGMENT	equ	24	; Uncombinable segment %s in module %s
+M_NO_STUB_FOR_FIXUP	equ	25	; No stub for fixup at %s:%s
+M_SEGMENT_IN_TWO_GROUPS	equ	26	; Segment %s is in two groups
+M_GROUPS_OVERLAP	equ	27	; Group %s overlaps group %s
+M_NO_OVERLAY_MANAGER	equ	28	; Overlays generated and no overlay manager included
+else
 M_INTERNAL_UNDEFINED	equ	0	; Internal undefined error
 M_CANT_OPEN_FILE	equ	1	; Unable to open file '%s'
 M_WRITE_FAILED	equ	2	; Write failed, disk full?
@@ -67,3 +99,4 @@ M_DEF_DUP_EXPORT_INTERNAL	equ	63	; %s (%d) : Duplicate internal name in exports
 M_DEF_DUP_IMPORT_INTERNAL	equ	64	; %s (%d) : Duplicate internal name in imports
 M_COM_DEBUG_IGNORED	equ	65	; Debug info switch ignored for COM files
 M_NO_DEF_FILE	equ	66	; No module definition file specified: using defaults
+endif

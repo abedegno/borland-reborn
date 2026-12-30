@@ -7,6 +7,7 @@
    the address holds only until the next call.  The text has a block of its own, struct editorText, which can be on the disk; several windows may
    share it */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "IDE.H"
@@ -43,6 +44,11 @@
 #include "MSGWIN.H"
 #include "HELPNUMS.H"
 #include "MAINLOOP.H"
+#ifdef TC101
+#include "MENUS.H"
+#include "ENABLE.H"
+#include "TEXTS.H"
+#endif
 
 #define LOW(x)		((unsigned char)(x))
 #define HIGH(x)		((unsigned char)((x) >> 8))
@@ -52,7 +58,11 @@
 #define IN_TEXT(text, member)	(((struct editorText _seg *)*(text))->member)
 
 /* the options that the dialog Editor options sets */
+#ifdef TC101
+#define DIALOG_FLAGS	(CURSOR_IN_TABS | OPTIMAL_FILL | AUTO_OUTDENT | TAB_MODE | AUTO_INDENT | OVERWRITE_MODE)
+#else
 #define DIALOG_FLAGS	(REPLACE_BLOCK | GROUP_UNDO | CURSOR_IN_TABS | OPTIMAL_FILL | AUTO_OUTDENT | TAB_MODE | AUTO_INDENT | OVERWRITE_MODE)
+#endif
 
 /* findFlags and struct findText; EDITFIND.ASM uses the low ones */
 #define FIND_BACK	0x0001
@@ -147,9 +157,13 @@ unsigned openFilePool;
 int findCase;
 int confirmEveryChange;
 int editThroughTabs;
+#ifndef TC101
 int keysReplace;
+#endif
 char keepChanged;
+#ifndef TC101
 int editGroupUndos;
+#endif
 static struct findText theSearchText;
 static struct findText theReplaceText;
 
@@ -162,17 +176,26 @@ static void cursorToMiddle(windowHandle window)
 	struct editorWindow far *w = farAddress(window);
 
 	w->corner.line = w->cursor.line + 1;
+#ifndef TC101
 	CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+#endif
 	refreshEditor(window);
 }
 
 /* The next key.  After the Message window has led to a place in the text, its message stands in the last line of the editor window until then */
 static int readBelowMessage(windowHandle window)
 {
+#ifdef TC101
+	struct window near *w;
+	int key;
+	unsigned old;
+	int width, height;
+#else
 	int key;
 	unsigned old;
 	int width, height;
 	register struct window near *w;
+#endif
 
 	if (leaveToEditor && findTopmost() == window && writeMessageAsText(currentLine) == A_MESSAGE) {
 		char cells[160], kept[160];
@@ -184,11 +207,19 @@ static int readBelowMessage(windowHandle window)
 		{
 			struct editorWindow far *e;
 
+#ifdef TC101
+			if (height > 1) {
+				e = farAddress(window);
+				if (e->cursor.line == e->corner.line + height - 1) cursorToMiddle(window);
+				else refreshEditor(window);
+			} else refreshEditor(window);
+#else
 			if (height > 1 && (e = farAddress(window)) != 0 && e->cursor.line == e->corner.line + height - 1) cursorToMiddle(window);
 			else {
 				CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 				refreshEditor(window);
 			}
+#endif
 		}
 		{	/* without the name of the file and the line: from the letter of the drive to the colon behind the number */
 			char far *colon, far *next;
@@ -197,8 +228,13 @@ static int readBelowMessage(windowHandle window)
 		}
 		fillWords(cells, (messageColours[5] << 8) + ' ', width);
 		{
+#ifdef TC101
+			register char *from, *to;
+			int n;
+#else
 			char *from, *to;
 			register int n;
+#endif
 
 			n = STRING_LENGTH(TOKEN_TEXT_BUFFER);
 			from = TOKEN_TEXT_BUFFER;
@@ -312,8 +348,14 @@ static void near setWindowFlags(int flags)
 		p = MK_FP(FP_SEG(handleAddress(editRecords)), FP_OFF(p));
 	}
 	if (clipboardEditor) {
+#ifndef TC101
 		p = farAddress(clipboardEditor);
+#endif
+#ifdef TC101
+		EDITOR_RECORD(clipboardEditor)->flags |= KEEP_PLACES;
+#else
 		p->flags = (p->flags | KEEP_PLACES) & ~REPLACE_BLOCK;
+#endif
 	}
 }
 
@@ -338,8 +380,10 @@ void editorToVariables(void)
 	optimalFill = (textFlags & OPTIMAL_FILL) != 0;
 	editBackspaceUnindents = (textFlags & AUTO_OUTDENT) != 0;
 	editThroughTabs = (textFlags & CURSOR_IN_TABS) != 0;
+#ifndef TC101
 	editGroupUndos = (textFlags & GROUP_UNDO) != 0;
 	keysReplace = (textFlags & REPLACE_BLOCK) != 0;
+#endif
 }
 
 void dialogToEditor(void)
@@ -351,8 +395,10 @@ void dialogToEditor(void)
 	if (optimalFill) textFlags |= OPTIMAL_FILL;
 	if (editBackspaceUnindents) textFlags |= AUTO_OUTDENT;
 	if (editThroughTabs) textFlags |= CURSOR_IN_TABS;
+#ifndef TC101
 	if (editGroupUndos) textFlags |= GROUP_UNDO;
 	if (keysReplace) textFlags |= REPLACE_BLOCK;
+#endif
 	setWindowFlags(textFlags);
 }
 
@@ -385,10 +431,10 @@ static void findFlagsToDialog(int flags)
 #define WIDEST_LINE	400		/* for the lower slider */
 #define DIRTY_MARK	15		/* a character like a sun */
 
-void showPosition(windowHandle window, register int active)
+void showPosition(windowHandle window, REGISTER_20 int active)
 {
 	struct page far *p;
-	unsigned old;
+	REGISTER_101 unsigned old;
 	char text[18];
 
 	FRAME_LINE = borderKinds[active ? 5 : 1].across;
@@ -525,9 +571,16 @@ void toEndOfClipboard(windowHandle window)
 		CallEditor(clipboardEditor, ED_CENTER_FIX_SCREEN_POS);
 		if (EDITOR_RECORD(clipboardEditor)->page != HAS_NO_WINDOW) updateAnyWindow(clipboardEditor);
 	} else {
+#ifdef TC101
+		p->cursor.column = column;
+		p->cursor.line = line;
+		p->corner.line = top;
+		p->corner.column = left;
+#else
 		p->corner.line = top;
 		p->corner.column = left;
 		CallEditor(clipboardEditor, ED_GOTO_POSITION, line, column);
+#endif
 	}
 }
 
@@ -542,7 +595,9 @@ void copyPart(windowHandle window)
 static void deleteTheBlock(windowHandle window)
 {
 	CallEditor(window, ED_DELETE_BLOCK);
+#ifndef TC101
 	readBreaksBack(window);
+#endif
 	CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 	showInFrames(window);
 }
@@ -566,9 +621,16 @@ void cutSelectedText(windowHandle window)
 		left = EDITOR_RECORD(window)->corner.column;
 		CallEditor(window, ED_END_CURSOR);
 		CallEditor(window, ED_MOVE_BLOCK);
+#ifdef TC101
+		EDITOR_RECORD(window)->cursor.column = column;
+		EDITOR_RECORD(window)->cursor.line = line;
+		EDITOR_RECORD(window)->corner.line = top;
+		EDITOR_RECORD(window)->corner.column = left;
+#else
 		EDITOR_RECORD(window)->corner.line = top;
 		EDITOR_RECORD(window)->corner.column = left;
 		CallEditor(window, ED_GOTO_POSITION, line, column);
+#endif
 		CallEditor(window, ED_FIX_SCREEN_POS);
 	}
 }
@@ -581,10 +643,24 @@ void pasteFromClipboard(windowHandle window)
 		CallEditor(window, ED_READ_BLOCK, FROM_LIST);
 		clearOutputList(&movedBlockText);
 	}
+#ifndef TC101
 	readBreaksBack(window);
+#endif
 	redrawUppermost(window);
 }
 
+#ifdef TC101
+/* is there a block to see */
+static int hasBlock(windowHandle window)
+{
+	window = farAddress(window);
+	if (!(((struct editorWindow far *)window)->flags & BLOCK_HIDDEN)
+	 && (((struct editorWindow far *)window)->blockStart.column != ((struct editorWindow far *)window)->blockEnd.column
+	  || ((struct editorWindow far *)window)->blockStart.line != ((struct editorWindow far *)window)->blockEnd.line)) return 1;
+	return 0;
+}
+
+#endif
 /* ---- marking a block with the mouse or with Shift.  One end, the anchor, stays where it was when the marking began; the other follows the cursor */
 static void takeAnchor(windowHandle window, register struct textPlace *anchor)
 {
@@ -641,10 +717,20 @@ static void markLines(windowHandle window, register struct textPlace *anchor, re
 	line = EDITOR_RECORD(window)->cursor.line;
 	top = EDITOR_RECORD(window)->corner.line;
 	if (EDITOR_RECORD(window)->blockEnd.line > anchor->line) {
+#ifdef TC101
+		EDITOR_RECORD(window)->cursor.line++;
+		CallEditor(window, ED_LEFT_OF_LINE);
+#else
 		CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->cursor.line + 1, 1);
+#endif
 		markFromAnchor(window, anchor);
 		if (!*below) {
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.line = anchor->line + 1;
+			CallEditor(window, ED_LEFT_OF_LINE);
+#else
 			CallEditor(window, ED_GOTO_POSITION, anchor->line + 1, 1);
+#endif
 			markFromAnchor(window, anchor);
 			*below = 1;
 		}
@@ -652,44 +738,82 @@ static void markLines(windowHandle window, register struct textPlace *anchor, re
 		CallEditor(window, ED_LEFT_OF_LINE);
 		markFromAnchor(window, anchor);
 		if (*below == 1) {
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.line = anchor->line;
+			CallEditor(window, ED_LEFT_OF_LINE);
+#else
 			CallEditor(window, ED_GOTO_POSITION, anchor->line, 1);
+#endif
 			markFromAnchor(window, anchor);
 			*below = 0;
 		}
 	}
+#ifdef TC101
+	EDITOR_RECORD(window)->cursor.column = column;
+	EDITOR_RECORD(window)->cursor.line = line;
+#else
 	CallEditor(window, ED_GOTO_POSITION, line, column);
+#endif
 	EDITOR_RECORD(window)->corner.line = top;
 }
 
+#ifdef TC101
+#define PAINT_MARKED(window)	updateScreen(window)
+#else
+#define PAINT_MARKED(window)	refreshEditor(window)
+#endif
 #define CTRL_SHIFT	4		/* struct keyEvent.shifts, as EITHER_SHIFT */
 
 /* from the press of the button to its end. Gives 0 when the place is not in the window */
+#ifdef TC101
+static int dragSelection(windowHandle window, int key)
+#else
 static int dragSelection(windowHandle window, register int key)
+#endif
 {
 	struct page far *p;
 	unsigned row, column;
 	unsigned at;
+#ifdef TC101
+	register int event;
+#else
 	int flags;
 	int event;
+#endif
 	int first;
 	int below;
 	struct textPlace anchor;
+#ifdef TC101
+	int place;
+#else
 	int toColumn, toLine;
+#endif
 	register int moved;
 
 	if (!isInWindow(lastKey->at)) return 0;
 	CallEditor(window, ED_SET_PREV_POS);
 	watchMoves(1);
+#ifdef TC101
+	usePage(currentPage());
+#else
 	flags = EDITOR_RECORD(window)->flags;
 	EDITOR_RECORD(window)->flags &= ~REPLACE_BLOCK;
+#endif
 	p = pageRecord();
 	first = moved = below = 1;
 	for (;;) {
 		if (isInWindow(lastKey->at)) {
 			at = placeInPage(lastKey->at);
+#ifdef TC101
+			place = LOW(at) + EDITOR_RECORD(window)->corner.column - 1;
+			EDITOR_RECORD(window)->cursor.column = place;
+			place = HIGH(at) + EDITOR_RECORD(window)->corner.line - 1;
+			EDITOR_RECORD(window)->cursor.line = place;
+#else
 			toColumn = LOW(at) + EDITOR_RECORD(window)->corner.column - 1;
 			toLine = HIGH(at) + EDITOR_RECORD(window)->corner.line - 1;
 			CallEditor(window, ED_GOTO_POSITION, toLine, toColumn);
+#endif
 			if (first) {
 				first = 0;
 				EDITOR_RECORD(window)->flags &= ~BLOCK_HIDDEN;
@@ -712,27 +836,49 @@ static int dragSelection(windowHandle window, register int key)
 			row = HIGH(lastKey->at);
 			do {
 				if (p->textTop + 1 >= row && EDITOR_RECORD(window)->cursor.line) {
+#ifdef TC101
+					place = EDITOR_RECORD(window)->corner.line;
+					EDITOR_RECORD(window)->cursor.line = place;
+					CallEditor(window, ED_CURSOR_UP);
+#else
 					CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->corner.line - 1, EDITOR_RECORD(window)->cursor.column);
+#endif
 					moved = 1;
 				}
 				if (p->textBottom <= row) {
+#ifdef TC101
+					place = EDITOR_RECORD(window)->corner.line + EDITOR_RECORD(window)->rows;
+					EDITOR_RECORD(window)->cursor.line = place;
+					CallEditor(window, ED_CURSOR_DOWN);
+#else
 					CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->corner.line + EDITOR_RECORD(window)->rows, EDITOR_RECORD(window)->cursor.column);
+#endif
 					moved = 1;
 				}
 				if (p->textLeft + 1 + 1 >= column && EDITOR_RECORD(window)->cursor.column) {
+#ifdef TC101
+					place = EDITOR_RECORD(window)->corner.column;
+					EDITOR_RECORD(window)->cursor.column = place;
+#else
 					CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->cursor.line, EDITOR_RECORD(window)->corner.column);
+#endif
 					CallEditor(window, ED_CURSOR_SWITCHED_LEFT);
 					moved = 1;
 				}
 				if (p->textRight <= column) {
+#ifdef TC101
+					place = EDITOR_RECORD(window)->corner.column + EDITOR_RECORD(window)->columns;
+					EDITOR_RECORD(window)->cursor.column = place;
+#else
 					CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->cursor.line, EDITOR_RECORD(window)->corner.column + EDITOR_RECORD(window)->columns);
+#endif
 					CallEditor(window, ED_CURSOR_SWITCHED_RIGHT);
 					moved = 1;
 				}
 				if (moved) {
 					if (key == MOUSE_TWICE) markLines(window, &anchor, &below);
 					else markFromAnchor(window, &anchor);
-					refreshEditor(window);
+					PAINT_MARKED(window);
 					showPosition(window, 1);
 					pause(100);
 				}
@@ -743,8 +889,10 @@ static int dragSelection(windowHandle window, register int key)
 			while (!(event = PEEK_KEY()));
 			if ((event = keyOf(event)) == MOUSE_UP) {
 				watchMoves(0);
+#ifndef TC101
 				EDITOR_RECORD(window)->flags &= ~DIALOG_FLAGS;
 				EDITOR_RECORD(window)->flags |= flags & DIALOG_FLAGS;
+#endif
 				return 1;
 			}
 			READ_KEY();
@@ -753,16 +901,30 @@ static int dragSelection(windowHandle window, register int key)
 }
 
 /* Shift with a key for the cursor, and all such keys that follow */
+#ifdef TC101
+static void markWithKeys(windowHandle window, unsigned *place, int meaning)
+#else
 static void markWithKeys(windowHandle window, unsigned *place, register int meaning)
+#endif
 {
+#ifdef TC101
+	register int key;
+	struct textPlace anchor;
+#else
 	int key;
 	struct textPlace anchor;
 	int flags;
+#endif
 	register struct shiftKey *s;
 
 	for (s = shiftKeys; s->meaning != meaning; s++) if (!s->meaning) return;
+#ifdef TC101
+	usePage(currentPage());
+	EDITOR_RECORD(window)->flags &= ~BLOCK_HIDDEN;
+#else
 	flags = EDITOR_RECORD(window)->flags;
 	EDITOR_RECORD(window)->flags &= ~(REPLACE_BLOCK | BLOCK_HIDDEN);
+#endif
 	if (lastKey->shifts & CTRL_SHIFT) {
 		takeAnchor(window, &anchor);
 		markFromAnchor(window, &anchor);
@@ -773,19 +935,25 @@ static void markWithKeys(windowHandle window, unsigned *place, register int mean
 	}
 	for (;;) {
 		markFromAnchor(window, &anchor);
-		refreshEditor(window);
+		PAINT_MARKED(window);
 		runKey(window, place, s->plain);
+#ifndef TC101
 		EDITOR_RECORD(window)->flags &= ~REPLACE_BLOCK;
+#endif
 		markFromAnchor(window, &anchor);
-		refreshEditor(window);
+		PAINT_MARKED(window);
 		showPosition(window, 1);
 		while (!(key = PEEK_KEY()));
 		meaning = keyOf(key);
+#ifdef TC101
+		for (s = shiftKeys; s->meaning != meaning; s++) if (!s->meaning) return;
+#else
 		for (s = shiftKeys; s->meaning != meaning; s++) if (!s->meaning) {
 			EDITOR_RECORD(window)->flags &= ~DIALOG_FLAGS;
 			EDITOR_RECORD(window)->flags |= flags & DIALOG_FLAGS;
 			return;
 		}
+#endif
 		READ_KEY();
 	}
 }
@@ -863,8 +1031,13 @@ void lineNumberDialog(windowHandle window)
 	if (showDialog(&goToLineDialog) != ANSWER_LEFT) {
 		line = parseWord(text, &ok);
 		if (ok) {
+#ifdef TC101
+			EDITOR_RECORD(window)->cursor.line = line;
+			EDITOR_RECORD(window)->cursor.column = 1;
+#else
 			CallEditor(window, ED_GOTO_POSITION, line, 1);
 			CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+#endif
 			refreshEditor(window);
 		}
 	}
@@ -873,12 +1046,24 @@ void lineNumberDialog(windowHandle window)
 /* the cursor to the mouse. Gives 0 when that is not in the window */
 static int near clickCursor(windowHandle window)
 {
+#ifdef TC101
 	unsigned at;
+	register int place;
+#else
+	unsigned at;
+#endif
 
 	if (isInWindow(lastKey->at)) {
 		CallEditor(window, ED_SET_PREV_POS);
 		at = placeInPage(lastKey->at);
+#ifdef TC101
+		place = LOW(at) + EDITOR_RECORD(window)->corner.column - 1;
+		EDITOR_RECORD(window)->cursor.column = place;
+		place = HIGH(at) + EDITOR_RECORD(window)->corner.line - 1;
+		EDITOR_RECORD(window)->cursor.line = place;
+#else
 		CallEditor(window, ED_GOTO_POSITION, HIGH(at) + EDITOR_RECORD(window)->corner.line - 1, LOW(at) + EDITOR_RECORD(window)->corner.column - 1);
+#endif
 		updateScreen(window);
 		return 1;
 	}
@@ -897,6 +1082,7 @@ static void near takeLastInput(inputField far *field, register struct findText *
 	}
 }
 
+#ifndef TC101
 /* the buttons of the question at each text: Change All, */
 int chosenTheRest(void)
 {
@@ -908,18 +1094,28 @@ int skipThis(void)
 {
 	return THIS_ONE;
 }
+#endif
 
+#ifdef TC101
+#define replaceQuestion	askYesNoDialog	/* its place is left as it was afterwards */
+#else
+#define replaceQuestion	replaceAskDialog
+#endif
 /* searches as findFlags says, and replaces when REPLACE_IT is there */
 void searchLoop(windowHandle window)
 {
+#ifndef TC101
 	int kept;
+#endif
 	dialog far *box;
 	struct page far *p;
 	int middle, below, lowest, above;
 	register int count, row;
 
 	count = 1;
+#ifndef TC101
 	kept = findFlags;
+#endif
 	while (count--) {
 		if (!CallEditor(window, ED_SEARCH, (struct findText far *)&theSearchText)) {
 			if (findFlags & REPLACE_IT) {
@@ -927,7 +1123,7 @@ void searchLoop(windowHandle window)
 				if (!(findFlags & NO_QUESTION)) {
 					cursorToMiddle(window);
 					/* the question must not hide the text that was found */
-					box = farAddress(&replaceAskDialog);
+					box = farAddress(&replaceQuestion);
 					p = pageRecord();
 					middle = (p->textBottom + p->textTop) >> 1;
 					row = HIGH(placeOnScreen(cursorPlace()));
@@ -939,6 +1135,15 @@ void searchLoop(windowHandle window)
 					else if (above > 2) box->window.place.top = above;
 					else box->window.place.top = 2;
 					box->window.place.left = (SCREEN_COLUMNS - box->window.width) / 2;
+#ifdef TC101
+					switch (showNoticeBox(NK_YES_NO, (char far *)replaceAsk, 0L)) {
+					case ANSWER_YES:
+						CallEditor(window, ED_REPLACE_FOUND, (struct findText far *)&theReplaceText);
+						break;
+					case ANSWER_CANCEL:
+						count = 0;
+					}
+#else
 					switch (showDialog(&replaceAskDialog)) {
 					case ANSWER_OK:
 						CallEditor(window, ED_REPLACE_FOUND, (struct findText far *)&theReplaceText);
@@ -952,7 +1157,8 @@ void searchLoop(windowHandle window)
 					case ANSWER_LEFT:
 						count = 0;
 					}
-					box = farAddress(&replaceAskDialog);
+#endif
+					box = farAddress(&replaceQuestion);
 					box->window.place.left = box->window.place.top = CENTRED;
 				} else CallEditor(window, ED_REPLACE_FOUND, (struct findText far *)&theReplaceText);
 			}
@@ -962,9 +1168,13 @@ void searchLoop(windowHandle window)
 		}
 		theSearchText.flags &= ~FIND_FROM_START;
 	}
+#ifndef TC101
 	CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+#endif
 	refreshEditor(window);
+#ifndef TC101
 	findFlags = kept;
+#endif
 }
 
 /* what a search has found is not shown any longer */
@@ -988,17 +1198,29 @@ int runKey(windowHandle window, unsigned *place, register int key)
 
 	forgetFound(window);
 	result = CallEditor(window, key);
+#ifdef TC101
+	textFlags = EDITOR_RECORD(window)->flags;
+	editorToVariables();
+	dialogToEditor();
+#else
 	textFlags = EDITOR_RECORD(window)->flags & (DIALOG_FLAGS & ~REPLACE_BLOCK) | textFlags & REPLACE_BLOCK;
 	CallEditor(window, ED_END_MACRO);
+#endif
 	switch (result) {
 	case DO_MENU:
 		return SK_MENU;
 	case DO_WRITE_BLOCK:
 		result = openNewFile();
 		if (result >= 0) {
+#ifdef TC101
+			CallEditor(window, ED_WRITE_BLOCK, result);
+#else
 			if (CallEditor(window, ED_WRITE_BLOCK, result) < 0) showFatal(fileWriteError, 0);
+#endif
 			CLOSE_FILE(result);
+#ifndef TC101
 			checkNewerFiles();
+#endif
 			break;
 		}
 		if (result < -1) goto leave;
@@ -1108,16 +1330,29 @@ int runKey(windowHandle window, unsigned *place, register int key)
 				} else EDITOR_RECORD(window)->corner.column = 1;
 			} else {
 				CallEditor(window, ED_FIX_SCREEN_POS);
+#ifdef TC101
+				if (EDITOR_RECORD(window)->cursor.column > EDITOR_RECORD(window)->columns) {
+					int columns = EDITOR_RECORD(window)->columns;
+
+					EDITOR_RECORD(window)->cursor.column -= columns;
+				} else EDITOR_RECORD(window)->cursor.column = 1;
+#else
 				if (EDITOR_RECORD(window)->cursor.column > EDITOR_RECORD(window)->columns)
 					CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->cursor.line, EDITOR_RECORD(window)->cursor.column - EDITOR_RECORD(window)->columns);
 				else CallEditor(window, ED_LEFT_OF_LINE);
+#endif
 				CallEditor(window, ED_FIX_CURSOR_POS);
 			}
 			showScrolled(window);
 			break;
 		case DOWN_BAR_DRAGGED:
+#ifdef TC101
+			result = sliderAt(1, CallEditor(window, ED_COUNT_LINES_COMMAND), lastKey->at) - EDITOR_RECORD(window)->rows / 2;
+			EDITOR_RECORD(window)->corner.line = result > 0 ? result : 1;
+#else
 			result = sliderAt(1, CallEditor(window, ED_COUNT_LINES_COMMAND), lastKey->at);
 			EDITOR_RECORD(window)->corner.line = (unsigned)result > 0 ? result : 1;
+#endif
 			showScrolled(window);
 			break;
 		case ACROSS_BAR_DRAGGED: {
@@ -1132,9 +1367,18 @@ int runKey(windowHandle window, unsigned *place, register int key)
 				int columns = EDITOR_RECORD(window)->columns;
 
 				EDITOR_RECORD(window)->corner.column += columns;
+#ifdef TC101
+			} else {
+				int columns;
+
+				CallEditor(window, ED_FIX_SCREEN_POS);
+				columns = EDITOR_RECORD(window)->columns;
+				EDITOR_RECORD(window)->cursor.column += columns;
+#else
 			} else {
 				CallEditor(window, ED_FIX_SCREEN_POS);
 				CallEditor(window, ED_GOTO_POSITION, EDITOR_RECORD(window)->cursor.line, EDITOR_RECORD(window)->cursor.column + EDITOR_RECORD(window)->columns);
+#endif
 				CallEditor(window, ED_FIX_CURSOR_POS);
 			}
 			showScrolled(window);
@@ -1181,11 +1425,22 @@ int runKey(windowHandle window, unsigned *place, register int key)
 	case 0:
 		break;
 	}
+#ifdef TC101
+	return 0;
+#else
 	CallEditor(window, ED_END_MACRO);
 	return 0;
+#endif
 leave:
+#ifdef TC101
+	showInFrames(window);
+	enableCommands(COMMAND_BIT(CB_COPY) | COMMAND_BIT(CB_CUT), !hasBlock(window));
+	enableCommands(COMMAND_BIT(CB_PASTE), !hasBlock(clipboardEditor));
+	enableCommands(COMMAND_BIT(CB_RESTORE_LINE), EDITOR_RECORD(window)->restoreStart.line == 0);
+#else
 	CallEditor(window, ED_END_MACRO);
 	showInFrames(window);
+#endif
 	return result;
 }
 
@@ -1269,7 +1524,11 @@ void showScrolled(windowHandle window)
 
 void refreshEditor(windowHandle window)
 {
+#ifdef TC101
+	CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+#else
 	CallEditor(window, ED_FIX_SCREEN_POS);
+#endif
 	EDITOR_RECORD(window)->paintedTop = 0;
 	paintActive(window, ED_SMART_REFRESH_SCREEN);
 }
@@ -1314,6 +1573,7 @@ void paintBehind(windowHandle window)
 }
 
 /* ---- the user works in a window */
+#ifndef TC101
 /* when the text has changed since the last time: the breakpoints move with their lines, and the program must be made again */
 static void noteChanges(windowHandle window)
 {
@@ -1328,6 +1588,7 @@ static void noteChanges(windowHandle window)
 		UPDATE_EDITOR_FILE_TIME();
 	}
 }
+#endif
 
 int workEdit(windowHandle window)
 {
@@ -1347,13 +1608,47 @@ int workEdit(windowHandle window)
 	}
 	setCursor(cursorShape(CURSOR_LINE));
 	command = doKeys(window);
+#ifdef TC101
+	text = EDITOR_RECORD(window)->text;
+	NEED(text);
+	if (IN_TEXT(text, status) & JUST_MODIFIED) {
+		IN_TEXT(text, status) &= ~JUST_MODIFIED;
+		readBreaksBack(window);
+		linkState = 1;
+		UPDATE_EDITOR_FILE_TIME();
+	}
+#else
 	noteChanges(window);
+#endif
 	setCursor(cursorShape(CURSOR_HIDDEN));
 	catchDepth--;
 	return command;
 }
 
 /* ---- files */
+#ifdef TC101
+int saveEditorsTexts(int all)
+{
+	struct editorWindow far *p;
+	unsigned far *text;
+
+	for (p = (struct editorWindow far *)handleAddress(editRecords); p->page != LAST_RECORD; p++, p = MK_FP(FP_SEG(handleAddress(editRecords)), FP_OFF(p))) {
+		text = p->text;
+		if (text) {
+			NEED(text);
+			if (IN_TEXT(text, status) & TEXT_MODIFIED
+			    && !(programOutputWindow && FP_OFF(p) == FP_OFF(programOutputWindow))
+			    && FP_OFF(p) != FP_OFF(projectNotes) && FP_OFF(p) != FP_OFF(clipboardEditor)) {
+				if (all != 1) {
+					if (!askSaving(ADDRESS(editRecords, FP_OFF(p)))) return 0;
+				} else if (saveEditor(ADDRESS(editRecords, FP_OFF(p))) == DONE) return 0;
+				showInFrames(ADDRESS(editRecords, FP_OFF(p)));
+			}
+		}
+	}
+	return 1;
+}
+#else
 int saveEditorsTexts(int all)
 {
 	struct editorWindow far *window;
@@ -1398,6 +1693,7 @@ int saveEditorsTexts(int all)
 		}
 	return answer != 0;
 }
+#endif
 
 /* always gives 0. A file that is not there gives an empty text */
 int loadTheFile(windowHandle window, register char *name)
@@ -1439,6 +1735,23 @@ int loadTheFile(windowHandle window, register char *name)
 	return 0;
 }
 
+#ifdef TC101
+int writeEditorFile(windowHandle window, char *name)
+{
+	int file;
+	int trouble = 0;
+
+	if ((file = OPEN_FILE(name, NEW_FILE)) < 0) trouble = WRITE_CREATE;
+	else if (CallEditor(window, ED_WRITE_TEXT_FILE, file) < 0) {
+		trouble = WRITE_FULL;
+		CLOSE_FILE(file);
+	} else {
+		CLOSE_FILE(file);
+		SET_KNOWN_FILE_TIME(name, FILE_TIME(name));
+	}
+	return trouble;
+}
+#else
 int writeEditorFile(windowHandle window, register char *name)
 {
 	int trouble = 0;
@@ -1468,7 +1781,26 @@ int writeEditorFile(windowHandle window, register char *name)
 	}
 	return trouble;
 }
+#endif
 
+#ifdef TC101
+void nameEditor(windowHandle window, char *name)
+{
+	struct editorWindow far *other;
+	struct editorWindow far *w;
+	unsigned far *text;
+	register unsigned page;
+
+	if (recordOfEditor(window)) {
+		dropRecordOfFile(window);
+		addNewFileEntry(name, EDITOR_RECORD(window)->text);
+	}
+	page = (w = farAddress(window))->page;
+	text = w->text;
+	for (other = MK_FP(FP_SEG(window), 0); (w = farAddress(other))->page != LAST_RECORD; other++)
+		if ((w->text == text) & (w->page != page)) writeEditorTitle(other, editorColours[TITLE_COLOUR]);
+}
+#else
 void nameEditor(windowHandle window, register char *name)
 {
 	struct editorWindow far *other;
@@ -1489,6 +1821,7 @@ void nameEditor(windowHandle window, register char *name)
 			if ((w->text == text) & (w->page != page)) writeEditorTitle(other, editorColours[TITLE_COLOUR]);
 	}
 }
+#endif
 
 char *whichFile(windowHandle window)
 {
@@ -1497,14 +1830,14 @@ char *whichFile(windowHandle window)
 }
 
 /* what the editor engine calls to read and write; TO and FROM are the segment word of a block */
-int readEditorPart(register int file, void far *to, register unsigned size)
+int readEditorPart(REGISTER_20 int file, void far *to, REGISTER_20 unsigned size)
 {
 	if (file == (int)FROM_LIST) return takeOutput(&movedBlockText, to, size);
 	return readFile(file, ADDRESS(*(unsigned far *)to, 0), size);
 }
 
 /* the same for writing. Returns how many bytes are written; a number below 0 is an error of DOS */
-int writeTextPart(register int file, void far *from, register unsigned size)
+int writeTextPart(REGISTER_20 int file, void far *from, REGISTER_20 unsigned size)
 {
 	if (file == (int)FROM_LIST) return appendOutputList(&movedBlockText, from, size);
 	return writeFile(file, ADDRESS(*(unsigned far *)from, 0), size);

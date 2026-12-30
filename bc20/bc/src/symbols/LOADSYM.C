@@ -23,6 +23,7 @@
 #include "DEBUGTAB.H"
 #include "CATCH.H"
 #include "INSPITEM.H"
+#include "VERSION.H"
 
 extern void SET_DEFAULT_OWNER_TAG(char owner);
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
@@ -154,9 +155,11 @@ typedef struct {			/* in front of the overlays */
 #define SYMBOLS_MAGIC	0x52FB
 #define OVERLAYS_MAGIC	0x4246
 
+#ifndef TC101
 /* match: tableKinds begins one byte later than the text needs. Perhaps the text was in a small file of its own, whose data the linker
    put here */
 char thisText[6] = "this";
+#endif
 
 static int near readTable(void *to, long position, unsigned size);
 static int near initPages(void);
@@ -216,6 +219,9 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	i = IDE_READ(symbolFile, &segment, (unsigned)&exe, sizeof(exe));
 	if (i != sizeof(exe) || exe.magic != EXE_MAGIC)
 		return failLoading(NOT_A_PROGRAM);
+#ifdef TC101
+	position = ((unsigned long)(exe.pages - 1) << 9) + exe.bytesInLastPage;
+#else
 	if (exe.relocationsAt == NEW_EXE) {
 		long newHeader;
 		unsigned magic;
@@ -228,6 +234,7 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	}
 	/* the table begins at the next paragraph behind the image */
 	position = ((unsigned long)(exe.pages - 1) << 9) + (((unsigned long)exe.bytesInLastPage + 16 - 1) & ~15L);
+#endif
 	if (exe.bytesInLastPage == 0)
 		position += 512;
 	IDE_LSEEK(symbolFile, position, 0);
@@ -245,6 +252,12 @@ again:
 		overlaid = 1;
 		goto again;
 	}
+#ifdef TC101
+	if (tableHeader.extensionSize == sizeof(extensionOfSymbols)) {
+		i = IDE_READ(symbolFile, &segment, (unsigned)&extensionOfSymbols, sizeof(extensionOfSymbols));
+		if (i != sizeof(extensionOfSymbols))
+			return failLoading(NO_SYMBOLS);
+#else
 	namesAt = 0;
 	if (tableHeader.extensionSize) {
 		unsigned size;
@@ -260,6 +273,7 @@ again:
 			IDE_LSEEK(symbolFile, tableHeader.extensionSize - sizeof(extensionOfSymbols), 1);
 		if (size >= 16 && tableHeader.version >= 0x300)
 			namesAt = extensionOfSymbols.names;
+#endif
 		hasExtension = 1;
 	} else
 		hasExtension = 0;
@@ -268,8 +282,10 @@ again:
 	rest = end - position;
 	if (!rest)
 		return failLoading(WRONG_SYMBOLS);
+#ifndef TC101
 	if (namesAt)
 		namesAt += position;
+#endif
 	IDE_LSEEK(symbolFile, position, 0);
 
 	symbolBytes = (unsigned long)tableHeader.symbols * sizeof(symbol);
@@ -316,7 +332,9 @@ again:
 		overloadsAt = position;
 		position = position + (overloadBytes + extensionOfSymbols.scopeClasses * 4 + extensionOfSymbols.moduleClasses * 8);
 	}
+#ifndef TC101
 	if (!namesAt)
+#endif
 		namesAt = position;
 
 	SET_DEFAULT_OWNER_TAG(tablesOwner);
@@ -415,8 +433,10 @@ again:
 					*(nameTable + &name[MOST_NAMES]) = 0;
 				length = STRING_LENGTH(nameTable + name) + 1;
 			}
+#ifndef TC101
 			if ((tableHeader.flags & DF_CASE) == 0)
 				RTL_STRLWR(nameTable + name);
+#endif
 			*(hashKeys + key) = hashName(nameTable + name);
 			key++;
 			*(NAME_POSITIONS + to) = at;
@@ -479,10 +499,10 @@ loaded:
 
 		for (p = 0, i = 0; i < (int)tableHeader.symbols; i++, p++)
 			if (FIELD(symbolTable, p, flags).class == SC_STATIC)
-				FIELD(symbolTable, p, segment) += loadSegment;
+				ADD_TO(FIELD(symbolTable, p, segment), loadSegment);
 	}
 	for (s = 0, i = 0; i < (int)tableHeader.segments; i++, s++)
-		FIELD(segmentsTable, s, segment) += loadSegment;
+		ADD_TO(FIELD(segmentsTable, s, segment), loadSegment);
 	SET_DEFAULT_OWNER_TAG(ownerBefore);
 	if (overlaid) {
 		void (far * far *hook)(void);
@@ -634,12 +654,12 @@ static void near orderNumbers(void)
    free block.
    bug (read, not run): their numbers must be 1 and 2, as loadName() counts, but 0 and 1 are put in; so loadName(1) gives the
    second name as long as that block is there */
-static void near initNames(register nameBlock *start, unsigned size)
+static void near initNames(REGISTER_20 nameBlock *start, unsigned size)
 {
-	nameBlock *second;
+	REGISTER_101 nameBlock *second;
 	unsigned length, secondLength;
 	unsigned firstSize, secondSize;
-	register nameBlock *first;
+	REGISTER_20 nameBlock *first;
 
 	namesStart = (unsigned)start;
 	namesSize = size;
@@ -723,9 +743,9 @@ static int near initPages(void)
 int indexSymbols(void)
 {
 	unsigned number;
-	unsigned count;
-	register symbol *s;
-	register unsigned left;
+	REGISTER_101 unsigned count;
+	REGISTER_20 symbol *s;
+	REGISTER_20 unsigned left;
 
 	left = tableHeader.symbols;
 	count = 0;

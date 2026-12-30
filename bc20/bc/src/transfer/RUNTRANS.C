@@ -38,6 +38,13 @@
 #include "PROJFILE.H"
 #include "MSGWIN.H"
 #include "MAINLOOP.H"
+#include "VERSION.H"
+
+#ifdef TC101
+#define NEAR_20				/* a function that only 2.0 has made near */
+#else
+#define NEAR_20	near
+#endif
 
 extern void OVR_STORE_DATA(void far *image, void far *from);	/* the data of an overlay becomes this block */
 extern unsigned LOGICAL_COLUMN;		/* of a message, as LOGICAL_LINE and the next two */
@@ -67,9 +74,14 @@ extern char far * far pascal RTL_SEARCHPATH(char far *name);
 #define FROM_MAKE	0x10		/* a translator: no window */
 #define CONFIG_SAVED	0x20		/* $CONFIG: the program may change the configuration file */
 
+#ifdef TC101
+static char macroSign = '$';
+#endif
 int chosenProgram = 0;		/* the item of the menu, or the line of the dialog */
+#ifndef TC101
 static char pipeName[] = "$$PIPE$$.TC$";
 static char filterOutput[] = "$$FILT$$.TC$";
+#endif
 
 /* match: public, and in the order that the linker's key gives their names */
 char *promptPlace;		/* where $PROMPT stood */
@@ -131,7 +143,10 @@ void updateMenuTitles(void)
 		if ((tilde = findCharacter(menuNames[item], '~')) != 0) {
 			copyText(tilde, tilde + 1);
 			ITEM_OF(item).letter = *tilde;
-		} else ITEM_OF(item).letter = 0;
+		}
+#ifndef TC101
+		else ITEM_OF(item).letter = 0;
+#endif
 		if ((length = STRING_LENGTH(menuNames[item])) > width) width = length;
 	}
 	edge = SYSTEM_MENU->left + width + 3;
@@ -186,7 +201,7 @@ void countInstalledPrograms(void)
 }
 
 /* room for one more record in the copy, before the program AT */
-static void near insertProgram(register int at)
+static void NEAR_20 insertProgram(register int at)
 {
 	register int size;
 
@@ -197,7 +212,7 @@ static void near insertProgram(register int at)
 }
 
 /* takes the program AT out of the copy; not the record behind the last one */
-static void near removeProgram(register int at)
+static void NEAR_20 removeProgram(register int at)
 {
 	register int size;
 
@@ -209,6 +224,7 @@ static void near removeProgram(register int at)
 	}
 }
 
+#ifndef TC101
 /* ---- the macros. macroNow goes through the line; each macro is cut out, and what it stands for put in */
 
 static void near beginMacros(register int how)
@@ -219,8 +235,10 @@ static void near beginMacros(register int how)
 	lineTrouble = 0;
 }
 
+#endif
+
 /* 0 when they are equal; capitals and small letters are the same */
-static int near lettersDiffer(register char *a, register char *b, int count)
+static int NEAR_20 lettersDiffer(REGISTER_20 char *a, REGISTER_20 char *b, REGISTER_101 int count)
 {
 	while (count != 0) {
 		if (RTL_TOUPPER(*a) != RTL_TOUPPER(*b)) return 1;
@@ -231,8 +249,246 @@ static int near lettersDiffer(register char *a, register char *b, int count)
 	return 0;
 }
 
+#ifdef TC101
+/* ---- the macros of 1.01: each is cut out where it stands, and what it stands for put in */
+
+/* cuts so many letters at AT, and puts the text there */
+static void replaceText(register char *at, register char *text, int cut)
+{
+	copyText(at, at + cut);
+	RTL_MEMMOVE(at + textLength(text), at, textLength(at) + 1);
+	RTL_MEMMOVE(at, text, textLength(text));
+}
+
+/* copies a macro's name from TEXTS.C, and returns TO */
+static char *bringText(char *to, char far *from)
+{
+	STRING_COPY(to, from);
+	return to;
+}
+
+#define MACRO_NAME(to, number)	bringText(to, ((char (far *)[MACRO_ROOM])OVR_ENSURE_IMAGE_LOADED(transferMacros))[number])
+
+/* a number for nameFor() from the macro that is the argument of $DRIVE() and its like, without its $. ITS_NAME is for the name */
+static int whichName(char *at, char *itsName)
+{
+	register int i;
+
+	if (*at == macroSign) RTL_MEMMOVE(at, at + 1, STRING_LENGTH(at));
+	else return -1;
+	for (i = 0; i < 4 && lettersDiffer(at, MACRO_NAME(itsName, i), STRING_LENGTH(itsName)); i++) ;
+	return i;
+}
+
+/* the whole path of a file: M_EDNAME, M_EXENAME, M_PRJNAME or M_ERRNAME; 0 when there is none. OF_ITEM: the edited file is that of the
+   project's item that is being made. TO is only used when the name does not stand somewhere */
+static char *nameFor(register char *to, int which, int ofItem)
+{
+	char source[PATH_SIZE];
+	register char *name;
+
+	switch (which) {
+	case M_EDNAME:
+		if (ofItem) {
+			getCurrentFileName(to);
+			name = to;
+		} else name = whichFile(EDITED_WINDOW);
+		break;
+	case M_EXENAME:
+		splitName(programSource(source));
+		if (outputDirectory[0] != 0) STRING_APPEND(STRING_COPY(to, outputDirectory), &slash);
+		else *to = 0;
+		STRING_APPEND(STRING_APPEND(to, pathName), exeExtension);
+		name = to;
+		break;
+	case M_PRJNAME:
+		name = projectName;
+		break;
+	case M_ERRNAME:
+		if (currentLine <= countedLines) {
+			writeMessageAsText(currentLine);
+			if (CURRENT_FILE_NAME) {
+				STRING_COPY(to, ADDRESS(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
+				name = to;
+				break;
+			}
+		}
+		name = 0;
+		break;
+	}
+	if (IS_TEXT(name)) {
+		fullPath(name, name);
+		capitals(name);
+	}
+	return name;
+}
+
+#define CUT_MACRO()	replaceText(--at, "", STRING_LENGTH(word) + 1)
+
+/* puts in what the macros of the line stand for, and sets runMode after them */
+int expandMacrosIn(char *line, int ofItem)
+{
+	char number[6];
+	int i;
+	windowHandle window;
+	char word[16], text[PATH_SIZE], source[PATH_SIZE];
+	register char *at;
+	register int macro;
+
+	at = line;
+	kilobytesOfProgram = -1;
+	runMode = 0;
+	while ((at = findCharacter(at, macroSign)) != 0) {
+		at++;
+		for (macro = 0; macro < M_MSG && lettersDiffer(at, MACRO_NAME(word, macro), STRING_LENGTH(word)); macro++) ;
+		switch (macro) {
+		case M_EDNAME:
+		case M_EXENAME:
+		case M_PRJNAME:
+		case M_ERRNAME:
+			replaceText(--at, nameFor(text, macro, ofItem), STRING_LENGTH(word) + 1);
+			break;
+		case M_NOSWAP:
+			CUT_MACRO();
+			runMode |= NO_SWAP;
+			break;
+		case M_LINE:
+			unsignedText(EDITOR_RECORD(EDITED_WINDOW)->cursor.line, number);
+			replaceText(--at, number, STRING_LENGTH(word) + 1);
+			break;
+		case M_COL:
+			unsignedText(EDITOR_RECORD(EDITED_WINDOW)->cursor.column, number);
+			replaceText(--at, number, STRING_LENGTH(word) + 1);
+			break;
+		case M_ERRLINE:
+			number[0] = 0;
+			if (currentLine <= countedLines) {
+				writeMessageAsText(currentLine);
+				unsignedText(LOGICAL_LINE, number);
+			}
+			replaceText(--at, number, STRING_LENGTH(word) + 1);
+			break;
+		case M_ERRCOL:
+			number[0] = 0;
+			if (currentLine <= countedLines) {
+				writeMessageAsText(currentLine);
+				unsignedText(LOGICAL_COLUMN, number);
+			}
+			replaceText(--at, number, STRING_LENGTH(word) + 1);
+			break;
+		case M_TASM:		/* "source,object"; the source is saved */
+			CUT_MACRO();
+			runMode |= NO_SWAP;
+			runMode |= TO_MESSAGES;
+			STRING_COPY(filterFile, "TASM2MSG");
+			copyText(source, nameFor(source, M_EDNAME, ofItem));
+			makeRelative(source);
+			replaceText(at, source, 0);
+			if (IS_TEXT(source)) {
+				at += STRING_LENGTH(source);
+				replaceText(at, ",", 0);
+				at++;
+				splitName(nameFor(text, M_EXENAME, ofItem));
+				STRING_APPEND(STRING_COPY(text, pathDrive), pathDirectory);
+				splitName(source);
+				STRING_APPEND(STRING_APPEND(text, pathName), ".OBJ");
+				makeRelative(text);
+				replaceText(at, text, 0);
+				at += STRING_LENGTH(text);
+				if ((window = editorOfFile(source)) != 0 && hasModified(window)) saveEditor(window);
+			}
+			break;
+		case M_SAVE:
+			CUT_MACRO();
+			while (*at == ' ') RTL_MEMMOVE(at, at + 1, STRING_LENGTH(at));
+			for (i = M_ALL; i < MACRO_COUNT && lettersDiffer(at, MACRO_NAME(word, i), STRING_LENGTH(word)); i++) ;
+			switch (i - M_ALL) {
+			case M_ALL - M_ALL:
+				replaceText(at, "", STRING_LENGTH(word));
+				saveEditorsTexts(1);
+				break;
+			case M_CUR - M_ALL:
+				replaceText(at, "", STRING_LENGTH(word));
+				if (hasModified(EDITED_WINDOW)) saveEditor(EDITED_WINDOW);
+				break;
+			case M_SAVE_PROMPT - M_ALL:
+				replaceText(at, "", STRING_LENGTH(word));
+				keepChanged = 1;
+				saveEditorsTexts(0);
+				keepChanged = 0;
+				break;
+			}
+			break;
+		case M_CONFIG:		/* saves the options; the name of their file is put in */
+			saveConfig();
+			STRING_COPY(text, "TCCONFIG.TC");
+			if (!fileExists(text)) STRING_APPEND(STRING_COPY(text, systemPath), "TCCONFIG.TC");
+			replaceText(--at, text, STRING_LENGTH(word) + 1);
+			runMode |= CONFIG_SAVED;
+			break;
+		case M_DRIVE:
+			CUT_MACRO();
+			splitName(nameFor(text, whichName(at, word), ofItem));
+			replaceText(at, pathDrive, STRING_LENGTH(word) + 1);
+			break;
+		case M_DIR:
+			CUT_MACRO();
+			splitName(nameFor(text, whichName(at, word), ofItem));
+			replaceText(at, pathDirectory, STRING_LENGTH(word) + 1);
+			break;
+		case M_NAME:
+			CUT_MACRO();
+			splitName(nameFor(text, whichName(at, word), ofItem));
+			replaceText(at, pathName, STRING_LENGTH(word) + 1);
+			break;
+		case M_EXT:
+			CUT_MACRO();
+			splitName(nameFor(text, whichName(at, word), ofItem));
+			replaceText(at, pathSuffix, STRING_LENGTH(word) + 1);
+			break;
+		case M_PROMPT:
+			CUT_MACRO();
+			promptPlace = at;
+			runMode |= ASK_ARGUMENTS;
+			break;
+		case M_MEM:
+			CUT_MACRO();
+			if ((i = findCharacter(at, ')') - at) < 0) i = 0;
+			RTL_STRNCPY(word, at, i);
+			word[i] = 0;
+			replaceText(at, "", i + 1);
+			if ((kilobytesOfProgram = parseWord(word, &i)) == 0) kilobytesOfProgram = -1;
+			break;
+		case M_CAP:
+			CUT_MACRO();
+			while (*at == ' ') RTL_MEMMOVE(at, at + 1, STRING_LENGTH(at));
+			for (i = M_MSG; i < M_ALL && lettersDiffer(at, MACRO_NAME(word, i), STRING_LENGTH(word)); i++) ;
+			switch (i - M_MSG) {
+			case M_MSG - M_MSG:
+				replaceText(at, "", STRING_LENGTH(word));
+				filterFile[0] = 0;
+				while (*at != ')' && *at != 0) {
+					STRING_APPEND_N(filterFile, at, 1);
+					RTL_MEMMOVE(at, at + 1, STRING_LENGTH(at));
+				}
+				if (*at != 0) {
+					runMode |= TO_MESSAGES;
+					RTL_MEMMOVE(at, at + 1, STRING_LENGTH(at));
+				}
+				break;
+			case M_EDIT - M_MSG:
+				replaceText(at, "", STRING_LENGTH(word));
+				runMode |= OUTPUT_TO_EDITOR;
+				break;
+			}
+			break;
+		}
+	}
+	return 1;
+}
+#else
 /* copies a text from an overlay with data, and returns TO */
-static char *near bringText(register char *to, char far *from)
+static char *NEAR_20 bringText(register char *to, char far *from)
 {
 	STRING_COPY(to, OVR_ENSURE_IMAGE_LOADED(from));
 	return to;
@@ -756,12 +1012,14 @@ int expandMacrosIn(char *line, int how, register int last)
 	return !lineTrouble;
 }
 
+#endif
+
 /* ---- what the filter has written, from pipeNumber through a buffer */
 #define READ_SIZE	4096
 #define NOTHING_LEFT	0x7F
 
 /* the next byte of the filter's output, or NOTHING_LEFT */
-static char near nextByte(void)
+static char NEAR_20 nextByte(void)
 {
 	if (readAt < bufferSize) return ((char _seg *)handleAddress(fileBlock))[readAt++];
 	readAt = 0;
@@ -774,7 +1032,7 @@ static char near nextByte(void)
 /* a text of the filter's output, up to its 0.
    bug (read, not run): of a text with SIZE letters or more, SIZE + 1 letters are taken and a 0 is put behind them: two bytes more than
    SIZE. And the byte behind the 0 of a shorter text is cleared too, which for SIZE - 1 letters lies behind the caller's SIZE bytes */
-static void near readText(register char *to, register int size)
+static void NEAR_20 readText(register char *to, REGISTER_20 int size)
 {
 	while ((*to++ = nextByte()) != 0 && size-- != 0) ;
 	if (*to != 0) *to = 0;
@@ -783,7 +1041,7 @@ static void near readText(register char *to, register int size)
 /* ---- where a program is */
 
 /* puts the directory before the name; 0 when it is not found */
-static int near findProgram(register char *name)
+static int NEAR_20 findProgram(register char *name)
 {
 	char far *found;
 
@@ -799,14 +1057,22 @@ static int near findProgram(register char *name)
 }
 
 /* finds a .COM, .EXE or .BAT file; for the last the program is COMMAND.COM */
-static int near completeProgram(register char *name, register char *arguments)
+static int NEAR_20 completeProgram(register char *name, REGISTER_20 char *arguments)
 {
+#ifdef TC101
+	char line[80] = "/c ", given[PATH_SIZE];
+
+	STRING_COPY(given, name);
+	splitName(name);
+	if (!(int)pathSuffix[0]) {
+#else
 	int parts;
 	char line[84], given[PATH_SIZE];
 
 	STRING_COPY(given, name);
 	parts = splitName(name);
 	if (!(parts & HAS_EXTENSION)) {
+#endif
 		STRING_APPEND(name, ".COM");
 		if (findProgram(name)) return 1;
 		STRING_COPY(pathSuffix, ".EXE");
@@ -818,8 +1084,12 @@ static int near completeProgram(register char *name, register char *arguments)
 	if (findProgram(name)) {
 		capitals(pathSuffix);
 		if (STRING_COMPARE(pathSuffix, ".BAT") == 0) {
+#ifdef TC101
+			STRING_COPY(arguments, STRING_APPEND(STRING_APPEND(STRING_APPEND(line, name), " "), arguments));
+#else
 			formatInto(line, "/c %s %s", (char far *)name, (char far *)arguments);
 			copyText(arguments, line);
+#endif
 			STRING_COPY(name, RTL_GETENV(comspecName));
 			if (findProgram(name)) return 1;
 		} else return 1;
@@ -855,6 +1125,24 @@ int numberByTitle(char *title)
 	return NOT_THERE;
 }
 
+#ifdef TC101
+/* the number of the program with this title, a translator, or NOT_THERE */
+static int translatorIn(char *title)
+{
+	char wanted[TITLE_ROOM], other[TITLE_ROOM];
+	register int i;
+
+	STRING_COPY(wanted, title);
+	removeTitleTilde(wanted);
+	for (i = 0; !IS_LAST(PROGRAMS[i]); i++)
+		if (PROGRAMS[i].kind & TRANSLATOR) {
+			STRING_COPY(other, PROGRAMS[i].title);
+			removeTitleTilde(other);
+			if (STRING_COMPARE(wanted, other) == 0) return i;
+		}
+	return NOT_THERE;
+}
+#else
 /* the number of the translator with this title among PROGRAMS, or NOT_THERE */
 static int far translatorIn(char *title, transferProgram far *programs)
 {
@@ -910,7 +1198,13 @@ int findATranslator(register char *title, int ask)
 	return count;
 }
 
+#endif
+
 /* ---- running one */
+#ifdef TC101
+static char pipeName[] = "$$PIPE$$.TC$";
+static char filterOutput[] = "$$FILT$$.TC$";
+#endif
 
 /* DOS's files 0, 1 and 2 are changed for others, and get back what they were */
 #define INPUT	0
@@ -918,14 +1212,14 @@ int findATranslator(register char *title, int ask)
 #define ERRORS	2
 
 /* another number for the same file of DOS */
-static int near sameFileAgain(int file)
+static int NEAR_20 sameFileAgain(int file)
 {
 	_AH = 0x45;
 	_BX = file;
 	return DOS_CALL();
 }
 
-static void near makeItThe(int which, int file)
+static void NEAR_20 makeItThe(int which, int file)
 {
 	_BX = file;
 	_CX = which;
@@ -950,7 +1244,11 @@ static void near makeItThe(int which, int file)
 #define NEXT_WORD()	((unsigned char)nextByte() + ((unsigned char)nextByte() << 8))
 
 /* its exit code, or below 0 when it did not run. ARGUMENTS 0: those of the program's record */
+#ifdef TC101
+static int runProgramOf(int program, char *arguments, int mode, int ofItem)	/* MODE: 0 or FROM_MAKE */
+#else
 static int near runProgramOf(int program, char *arguments, int how)
+#endif
 {
 	int result;
 	char kind;
@@ -964,18 +1262,31 @@ static int near runProgramOf(int program, char *arguments, int how)
 	register int output, errors;
 
 	captured = gotMessages = 0;
+#ifndef TC101
 	macroNow = line;
+#endif
 	parts[0] = text;
 	parts[1] = 0;
 	if (IS_LAST(PROGRAMS[program])) return -1;
 	STRING_COPY(path, PROGRAMS[program].path);
 	if (arguments == 0) STRING_COPY(line, PROGRAMS[program].commandLine);
+#ifdef TC101
+	else STRING_COPY(line, arguments);
+#else
 	else copyText(line, arguments);
+#endif
+#ifdef TC101
+	if (!expandMacrosIn(line, ofItem)) return -1;
+#else
 	if (!expandMacrosIn(line, how, 1)) return -1;
+#endif
 	if (STRING_LENGTH(line) > MAX_ARGUMENTS) {
 		showFatal(commandLineTooLong, 0L);
 		return -1;
 	}
+#ifdef TC101
+	runMode |= mode;
+#endif
 	if (!completeProgram(path, line)) {
 		showFatal(executableMissing, path);
 		return -1;
@@ -1042,7 +1353,14 @@ static int near runProgramOf(int program, char *arguments, int how)
 					CallEditor(programOutputWindow, ED_LOAD_TEXT_FILE, pipeNumber);
 					EDITED_WINDOW = programOutputWindow;
 				}
+#ifdef TC101
+				EDITOR_RECORD(EDITED_WINDOW)->cursor.column = 1;
+				EDITOR_RECORD(EDITED_WINDOW)->cursor.line = 1;
+				EDITOR_RECORD(EDITED_WINDOW)->corner.line = 1;
+				EDITOR_RECORD(EDITED_WINDOW)->corner.column = 1;
+#else
 				CallEditor(EDITED_WINDOW, ED_HOME_CURSOR);
+#endif
 				CallEditor(EDITED_WINDOW, ED_FULL_PAINT_SCREEN);
 				CLOSE_FILE(pipeNumber);
 				deleteFile(pipeName);
@@ -1097,7 +1415,10 @@ static int near runProgramOf(int program, char *arguments, int how)
 								number = NEXT_WORD();
 								width = NEXT_WORD();
 								readText(text, sizeof text);
-								if (path[0] != 0) {
+#ifndef TC101
+								if (path[0] != 0)
+#endif
+								{
 									CURRENT_FILE_NAME = (unsigned)path;
 									CURRENT_FILE_POOL = &segment;
 								}
@@ -1143,6 +1464,16 @@ static int near runProgramOf(int program, char *arguments, int how)
 
 /* ---- for others */
 
+#ifdef TC101
+/* the translator with this title, for the make: its exit code, or NOT_THERE */
+int startTranslator(char *title, char *line)
+{
+	register int program;
+
+	if ((program = translatorIn(title)) == NOT_THERE) return NOT_THERE;
+	return runProgramOf(program, line, FROM_MAKE, 1);
+}
+#else
 /* where the macro stood in the text: the text behind it, or 0. HOW: with CUT_MACROS it is cut out */
 char *findMacroInText(char *text, int wanted, int how)
 {
@@ -1164,12 +1495,18 @@ int startTranslator(int program, char *line)
 	return runProgramOf(program, line, CUT_MACROS | CUT_DEPENDENCIES | OF_PROJECT);
 }
 
+#endif
+
 /* runs chosenProgram with the command line of its record. Gives the next command: DONE, or the message window when the program
    has left messages */
 int runCurrentProgram(void)
 {
+#ifdef TC101
+	runProgramOf(chosenProgram, 0, 0, 0);
+#else
 	runMode = 0;
 	runProgramOf(chosenProgram, 0, CUT_MACROS | CUT_DEPENDENCIES);
+#endif
 	if (gotMessages) return PART_MESSAGES;		/* the message window is the next to work in */
 	return DONE;
 }
@@ -1295,7 +1632,9 @@ int pressedDeleteProgram(void)
 	removeProgram(chosenProgram);
 	count = countTransferList(listEdited);
 	((listBox far *)farAddress(&programTitlesList))->pane.count = count;
+#ifndef TC101
 	selectThisControl(&programTitlesList);
+#endif
 	paintControls();
 	return 0;
 }
@@ -1327,7 +1666,7 @@ int verifyProgramPath(void far *field, register int key, int event)
 }
 
 /* draws a line of the list of titles; the line with the bar becomes chosenProgram */
-void showPrograms(void far *list, register int line, register int event)
+void showPrograms(void far *list, register int line, REGISTER_20 int event)
 {
 	char title[TITLE_ROOM];
 

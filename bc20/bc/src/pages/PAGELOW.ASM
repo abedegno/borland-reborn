@@ -502,9 +502,13 @@ placeCursor	proc	far
 	jmp	short @@enough
 @@look:
 	cmp	es:[di].state, SHOWN
+	ifdef	TC101
+	je	@@found
+	else
 	jne	@@next
 	test	es:[di].flags, IS_SHADOW
 	je	@@found
+	endif
 @@next:
 	mov	di, es:[di].below
 @@enough:

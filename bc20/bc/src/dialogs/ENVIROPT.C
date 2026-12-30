@@ -19,6 +19,8 @@
 #include "DLGVARS.H"
 #include "EDBUFFER.H"
 #include "PROJFILE.H"
+#include "MENUS.H"
+#include "VERSION.H"
 
 int mouseReversed;		/* the dialog's buttonsSwapped */
 /* the double click's time as the dialog found it */
@@ -51,12 +53,15 @@ int checkTabSize(void far *field, int key, int event)
 	return 0;
 }
 
-int donePreferencesDialog(int answer)
+int donePreferencesDialog(REGISTER_101 int answer)
 {
 	if (screenSmallLetters && screenSize == USUAL_ROWS || !screenSmallLetters && screenSize > USUAL_ROWS) {
 		if (screenSmallLetters) useSmallLetters();
 		else useLargeLetters();
 	}
+#ifdef TC101
+	if (answer != ANSWER_LEFT && answer != -1 && fullMenus) setTabSizes();
+#endif
 	return answer;
 }
 
@@ -106,9 +111,15 @@ int enterMouseSpeed(void far *control)
 {
 	listPane far *pane;
 	struct window near *window;
+#ifdef TC101
+	unsigned width;
+	int dragging, done;
+	register int marked, key;
+#else
 	int dragging, done, marked;
 	register int key;
 	register unsigned width;
+#endif
 
 	dragging = done = marked = 0;
 	width = STRING_LENGTH(OVR_ENSURE_IMAGE_LOADED(mouseTestLine));
@@ -165,9 +176,9 @@ int enterMouseSpeed(void far *control)
 	return key;
 }
 
-void drawMouseSpeed(void far *control, register int event)
+void drawMouseSpeed(void far *control, REGISTER_20 int event)
 {
-	int width;
+	REGISTER_101 int width;
 	register struct window near *window;
 
 	width = STRING_LENGTH(OVR_ENSURE_IMAGE_LOADED(mouseTestLine)) - 2;
@@ -182,7 +193,7 @@ void drawMouseSpeed(void far *control, register int event)
 }
 
 /* the dots that the user has typed go away: there is one before the text already */
-int checkDefaultExtension(void far *field, register int key, int event)
+int checkDefaultExtension(void far *field, REGISTER_20 int key, int event)
 {
 	register char *s;
 
@@ -197,7 +208,7 @@ int checkDefaultExtension(void far *field, register int key, int event)
 }
 
 /* Del in a list is the button Delete: the dialog gets its letter */
-int keyDel(void far *list, register int key)
+int keyDel(void far *list, REGISTER_20 int key)
 {
 	if (key == SK_DEL) {
 		lastKey->key = 'D';

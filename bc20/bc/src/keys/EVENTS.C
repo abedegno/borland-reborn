@@ -3,6 +3,7 @@
 /* EVENTS.C: what the user does: the queue of keys and events of the mouse, which KEYQUEUE.ASM and MOUSEINT.ASM fill; and the status line,
    whose items the mouse can press like keys */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "HANDLES.H"
 #include "SCREEN.H"
@@ -142,9 +143,14 @@ statusItem far *far statusForState(void)
 void far refreshStatus(int meaning)
 {
 	if (!!windowsOpen) {
+#ifdef TC101
+		if (statusText != shownStatusText || meaning == REDRAW_STATUS)
+			showStatusLine(heldStatus ? heldStatus : (shownStatusText = statusText));
+#else
 		if (statusText != shownStatusText && !heldStatus || meaning == REDRAW_STATUS) {
 			showStatusLine(shownStatusText = statusText);
 		}
+#endif
 	}
 }
 
@@ -152,13 +158,17 @@ void far refreshStatus(int meaning)
 void far showStatus(statusItem far *items)
 {
 	if (!heldStatus) {
+#ifdef TC101
+		showStatusLine(heldStatus = items);
+#else
 		showStatusLine(items);
 		heldStatus = items;
+#endif
 	}
 }
 
 /* gives the last key back to the queue, as KEY */
-void far pushKey(register int key)
+void far pushKey(REGISTER_20 int key)
 {
 	if (key) (nextKey = lastKey)->key = key;
 }

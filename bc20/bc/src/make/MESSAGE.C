@@ -25,6 +25,7 @@
 #define CURRENT_FILE_NAME	Current_file_name
 #define LOGICAL_COLUMN	logical_column
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "MSG.H"
@@ -75,7 +76,11 @@
 extern void RTL_ITOA10(int value, char far *text);
 extern int ERROR_COUNT;
 
+#ifdef TC101
+#define TOO_MANY_MESSAGES	60	/* the compiler's "Too many error or warning messages" */
+#else
 #define TOO_MANY_MESSAGES	61	/* the compiler's "Too many error or warning messages" */
+#endif
 
 /* ---- the variables, in the order in which they lie in _BSS: MESSAGE.H has what they are for */
 unsigned messageIndex;
@@ -240,8 +245,10 @@ void far restartMessages(int keep)
 /* makes the index; returns the number of its entries */
 int far indexMessageList(void)
 {
-	int i, group, count;
-	register int at, entries;
+	register int at;
+	REGISTER_20 int entries;
+	REGISTER_101 int i;
+	int group, count;
 
 	entries = 0;
 	i = countedLines * ENTRY_SIZE;
@@ -318,13 +325,20 @@ static void far eraseGroup(register int number)
 int far forgetMessages(int group, char far *file)
 {
 	register int number, found;
+#ifdef TC101
+	int count = countedLines - messagesFull;
+#endif
 
 	messagePosition = 0;
 	number = 0;
 	found = 0;
 	for (;; ++number, skipMessage()) {
 		number = findHeading(number);
+#ifdef TC101
+		if (number >= count) break;
+#else
 		if (countedLines - messagesFull <= number) break;
+#endif
 		if (BYTE(messagePosition + 1) != group) continue;
 		if (!file || STRING_COMPARE(file, HUGE_TEXT(messagePosition + 2)) == 0) {
 			eraseGroup(number);
@@ -335,9 +349,10 @@ int far forgetMessages(int group, char far *file)
 }
 
 /* removes line NUMBER of the window; with a heading, its messages too.  0 when there is no such line */
-int far eraseMessage(register int number)
+int far eraseMessage(REGISTER_20 int number)
 {
-	int entry, start;
+	int entry;
+	REGISTER_101 int start;
 
 	if (messagesFull && number == countedLines) {
 		messagesFull = 0;
@@ -415,11 +430,11 @@ int far followLines(char far *file)
    every other argument is a text already */
 int far writeMessageAsText(unsigned number)
 {
-	unsigned record;
-	char far *format;
-	unsigned entry;
 	register char *to;
-	register unsigned argument;
+	unsigned record;
+	REGISTER_20 unsigned argument;
+	char far *format;
+	REGISTER_101 unsigned entry;
 
 	if (number > countedLines) return NO_MESSAGE;
 	CURRENT_FILE_NAME = 0;
@@ -474,7 +489,9 @@ int far writeMessageAsText(unsigned number)
 					++to;
 				}
 				++argument;
+#ifndef TC101
 				if (*format == 'l' && format[1] == 'd') ++format;
+#endif
 			}
 		} else *to++ = *format;
 		++format;
@@ -614,8 +631,10 @@ void far putMessage(char far *arguments, unsigned number, char far *function, un
 		length = STRING_LENGTH(file) + length + 2;
 		newFile = 1;
 	}
-	if (function) place = function;
-	else if (linkModule) place = linkModule;
+	if (function) {
+		place = function;
+		(void)0;			/* match: without it the compiler of 1.01 joins this assignment with the next one */
+	} else if (linkModule) place = linkModule;
 	else place = "";
 	if (!messageFunction || STRING_COMPARE(place, TEXT(messageFunction))) {
 		length = STRING_LENGTH(place) + length + 2;

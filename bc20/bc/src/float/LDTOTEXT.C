@@ -1,5 +1,7 @@
 /* target: seg101 */
 /* opts: -mm -p -Y -d -B -TjNOSMART */
+/* opts101: -mm -p -Y -d -B -TjNOSMART */
+/* 1.01 left out -O here too: the jump to the next instruction at the end shows it. NOSMART keeps lea with an address */
 /* LDTOTEXT.C: a long double to its decimal digits */
 #include "LONGDBL.H"
 

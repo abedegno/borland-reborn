@@ -43,17 +43,34 @@ ScrollToMiddle	proc	near
 	mov	ax, ds:win.line
 	sub	ax, ds:win.topLine
 	jb	@@away
+ifdef	TC101
+	sub	ax, ds:win.rows
+	jb	@@columns
+@@away:
+	mov	ax, ds:win.rows
+	cmp	ax, 1
+	adc	ax, 0
+else
 	cmp	ax, ds:win.rows
 	jb	@@columns
 @@away:
 	mov	ax, ds:win.rows
+endif
 	dec	ax
 	shr	ax, 1
 	neg	ax
 	add	ax, ds:win.line
+ifdef	TC101
+	jb	@@set
+	mov	ax, 1
+@@set:
+	cmp	ax, 1
+	adc	ax, 0
+else
 	jg	@@set
 	mov	ax, 1
 @@set:
+endif
 	mov	ds:win.topLine, ax
 	jmp	@@wide
 @@columns:

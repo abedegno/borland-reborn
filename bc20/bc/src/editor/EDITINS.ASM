@@ -21,7 +21,18 @@ EDIT1_TEXT	segment	byte public 'CODE'
 	extrn	EK_GET_COLUMN:far, EK_UPDATE_FOR_INSERT_CHAR:far, EK_UPDATE_FOR_SPLIT_LINE:far
 	public	EK_INSERT_BLANK, EK_INSERT_LITERAL, EK_TYPE_CHAR, EK_USE_PREVIOUS_SEGMENT
 	public	EK_WRITE_CHAR
+ifdef	TC101
+	extrn	EK_KEEP_LINE:far
+endif
 
+ifdef	TC101
+; the text has changed
+TextChanged	proc	near
+	or	ds:win.redraw, DRAW_LINE
+	or	ds:status, MODIFIED or MODIFIED_NOW
+	ret
+TextChanged	endp
+else
 ; the text changes: a record for undo. Keeps the registers, but loads DS and ES
 BeforeInsert	proc	near
 	or	ds:win.redraw, DRAW_LINE
@@ -47,6 +58,7 @@ BeforeReplace	proc	near
 @@leave:
 	ret
 BeforeReplace	endp
+endif
 
 ; a text without lines gets an empty one. Carry: it has lines, or there is no room
 AddFirstLine	proc	near
@@ -102,7 +114,9 @@ SplitLine	proc	near
 	stc
 	jmp	@@leave
 @@fits:
+ifndef	TC101
 	call	BeforeInsert
+endif
 	call	EK_UPDATE_FOR_SPLIT_LINE
 	call	EK_LOAD_SEGMENT
 	call	EK_SPREAD_NUMBERS
@@ -165,6 +179,9 @@ SplitLine	proc	near
 	mov	ds:win.column, 1
 	or	ds:win.redraw, DRAW_FROM_ABOVE
 	call	EK_CURSOR_DOWN
+ifdef	TC101
+	call	EK_CLEAR_UNDO
+endif
 	call	EK_LOAD_EDIT
 	clc
 @@leave:
@@ -212,7 +229,9 @@ InsertInLine	proc	near
 	pop	di
 	pop	si
 @@insert:
+ifndef	TC101
 	call	BeforeInsert
+endif
 ; backwards by words, and the odd byte
 	mov	al, byte ptr ds:key
 	push	di
@@ -275,8 +294,13 @@ WriteChar	proc	near
 	je	@@nextLine
 	cmp	cx, dx
 	jae	@@insert
+ifdef	TC101
+	mov	byte ptr es:[si], al
+	call	TextChanged
+else
 	call	BeforeReplace
 	mov	byte ptr es:[si], al
+endif
 	inc	si
 	mov	bx, si
 	call	EK_GET_COLUMN
@@ -302,6 +326,9 @@ WriteChar	proc	near
 @@insert:
 	cmp	byte ptr ds:key, 10
 	je	@@leave
+ifdef	TC101
+	call	TextChanged
+endif
 	cmp	byte ptr ds:key, 13
 	je	@@split
 	call	InsertInLine
@@ -336,8 +363,12 @@ WriteChar	proc	near
 	ret
 WriteChar	endp
 
+ifdef	TC101
+; WriteChar at the cursor. When it is behind the end of its line, blanks fill the gap
+else
 ; WriteChar at the cursor. When it is behind the end of its line, blanks fill the gap: with undo one by one, else
 ; all at once
+endif
 InsertHere	proc	near
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
@@ -350,14 +381,22 @@ InsertHere	proc	near
 	sub	ax, LINE_HEAD
 	sub	ax, es:[di].lineLength
 	je	@@atEnd
+ifdef	TC101
+	test	cx, cx
+	je	@@write
+	cmp	byte ptr ds:key, 9
+else
 	jcxz	@@write
 	cmp	byte ptr ds:key, 9
+endif
 	je	@@write
+ifndef	TC101
 	test	ds:win.options, NO_UNDO
 	jne	@@write
 	call	EK_NOTE_PLACE
 	call	EK_LOAD_SEGMENT
 	sub	ds:win.column, cx
+endif
 	mov	al, byte ptr ds:key
 	push	ax
 	push	ds:win.options
@@ -375,7 +414,12 @@ InsertHere	proc	near
 	mov	byte ptr ds:key, al
 @@write:
 	call	WriteChar
+ifdef	TC101
+@@jumpLeave:
+	jmp	@@leave
+else
 	jmp	@@jumpLeave
+endif
 @@atEnd:
 	inc	cx
 	mov	ax, cx
@@ -386,8 +430,12 @@ InsertHere	proc	near
 	cmp	ax, ds:textSize
 	jb	@@room
 	stc
+ifdef	TC101
+	jmp	@@jumpLeave
+else
 @@jumpLeave:
 	jmp	@@leave
+endif
 @@room:
 	mov	si, ds:current
 	mov	ax, ds:textSize
@@ -409,9 +457,13 @@ InsertHere	proc	near
 	jae	@@nextText
 	call	EK_DIVIDE_SEGMENT
 	call	EK_LOAD_EDIT
+ifdef	TC101
+	jb	@@jumpFailed
+else
 	jae	@@nextText
 @@jumpFailed:
 	jmp	@@jumpLeave
+endif
 @@nextText:
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
@@ -426,15 +478,27 @@ InsertHere	proc	near
 	call	EK_LOAD_EDIT
 	dec	ds:win.line
 	jae	@@splitText
+ifdef	TC101
+	call	EK_ADD_SEGMENT
+	call	EK_LOAD_EDIT
+	jb	@@jumpFailed
+else
 	call	EK_ADD_SEGMENT
 	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
+endif
 	inc	ds:win.line
 	call	EK_SPLIT_SEGMENT
 	call	EK_LOAD_EDIT
 	dec	ds:win.line
+ifdef	TC101
+	jae	@@again
+@@jumpFailed:
+	jmp	@@leave
+else
 	jae	@@again
 	jmp	@@jumpFailed
+endif
 @@splitText:
 	call	EK_DIVIDE_SEGMENT
 	call	EK_LOAD_EDIT
@@ -475,6 +539,20 @@ InsertHere	proc	near
 	pop	di
 	mov	bx, es:[di].lineLength
 	add	es:[di].lineLength, cx
+ifdef	TC101
+	mov	si, di
+	lea	di, [bx+di].lineText
+	mov	al, ' '
+	dec	cx
+	rep stosb
+	mov	al, byte ptr ds:key
+	mov	di, si
+	lea	bx, [di+LINE_HEAD-1]
+	add	bx, es:[di].lineLength
+	mov	si, bx
+	mov	byte ptr es:[si], al
+	call	TextChanged
+else
 	lea	si, [bx+di].lineText
 	mov	al, ' '
 	dec	cx
@@ -494,6 +572,7 @@ InsertHere	proc	near
 	mov	al, ah
 	mov	byte ptr es:[si], al
 	call	BeforeInsert
+endif
 	call	EK_UPDATE_FOR_INSERT_CHAR
 	inc	si
 	mov	bx, si
@@ -573,7 +652,7 @@ EK_USE_PREVIOUS_SEGMENT	proc	far
 	push	ds
 	pop	es
 	mov	di, size NEAR_LINE
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	cx, bx
 	sub	cx, di
 	shr	cx, 1
@@ -585,6 +664,7 @@ EK_USE_PREVIOUS_SEGMENT	proc	far
 	LEAVEPROC
 EK_USE_PREVIOUS_SEGMENT	endp
 
+ifndef	TC101
 ; with REPLACE_BLOCK: deletes the block that the character replaces
 ReplaceBlock	proc	near
 	test	ds:win.options, REPLACE_BLOCK
@@ -604,6 +684,7 @@ ReplaceBlock	proc	near
 @@leave:
 	ret
 ReplaceBlock	endp
+endif
 
 ; writes the character at the cursor, and makes room when there is none. Carry: failed, result has the reason
 PutChar	proc	near
@@ -613,8 +694,13 @@ PutChar	proc	near
 	jne	@@checkLength
 	call	EK_COUNT_TEXT_LINES
 	call	EK_LOAD_EDIT
+ifdef	TC101
+	inc	ax			; not more than 65534 lines
+	jne	@@begin
+else
 	cmp	ax, -1			; not more than 65534 lines
 	jb	@@nextLine
+endif
 	mov	ax, TOO_MANY_LINES
 	or	ds:failures, al
 	mov	ds:result, ax
@@ -631,8 +717,10 @@ PutChar	proc	near
 	mov	ds:result, ax
 	stc
 	jmp	@@leave
+ifndef	TC101
 @@nextLine:
 	inc	ax
+endif
 ; twice: as the text is, then with all blocks filled up
 @@begin:
 	mov	cx, 2
@@ -688,9 +776,28 @@ EK_WRITE_CHAR	proc	far
 	EDITPROC
 	push	si
 	push	di
+ifndef	TC101
 	call	ReplaceBlock
+endif
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
+ifdef	TC101
+	test	ds:win.options, NO_UNDO
+	jne	@@keptLine
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
+	jb	@@keptLine
+	cmp	di, bx
+	je	@@forget
+	mov	ax, es:[di].lineLength
+	test	ax, ax
+	jne	@@keep
+@@forget:
+	call	EK_CLEAR_UNDO		; the line is empty
+@@keep:
+	call	EK_KEEP_LINE
+@@keptLine:
+endif
 	call	PutChar
 	pop	di
 	pop	si
@@ -700,9 +807,15 @@ EK_WRITE_CHAR	endp
 ; the same as the engine needs it: always inserted, without looking at the block or the width of a tab
 EK_INSERT_LITERAL	proc	far
 	EDITPROC
+ifndef	TC101
 	call	ReplaceBlock
+endif
 	push	ds:win.options
+ifdef	TC101
+	and	ds:win.options, not OVERWRITE_MODE
+else
 	and	ds:win.options, not (OVERWRITE_MODE or OPTIMAL_FILL)
+endif
 	or	ds:win.options, TAB_MODE or KEEP_PLACES
 	call	EK_WRITE_CHAR
 	call	EK_LOAD_EDIT
@@ -716,10 +829,30 @@ EK_TYPE_CHAR	proc	far
 	EDITPROC
 	push	si
 	push	di
+ifndef	TC101
 	call	ReplaceBlock
+endif
 	push	ds:win.options
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
+ifdef	TC101
+	test	ds:win.options, NO_UNDO
+	jne	@@keptLine
+	call	EK_FIND_CURSOR
+	call	EK_LOAD_SEGMENT
+	jb	@@forget
+	cmp	di, bx
+	je	@@forget
+	mov	ax, es:[di].lineLength
+	test	ax, ax
+	jne	@@keep
+@@forget:
+	call	EK_CLEAR_UNDO		; the line is empty
+@@keep:
+	call	EK_KEEP_LINE
+	call	EK_LOAD_EDIT
+@@keptLine:
+endif
 	cmp	byte ptr ds:key, 13
 	jne	@@noIndent
 	test	ds:win.options, AUTO_INDENT
@@ -807,7 +940,9 @@ EK_TYPE_CHAR	endp
 ; EK_WRITE_CHAR that always inserts, but without the rest: used for the blanks of a tab
 EK_INSERT_BLANK	proc	far
 	EDITPROC
+ifndef	TC101
 	call	ReplaceBlock
+endif
 	push	ds:win.options
 	and	ds:win.options, not OVERWRITE_MODE
 	call	EK_WRITE_CHAR
@@ -818,12 +953,21 @@ EK_INSERT_BLANK	endp
 
 EDIT1_TEXT	ends
 
+ifdef	TC101
+	extrn	EK_CHECK_LAST_LINE:far, EK_CHECK_PLACE:far, EK_CLEAR_UNDO:far, EK_COUNT_TEXT_LINES:far
+else
 	extrn	EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far, EK_CHECK_PLACE:far, EK_COUNT_TEXT_LINES:far
+endif
 	extrn	EK_CURRENT_SEGMENT:far, EK_CURSOR_DOWN:far, EK_DELETE_CHARACTER:far
 	extrn	EK_DELETE_CURRENT_SEGMENT:far, EK_ERROR:far, EK_FIND_CURSOR_LINE:far
 	extrn	EK_GOTO_FIRST_SEGMENT:far, EK_KEEP_CURRENT_SEGMENT:far, EK_LEFT_OF_LINE:far, EK_LOAD_EDIT:far
+ifdef	TC101
+	extrn	EK_LOAD_SEGMENT:far, EK_PACK_SEGMENTS:far, EK_RIGHT_OF_LINE:far, EK_SPLIT_SEGMENT:far
+	extrn	EK_SPREAD_NUMBERS:far, HEAP_MODE_SET_BIT13:far
+else
 	extrn	EK_LOAD_SEGMENT:far, EK_NOTE_INSERT:far, EK_NOTE_PLACE:far, EK_NOTE_REPLACE:far
 	extrn	EK_PACK_SEGMENTS:far, EK_RIGHT_OF_LINE:far, EK_SPLIT_SEGMENT:far, EK_SPREAD_NUMBERS:far
 	extrn	HEAP_MODE_SET_BIT13:far, MCMD_DELETE_BLOCK:far, MCMD_MARK_BUF_MODIFIED:far
+endif
 
 	end

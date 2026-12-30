@@ -42,9 +42,16 @@ extern char anyProjectLoaded;			/* a project file has been read */
 extern int screenSmallLetters;			/* more than 25 lines */
 
 /* match: in the order of the overlay's stub */
+#ifdef TC101
+extern void saveDesktopFile(int closeWindows);
+extern int saveFilesAndDesktop(int how);		/* -1 when the user stops it */
+#else
 extern void saveDesktopFile(int closeWindows, int windowsToo);
+#endif
 extern void dropHistories(void);
+#ifndef TC101
 extern int saveFilesAndDesktop(int how, int windowsToo);	/* -1 when the user stops it */
+#endif
 #define ASK_FOR_FILES	1	/* asks for each file that has changed; without it they are saved only if the option says so, unasked */
 #define SAVE_DESKTOP	2
 extern void applyNewValues(void);

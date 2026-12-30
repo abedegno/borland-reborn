@@ -11,7 +11,7 @@
 ; original names. Two do not fit: plain COMDEF would come before LCOMDEF, and plain LPUBDEF on the wrong side of FIXUPP1, since
 ; TASM's own word END has its slot. READ_COMDEF and LPUBDEF_1 are therefore ours.
 
-ifdef	TC101
+ifdef	TL3
 ; Turbo Link 3.01: fewer modules, and which names Borland made public is not known. These are the ones that another module uses.
 ; TLSTART.ASM
 	global	CLOSE_FILE:near, CORE_START:byte, DATA_SEGMENT:word, DOS_CALL:near, DOS_CALL_FULL:near
@@ -118,6 +118,9 @@ endif
 	global	PUT_SYMBOL_NAME:near, WRITE_ENTRYS_NAME:near, PRINT_DECIMAL:near, PUT_DECIMAL_WORD_FLUSH:near
 	global	WRITE_PATH_NAME:near, BEGIN_CONSOLE_COPY:near, END_CONSOLE:near, DISPLAY_MESSAGE:near
 	global	TAKE_NAME:near, WRITE_FAR_STRING:near
+ifdef	IDE3
+	global	FATAL_INLINE:near, BEGIN_ERROR:near, BEGIN_WARNING:near
+endif
 ; NEWEXE.ASM: new executables
 	global	COMENT_A0:near, NE_FLOAT_OSFIXUP:near, NE_ADD_RELOCATION:near, COLLECT_MODULE_TABLE:near
 	global	FETCH_STUB_EXE:near, BUILD_NE_HEADER:near, WRITE_NE_TABLES:near, NE_COUNT_IMPORT_RELOCS:near

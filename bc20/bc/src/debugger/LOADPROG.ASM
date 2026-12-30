@@ -119,8 +119,12 @@ copyTail:
 	je	tailEnd
 	stosb
 	inc	cx
+ifdef	TC101
+	jmp	short copyTail			; nothing stops a tail that is too long for the prefix
+else
 	cmp	cx, 126
 	jl	copyTail
+endif
 tailEnd:
 	mov	al, 13
 	stosb

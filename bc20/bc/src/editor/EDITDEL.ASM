@@ -6,6 +6,15 @@
 	locals
 	include EDIT.INC
 
+ifdef	TC101
+	extrn	EK_ADD_SEGMENT:far, EK_CHECK_LAST_LINE:far, EK_FIND_CURSOR:far
+	extrn	EK_FIND_CURSOR_LINE:far, EK_FIRST_CHAR:far, EK_GET_COLUMN:far
+	extrn	EK_INSERT_BLANK:far, EK_KEEP_LINE:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_MOVE_LAST_LINE:far, EK_PACK_SEGMENTS:far, EK_SPREAD_NUMBERS:far
+	extrn	EK_TAKE_LINE_UP:far, EK_UPDATE_DELETE_LINE:far, EK_UPDATE_FOR_CUT_BLANKS:far
+	extrn	EK_UPDATE_FOR_CUT_LINE:far, EK_UPDATE_FOR_DELETE_CHAR:far
+	extrn	EK_UPDATE_LINES_JOIN:far, EK_WIDTH_OF_LINE:far
+else
 	extrn	EK_ADD_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far
 	extrn	EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far, EK_FIRST_CHAR:far
 	extrn	EK_GET_COLUMN:far, EK_INSERT_BLANK:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
@@ -13,6 +22,7 @@
 	extrn	EK_NOTE_PLACE:far, EK_PACK_SEGMENTS:far, EK_SPREAD_NUMBERS:far
 	extrn	EK_TAKE_LINE_UP:far, EK_TYPE_CHAR:far, EK_UPDATE_FOR_DELETE_CHAR:far
 	extrn	EK_UPDATE_LINES_JOIN:far, EK_WIDTH_OF_LINE:far, MCMD_MARK_BUF_MODIFIED:far
+endif
 
 newColumn	equ	word ptr [bp-2]
 
@@ -21,13 +31,16 @@ EDIT2_TEXT	segment	byte public 'CODE'
 ; the other modules of this segment
 	extrn	EK_CHECK_WHITESPACE:far, EK_CURSOR_SWITCHED_LEFT:far, EK_CURSOR_UP:far
 	extrn	EK_FIX_SCREEN_POS:far, EK_IS_WORD_CHARACTER:far, EK_RIGHT_OF_LINE:far
+ifndef	TC101
 	extrn	MCMD_DELETE_BLOCK:far, MCMD_HIDE_BLOCK:far, MCMD_SET_BLOCK_BEG:far
 	extrn	MCMD_SET_BLOCK_END:far
+endif
 	public	EK_BACKSPACE_DELETE, EK_DELETE_CHARACTER, EK_DELETE_LINE
 	public	EK_DELETE_TO_END_OF_LINE, EK_OPTIMAL_FILL, EK_TRIM_END_OF_LINE
 	public	MCMD_BACKSPACE_DELETE, MCMD_DELETE_CHARACTER, MCMD_DELETE_LINE
 	public	MCMD_DELETE_TO_END_OF_LINE, MCMD_DELETE_WORD
 
+ifndef	TC101
 ; carry: REPLACE_BLOCK is set and there is a block to see
 IsSelection	proc	near
 	test	ds:win.options, REPLACE_BLOCK
@@ -71,6 +84,7 @@ DeleteSelection	proc	near
 @@leave:
 	ret
 DeleteSelection	endp
+endif
 
 ; deletes the end of the line before
 JoinToPrevious	proc	near
@@ -91,8 +105,10 @@ JoinToPrevious	endp
 ; goes back to where a line above begins
 MCMD_BACKSPACE_DELETE	proc	far
 	EDITPROC	2
+ifndef	TC101
 	call	DeleteSelection
 	jb	@@jumpLeave
+endif
 	cmp	ds:win.column, 1
 	jbe	@@firstColumn
 	test	ds:win.options, AUTO_OUTDENT
@@ -170,16 +186,20 @@ CloseGap	proc	near
 @@move:
 	shr	cx, 1
 	rep movsw
-	mov	ds:[nearLines], 0
+	mov	ds:[nearLines], NO_NEAR_LINE
 	mov	ds, dx
 	mov	bx, ds:current
 	mov	[bx].textEnd, di
 	dec	[bx].textLines
 	or	ds:win.redraw, DRAW_BELOW or JOIN_TEXTS
+ifdef	TC101
+	or	ds:status, MODIFIED or MODIFIED_NOW
+endif
 	clc
 	ret
 CloseGap	endp
 
+ifndef	TC101
 ; the text changes: a record for undo. Keeps the registers, but loads DS and ES
 BeforeDelete	proc	near
 	call	MCMD_MARK_BUF_MODIFIED
@@ -191,10 +211,17 @@ BeforeDelete	proc	near
 @@leave:
 	ret
 BeforeDelete	endp
+endif
 
 ; deletes the character at the cursor, or the end of the line. Carry: nothing is there, or the lines cannot be
 ; joined
+ifdef	TC101
+EK_DELETE_CHARACTER	label	far
+MCMD_DELETE_CHARACTER	proc	far
+	EDITPROC
+else
 DeleteHere	proc	near
+endif
 @@next:
 	call	EK_FIND_CURSOR
 	test	di, di
@@ -205,6 +232,9 @@ DeleteHere	proc	near
 	jmp	@@nothing
 @@haveLine:
 	push	ax
+ifdef	TC101
+	call	EK_KEEP_LINE
+endif
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
 	pop	ax
@@ -242,8 +272,12 @@ DeleteHere	proc	near
 	sub	dx, LINE_HEAD
 	cmp	dx, cx
 	jae	@@endOfLine
+ifdef	TC101
+	call	EK_UPDATE_FOR_DELETE_CHAR
+else
 	call	BeforeDelete
 	call	EK_UPDATE_FOR_DELETE_CHAR
+endif
 	call	EK_LOAD_SEGMENT
 	sub	cx, dx
 	dec	cx
@@ -276,6 +310,9 @@ DeleteHere	proc	near
 @@sameSize:
 	mov	ds, dx
 	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
+ifdef	TC101
+	or	ds:status, MODIFIED or MODIFIED_NOW
+endif
 	call	EK_FIX_SCREEN_POS
 	clc
 	jmp	@@leave
@@ -294,10 +331,12 @@ DeleteHere	proc	near
 	jle	@@join
 	jmp	@@tooLong
 @@join:
+ifndef	TC101
 	push	bx
 	mov	bx, si
 	call	BeforeDelete
 	pop	bx
+endif
 	call	EK_UPDATE_LINES_JOIN
 	call	EK_LOAD_SEGMENT
 	push	bx
@@ -361,6 +400,10 @@ DeleteHere	proc	near
 @@nothing:
 	stc
 @@leave:
+ifdef	TC101
+	LEAVEPROC
+MCMD_DELETE_CHARACTER	endp
+else
 	ret
 DeleteHere	endp
 
@@ -379,8 +422,13 @@ EK_DELETE_CHARACTER	proc	far
 	call	DeleteHere
 	LEAVEPROC
 EK_DELETE_CHARACTER	endp
+endif
 
+ifdef	TC101
+; deletes the character before the cursor
+else
 ; deletes the character before the cursor, and writes that for undo
+endif
 EK_BACKSPACE_DELETE	proc	far
 	EDITPROC
 	cmp	ds:win.column, 1
@@ -392,11 +440,15 @@ EK_BACKSPACE_DELETE	proc	far
 	cmp	ds:win.column, ax
 	jae	@@behind		; behind the end of the line: only the cursor moves
 	call	EK_DELETE_CHARACTER
+ifndef	TC101
 	call	EK_NOTE_BACKSPACE
+endif
 	jmp	@@leave
 @@firstColumn:
 	call	JoinToPrevious
+ifndef	TC101
 	call	EK_NOTE_BACKSPACE
+endif
 	jmp	@@leave
 @@behind:
 	clc
@@ -405,18 +457,72 @@ EK_BACKSPACE_DELETE	proc	far
 EK_BACKSPACE_DELETE	endp
 
 ; deletes from the cursor to the end of the line
+ifdef	TC101
+EK_DELETE_TO_END_OF_LINE	label	far
+MCMD_DELETE_TO_END_OF_LINE	proc	far
+	EDITPROC
+else
 DeleteRest	proc	near
+endif
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
 	test	di, di
+ifdef	TC101
+	je	@@check
+else
 	je	@@leave
+endif
 	sub	ds:win.column, ax		; to the beginning of the tab, or the end of the line
 	mov	si, bx
 	cmp	di, bx
+ifdef	TC101
+@@check:
+endif
 	je	@@leave
 	mov	dx, es:[di].lineLength
 	test	dx, dx
 	je	@@leave
+ifdef	TC101
+	mov	cx, si
+	sub	cx, di
+	sub	cx, LINE_HEAD
+	cmp	cx, dx
+	jae	@@leave
+	push	dx
+	push	cx
+	call	EK_KEEP_LINE
+	call	EK_LOAD_EDIT
+	pop	cx
+	pop	dx
+	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
+	or	ds:status, MODIFIED or MODIFIED_NOW
+	call	EK_UPDATE_FOR_CUT_LINE
+	call	EK_LOAD_SEGMENT
+	mov	es:[di].lineLength, cx
+; the lines behind it move down
+	inc	si
+	and	si, not 1
+	add	dx, LINE_HEAD
+	inc	dx
+	and	dl, low (not 1)
+	add	di, dx
+	xchg	si, di
+	cmp	si, di
+	je	@@leave
+	mov	bx, ds:current
+	mov	cx, [bx].textEnd
+	sub	cx, si
+	jbe	@@lastLine
+	push	ds
+	push	es
+	pop	ds
+	shr	cx, 1
+	cld
+	rep movsw
+	pop	ds
+@@lastLine:
+	mov	[bx].textEnd, di
+else
 	mov	cx, dx
 	sub	cx, si
 	add	cx, di
@@ -427,7 +533,13 @@ DeleteRest	proc	near
 	call	EK_DELETE_CHARACTER
 	pop	cx
 	loop	@@next
+endif
 @@leave:
+ifdef	TC101
+	clc
+	LEAVEPROC
+MCMD_DELETE_TO_END_OF_LINE	endp
+else
 	ret
 DeleteRest	endp
 
@@ -444,6 +556,7 @@ EK_DELETE_TO_END_OF_LINE	proc	far
 	call	DeleteRest
 	LEAVEPROC
 EK_DELETE_TO_END_OF_LINE	endp
+endif
 
 ; takes the blanks away that the line ends with
 EK_TRIM_END_OF_LINE	proc	far
@@ -515,13 +628,61 @@ EK_OPTIMAL_FILL	proc	far
 	jmp	@@leave
 @@divide:
 	div	cx
+ifdef	TC101
+; CX = the tabs, DX = the blanks behind them
+else
 ; CX = the tabs, DX = the blanks behind them, BX = how many characters there are too many
+endif
 @@haveTabs:
 	mov	si, di
 	add	di, LINE_HEAD
 	mov	cx, ax
 	add	ax, di
 	add	ax, dx
+ifdef	TC101
+	cmp	ax, bx
+	je	@@done
+	push	dx
+	push	cx
+	call	EK_KEEP_LINE
+	call	EK_LOAD_SEGMENT
+	pop	cx
+	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
+	or	ds:status, MODIFIED or MODIFIED_NOW
+	mov	al, 9
+	cld
+	rep stosb
+	mov	al, ' '
+	pop	cx
+	rep stosb
+	cmp	di, bx
+	je	@@done
+; the rest of the line comes behind them, and what is over at its end is deleted
+	lea	cx, [si].lineText
+	add	cx, es:[si].lineLength
+	sub	cx, bx
+	mov	ax, bx
+	sub	ax, di
+	push	ax
+	push	si
+	mov	si, bx
+	push	es
+	pop	ds
+	rep movsb
+	mov	bx, di
+	pop	di
+	pop	si
+	add	si, LINE_HEAD-1
+	add	si, di
+	push	bx
+	call	EK_UPDATE_FOR_CUT_BLANKS
+	pop	bx
+	call	EK_GET_COLUMN
+	call	EK_LOAD_EDIT
+	mov	ds:win.column, ax
+	call	EK_DELETE_TO_END_OF_LINE
+	call	EK_LOAD_EDIT
+else
 	sub	bx, ax
 	jle	@@done
 	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
@@ -559,6 +720,7 @@ EK_OPTIMAL_FILL	proc	far
 	loop	@@nextOld
 @@restore:
 	pop	ds:win.options
+endif
 @@done:
 	pop	ds:win.column
 @@leave:
@@ -566,7 +728,41 @@ EK_OPTIMAL_FILL	proc	far
 EK_OPTIMAL_FILL	endp
 
 ; deletes the line of the cursor
+ifdef	TC101
+EK_DELETE_LINE	label	far
+MCMD_DELETE_LINE	proc	far
+	EDITPROC
+else
 RemoveLine	proc	near
+endif
+ifdef	TC101
+	call	EK_FIND_CURSOR
+	jb	@@jumpLeave
+	call	EK_CHECK_LAST_LINE
+	call	EK_LOAD_EDIT
+	jae	@@notLast
+	mov	ds:win.column, 1
+	call	EK_DELETE_TO_END_OF_LINE
+@@jumpLeave:
+	jmp	@@leave
+@@notLast:
+	call	EK_KEEP_LINE
+	call	EK_FIND_CURSOR_LINE
+	mov	di, bx
+	call	EK_UPDATE_DELETE_LINE
+	call	EK_LOAD_SEGMENT
+	mov	bx, ds:current
+	call	EK_SPREAD_NUMBERS
+	mov	bx, es:[di].lineLength
+	add	bx, LINE_HEAD+1
+	and	bl, low (not 1)
+	lea	si, [bx+di]
+	mov	cx, dx
+	mov	dx, ds
+	mov	ax, es
+	mov	ds, ax
+	call	CloseGap
+else
 	call	HideSelection
 	call	EK_FIND_CURSOR
 	jb	@@leave
@@ -580,7 +776,12 @@ RemoveLine	proc	near
 	call	EK_CHECK_LAST_LINE
 	jb	@@leave
 	call	EK_DELETE_CHARACTER
+endif
 @@leave:
+ifdef	TC101
+	LEAVEPROC
+MCMD_DELETE_LINE	endp
+else
 	ret
 RemoveLine	endp
 
@@ -597,11 +798,14 @@ EK_DELETE_LINE	proc	far
 	call	RemoveLine
 	LEAVEPROC
 EK_DELETE_LINE	endp
+endif
 
 ; command: deletes the word at the cursor, or one other character, and the blanks behind it
 MCMD_DELETE_WORD	proc	far
 	EDITPROC
+ifndef	TC101
 	call	HideSelection
+endif
 	call	EK_FIND_CURSOR
 	call	EK_IS_WORD_CHARACTER
 	jne	@@word

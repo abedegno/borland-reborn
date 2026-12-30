@@ -8,8 +8,10 @@
 char cancelText[] = " Cancel ";
 char helpText[] = "  Help  ";
 char okText[] = "   O~K   ";
+#ifndef TC101
 char yesText[] = "  ~Yes   ";
 char noText[] = "   ~No   ";
+#endif
 char dashText[] = "-";
 
 /* the project window */
@@ -30,6 +32,9 @@ char comspecName[] = "COMSPEC";
 char mapExtension[] = ".MAP";
 char objectExtension[] = ".OBJ";
 char cppExtension[] = ".CPP";
+#ifdef TC101
+char exeExtension[] = ".EXE";
+#else
 char assemblerExtension[] = ".ASM";
 char exeExtension[] = ".EXE";
 char libraryExtension[] = ".LIB";
@@ -37,10 +42,15 @@ char dllExtension[] = ".DLL";
 char definitionExtension[] = ".DEF";
 char resourceExtension[] = ".RC";
 char compiledResourceExtension[] = ".RES";
+#endif
 char helpFileMark[] = "TURBO C HELP FILE.";
 
 char notEnoughMemory[] = "Not enough memory";
+#ifdef TC101
+char howToReturn[] = "\nType EXIT to return to Turbo C++. . .";
+#else
 char howToReturn[] = "\nType EXIT to return to Borland C++. . .";
+#endif
 
 /* critical errors */
 char insertDisk[] = "Insert diskette in drive %c";
@@ -60,7 +70,11 @@ char badFat[] = "Bad memory image of FAT detected";
 char deviceError[] = "Error accessing $ device";
 
 /* the end of a program that cannot go on */
+#ifdef TC101
+char internalError[] = "Internal Error - Please report to Borland";
+#else
 char internalError[] = "Sorry, unrecoverable internal error";
+#endif
 char exitError[] = "exit error = ";
 char windowError[] = ", winerror = ";
 
@@ -103,8 +117,10 @@ char endedByFatal[] = "  Fatal Error     :";
 char endedBeforeLink[] = "  Break on Link   :";
 char endedByBreak[] = "  Ctrl-Break      :";
 char linkingTitle[] = " Linking ";
+#ifndef TC101
 char bindingTitle[] = " Binding ";
 char implibTitle[] = " Implibing ";
+#endif
 char exeFileTitle[] = "EXE file :";
 char linkingFile[] = "Linking  :";
 char linkColumns[] = "Total    Link";
@@ -119,6 +135,9 @@ char exitCodeInfo[] = "Program exit code:   ";
 
 /* the start-up code and the libraries of a program */
 char startupLetters[] = "SSMCLH";
+#ifdef TC101
+char libraryExtension[] = ".LIB";
+#endif
 char startupName[] = "C0";
 
 /* the scroll bars and the corner of a window */
@@ -139,5 +158,7 @@ char lineTooLong[] = "Line too long, was truncated.";
 char tooManyLines[] = "Too many lines, truncating file.";
 char outOfSwap[] = "Out of swap memory, may truncate file.";
 char swapFull[] = "Swap device full, will try to recover.";
+#ifndef TC101
 char readError[] = "File read error.";
 char fileTooLarge[] = "File too large, operation not completed.";
+#endif

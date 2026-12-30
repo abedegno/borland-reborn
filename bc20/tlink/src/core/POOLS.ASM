@@ -4,7 +4,11 @@
 
 CODE_BEGIN
 ; FAIL_POOL_FULL: DATA_REPORT, then fatal message 8.
-FAIL_POOL_FULL:	call	DATA_REPORT	;@054E0
+FAIL_POOL_FULL:
+ifdef	IDE3
+	STOP	M_TABLE_LIMIT	; what follows is never reached
+endif
+	call	DATA_REPORT	;@054E0
 ifdef	TC101
 	call	FATAL_INLINE	;~047D3
 	db	20, 'Table limit exceeded'	;~047D6

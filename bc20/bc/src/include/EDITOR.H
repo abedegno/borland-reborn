@@ -29,10 +29,10 @@ struct editorWindow {
 	int flags;			/* BLOCK_HIDDEN and the other options */
 	int tabSize;
 	unsigned far *text;		/* the word that has the segment of its struct editorText */
-#ifdef TC101
-	char repaintFrom, repaintTo, rowLength[56];
-#else
 	char repaintFrom, repaintTo, rowLength[50];
+#ifdef TC101
+	int restoreLength;		/* for ED_RESTORE_LINE */
+	unsigned far *restoreText;
 #endif
 	void far *errorRoutine;
 	struct textPlace corner, cursor;	/* corner: what the window shows at the top left */
@@ -40,7 +40,7 @@ struct editorWindow {
 	struct textPlace blockStart, blockEnd;
 	struct textPlace temporary, saved;
 #ifdef TC101
-	struct textPlace others[2];
+	struct textPlace restoreStart, restoreEnd;
 #endif
 	struct textPlace marks[10];
 };
@@ -52,7 +52,11 @@ struct editorText {
 	unsigned far *coloured;
 	char unused[10];
 	int foundColumn;		/* the other end of what ED_SEARCH has found; NOTHING_FOUND */
+#ifdef TC101
+	char alsoUnused[12];
+#else
 	char alsoUnused[20];
+#endif
 	long position;			/* where the next ED_FILE_READ takes the text */
 };
 #define EDITOR_RECORD(window)	((struct editorWindow far *)farAddress(window))	/* with HANDLES.H */

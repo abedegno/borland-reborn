@@ -1,14 +1,17 @@
 ; LINKER.INC: what every module of the linker includes.
 ;
 ; The linker is Turbo Link 4.0 (Borland C++ 2.0). Four programs have it, and these files are the source of all four, and of the
-; version before it:
+; version before it, in three more:
 ;   TLINK.EXE;
 ;   TLINKX.OVY, the linker in protected mode: IFDEF TLINKX (../../../xloader/src/ovy/tlinkx);
 ;   the linker inside the IDE, BC.EXE: IFDEF IDE, a segment of its own with other places for the variables (TLVARS.INC);
 ;   the same in the protected-mode IDE, BCX.OVY: IFDEF BCX besides IDE;
 ;   Turbo Link 3.01, the TLINK.EXE of Turbo C++ 1.01: IFDEF TC101; and 3.00 of Turbo C++ 1.00: IFDEF TC100 besides TC101. It has no Windows or OS/2 programs (no NEWEXE, DEFFILE, REPORT and
 ;   LASTERR), no coverage information and no table of messages: the texts stand behind the calls (PUT_INLINE, FATAL_INLINE).
-;   One module table and one segment table do what 4.0 has four pools and two tables for. TL3VARS.INC has its variables.
+;   One module table and one segment table do what 4.0 has four pools and two tables for. TL3VARS.INC has its variables;
+;   the linker inside the IDE of Turbo C++ 1.01, TC.EXE: IFDEF IDE besides TC101. It is Turbo Link 3.01 whose tables can move: each
+;   use of one touches its block first (LOADTAB, LOADSEG). A message goes to the IDE's window by its number (DISPLAY_MESSAGE, STOP),
+;   and as text to the map file. TL3IDE.INC has its variables.
 ; It is hand-written 286 assembler. The C++ name demangler (UNMANGLE.C), the run-time routines and the far-memory heap (heap/) are
 ; separate.
 ;
@@ -34,6 +37,22 @@
 ; Output (the map file, and the console for the banner and messages) goes through a buffer: EMIT_CHAR and the rest of TEXTOUT,
 ; WRITE_OUT_OUTPUT. Messages go through FATAL, ERROR and WARNING with a message number and arguments.
 
+; Names for two of these programs alone:
+;   TL3: Turbo Link 3.01 (or 3.00) as a program of its own, not the one in Turbo C++ 1.01's IDE;
+;   IDE3: Turbo Link 3.01 in the IDE of Turbo C++ 1.01, TC.EXE;
+;   IDE4: the linker 4.0 in an IDE, BC.EXE or BCX.OVY.
+ifdef	TC101
+ifdef	IDE
+IDE3	equ	1
+else
+TL3	equ	1
+endif
+else
+ifdef	IDE
+IDE4	equ	1
+endif
+endif
+
 ifdef	TLINKX
 	.286p
 else
@@ -42,6 +61,19 @@ endif
 	locals
 
 	include	MESSAGES.INC
+
+ifdef	IDE3
+; STOP: message NUMBER with SIZE bytes of arguments, which are on the stack, and the end of the link
+STOP	macro	number, size
+ifb	<size>
+	xor	cx, cx
+else
+	mov	cx, size
+endif
+	mov	ax, number
+	jmp	FATAL_INLINE
+endm
+endif
 	include	TABLES.INC
 	include	RECORDS.INC
 
@@ -55,7 +87,7 @@ _DATA	ends
 endif
 ifndef	TLINKX	; SELECTOR.INC has these for TLINKX
 	extrn	UNMANGLE:far
-ifndef	TC101
+ifndef	TL3
 	extrn	F_LXMUL@:far
 	extrn	STRING_LENGTH:far
 	extrn	STRING_COPY:far
@@ -88,7 +120,11 @@ ifdef	IDE
 	extrn	IDE_CREATE:far
 	extrn	_REPORT_ERROR:far
 	extrn	_REPORT_FATAL:far
+ifdef	IDE3
+	extrn	_REPORT_WARNING:far
+else
 	extrn	_ADD_WARNING_LINE:far
+endif
 	extrn	RESET_WARNINGS_TO_DEFAULT:far
 	extrn	NO_ACTION:far
 	extrn	SET_DEFAULT_OWNER_TAG:far
@@ -133,6 +169,9 @@ ifdef	IDE
 	extrn	FILEERROR:word
 	extrn	ERROR_JUMP_BUFFER:byte
 	extrn	CTRL_BREAK_SEEN:word
+ifdef	IDE3
+	extrn	TOKEN_POSITION:dword
+endif
 ; linkModule and linkLimitNumber of bc/src/include/MESSAGE.H, which has the reason for the longer names
 LINKMODULE	equ	<DEBUGLINKMODULESAVED>
 LINKLIMITNUMBER	equ	<IDELINKLIMITNUMBER>
@@ -208,9 +247,22 @@ else
 endif
 	endm
 JFAR	macro	JCC, JNCC, WHERE	; a conditional jump that is out of reach in the IDE
+ifdef	IDE3
+	jumps				; TASM's own form: a jump over a near one, also where a short one would just do
+	JCC	WHERE
+	nojumps
+else
 ifdef	IDE
 	JNCC	$+5
 	jmp	near ptr WHERE
+else
+	JCC	WHERE
+endif
+endif
+	endm
+JFAR4	macro	JCC, JNCC, WHERE	; the same where only Borland C++ 2.0's IDE has it out of reach
+ifdef	IDE4
+	JFAR	JCC, JNCC, WHERE
 else
 	JCC	WHERE
 endif

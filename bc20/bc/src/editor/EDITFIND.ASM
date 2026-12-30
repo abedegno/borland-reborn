@@ -13,7 +13,11 @@
 
 	extrn	EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far, EK_FIND_A_LINE:far
 	extrn	EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far, EK_GET_COLUMN:far, EK_LOAD_EDIT:far
+ifdef	TC101
+	extrn	EK_GROW_BUFFER:far, EK_LOAD_SEGMENT:far
+else
 	extrn	EK_LOAD_SEGMENT:far, EK_WIDTH_OF_LINE:far
+endif
 
 ; findOptions
 FIND_BACKWARD	equ	1
@@ -22,7 +26,14 @@ FIND_BLOCK	equ	4		; in the block only
 FIND_NO_CASE	equ	8		; capitals and small letters are the same
 FIND_REGULAR	equ	10h
 FIND_WORDS	equ	20h		; whole words only
+ifndef	TC101
 MAX_PATTERN	equ	160
+endif
+ifdef	TC101
+PATTERN_SEG	equ	ds		; the pattern is behind the list of TEXTs in EDITDATA
+else
+PATTERN_SEG	equ	ss
+endif
 
 ; partKind: of a part of a regular expression
 PART_SET	equ	1
@@ -47,9 +58,16 @@ lastLineRead	equ	word ptr [bp-1ah]	; 0: all is in one line
 searchLine	equ	word ptr [bp-1ch]
 foundBegin	equ	word ptr [bp-1eh]	; columns
 foundEnd	equ	word ptr [bp-20h]
+ifdef	TC101
+cursorColumn	equ	word ptr [bp-22h]	; the cursor at the beginning
+cursorLine	equ	word ptr [bp-24h]
+lineEnd		equ	word ptr [bp-26h]
+foundLine	equ	word ptr [bp-28h]	; the line where the found text ends
+else
 lineEnd		equ	word ptr [bp-22h]
 foundLine	equ	word ptr [bp-24h]	; the line where the found text ends
 pattern		equ	byte ptr [bp-0c4h]	; MAX_PATTERN bytes
+endif
 ; variables of MCMD_MATCH_PAIR_RIGHT and MCMD_MATCH_PAIR_LEFT
 backward	equ	word ptr [bp-2]
 oldColumn	equ	word ptr [bp-4]
@@ -65,7 +83,11 @@ thisPair	equ	word ptr [bp-14h]	; those at the cursor
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
+ifdef	TC101
+	extrn	EK_CURSOR_CHAR_LEFT:far, EK_END_CURSOR:far, MCMD_CURSOR_CHAR_RIGHT:far
+else
 	extrn	EK_CURSOR_CHAR_LEFT:far, EK_CURSOR_CHAR_RIGHT:far, EK_END_CURSOR:far
+endif
 	extrn	EK_IS_WORD_CHARACTER:far, MCMD_MOVE_TO_TEMP_POS:far, MCMD_SET_TEMP_POS:far
 	public	MCMD_MATCH_PAIR_LEFT, MCMD_MATCH_PAIR_RIGHT, MCMD_SEARCH
 
@@ -73,9 +95,13 @@ EDIT2_TEXT	segment	byte public 'CODE'
 BeginPattern	proc	near
 	mov	ax, patternLength
 	mov	patternLeft, ax
+ifdef	TC101
+	mov	si, ds:textsEnd
+else
 	lea	si, pattern
+endif
 	mov	patternPlace, si
-	mov	al, byte ptr ss:[si]
+	mov	al, byte ptr PATTERN_SEG:[si]
 	ret
 BeginPattern	endp
 
@@ -88,7 +114,7 @@ NextPart	proc	near
 	mov	si, patternPlace
 	jcxz	@@none
 	mov	setPlace, si
-	lods	byte ptr ss:[si]
+	lods	byte ptr PATTERN_SEG:[si]
 	dec	cx
 	mov	setEnd, si
 	mov	patternPlace, si
@@ -97,7 +123,7 @@ NextPart	proc	near
 	je	@@set
 	cmp	al, '\'
 	jne	@@plain
-	lods	byte ptr ss:[si]
+	lods	byte ptr PATTERN_SEG:[si]
 	dec	cx
 	mov	setEnd, si
 	mov	patternPlace, si
@@ -109,7 +135,7 @@ NextPart	proc	near
 	or	partKind, PART_ANY
 @@checkRepeat:
 	jcxz	@@lastPart
-	mov	ah, byte ptr ss:[si]
+	mov	ah, byte ptr PATTERN_SEG:[si]
 	cmp	ah, '*'
 	je	@@repeated
 	cmp	ah, '+'
@@ -141,7 +167,7 @@ NextPart	proc	near
 	clc
 	ret
 @@set:
-	lods	byte ptr ss:[si]
+	lods	byte ptr PATTERN_SEG:[si]
 	cmp	al, ']'
 	loopne	@@set
 	je	@@setClosed
@@ -169,35 +195,35 @@ InSet	proc	near
 @@haveChar:
 	mov	dx, setEnd
 	dec	dx
-	cmp	byte ptr ss:[si+1], '^'
+	cmp	byte ptr PATTERN_SEG:[si+1], '^'
 	jne	@@next
 	inc	si
 @@next:
 	inc	si
 	cmp	si, dx
 	jae	@@notFound
-	cmp	byte ptr ss:[si], '-'
+	cmp	byte ptr PATTERN_SEG:[si], '-'
 	je	@@range
-	cmp	al, byte ptr ss:[si]
+	cmp	al, byte ptr PATTERN_SEG:[si]
 	jne	@@next
 @@found:
 	mov	si, setPlace
-	cmp	byte ptr ss:[si+1], '^'
+	cmp	byte ptr PATTERN_SEG:[si+1], '^'
 	je	@@no
 @@yes:
 	clc
 	ret
 @@range:
-	cmp	al, ss:[si-1]
+	cmp	al, PATTERN_SEG:[si-1]
 	jb	@@skipEnd
-	cmp	al, byte ptr ss:[si+1]
+	cmp	al, byte ptr PATTERN_SEG:[si+1]
 	jbe	@@found
 @@skipEnd:
 	inc	si
 	jmp	@@next
 @@notFound:
 	mov	si, setPlace
-	cmp	byte ptr ss:[si+1], '^'
+	cmp	byte ptr PATTERN_SEG:[si+1], '^'
 	je	@@yes
 @@no:
 	stc
@@ -222,11 +248,23 @@ MatchText	proc	near
 	mov	cx, patternLength
 	push	ax
 	dec	cx
+ifdef	TC101
+	je	@@jumpCheck
+else
 	je	@@checkBlock
+endif
 @@next:
-	lods	byte ptr ss:[si]	; CR in the pattern: the end of the line, and the text goes on in the next one
+	lods	byte ptr PATTERN_SEG:[si]	; CR in the pattern: the end of the line, and the text goes on in the next one
 	cmp	al, 13
 	jne	@@inLine
+ifdef	TC101
+	jmp	@@endOfLine
+@@jumpCheck:
+	jmp	@@checkBlock
+@@jumpNext:
+	jmp	@@next
+@@endOfLine:
+endif
 	cmp	di, lineEnd
 	jne	@@differs
 	inc	foundLine
@@ -260,7 +298,11 @@ MatchText	proc	near
 	and	al, 0dfh
 	jne	@@differs
 @@fits:
+ifdef	TC101
+	loop	@@jumpNext
+else
 	loop	@@next
+endif
 	jmp	@@checkBlock
 @@withCase:
 	scasb
@@ -469,9 +511,13 @@ SearchLine	proc	near
 @@plain:
 	dec	cx
 	jle	@@none
+ifdef	TC101
+	mov	si, ds:textsEnd
+else
 	lea	si, pattern
+endif
 	cld
-	cmp	byte ptr ss:[si], 13	; the pattern begins with the end of a line
+	cmp	byte ptr PATTERN_SEG:[si], 13	; the pattern begins with the end of a line
 	jne	@@characters
 	add	di, cx
 	mov	dx, di
@@ -492,9 +538,13 @@ SearchLine	proc	near
 @@nextBackward:
 	jcxz	@@none
 ; the first character of the pattern, then the rest
+ifdef	TC101
+	mov	si, ds:textsEnd
+else
 	lea	si, pattern
+endif
 	cld
-	lods	byte ptr ss:[si]
+	lods	byte ptr PATTERN_SEG:[si]
 	test	searchOptions, FIND_NO_CASE
 	je	@@withCaseBackward
 	cmp	al, 'a'
@@ -526,9 +576,13 @@ SearchLine	proc	near
 	jmp	@@found
 @@nextForward:
 	jcxz	@@none
+ifdef	TC101
+	mov	si, ds:textsEnd
+else
 	lea	si, pattern
+endif
 	cld
-	lods	byte ptr ss:[si]
+	lods	byte ptr PATTERN_SEG:[si]
 	test	searchOptions, FIND_NO_CASE
 	je	@@withCase
 	cmp	al, 'a'
@@ -644,9 +698,19 @@ SearchLine	endp
 ; command: argument = a FIND. The cursor goes behind what is found, or before it (FIND_BACKWARD); foundColumn and
 ; tempColumn, tempLine have the other end. result -1: not found
 MCMD_SEARCH	proc	far
+ifdef	TC101
+	EDITPROC	28h
+else
 	EDITPROC	0c4h
+endif
 	call	MCMD_SET_TEMP_POS
 	call	EK_LOAD_EDIT
+ifdef	TC101
+	mov	ax, ds:win.tempLine
+	mov	cursorLine, ax
+	mov	ax, ds:win.tempColumn
+	mov	cursorColumn, ax
+endif
 	les	bx, dword ptr ds:argument
 	mov	ax, es:[bx].findOptions
 	mov	searchOptions, ax
@@ -662,12 +726,22 @@ MCMD_SEARCH	proc	far
 	mov	al, es:[bx].findLength
 	mov	ah, 0
 	mov	patternLength, ax
+ifdef	TC101
+	add	ax, ax
+	call	EK_GROW_BUFFER
+	call	EK_LOAD_EDIT
+	mov	cx, patternLength
+	mov	di, ds:textsEnd
+else
 	mov	cx, ax
 	lea	di, pattern
+endif
 	lea	si, [bx].findText
 	jcxz	@@jumpNone
 	push	ds
+ifndef	TC101
 	push	ss
+endif
 	push	es
 	pop	ds
 	pop	es
@@ -694,7 +768,11 @@ MCMD_SEARCH	proc	far
 @@jumpNone:
 	jmp	@@none
 @@haveText:
+ifdef	TC101
+	push	es
+else
 	push	ss
+endif
 	pop	ds
 	test	searchOptions, FIND_REGULAR
 	je	@@ready
@@ -723,7 +801,11 @@ MCMD_SEARCH	proc	far
 	push	patternPlace
 	call	NextPart
 	jae	@@nextPart		; NextPart left it in patternPlace
+ifdef	TC101
+	mov	di, ds:textsEnd
+else
 	lea	di, pattern
+endif
 	pop	cx
 @@turn:
 	pop	ax
@@ -735,8 +817,12 @@ MCMD_SEARCH	proc	far
 	rep movsb
 	mov	cx, ax
 	jmp	@@turn
+ifdef	TC101
+@@ready:
+else
 @@ready:
 	pop	ds
+endif
 	push	ds:win.column
 	push	ds:win.line
 	test	searchOptions, FIND_BLOCK
@@ -835,6 +921,14 @@ MCMD_SEARCH	proc	far
 	jne	@@startHere
 ; behind the end of the line: from its end
 @@checkColumn:
+ifdef	TC101
+	call	MCMD_CURSOR_CHAR_RIGHT
+	call	EK_LOAD_EDIT
+	mov	ax, ds:win.column
+	dec	ax
+	jle	@@startHere
+	mov	ds:win.column, ax
+else
 	call	EK_WIDTH_OF_LINE
 	call	EK_LOAD_EDIT
 	inc	ax
@@ -842,6 +936,7 @@ MCMD_SEARCH	proc	far
 	jae	@@startHere
 	call	EK_CURSOR_CHAR_RIGHT
 	call	EK_LOAD_EDIT
+endif
 @@startHere:
 	call	MCMD_SET_TEMP_POS
 	call	EK_LOAD_EDIT
@@ -921,6 +1016,45 @@ MCMD_SEARCH	proc	far
 	xchg	si, ax
 	xchg	dx, di
 @@place:
+ifdef	TC101
+	cmp	si, cursorLine
+	jne	@@found
+	cmp	di, cursorColumn
+	jne	@@found
+; The same place as before: one character further, and search again. If that is not possible, nothing is found
+	push	ds:win.column
+	push	ds:win.line
+	test	searchOptions, FIND_BACKWARD
+	je	@@again
+	call	EK_CURSOR_CHAR_LEFT
+	call	EK_LOAD_EDIT
+	jmp	@@moved
+@@again:
+	call	MCMD_CURSOR_CHAR_RIGHT
+	call	EK_LOAD_EDIT
+@@moved:
+	pop	ax
+	pop	dx
+	cmp	ax, ds:win.line
+	jne	@@retry
+	cmp	dx, ds:win.column
+	jne	@@retry
+	jmp	@@none
+@@retry:
+	push	dx
+	push	ax
+	jmp	@@startHere
+@@found:
+	push	ax
+	push	dx
+	mov	ds:win.tempLine, si
+	mov	ds:win.tempColumn, di
+	call	MCMD_MOVE_TO_TEMP_POS
+	call	EK_LOAD_EDIT
+	pop	ds:foundColumn
+	pop	ds:win.tempLine
+	sub	ax, ax
+else
 	push	ds:win.column
 	push	ds:win.line
 	push	ax
@@ -964,6 +1098,7 @@ MCMD_SEARCH	proc	far
 	jmp	@@startHere
 @@found:
 	sub	ax, ax
+endif
 @@leave:
 	cmp	ax, 0
 	LEAVEPROC

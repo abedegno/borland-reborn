@@ -11,7 +11,10 @@
 ; All functions are far; KEYS.H describes them for C.
 	.286p
 	locals
-	public	keysOn, keysOff, findSideKick, popUpSideKick, sideKickSegment
+ifndef TC101
+	public	keysOn, keysOff
+endif
+	public	findSideKick, popUpSideKick, sideKickSegment
 	public	switchInt9, installKeyboard, restoreKeyboard, sessionNumber
 
 DGROUP	group	_DATA
@@ -61,7 +64,9 @@ VECTOR_9	dd	INT9_HANDLER
 VECTOR_11	dd	INT11_HANDLER
 VECTOR_12	dd	INT12_HANDLER
 SIDEKICK_SEG	dw	0	; SideKick's segment, 0 when it is not there (findSideKick)
+ifndef TC101
 KEYS_ARE_OFF	db	0	; nonzero: INT9_HANDLER leaves the keys alone (keysOff)
+endif
 ; KEY_TABLE: the keys INT9_HANDLER looks for: the scan code, and the shift keys of which one must
 ; be down.  KEY_CODES has what each puts in the buffer.
 KEY_TABLE	label	byte
@@ -88,7 +93,9 @@ KEY_TABLE	label	byte
 	db	49h, SH_RIGHT	; PgUp
 	db	51h, SH_LEFT	; PgDn
 	db	51h, SH_RIGHT	; PgDn
+ifndef TC101
 	db	0Eh, SH_ALT	; Backspace
+endif
 KEY_COUNT	equ	($-KEY_TABLE)/2
 KEY_CODES	label	byte	; as they go in the buffer: FFh, then the IDE's number for the key
 	db	0FFh, 2	; right Shift+Ins
@@ -114,8 +121,11 @@ KEY_CODES	label	byte	; as they go in the buffer: FFh, then the IDE's number for 
 	db	0FFh, 0Ch	; right Shift+PgUp
 	db	0FFh, 0Dh	; left Shift+PgDn
 	db	0FFh, 0Dh	; right Shift+PgDn
+ifndef TC101
 	db	0FFh, 0Eh	; Alt+Backspace
+endif
 
+ifndef TC101
 ; keysOn, keysOff: INT9_HANDLER's extra keys on and off.
 keysOn:	mov	ax, DGROUP
 	mov	es, ax
@@ -135,6 +145,7 @@ keysOff:	mov	ax, DGROUP
 	mov	byte ptr es:KEYS_ARE_OFF, 1
 	retf
 	assume	es:DGROUP
+endif
 
 ; findSideKick: SIDEKICK_SEG set to SideKick's segment, or to 0: it is there when the word before
 ; INT 8's handler is "BI" and the word before INT 25h's is "SK".  In protected mode it is not
@@ -186,10 +197,12 @@ sideKickSegment:	mov	ax, cs:SIDEKICK_SEG
 ; again it takes it out.  Nothing is done in protected mode.
 switchInt9:	push	si
 	push	di
+ifndef TC101
 	mov	ax, DGROUP
 	mov	es, ax
 	cmp	es:HAVEEXTENDED, 0
 	jne	@@leave
+endif
 	mov	si, IVT_INT9
 	mov	di, offset VECTOR_9
 	call	SWAP_VECTOR
@@ -291,8 +304,10 @@ INT9_HANDLER:	push	ax
 	push	es	; (the caller's DS)
 	test	al, 80h
 	jne	@@leave	; a key let go
+ifndef TC101
 	cmp	byte ptr ds:KEYS_ARE_OFF, 0
 	jne	@@leave
+endif
 	push	cx
 	push	di
 	mov	di, offset KEY_TABLE

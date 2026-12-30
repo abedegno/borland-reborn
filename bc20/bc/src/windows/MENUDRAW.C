@@ -27,7 +27,7 @@ int whichFrame(void)
 	return 0;
 }
 
-/* opens the page of menuNow, with a shadow unless it is the bar. The items are not drawn yet */
+/* opens the page of menuNow, with a shadow unless it is the bar (1.01 has no shadows). The items are not drawn yet */
 void openMenuWindow(void)
 {
 	unsigned char far *colours = THE(menuNow)->colours;
@@ -36,7 +36,9 @@ void openMenuWindow(void)
 	page = openPage(THE(menuNow)->left, THE(menuNow)->top, THE(menuNow)->right, THE(menuNow)->bottom, whichFrame(),
 		COLOURS_OF(colours)[IC_FRAME], COLOURS_OF(colours)[IC_TEXT], 0, 1, 1);
 	THE(menuNow)->page = page;
+#ifndef TC101
 	if (THE(menuNow)->kind != ME_BAR) castAShadow(8);
+#endif
 }
 
 /* one line of a menu that opens. *ROWS is the row, and is counted up for the next one; with ROWS 0 itemRow() finds the row */
