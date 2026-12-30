@@ -23,6 +23,7 @@
    SWITCH_TABLE_LIST.
    LOWER_SWITCH gives every long selector to the table scan, so the branches for a long
    selector in LOWER_SWITCH_COMPARES and LOWER_SWITCH_JUMP_TABLE are never reached. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "OPCODE.H"
@@ -60,12 +61,13 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
    other and are read and written as one long, the two selector ops of the block. */
 void far pascal LOWER_SWITCH(register unsigned int node)
 {
-    register unsigned int entry;
 #ifdef TC101
     unsigned int first_case;
+    REGISTER_NOT_TC unsigned int entry;
     int count;
     unsigned int high_expr,low_expr,compare_block;
 #else
+    register unsigned int entry;
     unsigned int count,high_expr,low_expr,compare_block,first_case;
 #endif
         first_case=CNODE_W(node,CNODE_CASE_LIST);

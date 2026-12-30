@@ -16,6 +16,7 @@
    which registers a variable may take depends on its type and on how it is used. Scope
    entry blocks record the registers taken: CNODE_SCOPE_OWN_REGS for the scope's own
    variables, CNODE_SCOPE_REG_MASK for registers used in it or in nested scopes. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -83,7 +84,7 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
    is kept in *best (score), *variable (variable entry), *scope (its scope) and *reg (the
    register chosen). A variable must score more than *best has on entry. */
 #ifdef TC101
-static void near pascal FIND_BEST_REGISTER_VARIABLE(unsigned int root,unsigned int far *best,
+static void near pascal FIND_BEST_REGISTER_VARIABLE(REGISTER_TC unsigned int root,unsigned int far *best,
                                     unsigned int far *variable,unsigned int far *scope,
                                     signed char far *reg)
 #else

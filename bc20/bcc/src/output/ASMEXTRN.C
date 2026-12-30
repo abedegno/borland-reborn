@@ -102,12 +102,16 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    spellings. */
 void far pascal C_WRITE_ASM_EXTERNALS(void)
 {
-#ifdef TC101
+#if defined(TC101) && !defined(IDE)
     register unsigned int symbol,number;
 #else
     register unsigned int symbol,type_node;
     unsigned int number;
+#ifdef TC101
+    unsigned long product;
+#else
     long product;
+#endif
 #endif
     unsigned int head;
     char far *p;
@@ -118,15 +122,36 @@ void far pascal C_WRITE_ASM_EXTERNALS(void)
             /* Note: case 1 has no break and continues into case 3. */
         switch ((unsigned int)CSYM_B(symbol,CSYM_CLASS)) {
         case SC_EXTERN:
-#ifndef TC101       /* 1.01 has no communal variables */
+#if !defined(TC101) || defined(IDE)     /* TCC.EXE 1.01 has no communal variables here */
             if (CSYM_W(symbol,CSYM_FLAGS)&CFLAG_TENTATIVE) {
+#ifdef TC101                /* 1.01's IDE writes the whole line here */
+                PUT_CODE_STRING(TEXT(STR_COMM));
+                NAME_HOOK(symbol);
+                PUT_CODE_CHAR(',');
+#endif
                 type_node=CSYM_W(symbol,CSYM_TYPE);
+#ifdef TC101
+                if (CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID) PUT_CODE_STRING(TEXT(STR_FAR_4));
+                else PUT_CODE_STRING(TEXT(STR_NEAR_5));
+#endif
                 product=1;
                 while (TYPE_B(type_node,TYPE_C_KIND)==TK_ARRAY) {
                     product*=*((long far *)MK_FP(TYPE_POOL,type_node+TYPE_C_TARGET));
                     type_node=TYPE_W(type_node,TYPE_TARGET);
                 }
+#ifdef TC101
+                EMIT_SIGNED_DECIMAL(SIZE_OF_TYPE_CHECKED_HOOK(type_node));
+                PUT_CODE_CHAR(',');
+                if (product>=0x10000L) {
+                    EMIT_HEX_BYTE(product>>24);
+                    EMIT_HEX_BYTE(product>>16);
+                    EMIT_HEX_BYTE(product>>8);
+                    EMIT_HEX_BYTE(product);
+                    PUT_CODE_CHAR('H');
+                } else EMIT_SIGNED_DECIMAL(product);
+#else
                 EMIT_COMM_DECLARATION(symbol,(CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(type_node),product);
+#endif
             } else
 #endif
             {

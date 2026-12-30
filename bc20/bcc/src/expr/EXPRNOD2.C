@@ -100,7 +100,7 @@ extern long far pascal RTL_LDOUBLE_TO_LONG(void far *);
 
 /* BCC_NODE_REAL: floating constant (EOP_REAL_CONST) from the 10 bytes at value
    (NEW_REAL_CONSTANT_NODE). */
-unsigned int far pascal BCC_NODE_REAL(void far *value,register unsigned int type)
+unsigned int far pascal BCC_NODE_REAL(void far *value,REGISTER_NOT_TC unsigned int type)
 {
     register unsigned int node;
     node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
@@ -178,8 +178,15 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
             else if(kind==TK_DOUBLE)
                 RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
             return BCC_NODE_REAL(real,type);
+#if defined(TC101) && defined(IDE)
+        default:
+            L(node,EXPR_VALUE)=TOKEN_CONVERT(L(node,EXPR_VALUE),kind);
+            break;
+        }
+#else
         }
         L(node,EXPR_VALUE)=TOKEN_CONVERT(L(node,EXPR_VALUE),kind);
+#endif
         W(node,EXPR_KIND)=kind;
         W(node,EXPR_TYPE)=type;
         return node;

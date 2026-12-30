@@ -456,7 +456,9 @@ unsigned char far pascal INPUT_REFILL(void)
 #ifdef IDE
             /* fall through */
         case CTX_IS_EXPRESSION:       /* the end of a debugger's expression */
+#ifndef TC101
             --LINES_COMPILED;
+#endif
 #endif
             STRING_DATA=DATA_SEGMENT;
             C(CONTEXT_PTR,CTX_BUFFER_SEG_VAR)=(unsigned int)&STRING_DATA;

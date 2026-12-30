@@ -13,6 +13,7 @@
    (merged there only with OPTION_MERGE_STRINGS) and from parser/CDECL.C, floating
    constants from EMIT_FLOAT_CONSTANT (SAVEREGS.C).
    MERGE_DUPLICATE_BYTES has inline assembler, so the file is compiled with -B (through TASM). */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "IDE.H"
@@ -49,15 +50,24 @@ void far pascal APPEND_POOL_BYTE(char value)
    pointing at the pool. */
 #ifdef TC101
 /* 1.01 has the search in C: it compares the string with every place before it. */
-unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
+unsigned int far pascal MERGE_DUPLICATE_BYTES(REGISTER_TC unsigned int value)
 {
     unsigned int length;
+#ifdef IDE
+    unsigned int string;
+    unsigned char far *a;
+    int count;
+    unsigned char far *b;
+    register unsigned int found;
+    unsigned int from;
+#else
     unsigned int from;
     unsigned int string;
     unsigned char far *a;
     unsigned char far *b;
     register unsigned int found;
     register int count;
+#endif
 
     length = DATA_BYTE_POOL_LENGTH - value;
     from = 0;

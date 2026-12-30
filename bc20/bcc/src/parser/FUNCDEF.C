@@ -23,13 +23,10 @@
    8 storage), P/PB FORMAL parameter records (0 next, 2 type, 4 name,
    6 register, 7 implicit), CW scope records.  BCC_TREE_SPECIAL is the
    per-function state block cleared at the start of every body. */
+#include "VERSION.H"
 #include <dos.h>
 #include "FUNCDEF.H"
-#ifdef TC101       /* 1.01's parser state is one word longer */
-#define PARSER_STATE_SIZE (sizeof(BCC_TREE_SPECIAL)+2)
-#else
-#define PARSER_STATE_SIZE sizeof(BCC_TREE_SPECIAL)
-#endif
+#define PARSER_STATE_SIZE (sizeof(BCC_TREE_SPECIAL)+2*WORD_PAD)      /* two bytes stand before a word */
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"

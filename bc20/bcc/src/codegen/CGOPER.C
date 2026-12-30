@@ -217,6 +217,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             EMIT_HELPER_CALL(HELPER_NAME(3F6C),0x1055);
         result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
         result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
+#if defined(TC101) && defined(IDE)
+        (void)0;            /* match: 1.01's IDE does not share this end with the other cases */
+#endif
         break;
     case 16:
         result.words.low=NEW_CODE_NODE(OP_SUB_W_CARRY,0x10,left.words.low,right.words.low);

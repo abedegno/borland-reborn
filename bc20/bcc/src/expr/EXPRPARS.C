@@ -74,7 +74,7 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,u
 static unsigned int near pascal STEVALN(int minimum,unsigned int unary,int mode,int previous,unsigned int context)
 {
     register unsigned int node;
-    REGISTER_20 unsigned int item;
+    register unsigned int item;
     unsigned int else_part;
     int associativity;
     unsigned int line;

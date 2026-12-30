@@ -14,6 +14,7 @@
    and not OPF_CALL (FLAGS(r) is the op's CODE_OP_INFO_TABLE flag long). Register variables are then
    chosen from these numbers (REGVARS.C). */
 
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "OPCODE.H"
@@ -25,8 +26,10 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 void far pascal TALLY_WEIGHTED_USES(void)
 {
     /* position is counted up but never set or read */
-    unsigned int node,child,position,count;
-    register unsigned int entry,target;
+    REGISTER_TC unsigned int node;
+    unsigned int child,position,count;
+    register unsigned int entry;
+    REGISTER_NOT_TC unsigned int target;
     for (node=CODE_BLOCK_LIST_HEAD; node;) {
         if (CNODE_W(node,CNODE_KIND)==BLOCK_CODE || CNODE_W(node,CNODE_KIND)==BLOCK_SWITCH) {
             entry=CNODE_W(node,CNODE_FIRST_OP)*4;

@@ -1,5 +1,6 @@
 /* target: ovr175_STAOV15F */
 /* opts: -mm! -y -G -O -Z -p -Y */
+/* opts101ide: -mm! -p -Y -O -Z -y -d */
 /* Role: code generation: emits the bytes of a constant initialiser (integers, float/double
    from long double, addresses through hooks); reports illegal initialisation. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -34,7 +35,7 @@ extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
    first; 'direct' non-zero sends them to the data byte pool (APPEND_POOL_BYTE), zero to
    BYTE_HOOK. No call of it is in this file: it is static and far, so it can only be
    reached through a pointer. */
-static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int direct)
+static void far pascal EMIT_INITIALIZER_VALUE(REGISTER_TC unsigned int node,unsigned int direct)
 {
     REGISTER_101 unsigned int inner;
     EmitByte emit;

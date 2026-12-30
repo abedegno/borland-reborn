@@ -453,7 +453,8 @@ static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
 {
     unsigned int record=node;
 #ifdef TC101
-    unsigned int block,link,amount,total,saved,start,relative;
+    REGISTER_TC unsigned int block;
+    unsigned int link,amount,total,saved,start,relative;
 #else
     unsigned int block,link,amount,saved,start,relative,total;
 #endif

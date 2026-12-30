@@ -19,6 +19,8 @@ extern unsigned char COMPILER_USE;      /* what the compiler is running for: 1 a
                                            2 probably a link or make, 3 one expression, probably
                                            for the debugger's Evaluate and Watch (inferred) */
 #define COMPILING (COMPILER_USE!=3)
+/* an error in an expression of the debugger, not in a compile */
+#define REPORT_IN_EXPRESSION(message) (!COMPILING ? _REPORT_ERROR(message) : (void)0)
 extern unsigned int far pascal FIND_MEMBER_POINTER_FUNCTION(unsigned int);   /* 131A:2454, only in the IDE:
                                            an expression (object .* pointer) for a member function */
 extern unsigned int far pascal FIND_DEBUG_TYPE(unsigned int,unsigned int);   /* 131A:1AFC, only in the IDE:

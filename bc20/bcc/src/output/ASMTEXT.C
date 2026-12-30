@@ -149,7 +149,7 @@ static void far pascal ASM_OPEN_OUTPUT(char far *filename)
     STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
     /* the output layer's functions for assembly text */
     EMIT_DEPENDENCY_HOOK=ASM_TEXT_DEFAULT_HOOKS;
-#ifdef IDE
+#if defined(IDE) && !defined(TC101)
     if(!(FNSPLIT(path,0,0,0,0)&2)) {        /* no extension */
 #else
     if(!(CODE_OUTPUT_FLAGS&CODEF_PATH_GIVEN)) {
@@ -260,7 +260,8 @@ void far pascal ASM_FINISH_OUTPUT(void)
 {
 #ifdef TC101
     int count;
-    register unsigned int offset,index;
+    register unsigned int offset;
+    REGISTER_NOT_TC unsigned int index;
     unsigned int group;
 #else
     register unsigned int group;

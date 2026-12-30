@@ -352,7 +352,7 @@ static long far pascal ARRAY_DATA_LENGTH(unsigned int node,unsigned int far *adj
 {
     unsigned int alignment;
     long length;
-    register unsigned int type=node;
+    REGISTER_NOT_TC unsigned int type=node;
     register int padding;
     length=1L;
     while(TYPE_B(type,TYPE_C_KIND)==TK_ARRAY) {
@@ -405,7 +405,7 @@ void far pascal RESERVE_ARRAY_STORAGE(unsigned int node)
     unsigned int adjustment;
     long chunk;
     register unsigned int segment;
-    register unsigned int record=node;
+    REGISTER_NOT_TC unsigned int record=node;
     remaining=ARRAY_DATA_LENGTH(CSYM_W(record,CSYM_TYPE),&adjustment);
     if(adjustment) {
         RESERVE_BYTES_HOOK(adjustment);

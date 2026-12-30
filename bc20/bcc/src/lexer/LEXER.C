@@ -909,7 +909,11 @@ void far pascal LEX_NEWLINE(char line_end)
     LOGICAL_LINE = CURRENT_LINE;
 #ifdef IDE
     LINES_COMPILED++;
+#ifdef TC101
+    if ((LINES_COMPILED & 0x3F) == 0)
+#else
     if ((LINES_COMPILED & 0x3F) == 0 && COMPILING)
+#endif
         ABORT_AFTER_BREAK();    /* also shows the progress in the status window (inferred) */
 #endif
     if (CTRL_BREAK_SEEN != 0)

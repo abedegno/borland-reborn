@@ -382,7 +382,7 @@ retry:
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&~1;
 #endif
     if(!node) {
-#ifdef IDE      /* here DS is bank 0's again after a hook that freed nothing: the code below reads node */
+#if defined(IDE) && !defined(TC101)     /* here DS is bank 0's again after a hook that freed nothing: the code below reads node */
         asm push ds;
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
         HEAP_HOOK_CALLSITE(1,0x100);

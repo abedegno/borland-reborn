@@ -7,8 +7,12 @@
    compiled without word alignment: its records have no such bytes. */
 #ifdef IDE
 #define WORD_PAD 0
+#define REGISTER_TC register            /* a variable that only TC.EXE keeps in a register, */
+#define REGISTER_NOT_TC                 /* and one that only TC.EXE does not */
 #else
 #define WORD_PAD 1
+#define REGISTER_TC
+#define REGISTER_NOT_TC register
 #endif
 #define REGISTER_20                     /* a variable that only 2.0 keeps in a register */
 #define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
@@ -55,8 +59,11 @@
 #define ON_STACK(v)
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
 #define ASMT_CODE(n) (n)
+#define WORD_PAD 0
 #define REGISTER_20 register
 #define REGISTER_101
+#define REGISTER_TC
+#define REGISTER_NOT_TC register
 #define STATIC_20 static
 #define STATIC_101
 #endif

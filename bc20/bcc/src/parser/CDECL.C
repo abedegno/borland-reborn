@@ -25,6 +25,7 @@
    Some functions are written with pseudo-variables (_SI, _DI, _ES, _BX, _AX) and
    ES_W/ES_B accessors: _SI is usually the symbol, _DI the type or the flag word passed
    to DECLARE_SYMBOL. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -792,7 +793,7 @@ static int near pascal BCC_STMT_MEMBER_NEAR(unsigned int kind,unsigned int bindi
 {
 #ifdef TC101
     register unsigned int function_symbol;
-    register unsigned int type;
+    REGISTER_NOT_TC unsigned int type;
     unsigned int parameters,unused;
 #define function_type binding
 #else
@@ -959,11 +960,7 @@ void far pascal BCC_STMT_FUNCTION_NEAR(void)
 {
     if(C_DECL_SCOPE!=C_GLOBAL_SCOPE) REPORT_ERROR(MSG_PARAMETER_NAMES_ARE);
     else {
-#ifdef TC101       /* 1.01's state is one byte longer */
-        RTL_MEMSET(&BCC_TREE_SPECIAL,0,10);
-#else
-        RTL_MEMSET(&BCC_TREE_SPECIAL,0,9);
-#endif
+        RTL_MEMSET(&BCC_TREE_SPECIAL,0,9+WORD_PAD);
         C_FUNC_START_CLEARED_WORD=0;
         C_DECL_SCOPE=C_FUNCTION_SCOPE;
         CURRENT_SCOPE=C_FUNCTION_SCOPE;
@@ -1299,7 +1296,7 @@ extern unsigned int TOKEN_TYPE; extern unsigned int EXPR_POOL_SEG;
    bitfield's byte offset goes to BITFIELD_INIT_OFFSET). */
 static unsigned int near pascal BCC_STMT_BITFIELD_NEAR(unsigned int member)
 {
-    unsigned int node;
+    REGISTER_TC unsigned int node;
     unsigned int braces,bits;
         if(TOKEN_TYPE==TOK_LBRACE) {braces=1;NEXT();}
     else braces=0;

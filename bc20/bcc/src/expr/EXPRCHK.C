@@ -119,17 +119,13 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
             return 1;
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
 #ifdef IDE
-            if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
-            else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
-                           of Borland's that ended in else (inferred) */
+            REPORT_IN_EXPRESSION(MSG_NO_FUNCTION_CALLS);
 #endif
             EXPR_W(node,EXPR_LEFT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_LEFT),mask,0);
         }
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
 #ifdef IDE
-            if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
-            else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
-                           of Borland's that ended in else (inferred) */
+            REPORT_IN_EXPRESSION(MSG_NO_FUNCTION_CALLS);
 #endif
             EXPR_W(node,EXPR_RIGHT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_RIGHT),mask,0);
         }

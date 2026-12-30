@@ -9,7 +9,11 @@
 #include "FIELDS.H"
 #ifdef IDE
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
+#ifdef TC101
+#define OVERLAY_MEMORY (125000L/16)    /* 1.01 counts it in paragraphs */
+#else
 #define OVERLAY_MEMORY 125000L
+#endif
 #elif defined(TC101)
 #define OVERLAY_MEMORY (135000L/16)    /* 1.01 counts it in paragraphs */
 #else
@@ -262,7 +266,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     CLEAR_BACKEND_STATE();
     INIT_LEXER_POOLS();
 #endif
-#ifdef TC101
+#if defined(TC101) && !defined(IDE)
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1086);
 #else
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);

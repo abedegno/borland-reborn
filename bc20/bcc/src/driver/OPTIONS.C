@@ -55,7 +55,11 @@ extern NameEntry far *ARGUMENT_LIST_TAIL;
 
 /* The option settings and their saved copy; copied whole. */
 #ifdef IDE
+#ifdef TC101
+#define OPTION_BLOCK_SIZE 0x77
+#else
 #define OPTION_BLOCK_SIZE 0x82
+#endif
 #elif defined(TC101)
 #define OPTION_BLOCK_SIZE 0x86
 #else
@@ -107,6 +111,17 @@ extern void far pascal BUILD_TASM_OPTIONS(char near *);         /* DRVLINK.C */
    is no object name. */
 static void near pascal SET_TASM_NAMES(char far *path)
 {
+#ifdef TC101
+    STRING_COPY(TOKEN_TEXT_BUFFER,path);
+    TASM_SOURCE_NAME=TOKEN_TEXT_BUFFER;
+    TASM_OBJECT_NAME=TOKEN_TEXT_BUFFER+200;
+    TASM_OPTIONS=TOKEN_TEXT_BUFFER+400;
+    BUILD_TASM_OPTIONS((char near *)TASM_OPTIONS);
+    STRING_COPY(TASM_OBJECT_NAME,OPTION_OUTPUT_DIR);
+    ADD_TRAILING_BACKSLASH(TASM_OBJECT_NAME);
+    FNSPLIT(TASM_SOURCE_NAME,0,0,path,0);
+    STRING_APPEND(TASM_OBJECT_NAME,path);
+#else
     TASM_SOURCE_NAME=TOKEN_TEXT_BUFFER;
     STRING_COPY(TOKEN_TEXT_BUFFER,path);
     TASM_OPTIONS=TOKEN_TEXT_BUFFER+400;
@@ -123,8 +138,16 @@ static void near pascal SET_TASM_NAMES(char far *path)
         FNSPLIT(TASM_SOURCE_NAME,0,0,path,0);
         STRING_APPEND(TASM_OBJECT_NAME,path);
     }
+#endif
 }
 
+#ifdef TC101            /* 1.01 counts memory in paragraphs */
+#define RESERVED_FOR_OVERLAYS (90000L/16)
+#define MORE_MEMORY 0x400
+#else
+#define RESERVED_FOR_OVERLAYS 90000L
+#define MORE_MEMORY 0x4000
+#endif
 /* COMPILE_ONE_FILE: compiles one source file for the IDE. Returns 0 on success, 1 when
    there were warnings, 2 when there were errors or the compile was abandoned, 3 when it
    was abandoned with code 4, and 4 when TASM must still assemble the output (see
@@ -137,15 +160,23 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     int result;
     int is_cpp;
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
+#ifdef TC101
+    if(OPTION_FLAGS || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#else
     if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#endif
         is_cpp=1;
     else
         is_cpp=0;
     COMPILER_USE=1;
     SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
+#ifndef TC101
     ARGUMENT_LIST=0;
+#endif
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
+#ifndef TC101
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
+#endif
     saved_owner_tag=GET_DEFAULT_OWNER_TAG();
     result=SET_JUMP(ERROR_JUMP_BUFFER);
     if(result!=0) {
@@ -193,15 +224,19 @@ int far pascal COMPILE_ONE_FILE(char far *name)
         /* Leave conventional memory free for the overlays: 90000 bytes, or 16K more than now. */
         IDE_MEMORY_LIMIT=GET_MEMORY_LIMIT();
         if(MEMORY_LIMIT_GIVEN!=0) {
-            limit=IDE_MEMORY_LIMIT+0x4000;
+            limit=IDE_MEMORY_LIMIT+MORE_MEMORY;
             if(SET_MEMORY_LIMIT(limit)<limit)
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
         else {
-            if(SET_MEMORY_LIMIT(90000L)<90000L)
+            if(SET_MEMORY_LIMIT(RESERVED_FOR_OVERLAYS)<RESERVED_FOR_OVERLAYS)
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
-        HEAP_RESERVE_BYTES=90000L-GET_MEMORY_LIMIT();
+#ifdef TC101
+        HEAP_RESERVE_BYTES=(RESERVED_FOR_OVERLAYS-GET_MEMORY_LIMIT())<<4;
+#else
+        HEAP_RESERVE_BYTES=RESERVED_FOR_OVERLAYS-GET_MEMORY_LIMIT();
+#endif
         if(is_cpp)
             BEGIN_SESSION(name);
         else
@@ -433,7 +468,11 @@ int far pascal OPEN_INCLUDE_FILE(char far *name)
     return OPEN_IN_DIRECTORIES(INCLUDE_DIRECTORIES,name);
 }
 
+#ifdef TC101
+#define MSG_USER_BREAK 97
+#else
 #define MSG_USER_BREAK 98       /* User break; BCC.EXE does not have this message */
+#endif
 /* USER_BREAK: stops the compile after Ctrl-Break, and after a DOS critical error that
    the user cancelled (inferred). */
 void far USER_BREAK(void)

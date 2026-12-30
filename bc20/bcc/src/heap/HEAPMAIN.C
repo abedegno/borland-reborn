@@ -583,7 +583,7 @@ unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size)
     unsigned int chunk;
     ON_STACK(buffer);
     ON_STACK(chunk);
-#ifdef IDE
+#if defined(IDE) && !defined(TC101)
     if(SWAP_PREPARE_FILE()) return 0x1003;
 #else
     PREPARE_SWAP_FILE();

@@ -291,12 +291,17 @@ extern unsigned int FLOW_BLOCK_POOL_SEG;
 void far pascal RESOLVE_STACK_BALANCE(void)
 {
     unsigned int node;
+#if defined(TC101) && defined(IDE)
+    unsigned int cursor,index,count;
+#endif
     register unsigned int history;
     register int balance;
     if(STACK_BALANCE_NEEDED==0) return;
     balance=0;
     for(node=CODE_BLOCK_LIST_HEAD;node;) {
+#if !defined(TC101) || !defined(IDE)
         unsigned int cursor,index,count;
+#endif
         index=CNODE_W(node,CNODE_FIRST_OP);
         cursor=index*4;
         history=CNODE_W(node,CNODE_HISTORY);

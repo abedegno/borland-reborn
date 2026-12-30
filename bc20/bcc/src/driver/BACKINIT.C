@@ -22,6 +22,7 @@
    has no item at offset 0, probably so that 0 can stand for no item. */
 
 
+#include "VERSION.H"
 #include "RTL.H"
 extern unsigned char NODE_SERIAL_COUNTER[0x43];
 /* CLEAR_BACKEND_STATE: zeroes the back-end globals laid out from NODE_SERIAL_COUNTER on
@@ -30,8 +31,8 @@ extern unsigned char NODE_SERIAL_COUNTER[0x43];
 void far pascal CLEAR_BACKEND_STATE(void)
 {
 #ifdef TC101
-    /* 1.01's block is one byte longer */
-    RTL_MEMSET(NODE_SERIAL_COUNTER,0,0x44);
+    /* 1.01's block has no TASM serial */
+    RTL_MEMSET(NODE_SERIAL_COUNTER,0,0x43+WORD_PAD);
 #else
     RTL_MEMSET(NODE_SERIAL_COUNTER,0,sizeof(NODE_SERIAL_COUNTER));
 #endif

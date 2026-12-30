@@ -23,7 +23,7 @@ extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);
 extern unsigned int near pascal SWAP_EXTEND_FILE(unsigned long amount);
-#ifdef IDE
+#if defined(IDE) && !defined(TC101)
 extern unsigned int near pascal SWAP_PREPARE_FILE(void);
 #endif
 extern HeapNode near * near pascal EXTEND_HEAP(unsigned int amount);
@@ -41,7 +41,7 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates
 #else
     unsigned int needed=RH_ROUND_REQUEST(request);
 #endif
-#ifdef IDE
+#if defined(IDE) && !defined(TC101)
     /* The IDE's swap file is made here, before a swap bank's first block; BCC.EXE's
        swap routines each see to it themselves (HEAPMAIN.C). */
     if((ACTIVE_HEAP.bank_flags&0x80) && SWAP_PREPARE_FILE()) return 0;

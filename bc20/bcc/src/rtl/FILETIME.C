@@ -1,5 +1,6 @@
 /* target: ovr112_FILETIME */
 /* opts: -mm -G -O -Z -p */
+/* opts101ide: -mm -O -Z -p */
 /* Role: run-time library: returns a file's DOS date and time stamp through findfirst, or 0;
    used by precompiled headers and object output. Entry points: FILE_TIME. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -103,9 +104,12 @@ static long far CURRENT_FILE_TIME(void)
     return *(long *)&stamp;
 }
 
-/* Keeps the time of the text in the current window: now when it was changed, else the disk's. */
+/* Keeps the time of the text in the current window: now when it was changed (in 1.01 always), else the disk's. */
 void far UPDATE_EDITOR_FILE_TIME(void)
 {
+#ifdef TC101
+    SET_EDITOR_FILE_TIME(WINDOW_FILE_NAME(EDITED_WINDOW),CURRENT_FILE_TIME());
+#else
     unsigned int far *text;
     long stamp;
     text=farAddress(EDITED_WINDOW)->text;
@@ -116,6 +120,7 @@ void far UPDATE_EDITOR_FILE_TIME(void)
     else
         stamp=DISK_FILE_TIME(WINDOW_FILE_NAME(EDITED_WINDOW));
     SET_EDITOR_FILE_TIME(WINDOW_FILE_NAME(EDITED_WINDOW),stamp);
+#endif
 }
 #else
 #include <dir.h>

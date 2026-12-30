@@ -773,7 +773,7 @@ extern void far pascal WARN_USE_BEFORE_ASSIGN(unsigned int);
 void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
 {
     register unsigned int child;
-    register unsigned int node=input;
+    unsigned int node=input;
     for(;;) {
         if(!node || EXPR_I(node,EXPR_KIND)==TK_UNDEFINED)
             return;

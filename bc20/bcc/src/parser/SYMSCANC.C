@@ -379,7 +379,11 @@ extern void far pascal INIT_LEXER_POOLS(void);
 #ifdef TC101
 #define TYPE_IMAGE_SIZE (13*C_TYPE_BYTES)   /* the basic types */
 #define C_TYPE_BYTES (10+2*WORD_PAD)
+#ifdef IDE
+#define TOKEN_BUFFER_SIZE 0x1083
+#else
 #define TOKEN_BUFFER_SIZE 0x1086
+#endif
 #else
 #define TYPE_IMAGE_SIZE 0x82
 #define TOKEN_BUFFER_SIZE 0x1083

@@ -72,6 +72,7 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
 {
 #ifdef TC101
     register unsigned int op,right;
+    unsigned int left;
     unsigned char near *description;
     unsigned int count;
     unsigned int index;
@@ -87,8 +88,6 @@ static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node)
     op = index * 4;
     while (count) {
 #ifdef TC101
-        unsigned int left;
-
         description = CODE_OP_INFO_TABLE - OP_INFO_FLAGS + COP_B(op, COP_OPCODE) * OP_INFO_SIZE;
         if (COP_B(op, COP_FLAGS) & COPF_ASSIGN)
             goto next;
@@ -743,7 +742,7 @@ static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node)
     if(COP_B(cursor,COP_FLAGS)&COPF_ASSIGN) return;
     switch((int)COP_B(cursor,COP_OPCODE)) {
     case OP_REG_W:
-#ifdef TC101       /* 1.01 chooses the value with a conditional that is switched off, probably a disabled
+#if defined(TC101) && !defined(IDE)     /* 1.01 chooses the value with a conditional that is switched off, probably a disabled
                       feature; what it tested is not known, only that the first half was a constant 0 */
         switch(0 && variable ? 0 : OPND_W(cursor,OPND_REGISTER)) {
 #else

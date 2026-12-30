@@ -257,6 +257,9 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
 #ifdef TC101                    /* 1.01 converts only from a base to a class derived from it */
                 if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0)) {
                     if(TYPE_W(target_inner,TYPE_KIND)==TK_FUNCTION) {
+#ifdef IDE
+                        if(!COMPILING) _REPORT_ERROR(MSG_NO_TEMPORARIES);
+#endif
                         node=EXPR_W(expression,EXPR_LEFT);
                         FREE_EXPR_NODE(expression);
                         return ADJUST_MEMBER_FUNC_PTR_BASE(node,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),context);

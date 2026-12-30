@@ -430,7 +430,7 @@ extern void far pascal EMIT_STACK_CHECK(void);
    Appending the outermost scope's entry block (a scope entry with no parent) also emits
    the stack check (EMIT_STACK_CHECK, CGEXPR.C). */
 void far pascal APPEND_BLOCK_CHAIN(
-    unsigned int unused, register unsigned int chain, register unsigned int weight)
+    unsigned int unused, register unsigned int chain, REGISTER_NOT_TC unsigned int weight)
 {
     if (chain == 0)
         return;
@@ -553,7 +553,7 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int, unsigned int,
    over the test of b when a is false; 'a || b' tests both; comparisons go to EMIT_COMPARE;
    values up to unsigned int are compared with 0, others tested by EMIT_TEST_ZERO and JUMP_JNE. */
 static unsigned int near pascal EMIT_COND_JUMP_TRUE(
-    unsigned int node, unsigned int target)
+    REGISTER_TC unsigned int node, unsigned int target)
 {
     unsigned int result;
     unsigned int saved;
@@ -621,7 +621,7 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int, unsigned int,
 static unsigned int near pascal EMIT_COND_JUMP_FALSE(
     register unsigned int node, unsigned int target)
 {
-    unsigned int result;
+    REGISTER_TC unsigned int result;
     unsigned int saved;
     register unsigned int current = CURRENT_CODE_BLOCK;
 
@@ -720,10 +720,11 @@ unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
         if (WORD(WORD(node + EXPR_LEFT)) == EOP_LOCAL || WORD(WORD(node + EXPR_LEFT)) == 6)
             BYTE(node + EXPR_NODE_FLAGS) = 1;
         else {
-            _AL = *(signed char far *)MK_FP(EXPR_POOL_SEG, (*(unsigned int far *)MK_FP(EXPR_POOL_SEG, node + EXPR_LEFT)) + EXPR_NODE_FLAGS);
-            *(signed char far *)MK_FP(EXPR_POOL_SEG, node + EXPR_NODE_FLAGS) = _AL;
+            BYTE(node + EXPR_NODE_FLAGS) = BYTE(WORD(node + EXPR_LEFT) + EXPR_NODE_FLAGS);
         }
+#if !defined(TC101) || !defined(IDE)
         node = node; /* match: keeps the join of the branches */
+#endif
         return node;
     default:
     WORD(node + EXPR_LEFT) = LABEL_REGISTER_NEED(WORD(node + EXPR_LEFT));
@@ -744,7 +745,9 @@ unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
         if (left < right) return node;
         if (left == right && WORD(node) >= EOP_ASSIGN && WORD(node) <= EOP_XOR_ASSIGN) return node;
         BYTE(node + EXPR_NODE_FLAGS) = -BYTE(node + EXPR_NODE_FLAGS);
-
+#if defined(TC101) && defined(IDE)
+        return node;
+#endif
     }
     return node;
 }

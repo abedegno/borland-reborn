@@ -87,7 +87,7 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
 /* BCC_STMT_FIND2: like LOOKUP_SYMBOL but searches only the one scope given (used to
    check for a redeclaration in the same block, e.g. of a struct or enum tag). */
 
-unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int scope,unsigned char kind)
+unsigned int far pascal BCC_STMT_FIND2(REGISTER_NOT_TC unsigned int name,REGISTER_TC unsigned int scope,unsigned char kind)
 {
     register unsigned int node;
     if(scope!=C_GLOBAL_SCOPE) {

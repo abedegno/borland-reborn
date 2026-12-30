@@ -188,8 +188,10 @@ void far pascal OBJ_OPEN_OUTPUT(char far *filename)
     char path[80];
     STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
     EMIT_DEPENDENCY_HOOK=OBJ_OUTPUT_DEFAULT_HOOKS;
-#ifdef IDE   /* the IDE looks for an extension in the name itself */
+#if defined(IDE) && !defined(TC101)    /* the IDE looks for an extension in the name itself */
     if(!(FNSPLIT(path,0,0,0,0)&2)) STRING_APPEND(path,(char near *)(STR_OBJ_3));
+#elif defined(IDE)                     /* 1.01's always adds one */
+    STRING_APPEND(path,(char near *)(STR_OBJ_3));
 #else
     if(!(CODE_OUTPUT_FLAGS&CODEF_PATH_GIVEN)) STRING_APPEND(path,(char near *)(STR_OBJ_3));
 #endif

@@ -844,9 +844,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char allow_comma,
                 break;
             case TOK_DELETE:
 #ifdef IDE
-                if(!COMPILING) _REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
-                else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
-                               of Borland's that ended in else (inferred) */
+                REPORT_IN_EXPRESSION(MSG_NO_NEW_AND_DELETE);
 #endif
                 expect=1;
                 prec=PREC_PREFIX;

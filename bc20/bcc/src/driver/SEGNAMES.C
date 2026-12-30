@@ -205,7 +205,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     } else DATA_BSS_GROUPS_DIFFER=0;
     /* Output name (without extension): -o's name, unless BCC writes a temporary .asm
        for -B; else output directory + module name. */
-#ifdef IDE  /* there is no -B */
+#if defined(IDE) && !defined(TC101)     /* there is no -B */
     if(OPTION_OBJECT_NAME!=0)
 #else
     if(OPTION_OBJECT_NAME!=0 && (COMPILER_MODE==0 || OPTION_COMPILE_VIA_ASM==0))
