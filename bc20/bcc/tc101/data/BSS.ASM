@@ -1,7 +1,7 @@
 ; Turbo C++ 1.01 TCC.EXE: DGROUP 589Ah-866Fh (uninitialised data), the stack of 1800h
 ; bytes, and the segment that marks the end of the program.
 DGROUP		group	_BSS,_BSSEND,_STACK
-		public	ERROR_JUMP_BUFFER,ERROR_COUNT,WARNING_ENABLED_TABLE
+		public	ERROR_JUMP_BUFFER,ERROR_COUNT
 		public	MEMBER_QUALIFIER_CLASS,FUNCTION_NAME_TEXT,LOGICAL_LINE
 		public	CURRENT_FILE_NAME,STRING_POOL_SEG,POOL_HASH
 		public	EXPR_POOL_SEG,TOKEN_TYPE,TOKEN_PUSHED_BACK
@@ -291,11 +291,17 @@ STATEMENT_NEST_DEPTH	label	byte
 CURRENT_SWITCH	label	byte
 		db	6 dup (?)
 SWITCH_STATE_SCOPE	label	byte
-		db	12 dup (?)
+		db	11 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 LOOP_CONTEXT	label	byte
 		db	4 dup (?)
 LOOP_BREAK_SCOPE	label	byte
-		db	6 dup (?)
+		db	5 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 PENDING_GOTO_LIST	label	byte
 		db	2 dup (?)
 LABEL_LIST_HEAD	label	byte
@@ -450,11 +456,6 @@ STORAGE_CLASS_TOKEN	label	byte
 		db	2 dup (?)
 TYPE_EXPR	label	byte
 		db	2 dup (?)
-ifdef	IDE
-WARNING_ENABLED_TABLE	equ	byte ptr MEMBER_QUALIFIER_CLASS-2
-else
-WARNING_ENABLED_TABLE	label	byte
-endif
 MEMBER_QUALIFIER_CLASS	label	byte
 		db	2 dup (?)
 PARSE_FLAG2	label	byte
@@ -466,11 +467,17 @@ NO_THIS_PARAMETER	label	byte
 MEMBER_DECL_TYPE_NAMED	label	byte
 		db	1 dup (?)
 RETURN_TYPE_OMITTED	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 MEMBER_DECL_ATTRIBUTES	label	byte
 		db	1 dup (?)
 PARSE_CLASS	label	byte
-		db	5 dup (?)
+		db	4 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 CLASS_VTABLE_SIZE	label	byte
 		db	2 dup (?)
 EXPR_OFFSET2	label	byte
@@ -486,7 +493,10 @@ DOUBLE_TYPE_SIZE	label	byte
 CURRENT_TOKEN_RECORD	label	byte
 		db	2 dup (?)
 CURRENT_TOKEN_FLAGS	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 CURRENT_TOKEN_FILE	label	byte
 		db	2 dup (?)
 CURRENT_TOKEN_LINE	label	byte
@@ -726,7 +736,10 @@ MACRO_MODE	label	byte
 MODEL_FAR_CODE	label	byte
 		db	1 dup (?)
 MODEL_FAR_DATA	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 CURRENT_LINE	label	byte
 		db	2 dup (?)
 LEX_FILE_SERIAL_NODE	label	byte
@@ -744,7 +757,10 @@ MACRO_MARK_FE_SEEN	label	byte
 TYPE_POOL_LENGTH_MARK	label	byte
 		db	2 dup (?)
 PRAGMA_ARGSUSED_PENDING	label	byte
-		db	4 dup (?)
+		db	3 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 PLAIN_INT_TYPE	label	byte
 		db	2 dup (?)
 STRING_CHAR_TYPE	label	byte
@@ -770,7 +786,10 @@ STATEMENT_LABELED_FLAG	label	byte
 COMPILER_TABLES_INIT_FLAG	label	byte
 		db	1 dup (?)
 TOKEN_PUSHED_BACK	label	byte
-		db	13 dup (?)
+		db	12 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 BITFIELD_INIT_PENDING	label	byte
 		db	2 dup (?)
 BITFIELD_INIT_BITS	label	byte
@@ -989,7 +1008,10 @@ CONDITION_STATE	label	byte
 TOKEN_TYPE	label	byte
 		db	2 dup (?)
 TOKEN_AUX	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 TOKEN_FILE_NODE	label	byte
 		db	2 dup (?)
 TOKEN_LINE	label	byte
@@ -1281,7 +1303,10 @@ CODEGEN_RETURN_TYPE	label	byte
 CODEGEN_PARAM_LIST	label	byte
 		db	2 dup (?)
 CODEGEN_CALL_CONV	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 CODEGEN_FUNCTION_FLAGS	label	byte
 		db	2 dup (?)
 FUNCTION_SERIAL	label	byte
@@ -1477,13 +1502,19 @@ FIRST_OPERAND_SEG_REG	label	byte
 FIRST_OPERAND_INDEX_REG	label	byte
 		db	1 dup (?)
 FIRST_OPERAND_REG	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 FIRST_OPERAND_VALUE	label	byte
 		db	4 dup (?)
 SECOND_ASM_OPERAND	label	byte
 		db	4 dup (?)
 SECOND_OPERAND_REG	label	byte
-		db	2 dup (?)
+		db	1 dup (?)
+ifndef	IDE
+		db	1 dup (?)			; to a word: TCC.EXE only
+endif
 SECOND_OPERAND_VALUE	label	byte
 		db	14 dup (?)
 OBJ_RECORD_CURSOR	label	byte

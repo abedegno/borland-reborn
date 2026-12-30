@@ -5,7 +5,24 @@ in this repository, with `TC101` defined, links it with Turbo C++ 1.01's own TLI
 (`toolchains/TC101/IDE/TC.EXE`, not in the repository). The result is byte-identical:
 SHA-256 `16a2fee8ac511f81b7cc20988aa57e54dddaad9c286503bc1232471a8155b869`.
 
-All code and data come from sources; the link takes only 25 bytes of alignment padding from the original.
+All code and data come from sources, except 24 bytes of zeros in three places of the data (`DS:1806`, `DS:2AB8`, `DS:2CAA`), whose variables are not known.
+
+## It can change size
+
+`make padded-tc101` links `TC.EXE` with padding between everything, about 46,000 bytes and 3,100 pieces ([how](../README.md#the-padded-link)).
+All 30,836 addresses in DGROUP that TLINK writes stand for the same byte as in Borland's file. `tests/tcsession.py` then runs both programs in QEMU with
+the same keys: every menu and dialog, compiling with errors and without, running, the debugger, the editor, a project of two files. The 123 screens
+were the same with two different paddings, except for the available memory, and so were the `.OBJ` and `.EXE` files. The project and desktop files
+differ in a few bytes of unset memory, as in 2.0.
+
+The runs found what no comparison of bytes can show:
+
+- `WARNING_ENABLED_TABLE` was tied to a variable that only happened to stand 310 bytes in front of the warnings' flags. It is the array `WARNING_SWITCH_STATE`, counted from the first
+  warning, message 310.
+- The records of the current token and of the scanner's token were cut in two where TCC.EXE has a padding byte and TC.EXE none.
+- One byte of `KIND_DEBUG_TYPES`, the type number of `void`, had been taken for alignment.
+
+`CIDSTART.ASM`, the first 28 bytes of DGROUP, keeps its place: the start-up code knows it by number.
 
 ## What 1.01 tells about itself
 

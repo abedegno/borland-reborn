@@ -26,4 +26,8 @@ padded: trial
 build/state.json:
 	$(PYTHON) tools/compare.py
 
-.PHONY: trial trial-bcx trial-tc101 trial-accept padded
+# the same for TC.EXE of Turbo C++ 1.01: build/padded101/out; then tests/tcsession.py runs it beside Borland's in QEMU
+padded-tc101: trial-tc101
+	$(PYTHON) tools/pad.py --tc101 $(SEED)
+
+.PHONY: trial trial-bcx trial-tc101 trial-accept padded padded-tc101

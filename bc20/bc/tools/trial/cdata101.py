@@ -68,9 +68,9 @@ def lines(path):
     return out
 
 
-L = []; EQU = {}
+L = []; EQU = {}; less = 0                                  # LESS: what TC.EXE has not
 for f, at in (('DATA0', 0), ('DATA1', 0xB42), ('DATA2', 0x10A6), ('DATA3', 0x2C3E), ('BSS', 0x589A)):
-    on, labels = False, []; less = 0                         # what TC.EXE has not
+    on, labels = False, []
     for l, only in lines(os.path.join(DATA, f + '.ASM')):
         w = l.split()
         if len(w) > 1 and w[1] == 'equ': EQU[w[0]] = re.match(r'(\w+)([+-]\w+)', w[4].replace('OP_INFO_FLAGS', '3')).groups(); continue

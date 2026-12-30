@@ -98,7 +98,10 @@ RESERVED_NAME_TOKENS_END	label	byte
 		dd	DGROUP:DATA_0B3E
 KIND_DEBUG_TYPES	label	byte
 		db	0,2,8,4,0Ah,4,0Ah,6,0Ch,0Eh,0Fh,10h
-		db	1,0
+		db	1
+ifndef	IDE
+		db	0				; to a word: TCC.EXE only
+endif
 TYPE_KIND_NAMES	label	byte
 		db	0CAh,0Bh,0D4h,0Bh,0D9h,0Bh,0E7h,0Bh,0EDh,0Bh,0FCh,0Bh
 		db	0,0Ch,0Dh,0Ch,12h,0Ch,20h,0Ch,26h,0Ch,2Dh,0Ch

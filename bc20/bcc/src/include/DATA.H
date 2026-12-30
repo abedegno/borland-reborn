@@ -628,7 +628,12 @@ extern unsigned int DOUBLE_TYPE;
 extern unsigned int LINKAGE_STACK_POOL_SEG;
 extern unsigned int STRUCT_BODY_TYPE;
 extern unsigned int ACTIVE_LIST;
+#ifdef TC101
+/* the flags of the warnings, by message number; the first warning is message 310 */
+#define WARNING_ENABLED_TABLE ((signed char *)WARNING_SWITCH_STATE-310)
+#else
 extern signed char WARNING_ENABLED_TABLE[];
+#endif
 extern int BITFIELD_ALIGN_BITS;
 extern unsigned int CLASS_KEY_TOKEN;
 extern unsigned int SCOPE_STATE;

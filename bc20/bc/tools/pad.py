@@ -1,7 +1,9 @@
 """Build BC.EXE with padding everywhere, so that everything has another address: a program that still runs like Borland's has no address left
 that is written as a number, and its parts may change their size.
 
-    ../../.venv/bin/python tools/pad.py [--plain | --only KINDS[:FROM-TO]] [SEED]         make trial comes first: this takes its list of sources and names
+    ../../.venv/bin/python tools/pad.py [--tc101] [--plain | --only KINDS[:FROM-TO]] [SEED]         make trial comes first: this takes its list of sources and names
+
+With --tc101 it is TC.EXE of Turbo C++ 1.01, after make trial-tc101, in build/padded101.
 
 Two kinds of padding, in amounts that SEED chooses:
 - In front of each object of the link an object with the same segments, 1 to 40 bytes of code and a few of data. PLACED lists what keeps its
@@ -29,20 +31,22 @@ from parts import Part, FLOAT
 from omfw import Obj, record, text
 from fixups import fixups
 import parts, filler, tlinkrun
-HOME = os.path.join(BC, 'build', 'padded'); BASE = paths.HOME
+HOME = os.path.join(BC, 'build', 'padded101' if paths.TC101 else 'padded'); BASE = paths.HOME
 MARK = 0x6B00                                               # a padding function loads MARK and its number
 IN_FRONT = {'bcc/src/diag/MESSAGES.C': 'the compiler\'s messages: read as an image from offset 0 of their overlay',
             'tlink/src/core/TLDATA.ASM': 'the linker\'s data segment, an image too'}
 PLACED = {'bcc/src/driver/C0.ASM': 'the program begins with it', 'CDD0000': 'the first 32 bytes of DGROUP, which the start-up code and the overlay manager know by number',
+          'CIDSTART.ASM': 'the same in 1.01',
           'OVRDATA.ASM': 'the overlay manager\'s data', 'OVRDAT.ASM': 'the same'}
 TOGETHER = {                                                # no padding in front of these: other parts take them, with what stands before, as one block
     'SETTINGS.C': r'\b(fileMark|projectVersion|projectFileTitle|contextVersion|contextTitle|configVersion|configTitle|tableVersion|tablePlace|sectionTable)\b',      # BCINST finds these by their distance from the mark
     'SCRCOLRS.C': r'\b(menu|submenu|editor|output|message|watch|helpPane|help|status|spare|project|inspector|dialog)Colours\[',      # setColours() copies one table to all of them
     'LINKOPTS.C': r'^(?!int LINK_PARAMETERS)',               # the linker copies the whole file
+    'PROJDATE.C': r'\bprojectChanged\b',                     # the project file takes the overlay's whole size, counted from here
     'IDETEXT.C': r'\b(emptyText|wordLetters)\b'}
 
 
-CODE = re.compile(r'(\bdw\s+)0([0-9A-F]+)h(?=[,\s])([^\r\n]*;\s*@code\s+(\w+))')
+CODE = re.compile(r'(\bdw\s+)0([0-9A-F]+)h(?=[,\s])([^\r\n]*;\s*@?code\s+(\w+))')
 USED = set()                                                # the names of padding variables: public, and in capitals under -p
 
 
@@ -174,7 +178,18 @@ def shifted(steps, off):
 
 def compile_all(names, B, content):
     """{source: object}; CONTENT(source, path) gives the text to compile"""
-    full = {n: parts.unit(n) for n in names}; isbcc = lambda n: n.startswith('bcc/') or '/gather/' in n; out = {}
+    full = {n: parts.unit(n) for n in names}
+    if paths.TC101:                                         # what gets no padding is compiled where it stands
+        use = {}
+        for k, n in enumerate(names):
+            t = content(n, full[n]); use[n] = full[n]
+            if t == open(full[n], encoding='latin1', newline='').read(): continue
+            use[n] = os.path.join(HOME, 'src', '%03d' % k, os.path.basename(full[n])); os.makedirs(os.path.dirname(use[n]), exist_ok=True)
+            open(use[n], 'w', encoding='latin1', newline='').write(t)
+        got = parts.tc101_program.compiled(use); bad = [n for n in names if use[n] not in got]
+        if bad: raise SystemExit('do not compile: ' + ' '.join(bad))
+        return {n: got[use[n]] for n in names}
+    isbcc = lambda n: n.startswith('bcc/') or '/gather/' in n; out = {}
     b = parts._bcc(); plain = b.text; b.WORK = os.path.join(HOME, 'obj'); b.STORE = b.WORK; os.makedirs(b.WORK, exist_ok=True)
     mine = {full[n]: content(n, full[n]) for n in names if isbcc(n)}; b.text = lambda p: mine[p] if p in mine else plain(p)
     got = b.compile_many(list(mine), jobs=3)
@@ -329,11 +344,11 @@ def main(a):
         return files, order, over
     def region_of(n):
         s = region.get(n, '').split('=')[-1].split(',')[0]
-        return None if s[:2] in ('DS', '', '-') else B.im.index(s.split(':')[0])
+        return 0 if s[:2] in ('DS', '', '-') else B.im.index(s.split(':')[0])
     def sides(p, at, spec):
         drop = {i for a in spec.split(',') if a.endswith('=-') for i, s in enumerate(p.o['segs']) if s and s[0] == a[:-2]}
         return {i for i, s in enumerate(p.o['segs']) if s and i not in at and (not s[2] or i in drop) and s[1].upper().endswith('CODE')}, drop
-    code_lines = {n for n, t in texts.items() if '@code' in t}; number = {}
+    code_lines = {n for n, t in texts.items() if CODE.search(t)}; number = {}
     static = {}                                             # the functions of the lines with @code: {name: (source, segment, offset in the unpadded object)}
     for n in code_lines:
         for m in CODE.finditer(texts[n]):
@@ -354,7 +369,7 @@ def main(a):
         files, order, over = objects(new); tlinkrun.link(files, order, over)
         where = {}; exe = os.path.join(tlinkrun.OUT, tlinkrun.PROGRAM)
         if not os.path.exists(exe): raise SystemExit('no program')
-        for para, off, size, s, m in map_parts(os.path.join(tlinkrun.OUT, 'BC.MAP')): where.setdefault((m, s), []).append((para, off, size))
+        for para, off, size, s, m in map_parts(os.path.join(tlinkrun.OUT, tlinkrun.MAP.split('\\')[-1])): where.setdefault((m, s), []).append((para, off, size))
         was, number = number, {}
         for m, n, l in table['modules']:
             if '/' not in n: continue

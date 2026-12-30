@@ -188,6 +188,7 @@ What must keep its place, all of it Borland's design:
 - `BCINST` finds the options in `BC.EXE` by the mark `$*$*$*` and by distances from it, so the block of `main/SETTINGS.C` from `fileMark` to `sectionTable` stays together.
 - Three files hold variables that other code takes as one block, so nothing may come between them (their headings say it too): the colours in `screen/SCRCOLRS.C` from `menuBarColours` to `dialogColours`, all of
   `make/LINKOPTS.C`, which the linker copies as a whole, and two pairs of texts in `texts/IDETEXT.C`. `TOGETHER` in `tools/pad.py` lists them.
+- `projectChanged` must be the first thing in its overlay (`project/PROJDATE.C`): the project file takes as many bytes as the whole overlay has, counted from there.
 - DGROUP has 1,936 bytes left with nothing added. That is the limit a change meets first: put large data into an overlay or a far segment.
 
 No check of the bytes shows an address that a source has as a number, because the number is right in Borland's program. The first run of a padded program found eight: near calls from one assembler module
