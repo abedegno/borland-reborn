@@ -1,6 +1,9 @@
 /* opts: -O -Z -Vs */
 /* ios destructor, and the static members of ios. */
 
+#ifdef TC101
+#include <iostream.h>       /* stdioflush has no definition, and 1.01 doesn't ask for one */
+#else
 /* match: in the far data models stdioflush alone is in DGROUP, so Borland compiled this with a
    header that declared it near. The iostream.h that was sold does not, and near cannot be put into
    its line `static void _Cdecl (*stdioflush)();`. This macro turns the line into three: two
@@ -9,6 +12,7 @@ typedef void cdecl (*FLUSHER)();
 #define stdioflush notused1())(); static FLUSHER near stdioflush; static void (notused2
 #include <iostream.h>
 #undef stdioflush
+#endif
 #include "_ios2.h"
 
 const long ios::basefield = ios::dec | ios::oct | ios::hex;
@@ -16,7 +20,9 @@ const long ios::adjustfield = ios::left | ios::right | ios::internal;
 const long ios::floatfield = ios::scientific | ios::fixed;
 long ios::nextbit = 16;             /* bitalloc()'s last flag; iostream.h uses bits 0 to 14 */
 int ios::usercount = 0;             /* xalloc()'s last index */
+#ifndef TC101
 FLUSHER near ios::stdioflush = 0;
+#endif
 
 /* free the user words */
 _Cdecl ios::~ios()

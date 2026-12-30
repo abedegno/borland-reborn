@@ -351,7 +351,7 @@ def unit(name):
     l = [patched(os.path.normpath(os.path.join(BC, '..', n))) for n in name.split('+')]
     d = os.path.join(HOME, 'units'); os.makedirs(d, exist_ok=True); seen, out = set(), []
     if name.startswith('rtl/'):                             # the run-time library's assembler: its switches are in its own build
-        q = os.path.join(d, os.path.basename(name)); open(q, 'w', encoding='latin1', newline='').write('; /* opts: /mu /D__MEDIUM__ */\r\n' + re.sub(r'(?im)^\s*include\s+(rules\.asi)[^\r\n]*', lambda m: open(os.path.join(ROOT, 'toolchains/BC20/STARTUP/RULES.ASI'), encoding='latin1', newline='').read().replace('\x1a', ''), open(l[0], encoding='latin1', newline='').read())); return q
+        q = os.path.join(d, os.path.basename(name)); open(q, 'w', encoding='latin1', newline='').write('; /* opts: /mu /D__MEDIUM__ */\r\n' + re.sub(r'(?im)^\s*include\s+((?:code)?rules?\.asi)[^\r\n]*', lambda m: open(os.path.join(ROOT, 'toolchains/BC20/STARTUP/RULES.ASI'), encoding='latin1', newline='').read().replace('\x1a', ''), open(l[0], encoding='latin1', newline='').read())); return q
     other = next((r[1:] for r in rows(os.path.join(TABLES, 'units.tsv')) if r[0] == name), [])
     if len(l) == 1 and not other: return l[0]
     for j, p in enumerate(l):

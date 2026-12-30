@@ -17,14 +17,17 @@ streampos cdecl filebuf::seekoff(streamoff distance, seek_dir origin, int)
     }
     else if (origin == ios::cur && (count = in_avail()) != 0) {
         /* the file is ahead of the reader by what is left in the buffer, and in a text file
-           by one more byte (the CR) for each line end */
+           by one more byte (the CR) for each line end
+           bug (seen by running): Turbo C++ 1.01 forgets the CRs, and goes too far */
         offset -= count;
+#ifndef TC101
         if (!(mode & ios::binary)) {
             char *p = gptr();
             while (egptr() != p)
                 if (*p++ == '\n')
                     --offset;
         }
+#endif
     }
 
     int whence = origin == ios::beg ? SEEK_SET : origin == ios::cur ? SEEK_CUR : SEEK_END;

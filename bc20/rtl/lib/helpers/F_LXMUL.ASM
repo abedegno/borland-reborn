@@ -1,6 +1,6 @@
 ; opts: /T
 ; F_LXMUL@: long multiplication for the compiler, DX:AX = DX:AX * CX:BX. Far version.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	F_LXMUL@, LXMUL@

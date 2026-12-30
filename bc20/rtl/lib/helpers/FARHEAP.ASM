@@ -4,7 +4,10 @@
 ; The heap is one run of blocks between __first and __last, grown and shrunk with __sbrk and __brk.
 ; A block starts on a paragraph and has its size in paragraphs, so it is named by its segment. Free
 ; blocks are in a ring; __rover is the one to look at first. The last block is never free.
-	INCLUDE	RULES.ASI
+IFDEF TC101
+PARA_CODE	equ	1
+ENDIF
+	INCLUDE	CODERULE.ASI
 	LOCALS
 
 ; a block, at offset 0 of its segment

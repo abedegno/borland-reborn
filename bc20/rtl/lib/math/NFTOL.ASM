@@ -2,7 +2,7 @@
 ; library: MATH
 ; N_FTOL@: the number on top of the 8087's stack to a long in DX:AX, towards 0, for the compiler
 ; (a near call).
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 control	EQU	WORD PTR [bp-2]
 round	EQU	BYTE PTR [bp-1]		; the half with the rounding control

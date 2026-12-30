@@ -6,7 +6,7 @@
 
 static unsigned pascal near ptr2pos(void far *p)	/* the row (high byte) and column of the cell at p in the screen's memory */
 {
-	unsigned cell;
+	register unsigned cell;
 	unsigned char row, col;
 
 	cell = FP_OFF(p) >> 1;

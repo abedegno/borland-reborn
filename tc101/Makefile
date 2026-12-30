@@ -1,7 +1,7 @@
 # Turbo C++ 1.01: build each recovered program and compare it with Borland's.
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 
-check: grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcinst emstest temc msgfilters install bgiobj bgi tcc tc thelp
+check: grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcinst emstest temc msgfilters install bgiobj bgi rtl tcc tc thelp
 
 grep:
 	cd ../bc20/grep && $(PYTHON:../%=../../%) tools/build.py tc101
@@ -53,6 +53,10 @@ install bgiobj:
 bgi:
 	$(MAKE) -C ../bc20/bgi check
 
+# the run-time libraries and the start-up objects
+rtl:
+	$(MAKE) -C ../bc20/rtl tc101
+
 temc:
 	$(MAKE) -C ../bc20/temc tc101 tc100
 
@@ -68,4 +72,4 @@ thelp:
 	cmp ../toolchains/TC101/BIN/THELP.COM ../toolchains/BC20/BIN/THELP.COM
 	$(MAKE) -C ../bc20/thelp check
 
-.PHONY: check grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcinst emstest temc msgfilters install bgiobj bgi tcc tc thelp
+.PHONY: check grep touch objxref tlib trigraph make cpp tlink prjcnvt prj2mak tcinst emstest temc msgfilters install bgiobj bgi rtl tcc tc thelp

@@ -1,7 +1,10 @@
 ; opts: /T
 ; farheapcheck, farheapchecknode, farheapfillfree, farheapcheckfree, farheapwalk: checks of the far
 ; heap that FARHEAP keeps. Where data is far they are heapcheck and so on as well.
-	INCLUDE	RULES.ASI
+IFDEF TC101
+PARA_CODE	equ	1
+ENDIF
+	INCLUDE	CODERULE.ASI
 
 ; a block, as in FARHEAP
 BLOCK_SIZE	EQU	0		; in paragraphs

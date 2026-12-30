@@ -1,7 +1,7 @@
 ; opts: /T
 ; OVERFLOW@: functions compiled with -N come here when the stack has run out. Prints a message and
 ; ends the program.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 DOS_PRINT	EQU	9
 

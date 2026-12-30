@@ -1,6 +1,6 @@
 ; opts: /T
 ; LXRSH@: signed long shift right for the compiler, DX:AX by CL bits.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	LXRSH@, F_LXRSH@, N_LXRSH@

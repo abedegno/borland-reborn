@@ -51,7 +51,11 @@ static struct tm *split(long time, int local)
         time -= yearhours;
     }
     if (local && daylight &&
+#ifdef TC101
+        __isDST((int)(time % 24), (int)(time / 24), 0, result.tm_year)) {      /* bug: it wants the year from 1970 */
+#else
         __isDST((int)(time % 24), (int)(time / 24), 0, result.tm_year - 70)) {
+#endif
         time++;
         result.tm_isdst = 1;
     }
@@ -76,12 +80,15 @@ static struct tm *split(long time, int local)
     return &result;
 }
 
+#ifndef TC101
 /* writes the date and time as text; gives the length */
 static int totext(char *s, const struct tm *t)
 {
     return sprintf(s, "%s %s %02d %02d:%02d:%02d %4d", weekday[t->tm_wday], month[t->tm_mon],
                    t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec, t->tm_year + 1900);
 }
+
+#endif
 
 /* splits a time, universal time */
 struct tm *gmtime(const time_t *time)
@@ -102,11 +109,16 @@ struct tm *localtime(const time_t *time)
 /* gives a date as text with a line feed */
 char *asctime(const struct tm *t)
 {
+#ifdef TC101
+    sprintf(text, "%s %s %02d %02d:%02d:%02d %4d\n", weekday[t->tm_wday], month[t->tm_mon],
+            t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec, t->tm_year + 1900);
+#else
     int n;
 
     n = totext(text, t);
     text[n++] = '\n';
     text[n] = '\0';
+#endif
     return text;
 }
 
@@ -133,6 +145,21 @@ static long near join(int year, int mon, int day, int hour, int min, int sec)
     min %= 60;
     day += hour / 24;
     hour %= 24;
+#ifdef TC101                       /* bug: a month past December is carried too late */
+    if ((year & 3) == 0 && mon == 1) {
+        if (day > 28) {
+            mon++;
+            day -= 29;
+        }
+    }
+    else                            /* bug: a February that is reached here never has 29 days */
+        while (monthdays[mon] <= day) {
+            day -= monthdays[mon];
+            mon++;                  /* bug: goes on past December */
+        }
+    year += mon / 12;
+    mon %= 12;
+#else
     year += mon / 12;
     mon %= 12;
     while (monthdays[mon] <= day) {
@@ -149,6 +176,7 @@ static long near join(int year, int mon, int day, int hour, int min, int sec)
         year += mon / 12;
         mon %= 12;
     }
+#endif
     year -= 70;
     leaps = (year + 2) / 4;
     if (((year + 70) & 3) == 0 && mon < 2) leaps--;
@@ -204,7 +232,11 @@ size_t strftime(char *s, size_t max, const char *format, const struct tm *t)
                 part = longmonth[t->tm_mon];
                 break;
             case 'c':
+#ifdef TC101
+                part = asctime(t);      /* bug: with asctime's line feed */
+#else
                 totext(part, t);
+#endif
                 break;
             case 'd':
                 itoa(t->tm_mday, &work[t->tm_mday < 10], 10);

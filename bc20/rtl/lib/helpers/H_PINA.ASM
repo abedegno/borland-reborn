@@ -1,9 +1,15 @@
 ; opts: /T
+; opts101: /T /DNO_DGROUP
 ; PINA@, PDEA@: step the huge pointer at ES:BX forward or back by AX bytes, for the compiler (p++,
 ; p--). The pointer is left normalized; DX:AX returns its old value.
+IFDEF NO_DGROUP
+_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
+	ASSUME	CS:_TEXT
+ELSE
 	INCLUDE	RULES.ASI
 
 Code_Seg@
+ENDIF
 	PUBLIC	PINA@, F_PINA@, N_PINA@, PDEA@, F_PDEA@, N_PDEA@
 
 ; store the pointer dx:ax (ax not yet cut to 4 bits), fetch the old one, and return
@@ -54,5 +60,5 @@ F_PDEA@	LABEL	FAR
 	sub	dx, 1000h
 	Exchange
 PDEA@	ENDP
-Code_EndS@
+_TEXT	ENDS
 	END

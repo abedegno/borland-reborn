@@ -4,7 +4,9 @@
 #include <bios.h>
 int bioskey(int cmd)
 {
+#ifndef TC101
     asm xor al, al
+#endif
     asm mov ah, byte ptr cmd
     asm int 16h
     asm jz noKey

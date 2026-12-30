@@ -2,7 +2,9 @@
 /* VNEWV: VNEW for classes with virtual bases: the constructor takes a flag as
    well, 0 so that it builds the bases too. */
 #include <stdarg.h>
+#ifndef TC101
 #include <new.h>
+#endif
 
 typedef void (near *NearFunction)();
 typedef void (far *FarFunction)();
@@ -34,10 +36,10 @@ extern "C" void far *_vector_vnew_(void far *array, unsigned size, int count, un
                 ((void (far cdecl *)(void near *, int)) farFunction)((void near *)object, 0);
                 break;
             case 2:
-                ((void (near pascal *)(void near *, int)) nearFunction)((void near *)object, 0);
+                ((void pascal (near *)(void near *, int)) nearFunction)((void near *)object, 0);
                 break;
             case 3:
-                ((void (far pascal *)(void near *, int)) farFunction)((void near *)object, 0);
+                ((void pascal (far *)(void near *, int)) farFunction)((void near *)object, 0);
                 break;
             case 4:
                 ((void (near cdecl *)(void far *, int)) nearFunction)(object, 0);
@@ -46,10 +48,10 @@ extern "C" void far *_vector_vnew_(void far *array, unsigned size, int count, un
                 ((void (far cdecl *)(void far *, int)) farFunction)(object, 0);
                 break;
             case 6:
-                ((void (near pascal *)(void far *, int)) nearFunction)(object, 0);
+                ((void pascal (near *)(void far *, int)) nearFunction)(object, 0);
                 break;
             default:
-                ((void (far pascal *)(void far *, int)) farFunction)(object, 0);
+                ((void pascal (far *)(void far *, int)) farFunction)(object, 0);
             }
     return array;
 }

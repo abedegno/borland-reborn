@@ -1,0 +1,25 @@
+/* opts: -O -Z -k- -Vs */
+/* Turbo C++ 1.01: ostream: all but the writing of numbers and pointers.
+   Borland C++ 2.0 has this one source as 21 modules. */
+
+#include "OSTCTR1.CPP"
+#include "OSTCTR2.CPP"
+#include "OSTDTR1.CPP"
+#include "OSTOPFX.CPP"
+#include "OSTOSFX.CPP"
+#include "OSTSKPOS.CPP"
+#include "OSTSKOFF.CPP"
+#include "OSTTELLP.CPP"
+#include "OSTFLUSH.CPP"
+#include "OSTOUTST.CPP"
+#include "OSTIBUF.CPP"
+#include "OSTMANIP.CPP"
+#include "OSTENDL.CPP"
+#include "OSTENDS.CPP"
+#include "OSTMFLSH.CPP"
+#include "OSTCTR3.CPP"
+#include "OSTDTR2.CPP"
+#include "OSTASN1.CPP"
+#include "OSTASN2.CPP"
+#include "OSTISCHR.CPP"
+#include "OSTWRITE.CPP"

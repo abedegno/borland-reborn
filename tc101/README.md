@@ -29,6 +29,9 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `INSTALL.EXE` | 54,716 | 76% | **Complete**: byte-identical, from [../bc20/install](../bc20/install/) with `-DTC101`; the installation script is its own. That of Turbo C++ 1.00 is not done: it was built with Turbo C 2.01's library |
 | `BGIOBJ.EXE` | 11,400 | all but the title | **Complete**: byte-identical, from [../bc20/bgiobj](../bc20/bgiobj/) with `-DTC101`. Turbo C++ 1.00 has the same file |
 | `ATT`, `CGA`, `EGAVGA`, `HERC`, `IBM8514`, `PC3270.BGI` | 5,554 to 6,665 | the same files | **Complete**: [../bc20/bgi](../bc20/bgi/). Turbo C++ 1.00 has the same files, too |
+| `CS` to `CH`, `MATHS` to `MATHH`, `OLDSTRMS` to `OLDSTRMH`, `EMU`, `FP87.LIB` | 5,072 to 194,048 | mostly | **Complete**: byte-identical, 17 libraries, from [../bc20/rtl](../bc20/rtl/) with `TC101` |
+| `OVERLAY`, `GRAPHICS.LIB` | 14,336 and 29,247 | mostly | **Complete**: they link the same; some object files are arranged differently. See [the libraries of Turbo C++ 1.01](../bc20/rtl/README.md#the-libraries-of-turbo-c-101) |
+| `C0T` to `C0H`, `WILDARGS.OBJ` | 224 to 2,291 | | **Complete**: byte-identical; `C0` from the source Borland shipped |
 
 The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two
 programs, and so do the instructions of another compiler, so the share of the source that is the same should be higher. It says which program is near, not

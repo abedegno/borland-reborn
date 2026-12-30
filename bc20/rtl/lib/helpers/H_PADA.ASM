@@ -1,7 +1,7 @@
 ; opts: /T
 ; PADA@, PSBA@: add the long CX:BX to the huge pointer at DX:AX in memory, or subtract it, for the
 ; compiler (p += n, p -= n). The pointer is left normalized, and is returned in DX:AX.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	PADA@, F_PADA@, N_PADA@, PSBA@, F_PSBA@, N_PSBA@

@@ -17,7 +17,11 @@ int fputc(int c, FILE *fp)	/* writes a character: the character, or EOF on an er
 {
 	ch = c;
 	if (fp->level < -1) {
+#ifdef TC101
+		fp->level = fp->level + 1;
+#else
 		fp->level++;
+#endif
 		*fp->curp++ = ch;
 		if (fp->flags & _F_LBUF && (ch == '\n' || ch == '\r'))
 			if (fflush(fp))

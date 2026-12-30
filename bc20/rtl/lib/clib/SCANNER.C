@@ -66,6 +66,14 @@ static unsigned char class[128] = {
 #define NOT_IN	16		/* [^: the characters that are not in the set */
 #define IS_FAR	32		/* the argument is a far pointer */
 
+#ifdef TC101
+#define SET_FLAG(flag)	asm or byte ptr flags, flag;
+#define CLEAR_FLAG(flag)	asm and byte ptr flags, not flag;
+#else
+#define SET_FLAG(flag)	flags |= flag;
+#define CLEAR_FLAG(flag)	flags &= ~flag;
+#endif
+
 #if LDATA
 #define FORMAT_ES asm mov es, word ptr format + 2
 #define ADDRESSES IS_FAR
@@ -186,7 +194,7 @@ badFormat:
 		asm	jmp	finish
 
 	case STAR:
-		flags |= SUPPRESS;
+		SET_FLAG(SUPPRESS)
 		goto more;
 	case DIGIT:
 		asm	sub	di, '0'
@@ -198,19 +206,19 @@ badFormat:
 		asm	add	width, ax
 		asm	jmp	more
 	case LDOUBLE:
-		flags |= IS_LDOUBLE;
+		SET_FLAG(IS_LDOUBLE)
 		goto more;
 	case LONG:
-		flags |= IS_LONG;
+		SET_FLAG(IS_LONG)
 		goto more;
 	case SHORT:
-		flags |= IS_SHORT;
+		SET_FLAG(IS_SHORT)
 		goto more;
 	case NEARPTR:
-		flags &= ~IS_FAR;
+		CLEAR_FLAG(IS_FAR)
 		goto more;
 	case FARPTR:
-		flags |= IS_FAR;
+		SET_FLAG(IS_FAR)
 		goto more;
 
 	case COUNT:
@@ -440,10 +448,10 @@ charEof:
 		asm	pop	es
 #endif
 		asm	LODSB_
-		flags &= ~NOT_IN;
+		CLEAR_FLAG(NOT_IN)
 		asm	cmp	al, '^'
 		asm	jne	setFirst
-		flags |= NOT_IN;
+		SET_FLAG(NOT_IN)
 		asm	LODSB_
 setFirst:
 		asm	mov	ah, 0

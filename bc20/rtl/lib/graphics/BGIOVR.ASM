@@ -11,6 +11,11 @@
 ; its own offsets, from `image` on. match: Borland's module has these offsets as plain numbers without fixups, so
 ; every variable's name below is its distance from `image`, for use as ds:[name] while DS = the image's segment.
 	LOCALS
+IFDEF TC101
+BGI_CODE	equ	<_TEXT>
+ELSE
+BGI_CODE	equ	<_BGI_TEXT>
+ENDIF
 
 ; SI for the driver
 DRV_INIT	equ	2		; (and 0 is install)
@@ -62,8 +67,8 @@ FONT_HEADER	equ	10h		; the size of its header; the offsets of the characters com
 
 INSN_CALL_FAR	equ	9Ah
 
-_BGI_TEXT	SEGMENT PARA PUBLIC 'CODE'
-	ASSUME	CS:_BGI_TEXT, DS:NOTHING, ES:NOTHING
+BGI_CODE	SEGMENT PARA PUBLIC 'CODE'
+	ASSUME	CS:BGI_CODE, DS:NOTHING, ES:NOTHING
 	PUBLIC	__GRP_ovr
 
 __GRP_ovr	LABEL	FAR
@@ -3543,5 +3548,5 @@ strokeVector	PROC	NEAR
 	ret
 strokeVector	ENDP
 imageEnd	LABEL	BYTE
-_BGI_TEXT	ENDS
+BGI_CODE	ENDS
 	END

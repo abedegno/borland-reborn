@@ -30,6 +30,16 @@ static unsigned char signals[NSIGNALS] = { SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGT
 static unsigned char raise_codes[NSIGNALS] = { 0, ILLEXPLICIT, EXPLICITGEN, SEGVEXPLICIT, 0, 0 };
 static void interrupt (far *old_int5)();
 
+#ifdef TC101
+/* match: with these declarations the compiler pushes the segment of a handler as a constant, not CS */
+static void interrupt far bound_check(unsigned bp, unsigned di, unsigned si, unsigned ds,
+	unsigned es, unsigned dx, unsigned cx, unsigned bx, unsigned ax, unsigned char far *csip);
+static void interrupt far bad_opcode(unsigned bp);
+static void interrupt far divide_error(unsigned bp);
+static void interrupt far int_overflow(unsigned bp);
+static void interrupt far ctrl_c(void);
+#endif
+
 /* Interrupt 5: a failed BOUND, or the Print Screen key, which goes to the old handler */
 static void interrupt far bound_check(unsigned bp, unsigned di, unsigned si, unsigned ds,
 	unsigned es, unsigned dx, unsigned cx, unsigned bx, unsigned ax, unsigned char far *csip)

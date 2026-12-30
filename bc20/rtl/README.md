@@ -1,7 +1,8 @@
-# bc20/rtl: Borland C++ 2.0's run-time libraries, as source
+# bc20/rtl: the run-time libraries of Borland C++ 2.0 and Turbo C++ 1.01, as source
 
 Everything in Borland C++ 2.0's LIB directory but the import library, as C, C++ and assembler source
-that rebuilds the shipped files with the original tools. A second, older library, the one
+that rebuilds the shipped files with the original tools. The same sources build
+[the libraries of Turbo C++ 1.01](#the-libraries-of-turbo-c-101), too. Another, older library, the one
 Borland linked its own utilities with, is [described below](#the-library-borland-linked-its-own-utilities-with).
 
 ## Status
@@ -34,6 +35,8 @@ Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
     make check      every library and start-up object, compared with Borland's (six DOS sessions at once;
                     with one, build.py -j 1, it takes six minutes)
     make modules    every module on its own
+    make tc101      the same as check for Turbo C++ 1.01's libraries; this needs Turbo C 2.01 and
+                    Turbo Assembler 1.01, too
 
     python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
     python3 tools/libmatch.py --dump C FREAD            what Borland's module holds
@@ -96,6 +99,62 @@ fit. `match:` marks a line whose form is there for the bytes, and `bug:` a mista
   - In the compact and large models `ioctl` never reports an error. Run with Borland's own module.
 
 Borland's mistakes are listed in [../FINDINGS.md](../FINDINGS.md).
+
+## The libraries of Turbo C++ 1.01
+
+`make tc101` builds them from the same sources, with `TC101` defined, and compares them with the older
+product's files:
+
+| Files | Modules in each | Status |
+|---|---|---|
+| `CS` to `CH.LIB` | 314 | byte-identical |
+| `MATHS` to `MATHH.LIB` | 45 (huge: 44) | byte-identical |
+| `OLDSTRMS` to `OLDSTRMH.LIB` | 8 | byte-identical |
+| `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
+| `GRAPHICS.LIB` | 4 | links the same; three modules' object files are arranged differently |
+| `OVERLAY.LIB` | 10 | links the same; six modules' object files are arranged differently |
+| `C0T` to `C0H.OBJ` | | byte-identical, from the source Borland shipped |
+| `WILDARGS.OBJ` | | byte-identical |
+
+What is different is under `TC101` in the sources. The directories [lib/iostream/tc101](lib/iostream/tc101)
+and [lib/emu/tc101](lib/emu/tc101) have the modules that were cut in another way: 1.01 has 17 stream
+modules where 2.0 has 191, so most of these files are only lists of 2.0's.
+
+How they were built:
+
+- The C and C++ modules have Turbo C++ 1.01's own compiler, mostly with the switches of 2.0's.
+- `GRAPHC`, the C part of `GRAPHICS.LIB`, is older: only Turbo C 2.01's compiler gives its code. The assembler
+  modules of `GRAPHICS.LIB` and `OVERLAY.LIB` need Turbo Assembler 1.01.
+- The other assembler modules match with Turbo Assembler 2.51. They do not use the macros of 2.0's
+  `RULES.ASI`, and most have no `DGROUP`; [CODERULE.ASI](lib/include/CODERULE.ASI) has the difference.
+- The start-up objects need `/M` and `/Q`, which the batch file on the disks does not have.
+- One module of the large model, `VNEW`, has two bytes that its source gives in no other model. There is a
+  line for it, marked `match:`; what Borland's source had there is not known.
+
+What a program linked with the older library does otherwise. These were seen by running both versions:
+
+- `istream::getline()` stores the delimiter in the text, too.
+- `while (in >> n)` never ends if white space follows the last number.
+- `ifstream(name, mode)` and `ofstream(name, mode)` take the mode as it is, without `ios::in` or `ios::out`.
+- `>>` into a string leaves the text as it was if the stream was in a bad state already.
+- A missing decimal number at the end of the input sets `badbit`, not `failbit`.
+- `tellg()` in a text file does not count the CRs in the buffer: after the first word of a file of five short
+  lines it gives 8, not 3. A `seekg()` relative to the present place goes wrong in the same way.
+- `dosexterr()` stores the action and the locus one byte too far.
+- `mktime()` carries months past December too late (40 December 1990 becomes 9 March 1991), and a February
+  it reaches by carrying never has 29 days. It does not hang on 29 February, as 2.0's does.
+- `strftime()`'s `%c` includes the line feed of `asctime()`.
+- Deleting an array of objects destroys the first one first; 2.0 begins with the last.
+- `printf()` with `%+.5d` and 42 gives +0042, one digit too few; 2.0 gives +00042. With `%+05d` 1.01 is right,
+  and 2.0's result is one character too wide.
+
+These were only read in the code:
+
+- `fstat()` reads a far pointer where the small models have a near one. ES is set again, so it does no harm.
+- When a text window scrolls by one line, the free row takes the colours that its first cell had. (2.0 does
+  not write that row at all.)
+- `87=N` in the environment keeps the start-up code away from the coprocessor's ports.
+- The overlay manager opens the .EXE file without a share mode.
 
 ## The library Borland linked its own utilities with
 

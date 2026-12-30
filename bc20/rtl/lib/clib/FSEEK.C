@@ -9,8 +9,13 @@
 static int pascal near waiting(FILE *fp)
 {
     int bytes;
+#ifdef TC101
+    register unsigned char *p;
+    register int n;
+#else
     register int n;
     register unsigned char *p;
+#endif
 
     bytes = n = fp->level < 0 ? fp->bsize + fp->level + 1 : abs(fp->level);
     if (fp->flags & _F_BIN) return bytes;

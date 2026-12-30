@@ -1,10 +1,12 @@
-"""Compile run-time library sources and compare them with Borland C++ 2.0's libraries, byte for byte.
+"""Compile run-time library sources and compare them with Borland C++ 2.0's libraries, or with Turbo
+C++ 1.01's, byte for byte.
 
     ../../.venv/bin/python tools/libmatch.py lib/STRING/STRCPY.C ...   compare these sources
         [--models schml]   only these memory models
         [--dis]            show the first differing model's code, ours beside the library's
         [--opts "..."]     try these switches instead of the source's
         --dump LIBRARY MODULE ...  what the library's modules hold (LIBRARY: C, MATH, EMU ...)
+        [--tc101]          compare with Turbo C++ 1.01's libraries
         [-j N]             DOS sessions at once (default 4)
     ../../.venv/bin/python tools/libmatch.py --all        every source under lib/, with a summary
 
@@ -18,6 +20,11 @@ A source gives its build in comments near its top:
     /* cc: TC101 */                 the compiler's directory in toolchains/: BC20, or TC101 (Turbo
                                     C++ 1.01), which is the default for MATH: Borland took that
                                     library over from Turbo C++ and did not compile it again
+    /* opts101: -O -Z */            the switches for Turbo C++ 1.01's library, where they are others
+    /* cc101: TC201 */              the compiler for it, if it is not Turbo C++ 1.01's: GRAPHC has Turbo C 2.01's
+What is different in Turbo C++ 1.01 is under TC101 in the sources. A directory lib/*/tc101 holds what
+only that version has; a file there takes the place of the one with the same name above it. Its
+OVERLAY.LIB and GRAPHICS.LIB get Turbo Assembler 1.01, the other libraries 2.51.
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -46,8 +53,17 @@ SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
 KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
          0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
 MODEL_LIBRARIES = ('C', 'MATH', 'OLDSTRM', 'CWIN')       # one for each memory model
-COMPILERS = {'BC20': 'BCC', 'TC101': 'TCC'}       # {directory in toolchains/: command}
+COMPILERS = {'BC20': 'BCC', 'TC101': 'TCC', 'TC201': 'TCC'}       # {directory in toolchains/: command}
 _libs = {}
+OLD = ''                        # 'TC101' when Turbo C++ 1.01's libraries are the ones to match
+
+
+def old_version():
+    """from here on, match the libraries of Turbo C++ 1.01"""
+    global OLD, TC, WORK
+    OLD, TC, WORK = 'TC101', os.path.join(ROOT, 'toolchains', 'TC101'), os.path.join(R, 'build', 'libmatch101')
+    if not os.path.isdir(os.path.join(TC, 'LIB')):
+        sys.exit('no toolchains/TC101: run scripts/setup-toolchains.py with --tc101 (docs/SETUP.md)')
 
 
 def library(name):
@@ -67,10 +83,13 @@ class Source:
         self.stem, self.ext = os.path.splitext(os.path.basename(path).upper())
         self.module = field('module', self.stem)
         self.windows = field('windows', None)
-        self.opts = opts if opts is not None else self.windows if windows else field('opts', '')
+        own = field('opts101', None) if OLD else None
+        self.opts = opts if opts is not None else self.windows if windows else field('opts', '') if own is None else own
         self.lib = 'CWIN' if windows else field('library', 'C')
         self.models = 'scml' if windows else field('models', 's c m l' if self.lib == 'CWIN' else 's c m l h').replace(' ', '')
         self.cc = 'BC20' if windows else field('cc', 'TC101' if self.lib == 'MATH' else 'BC20')
+        if OLD: self.cc = field('cc101', OLD)
+        self.tasm = 'TASM101' if self.lib in ('GRAPHICS', 'OVERLAY') else 'BC20'         # (for 1.01's libraries)
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
@@ -321,7 +340,8 @@ def fixups(recs):
 def session(work, sources, models):
     """compile the sources in one DOS session; {(source, model): module bytes or None}, log"""
     shutil.rmtree(work, ignore_errors=True)
-    files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
+    files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(ROOT, 'toolchains', 'BC20', 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
+    if OLD: files.append((os.path.join(TC, 'STARTUP', 'RULES.ASI'), 'RULES101.ASI'))
     inc = os.path.join(R, 'lib', 'include')
     files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if not f.startswith('.')]
     if any(s.text for s in sources): files.append((os.path.join(R, 'lib', 'win', 'NOTIMP.INC'), 'NOTIMP.INC'))
@@ -331,21 +351,35 @@ def session(work, sources, models):
         ms = [m for m in s.models if m in models]
         return ms[:1] if s.text else ms
     for i, s in enumerate(sources):
-        if s.text:
+        text = s.text
+        if s.cc == 'TC201':             # Turbo C 2.01 needs DOS's line ends
+            text = open(s.path, encoding='latin1', newline='').read().replace('\r\n', '\n').replace('\n', '\r\n')
+        if text:
             p = os.path.join(made, s.stem + s.ext)
-            open(p, 'w', newline='').write(s.text)
-        files.append((p if s.text else s.path, '%s%s' % (s.stem, s.ext)))
+            open(p, 'w', encoding='latin1', newline='').write(text)
+        files.append((p if text else s.path, '%s%s' % (s.stem, s.ext)))
+        if not s.text and os.path.basename(os.path.dirname(s.path)) == 'tc101':     # it may be a list of 2.0's files
+            files += [(os.path.join(os.path.dirname(s.path), '..', f), f.upper())
+                      for f in re.findall(r'^\s*#include\s+"([\w.]+)"', open(s.path, encoding='latin1').read(), re.M)]
         for m in models_of(s):
             lib = 'L%d%s' % (i, m.upper())
             # the object must have the module's name: TLIB names the module after the file
             if s.ext == '.ASM':
-                lines.append('TASM /MX %s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % (s.opts, MODELS[m], s.stem, s.module))
+                # only for a source that asks for it: one symbol more can change the order of the public names (H_PINA)
+                asks = OLD and re.search(OLD + '|CODERULE', open(s.path, encoding='latin1').read())
+                define = ' /D' + OLD if asks else ''
+                lines.append('TASM %s%s%s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % ('' if OLD and s.lib == 'OVERLAY' else '/MX ', s.opts, define, MODELS[m], s.stem, s.module))
             else:
-                lines.append('%s -c -m%s %s %s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], m, SEGMENTS[m == 'h'], s.opts, s.module, s.stem, s.ext))
+                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], m, SEGMENTS[m == 'h'], s.opts, OLD and ' -D' + OLD, s.module, s.stem, s.ext))
             lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]
-    rc, log = padlib.dosrun(work, files, lines, outs, stage=[os.path.join(TC, 'BIN'), os.path.join(ROOT, 'toolchains', 'TC101', 'BIN', 'TCC.EXE')], timeout=60 + 3 * len(lines), retries=1)
+    tools = lambda *path: os.path.join(ROOT, 'toolchains', *path)
+    if OLD:         # all sources of one session have the same tools: match() sees to that
+        stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', 'TCC.EXE')]
+    else:
+        stage = [os.path.join(TC, 'BIN'), tools('TC101', 'BIN', 'TCC.EXE')]
+    rc, log = padlib.dosrun(work, files, lines, outs, stage=stage, timeout=60 + 3 * len(lines), retries=1)
     p = os.path.join(work, 'RUN.LOG')
     log = open(p, encoding='latin1').read() if os.path.exists(p) else log
     res = {}
@@ -376,7 +410,11 @@ def sources_of(paths, opts=None, windows=None):
 def match(sources, models='scmlh', jobs=4, work=WORK):
     """{source: {model: '' or what differs}}, {(source, model): bytes}, logs"""
     size = max(1, min(12, -(-len(sources) // jobs)))
-    groups = [sources[i:i + size] for i in range(0, len(sources), size)]
+    groups = []
+    tools = lambda s: (s.cc, s.tasm) if OLD else ()
+    for kind in sorted({tools(s) for s in sources}):
+        part = [s for s in sources if tools(s) == kind]
+        groups += [part[i:i + size] for i in range(0, len(part), size)]
     result, built, logs = {s: {} for s in sources}, {}, []
     with ThreadPoolExecutor(jobs) as pool:
         for res, log in pool.map(lambda g: session(os.path.join(work, '%d_%s' % (g[0], g[1][0].stem)), g[1], models),
@@ -390,8 +428,16 @@ def match(sources, models='scmlh', jobs=4, work=WORK):
 
 def all_sources():
     # (lib/startup is no library's: tools/build.py makes it)
-    return sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
-                  if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
+    paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
+                   if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
+    # a directory tc101 has what is only for Turbo C++ 1.01; its files replace those of the same name
+    old = [p for p in paths if os.path.basename(os.path.dirname(p)) == 'tc101']
+    paths = [p for p in paths if p not in old]
+    if not OLD: return paths
+    stem = lambda p: os.path.splitext(os.path.basename(p))[0]
+    replaced = {stem(p) for p in old}
+    return old + [p for p in paths if stem(p) not in replaced and any(
+        s.module in library(s.library(m)) for s in sources_of([p], None, False) for m in s.models[:1])]
 
 
 def main():
@@ -399,6 +445,7 @@ def main():
     ap.add_argument('sources', nargs='*')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--models', default='scmlh')
+    ap.add_argument('--tc101', action='store_true', help="compare with Turbo C++ 1.01's libraries")
     ap.add_argument('--opts')
     ap.add_argument('--dump', metavar='LIBRARY', help='print the named modules of a library (C, MATH, EMU ...) instead')
     ap.add_argument('--windows', action='store_true', help='only the modules of CWIN?.LIB')
@@ -406,12 +453,13 @@ def main():
     ap.add_argument('-j', '--jobs', type=int, default=4)
     ap.add_argument('--work', default=None, help='scratch directory (default: one of its own under build/)')
     a = ap.parse_args()
+    if a.tc101: old_version()
     if a.dump:
         for n in a.sources: dump(n.upper(), a.dump, a.models)
         return 0
     paths = all_sources() if a.all else a.sources
     if not paths: ap.error('name a source, or --all')
-    sources = sources_of(paths, a.opts, True if a.windows else None)
+    sources = sources_of(paths, a.opts, True if a.windows else False if OLD else None)
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
     result, built, logs = match(sources, a.models, a.jobs, work)
     bad = alike = 0

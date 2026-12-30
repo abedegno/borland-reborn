@@ -1,7 +1,10 @@
 ; opts: /T
 ; heapcheck, heapchecknode, heapfillfree, heapcheckfree, heapwalk: checks of the near heap that
 ; NEARHEAP keeps.
-	INCLUDE	RULES.ASI
+IFDEF TC101
+PARA_CODE	equ	1
+ENDIF
+	INCLUDE	CODERULE.ASI
 
 ; a block, as in NEARHEAP
 BLOCK_SIZE	EQU	0		; with the header; bit 0: in use
@@ -40,7 +43,9 @@ NextBlock	MACRO
 	ENDM
 
 Code_Seg@
+IFNDEF TC101
 	ASSUME	DS:DGROUP
+ENDIF
 
 ; heapcheck(): walks all blocks, then the ring of free ones, and compares the free bytes
 PubProc@	heapcheck, __CDECL__
@@ -312,11 +317,13 @@ EndProc@	heapwalk, __CDECL__
 Code_EndS@
 
 ELSE
+IFNDEF TC101
 
 Code_Seg@
 Code_EndS@
 Data_Seg@
 Data_EndS@
 
+ENDIF
 ENDIF
 	END

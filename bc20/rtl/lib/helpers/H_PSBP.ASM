@@ -1,6 +1,6 @@
 ; opts: /T
 ; PSBP@: the difference of two huge pointers in bytes, DX:AX - CX:BX, for the compiler.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	PSBP@, F_PSBP@, N_PSBP@

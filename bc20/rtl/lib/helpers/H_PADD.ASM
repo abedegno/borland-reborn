@@ -1,7 +1,7 @@
 ; opts: /T
 ; PADD@, PSUB@: add the long CX:BX to the huge pointer DX:AX, or subtract it, for the compiler. The
 ; result in DX:AX is normalized: its offset is below 16.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	PADD@, F_PADD@, N_PADD@, PSUB@, F_PSUB@, N_PSUB@

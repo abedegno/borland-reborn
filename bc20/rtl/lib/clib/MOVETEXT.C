@@ -3,10 +3,19 @@
 #include <conio.h>
 #include <_video.h>
 
-int movetext(int left, register int top, int right, int bottom, int destleft, int desttop)	/* copies a box of text to another place on the screen: 1, or 0 if either box is off the screen */
+/* copies a box of text to another place on the screen: 1, or 0 if either box is off the screen */
+#ifdef TC101
+int movetext(int left, int top, int right, int bottom, int destleft, int desttop)
+#else
+int movetext(int left, register int top, int right, int bottom, int destleft, int desttop)
+#endif
 {
 	int first, last, step;
+#ifdef TC101
+	register int y;
+#else
 	int y;
+#endif
 
 	if (!__validatexy(left, top, right, bottom)
 	 || !__validatexy(destleft, desttop, destleft + (right - left), desttop + (bottom - top)))

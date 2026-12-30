@@ -39,7 +39,11 @@ noTime:
     asm mov dx, cx
 store:
     asm xchg ax, di
+#ifdef TC101
+    asm les di, dword ptr statbuf       /* bug: a near pointer in the small models; ES is set below */
+#else
     asm LES_ di, statbuf
+#endif
 #if !LDATA
     asm push ds
     asm pop es

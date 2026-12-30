@@ -4,7 +4,8 @@
 #include <ctype.h>
 
 /* Reads a word: characters up to white space, at most width() - 1 if a width is set. A 0 is
-   put after it. The state gets failbit if the input ended before the word. */
+   put after it. The state gets failbit if the input ended before the word.
+   In Turbo C++ 1.01 text is left alone if the stream was in a bad state already. */
 istream& cdecl istream::operator>> (signed char *text)
 {
     if (ipfx0()) {
@@ -19,7 +20,12 @@ istream& cdecl istream::operator>> (signed char *text)
         }
         if (c == EOF)
             setstate(text == start ? ios::eofbit | ios::failbit : ios::eofbit);
+#ifdef TC101
+        *text = 0;
+    }
+#else
     }
     *text = 0;
+#endif
     return *this;
 }

@@ -1,14 +1,14 @@
-"""Build Borland C++ 2.0's libraries from lib/ with the original tools and compare each .LIB file with
-Borland's, byte for byte.
+"""Build Borland C++ 2.0's or Turbo C++ 1.01's libraries from lib/ with the original tools and compare
+each .LIB file with Borland's, byte for byte.
 
-    ../../.venv/bin/python tools/build.py [CS MATHL EMU STARTUP ...] [-j N]
+    ../../.venv/bin/python tools/build.py [tc101] [CS MATHL EMU STARTUP ...] [-j N]
 
 1. Every source of the libraries asked for (default: all) is compiled or assembled in the models it
    is in, as tools/libmatch.py does (its text says how), and each module is compared with Borland's.
 2. TLIB puts each library's modules together, in the order Borland's file has them.
 3. STARTUP: the start-up objects C0*.OBJ come from the source Borland ships (STARTUP/C0.ASM and
    C0D.ASM), assembled with the commands in Borland's BUILD-C0.BAT; WILDARGS.OBJ from lib/startup.
-4. SHA-256 against toolchains/BC20/LIB. The libraries stay in build/libs/. OVERLAY.LIB and
+4. SHA-256 against toolchains/BC20/LIB or TC101/LIB. The libraries stay in build/libs/ or build/libs101/. OVERLAY.LIB and
    GRAPHICS.LIB have modules whose object files are arranged differently (libmatch's SAME LINK);
    they are reported as such, and count as right when nothing else differs. Exit status 0 when
    all are right."""
@@ -55,21 +55,29 @@ def put_together(name, modules):
     return d
 
 
+def startup_lines(bat):
+    """the assembler commands of Borland's batch file for C0*.OBJ, and the objects they make"""
+    lines, outs = [], []
+    for l in bat.splitlines():
+        m = re.match(r'%TASM% (.*?) (c0[dw]?), %objdir%.(\w+)$', l.strip()) or re.match(r'TASM +(.*?) (C0),(\w+)$', l.strip())
+        if m:
+            # the objects on 1.01's disks show /M /Q and a small c0, which its batch file does not have
+            old = ' /M /Q' if lm.OLD else ''
+            lines.append('TASM %s%s %s, %s' % (' '.join(m[1].split()), old, m[2].lower(), m[3]))
+            outs.append(m[3].upper() + '.OBJ')
+    return lines, outs
+
+
 def startup():
     """assemble the start-up objects; how many differ"""
     d = os.path.join(lm.TC, 'STARTUP')
-    lines, outs = [], []
-    for l in open(os.path.join(d, 'BUILD-C0.BAT'), encoding='latin1').read().splitlines():
-        m = re.match(r'%TASM% (.*?) (c0[dw]?), %objdir%.(\w+)$', l.strip())
-        if m:
-            lines.append('TASM %s %s, %s' % (' '.join(m[1].split()), m[2], m[3]))
-            outs.append(m[3].upper() + '.OBJ')
+    lines, outs = startup_lines(open(os.path.join(d, 'BUILD-C0.BAT'), encoding='latin1').read())
     wild = os.path.join(lm.R, 'lib', 'startup', 'WILDARGS.ASM')
-    lines.append('TASM /MX %s WILDARGS.ASM,WILDARGS.OBJ' % lm.Source(wild).opts)
+    lines.append('TASM /MX %s%s WILDARGS.ASM,WILDARGS.OBJ' % (lm.Source(wild).opts, ' /D' + lm.OLD if lm.OLD else ''))
     outs.append('WILDARGS.OBJ')
     w = os.path.join(OUT, 'startup_work')
-    lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'C0W.ASM', 'RULES.ASI')] + [(wild, 'WILDARGS.ASM')],
-                     lines, outs, stage=[os.path.join(lm.TC, 'BIN')], timeout=100)
+    lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'C0W.ASM', 'RULES.ASI') if os.path.exists(os.path.join(d, f))] + [(wild, 'WILDARGS.ASM')],
+                     lines, outs, stage=[os.path.join(lm.ROOT, 'toolchains', 'BC20', 'BIN')], timeout=100)      # 1.01 came without TASM
     bad = 0
     for o in outs:
         x, orig = lm.padlib.read(os.path.join(w, o)), lm.padlib.read(os.path.join(lm.TC, 'LIB', o))
@@ -83,14 +91,20 @@ def startup():
 
 
 def main():
+    global OUT, LIBRARIES
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('libraries', nargs='*', default=LIBRARIES + [STARTUP])
     ap.add_argument('-j', '--jobs', type=int, default=6)
     a = ap.parse_args()
     names = [n.upper() for n in a.libraries]
+    if 'TC101' in names:
+        lm.old_version()
+        OUT = os.path.join(lm.R, 'build', 'libs101')
+        LIBRARIES = [n for n in LIBRARIES if not n.startswith('CWIN')]
+        names = [n for n in names if n != 'TC101'] or LIBRARIES + [STARTUP]
     if set(names) - set(LIBRARIES + [STARTUP]): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
     if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
-        sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
+        sys.exit('no toolchains/%s: run scripts/setup-toolchains.py (docs/SETUP.md)' % os.path.basename(lm.TC))
     os.makedirs(OUT, exist_ok=True)
     bad = startup() if STARTUP in names else 0
     names = [n for n in names if n != STARTUP]

@@ -63,8 +63,8 @@ REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20
             'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
-NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
-             'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl/tools/overlay101.py',
+NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td, and GRAPHICS.LIB of Turbo C++ 1.01 (bc20/rtl)', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+             'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl: tools/overlay101.py, and OVERLAY.LIB and GRAPHICS.LIB of Turbo C++ 1.01',
              'TP55': 'bc20/tdmem, bc20/tddev', 'TP60': 'bc20/tdmap, bc20/tdpack',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 

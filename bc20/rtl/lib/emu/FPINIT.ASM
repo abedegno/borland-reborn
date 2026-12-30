@@ -172,6 +172,10 @@ initialize	PROC	NEAR
 @@environment_done:
 	pop	di
 	pop	si
+IFDEF TC101
+	or	bx, bx
+	je	@@store			; 87=N: does not touch the ports
+ENDIF
 	xor	ax, ax
 	out	0F0h, al		; clear the coprocessor's busy signal, and reset it
 	out	0F1h, al
@@ -181,7 +185,9 @@ initialize	PROC	NEAR
 	jne	@@pc
 	or	bx, bx
 	jg	@@at
+IFNDEF TC101
 	je	@@store			; no coprocessor
+ENDIF
 	int	11h			; the machine's equipment: a coprocessor?
 	and	al, 2
 	jz	@@found
@@ -284,7 +290,11 @@ ___fpreset	PROC	NEAR
 	mov	control, ax
 	cmp	__8087, 3
 	jl	@@load
+IFDEF TC101
+	or	word ptr control, 2	; an 80387 mends denormal operands itself: no exception
+ELSE
 	or	byte ptr control, 2	; an 80387 mends denormal operands itself: no exception
+ENDIF
 @@load:
 	EMUL
 	fldcw	control

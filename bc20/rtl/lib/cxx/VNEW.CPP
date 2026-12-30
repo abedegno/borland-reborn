@@ -2,7 +2,9 @@
 /* VNEW: makes an array of objects with their constructor, for the compiler. It
    allocates the array if it gets no address. */
 #include <stdarg.h>
+#ifndef TC101
 #include <new.h>
+#endif
 
 typedef void (near *NearFunction)();
 typedef void (far *FarFunction)();
@@ -26,7 +28,11 @@ extern "C" void far *_vector_new_(void far *array, unsigned size, int count, uns
         array = operator new(size * count);
     if (array != 0)
         for (object = (char far *)array; --count >= 0; object += size)
+#if defined(TC101) && defined(__LARGE__)
+            switch (_AX = mode) {	/* match: only the large model's module loads it through AX */
+#else
             switch (mode) {
+#endif
             case 0:
                 ((void (near cdecl *)(void near *)) nearFunction)((void near *)object);
                 break;
@@ -34,10 +40,10 @@ extern "C" void far *_vector_new_(void far *array, unsigned size, int count, uns
                 ((void (far cdecl *)(void near *)) farFunction)((void near *)object);
                 break;
             case 2:
-                ((void (near pascal *)(void near *)) nearFunction)((void near *)object);
+                ((void pascal (near *)(void near *)) nearFunction)((void near *)object);
                 break;
             case 3:
-                ((void (far pascal *)(void near *)) farFunction)((void near *)object);
+                ((void pascal (far *)(void near *)) farFunction)((void near *)object);
                 break;
             case 4:
                 ((void (near cdecl *)(void far *)) nearFunction)(object);
@@ -46,10 +52,10 @@ extern "C" void far *_vector_new_(void far *array, unsigned size, int count, uns
                 ((void (far cdecl *)(void far *)) farFunction)(object);
                 break;
             case 6:
-                ((void (near pascal *)(void far *)) nearFunction)(object);
+                ((void pascal (near *)(void far *)) nearFunction)(object);
                 break;
             default:
-                ((void (far pascal *)(void far *)) farFunction)(object);
+                ((void pascal (far *)(void far *)) farFunction)(object);
             }
     return array;
 }

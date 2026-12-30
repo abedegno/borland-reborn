@@ -484,14 +484,22 @@ isNull:
 		asm	jnz	stringLength
 		asm	push	ds
 		asm	pop	es
+#ifdef TC101
+		asm	mov	di, offset nullString
+#else
 		asm	lea	di, nullString
+#endif
 stringLength:
 		asm	call	Length			/* bug: looks for the end even past the precision */
 		asm	cmp	cx, precision
 		asm	jna	stringDone
 		asm	mov	cx, precision
 stringDone:
+#ifdef TC101
+		asm	jmp	pad
+#else
 		asm	jmp	short pad
+#endif
 
 	case FLOAT:
 		asm	mov	word ptr format, si
@@ -549,6 +557,10 @@ putSign:
 		asm	jz	numberLength
 		asm	cmp	byte ptr es:[di], '-'
 		asm	je	numberLength
+#ifdef TC101
+		asm	sub	word ptr zeros, 1	/* the sign takes the place of a zero, */
+		asm	adc	word ptr zeros, 0	/* if there are any */
+#endif
 		asm	dec	di
 		asm	mov	es:[di], al
 numberLength:

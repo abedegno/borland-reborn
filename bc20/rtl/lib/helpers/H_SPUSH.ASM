@@ -1,6 +1,6 @@
 ; opts: /T
 ; SPUSH@: pushes the structure of CX bytes at DX:AX on the stack, for the compiler.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	SPUSH@, F_SPUSH@, N_SPUSH@

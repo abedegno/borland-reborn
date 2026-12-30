@@ -1,6 +1,6 @@
 ; opts: /T
 ; LXLSH@: long shift left for the compiler, DX:AX by CL bits.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	LXLSH@, F_LXLSH@, N_LXLSH@

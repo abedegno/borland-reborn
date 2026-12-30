@@ -1,6 +1,6 @@
 ; opts: /T
 ; LXURSH@: unsigned long shift right for the compiler, DX:AX by CL bits.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	LXURSH@, F_LXURSH@, N_LXURSH@

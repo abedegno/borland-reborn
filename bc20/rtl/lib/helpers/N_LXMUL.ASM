@@ -1,6 +1,6 @@
 ; opts: /T
 ; N_LXMUL@: long multiplication for the compiler, DX:AX = DX:AX * CX:BX. Near version.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	N_LXMUL@

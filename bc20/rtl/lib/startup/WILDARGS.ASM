@@ -4,6 +4,11 @@
 	PUBLIC	__setargv__		; what pulls SETARGV in; as it is here, SETARGV stays out
 __setargv__	EQU	0
 
+IFDEF TC101
+_DATA	SEGMENT	WORD PUBLIC 'DATA'	; match: this segment comes first in 1.01's object
+_DATA	ENDS
+ENDIF
+
 _TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	EXTRN	__wildargv:NEAR		; WILD.ASM
 _TEXT	ENDS
@@ -21,5 +26,7 @@ _INIT_	SEGMENT	WORD PUBLIC 'INITDATA'
 	DW	__wildargv
 	DW	?
 _INIT_	ENDS
+IFNDEF TC101
 DGROUP	GROUP	_DATA
+ENDIF
 	END

@@ -48,7 +48,9 @@ _STUB_	ENDS
 _OVRDATA_	SEGMENT
 		dw	0
 otherTrap	dd	trapHandler	; the int 3Fh handler that is not installed now
+IFNDEF TC101
 openMode	db	0		; DOS's mode to open the .EXE: 20h (deny writing) from DOS 3 on
+ENDIF
 _OVRDATA_	ENDS
 
 ; an entry of TLINK's segment table
@@ -143,9 +145,11 @@ __OVRINIT	PROC	FAR
 	mov	dx, 200h
 	mul	dx
 	add	ax, cx
+IFNDEF TC101
 	add	ax, 0Fh			; blocks start on a paragraph
 	adc	dx, 0
 	and	ax, 0FFF0h
+ENDIF
 @@next_block:
 	push	dx
 	push	ax
@@ -163,9 +167,13 @@ __OVRINIT	PROC	FAR
 	adc	dx, 0
 	cmp	header, 4246h		; 'FB'
 	mov	cx, NOT_EXE
+IFDEF TC101
+	jne	@@close
+ELSE
 	je	@@block
 	jmp	@@close
 @@block:
+ENDIF
 	cmp	header2, 564Fh		; 'OV'
 	je	@@found
 	add	ax, header4		; some other block: skip it
@@ -246,8 +254,12 @@ toggleTrap	PROC	FAR
 	jmp	short @@done
 @@open:
 	LeaMem@	dx, __OVRFILENAME
+IFDEF TC101
+	mov	ax, 3D00h
+ELSE
 	mov	ah, 3Dh
 	mov	al, byte ptr openMode
+ENDIF
 	int	21h
 	mov	__OvrDosHandle, ax
 @@done:
@@ -294,7 +306,9 @@ openInExeDir	PROC	NEAR
 	int	21h
 	cmp	al, 3
 	jb	@@done
+IFNDEF TC101
 	mov	byte ptr openMode, 20h	; deny others to write
+ENDIF
 	push	ds
 	mov	ax, DGROUP
 	mov	ds, ax
@@ -417,8 +431,12 @@ appendAndOpen	PROC	NEAR
 	LeaMem@	dx, __OVRFILENAME
 	mov	ax, _OVRGROUP_
 	mov	ds, ax
+IFDEF TC101
+	mov	ax, 3D00h
+ELSE
 	mov	ah, 3Dh
 	mov	al, byte ptr openMode
+ENDIF
 	int	21h
 	ret
 appendAndOpen	ENDP

@@ -1,7 +1,7 @@
 ; opts: /T
 ; LDIV@, LUDIV@, LMOD@, LUMOD@: long division and remainder, signed and unsigned, for the compiler.
 ; Both numbers are on the stack, and they are removed. The result is in DX:AX.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 ; what is wanted, in DI
 UNSIGNED	EQU	1

@@ -15,6 +15,9 @@ int (ispunct)(int c)  { return ispunct(c); }
 int (isspace)(int c)  { return isspace(c); }
 int (isupper)(int c)  { return isupper(c); }
 int (isxdigit)(int c) { return isxdigit(c); }
+#ifdef TC101
+int (remove)(const char *path) { return remove(path); }     /* a macro for unlink here */
+#endif
 int (getc)(FILE *fp)  { return getc(fp); }
 int (getchar)(void)   { return getchar(); }
 int (putc)(const int c, FILE *fp) { return putc(c, fp); }

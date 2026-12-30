@@ -1,4 +1,6 @@
 /* opts: -B -Tm -O -Z -zC_BGI_TEXT -zDGRAPH -zBDATA -zG */
+/* cc101: TC201 */
+/* opts101: -B -O -Z -zC_TEXT -zDGRAPH -zBDATA -zG */
 /* library: GRAPHICS */
 /* models: s */
 /* GRAPHC.C: the graphics functions in C: it loads the drivers and the fonts, checks arguments, and
@@ -7,6 +9,13 @@
    for all memory models. Nothing here is without a first value, which would put it into the
    segment GRAPH, outside DGROUP. The declarations are here because GRAPHICS.H has the functions as
    far and with near strings. */
+
+/* 1.01 leaves these parameters in memory */
+#ifdef TC101
+#define REGISTER
+#else
+#define REGISTER register
+#endif
 
 /* match: DOS.H's macros of these names give other code */
 #define MK_FP(segment, offset)  ((void far *)((unsigned long)(segment) << 16 | (unsigned)(offset)))
@@ -174,6 +183,10 @@ static char modeName[40] = "Bad Mode";
 extern void far *far _BGI_ovr;          /* the driver manager, a paragraph-aligned segment. Its code is
                                            at 32 */
 
+/* functions the user may replace */
+void far *far _graphgetmem(unsigned);
+void far _graphfreemem(void far *, unsigned);
+
 /* GRAPH.ASM's. match: the order of some of these is that of the library's external names */
 void far setwritemode(int);
 int far getmaxcolor(void);
@@ -194,11 +207,11 @@ void far _autodetect(int far *, int far *, int far *);
 void far _gr_detectgraph(int far *, int far *);
 void far _gr_setgraphmode(int);
 void far _gr_restorecrtmode(void);
+char far *far _gr_getmodename(int);
 void far _gr_cleardevice(void);
 void far _gr_setviewport(int, int, int, int, char);
 void far _gr_lineto(int, int);
 void far _gr_moveto(int, int);
-char far *far _gr_getmodename(int);
 void far _gr_settextstyle(int, int, int);
 void far _gr_setfillstyle(int, int);
 void far _gr_setfillpattern(char far *, int);
@@ -212,9 +225,6 @@ void far _gr_settextjustify(int, int);
 void far _gr_setusercharsize(int, int, int, int);
 int far _gr_textheight(void);
 
-/* functions the user may replace */
-void far *far _graphgetmem(unsigned);
-void far _graphfreemem(void far *, unsigned);
 
 void far _graphexit(int);
 
@@ -423,7 +433,7 @@ void near __move(void far *to, void far *from, unsigned size)
     asm pop si
 }
 
-char far *huge grapherrormsg(register int error)
+char far *huge grapherrormsg(REGISTER int error)
 {
     char far *text;
     char far *name = 0;
@@ -541,7 +551,7 @@ store:
 done:   ;
 }
 
-static void near freeMemory(void far *far *memory, register unsigned size)
+static void near freeMemory(void far *far *memory, REGISTER unsigned size)
 {
     if (*memory && size) _graphfreemem(*memory, size);
     *memory = 0;
@@ -615,7 +625,11 @@ int huge registerfarbgifont(void far *image)
     if (header->version < 1 || header->minimum > 1) return _gr_ErrCode = grInvalidFont;
     name = (long far *)header->name;
     for (known = (long *)fonts[0].name, i = 0; i < FONTS; (char *)known += sizeof(struct font), i++)
+#ifdef TC101
+        if (*name == *(long far *)known) {
+#else
         if (*name == *known) {
+#endif
             f = &fonts[i];
             freeMemory(&f->memory, f->size);
             f->memory = 0;
@@ -627,9 +641,13 @@ int huge registerfarbgifont(void far *image)
 }
 
 /* the size of the memory that a driver gets to work with; returns the size before */
-unsigned huge setgraphbufsize(register unsigned size)
+unsigned huge setgraphbufsize(REGISTER unsigned size)
 {
+#ifdef TC101
+    register unsigned old = bufferSize;
+#else
     unsigned old = bufferSize;
+#endif
 
     if (state != NO_GRAPHICS || size < 256) _gr_ErrCode = grError;
     else bufferSize = size;
@@ -702,7 +720,7 @@ static void near reset(void)
 
 /* opens a file in a directory, or else in the current one. 1: neither is possible */
 static int near pascal findFile(char far *directory, char far *name, unsigned far *size,
-    register int error)
+    REGISTER int error)
 {
     char full[100];
 
@@ -717,7 +735,7 @@ static int near pascal findFile(char far *directory, char far *name, unsigned fa
 }
 
 /* sets _BGI_ADD to a driver, which it loads if it is not in memory; 0: that is not possible */
-static int near pascal loadDriver(register int number, char far *directory)
+static int near pascal loadDriver(REGISTER int number, char far *directory)
 {
     joinStrings(driverFile, drivers[number].name, ".BGI");
     if ((_BGI_ADD = drivers[number].image) != 0) {
@@ -758,7 +776,11 @@ void huge graphdefaults(void)
     asm push ds
     asm pop es
     asm lds si, first
+#ifdef TC101
+    asm lea di, palette
+#else
     asm mov di, offset DGROUP:palette
+#endif
     asm mov cx, 17
     asm cld
     asm rep movsb
@@ -801,9 +823,13 @@ void huge initgraph(int far *card, int far *mode, char far *directory)
     if (*card < 0) {
         _gr_ErrCode = grNotDetected;
         *card = grNotDetected;
+#ifdef TC101
+        goto failed;
+#else
 failed:
         reset();
         return;
+#endif
     }
     graphMode = *mode;
     if (directory == 0) path[0] = 0;
@@ -856,7 +882,13 @@ failed:
     _initdevice(&info);
     if (status.error) {
         _gr_ErrCode = status.error;
+#ifdef TC101
+failed:
+        reset();
+        return;
+#else
         goto failed;
+#endif
     }
     infoTable = &info;
     statusTable = &status;
@@ -1018,7 +1050,7 @@ void huge clearviewport(void)
     moveto(0, 0);
 }
 
-void huge moveto(register int x, register int y)
+void huge moveto(REGISTER int x, REGISTER int y)
 {
     _gr_moveto(x, y);
     currentX = x;
@@ -1062,13 +1094,13 @@ char far *huge getmodename(int mode)
     return modeName;
 }
 
-void huge lineto(register int x, register int y)
+void huge lineto(REGISTER int x, REGISTER int y)
 {
     _gr_lineto(x, y);
     moveto(x, y);
 }
 
-void huge linerel(register int dx, register int dy)
+void huge linerel(REGISTER int dx, REGISTER int dy)
 {
     _gr_lineto(currentX + dx, currentY + dy);
     moveto(currentX + dx, currentY + dy);
@@ -1104,7 +1136,7 @@ void huge getfillsettings(struct fillsettingstype far *settings)
     *settings = fillSettings;
 }
 
-void huge setfillstyle(register int pattern, register int color)
+void huge setfillstyle(register int pattern, REGISTER int color)
 {
     if ((unsigned)pattern > 11) {
         _gr_ErrCode = grError;
@@ -1157,12 +1189,12 @@ static int near pascal scaleRadius(unsigned radius)
     return (long)radius * xAspect / yAspect;
 }
 
-void huge arc(int x, int y, int start, int stop, register int radius)
+void huge arc(int x, int y, int start, int stop, REGISTER int radius)
 {
     ellipse(x, y, start, stop, radius, scaleRadius(radius));
 }
 
-void huge circle(int x, int y, register int radius)
+void huge circle(int x, int y, REGISTER int radius)
 {
     ellipse(x, y, 0, 360, radius, scaleRadius(radius));
 }
@@ -1179,7 +1211,7 @@ void huge setaspectratio(int x, int y)
     yAspect = y;
 }
 
-void huge pieslice(int x, int y, int start, int stop, register int radius)
+void huge pieslice(int x, int y, int start, int stop, REGISTER int radius)
 {
     sector(x, y, start, stop, radius, scaleRadius(radius));
 }
@@ -1254,11 +1286,16 @@ unsigned huge imagesize(int left, int top, int right, int bottom)
 }
 
 /* the image must be on the screen as to its width; of its height only what fits is drawn */
-void huge putimage(register int left, int top, unsigned far *image, int op)
+void huge putimage(REGISTER int left, int top, unsigned far *image, int op)
 {
     unsigned width;
+#ifdef TC101
+    register unsigned rows;
+    register unsigned height;
+#else
     unsigned height;
     register unsigned rows;
+#endif
 
     width = image[0];
     rows = image[1];
@@ -1363,7 +1400,7 @@ set:
     _gr_settextstyle(font, direction, size);
 }
 
-void huge setusercharsize(register int multX, register int divX, int multY, int divY)
+void huge setusercharsize(REGISTER int multX, REGISTER int divX, int multY, int divY)
 {
     if (statusTable->maxX >= multX && statusTable->maxX >= divX && statusTable->maxY >= multY &&
         statusTable->maxY >= divY)

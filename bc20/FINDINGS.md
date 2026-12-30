@@ -252,6 +252,8 @@ a test program linked with Borland's own library; the second was only read in th
 Seen running:
 
 - **`mktime`** never returns for 29 February (tried with 1988 and 1992).
+- **`printf`** with `0` and a width does not count the sign: `%05d` with -42 and `%+05d` with 42 give six
+  characters, -00042 and +00042.
 - **`unixtodos`** gives month 13 in the first hour of the year after a leap year: midnight on
   1 January 1993 becomes 1992-13-1.
 - **`strftime`**: `%U` is one too low in a year that starts on a Sunday, and `%W` in one that

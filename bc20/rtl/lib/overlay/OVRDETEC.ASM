@@ -220,8 +220,13 @@ __EXITEMS	PROC	FAR
 	test	__EmsChecked, EMS_OURS
 	jz	@@done
 	mov	dx, __EmsHandle
+IFDEF TC101
+	or	dx, dx
+	js	@@done
+ELSE
 	cmp	dx, 0FFFFh
 	je	@@done
+ENDIF
 	mov	ah, 45h			; free the handle
 	int	67h
 	mov	__EmsHandle, 0FFFFh

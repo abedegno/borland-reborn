@@ -23,6 +23,10 @@ _STUB_	SEGMENT
 	PUBLIC	__OVRTRAP__, __OvrMemorySwap, __OvrFileBase, __OvrRetrySize, __OvrMinHeapSize
 	PUBLIC	__OvrTrapCount, __OvrProbation, __OvrHeapPtr, __OvrCodeList, __OvrHeapOrg
 	PUBLIC	__OvrHeapEnd, __OvrDosHandle, __OvrLoadCount, __OvrLoadList
+IFDEF TC101
+	PUBLIC	_OVRTRAP_
+_OVRTRAP_		label	word
+ENDIF
 __OVRTRAP__		dw	0	; the int 3Fh that starts an entry; TLINK fills it in
 __OvrMemorySwap		dw	0	; near procedure that reads an overlay back from EMS
 __OvrFileBase		dd	?	; where the overlays start in the .EXE
@@ -52,10 +56,19 @@ _OVRTEXT_	ENDS
 _OVRDATA_	SEGMENT
 	PUBLIC	__CALLEXTEMSSWAP, __CALLEXTEXIT, __CALLEMSEXIT, __OVRHOOK__, __OVRBACKLINK__
 	PUBLIC	__OVRFILENAME
+IFDEF TC101
+	PUBLIC	_OVRHOOK_, _OVRBACKLINK_	; the same under a shorter name
+ENDIF
 __CALLEXTEMSSWAP	dw	noSwap	; writes an overlay that is discarded to EMS or extended memory
 __CALLEXTEXIT		dw	noExit	; gives back the extended memory
 __CALLEMSEXIT		dw	noExit	; gives back the expanded memory
+IFDEF TC101
+_OVRHOOK_		label	dword
+ENDIF
 __OVRHOOK__		dd	__FAR_RETURN	; called when an overlay is called or loaded
+IFDEF TC101
+_OVRBACKLINK_		label	word
+ENDIF
 __OVRBACKLINK__		dw	0Eh	; the offset of OVH_HANDLE
 __OVRFILENAME		db	128 dup (0)	; the .EXE's path
 _OVRDATA_	ENDS

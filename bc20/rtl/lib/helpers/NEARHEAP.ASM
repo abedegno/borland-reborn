@@ -4,7 +4,10 @@
 ; The heap is one run of blocks between _first and _last, grown and shrunk with __sbrk and __brk. A
 ; block's size is even, so bit 0 of it marks a block in use. Free blocks are in a ring; _rover is
 ; the one to look at first. The last block is never free: freeing it lowers the break instead.
-	INCLUDE	RULES.ASI
+IFDEF TC101
+PARA_CODE	equ	1
+ENDIF
+	INCLUDE	CODERULE.ASI
 	LOCALS
 
 ; a block
@@ -25,6 +28,9 @@ dPtrPub@	_first, 0, __CDECL__
 dPtrPub@	_last, 0, __CDECL__
 dPtrPub@	_rover, 0, __CDECL__
 Data_EndS@
+IFDEF TC101
+DGROUP	GROUP	_DATA
+ENDIF
 
 ; call one of the public functions, which are far in the medium model
 CallHere	MACRO	function
@@ -421,11 +427,13 @@ EndProc@	realloc, __CDECL__
 Code_EndS@
 
 ELSE
+IFNDEF TC101
 
 Code_Seg@
 Code_EndS@
 Data_Seg@
 Data_EndS@
 
+ENDIF
 ENDIF
 	END

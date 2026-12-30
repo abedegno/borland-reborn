@@ -1,7 +1,7 @@
 ; opts: /T
 ; SCOPY@: copies a structure of CX bytes, for the compiler. Both addresses are on the stack, and it
 ; removes them.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	SCOPY@, F_SCOPY@, N_SCOPY@

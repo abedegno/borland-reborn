@@ -1,0 +1,53 @@
+; CODERULE.ASI: Borland's RULES.ASI, for the modules whose segments Turbo C++ 1.01 has otherwise.
+; Its RULES.ASI has no macros for the segments, and its modules declare only the ones that they need:
+; most have no DGROUP. A module can define PARA_CODE before it includes this file.
+IFDEF TC101
+	INCLUDE	RULES101.ASI
+
+Code_Seg@	MACRO
+IFDEF PARA_CODE
+_TEXT	SEGMENT	PARA PUBLIC 'CODE'
+ELSE
+_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
+ENDIF
+	ASSUME	CS:_TEXT
+	ENDM
+
+Code_EndS@	MACRO
+_TEXT	ENDS
+	ENDM
+
+Data_Seg@	MACRO
+_DATA	SEGMENT	WORD PUBLIC 'DATA'
+	ENDM
+
+Data_EndS@	MACRO
+_DATA	ENDS
+	ENDM
+
+BSS_Seg@	MACRO
+_BSS	SEGMENT	WORD PUBLIC 'BSS'
+	ENDM
+
+BSS_EndS@	MACRO
+_BSS	ENDS
+	ENDM
+
+CVT_Seg@	MACRO
+_CVTSEG	SEGMENT	WORD PUBLIC 'DATA'
+	ENDM
+
+CVT_EndS@	MACRO
+_CVTSEG	ENDS
+	ENDM
+
+SCN_Seg@	MACRO
+_SCNSEG	SEGMENT	WORD PUBLIC 'DATA'
+	ENDM
+
+SCN_EndS@	MACRO
+_SCNSEG	ENDS
+	ENDM
+ELSE
+	INCLUDE	RULES.ASI
+ENDIF

@@ -1,6 +1,6 @@
 ; opts: /T
 ; N_PCMP@: compares two huge pointers, DX:AX with CX:BX, by linear address, for the compiler.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	N_PCMP@

@@ -1,6 +1,6 @@
 ; opts: /T
 ; F_PCMP@: compares two huge pointers, DX:AX with CX:BX, by linear address, for the compiler. Far twin of N_PCMP@.
-	INCLUDE	RULES.ASI
+	INCLUDE	CODERULE.ASI
 
 Code_Seg@
 	PUBLIC	F_PCMP@, PCMP@

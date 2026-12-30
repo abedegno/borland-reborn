@@ -27,10 +27,10 @@ extern "C" void _vector_apply_(void far *dest, void far *src, unsigned size, int
             ((void (far cdecl *)(void near *, void near *)) farFunction)((void near *)dest, (void near *)src);
             break;
         case 2:
-            ((void (near pascal *)(void near *, void near *)) nearFunction)((void near *)dest, (void near *)src);
+            ((void pascal (near *)(void near *, void near *)) nearFunction)((void near *)dest, (void near *)src);
             break;
         case 3:
-            ((void (far pascal *)(void near *, void near *)) farFunction)((void near *)dest, (void near *)src);
+            ((void pascal (far *)(void near *, void near *)) farFunction)((void near *)dest, (void near *)src);
             break;
         case 4:
             ((void (near cdecl *)(void far *, void far *)) nearFunction)(dest, src);
@@ -39,10 +39,10 @@ extern "C" void _vector_apply_(void far *dest, void far *src, unsigned size, int
             ((void (far cdecl *)(void far *, void far *)) farFunction)(dest, src);
             break;
         case 6:
-            ((void (near pascal *)(void far *, void far *)) nearFunction)(dest, src);
+            ((void pascal (near *)(void far *, void far *)) nearFunction)(dest, src);
             break;
         default:
-            ((void (far pascal *)(void far *, void far *)) farFunction)(dest, src);
+            ((void pascal (far *)(void far *, void far *)) farFunction)(dest, src);
         }
         *(char far **)&dest += size;
         *(char far **)&src += size;

@@ -6,6 +6,14 @@
 ; functions __gr_ .. of this module after checks of its own.
 ; status: same link: two fixups in __autodetect are in another order.
 	LOCALS
+IFDEF TC101
+BGI_CODE	equ	<_TEXT>
+DATA_SEGMENT	equ	<DGROUP@>		; the start-up module's: DGROUP
+	EXTRN	DGROUP@:WORD
+ELSE
+BGI_CODE	equ	<_BGI_TEXT>
+DATA_SEGMENT	equ	<@DGROUP>
+ENDIF
 
 ; the driver's functions
 DEV_INSTALL	equ	0
@@ -107,7 +115,7 @@ Enter@	MACRO
 	push	bp
 	mov	bp, sp
 	push	ds
-	mov	ds, cs:@DGROUP
+	mov	ds, cs:DATA_SEGMENT
 	push	si
 	push	di
 	ENDM
@@ -131,12 +139,17 @@ Driver@	MACRO	function
 	PUBLIC	_getpalettesize, _getdefaultpalette, __gr_getmodename, _getmaxmode, __gr_setbkcolor
 	PUBLIC	_setrgbpalette, __gr_setpalette, __gr_setallpalette, __gr_setlinestyle, _floodfill
 	PUBLIC	__gr_setfillstyle, _outtextxy, __gr_settextstyle, __gr_setusercharsize, _textwidth
-	PUBLIC	__gr_textheight, _getpixel, _putpixel, _getimage, __gr_putimage, @DGROUP
+	PUBLIC	__gr_textheight, _getpixel, _putpixel, _getimage, __gr_putimage
+IFNDEF TC101
+	PUBLIC	@DGROUP
+ENDIF
 
-_BGI_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
-	ASSUME	CS:_BGI_TEXT, DS:DGROUP
+BGI_CODE	SEGMENT	BYTE PUBLIC 'CODE'
+	ASSUME	CS:BGI_CODE, DS:DGROUP
 
+IFNDEF TC101
 @DGROUP		dw	DGROUP
+ENDIF
 
 ; calls the far function ES:BX: its return goes to this one's caller, which must have pushed CS.
 callFar	PROC	NEAR
@@ -1255,5 +1268,5 @@ probe3270	PROC	NEAR
 	xor	ax, ax
 	ret
 probe3270	ENDP
-_BGI_TEXT	ENDS
+BGI_CODE	ENDS
 	END

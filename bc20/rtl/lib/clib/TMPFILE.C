@@ -1,4 +1,5 @@
 /* opts: -O -Z */
+/* opts101: -O -Z -k- */
 /* TMPFILE.C: tmpfile() */
 #include <_io.h>
 

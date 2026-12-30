@@ -6,7 +6,13 @@
 /* The three below read a number that starts with the character c, which is still in the
    stream, up to the first character that isn't a digit. None notices an overflow. Without a
    digit the state gets failbit; at the end of the file eofbit with failbit (decimal) or
-   badbit (the others). */
+   badbit (the others, and in Turbo C++ 1.01 decimal too). */
+
+#ifdef TC101
+#define NO_DECIMAL  ios::badbit
+#else
+#define NO_DECIMAL  ios::failbit
+#endif
 
 /* Reads a decimal number. */
 static long read_decimal(istream& stream, int c)
@@ -15,7 +21,7 @@ static long read_decimal(istream& stream, int c)
 
     if (!isdigit(c)) {
         if (c == EOF)
-            stream.clear(stream.rdstate() | ios::eofbit | ios::failbit);
+            stream.clear(stream.rdstate() | ios::eofbit | NO_DECIMAL);
         else
             stream.clear(stream.rdstate() | ios::failbit);
     }

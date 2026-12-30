@@ -44,7 +44,11 @@ int fgetc(FILE *fp)
     static unsigned char c;
     if (fp->level > 0) {
 take:
+#ifdef TC101
+        fp->level = fp->level - 1;
+#else
         fp->level--;
+#endif
         return (unsigned char)*fp->curp++;
     }
     if (fp->level < 0 || (fp->flags & (_F_ERR | _F_OUT)) || !(fp->flags & _F_READ)) {

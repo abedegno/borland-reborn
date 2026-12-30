@@ -1412,11 +1412,19 @@ compareSet:
 	sbb	bx, [di+4]
 	ja	@@single_above
 	neg	bx
+IFDEF TC101
+	and	bx, 0FF80h
+ELSE
 	and	bl, 80h
+ENDIF
 	jz	@@equal
 	jmp	@@a_nearer
 @@single_above:
+IFDEF TC101
+	and	bx, 0FF80h
+ELSE
 	and	bl, 80h
+ENDIF
 	jz	@@equal
 	jmp	@@a_farther
 @@double:
@@ -1473,7 +1481,11 @@ examineNumber	PROC	NEAR
 @@sign:
 	cmp	byte ptr [si+REG_SIGN], 1
 	jne	@@set
+IFDEF TC101
+	or	ax, 200h
+ELSE
 	or	ah, 2
+ENDIF
 @@set:
 	mov	byte ptr __emu.emStatus+1, ah
 	ret
