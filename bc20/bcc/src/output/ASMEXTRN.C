@@ -78,8 +78,6 @@ extern unsigned char OPTION_SOURCE_DEBUG;
 extern signed char OPTION_UNDERSCORES;
 #ifdef TC101
 extern char near *ASM_TYPE_NAME_TABLE[];
-#undef TYPE_C_DEBUG_INDEX
-#define TYPE_C_DEBUG_INDEX 2
 #else
 extern char far *ASM_TYPE_NAME_TABLE[];
 #endif

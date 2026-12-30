@@ -22,7 +22,8 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `TEMC.EXE` | 34,032 | 33% | not begun |
 | `PRJCNVT.EXE` | 20,458 | 23% | not begun |
 | `PRJ2MAK.EXE` | 40,308 | 14% | not begun |
-| `TCINST.EXE`, `TC.EXE` and others | | not measured | not begun |
+| `TC.EXE`, the IDE | 887,104 | | begun. It has the compiler of `TCC.EXE`, compiled with `-O -Z -y` and without word alignment, so its records have no padding (`WORD_PAD` in bcc's `VERSION.H`). About 395 KB of its 757 KB of code is in functions that the sources of `bcc` and [../bc20/bc](../bc20/bc/) already give exactly |
+| `TCINST.EXE` and others | | not measured | not begun |
 
 The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two
 programs, and so do the instructions of another compiler, so the share of the source that is the same should be higher. It says which program is near, not

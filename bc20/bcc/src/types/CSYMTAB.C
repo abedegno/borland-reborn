@@ -29,8 +29,8 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
-#ifdef TC101       /* the C layout is word aligned in 1.01 */
-#define C_MEMBER_RECORD_SIZE 12
+#ifdef TC101
+#define C_MEMBER_RECORD_SIZE (11+WORD_PAD)
 #else
 #define C_MEMBER_RECORD_SIZE 11
 #endif

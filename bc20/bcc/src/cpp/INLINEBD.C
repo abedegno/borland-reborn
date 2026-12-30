@@ -22,6 +22,7 @@
    SYM_FLAGS, 7 SYM_STORAGE_CLASS, 10 SYM_FUNC_FLAGS, 12 SYM_INLINE_ACCESS, 13
    SYM_INLINE_POS, 15 SYM_FUNC_KIND; type 9 TYPE_PARAMS, 12 TYPE_FUNC_FLAGS. */
 #include <dos.h>
+#include "VERSION.H"
 #include "INLINEBD.H"
 #include "MSG.H"
 #include "TOKEN.H"
@@ -32,7 +33,7 @@
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #ifdef TC101
 /* 1.01's parser context is two bytes longer. */
-struct ParserContext101 { unsigned char bytes[82]; };
+struct ParserContext101 { unsigned char bytes[80+2*WORD_PAD]; };
 #define ParserContext ParserContext101
 #define BCC_TREE_SPECIAL (*(struct ParserContext101 *)&BCC_TREE_SPECIAL)
 #endif

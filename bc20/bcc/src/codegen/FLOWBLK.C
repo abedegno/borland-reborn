@@ -28,6 +28,7 @@
    (inferred from the callers' names: the statement's and the current token's). */
 #include <dos.h>
 #include <stdlib.h>
+#include "VERSION.H"
 #include "DATA.H"
 #include "OPCODE.H"
 #include "EXPROP.H"
@@ -105,7 +106,7 @@ unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
 unsigned int far pascal NEW_LABEL(void);
 
 #ifdef TC101
-#define FUNCTION_STATE_SIZE 0x22        /* bytes from CODEGEN_FUNCTION_SYMBOL on */
+#define FUNCTION_STATE_SIZE (0x21+WORD_PAD)        /* bytes from CODEGEN_FUNCTION_SYMBOL on */
 #else
 #define FUNCTION_STATE_SIZE 0x21
 #endif

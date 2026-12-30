@@ -18,6 +18,7 @@
    current access. PLACE_STRUCT_MEMBER and PLACE_BITFIELD_MEMBER place a member and
    return its offset (and bit shift). */
 #include <dos.h>
+#include "VERSION.H"
 #include "DATA.H"
 #include "KIND.H"
 #include "MSG.H"
@@ -26,7 +27,7 @@
 
 #ifdef TC101
 #define ANY_FAR_CLASS TAGF_FAR_CLASS                        /* 1.01 has no huge classes */
-#define TOKEN_NAME_OFFSET 0x0A          /* the name in a token record */
+#define TOKEN_NAME_OFFSET (9+WORD_PAD)  /* the name in a token record */
 #else
 #define ANY_FAR_CLASS (TAGF_FAR_CLASS|TAGF_HUGE_CLASS)
 #define TOKEN_NAME_OFFSET 9
@@ -183,11 +184,7 @@ static unsigned int near pascal TYPE_REVERSE(unsigned int member)
 
 struct DeclAttributes { signed char convention,distance,flags; };
 extern struct DeclAttributes  MEMBER_DECL_ATTRIBUTES;
-#ifdef TC101
-extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *);
-#else
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
-#endif
 #define POOL(r) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)))
 /* BCC_TYPE_FINISH: C mode: parses one member declarator. A declaration without a type
    gets int (MSG_TYPE_NAME_EXPECTED unless it declares a function); a storage class,
@@ -203,11 +200,7 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
 #endif
     previous=TYPE_EXPR;
     if (!previous) { TYPE_EXPR=INT_TYPE;changed=1; }
-#ifdef TC101
-    PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES);
-#else
     PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES,(struct DeclAttributes far *)detail);
-#endif
     if (!CURRENT_DECLARATOR_NAME && CURRENT_TOKEN!=TOK_COLON) {
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     } else if (changed) {

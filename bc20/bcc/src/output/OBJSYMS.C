@@ -32,10 +32,6 @@
 #include "SYMCLASS.H"
 #include "KIND.H"
 #include "POOL.H"
-#ifdef TC101       /* 1.01's C type record keeps the debug index at offset 2 */
-#undef TYPE_C_DEBUG_INDEX
-#define TYPE_C_DEBUG_INDEX 0x02
-#endif
 
 
 static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node);

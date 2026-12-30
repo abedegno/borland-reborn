@@ -2,6 +2,7 @@
    kinds, kinds of instruction operands and the kinds of fixups. */
 #ifndef OPCODE_H
 #define OPCODE_H
+#include "VERSION.H"
 
 /* Code ops (COP_OPCODE), also the numbers of the instructions that the EMIT_INSN_
    functions take. They index OPCODE_DESCRIPTOR_TABLE and CODE_OP_INFO_TABLE, which are the
@@ -9,9 +10,9 @@
    byte, _W word, _D dword, _FLT float, _DBL double, _LDBL long double. */
 #ifdef TC101
 #define OPN(n)            ((n)-1)       /* 1.01 has one op less in front of these */
-#define OP_INFO_SIZE      20            /* an entry of the tables; word aligned */
-#define OP_INFO_FLAGS     4             /* where its flags are */
-#define OP_INFO(n)        ((n)+1)       /* byte n of an entry in 2.0, behind the flags' place */
+#define OP_INFO_SIZE      (19+WORD_PAD) /* an entry of the tables */
+#define OP_INFO_FLAGS     (3+WORD_PAD)  /* where its flags are */
+#define OP_INFO(n)        ((n)+WORD_PAD)    /* byte n of an entry in 2.0, behind the flags' place */
 #else
 #define OPN(n)            (n)
 #define OP_INFO_SIZE      19

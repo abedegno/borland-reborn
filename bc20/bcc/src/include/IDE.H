@@ -75,7 +75,7 @@ extern signed char DEBUG_INT_SIZE;      /* bytes in an int, for the debugger's t
                                            constants (inferred) */
 #else
 #ifdef TC101
-#define SEGDEF_RECORD_SIZE 28          /* word aligned */
+#define SEGDEF_RECORD_SIZE (27+WORD_PAD)
 #else
 #define SEGDEF_RECORD_SIZE 27
 #endif

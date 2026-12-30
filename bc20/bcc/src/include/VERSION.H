@@ -3,6 +3,13 @@
 #ifndef VERSION_H
 #define VERSION_H
 #ifdef TC101
+/* A record of TCC.EXE has a byte before a word that would be at an odd offset.  Turbo C++ 1.01's IDE (TC.EXE) was
+   compiled without word alignment: its records have no such bytes. */
+#ifdef IDE
+#define WORD_PAD 0
+#else
+#define WORD_PAD 1
+#endif
 #define REGISTER_20                     /* a variable that only 2.0 keeps in a register */
 #define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
 /* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take

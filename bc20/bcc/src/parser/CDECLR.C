@@ -21,6 +21,7 @@
    classes used here: 6 parameter, 13 register (C_DECL_STORAGE_CLASS, set
    by the specifier parser in CDECL.C). */
 #include <dos.h>
+#include "VERSION.H"
 #include "BUILD.H"
 #include "DATA.H"
 #include "SYMCLASS.H"
@@ -367,7 +368,7 @@ static unsigned int near pascal PARSE_CV_QUALIFIERS(void)
 
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 #ifdef TC101
-#define DCLR_RECORD_SIZE 14
+#define DCLR_RECORD_SIZE (13+WORD_PAD)
 #else
 #define DCLR_RECORD_SIZE 13
 #endif

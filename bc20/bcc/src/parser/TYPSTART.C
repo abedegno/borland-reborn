@@ -27,8 +27,8 @@ extern int far pascal TYPE_LOOKUP(unsigned int name);
 STATIC_20 int far pascal TOKEN_IS_TYPE_START_BODY(unsigned int far *node)
 {
     if (node[0] == TOK_IDENT)
-#ifdef TC101    /* 1.01: the token's name word is one byte further on in the record */
-        return TYPE_LOOKUP(*(unsigned int far *)((char far *)node + 10)) != 0;
+#ifdef TC101
+        return TYPE_LOOKUP(*(unsigned int far *)((char far *)node + 9 + WORD_PAD)) != 0;
 #else
         return TYPE_LOOKUP(*(unsigned int far *)((char far *)node + 9)) != 0;
 #endif

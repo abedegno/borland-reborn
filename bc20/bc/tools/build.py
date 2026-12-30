@@ -24,6 +24,9 @@ STAGE = {'BC20': [TC + '/BC20/BIN', TC + '/BC20/INCLUDE'],
          'TC201': [TC + '/TC201/BIN', TC + '/TC201/INCLUDE', TC + '/BC20/BIN/TASM.EXE']}
 OWN = re.compile(r'^(heap/(?!POOLS\.C)|rtl/(?!RFILEIO\.C))')
 DEFAULT = '-mm -G -O -Z -p -Y'
+# Compiled in a DOS session of their own. BCC 2.0 gives other code for INITDATA.C (683 bytes, not 679) when it compiled
+# FRAME.C just before: it seems to read memory that it did not set. BC.EXE has the code of a fresh session.
+ALONE = {'INITDATA.C'}
 errors = {}
 
 
@@ -115,8 +118,8 @@ def compile_many(paths, drop=IDE_DROP, add='', jobs=4, batch=12):
         h = hashlib.sha1(repr((cc, cmd, for_ide(p) if ' -DIDE ' in cmd else t, sorted(headers(t).items()))).encode('latin1')).hexdigest()[:20]
         k = os.path.join(WORK, h + '.OBJ')
         if os.path.exists(k): out[p] = open(k, 'rb').read()
-        else: todo.setdefault(cc, []).append((p, cmd, k))
-    groups = [(cc, v[i:i + batch]) for cc, v in todo.items() for i in range(0, len(v), batch)]
+        else: todo.setdefault((cc, os.path.basename(p) if os.path.basename(p) in ALONE else ''), []).append((p, cmd, k))
+    groups = [(cc, v[i:i + batch]) for (cc, _), v in todo.items() for i in range(0, len(v), batch)]
 
     def run(g):
         cc, js = g; w = os.path.join(WORK, 'w_%s' % os.path.basename(js[0][2])[:12]); os.makedirs(w, exist_ok=True)

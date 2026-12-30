@@ -34,6 +34,7 @@
    inline assembly (the unit is built with -B). */
 /* match: compiled through TASM (-B), whose encoding of and with a small number is shorter */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "SYMCLASS.H"
@@ -51,8 +52,8 @@
 
 /* The bytes of a scope and of a label record. */
 #ifdef TC101
-#define SCOPE_BYTES 0x16
-#define LABEL_BYTES 14
+#define SCOPE_BYTES (0x15+WORD_PAD)
+#define LABEL_BYTES (13+WORD_PAD)
 #else
 #define SCOPE_BYTES 0x15
 #define LABEL_BYTES 13

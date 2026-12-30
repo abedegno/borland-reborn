@@ -22,6 +22,7 @@
    is already 2).  The C++ front end has its own scan, CHECK_FILE_SYMBOLS
    in SYMSCAN.C. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "SYMCLASS.H"
@@ -376,7 +377,8 @@ extern void far pascal CLEAR_BACKEND_STATE(void);
 extern void far pascal INIT_LEXER_POOLS(void);
 #define BANK(name) (*(struct PoolBank near *)&(name))
 #ifdef TC101
-#define TYPE_IMAGE_SIZE 0x9C        /* 1.01's type records are longer */
+#define TYPE_IMAGE_SIZE (13*C_TYPE_BYTES)   /* the basic types */
+#define C_TYPE_BYTES (10+2*WORD_PAD)
 #define TOKEN_BUFFER_SIZE 0x1086
 #else
 #define TYPE_IMAGE_SIZE 0x82

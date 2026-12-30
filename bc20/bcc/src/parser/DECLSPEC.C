@@ -25,6 +25,7 @@
    declared with "class" and 0x200 that the definition had errors. The macros T, TB and
    CL read a field of a type record and of a class body record. */
 #include <dos.h>
+#include "VERSION.H"
 #include "DECLSPEC.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
@@ -59,7 +60,7 @@
 #endif
 #define TOKEN (*(struct TokenRecord near *)&CURRENT_TOKEN_RECORD)
 #ifdef TC101      /* 1.01: two bytes less */
-struct ClassContext { unsigned char bytes[42]; };
+struct ClassContext { unsigned char bytes[40+2*WORD_PAD]; };
 #define DeclContext ClassContext
 #endif
 #define CONTEXT (*(struct DeclContext near *)&STRUCT_BODY_TYPE)

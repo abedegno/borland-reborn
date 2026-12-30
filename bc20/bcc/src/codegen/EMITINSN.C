@@ -20,6 +20,7 @@
    or address arithmetic) into an operand record; ADD_NODE_TO_OPERAND folds address
    arithmetic (constants, variables, OP_ADD_W additions) into one record. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OPCODE.H"
@@ -38,9 +39,9 @@ extern struct Operand FIRST_ASM_OPERAND,SECOND_ASM_OPERAND;
 #define O_SEG_REG   2
 #define O_INDEX_REG 3
 #define O_REG       4
-#ifdef TC101        /* word aligned */
-#define O_VALUE     6
-#define O_SYMBOL    8
+#ifdef TC101
+#define O_VALUE     (5+WORD_PAD)
+#define O_SYMBOL    (7+WORD_PAD)
 #else
 #define O_VALUE     5
 #define O_SYMBOL    7

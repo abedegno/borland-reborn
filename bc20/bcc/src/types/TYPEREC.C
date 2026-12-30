@@ -37,8 +37,8 @@
 #include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
-#ifdef TC101       /* the C layout is word aligned in 1.01 */
-#define C_TYPE_RECORD_SIZE 12
+#ifdef TC101
+#define C_TYPE_RECORD_SIZE (10+2*WORD_PAD)
 #else
 #define C_TYPE_RECORD_SIZE 10
 #endif

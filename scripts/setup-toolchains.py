@@ -271,6 +271,10 @@ def setup_tc101(path, work):
             sub = 'INCLUDE/SYS'
         (tc / sub).mkdir(parents=True, exist_ok=True)
         shutil.copy(f, tc / sub / f.name.upper())
+    # the IDE, in a directory of its own as for Borland C++ 2.0; its archive is in two parts with a 4-byte header each
+    joined = work / 'TC-joined.ZIP'
+    joined.write_bytes(b''.join(find(disks, p).read_bytes()[4:] for p in ('TC.CA1', 'TC.CA2')))
+    unzip(joined, tc / 'IDE', ['TC.EXE'])
 
 
 def setup_tc100(path, work):

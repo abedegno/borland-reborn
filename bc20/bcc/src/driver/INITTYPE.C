@@ -27,6 +27,7 @@
    means data pointers are far by default, MODEL_FAR_CODE that functions are far. Type
    kinds 13 and 15 are TK_NEAR_PTR and TK_FAR_PTR (KIND.H). */
 #include <dos.h>
+#include "VERSION.H"
 #include "INITTYPE.H"
 #include "SYMCLASS.H"
 #include "IDE.H"
@@ -40,8 +41,8 @@
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))
 
 #ifdef TC101
-#define BASE_RECORD_SIZE 10
-#define FUNCTION_STATE_SIZE 0x52    /* the per-function parser variables from BCC_TREE_SPECIAL */
+#define BASE_RECORD_SIZE (9+WORD_PAD)
+#define FUNCTION_STATE_SIZE (0x50+2*WORD_PAD)    /* the per-function parser variables from BCC_TREE_SPECIAL */
 #else
 #define BASE_RECORD_SIZE 9
 #define FUNCTION_STATE_SIZE 0x50
