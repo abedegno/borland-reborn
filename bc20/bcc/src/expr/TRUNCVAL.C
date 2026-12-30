@@ -1,5 +1,6 @@
 /* target: ovr113_CODEMASK */
 /* opts: -mm -G- -O -Z -p -B */
+/* opts101: -a -mm -G- -O -Z -p -y */
 /* Role: expressions: truncates a long constant to a given width, with or without sign
    extension, using the int, char and long masks. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: CPP_TRUNCATE_CONSTANT cuts a long constant down to the width of a smaller integer type,

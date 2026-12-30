@@ -1,5 +1,6 @@
 /* target: ovr061_C5UNIT */
 /* opts: -mm -G- -O -Z -p -B */
+/* opts101: -a -mm -G- -O -Z -p -y */
 /* Role: expressions: function call analysis; checks call arguments against the prototype
    (count, types, void values, structures passed by value, const/volatile this). Entry
    points: REPORT_ARGUMENT_MISMATCH, CHECK_CALL_ARGUMENTS, ANALYZE_CALL. Map of all sources:
@@ -49,6 +50,20 @@ static unsigned int far pascal PROMOTE_CALL_ARGUMENT(unsigned int expression)
     return node;
 }
 
+#ifdef TC101
+/* 1.01 keeps the class flags of a class in one byte of its type record */
+#define CLASS_FLAGS_OF(c) (*(unsigned char far *)MK_FP(TYPE_POOL,(c)+0x20))
+#else
+#define CLASS_FLAGS_OF(c) TAG_W(CLASS_BODY(c),TAG_CLASS_FLAGS)
+#endif
+
+#ifdef TC101
+/* 1.01 keeps the function flags of a symbol in one byte */
+#define SYMBOL_FUNC_FLAGS(s) SYM_B(s,SYM_FUNC_FLAGS)
+#else
+#define SYMBOL_FUNC_FLAGS(s) SYM_W(s,SYM_FUNC_FLAGS)
+#endif
+
 /* RESOLVE_CALLEE: preparation shared by CHECK_CALL_ARGUMENTS for call node input. Outputs:
    *symbol_out the called symbol when the callee is a plain name (else 0); *type_out the
    function type; *selected extra code from LOWER_VIRTUAL_CALL; *restricted 1 when the
@@ -85,12 +100,16 @@ static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selec
             if((argument_qualifiers&2) && !(function_qualifiers&2))
                 REPORT_DIAGNOSTIC_AT(MSG_NON_VOLATILE_FUNCTION,symbol==0?(char far *)POINTER_TEXT:FORMAT_SYMBOL(symbol),
                     0L,EXPR_W(argument,EXPR_SRC_LINE),EXPR_W(argument,EXPR_SRC_WORD3));
+#ifdef TC101
+            EXPR_W(argument,EXPR_TYPE)=TYPE_W(EXPR_W(argument,EXPR_TYPE),TYPE_TAG_BODY);
+#else
             EXPR_W(argument,EXPR_TYPE)=STRIP_CV_QUALIFIERS(EXPR_W(argument,EXPR_TYPE));
+#endif
         }
         if(symbol) LOWER_VIRTUAL_CALL(node,selected);
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL && (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC &&
             ((SYM_B(symbol,SYM_INLINE_ACCESS)&3)==1 || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2)) {
-            *restricted=(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_INLINE_ACTIVE) && NO_ERRORS_YET &&
+            *restricted=(SYMBOL_FUNC_FLAGS(symbol)&SYMF_INLINE_ACTIVE) && NO_ERRORS_YET &&
                 (EXPAND_INLINES_FLAG || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2);
             if(!(SYM_B(symbol,SYM_FLAGS)&SFLAG_DEFINED)) {
                 REPORT_DIAGNOSTIC_AT(MSG_NO_BODY_DEFINED_THIS,FORMAT_SYMBOL(symbol),0L,EXPR_W(node,EXPR_SRC_LINE),0);
@@ -225,7 +244,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     if(CPP_MODE && TYPE_W(type,TYPE_MEMBER_CLASS)!=0) {
         position=0;
         if(symbol && SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR &&
-                (TAG_W(CLASS_BODY(TYPE_W(type,TYPE_MEMBER_CLASS)),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
+                (CLASS_FLAGS_OF(TYPE_W(type,TYPE_MEMBER_CLASS))&TAGF_VIRTUAL_BASES))
             position=-1;
     }
     while(argument) {

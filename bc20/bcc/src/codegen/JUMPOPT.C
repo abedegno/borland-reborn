@@ -83,7 +83,11 @@ static void far pascal RESOLVE_JUMP_TARGETS(void)
 static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int node);
 int far pascal IS_BLOCK_EMPTY(register unsigned int node);
 static int near pascal IS_SKIPPABLE_JUMP_TARGET(unsigned int node);
+#ifdef TC101
+static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,unsigned int target);
+#else
 static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,register unsigned int target);
+#endif
 static void near pascal MERGE_JUMP_OVER_JUMP(unsigned int first, unsigned int second);
 static void near pascal RETARGET_JUMP(register unsigned int node, unsigned int target);
 void far pascal UNLINK_NODE(register unsigned int node);
@@ -279,20 +283,37 @@ static void near pascal ADD_TARGET_REF(unsigned int node);
 /* ADD_TARGET_REF: counts one more reference on the jump target of block 'node'. */
 static void near pascal ADD_TARGET_REF(unsigned int node)
 {
+#ifdef TC101
+    register unsigned int target;
+    target=CNODE_W(node,CNODE_TARGET);
+#else
     register unsigned int cursor=node;
     register unsigned int target;
     target=((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,cursor))[CNODE_TARGET/2];
+#endif
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,target))[CNODE_JUMP_REFS/2]++;
 }
 
 
+#ifdef TC101
+static void near pascal DROP_TARGET_REF(unsigned int node);
+#else
 static void near pascal DROP_TARGET_REF(register unsigned int node);
+#endif
 
 /* DROP_TARGET_REF: counts one reference less on the jump target of block 'node'. */
+#ifdef TC101
+static void near pascal DROP_TARGET_REF(unsigned int node)
+#else
 static void near pascal DROP_TARGET_REF(register unsigned int node)
+#endif
 {
+#ifdef TC101
+    CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_JUMP_REFS)--;
+#else
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,
         ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,node))[CNODE_TARGET/2]))[CNODE_JUMP_REFS/2]--;
+#endif
 }
 
 
@@ -305,7 +326,11 @@ static unsigned int near pascal PREV_CODE_NODE(register unsigned int node);
    instead of jumping. If that
    run ends at 'jumper' itself, the whole run is a loop nothing else reaches, and its
    blocks are unlinked. */
+#ifdef TC101
+static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,unsigned int target)
+#else
 static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,register unsigned int target)
+#endif
 {
     unsigned int previous,next,after;
     register unsigned int cursor;
@@ -350,11 +375,17 @@ int far pascal INVERT_JUMP_CONDITION(unsigned int kind);
    an empty block with an unconditional jump. The condition of 'first' is inverted and it
    now jumps to the target of 'second', which is unlinked ('jcc L1; jmp L2; L1:' becomes
    'jncc L2; L1:'). Nothing is done when 'first' jumps elsewhere. */
+#ifdef TC101
+static void near pascal MERGE_JUMP_OVER_JUMP(register unsigned int destination, unsigned int source)
+{
+    register unsigned int current;
+#else
 static void near pascal MERGE_JUMP_OVER_JUMP(unsigned int first, unsigned int second)
 {
     register unsigned int destination = first;
     register unsigned int source = second;
     unsigned int current;
+#endif
 
     current = NEXT_CODE_NODE(source);
     if (!current)

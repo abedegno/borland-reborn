@@ -47,7 +47,9 @@ void far pascal COMPILE_C_SOURCE(char far *name)
 {
     OBJ_RECORD_HOOK=C_FRONTEND_HOOK_TABLE;
     BEGIN_SOURCE_FILE(name);
+#ifndef TC101      /* 1.01 has no precompiled headers */
     TRY_PCH_LOAD();
+#endif
     BCC_STATEMENT_MAIN();
 }
 
@@ -138,10 +140,13 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                 case SC_EXTERN:
                     if(CSYM_W(record,CSYM_FLAGS)&CFLAG_TENTATIVE
                        && !SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))
+#ifndef TC101
                        /* Exception: the high word that the call leaves in DX is tested
                           as well; no long, far or huge return type gives that pair of
                           tests. */
-                       && !_DX)
+                       && !_DX
+#endif
+                       )
                         CSYM_W(record,CSYM_FLAGS)&=~CFLAG_TENTATIVE;
                     break;
                 case SC_STATIC: case SC_BLOCK_STATIC:
@@ -205,7 +210,9 @@ static void near pascal BEGIN_SOURCE_FILE(char far *name)
     C_UNNAMED_GLOBAL_LIST=0;
     INIT_COMPILER_TABLES();
     INIT_LEXER_STATE();
+#ifndef TC101
     INIT_PCH_STATE();
+#endif
     CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG,STRING_LENGTH(name)+1);
 #ifdef IDE
     CURRENT_FILE_POOL=&STRING_POOL_SEG;
@@ -314,7 +321,13 @@ void far pascal C_BEGIN_OUTPUT(void)
     SESSION_PHASE=2;
     STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_BACKEND(BCC_DEBUG_NAME);
-    DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=DEFINE_SEGMENT(OPTION_WINDOWS_MODE?2:1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
+    DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=DEFINE_SEGMENT(
+#ifdef TC101
+        1,
+#else
+        OPTION_WINDOWS_MODE?2:1,
+#endif
+        CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
     DATA_SEGMENT_ID=DEFINE_SEGMENT(2,DATA_SEGMENT_NAME,DATA_GROUP_NAME,DATA_CLASS_NAME);
     CSYM_W(C_STRING_LITERAL_SYMBOL,CSYM_SEGMENT)=DATA_SEGMENT_ID;
     if(BSS_SEGMENT_SEPARATE)
@@ -362,6 +375,13 @@ extern void far pascal RESET_WARNINGS_TO_DEFAULT(void);
 extern void far pascal CLEAR_BACKEND_STATE(void);
 extern void far pascal INIT_LEXER_POOLS(void);
 #define BANK(name) (*(struct PoolBank near *)&(name))
+#ifdef TC101
+#define TYPE_IMAGE_SIZE 0x9C        /* 1.01's type records are longer */
+#define TOKEN_BUFFER_SIZE 0x1086
+#else
+#define TYPE_IMAGE_SIZE 0x82
+#define TOKEN_BUFFER_SIZE 0x1083
+#endif
 /* INIT_COMPILER_TABLES: clears and initialises everything the C front end keeps per
    compile:
    the name hash table, the option set (SET_DEFAULT_OWNER_TAG), every record pool
@@ -387,13 +407,13 @@ static void near pascal INIT_COMPILER_TABLES(void)
     int extended;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
     SET_DEFAULT_OWNER_TAG((unsigned char)SESSION_OWNER_TAG);
-    BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=0x82;
+    BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=TYPE_IMAGE_SIZE;
     BANK(TYPE_POOL).free_list=0;
-    POOL_INIT(&BANK(TYPE_POOL).segment,0x82);
+    POOL_INIT(&BANK(TYPE_POOL).segment,TYPE_IMAGE_SIZE);
     BANK(DECLARATOR_NODE_POOL_SEG).used=BANK(DECLARATOR_NODE_POOL_SEG).capacity=2;
     BANK(DECLARATOR_NODE_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(DECLARATOR_NODE_POOL_SEG).segment,2);
-    RTL_MEMMOVE(MK_FP(TYPE_POOL,0),(void far *)INITIAL_TYPE_POOL_IMAGE,0x82);
+    RTL_MEMMOVE(MK_FP(TYPE_POOL,0),(void far *)INITIAL_TYPE_POOL_IMAGE,TYPE_IMAGE_SIZE);
     BANK(CSYM_POOL_SEG).used=BANK(CSYM_POOL_SEG).capacity=2;
     BANK(CSYM_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(CSYM_POOL_SEG).segment,2);
@@ -409,9 +429,11 @@ static void near pascal INIT_COMPILER_TABLES(void)
     BANK(HASH_CHAIN_LINK_SEG).used=BANK(HASH_CHAIN_LINK_SEG).capacity=2;
     BANK(HASH_CHAIN_LINK_SEG).free_list=0;
     POOL_INIT(&BANK(HASH_CHAIN_LINK_SEG).segment,2);
+#ifndef TC101
     BANK(POOL_HASH).used=BANK(POOL_HASH).capacity=1;
     BANK(POOL_HASH).free_list=0;
     POOL_INIT(&BANK(POOL_HASH).segment,1);
+#endif
     /* Documented exception (undefined behaviour in standard C, predictable in BC): the
        macro sets CURRENT_BANK_INDEX on every use of the bank, so it is stored four
        times. */
@@ -477,7 +499,7 @@ static void near pascal INIT_COMPILER_TABLES(void)
     RTL_MEMSET(MK_FP(SCOPE_POOL_SEG,C_GLOBAL_SCOPE),0,8);
     C_FUNCTION_SCOPE=POOL_ALLOC(&BANK(SCOPE_POOL_SEG).segment,8);
     C_FUNC_DEF_SET_ONLY_FLAG=1;
-    RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);
+    RTL_MEMSET(TOKEN_TEXT_BUFFER,0,TOKEN_BUFFER_SIZE);
     C_DECL_SCOPE=C_GLOBAL_SCOPE;
     GLOBAL_SCOPE=C_GLOBAL_SCOPE;
     CURRENT_SCOPE=GLOBAL_SCOPE;

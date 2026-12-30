@@ -54,7 +54,9 @@ extern void far pascal CLEAR_VARIABLE_TABLE(void);
 void far pascal GENERATE_FUNCTION_CODE(void far *closing)
 {
     unsigned int saved;
+#ifndef TC101
     register int offset;
+#endif
     BACKEND_NOOP_HOOK();
     if(OPTIMIZE_ENABLED) {
         RESOLVE_JUMP_TARGETS_STUB();
@@ -85,6 +87,10 @@ void far pascal GENERATE_FUNCTION_CODE(void far *closing)
        over the scope tree: first for variables of up to 10 bytes, nearest to BP, then for
        the larger ones below them. Then the parameter block size is computed. */
     if(FUNCTION_OUTER_SCOPE_BLOCK) {
+#ifdef TC101
+        ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,0,0);
+        ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,1);
+#else
         offset=0;
         if(OPTION_WINDOWS_MODE==WIN_ALL || OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_SMART) {
             if(CODEGEN_FUNCTION_FLAGS&1) {
@@ -98,6 +104,7 @@ void far pascal GENERATE_FUNCTION_CODE(void far *closing)
         ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,offset,0);
         ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,1);
         FRAME_LOCALS_SIZE+=offset;
+#endif
         COMPUTE_PARAMS_SIZE();
     }
     EMIT_PROLOGUE();

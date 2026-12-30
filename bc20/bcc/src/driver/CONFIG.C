@@ -58,6 +58,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     register int remaining;
 #endif
     RESET_WARNINGS_TO_DEFAULT();
+#ifndef TC101         /* 1.01 looks for its directory further on, and has no TCDEF.SYM */
     environment=0;
     /* DOS function 30h (get version): AL is the major version (kept in remaining for
        the moment). From DOS 3 on, the
@@ -80,6 +81,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
         PCH_FILE_NAME=MALLOC(STRING_LENGTH(TOKEN_TEXT_BUFFER)+1);
         STRING_COPY(PCH_FILE_NAME,TOKEN_TEXT_BUFFER);
     }
+#endif
     explicit_config=0;
     remaining=argc-1;
     cursor=argv+1;

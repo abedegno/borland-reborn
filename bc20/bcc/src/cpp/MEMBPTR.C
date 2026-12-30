@@ -85,7 +85,11 @@ unsigned int far pascal MAKE_MEMBER_POINTER(unsigned int expression,unsigned cha
 unsigned int far pascal MAKE_INITIALIZED_TEMP(register unsigned int expression)
 {
     unsigned int symbol;
+#ifdef TC101
+    register unsigned int record;
+#else
     unsigned int record;
+#endif
     symbol=CREATE_TEMP_SYMBOL(E(expression,EXPR_TYPE),1);
     if(NO_ERRORS_YET || CURRENT_SCOPE==GLOBAL_SCOPE) {
         record=POOL_ALLOC_REUSE(&INIT_RECORD_POOL_SEG,6);

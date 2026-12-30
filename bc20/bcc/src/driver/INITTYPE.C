@@ -31,12 +31,21 @@
 #include "SYMCLASS.H"
 #include "IDE.H"
 #include "POOL.H"
+#include "TOKEN.H"
 #ifdef IDE      /* one variable there: FUNCTION_NAME_TEXT is a far pointer in bc20/bc/src/make/MESSAGE.C */
 #define DIAG_FUNC_NAME_HIGH ((&FUNCTION_NAME_TEXT)[1])
 #endif
 
 #define BANK(name) (*(struct PoolBank near *)&(name))
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))
+
+#ifdef TC101
+#define BASE_RECORD_SIZE 10
+#define FUNCTION_STATE_SIZE 0x52    /* the per-function parser variables from BCC_TREE_SPECIAL */
+#else
+#define BASE_RECORD_SIZE 9
+#define FUNCTION_STATE_SIZE 0x50
+#endif
 
 /* INITTYPE: creates the parser's basic pools, each with the number of bytes that are
    used from the start (capacity and used get the same value), and allocates the dummy
@@ -60,12 +69,16 @@ static void near pascal INITTYPE(void)
     BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=0;
     BANK(TYPE_POOL).free_list=0;
     POOL_INIT((unsigned int far *)&BANK(TYPE_POOL),0);
+#ifndef TC101
     DUPLICATE_TYPE_FREE_LIST=0;
+#endif
     CREATE_TYPE(TK_UNDEFINED);
 
+#ifndef TC101         /* 1.01: no tag bodies */
     BANK(TAG_BODY_POOL_SEG).used=BANK(TAG_BODY_POOL_SEG).capacity=2;
     BANK(TAG_BODY_POOL_SEG).free_list=0;
     POOL_INIT((unsigned int far *)&BANK(TAG_BODY_POOL_SEG),2);
+#endif
 
     BANK(CONS_CELL_POOL_SEG).used=BANK(CONS_CELL_POOL_SEG).capacity=0;
     BANK(CONS_CELL_POOL_SEG).free_list=0;
@@ -77,7 +90,9 @@ static void near pascal INITTYPE(void)
     BANK(MEMBER_SEGMENT).free_list=0;
     POOL_INIT((unsigned int far *)&BANK(MEMBER_SEGMENT),0);
     ALLOC_MEMBER_RECORD(0);
+#ifndef TC101         /* 1.01: no member cache */
     CLEAR_MEMBER_CACHE();
+#endif
 
     BANK(LIST_CELL_POOL_SEG).used=BANK(LIST_CELL_POOL_SEG).capacity=0;
     BANK(LIST_CELL_POOL_SEG).free_list=0;
@@ -147,7 +162,7 @@ static void near pascal INIT_TYPE_POOLS(void)
     PARAM_LIST_DEPTH=0;
     INLINE_BODY_QUEUE=0;
     FUNCTION_BODY_DEPTH=0;
-    RTL_MEMSET((void far *)&BCC_TREE_SPECIAL,0,0x50);
+    RTL_MEMSET((void far *)&BCC_TREE_SPECIAL,0,FUNCTION_STATE_SIZE);
     LOOP_NEST_FACTOR=1;
     CTOR_DTOR_MODE=0;
     if(CPP_MODE) {
@@ -164,7 +179,7 @@ static void near pascal INIT_TYPE_POOLS(void)
         BANK(BASE_LIST_SEG).used=BANK(BASE_LIST_SEG).capacity=0;
         BANK(BASE_LIST_SEG).free_list=0;
         POOL_INIT((unsigned int far *)&BANK(BASE_LIST_SEG),0);
-        POOL_ALLOC_REUSE((unsigned int far *)&BASE_LIST_SEG,9);
+        POOL_ALLOC_REUSE((unsigned int far *)&BASE_LIST_SEG,BASE_RECORD_SIZE);
         BASE_W(0,BASE_NEXT)=0;
         BASE_W(0,BASE_TYPE)=0;
         BASE_W(0,BASE_OFFSET)=0;
@@ -212,7 +227,11 @@ static unsigned int near pascal MAKE_BASIC_POINTER_TYPE(register unsigned int ty
     TYPE_W(result,TYPE_TARGET)=type;
     TYPE_B(result,TYPE_PTR_MODE)=TYPE_W(type,TYPE_KIND)==TK_FUNCTION?2:4;
     TYPE_W(result,TYPE_PARAMS)=0;
+#ifdef TC101
+    return result;
+#else
     return FIND_EQUIVALENT_TYPE(result);
+#endif
 }
 
 /* PREPEND_PARAMETER: allocates a formal-parameter record of type type in front of the list next. */
@@ -275,11 +294,19 @@ static unsigned int near pascal BEGIN_BUILTIN_STRUCT(void)
 {
     register unsigned int type;
     STRUCT_BODY_TYPE=type=CREATE_TYPE(TK_STRUCT);
+#ifdef TC101
+    TYPE_W(type,TYPE_TAG_BODY)=type;
+    if(CPP_MODE) {
+        TYPE_B(type,TAG_CLASS_FLAGS)|=TAGF_SIMPLE_BASES;
+        TYPE_B(type,TAG_CLASS_FLAGS)|=MODEL_FAR_DATA?TAGF_FAR_CLASS:TAGF_NEAR_CLASS;
+    }
+#else
     SCOPE_STATE=0;
     if(CPP_MODE) {
         TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)|=TAGF_SIMPLE_BASES;
         TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)|=MODEL_FAR_DATA?TAGF_FAR_CLASS:TAGF_NEAR_CLASS;
     }
+#endif
     return type;
 }
 
@@ -289,6 +316,9 @@ static unsigned int near pascal BEGIN_BUILTIN_STRUCT(void)
 static unsigned int near pascal DECLARE_BUILTIN_VARIABLE(char near *name,unsigned int type)
 {
     register unsigned int symbol;
+#ifdef TC101
+    symbol=ALLOC_SYMBOL_ENTRY(BCC_SYMBOL_CREATE((char far *)name,0),SC_AUTO);
+#else
     register unsigned int key;
 
     key=BCC_SYMBOL_CREATE((char far *)name,0);
@@ -296,6 +326,7 @@ static unsigned int near pascal DECLARE_BUILTIN_VARIABLE(char near *name,unsigne
     if(symbol)
         return symbol;
     symbol=ALLOC_SYMBOL_ENTRY(key,SC_AUTO);
+#endif
     SYM_W(symbol,SYM_TYPE)=type;
     SYM_W(symbol,SYM_NEXT)=NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS);
     NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS)=symbol;
@@ -311,13 +342,19 @@ static unsigned int near pascal DECLARE_BUILTIN_VARIABLE(char near *name,unsigne
 static unsigned int near pascal ADD_BUILTIN_MEMBER(unsigned int type,char far *name)
 {
     register unsigned int member;
+#ifdef TC101
+#define actual type
+#else
     register unsigned int actual;
 
     actual=type;
+#endif
     member=DECLARE_MEMBER(BCC_SYMBOL_CREATE(name,0),0);
     MEMBER_W(member,MEMB_TYPE)=actual;
     MEMBER_W(member,MEMB_VALUE)=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_SIZE);
+#ifndef TC101
     MEMBER_W(member,MEMB_CLASS)=STRUCT_BODY_TYPE;
+#endif
     TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_SIZE)+=(unsigned int)TYPE_SIZE(actual);
     TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_OWN_SIZE)=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_SIZE);
     return member;
@@ -356,15 +393,22 @@ static void near pascal DECLARE_INTRINSICS(void)
     struct Intrinsic far *entry=INTRINSIC_TABLE;
     int number=0;
     char far *name;
+#ifndef TC101
     unsigned int key;
+#endif
     register unsigned int symbol;
     register int parameter;
 
     while(entry->name) {
         name=(char far *)entry->name;
+#ifdef TC101
+        {
+            symbol=BCC_TYPE_CREATE(BCC_SYMBOL_CREATE(name,0),7);
+#else
         key=BCC_SYMBOL_CREATE(name,0);
         if(!FIND_NAME_IN_LIST(key,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES))) {
             symbol=BCC_TYPE_CREATE(key,7);
+#endif
             SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|0x50;
             SYM_B(symbol,SYM_INLINE_ACCESS)=(SYM_B(symbol,SYM_INLINE_ACCESS)&0xFC)|3;
             SYM_W(symbol,SYM_INTRINSIC_NUM)=number;
@@ -424,7 +468,9 @@ static void near pascal BUILD_BASIC_TYPES(void)
     VOID_TYPE=BCC_TYPE_PTR[TK_VOID];
     SIZE_T_TYPE=UNSIGNED_INT_TYPE;
     if(COMPILING) {
+#ifndef TC101
         TRY_PCH_LOAD();
+#endif
         LEX_NEXT_TOKEN();
     BEGIN_BACKEND_OUTPUT_HOOK();
     }
@@ -474,6 +520,9 @@ static void near pascal BUILD_BASIC_TYPES(void)
         MEMBER_W(VTABLE_NEAR_FUNC_MEMBER,MEMB_VALUE)=MEMBER_W(VTABLE_FAR_FUNC_MEMBER,MEMB_VALUE);
         TAG_W(CLASS_BODY(VTABLE_ENTRY_CLASS_TYPE),TAG_SIZE)-=(unsigned int)TYPE_SIZE(INT_NEAR_FUNC_PTR_TYPE);
         TAG_W(CLASS_BODY(VTABLE_ENTRY_CLASS_TYPE),TAG_OWN_SIZE)=TAG_W(CLASS_BODY(VTABLE_ENTRY_CLASS_TYPE),TAG_SIZE);
+#ifdef TC101
+        VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,OPTION_MEMORY_MODEL==MM_HUGE?TK_FAR_PTR:TK_NEAR_PTR);
+#endif
         /* Pointer-to-member layout: delta, vindex, then a function pointer (far or
            near) overlaid on offset/pad. */
         MEMBER_PTR_CLASS_TYPE=BEGIN_BUILTIN_STRUCT();
@@ -488,6 +537,9 @@ static void near pascal BUILD_BASIC_TYPES(void)
         MEMBER_W(MEMBER_PTR_NEAR_FUNC_MEMBER,MEMB_VALUE)=MEMBER_W(MEMBER_PTR_OFFSET_MEMBER,MEMB_VALUE);
         TAG_W(CLASS_BODY(MEMBER_PTR_CLASS_TYPE),TAG_SIZE)-=(unsigned int)TYPE_SIZE(INT_NEAR_FUNC_PTR_TYPE);
         TAG_W(CLASS_BODY(MEMBER_PTR_CLASS_TYPE),TAG_OWN_SIZE)=TAG_W(CLASS_BODY(MEMBER_PTR_CLASS_TYPE),TAG_SIZE);
+#ifdef TC101
+        TYPE_LOCAL=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,OPTION_MEMORY_MODEL==MM_HUGE?TK_FAR_PTR:TK_NEAR_PTR);
+#else
         FAR_CHAR_POINTER_TYPE=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,TK_FAR_PTR);
         FAR_VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,TK_FAR_PTR);
         if(OPTION_MEMORY_MODEL==MM_HUGE || OPTION_FLAG) {
@@ -497,6 +549,7 @@ static void near pascal BUILD_BASIC_TYPES(void)
             TYPE_LOCAL=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,TK_NEAR_PTR);
             VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,TK_NEAR_PTR);
         }
+#endif
     } else {
         NEW_OPERATOR_SYMBOL=0;
         VECTOR_NEW_SYMBOL=0;
@@ -549,7 +602,9 @@ void far pascal INIT_PARSER(void)
     BANK(TOKEN_STREAM_POOL_SEG).free_list=0;
     POOL_INIT((unsigned int far *)&BANK(TOKEN_STREAM_POOL_SEG),0);
     if(CPP_MODE) {
+#ifndef TC101
         STREAM_CREATE((unsigned int far *)&REPLAY_STREAM_1,0);
+#endif
         STREAM_CREATE((unsigned int far *)&REPLAY_STREAM_2,0);
         STREAM_CREATE((unsigned int far *)&REPLAY_STREAM_3,0);
         STREAM_CREATE((unsigned int far *)&REPLAY_STREAM_4,0);
@@ -577,7 +632,7 @@ void far pascal INIT_PARSER(void)
     DEBUG_MEMBER_COUNTER=0;
     RESET_EXPR_PARSER();
     DIAG_NAME_BUFFER=0;
-    CURRENT_TOKEN=0x82;
+    CURRENT_TOKEN=TOK_NONE;
     END_OF_INPUT_SEEN=0;
     BUILD_BASIC_TYPES();
     NO_ERRORS_YET=1;

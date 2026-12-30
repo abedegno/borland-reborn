@@ -20,6 +20,16 @@
    returned structure, for others probably similar).
    The stack check at the top of ANALYZE_EXPRESSION stops very deep recursion with
    MSG_OUT_MEMORY instead of running out of stack. */
+#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
+#define BUILD_DEREF(node,context,reference) BUILD_DEREF(node,reference)
+#define BUILD_ADDRESS_OF(node,context,type) BUILD_ADDRESS_OF(node,type)
+#define BUILD_INCDEC(node,context) BUILD_INCDEC(node)
+#define CHECK_SUBSCRIPT(node,context) CHECK_SUBSCRIPT(node)
+#define CHECK_POINTER_INDIRECTION(node,context,kind) CHECK_POINTER_INDIRECTION(node,kind)
+#define CHECK_COMPOUND_ASSIGNMENT(node,context,hint) CHECK_COMPOUND_ASSIGNMENT(node,hint)
+#define ANALYZE_COMMA_EXPR(node,context,type) ANALYZE_COMMA_EXPR(node,type)
+#define STACK_FLOOR 0x892C
+#endif
 #include <dos.h>
 #include "BUILD.H"
 #include "SYMCLASS.H"
@@ -203,7 +213,11 @@ static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,uns
    analysed tree (possibly a different node, an error node, or 0 for 0). The case list
    maps each operator to its checker; operators listed with the default are already in
    their final form when they reach here. */
+#ifdef TC101
+unsigned int far pascal ANALYZE_EXPRESSION(register unsigned int expression,register unsigned int type,unsigned int context)
+#else
 unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int type,unsigned int context)
+#endif
 {
     unsigned int result,child,child_type;
 
@@ -326,11 +340,20 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         if(TYPE_W(child_type,TYPE_KIND)==TK_FUNCTION) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED_257,expression);
         } else {
+#ifdef TC101
+            result=MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(child_type));
+#else
             result=MAKE_INT_CONSTANT(SIZE_T_TYPE,
                 TOKEN_CONVERT(TYPE_SIZE(child_type),(int)TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+#endif
             FREE_EXPR_TREE(expression);
             expression=result;
-            if(!TYPE_SIZE(child_type)) expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
+#ifdef TC101
+            if(!EXPR_L(expression,EXPR_VALUE))
+#else
+            if(!TYPE_SIZE(child_type))
+#endif
+                expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
         }
         break;
     case EOP_FIELD_REF:

@@ -17,6 +17,7 @@ extern unsigned int STRING_POOL_SEG;
 extern char far *FUNCTION_NAME_TEXT;
 extern void far cdecl RTL_DPRINTF(char far *,...);
 extern void far pascal RTL_DVPRINTF(char far *,char far *);
+char far * far pascal BCC_MESSAGE_TEXT(unsigned int index);     /* MSGGET.C */
 
 /* BCC_FORMAT_DIAGNOSTIC: format: the prefix word; arguments: pointer to the printf
    arguments on the caller's stack (a va_list); error: the message number. */

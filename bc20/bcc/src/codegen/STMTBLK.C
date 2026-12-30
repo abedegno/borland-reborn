@@ -220,8 +220,14 @@ unsigned int far pascal MAKE_RETURN_JUMP_BLOCK(unsigned int node,struct SourceLo
 /* APPEND_RETURN_JUMP_BLOCK: the same for an already analysed 'node', appended at once. */
 void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int node,struct SourceLocation record)
 {
+#ifdef TC101
+    register unsigned int result;
+
+    node=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node,VOID_TYPE),(unsigned char)0);
+#else
     unsigned int result;
 
+#endif
     if(NO_ERRORS_YET) {
         result=NEW_RETURN_JUMP_BLOCK(LOWER_EXPRESSION(node),record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
@@ -274,10 +280,19 @@ void far pascal REGISTER_SYMBOL_VARIABLE(unsigned int symbol)
    output to the symbol's segment (STREAM_HOOK), word-aligns when the object is bigger
    than a byte and BCC_PACK_FLAG is set, and defines the symbol at the current position.
    Returns the previous segment for SET_STREAM to restore. */
+#ifdef TC101
+unsigned int far pascal SELECT_SYMBOL_STREAM(unsigned int symbol)
+#else
 unsigned int far pascal SELECT_SYMBOL_STREAM(register unsigned int symbol)
+#endif
 {
+#ifdef TC101
+    register unsigned int storage;
+    unsigned int previous;
+#else
     unsigned int storage;
     register unsigned int previous;
+#endif
 
     if(NO_ERRORS_YET) {
         storage=PREPARE_SYMBOL(symbol);
@@ -298,6 +313,9 @@ void far pascal SET_STREAM(unsigned int segment)
    to fill uninitialised parts of data. */
 void far pascal EMIT_ZERO_BYTES(unsigned int count)
 {
+#ifdef TC101
+    if(NO_ERRORS_YET) RESERVE_BYTES_HOOK(count);
+#else
     unsigned int index;
 
     if(NO_ERRORS_YET) {
@@ -307,6 +325,7 @@ void far pascal EMIT_ZERO_BYTES(unsigned int count)
             ++index;
         }
     }
+#endif
 }
 
 /* EMIT_CONST_INIT_VALUE: emits constant initialiser 'node' through EMIT_INITIALIZER_VALUE

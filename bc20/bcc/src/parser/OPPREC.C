@@ -31,6 +31,13 @@
 #include "POOL.H"
 #include "IDE.H"
 
+/* "( expected" */
+#ifdef TC101
+#define MSG_OPEN_PAREN_EXPECTED 217
+#else
+#define MSG_OPEN_PAREN_EXPECTED 218
+#endif
+
 /* operators on the stack that no token stands for; the numbers are those of keywords that never get there */
 #define OPR_POST_INC        0x59    /* x++ */
 #define OPR_POST_DEC        0x5A    /* x-- */
@@ -578,7 +585,11 @@ unsigned int far pascal PARSE_TYPE_NAME(unsigned int mode)
     if(storage!=TOK_NONE || is_friend || is_virtual)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_3 :
             is_virtual ? (char far *)STR_VIRTUAL_3 : NAME_TEXT_COPY(TOKEN_NAMES[storage]),0L);
+#ifdef TC101
+    PARSE_DECLARATOR(base,mode,&type,&second_value,&third_value,&fourth_value,&spec);
+#else
     PARSE_DECLARATOR(base,mode,&type,&second_value,&third_value,&fourth_value,&spec,&spec);
+#endif
     return type;
 }
 
@@ -600,7 +611,12 @@ static unsigned char near pascal IS_CONSTRUCTOR_CALL_AHEAD(void)
 
 
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
+#ifdef TC101
+#define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()    /* 1.01: as if with mode 3 */
+extern unsigned char far pascal IS_PAREN_TYPE_NAME(void);
+#else
 extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
+#endif
 
 /* IS_CAST_AHEAD: called at '(' where an operand is expected: nonzero if a cast follows.
    In C a type keyword or type name after '(' is enough; in C++ the whole
@@ -651,7 +667,11 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
         type=PARSE_TYPE_NAME(3);
         if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)) type=TYPE_W(type,TYPE_TARGET);
         if(!TYPE_SIZE(type)) REPORT_CURRENT_TOKEN(MSG_SIZE_TYPE_UNKNOWN_ZERO);
+#ifdef TC101    /* 1.01: the size is not cut to the width of a size_t */
+        node=MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type));
+#else
         node=MAKE_INT_CONSTANT(SIZE_T_TYPE,TOKEN_CONVERT(TYPE_SIZE(type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+#endif
         REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN,MSG_EXPECTED_233);
     } else node=0;
     return node;
@@ -1055,7 +1075,7 @@ unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int is_call)
     register unsigned int head;
 
     head=0;
-    REQUIRE_TOKEN_ELSE_ERROR(TOK_LPAREN,0xDA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LPAREN,MSG_OPEN_PAREN_EXPECTED);
     if(CURRENT_TOKEN!=TOK_RPAREN) {
         head=MAKE_LIST_NODE(PARSE_EXPRESSION_PREC(0,TOK_RPAREN),0);
         tail=head;

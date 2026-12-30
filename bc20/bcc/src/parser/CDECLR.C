@@ -148,7 +148,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
     struct Modifiers local;
     unsigned int base;
     unsigned int node;
-#ifndef IDE
+#if !defined(IDE) && !defined(TC101)
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
 #endif
     local=BCC_STMT_BEGIN(C_DECL_MODIFIERS);
@@ -241,6 +241,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
 
 extern unsigned int C_DECL_SYMBOL_FLAGS; extern unsigned int C_DECL_STORAGE_CLASS;
 extern unsigned char  LANGUAGE_MODE;
+extern unsigned int SCOPE_POOL_SEG;
 extern unsigned int far pascal CREATE_SCOPE(unsigned int);
 extern int far pascal TOKEN_STARTS_TYPE(unsigned int);
 extern unsigned int far pascal BCC_STMT_BUILD(void);
@@ -249,7 +250,16 @@ extern unsigned int far pascal BCC_STMT_ADD_FIELD(unsigned int,unsigned int,unsi
 extern unsigned int far pascal PARSE_PARAM_DECLARATOR(void);
 extern unsigned int far pascal BCC_STMT_BIND_TYPE(unsigned int input,unsigned int type);
 #define NEXT() (TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())
+#ifdef TC101       /* what an error in an identifier list sets */
+#define OUTER_SCOPE 0
+#else
+#define OUTER_SCOPE newscope
+#endif
+#ifdef TC101       /* 1.01: the parameters have their own scope in every language mode */
+#define RESTORE_SCOPE() {C_DECL_SCOPE=SCOPE_W(newscope,SCOPE_NAMES);PARAM_SCOPE_MARK_AUX=0;PARAM_SCOPE_MARK=newscope;}
+#else
 #define RESTORE_SCOPE() if(LANGUAGE_MODE==LANG_ANSI) {C_DECL_SCOPE=oldscope;PARAM_SCOPE_MARK_AUX=0;PARAM_SCOPE_MARK=newscope;}
+#endif
 /* PARSE_PARAMETER_LIST: parses what follows '(' in a function declarator, up to ')'.
    Returns the parameter list (C_PARAM_POOL_SEG records) or 0, and sets PARAM_LIST_KIND:
    0 error, 1 prototype, 2 no prototype ("()" or an old-style identifier list, kept in
@@ -258,16 +268,27 @@ extern unsigned int far pascal BCC_STMT_BIND_TYPE(unsigned int input,unsigned in
    get their own scope while being parsed. */
 unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
 {
+#ifdef TC101
+    unsigned int decl,type,saved;
+    register unsigned int newscope;
+    register unsigned int list;
+#else
     unsigned int decl,saved,newscope,oldscope;
     register unsigned int list;
     register unsigned int type;
+#endif
     saved=C_DECL_SYMBOL_FLAGS;
     if(TOKEN_TYPE==TOK_RPAREN)  {
     PARAM_LIST_KIND=2;
     return 0;
     }
     if(TOKEN_STARTS_TYPE(TOKEN_TYPE)) {
+#ifdef TC101
+        newscope=CREATE_SCOPE(C_DECL_SCOPE);
+        C_DECL_SCOPE=newscope;
+#else
         if(LANGUAGE_MODE==LANG_ANSI) {oldscope=C_DECL_SCOPE;C_DECL_SCOPE=newscope=CREATE_SCOPE(C_DECL_SCOPE);}
+#endif
         list=0;
         for(;;) {
             type=BCC_STMT_BUILD();
@@ -298,15 +319,17 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
         return list;
     } else {
         if(!input) {REPORT_AND_SKIP(MSG_PARAMETER_NAMES_ARE,0L);PARAM_LIST_KIND=0;return 0;}
+#ifndef TC101
         newscope=C_DECL_SCOPE;
+#endif
         BCC_STMT_FUNCTION_NEAR();
         list=0;
         for(;;) {
-            if(TOKEN_TYPE!=TOK_IDENT) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            if(TOKEN_TYPE!=TOK_IDENT) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=OUTER_SCOPE;PARAM_LIST_KIND=0;return 0;}
             list=BCC_STMT_ADD_FIELD(list,(unsigned int)TOKEN_CONST_VALUE,0,0);
             NEXT();
             if(TOKEN_TYPE==TOK_RPAREN) break;
-            if(TOKEN_TYPE!=TOK_COMMA) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            if(TOKEN_TYPE!=TOK_COMMA) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=OUTER_SCOPE;PARAM_LIST_KIND=0;return 0;}
             NEXT();
         }
         C_OLD_STYLE_PARAM_LIST=list;
@@ -316,6 +339,7 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
 }
 #undef NEXT
 #undef RESTORE_SCOPE
+#undef OUTER_SCOPE
 
 
 #define NEXT() (TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())
@@ -342,12 +366,17 @@ static unsigned int near pascal PARSE_CV_QUALIFIERS(void)
 
 
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
+#ifdef TC101
+#define DCLR_RECORD_SIZE 14
+#else
+#define DCLR_RECORD_SIZE 13
+#endif
 /* NEW_DECLARATOR_NODE: allocates a 13-byte DCLR node: kind, array size, inner node
    child, parameter list or pointer base extra, flags (cv-qualifiers, function flags, or
    the huge-array mark) and the modifiers local. */
 static unsigned int near pascal NEW_DECLARATOR_NODE(unsigned int kind,long array_size,unsigned int child,unsigned int extra,unsigned char flags,struct Modifiers local)
 {
-    register unsigned int node=POOL_ALLOC_REUSE(&DECLARATOR_NODE_POOL_SEG,13);
+    register unsigned int node=POOL_ALLOC_REUSE(&DECLARATOR_NODE_POOL_SEG,DCLR_RECORD_SIZE);
     DCLR_B(node,DCLR_KIND)=kind;
     DCLR_W(node,DCLR_PARAMS)=extra;
     *(long far *)MK_FP(DECLARATOR_NODE_POOL_SEG,node+DCLR_ARRAY_SIZE)=array_size;
@@ -433,7 +462,11 @@ static void near pascal REPORT_TYPE_NOT_ALLOWED(void)
 
 
 /* IS_BARE_DECLARATOR: nonzero if the DCLR tree is just a name (kind 0). */
+#ifdef TC101
+int far pascal IS_BARE_DECLARATOR(unsigned int node)
+#else
 int far pascal IS_BARE_DECLARATOR(register unsigned int node)
+#endif
 {
     return *(unsigned char far *)MK_FP(DECLARATOR_NODE_POOL_SEG,node)==0;
 }

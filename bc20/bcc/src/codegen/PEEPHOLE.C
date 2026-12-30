@@ -105,7 +105,7 @@ static unsigned char near pascal FIND_ASSIGNED_REGISTER(unsigned int op)
 
     entry = HISTORY_END_OFFSET;
     while (entry) {
-        entry -= 9;
+        entry -= RHIST_SIZE;
         if (RHIST_W(entry, RHIST_INSN_INDEX) > op)
             continue;
         if (RHIST_W(entry, RHIST_VALUE_OP) == op) {
@@ -171,7 +171,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
     struct Descriptor near *entry;
     CLEAR_REGISTER_SLOTS();
     PEEPHOLE_STORE_STAMP=0;
-    for (variable=2;variable<VARIABLE_TABLE_END;variable+=29)
+    for (variable=2;variable<VARIABLE_TABLE_END;variable+=VAR_SIZE)
         VAR_W(variable,VAR_STORE_STAMP)=0;
     for (block=CODE_BLOCK_LIST_HEAD;block;block=CNODE_W(block,CNODE_NEXT)) {
         if (CNODE_W(block,CNODE_FLAGS)&BLOCKF_REGS_UNKNOWN) CLEAR_REGISTER_SLOTS();
@@ -190,7 +190,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                     case HIST_POP: case HIST_MOVE:
                         SLOT((int)FAR_SC(REG_HISTORY_POOL_SEG,history,RHIST_REGISTER))->value=0;
                     }
-                    history+=9;
+                    history+=RHIST_SIZE;
                 }
                 if (COP_B(op,COP_FLAGS)&(COPF_FOLDED|COPF_DEAD)) continue;
                 entry=&OPCODE_DESCRIPTOR_TABLE[COP_B(op,COP_OPCODE)];

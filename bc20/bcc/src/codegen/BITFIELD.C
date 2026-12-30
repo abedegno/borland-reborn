@@ -21,7 +21,7 @@
 #include "POOL.H"
 
 
-unsigned int far pascal NEW_SHIFT_NODE(register unsigned int operand, unsigned int shift_op, register int count);
+unsigned int far pascal NEW_SHIFT_NODE(unsigned int operand, unsigned int shift_op, int count);
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
 extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
@@ -30,6 +30,16 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
 /* GENERATE_BITFIELD_LOAD: generates the value of bit-field node 'input'. Retypes the
    storage-unit node to char or int first, then generates it and isolates the field as
    described in the overview. */
+#ifdef TC101
+long far pascal GENERATE_BITFIELD_LOAD(unsigned int input)
+{
+    int mask;
+    int shift,width;
+    long value;
+    unsigned int constant;
+    register int amount;
+    register unsigned int node;
+#else
 long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
 {
     int mask;
@@ -38,6 +48,7 @@ long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
     int shift,width;
     unsigned int node;
     register int amount;
+#endif
         shift=EXPR_SC(input,EXPR_BIT_SHIFT);
     width=EXPR_SC(input,EXPR_BIT_WIDTH);
     node=EXPR_W(input,EXPR_LEFT);
@@ -79,11 +90,24 @@ long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
    ORed in after the field is cleared. */
 unsigned long far pascal GENERATE_BITFIELD_STORE(unsigned int dest,register unsigned int source,unsigned int keep)
 {
+#ifdef TC101
+    unsigned int temp;
+    int mask,clear;
+    unsigned long value,unit,result;
+    int shift,width;
+    unsigned int const_op,orop,andop;
+#else
     unsigned long value,unit,result;
     unsigned int temp,const_op,orop,andop;
     int shift,width,mask,clear;
+#endif
+#ifdef TC101
+    width=EXPR_SC(dest,EXPR_BIT_WIDTH);
+    shift=EXPR_SC(dest,EXPR_BIT_SHIFT);
+#else
     shift=EXPR_SC(dest,EXPR_BIT_SHIFT);
     width=EXPR_SC(dest,EXPR_BIT_WIDTH);
+#endif
     mask=(1<<width)-1;
     clear=~(mask<<shift);
     if (shift+width<=8) {
@@ -160,8 +184,14 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
 {
     int value;
     unsigned int op;
+#ifdef TC101
+    unsigned int unit_node;
+    unsigned long unit,result,updated;
+    unsigned int mask;
+#else
     unsigned long unit,result,updated;
     unsigned int mask,unit_node;
+#endif
     _SI=node;
     _DI=EXPR_W(_SI,EXPR_LEFT);
     unit_node=EXPR_W(_DI,EXPR_LEFT);
@@ -208,7 +238,11 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
 
 /* NEW_SHIFT_NODE: returns op 'operand' shifted with 'shift_op' (OP_SHL_W, OP_SHR_W or
    OP_SAR_W) by 'count' bits, or 'operand' itself when 'count' is 0. */
+#ifdef TC101
+unsigned int far pascal NEW_SHIFT_NODE(unsigned int operand, unsigned int shift_op, int count)
+#else
 unsigned int far pascal NEW_SHIFT_NODE(register unsigned int operand, unsigned int shift_op, register int count)
+#endif
 {
     if (count == 0)
         return operand;

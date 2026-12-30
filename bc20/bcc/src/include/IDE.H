@@ -74,7 +74,11 @@ extern unsigned char DEBUG_LANGUAGE;    /* 1 when the debugged program is C++ (i
 extern signed char DEBUG_INT_SIZE;      /* bytes in an int, for the debugger's types and character
                                            constants (inferred) */
 #else
+#ifdef TC101
+#define SEGDEF_RECORD_SIZE 28          /* word aligned */
+#else
 #define SEGDEF_RECORD_SIZE 27
+#endif
 #define COMPILING 1
 #define MARK_LOGICAL_LINE() (LOGICAL_LINE=CURRENT_LINE)
 #define NOT_IN_DEBUGGER(message)

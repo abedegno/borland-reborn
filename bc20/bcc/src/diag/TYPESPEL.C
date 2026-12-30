@@ -1,5 +1,6 @@
 /* target: ovr089_C33UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: diagnostics: spells types, symbols, members, operators and call signatures as text
    for messages. Entry points: FORMAT_CALL_SIGNATURE, FORMAT_SYMBOL, FORMAT_MEMBER,
    SPELL_SYMBOL_WITH_TYPE, CLASS_NAME_OF_TYPE, FORMAT_SPECIAL_MEMBER, FORMAT_TYPE,
@@ -347,7 +348,11 @@ long far pascal SPELL_SYMBOL_WITH_TYPE(register unsigned int symbol,unsigned int
     return (long)text;
 }
 /* CLASS_NAME_OF_TYPE: the name of the class, struct, union or enum type type, as text. */
+#ifdef TC101       /* 1.01 keeps the type in no register here */
+long far pascal CLASS_NAME_OF_TYPE(unsigned int type)
+#else
 long far pascal CLASS_NAME_OF_TYPE(register unsigned int type)
+#endif
 {
     return (long)SYMBOL_NAME_TEXT(LINK(CLASS_BODY(type),TAG_SYMBOL));
 }

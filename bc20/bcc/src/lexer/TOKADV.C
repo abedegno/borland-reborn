@@ -4,6 +4,7 @@
    NEXT_LITERAL_CHAR, PEEK_TOKEN, ADVANCE_TOKEN. Map of all sources: docs/SOURCE-MAP.md. */
 /* Character draining, nested token streams, and nineteen-byte token advance. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Overview: the parser's token reader. The parser sees two token records:
    CURRENT_TOKEN_RECORD (its code is copied to CURRENT_TOKEN) and one token of lookahead
    in TOKEN_TYPE, filled on demand by PEEK_TOKEN. TOK_NONE in TOKEN_TYPE means "no

@@ -56,6 +56,8 @@ extern NameEntry far *ARGUMENT_LIST_TAIL;
 /* The option settings and their saved copy; copied whole. */
 #ifdef IDE
 #define OPTION_BLOCK_SIZE 0x82
+#elif defined(TC101)
+#define OPTION_BLOCK_SIZE 0x86
 #else
 #define OPTION_BLOCK_SIZE 0x90
 #endif
@@ -247,14 +249,20 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     register int is_cpp;
 
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
+#ifdef TC101
+    if(OPTION_FLAGS || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#else
     if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#endif
         is_cpp=1;
     else
         is_cpp=0;
     SAVE_MALLOC_POOL_MARK();
     SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
+#ifndef TC101                   /* 1.01: no Windows options */
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
+#endif
     saved_owner_tag=GET_DEFAULT_OWNER_TAG();
     result=SET_JUMP(ERROR_JUMP_BUFFER);
         /* Reached through a long jump. First close every open input file and macro
@@ -303,10 +311,18 @@ int far pascal COMPILE_ONE_FILE(char far *name)
            program image. */
     else {
         if(MEMORY_LIMIT_GIVEN==0) {
+#ifdef TC101                    /* 1.01 counts it in paragraphs */
+            if(SET_MEMORY_LIMIT(100000L/16)<100000L/16)
+#else
             if(SET_MEMORY_LIMIT(100000L)<100000L)
+#endif
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
+#ifdef TC101
+        HEAP_RESERVE_BYTES=(100000L/16-GET_MEMORY_LIMIT())<<4;
+#else
         HEAP_RESERVE_BYTES=100000L-GET_MEMORY_LIMIT();
+#endif
         if(COMPILE_FILE_COUNT++==0) {
             /* The arguments are the segments of four one-byte placeholder
                overlays (CO051/CO068 or CO044/CO067), relocated by the linker. */
@@ -376,7 +392,9 @@ void far pascal RECORD_SOURCE_NAME(void)
     register unsigned int link;
     register unsigned int node;
 
+#ifndef TC101
     ADD_PCH_DEPENDENCY();
+#endif
     if(SESSION_PHASE==2) {
         STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME));
         EMIT_DEPENDENCY_HOOK(BCC_DEBUG_NAME);
@@ -496,7 +514,11 @@ extern Option  COMMAND_OPTION_TABLE[];
    when the option was accepted, 0 when it is unknown or bad. pass selects which options
    act now: 0xFFFF (-1) only -I and -L, 0 everything except -I and -L, any other value
    (1, from the configuration file) everything; skipped options count as accepted. */
+#ifdef TC101
+int far pascal APPLY_OPTION(char far *argument,unsigned int pass)
+#else
 int far pascal APPLY_OPTION(char far *argument,register unsigned int pass)
+#endif
 {
     if(*argument=='I' || *argument=='L') {
         if(pass==0)
@@ -642,7 +664,11 @@ static int near pascal KEEP_OPTION_VALUE(Option near *option,char far *argument)
 
 /* HANDLE_SUBTABLE_OPTION: for multi-letter options: the row's variable is a second
    option table, searched with the next letter. */
+#ifdef TC101
+static int near pascal HANDLE_SUBTABLE_OPTION(Option near *option,char far *argument)
+#else
 static int near pascal HANDLE_SUBTABLE_OPTION(register Option near *option,char far *argument)
+#endif
 {
     return DISPATCH_OPTION_TABLE((Option near *)option->variable,argument);
 }
@@ -665,7 +691,11 @@ static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 
 /* SET_STRING_OPTION: stores a MALLOC copy of the rest of the word into the row's
    far-pointer variable (file and directory names such as -o, -n, -e). */
+#ifdef TC101
+static int near pascal SET_STRING_OPTION(Option near *option,char far *argument)
+#else
 static int near pascal SET_STRING_OPTION(register Option near *option,char far *argument)
+#endif
 {
     char far *copy;
 
@@ -738,6 +768,7 @@ static int near pascal ADD_NAME_LIST_OPTION(Option near *option,char far *argume
 #ifndef IDE
 
 
+#ifndef TC101         /* 1.01: no -P */
 /* HANDLE_CPP_EXT_OPTION: -P: compile every file as C++ (OPTION_FLAGS=1) with ".cpp" as
    default extension. -P- turns C++ forcing off. A following text (-Pext or -P-ext, with
    or without a leading '.') sets the default extension in DEFAULT_SOURCE_EXT, at most 3
@@ -768,6 +799,7 @@ static int near pascal HANDLE_CPP_EXT_OPTION(Option near *option,char far *argum
     *cursor=0;
     return 1;
 }
+#endif
 
 
 /* The linker options (-l). This part was compiled with -G and
@@ -777,7 +809,11 @@ extern char LINKER_SWITCH_FLAGS[];
 #define isalnum(c) (_CTYPE[(c)+1]&14)
 #define isalpha(c) (_CTYPE[(c)+1]&12)
 #define islower(c) (_CTYPE[(c)+1]&8)
+#ifdef TC101
+#define LINKER_SWITCH_COUNT 36  /* a..z, 0..9 */
+#else
 #define LINKER_SWITCH_COUNT 62  /* a..z, A..Z, 0..9 */
+#endif
 /* SET_LINKER_SWITCHES_OPTION: -l: linker switches for RUN_LINKER (not libraries, whatever the name says). "-l-" clears them all.
    Otherwise each character (optionally preceded by '-' to turn it off) sets a flag:
    LINKER_SWITCH_FLAGS holds 62 bytes, a..z at 0..25, A..Z at 26..51 and 0..9 at 52..61
@@ -793,7 +829,9 @@ static int near pascal SET_LINKER_SWITCHES_OPTION(Option near *option, char far 
     if (argument[0] == '-' && argument[1] == 0) {
         RTL_MEMSET(LINKER_SWITCH_FLAGS, 0, LINKER_SWITCH_COUNT);
         RTL_MEMSET(LINKER_Y_SWITCH_FLAGS + 'a', 0, 26);
+#ifndef TC101
         RTL_MEMSET(LINKER_T_SWITCH_FLAGS + 'a', 0, 26);
+#endif
     }
     else {
         while (*argument != 0) {
@@ -816,6 +854,7 @@ static int near pascal SET_LINKER_SWITCHES_OPTION(Option near *option, char far 
                         goto next_library_character;
                     }
                 }
+#ifndef TC101         /* 1.01: no -lT, and the letters without case */
                 else if (*argument == 'T') {
                     argument++;
                     if (isalpha(*argument))
@@ -823,13 +862,22 @@ static int near pascal SET_LINKER_SWITCHES_OPTION(Option near *option, char far 
                     /* match: as above, keeps the je onto the branch's own jmp. */
                     (void)0;
                 }
+#endif
                 else {
+#ifdef TC101
+                    index = -'a' + TOLOWER(*argument);
+#else
                     index = *argument - (islower(*argument) ? 'a' : 'A' - 26);
+#endif
                     goto set_library_flag;
                 }
             }
             else {
+#ifdef TC101
+                index = *argument - '0' + 26;
+#else
                 index = *argument + 4;
+#endif
 set_library_flag:
                 LINKER_SWITCH_FLAGS[index] = value;
                 if (LINKER_SWITCH_FLAGS['m' - 'a'] != 0 || LINKER_SWITCH_FLAGS['s' - 'a'] != 0)

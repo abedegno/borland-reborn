@@ -1,5 +1,6 @@
 /* target: ovr066_C10TYPE */
 /* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y */
 /* Role: type size and compatibility. Entry points: MAKE_POINTER_TYPE, TYPES_COMPATIBLE,
    CPP_TYPE_ALIGNMENT, TYPE_SIZE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: basic questions about type records (TYPE_POOL, the C++ layout, fields
@@ -33,6 +34,13 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
     register unsigned int result;
 
     if(!kind) {
+#ifdef TC101       /* 1.01 looks at far classes first, and does not know huge ones */
+        kind=TYPE_W(type,TYPE_KIND)==TK_FUNCTION ?
+                ((TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR) :
+            CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) ?
+                ((FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)?TK_FAR_PTR:TK_NEAR_PTR) :
+                (MODEL_FAR_DATA?TK_FAR_PTR:TK_NEAR_PTR);
+#else
         if(TYPE_W(type,TYPE_KIND)==TK_FUNCTION)
             kind=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_FAR)?TK_FAR_PTR:TK_NEAR_PTR;
         else if(MODEL_FAR_DATA || (CPP_MODE &&
@@ -41,6 +49,7 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
             kind=TK_FAR_PTR;
         else
             kind=TK_NEAR_PTR;
+#endif
     }
     result=CREATE_TYPE(kind);
     if(reference)
@@ -49,7 +58,11 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
     TYPE_B(result,TYPE_PTR_MODE)=TYPE_W(type,TYPE_KIND)==TK_FUNCTION?2:4;
     TYPE_W(result,TYPE_PARAMS)=0;
     TYPE_W(result,TYPE_CALL_CONV)=0;
+#ifdef TC101       /* each pointer type is a new record in 1.01 */
+    return result;
+#else
     return FIND_EQUIVALENT_TYPE(result);
+#endif
 }
 
 /* PROMOTED_ARGUMENT_TYPE: the default argument promotion of type: an enum is first replaced by its
@@ -59,6 +72,10 @@ static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int typ
 {
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
         type=ENUM_BASE_TYPE(type);
+#ifdef TC101       /* 1.01 also drops const and volatile from a class */
+    else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND)
+        type=TYPE_W(type,TYPE_TAG_BODY);
+#endif
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&INTEGER_KIND) && (int)TYPE_W(type,TYPE_KIND)<TK_INT)
         return INT_TYPE;
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&REAL_KIND) && (int)TYPE_W(type,TYPE_KIND)<TK_DOUBLE)
@@ -70,7 +87,13 @@ static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int typ
    compatible with an unprototyped declaration of the same function: it must have no
    ellipsis (FUNCF_ELLIPSIS) and every parameter type must already be its own promoted
    type (no char, short or float parameters). */
+#ifdef TC101
+/* match: 1.01 reads the argument from the stack each time instead of keeping it in DI */
+#define type (*(unsigned int *)&function_type)
+static unsigned char near pascal MATCHES_UNPROTOTYPED(unsigned int function_type)
+#else
 static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type)
+#endif
 {
     register unsigned int parameter;
 
@@ -84,6 +107,9 @@ static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type
     }
     return 1;
 }
+#ifdef TC101
+#undef type
+#endif
 
 /* TYPES_COMPATIBLE: returns 1 when first and second are compatible types (a null type
    is compatible with anything). mode 0: const/volatile must match at every level; mode
@@ -116,11 +142,19 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     if(mode!=2)
         mode=0;
     switch(TYPE_W(first,TYPE_KIND)) {
+#ifdef TC101       /* the word that names the enum or class body in 1.01's type records */
+    case TK_ENUM:
+        return TYPE_W(first,TYPE_TARGET)==TYPE_W(second,TYPE_TARGET);
+    case TK_STRUCT:
+    case TK_UNION:
+        return TYPE_W(first,TYPE_TAG_BODY)==TYPE_W(second,TYPE_TAG_BODY);
+#else
     case TK_ENUM:
         return CLASS_BODY(first)==CLASS_BODY(second);
     case TK_STRUCT:
     case TK_UNION:
         return CLASS_BODY(first)==CLASS_BODY(second);
+#endif
     case TK_ARRAY:
         return (TYPE_L(first,TYPE_ARRAY_COUNT)==TYPE_L(second,TYPE_ARRAY_COUNT) || TYPE_L(first,TYPE_ARRAY_COUNT)==0 ||
                 TYPE_L(second,TYPE_ARRAY_COUNT)==0) &&
@@ -139,12 +173,14 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     case TK_SEG_PTR:
     case TK_FAR_PTR:
     case TK_HUGE_PTR:
+#ifndef TC101
         /* references to arrays need equal element counts; pointer and reference must not
            be mixed; then the targets must be compatible */
         if((TYPE_B(first,TYPE_ATTRS)&TYPEF_REFERENCE) && TYPE_W(TYPE_W(first,TYPE_TARGET),TYPE_KIND)==TK_ARRAY &&
             TYPE_W(TYPE_W(second,TYPE_TARGET),TYPE_KIND)==TK_ARRAY &&
             TYPE_L(TYPE_W(first,TYPE_TARGET),TYPE_ARRAY_COUNT)!=TYPE_L(TYPE_W(second,TYPE_TARGET),TYPE_ARRAY_COUNT))
             return 0;
+#endif
         return (TYPE_B(first,TYPE_ATTRS)&TYPEF_REFERENCE)==(TYPE_B(second,TYPE_ATTRS)&TYPEF_REFERENCE) &&
             TYPES_COMPATIBLE(TYPE_W(first,TYPE_TARGET),TYPE_W(second,TYPE_TARGET),mode);
     case TK_FUNCTION:
@@ -226,7 +262,11 @@ long far pascal TYPE_SIZE(register unsigned int type)
         return TYPE_SIZE(TYPE_W(type,TYPE_TARGET))*TYPE_L(type,TYPE_ARRAY_COUNT);
     case TK_STRUCT:
     case TK_UNION:
+#ifdef TC101
+        return (long)TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SIZE);
+#else
         return (long)TAG_W(CLASS_BODY(type),TAG_SIZE);
+#endif
     case TK_NEAR_PTR:
         if(TYPE_B(type,TYPE_PTR_MODE)==TO_MEMBER) {
             if(TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)

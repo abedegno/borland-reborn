@@ -34,6 +34,12 @@
 #include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
+#ifdef TC101
+/* 1.01 keeps these type parameters in the frame, not in a register */
+#define TYPE_ARG_REGISTER
+#else
+#define TYPE_ARG_REGISTER register
+#endif
 
 
 /* EXPR_POOL_IS_RESET: 1 when nothing has been allocated in the expression pool since
@@ -133,7 +139,7 @@ unsigned int far pascal C_NEW_CONSTANT_NODE(register unsigned int type,long valu
 
 
 /* NEW_REAL_CONSTANT_NODE: floating constant (EOP_REAL_CONST) from 10 bytes at value. */
-unsigned int far pascal NEW_REAL_CONSTANT_NODE(void far *value,register unsigned int type)
+unsigned int far pascal NEW_REAL_CONSTANT_NODE(void far *value,TYPE_ARG_REGISTER unsigned int type)
 {
     register unsigned int node;
     node=POOL_ALLOC(&EXPR_POOL_SEG,20);
@@ -149,7 +155,7 @@ unsigned int far pascal NEW_REAL_CONSTANT_NODE(void far *value,register unsigned
 
 
 /* C_NEW_BITFIELD_NODE: bitfield access (EOP_BITFIELD) of object. */
-unsigned int far pascal C_NEW_BITFIELD_NODE(unsigned int object,register unsigned int type,unsigned char width,unsigned char shift)
+unsigned int far pascal C_NEW_BITFIELD_NODE(unsigned int object,TYPE_ARG_REGISTER unsigned int type,unsigned char width,unsigned char shift)
 {
     register unsigned int node=POOL_ALLOC(&EXPR_POOL_SEG,20);
     EXPR_W(node,EXPR_TYPE)=type;

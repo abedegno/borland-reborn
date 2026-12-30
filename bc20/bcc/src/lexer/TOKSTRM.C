@@ -1,5 +1,6 @@
 /* target: ovr084_C28UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: token record/playback stream. Entry points: STREAM_PUT_END, STREAM_PATCH_LITERAL,
    READ_STREAM_CHAR, STREAM_CREATE, STREAM_COPY_STATE, STREAM_SEEK, STREAM_TELL,
    STREAM_PUT_TOKEN (+4 more). Map of all sources: docs/SOURCE-MAP.md. */
@@ -32,6 +33,15 @@
 #include "TOKSTRM.H"
 #include "POOL.H"
 #include "TOKEN.H"
+#ifdef TC101       /* the markers follow the last token code */
+#undef STREAM_LINE
+#define STREAM_LINE       0x82
+#undef STREAM_FILE
+#define STREAM_FILE       0x83
+#define REGISTER_20                 /* a parameter only 2.0 keeps in a register */
+#else
+#define REGISTER_20 register
+#endif
 #define STREAM(n) (*(struct TokenStream far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))
 #define BLOCK(n) (*(struct StreamBlock far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))
 /* The streams 1 to 4 are found by number. */
@@ -83,7 +93,7 @@ static void far pascal STREAM_PUT_LONG(long value,register unsigned int stream)
     }
 }
 /* STREAM_PUT_REAL: writes the ten bytes of a real constant and the flags of its token. */
-static void far pascal STREAM_PUT_REAL(struct TokenRecord far *token,register unsigned int stream)
+static void far pascal STREAM_PUT_REAL(struct TokenRecord far *token,REGISTER_20 unsigned int stream)
 {
     unsigned char bytes[10];
     register int index;
@@ -101,6 +111,9 @@ static void far pascal STREAM_ENCODE_TOKEN(struct TokenRecord far *token,registe
     if(STREAM(stream).file!=token->location[0]) {
         STREAM_PUT_BYTE(STREAM_FILE,stream);
         STREAM_PUT_INT(token->location[0],stream);
+#ifdef TC101       /* 1.01 records the file's name, too */
+        STREAM_PUT_INT(CURRENT_FILE_NAME,stream);
+#endif
         STREAM(stream).file=token->location[0];
     }
     if(STREAM(stream).line!=token->location[1]) {
@@ -154,7 +167,7 @@ static unsigned char far pascal STREAM_GET_BYTE(register unsigned int stream)
     return value;
 }
 /* STREAM_GET_INT: reads a number written by STREAM_PUT_INT. */
-static int far pascal STREAM_GET_INT(register unsigned int stream)
+static int far pascal STREAM_GET_INT(REGISTER_20 unsigned int stream)
 {
     int value;
     register int index;
@@ -166,7 +179,7 @@ static int far pascal STREAM_GET_INT(register unsigned int stream)
     return value;
 }
 /* STREAM_GET_LONG: reads a number written by STREAM_PUT_LONG. */
-static long far pascal STREAM_GET_LONG(register unsigned int stream)
+static long far pascal STREAM_GET_LONG(REGISTER_20 unsigned int stream)
 {
     long value;
     register int index;
@@ -197,7 +210,11 @@ static void far pascal STREAM_DECODE_TOKEN(struct TokenRecord far *token,registe
         kind=STREAM_GET_BYTE(stream);
         if(kind==STREAM_FILE) {
             STREAM(stream).file=STREAM_GET_INT(stream);
+#ifdef TC101
+            CURRENT_FILE_NAME=STREAM_GET_INT(stream);
+#else
             CURRENT_FILE_NAME=AT_W(SRCFILE_POOL_SEG,FIND_NODE_BY_SERIAL(STREAM(stream).file));
+#endif
             continue;
         }
         if(kind==STREAM_LINE) {
@@ -311,9 +328,13 @@ void far pascal STREAM_SEEK(register unsigned int stream,int position)
     }
 }
 /* STREAM_TELL: returns the stream's current byte position. */
-int far pascal STREAM_TELL(register unsigned int stream)
+int far pascal STREAM_TELL(REGISTER_20 unsigned int stream)
 {
+#ifdef TC101
+    return FAR_W(TOKEN_STREAM_POOL_SEG,stream,(unsigned int)&((struct TokenStream near *)0)->cursor);
+#else
     return STREAM(stream).cursor;
+#endif
 }
 /* STREAM_PUT_TOKEN: writes token to the stream at its current position. */
 void far pascal STREAM_PUT_TOKEN(unsigned int stream,struct TokenRecord far *token)

@@ -53,7 +53,11 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
         S(symbol,SYM_INLINE_POS)=TOKEN_STREAM_POS;
         SB(symbol,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_DEFINED);
         SB(symbol,SYM_STORAGE_CLASS)=(SB(symbol,SYM_STORAGE_CLASS)&7)|0x18;
+#ifdef TC101                 /* 1.01 keeps the function flags in a byte */
+        SB(symbol,SYM_FUNC_FLAGS)|=SYMF_INLINE_ACTIVE;
+#else
         S(symbol,SYM_FUNC_FLAGS)|=SYMF_INLINE_ACTIVE;
+#endif
         if((TB(S(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)==0) {
             count=0;
             for(parameter=T(S(symbol,SYM_TYPE),TYPE_PARAMS);parameter;parameter=P(parameter,FORMAL_NEXT))
@@ -80,8 +84,12 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
                 if(CURRENT_TOKEN==TOK_LBRACE)
                     ++nesting;
                 else if(CURRENT_TOKEN==TOK_RBRACE) {
+#ifdef TC101       /* 1.01 leaves the loop after it has taken the '}' */
+                    --nesting;
+#else
                     if(--nesting==0)
                         break;
+#endif
                 } else if(TYPE_FLAGS[CURRENT_TOKEN]&0x80) {
                     if(CURRENT_TOKEN==TOK_ASM) {
                         if(!warned) {
@@ -94,16 +102,26 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
                     eligible=0;
                 }
                 ADVANCE_TOKEN();
+#ifdef TC101
+                if(nesting==0)
+                    break;
+#endif
             }
         }
     }
     if(symbol && !eligible)
+#ifdef TC101
+        SB(symbol,SYM_FUNC_FLAGS)&=~4;
+#else
         S(symbol,SYM_FUNC_FLAGS)&=~4;
+#endif
     STREAM_PUT_TOKEN(TOKEN_STREAM_HANDLE,&CURRENT_TOKEN_RECORD);
     STREAM_PUT_END(TOKEN_STREAM_HANDLE);
     TOKEN_STREAM_POS=STREAM_TELL(TOKEN_STREAM_HANDLE);
+#ifndef TC101
     if(CURRENT_TOKEN==TOK_RBRACE)
         ADVANCE_TOKEN();
+#endif
 }
 
 /* COMPILE_INLINE_BODY: compiles the recorded body of the inline function symbol. Saves

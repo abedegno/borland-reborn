@@ -29,7 +29,12 @@ extern unsigned char NODE_SERIAL_COUNTER[0x43];
    source file. */
 void far pascal CLEAR_BACKEND_STATE(void)
 {
+#ifdef TC101
+    /* 1.01's block is one byte longer */
+    RTL_MEMSET(NODE_SERIAL_COUNTER,0,0x44);
+#else
     RTL_MEMSET(NODE_SERIAL_COUNTER,0,sizeof(NODE_SERIAL_COUNTER));
+#endif
 }
 
 

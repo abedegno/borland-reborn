@@ -24,6 +24,19 @@
    class operands, and assignment, initialisation and return go to their C++ versions
    (CHECK_CPP_ASSIGNMENT and friends). INT_TYPE is the int type; NOT_ANSI_FLAG is set
    when not in strict ANSI mode. */
+#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
+#define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
+#define CHECK_SUBTRACTION(node,context,type) CHECK_SUBTRACTION(node,type)
+#define CHECK_INTEGRAL_OP(node,context) CHECK_INTEGRAL_OP(node)
+#define CHECK_COMPARISON(node,context) CHECK_COMPARISON(node)
+#define CHECK_LOGICAL_OP(node,context) CHECK_LOGICAL_OP(node)
+#define CHECK_ADDITION(node,context,type) CHECK_ADDITION(node,type)
+#define CHECK_COMPOUND_ASSIGNMENT(node,context,hint) CHECK_COMPOUND_ASSIGNMENT(node,hint)
+#define CHECK_SUBSCRIPT(node,context) CHECK_SUBSCRIPT(node)
+#define CHECK_POINTER_INDIRECTION(node,context,kind) CHECK_POINTER_INDIRECTION(node,kind)
+#define TRY_BINARY_OPERATOR_CALL(output,operation,context) TRY_BINARY_OPERATOR_CALL(output,operation)
+#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
+#endif
 #include <dos.h>
 #include "DATA.H"
 #include "TOKEN.H"
@@ -61,8 +74,8 @@ static unsigned int near pascal SCALE_BY_ELEMENT_SIZE(unsigned int kind,long val
 extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
 
 /* CHECK_OPERAND_KINDS: 1 when both operand types of node are in the EXPR_FLAGS mask;
-   otherwise reports, for each bad operand, "illegal use of pointer" (19), "illegal use
-   of floating point" (47) or message 106 (no MSG.H name) and returns 0. */
+   otherwise reports, for each bad operand, "illegal use of pointer", "illegal use
+   of floating point" or "operator cannot be applied to these operand types" and returns 0. */
 static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned int mask)
 {
     int code;
@@ -74,11 +87,11 @@ static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned 
     if((EXPR_FLAGS[left]&mask) && (EXPR_FLAGS[right]&mask))
         return 1;
     if(!(EXPR_FLAGS[left]&mask)) {
-        code=(EXPR_FLAGS[left]&POINTER_KIND)?0x13:(EXPR_FLAGS[left]&REAL_KIND)?0x2F:0x6A;
+        code=(EXPR_FLAGS[left]&POINTER_KIND)?MSG_ILLEGAL_USE_POINTER:(EXPR_FLAGS[left]&REAL_KIND)?MSG_ILLEGAL_USE_FLOATING:MSG_OPERATOR_OPERAND_TYPES;
         REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     if(!(EXPR_FLAGS[right]&mask)) {
-        code=(EXPR_FLAGS[right]&POINTER_KIND)?0x13:(EXPR_FLAGS[right]&REAL_KIND)?0x2F:0x6A;
+        code=(EXPR_FLAGS[right]&POINTER_KIND)?MSG_ILLEGAL_USE_POINTER:(EXPR_FLAGS[right]&REAL_KIND)?MSG_ILLEGAL_USE_FLOATING:MSG_OPERATOR_OPERAND_TYPES;
         REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     return 0;
@@ -165,6 +178,9 @@ static unsigned int near pascal SCALE_POINTER_OPERAND(unsigned int node)
         EXPR_W(node,EXPR_OP)=EOP_FAR_ADDR;
         EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),TK_FAR_PTR,0);
     }
+#ifdef TC101      /* 1.01 does not scale the offset of a _seg pointer */
+    else
+#endif
     EXPR_W(node,EXPR_RIGHT)=SCALE_BY_ELEMENT_SIZE(TOK_STAR,size,EXPR_W(node,EXPR_RIGHT),
         TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_HUGE_PTR?LONG_TYPE:INT_TYPE);
     return node;
@@ -289,8 +305,12 @@ unsigned int far pascal CHECK_INITIALIZATION(unsigned int node)
     if(ELIDE_COPY_ASSIGN(&node))
         return node;
     EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
+#ifdef TC101      /* 1.01 decays the value of a reference, too */
+    if(TYPE_W(type,TYPE_KIND)!=TK_ARRAY)
+#else
     if(TYPE_W(type,TYPE_KIND)!=TK_ARRAY &&
        !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)))
+#endif
         EXPR_W(node,EXPR_RIGHT)=DECAY_TO_POINTER(EXPR_W(node,EXPR_RIGHT));
     right_type=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     if(TYPE_W(right_type,TYPE_KIND)==TK_VOID)
@@ -312,7 +332,7 @@ extern void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *,unsigned int far *);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 extern unsigned int far pascal PICK_WIDER_TYPE(unsigned int,unsigned int);
-#define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
+#define TK(n) TYPE_I(n,TYPE_KIND)
 
 /* CHECK_COMPOUND_ASSIGNMENT: analyses x op= y. hint is the operand mask (7 for += -= *=
    /=, 1 for the integer-only ones). A pointer on the right is an error (messages 82/83
@@ -451,7 +471,13 @@ unsigned int far pascal CHECK_RETURN_VALUE(unsigned int node)
 
 
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-#define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
+#define TK(n) TYPE_I(n,TYPE_KIND)
+/* The wanted types that * / % replace by int: smaller than int, in 1.01 only the chars. */
+#ifdef TC101
+#define TOO_NARROW(type) (TK(type)<=TK_UCHAR)
+#else
+#define TOO_NARROW(type) (TK(type)<TK_INT)
+#endif
 #define KIND(n) TYPE_W(EXPR_W(n,EXPR_TYPE),TYPE_KIND)
 
 /* CHECK_MULTIPLICATIVE_OP: analyses * / % & | ^ (hint 3 for * and /, 1 for the integer
@@ -462,7 +488,7 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
 {
     if(PREPARE_BINARY_OPERANDS(&node,mode,type,hint))
         return node;
-    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TK(type)<TK_INT)
+    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TOO_NARROW(type))
         type=INT_TYPE;
     if(((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&NUMBER_KIND) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&TAG_KIND)) &&
        ((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&NUMBER_KIND) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&TAG_KIND))) {
@@ -475,6 +501,7 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
 }
 #undef TK
 #undef KIND
+#undef TOO_NARROW
 
 
 extern unsigned int far pascal ENUM_UNDERLYING_TYPE(unsigned int);
@@ -532,6 +559,11 @@ extern unsigned int far pascal ADD_CV_QUALIFIERS(unsigned int,unsigned char,unsi
    operand with a member node, and types the result as the member type with the object's
    const/volatile added. A bitfield wider than unsigned int (long bitfields) is read as
    int / unsigned int and converted. */
+#ifdef TC101
+#define PLAIN_CLASS(t) TYPE_W(t,TYPE_TAG_BODY)   /* 1.01: the class without const and volatile */
+#else
+#define PLAIN_CLASS(t) (t)
+#endif
 static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
 {
     unsigned int member;
@@ -544,9 +576,9 @@ static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
     right=EXPR_W(node,EXPR_RIGHT);
     if(EXPR_W(right,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
     if(EXPR_W(right,EXPR_OP)==EOP_MEMBER_NAME) {
-        member=FIND_MEMBER_BY_NAME(EXPR_W(right,EXPR_LEFT),type);
+        member=FIND_MEMBER_BY_NAME(EXPR_W(right,EXPR_LEFT),PLAIN_CLASS(type));
         if(member==0)
-            return REPORT_EXPR_ERROR(MSG_NOT_MEMBER,NAME_TEXT_COPY(EXPR_W(right,EXPR_LEFT)),FORMAT_TYPE(type),node);
+            return REPORT_EXPR_ERROR(MSG_NOT_MEMBER,NAME_TEXT_COPY(EXPR_W(right,EXPR_LEFT)),FORMAT_TYPE(PLAIN_CLASS(type)),node);
     } else if(EXPR_W(right,EXPR_OP)==EOP_FIELD_REF)
         member=EXPR_W(right,EXPR_LEFT);
     FREE_EXPR_NODE(right);
@@ -562,6 +594,7 @@ static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
     return node;
 }
 #undef LOCATION
+#undef PLAIN_CLASS
 
 
 extern unsigned int far pascal ANALYZE_MEMBER_SELECT(unsigned int,unsigned char);
@@ -729,6 +762,19 @@ extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int
 /* CHECK_LOGICAL_OP: analyses && and ||: both operands scalar, result int. In C++ the
    temporaries made by the right operand are destroyed inside it (APPEND_TEMP_DESTRUCTORS),
    since the right operand may not be evaluated at all. */
+#ifdef TC101
+unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
+{
+    if(PREPARE_BINARY_OPERANDS(&node,mode,0,SCALAR_KIND))
+        return node;
+    EXPR_W(node,EXPR_TYPE)=INT_TYPE;
+    if(CPP_MODE) {
+        EXPR_W(node,EXPR_LEFT)=CONVERT_CLASS_TO_SCALAR(EXPR_W(node,EXPR_LEFT));
+        EXPR_W(node,EXPR_RIGHT)=CONVERT_CLASS_TO_SCALAR(EXPR_W(node,EXPR_RIGHT));
+    }
+    return node;
+}
+#else
 unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
 {
     unsigned int saved;
@@ -753,6 +799,7 @@ unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
     EXPR_W(node,EXPR_TYPE)=INT_TYPE;
     return node;
 }
+#endif
 
 
 extern unsigned int far pascal COMPARE_MEMBER_POINTERS(unsigned int);
@@ -799,3 +846,20 @@ unsigned int far pascal CHECK_COMPARISON(unsigned int node,unsigned int mode)
         node=REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
     return node;
 }
+
+#ifdef TC101      /* 1.01 has the comma here and does no more (2.0: COMMAEXP.C) */
+#define ANALYZE_COMMA_EXPR(node,context,type) ANALYZE_COMMA_EXPR(node,type)
+extern unsigned int VOID_TYPE;
+
+/* ANALYZE_COMMA_EXPR: analyses a , b: a for its effect only, b with the wanted type,
+   which is the type of the whole. In C++ an operator function may replace it. */
+unsigned int far pascal ANALYZE_COMMA_EXPR(unsigned int node,unsigned int mode,unsigned int type)
+{
+    EXPR_W(node,EXPR_LEFT)=ANALYZE_EXPRESSION(EXPR_W(node,EXPR_LEFT),VOID_TYPE,0);
+    EXPR_W(node,EXPR_RIGHT)=DECAY_TO_POINTER(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),type,0));
+    EXPR_W(node,EXPR_TYPE)=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
+    if(CPP_MODE && TRY_BINARY_OPERATOR_CALL(&node,0,mode))
+        ;
+    return node;
+}
+#endif

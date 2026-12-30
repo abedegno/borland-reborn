@@ -41,6 +41,7 @@ extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int
 extern void far pascal EMIT_INSN_NODE(unsigned int,unsigned int);
 
 
+#ifndef TC101
 /* EMIT_FRAME_SETUP: the frame part of a Windows prologue (from EMIT_WINDOWS_PROLOGUE):
    INC BP for a far function, PUSH BP, MOV BP,SP, PUSH DS and MOV DS,AX in the modes that
    load DS from AX, then either the stack check (OPTION_STACK_CHECK: MOV AX,locals and a
@@ -92,9 +93,14 @@ static void near pascal EMIT_FRAME_SETUP(void)
         FRAME_PUSHED_REG_BYTES+=2;
     }
 }
+#endif
 
 
+#ifdef TC101
+static void near pascal ASSIGN_PARAM_OFFSETS(void);
+#else
 void far pascal ASSIGN_PARAM_OFFSETS(void);
+#endif
 static void near pascal EMIT_REGISTER_PARAM_MOVES(void);
 extern signed char OPTION_SOURCE_DEBUG,COMPILER_MODE;
 extern void (far pascal *EMIT_LOAD_DGROUP_HOOK)(unsigned char);
@@ -103,6 +109,7 @@ extern void (far pascal *FRAME_SYMBOL_MARK_HOOK)(unsigned int);
 extern void far pascal EMIT_FPU_SLOT_FILLS(void);
 extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
 
+#ifndef TC101
 /* EMIT_WINDOWS_PROLOGUE: prologue of a function compiled for Windows (OPTION_WINDOWS_MODE
    set, not an interrupt function): for far functions first 'MOV AX,DS; NOP' (WIN_ALL,
    and WIN_EXPLICIT with flag 0x80), 'MOV AX,SS; NOP' (WIN_SMART) or a DGROUP load
@@ -162,6 +169,7 @@ static void near pascal EMIT_WINDOWS_PROLOGUE(void)
     }
     if(CODEGEN_FUNCTION_FLAGS&0x100) FRAME_SYMBOL_MARK_HOOK(CODEGEN_FUNCTION_SYMBOL);
 }
+#endif
 
 
 static void near pascal EMIT_FRAME_TEARDOWN(void);
@@ -172,6 +180,7 @@ extern void far pascal EMIT_INSN_REG_STACK(unsigned int,unsigned char,int);
 extern void far pascal EMIT_FPU_SLOT_DROPS(unsigned int);
 #define EXTRA ((CODEGEN_FUNCTION_FLAGS&1) && (OPTION_WINDOWS_MODE==WIN_ALL || OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_SMART || (OPTION_WINDOWS_MODE==WIN_EXPLICIT && (CODEGEN_FUNCTION_FLAGS&0x80)) || (OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT && (CODEGEN_FUNCTION_FLAGS&0x80))))
 
+#ifndef TC101
 /* EMIT_WINDOWS_EPILOGUE: the matching epilogue. Save-all functions store the return value
    (AX, and DX for 3- or 4-byte structs, for any struct in a far function, for longs and
    far pointers; nothing for floating values and void) into the
@@ -239,6 +248,7 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(void)
         else EMIT_INSN_NO_OPERANDS(item);
     }
 }
+#endif
 #undef EXTRA
 
 
@@ -247,6 +257,12 @@ extern void (far pascal *LINE_NUMBER_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *DEFINE_SYMBOL_HERE_HOOK)(unsigned int);
 extern void (far pascal *SCOPE_ENTER_DEBUG_HOOK)(void);
 #define PUSH(r) EMIT_INSN_REG(OP_PUSH_W,(r))
+
+#ifdef TC101
+static void near pascal RESERVE_LOCALS(void);
+#else
+#define RESERVE_LOCALS() if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE)
+#endif
 
 /* EMIT_PROLOGUE: emits the current function's entry code: the start line, the function's
    label (DEFINE_SYMBOL_HERE_HOOK), the outer scope's debug hook, then the prologue for
@@ -259,17 +275,21 @@ extern void (far pascal *SCOPE_ENTER_DEBUG_HOOK)(void);
    when a frame was made. */
 void far pascal EMIT_PROLOGUE(void)
 {
+#ifndef TC101
     if(OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE)
+#endif
         LINE_NUMBER_HOOK(FUNCTION_SOURCE_FILE,FUNCTION_START_LINE);
     FRAME_PUSHED_REG_BYTES=0;
     DEFINE_SYMBOL_HERE_HOOK(CODEGEN_FUNCTION_SYMBOL);
     if(FUNCTION_OUTER_SCOPE_BLOCK && OPTION_SOURCE_DEBUG) SCOPE_ENTER_DEBUG_HOOK();
     FRAME_HEADER_SIZE=0;
     CODEGEN_USED_REG_MASK|=FUNCTION_CLAIMED_REG_MASK;
+#ifndef TC101
     if(OPTION_WINDOWS_MODE!=0 && CODEGEN_CALL_CONV!=CC_INTERRUPT) {
         EMIT_WINDOWS_PROLOGUE();
         return;
     }
+#endif
     if(CODEGEN_CALL_CONV==CC_INTERRUPT) {
         CODEGEN_FUNCTION_FLAGS|=1;
         FRAME_HEADER_SIZE=18;
@@ -279,7 +299,7 @@ void far pascal EMIT_PROLOGUE(void)
         EMIT_INSN_REG_REG(OP_MOV_W,REG_DS,REG_BP);
         if(FRAME_LOCALS_SIZE || CODEGEN_PARAMS_SIZE || STACK_BALANCE_NEEDED || OPTION_STANDARD_FRAME)
             EMIT_INSN_REG_REG(OP_MOV_W,REG_BP,REG_SP);
-        if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE);
+        RESERVE_LOCALS();
         CODEGEN_FUNCTION_FLAGS|=0x100;
     } else if(CODEGEN_FUNCTION_FLAGS&0x10) {
         if(CODEGEN_FUNCTION_FLAGS&1) FRAME_HEADER_SIZE=20;
@@ -291,7 +311,7 @@ void far pascal EMIT_PROLOGUE(void)
             EMIT_INSN_REG_REG(OP_MOV_W,REG_DS,REG_BP);
         }
         EMIT_INSN_REG_REG(OP_MOV_W,REG_BP,REG_SP);
-        if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE);
+        RESERVE_LOCALS();
         CODEGEN_FUNCTION_FLAGS|=0x100;
     } else {
         if(FRAME_LOCALS_SIZE || CODEGEN_PARAMS_SIZE || (ASM_OUTPUT_FLAGS&ASMF_USES_VARARGS) || STACK_BALANCE_NEEDED ||
@@ -305,7 +325,7 @@ void far pascal EMIT_PROLOGUE(void)
                     EMIT_INSN_REG(OP_INC_W,REG_BP);
                 PUSH(REG_BP);
                 EMIT_INSN_REG_REG(OP_MOV_W,REG_BP,REG_SP);
-                if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE);
+                RESERVE_LOCALS();
             }
             CODEGEN_FUNCTION_FLAGS|=0x100;
         } else CODEGEN_FUNCTION_FLAGS&=~0x100;
@@ -317,7 +337,11 @@ void far pascal EMIT_PROLOGUE(void)
             PUSH(REG_DI);
             FRAME_PUSHED_REG_BYTES+=2;
         }
+#ifdef TC101
+        if(OPTION_MEMORY_MODEL==MM_HUGE || (CODEGEN_FUNCTION_FLAGS&2)) {
+#else
         if((CODEGEN_FUNCTION_FLAGS&2) || OPTION_MEMORY_MODEL==MM_HUGE) {
+#endif
             PUSH(REG_DS);
             FRAME_PUSHED_REG_BYTES+=2;
             if(CODEGEN_FUNCTION_FLAGS&0x20) {
@@ -339,6 +363,14 @@ void far pascal EMIT_PROLOGUE(void)
     }
     if(CODEGEN_FUNCTION_FLAGS&0x100) FRAME_SYMBOL_MARK_HOOK(CODEGEN_FUNCTION_SYMBOL);
 }
+
+#ifdef TC101
+/* RESERVE_LOCALS: takes the locals' bytes off SP. */
+static void near pascal RESERVE_LOCALS(void)
+{
+    if(FRAME_LOCALS_SIZE) EMIT_INSN_REG_IMM(OP_SUB_W,REG_SP,FRAME_LOCALS_SIZE);
+}
+#endif
 #undef PUSH
 
 
@@ -351,6 +383,24 @@ extern void far pascal EMIT_INSN_REG_REG(unsigned int first, unsigned char secon
    and POP BP when there are locals; only POP BP when there was a frame without locals. */
 static void near pascal EMIT_FRAME_TEARDOWN(void)
 {
+#ifdef TC101
+    /* 1.01 takes the mark of an overlay frame off BP here, too */
+    if (FRAME_LOCALS_SIZE) {
+        if (OPTION_TARGET_CPU)
+            EMIT_INSN_NO_OPERANDS(OP_LEAVE);
+        else {
+            EMIT_INSN_REG_REG(OP_MOV_W, REG_SP, REG_BP);
+            EMIT_INSN_REG(OP_POP, REG_BP);
+            _AX = _AX; /* match: keeps this POP BP apart from the one below */
+        }
+    } else if (CODEGEN_FUNCTION_FLAGS & 0x0100)
+        EMIT_INSN_REG(OP_POP, REG_BP);
+    else
+        return;
+    if ((OPTION_OVERLAY_CODE==1 && (CODEGEN_FUNCTION_FLAGS&0x40)) ||
+        (OPTION_OVERLAY_CODE==2 && (CODEGEN_FUNCTION_FLAGS&1)))
+        EMIT_INSN_REG(OP_DEC_W, REG_BP);
+#else
     if (FRAME_LOCALS_SIZE) {
         if (OPTION_TARGET_CPU) {
             EMIT_INSN_NO_OPERANDS(OP_LEAVE);
@@ -366,6 +416,7 @@ static void near pascal EMIT_FRAME_TEARDOWN(void)
         return;
     }
     return;
+#endif
 }
 
 
@@ -382,9 +433,15 @@ extern void (far pascal *EPILOGUE_DONE_HOOK)(void);
 void far pascal EMIT_EPILOGUE(unsigned int file,unsigned int line)
 {
     register unsigned int item,item2;
+#ifdef TC101
+    unsigned int size;
+    LINE_NUMBER_HOOK(file,line);
+#else
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) LINE_NUMBER_HOOK(file,line);
     if (OPTION_WINDOWS_MODE && CODEGEN_CALL_CONV!=CC_INTERRUPT) EMIT_WINDOWS_EPILOGUE();
-    else if (CODEGEN_CALL_CONV==CC_INTERRUPT) {
+    else
+#endif
+    if (CODEGEN_CALL_CONV==CC_INTERRUPT) {
         EMIT_FPU_SLOT_DROPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
         EMIT_FRAME_TEARDOWN();
         EMIT_INSN_REG(OP_POP,REG_DI);
@@ -402,19 +459,34 @@ void far pascal EMIT_EPILOGUE(unsigned int file,unsigned int line)
         default:
             break;
         case TK_STRUCT: case TK_UNION:
+#ifdef TC101
+            size=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
+            if (size<=4) {
+                if (size>2) item|=4;
+            }
+#else
             item2=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
             if (item2<=4 && item2>2) item|=4;
+#endif
             else if (CODEGEN_FUNCTION_FLAGS&1) item|=4;
             break;
         case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
             item|=4;
             break;
+#ifdef TC101
+        case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE:       /* void is like int */
+#else
         case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE: case TK_VOID:
+#endif
             item=0;
             break;
         }
         if (item) {
+#ifdef TC101
+            EMIT_INSN_STACK_REG(OP_MOV_W,FRAME_HEADER_SIZE,REG_AX);
+#else
             EMIT_INSN_STACK_REG(OP_MOV_W,FRAME_HEADER_SIZE-2,REG_AX);
+#endif
             if (item&4) EMIT_INSN_STACK_REG(OP_MOV_W,FRAME_HEADER_SIZE-4,REG_DX);
         }
         if (FRAME_LOCALS_SIZE) EMIT_INSN_REG_REG(OP_MOV_W,REG_SP,REG_BP);
@@ -437,18 +509,31 @@ void far pascal EMIT_EPILOGUE(unsigned int file,unsigned int line)
             _AX=_AX;
         }
     } else {
+#ifdef TC101
+        if (OPTION_MEMORY_MODEL==MM_HUGE || (CODEGEN_FUNCTION_FLAGS&2)) EMIT_INSN_REG(OP_POP,REG_DS);
+#else
         if ((CODEGEN_FUNCTION_FLAGS&2) || OPTION_MEMORY_MODEL==MM_HUGE) EMIT_INSN_REG(OP_POP,REG_DS);
+#endif
         if (CODEGEN_USED_REG_MASK&0x200) EMIT_INSN_REG(OP_POP,REG_DI);
         if (CODEGEN_USED_REG_MASK&0x100) EMIT_INSN_REG(OP_POP,REG_SI);
         EMIT_FPU_SLOT_DROPS(EXPR_FLAGS[GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)]&REAL_KIND);
         EMIT_FRAME_TEARDOWN();
+#ifndef TC101
         if ((FRAME_LOCALS_SIZE || (CODEGEN_FUNCTION_FLAGS&0x100)) &&
             ((OPTION_OVERLAY_CODE==1 && (CODEGEN_FUNCTION_FLAGS&0x40)) ||
              (OPTION_OVERLAY_CODE==2 && (CODEGEN_FUNCTION_FLAGS&1)))) EMIT_INSN_REG(OP_DEC_W,REG_BP);
+#endif
+#ifdef TC101
+        item2=(CODEGEN_FUNCTION_FLAGS&1) ? OP_RETF:OP_RET;
+        if ((CODEGEN_CALL_CONV==CC_PASCAL || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
+            EMIT_INSN_REG_IMM(item2,REG_CS,CODEGEN_PARAMS_SIZE);
+        else EMIT_INSN_NO_OPERANDS(item2);
+#else
         item=(CODEGEN_FUNCTION_FLAGS&1) ? OP_RETF:OP_RET;
         if ((CODEGEN_CALL_CONV==CC_PASCAL || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
             EMIT_INSN_REG_IMM(item,REG_CS,CODEGEN_PARAMS_SIZE);
         else EMIT_INSN_NO_OPERANDS(item);
+#endif
     }
     if (FUNCTION_OUTER_SCOPE_BLOCK && OPTION_SOURCE_DEBUG) {
         SCOPE_EXIT_DEBUG_HOOK(OUTER_SCOPE_EXIT_VALUE);
@@ -482,7 +567,7 @@ unsigned int far pascal ASSIGN_LOCAL_OFFSETS(unsigned int node,unsigned int amou
 {
     unsigned int child,maximum;
     register unsigned int cursor,needed;
-    for(cursor=2;cursor<VARIABLE_TABLE_END;cursor+=0x1D) {
+    for(cursor=2;cursor<VARIABLE_TABLE_END;cursor+=VAR_SIZE) {
         if(VAR_W(cursor,VAR_SCOPE_BLOCK)!=node) continue;
         if(VAR_B(cursor,VAR_SYMBOL_KIND)!=SC_AUTO) continue;
         if (VAR_W(cursor,VAR_USE_COUNT)==0 || VAR_B(cursor,VAR_FLAGS)&VARF_IN_REGISTER)
@@ -526,14 +611,16 @@ void far pascal COMPUTE_PARAMS_SIZE(void)
 {
     register unsigned int variable,total;
     total = 0;
-    for (variable = 2; variable < VARIABLE_TABLE_END; variable += 29) {
+    for (variable = 2; variable < VARIABLE_TABLE_END; variable += VAR_SIZE) {
         if (VAR_B(variable, VAR_SYMBOL_KIND) != SC_PARAM) continue;
         if (VAR_B(variable, VAR_TYPE_KIND) == TK_FLOAT && CODEGEN_PARAM_LIST == 0)
             total += 8;
         else {
+#ifndef TC101
             if (VAR_B(variable, VAR_TYPE_KIND) <= TK_ULONG)
                 total += SIZE_OF_TYPE_CHECKED_HOOK(MODE_HOOK(VAR_B(variable, VAR_TYPE_KIND)));
             else
+#endif
                 total += SIZE_OF_TYPE_CHECKED_HOOK(VAR_W(variable, VAR_TYPE));
             if (total & 1)
                 total++;
@@ -547,7 +634,11 @@ void far pascal COMPUTE_PARAMS_SIZE(void)
    (0 for interrupt functions, else the return address size plus FRAME_HEADER_SIZE) going
    up in declaration order, or for a pascal function starting at the far end and going
    down. */
+#ifdef TC101
+static void near pascal ASSIGN_PARAM_OFFSETS(void)
+#else
 void far pascal ASSIGN_PARAM_OFFSETS(void)
+#endif
 {
     register unsigned int item;
     unsigned int type,size,position,base;
@@ -560,12 +651,14 @@ void far pascal ASSIGN_PARAM_OFFSETS(void)
     PARAM_FRAME_BASE=base;
     if (CODEGEN_CALL_CONV==CC_PASCAL) position=CODEGEN_PARAMS_SIZE;
     else position=0;
-    for (item=2;item<VARIABLE_TABLE_END;item+=29) {
+    for (item=2;item<VARIABLE_TABLE_END;item+=VAR_SIZE) {
         if (VAR_B(item,VAR_SYMBOL_KIND)!=SC_PARAM) continue;
         type=VAR_W(item,VAR_TYPE);
         if (VAR_B(item,VAR_TYPE_KIND)==TK_FLOAT && CODEGEN_PARAM_LIST==0) size=8;
         else {
+#ifndef TC101
             if (VAR_B(item,VAR_TYPE_KIND)<=TK_ULONG) type=MODE_HOOK(VAR_B(item,VAR_TYPE_KIND));
+#endif
             size=SIZE_OF_TYPE_CHECKED_HOOK(type);
             if (size&1) ++size;
         }
@@ -596,7 +689,7 @@ static void near pascal EMIT_REGISTER_PARAM_MOVES(void)
     register unsigned int variable,item;
     unsigned int first,index;
     unsigned char selected;
-    for (variable=2;variable<VARIABLE_TABLE_END;variable+=29) {
+    for (variable=2;variable<VARIABLE_TABLE_END;variable+=VAR_SIZE) {
         if (VAR_B(variable,VAR_SYMBOL_KIND)!=SC_PARAM) continue;
         if (VAR_B(variable,VAR_FLAGS)&VARF_IN_REGISTER) continue;
         if (VAR_B(variable,VAR_TYPE_KIND)==TK_FLOAT && CODEGEN_PARAM_LIST==0) {
@@ -613,7 +706,7 @@ static void near pascal EMIT_REGISTER_PARAM_MOVES(void)
             EMIT_INSN_NO_OPERANDS(OP_FWAIT);
         }
     }
-    for (variable=2;variable<VARIABLE_TABLE_END;variable+=29) {
+    for (variable=2;variable<VARIABLE_TABLE_END;variable+=VAR_SIZE) {
         if (VAR_B(variable,VAR_SYMBOL_KIND)!=SC_PARAM) continue;
         if ((VAR_B(variable,VAR_FLAGS)&VARF_IN_REGISTER)==0) continue;
         selected=VAR_B(variable,VAR_REGISTER);
@@ -624,9 +717,13 @@ static void near pascal EMIT_REGISTER_PARAM_MOVES(void)
         } else {
             if (VAR_B(variable,VAR_TYPE_KIND)>2) {
                 item=NEW_VARIABLE_NODE(OP_VAR_W,VAR_W(variable,VAR_SYMBOL),0,0);
+#ifdef TC101
+                COP_B(item<<2,COP_REGISTER)=REG_NONE;
+#else
                 index=item<<2;
                 OPND_W(index,OPND_VARIABLE)=variable;
                 COP_B(index,COP_REGISTER)=REG_NONE;
+#endif
                 EMIT_INSN_REG_NODE(OP_MOV_W,selected,item);
             } else {
                 item=NEW_VARIABLE_NODE(OP_VAR_B,*((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,variable)),0,0);

@@ -137,3 +137,10 @@
 #define LABEL_TEMPS                  0x0C
 #define TYPE_ENUM_BASE               0x0A   /* enum: its underlying integer type */
 #define TAG_BODY_POOL_SEG TYPE_POOL
+#undef SEGDEF_BUFFER_HANDLE
+#define SEGDEF_BUFFER_HANDLE         0x14
+/* sizes of records */
+#undef RHIST_SIZE
+#define RHIST_SIZE                   10
+#undef VAR_SIZE
+#define VAR_SIZE                     30

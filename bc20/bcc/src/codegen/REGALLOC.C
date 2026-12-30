@@ -90,8 +90,10 @@ void far pascal ALLOCATE_REGISTERS(unsigned int unused)
         }
         node = CNODE_W(node, CNODE_NEXT);
     }
+#ifndef TC101
     if (LIVE_VALUE_END)
         REPORT_FATAL(MSG_REGISTER_ALLOCATION);
+#endif
 }
 
 
@@ -106,9 +108,15 @@ static int near pascal TREE_USES_REGISTER_MASK(unsigned int mask,unsigned int no
     register unsigned int offset;
     register unsigned char near *entry;
 
+#ifdef TC101
+    if (node==0) return 0;
+    offset=node*4;
+    entry=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(offset,COP_OPCODE)*OP_INFO_SIZE;
+#else
     offset=node*4;
     entry=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+COP_B(offset,COP_OPCODE)*OP_INFO_SIZE;
     if (node==0) return 0;
+#endif
     if (FLAGS&OPF_VARIABLE) {
         if (VAR_B(OPND_W(offset,OPND_LEFT),VAR_FLAGS)&VARF_IN_REGISTER)
             return (1<<VAR_B(OPND_W(offset,OPND_LEFT),VAR_REGISTER))==mask;
@@ -127,7 +135,7 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal REGISTER_CLASS_FOR_SIZE(unsigned int,unsigned int);
 extern unsigned int far pascal REFINE_KIND_10_OPERAND_STUB(unsigned int,unsigned int);
 extern int far pascal IS_MARKED_MEM_OPERAND(unsigned int,unsigned int);
-#define FLAGS(p) (*((unsigned long near *)((p)+3)))
+#define FLAGS(p) (*((unsigned long near *)((p)+OP_INFO_FLAGS)))
 
 /* COLLECT_REGISTER_HINTS: walks block 'node''s ops backwards and passes register class
    wishes down to the operand ops (NARROW_REGISTER_HINT): from the operand classes in the
@@ -204,6 +212,23 @@ static void near pascal COLLECT_REGISTER_HINTS(unsigned int node)
 
 /* NARROW_REGISTER_HINT: sets op record 'op''s wanted class to 'wanted' when it has
    none yet, or when 'wanted' allows a subset of its current class of the same width. */
+#ifdef TC101
+static void near pascal NARROW_REGISTER_HINT(unsigned int op, unsigned int wanted)
+{
+    register unsigned int wanted_mask;
+    unsigned int current_mask;
+
+    if (COP_B(op, COP_REG_CLASS) != 0) {
+        current_mask = REG_CLASS_MASK_TABLE[COP_B(op, COP_REG_CLASS)];
+        wanted_mask = REG_CLASS_MASK_TABLE[wanted];
+        if ((wanted_mask & current_mask) != wanted_mask)
+            return;
+        if (REG_CLASS_IS_WORD[COP_B(op, COP_REG_CLASS)] != REG_CLASS_IS_WORD[wanted])
+            return;
+    }
+    COP_B(op, COP_REG_CLASS) = wanted;
+}
+#else
 static void near pascal NARROW_REGISTER_HINT(register unsigned int op, unsigned int wanted)
 {
     register unsigned int wanted_mask;
@@ -223,6 +248,7 @@ static void near pascal NARROW_REGISTER_HINT(register unsigned int op, unsigned 
     _AL = _DL;
     *((unsigned char far *)MK_FP(_ES, op + COP_REG_CLASS)) = _AL;
 }
+#endif
 
 
 static void near pascal ENSURE_REGISTERS_FREE(unsigned int mask);
@@ -255,9 +281,15 @@ extern void far pascal PUSH_EVAL_STACK(unsigned int);
    flow into it. */
 static void near pascal ALLOCATE_BLOCK_REGISTERS(unsigned int node)
 {
+#ifdef TC101
+    unsigned int right,count,mask,allowed,temp;
+    register unsigned char near *description;
+    register unsigned int cursor;
+#else
     unsigned int right,count,mask,allowed,temp;
     unsigned char near *description;
     unsigned int cursor;
+#endif
     unsigned char previous;
     count=CNODE_W(node,CNODE_OP_COUNT);
     CURRENT_INSN_INDEX=CNODE_W(node,CNODE_FIRST_OP);
@@ -296,7 +328,11 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(unsigned int node)
                and spill the 8087 stack. */
             if(COP_B(cursor,COP_OPCODE)==OP_SPILL_REGS) {
                 while(LIVE_VALUE_SPILL_END<LIVE_VALUE_END &&
+#ifdef TC101
+                      (ALLOCATABLE_REGISTER_MASK&OPND_L(cursor,OPND_CONST_VALUE))!=OPND_L(cursor,OPND_CONST_VALUE))
+#else
                       (ALLOCATABLE_REGISTER_MASK&OPND_W(cursor,OPND_LEFT))!=OPND_W(cursor,OPND_LEFT))
+#endif
                     SPILL_REGISTER();
                 SPILL_EVAL_STACK_TO_TEMPS(CURRENT_INSN_INDEX);
             } else if(COP_B(cursor,COP_OPCODE)==OP_SEQUENCE)
@@ -329,11 +365,16 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(unsigned int node)
             }
             continue;
         } else if(COP_B(cursor,COP_OPCODE)==OP_SEQUENCE) {
+#ifdef TC101
+            right=OPND_W(cursor,OPND_LEFT)*4;
+            right=OPND_W(right,OPND_LEFT)*4;
+#else
             right=cursor;
             do {
                 right=OPND_W(right,OPND_LEFT)*4;
                 right=OPND_W(right,OPND_LEFT)*4;
             } while(COP_B(right,COP_OPCODE)==OP_SEQUENCE);
+#endif
             if((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(right,COP_OPCODE)*OP_INFO_SIZE))&OPF_FPU)!=0L) continue;
             COP_B(cursor,COP_REGISTER)=COP_B(OPND_W(cursor,OPND_LEFT)<<2,COP_REGISTER);
         } else if(COP_B(cursor,COP_OPCODE)==OP_MEM_W_HIGH && (COP_B(cursor,COP_REG_CLASS)&0x3F)==0x15 &&
@@ -407,7 +448,7 @@ struct Entry {
     unsigned int mask,own_mask;         /* the registers of reg_class and of own_class */
     int references;
 };
-extern struct Entry JUMP_OPT_CHANGED[],PENDING_REQUESTS[];
+extern struct Entry PENDING_REQUESTS[];
 
 /* RESOLVE_PENDING_REGISTERS: gets the operands of op 'node' into the registers its
    instruction needs ('mode' goes to ADD_NODE_REGISTER_REQUESTS; it is 1 when
@@ -419,10 +460,17 @@ extern struct Entry JUMP_OPT_CHANGED[],PENDING_REQUESTS[];
    the op's left operand. */
 static void near pascal RESOLVE_PENDING_REGISTERS(unsigned int node,unsigned int mode)
 {
+#ifdef TC101
+    struct Entry far *p;
+    struct Entry far *q;
+    int i,changed;
+    unsigned int index;
+#else
     struct Entry far *p;
     int i,changed;
     unsigned int index;
     struct Entry far *q;
+#endif
     register int j;
     index=node*4;
     PENDING_REQUEST_COUNT=0;
@@ -477,7 +525,11 @@ finalize:
     p=PENDING_REQUESTS;
     while (PENDING_REQUEST_COUNT) {
         if (p->references>1) ADD_LIVE_VALUE(p->node,p->reg);
+#ifdef TC101
+        else if (BLOCK_FREE_REGISTER_MASK&(1<<p->reg))
+#else
         else if (p->references && (BLOCK_FREE_REGISTER_MASK&(1<<p->reg)))
+#endif
             ALLOCATABLE_REGISTER_MASK|=1<<p->reg;
         if (*((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,index))==p->node) PENDING_RESULT_REGISTER=p->reg;
         p++;
@@ -524,7 +576,9 @@ static void near pascal ADD_NODE_REGISTER_REQUESTS(unsigned int index, unsigned 
             second = FIELD(10);
         }
         ADD_OPERAND_REQUEST(OPND_W(node, OPND_LEFT), mode, first);
+#ifndef TC101
         if (COP_B(node, COP_OPCODE) != OP_SELECT)
+#endif
             ADD_OPERAND_REQUEST(OPND_W(node, OPND_RIGHT), mode, second);
     }
 }
@@ -548,7 +602,7 @@ static void near pascal ADD_OPERAND_REQUEST(register unsigned int op,
             return;
         }
         if ((*((unsigned long near *)(CODE_OP_INFO_TABLE +
-            *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, entry)) * 19)) & OPF_FPU) == 0L)
+            *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, entry)) * OP_INFO_SIZE)) & OPF_FPU) == 0L)
             ADD_REGISTER_REQUEST(op, reg_class);
     }
 }
@@ -569,8 +623,13 @@ static unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred,
             allowed = mask;
     }
     for (;;) {
+#ifdef TC101
+        bits = ALLOCATABLE_REGISTER_MASK & allowed;
+        position = 0;
+#else
         position = 0;
         bits = ALLOCATABLE_REGISTER_MASK & allowed;
+#endif
         if (bits) {
             mask = 1;
             while (mask) {
@@ -591,8 +650,13 @@ static unsigned char near pascal PICK_FREE_REGISTER(unsigned int preferred,
    another free register instead. */
 static void near pascal SPILL_REGISTER(void)
 {
+#ifdef TC101
+    unsigned char selected;
+    unsigned int reg_class;
+#else
     unsigned int reg_class;
     unsigned char selected;
+#endif
     register unsigned int slot;
     register unsigned int offset;
     for (slot=LIVE_VALUE_SPILL_END;slot<LIVE_VALUE_END &&
@@ -629,7 +693,7 @@ static void near pascal RECORD_REGISTER_MOVE(unsigned char action,
                                       unsigned int value_op,
                                       unsigned int partner)
 {
-    register unsigned int entry = POOL_ALLOC(&REG_HISTORY_POOL_SEG, 9);
+    register unsigned int entry = POOL_ALLOC(&REG_HISTORY_POOL_SEG, RHIST_SIZE);
 
     *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry)) = action;
     *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_INSN_INDEX)) = CURRENT_INSN_INDEX;
@@ -655,21 +719,27 @@ static void near pascal ADD_REGISTER_REQUEST(unsigned int node,unsigned int mode
     offset=0;
     for(;;) {
         if(offset>=LIVE_VALUE_END) {
-            for(entry=JUMP_OPT_CHANGED+PENDING_REQUEST_COUNT;entry>=PENDING_REQUESTS;--entry) {
+            for(entry=PENDING_REQUESTS+PENDING_REQUEST_COUNT-1;entry>=PENDING_REQUESTS;--entry) {
                 if(entry->node==node) {
                     --entry->references;
                     return;
                 }
             }
+#ifdef TC101
+            return;
+#else
             break;
+#endif
         }
         if(LVAL_W(offset,LVAL_OP)==node) {
-            for(entry=JUMP_OPT_CHANGED+PENDING_REQUEST_COUNT;entry>=PENDING_REQUESTS;--entry) {
+#ifndef TC101
+            for(entry=PENDING_REQUESTS+PENDING_REQUEST_COUNT-1;entry>=PENDING_REQUESTS;--entry) {
                 if(entry->node==node) {
                     --entry->references;
                     return;
                 }
             }
+#endif
             references=LVAL_W(offset,LVAL_USE_COUNT);
             break;
         }
@@ -680,11 +750,22 @@ static void near pascal ADD_REGISTER_REQUEST(unsigned int node,unsigned int mode
     entry->node=node;
     entry->mask=REG_CLASS_MASK_TABLE[mode];
     entry->reg_class=mode;
+#ifdef TC101
+    other=*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG,node*4+COP_REG_CLASS))&0x3F;
+    entry->own_mask=REG_CLASS_MASK_TABLE[other];
+    entry->own_class=other;
+#else
     entry->own_class=(other=*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG,node*4+COP_REG_CLASS))&0x3F);
     entry->own_mask=REG_CLASS_MASK_TABLE[other];
+#endif
     entry->references=references;
     if(offset<LIVE_VALUE_SPILL_END) {
+#ifdef TC101
+        entry->reg=REG_NONE;
+        entry->previous=REG_NONE;
+#else
         entry->reg=entry->previous=REG_NONE;
+#endif
         SPILLED_REQUEST_COUNT++;
     } else {
         entry->reg=FIND_VALUE_REGISTER(node);
@@ -762,6 +843,11 @@ static unsigned char near pascal ACQUIRE_VALUE_REGISTER(unsigned int node,unsign
    pending request elsewhere (first to a register of the value's own class, then to any
    free register), returning the freed register. NW/NB read the words and bytes of a
    pending request (node at 0, reg at 2, requested class at 4, mask at 6). */
+#ifdef TC101
+#define RETURN_SELECTED goto done;
+#else
+#define RETURN_SELECTED return selected;
+#endif
 static unsigned char near pascal FREE_REGISTER_FROM(unsigned int available)
 {
     unsigned char selected,replacement;
@@ -777,7 +863,7 @@ static unsigned char near pascal FREE_REGISTER_FROM(unsigned int available)
             RECORD_REGISTER_MOVE(HIST_MOVE,REG_CLASS_IS_WORD[reg_class],replacement,node,0);
             CLAIM_REGISTERS(1<<replacement);
             ALLOCATABLE_REGISTER_MASK|=(1<<selected)&BLOCK_FREE_REGISTER_MASK;
-            return selected;
+            RETURN_SELECTED
         }
     }
     for (_DI=LIVE_VALUE_SPILL_END+4;_DI<LIVE_VALUE_END;_DI+=4) {
@@ -789,7 +875,7 @@ static unsigned char near pascal FREE_REGISTER_FROM(unsigned int available)
             RECORD_REGISTER_MOVE(HIST_MOVE,1,replacement,node,0);
             CLAIM_REGISTERS(1<<replacement);
             ALLOCATABLE_REGISTER_MASK|=(1<<selected)&BLOCK_FREE_REGISTER_MASK;
-            return selected;
+            RETURN_SELECTED
         }
     }
     for (_SI=(unsigned int)(PENDING_REQUESTS+PENDING_REQUEST_COUNT-1);
@@ -801,7 +887,7 @@ static unsigned char near pascal FREE_REGISTER_FROM(unsigned int available)
             CLAIM_REGISTERS(1<<replacement);
             NB(2)=replacement;
             ALLOCATABLE_REGISTER_MASK|=(1<<selected)&BLOCK_FREE_REGISTER_MASK;
-            return selected;
+            RETURN_SELECTED
         }
     }
     for (_SI=(unsigned int)(PENDING_REQUESTS+PENDING_REQUEST_COUNT-1);
@@ -813,10 +899,14 @@ static unsigned char near pascal FREE_REGISTER_FROM(unsigned int available)
             CLAIM_REGISTERS(1<<replacement);
             NB(2)=replacement;
             ALLOCATABLE_REGISTER_MASK|=(1<<selected)&BLOCK_FREE_REGISTER_MASK;
-            return selected;
+            RETURN_SELECTED
         }
     }
     REPORT_FATAL(MSG_REGISTER_ALLOCATION);
+#ifdef TC101
+done:
+    return selected;
+#endif
 }
 #undef NW
 #undef NB
@@ -831,7 +921,7 @@ static unsigned char near pascal FIND_VALUE_REGISTER(unsigned int value)
 
     entry = HISTORY_END_OFFSET;
     while (entry) {
-        entry -= 9;
+        entry -= RHIST_SIZE;
         if (RHIST_W(entry, RHIST_INSN_INDEX) < value)
             break;
         if (RHIST_W(entry, RHIST_VALUE_OP) == value) {
@@ -913,6 +1003,22 @@ unsigned char far pascal HIGH_BIT_INDEX(unsigned int value)
     }
     return result;
 }
+
+
+#ifdef TC101
+/* COUNT_BITS: the number of bits set in 'mask'. Only 1.01 has it; nothing calls it. */
+static int near pascal COUNT_BITS(unsigned int mask)
+{
+    register int count;
+
+    count = 0;
+    while (mask) {
+        if (mask & 1) count++;
+        mask >>= 1;
+    }
+    return count;
+}
+#endif
 
 
 /* COUNT_REGISTER_USES: adds one expected use to the live value of op 'node', or, for an op

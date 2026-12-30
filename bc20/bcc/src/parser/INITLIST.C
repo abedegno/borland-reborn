@@ -4,6 +4,7 @@
    IS_CONSTANT_INITIALIZER, INIT_SCALAR, INIT_OBJECT, INIT_DECLARATOR,
    PARSE_SCALAR_INITIALIZER. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Overview: initializers of the C++ front end ("= value" and "= { ... }"
    after a declarator).  For a static object the initial value is written
    as data bytes into the object's segment as it is parsed; position (a
@@ -30,6 +31,13 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#ifdef TC101       /* the two versions keep other variables in registers */
+#define REGISTER_101 register
+#define REGISTER_20
+#else
+#define REGISTER_101
+#define REGISTER_20 register
+#endif
 
 /* END_BRACE_INIT: expects the '}' closing a brace initializer. Anything else is
    reported (as "too many initializers" if it could start another value) and skipped up
@@ -93,7 +101,7 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
     int function;
     unsigned int reference;
     unsigned char saved;
-    register unsigned int built;
+    REGISTER_20 unsigned int built;
     saved=NO_ERRORS_YET;
     special=(SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_AUTO;
     braced=0;
@@ -107,7 +115,10 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
         ((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) || (EXPR_FLAGS[TYPE_W(EXPR_W(built,EXPR_TYPE),TYPE_KIND)]&TAG_KIND));
     NO_ERRORS_YET=saved && ERROR_COUNT==0;
     constant=EXPR_W(built,EXPR_OP)==EOP_ASSIGN && IS_CONSTANT_INITIALIZER(EXPR_W(built,EXPR_RIGHT));
-    if(NO_ERRORS_YET) {
+#ifndef TC101
+    if(NO_ERRORS_YET)
+#endif
+    {
         if(aggregate || special || !constant) {
                 /* Build "*(type *)((char *)&symbol + position) = value" and
                    queue it to run at start-up. */
@@ -128,7 +139,10 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
             if(EXPR_W(expression,EXPR_OP)==EOP_MEMBER_PTR) {
                 offset=EXPR_W(expression,EXPR_RIGHT);function=EXPR_W(expression,EXPR_LEFT);reference=EXPR_W(expression,EXPR_SCOPE_CLASS);
                 EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,(long)function));
-                if(reference) {
+#ifndef TC101
+                if(reference)
+#endif
+                {
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,(long)SYM_W(reference,SYM_VIRTUAL_INDEX)));
                     if(SYM_W(reference,SYM_VIRTUAL_INDEX)) {
                         EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,(long)offset));
@@ -138,11 +152,14 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
                         if(TYPE_B(SYM_W(reference,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_NEAR)
                             EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,0L));
                     }
-                } else {
+                }
+#ifndef TC101
+                else {
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,0L));
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,0L));
                     EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(INT_TYPE,0L));
                 }
+#endif
             } else EMIT_CONST_INIT_VALUE(expression);
         }
     }
@@ -158,13 +175,13 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
    size its size; *count receives the number of elements found. For a static array each
    element starts at its own offset (target), padding any gap; for a local the position
    is just reset to it. */
-static void far pascal INIT_UNSIZED_ARRAY(register unsigned int symbol,register unsigned int type,
+static void far pascal INIT_UNSIZED_ARRAY(REGISTER_20 unsigned int symbol,register unsigned int type,
     unsigned char advance,long far *count,long size,long far *position)
 {
     unsigned char braced;
     long target;
     int character;
-    unsigned int index;
+    REGISTER_101 unsigned int index;
     *count=0;
     braced=0;target=*position;
     if(CURRENT_TOKEN==TOK_LBRACE) {
@@ -299,7 +316,12 @@ static void far pascal INIT_STRUCT_MEMBERS(unsigned int symbol,unsigned int type
             shift=MEMBER_B(member,MEMB_BITFIELD)&7;width=MEMBER_B(member,MEMB_BITFIELD)>>3;
             if(!active || *position!=target) {
                 if(active) {
-                    EMIT_BYTE_IF_ENABLED((unsigned char)(packed&0xff));packed>>=8;bits-=8;
+                    EMIT_BYTE_IF_ENABLED((unsigned char)(packed&0xff));packed>>=8;
+#ifdef TC101
+                    bits=bits-8;
+#else
+                    bits-=8;
+#endif
                     if(stride>1) {EMIT_BYTE_IF_ENABLED((unsigned char)packed);packed=0;bits=0;}
                     *position+=stride;
                 }
@@ -339,11 +361,11 @@ static void far pascal INIT_STRUCT_MEMBERS(unsigned int symbol,unsigned int type
    is called; empty is passed on to it. A struct of unknown size cannot be initialised
    (the braces are skipped). A class with a constructor (attribute 4) is initialised
    like a scalar, by an expression. */
-void far pascal INIT_OBJECT(register unsigned int symbol,register unsigned int type,
+void far pascal INIT_OBJECT(REGISTER_20 unsigned int symbol,register unsigned int type,
     long far *position,unsigned char advance,unsigned char empty)
 {
     long count;
-    unsigned int member;
+    REGISTER_101 unsigned int member;
     if(TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
         advance=advance || (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY);
         if(TYPE_SIZE(type)==0) {
@@ -375,7 +397,11 @@ void far pascal INIT_DECLARATOR(register unsigned int symbol,register unsigned i
     unsigned int saved;
     unsigned char advance,empty;
     if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) && CURRENT_TOKEN==TOK_LBRACE &&
+#ifdef TC101       /* 1.01 reads the class flags as a byte */
+       (FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(type),TAG_CLASS_FLAGS)&0x40)) {
+#else
        (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&0x40)) {
+#endif
         REPORT_CURRENT_TOKEN(MSG_CLASSES_CANNOT);IN_ERROR_RECOVERY=1;
     } else if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) ||
               (TYPE_W(type,TYPE_KIND)==TK_ARRAY && CURRENT_TOKEN!=TOK_STRING && !(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR))) &&

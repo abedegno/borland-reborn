@@ -26,6 +26,12 @@
 #define B(node,field) (*(NodeByte far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
 #define L(node,field) (*(long far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
 #define RECORD(node) (*(struct ExprNode far *)MK_FP(EXPR_POOL_SEG.segment,(node)))
+#ifdef TC101
+/* 1.01 keeps this type parameter in the frame, not in a register */
+#define TYPE_ARG_REGISTER
+#else
+#define TYPE_ARG_REGISTER register
+#endif
 
 /* CPP_RESET_NODES: empties the expression pool (C_RESET_NODES). */
 void far pascal CPP_RESET_NODES(void)
@@ -218,7 +224,7 @@ unsigned int far pascal CPP_NEW_CONSTANT_NODE(register unsigned int type,long va
 
 /* CPP_NEW_BITFIELD_NODE: a bitfield access node (EOP_BITFIELD) of object
    (C_NEW_BITFIELD_NODE). */
-unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int object,register unsigned int type,unsigned char width,unsigned char shift)
+unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int object,TYPE_ARG_REGISTER unsigned int type,unsigned char width,unsigned char shift)
 {
     register unsigned int node;
     node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));

@@ -24,7 +24,15 @@
    6 register, 7 implicit), CW scope records.  BCC_TREE_SPECIAL is the
    per-function state block cleared at the start of every body. */
 #include <dos.h>
+#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
+#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
+#endif
 #include "FUNCDEF.H"
+#ifdef TC101       /* 1.01's parser state is one word longer */
+#define PARSER_STATE_SIZE (sizeof(BCC_TREE_SPECIAL)+2)
+#else
+#define PARSER_STATE_SIZE sizeof(BCC_TREE_SPECIAL)
+#endif
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -57,7 +65,9 @@ static void near pascal PARSE_KR_PARAMETERS(unsigned int function)
     unsigned int owner;
     struct DeclAttributes spec;
     struct DeclAttributes declaration;
+#ifndef TC101
     struct DeclAttributes scratch;
+#endif
     unsigned char modifier1;
     unsigned char modifier2;
     register unsigned int parameter;
@@ -130,14 +140,23 @@ static void near pascal PARSE_KR_PARAMETERS(unsigned int function)
    through their own routines (member initializers and implicit base and member calls).
    After a syntax error inside the body, tokens are skipped up to something that can
    start a declaration. */
-void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,register unsigned int owner,
+void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,
+#ifdef TC101
+    unsigned int owner,
+#else
+    register unsigned int owner,
+#endif
     unsigned int name,unsigned int category,unsigned int storage,
     unsigned char no_return_type,unsigned char deferred)
 {
     unsigned int symbol;
     unsigned char valid;
     unsigned int saved_pool;
+#ifdef TC101
+    register unsigned int prepared;
+#else
     unsigned int prepared;
+#endif
     saved_pool=PARAM_SCOPE_MARK;
     if(TB(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY) {
         PARSE_KR_PARAMETERS(type);
@@ -159,7 +178,7 @@ void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,register 
     else {
         if(storage==TOK_STATIC && !INLINE_FUNCTION_STACK)
             ((void (far pascal *)(int,char far *,long))REPORT_DIAGNOSTIC)
-                (0x102,STATIC_TEXT,0L);
+                (MSG_STORAGE_CLASS_NOT_258,STATIC_TEXT,0L);
         symbol=TYPE_BUILD(CURRENT_CLASS_TYPE,type,name,category);
     }
     if(!symbol)
@@ -306,7 +325,7 @@ void far pascal BEGIN_FUNCTION_BODY(unsigned int owner,unsigned int function)
     saved_file=CURRENT_SOURCE_FILE;
     saved_line=FUNCTION_DEF_LINE;
     saved_expression=FUNCTION_DEF_POSITION;
-    RTL_MEMSET(&BCC_TREE_SPECIAL,0,sizeof(BCC_TREE_SPECIAL));
+    RTL_MEMSET(&BCC_TREE_SPECIAL,0,PARSER_STATE_SIZE);
     ++FUNCTION_BODY_DEPTH;
     CURRENT_SOURCE_FILE=saved_file;
     FUNCTION_DEF_LINE=saved_line;
@@ -338,8 +357,11 @@ void far pascal BEGIN_FUNCTION_BODY(unsigned int owner,unsigned int function)
         T(type,TYPE_KIND)==TK_NEAR_PTR && TB(type,TYPE_PTR_MODE)==TO_MEMBER))
         DECLARE_HIDDEN_RETURN_PARAM(function,0);
     DECLARE_PARAMETERS(T(function,TYPE_PARAMS),0);
-    if(S(owner,SYM_NAME)==MAIN_SYMBOL && !(SB(owner,SYM_FLAGS)&SFLAG_MEMBER) &&
-       !OPTION_WINDOWS_MODE && T(function,TYPE_PARAMS)) {
+    if(S(owner,SYM_NAME)==MAIN_SYMBOL &&
+#ifndef TC101
+       !(SB(owner,SYM_FLAGS)&SFLAG_MEMBER) && !OPTION_WINDOWS_MODE &&
+#endif
+       T(function,TYPE_PARAMS)) {
         SB(SETARGV_SYMBOL,SYM_FLAGS)|=SFLAG_USED;
         if(P(P(T(function,TYPE_PARAMS),FORMAL_NEXT),FORMAL_NEXT))
             SB(SETENVP_SYMBOL,SYM_FLAGS)|=SFLAG_USED;

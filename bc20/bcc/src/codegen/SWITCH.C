@@ -61,7 +61,13 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
 void far pascal LOWER_SWITCH(register unsigned int node)
 {
     register unsigned int entry;
+#ifdef TC101
+    unsigned int first_case;
+    int count;
+    unsigned int high_expr,low_expr,compare_block;
+#else
     unsigned int count,high_expr,low_expr,compare_block,first_case;
+#endif
         first_case=CNODE_W(node,CNODE_CASE_LIST);
     if (first_case==0) {
         CNODE_W(node,CNODE_KIND)=BLOCK_CODE;
@@ -73,7 +79,11 @@ void far pascal LOWER_SWITCH(register unsigned int node)
     LOWER_SWITCH_TABLE_SCAN(node,count,first_case);
     return;
     }
+#ifdef TC101
+    if (count*3UL<SWCASE_L(entry,SWCASE_VALUE)-SWCASE_L(first_case,SWCASE_VALUE) && OPTION_OPTIMIZE_SPEED==0 && count>=4) goto simple;
+#else
     if (SWCASE_W(entry,SWCASE_VALUE)-SWCASE_W(first_case,SWCASE_VALUE)>count*3 && OPTION_OPTIMIZE_SPEED==0 && count>=4) goto simple;
+#endif
     compare_block=NEW_BLOCK();
     *(unsigned long near *)&low_expr=*(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP);
     low_expr=NEW_CODE_NODE(OP_COPY_W_SAME,0,low_expr,0);
@@ -200,7 +210,11 @@ static unsigned int near pascal LOWER_SWITCH_JUMP_TABLE(unsigned int node, unsig
 static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, register unsigned int case_entry, unsigned int out)
 {
     register unsigned int block;
+#ifdef TC101
+    unsigned int last_case,mid_case,lower_count,span,high_copy,low_copy,default_block,branch_block,skip_block,high_expr,low_expr;
+#else
     unsigned int high_expr,low_expr,last_case,mid_case,span,lower_count,high_copy,low_copy,default_block,branch_block,skip_block;
+#endif
         *(unsigned long near *)&low_expr = *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP);
     for (;;) {
         if (count <= 3) {
@@ -230,7 +244,11 @@ static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, regi
         }
         lower_count = (unsigned int)count >> 1;
         last_case = case_entry;
+#ifdef TC101
+        for (span=1; (int)span<count;) {
+#else
         for (span=1; span<(unsigned int)count;) {
+#endif
             if (span-1 == lower_count) mid_case = last_case;
             ++span;
             last_case = SWCASE_W(last_case,SWCASE_NEXT);
@@ -286,8 +304,14 @@ static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, regi
 static unsigned int near pascal LOWER_SWITCH_JUMP_TABLE(unsigned int node, unsigned int count,
                                      unsigned int first_case, unsigned int last_case)
 {
+#ifdef TC101
+    unsigned int constant,low_constant;
+    unsigned long selector_ops;
+    unsigned int table_record,head_block;
+#else
     unsigned int constant,low_constant,table_record,head_block;
     unsigned long selector_ops;
+#endif
     register unsigned int cur;
     head_block = NEW_BLOCK();
     selector_ops = *((unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP));
@@ -354,9 +378,15 @@ extern void (far pascal *BYTE_HOOK)(unsigned char);
    per case target. */
 static void near pascal EMIT_SWITCH_VALUE_TABLE(unsigned int node)
 {
+#ifdef TC101
+    int count;
+    unsigned int head;
+    unsigned long value;
+#else
     unsigned long value;
     unsigned int head;
     int count;
+#endif
     register unsigned int item;
     register int index;
 
@@ -400,9 +430,15 @@ static void near pascal EMIT_SWITCH_VALUE_TABLE(unsigned int node)
    first case to the last, the default target filling the gaps. */
 static void near pascal EMIT_SWITCH_JUMP_TABLE(register unsigned int node)
 {
+#ifdef TC101
+    int count;
+    long emitted;
+    long position;
+#else
     long position;
     long emitted;
     int count;
+#endif
     register unsigned int item;
 
     item = CNODE_W(node, CNODE_CASE_LIST);

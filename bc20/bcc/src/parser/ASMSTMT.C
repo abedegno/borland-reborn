@@ -27,6 +27,37 @@
 #include <dos.h>
 #include "DATA.H"
 #include "MSG.H"
+#include "TOKEN.H"
+/* The token codes of ASM_KEYWORD_TABLE and SCAN_ASM_TOKEN; the names say what this file
+   does with a class.  1.01 has no ASMT_USES_REGS, and its later codes are one lower. */
+#ifdef TC101
+#define ASMT_CODE(n) ((n)-1)
+#define ASM_KEYWORD_COUNT 243
+#else
+#define ASMT_CODE(n) (n)
+#define ASM_KEYWORD_COUNT 245
+#endif
+#ifdef TC101       /* the two versions keep other variables in registers */
+#define REGISTER_20
+#else
+#define REGISTER_20 register
+#endif
+#define ASMT_PLAIN       0x74
+#ifndef TC101
+#define ASMT_USES_REGS   0x75
+#endif
+#define ASMT_REPEAT      ASMT_CODE(0x76)
+#define ASMT_STRING_OP   ASMT_CODE(0x77)
+#define ASMT_CHECKED     ASMT_CODE(0x78)
+#define ASMT_SKIP_NEXT   ASMT_CODE(0x79)
+#define ASMT_REGISTER    ASMT_CODE(0x7A)
+#define ASMT_OTHER       ASMT_CODE(0x7B)
+#define ASMT_LINE_END    ASMT_CODE(0x7C)
+#define ASMT_PREFIX      ASMT_CODE(0x7D)
+#define ASMT_NEAR        ASMT_CODE(0x7E)
+#define ASMT_FAR         ASMT_CODE(0x7F)
+#define ASMT_SHORT       ASMT_CODE(0x80)
+#define ASMT_PTR         ASMT_CODE(0x81)
 
 
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
@@ -35,7 +66,7 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 #endif
 extern void far cdecl REPORT_WARNING(unsigned int,...);
 /* BCC_PARSE_DIAGNOSTIC: reports error as an error in C++ and as a warning in C. */
-static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)
+static void near pascal BCC_PARSE_DIAGNOSTIC(REGISTER_20 unsigned int error)
 {
     if(CPP_MODE) REPORT_CURRENT_TOKEN(error);
     else REPORT_WARNING(error);
@@ -44,7 +75,7 @@ static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)
 
 extern void far cdecl REPORT_ERROR(unsigned int);
 /* BCC_NODE_ERROR: reports error, at the current token in C++. */
-static void near pascal BCC_NODE_ERROR(register unsigned int error)
+static void near pascal BCC_NODE_ERROR(REGISTER_20 unsigned int error)
 {
     if (CPP_MODE!=0) REPORT_CURRENT_TOKEN(error);
     else REPORT_ERROR(error);
@@ -85,8 +116,14 @@ extern void far * far pascal BCC_BINARY_SEARCH(char far *,void far *,int,unsigne
 int far pascal SCAN_ASM_TOKEN(void)
 {
     register int next,hex;
+#ifdef TC101
+    int ch;
+    struct Keyword far *entry;
+    for(;;) {
+#else
     for(;;) {
     int ch;
+#endif
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
     ch=GETBYTE;
 dispatch:
@@ -109,18 +146,20 @@ dispatch:
             break;
         }
         --INPUT_INDEX;
-        return 123;
+        return ASMT_OTHER;
     case '$':case '@':case '_':
     case 'A':case 'B':case 'C':case 'D':case 'E':case 'F':case 'G':case 'H':case 'I':case 'J':case 'K':case 'L':case 'M':
     case 'N':case 'O':case 'P':case 'Q':case 'R':case 'S':case 'T':case 'U':case 'V':case 'W':case 'X':case 'Y':case 'Z':
     case 'a':case 'b':case 'c':case 'd':case 'e':case 'f':case 'g':case 'h':case 'i':case 'j':case 'k':case 'l':case 'm':
     case 'n':case 'o':case 'p':case 'q':case 'r':case 's':case 't':case 'u':case 'v':case 'w':case 'x':case 'y':case 'z': {
+#ifndef TC101
         struct Keyword far *entry;
+#endif
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
         LEX_IDENTIFIER(ch);
         TOKEN_TEXT_BUFFER[NAME_LIMIT]=0;
         if((ch=CLASSIFY_IDENTIFIER())!=-2 && ch!=-1) goto dispatch;
-        entry=BCC_BINARY_SEARCH(TOKEN_TEXT_BUFFER,ASM_KEYWORD_TABLE,245,4,ASM_KEYWORD_COMPARE_FUNC);
+        entry=BCC_BINARY_SEARCH(TOKEN_TEXT_BUFFER,ASM_KEYWORD_TABLE,ASM_KEYWORD_COUNT,4,ASM_KEYWORD_COMPARE_FUNC);
         if(entry) {ASM_MNEMONIC_FLAGS=entry->flags;return entry->token;}
         return 49;
     }
@@ -141,7 +180,7 @@ dispatch:
     case ';':return 7;
     case 10:case 13:case 26:
         --INPUT_INDEX;
-        return 124;
+        return ASMT_LINE_END;
     case '(':return 1;
     case '.':return 47;
     case '\'':
@@ -150,7 +189,7 @@ dispatch:
     case 0xfb:
         break;
     default:
-        return 123;
+        return ASMT_OTHER;
     }
     }
 }
@@ -175,6 +214,14 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern char far * far pascal STRING_COPY(char far *,char far *);
 extern void far pascal EMIT_ASM_STATEMENT(unsigned int);
 extern void (far pascal *STREAM_HOOK)(unsigned int);
+#ifdef TC101
+#define MSG_RESTARTING_COMPILE 333
+extern unsigned char COMPILER_MODE;
+extern char far *OPTION_OBJECT_NAME;
+extern unsigned int ERROR_JUMP_BUFFER[];
+extern void far pascal LONG_JUMP(unsigned int far *,int);
+extern void far pascal BCC_OUTPUT_STRING(char far *);
+#endif
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* PARSE_ASM_STATEMENT: parses one asm statement, or a braced block of them. phase: 0 at
@@ -187,13 +234,27 @@ extern void (far pascal *STREAM_HOOK)(unsigned int);
 void far pascal PARSE_ASM_STATEMENT(void)
 {
     register int phase;
+#ifdef TC101
+    unsigned int valid;
+    register unsigned int parsed;
+    int result;
+    if(!(signed char)COMPILER_MODE) {       /* an OBJ is being written: start again by way of assembler */
+        if(OPTION_OBJECT_NAME && *OPTION_OBJECT_NAME==' ')
+            OPTION_OBJECT_NAME=MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH);
+        BCC_PARSE_DIAGNOSTIC(MSG_RESTARTING_COMPILE);
+        LONG_JUMP(ERROR_JUMP_BUFFER,3);
+    }
+#else
     register int result;
-    TOKEN_TYPE=0x82;
+#endif
+    TOKEN_TYPE=TOK_NONE;
     phase=0;
     ASM_STATEMENT_FLAG=1;
     MACRO_MODE=1;
     {
+#ifndef TC101
     unsigned int valid,parsed,ch,copy;
+#endif
     for(;;) {
     valid=1;
 restart:
@@ -223,8 +284,11 @@ restart:
         }
         BCC_NODE_ERROR(MSG_INLINE_ASSEMBLY_NOT);
         goto restart;
-    case 0x7C:
+    case ASMT_LINE_END:
         if(phase==1) {
+#ifdef TC101
+            unsigned int ch;
+#endif
             ch=GETBYTE;
             if(ch==0x1A) {
                 REPORT_ERROR(MSG_COMPOUND_STATEMENT);
@@ -255,6 +319,11 @@ restart:
                 APPEND_BLOCK_CHAIN(OPEN_FUNCTION_STATE,
                     NEW_ASM_STATEMENT_BLOCK(ASM_STATEMENT_BUFFER,valid,TOKEN_FILE_NODE,TOKEN_LINE),LOOP_NEST_FACTOR);
             else {
+#ifdef TC101
+                STREAM_HOOK(DATA_SEGMENT_ID);
+                BCC_OUTPUT_STRING(ASM_STATEMENT_BUFFER);
+                BCC_OUTPUT_STRING(STR_CRLF_2);
+#else
                 ch=STRING_LENGTH(ASM_STATEMENT_BUFFER);
                 copy=POOL_ALLOC(&STRING_POOL_SEG,ch+2);
                 STREAM_HOOK(DATA_SEGMENT_ID);
@@ -262,6 +331,7 @@ restart:
                 EMIT_ASM_STATEMENT(copy);
                 STRING_COPY(MK_FP(STRING_POOL_SEG,copy),STR_CRLF_2);
                 EMIT_ASM_STATEMENT(copy);
+#endif
             }
         }
     }
@@ -289,26 +359,31 @@ extern void (far pascal *ASM_INSTRUCTION_HOOK)(unsigned int);
    copied to the statement and 1 is returned. */
 static int near pascal PARSE_ASM_MNEMONIC(void)
 {
+#ifdef TC101
+    register unsigned int flags=ASM_MNEMONIC_FLAGS;
+    int token;
+#else
     register int token;
     unsigned int flags=ASM_MNEMONIC_FLAGS;
+#endif
     LEX_SPECIAL_BODY(9);
     token=SCAN_ASM_TOKEN();
     switch(token) {
-    case 0x80:
+    case ASMT_SHORT:
         flags|=0x100;
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
         break;
-    case 0x7F:
-        if((token=SCAN_ASM_TOKEN())!=0x81) BCC_LEX_ADVANCE();
+    case ASMT_FAR:
+        if((token=SCAN_ASM_TOKEN())!=ASMT_PTR) BCC_LEX_ADVANCE();
         else {
             flags|=0x200;
             BCC_LEX_ADVANCE();
             token=SCAN_ASM_TOKEN();
         }
         break;
-    case 0x7E:
-        if((token=SCAN_ASM_TOKEN())!=0x81) BCC_LEX_ADVANCE();
+    case ASMT_NEAR:
+        if((token=SCAN_ASM_TOKEN())!=ASMT_PTR) BCC_LEX_ADVANCE();
         else {
             flags|=0x400;
             BCC_LEX_ADVANCE();
@@ -317,8 +392,12 @@ static int near pascal PARSE_ASM_MNEMONIC(void)
         break;
     }
     switch(token) {
-    case 0x31:case 0x74:case 0x75:case 0x76:case 0x77:case 0x78:
-    case 0x7B:case 0x7C:case 0x7D:case 0x7E:case 0x7F:case 0x80:
+    case 0x31:case ASMT_PLAIN:
+#ifndef TC101
+    case ASMT_USES_REGS:
+#endif
+    case ASMT_REPEAT:case ASMT_STRING_OP:case ASMT_CHECKED:
+    case ASMT_OTHER:case ASMT_LINE_END:case ASMT_PREFIX:case ASMT_NEAR:case ASMT_FAR:case ASMT_SHORT:
         if(CURRENT_SCOPE!=GLOBAL_SCOPE) {
             ASM_INSTRUCTION_HOOK(flags);
             if(SCAN_ASM_OPERANDS()) --INPUT_INDEX;
@@ -350,7 +429,7 @@ static int near pascal SCAN_ASM_OPERANDS(void)
     register struct PseudoRegister near *entry;
     register int result;
     for(;;) switch(SCAN_ASM_TOKEN()) {
-    case 0x7C:
+    case ASMT_LINE_END:
         return 0;
     case 6:
         return 1;
@@ -358,7 +437,7 @@ static int near pascal SCAN_ASM_OPERANDS(void)
         return 0;
     case 0x32:
         BCC_LEX_ADVANCE(); continue;
-    case 0x7A: {
+    case ASMT_REGISTER: {
         char name[4];
         name[0]=0x5F;
         name[1]=RTL_TOUPPER(TOKEN_TEXT_BUFFER[0]);
@@ -372,14 +451,14 @@ static int near pascal SCAN_ASM_OPERANDS(void)
         }
         BCC_LEX_ADVANCE(); continue;
     }
-    case 0x79:
+    case ASMT_SKIP_NEXT:
         BCC_LEX_ADVANCE();
         SCAN_ASM_TOKEN();
         BCC_LEX_ADVANCE(); continue;
     case 0x31:
         ASM_IDENTIFIER_HOOK();
-    case 0x74:case 0x76:case 0x77:case 0x78:
-    case 0x7D:case 0x7E:case 0x7F:case 0x80:
+    case ASMT_PLAIN:case ASMT_REPEAT:case ASMT_STRING_OP:case ASMT_CHECKED:
+    case ASMT_PREFIX:case ASMT_NEAR:case ASMT_FAR:case ASMT_SHORT:
         BCC_LEX_ADVANCE(); continue;
     case 0x2F:
         result=ASM_DOT_HOOK();
@@ -402,27 +481,31 @@ static int near pascal BCC_LEX_TOKEN(void)
     char separator=9;
     register int token;
     token=SCAN_ASM_TOKEN();
-    if(token==0x7c || token==5 || token==6) return token;
-    if(token==0x7d) {
+    if(token==ASMT_LINE_END || token==5 || token==6) return token;
+    if(token==ASMT_PREFIX) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
         separator=0x20;
     }
-    if(token==0x74 || token==0x77 || token==0x75) {
-        if(token==0x75) CODEGEN_USED_REG_MASK|=0x1055;
+#ifdef TC101
+    if(token==ASMT_PLAIN || token==ASMT_STRING_OP) {
+#else
+    if(token==ASMT_PLAIN || token==ASMT_STRING_OP || token==ASMT_USES_REGS) {
+        if(token==ASMT_USES_REGS) CODEGEN_USED_REG_MASK|=0x1055;
+#endif
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 1;
-    } else if(token==0x78) {
+    } else if(token==ASMT_CHECKED) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 2;
-    } else if(token==0x76) {
+    } else if(token==ASMT_REPEAT) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
-        if(token==0x77) {
+        if(token==ASMT_STRING_OP) {
             BCC_LEX_ADVANCE();
             return 1;
         }

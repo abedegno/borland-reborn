@@ -28,11 +28,17 @@ extern unsigned int EXPR_POOL_SEG;
    SAVEREGS.C and others) before building the op with NEW_CODE_NODE. */
 unsigned int far pascal CODE_OP_FOR_NODE(unsigned int value)
 {
+#ifdef TC101
+    register unsigned int expr_op,kind;
+    expr_op=((unsigned int far *)MK_FP(EXPR_POOL_SEG,value))[EXPR_OP/2];
+    kind=((unsigned int far *)MK_FP(EXPR_POOL_SEG,value))[EXPR_KIND/2];
+#else
     register unsigned int expr_op,node;
     unsigned int kind;
     node=value;
     expr_op=((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[EXPR_OP/2];
     kind=((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[EXPR_KIND/2];
+#endif
     if((int)expr_op<=EOP_ELLIPSIS || expr_op==EOP_DEREF)
         return OPCODE_BASE_BY_OPERATOR[expr_op]+LEAF_OPCODE_KIND_OFFSET[kind];
     else
@@ -48,7 +54,11 @@ extern unsigned int VARIABLE_TABLE_SEG;
    index-register class), 32 when it is the address (OP_VAR_ADDRESS) of an auto or a
    parameter, otherwise 14; 14 also for a register variable in another register and for
    no operand. */
+#ifdef TC101
+static unsigned int far pascal REFINE_ADDRESS_CLASS(unsigned int kind,unsigned int value)
+#else
 static unsigned int far pascal REFINE_ADDRESS_CLASS(register unsigned int kind,unsigned int value)
+#endif
 {
     register unsigned int op;
     if(kind!=10) return kind;
@@ -75,3 +85,29 @@ static unsigned int far pascal REFINE_ADDRESS_CLASS(register unsigned int kind,u
 fallback:
     return 14;
 }
+
+#ifdef TC101
+/* Only 1.01 has these two, and nothing calls them. */
+
+/* HIGHEST_BIT: the highest bit set in 'mask' as a mask, 0 for no bit. */
+unsigned int far pascal HIGHEST_BIT(unsigned int mask)
+{
+    register unsigned int copy = mask;
+    register unsigned int bit;
+
+    if (copy == 0) return copy;
+    for (bit = 0x8000; ; bit >>= 1)
+        if (bit & copy) return bit;
+}
+
+/* LOWEST_BIT: the lowest bit set in 'mask' as a mask, 0 for no bit. */
+unsigned int far pascal LOWEST_BIT(unsigned int mask)
+{
+    register unsigned int copy = mask;
+    register unsigned int bit;
+
+    if (copy == 0) return copy;
+    for (bit = 1; ; bit <<= 1)
+        if (bit & copy) return bit;
+}
+#endif

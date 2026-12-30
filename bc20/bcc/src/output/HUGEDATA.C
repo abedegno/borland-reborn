@@ -71,15 +71,27 @@ unsigned int far pascal DEFINE_HUGE_DATA_SEGMENTS(unsigned int type)
     }
     return result;
 }
+#ifdef TC101
+/* 1.01 keeps the symbol parameter in the frame */
+#define SYMBOL_PARAM_REGISTER
+#else
+#define SYMBOL_PARAM_REGISTER register
+#endif
+
 /* EMIT_HUGE_DATA: writes an uninitialized huge object: padding, the symbol's label,
    then zero bytes, moving to the next segment of its run after each 64 KB. */
-void far pascal EMIT_HUGE_DATA(register unsigned int symbol)
+void far pascal EMIT_HUGE_DATA(SYMBOL_PARAM_REGISTER unsigned int symbol)
 {
     long remaining;
     unsigned int adjustment;
     long chunk;
+#ifndef TC101
     unsigned int prepared;
+#endif
     register unsigned int stream;
+#ifdef TC101
+    register unsigned int prepared;
+#endif
     if(!NO_ERRORS_YET)
         return;
     prepared=PREPARE_SYMBOL(symbol);

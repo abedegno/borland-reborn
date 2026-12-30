@@ -28,6 +28,9 @@
    everything between here and their target (BUILD_TEMP_DESTRUCTORS).
    DECL_INIT_SERIAL counts initialised declarations so that a goto or case
    label that jumps past an initialisation can be reported. */
+#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
+#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
+#endif
 #include <dos.h>
 #include "DATA.H"
 #include "SYMCLASS.H"
@@ -219,7 +222,11 @@ static unsigned int near pascal PARSE_INITIALIZER(unsigned int variable,register
                     ADVANCE_TOKEN();
                 else
                     REPORT_CURRENT_TOKEN(CURRENT_TOKEN==TOK_COMMA?MSG_TOO_MANY_INITIALIZERS:MSG_EXPECTED_230);
+#ifdef TC101
+            } else if(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR) {
+#else
             } else if((TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR) || INLINE_EXPANSION_DEPTH>0) {
+#endif
                 LOCAL_INIT_EXPR_LIST=0;
                 INIT_DECLARATOR(variable,type);
                 return REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST);
@@ -342,7 +349,9 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     unsigned char named;
     struct DeclAttributes spec;
     struct DeclAttributes decl_spec;
+#ifndef TC101
     struct DeclAttributes scratch;
+#endif
     unsigned char modifier1;
     unsigned char modifier2;
     struct SourceLocation position;
@@ -367,7 +376,11 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
     if(INLINE_FUNCTION_STACK && kind==TOK_STATIC) {
         REPORT_DIAGNOSTIC(MSG_FUNCTIONS_CONTAINING,(char far *)STR_STATIC_VARIABLES,0L);
+#ifdef TC101
+        SYM_B(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)=SYM_B(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&~4;
+#else
         SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=~4;
+#endif
     }
     if(modifier1 || modifier2 ||
        (kind!=TOK_AUTO && kind!=TOK_EXTERN && kind!=TOK_REGISTER && kind!=TOK_STATIC &&
@@ -874,13 +887,21 @@ extern void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int,unsigned int,stru
 static void near pascal PARSE_IF_STATEMENT(void)
 {
     unsigned char saved_flag;
+#ifdef TC101
+    unsigned int expr;
+#else
     unsigned int end_label;
+#endif
     unsigned int else_label;
     struct SourceLocation where;
     unsigned int truth;
     unsigned char then_flag;
     register unsigned int scope;
+#ifdef TC101
+    register unsigned int end_label;
+#else
     register unsigned int expr;
+#endif
 
     IN_ERROR_RECOVERY=0;
     STATEMENT_NEST_DEPTH++;
@@ -975,7 +996,7 @@ static void near pascal PARSE_SWITCH(void)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     if(expr && EXPR_W(expr,EXPR_OP)) {
         if(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)==TK_ENUM)
-            EXPR_W(expr,EXPR_TYPE)=TAG_W(CLASS_BODY(EXPR_W(expr,EXPR_TYPE)),TAG_ENUM_BASE);
+            EXPR_W(expr,EXPR_TYPE)=ENUM_BASE_TYPE(EXPR_W(expr,EXPR_TYPE));
         if(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)<TK_SHORT)
             expr=ANALYZE_AND_DECAY(MAKE_CAST_NODE(INT_TYPE,expr),INT_TYPE);
     }
@@ -993,7 +1014,7 @@ static void near pascal PARSE_SWITCH(void)
     expr=CHECK_SWITCH_SELECTOR(expr);
     CURRENT_SWITCH.kind=TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND);
     if(CURRENT_SWITCH.kind==TK_ENUM)
-        CURRENT_SWITCH.kind=TYPE_I(TAG_W(CLASS_BODY(EXPR_W(expr,EXPR_TYPE)),TAG_ENUM_BASE),TYPE_KIND);
+        CURRENT_SWITCH.kind=TYPE_I(ENUM_BASE_TYPE(EXPR_W(expr,EXPR_TYPE)),TYPE_KIND);
     saved_no_goto=STMT_NO_GOTO_OR_LABEL_FLAG;
     STMT_NO_GOTO_OR_LABEL_FLAG=LOOP_NEST_FACTOR==1;
     body=APPEND_SWITCH_BLOCK(expr,location);
@@ -1380,7 +1401,9 @@ static void near pascal PARSE_RETURN(void)
             node=MAKE_BINARY_NODE(TOK_RETURN,special,node);
             EXPR_W(node,EXPR_TYPE)=type;
         }
+#ifndef TC101      /* 1.01 gives the return block the tree as it is */
         node=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node,VOID_TYPE),0);
+#endif
         APPEND_RETURN_JUMP_BLOCK(node,where);
     } else {
         SAW_RETURN_WITHOUT_VALUE=1;
@@ -1400,7 +1423,9 @@ static void near pascal PARSE_RETURN(void)
         } else {
             if(CPP_MODE)
                 APPEND_ANALYZED_EXPRESSION(BUILD_TEMP_DESTRUCTORS(SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS),SCOPE_W(GLOBAL_SCOPE,SCOPE_TEMPS)));
+#ifndef TC101
             node=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node,VOID_TYPE),1);
+#endif
             APPEND_RETURN_JUMP_BLOCK(node,where);
         }
     }
@@ -1577,7 +1602,11 @@ void far pascal PARSE_FUNCTION_BODY(void)
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     APPEND_BLOCK_IF_NONZERO(CPP_BODY_END_LABEL);
     PARSE_STATEMENT_LIST();
-    if(!(CPP_MODE && SYM_W(BCC_TREE_SPECIAL,SYM_NAME)==MAIN_SYMBOL && CURRENT_CLASS_TYPE==0)
+    if(!(CPP_MODE && SYM_W(BCC_TREE_SPECIAL,SYM_NAME)==MAIN_SYMBOL
+#ifndef TC101
+            && CURRENT_CLASS_TYPE==0
+#endif
+        )
         && TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_TARGET)!=VOID_TYPE
         && !SAW_RETURN_WITH_VALUE && !SAW_RETURN_WITHOUT_VALUE && !PRAGMA_NORETVAL_PENDING)
         REPORT_CURRENT_TOKEN(CPP_MODE?MSG_FUNCTION_SHOULD_RETURN:MSG_FUNCTION_SHOULD_RETURN_367);

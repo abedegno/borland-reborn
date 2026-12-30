@@ -46,7 +46,7 @@ static int near pascal OPERAND_KIND_OPCODE_DELTA(unsigned int op)
 {
     register int size;
     size = ((unsigned char near *)((char near *)&CODE_OP_INFO_TABLE+4))[
-        *(unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op << 2) * 19];
+        *(unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op << 2) * OP_INFO_SIZE];
     if (size < 4)
         return 0;
     else
@@ -80,9 +80,18 @@ extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
    'right'. If 'right' was generated before 'left' the operands are swapped and the
    reversed op is used. The op is sized by the operand that then stands on the right.
    Returns the new op. */
+#ifdef TC101
+unsigned int far pascal GEN_FPU_BINARY_OP(unsigned int node,unsigned int left,unsigned int right)
+#else
 unsigned int far pascal GEN_FPU_BINARY_OP(unsigned int node,register unsigned int left,register unsigned int right)
+#endif
 {
+#ifdef TC101
+    unsigned int swap;
+    register unsigned int op;
+#else
     unsigned int op,swap;
+#endif
     *((unsigned int far *)MK_FP(EXPR_POOL_SEG,node+EXPR_KIND))=TK_LDOUBLE;
     op=CODE_OP_FOR_NODE(node);
     if(right<left) {
@@ -101,7 +110,11 @@ extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
    80287 has, when OPTION_FLOAT_MODE is 3, otherwise FSTSW into a word temporary that is
    then loaded into AX; FWAIT after the FSTSW, and at the end SAHF, so that the jumps for
    unsigned compares can follow (see REMAP_JUMP_KIND). */
+#ifdef TC101
+void far pascal GEN_FPU_COMPARE(unsigned int left,unsigned int right)
+#else
 void far pascal GEN_FPU_COMPARE(unsigned int left,register unsigned int right)
+#endif
 {
     NEW_CODE_NODE(OPERAND_KIND_OPCODE_DELTA(right)+OP_FCOMP_LDBL,0,left,right);
     if(OPTION_FLOAT_MODE==3) {
@@ -120,9 +133,15 @@ void far pascal GEN_FPU_COMPARE(unsigned int left,register unsigned int right)
 /* GEN_FPU_STORE: builds the store of 8087 value 'source' into 'destination' (FSTP
    sized by 'destination', working in place on it) followed by FWAIT; returns the store
    op. */
+#ifdef TC101
+unsigned int far pascal GEN_FPU_STORE(unsigned int target, unsigned int source)
+#else
 unsigned int far pascal GEN_FPU_STORE(unsigned int destination, unsigned int source)
+#endif
 {
+#ifndef TC101
     register unsigned int target = destination;
+#endif
     unsigned int result;
 
     result = NEW_CODE_NODE(OPERAND_KIND_OPCODE_DELTA(target) + OP_FSTP_LDBL, COPF_ASSIGN, target, source);
@@ -141,9 +160,15 @@ extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
 unsigned int far pascal PUSH_FLOAT_ARGUMENT(register unsigned int node)
 {
     register unsigned int result;
+#ifdef TC101
+    unsigned long value;
+    unsigned int size;
+    unsigned int store_op;
+#else
     unsigned int store_op;
     unsigned long value;
     unsigned int size;
+#endif
     store_op=EXPR_W(node,EXPR_KIND)+(OP_FSTP_FLT-TK_FLOAT);
     value=GENERATE_EXPRESSION(node,1);
     size=SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node,EXPR_TYPE));
@@ -283,7 +308,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
                 case HIST_PUSH: balance-=2; break;
                 case HIST_POP: balance+=2; break;
                 }
-                history+=9;
+                history+=RHIST_SIZE;
             }
             switch((int)COP_B(cursor,COP_OPCODE)) {
             case OP_PUSHF:
@@ -295,7 +320,11 @@ void far pascal RESOLVE_STACK_BALANCE(void)
                 balance+=2;
                 break;
             case OP_DROP_ARGS: case OP_ARGS_DROPPED:
+#ifdef TC101
+                balance=balance+(int)OPND_W(cursor,OPND_LEFT);
+#else
                 balance+=(int)OPND_W(cursor,OPND_LEFT);
+#endif
                 break;
             case OP_STACK_SLOT:
                 *((long far *)MK_FP(CODE_OPERAND_POOL_SEG,cursor))=(long)balance;
@@ -311,7 +340,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
             case HIST_PUSH: balance-=2; break;
             case HIST_POP: balance+=2; break;
             }
-            history+=9;
+            history+=RHIST_SIZE;
         }
         node=CNODE_W(node,CNODE_NEXT);
     }
@@ -393,7 +422,7 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned int op_index)
     register unsigned int entry;
     register int level;
     for (level = EVAL_STACK_TOP; level > EVAL_STACK_SPILLED; level--) {
-        entry = POOL_ALLOC((char far *)&REG_HISTORY_POOL_SEG, 9);
+        entry = POOL_ALLOC((char far *)&REG_HISTORY_POOL_SEG, RHIST_SIZE);
         *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_ACTION)) = HIST_FPU_SPILL;
         *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_INSN_INDEX)) = op_index;
         *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_IS_WORD)) = 0;
@@ -417,8 +446,10 @@ unsigned int far pascal FPU_STACK_OPERAND_OR_ZERO(unsigned int op)
     if (!op)
         return 0;
     slot = op << 2;
+#ifndef TC101
     if (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, slot + COP_FLAGS)) & COPF_DEAD)
         return 0;
+#endif
     while (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, slot)) == OP_SEQUENCE) {
         slot = *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, slot + OPND_RIGHT)) << 2;
         op = *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, slot));
@@ -427,7 +458,7 @@ unsigned int far pascal FPU_STACK_OPERAND_OR_ZERO(unsigned int op)
     if (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, slot + COP_FLAGS)) & COPF_FOLDED)
         return 0;
     if ((*((unsigned long near *)(CODE_OP_INFO_TABLE +
-        *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, slot)) * 19)) & OPF_FPU) != 0L)
+        *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, slot)) * OP_INFO_SIZE)) & OPF_FPU) != 0L)
         return op;
     return 0;
 }
@@ -440,7 +471,7 @@ unsigned int far pascal FPU_STACK_OPERAND_OR_ZERO(unsigned int op)
 static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned int op, unsigned int op_index)
 {
     register unsigned int entry;
-    entry = POOL_ALLOC((char far *)&REG_HISTORY_POOL_SEG, 9);
+    entry = POOL_ALLOC((char far *)&REG_HISTORY_POOL_SEG, RHIST_SIZE);
     *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_ACTION)) = HIST_FPU_RELOAD;
     *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_INSN_INDEX)) = op_index;
     *((unsigned char far *)MK_FP(REG_HISTORY_POOL_SEG, entry + RHIST_IS_WORD)) = 0;
@@ -456,12 +487,26 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned int op, unsigned int o
    its 8087 operands: right (for an OP_SEQUENCE the left operand of its right op), then
    left (not for an OP_SEQUENCE), each reloaded first if it was spilled; EVAL_STACK_TOP
    drops accordingly. */
+#ifdef TC101
+void far pascal POP_EVAL_STACK_OPERANDS(unsigned int slot,unsigned int op_index)
+#else
 void far pascal POP_EVAL_STACK_OPERANDS(register unsigned int slot,unsigned int op_index)
+#endif
 {
+#ifdef TC101
+    unsigned int left;
+    register unsigned int right;
+    register int level;
+#else
     unsigned int left,right;
     int level;
+#endif
     level=EVAL_STACK_TOP;
+#ifdef TC101
+    right=((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,slot))[OPND_RIGHT/2];
+#else
     right=OPND_W(slot,OPND_RIGHT);
+#endif
     if (COP_B(slot,COP_OPCODE)==OP_SEQUENCE)
         right=OPND_W(right<<2,OPND_LEFT);
     right=FPU_STACK_OPERAND_OR_ZERO(right);

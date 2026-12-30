@@ -36,6 +36,17 @@
 #include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
+#ifdef TC101       /* the C layout is word aligned in 1.01 */
+#undef TYPE_C_FUNC_FLAGS
+#define TYPE_C_FUNC_FLAGS 0x09
+#undef MEMB_C_TYPE
+#define MEMB_C_TYPE 0x0A
+#define C_TYPE_RECORD_SIZE 12
+#define REGISTER_20
+#else
+#define C_TYPE_RECORD_SIZE 10
+#define REGISTER_20 register
+#endif
 
 
 /* C_BASIC_TYPE: probably the byte offset of a kind's 10-byte entry in some per-kind
@@ -43,7 +54,7 @@
 
 int far pascal C_BASIC_TYPE(unsigned char kind)
 {
-    return kind*10;
+    return kind*C_TYPE_RECORD_SIZE;
 }
 
 /* NEW_ARRAY_TYPE: makes a new (unshared) C array type of "extent" elements of "type".
@@ -56,21 +67,32 @@ unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned in
 {
     long size;
     register unsigned int node;
+#ifdef TC101
+#define child type
+#else
     register unsigned int child=type;
+#endif
     size=SIZE_OF_TYPE_CHECKED_HOOK(child);
     if(is_huge) {
+#ifdef TC101
+        if(size*extent>0xFFFFFFL) { REPORT_ERROR(MSG_ARRAY_SIZE_TOO_LARGE); (void)0; /* match: does nothing */ }
+#else
         if(size*extent>0xFFFFFFL) { REPORT_ERROR(MSG_ARRAY_SIZE_TOO_LARGE); child=child; /* match: does nothing */ }
+#endif
     } else {
         if(size*extent>0xFFFFL) REPORT_ERROR(MSG_ARRAY_SIZE_TOO_LARGE);
     }
-    node=POOL_ALLOC_REUSE(&TYPE_POOL,10);
-    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,10);
+    node=POOL_ALLOC_REUSE(&TYPE_POOL,C_TYPE_RECORD_SIZE);
+    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,C_TYPE_RECORD_SIZE);
     TYPE_B(node,TYPE_C_KIND)=TK_ARRAY;
     TYPE_W(node,TYPE_TARGET)=child;
     TYPE_L(node,TYPE_C_SIZE)=extent;
     TYPE_B(node,TYPE_C_BYTE9)=(unsigned char)is_huge;
     return node;
 }
+#ifdef TC101
+#undef child
+#endif
 
 /* MAKE_ENUM_TYPE: makes a new enum type record (kind TK_ENUM, size 2) with "value" in
    the word at +5; parser/CDECL.C calls it with 0 for each new enum tag. */
@@ -112,8 +134,8 @@ unsigned int far pascal NEW_FUNCTION_TYPE(unsigned int return_type,unsigned int 
 unsigned int far pascal NEW_POINTER_TYPE(unsigned int target,unsigned char kind,
                                   int qualifier,unsigned int base,int mode)
 {
-    register unsigned int node=POOL_ALLOC_REUSE((char far *)&TYPE_POOL,10);
-    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,10);
+    register unsigned int node=POOL_ALLOC_REUSE((char far *)&TYPE_POOL,C_TYPE_RECORD_SIZE);
+    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,C_TYPE_RECORD_SIZE);
     *(unsigned char far *)MK_FP(TYPE_POOL,node)=kind;
     *(unsigned char far *)MK_FP(TYPE_POOL,node+TYPE_C_PTR_QUALS)=(unsigned char)qualifier;
     *(unsigned int far *)MK_FP(TYPE_POOL,node+TYPE_C_PTR_BASE)=base;
@@ -129,8 +151,8 @@ unsigned int far pascal NEW_POINTER_TYPE(unsigned int target,unsigned char kind,
 /* -Z: ES is kept across far stores into the same segment. */
 unsigned int far pascal NEW_STRUCT_TYPE(signed char byte9)
 {
-    register unsigned int node=POOL_ALLOC_REUSE((char far *)&TYPE_POOL,10);
-    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,10);
+    register unsigned int node=POOL_ALLOC_REUSE((char far *)&TYPE_POOL,C_TYPE_RECORD_SIZE);
+    RTL_MEMSET(MK_FP(TYPE_POOL,node),0,C_TYPE_RECORD_SIZE);
     *(unsigned char far *)MK_FP(TYPE_POOL,node)=TK_STRUCT;
     *(unsigned char far *)MK_FP(TYPE_POOL,node+TYPE_C_BYTE9)=byte9;
     return node;
@@ -140,7 +162,7 @@ unsigned int far pascal NEW_STRUCT_TYPE(signed char byte9)
    their counts down to the element type. A struct/union whose size is still 0 has not
    been defined: MSG_UNDEFINED_STRUCTURE is reported with its tag name and the size is set
    to 1 so the error is given only once. Enums use their own size word; other kinds take
-   the size from KIND_INFO_TABLE. */
+   the size from KIND_INFO_TABLE, in 1.01 enums too. */
 
 extern unsigned int DIAG_NAME_BUFFER;
 extern signed char KIND_INFO_TABLE[];
@@ -165,9 +187,11 @@ long far pascal C_SIZE_OF_TYPE(unsigned int node)
             TYPE_W(current,TYPE_C_SIZE)=1;
         }
         break;
+#ifndef TC101
     case TK_ENUM:
         factor=TYPE_W(current,TYPE_C_SIZE);
         break;
+#endif
     default:
         factor=KIND_INFO_TABLE[(unsigned int)TYPE_B(current,TYPE_C_KIND)*4+3];
     }
@@ -213,7 +237,7 @@ static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(unsigned int node)
 
 #define K(n) (*(unsigned char far *)MK_FP(TYPE_POOL,n))
 #define L(n) (*(long far *)MK_FP(TYPE_POOL,(n)+TYPE_C_SIZE))
-int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsigned int right,signed char mode)
+int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,REGISTER_20 unsigned int right,signed char mode)
 {
     signed char left_flags,right_flags;
     unsigned int left_parameter,right_parameter;
@@ -496,7 +520,7 @@ int far pascal C_POINTER_MODE(unsigned int node)
 }
 /* C_TYPE_KIND: returns the kind byte (TK_*) of node. */
 
-unsigned char far pascal C_TYPE_KIND(register unsigned int node)
+unsigned char far pascal C_TYPE_KIND(REGISTER_20 unsigned int node)
 {
     return *(unsigned char far *)MK_FP(TYPE_POOL,node);
 }
@@ -507,14 +531,20 @@ unsigned char far pascal C_TYPE_KIND(register unsigned int node)
 
 int far pascal C_COUNT_PARAMETERS(unsigned int input)
 {
+#ifdef TC101
+    register unsigned int parameter;
+    register int count;
+    unsigned int node=input;
+#else
     unsigned int node=input;
     unsigned int parameter;
     int count;
+#endif
     if(TYPE_B(node,TYPE_C_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) return 0x7FFF;
     count=0;
     parameter=TYPE_W(node,TYPE_C_PARAMS);
     while(parameter) {
-#ifndef IDE
+#if !defined(IDE) && !defined(TC101)
         parameter=parameter;      /* match: does nothing, but keeps parameter in the register BCC.EXE has it in */
 #endif
         parameter=*(unsigned int far *)MK_FP(C_PARAM_POOL_SEG,parameter+CPARM_NEXT);

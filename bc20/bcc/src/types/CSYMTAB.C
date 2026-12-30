@@ -28,6 +28,17 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
+#ifdef TC101       /* the C layout is word aligned in 1.01 */
+#undef TYPE_C_FUNC_FLAGS
+#define TYPE_C_FUNC_FLAGS 0x09
+#undef MEMB_C_TYPE
+#define MEMB_C_TYPE 0x0A
+#define C_MEMBER_RECORD_SIZE 12
+#define REGISTER_20
+#else
+#define C_MEMBER_RECORD_SIZE 11
+#define REGISTER_20 register
+#endif
 
 /* CREATE_SCOPE: makes a new, empty C scope cell as the first child of "owner" and
    returns it. The ListCell fields are SCOPE_C_CHILD, SCOPE_C_SIBLING, SCOPE_C_PARENT and
@@ -115,7 +126,7 @@ unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int s
    default use flags by class, probably so that kinds of symbol that cannot be "unused"
    never trigger the warnings below. */
 
-static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags);
+static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(REGISTER_20 unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags);
 extern unsigned int CODE_SEGMENT_ID; extern unsigned int DIAG_NAME_BUFFER;
 extern int far pascal TYPE_RECORDS_COMPATIBLE(unsigned int,unsigned int,signed char);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
@@ -265,7 +276,7 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
    with it, or appends a new extern global symbol at the end of the name's chain. */
 
 #define TB(n) (*(unsigned char far *)MK_FP(TYPE_POOL,(n)))
-static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char name_space,unsigned int class_number,unsigned int type,unsigned int segment,unsigned int flags)
+static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(REGISTER_20 unsigned int name,unsigned int scope,unsigned char name_space,unsigned int class_number,unsigned int type,unsigned int segment,unsigned int flags)
 {
     unsigned int prev;
     unsigned int is_far;
@@ -337,10 +348,14 @@ struct Record { word next,name; unsigned char name_space,class_number; word flag
 struct Type { unsigned char kind,pad[2]; word size; };
 #define SYMBOL(n) ((struct Record far *)MK_FP(CSYM_POOL_SEG,n))
 #define TYPE(n) ((struct Type far *)MK_FP(TYPE_POOL,n))
-void far pascal WARN_UNUSED_SYMBOLS(register word list)
+void far pascal WARN_UNUSED_SYMBOLS(REGISTER_20 word list)
 {
     register word record;
+#ifdef TC101
+    record=SCOPE_W(list,SCOPE_C_SYMBOLS);
+#else
     record=((struct List far *)MK_FP(SCOPE_POOL_SEG,list))->records;
+#endif
     for(;record;record=SYMBOL(record)->next) {
         if(!SYMBOL(record)->name) continue;
         if(SYMBOL(record)->class_number==SC_TAG) {
@@ -377,9 +392,18 @@ void far pascal WARN_UNUSED_SYMBOLS(register word list)
 
 static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)
 {
+#ifdef TC101
+#define right second
+    register unsigned int left=first;
+#else
     register unsigned int left=first,right=second;
+#endif
     if(TYPE_B(left,TYPE_C_KIND)==TK_FUNCTION) {
+#ifdef TC101
+        if(TYPE_W(left,TYPE_C_PARAMS)==0)
+#else
         if(TYPE_W(left,TYPE_C_PARAMS)==0 && (TYPE_W(right,TYPE_C_PARAMS)!=0 || (TYPE_B(right,TYPE_C_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)==0))
+#endif
             return right;
         return left;
     } else {
@@ -391,6 +415,9 @@ static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned
             return left;
     }
 }
+#ifdef TC101
+#undef right
+#endif
 
 /* LOOKUP_MEMBER: finds the struct or union member "name". With a struct type, searches
    its member list. With type 0 (the left operand of . or -> is not a struct, which old
@@ -500,7 +527,7 @@ unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,un
             node=MEMBER_W(node,MEMB_NEXT);
         }
     }
-    created=POOL_ALLOC_REUSE(&MEMBER_SEGMENT,11);
+    created=POOL_ALLOC_REUSE(&MEMBER_SEGMENT,C_MEMBER_RECORD_SIZE);
     if(node) MEMBER_W(node,MEMB_NEXT)=created;
     else head=created;
     MEMBER_W(created,MEMB_NEXT)=0;
@@ -557,7 +584,9 @@ extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)
 {
     unsigned int name;
+#ifndef TC101
     unsigned int type;
+#endif
     register unsigned int node;
     register unsigned int flags;
     name=BCC_SYMBOL_CREATE(text,0);
@@ -569,8 +598,12 @@ unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)
     flags=CFLAG_USED;
     if(!NEAR_HELPER_CALLS) flags|=CFLAG_FAR;
     if(extra) flags|=0x400;
+#ifdef TC101       /* _stklen is no special case in 1.01 */
+    node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,SC_EXTERN,C_HELPER_FUNC_TYPE,0,flags);
+#else
     type=STRING_COMPARE(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(TK_UINT);
     node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,SC_EXTERN,type,0,flags);
+#endif
     return node;
 }
 
@@ -585,7 +618,7 @@ unsigned int far pascal C_NEW_TEMPORARY(unsigned int type)
 /* WARN_USE_BEFORE_ASSIGN: warns "possible use of name before definition" for symbol
    node. */
 
-void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)
+void far pascal WARN_USE_BEFORE_ASSIGN(REGISTER_20 unsigned int node)
 {
     DIAG_NAME_BUFFER=0;
     REPORT_WARNING(MSG_POSSIBLE_USE_BEFORE,NAME_TEXT_COPY(*(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_NAME)));
@@ -593,7 +626,7 @@ void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)
 
 /* C_SYMBOL_ELEMENT_KIND: type kind of the symbol, looking through arrays to the element. */
 
-unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)
+unsigned char far pascal C_SYMBOL_ELEMENT_KIND(REGISTER_20 unsigned int input)
 {
     register unsigned int node;
     node=*(unsigned int far *)MK_FP(CSYM_POOL_SEG,input+CSYM_TYPE);
@@ -605,63 +638,63 @@ unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)
    back end (probably through the hook table): C_MARK_HAS_FRAME sets
    CFLAG_HAS_DEFINITION. */
 
-void far pascal C_MARK_HAS_FRAME(register unsigned int node)
+void far pascal C_MARK_HAS_FRAME(REGISTER_20 unsigned int node)
 {
     CSYM_W(node,CSYM_FLAGS)|=CFLAG_HAS_DEFINITION;
 }
 
 
 /* C_SYMBOL_OFFSET: returns CSYM_OFFSET. */
-unsigned int far pascal C_SYMBOL_OFFSET(register unsigned int node)
+unsigned int far pascal C_SYMBOL_OFFSET(REGISTER_20 unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_OFFSET);
 }
 
 
 /* C_SYMBOL_SEGMENT: returns CSYM_SEGMENT. */
-unsigned int far pascal C_SYMBOL_SEGMENT(register unsigned int node)
+unsigned int far pascal C_SYMBOL_SEGMENT(REGISTER_20 unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_SEGMENT);
 }
 
 
 /* C_SET_SYMBOL_OFFSET: sets CSYM_OFFSET. */
-void far pascal C_SET_SYMBOL_OFFSET(register unsigned int node,unsigned int offset)
+void far pascal C_SET_SYMBOL_OFFSET(REGISTER_20 unsigned int node,unsigned int offset)
 {
     CSYM_W(node,CSYM_OFFSET)=offset;
 }
 
 
 /* C_SET_SYMBOL_SEGMENT: sets CSYM_SEGMENT. */
-void far pascal C_SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int segment)
+void far pascal C_SET_SYMBOL_SEGMENT(REGISTER_20 unsigned int node,unsigned int segment)
 {
     CSYM_W(node,CSYM_SEGMENT)=segment;
 }
 
 
 /* C_SET_SYMBOL_VAR_ENTRY: sets CSYM_VAR_ENTRY (variable table entry). */
-void far pascal C_SET_SYMBOL_VAR_ENTRY(register unsigned int node,unsigned int entry)
+void far pascal C_SET_SYMBOL_VAR_ENTRY(REGISTER_20 unsigned int node,unsigned int entry)
 {
     CSYM_W(node,CSYM_VAR_ENTRY)=entry;
 }
 
 
 /* C_SYMBOL_CLASS: returns the class byte CSYM_CLASS. */
-unsigned int far pascal C_SYMBOL_CLASS(register unsigned int node)
+unsigned int far pascal C_SYMBOL_CLASS(REGISTER_20 unsigned int node)
 {
     return *(unsigned char far *)MK_FP(CSYM_POOL_SEG,node+CSYM_CLASS);
 }
 
 
 /* C_SYMBOL_TYPE: returns CSYM_TYPE. */
-unsigned int far pascal C_SYMBOL_TYPE(register unsigned int node)
+unsigned int far pascal C_SYMBOL_TYPE(REGISTER_20 unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_TYPE);
 }
 
 
 /* C_SYMBOL_VAR_ENTRY: returns CSYM_VAR_ENTRY (variable table entry). */
-unsigned int far pascal C_SYMBOL_VAR_ENTRY(register unsigned int node)
+unsigned int far pascal C_SYMBOL_VAR_ENTRY(REGISTER_20 unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_VAR_ENTRY);
 }

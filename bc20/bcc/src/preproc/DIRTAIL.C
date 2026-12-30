@@ -1,5 +1,6 @@
 /* target: ovr105_C137UNIT */
 /* opts: -mm -O -Z -p -Y -y -B */
+/* opts101: -a -mm -O -Z -p -Y -y */
 /* Role: preprocessor: checks the rest of a directive line, skipping blanks, comments and
    line splices and reporting extra characters. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: one helper for the directive handlers in PREPROC.C, called
@@ -25,7 +26,11 @@ extern unsigned char far pascal INPUT_REFILL(void);
 extern void far pascal COMMENT_BLOCK_BODY(void);
 extern void far pascal COMMENT_LINE_BODY(void);
 extern void far pascal LEX_NEWLINE(char);
+#ifdef TC101
+extern void near pascal SCAN_FINISH(int);
+#else
 extern void far pascal SCAN_FINISH(int);
+#endif
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* CHECK_DIRECTIVE_END: value is the first character after the directive's arguments. */
 static void near pascal CHECK_DIRECTIVE_END(int value)

@@ -71,9 +71,15 @@ unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
     register unsigned int node;
     register unsigned int text;
 
+#ifdef TC101
+    node = NEW_BLOCK();
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_KIND/2] = BLOCK_ASM;
+    size = STRING_LENGTH(first, second) + 1;
+#else
     size = STRING_LENGTH(first, second) + 1;
     node = NEW_BLOCK();
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_KIND/2] = BLOCK_ASM;
+#endif
     text = POOL_ALLOC((char far *)&STRING_POOL_SEG, size + 7);
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_ASM_TEXT/2] = text;
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_JUMP_KIND/2] = JUMP_NONE;
@@ -98,6 +104,12 @@ unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
 
 unsigned int far pascal NEW_LABEL(void);
 
+#ifdef TC101
+#define FUNCTION_STATE_SIZE 0x22        /* bytes from CODEGEN_FUNCTION_SYMBOL on */
+#else
+#define FUNCTION_STATE_SIZE 0x21
+#endif
+
 /* INIT_FUNCTION_STATE: starts a new function for the back end (called by
    START_FUNCTION_STATE): clears the per-function globals from CODEGEN_FUNCTION_SYMBOL up
    to CODEGEN_FUNCTION_FLAGS (0x21 bytes), counts FUNCTION_SERIAL, stores the
@@ -110,7 +122,7 @@ unsigned int far pascal INIT_FUNCTION_STATE(
     unsigned int file, unsigned int line, unsigned int poshigh,
     unsigned int poslow)
 {
-    RTL_MEMSET((char far *)MK_FP(_DS, (unsigned)&CODEGEN_FUNCTION_SYMBOL), 0, 0x21);
+    RTL_MEMSET((char far *)MK_FP(_DS, (unsigned)&CODEGEN_FUNCTION_SYMBOL), 0, FUNCTION_STATE_SIZE);
     FUNCTION_SERIAL++;
     CODEGEN_FUNCTION_SYMBOL = symbol;
     CODEGEN_RETURN_TYPE = type;
@@ -122,8 +134,13 @@ unsigned int far pascal INIT_FUNCTION_STATE(
     FUNCTION_START_LINE = line;
     _AX = poshigh;
     _DX = poslow;
+#ifdef TC101
+    FUNCTION_SOURCE_POS_LOW = _DX;
+    FUNCTION_SOURCE_POS_HIGH = _AX;
+#else
     FUNCTION_SOURCE_POS_HIGH = _AX;
     FUNCTION_SOURCE_POS_LOW = _DX;
+#endif
     FUNCTION_RETURN_LABEL = NEW_LABEL();
     CODE_OP_NEXT_INDEX = 1;
     CODEGEN_USED_REG_MASK = 0;
@@ -172,8 +189,13 @@ extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
    (TK_LONG and up), BLOCKF_UNSIGNED_SWITCH an unsigned char, short or int. The case list
    and default come later (SET_SWITCH_BLOCK_INFO); SWITCH.C lowers the block. */
 unsigned int far pascal NEW_SWITCH_BLOCK(
+#ifdef TC101
+    register unsigned int selector, unsigned int file1, unsigned int line1,
+    register unsigned int file2, unsigned int line2)
+#else
     register unsigned int selector, register unsigned int file1, unsigned int line1,
     unsigned int file2, unsigned int line2)
+#endif
 {
     long value;
 
@@ -185,9 +207,13 @@ unsigned int far pascal NEW_SWITCH_BLOCK(
             NEW_CODE_NODE(OP_LINE, COPF_DEAD, file2, line2);
     }
     if (ERROR_COUNT == 0) {
+#ifdef TC101
+        value = GENERATE_EXPRESSION(LABEL_REGISTER_NEED(selector), 1);
+#else
         GENERATE_EXPRESSION(LABEL_REGISTER_NEED(selector), 1);
         ((unsigned int *)&value)[1] = _DX;
         ((unsigned int *)&value)[0] = _AX;
+#endif
     } else {
         _AX = 0;
         ((unsigned int *)&value)[1] = _AX;
@@ -279,12 +305,21 @@ extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
    expression 'expression' (0 for none) for its side effects (GENERATE_EXPRESSION with mode
    0, after LABEL_REGISTER_NEED; skipped after errors). Returns the block. */
 unsigned int far pascal NEW_EXPRESSION_BLOCK(
+#ifdef TC101
+    unsigned int expression, unsigned int left, unsigned int line1,
+    register unsigned int right, unsigned int line2)
+#else
     unsigned int expression, unsigned int file1, unsigned int line1,
     unsigned int file2, unsigned int line2)
+#endif
 {
+#ifdef TC101
+    register unsigned int result;
+#else
     unsigned int result;
     register unsigned int left = file1;
     register unsigned int right = file2;
+#endif
 
     CURRENT_CODE_BLOCK = result = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
@@ -340,8 +375,13 @@ extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
 /* NEW_JUMP_BLOCK: makes a block that only jumps unconditionally to block 'target' (after
    its line marks). Returns the block. */
 unsigned int far pascal NEW_JUMP_BLOCK(
+#ifdef TC101
+    unsigned int target, unsigned int file1, unsigned int line1,
+    register unsigned int file2, unsigned int line2)
+#else
     unsigned int target, register unsigned int file1, unsigned int line1,
     unsigned int file2, unsigned int line2)
+#endif
 {
     register unsigned int result;
 
@@ -375,7 +415,7 @@ unsigned int far pascal NEW_LABEL(void)
    means is not visible here. */
 void far pascal SET_BLOCK_1C_FLAG_1(unsigned int node)
 {
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_FLAGS/2] |= 1;
+    CNODE_W(node, CNODE_FLAGS) |= 1;
 }
 
 
@@ -420,12 +460,21 @@ extern void far pascal EMIT_RETURN_VALUE(unsigned int);
 /* NEW_RETURN_JUMP_BLOCK: 'return expression;' ('expression' 0 for a plain return): a code block that loads the return value
    (EMIT_RETURN_VALUE) followed by a jump to FUNCTION_RETURN_LABEL. Returns the first block. */
 unsigned int far pascal NEW_RETURN_JUMP_BLOCK(
+#ifdef TC101
+    unsigned int expression, unsigned int left, unsigned int line1,
+    register unsigned int right, unsigned int line2)
+#else
     unsigned int expression, unsigned int file1, unsigned int line1,
     unsigned int file2, unsigned int line2)
+#endif
 {
+#ifdef TC101
+    register unsigned int result;
+#else
     register unsigned int left = file1;
     register unsigned int right = file2;
     unsigned int result;
+#endif
     CURRENT_CODE_BLOCK = result = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
         if (left)
@@ -454,11 +503,19 @@ extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
    errors (the new block is freed when the condition made nothing). */
 unsigned int far pascal NEW_BRANCH_BLOCK(
     unsigned int sense, unsigned int condition, unsigned int target,
+#ifdef TC101
+    unsigned int file1, unsigned int line1, unsigned int file2,
+    unsigned int line2)
+{
+    register unsigned int result;
+    register unsigned int found;
+#else
     register unsigned int file1, unsigned int line1, unsigned int file2,
     unsigned int line2)
 {
     unsigned int result;
     register unsigned int found;
+#endif
 
     result = CURRENT_CODE_BLOCK = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {

@@ -91,14 +91,22 @@ void far pascal CPP_MARK_HAS_FRAME(register unsigned int storage)
 }
 
 /* CPP_SET_SYMBOL_OFFSET: stores 'value' in word 4 of the record (see CPP_SYMBOL_OFFSET). */
+#ifdef TC101
+void far pascal CPP_SET_SYMBOL_OFFSET(register unsigned int storage,unsigned int value)
+#else
 void far pascal CPP_SET_SYMBOL_OFFSET(register unsigned int storage,register unsigned int value)
+#endif
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+4)=value;
     else AT_W(CSYM_POOL_SEG,storage+4)=value;
 }
 
 /* CPP_SET_SYMBOL_SEGMENT: sets the record's segment id. */
+#ifdef TC101
+void far pascal CPP_SET_SYMBOL_SEGMENT(register unsigned int storage,unsigned int segment)
+#else
 void far pascal CPP_SET_SYMBOL_SEGMENT(register unsigned int storage,register unsigned int segment)
+#endif
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+2)=segment;
     else AT_W(CSYM_POOL_SEG,storage+2)=segment;
@@ -107,7 +115,11 @@ void far pascal CPP_SET_SYMBOL_SEGMENT(register unsigned int storage,register un
 /* CPP_SET_SYMBOL_REGISTER: the symbol has become a register variable: sets bit 8 in the
    flag word and stores register 'reg' where other records have the segment id
    (ASSIGN_REGISTER_VARIABLES calls it with the register number). */
+#ifdef TC101
+void far pascal CPP_SET_SYMBOL_REGISTER(register unsigned int storage,unsigned int reg)
+#else
 void far pascal CPP_SET_SYMBOL_REGISTER(register unsigned int storage,register unsigned int reg)
+#endif
 {
     if(storage&1) {
         AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+8)|=8;
@@ -119,7 +131,11 @@ void far pascal CPP_SET_SYMBOL_REGISTER(register unsigned int storage,register u
 }
 
 /* CPP_SET_SYMBOL_VAR_ENTRY: sets word 0 of the record, the variable-table entry. */
+#ifdef TC101
+void far pascal CPP_SET_SYMBOL_VAR_ENTRY(register unsigned int storage,unsigned int value)
+#else
 void far pascal CPP_SET_SYMBOL_VAR_ENTRY(register unsigned int storage,register unsigned int value)
+#endif
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,storage&0xFFFE)=value;
     else AT_W(CSYM_POOL_SEG,storage)=value;
@@ -199,7 +215,11 @@ unsigned char far pascal TYPE_KIND_OF(register unsigned int type)
    'name', declaring it as a global function of type RUNTIME_HELPER_FUNC_TYPE the first
    time. The symbol is marked SFLAG_USED; on first declaration SFLAG_PASCAL follows
    'is_pascal', and with CPP_MODE the linkage is set to 2 (as for main). */
+#ifdef TC101
+unsigned int far pascal CPP_DECLARE_RUNTIME_SYMBOL(char near *name,unsigned int is_pascal)
+#else
 unsigned int far pascal CPP_DECLARE_RUNTIME_SYMBOL(register char near *name,unsigned int is_pascal)
+#endif
 {
     register unsigned int symbol;
 
@@ -236,10 +256,17 @@ unsigned int far pascal CPP_LITERAL_SYMBOL(void)
    exactly 3, or a class with a constructor (TYPEF_CTOR). */
 unsigned int far pascal CPP_COUNT_PARAMETERS(register unsigned int type)
 {
+#ifdef TC101
+    unsigned int count;
+    unsigned int parameter;
+    unsigned int size;
+    register unsigned int result_type;
+#else
     unsigned int parameter;
     unsigned int result_type;
     unsigned int size;
     register unsigned int count;
+#endif
 
     if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) type=TYPE_W(type,TYPE_TARGET);
     if(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) return 0x7FFF;

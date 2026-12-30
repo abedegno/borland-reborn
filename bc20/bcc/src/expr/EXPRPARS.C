@@ -5,6 +5,7 @@
    STASSIGN, STCVT8, STCVTA, STCVTC, C_ADDRESS_OF (+6 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y -k- */
+/* opts101: -a -mm -G -O -Z -p -Y -k- -y */
 /* Overview: the expression parser of the C-mode front end (the STMTC.C side), which
    type-checks as it parses. There is no separate analysis pass here: every operator
    node is built through TYPECHECK_OPERATOR, which inserts the conversions and reports

@@ -1,5 +1,6 @@
 /* target: ovr167_C132UNIT */
 /* opts: -mm -O -Z -p -Y -y */
+/* opts101: -a -mm -O -Z -p -Y -y -k- */
 /* Role: C++ compiler-generated special members (constructors, assignment). Entry points:
    INIT_VECTOR_ELEMENTS, BUILD_SPECIAL_MEMBER_BODY. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the bodies of the special members the compiler declares for a class
@@ -26,6 +27,13 @@
 #include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
+#ifdef TC101
+/* 1.01 reads the class flags of a class as a byte */
+#define TAG_B(r,o) (*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
+#define CLASS_FLAGS_OF(t) TAG_B(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#endif
 
 
 extern long far pascal FORMAT_SPECIAL_MEMBER(unsigned int,unsigned int,unsigned int);
@@ -145,7 +153,7 @@ unsigned int far pascal INIT_VECTOR_ELEMENTS(unsigned int array,register unsigne
         product*=*((long far *)MK_FP(TYPE_POOL,type+TYPE_PARAMS));
         type=TYPE_W(type,TYPE_TARGET);
     }
-    has_hidden=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
+    has_hidden=(CLASS_FLAGS_OF(type)&TAGF_VIRTUAL_BASES)!=0;
     member=FIND_MEMBER_BY_NAME(CTOR_NAME,type);
     entry=member==0 ? 0 : MEMBER_W(member,MEMB_VALUE);
     while (entry) {
@@ -187,7 +195,7 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
         product*=*((long far *)MK_FP(TYPE_POOL,type+TYPE_PARAMS));
         type=TYPE_W(type,TYPE_TARGET);
     }
-    has_hidden=(TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) && mode==NAME_CONSTRUCTOR;
+    has_hidden=(CLASS_FLAGS_OF(type)&TAGF_VIRTUAL_BASES) && mode==NAME_CONSTRUCTOR;
     member=FIND_MEMBER_BY_NAME(TOKEN_NAMES[mode],type);
     node=MEMBER_W(member,MEMB_VALUE);
     while (node) {
@@ -294,13 +302,18 @@ extern unsigned int far pascal BUILD_VPTR_INITS(unsigned int,unsigned int);
    COPY_VECTOR_ELEMENTS), members flagged 0x20 or 0x80 skipped; then the vptr stores. */
 static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned int types)
 {
+#ifdef TC101
+    register unsigned int base,member;
+    unsigned int source,hidden,self,result,node,child,right,left,cursor;
+#else
     register unsigned int base,result;
     unsigned int source,hidden,self,node,member,child,right,left,cursor;
+#endif
     cursor=TYPE_W(types,TYPE_PARAMS);
     self=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     cursor=FORMAL_W(cursor,FORMAL_NEXT);
     source=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
-    if(TAG_W(CLASS_BODY(input),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
+    if(CLASS_FLAGS_OF(input)&TAGF_VIRTUAL_BASES) {
         hidden=source;
         source=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(cursor,FORMAL_NEXT),FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     } else hidden=0;
@@ -349,7 +362,7 @@ static unsigned int far pascal BUILD_DEFAULT_CTOR_BODY(unsigned int node,unsigne
     register unsigned int result,link;
     link=TYPE_W(other,TYPE_PARAMS);
     self=FIND_NAME_IN_LIST(FORMAL_W(link,FORMAL_NAME),SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
-    if(TAG_W(CLASS_BODY(node),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+    if(CLASS_FLAGS_OF(node)&TAGF_VIRTUAL_BASES)
         hidden=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(link,FORMAL_NEXT),FORMAL_NAME),
                        SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     else hidden=0;

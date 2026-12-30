@@ -1,5 +1,6 @@
 /* target: ovr106_C226UNIT */
 /* opts: -mm -G -O -Z -p -Y -B -TjNOSMART */
+/* opts101: -a -mm -G -O -Z -p -Y -y */
 /* Role: lexer. Entry points: INIT_LEXER_POOLS, INIT_LEXER_STATE, LEX_NEXT_TOKEN, LEX_HASH,
    LEX_READ, NAME_VALIDATE, LEX_NEWLINE, LEX_WHITESPACE (+7 more). Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -591,6 +592,22 @@ no_arguments:
     }
     text = TOKEN_PTR;
     MACRO_EXPANSION_DEPTH++;
+#ifdef TC101
+    /* 1.01 finds an empty argument list only after reading it as an argument */
+    c = READ_MACRO_ARGUMENT(&text_offset);
+    if (c == CHAR_EOF)
+        return 1;
+    while (*text == ' ' || *text == '\t')
+        text++;
+    if (*text == 0 && c == ')') {
+        if (count != 0) {
+            LEX_ERROR(symbol);
+            goto no_arguments;
+        }
+        (void)0;        /* match: keeps the jump of the goto that follows */
+        goto no_arguments;
+    }
+#else
     c = SCAN_NEXT(' ');
     if (c == ')') {
         if (count != 0)
@@ -604,6 +621,7 @@ no_arguments:
         return 1;
     while (*text == ' ' || *text == '\t')
         text++;
+#endif
     first = POOL_ALLOC(&POOL_A, 0);
     for (;;) {
         end = text + STRING_LENGTH((char far *)text) - 1;
@@ -663,7 +681,12 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != '_' || text[1] != '_')
         return 0;
     text += 2;
-    if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI)
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 &&
+#ifdef TC101
+        LANGUAGE_MODE != 0)
+#else
+        LANGUAGE_MODE == LANG_ANSI)
+#endif
         return PREDEF_ONE;
     else if (STRING_COMPARE(text, (char far *)PRED_NAME_2) == 0 && (OPTION_FLAGS & 1))
         return PREDEF_ONE;
@@ -904,9 +927,9 @@ extern char  NAME_LIMIT;
    the buffer as needed; leave INPUT_INDEX on the first other character, then
    NUL-terminate the copy, cut to NAME_LIMIT significant characters. Characters past
    TOKEN_LIMIT are consumed but not stored; the lookup always uses the base table
-   CHAR_CLASS+1 (not CHAR_CLASS_PTR); TOKEN_PTR is left unchanged. The IDE has it in
-   plain C, for a buffer of 0x1000 characters. */
-#ifdef IDE
+   CHAR_CLASS+1 (not CHAR_CLASS_PTR); TOKEN_PTR is left unchanged. The IDE and 1.01
+   have it in plain C, for a buffer of 0x1000 characters. */
+#if defined(IDE) || defined(TC101)
 void far pascal LEX_WHITESPACE(char value)
 {
     register char *p;
@@ -1482,7 +1505,7 @@ static int near pascal LEX_CHARACTER(void)
     long characters;
     register int count;
 
-#ifdef IDE
+#if defined(IDE) || defined(TC101)
     characters = 0;
 #else
     ((int *)&characters)[0] = 0;
@@ -1505,6 +1528,10 @@ static int near pascal LEX_CHARACTER(void)
     }
 #ifdef IDE
     if (DEBUG_INT_SIZE != 4)
+        characters = (int)characters;
+    TOKEN_CONST_VALUE = TOKEN_CONVERT(characters, TK_INT);
+#elif defined(TC101)
+    if (KIND_SIZE_TABLE[TK_INT * 4] != 4)
         characters = (int)characters;
     TOKEN_CONST_VALUE = TOKEN_CONVERT(characters, TK_INT);
 #else

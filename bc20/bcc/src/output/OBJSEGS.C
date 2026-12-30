@@ -29,6 +29,12 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#ifdef TC101
+/* 1.01 keeps this parameter in the frame */
+#define PARAM_REGISTER
+#else
+#define PARAM_REGISTER register
+#endif
 
 
 extern unsigned int STRING_POOL_SEG; extern unsigned int SEGMENT_LIST_HEAD;
@@ -106,7 +112,7 @@ void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
    (SEGDEF_PARENT_ID), without using up a segment number. Used for virtual segments
    (CPPCTOR.C, CPPFINAL.C pass SEGMENT_VIRTUAL + OBJ_EXTERN_INDEX), which are written as
    COMDEF records inside their parent. Returns segment. */
-unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(register unsigned int segment,unsigned int parent,unsigned int alignment,unsigned int name)
+unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(PARAM_REGISTER unsigned int segment,unsigned int parent,unsigned int alignment,unsigned int name)
 {
     unsigned int saved;
     saved=SEGMENT_COUNT;
@@ -161,7 +167,11 @@ unsigned int far pascal FIND_SEGMENT(unsigned int key)
    the segment's current size, and returns it. */
 static unsigned int near pascal ALLOCATE_DATA_BLOCK(register unsigned int segment)
 {
+#ifdef TC101
+    register unsigned int block;
+#else
     unsigned int block;
+#endif
     block = POOL_ALLOC(&SEG_DATA_BLOCK_POOL_SEG, 10);
     RTL_MEMSET(MK_FP(SEG_DATA_BLOCK_POOL_SEG, block), 0, 10);
     W(SEG_DATA_BLOCK_POOL_SEG, block, SEGBLK_START) = W(SEGDEF_POOL_SEG, segment, SEGDEF_SIZE);
@@ -326,7 +336,7 @@ extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char);
 extern unsigned int far * far pascal HEAP_ALLOC_HANDLE(unsigned int);
 extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
-#define HANDLE(r) (*((unsigned int far * far *)MK_FP(SEGDEF_POOL_SEG,(r)+0x13)))
+#define HANDLE(r) (*((unsigned int far * far *)MK_FP(SEGDEF_POOL_SEG,(r)+SEGDEF_BUFFER_HANDLE)))
 
 /* OBJ_PUT_DATA_BYTE: appends one byte to the selected segment: to the code buffer while
    code is being generated, else to the last data block (a new one every 400h bytes) and
@@ -335,7 +345,11 @@ extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
    becomes FFFFh). */
 void far pascal OBJ_PUT_DATA_BYTE(unsigned char value)
 {
+#ifdef TC101
+    unsigned int delta,position;
+#else
     unsigned int delta,position,size;
+#endif
     register unsigned int node;
     register unsigned int block;
     node=SELECTED_SEGDEF_ENTRY;
@@ -353,9 +367,13 @@ void far pascal OBJ_PUT_DATA_BYTE(unsigned char value)
     position=SEGBLK_W(block,SEGBLK_START)+SEGBLK_W(block,SEGBLK_LENGTH);
     delta=position-SEGDEF_W(node,SEGDEF_BUFFER_BASE);
     if ((delta&0x3FF)==0) {
+#ifdef TC101
+        RESIZE_POOL_BLOCK(HANDLE(node),delta+0x400);
+#else
         size=delta+0x400;
         if (size==0) size=0xFFFF;
         RESIZE_POOL_BLOCK(HANDLE(node),size);
+#endif
     }
     *((unsigned char far *)MK_FP(*HANDLE(node),delta))=value;
     ++SEGBLK_W(block,SEGBLK_LENGTH);

@@ -20,6 +20,9 @@
    tokens that may appear inside a bracketed or parenthesised group.
    TOK_SCOPE is '::' (TOK_SCOPE); a name followed by '::' is a qualifier, not a type
    name. */
+#ifdef TC101       /* 1.01: no parameter, the tokens are always recorded in stream mode 3 */
+#define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
+#endif
 #include "LOOKAHD.H"
 #include "TOKEN.H"
 #define PEEK_KIND() (PEEK_TOKEN(), TOKEN_TYPE.kind)
@@ -97,12 +100,21 @@ unsigned char far pascal SCAN_DECLARATOR(register unsigned int mode)
 {
     unsigned char named;
     unsigned char parenthesized;
+#ifdef TC101
+    /* 1.01 looks for "name:" here, before the modifiers. */
+    if(CURRENT_TOKEN==TOK_IDENT && PEEK_KIND()==TOK_COLON) {
+        ADVANCE_TOKEN();
+        ADVANCE_TOKEN();
+    }
+#endif
     while(TYPE_FLAGS[CURRENT_TOKEN]&0x2000)
         ADVANCE_TOKEN();
+#ifndef TC101
     if(CURRENT_TOKEN==TOK_IDENT && PEEK_KIND()==TOK_SCOPE) {
         ADVANCE_TOKEN();
         ADVANCE_TOKEN();
     }
+#endif
     while(CURRENT_TOKEN==TOK_STAR || CURRENT_TOKEN==TOK_AMPERSAND) {
         ADVANCE_TOKEN();
         while(TYPE_FLAGS[CURRENT_TOKEN]&0x2000)
@@ -181,16 +193,23 @@ unsigned char far pascal BCC_PARSE_QUERY(void)
     }
     if(CURRENT_TOKEN==TOK_ELLIPSIS)
         ADVANCE_TOKEN();
+#ifdef TC101       /* 1.01 leaves the ')' as the current token */
+    return CURRENT_TOKEN==TOK_RPAREN;
+#else
     if(CURRENT_TOKEN!=TOK_RPAREN)
         return 0;
     ADVANCE_TOKEN();
     return 1;
+#endif
 }
 
 /* IS_PAREN_TYPE_NAME: called with the current token '(': returns 1 if the parentheses
    hold just a type name, as in a cast "(T *)x" or "sizeof(T)". Records the tokens in
    replay stream mode and rewinds afterwards, so the token position is unchanged; if
    that stream is already being replayed the answer is 0. */
+#ifdef TC101
+#define mode 3
+#endif
 unsigned char far pascal IS_PAREN_TYPE_NAME(register unsigned int mode)
 {
     unsigned char result;

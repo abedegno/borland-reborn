@@ -46,7 +46,40 @@ void far pascal APPEND_POOL_BYTE(char value)
    earlier string, but it must end before 'value'. The compiler's search is inline
    assembler: repne scasb finds the first byte and repe cmpsb confirms the rest, with DS
    pointing at the pool. */
-#ifdef IDE
+#ifdef TC101
+/* 1.01 has the search in C: it compares the string with every place before it. */
+unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
+{
+    unsigned int length;
+    unsigned int from;
+    unsigned int string;
+    unsigned char far *a;
+    unsigned char far *b;
+    register unsigned int found;
+    register int count;
+
+    length = DATA_BYTE_POOL_LENGTH - value;
+    from = 0;
+    string = value;
+    found = 0;
+    if (value < length) return value;
+    for (;;) {
+        if (value - length < found) break;
+        a = MK_FP(DATA_BYTE_POOL_SEG, string);
+        b = MK_FP(DATA_BYTE_POOL_SEG, from);
+        count = length;
+        while (*a++ == *b++)
+            if (!--count) {
+                DATA_BYTE_POOL_WORD6 = 0;
+                DATA_BYTE_POOL_LENGTH = value;
+                return found;
+            }
+        found++;
+        from++;
+    }
+    return value;
+}
+#elif defined(IDE)
 /* The IDE has the search in C: it compares the string with every place before it. */
 unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
 {

@@ -1,5 +1,6 @@
 /* target: ovr067_C11FIND */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: C++ classes: parses constructor member-initializer lists and compiles constructor
    and destructor bodies with base, virtual-base, member and vptr setup. Entry points:
    PARSE_MEMBER_INITIALIZERS, COMPILE_CONSTRUCTOR, COMPILE_DESTRUCTOR. Map of all sources:
@@ -32,6 +33,13 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#ifdef TC101
+/* 1.01 reads the class flags of a class as a byte */
+#define TAG_B(r,o) (*(unsigned char far *)MK_FP(TAG_BODY_POOL_SEG,(r)+(o)))
+#define CLASS_FLAGS_OF(t) TAG_B(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#else
+#define CLASS_FLAGS_OF(t) TAG_W(CLASS_BODY(t),TAG_CLASS_FLAGS)
+#endif
 
 
 /* discards a parsed tree while suppressing ordinary call handling. */
@@ -53,11 +61,21 @@ static void near pascal SKIP_INITIALIZER_ARGUMENTS(void)
    accepted when it is a virtual base (only virtual bases may be initialized by a more
    derived class). Returns the BASE record or 0. The name is the file's, not the
    function's job. */
-static unsigned int near pascal CTORBODY(register unsigned int owner,
+static unsigned int near pascal CTORBODY(
+#ifdef TC101
+    unsigned int owner,
+#else
+    register unsigned int owner,
+#endif
     unsigned int target)
 {
+#ifdef TC101
+    register unsigned int parameter;
+    register unsigned int found;
+#else
     unsigned int found;
     register unsigned int parameter;
+#endif
 
     parameter=TAG_W(CLASS_BODY(owner),TAG_BASES);
     while(parameter) {
@@ -261,7 +279,7 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     CTOR_DTOR_MODE=1;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     CTOR_CHECK_THIS_ASSIGN=0;
-    hidden=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    hidden=(CLASS_FLAGS_OF(CURRENT_CLASS_TYPE)&TAGF_SIMPLE_BASES)!=0;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     initial=FIND_NAME_IN_LIST(VTABLE_PTR_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     expression=PARSE_MEMBER_INITIALIZERS(hidden,initial);
@@ -332,7 +350,7 @@ void far pascal COMPILE_DESTRUCTOR(void)
     CTOR_DTOR_MODE=2;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     begin=NEW_LABEL_IF_ENABLED();
-    CTOR_CHECK_THIS_ASSIGN=(TAG_W(CLASS_BODY(CURRENT_CLASS_TYPE),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
+    CTOR_CHECK_THIS_ASSIGN=(CLASS_FLAGS_OF(CURRENT_CLASS_TYPE)&TAGF_SIMPLE_BASES)!=0;
     PACKED_INIT_EXPR=0;
     CTOR_THIS_ASSIGNED=0;
     CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);

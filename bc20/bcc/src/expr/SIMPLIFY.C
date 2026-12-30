@@ -27,6 +27,9 @@
       nodes propagate: an operator with an error operand becomes the error node.
       CONSTANT_TRUTH_VALUE answers 0 (false), 1 (true) or 2 (unknown). */
 #include <dos.h>
+#ifdef TC101
+#define STACK_FLOOR 0x892C
+#endif
 #include "BUILD.H"
 #include "RTL.H"
 #include "DATA.H"
@@ -312,7 +315,11 @@ extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int
 
 /* SIMPLIFY_CALL: simplifies the callee (as an object) and every argument; any error
    operand makes the whole call an error node. */
+#ifdef TC101
+NODE_PART pascal SIMPLIFY_CALL(unsigned int expr)
+#else
 NODE_PART pascal SIMPLIFY_CALL(register unsigned int expr)
+#endif
 {
     unsigned char zero;
     unsigned int argument;
@@ -611,6 +618,45 @@ extern unsigned int far pascal MAKE_DEREFERENCE(unsigned int);
    through a _seg pointer. A ?:, = or EOP_MEMBER_PTR object is used through its address.
    A bitfield member keeps its member node, with the offset now 0. A member node naming
    a symbol (EOP_SYMBOL) is turned into a silent error. */
+#ifdef TC101         /* 1.01: no special case for _seg and huge pointers */
+static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int mode)
+{
+    unsigned int address;
+    unsigned char direct;
+    unsigned int right;
+    unsigned int left;
+
+    left=EXPR_W(expr,EXPR_LEFT);
+    right=EXPR_W(expr,EXPR_RIGHT);
+    if (EXPR_W(right,EXPR_OP)==EOP_SYMBOL)
+        return REPORT_EXPR_ERROR_PLAIN(0,expr);
+    direct=EXPR_W(left,EXPR_OP)==EOP_QUESTION || EXPR_W(left,EXPR_OP)==EOP_ASSIGN || EXPR_W(left,EXPR_OP)==EOP_MEMBER_PTR;
+    if (EXPR_W(left,EXPR_OP)==EOP_SYMBOL)
+        EXPR_W(left,EXPR_RIGHT)+=EXPR_W(right,EXPR_LEFT);
+    else if (EXPR_W(right,EXPR_LEFT)!=0 || direct) {
+        address=MAKE_ADDRESS_OF(left);
+        if (!direct) {
+            address=MAKE_BINARY_NODE(TOK_PLUS,address,MAKE_INT_CONSTANT(SIZE_T_TYPE,EXPR_W(right,EXPR_LEFT)));
+            EXPR_W(address,EXPR_TYPE)=EXPR_W(EXPR_W(address,EXPR_LEFT),EXPR_TYPE);
+            EXPR_B(address,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
+            left=SIMPLIFY_NODE(MAKE_DEREFERENCE(address),mode==0 ? 0 : 4,mode);
+        } else {
+            left=MAKE_UNARY_NODE(TOK_XOR,address);
+            EXPR_B(left,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
+        }
+    }
+    EXPR_W(left,EXPR_TYPE)=EXPR_W(expr,EXPR_TYPE);
+    if (EXPR_B(right,EXPR_NODE_FLAGS)&NODEF_BIT_FIELD) {
+        EXPR_W(right,EXPR_LEFT)=0;
+        EXPR_W(expr,EXPR_LEFT)=left;
+    } else {
+        FREE_EXPR_NODE(right);
+        FREE_EXPR_NODE(expr);
+        expr=left;
+    }
+    return expr;
+}
+#else
 static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int mode)
 {
     unsigned int right;
@@ -657,6 +703,7 @@ static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int m
     }
     return expr;
 }
+#endif
 
 
 extern unsigned int far *BCC_TYPE_PTR;
@@ -1408,6 +1455,7 @@ static unsigned int near pascal SIMPLIFY_ASSIGN(unsigned int expr)
 }
 
 
+#ifndef TC101         /* 1.01: SIMPLIFY_BINARY does it */
 /* SIMPLIFY_COMMA: simplifies a chain of commas without recursion, in the same threaded
    stack style as ANALYZE_COMMA_EXPR (expr/COMMAEXP.C): left_stack and right_stack are
    kept in the EXPR_LEFT / EXPR_RIGHT words of the pushed nodes and NODEF_PUSHED marks a
@@ -1482,6 +1530,7 @@ NODE_PART pascal SIMPLIFY_COMMA(unsigned int expr,unsigned int mode)
         return expr;
     }
 }
+#endif
 
 
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
@@ -1601,6 +1650,19 @@ NODE_PART pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int flags,
             break;
 #ifdef IDE          /* the IDE lists the operators without a rule */
         case EOP_ANDAND: case EOP_OROR:
+            break;
+#endif
+#ifdef TC101
+        case EOP_COMMA:         /* drops the side that does nothing */
+            if (IS_SIDE_EFFECT_FREE(EXPR_W(expr,EXPR_LEFT))) {
+                old=expr;
+                expr=EXPR_W(expr,EXPR_RIGHT);
+                FREE_EXPR_TREE(EXPR_W(old,EXPR_LEFT));
+            } else if (mode==0 && IS_SIDE_EFFECT_FREE(EXPR_W(expr,EXPR_RIGHT))) {
+                old=expr;
+                expr=EXPR_W(expr,EXPR_LEFT);
+                FREE_EXPR_TREE(EXPR_W(old,EXPR_RIGHT));
+            }
             break;
 #endif
         case EOP_ASSIGN:
@@ -1733,9 +1795,11 @@ NODE_DISPATCHER pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
         case EOP_QUESTION:
             expr=SIMPLIFY_CONDITIONAL(expr,mode);
             break;
+#ifndef TC101
         case EOP_COMMA:
             expr=SIMPLIFY_COMMA(expr,mode);
             break;
+#endif
         case EOP_SYMBOL:
             switch (SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_STORAGE_CLASS)>>3) {
             case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_PSEUDO_REG: case SC_INTRINSIC:

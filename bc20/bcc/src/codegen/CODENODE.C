@@ -17,7 +17,7 @@
    store raw words. Writing the word at COP_REGISTER clears both COP_REGISTER and
    COP_REG_CLASS. MARK_VARIABLE_ACCESS runs over finished block chains and records in each
    variable's VAR_FLAGS how its leaf ops use it.
-   Table flags used (the long at CODE_OP_INFO_TABLE+op*19): OPF_VARIABLE, OPF_STORES_LEFT,
+   Table flags used (the long at CODE_OP_INFO_TABLE+op*OP_INFO_SIZE): OPF_VARIABLE, OPF_STORES_LEFT,
    OPF_NO_USE, and OPF_NO_OPERANDS, which on a variable leaf probably means that the op
    takes the variable's address. */
 #include <dos.h>
@@ -115,13 +115,9 @@ unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned char opcode,
 }
 
 
-/* NEW_CONSTANT_NODE: appends op 'opcode' carrying a long constant. Callers pass a long (see
-   the prototypes in SAVEREGS.C, NEW_CONSTANT_NODE(unsigned int,long)); in this pascal
-   definition the long arrives as two words, 'high' and 'low',
-   and they are stored so the long reads back little-endian at OPND_CONST_VALUE. Returns the
-   op number. */
-unsigned int far pascal NEW_CONSTANT_NODE(unsigned char opcode,
-                                     unsigned int high, unsigned int low)
+/* NEW_CONSTANT_NODE: appends op 'opcode' carrying the long constant 'value'; returns the op
+   number. */
+unsigned int far pascal NEW_CONSTANT_NODE(unsigned char opcode, long value)
 {
     register unsigned int op;
     op = POOL_ALLOC((char far *)MK_FP(_DS, (unsigned)&CODE_OP_POOL_SEG), 4);
@@ -129,11 +125,7 @@ unsigned int far pascal NEW_CONSTANT_NODE(unsigned char opcode,
     *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op)) = opcode;
     *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, op + COP_FLAGS)) = 0;
     *((unsigned int far *)MK_FP(CODE_OP_POOL_SEG, op + COP_REGISTER)) = 0;
-    _ES = CODE_OPERAND_POOL_SEG;
-    _AX = high;
-    _DX = low;
-    *((unsigned int far *)MK_FP(_ES, op + OPND_RIGHT)) = _AX;
-    *((unsigned int far *)MK_FP(_ES, op)) = _DX;
+    *((long far *)MK_FP(CODE_OPERAND_POOL_SEG, op)) = value;
     _AX = CODE_OP_NEXT_INDEX;
     CODE_OP_NEXT_INDEX++;
     return _AX;
@@ -152,14 +144,22 @@ extern unsigned int VARIABLE_TABLE_SEG;
    chains join the function's block list. */
 void far pascal MARK_VARIABLE_ACCESS(register unsigned int list)
 {
+#ifdef TC101
+    unsigned int attributes;             /* 1.01 reads the low word of the flags */
+#else
     unsigned long attributes;
+#endif
     register unsigned int cursor, count;
 
     while (list) {
         if (CNODE_W(list, CNODE_KIND) == BLOCK_CODE || CNODE_W(list, CNODE_KIND) == BLOCK_SWITCH) {
             cursor = CNODE_W(list, CNODE_FIRST_OP) * 4;
             for (count = CNODE_W(list, CNODE_OP_COUNT); count; count--, cursor += 4) {
+#ifdef TC101
+                attributes = *((unsigned int near *)(CODE_OP_INFO_TABLE +
+#else
                 attributes = *((unsigned long near *)(CODE_OP_INFO_TABLE +
+#endif
                     COP_B(cursor, COP_OPCODE) * OP_INFO_SIZE));
                 if ((attributes & OPF_VARIABLE) == 0) continue;
                 if (attributes & OPF_NO_OPERANDS)

@@ -38,8 +38,13 @@ extern struct Operand FIRST_ASM_OPERAND,SECOND_ASM_OPERAND;
 #define O_SEG_REG   2
 #define O_INDEX_REG 3
 #define O_REG       4
+#ifdef TC101        /* word aligned */
+#define O_VALUE     6
+#define O_SYMBOL    8
+#else
 #define O_VALUE     5
 #define O_SYMBOL    7
+#endif
 
 
 void far pascal EMIT_INSN_NO_OPERANDS(unsigned int insn);
@@ -72,8 +77,36 @@ void far pascal EMIT_INSN_STACK_REG(unsigned int insn, unsigned int offset, unsi
 }
 
 
-void far pascal EMIT_INSN_REG_STACK(unsigned int insn, unsigned char reg, unsigned int offset);
 
+
+#ifdef TC101
+extern unsigned int VARIABLE_TABLE_SEG;
+
+/* EMIT_INSN_VARIABLE_REG: emits instruction 'insn' with variable-table entry 'variable',
+   in its register or in memory, as the first operand and register 'reg' (REG_NONE for
+   none) as the second. Only 1.01 has it; nothing calls it. */
+void far pascal EMIT_INSN_VARIABLE_REG(unsigned int insn, unsigned int variable, unsigned char reg)
+{
+    if (VAR_B(variable, VAR_FLAGS) & VARF_IN_REGISTER) {
+        FIRST_ASM_OPERAND.kind = OPK_REGISTER;
+        FIRST_OPERAND_REG = VAR_B(variable, VAR_REGISTER);
+    } else {
+        RTL_MEMSET(&FIRST_ASM_OPERAND, 0, sizeof(struct Operand));
+        FIRST_ASM_OPERAND.kind = OPK_MEMORY;
+        FIRST_OPERAND_REG = REG_BP;
+        FIRST_OPERAND_INDEX_REG = REG_NONE;
+        FIRST_OPERAND_SEG_REG = REG_NONE;
+        FIRST_OPERAND_VALUE = VAR_W(variable, VAR_FRAME_OFFSET);
+    }
+    if (reg != REG_NONE) {
+        SECOND_ASM_OPERAND.kind = OPK_REGISTER;
+        SECOND_OPERAND_REG = reg;
+    } else
+        SECOND_ASM_OPERAND.kind = OPK_NONE;
+    EMIT_INSN_OPTIMIZED(insn);
+}
+#else
+void far pascal EMIT_INSN_REG_STACK(unsigned int insn, unsigned char reg, unsigned int offset);
 
 /* EMIT_INSN_REG_STACK: the reverse order: register 'reg', then [BP+offset]. */
 void far pascal EMIT_INSN_REG_STACK(unsigned int insn, unsigned char reg, unsigned int offset)
@@ -88,6 +121,7 @@ void far pascal EMIT_INSN_REG_STACK(unsigned int insn, unsigned char reg, unsign
     FIRST_OPERAND_REG = reg;
     EMIT_INSN_OPTIMIZED(insn);
 }
+#endif
 
 
 void far pascal EMIT_INSN_REG(unsigned int insn, unsigned char reg);
@@ -123,10 +157,15 @@ void far pascal EMIT_INSN_REG_REG(unsigned int insn, signed char dest, signed ch
 void far pascal EMIT_INSN_REG_REG(unsigned int insn, signed char dest, signed char source)
 {
     if (dest >= REG_ES && source >= REG_ES) {
+#ifdef TC101
+        EMIT_INSN_REG(OP_PUSH_W,(unsigned char)source);
+        EMIT_INSN_REG(OP_POP,(unsigned char)dest);
+#else
         if (dest != source) {
             EMIT_INSN_REG(OP_PUSH_W,(unsigned char)source);
             EMIT_INSN_REG(OP_POP,(unsigned char)dest);
         }
+#endif
         return;
     }
     FIRST_ASM_OPERAND.kind = OPK_REGISTER;
@@ -143,12 +182,18 @@ void far pascal EMIT_INSN_REG_NODE(unsigned int insn,unsigned char reg,unsigned 
    moves are handled. */
 void far pascal EMIT_INSN_REG_NODE(unsigned int insn,unsigned char reg,unsigned int op)
 {
+#ifndef TC101
     register unsigned int number=insn;
+#endif
     FIRST_ASM_OPERAND.kind=OPK_REGISTER;
     FIRST_OPERAND_REG=reg;
     OPERAND_FROM_NODE((char near *)&SECOND_ASM_OPERAND,op);
+#ifdef TC101
+    EMIT_INSN_OPTIMIZED(insn);
+#else
     if(SECOND_ASM_OPERAND.kind==OPK_REGISTER) EMIT_INSN_REG_REG(number,FIRST_OPERAND_REG,SECOND_OPERAND_REG);
     else EMIT_INSN_OPTIMIZED(number);
+#endif
 }
 
 
@@ -208,7 +253,11 @@ extern unsigned int VARIABLE_TABLE_SEG;
 /* EMIT_INSN_LOCAL: emits 'insn' with one operand, the frame slot [BP+offset] of
    variable-table entry 'variable' (VAR_FRAME_OFFSET). Used for 8087 spill temporaries
    (EMITFUNC.C). */
+#ifdef TC101
+void far pascal EMIT_INSN_LOCAL(unsigned int insn, unsigned int variable)
+#else
 void far pascal EMIT_INSN_LOCAL(unsigned int insn, register unsigned int variable)
+#endif
 {
     RTL_MEMSET(&FIRST_ASM_OPERAND, 0, sizeof(struct Operand));
     FIRST_ASM_OPERAND.kind = OPK_MEMORY;
@@ -241,19 +290,19 @@ extern void (far pascal *EMIT_INSTRUCTION_HOOK)(unsigned int);
    OP_ARGS_DROPPED and 0xB1 emit nothing. */
 static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
 {
-    unsigned char saved[27];
+    unsigned char saved[3*sizeof(struct Operand)];
     if(ES_LOAD_DEFERRED) {
         if(insn==OP_MOV_W && ES_LOAD_DEFERRED_OPERAND.base_reg==SECOND_ASM_OPERAND.base_reg &&
            ES_LOAD_DEFERRED_OPERAND.index_reg==SECOND_ASM_OPERAND.index_reg && ES_LOAD_DEFERRED_OPERAND.segment_reg==SECOND_ASM_OPERAND.segment_reg &&
            ES_LOAD_DEFERRED_OPERAND.symbol==SECOND_ASM_OPERAND.symbol && SECOND_ASM_OPERAND.number+2==ES_LOAD_DEFERRED_OPERAND.number)
             insn=OP_LES;
         else {
-            RTL_MEMMOVE(saved,&FIRST_ASM_OPERAND,27);
+            RTL_MEMMOVE(saved,&FIRST_ASM_OPERAND,3*sizeof(struct Operand));
             FIRST_ASM_OPERAND.kind=OPK_REGISTER;
             FIRST_OPERAND_REG=REG_ES;
             SECOND_ASM_OPERAND=ES_LOAD_DEFERRED_OPERAND;
             EMIT_INSTRUCTION_HOOK(OP_MOV_W);
-            RTL_MEMMOVE(&FIRST_ASM_OPERAND,saved,27);
+            RTL_MEMMOVE(&FIRST_ASM_OPERAND,saved,3*sizeof(struct Operand));
         }
         ES_LOAD_DEFERRED=0;
     }
@@ -340,7 +389,7 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int insn)
             }
         }
         break;
-    case OP_ARGS_DROPPED: case 0xB1:
+    case OP_ARGS_DROPPED: case OP_SWITCH_TABLE+1:
         return;
     }
     EMIT_PENDING_FWAIT(insn);
@@ -359,8 +408,13 @@ static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn)
 {
     unsigned int first_kind,second_kind;
     register unsigned char near *description;
+#ifdef TC101
+    description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+insn*OP_INFO_SIZE;
+    if(!FWAIT_PENDING) return;
+#else
     if(!FWAIT_PENDING) return;
     description=CODE_OP_INFO_TABLE-OP_INFO_FLAGS+insn*OP_INFO_SIZE;
+#endif
     if(FIRST_ASM_OPERAND.kind==OPK_MEMORY || SECOND_ASM_OPERAND.kind==OPK_MEMORY || insn==OP_LEAVE || insn==OP_POP ||
        insn==OP_IRET || insn==OP_RET || insn==OP_RETF ||
        (FIRST_ASM_OPERAND.kind==OPK_REGISTER && FIRST_OPERAND_REG==REG_SP)) {
@@ -380,7 +434,7 @@ static void near pascal EMIT_PENDING_FWAIT(register unsigned int insn)
 
 static void near pascal ASSIGN_NODE_REGISTER(unsigned int cell);
 static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output,unsigned int node);
-static void near pascal SET_SEGMENT_OVERRIDE(register unsigned int operand, unsigned char reg);
+static void near pascal SET_SEGMENT_OVERRIDE(unsigned int operand, unsigned char reg);
 #define OW(n) (*((unsigned int near *)(output+(n))))
 #define OB(n) (*((signed char near *)(output+(n))))
 
@@ -440,8 +494,13 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
             if (VAR_B(variable,VAR_FLAGS)&VARF_IN_REGISTER) {
                 OB(O_REG)=VAR_B(variable,VAR_REGISTER);
                 OW(O_KIND)=OPK_REGISTER;
+#ifdef TC101
+                if (*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(cell,COP_OPCODE)*OP_INFO_SIZE))&OPF_FPU)
+                    OB(O_REG)=COP_B(cell,COP_REG_CLASS)+OB(O_REG)+0xF0;
+#else
                 if ((*((unsigned long near *)(CODE_OP_INFO_TABLE+COP_B(cell,COP_OPCODE)*OP_INFO_SIZE))&OPF_FPU) || OB(O_REG)>=16)
                     OB(O_REG)=(COP_B(cell,COP_REG_CLASS)&0x3F)+OB(O_REG)+0xF0;
+#endif
                 return;
             }
             OW(O_VALUE)=OPND_W(cell,OPND_RIGHT)+VAR_W(variable,VAR_FRAME_OFFSET);
@@ -539,7 +598,11 @@ static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output
 
 /* SET_SEGMENT_OVERRIDE: makes register 'reg' the segment override of the operand record
    at 'operand' (the near address of the record). */
+#ifdef TC101
+static void near pascal SET_SEGMENT_OVERRIDE(unsigned int operand, unsigned char reg)
+#else
 static void near pascal SET_SEGMENT_OVERRIDE(register unsigned int operand, unsigned char reg)
+#endif
 {
     *((unsigned char near *)(operand + O_SEG_REG)) = reg;
 }
@@ -553,3 +616,15 @@ unsigned int far pascal INVERT_JUMP_KIND(unsigned int kind)
 {
     return INVERTED_JUMP_KIND[kind];
 }
+
+
+#ifdef TC101
+/* IS_WORD_REGISTER: whether 'reg' is one of the registers of 16 bits. Only 1.01 has it;
+   nothing calls it. */
+static int near pascal IS_WORD_REGISTER(register signed char reg)
+{
+    if (reg > 7) return 1;
+    if (reg == REG_AX || reg == REG_BX || reg == REG_CX || reg == REG_DX) return 1;
+    return 0;
+}
+#endif

@@ -19,6 +19,16 @@
    &function, &Class::member (a member pointer constant, stored as offset + 1 so that 0
    can be the null member pointer) and the near-pointer mode of addresses of stack
    variables when DS may differ from SS. INT_TYPE is the int type. */
+#ifdef TC101      /* 1.01: no context parameter (as in OVL.H) */
+#define PREPARE_OPERAND(output,context,hint,mask) PREPARE_OPERAND(output,hint,mask)
+#define BUILD_DEREF(node,context,keep) BUILD_DEREF(node,keep)
+#define BUILD_ADDRESS_OF(node,context,policy) BUILD_ADDRESS_OF(node,policy)
+#define BUILD_INCDEC(node,context) BUILD_INCDEC(node)
+#define BUILD_UNARY_ARITH(node,context,type) BUILD_UNARY_ARITH(node,type)
+#define BUILD_COMPLEMENT(node,context,type) BUILD_COMPLEMENT(node,type)
+#define BUILD_LOGICAL_NOT(node,context) BUILD_LOGICAL_NOT(node)
+#define TRY_UNARY_OPERATOR_CALL(output,operation,context) TRY_UNARY_OPERATOR_CALL(output,operation)
+#endif
 #include <dos.h>
 #include "UNARYOP.H"
 #include "SYMCLASS.H"
@@ -99,17 +109,21 @@ unsigned int far pascal BUILD_DEREF(unsigned int expression,unsigned int context
 
 /* IS_REGISTER_VARIABLE: 1 when node (looking through ".") is a register variable, whose
    address cannot be taken: in C++ storage class SC_PSEUDO_REG; in C an automatic or
-   parameter with SFLAG_REGISTER. */
+   parameter with SFLAG_REGISTER. 1.01 asks only in C, and looks only at the flag. */
 static unsigned char near pascal IS_REGISTER_VARIABLE(register unsigned int node)
 {
     while(node && EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
     if(node && EXPR_W(node,EXPR_OP)==EOP_SYMBOL) {
+#ifdef TC101
+        return (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&SFLAG_REGISTER)!=0;
+#else
         if(CPP_MODE)
             return (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PSEUDO_REG;
         return ((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_AUTO ||
                 (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM) &&
             (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&SFLAG_REGISTER);
+#endif
     }
     return 0;
 }
@@ -125,13 +139,21 @@ static unsigned int far pascal ADDRESS_POINTER_KIND(register unsigned int node)
         if(SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&SFLAG_FAR)
             return 0x0F;
     } else if(EXPR_W(node,EXPR_OP)==EOP_DEREF) {
+#ifndef TC101         /* 1.01 keeps the _seg kind */
         if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR)
             return 0x0F;
         else
+#endif
             return TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
     }
     return 0;
 }
+
+#ifdef TC101
+#define MARK_ADDRESS_TAKEN(s) SYM_B(s,SYM_FUNC_FLAGS)=SYM_B(s,SYM_FUNC_FLAGS)|SYMF_ADDRESS_TAKEN
+#else
+#define MARK_ADDRESS_TAKEN(s) SYM_W(s,SYM_FUNC_FLAGS)|=SYMF_ADDRESS_TAKEN
+#endif
 
 /* BUILD_ADDRESS_OF: analyses &x. fresh is 0 when the node was already an EOP_ADDR node
    (an explicit & as opposed to an implied one, probably), which matters for the
@@ -147,7 +169,11 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     unsigned int record;
     unsigned int new_type;
     register unsigned int type;
+#ifdef TC101
+    unsigned int symbol;
+#else
     register unsigned int symbol;
+#endif
 
     fresh=EXPR_W(expression,EXPR_OP)!=EOP_ADDR;
     EXPR_W(expression,EXPR_OP)=EOP_ADDR;
@@ -204,7 +230,11 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     }
     if(!needs_check)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED,expression);
+#ifdef TC101
+    if(!CPP_MODE && IS_REGISTER_VARIABLE(EXPR_W(expression,EXPR_LEFT)))
+#else
     if(IS_REGISTER_VARIABLE(EXPR_W(expression,EXPR_LEFT)))
+#endif
         return REPORT_EXPR_ERROR_PLAIN(MSG_MUST_TAKE_ADDRESS,expression);
     /* address of a named variable: automatics and parameters get pointer mode 3 (probably
        SS-relative) when DS may differ from SS; a function is marked "address taken" */
@@ -212,10 +242,14 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
         symbol=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT);
         if(((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_AUTO || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_PARAM) &&
                 (OPTION_DS_NOT_SS ||
+#ifdef TC101
+                 MODEL_FAR_DATA))
+#else
                  ((signed char)MODEL_FAR_DATA & !(signed char)OPTION_SS_EQUALS_DS)))
+#endif
             TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)=3;
         if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
-            SYM_W(symbol,SYM_FUNC_FLAGS)|=SYMF_ADDRESS_TAKEN;
+            MARK_ADDRESS_TAKEN(symbol);
             return CPP_MODE?MAKE_MEMBER_POINTER(expression,fresh):expression;
         }
         if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<=SC_PARAM)
@@ -247,7 +281,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
                 record=EXPR_W(expression,EXPR_LEFT);
                 EXPR_W(expression,EXPR_LEFT)=EXPR_W(record,EXPR_RIGHT);
                 FREE_EXPR_NODE(record);
-                SYM_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)|=SYMF_ADDRESS_TAKEN;
+                MARK_ADDRESS_TAKEN(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT));
                 return MAKE_MEMBER_POINTER(expression,fresh);
             }
             return REPORT_EXPR_ERROR_PLAIN(MSG_USE_TAKE_ADDRESS,expression);

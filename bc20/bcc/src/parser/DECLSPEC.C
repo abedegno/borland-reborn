@@ -1,5 +1,6 @@
 /* target: ovr072_C16UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts101: -a -mm -G- -O -Z -p -Y -y */
 /* Role: parser (C++ mode): declarations: declaration specifiers, pointer/array/function
    declarators, type modifiers, struct/union/class and enum specifiers, tags, cv-qualifiers.
    Entry points: PARSE_POINTER_DECLARATOR, PARSE_FUNCTION_DECLARATOR, PARSE_TYPE_MODIFIERS,
@@ -23,6 +24,9 @@
    a pointer that is not attached to its target yet. In TAG_CLASS_FLAGS, 0x20 means
    declared with "class" and 0x200 that the definition had errors. The macros T, TB and
    CL read a field of a type record and of a class body record. */
+#ifdef TC101      /* 1.01: no scratch parameter */
+#define TYPE_PATH_FAR(type,mode,owner,spec,scratch) TYPE_PATH_FAR(type,mode,owner,spec)
+#endif
 #include <dos.h>
 #include "DECLSPEC.H"
 #include "SYMCLASS.H"
@@ -35,15 +39,32 @@
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define SB(n,o) AT_B(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define C(n,o) AT_W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
-#define CL(n,o) C(T(n,5),(o))
+#define CL(n,o) C(CLASS_BODY(n),(o))
+#ifdef TC101      /* 1.01 has a byte of class flags */
+#define CLASS_FLAGS(n) AT_B(TAG_BODY_POOL_SEG,(n)+TAG_CLASS_FLAGS)
+#else
+#define CLASS_FLAGS(n) CL(n,TAG_CLASS_FLAGS)
+#endif
 #define A(n,o) AT_W(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 #define AB(n,o) AT_B(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define NW(n,o) AT_W(SCOPE_POOL_SEG,(unsigned int)(n)+(o))
 #define LINK(n,o) AT_W(NAME_POOL_SEG,(unsigned int)(n)+(o))
+#ifdef TC101
+#define ARRAY_ELEMENT(n) T(n,TYPE_TARGET)
+#define FUNCTION_RESULT(n) T(n,TYPE_TARGET)
+#else
 #define ARRAY_ELEMENT(n) (((struct ArrayTypeView far *)MK_FP(TYPE_POOL,(n)))->element)
 #define FUNCTION_RESULT(n) (((struct FunctionTypeView far *)MK_FP(TYPE_POOL,(n)))->result)
+#endif
+#ifdef TC101      /* 1.01 does not look for an equal type */
+#define FIND_EQUIVALENT_TYPE(type) (type)
+#endif
 #define TOKEN (*(struct TokenRecord near *)&CURRENT_TOKEN_RECORD)
+#ifdef TC101      /* 1.01: two bytes less */
+struct ClassContext { unsigned char bytes[42]; };
+#define DeclContext ClassContext
+#endif
 #define CONTEXT (*(struct DeclContext near *)&STRUCT_BODY_TYPE)
 #define CTXW(o) (*(unsigned int near *)(CONTEXT.bytes+(o)))
 #define CTXB(o) (*(unsigned char near *)(CONTEXT.bytes+(o)))
@@ -124,11 +145,11 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     unsigned char named;
     unsigned char modifier1;
     unsigned char modifier2;
-#ifdef TC101
-    unsigned int unused;            /* cleared below and never read */
-#endif
     unsigned int saved;
     unsigned int context;
+#ifdef TC101
+    unsigned int defaults;          /* 1 after a default argument, 2 after the message */
+#endif
     register unsigned int parameter;
     register unsigned int result;
     saved=PARAM_SCOPE_MARK;
@@ -140,7 +161,7 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     *head=0;
     tail=0;
 #ifdef TC101
-    unused=0;
+    defaults=0;
 #endif
     if(IS_VOID_PARAM_LIST()) {
         PEEK_TOKEN();
@@ -165,7 +186,7 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
         else if(T(type,TYPE_KIND)==TK_ARRAY)
             type=MAKE_POINTER_TYPE(T(type,TYPE_TARGET),(TB(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)?0x10:0,0);
         if(CPP_MODE && (EXPR_FLAGS[T(type,TYPE_KIND)]&TAG_KIND) &&
-            (CL(type,TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+            (CLASS_FLAGS(type)&TAGF_ABSTRACT))
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(type),0L);
         A(parameter,FORMAL_TYPE)=type;
         A(parameter,FORMAL_NAME)=name;
@@ -174,7 +195,27 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
                 REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
             if(scope)
                 REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_CANNOT_HAVE);
+#ifdef TC101
+            if(spec.convention || spec.distance || spec.flags)
+                REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+#endif
         }
+#ifdef TC101       /* 1.01 packs the converted argument, and all after the first need one, too */
+        if(CPP_MODE && CURRENT_TOKEN==TOK_ASSIGN) {
+            ADVANCE_TOKEN();
+            if(!defaults)
+                ++defaults;
+            result=ANALYZE_AND_DECAY(PARSE_ASSIGNMENT_EXPR(TOK_RPAREN),type);
+            result=NULL_CONSTANT_TO_POINTER(type,result);
+            if(CANNOT_CONVERT_TYPES(type,E(result,EXPR_TYPE)))
+                result=REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,FORMAT_TYPE(type),FORMAT_TYPE(E(result,EXPR_TYPE)),result);
+            A(parameter,FORMAL_DEFAULT_ARG)=PACK_EXPR_TREE(result);
+            FREE_EXPR_TREE(result);
+        } else if(defaults==1) {
+            REPORT_CURRENT_TOKEN(MSG_DEFAULT_VALUE_MISSING);
+            ++defaults;         /* once is enough */
+        }
+#else
         if(CPP_MODE && CURRENT_TOKEN==TOK_ASSIGN) {
             ADVANCE_TOKEN();
             expression=PARSE_ASSIGNMENT_EXPR(TOK_RPAREN);
@@ -186,6 +227,7 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
             A(parameter,FORMAL_DEFAULT_ARG)=PACK_EXPR_TREE(expression);
             FREE_EXPR_TREE(expression);
         }
+#endif
         AB(parameter,FORMAL_IS_REGISTER)=kind==TOK_REGISTER;
         A(parameter,FORMAL_NEXT)=0;
         if(!tail)
@@ -203,8 +245,15 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
         if(CURRENT_TOKEN!=TOK_RPAREN && (CURRENT_TOKEN!=TOK_ELLIPSIS || !CPP_MODE)) {
             if(CURRENT_TOKEN==TOK_COMMA) {
                 ADVANCE_TOKEN();
+#ifdef TC101
+                if(CURRENT_TOKEN==TOK_RPAREN) {
+                    REPORT_CURRENT_TOKEN(MSG_DECLARATION_WAS);
+                    (void)0;    /* match: keeps this report apart from the next one */
+                }
+#else
                 if(CURRENT_TOKEN==TOK_RPAREN)
                     REPORT_CURRENT_TOKEN(MSG_DECLARATION_WAS);
+#endif
             } else if(TOKEN_IS_TYPE_START(&TOKEN))
                 REPORT_CURRENT_TOKEN(MSG_EXPECTED_202);
             else if(CURRENT_TOKEN!=TOK_ELLIPSIS) {
@@ -245,8 +294,10 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
     unsigned char special;
     register unsigned int result;
     special=0;
+#ifndef TC101
     if((EXPR_FLAGS[T(type,TYPE_KIND)]&POINTER_KIND) && (TB(type,TYPE_PTR_MODE)&0x80))
         type=FIND_EQUIVALENT_TYPE(type);
+#endif
     model=T(type,TYPE_KIND)==TK_FUNCTION?2:4;
     switch(spec.distance) {
     case DIST_ES:case DIST_CS:case DIST_SS:case DIST_DS:case 5:case 6:case DIST_MEMBER:
@@ -276,6 +327,9 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
             unsigned int flags;
             flags=TB(type,TYPE_FUNC_FLAGS);
             kind=(MODEL_FAR_CODE || (flags&FUNCF_FAR))?TK_FAR_PTR:TK_NEAR_PTR;
+#ifdef TC101
+            (void)0;            /* match: keeps the two choices apart */
+#endif
         } else
             kind=MODEL_FAR_DATA?TK_FAR_PTR:TK_NEAR_PTR;
     }
@@ -295,7 +349,11 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
         TB(result,TYPE_ATTRS)|=0x80;
     T(result,TYPE_TARGET)=type;
     T(result,TYPE_PTR_BASE)=0;
-    TB(result,TYPE_PTR_MODE)=(unsigned char)model|0x80;
+#ifdef TC101
+    TB(result,TYPE_PTR_MODE)=(unsigned char)model;
+#else
+    TB(result,TYPE_PTR_MODE)=(unsigned char)model|0x80;     /* 0x80: not attached yet */
+#endif
     T(result,TYPE_CALL_CONV)=0;
     ADVANCE_TOKEN();
     if(CURRENT_TOKEN==TOK_STRING) {
@@ -365,7 +423,7 @@ static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
     T(result,TYPE_TARGET)=type;
     if(expression_bound) {
         TB(result,TYPE_ATTRS)|=TYPEF_REFERENCE;
-        T(result,13)=expression;
+        T(result,TYPE_DIM_EXPR)=expression;
         TYPE_L(result,TYPE_PARAMS)=0;
     } else
         *(long far *)MK_FP(TYPE_POOL,result+TYPE_PARAMS)=count;
@@ -425,7 +483,10 @@ parameters_done:
     T(result,TYPE_PARAMS)=parameters;
     flags=spec.flags;
     switch(spec.distance) {
-    case 0:case DIST_MEMBER:
+    case 0:
+#ifndef TC101
+    case DIST_MEMBER:
+#endif
         if(OPTION_MEMORY_MODEL==MM_HUGE)
             flags|=3;
         else
@@ -477,7 +538,9 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
     unsigned int result;
     if(!declarator)
         return base;
+#ifndef TC101
     base=FIND_EQUIVALENT_TYPE(base);
+#endif
     result=declarator;
     do {
         switch(T(declarator,TYPE_KIND)) {
@@ -510,13 +573,13 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
         T(declarator,TYPE_TARGET)=base;
         if((EXPR_FLAGS[T(base,TYPE_KIND)]&POINTER_KIND) && (TB(base,TYPE_ATTRS)&TYPEF_REFERENCE))
             REPORT_CURRENT_TOKEN(MSG_CANNOT_DEFINE_POINTER);
-        if(CPP_MODE && T(declarator,11)) {
+        if(CPP_MODE && T(declarator,TYPE_PTR_WORD_B)) {
             if(!T(base,TYPE_MEMBER_CLASS)) {
                 base=COPY_TYPE_RECORD(base);
                 T(declarator,TYPE_TARGET)=base;
-                T(base,TYPE_MEMBER_CLASS)=T(declarator,11);
+                T(base,TYPE_MEMBER_CLASS)=T(declarator,TYPE_PTR_WORD_B);
                 if(T(base,TYPE_KIND)==TK_FUNCTION)
-                    ADD_THIS_PARAMETER(T(declarator,11),base);
+                    ADD_THIS_PARAMETER(T(declarator,TYPE_PTR_WORD_B),base);
             } else
                 REPORT_CURRENT_TOKEN(MSG_MULTIPLE_SCOPE);
         }
@@ -528,6 +591,9 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
                 if(!((unsigned int)TB(base,TYPE_ATTRS)&0x80)) {
                     TB(base,TYPE_FUNC_FLAGS)&=~FUNCF_FAR;
                     TB(base,TYPE_FUNC_FLAGS)|=FUNCF_NEAR;
+#ifdef TC101
+                    (void)0;    /* match: keeps this store apart from the one below */
+#endif
                 }
             } else if(TB(base,TYPE_FUNC_FLAGS)&FUNCF_FAR)
                 T(declarator,TYPE_KIND)=TK_FAR_PTR;
@@ -630,6 +696,108 @@ struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes attr
    constructor arguments rather than a function: PARSE_STATE_CHECK decides
    and the parentheses are then left for the initializer (retain).
    Arrays larger than 64K (16M for far arrays) are errors. */
+#ifdef TC101
+/* 1.01: one set of modifiers serves the pointers, the array and the function; there is no
+   scratch parameter, modifiers both inside and outside the parentheses always conflict,
+   and *spec receives the inner ones. */
+void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
+    unsigned int far *type,unsigned int far *name,unsigned int far *scope,
+    unsigned int far *owner,struct DeclAttributes far *spec)
+{
+    unsigned int declarator;
+    unsigned int built;
+    unsigned char retain;
+    struct DeclAttributes current;
+    struct DeclAttributes nested;
+    register unsigned int base;
+    base=initial;
+    *scope=0;
+    declarator=0;
+    *owner=0;
+    *name=0;
+    current=*spec;
+    if(CPP_MODE)
+        base=TYPE_PATH_FAR(base,mode,owner,&current,scratch);
+    if(mode==6) {
+        *type=base;
+        *spec=current;
+        return;
+    }
+    current=PARSE_TYPE_MODIFIERS(current);
+    while(CURRENT_TOKEN==TOK_STAR || CURRENT_TOKEN==TOK_AMPERSAND) {
+        base=PARSE_POINTER_DECLARATOR(base,current);
+        current=PARSE_TYPE_MODIFIERS(EXPR_TEMP2);
+    }
+    nested=current;
+    if(CURRENT_TOKEN==TOK_IDENT && (!mode || mode==2 || mode==1)) {
+        *name=CURRENT_TOKEN_VALUE;
+        *scope=0;
+        ADVANCE_TOKEN();
+    } else if(CPP_MODE && (CURRENT_TOKEN==TOK_OPERATOR || CURRENT_TOKEN==TOK_TILDE))
+        base=TYPE_OPERATOR_FAR(base,*owner,name,scope);
+    else if(CURRENT_TOKEN==TOK_LPAREN && mode!=4) {
+        PEEK_TOKEN();
+        if(TYPE_FLAGS[TOKEN_TYPE]&0x10) {
+            ADVANCE_TOKEN();
+            PARSE_DECLARATOR(0,mode,&declarator,name,scope,owner,&nested);
+            if(!declarator) {
+                if(nested.distance) {
+                    if(current.distance)
+                        REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+                    else
+                        current.distance=nested.distance;
+                }
+                if(nested.convention) {
+                    if(current.convention)
+                        REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+                    else
+                        current.convention=nested.convention;
+                }
+                if(nested.flags) {
+                    if(current.flags)
+                        REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+                    else
+                        current.flags=nested.flags;
+                }
+            }
+            if(CURRENT_TOKEN==TOK_RPAREN)
+                ADVANCE_TOKEN();
+            else {
+                REPORT_CURRENT_TOKEN(MSG_EXPECTED_233);
+                IN_ERROR_RECOVERY=1;
+                SKIP_TO_SYNC_TOKEN(TOK_RPAREN);
+            }
+        }
+    }
+    if(CURRENT_TOKEN==TOK_LBRACKET) {
+        built=PARSE_ARRAY_DECLARATOR(mode==4 || mode==5,base,current);
+        if(current.distance==DIST_HUGE)
+            nested.distance=0;
+    } else if(CURRENT_TOKEN==TOK_LPAREN) {
+        retain=0;
+        if(CPP_MODE) {
+            retain=mode==4;
+            if(!mode && (EXPR_FLAGS[T(initial,TYPE_KIND)]&TAG_KIND))
+                retain=*name!=0 && *scope==0 && !PARSE_STATE_CHECK();
+            built=retain?base:PARSE_FUNCTION_DECLARATOR(base,current);
+            (void)0;            /* match: keeps the two stores of built apart */
+        } else
+            built=PARSE_FUNCTION_DECLARATOR(base,current);
+    } else
+        built=base;
+    *type=ATTACH_DECLARATOR_BASE(declarator,built);
+    *spec=nested;
+    if(T(*type,TYPE_KIND)==TK_ARRAY && *type!=initial) {
+        if(TB(*type,TYPE_ATTRS)&TYPEF_FAR_ARRAY) {
+            if(TYPE_SIZE(*type)>0xFFFFFFL) {
+                REPORT_CURRENT_TOKEN(MSG_ARRAY_SIZE_TOO_LARGE);
+                (void)0;        /* match: keeps the two reports apart */
+            }
+        } else if(TYPE_SIZE(*type)>0x10000L)
+            REPORT_CURRENT_TOKEN(MSG_ARRAY_SIZE_TOO_LARGE);
+    }
+}
+#else
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
     unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch)
@@ -731,21 +899,31 @@ void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode
             REPORT_CURRENT_TOKEN(MSG_ARRAY_SIZE_TOO_LARGE);
     }
 }
+#endif
 /* NEW_RECORD_TYPE: creates a struct (or union, TOK_UNION) type. In C++ the class flags
    record "class" (TOK_CLASS) and a near, far or huge class (access, that token). */
+#ifdef TC101
+unsigned int far pascal NEW_RECORD_TYPE(unsigned int token,unsigned int access)
+#else
 unsigned int far pascal NEW_RECORD_TYPE(unsigned int token,register unsigned int access)
+#endif
 {
     register unsigned int type;
     type=CREATE_TYPE(token==TOK_UNION?TK_UNION:TK_STRUCT);
+#ifdef TC101
+    T(type,TYPE_TAG_BODY)=type;
+#endif
     if(CPP_MODE) {
         if(token==TOK_CLASS)
-            CL(type,TAG_CLASS_FLAGS)|=0x20;
+            CLASS_FLAGS(type)|=0x20;
         if(access==TOK_NEAR)
-            CL(type,TAG_CLASS_FLAGS)|=TAGF_NEAR_CLASS;
+            CLASS_FLAGS(type)|=TAGF_NEAR_CLASS;
         else if(access==TOK_FAR)
-            CL(type,TAG_CLASS_FLAGS)|=TAGF_FAR_CLASS;
+            CLASS_FLAGS(type)|=TAGF_FAR_CLASS;
+#ifndef TC101         /* 1.01 has no huge classes */
         else if(access==TOK_HUGE)
-            CL(type,TAG_CLASS_FLAGS)|=TAGF_HUGE_CLASS;
+            CLASS_FLAGS(type)|=TAGF_HUGE_CLASS;
+#endif
     }
     if(PARAM_LIST_DEPTH)
         REPORT_DIAGNOSTIC(MSG_DECLARE_PRIOR_USE,(char far *)FORMAT_TYPE(type),0L);
@@ -757,10 +935,15 @@ unsigned int far pascal NEW_RECORD_TYPE(unsigned int token,register unsigned int
    probably collects tags that are not in a scope. */
 static unsigned int near pascal DECLARE_TAG_SYMBOL(unsigned int type,unsigned int name)
 {
-    unsigned int link;
     register unsigned int symbol;
+#ifdef TC101
+    register unsigned int link;
+#define result_type type
+#else
+    unsigned int link;
     register unsigned int result_type;
     result_type=type;
+#endif
     symbol=ALLOC_SYMBOL_ENTRY(name,SC_GLOBAL);
     S(symbol,SYM_TYPE)=result_type;
     if(result_type)
@@ -773,6 +956,7 @@ static unsigned int near pascal DECLARE_TAG_SYMBOL(unsigned int type,unsigned in
     KEEP_POOL_RECORDS(1);
     return symbol;
 }
+#undef result_type
 /* LOOKUP_OR_DECLARE_TAG: reads an optional tag name and returns the tag symbol.
    definition nonzero means a body (or a forward declaration "struct S;") follows, so
    only the current scope is searched; otherwise the tag is looked up in all scopes.
@@ -785,7 +969,11 @@ static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigne
 {
     unsigned int name;
     unsigned int previous;
+#ifdef TC101
+    unsigned int type;
+#else
     register unsigned int type;
+#endif
     register unsigned int symbol;
     symbol=0;
     name=0;
@@ -803,17 +991,22 @@ static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigne
             REPORT_NAME_DIAGNOSTIC(MSG_MUST_PREVIOUSLY_240,name);
             return DECLARE_TAG_SYMBOL(NEW_RECORD_TYPE(token,access),name);
         }
-        if(CL(type,4) && definition && (!CPP_MODE || CURRENT_TOKEN!=TOK_SEMICOLON)) {
+        if(CL(type,TAG_SIZE) && definition && (!CPP_MODE || CURRENT_TOKEN!=TOK_SEMICOLON)) {
             REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
             *valid=0;
             return DECLARE_TAG_SYMBOL(NEW_RECORD_TYPE(token,access),name);
         }
         if(CPP_MODE) {
             if(token==TOK_CLASS)
-                CL(type,TAG_CLASS_FLAGS)|=0x20;
-            if((access==TOK_NEAR && (CL(type,TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))) ||
-               (access==TOK_FAR && (CL(type,TAG_CLASS_FLAGS)&(TAGF_NEAR_CLASS|TAGF_HUGE_CLASS))) ||
-               (access==TOK_HUGE && (CL(type,TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_NEAR_CLASS))))
+                CLASS_FLAGS(type)|=0x20;
+#ifdef TC101
+            if((access==TOK_NEAR && (CLASS_FLAGS(type)&TAGF_FAR_CLASS)) ||
+               (access==TOK_FAR && (CLASS_FLAGS(type)&TAGF_NEAR_CLASS)))
+#else
+            if((access==TOK_NEAR && (CLASS_FLAGS(type)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))) ||
+               (access==TOK_FAR && (CLASS_FLAGS(type)&(TAGF_NEAR_CLASS|TAGF_HUGE_CLASS))) ||
+               (access==TOK_HUGE && (CLASS_FLAGS(type)&(TAGF_FAR_CLASS|TAGF_NEAR_CLASS))))
+#endif
                 REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
         }
         return symbol;
@@ -843,16 +1036,34 @@ static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigne
    0x200 marks a class whose definition had errors). */
 static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsigned char allow_forward)
 {
+#ifdef TC101
+    unsigned int access;
+#else
     unsigned int following;
+#endif
     unsigned char definition;
     unsigned char valid;
     unsigned int type;
+#ifndef TC101
     unsigned char virtual_class;
+#endif
     unsigned int saved_scope;
     unsigned int saved_special;
+#ifndef TC101
     unsigned int snapshot;
+#endif
     struct DeclContext saved_context;
     register unsigned int symbol;
+#ifdef TC101
+    register unsigned int following;
+    access=TOK_NONE;
+    if(CURRENT_TOKEN==TOK_NEAR || CURRENT_TOKEN==TOK_FAR) {
+        access=CURRENT_TOKEN;
+        if(!CPP_MODE)
+            REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+        ADVANCE_TOKEN();
+    }
+#else
     register unsigned int access;
     access=TOK_NONE;
     virtual_class=0;
@@ -869,6 +1080,7 @@ static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsign
             REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
         ADVANCE_TOKEN();
     }
+#endif
     following=CURRENT_TOKEN==TOK_IDENT?(PEEK_TOKEN(),TOKEN_TYPE):CURRENT_TOKEN;
     definition=following==TOK_LBRACE || (CPP_MODE && following==TOK_COLON);
     symbol=LOOKUP_OR_DECLARE_TAG(token,access,definition || (following==TOK_SEMICOLON && allow_forward),&valid);
@@ -883,11 +1095,18 @@ static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsign
     saved_scope=CURRENT_CLASS_TYPE;
     CURRENT_CLASS_TYPE=STRUCT_BODY_TYPE;
     CLASS_KEY_TOKEN=token;
+#ifdef TC101
+    CTXW(0x24)=access;
+    CTXW(4)=0;
+    CTXW(6)=0;
+    CTXW(8)=0;
+#else
     CTXW(0x25)=access;
     CTXW(6)=0;
     CTXW(4)=0;
     CTXW(8)=0;
     CTXB(0x2B)=virtual_class;
+#endif
     if(CPP_MODE)
         TYPE_BASE_FAR();
     /* Native malformed-entry exit deliberately bypasses state restoration. */
@@ -901,12 +1120,18 @@ static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsign
         if(!CPP_MODE && !NOT_ANSI_FLAG && CURRENT_TOKEN==TOK_RBRACE)
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_WAS);
         TYPE_CLOSE();
+#ifdef TC101
+        if(CPP_MODE)
+#else
         if(CPP_MODE && snapshot==ERROR_COUNT)
+#endif
             DECLARE_IMPLICIT_MEMBERS();
     }
     type=STRUCT_BODY_TYPE;
+#ifndef TC101
     if(snapshot!=ERROR_COUNT)
-        CL(type,TAG_CLASS_FLAGS)|=0x200;
+        CLASS_FLAGS(type)|=0x200;
+#endif
     if(--BCC_TREE_FLAG)
         CONTEXT=saved_context;
     CURRENT_CLASS_TYPE=saved_scope;
@@ -951,6 +1176,30 @@ static unsigned int near pascal PARSE_ENUM_SPECIFIER(void)
 /* ADD_CV_QUALIFIERS: returns type with volatile and/or const added. Basic types (kind
    TK_VOID and below) come from the fixed table SCALAR_TYPE_GRID, other types from
    INTERN_QUALIFIED_TYPE, so each qualified type exists once. */
+#ifdef TC101      /* 1.01 makes a copy each time */
+unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned char is_volatile,
+    unsigned char is_const)
+{
+    int row;
+    int column;
+    unsigned int copy;
+    is_volatile=is_volatile || (TB(type,TYPE_ATTRS)&TYPEF_VOLATILE);
+    is_const=is_const || (TB(type,TYPE_ATTRS)&TYPEF_CONST);
+    if(((TB(type,TYPE_ATTRS)&TYPEF_VOLATILE)!=0)==is_volatile && ((TB(type,TYPE_ATTRS)&TYPEF_CONST)!=0)==is_const)
+        return type;
+    if((int)T(type,TYPE_KIND)>TK_LDOUBLE) {
+        copy=COPY_TYPE_RECORD(type);
+        if(is_volatile)
+            TB(copy,TYPE_ATTRS)|=TYPEF_VOLATILE;
+        if(is_const)
+            TB(copy,TYPE_ATTRS)|=TYPEF_CONST;
+        return copy;
+    }
+    row=is_volatile?0:1;
+    column=is_const?0:1;
+    return SCALAR_TYPE_GRID[row][column][T(type,TYPE_KIND)];
+}
+#else
 unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned char is_volatile,
     unsigned char is_const)
 {
@@ -971,7 +1220,9 @@ unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned ch
     }
     return INTERN_QUALIFIED_TYPE(type,qualifiers);
 }
+#endif
 /* STRIP_CV_QUALIFIERS: returns the unqualified version of type. */
+#ifndef TC101
 unsigned int far pascal STRIP_CV_QUALIFIERS(register unsigned int type)
 {
     if(!((unsigned int)TB(type,TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE)))
@@ -980,6 +1231,7 @@ unsigned int far pascal STRIP_CV_QUALIFIERS(register unsigned int type)
         return SCALAR_TYPE_GRID[1][1][T(type,TYPE_KIND)];
     return INTERN_QUALIFIED_TYPE(type,0);
 }
+#endif
 /* ACCEPT_TYPE_WORD: adds the current type keyword to words (primary: void, char, int,
    float, double, struct ...; sign: signed, unsigned; size: short, long; constant,
    changing: const, volatile) and consumes it, parsing a struct/union/class/enum
@@ -1044,13 +1296,21 @@ static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
         ADVANCE_TOKEN();
         break;
     case TOK_CONST:
+#ifdef TC101
+        if(words->constant || (TB(*type,TYPE_ATTRS)&TYPEF_CONST))
+#else
         if(*type && (words->constant || (TB(*type,TYPE_ATTRS)&TYPEF_CONST)))
+#endif
             REPORT_CURRENT_TOKEN(MSG_HAS_ALREADY_BEEN);
         words->constant=1;
         ADVANCE_TOKEN();
         break;
     case TOK_VOLATILE:
+#ifdef TC101
+        if(words->changing || (TB(*type,TYPE_ATTRS)&TYPEF_VOLATILE))
+#else
         if(*type && (words->changing || (TB(*type,TYPE_ATTRS)&TYPEF_VOLATILE)))
+#endif
             REPORT_CURRENT_TOKEN(MSG_HAS_ALREADY_BEEN);
         words->changing=1;
         ADVANCE_TOKEN();
@@ -1070,7 +1330,14 @@ static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
         }
 #endif
         if(words->primary==TOK_ENUM)
+#ifdef TC101
+        {
             *type=PARSE_ENUM_SPECIFIER();
+            (void)0;            /* match: keeps the two stores apart */
+        }
+#else
+            *type=PARSE_ENUM_SPECIFIER();
+#endif
         else
             *type=PARSE_RECORD_SPECIFIER(words->primary,context==0);
         break;
@@ -1174,8 +1441,15 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
         if(TYPE_FLAGS[CURRENT_TOKEN]&1) {
             if(CURRENT_TOKEN==TOK_OVERLOAD) {
                 REPORT_CURRENT_TOKEN(MSG_OVERLOAD_NOW);
+#ifdef TC101
+                if(*kind==TOK_NONE) {
+                    *kind=CURRENT_TOKEN;
+                    (void)0;    /* match: keeps this store apart from the one below */
+                }
+#else
                 if(*kind==TOK_NONE)
                     *kind=CURRENT_TOKEN;
+#endif
             } else if(CURRENT_TOKEN==TOK_FRIEND) {
                 if(*modifier1)
                     REPORT_CURRENT_TOKEN(MSG_HAS_ALREADY_BEEN);
@@ -1186,12 +1460,22 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
                 *modifier2=1;
             } else if(CURRENT_TOKEN==TOK_INLINE && *kind==TOK_STATIC)
                 *kind=CURRENT_TOKEN;
+#ifdef TC101
+            else if(!(CURRENT_TOKEN==TOK_STATIC && *kind==TOK_INLINE)) {
+                if(*kind!=TOK_NONE && *kind!=TOK_OVERLOAD) {
+                    REPORT_CURRENT_TOKEN(MSG_TOO_MANY_STORAGE);
+                    (void)0;    /* match: keeps this report apart from the one below */
+                } else
+                    *kind=CURRENT_TOKEN;
+            }
+#else
             else if(CURRENT_TOKEN==TOK_STATIC && *kind==TOK_INLINE)
                 ;       /* "inline static" is the same as "inline" */
             else if(*kind!=TOK_NONE && *kind!=TOK_OVERLOAD)
                 REPORT_CURRENT_TOKEN(MSG_TOO_MANY_STORAGE);
             else
                 *kind=CURRENT_TOKEN;
+#endif
             ADVANCE_TOKEN();
         } else if(TYPE_FLAGS[CURRENT_TOKEN]&2) {
             if(ACCEPT_TYPE_WORD(context,&words,&result))

@@ -93,17 +93,23 @@ BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
     attribute=TYPE_W(type,TYPE_KIND)==TK_FUNCTION?2:4;
     if(EXPR_W(node,EXPR_OP)==EOP_DEREF) {
         attribute=TYPE_SC(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_PTR_MODE);
+#ifndef TC101         /* 1.01 keeps the _seg kind */
         if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR)
             kind=TK_FAR_PTR;
         else
+#endif
             kind=TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
     } else if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL) {
         if(SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&SFLAG_FAR) {
             kind=TK_FAR_PTR;
             attribute=0;
         } else if((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_AUTO &&
+#ifdef TC101
+                  (OPTION_DS_NOT_SS || MODEL_FAR_DATA))
+#else
                   (OPTION_DS_NOT_SS || ((int)(signed char)MODEL_FAR_DATA &
                                   !(int)(signed char)OPTION_SS_EQUALS_DS)))
+#endif
             attribute=3;
     }
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ARRAY && (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
@@ -220,7 +226,11 @@ unsigned int far pascal DECAY_TO_POINTER(register unsigned int node)
         }
         if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
             if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL)
+#ifdef TC101
+                SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FUNC_FLAGS)=SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FUNC_FLAGS)|SYMF_ADDRESS_TAKEN;
+#else
                 (*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,EXPR_W(node,EXPR_LEFT)+SYM_FUNC_FLAGS))|=SYMF_ADDRESS_TAKEN;
+#endif
             node=MAKE_UNARY_NODE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_MEMBER_CLASS)==0?0x1D:0x1B,node);
             node=ANALYZE_EXPRESSION(node,0,0);
         }
@@ -230,7 +240,11 @@ unsigned int far pascal DECAY_TO_POINTER(register unsigned int node)
 
 /* CONVERT_TO_RVALUE: reads a reference (C++) and decays arrays and functions: the usual
    step before a value is used. */
+#ifdef TC101
+unsigned int far pascal CONVERT_TO_RVALUE(unsigned int node)
+#else
 unsigned int far pascal CONVERT_TO_RVALUE(register unsigned int node)
+#endif
 {
     return DECAY_TO_POINTER(CPP_MODE?DEREF_REFERENCE_EXPR(node):node);
 }
@@ -241,7 +255,7 @@ unsigned int far pascal ENUM_UNDERLYING_TYPE(register unsigned int type)
 {
 #ifdef TC101
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&3))
-        return TYPE_W(type,TYPE_UNQUALIFIED);
+        return TYPE_W(type,TYPE_TAG_BODY);
 #endif
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
         return ENUM_BASE_TYPE(type);

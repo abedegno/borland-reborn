@@ -56,7 +56,11 @@ extern struct Keyword  DIRECTIVE_TABLE[];
 extern char _CTYPE[];
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern int far pascal SCAN_NEXT(volatile int);
+#ifdef TC101
+extern void near pascal SCAN_FINISH(int);      /* 1.01 has it in this segment */
+#else
 extern void far pascal SCAN_FINISH(int);
+#endif
 extern unsigned char far pascal INPUT_REFILL(void);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* DIRECTIVE_START: reads a directive name after '#'. With process nonzero the directive
@@ -104,7 +108,10 @@ void far pascal DIRECTIVE_START(unsigned int process)
         }
     }
     DIRECTIVE_MODE=0;
-    if(process) REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
+#ifndef TC101      /* 1.01 reports it in skipped lines as well */
+    if(process)
+#endif
+        REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
     SCAN_FINISH(value);
     return;
 }
@@ -144,7 +151,9 @@ static int near pascal PRAGMA_WARN(int input)
             else WARNING_SWITCH_STATE[index]=0;
         }
     }
+#ifndef TC101
     if(*(unsigned int far *)MK_FP(CONTEXT_SEG,CONTEXT_PTR+CTX_PREV)) SAVE_WARNING_SWITCH(NAME_BUFFER,(unsigned char)prefix);
+#endif
     if(!entry) {
         REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
     }
@@ -165,8 +174,10 @@ extern unsigned char COMPILER_MODE;
    precompiled header as unusable (CONTEXT_DIAGNOSTIC sets PCH_DIAGNOSTIC_ISSUED). */
 static int near pascal CHECK_NAME_CONTEXT(int value)
 {
+#ifndef TC101
     if (((int far *)MK_FP(CONTEXT_SEG, (int near *)CONTEXT_PTR + CTX_PREV_WORD_INDEX))[0] != 0)
         CONTEXT_DIAGNOSTIC();
+#endif
     if (!(char)COMPILER_MODE)
         MODE_FALLBACK(3);
     return value;
@@ -267,8 +278,10 @@ static int near pascal PRAGMA_OPTION(int value)
         }
         if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=LANG_ANSI)
             REPORT_ERROR(MSG_INCORRECT_OPTION,(char far *)STR_PRAGMA_DIRECTIVE,(char far *)TOKEN_TEXT_BUFFER);
+#ifndef TC101
         if(((int far *)MK_FP(CONTEXT_SEG,(int near *)CONTEXT_PTR+CTX_PREV_WORD_INDEX))[0]!=0)
             SAVE_OPTION_STRING(TOKEN_TEXT_BUFFER+1);
+#endif
         value=SCAN_NEXT(value);
     }
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
@@ -395,7 +408,11 @@ static int near pascal PRAGMA_CODESEG(int input)
             }
         }
         if(!quoted) quoted=CODE_CLASS_NAME;
+#ifdef TC101
+        CODE_SEGMENT_ID=DEFINE_SEGMENT(1,name,extra,quoted);
+#else
         CODE_SEGMENT_ID=DEFINE_SEGMENT(OPTION_WINDOWS_MODE?2:1,name,extra,quoted);
+#endif
     } else {
         REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
@@ -464,7 +481,11 @@ static void near pascal PARSE_ERROR_DIRECTIVE(int value)
 extern char far *INCLUDE_OPTION_TEXT_PTR;
 extern void near pascal CHECK_DIRECTIVE_END(int);
 extern void far pascal LEX_READ(int,int);
+#ifdef TC101
+static char * near pascal TOKEN_TRIM(void);
+#else
 extern char * far pascal TOKEN_TRIM(void);
+#endif
 extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 extern int far pascal OPEN_INCLUDE_FILE(char far *);
 extern void far pascal RECORD_SOURCE_NAME(void);
@@ -538,7 +559,11 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
 
 /* TOKEN_TRIM: strips trailing blanks, tabs and MARK_END bytes from the text in the
    token buffer (TOKEN_TEXT_BUFFER) and returns a pointer past its leading blanks. */
+#ifdef TC101
+static char *near pascal TOKEN_TRIM(void)
+#else
 char *far pascal TOKEN_TRIM(void)
+#endif
 {
     char *p;
 
@@ -717,7 +742,11 @@ extern int far MACRO_DEFINED(char far *name);
 /* PARSE_IFDEF: #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
    with "is the name a macro" as the condition. A missing name is an error and the group
    is then compiled. */
+#ifdef TC101
+static void near pascal PARSE_IFDEF(register int value, int expected)
+#else
 static void near pascal PARSE_IFDEF(register int value, register int expected)
+#endif
 {
     if (!((int)_CTYPE[value + 1] & CT_LETTER) && value != '_') {
         REPORT_ERROR(expected != 0 ? MSG_BAD_IFDEF_DIRECTIVE : MSG_BAD_IFNDEF_DIRECTIVE);
@@ -907,8 +936,13 @@ extern void far pascal DIRECTIVE_START(unsigned int);
 static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
 {
     int value,line;
+#ifdef TC101
+#define enabled allowed
+    register int depth;
+#else
     register int enabled=allowed;
     register int depth;
+#endif
     line=CURRENT_LINE;
     depth=0;
     for(;;) {
@@ -942,6 +976,9 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
     }
     --INPUT_INDEX;
 }
+#ifdef TC101
+#undef enabled
+#endif
 #undef GETBYTE
 
 

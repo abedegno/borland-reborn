@@ -25,8 +25,14 @@
    same buffer.
    The file also holds the error-recovery skips used by the statement and declaration
    parsers: SKIP_TO_SYNC_TOKEN and SKIP_BRACE_GROUP. */
+#ifdef TC101
+/* 1.01 numbers its messages differently */
+#define FIRST_ERROR 9       /* message numbers below it are fatal */
+#define FIRST_WARNING 310   /* message numbers from it on are warnings */
+#else
 #define FIRST_ERROR 10      /* message numbers below it are fatal */
 #define FIRST_WARNING 333   /* message numbers from it on are warnings */
+#endif
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define M(n,o) AT_W(MEMBER_SEGMENT,(unsigned int)(n)+(o))
 #define NAME(n) (*(struct NameRecord far *)MK_FP(NAME_POOL_SEG,(n)))

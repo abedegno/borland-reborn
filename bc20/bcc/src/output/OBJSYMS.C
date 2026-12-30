@@ -3,6 +3,7 @@
    C_WRITE_OBJ_SYMBOLS, WRITE_LINKER_NAME, C_DEBUG_SCOPE_START, C_DEBUG_SCOPE_SYMBOLS,
    C_DEBUG_PARAMETERS, C_DEBUG_GLOBALS. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y */
+/* opts101: -a -mm -y -G -O -Z -p -Y -k- */
 /* Overview: symbol and Turbo Debugger records of the object file for C compiles; the
    C front end's twin of OBJPUBS.C and DEBUGREC.C. It reads the C symbol records
    (CSYM_POOL_SEG, the C global scope's list SCOPE_C_SYMBOLS) and C-layout types; note

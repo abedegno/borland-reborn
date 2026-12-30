@@ -1,10 +1,14 @@
 /* target: ovr056_C83UNIT */
 /* opts: -mm -O -Z -p -Y -B -Tm2 */
+/* opts101: -a -mm -O -Z -p -Y -y */
 /* Role: parser: external (file-level) declarations; declares functions, typedefs and
    variables, merges redeclarations, parses declaration initialisers. Entry points:
    SET_FUNCTION_SYMBOL_TYPE, MERGE_FUNCTION_DECLARATION, DECLARE_FUNCTION, DECLARE_TYPEDEF,
    DECLARE_VARIABLE, PARSE_DECL_INITIALIZER, PARSE_EXTERNAL_DECLARATIONS. Map of all
    sources: docs/SOURCE-MAP.md. */
+#ifdef TC101       /* 1.01: PARSE_DECLARATOR reports one set of modifiers */
+#define PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec,scratch) PARSE_DECLARATOR(initial,mode,type,name,scope,owner,spec)
+#endif
 #include <dos.h>
 #include "BUILD.H"
 #include "SYMCLASS.H"
@@ -32,6 +36,18 @@
    function starts as 6), 8 typedef, 9 a constant whose value is known (C++ const
    scalars), 10 probably a predeclared intrinsic. The storage class of a declaration is
    its token, TOK_NONE when none is given. */
+#ifdef TC101       /* the two versions keep other variables in registers */
+#define REGISTER_101 register
+#define REGISTER_20
+#else
+#define REGISTER_101
+#define REGISTER_20 register
+#endif
+#ifdef TC101       /* message: the '=' of an initializer is missing */
+#define MSG_ASSIGN_MISSING 196
+#else
+#define MSG_ASSIGN_MISSING 197
+#endif
 #define HEAD(n) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(n)))
 #define LW(n) (*(unsigned int far *)MK_FP(LINKAGE_STACK_POOL_SEG,(n)))
 #define TEXT(n) ((char near *)(n))
@@ -40,6 +56,9 @@ extern char near DATA_0702[],DATA_0709[];
 #define FRIEND_TEXT DATA_0702
 #define VIRTUAL_TEXT DATA_0709
 extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
+#elif defined(TC101)
+#define FRIEND_TEXT DS_NUM(0x6B0)
+#define VIRTUAL_TEXT DS_NUM(0x6B7)
 #else
 #define FRIEND_TEXT DS_NUM(0x702)
 #define VIRTUAL_TEXT DS_NUM(0x709)
@@ -79,8 +98,8 @@ static void near pascal MOVE_TO_CURRENT_SCOPE(unsigned int input)
    otherwise a new symbol is created with the storage class worked out from token,
    declaration and scope (see the file overview). *selected receives the symbol,
    *created 1 if it is new. */
-static void near pascal DECLARE_IN_SCOPE(unsigned int name,register unsigned int token,
-    unsigned int declaration,unsigned int far *selected,unsigned char far *created)
+static void near pascal DECLARE_IN_SCOPE(unsigned int name,REGISTER_20 unsigned int token,
+    REGISTER_101 unsigned int declaration,unsigned int far *selected,unsigned char far *created)
 {
     unsigned int context;
     int kind;
@@ -156,7 +175,11 @@ void far pascal SET_FUNCTION_SYMBOL_TYPE(register unsigned int record,unsigned i
         SYM_W(record,SYM_LINKAGE)=(CURRENT_LINKAGE==0)?1:CURRENT_LINKAGE;
         SYM_W(record,SYM_FUNC_KIND)=scope;
     }
+#ifdef TC101       /* 1.01 takes a member function named main for the program's main */
+    if(SYM_W(record,SYM_NAME)==MAIN_SYMBOL) {
+#else
     if(SYM_W(record,SYM_NAME)==MAIN_SYMBOL && CURRENT_CLASS_TYPE==0) {
+#endif
         if(CPP_MODE) SYM_W(record,SYM_LINKAGE)=2;
         if(NOT_ANSI_FLAG && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_VOID) return;
         if(!TYPES_COMPATIBLE(TYPE_W(type,TYPE_TARGET),INT_TYPE,1)) REPORT_CURRENT_TOKEN(MSG_MAIN_MUST_HAVE_RETURN);
@@ -170,38 +193,49 @@ void far pascal SET_FUNCTION_SYMBOL_TYPE(register unsigned int record,unsigned i
    which decides between redeclaration and a new overload (*changed set). In C the newer
    prototype replaces an old-style declaration and the types must be compatible. A
    non-function of the same name is a multiple declaration. */
-void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned int type,
+void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,REGISTER_20 unsigned int type,
     unsigned int far *selected,unsigned int previous,unsigned int token,
     unsigned char far *changed)
 {
     unsigned char special;
     unsigned int previous_type;
-    unsigned int target_type;
+    REGISTER_101 unsigned int target_type;
+#ifndef TC101
     unsigned int marked_count;
     unsigned int parameter;
+#endif
     register unsigned int old_record;
 
     old_record=previous;
+#ifndef TC101
     marked_count=0;
     parameter=TYPE_W(type,TYPE_PARAMS);
+#endif
     special=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)!=0;
     target_type=TYPE_W(type,TYPE_TARGET);
     if(TYPE_W(target_type,TYPE_KIND)==TK_ARRAY || TYPE_W(target_type,TYPE_KIND)==TK_FUNCTION)
         REPORT_CURRENT_TOKEN(MSG_FUNCTIONS_CANNOT);
     else if(CPP_MODE && (EXPR_FLAGS[TYPE_W(target_type,TYPE_KIND)]&TAG_KIND) &&
+#ifdef TC101       /* 1.01 reads the class flags as a byte */
+            (FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(target_type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+#else
             (TAG_W(CLASS_BODY(target_type),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+#endif
         REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(target_type),0L);
 
+#ifndef TC101
     if(old_record &&
        ((SYM_W(*selected,SYM_TYPE)!=0 && TYPE_W(SYM_W(*selected,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION) ||
         ((int)SYM_B(*selected,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF))
         *selected=ALLOC_SYMBOL_ENTRY(SYM_W(*selected,SYM_NAME),SC_PARAM);
+#endif
     if(*selected!=old_record) SET_FUNCTION_SYMBOL_TYPE(*selected,scope,type,token);
     if(CPP_MODE && SYM_W(*selected,SYM_FUNC_KIND)!=0)
         BCC_TYPE_VALIDATE(*selected,type);
 
     if(old_record==0) {
         *changed=0;
+#ifndef TC101
         while(parameter!=0) {
             if(FORMAL_W(parameter,FORMAL_DEFAULT_ARG)!=0) ++marked_count;
             else if(marked_count!=0) {
@@ -210,6 +244,7 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
             }
             parameter=FORMAL_W(parameter,FORMAL_NEXT);
         }
+#endif
         return;
     }
     previous_type=SYM_W(old_record,SYM_TYPE);
@@ -240,10 +275,10 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
    extern, static or inline (none and overload mean extern). In C++ a declaration with a
    different signature becomes a new overload chained through SYM_NEXT_OVERLOAD. *result
    receives the symbol, *created 1 if it is new. */
-void far pascal DECLARE_FUNCTION(register unsigned int type,unsigned int name,unsigned int scope,
+void far pascal DECLARE_FUNCTION(REGISTER_20 unsigned int type,unsigned int name,unsigned int scope,
     register unsigned int token,unsigned int far *result,unsigned char far *created)
 {
-    unsigned int previous;
+    REGISTER_101 unsigned int previous;
     unsigned char changed;
     unsigned int record;
     if(token==TOK_NONE || token==TOK_OVERLOAD) token=TOK_EXTERN;
@@ -262,7 +297,11 @@ void far pascal DECLARE_FUNCTION(register unsigned int type,unsigned int name,un
             SYM_W(previous,SYM_NEXT_OVERLOAD)=record;
         }
     }
+#ifdef TC101
+    SYM_B(record,SYM_FUNC_FLAGS)=SYM_B(record,SYM_FUNC_FLAGS)|0x80;
+#else
     SYM_W(record,SYM_FUNC_FLAGS)|=0x80;
+#endif
     *result=record;
 }
 
@@ -288,9 +327,14 @@ void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclAttributes
                !TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
     *(struct DeclAttributes far *)MK_FP(SYMBOL_POOL_SEG,record+SYM_STORAGE)=
+#ifdef TC101       /* 1.01 keeps them for a pointer, too */
+        attributes;
+#else
         (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) ? EXPR_TEMP2 : attributes;
+#endif
 }
 
+#ifndef TC101
 /* DEFER_DEFINITION: turns a tentative definition into an extern-like symbol whose
    storage is placed later (storage class SC_EXTERN, prepared flag 0x80), with far data
    flags for a far array. DECLARE_VARIABLE uses it for Windows programs instead of
@@ -309,6 +353,7 @@ static void far pascal DEFER_DEFINITION(unsigned int input)
     }
 }
 
+#endif
 /* DECLARE_VARIABLE: declares variable name of type input. token is the storage-class
    token, defining nonzero when an initializer follows, attributes the declaration
    modifiers. Returns the symbol. Main steps: a C++ const object without storage class
@@ -353,12 +398,18 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
     if(CPP_MODE && (TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)) {
         temporary=type;
         while(TYPE_W(temporary,TYPE_KIND)==TK_ARRAY) temporary=TYPE_W(temporary,TYPE_TARGET);
+#ifdef TC101
+        if(FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(temporary),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
+#else
         if(TAG_W(CLASS_BODY(temporary),TAG_CLASS_FLAGS)&TAGF_ABSTRACT)
+#endif
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)FORMAT_TYPE(temporary),0L);
     }
     DECLARE_IN_SCOPE(name,token,requested_kind,&record,&created);
     if(requested_kind!=SK_OBJECT && (SYM_B(record,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST) {
+#ifndef TC101
         if(!created) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
+#endif
         return record;
     }
     kind=SYM_B(record,SYM_STORAGE_CLASS)>>3;
@@ -375,6 +426,12 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
         if(defining) SYM_B(record,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_DEFINED);
         if((attributes.convention==CC_PASCAL || (attributes.convention==0 && OPTION_CALLING_CONVENTION==1)) &&
             (kind==SC_GLOBAL || kind==SC_EXTERN)) SYM_B(record,SYM_FLAGS)|=SFLAG_PASCAL;
+#ifdef TC101
+        if(attributes.distance==DIST_FAR || DATA_BSS_GROUPS_DIFFER!=0 ||
+            (OPTION_MEMORY_MODEL==MM_HUGE && kind==SC_EXTERN)) {
+            if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) &&
+                !(FAR_B(TAG_BODY_POOL_SEG,CLASS_BODY(type),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+#else
         if(attributes.distance==DIST_NEAR)
             SYM_B(record,SYM_FLAGS)|=SFLAG_REGISTER;
         else if(attributes.distance==DIST_FAR || DATA_BSS_GROUPS_DIFFER!=0 ||
@@ -382,25 +439,37 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
              ((MODEL_FAR_DATA && OPTION_AUTO_FAR_DATA) || OPTION_MEMORY_MODEL==MM_HUGE))) {
             if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) &&
                 (TAG_W(CLASS_BODY(type),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))==0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+#endif
             SYM_B(record,SYM_FLAGS)|=SFLAG_FAR;
         }
         if(!defining && CPP_MODE && token==TOK_NONE) {
+#ifdef TC101
+            temporary=PREPARE_SYMBOL(record);
+            SYM_B(record,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_DEFINED);
+#endif
             if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && TYPE_SIZE(type)==0L) REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,name);
+#ifndef TC101
             if(OPTION_WINDOWS_MODE)
                 DEFER_DEFINITION(record);
-            else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
+            else
+#endif
+            if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
                 SYM_B(record,SYM_FLAGS)|=SFLAG_FAR;
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_HUGE_DATA_SEGMENTS(type));
                 EMIT_HUGE_DATA(record);
             } else {
+#ifndef TC101
                 temporary=PREPARE_SYMBOL(record);
+#endif
                 STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(temporary));
                 ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
                 DEFINE_SYMBOL_HERE_HOOK(temporary);
                 amount=(unsigned int)TYPE_SIZE(type);
                 if(amount) RESERVE_BYTES_HOOK(amount);
             }
+#ifndef TC101
             SYM_B(record,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_DEFINED);
+#endif
         }
         if(kind==SC_AUTO) {
             if(attributes.convention|attributes.distance|attributes.flags) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
@@ -441,6 +510,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
     if(defining || token==TOK_NONE) {
         SYM_B(record,SYM_FLAGS)|=(SFLAG_DEFINED|SFLAG_USED);
         if(kind==SC_EXTERN) SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|(SC_GLOBAL<<3);
+#ifndef TC101
         if(OPTION_AUTO_FAR_DATA) {
             if(TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD) {
                 if(!(SYM_B(record,SYM_FLAGS)&(SFLAG_REGISTER|SFLAG_FAR))) {
@@ -462,18 +532,32 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                 }
             }
         }
+#endif
         if(defining || CPP_MODE) {
+#ifdef TC101
+            prepared=PREPARE_SYMBOL(record);
+#endif
             if((SYM_B(record,SYM_FLAGS)&SFLAG_INITIALIZED) && kind!=SC_AUTO && kind!=SC_BLOCK_STATIC) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
+#ifdef TC101
+            SYM_B(record,SYM_FLAGS)|=SFLAG_INITIALIZED;
+            if(kind!=SC_AUTO)
+                SET_SYMBOL_SEGMENT_HOOK(prepared,DATA_SEGMENT_ID);
+#endif
             if(!defining) {
+#ifndef TC101
                 if(OPTION_WINDOWS_MODE)
                     DEFER_DEFINITION(record);
-                else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
+                else
+#endif
+                if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
                     SYM_B(record,SYM_FLAGS)|=SFLAG_FAR;
                     SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(type));
                     EMIT_HUGE_DATA(record);
                 } else {
+#ifndef TC101
                     prepared=PREPARE_SYMBOL(record);
                     SET_SYMBOL_SEGMENT_HOOK(prepared,(SYM_B(record,SYM_FLAGS)&SFLAG_FAR)?DEFINE_FAR_SEGMENT():BSS_SEGMENT_ID);
+#endif
                     STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
                     ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
                     DEFINE_SYMBOL_HERE_HOOK(prepared);
@@ -481,11 +565,14 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                     if(amount==0) REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(record),0L);
                     else RESERVE_BYTES_HOOK(amount);
                 }
-            } else if(SYM_B(record,SYM_FLAGS)&SFLAG_FAR)
+            }
+#ifndef TC101
+            else if(SYM_B(record,SYM_FLAGS)&SFLAG_FAR)
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_FAR_SEGMENT());
             else if(kind!=SC_AUTO)
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DATA_SEGMENT_ID);
             SYM_B(record,SYM_FLAGS)|=SFLAG_INITIALIZED;
+#endif
         }
     }
     if(TYPE_SIZE(SYM_W(record,SYM_TYPE))==0L) SYM_W(record,SYM_TYPE)=type;
@@ -499,12 +586,14 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
    PARSE_SCALAR_INITIALIZER, and aggregates through INIT_DECLARATOR (INITLIST.C). */
 void far pascal PARSE_DECL_INITIALIZER(unsigned char defining,unsigned int type,unsigned int record)
 {
+#ifndef TC101
     unsigned char incomplete;
+#endif
     register unsigned int current_type=type;
     register unsigned int current_record=record;
 
     if((SYM_B(current_record,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST) {
-        REQUIRE_TOKEN_ELSE_ERROR(TOK_ASSIGN,0xC5);
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_ASSIGN,MSG_ASSIGN_MISSING);
         PARSE_CONST_INITIALIZER(current_record,current_type);
     } else if((EXPR_FLAGS[TYPE_W(current_type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(current_type,TYPE_ATTRS)&TYPEF_REFERENCE))
         INIT_REFERENCE(current_record,current_type);
@@ -515,18 +604,22 @@ void far pascal PARSE_DECL_INITIALIZER(unsigned char defining,unsigned int type,
             PARSE_SCALAR_INITIALIZER(current_record,current_type);
             return;
         }
-        REQUIRE_TOKEN_ELSE_ERROR(TOK_ASSIGN,0xC5);
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_ASSIGN,MSG_ASSIGN_MISSING);
         if((EXPR_FLAGS[TYPE_W(current_type,TYPE_KIND)]&SCALAR_KIND) ||
             (CPP_MODE && TYPE_W(current_type,TYPE_KIND)!=TK_ARRAY && CURRENT_TOKEN!=TOK_LBRACE))
         {
             PARSE_SCALAR_INITIALIZER(current_record,current_type);
         }
         else {
+#ifndef TC101
             incomplete=TYPE_W(current_type,TYPE_KIND)==TK_ARRAY && TYPE_SIZE(current_type)==0L &&
                 !(SYM_B(current_record,SYM_FLAGS)&(SFLAG_REGISTER|SFLAG_FAR));
+#endif
             INIT_DECLARATOR(current_record,current_type);
+#ifndef TC101
             if(incomplete!=0 && OPTION_AUTO_FAR_DATA && TYPE_SIZE(current_type)>=(long)FAR_DATA_THRESHOLD)
                 REPORT_DIAGNOSTIC(MSG_ARRAY_VARIABLE_NEAR,(char far *)FORMAT_SYMBOL(current_record),0L);
+#endif
         }
     }
 }
@@ -554,7 +647,9 @@ static void near pascal PARSE_EXTERNAL_DECLARATION(void)
     unsigned char implicit;
     DeclAttributes attributes;
     DeclAttributes modifiers;
+#ifndef TC101
     unsigned long after_name;
+#endif
     unsigned char friend_flag;
     unsigned char virtual_flag;
     unsigned long position;

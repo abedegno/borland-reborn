@@ -374,7 +374,9 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *reachable)
                 label3=0;
             }
             if(NEXT()!=TOK_RPAREN) {
+#ifndef TC101
                 int saved_cleared;
+#endif
 
                 if(line!=TOKEN_LINE || file!=TOKEN_FILE_NODE) {
                     file=TOKEN_FILE_NODE;
@@ -387,10 +389,14 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *reachable)
                     return;
                 }
                 step=FOLD_EXPRESSION(step);
+#ifndef TC101
                 saved_cleared=FOR_STEP_CLEARED_FLAG;
                 FOR_STEP_CLEARED_FLAG=0;
+#endif
                 CHECK_EXPRESSION_EFFECT(step);
+#ifndef TC101
                 FOR_STEP_CLEARED_FLAG=saved_cleared;
+#endif
                 steptree=NEW_EXPRESSION_BLOCK(step,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             } else steptree=0;
             CURRENT_LOOP_CONTEXT=&ctx;

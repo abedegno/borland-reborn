@@ -205,10 +205,17 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsig
    byte or a word. Everything else is MSG_BAD_CALL_INTRINSIC. */
 static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
 {
+#ifdef TC101
+    unsigned int object;
+    unsigned char kind;
+    unsigned int insn;
+    if(EXPR_W(value,EXPR_OP)==EOP_LIST) {
+#else
     register unsigned int object;
     unsigned char kind;
     unsigned int variable;
     if(EXPR_W(value,EXPR_OP)==EOP_LIST) {
+#endif
         EMIT_INLINE_ARGUMENTS(EXPR_W(value,EXPR_LEFT));
         value=EXPR_W(value,EXPR_RIGHT);
     }
@@ -220,12 +227,18 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
     case EOP_ADDR:
         object=EXPR_W(value,EXPR_LEFT);
         if(EXPR_W(object,EXPR_OP)==EOP_LOCAL || EXPR_W(object,EXPR_OP)==6) {
+#ifdef TC101
+            if(EXPR_I(object,EXPR_RIGHT)<-128 || EXPR_I(object,EXPR_RIGHT)>127) insn=OP_DW;
+            else insn=OP_DB;
+            NEW_CODE_NODE(insn,0,0,EXPR_W(value,EXPR_RIGHT));
+#else
             variable=FIND_OR_ADD_VARIABLE(EXPR_W(object,EXPR_LEFT),EXPR_B(object,EXPR_KIND),EXPR_B(object,EXPR_QUAL_FLAGS));
             ++VAR_W(variable,VAR_USE_COUNT);
             if(VAR_B(variable,VAR_SYMBOL_KIND)!=SC_PARAM) ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,0);
             else if(FUNCTION_OUTER_SCOPE_BLOCK) {FRAME_HEADER_SIZE=2;ASSIGN_PARAM_OFFSETS();}
             VAR_B(variable,VAR_FLAGS)=VARF_IN_MEMORY;
             NEW_CONSTANT_NODE(OP_DB,(long)VAR_W(variable,VAR_FRAME_OFFSET));
+#endif
             return;
         }
         switch(kind) {

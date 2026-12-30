@@ -42,7 +42,37 @@
 #include "IDE.H"
 
 
+/* The bytes of a type record of kind: in 1.01 they depend on C or C++ mode, too. */
+#ifdef TC101
+#define TYPE_RECORD_BYTES(kind) TYPE_RECORD_SIZE[kind][CPP_MODE]
+#else
+#define TYPE_RECORD_BYTES(kind) TYPE_RECORD_SIZE[kind]
+#endif
+
+/* The bytes of a scope and of a label record. */
+#ifdef TC101
+#define SCOPE_BYTES 0x16
+#define LABEL_BYTES 14
+#else
+#define SCOPE_BYTES 0x15
+#define LABEL_BYTES 13
+#endif
+
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
+
+#ifdef TC101
+unsigned int far pascal CREATE_TYPE(unsigned int kind);
+
+/* COPY_TYPE_RECORD: a new type record that is a copy of type (its kind's size). */
+unsigned int far pascal COPY_TYPE_RECORD(unsigned int type)
+{
+    register unsigned int copy;
+
+    copy=CREATE_TYPE(TYPE_W(type,TYPE_KIND));
+    RTL_MEMMOVE(MK_FP(TYPE_POOL,copy),MK_FP(TYPE_POOL,type),TYPE_RECORD_BYTES(TYPE_W(type,TYPE_KIND)));
+    return copy;
+}
+#endif
 
 /* ALLOC_MEMBER_RECORD: a new zeroed member record of the size MEMBER_RECORD_SIZE[kind]. */
 unsigned int far pascal ALLOC_MEMBER_RECORD(unsigned int kind)
@@ -55,18 +85,21 @@ unsigned int far pascal ALLOC_MEMBER_RECORD(unsigned int kind)
 }
 
 
+#ifndef TC101
 /* COPY_TYPE_RECORD: a new type record that is a copy of type (its kind's size). */
 unsigned int far pascal COPY_TYPE_RECORD(unsigned int type)
 {
     unsigned int copy;
 
-    copy=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_SIZE[TYPE_W(type,TYPE_KIND)]);
-    RTL_MEMMOVE(MK_FP(TYPE_POOL,copy),MK_FP(TYPE_POOL,type),TYPE_RECORD_SIZE[TYPE_W(type,TYPE_KIND)]);
+    copy=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_BYTES(TYPE_W(type,TYPE_KIND)));
+    RTL_MEMMOVE(MK_FP(TYPE_POOL,copy),MK_FP(TYPE_POOL,type),TYPE_RECORD_BYTES(TYPE_W(type,TYPE_KIND)));
     return copy;
 }
+#endif
 
 
 extern int  FUNCTION_BODY_DEPTH;
+#ifndef TC101      /* 1.01 does not look for an equal type */
 /* FIND_EQUIVALENT_TYPE: returns an existing identical pointer or reference type record in place of type (which goes on the free list), else type itself. */
 #ifdef IDE
 /* FIND_EQUIVALENT_TYPE: the C that the assembly below stands for. The assembly compares
@@ -91,7 +124,7 @@ unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
     pool=TYPE_POOL;
     base=type;
     kind=FAR_W(pool,base,TYPE_KIND);
-    for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_SIZE[other]) {
+    for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_BYTES(other)) {
         unsigned int entry=cur;
         other=FAR_W(pool,entry,TYPE_KIND);
         if (other==kind && FAR_W(pool,entry,TYPE_TARGET)==FAR_W(pool,base,TYPE_TARGET)
@@ -196,7 +229,7 @@ unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int type,unsigned int qua
     base=type;
     kind=FAR_W(pool,base,TYPE_KIND);
     qualifiers|=FAR_B(pool,base,TYPE_ATTRS)&0xfffc;
-    for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_SIZE[other]) {
+    for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_BYTES(other)) {
         unsigned int entry=cur;
         other=FAR_W(pool,entry,TYPE_KIND);
         if (other==kind && FAR_B(pool,entry,TYPE_ATTRS)==qualifiers
@@ -225,6 +258,7 @@ unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int type,unsigned int qua
     TYPE_B(type,TYPE_ATTRS)=qualifiers;
     return type;
 }
+#endif
 
 
 struct NameToken { unsigned int name,token; };
@@ -253,12 +287,14 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
 {
     unsigned int type;
 
+#ifndef TC101
     if (FUNCTION_BODY_DEPTH==0 && (EXPR_FLAGS[kind]&POINTER_KIND)!=0 && DUPLICATE_TYPE_FREE_LIST!=0) {
         type=DUPLICATE_TYPE_FREE_LIST;
         DUPLICATE_TYPE_FREE_LIST=TYPE_W(type,TYPE_FREE_NEXT);
     } else
-        type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_SIZE[kind]);
-    RTL_MEMSET(MK_FP(TYPE_POOL,type),0,TYPE_RECORD_SIZE[kind]);
+#endif
+        type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_BYTES(kind));
+    RTL_MEMSET(MK_FP(TYPE_POOL,type),0,TYPE_RECORD_BYTES(kind));
 #ifndef TC101
     TYPE_W(type,TYPE_KIND)=kind;
 #endif
@@ -312,6 +348,7 @@ unsigned int far pascal CREATE_TYPE(unsigned int kind)
 }
 
 
+#ifndef TC101      /* 1.01: TYPE_DEBUG_ID is in every type record and is used directly */
 /* GET_TYPE_DEBUG_ID / SET_TYPE_DEBUG_ID: the Turbo Debugger type index of a type,
    kept in the type record (TYPE_DEBUG_ID) or, for struct, union and enum, in the tag
    body (TAG_DEBUG_ID). */
@@ -365,6 +402,7 @@ void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id)
         break;
     }
 }
+#endif
 
 
 extern signed char SYMBOL_RECORD_SIZE[][2];
@@ -517,6 +555,20 @@ unsigned int far pascal LOOKUP_NAME(unsigned int name)
 }
 
 
+#ifdef TC101
+/* FIND_MEMBER_BY_NAME: the member called name of the class type, or 0. 1.01 has no
+   cache for it: it goes through the class's list every time. */
+unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
+{
+    unsigned int member;
+
+    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    MEMBER_W(0,MEMB_NAME)=name;
+    while (MEMBER_W(member,MEMB_NAME)!=name)
+        member=MEMBER_W(member,MEMB_NEXT);
+    return member;
+}
+#else
 /* CLEAR_MEMBER_CACHE: empties the member lookup cache (all three tables). */
 void far pascal CLEAR_MEMBER_CACHE(void)
 {
@@ -609,6 +661,7 @@ done:
     return _AX;
 }
 #endif
+#endif
 
 
 /* BCC_TYPE_PRIMARY: looks up a tag (struct/union/enum/class name): the tag lists of
@@ -648,7 +701,9 @@ unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
     MEMBER_W(member,MEMB_NEXT)=TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS);
     TAG_W(CLASS_BODY(STRUCT_BODY_TYPE),TAG_MEMBERS)=member;
     MEMBER_W(member,MEMB_NAME)=name;
+#ifndef TC101
     CACHE_MEMBER_LOOKUP(name,STRUCT_BODY_TYPE,member);
+#endif
     MEMBER_B(member,MEMB_FLAGS)=(MEMBER_B(member,MEMB_FLAGS)&0xFC)|((unsigned char)kind&3);
     MEMBER_B(member,MEMB_FLAGS)=(MEMBER_B(member,MEMB_FLAGS)&0xE3)|(((unsigned char)SCOPE_STATE&7)<<2);
     return member;
@@ -672,7 +727,11 @@ unsigned int far pascal DECLARE_GLOBAL_SYMBOL(char far *name,unsigned int type,u
     NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS)=symbol;
     SYM_W(symbol,SYM_TYPE)=type;
     SYM_W(symbol,SYM_STORAGE)=0;
+#ifdef TC101
+    SYM_B(symbol,SYM_GLOBAL_FLAGS)=flags;
+#else
     SYM_W(symbol,SYM_GLOBAL_FLAGS)=flags;
+#endif
     if (CPP_MODE) {
         SYM_W(symbol,SYM_FUNC_KIND)=function_kind;
         SYM_W(symbol,SYM_LINKAGE)=1;
@@ -688,7 +747,7 @@ unsigned int far pascal ALLOC_SCOPE(void)
 {
     unsigned int scope;
 
-    scope=POOL_ALLOC(&SCOPE_POOL_SEG,0x15);
+    scope=POOL_ALLOC(&SCOPE_POOL_SEG,SCOPE_BYTES);
     SCOPE_W(scope,SCOPE_PARENT)=0;
     SCOPE_W(scope,SCOPE_NAMES)=0;
     SCOPE_W(scope,SCOPE_TAGS)=0;
@@ -761,7 +820,7 @@ void far pascal POP_SCOPE(unsigned char leaving)
                     if (!(SYM_B(symbol,SYM_FLAGS)&(SFLAG_INITIALIZED|SFLAG_DEFINED|SFLAG_USED))) message=MSG_DECLARED_BUT_NEVER;
                     else if (!(SYM_B(symbol,SYM_FLAGS)&SFLAG_USED))
                         message=(EXPR_FLAGS[TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)]&POINTER_KIND) &&
-                            (TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) ? 0x17C : 0x173;
+                            (TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) ? MSG_DECLARED_BUT_NEVER : MSG_ASSIGNED_VALUE_THAT;
                     break;
                 default:
                     break;
@@ -816,8 +875,8 @@ unsigned int far pascal ALLOC_LABEL_RECORD(void)
 {
     unsigned int block;
 
-    block=POOL_ALLOC(&LABEL_POOL_SEG,13);
-    RTL_MEMSET(MK_FP(LABEL_POOL_SEG,block),0,13);
+    block=POOL_ALLOC(&LABEL_POOL_SEG,LABEL_BYTES);
+    RTL_MEMSET(MK_FP(LABEL_POOL_SEG,block),0,LABEL_BYTES);
     LABEL_W(block,LABEL_NEXT)=LABEL_LIST_HEAD;
     LABEL_LIST_HEAD=block;
     LABEL_W(block,LABEL_SERIAL_HIGH)=0x7FFF;
@@ -864,6 +923,9 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     type=SYM_W(symbol,SYM_TYPE);
     flags=SYM_B(symbol,SYM_FLAGS);
     kind=SYM_B(symbol,SYM_STORAGE_CLASS)>>3;
+#ifdef TC101
+    record.head=0;
+#endif
     RTL_MEMSET((void far *)&record,0,10);
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION)
         record.value=flags&0x80 ? 0xFFFF : CODE_SEGMENT_ID;
@@ -877,22 +939,34 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     case SC_GLOBAL:
     case SC_STATIC:
     case SC_BLOCK_STATIC:
+#ifdef TC101        /* bug in 1.01: no else, so the 0xFFFF does not stay */
+        if (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY))
+            record.value=0xFFFF;
+#else
         if (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
             record.value=0xFFFF;    /* match: the same copy as in case 2 */
-        } else if (flags&0x80) record.value=DEFINE_FAR_SEGMENT();
+        } else
+#endif
+        if (flags&0x80) record.value=DEFINE_FAR_SEGMENT();
         else record.value=flags&1 ? DATA_SEGMENT_ID : BSS_SEGMENT_ID;
         break;
     default:
         record.value=BSS_SEGMENT_ID;
         break;
     }
+#ifdef TC101
+    record.extra=(SYM_B(symbol,SYM_INLINE_ACCESS)&3)==3 ? SYM_W(symbol,SYM_INTRINSIC_NUM) : 0;
+#else
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==3)
         record.extra=SYM_W(symbol,SYM_INTRINSIC_NUM);
+#endif
     record.type=symbol;
     record.flags=(flags&0x40)|(flags&0x80 ? 0x10 : 4);
     if (TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST) record.flags|=1;
     if (TYPE_B(type,TYPE_ATTRS)&TYPEF_VOLATILE) record.flags|=2;
+#ifndef TC101
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_EXPORT)) record.flags|=0x200;
+#endif
     /* match: each branch has a `copy` of its own */
     if (kind==SC_AUTO || kind==SC_PARAM) {
         unsigned int copy;
@@ -951,7 +1025,13 @@ void far pascal CLEAR_PREPARED_FLAGS(unsigned int record,unsigned int bits)
    symbol a prepared record belongs to. */
 void far pascal SET_PREPARED_SYMBOL_FLAGS(unsigned int record,unsigned char bits)
 {
+#ifdef TC101
+    unsigned char far *flags;
+
+    *flags=*(flags=&SYM_B(GET_PREPARED_SYMBOL(record),SYM_FLAGS))|bits;
+#else
     SYM_B(GET_PREPARED_SYMBOL(record),SYM_FLAGS)|=bits;
+#endif
 }
 
 

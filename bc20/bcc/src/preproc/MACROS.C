@@ -31,7 +31,12 @@
 static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
 {
     unsigned int length;
+#ifdef TC101
+    register unsigned int total;
+    unsigned int cursor=offset;
+#else
     register unsigned int cursor=offset,total;
+#endif
     if(LANGUAGE_MODE!=LANG_ANSI) return 0;
     total=1;
     while(AT_B(POOL_A,cursor)!=0) {
@@ -64,14 +69,28 @@ static int near pascal BCC_COUNTED_COMPARE(register unsigned int offset,
 unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
                                     signed char parameter_count,unsigned int parameter_names)
 {
+#ifdef TC101
+    unsigned int size;
+    register unsigned int node;
+#else
     unsigned int node;
+#endif
     char far *record;
     char far *arguments;
     unsigned int length;
+#ifdef TC101
+    register unsigned int token;
+#else
     register unsigned int token,size;
+#endif
     node=BCC_SYMBOL_CREATE(name,0);
     token=HLINK_W(node,HLINK_MACRO);
-    if(parameter_count!=0 && parameter_count!=-1) length=BCC_PACKED_LIST_LENGTH(parameter_names);
+#ifdef TC101
+    if(parameter_count!=-1)
+#else
+    if(parameter_count!=0 && parameter_count!=-1)
+#endif
+        length=BCC_PACKED_LIST_LENGTH(parameter_names);
     else length=0;
     if(token) {
         record=(char far *)MK_FP((token&1)?POOL_F:POOL_E,token);
@@ -110,7 +129,12 @@ void far pascal MACRO_REMOVE(char far *text)
 int far pascal MACRO_DEFINED(char far *text)
 {
     if(NAME_VALIDATE(text)) return 1;
-    if(text[0]=='_' && (text[1]=='_' || text[1]=='W')) BEGIN_BACKEND_OUTPUT_HOOK();
+#ifdef TC101       /* no Windows names in 1.01 */
+    if(text[0]=='_' && text[1]=='_')
+#else
+    if(text[0]=='_' && (text[1]=='_' || text[1]=='W'))
+#endif
+        BEGIN_BACKEND_OUTPUT_HOOK();
     if(HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO))
         return 1;
     else

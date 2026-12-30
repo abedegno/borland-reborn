@@ -44,6 +44,14 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
+#ifdef TC101       /* the two versions keep other variables in registers */
+#define REGISTER_101 register
+#define REGISTER_20
+extern unsigned char OPTION_LINE_NUMBERS,OPTION_SOURCE_DEBUG,COMPILER_MODE;
+#else
+#define REGISTER_101
+#define REGISTER_20 register
+#endif
 #ifdef IDE          /* a source may be an editor's text, which has a position of its own */
 #define RTL_LSEEK IDE_LSEEK
 #endif
@@ -124,8 +132,13 @@ unsigned int far pascal OPEN_SOURCE_FILE(char far *path)
     STATUS_FILE_CHANGED=1;
     ABORT_AFTER_BREAK();
 #endif
-    CTX_W(context,CTX_SAVED_SERIAL_NODE)=LEX_FILE_SERIAL_NODE;
-    LEX_FILE_SERIAL_NODE=NEW_SERIAL_NODE(CURRENT_FILE_NAME);
+#ifdef TC101       /* 1.01 numbers the files only when something uses the numbers */
+    if(OPTION_LINE_NUMBERS || OPTION_SOURCE_DEBUG || COMPILER_MODE)
+#endif
+    {
+        CTX_W(context,CTX_SAVED_SERIAL_NODE)=LEX_FILE_SERIAL_NODE;
+        LEX_FILE_SERIAL_NODE=NEW_SERIAL_NODE(CURRENT_FILE_NAME);
+    }
     return 1;
 }
 
@@ -151,7 +164,7 @@ static void near pascal BCC_INPUT_POP(void);
    restored. When reading returns to the main file, REPLAY_PREAMBLE (PCH.C) is called
    for the precompiled-header logic. quiet is nonzero when unwinding after a fatal error
    (OPTIONS.C pops every context that way). */
-unsigned int far pascal POP_INPUT_CONTEXT(register unsigned int quiet)
+unsigned int far pascal POP_INPUT_CONTEXT(REGISTER_20 unsigned int quiet)
 {
     register unsigned int context;
     if(CONTEXT_PTR==0) return 0;
@@ -176,7 +189,10 @@ unsigned int far pascal POP_INPUT_CONTEXT(register unsigned int quiet)
     RTL_CLOSE(C(CONTEXT_PTR,CTX_FILE_HANDLE));
     if(C(CONTEXT_PTR,CTX_PREV)==0) return 0;
     CURRENT_LINE=C(context,CTX_SAVED_LINE);
-    LEX_FILE_SERIAL_NODE=CLONE_NODE_NEW_SERIAL(C(context,CTX_SAVED_SERIAL_NODE));
+#ifdef TC101
+    if(!quiet && (OPTION_LINE_NUMBERS || OPTION_SOURCE_DEBUG || COMPILER_MODE))
+#endif
+        LEX_FILE_SERIAL_NODE=CLONE_NODE_NEW_SERIAL(C(context,CTX_SAVED_SERIAL_NODE));
     LOGICAL_LINE=CURRENT_LINE;
 #ifdef IDE
     STATUS_FILE_CHANGED=1;
@@ -190,7 +206,9 @@ unsigned int far pascal POP_INPUT_CONTEXT(register unsigned int quiet)
     BCC_INPUT_POP();
     CURRENT_FILE_CONTEXT=CONTEXT_PTR;
     FREE_MACRO_CONTEXT_LIST=0;
+#ifndef TC101      /* 1.01 has no precompiled headers */
     if(C(CONTEXT_PTR,CTX_PREV)==0 && !quiet) REPLAY_PREAMBLE();
+#endif
     return 1;
 }
 #undef C
@@ -255,11 +273,11 @@ extern unsigned int HASH_CHAIN_LINK_SEG;
    token: the offset of the macro text (odd in POOL_F, even in POOL_E); its first byte
    is the parameter count and is skipped. The first chunk runs up to the first marker
    byte. */
-void far pascal PUSH_MACRO_EXPANSION(unsigned int macro,unsigned int arguments,register unsigned int token)
+void far pascal PUSH_MACRO_EXPANSION(unsigned int macro,unsigned int arguments,REGISTER_20 unsigned int token)
 {
     register unsigned int context;
     unsigned char far *cursor;
-    unsigned int length;
+    REGISTER_101 unsigned int length;
     if(macro) HLINK_W(macro,HLINK_MACRO)=0;
     if(FREE_MACRO_CONTEXT_LIST) {
         context=FREE_MACRO_CONTEXT_LIST;
@@ -421,11 +439,14 @@ unsigned char far pascal INPUT_REFILL(void)
     for(;;) {
         switch(C(CONTEXT_PTR,CTX_KIND)) {
         default:
+#ifndef TC101      /* 1.01 reads again even when EOF_BUFFER_TEXT is the buffer */
             if(SEGMENT_OF(C(CONTEXT_PTR,CTX_BUFFER_SEG_VAR))==DATA_SEGMENT) value=0;
+            else
+#endif
 #ifdef IDE
-            else value=IDE_READ(C(CONTEXT_PTR,CTX_FILE_HANDLE),(unsigned int near *)C(CONTEXT_PTR,CTX_BUFFER_SEG_VAR),C(CONTEXT_PTR,CTX_BUFFER_BASE),INPUT_BUFFER_SIZE);
+            value=IDE_READ(C(CONTEXT_PTR,CTX_FILE_HANDLE),(unsigned int near *)C(CONTEXT_PTR,CTX_BUFFER_SEG_VAR),C(CONTEXT_PTR,CTX_BUFFER_BASE),INPUT_BUFFER_SIZE);
 #else
-            else value=RTL_READ(C(CONTEXT_PTR,CTX_FILE_HANDLE),
+            value=RTL_READ(C(CONTEXT_PTR,CTX_FILE_HANDLE),
                        MK_FP(SEGMENT_OF(C(CONTEXT_PTR,CTX_BUFFER_SEG_VAR)),C(CONTEXT_PTR,CTX_BUFFER_BASE)),INPUT_BUFFER_SIZE);
 #endif
             if(value>0) {
@@ -627,10 +648,12 @@ void far pascal SEEK_ECHO_FILE(unsigned int line,unsigned int source,long positi
     ECHO_NEXT_LINE=line-1;
     if(LEX_FILE_SERIAL_NODE==source) {
         INPUT_ACTIVE=*((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT));
+#ifndef TC101
         if(INPUT_ACTIVE>=200 && INPUT_ACTIVE<=CTX_IS_EXPRESSION) {
             INPUT_ACTIVE=0;
             return;
         }
+#endif
     } else {
         INPUT_ACTIVE=0;
 #ifndef TC101

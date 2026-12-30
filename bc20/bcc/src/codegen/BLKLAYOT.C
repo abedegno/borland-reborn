@@ -156,11 +156,16 @@ extern void (far pascal *OBJ_FRAGMENT_NODE_HOOK)(unsigned int node);
 /* OBJ_LEAVE_SCOPE: the scope of a block ends here: hands 'scope' to
    OBJ_FRAGMENT_NODE_HOOK at this point of the code: at once in assembler mode, otherwise
    through a mark fragment when the object bytes are written. */
+#ifdef TC101
+void far pascal OBJ_LEAVE_SCOPE(unsigned int value)
+{
+#else
 void far pascal OBJ_LEAVE_SCOPE(unsigned int scope)
 {
     register unsigned int value;
 
     value = scope;
+#endif
     if (COMPILER_MODE != 0) {
         OBJ_FRAGMENT_NODE_HOOK(value);
     } else {
@@ -262,7 +267,11 @@ extern unsigned int far pascal INVERT_JUMP_KIND(unsigned int);
    (JUMP_ADDRESS_WORD) is a DW of the target's label. */
 static void near pascal WRITE_ASM_LISTING(void)
 {
+#ifdef TC101
+    register unsigned int node,kind,remaining,extra,i;
+#else
     register unsigned int node,kind,extra,remaining,i;
+#endif
     register unsigned int text;
     register unsigned int id;
     SEEK_ECHO_FILE(FUNCTION_START_LINE,FUNCTION_SOURCE_FILE,FUNCTION_SOURCE_POS_HIGH,FUNCTION_SOURCE_POS_LOW);
@@ -289,7 +298,11 @@ static void near pascal WRITE_ASM_LISTING(void)
                         ++text;
                     }
                     if (!OPTION_COMPILE_VIA_ASM) {
+#ifdef TC101
+                        if (BYTE(text)=='1') DUMP_SOURCE_LINES(id);
+#else
                         if (BYTE(text)!='0') DUMP_SOURCE_LINES(id);
+#endif
                     }
                     ++text;
                     remaining -= 5;
@@ -362,9 +375,15 @@ extern void far pascal ADD_RELOCATION(unsigned int,unsigned int);
    jump, or a relocated offset word for JUMP_ADDRESS_WORD. */
 static void near pascal WRITE_OBJECT_CODE(void)
 {
+#ifdef TC101
+    unsigned int kind,width;
+    int displacement;
+    unsigned int left,chunk,num,total,text,first_mark;
+#else
     unsigned int first_mark,kind,width;
     int displacement;
     unsigned int left,chunk,num,total,text;
+#endif
     register unsigned int fix,cur;
     first_mark = 1;
     cur = FRAG_FIRST;
@@ -381,9 +400,11 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 OBJ_FRAGMENT_NODE_HOOK(FRAG_W(cur,FRAG_MARK_VALUE));
             }
         } else {
+#ifndef TC101
             if (OPTION_SOURCE_DEBUG) {
                 if (FRAG_W(cur,FRAG_SIZE)) OBJ_QUEUE_WORD(FRAG_W(cur,FRAG_START_OFFSET));
             }
+#endif
             kind = FRAG_W(cur,FRAG_JUMP_KIND);
             if (kind==JUMP_SHORT) width=0;
             else if (kind==JUMP_ADDRESS_WORD) width=2;
@@ -439,7 +460,9 @@ static void near pascal WRITE_OBJECT_CODE(void)
             }
         }
     }
+#ifndef TC101
     if (OPTION_SOURCE_DEBUG) OBJ_FLUSH_QUEUED_WORDS();
+#endif
 }
 
 
@@ -448,19 +471,33 @@ static void near pascal WRITE_OBJECT_CODE(void)
    the end of GENERATE_FUNCTION_CODE, after the switch tables. */
 void far pascal SHRINK_JUMPS_AND_EMIT(void)
 {
+#ifdef TC101
+    char changed;
+    char failed;
+    unsigned int adjustment;
+    unsigned int current;
+    unsigned int target;
+    unsigned int delta;
+    unsigned int flags;
+#else
     unsigned char changed;
     unsigned char failed;
     unsigned int current;
     unsigned int delta;
     unsigned int flags;
     unsigned int adjustment;
+#endif
     register unsigned int node;
     register int displacement;
 
     CLOSE_CODE_FRAGMENT();
     do {
+#ifdef TC101
+        changed = adjustment = failed = 0;
+#else
         adjustment = 0;
         changed = failed = 0;
+#endif
         /* First loop, over all fragments: move each start offset down by the bytes saved so far
            ('adjustment'); mark jump targets as labelled; for each long jump, compute the
            displacement it would have as a short jump (a forward target has not been moved yet in
@@ -468,7 +505,9 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
            displacement fits a byte (a conditional jump saves 3 bytes, a JMP 1). When some jumps
            were shortened and others did not fit, start over: the saving may bring them in reach. */
         for (node = FRAG_FIRST; node; node = FRAG_W(node,FRAG_NEXT)) {
+#ifndef TC101
             unsigned int target;
+#endif
             FRAG_W(node,FRAG_START_OFFSET) -= adjustment;
             if (FRAG_W(node,FRAG_FIXUP_COUNT) == FRAG_MARK)
                 continue;
@@ -501,12 +540,21 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
     /* Second loop: add each fragment's final offset to the offsets of its line-number records. */
     for (node = FRAG_FIRST; node; node = FRAG_W(node,FRAG_NEXT)) {
         if (FRAG_W(node,FRAG_LINE_COUNT) != 0) {
+#ifdef TC101
+            unsigned int line, count;
+            line = FRAG_W(node,FRAG_FIRST_LINE);
+            for (count = FRAG_W(node,FRAG_LINE_COUNT); count; count--) {
+                AT_W(LINE_NUMBER_POOL_SEG,line+2) += FRAG_W(node,FRAG_START_OFFSET);
+                line += 4;
+            }
+#else
             unsigned int count;
             displacement = FRAG_W(node,FRAG_FIRST_LINE);
             for (count = FRAG_W(node,FRAG_LINE_COUNT); count; count--) {
                 AT_W(LINE_NUMBER_POOL_SEG,displacement+2) += FRAG_W(node,FRAG_START_OFFSET);
                 displacement += 4;
             }
+#endif
         }
     }
     CODE_OUTPUT_FLAGS &= ~CODEF_IN_CODE;
@@ -562,15 +610,22 @@ extern void far pascal EMIT_SIGNED_DECIMAL(int);
    counted up by 6 for each statement, whose real length is not known here. */
 void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
 {
+#ifdef TC101
+    unsigned int cursor;
+    int code;
+    union { char far *p; long value; } data;
+#else
     unsigned int cursor;
     int code;
     union { char far *p; long value; } data;
     char buffer[512];
+#endif
 
         for (cursor=text; (_CTYPE[*((signed char far *)MK_FP(STRING_POOL_SEG,cursor))+1]&1) &&
                      *((signed char far *)MK_FP(STRING_POOL_SEG,cursor)); ++cursor) ;
     if (FAR_B(STRING_POOL_SEG,cursor,STRPOOL_CHAR)==0 || FAR_B(STRING_POOL_SEG,cursor,STRPOOL_CHAR)==13)
         return;
+#ifndef TC101          /* 1.01 has no assembler of its own */
     if (!(signed char)COMPILER_MODE) {
         register unsigned int i;
         register unsigned int id;
@@ -624,6 +679,7 @@ void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
         }
         return;
     }
+#endif
     while ((FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR))) {
         if (FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR)==ASM_VARIABLE_MARK) {
             register unsigned int id;

@@ -116,8 +116,8 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     position2=(CNODE_W(right,CNODE_FIRST_OP)+count2-1)*4;
     remaining1=COUNT_BLOCK_HISTORY_ENTRIES(left);
     remaining2=COUNT_BLOCK_HISTORY_ENTRIES(right);
-    history1=CNODE_W(left,CNODE_HISTORY)+remaining1*9+(-9);
-    history2=CNODE_W(right,CNODE_HISTORY)+remaining2*9+(-9);
+    history1=CNODE_W(left,CNODE_HISTORY)+remaining1*RHIST_SIZE+(-RHIST_SIZE);
+    history2=CNODE_W(right,CNODE_HISTORY)+remaining2*RHIST_SIZE+(-RHIST_SIZE);
     changed=0;
     /* Walk back over both blocks while the ops match. */
     while(count1!=0 && count2!=0) {
@@ -196,7 +196,7 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
         history2=CNODE_W(right,CNODE_HISTORY);
         while(history2<HISTORY_END_OFFSET && (RHIST_W(history2,RHIST_INSN_INDEX))!=0 &&
               RHIST_W(history2,RHIST_INSN_INDEX)<(CNODE_W(result,CNODE_FIRST_OP)))
-            history2+=9;
+            history2+=RHIST_SIZE;
         CNODE_W(result,CNODE_HISTORY)=history2;
         CNODE_W(right,CNODE_NEXT)=result;
         CNODE_W(CNODE_W(result,CNODE_NEXT),CNODE_PREV)=result;
