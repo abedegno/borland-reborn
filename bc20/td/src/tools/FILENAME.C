@@ -252,3 +252,28 @@ int far pascal canCreate(char *name)
 	}
 	return 0;
 }
+
+#ifdef BC30
+#define IOCTL_INFO	0		/* function of ioctl(): what DOS knows about the handle */
+#define IS_REMOTE	0x8000		/* in its result: the file is on another computer */
+
+/* is the open file on a network drive? */
+int far pascal isRemoteHandle(int file)
+{
+	return ioctl(file, IOCTL_INFO) & IS_REMOTE ? 1 : 0;
+}
+
+/* the same for a file that is not open; 0 when it cannot be opened */
+int far pascal isRemoteFile(char *name)
+{
+	int file;
+	int remote;
+
+	if ((file = open(name, O_RDONLY | O_BINARY)) >= 0) {
+		remote = isRemoteHandle(file);
+		close(file);
+		return remote;
+	}
+	return 0;
+}
+#endif

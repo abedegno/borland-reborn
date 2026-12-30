@@ -21,6 +21,9 @@ void * far pascal newArray(int room, int headerSize, int itemSize);	/* 0 without
 int far pascal growArray(array *a, int more, int itemSize);	/* makes room for MORE elements; 0 without memory */
 void far pascal disposeList(list *l);
 void far pascal disposeItems(list *l);
+#ifdef BC30
+void far emptyList(list *l);				/* disposeItems() without that: only the list forgets them */
+#endif
 void far pascal disposeListAndItems(list *l);
 list * far pascal newList(int room);
 void * far pascal listItem(list *l, int n);

@@ -1,6 +1,28 @@
 /* target: seg007_0008 */
 /* opts: -mm -O -d -Z */
+/* opts30: -mm -O -Z -d -B */
 /* INSTMAIN.C: the start of the installers, and functions with nothing in them in place of those of the debugger that the shared sources call */
+#ifdef BC30
+#include "PROGRAM.H"
+/* Most of these stand for variables of the debugger. BCC 3.0 gives variables their addresses in the reverse of the order in which a file
+   first declares them, so they come before the other headers. The unused ones have other names in the debugger, or none that is known */
+struct regs regsOfDebuggee;
+struct menu *menuBar;
+int helpId;
+char helpActive;
+char messageShown;
+static char unusedByLink;
+char linkOpen;
+char kindOfPalette;
+char forWindows;			/* the option -w: change the program for Windows and its configuration file */
+char runningShell;
+static char unusedByShell;
+char mustSavePalette;
+char menuModifyItem[100];
+static char unusedByItem[6];
+struct window *moduleWhenTiled;
+char newShiftKeys;
+#endif
 #include <io.h>
 #include <dos.h>
 #include "INSTALL.H"
@@ -29,16 +51,25 @@ static char usage[] =
 #ifdef PROFILER
 	"Syntax: TFINST [options] [exefile]\n"
 #else
+#ifdef TDWINST
+	"Syntax: TDWINST [options] [exefile]\n"
+#else
 	"Syntax: TDINST [options] [exefile]\n"
+#endif
 #endif
 	"\n"
 	"-c<file>     Configuration file\n"
 	"-h,-?        Display this help screen\n"
 #ifdef PROFILER
 	"-p           Enable mouse\n"
+#ifdef BC30
+	"-w           Configure TPROFW\n"
+#endif
 #else
 	"-p           Use mouse\n"
+#ifndef TDWINST
 	"-w           Configure TDW\n"
+#endif
 #endif
 ;
 
@@ -47,6 +78,7 @@ static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO };
 char pressedScanCode = 0;
 
 /* Variables of the debugger that the shared sources look at. Here they stay 0. Those that are called unused are only known by their places */
+#ifndef BC30
 #ifndef PROFILER
 char menuModifyItem[100];
 #endif
@@ -69,6 +101,7 @@ char helpActive;
 static char areUnused[4];
 char runningShell;
 static char unusedFlag[2];
+#endif
 
 /* the top line of the screen, where the debugger has its menu line, has the name of the program */
 void far drawTopLine(void)
@@ -85,7 +118,12 @@ void far drawTopLine(void)
 	colour = colourSets[SET_DIALOG].text | colourSets[SET_DIALOG].background;
 	from = programTitle;
 	area.bottom = area.top;
+#ifdef BC30
+	to = cells = newZeroed(width * 2);
+	if (to != 0) {
+#else
 	if ((to = cells = newZeroed(width * 2)) != 0) {
+#endif
 		fillWords(to, (colour << 8) + ' ', width);
 		for (; *from; from++, to++)
 			*to = (unsigned char)*from + (colour << 8);
@@ -122,7 +160,7 @@ void far readOption(char *option)
 		write(1, usage, sizeof(usage));
 		restoreScreens();
 		exit(0);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TDWINST)
 	case 'w':
 	case 'W':
 		forWindows++;
@@ -133,14 +171,41 @@ void far readOption(char *option)
 		SWITCHES.saveGraphics = 1;
 		break;
 #endif
+#if defined(BC30) && defined(PROFILER)
+	case 'w':
+	case 'W':
+		forWindows++;
+		exeName = "tprofw.exe";
+		strcpy(settingsMark, tdwSettingsMark);
+		nameConfigurationFile("tfconfig.tfw");
+		SWITCHES.windowsProgram = 1;
+		SWITCHES.saveGraphics = 1;
+		break;
+#endif
+#ifdef BC30
+	default:
+		break;
+#endif
 	}
 }
 
 void main(int argc, char **argv)
 {
 	installVectors();
+#ifdef BC30
+	initScreen();
+	kindOfPalette = ownColours();
+#else
 	kindOfPalette = initScreen();
+#endif
 	nameConfigurationFile(0);
+#ifdef TDWINST				/* what -w does in TDINST */
+	forWindows++;
+	exeName = "tdw.exe";
+	nameConfigurationFile("tdconfig.tdw");
+	SWITCHES.windowsProgram = 1;
+	SWITCHES.saveGraphics = 1;
+#endif
 	while (--argc && (**++argv == '-' || **argv == '/'))
 		readOption(*argv);
 	if (argc > 0) {
@@ -149,6 +214,9 @@ void main(int argc, char **argv)
 		changeExt(exeName, ".exe");
 	}
 #ifndef PROFILER
+	sprintf(menuModifyItem, "Modify %s", exeName);
+#endif
+#if defined(BC30) && defined(PROFILER)
 	sprintf(menuModifyItem, "Modify %s", exeName);
 #endif
 	findSettings();

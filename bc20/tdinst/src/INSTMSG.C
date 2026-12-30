@@ -10,9 +10,16 @@ message messages[] = {
 	{ "Value must be between %d and %d", 0 },		/* VALUE_RANGE */
 	{ "Configuration not saved. Quit?", 0 },		/* ASK_LEAVE */
 #ifdef PROFILER
+#ifdef BC30
+	{ "Can't find Turbo Profiler EXE file, configuration not saved", 0 },		/* NO_EXE_FILE */
+#else
 	{ "Can't find TPROF.EXE, configuration not saved", 0 },		/* NO_EXE_FILE */
+#endif
 #else
 	{ "Can't find Turbo Debugger EXE file, configuration not saved", 0 },		/* NO_EXE_FILE */
+#endif
+#ifdef BC30
+	{ "Error saving configuration", 0 },		/* NOT_SAVED */
 #endif
 	{ "Press key for background character", 0 },		/* PRESS_PATTERN */
 	{ "Enter tab column spacing", 0 },

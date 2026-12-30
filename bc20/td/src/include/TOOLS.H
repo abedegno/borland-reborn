@@ -19,6 +19,7 @@ char far * far realBreakFlag(void);	/* ../td286/src/REALPART.C */
 #else
 extern char ctrlBreakHit;		/* the user has pressed Ctrl-Break in the debugger */
 #endif
+extern char errorBoxRuns;		/* askRetry() runs */
 void interrupt far breakHandler();	/* sets it */
 void far failDosCall(int unused);
 
@@ -33,7 +34,7 @@ void interrupt numberedCall(void);	/* in the start-up module */
 #ifdef TD286
 #define hasNumberedCalls	callTableKnown	/* match: the name that puts it in its place there */
 #endif
-extern char hasNumberedCalls;
+/* TOOLS.C has hasNumberedCalls; STARTUP.C declares it itself, because here the variable would get another address */
 
 /* ---- programs of Windows, which run on another machine */
 int far isWindows(void);			/* such a program is debugged */

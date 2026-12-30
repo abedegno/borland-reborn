@@ -103,8 +103,8 @@ int far setManyLines(void);
 extern rectangle ownScreen;		/* the debugger's */
 extern rectangle largestScreen;		/* the same with as many lines as the adapter can show */
 extern unsigned screenSegment;		/* of the page that shows */
-extern char waitRetrace;		/* or there is snow */
 extern char resizing;			/* the number of lines is being changed */
+extern char waitRetrace;		/* or there is snow */
 #ifdef TDW
 extern char drawingPointer;		/* MOUSE.C draws or erases the pointer: it is not to be hidden for that */
 #endif
@@ -121,9 +121,6 @@ int far pascal getCursor(int page);
 void far pascal showPage(int page);
 void far pascal setCursorShape(int lines);
 int far getCursorShape(void);
-
-#define redraw		drawEverything
-extern char redraw;			/* the windows have to be drawn anew; until then they are not brought to the screen one by one */
 
 /* ---- how the two screens share the adapter */
 extern char screenSwapping;		/* SWAP_ */

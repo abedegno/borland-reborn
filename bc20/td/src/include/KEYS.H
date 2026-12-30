@@ -51,6 +51,11 @@
 #define K_INS		0x152
 #define K_DEL		0x153
 #define K_SHIFT_F1	0x154
+#ifdef BC30
+#define K_SHIFT_F3	0x156
+#define K_SHIFT_F4	0x157
+#define K_CTRL_F1	0x15E
+#endif
 #define K_SHIFT_F6	0x159
 #define K_CTRL_F2	0x15F
 #define K_CTRL_F4	0x161
@@ -96,6 +101,10 @@
 /* made up by the debugger */
 #define K_MENU		0x200		/* the menus are wanted, or a key was a command */
 #define K_ALT_BLANK	0x2000		/* by ownCode() */
+#ifdef BC30
+#define K_PASTE		0x2001		/* HK_PASTE in a dialog */
+#define K_COPY		0x2002		/* HK_COPY: nothing for the installers */
+#endif
 #define K_CLICK		0x4000		/* the mouse was pressed and released on one place */
 #define K_RIGHT_CLICK	0x4001		/* the same with a button other than the left one */
 #define K_DOUBLE_CLICK	0x4002
@@ -103,6 +112,68 @@
 #define K_PAGE_LEFT	0x4004
 #define K_NONE		0x7FFF		/* the key was dealt with */
 #define K_MOUSE		0x8000		/* the mouse is in the pane: the line is in the low byte, the column above it */
+
+#ifdef BC30
+/* the hot keys: from 3.0 on a command has a number, and hotKeys[] in KEYS.C says which key it has. The names tell what the keys do
+   in Turbo Debugger */
+#define HK_HELP		1
+#define HK_LAST_HELP	2
+#define HK_HELP_INDEX	3
+#ifdef PROFILER
+#define HK_AREA		4
+#define HK_AREA_OPTIONS	5
+#define HK_RESET	6
+#define HK_MODULE	7
+#define HK_ZOOM		8
+#define HK_NEXT_WINDOW	9
+#define HK_RUN		10
+#define HK_CLOSE	11
+#define HK_USER_SCREEN	12
+#define HK_UNDO_CLOSE	13
+#define HK_MOVE_RESIZE	14
+#define HK_MENU_LINE	15
+#define HK_LOCAL_MENU	16
+#define HK_NEXT_PANE	17
+#define HK_LEAVE	18
+#define HK_CREATE_MACRO	19
+#define HK_STOP_RECORDING 20
+#define HK_ALT_BLANK	21
+#define HK_COPY		22		/* these two have no key here */
+#define HK_PASTE	23
+#define HK_WINDOW0	24		/* Alt and a digit: a table of its own, up to 33 for Alt-9 */
+#else
+#define HK_BREAKPOINT	4
+#define HK_BREAKPOINT_AT 5
+#define HK_RESET	6
+#define HK_MODULE	7
+#define HK_HERE		8
+#define HK_ZOOM		9
+#define HK_NEXT_WINDOW	10
+#define HK_TRACE	11
+#define HK_STEP		12
+#define HK_RUN		13
+#define HK_CLOSE	14
+#define HK_BACK		15
+#define HK_USER_SCREEN	16
+#define HK_UNDO_CLOSE	17
+#define HK_TRACE_INSTRUCTION 18
+#define HK_UNTIL_RETURN	19
+#define HK_EXECUTE_TO	20
+#define HK_EVALUATE	21
+#define HK_MOVE_RESIZE	22
+#define HK_ADD_WATCH	23
+#define HK_MENU_LINE	24
+#define HK_LOCAL_MENU	25
+#define HK_NEXT_PANE	26
+#define HK_LEAVE	27
+#define HK_CREATE_MACRO	28
+#define HK_STOP_RECORDING 29
+#define HK_ALT_BLANK	30
+#define HK_COPY		31
+#define HK_PASTE	32
+#define HK_WINDOW0	33		/* the same, up to 42 */
+#endif
+#endif
 
 #define HAS_CHARACTER(key)	(((key) & 0xFF00) != 0x100)	/* not for F1, an arrow, or Alt and a letter; the character is the low byte */
 
@@ -116,6 +187,13 @@
 /* The debugger waits with keyWaits(), which does all that goes on meanwhile and gives the keys that work everywhere to
    their commands; readKey() then takes the key. Macros put their keys between these and the BIOS */
 int far pascal altCharacter(int key);		/* the letter or digit that was pressed together with Alt, or 0 */
+#ifdef BC30
+int far sizeOfHotKeys(void);		/* bytes */
+int far hotKeyOf(int number);		/* the key of the command HK_NUMBER, or 0 */
+char * far keyName(unsigned key);	/* as the menus show it: "Ctrl-F2". The text is good until the next call */
+char * far hotKeyName(int number);	/* the name of the key of HK_NUMBER */
+void far findHotKey(int key);		/* hotKey becomes the number of KEY, or 0 */
+#endif
 void far askLeave(void);
 int far pascal readMacros(int file, int size);	/* 1 when they were read */
 int far pascal readMacroKeys(int file, int size);
@@ -130,6 +208,9 @@ int far peekKey(void);			/* the next key stays where it is; or 0 */
 int far shiftKeys(void);		/* the BIOS's flags, SHIFT_ among them */
 int far pascal ownCode(int key);	/* the BIOS's key as a K_ */
 
+#ifdef BC30
+extern int hotKey;			/* HK_ */
+#endif
 extern char macroState;			/* MACRO_ */
 #define MACRO_NONE	0
 #define MACRO_ASKS	1		/* the next key gets the new macro */

@@ -9,4 +9,7 @@ control:
 	$(PYTHON) tools/checkinst.py -q --control
 	$(PYTHON) tools/linkinst.py --control
 
-.PHONY: check control
+bc30:
+	$(PYTHON) tools/build30.py
+
+.PHONY: check control bc30

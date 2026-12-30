@@ -27,6 +27,11 @@
 #define MONO_SEGMENT	0xB000
 #endif
 
+#ifdef BC30
+#undef inportb
+#undef outportb
+#endif
+
 /* variables that the headers declare */
 static char irqOff;			/* the interrupts of the timer and the keyboard are masked, see maskKeyboard() */
 char resizing, waitRetrace;

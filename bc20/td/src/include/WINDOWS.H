@@ -32,6 +32,7 @@ typedef struct {
 	char flat;			/* the window throws no shadow */
 } colourSet;
 extern colourSet *colourSets;		/* DS:90C6 */
+extern colourSet *secondColours;
 
 /* which set: windowType.colours. TDINST lets the user change them */
 #define SET_SCREEN	0		/* the desktop */
@@ -48,9 +49,16 @@ struct menu;
 typedef struct {
 	void (far *show)(struct window *w, int what);		/* PS_ */
 	int (far *key)(struct window *w, int key);
+#ifdef BC30
+	void (far *clip)(struct window *w, int what);		/* PC_ (inferred: nothing in the installers calls it) */
+#else
 	int (far *click)(struct window *w, int row, int line);	/* called by the list pane */
+#endif
 	int (far *mark)(struct window *w, int what);		/* PM_: shows or moves the selected line */
 	struct menu *localMenu;
+#ifdef BC30
+	char takesClick;		/* the list pane passes Enter and double clicks on to KEY */
+#endif
 	int help;			/* number of the help text */
 } paneType;
 typedef struct {
@@ -60,6 +68,10 @@ typedef struct {
 #define PS_DRAW		0
 #define PS_ENTER	1		/* it becomes the current pane */
 #define PS_LEAVE	2
+#ifdef BC30
+#define PC_COPY		0		/* for paneType.clip: the selected text goes to the clipboard ... */
+#define PC_PASTE	1		/* ... or comes from it */
+#endif
 #define PM_SHOW		0
 #define PM_HIDE		1
 #define PM_LINE		4		/* and more: go to that line less 4 */
@@ -134,10 +146,15 @@ typedef struct window {
 #define W_CLASS		15
 #define W_HISTORY	16
 #define W_MESSAGES	17		/* of Windows */
+#ifdef BC30
+#define W_CLIPBOARD	18		/* (inferred) */
+#define W_EVERY		19
+#else
 #if defined(PROFILER) || defined(TD286)	/* these two have no window for the messages */
 #define W_EVERY		17
 #else
 #define W_EVERY		18		/* for changedKind(): every window */
+#endif
 #endif
 
 /* what buildWindow() makes a window from */
@@ -165,10 +182,9 @@ void far toggleIcon(window *w);
 
 /* some variables have a second name, the one that puts them into their place */
 extern list *windows;
+#define redraw		drawEverything
+extern char redraw;			/* the windows have to be drawn anew; until then they are not brought to the screen one by one */
 void far outOfMemory(void);
-#define ALT_WINDOWS	9
-#define altWindows	windowNumbersTable
-extern window *altWindows[ALT_WINDOWS];	/* the windows that Alt-1 to Alt-9 go to: only these have a number in the frame */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* an icon becomes a window again */
 extern unsigned char tiled;		/* the Module window and the Watches window share the screen ... */
@@ -185,6 +201,9 @@ extern char windowsDrawn;		/* redrawAll() is at work */
 extern char staleStack;			/* the Stack window has to look at the stack again */
 #define framesDrawn	layoutIsComplete
 extern char framesDrawn;		/* 0 when there was no memory for all panes of a window */
+#define ALT_WINDOWS	9
+#define altWindows	windowNumbersTable
+extern window *altWindows[ALT_WINDOWS];	/* the windows that Alt-1 to Alt-9 go to: only these have a number in the frame */
 extern paneType emptyPane;		/* all 0 but for the help text */
 
 /* which ways a line character goes, from B3h on, and the character that goes the ways of the number */
@@ -252,6 +271,10 @@ void far pascal colourLine(window *w, int line, int colour);
 int far pascal putCursor(window *w, int distance, char across);
 int far pascal paneAt(window *w, place *at, int change);
 void far pascal changePane(window *w, int n);
+#ifdef BC30
+void far pascal copyFromPane(window *w);	/* these two call paneType.clip of the current pane */
+void far pascal pasteIntoPane(window *w);
+#endif
 void far placePane(window *w, rectangle *area);
 void far pascal selectPane(window *w, int n);
 int far pascal drawPane(window *w, int n);

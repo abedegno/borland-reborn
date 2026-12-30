@@ -12,6 +12,9 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+extern int openedConfiguration;		/* INSTMENU.C: PALETTE_, or -1 */
+extern palette workingPalette;		/* INSTMENU.C: a copy of the palette in use */
+
 #define DOS_VERSION	0x30		/* a function of DOS */
 #define PROGRAM_NAME	3		/* in the environment, behind the last string: a 0 and the number 1, and then the name */
 #define ANY_READER	(O_RDONLY | O_BINARY)
@@ -36,7 +39,11 @@ static void near pascal readLayout(int file, int *failed, int *ended)
 	int length;
 
 	start = lseek(file, 0, SEEK_CUR);
+#ifdef BC30
+	for (;;) {			/* match: the test at the end has its own break */
+#else
 	do {
+#endif
 		if ((id = readHeader(file, &length)) == CR_LAYOUT_END)
 			done = 1;
 		else if (id == CR_END)
@@ -45,7 +52,13 @@ static void near pascal readLayout(int file, int *failed, int *ended)
 			*failed = 1;
 		else if (!skipRecord(file, length))
 			*failed = 1;
+#ifdef BC30
+		if (*failed || *ended || done)
+			break;
+	}
+#else
 	} while (!*failed && !*ended && !done);
+#endif
 	if (!*failed) {
 		end = lseek(file, 0, SEEK_CUR);
 		layoutSize = end - start;
@@ -59,7 +72,7 @@ static void near pascal readLayout(int file, int *failed, int *ended)
 	}
 }
 
-/* 0 when it went well. bug: the history is not among the records, so "Full history" gets lost when the file is written (read) */
+/* 0 when it went well. bug: before 3.0 the history was not among the records, so "Full history" got lost when the file was written (read) */
 int far pascal readConfiguration(int file)
 {
 	int failed = 0;
@@ -67,8 +80,16 @@ int far pascal readConfiguration(int file)
 
 	sourcePath[0] = 0;
 	if (file >= 0 && findMark(file)) {
+#ifdef BC30
+		for (;;) {		/* match: as in readLayout() */
+#else
 		do {
+#endif
+#ifdef BC30
+			int id;
+#else
 			unsigned id;
+#endif
 			int length;
 			char text[TEXT_LIMIT + 1];
 			int taken;
@@ -93,6 +114,11 @@ int far pascal readConfiguration(int file)
 			case CR_DISPLAY:
 				readRecordFromFile(file, taken = smaller(length, sizeof(displayOptions)), &DISPLAY_OPTIONS);
 				break;
+#ifdef BC30
+			case CR_HISTORY:
+				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &HISTORY_OPTIONS);
+				break;
+#endif
 			case CR_DIRECTORY:
 			case CR_EDITOR:
 			case CR_SEARCH_DIR:
@@ -115,6 +141,10 @@ int far pascal readConfiguration(int file)
 				break;
 			case CR_MACROS:
 				taken = readMacros(file, length);
+#ifdef BC30
+				if (0)		/* match: something that never happens left a jump here */
+					break;
+#endif
 				break;
 			case CR_LAYOUT:
 				readLayout(file, &failed, &ended);
@@ -122,10 +152,20 @@ int far pascal readConfiguration(int file)
 			case CR_END:
 				ended = 1;
 				break;
+#ifdef BC30
+			default:
+				break;
+#endif
 			}
 			if (!skipRecord(file, length - taken))
 				failed = 1;
+#ifdef BC30
+			if (failed || ended)
+				break;
+		}
+#else
 		} while (!failed && !ended);
+#endif
 	} else
 		failed = 1;
 	return failed;
@@ -151,13 +191,25 @@ void far usePalette(int n)
 /* COLOURS is only there because the debugger's function has it. The answer is always 1 */
 int far pascal loadInitialSetup(int colours)
 {
+#ifdef BC30
+	char *name;
+	char far *environment;
+	int length;
+	char program[128];
+#else
 	char far *environment;
 	char program[128];
 	char *name;
 	int length;
+#endif
 
 	if (nameOfConfiguration[0]) {
+#ifdef BC30
+		openedConfiguration = open(nameOfConfiguration, ANY_READER);
+		if (openedConfiguration < 0) {
+#else
 		if ((openedConfiguration = open(nameOfConfiguration, ANY_READER)) < 0) {
+#endif
 			/* look in the directory that this program was started from */
 			if ((char)bdos(DOS_VERSION, 0, 0) >= 3) {
 				environment = MK_FP(*(unsigned far *)MK_FP(_psp, 0x2C), 0);
@@ -197,7 +249,9 @@ void far pascal nameConfigurationFile(char *name)
 		strcpy(nameOfConfiguration, whole);
 	} else {
 		strcpy(nameOfConfiguration, defaultConfiguration);
+#ifndef BC30
 		(void)0;		/* match: without a statement here the compiler joins the two calls */
+#endif
 	}
 }
 

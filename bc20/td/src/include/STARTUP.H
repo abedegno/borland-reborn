@@ -13,12 +13,15 @@ void far startSavedAreas(void);
 #define blockAddress	areasStart
 #define limitOfBlock	usedOffset
 #endif
-extern unsigned areaSize;		/* bytes of the whole block, not of one area */
-extern void *keptInReserve;
-extern unsigned char areaInReserve;
 extern char blockPages;
+extern unsigned areaSize;		/* bytes of the whole block, not of one area */
 extern address blockAddress;		/* where the block begins. One variable, so that the two words stay together */
 extern unsigned limitOfBlock;		/* the offset behind the last area in it: the next one goes there */
+#ifdef BC30
+extern int numberOfAreas;		/* used only in CELLMEM.C. match: declared here, it gets its address between its neighbours */
+#endif
+extern unsigned char areaInReserve;
+extern void *keptInReserve;
 #define RESERVE		1400		/* bytes, given back so that the message has memory */
 
 #endif

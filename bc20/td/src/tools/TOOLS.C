@@ -48,10 +48,10 @@ void far setvect(int number, void interrupt (far *handler)());
 
 /* ---- the settings that TDINST changes in TD.EXE itself; it finds them by the mark. CONFIG.H tells more.
    They are of this source, because diskErrors[] follows them at an odd address */
-#ifdef INSTALLER
+#if defined(INSTALLER) && !defined(TDWINST)
 char tdwSettingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };	/* of TDW.EXE; TDINST -w puts it into settingsMark */
 #endif
-#ifdef TDW
+#if defined(TDW) || defined(TDWINST)
 char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };
 #else
 char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 3, 1, 0 };
@@ -74,7 +74,11 @@ unsigned shellSwapSize = 0x2000;
 unsigned char chosenMode = 0;		/* find it out */
 char interruptShifts = 4;		/* Ctrl */
 unsigned char noNmi = 1;
+#ifdef BC30
+char internationalSupport = 0;
+#else
 char unusedOption1 = 0;
+#endif
 
 /* the options of the command line (switchOptions) */
 char displayMode = DISPLAY_SWAP;
@@ -108,7 +112,11 @@ char screenSwapping = SWAP_ALWAYS;
 unsigned char manyLines = 0;
 unsigned char profileMode = MODE_ACTIVE;
 int ticksPerSecond = 100;
+#ifdef BC30
+char unusedOption3 = 0;
+#else
 char unusedOption3[2] = { 0 };
+#endif
 unsigned char printsGraphics = 0;
 
 unsigned nameWidth = 16;		/* columns for the name of an area */
@@ -119,19 +127,36 @@ char screenSwapping = SWAP_SMART;
 unsigned char manyLines = 0;
 unsigned char integerFormat = 2;	/* both */
 char unusedOption3 = 0;
+#ifdef BC30
+int usualLength = 5;
+unsigned char realDigits = 6;
+#else
 unsigned char usualLength = 5;
 unsigned char realDigits = 6;
 char unusedOption4 = 0;
+#endif
 
 int recordAll = 0;			/* the history: "Full history" */
 #endif
+#ifdef BC30
+char localName[NETWORK_NAME + 1] = "LOCAL";	/* for the remote link over a network */
+char remoteName[NETWORK_NAME + 1] = "REMOTE";
+#ifndef PROFILER
+char owlMessages = 0;			/* "OWL window messages" */
+#endif
+#else
 int unusedHistory[30] = { 0 };
+#endif
 
 /* the colours: for monochrome, for black and white, for colours; one set for each kind of window, and one for menus */
 palette palettes[3] = {
 	{
 		{ 0, 0x07, 0x07, 0x07, 0x0F, 0x07, 0x0F, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
+#ifdef BC30
+		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x0F, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#else
 		{ 0x07, 0x70, 0x07, 0x07, 0x0F, 0x70, 0x0F, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#endif
 		{ 0, 0x07, 0x07, 0x07, 0x0F, 0x07, 0x0F, 0x07, 0, 0x70, 0, 0, 0, 0x01, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x0F, 0x07, 0x0F, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x0F, 0x07, 0x0F, 0x07, 0, 0x70, 0, 0, 0, 0x01, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
@@ -140,12 +165,20 @@ palette palettes[3] = {
 	},
 	{
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
+#ifdef BC30
+		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x0F, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#else
 		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x70, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#endif
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
+#ifdef BC30
+		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x07, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x01 }
+#else
 		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x70, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x01 }
+#endif
 	},
 	{
 		{ 0x0F, 0x01, 0x02, 0x07, 0, 0x07, 0x04, 0x0F, 0x70, 0, 0x30, 0x30, 0x20, 0x40, 0, 0x0A, 0, 0, 0, 0, 0 },
@@ -212,8 +245,8 @@ struct block {
 #define compareElements	orderItems
 #define oldCall		oldInterrupt
 #endif
-static unsigned sizeOfElement;		/* for quickSort() */
 #ifndef TDW
+static void interrupt (far *oldCall)();	/* the handler of numberedCallInt before useNumberedCalls() */
 char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
 #endif
 char errorBoxRuns;			/* askRetry() runs */
@@ -221,15 +254,13 @@ char errorBoxRuns;			/* askRetry() runs */
 static char isKnown;
 #endif
 colourSet *colourSets;
-#ifdef TDW
+#if defined(TDW) || defined(BC30)
 colourSet *secondColours;
-#endif
-#ifndef TDW
-static void interrupt (far *oldCall)();	/* the handler of numberedCallInt before useNumberedCalls() */
 #endif
 #ifndef TD286
 char ctrlBreakHit;
 #endif
+static unsigned sizeOfElement;		/* for quickSort() */
 static int (far *compareElements)(void *a, void *b);
 
 /* ---- files, and the end of the debugger */
@@ -304,8 +335,13 @@ void far cleanUp(void)
 #endif
 #endif
 	restoreStartMouse();
+#ifndef BC30
 	showState();
+#endif
 	if (!programShown) {
+#ifdef BC30
+		showState();
+#endif
 #ifdef TDW
 		if (displayMode == DISPLAY_TWO) {
 			hidePointer();
@@ -375,8 +411,14 @@ int far askYesOrNo(void)
 	hookKeyboard = 0;
 #endif
 	for (;;) {
+#ifdef BC30
+		do
+			;
+		while (biosKey(KEY_WAITS) == 0);
+#else
 		while (biosKey(KEY_WAITS) == 0)
 			;
+#endif
 		if ((key = (char)biosKey(0)) == ESC) {
 			answer = -1;
 			break;
@@ -448,10 +490,14 @@ int far askRetry(int ax)
 void interrupt breakHandler(void)
 {
 	ctrlBreakHit = 1;
+#ifdef BC30
+	*(char far *)MK_FP(0, 0x471) &= 0x7F;
+#else
 #ifdef TD286
 	*(char far *)MK_FP(0, 0x471) &= 0x7F;		/* bug (read, not run): in protected mode 0 is no segment, and no selector either */
 #else
 	pokeb(0, 0x471, peekb(0, 0x471) & 0x7F);
+#endif
 #endif
 }
 
@@ -616,8 +662,12 @@ static void near pascal sortPart(char *first, unsigned n)
 	unsigned below;
 
 again:
+#ifdef BC30
+	if (n <= 2) {
+#else
 	if (n < 2) {
-		if (n == 2) {			/* never: two elements go the long way, which sorts them as well */
+#endif
+		if (n == 2) {			/* never before 3.0: two elements went the long way, which sorts them as well */
 			if (compareElements(first, right = first + sizeOfElement) > 0)
 				exchange(first, right);
 		}

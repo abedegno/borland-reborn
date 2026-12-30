@@ -15,14 +15,17 @@
 #ifdef PROFILER
 static char mark[] = "rw&cw";	/* each program has its own, so that it does not take the file of another */
 #else
-#ifdef TDW
+#if defined(TDW) || defined(TDWINST)
 static char mark[] = "r&cjw";
 #else
 static char mark[] = "cw&rw";
 #endif
 #endif
-#if defined(INSTALLER) && !defined(PROFILER)
+#if defined(INSTALLER) && !defined(PROFILER) && !defined(TDWINST)
 static char markForWindows[] = "r&cjw";
+#define MARK		(forWindows ? markForWindows : mark)
+#elif defined(PROFILER) && defined(INSTALLER) && defined(BC30)
+static char markForWindows[] = "c&rjw";		/* the Windows profiler's */
 #define MARK		(forWindows ? markForWindows : mark)
 #else
 #define MARK		mark

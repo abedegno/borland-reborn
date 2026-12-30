@@ -20,6 +20,10 @@ long far pascal bytesOfOpenFile(int file);
 int far pascal isRoot(char *path);	/* it is the root directory */
 void far pascal dropBackslash(char *path);
 int far pascal canCreate(char *name);	/* makes an empty file; 0 when that cannot be */
+#ifdef BC30
+int far pascal isRemoteHandle(int file);	/* an open file: it is on a network drive */
+int far pascal isRemoteFile(char *name);	/* the same for a name; 0 when there is no such file */
+#endif
 extern char searchDirectory[];		/* where searchDirectories() looks after the current directory */
 long far pascal fileTime(char *name);	/* date and time, as DOS has them (TOOLS.C) */
 

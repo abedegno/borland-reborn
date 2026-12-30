@@ -27,7 +27,6 @@ void far showWithoutBeep(message TEXT_FAR *m, ...);
 int far askQuestion(message TEXT_FAR *m, ...);	/* 1 for Yes */
 void far showMessage(message TEXT_FAR *m, ...);
 extern char asksForKey;					/* the message box waits for a key */
-extern char errorBoxRuns;
 extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define BOX_PROMPT	1		/* inferred */
 #define BOX_MESSAGE	2

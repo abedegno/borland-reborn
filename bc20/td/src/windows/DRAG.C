@@ -13,7 +13,7 @@
 char dragging;
 #ifdef TD286
 char oldArea[6];			/* match: six bytes that nothing uses; only their place is known */
-#else
+#elif !defined(BC30)
 char unusedText[7];			/* nothing uses it */
 #endif
 
@@ -240,7 +240,9 @@ static int near pascal dragFrame(rectangle *frame, place *least, char shadowed)
 				known = 0;
 			if (known == 0)
 				errorBeep();
+#ifndef BC30
 			break;
+#endif
 		case K_MOUSE:
 			break;
 		}

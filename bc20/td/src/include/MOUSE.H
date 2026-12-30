@@ -41,6 +41,9 @@ void far setPointer(int character);	/* 0: a cell in other colours, else that cha
 void far showPointer(void);
 void far hidePointer(void);
 void far pascal moveMouse(place *to);
+#ifdef BC30
+void far pascal whereIsMouse(place *at);
+#endif
 void far setMouseLimits(void);
 
 /* ---- the events */
@@ -66,7 +69,6 @@ int far pascal stillPressed(int action, int again);	/* waits a moment, longer un
 int far pascal keyAboveBelow(mouseEvent *e, window *w);	/* K_UP or K_DOWN when the left button is held just outside of the */
 int far pascal keyLeftRight(mouseEvent *e, window *w);	/* pane, K_LEFT or K_RIGHT; else 0 */
 void far pascal clickBreakpoint(window *w, char *line);	/* on the edge of a line of code: *LINE is the selected one */
-extern char hintHeld;			/* a mouse button is down on a hint */
 extern char mousePresent;		/* there is a driver that works */
 #define mouseSetsPlace	placeCame	/* the name has to fit the order of the variables in TD.EXE and TD286.EXE */
 extern char mouseSetsPlace;		/* the key that a pane gets came from the mouse */

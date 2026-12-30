@@ -8,7 +8,11 @@
 
 #ifdef PROFILER
 place origin = { 0, 0 };
+#ifdef BC30
+char programTitle[] = "Turbo Profiler Installation V2.0  (C) 1990,91 Borland International";
+#else
 char programTitle[] = "Turbo Profiler Installation V1.11  (C) 1990,91 Borland International";
+#endif
 char starText[] = "*";
 char blankText[] = " ";
 char noText[] = "";
@@ -22,9 +26,23 @@ char moveText[] = "Move";
 char abortText[] = "Abort";
 char escText[] = "Esc";
 char f1Text[] = "F1";
+#ifdef BC30
+char f3Text[] = "F3";
+char f4Text[] = "F4";
+char f5Text[] = "F5";
+char f6Text[] = "F6";
+char f7Text[] = "F7";
+char f8Text[] = "F8";
+char f9Text[] = "F9";
+char f10Text[] = "F10";
+#endif
 #define CODE_OF_SELECT	0
 #else
+#ifdef BC30
+char programTitle[] = "Turbo Debugger Installation V3.00  (C) 1988, 1991 Borland Intl";
+#else
 char programTitle[] = "Turbo Debugger Installation V2.51  (C) 1988, 1991 Borland Intl";
+#endif
 place origin = { 0, 0 };
 char enableText[] = "Enable";		/* nothing uses these two, and those for the languages and numbers */
 char disableText[] = "Disable";
@@ -44,6 +62,16 @@ char basicText[] = "Basic";
 char hexText[] = "Hex";
 char bothText[] = "Both";
 char f1Text[] = "F1";
+#ifdef BC30
+char f3Text[] = "F3";		/* the names of the keys in KEYS.C */
+char f4Text[] = "F4";
+char f5Text[] = "F5";
+char f6Text[] = "F6";
+char f7Text[] = "F7";
+char f8Text[] = "F8";
+char f9Text[] = "F9";
+char f10Text[] = "F10";
+#endif
 char starText[] = "*";
 #define CODE_OF_SELECT	K_ENTER
 #endif

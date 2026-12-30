@@ -20,6 +20,8 @@
 #include "ASK.H"
 #include "TEXTS.H"
 
+extern char inWindowsMenu;		/* COLOURS.C */
+
 /* COLOURS.C; see INSTALL.H */
 void far showTextExample(void);
 void far showDataExample(void);
@@ -48,7 +50,11 @@ palette ownPalettes[3] = {
 	},
 	{
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
+#if defined(BC30) && !defined(PROFILER)
+		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x0F, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#else
 		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x07, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#endif
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
@@ -77,7 +83,11 @@ static palette defaultPalettes[3] = {
 	},
 	{
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
+#if defined(BC30) && !defined(PROFILER)
+		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x0F, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#else
 		{ 0x07, 0x70, 0x07, 0x07, 0x07, 0x70, 0x07, 0x70, 0, 0, 0, 0, 0, 0, 0x07, 0x07, 0x07, 0x07, 0x70, 0x07, 0x01 },
+#endif
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
 		{ 0, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0, 0x70, 0, 0, 0, 0x70, 0x07, 0x07, 0, 0, 0, 0, 0x01 },
@@ -124,7 +134,9 @@ menuItem optionItems[] = {
 #ifndef PROFILER
 	{ "Source debugging", 'S', DO_ASKS(askLanguage), 0, 0, 0, MI_ASKS },
 #endif
+#ifndef TDWINST
 	{ "Miscellaneous", 'M', DO_ASKS(askMiscellaneous), 0, 0, 0, MI_ASKS },
+#endif
 	{ 0 }
 };
 static menu colourMenu = { colourItems };
@@ -146,7 +158,11 @@ static menu saveMenu = { saveItems, 0, 0, 0, ML_BAR };
 menuItem saveItems[] = {
 	{ "Save configuration file", 'S', DO_ASKS(saveAs), 0, 0, 0, MI_ASKS },
 #ifdef PROFILER
+#ifdef BC30
+	{ menuModifyItem, 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
+#else
 	{ "Modify tprof.exe", 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
+#endif
 #else
 	{ menuModifyItem, 'M', DO(writeSettings), 0, 0, 0, MI_ASKS },
 #endif
@@ -164,7 +180,11 @@ menuItem mainItems[] = {
 #ifdef PROFILER
 	{ "Save", 'S', OPEN_ARROW(saveMenu), 0, 1 },
 #else
+#ifdef BC30
+	{ "Save", 'S', OPEN_ARROW(saveMenu), 0, 1 },
+#else
 	{ "Save", 'S', OPEN_ARROW(saveMenu), 0, 1, 0, MI_RUNS },
+#endif
 #endif
 	{ "Quit", 'Q', DO(quitInstaller) },
 	{ 0 }
@@ -177,21 +197,29 @@ menuItem mainItems[] = {
 #define CANCEL_BUTTON	(DF_STOP | DF_GROUP | DF_CANCEL)
 #define GROUP		(DF_STOP | DF_GROUP)
 
-static char accepted;			/* "Accept color set" was closed with Ok */
-static unsigned char savedDisplayMode;	/* the option of the debugger, whose variable the installer's own screen uses, too */
-int openedConfiguration;
-static palette writtenPalette;		/* the settings as they were when they were last read or written */
-static char otherChange;		/* a setting has changed that is not in one of these copies */
-palette workingPalette;
-void interrupt (far *oldKeyboard)();	/* INSTMAIN.C jumps there */
-static char shownExample;		/* number of the colour set less SET_TEXT */
-static char exampleBefore;
-static list *directories;		/* of the source files */
 static generalOptions savedGeneral;
 static switchOptions lastSwitches;
 static displayOptions displayKept;
 static historyOptions lastHistory;
+static palette writtenPalette;		/* the settings as they were when they were last read or written */
+static char otherChange;		/* a setting has changed that is not in one of these copies */
+static unsigned char savedDisplayMode;	/* the option of the debugger, whose variable the installer's own screen uses, too */
+int openedConfiguration;
 char paletteStale;
+static list *directories;		/* of the source files */
+palette workingPalette;
+#ifndef PROFILER
+void interrupt (far *oldKeyboard)();	/* INSTMAIN.C jumps there */
+#else
+#define SETTING_WIDTH	34
+static char shownBlanks[SETTING_WIDTH + 1];	/* the result of showBlanks() */
+#endif
+static char accepted;			/* "Accept color set" was closed with Ok */
+static char shownExample;		/* number of the colour set less SET_TEXT */
+static char exampleBefore;
+#ifdef PROFILER
+void interrupt (far *oldKeyboard)();	/* INSTMAIN.C jumps there */
+#endif
 
 /* ---- the directories of the source files. The list is what is written; sourcePath has them in one line, for the dialog */
 int far appendDirectory(char *name, char *to)
@@ -214,7 +242,12 @@ void far useDirectories(char *names)
 	char *name;
 	char *copy;
 
+#ifdef BC30
+	copy = copyText(names);
+	if (copy != 0) {
+#else
 	if ((copy = copyText(names)) != 0) {
+#endif
 		name = copy;
 		toCapitals(copy);
 		sourcePath[0] = 0;
@@ -298,7 +331,11 @@ void far leave(void)
 	    || memcmp(&lastSwitches, &SWITCH_OPTIONS, sizeof(switchOptions))
 	    || memcmp(&displayKept, &DISPLAY_OPTIONS, sizeof(displayOptions))
 #ifdef PROFILER
+#ifdef BC30
+	    || memcmp(&lastHistory, &HISTORY_OPTIONS, sizeof(historyOptions))
+#else
 	    || memcmp(&lastHistory, &HISTORY_OPTIONS, sizeof(displayOptions))	/* the wrong size does no harm: only the first word is used */
+#endif
 #else
 	    || memcmp(&lastHistory, &HISTORY_OPTIONS, sizeof(historyOptions))
 #endif
@@ -320,6 +357,9 @@ int far writeConfiguration(void)
 
 	if (openedConfiguration < 0)
 		openedConfiguration = open(nameOfConfiguration, O_CREAT | O_TRUNC | O_BINARY | O_RDWR, S_IREAD | S_IWRITE);
+#if defined(BC30) && !defined(PROFILER)
+	if (openedConfiguration >= 0) {
+#endif
 	lseek(openedConfiguration, 0, SEEK_SET);
 	if (putStart(openedConfiguration, configurationText)) {
 		movmem(workingPalette, colourSets, sizeof(palette));
@@ -336,8 +376,13 @@ int far writeConfiguration(void)
 		forEach(directories, (visitor)storeDirectory, (void *)openedConfiguration);
 		if ((length = strlen(editor)) != 0)
 			writeRecordToFile(openedConfiguration, CR_EDITOR, length, editor);
+#ifdef BC30
+		writeRecordToFile(openedConfiguration, CR_OPTIONS_END, 0, 0);
+		writeMacros(openedConfiguration);
+#else
 		writeMacros(openedConfiguration);
 		writeRecordToFile(openedConfiguration, CR_OPTIONS_END, 0, 0);
+#endif
 		if (layout) {
 			writeRecordToFile(openedConfiguration, CR_LAYOUT, 0, 0);
 			write(openedConfiguration, layout, layoutSize);
@@ -345,6 +390,10 @@ int far writeConfiguration(void)
 		writeRecordToFile(openedConfiguration, CR_END, 0, 0);
 		rememberSettings();
 	}
+#if defined(BC30) && !defined(PROFILER)
+	} else
+		showMessage(&messages[NOT_SAVED]);
+#endif
 	return 0;
 }
 
@@ -352,7 +401,12 @@ int far saveAs(void)
 {
 	char *name;
 
+#ifdef BC30
+	name = askLine(&messages[ENTER_FILE_NAME], nameOfConfiguration);
+	if (name != 0) {
+#else
 	if ((name = askLine(&messages[ENTER_FILE_NAME], nameOfConfiguration)) != 0) {
+#endif
 		if (openedConfiguration >= 0) {
 			close(openedConfiguration);
 			openedConfiguration = -1;
@@ -435,11 +489,7 @@ void far pascal addSourceDirectory(char *name)
 }
 
 #ifdef PROFILER
-#define SETTING_WIDTH	34
-
 /* A directory as the value of a menu's item, with blanks that keep the words together. No menu here uses these */
-static char shownBlanks[SETTING_WIDTH + 2];
-
 void far showBlanks(char *from)
 {
 	char *to = shownBlanks;
@@ -654,7 +704,7 @@ int far languageButton(void)
 }
 #endif
 
-/* ---- "Display" */
+/* ---- "Display". From 3.0 on, an input line has a 1 for: a text can be typed */
 extern dialogItem displayItems[];
 #ifdef PROFILER
 static dialog displayDialog = { { 0, 0 }, { 54, 11 }, 1, 0, 0, 14, "Display options", displayItems };
@@ -662,7 +712,11 @@ dialogItem displayItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 24, 1 }, BOX, "Display swapping", 0, { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "None", 'N', { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "Always", 'A', { 0 } },
+#ifdef BC30
+	{ DI_INPUT, { 30, 1 }, { 20, 1 }, GROUP, "Tab size", 'T', { 0, 0, 1 } },
+#else
 	{ DI_INPUT, { 30, 1 }, { 20, 1 }, GROUP, "Tab size", 'T', { 0 } },
+#endif
 	{ DI_TEXT, { 1, 4 }, { 24, 1 }, BOX, "Screen lines", 0, { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "25", '2', { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "43/50", '4', { 0 } },
@@ -686,6 +740,58 @@ dialogItem displayItems[] = {
 #define UPDATING	11
 #define DISPLAY_OK	14
 
+#ifdef BC30
+int far displayEvent(dialog *d, int item, int event)
+{
+	int number;
+
+	switch (event) {
+	case DE_PREPARE:
+		if (forWindows) {
+			setItemOff(d, SWAPPING);
+			setItemOff(d, FULL_GRAPHICS);
+			setItemOff(d, SWAPPING + 1);	/* bug: no button of the group is on then, and whichIsOn() finds one of another group (read) */
+		} else
+			selectRadioButton(d, SWAPPING, DISPLAY.screenSwapping ? 1 : 0);
+		selectRadioButton(d, SCREEN_LINES, DISPLAY.manyLines);
+		enterNumber(d, TAB_SIZE, DISPLAY.tabSize);
+		switchBoxOn(d, FAST_UPDATE, GENERAL.allowSnow);
+		switchBoxOn(d, PERMIT_LINES, 1 - SWITCHES.fewLines);
+		if (SWITCHES.fewLines) {
+			setItemOff(d, SCREEN_LINES + 1);
+			selectRadioButton(d, SCREEN_LINES, 0);
+		}
+		switchBoxOn(d, FULL_GRAPHICS, forWindows ? 1 : SWITCHES.saveGraphics);
+		selectRadioButton(d, UPDATING, SWITCHES.displayMode);
+		return 1;
+	case DE_CHANGED:
+		if (item == PERMIT_LINES)
+			if (isChecked(d, PERMIT_LINES))
+				refreshItem(d, SCREEN_LINES + 1);
+			else {
+				setItemOff(d, SCREEN_LINES + 1);
+				selectRadioButton(d, SCREEN_LINES, 0);
+			}
+		break;
+	case DE_DONE:
+		if (item == DISPLAY_OK) {
+			DISPLAY.screenSwapping = whichIsOn(d, SWAPPING);
+			DISPLAY.manyLines = whichIsOn(d, SCREEN_LINES);
+			number = inputNumber(d, TAB_SIZE);
+			if (number < 1 || number > 32) {
+				outOfRange(1, 32, 0);
+				return GO_TO(TAB_SIZE);
+			}
+			DISPLAY.tabSize = number;
+			GENERAL.allowSnow = isChecked(d, FAST_UPDATE);
+			SWITCHES.fewLines = 1 - isChecked(d, PERMIT_LINES);
+			SWITCHES.saveGraphics = isChecked(d, FULL_GRAPHICS);
+			SWITCHES.displayMode = whichIsOn(d, UPDATING);
+		}
+	}
+	return 0;
+}
+#else
 int far displayEvent(dialog *d, int item, int event)
 {
 	int number;
@@ -718,6 +824,132 @@ int far displayEvent(dialog *d, int item, int event)
 	}
 	return 0;
 }
+#endif
+#elif defined(TDWINST)
+/* without what the debugger for Windows does not have: no swapping of the screens, full graphics save, pages to flip */
+static dialog displayDialog = { { 0, 0 }, { 74, 16 }, 1, 0, 0, 24, "Display options", displayItems };
+dialogItem displayItems[] = {
+	{ DI_TEXT, { 0, 0 }, { 23, 2 }, BOX, "Display swapping", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Smart", 'S', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Always", 'A', { 0 } },
+	{ DI_TEXT, { 26, 0 }, { 20, 3 }, BOX, "Integer format", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Hex", 'H', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Decimal", 'D', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, bothText, 'B', { 0 } },
+	{ DI_TEXT, { 50, 0 }, { 20, 2 }, BOX, "Beginning display", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Source", 'r', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Assembler", 'e', { 0 } },
+	{ DI_TEXT, { 0, 5 }, { 23, 1 }, BOX, "Screen lines", 0, { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "25", '2', { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "43/50", '4', { 0 } },
+	{ DI_INPUT, { 27, 5 }, { 18, 1 }, GROUP, "Tab size", 'T', { 0, 0, 1 } },
+	{ DI_INPUT, { 51, 5 }, { 18, 1 }, GROUP, "Max tiled watch", 'M', { 0, 0, 1 } },
+	{ DI_CHECK, { 1, 9 }, { 0, 0 }, GROUP, "Fast screen update", 'c', { 0 } },
+	{ DI_CHECK, { 1, 10 }, { 0, 0 }, GROUP, "Permit 43/50 lines", 'P', { 0 } },
+	{ DI_CHECK, { 1, 11 }, { 0, 0 }, GROUP, "International sort", 'I', { 0 } },
+	{ DI_TEXT, { 26, 8 }, { 20, 2 }, BOX, "User screen updating", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Other display", 'y', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Swap", 'w', { 0 } },
+	{ DI_INPUT, { 51, 8 }, { 18, 1 }, GROUP, "Log list length", 'L', { 0, 0, 1 } },
+	{ DI_INPUT, { 1, 13 }, { 21, 1 }, GROUP, "Floating precision", 'o', { 0, 0, 1 } },
+	{ DI_INPUT, { 27, 13 }, { 18, 1 }, GROUP, "Range inspect", 'i', { 0, 0, 1 } },
+	{ DI_BUTTON, { 51, 14 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 61, 14 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define SWAPPING	1		/* the settings of these two, SWAP_ and DISPLAY_, have one more value than there are buttons */
+#define INTEGER_FORMAT	4
+#define FIRST_VIEW	8
+#define SCREEN_LINES	11
+#define TAB_SIZE	13
+#define TILED_WATCH	14
+#define FAST_UPDATE	15
+#define PERMIT_LINES	16
+#define INTERNATIONAL	17
+#define UPDATING	19
+#define LOG_LENGTH	21
+#define PRECISION	22
+#define USUAL_LENGTH	23
+#define DISPLAY_OK	24
+
+int far displayEvent(dialog *d, int item, int event)
+{
+	int number;
+
+	switch (event) {
+	case DE_PREPARE:
+		switchBoxOn(d, INTERNATIONAL, GENERAL.internationalSupport);
+		selectRadioButton(d, SWAPPING, DISPLAY.screenSwapping - SWAP_SMART);
+		selectRadioButton(d, INTEGER_FORMAT, DISPLAY.integerFormat);
+		selectRadioButton(d, SCREEN_LINES, DISPLAY.manyLines);
+		enterNumber(d, TAB_SIZE, DISPLAY.tabSize);
+		enterNumber(d, TILED_WATCH, GENERAL.watchLines);
+		enterNumber(d, LOG_LENGTH, GENERAL.logLength);
+		selectRadioButton(d, FIRST_VIEW, SWITCHES.startAtEntry);
+		enterNumber(d, PRECISION, DISPLAY.realDigits);
+		enterNumber(d, USUAL_LENGTH, DISPLAY.usualLength);
+		switchBoxOn(d, FAST_UPDATE, GENERAL.allowSnow);
+		switchBoxOn(d, PERMIT_LINES, 1 - SWITCHES.fewLines);
+		if (SWITCHES.fewLines) {
+			setItemOff(d, SCREEN_LINES + 1);
+			selectRadioButton(d, SCREEN_LINES, 0);
+		}
+		selectRadioButton(d, UPDATING, SWITCHES.displayMode == DISPLAY_TWO ? 0 : 1);
+		return 1;
+	case DE_CHANGED:
+		if (item == PERMIT_LINES)
+			if (isChecked(d, PERMIT_LINES))
+				refreshItem(d, SCREEN_LINES + 1);
+			else {
+				setItemOff(d, SCREEN_LINES + 1);
+				selectRadioButton(d, SCREEN_LINES, 0);
+			}
+		break;
+	case DE_DONE:
+		if (item == DISPLAY_OK) {
+			DISPLAY.screenSwapping = whichIsOn(d, SWAPPING) == 0 ? SWAP_SMART : SWAP_ALWAYS;
+			DISPLAY.integerFormat = whichIsOn(d, INTEGER_FORMAT);
+			DISPLAY.manyLines = whichIsOn(d, SCREEN_LINES);
+			number = inputNumber(d, TILED_WATCH);
+			if (number < 1 || number > 20) {
+				outOfRange(1, 20, 0);
+				return GO_TO(TILED_WATCH);
+			}
+			GENERAL.watchLines = number;
+			number = inputNumber(d, LOG_LENGTH);
+			if (number < 4 || number > 200) {
+				outOfRange(4, 200, 0);
+				return GO_TO(LOG_LENGTH);
+			}
+			GENERAL.logLength = number;
+			number = inputNumber(d, PRECISION);
+			if (number < 1 || number > 32) {
+				outOfRange(1, 32, 0);
+				return GO_TO(PRECISION);
+			}
+			DISPLAY.realDigits = number;
+			number = inputNumber(d, USUAL_LENGTH);
+			if (number < 1 || number > 4096) {
+				outOfRange(1, 4096, 0);
+				return GO_TO(USUAL_LENGTH);
+			}
+			DISPLAY.usualLength = number;
+			SWITCHES.startAtEntry = whichIsOn(d, FIRST_VIEW);
+			number = inputNumber(d, TAB_SIZE);
+			if (number < 1 || number > 32) {
+				outOfRange(1, 32, 0);
+				return GO_TO(TAB_SIZE);
+			}
+			DISPLAY.tabSize = number;
+			GENERAL.allowSnow = isChecked(d, FAST_UPDATE);
+			SWITCHES.fewLines = 1 - isChecked(d, PERMIT_LINES);
+			SWITCHES.displayMode = whichIsOn(d, UPDATING) ? DISPLAY_SWAP : DISPLAY_TWO;
+			SWITCHES.saveGraphics = 1;
+			GENERAL.internationalSupport = isChecked(d, INTERNATIONAL);
+		}
+	}
+	return 0;
+}
 #else
 static dialog displayDialog = { { 0, 0 }, { 74, 16 }, 1, 0, 0, 26, "Display options", displayItems };
 dialogItem displayItems[] = {
@@ -735,8 +967,13 @@ dialogItem displayItems[] = {
 	{ DI_TEXT, { 0, 5 }, { 23, 1 }, BOX, "Screen lines", 0, { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "25", '2', { 0 } },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "43/50", '4', { 0 } },
+#ifdef BC30
+	{ DI_INPUT, { 27, 5 }, { 18, 1 }, GROUP, "Tab size", 'T', { 0, 0, 1 } },
+	{ DI_INPUT, { 51, 5 }, { 18, 1 }, GROUP, "Max tiled watch", 'M', { 0, 0, 1 } },
+#else
 	{ DI_INPUT, { 27, 5 }, { 18, 1 }, GROUP, "Tab size", 'T', { 0 } },
 	{ DI_INPUT, { 51, 5 }, { 18, 1 }, GROUP, "Max tiled watch", 'M', { 0 } },
+#endif
 	{ DI_CHECK, { 1, 9 }, { 0, 0 }, GROUP, "Fast screen update", 'c', { 0 } },
 	{ DI_CHECK, { 1, 10 }, { 0, 0 }, GROUP, "Permit 43/50 lines", 'P', { 0 } },
 	{ DI_CHECK, { 1, 11 }, { 0, 0 }, GROUP, "Full graphics save", 'g', { 0 } },
@@ -744,9 +981,15 @@ dialogItem displayItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Other display", 'y', { 0 } },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Flip pages", 'F', { 0 } },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Swap", 'w', { 0 } },
+#ifdef BC30
+	{ DI_INPUT, { 51, 8 }, { 18, 1 }, GROUP, "Log list length", 'L', { 0, 0, 1 } },
+	{ DI_INPUT, { 1, 13 }, { 21, 1 }, GROUP, "Floating precision", 'o', { 0, 0, 1 } },
+	{ DI_INPUT, { 27, 13 }, { 18, 1 }, GROUP, "Range inspect", 'i', { 0, 0, 1 } },
+#else
 	{ DI_INPUT, { 51, 8 }, { 18, 1 }, GROUP, "Log list length", 'L', { 0 } },
 	{ DI_INPUT, { 1, 13 }, { 21, 1 }, GROUP, "Floating precision", 'o', { 0 } },
 	{ DI_INPUT, { 27, 13 }, { 18, 1 }, GROUP, "Range inspect", 'i', { 0 } },
+#endif
 	{ DI_BUTTON, { 51, 14 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
 	{ DI_BUTTON, { 61, 14 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
 	{ DI_END }
@@ -768,6 +1011,90 @@ dialogItem displayItems[] = {
 #define USUAL_LENGTH	25
 #define DISPLAY_OK	26
 
+#ifdef BC30
+int far displayEvent(dialog *d, int item, int event)
+{
+	int number;
+
+	switch (event) {
+	case DE_PREPARE:
+		if (forWindows) {
+			setItemOff(d, SWAPPING);
+			setItemOff(d, FULL_GRAPHICS);
+			setItemOff(d, UPDATING_FLIP);
+		}
+		selectRadioButton(d, SWAPPING, DISPLAY.screenSwapping);
+		selectRadioButton(d, INTEGER_FORMAT, DISPLAY.integerFormat);
+		selectRadioButton(d, SCREEN_LINES, DISPLAY.manyLines);
+		enterNumber(d, TAB_SIZE, DISPLAY.tabSize);
+		enterNumber(d, TILED_WATCH, GENERAL.watchLines);
+		enterNumber(d, LOG_LENGTH, GENERAL.logLength);
+		selectRadioButton(d, FIRST_VIEW, SWITCHES.startAtEntry);
+		enterNumber(d, PRECISION, DISPLAY.realDigits);
+		enterNumber(d, USUAL_LENGTH, DISPLAY.usualLength);
+		switchBoxOn(d, FAST_UPDATE, GENERAL.allowSnow);
+		switchBoxOn(d, PERMIT_LINES, 1 - SWITCHES.fewLines);
+		if (SWITCHES.fewLines) {
+			setItemOff(d, SCREEN_LINES + 1);
+			selectRadioButton(d, SCREEN_LINES, 0);
+		}
+		switchBoxOn(d, FULL_GRAPHICS, forWindows ? 1 : SWITCHES.saveGraphics);
+		selectRadioButton(d, UPDATING, SWITCHES.displayMode);
+		return 1;
+	case DE_CHANGED:
+		if (item == PERMIT_LINES)
+			if (isChecked(d, PERMIT_LINES))
+				refreshItem(d, SCREEN_LINES + 1);
+			else {
+				setItemOff(d, SCREEN_LINES + 1);
+				selectRadioButton(d, SCREEN_LINES, 0);
+			}
+		break;
+	case DE_DONE:
+		if (item == DISPLAY_OK) {
+			DISPLAY.screenSwapping = whichIsOn(d, SWAPPING);
+			DISPLAY.integerFormat = whichIsOn(d, INTEGER_FORMAT);
+			DISPLAY.manyLines = whichIsOn(d, SCREEN_LINES);
+			number = inputNumber(d, TILED_WATCH);
+			if (number < 1 || number > 20) {
+				outOfRange(1, 20, 0);
+				return GO_TO(TILED_WATCH);
+			}
+			GENERAL.watchLines = number;
+			number = inputNumber(d, LOG_LENGTH);
+			if (number < 4 || number > 200) {
+				outOfRange(4, 200, 0);
+				return GO_TO(LOG_LENGTH);
+			}
+			GENERAL.logLength = number;
+			number = inputNumber(d, PRECISION);
+			if (number < 1 || number > 32) {
+				outOfRange(1, 32, 0);
+				return GO_TO(PRECISION);
+			}
+			DISPLAY.realDigits = number;
+			number = inputNumber(d, USUAL_LENGTH);
+			if (number < 1 || number > 4096) {
+				outOfRange(1, 4096, 0);
+				return GO_TO(USUAL_LENGTH);
+			}
+			DISPLAY.usualLength = number;
+			SWITCHES.startAtEntry = whichIsOn(d, FIRST_VIEW);
+			number = inputNumber(d, TAB_SIZE);
+			if (number < 1 || number > 32) {
+				outOfRange(1, 32, 0);
+				return GO_TO(TAB_SIZE);
+			}
+			DISPLAY.tabSize = number;
+			GENERAL.allowSnow = isChecked(d, FAST_UPDATE);
+			SWITCHES.fewLines = 1 - isChecked(d, PERMIT_LINES);
+			SWITCHES.displayMode = whichIsOn(d, UPDATING);
+			SWITCHES.saveGraphics = forWindows ? 1 : isChecked(d, FULL_GRAPHICS);
+		}
+	}
+	return 0;
+}
+#else
 int far displayEvent(dialog *d, int item, int event)
 {
 	int number;
@@ -834,6 +1161,7 @@ int far displayEvent(dialog *d, int item, int event)
 	return 0;
 }
 #endif
+#endif
 
 void far askDisplay(void)
 {
@@ -851,15 +1179,34 @@ int far chooseOptions(void)
 
 /* ---- "Directories" */
 extern dialogItem directoryItems[];
+#ifdef TDWINST
+static dialog directoryDialog = { { 0, 0 }, { 50, 9 }, 1, 0, 0, 0, "Directories", directoryItems };
+dialogItem directoryItems[] = {
+	{ DI_INPUT, { 2, 1 }, { 44, 1 }, GROUP, "Source directories", 'S', { 0, 0, 1 } },
+	{ DI_INPUT, { 2, 4 }, { 44, 1 }, GROUP, "Turbo directory", 'T', { 0, 0, 1 } },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 14, 7 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define SOURCE_PATH	0
+#define TURBO_DIRECTORY	1
+#define DIRECTORIES_OK	2
+#else
 #ifdef PROFILER
 static dialog directoryDialog = { { 0, 0 }, { 50, 11 }, 1, 0, 0, 3, "Directories", directoryItems };
 #else
 static dialog directoryDialog = { { 0, 0 }, { 50, 11 }, 1, 0, 0, 0, "Directories", directoryItems };
 #endif
 dialogItem directoryItems[] = {
+#ifdef BC30
+	{ DI_INPUT, { 2, 0 }, { 44, 1 }, GROUP, "Editor program name", 'E', { 0, 0, 1 } },
+	{ DI_INPUT, { 2, 3 }, { 44, 1 }, GROUP, "Source directories", 'S', { 0, 0, 1 } },
+	{ DI_INPUT, { 2, 6 }, { 44, 1 }, GROUP, "Turbo directory", 'T', { 0, 0, 1 } },
+#else
 	{ DI_INPUT, { 2, 0 }, { 44, 1 }, GROUP, "Editor program name", 'E', { 0 } },
 	{ DI_INPUT, { 2, 3 }, { 44, 1 }, GROUP, "Source directories", 'S', { 0 } },
 	{ DI_INPUT, { 2, 6 }, { 44, 1 }, GROUP, "Turbo directory", 'T', { 0 } },
+#endif
 	{ DI_BUTTON, { 2, 9 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
 	{ DI_BUTTON, { 14, 9 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
 	{ DI_END }
@@ -868,7 +1215,40 @@ dialogItem directoryItems[] = {
 #define SOURCE_PATH	1
 #define TURBO_DIRECTORY	2
 #define DIRECTORIES_OK	3
+#endif
 
+#ifdef BC30
+int far directoryEvent(dialog *d, int item, int event)
+{
+	char *text;
+
+	switch (event) {
+	case DE_PREPARE:
+#ifndef TDWINST
+		if (forWindows)
+			setItemOff(d, EDITOR_NAME);
+		else
+			setInputString(d, EDITOR_NAME, editor, 0);
+#endif
+		setInputString(d, SOURCE_PATH, sourcePath, 0);
+		setInputString(d, TURBO_DIRECTORY, searchDirectory, 0);
+		return 1;
+	case DE_DONE:
+		if (item == DIRECTORIES_OK) {
+#ifndef TDWINST
+			strcpy(editor, text = itemText(d, EDITOR_NAME));
+			dispose(text);
+#endif
+			useDirectories(text = itemText(d, SOURCE_PATH));
+			dispose(text);
+			strcpy(searchDirectory, text = itemText(d, TURBO_DIRECTORY));
+			dispose(text);
+			otherChange = 1;
+		}
+	}
+	return 0;
+}
+#else
 int far directoryEvent(register dialog *d, int item, int event)	/* match: register */
 {
 	char *text;
@@ -896,6 +1276,7 @@ int far directoryEvent(register dialog *d, int item, int event)	/* match: regist
 	}
 	return 0;
 }
+#endif
 
 int far askDirectories(void)
 {
@@ -904,6 +1285,59 @@ int far askDirectories(void)
 }
 
 /* ---- "Input & prompting" */
+#ifdef TDWINST
+/* the key that interrupts a program is not asked here, and there is no recording of keys */
+extern dialogItem inputItems[];
+static dialog inputDialog = { { 0, 0 }, { 54, 8 }, 1, 0, 0, 0, "User input & prompting", inputItems };
+dialogItem inputItems[] = {
+	{ DI_INPUT, { 2, 1 }, { 20, 1 }, GROUP, "History list length", 'H', { 0, 0, 1 } },
+	{ DI_CHECK, { 29, 2 }, { 0, 0 }, GROUP, "Mouse enabled     ", 'M', { 0 } },
+	{ DI_CHECK, { 2, 4 }, { 0, 0 }, GROUP, "Beep on error    ", 'p', { 0 } },
+	{ DI_CHECK, { 29, 4 }, { 0, 0 }, GROUP, "Full trace history", 'F', { 0 } },
+	{ DI_CHECK, { 2, 6 }, { 0, 0 }, GROUP, "Control key shortcuts", 'C', { 0 } },
+	{ DI_BUTTON, { 29, 6 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 40, 6 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define HISTORY_LENGTH	0
+#define MOUSE_ENABLED	1
+#define BEEP		2
+#define FULL_HISTORY	3
+#define SHORTCUTS	4
+#define INPUT_OK	5
+
+int far inputEvent(dialog *d, int item, int event)
+{
+	int number;
+
+	switch (event) {
+	case DE_PREPARE:
+		enterNumber(d, HISTORY_LENGTH, GENERAL.historyLength);
+		switchBoxOn(d, BEEP, GENERAL.soundOn);
+		switchBoxOn(d, MOUSE_ENABLED, SWITCHES.useMouse);
+		switchBoxOn(d, SHORTCUTS, GENERAL.controlKeys);
+		switchBoxOn(d, FULL_HISTORY, recordAll);
+		return 1;
+	case DE_DONE:
+		if (item == INPUT_OK) {
+			number = inputNumber(d, HISTORY_LENGTH);
+			if (number < 1 || number > 40) {
+				outOfRange(1, 40, 0);
+				return GO_TO(HISTORY_LENGTH);
+			}
+			GENERAL.historyLength = number;
+			GENERAL.soundOn = isChecked(d, BEEP);
+			SWITCHES.useMouse = isChecked(d, MOUSE_ENABLED);
+			GENERAL.controlKeys = isChecked(d, SHORTCUTS);
+			recordAll = isChecked(d, FULL_HISTORY);
+		}
+		break;
+	case DE_CHANGED:
+		break;
+	}
+	return 0;
+}
+#else
 #define SCAN_ESC	1
 #define SCAN_NUM_LOCK	0x45
 #define SCAN_BREAK	0x46
@@ -947,7 +1381,11 @@ static dialog inputDialog = { { 0, 0 }, {
 #endif
 }, 1, 0, 0, 0, "User input & prompting", inputItems };
 dialogItem inputItems[] = {
+#ifdef BC30
+	{ DI_INPUT, { 2, 0 }, { 20, 1 }, GROUP, "History list length", 'H', { 0, 0, 1 } },
+#else
 	{ DI_INPUT, { 2, 0 }, { 20, 1 }, GROUP, "History list length", 'H', { 0 } },
+#endif
 	{ DI_TEXT, { 1, 3 }, { 22, 4 }, BOX, "Interrupt Key", 0, { 0 } },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Break", 'B', { 0 } },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Escape", 'E', { 0 } },
@@ -1009,6 +1447,15 @@ int far inputEvent(dialog *d, int item, int event)
 #endif
 		button = interruptButton();
 		selectRadioButton(d, KEY_BREAK, button);
+#if defined(BC30) && defined(PROFILER)
+		if (forWindows) {
+			setItemOff(d, KEY_BREAK);
+			setItemOff(d, KEY_ESCAPE);
+			setItemOff(d, KEY_NUM_LOCK);
+			setItemOff(d, KEY_OTHER);
+			setItemOff(d, SET_KEY);
+		} else
+#endif
 		if (button == 4)		/* bug: "Other" is 3, so "Set Key" is never on at the start (read) */
 			refreshItem(d, SET_KEY);
 		else
@@ -1022,7 +1469,12 @@ noKey:			setItemOff(d, SET_KEY);
 		break;
 	case DE_DONE:
 		if (item == INPUT_OK) {
+#ifdef BC30
+			number = inputNumber(d, HISTORY_LENGTH);
+			if (number < 1 || number > 40) {
+#else
 			if ((number = inputNumber(d, HISTORY_LENGTH)) < 1 || number > 40) {
+#endif
 				outOfRange(1, 40, 0);
 				return GO_TO(HISTORY_LENGTH);
 			}
@@ -1073,6 +1525,7 @@ noKey:			setItemOff(d, SET_KEY);
 	}
 	return 0;
 }
+#endif
 
 int far askInput(void)
 {
@@ -1083,6 +1536,25 @@ int far askInput(void)
 #ifndef PROFILER
 /* ---- "Source debugging" */
 extern dialogItem languageItems[];
+#ifdef BC30
+static dialog languageDialog = { { 0, 0 }, { 28, 12 }, 1, 0, 0, 7, "Source debugging", languageItems };
+dialogItem languageItems[] = {
+	{ DI_TEXT, { 1, 1 }, { 24, 4 }, BOX, "Language", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "Source module", 'S', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "C", 'C', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Pascal", 'P', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Assembler", 'A', { 0 } },
+	{ DI_CHECK, { 2, 7 }, { 0, 0 }, GROUP, "Ignore symbol case ", 'I', { 0 } },
+	{ DI_CHECK, { 2, 8 }, { 0, 0 }, GROUP, "OWL window messages", 'O', { 0 } },
+	{ DI_BUTTON, { 2, 10 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 14, 10 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define LANGUAGE	1
+#define IGNORE_CASE	5
+#define OWL_MESSAGES	6
+#define LANGUAGE_OK	7
+#else
 static dialog languageDialog = { { 0, 0 }, { 28, 11 }, 1, 0, 0, 6, "Source debugging", languageItems };
 dialogItem languageItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 24, 4 }, BOX, "Language", 0, { 0 } },
@@ -1098,6 +1570,7 @@ dialogItem languageItems[] = {
 #define LANGUAGE	1
 #define IGNORE_CASE	5
 #define LANGUAGE_OK	6
+#endif
 
 int far languageEvent(dialog *d, int item, int event)
 {
@@ -1105,13 +1578,24 @@ int far languageEvent(dialog *d, int item, int event)
 	case DE_PREPARE:
 		selectRadioButton(d, LANGUAGE, languageButton());
 		switchBoxOn(d, IGNORE_CASE, SWITCHES.ignoreCase);
+#ifdef BC30
+		switchBoxOn(d, OWL_MESSAGES, owlMessages);
+#endif
 		return 1;
 	case DE_DONE:
 		if (item == LANGUAGE_OK) {
+#ifdef BC30
+			DISPLAY.chosenLanguage = whichIsOn(d, LANGUAGE);
+			DISPLAY.chosenLanguage = DISPLAY.chosenLanguage == 3 ? 4 : DISPLAY.chosenLanguage;
+			SWITCHES.ignoreCase = isChecked(d, IGNORE_CASE);
+			owlMessages = isChecked(d, OWL_MESSAGES);
+		}
+#else
 			DISPLAY.chosenLanguage = (DISPLAY.chosenLanguage = whichIsOn(d, LANGUAGE)) == 3 ? 4 : DISPLAY.chosenLanguage;
 			SWITCHES.ignoreCase = isChecked(d, IGNORE_CASE);
 		}
 		break;
+#endif
 	}
 	return 0;
 }
@@ -1123,11 +1607,222 @@ int far askLanguage(void)
 }
 #endif
 
+#ifndef TDWINST
 /* ---- "Miscellaneous" */
 #define KB_IN_PARAGRAPHS	6		/* a shift */
 #define MOST_SWAPPED		640
 
 extern dialogItem miscellaneousItems[];
+#ifdef BC30
+#ifdef PROFILER
+static dialog miscellaneousDialog = { { 0, 0 }, { 57, 17 }, 1, 0, 0, 22, "Miscellaneous options", miscellaneousItems };
+dialogItem miscellaneousItems[] = {
+	{ DI_TEXT, { 1, 1 }, { 28, 1 }, BOX, "Printer output", 0, { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "ASCII", 'A', { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "Graphics", 'G', { 0 } },
+	{ DI_CHECK, { 2, 4 }, { 0, 0 }, GROUP, "Use expanded memory    ", 'U', { 0 } },
+	{ DI_CHECK, { 2, 5 }, { 0, 0 }, GROUP, "NMI intercept          ", 'N', { 0 } },
+	{ DI_CHECK, { 2, 6 }, { 0, 0 }, GROUP, "Ignore case of symbols ", 'c', { 0 } },
+	{ DI_CHECK, { 2, 7 }, { 0, 0 }, GROUP, "International support  ", 'I', { 0 } },
+	{ DI_INPUT, { 2, 9 }, { 26, 1 }, GROUP, "DOS shell swap size (Kb)", 'D', { 0, 0, 1 } },
+	{ DI_TEXT, { 1, 12 }, { 28, 3 }, BOX, "Remote type", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "None", 'o', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Serial", 'r', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Network", 't', { 0 } },
+	{ DI_TEXT, { 31, 1 }, { 23, 1 }, BOX, "Remote link port", 0, { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "COM1", '1', { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "COM2", '2', { 0 } },
+	{ DI_TEXT, { 31, 4 }, { 23, 4 }, BOX, "Link speed", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "9,600 baud", '9', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "19,200 baud", '0', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "38,400 baud", '4', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "115,000 baud", '5', { 0 } },
+	{ DI_INPUT, { 32, 10 }, { 21, 1 }, GROUP, "Network local name", 'l', { 0, 0, 1 } },
+	{ DI_INPUT, { 32, 12 }, { 21, 1 }, GROUP, "Network remote name", 'm', { 0, 0, 1 } },
+	{ DI_BUTTON, { 32, 15 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 47, 15 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define PRINTER		1
+#define USE_EMS		3
+#define NMI		4
+#define IGNORE_CASE	5
+#define INTERNATIONAL	6
+#define SWAP_SIZE	7
+#define REMOTE		9
+#define PORT		13
+#define SPEED		16
+#define LOCAL_NAME	20
+#define REMOTE_NAME	21
+#define MISCELLANEOUS_OK 22
+
+/* only the items that belong to the way to the other computer can be reached */
+void far fitRemoteItems(dialog *d)
+{
+	(whichIsOn(d, REMOTE) == REMOTE_SERIAL ? setItemsOn : setItemsOff)(d, PORT, PORT + 1);
+	(whichIsOn(d, REMOTE) == REMOTE_SERIAL ? setItemsOn : setItemsOff)(d, SPEED, SPEED + 3);
+	(whichIsOn(d, REMOTE) == REMOTE_NETWORK ? setItemsOn : setItemsOff)(d, LOCAL_NAME, REMOTE_NAME);
+}
+
+int far miscellaneousEvent(dialog *d, int item, int event)
+{
+	int size;
+
+	switch (event) {
+	case DE_PREPARE:
+		selectRadioButton(d, PRINTER, DISPLAY.printsGraphics);
+		switchBoxOn(d, IGNORE_CASE, SWITCHES.ignoreCase);
+		switchBoxOn(d, INTERNATIONAL, GENERAL.internationalSupport);
+		selectRadioButton(d, REMOTE, SWITCHES.useRemote);
+		selectRadioButton(d, PORT, SWITCHES.remotePort);
+		selectRadioButton(d, SPEED, SWITCHES.remoteSpeed);
+		switchBoxOn(d, USE_EMS, GENERAL.useEms);
+		switchBoxOn(d, NMI, 1 - GENERAL.noNmi);
+		enterNumber(d, SWAP_SIZE, GENERAL.shellSwapSize >> KB_IN_PARAGRAPHS);
+		setInputString(d, LOCAL_NAME, localName, 0);
+		setInputString(d, REMOTE_NAME, remoteName, 0);
+		fitRemoteItems(d);
+		if (forWindows) {
+			setItemOff(d, NMI);
+			setItemOff(d, SWAP_SIZE);
+			setItemsOff(d, REMOTE, REMOTE + 2);
+			setItemsOff(d, PORT, PORT + 1);
+			setItemsOff(d, SPEED, REMOTE_NAME);
+		}
+		return 1;
+	case DE_CHANGED:
+		if (item >= REMOTE && item <= REMOTE + 2)
+			fitRemoteItems(d);
+		break;
+	case DE_DONE:
+		if (item == MISCELLANEOUS_OK) {
+			size = inputNumber(d, SWAP_SIZE);
+			if (size < 0 || size > MOST_SWAPPED) {
+				outOfRange(0, MOST_SWAPPED, 0);
+				return GO_TO(SWAP_SIZE);
+			}
+			GENERAL.noNmi = 1 - isChecked(d, NMI);
+			GENERAL.useEms = isChecked(d, USE_EMS);
+			GENERAL.shellSwapSize = size << KB_IN_PARAGRAPHS;
+			DISPLAY.printsGraphics = whichIsOn(d, PRINTER);
+			SWITCHES.ignoreCase = isChecked(d, IGNORE_CASE);
+			GENERAL.internationalSupport = isChecked(d, INTERNATIONAL);
+			SWITCHES.useRemote = whichIsOn(d, REMOTE);
+			SWITCHES.remotePort = whichIsOn(d, PORT);
+			SWITCHES.remoteSpeed = whichIsOn(d, SPEED);
+			strncpy(localName, itemText(d, LOCAL_NAME), NETWORK_NAME);	/* bug: nothing disposes of the two blocks (read) */
+			strncpy(remoteName, itemText(d, REMOTE_NAME), NETWORK_NAME);
+		}
+	}
+	return 0;
+}
+#else
+static dialog miscellaneousDialog = { { 0, 0 }, { 56, 17 }, 1, 0, 0, 21, "Miscellaneous options", miscellaneousItems };
+dialogItem miscellaneousItems[] = {
+	{ DI_CHECK, { 2, 1 }, { 0, 0 }, GROUP, "NMI intercept         ", 'N', { 0 } },
+	{ DI_CHECK, { 2, 2 }, { 0, 0 }, GROUP, "Use expanded memory   ", 'U', { 0 } },
+	{ DI_CHECK, { 2, 3 }, { 0, 0 }, GROUP, "Change process ID     ", 'C', { 0 } },
+	{ DI_CHECK, { 2, 4 }, { 0, 0 }, GROUP, "Full trace history    ", 'F', { 0 } },
+	{ DI_CHECK, { 2, 5 }, { 0, 0 }, GROUP, "International support ", 'I', { 0 } },
+	{ DI_INPUT, { 2, 7 }, { 25, 1 }, GROUP, "DOS shell swap size (Kb)", 'D', { 0, 0, 1 } },
+	{ DI_INPUT, { 2, 9 }, { 25, 1 }, GROUP, "Spare symbol memory (Kb)", 'S', { 0, 0, 1 } },
+	{ DI_TEXT, { 1, 12 }, { 27, 3 }, BOX, "Remote type", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "None", 'o', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Serial", 'r', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Network", 't', { 0 } },
+	{ DI_TEXT, { 30, 1 }, { 23, 1 }, BOX, "Remote link port", 0, { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, GROUP, "COM1", '1', { 0 } },
+	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "COM2", '2', { 0 } },
+	{ DI_TEXT, { 30, 4 }, { 23, 4 }, BOX, "Link speed", 0, { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, GROUP, "9,600 baud", '9', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "19,200 baud", '0', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "38,400 baud", '3', { 0 } },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "115,000 baud", '5', { 0 } },
+	{ DI_INPUT, { 31, 10 }, { 21, 1 }, GROUP, "Network local name", 'l', { 0, 0, 1 } },
+	{ DI_INPUT, { 31, 12 }, { 21, 1 }, GROUP, "Network remote name", 'm', { 0, 0, 1 } },
+	{ DI_BUTTON, { 31, 15 }, { 0, 0 }, OK_BUTTON, okText, 'k', { 0 } },
+	{ DI_BUTTON, { 46, 15 }, { 0, 0 }, CANCEL_BUTTON, cancelText, 0, { 0 } },
+	{ DI_END }
+};
+#define NMI		0
+#define USE_EMS		1
+#define CHANGE_PSP	2
+#define FULL_HISTORY	3
+#define INTERNATIONAL	4
+#define SWAP_SIZE	5
+#define SYMBOL_MEMORY	6
+#define REMOTE		8
+#define PORT		12
+#define SPEED		15
+#define LOCAL_NAME	19
+#define REMOTE_NAME	20
+#define MISCELLANEOUS_OK 21
+
+/* only the items that belong to the way to the other computer can be reached */
+void far fitRemoteItems(dialog *d)
+{
+	(whichIsOn(d, REMOTE) == REMOTE_SERIAL ? setItemsOn : setItemsOff)(d, PORT, PORT + 1);
+	(whichIsOn(d, REMOTE) == REMOTE_SERIAL ? setItemsOn : setItemsOff)(d, SPEED, SPEED + 3);
+	(whichIsOn(d, REMOTE) == REMOTE_NETWORK ? setItemsOn : setItemsOff)(d, LOCAL_NAME, REMOTE_NAME);
+}
+
+int far miscellaneousEvent(dialog *d, int item, int event)
+{
+	int size;
+
+	switch (event) {
+	case DE_PREPARE:
+		switchBoxOn(d, NMI, 1 - GENERAL.noNmi);
+		switchBoxOn(d, USE_EMS, GENERAL.useEms);
+		switchBoxOn(d, CHANGE_PSP, SWITCHES.allowPspSwitch);
+		switchBoxOn(d, FULL_HISTORY, recordAll);
+		switchBoxOn(d, INTERNATIONAL, GENERAL.internationalSupport);
+		enterNumber(d, SWAP_SIZE, GENERAL.shellSwapSize >> KB_IN_PARAGRAPHS);
+		enterNumber(d, SYMBOL_MEMORY, SWITCHES.symbolMemory);
+		selectRadioButton(d, REMOTE, SWITCHES.useRemote);
+		selectRadioButton(d, PORT, SWITCHES.remotePort);
+		selectRadioButton(d, SPEED, SWITCHES.remoteSpeed);
+		setInputString(d, LOCAL_NAME, localName, 0);
+		setInputString(d, REMOTE_NAME, remoteName, 0);
+		fitRemoteItems(d);
+		if (forWindows) {
+			setItemsOff(d, NMI, CHANGE_PSP);
+			setItemsOff(d, SWAP_SIZE, SYMBOL_MEMORY);
+			setItemsOff(d, REMOTE, REMOTE + 2);
+			setItemsOff(d, PORT, PORT + 1);
+			setItemsOff(d, SPEED, REMOTE_NAME);
+		}
+		return 1;
+	case DE_CHANGED:
+		if (item >= REMOTE && item <= REMOTE + 2)
+			fitRemoteItems(d);
+		break;
+	case DE_DONE:
+		if (item == MISCELLANEOUS_OK) {
+			size = inputNumber(d, SWAP_SIZE);
+			if (size < 0 || size > MOST_SWAPPED) {
+				outOfRange(0, MOST_SWAPPED, 0);
+				return GO_TO(SWAP_SIZE);
+			}
+			GENERAL.noNmi = 1 - isChecked(d, NMI);
+			GENERAL.useEms = isChecked(d, USE_EMS);
+			SWITCHES.allowPspSwitch = isChecked(d, CHANGE_PSP);
+			GENERAL.shellSwapSize = size << KB_IN_PARAGRAPHS;
+			SWITCHES.symbolMemory = inputNumber(d, SYMBOL_MEMORY);
+			SWITCHES.useRemote = whichIsOn(d, REMOTE);
+			SWITCHES.remotePort = whichIsOn(d, PORT);
+			SWITCHES.remoteSpeed = whichIsOn(d, SPEED);
+			recordAll = isChecked(d, FULL_HISTORY);
+			GENERAL.internationalSupport = isChecked(d, INTERNATIONAL);
+			strncpy(localName, itemText(d, LOCAL_NAME), NETWORK_NAME);	/* bug: nothing disposes of the two blocks (read) */
+			strncpy(remoteName, itemText(d, REMOTE_NAME), NETWORK_NAME);
+		}
+		break;
+	}
+	return 0;
+}
+#endif
+#else
 #ifdef PROFILER
 static dialog miscellaneousDialog = { { 0, 0 }, { 56, 12 }, 1, 0, 0, 16, "Miscellaneous options", miscellaneousItems };
 dialogItem miscellaneousItems[] = {
@@ -1281,9 +1976,11 @@ int far miscellaneousEvent(dialog *d, int item, int event)
 	return 0;
 }
 #endif
+#endif
 
 int far askMiscellaneous(void)
 {
 	runDialogBox(&miscellaneousDialog, (dialogHandler)miscellaneousEvent, 0);
 	return 0;
 }
+#endif

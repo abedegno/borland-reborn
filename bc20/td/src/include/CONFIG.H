@@ -28,7 +28,11 @@ typedef struct {				/* CR_GENERAL */
 	unsigned char chosenMode;		/* the video adapter: 0 to find out, or one of SCRNINIT.C's modes[] */
 	char interruptShifts;			/* the shift keys that go with interruptKey; 4: Ctrl */
 	char noNmi;				/* "NMI intercept" */
+#ifdef BC30
+	char internationalSupport;		/* "International support": the country's date and time */
+#else
 	char unused;
+#endif
 } generalOptions;
 
 typedef struct {				/* CR_SWITCHES: what the command line can set, too */
@@ -37,7 +41,7 @@ typedef struct {				/* CR_SWITCHES: what the command line can set, too */
 	unsigned char saveGraphics;		/* -vg */
 	unsigned char allowPspSwitch;		/* -i: "Change process ID"; on */
 	unsigned char fewLines;			/* -vn */
-	char useRemote;				/* -r */
+	char useRemote;				/* -r. From 3.0 on REMOTE_ */
 	unsigned char remoteSpeed;		/* -rs less 1; 3 */
 	unsigned char remotePort;		/* -rp less 1; 0: COM1 */
 	char ignoreCase;			/* -sc */
@@ -47,6 +51,15 @@ typedef struct {				/* CR_SWITCHES: what the command line can set, too */
 	char unused;
 	char allowKeyLog;			/* -k */
 } switchOptions;
+#ifdef BC30
+#define REMOTE_NONE	0
+#define REMOTE_SERIAL	1
+#define REMOTE_NETWORK	2
+#endif
+
+#ifdef BC30
+#define NETWORK_NAME	16			/* characters of a NetBIOS name */
+#endif
 
 #ifdef PROFILER
 typedef struct {				/* CR_DISPLAY: what the menus and the display options of the profiler set */
@@ -56,13 +69,22 @@ typedef struct {				/* CR_DISPLAY: what the menus and the display options of the
 	unsigned char manyLines;
 	unsigned char profileMode;
 	int ticksPerSecond;
+#ifdef BC30
+	char unused;
+#else
 	char unused[2];
+#endif
 	char printsGraphics;
 } displayOptions;
 
 typedef struct {				/* CR_HISTORY: it has its number from Turbo Debugger, but there is no history */
 	int nameWidth;
+#ifdef BC30
+	char localName[NETWORK_NAME + 1];	/* as with Turbo Debugger */
+	char remoteName[NETWORK_NAME + 1];
+#else
 	int unused[30];
+#endif
 } historyOptions;
 #else
 typedef struct {				/* CR_DISPLAY: Language and Display options of the Options menu */
@@ -72,14 +94,25 @@ typedef struct {				/* CR_DISPLAY: Language and Display options of the Options m
 	unsigned char manyLines;		/* 43 or 50 lines */
 	unsigned char integerFormat;		/* 0 hexadecimal, 1 decimal, 2 both */
 	char unused1;
+#ifdef BC30
+	int usualLength;			/* "Range inspect": elements to show; 5 */
+	unsigned char realDigits;		/* "Floating precision"; 6 */
+#else
 	unsigned char usualLength;		/* "Range inspect": elements to show; 5 */
 	unsigned char realDigits;		/* "Floating precision"; 6 */
 	char unused2;
+#endif
 } displayOptions;
 
 typedef struct {				/* CR_HISTORY */
 	int recordAll;				/* "Full history" of the History window */
+#ifdef BC30
+	char localName[NETWORK_NAME + 1];	/* the names of the two computers in the network: "LOCAL" ... */
+	char remoteName[NETWORK_NAME + 1];	/* ... and "REMOTE" */
+	char owlMessages;			/* "OWL window messages" */
+#else
 	int unused[30];
+#endif
 } historyOptions;
 #endif
 
@@ -89,6 +122,9 @@ typedef colourSet palette[COLOUR_SETS];		/* CR_COLOURS and the next two */
 extern unsigned shellSwapSize;
 extern unsigned char chosenMode;
 extern char interruptKey, interruptShifts;
+#ifdef BC30
+extern char internationalSupport;		/* date and time as DOS's COUNTRY has them */
+#endif
 extern unsigned char saveGraphics, fewLines;
 extern unsigned char remoteSpeed, remotePort;
 extern char ignoreCase, useMouse;
@@ -97,6 +133,10 @@ extern char allowKeyLog;
 extern char chosenLanguage;
 extern unsigned char manyLines;
 extern int recordAll;
+#ifdef BC30
+extern char localName[], remoteName[];	/* for the remote link over a network */
+extern char owlMessages;
+#endif
 #ifdef PROFILER
 extern unsigned char collectingOff;	/* nothing is counted now; areas switch it (ACTION_) */
 extern unsigned char profileMode;
@@ -201,7 +241,6 @@ void far pascal useSourceDirectories(char *names);
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
 extern char useRemote;			/* option -r */
 extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
-extern colourSet *secondColours;
 
 /* CMDLINE.C */
 void far runDebugger(int argc, char **argv);

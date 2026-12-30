@@ -5,6 +5,7 @@
 /* td286: seg111 */
 /* td286 opts: -r- -Tm5 */
 /* opts: -mm -O -d -Z -Y -r- */
+/* opts30: -mm -O -Z -d -r- -B */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
 #include <dos.h>
@@ -19,6 +20,11 @@
 
 /* P, an address of real mode, as one that can be used: some segments have a selector */
 #define REACH(p)	MK_FP(selectorIfAny(FP_SEG(p)) ? lowSelector(FP_SEG(p)) : FP_SEG(p), FP_OFF(p))
+#endif
+
+#ifdef BC30
+#undef inportb
+#undef outportb
 #endif
 
 #define GRAPHICS_INDEX	0x3CE

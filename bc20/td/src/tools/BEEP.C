@@ -11,6 +11,10 @@
 #undef inportb
 #undef outportb
 #endif
+#ifdef BC30
+#undef inportb
+#undef outportb
+#endif
 
 extern char soundOn;
 

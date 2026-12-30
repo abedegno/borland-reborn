@@ -4,8 +4,8 @@
    oldList or oldCursor. Turbo Debugger does not have them; DIALOG.C's showPane() is much like the first */
 #include "LISTPANE.H"
 
-static listPane *oldList;
 static int oldChosen;
+static listPane *oldList;
 static char oldCursor;			/* the cursor stands in the line, as when text can be typed there */
 
 void far oldShowLines(window *w, int what)

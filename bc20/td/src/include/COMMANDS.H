@@ -41,9 +41,11 @@ int far pascal takeHotKey(int key);	/* when it is a key that works in every wind
 int far kindOfHotKey(void);		/* 0: none waits; 2: one that lets the program run; 1: another */
 void far pascal doHotKey(place *at);	/* runs its command. AT, where the caller wants the cursor, is kept up to date; or 0 */
 int far pascal moveFreely(int key);	/* Shift and an arrow go to the pane on that side; 1 when KEY was one of them */
+#ifndef BC30				/* there KEYS.H has it */
 #ifdef PROFILER
 #define hotKey keyWaiting		/* its name there has to fit another order of the variables */
 #endif
 extern int hotKey;
+#endif
 
 #endif

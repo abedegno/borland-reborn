@@ -85,6 +85,10 @@ typedef struct menuItem {
 #define MI_RUNS		1		/* it runs at once, and its menu stays */
 #define MI_ASKS		2		/* it runs at once, and closes the menus if it did something */
 #define MI_SETTING	3		/* it changes a setting, which the menu shows */
+#ifdef BC30
+#define MI_HOTKEY	4		/* added to the others: a hot key does the same, and shows at the right. SETTING is its number, HK_ */
+#define HOT_KEY(item)	(*(int *)&(item)->setting)
+#endif
 
 typedef struct menu {
 	menuItem *items;
@@ -125,11 +129,11 @@ extern menu *windowMenu;
 #define worksOn		givenWindow
 #define menuWindow	menuFrame
 #define menusOpen	openMenus
-extern window *worksOn;			/* the window that the next command gets, if not the current one */
-extern place cursorInMenu;		/* where the cursor was when an item was chosen */
-extern window *menuWindow;		/* the open menu, or 0 */
-extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 extern char menusOpen;			/* how many: the menu line and those that were opened from it, or from a local menu */
+extern window *menuWindow;		/* the open menu, or 0 */
+extern place cursorInMenu;		/* where the cursor was when an item was chosen */
+extern window *worksOn;			/* the window that the next command gets, if not the current one */
+extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
 void far addWindows(menuItem *items);	/* ICONS.C: puts the open windows into the Window menu */
 

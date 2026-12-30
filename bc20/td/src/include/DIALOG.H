@@ -22,7 +22,12 @@ typedef struct {
 	char *text;			/* what is typed; INPUT_ROOM characters and the 0 */
 	char *cursor;
 	char untouched;			/* nothing was typed yet: the text is the selected line of the history */
+#ifdef BC30
+	unsigned char room;		/* the item's; 0: only a line of the history can be selected */
+#define editable	room		/* DIALOG.C asks only whether it is 0 */
+#else
 	char editable;			/* 0: only a line of the history can be selected */
+#endif
 } itemState;
 
 #define INPUT_ROOM	80
@@ -30,7 +35,11 @@ typedef struct {
 									   know, or 0. When it gives back -1, they do as Enter */
 
 typedef struct {
+#ifdef BC30
+	char kind;			/* DI_ */
+#else
 	int kind;			/* DI_ */
+#endif
 	place at;
 	place size;
 	unsigned flags;			/* DF_ */
@@ -40,6 +49,10 @@ typedef struct {
 		struct {
 			list **history;		/* or 0 */
 			char *initial;		/* the text at the start, or 0. A list with DC_LIST has LISTOF() here */
+#ifdef BC30
+			unsigned char room;	/* 0: nothing can be typed, only selected from the history. Else probably for so many
+						   characters and the 0 (inferred); but DIALOG.C stops at INPUT_ROOM all the same */
+#endif
 		} input;
 		struct {
 			char flags;
@@ -71,7 +84,11 @@ typedef struct {
 #define DF_CANCEL	0x20
 #define DF_HIDDEN	0x40		/* cannot be reached */
 #define DF_OWN_TEXT	0x80		/* the text is a block, made by setItemString() */
+#ifdef BC30
+#define DF_FIXED_LINES	0x100		/* the lines of the history are the choices: what is typed does not become one */
+#else
 #define DF_FROM_HISTORY	0x100		/* nothing can be typed, only selected from the history */
+#endif
 #define DF_OWN_INITIAL	0x200		/* the first text is a block, made by setInputString() */
 #define DF_ERASED	0x400		/* with DF_HIDDEN: there is a blank instead of it */
 #define DF_HELP		0x800		/* the button that shows the help */
@@ -135,6 +152,15 @@ void far selectRadioButton(dialog *d, int first, int which);	/* of the group tha
 int far whichIsOn(dialog *d, int first);
 void far setItemOff(dialog *d, int item);			/* it cannot be reached */
 void far hideTheItem(dialog *d, int item);			/* and does not show either */
+#ifdef BC30
+void far setItemsOn(dialog *d, int from, int to);		/* the items FROM to TO can be reached; */
+void far setItemsOff(dialog *d, int from, int to);		/* they cannot */
+#endif
+#ifdef BC30
+void far setItemOn(dialog *d, int item);			/* it can be reached again */
+void far replaceLine(dialog *d, int item, char *text, int line);	/* of the history of an input line. TEXT, a block, is kept */
+void far removeLine(dialog *d, int item, int line);
+#endif
 #ifdef INSTALLER
 void far redrawLetters(int unused);
 #else

@@ -79,7 +79,12 @@ unsigned far pascal numberOfParts(int type, address *at, int from, unsigned coun
 #define rangeStart	leastElement	/* match: the name that puts it where it is among the variables of INSPECT.C in TD286.EXE */
 extern int rangeStart, rangeCount;	/* the answer to askElements() */
 /* of the configuration (CONFIG.H): how many elements to show when nothing else is said, and digits of a real */
+#ifdef BC30
+extern int usualLength;
+extern unsigned char realDigits;
+#else
 extern unsigned char usualLength, realDigits;
+#endif
 int far pascal partOf(address *at, int type, int n, char *to, char *where, unsigned *mask);
 
 /* ---- VALUES.C: a type as text */

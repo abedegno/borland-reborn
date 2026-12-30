@@ -19,6 +19,9 @@
 #define C_LIST		16		/* text of a list in a dialog */
 #define inDialog(w)	(dialogState != 0 && (w)->kind == W_NONE)
 
+#ifdef BC30
+#define SLOW_DELAY	4		/* ticks until the list moves for the first time */
+#endif
 static char forInput;			/* keyForHistory() is at work: Home, End, and the like belong to the text */
 
 void far pascal selectFirst(listPane *l)
@@ -41,7 +44,11 @@ listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind)
 	return l;
 }
 
+#ifdef BC30
+listPane * far pascal newFunctionPane(lineText text, lineCounter count, lineColourer colour, void far *context)
+#else
 listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context)
+#endif
 {
 	listPane *l;
 
@@ -49,8 +56,13 @@ listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounte
 	if (l) {
 		l->top = l->line = 1;
 		l->from.functions.text = text;
+#ifdef BC30
+		l->from.functions.count = count;
+		l->from.functions.colour = colour;
+#else
 		l->from.functions.value = value;
 		l->from.functions.count = count;
+#endif
 		l->from.functions.context = context;
 		l->kind = LP_FUNCTIONS;
 	}
@@ -96,8 +108,13 @@ void * far pascal selectedValue(listPane *l)
 		return secondOf(l->from.items.lines, l->line);
 	case LP_LIST:
 		return listItem(l->from.items.lines, l->line);
+#ifdef BC30
+	default:				/* the program knows it from the number of the line */
+		return 0;
+#else
 	default:
 		return l->from.functions.value(l->from.functions.context, l->line);
+#endif
 	}
 }
 
@@ -119,6 +136,23 @@ static char * near pascal textOfLine(listPane *l, int n, char *buffer)
 	return text;
 }
 
+#ifdef BC30
+/* is line N one of several that are selected? */
+static int far isInSelection(listPane *l, int n)
+{
+	int line;
+
+	if (l->anchor) {
+		line = l->line;
+		if (l->anchor <= line)
+			return n <= line && l->anchor <= n;
+		else
+			return n >= line && l->anchor >= n;
+	}
+	return 0;
+}
+
+#endif
 static int near pascal colourOfLine(window *w, listPane *l, int n, int count)
 {
 	if (l->kind == LP_FUNCTIONS && l->from.functions.colour != 0 && n <= count)
@@ -151,6 +185,32 @@ static void near pascal drawLine(window *w, listPane *l, int row, int count)
 	}
 }
 
+#ifdef BC30
+/* colour the selected lines but for the current one, or with SHOWN 0 give them their usual colours */
+static void far colourSelection(window *w, listPane *l, int shown)
+{
+	int row;
+	int count;
+	int height;
+	int line;
+	int colour;
+
+	if (l->anchor) {
+		count = getSizeOfList(l);
+		height = insideHeight(w);
+		for (row = 0; row < height; row++) {
+			line = row + l->top;
+			if (l->line != line) {
+				colour = shown && isInSelection(l, line) ? w->colours->selectedText | w->colours->background2
+					: colourOfLine(w, l, line, count);
+				colourLine(w, row, colour);
+			}
+		}
+		showLines(w);
+	}
+}
+
+#endif
 /* WHAT is SL_. With CURSOR the cursor shows at the selected line, behind the characters that were typed */
 static void near pascal showSome(window *w, listPane *l, int what, char cursor)
 {
@@ -189,11 +249,20 @@ static void near pascal showSome(window *w, listPane *l, int what, char cursor)
 			else
 				showCursor();
 			if (dialogState == DIALOG_HISTORY) {
+#ifdef BC30
+				register char *text;
+#else
 				char *text;
+#endif
 				rectangle r;
 
 				/* the history of an input line: only the text is coloured, as in the line itself */
+#ifdef BC30
+				text = textOfLine(l, l->line, scratch);
+				if (text) {
+#else
 				if ((text = textOfLine(l, l->line, scratch)) != 0) {
+#endif
 					colourLine(w, row, w->colours->selectedText | w->colours->background);
 					FIRST(&r) = FIRST(&w->inside);
 					r.top += row;
@@ -205,6 +274,9 @@ static void near pascal showSome(window *w, listPane *l, int what, char cursor)
 			} else
 				colourLine(w, row, colour);
 			showLine(w, row);
+#ifdef BC30
+			colourSelection(w, l, what == SL_SELECTED ? 1 : 0);
+#endif
 		}
 	}
 }
@@ -240,10 +312,25 @@ static void near pascal scrollList(window *w, listPane *l, int oldTop, int shift
 		drawLine(w, l, moved < 0 ? 0 : insideHeight(w) - 1, count);
 		showLines(w);
 	}
+#ifdef BC30
+	if (moved != 0 || redrawn != 0)
+#else
 	if ((moved != 0 || redrawn != 0) && (dialogState == 0 || w->kind != W_NONE))
+#endif
 		markLine(w, PM_SHOW);
 }
 
+#ifdef BC30
+/* only the current line is selected from now on */
+static void near pascal endSelection(window *w, listPane *l, char cursor)
+{
+	if (l->anchor) {
+		l->anchor = 0;
+		showSome(w, l, SL_ALL, cursor);
+	}
+}
+
+#endif
 /* does what KEY says; gives back 0 when it is no key for a list. FIND is FIND_. With it the line goes to the first one that begins with
    what was typed and KEY, as a letter of either case; "typed" counts how much that is, until another key makes it 0.
    bug (read, not run): without memory for the copy of the selected line, the letters are written into the line itself, which is then
@@ -277,8 +364,15 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 			line = count;
 		if (l->line == line)
 			return 1;
+#ifdef BC30
+		else {
+			showListAndCursor(w, l, SL_PLAIN);
+			l->line = line;
+		}
+#else
 		showListAndCursor(w, l, SL_PLAIN);
 		l->line = line;
+#endif
 	} else {
 		showSome(w, l, SL_PLAIN, find);
 		switch (key) {
@@ -324,7 +418,11 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 				if (text != 0 && (int)(strlen(text) - insideWidth(w)) > shift)
 					shift++;
 				if (text != 0 && find) {
+#ifdef BC30
+					if (l->typed < strlen(text) - 1)
+#else
 					if (strlen(text) - 1 > l->typed)
+#endif
 						l->typed++;
 					forget = 0;
 				}
@@ -349,11 +447,63 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 				}
 			}
 			break;
+#ifdef BC30
+		case K_CLICK: {				/* while the button is down, the lines from here to the pointer get selected */
+			mouseEvent *e;
+			int start;
+			place at;
+			int n;
+			int firstRow;
+			int slow;			/* the pointer has just left the pane */
+
+			e = lastMouseEvent();
+			at = e->at;
+			if ((start = paneAt(w, &at, 0)) < 0)
+				break;
+			slow = 1;
+			firstRow = at.row = start;
+			at.column = start >> 8;
+			endSelection(w, l, find);
+			l->anchor = l->line;
+			showSome(w, l, SL_SELECTED, find);
+			mouseSetsPlace = 1;
+			for (;;) {
+				if ((e = nextMouseEvent()) != 0) {
+					at = e->at;
+					if (isRelease(e))
+						break;
+					if ((n = paneAt(w, &at, 0)) >= 0) {
+						slow = 1;
+						at.row = n;
+						at.column = n >> 8;
+						if (e->changed & ME_MOVED)
+							useKey(w, l, n | K_MOUSE, find);
+					} else if ((n = keyAboveBelow(e, w)) != 0) {
+						useKey(w, l, n, find);
+						waitTicks(slow ? SLOW_DELAY : 1);
+						slow = 0;
+					}
+				}
+			}
+			mouseSetsPlace = 0;
+			if ((char)paneAt(w, &at, 0) == firstRow)
+				endSelection(w, l, find);
+			break;
+		}
+#endif
 		case K_ENTER:
 		case K_RIGHT_CLICK:
 			twice++;
+#ifdef BC30
 			if (takesClick(w))
 				clicked++;
+			else
+				break;
+			break;
+#else
+			if (takesClick(w))
+				clicked++;
+#endif
 			break;
 		case K_LEFT:
 		case K_CTRL_S:
@@ -368,6 +518,14 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 				}
 			}
 			break;
+#if defined(BC30) && !defined(PROFILER)
+		case K_INS:				/* begins or ends a selection of several lines */
+			if (!dialogState) {
+				l->anchor = l->anchor ? 0 : l->line;
+				showSome(w, l, SL_ALL, find);
+			}
+			break;
+#endif
 		case K_BACKSPACE:
 		case K_CTRL_H:
 			if (find && l->typed) {
@@ -375,6 +533,9 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 					l->line = l->top = 1;
 					break;
 				}
+#ifdef BC30
+				else
+#endif
 				key = selectedItem(l)[--l->typed];
 			} else {
 				forget = 0;
@@ -390,7 +551,12 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 					char *copy;
 					char tries;
 
+#ifdef BC30
+					copy = newBlock(strlen(wanted) + 2);
+					if (copy) {
+#else
 					if ((copy = newBlock(strlen(wanted) + 2)) != 0) {
+#endif
 						strcpy(copy, wanted);
 						wanted = copy;
 					}
@@ -443,10 +609,16 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 					dispose(wanted);
 				}
 			}
+#ifndef BC30
 			break;
+#endif
 		case K_ESC:
 		case K_MENU:
+#ifdef BC30
+		case K_COPY:
+#else
 		case K_CLICK:
+#endif
 			break;
 		}
 	}
@@ -466,8 +638,10 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 	if (result)
 		scrollList(w, l, top, shift, count, find);
 	showSome(w, l, SL_SELECTED, find);
+#ifndef BC30
 	if (clicked)
 		clickPane(w, l->marked, twice);
+#endif
 	return result;
 }
 
@@ -606,9 +780,37 @@ again:
 			top = l->top;
 			goto again;
 		}
+#ifdef BC30
+		action = what & PM_VALUE;
+		if (action != BA_DRAW && action != BA_BRING)
+#else
 		if ((action = what & PM_VALUE) != BA_DRAW && action != BA_BRING)
+#endif
 			showSome(w, l, SL_SELECTED, cursor);
 		return vertical == 0 && !(what & PM_SIDEWAYS) ? 1 : result;
 	}
 	return 0;
 }
+
+#if defined(BC30) && !defined(PROFILER)
+/* call VISIT for the selected line, or for each of several, until it gives back 0. Then only the current line is selected */
+void far pascal forSelectedLines(window *w, listPane *l, int (far *visit)(int n, void *context), void *context)
+{
+	int n, last;
+
+	n = last = l->line;
+	if (l->anchor) {
+		if (l->anchor < l->line)
+			n = l->anchor;
+		else
+			last = l->anchor;
+		l->anchor = 0;
+		showListAndCursor(w, l, SL_ALL);
+		showListAndCursor(w, l, SL_SELECTED);
+	}
+	if (n)
+		while (n <= last)
+			if (visit(n++, context) == 0)
+				break;
+}
+#endif

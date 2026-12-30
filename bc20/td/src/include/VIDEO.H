@@ -102,12 +102,6 @@ typedef struct {
 
 void far pascal identifyVideo(videoState far *v);	/* IDADAPT.ASM */
 
-/* the names of these two have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
-#define screenOfProgram	stateUser
-#define ourScreen	displayOfTd
-extern videoState screenOfProgram, ourScreen;		/* the program's screen and the debugger's */
-extern videoState firstVideo;		/* the screen as it was when the debugger started */
-
 /* ---- VIDEO.C: saves and restores the state of the adapter */
 void far dropPalettes(void);
 void far keepEgaPalette(void);
@@ -189,6 +183,12 @@ extern saveTable far * far *biosSaveTable;	/* 0040:00A8 */
 #define egaSaveTable	(*biosSaveTable)
 #endif
 extern unsigned char allowSnow;		/* do not wait for the retrace of a CGA */
+
+/* the names of these two have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
+#define screenOfProgram	stateUser
+#define ourScreen	displayOfTd
+extern videoState ourScreen, screenOfProgram;		/* the debugger's screen and the program's */
+extern videoState firstVideo;		/* the screen as it was when the debugger started */
 
 /* ---- offsets in the BIOS's data, from 0040:0000 */
 #define BD_EQUIPMENT	0x10

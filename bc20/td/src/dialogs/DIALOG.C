@@ -52,7 +52,9 @@ typedef int (far pascal *listKeys)(window *w, listPane *l, int key);
 
 void far showPane(window *w, int what);
 LOCAL int far inputKey(window *w, int key);
+#ifndef BC30
 int far lineWasClicked(window *w, int row, int line);
+#endif
 LOCAL int far scrollListPane(window *w, int what);
 LOCAL void far rememberInput(dialog *d, int item, char *text, int flags);
 int far dialogToKey(window *w, int key);
@@ -61,26 +63,31 @@ int far dialogToKey(window *w, int key);
 static listKeys keyFunctions[] = { listKey, findSortedLine, findAnyLine };
 /* keys that belong to the text and not to its history */
 static int editingKeys[] = { K_LEFT, K_RIGHT, K_HOME, K_END, K_BACKSPACE, K_CTRL_S, K_CTRL_D, K_CTRL_H, 0 };
+#ifdef BC30
+static paneType inputPane = { showPane, inputKey, 0, scrollListPane, 0, 0 };
+static paneType linesPane = { showPane, dialogToKey, 0, scrollListPane, 0, 0 };
+#else
 static paneType inputPane = { showPane, inputKey, lineWasClicked, scrollListPane, 0, 0 };
 static paneType linesPane = { showPane, dialogToKey, lineWasClicked, scrollListPane, 0, 0 };
+#endif
 static windowType dialogType = { 0, SET_DIALOG, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
 static char idleTimes[] = { 0, 4, 1 };		/* clock ticks between lines, while the mouse is held on an edge */
 
-static place nextBoxPosition;		/* where a check box without a place of its own goes */
 char dialogState;			/* DIALOG_ */
 static itemState *activeItem;		/* the input line or list that is being used */
-static char historyLinesWanted;		/* the user wants to see the history of an input line */
-static char isNarrowed;		/* the current pane is 2 columns shorter, for the arrow beside an input line */
-char moreAtEdges;			/* TC_: there is text out of sight */
-#define TC_LEFT		1
-#define TC_RIGHT	2
-static char screenIsOld;		/* it has to be brought to the screen */
+static char findMethod;		/* FIND_ of the current list */
 static char showLetters;		/* LS_ */
 #define LS_NO		0
 #define LS_YES		1		/* the letters that select an item have another colour */
 #define LS_REDRAW	2		/* they are to have it: draw all items again */
-static char findMethod;		/* FIND_ of the current list */
+static char historyLinesWanted;		/* the user wants to see the history of an input line */
+static char screenIsOld;		/* it has to be brought to the screen */
 static int backColour;		/* the background that the dialog's colours really have; it changes for lists and lines */
+static char isNarrowed;		/* the current pane is 2 columns shorter, for the arrow beside an input line */
+char moreAtEdges;			/* TC_: there is text out of sight */
+#define TC_LEFT		1
+#define TC_RIGHT	2
+static place nextBoxPosition;		/* where a check box without a place of its own goes */
 
 /* what a dialog that is opened on top of another has to put back */
 typedef struct {
@@ -182,11 +189,13 @@ void far showPane(window *w, int what)
 	dialogState = stateBefore;
 }
 
+#ifndef BC30
 /* the click function of the panes: the line stays coloured */
 int far lineWasClicked(window *w, int row, int line)
 {
 	return activeItem->lines->marked = row;
 }
+#endif
 
 /* the mark function of the panes: the scroll bars of a list, the arrow of an input line, or a click on the ends of a text that is too long for its line.
    WHAT is as for useBars() */
@@ -213,6 +222,10 @@ LOCAL int far scrollListPane(window *w, int what)
 					result = 1;
 					if ((moreAtEdges & TC_LEFT) && activeItem->shift != 0) {
 						activeItem->shift--;
+#ifdef BC30
+						if (0)			/* match: a test that is never true, here and below; what it was is not known */
+							result = 1;
+#endif
 						activeItem->cursor--;
 						result = 2;
 					}
@@ -223,6 +236,10 @@ LOCAL int far scrollListPane(window *w, int what)
 
 						if (strlen(activeItem->text) - width > activeItem->shift) {
 							activeItem->shift++;
+#ifdef BC30
+							if (0)
+								result = 1;
+#endif
 							activeItem->cursor++;
 							result = 2;
 						}
@@ -279,9 +296,16 @@ LOCAL int far scrollListPane(window *w, int what)
 		else {
 			height -= 2;
 			if (height > 1) {
+#ifdef BC30
+				register int range;
+
+				range = count - height - 2;
+				position = (range ? (activeItem->lines->top - 1) * (height - 1) / range : 0) + 1;
+#else
 				int range;
 
 				position = ((range = count - height - 2) != 0 ? (activeItem->lines->top - 1) * (height - 1) / range : 0) + 1;
+#endif
 			} else
 				position = 0;
 		}
@@ -576,6 +600,10 @@ static int near pascal editKey(window *w, int key)
 			column = (column >> 8) & 0x7F;
 			goto toColumn;		/* match: as if the mouse had been moved there */
 		}
+#ifdef BC30
+		else
+			break;
+#endif
 		break;
 	}
 	default:
@@ -629,8 +657,13 @@ toColumn:
 			if (key != 0)
 				errorBeep();
 		}
+#ifndef BC30
 		break;
+#endif
 	case K_INS:
+#ifdef BC30
+	case K_PASTE:
+#endif
 		break;
 	}
 	length = strlen(text);
@@ -932,7 +965,11 @@ drawBox:
 			} else
 				w->attribute = flat ? plainColour : titleColour;
 			putLabel(w, &at, i, STATEOF(i)->title);
+#ifdef BC30
+			if (i->kind == DI_LIST || i->of.input.room == 0)
+#else
 			if (i->kind == DI_LIST || (i->flags & DF_FROM_HISTORY))
+#endif
 				w->attribute = listColour;
 			else
 				w->attribute = inputColour;
@@ -949,7 +986,11 @@ drawBox:
 			}
 			placePane(w, &r);
 			if (i->kind == DI_INPUT && (i->flags & DF_HIDDEN)) {
+#ifdef BC30
+				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->of.input.room == 0 ? C_LIST_BACK : C_INPUT_BACK));
+#else
 				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->flags & DF_FROM_HISTORY ? C_LIST_BACK : C_INPUT_BACK));
+#endif
 				putText(w, &origin, "<Not available>");
 				if (hasArrow(w)) {
 					place arrow;
@@ -972,11 +1013,18 @@ drawBox:
 			switch (i->kind) {
 			case DI_INPUT:
 				addPane(w, 0, 0, &inputPane);
+#ifdef BC30
+				activeItem->room = i->of.input.room;
+#else
 				activeItem->editable = !(i->flags & DF_FROM_HISTORY);
+#endif
 				if (!activeItem->untouched) {
 					showCursor();
 					break;
 				}
+#ifdef BC30
+				else
+#endif
 				clearBox(w, &r, w->attribute);
 				if (insideHeight(w) == 1) {
 					place end;
@@ -1003,6 +1051,9 @@ drawBox:
 					findMethod = i->of.choice.flags & DC_KEYS;
 					showPane(w, SL_SELECTED);
 				}
+#ifdef BC30
+				break;
+#endif
 			}
 			break;
 		case DI_TEXT:
@@ -1020,6 +1071,9 @@ drawBox:
 				LAST(&r) -= FRAME_EDGE;
 				clearBox(w, &r, listColour);
 			}
+#ifdef BC30
+			break;
+#endif
 		}
 }
 
@@ -1162,6 +1216,10 @@ static void near pascal closeHistory(window *w, dialog *d, int item)
 		FIRST(&r) = WHOLE(origin);
 		LAST(&r) = LAST(&w->frame) - FIRST(&w->frame);
 		drawInnerBox(w, &r, WB_DOUBLE, w->colours->frame | w->colours->background);
+#ifdef BC30
+		dispose(w->title);
+		w->title = 0;
+#endif
 		showDialogTitle(w, d->title);
 		setInputString(d, item, 0, KEEP_TEXT);
 		w->colours->background = background;
@@ -1333,12 +1391,23 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 					history = *i->of.input.history;
 				s->ownHistory = 0;
 			}
+#ifdef BC30
+			s->history = history;
+			if (!(i->flags & DF_FIXED_LINES)) {
+				if (initial == 0)
+					initial = noText;
+				s->added = forEach(history, (visitor)removeCopy, initial);
+				pushAndDispose(history, copyText(initial), historyLength + 1);
+			}
+			selectFirst(s->lines = buildListPane(0L, history, LP_LIST));
+#else
 			if (initial == 0)
 				initial = noText;
 			s->added = forEach(s->history = history, (visitor)removeCopy, initial);
 			pushAndDispose(history, copyText(initial), historyLength + 1);
 			s->lines = buildListPane(0L, history, LP_LIST);
 			selectFirst(s->lines);
+#endif
 			s->lines->typed = strlen(listItem(s->lines->from.items.lines, s->lines->line));
 			s->untouched = 1;
 			s->title = i->text;
@@ -1354,8 +1423,13 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 			if (i->of.choice.flags & DC_LIST)
 				s->lines = buildListPane(0L, *LISTOF(i), LP_LIST);
 			else {
+#ifdef BC30
+				s->lines = newFunctionPane(i->of.choice.source->text, i->of.choice.source->count,
+					i->of.choice.source->colour, i->of.choice.source->context);
+#else
 				s->lines = newFunctionPane(i->of.choice.source->text, i->of.choice.source->value,
 					i->of.choice.source->count, i->of.choice.source->context);
+#endif
 				KEYOF(s) = i->of.choice.source->key;
 			}
 			s->title = i->text;
@@ -1414,6 +1488,9 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 				waitTicks(idleTimes[repeats]);
 				if (repeats < 2)
 					repeats++;
+#ifdef BC30
+				markLine(w, PM_SHOW);
+#endif
 				break;
 			}
 			changed = e->changed;
@@ -1425,9 +1502,13 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 				WHOLE(at) = WHOLE(e->at);
 				WHOLE(at) -= FIRST(&w->frame) + FRAME_EDGE;
 				clicked = itemAt(d, &at);
+#ifdef BC30
+				if (clicked != NO_ITEM && ((kind = d->items[clicked].kind) == DI_BUTTON || kind == DI_CHECK) || clicked != item) {
+#else
 				if ((clicked == NO_ITEM || (kind = d->items[clicked].kind) != DI_BUTTON && kind != DI_CHECK) && clicked == item)
 					break;
 				else {
+#endif
 					int pressed = 1;
 					int flags = i->flags;
 					place pressedAt;
@@ -1505,6 +1586,16 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 								}
 								break;
 							case DI_BUTTON:
+#ifdef BC30
+								if ((i->flags & DF_CANCEL) && (flags & DF_OPEN)) {
+									/* Cancel only closes the history */
+									item = previous;
+									closeHistory(w, d, item);
+									screenIsOld = 1;
+									break;
+								}
+								goto finish;
+#else
 								if (!(i->flags & DF_CANCEL) || !(flags & DF_OPEN))
 									goto finish;
 								/* Cancel only closes the history */
@@ -1512,6 +1603,7 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 								closeHistory(w, d, item);
 								screenIsOld = 1;
 								break;
+#endif
 							case DI_CHECK:
 							case DI_RADIO:
 								if (i->kind == DI_CHECK)
@@ -1534,6 +1626,10 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 						}
 					}
 				}
+#ifdef BC30
+				else
+					break;
+#endif
 			}
 		}
 		if (!hasLines(i))
@@ -1544,6 +1640,13 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 		case K_SHIFT_TAB:
 			setInputString(d, item, 0, KEEP_TEXT);
 			break;
+#ifdef BC30
+		case K_ESC:
+		case K_MENU:
+		case K_ENTER:
+		case K_DOUBLE_CLICK:
+			break;
+#endif
 		case K_SPACE:
 			if (i->kind == DI_BUTTON)
 				key = K_ENTER;
@@ -1562,16 +1665,21 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 
 					if ((answer = dialogToKey(w, key)) > 0)
 						continue;
+#ifdef BC30
+					else
+#endif
 					if (answer < 0)
 						key = K_ENTER;
 				}
 			}
 			break;
+#ifndef BC30
 		case K_ESC:
 		case K_MENU:
 		case K_ENTER:
 		case K_DOUBLE_CLICK:
 			break;
+#endif
 		}
 		switch (key) {
 		case K_UP:
@@ -1630,9 +1738,16 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 			chooseDefault(d, item, w);
 			continue;
 		case K_DOUBLE_CLICK:
+#ifdef BC30
+			if (i->kind == DI_INPUT || i->kind == DI_LIST)
+				key = K_ENTER;
+			else
+				continue;
+#else
 			if (i->kind != DI_INPUT && i->kind != DI_LIST)
 				continue;
 			key = K_ENTER;
+#endif
 		case K_ESC:
 			if (i->flags & DF_OPEN) {
 				closeHistory(w, d, item);
@@ -1657,8 +1772,15 @@ finish:
 						result = 0;
 						item = NO_ITEM;
 					} else if (!(i->flags & DF_DEFAULT)) {
+#ifdef BC30
+						if ((n = handler(d, item, DE_PRESSED, context, 0)) != 0)
+							goto toItem;
+						else
+							continue;
+#else
 						handler(d, item, DE_PRESSED, context, 0);
 						continue;
+#endif
 					}
 				} else if (key == K_ENTER) {
 					for (item = 0; item < count && !(d->items[item].flags & DF_DEFAULT); item++)
@@ -1672,10 +1794,16 @@ finish:
 				showWindow(w);
 			}
 			if ((n = handler(d, item, DE_DONE, context, previous)) != 0) {
+#ifdef BC30
+toItem:
+#endif
 				/* bug (read, not run): after Esc, ITEM is NO_ITEM, and this writes in front of the items */
 				d->items[item].flags |= DF_CHANGED;
 				if (n - 1 == item)
 					continue;
+#ifdef BC30
+				else {
+#endif
 				closeHistory(w, d, item);
 				if (hasLines(i)) {
 					if (i->kind == DI_INPUT) {
@@ -1685,6 +1813,10 @@ finish:
 					drawItem(i, DS_PLAIN, w);
 				}
 				item = n - 1;
+#ifdef BC30
+				chooseDefault(d, item, w);
+				}
+#endif
 				continue;
 			}
 			for (n = 0; n < count; n++) {
@@ -1741,7 +1873,12 @@ finish:
 			else if (!HAS_CHARACTER(key))
 				continue;
 			key &= 0xFF;
+#ifdef BC30
+			key = upperCase(key);
+			if (key == ' ' && i->kind == DI_CHECK) {
+#else
 			if ((key = upperCase(key)) == ' ' && i->kind == DI_CHECK) {
+#endif
 				i->flags ^= DF_ON;
 				handler(d, item, DE_CHANGED, context, 0);
 				continue;
@@ -1782,6 +1919,9 @@ finish:
 			}
 			if (n == count)
 				errorBeep();
+#ifdef BC30
+			break;
+#endif
 		}
 	}
 }
@@ -1853,7 +1993,11 @@ char * far itemText(dialog *d, int item)
 
 	if (i->kind == DI_INPUT)
 		return copyText(s->untouched != 0 ? listItem(s->lines->from.items.lines, s->lines->line) : s->text);
+#ifdef BC30
+	if (i->kind == DI_LIST && getSizeOfList(s->lines) > 0)
+#else
 	if (i->kind == DI_LIST)
+#endif
 		return copyText(selectedValue(s->lines));
 	return 0;
 }
@@ -1894,9 +2038,16 @@ void far changeList(dialog *d, int item)
 static void far changeFlags(dialog *d, int item, int flags)
 {
 	dialogItem *i = &d->items[item];
+#ifdef BC30
+	int others = i->flags & (DF_ON | DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT | DF_CANCEL);
+
+	i->flags &= ~(DF_HIDDEN | DF_ERASED);
+	i->flags |= others | flags | DF_CHANGED;
+#else
 
 	i->flags &= ~(DF_HIDDEN | DF_ERASED | DF_FROM_HISTORY);
 	i->flags |= flags | DF_CHANGED;
+#endif
 }
 
 /* the item is drawn again, and can be reached, if there is any use in that */
@@ -1912,6 +2063,13 @@ void far hideTheItem(dialog *d, int item)
 	changeFlags(d, item, DF_ERASED | DF_HIDDEN);
 }
 
+#ifdef BC30
+void far setItemOn(dialog *d, int item)
+{
+	changeFlags(d, item, 0);
+}
+
+#endif
 void far setItemOff(dialog *d, int item)
 {
 	changeFlags(d, item, DF_HIDDEN);
@@ -1930,6 +2088,20 @@ void far refreshItems(dialog *d, int from, int to)
 	while (from <= to)
 		refreshItem(d, from++);
 }
+#ifdef BC30
+
+void far setItemsOn(dialog *d, int from, int to)
+{
+	while (from <= to)
+		setItemOn(d, from++);
+}
+
+void far setItemsOff(dialog *d, int from, int to)
+{
+	while (from <= to)
+		setItemOff(d, from++);
+}
+#endif
 #endif
 
 /* with KEEP_TEXT as FLAGS, TEXT, or without one what is in the line, becomes the newest line of the history, but not if
@@ -1939,7 +2111,11 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 	dialogItem *i = &d->items[item];
 	itemState *s = STATEOF(i);
 
+#ifdef BC30
+	if (i->kind == DI_INPUT && !(i->flags & DF_FIXED_LINES))
+#else
 	if (i->kind == DI_INPUT)
+#endif
 		if (flags != KEEP_TEXT) {
 			char *new = text != 0 ? copyText(text) : 0;
 
@@ -1953,7 +2129,11 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 			} else {
 				if (text != 0)
 					i->of.input.initial = new;
+#ifdef BC30
+				i->flags &= ~(DF_HIDDEN | DF_ERASED);
+#else
 				i->flags &= ~(DF_HIDDEN | DF_ERASED | DF_FROM_HISTORY);
+#endif
 				i->flags |= flags | DF_OWN_INITIAL;
 			}
 		} else {
@@ -1971,13 +2151,30 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 					s->added = 0;
 				}
 			}
+#ifdef BC30
+			else if (line == 1)
+				s->added = 0;
+#endif
 			/* bug (read, not run): when the first line is selected and not ALWAYS, the copy that itemText() made is not given back */
 			if (new != 0 && (always != 0 || line != 1))
+#ifdef BC30
+				if (*new != 0) {
+					if (s->ownHistory) {		/* one line is enough */
+						disposeItems(s->history);
+						addItem(s->history, new);
+					} else {
+						forEach(history, (visitor)removeCopy, new);
+						pushAndDispose(history, new, historyLength);
+					}
+				} else
+					dispose(new);
+#else
 				if (*new != 0) {
 					forEach(history, (visitor)removeCopy, new);
 					pushAndDispose(history, new, historyLength);
 				} else
 					dispose(new);
+#endif
 			s->untouched = 1;
 			selectFirst(s->lines);
 		}
@@ -1994,6 +2191,35 @@ LOCAL void far rememberInput(dialog *d, int item, char *text, int flags)
 	putInput(d, item, text, flags, 1);
 }
 
+#ifdef BC30
+/* put TEXT in the place of line LINE of an input line's history */
+void far replaceLine(dialog *d, int item, char *text, int line)
+{
+	dialogItem *i = &d->items[item];
+	itemState *s = STATEOF(i);
+	list *history;
+
+	if (i->kind == DI_INPUT && text && line) {
+		history = s->history;
+		dispose(listItem(history, line));
+		history->items[line - 1] = text;
+		s->untouched = 1;
+	}
+}
+
+void far removeLine(dialog *d, int item, int line)
+{
+	dialogItem *i = &d->items[item];
+	itemState *s = STATEOF(i);
+
+	if (i->kind == DI_INPUT && line) {
+		removeRange(s->history, line, 1, 1);
+		s->untouched = 1;
+		selectFirst(s->lines);
+	}
+}
+
+#endif
 void far resetChoice(dialog *d, int item)
 {
 	dialogItem *i = &d->items[item];

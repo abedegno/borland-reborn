@@ -19,6 +19,9 @@
 #else
 #define itsSaveTable	(*biosSaveTable)
 #endif
+#ifdef BC30
+#undef outportb
+#endif
 #ifdef TDW
 #undef outportb				/* the library's function, not the instruction */
 
@@ -34,7 +37,10 @@ int coloursKept;
 #ifdef TDW
 unsigned planeSegment;
 #endif
-videoState screenOfProgram, ourScreen, firstVideo;
+videoState ourScreen, screenOfProgram;
+#ifndef BC30
+videoState firstVideo;
+#endif
 
 /* 6845 registers */
 #define CRT_START_HIGH	0xC
@@ -71,6 +77,9 @@ void far *unusedInVideo = 0;			/* nothing looks at it */
 char far *savedPlane = 0;
 keptColours far *kept = 0;
 int keepsFont = 1;
+#ifdef BC30
+videoState firstVideo = { 0 };
+#endif
 #ifdef TDW
 char windowsPalette[PALETTE] = {		/* what the EGA's registers have when a program of Windows shows; the last is the border */
 	0, 4, 2, 6, 0x31, 0x15, 0x23, 7, 0x38, 0x24, 0x12, 0x36, 9, 0x2D, 0x1B, 0x3F, 0

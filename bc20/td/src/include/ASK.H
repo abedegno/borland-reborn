@@ -11,9 +11,19 @@
    and askTextDialog() with EMPTYTOO, for an empty line */
 char * far pascal askLine(message TEXT_FAR *title, char *initial);
 char * far pascal askText(message TEXT_FAR *title, list **history);
+#ifdef BC30
+#define USUAL_ROOM	129
+char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int room);	/* ROOM: as in a
+									   dialogItem (DIALOG.H) */
+#else
 char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo);
+#endif
 char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial);
+#ifdef BC30
+char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int room);
+#else
 char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial);
+#endif
 hint * far textHints(void);
 
 /* ---- ASKADDR.C: the value of a text that was typed. TEXT is a new block, or 0, and is disposed of. All but

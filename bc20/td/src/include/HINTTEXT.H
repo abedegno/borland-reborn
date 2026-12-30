@@ -485,4 +485,27 @@
 #endif
 void LOADS_DS hintText(char far *to, int n);	/* copies one of them */
 
+#ifdef BC30
+/* 3.0's tables have new texts, two of them for the buttons Yes and No. Only the numbers that the shared dialogs need are here */
+#undef HT_OK
+#undef HT_CANCEL
+#undef HT_HELP
+#undef HT_ENTER_ITEM
+#ifdef PROFILER
+#define HT_OK				174
+#define HT_CANCEL			175
+#define HT_YES				176	/* Confirm request and proceed */
+#define HT_NO				177	/* Deny request and proceed */
+#define HT_HELP				178
+#define HT_ENTER_ITEM			187
+#else
+#define HT_OK				228
+#define HT_CANCEL			229
+#define HT_YES				230	/* Confirm request and proceed */
+#define HT_NO				231	/* Deny request and proceed */
+#define HT_HELP				232
+#define HT_ENTER_ITEM			236
+#endif
+#endif
+
 #endif

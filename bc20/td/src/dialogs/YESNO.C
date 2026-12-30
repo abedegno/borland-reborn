@@ -4,6 +4,7 @@
 /* td286: seg103 */
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
+/* opts30: -mm -O -Z -d */
 /* YESNO.C: a question with Yes, No and Help */
 #include <stdarg.h>
 #include "MESSAGES.H"
@@ -61,9 +62,15 @@ int far questionDialogEvent(dialog *d, int item, int event, question *q)
 /* 1 for Yes; 0 for No and Esc. M is a format for vsprintf() */
 int far askQuestion(message TEXT_FAR *m, ...)
 {
+#ifdef BC30
+	question q;
+	va_list arguments;
+	char text[TEXT_ROOM];
+#else
 	va_list arguments;
 	char text[TEXT_ROOM];
 	question q;
+#endif
 
 	va_start(arguments, m);
 	q.help = m->help;
@@ -73,6 +80,8 @@ int far askQuestion(message TEXT_FAR *m, ...)
 	vsprintf(text, scratch, arguments);
 	showPointer();
 	runDialogBox(&questionDialog, (dialogHandler)questionDialogEvent, &q);
+#ifndef BC30
 	hidePointer();
+#endif
 	return q.answer;
 }

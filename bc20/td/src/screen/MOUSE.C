@@ -4,6 +4,7 @@
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -Tm2 -B */
 /* td286: seg090 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
+/* opts30: -mm -O -Z -d -B -Tm2 */
 /* td286 opts: -Tm5 -TjNOSMART */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
@@ -112,6 +113,7 @@ char handlerMissing = 1;
 #endif
 char mouseReady = 0;			/* initMouse() has been called */
 char mouseAway = 0;			/* the program has the mouse, or the screen is changed */
+void *debuggerOwnState;
 #ifdef TD286
 mouseEvent far *lastEvent;		/* the last one that was taken from the queue */
 #else
@@ -125,21 +127,20 @@ int stateSize = 0;			/* of the driver's state; 0: it cannot save it */
 char repeating = 0;			/* the button is held outside of the pane, and the pane has scrolled already */
 
 #ifndef TD286
-static int lastEventTime;
-static unsigned char lastEventFlags;		/* ME_ */
-#endif
-static char onLastLine;			/* the button was pressed there and is still down */
-#ifndef TD286
-unsigned eventsQueued;
 unsigned putAt;				/* where the next one goes */
+unsigned eventsQueued;
 #endif
-void *debuggerOwnState;
 unsigned oldest;			/* the one that is taken next */
+static void *stateOfProgram;
+static void *startState;
+char hintHeld;				/* a mouse button is down on a hint */
 static mouseEvent theEvent;			/* a copy of the last one that was taken */
 char mouseSetsPlace;
-static void *startState;
-char hintHeld;
-static void *stateOfProgram;
+static char onLastLine;			/* the button was pressed there and is still down */
+#ifndef TD286
+static unsigned char lastEventFlags;		/* ME_ */
+static int lastEventTime;
+#endif
 #ifndef TD286
 static mouseEvent events[EVENTS];
 #endif
@@ -314,11 +315,19 @@ void far pascal writeMouseState(void *from)
 void far mouseHandler(void)
 {
 	place at;
+#ifdef BC30
+	int now;
+	unsigned since;
+	unsigned char changed;
+	char buttons;
+	mouseEvent *e;
+#else
 	unsigned since;
 	unsigned char changed;
 	char buttons;
 	mouseEvent *e;
 	int now;
+#endif
 
 	changed = _AL;
 	buttons = _BL;
@@ -326,8 +335,12 @@ void far mouseHandler(void)
 	at.column = _CX >> CELL_SHIFT;
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
+#ifdef BC30
+	since = (now = ticks()) - lastEventTime;
+#else
 	now = ticks();
 	since = now - lastEventTime;
+#endif
 	if (changed == ME_MOVED && newestEvent && (WHOLE(newestEvent->at) == WHOLE(at) || newestEvent->changed == ME_MOVED)) {
 		if (newestEvent->changed == ME_MOVED)
 			e = newestEvent;
@@ -401,6 +414,24 @@ void far pascal readMouse(mouseEvent EVENT_FAR *to)
 #define IRET		0xCF
 #define IN_BIOS		0xF000			/* a segment */
 
+#ifdef BC30
+/* the driver as after the start of the computer: 0 when there is none, or no mouse */
+static char far resetDriver(void)
+{
+	_AX = M_RESET;
+	MOUSE_CALL;
+	return _AX == 0xFFFF;
+}
+
+/* the same without touching the mouse itself; 0 when the driver is too old for it */
+static char far softReset(void)
+{
+	_AX = M_SOFT_RESET;
+	MOUSE_CALL;
+	return _AX == 0xFFFF && _BX == 2;
+}
+#endif
+
 /* finds out whether there is a driver: its interrupt leads neither to nothing, nor to the BIOS, nor to an IRET */
 void far initMouse(void)
 {
@@ -429,9 +460,13 @@ void far initMouse(void)
 			readMouseState(stateOfProgram);
 			mouseReady = mousePresent = 0;
 		}
+#ifdef BC30
+		if (resetDriver()) {
+#else
 		_AX = M_RESET;
 		MOUSE_CALL;
 		if (_AX) {
+#endif
 			mousePresent = 1;
 			installHandler();
 			setMouseLimits();
@@ -486,6 +521,17 @@ void far pascal moveMouse(place *to)
 	}
 }
 
+#ifdef BC30
+/* the cell that the pointer is on, asked of the driver. Nothing in the installers calls it */
+void far pascal whereIsMouse(place *at)
+{
+	_AX = M_READ;
+	MOUSE_CALL;
+	at->row = _DX >> CELL_SHIFT;
+	at->column = _CX >> CELL_SHIFT;
+}
+#endif
+
 void far setMouseLimits(void)
 {
 	if (mousePresent) {
@@ -502,8 +548,14 @@ void far waitForRelease(void)
 {
 	mouseEvent *e;
 
+#ifdef BC30
+	for (;;)
+		if ((e = nextMouseEvent()) != 0 && e->buttons == 0)
+			break;
+#else
 	while ((e = nextMouseEvent()) == 0 || e->buttons)
 		;
+#endif
 }
 
 /* E goes to the end of the queue: it is taken again after those that wait */
@@ -727,12 +779,19 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 #endif
 					putBackEvent(e);
 					key = K_ESC;
+#ifdef BC30
+					break;
+				} else
+					continue;
+				break;			/* match: never reached, but it is in the original */
+#else
 					goto decided;
 				}
 #ifdef TDW
 				}
 #endif
 				continue;
+#endif
 			}
 		}
 		if (dialogState) {
@@ -748,6 +807,9 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 				if (isNew == 0 && key) {
 					waitTicks(repeating ? NEXT_DELAY : FIRST_DELAY);
 					repeating = 1;
+#ifdef BC30
+					markLine(w, PM_SHOW);
+#endif
 				}
 			}
 		}
@@ -814,6 +876,10 @@ void far programMouse(void)
 void far showMouse(void)
 {
 	if (mouseReady && mouseAway) {
+#ifdef BC30
+		if (!softReset())
+			resetDriver();
+#else
 #ifndef TDW
 		_AX = M_SOFT_RESET;
 		MOUSE_CALL;
@@ -821,6 +887,7 @@ void far showMouse(void)
 			_AX = M_RESET;
 			MOUSE_CALL;
 		}
+#endif
 #endif
 		writeMouseState(debuggerOwnState);
 		showPointer();
@@ -908,8 +975,13 @@ int far pascal keyLeftRight(mouseEvent *e, window *w)
 void far pascal clickBreakpoint(window *w, char *line)
 {
 	place at;
+#ifdef BC30
+	mouseEvent *e;
+	int found;
+#else
 	int found;
 	mouseEvent *e;
+#endif
 	char old = *line;
 
 	waitForRelease();

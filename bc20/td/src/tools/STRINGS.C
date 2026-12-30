@@ -122,6 +122,11 @@ void far pascal shortenText(char *s, int width)
 	int length;
 
 	length = strlen(s);
+#ifdef BC30
+	if (width < 0)
+		s[0] = 0;
+	else
+#endif
 	if (length > width) {
 		movmem(s + length - width, s, width);
 		setmem(s, 3, '.');

@@ -10,6 +10,10 @@
 #include "MESSAGES.H"
 #include "TEXTS.H"
 
+extern char hintHeld;			/* MOUSE.C: a mouse button is down on a hint */
+extern palette workingPalette;		/* INSTMENU.C: a copy of the palette in use, with the changes made here */
+extern char paletteStale;		/* INSTMENU.C: nothing sets it */
+
 #define abs(x)		__abs__(x)
 
 /* an attribute from two fields of the colours that are being changed */
@@ -22,7 +26,11 @@
 #define PICKS(f)	DO(f), 0, 0, 0, MI_ASKS
 #define PICKS_LINE(f)	DO(f), 0, 0, 1, MI_ASKS		/* with a line below */
 #define SHOWS(f)	(menuCommand)(f), 0, MF_ARROW, 0, 0, 0, MI_ASKS
+#ifdef BC30
+#define PATTERNS	(menuCommand)(void far *)&patternMenu, 0, MF_ARROW, 0, 1, 1, MI_CLOSES
+#else
 #define PATTERNS	(menuCommand)(void far *)&patternMenu, 0, MF_ARROW, 0, 1, 1, MI_RUNS
+#endif
 
 int far pickBackground(void);
 int far pickSecondBackground(void);
@@ -63,14 +71,20 @@ extern menuItem dataItems[], dataMonoItems[], codeItems[], codeMonoItems[], text
 /* the two texts that Turbo Profiler has other words for */
 #ifdef PROFILER
 #define SECOND_BACKGROUND	"Active item background"
+#ifdef BC30
+#define SECOND_LETTER	'i'
+#else
+#define SECOND_LETTER	'S'		/* bug: the text has no S (read) */
+#endif
 #else
 #define SECOND_BACKGROUND	"Selected background"
+#define SECOND_LETTER	'S'
 #endif
 
 static menu dataMenu = { dataItems };
 menuItem dataItems[] = {
 	{ "Window background", 'W', PICKS(pickBackground) },
-	{ SECOND_BACKGROUND, 'S', PICKS_LINE(pickSecondBackground) },
+	{ SECOND_BACKGROUND, SECOND_LETTER, PICKS_LINE(pickSecondBackground) },
 	{ "Standard foreground", 't', PICKS(pickText) },
 	{ "Active item foreground", 'A', PICKS(pickSelectedText) },
 	{ "Selected foreground", 'e', PICKS(pickMarkedText) },
@@ -93,7 +107,7 @@ static menu codeMenu = { codeItems };
 menuItem codeItems[] = {
 	{ "Window background", 'W', PICKS(pickBackground) },
 #ifdef PROFILER
-	{ SECOND_BACKGROUND, 'S', PICKS_LINE(pickSecondBackground) },
+	{ SECOND_BACKGROUND, SECOND_LETTER, PICKS_LINE(pickSecondBackground) },
 #else
 	{ "Selected text background", 'S', PICKS(pickSecondBackground) },
 	{ "Breakpoint", 'B', PICKS_LINE(pickBreakpointBackground) },
@@ -261,14 +275,14 @@ menuItem customItems[] = {
 /* ---- the examples */
 typedef void (far *drawing)(void);
 
-static colourSet *colours;		/* the set that is being changed */
-static window *frameExample;		/* as a window looks while it is moved */
-char inWindowsMenu;			/* 1 while the menu "Windows" or its examples show; nothing looks at it */
-static window *lowerExample;		/* the two windows */
-static drawing showExample;		/* draws the examples again after a change */
 static window *menuExample;
-static window *dialogSample;
+static colourSet *colours;		/* the set that is being changed */
 static window *firstExample;
+static window *lowerExample;		/* the two windows */
+static window *dialogSample;
+static window *frameExample;		/* as a window looks while it is moved */
+static drawing showExample;		/* draws the examples again after a change */
+char inWindowsMenu;			/* 1 while the menu "Windows" or its examples show; nothing looks at it */
 
 /* ARRANGE is 0 in all calls */
 window *openExample(char *title, int column, int row, void (far *arrange)(window *w), int width, int height, int kind,
@@ -695,7 +709,11 @@ void far openDialogExample(void)
 {
 	colours = &colourSets[SET_DIALOG];
 	dialogSample = openExample(titles[SET_DIALOG], 37, 2, 0, 40, 14, W_NONE, SET_DIALOG);
+#ifdef BC30
+	dialogSample->flags |= WF_CENTRED;
+#else
 	dialogSample->flags = dialogSample->flags | WF_CENTRED;
+#endif
 	showDialogExample();
 }
 
@@ -703,7 +721,11 @@ void far openMenuExample(void)
 {
 	colours = &colourSets[SET_MENU];
 	menuExample = openExample("", 37, 2, 0, 20, 3, W_NONE, SET_MENU);
+#ifdef BC30
+	menuExample->flags |= WF_CENTRED;
+#else
 	menuExample->flags = menuExample->flags | WF_CENTRED;
+#endif
 	showMenuExample();
 }
 
@@ -892,11 +914,21 @@ int far pickColour(unsigned char *colour, drawing draw, int isForeground, int bo
 					foreground = (key & 0xFF) - 1;
 					clamp(&foreground, 0, 15);
 				}
+#ifdef BC30
+				if (!isForeground || both) {
+					column = (key & ~K_MOUSE) >> 8;
+					if (column > 0) {
+						background = (column - 1) / SAMPLE_WIDTH;
+						clamp(&background, 0, 7);
+					}
+				}
+#else
 				if (!isForeground || both)
 					if ((column = (key & ~K_MOUSE) >> 8) > 0) {
 						background = (column - 1) / SAMPLE_WIDTH;
 						clamp(&background, 0, 7);
 					}
+#endif
 			} else
 				switch (key) {
 				case K_HOME:
@@ -934,6 +966,10 @@ int far pickColour(unsigned char *colour, drawing draw, int isForeground, int bo
 					if (isForeground || both)
 						if (++foreground > 15)
 							foreground = 0;
+#ifdef BC30
+					if (0)		/* match: something that never happens left a jump here */
+						break;
+#endif
 					break;
 				case K_ESC:
 					*colour = old;
@@ -1213,7 +1249,12 @@ int far askPattern(void)
 {
 	int key;
 
+#ifdef BC30
+	key = askForKey(&messages[PRESS_PATTERN]);
+	if (key != K_ESC && (key &= 0xFF) != 0) {
+#else
 	if ((key = askForKey(&messages[PRESS_PATTERN])) != K_ESC && (key &= 0xFF) != 0) {
+#endif
 		desktopCharacter = key;
 		redrawMenus();
 	}

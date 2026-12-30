@@ -25,6 +25,7 @@
 void *memchr(void *from, int c, unsigned n);
 
 extern char macroKeys[];
+extern palette workingPalette;		/* INSTMENU.C: a copy of the palette in use */
 #define SOURCE_PATH_SIZE 83		/* with the two bytes behind it, which nothing uses */
 #define TEXT_SIZE	82
 #define MACRO_KEYS_READ	256		/* bug: a half of the 256 keys, and writeSettings() leaves them out (read) */
@@ -33,8 +34,8 @@ static int exeFile = -1;
 static int found = 0;
 static char semicolon[] = ";";
 static struct ftime fileTimeBefore;			/* it stays as it was */
-static char block[BLOCK];
 static unsigned long settingsAt;
+static char block[BLOCK];
 
 /* The program is in the current directory, in that of the installer, or in one of the PATH */
 static void near openExe(void)
@@ -58,6 +59,20 @@ static void near openExe(void)
 			absolutePath(program);
 			exeFile = open(program, BOTH_WAYS);
 		}
+#ifdef BC30
+		if (exeFile < 0) {
+			directories = getenv("PATH");
+			if (directories != 0 && *directories) {
+				directory = strtok(directories, semicolon);
+				do {
+					strcpy(pathName, directory);
+					pathAndName(pathName, exeName);
+					if ((exeFile = open(pathName, BOTH_WAYS)) >= 0)
+						break;
+				} while ((directory = strtok(0, semicolon)) != 0);
+			}
+		}
+#else
 		if (exeFile < 0 && (directories = getenv("PATH")) != 0 && *directories) {
 			directory = strtok(directories, semicolon);
 			do {
@@ -67,6 +82,7 @@ static void near openExe(void)
 					break;
 			} while ((directory = strtok(0, semicolon)) != 0);
 		}
+#endif
 	} else
 		exeFile = open(exeName, BOTH_WAYS);
 	getftime(exeFile, &fileTimeBefore);

@@ -10,6 +10,7 @@
 #include "MOUSE.H"
 #include "HINTTEXT.H"
 #include "COMMANDS.H"
+#include "TOOLS.H"
 
 struct hints menuHints = { itemKeys, altKeys, menuCtrlHints, 0 };
 struct hints noHints = { 0, 0, 0, 0 };	/* while a box with an error shows */
@@ -17,35 +18,39 @@ windowType menuType = { 0, SET_MENU, WB_NONE };
 char ctrlKey[] = "Ctrl: A";
 #define LETTER		6		/* where the letter is in it */
 
-static char explanationForItem[81];
-static char barGap;				/* blanks between the items of the menu line */
-static hint ctrlTable[13];			/* made from a local menu; the last one stays 0 */
 char menusOpen;
 #ifdef INSTALLER
 #define MAX_OPEN	10
 #endif
+#ifndef BC30
 #ifndef TD286
 #ifndef TDW
 char unreferencedMenus;			/* nothing refers to it, but there was a variable of one byte here, as before menuWindow */
 #endif
 #endif
-#ifdef INSTALLER
-window *openedList[MAX_OPEN];		/* the menus on the screen, the last one on top */
-int shownDepth;				/* how many */
 #endif
-static unsigned char nextOpen;			/* a menu of the menu line was open: with the next item its menu opens, too */
+static unsigned char barNumber;
 static unsigned char wishNow;			/* MR_ */
 #define MR_NUMBERED	1		/* open the menu barNumber of the menu line */
 #define MR_BAR		2		/* go to the menu line */
 #define MR_LOCAL	4		/* open the local menu */
-static unsigned char barNumber;
+static unsigned char nextOpen;			/* a menu of the menu line was open: with the next item its menu opens, too */
+#ifdef INSTALLER
+window *openedList[MAX_OPEN];		/* the menus on the screen, the last one on top */
+int shownDepth;				/* how many */
+#endif
+#ifndef BC30
 #ifndef TD286
 #ifndef TDW
 char spareMenuItem;			/* nothing refers to this one either */
 #endif
 #endif
+#endif
 window *menuWindow;
 static int textShown;				/* HT_ */
+static hint ctrlTable[13];			/* made from a local menu; the last one stays 0 */
+static char barGap;				/* blanks between the items of the menu line */
+static char explanationForItem[81];
 window *worksOn;			/* the window that the next command gets, if not the current one */
 place cursorInMenu;			/* where the cursor was when an item was chosen */
 
@@ -70,6 +75,9 @@ hint * far menuCtrlHints(void)
 
 #define TEE_LEFT	0xC3		/* the ends of a line between items */
 #define TEE_RIGHT	0xB4
+#ifdef BC30
+#define RIGHT_EDGE	4		/* the frame, and blanks behind the names of the hot keys */
+#endif
 
 /* draw M into the image of menuWindow. GAP: from one item to the next. Gives the column (or the row) of the selected item, or -1 */
 static int near pascal drawMenu(menu *m, char gap)
@@ -127,6 +135,21 @@ static int near pascal drawMenu(menu *m, char gap)
 				*to = ' ';
 			strcpy(to - length, value);
 		}
+#ifdef BC30
+		if (item->kind & MI_HOTKEY) {
+			char *name;
+			int length;
+
+			if ((name = hotKeyName(HOT_KEY(item))) != 0) {
+				length = strlen(text);
+				strcpy(scratch, text);
+				setmem(scratch + length, width - length - RIGHT_EDGE, ' ');
+				scratch[width] = 0;
+				strcpy(scratch + width - strlen(name) - RIGHT_EDGE, name);
+				text = scratch;
+			}
+		}
+#endif
 		putText(menuWindow, &at, text);
 		if (!disabled) {
 			char *letter;
@@ -145,14 +168,33 @@ static int near pascal drawMenu(menu *m, char gap)
 				end.column += width - 4;
 				putText(menuWindow, &end, "\x10");		/* a triangle that points to the right */
 			}
+#ifdef BC30
+			{
+			char key = item->key;
+			char capitals[40];
+
+			strcpy(capitals, item->text);
+			toCapitals(capitals);
+			if (key >= 'a' && key <= 'z')
+				key += 'A' - 'a';
+			if ((letter = strchr(capitals, key)) != 0) {
+#else
 			if ((letter = strchr(item->text, item->key)) != 0) {
+#endif
 				FIRST(&letterAt) = WHOLE(at) + FIRST(&menuWindow->frame);
+#ifdef BC30
+				letterAt.left += letter + !m->isBar - capitals;
+#else
 				letterAt.left += letter + !m->isBar - item->text;
+#endif
 				letterAt.top += !m->isBar;
 				LAST(&letterAt) = FIRST(&letterAt);
 				colourPart(areaAt(menuWindow->image), &menuWindow->frame, &letterAt,
 					m->selected == n ? C_LETTER_SELECTED : C_MENU_LETTER);
 			}
+#ifdef BC30
+			}
+#endif
 		}
 		if (m->isBar)
 			at.column += strlen(item->text);
@@ -212,11 +254,22 @@ int far pascal nextItem(menu *m)
 int far pascal itemSpacing(menu *m, int width)
 {
 	int used;
+#ifdef BC30
+	int count;
+	char length;
+	menuItem *item;
+#else
 	char length;
 	menuItem *item;
 	int count;
+#endif
 
+#ifdef BC30
+	count = 0;			/* bug (read, not run): when not even the first item fits, this is a division by 0 */
+	used = 1;
+#else
 	used = count = 1;
+#endif
 	for (item = m->items; item->text; item++, count++) {
 		if (used + (length = strlen(item->text) + 1) > width)
 			break;
@@ -273,6 +326,9 @@ menuCommand far pickItem(menu *m, rectangle *line)
 	rectangle frame;
 	window *w;
 	place before;
+#ifdef BC30
+	place corner;			/* the menu's: the cursor before it opened */
+#endif
 	place at;
 	int key = 1;			/* 0: the cursor stays where it is, for the mouse */
 	int i;
@@ -292,19 +348,31 @@ menuCommand far pickItem(menu *m, rectangle *line)
 #endif
 	menusOpen++;
 	getPlace(&before);
+#ifdef BC30
+	corner = before;
+#endif
 	shown = hideCursor();
 	WHOLE(at) = 0;
 	if (m->prepare) {
 		int first;
 
+#ifdef BC30
+		first = (*m->prepare)(frontWindow);
+		if (first != -1)
+#else
 		if ((first = (*m->prepare)(frontWindow)) != -1)
+#endif
 			m->selected = first;
 	}
 	if (m->isBar) {
 		along = &at.column;
 		frame = *line;
 		frame.bottom = frame.top;
+#ifdef BC30
+		barGap = gap = itemSpacing(m, widthOf(&frame));
+#else
 		barGap = gap = itemSpacing(m, widthOf(&frame) - 2);
+#endif
 		menuType.border = WB_NONE;
 	} else {
 		place size;
@@ -313,7 +381,11 @@ menuCommand far pickItem(menu *m, rectangle *line)
 		along = &at.row;
 		menuType.border = WB_SINGLE;
 		gap = 1;
+#ifdef BC30
+		FIRST(&frame) = WHOLE(corner);
+#else
 		FIRST(&frame) = WHOLE(before);
+#endif
 		frame.top++;
 		if (frame.left && m->level == ML_PULLED)
 			frame.left--;
@@ -359,6 +431,9 @@ menuCommand far pickItem(menu *m, rectangle *line)
 		look = 1;
 #endif
 	}
+#ifdef BC30
+	if (m->selected != NO_LINE)
+#endif
 	if (m->items[m->selected].flags & MF_DISABLED)
 		nextItem(m);
 again:
@@ -652,6 +727,7 @@ again:
 				if (wishNow & MR_BAR)
 					command = 0;
 			}
+#ifndef BC30
 			if (i == MI_RUNS && !menuIsWanted()) {
 				place now;
 
@@ -662,6 +738,13 @@ again:
 					WHOLE(before) = WHOLE(now);
 				goto again;
 			}
+#endif
+#ifdef BC30
+			if (command || m == menuBar || menuIsWanted())
+				goto close;
+			frameWindow(menuWindow);
+			goto again;
+#else
 			if (!command && m != menuBar)
 #ifdef INSTALLER
 				if (menuIsWanted())
@@ -677,6 +760,7 @@ again:
 					goto again;
 #endif
 			goto close;
+#endif
 		case K_ESC:
 		none:
 			command = 0;
@@ -725,10 +809,19 @@ again:
 					}
 					chooseMenu(barNumber);
 				}
+#ifdef BC30
+				command = (menuCommand)onlyClose;
+				goto close;
+			}
+			break;
+		}
+		goto again;			/* match: never reached; in the original all this may have been a loop */
+#else
 			}
 			command = (menuCommand)onlyClose;
 			goto close;
 		}
+#endif
 	}
 }
 
@@ -753,8 +846,13 @@ void far openPopup(void)
 /* show M at the cursor and run the command that is chosen; its answer, or 0. Without a menu, nothing is wanted any more */
 int far pascal runMenu(menu *m)
 {
+#ifdef BC30
+	int answer;
+	menuCommand command;
+#else
 	menuCommand command;
 	int answer;
+#endif
 
 	if (!m)
 		return nextOpen = wishNow = 0;
@@ -815,7 +913,12 @@ hint * far ctrlHints(void)
 	window *w;
 
 	if (ctrlShortcuts) {
+#ifdef BC30
+		w = frontWindow;
+		if (w) {
+#else
 		if ((w = frontWindow) != 0) {
+#endif
 			menu *local;
 			char text[20];
 			char *key;
@@ -837,7 +940,11 @@ hint * far ctrlHints(void)
 				to = text;
 				if ((s = local->items[i].text) == 0)
 					break;
+#ifdef BC30
+				ctrlKey[LETTER] = local->items[i].key;
+#else
 				ctrlKey[LETTER] = *s;
+#endif
 				if (i > 0)
 					key = &ctrlKey[LETTER];
 				while (*s && *s != ' ' && *s != '.')

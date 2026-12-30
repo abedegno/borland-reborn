@@ -17,6 +17,9 @@ typedef struct {
 	unsigned marked;		/* a line that stays coloured while another is the current one, or 0 */
 	int top;			/* the first line that shows */
 	int line;			/* the selected line */
+#ifdef BC30
+	int anchor;			/* several lines can be selected: the other end of them, or 0 */
+#endif
 	unsigned char typed;		/* how many of its characters were typed to find it: the cursor's column */
 	unsigned char shift;		/* columns that are out of sight at the left */
 	unsigned char kind;		/* LP_ */
@@ -27,7 +30,9 @@ typedef struct {
 		} items;
 		struct {
 			lineText text;
+#ifndef BC30
 			lineValue value;	/* what selectedValue() gives back */
+#endif
 			lineCounter count;
 			lineColourer colour;	/* or 0 */
 			void far *context;
@@ -49,7 +54,11 @@ typedef struct {
 /* ---- LISTPANE.C. WHAT is PM_ or a mouse's action as for useBars(), and the answer that of a pane's functions */
 void far pascal selectFirst(listPane *l);					/* select the first line */
 listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);	/* LP_PAIRS or LP_LIST */
+#ifdef BC30
+listPane * far pascal newFunctionPane(lineText text, lineCounter count, lineColourer colour, void far *context);	/* COLOUR: or 0 */
+#else
 listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context);
+#endif
 int far pascal getSizeOfList(listPane *l);
 char * far pascal selectedItem(listPane *l);				/* the text, or what FORMAT makes one of; or 0 */
 void * far pascal selectedValue(listPane *l);				/* of a pair, the second; of a list, the item */
@@ -67,11 +76,20 @@ int far pascal keyForHistory(window *w, listPane *l, int key);		/* for the histo
 void far pascal highlightALine(listPane *l, int line);			/* select it, and keep it coloured */
 int far pascal markCurrentItem(window *w, listPane *l, int what, int cursor);	/* a pane's mark function */
 
+#if defined(BC30) && !defined(PROFILER)
+void far pascal forSelectedLines(window *w, listPane *l, int (far *visit)(int n, void *context), void *context);
+#endif
+
 /* where the lines come from, when they are given by functions. They get CONTEXT */
 typedef struct {
 	lineText text;
+#ifndef BC30
 	lineValue value;		/* the value of a line, for selectedValue() */
+#endif
 	lineCounter count;
+#ifdef BC30
+	lineColourer colour;		/* or 0 */
+#endif
 	void far *context;
 	int (far *key)(listPane *l, int key);	/* gets the keys that the list does not know, or 0 */
 } listSource;

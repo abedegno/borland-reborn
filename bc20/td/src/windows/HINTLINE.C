@@ -8,6 +8,8 @@
 #include "MENUS.H"
 #include "DIALOG.H"
 
+extern char hintHeld;			/* MOUSE.C: a mouse button is down on a hint */
+
 #define NO_STATE	(-1)			/* before the first one is set */
 
 static hintTable current = &mainHints;
@@ -18,10 +20,10 @@ char *stateNames[] = {			/* in the order of STATE_ */
 	"PLAYBACK", "READY..."
 };
 
-static char currentModifiers;			/* the shift keys that the line is for */
-static char delayed;				/* the time is up and the hints for them show */
-char hintsStale;			/* it has to be drawn anew */
 static long heldSince;				/* when the shift keys were pressed */
+static char delayed;				/* the time is up and the hints for them show */
+static char currentModifiers;			/* the shift keys that the line is for */
+char hintsStale;			/* it has to be drawn anew */
 
 #define NOTHING_PRESSED	(-1)
 
@@ -215,10 +217,16 @@ int far pressHint(int column, int press)
 					code = h->code;
 					break;
 				}
+#ifndef BC30
 				x += width + 1;
 				h++;
+#endif
 			} else
 				break;
+#ifdef BC30
+			x += width + 1;
+			h++;
+#endif
 		}
 		drawLastLine(first, code ? h - first : NOTHING_PRESSED);
 	}

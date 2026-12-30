@@ -16,6 +16,9 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "SCREEN.H"
+#ifdef BC30
+#include "TEXTS.H"
+#endif
 #ifdef TDW
 #include "WINSELF.H"
 #endif
@@ -41,8 +44,44 @@ char drawingPointer = 0;
 char unusedInKeys = 0;			/* nothing looks at it */
 #endif
 char startingUp = 1;			/* the screen has not been drawn yet */
+#ifdef BC30
+int hotKeys[] = {			/* the keys of the commands from HK_HELP on */
+#ifdef PROFILER
+	0, K_F1, K_ALT_F1, K_SHIFT_F1, K_F2, K_ALT_F2, K_CTRL_F2, K_F3, K_F5, K_F6, K_F9,
+	K_ALT_F3, K_ALT_F5, K_ALT_F6, K_CTRL_F5, K_F10, K_ALT_F10, K_SHIFT_F6, K_ALT_X, K_ALT_EQUALS, K_ALT_MINUS, K_ALT_BLANK, 0, 0, 0
+#else
+	0, K_F1, K_ALT_F1, K_SHIFT_F1, K_F2, K_ALT_F2, K_CTRL_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9,
+	K_ALT_F3, K_ALT_F4, K_ALT_F5, K_ALT_F6, K_ALT_F7, K_ALT_F8, K_ALT_F9, K_CTRL_F4, K_CTRL_F5, K_CTRL_F7,
+	K_F10, K_ALT_F10, K_SHIFT_F6, K_ALT_X, K_ALT_EQUALS, K_ALT_MINUS, K_ALT_BLANK, K_SHIFT_F3, K_SHIFT_F4, 0
+#endif
+};
+#endif
 char altLetters[K_ALT_M - K_ALT_Q + 1] = "QWERTYUIOP\0\0\0\0ASDFGHJKL\0\0\0\0\0ZXCVBNM";
 char altDigits[K_ALT_0 - K_ALT_1 + 1] = "1234567890";
+#ifdef BC30
+/* names of the keys without a character; the index is the scan code */
+#define FIRST_KEY	0x38
+#define FIRST_KEY2	0x70
+#define LETTER_OF_CTRL	0x40
+static char *keyNames[] = {		/* from FIRST_KEY on */
+	0, 0, 0, f1Text, "F2", f3Text, f4Text, f5Text, f6Text, f7Text, f8Text, f9Text, f10Text, 0, 0, "Home",
+	"Up", "PgUp", 0, "Left", 0, "Rt", 0, "End", "Down", "PgDn", "Ins", "Del", 0, 0, 0, 0
+};
+static char *keyNames2[] = {		/* from FIRST_KEY2 on */
+	0, 0, 0, "Ctrl-Left", "Ctrl-Rt", "Ctrl-End", "Ctrl-PgDn", "Ctrl-Home",
+	"Alt-1", "Alt-2", "Alt-3", "Alt-4", "Alt-5", "Alt-6", "Alt-7", "Alt-8", "Alt-9", "Alt-0", "Alt -", "Alt =",
+	"Ctrl-PgUp", 0, 0
+};
+static char *otherNames[] = {		/* see keyName() */
+	0, "Shft-Up", "Shft-Dn", "Shft-Left", "Shft-Rt", "Shft-Home", "Shft-PgUp", "Shft-End", "Shft-PgDn", "Backspc", "Tab"
+};
+static char ctrlSigns[4] = { '\\', ']', '^', '_' };	/* Ctrl and one of these: 1Ch to 1Fh */
+static int windowKeys[K_ALT_0 - K_ALT_1 + 1] = {	/* the commands of Alt-1 to Alt-9 and Alt-0 */
+	HK_WINDOW0 + 1, HK_WINDOW0 + 2, HK_WINDOW0 + 3, HK_WINDOW0 + 4, HK_WINDOW0 + 5, HK_WINDOW0 + 6, HK_WINDOW0 + 7,
+	HK_WINDOW0 + 8, HK_WINDOW0 + 9, HK_WINDOW0
+};
+int hotKey;				/* the command of the key that was pressed last, HK_, or 0 */
+#endif
 
 #define MACROS		20
 #define MACRO_KEYS	256		/* the keys of all macros together, each macro with a 0 behind it */
@@ -50,14 +89,17 @@ typedef struct {
 	int key;
 	unsigned char first;		/* place of its first key in macroKeys */
 } macro;
+static char macrosInSet;			/* how many macros there are */
+static unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
 macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
+#ifdef BC30
+static char nameOfKey[10];		/* the result of keyName() */
+#endif
 extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
 #ifndef INSTALLER
 static int *replayPosition;			/* the next one of the macro that is played */
 static int macroKey;			/* the key of the macro that is recorded */
 #endif
-static unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
-static char macrosInSet;			/* how many macros there are */
 
 static int near pascal isAltLetter(int key)
 {
@@ -68,6 +110,152 @@ static int near pascal isAltDigit(int key)
 {
 	return key >= K_ALT_1 && key <= K_ALT_0;
 }
+
+#ifdef BC30
+int far sizeOfHotKeys(void)
+{
+	return sizeof hotKeys;
+}
+
+int far hotKeyOf(int number)
+{
+	if (number < HK_WINDOW0)
+		return hotKeys[number];
+	return 0;
+}
+
+char * far keyName(unsigned key)
+{
+	nameOfKey[0] = 0;
+	if (key != 0) {
+		if (!HAS_CHARACTER(key)) {
+			if (isAltLetter(key)) {
+				strcpy(nameOfKey, "Alt-");
+				nameOfKey[4] = altLetters[key - K_ALT_Q];
+				nameOfKey[5] = 0;
+			} else if (key == K_SHIFT_TAB)
+				strcpy(nameOfKey, "BackTab");
+			else {
+				char *name;
+				unsigned code;
+
+				if (key >= K_SHIFT_F1 && key <= K_ALT_F10) {
+					if (key >= K_ALT_F1) {
+						strcpy(nameOfKey, "Alt-");
+						key = key + K_F1 - K_ALT_F1;
+					} else if (key >= K_CTRL_F1) {
+						strcpy(nameOfKey, "Ctrl-");
+						key = key + K_F1 - K_CTRL_F1;
+					} else {
+						strcpy(nameOfKey, "Shft-");
+						key = key + K_F1 - K_SHIFT_F1;
+					}
+				}
+				code = key & 0xFF;
+				if (code < FIRST_KEY + sizeof keyNames / sizeof keyNames[0])
+					name = keyNames[code - FIRST_KEY];
+				else
+					name = keyNames2[code - FIRST_KEY2];
+				if (name)
+					strcat(nameOfKey, name);
+			}
+		} else if (key < ' ') {
+			if (key <= 'Z' - LETTER_OF_CTRL) {
+				strcpy(nameOfKey, "Ctrl-");
+				nameOfKey[5] = key + LETTER_OF_CTRL;
+				nameOfKey[6] = 0;
+			} else if (key == K_ESC)
+				strcpy(nameOfKey, "Esc");
+			else {
+				strcpy(nameOfKey, "Ctrl-");
+				nameOfKey[5] = ctrlSigns[key - (K_ESC + 1)];
+				nameOfKey[6] = 0;
+			}
+		} else {
+			int other = 0;
+
+			switch (key) {
+			case K_SHIFT_UP:
+				other = 1;
+				break;
+			case K_SHIFT_DOWN:
+				other = 2;
+				break;
+			case K_SHIFT_LEFT:
+				other = 3;
+				break;
+			case K_SHIFT_RIGHT:
+				other = 4;
+				break;
+			case K_SHIFT_HOME:
+				other = 5;
+				break;
+			case K_SHIFT_PGUP:
+				other = 6;
+				break;
+			case K_SHIFT_END:
+				other = 7;
+				break;
+			case K_SHIFT_PGDN:
+				other = 8;
+				break;
+			case K_BACKSPACE:
+				other = 9;
+				break;
+			case K_TAB:
+				other = 10;
+				break;
+			case K_ENTER:
+				strcpy(nameOfKey, "Enter");
+				break;
+			case K_SPACE:
+				strcpy(nameOfKey, "Space");
+				break;
+			default:
+				nameOfKey[0] = key;
+				nameOfKey[1] = 0;
+				break;
+			}
+			if (other)
+				strcpy(nameOfKey, otherNames[other]);
+		}
+	}
+	return nameOfKey;
+}
+
+char * far hotKeyName(int number)
+{
+	return keyName(hotKeyOf(number));
+}
+
+/* is hotKey one of the three for help? */
+static int near isHelpKey(void)
+{
+	return hotKey == HK_HELP || hotKey == HK_LAST_HELP || hotKey == HK_HELP_INDEX;
+}
+
+static int near isMacroCommand(void)
+{
+	return hotKey == HK_CREATE_MACRO || hotKey == HK_STOP_RECORDING;
+}
+
+/* While a dialog is open only a few commands are left */
+void far findHotKey(int key)
+{
+	int *p = hotKeys + 1;
+
+	hotKey = 0;
+	for (; *p; p++)
+		if (*p == key) {
+			hotKey = p - hotKeys;
+			break;
+		}
+	if (isAltDigit(key))
+		hotKey = windowKeys[key - K_ALT_1];
+	if (hotKey && dialogState && !isHelpKey() && !isMacroCommand() && hotKey != HK_MOVE_RESIZE && hotKey != HK_PASTE)
+		hotKey = 0;
+}
+#endif
 
 int far pascal altCharacter(int key)
 {
@@ -90,6 +278,67 @@ void far askLeave(void)
 }
 
 /* the keys that work everywhere: 0 when KEY was one and is done with, K_MENU when it opens a menu, else KEY */
+#ifdef BC30
+static int near pascal everywhereKey(int key)
+{
+	int c;
+
+	if (!errorBoxRuns && macroState != MACRO_ASKS) {
+		findHotKey(key);
+		if (hotKey && hotKey != HK_ALT_BLANK) {
+			if (isHelpKey() && !memoryMessageShows) {
+				c = hotKey;
+				hotKey = 0;
+				takeKey();
+				if (c == HK_HELP_INDEX)
+					helpId = HELP_INDEX;
+				showHelp(c == HK_LAST_HELP);
+				if (menuIsWanted())
+					key = K_MENU;
+				else
+					key = 0;
+			} else if (boxShows != BOX_MESSAGE) {
+				if ((dialogState || menusOpen > 1) && !dragging && !memoryMessageShows && hotKey == HK_MOVE_RESIZE) {
+					takeKey();
+					moveOrResize(1);
+					updateHints();
+				} else if (!dialogState) {
+					if (hotKey == HK_LEAVE) {
+						takeKey();
+						hotKey = 0;
+						leave();
+						key = 0;
+					} else if (boxShows != BOX_MESSAGE && !menuHasNext) {
+						takeKey();
+						key = K_MENU;
+					} else
+						hotKey = 0;
+				} else {
+					takeKey();
+					if (hotKey == HK_PASTE)
+						waitingKey = key = K_PASTE;
+					else
+						key = 0;
+					hotKey = 0;
+				}
+			}
+		} else if (!dialogState) {
+			if (hotKey == HK_ALT_BLANK) {
+				c = ' ';
+				hotKey = 0;
+			} else
+				c = altCharacter(key);
+			if (c && (c = lookUpMenu(c)) != -1) {
+				takeKey();
+				openNumbered(c);
+				key = K_MENU;
+			}
+		} else
+			hotKey = 0;
+	}
+	return key;
+}
+#else
 static int near pascal everywhereKey(int key)
 {
 	int c;
@@ -159,6 +408,7 @@ static int near pascal everywhereKey(int key)
 	}
 	return key;
 }
+#endif
 
 /* Also what goes on while the debugger waits: tasks, hints, the first drawing of the screen, a status that was put off */
 int far keyWaits(void)
@@ -363,10 +613,23 @@ static int near pascal recordMacroKey(int key)
 }
 
 #endif
+#ifdef BC30
+/* may KEY have a macro? Not Esc, Enter and Alt with the space bar. Nothing in the installers calls it */
+static int near mayHaveMacro(int key)
+{
+	return (char)key != K_ESC && key != K_ENTER && !(key == K_SPACE && shiftKeys() & SHIFT_ALT);
+}
+
+#endif
 int far takeKey(void)
 {
+#ifdef BC30
+	int key;
+	int given = waitingKey;
+#else
 	int given = waitingKey;
 	int key;
+#endif
 
 	showState();
 	key = fetchKey();
@@ -523,12 +786,20 @@ int far pascal ownCode(int key)
 	if ((char)key == (char)BIOS_EXTENDED)
 		key &= 0xFF00;
 	switch (key) {
+#ifdef BC30
+	case K_TAB:
+	case K_BACKSPACE:
+	case K_ENTER:
+	case K_PASTE:
+		return key;
+#else
 	case K_TAB:
 		return K_TAB;
 	case K_BACKSPACE:
 		return K_BACKSPACE;
 	case K_ENTER:
 		return K_ENTER;
+#endif
 	}
 	if ((shiftKeys() & SHIFT_ALT) && key == BIOS_BLANK)
 		return K_ALT_BLANK;

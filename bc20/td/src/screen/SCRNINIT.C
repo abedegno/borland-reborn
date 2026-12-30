@@ -5,6 +5,7 @@
 /* td286: seg113 */
 /* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Z -Y -B -Tm5 */
+/* opts30: -mm -O -Z -d -B -Tm2 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
 #include "VIDEO.H"
@@ -35,18 +36,18 @@
 #define EQ_OTHER	(EQ_MONO ^ EQ_COLOUR80)	/* changes one into the other */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
-static unsigned screenBytes;
 #ifdef TD286
 unsigned planeSegment;
 #endif
 
 static char hasOther;			/* there are two adapters. Nothing looks at it */
 static char pagesFlip;			/* the adapter has pages */
+static unsigned screenBytes;
+static int adapterMode;				/* a mode, or ANY_MODE */
+static int otherAdapterUsed;			/* the second adapter was asked for already */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-static int adapterMode;				/* a mode, or ANY_MODE */
-static int otherAdapterUsed;			/* the second adapter was asked for already */
 
 char pagesOff = 1;			/* cleared below; nothing looks at it */
 /* for the modes 0 to 3 and 7, what belongs into the mode register of a CGA or an MDA. Nothing uses the table */
@@ -168,6 +169,10 @@ static void near takeMemory(void)
 		case VA_VGA:
 			screenBytes = CELL_BYTES(VGA_LINES);
 			break;
+#ifdef BC30
+		default:		/* match: it leaves a jump */
+			break;
+#endif
 		}
 	if ((firstVideo.cells = ourScreen.cells = farmalloc((unsigned long)screenBytes)) == 0)
 		goto noMemory;
@@ -338,6 +343,9 @@ static int near chooseMode(void)
 			_DL = GREY_MODE;
 			_DH = 0x2D;
 		}
+#ifdef BC30
+		break;			/* match: it leaves a jump */
+#endif
 	}
 	ourScreen.realMode = _DL;
 	ourScreen.modeRegister = _DH;

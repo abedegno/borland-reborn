@@ -29,9 +29,15 @@ void * far pascal newArray(int room, int headerSize, int itemSize)
 int far pascal growArray(array *a, int more, int itemSize)
 {
 	char *items;
+#ifdef BC30
+	int full;
+
+	if ((full = a->count + more > a->room) != 0 || a->items == 0) {
+#else
 	int full = a->count + more > a->room;
 
 	if (full || a->items == 0) {
+#endif
 		if (full)
 			a->room += larger(GROW_BY, more);
 		items = newZeroed(itemSize * a->room);

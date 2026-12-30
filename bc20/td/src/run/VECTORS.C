@@ -2,6 +2,7 @@
 /* tprof: seg015 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* installer: -mm -O -d -Z */
+/* opts30: -mm -O -Z -d -B */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"

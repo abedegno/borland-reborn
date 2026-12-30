@@ -17,11 +17,12 @@ import glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image
 
-DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*)\)[ \t]*(?:\r?\n[a-z][^\n(){}]*;)*\r?\n\{', re.M)
+DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*)\)[ \t]*(?:\r?\n[a-z][^\n(){}]*;)*(?:\r?\n)+\{', re.M)
 
 
 TD = image.PROGRAMS['td']
-MACROS = {p.define for p in image.PROGRAMS.values() if p.define} | {'INSTALLER'}       # ../tdinst and ../tfinst
+MACROS = {p.define for p in image.PROGRAMS.values() if p.define} | {'INSTALLER',        # ../tdinst and ../tfinst
+                                                                        'BC30'}             # the versions of Borland C++ 3.0
 IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
 
 
@@ -30,7 +31,8 @@ def decide(kind, what, define):
     parts = re.split(r'\s*(&&|\|\|)\s*', what) if kind == 'if' else [what]
     if len(parts) == 3:
         a, b = decide(kind, parts[0], define), decide(kind, parts[2], define)
-        return None if a is None or b is None else (a and b if parts[1] == '&&' else a or b)
+        settles = parts[1] == '||'      # the value of one side that decides alone
+        return settles if settles in (a, b) else None if None in (a, b) else not settles
     m = re.fullmatch(r'(\w+)', what) if kind != 'if' else re.fullmatch(r'(!?)\s*defined\s*\(?\s*(\w+)\s*\)?', what)
     if not m or m.group(m.lastindex) not in MACROS:
         return None
@@ -38,20 +40,20 @@ def decide(kind, what, define):
 
 
 def active(text, define):
-    """TEXT, with the lines that the compiler skips for want of a program's macro (or because of it) made empty. Conditions about
-    anything else are left alone"""
+    """TEXT, with the lines that the compiler skips for want of a program's macro (or because of it) made empty, and the
+    conditions about these macros too. Conditions about anything else are left alone"""
     out, stack = [], []                 # for each open #if: True, False, or None when it is not ours
     for line in text.split('\n'):
-        m = IF.match(line)
+        m = IF.match(line); ours = False
         if m:
             kind, what = m.groups()
             if kind[:2] == 'if':
-                stack.append(decide(kind, what, define))
+                stack.append(decide(kind, what, define)); ours = stack[-1] is not None
             elif kind == 'endif' and stack:
-                stack.pop()
+                ours = stack.pop() is not None
             elif kind == 'else' and stack and stack[-1] is not None:
-                stack[-1] = not stack[-1]
-        out.append(re.sub(r'[^\r]', '', line) if False in stack else line)
+                stack[-1] = not stack[-1]; ours = True
+        out.append(re.sub(r'[^\r]', '', line) if ours or False in stack else line)
     return '\n'.join(out)
 
 

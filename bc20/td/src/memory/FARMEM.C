@@ -5,6 +5,7 @@
 /* tdw: seg004_0BFC */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -r- -B */
 /* opts: -mm -O -d -Z -Y -r- */
+/* opts30: -mm -O -Z -d -r- -B */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>
 #include "KEYS.H"
@@ -16,7 +17,7 @@
 #include "TOOLS.H"
 
 /* variables that the headers declare */
-#ifndef TDW				/* there it is one of TOOLS.C */
+#if !defined(TDW) && !defined(BC30)	/* there it is one of TOOLS.C */
 colourSet *secondColours;
 #endif
 
@@ -124,7 +125,11 @@ void far pascal farMemmove(void far *to, void far *from, unsigned n)
 #if defined(TDW) || defined(TD286)
 	backwards = SEGMENT_OF(from) == SEGMENT_OF(to) && FP_OFF(from) < FP_OFF(to) && FP_OFF(to) - FP_OFF(from) < n;
 #else
+#ifdef BC30
+	if (FP_OFF(from) < FP_OFF(to) && (char far *)to - (char far *)from < n)
+#else
 	if (FP_OFF(from) < FP_OFF(to) && (long)FP_OFF(to) - FP_OFF(from) < n)
+#endif
 		backwards = 1;
 	else
 		backwards = 0;

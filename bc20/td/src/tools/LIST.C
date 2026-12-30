@@ -26,6 +26,25 @@ void far disposeItem(void *item)
 	dispose(item);
 }
 
+#ifdef BC30
+/* dispose of what the elements point to, and leave the list empty. disposeItem returns nothing, but
+   the 1 of dispose is still in AX, so forEach goes on */
+void far pascal disposeItems(list *l)
+{
+	if (l) {
+		forEach(l, (visitor)disposeItem, 0);
+		emptyList(l);
+	}
+}
+
+/* leave the list empty, without disposing of what the elements point to */
+void far emptyList(list *l)
+{
+	l->room = l->count = 0;
+	dispose(l->items);
+	l->items = 0;
+}
+#else
 /* dispose of what the elements point to, and leave the list empty. disposeItem returns nothing, but
    the 1 of dispose is still in AX, so forEach goes on */
 void far pascal disposeItems(list *l)
@@ -37,6 +56,7 @@ void far pascal disposeItems(list *l)
 		l->items = 0;
 	}
 }
+#endif
 
 void far pascal disposeListAndItems(list *l)
 {

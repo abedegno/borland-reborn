@@ -54,6 +54,9 @@ typedef void (far *paneShow)(window *w, int what);
 typedef int (far *paneKeys)(window *w, int key);
 typedef int (far *paneClick)(window *w, int row, int line);
 typedef int (far *paneMark)(window *w, int what);
+#ifdef BC30
+typedef void (far *paneClip)(window *w, int what);
+#endif
 
 paneType emptyPane = { 0 };
 
@@ -691,6 +694,10 @@ int far pascal insideWidth(window *w)
 
 int far pascal insideHeight(window *w)
 {
+#ifdef BC30
+	if (w->flags & WF_ICON)
+		return 0;
+#endif
 	return heightOf(&w->inside);
 }
 
@@ -812,8 +819,13 @@ int far pascal paneKey(window *w, int key)
 
 int far pascal keyToPane(window *w, int key)
 {
+#ifdef BC30
+	pane *p;
+	paneKeys f;
+#else
 	paneKeys f;
 	pane *p;
+#endif
 
 	p = currentPane(w);
 	if (p && (f = p->type.key) != 0 && key != K_NONE)
@@ -863,9 +875,14 @@ int far runLocalMenu(void)
 
 int far pascal takesClick(window *w)
 {
+#ifdef BC30
+	return currentPane(w)->type.takesClick;
+#else
 	return currentPane(w)->type.click != 0;
+#endif
 }
 
+#ifndef BC30
 int far pascal clickPane(window *w, int row, int line)
 {
 	paneClick f;
@@ -874,6 +891,7 @@ int far pascal clickPane(window *w, int row, int line)
 		return 0;
 	return f(w, row, line);
 }
+#endif
 
 void far pascal clearInside(window *w)
 {
@@ -971,6 +989,30 @@ static void near pascal enterPane(window *w)
 			hideCursor();
 	}
 }
+
+#ifdef BC30
+void far pascal copyFromPane(window *w)
+{
+	paneClip f;
+
+	if (w && w->entered && !(w->flags & WF_ICON)) {
+		f = ((pane *)listItem(w->panes, w->entered))->type.clip;
+		if (f)
+			f(w, PC_COPY);
+	}
+}
+
+void far pascal pasteIntoPane(window *w)
+{
+	paneClip f;
+
+	if (w && w->entered && !(w->flags & WF_ICON)) {
+		f = ((pane *)listItem(w->panes, w->entered))->type.clip;
+		if (f)
+			f(w, PC_PASTE);
+	}
+}
+#endif
 
 /* AREA, which is counted from the window's corner, becomes "inside" */
 void far placePane(window *w, rectangle *area)
@@ -1266,6 +1308,10 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 			return K_UP;
 		case BA_PRESSED_HORIZONTAL:
 			return K_LEFT;
+#ifdef BC30
+		default:
+			break;
+#endif
 		}
 	} else if (WHOLE(*at) == LAST(bar)) {
 		switch (action) {
@@ -1273,6 +1319,10 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 			return K_DOWN;
 		case BA_PRESSED_HORIZONTAL:
 			return K_RIGHT;
+#ifdef BC30
+		default:
+			break;
+#endif
 		}
 	} else if (thumb > 0) {
 		place p;
@@ -1291,8 +1341,14 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 				int position;
 				mouseEvent *e;
 
+#ifdef BC30
+				do
+					;
+				while ((e = nextMouseEvent()) == 0);
+#else
 				while ((e = nextMouseEvent()) == 0)
 					;
+#endif
 				p = *at = e->at;
 				p.column -= bar->left;
 				p.row -= bar->top;
@@ -1310,9 +1366,13 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 					WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
 					putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
 				}
+#ifdef BC30
+				if (!e->buttons) {
+#else
 				if (!e->buttons)
 					break;
 			}
+#endif
 			if (horizontal && between(at->row, bar->top - NEAR_ENOUGH, bar->top + NEAR_ENOUGH)
 			|| !horizontal && between(at->column, bar->left - NEAR_ENOUGH, bar->left + NEAR_ENOUGH)) {
 				markLine(w, thumb + PM_LINE | action & PM_SIDEWAYS);
@@ -1324,6 +1384,11 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 				WHOLE(p) = FIRST(bar) + (horizontal ? first : first << 8);
 				putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
 			}
+#ifdef BC30
+				break;
+				}
+			}
+#endif
 			return K_NONE;
 		}
 		if (!(action & PM_SIDEWAYS)) {

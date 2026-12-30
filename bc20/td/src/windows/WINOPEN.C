@@ -387,15 +387,24 @@ static void near pascal fitWindow(window *w, rectangle *area)
 		else
 			changeRectangle(w, &new);
 	}
+#ifdef BC30
+	if ((w->flags & (WF_ZOOMED | WF_CLOSED)) == WF_ZOOMED)
+#else
 	if (w->flags & WF_ZOOMED)
+#endif
 		if (changeRectangle(w, area))
 			w->flags |= WF_ZOOMED;
 }
 
 void far fitAllWindows(void)
 {
+#ifdef BC30
+	window *front = frontWindow;
+	rectangle area;
+#else
 	rectangle area;
 	window *front = frontWindow;
+#endif
 	int n;
 
 	windowsArea(&area);
@@ -488,7 +497,11 @@ int far moveOrResize(int size)
 			dragging = DR_KEYS;
 		else
 			dragging = DR_MOUSE;
+#ifdef BC30
+		for (;;) {
+#else
 		do {
+#endif
 			done = dragWindow(&new, &w->frame, &least, HELP_MOVE, hasShadow(w));
 			if (!done) {
 				done = 1;
@@ -536,7 +549,13 @@ int far moveOrResize(int size)
 					placeCursor(&cursor);
 				}
 			}
+#ifdef BC30
+			if (done > 0)
+				break;
+		}
+#else
 		} while (done <= 0);
+#endif
 		dragging = DR_NONE;
 		helpId = help;
 		result = 1;

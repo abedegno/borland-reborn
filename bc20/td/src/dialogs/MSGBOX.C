@@ -4,14 +4,15 @@
 /* td286: seg102 */
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
+/* opts30: -mm -O -Z -d */
 /* MSGBOX.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
    line of text and one button or two */
 #include <stdarg.h>
 #ifdef INSTALLER
 #define NEAR_MESSAGES
 #endif
-#include "MESSAGES.H"
 #include "MENUS.H"
+#include "MESSAGES.H"
 #include "DIALOG.H"
 #include "HINTTEXT.H"
 #include "TEXTS.H"
@@ -47,7 +48,11 @@ extern dialogItem helpBoxItems[];
 dialog helpDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, helpBoxItems };
 dialogItem helpBoxItems[] = {
 	{ DI_LINE, { 2, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+#ifdef BC30
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'K' },
+#else
 	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k' },
+#endif
 	{ DI_BUTTON, { 1, 3 }, { 4, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
 	{ DI_END }
 };
@@ -57,7 +62,11 @@ extern dialogItem plainItems[];
 dialog plainDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, plainItems };
 dialogItem plainItems[] = {
 	{ DI_LINE, { 2, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+#ifdef BC30
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'K' },
+#else
 	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k' },
+#endif
 	{ DI_END }
 };
 
@@ -65,8 +74,13 @@ dialogItem plainItems[] = {
    ends */
 int far messageEvent(dialog *d, int item, int event, messageText *m, int key)
 {
+#ifdef BC30
+	unsigned width;
+	dialogItem *i;
+#else
 	dialogItem *i;
 	unsigned width;
+#endif
 
 	switch (event) {
 	case DE_PREPARE:
@@ -141,10 +155,17 @@ void far showWithoutBeep(message TEXT_FAR *m, ...)
 /* the box stays until a key is pressed, which is the answer; 0 for Esc and the button */
 int far askForKey(message TEXT_FAR *m, ...)
 {
+#ifdef BC30
+	messageText t;
+	char oldBox;
+	va_list arguments;
+	char text[TEXT_ROOM];
+#else
 	va_list arguments;
 	messageText t;
 	char text[TEXT_ROOM];
 	char oldBox;
+#endif
 
 	oldBox = boxShows;
 	va_start(arguments, m);
