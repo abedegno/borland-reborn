@@ -14,6 +14,20 @@ six bytes are changed. They also make Turbo Profiler's [TFREMOTE](../tfremote/).
 | Source | three C files and a header, two C files and a header of [TDRF](../tdrf/), and one library module in [rtl/](rtl/) |
 | Build | **byte-identical** to the original, with a changed compiler |
 
+## Borland C++ 3.0's version
+
+`make bc30` builds 3.0's `TDREMOTE.EXE` 3.00 (23,852 bytes, SHA-256
+`7d89facb0c3d0bea69b1cabb1b68846a80d1eef47dfd4b2ca2b49c0297190fb2`), byte-identical too, from the same files with `BC30` defined and
+TDRF's [NETBIOS.C](../tdrf/src/NETBIOS.C). It is built as [TDSTRIP](../tdstrip/) 3.00: 3.0's own BCC (`-mm -O -Z -d`) and TLINK 5.0, with
+2.0's `CM.LIB` as released and the older start-up module. CHILD.C and CPU.C are compiled with `-k- -B`, so TASM 2.51 does their inline
+assembler.
+
+- New is `-rn<Name>`: the link can be a NetBIOS session over a network. TDREMOTE adds the name to the network and waits for the
+  debugger to call it. When the session ends or is broken, it waits for the next call.
+- The kind of 8087 is in a variable of the program's own, no longer in the library's `_8087`.
+- 3.0's compiler gives the uninitialised variables addresses in the opposite order of their first declarations, so 3.0's have their own
+  lists, and the order in TDREMOTE.H matters.
+
 ## Building
 
 Install Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/`

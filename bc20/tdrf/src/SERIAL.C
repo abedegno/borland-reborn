@@ -6,8 +6,11 @@
 #ifdef BC30
 #include <mem.h>
 #include "NETBIOS.H"
-#undef inportb		/* match: calls the functions of the library */
+#ifndef TFREMOTE
+/* match: ports are read and written with the library's functions */
+#undef inportb
 #undef outportb
+#endif
 #endif
 
 /* the serial ports' addresses */

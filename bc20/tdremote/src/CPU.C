@@ -1,4 +1,5 @@
 /* opts: -mm -O -d -k- */
+/* opts30: -mm -O -Z -d -k- -B */
 /* CPU.C: changes between TDREMOTE and the program that is debugged, and finds out what the processor is.
    A handler of the program's interrupts runs on the program's stack until it calls stop(), which keeps
    the registers in programRegs and goes on in programStopped() on TDREMOTE's stack. */
@@ -22,10 +23,40 @@
 long far *biosTicks = (long far *)0x40006CL;	/* the BIOS's clock */
 #endif
 
-/* match: the compiler puts these in the order of a sum over their names */
-struct regs programRegs;
-char descriptorTable[6];			/* the descriptor table's register: its last byte is 0FFh on a 286 */
+/* match: Borland C++ 2.0's compiler puts these in the order of a sum over their names, 3.0's in the opposite order */
+#ifdef BC30
 #ifndef TFREMOTE
+extern vector int34;		/* of EMULATORINT, before the program */
+char fpuPatched;		/* the emulator has put real 8087 instructions in the place of its interrupts */
+#else
+char nowInProgram;
+#endif
+char stopWhy;
+#ifdef TFREMOTE
+long startTime, stoppedTime;
+long *resultTo;
+char isTiming;
+unsigned overhead;
+#endif
+char cpuType;
+#ifdef TFREMOTE
+char neverUsed;
+long irq0CountedSince;		/* timer interrupts since exactTimer() */
+long countLength;		/* what setRate() has made the timer count from */
+char noKeyboard;
+long clockSince;		/* by the timer, since the last tick that the BIOS was given */
+#endif
+unsigned keepSP;
+unsigned savedSS;
+#ifndef TFREMOTE
+unsigned control;
+#endif
+char descriptorTable[6];	/* the descriptor table's register: its last byte is 0FFh on a 286 */
+#else
+struct regs programRegs;
+char descriptorTable[6];
+#ifndef TFREMOTE
+extern vector int34;
 unsigned control;
 #else
 char isTiming;
@@ -49,7 +80,8 @@ long startTime, stoppedTime;
 unsigned neverUsed;
 unsigned overhead;
 #else
-char fpuPatched;		/* the emulator has put real 8087 instructions in the place of its interrupts */
+char fpuPatched;
+#endif
 #endif
 
 /* no more timer and keyboard interrupts */
@@ -81,7 +113,7 @@ static void near beforeStep(void)
 void far beforeStep(void)
 #endif
 {
-	if (programRegs.flags.trap)
+	if (programRegs.flagBits.trap)
 		maskIrqs();
 }
 
@@ -92,7 +124,7 @@ static void near afterStop(void)
 	asm	and	al, 0FDh
 	asm	out	61h, al
 #ifndef TFREMOTE
-	if (programRegs.flags.trap)
+	if (programRegs.flagBits.trap)
 		unmaskIrqs();
 #endif
 }
@@ -131,8 +163,8 @@ void far stop(void)
 	if (cpuType >= CPU_386) {
 #endif
 		asm	.386
-		asm	mov	word ptr programRegs.fs, fs
-		asm	mov	word ptr programRegs.gs, gs
+		asm	mov	word ptr programRegs.segFS, fs
+		asm	mov	word ptr programRegs.segGS, gs
 		asm	mov	dword ptr programRegs.eax, eax
 		asm	mov	dword ptr programRegs.ebx, ebx
 		asm	mov	dword ptr programRegs.ecx, ecx
@@ -151,11 +183,11 @@ void far stop(void)
 		asm	mov	word ptr programRegs.esi, si
 		asm	mov	word ptr programRegs.edi, di
 	}
-	asm	mov	word ptr programRegs.es, es
-	asm	mov	word ptr programRegs.ss, ss
+	asm	mov	word ptr programRegs.segES, es
+	asm	mov	word ptr programRegs.segSS, ss
 #endif
 	asm	pop	word ptr programRegs.edx
-	asm	pop	word ptr programRegs.ds
+	asm	pop	word ptr programRegs.segDS
 	asm	pop	ax
 	asm	pop	ax
 	asm	pop	word ptr programRegs.eax
@@ -165,15 +197,20 @@ void far stop(void)
 	asm	mov	word ptr programRegs.ebp, bp
 	asm	mov	word ptr programRegs.esi, si
 	asm	mov	word ptr programRegs.edi, di
-	asm	mov	word ptr programRegs.es, es
-	asm	mov	word ptr programRegs.ss, ss
+	asm	mov	word ptr programRegs.segES, es
+	asm	mov	word ptr programRegs.segSS, ss
 #endif
 	asm	pop	word ptr programRegs.ip
-	asm	pop	word ptr programRegs.cs
-	asm	pop	word ptr programRegs.flags
+	asm	pop	word ptr programRegs.segCS
+	asm	pop	word ptr programRegs.flagBits
 	asm	mov	word ptr programRegs.esp, sp
+#if defined(BC30) && !defined(TFREMOTE)
+	asm	mov	ss, dx
+	asm	mov	es, dx
+#else
 	asm	mov	es, dx
 	asm	mov	ss, dx
+#endif
 	asm	mov	sp, savedSP
 	asm	sti
 	afterStop();
@@ -235,7 +272,7 @@ void far overlayHook(void)
 	asm	pop	ax
 	nowInProgram = 0;
 #endif
-	asm	mov	word ptr programRegs.ss, ss
+	asm	mov	word ptr programRegs.segSS, ss
 	asm	mov	word ptr programRegs.esp, sp
 #ifndef TFREMOTE
 	asm	cli
@@ -258,7 +295,7 @@ void far overlayHook(void)
 	asm	pop	es
 	overlayLoaded(_AX, _ES, _BX);
 	beforeStep();
-	asm	mov	ss, word ptr programRegs.ss
+	asm	mov	ss, word ptr programRegs.segSS
 	asm	mov	sp, word ptr programRegs.esp
 	asm	pop	bp
 #ifdef TFREMOTE
@@ -348,26 +385,26 @@ void far resume(void)
 		asm	mov	edi, dword ptr programRegs.edi
 		asm	mov	ebp, dword ptr programRegs.ebp
 		asm	mov	esp, dword ptr programRegs.esp
-		asm	mov	fs, word ptr programRegs.fs
-		asm	mov	gs, word ptr programRegs.gs
+		asm	mov	fs, word ptr programRegs.segFS
+		asm	mov	gs, word ptr programRegs.segGS
 		asm	.8086
 	}
 	asm	mov	bp, word ptr programRegs.ebp
 	asm	mov	si, word ptr programRegs.esi
 	asm	mov	di, word ptr programRegs.edi
-	asm	mov	es, word ptr programRegs.es
+	asm	mov	es, word ptr programRegs.segES
 	asm	mov	ax, word ptr programRegs.eax
 	asm	mov	bx, word ptr programRegs.ebx
 	asm	mov	cx, word ptr programRegs.ecx
 	asm	mov	dx, word ptr programRegs.edx
 	asm	cli
-	asm	mov	ss, word ptr programRegs.ss
+	asm	mov	ss, word ptr programRegs.segSS
 	asm	mov	sp, word ptr programRegs.esp
 	asm	sti
-	asm	push	word ptr programRegs.flags
-	asm	push	word ptr programRegs.cs
+	asm	push	word ptr programRegs.flagBits
+	asm	push	word ptr programRegs.segCS
 	asm	push	word ptr programRegs.ip
-	asm	mov	ds, word ptr programRegs.ds
+	asm	mov	ds, word ptr programRegs.segDS
 	asm	iret
 }
 #else
@@ -385,8 +422,8 @@ void far resume(void)
 		asm	mov	edi, dword ptr programRegs.edi
 		asm	mov	ebp, dword ptr programRegs.ebp
 		asm	mov	esp, dword ptr programRegs.esp
-		asm	mov	fs, word ptr programRegs.fs
-		asm	mov	gs, word ptr programRegs.gs
+		asm	mov	fs, word ptr programRegs.segFS
+		asm	mov	gs, word ptr programRegs.segGS
 		asm	.8086
 	} else {
 		asm	mov	bp, word ptr programRegs.ebp
@@ -397,18 +434,18 @@ void far resume(void)
 		asm	mov	cx, word ptr programRegs.ecx
 		asm	mov	dx, word ptr programRegs.edx
 	}
-	asm	mov	ss, word ptr programRegs.ss
+	asm	mov	ss, word ptr programRegs.segSS
 	asm	mov	sp, word ptr programRegs.esp
-	asm	push	word ptr programRegs.flags
-	asm	push	word ptr programRegs.cs
+	asm	push	word ptr programRegs.flagBits
+	asm	push	word ptr programRegs.segCS
 	asm	push	word ptr programRegs.ip
 	if (isTiming) {
 		resultTo = &startTime;
 		readTimer();
 	}
 	nowInProgram = 1;
-	asm	mov	es, word ptr programRegs.es
-	asm	mov	ds, word ptr programRegs.ds
+	asm	mov	es, word ptr programRegs.segES
+	asm	mov	ds, word ptr programRegs.segDS
 	asm	iret
 }
 
@@ -459,7 +496,7 @@ void far tickHandler(void)
 	asm	pop	ax
 	if (nowInProgram) {
 		nowInProgram = 0;
-		asm	pop	word ptr programRegs.ds
+		asm	pop	word ptr programRegs.segDS
 		asm	mov	word ptr programRegs.eax, ax
 		asm	mov	word ptr programRegs.ebx, bx
 		asm	mov	word ptr programRegs.ecx, cx
@@ -467,11 +504,11 @@ void far tickHandler(void)
 		asm	mov	word ptr programRegs.ebp, bp
 		asm	mov	word ptr programRegs.esi, si
 		asm	mov	word ptr programRegs.edi, di
-		asm	mov	word ptr programRegs.es, es
-		asm	mov	word ptr programRegs.ss, ss
+		asm	mov	word ptr programRegs.segES, es
+		asm	mov	word ptr programRegs.segSS, ss
 		asm	pop	word ptr programRegs.ip
-		asm	pop	word ptr programRegs.cs
-		asm	pop	word ptr programRegs.flags
+		asm	pop	word ptr programRegs.segCS
+		asm	pop	word ptr programRegs.flagBits
 		asm	mov	word ptr programRegs.esp, sp
 		asm	mov	ax, ds
 		asm	mov	es, ax
@@ -483,17 +520,17 @@ void far tickHandler(void)
 		asm	mov	bp, word ptr programRegs.ebp
 		asm	mov	si, word ptr programRegs.esi
 		asm	mov	di, word ptr programRegs.edi
-		asm	mov	es, word ptr programRegs.es
+		asm	mov	es, word ptr programRegs.segES
 		asm	mov	dx, word ptr programRegs.edx
 		asm	mov	cx, word ptr programRegs.ecx
 		asm	mov	bx, word ptr programRegs.ebx
 		asm	mov	ax, word ptr programRegs.eax
-		asm	mov	ss, word ptr programRegs.ss
+		asm	mov	ss, word ptr programRegs.segSS
 		asm	mov	sp, word ptr programRegs.esp
-		asm	push	word ptr programRegs.flags
-		asm	push	word ptr programRegs.cs
+		asm	push	word ptr programRegs.flagBits
+		asm	push	word ptr programRegs.segCS
 		asm	push	word ptr programRegs.ip
-		asm	push	word ptr programRegs.ds
+		asm	push	word ptr programRegs.segDS
 		nowInProgram = 1;
 	}
 	asm	pop	ds
@@ -607,7 +644,7 @@ done:
 }
 
 #ifndef TFREMOTE
-/* sets _8087 like Borland's start-up code: 1 8087, 2 287, 3 387; and 4 for the 486's */
+/* sets fpuKind as Borland's start-up code: 1 8087, 2 287, 3 387; and 4 for the 486's */
 void far detectFpu(void)
 {
 	int34 = getvect(EMULATORINT);
@@ -642,9 +679,15 @@ void far detectFpu(void)
 	asm	mov	bx, 3
 	asm	emul
 found:
-	asm	mov	_8087, bx
-	if (_8087 == 3 && cpuType == 4)
-		*(int *)&_8087 = 4;
+#ifdef BC30
+	asm	mov	fpuKind, bl
+	if (fpuKind == 3 && cpuType == 4)
+		fpuKind = 4;
+#else
+	asm	mov	fpuKind, bx
+	if (fpuKind == 3 && cpuType == 4)
+		*(int *)&fpuKind = 4;
+#endif
 }
 
 /* keeps the state of the 8087 or of the program's emulator in savedFpu */
@@ -654,7 +697,7 @@ void far saveFpu(void)
 	if (emulator()) {
 		asm	mov	keepSP, sp
 		asm	mov	savedSS, ss
-		asm	mov	ss, word ptr programRegs.ss
+		asm	mov	ss, word ptr programRegs.segSS
 		asm	mov	sp, word ptr programRegs.esp
 		asm	instruction	label byte
 		asm	fsave	savedFpu
@@ -664,7 +707,7 @@ void far saveFpu(void)
 still:
 		asm	mov	ss, savedSS
 		asm	mov	sp, keepSP
-	} else if (_8087) {
+	} else if (fpuKind) {
 		asm	noemul
 		asm	fnsave	savedFpu
 		asm	fwait
@@ -679,12 +722,12 @@ void far restoreFpu(void)
 	if (emulator()) {
 		asm	mov	keepSP, sp
 		asm	mov	savedSS, ss
-		asm	mov	ss, word ptr programRegs.ss
+		asm	mov	ss, word ptr programRegs.segSS
 		asm	mov	sp, word ptr programRegs.esp
 		asm	frstor	savedFpu
 		asm	mov	ss, savedSS
 		asm	mov	sp, keepSP
-	} else if (_8087) {
+	} else if (fpuKind) {
 		asm	noemul
 		asm	frstor	savedFpu
 		asm	emul
@@ -692,12 +735,12 @@ void far restoreFpu(void)
 }
 #endif
 
-/* length bytes from segment:offset become value */
-void far fillMemory(unsigned segment, unsigned offset, char value, unsigned length)
+/* length bytes from segment:start become value */
+void far fillMemory(unsigned segment, unsigned start, char value, unsigned length)
 {
 	asm	push	di
 	asm	mov	es, segment
-	asm	mov	di, offset
+	asm	mov	di, start
 	asm	mov	cx, length
 	asm	mov	al, value
 	asm	cld
@@ -711,9 +754,13 @@ int far fpuType(void)
 {
 	if (emulator() && !fpuPatched)
 		return 1;
-	if (_8087 == 0)
+#ifdef BC30
+	if (!fpuKind)
+#else
+	if (fpuKind == 0)
+#endif
 		return 0;
-	return _8087 + 1;
+	return fpuKind + 1;
 }
 #else
 /* puts the time in *resultTo, in counts of the timer: the low word is what it has counted, the high word
@@ -860,7 +907,7 @@ void far timeTimer(void)
 
 	isTiming = 1;
 	exactTimer();
-	for (;;) {
+	do {
 		again = 0;
 		resultTo = &stoppedTime;
 		asm	cli
@@ -879,15 +926,13 @@ next:
 		asm	push	ax
 		asm	pop	ax
 		resultTo = &startTime;
-		asm	mov	ax, word ptr programRegs.es
-		asm	mov	ax, word ptr programRegs.ds
+		asm	mov	ax, word ptr programRegs.segES
+		asm	mov	ax, word ptr programRegs.segDS
 		readTimer2();
 		asm	and	al, 1
 		asm	mov	again, al
 		asm	sti
-		if (again == 0)
-			break;
-	}
+	} while (again != 0);
 	overhead = (unsigned)startTime - (unsigned)stoppedTime;
 	normalTimer();
 }

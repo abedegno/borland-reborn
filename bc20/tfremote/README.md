@@ -13,6 +13,19 @@ interrupts take. It shipped with Borland C++ 2.0 as a 24,170-byte `.EXE`. Its so
 | Source | TDREMOTE's, with HOOKS.C, which only this program has |
 | Build | **byte-identical** to the original, with a changed compiler |
 
+## Borland C++ 3.0's version
+
+`make bc30` builds the `TFREMOTE.EXE` 2.0 that came with Borland C++ 3.0 (27,730 bytes, SHA-256
+`f854a0af8a106bafb7d75972aeaa64c01a12b385fdba58eb7482eeca54a7a9b7`), byte-identical too. It is made as
+[TDREMOTE 3.00](../tdremote/README.md#borland-c-30s-version), with `-k-` for every file, and has the same `-rn<Name>`.
+
+**One byte of the compiler is changed.** With 3.0's BCC as sold the program itself is the same, but 78 entries of the relocation table
+are in another order. The table follows the records of the object files. In the original, one record of TDREMOTE.OBJ holds fixups at
+7FDh and BF8h, which are 3FBh apart. 3.0's BCC never does that: it starts a new record when a two-byte offset would begin after byte
+3F8h. 2.0's BCC allows 3FEh, which gives the original's records, but its code is not the original's. So Borland used a compiler from between
+the two. `earlier30()` in [TDSTRIP's build.py](../tdstrip/tools/build.py) makes one: it switches off the new limit for these offsets.
+TDREMOTE 3.00 comes out the same with either compiler.
+
 ## Building
 
 As [../tdremote/](../tdremote/), with the same tools: `make check` (or `../../.venv/bin/python tools/build.py`).

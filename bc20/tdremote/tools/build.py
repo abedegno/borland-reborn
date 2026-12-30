@@ -1,6 +1,7 @@
 """Build TDREMOTE.EXE from src/ with the original tools, then compare it with Borland's.
 
-    ../../.venv/bin/python tools/build.py
+    ../../.venv/bin/python tools/build.py          Borland C++ 2.0's
+    ../../.venv/bin/python tools/build.py bc30     Borland C++ 3.0's: see build30()
 
 1. The compiler, the start-up module and the library are those of ../tdstrip (its tools/library.py says what
    they are), with two more library modules of this program's age: MEMSET, from rtl/, and PUTS, whose
@@ -11,12 +12,13 @@
 4. SHA-256 of build/link/out/TDREMOTE.EXE against toolchains/BC20/IDE/TDREMOTE.EXE. Exit status 0 when they
    are identical.
 
-../tfremote and ../tdconvrt import build() from here."""
+../tfremote and ../tdconvrt import build() from here, ../tfremote also build30()."""
 import hashlib, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TOOLS = os.path.join(R, '..', 'tdstrip', 'tools')
 sys.path.insert(0, TOOLS)
+import build as tdstrip
 import library as lib
 
 EXTRA = [os.path.join(R, 'rtl', 'MEMSET.C'), os.path.join(R, '..', 'rtl', 'lib', 'clib', 'PUTS.C')]
@@ -27,6 +29,12 @@ NOT_USED = b'                dw      0               ; not used\r\nexitNotice'
 _8087 = (b'PubSym@         _8087,          <dw   0>,               __CDECL__\r\n'
          b'                PUBLIC  FIDRQQ\r\nFIDRQQ          equ     5C32h\r\nexitNotice')
 ERROR = re.compile(r'\*\*(Error|Fatal)|^(Error|Fatal)[: ](?!messages)|Undefined symbol', re.M)
+
+
+def with_8087(startup):
+    if startup.count(NOT_USED) != 1:
+        sys.exit('../tdstrip/tools/startup.py has changed')
+    return startup.replace(NOT_USED, _8087)
 
 
 def dos(out, args, commands, wanted):
@@ -53,9 +61,7 @@ def library(b, extra=()):
     os.makedirs(b)
     args, commands = lib.prepare(b)
     startup = open(os.path.join(b, 'C0.ASM'), 'rb').read()
-    if startup.count(NOT_USED) != 1:
-        sys.exit('../tdstrip/tools/startup.py has changed')
-    open(os.path.join(b, 'C0.ASM'), 'wb').write(startup.replace(NOT_USED, _8087))
+    open(os.path.join(b, 'C0.ASM'), 'wb').write(with_8087(startup))
     rsp = os.path.join(b, 'CM.RSP')
     names = open(rsp, newline='').read()
     make = commands.pop()
@@ -110,7 +116,20 @@ def build(root, name, sha, modules, headers, options='', extra=()):
     return 1
 
 
+def build30(root, name, sha, own, options='', **more):
+    """Borland C++ 3.0's NAME.EXE, of the files OWN in src/ and three of TDRF's. What is done is build30() in
+    ../tdstrip/tools/build.py. MORE is for that"""
+    tdrf = os.path.join(R, '..', 'tdrf', 'src')
+    return tdstrip.build30(root, name, sha, [os.path.join(R, 'src', n) for n in own] +
+                           [os.path.join(tdrf, n) for n in ('WRITEOPT.C', 'SERIAL.C', 'NETBIOS.C')],
+                           [os.path.join(R, 'src', 'include', 'TDREMOTE.H')] +
+                           [os.path.join(tdrf, 'include', n) for n in ('REMOTE.H', 'NETBIOS.H')],
+                           options='-DREMOTE -TjNOSMART ' + options, startup=with_8087, **more)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bc30']:
+        sys.exit(build30(R, 'TDREMOTE', '7d89facb0c3d0bea69b1cabb1b68846a80d1eef47dfd4b2ca2b49c0297190fb2', ['TDREMOTE.C', 'CHILD.C', 'CPU.C']))
     src = lambda *names: [os.path.join(R, 'src', n) for n in names]
     tdrf = os.path.join(R, '..', 'tdrf', 'src')
     sys.exit(build(R, 'TDREMOTE', '9e2767bb256a15dcddddf9db0cb56614eea6b624a712d85c753333eb4a45e09c',

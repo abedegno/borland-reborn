@@ -1,5 +1,13 @@
 /* TDREMOTE.H: what the files of TDREMOTE share, with REMOTE.H of TDRF */
 
+#ifdef BC30
+/* match: ports are read and written with the library's functions */
+#undef inportb
+#undef outportb
+#undef inport
+#undef outport
+#endif
+
 /* here a packet that comes in is a request, and one that goes out an answer */
 #define request		reply
 #define answer		send
@@ -62,8 +70,8 @@ struct flags {
 /* the program's registers, as the debugger gets them */
 struct regs {
 	long eax, ebx, ecx, edx, esp, ebp, esi, edi;
-	struct flags flags;
-	unsigned ip, cs, ds, ss, es, fs, gs;
+	struct flags flagBits;
+	unsigned ip, segCS, segDS, segSS, segES, segFS, segGS;	/* DOS.H's structures have a cs, a ds etc. */
 };
 
 /* what is in the 8087, as FSAVE writes it */
@@ -177,9 +185,19 @@ void far serve(void);
 void far dispatch(void);
 
 /* CHILD.C: the program that is debugged */
-extern vector int34;	/* of EMULATORINT, before the program */
-extern struct fpu savedFpu;		/* the program's */
+/* match: Borland C++ 3.0's compiler gives the variables addresses in the opposite order of their first declarations, so
+   the order here matters */
+#ifndef TFREMOTE
+extern unsigned programSegment;	/* its PSP, 0 without a program */
+#endif
+extern struct regs programRegs;
+extern struct fpu savedFpu;	/* the program's */
 extern char resident;
+#ifdef BC30
+extern char fpuKind;		/* detectFpu()'s answer */
+#else
+#define fpuKind		_8087	/* the start-up module's */
+#endif
 void far emsInit(void);
 unsigned far getPsp(void);
 void far newProgram(void);
@@ -201,11 +219,12 @@ void far freeResident(void);
 
 #ifdef TFREMOTE
 extern char timerRate;
-extern char useTicksOnly;		/* time is counted in ticks of the rate that was asked for, not measured */
-extern long programTicksSent;
-extern char hasStubs;		/* the program has an overlay manager that calls overlayHook */
 extern vector realTimer, oldKeyboard;
+extern char useTicksOnly;	/* time is counted in ticks of the rate that was asked for, not measured */
+extern long programTicksSent;
 extern char far *runPoint;	/* where to put a breakpoint back after one instruction */
+extern char callKind;		/* CALL_NEAR etc., of the function that a breakpoint is in */
+extern char hasStubs;		/* the program has an overlay manager that calls overlayHook */
 void far countTick(void);
 void far startTimer(void);
 void far stopTimer(void);
@@ -220,8 +239,16 @@ void far timeHooks(void);
 #endif
 
 /* CPU.C: what has to be done in assembler */
-extern struct regs programRegs;
+#ifdef TFREMOTE
+extern char nowInProgram;	/* the program runs, not TFREMOTE */
+#endif
 extern char stopWhy;
+#ifdef TFREMOTE
+extern long startTime, stoppedTime;
+extern long *resultTo;		/* where readTimer puts the time */
+extern char isTiming;		/* the program's time is being measured */
+extern unsigned overhead;	/* of measuring */
+#endif
 extern char cpuType;		/* detectCpu()'s answer */
 #ifndef TFREMOTE
 void far beforeStep(void);
@@ -237,15 +264,10 @@ int far detectCpu(void);
 void far detectFpu(void);
 void far saveFpu(void);
 void far restoreFpu(void);
-void far fillMemory(unsigned segment, unsigned offset, char value, unsigned length);
+void far fillMemory(unsigned segment, unsigned start, char value, unsigned length);
 int far fpuType(void);
 
 #ifdef TFREMOTE
-extern char isTiming;		/* the program's time is being measured */
-extern char nowInProgram;		/* the program runs, not TFREMOTE */
-extern long *resultTo;	/* where readTimer puts the time */
-extern long startTime, stoppedTime;
-extern unsigned overhead;	/* of measuring */
 void far divideHandler(void);
 void far keyboardHandler(void);
 void far tickHandler(void);

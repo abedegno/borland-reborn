@@ -47,11 +47,14 @@ struct options {
 	char speed;		/* 0 to 3 */
 #ifdef BC30
 	char link;		/* SERIAL or NETWORK */
+#ifndef REMOTE
 	char localName[17];	/* of the two machines on the network */
-	char remoteName[17];
+#endif
+	char remoteName[17];	/* TDREMOTE's own */
 #endif
 };
 #ifdef BC30
+
 #define SERIAL		1
 #define NETWORK		2
 #endif

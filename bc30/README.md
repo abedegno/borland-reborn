@@ -12,9 +12,11 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`TDNMI`](../bc20/tdnmi/) 1.50 | 644 | byte-identical | as 2.0's: TASM 2.51 and TLINK. Only the year in its banner is another, 1989 for 1991 |
+| [`TDREMOTE`](../bc20/tdremote/) 3.00 | 23,852 | byte-identical | as `TDSTRIP` |
 | [`TDRF`](../bc20/tdrf/) 3.00 | 21,580 | byte-identical | as `TDSTRIP` |
 | [`TRANCOPY`](../bc20/trancopy/) | 18,102 | byte-identical | as the message filters |
 | [`TDSTRIP`](../bc20/tdstrip/) 3.00 | 13,836 | byte-identical | 3.0's own BCC and TLINK 5.0; 2.0's library as released, with an older start-up module |
+| [`TFREMOTE`](../bc20/tfremote/) 2.0 | 27,730 | byte-identical | as `TDSTRIP`, but by a version of 3.0's BCC that was not sold: one byte is changed |
 | [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 

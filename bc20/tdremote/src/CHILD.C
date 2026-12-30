@@ -1,4 +1,5 @@
 /* opts: -mm -O -d -k- */
+/* opts30: -mm -O -Z -d -k- -B */
 /* CHILD.C: the program that is debugged: its memory, its PSP and its interrupt vectors, and what the
    debugger is told when it stops */
 #include <stdio.h>
@@ -64,6 +65,9 @@ extern void far *_brklvl;	/* the end of our memory */
 
 #ifndef TFREMOTE
 char resident = 0;		/* TDREMOTE has become resident */
+#ifdef BC30
+char fpuKind = 0;
+#endif
 #else
 char timerRate = 1;
 #endif
@@ -72,7 +76,38 @@ char emsName[] = "EMMXXXX0";
 int overlayCall = 0x3FCD;	/* int 3Fh: calls a function in an overlay */
 #endif
 
-/* match: the compiler puts these in the order of a sum over their names */
+/* match: as in CPU.C */
+#ifdef BC30
+#ifndef TFREMOTE
+unsigned programSegment;	/* its PSP, 0 without a program */
+#endif
+struct regs programRegs;
+#ifndef TFREMOTE
+struct fpu savedFpu;
+#else
+vector realTimer, oldKeyboard;
+char useTicksOnly;
+long programTicksSent;
+char far *runPoint;
+char callKind;			/* CALL_NEAR etc., of the function that a breakpoint is in */
+char hasStubs;
+char timeRuns;			/* startTimer() has been called */
+unsigned programSegment;	/* its PSP, 0 without a program */
+#endif
+unsigned programPsp;		/* DOS's while the program runs: it may start others */
+unsigned ourPsp;
+vector startVectors[NVECTORS];	/* interrupts 0 to 33h as they were at the start */
+#ifndef TFREMOTE
+unsigned programSegment2;	/* the same as programSegment; not used */
+#endif
+unsigned emsUsed;		/* pages, before the program */
+unsigned pagesElsewhere;	/* never set */
+unsigned emsFrame;		/* the page frame's segment; 0 without EMS */
+#ifndef TFREMOTE
+vector int34;
+#endif
+unsigned dosPsp;		/* DOS's, as switchPsp left it */
+#else
 unsigned dosPsp;		/* DOS's, as switchPsp left it */
 unsigned pagesElsewhere;		/* never set */
 unsigned programPsp;		/* DOS's while the program runs: it may start others */
@@ -100,6 +135,7 @@ char far *runPoint;
 char timeRuns;			/* startTimer() has been called */
 #endif
 vector startVectors[NVECTORS];	/* interrupts 0 to 33h as they were at the start */
+#endif
 
 /* is there an EMS driver? Then its interrupt goes to a segment that has the driver's name at 10 */
 int far emsPresent(void)
@@ -139,14 +175,14 @@ int far emsPagesUsed(void)
 {
 	int handles;
 	int total;
-	struct handle table[255];
+	struct handle used[255];
 	struct handle *p;
 
-	p = table;
+	p = used;
 	total = 0;
 	asm	mov	ax, ds
 	asm	mov	es, ax
-	asm	lea	di, table
+	asm	lea	di, used
 	asm	mov	ah, 4Dh
 	asm	int	EMS
 	asm	or	ah, ah
@@ -235,8 +271,8 @@ void far pascal switchPsp(unsigned psp)
 /* a new program's flags: only the interrupts are on */
 void far initFlags(void)
 {
-	*(unsigned *)&programRegs.flags = 0;
-	programRegs.flags.interrupts = 1;
+	*(unsigned *)&programRegs.flagBits = 0;
+	programRegs.flagBits.interrupts = 1;
 }
 
 /* R_NEWPROGRAM: makes a program of up to 64 KB with nothing in it but a PSP */
@@ -261,7 +297,7 @@ void far newProgram(void)
 	programSegment = programPsp = getPsp();
 	switchPsp(ourPsp);
 	PSPWORD(programSegment, PSP_ENVIRONMENT) = 0;
-	programRegs.cs = programRegs.ss = programRegs.ds = programRegs.es = programSegment;
+	programRegs.segCS = programRegs.segSS = programRegs.segDS = programRegs.segES = programSegment;
 	programRegs.ip = 0x100;				/* behind the PSP */
 	*(unsigned *)&programRegs.esp = 0x80;		/* a small stack in it, before the arguments */
 	initFlags();
@@ -298,7 +334,7 @@ void far runProgram(void)
 {
 #ifdef TFREMOTE
 	runPoint = *(void far **)&programRegs.ip = ARGUMENTS(struct runArguments)->address;
-	*(int *)&programRegs.flags = ARGUMENTS(struct runArguments)->runFlags;
+	*(int *)&programRegs.flagBits = ARGUMENTS(struct runArguments)->runFlags;
 #endif
 	switchPsp(programPsp);
 #ifndef TFREMOTE
@@ -352,10 +388,10 @@ int far loadProgram(char *name, char *arguments, unsigned *segment)
 	asm	mov	es, programSegment
 	asm	mov	word ptr es:[PSP_TERMINATE], offset terminated
 	asm	mov	word ptr es:[PSP_TERMINATE + 2], seg terminated
-	programRegs.es = programRegs.ds = programPsp = programSegment;
-	programRegs.cs = block.cs;
+	programRegs.segES = programRegs.segDS = programPsp = programSegment;
+	programRegs.segCS = block.cs;
 	programRegs.ip = block.ip;
-	programRegs.ss = block.ss;
+	programRegs.segSS = block.ss;
 	*(unsigned *)&programRegs.esp = block.sp;
 	initFlags();
 	restoreVectors();
@@ -375,7 +411,7 @@ int far emulator(void)
 		unsigned far *q;
 
 		p--;
-		FP_SEG(q) = programRegs.ss;
+		FP_SEG(q) = programRegs.segSS;
 		FP_OFF(q) = *p;
 		signature = *(long far *)q;
 		return signature == EMULATOR_MARK;
@@ -423,7 +459,7 @@ static int near pascal isIndirectCall(unsigned segment, unsigned offset, int isF
 }
 
 /* a word on the program's stack */
-#define STACK(n)	(*(unsigned far *)MK_FP(programRegs.ss, *(unsigned *)&programRegs.esp + (n)))
+#define STACK(n)	(*(unsigned far *)MK_FP(programRegs.segSS, *(unsigned *)&programRegs.esp + (n)))
 
 /* sets callKind: how the function at address, whose first instruction is next, was called. It looks at
    the instruction before the return address */
@@ -437,16 +473,26 @@ static void near pascal findCall(void far **address)
 
 	farCall = 0;
 	nearCall = 0;
-	opcode = *(char far *)MK_FP(programRegs.cs, (offset = STACK(0)) - 3);
-	if ((opcode == CALL || opcode == BREAKPOINT) &&
-	    *(int far *)MK_FP(programRegs.cs, offset - 2) + offset == FP_OFF(*address)) {
-		if (*(char far *)MK_FP(programRegs.cs, offset - 4) == PUSHCS)
+#ifdef BC30
+	if (((opcode = *(char far *)MK_FP(programRegs.segCS, (offset = STACK(0)) - 3)) == CALL ||
+#else
+	opcode = *(char far *)MK_FP(programRegs.segCS, (offset = STACK(0)) - 3);
+	if ((opcode == CALL ||
+#endif
+	    opcode == BREAKPOINT) &&
+	    *(int far *)MK_FP(programRegs.segCS, offset - 2) + offset == FP_OFF(*address)) {
+		if (*(char far *)MK_FP(programRegs.segCS, offset - 4) == PUSHCS)
 			farCall = 1;
 		else
 			nearCall = 1;
 	} else {
+#ifdef BC30
+		if ((opcode = *(char far *)MK_FP(segment = STACK(2), (offset = STACK(0)) - 5)) == CALLFAR ||
+#else
 		opcode = *(char far *)MK_FP(segment = STACK(2), (offset = STACK(0)) - 5);
-		if (opcode == CALLFAR || opcode == BREAKPOINT) {
+		if (opcode == CALLFAR ||
+#endif
+		    opcode == BREAKPOINT) {
 			FP_OFF(target) = *(unsigned far *)MK_FP(segment, offset - 4);
 			FP_SEG(target) = *(unsigned far *)MK_FP(segment, offset - 2);
 			if (*address == target)
@@ -466,7 +512,7 @@ static void near pascal findCall(void far **address)
 				farCall = 1;
 		}
 		if (!nearCall && !farCall)
-			if (isIndirectCall(programRegs.cs, offset, 0))
+			if (isIndirectCall(programRegs.segCS, offset, 0))
 				nearCall = 1;
 			else if (isIndirectCall(segment, offset, 1))
 				farCall = 1;
@@ -518,8 +564,8 @@ void far programStopped(void)
 	} else {
 		ANSWER_AS(struct stopAnswer).address = *(void far **)&programRegs.ip;
 		ANSWER_AS(struct stopAnswer).callKind = callKind;
-		ANSWER_AS(struct stopAnswer).stopFlags = *(int *)&programRegs.flags;
-		ANSWER_AS(struct stopAnswer).stopSS = programRegs.ss;
+		ANSWER_AS(struct stopAnswer).stopFlags = *(int *)&programRegs.flagBits;
+		ANSWER_AS(struct stopAnswer).stopSS = programRegs.segSS;
 		ANSWER_AS(struct stopAnswer).stopSP = *(int *)&programRegs.esp;
 	}
 	time = stoppedTime - startTime;
@@ -549,7 +595,7 @@ void far resetNMI(void)
 /* is there an 8087, or has the program an emulator? Not used */
 int far hasFpu(void)
 {
-	return _8087 || emulator();
+	return fpuKind || emulator();
 }
 
 #endif
@@ -557,12 +603,22 @@ int far hasFpu(void)
 /* carries out requests until the profiler sends an acknowledgement */
 void far waitAcknowledge(void)
 {
+#ifdef BC30
+	for (;;) {
+		while (!received())
+			;
+		if (request.length == 0)
+			break;
+		dispatch();
+	}
+#else
 	for (;;)
 		if (received()) {
 			if (request.length == 0)
 				break;
 			dispatch();
 		}
+#endif
 }
 #endif
 
@@ -577,12 +633,22 @@ void far pascal overlayLoaded(int function, unsigned segment, unsigned offset)
 	ANSWER_AS(struct overlayAnswer).segment = segment;
 	ANSWER_AS(struct overlayAnswer).function = function;
 	sendPacket();
+#ifdef BC30
+	for (;;) {
+		while (!received())
+			;
+		if (request.length == 0)
+			break;
+		dispatch();
+	}
+#else
 	for (;;)
 		if (received()) {
 			if (request.length == 0)
 				break;
 			dispatch();
 		}
+#endif
 #else
 	long time;
 
@@ -623,7 +689,11 @@ void far memoryInfo(void)
 	unsigned free;
 	char *p;
 	struct memoryAnswer *info;
+#ifdef BC30
+#define n	_CX		/* match: the compiler does not put a variable there */
+#else
 	int n;
+#endif
 
 	info = (struct memoryAnswer *)answer.data;
 	free = allocmem(ALLMEMORY, 0);
@@ -642,8 +712,9 @@ void far memoryInfo(void)
 	info->dosVersion = bdos(DOS_VERSION, 0, 0);
 	info->zero2 = 0;
 	p = info->changed;
-	for (n = 0; n < NVECTORS; n++)
+	for (n = 0; (int)n < NVECTORS; n++)
 		*p++ = startVectors[n] != *(vector far *)MK_FP(0, n * 4);
+#undef n
 	answer.length = sizeof *info;
 	sendPacket();
 }

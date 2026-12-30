@@ -59,12 +59,34 @@ def build(root, name, sha, modules, headers=()):
     return 1
 
 
-def build30(root, name, sha, modules, headers=()):
+# 3.0's BCC as sold starts a new LEDATA record of the .OBJ file at a two-byte offset that would begin after byte 3F8h of the
+# record; only a 32-bit one needs that. 2.0's BCC allows 3FEh (ADD_RELOCATION in ../../bcc/src/output/OBJSEGS.C). TFREMOTE's
+# relocation table shows that its compiler still did: one record of TDREMOTE.OBJ holds fixups at 7FDh and BF8h, 3FBh apart.
+# The change makes the test for that kind of fixup, `cmp word [bp+0Ah],1', repeat the one before it, for kind 0Bh.
+EARLIER_AT, EARLIER_OLD = 0x884C8, bytes.fromhex('837E0A01')
+
+
+def earlier30(out):
+    """a copy of 3.0's BCC.EXE with the record limit from before the release; its path"""
+    d = bytearray(open(os.path.join(lib.TC, 'BC30', 'BIN', 'BCC.EXE'), 'rb').read())
+    if d[EARLIER_AT:EARLIER_AT + 4] != EARLIER_OLD:
+        sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
+    d[EARLIER_AT + 3] = 0x0B
+    path = os.path.join(out, 'BCC.EXE')
+    with open(path, 'wb') as f:
+        f.write(d)
+    return path
+
+
+def build30(root, name, sha, modules, headers=(), options='', startup=lambda text: text, earlier=False):
     """link Borland C++ 3.0's NAME.EXE from ROOT/src's modules (.C or .ASM, in the order they are linked in) and compare it: the
-    same start-up module, but the C files compiled with 3.0's BCC, 2.0's released CM.LIB, and 3.0's TLINK"""
+    same start-up module, but the C files compiled with 3.0's BCC, 2.0's released CM.LIB, and 3.0's TLINK. MODULES and
+    HEADERS can also be full paths. OPTIONS are for every C file; STARTUP changes the start-up module's source; EARLIER is
+    for the changed compiler of earlier30()"""
     sys.path.insert(0, os.path.join(lib.R, '..', 'tools'))
     import bc30build, padlib
     src = lambda *n: os.path.join(root, 'src', *n)
+    base = os.path.basename
     tc = lambda *n: os.path.join(lib.TC, *n)
     original = tc('BC30', 'IDE', name + '.EXE')
     if not os.path.exists(original):
@@ -73,19 +95,21 @@ def build30(root, name, sha, modules, headers=()):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     with open(os.path.join(out, 'C0.ASM'), 'wb') as f:
-        f.write(lib.startup.source(lib.TC))
+        f.write(startup(lib.startup.source(lib.TC)))
     put = [(os.path.join(out, 'C0.ASM'), 'C0.ASM'), (tc('TC101', 'STARTUP', 'RULES.ASI'), 'RULES.ASI'),
            (tc('BC30', 'INCLUDE'), 'INCLUDE'), (tc('BC20', 'LIB', 'CM.LIB'), 'CM.LIB')]
-    put += [(src(m), m) for m in modules] + [(src('include', h), h) for h in headers]
+    put += [(src(m), base(m)) for m in modules] + [(src('include', h), base(h)) for h in headers]
     lines = [lib.startup.ASSEMBLE]
     for m in modules:
-        lines.append('TASM %s %s' % (lib.opts(src(m)), m) if m.endswith('.ASM') else
-                     'BCC -c -DBC30 %s -IINCLUDE %s' % (bc30build.switches(src(m)), m))
+        lines.append('TASM %s %s' % (lib.opts(src(m)), base(m)) if m.endswith('.ASM') else
+                     'BCC -c -DBC30 %s %s -IINCLUDE %s' % (options, bc30build.switches(src(m)), base(m)))
     with open(os.path.join(out, 'LINK.RSP'), 'w', newline='\r\n') as f:
-        f.write('+\n'.join(['C0M'] + [m.split('.')[0] for m in modules]) + f'\n{name},{name},CM\n')
+        f.write('+\n'.join(['C0M'] + [base(m).split('.')[0] for m in modules]) + f'\n{name},{name},CM\n')
     put.append((os.path.join(out, 'LINK.RSP'), 'LINK.RSP'))
     lines.append('TLINK /c /m @LINK.RSP')
     stage = [tc('BC20', 'BIN', 'TASM.EXE')] + [tc('BC30', 'BIN', n) for n in bc30build.NEW]
+    if earlier:
+        stage = [earlier30(out)] + [p for p in stage if base(p) != 'BCC.EXE']
     _, log = padlib.dosrun(os.path.join(out, 'out'), put, lines, [name + '.EXE', name + '.MAP'], stage=stage)
     ours = padlib.read(os.path.join(out, 'out', name + '.EXE'))
     if ours is None:

@@ -102,7 +102,9 @@ void far pascal writeOptions(char *program)
 			write(file, &options.speed, 1);
 #ifdef BC30
 			write(file, &options.link, 1);
+#ifndef REMOTE
 			write(file, options.localName, sizeof options.localName);
+#endif
 			write(file, options.remoteName, sizeof options.remoteName);
 #endif
 			close(file);

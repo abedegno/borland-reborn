@@ -1,4 +1,5 @@
 /* opts: -mm -O -d */
+/* opts30: -mm -O -Z -d */
 /* TDREMOTE.C: carries out what Turbo Debugger asks for from the other end of a serial line. With TFREMOTE
    defined it is the Turbo Profiler's TFREMOTE */
 #include <stdio.h>
@@ -13,18 +14,29 @@
 #include <sys\stat.h>
 #include "REMOTE.H"
 #include "TDREMOTE.H"
+#ifdef BC30
+#include "NETBIOS.H"
+#endif
 
 #ifndef TFREMOTE
 #define PROGRAM		"TDREMOTE"
 #define CALLER		"Debugger"
 #define TITLE		"TD Remote Program Loader Version "
+#ifdef BC30
+#define VERSION		"3.00"
+#else
 #define VERSION		"2.51"
+#endif
 #define COPYRIGHT	"  Copyright (c) 1988, 1991 Borland Intl\n\n"
 #else
 #define PROGRAM		"TFREMOTE"
 #define CALLER		"Profiler"
 #define TITLE		"TF Remote Program Loader Version "
+#ifdef BC30
+#define VERSION		"2.0"
+#else
 #define VERSION		"1.11"
+#endif
 #define COPYRIGHT	" Copyright (c) 1990,91 Borland International\n\n"
 #endif
 #define BUFFERSIZE	2048
@@ -35,6 +47,9 @@
 char buffer[BUFFERSIZE] =
 	"Syntax: " PROGRAM " [options]\n"
 	"\n"
+#ifdef BC30
+	"  -rn<Name>   Run on a network with remote machine named <Name>\n"
+#endif
 	"  -rp<#>      Set COM # port for remote link: 1=COM1, 2=COM2\n"
 	"  -rs<#>      Set link speed: 1=9600 bps, 2=19Kbps, 3=38Kbps, 4=115Kbps\n"
 	"  -w          Write options to exe file\n"
@@ -70,14 +85,25 @@ struct handler divide = { 0, divideHandler, 0 };
 #endif
 struct handler step = { 1, stepHandler, 0 };
 struct handler breakpoint = { 3, breakpointHandler, 0 };
+#ifdef BC30
+struct options options = { "$(*!@#$", 0, 3, SERIAL, "REMOTE" };
+#else
 struct options options = { "$(*!@#$", 0, 3 };
+#endif
 char breakHit = 0;			/* Ctrl-Break was pressed */
 
-/* match: the compiler puts these in the order of a sum over their names */
+/* match: as in CPU.C */
+#ifdef BC30
+unsigned savedSP;
+char savedMode;				/* of the screen */
+struct ffblk fileFound;
+char oldName[PATHSIZE - 1];		/* R_RENAME */
+#else
 char oldName[PATHSIZE];		/* R_RENAME */
 unsigned savedSP;
 char savedMode;				/* of the screen */
 struct ffblk fileFound;
+#endif
 
 /* the screen's mode */
 int far getMode(void)
@@ -192,8 +218,14 @@ char *speeds[] = { "9600 ", "19 K", "38 K", "115 K" };
 static void near pascal option(char *arg)
 {
 	char *p;
+#ifdef BC30
+	char *c;
+#endif
 
 	p = arg + 2;
+#ifdef BC30
+	strlwr(arg);
+#endif
 	switch (arg[1]) {
 	case '?':
 	case 'h':
@@ -204,17 +236,42 @@ static void near pascal option(char *arg)
 	case 'r':
 		switch (*p++) {
 		case 'p':
-			if ((options.port = atoi(p) - 1) < 0 || options.port > 1) {
+			options.port = atoi(p) - 1;
+			if (options.port < 0 || options.port > 1) {
 				badOption(arg);
+#ifndef BC30
 				(void)0;	/* match: keeps this call apart from the next ones */
+#endif
 			}
 			break;
 		case 's':
-			if ((options.speed = atoi(p) - 1) < 0 || options.speed > 3) {
+			options.speed = atoi(p) - 1;
+			if (options.speed < 0 || options.speed > 3) {
 				badOption(arg);
+#ifndef BC30
 				(void)arg;	/* match: as above */
+#endif
 			}
 			break;
+#ifdef BC30
+		case 'n':	/* -rn- for no network, or this machine's name */
+			if (*p == '-')
+				options.link = SERIAL;
+			else {
+				c = p;
+				options.link = NETWORK;
+				if (*c == 0 || *c == ' ')
+					break;
+				strncpy(options.remoteName, c, NAMELEN);
+				options.remoteName[NAMELEN] = 0;
+				for (c = options.remoteName; *c; c++)	/* strlwr() has done this */
+					if (*c >= 'A' && *c <= 'Z')
+						*c = *c + 'a' - 'A';
+				p = strchr(p, ' ');
+				break;
+			}
+			break;
+#endif
 		default:
 			badOption(arg);
 		}
@@ -379,7 +436,9 @@ static void near receiveFile(void)
 		printf("\nDownload %s\n", failed ? "failed, write error on disk (disk may be full)" : "complete");
 		if (failed) {
 			unlink(name);
+#ifndef BC30
 			(void)0;	/* match: keeps this call's end apart from the next one's */
+#endif
 		}
 	} else
 		printf("\nCan't create file\n");
@@ -508,7 +567,8 @@ void far sendFile(void)
 	int n;
 	int file;
 
-	if ((file = open(request.data + 1, O_RDONLY | O_BINARY)) >= 0) {
+	file = open(request.data + 1, O_RDONLY | O_BINARY);
+	if (file >= 0) {
 		sendResult(1);
 		waitSecond();
 		while ((n = read(file, answer.data + 1, FILEBLOCK)) > 0) {
@@ -649,6 +709,12 @@ void far serve(void)
 	for (;;) {
 		while (!received())
 			if (breakHit) {
+#ifdef BC30
+				if (options.link == NETWORK && netOpen) {
+					endSession();
+					deleteName(options.remoteName);
+				}
+#endif
 #ifndef TFREMOTE
 				restorePsp();
 #endif
@@ -657,6 +723,33 @@ void far serve(void)
 		dispatch();
 	}
 }
+
+#ifdef BC30
+/* lets the debugger's machine call this one, now or later */
+void far waitCaller(void)
+{
+	if (options.link != NETWORK)
+		return;
+	while (listenFor(options.remoteName, 0, 0) != 0 && !breakHit)
+		;
+}
+
+/* makes this machine known on the network */
+void far startNetwork(void)
+{
+	char text[80];
+
+	if (options.link == NETWORK) {
+		if (findNetbios() != NO_COMMAND || resetAdapter() != 0)
+			fatal("No network present");
+		sprintf(text, "Adding remote name \"%s\"", options.remoteName);
+		puts(text);
+		netError(addName(options.remoteName));
+		netOpen = 1;
+		waitCaller();
+	}
+}
+#endif
 
 /* carries out the request that has come in */
 void far dispatch(void)
@@ -669,12 +762,22 @@ void far dispatch(void)
 	case R_QUIT:
 #ifndef TFREMOTE
 		puts("Link broken");
+#ifdef BC30
+		endSession();
+#endif
 		if (resident)
 			freeResident();
 		usePsp();
+#ifdef BC30
+		waitCaller();
+#endif
 #else
 		usePsp();
 		puts("Link broken");
+#ifdef BC30
+		endSession();
+		waitCaller();
+#endif
 #endif
 		break;
 	case R_HELLO:
@@ -754,6 +857,10 @@ void far dispatch(void)
 	case R_WRITEFPU:
 		writeFpu();
 		break;
+#ifdef BC30
+	case R_STOP:
+		break;
+#endif
 #endif
 	case R_ISDIR:
 		usePsp();
@@ -803,8 +910,10 @@ void far dispatch(void)
 	case R_RESIDENT:
 		stayResident();
 		break;
+#ifndef BC30
 	case R_STOP:
 		break;
+#endif
 #else
 	case R_TIMER:
 		setTimer();
@@ -858,9 +967,14 @@ void far main(int argc, char **argv)
 	initHooks();
 #endif
 	connected++;
+#if defined(BC30) && !defined(TFREMOTE)
+	startNetwork();
+#endif
 	puts("Waiting for handshake (press Ctrl-Break to quit)");
 #ifndef TFREMOTE
 	saveFpu();
+#elif defined(BC30)
+	startNetwork();
 #endif
 	serve();
 }

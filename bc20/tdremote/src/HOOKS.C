@@ -1,4 +1,5 @@
 /* opts: -mm -O -d -k- -r- */
+/* opts30: -mm -O -Z -d -k- -r- -B */
 /* HOOKS.C: only in TFREMOTE: measures the time that interrupts take, for R_HOOK. Each hooked interrupt
    has a number here, its place in hooks; int 21h always has the last one. */
 #include <stdio.h>
@@ -31,7 +32,24 @@ struct hook {
 	{ 0, hook0, 0 }, { 0, hook1, 0 }, { 0, hook2, 0 }, { 0, hook3, 0 }, { 0, hook4, 0 }, { DOS, dosHook, 0 }
 };
 
-/* match: the compiler puts these in the order of a sum over their names */
+/* match: as in CPU.C. The four with _cs point to variables in the code segment, in hookReturn() */
+#ifdef BC30
+char hookCount;
+char intNumber;
+vector _cs *savedVectorTable;
+char _cs *functions;
+char _cs *depthNow;
+char _cs *dosPlace;
+unsigned hookSS;
+unsigned hookSP;
+unsigned dosDs;				/* ax, ds and the flags after a DOS call */
+unsigned dosAx;
+unsigned flagsReturned;
+void far *fileBufferAddress;		/* ds:dx of the last DOS call with a file */
+long callStarted[NHOOKS];		/* when each interrupt was called */
+unsigned ourMeasuring;			/* of measuring: timeHooks() */
+long returnedTime;			/* when it returned */
+#else
 /* the first two and `depthNow' and `functions' point to variables in the code segment, in hookReturn() */
 char _cs *dosPlace;
 vector _cs *savedVectorTable;
@@ -48,6 +66,7 @@ unsigned hookSP;
 char intNumber;
 long returnedTime;			/* when it returned */
 unsigned ourMeasuring;		/* of measuring: timeHooks() */
+#endif
 
 /* the end of a handler: al is the hook's number. On the stack are the return address of this function
    and ax, then the return address of the interrupt */
@@ -408,7 +427,8 @@ void far pascal unhookInterrupt(int number)
 	struct hook *p;
 	void (far *handler)(void);
 
-	if ((number = find(number) - 1) != -1) {
+	number = find(number) - 1;
+	if (number != -1) {
 		p = &hooks[number];
 		if (number == DOS) {		/* bug: number is a place now, so this is never so */
 			place = number;
@@ -484,7 +504,7 @@ void far timeHooks(void)
 
 	isTiming = 1;
 	exactTimer();
-	for (;;) {
+	do {
 		again = 0;
 		resultTo = &stoppedTime;
 		asm	cli
@@ -522,9 +542,7 @@ next2:
 		asm	and	al, 1
 		asm	mov	again, al
 		asm	sti
-		if (again == 0)
-			break;
-	}
+	} while (again != 0);
 	ourMeasuring = (unsigned)startTime - (unsigned)stoppedTime;
 	normalTimer();
 }
