@@ -42,14 +42,11 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 extern unsigned int near pascal OVR_IMAGE_SIZE(void far *metadata);
+#include "VERSION.H"
 #ifdef TC101
 #include "RHOUT.H"
 #define NODE_METADATA(n) (((struct HeapOutputNodeView near *)(n))->output)
-/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
-   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
-#define ON_STACK(v) (void)&v
 #else
-#define ON_STACK(v)
 #define NODE_METADATA(n) MK_FP((unsigned int)(n)->next_free,(unsigned int)(n)->previous_free)
 #endif
 

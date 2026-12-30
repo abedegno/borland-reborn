@@ -15,13 +15,9 @@
    in DX:AX by asm: a documented exception (fall-off-end).  DS is bank 0
    (HEAP_DESCRIPTOR_SEGMENTS[0]) there, so the DGROUP: overrides only give
    the field offsets.  Callers declare it long (FLOWBLK, SYMSCANC). */
+#include "VERSION.H"
 #include "RHHEAP.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 /* Returns, in bytes, the bank-0 space free or reclaimable, less the 400h reserve. */
 long HEAP_ENTRY HEAP_SPACE_BELOW_LIMIT(void)
 {

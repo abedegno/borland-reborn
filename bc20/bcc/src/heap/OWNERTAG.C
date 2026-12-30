@@ -11,12 +11,8 @@
    and restore the old tag afterwards (COMPILE_ONE_FILE). A later "free all nodes with tag
    T" (FREE_TAG_NODES) then releases everything allocated in between. _loadds makes the
    function load DS itself, since it is called from overlays. */
+#include "VERSION.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 void HEAP_ENTRY SET_DEFAULT_OWNER_TAG(unsigned char value)   /* Sets the owner tag that new heap blocks are given. */
 {
     HEAP_DEFAULT_OWNER_TAG=value;

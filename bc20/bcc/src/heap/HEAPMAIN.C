@@ -62,6 +62,7 @@
    (patched to movsd on a 386) and then rewrite the handle.  The swap-file
    hooks page blocks through the file in 512-byte units. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RHHEAP.H"
 #include "RHOUT.H"
 #include "DATA.H"
@@ -97,18 +98,6 @@ extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
 extern unsigned int near pascal NEW_ITEM_PAGE(void);
 #include "RHHOOK.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
-#ifdef TC101
-/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
-   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
-#define ON_STACK(v) (void)&v
-#else
-#define ON_STACK(v)
-#endif
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 extern unsigned char far SWAP_EXCHANGE_ALLOWED;
 extern unsigned int near pascal RH_PREPARE_DESCRIPTORS(void);

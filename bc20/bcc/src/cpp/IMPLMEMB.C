@@ -35,10 +35,8 @@
 
 /* 1.01 keeps the function flags in a byte. */
 #ifdef TC101
-#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
 #define SET_BITS(variable,bits) variable=variable|(bits)
 #else
-#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
 #define SET_BITS(variable,bits) variable|=bits
 #endif
 

@@ -13,15 +13,11 @@
    called with (1, 100h) and the allocation retried if it frees memory;
    otherwise HEAP_STATUS is set to 1000h, the hook called with (1, 1000h) and
    1000h returned.  Returns 0 on success. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 /* Existing real program-data byte supplies only its fixed segment here;
    this body neither reads it nor depends on its value or offset. */
@@ -31,7 +27,7 @@ extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 /* Allocates a bank-0 block of request bytes whose segment the heap keeps in *output; returns 0, or 1000h. */
-static unsigned int HEAP_ENTRY POOL_INIT(unsigned int far *output,
+STATIC_20 unsigned int HEAP_ENTRY POOL_INIT(unsigned int far *output,
     unsigned int request)
 {
     HeapNode near *node;

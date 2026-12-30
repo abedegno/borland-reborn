@@ -18,6 +18,7 @@
 /* context-call: 0x244 EXIT EXIT_BODY */
 /* The helper sources named above change the -G switch; the #pragma option below sets
    it for this file again. */
+#include "VERSION.H"
 #ifdef TC101       /* 1.01 sets and reads the vectors through the library functions themselves */
 extern void far *far pascal RTL_GETVECT(unsigned int);
 extern void far pascal RTL_SETVECT(unsigned int,void far *);
@@ -89,7 +90,7 @@ extern void far pascal SHUTDOWN_HEAP_BANKS(void);
 
 /* RMAIN13C: the start-up code passes the DOS command line split into argc/argv. Never
    returns: it ends in EXIT. */
-static void far cdecl RMAIN13C(int argc,ArgVector argv)
+STATIC_20 void far cdecl RMAIN13C(int argc,ArgVector argv)
 {
     int saved_count;
     ArgVector saved_argv;

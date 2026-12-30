@@ -9,6 +9,7 @@
    point.  EXIT (REXIT09F.C) puts the old vector back. */
 /* The interrupt attribute saves the interrupted registers, loads DS and returns through
    IRET; the handler only sets the flag. */
+#include "VERSION.H"
 #ifdef IDE
 /* The IDE's handlers for Ctrl-C and Ctrl-Break.  Neither ends the program:
    the compiler, the linker and the others ask CTRL_BREAK_PRESSED (RCTRL23.C) and stop by
@@ -45,7 +46,7 @@ void interrupt far CTRL_BREAK_HANDLER(void)
 #ifdef TC101
 extern void far *SAVED_INT1B_VECTOR;
 #endif
-static void interrupt RIRQ1B(void)   /* Ctrl-Break interrupt handler: sets CTRL_BREAK_SEEN. */
+STATIC_20 void interrupt RIRQ1B(void)   /* Ctrl-Break interrupt handler: sets CTRL_BREAK_SEEN. */
 {
     CTRL_BREAK_SEEN=1;
 #ifdef TC101       /* 1.01 also calls the handler that was there before */

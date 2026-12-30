@@ -10,14 +10,10 @@
    by SHRINK_HEAP_TO) when request is 0, by adding free space with
    EXTEND_HEAP.  The DOS memory block itself is probably resized by the
    caller. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern HeapNode near * near pascal EXTEND_HEAP(unsigned int amount);
 /* Grows bank 0 back up to paragraph request (or the top saved by SHRINK_HEAP_TO when 0). */
 void HEAP_ENTRY GROW_HEAP_TO(unsigned int request)

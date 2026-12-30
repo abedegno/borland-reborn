@@ -25,15 +25,11 @@
    the 286 path gets it back from the final pop ds.  The vector is restored
    either way.  The store of 1 is in asm: TASM gives it the nop that follows
    at 2CCF (a forward-referenced extern whose size it does not yet know). */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHOOK.H"
 #include "RHOUT.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);

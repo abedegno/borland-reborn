@@ -49,12 +49,6 @@
 #include "VERSION.H"
 
 #define DEF_POSITION (*(long *)&FUNCTION_DEF_POSITION)   /* a long: the position in the file */
-#ifdef TC101
-/* 1.01 keeps the function flags in a byte. */
-#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
-#else
-#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#endif
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))

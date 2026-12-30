@@ -60,11 +60,6 @@ extern void far pascal SET_TYPE_DEBUG_ID(unsigned int,unsigned int);
 #define NOT_TYPEDEF(symbol) (TAG(symbol)!=SC_TYPEDEF)
 #define MEMBER_ID member        /* a variable holds it */
 #endif
-#ifdef TC101
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
-#else
-#define REGISTER_101
-#endif
 #define TAG(n) (AT_B(SYMBOL_POOL_SEG,(n)+7)>>3)
 #define TYPE_OF(symbol) AT_W(SYMBOL_POOL_SEG,(symbol)+SYM_TYPE)
 #define KIND_OF(type) AT_W(TYPE_POOL,(type)+TYPE_KIND)

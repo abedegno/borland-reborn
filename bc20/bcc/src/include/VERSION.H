@@ -35,7 +35,19 @@
 #define STATIC_20
 #define STATIC_101 static
 #define IS_PAREN_TYPE_NAME(mode) IS_PAREN_TYPE_NAME()
+/* An entry of the heap, called with the program's DS.  Turbo C 2.0, which compiled the heap for 1.01, has no
+   _loadds; its huge functions load DS too. */
+#define HEAP_ENTRY huge pascal
+/* The heap of 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
+   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
+#define ON_STACK(v) (void)&v
+#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)        /* 1.01 keeps the function flags in a byte */
+#define ASMT_CODE(n) ((n)-1)            /* 1.01 has one class of assembler keyword less: no 75h */
 #else
+#define HEAP_ENTRY far pascal _loadds
+#define ON_STACK(v)
+#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
+#define ASMT_CODE(n) (n)
 #define REGISTER_20 register
 #define REGISTER_101
 #define STATIC_20 static

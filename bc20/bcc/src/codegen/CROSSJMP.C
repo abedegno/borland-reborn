@@ -15,6 +15,7 @@
    OPF_NO_OPERANDS (they are a long constant), OPF_NO_USE (the left word is a number, not
    an op). The pass repeats while CROSS_JUMP_CHANGED says a block was emptied (which can
    open new merges). */
+#include "VERSION.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -226,11 +227,11 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
 #undef OPERANDS
 
 
-static void far pascal CROSS_JUMP_PASS(void);
+STATIC_20 void far pascal CROSS_JUMP_PASS(void);
 extern unsigned char OPTION_OPTIMIZE_SPEED;
 /* CROSS_JUMP_PASS: runs the cross-jumping described in the overview over the current
    function's block list until nothing changes. */
-static void far pascal CROSS_JUMP_PASS(void)
+STATIC_20 void far pascal CROSS_JUMP_PASS(void)
 {
     unsigned int node,block,candidate,block2,previous,falls;
     do {

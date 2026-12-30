@@ -198,6 +198,19 @@ CODE2		segment byte public 'CODE'
 		public	LONG_JUMP
 		public	HEAP_PROGRAM_DS
 		public	__OVRGROUP
+ifdef TC101
+		public	OVR_TRAP_HANDLER
+		public	OVR_IMAGE_SIZE
+		public	OVR_LOAD_OVERLAY_FAR
+		public	OVR_PRELOAD_SEGMENT
+		public	OVR_SEGMENT_TO_STUB
+		public	OVR_EVENT_DISCARD
+		public	OVR_EVENT_LOAD
+		public	OVR_EVENT_MOVED
+		public	OVR_EVENT_SET_ADDRESS
+		public	OVR_PATCH_TRAPS
+		public	OVR_UNPATCH_TRAPS
+endif
 
 __OVRGROUP	dw	seg BCC_SEG_46		; the overlay manager's data segment
 HEAP_PROGRAM_DS	dw	DGROUP		; the program's DS (DGROUP)

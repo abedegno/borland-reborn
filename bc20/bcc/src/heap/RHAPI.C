@@ -65,23 +65,12 @@
      free_size<<4 in DX:AX and leaves it unused; a missing store of DX:AX
      into free was probably intended.  It is kept as the bytes have it. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RHHEAP.H"
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
-#ifdef TC101
-/* 1.01 was compiled with only the declared register variables in SI and DI, which Turbo C 2.0 has
-   no switch for.  Taking a variable's address gives no code and keeps it on the stack. */
-#define ON_STACK(v) (void)&v
-#else
-#define ON_STACK(v)
-#endif
 struct HeapItem;
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;

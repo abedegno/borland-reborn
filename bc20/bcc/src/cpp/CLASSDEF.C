@@ -43,12 +43,6 @@
 #include "POOL.H"
 #include "VERSION.H"
 
-/* 1.01 keeps the function flags in a byte. */
-#ifdef TC101
-#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
-#else
-#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#endif
 
 extern unsigned long CURRENT_TOKEN_VALUE;
 

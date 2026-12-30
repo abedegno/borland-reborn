@@ -11,6 +11,7 @@
    leave the replacement text in TOKEN_TEXT_BUFFER: "@S"/"@V" coded names for object output
    (decoded by DECODE_ASM_SYMBOL in ASMOPND.C), real spellings or the 1Ah marker for
    assembly output, decimal values for enum constants, "+offset" for members. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "OPCODE.H"
@@ -202,11 +203,6 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
 extern int far pascal LEX_NEXT_TOKEN(void);
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
-#ifdef TC101
-#define ASMT_CODE(n) ((n)-1)    /* 1.01 has one class less: no 75h */
-#else
-#define ASMT_CODE(n) (n)
-#endif
 /* CPP_PARSE_ASM_MEMBER: handles '.' in an asm operand: ".member" or "(type).member"
    (the type must be a struct). A data member (MEMB_FLAGS kind 0) found in the type, or
    by FIND_ASM_MEMBER, turns TOKEN_TEXT_BUFFER into "+offset" (MEMB_VALUE); otherwise

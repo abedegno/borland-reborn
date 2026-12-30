@@ -13,6 +13,7 @@
    called by the register allocator (REGALLOC.C, through REFINE_KIND_10_OPERAND_STUB) to
    make register class 10 of an operand more precise. The _DI/_CX/_DL register code
    and the '_DL=_DL' line are shapes kept for byte matching. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "EXPROP.H"
@@ -55,9 +56,9 @@ extern unsigned int VARIABLE_TABLE_SEG;
    parameter, otherwise 14; 14 also for a register variable in another register and for
    no operand. */
 #ifdef TC101
-static unsigned int far pascal REFINE_ADDRESS_CLASS(unsigned int kind,unsigned int value)
+STATIC_20 unsigned int far pascal REFINE_ADDRESS_CLASS(unsigned int kind,unsigned int value)
 #else
-static unsigned int far pascal REFINE_ADDRESS_CLASS(register unsigned int kind,unsigned int value)
+STATIC_20 unsigned int far pascal REFINE_ADDRESS_CLASS(register unsigned int kind,unsigned int value)
 #endif
 {
     register unsigned int op;

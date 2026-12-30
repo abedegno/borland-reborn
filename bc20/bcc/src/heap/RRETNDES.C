@@ -12,10 +12,11 @@
    release nodes test previous == 0 to see that a node was released and
    follow next to a live one (FREE_TAG_NODES, CHANGE_TAG_NODES_MODE,
    RECLAIM_FOR_SPACE). */
+#include "VERSION.H"
 #include "RHHEAP.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-static void near pascal RRETNDES(unsigned char near *node)   /* Unlinks node from the address chain and returns its descriptor to the free list. */
+STATIC_20 void near pascal RRETNDES(unsigned char near *node)   /* Unlinks node from the address chain and returns its descriptor to the free list. */
 {
     ((HeapNode near *)node)->next->previous=((HeapNode near *)node)->previous;
     ((HeapNode near *)node)->previous->next=((HeapNode near *)node)->next;

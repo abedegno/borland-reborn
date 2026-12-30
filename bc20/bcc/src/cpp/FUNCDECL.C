@@ -36,12 +36,6 @@
 #define MSG_OPERANDS_ONE (MSG_OPERANDS_MEMBER_UNARY+1)
 #define MSG_OPERANDS_TWO (MSG_OPERANDS_MEMBER_UNARY+2)
 
-#ifdef TC101
-/* 1.01 keeps the function flags in a byte. */
-#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
-#else
-#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
-#endif
 
 
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);

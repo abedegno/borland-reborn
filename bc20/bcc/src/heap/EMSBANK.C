@@ -23,15 +23,11 @@
    Bank 5 has no memory: it only keeps the descriptors of discarded blocks,
    so its allocate hook (NEW_DISCARDED_NODE) makes a bare node and its move hooks
    do nothing. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHHOOK.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int far OVR_EMS_FRAME_SEG;
 extern unsigned int far OVR_EMS_HANDLE;

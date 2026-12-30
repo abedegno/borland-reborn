@@ -1,6 +1,6 @@
 ; Turbo C++ 1.01 TCC.EXE: DGROUP 2C3Eh-5899h, the data from the start-up overlays on.
 ; Written once from the original by a tool, then kept as source. Far pointers are the
-; functions they point at; a word that may be a near pointer is still a number.
+; functions they point at; a word that may be a near pointer to data is still a number.
 DGROUP		group	_DATA
 		extrn	ASM_ADD_JUMP:far
 		extrn	ASM_ADD_LINE_NUMBER:far

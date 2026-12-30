@@ -13,6 +13,7 @@
    it directly after a Ctrl-Break, and ignores the carry.  The context
    lines below are build directives naming the file whose static RVECSET
    this one calls (RVECSET.C).  No standard C function corresponds. */
+#include "VERSION.H"
 #ifdef IDE
 /* The IDE's version only installs, restores and tests; the handlers are in
    RIRQ1B.C.  This also replaces the vector handling of RMAIN13C.C and REXIT09F.C. */
@@ -88,7 +89,7 @@ extern RawAddress SAVED_INT18_VECTOR;
 extern RawAddress SAVED_INT1B_VECTOR;
 extern void far pascal DISCARD_OUTPUT_FILE(void);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
-static void far pascal _loadds RCTRL23(void)   /* Ctrl-C handler: restores vectors, discards the output file, releases heap banks and returns with carry set so DOS aborts. */
+STATIC_20 void far pascal _loadds RCTRL23(void)   /* Ctrl-C handler: restores vectors, discards the output file, releases heap banks and returns with carry set so DOS aborts. */
 {
     RVECSET(0x18,SAVED_INT18_VECTOR);
     RVECSET(0x1B,SAVED_INT1B_VECTOR);

@@ -25,6 +25,18 @@ what 1.01 has in another form. This folder has only what the link needs:
 - An `#include "OTHER.C"` under `TC101` joins files that were one file in 1.01. The link proves it: Turbo C
   writes a file's relocations from the last to the first, so a run that goes down through several functions is one file.
 
+## Changing the source
+
+`tools/tcc101.py` also links a changed source; the program is then `build/tc101/link/out/TCC.EXE`, and the tool says that
+it differs. Code may grow anywhere. Tested with a function added in seven files (the heap, the driver, the options, the
+preprocessor, the class parser, two of the code generator) and 40 bytes of data: the result compiled a C and a C++
+program to the same objects, assembly and programs as Borland's, and gave the same errors for a wrong one.
+
+- A new function that is not static gets the last entry of its overlay. No table needs a change.
+- The tables of options, directives and pragmas in `data/DATA2.ASM` name their functions, which are static in the source.
+  The tool finds their offsets by the line numbers in the objects.
+- Near pointers to other data are still numbers in `data/`. So add data at the end of `DATA3.ASM` or `BSS.ASM`.
+
 ## What 1.01 does not have
 
 Precompiled headers, huge classes, dynamic dispatch tables (DDVT), the Windows options and `_export`, the DOS extender, comma
@@ -45,9 +57,9 @@ register arguments, which 2.0 does not have.
 `tools/tcc101.py` writes these after the compile or the link. None of them changes an instruction.
 
 1. **The far calls in the overlays.** Each has a segment number times 8; in Borland's file bit 2 is also set, in all
-   7,273 of them. TLINK 3.01 has the flag for it and still tests it, but the two ways do the same. So Borland linked `TCC.EXE` with
-   another TLINK. The overlay manager masks the low three bits and tests only bit 0.
+   7,273 of them. TLINK 3.01 has the flag for it and still tests it, but the two ways do the same. The released TLINK 3.00
+   leaves the bit clear too. So Borland linked `TCC.EXE` with a TLINK that was not in either product. The overlay manager masks the low three bits and tests only bit 0.
 2. **SS:SP in the header** is counted from DGROUP (09D9:9E70). TLINK writes the stack's own paragraph. `CPP.EXE` has the same.
-3. **The order of 27 relocations** and of one overlay's fixups. The first are mostly in the heap, which Borland compiled as one file through
+3. **The order of 30 relocations** and of one overlay's fixups. The first are mostly in the heap, which Borland compiled as one file through
    TASM. The second is in `CGDRIVER`, where something unknown ended a record of code before the last function.
 4. **The date of the link**, 18 September 1990.

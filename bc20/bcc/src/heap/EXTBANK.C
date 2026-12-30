@@ -15,15 +15,11 @@
    range OVR_EXT_MEMORY_START..OVR_EXT_MEMORY_END and the block move
    MOVE_EXTENDED_MEMORY, which the three transfer hooks call with register
    arguments. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHHOOK.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned long far OVR_EXT_MEMORY_START;
 extern unsigned long far OVR_EXT_MEMORY_END;

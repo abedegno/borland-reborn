@@ -9,12 +9,8 @@
    deletes the swap files (banks 1 and 2), frees the EMS pages (bank 3) and
    extended memory (bank 4) of the banks that were set up, then shuts the
    overlay manager down. */
+#include "VERSION.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern void near pascal DISCARD_SWAP_BANK(unsigned int bank);
 extern void near pascal RELEASE_EMS_BANK(void);
 extern void near pascal RH_CALL_EXT_RELEASE(void);

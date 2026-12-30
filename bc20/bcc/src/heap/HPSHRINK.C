@@ -12,15 +12,11 @@
    reclaimed if needed, free space
    is gathered at the top, and the top free node is cut down (at least one
    paragraph is kept).  Returns the new top paragraph. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 /* The option word in DGROUP. It is reached through ES, because DS is the bank here. */
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,

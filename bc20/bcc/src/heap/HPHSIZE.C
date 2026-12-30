@@ -6,14 +6,10 @@
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that returns the byte size last asked for (request_size) of
    the block behind a handle word, in whatever bank it is. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);
 /* Returns the requested byte size (request_size) of the block behind a handle word. */

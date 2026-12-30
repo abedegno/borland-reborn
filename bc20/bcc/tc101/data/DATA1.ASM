@@ -1,6 +1,6 @@
 ; Turbo C++ 1.01 TCC.EXE: DGROUP 0B42h-10A5h, the data of the overlays before MSGGET.
 ; Written once from the original by a tool, then kept as source. Far pointers are the
-; functions they point at; a word that may be a near pointer is still a number.
+; functions they point at; a word that may be a near pointer to data is still a number.
 DGROUP		group	_DATA
 		extrn	CPP_ADDRESS_OF:far
 		extrn	CPP_BASIC_TYPE:far

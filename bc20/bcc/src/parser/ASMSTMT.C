@@ -32,10 +32,8 @@
 /* The token codes of ASM_KEYWORD_TABLE and SCAN_ASM_TOKEN; the names say what this file
    does with a class.  1.01 has no ASMT_USES_REGS, and its later codes are one lower. */
 #ifdef TC101
-#define ASMT_CODE(n) ((n)-1)
 #define ASM_KEYWORD_COUNT 243
 #else
-#define ASMT_CODE(n) (n)
 #define ASM_KEYWORD_COUNT 245
 #endif
 #define ASMT_PLAIN       0x74

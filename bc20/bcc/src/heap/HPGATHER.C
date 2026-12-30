@@ -7,14 +7,10 @@
 /* Overview: far entry that compacts the movable area of bank 0 so that all
    its free space forms one node at the high end; returns that node's offset
    (valid in bank 0's DS) or 0. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 /* Compacts bank 0 so all its free space is one node at the high end; returns that node. */

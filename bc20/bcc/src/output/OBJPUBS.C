@@ -38,11 +38,6 @@
 static void near pascal EMIT_FUNCTION_DEBUG_RECORD(unsigned int node);
 static int near pascal ADD_EXTDEF_ENTRY(unsigned int node);
 static void near pascal EMIT_PUBDEF_RECORD(unsigned int node,int flag);
-#ifdef TC101
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
-#else
-#define REGISTER_101
-#endif
 extern unsigned char  OPTION_SOURCE_DEBUG;
 extern signed char  OPTION_OVERLAY_CODE,OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);

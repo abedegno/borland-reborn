@@ -4,6 +4,10 @@ Borland's.
     python3 tools/tcc101.py              build into build/tc101, compare
     python3 tools/tcc101.py --no-compile link the objects of the last build again
 
+The sources can be changed: the result is then another program, in build/tc101/link/out/TCC.EXE. Code can
+grow. In the data (tc101/data), pointers to functions are names, but a near pointer to other data can still
+be a number, so add new data at the end of DATA3.ASM or BSS.ASM.
+
 1. Compile and assemble the sources of tc101/modules.tsv. Turbo C++ 1.01's own TCC compiles the C;
    a file with a compiler: or compiler101: line that says TC201 is for Turbo C 2.0. An opts101: line
    gives a file's switches; else they are those of its opts: line and -a (word alignment). TASM
@@ -32,11 +36,13 @@ DOSRUN = os.path.join(interim_rtl.EXHUME, 'tools', 'dosrun.mjs')
 T = os.path.join(R, 'tc101')
 B = os.path.join(R, 'build', 'tc101')
 ORIGINAL = os.path.join(TC, 'TC101', 'BIN', 'TCC.EXE')
-DGROUP = 0x9D9
 STACK_SIZE = 0x1800
 LINK_DATE = bytes.fromhex('1209c607')           # 18 September 1990: day, month, year
+# These files' static functions are also reached by near pointers in the data; -y gives their objects line numbers.
+NEAR_CODE = {'OPTIONS': 'driver/OPTIONS.C', 'PREPROC': 'preproc/PREPROC.C'}
 DATA_PIECES = {'DATA0': 0, 'DATA1': 0xB42, 'DATA2': 0x10A6, 'DATA3': 0x2C3E}
 FILES_PER_RUN = 24
+THEADR, MODEND, LINNUM = 0x80, 0x8A, 0x94
 LEDATA, FIXUPP, PUBDEF, EXTDEF = 0xA0, 0x9C, 0x90, 0x8C
 
 
@@ -137,8 +143,8 @@ def order_publics(records, code, entries):
     """the publics of the overlaid segment so that TLINK, which numbers them from the last, gives ENTRIES' order"""
     pubs = omfedit.publics(records)
     mine = [p for p in pubs if p[1] == code]; rest = [p for p in pubs if p[1] != code]
-    if {p[0] for p in mine} != set(entries): raise ValueError('its publics are not those of tc101/entries.tsv')
-    mine.sort(key=lambda p: -entries.index(p[0]))
+    place = {n: i for i, n in enumerate(entries)}          # a new function comes after the others
+    mine.sort(key=lambda p: -place.get(p[0], len(place)))
     records = [x for x in records if x[0] != PUBDEF]
     if rest: records = omfedit.add_publics(records, rest)
     return omfedit.add_publics(records, mine)
@@ -185,15 +191,39 @@ def last_fixup_after(records):
     return records[:n] + [(FIXUPP, bytes(b[:a]) + bytes(b[z:]) + bytes(b[a:z]))] + records[n + 1:]
 
 
+def static_functions(name, source):
+    """{function: offset in the code} of an object compiled with -y, by the line numbers"""
+    lines = sorted(struct.unpack_from('<HH', b, i) for t, b in omfedit.read(os.path.join(B, 'obj', name + '.OBJ'))
+                   if t == LINNUM for i in range(2, len(b) - 3, 4))
+    text = open(os.path.join(R, 'src', source), encoding='latin1').read(); offset = {}
+    for m in re.finditer(r'(?m)^[A-Za-z][^\n;{}()]*?\b(\w+)\([^;{}]*\)[^;{}]*?\{', text):
+        first, last = (text.count('\n', 0, p) + 1 for p in m.span())
+        here = [o for n, o in lines if first <= n <= last]
+        if here: offset[m[1]] = here[0]
+    return offset
+
+
+def near_code(out):
+    """NEARCODE.OBJ: the offsets of the static functions that the data points at, as absolute names"""
+    names = {n for f in glob.glob(os.path.join(T, 'data', '*.ASM')) for n in re.findall(r'(\w+):abs', open(f).read())}
+    offset = {}
+    for name, source in NEAR_CODE.items(): offset.update(static_functions(name, source))
+    if names - set(offset): sys.exit('no line number for ' + ' '.join(sorted(names - set(offset))))
+    body = b'\0\0\0\0' + b''.join(bytes([len(n)]) + n.encode() + struct.pack('<HB', offset[n], 0) for n in sorted(names))
+    if len(body) > 1000: sys.exit('NEARCODE.OBJ: too many names for one record')
+    omfedit.write([(THEADR, b'\x08nearcode'), (PUBDEF, body), (MODEND, b'\0')], os.path.join(out, 'NEARCODE.OBJ'))
+
+
 def prepare(modules):
     out = os.path.join(B, 'link', 'O')
     shutil.rmtree(os.path.join(B, 'link'), ignore_errors=True); os.makedirs(out)
-    same = {}; at = {}
+    same = {}; static = {}
     for kind, name, *rest in table('names.tsv'):
         if kind == 'same': same[name] = rest[0]
-        else: at.setdefault(rest[0], []).append((name, int(rest[1], 16)))
+        else: static.setdefault(rest[0], []).append((name, rest[1]))
     entries = {r[0]: r[1].split() for r in table('entries.tsv')}
     cuts = [int(r[0], 16) for r in table('datarecords.tsv')]
+    near_code(out)
     for m in modules:
         name = m[0]; r = omfedit.read(os.path.join(B, 'obj', name + '.OBJ'))
         try:
@@ -204,10 +234,12 @@ def prepare(modules):
                 names = dict(segments); names[have[code - 1][1]] = 'FCODE' if m[3] == 'overlay' else 'CODE'
                 r = omfedit.rename_lnames(rename_externs(r, same), names)
                 if 'word' in m[4:]: r = omfedit.set_alignment(r, code, 2)
-                if name in at: r = omfedit.add_publics(r, [(a, code, o) for a, o in at[name]])
+                if name in static:
+                    offset = static_functions(name, m[1])
+                    r = omfedit.add_publics(r, [(public, code, offset[f]) for public, f in static[name]])
                 if name in entries: r = order_publics(r, code, entries[name])
                 if name == 'CGDRIVER': r = last_fixup_after(r)
-        except (ValueError, StopIteration) as e: sys.exit('%s: %s' % (m[1], e or 'its code segment is not in the object'))
+        except (ValueError, KeyError, StopIteration) as e: sys.exit('%s: %s' % (m[1], e or 'its code segment is not in the object'))
         omfedit.write(r, os.path.join(out, name + '.OBJ'))
 
 
@@ -215,7 +247,7 @@ def prepare(modules):
 
 def link(rows):
     folder = os.path.join(B, 'link')
-    lines = [r[0] if r[0][0] == '/' else 'O\\' + r[0] + ' +' for r in rows]
+    lines = [r[0] if r[0][0] == '/' else 'O\\' + r[0] + ' +' for r in rows + [['NEARCODE']]]
     i = lines.index('/oFCODE'); lines[i:i + 2] = ['/oFCODE ' + lines[i + 1]]
     lines[-1] = lines[-1][:-2]
     rsp = os.path.join(folder, 'LINK.RSP')
@@ -247,13 +279,14 @@ def finish(exe):
         for i in range(fixups // 2):
             place = start + word(start + size + 2 * i)
             if e[place - 3] == 0x9A: e[place] |= 4
-    struct.pack_into('<HH', e, 14, DGROUP, ((word(14) - DGROUP) << 4) + STACK_SIZE)
+    dgroup = word(image + 1)                    # C0 starts with mov dx,DGROUP
+    struct.pack_into('<HH', e, 14, dgroup, ((word(14) - dgroup) << 4) + STACK_SIZE)
     first, n = word(24), word(6)
     entry = [struct.unpack_from('<HH', e, first + 4 * i) for i in range(n)]
     for paragraph, offsets in table('relocations.tsv'):
         want = [(int(o, 16), int(paragraph, 16)) for o in offsets.split()]
         i = min((entry.index(x) for x in want if x in entry), default=0)
-        if sorted(entry[i:i + len(want)]) != sorted(want): sys.exit('relocations.tsv: the run at %s:%s is not in the link' % (paragraph, offsets.split()[0]))
+        if sorted(entry[i:i + len(want)]) != sorted(want): print('relocations.tsv: the run at %s:%s is not in this link; left as it is' % (paragraph, offsets.split()[0])); continue
         entry[i:i + len(want)] = want
     for i, x in enumerate(entry): struct.pack_into('<HH', e, first + 4 * i, *x)
     date = e.index(b'tcc.exe', segments + 8 * count) + 12

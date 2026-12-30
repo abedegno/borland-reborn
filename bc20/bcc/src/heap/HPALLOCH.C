@@ -14,16 +14,12 @@
    called with (1, 100h); if it frees memory (HEAP_STATUS back to 0) the
    allocation is retried, else the item is given back, HEAP_STATUS is set to
    1000h, the hook is called with (1, 1000h) and 0 is returned. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 struct HeapItem;
@@ -34,7 +30,7 @@ extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 /* Allocates a bank-0 block of request bytes with a heap-owned handle item; returns the item, or 0. */
-static unsigned int far * HEAP_ENTRY HEAP_ALLOC_HANDLE(unsigned int request)
+STATIC_20 unsigned int far * HEAP_ENTRY HEAP_ALLOC_HANDLE(unsigned int request)
 {
     HeapNode near *node;
     struct HeapItem far *item;

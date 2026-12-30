@@ -1,6 +1,6 @@
 ; Turbo C++ 1.01 TCC.EXE: DGROUP 0000h-0B41h, the data linked before the overlays.
 ; Written once from the original by a tool, then kept as source. Far pointers are the
-; functions they point at; a word that may be a near pointer is still a number.
+; functions they point at; a word that may be a near pointer to data is still a number.
 DGROUP		group	_DATA,_BSS,_BSSEND,_STACK
 		extrn	PROGRAM_END:byte
 		public	ACTIVE_HEAP,DATA_0B3E,ENVIRONMENT_SEG

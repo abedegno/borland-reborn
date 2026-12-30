@@ -153,6 +153,10 @@ endif
 		public	RESIZE_POOL_BLOCK
 		public	FIX_HEAP_NODE_LOW
 		public	CALLBACK_TABLE_SEG
+ifdef TC101
+		public	HEAP_MODE_SET_BIT5
+		public	HEAP_MODE_SET_BIT13
+endif
 EMM_NAME	db	'EMMXXXX0',0		; the EMM driver's device name
 
 ; ---------------------------------------------------------------------------

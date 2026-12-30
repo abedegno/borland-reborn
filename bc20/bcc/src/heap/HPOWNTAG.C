@@ -27,12 +27,8 @@
    FREE_OWNER_TAG(tag) frees a tag: it releases every heap node the tag owns
    (FREE_TAG_NODES), then clears the tag's bit (rol builds the mask; C has no
    rotate operator).  The two were one module in an earlier stage of the recovery. */
+#include "VERSION.H"
 #include "DATA.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern void far pascal FREE_TAG_NODES(unsigned char tag);
 /* Hands out the first free owner tag from OWNER_TAG_BITMAP; returns it, or 0 when all are in use. */
 unsigned char HEAP_ENTRY ALLOCATE_OWNER_TAG(void)

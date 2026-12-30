@@ -14,6 +14,7 @@
 /* context-call: 0xD0 RVECSET RVECSET_BODY */
 /* context-call: 0xE0 RVECSET RVECSET_BODY */
 /* context-call: 0xF0 RVECSET RVECSET_BODY */
+#include "VERSION.H"
 #include "DATA.H"
 #include "MSG.H"
 #ifdef TC101       /* 1.01 sets the vectors through the library function itself */
@@ -55,7 +56,7 @@ extern void far pascal SHUTDOWN_HEAP_BANKS(void);
    On entry command[0] is a spare byte and the text starts at command+1; the first byte is
    filled with the text length, as DOS wants in a command tail. Returns the DOS exit status
    of the child (RTL_EXEC's value: low byte the child's code, high byte how it ended). */
-static int far pascal RUN_PROGRAM(char far *pathname,char far *command)
+STATIC_20 int far pascal RUN_PROGRAM(char far *pathname,char far *command)
 {
     char far *searched;
     struct ExecutionBlock block;

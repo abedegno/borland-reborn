@@ -20,6 +20,7 @@
      "+offset".
    C_PARSE_ASM_JUMP handles a jump from asm code to a C label: it makes the
    label known and adds a jump block to the function's flow graph. */
+#include "VERSION.H"
 #include <dos.h>
 #include "DATA.H"
 #include "OPCODE.H"
@@ -157,10 +158,8 @@ extern unsigned int far pascal PARSE_TYPE_NAME_PAREN(void);
 extern unsigned int far pascal LOOKUP_MEMBER(unsigned int,unsigned int,unsigned int);
 #ifdef TC101
 extern void far pascal BCC_LEX_SPECIAL(int);
-#define ASMT_CODE(n) ((n)-1)    /* 1.01 has one class less: no 75h */
 #else
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
-#define ASMT_CODE(n) (n)
 #endif
 /* C_PARSE_ASM_MEMBER: handles '.' in an asm operand. Forms: ".member" or
    "(type).member" (the type must be a struct or union). If the name

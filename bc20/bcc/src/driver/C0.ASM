@@ -477,6 +477,10 @@ if PART_2
 if PART_1 EQ 0
 		extrn	C0_TERMINATE:far
 endif
+ifdef TC101
+		public	OVR_DEFAULT_HEAP_HOOK
+OVR_DEFAULT_HEAP_HOOK	label	far
+endif
 		retf		; OVR_HEAP_HOOK's default
 		int	40h
 		retf

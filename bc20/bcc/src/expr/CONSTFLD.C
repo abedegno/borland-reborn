@@ -323,11 +323,6 @@ extern void far pascal RTL_LDOUBLE_DIV(void far *,void far *);
 extern long far pascal LMUL_WITH_OVERFLOW(long,long);
 static void near pascal REPORT_CONSTANT_TOO_LARGE(void);
 
-#ifdef TC101
-#define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
-#else
-#define REGISTER_101
-#endif
 unsigned int far pascal FOLD_CONSTANT_NODE(REGISTER_20 unsigned int node)
 {
     unsigned int right;

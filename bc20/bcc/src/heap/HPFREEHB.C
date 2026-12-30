@@ -10,16 +10,12 @@
    HEAP_ENTRY_BANK view).  Returns 0, or 1002h for a bad handle, which also
    goes to the status hook.  Callers free whole pools this way (OOMHAND.C,
    CONFIG.C, RFILEIO.C). */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHENTRY.H"
 #include "RHHOOK.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int HEAP_STATUS;
 extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);

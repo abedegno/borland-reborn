@@ -8,12 +8,8 @@
    bank 5, that is, discarded or not yet loaded (only its descriptor
    exists). */
 #include <dos.h>
+#include "VERSION.H"
 #include "RHHEAP.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);
 /* Returns nonzero when the block behind a handle word is in bank 5 (discarded). */

@@ -132,7 +132,7 @@ unsigned int far pascal FIND_MEMBER_QUIET(unsigned int name,unsigned int type)
 }
 
 
-static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,unsigned int node);
+STATIC_20 int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,unsigned int node);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 /* ACCESS_MODE_VIA_BASES: the access code of member key, declared in class type, as
    seen through class node. Returns fallback (the declared code) when node is type
@@ -140,7 +140,7 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
    for key. Otherwise takes the best code over all base paths: a code above 1 becomes 3
    (inaccessible), and a public or protected member becomes 2 through a non-public
    base. The LCELL search uses the null record 2 as a sentinel. */
-static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,register unsigned int node)
+STATIC_20 int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,register unsigned int node)
 {
     int best,candidate;
 #ifdef TC101

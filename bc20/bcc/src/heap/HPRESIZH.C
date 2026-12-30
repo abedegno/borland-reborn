@@ -10,6 +10,7 @@
    unsigned difference is negative when shrinking.  SHRINK_NODE assumes the
    new size is smaller, so callers probably only shrink.  Keeps the caller's
    DS. */
+#include "VERSION.H"
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
@@ -19,7 +20,7 @@ extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request);
 /* Shrinks the block behind a handle word to request bytes and adjusts overlay_size by the change. */
-static void near pascal RESIZE_HANDLE_BLOCK(unsigned int far *handle,unsigned int request)
+STATIC_20 void near pascal RESIZE_HANDLE_BLOCK(unsigned int far *handle,unsigned int request)
 {
     unsigned int node_offset;
     unsigned int difference;

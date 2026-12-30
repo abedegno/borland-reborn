@@ -35,13 +35,10 @@
 #include "POOL.H"
 #include "SYMCLASS.H"
 #ifdef TC101
-/* 1.01 keeps the function flags in a byte. */
-#define FUNC_FLAGS_OF(s) SYM_B(s,SYM_FUNC_FLAGS)
 #define MSG_TEMPORARY_FOR_PARAMETER 316     /* Temporary used for a parameter of a call */
 /* 1.01 takes const and volatile off a class type by going to its record without them. */
 #define STRIP_CV_QUALIFIERS(type) T(type,TYPE_TAG_BODY)
 #else
-#define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
 #endif
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))

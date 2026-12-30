@@ -24,15 +24,11 @@
    the asm DS restore to DGROUP at 1D67.  _loadds gives the push ds / DGROUP
    load / pop ds frame. */
 #include <dos.h>
+#include "VERSION.H"
 #include "RHHEAP.H"
 #include "RHOUT.H"
 #include "DATA.H"
 #include "HEAPNODE.H"
-#ifdef TC101
-#define HEAP_ENTRY huge pascal          /* Turbo C 2.0 has no _loadds; its huge functions load DS too */
-#else
-#define HEAP_ENTRY far pascal _loadds
-#endif
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 /* Frees every heap block in every bank that belongs to owner tag owner (0 means the default tag). */
