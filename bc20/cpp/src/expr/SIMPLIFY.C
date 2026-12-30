@@ -329,8 +329,13 @@ static unsigned int near pascal SIMPLIFY_CAST(register unsigned int expr,unsigne
         goto take_operand;
     } else {
         type=TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND);
+#ifndef TC100
         kind=EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP);
+#endif
         if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) {
+#ifdef TC100
+            kind=EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP);
+#endif
             if ((EXPR_FLAGS[type]&1) && kind==2) {
                 old=expr;
                 expr=EXPR_W(expr,EXPR_LEFT);
@@ -361,8 +366,12 @@ static unsigned int near pascal SIMPLIFY_CAST(register unsigned int expr,unsigne
                 old=expr;
                 expr=EXPR_W(old,EXPR_LEFT);
             }
+#ifdef TC100    /* 1.00 drops the cast of &function, too */
+        } else if (
+#else
         } else if (!((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x14) &&
                     TYPE_W(TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION && kind==EOP_ADDR) &&
+#endif
                 (EXPR_FLAGS[type]&0x14) && TYPE_W(EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==type) {
             old=expr;
             expr=EXPR_W(old,EXPR_LEFT);
@@ -527,9 +536,10 @@ static unsigned int near pascal APPLY_CONSTANT_OP(unsigned int left,unsigned int
     unsigned int result;
 
     if (EXPR_W(left,EXPR_OP)==EOP_CONST) {
-        value=(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x20) ?
-            (*unsigned_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE)) :
-            (*signed_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
+        if (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x20)
+            value=(*unsigned_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
+        else
+            value=(*signed_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
         result=MAKE_INT_CONSTANT(type,CPP_TRUNCATE_CONSTANT(value,TYPE_W(type,TYPE_KIND)));
     } else {
         RTL_MEMMOVE(left_value,MK_FP(EXPR_POOL_SEG,left+EXPR_LEFT),10);
@@ -820,8 +830,14 @@ static unsigned int near pascal SIMPLIFY_ADD(unsigned int expr)
             EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_LEFT)=temp;
         }
     } else if (left_offset && right_offset) {
-        first=EXPR_W(left,EXPR_OP)==EOP_SUB ? EXPR_W(left,EXPR_LEFT) : EXPR_W(left,EXPR_RIGHT);
-        second=EXPR_W(right,EXPR_OP)==EOP_SUB ? EXPR_W(right,EXPR_LEFT) : EXPR_W(right,EXPR_RIGHT);
+        if (EXPR_W(left,EXPR_OP)==EOP_SUB)
+            first=EXPR_W(left,EXPR_LEFT);
+        else
+            first=EXPR_W(left,EXPR_RIGHT);
+        if (EXPR_W(right,EXPR_OP)==EOP_SUB)
+            second=EXPR_W(right,EXPR_LEFT);
+        else
+            second=EXPR_W(right,EXPR_RIGHT);
         if (BOTH_SAME_KIND_CONSTANT(first,second)) {
             temp=APPLY_CONSTANT_OP(first,second,PICK_WIDER_TYPE(EXPR_W(first,EXPR_TYPE),EXPR_W(second,EXPR_TYPE)),
                 FOLD_ADD_UNSIGNED_FN,FOLD_ADD_SIGNED_FN,REAL_ADD_FN);
@@ -969,8 +985,14 @@ static unsigned int near pascal SIMPLIFY_SUBTRACT(unsigned int expr)
             expr=WRAP_IN_UNARY_NODE(0x2E,right);
         }
     } else if (left_offset && right_offset) {
-        left_part=EXPR_W(left,EXPR_OP)==EOP_SUB ? EXPR_W(left,EXPR_LEFT) : EXPR_W(left,EXPR_RIGHT);
-        right_part=EXPR_W(right,EXPR_OP)==EOP_SUB ? EXPR_W(right,EXPR_LEFT) : EXPR_W(right,EXPR_RIGHT);
+        if (EXPR_W(left,EXPR_OP)==EOP_SUB)
+            left_part=EXPR_W(left,EXPR_LEFT);
+        else
+            left_part=EXPR_W(left,EXPR_RIGHT);
+        if (EXPR_W(right,EXPR_OP)==EOP_SUB)
+            right_part=EXPR_W(right,EXPR_LEFT);
+        else
+            right_part=EXPR_W(right,EXPR_RIGHT);
         if (BOTH_SAME_KIND_CONSTANT(left_part,right_part)) {
             temp=APPLY_CONSTANT_OP(left_part,right_part,
                 PICK_WIDER_TYPE(EXPR_W(left_part,EXPR_TYPE),EXPR_W(right_part,EXPR_TYPE)),
@@ -1444,7 +1466,9 @@ static unsigned int near pascal SIMPLIFY_CONDITIONAL(unsigned int expr,unsigned 
 extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 
 /* STACK_LIMIT: the lowest SP that SIMPLIFY_NODE accepts (BCC's is 0x8F0C). */
-#ifdef TC101
+#ifdef TC100
+#define STACK_LIMIT 0x74FC
+#elif defined(TC101)
 #define STACK_LIMIT 0x75FC
 #else
 #define STACK_LIMIT 0x7AEC

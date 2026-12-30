@@ -16,7 +16,7 @@ It needs Turbo C++ 1.01 and 1.00, Turbo C 2.0, Turbo C 2.01 and Borland C++ 2.0 
 | `TLIB.EXE` | 35,668 | 60% | **Complete**: byte-identical, from [../bc20/tlib](../bc20/tlib/) with `-DTC101`; the version of Turbo C++ 1.00, too |
 | `TRIGRAPH.EXE` | 13,126 | 69% | **Complete**: byte-identical, from [../bc20/trigraph](../bc20/trigraph/) with `-DTC101` |
 | `MAKE.EXE` | 37,056 | 40% | **Complete**: byte-identical, from [make](make/), a source of its own (MAKE 3.0; Borland C++ 2.0 has 3.5). The version of Turbo C++ 1.00, too |
-| `CPP.EXE` | 114,900 | 59% | **Complete**: byte-identical, from [../bc20/cpp](../bc20/cpp/) with `-DTC101`. After the link, four bytes of the header (the stack's address) are written in another form; see [its findings](../bc20/cpp/docs/FINDINGS.md). The version of Turbo C++ 1.00 (108,452 bytes of image, 114,084 in all) is not done |
+| `CPP.EXE` | 114,900 | 59% | **Complete**: byte-identical, from [../bc20/cpp](../bc20/cpp/) with `-DTC101`. After the link, four bytes of the header (the stack's address) are written in another form; see [its findings](../bc20/cpp/docs/FINDINGS.md). The version of Turbo C++ 1.00 (114,084 bytes), too |
 | `TLINK.EXE` | 53,510 | 43% | **Complete**: byte-identical, from [../bc20/tlink](../bc20/tlink/) with `/dTC101` (TLINK 3.01; Borland C++ 2.0 has 4.0). The version of Turbo C++ 1.00, 3.00, too |
 | `TCC.EXE` | 465,680 | 42% | **Complete**: byte-identical, from [../bc20/bcc](../bc20/bcc/) with `-DTC101`: 275 objects. Four things in the finished file are not made by TLINK 3.01 and are written after the link; see [bcc/tc101](../bc20/bcc/tc101/README.md) |
 | `TEMC.EXE` | 34,032 | 33% | not begun |

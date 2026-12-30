@@ -213,3 +213,31 @@ The same sources with `-DTC101` rebuild the `CPP.EXE` of Turbo C++ 1.01 (114,900
   - an error message also stops the file when the *warning* limit is reached.
 - **Still a stand-in:** `SCAN_NUMBER_TEXT` (LEXER.C) needs `-a-` for its switch table, and `MATCHES_UNPROTOTYPED` (TYPESIZE.C)
   takes its argument in a struct. Both give the bytes, but they are probably not what Borland wrote.
+
+## Turbo C++ 1.00's CPP.EXE
+
+`-DTC101 -DTC100` rebuilds the `CPP.EXE` of Turbo C++ 1.00 (114,084 bytes, 1990) byte for byte. `TC101` chooses what 1.00 and 1.01
+have in common, `TC100` what only 1.00 has. `exhume-tc100.toml` is the configuration, `tc100/` has its tables, names and module map.
+
+- **Compilers.** The front end needs Turbo C++ 1.00's own TCC: 1.01's keeps fewer values in registers across statements, and 23 of
+  the 31 files come out different with it. The heap and run-time files are the same objects as in 1.01, with the same bytes.
+- **Three if statements.** `APPLY_CONSTANT_OP`, `SIMPLIFY_ADD` and `SIMPLIFY_SUBTRACT` (SIMPLIFY.C) had a `?:` where 1.00 shows
+  an `if` and `else`. The `if` gives the bytes of all three versions, so the source has it for all of them now.
+- **Order of the modules.** The front end is not in a code class of its own, so it comes first and the heap and the library follow.
+  Only `POOLS` is in class `FCODE`; it was linked before the heap. `CPPMAIN` was linked between `CONFIG` and `DECLSPEC`, in 1.01
+  right after the start-up. `RFILEIO` was linked last of the front end.
+- **The stack.** The header has 11BE:8A40, counted from DGROUP as in 1.01. The limit for deep expressions is 74FCh.
+- **What 1.01 changed** and a run shows is in the [README](../README.md). The rest was read in the code only:
+  - `COLLECT_MACRO_ARGUMENTS` does not look for the end of the input. In 1.01 it stops there;
+  - `READ_MACRO_ARGUMENT` does not look at the end of the text buffer when it marks a name that must not be expanded;
+  - the `#` operator hands the lexer its opening quote directly. 1.01 pushes it back as input;
+  - a comma inside `[ ]` ends an `#if` expression, unless it is in parentheses, too. For `? :` this was run: `#if 1?2,3:4` gives
+    "No : following the ?" besides the error that 1.01 gives;
+  - a second `friend` or `virtual` in a declaration, and `static` with `inline`, are treated differently (DECLSPEC.C). `#if` can
+    hardly reach that code;
+  - a cast of `&function` to another pointer type is dropped (SIMPLIFY.C);
+  - error 159 is "Overloaded function is not allowed here" (in 1.01 "The constructor '%s' is not allowed"), and 300 is empty (in 1.01
+    "Attempting to return a reference to a temporary object"). CPP reports neither.
+- **Uncertain.** The class name `FCODE` is ours, as in 1.01, and so is `#pragma option -zACODE` in RFILEIO.C, which stands for a
+  makefile that treated the file like the others. The generated data modules (`tc100/data`) name CPPMAIN and DECLSPEC as the
+  owners of two pieces by the order of the strings only: those pieces have no relocations.

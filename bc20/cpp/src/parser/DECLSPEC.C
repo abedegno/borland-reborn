@@ -863,8 +863,10 @@ static unsigned int near pascal BUILD_BASIC_TYPE(struct TypeWords words,
         words.sign!=TOK_NONE || words.size!=TOK_NONE))
         result=0;
     else {
+#ifndef TC100                   /* 1.00 goes on, and returns the first type of BCC_TYPE_PTR */
         if(!type)
             return 0;
+#endif
         result=type;
     }
     if(!result) {
@@ -954,6 +956,13 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
                        gave the same merge. */
                     (void)0;
                 }
+#ifdef TC100    /* 1.00 accepts a second friend or virtual, and reports static with inline */
+            } else if(CURRENT_TOKEN==TOK_FRIEND)
+                *modifier1=1;
+            else if(CURRENT_TOKEN==TOK_VIRTUAL)
+                *modifier2=1;
+            else {
+#else
             } else if(CURRENT_TOKEN==TOK_FRIEND) {
                 if(*modifier1)
                     REPORT_CURRENT_TOKEN(MSG_HAS_ALREADY_BEEN);
@@ -965,6 +974,7 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
             } else if(CURRENT_TOKEN==TOK_INLINE && *kind==0x35) {
                 *kind=CURRENT_TOKEN;
             } else if(!(CURRENT_TOKEN==TOK_STATIC && *kind==0x6B)) {
+#endif
                 if(*kind!=TOK_NONE && *kind!=0x6E)
                     REPORT_CURRENT_TOKEN(MSG_TOO_MANY_STORAGE);
                 else

@@ -33,8 +33,14 @@ _BSS		segment word public 'BSS'
 _BSS		ends
 		extrn	_main:far
 		; The cleared area runs from the BSS's first variable (ERROR_COUNT,
-		; which BCC's C0 calls BSS_START) to BSS_CLEAR_END.
-		extrn	ERROR_COUNT:byte,BSS_CLEAR_END:byte
+		; which BCC's C0 calls BSS_START) to BSS_CLEAR_END.  In 1.00
+		; the first variable is MALLOC_POOL_SEG.
+ifdef TC100
+FIRST_BSS	equ	MALLOC_POOL_SEG
+else
+FIRST_BSS	equ	ERROR_COUNT
+endif
+		extrn	FIRST_BSS:byte,BSS_CLEAR_END:byte
 CODE0		segment byte public 'CODE'
 		assume	cs:CODE0
 		public	CPP_START
@@ -56,10 +62,14 @@ CPP_START:
 		mov	es, dx
 		cli
 		mov	ss, dx
+ifdef TC100
+		mov	sp, 8A40h		; the top of DGROUP
+else
 ifdef TC101
 		mov	sp, 8B40h		; the top of DGROUP
 else
 		mov	sp, 9030h		; the top of DGROUP
+endif
 endif
 		sti
 		mov	ax, seg CPP_FAR_DATA	; 000C: the far data segment (forward reference)
@@ -95,7 +105,7 @@ endif
 		push	ax
 		xor	ax, ax
 		mov	cx, offset DGROUP:BSS_CLEAR_END	; 0065
-		mov	di, offset DGROUP:ERROR_COUNT	; the start of the BSS
+		mov	di, offset DGROUP:FIRST_BSS	; the start of the BSS
 		sub	cx, di
 		rep stosb
 		pop	cx

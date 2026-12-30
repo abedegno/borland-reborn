@@ -26,7 +26,29 @@ the details.
 
 The same sources also rebuild the `CPP.EXE` of **Turbo C++ 1.01** (1990, 114,900 bytes, SHA-256 `75c78cdc...`)
 byte for byte, with `-DTC101`: see [FINDINGS.md](docs/FINDINGS.md), "Turbo C++ 1.01's CPP.EXE". `make -C ../../tc101 cpp`
-builds and checks it. It needs Turbo C++ 1.01 and Turbo C 2.0, too.
+builds and checks it. It needs Turbo C++ 1.01 and Turbo C 2.0, too. The version of **Turbo C++ 1.00** is next.
+
+## The version of Turbo C++ 1.00
+
+With `-DTC101 -DTC100` the sources rebuild the `CPP.EXE` of Turbo C++ 1.00 (1990, 114,084 bytes, SHA-256 `cc42897d...`) byte for byte:
+
+```sh
+../../.venv/bin/python scripts/prepare.py tc100
+../../.venv/bin/python ../../exhume/tools/gate.py check --all --config exhume-tc100.toml
+sh tools/runcheck.sh tc100
+```
+
+- **How it was built.** Turbo C++ 1.00's own `TCC` compiled the front end, Turbo C 2.0 the heap and run-time files, and TLINK 3.0
+  linked it. The switches are those of 1.01. As in 1.01, two steps come after or beside the link: the fixup order of `HPSHRINK` and
+  the header's `SS:SP`, counted from `DGROUP`.
+- **What a user would notice** (both programs were run):
+  - `.i` is added to a `-o` name that already has an extension: `-ozz` writes `zz.i.i` and `-ozz.q` writes `zz.q.i`. 1.01 writes `zz.i` and `zz.q`.
+  - when the output file cannot be created, the message can name no file: "Unable to create output file ''";
+  - a string without an end in the arguments of a macro does not end the arguments. 1.00 reports the string, then reads on over
+    the next lines until it finds `)`;
+  - `#if 0x1.5` does not give "Incorrect number format", only "Constant expression required".
+  - `__TURBOC__` is `0x0295` (`0x0296` in 1.01).
+- [FINDINGS.md](docs/FINDINGS.md), "Turbo C++ 1.00's CPP.EXE", has the other differences and what is uncertain.
 
 ## Layout
 
@@ -36,7 +58,8 @@ builds and checks it. It needs Turbo C++ 1.01 and Turbo C 2.0, too.
   committed). [SOURCE-MAP.md](docs/SOURCE-MAP.md) lists every file.
 - `targets/`: one table per source. Each gives where its code lies in CPP.EXE (file base,
   size, org) and its functions.
-- `exhume-tc101.toml` and `tc101/`: the configuration, tables, names and module map of Turbo C++ 1.01's version.
+- `exhume-tc101.toml` and `tc101/`: the configuration, tables, names and module map of Turbo C++ 1.01's version;
+  `exhume-tc100.toml` and `tc100/` the same for 1.00's.
 - `symbols.tsv`: every name at its CPP.EXE address (`DS:offset` or `segment:offset`).
 - `map/`: `modules.tsv` (the module list in image order), `names.tsv` (renames with their
   basis and evidence) and the first-pass map files.

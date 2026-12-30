@@ -198,7 +198,9 @@ static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,uns
 
 /* The lowest stack pointer at which ANALYZE_EXPRESSION goes on.  CPP.EXE: 0x7AEC, not
    0x8F0C as in BCC. */
-#ifdef TC101
+#ifdef TC100
+#define STACK_LIMIT 0x74FC
+#elif defined(TC101)
 #define STACK_LIMIT 0x75FC
 #else
 #define STACK_LIMIT 0x7AEC

@@ -61,8 +61,8 @@ void far pascal CPP_END_COMPILE(unsigned int status)
    string pool). */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
 {
-#ifdef TC101
-    CODE_SEGMENT_ID=0;          /* as BCC does; nothing in CPP.EXE reads it, and 2.0 has dropped it */
+#if defined(TC101) && !defined(TC100)
+    CODE_SEGMENT_ID=0;          /* as BCC does; nothing in CPP.EXE reads it, and only 1.01 has it */
 #endif
     INIT_POOLS_AND_KEYWORDS();
     INIT_LEXER_STATE();
@@ -132,7 +132,9 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     RESET_WARNINGS_TO_DEFAULT();
     /* CPP.EXE: no CLEAR_BACKEND_STATE. */
     INIT_LEXER_POOLS();
-#ifdef TC101
+#ifdef TC100
+    RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1082);
+#elif defined(TC101)
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1086);
 #else
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);

@@ -1,9 +1,9 @@
 """Write CPP.EXE's data as TASM sources from the original image: src/data/*.ASM.
 
-    python3 tools/gendata.py [tc101]
+    python3 tools/gendata.py [tc101 | tc100]
 
-tc101 writes Turbo C++ 1.01's data into tc101/data instead (the addresses below are 2.0's;
-VERSIONS has both).
+tc101 writes Turbo C++ 1.01's data into tc101/data instead, tc100 Turbo C++ 1.00's into
+tc100/data (the addresses below are 2.0's; VERSIONS has all three).
 
 Only two matched objects define data of their own (TOKADV.C at DS:03AE, PREPROC.C at
 DS:4FA2); everything else in DGROUP, the stack and the two far data segments after it is
@@ -29,23 +29,32 @@ import os, sys, struct, collections, re
 here = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(here, '..')
 EXHUME = next((p for p in (os.path.join(R, 'exhume'), os.path.join(R, '..', '..', 'exhume')) if os.path.exists(os.path.join(p, 'tools', 'gate.py'))), os.path.join(R, 'exhume'))   # ./exhume here, ../../exhume in the borland-reborn repo
 sys.path.insert(0, here); import mzinfo
-TC101 = 'tc101' in sys.argv[1:]
+VERSION = next((v for v in ('tc101', 'tc100') if v in sys.argv[1:]), 'bc20')
+TC10X = VERSION != 'bc20'
 VERSIONS = {
-    False: dict(exe='toolchain/BC20/BIN/CPP.EXE', config='exhume.toml', out='src/data', dgroup=0x122A,
+    'bc20': dict(exe='toolchain/BC20/BIN/CPP.EXE', config='exhume.toml', out='src/data', dgroup=0x122A,
                 far={0x1B2D: ('FAR46', 'BCC_SEG_46', 0x140), 0x1B41: ('FAR50', 'BCC_SEG_50', 0x44)},
                 # data the matched objects define themselves
                 owned=[(0x3AE, 0x7A9, 'TOKADV'), (0x4FA2, 0x502E, 'PREPROC')],
                 data_end=0x5744, bss_end=0x782A,        # what C0 clears: ERROR_COUNT .. BSS_CLEAR_END
                 pieces=[(0x0000, 'C0'), (0x07A9, 'TOKADV'), (0x0BDA, 'INITTYPE'), (0x0E2E, 'OPTIONS'),
                         (0x1A22, 'SEGNAMES'), (0x502E, 'SIMPLIFY'), (0x54B0, 'DRVLINK')]),
-    True: dict(exe='toolchain/TC101/BIN/CPP.EXE', config='exhume-tc101.toml', out='tc101/data', dgroup=0x11E1,
+    'tc101': dict(exe='toolchain/TC101/BIN/CPP.EXE', config='exhume-tc101.toml', out='tc101/data', dgroup=0x11E1,
                far={0x1A95: ('FAR46', 'BCC_SEG_46', 0x140), 0x1AA9: ('FAR50', 'BCC_SEG_50', 0x44)},
                owned=[(0x3AE, 0x7A5, 'TOKADV'), (0x4A28, 0x4AC0, 'PREPROC')],
                data_end=0x51D6, bss_end=0x733E,
                pieces=[(0x0000, 'C0'), (0x07A5, 'TOKADV'), (0x0BD2, 'INITTYPE'), (0x0E00, 'OPTIONS'),
                        (0x1872, 'SEGNAMES'), (0x4AC0, 'SIMPLIFY'), (0x4F58, 'DRVLINK')]),
+    'tc100': dict(exe='toolchain/TC100/BIN/CPP.EXE', config='exhume-tc100.toml', out='tc100/data', dgroup=0x11BE,
+               far={0x1A62: ('FAR46', 'BCC_SEG_46', 0x140), 0x1A76: ('FAR50', 'BCC_SEG_50', 0x44)},
+               owned=[(0x022, 0x419, 'TOKADV'), (0x49AE, 0x4A46, 'PREPROC')],
+               data_end=0x51A2, bss_end=0x7238,
+               # CPPMAIN was linked later than in 1.01, so its strings lie after CONFIG's data
+               pieces=[(0x0000, 'C0'), (0x0419, 'TOKADV'), (0x0846, 'INITTYPE'), (0x0A74, 'OPTIONS'),
+                       (0x1220, 'CPPMAIN'), (0x1566, 'DECLSPEC'), (0x182A, 'SEGNAMES'), (0x4A46, 'SIMPLIFY'),
+                       (0x4EDE, 'DRVLINK')]),
 }
-V = VERSIONS[TC101]
+V = VERSIONS[VERSION]
 import tomllib
 CFG = tomllib.loads(open(os.path.join(R, V['config'])).read())
 BUILD = os.path.join(R, CFG['project']['build']); SYMBOLS = os.path.join(R, CFG['project']['symbols'])
@@ -200,10 +209,10 @@ FAR46		ends
 FAR50		segment para public 'FAR_DATA'
 FAR50		ends
 		end
-""".replace('{FIRST}', 'CPPMAIN_TEXT' if TC101 else 'RFILEIO_TEXT')
-      .replace('{STACK}', f'\t\tdb\t{STACK_SIZE} dup (?)\n' if TC101 else '').replace('{NOTE}', '''; Turbo C++ 1.01: the whole front end, from CPPMAIN.C on, is in class FCODE. The stack is
-; here with its size: TLINK 3.01 takes the header's SP from the first stack segment it meets.
-''' if TC101 else ''))
+""".replace('{FIRST}', {'bc20': 'RFILEIO_TEXT', 'tc101': 'CPPMAIN_TEXT', 'tc100': 'POOLS_TEXT'}[VERSION])
+      .replace('{STACK}', f'\t\tdb\t{STACK_SIZE} dup (?)\n' if TC10X else '').replace('{NOTE}', {'tc101': '; Turbo C++ 1.01: the whole front end, from CPPMAIN.C on, is in class FCODE.\n',
+          'tc100': '; Turbo C++ 1.00: only POOLS.C is in class FCODE.\n'}[VERSION] + '''; The stack is here with its size: TLINK 3.0 takes the header's SP from the first stack segment it meets.
+''' if TC10X else ''))
 
 # DGROUP _DATA pieces
 bounds = [p[0] for p in PIECES] + [DATA_END]
@@ -239,7 +248,7 @@ late = [ds_names[o] for o in ds_names if o > BSS_END]
 if late: sys.exit(f'DGROUP names past BSS_CLEAR_END: {late}')
 pubs = sorted(n for o in labels for n in labels[o]); total_pub += len(pubs)
 write('DBSS.ASM', HEAD.format(name='DBSS.ASM', what=f'DGROUP _BSS DS:{DATA_END:04X}..{BSS_END:04X} and the stack') + """;
-; C0 clears _BSS from ERROR_COUNT up to BSS_CLEAR_END. The stack is its own segment
+; C0 clears _BSS from its first variable up to BSS_CLEAR_END. The stack is its own segment
 ; (class STACK, the header's SS:SP 19AD:1800); C0 moves SS:SP to DGROUP:9030h, the same
 ; address.
 _DATA		segment byte public 'DATA'
@@ -248,7 +257,7 @@ _BSS		segment word public 'BSS'
 _BSS		ends
 DGROUP		group	_DATA,_BSS
 """ + ''.join(f'\t\tpublic\t{n}\n' for n in pubs) + "_BSS\t\tsegment word public 'BSS'\n" + '\n'.join(bl) +
-      "\n_BSS\t\tends\n" + ('' if TC101 else f"_STACK\t\tsegment para stack 'STACK'\n\t\tdb\t{STACK_SIZE} dup (?)\n_STACK\t\tends\n") + '\t\tend\n')
+      "\n_BSS\t\tends\n" + ('' if TC10X else f"_STACK\t\tsegment para stack 'STACK'\n\t\tdb\t{STACK_SIZE} dup (?)\n_STACK\t\tends\n") + '\t\tend\n')
 
 # far data
 fl = []; fpubs = []

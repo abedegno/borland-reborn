@@ -1,5 +1,6 @@
 /* MSG101.H: Turbo C++ 1.01's diagnostic message numbers, for MSG.H.  1.01 lacks message 9
-   of Borland C++ 2.0 and 302 to 323, so the others have lower numbers here. */
+   of Borland C++ 2.0 and 302 to 323, so the others have lower numbers here.  1.00 has the same numbers, but
+   159 is "Overloaded function is not allowed here" there and 300 is empty; CPP reports neither. */
 #define MSG_FIRST_ERROR 9                   /* the fatal errors come before it */
 #define MSG_FIRST_WARNING 310
 #define MSG_IRREDUCIBLE_EXPRESSION 1 /* Irreducible expression tree */

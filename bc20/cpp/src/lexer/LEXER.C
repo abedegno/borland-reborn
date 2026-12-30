@@ -478,6 +478,7 @@ void far pascal LEX_HASH(char value)
 #pragma option -G-   /* LEX_READ: compiled without -G */
 
 extern int far MACRO_LOOKUP(int context);
+extern char  TOKEN_LIMIT;
 extern int far STRING_LENGTH(char far *text);
 
 /* Reads the rest of the current line as text into the token text buffer
@@ -518,7 +519,11 @@ line_end:
     INPUT_INDEX--;
 finish:
     CHAR_CLASS_PTR = CHAR_CLASS + 1;
+#ifdef TC100       /* 1.00: at the buffer's last byte, not one before it */
+    if (TOKEN_PTR >= &TOKEN_LIMIT)
+#else
     if (TOKEN_PTR >= &EMIT_LIMIT)
+#endif
         REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
     MACRO_MODE = 0;
     TOKEN_PTR = TOKEN_TEXT_BUFFER;
@@ -592,8 +597,10 @@ no_arguments:
 #ifdef TC101
     /* 1.01 finds an empty argument list only after reading it as an argument */
     c = READ_MACRO_ARGUMENT(&text_offset);
+#ifndef TC100       /* 1.00 does not look for the end of the input, here and below */
     if (c == 26)
         return 1;
+#endif
     while (*text == ' ' || *text == '\t')
         text++;
     if (*text == 0 && c == ')') {
@@ -640,11 +647,13 @@ no_arguments:
                 break;
             text = TOKEN_PTR;
             c = READ_MACRO_ARGUMENT(&text_offset);
+#ifndef TC100
             if (c == 26) {
                 POOL_A_USED = 0;
                 POOL_A_UNIT = first;
                 return 1;
             }
+#endif
             while (*text == ' ' || *text == '\t')
                 text++;
             POOL_A_USED = 0;
@@ -722,7 +731,6 @@ return_one:
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *, unsigned int);
 extern void far pascal RTL_MEMMOVE(void far *, void far *, unsigned int);
 
-extern char  TOKEN_LIMIT;
 extern char  MACRO_MARK_FC_PENDING;
 
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
@@ -789,10 +797,16 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
             break;
         case '"':
         case '\'':
+#ifdef TC100       /* 1.00 goes on reading after a string without an end */
+            if (!COPY_STRING_LITERAL(c, (void (far pascal *)(signed char))SCAN_EMIT_FAR, 1))
+                SCAN_EMIT_FAR(c);
+            break;
+#else
             if (COPY_STRING_LITERAL(c, (void (far pascal *)(signed char))SCAN_EMIT_FAR, 1))
                 continue;
             SCAN_EMIT_FAR(c);
             return 26;
+#endif
         case 10:
         case 13:
             LEX_NEWLINE(c);
@@ -821,8 +835,12 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
 
                 LEX_WHITESPACE(c);
                 symbol = BCC_SYMBOL_CREATE((char far *)TOKEN_PTR, 0);
+#ifdef TC100
+                if (HLINK_W(symbol, HLINK_MACRO) == 0 && NAME_VALIDATE((char far *)TOKEN_PTR) == 0) {
+#else
                 if (HLINK_W(symbol, HLINK_MACRO) == 0 && NAME_VALIDATE((char far *)TOKEN_PTR) == 0 &&
                     TOKEN_PTR < &TOKEN_LIMIT) {
+#endif
                     RTL_MEMMOVE((char far *)(TOKEN_PTR + 1), (char far *)TOKEN_PTR,
                                  STRING_LENGTH((char far *)TOKEN_PTR) + 1);
                     *TOKEN_PTR = 0xFC;
@@ -1306,8 +1324,10 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
                 REPORT_ERROR(MSG_TOO_MANY_DECIMAL);
             if (exp)
                 REPORT_ERROR(MSG_MISPLACED_DECIMAL);
+#ifndef TC100
             if (base == 16)
                 REPORT_ERROR(MSG_INCORRECT_NUMBER);
+#endif
             dot = 1;
             base = 0;
             SCAN_EMIT_FAR(c);

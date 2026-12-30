@@ -1,0 +1,2 @@
+# segment HPUNFXLO base 0xF1E5 size 0x43 org 0x5C5
+UNFIX_LOW_NODE	UNFIX_LOW_NODE	0x0	0x43

@@ -1,11 +1,14 @@
 #!/bin/sh
 # Run check: preprocess the same files with the original CPP.EXE and the linked one in emu2
 # and compare the .i outputs and the console output.
-#   sh tools/runcheck.sh [tc101] [LINKED.EXE]        tc101: Turbo C++ 1.01's CPP.EXE
+#   sh tools/runcheck.sh [tc101 | tc100] [LINKED.EXE]        Turbo C++ 1.01's or 1.00's CPP.EXE
 set -e
 R=$(cd "$(dirname "$0")/.." && pwd)
 V=BC20; B=build
-if [ "$1" = tc101 ]; then V=TC101; B=build/tc101; shift; fi
+case "$1" in
+  tc101) V=TC101; B=build/tc101; shift;;
+  tc100) V=TC100; B=build/tc100; shift;;
+esac
 # emu2: built by Exhume's tools/setup-emu2.sh (./exhume here, ../../exhume in the repo)
 EMU2=${EMU2:-$(ls "$R"/exhume/tools/emu2/emu2 "$R"/../../exhume/tools/emu2/emu2 2>/dev/null | head -1)}
 [ -x "$EMU2" ] || { echo "emu2 not found: run sh ../../exhume/tools/setup-emu2.sh or set EMU2"; exit 2; }

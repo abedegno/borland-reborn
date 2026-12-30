@@ -590,7 +590,11 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             /* ',': falls out with prec 0x7E (end of expression) unless a
                comma operator is allowed here. */
             case 0x08:
+#ifdef TC100    /* 1.00 looks at the parentheses only */
+                if(flag==0 && parens<=0) break;
+#else
                 if(flag==0 && parens==0 && brackets==0 && questions==0) break;
+#endif
                 else {
                     expect=1;
                     prec=BINARY_PRECEDENCE_BY_TOKEN[tok];
@@ -648,7 +652,11 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     tok=TOK_NONE;
                 } else {
                     brackets--;
+#ifdef TC100
+                    expect=0;
+#else
                     expect=TOP()==0x60;
+#endif
                     prec=BINARY_PRECEDENCE_BY_TOKEN[tok];
                 }
                 break;

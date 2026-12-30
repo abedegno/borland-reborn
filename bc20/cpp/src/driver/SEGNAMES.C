@@ -17,7 +17,8 @@
    only the RTL_STRUPR calls on those (never set) names. BCC_INTERN_STRING copies a string
    into the string pool.
    1.01 (TC101) defines __TURBOC__ as 0x0296 and __TCPLUSPLUS__ as 0x0100, and has no
-   _Windows, __BORLANDC__ or __BCPLUSPLUS__. */
+   _Windows, __BORLANDC__ or __BCPLUSPLUS__.  1.00 (TC100) defines
+   __TURBOC__ as 0x0295 (the text of STR_0X0296 there) and adds ".i" to every output name. */
 #include "SEGNAMES.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
@@ -83,7 +84,9 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),OPTION_OUTPUT_DIR);
         ADD_TRAILING_BACKSLASH((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH));
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),MODULE_BASE_NAME);
+#ifndef TC100
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),STR_DOT_I);
+#endif
     }
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME));
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_CLASS_NAME));
@@ -94,10 +97,20 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,BSS_SEGMENT_NAME));
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,BSS_CLASS_NAME));
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,BSS_GROUP_NAME));
+#ifdef TC100
+    /* bug: the extension is added to a -o name, too, which main has already given one:
+       "-ozz" writes zz.i.i.
+       bug: the message needs a far pointer but gets only the offset, so it prints a wrong
+       or empty name. */
+    STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),STR_DOT_I);
+    if(CREATE_OUTPUT_FILE((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH))<0)
+        REPORT_FATAL(MSG_UNABLE_CREATE_OUTPUT,ASM_OUTPUT_PATH);
+#else
     if(CREATE_OUTPUT_FILE((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH))<0) {
         STRING_COPY((char far *)TOKEN_TEXT_BUFFER,(char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH));
         REPORT_FATAL(MSG_UNABLE_CREATE_OUTPUT,(char far *)TOKEN_TEXT_BUFFER);
     }
+#endif
 }
 
 /* Copies text into the string pool and returns its offset there. */

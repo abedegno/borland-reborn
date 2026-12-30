@@ -97,9 +97,14 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
         return 0;
     /* arithmetic and void kinds: equal kinds are enough (C++ also compares the
        TYPE_MEMBER_CLASS word, ignoring qualifiers there) */
+#ifdef TC100
+    if(firstkind<=12)              /* 1.00 does not look at the TYPE_MEMBER_CLASS word */
+        return 1;
+#else
     if(firstkind<=12 && (!CPP_MODE ||
         TYPES_COMPATIBLE(TYPE_W(first,TYPE_MEMBER_CLASS),TYPE_W(second,TYPE_MEMBER_CLASS),1)))
         return 1;
+#endif
     /* CPP.EXE: everything after this test is gone (the mode reduction and the
        switch over enum, struct/union, array, pointer and function kinds); CPP.EXE's code
        ends here with "return 0", and its frame holds only these three

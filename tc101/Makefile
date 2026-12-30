@@ -27,6 +27,8 @@ make:
 cpp:
 	cd ../bc20/cpp && $(PYTHON:../%=../../%) scripts/prepare.py tc101
 	cd ../bc20/cpp && $(PYTHON:../%=../../%) ../../exhume/tools/gate.py check --all --config exhume-tc101.toml
+	cd ../bc20/cpp && $(PYTHON:../%=../../%) scripts/prepare.py tc100
+	cd ../bc20/cpp && $(PYTHON:../%=../../%) ../../exhume/tools/gate.py check --all --config exhume-tc100.toml
 
 tlink:
 	$(MAKE) -C ../bc20/tlink tc101 tc100

@@ -422,8 +422,12 @@ unsigned char far pascal INPUT_REFILL(void)
                 }
                 FIND_ARGUMENT();
                 PENDING_STRING_TEXT=FAR_W(POOL_A,argument,MARG_TEXT_OFFSET);
+#ifdef TC100
+                value='"';
+#else
                 BCC_INPUT_STRING(STR_DOUBLE_QUOTE);
                 value=0;
+#endif
                 break;
             case 252:
                 value=0;
@@ -521,7 +525,11 @@ int far pascal COPY_STRING_LITERAL(signed char quote,EMIT emit,unsigned int diag
         REPORT_ERROR(MSG_UNTERMINATED_STRING);
         emit(quote);
         --INPUT_INDEX;
+#ifdef TC100    /* 1.00: the string counts as closed */
+        return 1;
+#else
         return 0;
+#endif
     }
     --INPUT_INDEX;
     return 0;

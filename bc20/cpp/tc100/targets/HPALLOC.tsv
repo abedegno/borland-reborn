@@ -1,0 +1,2 @@
+# segment HPALLOC base 0xF69E size 0xA7 org 0xA7E
+HEAP_ALLOC_NODE	HEAP_ALLOC_NODE	0x0	0xA7

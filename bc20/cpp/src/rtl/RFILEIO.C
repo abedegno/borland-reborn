@@ -3,7 +3,11 @@
 /* link: -zAFCODE gives this file's code a class of its own. In CPP.EXE its relocations come
    before the run-time library modules' (it was linked before them), yet its code lies after
    them, starting on a paragraph: TLINK lays out a class after the classes it met earlier.
-   The class name itself is not in the EXE. */
+   The class name itself is not in the EXE.
+   Turbo C++ 1.00: only POOLS.C is there; this file's code lies where it was linked. */
+#ifdef TC100
+#pragma option -zACODE
+#endif
 /* The same file as bcc's src/rtl/RFILEIO.C. */
 /* Role: run-time library. Entry points: CREATE_OUTPUT_FILE, BCC_OUTPUT_STRING, OUTPUT_CHAR,
    CLOSE_OUTPUT_FILE, DISCARD_OUTPUT_FILE. */

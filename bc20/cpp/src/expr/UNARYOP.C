@@ -98,7 +98,11 @@ unsigned int far pascal BUILD_COMPLEMENT(unsigned int expression,unsigned int co
    may convert to one); operands smaller than int get a cast to int, and the result is int. */
 unsigned int far pascal BUILD_LOGICAL_NOT(unsigned int expression,unsigned int context)
 {
+#ifdef TC100
+    if(PREPARE_OPERAND(&expression,context,0,7))           /* 1.00: no wanted type */
+#else
     if(PREPARE_OPERAND(&expression,context,CHAR_TYPE,7))
+#endif
         return expression;
     if(!(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&7))
         return REPORT_EXPR_ERROR_PLAIN((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40)?MSG_ILLEGAL_STRUCTURE:MSG_EXPRESSION_SCALAR_TYPE,expression);

@@ -1,0 +1,3 @@
+# near data of each verified file (verify.py --update): file, segment, DS offset, length
+TOKADV	_DATA	0022	3F7
+PREPROC	_DATA	49AE	98

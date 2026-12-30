@@ -1,0 +1,50 @@
+[project]
+name = "Turbo C++ 1.00 CPP.EXE, from the source of Borland C++ 2.0's (ifdef TC101, TC100)"
+root = "."
+src = "src"
+targets = "tc100/targets"
+symbols = "tc100/symbols.tsv"
+matched = "tc100/matched.txt"
+map = "tc100/map"
+build = "build/tc100"
+queue = "queue"
+
+[binary]
+# The user's own copy, read-only, through the toolchain symlink.
+exe = "toolchain/TC100/BIN/CPP.EXE"
+# C0 starts with mov dx,DGROUP
+dgroup_para = 0x11BE
+
+[toolchain]
+profile = "borland-bc20"
+home = "toolchain/TC100"
+stage = ["toolchain/TC100/BIN", "toolchain/TC100/INCLUDE", "toolchain/BC20/BIN/TASM.EXE"]
+# the front end is compiled by Turbo C++ 1.00's own TCC, the run-time and heap files by Turbo C 2.0
+c_command = "TCC -c -DTC101 -DTC100 -a {opts} -IC:\\ {file}"
+c_opts = "-mm -G -O -Z -p"
+asm_opts = "/ml /dTC101 /dTC100"
+dos = "auto"
+sessions = 4
+
+# what the sources call "compiler: TC201" (for 2.0) was Turbo C 2.0 for 1.00: HPRESIZE and HPGROW load the
+# operands of a-b in its order
+[toolchain.compilers.TC201]
+stage = ["toolchain/TC20/BIN", "toolchain/TC20/INCLUDE", "toolchain/BC20/BIN/TASM.EXE"]
+c_command = "TCC -c -DTC101 -DTC100 -a {opts} -IC:\\ {file}"
+
+[names.extern_aliases]
+# errno is DGROUP:0000; the heap code names offset 0 of its own heap DS ACTIVE_HEAP.
+ERRNO = "ACTIVE_HEAP"
+# Turbo C 2.01 names the long helpers without the F_ prefix.
+"LXMUL@" = "F_LXMUL@"
+"LDIV@" = "F_LDIV@"
+"LMOD@" = "F_LMOD@"
+"LXURSH@" = "F_LXURSH@"
+"F_SCOPY@" = "BCC_RUNTIME_COPY"
+"F_SPUSH@" = "BCC_RUNTIME_BUILD"
+
+[gate]
+# The exact link: tools/link.py's docstring. Besides TLINK 3.0 two steps: the fixup order of
+# HPSHRINK (tools/fixorder.tsv) and the header's SS:SP, counted from DGROUP.
+link = "{python} {root}/tools/link.py tc100"
+exact_exe = "LINK/out/CPP.EXE"
