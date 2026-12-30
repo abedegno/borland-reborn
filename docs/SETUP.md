@@ -48,7 +48,7 @@ historic software:
 | Turbo Assembler 1.01 (optional: for `bc20/rtl/tools/overlay101.py` and the library of `bc20/td286`) | [winworldpc.com/product/turbo-assembler/1x](https://winworldpc.com/product/turbo-assembler/1x) | **Borland Turbo Assembler 1.01 (5.25-360k)**: two 5.25" 360 KB floppy images | 1 MB |
 | Turbo Pascal 5.5 (only for `bc20/tdmem`, `bc20/tddev` and `bc20/bcinst`) | [winworldpc.com/product/turbo-pascal/5x](https://winworldpc.com/product/turbo-pascal/5x) | **Turbo Pascal 5.5 (5.25)** | 1 MB |
 | Turbo Pascal 6.0 (only for `bc20/tdmap` and `bc20/tdpack`) | [winworldpc.com/product/turbo-pascal/6x](https://winworldpc.com/product/turbo-pascal/6x) | **Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k)** | 2 MB |
-| Borland C++ 3.0 (optional: its DPMI host, for `bc20/tasmx`'s padded-build test) | [winworldpc.com/product/borland-c/30](https://winworldpc.com/product/borland-c/30) | **Borland CPP 3.0 (3.5-1.44mb)**: eight 3.5" 1.44 MB floppy images | 10 MB |
+| Borland C++ 3.0 (optional: for `bc30`, and its DPMI host for `bc20/tasmx`'s padded-build test) | [winworldpc.com/product/borland-c/30](https://winworldpc.com/product/borland-c/30) | **Borland CPP 3.0 (3.5-1.44mb)**: eight 3.5" 1.44 MB floppy images | 10 MB |
 
 `bc20/emstest` needs Turbo Pascal 3.02A, which the setup script does not install:
 [its README](../bc20/emstest/README.md) says where to put it.
@@ -87,7 +87,7 @@ python3 scripts/setup-toolchains.py \
 
 This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC20, TC101, TC100,
 TASM101, TP55, TP60, BC30 and FREEDOS; git ignores them all). `--tc20`, `--tc101`, `--tc100`,
-`--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30` (five files of its DPMI host) and
+`--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30` and
 `--freedos` (one boot floppy) are optional, and each product can be
 installed in a run of its own. It also installs the sources of Borland's example programs and container class
 library, which the modding build's tests compile. It verifies every installed file against the manifest, then links each version's

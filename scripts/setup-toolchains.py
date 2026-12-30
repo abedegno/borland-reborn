@@ -66,7 +66,7 @@ REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20
 NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td, and GRAPHICS.LIB of Turbo C++ 1.01 (bc20/rtl)', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
              'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl: tools/overlay101.py, and OVERLAY.LIB and GRAPHICS.LIB of Turbo C++ 1.01',
              'TP55': 'bc20/tdmem, bc20/tddev, tc101/tour', 'TP60': 'bc20/tdmap, bc20/tdpack, tc101/tour',
-             'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
+             'BC30': "bc30, and bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 
 
 def die(msg):
@@ -355,17 +355,39 @@ def setup_pascal(path, work, name):
 
 
 # Borland C++ 3.0's DPMI host (BC 2.0's own DPMILOAD.EXE has no server with it)
-BC30_DPMI = ('DPMIRES.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL', 'DPMIINST.EXE')
+# where the archives of Borland C++ 3.0 go: as setup_bc20 has them, what runs at the command line in BIN, all
+# other programs in IDE. An archive split over several disks is named without its .CA number.
+BC30_PLACES = [
+    ('BIN', ['*.EXE', '*.COM', '*.DLL', '*.OVL', '*.MSG'], ['CMDLINE', 'BIN', 'TASM']),
+    ('IDE', ['*.EXE', '*.COM', '*.DLL', '*.SYS', 'RCPP.ERR'], ['BC', 'IDE', 'WBIN', 'TD', 'TDW', 'TDUTIL', 'TPROF', 'TPROFW', 'BGI', 'RW', 'BWCC', 'BINDLL', 'WHELP1']),
+    ('BGI', ['*.BGI', '*.CHR'], ['BGI']),
+    ('LIB', ['*.LIB', '*.OBJ'], ['SLIB', 'CLIB', 'MLIB', 'LLIB', 'HLIB', 'XLIB', 'WINLIB', 'CLASSLIB', 'RWBCLIB']),
+    ('STARTUP', [], ['STARTUP']),
+    ('INCLUDE', ['*.H'], ['INCLUDE', 'WINCLUDE', 'RWBCINC'])]
 
 
 def setup_bc30(path, work):
     disks = work / 'bc30-disks'
     for img in images(path, work):
         copy_all(img, disks / img.stem.upper())
-    z = find(disks, 'BIN.ZIP')
-    if not z:
-        die('BIN.ZIP not found: is this the 3.5" "Borland CPP 3.0" set?')
-    unzip(z, DEST / 'BC30' / 'BIN', list(BC30_DPMI))
+    bc = DEST / 'BC30'
+    for sub, members, archives in BC30_PLACES:
+        for name in archives:
+            z = find(disks, name + '.ZIP')
+            if not z:
+                parts = sorted((p for p in disks.rglob('*') if p.stem.upper() == name and p.suffix.upper().startswith('.CA')), key=lambda p: p.suffix)
+                if not parts:
+                    die(f'{name}.ZIP not found: is this the 3.5" "Borland CPP 3.0" set?')
+                z = work / (name + '-joined.ZIP')
+                z.write_bytes(b''.join(p.read_bytes()[4:] for p in parts))
+            unzip(z, bc / sub, members)
+    # these are included as <sys/stat.h> and so on
+    (bc / 'INCLUDE' / 'SYS').mkdir(exist_ok=True)
+    for name in ('STAT.H', 'TIMEB.H', 'TYPES.H', 'LOCKING.H'):
+        if (bc / 'INCLUDE' / name).exists():
+            shutil.move(str(bc / 'INCLUDE' / name), bc / 'INCLUDE' / 'SYS' / name)
+    for name in ('INSTALL.EXE', 'UNZIP.EXE', 'README.COM'):
+        shutil.copy(find(disks, name), bc / 'IDE' / name)
 
 
 def setup_freedos(path, work):
