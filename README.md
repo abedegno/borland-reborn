@@ -11,7 +11,7 @@ wrong.
 | Directory | Product | Status |
 |---|---|---|
 | [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 38 of the programs that came with its IDE and debugger; the graphics drivers; its run-time libraries for DOS and Windows; and a native port of the compiler | Every one of these programs rebuilds byte-identical. For 16 of them the compiler must be changed first, as Borland used versions it did not release. The IDE is nearly done: the protected-mode `BCX.OVY` links identical and `BC.EXE` differs in 14 bytes, but the link tool corrects some objects first. `TD286.EXE` still takes a driver and a kernel that are not Borland's from the original. [bc20/README.md](bc20/README.md) lists each one |
-| [`tc101/`](tc101/) | **Turbo C++ 1.01** (1990), the product before it | Begun: nine of its programs rebuild byte for byte, `CPP`, `TLINK` and `MAKE` among them |
+| [`tc101/`](tc101/) | **Turbo C++ 1.01** (1990), the product before it | Begun: ten of its programs rebuild byte for byte, among them the compiler `TCC`, `CPP`, `TLINK` and `MAKE` |
 
 More Borland and Turbo versions will join as further top-level directories (`tc201/`, ...), sharing the
 [`scripts/`](scripts/) and the [Exhume](https://github.com/abedegno/Exhume) build tools.

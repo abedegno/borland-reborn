@@ -1,0 +1,18 @@
+# Where Turbo C ended a record of initialised data (hex, DGROUP). The compiler wrote each record's fixups
+# last to first, which TASM does not; tools/tcc101.py puts them in that order.
+0004
+0008
+0B42
+0D7A
+0F8A
+10A6
+1404
+165A
+1D0A
+1E36
+229E
+257E
+2C3E
+326E
+5124
+520A

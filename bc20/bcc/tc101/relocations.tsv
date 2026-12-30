@@ -1,0 +1,11 @@
+# Runs of TCC.EXE 1.01's relocation table whose order our objects do not give: paragraph, then the
+# offsets (hex) in the original's order. tools/tcc101.py puts exactly these entries in this order.
+# Paragraph 89h is the heap and the overlay manager. Borland compiled the heap as one file through TASM,
+# whose order for a call to a function further on in the file is not that of our single files (CPP.EXE
+# 1.01 and 2.0 have the same: ../cpp/tools/fixorder.tsv). 6B1h is the library's printf support.
+89	164D 1623
+89	237F 2418 24DD 2336
+89	26BD 26EF 2698
+89	27B6 2804 29F4 271E 27CD 280E 281D 2852 285F 28C5 2967 2984 29B6 2A9E
+89	4032 423F 410C
+6B1	20F 165 14B 27

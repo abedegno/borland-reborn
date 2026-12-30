@@ -41,6 +41,14 @@ See [../../docs/SETUP.md](../../docs/SETUP.md). After the toolchains are install
 The new program is `build-source/SOURCELINK/run/BCC.EXE`. This link proves the sources, but it fixes every address: a changed
 source needs the modding build ([docs/MODDING.md](docs/MODDING.md)).
 
+### Turbo C++ 1.01's TCC.EXE
+
+    python3 tools/tcc101.py
+
+builds the version before this one, `TCC.EXE` of Turbo C++ 1.01 (1990), from the same source with
+`TC101` defined, and compares it with Borland's: byte-identical. [tc101/README.md](tc101/README.md)
+says what differs between the two and how it is linked.
+
 ## The data was C
 
 The compiler's data is assembler here: [`linkgroups/`](linkgroups/) has it for the exact link, and

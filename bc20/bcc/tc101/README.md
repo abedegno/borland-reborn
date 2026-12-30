@@ -1,0 +1,53 @@
+# Turbo C++ 1.01: TCC.EXE
+
+    python3 tools/tcc101.py        (in bc20/bcc; about 10 seconds)
+
+builds `TCC.EXE` (465,680 bytes) from `../src` with `TC101` defined, and compares it with Borland's.
+It is byte-identical. The source is the one of Borland C++ 2.0's `BCC.EXE`; an `#ifdef TC101` holds
+what 1.01 has in another form. This folder has only what the link needs:
+
+| File | What |
+|---|---|
+| `modules.tsv` | the objects in link order, with their source and segment |
+| `data/` | the initialised and uninitialised data, the overlay manager's data, the overlays that hold no code |
+| `names.tsv` | names that two modules spell differently |
+| `entries.tsv` | the order of the entries of each overlay |
+| `datarecords.tsv` | where Turbo C ended a record of data |
+| `relocations.tsv` | the relocations whose order our objects do not give |
+
+## In the source
+
+- `/* opts101: ... */` gives a file's switches for 1.01. Without it they are those of `opts:` and `-a`.
+- `/* compiler101: TC201 */`, or a `compiler:` line that names TC201: Turbo C 2.0 compiled the file for 1.01.
+  Turbo C++ 1.01's own `TCC` compiled the others.
+- `VERSION.H` has `STATIC_20` and `STATIC_101` (static in one version only), and `REGISTER_20` and
+  `REGISTER_101` (a register variable in one version only).
+- An `#include "OTHER.C"` under `TC101` joins files that were one file in 1.01. The link proves it: Turbo C
+  writes a file's relocations from the last to the first, so a run that goes down through several functions is one file.
+
+## What 1.01 does not have
+
+Precompiled headers, huge classes, dynamic dispatch tables (DDVT), the Windows options and `_export`, the DOS extender, comma
+expressions as a file of their own, and the cache for class members. It has support for linking OS/2 programs and code for
+register arguments, which 2.0 does not have.
+
+## How it was linked
+
+- One TLINK run with `/oFCODE`: only segments of class `FCODE` are overlaid. So one object can have resident
+  code and an overlay.
+- The table of messages is an overlay of class `@OVYDATA`, a name TLINK knows: a reference to it gets the segment, not an
+  entry, and it goes before all other overlays in the file. It is in one object with `MSGGET`, which reads it.
+- TLINK 3.01 numbers an overlay's entries from the module's last public to its first. The compiler writes the publics
+  in the order of a hash of their names, so the order in `entries.tsv` depends on Borland's own names.
+
+## What is not from the compiler or the linker
+
+`tools/tcc101.py` writes these after the compile or the link. None of them changes an instruction.
+
+1. **The far calls in the overlays.** Each has a segment number times 8; in Borland's file bit 2 is also set, in all
+   7,273 of them. TLINK 3.01 has the flag for it and still tests it, but the two ways do the same. So Borland linked `TCC.EXE` with
+   another TLINK. The overlay manager masks the low three bits and tests only bit 0.
+2. **SS:SP in the header** is counted from DGROUP (09D9:9E70). TLINK writes the stack's own paragraph. `CPP.EXE` has the same.
+3. **The order of 27 relocations** and of one overlay's fixups. The first are mostly in the heap, which Borland compiled as one file through
+   TASM. The second is in `CGDRIVER`, where something unknown ended a record of code before the last function.
+4. **The date of the link**, 18 September 1990.
