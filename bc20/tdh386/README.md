@@ -46,6 +46,15 @@ keeps the driver from giving breakpoints to TD386. `-V` changes the number of an
 - The mouse driver has one handler, but the debugger and the program each want one. So the driver keeps two
   and calls the one whose memory is mapped in.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds that of 3.0 (8,183 bytes), **byte-identical**, with `BC30` defined. What is new:
+
+- It puts a jump in front of the XMS driver (`HOOK_XMS`). While TD386 runs, a call to switch the address line A20 off is answered
+  with "done" and does nothing. At the end the XMS driver gets its first five bytes back.
+- When TD386 has its memory from the XMS driver, it asks that driver to switch A20 off at the end and does not touch the ports.
+- `SET_BREAK` stops with "no more" when it finds no free register, instead of searching on for ever.
+
 ## Bugs
 
 Each has a `bug:` comment at its place in the source. "Run" means seen by running it, under FreeDOS in QEMU

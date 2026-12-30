@@ -98,7 +98,7 @@ startMCGA:
 	ret
 
 startATT:
-	if	DRIVER eq D_ATT
+	if	(DRIVER eq D_ATT) and (BC30 eq 0)
 	mov	ax, 0FE00h		; 40h, but on AT&T's own card 74h: is there "T31" in its ROM?
 	mov	es, ax
 	xor	bx, bx

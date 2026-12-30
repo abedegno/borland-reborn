@@ -28,6 +28,15 @@ findChar:
 	mov	bx, 1Fh*4
 	sub	bp, 80h*8
 	mov	ax, es:[bx]
+	if	BC30
+	mov	dx, es:[bx+2]
+	mov	bx, ax
+	or	bx, dx
+	jz	@@blank
+	add	bp, ax
+	mov	es, dx
+	jmp	@@turn
+	else
 	and	ax, ax
 	jz	@@blank			; bug: a font at offset 0 of its segment is taken for none
 	add	bp, ax
@@ -35,6 +44,7 @@ findChar:
 	mov	es, ax
 	and	ax, ax
 	jnz	@@turn
+	endif
 	endif
 @@blank:
 	mov	bp, ' '*8

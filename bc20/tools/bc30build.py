@@ -6,6 +6,9 @@ release: 3.0's own, except for three modules that changed once more. EARLY30 mar
 ../rtl/lib/clib: READA, WRITEA and VPRINTER, the core of printf().
 IMPLIB came later: 3.0's own compiler and linker made it (compiler='BC30'), and of the library only VPRINTER is
 older than the release, in a third version, LATE30.
+PRJCNVT, the only one in the small model, shows two more, SETUPIO and PUTC: 3.0's BCC compiled them with -O1 as for the
+release, but without -Z, which does not use a value again that is still in a register (without_z). The other modules
+it uses are the same either way, or were not tried.
 IMPDEF was made like IMPLIB, but its stream classes were compiled without expanding the inline functions (streams)."""
 import hashlib, os, re, shutil, sys
 import padlib
@@ -25,19 +28,22 @@ NEW = ['BCC.EXE', 'TLINK.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL']
 STREAMS = '-O1 -Vs'
 
 
-def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), version='EARLY30', streams=()):
+def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), version='EARLY30', streams=(), without_z=()):
     """the library as C?.LIB in the DOS directory LIB: what to put in the DOS machine, and the lines that make it.
     older: modules taken from 2.0's library; source: those compiled from bc20/rtl; streams: sources of stream modules, to
-    compile with 3.0's BCC and without expanding the inline functions"""
+    compile with 3.0's BCC and without expanding the inline functions; without_z: modules from bc20/rtl compiled without -Z, for programs made
+    with 2.0's BCC"""
     model = MODELS.get(model, model)
     name = 'C%s.LIB' % model.upper()
     before = dict(rtl.lib_modules(os.path.join(TC, 'BC20', 'LIB', name)))
     os.makedirs(os.path.join(out, 'M'))
     modules = list(rtl.lib_modules(os.path.join(TC, 'BC30', 'LIB', name)))
-    printf = modules.pop([n for n, _ in modules].index('PRINTF'))       # it stood elsewhere: TRANCOPY shows that
-    modules.insert([n for n, _ in modules].index('REALCVT'), printf)
+    # these stood elsewhere: TRANCOPY shows it for PRINTF, PRJCNVT for all three
+    for moved, following in (('PRINTF', 'REALCVT'), ('PUTS', 'REALCVT'), ('VPRINTF', 'ACCESS')):
+        module = modules.pop([n for n, _ in modules].index(moved))
+        modules.insert([n for n, _ in modules].index(following), module)
     names = []
-    made = list(source) + [os.path.basename(p).split('.')[0] for p in streams]
+    made = list(source) + list(without_z) + [os.path.basename(p).split('.')[0] for p in streams]
     for n, data in modules:
         names.append(n)
         if n not in made:
@@ -51,6 +57,13 @@ def library(out, model, older=(), source=('READA', 'WRITEA', 'VPRINTER'), versio
         path = os.path.join(LIB, 'clib', n + '.C')
         put.append((path, n + '.C'))
         lines.append('BCC -c -m%s -zC_TEXT -DBC30 -D%s %s -IRTLINC -IINCLUDE %s.C' % (model, version, switches(path), n))
+    if without_z:
+        put += [(os.path.join(TC, 'BC30', 'BIN', n), 'NEW/' + n) for n in NEW if n != 'TLINK.EXE']
+        put.append((os.path.join(TC, 'BC30', 'INCLUDE'), 'NEWINC'))
+    for n in without_z:
+        path = os.path.join(LIB, 'clib', n + '.C')
+        put.append((path, n + '.C'))
+        lines.append('NEW\\BCC -c -m%s -zC_TEXT -DBC30 %s -Z- -IRTLINC -INEWINC %s.C' % (model, switches(path), n))
     for p in streams:
         put.append((p, os.path.basename(p)))
         lines.append('BCC -c -m%s -DBC30 -D%s %s -vi- -IRTLINC;INCLUDE %s' % (model, version, STREAMS, os.path.basename(p)))

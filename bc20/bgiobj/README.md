@@ -44,6 +44,11 @@ Read in the code, not run:
 `make tc101` builds the BGIOBJ.EXE of Turbo C++ 1.01 and 1.00 (one file, 11,400 bytes), **byte-identical**. Only its first line of
 output is different: it calls itself version 3.0, of 1990. So the later product, Borland C++ 2.0, has the version with the lower number.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds that of 3.0 (11,400 bytes), **byte-identical**. Only its first line of output is another. It is as long as that of Turbo C++
+1.01, with five spaces at its end, so Borland probably changed the line in the finished program.
+
 ## Uncertain
 
 BGIOBJ.EXE keeps no symbols. All names are descriptive; Turbo C orders uninitialised variables by a key made from their names,

@@ -73,6 +73,16 @@ gives each source file a code segment of its own, so the far calls show where it
 failed rename. It copies the project's name into a smaller buffer without a check (read in the code,
 not run).
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds that of 3.0, **byte-identical**, from the same files with `BC30` defined. It still calls itself version 2.0. What is new:
+
+- After an error it does not delete the output file when that has the name of the input file. 2.0 deletes the user's own file then (read, not run).
+- The records of the options have the places of 3.0's IDE. The warnings are in another order, and `-wasc` is gone.
+
+The compiler and the linker are 2.0's. The library is 3.0's from before its release ([../../bc30/](../../bc30/)): `SETUPIO` and `PUTC` were compiled
+with `-O1` but without `-Z`.
+
 ## Uncertain
 
 - PRJCNVT.EXE keeps no symbols. All names are descriptive. BCC orders uninitialised variables

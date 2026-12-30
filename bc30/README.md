@@ -7,10 +7,15 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 
 | Program | Bytes | Status | Made with |
 |---|---|---|---|
+| [`BGIOBJ`](../bc20/bgiobj/) | 11,400 | byte-identical | as 2.0's: Turbo C 2.01. Only the line with its name and year is another |
+| [`CGA`, `ATT`, `HERC`, `EGAVGA`](../bc20/bgi/), the graphics drivers | 5,554 to 6,332 | byte-identical | as 2.0's: TASM 2.51 and TLINK. `PC3270` and `IBM8514` are the same files as in 2.0 |
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
 | [`IMPDEF`](../bc20/impdef/) | 32,534 | byte-identical | as `IMPLIB`, but its main file by a version of 3.0's BCC that was not sold; its stream classes without inline functions |
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
+| [`PRJCNVT`](../bc20/prjcnvt/) | 16,688 | byte-identical | as the message filters, but in the small model, which shows two more library modules from before the release |
+| [`TD386`, `TF386`](../bc20/td386/) 3.0 | 24,646 and 24,630 | byte-identical | TASM 2.51 and TLINK 5.0 |
+| [`TDH386.SYS`](../bc20/tdh386/) 3.0 | 8,183 | byte-identical | as 2.0's: TASM 2.51 and TLINK |
 | [`TDINST`](../bc20/tdinst/) 3.00, `TFINST` 2.0, `TDWINST` | 112,904, 110,316, 109,768 | byte-identical | as `TFREMOTE`; `TDWINST` is new and has the same source |
 | [`TDNMI`](../bc20/tdnmi/) 1.50 | 644 | byte-identical | as 2.0's: TASM 2.51 and TLINK. Only the year in its banner is another, 1989 for 1991 |
 | [`TDREMOTE`](../bc20/tdremote/) 3.00 | 23,852 | byte-identical | as `TDSTRIP` |
@@ -21,10 +26,12 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`TFREMOTE`](../bc20/tfremote/) 2.0 | 27,730 | byte-identical | as `TDSTRIP`, but by a version of 3.0's BCC that was not sold: one byte is changed |
 | [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
+| [`WRSETUP`](../bc20/wrsetup/) 3.0 | 11,776 | byte-identical | 3.0's own BCC and TLINK 5.0, with 2.0's `WINDOWS.H` and library |
 
 `make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are
 [in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it. `VPRINTER` has
-a third version, which came between those two and is in `IMPLIB` and `IMPDEF`.
+a third version, which came between those two and is in `IMPLIB` and `IMPDEF`. `SETUPIO` and `PUTC` are in source as well.
+`PRJCNVT` has these two as they were compiled before the release: with `-O1`, but without `-Z`.
 
 The stream classes are nearly done. Borland compiled 3.0's library with the new switch `-O1` (optimise for size). With `-O1 -Vs`,
 180 of the 191 [stream sources](../bc20/rtl/lib/iostream/) of 2.0 give the code of 3.0's modules in the compact model, unchanged. The other eleven
@@ -55,7 +62,7 @@ It needs Borland C++ 3.0, Borland C++ 2.0 and Turbo C++ 1.01 in `../toolchains` 
 | Group | Files |
 |---|---|
 | The same files as in 2.0, so they are done | `GREP`, `TOUCH`, `EMSTEST`, `README.COM`, `TCREF`, `TD286INS`, `TDDEV`, `TDMAP`, `TDMEM`, `WINDEBUG.DLL`, two graphics drivers |
-| Near to 2.0: 75 to 100% of the instructions | `BGIOBJ` and the other graphics drivers, `TDNMI`, `TDSTRIP`, `TLIB`, `TRIGRAPH`, `TD286`, `IMPLIB`, `TF386`, `TD386`, `TDH386.SYS`, `TRANCOPY`, the message filters, `TFREMOTE`, `TDREMOTE`, `TDINST`, `TFINST`, `TDWINST`, `TDRF`, `WRSETUP`, `PRJCNVT`, `TASM` |
+| Near to 2.0: 75 to 100% of the instructions | `BGIOBJ` and four graphics drivers, `TDNMI`, `TDSTRIP`, `TLIB`, `TRIGRAPH`, `TD286`, `IMPLIB`, `TF386`, `TD386`, `TDH386.SYS`, `TRANCOPY`, the message filters, `TFREMOTE`, `TDREMOTE`, `TDINST`, `TFINST`, `TDWINST`, `TDRF`, `WRSETUP`, `PRJCNVT`, `TASM` |
 | Changed more: 50 to 75% | `PRJCFG`, `TLINK`, `TD`, `TPROF`, `MAKER`, `TASMX`, `IMPDEF`, `TDUMP`, `WREMOTE`, `TDW`, `OBJXREF`, `TPROFW` |
 | Changed very much: below 50% | `BCC`, `CPP`, `BC` (the IDE), `MAKE`, `TEMC`, `PRJ2MAK`, `INSTALL`, `IMPLIBW`, `THELP`, `DPMILOAD` |
 | New | `TCW` (the IDE for Windows), the resource workshop, `WINSIGHT`, `BWCC.DLL`, `H2ASH`, the DPMI host, the libraries as DLLs, and small Windows programs |

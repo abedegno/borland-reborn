@@ -26,6 +26,10 @@ char banner[] = "PRJCNVT 2.0  Copyright (C) 1990, 1991 Borland International.";
 #define PRODUCT	"Turbo C++ 1.0"
 #define SHORT	"TC++ 1.0"
 #define OLD	"2.0"
+#elif defined(BC30)
+#define PRODUCT	"Borland C++ 3.0"
+#define SHORT	"BC++ 3.0"
+#define OLD	"TC 2.0"
 #else
 #define PRODUCT	"Borland C++ 2.0"
 #define SHORT	"BC++ 2.0"
@@ -54,6 +58,8 @@ char usage[] =
 /* never read by PRJCNVT itself */
 #ifdef TC101
 char idblock[] = "$*$*$*\1\5\0\1PRJCNVT";
+#elif defined(BC30)
+char idblock[] = "$*$*$*\1\3\0\2PRJCNVT";
 #else
 char idblock[] = "$*$*$*\1\0\0\2PRJCNVT";
 #endif
@@ -64,7 +70,10 @@ void cleanup(void)
 	if (error_count) {
 		if (outfile)
 			fclose(outfile);
-		unlink(outfilename);
+#ifdef BC30
+		if (stricmp(infilename, outfilename))	/* not the user's own file */
+#endif
+			unlink(outfilename);
 	}
 }
 

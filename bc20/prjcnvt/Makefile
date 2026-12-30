@@ -7,4 +7,8 @@ check:
 tc101:
 	$(PYTHON) tools/build.py tc101
 
-.PHONY: check tc101
+# Borland C++ 3.0's
+bc30:
+	$(PYTHON) tools/build.py bc30
+
+.PHONY: check tc101 bc30

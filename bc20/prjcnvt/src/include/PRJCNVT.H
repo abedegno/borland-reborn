@@ -1,6 +1,6 @@
 /* PRJCNVT.H: what the source files of PRJCNVT share. */
 
-#ifndef TC101
+#if !defined(TC101) && !defined(BC30)
 /* The released STDIO.H has *(f)->curp++ in these two macros. PRJCNVT.EXE has the code of a macro
  * that moves curp first, so it was compiled with another STDIO.H. */
 #undef getc

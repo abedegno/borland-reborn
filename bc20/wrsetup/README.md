@@ -66,6 +66,17 @@ the compiler would join.
   itself, as Windows's driver does not know such speeds. 115000 is really 115200.
 - Either of these two asks first: "This baud rate may not work reliably on all systems."
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds that of 3.0, **byte-identical**, with `src/WRSETUP3.DEF` for the linker. It is for Turbo Profiler's remote driver as well. What is new:
+
+- The link can be a serial line or a network. The network has a name for this computer, `REMOTE` at first, of up to 16 characters. The dialog
+  switches off the half that does not belong to the chosen link. `WREMOTE.INI` gets the entries `Type` and `RemoteName`.
+- 3.0's own BCC compiled it, with `-O -Z -d`, and TLINK 5.0 linked it. The headers and the library are still 2.0's: the `HIWORD()` of 2.0's
+  `WINDOWS.H` has an `& 0xFFFF` that shows in the code.
+- The table of the resources' names is sorted, which RC does not do. So another program made the `.RES` file, probably 3.0's
+  Resource Workshop (inferred). `sort_names()` in [tools/windows.py](tools/windows.py) sorts it.
+
 ## Bugs
 
 It has a `bug:` comment at its place in the source. "Read" means found in the code only: WRSETUP needs

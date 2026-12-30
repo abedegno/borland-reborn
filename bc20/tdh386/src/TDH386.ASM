@@ -1,4 +1,5 @@
-; TDH386.SYS: the 80386 device driver of Turbo Debugger 2.5 (it calls itself version 2.51).
+; TDH386.SYS: the 80386 device driver of Turbo Debugger 2.5 (it calls itself version 2.51), and, with
+; BC30 not 0, that of Turbo Debugger 3.0 from Borland C++ 3.0.
 ;
 ;	DEVICE = TDH386.SYS [-E[:|=]<bytes>] [-R] [-B] [-V[:|=]<interrupt>]
 ;
@@ -23,6 +24,10 @@
 
 ; `nosmart' keeps TASM from using the short form of AND: Borland's file has the long one.
 
+ifndef BC30
+BC30		equ	0
+endif
+
 	locals
 	nosmart
 	.386p
@@ -37,8 +42,14 @@ DOS_ALLOCATE	equ	48h
 DOS_FREE	equ	49h
 DOS_EXEC	equ	4Bh
 
-XMS_FREE	equ	0Ah		; functions of the XMS driver
+XMS_A20_OFF	equ	4		; functions of the XMS driver: "global disable A20"
+XMS_LOCAL_A20_OFF	equ	6
+XMS_FREE	equ	0Ah
 XMS_UNLOCK	equ	0Dh
+
+JMP_SHORT	equ	0EBh		; the instructions an XMS driver can begin with
+JMP_NEAR	equ	0E9h
+JMP_FAR		equ	0EAh
 
 MOUSE_SET_HANDLER	equ	0Ch	; INT 33h functions
 MOUSE_SWAP_HANDLER	equ	14h
@@ -255,6 +266,9 @@ ENVIRONMENT_SPACE	dw	12Ch	; bytes for a copy of the environment (-E): not an add
 	dw	JUMP_TO_EBX
 	dw	XMS_ENTRY
 	dw	XMS_HANDLE
+if BC30
+	dw	KEEP_A20
+endif
 	dw	PROGRAM_CALL_2
 	dw	INT_33
 	dw	PROGRAM_IS_IN
@@ -268,6 +282,12 @@ SPARE_SEGMENT	dw	0
 DEBUGGER_AREA	db	622h dup (0)		; TD386 gives its address to the debugger
 XMS_ENTRY	dd	0		; the XMS driver, and TD386's block of extended memory
 XMS_HANDLE	dw	0
+if BC30
+XMS_START	db	5 dup (90h)	; the XMS driver's first five bytes, which HOOK_XMS replaces
+XMS_REST	dd	0		; where the jump there goes
+XMS_IS_HOOKED	db	0
+KEEP_A20	db	0		; TD386 sets it: leave A20 and the ports as they are at the end
+endif
 
 ; DOS comes here when the program has ended.
 PROGRAM_ENDED:
@@ -334,6 +354,100 @@ MOUSE_EVENT:
 NO_MOUSE:
 	retf
 
+if BC30
+
+; In front of the XMS driver: nobody may switch the address line A20 off while TD386 runs in the
+; memory above 1M. The caller is told that it is done.
+XMS_HOOK:
+	cmp	ah, XMS_A20_OFF
+	je	short @@1
+	cmp	ah, XMS_LOCAL_A20_OFF
+	je	short @@1
+	jmp	cs:XMS_REST
+@@1:
+	mov	ax, 1
+	retf
+
+; Puts a jump to XMS_HOOK at the start of the XMS driver. The XMS standard has a jump there for this
+; purpose: a short one with three spare bytes, a near one or a far one. ES is this segment.
+HOOK_XMS:
+	cmp	cs:XMS_HANDLE, 0
+	je	short @@5
+	push	ds
+	push	es
+	lds	si, cs:XMS_ENTRY
+	mov	di, offset XMS_START
+	mov	cx, 5
+	cld
+	rep movsb
+	sub	si, 5
+	mov	di, offset XMS_REST
+	cmp	byte ptr [si], JMP_NEAR
+	jne	short @@1
+	inc	si
+	lodsw
+	add	ax, si
+	stosw
+	mov	ax, ds
+	stosw
+	jmp	short @@3
+@@1:
+	cmp	byte ptr [si], JMP_FAR
+	jne	short @@2
+	inc	si
+	movsw
+	movsw
+	jmp	short @@3
+@@2:
+	cmp	byte ptr [si], JMP_SHORT
+	jne	short @@4
+	inc	si
+	lodsb
+	cbw
+	add	ax, si
+	stosw
+	mov	ax, ds
+	stosw
+@@3:
+	cli
+	les	di, es:XMS_ENTRY
+	mov	al, JMP_FAR
+	stosb
+	mov	ax, offset XMS_HOOK
+	stosw
+	mov	ax, cs
+	stosw
+	sti
+	mov	ax, cs
+	mov	ds, ax
+	inc	cs:XMS_IS_HOOKED
+@@4:
+	pop	es
+	pop	ds
+@@5:
+	ret
+
+; Gives the XMS driver its first bytes back. DS is this segment.
+UNHOOK_XMS:
+	cmp	cs:XMS_IS_HOOKED, 0
+	je	short @@1
+	push	ds
+	push	es
+	cli
+	les	di, cs:XMS_ENTRY
+	mov	si, offset XMS_START
+	mov	cx, 5
+	cld
+	rep movsb
+	sti
+	dec	cs:XMS_IS_HOOKED
+	pop	es
+	pop	ds
+@@1:
+	ret
+
+endif
+
 ; The first code in virtual-86 mode: takes INT 33h, puts aside 4K for TD386 and starts the debugger.
 ; TD386 gets the result in DL: 0 no memory, 1 the debugger ran, 2 it could not be started.
 START_DEBUGGER:
@@ -342,6 +456,9 @@ START_DEBUGGER:
 	mov	es, ax
 	mov	ss, ax
 	mov	sp, offset V86_STACK
+if BC30
+	call	HOOK_XMS
+endif
 	push	es
 	xor	ax, ax
 	mov	es, ax
@@ -462,7 +579,15 @@ LEAVE_PROTECTED:
 	mov	eax, OLD_INT_21
 	mov	dword ptr es:[21h*4], eax
 	pop	es
+if BC30
+	call	UNHOOK_XMS
+	cmp	cs:KEEP_A20, 0
+	jne	short @@2
 	call	RESTORE_PORTS
+@@2:
+else
+	call	RESTORE_PORTS
+endif
 	cmp	cs:XMS_HANDLE, 0
 	je	short @@1
 	push	edx
@@ -478,7 +603,16 @@ LEAVE_PROTECTED:
 	retf
 
 ; Port 61h from BL, NMI on, A20 off: port 92h when CX is not 0, else the keyboard controller.
+; 3.0 leaves A20 to the XMS driver when TD386 has its memory from there, and does not touch the ports.
 RESTORE_PORTS:
+if BC30
+	cmp	cs:XMS_HANDLE, 0
+	je	short @@3
+	mov	ah, XMS_A20_OFF
+	call	cs:XMS_ENTRY
+	ret
+@@3:
+endif
 	mov	al, bl
 	out	PORT_B, al
 	mov	al, 0
@@ -987,6 +1121,10 @@ SET_BREAK:
 	cmp	REGISTER_OWNERS[bx], 0
 	je	short @@7
 	inc	bx
+if BC30
+	cmp	bx, DEBUG_REGISTERS	; REGISTERS_FREE can be too high (see CLEAR_BREAK)
+	jge	@@11
+endif
 	jmp	@@6
 @@7:
 	cmp	byte ptr REPLY.RP_HANDLE, NO_HANDLE
@@ -1586,7 +1724,11 @@ INITIALISE:
 	mov	byte ptr cs:CALL_NUMBER, bl
 	jmp	@@4
 
+if BC30
+BANNER	db	'Turbo Debugger 80386 Device Driver Version 3.0', CR, LF
+else
 BANNER	db	'Turbo Debugger 80386 Device Driver Version 2.51', CR, LF
+endif
 	db	'Copyright (C) 1988, 1991 by Borland International, Inc.', CR, LF
 	db	'$'
 WRONG_CPU	db	'Wrong CPU type - TDH80386 driver not installed.', CR, LF

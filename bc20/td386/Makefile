@@ -4,4 +4,7 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 check:
 	$(PYTHON) tools/build.py
 
-.PHONY: check
+bc30:            # the same of Borland C++ 3.0
+	$(PYTHON) tools/build.py bc30
+
+.PHONY: check bc30

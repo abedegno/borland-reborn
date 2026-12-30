@@ -1,0 +1,12 @@
+NAME            WRSetup
+DESCRIPTION     'TD/TPROF Remote Setup'
+EXETYPE         WINDOWS
+STUB            'WINSTUB.EXE'
+CODE            PRELOAD MOVEABLE
+DATA            PRELOAD MOVEABLE MULTIPLE
+HEAPSIZE        2048
+STACKSIZE       5120
+EXPORTS
+                MAINWNDPROC
+                ABOUT
+                SETTINGSDLGPROC

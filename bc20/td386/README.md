@@ -49,6 +49,14 @@ Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP
 - The options `-q` and `-z` are not in the help text. `-q<n>` lets the debugger's handler have an interrupt
   request while the program runs. With `-z`, interrupts 1 and 3 go to the program once it has set them itself.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds both programs of 3.0 (24,646 and 24,630 bytes), **byte-identical**, with `BC30` defined. TLINK 5.0 linked them, which
+the marker in the header shows. Only the start changed: TD386 asks the XMS driver if the address line A20 is on, and gives the answer to
+TDH386.SYS, which should then leave A20 on at the end.
+
+It never does (read, not run): the answer, 1 or 0, comes in AX, but TD386 keeps AH, which is always 0.
+
 ## Bugs
 
 Each has a `bug:` comment at its place in the source. "Run" means seen by running TD386 under FreeDOS in QEMU

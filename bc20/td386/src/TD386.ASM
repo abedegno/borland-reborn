@@ -1,5 +1,5 @@
 ; TD386.EXE and TF386.EXE: they run Turbo Debugger 2.51 and Turbo Profiler 1.11 in virtual-86 mode.
-; TPROF is defined for TF386.EXE.
+; TPROF is defined for TF386.EXE. BC30 not 0 gives the two programs of Borland C++ 3.0.
 ;
 ;	TD386 [-b] [-e<K>] [-f<segment>] [-w] [-h] [-q<IRQ>] [-z] [debugger's options] [program]
 ;
@@ -20,6 +20,10 @@
 ; There are two segments. CODE begins with the start in real mode, whose memory is used again as a
 ; buffer (FILE_BUFFER). In protected mode CODE and DATA are in the copy and have the same offsets.
 ; `nosmart' keeps TASM from using the short form of AND, OR and XOR: Borland's file has the long one.
+
+ifndef BC30
+BC30		equ	0
+endif
 
 	locals
 	nosmart
@@ -73,7 +77,8 @@ BLOCK_SIZE	equ	3
 XMS_CHECK	equ	4300h		; INT 2Fh
 XMS_PRESENT	equ	80h
 XMS_GET_ENTRY	equ	4310h
-XMS_QUERY_FREE	equ	8		; functions of the XMS driver
+XMS_QUERY_A20	equ	7		; functions of the XMS driver
+XMS_QUERY_FREE	equ	8
 XMS_ALLOCATE	equ	9
 XMS_FREE	equ	0Ah
 XMS_LOCK	equ	0Ch
@@ -472,7 +477,11 @@ IDT	label	byte
 	STUB = STUB+1
 	endm
 
+if BC30
+BANNER	db	SELF, ' Virtual-86 Driver v3.0 Copyright (c) 1988, 1991 Borland International', CR, LF, '$'
+else
 BANNER	db	SELF, ' Virtual-86 Driver v2.51 Copyright (c) 1988, 1991 Borland International', CR, LF, '$'
+endif
 ALREADY_VIRTUAL	db	CR, LF
 	db	'Cannot run ', SELF, ': processor is already in V8086 mode.', CR, LF, 0
 	db	'$'
@@ -480,6 +489,9 @@ XMS_CONFLICT	db	SELF, ' error: XMS/VDISK incompatable.', CR, LF
 XMS_NO_MEMORY	db	SELF, ' error: XMS memory allocation error.', CR, LF, '$'
 XMS_ENTRY	dd	0
 XMS_HANDLE	dw	0
+if BC30
+A20_WAS_ON	db	0
+endif
 DEBUGGER_NAME	db	PROGRAM, '.EXE', 0
 DEBUGGER_NAME_SIZE	equ	$-DEBUGGER_NAME
 DEBUGGER_SWITCH	db	'-ye0 '		; always the debugger's first option
@@ -1094,6 +1106,9 @@ DRV_MONITOR_RUNS	dw	?
 DRV_JUMP_TO_EBX	dw	?
 DRV_XMS_ENTRY	dw	?
 DRV_XMS_HANDLE	dw	?
+if BC30
+DRV_KEEP_A20	dw	?
+endif
 DRV_PROGRAM_CALL_2	dw	?
 DRV_INT_33	dw	?
 DRV_PROGRAM_IS_IN	dw	?
@@ -1532,6 +1547,11 @@ SIZE_MEMORY:
 	int	2Fh
 	mov	word ptr XMS_ENTRY, bx
 	mov	word ptr XMS_ENTRY+2, es
+if BC30
+	mov	ah, XMS_QUERY_A20
+	call	XMS_ENTRY
+	mov	A20_WAS_ON, ah		; bug: the answer, 1 or 0, is in AX, so AH is always 0
+endif
 	mov	ah, XMS_QUERY_FREE
 	call	XMS_ENTRY
 	mov	dx, ax
@@ -1553,6 +1573,11 @@ SIZE_MEMORY:
 	mov	di, DRV_XMS_ENTRY
 	mov	eax, XMS_ENTRY
 	mov	es:[di], eax
+if BC30
+	mov	di, DRV_KEEP_A20
+	mov	ah, A20_WAS_ON
+	mov	es:[di], ah
+endif
 	pop	es
 	mov	ah, XMS_LOCK
 	call	XMS_ENTRY

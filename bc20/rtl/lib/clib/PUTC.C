@@ -1,10 +1,24 @@
 /* opts: -O -Z */
+/* opts30: -O1 */
 /* PUTC.C: fputc(), fputchar(), _fputc() and __fputn(), writing to a stream */
 #include <string.h>
 #include <io.h>
 #include <_io.h>
+#ifdef BC30
+#include <fcntl.h>
 
+extern unsigned _openfd[];
+int __write(int fd, void *buf, unsigned len);	/* write(), which is not a name of ANSI C */
+#define write	__write
+/* a file opened with "a" is always written at its end; 2.0 left that to write() */
+#define TO_END(fp)	if (_openfd[(fp)->fd] & O_APPEND) lseek((fp)->fd, 0L, SEEK_END)
+#endif
+
+#ifdef BC30
+static unsigned char ch;		/* the character being written */
+#else
 static volatile unsigned char ch;	/* the character being written; match: volatile, as fputc() loads it again after setting it */
+#endif
 static char cr = '\r';
 
 int _fputc(char c, FILE *fp)	/* putc() on a full or unbuffered stream: undoes putc()'s count and calls fputc() */
@@ -44,6 +58,9 @@ err:
 				return EOF;
 		return ch;
 	}
+#ifdef BC30
+	TO_END(fp);
+#endif
 	if (ch == '\n' && !(fp->flags & _F_BIN) && _write(fp->fd, &cr, 1) != 1
 	 || _write(fp->fd, &ch, 1) != 1)
 		if (!(fp->flags & _F_TERM))
@@ -72,6 +89,9 @@ unsigned pascal near __fputn(const void *s, unsigned n, FILE *fp)	/* writes n by
 			if (fp->bsize < n) {	/* more than a buffer: straight to the file */
 				if (fp->level && fflush(fp))
 					return 0;
+#ifdef BC30
+				TO_END(fp);
+#endif
 				if (_write(fp->fd, (void *)s, n) < n)
 					return 0;
 				return count;
@@ -86,6 +106,9 @@ unsigned pascal near __fputn(const void *s, unsigned n, FILE *fp)	/* writes n by
 				fp->curp += n;
 			}
 		} else {
+#ifdef BC30
+			TO_END(fp);
+#endif
 			if (_write(fp->fd, (void *)s, n) < n)
 				return 0;
 			return count;

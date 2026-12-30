@@ -11,7 +11,7 @@ build()      compiles, links, adds the resources and compares."""
 import hashlib, os, re, struct, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-sys.path[:0] = [os.path.join(R, '..', '..', 'scripts'), os.path.dirname(os.path.abspath(__file__))]
+sys.path[:0] = [os.path.join(R, '..', '..', 'scripts'), os.path.join(R, '..', 'tools'), os.path.dirname(os.path.abspath(__file__))]
 import interim_rtl as rtl
 import icon
 
@@ -89,9 +89,9 @@ def stub(image):
     return header.ljust(0x200, b'\0') + image
 
 
-def opts(path):
+def opts(path, key='opts'):
     """the switches in a source's opts: comment"""
-    return re.search(r'opts: (.*?)(?: \*/|\n)', open(path, encoding='latin1').read()).group(1)
+    return re.search(key + r': (.*?)(?: \*/|\n)', open(path, encoding='latin1').read()).group(1)
 
 
 def dos_text(source, target):
@@ -130,13 +130,40 @@ def library(b, commands):
         commands.append(f'TLIB {lib}.LIB @ML\\{d}.RSP')
 
 
-def build(root, name, sha, modules, headers, rc=''):
+def dos30(out, args, stage):
+    """dos() for the programs of Borland C++ 3.0, which need DOSBox-X: the same arguments, but STAGE are the programs"""
+    import padlib
+    pairs = list(zip(args[::2], args[1::2]))
+    put = [(v.split('=')[0], v.split('=')[-1] if '=' in v else os.path.basename(v)) for k, v in pairs if k == '-f']
+    return padlib.dosrun(out, put, [v for k, v in pairs if k == '-c'], [v for k, v in pairs if k in ('-o', '-O')], stage=stage)
+
+
+def sort_names(path):
+    """The table of names in a .RES file, in the order of the alphabet. RC writes it by the types of the resources. 3.0's WRSETUP
+    has it sorted, so another program made its .RES file: probably 3.0's Resource Workshop (inferred)"""
+    d = open(path, 'rb').read()
+    at = d.index(b'\xFF\x0F\x00\xFF\x01\x00')            # type 15, number 1
+    start = at + 12                                       # then two bytes of flags and four of the length
+    entries, p = [], start
+    while struct.unpack_from('<H', d, p)[0]:
+        n = struct.unpack_from('<H', d, p)[0]
+        entries.append(d[p:p + n])
+        p += n
+    entries.sort(key=lambda e: e[7:])                     # the name, after the length, the type, the number and a 0
+    open(path, 'wb').write(d[:start] + b''.join(entries) + d[p:])
+
+
+def build(root, name, sha, modules, headers, rc='', bc30=False):
     """make NAME.EXE from ROOT/src: MODULES, NAME.DEF, NAME.RC and the picture NAME.PIC; and compare it.
-    rc has switches for the resource compiler's second step"""
-    original = tool(name + '.EXE', 'IDE')
+    rc has switches for the resource compiler's second step.
+    bc30: Borland C++ 3.0's program: from the same files with BC30 defined, but with NAME3.DEF. 3.0's own BCC compiles
+    MODULES, with the switches after opts30:, and 3.0's TLINK links them; everything else is as for 2.0's, with the headers.
+    The HIWORD() of 2.0's WINDOWS.H has an `& 0xFFFF' that shows in WRSETUP; that of 3.0's does not have it"""
+    define = '-DBC30 ' if bc30 else ''
+    original = os.path.join(TC, 'BC30' if bc30 else 'BC20', 'IDE', name + '.EXE')
     if not os.path.exists(original):
-        sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
-    b = os.path.join(root, 'build', 'link')
+        sys.exit(f'no {original}: run scripts/setup-toolchains.py with --bc20 --bc30 (docs/SETUP.md)')
+    b = os.path.join(root, 'build', 'bc30' if bc30 else 'link')
     text = os.path.join(b, 'text')
     os.makedirs(text, exist_ok=True)
     out = os.path.join(b, 'out')
@@ -155,13 +182,15 @@ def build(root, name, sha, modules, headers, rc=''):
     older = {n: os.path.join(R, 'rtl', n + '.C') for n in OLDER}
     for n, path in older.items():
         dos_text(path, os.path.join(text, n + '.C'))
-    for f in [name + '.DEF', name + '.RC', *modules, *(os.path.join('include', h) for h in headers)]:
+    dos_text(os.path.join(root, 'src', name + ('3.DEF' if bc30 else '.DEF')), os.path.join(text, name + '.DEF'))
+    for f in [name + '.RC', *modules, *(os.path.join('include', h) for h in headers)]:
         dos_text(os.path.join(root, 'src', f), os.path.join(text, os.path.basename(f)))
 
-    args = ['-f', compiler(b), '-f', tool('BCC.EXE') + '=BCC20.EXE', '-f', tool('RULES.ASI', 'STARTUP'),
+    args = [] if bc30 else ['-f', compiler(b)]
+    args += ['-f', tool('BCC.EXE') + '=BCC20.EXE', '-f', tool('RULES.ASI', 'STARTUP'),
             '-f', tool('IMPORT.LIB', 'LIB'), '-f', tool('INCLUDE', '') + '=INCLUDE', '-f', os.path.join(b, 'ML'),
             '-f', tool('RC.EXE', 'IDE'), '-f', tool('RCPP.EXE', 'IDE'), '-f', windows_file('RCPP.ERR')]
-    for f in ('TASM.EXE', 'TLINK.EXE', 'TLIB.EXE'):
+    for f in ('TASM.EXE', 'TLIB.EXE') + (() if bc30 else ('TLINK.EXE',)):
         args += ['-f', tool(f)]
     for f in ['C0W.ASM', 'WINSTUB.EXE', *(n + '.C' for n in OLDER), name + '.ICO', name + '.DEF', name + '.RC', *modules, *headers]:
         args += ['-f', os.path.join(text, f)]
@@ -169,17 +198,32 @@ def build(root, name, sha, modules, headers, rc=''):
                 *(f'BCC20 -c -ms -IINCLUDE {opts(path)} {n}.C' for n, path in older.items())]
     library(b, commands)
     for m in modules:
-        commands.append(f'BCC -c -IINCLUDE {opts(os.path.join(root, "src", m))} {m}')
+        commands.append(f'BCC -c {define}-IINCLUDE {opts(os.path.join(root, "src", m), "opts30" if bc30 else "opts")} {m}')
     open(os.path.join(text, 'LINK.RSP'), 'w', newline='\r\n').write(
         '+\n'.join(['C0WS'] + [m.split('.')[0] for m in modules]) + f'\n{name},{name},CWINS CS IMPORT,{name}\n')
     args += ['-f', os.path.join(text, 'LINK.RSP')]
     # RC in two steps: in one, it puts the table of names behind the other resources
-    commands += ['TLINK /Tw /c /m @LINK.RSP', f'RC -r -IINCLUDE {name}.RC', f'RC {rc}{name}.RES']
+    commands += ['TLINK /Tw /c /m @LINK.RSP', f'RC -r {define}-IINCLUDE {name}.RC']
+    second = f'RC {rc}{name}.RES'
+    if not bc30:
+        commands.append(second)
     for c in commands:
         args += ['-c', c]
     for m in ['C0WS', *OLDER] + [m.split('.')[0] for m in modules]:
         args += ['-O', m + '.OBJ']
-    code, log = dos(out, args + ['-o', name + '.EXE', '-o', name + '.MAP'])
+    args += ['-o', name + '.EXE', '-o', name + '.MAP']
+    if bc30:
+        import bc30build
+        code, log = dos30(out, args + ['-o', name + '.RES'], [os.path.join(TC, 'BC30', 'BIN', n) for n in bc30build.NEW])
+        if os.path.exists(exe):
+            res = os.path.join(out, name + '.RES')
+            sort_names(res)
+            code, more = dos(os.path.join(b, 'rc'), ['-f', exe, '-f', res, '-f', tool('RC.EXE', 'IDE'), '-f', windows_file('RCPP.ERR'),
+                                   '-c', second, '-o', name + '.EXE'])
+            log += more
+            exe = os.path.join(b, 'rc', name + '.EXE')
+    else:
+        code, log = dos(out, args)
     if code or not os.path.exists(exe) or re.search(r'\*\*Error|^Error[: ](?!messages)|fatal error|errors in Compile', log, re.M):
         fail(name, log)
 

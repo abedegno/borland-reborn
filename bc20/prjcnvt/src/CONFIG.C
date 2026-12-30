@@ -13,12 +13,15 @@
  * those PRJ2MAK gives the same options when it writes them as switches, and those of BCINST's menus. Of
  * cfg_item_320, which is option 321 of a project file, neither knows the meaning. (The
  * compiler sorts these variables by a key made from the name; the names were chosen among
- * the fitting ones so that each lands where the original has it, in both versions.)
- * The two versions have the same options; only the unused room in three of the records grew. */
-#ifdef TC101
-#define ROOM(old, new)	(old)
+ * the fitting ones so that each lands where the original has it, in 2.0 and 1.01.)
+ * These two have the same options; only the unused room in three of the records grew. 3.0 also has new
+ * optimizations among them, and its warnings in another order. */
+#if defined(TC101)
+#define ROOM(tc101, bc20, bc30)	(tc101)
+#elif defined(BC30)
+#define ROOM(tc101, bc20, bc30)	(bc30)
 #else
-#define ROOM(old, new)	(new)
+#define ROOM(tc101, bc20, bc30)	(bc20)
 #endif
 
 char objpath[68];		/* -n: output directory */
@@ -44,6 +47,9 @@ struct {
 	char linenumbers;	/* -y: line numbers */
 	char fast;		/* -G: optimize for speed */
 	char jumpopt;		/* -O: jump optimization */
+#ifdef BC30
+	char other6[12];	/* the new optimizations; a configuration file of Turbo C has none */
+#endif
 	char regopt;		/* -Z: register optimization */
 	char pascalcall;	/* -p: Pascal calling convention */
 	char stdframe;		/* standard stack frame; 0: -k- */
@@ -53,7 +59,7 @@ struct {
 	char asmout;		/* -S: produce assembler source */
 	char viaasm;		/* -B: compile through the assembler */
 	char underbars;		/* generate underbars; 0: -u- */
-	char other5[ROOM(86, 97)];
+	char other5[ROOM(86, 97, 116)];
 } cfg_opts;
 char data_seg_name[30];		/* -zR */
 char data_group_name[30];	/* -zS */
@@ -70,7 +76,7 @@ struct {			/* the options of TLINK */
 	char initall;		/* /i: write uninitialized segments */
 	char other3;
 	char nodeflibs;		/* /n: ignore default libraries */
-	char other4[ROOM(22, 34)];
+	char other4[ROOM(22, 34, 36)];
 } cfg_linkeropts;
 int use_graphics;		/* link GRAPHICS.LIB */
 char bss_seg_name[30];		/* -zD */
@@ -84,7 +90,12 @@ struct {
 	int other1;
 	char other2;
 	char on;
-} warnings[ROOM(59, 60)];			/* the compiler's warnings; prjoptions says which is which */
+} warnings[ROOM(59, 60, 56)];			/* the compiler's warnings; prjoptions says which is which */
+#ifdef BC30				/* 3.0 has them in another order, without -wasc */
+#define W(before, bc30)	(bc30)
+#else
+#define W(before, bc30)	(before)
+#endif
 int debuginfo;			/* debug information of the .EXE: 2 none */
 char libraries[128];		/* -L: library directories */
 char cfg_item_320[68];
@@ -107,31 +118,33 @@ OPTION cfgoptions[] = {
 	{ 22, 2, &debuginfo },
 	{ 23, 2, &cfg_opts.debug },	/* and linenumbers, which 215 sets too */
 	{ 24, 2, &use_graphics },
-	{ 101, 1, &warnings[21].on },	/* -wamp */
-	{ 102, 1, &warnings[42].on },	/* -wrpt */
-	{ 104, 1, &warnings[29].on },	/* -wcpt */
-	{ 105, 1, &warnings[31].on },	/* -wrng */
-	{ 107, 1, &warnings[28].on },	/* -wcln */
-	{ 108, 1, &warnings[30].on },	/* -wdef */
-	{ 109, 1, &warnings[38].on },	/* -waus */
-	{ 110, 1, &warnings[47].on },	/* -wuse */
-	{ 111, 1, &warnings[44].on },	/* -wvoi */
-	{ 113, 1, &warnings[34].on },	/* -wrvl */
-	{ 114, 1, &warnings[40].on },	/* -wsus */
-	{ 115, 1, &warnings[35].on },	/* -wsig */
-	{ 116, 1, &warnings[41].on },	/* -wrch */
-	{ 117, 1, &warnings[37].on },	/* -weff */
-	{ 118, 1, &warnings[22].on },	/* -wpar */
-	{ 119, 1, &warnings[20].on },	/* -wamb */
-	{ 120, 1, &warnings[33].on },	/* -wpia */
-	{ 121, 1, &warnings[43].on },	/* -wstv */
-	{ 122, 1, &warnings[50].on },	/* -wstu */
-	{ 123, 1, &warnings[24].on },	/* -wasm */
-	{ 124, 1, &warnings[32].on },	/* -wdup */
+	{ 101, 1, &warnings[W(21, 15)].on },	/* -wamp */
+	{ 102, 1, &warnings[W(42, 37)].on },	/* -wrpt */
+	{ 104, 1, &warnings[W(29, 45)].on },	/* -wcpt */
+	{ 105, 1, &warnings[W(31, 10)].on },	/* -wrng */
+	{ 107, 1, &warnings[W(28, 7)].on },	/* -wcln */
+	{ 108, 1, &warnings[W(30, 49)].on },	/* -wdef */
+	{ 109, 1, &warnings[W(38, 50)].on },	/* -waus */
+	{ 110, 1, &warnings[W(47, 9)].on },	/* -wuse */
+	{ 111, 1, &warnings[W(44, 51)].on },	/* -wvoi */
+	{ 113, 1, &warnings[W(34, 30)].on },	/* -wrvl */
+	{ 114, 1, &warnings[W(40, 46)].on },	/* -wsus */
+	{ 115, 1, &warnings[W(35, 22)].on },	/* -wsig */
+	{ 116, 1, &warnings[W(41, 38)].on },	/* -wrch */
+	{ 117, 1, &warnings[W(37, 28)].on },	/* -weff */
+	{ 118, 1, &warnings[W(22, 29)].on },	/* -wpar */
+	{ 119, 1, &warnings[W(20, 0)].on },	/* -wamb */
+	{ 120, 1, &warnings[W(33, 1)].on },	/* -wpia */
+	{ 121, 1, &warnings[W(43, 44)].on },	/* -wstv */
+	{ 122, 1, &warnings[W(50, 48)].on },	/* -wstu */
+	{ 123, 1, &warnings[W(24, 2)].on },	/* -wasm */
+	{ 124, 1, &warnings[W(32, 23)].on },	/* -wdup */
+#ifndef BC30
 	{ 125, 1, &warnings[23].on },	/* -wasc */
-	{ 126, 1, &warnings[26].on },	/* PRJ2MAK has no switch for it */
-	{ 128, 1, &warnings[46].on },	/* -wucp */
-	{ 133, 1, &warnings[45].on },	/* -wbig */
+#endif
+	{ 126, 1, &warnings[W(26, 5)].on },	/* PRJ2MAK has no switch for it */
+	{ 128, 1, &warnings[W(46, 24)].on },	/* -wucp */
+	{ 133, 1, &warnings[W(45, 17)].on },	/* -wbig */
 	{ 200, 1, &cfg_opts.cpu },
 	{ 201, 1, &cfg_opts.align },
 	{ 202, 1, &cfg_opts.floatmode },
@@ -229,31 +242,33 @@ OPTION prjoptions[] = {
 	{ 316, 30, bss_class_name },
 	{ 320, 128, prog_arg },
 	{ 321, 68, cfg_item_320 },
-	{ 621, 1, &warnings[20].on },	/* -wamb */
-	{ 622, 1, &warnings[21].on },	/* -wamp */
-	{ 623, 1, &warnings[22].on },	/* -wpar */
+	{ 621, 1, &warnings[W(20, 0)].on },	/* -wamb */
+	{ 622, 1, &warnings[W(21, 15)].on },	/* -wamp */
+	{ 623, 1, &warnings[W(22, 29)].on },	/* -wpar */
+#ifndef BC30
 	{ 624, 1, &warnings[23].on },	/* -wasc */
-	{ 625, 1, &warnings[24].on },	/* -wasm */
-	{ 627, 1, &warnings[26].on },	/* PRJ2MAK has no switch for it */
-	{ 629, 1, &warnings[28].on },	/* -wcln */
-	{ 630, 1, &warnings[29].on },	/* -wcpt */
-	{ 631, 1, &warnings[30].on },	/* -wdef */
-	{ 632, 1, &warnings[31].on },	/* -wrng */
-	{ 633, 1, &warnings[32].on },	/* -wdup */
-	{ 634, 1, &warnings[33].on },	/* -wpia */
-	{ 635, 1, &warnings[34].on },	/* -wrvl */
-	{ 636, 1, &warnings[35].on },	/* -wsig */
-	{ 637, 1, &warnings[37].on },	/* -weff */
-	{ 638, 1, &warnings[38].on },	/* -waus */
-	{ 640, 1, &warnings[40].on },	/* -wsus */
-	{ 641, 1, &warnings[41].on },	/* -wrch */
-	{ 642, 1, &warnings[42].on },	/* -wrpt */
-	{ 643, 1, &warnings[43].on },	/* -wstv */
-	{ 644, 1, &warnings[44].on },	/* -wvoi */
-	{ 645, 1, &warnings[45].on },	/* -wbig */
-	{ 646, 1, &warnings[46].on },	/* -wucp */
-	{ 647, 1, &warnings[47].on },	/* -wuse */
-	{ 650, 1, &warnings[50].on },	/* -wstu */
+#endif
+	{ 625, 1, &warnings[W(24, 2)].on },	/* -wasm */
+	{ 627, 1, &warnings[W(26, 5)].on },	/* PRJ2MAK has no switch for it */
+	{ 629, 1, &warnings[W(28, 7)].on },	/* -wcln */
+	{ 630, 1, &warnings[W(29, 45)].on },	/* -wcpt */
+	{ 631, 1, &warnings[W(30, 49)].on },	/* -wdef */
+	{ 632, 1, &warnings[W(31, 10)].on },	/* -wrng */
+	{ 633, 1, &warnings[W(32, 23)].on },	/* -wdup */
+	{ 634, 1, &warnings[W(33, 1)].on },	/* -wpia */
+	{ 635, 1, &warnings[W(34, 30)].on },	/* -wrvl */
+	{ 636, 1, &warnings[W(35, 22)].on },	/* -wsig */
+	{ 637, 1, &warnings[W(37, 28)].on },	/* -weff */
+	{ 638, 1, &warnings[W(38, 50)].on },	/* -waus */
+	{ 640, 1, &warnings[W(40, 46)].on },	/* -wsus */
+	{ 641, 1, &warnings[W(41, 38)].on },	/* -wrch */
+	{ 642, 1, &warnings[W(42, 37)].on },	/* -wrpt */
+	{ 643, 1, &warnings[W(43, 44)].on },	/* -wstv */
+	{ 644, 1, &warnings[W(44, 51)].on },	/* -wvoi */
+	{ 645, 1, &warnings[W(45, 17)].on },	/* -wbig */
+	{ 646, 1, &warnings[W(46, 24)].on },	/* -wucp */
+	{ 647, 1, &warnings[W(47, 9)].on },	/* -wuse */
+	{ 650, 1, &warnings[W(50, 48)].on },	/* -wstu */
 	{ END_ID }
 };
 

@@ -106,6 +106,15 @@ Read in the code, not run:
 - The flood fill of the CGA family takes the whole stack segment below its stack pointer as its list of
   places to look at. The library gives it the graphics buffer for a stack.
 
+## The version of Borland C++ 3.0
+
+`make bc30` builds the six drivers of 3.0, all **byte-identical**. `PC3270.BGI` and `IBM8514.BGI` are the same files as in 2.0. Two things
+changed in the source, under `BC30`:
+
+- `CGA`, `ATT`, `HERC` and `EGAVGA` look at the whole address of the user's font at interrupt 1Fh. So a font at offset 0 of its segment is
+  found, which is the bug in `FINDCHAR.INC` that 2.0 had.
+- `ATT` no longer looks for the text `T31` in the ROM, and so never uses mode 74h.
+
 ## Uncertain
 
 The files have no symbols, and the source of Borland's driver toolkit was not at hand. The functions' numbers and
