@@ -52,14 +52,14 @@ DGROUP		group	_DATA
 		extrn	CPP_WRITE_DEBUG_BYTES:far
 		extrn	CPP_WRITE_OBJ_SYMBOLS:far
 _DATA		segment byte public 'DATA'
-		extrn	DATA_0B3E:byte
+		extrn	LAST_RESERVED_NAME:byte
 _DATA		ends
-		public	CPP_FRONTEND_HOOK_TABLE,DATA_0DD8,DATA_0DDB
-		public	DATA_0DDE,DATA_0DE0,DATA_0DE3
-		public	DATA_0DE5,DATA_0DE8,DATA_0DEA
-		public	DATA_0DED,DATA_0DEF,DATA_0DF1
-		public	DATA_0DF3,DATA_0DF5,DATA_0DF8
-		public	DATA_0DFB,DIAGNOSTIC_COUNT,EMPTY_NAME
+		public	CPP_FRONTEND_HOOK_TABLE,CODE_SIGNED_CHAR,CODE_UNSIGNED_CHAR
+		public	CODE_SHORT,CODE_UNSIGNED_SHORT,CODE_INT
+		public	CODE_UNSIGNED_INT,CODE_LONG,CODE_UNSIGNED_LONG
+		public	CODE_FLOAT,CODE_DOUBLE,CODE_LONG_DOUBLE
+		public	CODE_VOID,CODE_SEG_POINTER,CODE_HUGE_POINTER
+		public	BASE_36_DIGITS,DIAGNOSTIC_COUNT,EMPTY_NAME
 		public	KIND_DEBUG_TYPES,MANGLE_BACKREF_CODES,MANGLE_TYPE_CODES
 		public	OPERATOR_TOKENS,POINTER_QUALIFIER_TEXTS,RESERVED_NAME_TOKENS_END
 		public	STATIC_TEXT,STR_ADD,STR_ADR
@@ -95,7 +95,7 @@ _DATA		ends
 		public	STR___SETARGV__,STR___SETENVP__,TYPE_KIND_NAMES
 _DATA		segment byte public 'DATA'
 RESERVED_NAME_TOKENS_END	label	byte
-		dd	DGROUP:DATA_0B3E
+		dd	DGROUP:LAST_RESERVED_NAME
 KIND_DEBUG_TYPES	label	byte
 		db	0,2,8,4,0Ah,4,0Ah,6,0Ch,0Eh,0Fh,10h
 		db	1
@@ -103,47 +103,80 @@ ifndef	IDE
 		db	0				; to a word: TCC.EXE only
 endif
 TYPE_KIND_NAMES	label	byte
-		db	0CAh,0Bh,0D4h,0Bh,0D9h,0Bh,0E7h,0Bh,0EDh,0Bh,0FCh,0Bh
-		db	0,0Ch,0Dh,0Ch,12h,0Ch,20h,0Ch,26h,0Ch,2Dh,0Ch
-		db	39h,0Ch,3Eh,0Ch,43h,0Ch,48h,0Ch,4Ch,0Ch,51h,0Ch
-		db	59h,0Ch,6Dh,0Ch,75h,0Ch,7Ch,0Ch
+		dw	DGROUP:KIND_UNDEFINED
+		dw	DGROUP:KIND_CHAR
+		dw	DGROUP:KIND_UNSIGNED_CHAR
+		dw	DGROUP:KIND_SHORT
+		dw	DGROUP:KIND_UNSIGNED_SHORT
+		dw	DGROUP:KIND_INT
+		dw	DGROUP:KIND_UNSIGNED_INT
+		dw	DGROUP:KIND_LONG
+		dw	DGROUP:KIND_UNSIGNED_LONG
+		dw	DGROUP:KIND_FLOAT
+		dw	DGROUP:KIND_DOUBLE
+		dw	DGROUP:KIND_LONG_DOUBLE
+		dw	DGROUP:KIND_VOID
+		dw	DGROUP:KIND_NEAR
+		dw	DGROUP:KIND_SEG
+		dw	DGROUP:KIND_FAR
+		dw	DGROUP:KIND_HUGE
+		dw	DGROUP:KIND_ARRAY
+		dw	DGROUP:KIND_FUNCTION_RETURNING
+		dw	DGROUP:KIND_STRUCT
+		dw	DGROUP:KIND_UNION
+		dw	DGROUP:KIND_ENUM
 OPERATOR_TOKENS	label	byte
-		db	81h
-		db	'123111'
-		db	9,16h,17h,18h,19h,1Ah,1Eh,1Fh,1Bh,1Ch,1Dh,0Bh
-		db	0Ch,0Dh,0Eh,0Fh,10h,14h,15h,11h,12h,13h,24h,25h
-		db	27h
-		db	'&)('
-		db	81h,81h
-		db	' !#"'
-		db	81h,8,81h,81h,81h,17h,2Bh,2Ah,18h,1Bh,81h,81h
-		db	81h,81h,81h,81h,81h,3
+		db	81h,31h,32h,33h,31h,31h,31h,9,16h,17h,18h,19h
+		db	1Ah,1Eh,1Fh,1Bh,1Ch,1Dh,0Bh,0Ch,0Dh,0Eh,0Fh,10h
+		db	14h,15h,11h,12h,13h,24h,25h,27h,26h,29h,28h,81h
+		db	81h,20h,21h,23h,22h,81h,8,81h,81h,81h,17h,2Bh
+		db	2Ah,18h,1Bh,81h,81h,81h,81h,81h,81h,81h,3
 		db	'/d0f-.l'
-		db	1Bh
-		db	'i,k'
-		db	81h,5,81h,16h
+		db	1Bh,69h,2Ch,6Bh,81h,5,81h,16h
+KIND_UNDEFINED	label	byte
 		db	'undefined',0
+KIND_CHAR	label	byte
 		db	'char',0
+KIND_UNSIGNED_CHAR	label	byte
 		db	'unsigned char',0
+KIND_SHORT	label	byte
 		db	'short',0
+KIND_UNSIGNED_SHORT	label	byte
 		db	'unsigned short',0
+KIND_INT	label	byte
 		db	'int',0
+KIND_UNSIGNED_INT	label	byte
 		db	'unsigned int',0
+KIND_LONG	label	byte
 		db	'long',0
+KIND_UNSIGNED_LONG	label	byte
 		db	'unsigned long',0
+KIND_FLOAT	label	byte
 		db	'float',0
+KIND_DOUBLE	label	byte
 		db	'double',0
+KIND_LONG_DOUBLE	label	byte
 		db	'long double',0
+KIND_VOID	label	byte
 		db	'void',0
+KIND_NEAR	label	byte
 		db	'near',0
+KIND_SEG	label	byte
 		db	'_seg',0
+KIND_FAR	label	byte
 		db	'far',0
+KIND_HUGE	label	byte
 		db	'huge',0
+KIND_ARRAY	label	byte
 		db	'array [',0
+KIND_FUNCTION_RETURNING	label	byte
 		db	'function returning'
 		db	9,0
+KIND_STRUCT	label	byte
 		db	'struct ',0
+KIND_UNION	label	byte
 		db	'union ',0
+KIND_ENUM	label	byte
 		db	'enum ',0
 STR___EMIT__	label	byte
 		db	'__emit__',0
@@ -202,60 +235,60 @@ STR_VSN		label	byte
 		db	'$vsn',0
 MANGLE_TYPE_CODES	label	byte
 		dd	DGROUP:STR_QUEST
-		dd	DGROUP:DATA_0DD8
-		dd	DGROUP:DATA_0DDB
-		dd	DGROUP:DATA_0DDE
-		dd	DGROUP:DATA_0DE0
-		dd	DGROUP:DATA_0DE3
-		dd	DGROUP:DATA_0DE5
-		dd	DGROUP:DATA_0DE8
-		dd	DGROUP:DATA_0DEA
-		dd	DGROUP:DATA_0DED
-		dd	DGROUP:DATA_0DEF
-		dd	DGROUP:DATA_0DF1
-		dd	DGROUP:DATA_0DF3
+		dd	DGROUP:CODE_SIGNED_CHAR
+		dd	DGROUP:CODE_UNSIGNED_CHAR
+		dd	DGROUP:CODE_SHORT
+		dd	DGROUP:CODE_UNSIGNED_SHORT
+		dd	DGROUP:CODE_INT
+		dd	DGROUP:CODE_UNSIGNED_INT
+		dd	DGROUP:CODE_LONG
+		dd	DGROUP:CODE_UNSIGNED_LONG
+		dd	DGROUP:CODE_FLOAT
+		dd	DGROUP:CODE_DOUBLE
+		dd	DGROUP:CODE_LONG_DOUBLE
+		dd	DGROUP:CODE_VOID
 		dd	DGROUP:STR_QUEST
-		dd	DGROUP:DATA_0DF5
+		dd	DGROUP:CODE_SEG_POINTER
 		dd	DGROUP:STR_QUEST
-		dd	DGROUP:DATA_0DF8
+		dd	DGROUP:CODE_HUGE_POINTER
 		dd	DGROUP:STR_QUEST
 		dd	DGROUP:STR_QUEST
 		dd	DGROUP:STR_QUEST
 		dd	DGROUP:STR_QUEST
 		dd	DGROUP:STR_QUEST
 MANGLE_BACKREF_CODES	label	byte
-		dd	DGROUP:DATA_0DFB
+		dd	DGROUP:BASE_36_DIGITS
 STR_QUEST	label	byte
 		db	3Fh,0
-DATA_0DD8	label	byte
+CODE_SIGNED_CHAR	label	byte
 		db	7Ah,63h,0
-DATA_0DDB	label	byte
+CODE_UNSIGNED_CHAR	label	byte
 		db	75h,63h,0
-DATA_0DDE	label	byte
+CODE_SHORT	label	byte
 		db	73h,0
-DATA_0DE0	label	byte
+CODE_UNSIGNED_SHORT	label	byte
 		db	75h,73h,0
-DATA_0DE3	label	byte
+CODE_INT	label	byte
 		db	69h,0
-DATA_0DE5	label	byte
+CODE_UNSIGNED_INT	label	byte
 		db	75h,69h,0
-DATA_0DE8	label	byte
+CODE_LONG	label	byte
 		db	6Ch,0
-DATA_0DEA	label	byte
+CODE_UNSIGNED_LONG	label	byte
 		db	75h,6Ch,0
-DATA_0DED	label	byte
+CODE_FLOAT	label	byte
 		db	66h,0
-DATA_0DEF	label	byte
+CODE_DOUBLE	label	byte
 		db	64h,0
-DATA_0DF1	label	byte
+CODE_LONG_DOUBLE	label	byte
 		db	67h,0
-DATA_0DF3	label	byte
+CODE_VOID	label	byte
 		db	76h,0
-DATA_0DF5	label	byte
+CODE_SEG_POINTER	label	byte
 		db	75h,72h,0
-DATA_0DF8	label	byte
+CODE_HUGE_POINTER	label	byte
 		db	75h,70h,0
-DATA_0DFB	label	byte
+BASE_36_DIGITS	label	byte
 		db	'0123456789abcdefghijklmnopqrstuvwxyz',0
 STR_ADD		label	byte
 		db	'add',0

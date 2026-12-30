@@ -286,19 +286,19 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define TEXT(n) ((char near *)(n))
 /* the strings of the emulator's names, by their labels in DGROUP.ASM */
 #if defined(IDE) || defined(TC101)      /* without -O a name gives the same code as the number */
-extern char near DATA_54E7[],DATA_54EE[],DATA_54F5[],DATA_54FC[],DATA_5503[],DATA_550A[],DATA_5511[],
-    DATA_5518[],DATA_551F[];
+extern char near EMU_FIARQQ[],EMU_FJARQQ[],EMU_FIERQQ[],EMU_FISRQQ[],EMU_FJSRQQ[],EMU_FICRQQ[],EMU_FJCRQQ[],
+    EMU_FIDRQQ[],EMU_FIWRQQ[];
 #define EMU_FIXUP(name) ADD_NAMED_FIXUP(name)
 #else
-#define DATA_54E7 0x54E7
-#define DATA_54EE 0x54EE
-#define DATA_54F5 0x54F5
-#define DATA_54FC 0x54FC
-#define DATA_5503 0x5503
-#define DATA_550A 0x550A
-#define DATA_5511 0x5511
-#define DATA_5518 0x5518
-#define DATA_551F 0x551F
+#define EMU_FIARQQ 0x54E7
+#define EMU_FJARQQ 0x54EE
+#define EMU_FIERQQ 0x54F5
+#define EMU_FISRQQ 0x54FC
+#define EMU_FJSRQQ 0x5503
+#define EMU_FICRQQ 0x550A
+#define EMU_FJCRQQ 0x5511
+#define EMU_FIDRQQ 0x5518
+#define EMU_FIWRQQ 0x551F
 #define EMU_FIXUP(place) ADD_NAMED_FIXUP(TEXT(DS_NUM(place)))
 #endif
 #define MODRM(p,n) EMIT_MODRM((p),(n))
@@ -397,14 +397,14 @@ void far pascal OBJ_PUT_INSTRUCTION(REGISTER_20 int instruction)
            (map/code-numbers.tsv); the IDE has names. */
         switch(segment) {
         case REG_DS:
-            EMU_FIXUP(DATA_54E7);OUT(0x9b);EMU_FIXUP(DATA_54EE);OUT(0x3e);break;
+            EMU_FIXUP(EMU_FIARQQ);OUT(0x9b);EMU_FIXUP(EMU_FJARQQ);OUT(0x3e);break;
         case REG_ES:
-            EMU_FIXUP(DATA_54F5);OUT(0x9b);OUT(0x26);break;
+            EMU_FIXUP(EMU_FIERQQ);OUT(0x9b);OUT(0x26);break;
         case REG_SS:
-            EMU_FIXUP(DATA_54FC);OUT(0x9b);EMU_FIXUP(DATA_5503);OUT(0x36);break;
+            EMU_FIXUP(EMU_FISRQQ);OUT(0x9b);EMU_FIXUP(EMU_FJSRQQ);OUT(0x36);break;
         case REG_CS:
-            EMU_FIXUP(DATA_550A);OUT(0x9b);EMU_FIXUP(DATA_5511);OUT(0x2e);break;
-        default:EMU_FIXUP(DATA_5518);OUT(0x9b);
+            EMU_FIXUP(EMU_FICRQQ);OUT(0x9b);EMU_FIXUP(EMU_FJCRQQ);OUT(0x2e);break;
+        default:EMU_FIXUP(EMU_FIDRQQ);OUT(0x9b);
         }
         if(LEFT.kind==OPK_NONE) WORD(description->prefix);
         else if(LEFT.kind==OPK_REGISTER) {
@@ -416,7 +416,7 @@ void far pascal OBJ_PUT_INSTRUCTION(REGISTER_20 int instruction)
         }
         break;
     case OP_FWAIT:
-        EMU_FIXUP(DATA_551F);WORD(0x9b90);
+        EMU_FIXUP(EMU_FIWRQQ);WORD(0x9b90);
         break;
     case OP_ENTER:
         WORD(RIGHT.offset);OUT(0);

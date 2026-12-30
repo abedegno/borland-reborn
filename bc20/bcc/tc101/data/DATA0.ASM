@@ -3,7 +3,7 @@
 ; functions they point at; a word that may be a near pointer to data is still a number.
 DGROUP		group	_DATA,_BSS,_BSSEND,_STACK
 		extrn	PROGRAM_END:byte
-		public	ACTIVE_HEAP,DATA_0B3E,ENVIRONMENT_SEG
+		public	ACTIVE_HEAP,LAST_RESERVED_NAME,ENVIRONMENT_SEG
 		public	ERRNO,EXPR_FLAGS,EXPR_OP_FLAGS
 		public	HANDLE_RING_NEWEST,HANDLE_RING_TAG_CURSOR,HANDLE_RING_UNTAG_CURSOR
 		public	HEAP_CPU_TYPE,HEAP_DESCRIPTOR_SEGMENTS,HEAP_END_SEG
@@ -351,7 +351,7 @@ RESERVED_NAME_TOKENS	label	byte
 		db	0,0,6Ch,0,0,0,6Dh,0,0,0,6Eh,0
 		db	0,0,6Fh,0,0,0,70h,0,0,0,71h,0
 		db	0,0,72h,0
-DATA_0B3E	label	byte
+LAST_RESERVED_NAME	label	byte
 		db	0,0,73h,0
 _DATA		ends
 _BSS		segment word public 'BSS'

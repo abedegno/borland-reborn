@@ -104,12 +104,12 @@ DGROUP		group	_DATA
 		public	ASM_TYPE_NAME_TABLE,BCC_DEBUG_EMPTY,BCC_ENUM_LIMIT_LO
 		public	BCC_ENUM_MAX_LO,BCC_ENUM_MIN_LO,BINARY_PRIORITY_BY_TOKEN
 		public	BITFIELD_UNIT_BYTES,CODE_OP_INFO_TABLE,CONVERSION_RULES
-		public	CTYPE_BY_CHAR,C_FRONTEND_HOOK_TABLE,DATA_3F66
-		public	DATA_3F6C,DATA_3F72,DATA_3F78
-		public	DATA_3F84,DATA_54E7,DATA_54EE
-		public	DATA_54F5,DATA_54FC,DATA_5503
-		public	DATA_550A,DATA_5511,DATA_5518
-		public	DATA_551F,DEBUG_STATE,EVAL_STACK_MAX
+		public	CTYPE_BY_CHAR,C_FRONTEND_HOOK_TABLE,STR_PADD
+		public	STR_PSUB,STR_PSBA,STR_PADA
+		public	STR_PSBP,EMU_FIARQQ,EMU_FJARQQ
+		public	EMU_FIERQQ,EMU_FISRQQ,EMU_FJSRQQ
+		public	EMU_FICRQQ,EMU_FJCRQQ,EMU_FIDRQQ
+		public	EMU_FIWRQQ,DEBUG_STATE,EVAL_STACK_MAX
 		public	EVAL_STACK_SPILLED,EVAL_STACK_TOP,EXPR_NARROW_SHAPE
 		public	EXPR_OP_HAS_EFFECT,EXPR_RETYPE_SHAPE,FIXUP_CODE_TABLE
 		public	FREE_SPILL_TEMP_TOP,INITIAL_TYPE_POOL_IMAGE,INTRINSIC_TABLE
@@ -211,227 +211,529 @@ ifndef	IDE
 endif
 		endm
 _DATA		segment byte public 'DATA'
+		public	ASM_NAME_AAA,ASM_NAME_AAD,ASM_NAME_AAM,ASM_NAME_AAS
+		public	ASM_NAME_ADC,ASM_NAME_ADD,ASM_NAME_AH,ASM_NAME_AL
+		public	ASM_NAME_AND,ASM_NAME_AX,ASM_NAME_BH,ASM_NAME_BL
+		public	ASM_NAME_BOUND,ASM_NAME_BP,ASM_NAME_BX,ASM_NAME_CALL
+		public	ASM_NAME_CBW,ASM_NAME_CH,ASM_NAME_CL,ASM_NAME_CLC
+		public	ASM_NAME_CLD,ASM_NAME_CLI,ASM_NAME_CMC,ASM_NAME_CMP
+		public	ASM_NAME_CMPS,ASM_NAME_CMPSB,ASM_NAME_CMPSW,ASM_NAME_CS
+		public	ASM_NAME_CWD,ASM_NAME_CX,ASM_NAME_DAA,ASM_NAME_DAS
+		public	ASM_NAME_DB,ASM_NAME_DEC,ASM_NAME_DH,ASM_NAME_DI
+		public	ASM_NAME_DIV,ASM_NAME_DL,ASM_NAME_DOLLAR,ASM_NAME_DS
+		public	ASM_NAME_DW,ASM_NAME_DWORD,ASM_NAME_DX,ASM_NAME_ENTER
+		public	ASM_NAME_ES,ASM_NAME_EXTRN,ASM_NAME_F2XM1,ASM_NAME_FABS
+		public	ASM_NAME_FADD,ASM_NAME_FADDP,ASM_NAME_FAR,ASM_NAME_FBLD
+		public	ASM_NAME_FBSTP,ASM_NAME_FCHS,ASM_NAME_FCLEX,ASM_NAME_FCOM
+		public	ASM_NAME_FCOMP,ASM_NAME_FCOMPP,ASM_NAME_FDECSTP,ASM_NAME_FDISI
+		public	ASM_NAME_FDIV,ASM_NAME_FDIVP,ASM_NAME_FDIVR,ASM_NAME_FDIVRP
+		public	ASM_NAME_FENI,ASM_NAME_FFREE,ASM_NAME_FIADD,ASM_NAME_FICOM
+		public	ASM_NAME_FICOMP,ASM_NAME_FIDIV,ASM_NAME_FIDIVR,ASM_NAME_FILD
+		public	ASM_NAME_FIMUL,ASM_NAME_FINCSTP,ASM_NAME_FINIT,ASM_NAME_FIST
+		public	ASM_NAME_FISTP,ASM_NAME_FISUB,ASM_NAME_FISUBR,ASM_NAME_FLD
+		public	ASM_NAME_FLD1,ASM_NAME_FLDCW,ASM_NAME_FLDENV,ASM_NAME_FLDL2E
+		public	ASM_NAME_FLDL2T,ASM_NAME_FLDLG2,ASM_NAME_FLDLN2,ASM_NAME_FLDPI
+		public	ASM_NAME_FLDZ,ASM_NAME_FMUL,ASM_NAME_FMULP,ASM_NAME_FNCLEX
+		public	ASM_NAME_FNDISI,ASM_NAME_FNENI,ASM_NAME_FNINIT,ASM_NAME_FNOP
+		public	ASM_NAME_FNSAVE,ASM_NAME_FNSTCW,ASM_NAME_FNSTENV,ASM_NAME_FNSTSW
+		public	ASM_NAME_FPATAN,ASM_NAME_FPREM,ASM_NAME_FPTAN,ASM_NAME_FRNDINT
+		public	ASM_NAME_FRSTOR,ASM_NAME_FSAVE,ASM_NAME_FSCALE,ASM_NAME_FSQRT
+		public	ASM_NAME_FST,ASM_NAME_FSTCW,ASM_NAME_FSTENV,ASM_NAME_FSTP
+		public	ASM_NAME_FSTSW,ASM_NAME_FSUB,ASM_NAME_FSUBP,ASM_NAME_FSUBR
+		public	ASM_NAME_FSUBRP,ASM_NAME_FTST,ASM_NAME_FWAIT,ASM_NAME_FXAM
+		public	ASM_NAME_FXCH,ASM_NAME_FXTRACT,ASM_NAME_FYL2X,ASM_NAME_FYL2XP1
+		public	ASM_NAME_HLT,ASM_NAME_IN,ASM_NAME_INC,ASM_NAME_INS
+		public	ASM_NAME_INSB,ASM_NAME_INSW,ASM_NAME_INTO,ASM_NAME_IRET
+		public	ASM_NAME_JA,ASM_NAME_JAE,ASM_NAME_JB,ASM_NAME_JBE
+		public	ASM_NAME_JC,ASM_NAME_JCXZ,ASM_NAME_JE,ASM_NAME_JG
+		public	ASM_NAME_JGE,ASM_NAME_JL,ASM_NAME_JLE,ASM_NAME_JMP
+		public	ASM_NAME_JNA,ASM_NAME_JNAE,ASM_NAME_JNB,ASM_NAME_JNBE
+		public	ASM_NAME_JNC,ASM_NAME_JNE,ASM_NAME_JNG,ASM_NAME_JNGE
+		public	ASM_NAME_JNL,ASM_NAME_JNLE,ASM_NAME_JNO,ASM_NAME_JNP
+		public	ASM_NAME_JNS,ASM_NAME_JNZ,ASM_NAME_JO,ASM_NAME_JP
+		public	ASM_NAME_JPE,ASM_NAME_JPO,ASM_NAME_JS,ASM_NAME_JZ
+		public	ASM_NAME_LAHF,ASM_NAME_LAR,ASM_NAME_LDS,ASM_NAME_LEA
+		public	ASM_NAME_LEAVE,ASM_NAME_LES,ASM_NAME_LOCK,ASM_NAME_LODS
+		public	ASM_NAME_LODSB,ASM_NAME_LODSW,ASM_NAME_LOOP,ASM_NAME_LOOPE
+		public	ASM_NAME_LOOPNE,ASM_NAME_LOOPNZ,ASM_NAME_LOOPZ,ASM_NAME_LSL
+		public	ASM_NAME_MOV,ASM_NAME_MOVS,ASM_NAME_MOVSB,ASM_NAME_MOVSW
+		public	ASM_NAME_NEAR,ASM_NAME_NEG,ASM_NAME_NOT,ASM_NAME_OUT
+		public	ASM_NAME_OUTS,ASM_NAME_OUTSB,ASM_NAME_OUTSW,ASM_NAME_POP
+		public	ASM_NAME_POPA,ASM_NAME_POPF,ASM_NAME_PTR,ASM_NAME_PUSH
+		public	ASM_NAME_PUSHA,ASM_NAME_PUSHF,ASM_NAME_RCL,ASM_NAME_RCR
+		public	ASM_NAME_REP,ASM_NAME_REPE,ASM_NAME_REPNE,ASM_NAME_REPNZ
+		public	ASM_NAME_REPZ,ASM_NAME_ROL,ASM_NAME_ROR,ASM_NAME_SAHF
+		public	ASM_NAME_SAL,ASM_NAME_SAR,ASM_NAME_SBB,ASM_NAME_SCAS
+		public	ASM_NAME_SCASB,ASM_NAME_SCASW,ASM_NAME_SHL,ASM_NAME_SHORT
+		public	ASM_NAME_SHR,ASM_NAME_SMSW,ASM_NAME_SP,ASM_NAME_SS
+		public	ASM_NAME_STC,ASM_NAME_STD,ASM_NAME_STI,ASM_NAME_STOS
+		public	ASM_NAME_STOSB,ASM_NAME_STOSW,ASM_NAME_TEST,ASM_NAME_VERR
+		public	ASM_NAME_VERW,ASM_NAME_XCHG,ASM_NAME_XLAT,ASM_NAME_XOR
 ASM_KEYWORD_COMPARE_FUNC	label	byte
 		dd	BCC_NAME_COMPARE
+ASM_NAME_DOLLAR	label	byte
 		db	24h,0
+ASM_NAME_AAA	label	byte
 		db	'aaa',0
+ASM_NAME_AAD	label	byte
 		db	'aad',0
+ASM_NAME_AAM	label	byte
 		db	'aam',0
+ASM_NAME_AAS	label	byte
 		db	'aas',0
+ASM_NAME_ADC	label	byte
 		db	'adc',0
+ASM_NAME_ADD	label	byte
 		db	'add',0
-		db	61h,68h,0,61h,6Ch,0
+ASM_NAME_AH	label	byte
+		db	'ah',0
+ASM_NAME_AL	label	byte
+		db	'al',0
+ASM_NAME_AND	label	byte
 		db	'and',0
-		db	61h,78h,0,62h,68h,0,62h,6Ch,0
+ASM_NAME_AX	label	byte
+		db	'ax',0
+ASM_NAME_BH	label	byte
+		db	'bh',0
+ASM_NAME_BL	label	byte
+		db	'bl',0
+ASM_NAME_BOUND	label	byte
 		db	'bound',0
-		db	62h,70h,0,62h,78h,0
+ASM_NAME_BP	label	byte
+		db	'bp',0
+ASM_NAME_BX	label	byte
+		db	'bx',0
+ASM_NAME_CALL	label	byte
 		db	'call',0
+ASM_NAME_CBW	label	byte
 		db	'cbw',0
-		db	63h,68h,0,63h,6Ch,0
+ASM_NAME_CH	label	byte
+		db	'ch',0
+ASM_NAME_CL	label	byte
+		db	'cl',0
+ASM_NAME_CLC	label	byte
 		db	'clc',0
+ASM_NAME_CLD	label	byte
 		db	'cld',0
+ASM_NAME_CLI	label	byte
 		db	'cli',0
+ASM_NAME_CMC	label	byte
 		db	'cmc',0
+ASM_NAME_CMP	label	byte
 		db	'cmp',0
+ASM_NAME_CMPS	label	byte
 		db	'cmps',0
+ASM_NAME_CMPSB	label	byte
 		db	'cmpsb',0
+ASM_NAME_CMPSW	label	byte
 		db	'cmpsw',0
-		db	63h,73h,0
+ASM_NAME_CS	label	byte
+		db	'cs',0
+ASM_NAME_CWD	label	byte
 		db	'cwd',0
-		db	63h,78h,0
+ASM_NAME_CX	label	byte
+		db	'cx',0
+ASM_NAME_DAA	label	byte
 		db	'daa',0
+ASM_NAME_DAS	label	byte
 		db	'das',0
-		db	64h,62h,0
+ASM_NAME_DB	label	byte
+		db	'db',0
+ASM_NAME_DEC	label	byte
 		db	'dec',0
-		db	64h,68h,0,64h,69h,0
+ASM_NAME_DH	label	byte
+		db	'dh',0
+ASM_NAME_DI	label	byte
+		db	'di',0
+ASM_NAME_DIV	label	byte
 		db	'div',0
-		db	64h,6Ch,0,64h,73h,0,64h,77h,0
+ASM_NAME_DL	label	byte
+		db	'dl',0
+ASM_NAME_DS	label	byte
+		db	'ds',0
+ASM_NAME_DW	label	byte
+		db	'dw',0
+ASM_NAME_DWORD	label	byte
 		db	'dword',0
-		db	64h,78h,0
+ASM_NAME_DX	label	byte
+		db	'dx',0
+ASM_NAME_ENTER	label	byte
 		db	'enter',0
-		db	65h,73h,0
+ASM_NAME_ES	label	byte
+		db	'es',0
+ASM_NAME_EXTRN	label	byte
 		db	'extrn',0
+ASM_NAME_F2XM1	label	byte
 		db	'f2xm1',0
+ASM_NAME_FABS	label	byte
 		db	'fabs',0
+ASM_NAME_FADD	label	byte
 		db	'fadd',0
+ASM_NAME_FADDP	label	byte
 		db	'faddp',0
+ASM_NAME_FAR	label	byte
 		db	'far',0
+ASM_NAME_FBLD	label	byte
 		db	'fbld',0
+ASM_NAME_FBSTP	label	byte
 		db	'fbstp',0
+ASM_NAME_FCHS	label	byte
 		db	'fchs',0
+ASM_NAME_FCLEX	label	byte
 		db	'fclex',0
+ASM_NAME_FCOM	label	byte
 		db	'fcom',0
+ASM_NAME_FCOMP	label	byte
 		db	'fcomp',0
+ASM_NAME_FCOMPP	label	byte
 		db	'fcompp',0
+ASM_NAME_FDECSTP	label	byte
 		db	'fdecstp',0
+ASM_NAME_FDISI	label	byte
 		db	'fdisi',0
+ASM_NAME_FDIV	label	byte
 		db	'fdiv',0
+ASM_NAME_FDIVP	label	byte
 		db	'fdivp',0
+ASM_NAME_FDIVR	label	byte
 		db	'fdivr',0
+ASM_NAME_FDIVRP	label	byte
 		db	'fdivrp',0
+ASM_NAME_FENI	label	byte
 		db	'feni',0
+ASM_NAME_FFREE	label	byte
 		db	'ffree',0
+ASM_NAME_FIADD	label	byte
 		db	'fiadd',0
+ASM_NAME_FICOM	label	byte
 		db	'ficom',0
+ASM_NAME_FICOMP	label	byte
 		db	'ficomp',0
+ASM_NAME_FIDIV	label	byte
 		db	'fidiv',0
+ASM_NAME_FIDIVR	label	byte
 		db	'fidivr',0
+ASM_NAME_FILD	label	byte
 		db	'fild',0
+ASM_NAME_FIMUL	label	byte
 		db	'fimul',0
+ASM_NAME_FINCSTP	label	byte
 		db	'fincstp',0
+ASM_NAME_FINIT	label	byte
 		db	'finit',0
+ASM_NAME_FIST	label	byte
 		db	'fist',0
+ASM_NAME_FISTP	label	byte
 		db	'fistp',0
+ASM_NAME_FISUB	label	byte
 		db	'fisub',0
+ASM_NAME_FISUBR	label	byte
 		db	'fisubr',0
+ASM_NAME_FLD	label	byte
 		db	'fld',0
+ASM_NAME_FLD1	label	byte
 		db	'fld1',0
+ASM_NAME_FLDCW	label	byte
 		db	'fldcw',0
+ASM_NAME_FLDENV	label	byte
 		db	'fldenv',0
+ASM_NAME_FLDL2E	label	byte
 		db	'fldl2e',0
+ASM_NAME_FLDL2T	label	byte
 		db	'fldl2t',0
+ASM_NAME_FLDLG2	label	byte
 		db	'fldlg2',0
+ASM_NAME_FLDLN2	label	byte
 		db	'fldln2',0
+ASM_NAME_FLDPI	label	byte
 		db	'fldpi',0
+ASM_NAME_FLDZ	label	byte
 		db	'fldz',0
+ASM_NAME_FMUL	label	byte
 		db	'fmul',0
+ASM_NAME_FMULP	label	byte
 		db	'fmulp',0
+ASM_NAME_FNCLEX	label	byte
 		db	'fnclex',0
+ASM_NAME_FNDISI	label	byte
 		db	'fndisi',0
+ASM_NAME_FNENI	label	byte
 		db	'fneni',0
+ASM_NAME_FNINIT	label	byte
 		db	'fninit',0
+ASM_NAME_FNOP	label	byte
 		db	'fnop',0
+ASM_NAME_FNSAVE	label	byte
 		db	'fnsave',0
+ASM_NAME_FNSTCW	label	byte
 		db	'fnstcw',0
+ASM_NAME_FNSTENV	label	byte
 		db	'fnstenv',0
+ASM_NAME_FNSTSW	label	byte
 		db	'fnstsw',0
+ASM_NAME_FPATAN	label	byte
 		db	'fpatan',0
+ASM_NAME_FPREM	label	byte
 		db	'fprem',0
+ASM_NAME_FPTAN	label	byte
 		db	'fptan',0
+ASM_NAME_FRNDINT	label	byte
 		db	'frndint',0
+ASM_NAME_FRSTOR	label	byte
 		db	'frstor',0
+ASM_NAME_FSAVE	label	byte
 		db	'fsave',0
+ASM_NAME_FSCALE	label	byte
 		db	'fscale',0
+ASM_NAME_FSQRT	label	byte
 		db	'fsqrt',0
+ASM_NAME_FST	label	byte
 		db	'fst',0
+ASM_NAME_FSTCW	label	byte
 		db	'fstcw',0
+ASM_NAME_FSTENV	label	byte
 		db	'fstenv',0
+ASM_NAME_FSTP	label	byte
 		db	'fstp',0
+ASM_NAME_FSTSW	label	byte
 		db	'fstsw',0
+ASM_NAME_FSUB	label	byte
 		db	'fsub',0
+ASM_NAME_FSUBP	label	byte
 		db	'fsubp',0
+ASM_NAME_FSUBR	label	byte
 		db	'fsubr',0
+ASM_NAME_FSUBRP	label	byte
 		db	'fsubrp',0
+ASM_NAME_FTST	label	byte
 		db	'ftst',0
+ASM_NAME_FWAIT	label	byte
 		db	'fwait',0
+ASM_NAME_FXAM	label	byte
 		db	'fxam',0
+ASM_NAME_FXCH	label	byte
 		db	'fxch',0
+ASM_NAME_FXTRACT	label	byte
 		db	'fxtract',0
+ASM_NAME_FYL2X	label	byte
 		db	'fyl2x',0
+ASM_NAME_FYL2XP1	label	byte
 		db	'fyl2xp1',0
+ASM_NAME_HLT	label	byte
 		db	'hlt',0
-		db	69h,6Eh,0
+ASM_NAME_IN	label	byte
+		db	'in',0
+ASM_NAME_INC	label	byte
 		db	'inc',0
+ASM_NAME_INS	label	byte
 		db	'ins',0
+ASM_NAME_INSB	label	byte
 		db	'insb',0
+ASM_NAME_INSW	label	byte
 		db	'insw',0
+ASM_NAME_INTO	label	byte
 		db	'into',0
+ASM_NAME_IRET	label	byte
 		db	'iret',0
-		db	6Ah,61h,0
+ASM_NAME_JA	label	byte
+		db	'ja',0
+ASM_NAME_JAE	label	byte
 		db	'jae',0
-		db	6Ah,62h,0
+ASM_NAME_JB	label	byte
+		db	'jb',0
+ASM_NAME_JBE	label	byte
 		db	'jbe',0
-		db	6Ah,63h,0
+ASM_NAME_JC	label	byte
+		db	'jc',0
+ASM_NAME_JCXZ	label	byte
 		db	'jcxz',0
-		db	6Ah,65h,0,6Ah,67h,0
+ASM_NAME_JE	label	byte
+		db	'je',0
+ASM_NAME_JG	label	byte
+		db	'jg',0
+ASM_NAME_JGE	label	byte
 		db	'jge',0
-		db	6Ah,6Ch,0
+ASM_NAME_JL	label	byte
+		db	'jl',0
+ASM_NAME_JLE	label	byte
 		db	'jle',0
+ASM_NAME_JMP	label	byte
 		db	'jmp',0
+ASM_NAME_JNA	label	byte
 		db	'jna',0
+ASM_NAME_JNAE	label	byte
 		db	'jnae',0
+ASM_NAME_JNB	label	byte
 		db	'jnb',0
+ASM_NAME_JNBE	label	byte
 		db	'jnbe',0
+ASM_NAME_JNC	label	byte
 		db	'jnc',0
+ASM_NAME_JNE	label	byte
 		db	'jne',0
+ASM_NAME_JNG	label	byte
 		db	'jng',0
+ASM_NAME_JNGE	label	byte
 		db	'jnge',0
+ASM_NAME_JNL	label	byte
 		db	'jnl',0
+ASM_NAME_JNLE	label	byte
 		db	'jnle',0
+ASM_NAME_JNO	label	byte
 		db	'jno',0
+ASM_NAME_JNP	label	byte
 		db	'jnp',0
+ASM_NAME_JNS	label	byte
 		db	'jns',0
+ASM_NAME_JNZ	label	byte
 		db	'jnz',0
-		db	6Ah,6Fh,0,6Ah,70h,0
+ASM_NAME_JO	label	byte
+		db	'jo',0
+ASM_NAME_JP	label	byte
+		db	'jp',0
+ASM_NAME_JPE	label	byte
 		db	'jpe',0
+ASM_NAME_JPO	label	byte
 		db	'jpo',0
-		db	6Ah,73h,0,6Ah,7Ah,0
+ASM_NAME_JS	label	byte
+		db	'js',0
+ASM_NAME_JZ	label	byte
+		db	'jz',0
+ASM_NAME_LAHF	label	byte
 		db	'lahf',0
+ASM_NAME_LAR	label	byte
 		db	'lar',0
+ASM_NAME_LDS	label	byte
 		db	'lds',0
+ASM_NAME_LEA	label	byte
 		db	'lea',0
+ASM_NAME_LEAVE	label	byte
 		db	'leave',0
+ASM_NAME_LES	label	byte
 		db	'les',0
+ASM_NAME_LOCK	label	byte
 		db	'lock',0
+ASM_NAME_LODS	label	byte
 		db	'lods',0
+ASM_NAME_LODSB	label	byte
 		db	'lodsb',0
+ASM_NAME_LODSW	label	byte
 		db	'lodsw',0
+ASM_NAME_LOOP	label	byte
 		db	'loop',0
+ASM_NAME_LOOPE	label	byte
 		db	'loope',0
+ASM_NAME_LOOPNE	label	byte
 		db	'loopne',0
+ASM_NAME_LOOPNZ	label	byte
 		db	'loopnz',0
+ASM_NAME_LOOPZ	label	byte
 		db	'loopz',0
+ASM_NAME_LSL	label	byte
 		db	'lsl',0
+ASM_NAME_MOV	label	byte
 		db	'mov',0
+ASM_NAME_MOVS	label	byte
 		db	'movs',0
+ASM_NAME_MOVSB	label	byte
 		db	'movsb',0
+ASM_NAME_MOVSW	label	byte
 		db	'movsw',0
+ASM_NAME_NEAR	label	byte
 		db	'near',0
+ASM_NAME_NEG	label	byte
 		db	'neg',0
+ASM_NAME_NOT	label	byte
 		db	'not',0
+ASM_NAME_OUT	label	byte
 		db	'out',0
+ASM_NAME_OUTS	label	byte
 		db	'outs',0
+ASM_NAME_OUTSB	label	byte
 		db	'outsb',0
+ASM_NAME_OUTSW	label	byte
 		db	'outsw',0
+ASM_NAME_POP	label	byte
 		db	'pop',0
+ASM_NAME_POPA	label	byte
 		db	'popa',0
+ASM_NAME_POPF	label	byte
 		db	'popf',0
+ASM_NAME_PTR	label	byte
 		db	'ptr',0
+ASM_NAME_PUSH	label	byte
 		db	'push',0
+ASM_NAME_PUSHA	label	byte
 		db	'pusha',0
+ASM_NAME_PUSHF	label	byte
 		db	'pushf',0
+ASM_NAME_RCL	label	byte
 		db	'rcl',0
+ASM_NAME_RCR	label	byte
 		db	'rcr',0
+ASM_NAME_REP	label	byte
 		db	'rep',0
+ASM_NAME_REPE	label	byte
 		db	'repe',0
+ASM_NAME_REPNE	label	byte
 		db	'repne',0
+ASM_NAME_REPNZ	label	byte
 		db	'repnz',0
+ASM_NAME_REPZ	label	byte
 		db	'repz',0
+ASM_NAME_ROL	label	byte
 		db	'rol',0
+ASM_NAME_ROR	label	byte
 		db	'ror',0
+ASM_NAME_SAHF	label	byte
 		db	'sahf',0
+ASM_NAME_SAL	label	byte
 		db	'sal',0
+ASM_NAME_SAR	label	byte
 		db	'sar',0
+ASM_NAME_SBB	label	byte
 		db	'sbb',0
+ASM_NAME_SCAS	label	byte
 		db	'scas',0
+ASM_NAME_SCASB	label	byte
 		db	'scasb',0
+ASM_NAME_SCASW	label	byte
 		db	'scasw',0
+ASM_NAME_SHL	label	byte
 		db	'shl',0
+ASM_NAME_SHORT	label	byte
 		db	'short',0
+ASM_NAME_SHR	label	byte
 		db	'shr',0
+ASM_NAME_SMSW	label	byte
 		db	'smsw',0
-		db	73h,70h,0,73h,73h,0
+ASM_NAME_SP	label	byte
+		db	'sp',0
+ASM_NAME_SS	label	byte
+		db	'ss',0
+ASM_NAME_STC	label	byte
 		db	'stc',0
+ASM_NAME_STD	label	byte
 		db	'std',0
+ASM_NAME_STI	label	byte
 		db	'sti',0
+ASM_NAME_STOS	label	byte
 		db	'stos',0
+ASM_NAME_STOSB	label	byte
 		db	'stosb',0
+ASM_NAME_STOSW	label	byte
 		db	'stosw',0
+ASM_NAME_TEST	label	byte
 		db	'test',0
+ASM_NAME_VERR	label	byte
 		db	'verr',0
+ASM_NAME_VERW	label	byte
 		db	'verw',0
+ASM_NAME_XCHG	label	byte
 		db	'xchg',0
+ASM_NAME_XLAT	label	byte
 		db	'xlat',0
+ASM_NAME_XOR	label	byte
 		db	'xor',0
 STR_CRLF_2	label	byte
 		db	0Dh,0Ah,0
@@ -833,15 +1135,15 @@ CONVERSION_RULES	label	byte
 		db	9,9,9,9,1,1,12h,12h,12h,1,9,10h
 		db	1,1,0,0Fh,0Fh,9,9,9,9,1,1,12h
 		db	12h,12h,1,9,10h,1,1
-DATA_3F66	label	byte
+STR_PADD	label	byte
 		db	'padd@',0
-DATA_3F6C	label	byte
+STR_PSUB	label	byte
 		db	'psub@',0
-DATA_3F72	label	byte
+STR_PSBA	label	byte
 		db	'psba@',0
-DATA_3F78	label	byte
+STR_PADA	label	byte
 		db	'pada@',0
-DATA_3F84	label	byte
+STR_PSBP	label	byte
 		db	'psbp@',0
 STR_SCOPY_2	label	byte
 		db	'scopy@',0
@@ -1279,8 +1581,16 @@ UNSIGNED_COMPARE_JUMPS	label	byte
 SIGNED_COMPARE_JUMPS	label	byte
 		db	0Ah,0Bh,3,2,7,6,0
 OPERATOR_HELPER_NAME_TABLE	label	byte
-		db	8Dh,4Fh,8Dh,4Fh,94h,4Fh,9Ah,4Fh,0A1h,4Fh,0A7h,4Fh
-		db	0AEh,4Fh,0AEh,4Fh,0B5h,4Fh,0BCh,4Fh
+		dw	DGROUP:HELPER_LXMUL
+		dw	DGROUP:HELPER_LXMUL
+		dw	DGROUP:HELPER_LDIV
+		dw	DGROUP:HELPER_LUDIV
+		dw	DGROUP:HELPER_LMOD
+		dw	DGROUP:HELPER_LUMOD
+		dw	DGROUP:HELPER_LXLSH
+		dw	DGROUP:HELPER_LXLSH
+		dw	DGROUP:HELPER_LXRSH
+		dw	DGROUP:HELPER_LXURSH
 STR_PCMP	label	byte
 		db	'pcmp@',0
 STR_TEXT	label	byte
@@ -1299,13 +1609,21 @@ STR_N		label	byte
 		db	4Eh,5Fh,0
 STR_F		label	byte
 		db	46h,5Fh,0
+HELPER_LXMUL	label	byte
 		db	'lxmul@',0
+HELPER_LDIV	label	byte
 		db	'ldiv@',0
+HELPER_LUDIV	label	byte
 		db	'ludiv@',0
+HELPER_LMOD	label	byte
 		db	'lmod@',0
+HELPER_LUMOD	label	byte
 		db	'lumod@',0
+HELPER_LXLSH	label	byte
 		db	'lxlsh@',0
+HELPER_LXRSH	label	byte
 		db	'lxrsh@',0
+HELPER_LXURSH	label	byte
 		db	'lxursh@',0
 STR_PDEA	label	byte
 		db	'pdea@',0
@@ -1330,8 +1648,9 @@ JUMP_KIND_REMAP_TABLE	label	byte
 		db	0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh
 		db	0FFh,0
 STR_SLXMUL	label	byte
-		db	8
-		db	'Plxmul@',0
+		dw	DGROUP:HELPER_LONG_LXMUL
+HELPER_LONG_LXMUL	label	byte
+		db	'lxmul@',0
 		db	0
 REG_MASK_ES	label	byte
 		db	0,10h
@@ -1348,34 +1667,78 @@ REG_MASK_LOW_BYTES	label	byte
 SWITCH_SELECTOR_UNSIGNED	label	byte
 		db	0,0
 JUMP_MNEMONIC_TEXT	label	byte
-		db	0,0
-		db	'fPjPmPpPsPvPzP~P'
-		db	82h,50h,86h,50h,89h,50h,8Dh,50h,90h,50h,94h,50h
-		db	97h,50h,9Bh,50h,9Eh,50h,0A2h,50h,0A5h,50h,0A9h,50h
-		db	0AFh,50h,0B6h,50h,0BBh,50h
+		dw	0,DGROUP:JUMP_JMP
+		dw	DGROUP:JUMP_JL
+		dw	DGROUP:JUMP_JG
+		dw	DGROUP:JUMP_JB
+		dw	DGROUP:JUMP_JA
+		dw	DGROUP:JUMP_JLE
+		dw	DGROUP:JUMP_JGE
+		dw	DGROUP:JUMP_JBE
+		dw	DGROUP:JUMP_JAE
+		dw	DGROUP:JUMP_JE
+		dw	DGROUP:JUMP_JNE
+		dw	DGROUP:JUMP_JC
+		dw	DGROUP:JUMP_JNC
+		dw	DGROUP:JUMP_JO
+		dw	DGROUP:JUMP_JNO
+		dw	DGROUP:JUMP_JS
+		dw	DGROUP:JUMP_JNS
+		dw	DGROUP:JUMP_JP
+		dw	DGROUP:JUMP_JNP
+		dw	DGROUP:JUMP_LOOPZ
+		dw	DGROUP:JUMP_LOOPNZ
+		dw	DGROUP:JUMP_JCXZ
+		dw	DGROUP:JUMP_LOOP
 JUMP_OPCODE_BYTE	label	byte
 		db	0,0EBh,7Ch,7Fh
 		db	'rw~}vsturspqxyz{'
 		db	0E1h,0E0h,0E3h,0E2h
+JUMP_JMP	label	byte
 		db	'jmp',0
-		db	6Ah,6Ch,0,6Ah,67h,0,6Ah,62h,0,6Ah,61h,0
+JUMP_JL	label	byte
+		db	'jl',0
+JUMP_JG	label	byte
+		db	'jg',0
+JUMP_JB	label	byte
+		db	'jb',0
+JUMP_JA	label	byte
+		db	'ja',0
+JUMP_JLE	label	byte
 		db	'jle',0
+JUMP_JGE	label	byte
 		db	'jge',0
+JUMP_JBE	label	byte
 		db	'jbe',0
+JUMP_JAE	label	byte
 		db	'jae',0
-		db	6Ah,65h,0
+JUMP_JE	label	byte
+		db	'je',0
+JUMP_JNE	label	byte
 		db	'jne',0
-		db	6Ah,63h,0
+JUMP_JC	label	byte
+		db	'jc',0
+JUMP_JNC	label	byte
 		db	'jnc',0
-		db	6Ah,6Fh,0
+JUMP_JO	label	byte
+		db	'jo',0
+JUMP_JNO	label	byte
 		db	'jno',0
-		db	6Ah,73h,0
+JUMP_JS	label	byte
+		db	'js',0
+JUMP_JNS	label	byte
 		db	'jns',0
-		db	6Ah,70h,0
+JUMP_JP	label	byte
+		db	'jp',0
+JUMP_JNP	label	byte
 		db	'jnp',0
+JUMP_LOOPZ	label	byte
 		db	'loopz',0
+JUMP_LOOPNZ	label	byte
 		db	'loopnz',0
+JUMP_JCXZ	label	byte
 		db	'jcxz',0
+JUMP_LOOP	label	byte
 		db	'loop',0
 STR_COLON_CR_NL	label	byte
 		db	3Ah
@@ -1438,23 +1801,23 @@ STR_OBJ_3	label	byte
 		db	'.obj',0
 STR_DGROUP_2	label	byte
 		db	'DGROUP@',0
-DATA_54E7	label	byte
+EMU_FIARQQ	label	byte
 		db	'FIARQQ',0
-DATA_54EE	label	byte
+EMU_FJARQQ	label	byte
 		db	'FJARQQ',0
-DATA_54F5	label	byte
+EMU_FIERQQ	label	byte
 		db	'FIERQQ',0
-DATA_54FC	label	byte
+EMU_FISRQQ	label	byte
 		db	'FISRQQ',0
-DATA_5503	label	byte
+EMU_FJSRQQ	label	byte
 		db	'FJSRQQ',0
-DATA_550A	label	byte
+EMU_FICRQQ	label	byte
 		db	'FICRQQ',0
-DATA_5511	label	byte
+EMU_FJCRQQ	label	byte
 		db	'FJCRQQ',0
-DATA_5518	label	byte
+EMU_FIDRQQ	label	byte
 		db	'FIDRQQ',0
-DATA_551F	label	byte
+EMU_FIWRQQ	label	byte
 		db	'FIWRQQ',0
 FIXUP_CODE_TABLE	label	byte
 		db	0C4h,0C4h,0,0C8h,0,0C4h,84h,0CCh,0CCh,0C8h,0C8h,0C4h
@@ -1813,18 +2176,32 @@ STR_ENDS	label	byte
 		db	'ends'
 		db	0Dh,0Ah,0
 INTRINSIC_TABLE	label	byte
-		db	0B4h,56h,0Ch,0,1,0,5,0,0,0,0BCh,56h
-		db	5,0,1,0,5,0,0,0,0C4h,56h,0Ch,0
-		db	2,0,5,2,0,0,0D1h,56h,2,0,1,0
-		db	5,0,0,0,0DDh,56h,0Ch,0,2,0,5,6
-		db	0,0,0EAh,56h,6,0,1,0,5,0,0,0
-		db	0F6h,56h,0Ch,0,0FFh
-		db	15 dup (0)
+		dw	DGROUP:INTRINSIC_INT
+		db	0Ch,0,1,0,5,0,0,0
+		dw	DGROUP:INTRINSIC_ABS
+		db	5,0,1,0,5,0,0,0
+		dw	DGROUP:INTRINSIC_OUTPORTB
+		db	0Ch,0,2,0,5,2,0,0
+		dw	DGROUP:INTRINSIC_INPORTB
+		db	2,0,1,0,5,0,0,0
+		dw	DGROUP:INTRINSIC_OUTPORTW
+		db	0Ch,0,2,0,5,6,0,0
+		dw	DGROUP:INTRINSIC_INPORTW
+		db	6,0,1,0,5,0,0,0
+		dw	DGROUP:STR_EMIT
+		db	0Ch,0,0FFh,0,0,0,0,0,0,0,0,0
+		db	0,0,0,0,0,0
+INTRINSIC_INT	label	byte
 		db	'__int__',0
+INTRINSIC_ABS	label	byte
 		db	'__abs__',0
+INTRINSIC_OUTPORTB	label	byte
 		db	'__outportb__',0
+INTRINSIC_INPORTB	label	byte
 		db	'__inportb__',0
+INTRINSIC_OUTPORTW	label	byte
 		db	'__outportw__',0
+INTRINSIC_INPORTW	label	byte
 		db	'__inportw__',0
 STR_EMIT	label	byte
 		db	'__emit__',0

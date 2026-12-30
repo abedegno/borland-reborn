@@ -5,8 +5,7 @@ Borland's.
     python3 tools/tcc101.py --no-compile link the objects of the last build again
 
 The sources can be changed: the result is then another program, in build/tc101/link/out/TCC.EXE. Code can
-grow. In the data (tc101/data), pointers to functions are names, but a near pointer to other data can still
-be a number, so add new data at the end of DATA3.ASM or BSS.ASM.
+grow, and so can the data (tc101/README.md, "Changing the source").
 
 1. Compile and assemble the sources of tc101/modules.tsv. Turbo C++ 1.01's own TCC compiles the C;
    a file with a compiler: or compiler101: line that says TC201 is for Turbo C 2.0. An opts101: line

@@ -43,9 +43,7 @@
 #define LW(n) (*(unsigned int far *)MK_FP(LINKAGE_STACK_POOL_SEG,(n)))
 #define TEXT(n) ((char near *)(n))
 #ifdef IDE                          /* the strings "friend" and "virtual" in DGROUP (see PARSE_EXTERNAL_DECLARATION) */
-extern char near DATA_0702[],DATA_0709[];
-#define FRIEND_TEXT DATA_0702
-#define VIRTUAL_TEXT DATA_0709
+extern char near FRIEND_TEXT[],VIRTUAL_TEXT[];
 extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
 #elif defined(TC101)
 #define FRIEND_TEXT DS_NUM(0x6B0)

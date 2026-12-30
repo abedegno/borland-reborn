@@ -34,13 +34,13 @@ DGROUP		group	_DATA
 		public	CODE_CLASS_OPTION,CODE_GROUP_OPTION,CODE_NAME_OPTION
 		public	COMMAND_LINE_TEXT,COMMAND_OPTION_TABLE,COMMENT_NESTED
 		public	COMPARE_NEGATE_TABLE,COMPARE_NEGATION_TABLE,COMPILER_MODE
-		public	CONFIG_FILE_PATH,CONFIG_FILE_TEXT,DATA_10B6
-		public	DATA_10BC,DATA_10C2,DATA_10C8
-		public	TOKEN_TEXTS,CPP_KEYWORD_TEXTS,DATA_159E
-		public	DATA_15DA,DATA_15E6,DATA_15EE
-		public	TOKEN_STAR,DATA_23FF,DATA_2408
-		public	DATA_2652,DATA_265B,DATA_2665
-		public	DATA_2670,DATA_267C,DATA_2686
+		public	CONFIG_FILE_PATH,CONFIG_FILE_TEXT,STR_NEAR_ES
+		public	STR_NEAR_CS,STR_NEAR_SS,STR_NEAR_DS
+		public	TOKEN_TEXTS,CPP_KEYWORD_TEXTS,BORLAND_KEYWORDS
+		public	ANSI_KEYWORDS,UNIX_KEYWORDS,C_KEYWORDS
+		public	TOKEN_STAR,STR_TASM_EXE,STR_TURBOC_CFG
+		public	STR_TINY_MACRO,STR_SMALL_MACRO,STR_MEDIUM_MACRO
+		public	STR_COMPACT_MACRO,STR_LARGE_MACRO,STR_HUGE_MACRO
 		public	DATA_CLASS_OPTION,DATA_GROUP_OPTION,DATA_NAME_OPTION
 		public	DEBUG_MORE,DEBUG_NODE_PREFIX,DEBUG_PREFIX
 		public	DEBUG_SUFFIX,DEBUG_VERSION_C,DEBUG_VERSION_CPP
@@ -175,17 +175,75 @@ ifndef	IDE
 endif
 		endm
 _DATA		segment byte public 'DATA'
-		dd	DGROUP:DATA_10B6
-		dd	DGROUP:DATA_10BC
-		dd	DGROUP:DATA_10C2
-		dd	DGROUP:DATA_10C8
-DATA_10B6	label	byte
+		extrn	ASM_NAME_AAA:byte,ASM_NAME_AAD:byte,ASM_NAME_AAM:byte,ASM_NAME_AAS:byte
+		extrn	ASM_NAME_ADC:byte,ASM_NAME_ADD:byte,ASM_NAME_AH:byte,ASM_NAME_AL:byte
+		extrn	ASM_NAME_AND:byte,ASM_NAME_AX:byte,ASM_NAME_BH:byte,ASM_NAME_BL:byte
+		extrn	ASM_NAME_BOUND:byte,ASM_NAME_BP:byte,ASM_NAME_BX:byte,ASM_NAME_CALL:byte
+		extrn	ASM_NAME_CBW:byte,ASM_NAME_CH:byte,ASM_NAME_CL:byte,ASM_NAME_CLC:byte
+		extrn	ASM_NAME_CLD:byte,ASM_NAME_CLI:byte,ASM_NAME_CMC:byte,ASM_NAME_CMP:byte
+		extrn	ASM_NAME_CMPS:byte,ASM_NAME_CMPSB:byte,ASM_NAME_CMPSW:byte,ASM_NAME_CS:byte
+		extrn	ASM_NAME_CWD:byte,ASM_NAME_CX:byte,ASM_NAME_DAA:byte,ASM_NAME_DAS:byte
+		extrn	ASM_NAME_DB:byte,ASM_NAME_DEC:byte,ASM_NAME_DH:byte,ASM_NAME_DI:byte
+		extrn	ASM_NAME_DIV:byte,ASM_NAME_DL:byte,ASM_NAME_DOLLAR:byte,ASM_NAME_DS:byte
+		extrn	ASM_NAME_DW:byte,ASM_NAME_DWORD:byte,ASM_NAME_DX:byte,ASM_NAME_ENTER:byte
+		extrn	ASM_NAME_ES:byte,ASM_NAME_EXTRN:byte,ASM_NAME_F2XM1:byte,ASM_NAME_FABS:byte
+		extrn	ASM_NAME_FADD:byte,ASM_NAME_FADDP:byte,ASM_NAME_FAR:byte,ASM_NAME_FBLD:byte
+		extrn	ASM_NAME_FBSTP:byte,ASM_NAME_FCHS:byte,ASM_NAME_FCLEX:byte,ASM_NAME_FCOM:byte
+		extrn	ASM_NAME_FCOMP:byte,ASM_NAME_FCOMPP:byte,ASM_NAME_FDECSTP:byte,ASM_NAME_FDISI:byte
+		extrn	ASM_NAME_FDIV:byte,ASM_NAME_FDIVP:byte,ASM_NAME_FDIVR:byte,ASM_NAME_FDIVRP:byte
+		extrn	ASM_NAME_FENI:byte,ASM_NAME_FFREE:byte,ASM_NAME_FIADD:byte,ASM_NAME_FICOM:byte
+		extrn	ASM_NAME_FICOMP:byte,ASM_NAME_FIDIV:byte,ASM_NAME_FIDIVR:byte,ASM_NAME_FILD:byte
+		extrn	ASM_NAME_FIMUL:byte,ASM_NAME_FINCSTP:byte,ASM_NAME_FINIT:byte,ASM_NAME_FIST:byte
+		extrn	ASM_NAME_FISTP:byte,ASM_NAME_FISUB:byte,ASM_NAME_FISUBR:byte,ASM_NAME_FLD:byte
+		extrn	ASM_NAME_FLD1:byte,ASM_NAME_FLDCW:byte,ASM_NAME_FLDENV:byte,ASM_NAME_FLDL2E:byte
+		extrn	ASM_NAME_FLDL2T:byte,ASM_NAME_FLDLG2:byte,ASM_NAME_FLDLN2:byte,ASM_NAME_FLDPI:byte
+		extrn	ASM_NAME_FLDZ:byte,ASM_NAME_FMUL:byte,ASM_NAME_FMULP:byte,ASM_NAME_FNCLEX:byte
+		extrn	ASM_NAME_FNDISI:byte,ASM_NAME_FNENI:byte,ASM_NAME_FNINIT:byte,ASM_NAME_FNOP:byte
+		extrn	ASM_NAME_FNSAVE:byte,ASM_NAME_FNSTCW:byte,ASM_NAME_FNSTENV:byte,ASM_NAME_FNSTSW:byte
+		extrn	ASM_NAME_FPATAN:byte,ASM_NAME_FPREM:byte,ASM_NAME_FPTAN:byte,ASM_NAME_FRNDINT:byte
+		extrn	ASM_NAME_FRSTOR:byte,ASM_NAME_FSAVE:byte,ASM_NAME_FSCALE:byte,ASM_NAME_FSQRT:byte
+		extrn	ASM_NAME_FST:byte,ASM_NAME_FSTCW:byte,ASM_NAME_FSTENV:byte,ASM_NAME_FSTP:byte
+		extrn	ASM_NAME_FSTSW:byte,ASM_NAME_FSUB:byte,ASM_NAME_FSUBP:byte,ASM_NAME_FSUBR:byte
+		extrn	ASM_NAME_FSUBRP:byte,ASM_NAME_FTST:byte,ASM_NAME_FWAIT:byte,ASM_NAME_FXAM:byte
+		extrn	ASM_NAME_FXCH:byte,ASM_NAME_FXTRACT:byte,ASM_NAME_FYL2X:byte,ASM_NAME_FYL2XP1:byte
+		extrn	ASM_NAME_HLT:byte,ASM_NAME_IN:byte,ASM_NAME_INC:byte,ASM_NAME_INS:byte
+		extrn	ASM_NAME_INSB:byte,ASM_NAME_INSW:byte,ASM_NAME_INTO:byte,ASM_NAME_IRET:byte
+		extrn	ASM_NAME_JA:byte,ASM_NAME_JAE:byte,ASM_NAME_JB:byte,ASM_NAME_JBE:byte
+		extrn	ASM_NAME_JC:byte,ASM_NAME_JCXZ:byte,ASM_NAME_JE:byte,ASM_NAME_JG:byte
+		extrn	ASM_NAME_JGE:byte,ASM_NAME_JL:byte,ASM_NAME_JLE:byte,ASM_NAME_JMP:byte
+		extrn	ASM_NAME_JNA:byte,ASM_NAME_JNAE:byte,ASM_NAME_JNB:byte,ASM_NAME_JNBE:byte
+		extrn	ASM_NAME_JNC:byte,ASM_NAME_JNE:byte,ASM_NAME_JNG:byte,ASM_NAME_JNGE:byte
+		extrn	ASM_NAME_JNL:byte,ASM_NAME_JNLE:byte,ASM_NAME_JNO:byte,ASM_NAME_JNP:byte
+		extrn	ASM_NAME_JNS:byte,ASM_NAME_JNZ:byte,ASM_NAME_JO:byte,ASM_NAME_JP:byte
+		extrn	ASM_NAME_JPE:byte,ASM_NAME_JPO:byte,ASM_NAME_JS:byte,ASM_NAME_JZ:byte
+		extrn	ASM_NAME_LAHF:byte,ASM_NAME_LAR:byte,ASM_NAME_LDS:byte,ASM_NAME_LEA:byte
+		extrn	ASM_NAME_LEAVE:byte,ASM_NAME_LES:byte,ASM_NAME_LOCK:byte,ASM_NAME_LODS:byte
+		extrn	ASM_NAME_LODSB:byte,ASM_NAME_LODSW:byte,ASM_NAME_LOOP:byte,ASM_NAME_LOOPE:byte
+		extrn	ASM_NAME_LOOPNE:byte,ASM_NAME_LOOPNZ:byte,ASM_NAME_LOOPZ:byte,ASM_NAME_LSL:byte
+		extrn	ASM_NAME_MOV:byte,ASM_NAME_MOVS:byte,ASM_NAME_MOVSB:byte,ASM_NAME_MOVSW:byte
+		extrn	ASM_NAME_NEAR:byte,ASM_NAME_NEG:byte,ASM_NAME_NOT:byte,ASM_NAME_OUT:byte
+		extrn	ASM_NAME_OUTS:byte,ASM_NAME_OUTSB:byte,ASM_NAME_OUTSW:byte,ASM_NAME_POP:byte
+		extrn	ASM_NAME_POPA:byte,ASM_NAME_POPF:byte,ASM_NAME_PTR:byte,ASM_NAME_PUSH:byte
+		extrn	ASM_NAME_PUSHA:byte,ASM_NAME_PUSHF:byte,ASM_NAME_RCL:byte,ASM_NAME_RCR:byte
+		extrn	ASM_NAME_REP:byte,ASM_NAME_REPE:byte,ASM_NAME_REPNE:byte,ASM_NAME_REPNZ:byte
+		extrn	ASM_NAME_REPZ:byte,ASM_NAME_ROL:byte,ASM_NAME_ROR:byte,ASM_NAME_SAHF:byte
+		extrn	ASM_NAME_SAL:byte,ASM_NAME_SAR:byte,ASM_NAME_SBB:byte,ASM_NAME_SCAS:byte
+		extrn	ASM_NAME_SCASB:byte,ASM_NAME_SCASW:byte,ASM_NAME_SHL:byte,ASM_NAME_SHORT:byte
+		extrn	ASM_NAME_SHR:byte,ASM_NAME_SMSW:byte,ASM_NAME_SP:byte,ASM_NAME_SS:byte
+		extrn	ASM_NAME_STC:byte,ASM_NAME_STD:byte,ASM_NAME_STI:byte,ASM_NAME_STOS:byte
+		extrn	ASM_NAME_STOSB:byte,ASM_NAME_STOSW:byte,ASM_NAME_TEST:byte,ASM_NAME_VERR:byte
+		extrn	ASM_NAME_VERW:byte,ASM_NAME_XCHG:byte,ASM_NAME_XLAT:byte,ASM_NAME_XOR:byte
+		dd	DGROUP:STR_NEAR_ES
+		dd	DGROUP:STR_NEAR_CS
+		dd	DGROUP:STR_NEAR_SS
+		dd	DGROUP:STR_NEAR_DS
+STR_NEAR_ES	label	byte
 		db	' _es ',0
-DATA_10BC	label	byte
+STR_NEAR_CS	label	byte
 		db	' _cs ',0
-DATA_10C2	label	byte
+STR_NEAR_SS	label	byte
 		db	' _ss ',0
-DATA_10C8	label	byte
+STR_NEAR_DS	label	byte
 		db	' _ds ',0
 STR_VOID	label	byte
 		db	'void',0
@@ -427,34 +485,65 @@ CPP_KEYWORD_TEXTS	label	byte
 		dw	113,DGROUP:TOKEN_PUBLIC	; public
 		dw	114,DGROUP:TOKEN_THIS	; this
 		dw	115,DGROUP:TOKEN_VIRTUAL	; virtual
-DATA_159E	label	byte
-		db	51h,0,0E4h,1Bh,52h,0,0E8h,1Bh,53h,0,0ECh,1Bh
-		db	55h,0,0F0h,1Bh,54h,0,0F5h,1Bh,57h,0,0F9h,1Bh
-		db	48h,0,0FDh,1Bh,4Eh,0,3,1Ch,50h,0,0Bh,1Ch
-		db	56h,0,0Fh,1Ch,46h,0,14h,1Ch,4Ch,0,1Eh,1Ch
-		db	4Fh,0,26h,1Ch,47h,0,2Bh,1Ch,4Dh,0,32h,1Ch
-DATA_15DA	label	byte
-		db	4Ah,0,3Ch,1Ch,3Eh,0,42h,1Ch,4Bh,0,49h,1Ch
-DATA_15E6	label	byte
-		db	44h,0,52h,1Ch,45h,0,57h,1Ch
-DATA_15EE	label	byte
-		db	39h,0,5Ch,1Ch,60h,0,61h,1Ch,63h,0,67h,1Ch
-		db	3Ah,0,6Ch,1Ch,61h,0,71h,1Ch,62h,0,7Ah,1Ch
-		db	5Dh,0,82h,1Ch,41h,0,85h,1Ch,5Ah,0,8Ch,1Ch
-		db	36h,0,91h,1Ch,40h,0,98h,1Ch,5Bh,0,9Eh,1Ch
-		db	58h,0,0A2h,1Ch,59h,0,0A7h,1Ch,3Ch,0,0AAh,1Ch
-		db	3Fh,0,0AEh,1Ch,38h,0,0B3h,1Ch,5Fh,0,0BCh,1Ch
-		db	3Bh,0,0C3h,1Ch,2Ch,0,0C9h,1Ch,35h,0,0D0h,1Ch
-		db	42h,0,0D7h,1Ch,5Eh,0,0DEh,1Ch,37h,0,0E5h,1Ch
-		db	43h,0,0EDh,1Ch,3Dh,0,0F3h,1Ch,5Ch,0,0FCh,1Ch
+BORLAND_KEYWORDS	label	byte
+		dw	51h,DGROUP:TOKEN_CS
+		dw	52h,DGROUP:TOKEN_DS
+		dw	53h,DGROUP:TOKEN_ES
+		dw	55h,DGROUP:TOKEN_SEG
+		dw	54h,DGROUP:TOKEN_SS
+		dw	57h,DGROUP:TOKEN_ASM
+		dw	48h,DGROUP:TOKEN_CDECL
+		dw	4Eh,DGROUP:TOKEN_EXPORT
+		dw	50h,DGROUP:TOKEN_FAR
+		dw	56h,DGROUP:TOKEN_HUGE
+		dw	46h,DGROUP:TOKEN_INTERRUPT
+		dw	4Ch,DGROUP:TOKEN_LOADDS
+		dw	4Fh,DGROUP:TOKEN_NEAR
+		dw	47h,DGROUP:TOKEN_PASCAL
+		dw	4Dh,DGROUP:TOKEN_SAVEREGS
+ANSI_KEYWORDS	label	byte
+		dw	4Ah,DGROUP:TOKEN_CONST
+		dw	3Eh,DGROUP:TOKEN_SIGNED
+		dw	4Bh,DGROUP:TOKEN_VOLATILE
+UNIX_KEYWORDS	label	byte
+		dw	44h,DGROUP:TOKEN_ENUM
+		dw	45h,DGROUP:TOKEN_VOID
+C_KEYWORDS	label	byte
+		dw	39h,DGROUP:TOKEN_AUTO
+		dw	60h,DGROUP:TOKEN_BREAK
+		dw	63h,DGROUP:TOKEN_CASE
+		dw	3Ah,DGROUP:TOKEN_CHAR
+		dw	61h,DGROUP:TOKEN_CONTINUE
+		dw	62h,DGROUP:TOKEN_DEFAULT
+		dw	5Dh,DGROUP:TOKEN_DO
+		dw	41h,DGROUP:TOKEN_DOUBLE
+		dw	5Ah,DGROUP:TOKEN_ELSE
+		dw	36h,DGROUP:TOKEN_EXTERN
+		dw	40h,DGROUP:TOKEN_FLOAT
+		dw	5Bh,DGROUP:TOKEN_FOR
+		dw	58h,DGROUP:TOKEN_GOTO
+		dw	59h,DGROUP:TOKEN_IF
+		dw	3Ch,DGROUP:TOKEN_INT
+		dw	3Fh,DGROUP:TOKEN_LONG
+		dw	38h,DGROUP:TOKEN_REGISTER
+		dw	5Fh,DGROUP:TOKEN_RETURN
+		dw	3Bh,DGROUP:TOKEN_SHORT
+		dw	2Ch,DGROUP:TOKEN_SIZEOF
+		dw	35h,DGROUP:TOKEN_STATIC
+		dw	42h,DGROUP:TOKEN_STRUCT
+		dw	5Eh,DGROUP:TOKEN_SWITCH
+		dw	37h,DGROUP:TOKEN_TYPEDEF
+		dw	43h,DGROUP:TOKEN_UNION
+		dw	3Dh,DGROUP:TOKEN_UNSIGNED
+		dw	5Ch,DGROUP:TOKEN_WHILE
 KEYWORD_GROUPS	label	byte
-		dd	DGROUP:DATA_159E
+		dd	DGROUP:BORLAND_KEYWORDS
 		db	0Fh,0
-		dd	DGROUP:DATA_15DA
+		dd	DGROUP:ANSI_KEYWORDS
 		db	3,0
-		dd	DGROUP:DATA_15E6
+		dd	DGROUP:UNIX_KEYWORDS
 		db	2,0
-		dd	DGROUP:DATA_15EE
+		dd	DGROUP:C_KEYWORDS
 		db	1Bh,0
 		dd	DGROUP:TOKEN_TEXTS
 		db	31h,0
@@ -922,54 +1011,101 @@ TOKEN_THIS	label	byte
 		db	'this',0
 TOKEN_VIRTUAL	label	byte
 		db	'virtual',0
+TOKEN_CS	label	byte
 		db	'_cs',0
+TOKEN_DS	label	byte
 		db	'_ds',0
+TOKEN_ES	label	byte
 		db	'_es',0
-		db	'_se'
+TOKEN_SEG	label	byte
+		db	5Fh,73h,65h
 STR_INCLUDE_GIVEN_MARK	label	byte
 		db	67h,0
+TOKEN_SS	label	byte
 		db	'_ss',0
+TOKEN_ASM	label	byte
 		db	'asm',0
+TOKEN_CDECL	label	byte
 		db	'cdecl',0
+TOKEN_EXPORT	label	byte
 		db	'_export',0
+TOKEN_FAR	label	byte
 		db	'far',0
+TOKEN_HUGE	label	byte
 		db	'huge',0
+TOKEN_INTERRUPT	label	byte
 		db	'interrupt',0
+TOKEN_LOADDS	label	byte
 		db	'_loadds',0
+TOKEN_NEAR	label	byte
 		db	'near',0
+TOKEN_PASCAL	label	byte
 		db	'pascal',0
+TOKEN_SAVEREGS	label	byte
 		db	'_saveregs',0
+TOKEN_CONST	label	byte
 		db	'const',0
+TOKEN_SIGNED	label	byte
 		db	'signed',0
+TOKEN_VOLATILE	label	byte
 		db	'volatile',0
+TOKEN_ENUM	label	byte
 		db	'enum',0
+TOKEN_VOID	label	byte
 		db	'void',0
+TOKEN_AUTO	label	byte
 		db	'auto',0
+TOKEN_BREAK	label	byte
 		db	'break',0
+TOKEN_CASE	label	byte
 		db	'case',0
+TOKEN_CHAR	label	byte
 		db	'char',0
+TOKEN_CONTINUE	label	byte
 		db	'continue',0
+TOKEN_DEFAULT	label	byte
 		db	'default',0
-		db	64h,6Fh,0
+TOKEN_DO	label	byte
+		db	'do',0
+TOKEN_DOUBLE	label	byte
 		db	'double',0
+TOKEN_ELSE	label	byte
 		db	'else',0
+TOKEN_EXTERN	label	byte
 		db	'extern',0
+TOKEN_FLOAT	label	byte
 		db	'float',0
+TOKEN_FOR	label	byte
 		db	'for',0
+TOKEN_GOTO	label	byte
 		db	'goto',0
-		db	69h,66h,0
+TOKEN_IF	label	byte
+		db	'if',0
+TOKEN_INT	label	byte
 		db	'int',0
+TOKEN_LONG	label	byte
 		db	'long',0
+TOKEN_REGISTER	label	byte
 		db	'register',0
+TOKEN_RETURN	label	byte
 		db	'return',0
+TOKEN_SHORT	label	byte
 		db	'short',0
+TOKEN_SIZEOF	label	byte
 		db	'sizeof',0
+TOKEN_STATIC	label	byte
 		db	'static',0
+TOKEN_STRUCT	label	byte
 		db	'struct',0
+TOKEN_SWITCH	label	byte
 		db	'switch',0
+TOKEN_TYPEDEF	label	byte
 		db	'typedef',0
+TOKEN_UNION	label	byte
 		db	'union',0
+TOKEN_UNSIGNED	label	byte
 		db	'unsigned',0
+TOKEN_WHILE	label	byte
 		db	'while',0
 STR_CPP		label	byte
 		db	'.cpp',0
@@ -1197,9 +1333,9 @@ OS2_LIBRARIES	label	byte
 		db	87h,23h,91h,23h,9Ah,23h,0A5h,23h,0AFh,23h,0B8h,23h
 		db	0C3h,23h,0CDh,23h,0D6h,23h,0E1h,23h,0EBh,23h,0F4h,23h
 TASM_PROGRAM_NAME	label	byte
-		dd	DGROUP:DATA_23FF
+		dd	DGROUP:STR_TASM_EXE
 CONFIG_FILE_PATH	label	byte
-		dd	DGROUP:DATA_2408
+		dd	DGROUP:STR_TURBOC_CFG
 LINKER_SWITCH_FLAGS	label	byte
 		db	0,0,1
 		db	20 dup (0)
@@ -1245,9 +1381,9 @@ STR_LIB_EXT	label	byte
 		db	'c0h2s.obj',0
 		db	'ch2s.lib',0
 		db	'mathh2.lib',0
-DATA_23FF	label	byte
+STR_TASM_EXE	label	byte
 		db	'tasm.exe',0
-DATA_2408	label	byte
+STR_TURBOC_CFG	label	byte
 		db	'turboc.cfg',0
 STR_COLON_CRLF	label	byte
 		db	3Ah,0Dh,0Ah,0
@@ -1338,17 +1474,17 @@ INTEGRAL_PROMOTION_KIND	label	byte
 ASM_STATEMENT_FLAG	label	byte
 		db	0,0
 MODEL_INFO	label	byte
-		dd	DGROUP:DATA_2652
+		dd	DGROUP:STR_TINY_MACRO
 		db	0,0
-		dd	DGROUP:DATA_265B
+		dd	DGROUP:STR_SMALL_MACRO
 		db	0,0
-		dd	DGROUP:DATA_2665
+		dd	DGROUP:STR_MEDIUM_MACRO
 		db	0,1
-		dd	DGROUP:DATA_2670
+		dd	DGROUP:STR_COMPACT_MACRO
 		db	1,0
-		dd	DGROUP:DATA_267C
+		dd	DGROUP:STR_LARGE_MACRO
 		db	1,1
-		dd	DGROUP:DATA_2686
+		dd	DGROUP:STR_HUGE_MACRO
 		db	1,1
 PSEUDO_REGISTER_TABLE	label	byte
 		pseudoRegister	DGROUP:REG_AX,0,6,0,0
@@ -1373,19 +1509,19 @@ PSEUDO_REGISTER_TABLE	label	byte
 		pseudoRegister	DGROUP:REG_DH,3,2,0Eh,7
 		pseudoRegister	DGROUP:REG_FLAGS,0FFFFh,6,0,16h
 		pseudoRegister	0,0,0,0,0
-DATA_2652	label	byte
+STR_TINY_MACRO	label	byte
 		db	'__TINY__'
 STR_EMPTY_3	label	byte
 		db	0
-DATA_265B	label	byte
+STR_SMALL_MACRO	label	byte
 		db	'__SMALL__',0
-DATA_2665	label	byte
+STR_MEDIUM_MACRO	label	byte
 		db	'__MEDIUM__',0
-DATA_2670	label	byte
+STR_COMPACT_MACRO	label	byte
 		db	'__COMPACT__',0
-DATA_267C	label	byte
+STR_LARGE_MACRO	label	byte
 		db	'__LARGE__',0
-DATA_2686	label	byte
+STR_HUGE_MACRO	label	byte
 		db	'__HUGE__',0
 REG_AX	label	byte
 		db	'_AX',0
@@ -1554,168 +1690,286 @@ STR_TURBOFLOAT	label	byte
 		db	'__turboFloat',0
 		db	0
 ASM_KEYWORD_TABLE	label	byte
-		db	'B,y',0
-		db	'D,t',0
-		db	'H,t',0
-		db	'L,t',0
-		db	'P,t',0
-		db	'T,t',0
-		db	'X,t',0
-		db	'\,y',0
-		db	'_,y',0
-		db	'b,t',0
-		db	'f,y',0
-		db	'i,y',0
-		db	'l,y',0
-		db	'o,t',0
-		db	'u,y',0
-		db	'x,y',0
-		db	'{,t',0
-		db	80h,2Ch,74h,0,84h,2Ch,79h,0,87h,2Ch,79h,0
-		db	8Ah,2Ch,74h,0,8Eh,2Ch,74h,0,92h,2Ch,74h,0
-		db	96h,2Ch,74h,0,9Ah,2Ch,74h,0,9Eh,2Ch,76h,0
-		db	0A3h,2Ch,76h,0,0A9h,2Ch,76h,0,0AFh,2Ch,79h,0
-		db	0B2h,2Ch,74h,0,0B6h,2Ch,79h,0,0B9h,2Ch,74h,0
-		db	0BDh,2Ch,74h,0,0C1h,2Ch,74h,0
-		db	'Y,t',0
-		db	0C4h,2Ch,74h,0,0C8h,2Ch,79h,0,0CBh,2Ch,79h,0
-		db	0CEh,2Ch,74h,0,0D2h,2Ch,79h,0,0D5h,2Ch,79h,0
-		db	0D8h,2Ch,74h,0,0DBh,2Ch,78h,0,0E1h,2Ch,79h,0
-		db	0E4h,2Ch,74h,0,0EAh,2Ch,79h,0,0EDh,2Ch,74h,0
-		db	0F3h,2Ch,74h,0,0F9h,2Ch,74h,0,0FEh,2Ch,74h,0
-		db	3,2Dh,74h,0,9,2Dh,7Dh,0,0Dh,2Dh,74h,0
-		db	12h,2Dh,74h,0,18h,2Dh,74h,0,1Dh,2Dh,74h,0
-		db	'#-t',0
-		db	'(-t',0
-		db	'.-t',0
-		db	'5-t',0
-		db	'=-t',0
-		db	'C-t',0
-		db	'H-t',0
-		db	'N-t',0
-		db	'T-t',0
-		db	'[-t',0
-		db	'`-t',0
-		db	'f-t',0
-		db	'l-t',0
-		db	'r-t',0
-		db	'y-t',0
-		db	7Fh,2Dh,74h,0,86h,2Dh,74h,0,8Bh,2Dh,74h,0
-		db	91h,2Dh,74h,0,99h,2Dh,74h,0,9Fh,2Dh,74h,0
-		db	0A4h,2Dh,74h,0,0AAh,2Dh,74h,0,0B0h,2Dh,74h,0
-		db	0B7h,2Dh,74h,0,0BBh,2Dh,74h,0,0C0h,2Dh,74h,0
-		db	0C6h,2Dh,74h,0,0CDh,2Dh,74h,0,0D4h,2Dh,74h,0
-		db	0DBh,2Dh,74h,0,0E2h,2Dh,74h,0,0E9h,2Dh,74h,0
-		db	0EFh,2Dh,74h,0,0F4h,2Dh,74h,0,0F9h,2Dh,74h,0
-		db	0FFh,2Dh,74h,0,6,2Eh,74h,0,0Dh,2Eh,74h,0
-		db	13h,2Eh,74h,0,1Ah,2Eh,74h,0,1Fh,2Eh,74h,0
-		db	'&.t',0
-		db	'-.t',0
-		db	'5.t',0
-		db	'<.t',0
-		db	'C.t',0
-		db	'I.t',0
-		db	'O.t',0
-		db	'W.t',0
-		db	'^.t',0
-		db	'd.t',0
-		db	'k.t',0
-		db	'q.t',0
-		db	'u.t',0
-		db	'{.t',0
-		db	82h,2Eh,74h,0,87h,2Eh,74h,0,8Dh,2Eh,74h,0
-		db	92h,2Eh,74h,0,98h,2Eh,74h,0,9Eh,2Eh,74h,0
-		db	0A5h,2Eh,74h,0,0AAh,2Eh,74h,0,0B0h,2Eh,74h,0
-		db	0B5h,2Eh,74h,0,0BAh,2Eh,74h,0,0C2h,2Eh,74h,0
-		db	0C8h,2Eh,74h,0,0D0h,2Eh,74h,0
-		db	'z-t',0
-		db	8Ch,2Dh,74h,0,0D4h,2Eh,74h,0,0D7h,2Eh,74h,0
-		db	0DBh,2Eh,76h,0,0DFh,2Eh,76h,0,0E4h,2Eh,76h,0
-		db	'S.t',0
-		db	0E9h,2Eh,74h,0,0EEh,2Eh,74h,0,0F3h,2Eh,77h,5
-		db	0F6h,2Eh,77h,9,0FAh,2Eh,77h,4,0FDh,2Eh,77h,8
-		db	1,2Fh,77h,0Ch,4,2Fh,77h,16h,9,2Fh,77h,0Ah
-		db	0Ch,2Fh,77h,3,0Fh,2Fh,77h,7,13h,2Fh,77h,2
-		db	16h,2Fh,77h,6,1Ah,2Fh,77h,1,1Eh,2Fh,77h,8
-		db	'"/w'
-		db	4,27h,2Fh,77h,9
-		db	'+/w'
-		db	5
-		db	'0/w'
-		db	0Dh
-		db	'4/w'
-		db	0Bh
-		db	'8/w'
-		db	6
-		db	'</w'
-		db	2
-		db	'A/w'
-		db	7
-		db	'E/w'
-		db	3
-		db	'J/w'
-		db	0Fh
-		db	'N/w'
-		db	13h
-		db	'R/w'
-		db	11h
-		db	'V/w'
-		db	0Bh
-		db	'Z/w'
-		db	0Eh
-		db	']/w'
-		db	12h
-		db	'`/w'
-		db	12h
-		db	'd/w'
-		db	13h
-		db	'h/w'
-		db	10h
-		db	'k/w'
-		db	0Ah
-		db	'n/t',0
-		db	's/t',0
-		db	'w/t',0
-		db	'{/t',0
-		db	7Fh,2Fh,74h,0,85h,2Fh,74h,0,89h,2Fh,7Ch,0
-		db	8Eh,2Fh,76h,0,93h,2Fh,76h,0,99h,2Fh,76h,0
-		db	9Fh,2Fh,77h,17h,0A4h,2Fh,77h,14h,0AAh,2Fh,77h,15h
-		db	0B1h,2Fh,77h,15h,0B8h,2Fh,77h,14h,0BEh,2Fh,74h,0
-		db	0C2h,2Fh,74h,0,0C6h,2Fh,76h,0,0CBh,2Fh,76h,0
-		db	0D1h,2Fh,76h,0,8Dh,2Dh,74h,0,0D7h,2Fh,7Eh,0
-		db	0DCh,2Fh,74h,0,0E0h,2Fh,74h,0
-		db	'[.t',0
-		db	0E4h,2Fh,74h,0,0E8h,2Fh,76h,0,0EDh,2Fh,76h,0
-		db	0F3h,2Fh,76h,0,0F9h,2Fh,74h,0,0FDh,2Fh,74h,0
-		db	2,30h,74h,0,7,30h,80h,0,0Bh,30h,74h,0
-		db	10h,30h,74h,0,16h,30h,74h,0,1Ch,30h,74h,0
-		db	' 0t',0
-		db	'$0u',0
-		db	'(0u',0
-		db	'-0u',0
-		db	'30u',0
-		db	'90u',0
-		db	0EFh,2Eh,74h,0
-		db	'>0t',0
-		db	'B0t',0
-		db	'F0t',0
-		db	'K0t',0
-		db	'O0t',0
-		db	'S0t',0
-		db	'W0v',0
-		db	'\0v',0
-		db	'b0v',0
-		db	'h0t',0
-		db	6Ch,30h,7Fh,0
-		db	'r0t',0
-		db	'@-y',0
-		db	'v0t',0
-		db	'{0y',0
-		db	'~0y',0
-		db	81h,30h,74h,0,85h,30h,74h,0,89h,30h,74h,0
-		db	8Dh,30h,76h,0,92h,30h,76h,0,98h,30h,76h,0
-		db	0ACh,2Dh,74h,0,9Eh,30h,74h,0,0A3h,30h,74h,0
-		db	0A8h,30h,74h,0,0ABh,2Eh,74h,0,0DCh,2Ch,78h,0
-		db	0ADh,30h,74h,0,0B2h,30h,74h,0,0B7h,30h,74h,0
+		dw	DGROUP:ASM_NAME_DOLLAR
+		dw	79h,DGROUP:ASM_NAME_AAA
+		dw	74h,DGROUP:ASM_NAME_AAD
+		dw	74h,DGROUP:ASM_NAME_AAM
+		dw	74h,DGROUP:ASM_NAME_AAS
+		dw	74h,DGROUP:ASM_NAME_ADC
+		dw	74h,DGROUP:ASM_NAME_ADD
+		dw	74h,DGROUP:ASM_NAME_AH
+		dw	79h,DGROUP:ASM_NAME_AL
+		dw	79h,DGROUP:ASM_NAME_AND
+		dw	74h,DGROUP:ASM_NAME_AX
+		dw	79h,DGROUP:ASM_NAME_BH
+		dw	79h,DGROUP:ASM_NAME_BL
+		dw	79h,DGROUP:ASM_NAME_BOUND
+		dw	74h,DGROUP:ASM_NAME_BP
+		dw	79h,DGROUP:ASM_NAME_BX
+		dw	79h,DGROUP:ASM_NAME_CALL
+		dw	74h,DGROUP:ASM_NAME_CBW
+		dw	74h,DGROUP:ASM_NAME_CH
+		dw	79h,DGROUP:ASM_NAME_CL
+		dw	79h,DGROUP:ASM_NAME_CLC
+		dw	74h,DGROUP:ASM_NAME_CLD
+		dw	74h,DGROUP:ASM_NAME_CLI
+		dw	74h,DGROUP:ASM_NAME_CMC
+		dw	74h,DGROUP:ASM_NAME_CMP
+		dw	74h,DGROUP:ASM_NAME_CMPS
+		dw	76h,DGROUP:ASM_NAME_CMPSB
+		dw	76h,DGROUP:ASM_NAME_CMPSW
+		dw	76h,DGROUP:ASM_NAME_CS
+		dw	79h,DGROUP:ASM_NAME_CWD
+		dw	74h,DGROUP:ASM_NAME_CX
+		dw	79h,DGROUP:ASM_NAME_DAA
+		dw	74h,DGROUP:ASM_NAME_DAS
+		dw	74h,DGROUP:ASM_NAME_DB
+		dw	74h,DGROUP:ASM_NAME_ADD+1
+		dw	74h,DGROUP:ASM_NAME_DEC
+		dw	74h,DGROUP:ASM_NAME_DH
+		dw	79h,DGROUP:ASM_NAME_DI
+		dw	79h,DGROUP:ASM_NAME_DIV
+		dw	74h,DGROUP:ASM_NAME_DL
+		dw	79h,DGROUP:ASM_NAME_DS
+		dw	79h,DGROUP:ASM_NAME_DW
+		dw	74h,DGROUP:ASM_NAME_DWORD
+		dw	78h,DGROUP:ASM_NAME_DX
+		dw	79h,DGROUP:ASM_NAME_ENTER
+		dw	74h,DGROUP:ASM_NAME_ES
+		dw	79h,DGROUP:ASM_NAME_EXTRN
+		dw	74h,DGROUP:ASM_NAME_F2XM1
+		dw	74h,DGROUP:ASM_NAME_FABS
+		dw	74h,DGROUP:ASM_NAME_FADD
+		dw	74h,DGROUP:ASM_NAME_FADDP
+		dw	74h,DGROUP:ASM_NAME_FAR
+		dw	7Dh,DGROUP:ASM_NAME_FBLD
+		dw	74h,DGROUP:ASM_NAME_FBSTP
+		dw	74h,DGROUP:ASM_NAME_FCHS
+		dw	74h,DGROUP:ASM_NAME_FCLEX
+		dw	74h,DGROUP:ASM_NAME_FCOM
+		dw	74h,DGROUP:ASM_NAME_FCOMP
+		dw	74h,DGROUP:ASM_NAME_FCOMPP
+		dw	74h,DGROUP:ASM_NAME_FDECSTP
+		dw	74h,DGROUP:ASM_NAME_FDISI
+		dw	74h,DGROUP:ASM_NAME_FDIV
+		dw	74h,DGROUP:ASM_NAME_FDIVP
+		dw	74h,DGROUP:ASM_NAME_FDIVR
+		dw	74h,DGROUP:ASM_NAME_FDIVRP
+		dw	74h,DGROUP:ASM_NAME_FENI
+		dw	74h,DGROUP:ASM_NAME_FFREE
+		dw	74h,DGROUP:ASM_NAME_FIADD
+		dw	74h,DGROUP:ASM_NAME_FICOM
+		dw	74h,DGROUP:ASM_NAME_FICOMP
+		dw	74h,DGROUP:ASM_NAME_FIDIV
+		dw	74h,DGROUP:ASM_NAME_FIDIVR
+		dw	74h,DGROUP:ASM_NAME_FILD
+		dw	74h,DGROUP:ASM_NAME_FIMUL
+		dw	74h,DGROUP:ASM_NAME_FINCSTP
+		dw	74h,DGROUP:ASM_NAME_FINIT
+		dw	74h,DGROUP:ASM_NAME_FIST
+		dw	74h,DGROUP:ASM_NAME_FISTP
+		dw	74h,DGROUP:ASM_NAME_FISUB
+		dw	74h,DGROUP:ASM_NAME_FISUBR
+		dw	74h,DGROUP:ASM_NAME_FLD
+		dw	74h,DGROUP:ASM_NAME_FLD1
+		dw	74h,DGROUP:ASM_NAME_FLDCW
+		dw	74h,DGROUP:ASM_NAME_FLDENV
+		dw	74h,DGROUP:ASM_NAME_FLDL2E
+		dw	74h,DGROUP:ASM_NAME_FLDL2T
+		dw	74h,DGROUP:ASM_NAME_FLDLG2
+		dw	74h,DGROUP:ASM_NAME_FLDLN2
+		dw	74h,DGROUP:ASM_NAME_FLDPI
+		dw	74h,DGROUP:ASM_NAME_FLDZ
+		dw	74h,DGROUP:ASM_NAME_FMUL
+		dw	74h,DGROUP:ASM_NAME_FMULP
+		dw	74h,DGROUP:ASM_NAME_FNCLEX
+		dw	74h,DGROUP:ASM_NAME_FNDISI
+		dw	74h,DGROUP:ASM_NAME_FNENI
+		dw	74h,DGROUP:ASM_NAME_FNINIT
+		dw	74h,DGROUP:ASM_NAME_FNOP
+		dw	74h,DGROUP:ASM_NAME_FNSAVE
+		dw	74h,DGROUP:ASM_NAME_FNSTCW
+		dw	74h,DGROUP:ASM_NAME_FNSTENV
+		dw	74h,DGROUP:ASM_NAME_FNSTSW
+		dw	74h,DGROUP:ASM_NAME_FPATAN
+		dw	74h,DGROUP:ASM_NAME_FPREM
+		dw	74h,DGROUP:ASM_NAME_FPTAN
+		dw	74h,DGROUP:ASM_NAME_FRNDINT
+		dw	74h,DGROUP:ASM_NAME_FRSTOR
+		dw	74h,DGROUP:ASM_NAME_FSAVE
+		dw	74h,DGROUP:ASM_NAME_FSCALE
+		dw	74h,DGROUP:ASM_NAME_FSQRT
+		dw	74h,DGROUP:ASM_NAME_FST
+		dw	74h,DGROUP:ASM_NAME_FSTCW
+		dw	74h,DGROUP:ASM_NAME_FSTENV
+		dw	74h,DGROUP:ASM_NAME_FSTP
+		dw	74h,DGROUP:ASM_NAME_FSTSW
+		dw	74h,DGROUP:ASM_NAME_FSUB
+		dw	74h,DGROUP:ASM_NAME_FSUBP
+		dw	74h,DGROUP:ASM_NAME_FSUBR
+		dw	74h,DGROUP:ASM_NAME_FSUBRP
+		dw	74h,DGROUP:ASM_NAME_FTST
+		dw	74h,DGROUP:ASM_NAME_FWAIT
+		dw	74h,DGROUP:ASM_NAME_FXAM
+		dw	74h,DGROUP:ASM_NAME_FXCH
+		dw	74h,DGROUP:ASM_NAME_FXTRACT
+		dw	74h,DGROUP:ASM_NAME_FYL2X
+		dw	74h,DGROUP:ASM_NAME_FYL2XP1
+		dw	74h,DGROUP:ASM_NAME_HLT
+		dw	74h,DGROUP:ASM_NAME_FIDIV+1
+		dw	74h,DGROUP:ASM_NAME_FIMUL+1
+		dw	74h,DGROUP:ASM_NAME_IN
+		dw	74h,DGROUP:ASM_NAME_INC
+		dw	74h,DGROUP:ASM_NAME_INS
+		dw	76h,DGROUP:ASM_NAME_INSB
+		dw	76h,DGROUP:ASM_NAME_INSW
+		dw	76h,DGROUP:ASM_NAME_FRNDINT+4
+		dw	74h,DGROUP:ASM_NAME_INTO
+		dw	74h,DGROUP:ASM_NAME_IRET
+		dw	74h,DGROUP:ASM_NAME_JA
+		db	77h,5
+		dw	DGROUP:ASM_NAME_JAE
+		db	77h,9
+		dw	DGROUP:ASM_NAME_JB
+		db	77h,4
+		dw	DGROUP:ASM_NAME_JBE
+		db	77h,8
+		dw	DGROUP:ASM_NAME_JC
+		db	77h,0Ch
+		dw	DGROUP:ASM_NAME_JCXZ
+		db	77h,16h
+		dw	DGROUP:ASM_NAME_JE
+		db	77h,0Ah
+		dw	DGROUP:ASM_NAME_JG
+		db	77h,3
+		dw	DGROUP:ASM_NAME_JGE
+		db	77h,7
+		dw	DGROUP:ASM_NAME_JL
+		db	77h,2
+		dw	DGROUP:ASM_NAME_JLE
+		db	77h,6
+		dw	DGROUP:ASM_NAME_JMP
+		db	77h,1
+		dw	DGROUP:ASM_NAME_JNA
+		db	77h,8
+		dw	DGROUP:ASM_NAME_JNAE
+		db	77h,4
+		dw	DGROUP:ASM_NAME_JNB
+		db	77h,9
+		dw	DGROUP:ASM_NAME_JNBE
+		db	77h,5
+		dw	DGROUP:ASM_NAME_JNC
+		db	77h,0Dh
+		dw	DGROUP:ASM_NAME_JNE
+		db	77h,0Bh
+		dw	DGROUP:ASM_NAME_JNG
+		db	77h,6
+		dw	DGROUP:ASM_NAME_JNGE
+		db	77h,2
+		dw	DGROUP:ASM_NAME_JNL
+		db	77h,7
+		dw	DGROUP:ASM_NAME_JNLE
+		db	77h,3
+		dw	DGROUP:ASM_NAME_JNO
+		db	77h,0Fh
+		dw	DGROUP:ASM_NAME_JNP
+		db	77h,13h
+		dw	DGROUP:ASM_NAME_JNS
+		db	77h,11h
+		dw	DGROUP:ASM_NAME_JNZ
+		db	77h,0Bh
+		dw	DGROUP:ASM_NAME_JO
+		db	77h,0Eh
+		dw	DGROUP:ASM_NAME_JP
+		db	77h,12h
+		dw	DGROUP:ASM_NAME_JPE
+		db	77h,12h
+		dw	DGROUP:ASM_NAME_JPO
+		db	77h,13h
+		dw	DGROUP:ASM_NAME_JS
+		db	77h,10h
+		dw	DGROUP:ASM_NAME_JZ
+		db	77h,0Ah
+		dw	DGROUP:ASM_NAME_LAHF
+		dw	74h,DGROUP:ASM_NAME_LAR
+		dw	74h,DGROUP:ASM_NAME_LDS
+		dw	74h,DGROUP:ASM_NAME_LEA
+		dw	74h,DGROUP:ASM_NAME_LEAVE
+		dw	74h,DGROUP:ASM_NAME_LES
+		dw	74h,DGROUP:ASM_NAME_LOCK
+		dw	7Ch,DGROUP:ASM_NAME_LODS
+		dw	76h,DGROUP:ASM_NAME_LODSB
+		dw	76h,DGROUP:ASM_NAME_LODSW
+		dw	76h,DGROUP:ASM_NAME_LOOP
+		db	77h,17h
+		dw	DGROUP:ASM_NAME_LOOPE
+		db	77h,14h
+		dw	DGROUP:ASM_NAME_LOOPNE
+		db	77h,15h
+		dw	DGROUP:ASM_NAME_LOOPNZ
+		db	77h,15h
+		dw	DGROUP:ASM_NAME_LOOPZ
+		db	77h,14h
+		dw	DGROUP:ASM_NAME_LSL
+		dw	74h,DGROUP:ASM_NAME_MOV
+		dw	74h,DGROUP:ASM_NAME_MOVS
+		dw	76h,DGROUP:ASM_NAME_MOVSB
+		dw	76h,DGROUP:ASM_NAME_MOVSW
+		dw	76h,DGROUP:ASM_NAME_FIMUL+2
+		dw	74h,DGROUP:ASM_NAME_NEAR
+		dw	7Eh,DGROUP:ASM_NAME_NEG
+		dw	74h,DGROUP:ASM_NAME_NOT
+		dw	74h,DGROUP:ASM_NAME_FRSTOR+4
+		dw	74h,DGROUP:ASM_NAME_OUT
+		dw	74h,DGROUP:ASM_NAME_OUTS
+		dw	76h,DGROUP:ASM_NAME_OUTSB
+		dw	76h,DGROUP:ASM_NAME_OUTSW
+		dw	76h,DGROUP:ASM_NAME_POP
+		dw	74h,DGROUP:ASM_NAME_POPA
+		dw	74h,DGROUP:ASM_NAME_POPF
+		dw	74h,DGROUP:ASM_NAME_PTR
+		dw	80h,DGROUP:ASM_NAME_PUSH
+		dw	74h,DGROUP:ASM_NAME_PUSHA
+		dw	74h,DGROUP:ASM_NAME_PUSHF
+		dw	74h,DGROUP:ASM_NAME_RCL
+		dw	74h,DGROUP:ASM_NAME_RCR
+		dw	74h,DGROUP:ASM_NAME_REP
+		dw	75h,DGROUP:ASM_NAME_REPE
+		dw	75h,DGROUP:ASM_NAME_REPNE
+		dw	75h,DGROUP:ASM_NAME_REPNZ
+		dw	75h,DGROUP:ASM_NAME_REPZ
+		dw	75h,DGROUP:ASM_NAME_IRET+1
+		dw	74h,DGROUP:ASM_NAME_ROL
+		dw	74h,DGROUP:ASM_NAME_ROR
+		dw	74h,DGROUP:ASM_NAME_SAHF
+		dw	74h,DGROUP:ASM_NAME_SAL
+		dw	74h,DGROUP:ASM_NAME_SAR
+		dw	74h,DGROUP:ASM_NAME_SBB
+		dw	74h,DGROUP:ASM_NAME_SCAS
+		dw	76h,DGROUP:ASM_NAME_SCASB
+		dw	76h,DGROUP:ASM_NAME_SCASW
+		dw	76h,DGROUP:ASM_NAME_SHL
+		dw	74h,DGROUP:ASM_NAME_SHORT
+		dw	7Fh,DGROUP:ASM_NAME_SHR
+		dw	74h,DGROUP:ASM_NAME_FDISI+3
+		dw	79h,DGROUP:ASM_NAME_SMSW
+		dw	74h,DGROUP:ASM_NAME_SP
+		dw	79h,DGROUP:ASM_NAME_SS
+		dw	79h,DGROUP:ASM_NAME_STC
+		dw	74h,DGROUP:ASM_NAME_STD
+		dw	74h,DGROUP:ASM_NAME_STI
+		dw	74h,DGROUP:ASM_NAME_STOS
+		dw	76h,DGROUP:ASM_NAME_STOSB
+		dw	76h,DGROUP:ASM_NAME_STOSW
+		dw	76h,DGROUP:ASM_NAME_FISUB+2
+		dw	74h,DGROUP:ASM_NAME_TEST
+		dw	74h,DGROUP:ASM_NAME_VERR
+		dw	74h,DGROUP:ASM_NAME_VERW
+		dw	74h,DGROUP:ASM_NAME_FWAIT+1
+		dw	74h,DGROUP:ASM_NAME_DWORD+1
+		dw	78h,DGROUP:ASM_NAME_XCHG
+		dw	74h,DGROUP:ASM_NAME_XLAT
+		dw	74h,DGROUP:ASM_NAME_XOR
+		db	74h,0
 _DATA		ends
 		end

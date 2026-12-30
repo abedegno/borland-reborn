@@ -35,7 +35,10 @@ program to the same objects, assembly and programs as Borland's, and gave the sa
 - A new function that is not static gets the last entry of its overlay. No table needs a change.
 - The tables of options, directives and pragmas in `data/DATA2.ASM` name their functions, which are static in the source.
   The tool finds their offsets by the line numbers in the objects.
-- Near pointers to other data are still numbers in `data/`. So add data at the end of `DATA3.ASM` or `BSS.ASM`.
+- The data can grow anywhere as well: pointers to data are names. Tested with six blocks between the tables of `DATA1`, `DATA2`, `DATA3` and `BSS` (up to 52 bytes each): the same
+  objects, assembly and messages as from Borland's program, apart from the available memory. Two places are still numbers in the source, the texts `friend` and `virtual` in
+  `parser/EXTDECL.C` (`DS:06B0`), because a name gives other code there; so what stands before them in `DATA0.ASM` must keep its size.
+- Some names share their text, as in Borland's program: `ret` is the end of `iret` (`ASM_NAME_IRET+1`).
 
 ## What 1.01 does not have
 

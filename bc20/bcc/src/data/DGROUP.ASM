@@ -458,8 +458,8 @@ endif
 		public	C_PARAM_POOL_SEG
 		public	C_STRING_LITERAL_SYMBOL
 		public	C_UNNAMED_GLOBAL_LIST
-		public	DATA_0702
-		public	DATA_0709
+		public	FRIEND_TEXT
+		public	VIRTUAL_TEXT
 		public	DATA_0B94
 		public	DATA_0C1F
 		public	DATA_0C29
@@ -986,12 +986,12 @@ endif
 		public	DATA_3804
 		public	DATA_3809
 		public	DATA_3811
-		public	DATA_3F66
-		public	DATA_3F6C
-		public	DATA_3F72
-		public	DATA_3F78
-		public	DATA_3F7E
-		public	DATA_3F84
+		public	STR_PADD
+		public	STR_PSUB
+		public	STR_PSBA
+		public	STR_PADA
+		public	STR_PSBH
+		public	STR_PSBP
 		public	DATA_504C
 		public	DATA_5050
 		public	DATA_5051
@@ -1107,15 +1107,15 @@ endif
 		public	DATA_53F9
 		public	DATA_5400
 		public	DATA_5405
-		public	DATA_54E7
-		public	DATA_54EE
-		public	DATA_54F5
-		public	DATA_54FC
-		public	DATA_5503
-		public	DATA_550A
-		public	DATA_5511
-		public	DATA_5518
-		public	DATA_551F
+		public	EMU_FIARQQ
+		public	EMU_FJARQQ
+		public	EMU_FIERQQ
+		public	EMU_FISRQQ
+		public	EMU_FJSRQQ
+		public	EMU_FICRQQ
+		public	EMU_FJCRQQ
+		public	EMU_FIDRQQ
+		public	EMU_FIWRQQ
 		public	DATA_597A
 		public	DATA_5984
 		public	DATA_598A
@@ -2451,10 +2451,10 @@ SWAP_EXCHANGE_ALLOWED	label	byte
 OVERLAY_DATA_SIZE	label	byte
 		db	000h,000h,000h,000h
 ; @0702
-DATA_0702	label	byte
+FRIEND_TEXT	label	byte
 		db	'friend',000h
 ; @0709
-DATA_0709	label	byte
+VIRTUAL_TEXT	label	byte
 		db	'virtual',000h
 ; @0711
 STR_C_7	label	byte
@@ -7434,22 +7434,22 @@ CONVERSION_RULES	label	byte
 STR_AHSHIFT_2	label	byte
 		db	'__AHSHIFT',000h
 ; @3F66
-DATA_3F66	label	byte
+STR_PADD	label	byte
 		db	'padd@',000h
 ; @3F6C
-DATA_3F6C	label	byte
+STR_PSUB	label	byte
 		db	'psub@',000h
 ; @3F72
-DATA_3F72	label	byte
+STR_PSBA	label	byte
 		db	'psba@',000h
 ; @3F78
-DATA_3F78	label	byte
+STR_PADA	label	byte
 		db	'pada@',000h
 ; @3F7E
-DATA_3F7E	label	byte
+STR_PSBH	label	byte
 		db	'psbh@',000h
 ; @3F84
-DATA_3F84	label	byte
+STR_PSBP	label	byte
 		db	'psbp@',000h
 ; @3F8A
 STR_SCOPY_2	label	byte
@@ -8621,31 +8621,31 @@ STR_OBJ_3	label	byte
 STR_DGROUP_2	label	byte
 		db	'DGROUP@',000h
 ; @54E7
-DATA_54E7	label	byte
+EMU_FIARQQ	label	byte
 		db	'FIARQQ',000h
 ; @54EE
-DATA_54EE	label	byte
+EMU_FJARQQ	label	byte
 		db	'FJARQQ',000h
 ; @54F5
-DATA_54F5	label	byte
+EMU_FIERQQ	label	byte
 		db	'FIERQQ',000h
 ; @54FC
-DATA_54FC	label	byte
+EMU_FISRQQ	label	byte
 		db	'FISRQQ',000h
 ; @5503
-DATA_5503	label	byte
+EMU_FJSRQQ	label	byte
 		db	'FJSRQQ',000h
 ; @550A
-DATA_550A	label	byte
+EMU_FICRQQ	label	byte
 		db	'FICRQQ',000h
 ; @5511
-DATA_5511	label	byte
+EMU_FJCRQQ	label	byte
 		db	'FJCRQQ',000h
 ; @5518
-DATA_5518	label	byte
+EMU_FIDRQQ	label	byte
 		db	'FIDRQQ',000h
 ; @551F
-DATA_551F	label	byte
+EMU_FIWRQQ	label	byte
 		db	'FIWRQQ',000h
 ; @5526
 FIXUP_CODE_TABLE	label	byte

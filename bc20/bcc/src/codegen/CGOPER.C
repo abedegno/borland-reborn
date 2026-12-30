@@ -35,14 +35,17 @@
 #include "VERSION.H"
 #define PAYLOAD_WORD(n,o) (*(unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(n)*4+(o)))
 #define INSTRUCTION_FLAGS(n) (*(unsigned char far *)MK_FP(CODE_OP_POOL_SEG,(n)*4+1))
-/* The names of the huge pointer helpers ("padd@" and the others from DS:3F66 on) are given
-   as numbers in BCC.EXE. The IDE is compiled without -O, where a name gives the same code:
-   DATA_3F66 is the label of DGROUP.ASM. */
+/* The names of the huge pointer helpers. BCC.EXE has their places in DGROUP as numbers; the IDE
+   and 1.01 are compiled so that a name gives the same code. */
 #if defined(IDE) || defined(TC101)
-extern char near DATA_3F66[],DATA_3F6C[],DATA_3F72[],DATA_3F78[],DATA_3F7E[],DATA_3F84[];
-#define HELPER_NAME(place) DATA_##place
+extern char near STR_PADD[],STR_PSUB[],STR_PSBA[],STR_PADA[],STR_PSBH[],STR_PSBP[];
 #else
-#define HELPER_NAME(place) ((char near *)DS_NUM(0x##place))
+#define STR_PADD ((char near *)DS_NUM(0x3F66))
+#define STR_PSUB ((char near *)DS_NUM(0x3F6C))
+#define STR_PSBA ((char near *)DS_NUM(0x3F72))
+#define STR_PADA ((char near *)DS_NUM(0x3F78))
+#define STR_PSBH ((char near *)DS_NUM(0x3F7E))
+#define STR_PSBP ((char near *)DS_NUM(0x3F84))
 #endif
 
 #ifdef TC101
@@ -212,9 +215,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             NEW_CODE_NODE(OP_TO_BX_CX,0,integer_operand.words.low,integer_operand.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_ADD)
-            EMIT_HELPER_CALL(HELPER_NAME(3F66),0x1055);
+            EMIT_HELPER_CALL(STR_PADD,0x1055);
         else
-            EMIT_HELPER_CALL(HELPER_NAME(3F6C),0x1055);
+            EMIT_HELPER_CALL(STR_PSUB,0x1055);
         result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
         result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
 #if defined(TC101) && defined(IDE)
@@ -333,9 +336,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             NEW_CODE_NODE(OP_TO_BX_CX,0,right.words.low,right.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_SUB_ASSIGN)
-            EMIT_HELPER_CALL(HELPER_NAME(3F72),0x1055);
+            EMIT_HELPER_CALL(STR_PSBA,0x1055);
         else
-            EMIT_HELPER_CALL(HELPER_NAME(3F78),0x1055);
+            EMIT_HELPER_CALL(STR_PADA,0x1055);
         result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
         result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         break;
@@ -426,10 +429,10 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             }
 #ifndef TC101
             if(HUGE_PTR_AHSHIFT_MODE)
-                EMIT_HELPER_CALL(HELPER_NAME(3F7E),0x1055);
+                EMIT_HELPER_CALL(STR_PSBH,0x1055);
             else
 #endif
-                EMIT_HELPER_CALL(HELPER_NAME(3F84),0x1055);
+                EMIT_HELPER_CALL(STR_PSBP,0x1055);
             result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
             result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         } else {
