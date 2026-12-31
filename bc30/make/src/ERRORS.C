@@ -51,6 +51,9 @@ void error(char *fmt, ...)
 /* ends MAKE */
 void pascal quit(int status)
 {
+#ifdef PROTMODE
+	unhookbreak();
+#endif
 	exit(status);
 }
 

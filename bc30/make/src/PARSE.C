@@ -15,6 +15,8 @@
 #include <stdio.h>
 #include "MAKE.H"
 
+#define EXTENDER	0xFB42		/* AX for a function of the DOS extender on interrupt 2Fh */
+
 /* an open !if: state 1 while its taken part has not been seen, 2 after (!else) */
 struct ifent {
 	struct ifent *next;
@@ -104,6 +106,9 @@ void pascal process(char *name)
 	errfile = name;
 	lineno = 1;
 	for (;;) {
+#ifdef PROTMODE
+		checkbreak();
+#endif
 		indent = 0;
 		for (;;) {
 			c = nextch();
@@ -284,6 +289,24 @@ void parseline(void)
 	parsetarget();
 }
 
+#ifdef PROTMODE
+/* whether MAKE runs under the DOS extender (its function 1 on interrupt 2Fh), where it cannot be swapped out */
+int extender(void)
+{
+	asm push cx;
+	asm push dx;
+	asm push es;
+	asm push si;
+	_AX = EXTENDER;
+	_BX = 1;
+	geninterrupt(0x2F);
+	asm pop si;
+	asm pop es;
+	asm pop dx;
+	asm pop cx;
+}				/* returns AX, as the original does */
+#endif
+
 /* the switch .NAME or .NONAME: .PATH.ext = dir, .PRECIOUS: and .SUFFIXES: with a list, .AUTODEPEND,
  * .SILENT, .SWAP (which does nothing now), .IGNORE and .KEEP; 0 when name is none of them */
 int pascal keyword(char *name, char *value)
@@ -397,8 +420,13 @@ int pascal keyword(char *name, char *value)
 		silent = on;
 		return 1;
 	}
-	if (stricmp(name, "SWAP") == 0)
+	if (stricmp(name, "SWAP") == 0) {
+#ifdef PROTMODE
+		if (!extender())
+			swap = on;
+#endif
 		return 1;
+	}
 	if (stricmp(name, "IGNORE") == 0) {
 		ignore = on;
 		return 1;

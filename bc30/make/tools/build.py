@@ -34,7 +34,7 @@ FILES = ['BUILD', 'MAKEIN', 'MAIN', 'PARSE', 'EXEC', 'MACRO', 'MSGS', 'IFEXPR', 
          'VMSG']
 # linked as objects after them, before the library: the interim fnsplit(), Borland C++
 # 2.0's FNMERGE module (from build/link/M) and the swapping code
-AFTER = ['FNSPLIT', 'M\\FNMERGE', 'SPAWN', 'SWAP']
+AFTER = ['FNSPLIT', 'M\\FNMERGE', 'REDIRECT', 'SPAWN', 'SWAP']
 # library modules MAKER.EXE has in Turbo C++ 1.01's version rather than Borland C++ 2.0's
 TC101_MODULES = ('PUTC', 'OPEN', 'VPRINTER')
 # interim modules MAKER.EXE has besides the four of ../../scripts/interim_rtl.py's INTERIM, with
@@ -72,7 +72,7 @@ def main():
         cmd += ['-f', CTIME if n == 'CTIME' else os.path.join(rtl.RTL_SRC, n + '.C'), '-c', f'BCC -c -mc {o} -IBCINC {n}.C']
     cmd += ['-c', 'TLIB CCI.LIB @CCI.RSP', '-c', rtl.TASM_C0.format(model='COMPACT', obj='C0C')]
     cmd += ['-f', os.path.join(R, 'src', 'include', 'MAKE.H')]
-    for f in FILES + ['SPAWN']:
+    for f in FILES + ['REDIRECT', 'SPAWN']:
         src = os.path.join(R, 'src', f + '.C')
         cmd += ['-f', src, '-c', 'BCC -c ' + ' '.join(opts(src)) + ' -IBCINC ' + f + '.C']
     cmd += ['-f', os.path.join(R, 'src', 'SWAP.ASM'), '-c', 'TASM /ml SWAP.ASM']

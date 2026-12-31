@@ -81,6 +81,9 @@ unsigned long pascal update(struct file *f, int depth)
 		for (d = f->deps; d; d = d->next) {
 			if (d->file == f)
 				break;
+#ifdef PROTMODE
+			checkbreak();
+#endif
 			t = update(d->file, 0);
 			if (t > newest) {
 				if (debug)

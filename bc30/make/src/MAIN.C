@@ -34,11 +34,15 @@ char usagemsg[] =
 	"    -Idirectory      Names an include directory\n"
 	"    -K%c              Keeps (does not erase) temporary files created by MAKE\n"
 	"    -N%c              Increases MAKE's compatibility with NMAKE\n"
+#ifndef PROTMODE
 	"    -S%c              Swaps MAKE out of memory to execute commands.\n"
+#endif
 	"    -W               Writes all non-string options back to the .EXE file\n"
 	"    -Usymbol         Undefine symbol\n"
 	"    -ffilename       Uses filename as the MAKEFILE\n"
+#ifndef PROTMODE
 	"    -dswapdir        Writes MAKE's swap file to swapdir\n"
+#endif
 	"    -a%c              Performs auto-dependency checks for include files\n"
 	"    -e%c              Ignores redefinition of environment variable macros\n"
 	"    -i%c              Ignores errors returned by commands\n"
@@ -82,6 +86,44 @@ int pascal namecmp(char *a, char *b);
 void pascal adddep(struct file *t, struct file *f);
 struct ext *pascal defineext(char *name);
 
+#ifdef PROTMODE
+/* catches Ctrl-Break (BREAK.ASM) and protection faults (FAULT.ASM) */
+void hookbreak(void)
+{
+	hook_ctrl_break(NULL);
+	hook_fault();
+}
+
+void unhookbreak(void)
+{
+	restore_ctrl_break(NULL);
+	restore_fault();
+}
+
+/* ends MAKE at once, with exit code 0 (sic) */
+void breakexit(void)
+{
+	restore_ctrl_break(NULL);
+	restore_fault();
+	_AX = 0x4C00;
+	geninterrupt(0x21);
+}
+
+/* where FAULT.ASM comes after a protection fault */
+void gpfault(void)
+{
+	msg("\nFATAL ERROR: GP FAULT\n");
+	breakexit();
+}
+
+/* ends MAKE when Ctrl-Break was pressed */
+void checkbreak(void)
+{
+	if (break_pressed)
+		breakexit();
+}
+#endif
+
 /* reads the options, BUILTINS.MAK and the makefile, then makes the targets */
 int main(register int argc, char **argv, char **envp)
 {
@@ -89,6 +131,9 @@ int main(register int argc, char **argv, char **envp)
 	register int i;
 
 	prog = argv[0];
+#ifdef PROTMODE
+	hookbreak();
+#endif
 	myenv = envp;
 	importenv();
 	define("__MAKE__", makever);
@@ -142,14 +187,24 @@ int main(register int argc, char **argv, char **envp)
 	}
 	if (errcount) {
 		msg(errsmsg, errcount);
+#ifdef PROTMODE
+		unhookbreak();
+#endif
 		return 1;
 	} else if (argc == 1) {
 		if (printall)
 			showtargets();
 		make(firsttarget, 0);
 	} else
-		for (i = 1; i < argc;)
+		for (i = 1; i < argc;) {
 			make(definefile(argv[i++], "", "", DEF_TARGET), 0);
+#ifdef PROTMODE
+			checkbreak();
+#endif
+		}
+#ifdef PROTMODE
+	unhookbreak();
+#endif
 	return 0;
 }
 
@@ -221,7 +276,10 @@ void pascal defstring(char *text, char *next, int *skip)
 
 void usage(void)	/* prints the help, with + after the flag options that are on, and ends MAKE */
 {
-	msg(usagemsg, buildall ? '+' : ' ', keeptemp ? '+' : ' ', nmake ? '+' : ' ', swap ? '+' : ' ',
+	msg(usagemsg, buildall ? '+' : ' ', keeptemp ? '+' : ' ', nmake ? '+' : ' ',
+#ifndef PROTMODE
+	    swap ? '+' : ' ',
+#endif
 	    autodep ? '+' : ' ', envwins ? '+' : ' ', ignore ? '+' : ' ', showtimes ? '+' : ' ', noexec ? '+' : ' ',
 	    printall ? '+' : ' ', query ? '+' : ' ', nobuiltins ? '+' : ' ', silent ? '+' : ' ');
 	quit(0);

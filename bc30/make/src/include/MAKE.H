@@ -217,3 +217,16 @@ extern char nomacromsg[], octalmsg[], charlongmsg[], divzeromsg[], redefmsg[], b
 extern char subsmsg[], replmsg[], noparenmsg[], inccyclemsg[], suffixesmsg[], bothcolonsmsg[];
 extern char ifdeflongmsg[], ifndeflongmsg[], nomatchmsg[], noquotemsg[], stringopmsg[];
 extern char mixedmsg[], nocolonmsg[], keepmsg[], eofmsg[], pathlistmsg[], rulepathsmsg[];
+
+#ifdef PROTMODE
+/* the protected-mode MAKE.EXE */
+extern int far break_pressed;		/* BREAK.ASM: Ctrl-Break was pressed */
+void far hook_ctrl_break(void *unused);
+void far restore_ctrl_break(void *unused);
+void far hook_fault(void);		/* FAULT.ASM */
+void far restore_fault(void);
+void unhookbreak(void);			/* MAIN.C */
+void breakexit(void);
+void checkbreak(void);
+int extender(void);			/* PARSE.C */
+#endif

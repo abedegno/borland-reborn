@@ -1,14 +1,15 @@
 # bc30/make: Borland C++ 3.0's MAKER.EXE, as source
 
 MAKE 3.6 for real mode, 59,398 bytes. Borland C++ 3.0 has the program twice: `MAKE.EXE` runs under Borland's DOS extender,
-and `MAKER.EXE` is for computers where that cannot be used. The files in [src/](src/) rebuild `MAKER.EXE` byte for byte. `MAKE.EXE` is not done yet.
+and `MAKER.EXE` is for computers where that cannot be used. The files in [src/](src/) rebuild `MAKER.EXE` byte for byte. `MAKE.EXE` is not done yet, but the same source has its
+code too, in `#ifdef PROTMODE` (see [below](#makeexe-for-protected-mode)).
 
 ## Status
 
 | | |
 |---|---|
 | The original | `BIN/MAKER.EXE` of Borland C++ 3.0, SHA-256 `6a061de7546b1a4e51a303bf8799283f87dfcb308ea542838f469c17cc889a9a` |
-| Source | 12 C files and one assembler file, and four library modules in [../../bc20/rtl](../../bc20/rtl/) |
+| Source | 13 C files and one assembler file, and four library modules in [../../bc20/rtl](../../bc20/rtl/) |
 | Build | **byte-identical** to the original |
 | Changes of size | **Possible.** Copies with bytes added in every file still work like Borland's (see [Changing the source](#changing-the-source)) |
 
@@ -40,6 +41,7 @@ program file itself: the 26 bytes from `autodep` on must stay together, right af
 | [src/IFEXPR.C](src/IFEXPR.C) | the expressions of `!if` and `!elif` |
 | [src/CONFIG.C](src/CONFIG.C) | the command line options, and `-W`, which writes them into the program |
 | [src/ERRORS.C](src/ERRORS.C), [src/VMSG.C](src/VMSG.C) | errors and messages, with MAKE's own small `printf` |
+| [src/REDIRECT.C](src/REDIRECT.C) | opening and closing the files of `<` and `>` |
 | [src/SPAWN.C](src/SPAWN.C), [src/SWAP.ASM](src/SWAP.ASM) | `-S`: writing MAKE out to a swap file while a command runs |
 | [src/include/MAKE.H](src/include/MAKE.H) | what the files share |
 
@@ -58,6 +60,17 @@ neither product has: `CTIME`, with one of the changes that Borland C++ 2.0's has
 - `!if` compares strings.
 - Options `-N` (more like NMAKE), `-d` (the directory of the swap file), `-e`, `-m`, `-p`, `-q` and `-r`.
 - DOS's list of memory blocks is found with function 52h. 3.5 had a table with one address for each version of DOS.
+
+## `MAKE.EXE`, for protected mode
+
+It has the same C files. They were compiled with Borland C++ 2.0's BCC again, in the large model for the 80286 (`-ml -2 -O -Z -d -a -y`). With `-DPROTMODE` the
+sources here give the same instructions for all of them, addresses left out, but the program is not linked from source yet. What is different:
+
+- Ctrl-Break and protection faults are caught, with the handler of [TLINK 5.0](../tlink/). After Ctrl-Break, MAKE ends with exit code 0.
+- `-S` and `.SWAP` do nothing under the DOS extender. The help does not have `-S` and `-d`.
+- The rest is a run-time library for the DOS extender, which none of the
+  products has. Many of its modules are the same as those of 2.0 or 3.0; the
+  start-up code, the heap and the functions that start programs are not.
 
 ## What the code shows
 

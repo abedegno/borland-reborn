@@ -719,7 +719,10 @@ int pascal defined(register int (*next)(void))
 		p--;
 	p++;
 	*p = 0;
-	put(isdef(macname) ? '1' : '0');
+	if (isdef(macname))
+		put('1');
+	else
+		put('0');
 	return ')';
 }
 

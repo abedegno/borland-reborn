@@ -183,7 +183,13 @@ void pascal setoption(char *opt, char *next, int *skip)
 	} else
 		switch (o->type) {
 		case 0:
-			*o->flag = opt[1] != '-';
+#ifdef PROTMODE
+			if (*(char *)o == 'S') {
+				if (!extender())
+					*o->flag = opt[1] != '-';
+			} else
+#endif
+				*o->flag = opt[1] != '-';
 			break;
 		case 1:
 			stringopt = 1;

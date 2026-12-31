@@ -23,7 +23,7 @@ from padlib import Pad, Edit, Config
 from concurrent.futures import ThreadPoolExecutor
 
 ORIGINAL = os.path.join(R, '..', '..', 'toolchains', 'BC30', 'BIN', 'MAKER.EXE')
-CODE = ['BUILD', 'MAKEIN', 'MAIN', 'PARSE', 'EXEC', 'MACRO', 'IFEXPR', 'CONFIG', 'ERRORS', 'VMSG', 'SPAWN']
+CODE = ['BUILD', 'MAKEIN', 'MAIN', 'PARSE', 'EXEC', 'MACRO', 'IFEXPR', 'CONFIG', 'ERRORS', 'VMSG', 'REDIRECT', 'SPAWN']
 POINTS = {
     'stub':         Pad('SWAP.ASM', r'^stub\t+label'),
     'transfer':     Pad('SWAP.ASM', r'^transfer\t+proc'),
