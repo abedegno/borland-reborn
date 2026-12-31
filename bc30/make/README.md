@@ -68,8 +68,13 @@ sources here give the same instructions for all of them, addresses left out, but
 
 - Ctrl-Break and protection faults are caught, with the handler of [TLINK 5.0](../tlink/). After Ctrl-Break, MAKE ends with exit code 0.
 - `-S` and `.SWAP` do nothing under the DOS extender. The help does not have `-S` and `-d`.
-- The rest is a run-time library for the DOS extender, which none of the products has. Most of its modules are those of 2.0 or 3.0, or differ from
-  them in a few instructions. The start-up code and the heap differ more.
+- The rest is a run-time library for the DOS extender, which none of the products has. It was compiled with Borland C++ 3.0's own BCC and only `-O`, from
+  about the source of 3.0's library. [src/rtl](src/rtl) has the modules that were changed: they check handles against `_nfile`, `puts()` accepts NULL,
+  and some of 2.0's bugs are gone. `PUTS`, `FLUSHALL`, `DOSCMD`, `FBRK`, `EXIT` and `WRITE` give the original's code, addresses left out, and so do
+  `VPRINTER`, `BSEARCH`, `SETVBUF`, `TZSET`, `GETDATE`, `SETUPIO`, `XFFLUSH`, `FFLUSH` and `STPCPY` from [2.0's library](../../bc20/rtl/).
+  `OPEN`, `READ` and `FSEEK` here, and `PUTC` and `FNSPLIT` of 2.0's library, still have one to five jumps too many that no code reaches: the original's compiler
+  left them out, the released one does so only with `-Ob`, which changes other jumps as well. The start-up code, the heap and the last modules (`CTIME`, `IOCTL` and
+  the ones that ask the DOS extender) are not written yet.
 
 ## What the code shows
 
