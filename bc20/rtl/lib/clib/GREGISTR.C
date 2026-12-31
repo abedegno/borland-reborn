@@ -1,4 +1,5 @@
 /* opts: -O -Z */
+/* opts30: -ms -O1 */             /* not the tiny model, as the graphics library is in a segment of its own */
 /* GREGISTR.C: registerbgidriver() and registerbgifont(), graphics drivers and fonts linked into the
    program */
 #include <graphics.h>

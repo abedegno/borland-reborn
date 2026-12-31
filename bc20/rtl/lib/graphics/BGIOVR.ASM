@@ -3115,7 +3115,9 @@ loadFont	PROC	NEAR
 	push	cs
 	pop	ds
 	cmp	byte ptr ds:[fontHeader], FONT_LINES
+IFNDEF BC30				; (so fonts are never filled in 2.0)
 	mov	byte ptr ds:[fontFilled], 0
+ENDIF
 	stc
 	je	@@done
 	cmc
@@ -3444,6 +3446,14 @@ drawStrokes	PROC	NEAR
 	pop	ax
 	push	ax
 	call	setLineType
+IFDEF BC30
+	cmp	byte ptr ds:[fontFilled], 0
+	je	@@unfilled
+	mov	ax, ds:[color]		; the color to fill with again
+	xchg	al, ah
+	call	setColor
+@@unfilled:
+ENDIF
 	pop	word ptr ds:[lineStyle]
 @@done:
 	ret

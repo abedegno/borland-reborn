@@ -4,6 +4,14 @@
 ; FP87INIT.ASM: starts and ends floating point in a program that needs a coprocessor (BCC's switch -f87).
 ; There is no emulator, but the library calls its functions through the same interrupts. The same as
 ; FPINIT, without the emulator and the environment variable 87.
+; Turbo C++ 1.01 and Borland C++ 3.0 have some instructions on words where 2.0 has them on bytes,
+; and look at BX, what the environment variable 87 says, before anything else.
+IFDEF TC101
+NOT_BC20	equ	1
+ENDIF
+IFDEF BC30
+NOT_BC20	equ	1
+ENDIF
 	INCLUDE	_EMULATE.INC
 	.286
 	.287
@@ -16,6 +24,11 @@ _DATA	SEGMENT PARA PUBLIC 'DATA'
 	EXTRN	__fpstklen:WORD, __stklen:WORD, __turboCvt:WORD	; match: declared, not used
 _DATA	ENDS
 DGROUP	GROUP	_DATA
+IFDEF BC30
+DATA_FRAME	equ	_DATA		; what DS is loaded with
+ELSE
+DATA_FRAME	equ	DGROUP
+ENDIF
 E87_PROG	SEGMENT PARA PUBLIC 'CODE'
 E87_PROG	ENDS
 
@@ -139,26 +152,28 @@ initialize	PROC	NEAR
 	mov	[di+2], es
 	mov	oldInt2, bx
 	mov	oldInt2+2, es
-	ASSUME	DS:DGROUP
+	ASSUME	DS:DATA_FRAME
 	mov	ax, _DATA
 	mov	ds, ax
 	mov	bx, -1			; not known
 	pop	di
 	pop	si
-IFDEF TC101
+IFDEF NOT_BC20
 	or	bx, bx			; (never 0 here)
 	je	@@store
 ENDIF
+IFNDEF BC30
 	xor	ax, ax
 	out	0F0h, al		; clear the coprocessor's busy signal, and reset it
 	out	0F1h, al
+ENDIF
 	push	sp			; the 8086 pushes SP as it is after the push
 	pop	cx
 	cmp	cx, sp
 	jne	@@pc
 	or	bx, bx
 	jg	@@at
-IFNDEF TC101
+IFNDEF NOT_BC20
 	je	@@store			; no coprocessor
 ENDIF
 	int	11h			; the machine's equipment: a coprocessor?
@@ -257,7 +272,7 @@ ___fpreset	PROC	NEAR
 	mov	control, ax
 	cmp	__8087, 3
 	jl	@@load
-IFDEF TC101
+IFDEF NOT_BC20
 	or	word ptr control, 2	; an 80387 mends denormal operands itself: no exception
 ELSE
 	or	byte ptr control, 2	; an 80387 mends denormal operands itself: no exception
@@ -305,5 +320,15 @@ terminate	PROC	NEAR
 	pop	ds
 	ret
 terminate	ENDP
+IFDEF BC30
+
+; AX = the interrupt through which exceptions are reported: 2 as on a PC. The emulator asks here, so that a program
+; can have a function of its own with another number.
+	PUBLIC	__fpuint
+__fpuint	PROC	FAR
+	mov	ax, 2
+	ret
+__fpuint	ENDP
+ENDIF
 _TEXT	ENDS
 	END

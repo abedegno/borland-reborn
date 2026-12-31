@@ -66,5 +66,11 @@ complex& cdecl complex::operator*=(complex& z)
 /* the product */
 complex cdecl operator*(complex& z1, complex& z2)
 {
+#ifdef BC30
+    double re = z1.re * z2.re - z1.im * z2.im;
+    double im = z1.im * z2.re + z1.re * z2.im;
+    return complex(re, im);
+#else
     return complex(z1.re * z2.re - z1.im * z2.im, z1.im * z2.re + z1.re * z2.im);
+#endif
 }

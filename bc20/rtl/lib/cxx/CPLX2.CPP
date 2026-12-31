@@ -4,6 +4,13 @@
 
 static const complex zero(0, 0);
 
+/* match: 3.0 has the number first */
+#ifdef BC30
+#define MULTIPLY(z, number) number * z
+#else
+#define MULTIPLY(z, number) z * number
+#endif
+
 /* match: long double, or the far data models add in another order */
 inline long double square(double x) { return x * x; }
 
@@ -24,7 +31,7 @@ complex cdecl operator/(complex& z1, complex& z2)
 
 complex cdecl operator/(double x, complex& z)
 {
-    return conj(z) * x / norm(z);
+    return MULTIPLY(conj(z), x) / norm(z);
 }
 
 /* the arc cosine: -i * log(z + i * sqrt(1 - z * z)) */
@@ -145,7 +152,7 @@ complex cdecl tan(complex& z)
     long double inverse = 1.0 / e;
     double difference = inverse - e;
     double sum = inverse + e;
-    return complex(s * 4.0 * c, -difference * sum) / (square(c * sum) + square(s * difference));
+    return complex(MULTIPLY(s, 4.0) * c, -difference * sum) / (square(c * sum) + square(s * difference));
 }
 
 complex cdecl tanh(complex& z)
@@ -156,7 +163,7 @@ complex cdecl tanh(complex& z)
     long double inverse = 1.0 / e;
     double difference = e - inverse;
     double sum = e + inverse;
-    return complex(difference * sum, s * 4.0 * c) / (square(c * sum) + square(s * difference));
+    return complex(difference * sum, MULTIPLY(s, 4.0) * c) / (square(c * sum) + square(s * difference));
 }
 
 /* writes a number as (re, im) */

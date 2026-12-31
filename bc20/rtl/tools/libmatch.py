@@ -412,8 +412,9 @@ def session(work, sources, models):
                 define = ' /D' + (OLD or NEW) if asks else ''
                 lines.append('TASM %s%s%s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % ('' if OLD and s.lib == 'OVERLAY' else '/MX ', s.opts, define, MODELS[m], s.stem, s.module))
             else:
-                # 3.0's library for the small model is made for the tiny one, which has it, too
-                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if NEW and m == 's' else m, SEGMENTS[m == 'h'], s.opts.replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts, (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
+                # 3.0's library for the small model is made for the tiny one, which has it, too, but for a source that says -ms
+                tiny = NEW and m == 's' and '-ms ' not in s.opts
+                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if tiny else m, SEGMENTS[m == 'h'], s.opts.replace('-ms ', '').replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts.replace('-ms ', ''), (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
             lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]
@@ -421,7 +422,7 @@ def session(work, sources, models):
     if OLD:         # all sources of one session have the same tools: match() sees to that
         stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', 'TCC.EXE')]
     elif NEW:
-        stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', 'BCC.EXE')]
+        stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', COMPILERS[sources[0].cc] + '.EXE')]
         stage += [tools('BC30', 'BIN', f) for f in EXTENDER]
     else:
         stage = [os.path.join(TC, 'BIN'), tools('TC101', 'BIN', 'TCC.EXE')]

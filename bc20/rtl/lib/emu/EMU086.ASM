@@ -9,10 +9,20 @@
 ; is always set), the power of 2 to multiply it by as a word, and the sign as a byte. Zero, and infinity with the
 ; numbers that are none, have exponents of their own. ST(0) is at __emu.emTop, ST(1) after it, and so on.
 ; Everything below works with DS = SS and the registers' offsets in SS; ES:DI and ES:SI are the program's memory.
+; Turbo C++ 1.01 and Borland C++ 3.0 have some instructions on words where 2.0 has them on bytes.
+IFDEF TC101
+NOT_BC20	equ	1
+ENDIF
+IFDEF BC30
+NOT_BC20	equ	1
+ENDIF
 	INCLUDE	_EMULATE.INC
 	LOCALS
 
 	EXTRN	__emu:emuData		; in the stack segment
+IFDEF BC30
+	EXTRN	__fpuint:FAR
+ENDIF
 
 EXP_ZERO	equ	0C001h		; exponent of zero
 EXP_INFINITY	equ	4001h		; of infinity (mantissa 0 or 8000000000000000h) and of what is not a number
@@ -46,7 +56,10 @@ KIND_TWO	equ	0Ah
 
 EMU_PROG	SEGMENT PARA PUBLIC 'CODE'
 	ASSUME	CS:EMU_PROG, DS:NOTHING, SS:NOTHING
-	PUBLIC	e086_Entry, e086_Shortcut, EmuVectorException
+	PUBLIC	e086_Entry, e086_Shortcut
+IFNDEF BC30
+	PUBLIC	EmuVectorException
+ENDIF
 
 		xchg	sp, dx			; match: nothing comes here
 ; where a register is, for the low three bits of an address byte with a word behind it: 12 times the number
@@ -748,7 +761,11 @@ divLong:
 	adc	si, 0
 	adc	di, 0
 	xchg	di, ax			; from here on SI:CX:BX:DI is the remainder
+IFDEF BC30
+	jl	@@to_negative
+ELSE
 	jl	@@word2_negative
+ENDIF
 	cmp	si, b3
 	jb	@@to_word2
 	add	quotient3, 1		; still at least b: once more
@@ -757,6 +774,7 @@ divLong:
 	sbb	bx, b1
 	sbb	cx, b2
 	sbb	si, b3
+@@to_negative:
 	jl	@@word2_negative
 @@to_word2:
 	jmp	@@word2
@@ -789,7 +807,12 @@ divLong:
 	xchg	di, ax
 	jge	@@to_word2		; below zero: b was taken off once too often,
 	mov	dx, si			; or more often than that
+IFDEF BC30
+	neg	dx
+	cmp	dx, b3
+ELSE
 	add	dx, b3
+ENDIF
 	jb	@@word2_negative
 	sub	quotient3, 1
 	sbb	quotientTop, 0
@@ -869,7 +892,12 @@ divLong:
 	sbb	si, ax
 	jge	@@word1
 	mov	dx, cx
+IFDEF BC30
+	neg	dx
+	cmp	dx, b3
+ELSE
 	add	dx, b3
+ENDIF
 	jb	@@word1_negative
 	sub	quotient2, 1
 	sbb	quotient3, ax
@@ -936,7 +964,12 @@ divLong:
 	sbb	cx, ax
 	jge	@@word0
 	mov	dx, bx
+IFDEF BC30
+	neg	dx
+	cmp	dx, b3
+ELSE
 	add	dx, b3
+ENDIF
 	jb	@@word0_negative
 	sub	si, 1
 	sbb	quotient2, ax
@@ -1296,6 +1329,10 @@ partialRemainder	PROC	NEAR
 	xchg	dx, cx
 	xchg	cx, bx
 	sub	di, 10h
+IFDEF BC30
+	or	dx, dx
+	jnz	@@normalize
+ENDIF				; bug in 2.0: without this it loses 16 bits
 	xchg	dx, cx
 	sub	di, 10h
 	or	dx, dx
@@ -1412,7 +1449,7 @@ compareSet:
 	sbb	bx, [di+4]
 	ja	@@single_above
 	neg	bx
-IFDEF TC101
+IFDEF NOT_BC20
 	and	bx, 0FF80h
 ELSE
 	and	bl, 80h
@@ -1420,7 +1457,7 @@ ENDIF
 	jz	@@equal
 	jmp	@@a_nearer
 @@single_above:
-IFDEF TC101
+IFDEF NOT_BC20
 	and	bx, 0FF80h
 ELSE
 	and	bl, 80h
@@ -1481,7 +1518,7 @@ examineNumber	PROC	NEAR
 @@sign:
 	cmp	byte ptr [si+REG_SIGN], 1
 	jne	@@set
-IFDEF TC101
+IFDEF NOT_BC20
 	or	ax, 200h
 ELSE
 	or	ah, 2
@@ -2452,7 +2489,10 @@ storeLongCheck:
 @@carry:
 	adc	ax, 0
 	adc	dx, 0
-	cmp	byte ptr [si+REG_SIGN], 1 ; 80000000h will do, for a negative number. bug: this is not only asked with DX's highest bit set, so
+IFDEF BC30
+	jns	@@sign
+ENDIF
+	cmp	byte ptr [si+REG_SIGN], 1 ; 80000000h will do, for a negative number. bug in 2.0: this is not only asked with DX's highest bit set, so
 	jne	@@to_too_large		; every other number rounded to the nearest, or away from 0, is too large: 5 is stored as 80000000h
 	cmp	dx, 8000h
 	jne	@@to_too_large
@@ -5051,7 +5091,12 @@ raise	ENDP
 
 ; goes to the handler of int 2, where a real 8087's exceptions arrive, with the registers of the program
 EmuVectorException:
+IFDEF BC30
+	call	__fpuint		; AL = the interrupt
+	mov	ah, 35h
+ELSE
 	mov	ax, 3502h
+ENDIF
 	int	21h
 	mov	word ptr ss:__emu.emHandler, bx
 	mov	word ptr ss:__emu.emHandler+2, es

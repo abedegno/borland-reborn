@@ -29,6 +29,16 @@ ENDIF
 	call	NEAR PTR function
 	ENDM
 
+; take two words off the stack; 2.0 pops them into a register it does not need
+DropTwo	MACRO	reg
+IFDEF BC30
+	add	sp, 4
+ELSE
+	pop	reg
+	pop	reg
+ENDIF
+	ENDM
+
 Code_Seg@
 	ASSUME	DS:NOTHING
 
@@ -75,8 +85,7 @@ freeLast	PROC	NEAR
 	push	ax
 @@setBreak:
 	call	__brk
-	pop	ax
-	pop	ax
+	DropTwo	ax
 	ret
 freeLast	ENDP
 
@@ -148,13 +157,20 @@ linkFree	PROC	NEAR
 	or	ax, ax
 	jz	@@first
 	mov	bx, ss			; SS serves as a third data segment for a moment
+IFDEF BC30
+	pushf				; bug in 2.0: it always leaves interrupts on
+ENDIF
 	cli
 	mov	ss, ax
 	mov	es, ss:[FREE_NEXT]
 	mov	ss:[FREE_NEXT], ds
 	mov	ds:[FREE_PREV], ss
 	mov	ss, bx
+IFDEF BC30
+	popf
+ELSE
 	sti
+ENDIF
 	mov	es:[FREE_PREV], ds
 	mov	ds:[FREE_NEXT], es
 	ret
@@ -201,8 +217,7 @@ startHeap	PROC	NEAR
 	push	ax
 	push	ax
 	call	__sbrk			; where does the heap start?
-	pop	bx
-	pop	bx
+	DropTwo	bx
 	and	ax, 15
 	jz	@@aligned
 	mov	dx, 16
@@ -212,8 +227,7 @@ startHeap	PROC	NEAR
 	push	ax
 	push	dx
 	call	__sbrk
-	pop	bx
-	pop	bx
+	DropTwo	bx
 @@aligned:
 	pop	ax
 	push	ax
@@ -226,8 +240,7 @@ startHeap	PROC	NEAR
 	push	bx
 	push	ax
 	call	__sbrk
-	pop	bx
-	pop	bx
+	DropTwo	bx
 	pop	bx
 	cmp	ax, -1
 	je	@@fail
@@ -256,11 +269,15 @@ growHeap	PROC	NEAR
 	push	bx
 	push	ax
 	call	__sbrk
-	pop	bx
-	pop	bx
+	DropTwo	bx
 	pop	bx
 	cmp	ax, -1
 	je	@@fail
+IFDEF BC30
+	and	ax, 15			; the program itself may have moved the break off a paragraph
+	jnz	@@align
+@@aligned:
+ENDIF
 	mov	cx, ___last
 	mov	___last, dx
 	mov	ds, dx
@@ -268,6 +285,24 @@ growHeap	PROC	NEAR
 	mov	ds:[BLOCK_PREV], cx
 	mov	ax, HEADER
 	ret
+IFDEF BC30
+@@align:				; get the bytes up to the next one too, and start there
+	push	bx
+	push	dx
+	neg	ax
+	add	ax, 16
+	xor	bx, bx
+	push	bx
+	push	ax
+	call	__sbrk
+	DropTwo	bx
+	pop	dx
+	pop	bx
+	cmp	ax, -1
+	je	@@fail
+	inc	dx
+	jmp	SHORT @@aligned
+ENDIF
 @@fail:
 	xor	ax, ax
 	cwd
@@ -311,11 +346,19 @@ PubProc@	farmalloc, __CDECL__
 	mov	dx, WORD PTR farSize+2
 	mov	ax, WORD PTR farSize
 mallocCommon:
+IFDEF BC30
+	mov	cx, ax
+	or	cx, dx
+	push	si
+	push	di
+	mov	callerDS, ds
+ELSE
 	push	si
 	push	di
 	mov	callerDS, ds
 	mov	cx, ax
 	or	cx, dx
+ENDIF
 	jz	@@done
 	add	ax, ROUND_UP
 	adc	dx, 0
@@ -376,8 +419,7 @@ moveBlock	PROC	NEAR
 	mov	si, wantLow
 	push	si
 	CallHere	_farmalloc
-	pop	bx
-	pop	bx
+	DropTwo	bx
 	or	dx, dx
 	jnz	@@copy
 	pop	bx
@@ -427,8 +469,7 @@ moveBlock	PROC	NEAR
 @@copied:
 	mov	ds, callerDS
 	CallHere	_farfree
-	pop	dx
-	pop	dx
+	DropTwo	dx
 	pop	dx			; the new block
 	mov	ax, HEADER
 	ret
@@ -462,8 +503,7 @@ cutBlock	PROC	NEAR
 @@freeRest:
 	mov	si, bx
 	CallHere	_farfree
-	pop	dx
-	pop	dx
+	DropTwo	dx
 	mov	dx, si
 	mov	ax, HEADER
 	ret
@@ -476,8 +516,7 @@ cutBlock	PROC	NEAR
 	xor	ax, ax
 	push	ax
 	call	__brk
-	pop	dx
-	pop	dx
+	DropTwo	dx
 	pop	dx
 	mov	ax, HEADER
 	ret
@@ -494,7 +533,7 @@ EndProc@	realloc, __CDECL__
 ENDIF
 
 ; farrealloc(block, size)
-; bug: unlike farmalloc, no check for a megabyte or more, which wraps to a smaller size.
+; bug in 2.0: unlike farmalloc, no check for a megabyte or more, which wraps to a smaller size.
 PubProc@	farrealloc, __CDECL__
 	ARG	oldBlock:DWORD, newSize:DWORD
 	push	bp
@@ -515,6 +554,11 @@ reallocCommon:
 	jz	@@free
 	add	ax, ROUND_UP
 	adc	dx, 0
+IFDEF BC30
+	jc	@@fail
+	test	dx, 0FFF0h
+	jnz	@@fail
+ENDIF
 	mov	cl, 4
 	shr	ax, cl
 	shl	dx, cl
@@ -537,16 +581,27 @@ reallocCommon:
 	push	dx
 	push	ax
 	CallHere	_farmalloc
+IFDEF BC30
+	add	sp, 4
+	jmp	SHORT @@done
+ELSE
 	jmp	SHORT @@drop
+ENDIF
 @@free:
 	push	bx
 	push	ax
 	CallHere	_farfree
+IFDEF BC30
+	add	sp, 4
+@@fail:
+ENDIF
 	xor	ax, ax
 	cwd
+IFNDEF BC30
 @@drop:
 	pop	di
 	pop	di
+ENDIF
 @@done:
 	mov	ds, callerDS
 	pop	di

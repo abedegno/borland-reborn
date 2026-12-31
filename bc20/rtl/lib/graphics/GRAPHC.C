@@ -1,6 +1,8 @@
 /* opts: -B -Tm -O -Z -zC_BGI_TEXT -zDGRAPH -zBDATA -zG */
 /* cc101: TC201 */
 /* opts101: -B -O -Z -zC_TEXT -zDGRAPH -zBDATA -zG */
+/* cc30: BC20 */
+/* opts30: -ms -B -Tm2 -O -Z -zC_BGI_TEXT -zDGRAPH -zBDATA -zG */
 /* library: GRAPHICS */
 /* models: s */
 /* GRAPHC.C: the graphics functions in C: it loads the drivers and the fonts, checks arguments, and
@@ -1400,6 +1402,14 @@ set:
     _gr_settextstyle(font, direction, size);
 }
 
+#ifdef BC30
+void huge setusercharsize(int multX, int divX, int multY, int divY)
+{
+    _gr_setusercharsize(multX, divX, multY, divY);
+    textSettings.charsize = 0;          /* USER_CHAR_SIZE */
+}
+#else
+/* bug: factors above the screen's size are ignored, and the size set before stays, though textsettings says 0 */
 void huge setusercharsize(REGISTER int multX, REGISTER int divX, int multY, int divY)
 {
     if (statusTable->maxX >= multX && statusTable->maxX >= divX && statusTable->maxY >= multY &&
@@ -1407,6 +1417,7 @@ void huge setusercharsize(REGISTER int multX, REGISTER int divX, int multY, int 
         _gr_setusercharsize(multX, divX, multY, divY);
     textSettings.charsize = 0;          /* USER_CHAR_SIZE */
 }
+#endif
 
 /* the height of the font: text does not matter */
 int huge textheight(char far *text)

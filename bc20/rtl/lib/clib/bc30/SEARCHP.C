@@ -46,7 +46,7 @@ store:
 }
 
 /* stores the current directory of drive (1 = A) in dir, without the first \; 0, or DOS's error */
-static int pascal near CurrentDir(int drive, char *dir)
+static int pascal CurrentDir(int drive, char *dir)
 {
 	PUSH_DS
 	asm	mov	ah, 47h
@@ -63,9 +63,9 @@ failed:
 /* builds the full upper case path drive:\dir\name.ext in path and looks for it; 0 when found, or DOS's error */
 static int pascal near TryPath(char *path, char *drive, char *dir, char *name, char *ext, int mode)
 {
+	register char *p;
 	unsigned curdrive;
 	struct find_t ff;
-	register char *p;
 	int length;
 
 	p = path;
