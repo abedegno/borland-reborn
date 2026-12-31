@@ -1,0 +1,17 @@
+; TLINK.DEF: a program for BOSS, the DOS extender (/Tb).
+NAME            tlinkd
+DESCRIPTION     'tlinkd.exe'
+STUB            'STUB.EXE'
+CODE            PRELOAD
+DATA            PRELOAD SINGLE
+PROTMODE
+SEGMENTS
+                BREAK_CODE      CLASS 'CODE' REAL
+                MESSAGES        CLASS 'MESSAGES' NONSHARED
+                STACK_AREA      CLASS 'STACK' NONSHARED
+                ONE_BYTE        CLASS 'ONE_BYTE' NONSHARED
+                BUILTIN_TEXT    CLASS 'BUILTIN' NONSHARED
+                _DATA           CLASS 'DATA' REAL NONSHARED
+                TABLES_TEXT     CLASS 'TABLES' NONSHARED
+                YOM_DATA        CLASS 'FAR_DATA' NONSHARED
+                YOM_TEXT        CLASS 'FAR_DATA' NONSHARED

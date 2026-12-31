@@ -2,7 +2,7 @@
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 PROGRAMS = bgi bgiobj impdef implib msgfilters objxref prjcnvt td286 td386 tdh386 tdinst tdnmi tdremote tdrf tdstrip tdump tfremote tlib trancopy trigraph wrsetup
 
-check: $(PROGRAMS) td tprof tdw tprofw tasm
+check: $(PROGRAMS) td tprof tdw tprofw tasm tlink
 
 $(PROGRAMS):
 	$(MAKE) -C ../bc20/$@ bc30
@@ -25,7 +25,10 @@ tasm:
 tasm-padtest:
 	$(PYTHON) tasm/tools/padtest.py -j 5
 
+tlink:
+	$(PYTHON) tlink/tools/build.py
+
 survey:
 	$(PYTHON) tools/survey.py
 
-.PHONY: check td tprof tdw tprofw tasm tasm-padtest survey $(PROGRAMS)
+.PHONY: check td tprof tdw tprofw tasm tasm-padtest tlink survey $(PROGRAMS)

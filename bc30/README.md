@@ -31,6 +31,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`TDUMP`](../bc20/tdump/) 3.0 | 96,432 | byte-identical | 2.0's BCC, TLINK and libraries, all as released; it has overlays, and the date of the link in it |
 | [`TFREMOTE`](../bc20/tfremote/) 2.0 | 27,730 | byte-identical | as `TDSTRIP`, but by a version of 3.0's BCC that was not sold: one byte is changed |
 | [`TLIB`](../bc20/tlib/) 3.02 | 37,220 | byte-identical | as 2.0's: Turbo C 2.01's TCC and TLINK, and the same library |
+| [`TLINK`](tlink/) 5.0 | 149,033 | byte-identical | TASM 3.0, 2.0's BCC for the C++ names, TLINK 5.0 itself. It runs under Borland's DOS extender, and the stub that starts it is in source too |
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 | [`WRSETUP`](../bc20/wrsetup/) 3.0 | 11,776 | byte-identical | 3.0's own BCC and TLINK 5.0, with 2.0's `WINDOWS.H` and library |
 
@@ -69,7 +70,7 @@ It needs Borland C++ 3.0, Borland C++ 2.0 and Turbo C++ 1.01 in `../toolchains` 
 |---|---|
 | The same files as in 2.0, so they are done | `GREP`, `TOUCH`, `EMSTEST`, `README.COM`, `TCREF`, `TD286INS`, `TDDEV`, `TDMAP`, `TDMEM`, `WINDEBUG.DLL`, two graphics drivers |
 | Near to 2.0: 75 to 100% of the instructions | `BGIOBJ` and four graphics drivers, `TDNMI`, `TDSTRIP`, `TLIB`, `TRIGRAPH`, `TD286`, `IMPLIB`, `TF386`, `TD386`, `TDH386.SYS`, `TRANCOPY`, the message filters, `TFREMOTE`, `TDREMOTE`, `TDINST`, `TFINST`, `TDWINST`, `TDRF`, `WRSETUP`, `PRJCNVT`, `TASM` |
-| Changed more: 50 to 75% | `PRJCFG`, `TLINK`, `TD`, `TPROF`, `MAKER`, `TASMX`, `IMPDEF`, `TDUMP`, `WREMOTE`, `TDW`, `OBJXREF`, `TPROFW` |
+| Changed more: 50 to 75% | `PRJCFG`, `TD`, `TPROF`, `MAKER`, `TASMX`, `IMPDEF`, `TDUMP`, `WREMOTE`, `TDW`, `OBJXREF`, `TPROFW` |
 | Changed very much: below 50% | `BCC`, `CPP`, `BC` (the IDE), `MAKE`, `TEMC`, `PRJ2MAK`, `INSTALL`, `IMPLIBW`, `THELP`, `DPMILOAD` |
 | New | `TCW` (the IDE for Windows), the resource workshop, `WINSIGHT`, `BWCC.DLL`, `H2ASH`, the DPMI host, the libraries as DLLs, and small Windows programs |
 | Not Borland's | `HC`, `RC`, `RCPP`, `WINSTUB` (Microsoft), `UNZIP` (PKWARE); all five are the same files as in 2.0 |
