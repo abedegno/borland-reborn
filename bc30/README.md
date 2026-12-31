@@ -38,14 +38,15 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 | [`WRSETUP`](../bc20/wrsetup/) 3.0 | 11,776 | byte-identical | 3.0's own BCC and TLINK 5.0, with 2.0's `WINDOWS.H` and library |
 
-`make check` builds them all. Of the run-time library, `READA`, `WRITEA` and `VPRINTER` (the core of `printf()`) are
-[in source](../bc20/rtl/lib/clib/) in all five memory models, each in the version of the release and the one before it. `VPRINTER` has
-a third version, which came between those two and is in `IMPLIB` and `IMPDEF`. `SETUPIO` and `PUTC` are in source as well.
-`PRJCNVT` has these two as they were compiled before the release: with `-O1`, but without `-Z`.
+`make check` builds them all, and the run-time libraries for DOS.
 
-The stream classes are nearly done. Borland compiled 3.0's library with the new switch `-O1` (optimise for size). With `-O1 -Vs`,
-180 of the 191 [stream sources](../bc20/rtl/lib/iostream/) of 2.0 give the code of 3.0's modules in the compact model, unchanged. The other eleven
-are `ISTELNG`, `OSTFLOAT`, `SRBCTR1` to `SRBCTR3`, `SRBINIT`, `SRBOFLOW`, `STBTALC`, `STSETF1`, `STSETF2` and `STUNSET`.
+## The run-time libraries
+
+The libraries for DOS [are in source](../bc20/rtl/README.md#the-dos-libraries-of-borland-c-30), together with those of 2.0 and Turbo C++ 1.01.
+`CS` to `CH.LIB`, `MATHS` to `MATHH.LIB`, `EMU.LIB`, `FP87.LIB` and the 21 start-up objects rebuild byte for byte; `GRAPHICS.LIB` and
+`OVERLAY.LIB` link the same. `make rtl` builds them. The libraries for Windows and the class libraries are still to do.
+
+Some programs above have modules from before the release. These are in the same sources, under `EARLY30`.
 
 ### What `printf()` did
 

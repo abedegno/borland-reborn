@@ -30,6 +30,8 @@ What is different in Borland C++ 3.0 is under BC30, and in directories lib/*/bc3
 has -O -Z. A source that had something else says so:
     /* opts30: -O1 -k- */           the switches for Borland C++ 3.0's library
     /* cc30: BC20 */                the compiler, if it is not 3.0's
+    /* models30: s c m l h */       the models, where they are others
+    /* comments30: utime.c 1991-11-06 17:49:34 */   TLIB keeps the comment records, and they have the source's name and time
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -41,7 +43,7 @@ not, the report says which part differs. A module is reported as SAME LINK when 
 file's own arrangement differs (comment records, where data records are cut, the order of names or
 of relocations): TLINK makes the same program from both. OVERLAY.LIB has such modules, because
 Borland assembled it with Turbo Assembler 1.01, which is not in Borland C++ 2.0."""
-import argparse, os, re, shutil, sys, tempfile
+import argparse, os, re, shutil, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -106,6 +108,7 @@ class Source:
     def __init__(self, path, opts=None, windows=False):
         self.path = os.path.abspath(path)
         self.text = None                # a source made here: its text
+        self.comments = None
         head = open(path, encoding='latin1').read(4000)
         def field(k, default):
             m = re.search(r'(?:/\*|;|//)\s*%s:\s*(.*?)\s*(?:\*/|$)' % k, head, re.M)
@@ -121,6 +124,8 @@ class Source:
         if OLD: self.cc = field('cc101', OLD)
         self.tasm = 'TASM101' if self.lib in ('GRAPHICS', 'OVERLAY') else 'BC20'         # (for 1.01's libraries)
         if NEW:
+            self.models = field('models30', self.models).replace(' ', '')
+            self.comments = field('comments30', None)
             if opts is None: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts, self.lib))
             self.cc, self.tasm = field('cc30', 'BC30'), field('tasm30', 'BC30')
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
@@ -132,6 +137,7 @@ class Source:
 class Stub(Source):
     """one of the modules made from lib/win/NOTIMP.LST; it is the same in every model"""
     def __init__(self, path, number, function):
+        self.comments = None
         self.path, self.ext = os.path.abspath(path), '.ASM'
         self.stem = self.module = 'NOTIMP%c%c' % (65 + number // 26, 65 + number % 26)
         self.text = '\tINCLUDE\tNOTIMP.INC\r\n\tNotImp\t%s\r\n\tEND\r\n' % function
@@ -397,6 +403,9 @@ def session(work, sources, models):
         if text:
             p = os.path.join(made, s.stem + s.ext)
             open(p, 'w', encoding='latin1', newline='').write(text)
+            if s.comments:
+                t = time.mktime(time.strptime(s.comments.split(None, 1)[1], '%Y-%m-%d %H:%M:%S'))
+                os.utime(p, (t, t))
         files.append((p if text else s.path, '%s%s' % (s.stem, s.ext)))
         if not s.text and os.path.basename(os.path.dirname(s.path)) in ('tc101', 'bc30'):     # it may be a list of 2.0's files
             for f in re.findall(r'^\s*#include\s+"([\w.]+)"', open(s.path, encoding='latin1').read(), re.M):
@@ -414,8 +423,8 @@ def session(work, sources, models):
             else:
                 # 3.0's library for the small model is made for the tiny one, which has it, too, but for a source that says -ms
                 tiny = NEW and m == 's' and '-ms ' not in s.opts
-                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if tiny else m, SEGMENTS[m == 'h'], s.opts.replace('-ms ', '').replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts.replace('-ms ', ''), (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
-            lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
+                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if tiny else m, SEGMENTS[m == 'h'], s.opts.replace('-ms ', '').replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts.replace('-ms ', ''), (OLD or NEW) and ' -D' + (OLD or NEW), s.module, *([s.comments.split()[0], ''] if s.comments else [s.stem, s.ext])))
+            lines += ['TLIB %s/C %s.LIB +%s.OBJ' % ('' if s.comments else '/0 ', lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]
     tools = lambda *path: os.path.join(ROOT, 'toolchains', *path)

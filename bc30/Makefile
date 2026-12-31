@@ -2,7 +2,7 @@
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 PROGRAMS = bgi bgiobj impdef implib msgfilters objxref prjcnvt td286 td386 tdh386 tdinst tdnmi tdremote tdrf tdstrip tdump tfremote tlib trancopy trigraph wrsetup
 
-check: $(PROGRAMS) maker make-exe td tprof tdw tprofw tasm tasmx tlink
+check: $(PROGRAMS) maker make-exe td tprof tdw tprofw tasm tasmx tlink rtl
 
 $(PROGRAMS):
 	$(MAKE) -C ../bc20/$@ bc30
@@ -49,7 +49,10 @@ tlink:
 tlink-padtest:
 	$(PYTHON) tlink/tools/padtest.py -j 6
 
+rtl:
+	$(MAKE) -C ../bc20/rtl bc30
+
 survey:
 	$(PYTHON) tools/survey.py
 
-.PHONY: check maker make-exe maker-padtest make-padtest td tprof tdw tprofw tasm tasm-padtest tasmx tasmx-padtest tlink tlink-padtest survey $(PROGRAMS)
+.PHONY: check maker make-exe maker-padtest make-padtest td tprof tdw tprofw tasm tasm-padtest tasmx tasmx-padtest tlink tlink-padtest rtl survey $(PROGRAMS)

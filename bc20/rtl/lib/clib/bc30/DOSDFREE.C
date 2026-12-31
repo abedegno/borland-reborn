@@ -1,4 +1,5 @@
-/* opts: -O1 */
+/* opts: -O1 -X */
+/* comments30: dosdfree.c 1991-11-07 10:46:10 */
 /* DOSDFREE.C: _dos_getdiskfree() */
 #include <dos.h>
 #include <errno.h>

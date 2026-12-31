@@ -1,8 +1,8 @@
 /* opts: -O -Z -Vs */
 /* filebuf::open: opens a named file. */
+#include <io.h>
 #include <fstream.h>
 #include <fcntl.h>
-#include <io.h>
 #include <_ios1.h>
 
 /* Opens the file as the ios mode bits say, and empties the buffer. Returns 0 if a file is open

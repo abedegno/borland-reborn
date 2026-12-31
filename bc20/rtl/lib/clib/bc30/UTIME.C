@@ -1,4 +1,5 @@
-/* opts: -O1 */
+/* opts: -O1 -X */
+/* comments30: utime.c 1991-11-06 17:49:34 */
 /* UTIME.C: utime() */
 #include <_time.h>
 #include <dos.h>

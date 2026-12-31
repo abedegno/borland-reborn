@@ -1,14 +1,14 @@
-"""Build Borland C++ 2.0's or Turbo C++ 1.01's libraries from lib/ with the original tools and compare
+"""Build Borland C++ 2.0's, 3.0's or Turbo C++ 1.01's libraries from lib/ with the original tools and compare
 each .LIB file with Borland's, byte for byte.
 
-    ../../.venv/bin/python tools/build.py [tc101] [CS MATHL EMU STARTUP ...] [-j N]
+    ../../.venv/bin/python tools/build.py [bc30 | tc101] [CS MATHL EMU STARTUP ...] [-j N]
 
 1. Every source of the libraries asked for (default: all) is compiled or assembled in the models it
    is in, as tools/libmatch.py does (its text says how), and each module is compared with Borland's.
 2. TLIB puts each library's modules together, in the order Borland's file has them.
 3. STARTUP: the start-up objects C0*.OBJ come from the source Borland ships (STARTUP/C0.ASM and
    C0D.ASM), assembled with the commands in Borland's BUILD-C0.BAT; WILDARGS.OBJ from lib/startup.
-4. SHA-256 against toolchains/BC20/LIB or TC101/LIB. The libraries stay in build/libs/ or build/libs101/. OVERLAY.LIB and
+4. SHA-256 against toolchains/BC20/LIB, BC30/LIB or TC101/LIB. The libraries stay in build/libs/, libs30/ or libs101/. OVERLAY.LIB and
    GRAPHICS.LIB have modules whose object files are arranged differently (libmatch's SAME LINK);
    they are reported as such, and count as right when nothing else differs. Exit status 0 when
    all are right."""
@@ -24,6 +24,7 @@ STARTUP = 'STARTUP'
 # TLIB's switches: /0 leaves the comment records out, /E adds the extended dictionary, /C: names
 # differ in case
 SWITCHES = {'CWIN': '/0', 'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
+SWITCHES_30 = {'MATH': '/0 /C'}
 DEFAULT = '/0 /C /E'
 # FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
 FROM_EMU = ['EMU087', 'E87TRAP', 'PROTFLAG', 'DEFLT87']
@@ -33,8 +34,8 @@ def kind(name):
     return re.sub(r'(C|MATH|OLDSTRM|CWIN)[SCMLH]$', r'\1', name)
 
 
-def put_together(name, modules):
-    """the .LIB file of [(module name, bytes)], or None"""
+def put_together(name, modules, commented=()):
+    """the .LIB file of [(module name, bytes)], or None. COMMENTED are the last modules, whose comment records stay in"""
     w = os.path.join(OUT, name + '_work')
     src = w + '_in'
     for d in (w, src): shutil.rmtree(d, ignore_errors=True)
@@ -44,11 +45,18 @@ def put_together(name, modules):
         p = os.path.join(src, n + '.OBJ')
         open(p, 'wb').write(d)
         files.append((p, n + '.OBJ'))
-    p = os.path.join(src, 'MODULES.RSP')
-    open(p, 'w', newline='').write(' &\r\n'.join('+' + n for n, _ in modules) + '\r\n')
     lib = name + '.LIB'
-    lm.padlib.dosrun(w, files + [(p, 'MODULES.RSP')], ['TLIB %s %s @MODULES.RSP' % (SWITCHES.get(kind(name), DEFAULT), lib)],
-                     [lib], stage=[os.path.join(lm.TC, 'BIN')], timeout=100)
+    switches = (SWITCHES_30 if lm.NEW else {}).get(kind(name)) or SWITCHES.get(kind(name), DEFAULT)
+    lines = []
+    for rsp, sw, names in (('MODULES.RSP', switches, [n for n, _ in modules if n not in commented]),
+                           ('LAST.RSP', switches.replace('/0', ''), [n for n, _ in modules if n in commented])):
+        if not names: continue
+        p = os.path.join(src, rsp)
+        open(p, 'w', newline='').write(' &\r\n'.join('+' + n for n in names) + '\r\n')
+        files.append((p, rsp))
+        lines.append('TLIB %s %s @%s' % (sw, lib, rsp))
+    tlib = os.path.join(lm.TC, 'BIN', 'TLIB.EXE') if lm.NEW else os.path.join(lm.TC, 'BIN')
+    lm.padlib.dosrun(w, files, lines, [lib], stage=[tlib], timeout=100)
     d = lm.padlib.read(os.path.join(w, lib))
     if d is not None: open(os.path.join(OUT, lib), 'wb').write(d)
     for x in (w, src): shutil.rmtree(x, ignore_errors=True)
@@ -73,7 +81,8 @@ def startup():
     d = os.path.join(lm.TC, 'STARTUP')
     lines, outs = startup_lines(open(os.path.join(d, 'BUILD-C0.BAT'), encoding='latin1').read())
     wild = os.path.join(lm.R, 'lib', 'startup', 'WILDARGS.ASM')
-    lines.append('TASM /MX %s%s WILDARGS.ASM,WILDARGS.OBJ' % (lm.Source(wild).opts, ' /D' + lm.OLD if lm.OLD else ''))
+    lines.append('TASM /MX %s%s %s,WILDARGS.OBJ' % (lm.Source(wild).opts, ' /D' + lm.OLD if lm.OLD else '',
+                 'wildargs.asm' if lm.NEW else 'WILDARGS.ASM'))        # the object has the name as it was typed
     outs.append('WILDARGS.OBJ')
     w = os.path.join(OUT, 'startup_work')
     lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'C0W.ASM', 'RULES.ASI') if os.path.exists(os.path.join(d, f))] + [(wild, 'WILDARGS.ASM')],
@@ -102,6 +111,11 @@ def main():
         OUT = os.path.join(lm.R, 'build', 'libs101')
         LIBRARIES = [n for n in LIBRARIES if not n.startswith('CWIN')]
         names = [n for n in names if n != 'TC101'] or LIBRARIES + [STARTUP]
+    if 'BC30' in names:         # only its libraries for DOS so far
+        lm.new_version()
+        OUT = os.path.join(lm.R, 'build', 'libs30')
+        LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))]
+        names = [n for n in names if n != 'BC30'] or LIBRARIES + [STARTUP]
     if set(names) - set(LIBRARIES + [STARTUP]): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
     if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
         sys.exit('no toolchains/%s: run scripts/setup-toolchains.py (docs/SETUP.md)' % os.path.basename(lm.TC))
@@ -119,11 +133,13 @@ def main():
     wrong = {(s.library(m), s.module): w for s in sources for m, w in result[s].items() if w}
     alike = {(l, n) for l, n in wrong if ours.get((l, n)) and n in lm.library(l) and lm.same_link(ours[l, n], lm.library(l)[n])}
 
+    commented = {s.module for s in sources if s.comments}
+
     def one(name):
         order = list(lm.library(name))
         lost = [n for n in order if ours.get((name, n)) is None]
         if lost: return name, 'no module %s' % ', '.join(lost[:8]), None
-        return name, '', put_together(name, [(n, ours[name, n]) for n in order])
+        return name, '', put_together(name, [(n, ours[name, n]) for n in order], commented)
     with ThreadPoolExecutor(a.jobs) as pool:
         for name, why, d in pool.map(one, names):
             orig = lm.padlib.read(os.path.join(lm.TC, 'LIB', name + '.LIB'))

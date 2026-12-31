@@ -1,4 +1,5 @@
-/* opts: -B -Tm2 -O1 */
+/* opts: -B -Tq -Tm2 -O1 -X */
+/* comments30: SEARCHP.C 1991-11-07 00:00:00 */     /* (the time is not recorded) */
 /* SEARCHP.C: __searchpath() and _searchenv(), which look for a file in the directories of an environment variable */
 #include <dir.h>
 #include <dos.h>
@@ -101,6 +102,7 @@ static char *pascal near Search(char *file, int mode, char *env)
 	register char *path;
 	register char *dirs;
 	int flags;
+	int error;
 
 	path = s_path;
 	dirs = NULL;
@@ -118,12 +120,12 @@ static char *pascal near Search(char *file, int mode, char *env)
 	if (mode & 1)
 		dirs = getenv(env);
 	for (;;) {
-		if ((flags = TryPath(path, s_drive, s_dirs, s_fname, s_ext, mode)) == 0)
+		if ((error = TryPath(path, s_drive, s_dirs, s_fname, s_ext, mode)) == 0)
 			break;
-		if (flags != PATHNOTFOUND && mode & 2) {
-			if ((flags = TryPath(path, s_drive, s_dirs, s_fname, ".COM", mode)) == 0)
+		if (error != PATHNOTFOUND && mode & 2) {
+			if ((error = TryPath(path, s_drive, s_dirs, s_fname, ".COM", mode)) == 0)
 				break;
-			if (flags != PATHNOTFOUND && TryPath(path, s_drive, s_dirs, s_fname, ".EXE", mode) == 0)
+			if (error != PATHNOTFOUND && TryPath(path, s_drive, s_dirs, s_fname, ".EXE", mode) == 0)
 				break;
 		}
 		if (dirs == NULL || *dirs == 0) {

@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* filebuf::underflow: reads the next characters from the file. */
-#include <fstream.h>
 #include <io.h>
+#include <fstream.h>
 #include <_ios1.h>
 
 /* Fills the buffer if it is empty, and returns the next character without taking it, or EOF

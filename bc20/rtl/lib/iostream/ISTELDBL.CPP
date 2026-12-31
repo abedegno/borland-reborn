@@ -2,8 +2,8 @@
 /* istream::operator>> into a long double. */
 #include <iostream.h>
 #include <ctype.h>
-#include <errno.h>
 #include <math.h>
+#include <errno.h>
 
 #define DECIMAL_LIMIT   493200L     /* the exponent is kept within this */
 

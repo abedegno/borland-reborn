@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* filebuf::seekoff: moves the file's position. */
-#include <fstream.h>
 #include <io.h>
+#include <fstream.h>
 #include <_ios1.h>
 
 /* Writes what waits in the buffer, moves the file, and empties the buffer. Returns the new

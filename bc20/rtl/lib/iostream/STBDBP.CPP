@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* streambuf::dbp: shows a streambuf's fields, for debugging. */
-#include <iostream.h>
 #include <io.h>
+#include <iostream.h>
 #include <stdio.h>
 #include <string.h>
 

@@ -1,8 +1,9 @@
-# bc20/rtl: the run-time libraries of Borland C++ 2.0 and Turbo C++ 1.01, as source
+# bc20/rtl: the run-time libraries of Borland C++ 2.0, Turbo C++ 1.01 and Borland C++ 3.0, as source
 
 Everything in Borland C++ 2.0's LIB directory but the import library, as C, C++ and assembler source
 that rebuilds the shipped files with the original tools. The same sources build
-[the libraries of Turbo C++ 1.01](#the-libraries-of-turbo-c-101), too. Another, older library, the one
+[the libraries of Turbo C++ 1.01](#the-libraries-of-turbo-c-101) and
+[the DOS libraries of Borland C++ 3.0](#the-dos-libraries-of-borland-c-30), too. Another, older library, the one
 Borland linked its own utilities with, is [described below](#the-library-borland-linked-its-own-utilities-with).
 
 ## Status
@@ -37,6 +38,7 @@ Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
     make modules    every module on its own
     make tc101      the same as check for Turbo C++ 1.01's libraries; this needs Turbo C 2.01 and
                     Turbo Assembler 1.01, too
+    make bc30       the same for Borland C++ 3.0's libraries for DOS
 
     python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
     python3 tools/libmatch.py --dump C FREAD            what Borland's module holds
@@ -155,6 +157,33 @@ These were only read in the code:
   not write that row at all.)
 - `87=N` in the environment keeps the start-up code away from the coprocessor's ports.
 - The overlay manager opens the .EXE file without a share mode.
+
+## The DOS libraries of Borland C++ 3.0
+
+`make bc30` builds them from the same sources, with `BC30` defined:
+
+| Files | Modules in each | Status |
+|---|---|---|
+| `CS`, `CC`, `CM`, `CL`, `CH.LIB` | 588 | byte-identical |
+| `MATHS` to `MATHH.LIB` | 76 | byte-identical |
+| `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
+| `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
+| `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
+| `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
+| `WILDARGS.OBJ` | | byte-identical |
+
+The libraries for Windows and the class libraries are not done yet.
+
+A small change is under `BC30` in the shared source. A module that changed much, or is new, is in a directory
+`bc30` beside the others, and takes the place of the file with the same name. How they were built:
+
+- The C library has `-O1` where 2.0's has `-O -Z`. The maths library keeps `-O -Z`.
+- The small library is compiled for the tiny model (`-mt`), so that it serves both.
+- `GRAPHC`, the C part of `GRAPHICS.LIB`, still has Borland C++ 2.0's compiler.
+- `DOSDFREE`, `SEARCHP` and `UTIME` are the last three modules of `C?.LIB`, and were put in with their comment
+  records. The records of `DOSDFREE` and `UTIME` have the times of the sources, 6 and 7 November 1991. A
+  `comments30:` line in the source gives them.
+- `MATH?.LIB` has no extended dictionary.
 
 ## The library Borland linked its own utilities with
 

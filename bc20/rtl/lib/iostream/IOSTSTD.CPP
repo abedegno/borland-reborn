@@ -1,8 +1,8 @@
 /* opts: -O -Z -k- -Vs */
 /* The standard streams cin, cout, cerr and clog. */
+#include <io.h>
 #include <iostream.h>
 #include <fstream.h>
-#include <io.h>
 
 istream_withassign cin;
 ostream_withassign cout;

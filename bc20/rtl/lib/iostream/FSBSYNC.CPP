@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* filebuf::sync: makes the file agree with the buffer. */
-#include <fstream.h>
 #include <io.h>
+#include <fstream.h>
 
 /* Writes what waits to be written, or moves the file back over what was read ahead and not
    used. Returns EOF if that fails.
