@@ -1043,7 +1043,7 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	push	ss
 	pop	ds
 	ret
-@@3:	mov	cx, 8Ch
+@@3:	mov	cx, E_RECURSIVE_TEXT_MACRO
 	jmp	short @@7
 @@4:	mov	cx, E_TEXT_MACRO_TOO_LONG
 	jmp	short @@7

@@ -408,7 +408,7 @@ sub_CODE0_215E:	push	si
 	pop	si
 	ret
 ; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's list (the dummy argument is
-; already added by DIR_IRP, DIR_IRPC), then the body queued once per item (per character for
+; already added by DIR_GOTO, DIR_WHILE), then the body queued once per item (per character for
 ; IRPC). PARSE_IRP: IRP's list copied to TEXT_BUFFER, its length in MACRO_ARGS_LENGTH: in < >
 ; (nested; "!" keeps the next character; quoted strings whole), or up to a blank or the line's end;
 ; LINE_SCAN_POS is moved past it only in the < > form.
@@ -699,7 +699,7 @@ EXPAND_MACRO_CALL	label	near
 @@12:	test	byte ptr es:[8], 4
 	je	@@13
 	push	cx
-	mov	cx, 9Ch
+	mov	cx, E_MACRO_ARGUMENT_REQUIRED
 	call	ERROR_REPORT
 	pop	cx
 @@13:	mov	ax, word ptr es:[2]

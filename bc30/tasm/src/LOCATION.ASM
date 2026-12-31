@@ -1775,7 +1775,7 @@ SEGMENT_IS_32:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 @@2:	ret
 WARN_LOCATION_OVERFLOW:	test	word ptr ds:[WARNING_FLAGS], WARNF_LCO
 	je	@@1
-	mov	cx, 805Eh
+	mov	cx, E_LOCATION_COUNTER_OVERFLOW+ERRF_WARNING
 	jmp	ERROR_REPORT
 @@1:	ret
 sub_CODE0_42F4:	mov	word ptr ds:[V_6F38], 0

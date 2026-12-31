@@ -20,10 +20,10 @@
 	public	L_CODE0_A6AD, L_CODE0_A6B1, L_CODE0_A6B6, L_CODE0_A6B9, L_CODE0_A784, L_CODE0_A78B
 	public	L_CODE0_A78E, L_CODE0_A9C7, L_CODE0_AA1E, L_CODE0_AA20, L_CODE0_AA26, L_CODE0_ABB9
 	public	L_CODE0_ABCC, L_CODE0_ABF3, MEMBER_HAS_DATA, MEMBER_HAS_NO_DATA, MEMBER_SIZE_DATA
-	public	MEMBER_SIZE_DUP, MEMBER_SIZE_SKIP, NAMED_DB, NAMED_DD, NAMED_DP, NAMED_DQ, NAMED_DT
-	public	NAMED_DW, NAMED_STRUC_OR_RECORD_DATA, NEED_EXPRESSION, PARSE_DUP, REAL_FIRST_TOKEN
-	public	RECORD_INIT_VALUE, RECORD_VALUE_ITEM, R_CODE0_A071, R_CODE0_A0A0, R_CODE0_A0A9
-	public	R_CODE0_A0B2, R_CODE0_A0BB, R_CODE0_A0C4, R_CODE0_A0CD, R_CODE0_A354, R_CODE0_A408
+	public	MEMBER_SIZE_DUP, MEMBER_SIZE_SKIP, DEFINE_BYTES, DEFINE_DWORDS, DEFINE_PWORDS, DEFINE_QWORDS, DEFINE_TBYTES
+	public	DEFINE_WORDS, NAMED_STRUC_OR_RECORD_DATA, NEED_EXPRESSION, PARSE_DUP, REAL_FIRST_TOKEN
+	public	RECORD_INIT_VALUE, RECORD_VALUE_ITEM, R_CODE0_A071, NAMED_DB, NAMED_DW
+	public	NAMED_DD, NAMED_DQ, NAMED_DP, NAMED_DT, R_CODE0_A354, R_CODE0_A408
 	public	R_CODE0_A4B1, R_CODE0_A731, R_CODE0_A745, R_CODE0_A87F, R_CODE0_A921, R_CODE0_A9AA
 	public	R_CODE0_A9CD, R_CODE0_AA36, R_CODE0_AAD6, R_CODE0_AB56, R_CODE0_AB5C, R_CODE0_ABA9
 	public	R_CODE0_ABAE, R_CODE0_ABC7, R_CODE0_ABC9, R_CODE0_ABDD, R_CODE0_ABF5, R_CODE0_ACBE
@@ -87,7 +87,7 @@ RECORD_INIT_VALUE:	mov	es, ax
 	call	sub_CODE0_00C1
 	clc
 	ret
-@@1:	mov	cx, 92h
+@@1:	mov	cx, E_MISSING_TABLE_MEMBER_ID
 	call	ERROR_REPORT
 	call	NEW_OPERAND
 	mov	ax, es
@@ -166,12 +166,12 @@ L_CODE0_9F40:	cmp	dx, word ptr ds:[CURRENT_STRUCTURE]
 	add	si, 2
 @@3:	call	sub_CODE0_A65E
 	jmp	short @@10
-@@4:	mov	cx, 90h
+@@4:	mov	cx, E_NEED_RIGHT_CURLY_BRACKET
 	call	ERROR_REPORT
 	jmp	@@3
 @@5:	mov	cx, E_NEED_ANGLE_BRACKETS
 	jmp	short @@7
-@@6:	mov	cx, 8084h
+@@6:	mov	cx, E_MISSING_OPERAND+ERRF_WARNING
 @@7:	call	ERROR_REPORT
 	jmp	short @@9
 @@8:	add	si, 2
@@ -186,7 +186,7 @@ L_CODE0_9F40:	cmp	dx, word ptr ds:[CURRENT_STRUCTURE]
 ; without a name (DX zero), like DIR_DB.
 STRUC_OR_RECORD_DATA	label	near
 	xor	dx, dx
-; NAMED_STRUC_OR_RECORD_DATA: the same with the name DX, like NAMED_DB: a record (IS_RECORD) by
+; NAMED_STRUC_OR_RECORD_DATA: the same with the name DX, like DEFINE_BYTES: a record (IS_RECORD) by
 ; its type code and debug type (RECORD_TYPE_INFO's BL and BP), a structure as size code 0Ah
 ; (error E_NOT_ALLOWED_IN_STRUCTURE for the structure being defined), each with its value handlers,
 ; then DEFINE_DATA.
@@ -270,39 +270,39 @@ L_CODE0_A07F:	mov	word ptr ds:[DATA_TYPE_SYMBOL], 0
 	jmp	short DEFINE_DATA
 ; DIR_DB: the DB directive.
 DIR_DB:	xor	dx, dx
-R_CODE0_A0A0:	mov	bp, 8
 ; NAMED_DB: name DB.
-NAMED_DB:	mov	al, 1
+NAMED_DB:	mov	bp, 8
+DEFINE_BYTES:	mov	al, 1
 	jmp	short DATA_DIRECTIVE
 ; DIR_DW: the DW directive.
 DIR_DW:	xor	dx, dx
-R_CODE0_A0A9:	mov	bp, 0Ah
 ; NAMED_DW: name DW.
-NAMED_DW:	mov	al, 2
+NAMED_DW:	mov	bp, 0Ah
+DEFINE_WORDS:	mov	al, 2
 	jmp	short DATA_DIRECTIVE
 ; DIR_DD: the DD directive.
 DIR_DD:	xor	dx, dx
-R_CODE0_A0B2:	mov	bp, 0Ch
 ; NAMED_DD: name DD.
-NAMED_DD:	mov	al, 3
+NAMED_DD:	mov	bp, 0Ch
+DEFINE_DWORDS:	mov	al, 3
 	jmp	short DEFINE_DATA_REAL
 ; DIR_DQ: the DQ directive.
 DIR_DQ:	xor	dx, dx
-R_CODE0_A0BB:	mov	bp, 16h
 ; NAMED_DQ: name DQ.
-NAMED_DQ:	mov	al, 4
+NAMED_DQ:	mov	bp, 16h
+DEFINE_QWORDS:	mov	al, 4
 	jmp	short DEFINE_DATA_REAL
 ; DIR_DP: the DP and DF directives.
 DIR_DP:	xor	dx, dx
-R_CODE0_A0C4:	mov	bp, 18h
 ; NAMED_DP: name DP and name DF.
-NAMED_DP:	mov	al, 5
+NAMED_DP:	mov	bp, 18h
+DEFINE_PWORDS:	mov	al, 5
 	jmp	short DATA_DIRECTIVE
 ; DIR_DT: the DT directive.
 DIR_DT:	xor	dx, dx
-R_CODE0_A0CD:	mov	bp, 17h
 ; NAMED_DT: name DT.
-NAMED_DT:	mov	al, 6
+NAMED_DT:	mov	bp, 17h
+DEFINE_TBYTES:	mov	al, 6
 	jmp	short DEFINE_DATA_REAL
 DATA_DIRECTIVE:	mov	word ptr ds:[DATA_FIRST_TOKEN_HANDLER], offset NEXT_TOKEN
 ; DATA_DIRECTIVE: the common start of DB, DW and DP/DF (AL 1, 2, 5; DD, DQ and DT go through
@@ -688,7 +688,7 @@ R_CODE0_A408:	call	NEXT_TOKEN
 	jne	@@7
 	add	si, 2
 	jmp	DATA_DUP_COUNT
-@@7:	mov	cx, 90h
+@@7:	mov	cx, E_NEED_RIGHT_CURLY_BRACKET
 	call	ERROR_REPORT
 	jmp	DATA_DUP_COUNT
 R_CODE0_A4B1:	and	bh, bh
@@ -778,7 +778,7 @@ STRUC_VALUE_ITEM	equ	$
 	jne	@@10
 	add	si, 2
 	jmp	DATA_DUP_COUNT
-@@10:	mov	cx, 90h
+@@10:	mov	cx, E_NEED_RIGHT_CURLY_BRACKET
 	jmp	@@6
 sub_CODE0_A597:	mov	word ptr ds:[DATA_VALUE_KIND], 0
 L_CODE0_A59D:	call	NEXT_TOKEN
@@ -945,7 +945,7 @@ INIT_SKIP_TOKEN:	pop	es
 	jne	@@1
 	add	si, 2
 	jmp	L_CODE0_A6AD
-@@1:	mov	cx, 90h
+@@1:	mov	cx, E_NEED_RIGHT_CURLY_BRACKET
 	jmp	L_CODE0_A6B9
 R_CODE0_A731:	push	dx
 	push	ax

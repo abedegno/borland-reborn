@@ -652,7 +652,7 @@ sub_CODE0_6C31:	call	START_ONE_OPERAND
 @@5:	mov	cl, 0EBh
 	call	EMIT_SHORT_JUMP
 	jmp	FLUSH_EMITTED
-; ENC_CALL: the encoder of CALL (from INS_CALL): an operand in memory, or one CALL_TARGET_KIND
+; ENC_CALL: the encoder of CALL (from INS_JMP): an operand in memory, or one CALL_TARGET_KIND
 ; sends the indirect way, is checked (WARN_NEEDS_BRACKETS, NEED_JUMP_SIZE: a word, doubleword or
 ; quadword, or six bytes under .386) and emitted as FFh /2 or /3 (INDIRECT_JUMP_FORM, CL = 10h); a
 ; far label (TC_TYPED+TC_FAR) gives a far CALL (9Ah), or under SMART with the target in this segment

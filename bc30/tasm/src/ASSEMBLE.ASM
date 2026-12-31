@@ -1011,7 +1011,7 @@ sub_CODE0_F7AF:	call	NEXT_TOKEN
 	call	PARSE_TWO_OPERANDS
 	pop	dx
 	ret
-@@1:	mov	cx, E_SEGMENT_ASSUMED_32_BIT
+@@1:	mov	cx, E_NEED_RECORD_FIELD_NAME
 	call	ERROR_REPORT
 	xor	dx, dx
 	push	dx

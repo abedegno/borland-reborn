@@ -153,34 +153,34 @@ DGROUP	group	DATA,BSS,STK
 	extrn	DIR_ELSEIFIDN:near, DIR_ELSEIFIDNI:near, DIR_ELSEIFNB:near, DIR_ELSEIFNDEF:near
 	extrn	DIR_EMUL:near, DIR_END:near, DIR_ENDIF:near, DIR_ENDM:near, DIR_ENDP:near
 	extrn	DIR_ENDS:near, DIR_ERRIF:near, DIR_ERRIF1:near, DIR_ERRIF2:near, DIR_ERRIFDEF:near
-	extrn	DIR_ERRIFDIF:near, DIR_ERRIFE:near, DIR_ERRIFIDN:near, DIR_EVENDATA:near
+	extrn	DIR_ERRIFIDNI:near, DIR_ERRIFE:near, DIR_ERRIFB:near, DIR_EVENDATA:near
 	extrn	DIR_EXITM:near, DIR_FARDATA:near, DIR_GLOBAL:near, DIR_GROUP:near, DIR_IDEAL:near
 	extrn	DIR_IF:near, DIR_IF1:near, DIR_IF2:near, DIR_IFB:near, DIR_IFDEF:near, DIR_IFDIF:near
 	extrn	DIR_IFDIFI:near, DIR_IFE:near, DIR_IFIDN:near, DIR_IFIDNI:near, DIR_IFNB:near
-	extrn	DIR_IFNDEF:near, DIR_INCLUDE:near, DIR_IRP:near, DIR_IRPC:near, DIR_JUMPS:near
+	extrn	DIR_IFNDEF:near, DIR_INCLUDE:near, DIR_GOTO:near, DIR_WHILE:near, DIR_JUMPS:near
 	extrn	DIR_LABEL:near, DIR_LOCAL:near, DIR_LOCALS:near, DIR_MACRO:near, DIR_MASM:near
-	extrn	DIR_MASM51:near, DIR_MODEL:near, DIR_MULTERRS:near, DIR_NAME:near, DIR_NOEMUL:near
-	extrn	DIR_NOJUMPS:near, DIR_NOLOCALS:near, DIR_NOMASM51:near, DIR_NOMULTERRS:near
+	extrn	DIR_SMALLSTACK:near, INS_EXITCODE:near, DIR_MULTERRS:near, DIR_NAME:near, DIR_NOEMUL:near
+	extrn	DIR_NOJUMPS:near, DIR_NOLOCALS:near, DIR_LARGESTACK:near, DIR_NOMULTERRS:near
 	extrn	DIR_NOSMART:near, DIR_NOWARN:near, DIR_ORG:near, DIR_P186:near, DIR_P286:near
 	extrn	DIR_P286N:near, DIR_P287:near, DIR_P386:near, DIR_P386N:near, DIR_P387:near
 	extrn	DIR_P486:near, DIR_P486N:near, DIR_P8086:near, DIR_P8087:near, DIR_PAGE:near
-	extrn	DIR_PCT:near, DIR_PCT_BIN:near, DIR_PCT_CONDS:near, DIR_PCT_CREF:near
+	extrn	DIR_PCT:near, DIR_INCLUDELIB:near, DIR_PCT_CONDS:near, DIR_PCT_CREF:near
 	extrn	DIR_PCT_CREFALL:near, DIR_PCT_CREFREF:near, DIR_PCT_CREFUREF:near, DIR_PCT_CTLS:near
-	extrn	DIR_PCT_DEPTH:near, DIR_PCT_INCL:near, DIR_PCT_LINUM:near, DIR_PCT_LIST:near
+	extrn	DIR_ERRIFNDEF:near, DIR_PCT_INCL:near, DIR_ERRIFDIF:near, DIR_PCT_LIST:near
 	extrn	DIR_PCT_MACS:near, DIR_PCT_NEWPAGE:near, DIR_PCT_NOCONDS:near, DIR_PCT_NOCREF:near
 	extrn	DIR_PCT_NOCTLS:near, DIR_PCT_NOINCL:near, DIR_PCT_NOLIST:near, DIR_PCT_NOMACS:near
-	extrn	DIR_PCT_NOSYMS:near, DIR_PCT_NOTOC:near, DIR_PCT_NOTRUNC:near, DIR_PCT_PAGESIZE:near
-	extrn	DIR_PCT_PCNT:near, DIR_PCT_POPLCTL:near, DIR_PCT_PUSHLCTL:near, DIR_PCT_SUBTTL:near
-	extrn	DIR_PCT_SYMS:near, DIR_PCT_TEXT:near, DIR_PCT_TITLE:near, DIR_PCT_TOC:near
-	extrn	DIR_PCT_TRUNC:near, DIR_PNO87:near, DIR_PROC:near, DIR_PUBLIC:near, DIR_PUBLICDLL:near
-	extrn	DIR_PURGE:near, DIR_QDEBUG:near, DIR_QUIRKS:near, DIR_RADIX:near, DIR_REPT:near
-	extrn	DIR_SMART:near, DIR_STACK:near, DIR_STARTUPCODE:near, DIR_STRUC:near, DIR_SUBTTL:near
-	extrn	DIR_TITLE:near, DIR_UDATASEG:near, DIR_UFARDATA:near, DIR_UNION:near, DIR_USES:near
+	extrn	DIR_PCT_NOSYMS:near, DIR_PCT_NOTOC:near, DIR_QUIRKS:near, DIR_PCT_PAGESIZE:near
+	extrn	DIR_ERRIFIDN:near, DIR_PCT_POPLCTL:near, DIR_PCT_PUSHLCTL:near, DIR_PCT_SUBTTL:near
+	extrn	DIR_PCT_SYMS:near, DIR_ARG:near, DIR_PCT_TITLE:near, DIR_PCT_TOC:near
+	extrn	DIR_NOMASM51:near, DIR_PNO87:near, DIR_PROC:near, DIR_EXTRN:near, DIR_PUBLICDLL:near
+	extrn	DIR_PURGE:near, DIR_QDEBUG:near, DIR_MASM51:near, DIR_RADIX:near, DIR_REPT:near
+	extrn	DIR_SMART:near, DIR_STACK:near, DIR_STARTUPCODE:near, NAMED_STRUC:near, DIR_SUBTTL:near
+	extrn	DIR_TITLE:near, DIR_UDATASEG:near, DIR_UFARDATA:near, NAMED_UNION:near, DIR_USES:near
 	extrn	DIR_WARN:near, ENDS_STATEMENT:near, EPILOG_NORMAL:near, EPILOG_ODDFAR:near
 	extrn	EPILOG_ODDNEAR:near, EPILOG_WINDOWS:near, INS_AAA:near, INS_AAD:near, INS_AAM:near
 	extrn	INS_AAS:near, INS_ADC:near, INS_ADD:near, INS_AND:near, INS_ARPL:near, INS_BOUND:near
 	extrn	INS_BSF:near, INS_BSR:near, INS_BSWAP:near, INS_BT:near, INS_BTC:near, INS_BTR:near
-	extrn	INS_BTS:near, INS_CALL:near, INS_CBW:near, INS_CDQ:near, INS_CLC:near, INS_CLD:near
+	extrn	INS_BTS:near, INS_JMP:near, INS_CBW:near, INS_CDQ:near, INS_CLC:near, INS_CLD:near
 	extrn	INS_CLI:near, INS_CLTS:near, INS_CMC:near, INS_CMP:near, INS_CMPS:near, INS_CMPSB:near
 	extrn	INS_CMPSD:near, INS_CMPSW:near, INS_CMPXCHG:near, INS_CWD:near, INS_CWDE:near
 	extrn	INS_DAA:near, INS_DAS:near, INS_DEC:near, INS_DIV:near, INS_ENTER:near
@@ -202,7 +202,7 @@ DGROUP	group	DATA,BSS,STK
 	extrn	INS_FSUBP:near, INS_FSUBR:near, INS_FSUBRP:near, INS_FTST:near, INS_FUCOM:near
 	extrn	INS_FUCOMP:near, INS_FUCOMPP:near, INS_FWAIT:near, INS_FXAM:near, INS_FXCH:near
 	extrn	INS_FXTRACT:near, INS_FYL2X:near, INS_FYL2XP1:near, INS_HLT:near, INS_IDIV:near
-	extrn	INS_IMUL:near, INS_IN:near, INS_INC:near, INS_INS:near, INS_INSB:near, INS_INSD:near
+	extrn	INS_FASTIMUL:near, INS_IN:near, INS_INC:near, INS_INS:near, INS_INSB:near, INS_INSD:near
 	extrn	INS_INSW:near, INS_INT:near, INS_INTO:near, INS_INVD:near, INS_INVLPG:near
 	extrn	INS_IRET:near, INS_IRETD:near, INS_JA:near, INS_JAE:near, INS_JB:near, INS_JBE:near
 	extrn	INS_JCXZ:near, INS_JE:near, INS_JECXZ:near, INS_JG:near, INS_JGE:near, INS_JL:near
@@ -229,24 +229,24 @@ DGROUP	group	DATA,BSS,STK
 	extrn	INS_SETP:near, INS_SETS:near, INS_SGDT:near, INS_SHLD:near, INS_SHR:near
 	extrn	INS_SHRD:near, INS_SIDT:near, INS_SLDT:near, INS_SMSW:near, INS_STC:near, INS_STD:near
 	extrn	INS_STI:near, INS_STOS:near, INS_STOSB:near, INS_STOSD:near, INS_STOSW:near
-	extrn	INS_STR:near, INS_SUB:near, INS_TEST:near, INS_VERR:near, INS_VERW:near, INS_WAIT:near
-	extrn	INS_WBINVD:near, INS_XADD:near, INS_XCHG:near, INS_XLAT:near, INS_XLATB:near
+	extrn	INS_STR:near, INS_SUB:near, INS_GETFIELD:near, INS_VERR:near, INS_VERW:near, INS_WAIT:near
+	extrn	INS_WBINVD:near, INS_XADD:near, INS_SETFIELD:near, INS_XLAT:near, INS_XLATB:near
 	extrn	INS_XOR:near, LIST_INIT:far, NAMED_CATSTR:near, NAMED_COLON:near, NAMED_ENDP:near
 	extrn	NAMED_EQU:near, NAMED_EQUALS:near, NAMED_GROUP:near, NAMED_INSTR:near
-	extrn	NAMED_LABEL:near, NAMED_MACRO:near, NAMED_PROC:near, NAMED_RECORD:near
-	extrn	NAMED_SEGMENT:near, NAMED_SIZESTR:near, NAMED_STRUC:near, NAMED_SUBSTR:near
-	extrn	NAMED_UNION:near, PROLOG_NORMAL:near, PROLOG_ODDFAR:near, PROLOG_ODDNEAR:near
-	extrn	PROLOG_WINDOWS:near, QDEBUG_C:near, R_CODE0_A0A0:near, R_CODE0_A0A9:near
-	extrn	R_CODE0_A0B2:near, R_CODE0_A0BB:near, R_CODE0_A0C4:near, R_CODE0_A0CD:near
-	extrn	R_CODE0_B513:near, R_CODE0_B521:near, R_CODE0_B52F:near, R_CODE0_B534:near
-	extrn	R_CODE0_B539:near, R_CODE0_B551:near, R_CODE0_B68E:near, R_CODE0_BADF:near
-	extrn	R_CODE0_BAE4:near, R_CODE0_BAE9:near, R_CODE0_BAEE:near, R_CODE0_BAF3:near
-	extrn	R_CODE0_BAF8:near, R_CODE0_BB12:near, R_CODE0_BB1F:near, R_CODE0_BDB7:near
-	extrn	R_CODE0_C5D8:near, R_CODE0_C82F:near, R_CODE0_C8C3:near, R_CODE0_C8ED:near
-	extrn	R_CODE0_CC67:near, R_CODE0_CE1C:near, R_CODE0_D3DD:near, R_CODE0_D5F7:near
-	extrn	R_CODE0_D63E:near, R_CODE0_DEBE:near, R_CODE0_E182:near, R_CODE0_E188:near
-	extrn	R_CODE0_E2C1:near, R_CODE0_E340:near, R_CODE0_E3E3:near, R_CODE0_E3E9:near
-	extrn	R_CODE0_E420:near, R_CODE0_E426:near, R_CODE0_E52C:near, R_CODE0_E532:near
+	extrn	NAMED_LABEL:near, NAMED_MACRO:near, NAMED_PROC:near, DIR_TBLINST:near
+	extrn	NAMED_SEGMENT:near, NAMED_SIZESTR:near, DIR_STRUC:near, NAMED_SUBSTR:near
+	extrn	DIR_UNION:near, PROLOG_NORMAL:near, PROLOG_ODDFAR:near, PROLOG_ODDNEAR:near
+	extrn	PROLOG_WINDOWS:near, DIR_EVEN:near, NAMED_DB:near, NAMED_DW:near
+	extrn	NAMED_DD:near, NAMED_DQ:near, NAMED_DP:near, NAMED_DT:near
+	extrn	INS_XCHG:near, INS_TEST:near, INS_MASKFLAG:near, INS_SETFLAG:near
+	extrn	INS_FLIPFLAG:near, INS_TESTFLAG:near, INS_IMUL:near, DIR_PCT_DEPTH:near
+	extrn	DIR_PCT_LINUM:near, DIR_PCT_PCNT:near, DIR_PCT_BIN:near, DIR_PCT_TEXT:near
+	extrn	DIR_PCT_TABSIZE:near, DIR_PCT_TRUNC:near, DIR_PCT_NOTRUNC:near, DIR_MODEL:near
+	extrn	DIR_PCT_OUT:near, DIR_ERR:near, DIR_ERRIFDIFI:near, DIR_ERRIFNB:near
+	extrn	DIR_VERSION:near, INS_CALL:near, DIR_PUBLIC:near, DIR_IRP:near
+	extrn	DIR_IRPC:near, DIR_SEGMENT:near, DIR_RECORD:near, NAMED_RECORD:near
+	extrn	DIR_TBLPTR:near, DIR_TBLINIT:near, DIR_TYPEDEF:near, NAMED_TYPEDEF:near
+	extrn	DIR_ENUM:near, NAMED_ENUM:near, DIR_TABLE:near, NAMED_TABLE:near
 	extrn	SYMBOLS_INIT:far
 DATA	segment byte public 'DATA'
 	extrn	LAYOUT_PAGE_HEADINGS:byte, LIST_TEXTS_END:byte
@@ -327,58 +327,58 @@ CPU_EQU_VALUE_TEXT	db	'0101H', 0
 ; NAMED_STATEMENT_TABLE: Jump table of handlers for statements whose name comes first, such as name
 ; EQU and name SIZESTR.
 NAMED_STATEMENT_TABLE	dw	offset NAMED_SIZESTR, offset NAMED_CATSTR, offset NAMED_SUBSTR, offset NAMED_INSTR
-	dw	offset R_CODE0_A0C4, offset R_CODE0_A0C4
+	dw	offset NAMED_DP, offset NAMED_DP
 	dw	offset NAMED_COLON, offset NAMED_EQUALS
-	dw	offset R_CODE0_A0A0, offset R_CODE0_A0A9, offset R_CODE0_A0B2
+	dw	offset NAMED_DB, offset NAMED_DW, offset NAMED_DD
 	dw	offset NAMED_EQU
-	dw	offset R_CODE0_A0BB, offset R_CODE0_A0CD
+	dw	offset NAMED_DQ, offset NAMED_DT
 	dw	offset NAMED_PROC, offset NAMED_ENDP, offset NAMED_LABEL, offset NAMED_SEGMENT
 	dw	offset ENDS_STATEMENT, offset NAMED_GROUP, offset NAMED_MACRO
-	dw	offset DIR_STRUC
-	dw	offset R_CODE0_E188
-	dw	offset DIR_UNION
-	dw	offset R_CODE0_E532, offset R_CODE0_E426, offset R_CODE0_E3E9
-V_25E6	dw	offset R_CODE0_C8C3
-	dw	offset DIR_ERRIFDIF
+	dw	offset NAMED_STRUC
+	dw	offset NAMED_RECORD
+	dw	offset NAMED_UNION
+	dw	offset NAMED_TABLE, offset NAMED_ENUM, offset NAMED_TYPEDEF
+V_25E6	dw	offset DIR_ERRIFDIFI
+	dw	offset DIR_ERRIFIDNI
 
 ; STATEMENT_HANDLER_TABLE: Jump table of directive and instruction handlers indexed by keyword
 ; number.
 STATEMENT_HANDLER_TABLE	dw	offset DIR_COMMENT
-	dw	offset R_CODE0_C82F
+	dw	offset DIR_ERR
 	dw	offset DIR_ERRIF, offset DIR_ERRIFE, offset DIR_ERRIF1
 	dw	offset DIR_ERRIF2
-	dw	offset DIR_ERRIFIDN, offset DIR_ERRIFDEF, offset DIR_PCT_LINUM, offset DIR_PCT_PCNT
-	dw	offset R_CODE0_C8ED
-	dw	offset DIR_PCT_DEPTH
-	dw	offset R_CODE0_C5D8
+	dw	offset DIR_ERRIFB, offset DIR_ERRIFDEF, offset DIR_ERRIFDIF, offset DIR_ERRIFIDN
+	dw	offset DIR_ERRIFNB
+	dw	offset DIR_ERRIFNDEF
+	dw	offset DIR_PCT_OUT
 	dw	offset DIR_TITLE, offset DIR_SUBTTL
 	dw	offset DIR_IF, offset DIR_IFE, offset DIR_IF1, offset DIR_IF2, offset DIR_IFB, offset DIR_IFDEF
 	dw	offset DIR_IFDIF, offset DIR_IFIDN, offset DIR_IFNB, offset DIR_IFNDEF
-	dw	offset DIR_INCLUDE, offset DIR_NAME, offset DIR_PUBLIC
-	dw	offset R_CODE0_D3DD
+	dw	offset DIR_INCLUDE, offset DIR_NAME, offset DIR_EXTRN
+	dw	offset DIR_PUBLIC
 	dw	offset DIR_REPT
-	dw	offset R_CODE0_D5F7, offset R_CODE0_D63E
+	dw	offset DIR_IRP, offset DIR_IRPC
 	dw	offset DIR_IFDIFI
 	dw	offset DIR_IFIDNI
-	dw	offset DIR_PCT_BIN
+	dw	offset DIR_INCLUDELIB
 	dw	offset DIR_ELSEIF, offset DIR_ELSEIFE, offset DIR_ELSEIF1, offset DIR_ELSEIF2
 	dw	offset DIR_ELSEIFB, offset DIR_ELSEIFDEF, offset DIR_ELSEIFDIF, offset DIR_ELSEIFIDN
 	dw	offset DIR_ELSEIFNB, offset DIR_ELSEIFNDEF, offset DIR_ELSEIFDIFI, offset DIR_ELSEIFIDNI
 	dw	offset DIR_PCT
 	dw	offset DIR_COMM, offset DIR_GLOBAL, offset DIR_PUBLICDLL
-	dw	offset DIR_IRPC, offset DIR_IRP
+	dw	offset DIR_WHILE, offset DIR_GOTO
 	dw	offset DIR_DB, offset DIR_DW
 	dw	offset DIR_DD, offset DIR_DQ, offset DIR_DP, offset DIR_DP, offset DIR_DT, offset INS_ADD
 	dw	offset INS_OR, offset INS_ADC, offset INS_SBB, offset INS_AND, offset INS_SUB, offset INS_XOR
 	dw	offset INS_CMP
-	dw	offset R_CODE0_B513, offset R_CODE0_B521
+	dw	offset INS_XCHG, offset INS_TEST
 	dw	offset INS_MOV, offset INS_ESC
+	dw	offset INS_JMP
 	dw	offset INS_CALL
-	dw	offset R_CODE0_CE1C
 	dw	offset INS_INT, offset INS_INC, offset INS_DEC, offset INS_PUSH, offset INS_POP
 	dw	offset INS_AAD, offset INS_AAM, offset INS_IN, offset INS_OUT, offset INS_LEA, offset INS_LDS
 	dw	offset INS_LES, offset INS_DIV, offset INS_MUL, offset INS_IDIV
-	dw	offset R_CODE0_B68E
+	dw	offset INS_IMUL
 	dw	offset INS_NEG
 	dw	offset INS_NOT, offset INS_ROL, offset INS_ROR, offset INS_SAL, offset INS_SAL, offset INS_SAR
 	dw	offset INS_SHR, offset INS_RCL, offset INS_RCR, offset INS_AAA, offset INS_AAS, offset INS_CBW
@@ -437,63 +437,63 @@ STATEMENT_HANDLER_TABLE	dw	offset DIR_COMMENT
 	dw	offset INS_LOOPD, offset INS_LOOPDE, offset INS_LOOPDE, offset INS_LOOPDNE, offset INS_LOOPDNE
 	dw	offset INS_JECXZ
 	dw	offset DIR_QDEBUG, offset DIR_LOCAL
-	dw	offset DIR_PCT_TEXT
+	dw	offset DIR_ARG
 	dw	offset DIR_USES, offset DIR_ASSUME, offset DIR_ALIGN, offset DIR_DISPLAY
 	dw	offset DIR_DOSSEG
-	dw	offset R_CODE0_BDB7
+	dw	offset DIR_MODEL
 	dw	offset DIR_CODESEG, offset DIR_STACK, offset DIR_CONST
 	dw	offset DIR_DATASEG, offset DIR_UDATASEG, offset DIR_FARDATA, offset DIR_UFARDATA
-	dw	offset QDEBUG_C, offset DIR_EVENDATA, offset DIR_EXITM, offset DIR_ENDM
-	dw	offset R_CODE0_C82F
+	dw	offset DIR_EVEN, offset DIR_EVENDATA, offset DIR_EXITM, offset DIR_ENDM
+	dw	offset DIR_ERR
 	dw	offset DIR_ERRIF, offset DIR_ERRIFE, offset DIR_ERRIF1, offset DIR_ERRIF2
-	dw	offset DIR_ERRIFIDN, offset DIR_ERRIFDEF
-	dw	offset DIR_PCT_LINUM
-	dw	offset DIR_PCT_PCNT
-	dw	offset R_CODE0_C8ED, offset DIR_PCT_DEPTH, offset R_CODE0_C8C3
+	dw	offset DIR_ERRIFB, offset DIR_ERRIFDEF
 	dw	offset DIR_ERRIFDIF
+	dw	offset DIR_ERRIFIDN
+	dw	offset DIR_ERRIFNB, offset DIR_ERRIFNDEF, offset DIR_ERRIFDIFI
+	dw	offset DIR_ERRIFIDNI
 	dw	offset DIR_ELSE, offset DIR_ENDIF, offset DIR_ORG, offset DIR_RADIX, offset DIR_P8086
 	dw	offset DIR_P186, offset DIR_P286N, offset DIR_P286, offset DIR_P386N, offset DIR_P386
 	dw	offset DIR_PNO87, offset DIR_P8087, offset DIR_P287
 	dw	offset DIR_P387, offset DIR_MULTERRS, offset DIR_NOMULTERRS, offset DIR_WARN, offset DIR_NOWARN
-	dw	offset DIR_QUIRKS
-	dw	offset DIR_PCT_TRUNC
+	dw	offset DIR_MASM51
+	dw	offset DIR_NOMASM51
 	dw	offset DIR_EMUL, offset DIR_NOEMUL, offset DIR_IDEAL
 	dw	offset DIR_MASM
-	dw	offset DIR_PCT_NOTRUNC
+	dw	offset DIR_QUIRKS
 	dw	offset DIR_JUMPS, offset DIR_NOJUMPS, offset DIR_SMART
 	dw	offset DIR_NOSMART, offset DIR_LOCALS, offset DIR_NOLOCALS, offset DIR_MACRO
 	dw	offset DIR_PURGE
-	dw	offset NAMED_STRUC
-	dw	offset NAMED_UNION
-	dw	offset R_CODE0_E182
-	dw	offset R_CODE0_DEBE, offset DIR_ENDS, offset DIR_PROC, offset DIR_ENDP
-	dw	offset DIR_LABEL, offset DIR_GROUP, offset DIR_END, offset R_CODE0_BAF8, offset DIR_PCT_CREF
+	dw	offset DIR_STRUC
+	dw	offset DIR_UNION
+	dw	offset DIR_RECORD
+	dw	offset DIR_SEGMENT, offset DIR_ENDS, offset DIR_PROC, offset DIR_ENDP
+	dw	offset DIR_LABEL, offset DIR_GROUP, offset DIR_END, offset DIR_PCT_TABSIZE, offset DIR_PCT_CREF
 	dw	offset DIR_PCT_LIST, offset DIR_PCT_NOCREF, offset DIR_PCT_NOLIST, offset DIR_PCT_MACS
 	dw	offset DIR_PCT_CONDS, offset DIR_PCT_NOMACS, offset DIR_PCT_NOCONDS, offset DIR_PCT_INCL
 	dw	offset DIR_PCT_NOINCL, offset DIR_PCT_CREFALL, offset DIR_PCT_CREFREF, offset DIR_PCT_CREFUREF
 	dw	offset DIR_PCT_TOC, offset DIR_PCT_NOTOC, offset DIR_PCT_SYMS, offset DIR_PCT_NOSYMS
 	dw	offset DIR_PCT_CTLS, offset DIR_PCT_NOCTLS
-	dw	offset R_CODE0_BB12, offset R_CODE0_BB1F
+	dw	offset DIR_PCT_TRUNC, offset DIR_PCT_NOTRUNC
 	dw	offset DIR_PCT_PUSHLCTL, offset DIR_PCT_POPLCTL, offset DIR_PCT_NEWPAGE, offset DIR_PCT_PAGESIZE
 	dw	offset DIR_PCT_TITLE, offset DIR_PCT_SUBTTL
-	dw	offset R_CODE0_BADF, offset R_CODE0_BAE4, offset R_CODE0_BAE9, offset R_CODE0_BAEE
-	dw	offset R_CODE0_BAF3
+	dw	offset DIR_PCT_DEPTH, offset DIR_PCT_LINUM, offset DIR_PCT_PCNT, offset DIR_PCT_BIN
+	dw	offset DIR_PCT_TEXT
 	dw	offset DIR_STARTUPCODE
 	dw	offset INS_RETCODE
 	dw	offset DIR_P486N, offset DIR_P486
 	dw	offset INS_BSWAP, offset INS_XADD, offset INS_CMPXCHG
 	dw	offset INS_INVD, offset INS_WBINVD, offset INS_INVLPG
 	dw	offset INS_ENTERW, offset INS_ENTERD, offset INS_LEAVEW, offset INS_LEAVED
-	dw	offset R_CODE0_CC67
-	dw	offset DIR_MASM51, offset DIR_NOMASM51
-	dw	offset R_CODE0_E52C, offset R_CODE0_E420, offset R_CODE0_E3E3, offset R_CODE0_B52F
-	dw	offset R_CODE0_B534, offset R_CODE0_B551, offset R_CODE0_B539
-	dw	offset INS_XCHG, offset INS_TEST
-	dw	offset INS_IMUL
-	dw	offset R_CODE0_E2C1
-	dw	offset NAMED_RECORD
-	dw	offset R_CODE0_E340
-	dw	offset DIR_MODEL
+	dw	offset DIR_VERSION
+	dw	offset DIR_SMALLSTACK, offset DIR_LARGESTACK
+	dw	offset DIR_TABLE, offset DIR_ENUM, offset DIR_TYPEDEF, offset INS_MASKFLAG
+	dw	offset INS_SETFLAG, offset INS_TESTFLAG, offset INS_FLIPFLAG
+	dw	offset INS_SETFIELD, offset INS_GETFIELD
+	dw	offset INS_FASTIMUL
+	dw	offset DIR_TBLPTR
+	dw	offset DIR_TBLINST
+	dw	offset DIR_TBLINIT
+	dw	offset INS_EXITCODE
 	dw	offset DIR_P8086, offset DIR_P186
 	dw	offset DIR_P286N, offset DIR_P286, offset DIR_P286N, offset DIR_P386N, offset DIR_P386
 	dw	offset DIR_P386N, offset DIR_P486N, offset DIR_P486, offset DIR_P486N, offset DIR_P8087
@@ -501,10 +501,10 @@ STATEMENT_HANDLER_TABLE	dw	offset DIR_COMMENT
 	dw	offset DIR_PCT_CREF, offset DIR_PCT_NOCREF, offset DIR_PCT_MACS, offset DIR_DOT_XALL
 	dw	offset DIR_PCT_NOMACS, offset DIR_PCT_CONDS, offset DIR_PCT_NOCONDS, offset DIR_DOT_TFCOND
 	dw	offset DIR_RADIX
-	dw	offset R_CODE0_BDB7
+	dw	offset DIR_MODEL
 	dw	offset DIR_STACK, offset DIR_CODESEG, offset DIR_DATASEG
 	dw	offset DIR_UDATASEG, offset DIR_FARDATA, offset DIR_UFARDATA, offset DIR_STARTUPCODE
-	dw	offset DIR_MODEL
+	dw	offset INS_EXITCODE
 	dw	offset DIR_CONST, offset DIR_DOT_ALPHA, offset DIR_DOT_SEQ
 V_2A32	dw	4, 40h, DGROUP:KW_COLON, 11h
 	dw	0, 4Ah, DGROUP:V_7442, 12h

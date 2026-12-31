@@ -548,7 +548,7 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 	mov	al, byte ptr es:[15h]
 	mov	byte ptr ds:[COND_TRUE_LEVEL], al
 	retf
-@@7:	mov	cx, 9Dh
+@@7:	mov	cx, E_MACRO_TAG_NOT_FOUND
 	jmp	ERROR_REPORT_FAR
 @@8:	mov	cx, E_ONLY_IN_MACRO
 	jmp	ERROR_REPORT_FAR
@@ -1000,7 +1000,7 @@ sub_C0F9B_24C7:	mov	ax, word ptr es:[SRC_BUFFER]
 	jmp	@@1
 @@8:	push	ss
 	pop	ds
-	mov	cx, 4025h
+	mov	cx, E_LINE_TOO_LONG+ERRF_FATAL
 	jmp	ERROR_REPORT_FAR
 @@9:	push	ss
 	pop	ds
@@ -1536,7 +1536,7 @@ L_C0F9B_2A7B:	jcxz	L_C0F9B_2A88
 	jne	L_C0F9B_2A88
 	pop	es
 	ret
-L_C0F9B_2A88:	mov	cx, 4025h
+L_C0F9B_2A88:	mov	cx, E_LINE_TOO_LONG+ERRF_FATAL
 	jmp	ERROR_REPORT_FAR
 L_C0F9B_2A8E:	dec	si
 	lodsb

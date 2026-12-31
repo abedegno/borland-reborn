@@ -1,6 +1,5 @@
 ; ERRNUM.INC: the numbers of the errors and warnings (CX for ERROR_REPORT, AX for the routines
-; ending in _AX), in the order of ERROR_MESSAGES, and the bits that go with a number. bc20/tasmx is
-; built with this same file.
+; ending in _AX), in the order of ERROR_MESSAGES, and the bits that go with a number.
 
 ERRF_NUMBER			equ	7FFh		; the number itself
 ERRF_BYTES			equ	800h		; "by nnn bytes" follows the message
@@ -46,7 +45,7 @@ E_ILLEGAL_INDEXING_MODE		equ	21h		; Illegal indexing mode
 E_INVALID_OPERANDS		equ	22h		; Invalid operand(s) to instruction
 E_ILLEGAL_USE_OF_CONSTANT	equ	23h		; Illegal use of constant
 E_CANT_LOCATE_FILE		equ	24h		; Can't locate file
-E_LINE_TOO_LONG			equ	25h		; Line too long - truncating
+E_LINE_TOO_LONG			equ	25h		; Line too long
 E_UNEXPECTED_END_OF_FILE	equ	26h		; Unexpected end of file encountered
 E_NOT_A_SEGMENT_OR_IN_GROUP	equ	27h		; Symbol is not a segment or already part of group
 E_ONLY_IN_MACRO			equ	28h		; Can't use this outside macro
@@ -68,7 +67,7 @@ E_ELSE_WITHOUT_IF		equ	37h		; ELSE or ENDIF without IF
 E_OPEN_CONDITIONAL		equ	38h		; Open conditional
 E_UNMATCHED_ENDP		equ	39h		; Unmatched ENDP
 E_ILLEGAL_RADIX			equ	3Ah		; Illegal radix
-E_USER_GENERATED_ERROR		equ	3Bh		; User generated error
+E_USER_GENERATED_ERROR		equ	3Bh		; User error
 E_CANT_OVERRIDE_ES		equ	3Ch		; Can't override ES segment
 E_NEED_REGISTER			equ	3Dh		; Need register in expression
 E_ILLEGAL_USE_OF_SEGREG		equ	3Eh		; Illegal use of segment register
@@ -124,7 +123,7 @@ E_NAME_MUST_COME_FIRST		equ	6Fh		; Name must come first
 E_MODEL_MUST_BE_SPECIFIED	equ	70h		; Model must be specified first
 E_GROUP_OR_SEGMENT_ILLEGAL	equ	71h		; Not expecting group or segment quantity
 E_ILLEGAL_WARNING_ID		equ	72h		; Illegal warning ID
-E_SEGMENT_ASSUMED_32_BIT	equ	73h		; Assuming segment is 32-bit
+E_NEED_RECORD_FIELD_NAME	equ	73h		; Expecting record field name
 E_MISSING_MODULE_NAME		equ	74h		; Missing module name
 E_EXPRESSION_TOO_COMPLEX	equ	75h		; Expression too complex
 E_DIVIDE_BY_0			equ	76h		; Divide by 0
@@ -135,7 +134,7 @@ E_MISSING_TEXT_MACRO		equ	7Ah		; Missing text macro
 E_STRING_TOO_LONG		equ	7Bh		; String too long
 E_NEED_QUOTED_STRING		equ	7Ch		; Need quoted string
 E_LABEL_STARTS_WITH_DIGIT	equ	7Dh		; Labels can't start with numeric characters
-E_USE32_NEEDS_386		equ	7Eh		; USE32 not allowed without .386
+E_USE32_NEEDS_386		equ	7Eh		; 32-bit segments not allowed without .386
 E_IGNORED_IN_TPASCAL		equ	7Fh		; Directive ignored in Turbo Pascal model
 E_BRACKETS_IGNORED		equ	80h		; [Constant] assumed to mean immediate constant
 E_SEGMENT_NAME_IS_SUPERFLUOUS	equ	81h		; Segment name is superfluous
@@ -149,7 +148,23 @@ E_NEAR_JUMP_OTHER_CS		equ	88h		; Near jump or call to different CS
 E_TEXT_MACRO_TOO_LONG		equ	89h		; Text macro expansion exceeds maximum line length
 E_GLOBAL_TYPE_MISMATCH		equ	8Ah		; Global type doesn't match symbol type
 E_MODULE_PASS_DEPENDENT		equ	8Bh		; Module is pass dependent - compatibility pass was done
-E_NEEDS_SMART			equ	8Ch		; Smart code generation must be enabled
+E_RECURSIVE_TEXT_MACRO		equ	8Ch		; Recursive text macro expansion
 E_COPROCESSOR_MISMATCH		equ	8Dh		; Auxiliary processor incompatible with main processor
 E_SYMBOL_MOVED_BETWEEN_PASSES	equ	8Eh		; Symbol redefined or moved between passes
 E_32_BIT_VALUE_TRUNCATED	equ	8Fh		; 32-bit value truncated to 16 bits
+E_NEED_RIGHT_CURLY_BRACKET	equ	90h		; Need right curly bracket
+E_RECORD_MEMBER_NOT_FOUND	equ	91h		; Record member not found
+E_MISSING_TABLE_MEMBER_ID	equ	92h		; Missing table member ID
+E_ILLEGAL_WITH_STATIC_MEMBER	equ	93h		; Operation illegal with static table member
+E_NEED_METHOD_NAME		equ	94h		; Need method name
+E_METHOD_CALL_NEEDS_OBJECT	equ	95h		; Method CALL requires object name
+E_NEED_METHOD_KEYWORD		equ	96h		; Expecting METHOD keyword
+E_NEED_REGISTER_ID		equ	97h		; Expecting register ID
+E_TBLPTR_ONLY_IN_OBJECT		equ	98h		; TBLPTR only allowed in object definition
+E_ILLEGAL_REGISTER		equ	99h		; Illegal register for instruction
+E_ILLEGAL_VERSION_ID		equ	9Ah		; Illegal version ID
+E_ILLEGAL_MACRO_ARGUMENT_TYPE	equ	9Bh		; Illegal macro argument type
+E_MACRO_ARGUMENT_REQUIRED	equ	9Ch		; Macro argument is required
+E_MACRO_TAG_NOT_FOUND		equ	9Dh		; Can't find macro tag
+E_MISSING_MACRO_TAG		equ	9Eh		; Missing macro tag
+E_NO_CURRENT_OBJECT		equ	9Fh		; No current object

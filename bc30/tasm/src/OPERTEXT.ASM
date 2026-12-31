@@ -465,7 +465,7 @@ sub_C0F9B_64D6:	mov	word ptr ds:[V_7230], ax
 	jb	@@2
 	mov	word ptr ds:[V_721E], es
 	jmp	@@1
-@@2:	mov	cx, 99h
+@@2:	mov	cx, E_ILLEGAL_REGISTER
 	call	far ptr ERROR_REPORT_FAR
 	stc
 	retf
@@ -507,7 +507,7 @@ sub_C0F9B_64D6:	mov	word ptr ds:[V_7230], ax
 	retf
 sub_C0F9B_6576:	test	byte ptr es:[4], 4
 	je	@@1
-	mov	ax, 6Eh
+	mov	ax, E_RELATIVE_ILLEGAL
 	call	far ptr sub_CODE0_951B
 @@1:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P186
 	je	@@3

@@ -130,8 +130,8 @@ DGROUP	group	DATA,BSS,STK
 	extrn	LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:near, MEMBER_HAS_DATA:near, MEMBER_HAS_NO_DATA:near
 	extrn	MEMBER_SIZE_DATA:near, MEMBER_SIZE_SKIP:near, MODEL_FARSTACK:near
 	extrn	MODEL_NEARSTACK:near, MODEL_SMALL:near, MODEL_TINY:near, MODEL_TPASCAL:near
-	extrn	NAMED_DB:near, NAMED_DD:near, NAMED_DP:near, NAMED_DQ:near, NAMED_DT:near
-	extrn	NAMED_DW:near, OP_DIV:near, OP_EQ:near, OP_GE:near, OP_GT:near, OP_LE:near
+	extrn	DEFINE_BYTES:near, DEFINE_DWORDS:near, DEFINE_PWORDS:near, DEFINE_QWORDS:near, DEFINE_TBYTES:near
+	extrn	DEFINE_WORDS:near, OP_DIV:near, OP_EQ:near, OP_GE:near, OP_GT:near, OP_LE:near
 	extrn	OP_LENGTH:near, OP_LT:near, OP_MASK:near, OP_MUL:near, OP_NE:near, OP_PAREN:near
 	extrn	OP_SHL:near, OP_SHR:near, OP_SIZE:near, OP_WIDTH:near, QDEBUG_B:near, QDEBUG_E:near
 	extrn	QDEBUG_F:near, QDEBUG_L:near, QDEBUG_S:near, RESERVE_1:near, RESERVE_10:near
@@ -1144,8 +1144,8 @@ V_2046	dw	offset R_CODE0_ACBE, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA
 	dw	offset R_CODE0_ACDB
 BLANK_TEXT	dw	20h
 V_2052	dw	offset R_CODE0_A071
-	dw	offset NAMED_DB, offset NAMED_DW, offset NAMED_DD
-	dw	offset NAMED_DQ, offset NAMED_DP, offset NAMED_DT
+	dw	offset DEFINE_BYTES, offset DEFINE_WORDS, offset DEFINE_DWORDS
+	dw	offset DEFINE_QWORDS, offset DEFINE_PWORDS, offset DEFINE_TBYTES
 	dw	offset R_CODE0_A071, offset R_CODE0_A071, offset R_CODE0_A071
 
 ; INIT_VALUE_HANDLERS: The data value routine for a structure member of each size 0 to 10,

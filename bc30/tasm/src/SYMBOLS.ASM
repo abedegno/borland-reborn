@@ -154,7 +154,7 @@ FIND_STRUC_MEMBER:	mov	bl, byte ptr es:[7]
 	mov	bl, byte ptr es:[0Eh]
 	mov	cx, word ptr es:[0Ch]
 	ret
-@@1:	mov	cx, 93h
+@@1:	mov	cx, E_ILLEGAL_WITH_STATIC_MEMBER
 	call	ERROR_REPORT
 @@2:	mov	bl, 20h
 	xor	ax, ax
@@ -341,7 +341,7 @@ R_CODE0_02CE:	mov	bl, byte ptr es:[7]
 	je	@@3
 	cmp	bl, 12h
 	je	@@1
-	mov	cx, 1058h
+	mov	cx, E_SYMBOL_HAS_NO_WIDTH+ERRF_SYMBOL
 	mov	di, es
 	call	ERROR_REPORT
 	xor	ax, ax
@@ -987,7 +987,7 @@ ADD_MACRO_NAME:	mov	dx, ax
 @@4:	mov	di, dx
 	pop	cx
 	pop	dx
-	mov	cx, 1046h
+	mov	cx, E_DUPLICATE_DUMMY_ARGUMENT+ERRF_SYMBOL
 	jmp	ERROR_REPORT
 L_CODE0_082D:	mov	ax, cx
 	push	es
@@ -1211,7 +1211,7 @@ sub_CODE0_0A48:	push	ax
 	je	@@3
 	mov	cx, word ptr es:[0]
 	jmp	@@1
-@@2:	mov	cx, 1091h
+@@2:	mov	cx, E_RECORD_MEMBER_NOT_FOUND+ERRF_SYMBOL
 	jmp	ERROR_REPORT
 @@3:	ret
 sub_CODE0_0A6B:	call	SYMBOL_DATA
@@ -1521,7 +1521,7 @@ sub_CODE0_0CAD:	or	bl, 20h
 	call	STORE_VALUE_INDIRECT
 @@7:	pop	es
 	ret
-@@8:	mov	cx, 1017h
+@@8:	mov	cx, E_SYMBOL_ALREADY_DEFINED+ERRF_SYMBOL
 	call	ERROR_REPORT
 	jmp	@@7
 sub_CODE0_0DC6:	push	es
@@ -1549,7 +1549,7 @@ sub_CODE0_0DFA:	push	ax
 	pop	di
 	call	sub_CODE0_0E0C
 	jae	@@1
-	mov	cx, 104Ch
+	mov	cx, E_NOT_A_MEMBER+ERRF_SYMBOL
 	call	ERROR_REPORT
 	stc
 @@1:	ret
@@ -1762,7 +1762,7 @@ sub_CODE0_1037:	push	ax
 	pop	di
 	call	sub_CODE0_1017
 	jae	@@1
-	mov	cx, 104Ch
+	mov	cx, E_NOT_A_MEMBER+ERRF_SYMBOL
 	call	ERROR_REPORT
 	stc
 @@1:	ret
@@ -1801,7 +1801,7 @@ ADD_RECORD_FIELD:	push	cx
 	jne	@@4
 	ret
 @@4:	mov	di, dx
-	mov	cx, 1017h
+	mov	cx, E_SYMBOL_ALREADY_DEFINED+ERRF_SYMBOL
 	jmp	ERROR_REPORT
 ; CHECK_PLACE_LABEL_NAME: the symbol ES as the name of a label kept per source place
 ; (KIND_PLACE_LABEL, MLABEL_*; NAMED_COLON makes a "name:" label one inside a procedure when a

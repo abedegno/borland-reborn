@@ -14,8 +14,9 @@ Turbo Assembler 3.0, 115,471 bytes. The 26 modules in [src/](src/) rebuild it by
 | Changes of size | **Possible.** Copies with bytes added in 35 places still work like Borland's (see [Changing the source](#changing-the-source)) |
 
 Provisional names are `sub_SEGMENT_OFFSET` (routines), `L_` and `R_` (places that are jumped to, or are in a table) and `V_OFFSET`
-(variables and tables in DGROUP). Some names that came from 2.51 are on the wrong routine, because the table of statements moved:
-`DIR_MODEL`, for example, is `EXITCODE`. Comments that came from 2.51 have not all been checked against 3.0's code yet.
+(variables and tables in DGROUP).
+The routines of the directives and instructions have the names of their keywords: 3.0's keyword list and its table of 550 routines go
+together one to one. The error numbers have the names of their messages. Comments that came from 2.51 have not all been checked against 3.0's code yet.
 
 ## Building
 
@@ -47,6 +48,11 @@ The keywords and messages in the data, and the routines behind them, show what w
 - the languages `CPP` and `SYSCALL`, the model `FLAT`, `SMALLSTACK`, `LARGESTACK`, `EXITCODE` and `.EXIT`.
 
 Inside, most routines now report an error in the carry flag, and several codes were renumbered.
+
+## A breakpoint that was left in
+
+The routine of the directive `%OUT` begins with an `INT 3` instruction (`DIR_PCT_OUT` in `DIRECTIV.ASM`), the breakpoint of a debugger.
+Borland's released `TASM.EXE` has it. Without a debugger DOS returns from it at once, so nobody would notice.
 
 ## How Borland built it
 
