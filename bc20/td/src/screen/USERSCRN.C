@@ -5,6 +5,7 @@
 /* tdw: seg020_1F6E */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr109 */
+/* tdw bc30: seg025_043C */
 /* td bc30: ovr196 */
 /* USERSCRN.C: "User screen" of the Window menu: shows the program's screen until a key is pressed. It only beeps when the program
    has a screen of its own to look at, on another machine or another monitor, or when the screens are not swapped */

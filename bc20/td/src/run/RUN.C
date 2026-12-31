@@ -3,6 +3,7 @@
 /* td286: seg098 */
 /* td286 bc30: seg102 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg038_0000 */
 /* td bc30: seg038 */
 /* RUN.C: runs the program in all ways that there are, from one instruction to "until something happens", and decides
    what to do when it stops. programStopped() is where SWITCH.C comes to each time: often it only goes on again, because

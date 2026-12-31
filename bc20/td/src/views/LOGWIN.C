@@ -4,6 +4,7 @@
 /* td286 bc30: seg072 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr070 */
+/* tdw bc30: seg053_-01E */
 /* td bc30: ovr070 ovr071 */
 /* LOGWIN.C: the Log window, and the file that the log can go to as well. The functions of the window's pane are in an
    overlay of their own */

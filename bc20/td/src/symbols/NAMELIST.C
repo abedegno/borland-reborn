@@ -2,6 +2,7 @@
 /* tprof: ovr091 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr101 */
+/* tdw bc30: seg010_2711 */
 /* td bc30: ovr150 */
 /* NAMELIST.C: all names of the symbol table that begin with what was typed. Ctrl-N in an input line shows them for the user to choose
    from. The table has its names in the order of the alphabet, too, so the first one is found by halving */

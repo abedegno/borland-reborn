@@ -3,6 +3,7 @@
 /* td286: seg033 */
 /* td286 bc30: seg034 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg009_0000 */
 /* td bc30: ovr144 */
 /* also at: 0FEE 1004 101A 1030 109B */
 /* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a

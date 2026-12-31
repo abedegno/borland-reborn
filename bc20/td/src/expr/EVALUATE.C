@@ -3,6 +3,7 @@
 /* td286: seg096 */
 /* td286 bc30: seg100 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg036_0000 */
 /* td bc30: ovr082 */
 /* EVALUATE.C: what the rest of the program calls to work out an expression */
 #include "EXPR.H"

@@ -5,6 +5,7 @@
 /* td286 bc30: seg021 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr145 */
+/* tdw bc30: seg005_1070 */
 /* td bc30: ovr111 */
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>

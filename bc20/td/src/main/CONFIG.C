@@ -5,6 +5,7 @@
 /* td286 bc30: seg027 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr122 */
+/* tdw bc30: seg006_0A0C */
 /* td bc30: ovr134 */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */

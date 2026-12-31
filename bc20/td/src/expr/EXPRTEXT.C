@@ -1,5 +1,6 @@
 /* target: ovr081 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg036_0130 */
 /* td bc30: ovr083 */
 /* EXPRTEXT.C: expressions that are given as text, with a format behind the last comma, and their results as text.
    In Turbo Debugger for Windows EVALUATE.C takes this file in, in five parts, where its functions stood: TEXT_PART is the number

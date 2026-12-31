@@ -2,6 +2,7 @@
 /* tprof: ovr125 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr134 */
+/* tdw bc30: seg039_02F3 */
 /* td bc30: ovr163 */
 /* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
 #include <io.h>

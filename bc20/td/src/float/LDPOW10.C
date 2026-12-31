@@ -6,6 +6,7 @@
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* tprof bc30: seg061 */
+/* tdw bc30: seg055_16D6 */
 /* td bc30: seg055 */
 /* LDPOW10.C: multiply a long double by a power of ten.
    BCC.EXE of Borland C++ 2.0 has RPOW10.ASM in ../bcc/src/float, which does the same with other instructions */

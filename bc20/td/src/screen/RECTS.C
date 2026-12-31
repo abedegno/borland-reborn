@@ -5,6 +5,7 @@
 /* td286 bc30: seg057 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg020 */
+/* tdw bc30: seg018_0000 */
 /* td bc30: seg031 */
 /* RECTS.C: rectangles, and drawing in a buffer that has the cells of a rectangle of the screen. SCREEN.H says how the places in it are
    counted */

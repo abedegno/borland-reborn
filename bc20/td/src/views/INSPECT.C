@@ -4,6 +4,7 @@
 /* tdw: seg020_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr183 */
+/* tdw bc30: seg024_0000 */
 /* td bc30: ovr192 ovr193 */
 /* INSPECT.C: Inspector windows, which show a value and its parts: one on each line, and the type of the selected one at
    the bottom. The functions of the panes are in an overlay of their own, ovr183 */

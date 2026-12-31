@@ -5,6 +5,7 @@
 /* td286 bc30: seg045 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr119 */
+/* tdw bc30: seg016_0000 */
 /* td bc30: ovr164 */
 /* also at: 04A4 */
 /* HELP.C: the Help window.

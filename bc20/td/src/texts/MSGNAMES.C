@@ -5,6 +5,7 @@
 /* tdw opts: -mh -2 -O -d -Z -v -Fc -zTHINTDATA */
 /* opts: -mh -O -d -Y -Z -zRMSGNAMES_TEXT -zAOVRCODE -zTOVRCODE */
 /* tprof bc30: ovr141 */
+/* tdw bc30: seg046_1C84 */
 /* td bc30: ovr198 */
 /* MSGNAMES.C: the names of Windows's messages, their numbers, and the classes in which the user can choose them. The file is
    compiled for the huge model, where a file has a data segment of its own, and the switches -zR and -zT give this segment the

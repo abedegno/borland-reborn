@@ -1,4 +1,5 @@
 /* td286 bc30: seg014 */
+/* tdw bc30: seg049_0000 */
 /* td bc30: ovr104 */
 /* CPUPANES.C: the panes of the CPU window for the program's code, registers, flags, stack and data. The Registers and the Dump window
    have some of them, too. Up to 2.x this was a part of CPUWIN.C, which has the commands of the local menus and opens the windows */

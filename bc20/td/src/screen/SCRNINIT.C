@@ -8,6 +8,7 @@
 /* opts: -mm -O -d -Z -Y -B -Tm5 */
 /* opts30: -mm -O -Z -d -B -Tm2 */
 /* tprof bc30: ovr146 */
+/* tdw bc30: seg043_148E */
 /* td bc30: ovr121 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>

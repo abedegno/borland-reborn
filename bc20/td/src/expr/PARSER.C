@@ -3,6 +3,7 @@
 /* td286: seg095 */
 /* td286 bc30: seg099 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg035_0000 */
 /* td bc30: ovr078 */
 /* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers.
    In TD.EXE of 3.0 CASTS.C takes readMemoryOrRegisters() and loadNodeValue() in: it has an overlay for them, and defines ONLY_VALUES */

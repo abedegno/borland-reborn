@@ -3,6 +3,7 @@
 /* td286: seg002 */
 /* td286 bc30: seg002 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg042_0000 */
 /* td bc30: ovr172 */
 /* ASKADDR.C: addresses and numbers that the user types. All of them are expressions:
    parseTypedAddressOrValue() of EVALUATE.C works them out */

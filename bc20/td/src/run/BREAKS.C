@@ -3,6 +3,7 @@
 /* td286: seg056 */
 /* td286 bc30: seg059 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg019_0000 */
 /* td bc30: ovr125 */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
 #include "EXPR.H"

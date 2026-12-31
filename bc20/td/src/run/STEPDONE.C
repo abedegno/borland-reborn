@@ -3,6 +3,7 @@
 /* td286 bc30: seg004 */
 /* tdw: seg033_02EC */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg042_0502 */
 /* td bc30: seg042 */
 /* STEPDONE.C: what to do when the program reaches one of the points that LINESCAN.ASM has put into a line */
 #include <dos.h>

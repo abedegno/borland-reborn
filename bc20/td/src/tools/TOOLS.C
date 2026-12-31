@@ -5,6 +5,7 @@
 /* td286 bc30: seg018 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg050 */
+/* tdw bc30: seg005_0000 */
 /* td bc30: seg021 */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>

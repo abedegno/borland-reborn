@@ -3,6 +3,7 @@
 /* td286: seg097 */
 /* td286 bc30: seg101 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg037_0000 */
 /* td bc30: ovr084 */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
 #if defined(BC30) && !defined(TD286)	/* match: declared before the headers, for their order in memory */

@@ -2,6 +2,7 @@
 /* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
 /* tprof bc30: ovr143 */
+/* tdw bc30: seg004_007E */
 /* td bc30: ovr110 */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */

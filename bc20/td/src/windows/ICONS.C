@@ -5,6 +5,7 @@
 /* td286 bc30: seg010 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr142 */
+/* tdw bc30: seg003_0250 */
 /* td bc30: ovr090 */
 /* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
    there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */

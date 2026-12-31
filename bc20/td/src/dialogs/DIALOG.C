@@ -5,6 +5,7 @@
 /* td286 bc30: seg122 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr140 */
+/* tdw bc30: seg045_0000 */
 /* td bc30: ovr122 */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened below them.
    runDialogBox() shows a dialog and goes on until a button or its handler closes it; the functions at the end are for the handlers.

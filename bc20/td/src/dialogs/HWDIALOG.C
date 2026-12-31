@@ -3,6 +3,7 @@
 /* td286: seg050 */
 /* td286 bc30: seg052 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg051_0E60 */
 /* td bc30: ovr099 */
 /* HWDIALOG.C: the dialog "Hardware breakpoint options" */
 #include "COMMANDS.H"

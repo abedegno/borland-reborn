@@ -8,6 +8,7 @@
 /* opts: -mm -O -d -Z -Y -r- */
 /* opts30: -mm -O -Z -d -r- -B */
 /* tprof bc30: seg054 */
+/* tdw bc30: seg043_0A72 */
 /* td bc30: seg028 */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */

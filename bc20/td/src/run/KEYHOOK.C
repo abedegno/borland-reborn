@@ -7,6 +7,7 @@
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* opts: -mm -O -d -Z -r- -k- -Tm5 */
 /* td bc30 opts: -mm -O -d -Z -r- -k- -B -Tm5 */
+/* tdw bc30: seg028_002A */
 /* also at: 0155 */
 /* KEYHOOK.C: takes the program's calls of INT 16h, to record its keys and to play them back. Both run on a stack
    of their own, because the program's may be small.

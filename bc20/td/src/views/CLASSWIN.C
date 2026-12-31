@@ -4,6 +4,7 @@
 /* td286 bc30: seg115 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr113 */
+/* tdw bc30: seg054_07C2 */
 /* td bc30: ovr116 ovr117 */
 /* CLASSWIN.C: the window for a class or, in Pascal, an object type: its data members above, its functions below. The
    functions of the panes are in an overlay of their own, ovr113 */

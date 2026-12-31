@@ -4,6 +4,7 @@
 /* td286 bc30: seg061 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr121 */
+/* tdw bc30: seg021_0000 */
 /* td bc30: ovr127 ovr128 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
    overlay of their own */

@@ -3,6 +3,7 @@
 /* td286: seg041 */
 /* td286 bc30: seg043 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg051_0000 */
 /* td bc30: ovr095 */
 /* ASMOPER.C: the assembler's operands. The parser of ASMPARSE.C makes a tree out of the text. Here the tree is worked out in a
    way of its own: a register is not replaced by its contents, but noted as a part of the address, and counts as 0 in the sum.

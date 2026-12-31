@@ -3,6 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr199 */
 /* tprof bc30: seg007 */
+/* tdw bc30: seg046_1DA0 */
 /* TABLESET.C: puts the current symbol table away, so that that of another module can take its place, and takes it again.
    No code calls these functions */
 #include <dos.h>

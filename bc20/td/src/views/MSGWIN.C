@@ -2,6 +2,7 @@
 /* also target: ovr187 */
 /* tdw: seg036_0000 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg046_0000 */
 /* td bc30: seg047 ovr197 */
 /* MSGWIN.C: the "Windows messages" window. Its first pane has the targets: the windows and window procedures whose messages
    are watched. The second has the filters of the selected target: which messages, and whether they stop the program or only

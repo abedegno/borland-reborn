@@ -5,6 +5,7 @@
 /* td286 bc30: seg030 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr077 */
+/* tdw bc30: seg006_1AEA */
 /* td bc30: ovr137 */
 /* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings.
    Turbo Profiler has no language to choose; it has the setting "Accumulation" */

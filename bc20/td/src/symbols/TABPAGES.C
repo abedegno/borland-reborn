@@ -5,6 +5,7 @@
 /* td286 bc30: seg007 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg043 */
+/* tdw bc30: seg001_1BD4 */
 /* td bc30: ovr088 */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>

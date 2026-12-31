@@ -4,6 +4,7 @@
 /* td286 bc30: seg129 */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* tdw bc30: seg055_1761 */
 /* td bc30: seg056 */
 /* TEXTTOLD.C: decimal text to long double.
    BCC.EXE of Borland C++ 2.0 has a simpler one, RSTRTOD.ASM in ../bcc/src/float: it stops at 64 bits, has no TOP,

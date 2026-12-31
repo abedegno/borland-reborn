@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30 opts: -mm -O -d -Y */
 /* tprof bc30: ovr120 */
+/* tdw bc30: seg006_18EC */
 /* td bc30: ovr135 */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */

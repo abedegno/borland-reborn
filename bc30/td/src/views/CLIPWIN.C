@@ -1,4 +1,5 @@
 /* td286 bc30: seg109 */
+/* tdw bc30: seg039_16FA */
 /* td bc30: ovr180 */
 /* CLIPWIN.C: the Clipboard window: a list of what was copied, each clip with its kind (CLIPBRD.C) */
 #include "CLIPBRD.H"

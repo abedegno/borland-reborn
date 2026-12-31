@@ -5,6 +5,7 @@
 /* td286 bc30: seg025 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr073 */
+/* tdw bc30: seg006_04EE */
 /* td bc30: ovr132 */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 

@@ -3,6 +3,7 @@
 /* td286: seg013 */
 /* td286 bc30: seg013 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg048_040A */
 /* td bc30: ovr103 */
 /* CPUDRAW.C: the CPU window and the Dump windows, after the program has run or its memory has changed */
 #include "CPUWIN.H"

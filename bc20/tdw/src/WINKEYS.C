@@ -1,5 +1,6 @@
 /* tdw: seg037_0BCF */
 /* tdw opts: -mm -2 -O -d -Z -v -Fc -B -Tm5 */
+/* tdw bc30: seg047_0C15 */
 /* WINKEYS.C: a keyboard like the BIOS's, from what Windows tells of all keys and mouse buttons while the debugger has the screen; the
    change between the debugger and the debugged program; and what else has to be done in assembler. The first half is WREMOTE's source
    KEYBOARD.C, with the mouse pointer and Turbo Pascal in addition */

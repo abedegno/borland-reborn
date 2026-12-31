@@ -4,6 +4,7 @@
 /* td286 bc30: seg062 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
+/* tdw bc30: seg052_0000 */
 /* td bc30: ovr129 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
    window, which have some of these panes. The panes are in an overlay of their own; the other one has the commands of the

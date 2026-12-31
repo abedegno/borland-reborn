@@ -5,6 +5,7 @@
 /* td286 bc30: seg113 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr144 */
+/* tdw bc30: seg028_01A7 */
 /* td bc30: ovr072 */
 /* EMPTY.C: how the debugger gets at the program, by where that runs: on this machine, on the one that TDREMOTE serves, or under
    TD386. Everything goes through `target'; CMDLINE.C sets it by the options.

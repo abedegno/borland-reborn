@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr148 */
 /* tprof bc30: ovr098 ovr099 seg015 */
+/* tdw bc30: seg010_-1A6 */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
 #include "PRIVATE.H"

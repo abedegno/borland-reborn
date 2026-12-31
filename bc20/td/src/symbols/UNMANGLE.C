@@ -5,6 +5,7 @@
 /* td286 bc30: seg095 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr124 */
+/* tdw bc30: seg033_0000 */
 /* td bc30: ovr073 */
 /* UNMANGLE.C: turns a mangled C++ name ("@class@member$qi") into a readable one ("class::member(int)"). ../tdump and
    ../tlink have a later version of this file, and ../bcc makes the names.

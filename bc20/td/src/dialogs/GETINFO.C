@@ -3,6 +3,7 @@
 /* td286: seg049 */
 /* td286 bc30: seg051 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg017_0DAE */
 /* td bc30: ovr170 */
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>

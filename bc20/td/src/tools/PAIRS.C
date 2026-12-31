@@ -5,6 +5,7 @@
 /* td286 bc30: seg076 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr113 */
+/* tdw bc30: seg025_1328 */
 /* td bc30: ovr161 */
 /* PAIRS.C: lists of pairs of pointers */
 #include "MEMORY.H"

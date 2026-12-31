@@ -10,6 +10,7 @@
 /* tprof bc30: ovr128 */
 /* tprof bc30 opts: -mm -O -d -Y */
 /* td bc30 opts: -mm -O -d -Y */
+/* tdw bc30: seg039_009D */
 /* tfinst30: -mm -O -d */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line. The dialog is as wide as the lines of the history need, within
    limits, and shows a few of them */

@@ -3,6 +3,7 @@
 /* td286: seg044 */
 /* td286 bc30: seg046 */
 /* opts: -mm -O -d -Y -Z */
+/* tdw bc30: seg016_0D62 */
 /* td bc30: ovr165 */
 /* BITFIELD.C: bit fields in the memory of the debugged program */
 #include "PROGRAM.H"
