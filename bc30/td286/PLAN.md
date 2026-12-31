@@ -27,6 +27,23 @@
 | seg109, seg110 | the Clipboard window, and the clipboard |
 | seg111 | the remote link over a network (NetBIOS) |
 
+## The link
+
+- `TEXTS` stood behind `CURSTATE` in the linker's list, and `SWITCH` behind `PROGMEM`; in 2.0's they stood elsewhere. Their data show it.
+- The image's header has 6 where 2.0's has 5, and so have the first two descriptors: probably the version of the tool that made it (inferred).
+- The real-mode part's header takes 600h bytes, and the record `AI` is at 400h (2.0: 800h and 600h).
+
+## What was learnt about Turbo C 2.01
+
+- The order of the declarations decides which of two variables gets SI or DI, and the variables of an inner block get registers first.
+- In a block the variable that is declared last is nearest to BP; blocks beside each other share their room.
+- Uninitialized variables are ordered by a hash of the name. Of two with the same hash the one that is seen first comes first, and an `extern` in a header counts.
+- An unused statement such as `count;` counts as a use when the registers are given out.
+- `if (a && b) f();` and `if (a) { if (b) f(); }` can differ in which of two equal ends is kept.
+- A far call to a `static` function that was declared before has no `nop` in front of its `push cs`.
+
 ## Checks
 
+    make -C ../../bc20/td286 bc30-check     each source, and both libraries
+    make -C ../../bc20/td286 bc30           the whole file
     ../../.venv/bin/python ../../bc20/td286/tools/check286.py --bc30 [-q] [FILE.C ...]

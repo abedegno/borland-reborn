@@ -14,6 +14,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`PRJCNVT`](../bc20/prjcnvt/) | 16,688 | byte-identical | as the message filters, but in the small model, which shows two more library modules from before the release |
+| [`TD286`](td286/) 3.0 | 545,919 | byte-identical | as 2.0's: Turbo C 2.01, but with TLINK 5.0. Turbo Debugger 3.0 itself. 102,739 bytes of A.I. Architects' are taken from the original |
 | [`TD386`, `TF386`](../bc20/td386/) 3.0 | 24,646 and 24,630 | byte-identical | TASM 2.51 and TLINK 5.0 |
 | [`TDH386.SYS`](../bc20/tdh386/) 3.0 | 8,183 | byte-identical | as 2.0's: TASM 2.51 and TLINK |
 | [`TDINST`](../bc20/tdinst/) 3.00, `TFINST` 2.0, `TDWINST` | 112,904, 110,316, 109,768 | byte-identical | as `TFREMOTE`; `TDWINST` is new and has the same source |
@@ -89,8 +90,7 @@ fifth and a quarter of the C library's modules are the same as in 2.0, and all o
 
 ### `TD286.EXE`, the way to Turbo Debugger 3.0
 
-Its debugger is Turbo Debugger 3.0 itself. The compiler looks like the same Turbo C as for 2.0's (its start-up module's text is in the file), so it is the best
-place to recover the debugger's changed sources, which `TD`, `TPROF` and `TDW` of 3.0 probably share. Measured against 2.0's `TD286.EXE`, with addresses and
+Its debugger is Turbo Debugger 3.0 itself, and [it is done](td286/). `TD`, `TPROF` and `TDW` of 3.0 probably share its sources. Before the work began it was measured against 2.0's `TD286.EXE`, with addresses and
 numbers from 100h left out (`../.venv/bin/python tools/td286.py`, which also lists the functions of a segment):
 
 | Functions of 3.0's `TD286` | Number | Bytes |

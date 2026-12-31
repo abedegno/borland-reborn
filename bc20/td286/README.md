@@ -12,6 +12,8 @@ whole file is byte-identical, 406,586 bytes from source.** The other 103,075 byt
 | Matched | 141 sources with code, 306,117 bytes: 126 shared with TD.EXE and 15 that only this program has, in `src/`: every byte, address and datum of their segments |
 | Not from source | the protected-mode driver and the kernel, two programs of A.I. Architects' between the real-mode part and the debugger |
 
+**Borland C++ 3.0's `TD286.EXE`, Turbo Debugger 3.0, is built from the same sources, too:** `make bc30`, and [../../bc30/td286](../../bc30/td286/).
+
 [PLAN.md](PLAN.md) has the format of the file, how the compiler was found, the kinds of difference and the packages.
 [map/segments.tsv](map/segments.tsv) has every code segment with its counterpart in TD's sources. `symbols.tsv`, `dgroup.tsv` and
 `matched.txt` are the tables of this program. [TD286INS](../td286ins/) is its installer.
