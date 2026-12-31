@@ -1,5 +1,7 @@
 /* opts: -O -Z */
-/* CTIME.C: ctime() and its relations, which turn times into dates and text, and back */
+/* CTIME.C: ctime() and its relations, which turn times into dates and text, and back.
+   TC101 gives the module of Turbo C++ 1.01; INTERIM the one between the two that MAKER.EXE of
+   Borland C++ 3.0 was linked with, which has only totext() of Borland C++ 2.0's changes. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,7 +53,7 @@ static struct tm *split(long time, int local)
         time -= yearhours;
     }
     if (local && daylight &&
-#ifdef TC101
+#if defined(TC101) || defined(INTERIM)
         __isDST((int)(time % 24), (int)(time / 24), 0, result.tm_year)) {      /* bug: it wants the year from 1970 */
 #else
         __isDST((int)(time % 24), (int)(time / 24), 0, result.tm_year - 70)) {
@@ -145,7 +147,7 @@ static long near join(int year, int mon, int day, int hour, int min, int sec)
     min %= 60;
     day += hour / 24;
     hour %= 24;
-#ifdef TC101                       /* bug: a month past December is carried too late */
+#if defined(TC101) || defined(INTERIM)      /* bug: a month past December is carried too late */
     if ((year & 3) == 0 && mon == 1) {
         if (day > 28) {
             mon++;

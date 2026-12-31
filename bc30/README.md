@@ -12,6 +12,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
 | [`IMPDEF`](../bc20/impdef/) | 32,534 | byte-identical | as `IMPLIB`, but its main file by a version of 3.0's BCC that was not sold; its stream classes without inline functions |
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
+| [`MAKER`](make/) 3.6 | 59,398 | byte-identical | as 2.0's `MAKE`: 2.0's BCC and TLINK, and a library from between Turbo C++ 1.01 and 2.0. It is `MAKE` for real mode |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`PRJCNVT`](../bc20/prjcnvt/) | 16,688 | byte-identical | as the message filters, but in the small model, which shows two more library modules from before the release |
 | [`TASM`](tasm/) 3.0 | 115,471 | byte-identical | TASM 3.0 itself and TLINK 5.0. Its README lists errors of Borland's, such as wrong division of large constants |

@@ -181,6 +181,9 @@ Turbo C++ 1.01's VPRINTER and the FNSPLIT and SEARCHP above, where TLIB.EXE has 
 [../../scripts/interim_rtl.py](../../scripts/interim_rtl.py), and MAKE's adds its own two
 ([../make/tools/build.py](../make/tools/build.py)).
 
+MAKER.EXE of Borland C++ 3.0 ([../../bc30/make](../../bc30/make/)) was linked with this library, too, and with a `CTIME`
+that neither product has. It is [lib/clib/CTIME.C](lib/clib/CTIME.C), compiled with `-DINTERIM`.
+
 ### What the code shows
 
 - They are Turbo C++ 1.01's library source, changed a little, compiled with **Borland C++
