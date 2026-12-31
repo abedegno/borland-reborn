@@ -3,6 +3,7 @@
 /* tdw: seg034_0DBE */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm2 */
 /* td286: seg112 */
+/* td286 bc30: seg119 */
 /* td286 opts: -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* installer: -mm -O -d -Z -B -Tm2 */

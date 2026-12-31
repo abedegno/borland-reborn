@@ -2,6 +2,7 @@
 /* tprof: seg037 */
 /* tdw: seg011_1204 */
 /* td286: seg037 */
+/* td286 bc30: seg039 */
 /* opts: -mm -O -d -Y -Z */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>

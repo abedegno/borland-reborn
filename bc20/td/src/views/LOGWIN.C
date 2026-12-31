@@ -1,6 +1,7 @@
 /* target: ovr069 */
 /* tdw: seg041_02CE */
 /* td286: seg068 */
+/* td286 bc30: seg072 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr070 */
 /* LOGWIN.C: the Log window, and the file that the log can go to as well. The functions of the window's pane are in an
@@ -26,8 +27,8 @@
 #define FREE_FOR_LINE	2048		/* bytes of memory that must be there for another line */
 #define ASK_FILE_NAME	20		/* headings: "Enter log file name" */
 #define ASK_COMMENT	21		/* "Enter comment to add to end of log" */
-#define LOG_ERROR	28		/* errors: "Error opening file %s" */
-#define ALREADY_LOGGING	30
+#define LOG_ERROR	BY_VERSION(28, 26)		/* errors: "Error opening file %s" */
+#define ALREADY_LOGGING	BY_VERSION(30, 27)
 
 static readFile *logFile;			/* or 0 */
 static list *logLines;				/* texts; at most logLength of them */
@@ -56,7 +57,7 @@ menuItem logItems[] = {
 #endif
 	{ 0 }
 };
-#define LOG_HELP	369		/* number of a help text */
+#define LOG_HELP	BY_VERSION(369, 380)		/* number of a help text */
 paneType logPane = { drawLog, passLogKey, 0, markLogLine, (void *)&logMenu, LOG_HELP };
 place leastLog = { 30, 6 }, logSize = { 45, 8 };
 windowType logWindow = { &leastLog, SET_OTHER, WB_SINGLE, arrangeLogPane, disposeLogList, W_LOG, sizeof(listPane *), LOG_HELP };

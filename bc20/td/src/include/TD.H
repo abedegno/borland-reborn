@@ -8,6 +8,13 @@
 #include "LISTS.H"
 #include "STRINGS.H"
 
+/* a number that is another one in Turbo Debugger 3.0, for the tables of messages, helps and hint texts have grown there */
+#ifdef BC30
+#define BY_VERSION(before, from30)	from30
+#else
+#define BY_VERSION(before, from30)	before
+#endif
+
 /* ---- places and rectangles. Both corners of a rectangle belong to it. The code often handles a place, or a
    corner, as one int, with the row in the high byte: so two places are added, too */
 typedef struct {

@@ -2,6 +2,7 @@
 /* tprof: ovr105 */
 /* tdw: seg021_0DDC */
 /* td286: seg072 */
+/* td286 bc30: seg076 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS.C: lists of pairs of pointers */
 #include "MEMORY.H"

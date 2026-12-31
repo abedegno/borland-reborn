@@ -1,4 +1,5 @@
 ; td286: seg110
+; td286 bc30: seg117
 ; td286l: 01F9
 ; td286l part: 0000-0D46
 ; td286l opts: /ml /dTD286L

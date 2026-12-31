@@ -1,6 +1,7 @@
 /* target: ovr163 */
 /* tdw: seg016_0C2C */
 /* td286: seg049 */
+/* td286 bc30: seg051 */
 /* opts: -mm -O -d -Y -Z */
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>
@@ -29,7 +30,7 @@ static char windowsClock;			/* the same in the other dialog */
 #define ITEM_STATE	3
 #define LEAST_WIDTH	40
 #define MOST_WIDTH	65
-#define HELP_GET_INFO	382		/* number of a help text */
+#define HELP_GET_INFO	BY_VERSION(382, 393)		/* number of a help text */
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
 #ifndef TDW

@@ -1,6 +1,7 @@
 /* target: ovr173 */
 /* tdw: seg041_0000 */
 /* td286: seg060 */
+/* td286 bc30: seg064 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr174 */
 /* HISTWIN.C: the Execution history window. Its first pane has the instructions that can be taken back (HISTORY.C), the second
@@ -49,8 +50,8 @@ menuItem stopItems[] = {
 	{ 0 }
 };
 #endif
-#define STEPS_HELP	582
-#define STOPS_HELP	583
+#define STEPS_HELP	BY_VERSION(582, 596)
+#define STOPS_HELP	BY_VERSION(583, 597)
 paneType stepsPane = { showStepPane, instructionPaneKey, 0, markSteps, &stepMenu, STEPS_HELP };
 #ifndef TDW
 paneType stopsPane = { showKeystrokes, stopsPaneKey, 0, markStopLine, &stopMenu, STOPS_HELP };

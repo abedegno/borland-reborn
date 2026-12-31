@@ -1,5 +1,6 @@
 /* target: ovr118 */
 /* td286: seg116 */
+/* td286 bc30: seg123 */
 /* tdw: seg042_0704 */
 /* opts: -mm -O -d -Y -Z */
 /* CLSTREE.C: the tree of the classes, for the Hierarchy window. Each class has a list of its children here. The tree is

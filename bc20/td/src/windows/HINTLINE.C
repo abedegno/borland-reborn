@@ -2,6 +2,7 @@
 /* tprof: seg026 */
 /* tdw: seg023_0816 */
 /* td286: seg081 */
+/* td286 bc30: seg085 */
 /* opts: -mm -O -d -Y -Z */
 /* HINTLINE.C: the last line of the screen, which says what the function keys do, or what a menu's item does; and the debugger's state
    at the right of the menu line. The hints change while Shift, Ctrl or Alt is down. The mouse can press them like buttons */

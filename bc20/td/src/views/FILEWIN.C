@@ -2,6 +2,7 @@
 /* tprof: ovr140 ovr141 */
 /* tdw: seg018_0E64 */
 /* td286: seg059 */
+/* td286 bc30: seg063 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
@@ -24,7 +25,7 @@
 #define filePane	diskFilePane	/* FILESWIN.C has a filePane */
 #else
 #define ASK_FILE	19		/* headings: "Enter name of file to view" */
-#define CANNOT_OPEN	29		/* errors: "Error writing log file %s" */
+#define CANNOT_OPEN	BY_VERSION(29, 25)		/* errors: "Error writing log file %s" */
 #endif
 #define TITLE_SIZE	81
 #define TITLE_FREE	26		/* columns of the frame that the name must leave free */
@@ -73,7 +74,7 @@ menuItem fileItems[] = {
 #ifdef PROFILER
 #define FILE_HELP	376		/* number of a help text */
 #else
-#define FILE_HELP	132
+#define FILE_HELP	BY_VERSION(132, 135)
 #endif
 paneType filePane = { drawFile, useFileKey, 0, markFileLine, (void *)&fileMenu, FILE_HELP };
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };

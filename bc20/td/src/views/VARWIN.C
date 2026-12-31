@@ -1,6 +1,7 @@
 /* target: ovr180 */
 /* tdw: seg019_1642 */
 /* td286: seg063 */
+/* td286 bc30: seg067 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
@@ -73,8 +74,8 @@ menuItem localItems[] = {
 	{ "Show", 'S', askWhatToShow, 0, MF_ASKS, 601, 0, 0, MI_CLOSES, HT_PANE_CONTENTS },
 	{ 0 }
 };
-#define GLOBALS_HELP	136
-#define LOCALS_HELP	137
+#define GLOBALS_HELP	BY_VERSION(136, 139)
+#define LOCALS_HELP	BY_VERSION(137, 140)
 paneType localsPane = { showLocalList, useKeyOfLocals, 0, markInLocals, &localsMenu, LOCALS_HELP };
 paneType globalsPane = { showGlobals, globalsKey, 0, markGlobals, &globalsMenu, GLOBALS_HELP };
 place leastVariables = { 25, 7 }, variablesSize = { 46, 15 };
@@ -87,13 +88,13 @@ extern dialogItem showItems[];
 dialog showDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 0, SHOW_OK, "Local Display", showItems };
 dialogItem showItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 4 }, DF_HIDDEN | DF_STOP | DF_GROUP, 0 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Static", 'S', { 0 }, 602, HT_VARIABLE_CATEGORY },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Auto", 'A', { 0 }, 602, HT_VARIABLE_CATEGORY },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, 602, HT_VARIABLE_CATEGORY },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Module", 'M', { 0 }, 602, HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Static", 'S', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Auto", 'A', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Module", 'M', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
 	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 601, HT_HELP },
+	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(601, 615), HT_HELP },
 	{ DI_END }
 };
 

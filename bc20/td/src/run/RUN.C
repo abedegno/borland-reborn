@@ -1,6 +1,7 @@
 /* target: seg039 */
 /* tdw: seg030_0000 */
 /* td286: seg098 */
+/* td286 bc30: seg102 */
 /* opts: -mm -O -d -Y -Z */
 /* RUN.C: runs the program in all ways that there are, from one instruction to "until something happens", and decides
    what to do when it stops. programStopped() is where SWITCH.C comes to each time: often it only goes on again, because
@@ -121,10 +122,10 @@ sourcePlace nextLinePlace;
 #define DOS_SET_DEVICE	0x4401
 #define NOT_AT_END	0x40
 
-#define TITLE_ADDRESS	36		/* headings: "Enter code address to execute to" */
-#define TITLE_ANIMATE	37		/* "Enter animate delay (10ths of sec)" */
-#define PROGRAM_ENDED	28		/* messages: "Program already terminated, Reload?" */
-#define SYNTAX_ERROR	63		/* errors */
+#define TITLE_ADDRESS	BY_VERSION(36, 35)		/* headings: "Enter code address to execute to" */
+#define TITLE_ANIMATE	BY_VERSION(37, 36)		/* "Enter animate delay (10ths of sec)" */
+#define PROGRAM_ENDED	BY_VERSION(28, 27)		/* messages: "Program already terminated, Reload?" */
+#define SYNTAX_ERROR	BY_VERSION(63, 60)		/* errors */
 #define HELP_STATUS	0x16F
 
 #define NO_ANIMATION	-1		/* stepDelay */

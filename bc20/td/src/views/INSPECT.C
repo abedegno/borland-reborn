@@ -1,5 +1,6 @@
 /* target: ovr182 */
 /* td286: seg064 */
+/* td286 bc30: seg068 */
 /* tdw: seg020_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr183 */
@@ -59,7 +60,7 @@ typedef struct {
 
 #define ASK_VARIABLE	27		/* headings: "Enter variable to inspect" */
 #define ASK_CAST	28		/* "Enter type cast" */
-#define VALUE_HELP	152
+#define VALUE_HELP	BY_VERSION(152, 154)
 
 /* what the Data menu, and the local menu's "New expression", inspect; and what was typed before, for the prompts.
    match: each compiler lays these out by a sum over the name, and the names give both programs their order */
@@ -154,8 +155,8 @@ menuItem methodItems[] = {
 	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
-#define INSPECTOR_HELP	139
-#define TYPE_HELP	140
+#define INSPECTOR_HELP	BY_VERSION(139, 142)
+#define TYPE_HELP	BY_VERSION(140, 143)
 paneType partsPane = { showPartList, partsKey, 0, markParts, &valueMenu, INSPECTOR_HELP };
 paneType typePane = { showPartType, 0, 0, 0, 0, TYPE_HELP };
 paneType methodsPane = { showTheMethods, methodKey, 0, selectMethods, &methodsMenu, 535 };

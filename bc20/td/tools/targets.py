@@ -21,7 +21,7 @@ DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*
 
 
 TD = image.PROGRAMS['td']
-MACROS = {p.define for p in image.PROGRAMS.values() if p.define} | {'INSTALLER',        # ../tdinst and ../tfinst
+MACROS = {m for p in image.PROGRAMS.values() for m in (p.define or '').split()} | {'INSTALLER',        # ../tdinst and ../tfinst
                                                                         'BC30'}             # the versions of Borland C++ 3.0
 IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
 
@@ -36,7 +36,7 @@ def decide(kind, what, define):
     m = re.fullmatch(r'(\w+)', what) if kind != 'if' else re.fullmatch(r'(!?)\s*defined\s*\(?\s*(\w+)\s*\)?', what)
     if not m or m.group(m.lastindex) not in MACROS:
         return None
-    return (m.group(m.lastindex) == define) != (kind == 'ifndef' or kind == 'if' and m.group(1) == '!')
+    return (m.group(m.lastindex) in (define or '').split()) != (kind == 'ifndef' or kind == 'if' and m.group(1) == '!')
 
 
 def active(text, define):

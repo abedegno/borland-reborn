@@ -2,6 +2,7 @@
 /* tprof: seg040 */
 /* tdw: seg002_010C */
 /* td286: seg009 */
+/* td286 bc30: seg009 */
 /* opts: -mm -O -d -Y -Z */
 /* CELLMEM.C: areas of memory for the cells of the windows, and the message "Not enough memory". The areas lie in one block without
    gaps: when one is given back, those behind it move, so areaAt() has to be called each time. The block is in the far heap

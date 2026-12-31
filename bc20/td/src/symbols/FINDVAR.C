@@ -1,6 +1,7 @@
 /* target: ovr150 */
 /* tdw: seg011_0000 */
 /* td286: seg036 */
+/* td286 bc30: seg038 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
 /* FINDVAR.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and

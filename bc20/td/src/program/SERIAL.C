@@ -1,6 +1,7 @@
 /* target: seg003 */
 /* tprof: ovr104 */
 /* td286: seg069 */
+/* td286 bc30: seg073 */
 /* opts: -mm -O -d -Y -Z */
 /* SERIAL.C: the link to TDREMOTE over a serial port: packets come in by interrupt and go out by waiting. TDREMOTE and
    TDRF have the same file */

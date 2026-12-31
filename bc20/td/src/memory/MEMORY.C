@@ -1,6 +1,7 @@
 /* target: seg007 */
 /* tprof: seg032 */
 /* td286: seg093 */
+/* td286 bc30: seg097 */
 /* tdw: seg026_147A */
 /* opts: -mm -O -d -Y -Z */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */

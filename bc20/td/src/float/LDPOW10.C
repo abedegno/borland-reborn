@@ -2,6 +2,7 @@
 /* tprof: seg053 */
 /* tdw: seg043_0C90 */
 /* td286: seg129 */
+/* td286 bc30: seg136 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDPOW10.C: multiply a long double by a power of ten.

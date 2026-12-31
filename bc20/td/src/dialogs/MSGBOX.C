@@ -2,6 +2,7 @@
 /* tprof: ovr121 */
 /* tdw: seg031_0EE6 */
 /* td286: seg102 */
+/* td286 bc30: seg106 */
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */

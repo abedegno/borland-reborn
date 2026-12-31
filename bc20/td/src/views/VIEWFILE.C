@@ -2,6 +2,7 @@
 /* tprof: seg024 ovr108 */
 /* tdw: seg022_0000 */
 /* td286: seg075 */
+/* td286 bc30: seg079 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr073 */
 /* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
@@ -897,7 +898,7 @@ int far pascal goToLine(window *w, fileView *v, long line)
 #define NO_SEARCH	0		/* messages: "No previous search expression" */
 #define NOT_FOUND	1		/* "Search expression not found" */
 #define INVALID_NUMBER	2		/* "Invalid number entered" */
-#define WRITE_ERROR	37		/* errors: "Error writing to file" */
+#define WRITE_ERROR	BY_VERSION(37, 33)		/* errors: "Error writing to file" */
 
 /* asks for a line, or an offset in a file of bytes, and goes there; 1 when it did */
 int far pascal askWhereTo(window *w, fileView *v, list **history)

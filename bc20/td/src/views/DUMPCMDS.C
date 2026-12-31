@@ -1,6 +1,7 @@
 /* target: ovr098 */
 /* tdw: seg039_1438 */
 /* td286: seg051 */
+/* td286 bc30: seg054 */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPCMDS.C: commands of the local menus of the CPU and the Dump window: blocks of the program's memory, and ports */
 #include <dos.h>
@@ -22,9 +23,9 @@
 #define NEXT_PIECE(a)	if ((a).offset > LAST_OFFSET) { (a).offset -= PIECE; (a).segment += PIECE >> 4; }
 
 #define LAST_ADDRESS	0xFFFFFL	/* a block can have 1 MB less a byte */
-#define COUNT_TOO_LARGE	26		/* errors: "Count value too large" */
-#define CANNOT_READ	24		/* "Error reading block into memory" */
-#define CANNOT_WRITE	25		/* "Error writing block to disk" */
+#define COUNT_TOO_LARGE	BY_VERSION(26, 23)		/* errors: "Count value too large" */
+#define CANNOT_READ	BY_VERSION(24, 21)		/* "Error reading block into memory" */
+#define CANNOT_WRITE	BY_VERSION(25, 22)		/* "Error writing block to disk" */
 #define ASK_PORT	10		/* headings: "Enter port number" */
 #define ASK_PORT_VALUE	11		/* "Enter port number, value to output" */
 #define ASK_CLEAR	12		/* "Enter memory address, count" */

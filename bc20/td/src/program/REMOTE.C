@@ -1,6 +1,7 @@
 /* target: ovr162 */
 /* tprof: ovr127 */
 /* td286: seg048 */
+/* td286 bc30: seg050 */
 /* opts: -mm -O -d -Y -Z */
 /* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE
    there. SERIAL.C has the link itself. A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote

@@ -1,4 +1,5 @@
 ; td286: seg001
+; td286 bc30: seg001
 ; td286 part: 0000-018E
 ; td286 data: _DATA=0000 _EMUSEG=85A0 _CRTSEG~85A4 _BSS~85A6 _BSSEND~A46E
 ; td286 selectors: _CRTSEG=0CFF

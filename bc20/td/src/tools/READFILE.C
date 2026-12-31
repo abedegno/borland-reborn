@@ -2,6 +2,7 @@
 /* tprof: ovr138 */
 /* tdw: seg004_0F60 */
 /* td286: seg020 */
+/* td286 bc30: seg021 */
 /* opts: -mm -O -d -Y -Z */
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>

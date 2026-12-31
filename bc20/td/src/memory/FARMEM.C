@@ -1,6 +1,7 @@
 /* target: seg023 */
 /* tprof: seg045 */
 /* td286: seg019 */
+/* td286 bc30: seg020 */
 /* td286 opts: -r- -TjNOSMART */
 /* tdw: seg004_0BFC */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -r- -B */

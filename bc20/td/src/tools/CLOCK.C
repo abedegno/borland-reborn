@@ -2,6 +2,7 @@
 /* tprof: seg039 */
 /* tdw: seg002_0000 */
 /* td286: seg008 */
+/* td286 bc30: seg008 */
 /* opts: -mm -O -d -Y -Z */
 /* CLOCK.C: the timer, and the time of day as text */
 #include <dos.h>

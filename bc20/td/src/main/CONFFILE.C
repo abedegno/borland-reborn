@@ -2,6 +2,7 @@
 /* tprof: ovr103 */
 /* tdw: seg005_0308 */
 /* td286: seg025 */
+/* td286 bc30: seg026 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFFILE.C: reads and writes the records of a configuration file. CONFIG.H describes the file */
 #include <io.h>

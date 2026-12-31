@@ -4,6 +4,8 @@
 /* tdw opts: -mm -2 -O -d -Z -v -zRHINTTEXT_DATA -zTHINTDATA -zS */
 /* td286: seg089_0008 */
 /* td286 part: 0008-22C1 */
+/* td286 bc30: seg093_0008 */
+/* td286 bc30 part: 0008-273D */
 /* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */
 /* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTTEXT.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog.
@@ -234,7 +236,11 @@ static char *hintTexts[] = {
 	"Open another module window",							/* HT_ANOTHER_MODULE */
 	"Open another dump window",							/* HT_ANOTHER_DUMP */
 	"Open another file window",							/* HT_ANOTHER_FILE */
+#ifdef BC30
+	"Open a breakpoints window",							/* HT_VIEW_BREAKPOINTS */
+#else
 	"Open a breakpoint window",							/* HT_VIEW_BREAKPOINTS */
+#endif
 	"Open a stack window",								/* HT_VIEW_STACK */
 	"Open a log window",								/* HT_VIEW_LOG */
 	"Open a watches window",							/* HT_VIEW_WATCHES */
@@ -267,6 +273,10 @@ static char *hintTexts[] = {
 	"Get information about Turbo Debugger",						/* HT_ABOUT */
 	"Accept current settings and proceed",						/* HT_OK */
 	"Cancel dialog box without changing settings",					/* HT_CANCEL */
+#ifdef BC30
+	"Confirm request and proceed",							/* HT_YES */
+	"Deny request and proceed",							/* HT_NO */
+#endif
 	"Get help on this dialog",							/* HT_HELP */
 	"Save configuration information to a file",					/* HT_SAVE_CONFIGURATION */
 	"Enter file name for saved configuration",					/* HT_SAVE_NAME */
@@ -282,7 +292,42 @@ static char *hintTexts[] = {
 	"Choose variable category to display",						/* HT_VARIABLE_CATEGORY */
 	addVariable,									/* HT_GLOBALS_WATCH */
 	addVariable,									/* HT_LOCALS_WATCH */
-#ifndef TD286					/* TD286.EXE knows nothing of Windows */
+#if defined(BC30)				/* Turbo Debugger 3.0: as TD286.EXE has them */
+	"Display one of the Windows allocation information lists",			/* HT_HEAP_DISPLAY */
+	"Open a Windows messages window",						/* HT_VIEW_MESSAGES */
+	"Open a clipboard window",							/* HT_VIEW_CLIPBOARD */
+	"Copy and paste items",								/* HT_EDIT_COPY_PASTE */
+	"Copy item",									/* HT_EDIT_COPY */
+	"Paste item",									/* HT_EDIT_PASTE */
+	"Inspect clipboard item",							/* HT_CLIP_INSPECT */
+	"Delete item from clipboard",							/* HT_CLIP_REMOVE */
+	"Clear clipboard",								/* HT_CLIP_DELETE_ALL */
+	"Manipulate a group of breakpoints",						/* HT_BREAK_GROUP */
+	"Add a condition expression",							/* HT_BREAK_ADD_CONDITION */
+	"Delete a condition expression",						/* HT_BREAK_DELETE_CONDITION */
+	"Set hardware breakpoint options",						/* HT_BREAK_HARDWARE_OPTIONS */
+	"Add an action expression",							/* HT_BREAK_ADD_ACTION */
+	"Delete an action expression",							/* HT_BREAK_DELETE_ACTION */
+	"Set breakpoint group ID",							/* HT_BREAK_GROUP_ID */
+	"Select a breakpoint condition and action",					/* HT_BREAK_CONDITIONS */
+	"Change the highlighted condition or action",					/* HT_BREAK_CHANGE_CONDITIONS */
+	"Add a new condition and action",						/* HT_BREAK_NEW_CONDITIONS */
+	"Delete the highlighted condition and action",					/* HT_BREAK_DELETE_CONDITIONS */
+	"Pick a module or class to add routines as a group",				/* HT_GROUP_MODULE_OR_CLASS */
+	"Choose class or module list",							/* HT_GROUP_CLASS_OR_MODULE */
+	"Pick a group",									/* HT_GROUP_PICK */
+	"Add a new group",								/* HT_GROUP_ADD */
+	"Delete the highlighted group",							/* HT_GROUP_DELETE */
+	"Enable the highlighted group",							/* HT_GROUP_ENABLE */
+	"Disable the highlighted group",						/* HT_GROUP_DISABLE */
+	"Paste text from list and accept previous dialog",				/* HT_CLIP_PASTE_AND_ACCEPT */
+	"Make highlighted clipboard item not dynamically updated",			/* HT_CLIP_FREEZE */
+	"Paste text from clipboard",							/* HT_CLIP_PASTE */
+	"Pick an item from the clipboard list",						/* HT_CLIP_PICK */
+	"Select format to paste item",							/* HT_CLIP_FORMAT */
+	"Choose and format item from clipboard",					/* HT_CLIP_CHOOSE_ITEM */
+	"Put item in log"								/* HT_CLIP_PUT */
+#elif !defined(TD286)				/* TD286.EXE knows nothing of Windows */
 	"Display one of the Windows allocation information lists",			/* HT_HEAP_DISPLAY */
 	"Select which allocation list to display",					/* HT_HEAP_LIST */
 	"Set where to starting displaying heap",					/* HT_HEAP_START */

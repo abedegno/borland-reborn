@@ -1,6 +1,7 @@
 /* target: ovr105 */
 /* tdw: seg024_1016 */
 /* td286: seg088 */
+/* td286 bc30: seg092 */
 /* opts: -mm -O -d -Y -Z */
 /* COMMANDS.C: the menus of the menu line, and the commands in them that do not belong to one window */
 #include "HINTTEXT.H"
@@ -33,8 +34,8 @@
 /* numbers in the tables of MESSAGES.H */
 #define TITLE_CHANGED	0			/* headings: "Enter memory address, count" */
 #define TITLE_TRUE	1			/* "Enter expression for conditional breakpoint" */
-#define TITLE_SEGMENT	41			/* "Enter new relocation segment value" */
-#define TITLE_TABLE	42			/* "Enter symbol table name" */
+#define TITLE_SEGMENT	BY_VERSION(41, 39)			/* "Enter new relocation segment value" */
+#define TITLE_TABLE	BY_VERSION(42, 40)			/* "Enter symbol table name" */
 
 /* messages: what loadTheTable() may have to say */
 #define BAD_TABLE	9			/* "Program has invalid symbol table" */
@@ -283,7 +284,7 @@ dialogItem displayItems[] = {
 #define ITEM_OK		(ITEM_TABS + 1)
 	{ DI_BUTTON, { 2, 8 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 11, 8 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 24, 8 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 555, HT_HELP },
+	{ DI_BUTTON, { 24, 8 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, BY_VERSION(555, 565), HT_HELP },
 	{ DI_END }
 };
 
@@ -604,7 +605,7 @@ int far updateNewTabs(window *w)
 }
 
 #define WIDEST_TAB	32
-#define HELP_TAB_SIZE	115		/* number of a help text */
+#define HELP_TAB_SIZE	BY_VERSION(115, 118)		/* number of a help text */
 
 /* the handler of "Display options". All takes effect with OK, and the windows are drawn anew */
 int far displayDialogHandler(dialog *d, int item, int event)

@@ -1,6 +1,7 @@
 /* target: ovr122 */
 /* tdw: seg040_0000 */
 /* td286: seg058 */
+/* td286 bc30: seg062 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
@@ -41,9 +42,9 @@
 #define LINE_ROOM	80
 
 /* messages in errors */
-#define NO_SEARCH	22		/* "No previous search expression" */
-#define NOT_FOUND	23		/* "Search expression not found" */
-#define NOT_LOADED	27		/* "Overlay not loaded" */
+#define NO_SEARCH	BY_VERSION(22, 19)		/* "No previous search expression" */
+#define NOT_FOUND	BY_VERSION(23, 20)		/* "Search expression not found" */
+#define NOT_LOADED	BY_VERSION(27, 24)		/* "Overlay not loaded" */
 /* and in headings */
 #define ASK_STACK	2		/* "Enter address to position to" */
 #define ASK_DATA	3
@@ -201,11 +202,11 @@ menuItem flagItems[] = {
 	{ toggleText, 'T', DO(alterSelectedFlag), 370, 0, 0, MI_CLOSES, HT_FLAG_TOGGLE },
 	{ 0 }
 };
-#define CPU_HELP	127
-#define CODE_HELP	128
-#define DATA_HELP	129
-#define STACK_HELP	130
-#define FLAGS_HELP	131
+#define CPU_HELP	BY_VERSION(127, 130)
+#define CODE_HELP	BY_VERSION(128, 131)
+#define DATA_HELP	BY_VERSION(129, 132)
+#define STACK_HELP	BY_VERSION(130, 133)
+#define FLAGS_HELP	BY_VERSION(131, 134)
 paneType registersKind = { showRegisters, pressedInRegisters, 0, scrollRegisterList, &registersMenu, CPU_HELP };
 paneType codeKind = { showProgramCode, codePaneTakesKey, 0, selectInCode, &codeMenu, CODE_HELP };
 paneType dumpKind = { showDumpInPane, keyDump, 0, placeDataCursor, &dumpMenu, DATA_HELP };

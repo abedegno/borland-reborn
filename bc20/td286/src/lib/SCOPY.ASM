@@ -1,4 +1,5 @@
 ; td286: seg001
+; td286 bc30: seg001
 ; td286 part: 05E4-0600
 ; td286l: 0000
 ; td286l part: 04E2-04FE

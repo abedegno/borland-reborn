@@ -1,6 +1,7 @@
 /* target: ovr110 */
 /* tdw: seg041_16A2 */
 /* td286: seg107 */
+/* td286 bc30: seg114 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr111 */
 /* HIERWIN.C: the Hierarchy window: all classes by name, the tree of them, and below the tree the parents of the class that
@@ -16,7 +17,7 @@
 #include "CLASSWIN.H"
 #include "TEXTS.H"
 
-#define NO_CLASSES	85		/* a number in errors: "Program has no objects or classes" */
+#define NO_CLASSES	BY_VERSION(85, 82)		/* a number in errors: "Program has no objects or classes" */
 
 typedef struct {
 	listPane *classes;
@@ -84,9 +85,9 @@ menuItem parentItems[] = {
 	{ 0 }
 };
 char *hierarchyTitles[] = { "Class Hierarchy", "Object Hierarchy" };
-#define CLASSES_HELP	544
-#define TREE_HELP	545
-#define PARENTS_HELP	546
+#define CLASSES_HELP	BY_VERSION(544, 554)
+#define TREE_HELP	BY_VERSION(545, 555)
+#define PARENTS_HELP	BY_VERSION(546, 556)
 paneType classPane = { showClassList, classesKey, 0, selectClass, &classListMenu, CLASSES_HELP };
 paneType treePane = { showTheTreeLines, treeKeyIn, 0, markTreeLine, &treeMenu, TREE_HELP };
 paneType parentPane = { showParentsPane, parentsKey, 0, selectParent, &parentMenu, PARENTS_HELP };

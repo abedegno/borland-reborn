@@ -240,48 +240,48 @@ extern int expressionError;			/* the number of a message, or one of these */
 
 /* ---- numbers of messages in errors (MESSAGES.H), for expressionError */
 #define ERROR_NO_MEMORY		0x10
-#define ERROR_STRING		0x29	/* "Unterminated string" */
-#define ERROR_CHARACTER		0x2A
-#define ERROR_UNKNOWN		0x2B	/* "Unknown character" */
-#define ERROR_NOT_IN_MEMORY	0x2C
-#define ERROR_TOO_COMPLEX	0x2D
-#define ERROR_NOT_FOUND		0x2E
-#define ERROR_NO_TYPE		0x2F
-#define ERROR_END		0x30	/* "Unexpected end of line" */
-#define ERROR_KEYWORD		0x31
-#define ERROR_NO_CLOSE		0x32	/* "')' expected" */
-#define ERROR_NO_SYMBOL		0x33
-#define ERROR_ARGUMENTS		0x34
-#define ERROR_NOT_FUNCTION	0x35
-#define ERROR_PARAMETER		0x36
+#define ERROR_STRING		BY_VERSION(0x29, 0x25)	/* "Unterminated string" */
+#define ERROR_CHARACTER		BY_VERSION(0x2A, 0x26)
+#define ERROR_UNKNOWN		BY_VERSION(0x2B, 0x27)	/* "Unknown character" */
+#define ERROR_NOT_IN_MEMORY	BY_VERSION(0x2C, 0x28)
+#define ERROR_TOO_COMPLEX	BY_VERSION(0x2D, 0x29)
+#define ERROR_NOT_FOUND		BY_VERSION(0x2E, 0x2A)
+#define ERROR_NO_TYPE		BY_VERSION(0x2F, 0x2C)
+#define ERROR_END		BY_VERSION(0x30, 0x2D)	/* "Unexpected end of line" */
+#define ERROR_KEYWORD		BY_VERSION(0x31, 0x2E)
+#define ERROR_NO_CLOSE		BY_VERSION(0x32, 0x2F)	/* "')' expected" */
+#define ERROR_NO_SYMBOL		BY_VERSION(0x33, 0x30)
+#define ERROR_ARGUMENTS		BY_VERSION(0x34, 0x31)
+#define ERROR_NOT_FUNCTION	BY_VERSION(0x35, 0x32)
+#define ERROR_PARAMETER		BY_VERSION(0x36, 0x33)
 
 /* "Invalid operator/data combination", with a help text for each kind of operand */
-#define ERROR_COMBINATION	0x37
-#define ERROR_WITH_INTEGER	0x40
-#define ERROR_WITH_REAL		0x41
-#define ERROR_WITH_ARRAY	0x42
-#define ERROR_WITH_POINTER	0x43
-#define ERROR_WITH_STRUCT	0x44
-#define ERROR_WITH_SET		0x45
-#define ERROR_NO_INDEX_END	0x38	/* "']' expected" */
-#define ERROR_NOT_STRUCT	0x39	/* on the left side of a . */
-#define ERROR_NOT_MEMBER	0x3A
-#define ERROR_NO_STRUCT		0x3B	/* a tag that is not known */
-#define ERROR_CAST		0x3C
-#define ERROR_NO_COLON		0x3D	/* behind a ? */
-#define ERROR_EXTRA		0x3E	/* something follows the expression */
-#define ERROR_SYNTAX		0x3F
-#define ERROR_DIVIDE		0x46
-#define ERROR_OPERAND		0x47
-#define ERROR_NO_FRAME		0x48
-#define ERROR_NO_START		0x49	/* the program has not got as far as main() */
-#define ERROR_AMBIGUOUS		0x4A
-#define ERROR_RANGE		0x4B
-#define ERROR_CHANGES		0x4C	/* "Expression with side effects not permitted" */
-#define ERROR_CALL		0x4D
-#define ERROR_CONSTRUCTOR	0x4E
-#define ERROR_FORMAT		0x4F
-#define ERROR_INVALID_VALUE	0x50
+#define ERROR_COMBINATION	BY_VERSION(0x37, 0x34)
+#define ERROR_WITH_INTEGER	BY_VERSION(0x40, 0x3D)
+#define ERROR_WITH_REAL		BY_VERSION(0x41, 0x3E)
+#define ERROR_WITH_ARRAY	BY_VERSION(0x42, 0x3F)
+#define ERROR_WITH_POINTER	BY_VERSION(0x43, 0x40)
+#define ERROR_WITH_STRUCT	BY_VERSION(0x44, 0x41)
+#define ERROR_WITH_SET		BY_VERSION(0x45, 0x42)
+#define ERROR_NO_INDEX_END	BY_VERSION(0x38, 0x35)	/* "']' expected" */
+#define ERROR_NOT_STRUCT	BY_VERSION(0x39, 0x36)	/* on the left side of a . */
+#define ERROR_NOT_MEMBER	BY_VERSION(0x3A, 0x37)
+#define ERROR_NO_STRUCT		BY_VERSION(0x3B, 0x38)	/* a tag that is not known */
+#define ERROR_CAST		BY_VERSION(0x3C, 0x39)
+#define ERROR_NO_COLON		BY_VERSION(0x3D, 0x3A)	/* behind a ? */
+#define ERROR_EXTRA		BY_VERSION(0x3E, 0x3B)	/* something follows the expression */
+#define ERROR_SYNTAX		BY_VERSION(0x3F, 0x3C)
+#define ERROR_DIVIDE		BY_VERSION(0x46, 0x43)
+#define ERROR_OPERAND		BY_VERSION(0x47, 0x44)
+#define ERROR_NO_FRAME		BY_VERSION(0x48, 0x45)
+#define ERROR_NO_START		BY_VERSION(0x49, 0x46)	/* the program has not got as far as main() */
+#define ERROR_AMBIGUOUS		BY_VERSION(0x4A, 0x47)
+#define ERROR_RANGE		BY_VERSION(0x4B, 0x48)
+#define ERROR_CHANGES		BY_VERSION(0x4C, 0x49)	/* "Expression with side effects not permitted" */
+#define ERROR_CALL		BY_VERSION(0x4D, 0x4A)
+#define ERROR_CONSTRUCTOR	BY_VERSION(0x4E, 0x4B)
+#define ERROR_FORMAT		BY_VERSION(0x4F, 0x4C)
+#define ERROR_INVALID_VALUE	BY_VERSION(0x50, 0x4D)
 
 /* ---- EVALNODE.C */
 #ifdef TD286

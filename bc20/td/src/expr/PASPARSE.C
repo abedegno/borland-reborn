@@ -1,6 +1,7 @@
 /* target: ovr135 */
 /* tdw: seg007_0000 */
 /* td286: seg032 */
+/* td286 bc30: seg033 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr136 ovr137 */
 /* PASPARSE.C: expressions of Pascal: the parser, its parts, and the functions of Turbo Pascal that they may call.

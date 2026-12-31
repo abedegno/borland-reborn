@@ -19,7 +19,7 @@ message shownResult;
 static char resultBuffer[LONGEST_TEXT];		/* its text */
 
 #define ROOM		78		/* for one value */
-#define HELP_RESULT	172
+#define HELP_RESULT	BY_VERSION(172, 174)
 
 #if !defined(TEXT_PART) || TEXT_PART == 1
 /* puts the value P, of the class CLASS, behind TO as FORMAT says: a count, a letter, and the digits behind the point.

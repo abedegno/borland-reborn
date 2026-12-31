@@ -1,4 +1,5 @@
 /* td286: seg118 */
+/* td286 bc30: seg125 */
 /* REALPART.C: the part of the debugger that stays in real mode, and the program's memory. The program that is debugged is a
    real-mode program, so the part of TD286.EXE in front of the protected-mode image loads it, runs it and catches its
    interrupts. The debugger asks that part with INT 3 and the number of a request in AX; arguments and answers are in a block

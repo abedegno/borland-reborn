@@ -1,4 +1,5 @@
 ; td286: seg001
+; td286 bc30: seg001
 ; td286 part: 05C5-05E4
 ; LURSH.ASM: LXURSH@: unsigned long shift right for the compiler, DX:AX by CL bits. A module of the library's
 ; segment, and the library's own: LURSH of Turbo C 2.01's library has the same bytes.

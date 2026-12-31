@@ -1,6 +1,7 @@
 /* target: ovr112 */
 /* tdw: seg042_0000 */
 /* td286: seg108 */
+/* td286 bc30: seg115 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr113 */
 /* CLASSWIN.C: the window for a class or, in Pascal, an object type: its data members above, its functions below. The
@@ -55,8 +56,8 @@ menuItem memberItems[] = {
 	{ showInheritedText, 'S', (menuCommand)toggleInheritedShown, inheritedSetting, 0, 553, 0, 0, MI_SETTING, HT_OBJECT_INHERITED },
 	{ 0 }
 };
-#define DATA_HELP	549
-#define FUNCTIONS_HELP	550
+#define DATA_HELP	BY_VERSION(549, 559)
+#define FUNCTIONS_HELP	BY_VERSION(550, 560)
 paneType dataMembersPane = { showDataList, dataKey, 0, markInData, &memberMenu, DATA_HELP };
 paneType memberFunctionsPane = { showFunctions, useFunctionsKey, 0, markFunction, &memberMenu, FUNCTIONS_HELP };
 place leastClassWindow = { 30, 6 };

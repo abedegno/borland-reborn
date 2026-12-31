@@ -2,6 +2,7 @@
 /* tprof: seg036 */
 /* tdw: seg034_05F6 */
 /* td286: seg006 */
+/* td286 bc30: seg006 */
 /* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"

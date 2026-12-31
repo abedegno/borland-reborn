@@ -2,6 +2,7 @@
 /* tprof: ovr065 */
 /* tdw: seg005_0000 */
 /* td286: seg024 */
+/* td286 bc30: seg025 */
 /* opts: -mm -O -d -Y -Z */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 

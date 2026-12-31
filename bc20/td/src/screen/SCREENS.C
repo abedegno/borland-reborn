@@ -2,6 +2,7 @@
 /* tprof: seg027 */
 /* tdw: seg023_0D1C */
 /* td286: seg082 */
+/* td286 bc30: seg086 */
 /* opts: -mm -O -d -Y -Z */
 /* SCREENS.C: the debugger's screen and the program's. They are on two adapters, or they are pages of one adapter, or there is one
    screen and the contents are copied (DISPLAY_). showOwnScreen() and showProgramScreen() change between them. The debugger draws

@@ -41,13 +41,24 @@ char TEXT_FAR noSpaceForMacros[] = "Run out of space for keystroke macros";
 char TEXT_FAR pressKeyToAssign[] = "Press key to assign macro to";
 char TEXT_FAR alreadyRecording[] = "Already recording, do you want to abort?";
 char TEXT_FAR overwriteMacro[] = "Overwrite existing macro on selected key";
+#ifndef BC30
 char TEXT_FAR pressKeyToDelete[] = "Press key to delete macro from";
+#endif
 char TEXT_FAR errorSavingConfiguration[] = "Error saving configuration";
 char TEXT_FAR sendProgramOverLink[] = "Program out of date on remote, send over link?";
 char TEXT_FAR reloadEndedProgram[] = "Program already terminated, Reload?";
+#ifdef BC30
+char TEXT_FAR badConfigurationName[] = "Bad or missing configuration file";
+#else
 char TEXT_FAR badConfigurationName[] = "Bad configuration file name";
+#endif
 char TEXT_FAR symbolTableNotFound[] = "Symbol table file not found";
+#ifdef BC30
+char TEXT_FAR valueMustBeBetween[] = "Value must be between %d and %u";
+char TEXT_FAR pickMacroToDelete[] = "Pick macro to delete";
+#else
 char TEXT_FAR valueMustBeBetween[] = "Value must be between %d and %d";
+#endif
 
 /* titles */
 char TEXT_FAR enterFileOffset[] = "Enter new file offset";
@@ -57,6 +68,11 @@ char TEXT_FAR enterNewBytes[] = "Enter new bytes";
 char TEXT_FAR pickWindowTitle[] = "Pick a window";
 char TEXT_FAR enterConfigurationName[] = "Enter name of configuration file";
 char TEXT_FAR pickMethodName[] = "Pick a method name";
+#ifdef BC30
+char TEXT_FAR pickClipboardItem[] = "Pick an item from the clipboard";
+char TEXT_FAR pickAddress[] = "Pick an address";
+char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
+#endif
 
 #if !defined(PROFILER) && !defined(TD286)
 /* two more messages, for Windows programs; Turbo Debugger for Windows lacks the first */
@@ -66,6 +82,43 @@ char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
 char TEXT_FAR sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
 #endif
 
+#ifdef BC30
+message TEXT_FAR messages[] = {
+	/*  0 */ { noPreviousSearch, 5 },
+	/*  1 */ { searchNotFound, 6 },
+	/*  2 */ { invalidNumberEntered, 10 },
+	/*  3 */ { noHelpHere, 0 },
+	/*  4 */ { helpFileNotFound, 0 },
+	/*  5 */ { errorSwappingIn, 11 },
+	/*  6 */ { noEditProgram, 14 },
+	/*  7 */ { cannotSwapToDisk, 12 },
+	/*  8 */ { cannotRunCommandProcessor, 13 },
+	/*  9 */ { invalidSymbolTable, 40 },
+	/* 10 */ { noMemoryForSymbolTable, 41 },
+	/* 11 */ { programNotFound, 42 },
+	/* 12 */ { wrongLinkerVersion, 43 },
+	/* 13 */ { noSymbolTable, 39 },
+	/* 14 */ { noMemoryForProgram, 41 },
+	/* 15 */ { cannotLoadText, 44 },
+	/* 16 */ { noMemoryForOperation, 0 },
+	/* 17 */ { tooManyFilesMatch, 18 },
+	/* 18 */ { pathOrFileNotFound, 15 },
+	/* 19 */ { overwriteFile, 16 },
+	/* 20 */ { videoModeSwitched, 24 },
+	/* 21 */ { noSpaceForMacros, 25 },
+	/* 22 */ { pressKeyToAssign, 0 },
+	/* 23 */ { alreadyRecording, 26 },
+	/* 24 */ { overwriteMacro, 27 },
+	/* 25 */ { errorSavingConfiguration, 28 },
+	/* 26 */ { sendProgramOverLink, 29 },
+	/* 27 */ { reloadEndedProgram, 30 },
+	/* 28 */ { noProgramLoaded, 31 },
+	/* 29 */ { badConfigurationName, 32 },
+	/* 30 */ { symbolTableNotFound, 587 },
+	/* 31 */ { valueMustBeBetween, 0 },
+	/* 32 */ { notAWindowsProgram, 56 }
+};
+#else
 message TEXT_FAR messages[] = {
 	/*  0 */ { noPreviousSearch, 5 },
 	/*  1 */ { searchNotFound, 6 },
@@ -107,7 +160,24 @@ message TEXT_FAR messages[] = {
 	, /* 34 */ { sysreqInterrupt, 53 }
 #endif
 };
+#endif
 
+#ifdef BC30
+message TEXT_FAR listTitles[] = {
+	/*  0 */ { enterFileOffset, 3 },
+	/*  1 */ { enterLineNumber, 4 },
+	/*  2 */ { enterSearchBytes, 7 },
+	/*  3 */ { enterSearchString, 8 },
+	/*  4 */ { enterNewBytes, 9 },
+	/*  5 */ { pickWindowTitle, 397 },
+	/*  6 */ { enterConfigurationName, 51 },
+	/*  7 */ { pickSymbolName, 595 },
+	/*  8 */ { pickMethodName, 576 },
+	/*  9 */ { pickClipboardItem, 674 },
+	/* 10 */ { pickAddress, 664 },
+	/* 11 */ { pickMacroToDelete, 55 }
+};
+#else
 message TEXT_FAR listTitles[] = {
 	/*  0 */ { enterFileOffset, 3 },
 	/*  1 */ { enterLineNumber, 4 },
@@ -119,3 +189,4 @@ message TEXT_FAR listTitles[] = {
 	/*  7 */ { pickSymbolName, 581 },
 	/*  8 */ { pickMethodName, 566 }
 };
+#endif

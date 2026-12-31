@@ -1,6 +1,7 @@
 /* target: ovr120 */
 /* tdw: seg018_0000 */
 /* td286: seg057 */
+/* td286 bc30: seg061 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr121 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
@@ -28,7 +29,7 @@ breakpoint draft;
 
 #define DETAILS_PANE	2		/* the first one is the list */
 #define NARROWER	3		/* the list gets this part of the width */
-#define BREAKPOINTS_HELP	157
+#define BREAKPOINTS_HELP	BY_VERSION(157, 159)
 
 signed char showsDraft = DRAFT_OFF;
 char alwaysText[] = "Always";
@@ -473,30 +474,30 @@ typedef struct {
 extern dialogItem optionsItems[];
 dialog optionsDialog = { { 0, 0 }, { 59, 15 }, 1, 0, 1, 0, "Breakpoint options", optionsItems };
 dialogItem optionsItems[] = {
-	{ DI_INPUT, { 2, 0 }, { 28, 1 }, DF_STOP | DF_GROUP, "Address", 'A', { 0 }, 177, HT_BREAK_ADDRESS },
-	{ DI_CHECK, { 34, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Global ", 'G', { 0 }, 354, HT_BREAK_ADD_GLOBAL },
+	{ DI_INPUT, { 2, 0 }, { 28, 1 }, DF_STOP | DF_GROUP, "Address", 'A', { 0 }, BY_VERSION(177, 179), HT_BREAK_ADDRESS },
+	{ DI_CHECK, { 34, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Global ", 'G', { 0 }, BY_VERSION(354, 365), HT_BREAK_ADD_GLOBAL },
 	{ DI_TEXT, { 1, 3 }, { 20, 3 }, BOX, "Action" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Break", 'B', { 0 }, 178, HT_BREAK_ACTION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Execute", 'E', { 0 }, 178, HT_BREAK_ACTION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, logTitle, 'L', { 0 }, 178, HT_BREAK_ACTION },
-	{ DI_INPUT, { 2, 9 }, { 18, 1 }, DF_STOP | DF_GROUP, "Action expression", 't', { &actionHistory }, 159, HT_BREAK_EXECUTE },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Break", 'B', { 0 }, BY_VERSION(178, 180), HT_BREAK_ACTION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Execute", 'E', { 0 }, BY_VERSION(178, 180), HT_BREAK_ACTION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, logTitle, 'L', { 0 }, BY_VERSION(178, 180), HT_BREAK_ACTION },
+	{ DI_INPUT, { 2, 9 }, { 18, 1 }, DF_STOP | DF_GROUP, "Action expression", 't', { &actionHistory }, BY_VERSION(159, 161), HT_BREAK_EXECUTE },
 #ifdef TDW
 	{ DI_TEXT, { 24, 3 }, { 21, 3 }, BOX, "Condition" },
 #else
 	{ DI_TEXT, { 24, 3 }, { 21, 4 }, BOX, "Condition" },
 #endif
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, alwaysText, 'w', { 0 }, 179, HT_BREAK_CONDITION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Changed memory", 'C', { 0 }, 179, HT_BREAK_CONDITION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Expression true", 'r', { 0 }, 179, HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, alwaysText, 'w', { 0 }, BY_VERSION(179, 181), HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Changed memory", 'C', { 0 }, BY_VERSION(179, 181), HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Expression true", 'r', { 0 }, BY_VERSION(179, 181), HT_BREAK_CONDITION },
 #ifndef TDW
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, 179, HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, BY_VERSION(179, 181), HT_BREAK_CONDITION },
 #endif
-	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &conditionTyped }, 160, HT_BREAK_EXPRESSION },
-	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, 176, HT_BREAK_PASS_COUNT },
-	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, 381, HT_BREAK_DISABLED },
+	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &conditionTyped }, BY_VERSION(160, 162), HT_BREAK_EXPRESSION },
+	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, BY_VERSION(176, 178), HT_BREAK_PASS_COUNT },
+	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, BY_VERSION(381, 392), HT_BREAK_DISABLED },
 	{ DI_BUTTON, { 49, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 49, 4 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 49, 7 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 556, HT_HELP },
+	{ DI_BUTTON, { 49, 7 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(556, 566), HT_HELP },
 	{ DI_END }
 };
 #define ITEM_ADDRESS	0

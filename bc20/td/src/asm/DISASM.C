@@ -2,6 +2,7 @@
 /* tprof: seg021 seg022 seg023 */
 /* tdw: seg014_0000 */
 /* td286: seg042 */
+/* td286 bc30: seg044 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records

@@ -1,6 +1,7 @@
 /* target: ovr172 */
 /* tdw: seg031_125E */
 /* td286: seg104 */
+/* td286 bc30: seg108 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKBYTES.C: asks for a list of bytes, to search for or to write: numbers and strings, as textToBytes() reads them */
 #include "ASK.H"

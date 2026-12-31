@@ -2,6 +2,7 @@
 /* tprof: seg030 */
 /* tdw: seg024_0000 */
 /* td286: seg086 */
+/* td286 bc30: seg090 */
 /* opts: -mm -O -d -Y -Z */
 /* LIST.C: lists of pointers, which grow as needed (ARRAY.C): windows, panes, lines, histories, search results. The first element is
    number 1; 0 stands for none */

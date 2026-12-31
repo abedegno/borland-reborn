@@ -23,7 +23,7 @@
 #include "TIMER.H"
 #endif
 
-#define LINK_OLD_COPY	27		/* messages: "Program out of date on remote, send over link?" */
+#define LINK_OLD_COPY	BY_VERSION(27, 26)		/* messages: "Program out of date on remote, send over link?" */
 #define FIRST_LOAD_MESSAGE 8		/* messages: the texts for the answers 1 and more begin behind it */
 #define NOT_LOADED	15		/* messages */
 #define NO_AREAS	2		/* the answer when there is no memory for the areas */

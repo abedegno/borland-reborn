@@ -24,6 +24,7 @@ TD = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD.EXE')
 TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
 TDW = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TDW.EXE')
 TD286 = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD286.EXE')
+TD286_30 = os.path.join(TOOLCHAINS, 'BC30', 'IDE', 'TD286.EXE')     # Turbo Debugger 3.0
 
 from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
 
@@ -41,11 +42,12 @@ class Program:
 
     home     the directory of its tables: exhume.toml, symbols.tsv, dgroup.tsv, matched.txt, map/, and src/ and build/
     keyword  the line in a source that names its segments there: `target:` or `tprof:`
-    define   the macro that its files are compiled with, or None
+    define   the macros that its files are compiled with, with spaces between them, or None
     windows  a New Executable, compiled by another compiler: the switches in a source's opts line are translated"""
     def __init__(self, key, title, exe, sha, home, keyword, define, windows=False):
         self.windows = windows
         self.key, self.title, self.exe, self.sha, self.home, self.keyword, self.define = key, title, exe, sha, home, keyword, define
+        self.near_calls = key == 'td286bc30'        # its linker made far calls within a segment near ones, in code that is not overlaid, too
         self._cfg = None
 
     def path(self, *names):
@@ -74,10 +76,10 @@ class Program:
                                                                else windows_switches(src, read(src)[1]))
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
-                cc['command'] = cc['command'].replace('{opts}', '{opts} -D' + self.define)
-                asm['command'] = asm['command'].replace('{opts}', '{opts} /d' + self.define)
+                cc['command'] = cc['command'].replace('{opts}', '{opts}' + ''.join(' -D' + m for m in self.define.split()))
+                asm['command'] = asm['command'].replace('{opts}', '{opts}' + ''.join(' /d' + m for m in self.define.split()))
                 for x in c.compilers.values():
-                    x['c_command'] = x['c_command'].replace('{opts}', '{opts} -D' + self.define)
+                    x['c_command'] = x['c_command'].replace('{opts}', '{opts}' + ''.join(' -D' + m for m in self.define.split()))
             self._cfg = c
         return self._cfg
 
@@ -88,6 +90,8 @@ PROGRAMS = {
                      os.path.abspath(os.path.join(R, '..', 'tprof')), 'tprof', 'PROFILER'),
     'td286': Program('td286', 'TD286.EXE', TD286, '592d98a785ce6fc06ea38f8e47b1c531765d4f1e7d6e8b9ec1fee3521f905831',
                      os.path.abspath(os.path.join(R, '..', 'td286')), 'td286', 'TD286'),
+    'td286bc30': Program('td286bc30', 'TD286.EXE of 3.0', TD286_30, '120041529c68c17b53e68d63d158f880bcd05873ee58045d307be550c2b107e4',
+                         os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'td286')), 'td286 bc30', 'TD286 BC30'),
     'tdw': Program('tdw', 'TDW.EXE', TDW, '75b2194c975590b6a788b40699224a8d08697d97ecf1f67a801f33f71acd4501',
                    os.path.abspath(os.path.join(R, '..', 'tdw')), 'tdw', 'TDW', windows=True)}
 
@@ -231,7 +235,7 @@ class Image:
             else:
                 begin = min(high, 15) if high < 15 else begin
                 if not begin and d[z - 1]:              # texts end the segment before (HINTTEXT.C): their last zero is its, too
-                    begin = int(d[z] == 0)
+                    begin = d.find(0, z, z + 15) - z + 1 if all(31 < x < 127 for x in d[z - 3:z]) else int(d[z] == 0)
             starts.append(min(begin, 15))
         self.segs, self.bypara, self.ovr, self.rel = [Seg(0, 0, 0, 0, 1, 0, b'', {}, [])], collections.defaultdict(list), None, []
         for k, s in enumerate(code):

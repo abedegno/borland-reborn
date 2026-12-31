@@ -2,6 +2,7 @@
 /* tprof: ovr069 */
 /* tdw: seg005_15B0 */
 /* td286: seg029 */
+/* td286 bc30: seg030 */
 /* opts: -mm -O -d -Y -Z */
 /* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings.
    Turbo Profiler has no language to choose; it has the setting "Accumulation" */
@@ -16,7 +17,7 @@
 #include "TEXTS.H"
 
 #ifndef PROFILER
-#define HELP_CHOICES	156		/* numbers of help texts */
+#define HELP_CHOICES	BY_VERSION(156, 158)		/* numbers of help texts */
 #define HELP_LANGUAGE	105
 
 extern dialogItem languageItems[];

@@ -1,6 +1,7 @@
 /* target: ovr161 */
 /* tdw: seg039_0CF8 */
 /* td286: seg047 */
+/* td286 bc30: seg049 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. */
 #include <io.h>

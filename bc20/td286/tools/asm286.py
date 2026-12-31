@@ -30,6 +30,7 @@ OPTIONS = '/ml'
 # real286.py sets these three for the part of the file that runs in real mode: the word of a source's lines, the pattern of a
 # segment's name, and the table of names
 WORD, TARGET, TABLE = 'td286', r'seg\d{3}', 'symbols.tsv'
+HOME = R                                        # where that table is; check286.py --bc30 has its own
 ASSEMBLERS = {'1.01': os.path.join(TOP, 'toolchains', 'TASM101', 'BIN', 'TASM.EXE'),
               '2.51': os.path.join(TOP, 'toolchains', 'BC20', 'BIN', 'TASM.EXE')}
 
@@ -37,6 +38,7 @@ ASSEMBLERS = {'1.01': os.path.join(TOP, 'toolchains', 'TASM101', 'BIN', 'TASM.EX
 def directive(path, word, default=None):
     """what a line `; WORD: ...' in the head of a source says"""
     m = re.search(r'^(?:; |/\* )%s: *(.*?) *(?:\*/)?\r?$' % re.escape(word), open(path, encoding='latin1').read(4000), re.M)
+    if not m and re.search(' bc30 (opts|assembler)$', word): return directive(path, word.replace(' bc30', ''), default)     # as for 2.0
     return m[1] if m else default
 
 
@@ -71,7 +73,7 @@ def text(code, ip):
 def known_names():
     """{name: (selector, offset)} of symbols.tsv"""
     out = {}
-    for l in open(os.path.join(R, TABLE)).read().splitlines():
+    for l in open(os.path.join(HOME, TABLE)).read().splitlines():
         if l and l[0] != '#':
             n, a = l.split('\t')[:2]
             out[n] = a
@@ -93,7 +95,7 @@ def check(path, im, show_names=False, out=None):
     part = directive(path, WORD + ' part')
     first, last = (int(x, 16) for x in part.split('-')) if part else (seg.start, seg.start + len(seg.code))
     places, selectors = pairs(path, WORD + ' data'), pairs(path, WORD + ' selectors', '=')
-    made, said = assemble(path, out or os.path.join(R, 'build', 'asm286', os.path.basename(path)[:-4].upper()))
+    made, said = assemble(path, out or os.path.join(HOME, 'build', 'asm286', os.path.basename(path)[:-4].upper()))
     problems = [l for l in said.splitlines() if re.search(r'\*\*?(Error|Warning|Fatal)', l)]
     if not made or problems:
         print('PROBLEM %s: not assembled\n%s' % (path, said))

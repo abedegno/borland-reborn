@@ -1,6 +1,7 @@
 /* target: ovr100 */
 /* tdw: seg037_195A */
 /* td286: seg013 */
+/* td286 bc30: seg013 */
 /* opts: -mm -O -d -Y -Z */
 /* CPUDRAW.C: the CPU window and the Dump windows, after the program has run or its memory has changed */
 #include "CPUWIN.H"

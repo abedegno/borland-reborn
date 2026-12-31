@@ -1,6 +1,7 @@
 /* target: seg055 */
 /* tdw: seg043_0D1B */
 /* td286: seg122 */
+/* td286 bc30: seg129 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* TEXTTOLD.C: decimal text to long double.

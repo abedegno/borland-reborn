@@ -46,13 +46,13 @@ typedef struct {
 #define ERROR_MNEMONIC		1	/* "Invalid instruction mnemonic" */
 #define ERROR_EXTRA_INPUT	2	/* "Extra input after expression" */
 #define ERROR_SEPARATOR		3	/* "Invalid operand separator" */
-#define ERROR_REGISTER_USE	4	/* "Register cannot be used with this operator" */
-#define ERROR_REGISTERS		8	/* "Invalid register combination in address expression" */
-#define ERROR_OVERRIDES		0x0B	/* "Can't have more than one segment override" */
-#define ERROR_SIZE		0x10	/* "Operand size unknown" */
-#define ERROR_CONSTANT		0x11	/* "Immediate operand out of range" */
-#define ERROR_TOO_FAR		0x12	/* "Destination too far away" */
-#define ERROR_INSTRUCTION	0x13	/* "Invalid instruction" */
+#define ERROR_REGISTER_USE	BY_VERSION(4, 3)	/* "Register cannot be used with this operator" */
+#define ERROR_REGISTERS		BY_VERSION(8, 6)	/* "Invalid register combination in address expression" */
+#define ERROR_OVERRIDES		BY_VERSION(0x0B, 0x08)	/* "Can't have more than one segment override" */
+#define ERROR_SIZE		BY_VERSION(0x10, 0x0D)	/* "Operand size unknown" */
+#define ERROR_CONSTANT		BY_VERSION(0x11, 0x0E)	/* "Immediate operand out of range" */
+#define ERROR_TOO_FAR		BY_VERSION(0x12, 0x0F)	/* "Destination too far away" */
+#define ERROR_INSTRUCTION	BY_VERSION(0x13, 0x10)	/* "Invalid instruction" */
 
 /* ---- ASSEMBLE.C */
 int far pascal assemble(address *at, char *text, int *error);	/* the instruction in TEXT, as it has to be at AT, into

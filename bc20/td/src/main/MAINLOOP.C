@@ -2,6 +2,7 @@
 /* tprof: ovr117 */
 /* tdw: seg024_04DA */
 /* td286: seg087 */
+/* td286 bc30: seg091 */
 /* opts: -mm -O -d -Y -Z */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */

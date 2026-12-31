@@ -2,6 +2,7 @@
 /* tprof: ovr120 */
 /* tdw: seg031_08D4 */
 /* td286: seg101 */
+/* td286 bc30: seg105 */
 /* opts: -mm -O -d -Y -Z */
 /* DRAG.C: lets the user move a window or change its size. Until Enter or the release of the button only an outline moves, and what it
    covers is put back at each step. The caller, moveOrResize(), then gives the window its new frame */

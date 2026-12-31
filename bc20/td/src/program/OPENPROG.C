@@ -1,6 +1,7 @@
 /* target: ovr132 */
 /* tdw: seg005_182E */
 /* td286: seg030 */
+/* td286 bc30: seg031 */
 /* opts: -mm -O -d -Y -Z */
 /* OPENPROG.C: "Open", "Program reset", and what the screen shows when a program has been loaded */
 #include <dos.h>
@@ -18,7 +19,7 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 
-#define PROGRAM_IS_RESIDENT 88		/* "Can't do this when user program is resident" */
+#define PROGRAM_IS_RESIDENT BY_VERSION(88, 85)		/* "Can't do this when user program is resident" */
 #define TITLE_PROGRAM	26		/* headings: "Enter program name to load" */
 
 static list *openList;			/* the names typed for "Open" */

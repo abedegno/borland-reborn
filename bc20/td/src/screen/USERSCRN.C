@@ -1,6 +1,7 @@
 /* target: ovr186 */
 /* tprof: ovr100 */
 /* td286: seg066 */
+/* td286 bc30: seg070 */
 /* tdw: seg020_1F6E */
 /* opts: -mm -O -d -Y -Z */
 /* USERSCRN.C: "User screen" of the Window menu: shows the program's screen until a key is pressed. It only beeps when the program

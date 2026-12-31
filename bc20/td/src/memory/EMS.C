@@ -2,6 +2,7 @@
 /* tprof: seg025 */
 /* tdw: seg023_0000 */
 /* td286: seg076 */
+/* td286 bc30: seg080 */
 /* td286 opts: -r- -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -r- -B */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */

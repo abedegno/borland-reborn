@@ -2,6 +2,7 @@
 /* tprof: ovr111 */
 /* tdw: seg015_0000 */
 /* td286: seg043 */
+/* td286 bc30: seg045 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 04A4 */
 /* HELP.C: the Help window.

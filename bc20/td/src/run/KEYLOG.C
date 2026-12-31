@@ -1,6 +1,7 @@
 /* target: seg016 */
 /* tdw: seg041_0D30 */
 /* td286: seg085 */
+/* td286 bc30: seg089 */
 /* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* also at: 05FB 0686 0692 */

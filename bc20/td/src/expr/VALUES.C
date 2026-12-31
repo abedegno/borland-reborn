@@ -1,6 +1,7 @@
 /* target: ovr144 */
 /* tdw: seg010_0000 */
 /* td286: seg035 */
+/* td286 bc30: seg037 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr145 ovr146 ovr147 ovr148 ovr149 */
 /* VALUES.C: values and types as text: variables, the arguments of functions, members, enumerations, the lines of an Inspector.

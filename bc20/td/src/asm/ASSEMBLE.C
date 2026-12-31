@@ -1,6 +1,7 @@
 /* target: ovr091 */
 /* tdw: seg038_0000 */
 /* td286: seg040 */
+/* td286 bc30: seg042 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr092 */
 /* ASSEMBLE.C: the built-in assembler. assemble() reads a line, looks its instruction up in the disassembler's tables of names

@@ -2,6 +2,7 @@
 /* tprof: ovr113 */
 /* tdw: seg005_052A */
 /* td286: seg026 */
+/* td286 bc30: seg027 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
@@ -44,7 +45,7 @@
 #define LONGEST_NAME	76
 #define TEXT_ROOM	128
 
-#define SAVE_FAILED	26		/* messages: "Error saving configuration" */
+#define SAVE_FAILED	BY_VERSION(26, 25)		/* messages: "Error saving configuration" */
 #define TITLE_CONFIGURATION 6		/* listTitles: "Enter name of configuration file" */
 
 #ifndef PROFILER

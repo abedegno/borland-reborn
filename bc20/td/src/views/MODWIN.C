@@ -1,5 +1,6 @@
 /* target: ovr175 */
 /* td286: seg061 */
+/* td286 bc30: seg065 */
 /* tdw: seg019_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr176 ovr177 */
@@ -53,11 +54,11 @@ typedef struct {
 #define FREE_WITH_MODIFIED 33		/* ... and with " (modified)" behind them */
 
 /* messages */
-#define NO_SOURCE	31		/* errors: "Source file %s not found" */
-#define NO_MODULES	32		/* "No modules have line number information" */
+#define NO_SOURCE	BY_VERSION(31, 28)		/* errors: "Source file %s not found" */
+#define NO_MODULES	BY_VERSION(32, 29)		/* "No modules have line number information" */
 #ifdef TDW				/* three messages fewer before them */
-#define CANNOT_ADD	87		/* "DLL already in list" */
-#define NOT_LOADED	88		/* "DLL not loaded" */
+#define CANNOT_ADD	BY_VERSION(87, 84)		/* "DLL already in list" */
+#define NOT_LOADED	BY_VERSION(88, 85)		/* "DLL not loaded" */
 #else
 #define CANNOT_ADD	90		/* "DLL already in list" */
 #define NOT_LOADED	91		/* "DLL not loaded" */
@@ -88,7 +89,7 @@ menuItem moduleItems[] = {
 #endif
 	{ 0 }
 };
-#define MODULE_HELP	133		/* number of a help text */
+#define MODULE_HELP	BY_VERSION(133, 136)		/* number of a help text */
 paneType modulePane = { showModulePane, moduleWindowKey, 0, markInModule, &moduleMenu, MODULE_HELP };
 place leastModule = { 52, 3 }, usualModuleSize = { 59, 12 };
 windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };

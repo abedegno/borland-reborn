@@ -1,5 +1,6 @@
 /* target: ovr178 */
 /* td286: seg062 */
+/* td286 bc30: seg066 */
 /* tdw: seg017_0A6A */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr179 */
@@ -22,7 +23,7 @@
 fpuState savedFpu;
 char patchedFpu;
 
-#define NO_COPROCESSOR	34		/* errors */
+#define NO_COPROCESSOR	BY_VERSION(34, 30)		/* errors */
 #define ENTER_NEW_VALUE	25		/* headings */
 
 /* the window's data: the lists of its three panes */
@@ -87,9 +88,9 @@ menuItem statusItems[] = {
 
 char *coprocessorNames[] = { "Emulator", "8087", "80287", "80387", text80486 };
 
-#define COPROCESSOR_HELP 345
-#define CONTROL_HELP	346
-#define STATUS_HELP	347
+#define COPROCESSOR_HELP BY_VERSION(345, 356)
+#define CONTROL_HELP	BY_VERSION(346, 357)
+#define STATUS_HELP	BY_VERSION(347, 358)
 paneType controlPane = { showControl, useControlPane, 0, markControl, &controlMenu, CONTROL_HELP };
 paneType statusPane = { showStatusPane, doInStatusList, 0, markStatusBar, &statusMenu, STATUS_HELP };
 paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &registerMenu, COPROCESSOR_HELP };

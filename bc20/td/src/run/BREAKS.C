@@ -1,6 +1,7 @@
 /* target: seg033 */
 /* tdw: seg017_0000 */
 /* td286: seg056 */
+/* td286 bc30: seg059 */
 /* opts: -mm -O -d -Y -Z */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
 #include "EXPR.H"
@@ -10,7 +11,7 @@
 #include "LINESCAN.H"
 #include "TOOLS.H"
 
-#define CANNOT_BREAK_HERE	20		/* errors: "Can't set a breakpoint here" */
+#define CANNOT_BREAK_HERE	BY_VERSION(20, 17)		/* errors: "Can't set a breakpoint here" */
 
 typedef int (far *breakpointTest)(breakpoint *b, void *context);
 

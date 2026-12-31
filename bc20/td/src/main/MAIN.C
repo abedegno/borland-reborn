@@ -1,6 +1,7 @@
 /* target: seg034 */
 /* tprof: seg005 */
 /* td286: seg015 */
+/* td286 bc30: seg016 */
 /* opts: -mm -O -d -Y -Z */
 /* MAIN.C: the first C function of the debugger. It has to be resident: it gets the buffer for the overlays, whose size the
    options -y and -ye set, and starts the overlay manager. All other options are left to CMDLINE.C */

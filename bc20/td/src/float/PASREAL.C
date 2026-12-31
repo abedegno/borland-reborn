@@ -1,5 +1,6 @@
 /* target: seg053 */
 /* td286: seg128 */
+/* td286 bc30: seg135 */
 /* tdw: seg043_0BF7 */
 /* compiler: TC201 */
 /* opts: -mm -d */

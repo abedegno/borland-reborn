@@ -1,4 +1,5 @@
 ; td286: seg001
+; td286 bc30: seg001
 ; td286 part: 0783-089F
 ; td286 data: _DATA=858A
 ; td286l: 0000

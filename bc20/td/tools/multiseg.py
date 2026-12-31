@@ -104,7 +104,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             tm,ti=f['target']
             same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
             other=program.windows and want[at-1:at+2]==b'\x90\x0e\xe8'     # not all of them: the library's
-            if (other or same and s.flags&2) and f['loc']==3 and at and code[at-1]==0x9A:
+            if (other or same and (s.flags&2 or program.near_calls)) and f['loc']==3 and at and code[at-1]==0x9A:
                 near.add(at)
                 to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if same and tm==2 else 0)
                 code[at-1:at+2]=b'\x90\x0e\xe8'; struct.pack_into('<H',code,at+2,(to+s.start-at-4-s.start)&0xffff)
@@ -305,9 +305,10 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for n,v in out.items():
             if v[0]=='D' and program.windows: raw[n]='DS:%04X'%v[1]     # also when only a far pointer has led to it
             elif v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
+        import fcntl; lock=open(program.path('build','lock'),'w'); fcntl.flock(lock,fcntl.LOCK_EX)      # several checks may run at once
         p=table; L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
         for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
-        open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n')
+        open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n'); lock.close()
     return good
 if __name__=='__main__':
     a=sys.argv[1:]; prog=image.choose(a); nb='-n' in a; q='-q' in a; a=[x for x in a if x not in('-n','-q')]; show=()

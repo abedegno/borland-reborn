@@ -2,6 +2,7 @@
 /* tprof: seg038 */
 /* tdw: seg004_182C */
 /* td286: seg022 */
+/* td286 bc30: seg023 */
 /* opts: -mm -O -d -Y -Z */
 /* TASKS.C: tasks that work while the debugger waits for a key. The only one is the sorting of the symbol table. The overlay
    manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap.

@@ -2,6 +2,7 @@
 /* tprof: seg034 */
 /* tdw: seg031_0000 */
 /* td286: seg099 */
+/* td286 bc30: seg103 */
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask

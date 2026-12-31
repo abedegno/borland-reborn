@@ -2,6 +2,7 @@
 /* tprof: seg029 */
 /* tdw: seg023_15D2 */
 /* td286: seg084 */
+/* td286 bc30: seg088 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */

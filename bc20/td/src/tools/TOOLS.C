@@ -2,6 +2,7 @@
 /* tprof: seg043 */
 /* tdw: seg004_0000 */
 /* td286: seg017 */
+/* td286 bc30: seg018 */
 /* opts: -mm -O -d -Y -Z */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>

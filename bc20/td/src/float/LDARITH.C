@@ -2,6 +2,7 @@
 /* tprof: seg050 */
 /* tdw: seg043_0000 */
 /* td286: seg121 */
+/* td286 bc30: seg128 */
 /* td286 opts: -TjNOSMART */
 /* compiler: TC201 */
 /* opts: -mm -d */

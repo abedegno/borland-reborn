@@ -1,6 +1,7 @@
 /* target: ovr165 */
 /* tdw: seg033_0000 */
 /* td286: seg002 */
+/* td286 bc30: seg002 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKADDR.C: addresses and numbers that the user types. All of them are expressions:
    parseTypedAddressOrValue() of EVALUATE.C works them out */

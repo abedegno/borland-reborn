@@ -1,6 +1,7 @@
 /* target: ovr067 */
 /* tdw: seg021_0000 */
 /* td286: seg067 */
+/* td286 bc30: seg071 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
 /* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own */
@@ -49,7 +50,7 @@ menuItem watchItems[] = {
 	{ changeText, 'C', changeWatched, 0, MF_ASKS, 250, 0, 0, MI_CLOSES, HT_WATCH_CHANGE },
 	{ 0 }
 };
-#define WATCHES_HELP	163
+#define WATCHES_HELP	BY_VERSION(163, 165)
 paneType watchesPane = { showWatchList, doWatchesKey, clickWatches, markWatches, &watchMenu, WATCHES_HELP };
 place leastWatches = { 35, 2 }, watchesSize = { 50, 6 };
 windowType watchesWindow = { &leastWatches, SET_DATA, WB_SINGLE, arrangeWatches, disposeWatches, W_WATCHES, sizeof(listPane *) };

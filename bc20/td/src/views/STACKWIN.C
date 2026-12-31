@@ -1,6 +1,7 @@
 /* target: ovr184 */
 /* tdw: seg020_1C30 */
 /* td286: seg065 */
+/* td286 bc30: seg069 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
@@ -22,7 +23,7 @@ menuItem callItems[] = {
 	{ "Locals", 'L', showLocalsOfCall, 0, 0, 380, 0, 0, MI_CLOSES, HT_CALLS_LOCALS },
 	{ 0 }
 };
-#define STACK_HELP	138
+#define STACK_HELP	BY_VERSION(138, 141)
 paneType callsPane = { showActiveCalls, callStackKey, 0, markCallLine, &callMenu, STACK_HELP };
 place leastStack = { 18, 6 }, usualStackSize = { 33, 7 };
 windowType stackWindow = { &leastStack, SET_DATA, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };

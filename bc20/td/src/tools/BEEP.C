@@ -1,6 +1,7 @@
 /* target: seg032 */
 /* tprof: seg017 */
 /* td286: seg055 */
+/* td286 bc30: seg058 */
 /* tdw: seg016_194E */
 /* opts: -mm -O -d -Y -Z */
 /* BEEP.C: the loudspeaker. It is silent unless the option "Beep on error" is on */

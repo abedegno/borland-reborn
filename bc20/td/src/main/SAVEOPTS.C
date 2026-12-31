@@ -2,6 +2,7 @@
 /* tprof: ovr118 */
 /* tdw: seg005_14C2 */
 /* td286: seg028 */
+/* td286 bc30: seg029 */
 /* opts: -mm -O -d -Y -Z */
 /* SAVEOPTS.C: "Save options" of the Options menu: a dialog that asks what to save, and the name of the file. CONFIG.C writes it */
 #include "CONFIG.H"

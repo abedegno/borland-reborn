@@ -27,13 +27,19 @@ char TEXT_FAR enterAddressToGoTo[] = "Enter address to position to";
 
 /* errors */
 char TEXT_FAR invalidInstructionMnemonic[] = "Invalid instruction mnemonic";
+#ifndef BC30
 char TEXT_FAR invalidSeparator[] = "Invalid operand separator";
+#endif
 char TEXT_FAR notWithThisOperator[] = "Register cannot be used with this operator";
+#ifndef BC30
 char TEXT_FAR sameRegisterTwice[] = "Can't use same register twice";
+#endif
 char TEXT_FAR badAddressRegister[] = "Invalid register in address expression";
 char TEXT_FAR registerOrDisplacementExpected[] = "Register or displacement expected";
 char TEXT_FAR badAddressRegisters[] = "Invalid register combination in address expression";
+#ifndef BC30
 char TEXT_FAR invalidFarDataAddress[] = "Invalid FARDATA address";
+#endif
 char TEXT_FAR moreThanOneOverride[] = "Can't have more than one segment override";
 char TEXT_FAR invalidRegister[] = "Invalid register";
 char TEXT_FAR invalidSymbolInOperand[] = "Invalid symbol in operand";
@@ -42,7 +48,11 @@ char TEXT_FAR unknownOperandSize[] = "Operand size unknown";
 char TEXT_FAR immediateOutOfRange[] = "Immediate operand out of range";
 char TEXT_FAR destinationTooFar[] = "Destination too far away";
 char TEXT_FAR invalidInstruction[] = "Invalid instruction";
+#ifdef BC30
+char TEXT_FAR cannotBreakAtAddress[] = "Can't set a breakpoint at this location";
+#else
 char TEXT_FAR cannotBreakAtAddress[] = "Can't set a breakpoint at this address";
+#endif
 char TEXT_FAR invalidPassCount[] = "Invalid passcount entered";
 char TEXT_FAR errorReadingBlock[] = "Error reading block into memory";
 char TEXT_FAR errorWritingBlock[] = "Error writing block to disk";
@@ -63,6 +73,9 @@ char TEXT_FAR unknownCharacter[] = "Unknown character";
 char TEXT_FAR operandMustBeInMemory[] = "Operand must be memory location";
 char TEXT_FAR expressionTooComplex[] = "Expression too complex";
 char TEXT_FAR symbolNotFound[] = "Symbol not found";
+#ifdef BC30
+char TEXT_FAR variableNotAvailable[] = "Variable not available";
+#endif
 char TEXT_FAR noTypeForSymbol[] = "No type information for this symbol";
 char TEXT_FAR keywordNotSymbol[] = "Keyword not a symbol";
 char TEXT_FAR closingParenthesisExpected[] = "')' expected";
@@ -125,20 +138,118 @@ char TEXT_FAR enterTypeCast[] = "Enter type cast";
 char TEXT_FAR enterWatchExpression[] = "Enter expression to watch";
 char TEXT_FAR editWatchExpression[] = "Edit watch expression";
 char TEXT_FAR enterNewDirectory[] = "Enter new directory";
+#ifndef BC30
 char TEXT_FAR enterExpressionToEvaluate[] = "Enter expression to evaluate";
+#endif
 char TEXT_FAR enterArguments[] = "Enter command line arguments";
 char TEXT_FAR enterSourcePath[] = "Enter source directory path";
 char TEXT_FAR enterTabSpacing[] = "Enter tab column spacing";
 char TEXT_FAR enterAddressToRunTo[] = "Enter code address to execute to";
 char TEXT_FAR enterAnimateDelay[] = "Enter animate delay (10ths of sec)";
 char TEXT_FAR enterInspectRange[] = "Enter inspect start index, range";
+#ifndef BC30
 char TEXT_FAR enterMemoryAddress[] = "Enter memory address";
+#endif
 char TEXT_FAR enterRelocationSegment[] = "Enter new relocation segment value";
 char TEXT_FAR enterSymbolTableName[] = "Enter symbol table name";
+#ifdef BC30
+char TEXT_FAR enterFillValue[] = "Enter value to fill marked block";
+char TEXT_FAR enterBlockDestination[] = "Enter destination address for marked block";
+#endif
 #ifndef TD286
 char TEXT_FAR enterDllName[] = "Enter DLL name to debug startup code";
 #endif
 
+#ifdef BC30
+message TEXT_FAR errors[] = {
+	/*  0 */ { invalidOperandS, 332 },
+	/*  1 */ { invalidInstructionMnemonic, 333 },
+	/*  2 */ { extraInput, 334 },
+	/*  3 */ { notWithThisOperator, 335 },
+	/*  4 */ { badAddressRegister, 342 },
+	/*  5 */ { registerOrDisplacementExpected, 336 },
+	/*  6 */ { badAddressRegisters, 337 },
+	/*  7 */ { closingBracketExpected, 338 },
+	/*  8 */ { moreThanOneOverride, 339 },
+	/*  9 */ { unexpectedEndOfLine, 340 },
+	/* 10 */ { invalidRegister, 341 },
+	/* 11 */ { invalidSymbolInOperand, 343 },
+	/* 12 */ { onlyOneOperandSizeAllowed, 344 },
+	/* 13 */ { unknownOperandSize, 345 },
+	/* 14 */ { immediateOutOfRange, 346 },
+	/* 15 */ { destinationTooFar, 347 },
+	/* 16 */ { invalidInstruction, 348 },
+	/* 17 */ { cannotBreakAtAddress, 364 },
+	/* 18 */ { invalidPassCount, 164 },
+	/* 19 */ { noPreviousSearch, 148 },
+	/* 20 */ { searchNotFound, 149 },
+	/* 21 */ { errorReadingBlock, 271 },
+	/* 22 */ { errorWritingBlock, 272 },
+	/* 23 */ { countTooLarge, 273 },
+	/* 24 */ { overlayNotLoaded, 274 },
+	/* 25 */ { errorWritingLogFile, 354 },
+	/* 26 */ { errorOpeningFile, 151 },
+	/* 27 */ { alreadyLogging, 355 },
+	/* 28 */ { sourceFileNotFound, 331 },
+	/* 29 */ { noLineNumbers, 395 },
+	/* 30 */ { noCoprocessorFound, 376 },
+	/* 31 */ { noProgramLoaded, 153 },
+	/* 32 */ { cannotChangeText, 155 },
+	/* 33 */ { errorWritingFile, 396 },
+	/* 34 */ { pathNotFound, 388 },
+	/* 35 */ { videoModeNotAvailable, 312 },
+	/* 36 */ { reloadForArguments, 316 },
+	/* 37 */ { unterminatedString, 277 },
+	/* 38 */ { invalidCharacterConstant, 281 },
+	/* 39 */ { unknownCharacter, 282 },
+	/* 40 */ { operandMustBeInMemory, 283 },
+	/* 41 */ { expressionTooComplex, 367 },
+	/* 42 */ { symbolNotFound, 382 },
+	/* 43 */ { variableNotAvailable, 684 },
+	/* 44 */ { noTypeForSymbol, 300 },
+	/* 45 */ { unexpectedEndOfLine, 298 },
+	/* 46 */ { keywordNotSymbol, 369 },
+	/* 47 */ { closingParenthesisExpected, 301 },
+	/* 48 */ { unknownSymbol, 299 },
+	/* 49 */ { invalidArgumentList, 291 },
+	/* 50 */ { notAFunctionName, 292 },
+	/* 51 */ { invalidFunctionParameters, 293 },
+	/* 52 */ { invalidCombination, 294 },
+	/* 53 */ { closingBracketExpected, 302 },
+	/* 54 */ { leftSideNotARecord, 303 },
+	/* 55 */ { notARecordMember, 304 },
+	/* 56 */ { unknownRecordName, 295 },
+	/* 57 */ { invalidTypeCast, 296 },
+	/* 58 */ { colonExpected, 278 },
+	/* 59 */ { extraInput, 279 },
+	/* 60 */ { syntaxErrorText, 280 },
+	/* 61 */ { invalidCombination, 284 },
+	/* 62 */ { invalidCombination, 285 },
+	/* 63 */ { invalidCombination, 286 },
+	/* 64 */ { invalidCombination, 287 },
+	/* 65 */ { invalidCombination, 288 },
+	/* 66 */ { invalidCombination, 289 },
+	/* 67 */ { divideByZero, 290 },
+	/* 68 */ { invalidOperandS, 297 },
+	/* 69 */ { inactiveScope, 374 },
+	/* 70 */ { initializationNotComplete, 310 },
+	/* 71 */ { ambiguousSymbolName, 311 },
+	/* 72 */ { valueOutOfRange, 306 },
+	/* 73 */ { sideEffectsNotPermitted, 308 },
+	/* 74 */ { illegalCall, 307 },
+	/* 75 */ { constructorsNotCallable, 564 },
+	/* 76 */ { invalidFormatString, 309 },
+	/* 77 */ { invalidValueEntered, 349 },
+	/* 78 */ { noHardwareDebugging, 514 },
+	/* 79 */ { noMoreHardwareBreakpoints, 515 },
+	/* 80 */ { notAHardwareBreakpoint, 516 },
+	/* 81 */ { noConditionInHardware, 517 },
+	/* 82 */ { noClassesInProgram, 557 },
+	/* 83 */ { cannotGoResidentYet, 582 },
+	/* 84 */ { notWhenDebuggerResident, 581 },
+	/* 85 */ { notWhenProgramResident, 588 }
+};
+#else
 message TEXT_FAR errors[] = {
 	/*  0 */ { invalidOperandS, 318 },
 	/*  1 */ { invalidInstructionMnemonic, 319 },
@@ -242,7 +353,55 @@ message TEXT_FAR errors[] = {
 #endif
 #endif
 };
+#endif
 
+#ifdef BC30
+message TEXT_FAR headings[] = {
+	/*  0 */ { enterAddressAndCount, 352 },
+	/*  1 */ { enterConditionText, 162 },
+	/*  2 */ { enterAddressToGoTo, 260 },
+	/*  3 */ { enterAddressToGoTo, 259 },
+	/*  4 */ { enterSearchBytes, 145 },
+	/*  5 */ { enterSearchInstruction, 144 },
+	/*  6 */ { enterNewData, 375 },
+	/*  7 */ { enterInstruction, 146 },
+	/*  8 */ { enterAddressToGoTo, 147 },
+	/*  9 */ { enterNewValue, 258 },
+	/* 10 */ { enterPortNumber, 261 },
+	/* 11 */ { enterPortAndValue, 262 },
+	/* 12 */ { enterAddressAndCount, 264 },
+	/* 13 */ { enterSourceAndDestination, 265 },
+	/* 14 */ { enterFillRange, 266 },
+	/* 15 */ { enterAddressAndCount, 267 },
+	/* 16 */ { enterAddressAndCount, 268 },
+	/* 17 */ { enterReadFileName, 269 },
+	/* 18 */ { enterWriteFileName, 270 },
+	/* 19 */ { enterFileToView, 17 },
+	/* 20 */ { enterLogFileName, 353 },
+	/* 21 */ { enterLogComment, 390 },
+	/* 22 */ { enterAddressToGoTo, 385 },
+	/* 23 */ { pickModuleTitle, 383 },
+	/* 24 */ { pickSourceTitle, 313 },
+	/* 25 */ { enterCoprocessorValue, 379 },
+	/* 26 */ { enterProgramName, 152 },
+	/* 27 */ { enterVariableToInspect, 156 },
+	/* 28 */ { enterTypeCast, 157 },
+	/* 29 */ { enterWatchExpression, 166 },
+	/* 30 */ { editWatchExpression, 167 },
+	/* 31 */ { enterNewDirectory, 387 },
+	/* 32 */ { enterArguments, 314 },
+	/* 33 */ { enterSourcePath, 315 },
+	/* 34 */ { enterTabSpacing, 117 },
+	/* 35 */ { enterAddressToRunTo, 275 },
+	/* 36 */ { enterAnimateDelay, 276 },
+	/* 37 */ { enterInspectRange, 350 },
+	/* 38 */ { pickSymbolName, 575 },
+	/* 39 */ { enterRelocationSegment, 585 },
+	/* 40 */ { enterSymbolTableName, 586 },
+	/* 41 */ { enterFillValue, 681 },
+	/* 42 */ { enterBlockDestination, 682 }
+};
+#else
 message TEXT_FAR headings[] = {
 	/*  0 */ { enterAddressAndCount, 341 },
 	/*  1 */ { enterConditionText, 160 },
@@ -291,3 +450,4 @@ message TEXT_FAR headings[] = {
 	, /* 43 */ { enterDllName, 632 }
 #endif
 };
+#endif

@@ -1,4 +1,5 @@
 ; td286: seg001
+; td286 bc30: seg001
 ; td286 part: 0588-05A6
 ; LRSH.ASM: LXRSH@: signed long shift right for the compiler, DX:AX by CL bits. A module of the library's segment,
 ; and the library's own: LRSH of Turbo C 2.01's library has the same bytes.

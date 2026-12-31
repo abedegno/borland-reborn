@@ -1,6 +1,6 @@
 """Compile the sources shared with ../td for TD286.EXE, with Turbo C 2.01, and compare: whole segments, every address, the data.
 
-    ../../.venv/bin/python tools/check286.py [-q] [--update] [--src DIR] [FILE.C ...]
+    ../../.venv/bin/python tools/check286.py [--bc30] [-q] [--update] [--src DIR] [FILE.C ...]
     ../../.venv/bin/python tools/check286.py --controls
 
 A source names its segments in a line `td286: segNNN ...`, and only those are taken; `td286 opts:` adds switches. An .ASM source is assembled by its line `opts:'. The sources that only this program has are in
@@ -8,7 +8,9 @@ A source names its segments in a line `td286: segNNN ...`, and only those are ta
 checked by asm286.py. With no file named, matched.txt must list
 exactly the sources that are equal; --update writes it, and the addresses found into symbols.tsv and dgroup.tsv. --src takes the
 sources from a directory other than ../td/src, for a changed copy. --controls makes deliberate mistakes in copies of equal sources,
-and each must be found. The keyword `register` is defined away: PLAN.md says why. Two DOS boxes run at once.
+and each must be found. The keyword `register` is defined away: PLAN.md says why. Six DOS boxes run at once; the variable BOXES changes that.
+--bc30: the TD286.EXE of Borland C++ 3.0, which is Turbo Debugger 3.0. The lines are `td286 bc30:' and `td286 bc30 opts:', the tables
+are in ../../bc30/td286, and the sources that only Turbo Debugger 3.0 has are in ../../bc30/td/src.
 Exit status 0 when all agree."""
 import contextlib, glob, io, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -21,21 +23,36 @@ sys.path.insert(0, os.path.join(TD, 'tools'))
 import image, multiseg
 from build import build
 
-PROGRAM = image.PROGRAMS['td286']
+BC30 = '--bc30' in arguments
+if BC30: arguments.remove('--bc30')
+PROGRAM = image.PROGRAMS['td286bc30' if BC30 else 'td286']
+WORD, HOME = PROGRAM.keyword, PROGRAM.home
+if BC30:
+    import asm286
+    asm286.WORD, asm286.HOME = WORD, HOME
 OWN = os.path.join(R, 'src')                    # the sources that only this program has
+NEW = os.path.join(TOP, 'bc30', 'td', 'src')    # and those that came with Turbo Debugger 3.0
+PLACES = [OWN] + [NEW] * BC30
 own = lambda f: os.path.abspath(f).startswith(OWN + os.sep)
+
+
+def listed_as(f, src):
+    """a source's name in matched.txt"""
+    for start, d in ('own/', OWN), ('new/', NEW), ('src/', src):
+        if os.path.abspath(f).startswith(os.path.abspath(d) + os.sep): return start + os.path.relpath(f, d)
 
 
 def segments_of(f):
     """the segments that a source names: `/* td286: segNNN */', or `; td286: segNNN' in an assembler source"""
-    return multiseg.segments(f, PROGRAM) or re.findall(r'(?m)^; td286: *(\w+)', open(f, encoding='latin1').read(4000) if f.endswith('.ASM') else '')
-OPTIONS = '-mm -O -Z -d -Dregister= -DTD286'
-BOXES = 2
+    return multiseg.segments(f, PROGRAM) or re.findall(r'(?m)^; %s: *(\w+)' % WORD, open(f, encoding='latin1').read(4000) if f.endswith('.ASM') else '')
+OPTIONS = '-mm -O -Z -d -Dregister= ' + ' '.join('-D' + m for m in PROGRAM.define.split())
+BOXES = int(os.environ.get('BOXES', 6))
 
 
 def switches(f):
     """OPTIONS and those of a line `td286 opts:'"""
-    m = re.search(r'/\* td286 opts: (.*?) \*/', open(f, encoding='latin1').read(4000))
+    text = open(f, encoding='latin1').read(4000)
+    m = re.search(r'/\* %s opts: (.*?) \*/' % WORD, text) or re.search(r'/\* td286 opts: (.*?) \*/', text)       # 3.0's as 2.0's, if it has no line
     return OPTIONS + (' ' + m[1] if m else '')
 
 
@@ -93,10 +110,10 @@ def compile(files, src, out):
     # Turbo C 2.01 wants lines that end with CR and LF
     put = lambda f: open(os.path.join(out, 'in', os.path.basename(f).upper()), 'wb').write(
         open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
-    headers = glob.glob(os.path.join(src, 'include', '*')) + glob.glob(os.path.join(OWN, 'include', '*'))
+    headers = glob.glob(os.path.join(src, 'include', '*')) + [h for d in PLACES for h in glob.glob(os.path.join(d, 'include', '*'))]
     # a source that is a part of another one's module here: `#include "NAME.C"'
     parts = lambda f: [q for n in re.findall(r'^\s*#\s*include "(\w+\.C)"', open(f, encoding='latin1').read(), re.M)
-                       for p in [image.find_source(n, src)] if p for q in [p] + parts(p)]
+                       for p in [image.find_source(n, src, *PLACES)] if p for q in [p] + parts(p)]
     headers += sorted({q for f in files for q in parts(f)})
     for f in headers + files:
         put(f)
@@ -122,7 +139,7 @@ def compile(files, src, out):
             c += ['-f', config + '=TASM.CFG']
         for f in some:
             for x in re.findall(r'(?m)^#include "(\w+\.C)"', open(f, encoding='latin1').read()):       # several sources that are one module here
-                put(image.find_source(x, src) or image.find_source(x)); c += given(x)
+                put(image.find_source(x, src, *PLACES) or image.find_source(x)); c += given(x)
             o = name(f)[:-2]
             c += given(f) + ['-c', 'TCC -c %s -IC:\\ %s > %s.LOG' % (re.sub(r' -T\S+', '', switches(f)), name(f), o), '-O', o + '.OBJ', '-O', o + '.LOG']
         p = subprocess.run(c, capture_output=True, text=True)
@@ -180,7 +197,7 @@ MISTAKES = [
 
 
 def controls(src, im):
-    work, wrong = os.path.join(R, 'build', 'controls'), 0
+    work, wrong = os.path.join(HOME, 'build', 'controls'), 0
     shutil.rmtree(work, ignore_errors=True)
     copy = os.path.join(work, 'src')
     os.makedirs(copy)
@@ -208,12 +225,12 @@ def main():
     im = image.Image(PROGRAM)
     if control:
         return controls(src, im) > 0
-    named = [f if os.path.exists(f) else image.find_source(f, src, OWN) or sys.exit('no ' + f) for f in a]
-    files = named or sorted(f for f in image.sources_in(src) + image.sources_in(OWN) if segments_of(f))
+    named = [f if os.path.exists(f) else image.find_source(f, src, *PLACES) or sys.exit('no ' + f) for f in a]
+    files = named or sorted(f for f in [x for d in [src] + PLACES for x in image.sources_in(d)] if segments_of(f))
     for f in files:
         if not segments_of(f):
-            sys.exit(os.path.basename(f) + ' has no line td286:')
-    result = check(files, src, os.path.join(R, 'build', 'check'), im, ('all',) if named and not quiet else (), update)
+            sys.exit(os.path.basename(f) + ' has no line %s:' % WORD)
+    result = check(files, src, os.environ.get('CHECK_OUT') or os.path.join(HOME, 'build', 'check'), im, ('all',) if named and not quiet else (), update)
     size = 0
     for f, (equal, said, segments) in result.items():
         size += equal * code_size(f, segments, im)
@@ -221,14 +238,14 @@ def main():
             print(os.path.basename(f), 'equal' if equal else 'DIFFERENT', *segments)
         if not equal and not quiet or 'PROBLEM' in said:
             print(said)
-    good = sorted('own/' + os.path.relpath(f, OWN) if own(f) else os.path.relpath(f, src) for f in result if result[f][0])
+    good = sorted(listed_as(f, src) for f in result if result[f][0])
     print('%d of %d sources equal, %d bytes' % (len(good), len(files), size))
     if named:
         return len(good) < len(files)
-    table = os.path.join(R, 'matched.txt')
-    listed = sorted(x if x.startswith('own/') else x[len('src/'):] for x in open(table).read().split() if x.endswith(('.C', '.ASM')))
+    table = os.path.join(HOME, 'matched.txt')
+    listed = sorted(x for x in open(table).read().split() if x.endswith(('.C', '.ASM')))
     if update:
-        open(table, 'w').write(''.join('%s\n' % (f if f.startswith('own/') else 'src/' + f) for f in good))
+        open(table, 'w').write(''.join('%s\n' % f for f in good))
     elif listed != good:
         print('matched.txt is not right: ' + ' '.join(sorted(set(listed) ^ set(good))))
         return True

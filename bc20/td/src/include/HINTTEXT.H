@@ -435,21 +435,21 @@
 #define HT_ABOUT			225	/* Get information about Turbo Debugger */
 #define HT_OK				226	/* Accept current settings and proceed */
 #define HT_CANCEL			227	/* Cancel dialog box without changing settings */
-#define HT_HELP				228	/* Get help on this dialog */
-#define HT_SAVE_CONFIGURATION		229	/* Save configuration information to a file */
-#define HT_SAVE_NAME			230	/* Enter file name for saved configuration */
-#define HT_PICK_ITEM			231	/* Pick an item from the list */
-#define HT_ENTER_ITEM			232	/* Enter item prompted for in dialog title */
-#define HT_WINDOW_GO			233	/* Go to the highlighted window */
-#define HT_MENU_HELP			234	/* Get online help */
-#define HT_HELP_INDEX			235	/* Show index for online help */
-#define HT_HELP_PREVIOUS		236	/* Show previous online help screen */
-#define HT_HELP_ON_HELP			237	/* How to use online help */
-#define HT_BREAK_SET_HARDWARE		238	/* Set a hardware breakpoint */
-#define HT_PANE_CONTENTS		239	/* Set what to show in this pane */
-#define HT_VARIABLE_CATEGORY		240	/* Choose variable category to display */
-#define HT_GLOBALS_WATCH		241	/* Add variable under cursor to watches window */
-#define HT_LOCALS_WATCH			242	/* Add variable under cursor to watches window */
+#define HT_HELP				BY_VERSION(228, 230)	/* Get help on this dialog */
+#define HT_SAVE_CONFIGURATION		BY_VERSION(229, 231)	/* Save configuration information to a file */
+#define HT_SAVE_NAME			BY_VERSION(230, 232)	/* Enter file name for saved configuration */
+#define HT_PICK_ITEM			BY_VERSION(231, 233)	/* Pick an item from the list */
+#define HT_ENTER_ITEM			BY_VERSION(232, 234)	/* Enter item prompted for in dialog title */
+#define HT_WINDOW_GO			BY_VERSION(233, 235)	/* Go to the highlighted window */
+#define HT_MENU_HELP			BY_VERSION(234, 236)	/* Get online help */
+#define HT_HELP_INDEX			BY_VERSION(235, 237)	/* Show index for online help */
+#define HT_HELP_PREVIOUS		BY_VERSION(236, 238)	/* Show previous online help screen */
+#define HT_HELP_ON_HELP			BY_VERSION(237, 239)	/* How to use online help */
+#define HT_BREAK_SET_HARDWARE		BY_VERSION(238, 240)	/* Set a hardware breakpoint */
+#define HT_PANE_CONTENTS		BY_VERSION(239, 241)	/* Set what to show in this pane */
+#define HT_VARIABLE_CATEGORY		BY_VERSION(240, 242)	/* Choose variable category to display */
+#define HT_GLOBALS_WATCH		BY_VERSION(241, 243)	/* Add variable under cursor to watches window */
+#define HT_LOCALS_WATCH			BY_VERSION(242, 244)	/* Add variable under cursor to watches window */
 #define HT_HEAP_DISPLAY			243	/* Display one of the Windows allocation information lists */
 #define HT_HEAP_LIST			244	/* Select which allocation list to display */
 #define HT_HEAP_START			245	/* Set where to starting displaying heap */
@@ -486,18 +486,60 @@
 void LOADS_DS hintText(char far *to, int n);	/* copies one of them */
 
 #ifdef BC30
-/* 3.0's tables have new texts, two of them for the buttons Yes and No. Only the numbers that the shared dialogs need are here */
+/* 3.0's tables have new texts, two of them for the buttons Yes and No. TD286.EXE's is known whole; the others' only as far as the installers use the numbers */
+#ifdef TD286
+#undef HT_HEAP_DISPLAY
+#undef HT_VIEW_MESSAGES
+#else
 #undef HT_OK
 #undef HT_CANCEL
 #undef HT_HELP
 #undef HT_ENTER_ITEM
-#ifdef PROFILER
+#endif
+#if defined(PROFILER)
 #define HT_OK				174
 #define HT_CANCEL			175
 #define HT_YES				176	/* Confirm request and proceed */
 #define HT_NO				177	/* Deny request and proceed */
 #define HT_HELP				178
 #define HT_ENTER_ITEM			187
+#elif defined(TD286)
+#define HT_YES				228	/* Confirm request and proceed */
+#define HT_NO				229	/* Deny request and proceed */
+#define HT_HEAP_DISPLAY			245	/* Display one of the Windows allocation information lists */
+#define HT_VIEW_MESSAGES		246	/* Open a Windows messages window */
+#define HT_VIEW_CLIPBOARD		247	/* Open a clipboard window */
+#define HT_EDIT_COPY_PASTE		248	/* Copy and paste items */
+#define HT_EDIT_COPY			249	/* Copy item */
+#define HT_EDIT_PASTE			250	/* Paste item */
+#define HT_CLIP_INSPECT			251	/* Inspect clipboard item */
+#define HT_CLIP_REMOVE			252	/* Delete item from clipboard */
+#define HT_CLIP_DELETE_ALL		253	/* Clear clipboard */
+#define HT_BREAK_GROUP			254	/* Manipulate a group of breakpoints */
+#define HT_BREAK_ADD_CONDITION		255	/* Add a condition expression */
+#define HT_BREAK_DELETE_CONDITION	256	/* Delete a condition expression */
+#define HT_BREAK_HARDWARE_OPTIONS	257	/* Set hardware breakpoint options */
+#define HT_BREAK_ADD_ACTION		258	/* Add an action expression */
+#define HT_BREAK_DELETE_ACTION		259	/* Delete an action expression */
+#define HT_BREAK_GROUP_ID		260	/* Set breakpoint group ID */
+#define HT_BREAK_CONDITIONS		261	/* Select a breakpoint condition and action */
+#define HT_BREAK_CHANGE_CONDITIONS	262	/* Change the highlighted condition or action */
+#define HT_BREAK_NEW_CONDITIONS		263	/* Add a new condition and action */
+#define HT_BREAK_DELETE_CONDITIONS	264	/* Delete the highlighted condition and action */
+#define HT_GROUP_MODULE_OR_CLASS	265	/* Pick a module or class to add routines as a group */
+#define HT_GROUP_CLASS_OR_MODULE	266	/* Choose class or module list */
+#define HT_GROUP_PICK			267	/* Pick a group */
+#define HT_GROUP_ADD			268	/* Add a new group */
+#define HT_GROUP_DELETE			269	/* Delete the highlighted group */
+#define HT_GROUP_ENABLE			270	/* Enable the highlighted group */
+#define HT_GROUP_DISABLE		271	/* Disable the highlighted group */
+#define HT_CLIP_PASTE_AND_ACCEPT	272	/* Paste text from list and accept previous dialog */
+#define HT_CLIP_FREEZE			273	/* Make highlighted clipboard item not dynamically updated */
+#define HT_CLIP_PASTE			274	/* Paste text from clipboard */
+#define HT_CLIP_PICK			275	/* Pick an item from the clipboard list */
+#define HT_CLIP_FORMAT			276	/* Select format to paste item */
+#define HT_CLIP_CHOOSE_ITEM		277	/* Choose and format item from clipboard */
+#define HT_CLIP_PUT			278	/* Put item in log */
 #else
 #define HT_OK				228
 #define HT_CANCEL			229
