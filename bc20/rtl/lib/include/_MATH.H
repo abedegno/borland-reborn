@@ -9,10 +9,12 @@
 
 /* a function that is far in the far code models, called from assembler that is in its segment:
    pushes CS and calls near */
-#if defined(__MEDIUM__) || defined(__LARGE__) || defined(__HUGE__)
-#define CALL_(f) { asm push cs; asm call near ptr f; }
-#else
+#if !defined(__MEDIUM__) && !defined(__LARGE__) && !defined(__HUGE__)
 #define CALL_(f) { asm call near ptr f; }
+#elif defined(BC30)
+#define CALL_(f) { asm call far ptr f; }
+#else
+#define CALL_(f) { asm push cs; asm call near ptr f; }
 #endif
 
 #ifdef _Windows
@@ -39,7 +41,11 @@ void near _f87_Exp(void);
 
 /* The emulator's shortcuts: INT 3Eh and a function number, for work that takes several 8087
    instructions. The fourth byte is padding. */
+#ifdef BC30     /* it takes a negative number for a word */
+#define SHORTCUT(n) __emit__(0xCD, 0x3E, n, 0x90)
+#else
 #define SHORTCUT(n) __emit__((char) 0xCD, (char) 0x3E, (char) (n), (char) 0x90)
+#endif
 #define FAST_SIN    0xEC
 #define FAST_COS    0xEE
 #define FAST_TAN    0xF0
@@ -48,6 +54,47 @@ void near _f87_Exp(void);
 #define FAST_LOG10  0xF8
 #define FAST_EXP    0xFA
 
+#endif
+
+#ifdef BC30
+
+/* rounds the top of the 8087's stack to a whole number; CH has the rounding control */
+void near pascal __round(void);
+#define ROUND_DOWN  4
+#define ROUND_UP    8
+#define ROUND_TO_0  0Ch
+
+/* what math.h of 2.0 still told: the report of an error in a function of doubles, _matherr() */
+/* e to the power of the top of the 8087's stack, in its place, for the long double functions */
+void near pascal __expld(void);
+
+#ifdef __MATH_H
+double _matherr(_mexcep why, char *name, double *arg1, double *arg2, double retval);
+long double __matherrl(_mexcep why, char *name, long double *arg1, long double *arg2, long double retval);
+#endif
+
+extern char *_mathwhy[];        /* the names of the errors */
+
+/* 10 to the power p */
+long double near pascal __pow10(int p);
+
+
+#endif
+
+/* takes two numbers off the 8087's stack */
+#ifdef BC30
+#define POP_BOTH asm fstp st(0); asm fstp st(0);
+#else
+#define POP_BOTH asm fcompp;
+#endif
+
+/* the last word of a double that is not a number: 3.0's have the bit that makes them quiet */
+#ifdef BC30
+#define NAN_HIGH            0x7FF8
+#define NEGATIVE_NAN_HIGH   0xFFF8
+#else
+#define NAN_HIGH            0x7FF0
+#define NEGATIVE_NAN_HIGH   0xFFF0
 #endif
 
 /* the formats __xcvt and __realcvt convert, given as the offset of the word with the sign */
@@ -63,9 +110,11 @@ extern char _emu[0x110];
 
 extern int _8087;               /* the kind of coprocessor, as in EMU_8087 */
 
+#ifndef BC30
 /* store a long double as a double (is_double 1) or a float (0); what does not fit becomes
    infinity or 0 and sets errno */
 double near pascal __ldtrunc(int is_double, long double x, double infinity);
+#endif
 
 /* e to the power x, for pow */
 double near pascal __expl(long double x);
@@ -79,5 +128,11 @@ void near pascal __realcvt(void *value, int digits, char *str, char format, char
 /* text to number, from any source of characters; the C library's, which jumps to SCANTOD.C */
 long double near _scantod(int near (*get)(void *), void near (*unget)(int, void *),
                            void *source, int width, int *count, int *status);
+
+#ifdef BC30     /* match: declared here */
+/* store a long double as a double (is_double 1) or a float (0); what does not fit becomes
+   infinity or 0 and sets errno */
+double near pascal __ldtrunc(int is_double, long double x, double infinity);
+#endif
 
 #endif

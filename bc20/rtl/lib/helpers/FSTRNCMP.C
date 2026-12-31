@@ -2,10 +2,11 @@
 /* FSTRNCMP.C: _fstrncmp() compares at most n characters of two strings */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 int far _fstrncmp(const char far *s1, const char far *s2, size_t n)
 {
-    asm mov     dx, ds;
+    DS_TO_DX
     asm cld;
     asm les     di, s2;
     asm mov     si, di;
@@ -26,5 +27,5 @@ int far _fstrncmp(const char far *s1, const char far *s2, size_t n)
     asm mov     bh, ah;
     asm sub     ax, bx;                 /* the result is in AX */
 done:
-    asm mov     ds, dx;
+    DX_TO_DS
 }

@@ -8,9 +8,12 @@
    0x7FFF for infinity and 0x7FFE for what is not a number. *sign is 1 for a negative value. With
    digits above 0 that many significant digits, with 0 or less -digits after the decimal point; at
    most 18 are exact, zeros follow up to 40.
-   bug: *value itself loses its sign, and a long double its lowest 4 bits. */
+   bug: *value itself loses its sign (3.0 puts it back), and a long double its lowest 4 bits. */
 int near pascal __xcvt(void *value, int digits, int *sign, char *str, int type)
 {
+#ifdef BC30
+    int minus = 0x8000;                 /* the sign of *value */
+#endif
     int ten = 10;
     unsigned status;
     unsigned char bcd[10];              /* a long double, later 18 digits, two in a byte */
@@ -24,6 +27,9 @@ int near pascal __xcvt(void *value, int digits, int *sign, char *str, int type)
     asm mov     ax, 7FFFh
     asm mov     bx, type
     asm mov     cx, es:[bx+di]          /* the word with the sign */
+#ifdef BC30
+    asm and     minus, cx
+#endif
     asm and     es:[bx+di], ax
     asm shr     bx, 1
     asm shr     bx, 1
@@ -180,6 +186,10 @@ not_too_large:
     asm fimul   word ptr ten
     asm inc     bx
 round:
+#ifdef BC30
+    asm or      bx, bx
+    asm jl      no_digits
+#endif
     asm frndint
     asm fbstp   tbyte ptr bcd
     asm LES_    di, str                 /* the digits, from the last to the first */
@@ -195,7 +205,15 @@ round:
     asm jnz     unpack
     asm mov     ch, SS_ [si]
     asm xor     ch, 1
+#ifdef BC30
+    asm jz      unpacked
+no_digits:                              /* bug: without the string's end on the stack this takes the caller's ES */
+    asm fldz
+    asm pop     di
+    asm jmp     zero
+#else
     asm jmp     short unpacked
+#endif
 unpack:
     asm mov     al, SS_ [si]
     asm inc     si
@@ -245,6 +263,12 @@ pad:
     asm loop    pad
 end:
     asm cld
+#ifdef BC30
+    asm LES_    di, value
+    asm mov     bx, type
+    asm mov     cx, minus
+    asm or      es:[bx+di], cx
+#endif
     asm pop     es
     asm mov     ax, dx
     return _AX;

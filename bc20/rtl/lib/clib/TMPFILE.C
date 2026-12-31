@@ -1,6 +1,9 @@
 /* opts: -O -Z */
 /* opts101: -O -Z -k- */
 /* TMPFILE.C: tmpfile() */
+#ifdef BC30
+#define TMPFILE		/* match: in the huge model a declaration before the definition changes the code */
+#endif
 #include <_io.h>
 
 #ifdef BC30

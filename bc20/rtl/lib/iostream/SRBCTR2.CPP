@@ -7,5 +7,8 @@ _Cdecl strstreambuf::strstreambuf(void *(*a)(long), void (*f)(void *))
 {
     allocf = a;
     freef = f;
+#ifdef BC30
+    next_alloc = 0;
+#endif
     ssbflags = dynamic;
 }

@@ -1,6 +1,10 @@
 /* opts: -B -O -Z -rd -zR* -zTDATA */
+/* opts30: -B -Tm2 -O -Z -zR* -zTDATA */
 /* library: MATH */
 /* Text to a floating-point number, for scanf and strtod. */
+#ifdef BC30     /* match: the order of the declarations */
+#include <_math.h>
+#endif
 #include <ctype.h>
 #include <math.h>
 #include <_math.h>
@@ -10,7 +14,11 @@ static unsigned minus_infinity[2] = { 0, 0xFF80 };
 static unsigned plus_nan[2]       = { 0, 0x7FC0 };
 static unsigned minus_nan[2]      = { 0, 0xFFC0 };
 
-#define TOO_LARGE ((float) 1.0e39)      /* the compiler makes this infinity */
+#ifdef BC30
+#define TOO_LARGE 1.0e309               /* the compiler makes this infinity */
+#else
+#define TOO_LARGE ((float) 1.0e39)      /* and this too */
+#endif
 #define NO_POINT 8000h                  /* the point's place while there is none */
 #define NEXT     asm inc word ptr read; (*get)(source)
 
@@ -350,6 +358,10 @@ static void near scanrslt(register void *result, unsigned flags)
    floating-point variable refer to it, and so links this one in */
 static void link(void)
 {
+#ifdef BC30
+    asm public  __floatconvert          /* 3.0's compiler refers to this one */
+    asm __floatconvert equ 8087h
+#endif
     asm public  __turboFloat
     asm __turboFloat equ 8087h
     asm _TEXT   ends

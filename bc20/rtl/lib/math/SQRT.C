@@ -4,7 +4,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_sqrt[4] = { 0, 0, 0x0020, 0x7FF0 };         /* not a number: argument below 0 */
+static unsigned nan_sqrt[4] = { 0, 0, 0x0020, NAN_HIGH };         /* not a number: argument below 0 */
 
 /* sqrt: the square root of x */
 double sqrt(double x)

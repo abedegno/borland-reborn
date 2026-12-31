@@ -4,7 +4,7 @@
 
 /* The address of the interrupt function f for setvect(). 3.0 makes it with CS, so that its library for the small
    model has no address to relocate and is good for .COM files too. */
-#ifdef BC30
+#if defined(BC30) && (defined(__TINY__) || defined(__SMALL__))
 #define VECTOR(f) ((void interrupt (far *)())MK_FP(_CS, (unsigned)(f)))
 #else
 #define VECTOR(f) f

@@ -24,7 +24,7 @@ struct number {
 
 static char infinity[] = "[+Infinity]";
 static char minusinfinity[] = "[-Infinity]";
-static char notanumber[] = "[NotANumber]";    /* match: nothing uses it */
+static char notanumber[] = "[NotANumber]";    /* match: 2.0 does not use it */
 
 /* half a unit in each digit behind the point */
 static long double half[MAXROUND + 1] = {
@@ -110,8 +110,18 @@ static void takeapart(long double x, number *n)
     n->mantissa = x;
 }
 
+#ifdef BC30
+/* two questions that were never given real answers */
+static inline int is_nan(number *) { return 0; }
+static inline int is_finite(number *) { return 1; }
+
+#define DIGIT char
+#else
+#define DIGIT int
+#endif
+
 /* take the first digit off the mantissa */
-static int nextdigit(number *n)
+static DIGIT nextdigit(number *n)
 {
     int digit = n->mantissa;
 
@@ -122,6 +132,18 @@ static int nextdigit(number *n)
 /* write n in s without an exponent; the end of the string */
 static char *fixedpoint(number *n, char *s)
 {
+#ifdef BC30
+    int i;
+    int digits;
+
+    if (is_nan(n)) {
+        strcpy(s, notanumber);
+        s += strlen(s);
+        return s;
+    }
+    digits = n->exponent + 1;
+    if (digits <= 0) *s++ = '0';
+#else
     int digits = n->exponent + 1;
     int i;
 
@@ -134,6 +156,7 @@ static char *fixedpoint(number *n, char *s)
         s += strlen(s);
         return s;
     }
+#endif
     else
         while (digits > 0) {
             *s++ = nextdigit(n);
@@ -166,10 +189,18 @@ static void round(number *n, int digits)
     case plus_infinity:
         break;
     default:
+#ifdef BC30
+        if (digits >= 0) {              /* bug: more than MAXROUND reads behind the table */
+#else
         if (digits >= 0 && digits <= MAXROUND) {
+#endif
             n->mantissa += half[digits];
+#ifdef BC30
+            if (n->mantissa >= 10.0) {
+#else
             /* bug: should be >=; a mantissa that comes to exactly 10 gives the "digit" ':' */
             if (n->mantissa > 10.0) {
+#endif
                 n->mantissa /= 10.0;
                 n->exponent++;
             }
@@ -193,6 +224,9 @@ static void scientificnotation(number *n, char *s)
     }
     n->exponent = 0;
     p = fixedpoint(n, s);
+#ifdef BC30
+    if (is_finite(n)) {
+#endif
     *p++ = n->letter;
     if (negative) *p++ = '-';
     else *p++ = '+';
@@ -207,6 +241,9 @@ static void scientificnotation(number *n, char *s)
     *p++ = e / 10 + '0';
     *p++ = e % 10 + '0';
     *p++ = 0;
+#ifdef BC30
+    }
+#endif
 }
 
 /* insert a number. Without the fixed or scientific flag its size decides the notation. */

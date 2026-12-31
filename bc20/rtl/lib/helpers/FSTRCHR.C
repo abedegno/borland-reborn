@@ -2,11 +2,12 @@
 /* FSTRCHR.C: _fstrchr() finds the first c in s, its final 0 included; 0 if it is not there */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 char far * far _fstrchr(const char far *s, int c)
 {
     asm cld;
-    asm push    ds;
+    FAR_SAVE_DS
     asm lds     si, s;
     asm mov     bl, byte ptr c;
     asm test    si, 1;
@@ -27,12 +28,12 @@ nextWord:
     asm and     ah, ah;
     asm jnz     nextWord;
 none:
-    asm pop     ds;
+    FAR_RESTORE_DS
     return 0;
 foundLow:
     asm inc     si;
 found:
     asm lea     ax, [si-2];             /* the result is in DX:AX */
     asm mov     dx, ds;
-    asm pop     ds;
+    FAR_RESTORE_DS
 }

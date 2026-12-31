@@ -13,6 +13,10 @@ double modf(double x, double *whole)
     asm cmp     ax, 0FFE0h
     asm jae     infinite
     asm fld     st(0)
+#ifdef BC30
+    asm mov     ch, ROUND_TO_0
+    asm call    near ptr __round
+#else
     asm push    ax                      /* room for the control word */
     asm mov     bx, sp
     asm fstcw   SS_ [bx]
@@ -26,6 +30,7 @@ double modf(double x, double *whole)
     asm frndint
     asm fldcw   SS_ [bx]
     asm pop     ax
+#endif
     asm LES_    bx, whole
     asm fst     qword ptr ES_ [bx]
     asm fsub

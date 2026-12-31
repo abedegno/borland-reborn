@@ -7,10 +7,10 @@
    the string. Backspace and the left arrow rub out the last character. */
 char *cgets(char *s)
 {
-    register char *p;
     int c;
     int length;
     int size;
+    register char *p;
 
     p = s + 2;
     length = 0;

@@ -13,7 +13,11 @@ int _Cdecl strstreambuf::overflow(int c)
         if (pptr() >= epptr() && (ssbflags & (dynamic | frozen)) == dynamic) {
             char *old = base();
             int len = blen();
+#ifdef BC30
+            /* bug: allocf and freef are not used here */
+#else
             /* bug: allocf is not used here, and the old array is never freed */
+#endif
             char *b = new char[len + 4];
             int backoff, getoff, endoff;
 
@@ -30,6 +34,9 @@ int _Cdecl strstreambuf::overflow(int c)
             setp(b, ebuf());
             pbump(putoff);
             if (getting) setg(b + backoff, b + getoff, b + endoff);
+#ifdef BC30
+            delete old;
+#endif
         }
         if (pptr() < epptr()) return sputc(c);
     }

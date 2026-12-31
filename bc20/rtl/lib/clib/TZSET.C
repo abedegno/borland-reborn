@@ -51,12 +51,17 @@ void tzset(void)
 #if defined(BC30) && !defined(EARLY30)
 /* match: #pragma startup makes a far address in every model */
 asm _INIT_	segment word public 'INITDATA'
-asm	db	0, 30				/* call tzset() before main(), with priority 30 */
 #if LCODE
+asm	db	1, 30				/* call tzset() before main(), with priority 30; 1: a far call */
+asm	dd	_tzset
+#else
+asm	db	0, 30
+#ifdef __COMPACT__
 asm	dd	_tzset
 #else
 asm	dw	offset _tzset
 asm	dw	0
+#endif
 #endif
 asm _INIT_	ends
 #endif

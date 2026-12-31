@@ -6,12 +6,12 @@
 static unsigned long stepsPerMs = 2386;
 
 /* match: only a call and a return, to give the chip time */
-static void pause(void)
+static void near pause(void)
 {
 }
 
 /* how far timer 0 has counted since it last began again */
-static unsigned readTimer(void)
+static unsigned near readTimer(void)
 {
     asm pushf
     asm cli

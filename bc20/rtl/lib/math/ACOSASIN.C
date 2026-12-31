@@ -4,7 +4,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_inverse[4] = { 0, 0, 0x0440, 0x7FF0 };      /* not a number: argument above 1 */
+static unsigned nan_inverse[4] = { 0, 0, 0x0440, NAN_HIGH };      /* not a number: argument above 1 */
 
 /* inverse: the arc cosine (cosine is 0xFF) or the arc sine (0) of *x, from the arc tangent.
    DH holds x's sign in bit 7, DL which of the two is wanted. */
@@ -85,7 +85,7 @@ half_pi:
     asm fstp    st(1)
     asm jmp     sign
 equal:                                  /* both sides are the same: pi/4 */
-    asm fcompp
+    POP_BOTH
     asm mov     word ptr power, -2
     asm fild    word ptr power
     asm fldpi

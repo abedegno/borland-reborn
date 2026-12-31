@@ -37,6 +37,17 @@ void near _fperror(void)
     if (__SignalPtr) {
         h = (*__SignalPtr)(SIGFPE, (handler) SIG_DFL);
         (*__SignalPtr)(SIGFPE, h);
+#ifdef BC30     /* match: the same with one jump more */
+        if (h != (handler) SIG_IGN) {
+            if (h == (handler) SIG_DFL) goto message;
+            (*__SignalPtr)(SIGFPE, (handler) SIG_DFL);
+            (*h)(SIGFPE, errors[*number - 1].code);
+            return;
+        }
+        return;
+    }
+message:
+#else
         if (h == (handler) SIG_IGN) return;
         if (h) {
             (*__SignalPtr)(SIGFPE, (handler) SIG_DFL);
@@ -44,6 +55,7 @@ void near _fperror(void)
             return;
         }
     }
+#endif
     fprintf(stderr, "Floating point error: %s.\n", errors[*number - 1].text);
     abort();
 }

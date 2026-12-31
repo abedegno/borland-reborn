@@ -5,7 +5,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_trig[4] = { 0, 0, 0x0420, 0x7FF0 };         /* not a number: argument too large */
+static unsigned nan_trig[4] = { 0, 0, 0x0420, NAN_HIGH };         /* not a number: argument too large */
 
 /* tan: the tangent of x radians */
 double tan(double x)
@@ -19,8 +19,8 @@ double tan(double x)
     if (_8087 >= 3) {
         asm db  0D9h, 0FBh               /* fsincos, which TASM knows only under .387 */
         asm fdiv
+        return;
     }
-    else
 #endif
     SHORTCUT(FAST_TAN);
     return;

@@ -2,11 +2,12 @@
 /* FSTRCAT.C: _fstrcat() appends src to dest */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 char far * far _fstrcat(char far *dest, const char far *src)
 {
     asm cld;
-    asm push    ds;
+    FAR_SAVE_DS
     asm les     di, dest;
     asm mov     dx, di;
     asm xor     al, al;
@@ -35,5 +36,5 @@ aligned:
 done:
     asm xchg    ax, dx;                 /* the result is in DX:AX */
     asm mov     dx, es;
-    asm pop     ds;
+    FAR_RESTORE_DS
 }

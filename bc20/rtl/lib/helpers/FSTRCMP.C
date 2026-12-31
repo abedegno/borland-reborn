@@ -3,10 +3,11 @@
    greater */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 int far _fstrcmp(const char far *s1, const char far *s2)
 {
-    asm mov     dx, ds;
+    DS_TO_DX
     asm cld;
     asm xor     ax, ax;
     asm mov     bx, ax;
@@ -22,5 +23,5 @@ int far _fstrcmp(const char far *s1, const char far *s2)
     asm mov     al, [si-1];
     asm mov     bl, es:[di-1];
     asm sub     ax, bx;                 /* the result is in AX */
-    asm mov     ds, dx;
+    DX_TO_DS
 }

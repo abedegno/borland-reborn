@@ -3,6 +3,12 @@
 #include <stdio.h>
 #include <io.h>
 #include <_asm.h>
+#ifdef BC30
+#include <_io.h>
+#define READ __read
+#else
+#define READ read
+#endif
 /* writes out what the terminal streams hold, before the program waits for input */
 static void near flushTerminals(void)
 {
@@ -17,7 +23,7 @@ static int pascal near fillBuffer(FILE *fp)
 {
     if (fp->flags & _F_TERM)
         flushTerminals();
-    if ((fp->level = read(fp->fd, fp->curp = fp->buffer, fp->bsize)) > 0) {
+    if ((fp->level = READ(fp->fd, fp->curp = fp->buffer, fp->bsize)) > 0) {
         fp->flags &= ~_F_EOF;
         return 0;
     }
@@ -36,6 +42,44 @@ int _fgetc(FILE *fp)
     return fgetc(fp);
 }
 NEAR_ENTRY(__Nfgetc)
+#ifdef BC30
+/* reads a character */
+int fgetc(FILE *fp)
+{
+    static unsigned char c;
+    if (fp == NULL) {
+end:
+        return EOF;
+    }
+    if (fp->level > 0) {
+take:
+        fp->level--;
+        return (unsigned char)*fp->curp++;
+    }
+    if (fp->level < 0 || (fp->flags & (_F_ERR | _F_OUT)) || !(fp->flags & _F_READ)) goto error;
+    fp->flags |= _F_IN;
+    if (fp->bsize) {
+        if (fillBuffer(fp))
+            asm jmp short end
+        goto take;                      /* match: with goto and return BCC shortens the paths */
+    }
+    do {
+        if (fp->flags & _F_TERM)
+            flushTerminals();
+        if (READ(fp->fd, &c, 1) == 0) {
+            if (eof(fp->fd) != 1) {
+error:
+                fp->flags |= _F_ERR;
+                return EOF;
+            }
+            fp->flags = (fp->flags & ~(_F_IN | _F_OUT)) | _F_EOF;
+            return EOF;
+        }
+    } while (c == '\r' && !(fp->flags & _F_BIN));       /* a text file drops carriage returns */
+    fp->flags &= ~_F_EOF;
+    return c;
+}
+#else
 /* reads a character
    bug (seen by running): for an unbuffered stream a read that fails, giving -1, is taken for a success, and
    the character read before is returned again. */
@@ -66,7 +110,7 @@ end:
     do {
         if (fp->flags & _F_TERM)
             flushTerminals();
-        if (read(fp->fd, &c, 1) == 0) {
+        if (READ(fp->fd, &c, 1) == 0) {
             if (eof(fp->fd) != 1)
                 asm jmp short error
             fp->flags = (fp->flags & ~(_F_IN | _F_OUT)) | _F_EOF;
@@ -77,6 +121,7 @@ end:
     fp->flags &= ~_F_EOF;
     return c;
 }
+#endif
 /* reads a character from stdin */
 int fgetchar(void)
 {

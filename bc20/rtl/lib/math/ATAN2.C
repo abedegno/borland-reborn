@@ -6,7 +6,7 @@
 #include <_math.h>
 
 static unsigned half_pi[5]  = { 0xC235, 0x2168, 0xDAA2, 0xC90F, 0x3FFF };       /* a long double */
-static unsigned nan_atan[4] = { 0, 0, 0x0440, 0x7FF0 };         /* not a number: 0 / 0 */
+static unsigned nan_atan[4] = { 0, 0, 0x0440, NAN_HIGH };         /* not a number: 0 / 0 */
 
 /* atan2: the angle of the point (x, y), -pi to pi */
 double atan2(double y, double x)
@@ -47,14 +47,14 @@ y_zero:
     asm fstp    st(1)                   /* y itself */
     asm jmp     done
 x_negative:
-    asm fcompp
+    POP_BOTH
     asm fldpi
     asm shr     cx, 1
     asm jnc     done
     asm fchs
     asm jmp     done
 vertical:
-    asm fcompp
+    POP_BOTH
     asm fld     tbyte ptr half_pi
     asm test    byte ptr y+7, 80h
     asm jz      up
@@ -64,11 +64,11 @@ up:
 x_infinite:
     asm cmp     bx, 0FFE0h
     asm jae     bad
-    asm fcompp
+    POP_BOTH
     asm fldz
     asm jmp     quadrant
 bad:
-    asm fcompp
+    POP_BOTH
     /* bug: the arguments the wrong way round: matherr gets x as arg1 and y as arg2 */
     return _matherr(DOMAIN, "atan2", &x, &y, *(double *) nan_atan);
 }

@@ -2,10 +2,11 @@
 /* FSTRICMP.C: _fstricmp() compares two strings without regard to upper and lower case */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 int far _fstricmp(const char far *s1, const char far *s2)
 {
-    asm mov     dx, ds;
+    DS_TO_DX
     asm cld;
     asm lds     si, s1;
     asm les     di, s2;
@@ -35,5 +36,5 @@ secondUpper:
     asm je      next;
 done:
     asm sub     ax, bx;                 /* the result is in AX */
-    asm mov     ds, dx;
+    DX_TO_DS
 }

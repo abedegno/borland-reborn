@@ -56,12 +56,20 @@ loadSeg		DW	?
 loadReloc	DW	?
 Stub	ENDS
 
+IFDEF BC30
+ExtProc@	_cexit, __CDECL__
+ENDIF
 	EXTRN	__IOERROR:NEAR		; pascal; it sets errno and returns -1
 	EXTRN	__envseg:WORD
+IFDEF BC30
+	EXTRN	DGROUP@:WORD
+ENDIF
 	EXTRN	__psp:WORD
 	EXTRN	__version:BYTE
 IFDEF __HUGE__
+IFNDEF BC30
 	EXTRN	DGROUP@:WORD
+ENDIF
 ENDIF
 
 Code_Seg@
@@ -182,6 +190,19 @@ ENDIF
 	mov	di, PSP_FCB1
 	int	21h
 	mov	stubData.stubDrives, al
+IFDEF BC30
+@@firstArg:				; DOS stops at a character no file name has: go on to the argument's end
+	mov	al, [si]
+	cmp	al, ' '
+	je	@@secondArg
+	cmp	al, 9
+	je	@@secondArg
+	cmp	al, 13
+	je	@@secondArg
+	inc	si
+	jmp	SHORT @@firstArg
+@@secondArg:
+ENDIF
 	mov	ax, DOS_PARSE_NAME*256+1
 	mov	di, PSP_FCB2
 	int	21h
@@ -383,6 +404,12 @@ ENDIF
 	add	cx, cx
 	rep movsw
 	push	es
+IFDEF BC30
+	push	ds
+	mov	ds, cs:DGROUP@
+	call	_cexit@			; what exit would do, the program itself never gets there
+	pop	ds
+ENDIF
 	cmp	cs:envFits, 0
 	jne	@@start
 	mov	es, cs:envSegment

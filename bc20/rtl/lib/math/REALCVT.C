@@ -197,7 +197,16 @@ exponential:
     asm stosb
     asm mov     al, '.'
     asm or      ah, ah
-    asm jz      exponent                /* one digit, no point */
+#ifdef BC30
+    asm jnz     more_digits
+    asm cmp     byte ptr keep_zeros, 0
+    asm je      exponent                /* one digit, no point */
+    asm stosb
+    asm jmp     short exponent
+more_digits:
+#else
+    asm jz      exponent                /* one digit, no point; bug: not with # either */
+#endif
     asm stosb
     asm mov     al, ah
 fraction:

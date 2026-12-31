@@ -17,10 +17,16 @@
 istream& cdecl istream::operator>> (long double& number)
 {
     if (ipfx0()) {
+#ifdef BC30
+        int c;                      /* match: declared first */
+#define INT_C c
+#else
+#define INT_C int c
+#endif
         int negative, negative_exponent;
         long exponent;
         int valid = 0;              /* there is a digit where one must be */
-        int c = bp->sgetc();
+        INT_C = bp->sgetc();
 
         negative = c == '-';
         if (c == '+' || negative)

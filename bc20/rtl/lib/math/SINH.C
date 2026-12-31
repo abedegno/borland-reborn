@@ -37,7 +37,7 @@ large:
     asm cmp     word ptr x+4, 33CEh     /* 710.475: sinh is just below the largest double */
     asm jb      regular                 /* bug: fabs was skipped, but the sign is put on again */
 overflow:
-    asm fcompp
+    POP_BOTH
     return _matherr(OVERFLOW, "sinh", &x, NULL, (_DX & 0x8000) ? -HUGE_VAL : HUGE_VAL);
 small:                                  /* where the subtraction would lose digits: y = exp(x) - 1, */
     asm cmp     ax, 3DE0h               /* y + y / (y + 1); below 2^-33 sinh(x) is x */

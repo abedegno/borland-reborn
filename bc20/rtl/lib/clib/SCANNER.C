@@ -144,6 +144,9 @@ literal:					/* a character to be matched; white space takes any amount of it */
 	get(src);
 	asm	or	ax, ax
 	asm	jl	textEof
+#ifdef BC30
+	asm	cbw				/* di is extended too: characters from 128 on can match */
+#endif
 	asm	or	di, di
 	asm	js	same
 	asm	cmp	byte ptr class[di], SPACE
@@ -243,6 +246,10 @@ badFormat:
 integer:
 		asm	test	di, 20h			/* a capital letter: long */
 		asm	jnz	smallLetter
+#ifdef BC30
+		asm	cmp	di, 'X'			/* but %X is the same as %x */
+		asm	je	smallLetter
+#endif
 		flags |= IS_LONG;
 smallLetter:
 		_scantol(get, unget, src, _SI, width & 0x7FFF, &used, &status);
@@ -427,7 +434,11 @@ charMore:
 charEnd:
 		asm	test	byte ptr flags, SUPPRESS
 		asm	jnz	charDone
+#ifdef BC30
+		asm	inc	word ptr stored		/* match: after a C statement BCC makes a jump more */
+#else
 		stored++;
+#endif
 charDone:
 		asm	jmp	nextItem
 charEof:

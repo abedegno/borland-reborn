@@ -1,4 +1,5 @@
 /* opts: -O -Z -rd -zR* -zTDATA */
+/* opts30: -O -Z -zR* -zTDATA */
 /* library: MATH */
 /* A number to text. */
 #include <stdlib.h>

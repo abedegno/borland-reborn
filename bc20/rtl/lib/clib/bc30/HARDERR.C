@@ -3,7 +3,7 @@
 #include <dos.h>
 #include <_intr.h>
 
-void near __harderr(int (*handler)());
+void __harderr(int (*handler)());
 
 static unsigned savedSp;        /* where int24 has pushed the registers */
 static int (*nearHandler)(int errval, int ax, int bp, int si);  /* harderr()'s kind */
@@ -21,7 +21,7 @@ static void interrupt int24(unsigned bp, unsigned di, unsigned si, unsigned ds, 
 }
 
 /* installs a handler for harderr() */
-void near __harderr(int (*handler)())
+void __harderr(int (*handler)())
 {
     nearHandler = handler;
     useFar = 0;

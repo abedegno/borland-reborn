@@ -16,7 +16,11 @@ void _Cdecl strstreambuf::init(signed char *s, int n, signed char *start)
     setb((char *)s, (char *)s + n);
     if (start) {
         setp((char *)start, ebuf());
+#ifdef BC30
+        setg((char *)s, (char *)s, (char *)(s + n < start ? s + n : start));
+#else
         setg((char *)s, (char *)s, (char *)start);
+#endif
     }
     else setg((char *)s, (char *)s, ebuf());
     allocf = 0;

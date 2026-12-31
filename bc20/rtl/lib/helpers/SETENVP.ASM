@@ -62,6 +62,14 @@ ENDIF
 @@haveMemory:
 	xor	ax, ax
 	mov	cx, -1
+IFDEF BC30
+IF LDATA
+	cmp	BYTE PTR es:[di], 0	; is there any string?
+ELSE
+	cmp	BYTE PTR [di], 0
+ENDIF
+	je	@@noStrings
+ENDIF
 @@nextString:
 	mov	[bx], di
 IF LDATA
@@ -71,6 +79,7 @@ ENDIF
 	repne scasb			; past the string's end
 	cmp	es:[di], al
 	jne	@@nextString		; an empty string ends the environment
+@@noStrings:
 	mov	[bx], ax
 IF LDATA
 	mov	[bx+2], ax

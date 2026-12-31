@@ -16,11 +16,20 @@ message	DB	'Stack overflow!', 0Dh, 0Ah, '$'
 OVERFLOW@	PROC	NEAR
 N_OVERFLOW@	LABEL	NEAR
 F_OVERFLOW@	LABEL	FAR
+IFDEF BC30
+	mov	bx, ds
+	mov	ax, cs
+	mov	ds, ax
+ELSE
 	push	cs
 	pop	ds
+ENDIF
 	mov	dx, OFFSET message
 	mov	ah, DOS_PRINT
 	int	21h
+IFDEF BC30
+	mov	ds, bx
+ENDIF
 	jmp	NEAR PTR __exit
 OVERFLOW@	ENDP
 Code_EndS@

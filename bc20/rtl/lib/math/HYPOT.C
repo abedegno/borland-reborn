@@ -21,6 +21,9 @@ double hypot(double x, double y)
     asm jae     y_bad
     asm fadd
     asm fsqrt
+#ifdef BC30
+    asm je      x_bad                   /* bug: never so, for the flags are still those of y's exponent */
+#endif
     return;
 y_bad:
     asm fstp    st(0)

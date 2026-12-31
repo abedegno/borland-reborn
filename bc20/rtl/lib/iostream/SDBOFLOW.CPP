@@ -6,8 +6,13 @@
 /* hand the characters in the put area and then c to the FILE, and empty the buffer */
 int _Cdecl stdiobuf::overflow(int c)
 {
+#ifdef BC30
+    char *p;
+    int n;
+#else
     int n;
     char *p;
+#endif
 
     if (ferror(sio)) return EOF;
     n = out_waiting();

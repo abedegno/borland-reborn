@@ -14,10 +14,16 @@
 #define NO_DECIMAL  ios::failbit
 #endif
 
+#ifdef BC30
+typedef unsigned long NUMBER;
+#else
+typedef long NUMBER;
+#endif
+
 /* Reads a decimal number. */
 static long read_decimal(istream& stream, int c)
 {
-    long value = 0;
+    NUMBER value = 0;
 
     if (!isdigit(c)) {
         if (c == EOF)
@@ -36,7 +42,7 @@ static long read_decimal(istream& stream, int c)
 /* Reads an octal number. */
 static long read_octal(istream& stream, int c)
 {
-    long value = 0;
+    NUMBER value = 0;
 
     if (c < '0' || c > '7') {
         if (c == EOF)
@@ -55,7 +61,7 @@ static long read_octal(istream& stream, int c)
 /* Reads a hexadecimal number. */
 static long read_hex(istream& stream, int c)
 {
-    long value = 0;
+    NUMBER value = 0;
 
     if (!isxdigit(c)) {
         if (c == EOF)

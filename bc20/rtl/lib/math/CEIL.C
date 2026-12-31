@@ -12,6 +12,10 @@ double ceil(double x)
     asm shl     ax, 1
     asm cmp     ax, 8680h               /* 2^53 and above has no fraction */
     asm ja      done
+#ifdef BC30
+    _CH = ROUND_UP;
+    __round();
+#else
     asm push    ax                      /* room for the control word */
     asm mov     bx, sp
     asm fstcw   SS_ [bx]
@@ -25,5 +29,7 @@ double ceil(double x)
     asm frndint
     asm fldcw   SS_ [bx]
     asm pop     ax
-done: ;
+#endif
+done:
+    return;
 }

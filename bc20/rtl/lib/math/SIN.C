@@ -5,7 +5,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_trig[4] = { 0, 0, 0x0420, 0x7FF0 };         /* not a number: argument too large */
+static unsigned nan_trig[4] = { 0, 0, 0x0420, NAN_HIGH };         /* not a number: argument too large */
 
 /* sin: the sine of x radians */
 double sin(double x)
@@ -18,8 +18,8 @@ double sin(double x)
 #ifndef _Windows
     if (_8087 >= 3) {
         asm db  0D9h, 0FEh               /* fsin, which TASM knows only under .387 */
+        return;
     }
-    else
 #endif
     SHORTCUT(FAST_SIN);
     return;

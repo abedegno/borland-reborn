@@ -1,14 +1,24 @@
 /* opts: -O -Z -rd -zR* -zTDATA */
+/* opts30: -O -Z -zR* -zTDATA */
 /* library: MATH */
 /* windows: -WE -O -Z */
 /* cc: TC101 */
 /* Turbo C++ 1.01's compiler shows here: it stores the far pointer in `e.name = name` offset first,
    where BC 2.0's stores the segment first. */
 /* Where the math functions report their errors. */
+#ifndef BC30
 #include <errno.h>
+#endif
 #include <math.h>
+#ifdef BC30
+extern char *_mathwhy[];                /* MATHWHY.C */
+#define whyS _mathwhy
+#endif
 #include <stdio.h>
 #include <stddef.h>
+#ifdef BC30     /* match: the order of the declarations */
+#include <errno.h>
+#endif
 #ifdef _Windows
 #include <_winrtl.h>
 #endif
@@ -20,7 +30,9 @@
 #define REGISTER register
 #endif
 
+#ifndef BC30
 char *whyS[] = { "DOMAIN", "SING", "OVERFLOW", "UNDERFLOW", "TLOSS", "PLOSS" };
+#endif
 
 /* _matherr: asks matherr what to do about an error in the function name; if it does not deal with it,
    prints a message and sets errno. Returns the function's result. */

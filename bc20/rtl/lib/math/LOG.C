@@ -5,7 +5,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_log[4] = { 0, 0, 0x0480, 0xFFF0 };          /* not a number: argument below 0 */
+static unsigned nan_log[4] = { 0, 0, 0x0480, NEGATIVE_NAN_HIGH };          /* not a number: argument below 0 */
 
 /* log: the natural logarithm of x */
 double log(double x)

@@ -26,7 +26,7 @@ A source gives its build in comments near its top:
 What is different in Turbo C++ 1.01 is under TC101 in the sources. A directory lib/*/tc101 holds what
 only that version has; a file there takes the place of the one with the same name above it. Its
 OVERLAY.LIB and GRAPHICS.LIB get Turbo Assembler 1.01, the other libraries 2.51.
-What is different in Borland C++ 3.0 is under BC30, and in directories lib/*/bc30. Its library was made with -O1 where 2.0's
+What is different in Borland C++ 3.0 is under BC30, and in directories lib/*/bc30. Its library was made with -O1 (MATH with -O -Z) where 2.0's
 has -O -Z. A source that had something else says so:
     /* opts30: -O1 -k- */           the switches for Borland C++ 3.0's library
     /* cc30: BC20 */                the compiler, if it is not 3.0's
@@ -86,11 +86,12 @@ def new_version():
         sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
 
 
-def switches30(opts):
+def switches30(opts, lib):
     """2.0's switches for a module as 3.0's library has them"""
     o = opts.split()
-    if '-O' in o and '-Z' in o:
+    if '-O' in o and '-Z' in o and lib != 'MATH':
         o = ['-O1' if x == '-O' else x for x in o if x != '-Z']
+    if lib == 'MATH' and '-B' in o and '-Tm2' not in o: o.insert(1, '-Tm2')
     return ' '.join(o)
 
 
@@ -120,7 +121,7 @@ class Source:
         if OLD: self.cc = field('cc101', OLD)
         self.tasm = 'TASM101' if self.lib in ('GRAPHICS', 'OVERLAY') else 'BC20'         # (for 1.01's libraries)
         if NEW:
-            if opts is None: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts))
+            if opts is None: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts, self.lib))
             self.cc, self.tasm = field('cc30', 'BC30'), field('tasm30', 'BC30')
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
@@ -412,7 +413,7 @@ def session(work, sources, models):
                 lines.append('TASM %s%s%s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % ('' if OLD and s.lib == 'OVERLAY' else '/MX ', s.opts, define, MODELS[m], s.stem, s.module))
             else:
                 # 3.0's library for the small model is made for the tiny one, which has it, too
-                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if NEW and m == 's' else m, SEGMENTS[m == 'h'], s.opts, (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
+                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if NEW and m == 's' else m, SEGMENTS[m == 'h'], s.opts.replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts, (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
             lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]

@@ -13,5 +13,8 @@ _Cdecl strstreambuf::strstreambuf(int n)
     *b = 0;
     allocf = 0;
     freef = 0;
+#ifdef BC30
+    next_alloc = 0;
+#endif
     ssbflags = dynamic;
 }

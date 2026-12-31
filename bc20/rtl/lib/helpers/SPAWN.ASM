@@ -76,6 +76,19 @@ ENDIF
 	mov	WORD PTR block.execFCB1+2, es
 	inc	si			; past the length
 	int	21h
+IFDEF BC30
+@@firstArg:				; DOS stops at a character no file name has: go on to the argument's end
+	mov	al, [si]
+	cmp	al, ' '
+	je	@@secondArg
+	cmp	al, 9
+	je	@@secondArg
+	cmp	al, 13
+	je	@@secondArg
+	inc	si
+	jmp	SHORT @@firstArg
+@@secondArg:
+ENDIF
 	mov	ax, DOS_PARSE_NAME*256+1
 	lea	di, fcb2
 	mov	WORD PTR block.execFCB2, di

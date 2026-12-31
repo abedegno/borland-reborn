@@ -45,7 +45,9 @@ char *pascal near __tmpnam(char *name, int *number);    /* a name that no file h
 char *pascal near __mkname(char *name, unsigned number);        /* makes the temporary file name with that number */
 #endif
 
+#if !defined(BC30) || !defined(TMPFILE)
 extern int _tmpnum;                     /* the number in tmpnam's last name */
+#endif
 
 /* printf: the core, and the functions it writes with. A putnfunc writes n characters of s to
    dest and gives 0 on an error. */
@@ -71,7 +73,12 @@ int near _scanner(getfunc get, ungetfunc unget, void *src, const char *format, v
    match: _scantod comes first, for SCANNER's list of externals follows this order. */
 void near _scantod(getfunc get, ungetfunc unget, void *src, int width, int *count, int *status);
 long near _scantol(getfunc get, ungetfunc unget, void *src, int radix, int width, int *count, int *status);
+#ifdef BC30
+void near _scanpop(void);
+void near _scanrslt(void *result, int type);
+#else
 void near _scanrslt(void *result, int type);
 void near _scanpop(void);
+#endif
 
 #endif

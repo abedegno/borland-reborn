@@ -158,7 +158,7 @@ PubProc@	farheapcheck, __CDECL__
 EndProc@	farheapcheck, __CDECL__
 
 ; farheapchecknode(node): walks the blocks up to this one, and tells whether it is free or used
-; bug: it fetches __last but never compares with it, so for an address that is no block it walks on
+; bug in 2.0: it fetches __last but never compares with it, so for an address that is no block it walks on
 ; past the heap until something looks wrong.
 	Alias	heapchecknode
 PubProc@	farheapchecknode, __CDECL__
@@ -187,6 +187,11 @@ PubProc@	farheapchecknode, __CDECL__
 	cmp	ds:[FREE_BELOW], si
 	jb	@@nodeCorrupt
 @@nodeNext:
+IFDEF BC30
+	cmp	bx, di
+	je	@@badNode		; that was the last block
+	ja	@@nodeCorrupt
+ENDIF
 	mov	cx, bx
 	add	bx, ds:[BLOCK_SIZE]
 	cmp	bx, cx

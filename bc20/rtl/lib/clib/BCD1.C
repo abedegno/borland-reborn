@@ -24,6 +24,15 @@ static long double largepowers[10] = {      /* 10 to the 8, 16, 32 ... */
 static unsigned long infinity = 0x7F800000L;        /* as a float */
 static unsigned long notanumber = 0x7FC00000L;
 
+/* match: 3.0's huge model saves AX around the calls of scale(), which loads DS with it there */
+#if defined(BC30) && defined(__HUGE__)
+#define KEEP_AX asm push ax;
+#define GET_AX asm pop ax;
+#else
+#define KEEP_AX
+#define GET_AX
+#endif
+
 /* multiplies the top of the coprocessor's stack by 10 to the power n */
 static void pascal near scale(int n)
 {
@@ -78,7 +87,9 @@ long double pascal __bcd_tobinary(const struct bcd far *p)
     asm jbe     special
     asm sub     ax, BIAS
     asm push    ax
+    KEEP_AX
     asm call    near ptr scale              /* divided by 10 to the decimals */
+    GET_AX
     asm jmp     done
 special:
     asm je      nan
@@ -121,7 +132,9 @@ smaller:
     asm jl      inf
     asm fld     tbyte ptr x
     asm push    ax
+    KEEP_AX
     asm call    near ptr scale              /* leaves AX alone */
+    GET_AX
     asm neg     ax
     asm add     ax, BIAS
     asm jmp     store

@@ -81,6 +81,19 @@
 #define ES_IS_DS _ES = _DS;
 #endif
 
+/* For the functions with far pointers in every model: DS in DX or on the stack while it is used for something else; the huge model saves it in every function by itself */
+#ifdef __HUGE__
+#define DS_TO_DX
+#define DX_TO_DS
+#define FAR_SAVE_DS
+#define FAR_RESTORE_DS
+#else
+#define DS_TO_DX asm mov dx, ds;
+#define DX_TO_DS asm mov ds, dx;
+#define FAR_SAVE_DS asm push ds;
+#define FAR_RESTORE_DS asm pop ds;
+#endif
+
 /* offsets in union REGS and struct SREGS, whose members have names that the assembler takes for
    registers */
 #define X_AX 0

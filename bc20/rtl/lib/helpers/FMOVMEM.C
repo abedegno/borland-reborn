@@ -3,10 +3,17 @@
    the source is below the destination. */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
-void far _fmovmem(void far *src, void far *dest, unsigned length)
+#ifdef BC30
+#define CONST const
+#else
+#define CONST
+#endif
+
+void far _fmovmem(CONST void far *src, void far *dest, unsigned length)
 {
-    asm push    ds;
+    FAR_SAVE_DS
     if ((void huge *)src < (void huge *)dest) {
         asm std;
         _AX = 1;
@@ -40,7 +47,7 @@ aligned:
     asm movsb;
 done:
     asm cld;
-    asm pop     ds;
+    FAR_RESTORE_DS
 }
 
 void far * far _fmemmove(void far *dest, const void far *src, size_t n)

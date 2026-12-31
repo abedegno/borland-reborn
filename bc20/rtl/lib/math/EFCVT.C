@@ -1,4 +1,5 @@
 /* opts: -O -Z -rd -zR* -zTDATA */
+/* opts30: -O -Z -zR* -zTDATA */
 /* library: MATH */
 /* Numbers to strings of digits. */
 #include <stdlib.h>

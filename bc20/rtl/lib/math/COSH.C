@@ -31,7 +31,7 @@ large:
     asm cmp     word ptr x+4, 33CEh     /* 710.475: cosh is just below the largest double */
     asm jb      regular
 overflow:
-    asm fcompp
+    POP_BOTH
     return _matherr(OVERFLOW, "cosh", &x, NULL, HUGE_VAL);
 small:                                  /* 1 + x * x / 2 */
     asm fmul    st, st(0)

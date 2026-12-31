@@ -1,8 +1,8 @@
 /* opts: -O -Z -Vs */
 /* ios destructor, and the static members of ios. */
 
-#ifdef TC101
-#include <iostream.h>       /* stdioflush has no definition, and 1.01 doesn't ask for one */
+#if defined(TC101) || defined(BC30)
+#include <iostream.h>       /* stdioflush has no definition in 1.01, which doesn't ask for one */
 #else
 /* match: in the far data models stdioflush alone is in DGROUP, so Borland compiled this with a
    header that declared it near. The iostream.h that was sold does not, and near cannot be put into
@@ -20,7 +20,9 @@ const long ios::adjustfield = ios::left | ios::right | ios::internal;
 const long ios::floatfield = ios::scientific | ios::fixed;
 long ios::nextbit = 16;             /* bitalloc()'s last flag; iostream.h uses bits 0 to 14 */
 int ios::usercount = 0;             /* xalloc()'s last index */
-#ifndef TC101
+#ifdef BC30
+void (*ios::stdioflush)() = 0;
+#elif !defined(TC101)
 FLUSHER near ios::stdioflush = 0;
 #endif
 

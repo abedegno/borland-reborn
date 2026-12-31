@@ -2,11 +2,12 @@
 /* FSTRREV.C: _fstrrev() turns a string round in place */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
+#include <_asm.h>
 
 char far * far _fstrrev(char far *s)
 {
     asm cld;
-    asm push    ds;
+    FAR_SAVE_DS
     asm lds     si, s;
     asm mov     dx, si;
     asm mov     di, si;
@@ -32,5 +33,5 @@ check:
 done:
     asm xchg    ax, dx;                 /* the result is in DX:AX */
     asm mov     dx, ds;
-    asm pop     ds;
+    FAR_RESTORE_DS
 }

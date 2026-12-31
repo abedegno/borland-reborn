@@ -44,7 +44,7 @@ done:	;
 
 /* sorts the count elements from pivot on. Those equal to the pivot are gathered at the front, up to pivotEnd, and
  * put between the two parts before these are sorted, the smaller one first and the other by going round again. */
-static void pascal near Sort(char *pivot, unsigned count)
+static void pascal near Sort(char HUGE_ *pivot, unsigned count)
 {
 	char HUGE_ *left;
 	char HUGE_ *right;
@@ -100,7 +100,7 @@ again:
 	} while (left < right);
 met:
 	if (order(left, pivot) <= 0)
-		left += elemSize;
+		left = left + elemSize;
 	swapLeft = left - elemSize;
 	swapPivot = pivot;
 	while (swapPivot < pivotEnd && swapLeft >= pivotEnd) {

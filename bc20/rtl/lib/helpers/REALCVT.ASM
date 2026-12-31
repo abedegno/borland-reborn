@@ -4,6 +4,9 @@
 ; the real conversion or CVTFAK's fault handler defines.
 	INCLUDE	CODERULE.ASI
 
+IFDEF BC30
+	EXTRN	__cvtfak:ABS		; brings in the fault handler if nothing else has the vector
+ENDIF
 	EXTRN	__RealCvtVector:WORD
 IFDEF __HUGE__
 	EXTRN	DGROUP@:WORD

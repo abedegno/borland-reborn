@@ -5,7 +5,7 @@
 #include <math.h>
 #include <_math.h>
 
-static unsigned nan_pow[4] = { 0, 0, 0x0480, 0xFFF0 };          /* not a number: a root of a negative x */
+static unsigned nan_pow[4] = { 0, 0, 0x0480, NEGATIVE_NAN_HIGH };          /* not a number: a root of a negative x */
 
 /* __expl: exp with a long double argument, its errors reported as pow's */
 double near pascal __expl(long double x)
