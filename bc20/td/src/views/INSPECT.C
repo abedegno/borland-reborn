@@ -21,6 +21,9 @@
 #include "MODWIN.H"
 #include "STACKWIN.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 
 typedef struct {
 	int type;
@@ -111,6 +114,10 @@ int far hierarchyOfType(window *w);
 void far showPartList(window *w, int what);
 int far partsKey(window *w, int key);
 int far markParts(window *w, int what);
+#ifdef BC30
+void far clipPart(window *w, int what);
+static void far pascal partName(window *w, char *to, int class);
+#endif
 void far showPartType(window *w, int what);
 void far showTheMethods(window *w, int what);
 int far methodKey(window *w, int key);
@@ -164,10 +171,10 @@ menuItem methodItems[] = {
 };
 #define INSPECTOR_HELP	BY_VERSION(139, 142)
 #define TYPE_HELP	BY_VERSION(140, 143)
-paneType partsPane = { showPartList, partsKey, 0, markParts, &valueMenu, INSPECTOR_HELP };
-paneType typePane = { showPartType, 0, 0, 0, 0, TYPE_HELP };
-paneType methodsPane = { showTheMethods, methodKey, 0, selectMethods, &methodsMenu, 535 };
-paneType typeBelowMethods = { showPartType, 0, 0, 0, 0, TYPE_HELP };
+paneType partsPane = { showPartList, partsKey, BY_VERSION(0, clipPart), markParts, &valueMenu, CLICK_AND_HELP(0, INSPECTOR_HELP) };
+paneType typePane = { showPartType, 0, 0, 0, 0, CLICK_AND_HELP(0, TYPE_HELP) };
+paneType methodsPane = { showTheMethods, methodKey, BY_VERSION(0, clipPart), selectMethods, &methodsMenu, CLICK_AND_HELP(0, BY_VERSION(535, 545)) };
+paneType typeBelowMethods = { showPartType, 0, 0, 0, 0, CLICK_AND_HELP(0, TYPE_HELP) };
 place leastInspector = { 30, 2 };
 windowType inspectorWindow = { &leastInspector, 3, WB_SINGLE, 0, closeInspectorData, W_INSPECTOR, sizeof(inspector), INSPECTOR_HELP };
 
@@ -361,17 +368,34 @@ void far showPartList(window *w, int what)
 				int kind;
 
 				kind = typeKind(i->type);
+#ifdef BC30
+				i->constant = *(extended far *)POINTER(i->at);
+				if (kind != TID_PSTR && kind != TID_SET)
+					POINTER(i->at) = &i->constant;
+				else
+					i->at = *(address *)&i->constant;	/* there the value is the address of the text or the set */
+			}
+			if (isOwnType(i->type)) {
+				i->ownTypes = newZeroed(OWN_SIZE(i->type));
+				movmem(parserTypes, i->ownTypes, OWN_SIZE(i->type));
+			}
+#else
 				if (kind != TID_PSTR && kind != TID_SET) {
 					i->constant = *(extended far *)POINTER(i->at);
 					POINTER(i->at) = &i->constant;
 				}
 			}
+#endif
 		} else
 			i->lineCount = 0;
 		i->where = where;
 	} else if (isOwnType(i->type))		/* bug: ownTypes may be 0; then this copies from address 0 */
 		movmem(i->ownTypes, parserTypes, OWN_SIZE(i->type));
 	showList(w, i->parts, what);
+#ifdef BC30
+	if (isOwnType(i->type))
+		movmem(parserTypes, i->ownTypes, OWN_SIZE(i->type));
+#endif
 	showInherited = 1;
 }
 
@@ -394,6 +418,93 @@ int far partsKey(window *w, int key)
 	return result;
 }
 
+#ifdef BC30
+/* the function of both panes for the clipboard: the part that is selected, with its place and its expression. Finds the part as
+   findSelectedPartValue() does.
+   bug (read, not run): for a constant that is a string or a set the clip is given back, and its kind is then written to address 0 */
+void far clipPart(window *w, int what)
+{
+	clip *c;
+
+	if (what == PC_COPY && (c = newZeroed(sizeof(clip))) != 0) {
+		inspector *i = w->data;
+		int nothing = 0;
+
+		c->of.value.where = i->where;
+		c->of.value.type = i->type;
+		c->of.value.at = i->at;
+		if (i->where == AT_BITS)
+			c->of.value.mask = i->mask;
+		else {
+			classMember *m;
+			int bits;
+			int pane;
+			int line;
+			int target;
+
+			pane = w->entered;
+			target = 0;
+			line = pane == METHODS_PANE ? i->methodLines->line + 1 : i->parts->line;
+			if ((i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS) && line != 1)
+				target = c->of.value.type = partOf(&c->of.value.at, c->of.value.type, 2, 0, &c->of.value.where,
+				    &c->of.value.mask);
+			else if (i->first && line != 1)
+				target = findTarget(c->of.value.type, &c->of.value.at, i->where == AT_REGISTER ? 1 : 0);
+			c->of.value.at.offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
+			if (pane == METHODS_PANE || i->members && line > 1) {
+				if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
+					c->of.value.type = typeAndBitsOf(m->number, &bits);
+					c->of.value.at = m->at;
+					if (i->members) {
+						int flags;
+
+						flags = memberAt(m->number)->bits;
+						if (!(flags & IS_FLAGGED))
+							if ((flags = flags & WIDTH_MASK) != 0)
+								bitFieldMask(flags, m->bit, &c->of.value.mask);
+					}
+				} else
+					nothing = 1;
+			} else
+				c->of.value.type = partOf(&c->of.value.at, c->of.value.type, line, 0, &c->of.value.where,
+				    &c->of.value.mask);
+		}
+		if (!nothing) {
+			char text[102];
+			int kind;
+
+			partName(w, text, classOfType(i->type));
+			c->of.value.name = copyText(text);
+			switch (c->of.value.where) {
+			case AT_MEMORY:
+				c->kind = CK_VALUE;
+				break;
+			case AT_CONSTANT:
+				kind = typeKind(c->of.value.type);
+				if (kind != TID_PSTR && kind != TID_SET) {
+					c->of.value.at.offset = (unsigned)newZeroed(sizeof(extended));
+					*(extended *)c->of.value.at.offset = i->constant;
+				} else {
+					dispose(c);
+					c = 0;
+				}
+				c->kind = CK_OWN_VALUE;
+				break;
+			case AT_REGISTER:
+				c->kind = CK_REGISTER_VALUE;
+				break;
+			case AT_BITS:
+				c->kind = CK_BITS;
+				break;
+			}
+			if (c)
+				addToClipboard(c);
+		} else
+			dispose(c);
+	}
+}
+
+#endif
 int far markParts(window *w, int what)
 {
 	int result;
@@ -555,6 +666,12 @@ int far pascal findSelectedPartValue(window *w, address *at, int *type, unsigned
 				}
 			} else
 				return 0;
+#ifdef BC30
+		} else if (i->first && line != 1) {
+			at->offset += target ? typeSize(target) * (line - 2) : 0;	/* line 2 shows the first element */
+			*type = target;
+			*mask = 0;
+#endif
 		} else
 			*type = partOf(at, *type, line, 0, &where, mask);
 	}
@@ -681,7 +798,12 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 		i->mask = mask;
 		i->at = *at;
 		i->inherited = 1;
+#ifdef BC30
+		if ((i->where = where) == AT_CONSTANT)
+			i->stale = 1;
+#else
 		i->where = where;
+#endif
 		if (hasClassMembers(i->kind, i->count)) {
 			collectLists(i);
 			if (methodsShow)
@@ -702,11 +824,18 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			i->ownTypes = newZeroed(OWN_SIZE(type));
 			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
 		}
+#ifdef BC30
+		if ((i->parts = newFunctionPane(PANE_OF(partLineAt, countPartLines), w)) == 0
+		|| (i->methodLines = newFunctionPane(PANE_OF(methodsLineText, countMethods), w)) == 0)
+			return noRoomForWindow(w);
+		selectFirst(i->parts);
+#else
 		if ((i->parts = newFunctionPane(PANE_OF(partLineAt, countPartLines), w)) == 0)
 			return noRoomForWindow(w);
 		if ((i->methodLines = newFunctionPane(PANE_OF(methodsLineText, countMethods), w)) == 0)
 			return noRoomForWindow(w);
 		i->parts->top = i->parts->line = 1;
+#endif
 		i->name = copyText(title ? title : noText);
 		redraw = 1;
 		setCurrentTitle(w, text);
@@ -719,7 +848,11 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 }
 
 /* the expression for the selected part, as the language writes it. CLASS is the TC_ of what the window shows */
+#ifdef BC30
+static void far pascal partName(window *w, char *to, int class)
+#else
 static void near pascal partName(window *w, char *to, int class)
+#endif
 {
 	int line;
 	int pane;
@@ -749,11 +882,16 @@ static void near pascal partName(window *w, char *to, int class)
 					int bits;
 
 					m = listItem(i->methods, line);
+#ifdef BC30
+					memberNameWithClass(classByType(CLASS_OF(typeNumbered(typeAndBitsOf(m->number, &bits)))),
+					    m->number, to, 0);
+#else
 					startClassPrefix(classByType(CLASS_OF(typeNumbered(typeAndBitsOf(m->number, &bits)))), to);
 					readableNameOfMemberInto(m->number, to + strlen(to));
+#endif
 				} else {
 					m = listItem(i->members, line);
-					readableNameOfMemberInto(m->number, to);
+					PLAIN_MEMBER_NAME(m->number, to);
 				}
 				showInherited = 1;
 			} else

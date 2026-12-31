@@ -79,17 +79,21 @@ src/program/PROGMEM.C
 src/program/REMOTE.C
 src/program/SERIAL.C
 src/run/BREAKS.C
+src/run/HANDLERS.C
 src/run/HISTORY.C
 src/run/HWBREAK.C
 src/run/KEYHOOK.C
 src/run/KEYLOG.C
+src/run/LINESCAN.ASM
 src/run/RUN.C
 src/run/STEPDONE.C
+src/run/SWITCH.C
 src/screen/ADAPTER.C
 src/screen/BLIT.C
 src/screen/CELLMEM.C
 src/screen/CURSOR.C
 src/screen/CURSTATE.C
+src/screen/IDADAPT.ASM
 src/screen/KEYS.C
 src/screen/MOUSE.C
 src/screen/RECTS.C
@@ -103,7 +107,9 @@ src/symbols/CLSTREE.C
 src/symbols/DISKTAB.C
 src/symbols/FINDVAR.C
 src/symbols/PASUNITS.C
+src/symbols/SYMLOAD.C
 src/symbols/TABPAGES.C
+src/symbols/UNMANGLE.C
 src/texts/HINTTEXT.C
 src/tools/ARRAY.C
 src/tools/BEEP.C
@@ -117,6 +123,7 @@ src/tools/PAIRSORT.C
 src/tools/READFILE.C
 src/tools/STRINGS.C
 src/tools/TOOLS.C
+src/views/BREAKWIN.C
 src/views/CLASSWIN.C
 src/views/CPUDRAW.C
 src/views/CPUWIN.C
@@ -125,7 +132,9 @@ src/views/FILEWIN.C
 src/views/FPUWIN.C
 src/views/HIERWIN.C
 src/views/HISTWIN.C
+src/views/INSPECT.C
 src/views/LOGWIN.C
+src/views/MODWIN.C
 src/views/STACKWIN.C
 src/views/VARWIN.C
 src/views/VIEWFILE.C
@@ -137,3 +146,4 @@ src/windows/ICONS.C
 src/windows/LISTPANE.C
 src/windows/MENUS.C
 src/windows/WINDOWS.C
+tdrf/NETBIOS.C

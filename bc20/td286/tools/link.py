@@ -26,11 +26,13 @@ OBJ, OUT = os.path.join(B, 'obj'), os.path.join(B, 'out')
 # where a source stood in the list, when its code does not say it: behind which segment. The data say it, which TLINK puts in the order of the list.
 # ERRTEXT, MSGTEXT and TEXTS have no code; SWITCH's is in HANDLERS' segment
 STOOD = {'ERRTEXT': 5.1, 'MSGTEXT': 5.2, 'TEXTS': 70.1, 'SWITCH': 99.5}
+if BC30: STOOD.update(TEXTS=74.1, SWITCH=103.5)
 NO_CODE = ['ERRTEXT', 'MSGTEXT', 'TEXTS']
 HEAPLEN, LIBRARY_DATA = ['HEAPLEN'], ['CTYPE', 'FILES', 'FILES2']   # its modules without code: they stood in front of ATEXIT and behind it
 LINKER = 'BC30' if BC30 else 'TC100'
 LIBRARY = library.Protected30() if BC30 else library.Protected
 WORD = check286.WORD
+VERSION = 6 if BC30 else 5                                      # of the image's tool, it seems: in the header and in the first two descriptors
 PSP = 0x100                                                     # the image begins behind it
 
 
@@ -129,7 +131,7 @@ def xp_image(exe, text):
     def descriptor(base, limit, access, mark):                       # MARK: in the bytes that a 286 does not use
         table2.append(struct.pack('<HHBBH', limit, (base + PSP) & 0xFFFF, base + PSP >> 16, access, mark)); return len(table2) * 8 - 1
     DATA, CODE = 0xF2, 0xFA
-    data, code = (descriptor(0, size - 1 & 0xFFFF, access, mark) for access, mark in ((DATA, 5), (CODE, 0x15)))
+    data, code = (descriptor(0, size - 1 & 0xFFFF, access, mark) for access, mark in ((DATA, VERSION), (CODE, 0x10 + VERSION)))
     for start, length, name, kind in segs:
         base = start & ~15; limit = min(0xFFFF, size - base - 1)
         selector[base >> 4] = descriptor(base, limit, DATA, 0x20)
@@ -144,7 +146,7 @@ def xp_image(exe, text):
     header[1:5] = len(header) * 4, len(table2), len(header) * 4 + len(table2) * 8, size
     header[12:16] = data, selector[word(exe, 0x0E)], selector[word(exe, 0x16)], data        # DS, SS, CS, ES
     header[19] = word(exe, 0x10)                                     # SP
-    header[20] = 6 if BC30 else 5                                                   # what for is not known
+    header[20] = VERSION                                             # what for is not known
     header[22] = size & 0xFFFF                                       # inferred: it has the same value
     header[24] = 0x3242                                              # the flags: interrupts are on, IOPL is 3 (inferred)
     if word(exe, 0x14): sys.exit('the program does not begin at CS:0')

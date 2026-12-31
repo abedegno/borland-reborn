@@ -19,6 +19,9 @@ struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
 #define HELP_NO_WINDOW	2		/* number of a help text */
 
 static char scrolling;				/* the mouse is held at the edge of a pane, and the pane has scrolled already */
+#ifdef BC30
+char menuAtMouse;				/* the right button opens the local menu */
+#endif
 
 #define FIRST_WAIT	4		/* ticks before it scrolls again: after the first time, and after the others */
 #define NEXT_WAIT	1

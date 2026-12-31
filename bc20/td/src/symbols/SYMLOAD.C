@@ -162,7 +162,9 @@ static unsigned far *theGlobalNumbers;
 #if !defined(PROFILER) && !defined(TD286)
 static char *debuggedModule;			/* the Windows program that the table is for */
 #endif
+#ifndef BC30
 static void far *reservedBlocks;
+#endif
 static int sortingTaskId;
 static unsigned far *sortedArray;		/* what quickSort() works on; only set */
 static int far *sortSymbols;			/* the names of the symbols that are sorted now, from baseOfIndex on */
@@ -906,7 +908,7 @@ static void near prepareNames(void)
 }
 
 #ifdef BC30
-void far pascal startSorting(char what);
+void far startSorting();			/* match: it was declared without its argument */
 
 /* put theGlobalNumbers into the table that they came from (so this moves nothing), and start the task that sorts them; or sort
    them now, while tablesInFile */
@@ -1337,12 +1339,12 @@ static int near pascal readScopes(int file)
 				if (s->scopes < done + MOST_IN_BLOCK / sizeof(scope)
 				    && s->scopes + s->scopeCount > done + MOST_IN_BLOCK / sizeof(scope)) {
 					n = s->scopes - done;
-					if (n == 0)
-						return 0;
 					break;
 				}
 				s++;
 			}
+			if (n == 0)
+				return 0;
 			size = n * sizeof(scope);
 			done += n;
 		} else
@@ -1417,7 +1419,7 @@ static int near pascal readLocals(int file)
 
 	left = (unsigned long)(headerOfSymbols.symbols - headerOfSymbols.globals) * sizeof(symbol);
 #ifdef BC30
-	position = (unsigned long)headerOfSymbols.globals * sizeof(symbol);
+	position = (unsigned long)(unsigned)headerOfSymbols.globals * sizeof(symbol);
 #else
 	position = (unsigned)(headerOfSymbols.globals * sizeof(symbol));
 #endif
@@ -1688,7 +1690,7 @@ static int near pascal readGlobals(int file)
 	tableBlock *block;
 	unsigned size;
 
-	left = (unsigned long)headerOfSymbols.globals * sizeof(symbol);
+	left = (unsigned long)(unsigned)headerOfSymbols.globals * sizeof(symbol);
 	position = 0;
 	block = tableBlocks[T_SYMBOLS];
 	while (left) {
@@ -2081,7 +2083,7 @@ long far findSymbolsPosition(int file)
 		lseek(file, 0L, SEEK_SET);
 		if (read(file, &exe, sizeof(exe)) == sizeof(exe) && exe.magic == EXE_MAGIC) {
 #ifdef BC30
-			position = end = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
+			end = position = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
 #else
 			position = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
 #endif
@@ -2182,9 +2184,9 @@ int far pascal readTableQuietly(char *program)
 #endif
 }
 
-#ifdef BC30				/* there is no option -sm any more (inferred): the memory outside of the first MB is enough */
+#ifdef BC30				/* the two functions for option -sm, which Turbo Debugger 286 does not have, are gone */
 /* start the task that sorts: WHAT is SORTING_, where it begins */
-void far pascal startSorting(char what)
+void far startSorting(char what)
 {
 	stopSorting();
 	if ((sorting = what) != 0)
@@ -2503,15 +2505,28 @@ void far pascal shiftSymbols(unsigned by)
 
 		block = tableBlocks[T_SYMBOLS];
 		number = headerOfSymbols.globals + 1;
+#ifdef BC30
+		/* bug (read, not run): with more than 7224 global symbols the second block has global ones, too: the loop above goes on
+		   behind the first block, and this one takes them for the others */
+		if (headerOfSymbols.globals)
+			block = block->next;
+		while (block) {
+			unsigned count;
+
+#else
 		while (block && block->next) {
 			unsigned count;
 
 			block = block->next;
+#endif
 			count = block->size / sizeof(symbol);
 			s = symbolAt(number);
 			for (i = 0; i < count; i++, number++, s++)
 				if (classOf(s) == SC_STATIC)
 					s->segment += (long)by;
+#ifdef BC30
+			block = block->next;
+#endif
 		}
 	}
 #endif

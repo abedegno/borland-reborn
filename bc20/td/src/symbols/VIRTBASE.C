@@ -303,7 +303,8 @@ int far pointedOffset(int parent, int type, address *at)
 
 #endif
 
-#if defined(BASE_PART) && BASE_PART == 4
+#ifdef BC30
+#if BASE_PART == 4
 /* more code of thunks, see passThunk() */
 #define MOV_REGISTER	0x8B
 #define LES		0xC4
@@ -487,4 +488,5 @@ void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to)
 	if (isNull)
 		strcpy(to, "NULL");
 }
+#endif
 #endif

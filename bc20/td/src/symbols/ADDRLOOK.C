@@ -247,11 +247,11 @@ static unsigned near pascal endOfLines(segmentRecord far *s, unsigned i)
 /* the line of AT, which is in S, and its file; negative when the line begins before AT; or 0. LINESTART may be 0; it does not get the
    place where the line begins when the line is the same as the last time (a bug, read, not run) */
 #ifdef BC30
-FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file, unsigned *lineStart)
 #define LINE_OF(at, s, file, lineStart)	lineOfAddress(at, s, file, lineStart)
+FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file, unsigned *lineStart)
 #else
-FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file)
 #define LINE_OF(at, s, file, lineStart)	lineOfAddress(at, s, file)
+FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file)
 #endif
 {
 	int i;

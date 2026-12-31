@@ -18,4 +18,14 @@ controls:
 build:
 	$(PYTHON) tools/make286.py
 
-.PHONY: check controls build
+# the same for the TD286.EXE of Borland C++ 3.0, which is Turbo Debugger 3.0: its tables are in ../../bc30/td286
+bc30:
+	$(PYTHON) tools/make286.py --bc30
+
+bc30-check:
+	$(PYTHON) tools/check286.py --bc30 -q
+	$(PYTHON) tools/library.py --bc30
+	$(PYTHON) tools/real286.py --bc30
+	$(PYTHON) tools/library.py --real --bc30
+
+.PHONY: check controls build bc30 bc30-check
