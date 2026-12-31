@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* opts30: -mm -O -Z -d -B -Tm2 */
 /* td286 opts: -Tm5 -TjNOSMART */
+/* td bc30: seg019 */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
 #include <dos.h>
@@ -527,7 +528,7 @@ void far pascal moveMouse(place *to)
 void far pascal whereIsMouse(place *at)
 {
 	_AX = M_READ;
-#if defined(TD286) && defined(BC30)
+#if defined(BC30) && !defined(INSTALLER)
 	geninterrupt(MOUSE);			/* the driver's answer to this one comes back without callMouse() */
 #else
 	MOUSE_CALL;

@@ -3,6 +3,7 @@
 ; /* td286 bc30: seg005 */
 ; /* tdw: seg034_0000 */
 ; /* opts: /mx */
+; /* td bc30: seg043 */
 ; LINESCAN.ASM: runs a line of the program without stopping at each of its instructions. It follows the code of the
 ; line, and notes the points where the debugger has to look: calls, interrupts, memory that may be the screen's, and
 ; each place where the line can be left. Those get an INT 3 when the program runs; what is done at them is in

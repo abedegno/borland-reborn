@@ -13,8 +13,13 @@ int topicLengths[HELP_TOPICS];
 /* texts that are used more than once */
 static char noText[] = "";
 static char showRoutineSource[] = "Show source code for highlighted routine";
+#ifdef BC30
+static char showRoutineArea[] = "Open areas window positioned to highlighted routine";
+static char showRoutineStatistics[] = "Open execution profile window positioned to highlighted routine";
+#else
 static char showRoutineArea[] = "Open area window positioned to highlighted routine";
 static char showRoutineStatistics[] = "Open statistics window positioned to highlighted routine";
+#endif
 static char showRoutineCallers[] = "Show callers of highlighted routine";
 static char noStackTracing[] = "Do not do any stack tracing for this area";
 static char oneCallerKept[] = "Keep track of caller to this routine";
@@ -53,6 +58,9 @@ static char *hintTexts[] = {
 	showRoutineCallers,								/* HT_LOCALS_CALLERS */
 	showRoutineSource,								/* HT_LOCALS_MODULE */
 	showRoutineStatistics,								/* HT_LOCALS_PROFILE */
+#ifdef BC30
+	"Specify whether to profile window messages or normal areas",			/* HT_PROFILE_MESSAGES */
+#endif
 	"Show all accumulated statistics",						/* HT_PROFILE_ALL */
 	"Show statistics for a single module",						/* HT_PROFILE_ONE_MODULE */
 	"Remove statistics for highlighted area and rescale",				/* HT_PROFILE_CURRENT */
@@ -67,6 +75,9 @@ static char *hintTexts[] = {
 	"Append to existing statistics print file",					/* HT_FILE_APPEND */
 	"Overwrite contents of existing print file",					/* HT_FILE_OVERWRITE */
 	"Cancel print to file, leave original file intact",				/* HT_FILE_CANCEL */
+#ifdef BC30
+	"Area is start of Window procedure",						/* HT_AREA_WINDOW_PROCEDURE */
+#endif
 	noStackTracing,									/* HT_AREA_NO_CALLERS */
 	oneCallerKept,									/* HT_AREA_ONE_CALLER */
 	allCallersKept,									/* HT_AREA_ALL_CALLERS */
@@ -77,9 +88,18 @@ static char *hintTexts[] = {
 	"Remove areas",									/* HT_AREAS_REMOVE */
 	showRoutineSource,								/* HT_AREAS_INSPECT */
 	"Specify what happens when this area is hit",					/* HT_AREA_OPERATION */
+#ifdef BC30
+	"Add all routines",								/* HT_AREAS_ALL */
+	"Add all routines in a module",							/* HT_AREAS_MODULE */
+	"Add a routine",								/* HT_AREAS_ROUTINE */
+	"Delete all areas",								/* HT_AREAS_DELETE_ALL */
+	"Delete all routines in a module",						/* HT_AREAS_DELETE_MODULE */
+	"Delete this area",								/* HT_AREAS_DELETE_ONE */
+#else
 	"Add or delete all areas",							/* HT_AREAS_ALL */
 	"Add or delete all areas in a module",						/* HT_AREAS_MODULE */
 	"Add or delete a routine",							/* HT_AREAS_ROUTINE */
+#endif
 	"Add or remove all areas/routines",						/* HT_CHANGE_ALL */
 	"Add or remove all modules that have source code",				/* HT_CHANGE_WITH_SOURCE */
 	"Add or remove all routines in this module",					/* HT_CHANGE_IN_MODULE */
@@ -87,6 +107,11 @@ static char *hintTexts[] = {
 	"Add or remove all lines in the current routine",				/* HT_CHANGE_LINES_IN_ROUTINE */
 	"Add or remove current routine",						/* HT_CHANGE_CURRENT_ROUTINE */
 	"Add or remove area for current line cursor is on",				/* HT_CHANGE_THIS_LINE */
+#ifdef BC30
+	"Indicate that this area is a window procedure",				/* HT_AREA_IS_WINDOW_PROCEDURE */
+	"Set which window messages to collect statistics for",				/* HT_AREA_MESSAGES */
+	"Set which window messages to collect statistics for",				/* HT_AREAS_MESSAGES */
+#endif
 	"Set whether clock ticks are counted for calls from this area",			/* HT_MODULE_TIMING */
 	"Display a line number in source file",						/* HT_MODULE_LINE */
 	"Search for a text string",							/* HT_MODULE_SEARCH */
@@ -133,7 +158,11 @@ static char *hintTexts[] = {
 	"Save the current configuration to disk",					/* HT_OPTIONS_SAVE */
 	"Restore a configuration from disk",						/* HT_OPTIONS_RESTORE */
 	"Open a module window",								/* HT_VIEW_MODULE */
+#ifdef BC30
+	"Open an execution profile window",						/* HT_VIEW_PROFILE */
+#else
 	"Open a statistics window",							/* HT_VIEW_PROFILE */
+#endif
 	"Open a callers window",							/* HT_VIEW_CALLERS */
 	"Open an overlay window",							/* HT_VIEW_OVERLAYS */
 	"Open an interrupt window",							/* HT_VIEW_INTERRUPTS */
@@ -145,7 +174,14 @@ static char *hintTexts[] = {
 	"Set program run count for cumulative statistics",				/* HT_RUN_COUNT */
 	"Set clock speed in ticks per second",						/* HT_CLOCK_SPEED */
 	"Set the maximum number of areas allowed",					/* HT_MOST_AREAS */
+#ifdef BC30
+	"Set the maximum number of window procedure areas",				/* HT_OPTIONS_WINDOW_PROCEDURES */
+#endif
+#ifdef BC30
+	"Set profiling mode",								/* HT_PROFILE_MODE */
+#else
 	"Set profiling mode to active/passive",						/* HT_PROFILE_MODE */
+#endif
 	"Specify whether calling information will be collected",			/* HT_COLLECT_CALLERS */
 	"Specify whether file activity information will be collected",			/* HT_COLLECT_FILES */
 	"Specify whether interrupt activity information will be collected",		/* HT_COLLECT_INTERRUPTS */
@@ -159,7 +195,11 @@ static char *hintTexts[] = {
 	"Generate a statistics report for a single module",				/* HT_PRINT_MODULE */
 	"Set options for printing a statistics report",					/* HT_PRINT_TO */
 	"Specify whether reports will go to the printer or a file",			/* HT_PRINT_OPTIONS */
+#ifdef BC30
+	"Specify whether reports will use graphics characters",				/* HT_PRINT_GRAPHICS */
+#else
 	"Specify whether reports will use graphics character",				/* HT_PRINT_GRAPHICS */
+#endif
 	"Specify the maximum number of columns in a report",				/* HT_PRINT_WIDTH */
 	"Specify the number of lines in a report page",					/* HT_PRINT_HEIGHT */
 	"Run the program and collect performance statistics",				/* HT_RUN_RUN */
@@ -190,6 +230,10 @@ static char *hintTexts[] = {
 	"Set display, macro, configuration options",					/* HT_MENU_OPTIONS */
 	"Accept current settings and proceed",						/* HT_OK */
 	"Cancel dialog box without changing settings",					/* HT_CANCEL */
+#ifdef BC30
+	"Confirm request and proceed",							/* HT_YES */
+	"Deny request and proceed",							/* HT_NO */
+#endif
 	"Get help on this dialog",							/* HT_HELP */
 	"Toggle whether statistics are collected for this interrupt",			/* HT_INTERRUPTS_COLLECTION */
 	"Set how much routine caller tracking to perform",				/* HT_CALLERS_STACK */
@@ -221,7 +265,32 @@ static char *hintTexts[] = {
 	"Add a module to the coverage analysis spec list",				/* HT_COVERAGE_ADD */
 	"Remove a module from the coverage analysis spec list",				/* HT_COVERAGE_REMOVE */
 	"Delete this item from the coverage analysis spec list",			/* HT_COVERAGE_DELETE_ITEM */
-	"View source code for this block"						/* HT_COVERAGE_INSPECT */
+	"View source code for this block",						/* HT_COVERAGE_INSPECT */
+#ifdef BC30
+	"Select a message to remove",							/* HT_MESSAGES_REMOVE */
+	"Enter message name to profile",						/* HT_MESSAGES_NAME */
+	"Delete highlighted message",							/* HT_MESSAGES_DELETE */
+	"Remove all messages",								/* HT_MESSAGES_DELETE_ALL */
+	"Add all messages",								/* HT_MESSAGES_ADD_ALL */
+	"Add named message",								/* HT_MESSAGES_ADD */
+	"Choose whether to profile a class of messages",				/* HT_MESSAGES_CLASS */
+	"Choose which messages and classes to profile",					/* HT_MESSAGES_PICK */
+	"Paste text from list and accept previous dialog",				/* HT_CLIP_PASTE_AND_ACCEPT */
+	"Set operation to perform when area entered",					/* HT_AREAS_OPERATION */
+	"Pick a DLL or program to load symbols for",					/* HT_DLL_PICK */
+	"Load symbols for highlighted DLL or program",					/* HT_DLL_LOAD */
+	"Pick a source module to load",							/* HT_PICK_MODULE */
+	"Load the highlighted source module",						/* HT_MODULE_LOAD */
+	"Set the maximum coverage area count",						/* HT_COVERAGE_MAXIMUM */
+	"Position module window to current area",					/* HT_COVERAGE_MODULE */
+	"Select method of displaying coverage areas",					/* HT_COVERAGE_DISPLAY */
+	"Position module window to current area",					/* HT_COVERAGE_POSITION */
+	"Choose which areas to display",						/* HT_COVERAGE_WHICH */
+	"Choose summary grouping",							/* HT_COVERAGE_GROUPING */
+	"Choose sorting of coverage areas",						/* HT_COVERAGE_SORT */
+	"Specify how coverage areas will be displayed",					/* HT_COVERAGE_OPTIONS */
+	"Specify output file name for reports",						/* HT_PRINT_FILE_NAME */
+#endif
 };
 
 /* copies text N, HT_, to TO, which needs room for a whole line. Nothing here uses the DS that _loadds sets */

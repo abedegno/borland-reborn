@@ -6,6 +6,7 @@
 /* td286 bc30: seg116_000E */
 /* td286 bc30 part: 000E-2B4B */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr118 */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
    listClass(), and a member by its name from findClassMember() and staticInClass().
@@ -52,6 +53,9 @@ char membersToo = 0;
 #ifndef PROFILER
 /* the texts of VIRTBASE.C are here too: they lie between those of this file, and at an odd address */
 #ifdef BC30				/* they are in the order in which the functions use them */
+#ifndef TD286					/* TD286.EXE has no code for dynamic methods */
+#define dynamicText		"DYNAMIC "
+#endif
 #define widthFormat		"%d"
 #define widthBehind		" : %d"
 #define constructorText		"CONSTRUCTOR "
@@ -1836,7 +1840,7 @@ int far keywordsKind(register char *to, int bits, int type)	/* match: register *
 }
 #endif
 
-#ifdef BC30
+#if defined(BC30) && (defined(TDW) || defined(TD286))
 #define BASE_PART	4
 #include "VIRTBASE.C"
 #undef BASE_PART

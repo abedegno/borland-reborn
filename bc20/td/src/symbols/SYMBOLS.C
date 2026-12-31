@@ -1,6 +1,7 @@
 /* target: ovr142 */
 /* tprof: ovr090 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr149 */
 /* SYMBOLS.C: finds symbols by name and scopes by address, and works out where a symbol is */
 #include "FILES.H"
 #include "PROGRAM.H"

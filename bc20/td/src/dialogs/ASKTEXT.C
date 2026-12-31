@@ -6,6 +6,7 @@
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */
+/* td bc30: ovr175 */
 /* tfinst30: -mm -O -d */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line. The dialog is as wide as the lines of the history need, within
    limits, and shows a few of them */
@@ -23,7 +24,7 @@ window *dialogWindow;
 #ifdef TD286
 char unused;				/* match: a byte that nothing uses; only its place is known */
 #endif
-#if defined(BC30) && !defined(TD286)
+#if defined(BC30) && defined(INSTALLER)
 static char unusedText[7];		/* nothing uses it. In 2.0 there are 7 bytes behind the variables of DRAG.C */
 #endif
 

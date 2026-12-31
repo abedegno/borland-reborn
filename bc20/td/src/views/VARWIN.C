@@ -4,6 +4,7 @@
 /* td286 bc30: seg067 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
+/* td bc30: ovr190 ovr191 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
    its panes are in an overlay of their own */
 #include "LISTPANE.H"

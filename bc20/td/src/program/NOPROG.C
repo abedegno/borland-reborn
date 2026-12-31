@@ -3,6 +3,7 @@
 /* td286 bc30: seg041 */
 /* tdw: seg013_0000 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr092 */
 /* NOPROG.C: the debugger without a program. There is still a PSP, with nothing behind it, so that the user can look at
    memory and run what he assembles */
 #include <dos.h>

@@ -4,6 +4,7 @@
 /* td286: seg024 */
 /* td286 bc30: seg025 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr132 */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.

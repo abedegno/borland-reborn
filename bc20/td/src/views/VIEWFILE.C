@@ -5,6 +5,7 @@
 /* td286 bc30: seg079 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr073 */
+/* td bc30: seg004 ovr074 */
 /* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
    to get a line of the source (the CPU window). The commands that ask for something are in an overlay of their own.
 

@@ -3,6 +3,7 @@
 /* td286: seg051 */
 /* td286 bc30: seg054 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr101 */
 /* DUMPCMDS.C: commands of the local menus of the CPU and the Dump window: blocks of the program's memory, and ports */
 #include <dos.h>
 #include <io.h>

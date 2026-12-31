@@ -5,6 +5,7 @@
 /* tdw: seg043_0A2D */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* td bc30: seg053 */
 /* LDINT.C: whole numbers to long double, and back.
    BCC.EXE of Borland C++ 2.0 has the same code: I642LD.ASM, LD2I64.ASM,
    LD2LONG.ASM, LD2ULONG.ASM, LONG2LD.ASM and ULONG2LD.ASM in ../bcc/src/float.

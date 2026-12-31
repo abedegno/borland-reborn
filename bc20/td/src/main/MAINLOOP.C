@@ -4,6 +4,7 @@
 /* td286: seg087 */
 /* td286 bc30: seg091 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr107 */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */
 #include "TOOLS.H"

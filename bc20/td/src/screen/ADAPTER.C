@@ -7,6 +7,7 @@
 /* td286 opts: -r- -Tm5 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* opts30: -mm -O -Z -d -r- -B */
+/* td bc30: seg028 */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
 #include <dos.h>
@@ -23,7 +24,7 @@
 #define REACH(p)	MK_FP(selectorIfAny(FP_SEG(p)) ? lowSelector(FP_SEG(p)) : FP_SEG(p), FP_OFF(p))
 #endif
 
-#if defined(BC30) && !defined(TD286)
+#if defined(BC30) && defined(INSTALLER)
 #undef inportb
 #undef outportb
 #endif

@@ -83,10 +83,10 @@ symbol far * far pascal symbolOfModule(int n, int module);
 int far pascal inCurrentScope(int scope);
 
 /* ---- VALUES.C: the parts of a value, which are numbered from 2 on; 1 is the value itself */
+char * far pascal partLine(window *w, int type, address *at, int from, unsigned count, int n, char where, unsigned mask);
+int far pascal partOf(address *at, int type, int n, char *to, char *where, unsigned *mask);
 int far pascal askElements(int type);
 #define MOST_PARTS	0x7FFF		/* no list gets longer */
-char * far pascal partLine(window *w, int type, address *at, int from, unsigned count, int n, char where, unsigned mask);
-unsigned far pascal numberOfParts(int type, address *at, int from, unsigned count, char where);
 #define rangeStart	leastElement	/* match: the name that puts it where it is among the variables of INSPECT.C in TD286.EXE */
 extern int rangeStart, rangeCount;	/* the answer to askElements() */
 /* of the configuration (CONFIG.H): how many elements to show when nothing else is said, and digits of a real */
@@ -96,7 +96,7 @@ extern unsigned char realDigits;
 #else
 extern unsigned char usualLength, realDigits;
 #endif
-int far pascal partOf(address *at, int type, int n, char *to, char *where, unsigned *mask);
+unsigned far pascal numberOfParts(int type, address *at, int from, unsigned count, char where);
 
 /* ---- VALUES.C: a type as text */
 void far pascal typeText(int type, char *to, char *name, int size);
@@ -123,80 +123,80 @@ extern char typeClasses[];		/* TC_ for each type */
 #define isPointerType		isOrdinaryKindPointer
 #define lineForModuleSymbol	lineOfModuleName
 #define lineForUnitSymbol	unitVariableColumns
-int far pascal appendIfFits(char *to, char *what, int comma);
-int far pascal hasText(address *at);
-void far pascal charactersText(address *at, char *to, int room, int limit, int where, int isPart);
-void far pascal scalarTypeText(char *to, long n, typeRecord far *t);
-unsigned far pascal elementCount(typeRecord far *t, unsigned size);
+void far moduleSymbolValue(int number, char *to, int module);
+char * far pascal lineForGlobalSymbol(int n, window *w);
+char * far pascal lineForVariableEntry(window *w, int n, pairs *l);
+int far pascal returnKind(int type, int *result);
+int far pascal checkTopBit(int type);
 void far pascal hexBytes(char *to, char *prefix, char *from, int n);
-#ifdef TD286
-static		/* match: all its callers are in VALUES.C, and those before the function know that there */
-#endif
-void far pascal putValue(int type, char *to, address *at, int brief, char where);
+int far pascal isPascalType(int type);
 void far pascal valueText(int type, char *to, address *at, int where);
 void far pascal shortValueText(int type, char *to, address *at, int where);
 void far symbolValueText(int number, char *to);
-void far moduleSymbolValue(int number, char *to, int module);
-int far pascal scopeOfAddress(address *at);
-void far pascal scopeAddress(address *to, int scope);
 char * far pascal symbolAddressAndType(address *to, int n, int module, int *type);
-int far pascal innerScopeOf(address *at);
-int far pascal typeSize(int type);
-char * far pascal twoColumns(int width, char *left, char *right);
 char * far pascal paneText(window *w, char *left, char *right);
-typeRecord far * far pascal followToPointer(address *at, int *type, unsigned count, char *to, char *where);
-#ifdef TD286
-static		/* match: all its callers are in VALUES.C, and those before the function know that there */
-#endif
-unsigned far pascal usualSegment(char info);
-#ifdef TD286
-static		/* match: all its callers are in VALUES.C, and those before the function know that there */
-#endif
-void far pascal getPointer(typeRecord far *t, address *at, int where);
+int far pascal typeSize(int type);
+int far pascal innerScopeOf(address *at);
+void far pascal scopeAddress(address *to, int scope);
+int far pascal findTarget(int type, address *at, int where);
+char * far pascal twoColumns(int width, char *left, char *right);
 int far pascal modelDataKind(address *at);
 #define DATA_NEAR	0		/* what it gives: the pointers to data of the memory model */
 #define DATA_FAR	1
 #define DATA_HUGE	2
-char * far pascal lineForGlobalSymbol(int n, window *w);
+void far pascal followFarPointer(address *at);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
+unsigned far pascal usualSegment(char info);
+int far pascal scopeOfAddress(address *at);
+int far pascal appendIfFits(char *to, char *what, int comma);
+void far pascal charactersText(address *at, char *to, int room, int limit, int where, int isPart);
 char * far pascal lineForModuleSymbol(int n, int module, window *w);
 char * far pascal lineForUnitSymbol(int n, window *w);
-char * far pascal lineForVariableEntry(window *w, int n, pairs *l);
-void far pascal followFarPointer(address *at);
+void far pascal scalarTypeText(char *to, long n, typeRecord far *t);
+int far pascal isReference(int type);
 #ifdef BC30
 void far pascal localsOfFunction(pairs *l, int scope, unsigned bp, address *at);	/* AT: where the program is in it */
 #else
 void far pascal localsOfFunction(pairs *l, int scope, unsigned bp);
 #endif
-int far pascal findTarget(int type, address *at, int where);
-int far pascal returnKind(int type, int *result);
-int far pascal checkTopBit(int type);
-int far pascal isPascalType(int type);
-int far pointerSegment(typeRecord far *t);
 int far pascal pointerSegmentOfType(int type);
 #define SEGMENT_IN_POINTER -1		/* what the two give when the pointer has a segment of its own */
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
+void far pascal getPointer(typeRecord far *t, address *at, int where);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
+void far pascal putValue(int type, char *to, address *at, int brief, char where);
+int far pascal hasText(address *at);
+int far pointerSegment(typeRecord far *t);
+unsigned far pascal elementCount(typeRecord far *t, unsigned size);
 int far pascal classAndRecord(int type, typeRecord far **t);
 int far pascal classOfType(int type);
 int far pascal isClassType(int type, int *class);
-int far pascal isReference(int type);
+typeRecord far * far pascal followToPointer(address *at, int *type, unsigned count, char *to, char *where);
 int far pascal isPointerType(int type);
 
 /* ---- VALUES.C: arguments of functions, and the active functions */
 typedef int (far *argumentVisitor)(symbol far *s, void *to, int n, char *counter, int context);
+int far pascal activeCalls(pairs *l, address *at, unsigned bp);
+int far pascal functionResultValue(void *to, int type);
+unsigned far pascal frameNow(address *at);
 #ifdef TD286
 #define passedByReference	wasReference	/* match: for the order of the variables, see SYMTAB.H */
 #endif
 int far pascal functionArguments(address *at, char *to, int n);
-int far pascal activeCalls(pairs *l, address *at, unsigned bp);
+int far pascal typeMatchesType(int type, int parameter);
+#define FITS_AS_VALUE	1		/* what it gives; 0 when it does not fit */
+#define FITS_BY_ADDRESS	2
+int far pascal argumentType(address *at, int n);
 #ifdef TD286
 static		/* match: all its callers are in VALUES.C, and those before the function know that there */
 #endif
 int far pascal beforeFrame(address *at, unsigned *bp);
-unsigned far pascal frameNow(address *at);
-int far pascal functionResultValue(void *to, int type);
-int far pascal argumentType(address *at, int n);
-int far pascal typeMatchesType(int type, int parameter);
-#define FITS_AS_VALUE	1		/* what it gives; 0 when it does not fit */
-#define FITS_BY_ADDRESS	2
 extern char specialCharacters[];	/* those that C writes with a \: 8, 0Ch, 0Ah, 0Dh, 9, \ and ' */
 extern char escapeLetters[];
 

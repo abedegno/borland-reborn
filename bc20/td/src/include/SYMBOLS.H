@@ -55,7 +55,10 @@ segmentRecord far * far pascal codeSegmentNumber(int number);	/* in the profiler
 char far * far pascal nameBytes(int number);
 void far pascal assumeModuleNumber(int number);
 #ifndef TDW
+int far pascal compareLineOffset(unsigned offset, lineRecord far *line);
+#ifndef BC30
 int far pascal compareIndexEntry(unsigned offset, unsigned far *entry);	/* in ADDRLOOK.C; the order of the stubs wants it here */
+#endif
 int far pascal compareNamesEntry(char *name, unsigned far *number);
 #endif
 correlation far * far pascal correlationRecord(int number);
@@ -87,33 +90,33 @@ extern char withOverlays;	/* the program has overlays: the segments are not in o
 #define VF_MEMORY	1	/* in memory */
 #define VF_REGISTER	0x42	/* two bits: in a register, whose number is in the offset */
 #define VF_BY_ADDRESS	0x20	/* a parameter whose address was passed */
-void far pascal resolveSymbol(symbol far *s, address *to, int *flags);
 long far pascal fileTimeAtLink(sourcePlace *p);
-scope far * far pascal scopeRecordAt(int number);
-int far pascal isInScope(unsigned offset, scope far *s);
-void far putAddressAsText(address *a, char *to);
-scope far * far pascal scopeOfAlias(scope far *s);
-int far pascal symbolNamedInModule(address *to, char *name, int module, char class, int *flags);
-int far pascal symbolInScopeByName(address *to, char *name, int scope, int *flags);
 void far pascal programStartPlace(address *to);
+void far forgetLastFound(void);
+int far pascal typeKind(int type);
+int far pascal symbolNamedInModule(address *to, char *name, int module, char class, int *flags);
 int far pascal findGlobalSymbolNamed(address *to, char *name, int *flags);
+int far pascal symbolInScopeByName(address *to, char *name, int scope, int *flags);
+void far putAddressAsText(address *a, char *to);
+scope far * far pascal scopeRecordAt(int number);
+symbol far * far pascal symbolByAddress(int number, int module);	/* in SYMBOLS.C */
 int far pascal searchScopeOfAddress(address *at, segmentRecord far *s);
 int far pascal compareSymbol(char *name, symbol far *s);
-int far pascal isNotFunction(scope far *s);
+char * far pascal prependUnderscoreName(char *name);
 #ifdef PROFILER
 int far pascal nameOrLineFor(address *at, int *name, unsigned char *file, char what);
 #else
 int far isTableOfProgram(void);
 #endif
-void far forgetLastFound(void);
-int far pascal lookInSystemUnit(address *to, char *name);
-int far pascal typeKind(int type);
-char * far pascal appendUnderbar(char *name);
+int far pascal isInScope(unsigned offset, scope far *s);
+int far pascal isNotFunction(scope far *s);
+scope far * far pascal scopeOfAlias(scope far *s);
+void far pascal resolveSymbol(symbol far *s, address *to, int *flags);
 #ifndef TDW
 int far pascal compareSymbolName(char *name, unsigned far *number);
 #endif
-char * far pascal prependUnderscoreName(char *name);
 int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset);
+int far pascal lookInSystemUnit(address *to, char *name);
 
 /* ---- addresses and lines (ADDRLOOK.C) */
 extern unsigned char windowsProgram;	/* symbols have the numbers of segments, not segments */
@@ -128,37 +131,41 @@ extern address programAt;		/* the same as an address */
 extern address lineAfter;		/* rangeForLineAddress() leaves here where the line ends ... */
 extern sourcePlace nextLinePlace;	/* ... and what comes there; line 0 when nothing is known */
 #ifdef BC30
-int far pascal placeOf(address *at, sourcePlace *p, unsigned *lineStart);	/* LINESTART: 0, or it gets where the line's code begins */
-#define PLACE_OF(at, p)		placeOf(at, p, 0)
+int far pascal positionOfLine(address *to, sourcePlace *p, list *all);	/* ALL: 0, or it gets a lineCode for each place */
+#define POSITION_OF(to, p)	positionOfLine(to, p, 0)
 #else
-int far pascal placeOf(address *at, sourcePlace *p);
-#define PLACE_OF		placeOf
+int far pascal positionOfLine(address *to, sourcePlace *p);
+#define POSITION_OF	positionOfLine
 #endif
-char far pascal symbolicAddress(address *at, char *to, char what);
+int far pascal nameAddress(address *at, char *to, char what);
+#define NAME_ANY	-1		/* what nameAddress() may give, and does: 0 for nothing */
+#define NAME_GLOBAL	1		/* a global symbol */
+#define NAME_IN_MODULE	2		/* one of a module, with the module's name */
+#define NAME_LINE	3		/* a line */
 #ifdef BC30
 char far pascal symbolicAddressWithClass(address *at, char *to, char what);	/* and the class of a member function behind it */
 #endif
+char far pascal symbolicAddress(address *at, char *to, char what);
 int far pascal rangeForLineAddress(address *at, unsigned *start, int *length);
-symbol far * far pascal globalSymbolOf(address *at);
 #ifdef BC30
 typedef struct {			/* a line can have code in several places, as in a template */
 	address at;
 	int distance;			/* so many lines behind the one that was wanted */
 	int how;			/* the result of positionOfLine() */
 } lineCode;
-int far pascal positionOfLine(address *to, sourcePlace *p, list *all);	/* ALL: 0, or it gets a lineCode for each place */
-#define POSITION_OF(to, p)	positionOfLine(to, p, 0)
+int far pascal placeOf(address *at, sourcePlace *p, unsigned *lineStart);	/* LINESTART: 0, or it gets where the line's code begins */
+#define PLACE_OF(at, p)		placeOf(at, p, 0)
 int far chooseAddress(list *all, address *to);		/* the user picks one of these places. 0 for Esc */
 #else
-int far pascal positionOfLine(address *to, sourcePlace *p);
-#define POSITION_OF	positionOfLine
+int far pascal placeOf(address *at, sourcePlace *p);
+#define PLACE_OF		placeOf
 #endif
-moduleRecord far * far pascal moduleOfAddress(address *at);
+int far pascal compareWithSymbol(address *at, symbol far *s);
 #ifndef TDW
-int far pascal compareLineOffset(unsigned offset, lineRecord far *line);
+int far pascal compareWithSegment(address *at, segmentRecord far *s);
 #endif
 segmentRecord far * far pascal whichSegment(address *at);
-symbol far * far pascal searchSymbolAt(address *at, int module);
+moduleRecord far * far pascal moduleOfAddress(address *at);
 #ifdef PROFILER
 extern int codeLineBytes;		/* positionOfLine() leaves here how many bytes the line has */
 void far countAtAddress(address *at);	/* the timer found the program there */
@@ -169,17 +176,12 @@ symbol far * far pascal lookThroughScopes(segmentRecord far *s, address *at, cha
 unsigned long far ticksForAModule(int module);
 void far resetAllTicksOfModules(void);
 #endif
-symbol far * far pascal findSymbolThroughOffsets(address *at, segmentIndex far *s);
+unsigned far pascal segmentHoldingTheSymbol(symbol far *s);	/* in ADDRLOOK.C */
 int far pascal moduleNumberOfCode(address *at);
-int far pascal compareWithSymbol(address *at, symbol far *s);
+symbol far * far pascal findSymbolThroughOffsets(address *at, segmentIndex far *s);
 #ifndef TDW
-int far pascal compareWithSegment(address *at, segmentRecord far *s);
 #endif
-int far pascal nameAddress(address *at, char *to, char what);
-#define NAME_ANY	-1		/* what nameAddress() may give, and does: 0 for nothing */
-#define NAME_GLOBAL	1		/* a global symbol */
-#define NAME_IN_MODULE	2		/* one of a module, with the module's name */
-#define NAME_LINE	3		/* a line */
+symbol far * far pascal globalSymbolOf(address *at);
 
 /* ---- lists of names (NAMELIST.C) */
 list * far namesBeginning(char *with);
@@ -190,8 +192,8 @@ int far compilerOptionsOf(int module);		/* the options that the compiler had, wh
 int far pascal comparePrefix(char *prefix, unsigned far *number);
 #endif
 int far matchCount(void);
-unsigned far pascal segmentHoldingTheSymbol(symbol far *s);	/* in ADDRLOOK.C */
-symbol far * far pascal symbolByAddress(int number, int module);	/* in SYMBOLS.C */
+symbol far * far pascal searchSymbolAt(address *at, int module);
+char * far pascal appendUnderbar(char *name);
 extern char *separators[];					/* by language - 1: between module, file and line */
 extern char lineFormat[], addressFormat[];			/* "%d"; "%.4x:%.4x" */
 

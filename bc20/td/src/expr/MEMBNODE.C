@@ -1,5 +1,6 @@
 /* target: ovr078 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr079 */
 /* MEMBNODE.C: members of structures and classes, and pointers, in the tree of an expression. In Turbo Debugger for
    Windows PARSER.C takes this file in, in two parts, where its functions stood: MEMBER_PART is the number of the part */
 #ifndef MEMBER_PART

@@ -4,6 +4,7 @@
 /* td286: seg017 */
 /* td286 bc30: seg018 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg021 */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
 #include <dir.h>
@@ -26,7 +27,7 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #include "CONFIG.H"
-#if defined(BC30) && defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
 #include "PROTECT.H"
 #endif
 #ifdef TDW

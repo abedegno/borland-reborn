@@ -3,6 +3,7 @@
 /* td286: seg015 */
 /* td286 bc30: seg016 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg033 */
 /* MAIN.C: the first C function of the debugger. It has to be resident: it gets the buffer for the overlays, whose size the
    options -y and -ye set, and starts the overlay manager. All other options are left to CMDLINE.C */
 #define _OvrInitEms	released_OvrInitEms	/* DOS.H has it as it became later: not pascal */

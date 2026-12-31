@@ -4,6 +4,7 @@
 /* td286 bc30: seg069 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
+/* td bc30: ovr194 ovr195 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
    list are in an overlay of their own */
 #include "MENUS.H"

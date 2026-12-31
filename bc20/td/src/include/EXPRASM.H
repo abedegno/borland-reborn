@@ -25,12 +25,12 @@
 #define AK_SEG		0x0D
 
 /* ---- ASMPARSE.C */
-char far pascal translateAssemblerText(char *text);	/* the top of the tree. Here $ is where the program stands */
+tokenReader far assemblerTokenReader(void);		/* scanAssemblerToken() */
 void far pascal startAssemblerText(char *text);		/* gets the scanner and the parser ready for TEXT; reads nothing */
 char far parseInstructionOperand(void);			/* the operand of an instruction, from the current token on. Gives the top
 							   of its tree. Names are looked up at *dollarAt */
+char far pascal translateAssemblerText(char *text);	/* the top of the tree. Here $ is where the program stands */
 void far pascal adaptAsmValue(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
-tokenReader far assemblerTokenReader(void);		/* scanAssemblerToken() */
 int far typeInAssembler(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 
 #ifdef TD286

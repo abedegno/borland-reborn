@@ -4,6 +4,7 @@
 /* tdw: seg043_0BF7 */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* td bc30: seg054 */
 /* PASREAL.C: Turbo Pascal's Real, six bytes, to long double and back */
 #include "LONGDBL.H"
 

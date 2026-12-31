@@ -7,6 +7,7 @@
 /* td286 bc30 part: 01C6-077C */
 /* td286 opts: -zCHANDLERS_TEXT -TjNOSMART -Tm5 */
 /* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
+/* td bc30 opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -B -TjSMART -Tm5 */
 /* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
    handlers of the program's interrupts; its code is in the same segment.

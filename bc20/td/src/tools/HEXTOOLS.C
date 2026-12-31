@@ -4,6 +4,7 @@
 /* td286: seg018 */
 /* td286 bc30: seg019 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg022 */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"
 #include "TOOLS.H"

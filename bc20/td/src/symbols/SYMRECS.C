@@ -1,5 +1,6 @@
 /* target: ovr139 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr146 */
 /* SYMRECS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
    current module and language. In the profiler this is one module with ADDRLOOK.C, which includes it */
 #ifndef SYMRECS_END				/* ADDRLOOK.C in Turbo Debugger for Windows takes the last function alone */

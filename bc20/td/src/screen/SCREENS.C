@@ -4,6 +4,7 @@
 /* td286: seg082 */
 /* td286 bc30: seg086 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg010 */
 /* SCREENS.C: the debugger's screen and the program's. They are on two adapters, or they are pages of one adapter, or there is one
    screen and the contents are copied (DISPLAY_). showOwnScreen() and showProgramScreen() change between them. The debugger draws
    in a buffer, ourScreen.cells, and showScreen() brings it to the screen. The characters of frames and lines are here, too */
@@ -28,7 +29,7 @@
 #define MONO_SEGMENT	0xB000
 #endif
 
-#if defined(BC30) && !defined(TD286)
+#if defined(BC30) && defined(INSTALLER)
 #undef inportb
 #undef outportb
 #endif
@@ -49,7 +50,7 @@ char resizing, waitRetrace;
 rectangle ownScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 rectangle largestScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 unsigned screenSegment = 0;
-#if defined(TD286) && defined(BC30)
+#if defined(BC30) && !defined(INSTALLER)
 unsigned screenParagraph = 0;		/* the same for real mode; nothing reads it */
 #endif
 
@@ -105,7 +106,7 @@ void far pascal usePage(videoState *v)
 		screenSegment = lowSelector(MONO_SEGMENT);
 	else
 		screenSegment = lowSelector(v->segment);
-#elif defined(TD286) && defined(BC30)
+#elif defined(BC30) && !defined(INSTALLER)
 	screenParagraph = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
 	screenSegment = selectorFor(screenParagraph);
 #elif defined(TD286)

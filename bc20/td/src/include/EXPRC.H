@@ -32,21 +32,21 @@
 #define CALL_OP		1
 
 /* ---- CPARSE.C */
+tokenReader far cTokenReader(void);		/* scanCToken() */
+char far pascal parseC(char *text);		/* the top of the tree */
+int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 #ifdef TD286
 static		/* match: CCASTS.C is in this module there, and the calls before the function know that */
 #endif
 char far readCExpression(void);			/* with its assignments, up to a token that does not belong to it */
-char far pascal parseC(char *text);		/* the top of the tree */
-tokenReader far cTokenReader(void);		/* scanCToken() */
-int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal integerTypeForSize(int size, int isUnsigned);	/* only bit 0 of the second one counts */
 
 /* ---- CCASTS.C */
+void far pascal convertAssigned(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
+void far pascal chooseReference(typeBuffer *t, int kind);	/* chooseModel() for a reference */
+void far pascal readCType(int *type);				/* the type in the brackets of a cast; the ( is the current token */
+int far pascal globalName(node *p);				/* the token is a name behind ::. Gives its type */
 char far pascal readArguments(char function);			/* behind the ( of a call. Gives the NK_CALL */
 char far pascal copyTree(char number);
-void far pascal convertAssigned(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
-int far pascal globalName(node *p);				/* the token is a name behind ::. Gives its type */
-void far pascal readCType(int *type);				/* the type in the brackets of a cast; the ( is the current token */
-void far pascal chooseReference(typeBuffer *t, int kind);	/* chooseModel() for a reference */
 
 #endif

@@ -1,5 +1,6 @@
 /* target: ovr079 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr080 */
 /* CASTS.C: values in the tree of an expression: changes their types, compares them, and finds local variables on the stack.
    In Turbo Debugger for Windows PARSER.C takes this file in, where its functions stood */
 #include <dos.h>

@@ -4,6 +4,7 @@
 /* tdw: seg017_0A6A */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr179 */
+/* td bc30: ovr188 ovr189 */
 /* FPUWIN.C: the Numeric Processor window: the registers of the 8087 or its emulator, its control bits and its status bits,
    each in a pane of its own. The functions of the panes are in an overlay of their own.
    match: some names are odd because they have to give the order of the stubs (doInStatusList, mostStatusLines) */

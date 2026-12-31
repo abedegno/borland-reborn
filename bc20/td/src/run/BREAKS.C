@@ -3,6 +3,7 @@
 /* td286: seg056 */
 /* td286 bc30: seg059 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr125 */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
 #include "EXPR.H"
 #include "OVERLAYS.H"
@@ -862,6 +863,34 @@ int far freeGroup(void)
 #endif
 
 #ifndef TD286
+#ifdef BC30
+/* ---- the same for an action, a condition and a whole breakpoint: 1 always, to go on with the next one */
+
+int far relocateAction(breakAction *a, segmentMove *move)
+{
+	if (a->kind == BA_EXECUTE || a->kind == BA_LOG && *a->what.text)
+		moveSegment(a->what.code, a->what.steps, move);
+	return 1;
+}
+
+int far relocateCondition(breakCondition *c, segmentMove *move)
+{
+	if (c->kind == BC_TRUE)
+		moveSegment(c->when.test.code, c->when.test.steps, move);
+	else if (c->kind == BC_CHANGED && c->when.memory.at.segment == move->from)
+		c->when.memory.at.segment = move->to;
+	return 1;
+}
+
+int far relocate(breakpoint *b, segmentMove *move)
+{
+	if (b->at.segment == move->from)
+		b->at.segment = move->to;
+	stopsAtAction(b, (visitor)relocateAction, move);
+	stopsAtCondition(b, (visitor)relocateCondition, move);
+	return 1;
+}
+#else
 int far relocate(breakpoint *b, segmentMove *move)
 {
 	if (b->at.segment == move->from)
@@ -874,6 +903,7 @@ int far relocate(breakpoint *b, segmentMove *move)
 		moveSegment(b->action.code, b->action.steps, move);
 	return 1;
 }
+#endif
 
 /* for forEachSegment(): what the breakpoints have in SEGMENT they have under NUMBER from now on, which stays the same when Windows
    loads the program again; with BACK the other way round (rememberDlls(), forgetDlls()) */

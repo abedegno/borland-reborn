@@ -1,5 +1,6 @@
 /* target: ovr099 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr102 */
 /* DUMPWIN.C: opening the Dump and the Registers window. CPUWIN.C does the work. In Turbo Debugger for Windows it is a part
    of DUMPCMDS.C, which includes it: the order of the relocations shows one object */
 #include "COMMANDS.H"

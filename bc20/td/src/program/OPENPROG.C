@@ -3,6 +3,7 @@
 /* td286: seg030 */
 /* td286 bc30: seg031 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr138 */
 /* OPENPROG.C: "Open", "Program reset", and what the screen shows when a program has been loaded */
 #include <dos.h>
 #include "VIDEO.H"

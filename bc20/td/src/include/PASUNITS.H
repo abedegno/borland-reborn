@@ -4,21 +4,21 @@
 
 #include "SYMTAB.H"
 
-scope far * far pascal unitScopeFor(segmentRecord far *s);
-symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);
+int far pascal symbolNumberInUnit(int unit, unsigned *n);
+symbol far * far pascal localSymbolInScope(int n, int scopeNumber);
 #ifdef PROFILER
 symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s);	/* only in the unit of S itself */
 int far pascal moduleWithSymbolNumber(unsigned number);
 #endif
-void far freeUnitEms(void);
-int far pascal symbolNumberInUnit(int unit, unsigned *n);
-void far pascal fileVariableAsText(address *at, char *to);
+scope far * far pascal unitScopeFor(segmentRecord far *s);
+symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);
 int far pascal lookInUnits(address *to, char *name, char class, int *flags);
-int far pascal whereError(address *to);
-int far pascal inspectObjectSymbol(symbol far *s);
-symbol far * far pascal localSymbolInScope(int n, int scopeNumber);
-int far mayBePointer(int type);
-void far pascal elementBrackets(typeRecord far *t, char *value, char *to, unsigned first, unsigned n);
 void far pascal putValueAsSet(address *at, char *to, int type, int elementType);
+void far pascal elementBrackets(typeRecord far *t, char *value, char *to, unsigned first, unsigned n);
+int far pascal inspectObjectSymbol(symbol far *s);
+void far freeUnitEms(void);
+void far pascal fileVariableAsText(address *at, char *to);
+int far mayBePointer(int type);
+int far pascal whereError(address *to);
 
 #endif

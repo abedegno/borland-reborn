@@ -21,11 +21,11 @@ extern message TEXT_FAR headings[];
 extern message TEXT_FAR listTitles[];
 
 /* ---- MSGBOX.C and YESNO.C. FORMAT and what follows are as for printf() */
-int far askForKey(message TEXT_FAR *m, ...);		/* shows it until a key is pressed; the key, or 0 for Esc and buttons */
-void far pascal outOfRange(int least, int most, int help);	/* "Value must be between %d and %d" */
-void far showWithoutBeep(message TEXT_FAR *m, ...);
-int far askQuestion(message TEXT_FAR *m, ...);	/* 1 for Yes */
 void far showMessage(message TEXT_FAR *m, ...);
+void far showWithoutBeep(message TEXT_FAR *m, ...);
+int far askForKey(message TEXT_FAR *m, ...);		/* shows it until a key is pressed; the key, or 0 for Esc and buttons */
+int far askQuestion(message TEXT_FAR *m, ...);	/* 1 for Yes */
+void far pascal outOfRange(int least, int most, int help);	/* "Value must be between %d and %d" */
 extern char asksForKey;					/* the message box waits for a key */
 extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define BOX_PROMPT	1		/* inferred */

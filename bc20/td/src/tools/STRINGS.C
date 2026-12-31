@@ -4,6 +4,7 @@
 /* td286: seg006 */
 /* td286 bc30: seg006 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr174 */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"
 #include "TEXTS.H"
@@ -220,7 +221,7 @@ int far changeName(char *line, int column, int removed, char *with)
 }
 #endif
 
-#if defined(BC30) && defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
 /* a copy of the expression S with the language of now behind its final zero, as the clipboard keeps a watch */
 char * far pascal copyWithLanguage(char *s)
 {

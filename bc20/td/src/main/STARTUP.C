@@ -4,6 +4,7 @@
 /* td286: seg027 */
 /* td286 bc30: seg028 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr135 */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */
 #include <fcntl.h>

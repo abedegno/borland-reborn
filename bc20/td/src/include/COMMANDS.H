@@ -6,14 +6,14 @@
 #include "MENUS.H"
 
 /* MAINLOOP.C */
-int far mainMenuNumber(void);		/* the selected item of the menu line */
 int far pascal lookUpMenu(int letter);	/* the item of the menu line with that letter, or -1 */
-void far pascal chooseMenu(int n);
-void far mainLoop(void);
-int far menuBefore(void);
 int far nextMainMenu(void);
-extern menu *menuBar;
+int far menuBefore(void);
+int far mainMenuNumber(void);		/* the selected item of the menu line */
+void far pascal chooseMenu(int n);
 void far pascal updateScreen(int what);
+extern menu *menuBar;
+void far mainLoop(void);
 
 /* COMMANDS.C. Most commands of its menus are used only there */
 #ifdef PROFILER

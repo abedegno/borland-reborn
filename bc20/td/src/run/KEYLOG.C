@@ -4,6 +4,7 @@
 /* td286 bc30: seg089 */
 /* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
+/* td bc30: seg016 */
 /* also at: 05FB 0686 0692 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* KEYLOG.C: keeps what the program reads from the keyboard in the file PROGRAM.TDK, so that a run can be repeated up to

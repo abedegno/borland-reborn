@@ -4,6 +4,7 @@
 /* td286: seg105 */
 /* td286 bc30: seg112 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr112 ovr113 */
 /* HISTORY.C: the execution history, from which the debugger can take instructions back. It is a ring of bytes, 32 KB of expanded
    memory or 4 KB without. For each instruction there is a stepRecord with the registers and the memory that it is going to change.
    In TD.EXE the functions that take instructions back are in an overlay of their own */

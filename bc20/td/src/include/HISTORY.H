@@ -88,14 +88,14 @@ extern unsigned byteRegisterBits[8];	/* SR_LOW_BYTES or SR_HIGH_BYTES, and the r
 #define FPU_ENVIRONMENT_BYTES	14	/* what FSAVE writes before the registers */
 #define SEGMENT_REGISTERS	6
 
-int far numberOfSteps(void);
-void far logStep(stepChanges *what, address *to, int n);
-int far distanceToSource(void);
-void far mapHistoryInFrame(void);
-int far pascal isInHistory(char far *record, int n);
-void far pascal stepAddress(address *to, int number);
 void far pascal clearHistory(int show);
 void far startHistory(void);
+void far pascal stepAddress(address *to, int number);
+int far numberOfSteps(void);
+int far distanceToSource(void);
+void far logStep(stepChanges *what, address *to, int n);
+int far pascal isInHistory(char far *record, int n);
+void far mapHistoryInFrame(void);
 /* match: HISTORY.C should define these ten, for no other file comes before it; but the names that they have in other
    sources do not give the original's order */
 #ifdef TD286			/* another sum of the names there: second names that give its order */
@@ -115,8 +115,8 @@ extern char *fpuRegisters[];		/* ST(0) to ST(7) in savedFpu */
 extern char *segmentRegisters[];	/* ES, CS, SS, DS, FS, GS in regsOfDebuggee */
 extern unsigned char registerBits[];	/* 1, 2, 4 ... */
 extern char segmentBits[];
-void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps);
 int far undoInstruction(void);
+void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps);
 
 #ifndef TD286
 #define historyBlock	(*(char far **)&undoOffset)

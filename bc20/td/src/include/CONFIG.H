@@ -197,19 +197,19 @@ typedef struct {
 #define TEXT_LIMIT	81			/* bytes of a text that are read */
 
 /* CONFFILE.C. All but readHeader() answer 1 when it went well, else 0 */
-int far pascal readRecordFromFile(int file, int length, void *to);
-int far pascal skipRecord(int file, int length);
-int far pascal writeRecordToFile(int file, int id, int length, void *from);
 int far pascal findMark(int file);		/* behind the mark, or 0 when the file is no configuration */
 int far pascal putStart(int file, char *title);
 unsigned far pascal readHeader(int file, int *length);	/* the id */
+int far pascal readRecordFromFile(int file, int length, void *to);
+int far pascal skipRecord(int file, int length);
+int far pascal writeRecordToFile(int file, int id, int length, void *from);
 
 /* CONFIG.C */
 void far pascal nameConfigurationFile(char *name);	/* the one to use from now on; 0: "tdconfig.td" */
 int far pascal loadInitialSetup(int colours);	/* reads it at the start; COLOURS is a PALETTE_. 0: it was not found */
-char * far askForFileToSave(void);		/* asks for its name: a new block, or 0. Nothing here calls it */
-char * far pickExistingConfiguration(void);	/* the same; there must be such a file */
 int far restoreConfiguration(void);		/* "Restore options" of the Options menu */
+int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
+int far saveConfiguration(char *name, int what);	/* SAVE_; it disposes of NAME; 0 when it failed */
 
 /* what is wanted of a configuration, and what was found in it. The first three are SAVE_ in another order */
 #define LOAD_OPTIONS	1
@@ -219,26 +219,26 @@ int far restoreConfiguration(void);		/* "Restore options" of the Options menu */
 #define LOAD_SWITCHES	0x10			/* switchOptions and displayOptions, without the other options */
 #define LOAD_COLOURS	0x20
 
-int far saveConfiguration(char *name, int what);	/* SAVE_; it disposes of NAME; 0 when it failed */
 char * far configurationName(void);
 #define SAVE_OPTIONS	1
 #define SAVE_MACROS	2
 #define SAVE_LAYOUT	4
+char * far askForFileToSave(void);		/* asks for its name: a new block, or 0. Nothing here calls it */
 int far askSaveConfiguration(void);		/* asks what to save, and in which file */
-int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
+char * far pickExistingConfiguration(void);	/* the same; there must be such a file */
 
 /* ---- a few options (OPTIONS.C) */
-void far askArguments(void);
+void far pascal useSourceDirectories(char *names);
 #ifdef PROFILER
 int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */
 char * far collectingSetting(void);	/* and its text */
 #endif
-int far askSourcePath(void);
-int far buttonForChosenLanguage(void);
-int far selectExpressionLanguage(void);
 char * far integerFormatSetting(void);
 char * far screenSwappingName(void);
-void far pascal useSourceDirectories(char *names);
+int far askSourcePath(void);
+void far askArguments(void);
+int far buttonForChosenLanguage(void);
+int far selectExpressionLanguage(void);
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
 extern char useRemote;			/* option -r */
 #ifdef BC30
@@ -249,8 +249,8 @@ extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
 /* CMDLINE.C */
 void far runDebugger(int argc, char **argv);
 #ifndef TD286
-void far setOption(char *option);
 void far earlySwitch(char *option);
+void far setOption(char *option);
 #endif
 extern char mustSavePalette;
 extern char forWindows;			/* the settings are those of TDW */

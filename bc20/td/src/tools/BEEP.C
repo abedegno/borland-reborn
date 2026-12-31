@@ -4,6 +4,7 @@
 /* td286 bc30: seg058 */
 /* tdw: seg016_194E */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg032 */
 /* BEEP.C: the loudspeaker. It is silent unless the option "Beep on error" is on */
 #include <dos.h>
 #include "TD.H"
@@ -12,7 +13,7 @@
 #undef inportb
 #undef outportb
 #endif
-#if defined(BC30) && !defined(TD286)
+#if defined(BC30) && defined(INSTALLER)
 #undef inportb
 #undef outportb
 #endif

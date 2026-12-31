@@ -5,6 +5,7 @@
 /* td286 bc30: seg044 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
+/* td bc30: ovr096 ovr097 ovr098 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
    what it is going to change, so that the step can be taken back.
 

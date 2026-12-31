@@ -2,10 +2,10 @@
 #ifndef STARTUP_H
 #define STARTUP_H
 
-void far checkNumberedCalls(void);
-void far openHelpFile(void);
 void far startWindows(void);
 void far startSavedAreas(void);
+void far openHelpFile(void);
+void far checkNumberedCalls(void);
 
 /* the memory for what the windows cover, for CELLMEM.C */
 #ifdef TD286		/* match: its compiler places them by their names, and only such ones give the order there */

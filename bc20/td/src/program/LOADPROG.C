@@ -1,6 +1,7 @@
 /* target: ovr155 */
 /* tprof: ovr125 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr163 */
 /* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
 #include <io.h>
 #include <dos.h>

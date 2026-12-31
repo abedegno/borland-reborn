@@ -5,6 +5,7 @@
 /* td286 opts: -Tm5 */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* td bc30: seg051 */
 /* LDROUND.C: long doubles to float and double.
    BCC.EXE of Borland C++ 2.0 has the same code: LDRNDFLT.ASM, LD2FLOAT.ASM,
    LDRNDDBL.ASM and LD2DBL.ASM in ../bcc/src/float */

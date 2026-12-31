@@ -1,6 +1,7 @@
 /* target: ovr140 */
 /* tprof: seg012 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr147 */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"
 

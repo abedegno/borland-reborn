@@ -4,6 +4,7 @@
 /* td286 bc30: seg038 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
+/* td bc30: ovr157 ovr158 */
 /* FINDVAR.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and
    findAnywhereName() are the ways in; findVisible() looks only where the function at an address can see.
 

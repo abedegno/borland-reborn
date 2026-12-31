@@ -4,6 +4,7 @@
 /* td286 bc30: seg114 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr111 */
+/* td bc30: ovr114 ovr115 */
 /* HIERWIN.C: the Hierarchy window: all classes by name, the tree of them, and below the tree the parents of the class that
    is selected there. The last pane is there only when a class has several parents, because the tree shows them otherwise.
    The functions of the panes are in an overlay of their own, ovr111 */

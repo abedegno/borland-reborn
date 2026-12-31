@@ -47,15 +47,15 @@ extern char logsMessages;		/* messages go to the Log window, too */
 #define MC_DDE		6
 #define MC_NON_CLIENT	7
 #define MC_OTHER	8
-int far isOfClass(int message, char class);
-int far findNumberNamed(char far *name);
 void far messageName(char far *to, int message);
+int far findNumberNamed(char far *name);
+int far isOfClass(int message, char class);
 
 /* ---- the window for the breakpoints (MSGWIN.C) */
-int far openMessagesWindow(void);
 int far pascal openMessagesWindowSized(place *size);	/* 0 when there is no memory. SIZE 0: the usual one */
-int far useMessagesLog(window *w, int key);		/* a key for the pane of the log */
 int far forgetEveryTarget(window *w);			/* no window is watched any more. W: to draw it again, or 0 */
+int far useMessagesLog(window *w, int key);		/* a key for the pane of the log */
+int far openMessagesWindow(void);
 
 #define LOG_PANE	2
 

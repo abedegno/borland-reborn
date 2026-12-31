@@ -4,6 +4,7 @@
 /* tdw: seg019_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr176 ovr177 */
+/* td bc30: ovr185 ovr186 ovr187 */
 /* MODWIN.C: the Module window, which shows the source of a module. It has three overlays: one with the commands of its local
    menu, MODPICK_TEXT with the choice of a module and what the tiled windows need, and MODPANE_TEXT with the functions of its
    pane. VIEWFILE.C shows the file.
@@ -108,7 +109,7 @@ windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, fr
 #endif
 LOCAL int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
 
-#if defined(TD286) && defined(BC30)
+#if defined(BC30) && !defined(INSTALLER)
 static void far viewPicked(int n);
 #endif
 

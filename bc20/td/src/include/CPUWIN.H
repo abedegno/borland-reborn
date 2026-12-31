@@ -142,7 +142,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 int far pascal howCpuMixes(window *w);	/* MIX_ */
 void far arrangeDumpPane(window *w);
 int far pascal makeDumpWindow(address *data, place *size, char another);	/* ANOTHER: also when there is one */
-void far pascal dumpAddressAsText(window *w, char *to);
+void far redrawCpu(void);
 void far divideRegistersPanes(window *w);
 int far pascal openRegistersAlone(place *size);	/* the Registers window */
 int far alter32Bits(void);
@@ -184,8 +184,8 @@ void far pascal titleCpu(window *w);
 int far pascal displayProgramInCpu(window *w);	/* this CPU window goes to the program */
 void far refreshWholeCpu(window *w);
 int far goToOffset(window *w);
-void far redrawCpu(void);
 void far redrawDumps(void);
+void far pascal dumpAddressAsText(window *w, char *to);
 
 #define CPU_CODE	1
 

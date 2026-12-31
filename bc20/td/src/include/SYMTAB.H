@@ -291,7 +291,7 @@ typedef struct {
 	char onDisk;			/* stays in the file while tablesInFile */
 } tableKind;
 extern tableKind tableKinds[];
-#if defined(TDW) || defined(TD286)
+#if defined(TDW) || defined(TD286) || defined(BC30)
 typedef struct tableBlock {		/* a piece of a table, less than 64K, as a pointer does not reach further in protected
 				   mode. A long table has several. TDW.EXE and TD286.EXE */
 	long start;			/* its place in the tables, counted as the numbers of symbolTables */
@@ -312,30 +312,30 @@ extern char tablesInFile;		/* symbols, lines, scopes, types, members and names s
 /* ---- records by their numbers, and pages of the tables in expanded memory (TABPAGES.C; NUMBEROF.C) */
 extern unsigned char currentPage;	/* the first of the four in the frame, or NO_PAGE */
 #define NO_PAGE		0xFF
-int far pascal pageOfPosition(long position);
-long far recordPositionInFile(int number, int table);
 void far * far pascal recordAt(int number, int table);
+int far holdPageOrMark(void);
+void far pascal switchToPage(int pageOrMark);
 #if defined(TDW) || defined(TD286)
 void far * far pascal placeInBlocks(long position, int table);
 #endif
-#if defined(BC30) && defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
 void far * far pascal lastInBlock(void far *record, int table);	/* the last record of the block of TABLE that RECORD is in */
 #endif
-void far loadSymbolPages(void);
-int far holdPageOrMark(void);
-void far pascal switchToPage(int pageOrMark);
 void far startPages(void);
 void far * far pascal followingPage(void far *p);
+void far loadSymbolPages(void);
+int far pascal pageOfPosition(long position);
+long far recordPositionInFile(int number, int table);
 int far pascal numberOfRecord(void far *record, int table);
 
 /* ---- tables that stay in the file (DISKTAB.C) */
-void near pascal readBytes(int file, long position, char *to, int size);
 void far * far pascal diskRecord(long position, int size, int table);
 int far openTables(int file, unsigned long nameOffsets, unsigned long end);
 int far pascal numberInFile(int table, long start, int size);
 int far saveMark(void);
 void far pascal restoreRecord(int mark);
 void far pascal forgetMark(int mark);
+void near pascal readBytes(int file, long position, char *to, int size);
 extern int loadSegment;			/* where the program was loaded, while tablesInFile; otherwise 0 */
 
 #define PAGE_SIZE	0x4000		/* of expanded memory */

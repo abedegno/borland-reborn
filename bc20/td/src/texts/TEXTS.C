@@ -24,7 +24,7 @@ char searchText[] = "Search";
 char nextText[] = "Next";
 char originText[] = "Origin";
 char editText[] = "Edit";
-#if defined(BC30) && defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
 char breakText[] = "Break";
 #endif
 char breakpointWord[] = "Breakpoint";

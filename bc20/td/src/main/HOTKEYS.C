@@ -3,6 +3,7 @@
 /* td286: seg011 */
 /* td286 bc30: seg011 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr171 */
 /* also at: 026A */
 /* HOTKEYS.C: the keys that work in every window, such as F7 and Alt-1; and Shift with an arrow, which moves the cursor
    freely inside the window */

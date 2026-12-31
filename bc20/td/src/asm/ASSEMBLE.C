@@ -4,6 +4,7 @@
 /* td286 bc30: seg042 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr092 */
+/* td bc30: ovr093 ovr094 */
 /* ASSEMBLE.C: the built-in assembler. assemble() reads a line, looks its instruction up in the disassembler's tables of names
    and finds the opcode for its operands. The bytes go into assembledBytes[].
 

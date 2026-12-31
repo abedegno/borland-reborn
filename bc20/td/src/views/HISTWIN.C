@@ -4,6 +4,7 @@
 /* td286 bc30: seg064 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr174 */
+/* td bc30: ovr183 ovr184 */
 /* HISTWIN.C: the Execution history window. Its first pane has the instructions that can be taken back (HISTORY.C), the second
    the places where the program has read a key (KEYLOG.C); Turbo Debugger for Windows does not have it. The functions of the
    panes are in an overlay of their own */

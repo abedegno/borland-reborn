@@ -290,17 +290,17 @@ extern int expressionError;			/* the number of a message, or one of these */
 #define ERROR_INVALID_VALUE	BY_VERSION(0x50, 0x4D)
 
 /* ---- EVALNODE.C */
+void far pascal evaluateTree(char number);
 #ifdef TD286
 static		/* match: its callers are all in one module there, and the calls before the function know that */
 #endif
 void far pascal evaluateNode(char number);
-void far pascal evaluateTree(char number);
 
 /* ---- MEMBNODE.C */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits);
-int far pascal makePointerTo(int type, int isFar);
 void far putStepNode(int step);
 int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bits);
+int far pascal makePointerTo(int type, int isFar);
 char far pascal derefPointer(node *p, char number);
 int far pascal isPointerToFunction(int type);
 
@@ -380,39 +380,39 @@ extern char wordsAreNames;				/* an instruction is read; no operators in words, 
 extern char dotWillDo;					/* a name may begin with a dot (ASMPARSE.C) */
 
 /* ---- EVALUATE.C. What gives a `where' gives an AT_ of VALUETXT.H, or AT_NOWHERE */
-char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type, address *to, char *where);
-void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount);
-void far lookEverywhere(void);
-void far pascal narrowReal(char number);
-void far lookInVisibleOnly(void);
-void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask);
-char * far lastComma(char *text);
+int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCount);	/* works out a kept expression: is it true? */
 int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int *scope);
 #define A_NUMBER	0		/* what it is to find */
 #define AN_ADDRESS	1
 #define A_PLACE		2		/* an address, or a place that is not in the program's memory, such as a register */
-int far tellError(void);
-void far forgetFrameAddress(void);
 int far pascal valueAtPlace(char *text, address *context, address *to, int *type, unsigned *mask, char report);
-int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCount);	/* works out a kept expression: is it true? */
+void far lookInVisibleOnly(void);
+void far lookEverywhere(void);
+void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask);
+char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type, address *to, char *where);
+char * far lastComma(char *text);
+void far pascal narrowReal(char number);
+void far forgetFrameAddress(void);
+void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount);
+int far tellError(void);
 
 /* ---- CASTS.C */
-void far pascal compareLongs(node *a, node *b, int op, char isUnsigned);
-void far pascal addFrame(node *p);
-int far pascal bothKnownTypes(int a, int b);
 int far pascal castOffset(int to, int from, int *offset);
 void far pascal castValue(char number);
-void far pascal realValue(node *p);
+void far pascal addFrame(node *p);
+void far pascal compareLongs(node *a, node *b, int op, char isUnsigned);
+int far pascal bothKnownTypes(int a, int b);
 void far pascal widenValue(node *p);
+void far pascal realValue(node *p);
 
 /* ---- EXPRTEXT.C. What gives an error gives the number of its message, or NO_ERROR */
 int far pascal savedAsString(node *from, char count, typeBuffer *types, char typeCount, char *to, char *format);
 node * far pascal keepExpression(char *text, char *count, typeBuffer **types, char *typeCount, address *context);
 int far pascal evaluateText(char *text, int complete);
 #define RESULT_IS_VARIABLE	2	/* what it gives then */
-int far pascal typeNamed(char *text);
 int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);
 int far pascal evaluateAs(char *text, char *to, char inWindow);
+int far pascal typeNamed(char *text);
 extern message shownResult;		/* for the Evaluate dialog: the result as a message */
 extern char commaIsOperator;		/* tokens for textToBytes(): a comma only stands between them */
 extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASPARSE.C) */
@@ -421,23 +421,23 @@ extern unsigned char integerFormat;	/* how whole numbers are shown, by default 0
 #define SHOW_DECIMAL	0x81
 
 /* ---- OPERATE.C */
+void far pascal moveSegment(node *p, int count, segmentMove *move);
+int far pascal unitForPointer(node *p);			/* how many bytes adding 1 to a pointer is */
 int far pascal isMemory(node *p);			/* 0 after a message: it is a value only */
 void far pascal arrayToPointer(node *p);
-int far pascal unitForPointer(node *p);			/* how many bytes adding 1 to a pointer is */
-void far finishPendingSteps(void);
-void far pascal moveSegment(node *p, int count, segmentMove *move);
-void far pascal loadWordValue(node *p);
-void far pascal useMemberPointer(char number);
-void far pascal logicalOperator(int number);
 void far pascal doUnaryOperation(char number);
-void far pascal postfixOperatorStep(char number);
+void far pascal loadWordValue(node *p);
 void far pascal applyTwoOperands(char number);
+void far pascal logicalOperator(int number);
 void far pascal applyAssignment(char number);
+void far finishPendingSteps(void);
+void far pascal postfixOperatorStep(char number);
+void far pascal useMemberPointer(char number);
 
 /* ---- CALLNODE.C */
-void far pascal checkRange(char number);
-void far pascal callNode(char number);
 void far pascal putSetBack(node *p, char *from);
 void far pascal chooseOperator(char number);
+void far pascal checkRange(char number);
+void far pascal callNode(char number);
 
 #endif

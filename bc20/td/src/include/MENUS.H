@@ -106,24 +106,24 @@ typedef struct menu {
 
 /* ---- MENUS.C */
 typedef int (far *menuCommand)(window *w);
-int far onlyClose(void);
-hint * far menuCtrlHints(void);
-int far pascal previousItem(menu *m);
-int far itemHint(void);			/* the number of the text in the last line */
-void far closeMenu(void);
-void far openMenuBar(void);		/* these four take effect as soon as the debugger waits again */
-hint * far ctrlHints(void);		/* the keys of the current pane's local menu */
-void far openPopup(void);		/* the local menu */
-int far pascal nextItem(menu *m);
-void far pascal openNumbered(int n);	/* a menu of the menu line, from 0 */
 menuCommand far pickItem(menu *m, rectangle *line);	/* shows it and gives the command that was chosen, or 0 */
-int far pascal itemSpacing(menu *m, int width);
+int far onlyClose(void);
 int far pascal runMenu(menu *m);	/* shows it and runs the command */
-int far menuPressed(void);		/* openMenuBar() or openNumbered() was called */
 int far pascal runCommand(menuCommand command);
+void far openPopup(void);		/* the local menu */
+void far closeMenu(void);
+int far menuPressed(void);		/* openMenuBar() or openNumbered() was called */
 int far menuIsWanted(void);		/* one of the three, or a key of the program window */
-void far setItemHint(int n);
+void far pascal openNumbered(int n);	/* a menu of the menu line, from 0 */
+void far openMenuBar(void);		/* these four take effect as soon as the debugger waits again */
 int far paneMenuAsked(void);		/* openPopup() was called */
+int far pascal nextItem(menu *m);
+int far pascal previousItem(menu *m);
+int far pascal itemSpacing(menu *m, int width);
+void far setItemHint(int n);
+int far itemHint(void);			/* the number of the text in the last line */
+hint * far menuCtrlHints(void);
+hint * far ctrlHints(void);		/* the keys of the current pane's local menu */
 extern menu *windowMenu;
 /* the names of these three have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
 #define worksOn		givenWindow

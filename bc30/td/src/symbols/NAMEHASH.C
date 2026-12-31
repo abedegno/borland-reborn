@@ -1,4 +1,5 @@
 /* td286 bc30: seg035 */
+/* td bc30: ovr145 */
 /* NAMEHASH.C: finds a name, and the symbols that have it, by a hash of the text.
 
    A bucket (nameBucket) has the first name and the first symbol with its hash; the others follow in two chains, nameChains by the

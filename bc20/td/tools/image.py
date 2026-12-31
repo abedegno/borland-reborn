@@ -24,14 +24,30 @@ TD = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD.EXE')
 TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
 TDW = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TDW.EXE')
 TD286 = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD286.EXE')
+TD30, TPROF30, TDW30, TPROFW30 = (os.path.join(TOOLCHAINS, 'BC30', 'IDE', n + '.EXE') for n in ('TD', 'TPROF', 'TDW', 'TPROFW'))
 TD286_30 = os.path.join(TOOLCHAINS, 'BC30', 'IDE', 'TD286.EXE')     # Turbo Debugger 3.0
 
 from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
 
 
-def windows_switches(path, switches):
-    """the switches of a source for TDW.EXE: those of its line `tdw opts:`, or its usual ones for Borland C++ 2.0 and Windows"""
-    m = re.search(r'/\* tdw opts: (.*?) \*/', open(path, encoding='latin1').read(4000))
+def own_switches(path, keyword):
+    """what a source says in its line `KEYWORD opts:`, as a match, or None"""
+    return re.search(r'/\* %s opts: (.*?) \*/' % keyword, open(path, encoding='latin1').read(4000))
+
+
+def dos_switches_of_3_0(path, switches, keyword):
+    """the switches of a source for TD.EXE and TPROF.EXE of 3.0: those of its line `KEYWORD opts:`; or those of `opts30:`, which the installers
+    use too, with the -Y of a program that has overlays; or SWITCHES, the usual ones"""
+    m = own_switches(path, keyword)
+    if m:
+        return m[1]
+    m = re.search(r'/\* opts30: (.*?) \*/', open(path, encoding='latin1').read(4000))
+    return m[1] + ' -Y' if m else switches
+
+
+def windows_switches(path, switches, keyword='tdw'):
+    """the switches of a source for a Windows program: those of its line `KEYWORD opts:` or `tdw opts:`, or its usual ones for TDW.EXE"""
+    m = own_switches(path, keyword) or own_switches(path, 'tdw')
     if m or path.upper().endswith('.ASM'):
         return m.group(1) if m else switches
     return ' '.join(['-mm -2 -WS -O -d -Z -v -Fc'] + [x for x in switches.split() if x[:3] in ('-zR', '-zT', '-zS', '-zC', '-r-', '-B')])
@@ -47,11 +63,19 @@ class Program:
     def __init__(self, key, title, exe, sha, home, keyword, define, windows=False):
         self.windows = windows
         self.key, self.title, self.exe, self.sha, self.home, self.keyword, self.define = key, title, exe, sha, home, keyword, define
-        self.near_calls = key == 'td286bc30'        # its linker made far calls within a segment near ones, in code that is not overlaid, too
+        self.near_calls = 'bc30' in key        # its linker made far calls within a segment near ones, in code that is not overlaid, too
         self._cfg = None
 
     def path(self, *names):
         return os.path.join(self.home, *names)
+
+    def places(self):
+        """the src/ directories that its sources are in"""
+        more = {'tprofbc30': ['tprof'], 'tdwbc30': ['tdw'], 'tprofwbc30': ['tprof', 'tdw']}.get(self.key, [])
+        found = [os.path.join(R, 'src'), self.path('src')]
+        if 'bc30' in self.key and self.key != 'td286bc30':
+            found += [os.path.join(R, '..', '..', 'bc30', 'td', 'src')] + [os.path.join(R, '..', d, 'src') for d in more]
+        return list(dict.fromkeys(os.path.abspath(d) for d in found))
 
     def config(self):
         """Exhume's configuration for it, with the macro and the directories of headers"""
@@ -64,6 +88,10 @@ class Program:
             if self is not PROGRAMS['td']:          # its own headers come first, then the shared ones
                 c.includes.insert(1, os.path.join(R, 'src', 'include'))
                 c.stage.append(find_source('SYMRECS.C'))     # ADDRLOOK.C includes it: one module in the profiler
+            if 'bc30' in self.key:                  # the sources that came with 3.0, and what the profiler had before
+                c.includes[1:1] = [os.path.join(d, 'include') for d in self.places()[2:]]
+                c.includes.append(os.path.join(R, '..', 'tdrf', 'src', 'include'))       # NETBIOS.H
+                c.stage += [f for f in [find_source('NETBIOS.C', os.path.join(R, '..', 'tdrf', 'src'))] if f]
             if self.windows:
                 # sources that others include there: WINDOWS.C, ICONS.C, PARSER.C, CPARSE.C, EVALUATE.C, OPERATE.C, CLASSES.C
                 c.stage += [find_source(f) for f in ('WINOPEN.C', 'UNDOCLOS.C', 'MEMBNODE.C', 'CASTS.C',
@@ -73,7 +101,9 @@ class Program:
                 c.stage += [find_source(f) for f in ('NUMBEROF.C', 'SEARCH.C', 'SYMBOLS.C', 'NAMELIST.C')]
                 # the long double library is Turbo C 2.01's in this program too, with the switches of its opts line
                 c.directives = lambda src, read=c.directives: (read(src)[0], read(src)[1] if c.compiler(src)
-                                                               else windows_switches(src, read(src)[1]))
+                                                               else windows_switches(src, read(src)[1], self.keyword))
+            elif 'bc30' in self.key and self.key != 'td286bc30':
+                c.directives = lambda src, read=c.directives: (read(src)[0], dos_switches_of_3_0(src, read(src)[1], self.keyword))
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
                 cc['command'] = cc['command'].replace('{opts}', '{opts}' + ''.join(' -D' + m for m in self.define.split()))
@@ -92,6 +122,14 @@ PROGRAMS = {
                      os.path.abspath(os.path.join(R, '..', 'td286')), 'td286', 'TD286'),
     'td286bc30': Program('td286bc30', 'TD286.EXE of 3.0', TD286_30, '120041529c68c17b53e68d63d158f880bcd05873ee58045d307be550c2b107e4',
                          os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'td286')), 'td286 bc30', 'TD286 BC30'),
+    'tdbc30': Program('tdbc30', 'TD.EXE of 3.0', TD30, '100f542d0a86f2393441a54a5ba3ce66a219509c78892bac118b8471e10ac6ef',
+                       os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'td')), 'td bc30', 'BC30'),
+    'tprofbc30': Program('tprofbc30', 'TPROF.EXE of 3.0', TPROF30, 'd602c70a1e7ad60ab0b8508e78168fe3d86bf03bf0a623049c78663b1c5ee3c4',
+                       os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'tprof')), 'tprof bc30', 'PROFILER BC30'),
+    'tdwbc30': Program('tdwbc30', 'TDW.EXE of 3.0', TDW30, '69499bf21c1639430d59fd3f446e4c368cf6cc9deeaed7f879bd0317e545f3c5',
+                       os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'tdw')), 'tdw bc30', 'TDW BC30', windows=True),
+    'tprofwbc30': Program('tprofwbc30', 'TPROFW.EXE of 3.0', TPROFW30, 'f80042f478c0f3f9d2bfb468e9daaf1a5d78908a225db2aec00960e09588e898',
+                       os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'tprofw')), 'tprofw bc30', 'TDW PROFILER BC30', windows=True),
     'tdw': Program('tdw', 'TDW.EXE', TDW, '75b2194c975590b6a788b40699224a8d08697d97ecf1f67a801f33f71acd4501',
                    os.path.abspath(os.path.join(R, '..', 'tdw')), 'tdw', 'TDW', windows=True)}
 
@@ -127,7 +165,7 @@ Seg = collections.namedtuple('Seg', 'index para start end flags base code stubs 
 class Image:
     def __new__(cls, path=TD):
         if isinstance(path, Program) and path.windows:
-            sys.path.append(path.path('tools'))
+            sys.path.append(os.path.join(R, '..', 'tdw', 'tools'))
             import neimage
             cls = neimage.NeImage
         return object.__new__(cls)

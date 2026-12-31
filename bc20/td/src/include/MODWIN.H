@@ -29,7 +29,7 @@ int far pascal sourceLanguage(window *w);		/* LANGUAGE_ */
 void far openItsAgain(window *w);			/* its file, after DOS has closed it */
 void far forgetCursorPlace(void);			/* wordAtCursor() has been used */
 int far askForModuleOrDll(void);			/* "Module..." of the View menu */
-#if !defined(TD286) || !defined(BC30)
+#if !defined(BC30) || defined(INSTALLER)
 void far viewPicked(int n);				/* the N-th module in the order of their names */
 #endif
 int far editModuleFile(window *w);
@@ -50,30 +50,30 @@ void far pascal shrinkModuleLines(int lines);		/* the tiled Module window become
 int far switchSourceInWindow(window *w);		/* "File" of the local menu */
 
 /* ---- MODWIN.C: the window's pane, and finding the window */
-void far freeModule(window *w);				/* the window is closed */
-void far arrangeSource(window *w);
-void far pascal dropTextLines(window *w);		/* its lines are read again, as when tabs have another width */
-void far pascal loadSource(window *w, sourcePlace *place, int toFront);	/* another file, or the same one again */
+int far pascal showCode(address *at, char inside);	/* the source of the code at AT, or a CPU window. INSIDE: also when AT is
+							   inside a line; 0 when nothing can be shown */
 #ifdef PROFILER
 #define findPlaceInModule bringSourceLine	/* its name there has to fit another order of the stubs */
 #endif
 int far pascal findPlaceInModule(sourcePlace *place, char toFront);	/* 0 when there is no Module window for it */
-int far pascal showCode(address *at, char inside);	/* the source of the code at AT, or a CPU window. INSIDE: also when AT is
-							   inside a line; 0 when nothing can be shown */
 int far pascal codeAtCursor(window *w, address *to);	/* positionOfLine() of the cursor's line */
+void far pascal updateArrowsIn(sourcePlace *place);	/* the program has come to PLACE: draws the windows again that have the
+							   arrow or get it */
+void far pascal dropTextLines(window *w);		/* its lines are read again, as when tabs have another width */
+int far moduleWindowKey(window *w, int key);
+void far showModulePane(window *w, int what);		/* PS_ */
 #ifdef BC30
 int far pascal codesAtCursor(window *w, list *all);	/* and with all the places where the line has code, a lineCode for each */
 #endif
-void far pascal updateArrowsIn(sourcePlace *place);	/* the program has come to PLACE: draws the windows again that have the
-							   arrow or get it */
-void far pascal showModule(window *w);			/* draws it */
-int far moduleWindowKey(window *w, int key);
+int far markInModule(window *w, int what);		/* PM_ */
+void far arrangeSource(window *w);
+void far freeModule(window *w);				/* the window is closed */
 #ifdef BC30
 void far clipModule(window *w, int what);		/* PC_ */
 #endif
-void far showModulePane(window *w, int what);		/* PS_ */
-int far markInModule(window *w, int what);		/* PM_ */
+void far pascal loadSource(window *w, sourcePlace *place, int toFront);	/* another file, or the same one again */
 int far pascal showLineInModule(window *w, sourcePlace *place, int toFront);	/* in W. 0 when the source is not found */
+void far pascal showModule(window *w);			/* draws it */
 void far forgetSourceFile(void);			/* forgets the file of the Module window */
 
 #endif

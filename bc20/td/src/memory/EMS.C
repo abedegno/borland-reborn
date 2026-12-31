@@ -5,6 +5,7 @@
 /* td286 bc30: seg080 */
 /* td286 opts: -r- -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -r- -B */
+/* td bc30: seg005 */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
 #include "EMS.H"

@@ -4,6 +4,7 @@
 /* td286: seg007 */
 /* td286 bc30: seg007 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr088 */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>
 #include "SYMTAB.H"

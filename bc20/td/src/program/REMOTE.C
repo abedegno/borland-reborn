@@ -3,6 +3,7 @@
 /* td286: seg048 */
 /* td286 bc30: seg050 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr169 */
 /* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE
    there. SERIAL.C has the link itself. A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote
    have the other end */
@@ -143,7 +144,7 @@ void far awaitHello(void)
 #endif
 	do {
 #ifdef TD286
-		if (*realBreakFlag())
+		if (ctrlBreakHit)
 #else
 		if (ctrlBreakHit)
 #endif
@@ -741,9 +742,9 @@ void far openNetwork(void)
 		puts(text);
 		netError(addName(localName));
 		puts("Waiting for handshake from remote driver (Ctrl-Break to quit)");
-		while (!*realBreakFlag() && callName(localName, remoteName, 0, 0))
+		while (!ctrlBreakHit && callName(localName, remoteName, 0, 0))
 			;
-		if (*realBreakFlag())
+		if (ctrlBreakHit)
 			fatal("\n\nInterrupted");
 		netOpen = 1;
 	}

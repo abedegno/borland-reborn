@@ -13,10 +13,10 @@
 #define LOAD_GONE	-3		/* there is no program there any more: Windows loaded no module with its name (DEBUG.C of ../tdw) */
 #define LOAD_NO_ROOM	6		/* there is too little memory for the program */
 #define LOADED		-1		/* answer of loadCommandLine() and reloadProgram(), besides the numbers of messages */
-int far loadRemote(char *name, char *arguments, unsigned *psp);
-int far execProgram(char *name, char *arguments, unsigned *psp);
 int far pascal loadCommandLine(char *command);
 int far reloadProgram(void);
+int far loadRemote(char *name, char *arguments, unsigned *psp);
+int far execProgram(char *name, char *arguments, unsigned *psp);
 extern char startStage;
 #define START_NORMAL	0
 #define START_ON_THE_WAY 1		/* the program runs to the start of its own source */
@@ -26,28 +26,28 @@ int far pascal exec(char *name, void *block);	/* DOS loads the program, but does
 void far programTerminated(void);	/* INT 22h: where the program ends */
 
 /* ---- loading as the user sees it (OPENPROG.C) */
+#ifdef PROFILER
+#define sayWhatFailed explainWhyFailed	/* its name there has to fit another order of the stubs */
+#endif
+void far pascal sayWhatFailed(int number);
+void far pascal showNewProgram(int isNew);
 int far pascal reloadAndRun(int stage);
+void far runToStart(void);
 int far loadOther(char *command);
 int far askForProgram(void);
 #ifdef PROFILER
 #define startAgain	restartProgramNow	/* ROUTWIN.C has two of these functions under other names */
 #endif
 int far startAgain(void);
-void far pascal showNewProgram(int isNew);
-void far runToStart(void);
-#ifdef PROFILER
-#define sayWhatFailed explainWhyFailed	/* its name there has to fit another order of the stubs */
-#endif
-void far pascal sayWhatFailed(int number);
 
 extern char startingUp;			/* the screen has not been drawn yet */
 extern char statusToShow;		/* the reason for the stop is to be shown before the next key */
 
 /* ---- without a program (NOPROG.C) */
+void far noProgram(void);
 void far startWithoutProgram(void);
 void far makeRemotePsp(void);
 void far makeProgramPsp(void);
-void far noProgram(void);
 extern void far *currentDta;		/* where DOS writes for the program */
 
 /* ---- the current symbol table, put away and taken again (TABLESET.C). Nothing calls these */

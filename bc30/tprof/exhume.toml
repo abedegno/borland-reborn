@@ -1,0 +1,30 @@
+# Turbo Profiler, TPROF.EXE of Borland C++ 3.0. ../../bc20/td/tools/image.py reads this file, adds the program's macros to the compile command
+# and says in which directories the sources and headers are. ../td/tools/setup.py makes the toolchain
+[project]
+name = "Turbo Profiler, TPROF.EXE of Borland C++ 3.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+exe = "../../toolchains/BC30/IDE/TPROF.EXE"
+dgroup_para = 0x2234
+overlay_segment = "ovr(\\d{3})"
+
+[toolchain]
+profile = "../../bc30/td/profile"
+stage = ["../td/build/toolchain"]
+dos = "auto"
+
+# the long double library was compiled by Turbo C 2.01; its files say `compiler: TC201`
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "../td/build/toolchain/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"
+
+[toolchain.compilers.TC100]
+stage = ["../../toolchains/TC100/BIN/TCC.EXE", "../../toolchains/TC100/INCLUDE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"

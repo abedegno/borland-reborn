@@ -4,6 +4,7 @@
 /* td286 bc30: seg033 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr136 ovr137 */
+/* td bc30: ovr141 ovr142 ovr143 */
 /* PASPARSE.C: expressions of Pascal: the parser, its parts, and the functions of Turbo Pascal that they may call.
 
    One source for three overlays; #pragma codeseg says which one the functions behind it go to. TD286.EXE has no overlays and

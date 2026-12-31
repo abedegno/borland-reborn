@@ -4,6 +4,7 @@
 /* td286: seg054 */
 /* td286 bc30: seg057 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg031 */
 /* RECTS.C: rectangles, and drawing in a buffer that has the cells of a rectangle of the screen. SCREEN.H says how the places in it are
    counted */
 #include "SCREEN.H"

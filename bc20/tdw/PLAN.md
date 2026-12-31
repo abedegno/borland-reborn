@@ -44,11 +44,11 @@ explains them, so they are taken for the source's (inferred).
 
 The packages are worked on side by side. Nobody edits a source of another package; a header that two of them need goes through its owner.
 
-- **A** (a53d78583d0f6181b): 3, 4, 5, CLASSES VIRTBASE CLSTREE of 6, EMS, all **done**; the library, the link; the tables, tools/ and this plan
-- **B** (a638032aaa79e180d): 9 and 8
-- **C** (a6f728fec125ab22a): 11, 10, HISTORY UNDOSTEP of 6, and STEPDONE SWITCH HANDLERS with what Windows has in their place
-- **D** (ab17bdf09b47a1058): 12, TDW's own code in seg012, seg025 and seg043, 7, then all of seg034 (with VIDEO and SCRNINIT of 10)
-- **E** (a8de0b3a134a19144): 13 without the library and the link
+- **A**: 3, 4, 5, CLASSES VIRTBASE CLSTREE of 6, EMS, all **done**; the library, the link; the tables, tools/ and this plan
+- **B**: 9 and 8
+- **C**: 11, 10, HISTORY UNDOSTEP of 6, and STEPDONE SWITCH HANDLERS with what Windows has in their place
+- **D**: 12, TDW's own code in seg012, seg025 and seg043, 7, then all of seg034 (with VIDEO and SCRNINIT of 10)
+- **E**: 13 without the library and the link
 
 | | Sources | All | Open |
 |---|---|---:|---:|

@@ -4,6 +4,7 @@
 /* td286: seg099 */
 /* td286 bc30: seg103 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg039 */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask
    WINDEBUG.DLL, and TD286.EXE those of the part in real mode */
@@ -21,7 +22,7 @@
 #include "PASUNITS.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
-#if defined(TD286) && defined(BC30)
+#if defined(BC30) && !defined(INSTALLER)
 #include "PROTECT.H"
 extern unsigned screenParagraph;
 #endif

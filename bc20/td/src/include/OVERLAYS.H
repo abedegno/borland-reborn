@@ -8,22 +8,22 @@
    overlayInstruction. A debugger's address for code in an overlay has the segment of the stub */
 #define STUB_RETURN	2		/* offsets in a stub: where to go on in the overlay after a call from it */
 #define STUB_LOADED	0x10		/* the segment that the overlay is in now, or 0 */
+void far pascal plantHookHere(void far *hook);
+int far pascal adjustSegment(unsigned *segment);
 void far pascal toStubAddress(address *at);
 void far pascal codeToStubSegment(address *at);
-void far stubCodeOffset(address *at);
-void far pascal plantHookHere(void far *hook);
-void far lookForOverlayNames(void);
+int far pascal inStub(unsigned segment);
 #ifdef PROFILER
 void far findOverlays(void);		/* only whether the program has overlays: sets withOverlays */
 #endif
-int far atMovableEntry(address *at);
+void far lookForOverlayNames(void);
 #ifndef TDW
 int far pascal compareInOverlayCode(address *at, segmentRecord far *s);
 #endif
-void far pascal behindStub(address *at, int flow);
-int far pascal inStub(unsigned segment);
+void far stubCodeOffset(address *at);
+int far atMovableEntry(address *at);
 void far overlayHook(void);	/* the overlay manager calls it when it has loaded an overlay, or let one go */
-int far pascal adjustSegment(unsigned *segment);
+void far pascal behindStub(address *at, int flow);
 extern unsigned overlayInstruction;		/* INT 3Fh, or the program's own number: the first word of a stub */
 void far pascal setMonitorOverlayHook(void far *pointer);	/* plantHookHere() when TD386 runs */
 

@@ -6,14 +6,14 @@
 
 /* ---- HISTWIN.C */
 int far showRecordedSteps(void);			/* "Execution history" of the View menu */
-int far reverseExecute(window *w);
-char * far wholeHistorySetting(void);			/* "Full history": "No" or "Yes" */
-int far restoreKeystroke(window *w);
-void far updateHistoryCounts(void);			/* a History window selects the newest lines */
 int far pascal newHistoryWindow(place *size);
-int far toggleFullHistory(void);
+void far updateHistoryCounts(void);			/* a History window selects the newest lines */
 int far showInstruction(window *w);			/* "Inspect" of the first pane */
+int far reverseExecute(window *w);
+int far toggleFullHistory(void);
+char * far wholeHistorySetting(void);			/* "Full history": "No" or "Yes" */
 int far showKeystrokeCode(window *w);			/* of the second */
+int far restoreKeystroke(window *w);
 
 /* ---- HISTWIN.C */
 char * far keystrokeLine(int n, char *to);

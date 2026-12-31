@@ -5,11 +5,11 @@
 #include "VALUETXT.H"
 
 /* ---- STACKWIN.C */
-int far pascal openStack(place *size);
 int far pascal placeOfCall(window *w, address *to);	/* where the selected function runs; 0 when there is none */
+int far pascal openStack(place *size);
+int far pascal callInStack(window *w, activation **to);	/* the selected one; 0 when there is none */
 int far showCodeOfCall(window *w);			/* "Inspect" of the local menu */
 int far showLocalsOfCall(window *w);			/* "Locals" */
-int far pascal callInStack(window *w, activation **to);	/* the selected one; 0 when there is none */
 #ifdef TD286
 #define stackCalls theCalls		/* match: the name that puts it in its place there */
 #endif

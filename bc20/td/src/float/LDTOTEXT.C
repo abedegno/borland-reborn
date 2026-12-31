@@ -6,6 +6,7 @@
 /* td286 opts: -TjNOSMART */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* td bc30: seg057 */
 /* LDTOTEXT.C: a long double to its decimal digits */
 #include "LONGDBL.H"
 

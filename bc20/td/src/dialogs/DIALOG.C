@@ -4,6 +4,7 @@
 /* td286: seg115 */
 /* td286 bc30: seg122 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr122 */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened below them.
    runDialogBox() shows a dialog and goes on until a button or its handler closes it; the functions at the end are for the handlers.
    A dialog is a window with one pane, which becomes in turn each list and input line that is drawn or used. The names of the

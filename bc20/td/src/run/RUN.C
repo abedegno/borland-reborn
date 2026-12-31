@@ -3,6 +3,7 @@
 /* td286: seg098 */
 /* td286 bc30: seg102 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg038 */
 /* RUN.C: runs the program in all ways that there are, from one instruction to "until something happens", and decides
    what to do when it stops. programStopped() is where SWITCH.C comes to each time: often it only goes on again, because
    what the user has asked for is not done. The debugger's stack begins anew at each stop, so goOn() does not return.
@@ -1358,7 +1359,12 @@ stepped:
 
 			if ((b = (breakpoint *)messageArrived()) != 0) {
 				if ((int)b < 0) {
+#ifdef BC30
+					if ((int)b != -2)
+						temporaryBreakpoint()->group = wordsKept;
+#else
 					temporaryBreakpoint()->passCount = wordsKept;
+#endif
 					setTrap();
 					onStopPoint = 1;
 					goOn();

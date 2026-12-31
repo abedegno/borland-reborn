@@ -3,6 +3,7 @@
 /* td286 bc30: seg123 */
 /* tdw: seg042_0704 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr123 */
 /* CLSTREE.C: the tree of the classes, for the Hierarchy window. Each class has a list of its children here. The tree is
    not made as text: a line is looked for from the root when it is needed. No function that walks the tree calls itself:
    they keep on a list of their own where they were, all but the one that lists the parents of a class */

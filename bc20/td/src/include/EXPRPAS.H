@@ -34,17 +34,17 @@
 #define FN_MAXAVAIL	16
 
 /* ---- PASPARSE.C: the parser */
-int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
-int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
-char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
 tokenReader far tokenReaderOfPascal(void);	/* scanPascalToken() */
 char far pascal wholePascalTree(char *text);	/* the top of the tree */
+int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
+char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
+int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
 
 /* ---- PASPARSE.C: its parts */
-char far pascal callArguments(char function);	/* behind the ( of a call. Gives the NK_CALL */
-void far pascal parseConstantSet(node *p);	/* behind a [ */
 void far pascal checkAssignment(char target, char *number);	/* puts a cast above node *NUMBER when node TARGET needs it */
+void far pascal parseConstantSet(node *p);	/* behind a [ */
 int far pascal readTypeName(int *type);		/* 0 when the token is not the name of a type */
+char far pascal callArguments(char function);	/* behind the ( of a call. Gives the NK_CALL */
 #ifdef TD286
 #define setBits		bytesForSet		/* match: the linker's name; see EXPR.H */
 #endif

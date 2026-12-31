@@ -4,6 +4,7 @@
 /* td286: seg072 */
 /* td286 bc30: seg076 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr161 */
 /* PAIRS.C: lists of pairs of pointers */
 #include "MEMORY.H"
 #include "LISTS.H"

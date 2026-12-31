@@ -4,6 +4,7 @@
 ; /* td286: seg114 */
 ; /* td286 bc30: seg121 */
 ; /* opts: /mx /m */
+; /* td bc30: seg030 */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one
 ; in use. NOSMART (from the profile) keeps LEA with a direct address and the far call of fitCursor as they
 ; are written; /m takes out the NOPs that one pass leaves behind short jumps.

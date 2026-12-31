@@ -53,16 +53,16 @@ typedef struct {
 typedef int (far *pairVisitor)(pair *item, void *context);
 
 pairs * far pascal newPairList(int room);
-void far pascal freeListOfPairs(pairs *l);	/* disposes of the list, but not of what the pairs point to */
-void far pascal emptyPairList(pairs *l);	/* disposes of what the pairs point to, but not of the list */
 int far pascal addPair(pairs *l, void *first, void *second);	/* its number, or 0 */
 int far pascal visitPairs(pairs *l, pairVisitor visit, void *context);	/* until VISIT gives back 0; 1 when it never did */
+void far pascal emptyPairList(pairs *l);	/* disposes of what the pairs point to, but not of the list */
+void far pascal freeListOfPairs(pairs *l);	/* disposes of the list, but not of what the pairs point to */
 
 /* ---- more of the lists of pairs, which are numbered from 1 here (PAIRSORT.C) */
+void far pascal cutPairs(pairs *l, int first, int n);	/* takes N out, from number FIRST on */
 void * far pascal secondOf(pairs *l, int n);
 void * far pascal firstOfPair(pairs *l, int n);
 void far sortPairList(pairs *l, int (far *compare)(void *a, void *b));
-void far pascal cutPairs(pairs *l, int first, int n);	/* takes N out, from number FIRST on */
 
 /* ---- sorting */
 void far pascal quickSort(void *array, int count, int size, int (far *compare)(void *a, void *b));
@@ -74,7 +74,7 @@ typedef int (far pascal *comparison)(void *key, void far *element);
 #define unusedLong	unusedLongNumber
 #endif
 extern void far *lastProbe;		/* the last element that findSorted() looked at */
-void far * far pascal findFirst(void *key, char far *element, int count, int size, comparison compare);
 void far * far pascal findSorted(void *key, char far *array, int count, int size, comparison compare);
+void far * far pascal findFirst(void *key, char far *element, int count, int size, comparison compare);
 
 #endif

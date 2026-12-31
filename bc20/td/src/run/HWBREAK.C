@@ -3,6 +3,7 @@
 /* td286: seg080 */
 /* td286 bc30: seg084 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr087 */
 /* HWBREAK.C: breakpoints in hardware. The driver for it is the device TDHDEBUG: a request is written to it, and the
    answer is read */
 #include <io.h>

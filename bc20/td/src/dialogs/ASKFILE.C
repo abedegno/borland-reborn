@@ -4,6 +4,7 @@
 /* td286: seg046 */
 /* td286 bc30: seg048 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg041 */
 /* ASKFILE.C: the dialog that asks for a file. The user types a name or a mask, or picks from the list of the files that fit the mask and
    the list of the directories. Below them are the directory with the mask, and the size and time of the selected file. The two
    lists are read again when the mask or the directory changes */

@@ -5,6 +5,7 @@
 /* td286 bc30: seg063 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
+/* td bc30: ovr130 ovr131 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
    overlay of their own. VIEWFILE.C does the work.
    Turbo Profiler shows only text there */

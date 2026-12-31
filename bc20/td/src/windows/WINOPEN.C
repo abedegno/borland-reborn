@@ -1,6 +1,7 @@
 /* target: ovr106 */
 /* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
+/* td bc30: ovr110 */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
 /* In the installers and in the two other debuggers, TDW and TD286, this file is not overlaid. WINDOWS.C takes it in there, in parts, at the

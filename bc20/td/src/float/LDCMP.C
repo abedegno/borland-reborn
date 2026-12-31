@@ -4,6 +4,7 @@
 /* td286 bc30: seg131 */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* td bc30: seg050 */
 /* LDCMP.C: compare two long doubles.
    BCC.EXE of Borland C++ 2.0 has the same code: LDCMP.ASM in ../bcc/src/float */
 #include "LONGDBL.H"

@@ -4,6 +4,7 @@
 /* td286: seg023 */
 /* td286 bc30: seg024 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr124 */
 /* DISKTAB.C: large tables of the symbol table that stay in the file, for want of memory. Blocks of the file are kept
    in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in diskEntry,
    which the next call overwrites. saveMark() notes which record that was and restoreRecord() reads it again */

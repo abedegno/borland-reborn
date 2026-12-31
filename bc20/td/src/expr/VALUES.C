@@ -4,6 +4,7 @@
 /* td286 bc30: seg037 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr145 ovr146 ovr147 ovr148 ovr149 */
+/* td bc30: ovr151 ovr152 ovr153 ovr154 ovr155 ovr156 */
 /* VALUES.C: values and types as text: variables, the arguments of functions, members, enumerations, the lines of an Inspector.
 
    This one source fills six overlays; #pragma codeseg says which one the functions behind it go to:

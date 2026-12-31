@@ -58,7 +58,9 @@ def main(a):
         sys.exit(__doc__)
     if not os.path.exists(os.path.join(R, 'build', 'TD.EXE')) or not td and not os.path.isdir(os.path.join(R, 'build', 'toolchain')):
         subprocess.run([sys.executable, os.path.join(R, 'tools', 'setup.py')], check=True)
-    if program.windows and not os.path.isdir(program.path('build', 'toolchain')):
+    if 'bc30' in program.key and not os.path.isdir(os.path.join(R, '..', '..', 'bc30', 'td', 'build', 'toolchain')):
+        subprocess.run([sys.executable, os.path.join(R, '..', '..', 'bc30', 'td', 'tools', 'setup.py')], check=True)
+    elif 'bc30' not in program.key and program.windows and not os.path.isdir(program.path('build', 'toolchain')):
         subprocess.run([sys.executable, program.path('tools', 'setup.py')], check=True)
     im = image.Image(program)
     sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in targets.sources(program))

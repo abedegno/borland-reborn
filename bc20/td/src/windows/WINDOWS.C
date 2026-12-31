@@ -6,6 +6,7 @@
 /* td286: seg016 */
 /* td286 bc30: seg017 */
 /* td286 opts: -Z- */
+/* td bc30: seg020 */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
 #include "PRIVATE.H"

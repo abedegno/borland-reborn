@@ -4,6 +4,7 @@
 /* td286: seg079 */
 /* td286 bc30: seg083 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr076 */
 /* FILENAME.C: names of files and their parts, and the directories where a file may be */
 #include <dir.h>
 #include <dos.h>

@@ -172,11 +172,11 @@ int far pascal targetOf(address *a);		/* 1 for a jump, a call or an interrupt: A
 #ifdef BC30
 void far switchSegmentSize(void);
 #endif
-int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the length */
+void far saveStep(void);			/* writes the instruction at programCounter into the execution history */
 /* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
 #define followCall	isCallTarget
 int far pascal followCall(address *a);		/* the length of a call, or 0; A is its target then */
-void far saveStep(void);			/* writes the instruction at programCounter into the execution history */
+int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the length */
 #ifdef TD286
 #define contentValue	contentsText		/* match: its name there has to fit another order of the variables (DISASM.C) */
 #endif

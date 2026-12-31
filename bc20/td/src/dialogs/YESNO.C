@@ -6,6 +6,7 @@
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */
+/* td bc30: ovr178 */
 /* YESNO.C: a question with Yes, No and Help */
 #include <stdarg.h>
 #include "MESSAGES.H"
@@ -28,12 +29,18 @@ typedef struct {
 #define NO_BUTTON	2
 #define HELP_BUTTON	3
 
-#if defined(TD286) && defined(BC30)
+#if !defined(BC30) || defined(INSTALLER)
+#define HT_YES		0
+#define HT_NO		0
+#elif defined(PROFILER)
+#define HT_YES		176
+#define HT_NO		177
+#elif defined(TD286)
 #define HT_YES		228
 #define HT_NO		229
 #else
-#define HT_YES		0
-#define HT_NO		0
+#define HT_YES		230
+#define HT_NO		231
 #endif
 
 /* the text, Yes, No, and Help */

@@ -4,6 +4,7 @@
 /* td286 bc30: seg074 */
 /* tdw: seg021_0982 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg034 */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
 #include "MESSAGES.H"

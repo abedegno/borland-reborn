@@ -8,6 +8,7 @@
 /* td286 bc30 part: 0008-273D */
 /* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */
 /* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* td bc30: ovr108 */
 /* HINTTEXT.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog.
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
    memory when the overlay is: -zR and -zT give the name and the class of the segment for data, and -zS without a name
@@ -266,6 +267,10 @@ static char *hintTexts[] = {
 	"Evaluate, inspect and watch expressions",					/* HT_MENU_DATA */
 	"Manipulate windows and their contents",					/* HT_MENU_WINDOW */
 	"Set display, macro, configuration options",					/* HT_MENU_OPTIONS */
+#if defined(BC30) && !defined(TD286)
+	"Specify a new selector value to display",					/* HT_SELECTOR_VALUE */
+	"Examine code or data in segment",						/* HT_SELECTOR_EXAMINE */
+#endif
 	"Load a new symbol table",							/* HT_FILE_SYMBOL_LOAD */
 	"Specify a new segment base for a symbol table",				/* HT_FILE_RELOCATE */
 	"Set code pane to near address at cursor",					/* HT_CODE_FROM_NEAR */
@@ -296,9 +301,35 @@ static char *hintTexts[] = {
 	"Choose variable category to display",						/* HT_VARIABLE_CATEGORY */
 	addVariable,									/* HT_GLOBALS_WATCH */
 	addVariable,									/* HT_LOCALS_WATCH */
-#if defined(BC30)				/* Turbo Debugger 3.0: as TD286.EXE has them */
+#if defined(BC30)
 	"Display one of the Windows allocation information lists",			/* HT_HEAP_DISPLAY */
 	"Open a Windows messages window",						/* HT_VIEW_MESSAGES */
+#ifndef TD286				/* TD286.EXE knows nothing of Windows */
+	"Select which allocation list to display",					/* HT_HEAP_LIST */
+	"Set where to starting displaying heap",					/* HT_HEAP_START */
+	"Enter starting global handle",							/* HT_HEAP_HANDLE */
+	"Add a window procedure or handle to message watch list",			/* HT_MESSAGES_ADD_WINDOW */
+	"Remove the highlighted window from the message watch list",			/* HT_MESSAGES_REMOVE_WINDOW */
+	"Remove all windows from the message watch list",				/* HT_MESSAGES_DELETE_WINDOWS */
+	"Erase the message log",							/* HT_MESSAGES_ERASE_LOG */
+	"Add a message or class to log or break on",					/* HT_MESSAGES_ADD */
+	"Choose action when message occurs",						/* HT_MESSAGES_ACTION */
+	"Remove the highlighted message or class",					/* HT_MESSAGES_REMOVE */
+	"Remove all messages and classes",						/* HT_MESSAGES_DELETE_ALL */
+	"Enter identifier for class, window or handle",					/* HT_MESSAGES_IDENTIFIER */
+	"Choose how to specify a window",						/* HT_MESSAGES_SPECIFY_BY */
+	"Enter message name or number",							/* HT_MESSAGES_NAME */
+	"Specify a class of messages",							/* HT_MESSAGES_CLASS */
+	"Toggle logging to log window",							/* HT_MESSAGES_TO_LOG */
+	"Pick a DLL or program to load symbols for",					/* HT_DLL_PICK */
+	"Load symbols for highlighted DLL or program",					/* HT_DLL_LOAD */
+	"Specify whether to debug DLL startup code",					/* HT_DLL_STARTUP */
+	"Enter name of DLL not already loaded",						/* HT_DLL_NAME */
+	"Add named DLL to list",							/* HT_DLL_ADD */
+	"Choose whether to load symbols for DLL or program",				/* HT_DLL_SYMBOLS */
+	"Pick a source module to load",							/* HT_PICK_MODULE */
+	"Load the highlighted source module",						/* HT_MODULE_LOAD */
+#endif
 	"Open a clipboard window",							/* HT_VIEW_CLIPBOARD */
 	"Copy and paste items",								/* HT_EDIT_COPY_PASTE */
 	"Copy item",									/* HT_EDIT_COPY */

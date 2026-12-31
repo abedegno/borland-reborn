@@ -147,26 +147,26 @@ typedef int (far *dialogHandler)(dialog *d, int item, int event, void *context, 
 #define NO_ITEM		(-1)
 
 int far runDialogBox(dialog *d, dialogHandler handler, void *context);	/* 0 when Esc closed it */
+void far selectRadioButton(dialog *d, int first, int which);	/* of the group that begins with FIRST; from 0 on */
+void far switchBoxOn(dialog *d, int item, int on);
+int far whichIsOn(dialog *d, int first);
+void far setItemString(dialog *d, int item, char *format, ...);	/* the text of any item but a list or an input line */
+char * far itemText(dialog *d, int item);				/* what was typed, or the selected line of a
+									   list. It is a new block */
+int far chosenNumber(dialog *d, int item);				/* of the selected line, from 1 on; 0 if none */
 void far setInputString(dialog *d, int item, char *text, int flags);	/* of an input line; copies TEXT. With
 									   KEEP_TEXT it goes to the history, and TEXT is not copied */
 #define KEEP_TEXT	(-1)
-void far switchBoxOn(dialog *d, int item, int on);
-int far isChecked(dialog *d, int item);
-char * far itemText(dialog *d, int item);				/* what was typed, or the selected line of a
-									   list. It is a new block */
-void far changeList(dialog *d, int item);				/* the variable of a list has another list now */
-int far chosenNumber(dialog *d, int item);				/* of the selected line, from 1 on; 0 if none */
-void far resetChoice(dialog *d, int item);				/* no line of a list is selected */
-void far refreshItem(dialog *d, int item);				/* draw it again, after a change */
+void far enterNumber(dialog *d, int item, int n);		/* into an input line */
 
 /* refreshItem() does more than draw: the item can be reached again, after setItemOff() or hideTheItem() */
-void far setItemString(dialog *d, int item, char *format, ...);	/* the text of any item but a list or an input line */
-void far enterNumber(dialog *d, int item, int n);		/* into an input line */
 int far inputNumber(dialog *d, int item);			/* from an input line; -1 when it does not fit an int */
-void far selectRadioButton(dialog *d, int first, int which);	/* of the group that begins with FIRST; from 0 on */
-int far whichIsOn(dialog *d, int first);
-void far setItemOff(dialog *d, int item);			/* it cannot be reached */
+int far isChecked(dialog *d, int item);
+void far changeList(dialog *d, int item);				/* the variable of a list has another list now */
 void far hideTheItem(dialog *d, int item);			/* and does not show either */
+void far setItemOff(dialog *d, int item);			/* it cannot be reached */
+void far refreshItem(dialog *d, int item);				/* draw it again, after a change */
+void far resetChoice(dialog *d, int item);				/* no line of a list is selected */
 #ifdef BC30
 void far setItemsOn(dialog *d, int from, int to);		/* the items FROM to TO can be reached; */
 void far setItemsOff(dialog *d, int from, int to);		/* they cannot */

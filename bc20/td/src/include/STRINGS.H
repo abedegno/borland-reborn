@@ -12,15 +12,15 @@ char * far pascal copyWithLanguage(char *s);	/* the same for an expression, with
 void far pascal assignString(char **to, char *s);	/* a copy of S takes the place of *TO, which is disposed of */
 void * far pascal cloneBlock(void *from, unsigned size);	/* a new block with the same bytes */
 void far pascal lowerCase(char *s);
-void far pascal toCapitals(char *s);
 int far pascal matchWithWildcard(char *pattern, char *s, int prefixWillDo);	/* * and ? as in names of files */
 void far pascal nameLeft(char **at, char *start);	/* to the word before, not beyond START */
 void far pascal nameRight(char **at);	/* to the next word */
 char * far pascal passBlanks(char *s);
 void far pascal shortenText(char *s, int width);	/* only the last WIDTH characters, the first of them "..." */
-long far numberOf(char *s);		/* -1 when it is no decimal number */
+void far pascal toCapitals(char *s);
 char * far findName(char *line, int *column);	/* a copy of the name at *COLUMN, or 0; *COLUMN becomes its start */
 int far changeName(char *line, int column, int removed, char *with);	/* puts another name there; by how much the line grew */
+long far numberOf(char *s);		/* -1 when it is no decimal number */
 
 /* ---- characters (TOOLS.C) */
 int far pascal isLetter(char c);

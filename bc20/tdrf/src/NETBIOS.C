@@ -1,6 +1,7 @@
 /* opts30: -mm -O -Z -d */
 /* td286 bc30: seg111 */
 /* td286 opts: -TjNOSMART */
+/* td bc30: seg046 */
 /* NETBIOS.C: the link over a network, new in Borland C++ 3.0: a session between two names, made with NetBIOS.
    Most functions give NetBIOS's return code; SERIAL.C's netError() has their texts. TDREMOTE has this module, too, and the debuggers */
 #include <mem.h>

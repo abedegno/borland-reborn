@@ -1,4 +1,5 @@
 ; /* target: seg002 */
+; /* td bc30: seg002 */
 ; /* tprof: seg002 */
 ; /* opts: /ml */
 ; OVRMAN.ASM: the overlay manager itself.

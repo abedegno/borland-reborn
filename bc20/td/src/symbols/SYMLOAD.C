@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0B20 0B25 0B2D 0B32 1F88 24B3 */
 /* tdw: seg012_0000 */
+/* td bc30: ovr091 */
 /* SYMLOAD.C: reads the symbol table of a program, which TLINK or TDSTRIP has put behind it or into a .TDS file, sorts
    the symbols and the modules, and moves everything to where the program was loaded.
 

@@ -155,7 +155,7 @@ typedef struct window {
 #define W_CLIPBOARD	17
 #define W_EVERY		18
 #elif defined(BC30)
-#define W_CLIPBOARD	18		/* (inferred) */
+#define W_CLIPBOARD	18
 #define W_EVERY		19
 #else
 #if defined(PROFILER) || defined(TD286)	/* these two have no window for the messages */
@@ -184,9 +184,9 @@ window * far pascal findWindow(windowTest test, void *context);
 void far pascal bringToFront(window *w);
 window * far pascal windowAt(int number);	/* in the list of windows: the last one is in front */
 void far pascal disposeWindow(window *w);
-int far pascal takeNumber(window *w);
-void far pascal yieldNumber(window *w);
-void far toggleIcon(window *w);
+window * far pascal buildWindow(rectangle *frame, windowType *type);
+void far pascal moveTo(window *w, place *to);
+window * far pickWindow(void);
 
 /* some variables have a second name, the one that puts them into their place */
 extern list *windows;
@@ -322,7 +322,11 @@ int far undoClose(void);		/* the last one that was closed comes back; 0 when the
 void far forgetClosed(void);		/* gives up the one that is kept */
 
 /* ---- ICONS.C */
+int far pascal noRoomForWindow(void *block);
+void far toggleIcon(window *w);
+int far kindName(window *w, char *to);
 void far noZoom(window *w);
+window * far pascal findNumber(int n);
 void far bringWindow1(void);
 void far bringWindow2(void);
 void far bringWindow3(void);
@@ -332,28 +336,24 @@ void far bringWindow6(void);
 void far bringWindow7(void);
 void far bringWindow8(void);
 void far bringWindow9(void);
-int far pascal noRoomForWindow(void *block);
-int far kindName(window *w, char *to);
-window * far pascal findNumber(int n);
-window * far pickWindow(void);
 
 /* ---- WINOPEN.C */
-void far fitAllWindows(void);
-int far pascal frameWindow(window *w);
-int far pascal addPane(window *w, int split, place *size, paneType *type);
-int far logContents(window *w);
 int far pascal useRectangle(window *w, rectangle *to);
-void far eraseAllWindows(void);
-int far moveOrResize(int size);
-void far rotateWindows(void);
-void far fullOrNormal(void);
-void far pascal moveTo(window *w, place *to);
-window * far pascal buildWindow(rectangle *frame, windowType *type);
-window * far pascal nthNumberSlot(int n);
-window * far pascal nthBeyondNine(int n);
-void far pascal restoreWindow(window *w);
-void far pascal leaveTiling(window *w);
 int far pascal changeRectangle(window *w, rectangle *to);
+int far pascal addPane(window *w, int split, place *size, paneType *type);
+void far fullOrNormal(void);
+void far eraseAllWindows(void);
+void far pascal restoreWindow(window *w);
+void far rotateWindows(void);
+void far pascal leaveTiling(window *w);
+int far moveOrResize(int size);
+window * far pascal nthNumberSlot(int n);
+void far pascal yieldNumber(window *w);
+window * far pascal nthBeyondNine(int n);
+void far fitAllWindows(void);
+int far pascal takeNumber(window *w);
+int far logContents(window *w);
+int far pascal frameWindow(window *w);
 
 /* ---- DRAG.C */
 int far pascal dragWindow(rectangle *to, rectangle *frame, place *least, int help, char hasShadow);

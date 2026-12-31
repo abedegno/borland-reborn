@@ -1,6 +1,7 @@
 /* target: seg047 */
 /* tdw: seg036_0DE6 */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
+/* td bc30: seg048 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
    Windows loads one and drops one (REMOTE.C), and is asked for everything that only Windows knows. In TDW.EXE that is DEBUG.C,

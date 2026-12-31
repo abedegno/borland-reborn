@@ -68,17 +68,17 @@ void far pascal openHardwareDebugger(unsigned long whenItStops);
 void far setRealDriverFlag(unsigned segment);	/* REALPART.C: gives flagSegment to the part in real mode */
 #endif
 #ifdef BC30
-int far pascal setInHardware(breakCondition *c);
 int far pascal watchMemoryBreak(breakCondition *c, int passCount);
+int far pascal setInHardware(breakCondition *c);
 #else
-int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
 int far pascal watchMemoryBreak(breakpoint *b);	/* the same for a BC_CHANGED; -1 for any error */
+int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
 #endif
 int far pascal dropHardwareBreak(int number);	/* HS_, as from the next two */
 int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
-void far closeDriver(void);
 int far hardwareCounts(void);			/* the driver looks at passCount */
+void far closeDriver(void);
 #define hardwareIndex	lastHitNumber	/* match: the name on the right is the one that the linker sees */
 extern unsigned char hardwareIndex;	/* which hardware breakpoint, HARDWARE_ */
 #define HARDWARE_KEY	0xFF		/* none: the button of the hardware debugger */

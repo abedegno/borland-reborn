@@ -4,6 +4,7 @@
 /* td286: seg034 */
 /* td286 bc30: seg036 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr148 */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
 #include "PRIVATE.H"
@@ -406,7 +407,7 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 /* the global symbol at AT, or 0 */
 symbol far * far pascal globalSymbolOf(address *at)
 {
-#if defined(BC30) && defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
 	symbol far *found;
 	unsigned first;
 	tableBlock *block;

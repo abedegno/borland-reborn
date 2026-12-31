@@ -5,8 +5,8 @@
 #include "VECTORS.H"
 
 /* ---- GETINFO.C */
-int far getInfo(void);			/* the command of the File menu */
 void far showAbout(void);		/* also when the debugger starts, unless a box shows */
+int far getInfo(void);			/* the command of the File menu */
 int far askForDir(void);		/* "Change dir" */
 
 /* ---- memory in use (MEMINFO.C), for "Get info". The figures are in KB */

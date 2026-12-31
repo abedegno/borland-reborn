@@ -3,6 +3,7 @@
 /* td286: seg088 */
 /* td286 bc30: seg092 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr109 */
 /* COMMANDS.C: the menus of the menu line, and the commands in them that do not belong to one window */
 #include "HINTTEXT.H"
 #include "COMMANDS.H"

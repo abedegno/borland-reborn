@@ -3,6 +3,7 @@
 /* td286: seg047 */
 /* td286 bc30: seg049 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: ovr168 */
 /* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. */
 #include <io.h>
 #include "PROGRAM.H"

@@ -4,6 +4,7 @@
 /* td286: seg071 */
 /* td286 bc30: seg075 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30: seg036 */
 /* ARRAY.C: arrays that grow. A structure whose first members are an array's can be used as one */
 #include "TD.H"
 
