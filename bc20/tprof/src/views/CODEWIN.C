@@ -44,7 +44,7 @@
 #define SOURCE_MARK	4		/* MIX_BOTH: a diamond, before a line of the source that stands for its instruction */
 
 #define NOT_LOADED	41		/* errors: "Overlay not loaded" */
-#define ASK_CODE	21		/* headings: "Enter code label to position to" */
+#define ASK_CODE	BY_VERSION(21, 22)	/* headings: "Enter code label to position to" */
 
 /* a pane that shows memory: as in Turbo Debugger, but ROW is an int. Lines and columns are counted from 0 */
 typedef struct {

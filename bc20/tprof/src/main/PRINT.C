@@ -43,7 +43,7 @@ void setbuf(FILE *f, char *buffer);
 #define PRINTER_NOT_READY	37	/* "Can't open printer" */
 #define CANNOT_OPEN_FILE	38	/* "Can't open file %s" */
 #define NO_FILE_NAME		39	/* "No file name was given" */
-#define PRINT_FILE_NAME		19	/* "Enter file name to write to" */
+#define PRINT_FILE_NAME		BY_VERSION(19, 20)	/* "Enter file name to write to" */
 
 int printFailed;
 FILE *printTo;

@@ -27,7 +27,7 @@
 
 #define AREAS_PANE	1
 #define PATHS_PANE	2
-#define PICK_CALLER	20		/* headings: "Pick a caller" */
+#define PICK_CALLER	BY_VERSION(20, 21)	/* headings: "Pick a caller" */
 
 /* what the window keeps */
 typedef struct {

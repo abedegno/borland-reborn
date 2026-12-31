@@ -20,6 +20,10 @@
   compiler remembers. After `mov [si+4],ax` it knew that `AX` has `[si+4]`, and did not load it again. The released one has a branch in front of
   the lines that note this, so they are never reached. 11 sources of `TD.EXE` could not be matched without it, each because of one or two instructions; with it all
   are equal, and the installers, `TDRF`, `TDREMOTE` and `TFREMOTE`, which the same compiler builds, stay identical.
+- **It also knew an address again.** `farMemmove(areasByName + spot, areasByName + spot + 1, n)` in `TPROF.EXE`'s `dropArea()` computes the address once and adds 2 for
+  the second argument. BCC 3.0's pass has a rule for just these six operations (index, 1, shift, segment, offset, add), and the released compiler uses it only when the segment is in a
+  register. Here it is pushed from memory. With that condition taken away the plain source gives the bytes, and all other programs stay as they are. The rule has no case for a
+  multiplication, so three lines further on the address in `runCounters[]` is computed twice, as in Borland's file.
 - **The stubs show the order of the declarations.** BCC 3.0 lists the public names of a module in the reverse of the order in which they were
   first declared, and TLINK 5.0 numbers the entries of a stub from the end of that list. So a stub has first the functions with a prototype in
   a header, in the order of the header, then the others as the source comes to them. This was tried with a small program.

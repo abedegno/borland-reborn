@@ -26,6 +26,11 @@ static char noStackTracing[] = "Do not do any stack tracing for this area";
 static char oneCallerKept[] = "Keep track of caller to this routine";
 static char allCallersKept[] = "Keep track of all callers to this routine";
 static char startEditor[] = "Start external editor to modify the file";
+#ifdef BC30
+static char isWindowProcedure[] = "Area is start of Window procedure";
+static char whichMessages[] = "Set which window messages to collect statistics for";
+static char showArea[] = "Position module window to current area";
+#endif
 
 /* in the order of HT_ */
 static char *hintTexts[] = {
@@ -77,7 +82,7 @@ static char *hintTexts[] = {
 	"Overwrite contents of existing print file",					/* HT_FILE_OVERWRITE */
 	"Cancel print to file, leave original file intact",				/* HT_FILE_CANCEL */
 #ifdef BC30
-	"Area is start of Window procedure",						/* HT_AREA_WINDOW_PROCEDURE */
+	isWindowProcedure,								/* HT_AREA_WINDOW_PROCEDURE */
 #endif
 	noStackTracing,									/* HT_AREA_NO_CALLERS */
 	oneCallerKept,									/* HT_AREA_ONE_CALLER */
@@ -110,8 +115,8 @@ static char *hintTexts[] = {
 	"Add or remove area for current line cursor is on",				/* HT_CHANGE_THIS_LINE */
 #ifdef BC30
 	"Indicate that this area is a window procedure",				/* HT_AREA_IS_WINDOW_PROCEDURE */
-	"Set which window messages to collect statistics for",				/* HT_AREA_MESSAGES */
-	"Set which window messages to collect statistics for",				/* HT_AREAS_MESSAGES */
+	whichMessages,									/* HT_AREA_MESSAGES */
+	whichMessages,									/* HT_AREAS_MESSAGES */
 #endif
 	"Set whether clock ticks are counted for calls from this area",			/* HT_MODULE_TIMING */
 	"Display a line number in source file",						/* HT_MODULE_LINE */
@@ -283,9 +288,9 @@ static char *hintTexts[] = {
 	"Pick a source module to load",							/* HT_PICK_MODULE */
 	"Load the highlighted source module",						/* HT_MODULE_LOAD */
 	"Set the maximum coverage area count",						/* HT_COVERAGE_MAXIMUM */
-	"Position module window to current area",					/* HT_COVERAGE_MODULE */
+	showArea,									/* HT_COVERAGE_MODULE */
 	"Select method of displaying coverage areas",					/* HT_COVERAGE_DISPLAY */
-	"Position module window to current area",					/* HT_COVERAGE_POSITION */
+	showArea,									/* HT_COVERAGE_POSITION */
 	"Choose which areas to display",						/* HT_COVERAGE_WHICH */
 	"Choose summary grouping",							/* HT_COVERAGE_GROUPING */
 	"Choose sorting of coverage areas",						/* HT_COVERAGE_SORT */

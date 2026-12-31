@@ -69,15 +69,26 @@ EARLIER_AT, EARLIER_OLD = 0x884C8, bytes.fromhex('837E0A01')
 # pointer away, so that the lines that note it are never reached. TD.EXE keeps such values wherever it uses them again: its compiler
 # did not have the branch yet. The change takes the `jae' away.
 KEEPS_AT, KEEPS_OLD = 0x769C2, bytes.fromhex('7303E98100')
+# A far address `table + n`, computed once more while the registers still have it: the released compiler leaves the instructions out only when the segment
+# is in a register, too. The one before did it as well when the segment is pushed from memory. TPROF.EXE shows it once, in dropArea()
+AGAIN_AT, AGAIN_OLD, AGAIN_NEW = 0x7607C, bytes.fromhex('7503E95805'), bytes.fromhex('EB03E95805')
+SEGMENT_AT = 0x760AA                    # where the pass compares the segment's register: a register 0FFh, which is none, is now accepted
+SEGMENT_OLD = bytes.fromhex('8A46E498C1E00405EA818BF0FF348B46E62D020050FF7402E89CF38BD0')
+SEGMENT_NEW = bytes.fromhex('8A46E49840741AC1E00405DA8196FF348B46E6484850FF7402E89BF392')
 
 
 def earlier30(out):
-    """a copy of 3.0's BCC.EXE as it was before the release: the record limit, and the values stored through pointers; its path"""
+    """a copy of 3.0's BCC.EXE as it was before the release: the record limit, the values stored through pointers, and
+    the addresses computed again; its path"""
     d = bytearray(open(os.path.join(lib.TC, 'BC30', 'BIN', 'BCC.EXE'), 'rb').read())
     if d[EARLIER_AT:EARLIER_AT + 4] != EARLIER_OLD:
         sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
     if d[KEEPS_AT:KEEPS_AT + 5] != KEEPS_OLD:
         sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
+    for at, old, new in (AGAIN_AT, AGAIN_OLD, AGAIN_NEW), (SEGMENT_AT, SEGMENT_OLD, SEGMENT_NEW):
+        if d[at:at + len(old)] != old:
+            sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
+        d[at:at + len(old)] = new
     d[EARLIER_AT + 3] = 0x0B
     d[KEEPS_AT:KEEPS_AT + 2] = b'\x90\x90'
     path = os.path.join(out, 'BCC.EXE')

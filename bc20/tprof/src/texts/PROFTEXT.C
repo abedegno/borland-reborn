@@ -1,4 +1,5 @@
 /* tprof data: DS:16B0 */
+/* tprof bc30 data: DS:1396 */
 /* opts: -mm -O -d -Y -Z */
 /* PROFTEXT.C: the profiler's version of ../../../td/src/texts/TEXTS.C: texts that several files use, and the tables of
    the keys that every window has. Of a text without a line in a header no use was found but in the tables here and in
@@ -59,7 +60,7 @@ char hashText[] = "#";
 char dotText[] = ".";
 char starText[] = "*";
 char cancelText[] = "Cancel";
-char okText[] = "Ok";
+char okText[] = BY_VERSION("Ok", "OK");
 char defaultConfiguration[] = "tfconfig.tf";
 char helpFileName[] = "tfhelp.tfh";
 char statisticsMask[] = "*.tfs";		/* no use was found: MAINCMDS.C has a text of its own */
@@ -209,6 +210,11 @@ char exclamationText[] = "!";
 char atText[] = "@";
 char colonText[] = ":";
 char coverageText[] = "Coverage";
+#ifdef BC30
+char messagesTitle[] = "Windows messages";
+char pasteWord[] = "Paste";
+char fileTitle[] = "File";
+#endif
 
 /* for texts that are put together. Many files use it, each for a moment */
 char scratch[82];

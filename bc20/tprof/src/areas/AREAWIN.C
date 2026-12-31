@@ -8,6 +8,9 @@
    The profiler does not only change the areas: it keeps a list of what the user has asked for, areasRequests. When a program is
    loaded again its addresses can be others, so the areas are thrown away and all changes are carried out once more. The same
    list goes into the file .tfa. */
+#ifdef BC30
+#define OLD_ADDRESSTEXT		/* ROUTINES.H */
+#endif
 #include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
@@ -19,6 +22,13 @@
 #include "ASK.H"
 #include "CODEWIN.H"
 #include "COLLECT.H"
+#ifdef BC30
+#include "COVERAGE.H"
+#include "MSGCOUNT.H"
+#include "SYMLOAD.H"
+#include "LOADPROG.H"
+#include "WINPROG.H"
+#endif
 #include "COMMANDS.H"
 #include "CONFIG.H"
 #include "DIALOG.H"
@@ -54,16 +64,39 @@ typedef struct {
 #define LINE_WIDTH	81
 #define FEW		100		/* chooseFirstAreas(): with fewer lines or routines all of them become areas */
 
-list *areaHistory;			/* of what was typed in askARoutine() */
+#ifdef BC30
+char readingForTable = 0;
+char savedOptions[sizeof(countedKinds)];	/* wantedKinds as they were before a file was read */
+char menuAdds;
+#else
+char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts
+					   no structure */
 char areasTooMany;
 char changeToDo;
 list *areasRequests;
 char menuAdds;
 char newValue;
 char newOption;
-char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts
-					   no structure */
+#endif
+list *areaHistory;			/* of what was typed in askARoutine() */
 
+#ifdef BC30
+extern menuItem MENU_FAR addItems[], MENU_FAR removeItems[], MENU_FAR areaItems[];
+menu MENU_FAR addAreasMenu = { addItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR addItems[] = {
+	{ "All routines", 'A', DO(doAll), 138, 0, 0, MI_CLOSES, HT_AREAS_ALL },
+	{ "Module", 'M', DO_ASKS(useAModule), 139, 0, 0, MI_CLOSES, HT_AREAS_MODULE },
+	{ "Routine...", 'R', DO(askARoutine), 140, 0, 0, MI_CLOSES, HT_AREAS_ROUTINE },
+	{ 0 }
+};
+menu MENU_FAR removeAreasMenu = { removeItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR removeItems[] = {
+	{ "All areas", 'A', DO(doAll), 141, 0, 0, MI_CLOSES, HT_AREAS_DELETE_ALL },
+	{ "Module", 'M', DO_ASKS(useAModule), 142, 0, 0, MI_CLOSES, HT_AREAS_DELETE_MODULE },
+	{ "This area", 'T', DO(askARoutine), 143, 0, 0, MI_CLOSES, HT_AREAS_DELETE_ONE },
+	{ 0 }
+};
+#else
 extern menuItem MENU_FAR sortItems[], MENU_FAR whatItems[], MENU_FAR areaItems[];
 menu MENU_FAR sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
 menuItem MENU_FAR sortItems[] = {
@@ -81,16 +114,22 @@ menuItem MENU_FAR whatItems[] = {
 	{ 0, 'R', askARoutine, 0, 0, 136, 0, 0, MI_CLOSES, HT_AREAS_ROUTINE },
 	{ 0 }
 };
+#endif
 menu MENU_FAR areaMenu = { areaItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR areaItems[] = {
-	{ "Add areas", 'A', runAreasMenu, 0, MF_ARROW, 132, 0, 0, MI_CLOSES, HT_AREAS_ADD },
-	{ "Remove areas", 'R', removeAreaMenu, 0, MF_ARROW, 133, 0, 0, MI_CLOSES, HT_AREAS_REMOVE },
-	{ inspectText, 'I', inspectAreaText, 0, 0, 127, 0, 1, MI_CLOSES, HT_AREAS_INSPECT },
-	{ "Options", 'O', setOptions, 0, MF_ASKS, 126, 0, 0, MI_CLOSES, HT_AREAS_OPTIONS },
+	{ "Add areas", 'A', runAreasMenu, 0, MF_ARROW, BY_VERSION(132, 136), 0, 0, MI_CLOSES, HT_AREAS_ADD },
+	{ "Remove areas", 'R', removeAreaMenu, 0, MF_ARROW, BY_VERSION(133, 137), 0, 0, MI_CLOSES, HT_AREAS_REMOVE },
+	{ inspectText, 'I', inspectAreaText, 0, 0, BY_VERSION(127, 131), 0, 1, MI_CLOSES, HT_AREAS_INSPECT },
+	{ "Options", 'O', setOptions, 0, MF_ASKS, BY_VERSION(126, 130), 0, 0, MI_CLOSES, HT_AREAS_OPTIONS },
+#ifdef BC30
+	{ "Sort            ", 'S', changeSorting, sortingOrderText, 0, 118, 0, 0, MI_SETTING, HT_AREAS_SORT },
+#else
 	{ "Sort            ", 'S', pickSortMenu, sortingOrderText, MF_ARROW, 114, 0, 0, MI_SETTING, HT_AREAS_SORT },
+#endif
 	{ 0 }
 };
-paneType areaListPane = { showAreas, areasWindowKey, 0, markAreaLine, &areaMenu, 137 };
+#define AREAS_HELP	BY_VERSION(137, 144)		/* topic in the help file */
+paneType areaListPane = { showAreas, areasWindowKey, 0, markAreaLine, &areaMenu, CLICK_AND_HELP(0, AREAS_HELP) };
 char *actionTexts[] = { normalText, stopText, enableText, disableText };
 
 #pragma codeseg AREAPANE_TEXT
@@ -106,20 +145,72 @@ void far showAreas(window *w, int what)
 		showList(w, d->lines, what);
 	else
 		showListAndCursor(w, d->lines, what);
+#ifdef BC30
+	writeHeading();
+#endif
 }
+
+#ifdef BC30
+area far * far currentArea(window *w)
+{
+	areasData *d;
+	int n;
+
+	if (countAreas()) {
+		d = w->data;
+		n = d->lines->line - 1;
+		return d->sorting == BY_NAME ? areaByName(n) : areaAtPlace(n);
+	}
+	return 0;
+}
+
+int far removeThisArea(window *w)
+{
+	area far *a;
+	address at;
+
+	if ((a = currentArea(w)) != 0) {
+		at = a->at;
+		doTheChanges(setArea(&at, -1, SA_REMOVE));
+	}
+	return 0;
+}
+
+int far inspectAreaText(window *w)
+{
+	area far *a;
+
+	if ((a = currentArea(w)) != 0)
+		inspectAreaCode(a);
+	else
+		shortBeep();
+}
+#endif
 
 int far areasWindowKey(window *w, int key)
 {
 	int answer;
 	areasData *d = w->data;
+#ifdef BC30
+	int shift;
+#endif
 
 	answer = 1;
+#ifdef BC30
+	shift = d->lines->shift;
+#endif
 	if (isDeleteKey(key))
 		removeThisArea(w);
 	else if (key == K_ENTER)
 		inspectAreaText(w);
 	else
 		answer = d->sorting == BY_ADDRESS ? listKey(w, d->lines, key) : findAnyLine(w, d->lines, key);
+#ifdef BC30
+	if (d->lines->shift != shift) {
+		writeHeading();
+		showLine(w, -1);
+	}
+#endif
 	return answer;
 }
 
@@ -143,14 +234,25 @@ void far writeHeading(void)
 {
 	place at;
 	window *w;
+#ifdef BC30
+	listPane *l;
+#endif
 
 	if ((w = openWindowOfKind(W_AREAS)) != 0) {
+#ifdef BC30
+		l = DATA(w)->lines;
+#endif
 		at.column = 0;
 		at.row = -1;
 		sprintf(scratch, "  Name%*c", nameWidth - 6, ' ');
-		strncat(scratch, "   Start  Length  Clock    Action  Callers", LINE_WIDTH - nameWidth - 7);
+		strncat(scratch, BY_VERSION("   Start  Length  Clock    Action  Callers",
+			"   Start  Length  Clock    Action  Callers  Winproc"), LINE_WIDTH - nameWidth - 7);
 		fillLine(w, -1, ' ');
+#ifdef BC30				/* they move with the lines, and stand as far to the right as the cursor drives them */
+		putText(w, &at, scratch + l->shift + larger(0, l->typed - (insideWidth(w) - 1)));
+#else
 		putText(w, &at, scratch);
+#endif
 	}
 }
 
@@ -171,8 +273,12 @@ char * far describeAreaLine(int n, void *data)
 	n--;
 	a = ((areasData *)data)->sorting == BY_NAME ? areaByName(n) : areaAtPlace(n);
 	paddedAreaName(scratch, a);
-	sprintf(spelledName, " %4.4x:%4.4x %4.4x  %-10s%-9s%-8s", a->at.segment, a->at.offset, a->length,
-		timingTexts[a->options.timing], actionTexts[a->options.action], callerTexts[a->options.callers]);
+	sprintf(spelledName, BY_VERSION(" %4.4x:%4.4x %4.4x  %-10s%-9s%-8s", " %4.4x:%4.4x %4.4x  %-10s%-9s%-8s%-9s"), a->at.segment, a->at.offset, a->length,
+		timingTexts[a->options.timing], actionTexts[a->options.action], callerTexts[a->options.callers]
+#ifdef BC30
+		, a->options.isWindowProcedure ? "Yes" : noText
+#endif
+		);
 	strncat(scratch, spelledName, LINE_WIDTH - strlen(scratch) - 1);
 	return scratch;
 }
@@ -182,7 +288,6 @@ char * far describeAreaLine(int n, void *data)
 /* ---- the changes and the window */
 
 place leastAreasWindow = { 40, 7 }, areasWindowSize = { 60, 8 };
-#define AREAS_HELP	137		/* topic in the help file */
 windowType areasWindowType = { &leastAreasWindow, SET_DATA, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData),
 	AREAS_HELP };
 
@@ -225,6 +330,9 @@ void far pascal carryOutChanges(int all)
 	assignCounters();
 	redrawAreas();
 	followProgram(1);
+#ifdef BC30
+	renewMessageAreas();
+#endif
 	if ((w = openWindowOfKind(W_PROFILE)) != 0)
 		refreshWholeProfile(w);
 }
@@ -393,8 +501,9 @@ int far pascal cancelChangeOfArea(address *at, char which, char what)
 
 	count = listCount(areasRequests);
 	place = 0;
-	for (n = count; n > 0; n--)
-		if ((c = listItem(areasRequests, n)) != 0)
+	for (n = count; n > 0; n--) {
+		c = listItem(areasRequests, n);
+		if (c)
 			if (c->which == AREAS_ROUTINE || c->which == AREAS_LINE || c->which == AREAS_ADDRESS) {
 				if (what != CH_ANY) {
 					if (what != CH_OPTION || c->option == newOption && c->value == newValue)
@@ -412,6 +521,7 @@ int far pascal cancelChangeOfArea(address *at, char which, char what)
 					place = count - n + 1;
 				}
 			}
+	}
 	return place;
 }
 
@@ -424,12 +534,14 @@ int far pascal dropRequestsForModule(int module)
 
 	count = listCount(areasRequests);
 	found = 0;
-	for (n = count; n > 0; n--)
-		if ((c = listItem(areasRequests, n)) != 0 && (c->which == AREAS_MODULE || c->which == AREAS_LINES)
+	for (n = count; n > 0; n--) {
+		c = listItem(areasRequests, n);
+		if (c && (c->which == AREAS_MODULE || c->which == AREAS_LINES)
 		&& c->at.offset == module) {
 			removeRange(areasRequests, n, 1, 1);
 			found = 1;
 		}
+	}
 	return found;
 }
 
@@ -447,12 +559,43 @@ void far doTheChanges(int all)
 {
 	window *w;
 
+#ifdef BC30
+	if (profileMode != MODE_COVERAGE) {
+#endif
 	carryOutChanges(all);
 	if ((w = openWindowOfKind(W_AREAS)) != 0)
 		renewAreaWindow(w);
+#ifdef BC30
+	}
+#endif
 }
 
 /* the areas and their counters are allocated anew, which needs the program loaded again */
+#ifdef BC30
+int far useAreaLimit(int most, int windowProcedures, int always)
+{
+	int done = 1;
+	int before = maxAreas;
+	int proceduresBefore = mostWindowProcedures;
+
+	if (always || setMostAreas(most) | setMostWindowProcedures(windowProcedures))
+		if (hasProgramName()) {
+			if ((done = reloadTheProgram()) == 0) {
+				setMostAreas(before);
+				setMostWindowProcedures(proceduresBefore);
+				reloadTheProgram();
+			}
+			saveProfile();
+		} else {
+			disposeFarBlocks();
+			if (newAreas()) {
+				disposeFarBlocks();
+				done = 0;
+			}
+		}
+	return done;
+}
+#else
 int far useAreaLimit(int most)
 {
 	int done = 1;
@@ -473,6 +616,7 @@ int far useAreaLimit(int most)
 		}
 	return done;
 }
+#endif
 
 /* before newOption of the area is set to another value: when it is not the usual one now, the change that
    made it so is taken out of the list. The answer is that of cancelChangeOfArea() */
@@ -494,6 +638,10 @@ static int near pascal cancelOldOption(area far *a)
 	case OPTION_ACTION:
 		isSet = (newValue = a->options.action) != ACTION_NORMAL;
 		break;
+#ifdef BC30				/* match */
+	default:
+		break;
+#endif
 	}
 	if (isSet)
 		place = cancelChangeOfArea(&at, 0, CH_OPTION);
@@ -552,6 +700,24 @@ void far pascal toggleTimingOfArea(area far *a)
 		setNewOption(a, place);
 	}
 }
+
+#ifdef BC30
+void far pascal makeUsualArea(area far *a)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_WINDOW_PROCEDURE;
+	newValue = 0;
+	setNewOption(a, cancelOldOption(a));
+}
+
+void far pascal makeWindowProcedure(area far *a)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_WINDOW_PROCEDURE;
+	newValue = 1;
+	setNewOption(a, 0);
+}
+#endif
 
 void far pascal setSeparate(area far *a)
 {
@@ -627,6 +793,15 @@ void far startChanges(void)
 
 char *orderNames[] = { "Name", "Address" };
 
+#ifdef BC30
+int far changeSorting(void)
+{
+	areasData *d = frontWindow->data;
+
+	d->sorting = 1 - d->sorting;
+	renewAreaWindow(frontWindow);
+}
+#else
 int far orderByName(void)
 {
 	areasData *d = frontWindow->data;
@@ -660,6 +835,7 @@ int far pickSortMenu(void)
 	}
 	return 0;
 }
+#endif
 
 char * far sortingOrderText(void)
 {
@@ -714,7 +890,7 @@ int far setNormal(void)
 	return 1;
 }
 
-/* bug (seen by running): the last area is not printed */
+/* bug (seen by running) before 3.0: the last area is not printed */
 void far pascal printAreaList(window *w)
 {
 	char line[PRINTED_LINE];
@@ -729,7 +905,11 @@ void far pascal printAreaList(window *w)
 		strncat(line, "   Start  Length  Clock    Action  Callers", PRINTED_LINE - 2 - nameWidth - 5);
 		printLine(line);
 		printLine("");
+#ifdef BC30
+		for (n = 1; n <= areaTotal; n++)
+#else
 		for (n = 1; n < areaTotal; n++)
+#endif
 			printLine(describeAreaLine(n, d));
 	}
 }
@@ -743,6 +923,7 @@ int far pascal compareTwoPlaces(address *a, address *b)
 	return a->offset - b->offset;
 }
 
+#ifndef BC30				/* there they are in the overlay of the pane, above */
 area far * far currentArea(window *w)
 {
 	areasData *d;
@@ -777,6 +958,7 @@ int far inspectAreaText(window *w)
 	else
 		shortBeep();
 }
+#endif
 
 int far doAll(void)
 {
@@ -792,17 +974,77 @@ int far useAModule(void)
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
-	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0
-	&& (module = sourceModule(module)) != 0) {
-		all = 0;
-		if (menuAdds == CH_REMOVE)
-			all = dropRequestsForModule(module);
-		requestAreasChange(moduleNameAt(module), 0, AREAS_MODULE, menuAdds);
-		doTheChanges(all);
+	else {
+#ifdef BC30
+		module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, (lineCounter)sourceModules, 0, 0, FIND_SORTED);
+		if (module && (module = sourceModule(module)) != 0) {
+#else
+		if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0
+		&& (module = sourceModule(module)) != 0) {
+#endif
+			all = 0;
+			if (menuAdds == CH_REMOVE)
+				all = dropRequestsForModule(module);
+			requestAreasChange(moduleNameAt(module), 0, AREAS_MODULE, menuAdds);
+			doTheChanges(all);
+		}
 	}
 	return 1;
 }
 
+#ifdef BC30
+int far askForRoutine(list **history, int title, int message, address *at)
+{
+	char *name;
+	int answer;
+	window *w;
+
+	answer = 0;
+	if ((name = askText(&headings[title], history)) != 0) {
+		w = findKind(W_MODULE);
+		addressOfThisWindow(w ? w : frontWindow, at);
+		if (evaluateRoutine(at, name, 0)) {
+			answer = setArea(at, 1, menuAdds);
+			if (answer != -1) {
+				doTheChanges(answer);
+				answer = 1;
+			}
+		} else
+			showMessage(&errors[message]);
+		dispose(name);
+	}
+	return answer;
+}
+
+int far askARoutine(void)
+{
+	address at;
+
+	if (menuAdds == CH_ADD)
+		return askForRoutine(&areaHistory, ENTER_ROUTINE, NOT_A_ROUTINE, &at) > 0;
+	return removeThisArea(frontWindow);
+}
+
+int far runAreasMenu(void)
+{
+	int answer;
+
+	menuAdds = CH_ADD;
+	if ((answer = runMenu(&addAreasMenu)) != 0)
+		redraw = 1;
+	return answer;
+}
+
+int far removeAreaMenu(void)
+{
+	int answer;
+
+	menuAdds = CH_REMOVE;
+	if ((answer = runMenu(&removeAreasMenu)) != 0)
+		redraw = 1;
+	return answer;
+}
+#else
 int far askARoutine(void)
 {
 	char *name;
@@ -855,30 +1097,39 @@ int far removeAreaMenu(void)
 	whatMenu.items[ITEM_ROUTINE].key = 'T';
 	return runWhatMenu();
 }
+#endif
 
 /* items of the dialog "Area options" */
 #define FIRST_ACTION	1
 #define FIRST_CALLERS	6
 #define FIRST_TIMING	10
-#define OK_BUTTON	12
+#ifdef BC30
+#define WINDOW_PROCEDURE 12
+#define MESSAGES_BUTTON	13
+#endif
+#define OK_BUTTON	BY_VERSION(12, 14)
 extern dialogItem areaOptionItems[];
-dialog optionsDialog = { { 0, 0 }, { 56, 9 }, 1, 0, 0, OK_BUTTON, "Area options", areaOptionItems };
+dialog optionsDialog = { { 0, 0 }, { BY_VERSION(56, 62), 9 }, 1, 0, 0, OK_BUTTON, "Area options", areaOptionItems };
 dialogItem areaOptionItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 13, 4 }, BOX, "Operation" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 125, HT_AREA_OPERATION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, 125, HT_AREA_OPERATION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, 125, HT_AREA_OPERATION },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, 125, HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, BY_VERSION(125, 129), HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, BY_VERSION(125, 129), HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, BY_VERSION(125, 129), HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, BY_VERSION(125, 129), HT_AREA_OPERATION },
 	{ DI_TEXT, { 18, 1 }, { 17, 3 }, BOX, "Callers" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "None", 'o', { 0 }, 124, HT_AREA_CALLERS },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate", 'I', { 0 }, 124, HT_AREA_CALLERS },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All callers", 'A', { 0 }, 124, HT_AREA_CALLERS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "None", 'o', { 0 }, BY_VERSION(124, 128), HT_AREA_CALLERS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate", 'I', { 0 }, BY_VERSION(124, 128), HT_AREA_CALLERS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All callers", 'A', { 0 }, BY_VERSION(124, 128), HT_AREA_CALLERS },
 	{ DI_TEXT, { 39, 1 }, { 14, 2 }, BOX, "Timing" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 123, HT_AREA_TIMING },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 123, HT_AREA_TIMING },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, BY_VERSION(123, 127), HT_AREA_TIMING },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, BY_VERSION(123, 127), HT_AREA_TIMING },
+#ifdef BC30
+	{ DI_CHECK, { 40, 5 }, { 0, 0 }, DF_STOP | DF_GROUP, "Window procedure", 'W', { 0 }, 400, HT_AREA_WINDOW_PROCEDURE },
+	{ DI_BUTTON, { 40, 7 }, { 0, 0 }, DF_STOP | DF_GROUP, "Messages...", 'M', { 0 }, 399, HT_AREA_IS_WINDOW_PROCEDURE },
+#endif
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 12, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 126, HT_HELP },
+	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, BY_VERSION(126, 130), HT_HELP },
 	{ DI_END }
 };
 #define AREA		(*(area far **)context)
@@ -892,7 +1143,30 @@ int far optionsBoxEvent(dialog *d, int item, int event, void *context, int key)
 		selectRadioButton(d, FIRST_ACTION, AREA->options.action);
 		selectRadioButton(d, FIRST_CALLERS, AREA->options.callers);
 		selectRadioButton(d, FIRST_TIMING, AREA->options.timing);
+#ifdef BC30
+		if (isWindows())
+			switchBoxOn(d, WINDOW_PROCEDURE, AREA->options.isWindowProcedure);
+		else
+			setItemOff(d, WINDOW_PROCEDURE);
+		if (isChecked(d, WINDOW_PROCEDURE))
+			refreshItem(d, MESSAGES_BUTTON);
+		else
+			setItemOff(d, MESSAGES_BUTTON);
+#endif
 		return 1;
+#ifdef BC30
+	case DE_PRESSED:
+		if (item == MESSAGES_BUTTON)
+			chooseMessages(AREA);
+		break;
+	case DE_CHANGED:
+		if (item == WINDOW_PROCEDURE)
+			if (isChecked(d, WINDOW_PROCEDURE))
+				refreshItem(d, MESSAGES_BUTTON);
+			else
+				setItemOff(d, MESSAGES_BUTTON);
+		break;
+#endif
 	case DE_DONE:
 		if (item == OK_BUTTON) {
 			if ((chosen = whichIsOn(d, FIRST_ACTION)) != AREA->options.action)
@@ -933,8 +1207,23 @@ int far optionsBoxEvent(dialog *d, int item, int event, void *context, int key)
 					makeCombined(AREA);
 					break;
 				}
+#ifdef BC30
+			if ((chosen = isChecked(d, WINDOW_PROCEDURE)) != AREA->options.isWindowProcedure) {
+				switch (chosen) {
+				case 0:
+					makeUsualArea(AREA);
+					break;
+				case 1:
+					makeWindowProcedure(AREA);
+					break;
+				}
+				renewMessageAreas();
+			}
+#endif
 		}
+#ifndef BC30				/* match */
 		break;
+#endif
 	}
 	return 0;
 }
@@ -952,6 +1241,13 @@ int far setOptions(window *w)
 	}
 	return 0;
 }
+
+#ifdef BC30
+void far setMenuAdds(char what)
+{
+	menuAdds = what;
+}
+#endif
 
 #pragma codeseg AREAFILE_TEXT
 
@@ -974,12 +1270,339 @@ int far setOptions(window *w)
 #define AF_OPTIONS	0x4006		/* wantedKinds, four bytes */
 #define AF_TICKS	0x4007		/* a word: ticksPerSecond */
 #define AF_MODE		0x4008		/* a byte: profileMode */
+#ifdef BC30				/* these three are new */
+#define AF_MOST_PROCEDURES 0x4009	/* a word: mostWindowProcedures */
+#define AF_PROCEDURE	0x400A		/* text without a 0 at its end: a window procedure, as addressText() names it ... */
+#define AF_MESSAGES	0x400B		/* ... and words: the messages that are counted for it */
+#endif
 /* AF_OPTIONS to AF_MODE stand between AF_MOST_AREAS and the changes. The second part, the interrupts that are
-   watched, is INTCOUNT.C's and begins with WATCHED_BEGIN */
+   watched, is INTCOUNT.C's and begins with WATCHED_BEGIN. From 3.0 on the Coverage window has a part, too: AR_COVERAGE */
 /* A file .tfs, with statistics, has all this behind its own first text, and then the counters: see MAINCMDS.C */
 
 /* what is profiled in a program that has just been loaded: what its file .tfa says. When there is no file: all lines of the main
    module, if the program has few; all routines, if they are few; or else the routines of the main module */
+#ifdef BC30
+void far chooseUsualAreas(void)
+{
+	window *w;
+	address at;
+	int module;
+
+	at = programAt;
+	changeToDo = CH_ADD;
+	programStartPlace(&at);
+	if ((module = moduleNumber(&at)) == 0)
+		module = sourceModule(1);
+	if (profileMode == MODE_COVERAGE)
+		coverModule((unsigned)routineCount < FEW ? 0 : module);
+	else {
+		if (lineCount() < FEW) {
+			if (module)
+				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
+		} else if ((unsigned)routineCount < FEW)
+			addAreasOfModules(CH_ADD);
+		else if (module)
+			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
+		carryOutChanges(1);
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
+			renewAreaWindow(w);
+	}
+	wantedKinds.callers = 0;
+	wantedKinds.files = profileMode == MODE_COVERAGE || windowsProgram ? 0 : 1;
+	wantedKinds.interrupts = 0;
+	wantedKinds.overlays = withOverlays ? 1 : 0;
+}
+
+void far chooseFirstAreas(void)
+{
+	if (hasProgramName() && !loadAreas())
+		chooseUsualAreas();
+}
+
+/* bug (read, not run): the copy with the segment counted from where the program was loaded is made for nothing: C itself is written. So the
+   address of an area that has no name is wrong when the program is loaded elsewhere the next time, for readAreaPart() adds loadSegment */
+int far writeChange(areaChange *c, int file)
+{
+	char length;
+	areaChange copy;
+
+	length = strlen(c->text) + sizeof(areaChange) - 1;
+	copy = *c;
+	if (c->which == 0)
+		return 1;
+	if (c->which == AREAS_ADDRESS && !isWindows())
+		copy.at.segment -= loadSegment;
+	return writeRecordToFile(file, AF_CHANGE, length, c);
+}
+
+/* for forEachMessageList() */
+void far writeMessageList(area far *a, list *messages, int file)
+{
+	char text[82];
+
+	addressText(&a->at, text, a->kind);
+	writeRecordToFile(file, AF_PROCEDURE, strlen(text), text);
+	writeRecordToFile(file, AF_MESSAGES, listCount(messages) * sizeof(int), messages->items);
+}
+
+static int near pascal writeAreaPart(int file)
+{
+	int most;
+	int done;
+	char *name;
+
+	name = programPath();
+	most = maxAreas;
+	writeRecordToFile(file, AF_BEGIN, 0, 0);
+	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
+	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
+	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
+	most = mostWindowProcedures;
+	writeRecordToFile(file, AF_MOST_PROCEDURES, sizeof(int), &most);
+	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
+	writeRecordToFile(file, AF_OPTIONS, sizeof(countedKinds), &wantedKinds);
+	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
+	forEachMessageList((messageListVisitor)writeMessageList, file);
+	writeRecordToFile(file, AF_AREAS_END, 0, 0);
+	return done;
+}
+
+int far pascal writeAreaRecords(int file)
+{
+	int done = 1;
+
+	if ((done = writeAreaPart(file)) != 0 && (done = saveCoverageSpecs(file)) != 0)
+		done = writeInterrupts(file);
+	writeRecordToFile(file, AF_END, 0, 0);
+	return done;
+}
+
+/* for searchTables(): a Windows program and each of its libraries have a file, in the current directory */
+int far saveAreasOfTable(void)
+{
+	int file;
+
+	strcpy(scratch, nameIn(currentTable->program));
+	changeExt(scratch, areasExtension);
+	file = open(scratch, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
+	if (file != -1) {
+		if (putStart(file, areasFileText))
+			writeAreaRecords(file);
+		close(file);
+	}
+	return 1;
+}
+
+/* bug (read, not run): interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file
+   is written even when there is nothing to keep */
+void far saveAreasNow(void)
+{
+	int file;
+	char *name;
+
+	if (readingAreas == 0 && (listCount(areasRequests) > 0 || specCount() || interruptsWatched) && hasProgramName())
+		if (isWindows())
+			searchTables((int (far *)(void *))saveAreasOfTable, 1, 0);
+		else if ((name = newNameWith(areasExtension)) != 0) {
+			file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
+			dispose(name);
+			if (file != -1) {
+				if (putStart(file, areasFileText))
+					writeAreaRecords(file);
+				close(file);
+			}
+		}
+}
+
+/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
+   and that counts as going well */
+static int near pascal readAreaPart(int file, int forTable)
+{
+	window *w;
+	int failed;
+	int length;
+	int ended;
+	int most;
+	int procedures;
+	int changed;			/* there is a new number of areas or window procedures, or another mode */
+	int modeBefore;
+	char *savedName, *ourName;
+	areaChange c;
+	char *record;
+	char *text;
+	int found;
+	char name[300];
+	int used;
+
+	failed = 0;
+	ended = 0;
+	most = 0;
+	procedures = 0;
+	changed = 0;
+	modeBefore = profileMode;
+	while (!failed && !ended) {
+		used = 0;
+		switch (readHeader(file, &length)) {
+		case AF_PROGRAM:
+			readRecordFromFile(file, used = smaller(length, 127), name);
+			name[used] = 0;
+			if (hasProgramName() || readingForTable) {
+				savedName = nameIn(name);
+				ourName = nameIn(programPath());
+				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
+					failed = 1;
+			} else {
+				loadProgramNamed(copyText(name));
+				if (!hasProgramName())
+					failed = 1;
+			}
+			break;
+		case AF_MOST_AREAS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &most);
+			changed = 1;
+			disposeOfAllAreas();
+			break;
+		case AF_MOST_PROCEDURES:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &procedures);
+			changed = 1;
+			disposeOfAllAreas();
+			break;
+		case AF_OPTIONS:
+			readRecordFromFile(file, used = smaller(length, sizeof(countedKinds)), &wantedKinds);
+			if (!withOverlays)
+				wantedKinds.overlays = 0;
+			break;
+		case AF_TICKS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
+			break;
+		case AF_MODE:
+			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
+			if ((changed = profileMode != modeBefore) != 0 && !forTable && (profileMode == MODE_COVERAGE || modeBefore == MODE_COVERAGE)) {
+				profileMode = modeBefore;
+				failed = 1;
+			}
+			offerForMode();
+			break;
+		case AF_CHANGE:
+			if (profileMode == MODE_COVERAGE)
+				break;
+			if (most == 0)
+				failed = 1;
+			else if ((record = newZeroed(length + 1)) != 0) {
+				found = 0;
+				readRecordFromFile(file, used = length, record);
+				movmem(record, &c, sizeof(areaChange) - 1);
+				text = record + sizeof(areaChange) - 1;
+				changeToDo = c.what;
+				newOption = c.option;
+				newValue = c.value;
+				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
+					found = 1;
+				else if (c.which == AREAS_LINE)
+					found = evaluateLineOnly(&c.at, text) != 0;
+				else if (c.which != AREAS_ADDRESS)
+					found = evaluateRoutine(&c.at, text, 0) != 0;
+				else {
+					if (!isWindows())
+						c.at.segment += loadSegment;
+					found = 1;
+				}
+				if (found)
+					newAreaChange(&c.at, c.which, text);
+				else
+					ended = 1;
+				dispose(record);
+			} else
+				failed = 1;
+			break;
+		case AF_PROCEDURE:
+			if (profileMode != MODE_COVERAGE) {
+				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
+				name[used] = 0;
+				if (!evaluateRoutine(&c.at, name, 0))
+					ended = 1;
+			}
+			break;
+		case AF_MESSAGES:
+			if (profileMode != MODE_COVERAGE) {
+				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
+				addMessageArea(&c.at, (int *)name, used / (int)sizeof(int));
+			}
+			break;
+		case AF_AREAS_END:
+			ended = 1;
+			break;
+		default:
+			break;
+		}
+		if (!skipRecord(file, length - used))
+			failed = 1;
+	}
+	if (changed)
+		failed = !useAreaLimit(profileMode == MODE_COVERAGE ? 0 : most ? most : maxAreas,
+			profileMode == MODE_COVERAGE ? 0 : procedures ? procedures : mostWindowProcedures, 0);
+	skipRecord(file, 0);
+	if (profileMode != MODE_COVERAGE) {
+		carryOutChanges(1);
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
+			renewAreaWindow(w);
+	}
+	changedKind(W_MODULE);
+	return failed;
+}
+
+int far pascal readAreasAndSettings(int file, int forTable)
+{
+	int first;
+	int length;
+	int id;
+	int failed;
+
+	failed = 0;
+	first = 1;
+	if (!readingAreas) {
+		readingAreas = 1;
+		for (;;) {
+			id = readHeader(file, &length);
+			if (id == AF_BEGIN) {
+				movmem(&wantedKinds, savedOptions, sizeof(savedOptions));
+				if ((failed = readAreaPart(file, forTable)) != 0)
+					movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
+			} else if (id == AR_COVERAGE)
+				failed = readCoverageSpecs(file);
+			else if (id == WATCHED_BEGIN)
+				failed = readInterrupts(file);
+			else {
+				if (first)
+					failed = 1;
+				break;
+			}
+			first = 0;
+		}
+		readingAreas = 0;
+	}
+	return failed;
+}
+
+int far loadAreas(void)
+{
+	char *name;
+	int file;
+	int found;
+
+	found = 0;
+	if ((name = newNameWith(areasExtension)) != 0) {
+		file = open(name, O_RDONLY | O_BINARY);
+		dispose(name);
+		if (file != -1) {
+			if ((found = findMark(file)) != 0)
+				readAreasAndSettings(file, 1);
+			close(file);
+		}
+	}
+	return found;
+}
+#else
 void far chooseFirstAreas(void)
 {
 	address at;
@@ -1204,3 +1827,4 @@ int far loadAreas(void)
 	}
 	return found;
 }
+#endif

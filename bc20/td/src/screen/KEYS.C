@@ -40,7 +40,11 @@ char macroState;
 #define ALREADY_RECORDS	23
 #define OVERWRITE_MACRO	24
 #ifdef BC30
-#define PICK_MACRO	11		/* in listTitles */
+#ifdef PROFILER
+#define PICK_MACRO	9		/* in listTitles */
+#else
+#define PICK_MACRO	11
+#endif
 #else
 #define PRESS_KEY_TO_DELETE 25
 #endif
