@@ -68,9 +68,8 @@ sources here give the same instructions for all of them, addresses left out, but
 
 - Ctrl-Break and protection faults are caught, with the handler of [TLINK 5.0](../tlink/). After Ctrl-Break, MAKE ends with exit code 0.
 - `-S` and `.SWAP` do nothing under the DOS extender. The help does not have `-S` and `-d`.
-- The rest is a run-time library for the DOS extender, which none of the
-  products has. Many of its modules are the same as those of 2.0 or 3.0; the
-  start-up code, the heap and the functions that start programs are not.
+- The rest is a run-time library for the DOS extender, which none of the products has. Most of its modules are those of 2.0 or 3.0, or differ from
+  them in a few instructions. The start-up code and the heap differ more.
 
 ## What the code shows
 
