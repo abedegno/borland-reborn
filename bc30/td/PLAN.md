@@ -66,8 +66,8 @@ More of the kind, each tried with the compiler:
 
 ## State
 
-**`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file. `TPROF.EXE` is next: most of its
-sources are equal, those of the main commands and of the window of areas are being adapted. Then come `TDW.EXE` and `TPROFW.EXE`.
+**`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file.
+**`TPROF.EXE` is, too** (`--tprof`, 123 sources). `TDW.EXE` is next, then `TPROFW.EXE`.
 
 ### What the link showed
 
