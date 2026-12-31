@@ -1,6 +1,6 @@
 # TD.EXE, TPROF.EXE, TDW.EXE and TPROFW.EXE of Borland C++ 3.0
 
-`TD.EXE` and `TPROF.EXE` are rebuilt byte for byte; the two for Windows are work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
+`TD.EXE`, `TPROF.EXE` and `TDW.EXE` are rebuilt byte for byte; `TPROFW.EXE` is work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
 [../../bc20/tdw/src](../../bc20/tdw/src), with what changed under `#ifdef BC30`, and the new ones in [src](src), which
 [TD286.EXE](../td286/README.md) of 3.0 has too.
 
@@ -33,7 +33,7 @@
 
 - **The menus are far data** in all four programs, but not in `TD286.EXE`: `MENU_FAR` in `TD.H`. Each table of items begins a segment, and the next
   `menu` lies behind it, because the source defines a menu before its items.
-- **Some sources are compiled without `-Z`**, as in `TD286.EXE`: `ASKTEXT`, `YESNO`, `MSGBOX`, `PICKLIST` and `WINDOWS` so far. The sign of it: a pointer that is
+- **Some sources are compiled without `-Z`**, as in `TD286.EXE`: `ASKTEXT`, `YESNO`, `MSGBOX`, `PICKLIST` and `WINDOWS`, in `TDW.EXE` also `WINVIDEO`. The sign of it: a pointer that is
   still in a register is loaded again.
 
 ## What the compiler shows of the source
@@ -62,12 +62,19 @@ More of the kind, each tried with the compiler:
 | `!c` for a `char` in a compound condition | widened to an `int`; `c == 0` gives `cmp byte` |
 | `register` | decides for a local variable that is used twice |
 | variables that are used equally often | get registers in the order of their declarations; two of one name in two blocks count for themselves |
+| `pointer + index` with a `long` index | the pointer is loaded first; with an `unsigned` one the index |
+| `(line - 2) * typeSize(x)` | `AX` is pushed for the call; not with `typeSize(x) * (line - 2)` |
+| an inner `if` in front of an `else` | one dead `jmp` more than with a `return` |
+| `else x; goto done;` at the end of a function | a jump to the next instruction; with `else { ... } goto done;` a second one that is never reached |
+| `if (0) { return; }` | not removed completely: jumps stay |
+| a variable declared in an inner block | can get `DX` |
 | `char far a[83] = "..."` | shares the segment of the array before; declared `extern` first and defined without the size it has its own |
 
 ## State
 
 **`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file.
-**`TPROF.EXE` is, too** (`--tprof`, 123 sources). `TDW.EXE` is next, then `TPROFW.EXE`.
+**`TPROF.EXE` is, too** (`--tprof`, 123 sources). **So is `TDW.EXE`** (`tools/link_windows.py`,
+141 sources). `TPROFW.EXE` is next.
 
 ### What the link showed
 
@@ -82,6 +89,22 @@ More of the kind, each tried with the compiler:
 - **Variables that follow each other at an odd address are of one file**, for TLINK begins each file's at an even one. So one file has those of 2.0's `ROUTINES`, `ROUTCNT` and
   `FINDNAME`. That it is `ROUTCNT.C` is a guess.
 - `TIMER.C` has four bytes in front of a `static` table that nothing uses. What they were is not known.
+
+### What the link of `TDW.EXE` showed
+
+- TLINK 5.0 with `/Tw/c/m/s`, then Microsoft's RC, `-k -t`. The library, the start-up module and the stub are those of [2.0's `TDW.EXE`](../../bc20/tdw/README.md). `tools/resources.py`
+  makes the icon and its group from a picture in text, `../tdw/src/TDW.PIC`.
+- **The compiler lists communal variables in the reverse of the order in which a source first declares them**, and TLINK places them as it meets their names. So the
+  uninitialized data shows the order of the declarations in Borland's headers, for each source that is the first to use a variable. 15 sources needed another order; the places
+  say `match:`. 2.0's compiler went by a sum of the letters instead, which is why `TDWNAMES.H` has other names for some variables. 3.0 does not need those.
+- What only one source uses was `static` here (it lies in `_BSS`), but not in `TD.EXE`: `ONLY_HERE` in `PRIVATE.H`.
+- Seven bytes that nothing uses lie between the variables of `SWITCH` and `STEPDONE`. `TD.EXE` has those of `REMOTE.C` there, seven bytes, too. So that source was
+  part of the link without its functions (inferred).
+- **A far call within a segment becomes a near one only when its target is in the first source of that segment.** This holds in all 55 code segments.
+- Segments that Windows loads at the start (`PRELOAD`) are packed only with others of that kind, so all their sources have to be named.
+- The class of a far segment that is not initialized decides that it comes last: `-zFHELPDATA` for `HINTTEXT.C`; the name is ours.
+- `_A000H` and the like, selectors that Windows gives as addresses, were declared as functions. For a variable the compiler writes another kind of relocation, and
+  TLINK 5.0 then marks it as one to be added to.
 
 ## Conventions
 
@@ -98,5 +121,6 @@ More of the kind, each tried with the compiler:
     ../../.venv/bin/python ../../bc20/td/tools/multiseg.py --tdbc30 FILE.C -d all      the differences
     ../../.venv/bin/python ../../bc20/td/tools/list.py ovr125 [OFFSET ...] --tdbc30    listing
     ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]    builds TD.EXE or TPROF.EXE and compares it
+    ../../.venv/bin/python tools/link_windows.py [--objects] [-v]      builds TDW.EXE and compares it
     ../../.venv/bin/python tools/declared.py --tdbc30 [--write]        the order of the prototypes
     ../../.venv/bin/python tools/respell.py --tdbc30 [--write] FILE.C  tries the spellings of the table above

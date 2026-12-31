@@ -12,6 +12,7 @@
    This one source fills two overlays: with #pragma codeseg the second one gets what came with the processors from the 80286
    on; the few instructions of the 80186 are in the first.
    match: the names of the variables and functions also decide in which order they lie in the program */
+#include "PRIVATE.H"
 #include "ASSEMBLE.H"
 
 #ifdef TD286
@@ -305,8 +306,8 @@ static unsigned char operandForms[256] = {
 
 /* ---- the instruction that is being put together */
 #if defined(BC30) && !defined(TD286)
-operand operand1, operand2, operand3;
-int inputError;					/* ERROR_, or NO_ERROR */
+ONLY_HERE operand operand1, operand2, operand3;
+ONLY_HERE int inputError;				/* ERROR_, or NO_ERROR */
 #else
 static int inputError;				/* ERROR_, or NO_ERROR */
 static operand operand1, operand2, operand3;

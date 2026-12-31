@@ -1,6 +1,6 @@
 /* tdw: seg037_16DE */
 /* opts: -mm -O -d */
-/* tdw bc30: seg048_0022 */
+/* tdw bc30: seg048_0000 */
 /* WINMISC.C: small functions around Windows': message boxes, modules, memory in use; and the memory for the library's malloc() */
 #include <dos.h>
 #include "WINAPI.H"
@@ -10,26 +10,42 @@
 #define DOS_VERSION	0x30		/* a function of DOS */
 #define PATH_LENGTH	80		/* what the callers of ownFileName() have room for */
 
+#ifdef BC30
+/* does Windows run in 386 enhanced mode? */
+int far isEnhancedMode(void)
+{
+	return (GetWinFlags() & WF_ENHANCED) != 0;
+}
+
+#endif
 /* a text of a Windows file becomes one in the characters of the screen */
 void far fromAnsi(char *text)
 {
 	AnsiToOem(text, text);
 }
 
+#ifndef BC30		/* match: the order of the variables */
 static char *heapStart = 0;		/* 0: it was not asked for yet */
-static char *heapEnd;
+#endif
 static char *heapTop;			/* up to here it has been given away */
+static char *heapEnd;
+
+#ifdef BC30
+static char boxTitle[] = "Turbo Debugger";
+#else
+#define boxTitle	"Turbo Debugger"
+#endif
 
 /* a message box of Windows with an OK button */
 void far sayInWindow(char *text)
 {
-	MessageBox(0, text, "Turbo Debugger", MB_OK);
+	MessageBox(0, text, boxTitle, MB_OK);
 }
 
 /* the same with an exclamation mark */
 void far warnInWindow(char *text)
 {
-	MessageBox(0, text, "Turbo Debugger", MB_ICONEXCLAMATION);
+	MessageBox(0, text, boxTitle, MB_ICONEXCLAMATION);
 }
 
 /* the address of a window's procedure; its segment is 0 when there is no such window */
@@ -80,13 +96,21 @@ void far * far windowsBlock(unsigned size)
 	HANDLE block;
 	void far *at;
 
+#ifdef BC30
+	block = GlobalAlloc(GMEM_MOVEABLE, size == 0 ? 0x10000L : size);
+#else
 	block = GlobalAlloc(GMEM_MOVEABLE, size);
+#endif
 	at = GlobalLock(block);
 	GlobalUnlock(block);
 	return at;
 }
 
 /* ---- in place of the library's: the heap is one block of the local heap, as large as it can be */
+
+#ifdef BC30
+static char *heapStart = 0;		/* 0: it was not asked for yet */
+#endif
 
 static void near startHeap(void)
 {

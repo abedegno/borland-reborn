@@ -1,5 +1,5 @@
 /* td286 bc30: seg110 */
-/* tdw bc30: seg040_0000 seg040_0604 */
+/* tdw bc30: seg040_0000 */
 /* td bc30: ovr181 ovr182 */
 /* CLIPBRD.C: the clipboard, a list of clips: what each kind of them says, how two are compared, where one came from, and the dialog in which
    the user picks one to paste as text, as an address or as bytes (CLIPBRD.H) */
@@ -442,7 +442,7 @@ void far clipText(char *to, clip *c)
 	}
 }
 
-#ifndef TD286
+#if !defined(TD286) && !defined(TDW)
 #pragma codeseg CLIPPASTE_TEXT "OVRCODE"
 #endif
 list * far clipboardList(void)

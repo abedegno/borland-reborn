@@ -4,7 +4,8 @@
 /* td286 bc30: seg089 */
 /* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
-/* tdw bc30: seg053_0F58 */
+/* tdw bc30: seg053_0FD0 */
+/* tdw bc30 opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* td bc30: seg016 */
 /* also at: 05FB 0686 0692 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
@@ -15,6 +16,7 @@
 #include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
+#include "PRIVATE.H"
 #include "FILES.H"
 #include "KEYLOG.H"
 #include "RUN.H"
@@ -65,11 +67,7 @@ static char stopsWrap = 0;		/* there were more than STOPS: the oldest are writte
 #define keyPosition	real->keyPosition
 #define playEnd		real->playEnd
 #else
-#ifdef BC30
-int lastShifts;
-#else
-static int lastShifts;
-#endif
+ONLY_HERE int lastShifts;
 static int far *keyMemory;
 static int far *currentKey;			/* the next one in the buffer */
 static unsigned keyPosition;		/* words recorded or played back */
@@ -99,6 +97,10 @@ int far nextKey(void);
 #endif
 #define usePspAgain(psp)	if (psp != ourPsp) setPsp(psp)
 #endif
+#if defined(TDW) && defined(BC30)	/* and this one the number of the function, too */
+#define dosBusy()		0
+#define setDosFunction(function)
+#endif
 
 /* fill the buffer from the file */
 static void near readKeys(void)
@@ -108,7 +110,9 @@ static void near readKeys(void)
 	register int psp;	/* match: register */
 #endif
 #if defined(BC30) && !defined(TD286)
+#ifndef TDW
 	int function = getDosFunction();
+#endif
 #else
 	register int function = getDosFunction();	/* match: register */
 #endif
@@ -217,10 +221,14 @@ static void near writeKeys(void)
 #ifndef TDW
 	int psp;
 #endif
+#if !defined(TDW) || !defined(BC30)
 	int function;
+#endif
 
 	if (currentKey != keyMemory) {
+#if !defined(TDW) || !defined(BC30)
 		function = getDosFunction();
+#endif
 		useOwnPsp(psp);
 		farWrite(keyLog, keyMemory, (currentKey - keyMemory) * sizeof(int));
 		currentKey = keyMemory;
@@ -296,17 +304,23 @@ void far fillKeysIfNeeded(void)
 #ifndef TDW
 	int psp;
 #endif
+#if !defined(TDW) || !defined(BC30)
 	int function;
+#endif
 
 	if (currentKey < keyMemory + KEYS / 2)
 		return;
+#if !defined(TDW) || !defined(BC30)
 	if (dosBusy()) {
 		if (currentKey >= keyMemory + KEYS)	/* match: a test that decides nothing */
 			return;
 		return;
 	}
+#endif
 	read = KEYS;
+#if !defined(TDW) || !defined(BC30)
 	function = getDosFunction();
+#endif
 	useOwnPsp(psp);
 	if (lseek(keyLog, 0L, SEEK_CUR) == fileEnd)
 		read = (fileEnd - partStart) / 2;

@@ -70,18 +70,21 @@ struct ptrace {
 #define TEXT		80	/* what is used of scratch[] */
 
 static char debugDll[] = "windebug.dll";
+#ifdef BC30
+static char afterWindows30 = 0;		/* Windows 3.1: a text that the program writes comes with its address in segment and offset */
+#endif
 char stoppedBySysreq = 0;
 static struct ptrace ptrace = { 0 };
 static int program = 0;		/* its module; NO_PROCESS while it is being loaded */
 static char loaded = 0;		/* WINDEBUG.DLL */
 
-/* match: the compiler puts these in the order of a sum over their names */
-static int (far pascal *winDebugEntry)(struct ptrace far *);
-static int copyLength;
-static int stackCopy[STACKCOPY];
+/* match: 2.0's compiler puts these in the order of a sum over their names, that of 3.0 in the reverse of this one */
 static unsigned childTask;
 static unsigned stackPointer;
+static int copyLength;
+static int stackCopy[STACKCOPY];
 static HANDLE library;
+static int (far pascal *winDebugEntry)(struct ptrace far *);
 
 loadParameters parametersOfLoad;
 int memoryMissing;
@@ -131,12 +134,22 @@ void far fetchRegs(void)
 	REG16(ebp) = ptrace.ebp;
 	stackPointer = REG16(esp) = ptrace.esp;
 	p = taskStack(ptrace.process);
+#ifdef BC30
+	if (p) {
+		copyLength = stackPointer - *p;
+		if (p && copyLength < sizeof(stackCopy))
+			movedata(ptrace.ss.value, *p, _DS, (unsigned)stackCopy, copyLength);
+		else
+			stackPointer = 0;
+	}
+#else
 	copyLength = stackPointer - *p;		/* bug (read, not run): p is used before the test for NULL, which it is
 						   under every Windows but 3.00 */
 	if (p && copyLength < sizeof(stackCopy))
 		movedata(ptrace.ss.value, *p, _DS, (unsigned)stackCopy, copyLength);
 	else
 		stackPointer = 0;
+#endif
 	regsOfDebuggee.ip = ptrace.eip;
 	FLAGS16 = ptrace.eflags;
 	regsOfDebuggee.cs = ptrace.cs.value;
@@ -182,16 +195,20 @@ static int near pascal debug(int command)
 	return ptrace.command;
 }
 
-/* there is no program: nothing to do here. NOPROG.C calls it */
+/* there is no program yet. NOPROG.C calls it. 2.0 had nothing to do here */
 void far noDebuggee(void)
 {
+#ifdef BC30
+	afterWindows30 = GetVersion() > 3;	/* the low byte is the 3 of 3.x, the high one the rest: 0 for 3.00 */
+#endif
 }
 
 /* loads WINDEBUG.DLL, if it is not loaded yet. Always 1: without it the debugger ends */
 static int near loadDll(void)
 {
 	if (loaded == 0) {
-		if ((library = LoadLibrary(debugDll)) >= 32) {
+		library = LoadLibrary(debugDll);
+		if (library >= 32) {
 			winDebugEntry = GetProcAddress(library, "WinDebug");
 			loaded++;
 			if (winDebugEntry)
@@ -244,6 +261,20 @@ static void near moduleLoaded(void)
 	moduleAdded(scratch, (unsigned)ptrace.module, program != NO_PROCESS ? 1 : 0);
 }
 
+#ifdef BC30
+/* the address of the text that the program writes to eventSegment and eventOffset */
+static void near messageAddress(void)
+{
+	if (afterWindows30) {
+		eventSegment = ptrace.segment;
+		eventOffset = ptrace.offset;
+	} else {
+		eventSegment = ptrace.buffer >> 16;
+		eventOffset = ptrace.buffer;
+	}
+}
+
+#endif
 /* Loads the program and runs it to its start. notify is asked at a message (0) and at a question (1).
    0: it is loaded, LOAD_NO_ROOM: there is not enough memory, LOAD_FAILED: another error, LOAD_IN_DLL: it has stopped in the start-up code of a module,
    where the user wanted to begin (stopsAtStart()), LOAD_GONE: there was no module with the program's name */
@@ -251,7 +282,11 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 {
 	int event;
 	int i;
+#ifdef BC30
+	char path[TEXT];		/* NAME in the characters of Windows */
 
+	OemToAnsi(name, path);
+#endif
 	endDebuggee();
 	if (!loadDll())
 		return LOAD_FAILED;
@@ -259,8 +294,13 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 	parametersOfLoad.reserved = 0;
 	parametersOfLoad.environment = 0;
 	parametersOfLoad.arguments = arguments;
+#ifdef BC30
+	ptrace.offset = (unsigned)path;
+	ptrace.segment = _SS;
+#else
 	ptrace.offset = (unsigned)name;
 	ptrace.segment = _DS;
+#endif
 	ptrace.buffer = (long)(void far *)&parametersOfLoad.environment;
 	ptrace.index = -1L;
 	program = NO_PROCESS;
@@ -277,7 +317,12 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 			ptrace.buffer = (long)(char far *)scratch;
 			ptrace.length = TEXT;
 			debug(P_MODULENAME);
+#ifdef BC30
+			OemToAnsi(scratch, scratch);
+			if (lstrcmpi(baseName(scratch), baseName(path)) == 0) {
+#else
 			if (stricmp(baseName(scratch), baseName(name)) == 0) {
+#endif
 				program = ptrace.module;
 				childTask = ptrace.process;
 			}
@@ -293,14 +338,22 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 			moduleDropped(ptrace.module);
 			break;
 		case E_MESSAGE:
+#ifdef BC30
+			messageAddress();
+#else
 			eventSegment = ptrace.buffer;	/* bug (read, not run): the segment should go here, as in goOn(). A text that the
 							   program writes while it is loaded is looked for at offset:offset */
 			eventOffset = ptrace.buffer;
+#endif
 			(*notify)(0);
 			break;
 		case E_QUESTION:
 			answerWindows((*notify)(1));
 			break;
+#ifdef BC30				/* match */
+		default:
+			break;
+#endif
 		}
 	}
 	if (program == NO_PROCESS) {
@@ -350,13 +403,21 @@ int far goOn(int command)
 			moduleDropped(ptrace.module);
 			break;
 		case E_MESSAGE:
+#ifdef BC30
+			messageAddress();
+#else
 			eventSegment = ptrace.buffer >> 16;
 			eventOffset = ptrace.buffer;
+#endif
 			return STOP_MESSAGE;
 		case E_QUESTION:
 			return STOP_QUESTION;
 		case E_STOPPED:
+#ifdef BC30
+			stoppedBySysreq = 1;
+#else
 			stoppedBySysreq++;
+#endif
 			return PS_BREAK_KEY2;
 		default:
 			eventSegment = event;
@@ -372,7 +433,6 @@ int far runDebuggee(void)
 	int reason;
 	unsigned far *p;
 	int moved;
-	unsigned old;
 	unsigned *q;
 
 	stoppedBySysreq = 0;
@@ -380,9 +440,14 @@ int far runDebuggee(void)
 	   move with it, and the first chain of pointers through them is changed */
 	if (stackPointer != 0 && REG16(esp) != stackPointer) {
 		p = taskStack(ptrace.process);
+#ifdef BC30
+		if (p) {
+#endif
 		moved = REG16(esp) - stackPointer;
 		for (q = (unsigned *)stackCopy; q < (unsigned *)stackCopy + STACKCOPY; q++)
 			if (*q >= *p && *q <= stackPointer) {
+				unsigned old;
+
 				do {
 					old = *q;
 					*q += moved;
@@ -392,6 +457,9 @@ int far runDebuggee(void)
 			}
 		*p += moved;
 		movedata(_DS, (unsigned)stackCopy, regsOfDebuggee.ss, REG16(esp) - copyLength, copyLength);
+#ifdef BC30
+		}
+#endif
 	}
 	storeRegs();
 	reason = goOn(ptrace.eflags & TRAP ? P_STEP : P_GO);
@@ -462,7 +530,8 @@ void far peekBlock(unsigned segment, unsigned offset, char *buffer, int length)
 		return;
 	}
 	while (length) {
-		if (isWord = length > 1 ? 1 : 0)
+		isWord = length > 1 ? 1 : 0;
+		if (isWord)
 			*((int *)buffer)++ = peekWord(segment, offset);
 		else
 			*buffer++ = peekByte(segment, offset);
@@ -533,7 +602,8 @@ void far pokeBlock(unsigned segment, unsigned offset, char *buffer, int length)
 		return;
 	}
 	while (length) {
-		if (isWord = length > 1 ? 1 : 0)
+		isWord = length > 1 ? 1 : 0;
+		if (isWord)
 			pokeWord(segment, offset, *((int *)buffer)++);
 		else
 			pokeByte(segment, offset, *buffer++);
@@ -598,7 +668,8 @@ void far localHeapLines(void (far *visit)(char *line))
 {
 	int old;
 
-	if ((old = peekWord(ptrace.ds.value, 4)) == 0) {
+	old = peekWord(ptrace.ds.value, 4);
+	if (old == 0) {
 		pokeWord(ptrace.ds.value, 4, 5);
 		showLines(L_LOCAL, 0, visit);
 		pokeWord(ptrace.ds.value, 4, old);

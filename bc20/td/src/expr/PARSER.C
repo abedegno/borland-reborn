@@ -974,7 +974,7 @@ void far pascal loadNodeValue(node *p, int convert)
 		} else if (class == TC_POINTER) {
 			int segment;
 
-#ifdef VALUES_WITH_CASTS
+#if defined(VALUES_WITH_CASTS) || defined(BC30) && defined(TDW)
 			segment = pointerSegmentOfType(p->type);
 			if (segment != SEGMENT_IN_POINTER)
 #else

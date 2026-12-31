@@ -1,6 +1,6 @@
 /* td286 bc30: seg035 */
 /* tprof bc30: ovr121 */
-/* tdw bc30: seg009_14E0 */
+/* tdw bc30: seg009_14FE */
 /* td bc30: ovr145 */
 /* NAMEHASH.C: finds a name, and the symbols that have it, by a hash of the text.
 
@@ -13,11 +13,17 @@
 
 #define MOST_BUCKETS	0x4000			/* 64K of them */
 #define PIECE		0x4000			/* so many bytes are cleared at once */
+#if defined(TDW) || defined(TD286)
+#define IN_BLOCKS				/* the tables are in several blocks of memory (TABPAGES.C) */
+#endif
 #ifdef TD286
 #define FOR_FILE
-#define NEXT_PIECE(p)	(p += PIECE)
 #else
 #define FOR_FILE	static
+#endif
+#ifdef IN_BLOCKS
+#define NEXT_PIECE(p)	(p += PIECE)
+#else
 #define NEXT_PIECE(p)	(p += PIECE, p = followingPage(p))	/* the table may be in expanded memory */
 #endif
 
@@ -147,19 +153,19 @@ void far addAllSymbols(void)
 {
 	unsigned units;
 	symbol far *s;
-#ifdef TD286
+#ifdef IN_BLOCKS
 	symbol far *last;		/* of its block of memory: the next one is in another */
 #endif
 	unsigned i;
 
 	s = symbolEntryAt(1);
-#ifdef TD286
+#ifdef IN_BLOCKS
 	last = lastInBlock(s, T_SYMBOLS);
 #endif
 	beforeFirst = 0;
 	for (i = 1; i <= headerOfSymbols.globals; i++) {
 		addSymbolToHash(s->name, i);
-#ifdef TD286
+#ifdef IN_BLOCKS
 		if (s == last) {
 			s = symbolEntryAt(i + 1);
 			last = lastInBlock(s, T_SYMBOLS);
@@ -191,7 +197,7 @@ void far addAllSymbols(void)
 			for (; number < end; number++) {
 				if (classOf(s) < SC_TYPEDEF)
 					addSymbolToHash(s->name, number);
-#ifndef TD286
+#ifndef IN_BLOCKS
 				if (tablesInFile || (unsigned)s > LAST_OFFSET)
 					s = symbolEntryAt(i + 1);	/* should be number + 1, as i counts the units (read, not run) */
 				else

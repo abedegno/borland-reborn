@@ -133,6 +133,9 @@ extern char menusOpen;			/* how many: the menu line and those that were opened f
 extern window *menuWindow;		/* the open menu, or 0 */
 extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
+#if defined(BC30) && defined(TDW)
+extern char boxShows;			/* MESSAGES.H. match: here, for the order of the variables */
+#endif
 extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
 

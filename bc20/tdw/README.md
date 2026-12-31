@@ -57,8 +57,8 @@ fit the order; they are not Borland's, which are not known. A variable in `_BSS`
 other way round: CURSOR, MOUSE, VIDEO, SCRNINIT and the library's HEAP went through TASM (`-B`). DUMPCMDS and DUMPWIN are one object. Some offsets have a
 relocation of their own, which BCC writes only for the address of a far function; so HELP.H declares the table `topicLengths` as one (`match:`).
 
-**Words without an owner.** DS:0752 (-2) and DS:3A78 (0) are read by nothing, nor is the byte DS:8E83. They stand in DISKTAB.C,
-RESIDENT.C and TASKS.C. That RESIDENT.C has the second is inferred from TD.EXE, where the variable is used; the other two are guesses.
+**Words without an owner.** DS:0752 (-2) and DS:3A78 (0) are read by nothing, nor is the byte DS:8E83. They stand in CMDLINE.C,
+RESIDENT.C and TASKS.C. That CMDLINE.C and RESIDENT.C have the first two is inferred from TD286.EXE and TD.EXE, where the variables are used; the third is a guess.
 
 ## The compiler
 

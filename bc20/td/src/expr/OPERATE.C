@@ -6,21 +6,21 @@
 /* tdw bc30: seg037_0000 */
 /* td bc30: ovr084 */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
+#include "PRIVATE.H"
 #if defined(BC30) && !defined(TD286)	/* match: declared before the headers, for their order in memory */
 char newPointer;
-char postIncrement;
-char pendingNode;		/* the operand */
-char pendingFlags;		/* its NF_ */
-char skipDepth;
+PRIVATE char postIncrement;
+PRIVATE char pendingNode;	/* the operand */
+PRIVATE char pendingFlags;	/* its NF_ */
+PRIVATE char skipDepth;
 #endif
-#include "PRIVATE.H"
 #include "EXPRPAS.H"
 #include "FPUWIN.H"
 
 /* variables that the headers declare */
 #if defined(BC30) && !defined(TD286)
-address currentObject;
-int currentClass;
+PRIVATE address currentObject;
+PRIVATE int currentClass;
 #else
 PRIVATE char skipDepth;
 PRIVATE char postIncrement;

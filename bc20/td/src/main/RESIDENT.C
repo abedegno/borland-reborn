@@ -4,6 +4,7 @@
 /* tdw: seg023_02C4 */
 /* opts: -mm -O -d -Y -Z */
 /* tdw bc30: seg028_02C4 */
+/* tdw bc30 data: DS:3852 */
 /* td bc30: seg006 */
 /* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */
 #include <dos.h>

@@ -10,7 +10,7 @@ import os, subprocess, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TD = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(R, '..', 'td')
 # initialised words that no code uses. No source can show where they are, so their lines stay
-UNUSED = ('_unusedInDiskTables', '_residentPsp')
+UNUSED = ('_stackTop', '_residentPsp')
 TABLES = [os.path.join(R, n) for n in ('symbols.tsv', 'dgroup.tsv', 'matched.txt')]
 
 

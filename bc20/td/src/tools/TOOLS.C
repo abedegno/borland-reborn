@@ -14,6 +14,10 @@
 #include <io.h>
 #include <fcntl.h>
 #include <process.h>
+#if defined(BC30) && defined(TDW)		/* match: before TOOLS.H, for the order of the variables */
+#include "WINDOWS.H"
+#include "WINDEBUG.H"
+#endif
 #include "MESSAGES.H"
 #include "VIDEO.H"
 #include "MOUSE.H"
@@ -434,7 +438,7 @@ void far cleanUp(void)
 #endif
 	}
 	restoreScreens();
-#ifndef INSTALLER
+#if !defined(INSTALLER) && !(defined(TDW) && defined(BC30))
 	allowNmi();
 #endif
 }
@@ -904,7 +908,7 @@ int far isLoadedSegment(int segment)
    segments, somewhere within Windows */
 int far mayLeaveWindows(void)
 {
-#ifdef ASKS_WINDOWS
+#ifdef BC30
 	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) && stoppedBySysreq != 2
 	    || askQuestion(&messages[SYSREQ_DANGER]);
 #else
@@ -932,18 +936,34 @@ static void near logLine(void)
    TDW.EXE at eventSegment:eventOffset); 1 a key is wanted, and is the result.
    bug (read, not run): with 0 the result is not set.
    bug (read, not run): Turbo Profiler does not copy the text, and goes through what happens to be in text[].
-   bug (read, not run): in TDW.EXE a text of 80 characters or more overruns text[]: farStrcpy() copies up to the 0 */
+   bug (read, not run): in TDW.EXE of 2.0 a text of 80 characters or more overruns text[]: farStrcpy() copies up to the 0 */
 int far remoteConsole(int what)
 {
+#if defined(TDW) && defined(BC30)
+	int key;
+	char c;
+	char far *from;
+	char text[80];
+	char *p;
+	int length;
+#else
 	char text[80];
 	char *p;
 	int key;
 	char c;
+#endif
 
 	switch (what) {
 	case 0:
 #ifdef TDW
+#ifdef BC30
+		from = MK_FP(eventSegment, eventOffset);
+		length = smaller(farStrlen(from), sizeof(text) - 1);
+		farMemmove(text, from, length);
+		text[length] = 0;
+#else
 		farStrcpy(text, MK_FP(eventSegment, eventOffset));
+#endif
 #else
 #ifndef PROFILER
 		strcpy(text, reply.data + 14);
@@ -952,7 +972,7 @@ int far remoteConsole(int what)
 		if (line == 0)
 			line = lineEnd = newZeroed(LINE);
 		for (p = text; (c = *p) != 0; p++)
-#ifdef ASKS_WINDOWS
+#ifdef BC30
 		{
 			if (c == '\r' || line + LINE - 1 <= lineEnd)
 				logLine();
@@ -1186,4 +1206,58 @@ int far pascal compareTexts(char *a, char *b)
 	return strcmp(first, second);
 }
 #endif
+#endif
+#if defined(TDW) && defined(BC30)
+
+/* ---- texts by the rules of the country: Windows knows them */
+
+/* the names of these two are the wrong way round (read, not run): Windows' function that the first one calls is OemToAnsi(), and the
+   callers want just that: they give it names of files as DOS has them */
+int far pascal ansiToOem(char *from, char *to)
+{
+	if (internationalSupport && isWindows())
+		return OemToAnsi(from, to);
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+int far pascal oemToAnsi(char *from, char *to)
+{
+	if (internationalSupport && isWindows())
+		return AnsiToOem(from, to);
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+/* make capitals of the text S; and S */
+char far * far pascal ansiUpper(char *s)
+{
+	if (internationalSupport)
+		return AnsiUpper(s);
+	toCapitals(s);
+	return s;
+}
+
+char far * far pascal ansiLower(char *s)
+{
+	if (internationalSupport)
+		return AnsiLower(s);
+	lowerCase(s);
+	return s;
+}
+
+/* compare as strcmp(), but by the country's alphabet */
+int far pascal compareTexts(char *a, char *b)
+{
+	char first[82];
+	char second[82];
+
+	strcpy(first, a);
+	strcpy(second, b);
+	if (internationalSupport)
+		return lstrcmp(first, second);
+	return strcmp(first, second);
+}
 #endif

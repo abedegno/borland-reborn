@@ -11,7 +11,7 @@
 #include "INSPECT.H"
 
 /* variables that the headers declare */
-#if !defined(BC30) || defined(TD286)
+#if !defined(BC30) || defined(TD286) || defined(TDW)
 static char keepAddress;
 #endif
 

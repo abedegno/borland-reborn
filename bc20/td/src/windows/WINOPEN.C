@@ -2,7 +2,6 @@
 /* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
 /* tprof bc30: ovr143 */
-/* tdw bc30: seg004_007E */
 /* td bc30: ovr110 */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
@@ -19,6 +18,10 @@ extern window *moduleWhenTiled;
 #endif
 
 #if !defined(FRAME_PART) || FRAME_PART == 1
+#if defined(BC30) && defined(TDW)
+extern window *moduleWhenTiled;		/* WINDOWS.H does not show it from 3.0 on */
+#endif
+
 /* ---- the numbers 1 to 9, with which Alt goes to a window */
 
 /* the Nth of the windows that have a number, from 0 on; 0 when there are not so many */
@@ -142,7 +145,7 @@ static int far pascal makeImage(window *w, int help)
 				return 0;
 			cover(w);
 		}
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 		w->kind = w->kind & ~0x8000;		/* match: written out, this version loads and stores it */
 #else
 		w->kind &= ~0x8000;

@@ -15,6 +15,10 @@
      4  the names of an enumeration's values
      5  the parts of a value, as an Inspector window shows them
      6  a type as text */
+#if defined(BC30) && defined(TDW)
+#include "SYMBOLS.H"
+extern list *knownVirtuals;	/* CLASSES.H. match: before VALUETXT.H, for the order of the variables */
+#endif
 #include "EXPR.H"
 #include "PASUNITS.H"
 #include "TOOLS.H"
@@ -2814,8 +2818,15 @@ int far pascal beforeFrame(address *at, unsigned *bp)
 		}
 #ifdef TDW
 		else if (code == 0x8C) {
+#ifdef BC30
+			unsigned next;
+
+			place.offset++;
+			if ((next = readWord(&place)) == 0x90D0 || next == 0x90D8) {	/* mov ax, ss or mov ax, ds; nop */
+#else
 			place.offset++;
 			if (readWord(&place) == 0x90D0) {			/* mov ax, ss; nop: a function that Windows calls */
+#endif
 				*bp = programSp - 2;
 				return 1;
 			}

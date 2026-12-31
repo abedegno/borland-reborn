@@ -9,6 +9,10 @@
 /* td bc30: seg034 */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
+#if defined(BC30) && defined(TDW)		/* match: before MESSAGES.H, for the order of the variables */
+#include "PROGRAM.H"
+#include "WINDOWS.H"
+#endif
 #include "MESSAGES.H"
 #include "MOUSE.H"
 #include "MENUS.H"
@@ -19,6 +23,9 @@
 #include "LOADPROG.H"
 #include "REMOTE.H"
 #include "PROGRAM.H"
+#if defined(BC30) && defined(TDW)
+#include "WINSELF.H"
+#endif
 
 char cursorShown = 1;			/* the debugger wants it to show; it does when cursorVisible is set, too */
 char programShown = 1;
@@ -152,6 +159,10 @@ void far giveScreen(void)
 			programMouse();
 		programShown = 1;
 	}
+#if defined(BC30) && defined(TDW)
+	else if (displayMode == DISPLAY_TWO)
+		giveWindowsPointer();
+#endif
 }
 
 #ifdef PROFILER
@@ -167,14 +178,23 @@ void far giveScreenIfNeeded(void)
 #ifdef TDW
 	if (!programShown || displayMode == DISPLAY_TWO)
 		hideMouse();
+#ifndef BC30
 	if (displayMode == DISPLAY_TWO)
 		return;
+#endif
 #else
 	if (!programShown)
 		hideMouse();
 #endif
+#if defined(BC30) && defined(TDW)
+	if (displayMode != DISPLAY_TWO && (screenSwapping == SWAP_ALWAYS || !regsOfDebuggee.flags.trap || writesToScreen()))
+		giveScreen();
+	else if (displayMode == DISPLAY_TWO)
+		giveWindowsPointer();
+#else
 	if (screenSwapping == SWAP_ALWAYS || !regsOfDebuggee.flags.trap || writesToScreen())
 		giveScreen();
+#endif
 }
 #endif
 
@@ -192,6 +212,10 @@ void far takeScreenBack(void)
 		programShown = 0;
 		mouseIsNew = 0;
 	}
+#if defined(BC30) && defined(TDW)
+	else if (displayMode == DISPLAY_TWO)
+		hideWindowsPointer();
+#endif
 	if (!startingUp)
 		showMouse();
 	else {

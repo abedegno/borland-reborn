@@ -74,9 +74,18 @@ int far pascal watchMemoryBreak(breakpoint *b);	/* the same for a BC_CHANGED; -1
 int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
 #endif
 void far pascal openHardwareDebugger(unsigned long whenItStops);
+#if defined(BC30) && defined(TDW)			/* DRBREAK.C of ../../../bc30/tdw has these there: they give nothing back */
+void far pascal dropHardwareBreak(int number);
+void far activateHardwareBreaks(void);
+void far stopHardwareBreaks(void);
+#else
 int far pascal dropHardwareBreak(int number);	/* HS_, as from the next two */
 int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
+#endif
+#if defined(TDW) && defined(BC30)
+int far hardwareBreakReached(void);		/* the number of the one that has stopped the program, or 0 */
+#endif
 int far hardwareCounts(void);			/* the driver looks at passCount */
 void far closeDriver(void);
 #define hardwareIndex	lastHitNumber	/* match: the name on the right is the one that the linker sees */

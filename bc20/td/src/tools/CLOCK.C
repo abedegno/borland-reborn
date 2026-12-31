@@ -13,6 +13,9 @@
 #include "TD.H"
 #ifdef BC30
 #include "CONFIG.H"
+#ifdef TDW
+#include "WINAPI.H"
+#endif
 #endif
 
 /* the BIOS's count since midnight, 18.2 a second */
@@ -32,6 +35,33 @@ void far pascal waitTicks(int n)
 }
 
 #ifdef BC30
+#ifdef TDW
+#define SEPARATOR	3		/* bytes: a character or two, and a 0 */
+
+/* the order of day, month and year in the country that Windows is set up for: 0 month first, 1 day first, 2 year first */
+int far dateOrder(void)
+{
+	return internationalSupport ? GetProfileInt("intl", "iDate", 0) : 0;
+}
+
+/* TO becomes what stands between day, month and year there */
+static void far pascal dateSeparator(char *to)
+{
+	if (internationalSupport)
+		GetProfileString("intl", "sDate", "-", to, SEPARATOR);
+	else
+		strcpy(to, "-");
+}
+
+/* TO becomes what stands between hours and minutes there */
+static void far pascal timeSeparator(char *to)
+{
+	if (internationalSupport)
+		GetProfileString("intl", "sTime", ":", to, SEPARATOR);
+	else
+		strcpy(to, ":");
+}
+#else
 #ifdef TD286
 #define COUNTRY		country		/* Turbo C 2.01's name for it */
 #endif
@@ -72,6 +102,7 @@ static void far pascal timeSeparator(char *to)
 	} else
 		strcpy(to, ":");
 }
+#endif
 #endif
 
 #ifdef TD286

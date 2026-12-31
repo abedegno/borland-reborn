@@ -15,6 +15,9 @@
 #define SYMBOLS_NONE	5
 
 void far forgetSymbols(void);
+#ifdef TDW
+void far disposeTables(void);			/* the lists of the tables' blocks; the memory of the blocks stays */
+#endif
 int far pascal hasSymbolFile(char *program);
 int far pascal loadTheTable(char *program);
 void far reserveSymbolMemory(void);		/* as much as option -sm says */

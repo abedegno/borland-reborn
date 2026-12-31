@@ -727,7 +727,7 @@ int far pascal findSelectedPartValue(window *w, address *at, int *type, unsigned
 				return 0;
 #ifdef BC30
 		} else if (i->first && line != 1) {
-			at->offset += target ? typeSize(target) * (line - 2) : 0;	/* line 2 shows the first element */
+			at->offset += target ? (line - 2) * typeSize(target) : 0;	/* line 2 shows the first element */
 			*type = target;
 			*mask = 0;
 #endif

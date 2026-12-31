@@ -86,7 +86,7 @@ void far * far pascal lastInBlock(void far *record, int table)
 	block = tableBlocks[table];
 	while (block && FP_SEG(block->memory) != FP_SEG(record))
 		block = block->next;
-	return block->memory + ((unsigned)(block->size ? block->size : 0x10000) - tableKinds[table].size);
+	return block->memory + ((block->size ? block->size : 0x10000) - tableKinds[table].size);
 }
 #endif
 #endif

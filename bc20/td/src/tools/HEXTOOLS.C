@@ -5,7 +5,7 @@
 /* td286 bc30: seg019 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg051 */
-/* tdw bc30: seg005_0990 */
+/* tdw bc30: seg005_09E8 */
 /* td bc30: seg022 */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"

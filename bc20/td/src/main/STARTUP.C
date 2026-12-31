@@ -18,8 +18,13 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+#if defined(BC30) && defined(TDW)
+extern unsigned subjectCount;
+extern readFile *helpFile;		/* HELP.C. The order of the variables shows that no header had these two */
+#else
 extern readFile *helpFile;		/* HELP.C. The order of the variables in 3.0 shows that no header had these two */
 extern unsigned subjectCount;
+#endif
 extern char hasNumberedCalls;		/* TOOLS.C */
 extern unsigned far interruptCode[];	/* a table of the start-up module; NOPs when it is not used */
 #define TWO_NOPS	0x9090

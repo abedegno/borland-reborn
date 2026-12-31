@@ -1842,6 +1842,7 @@ _stackMenu	DS:6A77	provisional
 _stackOrder	DS:6B6B	provisional
 _stackOrigin	0028:1F6F	provisional
 _stackTitle	DS:35A7	provisional
+_stackTop	DS:0752	provisional
 _stackWindow	DS:3416	provisional
 _staleStack	DS:8E79	provisional
 _startAgain	0005:1BB8	provisional
@@ -2023,7 +2024,6 @@ _unsignedLongFormats	DS:1172	provisional
 _unterminatedString	002C:0454	provisional
 _unusedCharacter	DS:3B0A	provisional
 _unusedHistory	DS:01AB	provisional
-_unusedInDiskTables	DS:0752	provisional
 _unusedInVideo	DS:529E	provisional
 _unusedOption1	DS:0191	provisional
 _unusedOption2	DS:019E	provisional

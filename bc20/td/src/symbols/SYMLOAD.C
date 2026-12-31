@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0B20 0B25 0B2D 0B32 1F88 24B3 */
 /* tdw: seg012_0000 */
+/* tdw bc30: seg013_0000 */
 /* tprof bc30: ovr138 */
 /* td bc30: ovr091 */
 /* SYMLOAD.C: reads the symbol table of a program, which TLINK or TDSTRIP has put behind it or into a .TDS file, sorts
@@ -67,6 +68,9 @@ void far areasForTable(char *name);		/* MAINCMDS.H */
 #define FAR_BLOCK_END	0xFF00			/* go no further with one pointer */
 #if defined(TDW) || defined(TD286)
 #define MOST_IN_BLOCK	0xFE00			/* bytes of a table in one tableBlock */
+#ifdef BC30
+#define GLOBALS_IN_BLOCKS				/* the global symbols, too, may need more than one block */
+#endif
 #endif
 #define SORT_STACK	BY_VERSION(1024, 2048)
 #ifdef BC30
@@ -173,12 +177,18 @@ static int far *sortSymbols;			/* the names of the symbols that are sorted now, 
 static int far *globalSymbols;
 static int baseOfIndex;
 static unsigned far *theGlobalNumbers;
+#ifndef TDW
 static void far * far *namePlace;
 static char far *nameCopy;
+#endif
 static numberComparison compareBy;
 static unsigned countOfComparisons;		/* comparisons since the last pause */
 static int sortingTaskId;
+#ifdef TDW
+static long allTablesStart;			/* where the tables begin in the file */
+#else
 static void far *reservedBlocks;
+#endif
 static unsigned addedParagraph;			/* the segment for which the symbols are right now */
 int loadSegment;
 int nameLength;
@@ -393,7 +403,7 @@ static int near countGlobals(void)
 	unsigned inSegments;
 	int count;
 	symbol far *s;
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 	symbol far *last;		/* of its block */
 #endif
 #if defined(BC30) && !defined(TD286)
@@ -406,7 +416,7 @@ static int near countGlobals(void)
 	segments = 0;
 	inSegments = 0;
 	s = symbolAt(1);
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 	last = lastInBlock(s, T_SYMBOLS);
 #endif
 	symbolTable->firstWithAddress = 0;
@@ -426,7 +436,7 @@ static int near countGlobals(void)
 				}
 			}
 			s = symbolAt(n + 1);
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 		} else if (s == last) {
 			s = symbolAt(n + 1);
 			last = lastInBlock(s, T_SYMBOLS);
@@ -607,7 +617,9 @@ int far pascal compareGlobal(unsigned far *a, unsigned far *b)
 int far pascal compareGlobalLater(unsigned far *a, unsigned far *b)
 {
 #if defined(BC30) && !defined(TD286)
+#ifndef TDW
 	int mark = holdPageOrMark();	/* what the debugger had in the page frame */
+#endif
 	int name;
 	int other;
 	typeRecord far *type;
@@ -634,7 +646,7 @@ int far pascal compareGlobalLater(unsigned far *a, unsigned far *b)
 				result = 1;
 		}
 	}
-#if defined(BC30) && !defined(TD286)
+#if !defined(TDW) && !defined(TD286)
 	forgetSymbolPage();
 	switchToPage(mark);
 #endif
@@ -696,7 +708,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 	int start;
 #endif
 	symbol far *s;
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 	symbol far *last;		/* of its block */
 #endif
 	unsigned far *offsets;
@@ -714,7 +726,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 
 	start = number;
 	s = symbolAt(baseOfIndex = number);
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 	last = lastInBlock(s, T_SYMBOLS);
 #endif
 	segment = -1;
@@ -759,7 +771,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 				inSegments++;
 			}
 			s = symbolAt(number + 1);
-#if defined(BC30) && defined(TD286)
+#ifdef GLOBALS_IN_BLOCKS
 		} else if (s == last) {
 			s = symbolAt(number + 1);
 			last = lastInBlock(s, T_SYMBOLS);
@@ -909,7 +921,11 @@ static void near prepareNames(void)
 		*offsets = position + symbolTable->names;
 		if (start + block->size <= position) {
 			start += block->size;
+#if defined(TDW) && defined(BC30)	/* match: the order in which it is worked out */
+			p = block->next->memory + (position - start);
+#else
 			p = block->next->memory + (unsigned)(position - start);
+#endif
 			block = block->next;
 		}
 #ifdef BC30
@@ -2350,11 +2366,11 @@ void far forgetSymbols(void)
 	}
 #endif
 	disposeFarBlocks();
-#if defined(TDW) || defined(TD286)
-	disposeTables();
-#endif
 #if defined(BC30) && !defined(TD286)
 	forgetTables();
+#endif
+#if defined(TDW) || defined(TD286)
+	disposeTables();
 #endif
 	setmem(symbolTable, sizeof(symbolTables), 0);
 	setmem(&headerOfSymbols, sizeof(debugHeader), 0);
@@ -2378,7 +2394,7 @@ int far pascal readTableQuietly(char *program)
 #endif
 }
 
-#if !defined(BC30) || !defined(TD286)	/* TD286.EXE of 3.0 has no option -sm */
+#if !defined(BC30) || !defined(TDW) && !defined(TD286)	/* TDW.EXE and TD286.EXE of 3.0 have no option -sm */
 void far reserveSymbolMemory(void)
 {
 #ifdef BC30
@@ -2568,7 +2584,7 @@ again:
 #endif
 #endif
 		}
-#if !defined(BC30) || !defined(TD286)
+#if !defined(BC30) || !defined(TDW) && !defined(TD286)
 		reserveSymbolMemory();
 #endif
 	} else {

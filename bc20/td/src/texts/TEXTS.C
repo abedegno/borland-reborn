@@ -1,5 +1,6 @@
 /* data: DS:5700 */
 /* tdw data: DS:34DE */
+/* tdw bc30 data: DS:32A2 */
 /* opts: -mm -O -d -Y -Z */
 /* TEXTS.C: texts that several files use: titles of windows, words of menus, names of keys, registers and
    types, the signs of the languages; and the tables of the keys that every window has. Texts that only a table here uses are

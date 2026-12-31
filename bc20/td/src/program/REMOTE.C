@@ -5,9 +5,20 @@
 /* td286 bc30: seg050 */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr169 */
+/* tdw bc30 behind: SWITCH */
 /* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE
    there. SERIAL.C has the link itself. A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote
-   have the other end */
+   have the other end.
+   Turbo Debugger for Windows has no other machine, but 7 bytes of uninitialised data in 3.0 stand where the variables of this
+   source would be, so it was part of the link without its functions (inferred) */
+#if defined(TDW) && defined(BC30)
+#include "REMOTE.H"
+
+address programStart;
+unsigned char remoteCpu;
+char unusedInRemote;			/* stoppedBySysreq in the other programs; here DEBUG.C has that */
+char remoteHasFpu;
+#else
 #include <io.h>
 #include <fcntl.h>
 #include "FILES.H"
@@ -795,4 +806,5 @@ void far openNetwork(void)
 		netOpen = 1;
 	}
 }
+#endif
 #endif

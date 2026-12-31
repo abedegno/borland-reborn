@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* td bc30: seg048 */
 /* tprof bc30: seg008 */
-/* tdw bc30: seg046_0DF5 */
+/* tdw bc30: seg046_10F4 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
    Windows loads one and drops one (REMOTE.C), and is asked for everything that only Windows knows. In TDW.EXE that is DEBUG.C,
@@ -28,6 +28,9 @@
 #include "WINSELF.H"
 #include "VECTORS.H"
 #include "WINAPI.H"
+#ifdef BC30
+#include "MSGWIN.H"
+#endif
 #endif
 
 typedef struct {
@@ -302,6 +305,9 @@ void far pascal writeHere(address *to, char c)
 /* When the program has not ended, it does so itself: where it began it gets the two instructions of exitCode */
 void far freeProgram(void)
 {
+#ifdef BC30
+	leaveOwlDispatch();
+#endif
 	if (programState != PS_ENDED && programState != PS_NONE) {
 		programCounter = programEntry;
 		writeBlock(exitCode, &programCounter, sizeof(exitCode));
@@ -316,7 +322,11 @@ void far freeProgram(void)
 
 int far execProgram(char *name, char *arguments, unsigned *psp)
 {
+#ifdef BC30
+	int answer;
+#else
 	register int answer;		/* match: register */
+#endif
 	int users;
 
 	users = emulatorUses();
@@ -324,7 +334,8 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 	emulatorInUse = 0;
 	giveScreen();
 	goToProgram();
-	if ((answer = loadDebuggee(name, arguments, remoteConsole)) != LOAD_FAILED)
+	answer = loadDebuggee(name, arguments, remoteConsole);
+	if (answer != LOAD_FAILED)
 		programEntry = programCounter;
 	comeFromProgram();
 	emulatorInUse = emulatorUses() > users;
@@ -351,16 +362,31 @@ int far runToEvent(void)
 			answerWindows(remoteConsole(1));
 			continue;
 		case STOP_MODULE:
+#ifdef BC30
+			if (stopsAtStart(1)) {
+				loadSymbolsFor(programCs);
+				break;
+			}
+			continue;
+#else
 			if (!stopsAtStart(1))
 				continue;
 			loadSymbolsFor(programCs);
 			break;
+#endif
 		}
+#ifdef BC30
+		comeFromProgram();
+		programShown = shown;
+		return reason;
+	}
+#else
 		break;
 	}
 	comeFromProgram();
 	programShown = shown;
 	return reason;
+#endif
 }
 #endif
 
@@ -499,7 +525,11 @@ void far windowProcedure(int window, address *to)
 #ifdef BC30
 int far isEnhanced(void)
 {
+#ifdef TDW
+	return isEnhancedMode();
+#else
 	return enhancedMode();
+#endif
 }
 #endif
 
@@ -531,9 +561,13 @@ void far forEachSegment(segmentVisitor visit, int context)
 }
 
 #ifdef BC30
-/* the access rights and the limit of SELECTOR on this machine; RIGHTS is 0 when it is not valid. Nothing calls it here:
-   the program is on the other machine, and describeSelector() asks that one */
+/* The access rights and the limit of SELECTOR on this machine; RIGHTS is 0 when it is not valid. Turbo Debugger for Windows calls it
+   as describeSelector(). In the others nothing calls it: there the program is on the other machine, and REMOTE.C asks that one */
+#ifdef TDW
+void far describeSelector(unsigned selector, unsigned *rights, unsigned *limit)
+#else
 void far describeOwnSelector(unsigned selector, unsigned *rights, unsigned *limit)
+#endif
 {
 	*rights = 0;
 	_AX = selector;
@@ -552,6 +586,9 @@ int far forgetTable(module *m)
 	if (m->table) {
 		m->table->sorting = 0;
 		useSavedTable(m->table);
+#ifdef TDW
+		disposeTables();
+#endif
 		forgetSavedTable(m->table);
 		m->table = 0;
 	}

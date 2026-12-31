@@ -16,7 +16,7 @@
 struct emsHandle {
 	int handle, pages;
 };
-#if defined(PROFILER) && defined(BC30)
+#if (defined(PROFILER) || defined(TDW)) && defined(BC30)
 extern int usedEms, ownPages, td386HandlesEmsPages, emsDriverPresent;	/* match: first here */
 #endif
 extern unsigned emsSegment;

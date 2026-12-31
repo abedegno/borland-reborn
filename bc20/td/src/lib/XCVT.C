@@ -3,6 +3,7 @@
 /* tprof part: 072D-07AF */
 /* part: 0842-08C4 */
 /* tdw: seg001_0409 */
+/* tdw bc30: seg001_0409 */
 /* tdw opts: -ms -O -d -Z */
 /* td286: seg119 */
 /* td286 bc30: seg126 */
@@ -28,7 +29,11 @@
 int MODEL pascal __xcvt(void *value, int digits, int *sign, char *to, int type)
 {
 	extended x;
+#if defined(TDW) && defined(BC30)	/* match: 3.0's compiler gives the registers the other way round */
+	register int point;
+#else
 	int point;
+#endif
 
 	if (type == F_4BYTE)
 		floatToExtended(value, &x);
@@ -36,9 +41,14 @@ int MODEL pascal __xcvt(void *value, int digits, int *sign, char *to, int type)
 		doubleToExtended(value, &x);
 	else
 		x = *(extended *)value;
-	point = extendedToDigits(&x, digits, sign, to);
 	/* a float's or a double's infinity comes out as no number, because of the bug in FLTTOLD.C */
-	if (point == SPECIAL && (x.m0 != 0 || x.m1 != 0 || x.m2 != 0 || x.m3 != 0x8000))
+#if defined(TDW) && defined(BC30)
+	if ((point = extendedToDigits(&x, digits, sign, to)) == SPECIAL
+#else
+	point = extendedToDigits(&x, digits, sign, to);
+	if (point == SPECIAL
+#endif
+			&& (x.m0 != 0 || x.m1 != 0 || x.m2 != 0 || x.m3 != 0x8000))
 		point = NO_NUMBER;
 	return point;
 }

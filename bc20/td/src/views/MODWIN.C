@@ -4,7 +4,7 @@
 /* tdw: seg019_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr176 ovr177 */
-/* tdw bc30: seg022_-B23 */
+/* tdw bc30: seg022_066E */
 /* td bc30: ovr185 ovr186 ovr187 */
 /* MODWIN.C: the Module window, which shows the source of a module. It has three overlays: one with the commands of its local
    menu, MODPICK_TEXT with the choice of a module and what the tiled windows need, and MODPANE_TEXT with the functions of its
@@ -71,8 +71,13 @@ typedef struct {
 #define NOT_LOADED	91		/* "DLL not loaded" */
 #endif
 #ifdef BC30				/* there these two are in messages */
+#ifdef TDW
+#define DLL_NOT_LOADED	32
+#define ALREADY_IN_LIST	34
+#else
 #define DLL_NOT_LOADED	33
 #define ALREADY_IN_LIST	35
+#endif
 #endif
 #define ASK_CODE	22		/* headings: "Enter address to position to" */
 #define PICK_MODULE	23		/* "Pick a module" */

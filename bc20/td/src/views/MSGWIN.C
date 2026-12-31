@@ -19,7 +19,7 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
-#if defined(BC30) && !defined(TDW)
+#ifdef BC30
 #include <dos.h>
 #include "FILES.H"
 #include "SYMLOAD.H"
@@ -33,7 +33,9 @@
 #define ARG_WINDOW	12
 
 /* errors: "Invalid window handle" */
-#if defined(TDW) || defined(BC30)
+#if defined(TDW) && defined(BC30)
+#define NO_SUCH_HANDLE	83
+#elif defined(TDW) || defined(BC30)
 #define NO_SUCH_HANDLE	86
 #else
 #define NO_SUCH_HANDLE	89
@@ -44,7 +46,7 @@ typedef struct {
 	listPane *log;			/* messageRecord */
 	listPane *filters;		/* messageChoice: those of the selected target */
 } messagePanes;
-#if defined(BC30) && !defined(TDW)
+#ifdef BC30
 #define OWL_HOOK				/* this debugger can take the messages from the ObjectWindows Library */
 typedef struct {			/* a message that has come */
 	char result;			/* 1 to stop, -1 to go on, or 0: it is none of ours. -2: owlHook() has stopped, go on */
@@ -1046,7 +1048,7 @@ void far watchOwlDispatch(void)
 	}
 }
 
-/* nothing calls it */
+/* freeProgram() calls it, in Turbo Debugger for Windows only */
 void far leaveOwlDispatch(void)
 {
 	if (hookPlanted) {

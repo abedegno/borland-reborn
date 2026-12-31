@@ -18,7 +18,9 @@ extern unsigned areaSize;		/* bytes of the whole block, not of one area */
 extern address blockAddress;		/* where the block begins. One variable, so that the two words stay together */
 extern unsigned limitOfBlock;		/* the offset behind the last area in it: the next one goes there */
 #ifdef BC30
+#ifndef TDW			/* static there */
 extern int numberOfAreas;		/* used only in CELLMEM.C. match: declared here, it gets its address between its neighbours */
+#endif
 #endif
 extern unsigned char areaInReserve;
 extern void *keptInReserve;

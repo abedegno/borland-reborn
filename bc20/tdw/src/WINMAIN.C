@@ -1,6 +1,11 @@
 /* tdw: seg002_16DA */
 /* opts: -mm -O -d */
+/* tdw bc30: seg006_042E */
 /* WINMAIN.C: Windows starts the debugger here. It has the place of MAIN.C, whose overlays Windows does not need */
+#ifdef BC30					/* match: before TASKS.H, for the order of the variables */
+#include "WINSELF.H"
+#include "PROGRAM.H"
+#endif
 #include "TASKS.H"
 #include "CONFIG.H"
 #include "PROGRAM.H"
@@ -30,6 +35,9 @@ int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 	char *q;
 
 	argc = 1;
+#ifdef BC30
+	AnsiToOem(line, line);
+#endif
 	ownHandle = instance;
 	*p++ = "";				/* the program's name is not in LINE */
 	q = copy;
@@ -44,6 +52,9 @@ int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 		leaveWindows();
 		programState = PS_NONE;
 		freeProgram();
+#ifdef BC30
+		unloadVideoDll();
+#endif
 		return code - 1;
 	}
 	runDebugger(argc, argv);

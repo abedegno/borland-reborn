@@ -43,6 +43,9 @@
 	-ye<n>		overlayPages = n, 16 KB each: MAIN.C */
 #include <dos.h>
 #include <io.h>
+#if defined(BC30) && defined(TDW)
+extern char linkKind;			/* CONFIG.H. match: before the other headers, for the order of the variables */
+#endif
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
 #include "TASKS.H"
@@ -89,6 +92,10 @@ static void far earlySwitch(char *option);
 #ifdef TDW
 #include "GETINFO.H"
 #include "WINSELF.H"
+#ifdef BC30
+#include "HWBREAK.H"
+#endif
+int stackTop = -2;			/* TD286.EXE's NOPROG.C uses it; here nothing does */
 char forWindows = 0;
 #else
 #ifdef PROFILER
@@ -242,6 +249,9 @@ void far runDebugger(int argc, char **argv)
 #endif
 	nameConfigurationFile(0);
 	readEarlyOptions(argc, argv);
+#if defined(TDW) && defined(BC30)
+	loadVideoDll();
+#endif
 #ifdef TDW
 	if (startDirectory)
 		changeToDirectory(startDirectory);
@@ -271,6 +281,9 @@ void far runDebugger(int argc, char **argv)
 	configurationRead = loadInitialSetup(ownColours());
 #ifdef TD286
 	openHardwareDebugger((unsigned long)realHardwareHandler());
+#endif
+#if defined(TDW) && defined(BC30)
+	openHardwareDebugger(0L);
 #endif
 #if !defined(TDW) && !defined(TD286)
 	dropNumberedCalls();
@@ -336,7 +349,7 @@ void far runDebugger(int argc, char **argv)
 #else
 	createWatches();
 	createCallList();
-#if !defined(BC30) || !defined(TD286)
+#if !defined(BC30) || !defined(TD286) && !defined(TDW)
 	reserveSymbolMemory();
 #endif
 	noProgram();
@@ -429,7 +442,7 @@ void far setOption(char *option)
 		inBatch = 1;
 		break;
 #endif
-#ifndef TDW
+#if !defined(TDW) || defined(BC30)
 	case 'c':			/* done already: earlySwitch() */
 		break;
 #endif
@@ -573,15 +586,21 @@ void far setOption(char *option)
 #if !defined(PROFILER) && !defined(TD286)
 #define HAS_WINDOWS_OPTION
 #endif
+#if defined(TDW) && defined(BC30)
+	case 't':			/* done already, too */
+		break;
+#endif
 #ifdef HAS_WINDOWS_OPTION
 	case 'w':
 		setSwitch(&windowsProgram, *p);
 		break;
 #endif
 #ifdef TDW
+#ifndef BC30
 	case 'c':			/* done already: earlySwitch() */
 	case 't':
 		break;
+#endif
 #else
 #ifndef TD286
 	case 'y':			/* MAIN.C */

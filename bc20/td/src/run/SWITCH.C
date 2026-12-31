@@ -11,6 +11,8 @@
 /* td bc30 part: 0323-0A5F */
 /* td bc30 opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -B -TjSMART -Tm5 */
 /* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
+/* tdw bc30: seg039_06AC */
+/* tdw bc30 opts: -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
    handlers of the program's interrupts; its code is in the same segment.
    -TjSMART gives TASM the short form of AND with a 32-bit register; ../tdremote was made with NOSMART */
@@ -98,6 +100,7 @@ static unsigned savedSS;
 #endif
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
+#if !defined(TDW) || !defined(BC30)	/* 3.0's debugger for Windows has only resumeWindows() */
 /* all that has to be set before the program runs */
 void far startProgram(void)
 {
@@ -121,6 +124,8 @@ void far startProgram(void)
 	setdta(currentDta);
 }
 
+#endif
+
 /* breakpoints go away, but the count of the temporary one (from 3.0 on its group), which that sets to 0, is still wanted where it
    does not end the run */
 #ifdef BC30
@@ -135,6 +140,7 @@ void far startProgram(void)
 	if (keepCount) \
 		temporary->ISWAITING = wordsKept;
 
+#if !defined(TDW) || !defined(BC30)
 /* the program has stopped: keeps what it has set in the computer, and sets what the debugger needs */
 void far keepState(void)
 {
@@ -325,6 +331,8 @@ byMonitor:
 	asm	int	MONITOR
 }
 
+#endif
+
 #ifdef TD286
 /* goOn() of localTarget: the part in real mode runs the program, and comes back when it has stopped */
 void far resumeInRealMode(void)
@@ -359,7 +367,15 @@ void far resumeWindows(void)
 {
 	if (!(regsOfDebuggee.flags.trap && runsByLines()) && !onStopPoint && programState != PS_OVERLAY && !callRuns)
 		plantBreakpoints();
+#ifdef BC30
+	if (!reloadingPart && !callRuns && hasHardware != 0)
+		activateHardwareBreaks();
+#endif
 	programState = runToEvent();
+#ifdef BC30
+	if (!callRuns && hasHardware != 0)
+		stopHardwareBreaks();
+#endif
 	if (programState == PS_EXCEPTION) {
 		exceptionNumber = eventSegment;
 		errorCode = eventOffset;
@@ -635,7 +651,11 @@ static void near monitorFpu(void)
 	_DX = regsOfDebuggee.ss;
 	asm	.386
 	asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
+#if defined(TDW) && defined(BC30)
+	asm	.286				/* 3.0's compiler ends the function with LEAVE */
+#else
 	asm	.8086
+#endif
 	_BX = MONITOR_SET_STACK;
 	geninterrupt(MONITOR);
 	_AX = operation;
@@ -724,6 +744,9 @@ void far restoreFpu(void)
 			}
 		} else if (_8087 != 0) {
 			asm	noemul
+#if defined(TDW) && defined(BC30)
+			asm	fwait			/* TASM puts it there itself for an 8086, but not after .286 */
+#endif
 			asm	frstor	DGROUP:savedFpu
 			asm	emul
 		}

@@ -1,6 +1,5 @@
 /* target: ovr134 */
 /* opts: -mm -O -d -Y -Z */
-/* tdw bc30: seg007_08FF */
 /* td bc30: ovr140 */
 /* CCASTS.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts.
    In Turbo Debugger for Windows and Turbo Debugger 286 CPARSE.C takes this file in, in three parts, where its functions stood:

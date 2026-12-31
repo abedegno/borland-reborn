@@ -1,6 +1,8 @@
 /* data: seg305-seg349 */
 /* tprof data: seg203-seg245 */
 /* tdw data: seg044_0EE0 */
+/* tdw bc30 data: seg093_0E90 */
+/* tdw bc30 behind: STRINGS */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
@@ -120,8 +122,10 @@ message TEXT_FAR messages[] = {
 	/* 28 */ { noProgramLoaded, 31 },
 	/* 29 */ { badConfigurationName, 32 },
 	/* 30 */ { symbolTableNotFound, 587 },
-	/* 31 */ { valueMustBeBetween, 0 },
-	/* 32 */ { notAWindowsProgram, 56 }
+	/* 31 */ { valueMustBeBetween, 0 }
+#ifndef TDW				/* there the others have numbers that are lower by one */
+	, /* 32 */ { notAWindowsProgram, 56 }
+#endif
 #ifndef TD286
 	, /* 33 */ { dllNotLoaded, 655 }
 	, /* 34 */ { sysreqInterrupt, 52 }

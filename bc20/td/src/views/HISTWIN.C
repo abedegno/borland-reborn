@@ -133,9 +133,10 @@ int far markStopLine(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->stops, what, 0);
 }
+#endif
 
 #ifdef BC30
-/* the same for a place where a key was read */
+/* The same for a place where a key was read. Turbo Debugger for Windows has the two functions, too, though it has no such pane */
 int far copyStop(int n)
 {
 	address at;
@@ -160,7 +161,6 @@ void far clipStops(window *w, int what)
 	if (what == PC_COPY)
 		forSelectedLines(w, d->steps, (int (far *)(int n, void *context))copyStop, 0);
 }
-#endif
 #endif
 
 /* the keys have the lower half */

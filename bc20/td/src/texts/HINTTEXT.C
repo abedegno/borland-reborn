@@ -9,6 +9,8 @@
 /* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */
 /* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* tdw bc30: seg031_0BA1 */
+/* tdw bc30 data: seg121 seg123 */
+/* tdw bc30 opts: -mm -2 -O -d -Z -v -zRHINTTEXT_DATA -zTHINTDATA -zS -zFHELPDATA */
 /* td bc30: ovr108 */
 /* HINTTEXT.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog.
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
@@ -25,7 +27,11 @@
 
 /* variables that the headers declare */
 #ifdef BC30
+#ifdef TDW
+int far topicLengths[700];		/* HELP_TOPICS. The class that -zF gives makes it the last segment of the program; its name is ours */
+#else
 int topicLengths[700];
+#endif
 #else
 int topicLengths[646];			/* HELP_TOPICS. HELP.H, which calls it far, is not read here: in Turbo Debugger for
 						   Windows it lies in DGROUP, as a near variable does */

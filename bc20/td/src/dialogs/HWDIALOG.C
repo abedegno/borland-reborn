@@ -3,7 +3,7 @@
 /* td286: seg050 */
 /* td286 bc30: seg052 */
 /* opts: -mm -O -d -Y -Z */
-/* tdw bc30: seg051_0E60 */
+/* tdw bc30: seg051_0E94 */
 /* td bc30: ovr099 */
 /* HWDIALOG.C: the dialog "Hardware breakpoint options" */
 #include "COMMANDS.H"
@@ -30,6 +30,13 @@ typedef struct {
 #define HARDWARE	u.hardware
 #endif
 #define DRAFT		draft.when.hardware
+
+/* Windows gives no linear addresses: DRBREAK.C takes an address with its selector, and in the place of the last address a size */
+#if defined(TDW) && defined(BC30)
+#define SET_ADDRESS(low, at)	*(address *)&(low) = (at)
+#else
+#define SET_ADDRESS(low, at)	(low) = ((unsigned long)(at).segment << 4) + (at).offset
+#endif
 
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
 static hardwareMatch *matchPointer;		/* the value of the text that is worked out now goes here ... */
@@ -156,7 +163,7 @@ static int near pascal useValue(char *text)
 			if (*stringAt != addressAtStart && *stringAt != dataAtStart)
 				dispose(*stringAt);
 			*stringAt = typed;
-			matchPointer->low = ((unsigned long)at.segment << 4) + at.offset;
+			SET_ADDRESS(matchPointer->low, at);
 			showsDraft = DRAFT_ON;
 			return 1;
 		}
@@ -197,8 +204,12 @@ static int near pascal useRange(char *text)
 				if (where > BW_MEMORY && *stringAt != addressAtStart && *stringAt != dataAtStart)
 					dispose(*stringAt);
 				*stringAt = copy;
-				matchPointer->low = ((unsigned long)u.at.segment << 4) + u.at.offset;
+				SET_ADDRESS(matchPointer->low, u.at);
+#if defined(TDW) && defined(BC30)
+				matchPointer->high = count * (unsigned)size;
+#else
 				matchPointer->high = (unsigned long)matchPointer->low + count * (unsigned)size - 1;
+#endif
 				showsDraft = DRAFT_ON;
 				return 1;
 			}

@@ -33,9 +33,6 @@ typedef struct mark {
 	struct mark *next;
 } mark;
 
-#ifdef TDW
-int unusedInDiskTables = -2;		/* nothing reads it */
-#endif
 
 static union {
 	symbol symbol;

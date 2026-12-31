@@ -13,6 +13,11 @@
 #include <dos.h>
 #if defined(BC30) && !defined(TD286)
 #include "PROGRAM.H"			/* match: first, for the order of the variables */
+#ifdef TDW
+extern char wordsKept;			/* RUN.H */
+#include "LINESCAN.H"
+#include "HISTORY.H"
+#endif
 #endif
 #include "VECTORS.H"			/* match: before PROGRAM.H, for the order of two variables of TD286.EXE 3.0 */
 #include "LINESCAN.H"
@@ -151,7 +156,9 @@ static unsigned scanStart;		/* offset of the line's first instruction */
 static int scannedLength;
 static int pointKind;			/* the kind of the point that was reached last */
 static address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
+#ifndef TDW
 handler vectorsOfEmulator[VECTORS_OF_EMULATOR];	/* the program's */
+#endif
 handler fpuHandlerAtStart;
 static char tenthsDigits[4];
 #else
@@ -571,7 +578,12 @@ imitated:
 #endif
 #ifdef TDW
 		/* a far call to code with more rights: what it changes is not recorded */
-		else if (HAS_HISTORY && c == I_CALL_FAR && (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
+#ifdef BC30
+		else if (historyExists != 0 && c == I_CALL_FAR &&
+#else
+		else if (HAS_HISTORY && c == I_CALL_FAR &&
+#endif
+		  (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
 			clearHistory(0);
 #endif
 	}
@@ -626,9 +638,11 @@ static int near watchLine(void)
 					resumeManner = RUN_TRACE;
 				setTrap();
 			}
+#if !defined(TDW) || !defined(BC30)
 		} else if (dosDepth()) {
 			clearTrap();
 			resumeManner = RUN_FREELY;
+#endif
 		} else {
 			keptRunMode = resumeManner;
 			resumeManner = RUN_TO_SOURCE;
@@ -1220,8 +1234,11 @@ static void near programHasEnded(void)
 	}
 	r.h.ah = DOS_EXIT_CODE;
 	intdos(&r, &r);
-#if defined(TDW) || defined(TD286)
+#if defined(TD286) || defined(TDW) && !defined(BC30)
 	code = codeAtExit;
+#elif defined(TDW)
+	/* bug (read, not run): there is no codeAtExit here any more, and DOS is asked in the debugger's name */
+	code = r.x.ax;
 #else
 	code = linkOpen != 0 ? codeAtExit : r.x.ax;
 #endif
@@ -1347,6 +1364,16 @@ void far programStopped(void)
 	if (isWindows())
 		loadSymbolsFor(programCs);
 	if (programState == PS_STEP) {
+#if defined(TDW) && defined(BC30)
+		int number;			/* the processor stops behind the instruction that has touched the memory */
+
+		if ((number = hardwareBreakReached()) != 0) {
+			if (!tryBreakpoint(which = breakpointNumbered(breakpointOfHardware(number))))
+				goOn();
+			else
+				programState = PS_HARDWARE;
+		}
+#endif
 stepped:
 		if (onStopPoint != 0) {	/* the instruction at the breakpoint is done: the run can begin */
 			onStopPoint = 0;
@@ -1395,12 +1422,16 @@ stepped:
 					lineFoundAlready = 1;
 				}
 				if (programPlace.line <= 0) {
+#if defined(TDW) && defined(BC30)
+					setTrap();
+#else
 					if (!dosDepth())
 						setTrap();
 					else {
 						clearTrap();
 						resumeManner = RUN_FREELY;
 					}
+#endif
 					goOn();
 				}
 				if ((resumeManner = keptRunMode) == RUN_CHECK_LINES) {

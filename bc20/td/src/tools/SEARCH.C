@@ -2,7 +2,6 @@
 /* tprof: seg012 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg014 */
-/* tdw bc30: seg010_0000 */
 /* td bc30: ovr147 */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"

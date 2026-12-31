@@ -13,7 +13,7 @@ verify.py does for TD.EXE: _DATA and _BSS must have a place, and not lie in anot
 
 TDW.EXE has the code of several sources in one segment. Its line `tdw:` gives the segment and the offset where the source's code
 begins, as in seg016_12A4; the object says how long it is. TLINK makes near calls also to the other sources of the segment."""
-import sys,os,re,struct,difflib,collections
+import sys,os,re,struct,difflib,collections,contextlib,fcntl
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(os.path.join(H,'..'))
 sys.path[:0]=[os.path.join(R,'tools'),os.path.join(R,'..','..','exhume','tools')]
 import image,targets as source,compare
@@ -22,6 +22,22 @@ from fixups import fixups
 from omf import module_masked
 TD=image.PROGRAMS['td']
 segments=source.segments
+
+
+@contextlib.contextmanager
+def alone(program):
+    """several checks may run at once: only one of them reads and writes the tables at a time"""
+    with open(program.path('build','lock'),'w') as f:
+        fcntl.flock(f,fcntl.LOCK_EX); yield
+
+
+def write_table(path,text):
+    """in one step, so that nobody reads half a table"""
+    new='%s.%d.new'%(path,os.getpid())
+    with open(new,'w') as f: f.write(text)
+    os.replace(new,path)
+
+
 def own_data(program,stem,segs,base,update):
     """problems with the places of a file's _DATA and _BSS; with UPDATE they go into dgroup.tsv"""
     table=program.path('dgroup.tsv'); out=[]; mine=[]; rows=[]
@@ -33,19 +49,22 @@ def own_data(program,stem,segs,base,update):
         mine.append((stem,n,base[n],z))
         out+=['%s DS:%04X-%04X lies in the %s of %s, DS:%04X-%04X'%(n,base[n],base[n]+z-1,q,other,p,p+k-1) for other,q,p,k in rows if base[n]<p+k and p<base[n]+z]
     if update and not out:
-        with open(table,'w') as f:
-            f.write('# near data of each verified file (check.py --update): file, segment, DS offset, length\n')
-            f.write(''.join('%s\t%s\t%04X\t%X\n'%r for r in sorted(rows+mine,key=lambda r:(r[2],r[0]))))
+        write_table(table,'# near data of each verified file (check.py --update): file, segment, DS offset, length\n'+
+                    ''.join('%s\t%s\t%04X\t%X\n'%r for r in sorted(rows+mine,key=lambda r:(r[2],r[0]))))
     return out
 
 
 def far_data(im,path,segs):
-    """{segment of the object: (segment of TDW.EXE, offset)} for data outside DGROUP: the source's line `tdw data: seg046', or seg046_0010"""
-    m=im.program.windows and re.search(r'/\* tdw data: seg(\d{3})(?:_([0-9A-F]{4}))? \*/',open(path,encoding='latin1').read(1000))
+    """{segment of the object: (segment of TDW.EXE, offset)} for data outside DGROUP: the source's line `tdw data: seg046', or seg046_0010.
+    A second place in the line is that of the second segment, and so on; without one they follow each other"""
+    m=im.program.windows and re.search(r'/\* %s data: (seg\d{3}[^*]*) \*/'%im.program.keyword.rstrip(':'),open(path,encoding='latin1').read(1000))
     if not m: return {}
-    out={}; at=int(m[2] or '0',16)
+    places=[(int(a),int(b or '0',16)) for a,b in re.findall(r'seg(\d{3})(?:_([0-9A-F]{4}))?',m[1])]
+    out={}; number,at=places.pop(0)
     for i,(n,c,z) in enumerate((x[:3] for x in segs),1):
-        if z and not c.endswith('CODE') and n not in ('_DATA','_BSS'): out[i]=(im.segs[int(m[1])],at); at+=z
+        if z and not c.endswith('CODE') and n not in ('_DATA','_BSS'):
+            if out and places: number,at=places.pop(0)
+            out[i]=(im.segs[number],at); at+=z
     return out
 
 
@@ -53,7 +72,7 @@ def far_tables(im,segs,data,mask):
     """{segment of the object: (segment of the program, 0)} for the far data of a DOS program of 3.0: each table of a menu has a segment of its own, and those of
     a source follow each other. The run of segments with the same sizes and the same bytes, but for the addresses, is theirs"""
     mine=[i for i,(n,c,z) in enumerate((x[:3] for x in segs),1) if c=='FAR_DATA' and z]
-    if im.program.windows or 'bc30' not in im.program.key or not mine: return {}
+    if 'bc30' not in im.program.key or not mine: return {}
     runs=[]
     for k in range(len(im.segs)-len(mine)+1):
         there=im.segs[k:k+len(mine)]
@@ -89,6 +108,7 @@ def compare_far_table(im,o,si,data,s,far,T,segs,base,names,prob):
 def compare_far_data(im,o,si,data,seg,start,far,names,prob):
     """the bytes of such a segment, with each address in it. What leads to another file's name goes into NAMES"""
     b=bytearray(data[si]); want=bytes(seg.code[start:start+len(b)])
+    if not seg.code and not any(b) and im.need.get(seg.index)==start+len(b): print('%s %04X-%04X, uninitialized: equal'%(im.name(seg.index),start,start+len(b)-1)); return
     if len(want)<len(b): prob.append('far data: %d bytes, there are %d'%(len(b),len(want))); return
     for f in o['fixups']:
         if f['seg']!=si: continue
@@ -135,13 +155,14 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     for ci,s in T.items():
         want=bytes(s.code); code=bytearray(data[ci]); m=bytearray(mask[ci])
         fx={f['off']:f for f in o['fixups'] if f['seg']==ci}
-        # far calls that TLINK made near
+        # far calls that TLINK made near. For Windows TLINK 5.0 does so only when the target is in the first source of the segment: in all
+        # 55 segments of 3.0's TDW.EXE the last target of a near call lies in front of the first one of a far call
         near=set()
         for at,f in fx.items():
             tm,ti=f['target']
             same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
             other=(program.windows or program.near_calls) and want[at-1:at+2]==b'\x90\x0e\xe8'     # not all of them: the library's
-            if (other or same and (s.flags&2 or program.near_calls)) and f['loc']==3 and at and code[at-1]==0x9A:
+            if (other or same and (s.flags&2 or program.near_calls and not (program.windows and s.start))) and f['loc']==3 and at and code[at-1]==0x9A:
                 near.add(at)
                 to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if same and tm==2 else 0)
                 code[at-1:at+2]=b'\x90\x0e\xe8'; struct.pack_into('<H',code,at+2,(to+s.start-at-4-s.start)&0xffff)
@@ -244,7 +265,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             at={there[k]-off for k,(si,off) in pubs.items() if si==i+1 and k in there}
             if n in ('_DATA','_BSS') and z and n not in base and len(at)==1: base[n]=at.pop()
     for si,(seg,start) in far.items():
-        if program.windows: compare_far_data(im,o,si,data,seg,start,far,names,prob)
+        if program.windows and far_data(im,path,segs): compare_far_data(im,o,si,data,seg,start,far,names,prob)
         else: compare_far_table(im,o,si,data,seg,far,T,segs,base,names,prob)
     if '_DATA' in base:
         di=[i+1 for i,s in enumerate(segs) if s[0]=='_DATA'][0]; b=bytearray(data[di]); B=base['_DATA']; want=bytes(dg.code[B:B+len(b)])
@@ -338,8 +359,12 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             if n=='_DATA' and n not in base and z>=16 and not any(f['seg']==si for f in o['fixups']):
                 at=[x.start() for x in re.finditer(re.escape(bytes(data[si])),bytes(dg.code))]
                 if len(at)==1: base[n]=dg.start+at[0]
+    said=re.search(r'/\* %s data: DS:([0-9A-F]{4}) \*/'%program.keyword.rstrip(':'),open(path,encoding='latin1').read(1500))
+    if said and not bad and '_DATA' not in base:    # data that nothing refers to: the source says where, and the bytes have to be there
+        b=bytes(data[next(i for i,x in enumerate(segs,1) if x[0]=='_DATA')]); base['_DATA']=int(said[1],16); at=base['_DATA']-dg.start
+        if bytes(dg.code[at:at+len(b)])!=b: prob.append('_DATA is not at DS:%04X'%base['_DATA']); print('PROBLEM '+prob[-1])
     if program is not TD and not bad:
-        more=own_data(program,stem,segs,base,update and not prob)
+        with alone(program): more=own_data(program,stem,segs,base,update and not prob)
         for p in more: print('PROBLEM '+p)
         prob+=more
     good=not bad and not prob
@@ -354,11 +379,11 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for n,v in out.items():
             if v[0]=='D' and program.windows: raw[n]='DS:%04X'%v[1]     # also when only a far pointer has led to it
             elif v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
-        import fcntl; lock=open(program.path('build','lock'),'w'); fcntl.flock(lock,fcntl.LOCK_EX)      # several checks may run at once
-        p=table; L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
         if not program.windows: raw={n:'DS:'+a[5:] if a[:5]=='%04X:'%im.dgroup.para else a for n,a in raw.items()}
-        for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
-        open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n'); lock.close()
+        with alone(program):
+            L=open(table).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
+            for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
+            write_table(table,'\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n')
     return good
 if __name__=='__main__':
     a=sys.argv[1:]; prog=image.choose(a); nb='-n' in a; q='-q' in a; a=[x for x in a if x not in('-n','-q')]; show=()

@@ -1,5 +1,7 @@
 /* data: seg191-seg304 */
 /* tdw data: seg044_0000 */
+/* tdw bc30 data: seg093_0000 */
+/* tdw bc30 behind: STRINGS */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* ERRTEXT.C: the error messages, and the titles of the boxes that ask for something. Each text is a far variable, so it gets a
@@ -250,11 +252,15 @@ message TEXT_FAR errors[] = {
 	/* 80 */ { notAHardwareBreakpoint, 516 },
 	/* 81 */ { noConditionInHardware, 517 },
 	/* 82 */ { noClassesInProgram, 557 },
+#ifdef TDW
+	/* 83 */ { invalidWindowHandle, 639 }
+#else
 	/* 83 */ { cannotGoResidentYet, 582 },
 	/* 84 */ { notWhenDebuggerResident, 581 },
 	/* 85 */ { notWhenProgramResident, 588 }
 #ifndef TD286
 	, /* 86 */ { invalidWindowHandle, 639 }
+#endif
 #endif
 };
 #else

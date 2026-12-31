@@ -35,8 +35,11 @@ int far isMessageBreak(address *at);
 int far toggleMessageLog(void);
 char * far messageLogText(void);
 void far clearMessages(void);			/* the log and the breakpoints */
-#if defined(BC30) && !defined(TD286) && !defined(TDW)
+#if defined(BC30) && !defined(TD286)
 void far watchOwlDispatch(void);		/* has the dispatcher of the ObjectWindows Library report the messages, once for a program */
+#ifdef TDW
+void far leaveOwlDispatch(void);	/* the program ends: takes that back */
+#endif
 #endif
 extern char logsMessages;		/* messages go to the Log window, too */
 

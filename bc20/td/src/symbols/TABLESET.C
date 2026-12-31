@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr199 */
 /* tprof bc30: seg007 */
-/* tdw bc30: seg046_1DA0 */
+/* tdw bc30: seg046_1D8A */
 /* TABLESET.C: puts the current symbol table away, so that that of another module can take its place, and takes it again.
    No code calls these functions */
 #include <dos.h>
@@ -31,7 +31,9 @@ void far putTableAway(savedTable TABLE_FAR **to, char *program)
 	t->tables = *symbolTable;
 	t->info = headerOfSymbols;
 	*(savedMore TABLE_FAR *)t->more = *(savedMore *)&debugExtra;
-#ifdef TDW
+#if defined(TDW) && defined(BC30)
+	farMemmove(t->blocks, tableBlocks, sizeof(tableBlocks));
+#elif defined(TDW)
 	memcpy(t->blocks, tableBlocks, sizeof(tableBlocks));
 #endif
 	t->program = copyText(program);
@@ -48,6 +50,9 @@ void far useSavedTable(savedTable TABLE_FAR *t)
 		headerOfSymbols = t->info;
 		*(savedMore *)&debugExtra = *(savedMore far *)t->more;
 		currentTable = t;
+#ifdef TDW
+		farMemmove(tableBlocks, t->blocks, sizeof(tableBlocks));
+#endif
 		fetchSelectors(t->program);
 		forgetLastFound();
 		startSorting(t->sorting);
@@ -70,7 +75,7 @@ void far forgetSavedTable(savedTable TABLE_FAR *t)
 	if (t == currentTable)
 		currentTable = 0;
 	dispose(t->program);
-	farfree(t);
+	freeFarBlock(t);
 #else
 	dispose(t->program);
 	dispose(t);

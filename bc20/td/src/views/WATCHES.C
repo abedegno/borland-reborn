@@ -4,7 +4,7 @@
 /* td286 bc30: seg071 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
-/* tdw bc30: seg025_-0CD */
+/* tdw bc30: seg025_0480 */
 /* td bc30: ovr068 ovr069 */
 /* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own */
 #include "ASK.H"

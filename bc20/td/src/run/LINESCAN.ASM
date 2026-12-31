@@ -2,6 +2,7 @@
 ; /* td286: seg005 */
 ; /* td286 bc30: seg005 */
 ; /* tdw: seg034_0000 */
+; /* tdw bc30: seg043_0000 */
 ; /* opts: /mx */
 ; /* td bc30: seg043 */
 ; LINESCAN.ASM: runs a line of the program without stopping at each of its instructions. It follows the code of the

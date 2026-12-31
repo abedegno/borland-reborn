@@ -2,7 +2,6 @@
 /* tprof: ovr093 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg017 */
-/* tdw bc30: seg041_24FE */
 /* td bc30: ovr119 */
 /* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members as text.
    visitInParent() is one step of every walk through an object, here and in CLASSES.C.

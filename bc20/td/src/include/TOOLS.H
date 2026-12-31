@@ -76,6 +76,13 @@ int far pascal twoNumbers(char *text, int *first, int *second);	/* "1,2": how ma
 #define capitalOf	capitalOnes
 #define sortPlaceOf	sortNumbers
 #endif
+#ifdef TDW		/* match: with these names they would be Windows' own functions for the linker. The first two say here what they do: Windows'
+			   function behind ansiToOem() is OemToAnsi(), and the reverse */
+#define ansiToOem	textFromDos
+#define oemToAnsi	textForDos
+#define ansiUpper	countryCapitals
+#define ansiLower	countrySmallLetters
+#endif
 extern unsigned char capitalOf[256], sortPlaceOf[256];	/* of each character; REALPART.C fills them */
 int far pascal ansiToOem(char *from, char *to);		/* there is only one character set here: these two copy */
 int far pascal oemToAnsi(char *from, char *to);

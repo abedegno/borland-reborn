@@ -42,6 +42,25 @@ void far endConversation(void);			/* the debugger ends */
 /* what WINDEBUG.DLL has told about the event that stopped the program, when it is a text for the console: its address */
 extern unsigned eventSegment, eventOffset;
 
+#ifdef BC30
+/* Windows' mouse pointer while the debugger's screen is on, and while the program's is (WINKEYS.C) */
+void far hideWindowsPointer(void);
+void far giveWindowsPointer(void);
+
+/* TDVIDEO.DLL (WINVIDEO.C), with which the debugger can share a display adapter that it does not know. The functions behind
+   hasVideoDll() call the one of the library: VideoGetTextSelector() and so on */
+void far loadVideoDll(void);
+void far unloadVideoDll(void);
+int far videoTextSelector(int mono);	/* of the text's memory; 0: there is none */
+int far videoDebuggerScreen(void);
+int far videoWindowsScreen(void);
+int far videoBigSize(void);		/* the most lines */
+int far videoIsColour(void);
+void far videoSetSize(int big);		/* 1: small letters, 0: 25 lines */
+int far hasVideoDll(void);		/* it is loaded */
+int far isEnhancedMode(void);		/* Windows runs in 386 enhanced mode */
+#endif
+
 extern HANDLE ownHandle;		/* the debugger's own, from Windows (WINMAIN.C) */
 
 #endif

@@ -29,6 +29,8 @@ int far pascal isHexValue(char c);	/* C is 0 to 15, as hexValue() gives it */
 int far pascal hexValue(char c);	/* of a digit; -1 when it is none */
 int far upperCase(int c);
 void far pascal printable(char *to, char *from, int n);	/* copies N characters, with blanks for zeros */
+#ifndef SCRATCH_LATER
 extern char scratch[];			/* TEXTS.C: 82 bytes for texts that are put together */
+#endif
 
 #endif

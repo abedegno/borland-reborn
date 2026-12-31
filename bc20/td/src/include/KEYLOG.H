@@ -27,7 +27,9 @@ extern char hookKeyboard;			/* the program's INT 16h goes through keyboardHook()
 extern char recordsKeys;		/* keyboardHook() gives the program's keys to keyRead() */
 extern char playsKeys;			/* keyboardHook() takes the program's keys from playKey() */
 #ifdef BC30
+#ifndef TDW			/* static there */
 extern int lastShifts;			/* match: an extern, and before inHook, for the order of the variables */
+#endif
 #endif
 extern char inHook;			/* the debugger itself is at work: do nothing */
 #endif

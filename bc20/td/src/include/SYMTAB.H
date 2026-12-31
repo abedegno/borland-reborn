@@ -313,12 +313,14 @@ typedef struct tableBlock {		/* a piece of a table, less than 64K, as a pointer 
 	struct tableBlock *next;
 } tableBlock;
 #define TABLES		BY_VERSION(21, 26)
-extern tableBlock *tableBlocks[TABLES];	/* the first one of each table */
 #endif
 
 extern symbolTables *symbolTable;	/* the current symbol table */
 /* match: ADDRLOOK.C has the variables from here to tablesOfSymbols, and _BSS of 3.0 shows this order of their declarations */
 extern char withOverlays;	/* the program has overlays: the segments are not in order */
+#if defined(BC30) && defined(TDW)	/* match: between these; SYMBOLS.H says what they are */
+extern int nameLength;
+#endif
 extern symbol far *foundSymbol;	/* by the last search */
 extern debugHeader headerOfSymbols;	/* its header */
 extern debugExtension debugExtra;
@@ -327,12 +329,20 @@ extern long unusedLong;		/* nothing was found that uses it */
 #endif
 extern int chosenModule;	/* the current module, or 0 */
 extern void far *lastProbe;	/* the last element that findSorted() looked at (SEARCH.C) */
+#if defined(BC30) && defined(TDW)	/* match: likewise */
+extern list *matchingNames;
+extern int charsToCompare;
+#endif
 #define NAME_SIZE	81
 extern char spelledName[NAME_SIZE];	/* the names that the functions of SYMBOLS.H give back. Each one goes over the last one */
 extern char currentLanguage;	/* LANGUAGE_: that of the current module, or 0 when it has none */
 extern list *directoriesToSearch;	/* for source files: the names of the directories */
 extern symbolTables tablesOfSymbols;	/* symbolTable points to it */
 extern char tablesInFile;		/* symbols, lines, scopes, types, members and names stay in the file */
+#if defined(TDW) || defined(TD286)
+extern char symbolsInEms, symbolPageCount;	/* EMS.H */
+extern tableBlock *tableBlocks[TABLES];	/* the first one of each table */
+#endif
 #include "EMS.H"			/* match: behind tablesInFile, for the order of the variables of TABPAGES.C */
 
 /* ---- records by their numbers, and pages of the tables in expanded memory (TABPAGES.C; NUMBEROF.C) */

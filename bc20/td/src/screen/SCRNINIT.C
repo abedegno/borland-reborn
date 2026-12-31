@@ -24,6 +24,9 @@
 #ifdef TDW
 #include "WINAPI.H"
 #include "WINDEBUG.H"
+#ifdef BC30
+#include "WINSELF.H"
+#endif
 
 /* P, an address of real mode in the first megabyte, with Windows' selector */
 #define BIOS_ADDRESS(p)	MK_FP(lowSelector(FP_SEG(p)), FP_OFF(p))
@@ -249,6 +252,18 @@ int far initScreen(void)
 	planeSegment = selectorFor(SCREEN_MEMORY);
 #endif
 #ifdef TDW
+#ifdef BC30
+	/* TDVIDEO.DLL looks after the adapter: only the debugger's own characters are kept here */
+	if (hasVideoDll()) {
+		int lines;
+
+		lines = videoBigSize();
+		if (lines)
+			largestScreen.bottom = lines - 1;
+		ourScreen.cells = farmalloc((unsigned long)((largestScreen.bottom + 1) * COLUMNS * sizeof(int)));
+		return 0;
+	}
+#endif
 	biosData = BIOS_ADDRESS(biosData);
 	biosEgaInfo = BIOS_ADDRESS(biosEgaInfo);
 	biosModeControl = BIOS_ADDRESS(biosModeControl);
@@ -303,7 +318,11 @@ static void near pascal useOther(int mode)
 /* with DISPLAY_TWO the debugger is to have the other adapter */
 static void near tryOther(void)
 {
+#if defined(TDW) && defined(BC30)
+	if (!hasVideoDll() && displayMode == DISPLAY_TWO)
+#else
 	if (displayMode == DISPLAY_TWO)
+#endif
 		if (ourScreen.otherAdapter != 0) {
 			if (otherAdapterUsed == 0) {
 				adapterMode = ourScreen.realMode == MONO_MODE ? COLOUR_MODE : MONO_MODE;
@@ -400,7 +419,9 @@ static void near pascal setCursorLines(videoState *v)
 /* puts displayMode, the configuration and the adapter together: which mode, page and number of lines the debugger's screen gets */
 void far beginOwnScreen(void)
 {
+#if !defined(TDW) || !defined(BC30)
 	colourSet *other;
+#endif
 
 	if (ourScreen.colours != 0)
 		pagesFlip = 1;
@@ -429,6 +450,10 @@ void far beginOwnScreen(void)
 		pagesOff = 0;
 	freeUnused();
 	if (displayMode == DISPLAY_TWO) {
+#if defined(TDW) && defined(BC30)
+		colourSet *other;
+#endif
+
 		other = colourSets;
 		colourSets = secondColours;
 		secondColours = other;
@@ -439,11 +464,26 @@ void far beginOwnScreen(void)
 	ownScreen.bottom = ROWS - 1;
 #else
 	largestScreen.bottom = ROWS - 1;
+#if defined(TDW) && defined(BC30)
+	if (!fewLines)
+		if (hasVideoDll()) {
+			int lines;
+
+			lines = videoBigSize();
+			if (lines)
+				largestScreen.bottom = lines - 1;
+		} else if (ourScreen.scanLines != SCAN_LINES_CGA)
+			if (ourScreen.adapter & VA_EGA)
+				largestScreen.bottom = EGA_LINES - 1;
+			else if (ourScreen.adapter & VA_VGA)
+				largestScreen.bottom = VGA_LINES - 1;
+#else
 	if (!fewLines && ourScreen.scanLines != SCAN_LINES_CGA)
 		if (ourScreen.adapter & VA_EGA)
 			largestScreen.bottom = EGA_LINES - 1;
 		else if (ourScreen.adapter & VA_VGA)
 			largestScreen.bottom = VGA_LINES - 1;
+#endif
 	if (manyLines != 0 && !fewLines && canBeTall())
 		ownScreen.bottom = largestScreen.bottom;
 	else {
@@ -471,7 +511,11 @@ void far restoreOwnMode(void)
 {
 	int page;
 
+#ifdef BC30
+	if (displayMode != DISPLAY_TWO && !hasVideoDll()) {
+#else
 	if (displayMode != DISPLAY_TWO) {
+#endif
 		page = ourScreen.page;
 		ourScreen.realMode |= NO_CLEAR;
 		changeMode(&ourScreen, &ourScreen);

@@ -40,14 +40,18 @@ long far pascal GlobalCompact(unsigned long wanted);
 unsigned far pascal WinExec(char far *line, int show);	/* less than 32 after an error */
 #define SW_HIDE		0
 long far pascal GetFreeSpace(unsigned flags);
+int far pascal GetProfileInt(char far *section, char far *key, int otherwise);		/* from WIN.INI */
+int far pascal GetProfileString(char far *section, char far *key, char far *otherwise, char far *to, int size);
 unsigned far pascal LocalCompact(unsigned wanted);
 HANDLE far pascal LocalAlloc(unsigned flags, unsigned size);
 #define LMEM_NOCOMPACT	0x10
 #define LMEM_ZEROINIT	0x40
 char * far pascal LocalLock(HANDLE memory);
 unsigned far pascal LocalSize(HANDLE memory);
-/* Not variables: the offset of each is the selector of a segment of the first megabyte */
-extern int _0000H, _0040H, _A000H, _B000H, _B800H, _C000H, _D000H, _E000H, _F000H;
+/* Not functions: the offset of each is the selector of a segment of the first megabyte. That they were declared as functions shows in
+   the relocations of 3.0, where TLINK 5.0 writes those of a variable another way */
+void far _0000H(void), far _0040H(void), far _A000H(void), far _B000H(void), far _B800H(void), far _C000H(void), far _D000H(void),
+	far _E000H(void), far _F000H(void);
 
 /* USER */
 int far pascal MessageBox(HANDLE window, char far *text, char far *title, unsigned style);
@@ -65,6 +69,9 @@ void far pascal GetKeyboardState(char far *to);		/* 256 bytes, one for each VK_ 
 #define KEY_IS_DOWN	0x80		/* bits of such a byte; windows.h has no names for them */
 #define KEY_IS_TOGGLED	1		/* Caps Lock and its like are on */
 void far pascal SetKeyboardState(char far *from);
+char far * far pascal AnsiUpper(char far *text);		/* by the rules of Windows' language, as the next two */
+char far * far pascal AnsiLower(char far *text);
+int far pascal lstrcmp(char far *a, char far *b);
 int far pascal GlobalAddAtom(char far *name);
 int far pascal GlobalDeleteAtom(int atom);
 int far pascal IsWindow(HANDLE window);
@@ -87,6 +94,8 @@ int far pascal PostMessage(HANDLE window, unsigned what, unsigned wParam, long l
 /* KEYBOARD */
 int far pascal ToAscii(unsigned key, unsigned scan, char far *state, void far *to, unsigned flags);
 int far pascal AnsiToOem(char far *from, char far *to);
+int far pascal OemToAnsi(char far *from, char far *to);
+int far pascal lstrcmpi(char far *a, char far *b);	/* in the order and with the letters of Windows' language */
 void far pascal AnsiToOemBuff(char far *from, char far *to, int n);
 
 /* Windows's codes of keys */

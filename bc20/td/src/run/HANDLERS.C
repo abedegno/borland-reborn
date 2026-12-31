@@ -11,10 +11,9 @@
 /* td bc30 part: 000F-0323 */
 /* td bc30 opts: -mm -O -d -Z -k- -B -Tm5 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
-/* tdw bc30: seg028_00DC */
 /* also at: 0008 00B5 00C6 01AF 01D3 01DC 01E5 023D 0248 0251 0259 0262 */
 /* HANDLERS.C: the handlers of the program's interrupts. They run on the program's stack until they call stop() in
-   SWITCH.C, which goes on in the debugger.
+   SWITCH.C, which goes on in the debugger. 3.0's Turbo Debugger for Windows does not have this file.
    match: two files whose code is in one segment. Here a function has no frame when it needs none, which the option -Y does
    not allow; SWITCH.C has -Y, and calls allowNmi() as a function of another file */
 #include <dos.h>

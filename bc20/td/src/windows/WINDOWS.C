@@ -1,6 +1,8 @@
 /* target: seg020 */
 /* tprof: seg042 */
 /* tdw: seg003_0000 */
+/* tdw bc30: seg004_0000 */
+/* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
 /* opts: -mm -O -d -Y -Z */
 /* installer: -mm -O -d */
 /* td286: seg016 */
@@ -12,6 +14,13 @@
 /* tprof bc30 opts: -mm -O -d -Y */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
+#if defined(BC30) && defined(TDW)		/* match: behind the other variables of WINDOWS.H and MENUS.H, for the order in memory */
+#define DRAGGING_LATER
+#include "MENUS.H"
+extern char dragging;
+extern window *moduleWhenTiled;
+extern char staleStack;
+#endif
 #include "PRIVATE.H"
 #include "MENUS.H"
 #include "DIALOG.H"
@@ -89,15 +98,16 @@ int far pascal windowNumber(window *w)
 }
 
 /* In the installers, TDW and TD286, which have no overlays, the functions of WINOPEN.C stand between those
-   of this file, so its five parts are taken in where they were */
+   of this file, so its five parts are taken in where they were.
+   match: in TDW of 2.0 they have no -Z, unlike the rest; in 3.0 nothing here has it */
 #if defined(INSTALLER) || defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z-
 #endif
 #define FRAME_PART	1
 #include "WINOPEN.C"
 #undef FRAME_PART
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z
 #endif
 #endif
@@ -355,13 +365,13 @@ void far bringSomeToFront(void)
 }
 
 #if defined(INSTALLER) || defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z-
 #endif
 #define FRAME_PART	2
 #include "WINOPEN.C"
 #undef FRAME_PART
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z
 #endif
 #endif
@@ -442,13 +452,13 @@ void far pascal cover(window *w)
 }
 
 #if defined(INSTALLER) || defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z-
 #endif
 #define FRAME_PART	3
 #include "WINOPEN.C"
 #undef FRAME_PART
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z
 #endif
 #endif
@@ -681,13 +691,13 @@ void far pascal showTitle(window *w)
 }
 
 #if defined(INSTALLER) || defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z-
 #endif
 #define FRAME_PART	4
 #include "WINOPEN.C"
 #undef FRAME_PART
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z
 #endif
 #endif
@@ -1134,13 +1144,13 @@ window * far activeWindow(void)
 }
 
 #if defined(INSTALLER) || defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z-
 #endif
 #define FRAME_PART	5
 #include "WINOPEN.C"
 #undef FRAME_PART
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #pragma option -Z
 #endif
 #endif

@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg039 */
 /* td bc30: seg039 */
+/* tdw bc30: seg039_0000 */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask
    WINDEBUG.DLL, and TD286.EXE those of the part in real mode */
@@ -14,6 +15,7 @@
 #endif
 #include <io.h>
 #include <dos.h>
+#include "PRIVATE.H"
 #include "SYMBOLS.H"
 #include "VIDEO.H"
 #include "FILES.H"
@@ -23,7 +25,10 @@
 #include "PASUNITS.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
-#if defined(BC30) && !defined(INSTALLER)
+#if defined(BC30) && defined(TDW)
+#include "MSGWIN.H"
+#endif
+#if defined(BC30) && !defined(INSTALLER) && !defined(TDW)
 #include "PROTECT.H"
 extern unsigned screenParagraph;
 #endif
@@ -38,7 +43,7 @@ address startPlace;
 #ifndef TD286
 #if defined(BC30) && !defined(INSTALLER)
 unsigned far *selectors;
-char stoppedInDll;
+ONLY_HERE char stoppedInDll;
 #else
 #ifndef PROFILER
 unsigned *selectors;
@@ -178,6 +183,10 @@ void far unloadProgram(void)
 	if (programPsp) {
 		if (programState != PS_ENDED)
 			(*target->endProgram)();
+#if defined(BC30) && defined(TDW)
+		else
+			leaveOwlDispatch();
+#endif
 #if !defined(TDW) && !defined(TD286)
 		resetProgramVectors();
 #endif
@@ -389,7 +398,7 @@ int FOR_READHERE pascal writeHidden(address *to, char c)
 
 #endif
 
-#if defined(BC30) && !defined(TD286) && !defined(INSTALLER)
+#if defined(BC30) && !defined(TDW) && !defined(TD286) && !defined(INSTALLER)
 #include "READHERE.H"
 #endif
 

@@ -2,7 +2,6 @@
 /* tprof: seg041 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg048 */
-/* tdw bc30: seg003_0250 */
 /* td bc30: seg013 */
 /* UNDOCLOS.C: closes windows, and opens the last one closed again ("undo close"): a closed window stays in the list with WF_CLOSED until
    the next one is closed. And finds the window of a kind. Turbo Debugger for Windows

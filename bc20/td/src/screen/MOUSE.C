@@ -1,6 +1,7 @@
 /* target: seg019 */
 /* tprof: seg031 */
 /* tdw: seg025_0000 */
+/* tdw bc30: seg032_0000 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -Tm2 -B */
 /* td286: seg090 */
 /* td286 bc30: seg094 */
@@ -61,6 +62,13 @@
 #define onLastLine	isHeld
 #define oldest		firstOf
 #define lastEvent	recentOne
+
+#if defined(TDW) && defined(BC30)
+static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
+static int andMask, xorMask;	/* as KEEP_CHARACTER and TURN_COLOURS: how setPointer() has the cell changed */
+static int belowPointer;		/* what the pointer covers: the cell as it was */
+static place mouseAt;			/* its cell */
+#endif
 
 #ifdef TDW
 char pointerOff = 1;			/* the pointer shows only at 0: hidePointer() adds one */
@@ -147,7 +155,7 @@ static int lastEventTime;
 #ifndef TD286
 static mouseEvent events[EVENTS];
 #endif
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
 static place mouseAt;			/* its cell */
 static int belowPointer;		/* what the pointer covers: the cell as it was */
@@ -199,9 +207,15 @@ static void far drawPointer(void)
 void far windowsMouse(char changed, char buttons, POINT where)
 {
 	place at;
+#ifdef BC30
+	int now;
+	unsigned since;
+	mouseEvent *e;
+#else
 	unsigned since;
 	mouseEvent *e;
 	int now;
+#endif
 
 	if (!mousePresent || pointerOff || mouseHidden)
 		return;
@@ -212,8 +226,12 @@ void far windowsMouse(char changed, char buttons, POINT where)
 		mouseAt = at;
 		drawPointer();
 	}
+#ifdef BC30
+	since = (now = ticks()) - lastEventTime;
+#else
 	now = ticks();
 	since = now - lastEventTime;
+#endif
 	if (changed == ME_MOVED && newestEvent && (WHOLE(newestEvent->at) == WHOLE(at) || newestEvent->changed == ME_MOVED)) {
 		if (newestEvent->changed == ME_MOVED)
 			e = newestEvent;
@@ -238,6 +256,21 @@ void far windowsMouse(char changed, char buttons, POINT where)
 	e->since = since > 255 ? 255 : since;
 	lastEventTime = now;
 }
+
+#ifdef BC30
+/* What is left of the two functions that ask the driver to begin anew. No interrupt is called here, and nothing calls them */
+static char far resetDriver(void)
+{
+	_AX = M_RESET;
+	return _AX == 0xFFFF;
+}
+
+static char far softReset(void)
+{
+	_AX = M_SOFT_RESET;
+	return _AX == 0xFFFF && _BX == 2;
+}
+#endif
 
 void far initMouse(void)
 {
@@ -277,6 +310,13 @@ void far pascal moveMouse(place *to)
 	if (mousePresent && !barUsed)
 		movePointer((long)to->column * screenXInPoints / COLUMNS, (long)to->row * screenYInPoints / heightOf(&ownScreen));
 }
+
+#ifdef BC30
+void far pascal whereIsMouse(place *at)
+{
+	*at = mouseAt;
+}
+#endif
 
 void far setMouseLimits(void)
 {
@@ -758,8 +798,8 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 							break;
 						}
 					} else if ((key = paneAt(w, &at, 1)) >= 0) {
-#ifdef TDW
-						key = key | K_MOUSE;	/* match: only TDW needs this form */
+#if defined(TDW) && !defined(BC30)
+						key = key | K_MOUSE;	/* match: only 2.0's TDW needs this form */
 #else
 						key |= K_MOUSE;
 #endif
@@ -776,7 +816,7 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 					key = K_ESC;
 					break;
 				}
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 				/* match: the original jumps over a jump here, which only a switch leaves */
 				switch (dialogState) {
 				case 0:
@@ -883,7 +923,7 @@ void far programMouse(void)
 void far showMouse(void)
 {
 	if (mouseReady && mouseAway) {
-#ifdef BC30
+#if defined(BC30) && !defined(TDW)
 		if (!softReset())
 			resetDriver();
 #else

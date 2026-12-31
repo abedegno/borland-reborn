@@ -1,4 +1,4 @@
-/* TDWNAMES.H: other names for the linker, for Turbo Debugger for Windows only.
+/* TDWNAMES.H: other names for the linker, for Turbo Debugger for Windows of 2.0 only: 3.0's compiler does not go by the names.
    match: the compiler lists the names of an object by a sum made of a name's letters and length, and TLINK places the communal
    variables as it meets their names. So the order of the uninitialised data says something about each name, and these
    variables cannot have had the names that the sources use here. The names on the right fit the order; they are not
@@ -6,7 +6,7 @@
 #ifndef TDWNAMES_H
 #define TDWNAMES_H
 
-#ifdef TDW
+#if defined(TDW) && !defined(BC30)
 #define activeNode	activeTree
 #define areaEmsHandle	keptEmsMemory
 #define boxShows	messageType

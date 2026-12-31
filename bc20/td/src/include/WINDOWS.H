@@ -201,7 +201,9 @@ extern unsigned char tiled;		/* the Module window and the Watches window share t
 #if !defined(BC30) || defined(TD286) || defined(INSTALLER)	/* match: MODWIN.C of TD.EXE 3.0 does not see it, see there */
 extern window *moduleWhenTiled;		/* ... and this is the Module window */
 #endif
+#ifndef DRAGGING_LATER
 extern char dragging;			/* DR_ */
+#endif
 #define DR_NONE		0
 #define DR_KEYS		1
 #define DR_MOUSE	2
@@ -210,7 +212,9 @@ extern int helpId;			/* the help text for F1 */
 extern char rectanglesGiven;		/* windows open where they are told to, not where they were last */
 #define windowsDrawn	updatingIsActive
 extern char windowsDrawn;		/* redrawAll() is at work */
+#ifndef DRAGGING_LATER
 extern char staleStack;			/* the Stack window has to look at the stack again */
+#endif
 #define framesDrawn	layoutIsComplete
 extern char framesDrawn;		/* 0 when there was no memory for all panes of a window */
 #define ALT_WINDOWS	9

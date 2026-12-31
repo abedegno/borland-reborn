@@ -284,7 +284,7 @@ static void near pascal addRange(unsigned *first, unsigned last)
 	unsigned n;
 
 	for (n = *first; n <= last; n++)
-#ifdef TDW		/* match: |= is what Turbo C 2.01 shows, but the compiler that ../tdw builds makes other code of it here */
+#if defined(TDW) && !defined(BC30)	/* match: |= is what Turbo C 2.01 shows, but the compiler that ../tdw builds makes other code of it here */
 		setBits[n >> 3] = setBits[n >> 3] | 1 << (n & 7);
 #else
 		setBits[n >> 3] |= 1 << (n & 7);

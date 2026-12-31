@@ -7,7 +7,6 @@
 /* td bc30 opts: -mm -O -d -Z -Y -B -r- */
 /* tprof bc30: seg019 */
 /* tprof bc30 opts: -mm -O -d -Z -Y -B -r- */
-/* tdw bc30: seg008_1D7E */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"

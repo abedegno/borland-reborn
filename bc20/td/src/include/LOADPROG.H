@@ -18,6 +18,9 @@ int far reloadProgram(void);
 int far loadRemote(char *name, char *arguments, unsigned *psp);
 int far execProgram(char *name, char *arguments, unsigned *psp);
 extern char startStage;
+#if defined(BC30) && defined(TDW)
+extern char reloadingPart;		/* RUN.H. match: here, for the order of the variables */
+#endif
 #define START_NORMAL	0
 #define START_ON_THE_WAY 1		/* the program runs to the start of its own source */
 #define START_IN_DLL	2		/* it has stopped in a DLL that has symbols */

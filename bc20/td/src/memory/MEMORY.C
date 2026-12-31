@@ -5,7 +5,7 @@
 /* tdw: seg026_147A */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg037 */
-/* tdw bc30: seg034_175E */
+/* tdw bc30: seg034_1766 */
 /* td bc30: seg007 */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>
@@ -83,8 +83,12 @@ int far haveMemory(void)
 /* Windows gives the far blocks, each with a selector of its own */
 void far * far farmalloc(unsigned long size)
 {
+#ifdef BC30
+	if (size > 0x10000L)
+#else
 	size += 2;
 	if (size > 0xFFFF)
+#endif
 		fatal("Attempted far allocate of > 64K");
 	return windowsBlock(size);
 }

@@ -7,13 +7,15 @@
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* opts: -mm -O -d -Z -r- -k- -Tm5 */
 /* td bc30 opts: -mm -O -d -Z -r- -k- -B -Tm5 */
-/* tdw bc30: seg028_002A */
+/* tdw bc30: seg051_0B76 */
+/* tdw bc30 opts: -mm -2 -O -d -Z -v -r- -k- -Fc -B -Tm5 */
 /* also at: 0155 */
 /* KEYHOOK.C: takes the program's calls of INT 16h, to record its keys and to play them back. Both run on a stack
    of their own, because the program's may be small.
    -Tm5 lets TASM go over the file again, which takes out the NOPs that it leaves behind short jumps forwards: the
    original has none.
-   Turbo Debugger for Windows has the hook, but installKeyboardHook() is empty there, so nothing reaches it */
+   Turbo Debugger for Windows has the hook, but installKeyboardHook() is empty there, so nothing reaches it. 2.0's is compiled with a
+   stack frame for every function, 3.0's without, as here in TD.EXE (inferred from the code) */
 #include <dos.h>
 #include "PRIVATE.H"
 #include "VECTORS.H"
@@ -98,8 +100,8 @@ void far handleKeyFiles(void)
 
 /* the flags go into those that the caller's interrupt has pushed: above BP, AX, this return address and the
    interrupt's.
-   The old handler's address lies behind the function's own ret, and is no function of its own: Turbo Debugger for Windows is
-   compiled with a stack frame for every function, and has one frame around both (inferred from its code).
+   The old handler's address lies behind the function's own ret, and is no function of its own: 2.0's Turbo Debugger for Windows
+   has one frame around both (inferred from its code).
    bug (read, not run): with that frame the flags go into the word below, the caller's CS. Nothing calls the hook there */
 static void near setCallersFlags(void)
 {

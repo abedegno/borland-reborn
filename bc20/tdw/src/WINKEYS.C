@@ -1,6 +1,6 @@
 /* tdw: seg037_0BCF */
 /* tdw opts: -mm -2 -O -d -Z -v -Fc -B -Tm5 */
-/* tdw bc30: seg047_0C15 */
+/* tdw bc30: seg047_0C25 */
 /* WINKEYS.C: a keyboard like the BIOS's, from what Windows tells of all keys and mouse buttons while the debugger has the screen; the
    change between the debugger and the debugged program; and what else has to be done in assembler. The first half is WREMOTE's source
    KEYBOARD.C, with the mouse pointer and Turbo Pascal in addition */
@@ -88,6 +88,9 @@ struct request {
 #define RQ_ENDED	3		/* from the debugger: it ends */
 
 static unsigned keyBuffer[];
+#ifdef BC30
+static HANDLE emulator = 0;	/* stays loaded when the debugger begins once more */
+#endif
 static unsigned *tail = keyBuffer;
 static unsigned *head = keyBuffer;
 static int translated = 0;	/* a key that biosKey(1) has seen but nobody has taken */
@@ -106,21 +109,26 @@ static char busy = 0;			/* hook() runs */
    has while it runs, and the debugger's own */
 static int firstPointer = 0;
 static int programPointer = 0;
-static int ourPointer = 0;
+static int ourPointer = 0;	/* 3.0 does not use it any more */
+#ifdef BC30
+static char pointerHidden = 0;		/* hideWindowsPointer() has been here */
+#endif
 static emulatorProc saveFpu = 0;
 static emulatorProc restoreFpu = 0;
 static struct request far *requests = 0;
 static int loadTried = 0;		/* is only set */
 
-/* match: the compiler puts these in the order of a sum over their names */
+/* match: 3.0's compiler puts these in the reverse of this order; 2.0's in the order of a sum over their names */
+static unsigned keyBuffer[QUEUESIZE];
 static unsigned scanCode;		/* of the event, and RELEASED; also a key's code while it is made */
+static int pendingKey;
 static unsigned keepSS;
 static int ourStack[STACKSIZE + 1];
-static unsigned keyBuffer[QUEUESIZE];
-static HANDLE emulator;
-static char *emuState;
-static int pendingKey;
 static int saveSize;
+static char *emuState;
+#ifndef BC30
+static HANDLE emulator;
+#endif
 
 /* puts a key in the queue; when it is full the last one is lost. code is as the BIOS has it, the scan code and
    the character; 100h and the scan code for a key without a character; or a key that is UNTRANSLATED */
@@ -164,8 +172,12 @@ static int near shiftFlags(void)
 	return flags;
 }
 
+#ifdef BC30
+#define PUT(code)	putKey(code)
+#else
 /* match: the loop keeps the two calls that are made with this apart from the others */
 #define PUT(code)	do { putKey(code); } while (0)
+#endif
 
 /* Windows has got a message from the keyboard or the mouse, in ax; cx has the key: Windows's code of it, and above that
    the scan code */
@@ -203,8 +215,10 @@ static void near event(void)
 			buttons |= RIGHT_BUTTON;
 			bits = RIGHT_DOWN;
 			break;
+#ifndef BC30
 		case WM_LBUTTONDBLCLK:
 			break;
+#endif
 		}
 		windowsMouse(bits, buttons, mouse);
 		asm	stc
@@ -215,8 +229,12 @@ static void near event(void)
 	scan = code >> 8;
 	scanCode = scan;
 	scan &= ~RELEASED;
+#ifdef BC30
+	if ((i = position(shiftScans, scan)) >= 0) {
+#else
 	i = position(shiftScans, scan);
 	if (i >= 0) {
+#endif
 		bits = shiftBits[i];
 		if (scanCode & RELEASED) {
 			if (bits >= LOCKS) {
@@ -242,8 +260,10 @@ static void near event(void)
 			}
 			goto done;
 		}
-		pendingKey = 0;
-		shifts |= bits;
+		else {
+			pendingKey = 0;
+			shifts |= bits;
+		}
 		goto done;
 	}
 	if (scanCode & RELEASED)
@@ -339,8 +359,13 @@ static void near event(void)
 		putKey(K_ALT_EQUALS);
 		goto done;
 	}
-	putKey(code | shiftFlags());
+	else
+		putKey(code | shiftFlags());
+#ifdef BC30
+	goto done;
+#else
 	(void)0;	/* match: keeps the other calls of putKey() apart from this one */
+#endif
 done:
 	asm	stc
 }
@@ -395,16 +420,48 @@ static void near setPointerLevel(int level)
 	}
 }
 
+#ifdef BC30
+/* the debugger's screen is on: no pointer of Windows */
+void far hideWindowsPointer(void)
+{
+	if (!pointerHidden) {
+		programPointer = pointerLevel();
+		setPointerLevel(-1);
+		pointerHidden++;
+	}
+}
+
+/* the program's screen is on: Windows' pointer is as it was */
+void far giveWindowsPointer(void)
+{
+	if (pointerHidden) {
+		setPointerLevel(programPointer);
+		pointerHidden--;
+	}
+}
+#endif
+
 /* at the start: keys go to hook(), and Windows's 8087 emulator is loaded */
 void far enterWindows(void)
 {
 	if (!(GetWinFlags() & (WF_STANDARD | WF_ENHANCED)))
+#ifdef BC30
+		fatal("Can't run in real mode");
+#else
 		fatal("Can't run TDW in real mode");
+#endif
 	SetErrorMode(SEM_FAILCRITICALERRORS);
+#ifdef BC30
+	setPointerLevel(firstPointer = programPointer = pointerLevel());
+	SetEventHook(hook);
+	if (emulator == 0)
+		emulator = LoadLibrary("win87em.dll");
+#else
 	firstPointer = programPointer = pointerLevel();
 	setPointerLevel(-1);
 	SetEventHook(hook);
 	emulator = LoadLibrary("win87em.dll");
+#endif
 }
 
 /* the program has stopped: Windows' pointer and its errors of files are the debugger's again, the shift keys are as the BIOS has
@@ -412,10 +469,12 @@ void far enterWindows(void)
 void far comeFromProgram(void)
 {
 	SetErrorMode(SEM_FAILCRITICALERRORS);
+#ifndef BC30
 	if (programShown) {
 		programPointer = pointerLevel();
 		setPointerLevel(ourPointer);
 	}
+#endif
 	shifts = *(char far *)MK_FP(lowSelector(BIOS_DATA), BIOS_SHIFTS);
 	SetEventHook(hook);
 }
@@ -432,10 +491,12 @@ void far leaveWindows(void)
 void far goToProgram(void)
 {
 	SetEventHook(0);
+#ifndef BC30
 	if (programShown) {
 		ourPointer = pointerLevel();
 		setPointerLevel(programPointer);
 	}
+#endif
 	SetErrorMode(0);
 }
 

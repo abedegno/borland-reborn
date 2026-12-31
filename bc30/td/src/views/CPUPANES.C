@@ -1756,8 +1756,8 @@ static void near pascal colourBlock(window *w, memoryPane *p)
 				if ((last = (to - at) / size) < 0xFFFF)
 					last++;
 #ifndef TD286
-				area.left = left + itemWidths[display] * first + TEXT_COLUMN;
-				area.right = left + itemWidths[display] * (last > items ? items : last) + TEXT_COLUMN - 1;
+				area.left = left + first * itemWidths[display] + TEXT_COLUMN;
+				area.right = left + (last > items ? items : last) * itemWidths[display] + TEXT_COLUMN - 1;
 #else
 				area.left = itemWidths[display] * first + left + TEXT_COLUMN;
 				area.right = (last > items ? items : last) * itemWidths[display] + left + TEXT_COLUMN - 1;
@@ -1767,7 +1767,7 @@ static void near pascal colourBlock(window *w, memoryPane *p)
 					int characters;
 
 #ifndef TD286
-					characters = left + itemWidths[display] * items + TEXT_COLUMN;
+					characters = left + items * itemWidths[display] + TEXT_COLUMN;
 #else
 					characters = itemWidths[display] * items + left + TEXT_COLUMN;
 #endif

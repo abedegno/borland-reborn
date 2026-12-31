@@ -162,7 +162,7 @@ menuItem MENU_FAR breakpointItems[] = {
 	{ "Changed memory global", 'C', DO_ASKS(breakpointOnChangedMemory), BY_VERSION(116, 119), 0, 0, MI_CLOSES, HT_BREAK_CHANGED },
 	{ "Expression true global", 'E', DO_ASKS(breakIfExpressionIsTrue), BY_VERSION(117, 120), 0, 0, MI_CLOSES, HT_BREAK_TRUE },
 #define HARDWARE_ITEM	4
-#ifndef TDW
+#if !defined(TDW) || defined(BC30)
 	{ "Hardware breakpoint", 'H', DO_ASKS(addHardwareBreakpoint), BY_VERSION(600, 614), 0, 0, MI_CLOSES, HT_BREAK_SET_HARDWARE },
 #endif
 	{ deleteAllText, 'D', DO(clearAllBreakpoints), BY_VERSION(95, 98), 0, 0, MI_CLOSES, HT_BREAKPOINTS_DELETE_ALL },
@@ -199,7 +199,7 @@ menuItem MENU_FAR diskItems[] = {
 	{ "Open", 'O', DO_ASKS(askForProgram), BY_VERSION(63, 66), 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(askForDir), BY_VERSION(375, 386), 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
 #ifdef TDW
-	{ "Get info", 'G', DO_ASKS(getInfo), 118, 0, 1, MI_CLOSES, HT_FILE_GET_INFO },
+	{ "Get info", 'G', DO_ASKS(getInfo), BY_VERSION(118, 121), 0, 1, MI_CLOSES, HT_FILE_GET_INFO },
 #else
 	{ "Get info", 'G', DO_ASKS(getInfo), BY_VERSION(118, 121), 0, 0, MI_CLOSES, HT_FILE_GET_INFO },
 	{ "DOS shell", 'D', DO(openShell), BY_VERSION(65, 68), 0, 1, MI_CLOSES, HT_FILE_DOS_SHELL },
@@ -307,6 +307,8 @@ hint mainKeys[] = {
 #ifdef BC30
 #ifdef TD286
 char programMark[] = "$*$*$*\1\070\0\3TURBODEBUGGER";
+#elif defined(TDW)
+char programMark[] = "$*$*$*\1\102\0\3TURBODEBUGGER";
 #else
 char programMark[] = "$*$*$*\1\071\0\3TURBODEBUGGER";
 #endif
@@ -965,8 +967,12 @@ void far getSymbols(void)
 			addExt(longer, ".tds");
 			name = longer;
 		}
-#if !defined(BC30) || !defined(TD286)
+#ifndef BC30
 		returnMemory();
+#else
+#if !defined(TDW) && !defined(TD286)
+		returnMemory();
+#endif
 #endif
 		loadNewTable(name, 1);
 		dispose(name);

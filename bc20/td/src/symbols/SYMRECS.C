@@ -1,6 +1,5 @@
 /* target: ovr139 */
 /* opts: -mm -O -d -Y -Z */
-/* tdw bc30: seg010_00DE */
 /* td bc30: ovr146 */
 /* SYMRECS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
    current module and language. In the profiler this is one module with ADDRLOOK.C, which includes it */
@@ -378,7 +377,8 @@ void far pascal assumeModuleNumber(int number)
 #endif /* SYMRECS_END */
 
 #if defined(KNOWS_WINDOWS) && (!defined(PROFILER) || defined(SYMRECS_END))
-#if defined(BC30) && !defined(TDW)
+#if defined SYMRECS_END || !defined TDW
+#ifdef BC30
 /* SEGMENT belongs to a module of a Windows program: take the symbols of that module, when they are kept */
 void far useTableFor(unsigned segment)
 {
@@ -392,7 +392,6 @@ void far useTableFor(unsigned segment)
 }
 #endif
 
-#if defined SYMRECS_END || !defined TDW
 /* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
    A module without a file for them is not tried again */
 int far loadSymbolsFor(unsigned segment)
@@ -416,8 +415,19 @@ int far loadSymbolsFor(unsigned segment)
 #endif
 #endif
 
-#if defined(BC30) && !defined(SYMRECS_END)
+/* where the rest stands: at the end in Turbo Debugger for Windows, too */
+#ifdef TDW
+#if defined(SYMRECS_END) && !defined(PROFILER)
+#define CHOICE_HERE
+#endif
+#else
+#ifndef SYMRECS_END
 #if !defined(TD286) && !defined(PROFILER) || defined(SYMRECS_CHOICE)
+#define CHOICE_HERE
+#endif
+#endif
+#endif
+#if defined(BC30) && defined(CHOICE_HERE)
 /* ---- a line can have code in several places, as in a template: the user picks one of them */
 #include "VALUETXT.H"
 #include "ASK.H"
@@ -490,5 +500,4 @@ int far compilerOptionsOf(int module)
 {
 	return headerOfSymbols.version > VERSION_3_00 ? *(int far *)recordAt(module, T_COMPILER_OPTIONS) : 0;
 }
-#endif
 #endif

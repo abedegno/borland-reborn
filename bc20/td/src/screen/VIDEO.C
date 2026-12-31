@@ -10,7 +10,7 @@
 /* tprof bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
 /* td bc30: seg029 */
 /* td bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
-/* tdw bc30: seg043_0E34 */
+/* tdw bc30: seg043_0E1A */
 /* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
    palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C. The installers
@@ -27,6 +27,9 @@
 #endif
 #ifdef BC30
 #undef outportb
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 #endif
 #ifdef TDW
 #undef outportb				/* the library's function, not the instruction */
@@ -35,6 +38,11 @@
 #define SKIP_FOR_TWO	if (displayMode == DISPLAY_TWO) return;
 #else
 #define SKIP_FOR_TWO
+#endif
+#if defined(TDW) && defined(BC30)
+#define SKIP_IF_NOT_OURS if (adapterIsNotOurs()) return;
+#else
+#define SKIP_IF_NOT_OURS SKIP_FOR_TWO
 #endif
 
 /* variables that the headers declare */
@@ -100,6 +108,14 @@ videoState *videoNow;		/* nothing sets it, so it is always 0 */
 #define OUT_AL		asm	out	dx, al
 #endif
 
+#if defined(TDW) && defined(BC30)
+/* Windows keeps the adapter, or TDVIDEO.DLL looks after it */
+int far adapterIsNotOurs(void)
+{
+	return displayMode == DISPLAY_TWO || hasVideoDll();
+}
+#endif
+
 /* shows the page of V, with its cursor */
 static void near pascal restorePage(videoState *v)
 {
@@ -107,7 +123,7 @@ static void near pascal restorePage(videoState *v)
 
 	page = v->page;
 	start = v->pageStart >> 1;
-	SKIP_FOR_TWO
+	SKIP_IF_NOT_OURS
 	if (!(v->adapter & VA_MDA)) {
 		_AL = page;
 		_AH = VB_SHOW_PAGE;
@@ -146,7 +162,7 @@ static void near pascal restorePage(videoState *v)
 
 void far pascal setBiosData(videoState *v)
 {
-	SKIP_FOR_TWO
+	SKIP_IF_NOT_OURS
 	*(int far *)(biosData + BD_EQUIPMENT) = v->equipment;
 	farMemmove(biosData + BD_MODE, &v->mode, 30);
 	farMemmove(biosData + BD_LAST_ROW, &v->lastRow, 12);
@@ -175,7 +191,7 @@ void far pascal readVideo(videoState *v)
 /* from the mode of FROM to that of TO, and its number of lines */
 void far pascal changeMode(videoState *from, videoState *to)
 {
-	SKIP_FOR_TWO
+	SKIP_IF_NOT_OURS
 	setBiosData(to);
 	setMode(from, to);
 	_AL = to->realMode;
@@ -337,7 +353,7 @@ static void near keepColours(void)
 /* back to V on the other adapter: only the BIOS's data, the page and the cursor */
 void far pascal restoreVideo(videoState *v)
 {
-	SKIP_FOR_TWO
+	SKIP_IF_NOT_OURS
 	setBiosData(v);
 	restorePage(v);
 	usePage(v);
@@ -350,7 +366,7 @@ static void near setOwnColours(void)
 {
 	char far *p;
 
-	SKIP_FOR_TWO
+	SKIP_IF_NOT_OURS
 	if (coloursKept & VA_CGA) {
 		_DL = kept->cga.own;
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
@@ -384,6 +400,12 @@ void far pascal videoToOwn(int save)
 	int same;
 
 	SKIP_FOR_TWO
+#if defined(TDW) && defined(BC30)
+	if (hasVideoDll()) {
+		videoDebuggerScreen();
+		return;
+	}
+#endif
 	egaPlanes &= ~PS_ALL;
 	same = sameAdapter();
 	if (save)
@@ -451,6 +473,12 @@ void far videoToProgram(void)
 		(void)0;		/* match: a statement without code was here, or the comparison would jump to the end itself */
 		return;
 	}
+#ifdef BC30
+	if (hasVideoDll()) {
+		videoWindowsScreen();
+		return;
+	}
+#endif
 #endif
 	if ((isOwn = videoNow == &ourScreen) != 0)
 		readVideo(&ourScreen);

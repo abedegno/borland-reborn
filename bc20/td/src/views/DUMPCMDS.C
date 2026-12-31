@@ -254,6 +254,8 @@ int far moveMemoryBlock(window *w)
 			if (valid) {
 #ifdef TD286
 				fromEnd = FP_SEG(FAR_POINTER(from)) == FP_SEG(FAR_POINTER(to)) && from.offset < to.offset && to.offset - from.offset < count;
+#elif defined(TDW)
+				fromEnd = from.segment == to.segment && from.offset < to.offset && to.offset - from.offset < count;
 #else
 				/* bug (read, not run): it does not look whether both have the same segment */
 				if (from.offset < to.offset && (unsigned long)to.offset - from.offset < count)

@@ -9,6 +9,8 @@
 /* td bc30: ovr177 */
 /* td bc30 opts: -mm -O -d -Y */
 /* tprof bc30: ovr130 */
+/* tdw bc30: seg039_12F0 */
+/* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
 /* MSGBOX.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
    line of text and one button or two */
 #include <stdarg.h>

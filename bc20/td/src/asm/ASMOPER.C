@@ -58,7 +58,7 @@ typedef struct {
 ONLY_HERE addressRegister registers[2];		/* those of the address */
 ONLY_HERE addressRegister *nextRegister;		/* behind the last one */
 #ifdef BC30
-char castSeen;					/* a type was given for the memory */
+ONLY_HERE char castSeen;				/* a type was given for the memory */
 #endif
 
 static void near pascal foldNode(char number);

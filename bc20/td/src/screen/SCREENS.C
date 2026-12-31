@@ -5,7 +5,7 @@
 /* td286 bc30: seg086 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg032 */
-/* tdw bc30: seg028_0743 */
+/* tdw bc30: seg028_0DD0 */
 /* td bc30: seg010 */
 /* SCREENS.C: the debugger's screen and the program's. They are on two adapters, or they are pages of one adapter, or there is one
    screen and the contents are copied (DISPLAY_). showOwnScreen() and showProgramScreen() change between them. The debugger draws
@@ -24,6 +24,7 @@
 #ifdef TDW
 #include "WINAPI.H"
 #include "WINDEBUG.H"
+#include "WINSELF.H"
 
 /* the library's functions, not the instructions */
 #undef inportb
@@ -105,6 +106,13 @@ int far isTall(void)
 void far pascal usePage(videoState *v)
 {
 #if defined(TDW)
+#ifdef BC30
+	if (hasVideoDll()) {
+		if ((screenSegment = videoTextSelector(displayMode == DISPLAY_TWO)) != 0)
+			return;
+		screenSegment = videoTextSelector(0);
+	} else
+#endif
 	if (displayMode == DISPLAY_TWO)
 		screenSegment = lowSelector(MONO_SEGMENT);
 	else
@@ -126,6 +134,15 @@ static int near pascal flipTo(videoState *from, videoState *to)
 	place *cursor;
 
 	cursor = &to->cursors[to->page];
+#if defined(BC30) && defined(TDW)
+	if (hasVideoDll()) {
+		if (to == &ourScreen)
+			videoDebuggerScreen();
+		else
+			videoWindowsScreen();
+		return 1;
+	}
+#endif
 	BIOS_EQUIPMENT = BIOS_EQUIPMENT & ~EQ_DISPLAY | (to->colours == 0 ? EQ_MONO : EQ_COLOUR80);
 	waitRetrace = !allowSnow && to->snow;
 	from->shape = getCursorShape();
@@ -154,6 +171,10 @@ int far pascal isWritable(address *at)
 /* the member colours of the debugger's screen, but 1 for the CGA of a Compaq, which may have a monitor of one colour */
 int far ownColours(void)
 {
+#if defined(BC30) && defined(TDW)
+	if (hasVideoDll())
+		return videoIsColour() ? 2 : 1;
+#endif
 	_CL = ourScreen.computer;
 	if (ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20))	/* IDADAPT.ASM never gives 20h */
 		return 1;
@@ -208,6 +229,13 @@ void far showOwnScreen(void)
 	keepCursor(&screenOfProgram);
 	redrawAll();
 	setCursor(screenOfProgram.page, cursor->row, cursor->column);
+#if defined(BC30) && defined(TDW)
+	hideWindowsPointer();
+	if (hasVideoDll()) {
+		flipTo(&screenOfProgram, &ourScreen);
+		showScreen();
+	} else
+#endif
 	takeScreen(1);
 }
 
@@ -219,6 +247,9 @@ void far showProgramScreen(void)
 			videoToProgram();
 		else
 			flipTo(&ourScreen, &screenOfProgram);
+#if defined(BC30) && defined(TDW)
+		giveWindowsPointer();
+#endif
 	}
 }
 
@@ -346,6 +377,13 @@ void far setLines(int small)
 		mouseHidden++;
 	}
 	menusOpen = 0;
+#if defined(BC30) && defined(TDW)
+	if (hasVideoDll()) {
+		videoSetSize(small);
+		if (small)
+			ownScreen.bottom = videoBigSize() - 1;
+	} else {
+#endif
 	ourScreen.realMode |= NO_CLEAR;
 	changeMode(&ourScreen, &ourScreen);
 	showPage(ourScreen.page = page);
@@ -358,6 +396,9 @@ void far setLines(int small)
 		ourScreen.cursorShape = ourScreen.shape = COLOUR_CURSOR;
 	setCursorShape(ourScreen.cursorShape);
 	ownScreen.bottom = ourScreen.lastRow;
+#if defined(BC30) && defined(TDW)
+	}
+#endif
 	usePage(&ourScreen);
 	findWindow(unzoom, 0);
 	redraw = 1;

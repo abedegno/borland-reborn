@@ -1,5 +1,6 @@
 /* target: ovr164 */
 /* tdw: seg002_0A9A */
+/* tdw bc30: seg003_09A2 */
 /* td286: seg011 */
 /* td286 bc30: seg011 */
 /* opts: -mm -O -d -Y -Z */

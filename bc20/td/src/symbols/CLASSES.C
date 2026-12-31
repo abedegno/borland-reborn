@@ -31,9 +31,9 @@
 static char memoryRemains;	/* 0 when a list had to stay incomplete */
 static int classListed;		/* the class that listClass() was asked for last; only set */
 #endif
-unsigned offsetOfBase;		/* where the part of the object for the parent begins that is looked at */
-list *virtualList;		/* a virtualParent for each of basesSeen */
-list *basesSeen;		/* the virtual parents that were visited */
+PRIVATE unsigned offsetOfBase;	/* where the part of the object for the parent begins that is looked at */
+PRIVATE list *virtualList;	/* a virtualParent for each of basesSeen */
+PRIVATE list *basesSeen;	/* the virtual parents that were visited */
 list *knownVirtuals;		/* the names of the virtual functions that have a slot already */
 static list *classesFound;	/* the classes that have the name */
 #ifndef PROFILER

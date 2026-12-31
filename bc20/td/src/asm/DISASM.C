@@ -15,6 +15,9 @@
    newer processors into the third; the rest is in the first. TDW.EXE has no overlays, and there one can see how the functions stood.
    Everything works on the variables below, and disassemble() begins anew each time.
    match: the names of these variables and of the functions also decide in which order they lie in the program */
+#if defined(BC30) && defined(TDW)
+extern char contentValue[];		/* match: before the headers, for the order of the variables */
+#endif
 #include "EXPRASM.H"
 #include "DISASM.H"
 #include "HISTORY.H"

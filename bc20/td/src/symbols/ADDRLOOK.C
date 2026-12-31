@@ -6,12 +6,12 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr148 */
 /* tprof bc30: ovr098 ovr099 seg015 */
-/* tdw bc30: seg010_-1A6 */
+/* tdw bc30: seg010_0000 */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
 #include "PRIVATE.H"
-#include "SYMBOLS.H"
 #include "PROGRAM.H"
+#include "SYMBOLS.H"
 #include "SYMLOAD.H"
 #include "OVERLAYS.H"
 #include "PASUNITS.H"
@@ -434,8 +434,13 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 /* the global symbol at AT, or 0 */
 symbol far * far pascal globalSymbolOf(address *at)
 {
-#if defined(TD286) && defined(BC30)
+#if (defined(TDW) || defined(TD286)) && defined(BC30)
+#ifdef TDW					/* match: the order of the variables */
+	unsigned count;
 	symbol far *found;
+#else
+	symbol far *found;
+#endif
 	unsigned first;
 	tableBlock *block;
 
@@ -444,8 +449,10 @@ symbol far * far pascal globalSymbolOf(address *at)
 	first = symbolTable->firstWithAddress;
 	block = tableBlocks[T_SYMBOLS];
 	while (block && block->next) {		/* the last one has no global symbols */
+#ifndef TDW
 		unsigned count;
 
+#endif
 		count = block->size / sizeof(symbol);
 		found = findSorted(at, (char far *)symbolEntryAt(first), count, sizeof(symbol), (comparison)compareWithSymbol);
 		if (found)

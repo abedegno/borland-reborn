@@ -9,6 +9,8 @@
 /* td bc30: ovr178 */
 /* td bc30 opts: -mm -O -d -Y */
 /* tprof bc30: ovr131 */
+/* tdw bc30: seg039_1594 */
+/* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
 /* YESNO.C: a question with Yes, No and Help */
 #include <stdarg.h>
 #include "MESSAGES.H"

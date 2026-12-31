@@ -5,7 +5,7 @@
 /* td286 bc30: seg039 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg042 */
-/* tdw bc30: seg012_1581 */
+/* tdw bc30: seg012_15A0 */
 /* td bc30: ovr160 */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -201,10 +201,12 @@ static void near pascal hookManager(address *hook)
 #ifdef TD286
 #define plantHookHere	plantHookDirectly
 #endif
+#if !defined(TDW) || !defined(BC30)		/* EMPTY.C: from 3.0 on Turbo Debugger for Windows has none */
 void far pascal plantHookHere(void far *hook)
 {
 	*(void far * far *)headerOfSymbols.hook = overlayHook;
 }
+#endif
 
 /* find out from the names of a new program whether it has overlays, and where its data is */
 void far lookForOverlayNames(void)
