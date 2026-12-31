@@ -15,6 +15,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`PRJCNVT`](../bc20/prjcnvt/) | 16,688 | byte-identical | as the message filters, but in the small model, which shows two more library modules from before the release |
 | [`TASM`](tasm/) 3.0 | 115,471 | byte-identical | TASM 3.0 itself and TLINK 5.0. Its README lists errors of Borland's, such as wrong division of large constants |
+| [`TASMX`](tasmx/) 3.0 | 142,186 | byte-identical | TASM 3.0 and TLINK 5.0, with the stub of `TLINK`. It is TASM for protected mode. Some mistakes in a source hang Borland's program |
 | [`TD`](td/PLAN.md) 3.0 | 487,136 | byte-identical | a version of 3.0's BCC from before the release, TLINK 5.0, 2.0's library as released. Turbo Debugger 3.0 |
 | [`TDW`](td/PLAN.md) 3.0 | 543,744 | byte-identical | as `TD`, with the library of 2.0's `TDW` and Microsoft's RC. Turbo Debugger for Windows 3.0 |
 | [`TPROF`](td/PLAN.md) 2.0 | 390,144 | byte-identical | as `TD`. Turbo Profiler 2.0 |

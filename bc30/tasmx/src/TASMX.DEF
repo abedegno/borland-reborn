@@ -1,0 +1,7 @@
+; TASMX.DEF: a program for BOSS, the DOS extender (/Tb).
+NAME            Tasm
+DESCRIPTION     'Turbo Assembler'
+STUB            'STUB.EXE'
+CODE            PRELOAD
+DATA            PRELOAD MULTIPLE
+PROTMODE
