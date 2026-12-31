@@ -1947,8 +1947,6 @@ static int near pascal readTables(int file)
 	int result = SYMBOLS_LOADED;
 #endif
 
-	/* 3.0's TD.EXE does not load the upper half of a distance again when it is still in DX or CX. Our compiler does, in six of
-	   these lines; no spelling was found that stops it */
 	nameCase = ignoreCase ? CASE_SMALL : headerOfSymbols.flags & DF_CASE ? CASE_EXACT : CASE_SMALL;
 	symbolTable->modules = (unsigned long)headerOfSymbols.symbols * sizeof(symbol);
 	symbolTable->files = symbolTable->modules + headerOfSymbols.modules * sizeof(moduleRecord);

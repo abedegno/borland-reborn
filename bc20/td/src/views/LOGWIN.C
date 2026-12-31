@@ -305,10 +305,6 @@ int far closeLogFile(window *w)
 {
 	if (logFile) {
 		logFile->flags &= ~RF_KEEP;
-#if defined(BC30) && !defined(TD286)
-		while (0)
-			;		/* match: the compiler takes logFile from memory again behind it. Some empty statement stood here */
-#endif
 		closeFile(logFile->handle);
 		logFile = 0;
 		showLogTitle(w);
