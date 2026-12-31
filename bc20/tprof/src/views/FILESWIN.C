@@ -72,16 +72,16 @@ void far describeFile(window *w);
 void far arrangeFilesWindow(window *w);
 void far disposeFilesLists(window *w);
 
-extern menuItem collectionItems[], displayItems[];
-menu collectionMenu = { collectionItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem collectionItems[] = {
+extern menuItem MENU_FAR collectionItems[], MENU_FAR displayItems[];
+menu MENU_FAR collectionMenu = { collectionItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR collectionItems[] = {
 	{ "Collection           ", 'C', toggleFileCollection, collectionSetting, 0, 314, 0, 0, MI_SETTING, HT_FILES_COLLECTION },
 	{ "Detail               ", 'D', toggleFileDetail, detailSetting, 0, 315, 0, 0, MI_SETTING, HT_FILES_DETAIL },
 	{ "When full            ", 'W', toggleWhenFull, whenFullSetting, 0, 316, 0, 0, MI_SETTING, HT_FILES_WHEN_FULL },
 	{ 0 }
 };
-menu displayMenu = { displayItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem displayItems[] = {
+menu MENU_FAR displayMenu = { displayItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR displayItems[] = {
 	{ "Display", 'D', askDisplayOptions, 0, MF_ASKS, 318, 0, 0, MI_CLOSES, HT_FILES_DISPLAY },
 	{ 0 }
 };

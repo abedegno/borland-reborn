@@ -55,9 +55,9 @@ int far markFunction(window *w, int what);
 void far arrangeClassPanes(window *w);
 void far freeClass(window *w);
 
-extern menuItem memberItems[];
-menu memberMenu = { memberItems, 0, 0, 0, ML_BAR, 0 };
-menuItem memberItems[] = {
+extern menuItem MENU_FAR memberItems[];
+menu MENU_FAR memberMenu = { memberItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR memberItems[] = {
 	{ inspectText, 'I', inspectTheMemberClass, 0, 0, BY_VERSION(551, 561), 0, 0, MI_CLOSES, HT_OBJECT_INSPECT },
 	{ hierarchyTitle, 'H', showClassHierarchy, 0, 0, BY_VERSION(552, 562), 0, 0, MI_CLOSES, HT_OBJECT_HIERARCHY },
 	{ showInheritedText, 'S', (menuCommand)toggleInheritedShown, inheritedSetting, 0, BY_VERSION(553, 563), 0, 0, MI_SETTING, HT_OBJECT_INHERITED },

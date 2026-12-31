@@ -43,17 +43,17 @@ typedef struct {
 } historyData;
 #define DATA(w)		((historyData *)(w)->data)
 
-extern menuItem stepItems[], stopItems[];
-menu stepMenu = { stepItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem stepItems[] = {
+extern menuItem MENU_FAR stepItems[], MENU_FAR stopItems[];
+menu MENU_FAR stepMenu = { stepItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR stepItems[] = {
 	{ "Inspect", 'I', showInstruction, 0, 0, BY_VERSION(560, 570), 0, 0, MI_CLOSES, HT_CALLS_INSPECT },
 	{ "Reverse execute", 'R', reverseExecute, 0, 0, BY_VERSION(561, 571), 0, 1, MI_CLOSES, HT_HISTORY_REVERSE },
 	{ "Full history          ", 'F', (menuCommand)toggleFullHistory, wholeHistorySetting, 0, BY_VERSION(562, 572), 0, 0, MI_SETTING, HT_HISTORY_FULL },
 	{ 0 }
 };
 #ifndef TDW
-menu stopMenu = { stopItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem stopItems[] = {
+menu MENU_FAR stopMenu = { stopItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR stopItems[] = {
 	{ "Inspect", 'I', showKeystrokeCode, 0, 0, BY_VERSION(563, 573), 0, 0, MI_CLOSES, HT_HISTORY_INSPECT },
 	{ "Keystroke restore", 'K', restoreKeystroke, 0, 0, BY_VERSION(564, 574), 0, 0, MI_CLOSES, HT_HISTORY_REPLAY },
 	{ 0 }

@@ -256,7 +256,7 @@ void far noZoom(window *w)
 #endif
 
 /* put the first nine windows into the Window menu, behind its commands, and "Window pick..." when there are more */
-void far addWindows(menuItem *items)
+void far addWindows(menuItem MENU_FAR *items)
 {
 	int n;
 	int count;

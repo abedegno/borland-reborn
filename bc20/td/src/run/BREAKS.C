@@ -789,8 +789,13 @@ void far disableGroup(int group)
 /* the N-th breakpoint goes into the list of its group, which is made if it is the first one */
 static void near pascal addToGroup(int n, list *groups)
 {
+#ifndef TD286
+	breakpoint *b;
+	unsigned i;
+#else
 	unsigned i;
 	breakpoint *b;
+#endif
 
 	b = breakpointNumbered(n);
 	if (groups) {
@@ -848,8 +853,13 @@ void far disposeGroups(list *groups)
 
 int far freeGroup(void)
 {
+#ifndef TD286
+	list *groups;
+	int n;
+#else
 	int n;
 	list *groups;
+#endif
 	breakGroup **next;
 
 	groups = groupsOfBreakpoints();
@@ -862,7 +872,7 @@ int far freeGroup(void)
 }
 #endif
 
-#ifndef TD286
+#if !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
 #ifdef BC30
 /* ---- the same for an action, a condition and a whole breakpoint: 1 always, to go on with the next one */
 

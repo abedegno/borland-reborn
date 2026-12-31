@@ -260,6 +260,7 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 				setItemOff(d, ITEM_DATA);
 			else
 				refreshItem(d, ITEM_DATA);
+			break;
 		}
 		break;
 	case DE_DONE:
@@ -272,7 +273,8 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 			DRAFT.access = whichIsOn(d, ITEM_ACCESS);
 			addressAtStart = DRAFT.addressText;
 			dataAtStart = DRAFT.dataText;
-			if ((match = DRAFT.address.match = whichIsOn(d, ITEM_ADDRESSES)) != 0) {
+			match = DRAFT.address.match = whichIsOn(d, ITEM_ADDRESSES);
+			if (match) {
 				text = itemText(d, ITEM_ADDRESS);
 				matchPointer = &DRAFT.address;
 				stringAt = &DRAFT.addressText;
@@ -283,7 +285,8 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 				if (!right)
 					return GO_TO(ITEM_ADDRESS);
 			}
-			if ((match = DRAFT.data.match = whichIsOn(d, ITEM_DATA_MATCH)) != 0) {
+			match = DRAFT.data.match = whichIsOn(d, ITEM_DATA_MATCH);
+			if (match) {
 				text = itemText(d, ITEM_DATA);
 				matchPointer = &DRAFT.data;
 				stringAt = &DRAFT.dataText;
@@ -314,6 +317,7 @@ int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount)
 {
 	hardwareRequested r;
 
+#ifdef TD286				/* match: each compiler shows which way it was */
 	if (!hasHardware) {
 		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
 		return 0;
@@ -322,15 +326,33 @@ int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount)
 	r.b = b;
 	r.passCount = passCount;
 	return runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, &r);
+#else
+	if (!hasHardware)
+		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
+	else {
+		r.condition = c;
+		r.b = b;
+		r.passCount = passCount;
+		return runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, &r);
+	}
+	return 0;
+#endif
 }
 
 /* a new global breakpoint, with one rule and one condition */
 void far addHardwareBreakpoint(void)
 {
+#ifndef TD286
+	breakpoint *b;
+	breakRule *rule;
+	breakCondition *c;
+	hardwareRequested r;
+#else
 	hardwareRequested r;
 	breakpoint *b;
 	breakRule *rule;
 	breakCondition *c;
+#endif
 
 	if (!hasHardware)
 		showMessage(&errors[NO_HARDWARE_DEBUGGING]);

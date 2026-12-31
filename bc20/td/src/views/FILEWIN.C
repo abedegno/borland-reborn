@@ -54,10 +54,10 @@ typedef struct {
 
 static list *fileNames;			/* what was typed as the name of a file */
 
-extern menuItem fileItems[];
+extern menuItem MENU_FAR fileItems[];
 
-menu fileMenu = { fileItems, 0, 0, 0, ML_FIRST, 'S' - '@' };
-menuItem fileItems[] = {
+menu MENU_FAR fileMenu = { fileItems, 0, 0, 0, ML_FIRST, 'S' - '@' };
+menuItem MENU_FAR fileItems[] = {
 #ifdef PROFILER
 	{ gotoText, 'G', jumpToLine, 0, 0, 371, 0, 0, MI_CLOSES, HT_TEXT_LINE },
 	{ searchText, 'S', findText, 0, 0, 372, 0, 0, MI_CLOSES, HT_TEXT_SEARCH },

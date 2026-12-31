@@ -71,10 +71,10 @@ void far viewCalls(void), far viewWatches(void), far lookVariables(void), far vi
 #define INNER(items)	{ items, 0, 0, 0, ML_LOCAL, 0 }
 /* after them come the number of the help text, whether the item opens a menu, and whether a line is drawn below it */
 
-extern menuItem systemItems[], windowItems[], macroItems[], optionItems[], breakpointItems[], dataItems[], runItems[], diskItems[];
-extern menuItem anotherItems[], viewItems[], helpItems[], barItems[];
+extern menuItem MENU_FAR systemItems[], MENU_FAR windowItems[], MENU_FAR macroItems[], MENU_FAR optionItems[], MENU_FAR breakpointItems[], MENU_FAR dataItems[], MENU_FAR runItems[], MENU_FAR diskItems[];
+extern menuItem MENU_FAR anotherItems[], MENU_FAR viewItems[], MENU_FAR helpItems[], MENU_FAR barItems[];
 #ifdef BC30
-extern menuItem editItems[];
+extern menuItem MENU_FAR editItems[];
 
 /* a command with a hot key: the menu shows the key that it has now */
 #define DO_HOT(f, number)	(menuCommand)(f), (char * (far *)(void))(number), 0
@@ -86,8 +86,8 @@ extern menuItem editItems[];
 #define MI_ASKS_HOT	MI_ASKS
 #endif
 
-menu systemMenu = PULLED(systemItems);
-menuItem systemItems[] = {
+menu MENU_FAR systemMenu = PULLED(systemItems);
+menuItem MENU_FAR systemItems[] = {
 	{ "Repaint desktop", 'R', DO(showAgain), BY_VERSION(96, 99), 0, 0, MI_CLOSES, HT_DESKTOP_REPAINT },
 	{ "Restore standard", 's', DO(restoreStandardLayout), BY_VERSION(362, 373), 0, 1, MI_CLOSES, HT_DESKTOP_RESTORE },
 	{ "About", 'A', DO_ASKS(showAbout), BY_VERSION(62, 65), 0, 0, MI_CLOSES, HT_ABOUT },
@@ -96,8 +96,8 @@ menuItem systemItems[] = {
 
 /* addWindows() writes the names of the windows into the items without a text */
 #define WINDOW_ITEM(command)	{ 0, 0, DO(command), 45, 0, 0, MI_CLOSES, HT_WINDOW_GO }
-menu windowsMenu = PULLED(windowItems);
-menuItem windowItems[] = {
+menu MENU_FAR windowsMenu = PULLED(windowItems);
+menuItem MENU_FAR windowItems[] = {
 	{ BY_VERSION("Zoom                F5", "Zoom"), 'Z', DO_HOT(fullOrNormal, HK_ZOOM), BY_VERSION(101, 104), 0, 0, MI_CLOSES_HOT, HT_WINDOW_ZOOM },
 	{ BY_VERSION("Next                F6", "Next"), 'N', DO_HOT(bringSomeToFront, HK_NEXT_WINDOW), BY_VERSION(100, 103), 0, 0, MI_CLOSES_HOT, HT_WINDOW_NEXT },
 	{ "Next pane          Tab", 'x', DO(nextPane), BY_VERSION(98, 101), 0, 0, MI_CLOSES, HT_WINDOW_NEXT_PANE },
@@ -122,8 +122,8 @@ menuItem windowItems[] = {
 	{ 0 }
 };
 
-menu macroMenu = INNER(macroItems);
-menuItem macroItems[] = {
+menu MENU_FAR macroMenu = INNER(macroItems);
+menuItem MENU_FAR macroItems[] = {
 	{ BY_VERSION("Create...       Alt =", "Create..."), 'C', DO_HOT(createMacro, HK_CREATE_MACRO), BY_VERSION(123, 126), 0, 0, MI_CLOSES_HOT, HT_MACRO_CREATE },
 	{ BY_VERSION("Stop recording  Alt -", "Stop recording        "), 'S', DO_HOT(stopRecordingMacro, HK_STOP_RECORDING), BY_VERSION(124, 127), 0, 0, MI_ASKS_HOT, HT_MACRO_STOP },
 	{ "Remove", 'R', DO_ASKS(deleteMacro), BY_VERSION(125, 128), 0, 0, MI_CLOSES, HT_MACRO_REMOVE },
@@ -131,8 +131,8 @@ menuItem macroItems[] = {
 	{ 0 }
 };
 
-menu optionsMenu = PULLED(optionItems);
-menuItem optionItems[] = {
+menu MENU_FAR optionsMenu = PULLED(optionItems);
+menuItem MENU_FAR optionItems[] = {
 	{ "Language...           ", 'L', DO(selectExpressionLanguage), BY_VERSION(105, 108), 0, 0, MI_CLOSES, HT_OPTIONS_LANGUAGE },
 	{ "Macros", 'M', OPEN_ARROW(macroMenu), BY_VERSION(122, 125), 1, 0, MI_CLOSES, HT_OPTIONS_MACROS },
 	{ "Display options", 'D', DO_ASKS(changeDisplayOptions), BY_VERSION(109, 112), 0, 0, MI_CLOSES, HT_OPTIONS_DISPLAY },
@@ -142,8 +142,8 @@ menuItem optionItems[] = {
 	{ 0 }
 };
 
-menu breakpointsMenu = PULLED(breakpointItems);
-menuItem breakpointItems[] = {
+menu MENU_FAR breakpointsMenu = PULLED(breakpointItems);
+menuItem MENU_FAR breakpointItems[] = {
 	{ BY_VERSION("Toggle                 F2", "Toggle"), 'T', DO_HOT(toggleBreakpointAtCursor, HK_BREAKPOINT), BY_VERSION(93, 96), 0, 0, MI_CLOSES_HOT, HT_BREAK_TOGGLE },
 	{ BY_VERSION("At...              Alt-F2", "At..."), 'A', DO_HOT(setBreakpointAt, HK_BREAKPOINT_AT), BY_VERSION(94, 97), 0, 0, MI_CLOSES_HOT, HT_BREAK_AT },
 	{ "Changed memory global", 'C', DO_ASKS(breakpointOnChangedMemory), BY_VERSION(116, 119), 0, 0, MI_CLOSES, HT_BREAK_CHANGED },
@@ -156,8 +156,8 @@ menuItem breakpointItems[] = {
 	{ 0 }
 };
 
-menu dataMenu = PULLED(dataItems);
-menuItem dataItems[] = {
+menu MENU_FAR dataMenu = PULLED(dataItems);
+menuItem MENU_FAR dataItems[] = {
 	{ inspectText, 'I', DO_ASKS(inspectNow), BY_VERSION(89, 92), 0, 0, MI_CLOSES, HT_DATA_INSPECT },
 	{ BY_VERSION("Evaluate/modify...   Ctrl-F4", "Evaluate/modify...          "), 'E', DO_HOT(evaluateCommand, HK_EVALUATE), BY_VERSION(90, 93), 0, 0, MI_CLOSES_HOT, HT_DATA_EVALUATE },
 	{ BY_VERSION("Add watch...         Ctrl-F7", "Add watch..."), 'w', DO_HOT(askWatch, HK_ADD_WATCH), BY_VERSION(91, 94), 0, 0, MI_CLOSES_HOT, HT_DATA_WATCH },
@@ -165,8 +165,8 @@ menuItem dataItems[] = {
 	{ 0 }
 };
 
-menu programMenu = PULLED(runItems);
-menuItem runItems[] = {
+menu MENU_FAR programMenu = PULLED(runItems);
+menuItem MENU_FAR runItems[] = {
 	{ BY_VERSION("Run                    F9", "Run                      "), 'R', DO_HOT(startRunning, HK_RUN), BY_VERSION(84, 87), 0, 0, MI_CLOSES_HOT, HT_RUN_RUN },
 	{ BY_VERSION("Go to cursor           F4", "Go to cursor"), 'G', DO_HOT(executeUpToHere, HK_HERE), BY_VERSION(86, 89), 0, 0, MI_CLOSES_HOT, HT_RUN_TO_CURSOR },
 	{ BY_VERSION("Trace into             F7", "Trace into"), 'T', DO_HOT(stepOneInto, HK_TRACE), BY_VERSION(82, 85), 0, 0, MI_CLOSES_HOT, HT_RUN_TRACE },
@@ -181,8 +181,8 @@ menuItem runItems[] = {
 	{ 0 }
 };
 
-menu diskMenu = PULLED(diskItems);
-menuItem diskItems[] = {
+menu MENU_FAR diskMenu = PULLED(diskItems);
+menuItem MENU_FAR diskItems[] = {
 	{ "Open", 'O', DO_ASKS(askForProgram), BY_VERSION(63, 66), 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(askForDir), BY_VERSION(375, 386), 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
 #ifdef TDW
@@ -203,8 +203,8 @@ menuItem diskItems[] = {
 };
 
 #ifdef BC30
-menu editMenu = PULLED(editItems);
-menuItem editItems[] = {
+menu MENU_FAR editMenu = PULLED(editItems);
+menuItem MENU_FAR editItems[] = {
 	{ "Copy         ", 'C', DO_HOT(copySelected, HK_COPY), 658, 0, 0, MI_CLOSES_HOT, HT_EDIT_COPY },
 	{ pasteWord, 'P', DO_HOT(pasteClip, HK_PASTE), 659, 0, 0, MI_CLOSES_HOT, HT_EDIT_PASTE },
 	{ "Copy to log", 'o', DO(logSelected), 683, 0, 0, MI_CLOSES, HT_CLIP_PUT },
@@ -213,16 +213,16 @@ menuItem editItems[] = {
 };
 
 #endif
-menu anotherMenu = INNER(anotherItems);
-menuItem anotherItems[] = {
+menu MENU_FAR anotherMenu = INNER(anotherItems);
+menuItem MENU_FAR anotherItems[] = {
 	{ moduleTitle, 'M', DO_ASKS(openAnotherModuleWindow), BY_VERSION(119, 122), 0, 0, MI_CLOSES, HT_ANOTHER_MODULE },
 	{ dumpTitle, 'D', DO(openAnotherDump), BY_VERSION(120, 123), 0, 0, MI_CLOSES, HT_ANOTHER_DUMP },
 	{ fileTitle, 'F', DO_ASKS(openFile), BY_VERSION(121, 124), 0, 0, MI_CLOSES, HT_ANOTHER_FILE },
 	{ 0 }
 };
 
-menu viewMenu = PULLED(viewItems);
-menuItem viewItems[] = {
+menu MENU_FAR viewMenu = PULLED(viewItems);
+menuItem MENU_FAR viewItems[] = {
 	{ breakpointsTitle, 'B', DO(showBreakpointList), BY_VERSION(68, 71), 0, 0, MI_CLOSES, HT_VIEW_BREAKPOINTS },
 	{ stackTitle, 'S', DO(viewCalls), BY_VERSION(75, 78), 0, 0, MI_CLOSES, HT_VIEW_STACK },
 	{ logTitle, 'L', DO(openLog), BY_VERSION(71, 74), 0, 0, MI_CLOSES, HT_VIEW_LOG },
@@ -248,16 +248,16 @@ menuItem viewItems[] = {
 	{ 0 }
 };
 
-menu helpMenu = PULLED(helpItems);
-menuItem helpItems[] = {
+menu MENU_FAR helpMenu = PULLED(helpItems);
+menuItem MENU_FAR helpItems[] = {
 	{ BY_VERSION("Index          Shift-F1", "Index"), 'I', DO_HOT(helpIndexPage, HK_HELP_INDEX), 36, 0, 0, MI_CLOSES_HOT, HT_HELP_INDEX },
 	{ BY_VERSION("Previous topic   Alt-F1", "Previous topic         "), 'P', DO_HOT(previousHelpTopic, HK_LAST_HELP), 37, 0, 0, MI_CLOSES_HOT, HT_HELP_PREVIOUS },
 	{ "Help on help", 'H', DO(helpOnHelp), 38, 0, 0, MI_CLOSES, HT_HELP_ON_HELP },
 	{ 0 }
 };
 
-menu barMenu = { barItems, 0, 0, 1, ML_BAR, 0 };
-menuItem barItems[] = {
+menu MENU_FAR barMenu = { barItems, 0, 0, 1, ML_BAR, 0 };
+menuItem MENU_FAR barItems[] = {
 	{ "\xF0", ' ', OPEN(systemMenu), BY_VERSION(55, 58), 1, 0, MI_CLOSES, HT_MENU_SYSTEM },
 	{ fileTitle, 'F', OPEN(diskMenu), BY_VERSION(54, 57), 1, 0, MI_CLOSES, HT_MENU_FILE },
 #ifdef BC30
@@ -272,8 +272,8 @@ menuItem barItems[] = {
 	{ "Help", 'H', OPEN(helpMenu), 35, 1, 0, MI_CLOSES, HT_MENU_HELP },
 	{ 0 }
 };
-menu *menuBar = &barMenu;
-menu *windowMenu = &windowsMenu;
+menu MENU_FAR *menuBar = &barMenu;
+menu MENU_FAR *windowMenu = &windowsMenu;
 
 hint mainKeys[] = {
 	{ f1Text, helpTitle, K_F1 },
@@ -606,6 +606,7 @@ void far showACpu(window *w)
 					data = at;
 					pane = CPU_DATA;
 				}
+			break;
 		}
 	}
 	if (!adjustSegment(&code.segment))
@@ -847,9 +848,9 @@ void far afterNewSymbolTable(void)
    bug (read, not run): TEXT is never disposed of */
 void far tableRelocate(void)
 {
-	address at;
 	window *w;
 	char *text;
+	address at;
 
 	if ((text = askLine(&headings[TITLE_SEGMENT], noText)) != 0 && readNumber(text, (unsigned long *)&at)) {
 		w = findKind(W_CPU);

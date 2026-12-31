@@ -768,6 +768,7 @@ int far opcode286(unsigned char opcode)
 			rmText(modrm);
 			break;
 		}
+		break;
 	}
 	addNewName(n, names286);
 	return 1;
@@ -800,8 +801,8 @@ int far pascal sizedOperand(unsigned char modrm)
 /* the target of a jump or call that has it as a distance of 16 bits */
 void far relativeTarget(void)
 {
-	address a;
 	char *name;
+	address a;
 
 	target.segment = nextAt.segment;
 	target.offset = nextAt.offset + nextWord();
@@ -1245,8 +1246,8 @@ static void near closeAddress(void)
 /* an address that is in the instruction itself */
 static void near directAddress(char inBrackets)
 {
-	address a;
 	char *name;
+	address a;
 	int high;
 
 	switch (segmentOverride) {
@@ -1358,7 +1359,7 @@ int far pascal disassemble(address *at, char *to, int size)
 
 	valueIsPointer = noString = to == 0;
 	flow = FLOW_NEXT;
-#ifdef BC30
+#if defined(TD286) && defined(BC30)
 	bigAddresses = with32Bits = is386Segment;
 #else
 	bigAddresses = with32Bits = 0;
@@ -1792,7 +1793,7 @@ notZero:
 		wideData = 1;
 		registerOfModrm();
 		reversed = 1;
-#ifdef BC30
+#if defined(TD286) && defined(BC30)
 		with32Bits = 1;			/* the operand in memory has two words */
 #endif
 		break;

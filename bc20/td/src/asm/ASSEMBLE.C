@@ -906,9 +906,9 @@ static void near pascal emitOpcode(int opcode)
 int far pascal encode8086(int n)
 {
 	operand *address = &operand1;
-	int opcode;
 	int form;
 	operand *other;
+	int opcode;
 
 	if (operand2.kind == OK_MEMORY) {
 		address = &operand2;

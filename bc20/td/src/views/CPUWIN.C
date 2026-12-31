@@ -4,6 +4,7 @@
 /* td286 bc30: seg062 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
+/* td bc30: ovr129 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
    window, which have some of these panes. The panes are in an overlay of their own; the other one has the commands of the
    local menus and opens the windows */
@@ -96,12 +97,12 @@ char longByDefault = -1;		/* the last choice of "Registers 32-bit"; -1: none yet
 char lineBytes[8] = { 8, 8, 8, 8, 8, 6, 8, 10 };	/* bytes in a line, or in half of a wide one */
 #endif
 
-extern menuItem registersItems[], portItems[], blockItems[], codeItems[], formatItems[], followItems[], dumpItems[];
-extern menuItem stackItems[], flagItems[];
+extern menuItem MENU_FAR registersItems[], MENU_FAR portItems[], MENU_FAR blockItems[], MENU_FAR codeItems[], MENU_FAR formatItems[], MENU_FAR followItems[], MENU_FAR dumpItems[];
+extern menuItem MENU_FAR stackItems[], MENU_FAR flagItems[];
 #define CTRL(c)		((c) - '@')	/* menu.typed: a letter that is typed opens the item with this key */
 
-menu registersMenu = { registersItems, 0, 0, 0, 1, CTRL('C') };
-menuItem registersItems[] = {
+menu MENU_FAR registersMenu = { registersItems, 0, 0, 0, 1, CTRL('C') };
+menuItem MENU_FAR registersItems[] = {
 	{ "Increment", 'I', DO(incrementRegister), BY_VERSION(252, 254), 0, 0, MI_CLOSES, HT_REGISTER_INCREMENT },
 	{ "Decrement", 'D', DO(reduceRegisterByOne), BY_VERSION(253, 255), 0, 0, MI_CLOSES, HT_REGISTER_DECREMENT },
 	{ zeroText, 'Z', DO(clearARegister), BY_VERSION(254, 256), 0, 0, MI_CLOSES, HT_REGISTER_ZERO },
@@ -109,16 +110,16 @@ menuItem registersItems[] = {
 	{ "Registers 32-bit  Off", 'R', (menuCommand)alter32Bits, registersSetting, 0, BY_VERSION(383, 394), 0, 0, MI_SETTING, HT_REGISTER_32_BIT },
 	{ 0 }
 };
-menu portMenu = { portItems };
-menuItem portItems[] = {
+menu MENU_FAR portMenu = { portItems };
+menuItem MENU_FAR portItems[] = {
 	{ "In byte", 'I', DO_ASKS(readBytePort), BY_VERSION(193, 195), 0, 0, MI_CLOSES, HT_IO_IN_BYTE },
 	{ "Out byte", 'O', DO_ASKS(sendPortByte), BY_VERSION(194, 196), 0, 0, MI_CLOSES, HT_IO_OUT_BYTE },
 	{ "Read word", 'R', DO_ASKS(inWord), BY_VERSION(195, 197), 0, 0, MI_CLOSES, HT_IO_READ_WORD },
 	{ "Write word", 'W', DO_ASKS(sendPortWord), BY_VERSION(196, 198), 0, 0, MI_CLOSES, HT_IO_WRITE_WORD },
 	{ 0 }
 };
-menu blockMenu = { blockItems };
-menuItem blockItems[] = {
+menu MENU_FAR blockMenu = { blockItems };
+menuItem MENU_FAR blockItems[] = {
 	{ "Clear", 'C', DO_ASKS(clearBlock), BY_VERSION(204, 206), 0, 0, MI_CLOSES, HT_BLOCK_CLEAR },
 	{ "Move", 'M', DO_ASKS(moveMemoryBlock), BY_VERSION(205, 207), 0, 0, MI_CLOSES, HT_BLOCK_MOVE },
 	{ "Set", 'S', DO_ASKS(fillMemoryBlock), BY_VERSION(206, 208), 0, 0, MI_CLOSES, HT_BLOCK_SET },
@@ -126,8 +127,8 @@ menuItem blockItems[] = {
 	{ "Write", 'W', DO_ASKS(storeToFile), BY_VERSION(208, 210), 0, 0, MI_CLOSES, HT_BLOCK_WRITE },
 	{ 0 }
 };
-menu codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
-menuItem codeItems[] = {
+menu MENU_FAR codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
+menuItem MENU_FAR codeItems[] = {
 	{ gotoText, 'G', DO_ASKS(requestCode), BY_VERSION(184, 186), 0, 0, MI_CLOSES, HT_CODE_GOTO },
 	{ originText, 'O', DO(cpuToOrigin), BY_VERSION(185, 187), 0, 0, MI_CLOSES, HT_CODE_ORIGIN },
 	{ followText, 'F', DO(followToTargetOfJump), BY_VERSION(186, 188), 0, 0, MI_CLOSES, HT_CODE_FOLLOW },
@@ -141,8 +142,8 @@ menuItem codeItems[] = {
 	{ "I/O", 'I', OPEN_ARROW(portMenu), BY_VERSION(192, 194), 1, 0, BY_VERSION(MI_RUNS, MI_CLOSES), HT_CODE_IO },
 	{ 0 }
 };
-menu formatMenu = { formatItems };
-menuItem formatItems[] = {
+menu MENU_FAR formatMenu = { formatItems };
+menuItem MENU_FAR formatItems[] = {
 	{ "Byte", 'B', DO(useByteFormat), BY_VERSION(209, 211), 0, 0, MI_CLOSES, HT_AS_BYTES },
 	{ "Word", 'W', DO(showWords), BY_VERSION(210, 212), 0, 0, MI_CLOSES, HT_AS_WORDS },
 	{ "Long", 'L', DO(putLongs), BY_VERSION(211, 213), 0, 0, MI_CLOSES, HT_AS_LONGS },
@@ -153,8 +154,8 @@ menuItem formatItems[] = {
 	{ "Extended", 'E', DO(showDataAsExtended), BY_VERSION(216, 218), 0, 0, MI_CLOSES, HT_AS_EXTENDED },
 	{ 0 }
 };
-menu followMenu = { followItems };
-menuItem followItems[] = {
+menu MENU_FAR followMenu = { followItems };
+menuItem MENU_FAR followItems[] = {
 	{ "Near code", 'N', DO(jumpToNearTarget), BY_VERSION(575, 589), 0, 0, MI_CLOSES, HT_CODE_FROM_NEAR },
 	{ "Far code", 'F', DO(jumpToFarTarget), BY_VERSION(576, 590), 0, 1, MI_CLOSES, HT_CODE_FROM_FAR },
 	{ "Offset to data", 'O', DO(goToOffset), BY_VERSION(577, 591), 0, 0, MI_CLOSES, HT_DATA_FROM_OFFSET },
@@ -162,8 +163,8 @@ menuItem followItems[] = {
 	{ "Base segment:0 to data", 'B', DO(takeSegmentBase), BY_VERSION(579, 593), 0, 0, MI_CLOSES, HT_DATA_FROM_SEGMENT },
 	{ 0 }
 };
-menu dumpMenu = { dumpItems, 0, 0, 0, 1, CTRL('C') };
-menuItem dumpItems[] = {
+menu MENU_FAR dumpMenu = { dumpItems, 0, 0, 0, 1, CTRL('C') };
+menuItem MENU_FAR dumpItems[] = {
 	{ gotoText, 'G', DO_ASKS(chooseDataFrom), BY_VERSION(198, 200), 0, 0, MI_CLOSES, HT_DATA_GOTO },
 	{ searchText, 'S', DO_ASKS(locateBytesInDump), BY_VERSION(199, 201), 0, 0, MI_CLOSES, HT_DATA_SEARCH },
 	{ nextText, 'N', DO(nextInData), BY_VERSION(200, 202), 0, 0, MI_CLOSES, HT_DATA_NEXT },
@@ -174,8 +175,8 @@ menuItem dumpItems[] = {
 	{ "Block", 'B', OPEN_ARROW(blockMenu), BY_VERSION(203, 205), 1, 0, MI_CLOSES, HT_DATA_BLOCK },
 	{ 0 }
 };
-menu stackMenu = { stackItems, 0, 0, 0, 1, CTRL('C') };
-menuItem stackItems[] = {
+menu MENU_FAR stackMenu = { stackItems, 0, 0, 0, 1, CTRL('C') };
+menuItem MENU_FAR stackItems[] = {
 	{ gotoText, 'G', DO_ASKS(askForStackAddress), BY_VERSION(219, 221), 0, 0, MI_CLOSES, HT_STACK_GOTO },
 	{ originText, 'O', DO(stackOrigin), BY_VERSION(220, 222), 0, 0, MI_CLOSES, HT_STACK_ORIGIN },
 	{ followText, 'F', DO(findStackPointedAt), BY_VERSION(221, 223), 0, 0, MI_CLOSES, HT_STACK_FOLLOW },
@@ -183,8 +184,8 @@ menuItem stackItems[] = {
 	{ changeText, 'C', DO_ASKS(modifyStackItem), BY_VERSION(223, 225), 0, 0, MI_CLOSES, HT_STACK_CHANGE },
 	{ 0 }
 };
-menu flagsMenu = { flagItems, 0, 0, 0, 1, 0 };
-menuItem flagItems[] = {
+menu MENU_FAR flagsMenu = { flagItems, 0, 0, 0, 1, 0 };
+menuItem MENU_FAR flagItems[] = {
 	{ toggleText, 'T', DO(alterSelectedFlag), BY_VERSION(370, 381), 0, 0, MI_CLOSES, HT_FLAG_TOGGLE },
 	{ 0 }
 };

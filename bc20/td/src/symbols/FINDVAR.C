@@ -673,9 +673,21 @@ unsigned far pascal frameForScope(int number)
 		while (!s->function && s->parent)
 			s = scopeRecordAt(number = s->parent);
 		if (!isNotFunction(s) && (calls = callList()) != 0) {
+#ifndef TD286
+#ifdef BC30
+			activation *a;
+			int n;
+			pair *p;
+#else
 			pair *p;
 			activation *a;
 			int n;
+#endif
+#else
+			pair *p;
+			activation *a;
+			int n;
+#endif
 
 			for (p = calls->items, n = 0; calls->count > n; n++, p++) {
 				a = p->second;
@@ -830,8 +842,12 @@ unsigned far pascal moduleSymbolCount(int module)
 {
 	sortedSymbols far *symbols;
 
+#ifndef TD286
+	if ((symbols = *(symbolTable->moduleSymbols + module - 1)) == 0)
+#else
 	symbols = *(symbolTable->moduleSymbols + module - 1);
 	if (!symbols)
+#endif
 		return 0;
 	return symbols->byAddress;
 }

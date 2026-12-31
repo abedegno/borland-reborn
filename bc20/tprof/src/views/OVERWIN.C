@@ -65,9 +65,9 @@ void far arrangeOverlayPanes(window *w);
 void far closeTheOverlays(window *w);
 
 char *loadTexts[] = { "Count", "History" };	/* by SHOW_ */
-extern menuItem overlayItems[];
-menu overlayMenu = { overlayItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem overlayItems[] = {
+extern menuItem MENU_FAR overlayItems[];
+menu MENU_FAR overlayMenu = { overlayItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR overlayItems[] = {
 	{ "Display            ", 'D', alternateOverlayDisplay, shownText, 0, 281, 0, 0, MI_SETTING, HT_OVERLAYS_DISPLAY },
 	{ inspectText, 'I', inspectTheSource, 0, 0, 280, 0, 0, MI_CLOSES, HT_OVERLAYS_INSPECT },
 	{ 0 }

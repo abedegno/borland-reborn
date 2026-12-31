@@ -380,7 +380,8 @@ int far pascal codeSums(address *from, int length, int *sum5, int *sum3)
 {
 	void *block;
 
-	if ((block = newZeroed(length += length % 2)) != 0) {
+	block = newZeroed(length += length % 2);
+	if (block) {
 		readBlock(block, from, length);
 		length >>= 1;
 		_SI = (unsigned)block;

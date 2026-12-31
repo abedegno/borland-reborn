@@ -65,27 +65,27 @@ void far closeCallersWindow(window *w);
 char calledText[] = "Called";
 char frequencyText[] = "Frequency";
 char *orderTexts[] = { calledText, frequencyText };	/* by BY_ */
-extern menuItem calledItems[], callerItems[], orderItems[], pathItems[];
-menu calledMenu = { calledItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem calledItems[] = {
+extern menuItem MENU_FAR calledItems[], MENU_FAR callerItems[], MENU_FAR orderItems[], MENU_FAR pathItems[];
+menu MENU_FAR calledMenu = { calledItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR calledItems[] = {
 	{ inspectText, 'I', (menuCommand)inspectCalledArea, 0, 0, 219, 0, 0, MI_CLOSES, HT_CALLS_MODULE },
 	{ 0 }
 };
-menu callerMenu = { callerItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem callerItems[] = {
+menu MENU_FAR callerMenu = { callerItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR callerItems[] = {
 	{ areasTitle, 'A', showCallerAreas, 0, MF_ASKS, 322, 0, 0, MI_CLOSES, HT_CALLER_AREAS },
 	{ moduleTitle, 'M', showCallerInModule, 0, MF_ASKS, 323, 0, 0, MI_CLOSES, HT_CALLER_MODULE },
 	{ profileTitle, 'P', showCallerProfile, 0, MF_ASKS, 324, 0, 0, MI_CLOSES, HT_CALLER_PROFILE },
 	{ 0 }
 };
-menu orderMenu = { orderItems, chosenPathOrder, 0, 0, ML_FIRST, 0 };
-menuItem orderItems[] = {
+menu MENU_FAR orderMenu = { orderItems, chosenPathOrder, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR orderItems[] = {
 	{ calledText, 'C', orderPathsByCalls, 0, 0, 326, 0, 0, MI_CLOSES, HT_CALLS_BY_TIME },
 	{ frequencyText, 'F', orderByFrequency, 0, 0, 325, 0, 0, MI_CLOSES, HT_CALLS_BY_COUNT },
 	{ 0 }
 };
-menu pathMenu = { pathItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem pathItems[] = {
+menu MENU_FAR pathMenu = { pathItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR pathItems[] = {
 	{ inspectText, 'I', (menuCommand)&callerMenu, 0, MF_ARROW, 320, 1, 0, MI_CLOSES, HT_CALLS_INSPECT },
 	{ "Sort            ", 'S', selectOrder, sortCallersText, MF_ARROW, 321, 0, 0, MI_SETTING, HT_CALLS_SORT },
 	{ 0 }

@@ -6,6 +6,7 @@
 /* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr173 */
+/* td bc30 opts: -mm -O -d -Y */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog that is as large as the list needs. The lines come from functions of the
    caller */
 #include "DIALOG.H"

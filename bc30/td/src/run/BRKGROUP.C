@@ -73,10 +73,10 @@ static unsigned near pascal nextFunction(unsigned *n, unsigned first, unsigned e
 void far breakInModule(int module)
 {
 	address at;
+	int count;
 	int group;
 	symbol far *s;
 	int i;
-	int count;
 
 	if (module == 0)
 		return;

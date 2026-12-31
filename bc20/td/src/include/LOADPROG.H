@@ -59,10 +59,18 @@ typedef struct {
 	tableBlock *blocks[TABLES];		/* tableBlocks */
 #endif
 	char *program;
+#if defined(BC30) && !defined(TD286)
+	char sorting;				/* SORTING_: the task had not come to its end */
+#endif
 } savedTable;
 typedef struct { char bytes[sizeof(debugExtension)]; } savedMore;
-void far putTableAway(savedTable **to, char *program);
-void far useSavedTable(savedTable *t);
-void far forgetSavedTable(savedTable *t);
+#if defined(BC30) && !defined(TD286)
+#define TABLE_FAR	far		/* from 3.0 on they are in far memory */
+#else
+#define TABLE_FAR
+#endif
+void far putTableAway(savedTable TABLE_FAR **to, char *program);
+void far useSavedTable(savedTable TABLE_FAR *t);
+void far forgetSavedTable(savedTable TABLE_FAR *t);
 
 #endif

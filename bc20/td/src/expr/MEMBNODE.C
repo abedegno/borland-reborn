@@ -38,8 +38,8 @@ char far pascal derefPointer(node *p, char number)
 /* 1 when TYPE is a pointer to a function */
 int far pascal isPointerToFunction(int type)
 {
-	int kind;
 	typeRecord far *t;
+	int kind;
 
 	t = typeNumbered(type);
 	if (t && (t->id == TID_NEAR || t->id == TID_FAR)) {

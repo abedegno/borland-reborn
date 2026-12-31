@@ -134,9 +134,9 @@ char methodsShow = 1;			/* "Methods" of the local menu: classes have a pane with
 char descendText[] = "Descend";
 char newExpressionText[] = "New expression";
 
-extern menuItem valueItems[], classItems[], methodItems[];
-menu valueMenu = { valueItems, 0, 0, 0, ML_BAR, 'C' - '@' };
-menuItem valueItems[] = {
+extern menuItem MENU_FAR valueItems[], MENU_FAR classItems[], MENU_FAR methodItems[];
+menu MENU_FAR valueMenu = { valueItems, 0, 0, 0, ML_BAR, 'C' - '@' };
+menuItem MENU_FAR valueItems[] = {
 	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
 	{ changeText, 'C', changePart, 0, MF_ASKS, BY_VERSION(242, 244), 0, 1, MI_CLOSES, 37 },
 	{ inspectText, 'I', inspectSelectedPart, 0, 0, BY_VERSION(241, 243), 0, 0, MI_CLOSES, 41 },
@@ -145,8 +145,8 @@ menuItem valueItems[] = {
 	{ "Type cast", 'T', changeType, 0, MF_ASKS, BY_VERSION(244, 246), 0, 0, MI_CLOSES, 44 },
 	{ 0 }
 };
-menu classMenu = { classItems, 0, 0, 0, ML_BAR, 'C' - '@' };
-menuItem classItems[] = {
+menu MENU_FAR classMenu = { classItems, 0, 0, 0, ML_BAR, 'C' - '@' };
+menuItem MENU_FAR classItems[] = {
 	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
 	{ changeText, 'C', changePart, 0, MF_ASKS, BY_VERSION(242, 244), 0, 0, MI_CLOSES, 37 },
 	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, BY_VERSION(536, 546), 0, 0, MI_SETTING, 38 },
@@ -158,8 +158,8 @@ menuItem classItems[] = {
 	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, BY_VERSION(537, 547), 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
-menu methodsMenu = { methodItems, 0, 0, 0, ML_BAR, 0 };
-menuItem methodItems[] = {
+menu MENU_FAR methodsMenu = { methodItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR methodItems[] = {
 	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
 	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, BY_VERSION(536, 546), 0, 0, MI_SETTING, 38 },
 	{ showInheritedText, 'S', (menuCommand)toggleInheritedMembers, parentsYesOrNo, 0, BY_VERSION(538, 548), 0, 1, MI_SETTING, 39 },
@@ -653,7 +653,8 @@ int far pascal findSelectedPartValue(window *w, address *at, int *type, unsigned
 		at->offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
 		if (pane == METHODS_PANE || i->members && line > 1) {
 			*mask = 0;
-			if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
+			m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1);
+			if (m) {
 				*type = typeAndBitsOf(m->number, &bits);
 				*at = m->at;
 				if (i->members && mask) {
@@ -825,7 +826,7 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			i->ownTypes = newZeroed(OWN_SIZE(type));
 			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
 		}
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 		if ((i->parts = newFunctionPane(PANE_OF(partLineAt, countPartLines), w)) == 0
 		|| (i->methodLines = newFunctionPane(PANE_OF(methodsLineText, countMethods), w)) == 0)
 			return noRoomForWindow(w);
@@ -1066,9 +1067,9 @@ char * far getInspectedVariable(void)
 
 int far pascal assignSymbol(int number, int module)
 {
+	char *name;
 	address at;
 	int type;
-	char *name;
 
 	name = symbolAddressAndType(&at, number, module, &type);
 	return assignValueAt(&at, type, name, 0, 0);
@@ -1076,9 +1077,9 @@ int far pascal assignSymbol(int number, int module)
 
 int far pascal inspectTheSymbol(int number, int module)
 {
+	char *name;
 	address at;
 	int type;
-	char *name;
 
 	name = symbolAddressAndType(&at, number, module, &type);
 	if (classOfType(type) == TC_FUNCTION)
@@ -1147,8 +1148,7 @@ int far descendThePart(window *w)
 		corner.row--;
 		placeCursor(&corner);
 		partName(w, text, class);
-		opened = showInspectorWindow(&at, type, text, AT_MEMORY, i->parts->line == 1 && i->again, mask);
-		if (opened) {
+		if ((opened = showInspectorWindow(&at, type, text, AT_MEMORY, i->parts->line == 1 && i->again, mask)) != 0) {
 			replaceWindow(frontWindow);
 			disposeWindow(w);
 		}

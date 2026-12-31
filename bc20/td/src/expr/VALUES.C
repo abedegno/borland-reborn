@@ -1068,8 +1068,13 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 		if ((number = scopeOfAddress(&place)) != 0) {
 			char text[LONGEST_TEXT];
 			scope block;
+#if defined(BC30) && !defined(TD286)
+			address entry;
+			symbol function;
+#else
 			symbol function;
 			address entry;
+#endif
 			int kind;
 			activation call;
 
@@ -1441,7 +1446,12 @@ char * far pascal twoColumns(int width, char *left, char *right)
 	int leftLength;
 
 	room = ((rightLength = strlen(right)) != 0 ? width - rightLength : LONGEST_TEXT) - 1;
+#ifndef TD286
+	leftLength = strlen(left);
+	if (leftLength) {
+#else
 	if ((leftLength = strlen(left)) != 0) {
+#endif
 		if (room < leftLength) {
 			room = smaller(++leftLength, larger(room, SHORTEST_NAME));
 			if (room < leftLength) {
@@ -1693,7 +1703,12 @@ unsigned far pascal numberOfParts(int type, address *at, int from, unsigned coun
 
 	place = *at;
 	n = 1;
+#ifndef TD286
+	partType = type;
+	if (!partType)
+#else
 	if ((partType = type) == 0)
+#endif
 		return 1;
 	t = followToPointer(&place, &partType, count, 0, &where);
 	switch (t->id) {
@@ -1871,7 +1886,7 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 			return partType;
 		copy = *(typeBuffer far *)t;
 		id = copy.type.id;
-#ifdef BC30
+#if defined(TD286) && defined(BC30)
 		if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER
 		    && id != TID_MEMBER_POINTER)
 #else
@@ -1939,9 +1954,15 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 /* the pointers to data that the module of AT uses: DATA_ */
 int far pascal modelDataKind(address *at)
 {
+#ifndef TD286
+	int page;
+	moduleRecord far *m;
+	int kind = DATA_FAR;
+#else
 	moduleRecord far *m;
 	int kind = DATA_FAR;
 	int page;
+#endif
 
 	page = holdPageOrMark();
 	if ((m = moduleOfAddress(at)) != 0)
@@ -2811,8 +2832,13 @@ int far pascal argumentType(address *at, int n)
 	passedByReference = 0;
 	if (number) {
 		scope far *s;
+#ifndef TD286
+		int count;
+		symbol far *first;
+#else
 		symbol far *first;
 		int count;
+#endif
 
 		s = scopeRecordAt(number);
 		count = s->symbolCount;
@@ -2826,9 +2852,15 @@ int far pascal argumentType(address *at, int n)
 /* how a value of TYPE can be passed for PARAMETER: FITS_, or 0 when it cannot */
 int far pascal typeMatchesType(int type, int parameter)
 {
+#ifndef TD286
+	int size, wantedSize;
+	typeRecord far *given;
+	typeRecord far *wanted;
+#else
 	typeRecord far *given;
 	typeRecord far *wanted;
 	int size, wantedSize;
+#endif
 
 	if (parameter) {
 		if (classAndRecord(type, &given) == classAndRecord(parameter, &wanted)) {

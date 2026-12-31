@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */
 /* td bc30: ovr177 */
+/* td bc30 opts: -mm -O -d -Y */
 /* MSGBOX.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
    line of text and one button or two */
 #include <stdarg.h>

@@ -49,6 +49,43 @@ def far_data(im,path,segs):
     return out
 
 
+def far_tables(im,segs,data,mask):
+    """{segment of the object: (segment of the program, 0)} for the far data of a DOS program of 3.0: each table of a menu has a segment of its own, and those of
+    a source follow each other. The run of segments with the same sizes and the same bytes, but for the addresses, is theirs"""
+    mine=[i for i,(n,c,z) in enumerate((x[:3] for x in segs),1) if c=='FAR_DATA' and z]
+    if im.program.windows or 'bc30' not in im.program.key or not mine: return {}
+    runs=[]
+    for k in range(len(im.segs)-len(mine)+1):
+        there=im.segs[k:k+len(mine)]
+        if any(s.flags&1 or len(s.code)!=segs[i-1][2] for s,i in zip(there,mine)): continue
+        runs.append((sum(a!=b and not m for s,i in zip(there,mine) for a,b,m in zip(s.code,data[i],mask[i])),k))
+    if not runs: print('no segments of the sizes of its far data: %s'%[segs[i-1][2] for i in mine]); return {}
+    return {i:(im.segs[min(runs)[1]+n],0) for n,i in enumerate(mine)}
+
+
+def compare_far_table(im,o,si,data,s,far,T,segs,base,names,prob):
+    """the bytes of such a segment, with each address in it"""
+    b=bytearray(data[si]); want=bytes(s.code)
+    for f in o['fixups']:
+        if f['seg']!=si: continue
+        at,loc,(tm,ti)=f['off'],f['loc'],f['target']
+        w=struct.unpack_from('<H',want,at)[0]; add=(struct.unpack_from('<H',b,at)[0]+f['disp'])&0xffff
+        if loc==3:
+            sg=struct.unpack_from('<H',want,at+2)[0]; v=im.resolve(sg,(w-add)&0xffff if tm==2 else w,False); name=segs[ti-1][0] if tm==0 else ''
+            if tm==2: names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
+            elif not (ti in T and v and tuple(v[:2])==(T[ti].index,T[ti].start+add) or ti in far and (sg,w)==(far[ti][0].para,add) or name in base and (sg,w)==(im.dgroup.para,(add+base[name])&0xffff)):
+                prob.append('pointer in far data at %s:%04X'%(im.name(s.index),at)); continue
+            b[at:at+4]=want[at:at+4]
+        elif loc in (1,5):
+            if tm==2: names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
+            elif base.get(segs[ti-1][0])!=(w-add)&0xffff: prob.append('address in far data at %s:%04X'%(im.name(s.index),at)); continue
+            b[at:at+2]=want[at:at+2]
+        else: prob.append('far data: address at %04X of a kind that is not known here'%at)
+    n=[i for i in range(len(b)) if b[i]!=want[i]]
+    print('%s, data: %s'%(im.name(s.index),'%d bytes, equal'%len(b) if not n else '%d bytes DIFFER, first at %04X'%(len(n),n[0])))
+    if n: prob.append('far data')
+
+
 def compare_far_data(im,o,si,data,seg,start,far,names,prob):
     """the bytes of such a segment, with each address in it. What leads to another file's name goes into NAMES"""
     b=bytearray(data[si]); want=bytes(seg.code[start:start+len(b)])
@@ -90,7 +127,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
     T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
-    far=far_data(im,path,segs); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
+    far=far_data(im,path,segs) or far_tables(im,segs,data,mask); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
     prob=[]; raw={}
     cs_data={l[0]:tuple(int(x,16) for x in l[1].split(':')) for l in (x.split('\t') for x in open(table)) if len(l)>1 and re.fullmatch('[0-9A-F]{4}:[0-9A-F]{4}',l[1])} if os.path.exists(table) else {}
     dg=im.dgroup
@@ -184,12 +221,16 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             elif loc==2:
                 w=struct.unpack_from('<H',want,at)[0]
                 if tm==0 and ti in T: k=8*T[ti].index if ov else T[ti].para
-                elif tm==0 and ti in far: k=far[ti][0].index
+                elif tm==0 and ti in far: k=far[ti][0].index if program.windows else 8*far[ti][0].index if ov else far[ti][0].para
                 elif tm in(0,1): k=8*dg.index if ov else dg.para
                 else: k=w
                 if w!=k: prob.append('segment at %04X: %04X, not %04X'%(at,w,k))
             else: prob.append('loc %d'%loc)
         # order of the stubs
+    if far and not program.windows:                 # texts that only far tables name
+        for f in o['fixups']:
+            if f['seg'] in far and f['loc'] in (1,5) and f['target'][0]==0:
+                w=struct.unpack_from('<H',bytes(far[f['seg']][0].code),f['off'])[0]; bases[segs[f['target'][1]-1][0]][(w-struct.unpack_from('<H',data[f['seg']],f['off'])[0]-f['disp'])&0xffff]+=1
     for n,c in bases.items():
         print('%s base %s'%(n,' '.join('%04X (%d)'%z for z in c.most_common(4)))); 
         if len(c)>1: prob.append(n+' has several bases')
@@ -200,7 +241,9 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for i,(n,_,z) in enumerate(segs):
             at={there[k]-off for k,(si,off) in pubs.items() if si==i+1 and k in there}
             if n in ('_DATA','_BSS') and z and n not in base and len(at)==1: base[n]=at.pop()
-    for si,(seg,start) in far.items(): compare_far_data(im,o,si,data,seg,start,far,names,prob)
+    for si,(seg,start) in far.items():
+        if program.windows: compare_far_data(im,o,si,data,seg,start,far,names,prob)
+        else: compare_far_table(im,o,si,data,seg,far,T,segs,base,names,prob)
     if '_DATA' in base:
         di=[i+1 for i,s in enumerate(segs) if s[0]=='_DATA'][0]; b=bytearray(data[di]); B=base['_DATA']; want=bytes(dg.code[B:B+len(b)])
         for f in o['fixups']:
@@ -212,6 +255,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
                     b[at:at+4]=want[at:at+4]
                 elif ti in T and v and tuple(v[:2])==(T[ti].index,T[ti].start+add): b[at:at+4]=want[at:at+4]
+                elif ti in far and (sg,w)==(far[ti][0].para,add): b[at:at+4]=want[at:at+4]
                 elif segs[ti-1][0] in base and sg==dg.para and w==(add+base[segs[ti-1][0]])&0xffff: b[at:at+4]=want[at:at+4]
                 else: prob.append('pointer in _DATA at +%04X'%at)
                 continue

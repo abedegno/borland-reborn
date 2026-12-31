@@ -442,7 +442,7 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 		if (expressionError == NO_ERROR && !onlyParse) {
 			typeRecord far *t = typeNumbered(nodeList[number].type);
 
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 			if (t->id == TID_TO_MEMBER || t->id == TID_MEMBER_POINTER) {
 				int to = t->to;
 				int class;
@@ -590,7 +590,7 @@ static char near unaryLevel(void)
 				}
 			}
 			number = makeNode(NK_CAST, 0, type, NO_NODE, right, 0);
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 			if (classOfType(type) == TC_STRUCT || (kind = typeKind(type)) == TID_TO_MEMBER || kind == TID_MEMBER_POINTER)
 #else
 			if (classOfType(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)

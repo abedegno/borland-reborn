@@ -600,9 +600,15 @@ static int far saveWindow(register window *w, int file)	/* match: register */
 			break;
 		}
 		writeRecordToFile(file, CR_WINDOW_END, 0, 0);
+#if defined(BC30) && !defined(TD286)
+	} else
+		return 0;
+	return 1;
+#else
 		return 1;
 	}
 	return 0;
+#endif
 }
 
 int far storePathName(char *name, int file)

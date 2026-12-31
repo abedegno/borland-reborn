@@ -165,6 +165,7 @@ int far languageAnswer(dialog *d, int item, int event)
 			followLanguage();
 			programChanged();
 		}
+		break;
 	}
 	return 0;
 }

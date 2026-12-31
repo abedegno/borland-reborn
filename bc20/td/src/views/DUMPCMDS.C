@@ -226,9 +226,15 @@ int far moveMemoryBlock(window *w)
 	done = 0;
 	title = d->data.selecting ? ASK_MOVE_SELECTION : ASK_MOVE;
 	if ((text = askText(&headings[title], &oldBlocks)) != 0) {
+#ifndef TD286
+		char *s;
+		int valid;
+		char fromEnd;		/* the block goes to higher addresses that are a part of it */
+#else
 		char fromEnd;		/* the block goes to higher addresses that are a part of it */
 		char *s;
 		int valid;
+#endif
 
 		s = text;
 		from.segment = to.segment = d->data.at.segment;

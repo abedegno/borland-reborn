@@ -54,12 +54,19 @@ static int near openMainMenu(void)
 /* the number of the menu, from 1 on, whose title is at E; else 0 */
 static int near pascal menuUnder(mouseEvent *e)
 {
+#if defined(BC30) && !defined(TD286)
+	int at;
+	int n;
+	int width;
+	int length;
+#else
 	int width;
 	int length;
 	int n;
 	int at;
+#endif
 	int gap;
-	menuItem *item;
+	menuItem MENU_FAR *item;
 
 	if (e->at.row == 0) {
 		width = BY_VERSION(BAR_WIDTH - 1, BAR_WIDTH + 1);
@@ -96,7 +103,7 @@ static void near openPopupNow(void)
 }
 
 /* the item of M with the letter C, which is a capital; or -1 */
-static int near pascal itemWithLetter(menu *m, int c)
+static int near pascal itemWithLetter(menu MENU_FAR *m, int c)
 {
 	int n;
 
@@ -181,9 +188,15 @@ void far mainLoop(void)
 	menusOpen = 0;
 	worksOn = 0;
 	for (;;) {
-		menu *local;
+#if defined(BC30) && !defined(TD286)
+		char typed;
+		menu MENU_FAR *local;
+		int typedKey;
+#else
+		menu MENU_FAR *local;
 		int typedKey;
 		char typed;
+#endif
 
 		typed = 0;
 		if (openBar) {
@@ -218,9 +231,15 @@ void far mainLoop(void)
 			window *w;
 
 			if (mousePresent && (e = nextMouseEvent()) != 0) {
+#if defined(BC30) && !defined(TD286)
+				char changed;
+				int hit;
+				char bar;
+#else
 				int hit;
 				char bar;
 				char changed;
+#endif
 
 				bar = 0;
 				changed = e->changed;
@@ -267,8 +286,13 @@ void far mainLoop(void)
 						continue;
 					}
 					if (isWithin(w, &e->at)) {
+#if defined(BC30) && !defined(TD286)
+						int onEdge;
+						int line;
+#else
 						int line;
 						int onEdge;
+#endif
 
 						line = paneAt(w, &e->at, changed & ME_LEFT_DOWN);
 						onEdge = isOnEdge(e);
@@ -290,8 +314,13 @@ void far mainLoop(void)
 						}
 					} else {
 						if (e->at.row == w->frame.top) {
+#if defined(BC30) && !defined(TD286)
+							int onSecond;
+							int width;
+#else
 							int width;
 							int onSecond;
+#endif
 
 							width = w->flags & (WF_ZOOMED | WF_ICON | WF_NOZOOM) ? ONE_ARROW : TWO_ARROWS;
 							onSecond = ON_SECOND_ARROW;
@@ -359,7 +388,7 @@ void far mainLoop(void)
 		}
 		current = frontWindow;
 		helpId = PANE(current)->type.help;
-		local = !(current->flags & WF_ICON) ? (menu *)PANE(current)->type.localMenu : 0;
+		local = !(current->flags & WF_ICON) ? (menu MENU_FAR *)PANE(current)->type.localMenu : 0;
 		if (moveFreely(key)) {
 			readKey();
 			continue;
@@ -403,8 +432,8 @@ void far mainLoop(void)
 void far pascal updateScreen(int hide)
 {
 	place at;
-	int menus;
 	int shown;
+	int menus;
 
 	if (redraw && menusOpen < 3) {
 		shown = cursorIsShown();
@@ -459,11 +488,19 @@ int far menuBefore(void)
 /* the menu line, but only into the image of the screen */
 void far drawTopLine(void)
 {
-	menuItem *item;
+#if defined(BC30) && !defined(TD286)
+	int gap;
+	menuItem MENU_FAR *item;
+	int *cells;
+	rectangle line;
+	int left;
+#else
+	menuItem MENU_FAR *item;
 	int *cells;
 	rectangle line;
 	int left;
 	int gap;
+#endif
 	register int *p;
 	register unsigned char *s;
 

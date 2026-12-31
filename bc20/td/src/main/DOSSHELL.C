@@ -64,7 +64,8 @@ static int near swapOut(void)
 		return ok;
 	if (shellSwapSize != 0 && largestDosBlock() >= shellSwapSize)
 		return ok;
-	if ((largest = largestDosBlock()) != 0)
+	largest = largestDosBlock();
+	if (largest)
 		allocmem(largest, (unsigned *)&largest);	/* so that the program's block cannot grow */
 	fullSize = setblock(pspNow, 0xFFFF);		/* fails, and answers how large it can be */
 	if (largest != 0)
@@ -148,9 +149,15 @@ int far pascal runInShell(char *command, int showHint)
 #else
 int far pascal runInShell(char *command, int showHint)
 {
+#ifdef TD286				/* match: the order that suits each program */
 	int page = firstVideo.page;
 	videoState kept;
 	int result;
+#else
+	videoState kept;
+	int result;
+	int page = firstVideo.page;
+#endif
 
 	runningShell = 1;
 #ifndef PROFILER
@@ -190,7 +197,7 @@ int far pascal runInShell(char *command, int showHint)
 #else
 		result = runShell(command);
 #endif
-#ifndef TD286
+#if !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
 		useOwnVectors();
 		ok = swapIn();
 #endif

@@ -224,8 +224,13 @@ static int near pascal countChildren(list *children)
 /* one step of measureTree(). addItem() does not add a 0, so that branchSizes gets one number for each line */
 static void near pascal measureStep(register list **children, int *place)	/* match: register */
 {
+#if defined(BC30) && !defined(TD286)
+	unsigned *entry;
+	unsigned n;
+#else
 	unsigned n;
 	unsigned *entry;
+#endif
 
 	n = *place;
 	entry = (unsigned *)((*children)->items + n - 1);
@@ -406,8 +411,8 @@ static int near pascal drawStep(list **children)
 /* bug (read, not run): TO may be 0, and then the byte at DS:0 is written. It is 0 anyway */
 int far pascal classLineText(int line, char *to)
 {
-	list *now = firstClasses;
 	int class;
+	list *now = firstClasses;
 
 	*(outTo = to) = 0;
 	levelOfLineDrawn = 0;
@@ -459,9 +464,9 @@ static int near pascal findStep(list **children, int *place)
 
 int far pascal treeLineOfClass(int class)
 {
+	int line;
 	int place = 1;
 	list *now = firstClasses;
-	int line;
 
 	soughtNumber = class;
 	countingDepth = numberOfLine = 0;

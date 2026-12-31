@@ -255,10 +255,17 @@ void far describeClip(char *to, clip *c)
 
 void far clipText(char *to, clip *c)
 {
+#ifndef TD286
+	int count;
+	char *bytes;
+	char *text;
+	int room;
+#else
 	int room;
 	int count;
 	char *bytes;
 	char *text;
+#endif
 	address at;
 	int where;
 	int bits;
@@ -486,8 +493,13 @@ void far addressOfClip(clip *c, address *to)
 
 int far bytesOfClip(char **to, clip *c)
 {
+#ifndef TD286
+	char *bytes;
+	int bits;
+#else
 	int bits;
 	char *bytes;
+#endif
 	int size;
 
 	(void)c;			/* match: a use without code; with it Turbo C 2.01 gives C the register SI */
@@ -542,6 +554,18 @@ int far bytesOfClip(char **to, clip *c)
 /* bug (read, not run): for a flag in a new CPU window the test is for a register again, so the line is not selected */
 void far inspectClip(int n)
 {
+#ifndef TD286
+	sourcePlace source;
+	int pane;
+	int number;
+	address data;
+	address at;
+	unsigned sp;
+	int mixed;
+	clip *c;
+	int current;
+	address code;
+#else
 	int pane;
 	int number;
 	sourcePlace source;
@@ -552,6 +576,7 @@ void far inspectClip(int n)
 	int mixed;
 	clip *c;
 	int current;
+#endif
 
 	c = listItem(clipList, n);
 	if (c)
@@ -645,7 +670,10 @@ static int far pickClipHandler(dialog *d, int item, int event, pickData *p, int 
 		i->of.choice.source = &p->lines;
 		d->title = p->prompt;
 		selectRadioButton(d, TEXT_BUTTON, PF_TEXT);
+#ifndef TD286
+#else
 		break;
+#endif
 	}
 	case DE_CHANGED:
 		(void)0;		/* match: a statement without code was here, or the case would have no entry of its own */
@@ -732,11 +760,19 @@ int far bytesToPaste(char **to, int *enters, char *prompt)
 
 char * far clipToPaste(int pasteAs, int *enters, char *prompt)
 {
+#ifndef TD286
+	address at;
+	int size;
+	char *bytes;
+	pickData p;
+	char buffer[82];
+#else
 	char buffer[82];
 	address at;
 	int size;
 	char *bytes;
 	pickData p;
+#endif
 	clip *c;
 	char *text = 0;
 

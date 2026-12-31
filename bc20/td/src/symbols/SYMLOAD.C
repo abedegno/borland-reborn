@@ -100,7 +100,10 @@ typedef struct {
 
 static int symbolFile = -1;			/* open while tablesInFile */
 #ifdef BC30
-static int sorting = 0;				/* what the task does: SORTING_, or 0 when there is none */
+#ifdef TD286
+static			/* the others keep it with a table that is put away (TABLESET.C) */
+#endif
+int sorting = 0;				/* what the task does: SORTING_, or 0 when there is none */
 #else
 static char sorting = 0;			/* the task runs */
 #endif
@@ -2139,7 +2142,10 @@ void far disposeTables(void)
 #endif
 
 #ifdef BC30
-static void far stopSorting(void)
+#ifdef TD286
+static
+#endif
+void far stopSorting(void)
 {
 	if (sorting) {
 		endTask(sortingTaskId);

@@ -625,7 +625,7 @@ static int near pascal editKey(window *w, int key)
 			column = (column >> 8) & 0x7F;
 			goto toColumn;		/* match: as if the mouse had been moved there */
 		}
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 		else
 			break;
 #endif
@@ -1101,7 +1101,7 @@ drawBox:
 					findMethod = i->of.choice.flags & DC_KEYS;
 					showPane(w, SL_SELECTED);
 				}
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 				break;
 #endif
 			}

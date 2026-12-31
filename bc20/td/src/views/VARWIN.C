@@ -76,16 +76,16 @@ void far clipLocals(window *w, int what);
 #define NO_FRAME	0
 #endif
 
-extern menuItem globalItems[], localItems[];
-menu globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem globalItems[] = {
+extern menuItem MENU_FAR globalItems[], MENU_FAR localItems[];
+menu MENU_FAR globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR globalItems[] = {
 	{ inspectText, 'I', inspectSelectedGlobal, 0, 0, BY_VERSION(238, 240), 0, 0, MI_CLOSES, HT_GLOBALS_INSPECT },
 	{ changeText, 'C', changeGlobal, 0, MF_ASKS, BY_VERSION(239, 241), 0, 0, MI_CLOSES, HT_GLOBALS_CHANGE },
 	{ watchText, 'W', watchSelectedGlobal, 0, 0, BY_VERSION(603, 617), 0, 0, MI_CLOSES, HT_GLOBALS_WATCH },
 	{ 0 }
 };
-menu localsMenu = { localItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem localItems[] = {
+menu MENU_FAR localsMenu = { localItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR localItems[] = {
 	{ inspectText, 'I', inspectLocalVariable, 0, 0, BY_VERSION(236, 238), 0, 0, MI_CLOSES, HT_LOCALS_INSPECT },
 	{ changeText, 'C', changeSelectedLocalVariable, 0, MF_ASKS, BY_VERSION(237, 239), 0, 0, MI_CLOSES, HT_LOCALS_CHANGE },
 	{ watchText, 'W', watchLocalVariable, 0, 0, BY_VERSION(604, 618), 0, 0, MI_CLOSES, HT_LOCALS_WATCH },
@@ -280,9 +280,15 @@ int far inspectSelectedGlobal(window *w)
 static char * far nameOfGlobal(int number, int any)
 {
 	if (number) {
+#ifndef TD286
+		int type;
+		address at;
+		char *name;
+#else
 		char *name;
 		int type;
 		address at;
+#endif
 
 		if (symbolTable->globalCount)
 			number = *(unsigned far *)recordAt(number, T_GLOBALS_BY_NAME);
@@ -602,6 +608,9 @@ int far showEvent(dialog *d, int item, int event, window **context)
 				changeOfKind(*context, W_VARIABLES);
 			}
 		}
+#ifndef TD286
+		break;
+#endif
 	}
 	return 0;
 }

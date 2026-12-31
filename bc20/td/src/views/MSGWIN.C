@@ -71,22 +71,22 @@ static char otherText[] = "Other";
 static char *classNames[] = { mouseText, windowText, inputText, systemText, startText, clipboardText, ddeText, nonClientText,
 	otherText };
 
-extern menuItem targetItems[], logItems[], filterItems[];
-static menu targetsMenu = { targetItems, 0, 0, 0, ML_BAR, 'A' - '@' };
-static menuItem targetItems[] = {
+extern menuItem MENU_FAR targetItems[], MENU_FAR logItems[], MENU_FAR filterItems[];
+static menu MENU_FAR targetsMenu = { targetItems, 0, 0, 0, ML_BAR, 'A' - '@' };
+static menuItem MENU_FAR targetItems[] = {
 	{ "Add", 'A', enterTargetWindow, 0, MF_ASKS, 610, 0, 0, MI_CLOSES, HT_MESSAGES_ADD_WINDOW },
 	{ removeText, 'R', dropTarget, 0, 0, 611, 0, 0, MI_CLOSES, HT_MESSAGES_REMOVE_WINDOW },
 	{ deleteAllText, 'D', forgetEveryTarget, 0, 0, 612, 0, 0, MI_CLOSES, HT_MESSAGES_DELETE_WINDOWS },
 	{ 0 }
 };
-static menu logMenu = { logItems, 0, 0, 0, ML_BAR, 0 };
-static menuItem logItems[] = {
+static menu MENU_FAR logMenu = { logItems, 0, 0, 0, ML_BAR, 0 };
+static menuItem MENU_FAR logItems[] = {
 	{ "Send to log window  On", 'S', (menuCommand)toggleMessageLog, messageLogText, 0, 629, 0, 0, MI_SETTING, HT_MESSAGES_TO_LOG },
 	{ "Erase log", 'E', wipeMessages, 0, 0, 613, 0, 0, MI_CLOSES, HT_MESSAGES_ERASE_LOG },
 	{ 0 }
 };
-static menu filtersMenu = { filterItems, 0, 0, 0, ML_BAR, 'A' - '@' };
-static menuItem filterItems[] = {
+static menu MENU_FAR filtersMenu = { filterItems, 0, 0, 0, ML_BAR, 'A' - '@' };
+static menuItem MENU_FAR filterItems[] = {
 	{ "Add", 'A', enterFilterMessages, 0, MF_ASKS, 614, 0, 0, MI_CLOSES, HT_MESSAGES_ADD },
 	{ removeText, 'R', removeOneFilter, 0, 0, 616, 0, 0, MI_CLOSES, HT_MESSAGES_REMOVE },
 	{ deleteAllText, 'D', clearFilters, 0, 0, 617, 0, 0, MI_CLOSES, HT_MESSAGES_DELETE_ALL },
@@ -463,6 +463,7 @@ int far handleFilterDialog(dialog *d, int item, int event, list **filters)
 			if (forEach(*filters, (visitor)isOtherFilter, c))
 				addItem(*filters, c);
 		}
+		break;
 	}
 	return 0;
 }
@@ -559,7 +560,8 @@ int far enterTargetWindow(window *w)
 	int done;
 
 	targets = ((messagePanes *)w->data)->targets;
-	if ((done = runDialogBox(&targetDialog, (dialogHandler)targetWindowDialog, 0)) != 0)
+	done = runDialogBox(&targetDialog, (dialogHandler)targetWindowDialog, 0);
+	if (done)
 		highlightALine(targets, listCount(messageBreaks));
 	targetsChanged(w);
 	return done;

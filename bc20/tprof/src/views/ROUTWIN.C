@@ -64,17 +64,17 @@ char * far localOfLine(int n, window *w);
 int far countInModule(window *w);
 int far localColour(int n, window *w);
 
-extern menuItem globalItems[], moduleRoutineItems[];
-menu globalMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem globalItems[] = {
+extern menuItem MENU_FAR globalItems[], MENU_FAR moduleRoutineItems[];
+menu MENU_FAR globalMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR globalItems[] = {
 	{ areasTitle, 'A', viewSelectedArea, 0, 0, 303, 0, 0, MI_CLOSES, HT_ROUTINES_AREAS },
 	{ callersTitle, 'C', showCallersOf, 0, 0, 304, 0, 0, MI_CLOSES, HT_ROUTINES_CALLERS },
 	{ moduleTitle, 'M', inspectItsSource, 0, 0, 305, 0, 0, MI_CLOSES, HT_ROUTINES_MODULE },
 	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 306, 0, 0, MI_CLOSES, HT_ROUTINES_PROFILE },
 	{ 0 }
 };
-menu moduleRoutineMenu = { moduleRoutineItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem moduleRoutineItems[] = {
+menu MENU_FAR moduleRoutineMenu = { moduleRoutineItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR moduleRoutineItems[] = {
 	{ "Local module", 'L', showOtherModule, 0, 0, 307, 0, 1, MI_CLOSES, HT_LOCALS_LOCAL_MODULE },
 	{ areasTitle, 'A', viewSelectedArea, 0, 0, 308, 0, 0, MI_CLOSES, HT_LOCALS_AREAS },
 	{ callersTitle, 'C', showCallersOf, 0, 0, 309, 0, 0, MI_CLOSES, HT_LOCALS_CALLERS },

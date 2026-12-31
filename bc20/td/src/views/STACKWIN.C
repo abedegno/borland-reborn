@@ -22,9 +22,9 @@
 char staleStack;			/* stackCalls is not up to date */
 static pairs *stackCalls;				/* the active functions: names, and activations */
 
-extern menuItem callItems[];
-menu callMenu = { callItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem callItems[] = {
+extern menuItem MENU_FAR callItems[];
+menu MENU_FAR callMenu = { callItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR callItems[] = {
 	{ inspectText, 'I', showCodeOfCall, 0, 0, BY_VERSION(240, 242), 0, 0, MI_CLOSES, HT_CALLS_SOURCE },
 	{ "Locals", 'L', showLocalsOfCall, 0, 0, BY_VERSION(380, 391), 0, 0, MI_CLOSES, HT_CALLS_LOCALS },
 	{ 0 }

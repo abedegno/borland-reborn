@@ -50,9 +50,9 @@ void far addBreakpointDialog(void);
 int far removeThisBreak(window *w);
 int far removeAllBreakpoints(window *w);
 int far inspectBreakpoint(window *w);
-extern menuItem breakpointCommands[];
-menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_FIRST, 'A' - '@' };
-menuItem breakpointCommands[] = {
+extern menuItem MENU_FAR breakpointCommands[];
+menu MENU_FAR breakpointMenu = { breakpointCommands, 0, 0, 0, ML_FIRST, 'A' - '@' };
+menuItem MENU_FAR breakpointCommands[] = {
 	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, BY_VERSION(556, 566), 0, 0, MI_CLOSES, HT_BREAK_OPTIONS },
 #if !defined(TDW) && !defined(BC30)
 	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, BY_VERSION(557, 567), 0, 1, MI_CLOSES, HT_HARDWARE_OPTIONS },
@@ -180,7 +180,12 @@ void far describeBreakpoint(window *w)
 		breakCondition *c;
 
 		b = showsDraft != DRAFT_OFF ? &draftOwner : selected;
+#ifndef TD286
+		rule = listItem(b->rules, 1);
+		if (rule)
+#else
 		if ((rule = listItem(b->rules, 1)) != 0)
+#endif
 			c = listItem(rule->conditions, 1);
 		else
 			c = 0;
@@ -532,11 +537,19 @@ int far breakOnMemory(char *text, rulePlace *p, int n)
 {
 	unsigned long number;
 	char *behind;
+#ifndef TD286
+	int count;
+	int size;
+	int where;
+	address at;
+	char *typed = text;
+#else
 	address at;
 	char *typed = text;
 	int count;
 	int size;
 	int where;
+#endif
 
 	where = 0;
 	if ((size = nextAddress(&text, &at, programDs, &where)) != 0) {
@@ -602,7 +615,12 @@ int far setConditionTrue(char *text, rulePlace *p, int n)
 		c = newZeroed(sizeof(breakCondition));
 	if (c) {
 		types = 0;
+#ifndef TD286
+		code = keepExpression(text, &c->when.test.steps, &types, &c->when.test.typeCount, p->b->isGlobal ? 0 : &p->b->at);
+		if (code) {
+#else
 		if ((code = keepExpression(text, &c->when.test.steps, &types, &c->when.test.typeCount, p->b->isGlobal ? 0 : &p->b->at)) != 0) {
+#endif
 			dropHardwareOf(p->b, c);
 			setExpression(&c->when.test, text, code, types);
 			c->kind = BC_TRUE;
@@ -825,7 +843,10 @@ char * far newActionLine(breakAction *a)
 	case BA_DISABLE:
 		sprintf(scratch, "%d", a->group);
 		text = copyText(scratch);
+#ifndef TD286
+#else
 		break;
+#endif
 	}
 	return text;
 }
@@ -1119,8 +1140,13 @@ int far ruleAnswer(dialog *d, int item, int event, ruleRequest *r, int key)
 		return GO_TO(item);
 	case DE_DONE:
 		if (item != NO_ITEM) {
+#ifndef TD286
+			int answer;
+			int passCount;
+#else
 			int passCount;
 			int answer;
+#endif
 
 			if (key == RULE_CONDITION) {
 				if ((answer = ruleAnswer(d, ADD_CONDITION, DE_PRESSED, r, -1)) != 0)
@@ -1243,13 +1269,25 @@ int far breakpointAnswer(dialog *d, int item, int event, request *r)
 		switchBoxOn(d, ITEM_GLOBAL, r->b->isGlobal);
 		d->first = ITEM_ADDRESS;
 		if (!r->b->isGlobal) {
+#ifndef TD286
+			int kind = r->b->nameKind;
+			int made = MADE_FROM_BREAKPOINT;
+			address at;
+			char *name;
+#else
 			address at;
 			char *name;
 			int kind = r->b->nameKind;
 			int made = MADE_FROM_BREAKPOINT;
+#endif
 
 			if (kind == NAME_ANY) {
+#ifndef TD286
+				name = symbolNameInModule(frontWindow);
+				if (name && r->isNew) {
+#else
 				if ((name = symbolNameInModule(frontWindow)) != 0 && r->isNew) {
+#endif
 					strcpy(text, name);
 					made = MADE_BY_MODULE;
 				} else {

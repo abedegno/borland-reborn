@@ -57,7 +57,12 @@ static void far addNames(list *l, char *prefix)
 {
 	int number;
 
+#ifndef TD286
+	number = firstName(prefix);
+	if (number) {
+#else
 	if ((number = firstName(prefix)) != 0) {
+#endif
 		unsigned far *p;
 		int first;
 		int added;
@@ -117,12 +122,22 @@ int far matchCount(void)
    types the template was used */
 char far pascal symbolicAddressWithClass(address *at, char *to, char what)
 {
+#ifndef TD286
+	int number;
+	typeRecord far *type;
+
+	what = symbolicAddress(at, to, what);
+	if (what != NAME_GLOBAL && what != NAME_IN_MODULE) {
+		number = scopeOfAddress(at);
+		if (number) {
+#else
 	typeRecord far *type;
 	int number;
 
 	what = symbolicAddress(at, to, what);
 	if (what != NAME_GLOBAL && what != NAME_IN_MODULE) {
 		if ((number = scopeOfAddress(at)) != 0) {
+#endif
 			int function;
 
 			if ((function = scopeRecordAt(number)->function) != 0) {

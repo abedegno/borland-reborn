@@ -29,8 +29,7 @@ void far openHelpFile(void)
 {
 	int n;
 
-	helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY);
-	if (helpFile) {
+	if ((helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY)) != 0) {
 		helpFile->flags |= RF_KEEP;
 		subjectCount = readIntegerFromFile(helpFile);
 		for (n = 0; n < HELP_TOPICS; n++)

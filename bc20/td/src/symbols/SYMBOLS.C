@@ -425,11 +425,19 @@ int far pascal isInScope(unsigned offset, scope far *s)
    parent */
 int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 {
+#ifndef TD286
+	int result = 0;
+	unsigned first, count;
+	int page;
+	scope far *s;
+	unsigned i;
+#else
 	unsigned first, count;
 	int page;
 	scope far *s;
 	unsigned i;
 	int result = 0;
+#endif
 
 	first = segment->scopes;
 	count = segment->scopeCount;
@@ -536,9 +544,15 @@ void far pascal programStartPlace(address *to)
    An inner scope comes behind the outer one */
 int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset)
 {
+#ifndef TD286				/* match: the order that suits each compiler */
+	int result = 0;
+	unsigned end, start;
+	scope far *s;
+#else
 	unsigned end, start;
 	scope far *s;
 	int result = 0;
+#endif
 
 	s = scopeRecordAt(first);
 	end = s->offset + s->length - 1;
@@ -656,8 +670,13 @@ char addressFormat[] = "%.4x:%.4x";
 
 void far putAddressAsText(address *a, char *to)
 {
+#ifndef TD286
+	char *prefix, *suffix;
+	address at;
+#else
 	address at;
 	char *prefix, *suffix;
+#endif
 
 #ifdef BC30
 	if (nameAddress(a, to, NAME_ANY))

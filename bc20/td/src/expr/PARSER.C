@@ -878,7 +878,15 @@ void far pascal readMemoryOrRegisters(void *to, address *from, int inDebugger, i
 		readBlock(to, from, size);
 	else if (from->segment == IN_REGISTERS) {
 		if (from->offset & PAIR) {
+#ifndef TD286
+#ifdef BC30
+			int high, low;
+#else
 			int low, high;
+#endif
+#else
+			int low, high;
+#endif
 
 			low = from->offset & 7;
 			high = from->offset >> 3 & 7;

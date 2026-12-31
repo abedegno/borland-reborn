@@ -72,11 +72,11 @@ int far saveStatistics(void), far restoreStatistics(void);
 #define INNER(items)	{ items, 0, 0, 0, 0, 0 }
 /* after them come the number of the help text, whether the item opens a menu, and whether a line is drawn below it */
 
-extern menuItem macroItems[], settingItems[], viewItems[], statisticsItems[], printItems[], runItems[], diskItems[], systemItems[];
-extern menuItem windowItems[], helpItems[], barItems[];
+extern menuItem MENU_FAR macroItems[], MENU_FAR settingItems[], MENU_FAR viewItems[], MENU_FAR statisticsItems[], MENU_FAR printItems[], MENU_FAR runItems[], MENU_FAR diskItems[], MENU_FAR systemItems[];
+extern menuItem MENU_FAR windowItems[], MENU_FAR helpItems[], MENU_FAR barItems[];
 
-menu macroMenu = INNER(macroItems);
-menuItem macroItems[] = {
+menu MENU_FAR macroMenu = INNER(macroItems);
+menuItem MENU_FAR macroItems[] = {
 	{ "Create...       Alt =", 'C', DO(createMacro), 258, 0, 0, MI_CLOSES, HT_MACRO_CREATE },
 	{ "Stop recording  Alt -", 'S', DO(stopRecordingMacro), 259, 0, 0, MI_ASKS, HT_MACRO_STOP },
 	{ "Remove", 'R', DO_ASKS(deleteMacro), 260, 0, 0, MI_CLOSES, HT_MACRO_REMOVE },
@@ -84,8 +84,8 @@ menuItem macroItems[] = {
 	{ 0 }
 };
 
-menu optionsMenu = PULLED(settingItems);
-menuItem settingItems[] = {
+menu MENU_FAR optionsMenu = PULLED(settingItems);
+menuItem MENU_FAR settingItems[] = {
 	{ "Macros", 'M', OPEN_ARROW(macroMenu), 257, 1, 0, MI_CLOSES, HT_OPTIONS_MACROS },
 	{ "Display options", 'D', DO_ASKS(editScreenSettings), 248, 0, 0, MI_CLOSES, HT_OPTIONS_DISPLAY },
 	{ "Path for source", 'P', DO_ASKS(askSourcePath), 231, 0, 0, MI_CLOSES, HT_OPTIONS_PATH },
@@ -94,8 +94,8 @@ menuItem settingItems[] = {
 	{ 0 }
 };
 
-menu viewMenu = PULLED(viewItems);
-menuItem viewItems[] = {
+menu MENU_FAR viewMenu = PULLED(viewItems);
+menuItem MENU_FAR viewItems[] = {
 	{ "Module...         F3", 'M', DO(showOther), 69, 0, 0, MI_CLOSES, HT_VIEW_MODULE },
 	{ profileWindowTitle, 'E', DO(openResult), 71, 0, 0, MI_CLOSES, HT_VIEW_PROFILE },
 	{ callersTitle, 'C', DO(openCallerList), 68, 0, 0, MI_CLOSES, HT_VIEW_CALLERS },
@@ -109,8 +109,8 @@ menuItem viewItems[] = {
 	{ 0 }
 };
 
-menu statisticsMenu = PULLED(statisticsItems);
-menuItem statisticsItems[] = {
+menu MENU_FAR statisticsMenu = PULLED(statisticsItems);
+menuItem MENU_FAR statisticsItems[] = {
 	{ "Callers              ", 'C', SETTING(toggleCallersOption, callerState), 82, 0, 0, MI_SETTING, HT_COLLECT_CALLERS },
 	{ "Files                ", 'F', SETTING(toggleFileReads, filesText), 83, 0, 0, MI_SETTING, HT_COLLECT_FILES },
 	{ "Interrupts           ", 'I', SETTING(switchInterruptStatistics, interruptOnState), 84, 0, 0, MI_SETTING,
@@ -124,8 +124,8 @@ menuItem statisticsItems[] = {
 	{ 0 }
 };
 
-menu printMenu = PULLED(printItems);
-menuItem printItems[] = {
+menu MENU_FAR printMenu = PULLED(printItems);
+menuItem MENU_FAR printItems[] = {
 	{ "Statistics", 'S', DO(printWindows), 75, 0, 0, MI_CLOSES, HT_PRINT_STATISTICS },
 	{ "Module", 'M', DO_ASKS(printAllModules), 76, 0, 1, MI_CLOSES, HT_PRINT_MODULE },
 	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },	/* bug (seen by running): this
@@ -133,16 +133,16 @@ menuItem printItems[] = {
 	{ 0 }
 };
 
-menu programMenu = PULLED(runItems);
-menuItem runItems[] = {
+menu MENU_FAR programMenu = PULLED(runItems);
+menuItem MENU_FAR runItems[] = {
 	{ "Run                 F9", 'R', DO(beginIfPossibleCommand), 65, 0, 0, MI_CLOSES, HT_RUN_RUN },
 	{ "Program reset  Ctrl-F2", 'P', DO(restartProgramNow), 66, 0, 0, MI_CLOSES, HT_RUN_RESET },
 	{ "Arguments", 'A', DO_ASKS(askArguments), 238, 0, 0, MI_CLOSES, HT_RUN_ARGUMENTS },
 	{ 0 }
 };
 
-menu diskMenu = PULLED(diskItems);
-menuItem diskItems[] = {
+menu MENU_FAR diskMenu = PULLED(diskItems);
+menuItem MENU_FAR diskItems[] = {
 	{ "Open", 'O', DO_ASKS(askProgram), 61, 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(enterDirectoryNow), 240, 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
 	{ "Get info", 'G', DO_ASKS(viewSystemInformation), 241, 0, 0, MI_CLOSES, HT_FILE_GET_INFO },
@@ -151,8 +151,8 @@ menuItem diskItems[] = {
 	{ 0 }
 };
 
-menu systemMenu = PULLED(systemItems);
-menuItem systemItems[] = {
+menu MENU_FAR systemMenu = PULLED(systemItems);
+menuItem MENU_FAR systemItems[] = {
 	{ "Repaint desktop", 'R', DO(showAgain), 99, 0, 0, MI_CLOSES, HT_DESKTOP_REPAINT },
 	{ "Restore standard", 's', DO(restoreUsualLayout), 230, 0, 1, MI_CLOSES, HT_DESKTOP_RESTORE },
 	{ "About", 'A', DO_ASKS(showAbout), 101, 0, 0, MI_CLOSES, HT_ABOUT },
@@ -161,8 +161,8 @@ menuItem systemItems[] = {
 
 /* addWindows() writes the names of the windows into the items without a text */
 #define WINDOW_ITEM(command)	{ 0, 0, DO(command), 45, 0, 0, MI_CLOSES, HT_WINDOW_GO }
-menu windowsMenu = PULLED(windowItems);
-menuItem windowItems[] = {
+menu MENU_FAR windowsMenu = PULLED(windowItems);
+menuItem MENU_FAR windowItems[] = {
 	{ "Zoom                F5", 'Z', DO(fullOrNormal), 98, 0, 0, MI_CLOSES, HT_WINDOW_ZOOM },
 	{ "Next                F6", 'N', DO(bringSomeToFront), 92, 0, 0, MI_CLOSES, HT_WINDOW_NEXT },
 	{ "Next pane          Tab", 'x', DO(nextPane), 93, 0, 0, MI_CLOSES, HT_WINDOW_NEXT_PANE },
@@ -184,16 +184,16 @@ menuItem windowItems[] = {
 	{ 0 }
 };
 
-menu helpMenu = PULLED(helpItems);
-menuItem helpItems[] = {
+menu MENU_FAR helpMenu = PULLED(helpItems);
+menuItem MENU_FAR helpItems[] = {
 	{ "Index          Shift-F1", 'I', DO(helpIndexPage), 36, 0, 0, MI_CLOSES, HT_HELP_INDEX },
 	{ "Previous topic   Alt-F1", 'P', DO(previousHelpTopic), 37, 0, 0, MI_CLOSES, HT_HELP_PREVIOUS },
 	{ "Help on help", 'H', DO(helpOnHelp), 38, 0, 0, MI_CLOSES, HT_HELP_ON_HELP },
 	{ 0 }
 };
 
-menu barMenu = { barItems, 0, 1, 1, ML_BAR, 0 };
-menuItem barItems[] = {
+menu MENU_FAR barMenu = { barItems, 0, 1, 1, ML_BAR, 0 };
+menuItem MENU_FAR barItems[] = {
 	{ "\xF0", ' ', OPEN(systemMenu), 100, 1, 0, MI_CLOSES, HT_MENU_SYSTEM },
 	{ "File", 'F', OPEN(diskMenu), 54, 1, 0, MI_CLOSES, HT_MENU_FILE },
 	{ "View", 'V', OPEN(viewMenu), 55, 1, 0, MI_CLOSES, HT_MENU_VIEW },
@@ -205,8 +205,8 @@ menuItem barItems[] = {
 	{ "Help", 'H', OPEN(helpMenu), 35, 1, 0, MI_CLOSES, HT_MENU_HELP },
 	{ 0 }
 };
-menu *menuBar = &barMenu;
-menu *windowMenu = &windowsMenu;
+menu MENU_FAR *menuBar = &barMenu;
+menu MENU_FAR *windowMenu = &windowsMenu;
 
 hint mainKeys[] = {
 	{ "F1", "Help", K_F1 },

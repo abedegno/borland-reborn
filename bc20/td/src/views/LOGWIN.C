@@ -55,13 +55,13 @@ char logging = 1;			/* 0: paused */
 char globalHeapText[] = "Global heap", localHeapText[] = "Local heap", moduleListText[] = "Module list";
 #endif
 
-extern menuItem logItems[];
+extern menuItem MENU_FAR logItems[];
 #ifdef BC30
 void far clipOfLog(window *w, int what);
 #endif
 
-menu logMenu = { logItems, 0, 0, 0, ML_FIRST, 'A' - '@' };
-menuItem logItems[] = {
+menu MENU_FAR logMenu = { logItems, 0, 0, 0, ML_FIRST, 'A' - '@' };
+menuItem MENU_FAR logItems[] = {
 	{ "Open log file", 'O', openLogOutput, 0, MF_ASKS, BY_VERSION(180, 182), 0, 0, MI_CLOSES, HT_LOG_OPEN },
 	{ "Close log file", 'C', closeLogFile, 0, 0, BY_VERSION(181, 183), 0, 0, MI_CLOSES, HT_LOG_CLOSE },
 	{ LOGGING_TEXT, 'L', (menuCommand)toggleLogging, pauseSetting, 0, BY_VERSION(183, 185), 0, 0, MI_SETTING, HT_LOG_LOGGING },
@@ -184,8 +184,13 @@ void far closeLog(void)
 int far pascal openSizedLog(place *size)
 {
 	rectangle frame;
+#ifndef TD286
+	place *wanted;
+	listPane **l;
+#else
 	listPane **l;
 	place *wanted;
+#endif
 	window *w;
 
 	if (!showKind(W_LOG)) {
@@ -477,7 +482,9 @@ int far windowsInfoBoxChange(dialog *d, int item, int event, infoChoice *choice)
 			setItemOff(d, FROM_BOTTOM);
 			setItemOff(d, FROM_HANDLE);
 			setItemOff(d, HANDLE_LINE);
+#if !defined(BC30) || defined(TD286)	/* match */
 			break;
+#endif
 		}
 		break;
 	case DE_DONE:

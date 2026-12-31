@@ -71,9 +71,9 @@ int far operationDialog(dialog *d, int item, int event, void *context, int key);
 int far handleStackCallers(dialog *d, int item, int event, void *context, int key);
 
 /* addMenu() and removeWhat() fill in the first text */
-extern menuItem changeItems[], sourceItems[];
-menu changeMenu = { changeItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem changeItems[] = {
+extern menuItem MENU_FAR changeItems[], MENU_FAR sourceItems[];
+menu MENU_FAR changeMenu = { changeItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR changeItems[] = {
 	{ 0, 'A', changeProgramRoutines, 0, 0, 186, 0, 0, MI_CLOSES, HT_CHANGE_ALL },
 	{ "Modules with source", 'M', everyWithSources, 0, 0, 187, 0, 0, MI_CLOSES, HT_CHANGE_WITH_SOURCE },
 	{ "Routines in module", 'R', takeModuleRoutinesOf, 0, 0, 189, 0, 0, MI_CLOSES, HT_CHANGE_IN_MODULE },
@@ -83,8 +83,8 @@ menuItem changeItems[] = {
 	{ "This line             F2", 'T', useTheLine, 0, 0, 192, 0, 0, MI_CLOSES, HT_CHANGE_THIS_LINE },
 	{ 0 }
 };
-menu sourceMenu = { sourceItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
-menuItem sourceItems[] = {
+menu MENU_FAR sourceMenu = { sourceItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
+menuItem MENU_FAR sourceItems[] = {
 	{ lineWord, 'L', jumpAnyLine, 0, MF_ASKS, 102, 0, 0, MI_CLOSES, HT_MODULE_LINE },
 	{ searchText, 'S', searchSource, 0, MF_ASKS, 103, 0, 0, MI_CLOSES, HT_MODULE_SEARCH },
 	{ nextText, 'N', searchNext, 0, 0, 104, 0, 0, MI_CLOSES, HT_MODULE_NEXT },

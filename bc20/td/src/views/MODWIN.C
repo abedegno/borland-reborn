@@ -77,9 +77,9 @@ window *moduleWhenTiled;
 static sourcePlace placeOfWord;		/* the word that wordAtCursor() has found, with the number of the file ... */
 static int namePosition;			/* ... and its column; -1: this is not to be used any more */
 
-extern menuItem moduleItems[];
-menu moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
-menuItem moduleItems[] = {
+extern menuItem MENU_FAR moduleItems[];
+menu MENU_FAR moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
+menuItem MENU_FAR moduleItems[] = {
 	{ inspectText, 'I', inspectExpressionInSource, 0, 0, BY_VERSION(232, 234), 0, 0, MI_CLOSES, HT_MODULE_INSPECT },
 	{ watchText, 'W', watchWord, 0, 0, BY_VERSION(357, 368), 0, 1, MI_CLOSES, HT_MODULE_WATCH },
 	{ moduleTitle, 'M', (menuCommand)BY_VERSION(showOther, askForModuleOrDll), 0, MF_ASKS, BY_VERSION(316, 330), 0, 0, MI_CLOSES, HT_MODULE_MODULE },
@@ -1198,8 +1198,8 @@ int far updateModule(window *w, char *close)
 {
 	int n;
 	int module;
-	sourcePlace at;
 	moduleData *d;
+	sourcePlace at;
 
 	if (w->kind == W_MODULE)
 		if (*close) {

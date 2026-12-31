@@ -55,7 +55,7 @@ typedef struct {
 	int (far *click)(struct window *w, int row, int line);	/* called by the list pane */
 #endif
 	int (far *mark)(struct window *w, int what);		/* PM_: shows or moves the selected line */
-	struct menu *localMenu;
+	struct menu MENU_FAR *localMenu;
 #ifdef BC30
 	char takesClick;		/* the list pane passes Enter and double clicks on to KEY */
 #endif

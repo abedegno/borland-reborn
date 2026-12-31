@@ -135,7 +135,7 @@ static int near pascal directoryAttribute(char *name)
 	int attribute = 0;
 
 	if (!hasWildcard(name)) {
-#ifdef BC30
+#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
 		if (!isParent(name)) {
 			attribute = _chmod(name, 0);
 			if (attribute == -1)
@@ -497,7 +497,8 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 	case DE_IDLE:
 		if (badName)
 			waitingKey = K_ESC;
-		if ((text = describeFile(itemText(d, FILES), &r->shown)) != 0) {
+		text = describeFile(itemText(d, FILES), &r->shown);
+		if (text) {
 			dispose(d->items[FILE_TEXT].text);
 			d->items[FILE_TEXT].text = text;
 			refreshItem(d, FILE_TEXT);
@@ -549,7 +550,8 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 #ifdef BC30
 			char *name;
 
-			if ((name = itemText(d, FILES)) == 0)
+			name = itemText(d, FILES);
+			if (!name)
 				return GO_TO(INPUT_ITEM);
 			r->result = describeFile(name, 0);
 #else

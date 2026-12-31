@@ -22,6 +22,27 @@ Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc
   `tools/declared.py` gives the headers that order; it says which prototypes are still missing.
 - Uninitialized variables lie in the reverse of the order of their first declaration; an `extern` in a header counts.
 
+- **The menus are far data** in all four programs, but not in `TD286.EXE`: `MENU_FAR` in `TD.H`. Each table of items begins a segment, and the next
+  `menu` lies behind it, because the source defines a menu before its items.
+- **Some sources are compiled without `-Z`**, as in `TD286.EXE`: `ASKTEXT`, `YESNO`, `MSGBOX`, `PICKLIST` and `WINDOWS` so far. The sign of it: a pointer that is
+  still in a register is loaded again.
+
+## What the compiler shows of the source
+
+2.0's compiler makes the same code of these pairs; that of 3.0 does not, so the originals show which one it was. `tools/respell.py` tries them.
+
+| In the listing | In the source |
+|---|---|
+| `mov [bp-2],ax` / `cmp word ptr [bp-2],0` | `x = f(); if (x)`; with `or ax,ax` it is `if ((x = f()) != 0)` (for a variable on the stack) |
+| other registers or places on the stack for the same instructions | another order of the local variables |
+| a jump to the next instruction, at the end of a `switch` | the last case has a `break` |
+| `xor ax,ax` only at the end, with a jump there and one over it | `if (c) { ... } else { ... return y; } return x;`, no early `return` |
+
+## Segments whose source is known, but that are not matched yet
+
+`ovr081` a piece of `CASTS.C` or `PARSER.C` (`loadNodeHere`), `ovr120` a second one of `CLASSES.C` (pointers to members), `ovr129` `CPUWIN.C`, `ovr159` a third one of `FINDVAR.C`,
+`ovr181` the first part of `CLIPBRD.C`, `ovr199` `TABLESET.C`. A source with several segments has `#pragma codeseg`.
+
 ## Conventions
 
 - A source names its segments in a line `/* td bc30: ovrNNN */`, `/* tprof bc30: ... */`, `/* tdw bc30: segNNN_XXXX */` or `/* tprofw bc30: ... */`.
@@ -37,3 +58,4 @@ Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc
     ../../.venv/bin/python ../../bc20/td/tools/multiseg.py --tdbc30 FILE.C -d all      the differences
     ../../.venv/bin/python ../../bc20/td/tools/list.py ovr125 [OFFSET ...] --tdbc30    listing
     ../../.venv/bin/python tools/declared.py --tdbc30 [--write]        the order of the prototypes
+    ../../.venv/bin/python tools/respell.py --tdbc30 [--write] FILE.C  tries the spellings of the table above

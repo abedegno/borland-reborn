@@ -76,21 +76,21 @@ char *statusNames[STATUS_LINES] = { "ie", "de", "ze", "oe", "ue", "pe", "ir", "c
 
 char emptyText[] = "Empty";
 
-extern menuItem registerItems[], controlItems[], statusItems[];
-menu registerMenu = { registerItems, 0, 0, 0, ML_FIRST, 'C' - '@' };
-menuItem registerItems[] = {
+extern menuItem MENU_FAR registerItems[], MENU_FAR controlItems[], MENU_FAR statusItems[];
+menu MENU_FAR registerMenu = { registerItems, 0, 0, 0, ML_FIRST, 'C' - '@' };
+menuItem MENU_FAR registerItems[] = {
 	{ zeroText, 'Z', clearRegister, 0, 0, BY_VERSION(348, 359), 0, 0, MI_CLOSES, HT_FPU_ZERO },
 	{ emptyText, 'E', emptyRegister, 0, 0, BY_VERSION(350, 361), 0, 0, MI_CLOSES, HT_FPU_EMPTY },
 	{ changeText, 'C', changeRegister, 0, BY_VERSION(0, MF_ASKS), BY_VERSION(349, 360), 0, 0, MI_CLOSES, HT_FPU_CHANGE },
 	{ 0 }
 };
-menu controlMenu = { controlItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem controlItems[] = {
+menu MENU_FAR controlMenu = { controlItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR controlItems[] = {
 	{ toggleText, 'T', toggleControlItem, 0, 0, BY_VERSION(351, 362), 0, 0, MI_CLOSES, HT_FPU_CONTROL },
 	{ 0 }
 };
-menu statusMenu = { statusItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem statusItems[] = {
+menu MENU_FAR statusMenu = { statusItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR statusItems[] = {
 	{ toggleText, 'T', toggleStatusWord, 0, 0, BY_VERSION(352, 363), 0, 0, MI_CLOSES, HT_FPU_STATUS },
 	{ 0 }
 };
@@ -311,6 +311,9 @@ int far pascal readControlField(int n, int change)
 		value = savedFpu.control.word & lineBits[n] ? 1 : 0;
 		if (change)
 			savedFpu.control.word ^= lineBits[n];
+#ifndef TD286
+		break;
+#endif
 	}
 	return value;
 }
@@ -348,6 +351,9 @@ int far pascal readStatusField(int n, int change)
 		value = savedFpu.status.word & lineBits[n] ? 1 : 0;
 		if (change)
 			savedFpu.status.word ^= lineBits[n];
+#ifndef TD286
+		break;
+#endif
 	}
 	return value;
 }
@@ -524,8 +530,18 @@ int far changeRegister(window *w)
 
 	text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers);
 	if (text) {
+#ifndef TD286
+#ifdef BC30
+		address at;
+		number80 number;
+#else
 		number80 number;
 		address at;
+#endif
+#else
+		number80 number;
+		address at;
+#endif
 		int n;
 
 		n = LISTS(w)->registers->line - 1;

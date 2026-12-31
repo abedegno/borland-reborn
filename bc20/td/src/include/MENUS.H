@@ -68,7 +68,7 @@ typedef struct menuItem {
 	char key;			/* the letter that chooses it */
 	union {
 		int (far *command)(window *w);
-		struct menu *menu;
+		struct menu MENU_FAR *menu;
 	} does;
 	char * (far *setting)(void);	/* MI_SETTING: the value that shows at the right, or 0 */
 	unsigned char flags;		/* MF_ */
@@ -91,7 +91,7 @@ typedef struct menuItem {
 #endif
 
 typedef struct menu {
-	menuItem *items;
+	menuItem MENU_FAR *items;
 	int (far *prepare)(window *w);	/* or 0. It fits the items to the window, and gives the one to begin with, or -1 */
 	unsigned selected : 7;		/* number of an item, or NO_LINE */
 	unsigned isBar : 1;		/* the menu line, whose items are menus */
@@ -106,9 +106,9 @@ typedef struct menu {
 
 /* ---- MENUS.C */
 typedef int (far *menuCommand)(window *w);
-menuCommand far pickItem(menu *m, rectangle *line);	/* shows it and gives the command that was chosen, or 0 */
+menuCommand far pickItem(menu MENU_FAR *m, rectangle *line);	/* shows it and gives the command that was chosen, or 0 */
 int far onlyClose(void);
-int far pascal runMenu(menu *m);	/* shows it and runs the command */
+int far pascal runMenu(menu MENU_FAR *m);	/* shows it and runs the command */
 int far pascal runCommand(menuCommand command);
 void far openPopup(void);		/* the local menu */
 void far closeMenu(void);
@@ -117,14 +117,14 @@ int far menuIsWanted(void);		/* one of the three, or a key of the program window
 void far pascal openNumbered(int n);	/* a menu of the menu line, from 0 */
 void far openMenuBar(void);		/* these four take effect as soon as the debugger waits again */
 int far paneMenuAsked(void);		/* openPopup() was called */
-int far pascal nextItem(menu *m);
-int far pascal previousItem(menu *m);
-int far pascal itemSpacing(menu *m, int width);
+int far pascal nextItem(menu MENU_FAR *m);
+int far pascal previousItem(menu MENU_FAR *m);
+int far pascal itemSpacing(menu MENU_FAR *m, int width);
 void far setItemHint(int n);
 int far itemHint(void);			/* the number of the text in the last line */
 hint * far menuCtrlHints(void);
 hint * far ctrlHints(void);		/* the keys of the current pane's local menu */
-extern menu *windowMenu;
+extern menu MENU_FAR *windowMenu;
 /* the names of these three have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
 #define worksOn		givenWindow
 #define menuWindow	menuFrame
@@ -135,7 +135,7 @@ extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
 extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
-void far addWindows(menuItem *items);	/* ICONS.C: puts the open windows into the Window menu */
+void far addWindows(menuItem MENU_FAR *items);	/* ICONS.C: puts the open windows into the Window menu */
 
 #ifdef BC30
 extern char menuAtMouse;		/* the right button opens the local menu: where the mouse is, not the cursor */

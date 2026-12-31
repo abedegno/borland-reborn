@@ -38,6 +38,10 @@ int far sortingNames(void);			/* 1 while the task still sorts the names */
 #ifdef BC30
 int far sortingGlobals(void);			/* 1 while it is still at the global ones, which come first */
 #endif
+#if defined(BC30) && !defined(TD286)
+extern int sorting;				/* what the task does: SORTING_, or 0 when there is none */
+void far stopSorting(void);
+#endif
 
 void far pascal addSourceDirectory(char *name);
 

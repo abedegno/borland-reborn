@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */
 /* td bc30: ovr178 */
+/* td bc30 opts: -mm -O -d -Y */
 /* YESNO.C: a question with Yes, No and Help */
 #include <stdarg.h>
 #include "MESSAGES.H"

@@ -53,9 +53,9 @@ char printedLines[] = { '|', 0xB3 };
 int far wantAppend(window *w);
 int far wantsReplace(window *w);
 int far wantsCancel(window *w);
-extern menuItem fileExistsItems[];
-menu fileExistsMenu = { fileExistsItems, 0, 0, 0, ML_LOCAL, 0 };
-menuItem fileExistsItems[] = {
+extern menuItem MENU_FAR fileExistsItems[];
+menu MENU_FAR fileExistsMenu = { fileExistsItems, 0, 0, 0, ML_LOCAL, 0 };
+menuItem MENU_FAR fileExistsItems[] = {
 	{ "Append", 'A', wantAppend, 0, 0, 208, 0, 0, MI_CLOSES, HT_FILE_APPEND },
 	{ "Overwrite", 'O', wantsReplace, 0, 0, 209, 0, 0, MI_CLOSES, HT_FILE_OVERWRITE },
 	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, HT_FILE_CANCEL },

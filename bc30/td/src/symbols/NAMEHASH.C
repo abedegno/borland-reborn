@@ -69,8 +69,8 @@ noRoom:
 
 unsigned far hashOfName(char *name)
 {
-	unsigned left;
 	int sum = 0;
+	unsigned left;
 
 	for (left = strlen(name); left > 1; left -= 2)
 		sum += *(int far *)(name + left - 2);

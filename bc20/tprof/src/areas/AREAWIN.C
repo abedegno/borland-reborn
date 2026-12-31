@@ -63,9 +63,9 @@ char newOption;
 char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts
 					   no structure */
 
-extern menuItem sortItems[], whatItems[], areaItems[];
-menu sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
-menuItem sortItems[] = {
+extern menuItem MENU_FAR sortItems[], MENU_FAR whatItems[], MENU_FAR areaItems[];
+menu MENU_FAR sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
+menuItem MENU_FAR sortItems[] = {
 	{ "Name sort", 'N', orderByName, 0, 0, 128, 0, 0, MI_CLOSES, HT_AREAS_BY_NAME },
 	{ "Address sort", 'A', arrangeByPlace, 0, 0, 129, 0, 0, MI_CLOSES, HT_AREAS_BY_ADDRESS },
 	{ 0 }
@@ -73,15 +73,15 @@ menuItem sortItems[] = {
 /* runAreasMenu() and removeAreaMenu() fill in the texts and the letter that are missing */
 #define ITEM_ALL	0
 #define ITEM_ROUTINE	2
-menu whatMenu = { whatItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem whatItems[] = {
+menu MENU_FAR whatMenu = { whatItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR whatItems[] = {
 	{ 0, 'A', doAll, 0, 0, 134, 0, 0, MI_CLOSES, HT_AREAS_ALL },
 	{ "Module", 'M', useAModule, 0, MF_ASKS, 135, 0, 0, MI_CLOSES, HT_AREAS_MODULE },
 	{ 0, 'R', askARoutine, 0, 0, 136, 0, 0, MI_CLOSES, HT_AREAS_ROUTINE },
 	{ 0 }
 };
-menu areaMenu = { areaItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem areaItems[] = {
+menu MENU_FAR areaMenu = { areaItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR areaItems[] = {
 	{ "Add areas", 'A', runAreasMenu, 0, MF_ARROW, 132, 0, 0, MI_CLOSES, HT_AREAS_ADD },
 	{ "Remove areas", 'R', removeAreaMenu, 0, MF_ARROW, 133, 0, 0, MI_CLOSES, HT_AREAS_REMOVE },
 	{ inspectText, 'I', inspectAreaText, 0, 0, 127, 0, 1, MI_CLOSES, HT_AREAS_INSPECT },

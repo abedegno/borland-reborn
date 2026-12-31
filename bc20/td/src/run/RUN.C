@@ -1131,9 +1131,9 @@ static int near pascal decide(int how, breakpoint **which)
 /* the program has ended: puts its exit code into stoppedAt, and finds out whether it stays resident */
 static void near programHasEnded(void)
 {
+	int file;
 	char *text;
 	union REGS r;
-	int file;
 	int code;
 
 	for (file = 0; file < 5; file++) {	/* its standard files: "not at the end" again, after a Ctrl-Z */
@@ -1337,6 +1337,7 @@ stepped:
 					clearTrap();
 					how = decide(GO_STOP, &which);
 				}
+				break;
 			}
 	} else if (programState == PS_BREAKPOINT || programState == PS_GLOBAL) {
 		int kept = pointKind;
@@ -1411,7 +1412,12 @@ temporary:
 #ifdef BC30
 			while ((b = breakpointNumbered(n++)) != 0 && compareAddresses(&b->at, &programAt) == 0) {
 				which = b;
+#ifndef TD286
+				stops = tryBreakpoint(b);
+				if (!stops)
+#else
 				if ((stops = tryBreakpoint(b)) == 0)
+#endif
 					which = 0;
 			}
 #else
@@ -1581,8 +1587,8 @@ int far showStatus(void)
 int far pascal callProgram(address *function, int how, int ownStack)
 {
 	int keptSP = savedStackPointer;
-	int wasShown = programShown;
 	char *stack;
+	int wasShown = programShown;
 
 	callRuns = 1;
 	stack = newZeroed(CALL_STACK);

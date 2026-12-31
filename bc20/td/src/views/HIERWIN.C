@@ -68,26 +68,26 @@ void far pascal goToTreeLine(window *w, int line);
 static char treeText[TREE_LINE];
 static char ancestorText[TREE_LINE];
 
-extern menuItem classListItems[], treeItems[], treeAndParentsItems[], parentItems[];
-menu classListMenu = { classListItems, 0, 0, 0, ML_BAR, 0 };
-menuItem classListItems[] = {
+extern menuItem MENU_FAR classListItems[], MENU_FAR treeItems[], MENU_FAR treeAndParentsItems[], MENU_FAR parentItems[];
+menu MENU_FAR classListMenu = { classListItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR classListItems[] = {
 	{ inspectText, 'I', inspectListedClass, 0, 0, BY_VERSION(539, 549), 0, 0, MI_CLOSES, HT_CLASSES_INSPECT },
 	{ "Tree", 'T', goToClassInTree, 0, 0, BY_VERSION(540, 550), 0, 0, MI_CLOSES, HT_CLASSES_TREE },
 	{ 0 }
 };
-menu treeMenu = { treeItems, 0, 0, 0, ML_BAR, 0 };
-menuItem treeItems[] = {
+menu MENU_FAR treeMenu = { treeItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR treeItems[] = {
 	{ inspectText, 'I', openTreeClass, 0, 0, BY_VERSION(541, 551), 0, 0, MI_CLOSES, HT_TREE_INSPECT },
 	{ 0 }
 };
-menu treeAndParentsMenu = { treeAndParentsItems, 0, 0, 0, ML_BAR, 0 };
-menuItem treeAndParentsItems[] = {
+menu MENU_FAR treeAndParentsMenu = { treeAndParentsItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR treeAndParentsItems[] = {
 	{ inspectText, 'I', openTreeClass, 0, 0, BY_VERSION(541, 551), 0, 0, MI_CLOSES, HT_TREE_INSPECT },
 	{ "Parents     ", 'P', (menuCommand)hideOrShowParents, parentsSettingText, 0, BY_VERSION(542, 552), 0, 0, MI_SETTING, HT_TREE_PARENTS },
 	{ 0 }
 };
-menu parentMenu = { parentItems, 0, 0, 0, ML_BAR, 0 };
-menuItem parentItems[] = {
+menu MENU_FAR parentMenu = { parentItems, 0, 0, 0, ML_BAR, 0 };
+menuItem MENU_FAR parentItems[] = {
 	{ inspectText, 'I', openParentLine, 0, 0, BY_VERSION(543, 553), 0, 0, MI_CLOSES, HT_PARENTS_INSPECT },
 	{ 0 }
 };

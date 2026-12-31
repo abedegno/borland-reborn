@@ -192,7 +192,7 @@ static int near pascal isInEmsFrame(unsigned segment)
 #endif
 
 #if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
-#ifdef TD286				/* REALPART.C calls these three, and they compare real segments */
+#if defined(TD286) || defined(BC30) && !defined(INSTALLER)				/* REALPART.C calls these three, and they compare real segments */
 #define SCREEN_SEGMENT	screenParagraph
 #define FOR_READHERE	far
 #else
@@ -458,7 +458,8 @@ int far pascal compareAddresses(address *a, address *b)
 {
 	int d;
 
-	if ((d = a->segment - b->segment) == 0) {
+	d = a->segment - b->segment;
+	if (!d) {
 		if (a->offset > b->offset)
 			d = 1;
 		else if (a->offset < b->offset)

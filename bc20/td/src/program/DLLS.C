@@ -114,7 +114,8 @@ int far moduleAdded(char *path, int handle, char hasSymbols)
 	if (!modules)
 		modules = newList(0);
 	if (forEach(modules, (visitor)hasName, name)) {
-		if ((m = newZeroed(sizeof(module))) != 0) {
+		m = newZeroed(sizeof(module));
+		if (m) {
 			m->hasSymbols = hasSymbols;
 			m->name = copyText(path);
 			m->handle = handle;
@@ -454,8 +455,8 @@ void far forEachSegment(segmentVisitor visit, int context)
 {
 	module *m;
 	int number;
-	int library;
 	int n;
+	int library;
 
 	if (isWindows()) {
 		for (number = 1; listCount(modules) >= number; number++) {

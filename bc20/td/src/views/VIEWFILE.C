@@ -726,7 +726,12 @@ static int far pascal readLines(register fileView *v, list **to, long first, ONL
 	unsigned i;
 #endif
 
+#ifndef TD286
+	f = fileOfHandle(&v->handle);
+	if (!f)
+#else
 	if ((f = fileOfHandle(&v->handle)) == 0)
+#endif
 		return 0;
 	followFile(v);
 	*to = newList(n);
@@ -961,7 +966,8 @@ static int far pascal seekToCursor(fileView *v)
 	int column;
 
 	at = (v->top + v->row) * BYTES_IN_LINE;
-	if ((f = fileOfHandle(&v->handle)) == 0)
+	f = fileOfHandle(&v->handle);
+	if (!f)
 		return 0;
 	if ((column = v->shift + v->column) < FIRST_CHARACTER) {
 		if ((column -= FIRST_BYTE) < 0)

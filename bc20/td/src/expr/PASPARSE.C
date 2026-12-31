@@ -1126,9 +1126,9 @@ static void near pascal castToReal(int class, char *number)
 static void near pascal adaptOperands(char *left, char *right, char op)
 {
 	node *p, *q;
+	int class;
 	int rightClass;
 	char isArithmetic, isInteger, isComparison, isLogical;
-	int class;
 
 	if (!onlyParse) {
 		p = &nodeList[*left];

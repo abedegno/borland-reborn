@@ -82,7 +82,7 @@ hint * far menuCtrlHints(void)
 #endif
 
 /* draw M into the image of menuWindow. GAP: from one item to the next. Gives the column (or the row) of the selected item, or -1 */
-static int near pascal drawMenu(menu *m, char gap)
+static int near pascal drawMenu(menu MENU_FAR *m, char gap)
 {
 	rectangle letterAt;
 	place at;
@@ -91,7 +91,7 @@ static int near pascal drawMenu(menu *m, char gap)
 	int width;
 	char *along;
 	int colour;
-	menuItem *item;
+	menuItem MENU_FAR *item;
 
 	width = widthOf(&menuWindow->frame);
 	colour = C_MENU;
@@ -227,7 +227,7 @@ static int near pascal drawMenu(menu *m, char gap)
 }
 
 /* select the item before, or the last one after the first; those that are disabled are passed over */
-int far pascal previousItem(menu *m)
+int far pascal previousItem(menu MENU_FAR *m)
 {
 	int n;
 
@@ -245,7 +245,7 @@ int far pascal previousItem(menu *m)
 	return m->selected;
 }
 
-int far pascal nextItem(menu *m)
+int far pascal nextItem(menu MENU_FAR *m)
 {
 	int n;
 
@@ -263,16 +263,16 @@ int far pascal nextItem(menu *m)
 #define MOST_GAP	3
 
 /* the blanks between the items of a menu line of WIDTH columns: what is left is shared out, but no more than MOST_GAP each */
-int far pascal itemSpacing(menu *m, int width)
+int far pascal itemSpacing(menu MENU_FAR *m, int width)
 {
 	int used;
 #ifdef BC30
 	int count;
 	char length;
-	menuItem *item;
+	menuItem MENU_FAR *item;
 #else
 	char length;
-	menuItem *item;
+	menuItem MENU_FAR *item;
 	int count;
 #endif
 
@@ -331,10 +331,10 @@ int far itemHint(void)
 
 /* LINE is only used for the menu line: the part of the screen that it takes. A menu that hangs from it gets the place of the
    cursor. Gives 0 when no command was chosen, and onlyClose when the menus go away for another reason */
-menuCommand far pickItem(menu *m, rectangle *line)
+menuCommand far pickItem(menu MENU_FAR *m, rectangle *line)
 {
 	hintTable oldHints;
-	menuItem *item;
+	menuItem MENU_FAR *item;
 	rectangle frame;
 	window *w;
 	place before;
@@ -482,7 +482,7 @@ again:
 			int column;
 			int length;
 			int down;
-			menuItem *item;
+			menuItem MENU_FAR *item;
 
 			for (;;) {
 				char isNew;
@@ -577,7 +577,7 @@ again:
 				}
 #ifndef INSTALLER
 				if (down && (buttons || isRelease(e)) && e->at.row == 0 && !m->isBar && m->level == ML_PULLED) {
-					menu *bar;
+					menu MENU_FAR *bar;
 
 					bar = menuBar;
 					column = barGap;
@@ -861,7 +861,7 @@ void far openPopup(void)
 }
 
 /* show M at the cursor and run the command that is chosen; its answer, or 0. Without a menu, nothing is wanted any more */
-int far pascal runMenu(menu *m)
+int far pascal runMenu(menu MENU_FAR *m)
 {
 #ifdef BC30
 	int answer;
@@ -936,12 +936,12 @@ hint * far ctrlHints(void)
 #else
 		if ((w = frontWindow) != 0) {
 #endif
-			menu *local;
+			menu MENU_FAR *local;
 			char text[20];
 			char *key;
 			int i;
 
-			local = (menu *)PANE(w)->type.localMenu;
+			local = (menu MENU_FAR *)PANE(w)->type.localMenu;
 			key = ctrlKey;
 			for (i = 0; i < LETTER_HINTS; i++) {
 				dispose(ctrlTable[i].key);

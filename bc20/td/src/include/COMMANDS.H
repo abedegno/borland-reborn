@@ -12,7 +12,7 @@ int far menuBefore(void);
 int far mainMenuNumber(void);		/* the selected item of the menu line */
 void far pascal chooseMenu(int n);
 void far pascal updateScreen(int what);
-extern menu *menuBar;
+extern menu MENU_FAR *menuBar;
 void far mainLoop(void);
 
 /* COMMANDS.C. Most commands of its menus are used only there */

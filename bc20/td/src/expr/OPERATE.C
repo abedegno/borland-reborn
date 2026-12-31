@@ -23,7 +23,7 @@ PRIVATE int currentClass;
 #define SIGN_BIT	0x8000		/* in the last word of a long double */
 
 /* the sign of the long double at R, which the 286 version reaches through a far pointer */
-#ifdef TD286
+#if defined(TD286) || defined(BC30) && !defined(INSTALLER)
 #define IS_NEGATIVE(r)	(((unsigned far *)(r))[4] & SIGN_BIT)
 #define CHANGE_SIGN(r)	(((unsigned far *)(r))[4] ^= SIGN_BIT)
 #define CLEAR_SIGN(r)	(((unsigned far *)(r))[4] &= ~SIGN_BIT)

@@ -85,9 +85,9 @@ int far markSelected(window *w, int what);
 void far arrangeInterruptsPanes(window *w);
 void far closeInterruptLists(window *w);
 
-extern menuItem interruptItems[], shownItems[], countsItems[];
-menu interruptMenu = { interruptItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem interruptItems[] = {
+extern menuItem MENU_FAR interruptItems[], MENU_FAR shownItems[], MENU_FAR countsItems[];
+menu MENU_FAR interruptMenu = { interruptItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR interruptItems[] = {
 	{ "Collection", 'C', toggleInterruptCollection, 0, 0, 290, 0, 0, MI_ASKS, HT_INTERRUPTS_COLLECTION },
 	{ "Subfunctions", 'S', changeSubfunctions, 0, 0, 294, 0, 1, MI_ASKS, HT_INTERRUPTS_SUBFUNCTIONS },
 	{ "Add", 'A', enterInterruptToAdd, 0, MF_ASKS, 289, 0, 0, MI_CLOSES, HT_INTERRUPTS_ADD },
@@ -96,16 +96,16 @@ menuItem interruptItems[] = {
 	{ deleteAllText, 'D', deleteAll, 0, 0, 293, 0, 0, MI_CLOSES, HT_INTERRUPTS_DELETE_ALL },
 	{ 0 }
 };
-menu shownMenu = { shownItems, whatIsSelected, 0, 0, ML_FIRST, 0 };
-menuItem shownItems[] = {
+menu MENU_FAR shownMenu = { shownItems, whatIsSelected, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR shownItems[] = {
 	{ "Time", 'T', displayTime, 0, 0, 285, 0, 0, MI_CLOSES, HT_INTERRUPTS_TIME },
 	{ "Calls", 'C', chooseCallCounts, 0, 0, 286, 0, 0, MI_CLOSES, HT_INTERRUPTS_CALLS },
 	{ "Both time and calls", 'B', showTimesAndCalls, 0, 0, 287, 0, 1, MI_CLOSES, HT_INTERRUPTS_BOTH },
 	{ "Events", 'E', displayRecentCalls, 0, 0, 288, 0, 0, MI_CLOSES, HT_INTERRUPTS_EVENTS },
 	{ 0 }
 };
-menu countsMenu = { countsItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem countsItems[] = {
+menu MENU_FAR countsMenu = { countsItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR countsItems[] = {
 	{ "Display                ", 'D', selectDisplayMenu, shownKindText, MF_ARROW, 284, 0, 0, MI_SETTING, HT_INTERRUPTS_DISPLAY },
 	{ 0 }
 };

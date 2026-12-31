@@ -490,7 +490,7 @@ void far startKeyLog(void)
 	FP_OFF(dosActive) = _BX;
 #endif
 	if (
-#if !defined(TDW) && !(defined(TD286) && defined(BC30))	/* these do not ask whether the program is on another machine */
+#if !defined(TDW) && !(defined(BC30) && !defined(INSTALLER))	/* these do not ask whether the program is on another machine */
 	    !linkOpen &&
 #endif
 	    allowKeyLog != 0

@@ -22,9 +22,9 @@ int far markClip(window *w, int what);
 void far arrangeClipboard(window *w);
 void far closeClipboard(window *w);
 
-extern menuItem clipboardItems[];
-menu clipboardMenu = { clipboardItems, 0, 0, 0, ML_FIRST };
-menuItem clipboardItems[] = {
+extern menuItem MENU_FAR clipboardItems[];
+menu MENU_FAR clipboardMenu = { clipboardItems, 0, 0, 0, ML_FIRST };
+menuItem MENU_FAR clipboardItems[] = {
 	{ inspectText, 'I', inspectSelectedClip, 0, 0, 661, 0, 0, MI_CLOSES, HT_CLIP_INSPECT },
 	{ removeText, 'R', removeSelectedClip, 0, 0, 662, 0, 0, MI_CLOSES, HT_CLIP_REMOVE },
 	{ deleteAllText, 'D', removeAllClips, 0, 0, 663, 0, 0, MI_CLOSES, HT_CLIP_DELETE_ALL },

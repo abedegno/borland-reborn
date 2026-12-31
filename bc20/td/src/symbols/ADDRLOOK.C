@@ -364,8 +364,12 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 		if (!isNotFunction(&around) && isInScope(at->offset, &around)) {
 			int inner;
 
+#ifndef TD286
+			if ((inner = innerScopeAt(number, end - 1, at->offset)) != 0)
+#else
 			inner = innerScopeAt(number, end - 1, at->offset);
 			if (inner)
+#endif
 				around = *scopeRecordAt(number = inner);
 			for (;;) {
 				symbol far *candidate;
@@ -407,7 +411,7 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 /* the global symbol at AT, or 0 */
 symbol far * far pascal globalSymbolOf(address *at)
 {
-#if defined(BC30) && !defined(INSTALLER)
+#if defined(TD286) && defined(BC30)
 	symbol far *found;
 	unsigned first;
 	tableBlock *block;
@@ -643,10 +647,17 @@ int far pascal positionOfLine(address *to, sourcePlace *p, list *all)
 {
 	address at;
 	int distance;
+#ifndef TD286
+	int nearest = NO_LINE, how = 0;
+	int i;
+	moduleRecord m;
+	moduleRecord far *r;
+#else
 	int i;
 	moduleRecord m;
 	moduleRecord far *r;
 	int nearest = NO_LINE, how = 0;
+#endif
 
 	r = moduleRecordAt(p->module);
 	if (!r)

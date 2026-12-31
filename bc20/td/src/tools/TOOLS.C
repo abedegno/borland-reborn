@@ -621,9 +621,15 @@ static void near pascal readBlockHead(struct block *to, unsigned segment)
 void far freeLostMemory(void)
 {
 	unsigned first;
+#ifdef BC30
+	struct block b;
+	int afterOurs;
+	unsigned at;
+#else
 	unsigned at;
 	struct block b;
 	int afterOurs;
+#endif
 	unsigned segment;
 
 	at = firstBlockAt();
@@ -974,10 +980,10 @@ static void near logLine(void)
    bug (read, not run): in TDW.EXE a text of 80 characters or more overruns text[]: farStrcpy() copies up to the 0 */
 int far remoteConsole(int what)
 {
-	char c;
 	char text[80];
 	char *p;
 	int key;
+	char c;
 
 	switch (what) {
 	case 0:

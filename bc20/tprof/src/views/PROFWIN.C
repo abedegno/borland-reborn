@@ -49,16 +49,16 @@ int far markArea(window *w, int what);
 void far placeThePanes(window *w);
 void far disposeProfile(window *w);
 
-extern menuItem filterItems[], profileItems[];
-menu filterMenu = { filterItems, selectedFilter, 0, 0, 0, 0 };
-menuItem filterItems[] = {
+extern menuItem MENU_FAR filterItems[], MENU_FAR profileItems[];
+menu MENU_FAR filterMenu = { filterItems, selectedFilter, 0, 0, 0, 0 };
+menuItem MENU_FAR filterItems[] = {
 	{ allText, 'A', showAllFilter, 0, 0, 117, 0, 0, MI_CLOSES, HT_PROFILE_ALL },
 	{ moduleTitle, 'M', pickOneModule, 0, MF_ASKS, 118, 0, 0, MI_CLOSES, HT_PROFILE_ONE_MODULE },
 	{ "Current", 'C', hideSelectedArea, 0, 0, 119, 0, 0, MI_CLOSES, HT_PROFILE_CURRENT },
 	{ 0 }
 };
-menu profileMenu = { profileItems, 0, 0, 0, ML_FIRST, 0 };
-menuItem profileItems[] = {
+menu MENU_FAR profileMenu = { profileItems, 0, 0, 0, ML_FIRST, 0 };
+menuItem MENU_FAR profileItems[] = {
 	{ "Display", 'D', chooseProfileDisplay, 0, MF_ASKS, 113, 0, 0, MI_CLOSES, HT_PROFILE_DISPLAY },
 	{ "Filter          ", 'F', showTheFilterMenu, filterName, MF_ARROW, 116, 0, 1, MI_SETTING, HT_PROFILE_FILTER },
 	{ moduleTitle, 'M', gotoSelected, 0, 0, 213, 0, 0, MI_CLOSES, HT_PROFILE_MODULE },
@@ -474,7 +474,7 @@ int far hideSelectedArea(window *w)
 }
 
 /* runs a menu that belongs to an item of the local menu */
-int far doLocalMenu(menu *m)
+int far doLocalMenu(menu MENU_FAR *m)
 {
 	menuCommand command;
 	window *before = menuWindow;

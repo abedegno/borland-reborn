@@ -86,8 +86,13 @@ void far showRegisters(window *w, int what)
 /* are the SIZE bytes that the pane shows other ones than the last time? Always, when that is not known */
 int far memoryChanged(memoryPane *p, int size)
 {
+#ifndef TD286
+	int differs = 1;
+	int sum1, sum2;
+#else
 	int sum1, sum2;
 	int differs = 1;
+#endif
 
 	if (size == 0)
 		return 0;
@@ -323,11 +328,20 @@ int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 		case K_CLICK:
 			{
 				int now;
+#ifndef TD286
+				int startColumn;
+				place at;
+				mouseEvent *e;
+				int where;
+				int startRow;
+				int slow;			/* the pointer has just left the pane */
+#else
 				int startColumn, startRow;
 				int slow;			/* the pointer has just left the pane */
 				mouseEvent *e;
 				int where;
 				place at;
+#endif
 
 				e = lastMouseEvent();
 				at = e->at;
@@ -676,9 +690,15 @@ void far pascal selectedBlock(window *w, address *at, int *size)
 
 void far clipOfData(window *w, int what)
 {
+#ifndef TD286
+	address at;
+	clip *c;
+	int size;
+#else
 	int size;
 	address at;
 	clip *c;
+#endif
 	cpuData *d = CPU(w);
 
 	selectedData(&at, w);
@@ -1114,6 +1134,16 @@ void far scrollThroughDump(window *w, int *lines)
 
 void far prepareDumpLineText(char *to, int line, window *w)
 {
+#ifndef TD286
+	address at;
+	char buffer[20];
+	char columns;
+	int bytes, items, size;
+	int i;
+	cpuData *d = CPU(w);
+	char *p;
+	int got;		/* match: there is room for it, but no code that uses it. In TD.EXE 2.0 it counts the bytes that are there */
+#else
 	int got;		/* match: there is room for it, but no code that uses it. In TD.EXE 2.0 it counts the bytes that are there */
 	address at;
 	char buffer[20];
@@ -1122,6 +1152,7 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	int i;
 	cpuData *d = CPU(w);
 	char *p;
+#endif
 
 	columns = dataHalves(w, d->display);
 	bytes = lineBytes[d->display] * columns;
@@ -1361,9 +1392,15 @@ static void far shiftLines(window *w, memoryPane *p, int by)
 	if (p->changed)
 		prepareLineTexts(w, p, 0, height);
 	else if (by && p->lines) {
+#ifndef TD286
+		int i;
+		int first;
+		int n;
+#else
 		int first;
 		int n;
 		int i;
+#endif
 
 		first = by > 0 && by < height ? height - by : 0;
 		for (n = smaller(abs(by), height), i = n; i < height; i++)
@@ -1378,8 +1415,13 @@ static void far shiftLines(window *w, memoryPane *p, int by)
 static void near pascal drawMemoryLine(window *w, memoryPane *p, int line)
 {
 	int width;
+#ifndef TD286
+	char colour;
+	place at;
+#else
 	place at;
 	char colour;
+#endif
 	char *text;
 
 	width = insideWidth(w);

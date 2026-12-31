@@ -803,8 +803,13 @@ static char near offsetLevel(void)
 	char number;
 
 	if (currentKind == TK_KEYWORD && (operatorOfToken == AK_OFFSET || operatorOfToken == AK_SEG)) {
+#if defined(BC30) && !defined(TD286)
+		int word = operatorOfToken;
+		char segment = segmentNode;
+#else
 		char segment = segmentNode;
 		int word = operatorOfToken;
+#endif
 
 		wantsAddress++;
 		scanAssemblerToken();

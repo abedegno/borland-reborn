@@ -94,10 +94,10 @@ int far showSourceHere(window *w);
 char screenRows[3] = { 21, 39, 46 };	/* lines that the pane can have on a screen of 25, 43 and more lines */
 char followText[] = "Follow";
 
-extern menuItem codeItems[];
+extern menuItem MENU_FAR codeItems[];
 #define CTRL(c)		((c) - '@')	/* menu.typed: a letter that is typed opens the item with this key */
-menu codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
-menuItem codeItems[] = {
+menu MENU_FAR codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
+menuItem MENU_FAR codeItems[] = {
 	{ gotoText, 'G', DO_ASKS(getCodePlace), 332, 0, 0, MI_CLOSES, HT_DISASSEMBLY_GOTO },
 	{ originText, 'O', DO(cpuToOrigin), 337, 0, 0, MI_CLOSES, HT_DISASSEMBLY_ORIGIN },
 	{ followText, 'F', DO(followToTargetOfJump), 333, 0, 0, MI_CLOSES, HT_DISASSEMBLY_FOLLOW },

@@ -47,6 +47,12 @@ typedef union {
 #else
 #define TEXT_FAR	far
 #endif
+/* the menus moved out of DGROUP with 3.0, too, but not in TD286.EXE */
+#if defined(BC30) && !defined(TD286) && !defined(INSTALLER)
+#define MENU_FAR	far
+#else
+#define MENU_FAR
+#endif
 typedef struct {
 	char TEXT_FAR *text;
 	int help;

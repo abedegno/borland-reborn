@@ -643,11 +643,19 @@ int far pascal typeOfMember(member far *m)
 
 	type = m->value;
 	if (!type) {
+#ifndef TD286
+		int page;
+		int *p;
+		int count;
+		char name[NAME_SIZE];
+		symbol far *s;
+#else
 		symbol far *s;
 		int *p;
 		int count;
 		int page;
 		char name[NAME_SIZE];
+#endif
 		list *symbols;
 
 		page = holdPageOrMark();
@@ -1387,8 +1395,13 @@ void far readableNameOfMemberInto(int number, char *to)
 /* the type of member NUMBER, and its bits, MB_; 0 for both without a member */
 int far typeAndBitsOf(int number, int *bits)
 {
+#ifndef TD286
+	int type = 0;
+	member far *m;
+#else
 	member far *m;
 	int type = 0;
+#endif
 
 	*bits = 0;
 	if (number) {

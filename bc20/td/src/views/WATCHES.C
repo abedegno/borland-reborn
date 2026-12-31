@@ -53,9 +53,9 @@ void far useWatchLanguage(char *watch);
 void far resetLanguage(void);
 int far mostLinesOfWatches(void);
 
-extern menuItem watchItems[];
-menu watchMenu = { watchItems, 0, 0, 0, ML_FIRST, 'W' - '@' };
-menuItem watchItems[] = {
+extern menuItem MENU_FAR watchItems[];
+menu MENU_FAR watchMenu = { watchItems, 0, 0, 0, ML_FIRST, 'W' - '@' };
+menuItem MENU_FAR watchItems[] = {
 	{ watchText, 'W', (menuCommand)addWatch, 0, MF_ASKS, BY_VERSION(245, 247), 0, 0, MI_CLOSES, HT_WATCH_WATCH },
 	{ editText, 'E', editWatch, 0, MF_ASKS, BY_VERSION(246, 248), 0, 0, MI_CLOSES, HT_WATCH_EDIT },
 	{ removeText, 'R', dropCurrentWatch, 0, 0, BY_VERSION(247, 249), 0, 0, MI_CLOSES, HT_WATCH_REMOVE },
@@ -144,8 +144,13 @@ static int far copyWatch(int n)
 /* the pane's function for the clipboard: what is pasted becomes a watch */
 void far clipWatches(window *w, int what)
 {
+#ifndef TD286
+	listPane **l = w->data;
+	char *text;
+#else
 	char *text;
 	listPane **l = w->data;
+#endif
 
 	if (what == PC_COPY)
 		forSelectedLines(w, *l, (int (far *)(int n, void *context))copyWatch, 0);
