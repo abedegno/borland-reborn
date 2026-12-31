@@ -73,6 +73,7 @@ end:
     asm pop es
     return str;
 }
+#ifndef BC30                    /* 3.0 has these in LTOA1 */
 /* only base 10 shows a sign; in the others the value is taken as unsigned */
 char *itoa(int value, char *string, int radix)
 {
@@ -86,3 +87,4 @@ char *ltoa(long value, char *string, int radix)
 {
     return __longtoa(value, string, radix, radix == 10, 'a');
 }
+#endif

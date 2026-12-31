@@ -11,6 +11,7 @@
 /* Errors. __IOerror sets errno from a DOS error, or from an errno value with its sign changed,
    and gives -1. */
 int pascal near __IOerror(int dosErr);
+int pascal near __DOSerror(int dosErr);          /* the same, but gives dosErr back, for _dos_open() and so on */
 
 #define DOS_EINVFNC 0x01        /* DOS's errors: invalid function */
 #define DOS_EBADF   0x06        /* invalid handle */

@@ -2,12 +2,20 @@
 /* VAPP: copies an array of objects with their copy constructor, for the compiler. */
 #include <stdarg.h>
 
+#ifdef BC30
+typedef unsigned COUNT;
+#else
+typedef int COUNT;
+#endif
 typedef void (near *NearFunction)();
 typedef void (far *FarFunction)();
 
 /* The mode tells how to call the function, which is the last argument:
    bit 0: it is far        bit 1: it is pascal        bit 2: it takes far pointers */
-extern "C" void _vector_apply_(void far *dest, void far *src, unsigned size, int count, unsigned mode, ...)
+#ifdef __cplusplus
+extern "C"
+#endif
+void _vector_apply_(void far *dest, void far *src, unsigned size, COUNT count, unsigned mode, ...)
 {
     va_list arguments;
     NearFunction nearFunction;

@@ -398,8 +398,10 @@ def session(work, sources, models):
             open(p, 'w', encoding='latin1', newline='').write(text)
         files.append((p if text else s.path, '%s%s' % (s.stem, s.ext)))
         if not s.text and os.path.basename(os.path.dirname(s.path)) in ('tc101', 'bc30'):     # it may be a list of 2.0's files
-            files += [(dos_lines(os.path.join(os.path.dirname(s.path), '..', f)) if NEW else os.path.join(os.path.dirname(s.path), '..', f), f.upper())
-                      for f in re.findall(r'^\s*#include\s+"([\w.]+)"', open(s.path, encoding='latin1').read(), re.M)]
+            for f in re.findall(r'^\s*#include\s+"([\w.]+)"', open(s.path, encoding='latin1').read(), re.M):
+                here = os.path.dirname(s.path)
+                p = next((q for q in (os.path.join(here, f), os.path.join(here, '..', f)) if os.path.exists(q)), None)
+                if p: files.append((dos_lines(p) if NEW else p, f.upper()))
         for m in models_of(s):
             lib = 'L%d%s' % (i, m.upper())
             # the object must have the module's name: TLIB names the module after the file

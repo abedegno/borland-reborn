@@ -3,12 +3,17 @@
    well, 0 so that it builds the bases too. */
 #include <stdarg.h>
 
+#ifdef BC30
+typedef unsigned COUNT;
+#else
+typedef int COUNT;
+#endif
 typedef void (near *NearFunction)();
 typedef void (far *FarFunction)();
 
 /* The mode tells how to call the function, which is the last argument:
    bit 0: it is far        bit 1: it is pascal        bit 2: it takes far pointers */
-extern "C" void _vector_applyv_(void far *dest, void far *src, unsigned size, int count, unsigned mode, ...)
+extern "C" void _vector_applyv_(void far *dest, void far *src, unsigned size, COUNT count, unsigned mode, ...)
 {
     va_list arguments;
     NearFunction nearFunction;
