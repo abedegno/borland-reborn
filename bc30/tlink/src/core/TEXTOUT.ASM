@@ -4,7 +4,8 @@
 PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string, e.g. the formatted message at MESSAGE_LINE
 
 CODE_BEGIN
-sub_AF40:	push	bp
+; PRINT_DOS_STRING: print the '$'-terminated string at DS:[bp+4]. Only GP_FAULT_HANDLER calls it, with 2.
+PRINT_DOS_STRING:	push	bp
 	mov	bp, sp
 	mov	dx, word ptr [bp+4]
 	mov	ah, 9
@@ -403,7 +404,9 @@ TAKE_NAME:	push	ds
 	pop	si
 @@2:	pop	ds
 	ret
-sub_B204:	push	ax
+; TAKE_READABLE_NAME: (%m in a message) append name entry SI at ES:DI, demangled when it starts with @; nothing for
+; FFFFh.
+TAKE_READABLE_NAME:	push	ax
 	push	cx
 	cmp	si, -1
 	je	@@2
@@ -414,7 +417,7 @@ sub_B204:	push	ax
 	shl	si, 1
 	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
 	pop	si
-	cmp	byte ptr es:[si+3], 40h
+	cmp	byte ptr es:[si+NM_TEXT], 40h
 	je	@@1
 	push	si
 	inc	si

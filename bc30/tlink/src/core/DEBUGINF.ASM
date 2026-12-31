@@ -8,6 +8,8 @@ SDC_START_POS_LOW	equ	-4	; low word of the file position where the debug tables 
 SDC_START_POS_HIGH	equ	-2	; high word of that position
 FNE_NODE_NUMBER	equ	4	; of the chain node at BP: the debug name number stored with the name, returned in AX
 FNE_NODE_NAME	equ	6	; of the chain node at BP: the counted name
+SDC_SHARE_TYPES	equ	-0Ch	; SHARE_DEBUG_TYPES
+SDC_SOURCE_FILES	equ	-0Eh	; source files of the modules before this one
 
 CODE_BEGIN
 DEBUG_TYPE_TABLE	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 0, 0, 2, 0
@@ -23,25 +25,25 @@ DEBUG_TYPE_TABLE	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 0, 0, 2, 0
 	db	7, 0, 0, 8, 0, 0, 0, 0, 0Bh, 0, 0, 8, 0, 0, 0, 0
 	db	2Bh, 0, 0, 0Ah, 0, 0, 0, 0
 DEBUG_OUTPUT_TABLES	dw	DEBUG_SYMBOLS_POS, 9, DEBUG_SYMBOLS_COUNT
-	dw	V_03B6, 10h, DEBUG_MODULES_COUNT
-	dw	V_03BA, 6, DEBUG_SOURCE_FILES_COUNT
-	dw	V_03BE, 4, DEBUG_LINES_COUNT
+	dw	DEBUG_MODULES_POS, 10h, DEBUG_MODULES_COUNT
+	dw	DEBUG_SOURCES_POS, 6, DEBUG_SOURCE_FILES_COUNT
+	dw	DEBUG_LINES_POS, 4, DEBUG_LINES_COUNT
 	dw	DEBUG_SCOPES_POS, 0Ch, DEBUG_SCOPES_COUNT
 	dw	DEBUG_SEGMENTS_POS, 10h, DEBUG_SEGMENTS_COUNT
-	dw	V_03DA, 8, DEBUG_CORRELATIONS_COUNT
-	dw	V_03C6, 8, DEBUG_MODULES_COUNT+2
+	dw	DEBUG_CORRELATIONS_POS, 8, DEBUG_CORRELATIONS_COUNT
+	dw	DEBUG_LOCALS_POS, 8, DEBUG_LOCALS_COUNT
 	dw	DEBUG_TYPES_POS, 8, DEBUG_TYPES_COUNT
-	dw	DEBUG_TYPES_POS_HIGH+2, 5, DEBUG_MEMBERS_COUNT
+	dw	DEBUG_MEMBERS_POS, 5, DEBUG_MEMBERS_COUNT
 	dw	DEBUG_CLASSES_POS, 0Bh, DEBUG_CLASSES_COUNT
-	dw	V_03E2, 2, DEBUG_PARENTS_COUNT
-	dw	V_03E6, 8, DEBUG_OVERLOADS_COUNT
-	dw	DEBUG_SCOPE_CLASSES_POS, 4, DEBUG_OVERLOADS_COUNT+2
-	dw	V_03EE, 8, DEBUG_MODEXT_COUNT
+	dw	DEBUG_PARENTS_POS, 2, DEBUG_PARENTS_COUNT
+	dw	DEBUG_OVERLOADS_POS, 8, DEBUG_OVERLOADS_COUNT
+	dw	DEBUG_SCOPE_CLASSES_POS, 4, DEBUG_SCOPE_CLASSES_COUNT
+	dw	DEBUG_MODEXT_POS, 8, DEBUG_MODEXT_COUNT
 	dw	COVERAGE_SEGMENTS_POS, 2, COVERAGE_SEGMENT_COUNT
-	dw	COVERAGE_OFFSETS_POS, 2, DEBUG_MODEXT_COUNT+2
-	dw	V_0456, 6, V_06BA
-	dw	V_045A, 9, V_06BC
-; POOL_INIT_OR_DIE: POOL_INIT, or FAIL_OUT_OF_MEMORY.
+	dw	COVERAGE_OFFSETS_POS, 2, DEBUG_COVERAGE_SIZE
+	dw	DEBUG_DEFINITIONS_POS, 6, DEBUG_DEFINITIONS_COUNT
+	dw	DEBUG_RANGES_POS, 9, DEBUG_RANGES_COUNT
+; POOL_INIT_OR_DIE: NEWBLOCK, or FAIL_OUT_OF_MEMORY.
 POOL_INIT_OR_DIE:	push	ds
 	push	bx
 	push	ax
@@ -56,30 +58,33 @@ DEBUG_OVERFLOW:	xor	ax, ax
 	mov	ax, M_DEBUG_OVERFLOW
 	push	ax
 	call	FATAL
-sub_54C4:	xor	ax, ax
+; SHARED_DEBUG_OVERFLOW: as DEBUG_OVERFLOW, with /Vt already given: the message does not propose it.
+SHARED_DEBUG_OVERFLOW:	xor	ax, ax
 	push	ax
-	mov	ax, 25h
+	mov	ax, M_DEBUG_OVERFLOW_2
 	push	ax
 	call	FATAL
 TYPE_COUNT_BYTES	db	1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1
 	db	2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0, 2, 1, 0, 2, 0, 0, 2, 1, 1, 0, 0, 2
-sub_5507:	cmp	word ptr [si+26h], 0
+; NUMBER_MODULE_TYPES: (/Vt) give each type of module entry DS:SI that has none yet its number in the debug
+; information; a type takes one or two (TYPE_COUNT_BYTES).
+NUMBER_MODULE_TYPES:	cmp	word ptr [si+MD_TYPE_REF_COUNT], 0
 	je	@@7
 	push	si
 	push	di
 	push	cx
 	push	bx
 	push	ax
-	mov	cx, word ptr [si+26h]
-	mov	di, word ptr [si+24h]
+	mov	cx, word ptr [si+MD_TYPE_REF_COUNT]
+	mov	di, word ptr [si+MD_TYPE_REF_START]
 	mov	ds, word ptr cs:DATA_SEGMENT
 @@1:	push	di
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@2
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -89,11 +94,11 @@ sub_5507:	cmp	word ptr [si+26h], 0
 	inc	di
 	push	di
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@4
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@4:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -104,13 +109,13 @@ sub_5507:	cmp	word ptr [si+26h], 0
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_094A]
+	mov	es, word ptr [di+TYPE_POOL_SEGS]
 	pop	di
-	cmp	word ptr es:[di+2], -1
+	cmp	word ptr es:[di+TY_NUMBER], -1
 	jne	@@6
 	mov	ax, word ptr ds:[DEBUG_TYPES_COUNT]
-	mov	word ptr es:[di+2], ax
-	mov	al, byte ptr es:[di+4]
+	mov	word ptr es:[di+TY_NUMBER], ax
+	mov	al, byte ptr es:[di+TY_KIND]
 	cbw
 	mov	bx, offset TYPE_COUNT_BYTES
 	xlat	cs:[bx]
@@ -125,23 +130,24 @@ sub_5507:	cmp	word ptr [si+26h], 0
 	pop	di
 	pop	si
 @@7:	ret
-sub_5591:	cmp	word ptr [si+22h], 0
+; NUMBER_MODULE_LISTS: (/Vt) the same for the module's member lists; a list takes as many numbers as it has members.
+NUMBER_MODULE_LISTS:	cmp	word ptr [si+MD_LIST_COUNT], 0
 	je	@@4
 	push	si
 	push	di
 	push	cx
 	push	bx
 	push	ax
-	mov	cx, word ptr [si+22h]
-	mov	di, word ptr [si+20h]
+	mov	cx, word ptr [si+MD_LIST_COUNT]
+	mov	di, word ptr [si+MD_MEMBER_START]
 	mov	ds, word ptr cs:DATA_SEGMENT
 @@1:	push	di
 	push	si
-	mov	si, 0A1Ah
-	cmp	di, 7FC0h
+	mov	si, LIST_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@2
-	sub	di, 7FC0h
-	mov	si, 0A22h
+	sub	di, WORD_TABLE_HALF
+	mov	si, LIST_REF_POOLS+1*POOL_STEP+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -151,13 +157,13 @@ sub_5591:	cmp	word ptr [si+22h], 0
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_096A]
+	mov	es, word ptr [di+MEMBER_LIST_POOL_SEGS]
 	pop	di
-	mov	bx, word ptr es:[di+4]
-	cmp	word ptr es:[di+2], -1
+	mov	bx, word ptr es:[di+ML_LENGTH]
+	cmp	word ptr es:[di+ML_NUMBER], -1
 	jne	@@3
 	mov	ax, word ptr ds:[DEBUG_MEMBERS_COUNT]
-	mov	word ptr es:[di+2], ax
+	mov	word ptr es:[di+ML_NUMBER], ax
 	add	word ptr ds:[DEBUG_MEMBERS_COUNT], bx
 @@3:	pop	di
 	add	di, bx
@@ -181,15 +187,15 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	bp, sp
 	sub	sp, 0Eh
 	xor	ax, ax
-	mov	al, byte ptr ds:[NE_SEGMENT_ALIGNMENT+2]
-	mov	word ptr [bp-0Ch], ax
+	mov	al, byte ptr ds:[SHARE_DEBUG_TYPES]
+	mov	word ptr [bp+SDC_SHARE_TYPES], ax
 	mov	si, MODULE_POOLS
 	mov	word ptr [bp+SDC_MODULE_POOL], si
 	xor	si, si
 	mov	word ptr ds:[HAS_SCOPE_CLASSES], si
-	mov	word ptr [bp-0Eh], si
-	mov	word ptr ds:[LAST_CLASS_NAME+2], si
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	mov	word ptr [bp+SDC_SOURCE_FILES], si
+	mov	word ptr ds:[DEFINITIONS_TOTAL], si
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@1
 	mov	word ptr ds:[DEBUG_TYPES_COUNT], 18h
 	mov	word ptr ds:[DEBUG_MEMBERS_COUNT], 1
@@ -208,9 +214,9 @@ SUM_DEBUG_COUNTS:	push	bp
 	je	@@6
 	cmp	word ptr [si+MD_LINK_ORDER], 2
 	jb	@@6
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@3
-	call	sub_5507
+	call	NUMBER_MODULE_TYPES
 	mov	ds, word ptr cs:DATA_SEGMENT
 	push	ds
 	pop	es
@@ -221,7 +227,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	shl	si, 1
 	mov	ds, word ptr es:[si+MODULE_POOL_SEGMENTS]
 	pop	si
-	call	sub_5591
+	call	NUMBER_MODULE_LISTS
 	mov	ds, word ptr cs:DATA_SEGMENT
 	push	ds
 	pop	es
@@ -232,15 +238,15 @@ SUM_DEBUG_COUNTS:	push	bp
 	shl	si, 1
 	mov	ds, word ptr es:[si+MODULE_POOL_SEGMENTS]
 	pop	si
-@@3:	mov	ax, word ptr [bp-0Eh]
-	mov	word ptr [si+43h], ax
-	mov	ax, word ptr [si+2Eh]
-	add	word ptr [bp-0Eh], ax
+@@3:	mov	ax, word ptr [bp+SDC_SOURCE_FILES]
+	mov	word ptr [si+MD_SOURCE_FILE_BASE], ax
+	mov	ax, word ptr [si+MD_SOURCE_FILES]
+	add	word ptr [bp+SDC_SOURCE_FILES], ax
 	inc	word ptr es:[DEBUG_MODULES_COUNT]
 	mov	ax, word ptr es:[DEBUG_MODULES_COUNT]
 	mov	word ptr [si+MD_DEBUG_NUMBER], ax
 	mov	word ptr [bp+SDC_MODULE], si
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	je	@@4
 	lea	si, [si+MD_TYPE_COUNT]
 	mov	di, DEBUG_TYPES_COUNT
@@ -253,28 +259,28 @@ SUM_DEBUG_COUNTS:	push	bp
 	call	ADD_WORDS_CHECKED
 	mov	si, word ptr [bp+SDC_MODULE]
 	mov	di, DEBUG_NAMES_POOL_SIZE-4
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@5
-	mov	ax, word ptr [si+1Ch]
-	add	word ptr es:[di+0Eh], ax
-@@5:	mov	ax, word ptr [si+32h]
-	add	word ptr es:[di+1Eh], ax
-	mov	ax, word ptr [si+34h]
-	add	word ptr es:[di+30h], ax
-	mov	ax, word ptr [si+38h]
-	add	word ptr es:[di+32h], ax
-	mov	ax, word ptr [si+36h]
-	add	word ptr es:[di+36h], ax
-	mov	ax, word ptr [si+3Ah]
-	add	word ptr es:[LAST_CLASS_NAME+2], ax
-	mov	ax, word ptr [si+47h]
-	add	word ptr es:[di+44h], ax
+	mov	ax, word ptr [si+MD_SYMBOL_COUNT]
+	add	word ptr es:[di+DH_SYMBOLS_COUNT], ax
+@@5:	mov	ax, word ptr [si+MD_CORRELATIONS]
+	add	word ptr es:[di+DH_CORRELATIONS_COUNT], ax
+	mov	ax, word ptr [si+MD_CLASS_COUNT]
+	add	word ptr es:[di+DH_CLASSES_COUNT], ax
+	mov	ax, word ptr [si+MD_PARENT_COUNT]
+	add	word ptr es:[di+DH_PARENTS_COUNT], ax
+	mov	ax, word ptr [si+MD_OVERLOAD_COUNT]
+	add	word ptr es:[di+DH_OVERLOADS_COUNT], ax
+	mov	ax, word ptr [si+MD_DEFINITION_COUNT]
+	add	word ptr es:[DEFINITIONS_TOTAL], ax
+	mov	ax, word ptr [si+MD_RANGE_COUNT]
+	add	word ptr es:[di+DH_RANGES_COUNT], ax
 	mov	ax, word ptr [si+MD_COVERAGE_SIZE]
 	add	word ptr es:[di+DH_COVERAGE_SIZE], ax
 	mov	ax, word ptr [si+MD_COVERAGE_COUNT]
-; bug (read, not run): this is RECORD_DATA_SEGMENT, not a field of the debug header like the other sums.
-; START_DATA_RECORD overwrites it in pass 2, so the total of the modules' coverage records is lost.
-	add	word ptr es:[V_04B2], ax
+; bug (read, not run): this address is not a field of the debug header like the other sums, and nothing reads it: in
+; TLINK 4.0 the same statement hit RECORD_DATA_SEGMENT.
+	add	word ptr es:[COVERAGE_RECORD_TOTAL], ax
 	mov	al, byte ptr [si+MD_COMPILER_FLAGS]
 	or	byte ptr es:[HAS_SCOPE_CLASSES], al
 	and	byte ptr [si+MD_COMPILER_FLAGS], 7Fh
@@ -296,7 +302,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	jmp	@@2
 @@7:	push	di
 	mov	di, word ptr [bp+SDC_MODULE_POOL]
-	cmp	di, MODULE_POOL2_FREE-2
+	cmp	di, MODULE_POOLS+2*POOL_STEP
 	jbe	@@8
 	pop	di
 	jmp	@@9
@@ -309,7 +315,7 @@ SUM_DEBUG_COUNTS:	push	bp
 @@9:	push	es
 	pop	ds
 	and	word ptr ds:[HAS_SCOPE_CLASSES], 80h
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@10
 	dec	word ptr ds:[DEBUG_TYPES_COUNT]
 	sub	word ptr ds:[DEBUG_MEMBERS_COUNT], 1
@@ -322,9 +328,9 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	ax, word ptr [di+DH_GLOBALS_COUNT]
 	add	word ptr [di+DH_SYMBOLS_COUNT], ax
 	add	word ptr [di+DH_TYPES_COUNT], 17h
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@11
-	sub	word ptr [di+0Ah], 17h
+	sub	word ptr [di+DH_TYPES_COUNT], 17h
 @@11:	mov	word ptr [di+DH_SCOPE_CLASSES_COUNT], 0
 	mov	ax, word ptr [di+DH_CLASSES_COUNT]
 	mov	word ptr [di+DH_MODULE_CLASSES_COUNT], ax
@@ -348,7 +354,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	shl	si, 1
 	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
 	pop	si
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@13
 	jmp	@@41
 @@13:	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]
@@ -376,7 +382,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	jb	@@13
 @@16:	push	di
 	mov	di, word ptr [bp+SDC_MODULE_POOL]
-	cmp	di, MODULE_POOL2_FREE-2
+	cmp	di, MODULE_POOLS+2*POOL_STEP
 	jbe	@@17
 	pop	di
 	jmp	@@41
@@ -515,7 +521,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	jmp	@@22
 @@31:	push	di
 	mov	di, word ptr [bp+SDC_MODULE_POOL]
-	cmp	di, MODULE_POOL2_FREE-2
+	cmp	di, MODULE_POOLS+2*POOL_STEP
 	jbe	@@32
 	pop	di
 	jmp	@@33
@@ -534,7 +540,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	jmp	@@22
 @@33:	sub	si, si
 	push	si
-	mov	bx, SYMBOL_POOL0_FREE-2
+	mov	bx, SYMBOL_POOLS
 	mov	dx, word ptr ds:[SYMBOL_ENTRY_SIZE]
 @@34:	push	si
 	and	si, 3
@@ -572,7 +578,7 @@ SUM_DEBUG_COUNTS:	push	bp
 @@39:	cmp	si, ax
 	jb	@@35
 	pop	ds
-	cmp	bx, SYMBOL_POOL2_FREE-2
+	cmp	bx, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@40
 	add	bx, 8
 	pop	si
@@ -620,8 +626,8 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	word ptr ds:[DEBUG_EXTENSION_SIZE], ax
 	mov	word ptr [bp+SDC_START_POS_LOW], si
 	mov	word ptr [bp+SDC_START_POS_HIGH], di
-	mov	ax, word ptr ds:[LAST_CLASS_NAME+2]
-	mov	word ptr ds:[V_06BA], ax
+	mov	ax, word ptr ds:[DEFINITIONS_TOTAL]
+	mov	word ptr ds:[DEBUG_DEFINITIONS_COUNT], ax
 	push	bp
 	mov	bp, offset DEBUG_OUTPUT_TABLES
 	mov	cx, 13h
@@ -636,8 +642,8 @@ SUM_DEBUG_COUNTS:	push	bp
 	add	bp, 6
 	loop	@@45
 	pop	bp
-	mov	word ptr ds:[V_045E], si
-	mov	word ptr ds:[V_0460], di
+	mov	word ptr ds:[DEBUG_FA_WORDS_POS], si
+	mov	word ptr ds:[DEBUG_FA_WORDS_POS+2], di
 	mov	ax, word ptr ds:[DEBUG_MODULES_COUNT]
 	shl	ax, 1
 	shl	ax, 1
@@ -656,17 +662,17 @@ SUM_DEBUG_COUNTS:	push	bp
 	adc	dx, word ptr ds:[DEBUG_SYMBOLS_POS+2]
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS], ax
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS+2], dx
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@46
-	mov	word ptr ds:[V_548C], 0
+	mov	word ptr ds:[SHARED_MEMBER_COUNT], 0
 @@46:	mov	ax, word ptr [di+DH_GLOBALS_COUNT]
 	mov	word ptr [di+DH_SYMBOLS_COUNT], ax
-	mov	word ptr ds:[V_0466], ax
+	mov	word ptr ds:[LAST_SYMBOL_NUMBER], ax
 	xor	ax, ax
 	mov	word ptr [di+DH_LINES_COUNT], ax
 	mov	word ptr [di+DH_SCOPES_COUNT], ax
 	mov	word ptr [di+DH_LOCALS_COUNT], ax
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	je	@@47
 	mov	word ptr [di+DH_TYPES_COUNT], 17h
 	mov	word ptr [di+DH_MEMBERS_COUNT], ax
@@ -674,14 +680,14 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	word ptr [di+DH_MODULES_COUNT], ax
 	mov	word ptr [di+DH_SEGMENTS_COUNT], ax
 	mov	word ptr [di+DH_CORRELATIONS_COUNT], ax
-	mov	word ptr [di+32h], ax
+	mov	word ptr [di+DH_PARENTS_COUNT], ax
 	mov	word ptr [di+DH_OVERLOADS_COUNT], ax
 	mov	word ptr [di+DH_CLASSES_COUNT], ax
-	mov	word ptr [di+44h], ax
-	cmp	word ptr [bp-0Ch], 1
+	mov	word ptr [di+DH_RANGES_COUNT], ax
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	je	@@48
 	mov	ax, 2*INPUT_BUFFER_SIZE
-	mov	bx, MODULE_NAME_BUFFER-2
+	mov	bx, NAME_CHAIN_TABLE+2
 	call	POOL_INIT_OR_DIE
 	mov	word ptr ds:[NAME_CHAIN_TABLE], 0
 @@48:	mov	ax, 16h
@@ -705,7 +711,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	bx, SCOPE_STACK_TOP-2
 	call	POOL_INIT_OR_DIE
 	mov	ax, 7FDh
-	mov	bx, DEBUG_SCOPE_CLASSES_POS+8
+	mov	bx, NAME_BLOCK_HANDLES
 	call	POOL_INIT_OR_DIE
 	mov	ax, word ptr ds:[MAX_COVERAGE_OFFSETS]
 	shl	ax, 1
@@ -732,15 +738,15 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	word ptr ds:[NEW_NAME_COUNT], ax
 	mov	word ptr ds:[NAME_BLOCK_FILL], ax
 	mov	word ptr ds:[NAME_BLOCK_LIMIT], 7FDh
-	mov	word ptr ds:[NAME_BLOCK_HANDLE], DEBUG_SCOPE_CLASSES_POS+8
+	mov	word ptr ds:[NAME_BLOCK_HANDLE], NAME_BLOCK_HANDLES
 	mov	word ptr ds:[NAME_ENTRY_BYTES], ax
 	mov	word ptr ds:[NAME_ENTRY_BYTES+2], ax
 	mov	word ptr ds:[SYMBOL_DEBUG_NAME], ax
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	je	@@49
 	mov	word ptr ds:[MODULE_TYPE_BASE], ax
 @@49:	mov	byte ptr ds:[HASH_LOOKUP_MODE], 2
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	je	@@50
 	les	di, dword ptr ds:[NAME_CHAIN_TABLE]
 	mov	cx, INPUT_BUFFER_SIZE
@@ -754,7 +760,7 @@ SUM_DEBUG_COUNTS:	push	bp
 	mov	bx, LINKER_CODE_SEGMENT
 	call	IMAGE_WRITE_FAR
 	call	WRITE_SYMBOL_DEFINITIONS
-	cmp	word ptr [bp-0Ch], 1
+	cmp	word ptr [bp+SDC_SHARE_TYPES], 1
 	jne	@@51
 	mov	ax, 48Ch
 @@51:	mov	sp, bp
@@ -914,8 +920,8 @@ WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
 	push	dx
 	push	di
 	push	si
-	mov	ax, word ptr ds:[V_0456]
-	mov	dx, word ptr ds:[V_0458]
+	mov	ax, word ptr ds:[DEBUG_DEFINITIONS_POS]
+	mov	dx, word ptr ds:[DEBUG_DEFINITIONS_POS+2]
 	mov	bx, word ptr es:[si+2]
 	push	bx
 	and	bx, 3
@@ -932,17 +938,17 @@ WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
 	shl	si, 1
 	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
 	pop	si
-	add	cx, word ptr es:[si+14h]
+	add	cx, word ptr es:[si+SY_DEFINED_FILE]
 	mov	word ptr ds:[DEBUG_RECORD+2], cx
-	mov	cx, word ptr es:[si+12h]
+	mov	cx, word ptr es:[si+SY_DEBUG_NUMBER]
 	mov	word ptr ds:[DEBUG_RECORD], cx
-	mov	cx, word ptr es:[si+16h]
-	mov	word ptr ds:[V_0334], cx
+	mov	cx, word ptr es:[si+SY_DEFINED_LINE]
+	mov	word ptr ds:[DEBUG_RECORD+4], cx
 	mov	si, DEBUG_RECORD
 	mov	cx, 6
 	call	STORE_IMAGE
-	mov	word ptr ds:[V_0456], ax
-	mov	word ptr ds:[V_0458], dx
+	mov	word ptr ds:[DEBUG_DEFINITIONS_POS], ax
+	mov	word ptr ds:[DEBUG_DEFINITIONS_POS+2], dx
 	pop	si
 	pop	di
 	pop	dx
@@ -1326,7 +1332,7 @@ WRITE_DEBUG_SYMBOL:	push	bx
 	mov	di, DEBUG_RECORD
 	mov	al, byte ptr es:[si+SY_DEBUG_FLAGS]
 	mov	byte ptr [di+DE_CLASS], al
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@1
 	mov	ax, word ptr es:[si+SY_DEBUG_TYPE]
 	mov	word ptr [di+DE_TYPE], ax
@@ -1340,9 +1346,9 @@ WRITE_DEBUG_SYMBOL:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+V_094A]
+	mov	es, word ptr [bx+TYPE_POOL_SEGS]
 	pop	bx
-	mov	bx, word ptr es:[bx+2]
+	mov	bx, word ptr es:[bx+TY_NUMBER]
 	push	si
 	and	si, 3
 	shl	si, 1
@@ -1384,7 +1390,7 @@ DEBUG_SYMBOL_VALUE:	mov	word ptr [di+DE_SEGMENT], ax
 	mov	word ptr [si], ax
 	mov	cx, 9
 	mov	bx, DEBUG_SYMBOL_NEXT_POS
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bp, DS_SEGMENT_SLOT
 	call	WRITE_AT
 ; DEBUG_SYMBOL_DONE: restore the registers and return.
 DEBUG_SYMBOL_DONE:	pop	es
@@ -1458,7 +1464,7 @@ WRITE_DEBUG_TABLES:	mov	ax, 10h
 	je	@@3
 	mov	ax, word ptr ds:[DEBUG_NAMES_POS]
 	mov	dx, word ptr ds:[DEBUG_NAMES_POS+2]
-	mov	bx, DEBUG_SCOPE_CLASSES_POS+8
+	mov	bx, NAME_BLOCK_HANDLES
 	xor	si, si
 @@2:	push	ds
 	mov	ds, word ptr [bx]

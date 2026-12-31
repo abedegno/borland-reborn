@@ -1,8 +1,11 @@
 ; TLSTART.ASM: the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link.
-; In the IDE only RUN and the signature are left: IDEHOST has the rest.
 	include	LINKER.INC
 	extrn	TABLES_START:byte
 
+BOSS_SERVICE	equ	0FB42h	; INT 2Fh: the services of BOSS, the DOS extender; BX the function
+BOSS_GET_FAULT_HANDLER	equ	21h	; the handler of fault CX: AX:BX
+BOSS_SET_FAULT_HANDLER	equ	22h	; make SI:DX the handler of fault CX; DX = 0 when done
+GENERAL_PROTECTION	equ	0Dh
 ENTRY_POINT	equ	<start>
 
 _DATA	segment
@@ -15,22 +18,24 @@ CODE_BEGIN
 CORE_START	db	'$*$*$*'
 CORE_SIGNATURE	db	0, 13h, 0, 5, 'TLINK', 0
 DATA_SEGMENT	dw	TABLES_TEXT
-sub_0012:	cmp	word ptr ds:[V_01AE], 1
+; HOOK_GP_FAULT: when GP_HOOK_WANTED is 1 (it never is), ask BOSS for the handler of general protection faults, keep
+; it, and put GP_FAULT_HANDLER there. CF set when BOSS refuses.
+HOOK_GP_FAULT:	cmp	word ptr ds:[GP_HOOK_WANTED], 1
 	jne	@@5
-	mov	ax, 0FB42h
-	mov	bx, 21h
-	mov	cx, 0Dh
+	mov	ax, BOSS_SERVICE
+	mov	bx, BOSS_GET_FAULT_HANDLER
+	mov	cx, GENERAL_PROTECTION
 	int	2Fh
 	cmp	dx, 0
 	je	@@1
 	jmp	@@2
-@@1:	mov	word ptr ds:[V_01AA], ax
-	mov	word ptr ds:[V_01A8], bx
-	mov	ax, 0FB42h
-	mov	bx, 22h
-	mov	cx, 0Dh
+@@1:	mov	word ptr ds:[OLD_GP_HANDLER_SEG], ax
+	mov	word ptr ds:[OLD_GP_HANDLER_OFF], bx
+	mov	ax, BOSS_SERVICE
+	mov	bx, BOSS_SET_FAULT_HANDLER
+	mov	cx, GENERAL_PROTECTION
 	mov	si, cs
-	mov	dx, 54h
+	mov	dx, offset GP_FAULT_HANDLER
 	int	2Fh
 	cmp	dx, 0
 	jne	@@3
@@ -44,37 +49,40 @@ sub_0012:	cmp	word ptr ds:[V_01AE], 1
 	ret
 @@4:	stc
 @@5:	ret
-	push	ds
+; GP_FAULT_HANDLER: a general protection fault: the first time report "General error" with the place in the module
+; being read; a fault in that ends the program with code 33h.
+GP_FAULT_HANDLER:	push	ds
 	push	ax
 	mov	ds, word ptr cs:DATA_SEGMENT
-	cmp	word ptr ds:[V_01AC], 1
-	je	@@7
-	mov	word ptr ds:[V_01AC], 1
+	cmp	word ptr ds:[GP_FAULT_SEEN], 1
+	je	@@2
+	mov	word ptr ds:[GP_FAULT_SEEN], 1
 	cmp	word ptr ds:[MODULE_NAME], -1
-	je	@@7
+	je	@@2
 	mov	ax, seg STACK_AREA
 	mov	ss, ax
 	mov	sp, 0A00h
 	cmp	byte ptr ds:[LINK_PHASE], 2
-	je	@@6
+	je	@@1
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 2
-@@6:	xor	ax, ax
+@@1:	xor	ax, ax
 	push	ax
-	mov	ax, 2
+	mov	ax, M_GENERAL_ERROR
 	push	ax
 	call	FATAL
-@@7:	mov	ax, 2
+@@2:	mov	ax, 2
 	push	ax
-	call	sub_AF40
+	call	PRINT_DOS_STRING
 	mov	ax, 4C33h
 	int	21h
-L_009A:	cmp	word ptr ds:[V_01AE], 1
+; UNHOOK_GP_FAULT: give the handler that HOOK_GP_FAULT replaced back.
+UNHOOK_GP_FAULT:	cmp	word ptr ds:[GP_HOOK_WANTED], 1
 	jne	@@3
-	mov	ax, 0FB42h
-	mov	bx, 22h
-	mov	cx, 0Dh
-	mov	si, word ptr ds:[V_01AA]
-	mov	dx, word ptr ds:[V_01A8]
+	mov	ax, BOSS_SERVICE
+	mov	bx, BOSS_SET_FAULT_HANDLER
+	mov	cx, GENERAL_PROTECTION
+	mov	si, word ptr ds:[OLD_GP_HANDLER_SEG]
+	mov	dx, word ptr ds:[OLD_GP_HANDLER_OFF]
 	int	2Fh
 	cmp	dx, 0
 	jne	@@1
@@ -103,9 +111,9 @@ SET_DEFAULTS:	mov	byte ptr ds:[EXIT_CODE], 0
 	mov	word ptr ds:[EXTERN_LIST_TAIL], ax
 	mov	word ptr ds:[LAST_SEGMENT_ENTRY], ax
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], ax
-	mov	word ptr ds:[V_0578], 0
-	mov	word ptr ds:[CURRENT_MODULE+2], 0
-	mov	word ptr ds:[V_0576], 0
+	mov	word ptr ds:[RECORD_LENGTH], 0
+	mov	word ptr ds:[MODULE_RECORD_POS], 0
+	mov	word ptr ds:[MODULE_RECORD_POS+2], 0
 	mov	byte ptr ds:[HONOR_DOSSEG], 1
 	ret
 ; RUN: the banner, the options (GET_OPTIONS), the memory set-up, then the link itself
@@ -171,13 +179,11 @@ SHUTDOWN:	cmp	word ptr ds:[HEAP_BANKS_STARTED], 1
 	call	far ptr CLOSEHEAP
 	call	far ptr YOM_SHUTDOWN
 @@1:	ret
-; MSG_NO_MEMORY: printed with int 21h/09h when DOS cannot give TLINK its 31K of tables.
+; MSG_NO_MEMORY: printed with int 21h/09h when DOS cannot give TLINK its tables.
 MSG_NO_MEMORY	db	'Not enough memory', 0Dh, 0Ah, '$'
-; INIT_MEMORY: start the far-memory heap (INIT_HEAP, with FAIL_OUT_OF_MEMORY as its hook) on
-; all memory above TLINK's tables (FAIL_OUT_OF_MEMORY if that fails), then extended memory
-; (INIT_EXT_BANK) when EXT_MEMORY_ENABLED (/yx) and EMS (INIT_EMS_BANK) when EMS_ENABLED (/ye,
-; on by default); sets HEAP_BANKS_STARTED for SHUTDOWN.
-; In TLINKX the heap gets a block of all memory that the extender gives (DOS_ALLOC_FAR with FFFFFFFFh).
+; INIT_MEMORY: start the heap (YOM_STARTUP, with FAIL_OUT_OF_MEMORY as its hook) on all the memory it can get;
+; FAIL_OUT_OF_MEMORY if that fails. Sets HEAP_BANKS_STARTED for SHUTDOWN. EXT_MEMORY_ENABLED and EMS_ENABLED (/yx, /ye)
+; no longer matter here.
 INIT_MEMORY:	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]
 	add	ax, 0Fh
 	mov	cl, 4
@@ -213,15 +219,14 @@ INIT_MEMORY:	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]
 	call	far ptr YOMINITEXTHEAP
 	mov	word ptr ds:[HEAP_BANKS_STARTED], 1
 	ret
-; UNUSED_FATAL_19: nothing calls this (fatal message 19h).
-; In TLINKX, INIT_MEMORY jumps to it when the extender gives no memory.
-UNUSED_FATAL_19:	xor	ax, ax
+; FAIL_NOT_ENOUGH_MEMORY: "Not enough memory"; nothing calls this.
+FAIL_NOT_ENOUGH_MEMORY:	xor	ax, ax
 	push	ax
 	mov	ax, M_NOT_ENOUGH_MEMORY
 	push	ax
 	call	FATAL
 ; STARTUP: keep the environment segment (DGROUP:0) and the PSP, set DS to TLINK's
-; tables, install CTRL_BREAK_HANDLER.
+; tables, hook Ctrl-Break (HOOK_CTRL_BREAK).
 STARTUP:	mov	ax, _DATA
 	mov	ds, ax
 	mov	ax, word ptr es:[PSP_ENVIRONMENT]
@@ -247,7 +252,7 @@ STARTUP:	mov	ax, _DATA
 	pop	bp
 	call	far ptr HOOK_CTRL_BREAK
 	add	sp, 4
-	call	sub_0012
+	call	HOOK_GP_FAULT
 	mov	es, word ptr ds:[PSP_SEGMENT]
 	mov	bx, word ptr es:[PSP_MEMORY_TOP]
 	ret
@@ -261,24 +266,24 @@ CHECK_MEMORY:	mov	word ptr ds:[TABLE_ALLOC_PTR], TLBSS_SIZE
 CLEAR_TABLES:	push	ds
 	pop	es
 	mov	ax, 0FFFFh
-	mov	di, 22h
-	mov	cx, 1A8h
+	mov	di, HEAP_BANKS_STARTED
+	mov	cx, OLD_GP_HANDLER_OFF
 	sub	cx, di
 	shr	cx, 1
 	rep	stosw
 	mov	di, CMDLINE_INDEX
-	mov	cx, 0C88h
+	mov	cx, FAR_CALL_CARRY_BYTES
 	sub	cx, di
 	shr	cx, 1
 	rep	stosw
-	mov	di, 5490h
+	mov	di, LAST_LIST_LENGTH+2
 	mov	cx, TLBSS_SIZE
 	sub	cx, di
 	shr	cx, 1
 	rep	stosw
 	xor	ax, ax
 	mov	di, DEBUG_RECORD
-	mov	cx, 468h
+	mov	cx, HAS_SCOPE_CLASSES
 	sub	cx, di
 	shr	cx, 1
 	rep	stosw
@@ -309,14 +314,14 @@ start:	cld
 	pop	bp
 	call	far ptr RESTORE_CTRL_BREAK
 	add	sp, 4
-	call	L_009A
+	call	UNHOOK_GP_FAULT
 	mov	al, byte ptr ds:[EXIT_CODE]
 	mov	ah, 4Ch
 	int	21h
 ; LIB_EXTENSION: the default extension of a library.
 LIB_EXTENSION	db	'.lib'
 ; FAIL_OUT_OF_MEMORY: the heap's hook: report what TLINK holds (DATA_REPORT) and stop with
-; fatal message 3.
+; "Out of memory".
 FAIL_OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT
 	call	DATA_REPORT
 	xor	ax, ax

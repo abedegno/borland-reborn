@@ -43,6 +43,7 @@ _DATA	segment word public 'DATA'
 	global	DGROUP_ENV_SEGMENT:word
 _DATA	ends
 _BSS	segment word public 'BSS'
+	extrn	BREAK_PRESSED:word
 _BSS	ends
 STACK_AREA	segment para stack 'STACK'
 	global	STACK_LIMIT:byte

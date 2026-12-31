@@ -9,6 +9,8 @@ FMS_MODULE	equ	4	; argument: the module entry whose 11h-byte DEBUG_SCOPE_ENTRYs 
 FMS_SYMBOL	equ	6	; argument: the symbol entry to match, compared to each entry's extern (pushed first, DI)
 CC_SIZE_LOW	equ	-94h	; low word of the largest communal size so far; to SY_COMMUNAL_SIZE. Its high word is at -0Eh, not next to it
 CC_NAME_BUFFER	equ	-92h	; 80h-byte buffer: the other module's name as ASCIZ (PASCAL_TO_ASCIZ), appended to the warning text
+CC_RECORD	equ	-12h	; communal record being looked at
+CC_BEST_RECORD	equ	-10h	; the chosen one
 CC_SIZE_HIGH	equ	-0Eh	; high word of the largest size
 CC_RELOC_COUNT	equ	-0Ch	; CM_RELOC_COUNT of the communal record being looked at, kept as the best one's
 CC_BEST_RELOC_COUNT	equ	-0Ah	; CM_RELOC_COUNT of the chosen communal record; added to the segment's SG_FIXUP_COUNT, EXE_RELOC_COUNT and the module's MD_RELOC_COUNT
@@ -76,9 +78,9 @@ MODULE_ENTRY_SIZES	dw	18h, size MODULE_ENTRY, size MODULE_ENTRY
 READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 	mov	word ptr ds:[MODULE_NAME], -1
 	xor	ax, ax
-	mov	word ptr ds:[V_0578], ax
-	mov	word ptr ds:[CURRENT_MODULE+2], ax
-	mov	word ptr ds:[V_0576], ax
+	mov	word ptr ds:[RECORD_LENGTH], ax
+	mov	word ptr ds:[MODULE_RECORD_POS], ax
+	mov	word ptr ds:[MODULE_RECORD_POS+2], ax
 	cmp	byte ptr ds:[LINK_PHASE], 1
 	jne	@@1
 	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0
@@ -86,8 +88,8 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 1
 @@1:	mov	byte ptr ds:[MODULE_ORIGIN], 0
 	mov	si, INPUT_BUFFER
-	mov	word ptr ds:[V_54C2], 0
-	mov	word ptr ds:[FILE_NO_DEBUG+2], 0
+	mov	word ptr ds:[MEMBER_LIST_LENGTH], 0
+	mov	word ptr ds:[MEMBER_LIST_BYTES], 0
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 1
 	jne	NEXT_RECORD
 	mov	di, word ptr ds:[CURRENT_MODULE]
@@ -108,7 +110,8 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 @@2:	cmp	word ptr es:[di+MD_LINK_ORDER], 2
 	jae	NEXT_RECORD
 	jmp	GO_TO_NEXT_LINKED_MODULE
-L_6755:	push	ax
+; STOP_ON_BREAK: Ctrl-Break was pressed (BREAK_PRESSED): give INT 23h back and stop with "Terminated by user".
+STOP_ON_BREAK:	push	ax
 	push	bp
 	mov	bp, sp
 	mov	word ptr [bp+2], 0
@@ -124,11 +127,11 @@ L_6755:	push	ax
 	push	ax
 	mov	ax, 3
 	push	ax
-	call	sub_D869
+	call	FATAL_BREAK
 ; REFILL_NEXT, REFILL_DISPATCH: refill the record buffer (READ_MORE_INPUT), then go on to the next
 ; record, or dispatch the current one.
 REFILL_NEXT:	call	READ_MORE_INPUT
-	jmp	L_67A9
+	jmp	READ_RECORD_START
 ; REFILL_DISPATCH: refill the input buffer and dispatch the record at its start.
 REFILL_DISPATCH:	call	READ_MORE_INPUT
 	jmp	DISPATCH_RECORD
@@ -145,14 +148,14 @@ LEAVE_REST_OF_RECORD:	inc	word ptr ds:[SKIPPED_RECORD_COUNT]
 	inc	si
 	mov	ax, _BSS
 	mov	es, ax
-	cmp	word ptr es:[V_03BA], 1
-	je	L_6755
-NEXT_RECORD:	mov	ax, word ptr ds:[V_0578]
-	add	word ptr ds:[CURRENT_MODULE+2], ax
-	adc	word ptr ds:[V_0576], 0
+	cmp	word ptr es:BREAK_PRESSED, 1
+	je	STOP_ON_BREAK
 ; NEXT_RECORD: the next record of the module: check its length, then go to its handler
 ; in the current pass's table.
-L_67A9:	mov	cx, word ptr ds:[INPUT_BUFFER_END]
+NEXT_RECORD:	mov	ax, word ptr ds:[RECORD_LENGTH]
+	add	word ptr ds:[MODULE_RECORD_POS], ax
+	adc	word ptr ds:[MODULE_RECORD_POS+2], 0
+READ_RECORD_START:	mov	cx, word ptr ds:[INPUT_BUFFER_END]
 	sub	cx, si
 	cmp	cx, 3
 	jb	REFILL_NEXT
@@ -172,20 +175,20 @@ DISPATCH_RECORD:	mov	cx, word ptr ds:[INPUT_BUFFER_END]
 	add	di, ax
 	dec	di
 	mov	word ptr ds:[RECORD_END], di
-	mov	word ptr ds:[V_0578], ax
-	add	word ptr ds:[V_0578], 3
+	mov	word ptr ds:[RECORD_LENGTH], ax
+	add	word ptr ds:[RECORD_LENGTH], 3
 	shr	bx, 1
 	jb	RECORD_32BIT
 	mov	word ptr ds:[RECORD_IS_32BIT], 0
 ; DISPATCH_HANDLER: jump to the handler of record type BX (a word index) in the current pass's table.
 DISPATCH_HANDLER:	shl	bx, 1
 	add	bx, word ptr ds:[PASS_RECORD_TABLE]
-	mov	ax, word ptr ds:[V_0610]
-	mov	word ptr ds:[V_0612], ax
-	mov	ax, word ptr ds:[UNDERSCORE_WEP_NAME+2]
-	mov	word ptr ds:[V_0610], ax
+	mov	ax, word ptr ds:[PREVIOUS_HANDLER_SLOT]
+	mov	word ptr ds:[HANDLER_SLOT_BEFORE], ax
+	mov	ax, word ptr ds:[RECORD_HANDLER_SLOT]
+	mov	word ptr ds:[PREVIOUS_HANDLER_SLOT], ax
 	mov	ax, word ptr cs:[bx]
-	mov	word ptr ds:[UNDERSCORE_WEP_NAME+2], bx
+	mov	word ptr ds:[RECORD_HANDLER_SLOT], bx
 	jmp	word ptr cs:[bx]
 ; BAD_RECORD_LENGTH: a record whose length is above INPUT_BUFFER_SIZE+300h ("Bad object file").
 BAD_RECORD_LENGTH:	call	CORRUPT_OBJECT
@@ -211,34 +214,34 @@ STOP_RECORDS:	ret
 ; the pass-1 handlers of the object records, by record type / 2 (80h THEADR at 40h ...)
 PASS1_RECORDS	dw	55 dup (BAD_RECORD)
 	dw	9 dup (LEAVE_REST_OF_RECORD)
-	dw	L_1661, L_1661, LEAVE_REST_OF_RECORD, LEAVE_REST_OF_RECORD, COMENT
+	dw	THEADR_START, THEADR_START, LEAVE_REST_OF_RECORD, LEAVE_REST_OF_RECORD, COMENT
 	dw	MODEND, EXTDEF, SKIP_TYPDEF, PUBDEF, LPUBDEF_1
 	dw	LINNUM, LNAMES, SEGDEF, GRPDEF, FIXUPP1
-	dw	LEAVE_REST_OF_RECORD, LEDATA1, LIDATA1, L_253E
+	dw	LEAVE_REST_OF_RECORD, LEDATA1, LIDATA1, LIBRARY_HEADER_START
 	dw	3 dup (STOP_RECORDS)
 	dw	BAD_RECORD, BAD_RECORD, READ_COMDEF, BAD_RECORD, LEXTDEF
 	dw	LPUBDEF_1, LCOMDEF
 	dw	27 dup (BAD_RECORD)
-	dw	L_253E
+	dw	LIBRARY_HEADER_START
 	dw	7 dup (BAD_RECORD)
 PASS2_RECORDS	dw	55 dup (BAD_RECORD)
 	dw	9 dup (LEAVE_REST_OF_RECORD)
-	dw	L_2988, L_2988, LEAVE_REST_OF_RECORD, LEAVE_REST_OF_RECORD, COMENT2
+	dw	THEADR2_START, THEADR2_START, LEAVE_REST_OF_RECORD, LEAVE_REST_OF_RECORD, COMENT2
 	dw	MODEND2
 	dw	4 dup (LEAVE_REST_OF_RECORD)
 	dw	LINNUM2
 	dw	3 dup (LEAVE_REST_OF_RECORD)
-	dw	FIXUPP2, LEAVE_REST_OF_RECORD, LEDATA2, LIDATA2, L_253E
+	dw	FIXUPP2, LEAVE_REST_OF_RECORD, LEDATA2, LIDATA2, LIBRARY_HEADER_START
 	dw	3 dup (STOP_RECORDS)
 	dw	BAD_RECORD, BAD_RECORD
 	dw	5 dup (LEAVE_REST_OF_RECORD)
 	dw	27 dup (BAD_RECORD)
-	dw	L_253E
+	dw	LIBRARY_HEADER_START
 	dw	7 dup (BAD_RECORD)
 ; ALLOCATE_SEGMENT: a new segment: a cleared SEGMENT_ENTRY (SEGMENT_TABLE_SEG) with SG_FRAME
 ; (SG_GROUP_NAME: no group), SG_PUBLICS and SG_NEXT_COMBINED FFFFh, kept in LAST_SEGMENT_ENTRY,
 ; and the parallel cleared SEGDEF_ENTRY (SEGDEF_TABLE_SEG). Returns DI, ES = the SEGDEF pool.
-; FAIL_POOL_FULL when a pool is full.
+; FAIL_TABLE_LIMIT when a pool is full.
 ALLOCATE_SEGMENT:	push	cx
 	mov	cx, size SEGMENT_ENTRY
 	mov	di, cx
@@ -246,7 +249,7 @@ ALLOCATE_SEGMENT:	push	cx
 	mov	di, SEGMENT_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	mov	word ptr ds:[LAST_SEGMENT_ENTRY], di
 	push	di
 	xor	ax, ax
@@ -262,7 +265,7 @@ ALLOCATE_SEGMENT:	push	cx
 	mov	di, SEGDEF_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	push	di
 	xor	ax, ax
 	cld
@@ -281,13 +284,13 @@ ADD_SCALED:	shl	dx, 1
 	mov	dx, 0
 	adc	dx, dx
 	ret
-DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
-	je	@@12
 ; DEFINE_EXEINFO_SYMBOLS: (a phase of PERFORM_LINK) look up __SEGTABLE__, __SEGTABEND__,
 ; __EXENAME__ and __EXEDATE__ (LOOK_UP_SYMBOL; their symbol entries in SEGTABLE_SYMBOL..EXEDATE_SYMBOL,
 ; values 1/2/4/8 in OVERLAY_PUBLICS_FOUND). If any is found, make an 18h-byte module record named
 ; OVRINFO and a segment _EXEINFO_ of class OVRINFO (ACBP 68h) in it, kept in EXEINFO_SEGMENT, and
 ; define each found symbol in that segment and module (SYF_EXTERNAL cleared).
+DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
+	je	@@12
 	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0
 	mov	si, offset S_SEGTABLE
 	mov	ah, 0
@@ -325,13 +328,13 @@ DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@6
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@6:	cmp	di, word ptr [bx]
 	jbe	@@7
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@8
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@7:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@8:	mov	dx, di
@@ -382,21 +385,22 @@ DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 1
 	je	@@9
 	mov	bx, word ptr ds:[SEGTABLE_SYMBOL]
-	call	sub_6BCC
+	call	DEFINE_OVERLAY_SYMBOL
 @@9:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2
 	je	@@10
 	mov	bx, word ptr ds:[SEGTABEND_SYMBOL]
-	call	sub_6BCC
+	call	DEFINE_OVERLAY_SYMBOL
 @@10:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4
 	je	@@11
 	mov	bx, word ptr ds:[EXENAME_SYMBOL]
-	call	sub_6BCC
+	call	DEFINE_OVERLAY_SYMBOL
 @@11:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 8
 	je	@@12
 	mov	bx, word ptr ds:[EXEDATE_SYMBOL]
-	call	sub_6BCC
+	call	DEFINE_OVERLAY_SYMBOL
 @@12:	ret
-sub_6BCC:	push	bx
+; DEFINE_OVERLAY_SYMBOL: define symbol BX, one of the overlay manager's, in segment DI of module DX.
+DEFINE_OVERLAY_SYMBOL:	push	bx
 	and	bx, 3
 	shl	bx, 1
 	shl	bx, 1
@@ -439,7 +443,7 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp
 	je	@@2
 @@1:	mov	bx, word ptr es:[bx+MD_DEBUG_SCOPE_BASE]
 	jmp	@@4
-@@2:	cmp	di, SYMBOL_POOL2_FREE-2
+@@2:	cmp	di, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@3
 	mov	bx, si
 	and	bx, 3
@@ -497,7 +501,7 @@ RESOLVE_COMMUNALS:	push	bp
 @@1:	cmp	si, -1
 	jae	@@4
 	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
-	mov	word ptr [bp-12h], si
+	mov	word ptr [bp+CC_RECORD], si
 	mov	ax, word ptr es:[si+CM_RELOC_COUNT]
 	mov	word ptr [bp+CC_RELOC_COUNT], ax
 	mov	ax, word ptr es:[si+CM_SIZE]
@@ -529,15 +533,15 @@ RESOLVE_COMMUNALS:	push	bp
 	mov	word ptr [bp+CC_SIZE_HIGH], cx
 	mov	ax, word ptr [bp+CC_RELOC_COUNT]
 	mov	word ptr [bp+CC_BEST_RELOC_COUNT], ax
-	mov	ax, word ptr [bp-12h]
-	mov	word ptr [bp-10h], ax
+	mov	ax, word ptr [bp+CC_RECORD]
+	mov	word ptr [bp+CC_BEST_RECORD], ax
 	mov	word ptr [bp+CC_KIND], dx
 	jmp	@@1
 @@4:	cmp	word ptr [bp+CC_MODULE], -1
 	jne	@@5
 	jmp	@@15
 @@5:	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
-	mov	si, word ptr [bp-10h]
+	mov	si, word ptr [bp+CC_BEST_RECORD]
 	mov	word ptr es:[si], -2
 	push	di
 	and	di, 3
@@ -666,9 +670,10 @@ RESOLVE_COMMUNALS:	push	bp
 @@16:	cmp	word ptr [bp+CC_MODULE], -1
 	jne	@@17
 	jmp	@@2
-@@17:	call	sub_6E98
+@@17:	call	REPORT_SYMBOL_CONFLICT
 	jmp	@@15
-sub_6E98:	push	ax
+; REPORT_SYMBOL_CONFLICT: report the symbol DI against the current module (CC_MODULE).
+REPORT_SYMBOL_CONFLICT:	push	ax
 	push	bx
 	push	cx
 	push	dx
@@ -825,7 +830,7 @@ ALLOCATE_COMMUNAL:	push	bp
 	push	ax
 	mov	dx, 1
 	xor	ax, ax
-	call	sub_70E6
+	call	NEW_COMDEF_SEGMENT
 	mov	cx, 20h
 	pop	ax
 	pop	dx
@@ -850,7 +855,7 @@ ALLOCATE_COMMUNAL:	push	bp
 	mov	word ptr es:[si], ax
 	and	byte ptr es:[si+SY_FLAGS], 0FFh-SYF_COMMUNAL
 	jmp	@@12
-@@7:	call	sub_70E6
+@@7:	call	NEW_COMDEF_SEGMENT
 	jmp	@@6
 @@8:	mov	di, word ptr ds:[NEAR_COMDEF_SEGMENT]
 	cmp	di, -1
@@ -876,7 +881,7 @@ ALLOCATE_COMMUNAL:	push	bp
 	mov	di, SORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@9
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@9:	pop	ax
 	mov	word ptr es:[di], ax
 	xchg	ax, di
@@ -937,7 +942,9 @@ ALLOCATE_COMMUNAL:	push	bp
 	pop	bx
 	pop	ax
 	jmp	@@11
-sub_70E6:	push	cx
+; NEW_COMDEF_SEGMENT: a new segment, named _COMDEF_xx_ with two letters that count, for a far communal; its class is
+; FAR_BSS.
+NEW_COMDEF_SEGMENT:	push	cx
 	push	dx
 	push	ax
 	push	cx
@@ -991,7 +998,7 @@ sub_70E6:	push	cx
 	mov	di, SORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	pop	ax
 	mov	word ptr es:[di], ax
 	xchg	ax, di
@@ -1016,7 +1023,7 @@ ALLOCATE_COMMUNALS:	push	ax
 	push	di
 	xor	di, di
 	push	di
-	mov	bx, SYMBOL_POOL0_FREE-2
+	mov	bx, SYMBOL_POOLS
 @@1:	push	di
 	and	di, 3
 	shl	di, 1
@@ -1055,7 +1062,7 @@ ALLOCATE_COMMUNALS:	push	ax
 @@4:	add	di, word ptr ds:[SYMBOL_ENTRY_SIZE]
 @@5:	cmp	di, word ptr [bx+PL_FREE]
 	jb	@@2
-	cmp	bx, SYMBOL_POOL2_FREE-2
+	cmp	bx, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@6
 	add	bx, 8
 	pop	di
@@ -1216,7 +1223,7 @@ PROCESS_MODULE:	push	si
 	mov	di, SORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@14
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@14:	mov	word ptr es:[di], bx
 @@15:	add	bx, size SEGMENT_ENTRY
 	jmp	@@13
@@ -1278,7 +1285,7 @@ PROCESS_MODULES:	xor	ax, ax
 	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]
 	cmp	si, word ptr [di+PL_FREE]
 	jb	@@3
-	cmp	di, MODULE_POOL2_FREE-2
+	cmp	di, MODULE_POOLS+2*POOL_STEP
 	jbe	@@5
 	jmp	@@6
 @@5:	add	di, 8
@@ -1641,7 +1648,7 @@ MAKE_STUB_SEGMENTS:	push	bp
 	mov	di, SORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@4
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@4:	mov	word ptr es:[di], bx
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
 	mov	di, si
@@ -1893,7 +1900,7 @@ CHECK_SEGMENT_SIZE:	push	bp
 	mov	di, PACK_SIZE_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@7
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@7:	mov	word ptr es:[di], si
 	mov	ax, word ptr [bp+CSS_END_HIGH]
 	mov	word ptr es:[di+PK_SIZE_HI], ax
@@ -1998,10 +2005,10 @@ CHECK_SEGMENT_SIZE:	push	bp
 	pop	bx
 	pop	ax
 	jmp	@@18
-; APPLY_DEF_STACKSIZE: give the program's stack segment the .DEF file's STACKSIZE: walking the
+; SET_STACK_SEGMENT_SIZE: give the program's stack segment the .DEF file's STACKSIZE: walking the
 ; segment table from its end, the last segment of stack kind gets it, and the stack segments
 ; just before it get length 0 (the walk stops at the next other segment; entry 0 is never examined).
-sub_7AC4:	push	ax
+SET_STACK_SEGMENT_SIZE:	push	ax
 	push	bx
 	push	cx
 	push	si
@@ -2056,7 +2063,7 @@ NOTE_GROUP_END:	push	cx
 	mov	di, GROUP_END_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@3:	mov	word ptr es:[bx], cx
 	mov	word ptr es:[bx+GX_LAST_SEGMENT], si
 @@4:	pop	bx
@@ -2102,7 +2109,7 @@ ALLOC_GROUP_ENTRY:	push	ax
 	mov	di, GROUP_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	push	di
 	mov	al, 0
 	cld
@@ -2324,9 +2331,9 @@ ASSIGN_FRAMES:	push	bp
 	jne	@@18
 	cmp	word ptr [bp+CG_PACK_SEGMENT], -1
 	je	@@18
-	push	word ptr [bp-8]
+	push	word ptr [bp+CG_PACK_SEGMENT]
 	push	si
-	call	sub_D779
+	call	SAME_CODE_ATTRIBUTES
 	jne	@@18
 	mov	ax, word ptr [bp+CG_PACK_SIZE]
 	call	FITS_PACKED_FRAME
@@ -2542,8 +2549,10 @@ LAYOUT_FRAMES:	push	bp
 	sub	dx, dx
 	sub	si, si
 	mov	di, si
-	jmp	L_804E
-sub_8018:	mov	ax, 0Fh
+	jmp	PLACE_FRAME
+; PLACE_FBOV_HEADER: round the image size DX:CX up to a paragraph, keep it as the place of the FBOV header, and make
+; room for that.
+PLACE_FBOV_HEADER:	mov	ax, 0Fh
 	add	cx, ax
 	adc	dl, dh
 	and	cl, 0F0h
@@ -2557,26 +2566,29 @@ sub_8018:	mov	ax, 0Fh
 	add	cx, 10h
 	adc	dl, dh
 	ret
-L_8037:	cmp	word ptr ds:[WANT_SEGMENT_TABLE], 1
+; FRAMES_DONE: the last frame is placed: the header goes behind it when there are no overlays but a segment table.
+FRAMES_DONE:	cmp	word ptr ds:[WANT_SEGMENT_TABLE], 1
 	jne	@@1
 	cmp	word ptr ds:[FBOV_HEADER_PARAGRAPH], -1
 	jne	@@1
-	call	sub_8018
-@@1:	jmp	L_8198
-L_804B:	add	si, 14h
-L_804E:	cmp	si, word ptr ds:[GROUP_TABLE_END]
-	jae	L_8037
+	call	PLACE_FBOV_HEADER
+@@1:	jmp	IMAGE_SIZE_KNOWN
+; NEXT_FRAME: the next entry of the frame table.
+NEXT_FRAME:	add	si, 14h
+; PLACE_FRAME: place frame SI behind the image so far.
+PLACE_FRAME:	cmp	si, word ptr ds:[GROUP_TABLE_END]
+	jae	FRAMES_DONE
 	cmp	si, word ptr ds:[FIRST_OVERLAY_FRAME]
 	jne	@@1
-	call	sub_8018
+	call	PLACE_FBOV_HEADER
 @@1:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	jne	@@2
 	mov	al, byte ptr es:[si+GE_KIND]
 	cmp	al, 0FEh
-	je	L_804B
+	je	NEXT_FRAME
 	cmp	al, 0FDh
-	je	L_804B
+	je	NEXT_FRAME
 	cmp	al, 3
 	jge	@@2
 	jmp	@@5
@@ -2670,27 +2682,30 @@ L_804E:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	mov	word ptr ds:[EXE_INITIAL_SP], ax
 	pop	ax
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
-	je	L_81DB
+	je	COM_HAS_STACK
 	cmp	byte ptr [bp+CST_HAVE_STACK], 1
 	je	@@15
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]
 	cmp	word ptr es:[si+0Fh], 0
-	je	L_8191
-	jmp	L_81E5
+	je	ADVANCE_IMAGE_SIZE
+	jmp	BAD_STACK_OFFSET
 @@15:	cmp	word ptr ds:[STACK_END_HIGH], 0
-	jne	L_81E5
-	jmp	L_8191
+	jne	BAD_STACK_OFFSET
+	jmp	ADVANCE_IMAGE_SIZE
 @@16:	pop	ax
 	pop	bx
 	pop	cx
 	pop	dx
-L_8191:	add	cx, ax
+; ADVANCE_IMAGE_SIZE: the image grows by BX:AX.
+ADVANCE_IMAGE_SIZE:	add	cx, ax
 	adc	dx, bx
-	jmp	L_804B
-L_8198:	mov	word ptr ds:[IMAGE_SIZE+2], dx
+	jmp	NEXT_FRAME
+; IMAGE_SIZE_KNOWN: keep the image's size; the header of a DOS program has room for its relocations in units of 200h
+; bytes.
+IMAGE_SIZE_KNOWN:	mov	word ptr ds:[IMAGE_SIZE+2], dx
 	mov	word ptr ds:[IMAGE_SIZE], cx
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
-	je	L_8202
+	je	COM_HEADER_SIZE
 	mov	word ptr ds:[RELOC_FILE_POS], 3Eh
 	mov	word ptr ds:[RELOC_FILE_POS+2], 0
 	mov	ax, word ptr ds:[EXE_RELOC_COUNT]
@@ -2698,7 +2713,8 @@ L_8198:	mov	word ptr ds:[IMAGE_SIZE+2], dx
 	and	al, 80h
 	shr	ax, 1
 	shr	ax, 1
-L_81BF:	mov	word ptr ds:[EXE_HEADER_PARAS], ax
+; STORE_HEADER_SIZE: AX paragraphs of header.
+STORE_HEADER_SIZE:	mov	word ptr ds:[EXE_HEADER_PARAS], ax
 	mov	word ptr ds:[HEADER_PARAGRAPHS], ax
 	mov	word ptr ds:[EXE_RELOC_TABLE_OFFSET], 3Eh
 	mov	word ptr ds:[EXE_HEADER_CHECKSUM], 0
@@ -2706,12 +2722,14 @@ L_81BF:	mov	word ptr ds:[EXE_HEADER_PARAS], ax
 	mov	sp, bp
 	pop	bp
 	ret
-L_81DB:	xor	ax, ax
+; COM_HAS_STACK: a COM file cannot have a stack segment.
+COM_HAS_STACK:	xor	ax, ax
 	push	ax
 	mov	ax, M_COM_STACK_SEGMENT
 	push	ax
 	call	FATAL
-L_81E5:	push	ax
+; BAD_STACK_OFFSET: the program's stack would start at a bad offset: report it and go on.
+BAD_STACK_OFFSET:	push	ax
 	push	bx
 	push	cx
 	push	dx
@@ -2729,15 +2747,16 @@ L_81E5:	push	ax
 	pop	cx
 	pop	bx
 	pop	ax
-	jmp	L_8191
-L_8202:	push	cx
+	jmp	ADVANCE_IMAGE_SIZE
+; COM_HEADER_SIZE: a COM file has no header, and at most 64K.
+COM_HEADER_SIZE:	push	cx
 	call	IS_COM_OUTPUT
 	pop	cx
 	mov	ax, 0
 	jne	@@1
 	or	dx, dx
 	jne	@@2
-@@1:	jmp	L_81BF
+@@1:	jmp	STORE_HEADER_SIZE
 @@2:	xor	ax, ax
 	push	ax
 	mov	ax, M_COM_OVER_64K
@@ -2783,7 +2802,7 @@ RELOCATE_PUBLICS:	push	ax
 	push	di
 	sub	si, si
 	push	si
-	mov	bx, SYMBOL_POOL0_FREE-2
+	mov	bx, SYMBOL_POOLS
 @@1:	push	si
 	and	si, 3
 	shl	si, 1
@@ -2814,7 +2833,7 @@ RELOCATE_PUBLICS:	push	ax
 @@3:	add	si, word ptr ds:[SYMBOL_ENTRY_SIZE]
 @@4:	cmp	si, word ptr [bx+PL_FREE]
 	jb	@@2
-	cmp	bx, SYMBOL_POOL2_FREE-2
+	cmp	bx, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@5
 	add	bx, 8
 	pop	si
@@ -3127,17 +3146,17 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2
 	je	@@4
 	mov	di, word ptr ds:[SEGTABEND_SYMBOL]
-	call	sub_8628
+	call	SET_SYMBOL_OFFSET
 @@4:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4
 	je	@@5
 	mov	word ptr ds:[WANT_PROGRAM_NAME], 1
 	mov	di, word ptr ds:[EXENAME_SYMBOL]
-	call	sub_8628
+	call	SET_SYMBOL_OFFSET
 @@5:	add	dx, 0Ch
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 8
 	je	@@6
 	mov	di, word ptr ds:[EXEDATE_SYMBOL]
-	call	sub_8628
+	call	SET_SYMBOL_OFFSET
 @@6:	add	dx, 4
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]
 	pop	ax
@@ -3147,7 +3166,8 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
 	mov	word ptr es:[bx+SD_LENGTH], dx
 @@7:	ret
-sub_8628:	push	di
+; SET_SYMBOL_OFFSET: give symbol DI the offset DX.
+SET_SYMBOL_OFFSET:	push	di
 	and	di, 3
 	shl	di, 1
 	shl	di, 1
@@ -3741,7 +3761,7 @@ BUILD_PUBLIC_LIST:	push	si
 	mov	word ptr ds:[SORT_LIST_END], 0
 	sub	si, si
 	push	si
-	mov	bx, SYMBOL_POOL0_FREE-2
+	mov	bx, SYMBOL_POOLS
 	jmp	@@7
 @@1:	mov	bx, word ptr es:[si+SY_IMPORT]
 	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
@@ -3779,13 +3799,13 @@ BUILD_PUBLIC_LIST:	push	si
 	mov	di, SORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@5
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@5:	mov	word ptr es:[di], si
 @@6:	pop	bx
 	add	si, word ptr ds:[SYMBOL_ENTRY_SIZE]
 @@7:	cmp	si, word ptr [bx+PL_FREE]
 	jb	@@2
-	cmp	bx, SYMBOL_POOL2_FREE-2
+	cmp	bx, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@8
 	add	bx, 8
 	pop	si
@@ -3841,17 +3861,18 @@ MAP_PUBLICS:	call	BUILD_PUBLIC_LIST
 	call	PUT_INLINE
 	db	21h, '  Address         Publics by Name'
 	mov	bp, offset COMPARE_PUBLIC_NAMES
-	call	sub_8D69
+	call	WRITE_PUBLICS_LIST
 	mov	di, word ptr ds:[OUTPUT_POINTER]
 	call	PUT_INLINE
 	db	22h, '  Address         Publics by Value'
 	mov	bp, offset COMPARE_PUBLIC_VALUES
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
-	je	sub_8D69
+	je	WRITE_PUBLICS_LIST
 	mov	bp, offset COMPARE_VALUES_3
-	call	sub_8D69
+	call	WRITE_PUBLICS_LIST
 	ret
-sub_8D69:	push	di
+; WRITE_PUBLICS_LIST: sort the list of publics with the comparison BP and write it.
+WRITE_PUBLICS_LIST:	push	di
 	mov	cx, word ptr ds:[SORT_LIST_END]
 	mov	es, word ptr ds:[SORT_LIST_SEG]
 	call	SORT
@@ -4353,7 +4374,7 @@ DEFINE_EDATA_END:	push	bp
 	mov	si, word ptr ds:[EDATA_SEGMENT]
 	cmp	si, -1
 	je	@@1
-	call	sub_9269
+	call	DEFINE_AT_SEGMENT_START
 @@1:	mov	si, offset S_END
 	mov	ah, 0
 	mov	bx, BUILTIN_TEXT
@@ -4372,11 +4393,12 @@ DEFINE_EDATA_END:	push	bp
 	mov	si, word ptr ds:[END_SEGMENT]
 	cmp	si, -1
 	je	@@2
-	call	sub_9269
+	call	DEFINE_AT_SEGMENT_START
 @@2:	mov	sp, bp
 	pop	bp
 	ret
-sub_9269:	mov	word ptr es:[bx], si
+; DEFINE_AT_SEGMENT_START: define symbol BX (_edata or _end) at the start of segment SI.
+DEFINE_AT_SEGMENT_START:	mov	word ptr es:[bx], si
 	mov	word ptr es:[bx+SY_OFFSET], 0
 	mov	word ptr es:[bx+SY_OFFSET+2], 0
 	mov	al, 0EFh
@@ -4393,9 +4415,9 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	or	byte ptr ds:[NO_EXT_DICTIONARY], al
 	mov	word ptr ds:[COM_ENTRY_OFFSET], 0
 	mov	byte ptr ds:[LINK_ERROR_FLAGS], 0
-	mov	word ptr ds:[V_548A], 0
-	mov	word ptr ds:[V_548C], 0
-	mov	word ptr ds:[V_548E], 1
+	mov	word ptr ds:[SHARED_TYPE_START], 0
+	mov	word ptr ds:[SHARED_MEMBER_COUNT], 0
+	mov	word ptr ds:[LAST_LIST_LENGTH], 1
 	cmp	word ptr ds:[OVERLAY_INT_INSTRUCTION], -1
 	jne	@@1
 	mov	word ptr ds:[OVERLAY_INT_INSTRUCTION], 3FCDh
@@ -4429,14 +4451,14 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	mov	cx, 1Ah
 	rep	stosb
 	mov	word ptr ds:[COVERAGE_OFFSET_INDEX], 1
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@2
-	mov	di, 9FEh
+	mov	di, TYPE_DATA_POOL
 	call	SET_UP_POOL
-	mov	di, 0A06h
-	call	sub_643D
-	mov	di, 0A16h
-	call	sub_643D
+	mov	di, TYPE_REF_POOLS
+	call	SET_UP_WORD_TABLE
+	mov	di, LIST_REF_POOLS
+	call	SET_UP_WORD_TABLE
 @@2:	mov	ax, 18h
 @@3:	mov	word ptr ds:[SYMBOL_ENTRY_SIZE], ax
 	sub	ax, ax
@@ -4445,21 +4467,21 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	mov	word ptr ds:[RECORD_IS_32BIT], ax
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], ax
 	call	INIT_ALL_POOLS
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@6
 	push	bx
-	mov	bx, word ptr ds:[NAME_LIST_CURRENT_POOL]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@4
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@4:	cmp	di, word ptr [bx]
 	jbe	@@5
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@6
-	call	sub_6240
-@@5:	xchg	word ptr [bx+2], di
+	call	FAIL_TABLE_LIMIT
+@@5:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@6:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	jne	@@7
@@ -4484,10 +4506,10 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	PREDEFINE_NAMES
 	mov	word ptr ds:[SKIPPED_RECORD_COUNT], 0
 	mov	word ptr ds:[PASS_RECORD_TABLE], offset PASS1_RECORDS
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@10
 	mov	ax, 8000h
-	mov	bx, 363h
+	mov	bx, NAME_CHAIN_TABLE+2
 	call	POOL_INIT_OR_DIE
 	mov	word ptr ds:[NAME_CHAIN_TABLE], 0
 	les	di, dword ptr ds:[NAME_CHAIN_TABLE]
@@ -4507,20 +4529,20 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	RELEASE_BUFFER
 	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1
 	mov	byte ptr ds:[LINK_PHASE], 2
-	call	sub_96AD
+	call	ADD_DOSSEG_PADDING
 	call	DEFINE_EXEINFO_SYMBOLS
 	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@11
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@11:	cmp	di, word ptr [bx]
 	jbe	@@12
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@13
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@12:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@13:	mov	word ptr ds:[LAST_MODULE_ENTRY], di
@@ -4582,8 +4604,8 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	CHECK_SEGMENT_SIZE
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	jne	@@19
-	call	APPLY_DEF_STACKSIZE
-	call	sub_7AC4
+	call	MATCH_DEF_SEGMENTS
+	call	SET_STACK_SEGMENT_SIZE
 @@19:	mov	word ptr ds:[NE_SEGMENT_COUNT], 0
 	call	ASSIGN_FRAMES
 	mov	bx, word ptr ds:[DGROUP_NAME]
@@ -4647,7 +4669,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	push	ax
 	call	END_FAILED
 @@28:	mov	byte ptr ds:[FAR_CALL_CARRY_BYTES], 0
-	call	sub_9692
+	call	CREATE_OUTPUT_FILE
 	mov	byte ptr ds:[PASS_TWO_FLAG], 1
 	call	SHRINK_ALL_POOLS
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
@@ -4710,7 +4732,8 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	FLUSH_OUTPUT_PAGES
 	sub	ax, ax
 	ret
-sub_9692:	push	ds
+; CREATE_OUTPUT_FILE: create the output file and keep its handle.
+CREATE_OUTPUT_FILE:	push	ds
 	mov	dx, word ptr ds:[OUTPUT_NAME_LIST]
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
@@ -4721,7 +4744,9 @@ sub_9692:	push	ds
 	pop	ds
 	mov	word ptr ds:[OUTPUT_FILE_HANDLE], ax
 	ret
-sub_96AD:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
+; ADD_DOSSEG_PADDING: under DOSSEG, 10h bytes in front of _TEXT: a segment of their own with the name and class of
+; _TEXT.
+ADD_DOSSEG_PADDING:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
 	jne	@@1
 	mov	bx, word ptr ds:[DOSSEG_PADDED_SEGMENT]
 	cmp	bx, -1

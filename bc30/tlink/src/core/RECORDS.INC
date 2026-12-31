@@ -1,15 +1,15 @@
 ; RECORDS.INC: the records in the linker's tables, in its files and in the debug information.
 ; TLINK's records.  Most live in far-heap pools: a pool record in the tables (POOL_REC)
 ; gives the segment of its table, and an entry is reached as ES:[reg+field] with ES loaded from
-; the table's *_SEG variable (four pools picked by the low two bits of the handle for names,
-; modules, symbols and import references).  A segment is one offset in two parallel tables
+; the table's *_SEG variable (four pools picked by the low two bits of the handle for
+; modules, symbols and import references; eight, by three bits, for names).  A segment is one offset in two parallel tables
 ; (SEGDEF_ENTRY and SEGMENT_ENTRY).  The others are buffers in the tables (the module entry is
 ; built at MODULE_NAME, a debug record at DEBUG_RECORD, the Turbo Debugger header at DEBUG_HEADER_REC) or tables in the code.
 ; Field names come from the code that fills and reads them (the routines in brackets);
 ; "(inferred)" marks a guess.
 ; SYMBOL_ENTRY: one public, external or communal symbol. Four pools (SYMBOL_POOL_SEGS, picked by
 ; the low two bits of the handle), allocated cleared by MAKE_SYMBOL with SY_STUB_OFFSET and SY_NEXT_IN_SEGMENT set to FFFFh.
-; [SYMBOL_ENTRY_SIZE] bytes: 10h, or 14h when debug information is wanted (the two debug words exist only then).
+; [SYMBOL_ENTRY_SIZE] bytes: 10h, or 18h when debug information is wanted (the four debug words exist only then).
 SYMBOL_ENTRY	struc
 SY_SEGMENT	dw	?	; segment entry (10-byte SEGMENT/SEGDEF entry) of the definition; 0 for an absolute public (flag 2): the PUBDEF frame word is discarded (READ_PUBDEF_BASE, READ_EXTENDED_DICTIONARY), though DECODE_FIXUP uses this as the frame; FFFEh far / FFFFh near communal before allocation (DEF_PUBLIC, P1_COMDEF_NAMES, ALLOCATE_COMMUNAL)
 SY_MODULE	dw	?	; module entry that defines it, FFFFh none (DEF_PUBLIC, ADDEXTERN, RESOLVE_COMMUNALS, SYMBOL_IS_USED)
@@ -21,6 +21,8 @@ SY_FLAGS	db	?	; SYF_* bits below (DEF_PUBLIC, ADDEXTERN, P1_COMDEF_NAMES, NEW_IM
 SY_DEBUG_FLAGS	db	?	; debug flag byte ORed in from COMENT E1h/ECh; 5 for an absolute public (P1_COMENT_E1, P1_COMENT_EC, DEF_PUBLIC) (meaning of the values inferred)
 SY_DEBUG_TYPE	dw	?	; debug type index, module base added; 0 means take the name's type; remapped through the type map (P1_COMENT_E1, ASSIGN_SYMBOL_NUMBER, SUM_DEBUG_COUNTS). Debug only.
 SY_DEBUG_NUMBER	dw	?	; debug symbol number (ASSIGN_SYMBOL_NUMBER, SYMBOL_NUMBER_OF_NAME). Debug only.
+SY_DEFINED_FILE	dw	?	; source file where it is defined, numbered in its module (COMENT E0h, E1h, EBh, ECh)
+SY_DEFINED_LINE	dw	?	; and the line
 SYMBOL_ENTRY	ends
 SY_IMPORT	equ	SY_MODULE	; imported symbol (SYF_IMPORTED): its 12-byte import record (NEW_IMPORT, PROCESS_MODULE, SYMBOL_IS_USED)
 SY_COMMUNAL_SIZE	equ	SY_OFFSET	; communal (SYF_COMMUNAL) before allocation: its size, the largest COMMUNAL_REC (RESOLVE_COMMUNALS, ALLOCATE_COMMUNAL)
@@ -34,7 +36,7 @@ SYF_IMPORTED	equ	20h	; imported from a DLL (NEW_IMPORT, NE_COUNT_IMPORT_RELOCS)
 SYF_UNDEF_REPORTED	equ	40h	; Undefined symbol already reported (UNDEFINED_SYMBOL)
 SYF_EXPORTED	equ	80h	; exported (RESOLVE_EXPORT_SYMBOLS, BUILD_ENTRY_TABLE)
 
-; NAME_ENTRY: one hashed name. Four pools (NAME_POOL_SEGMENTS, low two bits of the handle),
+; NAME_ENTRY: one hashed name. Eight pools (NAME_POOL_SEGMENTS, low three bits of the handle),
 ; made by LOOKUP_COUNTED_NAME (hash table at DEF_HASH_TABLE, bucket HASH_BUCKET); length (count+3) rounded up to 4, plus 4 with debug.
 ; The handle points at NM_SYMBOL; the words in front of it are given as negative equates below.
 NAME_ENTRY	struc
@@ -66,7 +68,11 @@ MD_DEBUG_NUMBER	dw	?	; number of the linked module in the debug information (SUM
 MD_TYPE_COUNT	dw	?	; debug types (P1_COMENT_E3, SUM_DEBUG_COUNTS -> DEBUG_TYPES_COUNT). Fields from here exist only with debug information.
 MD_MEMBER_COUNT	dw	?	; debug member entries (P1_COMENT_E2/E4, SUM_DEBUG_COUNTS -> DEBUG_MEMBERS_COUNT)
 MD_SYMBOL_COUNT	dw	?	; debug symbols (P1_COMENT_E6, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> DEBUG_SYMBOLS_COUNT)
-MD_NEW_1E	db	10 dup (?)
+MD_TYPE_START	dw	?	; always 0 (THEADR: SHARED_TYPE_START, which nothing advances)
+MD_MEMBER_START	dw	?	; members of the earlier modules, where its part of the list references starts (/Vt)
+MD_LIST_COUNT	dw	?	; its member lists (/Vt)
+MD_TYPE_REF_START	dw	?	; its first type reference (/Vt)
+MD_TYPE_REF_COUNT	dw	?	; its type references (/Vt)
 MD_LOCAL_COUNT	dw	?	; summed into DH_LOCALS_COUNT by SUM_DEBUG_COUNTS; nothing else writes it (always 0) (inferred: locals count)
 MD_SCOPE_COUNT	dw	?	; debug scopes (P1_COMENT_E5, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> DEBUG_SCOPES_COUNT)
 MD_LINE_COUNT	dw	?	; line numbers from LINNUM (RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> DEBUG_LINES_COUNT)
@@ -76,12 +82,16 @@ MD_CORRELATIONS	dw	?	; line correlations (RESOLVE_COMMUNALS, P2_NEW_MODULE, SUM_
 MD_CLASS_COUNT	dw	?	; C++ classes from COMENT EDh (P1_COMENT_ED, SUM_DEBUG_COUNTS -> DEBUG_CLASSES_COUNT)
 MD_OVERLOAD_COUNT	dw	?	; overload entries from COMENT EDh (P1_COMENT_ED, SUM_DEBUG_COUNTS -> DEBUG_OVERLOADS_COUNT)
 MD_PARENT_COUNT	dw	?	; class parent list words from COMENT EDh (P1_COMENT_ED, SUM_DEBUG_COUNTS -> DEBUG_PARENTS_COUNT)
-MD_NEW_3A	dw	?
+MD_DEFINITION_COUNT	dw	?	; symbols with a source file and line of definition (COMENT E0h, E1h, E6h, EBh, ECh)
 MD_COMPILER_FLAGS	db	?	; first byte of COMENT EAh, bit 80h set by MODEND when scope classes exist (P1_COMENT_EA, SUM_DEBUG_COUNTS -> HAS_SCOPE_CLASSES)
 MD_COMPILER_INFO	db	?	; second byte of COMENT EAh, written with MD_COMPILER_FLAGS as a word to the debug module record (P1_COMENT_EA, P2_NEW_MODULE) (meaning inferred)
 MD_COVERAGE_SIZE	dw	?	; sizes summed from COMENT EEh (coverage offsets) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> DEBUG_COVERAGE_SIZE)
 MD_COVERAGE_COUNT	dw	?	; COMENT EEh records (coverage blocks) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> RECORD_DATA_SEGMENT)
-MD_NEW_42	db	8 dup (?)
+MD_DEBUG_FLAGS	db	?	; 1: skip its debug records; 2: records of the format before 3, without the places of definition (COMENT)
+MD_SOURCE_FILE_BASE	dw	?	; source files of the modules before it (SUM_DEBUG_COUNTS)
+MD_FA_WORD	dw	?	; the word of its COMENT FAh; meaning unknown (P1_COMENT_FA, FINISH_MODULE_DEBUG)
+MD_RANGE_COUNT	dw	?	; ranges of its symbols of class 8 (COUNT_DEBUG_SYMBOLS)
+MD_UNUSED_49	db	?
 MD_UNUSED_36	dw	?	; cleared by THEADR, never read (meaning unknown)
 MODULE_ENTRY	ends
 
@@ -120,8 +130,28 @@ POOL_REC	struc
 PL_LIMIT	dw	?	; end of the allocated part (ALLOC_FROM_POOL)
 PL_FREE	dw	?	; next free offset = end of the used part; with PL_SEG a far pointer for les (ALLOC_FROM_POOL, MAKE_SYMBOL)
 PL_SEG	dw	?	; segment of the pool (the *_SEG variables)
-PL_CURRENT	dw	?	; first record: the record allocated from now; later records of a 4-pool table: link back to the first (POOL_ALLOC_CHAIN)
+PL_CURRENT	dw	?	; first record: the record allocated from now; later records of a table: link back to the first (POOL_ALLOC_CHAIN)
 POOL_REC	ends
+POOL_STEP	equ	size POOL_REC	; from one pool record of a table to the next
+WORD_TABLE_HALF	equ	7FC0h	; words that fit in one pool (0FF80h bytes); a word table goes on in its second pool
+
+; TYPE_ENTRY: with /Vt, a type that the modules share. Four pools (TYPE_POOL_SEGS), chained by the hash of the key.
+TYPE_ENTRY	struc
+TY_NEXT	dw	?	; next type of the bucket (TYPE_HASH_TABLE), FFFFh ends
+TY_NUMBER	dw	?	; its number in the debug information, FFFFh until NUMBER_MODULE_TYPES gives one
+TY_KIND	db	?	; the kind of type, the byte after the size in COMENT E3h
+TY_WRITTEN	db	?	; 1 once pass 2 wrote it (P2_E3_SHARED)
+TY_KEY	db	?	; the counted key MAKE_TYPE_KEY built; types with equal keys are one type
+TYPE_ENTRY	ends
+
+; MEMBER_LIST: with /Vt, a list of members that the modules share. Four pools (MEMBER_LIST_POOL_SEGS), chained by hash.
+MEMBER_LIST	struc
+ML_NEXT	dw	?	; next list of the bucket (LIST_HASH_TABLE), FFFFh ends
+ML_NUMBER	dw	?	; number of its first member in the debug information, FFFFh until NUMBER_MODULE_LISTS
+ML_LENGTH	dw	?	; number of members
+ML_WRITTEN	db	?	; 1 once pass 2 wrote it (P2_E2_NEXT)
+ML_ENTRIES	db	?	; 5 bytes each: info, name entry, type entry (or value)
+MEMBER_LIST	ends
 
 ; PREDEFINED_NAME_REC: the table PREDEFINED_NAMES in CS, 1Ch entries of 5 bytes, read by PREDEFINE_NAMES.
 PREDEFINED_NAME_REC	struc
@@ -247,7 +277,8 @@ DSC_EXTERN_SLOT	dw	?	; key: address of the external's slot in the externals tabl
 DSC_SOURCE_COUNT	dw	?	; source files opened for its line numbers (LINNUM), cf. MD_SOURCE_FILES
 DSC_LINE_COUNT	dw	?	; line numbers in its LINNUM records (LINNUM), cf. MD_LINE_COUNT
 DSC_SYMBOL_COUNT	dw	?	; symbols counted in its scopes (COUNT_DEBUG_SYMBOLS), cf. MD_SYMBOL_COUNT
-DSC_NEW_8	dd	?
+DSC_RANGE_COUNT	dw	?	; ranges of its symbols of class 8 (COUNT_DEBUG_SYMBOLS), cf. MD_RANGE_COUNT
+DSC_RANGE_SYMBOLS	dw	?	; its symbols of class 8 (COUNT_DEBUG_SYMBOLS)
 DSC_SCOPE_COUNT	dw	?	; E5h scope records naming it (E5_SCOPE_INDEX), cf. MD_SCOPE_COUNT
 DSC_CORREL_COUNT	dw	?	; LINNUM records for it, one correlation each (LINNUM), cf. MD_CORRELATIONS
 DSC_COVERAGE_SIZE	dw	?	; words of COMENT EEh coverage offsets (P1_COMENT_EE), cf. MD_COVERAGE_SIZE
@@ -399,7 +430,10 @@ DH_SCOPE_CLASSES_COUNT	dw	?	; number of 4-byte scope class entries: DH_SCOPES_CO
 DH_MODULE_CLASSES_COUNT	dw	?	; number of 8-byte DEBUG_MODEXT_RECs: DH_MODULES_COUNT when classes or overloads exist (DEBUG_MODEXT_COUNT, SUM_DEBUG_COUNTS)
 DH_COVERAGE_SIZE	dw	?	; total COMENT EEh size of all modules (DEBUG_COVERAGE_SIZE)
 DH_INFO_SIZE	dd	?	; size of the debug information after the header (DEBUG_INFO_SIZE)
-DH_UNUSED_42	db	0Eh dup (?)	; (meaning unknown) rest of the 20h-byte extension, left zero
+DH_DEFINITIONS_COUNT	dw	?	; number of 6-byte places of definition (DEBUG_DEFINITIONS_COUNT)
+DH_RANGES_COUNT	dw	?	; number of 9-byte ranges (DEBUG_RANGES_COUNT)
+DH_HAS_FA_WORDS	dw	?	; bit 0: a module has a COMENT FAh word that is not 0 (FINISH_MODULE_DEBUG)
+DH_UNUSED_48	db	8 dup (?)	; (meaning unknown) left zero
 DEBUG_HEADER_REC	ends
 
 ; ---------------------------------------------------------------------------------------------

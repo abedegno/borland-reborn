@@ -1,5 +1,4 @@
 ; EXTDICT.ASM: a library's extended dictionary: which modules need which, so that the library is not searched symbol by symbol.
-; Not in the IDE.
 	include	LINKER.INC
 
 
@@ -149,7 +148,7 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	push	bx
 	jcxz	@@1
 	mov	ah, 80h
-	call	sub_50EF
+	call	XDICT_HASH_NAMES
 @@1:	pop	si
 	lodsw
 	mov	cx, ax
@@ -160,13 +159,13 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	push	bx
 	jcxz	@@2
 	mov	ah, 0
-	call	sub_50EF
+	call	XDICT_HASH_NAMES
 @@2:	pop	si
 	pop	bp
 @@3:	push	bp
 	lodsw
 	mov	cl, 40h
-	call	sub_5114
+	call	XDICT_LOOKUP_NAME
 	mov	word ptr es:[XDICT_MODULE_NAME], ax
 	mov	di, MODULE_NAME
 	mov	ax, bx
@@ -203,7 +202,7 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	push	ax
 	and	ax, 7
 	je	@@5
-	call	sub_51A7
+	call	XDICT_ADD_SEGMENTS
 @@5:	pop	ax
 	shr	al, 1
 	shr	al, 1
@@ -211,13 +210,13 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	push	ax
 	and	ax, 3
 	je	@@6
-	call	sub_522F
+	call	XDICT_ADD_GROUPS
 @@6:	pop	ax
 	mov	al, ah
 	push	ax
 	and	ax, 0Fh
 	je	@@7
-	call	sub_52FE
+	call	XDICT_ADD_PUBLICS
 @@7:	pop	ax
 	shr	ax, 1
 	shr	ax, 1
@@ -225,7 +224,7 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	shr	ax, 1
 	and	ax, 7
 	je	@@8
-	call	sub_529C
+	call	XDICT_ADD_EXTERNS
 @@8:	push	si
 	push	es
 	pop	ds
@@ -234,13 +233,13 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@9
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@9:	cmp	di, word ptr [bx]
 	jbe	@@10
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@11
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@10:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@11:	mov	si, MODULE_NAME
@@ -261,7 +260,8 @@ READ_EXTENDED_DICTIONARY:	push	ds
 	pop	ds
 	clc
 	ret
-sub_50EF:	push	ds
+; XDICT_HASH_NAMES: turn CX counted names at SI of the extended dictionary into name entries, in place.
+XDICT_HASH_NAMES:	push	ds
 	push	es
 	pop	ds
 	pop	es
@@ -285,7 +285,9 @@ sub_50EF:	push	ds
 	pop	ds
 	pop	es
 	ret
-sub_5114:	push	si
+; XDICT_LOOKUP_NAME: the name entry (BX) of the counted name at offset AX of the dictionary; a name with ! behind it
+; loses its last character.
+XDICT_LOOKUP_NAME:	push	si
 	push	ds
 	push	es
 	pop	ds
@@ -309,19 +311,22 @@ sub_5114:	push	si
 	pop	si
 	mov	ds, word ptr ds:[EXT_DICT_BUFFER]
 	ret
-sub_5146:	lodsb
+; XDICT_READ_NAME_INDEX: read a name index at SI: E0h and up stands for a default segment name.
+XDICT_READ_NAME_INDEX:	lodsb
 	cbw
 	cmp	al, 0E0h
-	jae	sub_5158
+	jae	XDICT_NAME_OF_INDEX
 	dec	si
 	lodsb
 	cbw
 	and	al, al
-	jns	sub_5158
+	jns	XDICT_NAME_OF_INDEX
 	sub	al, 80h
 	mov	ah, al
 	lodsb
-sub_5158:	and	ax, ax
+; XDICT_NAME_OF_INDEX: name entry BX of index AX; a negative one is the module's name with one of
+; DEFAULT_SEGMENT_NAMES.
+XDICT_NAME_OF_INDEX:	and	ax, ax
 	js	@@1
 	mov	bx, ax
 	shl	bx, 1
@@ -335,7 +340,7 @@ sub_5158:	and	ax, ax
 	lodsb
 	and	ax, 3Fh
 	mov	cx, ax
-	mov	di, 313h
+	mov	di, XDICT_SEGMENT_NAME+1
 	rep	movsb
 	and	bx, 7
 	shl	bx, 1
@@ -346,7 +351,7 @@ sub_5158:	and	ax, ax
 	rep	movsb
 	push	es
 	pop	ds
-	mov	si, 312h
+	mov	si, XDICT_SEGMENT_NAME
 	mov	ax, di
 	sub	ax, si
 	dec	ax
@@ -359,7 +364,8 @@ sub_5158:	and	ax, ax
 	pop	di
 	pop	si
 	ret
-sub_51A7:	cmp	ax, 7
+; XDICT_ADD_SEGMENTS: the module's segments; the usual combinations are a number in COMMON_SEGDEFS.
+XDICT_ADD_SEGMENTS:	cmp	ax, 7
 	jb	@@1
 	lodsb
 	cbw
@@ -381,17 +387,17 @@ sub_51A7:	cmp	ax, 7
 	add	di, offset COMMON_SEGDEFS
 	mov	al, byte ptr cs:[di+1]
 	cbw
-	call	sub_5158
+	call	XDICT_NAME_OF_INDEX
 	push	bx
 	mov	al, byte ptr cs:[di]
 	cbw
-	call	sub_5158
+	call	XDICT_NAME_OF_INDEX
 	push	bx
 	mov	al, byte ptr cs:[di+2]
 	jmp	@@3
-@@2:	call	sub_5146
+@@2:	call	XDICT_READ_NAME_INDEX
 	push	bx
-	call	sub_5146
+	call	XDICT_READ_NAME_INDEX
 	push	bx
 	lodsb
 @@3:	push	ax
@@ -425,7 +431,8 @@ sub_51A7:	cmp	ax, 7
 	je	@@6
 	jmp	@@1
 @@6:	ret
-sub_522F:	cmp	ax, 3
+; XDICT_ADD_GROUPS: the module's groups.
+XDICT_ADD_GROUPS:	cmp	ax, 3
 	jb	@@1
 	lodsb
 	cbw
@@ -452,7 +459,7 @@ sub_522F:	cmp	ax, 3
 	mov	di, MODULE_GROUPS_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@3:	mov	word ptr es:[di], dx
 	mov	cx, 0FFFFh
 	jmp	@@6
@@ -476,7 +483,8 @@ sub_522F:	cmp	ax, 3
 	pop	cx
 	loop	@@2
 	ret
-sub_529C:	cmp	ax, 7
+; XDICT_ADD_EXTERNS: the module's externals.
+XDICT_ADD_EXTERNS:	cmp	ax, 7
 	jb	@@1
 	lodsb
 	cbw
@@ -510,7 +518,7 @@ sub_529C:	cmp	ax, 7
 	mov	ah, al
 	lodsb
 @@5:	mov	cl, 0
-	call	sub_5114
+	call	XDICT_LOOKUP_NAME
 @@6:	push	es
 	pop	ds
 	push	bx
@@ -528,7 +536,8 @@ sub_529C:	cmp	ax, 7
 	pop	cx
 	loop	@@2
 	ret
-sub_52FE:	cmp	ax, 0Fh
+; XDICT_ADD_PUBLICS: the module's publics, through DEF_PUBLIC.
+XDICT_ADD_PUBLICS:	cmp	ax, 0Fh
 	jb	@@1
 	lodsb
 	cbw
@@ -540,7 +549,7 @@ sub_52FE:	cmp	ax, 0Fh
 @@1:	push	ax
 	lodsw
 	mov	cl, 0
-	call	sub_5114
+	call	XDICT_LOOKUP_NAME
 	push	bx
 	cmp	byte ptr [si], 80h
 	sbb	si, -2

@@ -4,7 +4,8 @@
 PA_SIZE	equ	4	; argument: bytes to allocate
 
 CODE_BEGIN
-sub_6240:	call	DATA_REPORT
+; FAIL_TABLE_LIMIT: report the pools (DATA_REPORT) and stop with "Table limit exceeded".
+FAIL_TABLE_LIMIT:	call	DATA_REPORT
 	xor	ax, ax
 	push	ax
 	mov	ax, M_TABLE_LIMIT
@@ -63,20 +64,21 @@ POOL_ALLOC_CHAIN:	push	si
 	ret
 @@5:	stc
 	jmp	@@4
-sub_62A9:	push	si
+; NAME_POOL_ALLOC_CHAIN: POOL_ALLOC_CHAIN for the eight pools of the names.
+NAME_POOL_ALLOC_CHAIN:	push	si
 	mov	si, bx
-	mov	bx, word ptr [si+2]
+	mov	bx, word ptr [si+PL_FREE]
 	sub	di, bx
 	push	di
 	jmp	@@2
-@@1:	mov	bx, word ptr [si+6]
+@@1:	mov	bx, word ptr [si+PL_CURRENT]
 	push	bx
-	add	bx, 38h
+	add	bx, 7*POOL_STEP
 	cmp	bx, si
 	pop	bx
 	je	@@5
-	add	si, 8
-	mov	word ptr [bx+6], si
+	add	si, POOL_STEP
+	mov	word ptr [bx+PL_CURRENT], si
 @@2:	push	di
 	mov	di, si
 	call	ALLOC_FROM_POOL
@@ -90,27 +92,29 @@ sub_62A9:	push	si
 	ret
 @@5:	stc
 	jmp	@@4
-sub_62D9:	push	si
+; WORD_TABLE_ALLOC: the same for a word table in two pools (type and list references), whose new words become FFFFh
+; ("none"). What is left of the first pool counts as used when the second one starts.
+WORD_TABLE_ALLOC:	push	si
 	mov	si, bx
 	push	word ptr [si]
-	mov	bx, word ptr [si+2]
+	mov	bx, word ptr [si+PL_FREE]
 	sub	di, bx
 	push	di
 	jmp	@@2
-@@1:	mov	bx, word ptr [si+6]
+@@1:	mov	bx, word ptr [si+PL_CURRENT]
 	push	bx
-	add	bx, 8
+	add	bx, POOL_STEP
 	cmp	bx, si
 	pop	bx
 	je	@@5
 	mov	ax, word ptr [bx]
 	push	ax
-	sub	ax, word ptr [bx+2]
+	sub	ax, word ptr [bx+PL_FREE]
 	sub	di, ax
 	pop	ax
-	mov	word ptr [bx+2], ax
-	add	si, 8
-	mov	word ptr [bx+6], si
+	mov	word ptr [bx+PL_FREE], ax
+	add	si, POOL_STEP
+	mov	word ptr [bx+PL_CURRENT], si
 @@2:	push	di
 	mov	di, si
 	call	ALLOC_FROM_POOL
@@ -131,7 +135,7 @@ sub_62D9:	push	si
 	shr	cx, 1
 	mov	ax, -1
 	repne	stosw
-	mov	di, word ptr [si+2]
+	mov	di, word ptr [si+PL_FREE]
 	dec	di
 	dec	di
 	clc
@@ -143,23 +147,25 @@ sub_62D9:	push	si
 @@5:	pop	si
 	stc
 	jmp	@@4
-sub_6337:	mov	bx, word ptr [si+6]
-	cmp	ax, 7FC0h
+; SET_WORD_TABLE_END: the word table with the current pool record at [SI+PL_CURRENT] now ends after CX words, AX
+; having been its last index: set PL_FREE, going back to the first pool when they fit there.
+SET_WORD_TABLE_END:	mov	bx, word ptr [si+PL_CURRENT]
+	cmp	ax, WORD_TABLE_HALF
 	jb	@@1
-	cmp	cx, 7FC0h
+	cmp	cx, WORD_TABLE_HALF
 	jb	@@2
-	sub	cx, 7FC0h
+	sub	cx, WORD_TABLE_HALF
 	shl	cx, 1
-	mov	word ptr [bx+2], cx
+	mov	word ptr [bx+PL_FREE], cx
 	ret
 @@1:	shl	cx, 1
-	mov	word ptr [bx+2], cx
+	mov	word ptr [bx+PL_FREE], cx
 	ret
-@@2:	mov	word ptr [bx+2], 0
-	sub	bx, 8
-	mov	word ptr [bx+6], bx
+@@2:	mov	word ptr [bx+PL_FREE], 0
+	sub	bx, POOL_STEP
+	mov	word ptr [bx+PL_CURRENT], bx
 	shl	cx, 1
-	mov	word ptr [bx+2], cx
+	mov	word ptr [bx+PL_FREE], cx
 	ret
 ; PRINT_HEX_PAIR: print two hex words separated by ", " and end the line (nothing calls this
 ; entry).
@@ -185,7 +191,7 @@ DATA_REPORT:	push	ax
 	call	PUT_INLINE
 	db	14h, 'Internal linker data'
 	call	END_LINE
-	mov	bx, NAME_POOL_TOP-2
+	mov	bx, NAME_POOLS
 @@1:	mov	ax, word ptr [bx]
 	call	WRITE_HEXWORD
 	call	PUT_INLINE
@@ -214,7 +220,7 @@ DATA_REPORT:	push	ax
 	ret
 ; GROW_POOL: (ALLOC_FROM_POOL) enlarge the pool whose POOL_REC is SI: PL_LIMIT becomes
 ; 2*limit+80h, or limit+1000h from F80h on, and the block at PL_SEG is resized
-; (RESIZE_POOL_BLOCK). FAIL_OUT_OF_MEMORY when the limit is already FF80h or the resize fails.
+; (SETBLOCKSIZE). FAIL_OUT_OF_MEMORY when the limit is already FF80h or the resize fails.
 GROW_POOL:	push	ax
 	push	bx
 	push	cx
@@ -252,7 +258,7 @@ GROW_POOL:	push	ax
 	pop	ax
 	ret
 @@3:	call	FAIL_OUT_OF_MEMORY
-; SET_UP_POOL: a new 80h-byte pool in the far heap (POOL_INIT) for the list at DI.
+; SET_UP_POOL: a new 80h-byte pool in the far heap (NEWBLOCK) for the list at DI.
 SET_UP_POOL:	push	cx
 	push	di
 	mov	word ptr [di+PL_FREE], 0
@@ -266,14 +272,16 @@ SET_UP_POOL:	push	cx
 	pop	di
 	pop	cx
 	ret
-sub_643D:	call	SET_UP_POOL
-	call	sub_644D
-	add	di, 8
+; SET_UP_WORD_TABLE: make the two pools of the word table at DI, filled with FFFFh.
+SET_UP_WORD_TABLE:	call	SET_UP_POOL
+	call	CLEAR_WORD_POOL
+	add	di, POOL_STEP
 	call	SET_UP_POOL
-	call	sub_644D
+	call	CLEAR_WORD_POOL
 	ret
-sub_644D:	push	di
-	mov	es, word ptr [di+4]
+; CLEAR_WORD_POOL: fill the pool of record DI with FFFFh.
+CLEAR_WORD_POOL:	push	di
+	mov	es, word ptr [di+PL_SEG]
 	mov	cx, word ptr [di]
 	shr	cx, 1
 	mov	ax, -1
@@ -282,73 +290,73 @@ sub_644D:	push	di
 	pop	di
 	ret
 ; INIT_ALL_POOLS: a far-heap pool (SET_UP_POOL) for each pool record from the name pools to the sort list; then for the
-; 4-pool name, module and symbol tables start the pools' PL_FREE so a
-; handle's low two bits pick its pool (0..3; names 2..5), and point each PL_CURRENT at the
+; tables of several pools start each pool's PL_FREE so that a
+; handle's low bits pick its pool (two bits, 0..3; three for the names, 0..7), and point each PL_CURRENT at the
 ; table's first record. POOLS_OUT_OF_MEMORY when a pool cannot be made.
-INIT_ALL_POOLS:	mov	di, NAME_POOL_TOP-2
+INIT_ALL_POOLS:	mov	di, NAME_POOLS
 @@1:	call	SET_UP_POOL
 	and	ax, ax
 	je	@@2
 	jmp	POOLS_OUT_OF_MEMORY
 @@2:	add	di, 8
-	cmp	di, 9D6h
+	cmp	di, MODREF_POOL
 	jb	@@1
-	mov	word ptr ds:[SYMBOL_POOL0_FREE], 0
-	mov	word ptr ds:[SYMBOL_POOL1_FREE], 1
-	mov	word ptr ds:[SYMBOL_POOL2_FREE], 2
-	mov	word ptr ds:[SYMBOL_POOL3_FREE], 3
-	mov	word ptr ds:[SYMBOL_POOL_CURRENT], SYMBOL_POOL0_FREE-2
-	mov	word ptr ds:[SYMBOL_POOL1_BASE], SYMBOL_POOL0_FREE-2
-	mov	word ptr ds:[SYMBOL_POOL2_BASE], SYMBOL_POOL0_FREE-2
-	mov	word ptr ds:[SYMBOL_POOL3_BASE], SYMBOL_POOL0_FREE-2
-	mov	word ptr ds:[NAME_POOL_TOP], 8
-	mov	word ptr ds:[V_08D0], 9
-	mov	word ptr ds:[V_08D8], 0Ah
-	mov	word ptr ds:[V_08E0], 0Bh
-	mov	word ptr ds:[V_08E8], 0Ch
-	mov	word ptr ds:[V_08F0], 0Dh
-	mov	word ptr ds:[V_08F8], 0Eh
-	mov	word ptr ds:[V_0900], 0Fh
-	mov	word ptr ds:[NAME_POOL_SEGMENTS+2], 8C6h
-	mov	word ptr ds:[V_08D4], 8C6h
-	mov	word ptr ds:[V_08DC], 8C6h
-	mov	word ptr ds:[V_08E4], 8C6h
-	mov	word ptr ds:[V_08EC], 8C6h
-	mov	word ptr ds:[V_08F4], 8C6h
-	mov	word ptr ds:[V_08FC], 8C6h
-	mov	word ptr ds:[V_0904], 8C6h
-	mov	word ptr ds:[V_0A08], 0
-	mov	word ptr ds:[V_0A10], 0
-	mov	word ptr ds:[V_0A0C], 0A06h
-	mov	word ptr ds:[V_0A14], 0A06h
-	mov	word ptr ds:[V_0A18], 0
-	mov	word ptr ds:[V_0A20], 0
-	mov	word ptr ds:[V_0A1C], 0A16h
-	mov	word ptr ds:[V_0A24], 0A16h
-	mov	word ptr ds:[MODULE_POOL_TOP], 0
-	mov	word ptr ds:[V_0910], 1
-	mov	word ptr ds:[MODULE_POOL2_FREE], 2
-	mov	word ptr ds:[V_0920], 3
-	mov	word ptr ds:[MODULE_LIST_CURRENT_POOL], 906h
-	mov	word ptr ds:[V_0914], 906h
-	mov	word ptr ds:[V_091C], 906h
-	mov	word ptr ds:[V_0924], 906h
-	mov	word ptr ds:[V_0948], 0
-	mov	word ptr ds:[V_0950], 1
-	mov	word ptr ds:[V_0958], 2
-	mov	word ptr ds:[V_0960], 3
-	mov	word ptr ds:[NAME_LIST_CURRENT_POOL], 946h
-	mov	word ptr ds:[NAME_LIST_CURRENT_POOL+8], 946h
-	mov	word ptr ds:[NAME_LIST_CURRENT_POOL+16], 946h
-	mov	word ptr ds:[NAME_LIST_CURRENT_POOL+24], 946h
-	mov	word ptr ds:[V_0968], 0
-	mov	word ptr ds:[MODULE_POOL1_FREE], 1
-	mov	word ptr ds:[V_0978], 2
-	mov	word ptr ds:[MODULE_POOL3_FREE], 3
-	mov	word ptr ds:[V_096C], 966h
-	mov	word ptr ds:[MODULE_POOL1_BASE], 966h
-	mov	word ptr ds:[MODULE_POOL2_BASE], 966h
-	mov	word ptr ds:[MODULE_POOL3_BASE], 966h
+	mov	word ptr ds:[SYMBOL_POOLS+PL_FREE], 0
+	mov	word ptr ds:[SYMBOL_POOLS+1*POOL_STEP+PL_FREE], 1
+	mov	word ptr ds:[SYMBOL_POOLS+2*POOL_STEP+PL_FREE], 2
+	mov	word ptr ds:[SYMBOL_POOLS+3*POOL_STEP+PL_FREE], 3
+	mov	word ptr ds:[SYMBOL_POOLS+PL_CURRENT], SYMBOL_POOLS
+	mov	word ptr ds:[SYMBOL_POOLS+1*POOL_STEP+PL_CURRENT], SYMBOL_POOLS
+	mov	word ptr ds:[SYMBOL_POOLS+2*POOL_STEP+PL_CURRENT], SYMBOL_POOLS
+	mov	word ptr ds:[SYMBOL_POOLS+3*POOL_STEP+PL_CURRENT], SYMBOL_POOLS
+	mov	word ptr ds:[NAME_POOLS+PL_FREE], 8
+	mov	word ptr ds:[NAME_POOLS+1*POOL_STEP+PL_FREE], 9
+	mov	word ptr ds:[NAME_POOLS+2*POOL_STEP+PL_FREE], 0Ah
+	mov	word ptr ds:[NAME_POOLS+3*POOL_STEP+PL_FREE], 0Bh
+	mov	word ptr ds:[NAME_POOLS+4*POOL_STEP+PL_FREE], 0Ch
+	mov	word ptr ds:[NAME_POOLS+5*POOL_STEP+PL_FREE], 0Dh
+	mov	word ptr ds:[NAME_POOLS+6*POOL_STEP+PL_FREE], 0Eh
+	mov	word ptr ds:[NAME_POOLS+7*POOL_STEP+PL_FREE], 0Fh
+	mov	word ptr ds:[NAME_POOLS+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+1*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+2*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+3*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+4*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+5*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+6*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[NAME_POOLS+7*POOL_STEP+PL_CURRENT], NAME_POOLS
+	mov	word ptr ds:[TYPE_REF_POOLS+PL_FREE], 0
+	mov	word ptr ds:[TYPE_REF_POOLS+1*POOL_STEP+PL_FREE], 0
+	mov	word ptr ds:[TYPE_REF_POOLS+PL_CURRENT], TYPE_REF_POOLS
+	mov	word ptr ds:[TYPE_REF_POOLS+1*POOL_STEP+PL_CURRENT], TYPE_REF_POOLS
+	mov	word ptr ds:[LIST_REF_POOLS+PL_FREE], 0
+	mov	word ptr ds:[LIST_REF_POOLS+1*POOL_STEP+PL_FREE], 0
+	mov	word ptr ds:[LIST_REF_POOLS+PL_CURRENT], LIST_REF_POOLS
+	mov	word ptr ds:[LIST_REF_POOLS+1*POOL_STEP+PL_CURRENT], LIST_REF_POOLS
+	mov	word ptr ds:[MODULE_POOLS+PL_FREE], 0
+	mov	word ptr ds:[MODULE_POOLS+1*POOL_STEP+PL_FREE], 1
+	mov	word ptr ds:[MODULE_POOLS+2*POOL_STEP+PL_FREE], 2
+	mov	word ptr ds:[MODULE_POOLS+3*POOL_STEP+PL_FREE], 3
+	mov	word ptr ds:[MODULE_POOLS+PL_CURRENT], MODULE_POOLS
+	mov	word ptr ds:[MODULE_POOLS+1*POOL_STEP+PL_CURRENT], MODULE_POOLS
+	mov	word ptr ds:[MODULE_POOLS+2*POOL_STEP+PL_CURRENT], MODULE_POOLS
+	mov	word ptr ds:[MODULE_POOLS+3*POOL_STEP+PL_CURRENT], MODULE_POOLS
+	mov	word ptr ds:[TYPE_POOLS+PL_FREE], 0
+	mov	word ptr ds:[TYPE_POOLS+1*POOL_STEP+PL_FREE], 1
+	mov	word ptr ds:[TYPE_POOLS+2*POOL_STEP+PL_FREE], 2
+	mov	word ptr ds:[TYPE_POOLS+3*POOL_STEP+PL_FREE], 3
+	mov	word ptr ds:[TYPE_POOLS+PL_CURRENT], TYPE_POOLS
+	mov	word ptr ds:[TYPE_POOLS+1*POOL_STEP+PL_CURRENT], TYPE_POOLS
+	mov	word ptr ds:[TYPE_POOLS+2*POOL_STEP+PL_CURRENT], TYPE_POOLS
+	mov	word ptr ds:[TYPE_POOLS+3*POOL_STEP+PL_CURRENT], TYPE_POOLS
+	mov	word ptr ds:[MEMBER_LIST_POOLS+PL_FREE], 0
+	mov	word ptr ds:[MEMBER_LIST_POOLS+1*POOL_STEP+PL_FREE], 1
+	mov	word ptr ds:[MEMBER_LIST_POOLS+2*POOL_STEP+PL_FREE], 2
+	mov	word ptr ds:[MEMBER_LIST_POOLS+3*POOL_STEP+PL_FREE], 3
+	mov	word ptr ds:[MEMBER_LIST_POOLS+PL_CURRENT], MEMBER_LIST_POOLS
+	mov	word ptr ds:[MEMBER_LIST_POOLS+1*POOL_STEP+PL_CURRENT], MEMBER_LIST_POOLS
+	mov	word ptr ds:[MEMBER_LIST_POOLS+2*POOL_STEP+PL_CURRENT], MEMBER_LIST_POOLS
+	mov	word ptr ds:[MEMBER_LIST_POOLS+3*POOL_STEP+PL_CURRENT], MEMBER_LIST_POOLS
 	ret
 POOLS_OUT_OF_MEMORY:	call	FAIL_OUT_OF_MEMORY
 ; INIT_FOUR_POOLS: four pools for the list at DI (numbered 0..3).
@@ -389,19 +397,21 @@ FREE_FOUR_POOLS:	push	cx
 	pop	di
 	pop	cx
 	ret
-sub_6623:	push	ax
+; CLOSE_POOL: the pool SI of the four-pool table BX gets no more entries: its limit becomes its used part, and the
+; next pool becomes the current one.
+CLOSE_POOL:	push	ax
 	push	si
 	cmp	word ptr [si], 0
 	je	@@2
-	mov	ax, word ptr [si+2]
+	mov	ax, word ptr [si+PL_FREE]
 	mov	word ptr [si], ax
-	add	si, 8
+	add	si, POOL_STEP
 	mov	ax, bx
-	add	ax, 20h
+	add	ax, 4*POOL_STEP
 	cmp	si, ax
 	jb	@@1
-	sub	si, 8
-@@1:	mov	word ptr [bx+6], si
+	sub	si, POOL_STEP
+@@1:	mov	word ptr [bx+PL_CURRENT], si
 @@2:	pop	si
 	pop	ax
 	ret
@@ -427,25 +437,25 @@ TRIM_TABLE:	push	si
 	pop	si
 	ret
 @@4:	call	FAIL_OUT_OF_MEMORY
-SHRINK_ALL_POOLS:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	@@1
 ; SHRINK_ALL_POOLS: trim every table (from the name pools to the sort list; four of them first keep 4 more bytes)
 ; and gather the free space.
-	add	word ptr ds:[NAME_POOL_TOP], 4
-	add	word ptr ds:[NAME_POOL_TOP+8], 4
-	add	word ptr ds:[NAME_POOL_TOP+16], 4
-	add	word ptr ds:[NAME_POOL_TOP+24], 4
-	add	word ptr ds:[V_08E8], 4
-	add	word ptr ds:[V_08F0], 4
-	add	word ptr ds:[V_08F8], 4
-	add	word ptr ds:[V_0900], 4
-@@1:	mov	di, NAME_POOL_TOP-2
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+SHRINK_ALL_POOLS:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	@@1
+	add	word ptr ds:[NAME_POOLS+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+1*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+2*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+3*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+4*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+5*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+6*POOL_STEP+PL_FREE], 4
+	add	word ptr ds:[NAME_POOLS+7*POOL_STEP+PL_FREE], 4
+@@1:	mov	di, NAME_POOLS
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@2
 	add	di, 40h
 @@2:	call	TRIM_TABLE
 	add	di, 8
-	cmp	di, 9D6h
+	cmp	di, MODREF_POOL
 	jb	@@2
 	call	far ptr COMPACTHEAP
 	ret

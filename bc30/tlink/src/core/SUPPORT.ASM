@@ -21,23 +21,25 @@ TP_BUFFER	equ	6	; argument: far pointer to the buffer the full path is built in,
 TP_BUFFER_SEG	equ	8	; argument: segment half of TP_BUFFER, pushed for LOCATE_FILE and returned in DX
 TP_FILE_NAME	equ	0Ah	; argument: far pointer to the file name appended to each directory
 TP_PATH_LIST	equ	0Eh	; argument: far pointer to the ';'-separated directory list; its offset is advanced past each directory tried
+EF_EXIT_CODE	equ	4	; argument of END_FAILED and TERMINATE: exit code
+MTK_NAME_LENGTH	equ	-4	; length of the type's name, for KEY_IF_NAMED
 SF_OLD_DTA_SEG	equ	-2	; segment of the DTA before the call (int 21h 2Fh), restored
 SF_OLD_DTA_OFF	equ	-4	; offset of the old DTA
 SF_DTA	equ	-2Fh	; 2Bh-byte DTA for find-first, on the stack
 SF_FILE_NAME	equ	4	; argument: far pointer to the ASCIZ file name
 
 CODE_BEGIN
-END_FAILED:	push	bp
-	mov	bp, sp
 ; END_FAILED: the error exit: end the console output (a last line, WRITE_OUT_OUTPUT), close the map and
 ; output files (CLOSE_OUTPUT), delete the output file if one is named, and end TLINK with errorlevel 2
 ; (TERMINATE). Used after the usage screen (so /? also exits with 2), fatal messages (severity 4),
 ; link errors (LINK_ERROR_FLAGS) and a bad option kind in FILE_LIST_OPTION.
+END_FAILED:	push	bp
+	mov	bp, sp
 	mov	di, word ptr ds:[OUTPUT_POINTER]
 	call	END_LINE
 	call	WRITE_OUT_OUTPUT
 	call	CLOSE_OUTPUT
-	push	word ptr [bp+4]
+	push	word ptr [bp+EF_EXIT_CODE]
 	call	TERMINATE
 	add	sp, 2
 	mov	sp, bp
@@ -113,8 +115,8 @@ CORRUPT_OBJECT:	xor	ax, ax
 @@1:	call	FATAL
 ; SWAP_IMAGE_PAGE: read or write (AH = 3Fh/40h) the image page BX (index * 2 into IMAGE_PAGE_SEGS) at
 ; its own place in the output file (OUTPUT_FILE_HANDLE, offset BX * IMAGE_PAGE_SIZE/2); the last page only
-; IMAGE_LAST_PAGE_BYTES. The output file is built in these 8 KB pages, which the heap may discard.
-; A page is 8 KB in TLINK.EXE, 32 KB in TLINKX and 4 KB in the IDE (IMAGE_PAGE_SIZE).
+; IMAGE_LAST_PAGE_BYTES. The output file is built in these pages, which the heap may discard.
+; A page is 32 KB (IMAGE_PAGE_SIZE); it was 8 KB in TLINK 4.0.
 SWAP_IMAGE_PAGE:	xchg	bx, si
 	push	bx
 	push	cx
@@ -287,7 +289,7 @@ LOCATE_IMAGE_BYTE_KEEP:	push	ax
 	push	dx
 ; LOCATE_IMAGE_BYTE: ES:DI = the byte of the output image at the linear address DX:AX less
 ; COM_ENTRY_OFFSET (nonzero only for a COM file; below it is COM_DATA_BELOW_ENTRY), through its
-; 8 KB page: a discarded page is reloaded, a new one allocated and zeroed (IMAGE_LAST_PAGE raised),
+; page: a discarded page is reloaded, a new one allocated and zeroed (IMAGE_LAST_PAGE raised),
 ; "Out of memory" if that fails. BX = the page's index * 2, also kept in CURRENT_IMAGE_PAGE. Pops
 ; DX, CX, AX: enter through LOCATE_IMAGE_BYTE_KEEP or ADDRESS_TO_IMAGE_BYTE.
 LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
@@ -353,13 +355,13 @@ LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
 	jmp	@@3
 ; SET_IMAGE, IMAGE_PUT_BUFFER: copy AX bytes to the output image at the address DX:CX, from SI
 ; in the segment held in the word at DI:BX (SET_IMAGE) or in DS (IMAGE_PUT_BUFFER, through
-; DS_SEGMENT_SLOT), through the image's 8 KB pages.
+; DS_SEGMENT_SLOT), through the image's pages.
 SET_IMAGE:	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], di
 	mov	word ptr ds:[IMAGE_SOURCE_PTR], bx
 	jmp	IMAGE_PUT_COMMON
 ; IMAGE_PUT_BUFFER: as SET_IMAGE, from DS:SI.
 IMAGE_PUT_BUFFER:	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], ds
-	mov	word ptr ds:[IMAGE_SOURCE_PTR], OVERLAY_INT_INSTRUCTION+2
+	mov	word ptr ds:[IMAGE_SOURCE_PTR], DS_SEGMENT_SLOT
 ; IMAGE_PUT_COMMON: copy the bytes into the paged output image, page by page.
 IMAGE_PUT_COMMON:	push	ax
 	push	bx
@@ -545,7 +547,7 @@ STOP_OVERLAYS:	push	ds
 	pop	ds
 	ret
 ; ADD_UNIQUE_WORD: append AX to the word table NAME_WORD_TABLE_SEG (ALLOC_FROM_POOL, which
-; moves NAME_WORD_TABLE_END; FAIL_POOL_FULL when full) unless it is found there. The search runs
+; moves NAME_WORD_TABLE_END; FAIL_TABLE_LIMIT when full) unless it is found there. The search runs
 ; for CX words, CX being whatever the caller left (the name length from NOTE_NAME), not up to
 ; NAME_WORD_TABLE_END, so it may miss a duplicate or read past the end.
 ADD_UNIQUE_WORD:	push	ds
@@ -562,7 +564,7 @@ ADD_UNIQUE_WORD:	push	ds
 	mov	di, NAME_WORD_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@3:	mov	word ptr es:[di], ax
 @@4:	pop	ds
 	ret
@@ -812,7 +814,7 @@ PROCESS_FILE_LIST:	push	bp
 @@10:	cmp	byte ptr ds:[MODULE_CACHE_ENABLED], 0
 	jne	@@11
 	jmp	@@19
-@@11:	call	sub_9EB8
+@@11:	call	CACHE_INPUT_FILE
 	jmp	@@19
 @@12:	call	CORRUPT_OBJECT
 @@13:	mov	si, word ptr ds:[CURRENT_LIBRARY_ENTRY]
@@ -929,7 +931,8 @@ PROCESS_FILE_LIST:	push	bp
 ; it clears MODULE_CACHE_ENABLED and the file's FL_CACHED; it returns 1.
 	org	$	; (match: TASM begins an object record here; the order of the relocations shows it)
 HEAP_CALLBACK_PTR	dd	HEAP_CALLBACK
-sub_9EB8:	push	si
+; CACHE_INPUT_FILE: keep the file just read in a purgeable heap block, when that leaves enough memory.
+CACHE_INPUT_FILE:	push	si
 	push	di
 	push	ax
 	call	far ptr HEAPAVAIL
@@ -1012,7 +1015,7 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]
 	cmp	di, si
 	jae	@@4
 @@2:	push	ax
-	mov	ax, word ptr ds:[FAR_BSS_NAME+2]
+	mov	ax, word ptr ds:[LIBRARY_NAME]
 	cmp	word ptr es:[di], ax
 	pop	ax
 	je	@@5
@@ -1035,7 +1038,7 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]
 	add	si, ax
 	jmp	NEXT_RECORD
 @@4:	pop	si
-	cmp	si, MODULE_POOL2_FREE-2
+	cmp	si, MODULE_POOLS+2*POOL_STEP
 	ja	@@6
 	and	di, 3
 	inc	di
@@ -1094,9 +1097,10 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]
 WRITE_NAME_OF_MODULE:	mov	si, word ptr ds:[MODULE_NAME]
 	call	WRITE_ENTRYS_NAME
 	ret
-sub_A04C:	mov	ax, word ptr ds:[V_0576]
+; WRITE_MODULE_OFFSET: write MODULE_RECORD_POS as eight hex digits.
+WRITE_MODULE_OFFSET:	mov	ax, word ptr ds:[MODULE_RECORD_POS+2]
 	call	WRITE_HEXWORD
-	mov	ax, word ptr ds:[CURRENT_MODULE+2]
+	mov	ax, word ptr ds:[MODULE_RECORD_POS]
 	call	WRITE_HEXWORD
 	ret
 ; PUT_OTHER_MODULE_NAME: WRITE_ENTRYS_NAME of the name (MD_NAME) of module entry SI (nothing calls
@@ -1221,7 +1225,7 @@ LOOKUP_COUNTED_NAME:	push	bp
 	add	ax, 4
 @@11:	and	al, 0F8h
 	push	bx
-	mov	bx, word ptr ds:[NAME_POOL_SEGMENTS+2]
+	mov	bx, word ptr ds:[NAME_POOL_CURRENT]
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	cmp	di, word ptr [bx]
@@ -1262,11 +1266,11 @@ LOOKUP_COUNTED_NAME:	push	bp
 	mov	bp, di
 	pop	ds
 	jmp	@@7
-@@15:	call	sub_62A9
+@@15:	call	NAME_POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@12
-; GOTO_TABLES_FULL: FAIL_POOL_FULL, for a jump from further away.
-GOTO_TABLES_FULL:	call	sub_6240
+; GOTO_TABLES_FULL: FAIL_TABLE_LIMIT, for a jump from further away.
+GOTO_TABLES_FULL:	call	FAIL_TABLE_LIMIT
 ; LOOK_UP_SYMBOL: BX = the symbol of a name (LOOKUP_COUNTED_NAME, which adds the name if new). Carry set when the
 ; name has no symbol, or the symbol is not SYF_REFERENCED and its segment was dropped (SD_ACBP
 ; FFh). ES is the symbol pool only when the symbol is SYF_REFERENCED, else SEGDEF_TABLE_SEG.
@@ -1418,7 +1422,7 @@ PUT_NAME_PADDED:	push	cx
 @@2:	call	EMIT_CHAR
 	pop	cx
 	ret
-; DELETE_OUTPUT: (Ctrl-Break, from CTRL_BREAK_HANDLER while the output is being written) delete
+; DELETE_OUTPUT: (Ctrl-Break, from CTRL_BREAK_HANDLER in 4.0, while the output is being written) delete
 ; the output file named in OUTPUT_NAME_LIST, when its name is known
 ; (OUTPUT_NAME_KNOWN) and DATA_SEGMENT_PTR is set (not FFFFh).
 DELETE_OUTPUT:	push	ds
@@ -1566,9 +1570,9 @@ MAKE_FILE_TABLE:	xor	dx, dx
 	xor	ax, ax
 	mov	cx, FILE_ENTRY_SIZE
 	mov	si, OBJ_FILE_LIST
-	call	sub_A44E
+	call	MEASURE_FILE_LIST
 	mov	si, LIBRARY_LIST
-	call	sub_A44E
+	call	MEASURE_FILE_LIST
 	mov	word ptr ds:[FILE_LIST_TAIL], si
 	mov	word ptr ds:[FILE_COUNT], dx
 	add	ax, 20h*FILE_ENTRY_SIZE
@@ -1586,7 +1590,8 @@ MAKE_FILE_TABLE:	xor	dx, dx
 	mov	word ptr ds:[DEFAULT_LIB_NAMES_END], di
 	mov	word ptr ds:[DEFAULT_LIB_SLOTS_LEFT], 20h
 	ret
-sub_A44E:	push	ds
+; MEASURE_FILE_LIST: walk the list at SI: DX counts its files, AX grows by CX for each; SI is left at the last one.
+MEASURE_FILE_LIST:	push	ds
 	mov	es, word ptr TABLES_SEGMENT
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
@@ -1716,10 +1721,10 @@ CLOSE_OUTPUT:	push	bx
 	call	CLOSE_FILE
 	pop	bx
 	ret
-TERMINATE:	push	bp
-	mov	bp, sp
 ; TERMINATE: (from END_FAILED, the error exit) delete the output file if an output name was given,
 ; give back EMS and extended memory (SHUTDOWN) and end TLINK with exit code 2.
+TERMINATE:	push	bp
+	mov	bp, sp
 	push	ds
 	mov	dx, word ptr ds:[OUTPUT_NAME_LIST]
 	cmp	dx, 0
@@ -1729,15 +1734,16 @@ TERMINATE:	push	bp
 	add	dx, 2
 	push	ds
 	push	dx
-	call	sub_A573
-@@1:	mov	ax, word ptr [bp+4]
+	call	DELETE_FILE
+@@1:	mov	ax, word ptr [bp+EF_EXIT_CODE]
 	push	ax
-	call	sub_A585
+	call	EXIT_TO_DOS
 	pop	ds
 	mov	sp, bp
 	pop	bp
 	ret
-sub_A573:	push	bp
+; DELETE_FILE: delete the file [bp+TRM_DELETE_NAME].
+DELETE_FILE:	push	bp
 	mov	bp, sp
 	push	ds
 	push	dx
@@ -1748,7 +1754,8 @@ sub_A573:	push	bp
 	pop	ds
 	pop	bp
 	ret	4
-sub_A585:	push	bp
+; EXIT_TO_DOS: shut the heap down, give the interrupts back and end with code [bp+TRM_EXIT_CODE].
+EXIT_TO_DOS:	push	bp
 	mov	bp, sp
 	call	SHUTDOWN
 	push	ax
@@ -1763,7 +1770,7 @@ sub_A585:	push	bp
 	pop	bp
 	call	far ptr RESTORE_CTRL_BREAK
 	add	sp, 4
-	call	L_009A
+	call	UNHOOK_GP_FAULT
 	mov	ax, word ptr [bp+TRM_EXIT_CODE]
 	mov	ah, 4Ch
 	int	21h
@@ -2036,22 +2043,22 @@ FILE_SIZE:	push	bp
 	push	cx
 	mov	ah, 2Fh
 	int	21h
-	mov	word ptr [bp-2], es
-	mov	word ptr [bp-4], bx
+	mov	word ptr [bp+SF_OLD_DTA_SEG], es
+	mov	word ptr [bp+SF_OLD_DTA_OFF], bx
 	mov	ah, 1Ah
 	push	ss
 	pop	ds
-	lea	dx, [bp-2Fh]
+	lea	dx, [bp+SF_DTA]
 	int	21h
 	mov	ah, 4Eh
 	xor	cx, cx
-	lds	dx, dword ptr [bp+4]
+	lds	dx, dword ptr [bp+SF_FILE_NAME]
 	int	21h
 	jb	@@2
-	mov	ax, word ptr [bp-15h]
-	mov	dx, word ptr [bp-13h]
-@@1:	mov	ds, word ptr [bp-2]
-	mov	dx, word ptr [bp-4]
+	mov	ax, word ptr [bp+SF_DTA+1Ah]
+	mov	dx, word ptr [bp+SF_DTA+1Ch]
+@@1:	mov	ds, word ptr [bp+SF_OLD_DTA_SEG]
+	mov	dx, word ptr [bp+SF_OLD_DTA_OFF]
 	mov	ah, 1Ah
 	int	21h
 	pop	cx
@@ -2063,60 +2070,64 @@ FILE_SIZE:	push	bp
 @@2:	xor	ax, ax
 	cwd
 	jmp	@@1
+; how the key goes on for each kind of type: (kind, handler) for 26 kinds, then the handler for any other
 TYPE_KEY_HANDLERS	db	24h
-	dw	L_A8D8
+	dw	KEY_BYTE
 	db	4
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	5
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	6
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	8
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	9
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	0Ah
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	0Ch
-	dw	L_A8DE
+	dw	KEY_TYPE_AND_WORDS
 	db	15h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	16h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	17h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	18h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	19h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	34h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	35h
-	dw	L_A8FA
+	dw	KEY_TYPE_AND_BYTE
 	db	1Ah
-	dw	L_A904
+	dw	KEY_TYPE
 	db	1Bh
-	dw	L_A90B
+	dw	KEY_WORD_AND_TYPE
 	db	23h
-	dw	L_A910
+	dw	KEY_TYPE_AND_WORD
 	db	2Dh
-	dw	L_A91A
+	dw	KEY_TYPE_2D
 	db	30h
-	dw	L_A94C
+	dw	KEY_TYPE_AND_NAME
 	db	1Eh
-	dw	L_A956
+	dw	KEY_IF_NAMED
 	db	20h
-	dw	L_A956
+	dw	KEY_IF_NAMED
 	db	21h
-	dw	L_A956
+	dw	KEY_IF_NAMED
 	db	2Eh
-	dw	L_A956
+	dw	KEY_IF_NAMED
 	db	33h
-	dw	L_A956
+	dw	KEY_IF_NAMED
 	db	38h
-	dw	L_A956
-	dw	L_A95C
-sub_A83E:	push	bp
+	dw	KEY_IF_NAMED
+	dw	KEY_NONE
+; MAKE_TYPE_KEY: (/Vt) build the key of the COMENT E3h record at SI in TYPE_KEY_BUFFER: name, size, kind, and what
+; follows for that kind, each type index replaced by its shared type. HASH_BUCKET becomes the sum of the parts, or
+; FFFFh for a type that cannot be shared. The handlers KEY_xx are the ends of this routine.
+MAKE_TYPE_KEY:	push	bp
 	mov	bp, sp
 	sub	sp, 4
 	push	di
@@ -2132,23 +2143,23 @@ sub_A83E:	push	bp
 	mov	bh, bl
 	mov	bl, byte ptr [si]
 @@1:	inc	si
-	mov	word ptr ds:[V_5494], bx
+	mov	word ptr ds:[TYPE_KEY_INDEX], bx
 	push	ds
 	pop	es
-	mov	di, 2ACh
+	mov	di, TYPE_KEY_BUFFER
 	inc	di
 	cld
 	xor	ax, ax
 	mov	al, byte ptr [si]
-	mov	word ptr [bp-4], ax
-	call	sub_A894
+	mov	word ptr [bp+MTK_NAME_LENGTH], ax
+	call	KEY_ADD_NAME
 	xor	dl, dh
 	lodsw
 	stosw
 	add	dx, ax
 	lodsb
 	cbw
-	mov	word ptr ds:[V_5492], ax
+	mov	word ptr ds:[TYPE_KEY_KIND], ax
 	stosb
 	xor	ah, ah
 	add	dx, ax
@@ -2167,7 +2178,8 @@ sub_A83E:	push	bp
 	push	ds
 	pop	es
 	ret
-sub_A894:	xor	ax, ax
+; KEY_ADD_NAME: add a counted name to the key, as its name entry (0 when empty).
+KEY_ADD_NAME:	xor	ax, ax
 	lodsb
 	and	ax, ax
 	je	@@1
@@ -2186,7 +2198,8 @@ sub_A894:	xor	ax, ax
 @@1:	add	dx, ax
 	stosw
 	ret
-sub_A8B8:	call	sub_AB13
+; KEY_ADD_TYPE: add a type index to the key, as the shared type; CF set when that is not known yet.
+KEY_ADD_TYPE:	call	READ_KNOWN_TYPE_INDEX
 	push	ds
 	pop	es
 	cmp	bx, -1
@@ -2198,19 +2211,23 @@ sub_A8B8:	call	sub_AB13
 	jmp	@@2
 @@1:	stc
 @@2:	ret
-sub_A8CC:	lodsw
+; KEY_ADD_WORD: add a word to the key.
+KEY_ADD_WORD:	lodsw
 	stosw
 	add	dx, ax
 	ret
-sub_A8D1:	lodsb
+; KEY_ADD_BYTE: add a byte to the key.
+KEY_ADD_BYTE:	lodsb
 	stosb
 	xor	ah, ah
 	add	dx, ax
 	ret
-L_A8D8:	call	sub_A8D1
-	jmp	L_A96A
-L_A8DE:	call	sub_A8B8
-	jb	L_A95C
+; KEY_BYTE: kind 24h: one byte.
+KEY_BYTE:	call	KEY_ADD_BYTE
+	jmp	KEY_DONE
+; KEY_TYPE_AND_WORDS: kinds 4, 5, 6, 8, 9, 0Ah and 0Ch: a type and four words.
+KEY_TYPE_AND_WORDS:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
 	mov	ax, bx
 	stosw
 	add	dx, ax
@@ -2226,28 +2243,33 @@ L_A8DE:	call	sub_A8B8
 	lodsw
 	add	dx, ax
 	stosw
-	jmp	L_A96A
-L_A8FA:	call	sub_A8B8
-	jb	L_A95C
-	call	sub_A8D1
-	jmp	L_A96A
-L_A904:	call	sub_A8B8
-	jb	L_A95C
-	jmp	L_A96A
-L_A90B:	call	sub_A8CC
-	jmp	L_A904
-L_A910:	call	sub_A8B8
-	jb	L_A95C
-	call	sub_A8CC
-	jmp	L_A96A
-L_A91A:	call	sub_A8B8
-	jb	L_A95C
-	call	sub_A8CC
+	jmp	KEY_DONE
+; KEY_TYPE_AND_BYTE: kinds 15h-19h, 34h and 35h: a type and a byte.
+KEY_TYPE_AND_BYTE:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
+	call	KEY_ADD_BYTE
+	jmp	KEY_DONE
+; KEY_TYPE: kind 1Ah: a type.
+KEY_TYPE:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
+	jmp	KEY_DONE
+; KEY_WORD_AND_TYPE: kind 1Bh: a word and a type.
+KEY_WORD_AND_TYPE:	call	KEY_ADD_WORD
+	jmp	KEY_TYPE
+; KEY_TYPE_AND_WORD: kind 23h: a type and a word.
+KEY_TYPE_AND_WORD:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
+	call	KEY_ADD_WORD
+	jmp	KEY_DONE
+; KEY_TYPE_2D: kind 2Dh, as E3_TYPE_2D reads it.
+KEY_TYPE_2D:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
+	call	KEY_ADD_WORD
 	mov	cl, ah
 	test	cl, 1
-	je	L_A96A
-	call	sub_A8B8
-	jb	L_A95C
+	je	KEY_DONE
+	call	KEY_ADD_TYPE
+	jb	KEY_NONE
 	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
@@ -2260,28 +2282,33 @@ L_A91A:	call	sub_A8B8
 	stosw
 	add	dx, ax
 	test	cl, 8
-	jne	L_A96A
-	call	sub_A894
-	jmp	L_A96A
-L_A94C:	call	sub_A8B8
-	jb	L_A95C
-	call	sub_A894
-	jmp	L_A96A
-L_A956:	cmp	word ptr [bp-4], 0
-	jne	L_A96A
-L_A95C:	mov	word ptr ds:[HASH_BUCKET], -1
-	mov	di, 2ACh
+	jne	KEY_DONE
+	call	KEY_ADD_NAME
+	jmp	KEY_DONE
+; KEY_TYPE_AND_NAME: kind 30h: a type and a name.
+KEY_TYPE_AND_NAME:	call	KEY_ADD_TYPE
+	jb	KEY_NONE
+	call	KEY_ADD_NAME
+	jmp	KEY_DONE
+; KEY_IF_NAMED: a type with members can be shared when it has a name.
+KEY_IF_NAMED:	cmp	word ptr [bp+MTK_NAME_LENGTH], 0
+	jne	KEY_DONE
+; KEY_NONE: no key: the type is not shared.
+KEY_NONE:	mov	word ptr ds:[HASH_BUCKET], -1
+	mov	di, TYPE_KEY_BUFFER
 	xor	al, al
 	stosb
-	jmp	L_A979
-L_A96A:	and	dx, 7Eh
+	jmp	KEY_RETURN
+; KEY_DONE: the key is complete: store its length and bucket.
+KEY_DONE:	and	dx, 7Eh
 	mov	word ptr ds:[HASH_BUCKET], dx
-	mov	ax, 2ACh
+	mov	ax, TYPE_KEY_BUFFER
 	xchg	di, ax
 	sub	ax, di
 	dec	ax
 	stosb
-L_A979:	pop	dx
+; KEY_RETURN: the end of MAKE_TYPE_KEY.
+KEY_RETURN:	pop	dx
 	pop	cx
 	pop	bx
 	pop	ax
@@ -2289,13 +2316,15 @@ L_A979:	pop	dx
 	mov	sp, bp
 	pop	bp
 	ret
-sub_A982:	push	si
+; FIND_TYPE: look for the type with the key in TYPE_KEY_BUFFER: CF clear and DI the type, or CF set and BX (in pool DX
+; = 0, or in the hash table) the end of the chain.
+FIND_TYPE:	push	si
 	push	ax
 	push	cx
 	push	bp
-	mov	si, 2ACh
+	mov	si, TYPE_KEY_BUFFER
 	mov	bx, word ptr ds:[HASH_BUCKET]
-	add	bx, 94CAh
+	add	bx, TYPE_HASH_TABLE
 	mov	dx, ds
 	mov	di, word ptr [bx]
 	cmp	di, -1
@@ -2310,7 +2339,7 @@ sub_A982:	push	si
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_094A]
+	mov	es, word ptr [di+TYPE_POOL_SEGS]
 	pop	di
 	add	di, 6
 	inc	di
@@ -2336,33 +2365,34 @@ sub_A982:	push	si
 	pop	si
 	stc
 	ret
-sub_A9D9:	push	si
+; ADD_UNSHARED_TYPE: a new type entry that is in no bucket.
+ADD_UNSHARED_TYPE:	push	si
 	push	ax
 	push	bx
 	push	cx
 	push	dx
 	push	bp
-	mov	si, 2ACh
+	mov	si, TYPE_KEY_BUFFER
 	xor	ax, ax
 	lodsb
 	mov	cx, ax
 	add	ax, 0Ah
 	and	al, 0FCh
 	push	bx
-	mov	bx, word ptr ds:[NAME_LIST_CURRENT_POOL]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
 	jmp	@@3
 @@1:	cmp	di, word ptr [bx]
 	ja	@@3
-	xchg	word ptr [bx+2], di
+	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@2:	push	di
 	mov	ax, -1
 	stosw
 	stosw
-	mov	ax, word ptr ds:[V_5492]
+	mov	ax, word ptr ds:[TYPE_KEY_KIND]
 	stosb
 	xor	ax, ax
 	stosb
@@ -2383,34 +2413,35 @@ sub_A9D9:	push	si
 @@3:	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@2
-	call	sub_54C4
-sub_AA2C:	push	si
+	call	SHARED_DEBUG_OVERFLOW
+; ADD_TYPE: a new type entry at the end of the chain that FIND_TYPE left in BX and DX.
+ADD_TYPE:	push	si
 	push	ax
 	push	bx
 	push	cx
 	push	dx
 	push	bp
-	mov	si, 2ACh
+	mov	si, TYPE_KEY_BUFFER
 	xor	ax, ax
 	lodsb
 	mov	cx, ax
 	add	ax, 0Ah
 	and	al, 0FCh
 	push	bx
-	mov	bx, word ptr ds:[NAME_LIST_CURRENT_POOL]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
 	jmp	@@4
 @@1:	cmp	di, word ptr [bx]
 	ja	@@4
-	xchg	word ptr [bx+2], di
+	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@2:	push	di
 	mov	ax, -1
 	stosw
 	stosw
-	mov	ax, word ptr ds:[V_5492]
+	mov	ax, word ptr ds:[TYPE_KEY_KIND]
 	stosb
 	xor	ax, ax
 	stosb
@@ -2429,7 +2460,7 @@ sub_AA2C:	push	si
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+V_094A]
+	mov	ds, word ptr [bx+TYPE_POOL_SEGS]
 	pop	bx
 @@3:	mov	word ptr [bx], di
 	pop	ds
@@ -2443,8 +2474,10 @@ sub_AA2C:	push	si
 @@4:	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@2
-	call	sub_54C4
-sub_AA96:	sub	bx, bx
+	call	SHARED_DEBUG_OVERFLOW
+; READ_TYPE_INDEX: read a type index at SI, one or two bytes. Below 18h it is itself (a predefined type); else BX is
+; in pass 1 the shared type, FFFFh when not known yet, and in pass 2 its number.
+READ_TYPE_INDEX:	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
 	inc	si
@@ -2458,11 +2491,11 @@ sub_AA96:	sub	bx, bx
 	jb	@@3
 	sub	bx, 18h
 	push	si
-	mov	si, 0A02h
-	cmp	bx, 7FC0h
+	mov	si, TYPE_DATA_POOL+PL_SEG
+	cmp	bx, WORD_TABLE_HALF
 	jb	@@2
-	sub	bx, 7FC0h
-	mov	si, 0A0Ah
+	sub	bx, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	bx, 1
 	pop	si
@@ -2472,22 +2505,22 @@ sub_AA96:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+V_094A]
+	mov	es, word ptr [bx+TYPE_POOL_SEGS]
 	pop	bx
-	mov	bx, word ptr es:[bx+2]
+	mov	bx, word ptr es:[bx+TY_NUMBER]
 	ret
-@@3:	cmp	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], -1
+@@3:	cmp	word ptr ds:[LAST_TYPE_REF], -1
 	je	@@6
 	sub	bx, 18h
-	add	bx, word ptr ds:[V_06EC]
-	cmp	bx, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
+	add	bx, word ptr ds:[MODULE_TYPE_REF_START]
+	cmp	bx, word ptr ds:[LAST_TYPE_REF]
 	ja	@@6
 	push	si
-	mov	si, 0A0Ah
-	cmp	bx, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	bx, WORD_TABLE_HALF
 	jb	@@4
-	sub	bx, 7FC0h
-	mov	si, 0A12h
+	sub	bx, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@4:	mov	es, word ptr [si]
 	shl	bx, 1
 	pop	si
@@ -2495,7 +2528,8 @@ sub_AA96:	sub	bx, bx
 @@5:	ret
 @@6:	mov	bx, -1
 	ret
-sub_AB13:	sub	bx, bx
+; READ_KNOWN_TYPE_INDEX: the same for a key; FFFFh in pass 2 too, for a type that is not written yet.
+READ_KNOWN_TYPE_INDEX:	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
 	inc	si
@@ -2505,18 +2539,18 @@ sub_AB13:	sub	bx, bx
 @@1:	inc	si
 	cmp	bx, 18h
 	jb	@@4
-	cmp	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], -1
+	cmp	word ptr ds:[LAST_TYPE_REF], -1
 	je	@@5
 	sub	bx, 18h
-	add	bx, word ptr ds:[V_06EC]
-	cmp	bx, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
+	add	bx, word ptr ds:[MODULE_TYPE_REF_START]
+	cmp	bx, word ptr ds:[LAST_TYPE_REF]
 	ja	@@5
 	push	si
-	mov	si, 0A0Ah
-	cmp	bx, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	bx, WORD_TABLE_HALF
 	jb	@@2
-	sub	bx, 7FC0h
-	mov	si, 0A12h
+	sub	bx, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	bx, 1
 	pop	si
@@ -2531,25 +2565,27 @@ sub_AB13:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+V_094A]
+	mov	es, word ptr [bx+TYPE_POOL_SEGS]
 	pop	bx
-	cmp	byte ptr es:[bx+5], 0
+	cmp	byte ptr es:[bx+TY_WRITTEN], 0
 	je	@@5
-	mov	bx, word ptr es:[bx+2]
+	mov	bx, word ptr es:[bx+TY_NUMBER]
 @@4:	ret
 @@5:	mov	bx, -1
 	ret
-sub_AB80:	push	bx
+; READ_MEMBER_LIST: (/Vt; DX 1 for an enum) add the members of the record to the type data pool, 5 bytes each: info,
+; name entry, type or value. CF clear when the list is complete: AX its length, CX its bytes.
+READ_MEMBER_LIST:	push	bx
 	push	dx
 	push	di
-	mov	word ptr ds:[V_54C7], dx
+	mov	word ptr ds:[MEMBER_LIST_IS_ENUM], dx
 	xor	dx, dx
-	mov	byte ptr ds:[V_54C4], 0
-@@1:	inc	word ptr ds:[V_54C2]
+	mov	byte ptr ds:[MEMBER_LIST_ENDED], 0
+@@1:	inc	word ptr ds:[MEMBER_LIST_LENGTH]
 	lodsb
 	test	al, 80h
 	je	@@2
-	inc	byte ptr ds:[V_54C4]
+	inc	byte ptr ds:[MEMBER_LIST_ENDED]
 @@2:	cmp	al, 40h
 	je	@@7
 	cmp	al, 0C0h
@@ -2560,28 +2596,28 @@ sub_AB80:	push	bx
 	mov	bx, ax
 	and	ax, ax
 	je	@@3
-	call	sub_AC33
+	call	ENTER_MEMBER_NAME
 @@3:	mov	cx, 5
 	add	dx, cx
 	mov	di, cx
 	push	di
-	mov	di, 9FEh
+	mov	di, TYPE_DATA_POOL
 	call	ALLOC_FROM_POOL
 	jae	@@4
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@4:	pop	ax
 	stosb
 	mov	ax, bx
 	stosw
-	cmp	word ptr ds:[V_54C7], 0
+	cmp	word ptr ds:[MEMBER_LIST_IS_ENUM], 0
 	je	@@5
 	lodsw
 	mov	bx, ax
 	jmp	@@6
 @@5:	push	di
-	call	sub_AA96
+	call	READ_TYPE_INDEX
 	pop	di
-	mov	es, word ptr ds:[V_0A02]
+	mov	es, word ptr ds:[TYPE_DATA_SEG]
 @@6:	mov	ax, bx
 	stosw
 	jmp	@@9
@@ -2589,39 +2625,40 @@ sub_AB80:	push	bx
 	mov	cx, 5
 	mov	di, cx
 	push	di
-	mov	di, 9FEh
+	mov	di, TYPE_DATA_POOL
 	call	ALLOC_FROM_POOL
 	jae	@@8
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@8:	stosb
 	movsw
 	movsw
 @@9:	cmp	si, word ptr ds:[RECORD_END]
 	jb	@@1
-	cmp	byte ptr ds:[V_54C4], 0
+	cmp	byte ptr ds:[MEMBER_LIST_ENDED], 0
 	je	@@10
-	mov	byte ptr ds:[V_54C4], 0
-	mov	cx, word ptr ds:[FILE_NO_DEBUG+2]
+	mov	byte ptr ds:[MEMBER_LIST_ENDED], 0
+	mov	cx, word ptr ds:[MEMBER_LIST_BYTES]
 	add	cx, dx
-	mov	word ptr ds:[FILE_NO_DEBUG+2], 0
-	mov	ax, word ptr ds:[V_54C2]
-	mov	word ptr ds:[V_54C2], 0
-	mov	word ptr ds:[V_0A00], 0
+	mov	word ptr ds:[MEMBER_LIST_BYTES], 0
+	mov	ax, word ptr ds:[MEMBER_LIST_LENGTH]
+	mov	word ptr ds:[MEMBER_LIST_LENGTH], 0
+	mov	word ptr ds:[TYPE_DATA_END], 0
 	clc
 	pop	di
 	pop	dx
 	pop	bx
 	ret
-@@10:	add	word ptr ds:[FILE_NO_DEBUG+2], dx
+@@10:	add	word ptr ds:[MEMBER_LIST_BYTES], dx
 	stc
 	pop	di
 	pop	dx
 	pop	bx
 	ret
-sub_AC33:	inc	ax
+; ENTER_MEMBER_NAME: look the member's name up, with its case; BX the name entry.
+ENTER_MEMBER_NAME:	inc	ax
 	mov	cx, ax
 	dec	si
-	mov	di, 2ACh
+	mov	di, TYPE_KEY_BUFFER
 	push	ds
 	pop	es
 	shr	cx, 1
@@ -2630,7 +2667,7 @@ sub_AC33:	inc	ax
 	rep	movsb
 	push	si
 	push	dx
-	mov	si, 2ACh
+	mov	si, TYPE_KEY_BUFFER
 	push	word ptr ds:[CASE_SENSITIVE]
 	mov	byte ptr ds:[CASE_SENSITIVE], 1
 	xor	ax, ax
@@ -2640,17 +2677,18 @@ sub_AC33:	inc	ax
 	pop	dx
 	pop	si
 	ret
-sub_AC5E:	push	bx
+; SKIP_MEMBER_LIST: as READ_MEMBER_LIST, without keeping anything.
+SKIP_MEMBER_LIST:	push	bx
 	push	dx
 	push	di
-	mov	word ptr ds:[V_54C7], dx
+	mov	word ptr ds:[MEMBER_LIST_IS_ENUM], dx
 	push	si
-	mov	byte ptr ds:[V_54C4], 0
-@@1:	inc	word ptr ds:[V_54C2]
+	mov	byte ptr ds:[MEMBER_LIST_ENDED], 0
+@@1:	inc	word ptr ds:[MEMBER_LIST_LENGTH]
 	lodsb
 	test	al, 80h
 	je	@@2
-	inc	byte ptr ds:[V_54C4]
+	inc	byte ptr ds:[MEMBER_LIST_ENDED]
 @@2:	cmp	al, 40h
 	je	@@5
 	cmp	al, 0C0h
@@ -2658,7 +2696,7 @@ sub_AC5E:	push	bx
 	lodsb
 	cbw
 	add	si, ax
-	cmp	word ptr ds:[V_54C7], 0
+	cmp	word ptr ds:[MEMBER_LIST_IS_ENUM], 0
 	je	@@3
 	lodsw
 	jmp	@@4
@@ -2672,12 +2710,12 @@ sub_AC5E:	push	bx
 	mov	bx, si
 	sub	bx, ax
 	add	dx, bx
-	cmp	byte ptr ds:[V_54C4], 0
+	cmp	byte ptr ds:[MEMBER_LIST_ENDED], 0
 	je	@@7
-	mov	byte ptr ds:[V_54C4], 0
-	mov	ax, word ptr ds:[V_54C2]
-	mov	word ptr ds:[V_54C2], 0
-	mov	word ptr ds:[V_0A00], 0
+	mov	byte ptr ds:[MEMBER_LIST_ENDED], 0
+	mov	ax, word ptr ds:[MEMBER_LIST_LENGTH]
+	mov	word ptr ds:[MEMBER_LIST_LENGTH], 0
+	mov	word ptr ds:[TYPE_DATA_END], 0
 	clc
 	pop	di
 	pop	dx
@@ -2688,7 +2726,8 @@ sub_AC5E:	push	bx
 	pop	dx
 	pop	bx
 	ret
-sub_ACCB:	push	ax
+; HASH_MEMBER_LIST: HASH_BUCKET of the CX bytes in the type data pool.
+HASH_MEMBER_LIST:	push	ax
 	push	bx
 	push	cx
 	push	dx
@@ -2701,7 +2740,7 @@ sub_ACCB:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+V_0A02]
+	mov	ds, word ptr [si+TYPE_DATA_SEG]
 	pop	si
 	mov	bx, cx
 @@1:	lodsb
@@ -2724,18 +2763,20 @@ sub_ACCB:	push	ax
 	pop	bx
 	pop	ax
 	ret
-sub_AD05:	push	si
+; FIND_MEMBER_LIST: look for a list equal to the one in the type data pool: CF clear and DI the list, or CF set and
+; the end of the chain as in FIND_TYPE.
+FIND_MEMBER_LIST:	push	si
 	push	ax
 	push	cx
 	push	bp
 	mov	bx, word ptr ds:[HASH_BUCKET]
-	add	bx, 954Ah
+	add	bx, LIST_HASH_TABLE
 	mov	dx, ds
 	mov	si, word ptr [bx]
 	cmp	si, -1
 	je	@@4
 	xor	di, di
-	mov	es, word ptr ds:[V_0A02]
+	mov	es, word ptr ds:[TYPE_DATA_SEG]
 	mov	dx, cx
 	push	ds
 @@1:	mov	bp, si
@@ -2747,9 +2788,9 @@ sub_AD05:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+V_096A]
+	mov	ds, word ptr [si+MEMBER_LIST_POOL_SEGS]
 	pop	si
-	cmp	ax, word ptr [si+4]
+	cmp	ax, word ptr [si+ML_LENGTH]
 	jne	@@2
 	add	si, 7
 	repe	cmpsb
@@ -2778,7 +2819,8 @@ sub_AD05:	push	si
 	pop	si
 	stc
 	ret
-sub_AD66:	push	si
+; ADD_MEMBER_LIST: a new entry with that list, at the end of the chain.
+ADD_MEMBER_LIST:	push	si
 	push	ax
 	push	bx
 	push	cx
@@ -2789,14 +2831,14 @@ sub_AD66:	push	si
 	add	ax, 0Ah
 	and	al, 0FCh
 	push	bx
-	mov	bx, word ptr ds:[V_096C]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[MEMBER_LIST_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
 	jmp	@@4
 @@1:	cmp	di, word ptr [bx]
 	ja	@@4
-	xchg	word ptr [bx+2], di
+	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@2:	pop	ax
 	push	di
@@ -2808,7 +2850,7 @@ sub_AD66:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+V_0A02]
+	mov	ds, word ptr [si+TYPE_DATA_SEG]
 	pop	si
 	mov	ax, -1
 	stosw
@@ -2831,7 +2873,7 @@ sub_AD66:	push	si
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+V_096A]
+	mov	ds, word ptr [bx+MEMBER_LIST_POOL_SEGS]
 	pop	bx
 @@3:	mov	word ptr [bx], di
 	pop	ds
@@ -2845,8 +2887,9 @@ sub_AD66:	push	si
 @@4:	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@2
-	call	sub_54C4
-sub_ADDA:	sub	bx, bx
+	call	SHARED_DEBUG_OVERFLOW
+; READ_LIST_INDEX: read the index of a member list at SI: BX the number of the shared list's first member, 0 for none.
+READ_LIST_INDEX:	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
 	inc	si
@@ -2857,13 +2900,13 @@ sub_ADDA:	sub	bx, bx
 	or	bx, bx
 	je	@@3
 	dec	bx
-	add	bx, word ptr ds:[V_06E8]
+	add	bx, word ptr ds:[MODULE_MEMBER_START]
 	push	si
-	mov	si, 0A1Ah
-	cmp	bx, 7FC0h
+	mov	si, LIST_REF_POOLS+PL_SEG
+	cmp	bx, WORD_TABLE_HALF
 	jb	@@2
-	sub	bx, 7FC0h
-	mov	si, 0A22h
+	sub	bx, WORD_TABLE_HALF
+	mov	si, LIST_REF_POOLS+1*POOL_STEP+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	bx, 1
 	pop	si
@@ -2873,30 +2916,31 @@ sub_ADDA:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+V_096A]
+	mov	es, word ptr [bx+MEMBER_LIST_POOL_SEGS]
 	pop	bx
-	mov	bx, word ptr es:[bx+2]
+	mov	bx, word ptr es:[bx+ML_NUMBER]
 @@3:	ret
-sub_AE1F:	push	ax
+; PACK_TYPE_REFS: close up the module's type references, leaving out the indexes that it did not use.
+PACK_TYPE_REFS:	push	ax
 	push	bx
 	push	cx
 	push	dx
 	push	si
 	push	di
-	mov	cx, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
-	sub	cx, word ptr ds:[V_06EC]
+	mov	cx, word ptr ds:[LAST_TYPE_REF]
+	sub	cx, word ptr ds:[MODULE_TYPE_REF_START]
 	inc	cx
 	cmp	cx, 2
 	jle	@@6
-	mov	di, word ptr ds:[V_06EC]
+	mov	di, word ptr ds:[MODULE_TYPE_REF_START]
 	mov	si, di
 @@1:	push	di
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@2
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -2910,11 +2954,11 @@ sub_AE1F:	push	ax
 	mov	word ptr es:[di], -1
 	mov	di, si
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@4
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@4:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -2924,11 +2968,11 @@ sub_AE1F:	push	ax
 	inc	di
 	loop	@@1
 @@5:	mov	cx, si
-	mov	ax, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
+	mov	ax, word ptr ds:[LAST_TYPE_REF]
 	dec	si
-	mov	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], si
-	mov	si, 0A06h
-	call	sub_6337
+	mov	word ptr ds:[LAST_TYPE_REF], si
+	mov	si, TYPE_REF_POOLS
+	call	SET_WORD_TABLE_END
 @@6:	pop	di
 	pop	si
 	pop	dx
@@ -2936,45 +2980,47 @@ sub_AE1F:	push	ax
 	pop	bx
 	pop	ax
 	ret
-sub_AE9B:	push	ax
+; BUILD_MODULE_TYPES: (pass 2, /Vt) make the table in the type data pool that gives the shared type of each type index
+; of the module; a type that takes two indexes leaves the second one FFFFh.
+BUILD_MODULE_TYPES:	push	ax
 	push	bx
 	push	cx
 	push	dx
 	push	si
 	push	di
-	mov	ax, word ptr ds:[V_06EE]
+	mov	ax, word ptr ds:[MODULE_TYPE_REF_COUNT]
 	cmp	ax, 0
 	je	@@5
-	mov	word ptr ds:[V_0A00], 0
+	mov	word ptr ds:[TYPE_DATA_END], 0
 	mov	cx, ax
 	shl	ax, 1
 	shl	ax, 1
 	mov	di, ax
 	push	di
-	mov	di, 9FEh
+	mov	di, TYPE_DATA_POOL
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	xor	si, si
-	mov	di, word ptr ds:[V_06EC]
+	mov	di, word ptr ds:[MODULE_TYPE_REF_START]
 @@2:	push	di
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@3
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@3:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
 	mov	bx, word ptr es:[di]
 	mov	di, si
 	push	si
-	mov	si, 0A02h
-	cmp	di, 7FC0h
+	mov	si, TYPE_DATA_POOL+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@4
-	sub	di, 7FC0h
-	mov	si, 0A0Ah
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+PL_SEG
 @@4:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -2986,10 +3032,10 @@ sub_AE9B:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_094A]
+	mov	es, word ptr [di+TYPE_POOL_SEGS]
 	pop	di
 	xor	ax, ax
-	mov	al, byte ptr es:[di+4]
+	mov	al, byte ptr es:[di+TY_KIND]
 	mov	bx, offset TYPE_COUNT_BYTES
 	xlat	cs:[bx]
 	cbw

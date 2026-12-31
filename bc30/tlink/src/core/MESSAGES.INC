@@ -1,5 +1,5 @@
 ; MESSAGES.INC: the numbers of the messages.
-; FATAL, ERROR and WARNING take one of these; MESSAGES.ASM has the texts.
+; FATAL, ERROR and WARNING take one of these; MSGTEXT.ASM has the texts.
 M_NO_DPMIMEM	equ	0	; unable to open 'dpmimem.dll'
 M_NE_HEADER_OVERFLOW	equ	1	; New Executable header overflowed 64K
 M_GENERAL_ERROR	equ	2	; General error

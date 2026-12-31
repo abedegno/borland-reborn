@@ -59,7 +59,7 @@ PREDEFINED_NAMES	label	byte
 	db	80h
 	dw	offset S_FAR_BSS, FAR_BSS_NAME
 	db	80h
-	dw	offset S_LIBRARY, FAR_BSS_NAME+2
+	dw	offset S_LIBRARY, LIBRARY_NAME
 	db	80h
 	dw	offset S_COMDEF, COMDEF_NAME
 	db	80h

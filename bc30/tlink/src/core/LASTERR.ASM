@@ -1,4 +1,4 @@
-; LASTERR.ASM: the number of the last error message. The IDE compares it with the numbers it gets; a warning has a higher one.
+; LASTERR.ASM: the number of the last error message. The IDE, which has the same source, compares it with the numbers it gets; a warning has a higher one.
 	include	LINKER.INC
 
 

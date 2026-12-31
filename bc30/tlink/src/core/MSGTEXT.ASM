@@ -1,4 +1,4 @@
-; MESSAGES.ASM: the texts of the messages and the table of their places.
+; MSGTEXT.ASM: the texts of the messages and the table of their places.
 	include	LINKER.INC
 MESSAGES	segment para public 'MESSAGES'
 MSG_NO_DPMIMEM	db	"unable to open 'dpmimem.dll'", 0

@@ -1,5 +1,4 @@
-; CMDLINE.ASM: the command line, response files and TLINK.CFG: the options and the names of the files. Not in the IDE,
-; which fills in the options itself (GET_OPTIONS in IDEHOST).
+; CMDLINE.ASM: the command line, response files and TLINK.CFG: the options and the names of the files.
 	include	LINKER.INC
 
 RC_DEFAULT_LIST	equ	-2	; BX on entry: list whose first name gives a missing field its default name (OBJ_FILE_LIST, OUTPUT_NAME_LIST or 0); cleared once used
@@ -399,7 +398,7 @@ NEXT_CMDLINE_CHAR:	push	bx
 	mov	bl, 6Dh
 	call	SET_OUTPUT_EXT
 	jmp	@@1
-@@72:	mov	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+@@72:	mov	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jmp	@@1
 @@73:	mov	byte ptr ds:[OUTPUT_FILE_KIND], 2
 	jmp	@@1
@@ -587,7 +586,7 @@ OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0
 ; FFh (TLINK.CFG not found yet, so it looks again on each call) it first looks for TLINK.CFG
 ; (LOCATE_FILE, then the program's directory on DOS 3+) and opens it as the response input.
 ; Opens '@file' response files (not nested), adds the default extension to names without
-; one, counts names in FIELD_NAME_COUNT. Returns BL = 1 when an extension was added. Called
+; one, counts names. Returns BL = 1 when an extension was added. Called
 ; five times by GET_OPTIONS.
 READ_FIELD:	push	bp
 	mov	bp, sp
@@ -758,7 +757,7 @@ READ_FIELD:	push	bp
 ; files (.obj; no names -> SHOW_SYNTAX), output (.exe, .com or .dll; default name from the
 ; first object file), map (.map; default from the output name), libraries (.lib) and the .def
 ; file. TLINK.CFG and '@' response files are read as part of these fields.
-GET_OPTIONS:	mov	di, 17Eh
+GET_OPTIONS:	mov	di, FIRST_OPTION
 	mov	cx, 29h
 	xor	ax, ax
 	push	ds

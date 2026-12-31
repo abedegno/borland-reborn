@@ -79,7 +79,7 @@ HEX_VALUE:	cmp	al, 30h
 	jmp	@@5
 @@4:	stc
 @@5:	ret
-; DEF_POOL: a far-heap pool (POOL_INIT) of CX bytes for the list at BX, with its first CX bytes
+; DEF_POOL: a far-heap pool (NEWBLOCK) of CX bytes for the list at BX, with its first CX bytes
 ; counted as used (PL_FREE = PL_LIMIT = CX), so that offset 0 is never an entry.
 DEF_POOL:	push	ds
 	lea	ax, [bx+PL_SEG]
@@ -751,7 +751,7 @@ DEF_ADD_NAME:	mov	dx, cx
 	mov	di, DEF_NAME_POOL_SEG-4
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	xor	ax, ax
 	stosw
 	mov	si, bx
@@ -981,7 +981,7 @@ DEF_SEGMENTS:	call	DEF_TOKEN
 	mov	di, DEF_RECORD_POOL_SEG-4
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	push	di
 	mov	cx, 7
 	xor	ax, ax
@@ -1118,7 +1118,7 @@ DEF_EXPORTS:	call	DEF_TOKEN
 	mov	di, DEF_RECORD_POOL_SEG-4
 	call	ALLOC_FROM_POOL
 	jae	@@9
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@9:	push	di
 	mov	cx, 5
 	mov	si, NEW_EXPORT_RECORD
@@ -1201,7 +1201,7 @@ DEF_IMPORTS:	call	DEF_TOKEN
 	mov	di, DEF_RECORD_POOL_SEG-4
 	call	ALLOC_FROM_POOL
 	jae	@@6
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@6:	push	di
 	mov	si, NEW_IMPORT_RECORD
 	mov	cx, 5
@@ -1284,7 +1284,7 @@ CREATE_RESIDENT_TABLE:	nop
 	mov	di, RESIDENT_NAMES_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@5
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@5:	mov	byte ptr es:[di], 0
 	mov	cx, word ptr ds:[RESIDENT_NAMES_SIZE]
 	pop	di
@@ -1326,7 +1326,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	mov	di, EXPORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@4
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@4:	mov	word ptr es:[di], si
 @@5:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	mov	si, word ptr es:[si]
@@ -1420,7 +1420,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	push	si
 	xor	di, di
 	push	di
-	mov	bx, SYMBOL_POOL0_FREE-2
+	mov	bx, SYMBOL_POOLS
 @@22:	push	di
 	and	di, 3
 	shl	di, 1
@@ -1476,7 +1476,7 @@ BUILD_ENTRY_TABLE:	push	bp
 @@26:	cmp	di, word ptr [bx+PL_FREE]
 	jae	@@27
 	jmp	@@23
-@@27:	cmp	bx, SYMBOL_POOL2_FREE-2
+@@27:	cmp	bx, SYMBOL_POOLS+2*POOL_STEP
 	ja	@@28
 	add	bx, 8
 	pop	di
@@ -1507,7 +1507,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	mov	di, ENTRY_TABLE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@34
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@34:	mov	word ptr es:[di], 0
 	mov	ax, word ptr ds:[ENTRY_TABLE_SIZE]
 	pop	dx
@@ -1558,7 +1558,7 @@ NEW_BUNDLE:	push	di
 	mov	di, ENTRY_TABLE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	mov	byte ptr es:[di], 0
 	mov	word ptr [bp+BET_BUNDLE_HEAD], di
 	mov	al, byte ptr [bp+BET_ENTRY_MOVABLE]
@@ -1583,7 +1583,7 @@ ADD_FIXED_ENTRY:	push	di
 	mov	di, ENTRY_TABLE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	mov	byte ptr es:[di], al
 	mov	ax, word ptr [bp+BET_ENTRY_OFFSET]
 	mov	word ptr es:[di+ET_FIXED_OFFSET], ax
@@ -1610,7 +1610,7 @@ ADD_MOVABLE_ENTRY:	push	di
 	mov	word ptr es:[di+ET_MOVABLE_OFFSET], ax
 	pop	di
 	ret
-@@1:	call	sub_6240
+@@1:	call	FAIL_TABLE_LIMIT
 ; SKIP_ORDINALS_BUNDLE: a bundle that skips CX unused ordinals (count CL, segment byte 0), for a gap
 ; in the export ordinals; BET_NEXT_ORDINAL moves past the gap and BET_BUNDLE_KIND becomes FFh so the
 ; next entry starts a new bundle. bug (seen by running): a gap over 255
@@ -1622,7 +1622,7 @@ SKIP_ORDINALS_BUNDLE:	push	di
 	mov	di, ENTRY_TABLE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	mov	byte ptr es:[di], cl
 	mov	byte ptr es:[di+ET_SEGMENT], 0
 	mov	di, word ptr [bp+BET_NEXT_ORDINAL]
@@ -1682,7 +1682,7 @@ MAKE_NONRESIDENT_NAMES:	push	bx
 	mov	di, NONRESIDENT_NAMES_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@4
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@4:	mov	byte ptr es:[di], 0
 	mov	cx, word ptr ds:[NONRESIDENT_NAMES_SIZE]
 	nop
@@ -1704,7 +1704,7 @@ ADD_RESIDENT_NAME:	push	cx
 	mov	di, RESIDENT_NAMES_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	mov	si, EXPORT_NAME_BUFFER
 	pop	cx
 	rep	movsb
@@ -1727,7 +1727,7 @@ ADD_NONRESIDENT_NAME:	push	si
 	mov	di, NONRESIDENT_NAMES_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	mov	si, EXPORT_NAME_BUFFER
 	pop	cx
 	rep	movsb
@@ -2021,7 +2021,7 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	mov	di, EXPORT_LIST_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@10
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@10:	mov	word ptr [bp+AO_ORDINAL_BITMAP], di
 	xor	al, al
 	cld
@@ -2207,11 +2207,11 @@ LOOK_UP_ENTRY_NUMBER:	push	bp
 	mov	word ptr [bp+FE_BUNDLE], si
 	cmp	byte ptr es:[si], 0
 	je	@@4
-@@2:	call	sub_D214
+@@2:	call	CHECK_BUNDLE_SEGMENT
 	jb	@@3
-	call	sub_D238
+	call	FIND_IN_BUNDLE
 	jae	@@5
-@@3:	call	sub_D28A
+@@3:	call	NEXT_ENTRY_BUNDLE
 	jb	@@4
 	jmp	@@2
 @@4:	mov	ax, 0FFFFh
@@ -2222,7 +2222,9 @@ LOOK_UP_ENTRY_NUMBER:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret
-sub_D214:	cmp	byte ptr [bp+FE_MOVABLE], 0
+; CHECK_BUNDLE_SEGMENT: CF clear when the entry table bundle at [bp+FE_BUNDLE] can hold the wanted entry: movable, or
+; of its fixed segment.
+CHECK_BUNDLE_SEGMENT:	cmp	byte ptr [bp+FE_MOVABLE], 0
 	jne	@@2
 	mov	si, word ptr [bp+FE_BUNDLE]
 	xor	ax, ax
@@ -2237,7 +2239,8 @@ sub_D214:	cmp	byte ptr [bp+FE_MOVABLE], 0
 	je	@@1
 @@3:	stc
 @@4:	ret
-sub_D238:	mov	si, word ptr [bp+FE_BUNDLE]
+; FIND_IN_BUNDLE: look in the bundle for the wanted offset (and segment): AX its ordinal, or CF set.
+FIND_IN_BUNDLE:	mov	si, word ptr [bp+FE_BUNDLE]
 	xor	cx, cx
 	mov	cl, byte ptr es:[si]
 	mov	dx, word ptr [bp+FE_OFFSET]
@@ -2270,7 +2273,8 @@ sub_D238:	mov	si, word ptr [bp+FE_BUNDLE]
 	sub	ax, cx
 	clc
 @@7:	ret
-sub_D28A:	mov	si, word ptr [bp+FE_BUNDLE]
+; NEXT_ENTRY_BUNDLE: go to the next bundle, counting the ordinals of this one; CF set at the end of the table.
+NEXT_ENTRY_BUNDLE:	mov	si, word ptr [bp+FE_BUNDLE]
 	xor	cx, cx
 	mov	cl, byte ptr es:[si]
 	add	word ptr [bp+FE_FIRST_ORDINAL], cx
@@ -2362,7 +2366,7 @@ NEW_IMPORT:	push	bx
 	mov	di, IMPORT_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	push	di
 	mov	si, IMPORT_ENTRY_NAME
 	mov	cx, 0Ch
@@ -2427,7 +2431,7 @@ NEW_EXPORT:	push	ax
 	mov	di, DEF_RECORD_POOL_SEG-4
 	call	ALLOC_FROM_POOL
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	push	di
 	mov	cx, 5
 	xor	ax, ax
@@ -2564,14 +2568,14 @@ TAKE_DEFINITION_FILE:	push	ds
 	push	bx
 	push	ax
 	call	FATAL
-RESOLVE_EXPORT_SYMBOLS:	push	bp
-	mov	bp, sp
 ; RESOLVE_EXPORT_SYMBOLS: (a phase of PERFORM_LINK, NE output) find each export's symbol: unless EX_FLAGS already
 ; has 80h (EXPDEF), hash its entry name and look up its internal name (case per CASE_SENSITIVE_EXPORTS);
 ; store EX_SYMBOL and EX_NAME_ENTRY, set EX_FLAGS 80h, mark the symbol exported and referenced (81h), and
 ; make a not yet needed library module (MD_LINK_ORDER 1) linked (0). An internal name with no symbol
 ; gets the warning M_EXPORT_NOT_PUBLIC; it, and a second export of one symbol, are dropped (EX_ORDINAL
 ; FFFFh).
+RESOLVE_EXPORT_SYMBOLS:	push	bp
+	mov	bp, sp
 	mov	di, word ptr ds:[EXPORT_LIST]
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	jmp	@@10
@@ -2721,7 +2725,8 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 @@13:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	mov	word ptr es:[di+EX_ORDINAL], 0FFFFh
 	jmp	@@9
-APPLY_DEF_STACKSIZE:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
+; MATCH_DEF_SEGMENTS: find the segment entry of each segment that the .DEF file names (class CODE when it gives none).
+MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	push	ax
 	mov	byte ptr ds:[HASH_LOOKUP_MODE], 2
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
@@ -2753,7 +2758,8 @@ APPLY_DEF_STACKSIZE:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	pop	ax
 	mov	byte ptr ds:[HASH_LOOKUP_MODE], al
 	ret
-sub_D724:	push	di
+; FIND_DEF_SEGMENT: the .DEF file's record (SI) of the segment entry SI; CF set and SI 0 when it has none.
+FIND_DEF_SEGMENT:	push	di
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	jmp	@@2
@@ -2766,7 +2772,8 @@ sub_D724:	push	di
 @@3:	mov	si, di
 	pop	di
 	ret
-sub_D741:	push	bp
+; SEGMENT_CODE_ATTRIBUTES: AX: the attributes of a code segment, from CODE and changed by its own line in SEGMENTS.
+SEGMENT_CODE_ATTRIBUTES:	push	bp
 	mov	bp, sp
 	push	bx
 	push	cx
@@ -2775,7 +2782,7 @@ sub_D741:	push	bp
 	mov	si, word ptr [bp+4]
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
 	mov	si, word ptr es:[si+2]
-	call	sub_D724
+	call	FIND_DEF_SEGMENT
 	mov	ax, word ptr ds:[CODE_ATTRIBUTES]
 	jb	@@1
 	mov	bx, word ptr es:[si+8]
@@ -2793,14 +2800,15 @@ sub_D741:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret	2
-sub_D779:	push	bp
+; SAME_CODE_ATTRIBUTES: ZF set when two segments have the same attributes, so that they may be packed together.
+SAME_CODE_ATTRIBUTES:	push	bp
 	mov	bp, sp
 	sub	sp, 2
 	push	word ptr [bp+4]
-	call	sub_D741
+	call	SEGMENT_CODE_ATTRIBUTES
 	mov	word ptr [bp-2], ax
 	push	word ptr [bp+6]
-	call	sub_D741
+	call	SEGMENT_CODE_ATTRIBUTES
 	cmp	ax, word ptr [bp-2]
 	mov	sp, bp
 	pop	bp

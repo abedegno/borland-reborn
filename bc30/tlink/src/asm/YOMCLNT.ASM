@@ -288,7 +288,7 @@ FREEALLDESCRIPTORS	label	far
 ; The linear address of segment BX in DX:AX. In protected mode DPMI knows it.
 SEGMENT_ADDRESS:
 		cmp	word ptr ds:[IN_PROTECTED_MODE],0
-		jne	L_022B
+		jne	@@1
 		mov	ax,bx
 		xor	dx,dx
 		shl	ax,1
@@ -300,17 +300,21 @@ SEGMENT_ADDRESS:
 		shl	ax,1
 		rcl	dx,1
 		ret
-L_022B:
+@@1:
 		mov	ax,6
 		int	31h
 		mov	ax,dx
 		mov	dx,cx
 		ret
 
-; int far pascal YOM_STARTUP(real heap (2 words), lowest and highest room (2 words each), the five words of INITHEAP)
-; Loads the heap library and gives it its heaps. Parameters: [bp+1Ch] the extended heap's size, [bp+18h] the ordinary
-; heap's size, [bp+14h] the bytes to keep free, [bp+0Eh]..[bp+6] what INITHEAP takes. Returns 0, or an error: 1000h no
-; memory, 5000h no library.
+; Parameters of YOM_STARTUP, doublewords except the last:
+YS_EXT_SIZE	equ	1Ah		; bytes for the extended heap
+YS_REAL_SIZE	equ	16h		; bytes for the heap in ordinary memory (protected mode only), 0: none
+YS_KEEP_FREE	equ	12h		; bytes that BOSS shall keep free
+YS_INITHEAP	equ	6		; the five words that INITHEAP takes behind the heaps' segments
+
+; int far pascal YOM_STARTUP(ext size, real size, keep free, five words): loads the heap library and gives it its heaps.
+; Returns 0, or an error: 1000h no memory, 5000h no library.
 		public	YOM_STARTUP
 YOM_STARTUP	proc	far
 		push	bp
@@ -332,7 +336,7 @@ YOM_STARTUP	proc	far
 		int	2Fh		; keep CX:DX bytes free
 		call	far ptr YOM_LOAD_LIBRARY
 		or	ax,ax
-		je	L_027A
+		je	@@1
 		push	ax
 		mov	cx,word ptr ds:[FREE_AT_START+2]
 		mov	dx,word ptr ds:[FREE_AT_START]
@@ -340,8 +344,8 @@ YOM_STARTUP	proc	far
 		mov	bx,17h
 		int	2Fh		; keep CX:DX bytes free
 		pop	ax
-		jmp	L_0459
-L_027A:
+		jmp	@@19
+@@1:
 		xor	cx,cx
 		xor	dx,dx
 		mov	ax,BOSS_SERVICE
@@ -352,13 +356,13 @@ L_027A:
 		mov	ax,word ptr ds:[EXTRA_PARAMETER+2]
 		push	ax
 		call	YOMSETEMSAMT
-		push	word ptr [bp+1Ch]
-		push	word ptr [bp+1Ah]
+		push	word ptr [bp+YS_EXT_SIZE+2]
+		push	word ptr [bp+YS_EXT_SIZE]
 		call	YOMALLOCHEAP
 		mov	word ptr ds:[EXT_HEAP],ax
 		mov	word ptr ds:[EXT_HEAP+2],dx
 		or	dx,dx
-		jne	L_02BE
+		jne	@@2
 		mov	ax,0FFFFh
 		push	ax
 		push	ax
@@ -366,9 +370,9 @@ L_027A:
 		mov	word ptr ds:[EXT_HEAP],ax
 		mov	word ptr ds:[EXT_HEAP+2],dx
 		or	dx,dx
-		jne	L_02BE
-		jmp	L_02E5
-L_02BE:
+		jne	@@2
+		jmp	@@3
+@@2:
 		push	dx
 		push	ax
 		call	YOMGETHEAPSIZE
@@ -380,23 +384,23 @@ L_02BE:
 		mov	cx,word ptr ds:[FREE_AT_START+2]
 		inc	cx
 		cmp	cx,dx
-		jb	L_0326
-		ja	L_02E5
+		jb	@@6
+		ja	@@3
 		cmp	bx,ax
-		jbe	L_0326
-L_02E5:
+		jbe	@@6
+@@3:
 		cmp	word ptr ds:[REAL_HEAP+2],0
-		je	L_02F8
+		je	@@4
 		push	word ptr ds:[REAL_HEAP+2]
 		push	word ptr ds:[REAL_HEAP]
 		call	YOMDEALLOCREALHEAP
-L_02F8:
+@@4:
 		cmp	word ptr ds:[EXT_HEAP+2],0
-		je	L_030B
+		je	@@5
 		push	word ptr ds:[EXT_HEAP+2]
 		push	word ptr ds:[EXT_HEAP]
 		call	YOMDEALLOCHEAP
-L_030B:
+@@5:
 		call	far ptr YOM_FREE_LIBRARY
 		mov	dx,word ptr ds:[FREE_AT_START]
 		mov	cx,word ptr ds:[FREE_AT_START+2]
@@ -404,19 +408,19 @@ L_030B:
 		mov	bx,17h
 		int	2Fh		; keep CX:DX bytes free
 		mov	ax,1000h
-		jmp	L_0459
-L_0326:
+		jmp	@@19
+@@6:
 		mov	bx,word ptr ds:[FREE_AT_START]
 		mov	cx,word ptr ds:[FREE_AT_START+2]
-		cmp	[bp+14h],cx
-		ja	L_0340
-		jb	L_033A
-		cmp	[bp+12h],bx
-		jae	L_0340
-L_033A:
-		mov	[bp+12h],bx
-		mov	[bp+14h],cx
-L_0340:
+		cmp	[bp+YS_KEEP_FREE+2],cx
+		ja	@@8
+		jb	@@7
+		cmp	[bp+YS_KEEP_FREE],bx
+		jae	@@8
+@@7:
+		mov	[bp+YS_KEEP_FREE],bx
+		mov	[bp+YS_KEEP_FREE+2],cx
+@@8:
 		mov	bx,word ptr ds:[EXT_HEAP_ROOM]
 		mov	cx,word ptr ds:[EXT_HEAP_ROOM+2]
 		dec	cx
@@ -424,58 +428,58 @@ L_0340:
 		adc	cx,word ptr ds:[FREE_AT_START+2]
 		shr	cx,1
 		rcr	bx,1
-		cmp	[bp+14h],cx
-		jb	L_0367
-		ja	L_0361
-		cmp	[bp+12h],bx
-		jbe	L_0367
-L_0361:
-		mov	[bp+12h],bx
-		mov	[bp+14h],cx
-L_0367:
+		cmp	[bp+YS_KEEP_FREE+2],cx
+		jb	@@10
+		ja	@@9
+		cmp	[bp+YS_KEEP_FREE],bx
+		jbe	@@10
+@@9:
+		mov	[bp+YS_KEEP_FREE],bx
+		mov	[bp+YS_KEEP_FREE+2],cx
+@@10:
 		cmp	word ptr ds:[IN_PROTECTED_MODE],0
-		jne	L_0371
-		jmp	L_03CA
-L_0371:
-		mov	ax,[bp+16h]
-		mov	dx,[bp+18h]
+		jne	@@11
+		jmp	@@15
+@@11:
+		mov	ax,[bp+YS_REAL_SIZE]
+		mov	dx,[bp+YS_REAL_SIZE+2]
 		or	ax,ax
-		jne	L_037F
+		jne	@@12
 		or	dx,dx
-		je	L_03AC
-L_037F:
+		je	@@14
+@@12:
 		push	dx
 		push	ax
 		call	YOMALLOCREALHEAP
 		mov	word ptr ds:[REAL_HEAP],ax
 		mov	word ptr ds:[REAL_HEAP+2],dx
 		or	dx,dx
-		jne	L_039F
+		jne	@@13
 		xor	ax,ax
 		push	ax
 		push	ax
 		call	YOMALLOCREALHEAP
 		mov	word ptr ds:[REAL_HEAP],ax
 		mov	word ptr ds:[REAL_HEAP+2],dx
-L_039F:
+@@13:
 		push	dx
 		push	ax
 		call	YOMGETHEAPSIZE
 		mov	word ptr ds:[REAL_HEAP_SIZE],ax
 		mov	word ptr ds:[REAL_HEAP_SIZE+2],dx
-L_03AC:
+@@14:
 		mov	ax,word ptr ds:[EXT_HEAP+2]
 		push	ax
 		mov	ax,word ptr ds:[REAL_HEAP+2]
 		push	ax
-		push	word ptr [bp+0Eh]
-		push	word ptr [bp+0Ch]
-		push	word ptr [bp+0Ah]
-		push	word ptr [bp+8]
-		push	word ptr [bp+6]
+		push	word ptr [bp+YS_INITHEAP+8]
+		push	word ptr [bp+YS_INITHEAP+6]
+		push	word ptr [bp+YS_INITHEAP+4]
+		push	word ptr [bp+YS_INITHEAP+2]
+		push	word ptr [bp+YS_INITHEAP]
 		call	INITHEAP
-		jmp	L_03EE
-L_03CA:
+		jmp	@@16
+@@15:
 		mov	ax,word ptr ds:[EXT_HEAP+2]
 		mov	bx,ax
 		dec	bx
@@ -484,17 +488,17 @@ L_03CA:
 		push	ax
 		add	ax,bx
 		push	ax
-		push	word ptr [bp+0Eh]
-		push	word ptr [bp+0Ch]
-		push	word ptr [bp+0Ah]
-		push	word ptr [bp+8]
-		push	word ptr [bp+6]
+		push	word ptr [bp+YS_INITHEAP+8]
+		push	word ptr [bp+YS_INITHEAP+6]
+		push	word ptr [bp+YS_INITHEAP+4]
+		push	word ptr [bp+YS_INITHEAP+2]
+		push	word ptr [bp+YS_INITHEAP]
 		call	INITHEAP
-L_03EE:
+@@16:
 		cmp	ax,0
-		je	L_03F6
-		jmp	L_02E5
-L_03F6:
+		je	@@17
+		jmp	@@3
+@@17:
 		mov	ax,352Fh
 		int	21h
 		mov	cx,es
@@ -509,13 +513,13 @@ L_03F6:
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		mov	word ptr ds:[CLIENT_BUSY],1
-		mov	cx,[bp+14h]
-		mov	dx,[bp+12h]
+		mov	cx,[bp+YS_KEEP_FREE+2]
+		mov	dx,[bp+YS_KEEP_FREE]
 		mov	ax,BOSS_SERVICE
 		mov	bx,17h
 		int	2Fh		; keep CX:DX bytes free
 		or	dx,dx
-		je	L_0451
+		je	@@18
 		push	ds
 		mov	ds,word ptr cs:OLD_INT_2F+2
 		mov	dx,word ptr cs:OLD_INT_2F
@@ -524,11 +528,11 @@ L_03F6:
 		call	CLOSEHEAP
 		call	FREEALLDESCRIPTORS
 		pop	ds
-		jmp	L_02E5
-L_0451:
+		jmp	@@3
+@@18:
 		mov	word ptr ds:[STARTED],1
 		xor	ax,ax
-L_0459:
+@@19:
 		mov	word ptr ds:[CLIENT_BUSY],0
 		pop	di
 		pop	si
@@ -552,20 +556,20 @@ YOM_LOAD_LIBRARY	proc	far
 		int	2Fh		; the mode: AX = 0 real, else protected
 		mov	word ptr ds:[IN_PROTECTED_MODE],ax
 		or	ax,ax
-		jne	L_0486
+		jne	@@1
 		mov	dx,offset DOS_LIBRARY
-		jmp	L_0489
-L_0486:
+		jmp	@@2
+@@1:
 		mov	dx,offset DPMI_LIBRARY
-L_0489:
+@@2:
 		mov	bx,4
 		mov	ax,BOSS_SERVICE
 		int	2Fh		; load a library: DS:DX its name
 		or	dx,dx
-		je	L_049B
+		je	@@3
 		mov	ax,5000h
-		jmp	L_04DF
-L_049B:
+		jmp	@@6
+@@3:
 		mov	word ptr ds:[LIBRARY_HANDLE],cx
 		mov	cx,cs
 		mov	ax,BOSS_SERVICE
@@ -578,25 +582,25 @@ L_049B:
 		mov	ax,BOSS_SERVICE
 		mov	bx,6
 		mov	cx,word ptr ds:[LIBRARY_HANDLE]
-L_04C0:
+@@4:
 		push	ax
 		push	bx
 		push	dx
 		int	2Fh		; an entry: DX its number in library CX
 		or	dx,dx
-		jne	L_04D1
+		jne	@@5
 		mov	es:[di+1],bx
 		mov	es:[di+3],ax
-L_04D1:
+@@5:
 		pop	dx
 		pop	bx
 		pop	ax
 		add	di,5
 		inc	dx
 		cmp	dx,6Ah
-		jne	L_04C0
+		jne	@@4
 		xor	ax,ax
-L_04DF:
+@@6:
 		pop	di
 		pop	si
 		pop	ds
@@ -616,7 +620,7 @@ YOM_SHUTDOWN	proc	far
 		mov	ds,ax
 		mov	es,ax
 		cmp	word ptr ds:[STARTED],0
-		je	L_056A
+		je	@@2
 		mov	word ptr ds:[CLIENT_BUSY],1
 		xor	cx,cx
 		xor	dx,dx
@@ -639,13 +643,13 @@ YOM_SHUTDOWN	proc	far
 		mov	dx,word ptr cs:OLD_INT_2F
 		mov	ax,ds
 		or	ax,dx
-		je	L_0544
+		je	@@1
 		mov	ax,252Fh
 		int	21h
-L_0544:
+@@1:
 		pop	ds
 		mov	cx,word ptr ds:[LIBRARY_HANDLE]
-		jcxz	L_056A
+		jcxz	@@2
 		mov	dx,word ptr ds:[EXT_HEAP+2]
 		mov	ax,word ptr ds:[EXT_HEAP]
 		push	dx
@@ -657,7 +661,7 @@ L_0544:
 		push	ax
 		call	YOMDEALLOCREALHEAP
 		call	far ptr YOM_FREE_LIBRARY
-L_056A:
+@@2:
 		mov	cx,word ptr ds:[FREE_AT_START+2]
 		mov	dx,word ptr ds:[FREE_AT_START]
 		mov	ax,BOSS_SERVICE
@@ -682,16 +686,16 @@ YOM_FREE_LIBRARY	proc	far
 		mov	ds,ax
 		mov	es,ax
 		mov	cx,word ptr ds:[LIBRARY_HANDLE]
-		jcxz	L_05A1
+		jcxz	@@1
 		mov	bx,7
 		mov	ax,BOSS_SERVICE
 		int	2Fh		; free library CX
 		or	dx,dx
-		je	L_05A1
-		jmp	L_05A5
-L_05A1:
+		je	@@1
+		jmp	@@2
+@@1:
 		mov	word ptr ds:[LIBRARY_HANDLE],cx
-L_05A5:
+@@2:
 		pop	di
 		pop	si
 		pop	ds
@@ -711,7 +715,7 @@ YOM_SHRINK	proc	far
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		cmp	word ptr ds:[IN_PROTECTED_MODE],0
-		je	L_0601
+		je	@@1
 		mov	ax,word ptr ds:[REAL_HEAP_SIZE]
 		mov	dx,word ptr ds:[REAL_HEAP_SIZE+2]
 		mov	word ptr ds:[KEPT_REAL_SIZE],ax
@@ -739,8 +743,8 @@ YOM_SHRINK	proc	far
 		push	bx
 		push	cx
 		call	YOMRESIZEREALHEAP
-		jmp	L_0651
-L_0601:
+		jmp	@@2
+@@1:
 		mov	ax,word ptr ds:[EXT_HEAP_SIZE]
 		mov	dx,word ptr ds:[EXT_HEAP_SIZE+2]
 		mov	word ptr ds:[KEPT_EXT_SIZE],ax
@@ -770,7 +774,7 @@ L_0601:
 		mov	ax,BOSS_SERVICE
 		mov	bx,17h
 		int	2Fh		; keep CX:DX bytes free
-L_0651:
+@@2:
 		pop	di
 		pop	si
 		pop	es
@@ -791,7 +795,7 @@ YOM_GROW	proc	far
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		cmp	word ptr ds:[IN_PROTECTED_MODE],0
-		je	L_0688
+		je	@@1
 		push	word ptr ds:[REAL_HEAP+2]
 		push	word ptr ds:[REAL_HEAP]
 		push	word ptr ds:[REAL_HEAP_SIZE+2]
@@ -800,8 +804,8 @@ YOM_GROW	proc	far
 		xor	ax,ax
 		push	ax
 		call	EXPANDHEAP
-		jmp	L_06B3
-L_0688:
+		jmp	@@2
+@@1:
 		push	word ptr ds:[EXT_HEAP+2]
 		push	word ptr ds:[EXT_HEAP]
 		push	word ptr ds:[EXT_HEAP_SIZE+2]
@@ -815,7 +819,7 @@ L_0688:
 		mov	ax,BOSS_SERVICE
 		mov	bx,17h
 		int	2Fh		; keep CX:DX bytes free
-L_06B3:
+@@2:
 		pop	di
 		pop	si
 		pop	es
@@ -836,7 +840,7 @@ YOM_UNHOOK	proc	far
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		cmp	word ptr ds:[UNHOOKED],0
-		jne	L_06E1
+		jne	@@1
 		inc	word ptr ds:[UNHOOKED]
 		push	ds
 		mov	ds,word ptr cs:OLD_INT_2F+2
@@ -844,7 +848,7 @@ YOM_UNHOOK	proc	far
 		mov	ax,252Fh
 		int	21h
 		pop	ds
-L_06E1:
+@@1:
 		pop	di
 		pop	si
 		pop	es
@@ -865,7 +869,7 @@ YOM_HOOK	proc	far
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		cmp	word ptr ds:[UNHOOKED],0
-		je	L_0727
+		je	@@1
 		mov	word ptr ds:[UNHOOKED],0
 		mov	ax,352Fh
 		int	21h
@@ -880,7 +884,7 @@ YOM_HOOK	proc	far
 		int	21h
 		mov	ax,YOM_DATA
 		mov	ds,ax
-L_0727:
+@@1:
 		pop	di
 		pop	si
 		pop	es
@@ -893,14 +897,14 @@ YOM_HOOK	endp
 ; BX = 2 a block, 8 and 9 a block of another kind, 17h memory to keep free, 80h and 81h heaps for others.
 INT_2F:
 		cmp	ax,BOSS_SERVICE
-		je	L_073C
+		je	BOSS_REQUEST
 		cmp	ax,0FB43h
 		je	INT_2F_OLD
 
 INT_2F_OLD:
 		db	0EAh			; jmp far ptr: the old handler
 OLD_INT_2F	dd	0
-L_073C:
+BOSS_REQUEST:
 		push	ds
 		push	ax
 		mov	ax,YOM_DATA
@@ -908,11 +912,11 @@ L_073C:
 		cmp	word ptr ds:[CLIENT_BUSY],0
 		pop	ax
 		pop	ds
-		jne	L_074F
-		jmp	L_07A1
-L_074F:
+		jne	@@1
+		jmp	@@4
+@@1:
 		cmp	bx,2
-		jne	L_0765
+		jne	@@2
 		push	bp
 		mov	bp,sp
 		push	ds
@@ -924,9 +928,9 @@ L_074F:
 		pop	ds
 		pop	bp
 		iret
-L_0765:
+@@2:
 		cmp	bx,8
-		jne	L_078B
+		jne	@@3
 		push	bp
 		mov	bp,sp
 		push	ds
@@ -941,9 +945,9 @@ L_0765:
 		pop	ds
 		pop	bp
 		iret
-L_078B:
+@@3:
 		cmp	bx,9
-		jne	L_07A1
+		jne	@@4
 		push	bp
 		mov	bp,sp
 		push	ds
@@ -955,9 +959,9 @@ L_078B:
 		pop	ds
 		pop	bp
 		iret
-L_07A1:
+@@4:
 		cmp	bx,17h
-		jne	L_07D8
+		jne	NOT_RESERVE
 		push	bp
 		mov	bp,sp
 		push	ds
@@ -985,9 +989,9 @@ RESERVED_SET:
 		pop	ds
 		pop	bp
 		iret
-L_07D8:
+NOT_RESERVE:
 		cmp	bx,80h
-		jne	L_083E
+		jne	@@1
 		push	es
 		push	si
 		push	es
@@ -1026,7 +1030,7 @@ L_07D8:
 		push	word ptr es:[si+2]
 		call	YOMSWAPTHISBLOCK
 		pop	es
-		mov	word ptr es:[si+6],5357h
+		mov	word ptr es:[si+6],5357h	; 'WS'
 		mov	si,ax
 		call	SETERRORPROC
 		call	SETCURJOB
@@ -1034,9 +1038,9 @@ L_07D8:
 		pop	si
 		pop	es
 		iret
-L_083E:
+@@1:
 		cmp	bx,81h
-		jne	L_087F
+		jne	@@2
 		push	es
 		push	si
 		push	es
@@ -1068,7 +1072,7 @@ L_083E:
 		pop	si
 		pop	es
 		iret
-L_087F:
+@@2:
 		jmp	INT_2F_OLD
 
 ; The heap library's error procedure while another program's request is served: the error goes in yomError.
@@ -1106,19 +1110,19 @@ MOVE_BLOCK:
 		push	ds
 		pop	es
 		cmp	dx,word ptr ds:[TARGET_WINDOW+12]
-		ja	L_08F8
-		jb	L_08F5
+		ja	@@2
+		jb	@@1
 		cmp	ax,word ptr ds:[TARGET_WINDOW+10]
-		ja	L_08F8
-		jb	L_08F5
-		jmp	L_09FE
-L_08F5:
-		jmp	L_0972
-L_08F8:
+		ja	@@2
+		jb	@@1
+		jmp	@@12
+@@1:
+		jmp	@@7
+@@2:
 		cld
 		mov	cx,word ptr ds:[MOVE_COUNT+2]
-		jcxz	L_0939
-L_08FF:
+		jcxz	@@4
+@@3:
 		mov	si,offset TARGET_WINDOW
 		mov	ax,BOSS_SERVICE
 		mov	bx,0Fh
@@ -1140,8 +1144,8 @@ L_08FF:
 		mov	es,ax
 		inc	word ptr ds:[TARGET_WINDOW+12]
 		inc	word ptr ds:[SOURCE_WINDOW+12]
-		loop	L_08FF
-L_0939:
+		loop	@@3
+@@4:
 		mov	si,offset TARGET_WINDOW
 		mov	ax,BOSS_SERVICE
 		mov	bx,0Fh
@@ -1156,17 +1160,17 @@ L_0939:
 		xor	si,si
 		xor	di,di
 		shr	cx,1
-		jcxz	L_0965
+		jcxz	@@5
 		rep	movsw
-L_0965:
-		jae	L_0968
+@@5:
+		jae	@@6
 		movsb
-L_0968:
+@@6:
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		mov	es,ax
-		jmp	L_09FE
-L_0972:
+		jmp	@@12
+@@7:
 		std
 		mov	cx,word ptr ds:[MOVE_COUNT+2]
 		add	word ptr ds:[TARGET_WINDOW+12],cx
@@ -1187,18 +1191,18 @@ L_0972:
 		sub	si,2
 		sub	di,2
 		shr	cx,1
-		jcxz	L_09B1
+		jcxz	@@8
 		rep	movsw
-L_09B1:
-		jae	L_09B4
+@@8:
+		jae	@@9
 		movsb
-L_09B4:
+@@9:
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		mov	es,ax
 		mov	cx,word ptr ds:[MOVE_COUNT+2]
-		jcxz	L_09FD
-L_09C1:
+		jcxz	@@11
+@@10:
 		dec	word ptr ds:[TARGET_WINDOW+12]
 		dec	word ptr ds:[SOURCE_WINDOW+12]
 		mov	si,offset TARGET_WINDOW
@@ -1220,10 +1224,10 @@ L_09C1:
 		mov	ax,YOM_DATA
 		mov	ds,ax
 		mov	es,ax
-		loop	L_09C1
-L_09FD:
+		loop	@@10
+@@11:
 		cld
-L_09FE:
+@@12:
 		pop	si
 		pop	es
 		ret
@@ -1233,13 +1237,13 @@ RESIZE_BLOCK:
 		mov	dx,word ptr ds:[BLOCK_SIZE+2]
 		mov	ax,word ptr ds:[BLOCK_SIZE]
 		cmp	dx,es:[si+4]
-		jb	L_0A3C
-		ja	L_0A19
+		jb	@@2
+		ja	@@1
 		cmp	ax,es:[si+2]
-		jb	L_0A3C
-		ja	L_0A19
+		jb	@@2
+		ja	@@1
 		ret
-L_0A19:
+@@1:
 		sub	ax,es:[si+2]
 		sbb	dx,es:[si+4]
 		push	es
@@ -1251,8 +1255,8 @@ L_0A19:
 		mov	word ptr ds:[MOVE_COUNT],cx
 		mov	cx,es:[si+4]
 		mov	word ptr ds:[MOVE_COUNT+2],cx
-		jmp	L_0A98
-L_0A3C:
+		jmp	@@5
+@@2:
 		mov	ax,es:[si+2]
 		mov	dx,es:[si+4]
 		sub	ax,word ptr ds:[BLOCK_SIZE]
@@ -1269,16 +1273,16 @@ L_0A3C:
 		add	ax,es:[si+2]
 		adc	dx,es:[si+4]
 		cmp	word ptr ds:[IN_PROTECTED_MODE],0
-		je	L_0A79
+		je	@@3
 		add	ax,4000h
 		adc	dx,0
-L_0A79:
+@@3:
 		cmp	dx,word ptr ds:[EXT_HEAP_SIZE+2]
-		ja	L_0A87
-		jb	L_0A98
+		ja	@@4
+		jb	@@5
 		cmp	ax,word ptr ds:[EXT_HEAP_SIZE]
-		jbe	L_0A98
-L_0A87:
+		jbe	@@5
+@@4:
 		xor	ax,ax
 		push	es
 		push	ax
@@ -1287,7 +1291,7 @@ L_0A87:
 		pop	es
 		mov	word ptr es:[si+0Eh],1
 		ret
-L_0A98:
+@@5:
 		call	MOVE_BLOCK
 		mov	ax,es:[si+2]
 		mov	dx,es:[si+4]
@@ -1307,7 +1311,7 @@ L_0A98:
 		mov	es:[si+0Ch],dx
 		or	word ptr es:[si],2
 		mov	word ptr es:[si+0Eh],0
-		mov	word ptr es:[si+8],4D59h
+		mov	word ptr es:[si+8],4D59h	; 'YM'
 		ret
 YOM_CODE	ends
 

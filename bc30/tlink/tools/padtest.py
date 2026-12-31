@@ -17,7 +17,7 @@ for byte.
     negative   3 bytes between a table's name and its first entry: it passes when the outputs differ
 
 The last job is TLINK itself: the padded build's own objects, linked for the DOS extender (/Tb)."""
-import glob, importlib.util, os, sys
+import importlib.util, os, shutil, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(R, '..', '..', 'bc20', 'tools'))
@@ -74,12 +74,33 @@ CONFIGS += [Config('at-' + p.replace(' ', '-'), [(p, 3)], note='3 bytes at one p
 REQUIRED = [n for n in old.REQUIRED if n != 'self/TLINK.EXE'] + ['self/TLINKD.EXE']
 
 
+# two C++ modules with the same types: their debug information as it is, and with every type written once (/Vt)
+SHAPES = ['LIB/C0M.OBJ', 'LIB/CM.LIB', 'LIB/EMU.LIB', 'LIB/MATHM.LIB', 'SHAPES1.OBJ', 'SHAPES2.OBJ']
+old.JOBS.update({
+    'cpp': (SHAPES, 'TLINK /c /v /m C0M SHAPES1 SHAPES2,SHAPES,SHAPES,EMU MATHM CM', ['SHAPES.EXE', 'SHAPES.MAP']),
+    'vt':  (SHAPES, 'TLINK /c /v /Vt /m C0M SHAPES1 SHAPES2,SHAPES,SHAPES,EMU MATHM CM', ['SHAPES.EXE', 'SHAPES.MAP']),
+})
+REQUIRED += ['cpp/SHAPES.EXE', 'vt/SHAPES.EXE']
+
+
+def prepare(shared):
+    inp = os.path.join(shared, 'in')
+    src = os.path.join(shared, 'tests30')
+    names = padlib.crlf_tests(os.path.join(R, 'tests'), src)
+    padlib.dosrun(inp + '_cpp', [(os.path.join(BIN, 'BCC.EXE'), 'BCC.EXE'), (os.path.join(BIN, '..', 'INCLUDE'), 'INCLUDE')] + EXTENDER +
+                  [(os.path.join(src, n), n) for n in names],
+                  ['BCC -c -v -mm -IINCLUDE SHAPES1.CPP', 'BCC -c -v -mm -O2 -IINCLUDE SHAPES2.CPP'], ['SHAPES1.OBJ', 'SHAPES2.OBJ'])
+    old.prepare(shared)       # clears IN, so the C++ jobs come after it
+    for n in ('SHAPES1.OBJ', 'SHAPES2.OBJ'): shutil.copy(os.path.join(inp + '_cpp', n), inp)
+    for job in ('cpp', 'vt'): run_job(ORIGINAL, job, os.path.join(shared, 'orig', job), inp)
+
+
 def run_job(linker, job, out, inp, timeout=300, retries=2):
     files, line, outs = old.JOBS[job]
     if os.path.samefile(linker, os.path.join(old.BC20, 'BIN', 'TLINK.EXE')): linker = ORIGINAL     # from old.prepare()
     staged = [(linker, 'TLINK.EXE')] + EXTENDER
     for f in files:
-        p = os.path.join(old.PRODUCT, f) if f.startswith('LIB/') else os.path.join(inp, f)
+        p = os.path.join(BIN, '..', f) if job in ('cpp', 'vt') and f.startswith('LIB/') else os.path.join(old.PRODUCT, f) if f.startswith('LIB/') else os.path.join(inp, f)
         if not os.path.exists(p): return      # the job's outputs are missing too, which the check reports
         staged.append((p, os.path.basename(f)))
     padlib.dosrun(out, staged, [line], outs, timeout=timeout, retries=retries)
@@ -110,7 +131,7 @@ def run_tests(padded, original, work, shared):
     return res
 
 
-SUITE = padlib.Suite('tlink', R, os.path.join('out', 'TLINK.EXE'), ORIGINAL, POINTS, CONFIGS, run_tests, required=REQUIRED, prepare=old.prepare)
+SUITE = padlib.Suite('tlink', R, os.path.join('out', 'TLINK.EXE'), ORIGINAL, POINTS, CONFIGS, run_tests, required=REQUIRED, prepare=prepare)
 
 if __name__ == '__main__':
     sys.exit(padlib.main(SUITE))

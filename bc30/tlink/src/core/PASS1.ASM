@@ -13,8 +13,8 @@ CODE_BEGIN
 ; P1_COMENT_E0: COMENT class E0h: the type of the external named last (LAST_EXTERN_NAME), kept in front of
 ; its name entry (NM_DEBUG_TYPE). Nothing for a library module read in a library phase (MODULE_ORIGIN 2).
 P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
-	je	L_1090
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	je	E0_RETURN
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@3
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -28,7 +28,7 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	jb	@@2
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]
 @@2:	jmp	@@4
-@@3:	call	sub_AA96
+@@3:	call	READ_TYPE_INDEX
 @@4:	mov	di, word ptr ds:[LAST_EXTERN_NAME]
 	push	di
 	and	di, 7
@@ -38,8 +38,8 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
 	pop	di
 	mov	word ptr es:[di+NM_DEBUG_TYPE], bx
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
-	jne	L_1090
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
+	jne	E0_RETURN
 	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@5
@@ -49,11 +49,11 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	mov	bl, byte ptr [si]
 @@5:	inc	si
 	or	bx, bx
-	je	L_1090
-	inc	word ptr ds:[V_0702]
+	je	E0_RETURN
+	inc	word ptr ds:[MODULE_DEFINITION_COUNT]
 	mov	di, word ptr es:[di]
 	cmp	di, -1
-	je	L_1090
+	je	E0_RETURN
 	push	di
 	and	di, 3
 	shl	di, 1
@@ -61,12 +61,14 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
 	pop	di
-	mov	word ptr es:[di+14h], bx
+	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	lodsw
-	mov	word ptr es:[di+16h], ax
-L_1090:	ret
-L_1091:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	L_10B2
+	mov	word ptr es:[di+SY_DEFINED_LINE], ax
+; E0_RETURN: the common end of P1_COMENT_E0 and P1_COMENT_EB.
+E0_RETURN:	ret
+; P1_E1_START: COMENT class E1h: with /Vt the type index goes through the shared types.
+P1_E1_START:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	E1_SHARED_TYPE
 ; P1_COMENT_E1: COMENT class E1h: the type and the debug flags of the symbol made last (LAST_SYMBOL).
 P1_COMENT_E1:	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -79,9 +81,11 @@ P1_COMENT_E1:	sub	bx, bx
 	cmp	bx, 18h
 	jb	@@2
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]
-@@2:	jmp	L_10B5
-L_10B2:	call	sub_AA96
-L_10B5:	mov	di, word ptr ds:[LAST_SYMBOL]
+@@2:	jmp	E1_STORE_TYPE
+; E1_SHARED_TYPE: the type of an E1h record with /Vt.
+E1_SHARED_TYPE:	call	READ_TYPE_INDEX
+; E1_STORE_TYPE: store type BX and the rest of the E1h record in the symbol.
+E1_STORE_TYPE:	mov	di, word ptr ds:[LAST_SYMBOL]
 	push	di
 	and	di, 3
 	shl	di, 1
@@ -92,7 +96,7 @@ L_10B5:	mov	di, word ptr ds:[LAST_SYMBOL]
 	mov	word ptr es:[di+SY_DEBUG_TYPE], bx
 	lodsb
 	or	byte ptr es:[di+SY_DEBUG_FLAGS], al
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@2
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -104,10 +108,10 @@ L_10B5:	mov	di, word ptr ds:[LAST_SYMBOL]
 @@1:	inc	si
 	or	bx, bx
 	je	@@2
-	inc	word ptr ds:[V_0702]
-	mov	word ptr es:[di+14h], bx
+	inc	word ptr ds:[MODULE_DEFINITION_COUNT]
+	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	lodsw
-	mov	word ptr es:[di+16h], ax
+	mov	word ptr es:[di+SY_DEFINED_LINE], ax
 @@2:	ret
 ; BAD_COMENT_E2, BAD_COMENT_E4: the exits of P1_COMENT_E2 and P1_COMENT_E4 for a record
 ; that overruns its end; two NOPs that fall into BAD_COMENT.
@@ -116,8 +120,9 @@ BAD_COMENT_E2:	nop
 BAD_COMENT_E4:	nop
 ; BAD_COMENT: a malformed Borland COMENT record ("Bad object file").
 BAD_COMENT:	call	CORRUPT_OBJECT
-L_10FE:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	L_112B
+; P1_E2_START: COMENT class E2h: counted, or with /Vt shared.
+P1_E2_START:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	E2_SHARED
 ; P1_COMENT_E2: COMENT class E2h: members of a structure or union, each an info byte, a name and a type
 ; index (after info 40h and C0h four plain bytes); counted in MD_MEMBER_COUNT.
 P1_COMENT_E2:	cmp	si, word ptr ds:[RECORD_END]
@@ -138,48 +143,52 @@ P1_COMENT_E2:	cmp	si, word ptr ds:[RECORD_END]
 	cmp	byte ptr [si], 80h
 	sbb	si, -2
 	jmp	P1_COMENT_E2
-L_112B:	xor	ax, ax
-L_112D:	push	di
-	call	sub_AB80
+; E2_SHARED: E2h with /Vt: the members have types.
+E2_SHARED:	xor	ax, ax
+; SHARE_MEMBER_LIST: (/Vt; DX 1 for an enum) read a member list; when it is complete look for an equal one, add it
+; when there is none, and note it in the list references at the number of its first member.
+SHARE_MEMBER_LIST:	push	di
+	call	READ_MEMBER_LIST
 	jb	@@4
-	call	sub_ACCB
-	call	sub_AD05
+	call	HASH_MEMBER_LIST
+	call	FIND_MEMBER_LIST
 	jae	@@1
-	add	word ptr ds:[MODULE_TYPE_COUNT+2], ax
+	add	word ptr ds:[MODULE_MEMBER_COUNT], ax
 	jb	@@6
-	call	sub_AD66
+	call	ADD_MEMBER_LIST
 	jmp	@@1
-@@1:	add	word ptr ds:[V_548C], ax
+@@1:	add	word ptr ds:[SHARED_MEMBER_COUNT], ax
 	mov	bx, ax
-	mov	ax, word ptr ds:[V_548E]
-	mov	word ptr ds:[V_548E], bx
+	mov	ax, word ptr ds:[LAST_LIST_LENGTH]
+	mov	word ptr ds:[LAST_LIST_LENGTH], bx
 	mov	bx, di
 	shl	ax, 1
 	push	bx
-	mov	bx, word ptr ds:[V_0A1C]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[LIST_REF_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@2
 	jmp	@@5
 @@2:	cmp	di, word ptr [bx]
 	ja	@@5
-	xchg	word ptr [bx+2], di
+	xchg	word ptr [bx+PL_FREE], di
 	dec	ax
 	dec	ax
 	add	di, ax
 	pop	bx
 @@3:	mov	word ptr es:[di], bx
-	inc	word ptr ds:[V_06EA]
+	inc	word ptr ds:[MODULE_LIST_COUNT]
 @@4:	pop	di
 	cmp	si, word ptr ds:[RECORD_END]
 	jne	BAD_COMENT_E2
 	ret
-@@5:	call	sub_62D9
+@@5:	call	WORD_TABLE_ALLOC
 	pop	bx
 	jae	@@3
-@@6:	call	sub_54C4
-L_118C:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	L_11B2
+@@6:	call	SHARED_DEBUG_OVERFLOW
+; P1_E3_START: COMENT class E3h: counted, or with /Vt shared.
+P1_E3_START:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	E3_SHARED
 ; P1_COMENT_E3: pass 1, Borland COMENT class E3h (a debug type definition): adds the
 ; number of type entries for its kind (0-2, TYPE_COUNT_BYTES) to MD_TYPE_COUNT and
 ; DEBUG_TYPES_TOTAL; on overflow of the total, error M_DEBUG_OVERFLOW and LINK_ERROR_FLAGS
@@ -199,44 +208,46 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h
 	jb	@@1
 	ret
 @@1:	call	DEBUG_OVERFLOW
-L_11B2:	call	sub_A83E
+; E3_SHARED: (/Vt) a type definition: build its key, look for an equal type, add it when there is none, and note it in
+; the type references under the module's own index.
+E3_SHARED:	call	MAKE_TYPE_KEY
 	push	si
 	cmp	word ptr ds:[HASH_BUCKET], -1
 	jne	@@1
-	call	sub_A9D9
+	call	ADD_UNSHARED_TYPE
 	jmp	@@2
-@@1:	call	sub_A982
+@@1:	call	FIND_TYPE
 	jae	@@2
-	call	sub_AA2C
+	call	ADD_TYPE
 	jmp	@@2
-@@2:	cmp	word ptr ds:[V_5494], 18h
+@@2:	cmp	word ptr ds:[TYPE_KEY_INDEX], 18h
 	jb	@@10
 	push	di
-	mov	ax, word ptr ds:[V_5494]
+	mov	ax, word ptr ds:[TYPE_KEY_INDEX]
 	sub	ax, 18h
-	add	ax, word ptr ds:[V_06EC]
+	add	ax, word ptr ds:[MODULE_TYPE_REF_START]
 	push	ax
-	cmp	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], -1
+	cmp	word ptr ds:[LAST_TYPE_REF], -1
 	jne	@@3
-	mov	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], ax
+	mov	word ptr ds:[LAST_TYPE_REF], ax
 	inc	ax
 	jmp	@@4
-@@3:	cmp	ax, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
+@@3:	cmp	ax, word ptr ds:[LAST_TYPE_REF]
 	jbe	@@7
 	mov	bx, ax
-	sub	ax, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
-	mov	word ptr ds:[DEFAULT_LIB_NAMES_FREE+2], bx
+	sub	ax, word ptr ds:[LAST_TYPE_REF]
+	mov	word ptr ds:[LAST_TYPE_REF], bx
 @@4:	pop	di
 	shl	ax, 1
 	push	bx
-	mov	bx, word ptr ds:[V_0A0C]
-	les	di, dword ptr [bx+2]
+	mov	bx, word ptr ds:[TYPE_REF_POOL_CURRENT]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@5
 	jmp	@@11
 @@5:	cmp	di, word ptr [bx]
 	ja	@@11
-	xchg	word ptr [bx+2], di
+	xchg	word ptr [bx+PL_FREE], di
 	dec	ax
 	dec	ax
 	add	di, ax
@@ -244,25 +255,26 @@ L_11B2:	call	sub_A83E
 @@6:	jmp	@@9
 @@7:	pop	di
 	push	si
-	mov	si, 0A0Ah
-	cmp	di, 7FC0h
+	mov	si, TYPE_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@8
-	sub	di, 7FC0h
-	mov	si, 0A12h
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
 @@8:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
 @@9:	pop	bx
 	mov	word ptr es:[di], bx
-	inc	word ptr ds:[V_06EE]
+	inc	word ptr ds:[MODULE_TYPE_REF_COUNT]
 @@10:	pop	si
 	ret
-@@11:	call	sub_62D9
+@@11:	call	WORD_TABLE_ALLOC
 	pop	bx
 	jae	@@6
-	call	sub_54C4
-L_1245:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	L_1263
+	call	SHARED_DEBUG_OVERFLOW
+; P1_E4_START: COMENT class E4h: counted, or with /Vt shared.
+P1_E4_START:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	E4_SHARED
 ; P1_COMENT_E4: COMENT class E4h: members of an enum, each an info byte, a name and a word value; counted
 ; like those of class E2h.
 P1_COMENT_E4:	cmp	si, word ptr ds:[RECORD_END]
@@ -277,8 +289,9 @@ P1_COMENT_E4:	cmp	si, word ptr ds:[RECORD_END]
 	add	si, ax
 	lodsw
 	jmp	P1_COMENT_E4
-L_1263:	mov	dx, 1
-	jmp	L_112D
+; E4_SHARED: E4h with /Vt: the members have values.
+E4_SHARED:	mov	dx, 1
+	jmp	SHARE_MEMBER_LIST
 ; FIND_DEBUG_SCOPE: find, or add, the DEBUG_SCOPE_ENTRY of debug index BX (above 4000h, a
 ; virtual segment) in the table DEBUG_SCOPE_TABLE_SEG; returns it at ES:DI.
 FIND_DEBUG_SCOPE:	push	ax
@@ -299,7 +312,7 @@ FIND_DEBUG_SCOPE:	push	ax
 	mov	di, DEBUG_SCOPE_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@3:	push	di
 	mov	cx, size DEBUG_SCOPE_ENTRY
 	xor	ax, ax
@@ -392,9 +405,9 @@ COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]
 	mov	cx, ax
 @@6:	cmp	bx, -1
 	jne	@@7
-	inc	word ptr ds:[V_070F]
+	inc	word ptr ds:[MODULE_RANGE_COUNT]
 	jmp	@@8
-@@7:	inc	word ptr es:[di+8]
+@@7:	inc	word ptr es:[di+DSC_RANGE_COUNT]
 @@8:	add	si, 4
 	lodsb
 	and	al, 7
@@ -410,13 +423,13 @@ COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]
 	mov	bx, di
 	pop	di
 	je	@@11
-	inc	word ptr es:[bx+0Ah]
+	inc	word ptr es:[bx+DSC_RANGE_SYMBOLS]
 	jmp	@@12
 @@11:	inc	word ptr [di+MD_SYMBOL_COUNT]
 @@12:	pop	bx
 	and	ax, 7
 	add	si, ax
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	COUNT_DEBUG_SYMBOLS
 	push	bx
 	sub	bx, bx
@@ -430,7 +443,7 @@ COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]
 	or	bx, bx
 	je	@@14
 	lodsw
-	inc	word ptr ds:[V_0702]
+	inc	word ptr ds:[MODULE_DEFINITION_COUNT]
 @@14:	pop	bx
 	jmp	COUNT_DEBUG_SYMBOLS
 E6_EXTRA_LENGTHS	db	92h, 82h, 2, 2, 1, 4, 0, 0
@@ -470,7 +483,7 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	mov	ah, 0
 	call	GET_NAME_DS
 	mov	di, bx
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@3
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -484,7 +497,7 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	jb	@@2
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]
 @@2:	jmp	@@4
-@@3:	call	sub_AA96
+@@3:	call	READ_TYPE_INDEX
 	push	di
 	and	di, 7
 	shl	di, 1
@@ -493,8 +506,8 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
 	pop	di
 @@4:	mov	word ptr es:[di+NM_DEBUG_TYPE], bx
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
-	jne	L_1090
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
+	jne	E0_RETURN
 	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@5
@@ -505,7 +518,7 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 @@5:	inc	si
 	or	bx, bx
 	je	@@6
-	inc	word ptr ds:[V_0702]
+	inc	word ptr ds:[MODULE_DEFINITION_COUNT]
 	mov	di, word ptr es:[di]
 	cmp	di, -1
 	je	@@6
@@ -516,10 +529,10 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
 	pop	di
-	mov	word ptr es:[di+14h], bx
+	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	or	bx, bx
 	lodsw
-	mov	word ptr es:[di+16h], ax
+	mov	word ptr es:[di+SY_DEFINED_LINE], ax
 @@6:	ret
 ; P1_COMENT_EC: COMENT class ECh: as E1h, for a public that the record names.
 P1_COMENT_EC:	mov	ah, 0
@@ -527,7 +540,7 @@ P1_COMENT_EC:	mov	ah, 0
 	mov	di, word ptr es:[bx]
 	cmp	di, -1
 	je	@@6
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@3
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -541,7 +554,7 @@ P1_COMENT_EC:	mov	ah, 0
 	jb	@@2
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]
 @@2:	jmp	@@4
-@@3:	call	sub_AA96
+@@3:	call	READ_TYPE_INDEX
 @@4:	push	di
 	and	di, 3
 	shl	di, 1
@@ -549,10 +562,10 @@ P1_COMENT_EC:	mov	ah, 0
 	shl	di, 1
 	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
 	pop	di
-	mov	word ptr es:[di+10h], bx
+	mov	word ptr es:[di+SY_DEBUG_TYPE], bx
 	lodsb
-	or	byte ptr es:[di+0Fh], al
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	or	byte ptr es:[di+SY_DEBUG_FLAGS], al
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@6
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -564,10 +577,10 @@ P1_COMENT_EC:	mov	ah, 0
 @@5:	inc	si
 	or	bx, bx
 	je	@@6
-	inc	word ptr ds:[V_0702]
-	mov	word ptr es:[di+14h], bx
+	inc	word ptr ds:[MODULE_DEFINITION_COUNT]
+	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	lodsw
-	mov	word ptr es:[di+16h], ax
+	mov	word ptr es:[di+SY_DEFINED_LINE], ax
 @@6:	ret
 ; P1_COMENT_ED: COMENT class EDh: a C++ class (first byte 0), counted with its parents, or a list of overloaded
 ; functions, whose length goes to MD_OVERLOAD_COUNT.
@@ -588,7 +601,7 @@ P1_COMENT_ED:	lodsb
 	cmp	byte ptr [si], 80h
 	sbb	si, -2
 	add	si, 2
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@4
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -613,32 +626,35 @@ P1_COMENT_ED:	lodsb
 P1_COMENT_F8:	mov	ah, 0
 	call	GET_NAME_DS
 	ret
-L_1561:	lodsw
-	mov	byte ptr ds:[DEBUG_INFO_WANTED+2], al
-	mov	byte ptr ds:[KEEP_DEBUG_RECORDS+2], ah
+; P1_COMENT_F9: COMENT class F9h: the version of the module's debug records. For any but 3: warn "Debug information in
+; module ... will be ignored" and skip them.
+P1_COMENT_F9:	lodsw
+	mov	byte ptr ds:[DEBUG_FORMAT_VERSION], al
+	mov	byte ptr ds:[DEBUG_FORMAT_REVISION], ah
 	cmp	al, 3
 	je	@@1
 	push	si
 	push	di
 	mov	si, word ptr ds:[MODULE_NAME]
-	mov	di, 2Ch
+	mov	di, MESSAGE_NAME_1
 	call	TAKE_NAME
 	mov	ds, word ptr cs:DATA_SEGMENT
 	push	ds
-	mov	ax, 2Ch
+	mov	ax, MESSAGE_NAME_1
 	push	ax
 	mov	cx, 4
 	push	cx
-	mov	ax, 36h
+	mov	ax, M_DEBUG_IGNORED
 	push	ax
 	call	WARNING
 	pop	di
 	pop	si
-	or	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 1
-@@1:	mov	byte ptr ds:[PUBDEF_ALIAS_COUNT+1], 1
+	or	byte ptr ds:[MODULE_DEBUG_FLAGS], 1
+@@1:	mov	byte ptr ds:[DEBUG_VERSION_SEEN], 1
 	ret
-L_159B:	lodsw
-	mov	word ptr ds:[V_070D], ax
+; P1_COMENT_FA: COMENT class FAh: a word for the module's record.
+P1_COMENT_FA:	lodsw
+	mov	word ptr ds:[MODULE_FA_WORD], ax
 	ret
 ; P1_COMENT_EE: COMENT class EEh: the coverage offsets of a segment: the words and the records are counted.
 ; Skipped with /Z2.
@@ -674,13 +690,13 @@ P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1
 	jmp	@@2
 
 ; pass 1: the handlers of the COMENT classes E0h..F8h
-PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, L_1091, L_10FE, L_118C
-	dw	L_1245, P1_COMENT_E5, P1_COMENT_E6, P1_COMENT_E7
+PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, P1_E1_START, P1_E2_START, P1_E3_START
+	dw	P1_E4_START, P1_COMENT_E5, P1_COMENT_E6, P1_COMENT_E7
 	dw	P1_COMENT_E8, P1_COMENT_SKIP, P1_COMENT_EA, P1_COMENT_EB
 	dw	P1_COMENT_EC, P1_COMENT_ED, P1_COMENT_EE, P1_COMENT_SKIP
 	dw	P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP
 	dw	P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP
-	dw	P1_COMENT_F8, L_1561, L_159B
+	dw	P1_COMENT_F8, P1_COMENT_F9, P1_COMENT_FA
 ; MARK_BITMAP_SEGMENTS: at the end of a module, set SG_MARK in each of the module's segment
 ; entries whose bit is set in the bitmap DEBUG_SEGMENT_BITMAP.
 MARK_BITMAP_SEGMENTS:	mov	si, DEBUG_SEGMENT_BITMAP
@@ -711,15 +727,16 @@ QUALIFY_LOCAL_NAME:	mov	al, byte ptr [si]
 	mov	ax, word ptr ds:[CURRENT_MODULE_NUMBER]
 	mov	word ptr [si+1], ax
 	ret
-L_1661:	mov	word ptr ds:[CURRENT_MODULE+2], 0
-	mov	word ptr ds:[V_0576], 0
+; THEADR_START: THEADR and LHEADR, pass 1: a new module begins; the offset for the messages counts from here.
+THEADR_START:	mov	word ptr ds:[MODULE_RECORD_POS], 0
+	mov	word ptr ds:[MODULE_RECORD_POS+2], 0
 THEADR:	cmp	byte ptr ds:[MODULE_NESTING], 0
 	je	@@1
 	mov	si, word ptr ds:[RECORD_END]
 	jmp	LEAVE_REST_OF_RECORD
 @@1:	dec	byte ptr ds:[MODULE_NESTING]
-	mov	byte ptr ds:[PUBDEF_ALIAS_COUNT+1], 0
-	mov	byte ptr ds:[PUBDEF_ALIAS_COUNT+2], 0
+	mov	byte ptr ds:[DEBUG_VERSION_SEEN], 0
+	mov	byte ptr ds:[DEBUG_VERSION_ASSUMED], 0
 	mov	word ptr ds:[LAST_NEEDED_SEGMENT], 0
 	mov	word ptr ds:[SEGDEF_COUNT], 0
 	mov	word ptr ds:[LNAMES_TABLE_END], 0
@@ -814,17 +831,17 @@ THEADR:	cmp	byte ptr ds:[MODULE_NESTING], 0
 	mov	word ptr ds:[CURRENT_SOURCE_FILE], 0FFFFh
 	mov	word ptr ds:[LOCAL_SYMBOL_COUNT], 0
 	mov	word ptr ds:[HAS_SCOPE_CLASSES], 0
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@13
-	mov	ax, word ptr ds:[V_548A]
-	mov	word ptr ds:[V_06E6], ax
-	mov	ax, word ptr ds:[DEFAULT_LIB_NAMES_FREE+2]
-	mov	word ptr ds:[V_06EC], ax
-	inc	word ptr ds:[V_06EC]
-	mov	word ptr ds:[V_06EE], 0
-	mov	ax, word ptr ds:[V_548C]
-	mov	word ptr ds:[V_06E8], ax
-	mov	word ptr ds:[V_06EA], 0
+	mov	ax, word ptr ds:[SHARED_TYPE_START]
+	mov	word ptr ds:[MODULE_TYPE_START], ax
+	mov	ax, word ptr ds:[LAST_TYPE_REF]
+	mov	word ptr ds:[MODULE_TYPE_REF_START], ax
+	inc	word ptr ds:[MODULE_TYPE_REF_START]
+	mov	word ptr ds:[MODULE_TYPE_REF_COUNT], 0
+	mov	ax, word ptr ds:[SHARED_MEMBER_COUNT]
+	mov	word ptr ds:[MODULE_MEMBER_START], ax
+	mov	word ptr ds:[MODULE_LIST_COUNT], 0
 @@13:	jmp	LEAVE_REST_OF_RECORD
 ; COMENT: pass 1, COMENT (88h): Microsoft and Borland comment classes.
 COMENT:	lodsw
@@ -832,7 +849,7 @@ COMENT:	lodsw
 	jne	@@1
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	je	@@1
-	mov	byte ptr ds:[V_0614], ah
+	mov	byte ptr ds:[LAST_COMENT_CLASS], ah
 	cmp	ah, 0A0h
 	jne	@@1
 	call	COMENT_A0
@@ -855,7 +872,7 @@ COMENT:	lodsw
 	je	@@6
 @@2:	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0
 	je	@@5
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 1
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 1
 	jne	@@5
 	mov	bl, ah
 	xor	bh, bh
@@ -863,19 +880,19 @@ COMENT:	lodsw
 	jl	@@5
 	cmp	ah, 0F9h
 	je	@@3
-	cmp	byte ptr ds:[PUBDEF_ALIAS_COUNT+1], 0
+	cmp	byte ptr ds:[DEBUG_VERSION_SEEN], 0
 	jne	@@3
-	cmp	byte ptr ds:[PUBDEF_ALIAS_COUNT+2], 0
+	cmp	byte ptr ds:[DEBUG_VERSION_ASSUMED], 0
 	jne	@@3
-	or	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	or	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 @@3:	cmp	bx, 1Bh
 	jae	@@5
 	mov	byte ptr ds:[MODULE_DEBUG_KIND], 4
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@4
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	je	@@4
-	or	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 1
+	or	byte ptr ds:[MODULE_DEBUG_FLAGS], 1
 	jmp	@@5
 @@4:	mov	di, MODULE_NAME
 	shl	bx, 1
@@ -944,12 +961,12 @@ COMENT:	lodsw
 	sub	cx, di
 	push	ds
 	mov	si, OBJ_FILE_LIST
-	call	sub_1908
+	call	FILE_IN_LIST
 	pop	ds
 	jb	@@15
 	push	ds
 	mov	si, LIBRARY_LIST
-	call	sub_1908
+	call	FILE_IN_LIST
 	pop	ds
 	jb	@@15
 	add	di, cx
@@ -962,7 +979,8 @@ COMENT:	lodsw
 	pop	si
 	dec	word ptr ds:[DEFAULT_LIB_SLOTS_LEFT]
 @@15:	jmp	LEAVE_REST_OF_RECORD
-sub_1908:	mov	si, word ptr [si]
+; FILE_IN_LIST: CF set when the file name at ES:DI, CX bytes, is in the list whose head is at SI.
+FILE_IN_LIST:	mov	si, word ptr [si]
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
 @@1:	cmp	si, 0
@@ -983,13 +1001,13 @@ sub_1908:	mov	si, word ptr [si]
 	ret
 ; MODEND: pass 1, MODEND (8Ah): the end of a module, and its start address.
 MODEND:	inc	byte ptr ds:[MODULE_NESTING]
-	mov	bx, word ptr ds:[V_0612]
+	mov	bx, word ptr ds:[HANDLER_SLOT_BEFORE]
 	cmp	bx, offset PASS1_RECORDS+80h	; THEADR
 	jne	@@1
-	mov	bx, word ptr ds:[V_0610]
+	mov	bx, word ptr ds:[PREVIOUS_HANDLER_SLOT]
 	cmp	bx, offset PASS1_RECORDS+88h	; COMENT
 	jne	@@1
-	cmp	byte ptr ds:[V_0614], 0A0h
+	cmp	byte ptr ds:[LAST_COMENT_CLASS], 0A0h
 	jne	@@1
 	jmp	@@14
 @@1:	mov	al, byte ptr [si]
@@ -1042,7 +1060,7 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	cmp	ax, word ptr ds:[MAX_COVERAGE_RECORDS]
 	jbe	@@8
 	mov	word ptr ds:[MAX_COVERAGE_RECORDS], ax
-@@8:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+@@8:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@9
 	mov	ax, word ptr ds:[MODULE_TYPE_COUNT]
 	add	word ptr ds:[MODULE_TYPE_BASE], ax
@@ -1052,13 +1070,13 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, cx
 	jae	@@10
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@10:	cmp	di, word ptr [bx]
 	jbe	@@11
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@12
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@11:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@12:	mov	word ptr ds:[LAST_MODULE_ENTRY], di
@@ -1084,7 +1102,7 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	lea	si, [si+MODULE_POOLS]
 	push	bx
 	mov	bx, MODULE_POOLS
-	call	sub_6623
+	call	CLOSE_POOL
 	pop	bx
 @@13:	mov	si, MODULE_NAME
 	shr	cx, 1
@@ -1113,9 +1131,9 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	dec	si
 	cmp	byte ptr [si], 1
 	adc	si, ax
-	call	sub_AE1F
+	call	PACK_TYPE_REFS
 	jmp	NEXT_RECORD
-@@17:	call	sub_AE1F
+@@17:	call	PACK_TYPE_REFS
 	ret
 ; MAKE_SYMBOL: a new symbol entry ([SYMBOL_ENTRY_SIZE] bytes) at ES:DI from the symbol pool
 ; ([SYMBOL_POOL_CURRENT], chained on when full; else GOTO_TABLES_FULL), cleared but for
@@ -1176,7 +1194,7 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]
 	mov	di, EXTERN_TABLE_LIMIT
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	xchg	word ptr ds:[EXTERN_TABLE_END], di
 @@3:	mov	word ptr ds:[EXTERN_LIST_TAIL], di
 	mov	word ptr es:[di], ax
@@ -1537,7 +1555,7 @@ LNAMES:	jmp	@@3
 	mov	di, LNAMES_TABLE_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	mov	word ptr es:[di], bx
 @@3:	cmp	si, word ptr ds:[RECORD_END]
 	jb	@@1
@@ -1737,7 +1755,7 @@ GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1
 	mov	di, MODULE_GROUPS_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	mov	word ptr es:[di], dx
 	mov	cx, 0FFFFh
 	jmp	@@6
@@ -1779,14 +1797,16 @@ LIDATA_REPEAT_COUNT:	push	cx
 	push	di
 	mov	si, RECORD_DATA_BUFFER
 	add	di, si
-@@1:	call	sub_20B4
+@@1:	call	LIDATA_REPEATS_AT
 	jae	@@1
 	pop	di
 	pop	si
 	pop	dx
 	pop	cx
 	ret
-sub_20B4:	lodsw
+; LIDATA_REPEATS_AT: walk the LIDATA block at SI: when the data byte DI lies in it, CF set and AX the number of times
+; that byte is repeated.
+LIDATA_REPEATS_AT:	lodsw
 	push	ax
 	xor	ax, ax
 	cmp	word ptr ds:[DATA_RECORD_32BIT], 0
@@ -1797,7 +1817,7 @@ sub_20B4:	lodsw
 	mov	cx, ax
 	jcxz	@@3
 @@2:	push	cx
-	call	sub_20B4
+	call	LIDATA_REPEATS_AT
 	pop	cx
 	jb	@@4
 	loop	@@2
@@ -1981,7 +2001,7 @@ DECODE_START:	push	ax
 ; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
 ; fixups add 1 to CX. An offset fixup to an external adds 1 to CX if the external is one of the
 ; nine floating-point names (FP_NAME_ENTRIES); otherwise it is recorded in the import reference pool (IR_SEGMENT =
-; DATA_SEGMENT_ENTRY or LAST_LEDATA_COMMUNAL OR 1, IR_SYMBOL); FAIL_POOL_FULL when the pool is full.
+; DATA_SEGMENT_ENTRY or LAST_LEDATA_COMMUNAL OR 1, IR_SYMBOL); FAIL_TABLE_LIMIT when the pool is full.
 READ_FIXDAT:	push	bp
 	mov	bp, sp
 	sub	sp, 4
@@ -2108,13 +2128,13 @@ READ_FIXDAT:	push	bp
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 4
 	jae	@@16
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@16:	cmp	di, word ptr [bx]
 	jbe	@@17
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@18
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@17:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@18:	mov	word ptr es:[di], ax
@@ -2294,22 +2314,24 @@ LIDATA1:	mov	byte ptr ds:[DATA_RECORD_KIND], 1
 @@3:	jmp	LEAVE_REST_OF_RECORD
 @@4:	mov	byte ptr ds:[DATA_RECORD_KIND], 0FFh
 	jmp	@@3
-L_253E:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
+; LIBRARY_HEADER_START: the header of a library: in pass 1 the library gets a module entry of its own, named
+; LIBRARY_NAME and never needed (MD_LINK_ORDER 1).
+LIBRARY_HEADER_START:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
 	jne	LIBRARY_HEADER
 	push	si
 	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
-	les	di, dword ptr [bx+2]
+	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@1
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@1:	cmp	di, word ptr [bx]
 	jbe	@@2
 	call	POOL_ALLOC_CHAIN
 	pop	bx
 	jae	@@3
-	call	sub_6240
-@@2:	xchg	word ptr [bx+2], di
+	call	FAIL_TABLE_LIMIT
+@@2:	xchg	word ptr [bx+PL_FREE], di
 	pop	bx
 @@3:	mov	word ptr ds:[LAST_MODULE_ENTRY], di
 	mov	si, di
@@ -2320,7 +2342,7 @@ L_253E:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
 	lea	si, [si+MODULE_POOLS]
 	mov	si, word ptr [si+2]
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], si
-	mov	ax, word ptr ds:[FAR_BSS_NAME+2]
+	mov	ax, word ptr ds:[LIBRARY_NAME]
 	stosw
 	mov	ax, word ptr ds:[SEGDEF_TABLE_END]
 	stosw
@@ -2504,7 +2526,7 @@ P1_COMDEF_NAMES:	push	bp
 	mov	di, COMMUNAL_LIST_LIMIT
 	call	ALLOC_FROM_POOL
 	jae	@@17
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@16:	xchg	word ptr ds:[COMMUNAL_LIST_END], di
 @@17:	push	di
 	xor	ax, ax
@@ -2551,7 +2573,7 @@ P1_COMDEF_NAMES:	push	bp
 	mov	di, EXTERN_TABLE_LIMIT
 	call	ALLOC_FROM_POOL
 	jae	@@20
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@19:	xchg	word ptr ds:[EXTERN_TABLE_END], di
 @@20:	mov	word ptr ds:[EXTERN_LIST_TAIL], di
 	mov	word ptr es:[di], ax

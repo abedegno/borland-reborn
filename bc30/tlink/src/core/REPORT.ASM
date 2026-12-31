@@ -87,14 +87,14 @@ FORMAT_TEXT:	pop	ax
 	jmp	@@1
 @@8:	push	ds
 	push	si
-	mov	si, word ptr [bp-2]
+	mov	si, word ptr [bp+FMT_ARG_OFFSET]
 	mov	si, word ptr [bp+si]
 	push	es
 	pop	ds
-	call	sub_B204
+	call	TAKE_READABLE_NAME
 	pop	si
 	pop	ds
-	add	word ptr [bp-2], 2
+	add	word ptr [bp+FMT_ARG_OFFSET], 2
 	jmp	@@1
 @@9:	mov	al, 0
 	stosb
@@ -109,7 +109,7 @@ FORMAT_TEXT:	pop	ax
 	push	cx
 	push	bx
 	retf
-; MESSAGE_TEXT: the far address (DX:AX) of message number [bp+MT_NUMBER] in TLDATA's table.
+; MESSAGE_TEXT: the far address (DX:AX) of message number [bp+MT_NUMBER] in MESSAGE_TABLE.
 MESSAGE_TEXT:	push	bp
 	mov	bp, sp
 	push	es
@@ -128,17 +128,19 @@ MESSAGE_TEXT:	push	bp
 ; FATAL, ERROR, WARNING: report message number [sp+2] as "Fatal:", "Error:" or "Warning:", formatted with
 ; the arguments after [sp+4] (their byte count), which the call removes; " in module ..." is added when
 ; MESSAGE_IN_MODULE is 1. An error sets the exit code to 1, and a fatal error ends the link (END_FAILED).
-sub_D869:	mov	ax, 2
+; FATAL_BREAK: the message of Ctrl-Break: printed as a fatal one, and END_FAILED gets 100h.
+FATAL_BREAK:	mov	ax, 2
 	jmp	REPORT
-; ERROR: report the message as an error.
+; FATAL: report the message and end the link.
 FATAL:	mov	ax, 4
 	jmp	REPORT
-; WARNING: report the message as a warning.
+; ERROR: report the message and go on; the exit code becomes 1.
 ERROR:	mov	ax, 1
 	jmp	REPORT
+; WARNING: report the message as a warning.
 WARNING:	mov	ax, 0
 	jmp	REPORT
-; REPORT: the common part of FATAL, ERROR and WARNING (AX: 4, 1 or 0).
+; REPORT: the common part of FATAL, ERROR and WARNING (AX: 4, 1 or 0, and 2 for FATAL_BREAK).
 REPORT:	pop	dx
 	push	bp
 	mov	bp, sp
@@ -214,11 +216,11 @@ REPORT:	pop	dx
 	jne	@@8
 @@7:	call	PUT_INLINE
 	db	1Bh, ' near module file offset 0x'
-	call	sub_A04C
+	call	WRITE_MODULE_OFFSET
 @@8:	mov	word ptr ds:[OUTPUT_POINTER], di
 	call	CLOSE_LINE
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh
-	cmp	word ptr [bp-6], 2
+	cmp	word ptr [bp+RPT_SEVERITY], 2
 	jne	@@9
 	push	ax
 	push	bp

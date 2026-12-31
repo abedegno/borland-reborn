@@ -271,7 +271,7 @@ FIND_OR_ADD_NAME_COUNT:	push	es
 	mov	di, IMPORT_NAMES_END-2
 	call	ALLOC_FROM_POOL
 	jae	@@3
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@3:	mov	word ptr es:[di], ax
 	mov	word ptr es:[di+IN_NAME_OFFSET], cx
 	inc	word ptr es:[di+IN_NAME_OFFSET]
@@ -337,7 +337,7 @@ COLLECT_MODULE_TABLE:	push	bx
 	mov	di, MODREF_TABLE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@5
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@5:	mov	bx, di
 	mov	word ptr es:[bx], cx
 	inc	word ptr es:[bx]
@@ -395,7 +395,7 @@ FETCH_STUB_EXE:	push	bp
 	mov	di, STUB_FILE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@2
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@2:	xor	ax, ax
 	rep	stosb
 	pop	cx
@@ -498,7 +498,7 @@ FETCH_STUB_EXE:	push	bp
 	mov	di, STUB_FILE_SIZE-2
 	call	ALLOC_FROM_POOL
 	jae	@@10
-	call	sub_6240
+	call	FAIL_TABLE_LIMIT
 @@10:	mov	bx, word ptr [bp+RS_HANDLE]
 	xor	cx, cx
 	mov	dx, cx
@@ -512,7 +512,7 @@ FETCH_STUB_EXE:	push	bp
 	mov	ax, 3F00h
 	call	DOS_CALL
 	pop	ds
-	call	sub_B762
+	call	CLOSE_STUB_FILE
 	mov	ax, word ptr [bp+RS_SIZE]
 @@11:	mov	word ptr ds:[STUB_IMAGE_SIZE], ax
 	mov	word ptr ds:[STUB_FILE_SIZE], ax
@@ -530,13 +530,14 @@ FETCH_STUB_EXE:	push	bp
 	mov	ax, M_CANT_OPEN_FILE
 	push	ax
 	call	FATAL
-@@13:	call	sub_B762
+@@13:	call	CLOSE_STUB_FILE
 	xor	ax, ax
 	push	ax
 	mov	ax, M_STUB_OVER_64K
 	push	ax
 	call	FATAL
-sub_B762:	mov	bx, word ptr [bp+RS_HANDLE]
+; CLOSE_STUB_FILE: close the file with the DOS stub.
+CLOSE_STUB_FILE:	mov	bx, word ptr [bp+RS_HANDLE]
 	call	CLOSE_FILE
 	ret
 ; WRITE_NE_STUB: (NE output) fix up the DOS stub's MZ header in its buffer (STUB_BUFFER_SEG): its
@@ -609,7 +610,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh
 	jne	@@2
 	cmp	bx, 1400h
 	jae	@@2
-	mov	word ptr ds:[V_0863], 1400h
+	mov	word ptr ds:[NE_STACK_SIZE], 1400h
 	xor	cx, cx
 	push	cx
 	mov	ax, 3Ah
@@ -617,7 +618,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh
 	call	WARNING
 @@2:	cmp	byte ptr ds:[OUTPUT_PLATFORM], 2
 	jne	@@3
-	mov	word ptr ds:[V_088F], 300h
+	mov	word ptr ds:[NE_WINDOWS_VERSION], 300h
 @@3:	xor	ax, ax
 	test	word ptr ds:[NE_PROGRAM_FLAGS], 3
 	je	@@7

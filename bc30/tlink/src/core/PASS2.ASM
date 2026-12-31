@@ -10,6 +10,7 @@ P2E5_SCOPE	equ	-6	; offset of the new 16h-byte scope record on the scope stack (
 P2E5_FROM_SYMBOL	equ	-8	; byte: FFh when the segment came from an external, so it is already an entry and LINNUM_LAST_SEGMENT is reset
 SDR_BASE_LOW	equ	-2	; AX on entry: low word of the offset added to the record's offset; callers pass the symbol's SY_OFFSET or the segment's SG_OFFSET
 SDR_BASE_HIGH	equ	-4	; high word of that offset: SG_OFFSET_HI of the segment entry
+E6_RECORD_PTR	equ	-2	; the place in the E6h record, while SI is used
 
 CODE_BEGIN
 FORMAT_16	db	'%s:%x', 0
@@ -146,8 +147,9 @@ P2_NEW_MODULE:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret
-L_2988:	mov	word ptr ds:[CURRENT_MODULE+2], 0
-	mov	word ptr ds:[V_0576], 0
+; THEADR2_START: THEADR and LHEADR, pass 2: as THEADR_START.
+THEADR2_START:	mov	word ptr ds:[MODULE_RECORD_POS], 0
+	mov	word ptr ds:[MODULE_RECORD_POS+2], 0
 THEADR2:	cmp	byte ptr ds:[MODULE_NESTING], 0
 	je	@@1
 	mov	si, word ptr ds:[RECORD_END]
@@ -192,11 +194,11 @@ THEADR2:	cmp	byte ptr ds:[MODULE_NESTING], 0
 	push	ds
 	pop	es
 	pop	ds
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@3
-	mov	ax, word ptr ds:[V_06E6]
-	mov	word ptr ds:[V_548A], ax
-	call	sub_AE9B
+	mov	ax, word ptr ds:[MODULE_TYPE_START]
+	mov	word ptr ds:[SHARED_TYPE_START], ax
+	call	BUILD_MODULE_TYPES
 @@3:	mov	al, byte ptr ds:[MODULE_NEW_OMF_FLAG]
 	mov	byte ptr ds:[MODULE_COMENT_FLAGS], al
 	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0
@@ -281,13 +283,13 @@ SYMBOL_NUMBER_OF_NAME:	mov	ah, 0
 	ret
 ; P2_COMENT_E2: COMENT class E2h: write the members of a structure or union.
 P2_COMENT_E2:	xor	dx, dx
-P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	@@10
 ; P2_E2_NEXT: the loop over the member entries of an E2h (DX 0) or E4h (DX 1) record: each
 ; becomes a 5-byte entry in DEBUG_RECORD (info, name number, type) written with WRITE_AT and counted in
 ; DEBUG_MEMBERS_COUNT. Info 40h/C0h (list start/end) carries two raw words. Otherwise the type is a
 ; type index (E2h; for info 60h the debug symbol number of the named symbol, SYMBOL_NUMBER_OF_NAME) or a word
 ; (E4h); a type of 18h or more gets MODULE_TYPE_BASE added.
+P2_E2_NEXT:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	@@10
 	jmp	@@6
 @@1:	inc	word ptr ds:[DEBUG_MEMBERS_COUNT]
 	mov	di, DEBUG_RECORD
@@ -329,8 +331,8 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	push	si
 	mov	si, di
 	mov	cx, 5
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
-	mov	bx, DEBUG_TYPES_POS_HIGH+2
+	mov	bp, DS_SEGMENT_SLOT
+	mov	bx, DEBUG_MEMBERS_POS
 	call	WRITE_AT
 	pop	si
 	pop	dx
@@ -360,18 +362,18 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 @@10:	cmp	si, word ptr ds:[RECORD_END]
 	jb	@@11
 	ret
-@@11:	call	sub_AC5E
+@@11:	call	SKIP_MEMBER_LIST
 	jb	@@13
 	push	ax
-	mov	di, word ptr ds:[V_06E8]
-	mov	ax, word ptr ds:[V_548C]
+	mov	di, word ptr ds:[MODULE_MEMBER_START]
+	mov	ax, word ptr ds:[SHARED_MEMBER_COUNT]
 	add	di, ax
 	push	si
-	mov	si, 0A1Ah
-	cmp	di, 7FC0h
+	mov	si, LIST_REF_POOLS+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@12
-	sub	di, 7FC0h
-	mov	si, 0A22h
+	sub	di, WORD_TABLE_HALF
+	mov	si, LIST_REF_POOLS+1*POOL_STEP+PL_SEG
 @@12:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -381,15 +383,15 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_096A]
+	mov	es, word ptr [di+MEMBER_LIST_POOL_SEGS]
 	pop	di
 	pop	cx
-	add	word ptr ds:[V_548C], cx
-	cmp	byte ptr es:[di+6], 0
+	add	word ptr ds:[SHARED_MEMBER_COUNT], cx
+	cmp	byte ptr es:[di+ML_WRITTEN], 0
 	je	@@14
 	mov	si, word ptr ds:[RECORD_END]
 @@13:	ret
-@@14:	inc	byte ptr es:[di+6]
+@@14:	inc	byte ptr es:[di+ML_WRITTEN]
 	push	di
 	pop	si
 	add	si, 7
@@ -406,9 +408,9 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	je	@@20
 	cmp	al, 60h
 	je	@@23
-	call	sub_2CC3
+	call	GET_MEMBER_NAME
 	push	si
-	mov	si, 2ACh
+	mov	si, TYPE_KEY_BUFFER
 	mov	ds, word ptr cs:DATA_SEGMENT
 	cmp	byte ptr [si], 0
 	je	@@16
@@ -427,7 +429,7 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+V_096A]
+	mov	ds, word ptr [bx+MEMBER_LIST_POOL_SEGS]
 	pop	bx
 	mov	es, word ptr cs:DATA_SEGMENT
 	mov	di, DEBUG_RECORD
@@ -445,9 +447,9 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+V_094A]
+	mov	es, word ptr [bx+TYPE_POOL_SEGS]
 	pop	bx
-	mov	bx, word ptr es:[bx+2]
+	mov	bx, word ptr es:[bx+TY_NUMBER]
 @@18:	mov	es, word ptr cs:DATA_SEGMENT
 	mov	word ptr es:[di+3], bx
 @@19:	push	dx
@@ -456,7 +458,7 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	push	cx
 	mov	cx, 5
 	mov	bp, DS_SEGMENT_SLOT
-	mov	bx, 3CEh
+	mov	bx, DEBUG_MEMBERS_POS
 	mov	ds, word ptr cs:DATA_SEGMENT
 	call	WRITE_AT
 	pop	cx
@@ -471,7 +473,7 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	ds, word ptr [di+V_096A]
+	mov	ds, word ptr [di+MEMBER_LIST_POOL_SEGS]
 	pop	di
 	jmp	@@15
 @@20:	lodsw
@@ -510,18 +512,20 @@ P2_E2_NEXT:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
 	shl	bx, 1
 	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
 	pop	bx
-	mov	ax, word ptr es:[bx+12h]
+	mov	ax, word ptr es:[bx+SY_DEBUG_NUMBER]
 @@25:	pop	cx
 	pop	dx
 	pop	di
 	jmp	@@17
-sub_2CC3:	push	cx
+; GET_MEMBER_NAME: copy the name of the next member (its name entry is at DS:SI) to TYPE_KEY_BUFFER, ended with a
+; zero.
+GET_MEMBER_NAME:	push	cx
 	lodsw
 	push	si
 	mov	si, ax
 	mov	ds, word ptr cs:DATA_SEGMENT
 	mov	es, word ptr cs:DATA_SEGMENT
-	mov	di, 2ACh
+	mov	di, TYPE_KEY_BUFFER
 	cmp	si, 0
 	je	@@1
 	push	si
@@ -576,7 +580,7 @@ P2_TYPE_HANDLERS	db	23h
 	db	33h
 	dw	E3_TYPE_33
 	db	38h
-	dw	L_2FA7
+	dw	E3_TYPE_38
 	db	20h
 	dw	E3_TYPE_20_21
 	db	21h
@@ -592,51 +596,52 @@ P2_TYPE_HANDLERS	db	23h
 	db	1Bh
 	dw	E3_TYPE_1B
 	dw	E3_WRITE_ENTRY
-P2_TYPE_REMAP_HANDLERS	db	23h
-	dw	L_30A3
+P2_SHARED_TYPE_HANDLERS	db	23h
+	dw	SHARED_TYPE_23
 	db	1Eh
-	dw	L_3090
+	dw	SHARED_TYPE_1E_1F
 	db	1Fh
-	dw	L_3090
+	dw	SHARED_TYPE_1E_1F
 	db	15h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	16h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	1Ah
-	dw	L_309B
+	dw	SHARED_TYPE_1A
 	db	22h
-	dw	L_30C2
+	dw	SHARED_TYPE_22
 	db	24h
-	dw	L_30BF
+	dw	SHARED_TYPE_24
 	db	2Eh
-	dw	L_3122
+	dw	SHARED_TYPE_2E
 	db	34h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	35h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	2Dh
-	dw	L_314A
+	dw	SHARED_TYPE_2D
 	db	33h
-	dw	L_3195
+	dw	SHARED_TYPE_33
 	db	38h
-	dw	L_31B4
+	dw	SHARED_TYPE_38
 	db	20h
-	dw	L_307F
+	dw	SHARED_TYPE_20_21
 	db	21h
-	dw	L_307F
+	dw	SHARED_TYPE_20_21
 	db	17h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	30h
-	dw	L_3106
+	dw	SHARED_TYPE_30
 	db	18h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	19h
-	dw	L_30B4
+	dw	SHARED_TYPE_INDEXED
 	db	1Bh
-	dw	L_3085
-	dw	L_30DA
-L_2D89:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
-	je	L_2FD2
+	dw	SHARED_TYPE_1B
+	dw	SHARED_WRITE_ENTRY
+; P2_E3_START: COMENT class E3h: by the module's own numbers, or with /Vt by the shared ones.
+P2_E3_START:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
+	je	P2_E3_SHARED
 ; P2_COMENT_E3: COMENT class E3h: write the definition of a type, through the handler of its kind
 ; (P2_TYPE_HANDLERS), at the place of its number.
 P2_COMENT_E3:	mov	di, DEBUG_RECORD
@@ -709,8 +714,8 @@ E3_TYPE_1B:	movsw
 E3_TYPE_1E_1F:	inc	di
 ; E3_TYPE_LIST: store the current member list (MEMBER_LIST_INDEX) and start a new one.
 E3_TYPE_LIST:	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
-	je	L_2E8F
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
+	je	E3_ADD_LIST_INDEX
 	stosw
 	jmp	E3_NEW_LIST
 ; E3_TYPE_1A: kind 1Ah, one type index.
@@ -773,11 +778,13 @@ E3_TYPE_22:	cmp	byte ptr [si], 80h
 	movsw
 	movsw
 	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
-	je	L_2E8F
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
+	je	E3_ADD_LIST_INDEX
 	stosw
 	jmp	E3_NEW_LIST
-L_2E8F:	sub	bx, bx
+; E3_ADD_LIST_INDEX: records of version 3 name their member list: AX becomes the index read, counted from the module's
+; first member.
+E3_ADD_LIST_INDEX:	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
 	inc	si
@@ -810,7 +817,7 @@ E3_WRITE_AX:	sub	ax, 18h
 	mov	dx, word ptr ds:[DEBUG_TYPES_POS_HIGH]
 	add	ax, word ptr ds:[DEBUG_TYPES_POS]
 	adc	dx, 0
-	mov	bx, OVERLAY_INT_INSTRUCTION+2
+	mov	bx, DS_SEGMENT_SLOT
 	call	IMAGE_WRITE_FAR
 	pop	si
 	ret
@@ -938,7 +945,8 @@ E3_TYPE_33:	inc	di
 	stosw
 	mov	cx, 10h
 	jmp	E3_WRITE_ENTRY
-L_2FA7:	lodsb
+; E3_TYPE_38: kind 38h, as 33h with a byte first.
+E3_TYPE_38:	lodsb
 	stosb
 	lodsb
 	cbw
@@ -962,7 +970,10 @@ L_2FA7:	lodsb
 	stosw
 	mov	cx, 10h
 	jmp	E3_WRITE_ENTRY
-L_2FD2:	lodsb
+; P2_E3_SHARED: (/Vt) write a type definition unless the shared type was written before; then only the name of a class
+; (kind 2Eh) is kept. The handlers SHARED_TYPE_xx follow the E3_TYPE_xx above, but read type and list indexes as
+; shared numbers.
+P2_E3_SHARED:	lodsb
 	cbw
 	and	al, al
 	jns	@@1
@@ -972,11 +983,11 @@ L_2FD2:	lodsb
 @@1:	sub	ax, 18h
 	mov	di, ax
 	push	si
-	mov	si, 0A02h
-	cmp	di, 7FC0h
+	mov	si, TYPE_DATA_POOL+PL_SEG
+	cmp	di, WORD_TABLE_HALF
 	jb	@@2
-	sub	di, 7FC0h
-	mov	si, 0A0Ah
+	sub	di, WORD_TABLE_HALF
+	mov	si, TYPE_REF_POOLS+PL_SEG
 @@2:	mov	es, word ptr [si]
 	shl	di, 1
 	pop	si
@@ -986,9 +997,9 @@ L_2FD2:	lodsb
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+V_094A]
+	mov	es, word ptr [di+TYPE_POOL_SEGS]
 	pop	di
-	cmp	byte ptr es:[di+5], 0
+	cmp	byte ptr es:[di+TY_WRITTEN], 0
 	je	@@5
 	xor	ax, ax
 	mov	al, byte ptr [si]
@@ -1011,7 +1022,7 @@ L_2FD2:	lodsb
 	ret
 @@5:	inc	byte ptr es:[di+5]
 	mov	bx, word ptr es:[di+2]
-	mov	word ptr ds:[V_0270], bx
+	mov	word ptr ds:[SHARED_TYPE_NUMBER], bx
 	mov	di, DEBUG_RECORD
 	xor	ax, ax
 	push	ds
@@ -1031,7 +1042,7 @@ L_2FD2:	lodsb
 	mov	word ptr [bx+3], ax
 	lodsb
 	mov	byte ptr [bx], al
-	mov	di, offset P2_TYPE_REMAP_HANDLERS
+	mov	di, offset P2_SHARED_TYPE_HANDLERS
 	push	cs
 	pop	es
 	mov	cx, 15h
@@ -1045,25 +1056,25 @@ L_2FD2:	lodsb
 	lea	di, [bx+5]
 	mov	cx, 8
 	ret
-L_307F:	movsw
+SHARED_TYPE_20_21:	movsw
 	mov	cx, 10h
-	jmp	L_3091
-L_3085:	movsw
+	jmp	SHARED_TYPE_LIST
+SHARED_TYPE_1B:	movsw
 	mov	cx, 10h
-	call	sub_AA96
+	call	READ_TYPE_INDEX
 	mov	word ptr [di], bx
-	jmp	L_30DA
-L_3090:	inc	di
-L_3091:	call	sub_ADDA
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_1E_1F:	inc	di
+SHARED_TYPE_LIST:	call	READ_LIST_INDEX
 	push	ds
 	pop	es
 	mov	ax, bx
 	stosw
-	jmp	L_30DA
-L_309B:	call	sub_AA96
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_1A:	call	READ_TYPE_INDEX
 	mov	word ptr [di+1], bx
-	jmp	L_30DA
-L_30A3:	call	sub_AA96
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_23:	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	push	bx
@@ -1072,32 +1083,33 @@ L_30A3:	call	sub_AA96
 	and	ah, 80h
 	or	al, ah
 	stosb
-	jmp	L_30BB
-L_30B4:	call	sub_AA96
+	jmp	SHARED_STORE_INDEX
+SHARED_TYPE_INDEXED:	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	push	bx
 	movsb
-L_30BB:	pop	ax
+SHARED_STORE_INDEX:	pop	ax
 	stosw
-	jmp	L_30DA
-L_30BF:	movsb
-	jmp	L_30DA
-L_30C2:	cmp	byte ptr [si], 80h
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_24:	movsb
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_22:	cmp	byte ptr [si], 80h
 	sbb	si, 0FFFEh
 	mov	cx, 10h
 	add	di, 3
 	movsw
 	movsw
-	call	sub_ADDA
+	call	READ_LIST_INDEX
 	push	ds
 	pop	es
 	mov	ax, bx
 	xor	ax, ax
 	stosw
-L_30DA:	push	si
+; SHARED_WRITE_ENTRY: write the CX bytes of DEBUG_RECORD as type SHARED_TYPE_NUMBER.
+SHARED_WRITE_ENTRY:	push	si
 	push	cx
-	mov	ax, word ptr ds:[V_0270]
+	mov	ax, word ptr ds:[SHARED_TYPE_NUMBER]
 	sub	ax, 18h
 	xor	cx, cx
 	shl	ax, 1
@@ -1115,7 +1127,7 @@ L_30DA:	push	si
 	call	IMAGE_WRITE_FAR
 	pop	si
 	ret
-L_3106:	call	sub_AA96
+SHARED_TYPE_30:	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	push	bx
@@ -1131,8 +1143,8 @@ L_3106:	call	sub_AA96
 	pop	di
 	mov	word ptr [di+2], ax
 	mov	cx, 10h
-	jmp	L_30BB
-L_3122:	mov	ax, word ptr [bx+1]
+	jmp	SHARED_STORE_INDEX
+SHARED_TYPE_2E:	mov	ax, word ptr [bx+1]
 	mov	word ptr ds:[LAST_CLASS_NAME], ax
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -1145,10 +1157,10 @@ L_3122:	mov	ax, word ptr [bx+1]
 	add	bx, word ptr ds:[MODULE_CLASS_BASE]
 	mov	word ptr ds:[LAST_CLASS_INDEX], bx
 	mov	word ptr [di+1], bx
-	mov	ax, word ptr ds:[V_0270]
+	mov	ax, word ptr ds:[SHARED_TYPE_NUMBER]
 	mov	word ptr ds:[E3_TYPE_2E_VALUE], ax
-	jmp	L_30DA
-L_314A:	call	sub_AA96
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_2D:	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	movsb
@@ -1158,7 +1170,7 @@ L_314A:	call	sub_AA96
 	mov	cl, al
 	test	al, 1
 	je	@@4
-	call	sub_AA96
+	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	mov	ax, bx
@@ -1189,11 +1201,11 @@ L_314A:	call	sub_AA96
 	shl	ah, cl
 	stosw
 	mov	cx, 10h
-	jmp	L_30DA
+	jmp	SHARED_WRITE_ENTRY
 @@4:	add	di, 6
 	jmp	@@3
-L_3195:	inc	di
-	call	sub_AA96
+SHARED_TYPE_33:	inc	di
+	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	mov	ax, bx
@@ -1208,10 +1220,10 @@ L_3195:	inc	di
 @@1:	add	ax, word ptr ds:[MODULE_CLASS_BASE]
 	stosw
 	mov	cx, 10h
-	jmp	L_30DA
-L_31B4:	lodsb
+	jmp	SHARED_WRITE_ENTRY
+SHARED_TYPE_38:	lodsb
 	stosb
-	call	sub_AA96
+	call	READ_TYPE_INDEX
 	push	ds
 	pop	es
 	mov	ax, bx
@@ -1226,7 +1238,7 @@ L_31B4:	lodsb
 @@1:	add	ax, word ptr ds:[MODULE_CLASS_BASE]
 	stosw
 	mov	cx, 10h
-	jmp	L_30DA
+	jmp	SHARED_WRITE_ENTRY
 ; COMPARE_LOCAL_SYMBOLS: the SORT comparison of the kept local symbols: class, then frame, then offset.
 COMPARE_LOCAL_SYMBOLS:	push	ax
 	push	es
@@ -1268,8 +1280,8 @@ WRITE_LOCAL_SYMBOLS:	push	bp
 	mov	cx, 9
 	mov	bx, DEBUG_SYMBOL_NEXT_POS
 	call	WRITE_AT
-	inc	word ptr ds:[V_0466]
-	mov	cx, word ptr ds:[V_0466]
+	inc	word ptr ds:[LAST_SYMBOL_NUMBER]
+	mov	cx, word ptr ds:[LAST_SYMBOL_NUMBER]
 	push	ds
 	mov	bx, bp
 	mov	ds, word ptr [bx]
@@ -1278,7 +1290,7 @@ WRITE_LOCAL_SYMBOLS:	push	bp
 	pop	ds
 	je	@@3
 	mov	cx, 6
-	mov	bx, 456h
+	mov	bx, DEBUG_DEFINITIONS_POS
 	call	WRITE_AT
 @@3:	pop	cx
 	pop	bx
@@ -1290,7 +1302,7 @@ WRITE_LOCAL_SYMBOLS:	push	bp
 	mov	word ptr ds:[LOCAL_SYMBOL_COUNT], ax
 	mov	word ptr ds:[LOCAL_LIST_FILL], ax
 	mov	ax, word ptr ds:[LOCAL_SYMBOL_COUNT]
-	add	word ptr ds:[V_0466], ax
+	add	word ptr ds:[LAST_SYMBOL_NUMBER], ax
 	cmp	word ptr ds:[E5_SCOPE_STATE], 1
 	je	@@5
 	cmp	word ptr ds:[DEBUG_SCOPE_DEPTH], 0
@@ -1478,7 +1490,8 @@ SEGMENT_INDEX_BASE:	dec	bx
 @@2:	mov	ax, si
 	mov	bx, 1
 	jmp	@@1
-L_345C:	push	bp
+; P2_E6_START: COMENT class E6h: the frame that E6_DONE takes down.
+P2_E6_START:	push	bp
 	mov	bp, sp
 	sub	sp, 2
 ; P2_COMENT_E6: COMENT class E6h: write the symbols, or keep the ones that WRITE_LOCAL_SYMBOLS sorts.
@@ -1516,7 +1529,7 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]
 	mov	word ptr [di], ax
 	mov	word ptr [di+4], 0
 	mov	word ptr [di+6], 0
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@4
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -1530,35 +1543,35 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]
 	jb	@@3
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]
 @@3:	jmp	@@5
-@@4:	call	sub_AA96
+@@4:	call	READ_TYPE_INDEX
 @@5:	mov	word ptr [di+DE_TYPE], bx
 	lodsb
 	mov	byte ptr [di+DE_CLASS], al
 	cmp	al, 8
 	jne	@@6
-	call	sub_3689
+	call	E6_RANGES
 	jmp	@@7
 @@6:	and	ax, 7
 	mov	bx, ax
 	shl	bx, 1
 	call	word ptr cs:E6_CLASS_HANDLERS[bx]
-@@7:	mov	word ptr [bp-2], si
+@@7:	mov	word ptr [bp+E6_RECORD_PTR], si
 	mov	si, DEBUG_RECORD
 	mov	al, byte ptr [si+DE_CLASS]
 	and	al, 7
 	cmp	al, 1
 	jbe	E6_KEEP_LOCAL
 	push	bp
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bp, DS_SEGMENT_SLOT
 	mov	bx, DEBUG_SYMBOL_NEXT_POS
 	mov	cx, 9
 	call	WRITE_AT
 ; E6_SYMBOL_DONE: one symbol written; restore the record pointer.
 	pop	bp
-	inc	word ptr ds:[V_0466]
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	inc	word ptr ds:[LAST_SYMBOL_NUMBER]
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	E6_SYMBOL_DONE
-	mov	si, word ptr [bp-2]
+	mov	si, word ptr [bp+E6_RECORD_PTR]
 	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@8
@@ -1567,37 +1580,37 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]
 	mov	bh, bl
 	mov	bl, byte ptr [si]
 @@8:	inc	si
-	mov	word ptr [bp-2], si
+	mov	word ptr [bp+E6_RECORD_PTR], si
 	or	bx, bx
 	je	E6_SYMBOL_DONE
 	lodsw
-	mov	word ptr [bp-2], si
+	mov	word ptr [bp+E6_RECORD_PTR], si
 	mov	si, DEBUG_RECORD
 	add	si, 9
-	mov	cx, word ptr ds:[V_0466]
+	mov	cx, word ptr ds:[LAST_SYMBOL_NUMBER]
 	mov	word ptr [si], cx
-	add	bx, word ptr ds:[V_070B]
+	add	bx, word ptr ds:[MODULE_SOURCE_FILE_BASE]
 	mov	word ptr [si+2], bx
 	mov	word ptr [si+4], ax
 	push	bp
-	mov	bx, 456h
+	mov	bx, DEBUG_DEFINITIONS_POS
 	mov	cx, 6
 	mov	bp, DS_SEGMENT_SLOT
 	call	WRITE_AT
 	pop	bp
-E6_SYMBOL_DONE:	mov	si, word ptr [bp-2]
+E6_SYMBOL_DONE:	mov	si, word ptr [bp+E6_RECORD_PTR]
 ; E6_LOOP: the next symbol of the record, while any is left.
 E6_LOOP:	cmp	si, word ptr ds:[RECORD_END]
 	jae	E6_DONE
 	jmp	E6_NEXT_SYMBOL
+; E6_DONE: the record is done.
 E6_DONE:	mov	sp, bp
 	pop	bp
-; E6_DONE: the record is done.
 	ret
 E6_KEEP_LOCAL:	mov	word ptr [si+0Bh], 0
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@2
-	mov	si, word ptr [bp-2]
+	mov	si, word ptr [bp+E6_RECORD_PTR]
 	sub	bx, bx
 	add	bl, byte ptr [si]
 	jge	@@1
@@ -1606,14 +1619,14 @@ E6_KEEP_LOCAL:	mov	word ptr [si+0Bh], 0
 	mov	bh, bl
 	mov	bl, byte ptr [si]
 @@1:	inc	si
-	mov	word ptr [bp-2], si
+	mov	word ptr [bp+E6_RECORD_PTR], si
 	or	bx, bx
 	je	@@2
 	lodsw
-	mov	word ptr [bp-2], si
+	mov	word ptr [bp+E6_RECORD_PTR], si
 	mov	si, DEBUG_RECORD
 	add	si, 9
-	add	bx, word ptr ds:[V_070B]
+	add	bx, word ptr ds:[MODULE_SOURCE_FILE_BASE]
 	mov	word ptr [si+2], bx
 	mov	word ptr [si+4], ax
 @@2:	mov	si, DEBUG_RECORD
@@ -1711,9 +1724,11 @@ E6_STORE_WORD:	mov	word ptr [di+DE_SEGMENT], 0
 E6_BYTE:	lodsb
 	cbw
 	jmp	E6_STORE_WORD
-sub_3689:	mov	byte ptr [di+8], 4
+; E6_RANGES: class 8, a symbol that is in different places during its life: a count byte, then for each range its
+; start, end, class and value. The symbol's own value is the number of the first range, plus 28h.
+E6_RANGES:	mov	byte ptr [di+8], 4
 	mov	word ptr [di+6], 0
-	mov	ax, word ptr ds:[V_06BC]
+	mov	ax, word ptr ds:[DEBUG_RANGES_COUNT]
 	add	ax, 28h
 	mov	word ptr [di+4], ax
 	xor	ax, ax
@@ -1723,34 +1738,34 @@ sub_3689:	mov	byte ptr [di+8], 4
 	xor	bx, bx
 	mov	bx, word ptr es:[bx+8]
 	add	bx, word ptr ds:[DEBUG_SEGMENT_BASE]
-@@1:	inc	word ptr ds:[V_06BC]
+@@1:	inc	word ptr ds:[DEBUG_RANGES_COUNT]
 	lodsw
-	mov	word ptr ds:[V_0345], ax
-	add	word ptr ds:[V_0345], bx
+	mov	word ptr ds:[RANGE_START], ax
+	add	word ptr ds:[RANGE_START], bx
 	lodsw
-	mov	word ptr ds:[V_0347], ax
-	add	word ptr ds:[V_0347], bx
+	mov	word ptr ds:[RANGE_END], ax
+	add	word ptr ds:[RANGE_END], bx
 	lodsb
-	mov	byte ptr ds:[V_0344], al
+	mov	byte ptr ds:[RANGE_CLASS], al
 	and	ax, 7
 	cmp	al, 4
 	jne	@@2
 	lodsb
 	jmp	@@3
 @@2:	lodsw
-@@3:	mov	word ptr ds:[V_0342], ax
+@@3:	mov	word ptr ds:[RANGE_VALUE], ax
 	xor	ax, ax
 	cmp	cx, 1
 	je	@@4
-	mov	ax, word ptr ds:[V_06BC]
+	mov	ax, word ptr ds:[DEBUG_RANGES_COUNT]
 	inc	ax
-@@4:	mov	word ptr ds:[V_0340], ax
+@@4:	mov	word ptr ds:[RANGE_NEXT], ax
 	push	cx
 	push	bp
 	push	si
-	mov	si, 340h
+	mov	si, RANGE_RECORD
 	mov	cx, 9
-	mov	bx, 45Ah
+	mov	bx, DEBUG_RANGES_POS
 	mov	bp, DS_SEGMENT_SLOT
 	call	WRITE_AT
 	pop	si
@@ -1818,7 +1833,7 @@ WRITE_SOURCE_ENTRY:	inc	word ptr ds:[DEBUG_SOURCE_FILES_COUNT]
 	push	si
 	mov	si, bx
 	mov	cx, 6
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bp, DS_SEGMENT_SLOT
 	mov	bx, DEBUG_SCOPES_POS-8
 	call	WRITE_AT
 	pop	si
@@ -1884,7 +1899,7 @@ P2_COMENT_ED:	lodsb
 	mov	word ptr [si+DEO_NAME], ax
 	mov	cx, 8
 	mov	bx, DEBUG_SCOPE_CLASSES_POS-4
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bp, DS_SEGMENT_SLOT
 	call	WRITE_AT
 	pop	si
 	pop	cx
@@ -1904,9 +1919,9 @@ P2_COMENT_ED:	lodsb
 	mov	word ptr [di+DEC_NAME], ax
 	lodsw
 	mov	word ptr [di+8], ax
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@8
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@7
 	sub	bx, bx
 	add	bl, byte ptr [si]
@@ -1927,7 +1942,7 @@ P2_COMENT_ED:	lodsb
 	inc	ax
 	mov	word ptr ds:[MEMBER_LIST_INDEX], ax
 	jmp	@@9
-@@8:	call	sub_ADDA
+@@8:	call	READ_LIST_INDEX
 	mov	word ptr [di+4], bx
 @@9:	lodsb
 	mov	byte ptr [di+DEC_FLAGS], al
@@ -1954,7 +1969,7 @@ P2_COMENT_ED:	lodsb
 	add	ax, word ptr ds:[DEBUG_CLASSES_POS]
 	adc	dx, word ptr ds:[DEBUG_CLASSES_POS+2]
 	mov	si, DEBUG_RECORD
-	mov	bx, OVERLAY_INT_INSTRUCTION+2
+	mov	bx, DS_SEGMENT_SLOT
 	call	IMAGE_WRITE_FAR
 	pop	cx
 	pop	si
@@ -1969,8 +1984,8 @@ P2_COMENT_ED:	lodsb
 	push	bx
 	mov	cx, dx
 	shl	cx, 1
-	mov	bx, DEBUG_CLASSES_POS+4
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bx, DEBUG_PARENTS_POS
+	mov	bp, DS_SEGMENT_SLOT
 	call	WRITE_AT
 	pop	si
 @@12:	inc	word ptr ds:[DEBUG_CLASSES_COUNT]
@@ -2050,21 +2065,20 @@ P2_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1
 	jmp	@@5
 
 ; pass 2: the handlers of the COMENT classes E2h..F8h
-PASS2_COMENT_CLASSES	dw	P2_COMENT_E2, L_2D89, P2_COMENT_E4, P2_COMENT_E5
-	dw	L_345C, P2_COMENT_E7, P2_COMENT_E8, P2_COMENT_SKIP
+PASS2_COMENT_CLASSES	dw	P2_COMENT_E2, P2_E3_START, P2_COMENT_E4, P2_COMENT_E5
+	dw	P2_E6_START, P2_COMENT_E7, P2_COMENT_E8, P2_COMENT_SKIP
 	dw	P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_ED
 	dw	P2_COMENT_EE, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP
 	dw	P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP
-	dw	P2_COMENT_SKIP, P2_COMENT_SKIP
-	in	ax, 38h
+	dw	P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_F8
 ; COMENT2: pass 2, COMENT (88h).
 COMENT2:	lodsw
-	mov	byte ptr ds:[V_0614], ah
+	mov	byte ptr ds:[LAST_COMENT_CLASS], ah
 	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0
 	je	@@1
 	cmp	byte ptr ds:[FILE_NO_DEBUG], 0
 	jne	@@1
-	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 1
+	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 1
 	jne	@@1
 	mov	bl, ah
 	xor	bh, bh
@@ -2417,7 +2431,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx
 	xor	ax, ax
 	mov	word ptr ds:[FIXUP_DEFAULT_OFFSET], ax
 	mov	word ptr ds:[FIXUP_LOCATION], ax
-	mov	word ptr ds:[FIXUP_LOCATION+2], ax
+	mov	word ptr ds:[FIXUP_LOCATION_HIGH], ax
 	mov	byte ptr ds:[FIXUP_FLAGS], al
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], ax
 	dec	ax
@@ -2608,7 +2622,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx
 	add	ax, 2
 	adc	dx, 0
 @@23:	mov	word ptr ds:[FIXUP_LOCATION], ax
-	mov	word ptr ds:[FIXUP_LOCATION+2], dx
+	mov	word ptr ds:[FIXUP_LOCATION_HIGH], dx
 	pop	dx
 	pop	ax
 	jmp	@@36
@@ -2660,7 +2674,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx
 	add	ax, 2
 	adc	dx, 0
 @@29:	mov	word ptr ds:[FIXUP_LOCATION], ax
-	mov	word ptr ds:[FIXUP_LOCATION+2], dx
+	mov	word ptr ds:[FIXUP_LOCATION_HIGH], dx
 	pop	dx
 	pop	ax
 @@30:	test	byte ptr es:[bx+SY_FLAGS], SYF_IMPORTED
@@ -2844,7 +2858,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx
 	sub	cx, word ptr ds:[FIXUP_LOCATION]
 	push	dx
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]
-	sbb	dx, word ptr ds:[FIXUP_LOCATION+2]
+	sbb	dx, word ptr ds:[FIXUP_LOCATION_HIGH]
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], dx
 	pop	dx
 	mov	al, 1Ch
@@ -2867,7 +2881,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx
 DECODE_IN_FRAME:	sub	cx, word ptr ds:[FIXUP_LOCATION]
 	push	dx
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]
-	sbb	dx, word ptr ds:[FIXUP_LOCATION+2]
+	sbb	dx, word ptr ds:[FIXUP_LOCATION_HIGH]
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], dx
 	pop	dx
 	mov	al, 1Ch
@@ -2878,7 +2892,7 @@ DECODE_IN_FRAME:	sub	cx, word ptr ds:[FIXUP_LOCATION]
 	jb	DECODE_DONE
 @@1:	push	dx
 	mov	dx, word ptr ds:[FIXUP_LOCATION]
-	or	dx, word ptr ds:[FIXUP_LOCATION+2]
+	or	dx, word ptr ds:[FIXUP_LOCATION_HIGH]
 	pop	dx
 	je	@@2
 	push	di
@@ -2961,7 +2975,7 @@ DECODE_SAME_FRAME:	cmp	bx, di
 	sub	cx, word ptr ds:[FIXUP_LOCATION]
 	push	dx
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]
-	sbb	dx, word ptr ds:[FIXUP_LOCATION+2]
+	sbb	dx, word ptr ds:[FIXUP_LOCATION_HIGH]
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], dx
 	pop	dx
 	jmp	DECODE_DONE
@@ -3056,7 +3070,7 @@ FIXUP_OVERFLOW:	push	dx
 @@3:	pop	ax
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]
 	add	ax, word ptr ds:[FIXUP_LOCATION]
-	adc	dx, word ptr ds:[FIXUP_LOCATION+2]
+	adc	dx, word ptr ds:[FIXUP_LOCATION_HIGH]
 	pop	si
 	push	ax
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
@@ -3156,20 +3170,20 @@ COMPARE_CORRELATIONS:	push	ax
 FINISH_MODULE_DEBUG:	push	bp
 	cmp	byte ptr ds:[MODULE_DEBUG_KIND], 0
 	je	@@22
-	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@1
-	mov	word ptr ds:[V_548C], 0
-@@1:	test	byte ptr ds:[MODULE_COVERAGE_COUNT+2], 2
+	mov	word ptr ds:[SHARED_MEMBER_COUNT], 0
+@@1:	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@2
 	mov	ax, word ptr ds:[DEBUG_MEMBERS_COUNT]
 	mov	word ptr ds:[MEMBER_LIST_INDEX], ax
 @@2:	call	WRITE_LOCAL_SYMBOLS
 	mov	bx, DEBUG_MOD_SYMBOL_INDEX-4
 	mov	di, DEBUG_NAMES_POOL_SIZE-4
-	mov	ax, word ptr ds:[V_070D]
+	mov	ax, word ptr ds:[MODULE_FA_WORD]
 	or	ax, ax
 	je	@@3
-	or	word ptr [di+46h], 1
+	or	word ptr [di+DH_HAS_FA_WORDS], 1
 @@3:	mov	cx, word ptr ds:[MODULE_FIRST_SYMBOL]
 	mov	ax, word ptr [di+DH_SYMBOLS_COUNT]
 	inc	ax
@@ -3188,17 +3202,17 @@ FINISH_MODULE_DEBUG:	push	bp
 	mov	word ptr ds:[DEBUG_MOD_CORR_COUNT], si
 	mov	si, DEBUG_MOD_SYMBOL_INDEX-4
 	mov	cx, 10h
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
-	mov	bx, DEBUG_SYMBOL_NEXT_POS+4
+	mov	bp, DS_SEGMENT_SLOT
+	mov	bx, DEBUG_MODULES_POS
 	call	WRITE_AT
-	mov	ax, word ptr ds:[V_070D]
-	mov	word ptr ds:[V_0462], ax
+	mov	ax, word ptr ds:[MODULE_FA_WORD]
+	mov	word ptr ds:[FA_WORD_RECORD], ax
 	xor	ax, ax
-	mov	word ptr ds:[V_0464], ax
-	mov	si, 462h
+	mov	word ptr ds:[FA_WORD_RECORD+2], ax
+	mov	si, FA_WORD_RECORD
 	mov	cx, 4
 	mov	bp, DS_SEGMENT_SLOT
-	mov	bx, 45Eh
+	mov	bx, DEBUG_FA_WORDS_POS
 	call	WRITE_AT
 	cmp	word ptr ds:[DEBUG_MODEXT_COUNT], 0
 	je	@@7
@@ -3209,10 +3223,10 @@ FINISH_MODULE_DEBUG:	push	bp
 	mov	word ptr [si+DMX_CLASS_COUNT], ax
 	add	word ptr ds:[MODULE_CLASS_BASE], ax
 	mov	cx, 8
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
-	mov	bx, DEBUG_SCOPE_CLASSES_POS+4
+	mov	bp, DS_SEGMENT_SLOT
+	mov	bx, DEBUG_MODEXT_POS
 	call	WRITE_AT
-@@7:	cmp	byte ptr ds:[NE_SEGMENT_ALIGNMENT+2], 1
+@@7:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@8
 	mov	ax, word ptr ds:[DEBUG_TYPES_COUNT]
 	sub	ax, 17h
@@ -3333,7 +3347,7 @@ FINISH_MODULE_DEBUG:	push	bp
 	mov	bx, 10h
 	div	bx
 	shl	ax, 1
-	mov	bx, OVERLAY_INT_INSTRUCTION+2
+	mov	bx, DS_SEGMENT_SLOT
 	mov	si, COVERAGE_OFFSET_INDEX
 	mov	dx, word ptr ds:[COVERAGE_SEGMENTS_POS+2]
 	add	ax, word ptr ds:[COVERAGE_SEGMENTS_POS]
@@ -3442,16 +3456,16 @@ BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0
 	push	ax
 	call	ERROR
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 1
-MODEND_DEBUG:	mov	bx, word ptr ds:[V_0612]
+; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (DEBUG_INFO_WANTED).
+MODEND_DEBUG:	mov	bx, word ptr ds:[HANDLER_SLOT_BEFORE]
 	cmp	bx, offset PASS2_RECORDS+80h	; THEADR
 	jne	@@1
-	mov	bx, word ptr ds:[V_0610]
+	mov	bx, word ptr ds:[PREVIOUS_HANDLER_SLOT]
 	cmp	bx, offset PASS2_RECORDS+88h	; COMENT
 	jne	@@1
-	cmp	byte ptr ds:[V_0614], 0A0h
+	cmp	byte ptr ds:[LAST_COMENT_CLASS], 0A0h
 	jne	@@1
-	jmp	L_476A
-; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (DEBUG_INFO_WANTED).
+	jmp	SKIP_MODULE_PADDING
 @@1:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0
 	je	MODEND_NEXT_MODULE
 	call	FINISH_MODULE_DEBUG
@@ -3461,16 +3475,17 @@ MODEND_DEBUG:	mov	bx, word ptr ds:[V_0612]
 ; (NEXT_RECORD), or, with MODULE_ORIGIN 2 and the module not linked (MD_LINK_ORDER below 2),
 ; seeks to the next linked module (GO_TO_NEXT_LINKED_MODULE).
 MODEND_NEXT_MODULE:	cmp	byte ptr ds:[MODULE_ORIGIN], 1
-	jb	L_47A1
-	je	L_476A
+	jb	MODEND_RETURN
+	je	SKIP_MODULE_PADDING
 	mov	di, word ptr ds:[CURRENT_MODULE]
 	push	si
 	mov	si, MODULE_POOLS
 	mov	si, word ptr [si+2]
 	cmp	di, si
 	pop	si
-	jae	L_4797
-L_473E:	push	di
+	jae	NEXT_MODULE_POOL
+; CHECK_MODULE_LINKED: go on with the module of entry DI when it is linked, else seek to the next linked one.
+CHECK_MODULE_LINKED:	push	di
 	and	di, 3
 	shl	di, 1
 	shl	di, 1
@@ -3478,7 +3493,7 @@ L_473E:	push	di
 	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
 	pop	di
 	cmp	word ptr es:[di+MD_LINK_ORDER], 2
-	jae	L_476A
+	jae	SKIP_MODULE_PADDING
 	mov	di, word ptr ds:[PASS2_MODULE]
 	push	di
 	and	di, 3
@@ -3488,7 +3503,8 @@ L_473E:	push	di
 	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
 	pop	di
 	jmp	GO_TO_NEXT_LINKED_MODULE
-L_476A:	mov	si, word ptr ds:[RECORD_END]
+; SKIP_MODULE_PADDING: skip the zero bytes up to the library's next page.
+SKIP_MODULE_PADDING:	mov	si, word ptr ds:[RECORD_END]
 	inc	si
 	push	ds
 	pop	es
@@ -3509,11 +3525,12 @@ L_476A:	mov	si, word ptr ds:[RECORD_END]
 	cmp	byte ptr [si], 1
 	adc	si, ax
 	jmp	NEXT_RECORD
-L_4797:	and	di, 3
+; NEXT_MODULE_POOL: the module entries go on in the next pool.
+NEXT_MODULE_POOL:	and	di, 3
 	inc	di
 	mov	word ptr ds:[CURRENT_MODULE], di
-	jmp	L_473E
-L_47A1:	ret
+	jmp	CHECK_MODULE_LINKED
+MODEND_RETURN:	ret
 ; WRITE_LINE_NUMBERS: the line numbers of a LINNUM record (4 bytes each), written to the debug
 ; information; writes a source file entry first (named after the module) when
 ; CURRENT_SOURCE_FILE is FFFFh.
@@ -3602,7 +3619,7 @@ WRITE_LINE_NUMBERS:	push	si
 	pop	cx
 	shl	cx, 1
 	shl	cx, 1
-	mov	bp, OVERLAY_INT_INSTRUCTION+2
+	mov	bp, DS_SEGMENT_SLOT
 	mov	bx, DEBUG_SCOPES_POS-4
 	call	WRITE_AT
 	mov	si, word ptr ds:[RECORD_END]
@@ -3768,13 +3785,15 @@ LIDATA_RELOCATIONS:	push	si
 	mov	ax, word ptr ds:[DATA_RECORD_LENGTH]
 	add	ax, RECORD_DATA_BUFFER
 @@1:	push	ax
-	call	sub_4A1B
+	call	RELOCATE_LIDATA_BLOCK
 	pop	ax
 	cmp	si, ax
 	jb	@@1
 	pop	si
 	ret
-sub_4A1B:	push	bp
+; RELOCATE_LIDATA_BLOCK: for each time the data byte at DI is repeated in the LIDATA block at SI, call
+; RELOCATION_HANDLER with its place (BX counts the bytes made).
+RELOCATE_LIDATA_BLOCK:	push	bp
 	push	cx
 	lodsw
 	mov	cx, ax
@@ -3787,7 +3806,7 @@ sub_4A1B:	push	bp
 	push	cx
 	mov	cx, ax
 	jcxz	@@3
-@@2:	call	sub_4A1B
+@@2:	call	RELOCATE_LIDATA_BLOCK
 	loop	@@2
 	jmp	@@5
 @@3:	lodsb
