@@ -1,0 +1,62 @@
+# Borland C++ 3.0: bugs and oddities in the original programs
+
+What was found while the run-time libraries of 3.0 were made into source. [2.0's list](../bc20/FINDINGS.md) says what
+was wrong before. "Run" means that a test program linked with Borland's own library, or with the module named, showed it.
+The floating-point tests used Borland's emulator (`87=N`).
+
+## New in 3.0
+
+- **The far heap of Windows programs damages the program's data** (ASMMEM.ASM, `_RLSMEM`; run with Borland's module in
+  a DOS program, and other code in place of Windows' global blocks). Small blocks are cut out of 4 KB pools. When the last block of the
+  newest pool is freed while there is another pool, the code takes one word too many from the stack. The next words it
+  puts there go over its pointer to the heap's data. The count of pools stays 2 where it should become 1. In its place
+  the word at the pool's segment number + 4 in the program's data segment is made one less. With the pool at segment
+  0A72h it was the word at 0A76h.
+- **`coshl` is wrong near 0** (run). `coshl(0)` gives 0 and `coshl(1e-6)` gives -1e-6; both should be 1. The code
+  for small arguments finds one number more on the coprocessor's stack than it was written for. `cosh` is right.
+- **`coshl` of a large negative number is 0** (run). `coshl(-12000)` gives 0 and no error, and `coshl(12000)` overflows,
+  as it should.
+- **`sinhl` has the wrong sign near its lower limit** (run). `sinhl(-11000)` is +8.675e+4776. It is right at -5000 and at -12000.
+- **`strtol("-0")`** gives -2147483648, and sets `errno` to 34, "Result too large" (run). 2.0 gives 0.
+- **A stream with a precision above 20 writes 0** (run). With `precision(25)`, 0.1 comes out as `0`. 2.0 writes the
+  digits.
+- **`getLeft()` of an empty `Deque`** ends the program (run). The library on the disks has this mistake, and
+  the source beside it does not: see [the class libraries](../bc20/rtl/README.md#the-libraries-of-borland-c-30).
+
+Only read in the code:
+
+- `bioskey(1)`: Ctrl-Break leaves a key of 0, which should be given as -1. The test for it leaves out function 1,
+  the one that needs it, so the key looks like no key.
+- `_dos_allocmem` and `_dos_setblock` store the offset of the caller's variable in it, not DOS's result, in the models with far data.
+- `searchpath`'s core tests `file != NULL || *file` where it wants `&&`.
+- `_hqsort` works out its offsets in 16 bits, so it does not sort an array of more than 64 KB.
+- `delete` for an array of objects with far pointers reads one byte of an offset that has two, if the array was moved
+  up to keep an object from going over the end of a segment.
+- Windows only: `_GETMEM` can free the wrong global block when Windows gives it one that does not start at offset 0.
+  A block that cannot be locked is never freed. `_fcalloc` without memory clears memory at address 0.
+- EasyWin asks for the state of the wrong key, `GetKeyState(VK_CONTROL < 0)`, so the keys that scroll with Ctrl do not
+  work. A line that is longer than the program's buffer is given to it without its end.
+
+## Put right since 2.0
+
+These were run with both libraries:
+
+| | 2.0 | 3.0 |
+|---|---|---|
+| `mktime` for 29 February | never returns | right |
+| `printf("%05d", -42)` | `-00042` | `-0042` |
+| `fputs("")` | -1, as after an error | 0 |
+| `strxfrm` | no 0 at the end | right |
+| `unixtodos` for 1 January 1993 | month 16 of 1992 | right |
+| `ios::bitalloc()` | always 0 | a new bit each time |
+| `new Four[16385]`, 4 bytes each, in the large model | a block for one object, 16,385 constructors run | NULL |
+
+## Still wrong
+
+These gave the same wrong result with both libraries: `ldiv` with a negative divisor, `%U` and `%W` of `strftime` in a
+year that starts on a Sunday, `%p` of `scanf`, which takes text that is no number, and `%*n`, `realloc` for 65,534
+bytes and `farcalloc` for more than 4 GB (each gives a block), `sinh(-705)`, which is positive, `ldexp(1, -1070)`, which
+gives 0, and 70000 read from a stream into an `int`, which gives 4464 without an error.
+
+`new Four[16385]` is put right only for far pointers: in the small model it still gives a block for one object and runs
+16,385 constructors.

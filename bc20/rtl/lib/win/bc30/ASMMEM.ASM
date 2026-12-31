@@ -357,7 +357,8 @@ heapPtr	EQU	dword ptr [bp-4]
 	pop	di
 	pop	es
 	pop	si				; bug: nothing was pushed for this. What is pushed next goes over heapPtr,
-						; so poolCount stays as it is and another word is counted down
+						; so poolCount stays as it is. The word that is counted down in its
+						; place is in DGROUP, at the released pool's segment + 4
 	jmp	short @@release
 	jmp	short @@return			; match: never reached
 @@own:	call	RLS_TEMP_BLOCK

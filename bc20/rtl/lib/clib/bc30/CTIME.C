@@ -132,9 +132,7 @@ char *ctime(const time_t *time)
 }
 
 /* makes a time from its parts, day counted from 0, and carries what is too large into the
-   next part. Gives -1 for a year outside 1970 to 2038.
-   bug: on 29 February the loop never ends: the day is not below monthdays[1], and in a
-   leap year it is not above 28 either. */
+   next part. Gives -1 for a year outside 1970 to 2038. */
 static long near join(int year, int mon, int day, int hour, int min, int sec)
 {
     int leaps;
