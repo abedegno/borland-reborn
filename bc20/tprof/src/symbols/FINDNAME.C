@@ -19,8 +19,8 @@
 #define MEMBER_NAME	40
 #endif
 
+#ifndef BC30				/* there ROUTCNT.C has these */
 int foundMember;
-#ifndef BC30				/* there ROUTCNT.C has it */
 int parserTypes;			/* stands for the array of types that the debugger makes itself, for typeNumbered() of
 					   SYMRECS.C. The profiler makes none, and there are only two bytes. That it is an
 					   int is a guess */

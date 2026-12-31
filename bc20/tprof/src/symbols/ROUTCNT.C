@@ -3,6 +3,9 @@
 /* tprof bc30: ovr105 */
 /* ROUTCNT.C: what is counted once when a program was loaded: its routines, for the largest number of areas that are allowed, and
    the module of each global symbol */
+#ifdef BC30
+int foundMember;			/* the number of the last member found by FINDNAME.C, or 0. match: in front of the headers, for the last place */
+#endif
 #include "AREALIST.H"
 #include "ROUTINES.H"
 
@@ -21,6 +24,8 @@ address endOfCode;
 int lastModule, lastRoutine, lastRoutineCount;
 int lastGlobal, lastGlobalCount;
 list *shownGlobals;
+char routineText[NAME_SIZE];		/* of ROUTINES.C. One file has all of these in 3.0: they follow each other without the byte that TLINK
+					   puts between two files at an odd address. That it is this file is a guess */
 #endif
 
 /* bug (read, not run): in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes

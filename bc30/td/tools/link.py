@@ -1,6 +1,6 @@
-"""Build TD.EXE of Borland C++ 3.0 from the sources and compare the whole file with Borland's.
+"""Build TD.EXE or TPROF.EXE of Borland C++ 3.0 from the sources and compare the whole file with Borland's.
 
-    ../../.venv/bin/python tools/link.py [--objects] [-v]
+    ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]
 
 As ../../bc20/td/tools/link.py does it for 2.0, with these differences:
 - 3.0's own TLINK links the objects, and it makes a near call of a far one that stays in its segment.
@@ -30,20 +30,31 @@ ASKFILE MEMINFO MEMBLOCK REMOTE GETINFO HOTKEYS ASKADDR PICKLIST STEPDONE LINESC
 DRAG MSGBOX YESNO ASKBYTES CLIPWIN CLIPBRD HISTWIN MODWIN FPUWIN VARWIN INSPECT STACKWIN NEARHEAP SETARGV USERSCRN NETBIOS MSGWIN
 DLLS MSGNAMES TABLESET LDARITH LDCMP LDROUND FLTTOLD LDINT PASREAL XCVT REALCVT LDPOW10 TEXTTOLD LDTOTEXT
 '''.split()
-NO_LINE = ['ERRTEXT', 'MSGTEXT', 'TEXTS']       # sources without code
+TPROF_ORDER = '''
+SEGORDER C0M OVRMAN OVRSWAP OVRHALT OVRDAT OVRDETEC OVRDATA CMDLINE MAINCMDS TIMES OPTIONS PRINT RUNNING MAIN PROFTEXT TABLESET DLLS MSGCOUNT
+ROUTWIN SRCWIN AREAWIN PROFWIN OVERWIN FILESWIN INTWIN CALLWIN CODEWIN COLLECT TIMER INTCOUNT ADDRTEXT AREALIST AREAS BLKCOUNT
+SEARCH ADDRLOOK SYMBOLS NAMELIST CLASSES VIRTBASE PROFERR ROUTINES ISROUT ROUTSYM ROUTCNT MODLINES FINDNAME BLOCKS VECTORS RECTS
+BEEP LEAVE USERSCRN HINTLIST DISKTAB CONFFILE SERIAL CURSTATE ARRAY PAIRS PAIRSORT LISTPANE DISASM VIEWFILE EMSERROR EMS
+FILENAME HELP HINTLINE SCREENS BLIT STARTUP NAMEHASH KEYS LIST CONFIG MEMINFO UNMANGLE MOUSE MENUS MEMORY MINMAX MAINLOOP
+SAVEOPTS ASKTEXT DRAG MSGBOX YESNO PICKLIST OLDLIST PROGMEM LOADPROG DOSSHELL REMOTE ASKFILE MSGTEXT STRINGS
+SYMLOAD OVERLAYS TABPAGES NUMBEROF PASUNITS DIALOG TASKS CLOCK CELLMEM UNDOCLOS MSGNAMES ICONS WINDOWS TOOLS HEXTOOLS
+FARMEM WINOPEN EMPTY READFILE SCRNINIT VIDEO ADAPTER IDADAPT NEARHEAP COVERWIN CURSOR FILEWIN NETBIOS LDARITH FLTTOLD LDINT XCVT
+REALCVT LDPOW10 LDTOTEXT
+'''.split()
+NO_LINE = ['ERRTEXT', 'MSGTEXT', 'TEXTS', 'PROFTEXT', 'PROFERR']       # sources without code
 EARLIER = ['XCVT', 'REALCVT']                 # these have the code of 2.0's program, so they were not compiled again
-DATE = (1991, 11, 1)
 
 
-def sources():
-    p = image.PROGRAMS['tdbc30']
-    src = os.path.join(image.R, 'src')
-    extra = [f for f in image.sources_in(src) if os.path.splitext(os.path.basename(f))[0].upper() in NO_LINE + [n for n in ORDER if n in ('OVRHALT', 'SETARGV')]]
+def sources(key, order):
+    p = image.PROGRAMS[key]
+    wanted = [n for n in order if n in NO_LINE + ['OVRHALT', 'SETARGV']]
+    extra = [f for d in p.places() for f in image.sources_in(d) if os.path.splitext(os.path.basename(f))[0].upper() in wanted]
     network = os.path.join(image.R, '..', 'tdrf', 'src', 'NETBIOS.C')          # TDREMOTE and TDRF have it, too
     return sorted(set(targets.sources(p, '.C', '.ASM')) | set(extra) | {network})
 
 
-K = td.Link('tdbc30', ORDER, DATE, td.STARTUP, (), set(), sources)
+LINKS = {'--td': td.Link('tdbc30', ORDER, (1991, 11, 1), td.STARTUP, (), set(), lambda: sources('tdbc30', ORDER)),
+         '--tprof': td.Link('tprofbc30', TPROF_ORDER, (1991, 10, 29), td.STARTUP, (), set(), lambda: sources('tprofbc30', TPROF_ORDER))}
 
 
 def link(k, objects):
@@ -71,9 +82,9 @@ def link(k, objects):
 
 
 def main(a):
-    if set(a) - {'--objects', '-v'}:
+    if set(a) - {'--objects', '-v', '--tprof'}:
         sys.exit(__doc__)
-    k, keep = K, '--objects' in a
+    k, keep = LINKS['--tprof' if '--tprof' in a else '--td'], '--objects' in a
     if not keep:
         shutil.rmtree(k.build, ignore_errors=True)
     shutil.rmtree(k.out, ignore_errors=True); os.makedirs(k.out)
@@ -87,9 +98,10 @@ def main(a):
         if not ok:
             sys.exit('%s: %s' % (f, said))
         objects[f] = old.obj(f)
-    objects['NOCODE'] = cfg.obj('NOCODE')
-    if not build(cfg, [os.path.join(k.build, 'NOCODE.C')])['NOCODE'][0]:
-        sys.exit('NOCODE.C does not compile')
+    if 'NOCODE' in k.order:
+        objects['NOCODE'] = cfg.obj('NOCODE')
+        if not build(cfg, [os.path.join(k.build, 'NOCODE.C')])['NOCODE'][0]:
+            sys.exit('NOCODE.C does not compile')
     objects = {f: o for f, o in objects.items() if f in k.order}
     wrong = set(objects) ^ set(k.order) - {'SEGORDER', 'C0M', 'NEARHEAP'}
     if wrong:

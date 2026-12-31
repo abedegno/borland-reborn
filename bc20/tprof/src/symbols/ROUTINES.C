@@ -29,7 +29,9 @@
 #define HOW_MANY	(int)
 #endif
 
+#ifndef BC30				/* there ROUTCNT.C has it */
 char routineText[NAME_SIZE];
+#endif
 
 /* which of the offsets is the largest: IN_ */
 static int near pascal largestOf(unsigned *offsets)

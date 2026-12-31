@@ -1,6 +1,6 @@
 # TD.EXE, TPROF.EXE, TDW.EXE and TPROFW.EXE of Borland C++ 3.0
 
-`TD.EXE` is rebuilt byte for byte; the other three are work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
+`TD.EXE` and `TPROF.EXE` are rebuilt byte for byte; the two for Windows are work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
 [../../bc20/tdw/src](../../bc20/tdw/src), with what changed under `#ifdef BC30`, and the new ones in [src](src), which
 [TD286.EXE](../td286/README.md) of 3.0 has too.
 
@@ -50,6 +50,20 @@
 | one `jmp` more behind an `else` with inline assembler | a `return;` at the end of that part |
 | `xor ax,ax` only at the end, with a jump there and one over it | `if (c) { ... } else { ... return y; } return x;`, no early `return` |
 
+More of the kind, each tried with the compiler:
+
+| The source | What the compiler makes |
+|---|---|
+| an `if` with a constant 0; an empty `default: break;` or `case X: break;`; `else break;` | a `jmp` that leads to the next instruction or is never reached |
+| `if (failed \|\| ended) break; } while (1)` | a `jne` to a `jmp` |
+| `for (;;) { ... if (f()) continue; break; }` | two dead jumps that `do ... while` does not have |
+| `f(n = expr)` | the value goes through `AX` into the register, and `AX` is pushed |
+| `if (--n == 0)` | `AX` is loaded first; not with `n--; if (n == 0)` |
+| `!c` for a `char` in a compound condition | widened to an `int`; `c == 0` gives `cmp byte` |
+| `register` | decides for a local variable that is used twice |
+| variables that are used equally often | get registers in the order of their declarations; two of one name in two blocks count for themselves |
+| `char far a[83] = "..."` | shares the segment of the array before; declared `extern` first and defined without the size it has its own |
+
 ## State
 
 **`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file. `TPROF.EXE` is next: most of its
@@ -63,6 +77,11 @@ sources are equal, those of the main commands and of the window of areas are bei
   segment before its own second one.
 - `VIDEO.C` went through the assembler (`-B`): its relocations are in ascending order. That does not show in the code.
 - `ERRTEXT`, `MSGTEXT` and `TEXTS` are only data. `NETBIOS.C` is [TDRF's](../../bc20/tdrf/src).
+- `TPROF.EXE` was linked on 29 October 1991, three days before `TD.EXE`. Its sources without code (`PROFTEXT`, `PROFERR` and `MSGTEXT`) leave an empty segment in the table of
+  segments, which shows their place: `PROFERR` stands behind `VIRTBASE` now.
+- **Variables that follow each other at an odd address are of one file**, for TLINK begins each file's at an even one. So one file has those of 2.0's `ROUTINES`, `ROUTCNT` and
+  `FINDNAME`. That it is `ROUTCNT.C` is a guess.
+- `TIMER.C` has four bytes in front of a `static` table that nothing uses. What they were is not known.
 
 ## Conventions
 
@@ -78,6 +97,6 @@ sources are equal, those of the main commands and of the window of areas are bei
     ../../.venv/bin/python ../../bc20/td/tools/check.py --tdbc30 [-q] [FILE.C ...]     the proof for a source
     ../../.venv/bin/python ../../bc20/td/tools/multiseg.py --tdbc30 FILE.C -d all      the differences
     ../../.venv/bin/python ../../bc20/td/tools/list.py ovr125 [OFFSET ...] --tdbc30    listing
-    ../../.venv/bin/python tools/link.py [--objects] [-v]              builds TD.EXE and compares it
+    ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]    builds TD.EXE or TPROF.EXE and compares it
     ../../.venv/bin/python tools/declared.py --tdbc30 [--write]        the order of the prototypes
     ../../.venv/bin/python tools/respell.py --tdbc30 [--write] FILE.C  tries the spellings of the table above

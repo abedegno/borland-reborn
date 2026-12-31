@@ -919,6 +919,9 @@ toggle:
 /* sets cpuType and monitorRuns */
 void far detectCpu(void)
 {
+#ifdef BC30
+	static long unusedLong;		/* match: four bytes that nothing uses; only their place is known */
+#endif
 	static char descriptorTable[6];		/* its last byte is 0FFh on a 286. match: as a variable of the file it changes the
 						   order of the relocations */
 

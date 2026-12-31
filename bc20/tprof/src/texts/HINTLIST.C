@@ -5,11 +5,14 @@
    function is that of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the
    code. The list is Turbo Profiler's own. HINTTEXT.H has the numbers, HT_. The spelling is Borland's */
 #include "MEMORY.H"
-#include "HELP.H"
 #include "HINTTEXT.H"
 
 /* a variable that HELP.H declares */
-int topicLengths[HELP_TOPICS];
+#ifdef BC30
+int topicLengths[700];			/* HELP_TOPICS. HELP.H, which calls it far, is not read here: it lies in DGROUP, as a near variable does */
+#else
+int topicLengths[646];
+#endif
 
 /* texts that are used more than once */
 static char noText[] = "";

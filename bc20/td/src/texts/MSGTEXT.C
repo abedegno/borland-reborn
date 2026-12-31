@@ -74,7 +74,7 @@ char TEXT_FAR pickAddress[] = "Pick an address";
 char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
 #endif
 
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 /* two more messages, for Windows programs; Turbo Debugger for Windows lacks the first */
 #ifdef BC30
 char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
@@ -122,7 +122,7 @@ message TEXT_FAR messages[] = {
 	/* 30 */ { symbolTableNotFound, 587 },
 	/* 31 */ { valueMustBeBetween, 0 },
 	/* 32 */ { notAWindowsProgram, 56 }
-#if !defined(PROFILER) && !defined(TD286)
+#ifndef TD286
 	, /* 33 */ { dllNotLoaded, 655 }
 	, /* 34 */ { sysreqInterrupt, 52 }
 	, /* 35 */ { dllAlreadyInList, 647 }
@@ -183,9 +183,13 @@ message TEXT_FAR listTitles[] = {
 	/*  6 */ { enterConfigurationName, 51 },
 	/*  7 */ { pickSymbolName, 595 },
 	/*  8 */ { pickMethodName, 576 },
+#ifdef PROFILER				/* without a clipboard */
+	/*  9 */ { pickMacroToDelete, 55 }
+#else
 	/*  9 */ { pickClipboardItem, 674 },
 	/* 10 */ { pickAddress, 664 },
 	/* 11 */ { pickMacroToDelete, 55 }
+#endif
 };
 #else
 message TEXT_FAR listTitles[] = {

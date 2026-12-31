@@ -7,6 +7,7 @@
 /* td286 opts: -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* tprof bc30: seg053 */
+/* tprof bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
 /* td bc30: seg029 */
 /* td bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
 /* installer: -mm -O -d -Z -B -Tm2 */

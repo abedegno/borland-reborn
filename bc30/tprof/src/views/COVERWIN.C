@@ -55,6 +55,7 @@ typedef struct {
 
 list *coverageSpecs;
 list *coveredModules;
+char staleCoverage;
 char specsChanged;			/* coveredModules has to be made anew */
 unsigned blocksShown;			/* in all of coveredModules */
 unsigned unreachedShown;

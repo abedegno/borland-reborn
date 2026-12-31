@@ -67,17 +67,17 @@ typedef struct {
 #ifdef BC30
 char readingForTable = 0;
 char savedOptions[sizeof(countedKinds)];	/* wantedKinds as they were before a file was read */
-char menuAdds;
+char readingAreas;
 #else
 char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts
 					   no structure */
+#endif
 char areasTooMany;
 char changeToDo;
 list *areasRequests;
 char menuAdds;
 char newValue;
 char newOption;
-#endif
 list *areaHistory;			/* of what was typed in askARoutine() */
 
 #ifdef BC30
