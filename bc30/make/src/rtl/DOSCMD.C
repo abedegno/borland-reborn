@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <_process.h>
+#include <_nfile.h>
 #define MAXCMD 127              /* longest command tail DOS takes */
 
 /* joins argv[1], argv[2] ... with a space before each, a length byte in front and a
@@ -28,7 +29,7 @@ char * pascal near __DOScmd(char **argv)
             arg = argv + 1;
             while (*arg && **arg) {
                 *s++ = ' ';
-                s = stpcpy(s, *arg++);
+                s = _stpcpy(s, *arg++);
             }
         }
         *s++ = '\r';

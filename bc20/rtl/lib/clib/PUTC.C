@@ -8,8 +8,10 @@
 #include <fcntl.h>
 
 extern unsigned _openfd[];
+#ifndef EARLY30
 int __write(int fd, void *buf, unsigned len);	/* write(), which is not a name of ANSI C */
 #define write	__write
+#endif
 /* a file opened with "a" is always written at its end; 2.0 left that to write() */
 #define TO_END(fp)	if (_openfd[(fp)->fd] & O_APPEND) lseek((fp)->fd, 0L, SEEK_END)
 #endif

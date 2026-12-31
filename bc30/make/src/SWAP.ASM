@@ -1,5 +1,13 @@
 ; /* target: SWAP */
 ; SWAP.ASM: running a command with MAKE swapped out of memory (-S, .SWAP).
+IFDEF PROTMODE				; the large model's: a far function
+DISTANCE	equ	<far>
+FAR_CALL	equ	2
+ELSE
+DISTANCE	equ	<near>
+FAR_CALL	equ	0
+ENDIF
+
 _TEXT		segment	word public 'CODE'
 _TEXT		ends
 _DATA		segment	word public 'DATA'
@@ -78,7 +86,7 @@ exec_done:
 		mov	sp, word ptr ds:[stubsp-stub]
 		sti
 		db	0EAh			; jmp far ptr reload: TASM would make it near
-		dw	offset reload, seg reload
+		dd	reload
 ;
 ; transfer: reads or writes a block of memory of any length with one handle.
 ; Args (pushed in this order, popped by RET 0Ch): AX for DOS (3F00h read or
@@ -201,8 +209,7 @@ linear	endp
 ; Returns 0, or -1 with the DOS error code in errno (7 if MAKE's memory
 ; block is not found). The exit code is read by getrc() afterwards.
 ;
-DOSWAP:
-DOSWAP	proc	near
+DOSWAP	proc	DISTANCE
 		push	bp
 		mov	bp, sp
 		push	ds
@@ -217,10 +224,10 @@ DOSWAP	proc	near
 		mov	dx, 80h
 		int	21h
 					; dir\SWAP000.$$$, or the name alone when there is no dir
-		lds	si, dword ptr [bp+6]
+		lds	si, dword ptr [bp+6+FAR_CALL]
 		cmp	si, 0
 		je	no_dir
-		mov	cx, [bp+4]
+		mov	cx, [bp+4+FAR_CALL]
 		mov	di, cs
 		mov	es, di
 		mov	di, offset swapslash
@@ -251,7 +258,7 @@ next_tens:
 name_free:
 					; swapfile = "D:\" + current directory + "\" + name
 		mov	es, si
-		mov	ax, [bp+6]
+		mov	ax, [bp+6+FAR_CALL]
 		cmp	ax, 0
 		jne	copy_dir
 		mov	ah, 19h
@@ -279,7 +286,7 @@ name_free:
 copy_dir:
 					; sic: without the \, so the file is made beside dir, as dirSWAP0nn.$$$
 		mov	di, offset swapfile
-		mov	cx, [bp+4]
+		mov	cx, [bp+4+FAR_CALL]
 		mov	si, offset swapslash
 		sub	si, cx
 		rep movsb
@@ -357,7 +364,7 @@ owner_match:
 		mov	word ptr cs:imagelen, ax
 		push	ds
 					; execpath = prog
-		lds	si, dword ptr [bp+0Eh]
+		lds	si, dword ptr [bp+0Eh+FAR_CALL]
 		mov	ax, cs
 		mov	es, ax
 		mov	di, offset execpath
@@ -369,7 +376,7 @@ copy_path:
 path_end:
 		movsb
 					; tail = count, " " + args, CR
-		lds	si, dword ptr [bp+0Ah]
+		lds	si, dword ptr [bp+0Ah+FAR_CALL]
 		mov	di, offset tail+1
 		mov	cx, di
 		mov	bx, cx

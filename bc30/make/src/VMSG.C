@@ -1,12 +1,22 @@
 /* target: VMSG */
 /* opts: -mc -O -Z -d -y */
-/* VMSG.C: MAKE's own small printf, for msg(), error() and fatal() (ERRORS.C). It writes
+/* VMSG.C: msg(), and vmsg(), MAKE's own small printf, for it and for ERRORS.C. vmsg() writes
  * through DOS function 2, a character at a time, with \r before each \n, and knows %d, %x,
  * %c, %s and %ld and %lx. %d and %x print nothing at all for 0: the digits are made only
  * while the value is not 0. Unlike the other files it was compiled without -a. */
 #include <stdarg.h>
 
 int bdos(int fn, unsigned dx);
+
+void vmsg(char *fmt, va_list ap);
+
+void msg(char *fmt, ...)	/* prints a message with MAKE's own printf (vmsg()) */
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	vmsg(fmt, ap);
+}
 
 /* formats fmt with ap and writes it a character at a time with DOS function 2 */
 void vmsg(char *fmt, va_list ap)

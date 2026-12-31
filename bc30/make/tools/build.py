@@ -1,6 +1,7 @@
 """Build MAKER.EXE from src/ with the original tools, then compare it with Borland's.
 
     python3 tools/build.py
+    python3 tools/build.py --protected      MAKE.EXE, for protected mode: see build_protected.py
 
 1. The library: ../../scripts/interim_rtl.py writes every module of Borland C++ 2.0's CC.LIB
    to build/link/M, with PUTC, OPEN and VPRINTER taken from Turbo C++ 1.01's CC.LIB instead,
@@ -30,7 +31,7 @@ ORIGINAL_SHA = '6a061de7546b1a4e51a303bf8799283f87dfcb308ea542838f469c17cc889a9a
 
 # MAKE's own files in the order of their code in MAKER.EXE. MSGS.C has no code; its data
 # sits between MACRO.C's and IFEXPR.C's.
-FILES = ['BUILD', 'MAKEIN', 'MAIN', 'PARSE', 'EXEC', 'MACRO', 'MSGS', 'IFEXPR', 'CONFIG', 'ERRORS',
+FILES = ['BUILD', 'MAKEIN', 'MAIN', 'PATHDUP', 'TABLES', 'PARSE', 'SKIP', 'EXEC', 'MACRO', 'MSGS', 'IFEXPR', 'CONFIG', 'ERRORS',
          'VMSG']
 # linked as objects after them, before the library: the interim fnsplit(), Borland C++
 # 2.0's FNMERGE module (from build/link/M) and the swapping code
@@ -49,7 +50,12 @@ def opts(path):
     return m.group(1).split() if m else []
 
 
-def main():
+def main(protected=''):
+    if protected == '--protected':
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import build_protected
+        build_protected.R, build_protected.B = R, os.path.join(R, 'build', 'protected')
+        return build_protected.main()
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
     names = rtl.library(TC, 'compact', os.path.join(B, 'M'), TC101_MODULES)
@@ -94,4 +100,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(*sys.argv[1:]))

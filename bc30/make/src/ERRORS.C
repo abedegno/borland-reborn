@@ -1,8 +1,8 @@
 /* target: ERRORS */
 /* opts: -mc -O -Z -d -a -y */
-/* ERRORS.C: fatal errors, errors and plain messages. While a makefile is read, errfile and
+/* ERRORS.C: fatal errors and errors. While a makefile is read, errfile and
  * lineno name the place, and both kinds of error print it. fatal() ends MAKE; error() counts
- * (MAIN.C stops before building when errcount is not 0). VMSG.C does the formatting. */
+ * (MAIN.C stops before building when errcount is not 0). VMSG.C has the messages. */
 #include <stdarg.h>
 #include <stdlib.h>
 #include "MAKE.H"
@@ -55,12 +55,4 @@ void pascal quit(int status)
 	unhookbreak();
 #endif
 	exit(status);
-}
-
-void msg(char *fmt, ...)	/* prints a message with MAKE's own printf (vmsg()) */
-{
-	va_list ap;
-
-	va_start(ap, fmt);
-	vmsg(fmt, ap);
 }

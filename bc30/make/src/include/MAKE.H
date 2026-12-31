@@ -5,7 +5,7 @@
  * file's uninitialised variables by a hash of the name, so the names of those were chosen
  * to land where the original's variables are; renaming one moves it. */
 
-/* A macro (MAIN.C): its name, and its value after the name's NUL. */
+/* A macro (TABLES.C): its name, and its value after the name's NUL. */
 struct macro {
 	char flags;			/* MAC_BUSY while it is being expanded */
 	struct macro *next;		/* the next in its hash chain */
@@ -108,11 +108,20 @@ void closein(void);
 void pascal unget(int c);
 int nextch(void);
 
-/* MAIN.C: macros, targets, extensions and rules */
-struct macro *pascal define(char *name, char *value);
-void pascal undefine(char *name);
+/* MAIN.C */
 void pascal defstring(char *text, char *next, int *skip);
 void pascal strarg(char *opt, char *next, int *skip);
+
+/* PATHDUP.C */
+char *pascal pathdup(char *s);
+
+/* TABLES.C: macros, targets, extensions and rules */
+#define CHAINS		1000		/* in the hash table of the macros */
+struct macro *pascal define(char *name, char *value);
+void pascal undefine(char *name);
+void revpaths(void);
+void pascal inclib(char *dir);
+void showmacros(void);
 int pascal isdef(char *name);
 struct macro *findmacro(void);
 struct file *pascal definefile(char *name, char *path, char *searchpath, int flags);
@@ -125,6 +134,26 @@ void pascal setpath(struct ext *e, char *path);
 /* PARSE.C: the makefile parser */
 void pascal process(char *name);
 char *pascal alloc(unsigned n);
+int parsedirective(void);
+
+/* directives (dirtype) */
+#define D_NONE		0
+#define D_INCLUDE	1
+#define D_UNDEF		3
+#define D_IFDEF		4
+#define D_IFNDEF	5
+#define D_ENDIF		6
+#define D_IF		7
+#define D_ELSE		8
+#define D_ELIF		10
+#define D_ERROR		12
+
+extern int dirtype;
+
+/* SKIP.C: skipping parts of the makefile */
+void pascal skipif(int mode, int done);
+int pascal skipblanks(int c);
+void pascal skiprest(int c);
 
 /* EXEC.C: running a command */
 unsigned long pascal getage(char *name);
@@ -204,7 +233,11 @@ extern char *makefile;
 extern char *nullstr;			/* "" */
 extern char **myenv;			/* main()'s environment */
 extern struct file *filechain;		/* every target and dependency */
+extern struct file *filelast;
+extern struct file *firsttarget;	/* made when the command line names none */
 extern struct ext *extensions;
+extern struct ext *lastext;
+extern struct macro *macros[];		/* by hash() */
 extern struct incdir *incdirs;		/* -I directories */
 
 /* the messages (MSGS.C) */

@@ -1,0 +1,11 @@
+; MAKE.DEF: a program for the DOS extender (TLINK /Tb)
+NAME            make
+DESCRIPTION     'make.exe'
+STUB            'STUB.EXE'
+STACKSIZE       5120
+CODE            PRELOAD
+DATA            PRELOAD MULTIPLE NONSHARED
+PROTMODE
+SEGMENTS
+                BREAK_CODE      CLASS 'CODE' REAL
+                BREAK_DATA      CLASS 'FAR_DATA' REAL

@@ -17,7 +17,7 @@ int read(int handle, void *buf, unsigned len)
 		return __IOerror(DOS_EBADF);
 	if (len + 1 < 2 || (_openfd[handle] & _O_EOF))
 		return 0;
-again:
+	do {
 	got = _read(handle, buf, len);
 	if ((unsigned)(got + 1) < 2 || !(_openfd[handle] & O_TEXT))
 		return got;
@@ -63,8 +63,7 @@ cr:
 	_AL = c;
 	asm	stosb
 full:
-	if (_DI == _BX)
-		goto again;			/* nothing but returns */
+	} while (_DI == _BX);			/* nothing but returns */
 	goto done;
 ctrlz:
 	asm	push	bx
@@ -82,4 +81,5 @@ ctrlz:
 done:
 	asm	sub	di, bx
 	asm	xchg	ax, di
+	return _AX;
 }

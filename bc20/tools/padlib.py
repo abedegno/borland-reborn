@@ -253,7 +253,7 @@ def run_config(suite, config, work, shared):
         status, out = build(suite.project, proj, suite.build_args)
         res['build'] = status
         open(os.path.join(work, 'build.log'), 'w').write(out)
-        exe = os.path.join(proj, 'build', 'link', suite.built)
+        exe = os.path.normpath(os.path.join(proj, 'build', 'link', suite.built))
         if status == 'failed' or not os.path.exists(exe):
             res['error'] = 'build failed: ' + out.strip().splitlines()[-1] if out.strip() else 'build failed'
         else:

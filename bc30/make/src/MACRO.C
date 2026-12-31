@@ -529,7 +529,7 @@ void pascal expandcmd(char *cmd, char *path)
 	}
 }
 
-void pascal skipline(register int c)	/* reads to the end of the line (the same as skiprest() in PARSE.C) */
+void pascal skipline(register int c)	/* reads to the end of the line (the same as skiprest() in SKIP.C) */
 {
 	while (c != -1 && c != '\n')
 		c = nextch();

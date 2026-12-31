@@ -23,7 +23,7 @@ from padlib import Pad, Edit, Config
 from concurrent.futures import ThreadPoolExecutor
 
 ORIGINAL = os.path.join(R, '..', '..', 'toolchains', 'BC30', 'BIN', 'MAKER.EXE')
-CODE = ['BUILD', 'MAKEIN', 'MAIN', 'PARSE', 'EXEC', 'MACRO', 'IFEXPR', 'CONFIG', 'ERRORS', 'VMSG', 'REDIRECT', 'SPAWN']
+CODE = ['BUILD', 'MAKEIN', 'MAIN', 'PATHDUP', 'TABLES', 'PARSE', 'SKIP', 'EXEC', 'MACRO', 'IFEXPR', 'CONFIG', 'ERRORS', 'VMSG', 'REDIRECT', 'SPAWN']
 POINTS = {
     'stub':         Pad('SWAP.ASM', r'^stub\t+label'),
     'transfer':     Pad('SWAP.ASM', r'^transfer\t+proc'),
@@ -31,7 +31,7 @@ POINTS = {
     'savess':       Pad('SWAP.ASM', r'^savess\t', 'data'),
     'stubseg':      Pad('SWAP.ASM', r'^stubseg\t', 'data'),
     'linear':       Pad('SWAP.ASM', r'^linear\t+proc'),
-    'DOSWAP':       Pad('SWAP.ASM', r'^DOSWAP:'),
+    'DOSWAP':       Pad('SWAP.ASM', r'^DOSWAP\t+proc'),
     'reload':       Pad('SWAP.ASM', r'^reload:'),
     # negative control: between the first two fields of DOS's parameter block
     'parameters':   Pad('SWAP.ASM', r'^tailptr\t', 'data'),

@@ -6,7 +6,7 @@
  * dependencies, a .NAME line a switch such as .AUTODEPEND or .PATH.ext = dir, and the
  * indented lines after a rule or a target its commands, with their && in-line files. The
  * conditional directives keep a stack of open !if blocks (ifstack) and skip what is not
- * taken with skipif(). */
+ * taken with skipif() (SKIP.C). */
 #include <ctype.h>
 #include <string.h>
 #include <alloc.h>
@@ -31,18 +31,6 @@ struct incname {
 };
 
 #define POOLSIZE	0x1000		/* alloc() cuts small blocks out of blocks of this size */
-
-/* directives (dirtype) */
-#define D_NONE		0
-#define D_INCLUDE	1
-#define D_UNDEF		3
-#define D_IFDEF		4
-#define D_IFNDEF	5
-#define D_ENDIF		6
-#define D_IF		7
-#define D_ELSE		8
-#define D_ELIF		10
-#define D_ERROR		12
 
 struct ifent *ifstack = NULL;
 unsigned char suffixes = 0;		/* the extensions named in .SUFFIXES so far */
@@ -70,7 +58,6 @@ char *puttempname(void);
 int moreinline(void);
 struct cmd *pascal interpcmd(struct cmd *prev);
 void directive(void);
-int parsedirective(void);
 void pascal doerror(int c);
 void pascal doinclude(int c);
 char *trimline(void);
@@ -81,11 +68,7 @@ void pascal doelse(int c);
 void pascal doelif(int c);
 void pascal doendif(int c);
 int pascal getname(int c);
-char *pascal alloc(unsigned n);
 char *pascal dirpart(char **name, char **searchpath);
-void pascal skipif(int mode, int done);
-int pascal skipblanks(int c);
-void pascal skiprest(int c);
 
 /* reads and acts on a whole makefile, keeping the file, line and !if stack of the one that includes it */
 void pascal process(char *name)
@@ -1282,65 +1265,4 @@ int moreinline(void)		/* copies the command up to the next <<: 1, or to the line
 		}
 		c = nextch();
 	}
-}
-
-/* skips lines up to the end of an !if part: mode 2 stops at !else or a true !elif (done 0) at depth 0,
- * 1 at !else, 0 only at !endif */
-void pascal skipif(int mode, int done)
-{
-	int line;
-	register int depth;
-	register int c;
-
-	line = lineno - 1;
-	depth = 0;
-	do {
-		do
-			c = nextch();
-		while (c == ' ');
-		if (c == -1) {
-			error(ifeofmsg, line);
-			return;
-		}
-		if (c == '!') {
-			c = parsedirective();
-			if (dirtype == D_IF || dirtype == D_IFDEF || dirtype == D_IFNDEF)
-				depth++;
-			else if (dirtype == D_ENDIF)
-				depth--;
-			else if (dirtype == D_ELSE && depth == 0) {
-				if (mode == 1)
-					depth--;
-				else if (mode == 2) {
-					if (done == 0)
-						depth--;
-					else
-						mode = 0;
-				} else
-					error(elsemsg);
-			} else if (dirtype == D_ELIF && depth == 0) {
-				if (mode != 2)
-					error(elifmsg);
-				else if (done == 0) {
-					if (ifexpand(c) && ifexpr(expbuf))
-						return;
-					continue;
-				}
-			}
-		}
-		skipline(c);
-	} while (depth >= 0);
-}
-
-int pascal skipblanks(register int c)	/* skips spaces from c on: the first other character */
-{
-	while (c == ' ')
-		c = nextch();
-	return c;
-}
-
-void pascal skiprest(register int c)	/* reads to the end of the line */
-{
-	while (c != -1 && c != '\n')
-		c = nextch();
 }
