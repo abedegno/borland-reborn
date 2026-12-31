@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import libmatch as lm
+import classlib
 
 OUT = os.path.join(lm.R, 'build', 'libs')
 LIBRARIES = [k + m for k in ('C', 'MATH', 'OLDSTRM') for m in 'SCMLH'] + ['CWIN' + m for m in 'SCML'] + ['EMU', 'FP87', 'OVERLAY', 'GRAPHICS']
@@ -25,6 +26,7 @@ STARTUP = 'STARTUP'
 # differ in case
 SWITCHES = {'CWIN': '/0', 'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
 WINDOWS_30 = [k + m for k in ('CW', 'MATHW') for m in 'SCML']
+CLASSES_30 = [k + 'S' for k in classlib.KINDS]      # from Borland's own source
 SWITCHES_30 = {k: '/0 /C' for k in ('MATH', 'CW', 'MATHW')}
 DEFAULT = '/0 /C /E'
 # FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
@@ -116,13 +118,16 @@ def main():
         lm.new_version()
         OUT = os.path.join(lm.R, 'build', 'libs30')
         LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))] + WINDOWS_30
-        names = [n for n in names if n != 'BC30'] or LIBRARIES + [STARTUP]
-    if set(names) - set(LIBRARIES + [STARTUP]): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
+        names = [n for n in names if n != 'BC30'] or LIBRARIES + [STARTUP] + CLASSES_30
+    if set(names) - set(LIBRARIES + [STARTUP] + (CLASSES_30 if lm.NEW else [])): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
     if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
         sys.exit('no toolchains/%s: run scripts/setup-toolchains.py (docs/SETUP.md)' % os.path.basename(lm.TC))
     os.makedirs(OUT, exist_ok=True)
     bad = startup() if STARTUP in names else 0
     names = [n for n in names if n != STARTUP]
+    classes = [n for n in names if n in CLASSES_30]
+    if classes: bad += classlib.check(classes, a.jobs)
+    names = [n for n in names if n not in classes]
     if not names: return 1 if bad else 0
     sources = [s for s in lm.sources_of(lm.all_sources(), None, False if lm.NEW else None) + (lm.sources_of(lm.all_sources(True), None, True) if set(names) & set(WINDOWS_30) else [])
                if any(s.library(m) in names for m in s.models) or 'FP87' in names and s.module in FROM_EMU]

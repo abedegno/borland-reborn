@@ -168,13 +168,15 @@ These were only read in the code:
 | `MATHS` to `MATHH.LIB` | 76 | byte-identical |
 | `CWS`, `CWC`, `CWM`, `CWL.LIB` (for Windows) | 622 | byte-identical |
 | `MATHWS` to `MATHWL.LIB` (for Windows) | 76 | byte-identical |
+| `TCLASSS`, `TCLASDBS.LIB` (containers of objects) | 21 | byte-identical, from the source Borland shipped |
+| `BIDSS`, `BIDSDBS.LIB` (containers made of templates) | 18 | byte-identical, from the source Borland shipped |
 | `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
 | `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
 | `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
 | `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
 | `WILDARGS.OBJ` | | byte-identical |
 
-The class libraries and `CRTLDLL.LIB`, the import library of the run-time library as a DLL, are not done yet.
+`CRTLDLL.LIB`, the library for programs that use the run-time library as a DLL, is not done yet.
 
 A small change is under `BC30` in the shared source. A module that changed much, or is new, is in a directory
 `bc30` beside the others, and takes the place of the file with the same name. How they were built:
@@ -197,6 +199,14 @@ The libraries for Windows are complete ones, where 2.0 has a small library that 
   Turbo Pascal for Windows, written again in C++. Its comment records are in the library, and give 19 November 1991.
 - The names of static functions and variables are in the object files of these libraries, so many of them are
   Borland's own.
+
+The class libraries come from Borland's own source, which is on the disks with a makefile
+([tools/classlib.py](tools/classlib.py)). The libraries beside it were made from a slightly older source: with
+three short changes, which the tool has, they rebuild byte for byte. One of the three is a mistake that Borland put
+right in the source and not in the library. `getLeft()` of an empty `Deque` ends the program with `TCLASSS.LIB` from
+the disks, and gives `NOOBJECT` with one built from the source. This was seen by running both. The disks have these
+libraries for the small model only; `tools/classlib.py --all-models` makes the others, too, and `--as-shipped` builds
+from the source without the changes.
 - `MATH?.LIB` has no extended dictionary.
 
 ## The library Borland linked its own utilities with
