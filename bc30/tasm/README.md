@@ -1,0 +1,64 @@
+# bc30/tasm: Borland C++ 3.0's TASM.EXE, as source
+
+Turbo Assembler 3.0, 115,471 bytes. The 26 modules in [src/](src/) rebuild it byte for byte. It is the successor of
+[2.51](../../bc20/tasm/), the assembler of Borland C++ 2.0, and it has its own copy of the source because about 1,700 places changed.
+
+## Status
+
+| | |
+|---|---|
+| The original | `BIN/TASM.EXE` of Borland C++ 3.0, SHA-256 `c338721a4280f0302a4ba5505a94da2057fa155a83fa512379eecc83738013df` |
+| Build | **byte-identical** to the original: header, code, data and the order of the relocations |
+| Code that is as in 2.51 | about 29,000 of 35,800 instructions. They have 2.51's names and comments |
+| Code that is new or changed | about 6,700 instructions. **Not finished:** many still have provisional names, which give only a place |
+| Changes of size | **Not yet possible.** Some addresses in the new code and tables are still written as numbers |
+
+Provisional names are `sub_SEGMENT_OFFSET` (routines), `L_` and `R_` (places that are jumped to, or are in a table) and `V_OFFSET`
+(variables and tables in DGROUP). Comments that came from 2.51 have not all been checked against 3.0's code yet.
+
+## Building
+
+Install Borland C++ 3.0 with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md)), then run `make tasm` in
+`bc30` (or `../../.venv/bin/python tools/build.py`). It takes about five seconds.
+
+## What is new in 3.0
+
+The keywords and messages in the data, and the routines behind them, show what was added:
+- objects: `STRUC` with `METHOD`, `VIRTUAL` and `GLOBAL`, `TABLE`, `TBLPTR`, `TBLINST`, `TBLINIT`, `CALL ... METHOD`, `JMP ... METHOD`;
+- `ENUM`, `TYPEDEF`, and records changed with `SETFIELD` and `GETFIELD`;
+- `TESTFLAG`, `SETFLAG`, `MASKFLAG`, `FLIPFLAG` and `FASTIMUL`, which choose the shortest instruction;
+- macros with `WHILE`, `GOTO`, and arguments marked `REQ`, `REST` or `VARARG`;
+- `VERSION` and the option `/u`, which emulate MASM 4.00 to 5.20 and TASM 1.00 to 2.50;
+- the languages `CPP` and `SYSCALL`, the model `FLAT`, `SMALLSTACK`, `LARGESTACK`, `EXITCODE` and `.EXIT`.
+
+Inside, most routines now report an error in the carry flag, and several codes were renumbered.
+
+## How Borland built it
+
+- **Assembler: TASM 3.0 itself.** The code has the shortened instructions that only `TESTFLAG`, `SETFLAG` and `MASKFLAG` give.
+  2.51 does not know them.
+- **Linker: TLINK 5.0**, from the version bytes in the header.
+- **Modules.** Borland's program had nine or ten. TLINK writes the relocations module by module, and TASM 3.0 a module's
+  segments in the order of their declaration, so the order of the table shows them. Most begin on an even address, after a 0 byte
+  if one was needed. In the names of our files, which are smaller:
+
+  | Borland's module | Our files |
+  |---|---|
+  | 1 | `MAIN` |
+  | 2 | `MEMORY`, `LISTING`, `SYMTAB` |
+  | 3 | `SYMBOLS`, `MACROS`, `LEXER`, `NAMES`, `DOSCALLS`, `SOURCE`, `ERRORS` |
+  | 4 | `OBJECT`, `OMF` |
+  | 5 | `LOCATION`, `NUMBERS` |
+  | 6 | `OPERANDS`, `PROLOG`, `ENCODE`, `EXPRESS`, `OPERTEXT` |
+  | 7 | `DATADEFS`, `INSTRUCT`, `DIRECTIV`, with a part of the data in `TABLES` |
+  | 8 | `ASSEMBLE` |
+  | 9 | `DATA` |
+
+  The borders between 6 and 7 and between 7 and 8 are the least certain.
+- **The program starts in the middle.** `start` is in the third module (`NAMES.ASM`), not in `MAIN.ASM`.
+- **Segments do not begin on paragraphs.** The second code segment goes on where the first one ends, inside a paragraph.
+- **External names declared late.** TASM moves the relocation of a far call when it reads the call before the name's `extrn`. Three
+  names, in `NAMES.ASM` and `OPERTEXT.ASM`, are therefore declared at the end of the file, and `LOCATION.ASM` has its part of the
+  second segment first. Without this 4 of the 438 relocations are in another place in the table.
+- **Calls inside a segment** are `push cs` and a near call, also between modules: TASM does this when the `extrn` is declared inside the
+  segment of its target. Do not move those declarations.
