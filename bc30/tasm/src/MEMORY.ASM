@@ -7,7 +7,7 @@
 	include	CONST.INC
 	include	ERRNUM.INC
 	public	ADDRESS_HANDLE, ALLOC_BLOCK, ALLOC_EXACT, ALLOC_HANDLE, ALLOC_HANDLE_SPACE
-	public	ERRORS_INIT, FAR_NULL_RETF, FREE_BLOCK, FREE_HANDLE, HANDLE_ADDRESS, HEAP_FREE_PARAS
+	public	XREF_POOL_RESET, FAR_NULL_RETF, FREE_BLOCK, FREE_HANDLE, HANDLE_ADDRESS, HEAP_FREE_PARAS
 	public	HEAP_INIT, LARGEST_FREE_BLOCK, TRIM_HANDLE_TABLE, XREF_POOL_FREE
 CODE0	segment byte public 'CODE'
 	extrn	RECLAIM_MEMORY:far
@@ -29,9 +29,8 @@ HEAP_INIT:	mov	word ptr ds:[FREE_LIST], ax
 	mov	word ptr ds:[FIRST_HANDLE_TABLE], ax
 	mov	word ptr ds:[LAST_HANDLE_TABLE], ax
 	retf
-; FAR_NULL_RETF: a lone RETF (far return) between HEAP_INIT and HEAP_FREE_PARAS. Its only caller,
-; ASSEMBLE_FILE_SETS (after FAR_ASSEMBLE_DONE), thus does nothing there; it is not next to
-; FAR_RESET_OPERANDS (in CODE0) and resets nothing.
+; FAR_NULL_RETF: a lone RETF (far return) between HEAP_INIT and HEAP_FREE_PARAS: a call of it does
+; nothing.
 FAR_NULL_RETF:	retf
 ; HEAP_FREE_PARAS: AX = the free heap memory in paragraphs: the free small blocks on the handle
 ; tables' free list (HANDLE_FREE_LIST, sizes in doublewords) and the unused end of the last handle
@@ -447,9 +446,9 @@ TRIM_HANDLE_TABLE:	mov	cx, word ptr ds:[LAST_HANDLE_TABLE]
 	ret
 @@1:	stc
 	ret
-; XREF_POOL_FORGET, XREF_POOL_FREE: the cross-reference entry pool forgotten (before a pass), or its
-; unused part freed.
-ERRORS_INIT:	mov	word ptr ds:[XREF_POOL_LEFT], 0
+; XREF_POOL_RESET, XREF_POOL_FREE: the cross-reference entry pool forgotten (XREF_POOL_LEFT 0, before
+; a pass), or its unused part given back (FREE_BLOCK; carry when there is none).
+XREF_POOL_RESET:	mov	word ptr ds:[XREF_POOL_LEFT], 0
 	retf
 XREF_POOL_FREE:	mov	dx, word ptr ds:[XREF_POOL_LEFT]
 	and	dx, dx

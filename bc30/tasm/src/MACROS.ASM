@@ -1,7 +1,7 @@
-; MACROS.ASM: macros and the text of a line: the bodies of REPT, IRP and IRPC (EXPAND_), the
-; arguments of a macro call (MACRO_CALL_ARGS, MACRO_ARGUMENT, %expression in PERCENT_ARGUMENT) and
-; their place in a body line (SUBSTITUTE_LINE); reading the next line and joining continued ones
-; (READ_SOURCE_LINE, CONTINUE_LINE); text arguments and file names (TEXT_ARGUMENT, FILE_NAME_TEXT).
+; MACROS.ASM: macros and the text of a line: the bodies and calls of macros, REPT, WHILE, IRP and
+; IRPC (EXPAND_), the arguments of a macro call (NEXT_MACRO_ARGUMENT, %expression in
+; PERCENT_ARGUMENT); reading the next line and joining continued ones (READ_SOURCE_LINE,
+; CONTINUE_LINE); text arguments and file names (TEXT_ARGUMENT, FILE_NAME_TEXT).
 	.286
 	locals
 	include	RECORDS.INC
@@ -9,37 +9,39 @@
 	include	ERRNUM.INC
 	public	ADD_MACRO_ARG, ARG_COPY_CHAR, ARG_COPY_CLOSE, ARG_COPY_CLOSED, ARG_COPY_DONE
 	public	ARG_COPY_LOOP, ARG_COPY_OPEN, ARG_COPY_OPEN_STORE, ARG_COPY_QUOTED, ARG_COPY_TEXT
-	public	BIND_MACRO_PARAMS, COMMENT_DELIMITER, CONTINUE_LINE, COPY_ARGUMENT_TEXT
-	public	DECORATE_PUBLIC_NAME, DEFINE_MACRO_WITH_BODY, EMIT_PROLOG, EMIT_STARTUP
-	public	EXPAND_MACRO_CALL, FILE_NAME_TEXT, L_CODE0_23FD, L_CODE0_2403, L_CODE0_240B
-	public	L_CODE0_2418, L_CODE0_2501, L_CODE0_2530, L_CODE0_270B, MACRO_ARGUMENT
+	public	NEXT_MACRO_ARGUMENT, COMMENT_DELIMITER, CONTINUE_LINE, COPY_ARGUMENT_TEXT
+	public	DECORATE_PUBLIC_NAME, BEGIN_MACRO_BODY, READ_QUEUED_SOURCE, BEGIN_QUEUED_SOURCE
+	public	EXPAND_MACRO_CALL, FILE_NAME_TEXT, EXPAND_PERCENT_LINE, EXPAND_REPT, EXPAND_WHILE
+	public	EXPAND_IRP, EXPAND_IRPC, EXPAND_IRP_ITEMS, PUT_DIGIT_CHAR, MACRO_ARGUMENT
 	public	MACRO_STORE_LINE, MAKE_NUMBERED_NAME, NEXT_TOKEN_DOTTED, NEXT_TOKEN_RAW
-	public	NEXT_TOKEN_RAW_BACKSLASH, NEXT_TOKEN_REAL, PARSE_IRPC, PASS_STATE_INIT
+	public	NEXT_TOKEN_RAW_BACKSLASH, NEXT_TOKEN_REAL, PARSE_IRP, TOKENS_RESET
 	public	PERCENT_ARGUMENT, READ_SOURCE_LINE, RESTART_LINE, REST_OF_LINE, SET_SOURCE_LINE
-	public	SKIP_REST_OF_LINE, TEXT_ARGUMENT, TOKEN_POSITION, sub_CODE0_1EEA, sub_CODE0_215E
-	public	sub_CODE0_2229, sub_CODE0_2456, sub_CODE0_259C, sub_CODE0_26D0, sub_CODE0_26F6
-	public	sub_CODE0_2776
-	extrn	ERROR_REPORT:near, L_CODE0_07D2:near, L_CODE0_082D:near, NEW_OPERAND:near
+	public	SKIP_REST_OF_LINE, TEXT_ARGUMENT, TOKEN_POSITION, PUT_DECIMAL_DIGIT, COPY_REST_OF_LINE
+	public	PARSE_IRPC, COPY_BRACKETED_ARGUMENT, MACRO_ARGUMENT_BRACKETS, PUT_NUMBER_IN_RADIX
+	public	PUT_RADIX_DIGIT
+	public	SKIP_TO_LINE_END
+	extrn	ERROR_REPORT:near, ADD_MACRO_NAME:near, ADD_MACRO_LINE:near, NEW_OPERAND:near
 	extrn	NEXT_TOKEN:near, OPERAND_VALUE:near, PARSE_OPERAND:near, SYMBOL_DATA:near
-	extrn	sub_CODE0_07C8:near
+	extrn	DEFINE_MACRO_WITH_BODY:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ADDRESS_HANDLE:far, ALLOC_HANDLE:far, FAR_READ_CURRENT_LINE:far
 	extrn	FAR_READ_SOURCE_LINE:far, FIND_OR_ADD_SYMBOL:far, HANDLE_ADDRESS:far, LIST_TEXT:far
-	extrn	sub_C0F9B_1E6B:far, sub_C0F9B_1EA5:far, sub_C0F9B_1EE0:far, sub_C0F9B_1F42:far
-	extrn	sub_C0F9B_1F46:far, sub_C0F9B_1F4D:far, sub_C0F9B_1F54:far, sub_C0F9B_1F5B:far
-	extrn	sub_C0F9B_1F62:far
+	extrn	BEGIN_QUEUED_TEXT:far, QUEUE_REPEAT_ITEM:far, QUEUE_TEXT_LINE:far, QUEUE_TEXT_PARAM:far
+	extrn	START_MACRO_TEXT:far, START_REPT_TEXT:far, START_IRP_TEXT:far, START_WHILE_TEXT:far
+	extrn	START_PERCENT_TEXT:far
 C0F9B	ends
 	extrn	CHAR_CLASSES:abs, LEXER_FLAGS:abs, LINE_BUFFER:abs, LINE_FULLY_TOKENIZED:abs
 	extrn	LINE_SCAN_POS:abs, LINE_STATUS_FLAGS:abs, MACRO_ARGS_LENGTH:abs
 	extrn	MODEL_AND_LANGUAGE:abs, MODE_FLAGS:abs, NAME_BUFFER:abs, OPTION_FLAGS:abs
-	extrn	PASS_FLAGS:abs, RADIX_AND_STACK_FLAGS:abs, TEXT_BUFFER:abs, TOKENS_END:abs, V_07CE:abs
-	extrn	V_5712:abs, V_5714:abs
+	extrn	PASS_FLAGS:abs, RADIX_AND_STACK_FLAGS:abs, TEXT_BUFFER:abs, TOKENS_END:abs
+	extrn	RADIX_POWERS:abs
+	extrn	MACRO_BODY_BLOCK:abs, STORING_MACRO_BODY:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-; TOKENS_RESET: no tokens, the line not yet tokenized.
-PASS_STATE_INIT:	xor	ax, ax
+; TOKENS_RESET: no tokens (TOKENS_END 0), the line not yet tokenized.
+TOKENS_RESET:	xor	ax, ax
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], al
 	mov	word ptr ds:[TOKENS_END], ax
 	ret
@@ -54,22 +56,24 @@ MAKE_NUMBERED_NAME:	mov	di, NAME_BUFFER
 	stosb
 	mov	dx, 2710h
 	mov	ah, '0'
-	call	sub_CODE0_1EEA
+	call	PUT_DECIMAL_DIGIT
 	mov	dx, 3E8h
-	call	sub_CODE0_1EEA
+	call	PUT_DECIMAL_DIGIT
 	mov	dx, 64h
-	call	sub_CODE0_1EEA
+	call	PUT_DECIMAL_DIGIT
 	mov	dx, 0Ah
-	call	sub_CODE0_1EEA
+	call	PUT_DECIMAL_DIGIT
 	mov	dx, 1
 	mov	ah, 0FFh
-	call	sub_CODE0_1EEA
+	call	PUT_DECIMAL_DIGIT
 	mov	cx, di
 	mov	bx, NAME_BUFFER
 	sub	cx, bx
 	call	far ptr FIND_OR_ADD_SYMBOL
 	ret
-sub_CODE0_1EEA:	mov	al, '0'-1
+; PUT_DECIMAL_DIGIT: one decimal digit of CX, how often DX goes into it, written at ES:DI; CX the
+; rest. A digit equal to AH is left out: AH is '0' until the first digit is written, then FFh.
+PUT_DECIMAL_DIGIT:	mov	al, '0'-1
 @@1:	inc	al
 	sub	cx, dx
 	jae	@@1
@@ -80,7 +84,7 @@ sub_CODE0_1EEA:	mov	al, '0'-1
 	mov	ah, 0FFh
 @@2:	ret
 ; REST_OF_LINE: the rest of the line as text (blanks before and after left off): BX its start,
-; CX its length.
+; CX its length; carry set, CX 0, when nothing is left.
 REST_OF_LINE:	push	si
 	mov	bx, CHAR_CLASSES
 	mov	si, word ptr ds:[LINE_SCAN_POS]
@@ -138,11 +142,11 @@ COMMENT_DELIMITER:	push	si
 	mov	bx, dx
 	sub	cx, bx
 	ret
-; TEXT_ARGUMENT: a text argument after the blanks, zero flag set with BX its start and CX its
+; TEXT_ARGUMENT: a text argument after the blanks, carry clear with BX its start and CX its
 ; length: <text> (to the next >, a ";" or the line's end; LINE_SCAN_POS moved on past it), a text
 ; macro's name (its text copied to TEXT_BUFFER; CX 0 when the macro is undefined), or %expr
 ; (PERCENT_ARGUMENT's text at TEXT_BUFFER); a "\" before it joins the next line (CONTINUE_LINE).
-; Anything else: zero flag clear (an undefined name is marked UNDEF_FLAGS 2).
+; Anything else: carry set (an undefined name is marked UNDEF_FLAGS 2).
 TEXT_ARGUMENT:	push	si
 @@1:	mov	bx, CHAR_CLASSES
 	mov	si, word ptr ds:[LINE_SCAN_POS]
@@ -222,7 +226,7 @@ TEXT_ARGUMENT:	push	si
 @@11:	pop	si
 	stc
 	ret
-@@12:	cmp	al, 1
+@@12:	cmp	al, KIND_TEXT_MACRO
 	jne	@@8
 	add	si, 2
 	call	SYMBOL_DATA
@@ -250,8 +254,8 @@ TEXT_ARGUMENT:	push	si
 	pop	es
 	ret
 ; FILE_NAME_TEXT: a file name in the line: after the blanks, the characters up to a blank, a
-; comma, a ";" or the line's end (BX its start, CX its length, LINE_SCAN_POS moved past it); zero
-; flag clear (AL FFh) when there are none.
+; comma, a ";" or the line's end (BX its start, CX its length, LINE_SCAN_POS moved past it);
+; carry set when there are none.
 FILE_NAME_TEXT:	push	si
 	mov	bx, CHAR_CLASSES
 	mov	si, word ptr ds:[LINE_SCAN_POS]
@@ -386,13 +390,11 @@ RESTART_LINE:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	mov	word ptr ds:[TOKENS_END], si
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], 0
 @@1:	ret
-sub_CODE0_215E:	push	si
+; COPY_REST_OF_LINE: the rest of the line, up to its carriage return or ";", copied to TEXT_BUFFER,
+; its length in MACRO_ARGS_LENGTH; LINE_SCAN_POS moved to its end. WHILE keeps its expression so.
+COPY_REST_OF_LINE:	push	si
 	mov	si, word ptr ds:[LINE_SCAN_POS]
-; EXPAND_MACRO_CALL: a macro call from a statement: the call bound (MACRO_CALL_START), the macro
-; AX's parameters bound (BIND_MACRO_PARAMS: its dummy arguments and LOCAL names), the body
-; substituted (SUBSTITUTE_LINE), the parameters' texts freed, and the body queued as source lines
-; (START_QUEUED_TEXT).
-	call	sub_CODE0_2776
+	call	SKIP_TO_LINE_END
 	dec	si
 	mov	di, TEXT_BUFFER
 	mov	cx, si
@@ -407,12 +409,10 @@ sub_CODE0_215E:	push	si
 	rep movsb
 	pop	si
 	ret
-; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's list (the dummy argument is
-; already added by DIR_GOTO, DIR_WHILE), then the body queued once per item (per character for
-; IRPC). PARSE_IRP: IRP's list copied to TEXT_BUFFER, its length in MACRO_ARGS_LENGTH: in < >
-; (nested; "!" keeps the next character; quoted strings whole), or up to a blank or the line's end;
-; LINE_SCAN_POS is moved past it only in the < > form.
-PARSE_IRPC:	push	si
+; PARSE_IRP: IRP's list copied to TEXT_BUFFER, its length in MACRO_ARGS_LENGTH: in < > (nested; "!"
+; keeps the next character; quoted strings whole), or up to a blank or the line's end; LINE_SCAN_POS
+; is moved past it only in the < > form.
+PARSE_IRP:	push	si
 	push	es
 	push	ss
 	pop	es
@@ -502,7 +502,7 @@ PARSE_IRPC:	push	si
 	ret
 ; PARSE_IRPC: IRPC's character list (in < >, nested, or up to a blank or the line's end) copied to
 ; TEXT_BUFFER, its length in MACRO_ARGS_LENGTH; LINE_SCAN_POS is moved past it only in the < > form.
-sub_CODE0_2229:	push	si
+PARSE_IRPC:	push	si
 	push	es
 	push	ss
 	pop	es
@@ -564,23 +564,26 @@ sub_CODE0_2229:	push	si
 	pop	es
 	pop	si
 	ret
-EMIT_STARTUP:	mov	es, ax
-	mov	cl, byte ptr es:[6]
+; BEGIN_QUEUED_SOURCE: start a text source named like the symbol AX (the statement or macro that
+; makes it): QUEUE_BUFFER_LINE, MACRO_STORE_LINE and ADD_MACRO_ARG now put their lines and arguments
+; there; READ_QUEUED_SOURCE or an EXPAND_ routine ends it.
+BEGIN_QUEUED_SOURCE:	mov	es, ax
+	mov	cl, byte ptr es:[SYM_NAME_LENGTH]
 	xor	ch, ch
-	les	di, dword ptr es:[0]
-	call	far ptr sub_C0F9B_1E6B
-	mov	byte ptr ds:[V_5714], 0
+	les	di, dword ptr es:[SYM_NAME]
+	call	far ptr BEGIN_QUEUED_TEXT
+	mov	byte ptr ds:[STORING_MACRO_BODY], 0
 	ret
-; EXPAND_IRP: IRP's list rebuilt in LINE_BUFFER with each item in < > (a <...> or ! item kept), then
-; the body substituted and queued for each item, and START_QUEUED_TEXT.
-DEFINE_MACRO_WITH_BODY:	call	sub_CODE0_07C8
-	mov	word ptr ds:[V_5712], es
-	mov	byte ptr ds:[V_5714], 0FFh
+; BEGIN_MACRO_BODY: MACRO: the symbol ES defined as a macro (DEFINE_MACRO_WITH_BODY);
+; MACRO_STORE_LINE and ADD_MACRO_ARG now add to its data block (MACRO_BODY_BLOCK,
+; STORING_MACRO_BODY).
+BEGIN_MACRO_BODY:	call	DEFINE_MACRO_WITH_BODY
+	mov	word ptr ds:[MACRO_BODY_BLOCK], es
+	mov	byte ptr ds:[STORING_MACRO_BODY], 0FFh
 	ret
-; MACRO_STORE_LINE: keep the line at SI (to its carriage return, which is kept) in a new handle
-; and append the handle and length to the body list (MAC_BODY, four lines to a block) of the macro
-; data block ES; a line whose first non-blank characters are ";;" is left out whole (a ";;" later
-; in a line is kept).
+; MACRO_STORE_LINE: keep the line at SI (up to its carriage return) in the macro being defined
+; (ADD_MACRO_LINE), or in the queued text for REPT, WHILE, IRP and IRPC. A line that begins with ";;"
+; after its blanks is left out; a ";;" later in a line is kept.
 MACRO_STORE_LINE:	mov	bx, si
 	xor	cx, cx
 @@1:	inc	cx
@@ -595,25 +598,32 @@ MACRO_STORE_LINE:	mov	bx, si
 	lodsb
 	cmp	al, CR
 	jne	@@2
-@@3:	cmp	byte ptr ds:[V_5714], 0
+@@3:	cmp	byte ptr ds:[STORING_MACRO_BODY], 0
 	je	@@4
-	mov	es, word ptr ds:[V_5712]
-	jmp	L_CODE0_082D
+	mov	es, word ptr ds:[MACRO_BODY_BLOCK]
+	jmp	ADD_MACRO_LINE
 @@4:	push	ds
 	pop	es
 	mov	di, bx
-	call	far ptr sub_C0F9B_1EE0
+	call	far ptr QUEUE_TEXT_LINE
 @@5:	ret
-ADD_MACRO_ARG:	cmp	byte ptr ds:[V_5714], 0
+; ADD_MACRO_ARG: add the dummy argument or LOCAL name AX, flags BL (MPARF_*), default text at DX, CX
+; characters, to the macro being defined (ADD_MACRO_NAME) or to the queued text.
+ADD_MACRO_ARG:	cmp	byte ptr ds:[STORING_MACRO_BODY], 0
 	je	@@1
-	mov	es, word ptr ds:[V_5712]
-	jmp	L_CODE0_07D2
+	mov	es, word ptr ds:[MACRO_BODY_BLOCK]
+	jmp	ADD_MACRO_NAME
 @@1:	xchg	bx, dx
-	call	far ptr sub_C0F9B_1F42
+	call	far ptr QUEUE_TEXT_PARAM
 	ret
+; EXPAND_MACRO_CALL: the macro AX, data block ES, called: its body's lines queued as a text source,
+; then for each dummy argument its text read from the line (NEXT_MACRO_ARGUMENT; the rest of the line
+; for MPARF_REST, or argument by argument with MPARF_VARARG) or its default, and none for a LOCAL
+; name, and added to that source. An empty MPARF_REQUIRED argument is "Macro argument required". Then
+; READ_QUEUED_SOURCE.
 EXPAND_MACRO_CALL	label	near
 	push	es
-	call	EMIT_STARTUP
+	call	BEGIN_QUEUED_SOURCE
 	pop	es
 	push	es
 	mov	cx, word ptr es:[MAC_BODY]
@@ -621,7 +631,7 @@ EXPAND_MACRO_CALL	label	near
 	mov	es, cx
 	mov	cl, byte ptr es:[MBODY_COUNT]
 	xor	ch, ch
-	mov	di, 4
+	mov	di, MBODY_LINES
 @@3:	push	cx
 	push	di
 	push	es
@@ -629,11 +639,11 @@ EXPAND_MACRO_CALL	label	near
 	call	far ptr HANDLE_ADDRESS
 	mov	cx, 0FFFFh
 	push	di
-	mov	al, 0Dh
+	mov	al, CR
 	repne scasb
 	pop	di
 	neg	cx
-	call	far ptr sub_C0F9B_1EE0
+	call	far ptr QUEUE_TEXT_LINE
 	pop	es
 	pop	di
 	pop	cx
@@ -641,17 +651,17 @@ EXPAND_MACRO_CALL	label	near
 	loop	@@3
 	mov	cx, word ptr es:[MBODY_NEXT]
 	jmp	@@2
-@@4:	jmp	EMIT_PROLOG
+@@4:	jmp	READ_QUEUED_SOURCE
 @@5:	pop	es
-	mov	cx, word ptr es:[0Ah]
+	mov	cx, word ptr es:[MAC_PARAMS]
 @@6:	jcxz	@@4
 	mov	es, cx
 	xor	cx, cx
-	test	byte ptr es:[8], 8
+	test	byte ptr es:[MPARAM_FLAGS], MPARF_LOCAL
 	jne	@@11
-	test	byte ptr es:[8], 1
+	test	byte ptr es:[MPARAM_FLAGS], MPARF_REST
 	je	@@9
-	test	byte ptr es:[8], 2
+	test	byte ptr es:[MPARAM_FLAGS], MPARF_VARARG
 	jne	@@7
 	push	es
 	call	REST_OF_LINE
@@ -660,25 +670,25 @@ EXPAND_MACRO_CALL	label	near
 	jmp	short @@11
 @@7:	push	es
 	mov	di, TEXT_BUFFER
-	call	BIND_MACRO_PARAMS
+	call	NEXT_MACRO_ARGUMENT
 	jb	@@10
-@@8:	mov	byte ptr [di], 2Ch
+@@8:	mov	byte ptr [di], ','
 	inc	di
-	call	BIND_MACRO_PARAMS
+	call	NEXT_MACRO_ARGUMENT
 	jae	@@8
 	dec	di
 	jmp	short @@10
 @@9:	push	es
 	mov	di, TEXT_BUFFER
-	call	BIND_MACRO_PARAMS
+	call	NEXT_MACRO_ARGUMENT
 @@10:	mov	si, TEXT_BUFFER
 	sub	di, si
 	mov	cx, di
 	pop	es
 @@11:	and	cx, cx
 	jne	@@13
-	mov	ax, word ptr es:[4]
-	mov	cx, word ptr es:[6]
+	mov	ax, word ptr es:[MPARAM_DEFAULT]
+	mov	cx, word ptr es:[MPARAM_DEFAULT_LENGTH]
 	jcxz	@@12
 	push	ds
 	push	es
@@ -696,32 +706,41 @@ EXPAND_MACRO_CALL	label	near
 	pop	ds
 	mov	si, TEXT_BUFFER
 	jmp	short @@13
-@@12:	test	byte ptr es:[8], 4
+@@12:	test	byte ptr es:[MPARAM_FLAGS], MPARF_REQUIRED
 	je	@@13
 	push	cx
 	mov	cx, E_MACRO_ARGUMENT_REQUIRED
 	call	ERROR_REPORT
 	pop	cx
-@@13:	mov	ax, word ptr es:[2]
+@@13:	mov	ax, word ptr es:[MPARAM_SYMBOL]
 	mov	bx, si
-	mov	dl, byte ptr es:[8]
+	mov	dl, byte ptr es:[MPARAM_FLAGS]
 	push	es
-	call	far ptr sub_C0F9B_1F42
+	call	far ptr QUEUE_TEXT_PARAM
 	pop	es
-	mov	cx, word ptr es:[0]
+	mov	cx, word ptr es:[MPARAM_NEXT]
 	jmp	@@6
-EMIT_PROLOG:	call	far ptr sub_C0F9B_1F46
+; READ_QUEUED_SOURCE: end the text begun by BEGIN_QUEUED_SOURCE and read the source lines from it,
+; once.
+READ_QUEUED_SOURCE:	call	far ptr START_MACRO_TEXT
 	ret
-L_CODE0_23FD:	call	far ptr sub_C0F9B_1F62
+; EXPAND_PERCENT_LINE: READ_QUEUED_SOURCE for the line of the % directive (bit 40h of the source's
+; kind).
+EXPAND_PERCENT_LINE:	call	far ptr START_PERCENT_TEXT
 	ret
-L_CODE0_2403:	mov	ax, bx
-	call	far ptr sub_C0F9B_1F4D
+; EXPAND_REPT: the same for REPT, the queued body read DX:BX times.
+EXPAND_REPT:	mov	ax, bx
+	call	far ptr START_REPT_TEXT
 	ret
-L_CODE0_240B:	mov	si, TEXT_BUFFER
+; EXPAND_WHILE: the same for WHILE, the body read as long as the expression that COPY_REST_OF_LINE
+; kept in TEXT_BUFFER is not 0.
+EXPAND_WHILE:	mov	si, TEXT_BUFFER
 	mov	cx, word ptr ds:[MACRO_ARGS_LENGTH]
-	call	far ptr sub_C0F9B_1F5B
+	call	far ptr START_WHILE_TEXT
 	ret
-L_CODE0_2418:	push	ss
+; EXPAND_IRP: the same for IRP: its list in TEXT_BUFFER made again in LINE_BUFFER with "<" and ">"
+; round each item (an item that begins with "<" or "!" as it is), then EXPAND_IRP_ITEMS.
+EXPAND_IRP:	push	ss
 	pop	es
 	mov	si, TEXT_BUFFER
 	mov	di, LINE_BUFFER
@@ -747,15 +766,17 @@ L_CODE0_2418:	push	ss
 	movsb
 	dec	cx
 	jmp	@@1
-@@5:	call	sub_CODE0_2456
+@@5:	call	COPY_BRACKETED_ARGUMENT
 	jmp	@@4
 @@6:	mov	al, CR
 	stosb
-	jmp	L_CODE0_2530
-sub_CODE0_2456:	jcxz	@@1
+	jmp	EXPAND_IRP_ITEMS
+; COPY_BRACKETED_ARGUMENT: the argument at SI (CX characters left) copied to DI with its < > kept, up
+; to the comma after it.
+COPY_BRACKETED_ARGUMENT:	jcxz	@@1
 	xor	dl, dl
 	call	ARG_COPY_TEXT
-	jb	sub_CODE0_2456
+	jb	COPY_BRACKETED_ARGUMENT
 @@1:	ret
 ; ARG_COPY_TEXT, ARG_COPY_DONE, ARG_COPY_CHAR, ARG_COPY_OPEN, ARG_COPY_CLOSE, ARG_COPY_CLOSED,
 ; ARG_COPY_QUOTED: an argument's text copied from SI to DI, CX characters at most, DL the depth of
@@ -788,8 +809,7 @@ ARG_COPY_CHAR:	stosb
 	lodsb
 	jmp	ARG_COPY_LOOP
 ARG_COPY_OPEN:	inc	dl
-; ARG_COPY_OPEN_STORE: the rest of ARG_COPY_OPEN (which falls into it; nothing jumps here): on to
-; ARG_COPY_LOOP to store the "<".
+; ARG_COPY_OPEN_STORE: the rest of ARG_COPY_OPEN: on to ARG_COPY_LOOP to store the "<".
 ARG_COPY_OPEN_STORE:	jmp	ARG_COPY_LOOP
 ARG_COPY_CLOSE:	and	dl, dl
 	je	ARG_COPY_LOOP
@@ -864,7 +884,9 @@ COPY_ARGUMENT_TEXT:	jcxz	@@4
 	cmp	byte ptr [si], al
 	jne	COPY_ARGUMENT_TEXT
 	jmp	@@8
-L_CODE0_2501:	mov	si, TEXT_BUFFER
+; EXPAND_IRPC: the same for IRPC: each character of its list in TEXT_BUFFER put in LINE_BUFFER as an
+; argument (a "!" before it, a comma after; "<" and ">" left out), then EXPAND_IRP_ITEMS.
+EXPAND_IRPC:	mov	si, TEXT_BUFFER
 	mov	di, LINE_BUFFER
 	mov	cx, word ptr ds:[MACRO_ARGS_LENGTH]
 	mov	word ptr ds:[LINE_SCAN_POS], di
@@ -882,7 +904,9 @@ L_CODE0_2501:	mov	si, TEXT_BUFFER
 @@2:	loop	@@1
 	dec	di
 @@3:	mov	byte ptr [di], CR
-L_CODE0_2530:	mov	si, word ptr ds:[LINE_SCAN_POS]
+; EXPAND_IRP_ITEMS: each argument from LINE_SCAN_POS on (NEXT_MACRO_ARGUMENT) kept as an item of the
+; queued source, which is then read once for each.
+EXPAND_IRP_ITEMS:	mov	si, word ptr ds:[LINE_SCAN_POS]
 	mov	bx, CHAR_CLASSES
 @@1:	lodsb
 	xlat
@@ -891,15 +915,17 @@ L_CODE0_2530:	mov	si, word ptr ds:[LINE_SCAN_POS]
 	test	al, 1
 	jne	@@2
 	mov	di, TEXT_BUFFER
-	call	BIND_MACRO_PARAMS
+	call	NEXT_MACRO_ARGUMENT
 	mov	cx, di
 	mov	bx, TEXT_BUFFER
 	sub	cx, bx
-	call	far ptr sub_C0F9B_1EA5
-	jmp	L_CODE0_2530
-@@2:	call	far ptr sub_C0F9B_1F54
+	call	far ptr QUEUE_REPEAT_ITEM
+	jmp	EXPAND_IRP_ITEMS
+@@2:	call	far ptr START_IRP_TEXT
 	ret
-BIND_MACRO_PARAMS:	mov	si, word ptr ds:[LINE_SCAN_POS]
+; NEXT_MACRO_ARGUMENT: the next argument of the line written at DI, DI moved past it, its outer < >
+; taken off; LINE_SCAN_POS moved past it, the blanks and one comma. Carry when the line has ended.
+NEXT_MACRO_ARGUMENT:	mov	si, word ptr ds:[LINE_SCAN_POS]
 	mov	bx, CHAR_CLASSES
 @@1:	lodsb
 	xlat
@@ -911,11 +937,11 @@ BIND_MACRO_PARAMS:	mov	si, word ptr ds:[LINE_SCAN_POS]
 	jne	@@6
 @@2:	call	MACRO_ARGUMENT
 	lodsb
-	cmp	al, 3Ch
+	cmp	al, '<'
 	jne	@@3
-	call	sub_CODE0_259C
+	call	MACRO_ARGUMENT_BRACKETS
 	lodsb
-	cmp	al, 3Eh
+	cmp	al, '>'
 	je	@@2
 	dec	si
 	jmp	@@2
@@ -934,8 +960,10 @@ BIND_MACRO_PARAMS:	mov	si, word ptr ds:[LINE_SCAN_POS]
 @@5:	clc
 @@6:	mov	word ptr ds:[LINE_SCAN_POS], si
 	ret
-sub_CODE0_259C:	lodsb
-	cmp	al, 3Ch
+; MACRO_ARGUMENT_BRACKETS: the inside of a < > argument at SI written at DI up to its ">": blanks,
+; commas and ";" as they are, inner < > kept. A line that ends first ends it too.
+MACRO_ARGUMENT_BRACKETS:	lodsb
+	cmp	al, '<'
 	je	@@4
 	dec	si
 	call	MACRO_ARGUMENT
@@ -951,21 +979,23 @@ sub_CODE0_259C:	lodsb
 	cmp	al, ';'
 	je	@@3
 @@2:	dec	si
-	jmp	sub_CODE0_259C
+	jmp	MACRO_ARGUMENT_BRACKETS
 @@3:	mov	byte ptr [di], al
 	inc	di
 	jmp	@@1
 @@4:	mov	byte ptr [di], al
 	inc	di
-	call	sub_CODE0_259C
+	call	MACRO_ARGUMENT_BRACKETS
 	lodsb
 	cmp	al, '>'
 	jne	@@2
 	mov	byte ptr [di], al
 	inc	di
-	jmp	sub_CODE0_259C
+	jmp	MACRO_ARGUMENT_BRACKETS
 @@5:	dec	si
 	ret
+; MACRO_ARGUMENT: a piece of an argument at SI written at DI, up to a blank, comma, ";", "<", ">" or
+; the line's end: quoted strings whole, the character after "!" as it is, %expr by PERCENT_ARGUMENT.
 MACRO_ARGUMENT:	mov	al, byte ptr [si]
 	cmp	al, '"'
 	je	@@2
@@ -1072,7 +1102,7 @@ PERCENT_ARGUMENT:	push	es
 @@6:	call	OPERAND_VALUE
 	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0
 	pop	di
-	call	sub_CODE0_26D0
+	call	PUT_NUMBER_IN_RADIX
 	push	di
 @@7:	call	NEXT_TOKEN
 	pop	di
@@ -1095,21 +1125,25 @@ PERCENT_ARGUMENT:	push	es
 @@9:	mov	word ptr ds:[LINE_SCAN_POS], si
 	pop	si
 	ret
-sub_CODE0_26D0:	mov	bl, byte ptr ds:[RADIX_AND_STACK_FLAGS]
+; PUT_NUMBER_IN_RADIX: CX:AX written at DI in the current radix (RADIX_POWERS), without leading
+; zeros, a 0 before a first digit that is a letter.
+PUT_NUMBER_IN_RADIX:	mov	bl, byte ptr ds:[RADIX_AND_STACK_FLAGS]
 	and	bl, RSF_RADIX
 	xor	bh, bh
 	shl	bx, 1
-	mov	bx, word ptr [bx+V_07CE]
+	mov	bx, word ptr [bx+RADIX_POWERS]
 	xor	dl, dl
-@@1:	call	sub_CODE0_26F6
+@@1:	call	PUT_RADIX_DIGIT
 	add	bx, 4
 	cmp	word ptr [bx], 1
 	jne	@@1
 	cmp	word ptr [bx+2], 0
 	jne	@@1
 	mov	dh, al
-	jmp	short L_CODE0_270B
-sub_CODE0_26F6:	mov	dh, 0FFh
+	jmp	short PUT_DIGIT_CHAR
+; PUT_RADIX_DIGIT: how often the power at BX goes into CX:AX written as a digit (PUT_DIGIT_CHAR);
+; CX:AX the rest. DL is 0 until a digit is written, then FFh: a leading 0 is left out.
+PUT_RADIX_DIGIT:	mov	dh, 0FFh
 @@1:	inc	dh
 	sub	ax, word ptr [bx]
 	sbb	cx, word ptr [bx+2]
@@ -1117,9 +1151,11 @@ sub_CODE0_26F6:	mov	dh, 0FFh
 	add	ax, word ptr [bx]
 	adc	cx, word ptr [bx+2]
 	cmp	dl, dh
-	jne	L_CODE0_270B
+	jne	PUT_DIGIT_CHAR
 	ret
-L_CODE0_270B:	cmp	dh, 0Ah
+; PUT_DIGIT_CHAR: the digit DH (0 to 15) written at DI, a 0 before it when it is a letter and the
+; first digit (DL 0).
+PUT_DIGIT_CHAR:	cmp	dh, 0Ah
 	jae	@@1
 	mov	dl, 0FFh
 	add	dh, '0'
@@ -1170,10 +1206,12 @@ SKIP_REST_OF_LINE:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0
 	ret
 @@1:	push	si
 	mov	si, word ptr ds:[LINE_SCAN_POS]
-	call	sub_CODE0_2776
+	call	SKIP_TO_LINE_END
 	pop	si
 	ret
-sub_CODE0_2776:	mov	bx, CHAR_CLASSES
+; SKIP_TO_LINE_END: SI moved past the line's carriage return or ";" (quoted strings skipped whole; a
+; "\" joins the next line, CONTINUE_LINE).
+SKIP_TO_LINE_END:	mov	bx, CHAR_CLASSES
 @@1:	lodsb
 	xlat
 	test	al, 1
@@ -1186,7 +1224,7 @@ sub_CODE0_2776:	mov	bx, CHAR_CLASSES
 	push	si
 	call	CONTINUE_LINE
 	pop	si
-	jmp	sub_CODE0_2776
+	jmp	SKIP_TO_LINE_END
 @@2:	mov	ah, byte ptr [si-1]
 @@3:	lodsb
 	cmp	al, ah

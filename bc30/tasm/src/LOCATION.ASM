@@ -16,9 +16,9 @@
 	public	EMIT_OVERRIDE_BYTE, EMIT_PREFIX_BYTE, EMIT_SIZE_PREFIX_BYTE, EMIT_WORD
 	public	END_LOCAL_SCOPE, ERROR_EMIT_NO_SEGMENT, ERROR_IN_STRUCTURE, ERROR_NO_SEGMENT
 	public	FINISH_LINE, FINISH_STRUCTURE, FINISH_STRUCTURE_RET, FLUSH_EMITTED, FLUSH_EMITTED_ANY
-	public	FLUSH_NOTE_LINE, FREE_PENDING_LISTS, INIT_COPY_VALUE, LIST_CODE_BYTES, LIST_EMITTED
+	public	FLUSH_NOTE_LINE, RESET_PASS_STATE, INIT_COPY_VALUE, LIST_CODE_BYTES, LIST_EMITTED
 	public	LIST_EMITTED_BYTES, LIST_EQUATE, LIST_EQUATE_IF, LIST_EQUATE_TEXT, LIST_LINE_LOCATION
-	public	LIST_LOCATION_KEEP_ES, L_C0F9B_5604, L_CODE0_3505, L_CODE0_3BD5, L_CODE0_48A3
+	public	LIST_LOCATION_KEEP_ES, FREE_SAVE_BLOCKS_RET, NEW_STATIC_SYMBOL_ITEM, NOTE_QDEBUG_NUMBER, GIVE_UP_TRIAL_PARSE
 	public	NEXT_LINE, NOTE_ADDRESS_FIXUP, NOTE_ARRAY_TYPE, NOTE_DEPENDENCY, NOTE_DOSSEG
 	public	NOTE_DUP_END, NOTE_DUP_START, NOTE_EMULATOR_FIXUP, NOTE_FIXUP_AT, NOTE_FIXUP_FROM
 	public	NOTE_FIXUP_ITEMS, NOTE_FIXUP_KIND, NOTE_FIXUP_LISTED, NOTE_FRAME_ITEM_DEFINED
@@ -27,23 +27,23 @@
 	public	NOTE_QDEBUG_LINE, NOTE_QDEBUG_SYMBOL, NOTE_START_ADDRESS, NOTE_START_ADDRESS_RET
 	public	NOTE_STRUC_DEBUG_NAME, NOTE_STRUC_MEMBER_DEBUG, OPEN_NESTED_STRUCTURE, OPEN_PROCEDURE
 	public	PASS_COMPARE_LOCATION, PASS_ENTRY_ALLOC, PASS_ENTRY_LOCATION, PASS_ENTRY_TAKE
-	public	PASS_LIST_INIT, PASS_NOTE_LINE, PASS_REPLAY_LINES, PASS_REPLAY_LIST
-	public	PASS_RESTORE_STATE, PASS_SAME_STATE, PASS_START, PASS_STOP_NONE, PUSH_STRUCTURE
-	public	QDEBUG_B, QDEBUG_E, RESERVE_BYTES, R_CODE0_3615, R_CODE0_362C, R_CODE0_3643
-	public	R_CODE0_365A, SEGMENT_IS_32, SET_CURRENT_PROC, SET_LOCAL_SCOPE_PROC, SET_LOCATION
+	public	PASS_LIST_INIT, PASS_RUN, PASS_REPLAY_LINES, PASS_REPLAY_LIST
+	public	PASS_RESTORE_STATE, PASS_SAME_STATE, PASS_START, PASS_REPLAY_LIST_RET, PUSH_STRUCTURE
+	public	QDEBUG_B, QDEBUG_E, RESERVE_BYTES, NOTE_NEAR_PTR_TYPE, NOTE_FAR_PTR_TYPE, NOTE_NEAR32_PTR_TYPE
+	public	NOTE_FAR32_PTR_TYPE, SEGMENT_IS_32, SET_CURRENT_PROC, SET_LOCAL_SCOPE_PROC, SET_LOCATION
 	public	START_ADDRESS_DONE, START_ADDRESS_ITEM, STORE_EMITTED, STRUC_MEMBER_DONE
 	public	SWITCH_SEGMENT, SWITCH_SEGMENT_TO_LIST_LINE_LOCATION, TRIM_DATA_AT_LOCATION
 	public	WARN_LOCATION_OVERFLOW, XREF_DEF_IF_LISTING, XREF_NOTE_DEF, XREF_NOTE_USE
-	public	sub_C0F9B_55B5, sub_C0F9B_55DA, sub_C0F9B_55EF, sub_C0F9B_561B, sub_C0F9B_5634
-	public	sub_C0F9B_5635, sub_CODE0_35A4, sub_CODE0_39E2, sub_CODE0_42F4, sub_CODE0_4576
-	public	sub_CODE0_46EC, sub_CODE0_474D, sub_CODE0_476D, sub_CODE0_47A2
+	public	FREE_PENDING_LISTS, FREE_PROC_BLOCKS, FREE_SAVE_BLOCKS, RECLAIM_PASS_BLOCK, ASSEMBLE_INIT_NOTHING
+	public	ASSEMBLE_DONE_NOTHING, NOTE_TYPEDEF_DEBUG, IN_OBJECT_STRUCTURE, FIRST_PASS, BEGIN_LISTED_LINE
+	public	ADJUST_PASS_ENTRY, RUN_STATEMENT, NOTE_PASS_ENTRY, PASS_ENTRY_STATE
 	extrn	DEBUG_PROC_TYPE:near, DEBUG_TYPE_FAR:near, EMIT_PENDING_PROLOG:near, ERROR_REPORT:near
-	extrn	IS_EXTERNAL_SYMBOL:near, IS_FAR_PROC:near, IS_SCOPED_SYMBOL:near, LABEL_LOCATION:near
+	extrn	IS_EXTERNAL_SYMBOL:near, IS_SYMBOL_OF_KIND:near, IS_SCOPED_SYMBOL:near, LABEL_LOCATION:near
 	extrn	MARK_SEGMENT_USED:near, READ_SOURCE_LINE:near, RESTORE_LINE_TEXT:near
 	extrn	SAVE_LINE_TEXT:near, SEGMENT_AND_GROUP:near, SEGMENT_LOCATION:near
 	extrn	SEGMENT_SAVE_LOCATION:near, SEGMENT_USE32_FLAG:near, SET_SYMBOL_DEBUG_TYPE:near
 	extrn	SYMBOL_KIND:near, SYMBOL_NAME:near, SYMBOL_OBJ_ITEM:near, SYMBOL_SEGMENT:near
-	extrn	sub_CODE0_0E8E:near
+	extrn	NEW_STRUC_DEBUG_ITEM:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
@@ -59,14 +59,14 @@ C0F9B	segment byte public 'CODE'
 	extrn	NEW_OBJ_ARRAY_TYPE:far, NEW_OBJ_DEPENDENCY:far, NEW_OBJ_DOSSEG:far
 	extrn	NEW_OBJ_FAR32_PTR_TYPE:far, NEW_OBJ_FAR_PTR_TYPE:far, NEW_OBJ_INCLUDELIB:far
 	extrn	NEW_OBJ_MODEND:far, NEW_OBJ_MODULE:far, NEW_OBJ_NEAR32_PTR_TYPE:far
-	extrn	NEW_OBJ_NEAR_PTR_TYPE:far, NEW_OBJ_STACK_SYMBOL:far, NEW_OBJ_STATIC_SYMBOL:far
-	extrn	NEW_OBJ_STRUC_MEMBER:far, NEW_OBJ_TYPE_NAME:far, NOTE_DATA_FIXUP:far, OBJ_INIT:far
+	extrn	NEW_OBJ_NEAR_PTR_TYPE:far, NEW_OBJ_STACK_SYMBOL:far, DEBUG_ENTRY_STATIC_SYMBOL:far
+	extrn	NEW_OBJ_STRUC_MEMBER:far, NEW_OBJ_TYPE_NAME:far, NOTE_DATA_FIXUP:far, ASSEMBLY_STATE_INIT:far
 	extrn	PUT_CODE_CHAR:far, REPORT_ERRORS_HERE:far, RESERVE_ENTRY:far, SEGMENT_MOVE_TO:far
-	extrn	SEGMENT_ORG_ENTRY:far, SET_PCNT_WIDTH:far, SET_SUBTITLE:far, SOURCE_CONTEXT_NAME:far
+	extrn	SEGMENT_ORG_ENTRY:far, BEGIN_SOURCE_FILE:far, SELECT_DISPATCHER:far, SOURCE_CONTEXT_NAME:far
 	extrn	SOURCE_FILE_LINE:far, STORE_DATA_BYTES:far, STREAM_NOTE_LINE:far
 	extrn	STREAM_NOTE_QDEBUG_LINE:far, TRIM_PENDING_DATA:far, UNLIST_LINE:far
-	extrn	sub_C0F9B_33EB:far, sub_C0F9B_3633:far, sub_C0F9B_367E:far, sub_C0F9B_38D5:far
-	extrn	sub_C0F9B_5900:far, sub_C0F9B_6196:far, sub_C0F9B_667D:far
+	extrn	DEBUG_ENTRY_TYPEDEF_NAME:far, NEW_OBJ_STATIC_SYMBOL:far, NEW_OBJ_TYPEDEF_NAME:far, NEW_OBJ_QDEBUG_VERSION:far
+	extrn	MUL_32_RESULT:far, FAR_WRITE_OPERAND:far, SET_DATE_TIME_EQUATES:far
 C0F9B	ends
 	extrn	COND_DEPTH:abs, CURRENT_DATA_LIST:abs, CURRENT_PROC:abs, CURRENT_SEGMENT:abs
 	extrn	CURRENT_STRUCTURE:abs, DUP_STACK:abs, EMITTED_BYTES:abs, EMITTED_COUNT:abs
@@ -83,48 +83,51 @@ C0F9B	ends
 	extrn	SOURCE_LINE_NUMBER:abs, START_LIST_FLAGS:abs, STATEMENT_DISPATCHER:abs
 	extrn	STRUCTURE_STACK:abs, STRUC_IS_UNION:abs, STRUC_SIZE_SO_FAR:abs
 	extrn	STRUC_START_LOCATION:abs, TITLE_LENGTH:abs, TRIAL_PARSE_SP:abs, USES_COUNT:abs
-	extrn	USES_REGISTERS:abs, V_411A:abs, V_411C:abs, V_4124:abs, V_6DA8:abs, V_6DCA:abs
-	extrn	V_6E05:abs, V_6F08:abs, V_6F0A:abs, V_6F0C:abs, V_6F12:abs, V_6F14:abs, V_6F34:abs
-	extrn	V_6F36:abs, V_6F38:abs, V_6F42:abs, WARNING_FLAGS:abs
+	extrn	USES_REGISTERS:abs, START_MODE_FLAGS:abs, START_WARNING_FLAGS:abs, START_VERSION:abs, LOCATION_COUNTER_HIGH:abs, DISPATCHER_STATE_SIZE:abs
+	extrn	OBJECT_FLAGS:abs, LINE_END_LOCATION:abs, LINE_END_LOCATION_HIGH:abs, LINE_START_NUMBER:abs, LINE_START_SCOPE_PROC:abs, LINE_START_STATE:abs, LINE_START_STATE_SAVER:abs
+	extrn	LINE_START_STATE_RESTORER:abs, MAIN_SOURCE:abs, PASS_TAIL_LINK_SEGMENT:abs, WARNING_FLAGS:abs
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; FREE_PENDING_LISTS: the nesting stacks SEGMENT_STACK and DUP_STACK (blocks of 1 paragraph) and
-; PROC_STACK (2 paragraphs) freed and emptied, at the start of a pass (PASS_START) and in
-; ASSEMBLE.
-sub_C0F9B_55B5:	mov	ax, word ptr ds:[SEGMENT_STACK]
+; FREE_PENDING_LISTS: the blocks of the nesting stacks freed and the stacks emptied: SEGMENT_STACK and
+; DUP_STACK (blocks of 1 paragraph) and PROC_STACK (2 paragraphs); far. RESET_PASS_STATE calls it
+; at the start of every pass.
+FREE_PENDING_LISTS:	mov	ax, word ptr ds:[SEGMENT_STACK]
 	mov	word ptr ds:[SEGMENT_STACK], 0
-	call	sub_C0F9B_55EF
+	call	FREE_SAVE_BLOCKS
 	mov	ax, word ptr ds:[DUP_STACK]
 	mov	word ptr ds:[DUP_STACK], 0
-	call	sub_C0F9B_55EF
+	call	FREE_SAVE_BLOCKS
 	mov	ax, word ptr ds:[PROC_STACK]
 	mov	word ptr ds:[PROC_STACK], 0
-	call	sub_C0F9B_55DA
+	call	FREE_PROC_BLOCKS
 	retf
-sub_C0F9B_55DA:	and	ax, ax
-	je	L_C0F9B_5604
+; FREE_PROC_BLOCKS: the chain of 2-paragraph PROC blocks (PSAVE_*) that starts at AX freed; nothing
+; when AX is 0.
+FREE_PROC_BLOCKS:	and	ax, ax
+	je	FREE_SAVE_BLOCKS_RET
 	mov	es, ax
 	push	word ptr es:[PSAVE_NEXT]
 	mov	dx, 2
 	call	far ptr FREE_BLOCK
 	pop	ax
-	jmp	sub_C0F9B_55DA
-sub_C0F9B_55EF:	and	ax, ax
-	je	L_C0F9B_5604
+	jmp	FREE_PROC_BLOCKS
+; FREE_SAVE_BLOCKS: the same for a chain of 1-paragraph blocks, whose first word is the next one
+; (GSAVE_NEXT, DSAVE_NEXT).
+FREE_SAVE_BLOCKS:	and	ax, ax
+	je	FREE_SAVE_BLOCKS_RET
 	mov	es, ax
 	push	word ptr es:[0]
 	mov	dx, 1
 	call	far ptr FREE_BLOCK
 	pop	ax
-	jmp	sub_C0F9B_55EF
-L_C0F9B_5604:	ret
-; PASS_LIST_INIT, RECLAIM_PASS_BLOCK, PASS_NOTE_LINE, PASS_REPLAY_LIST, PASS_RUN, PASS_REPLAY_LINES,
-; PASS_RESTORE_STATE, PASS_COMPARE_LOCATION, PASS_START, PASS_ENTRY_LOCATION, PASS_ENTRY_STATE,
-; PASS_ENTRY_ALLOC, PASS_SAME_STATE, PASS_ENTRY_TAKE: the multi-pass (/m) machinery: the list at
-; PASS_LIST_HEAD of source places and their location counters and states, noted in one pass and
-; played back in the next (each entry through the routine PASS_LINE_ROUTINE); a location that
-; differs from the last pass's is reported ("Instruction can be compacted with override" and the
-; like).
+	jmp	FREE_SAVE_BLOCKS
+; FREE_SAVE_BLOCKS_RET: the return of FREE_PROC_BLOCKS and FREE_SAVE_BLOCKS.
+FREE_SAVE_BLOCKS_RET:	ret
+; PASS_LIST_INIT: the pass list made empty (PASS_LIST_HEAD, PASS_TAIL_LINK pointing at it, no state
+; entry and no room left in a block); far. The list holds the lines that a further pass has to
+; assemble again, those with a forward reference (LINEF_FORWARD_REF), each with its place, its
+; location and its state: FIRST_PASS makes it, PASS_REPLAY_LIST assembles its lines alone, PASS_RUN
+; and PASS_REPLAY_LINES go through the whole source with it.
 PASS_LIST_INIT:	xor	ax, ax
 	mov	word ptr ds:[PASS_LIST_HEAD], ax
 	mov	word ptr ds:[PASS_TAIL_LINK], PASS_LIST_HEAD
@@ -132,7 +135,10 @@ PASS_LIST_INIT:	xor	ax, ax
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], ax
 	mov	word ptr ds:[PASS_BLOCK_PARAS_LEFT], ax
 	retf
-sub_C0F9B_561B:	mov	dx, word ptr ds:[PASS_BLOCK_PARAS_LEFT]
+; RECLAIM_PASS_BLOCK: the unused paragraphs of the pass list's last block given back to the heap
+; (PASS_BLOCK_NEXT, PASS_BLOCK_PARAS_LEFT): carry clear when there were some, set when not; far
+; (RECLAIM_MEMORY, FREE_ALL_POOLS).
+RECLAIM_PASS_BLOCK:	mov	dx, word ptr ds:[PASS_BLOCK_PARAS_LEFT]
 	and	dx, dx
 	je	@@1
 	mov	word ptr ds:[PASS_BLOCK_PARAS_LEFT], 0
@@ -142,12 +148,20 @@ sub_C0F9B_561B:	mov	dx, word ptr ds:[PASS_BLOCK_PARAS_LEFT]
 	retf
 @@1:	stc
 	retf
-sub_C0F9B_5634:	retf
-sub_C0F9B_5635:	retf
+; ASSEMBLE_INIT_NOTHING: called once when everything is set up for the assembly; it does nothing;
+; far.
+ASSEMBLE_INIT_NOTHING:	retf
+; ASSEMBLE_DONE_NOTHING: called once at the end of the assembly (ASSEMBLE_DONE); it does nothing;
+; far.
+ASSEMBLE_DONE_NOTHING:	retf
 C0F9B	ends
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
+; CHECK_OPEN_BLOCKS: at the end of the source in a pass, everything still open is closed: each
+; procedure (warning "Open procedure" when WARNF_OPP is on), the local scope, each segment (warning
+; when WARNF_OPS is on; none for the SIMPLIFIED_SEG_DEPTH ones that the simplified directives
+; opened), the conditionals (a warning when WARNF_OPI is on) and each structure (an error).
 CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[CURRENT_PROC]
 	and	di, di
 	je	@@2
@@ -254,11 +268,6 @@ NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	push	dx
 	push	ax
 	push	bx
-; NOTE_LABEL_DEBUG_ENTRY: the end of NOTE_LABEL_DEFINED (and NOTE_MLABEL_DEFINED): a label's debug
-; local symbol as a debug entry of kind 6 (DEBUG_ENTRY_STATIC_SYMBOL): the object items of the
-; segment CX and its group (SEGMENT_AND_GROUP), the name (ADDRESS_HANDLE), the offset DX:AX (SI and
-; the caller's pushed DX) and BX; @@5, for a global label (no local scope, IS_SCOPED_SYMBOL), an
-; object item instead (NEW_OBJ_STATIC_SYMBOL).
 	push	es
 	mov	es, cx
 	call	SEGMENT_AND_GROUP
@@ -272,15 +281,24 @@ NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	pop	bp
 	pop	si
 	pop	di
-	call	far ptr sub_C0F9B_3633
+	call	far ptr NEW_OBJ_STATIC_SYMBOL
 	pop	si
 	ret
+; NOTE_LABEL_DEBUG_ENTRY: a scoped label's (IS_SCOPED_SYMBOL) debug symbol: a debug entry of kind 6
+; with the object items of the segment CX and its group (SEGMENT_AND_GROUP), the name
+; (ADDRESS_HANDLE), the offset DX:AX and the type BX. NOTE_LABEL_DEFINED makes an object item
+; (OBJK_STATIC_SYMBOL) for a global one. RESPONSE_STACK_END (0FFFFh here) gives a word of the entry
+; that only ?DEBUG sets.
 NOTE_LABEL_DEBUG_ENTRY	label	near
 	mov	di, dx
 	xchg	cx, ax
 	xor	dh, dh
 	mov	word ptr ds:[RESPONSE_STACK_END], 0FFFFh
-L_CODE0_3505:	push	si
+; NEW_STATIC_SYMBOL_ITEM: a debug entry of kind 6 for the symbol ES: AX its segment and DI:SI its
+; offset, BX its debug type, CL and DH two bytes stored as one word (DH the high one), the word
+; RESPONSE_STACK_END and SI kept; the end of NOTE_LABEL_DEBUG_ENTRY and of NOTE_QDEBUG_SYMBOL. The
+; caller has pushed SI.
+NEW_STATIC_SYMBOL_ITEM:	push	si
 	push	di
 	push	cx
 	push	bx
@@ -301,7 +319,7 @@ L_CODE0_3505:	push	si
 	or	cx, di
 	pop	si
 	pop	di
-	call	far ptr NEW_OBJ_STATIC_SYMBOL
+	call	far ptr DEBUG_ENTRY_STATIC_SYMBOL
 	pop	si
 	ret
 NOTE_FRAME_ITEM_DEFINED:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
@@ -361,7 +379,11 @@ XREF_NOTE_DEF:	push	es
 	pop	ax
 	pop	es
 	ret
-sub_CODE0_35A4:	testflag	word ptr ds:[OPTION_FLAGS], OPTF_LINE_NUMBERS
+; NOTE_TYPEDEF_DEBUG: with line numbers or debug information (OPTF_LINE_NUMBERS; not in
+; PASSF_LISTONLY and PASSF_REPLAY), the type name ES given with TYPEDEF for the debugger, BX its
+; debug type: a debug entry of kind 9 when it has a local scope (IS_SCOPED_SYMBOL), else an object
+; item of kind 21h.
+NOTE_TYPEDEF_DEBUG:	testflag	word ptr ds:[OPTION_FLAGS], OPTF_LINE_NUMBERS
 	jne	@@2
 @@1:	ret
 @@2:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
@@ -372,12 +394,12 @@ sub_CODE0_35A4:	testflag	word ptr ds:[OPTION_FLAGS], OPTF_LINE_NUMBERS
 	call	SYMBOL_NAME
 	call	far ptr ADDRESS_HANDLE
 	mov	bp, bx
-	call	far ptr sub_C0F9B_33EB
+	call	far ptr DEBUG_ENTRY_TYPEDEF_NAME
 	ret
 @@3:	call	SYMBOL_NAME
 	call	far ptr ADDRESS_HANDLE
 	mov	bp, bx
-	call	far ptr sub_C0F9B_367E
+	call	far ptr NEW_OBJ_TYPEDEF_NAME
 	ret
 ; NOTE_STRUC_DEBUG_NAME: a structure's or record's name for the debug information: a debug entry
 ; of kind 8 (DEBUG_ENTRY_TYPE_NAME) when it has a local scope (IS_SCOPED_SYMBOL), else a local
@@ -408,7 +430,10 @@ XREF_NOTE_USE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	pop	bx
 	pop	es
 	ret
-R_CODE0_3615:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
+; NOTE_NEAR_PTR_TYPE: with debug information (not in PASSF_LISTONLY and PASSF_REPLAY) the object
+; item of a near pointer type (NEW_OBJ_NEAR_PTR_TYPE); SI is kept. The handlers of
+; POINTER_TYPE_ROUTINES, for PTR in a type.
+NOTE_NEAR_PTR_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_SYMBOLS
 	jne	@@2
@@ -417,7 +442,8 @@ R_CODE0_3615:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	call	far ptr NEW_OBJ_NEAR_PTR_TYPE
 	pop	si
 	ret
-R_CODE0_362C:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
+; NOTE_FAR_PTR_TYPE: the same for a far pointer (NEW_OBJ_FAR_PTR_TYPE).
+NOTE_FAR_PTR_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_SYMBOLS
 	jne	@@2
@@ -426,7 +452,8 @@ R_CODE0_362C:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	call	far ptr NEW_OBJ_FAR_PTR_TYPE
 	pop	si
 	ret
-R_CODE0_3643:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
+; NOTE_NEAR32_PTR_TYPE: the same for a near 32-bit pointer (NEW_OBJ_NEAR32_PTR_TYPE).
+NOTE_NEAR32_PTR_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_SYMBOLS
 	jne	@@2
@@ -435,7 +462,8 @@ R_CODE0_3643:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	call	far ptr NEW_OBJ_NEAR32_PTR_TYPE
 	pop	si
 	ret
-R_CODE0_365A:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
+; NOTE_FAR32_PTR_TYPE: the same for a far 32-bit pointer (NEW_OBJ_FAR32_PTR_TYPE).
+NOTE_FAR32_PTR_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_SYMBOLS
 	jne	@@2
@@ -454,7 +482,7 @@ NOTE_ARRAY_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 	mov	si, ax
 	mov	di, dx
 	xchg	bx, bp
-	call	far ptr sub_C0F9B_5900
+	call	far ptr MUL_32_RESULT
 	mov	ax, bx
 	mov	dx, cx
 	mov	bx, bp
@@ -465,14 +493,17 @@ NOTE_ARRAY_TYPE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 LIST_EQUATE_IF:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	jne	LIST_EQUATE
 	ret
+; LIST_EQUATE: the operand ES as text after "=" and before a space, in the listing's code field.
 LIST_EQUATE:	push	es
 	mov	al, '='
 	call	far ptr PUT_CODE_CHAR
 	pop	es
-	call	far ptr sub_C0F9B_6196
+	call	far ptr FAR_WRITE_OPERAND
 	mov	al, ' '
 	call	far ptr PUT_CODE_CHAR
 	ret
+; LIST_EQUATE_TEXT: in the listing pass, a text equate's text (CX bytes at BX) after "= " in the
+; listing's code field.
 LIST_EQUATE_TEXT:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	jne	@@1
 	ret
@@ -669,7 +700,7 @@ NOTE_ADDRESS_FIXUP:	cmp	word ptr ds:[CURRENT_DATA_LIST], 0
 @@2:	mov	al, 2
 	cmp	bx, word ptr ds:[LOCATION_COUNTER]
 	jne	@@3
-	cmp	dx, word ptr ds:[V_6DA8]
+	cmp	dx, word ptr ds:[LOCATION_COUNTER_HIGH]
 	jne	@@3
 	and	cl, 1Ch
 	mov	al, 5
@@ -804,7 +835,7 @@ OPEN_NESTED_STRUCTURE:	push	si
 	call	far ptr NEW_DATA_ENTRY
 	pop	bx
 	pop	si
-; PUSH_STRUCTURE: a structure or union begins (OPEN_STRUCTURE, or nested through
+; PUSH_STRUCTURE: a structure or union begins (STRUC and UNION, or nested through
 ; OPEN_NESTED_STRUCTURE): a block chained at STRUCTURE_STACK saves the enclosing state (data list,
 ; location counter, size so far, union flag); then AX becomes the current data list, BL the union
 ; flag (STRUC_IS_UNION), the size so far 0 and STRUC_START_LOCATION the location counter; listed in
@@ -844,14 +875,17 @@ PUSH_STRUCTURE:	push	si
 	jne	@@1
 	ret
 @@1:	jmp	LIST_LINE_LOCATION
-sub_CODE0_39E2:	test	byte ptr ds:[V_6E05], 1
+; IN_OBJECT_STRUCTURE: carry set when the structure now open is the outermost one of a STRUC with
+; METHOD (OBJECT_FLAGS bit 0, set when its line was read and cleared by FINISH_STRUCTURE): ENDS then
+; writes the lines that close the object. Carry clear otherwise.
+IN_OBJECT_STRUCTURE:	test	byte ptr ds:[OBJECT_FLAGS], 1
 	jne	@@2
 @@1:	ret
 @@2:	mov	ax, word ptr ds:[STRUCTURE_STACK]
 	and	ax, ax
 	je	@@1
 	mov	es, ax
-	cmp	word ptr es:[0], 0
+	cmp	word ptr es:[SSAVE_NEXT], 0
 	jne	@@1
 	stc
 	ret
@@ -891,13 +925,13 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[STRUCTURE_STACK]
 	mov	word ptr ds:[STRUCTURE_STACK], ax
 	and	ax, ax
 	jne	@@4
-	test	byte ptr ds:[V_6E05], PASSF_LISTONLY
+	test	byte ptr ds:[OBJECT_FLAGS], 1
 	je	@@3
-	or	byte ptr ds:[V_6E05], 8
-	and	byte ptr ds:[V_6E05], 0FEh
+	or	byte ptr ds:[OBJECT_FLAGS], 8
+	and	byte ptr ds:[OBJECT_FLAGS], 0FEh
 @@3:	push	es
 	mov	es, word ptr ds:[CURRENT_STRUCTURE]
-	call	sub_CODE0_0E8E
+	call	NEW_STRUC_DEBUG_ITEM
 	pop	es
 	mov	word ptr ds:[CURRENT_STRUCTURE], 0
 @@4:	mov	ax, word ptr es:[SSAVE_LIST]
@@ -1024,7 +1058,7 @@ QDEBUG_E:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 @@1:	ret
 ; NOTE_QDEBUG_SYMBOL, NOTE_QDEBUG_LINE: the debug entries ?DEBUG F and ?DEBUG L ask for (not in
 ; the listing-only pass or at a pass's end, PASSF_LISTONLY and PASSF_REPLAY): for F a label's local
-; symbol, a debug entry of kind 6 (DEBUG_ENTRY_STATIC_SYMBOL) like NOTE_LABEL_DEBUG_ENTRY's: the
+; symbol, a debug entry of kind 6 (NEW_STATIC_SYMBOL_ITEM) like NOTE_LABEL_DEBUG_ENTRY's: the
 ; label ES's name, the numbers BX and CH, its offset and the items of its segment DI and group; for
 ; L the line AX at the location counter in the current segment (nothing outside one), through
 ; STREAM_NOTE_QDEBUG_LINE.
@@ -1033,12 +1067,14 @@ NOTE_QDEBUG_SYMBOL:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	xchg	dx, di
 	xchg	cx, dx
 	xchg	cx, ax
-	jmp	L_CODE0_3505
+	jmp	NEW_STATIC_SYMBOL_ITEM
 @@1:	ret
-L_CODE0_3BD5:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
+; NOTE_QDEBUG_NUMBER: ?DEBUG F's number AX as an object item of kind 20h, not in PASSF_LISTONLY and
+; PASSF_REPLAY; SI is kept.
+NOTE_QDEBUG_NUMBER:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	push	si
-	call	far ptr sub_C0F9B_38D5
+	call	far ptr NEW_OBJ_QDEBUG_VERSION
 	pop	si
 @@1:	ret
 NOTE_QDEBUG_LINE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
@@ -1152,7 +1188,7 @@ NOTE_DUP_END:	push	si
 	mov	cx, word ptr es:[DSAVE_COUNT+2]
 	mov	si, word ptr ds:[LOCATION_COUNTER]
 	mov	di, word ptr ds:[LOCATION_COUNTER+2]
-	call	far ptr sub_C0F9B_5900
+	call	far ptr MUL_32_RESULT
 	jb	@@3
 	and	cx, cx
 	jne	@@4
@@ -1249,7 +1285,7 @@ OPEN_PROCEDURE:	mov	bx, ax
 SET_CURRENT_PROC:	mov	word ptr ds:[CURRENT_PROC], ax
 	and	byte ptr ds:[RADIX_AND_STACK_FLAGS], not RSF_FAR_PROC
 	mov	bl, 29h
-	call	IS_FAR_PROC
+	call	IS_SYMBOL_OF_KIND
 	jne	SET_LOCAL_SCOPE_PROC
 	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 ; SET_LOCAL_SCOPE_PROC: make AX the symbol that scopes local symbols (LOCAL_SCOPE_PROC): a
@@ -1294,7 +1330,7 @@ CLOSE_PROCEDURE:	call	END_LOCAL_SCOPE
 	and	ax, ax
 	je	@@1
 	mov	bl, 29h
-	call	IS_FAR_PROC
+	call	IS_SYMBOL_OF_KIND
 	jne	@@1
 	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 @@1:	mov	ax, word ptr es:[PSAVE_SCOPE]
@@ -1778,25 +1814,29 @@ WARN_LOCATION_OVERFLOW:	test	word ptr ds:[WARNING_FLAGS], WARNF_LCO
 	mov	cx, E_LOCATION_COUNTER_OVERFLOW+ERRF_WARNING
 	jmp	ERROR_REPORT
 @@1:	ret
-sub_CODE0_42F4:	mov	word ptr ds:[V_6F38], 0
+; FIRST_PASS: the first pass over the source file named at BX: the state reset (RESET_PASS_STATE),
+; the date and time equates set, the file opened (MAIN_SOURCE its record), every line assembled
+; (RUN_STATEMENT) and each line with a forward reference added to the pass list (NOTE_PASS_ENTRY,
+; chained at PASS_TAIL_LINK), until END; then CHECK_OPEN_BLOCKS.
+FIRST_PASS:	mov	word ptr ds:[MAIN_SOURCE], 0
 	push	bx
-	call	FREE_PENDING_LISTS
-	call	far ptr sub_C0F9B_667D
+	call	RESET_PASS_STATE
+	call	far ptr SET_DATE_TIME_EQUATES
 	pop	bx
-	call	far ptr SET_PCNT_WIDTH
-	mov	word ptr ds:[V_6F38], ax
+	call	far ptr BEGIN_SOURCE_FILE
+	mov	word ptr ds:[MAIN_SOURCE], ax
 @@1:	call	READ_SOURCE_LINE
 	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0
-	call	sub_CODE0_474D
+	call	RUN_STATEMENT
 	test	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_FORWARD_REF
 	jne	@@3
 @@2:	cmp	byte ptr ds:[END_SEEN], 0
 	je	@@1
 	jmp	CHECK_OPEN_BLOCKS
-@@3:	call	sub_CODE0_476D
+@@3:	call	NOTE_PASS_ENTRY
 	mov	ax, 0
 	mov	word ptr ds:[PASS_TAIL_LINK], ax
-	mov	word ptr ds:[V_6F42], es
+	mov	word ptr ds:[PASS_TAIL_LINK_SEGMENT], es
 	jmp	@@2
 ; NEXT_LINE: finish the last line (in the listing pass) and read the next.
 NEXT_LINE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
@@ -1805,34 +1845,43 @@ NEXT_LINE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 @@1:	call	FINISH_LINE
 	call	READ_SOURCE_LINE
 	push	si
-	call	sub_CODE0_4576
+	call	BEGIN_LISTED_LINE
 	pop	si
 	testflag	word ptr ds:[LISTING_FLAGS], LISTF_LIST
 	jne	@@2
 	call	far ptr UNLIST_LINE
 @@2:	ret
-PASS_REPLAY_LIST:	call	FREE_PENDING_LISTS
+; PASS_REPLAY_LIST: the end of a pass (PASSF_REPLAY): the lines of the pass list assembled again,
+; without the lines between them: each entry's state (PASS_RESTORE_STATE) and text taken back, the
+; line assembled (RUN_STATEMENT) and its location compared (PASS_COMPARE_LOCATION).
+PASS_REPLAY_LIST:	call	RESET_PASS_STATE
 	mov	cx, word ptr ds:[PASS_LIST_HEAD]
-@@1:	jcxz	PASS_STOP_NONE
+@@1:	jcxz	PASS_REPLAY_LIST_RET
 	mov	es, cx
 	call	PASS_RESTORE_STATE
 	push	es
 	mov	cx, word ptr es:[PE_TEXT_LEN]
 	mov	dl, ch
-	and	cx, 0FFFh
+	and	cx, PEF_TEXT_LENGTH
 	and	dl, PEF_KEEP_TEXT
 	mov	ax, word ptr es:[PE_TEXT]
 	call	RESTORE_LINE_TEXT
 	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0
-	call	sub_CODE0_474D
+	call	RUN_STATEMENT
 	pop	es
 	call	PASS_COMPARE_LOCATION
 	mov	cx, word ptr es:[PE_NEXT]
 	jmp	@@1
-; PASS_STOP_NONE: a PASS_STOP_ROUTINE that does nothing.
-PASS_STOP_NONE	equ	$
+; PASS_REPLAY_LIST_RET: the return of PASS_REPLAY_LIST ("equ $" and not a label, so that its @@
+; labels go on).
+PASS_REPLAY_LIST_RET	equ	$
 	ret
-PASS_NOTE_LINE:	call	PASS_START
+; PASS_RUN: a further pass over the whole source because locations moved (PASSF_MOVED): every line
+; is read and assembled; the pass list is followed alongside (PASS_TAIL_LINK,
+; COMPARE_SOURCE_POSITIONS) and brought up to date: a line that has an entry keeps the room the
+; entry gives it and has its state stored again, one that needs a new entry gets it, and an entry
+; whose place no longer comes is taken out (PASS_ENTRY_TAKE); at END CHECK_OPEN_BLOCKS.
+PASS_RUN:	call	PASS_START
 	xor	ax, ax
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], ax
 	mov	word ptr ds:[PASS_TAIL_LINK], PASS_LIST_HEAD
@@ -1851,23 +1900,23 @@ PASS_NOTE_LINE:	call	PASS_START
 	mov	bx, 1
 	jmp	short @@7
 @@3:	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0
-	call	sub_CODE0_474D
+	call	RUN_STATEMENT
 	test	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_FORWARD_REF
 	je	@@4
-	call	sub_CODE0_476D
+	call	NOTE_PASS_ENTRY
 	mov	ax, 0
 	mov	word ptr ds:[PASS_TAIL_LINK], ax
 	mov	word ptr ds:[PASS_TAIL_LINK+2], es
 @@4:	cmp	byte ptr ds:[END_SEEN], 0
 	je	@@1
 @@5:	jmp	CHECK_OPEN_BLOCKS
-@@6:	mov	cx, word ptr es:[0Ah]
+@@6:	mov	cx, word ptr es:[PE_STATE_LINE]
 	mov	di, word ptr es:[PE_SOURCE]
 	mov	word ptr ds:[PASS_STATE_SOURCE], di
 	mov	bx, 3
-	test	byte ptr es:[5], 20h
+	test	byte ptr es:[PE_FLAGS], PEF_OWN_STATE
 	je	@@7
-	mov	bx, word ptr es:[2Eh]
+	mov	bx, word ptr es:[PE_PARAS]
 @@7:	push	bx
 	call	far ptr COMPARE_SOURCE_POSITIONS
 	pop	dx
@@ -1876,20 +1925,20 @@ PASS_NOTE_LINE:	call	PASS_START
 	call	PASS_ENTRY_TAKE
 	jmp	@@2
 @@8:	mov	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_FORWARD_REF
-	push	word ptr ds:[V_6DA8]
+	push	word ptr ds:[LOCATION_COUNTER_HIGH]
 	push	word ptr ds:[LOCATION_COUNTER]
 	push	es
-	call	sub_CODE0_474D
+	call	RUN_STATEMENT
 	pop	es
 	test	byte ptr es:[PE_FLAGS], PEF_HAS_CODE
 	jne	@@10
-	pop	word ptr ds:[V_6F08]
-	pop	word ptr ds:[V_6F0A]
+	pop	word ptr ds:[LINE_END_LOCATION]
+	pop	word ptr ds:[LINE_END_LOCATION_HIGH]
 	test	byte ptr es:[PE_FLAGS], PEF_LOCATION
 	je	@@12
 	mov	ax, word ptr es:[PE_LENGTH]
-	add	word ptr ds:[V_6F08], ax
-	adc	word ptr ds:[V_6F0A], 0
+	add	word ptr ds:[LINE_END_LOCATION], ax
+	adc	word ptr ds:[LINE_END_LOCATION_HIGH], 0
 @@9:	push	es
 	call	PASS_SAME_STATE
 	pop	es
@@ -1899,7 +1948,7 @@ PASS_NOTE_LINE:	call	PASS_START
 	mov	word ptr es:[PE_LOC], ax
 	mov	ax, word ptr ds:[LINE_START_LOCATION+2]
 	mov	word ptr es:[PE_LOC+2], ax
-	mov	ax, word ptr ds:[V_6F12]
+	mov	ax, word ptr ds:[LINE_START_SCOPE_PROC]
 	mov	word ptr es:[PE_SCOPE], ax
 	jmp	short @@14
 @@10:	pop	ax
@@ -1908,23 +1957,23 @@ PASS_NOTE_LINE:	call	PASS_START
 	jne	@@9
 	jmp	short @@13
 @@11:	call	PASS_ENTRY_TAKE
-	call	sub_CODE0_47A2
+	call	PASS_ENTRY_STATE
 	jmp	short @@14
-@@12:	mov	ax, word ptr es:[6]
+@@12:	mov	ax, word ptr es:[PE_END]
 	sub	ax, word ptr es:[PE_START]
-	mov	cx, word ptr es:[8]
+	mov	cx, word ptr es:[PE_END+2]
 	sbb	cx, word ptr es:[PE_START+2]
-	add	word ptr ds:[V_6F08], ax
-	adc	word ptr ds:[V_6F0A], cx
-@@13:	mov	cx, 14h
+	add	word ptr ds:[LINE_END_LOCATION], ax
+	adc	word ptr ds:[LINE_END_LOCATION_HIGH], cx
+@@13:	mov	cx, PE_STATE_WORDS
 	mov	di, PE_LINE
-	mov	si, V_6F08
+	mov	si, LINE_END_LOCATION
 	rep movsw
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], es
-@@14:	mov	ax, word ptr ds:[V_6F08]
+@@14:	mov	ax, word ptr ds:[LINE_END_LOCATION]
 	mov	word ptr ds:[LOCATION_COUNTER], ax
-	mov	ax, word ptr ds:[V_6F0A]
-	mov	word ptr ds:[V_6DA8], ax
+	mov	ax, word ptr ds:[LINE_END_LOCATION_HIGH]
+	mov	word ptr ds:[LOCATION_COUNTER_HIGH], ax
 	push	es
 	call	TRIM_DATA_AT_LOCATION
 	pop	es
@@ -1935,6 +1984,11 @@ PASS_NOTE_LINE:	call	PASS_START
 	mov	word ptr ds:[PASS_TAIL_LINK+2], es
 	jmp	@@1
 @@15:	jmp	@@5
+; PASS_REPLAY_LINES: a pass over the whole source with the pass list (the pass of a pass-dependent
+; module, PASSF_SECOND, and the listing pass): every line is assembled, listed when PASSF_LISTING
+; is set (BEGIN_LISTED_LINE, FINISH_LINE); a line with an entry in the list first gets the entry's
+; state back (PASS_RESTORE_STATE; the location counter stays) and then PASS_COMPARE_LOCATION; at
+; END CHECK_OPEN_BLOCKS.
 PASS_REPLAY_LINES:	call	PASS_START
 	mov	ax, word ptr ds:[PASS_LIST_HEAD]
 	mov	word ptr ds:[PASS_TAIL_LINK], ax
@@ -1942,7 +1996,7 @@ PASS_REPLAY_LINES:	call	PASS_START
 	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	je	@@2
-	call	sub_CODE0_4576
+	call	BEGIN_LISTED_LINE
 @@2:	mov	cx, word ptr ds:[PASS_TAIL_LINK]
 	jcxz	@@5
 	mov	es, cx
@@ -1955,27 +2009,27 @@ PASS_REPLAY_LINES:	call	PASS_START
 	cmp	ax, word ptr ds:[PASS_STATE_SOURCE]
 	jne	@@5
 	jmp	short @@4
-@@3:	cmp	ax, word ptr es:[0Ah]
+@@3:	cmp	ax, word ptr es:[PE_STATE_LINE]
 	jne	@@5
 	mov	ax, word ptr ds:[LINE_SOURCE]
 	cmp	ax, word ptr es:[PE_SOURCE]
 	jne	@@5
 	mov	word ptr ds:[PASS_STATE_SOURCE], ax
-@@4:	push	word ptr ds:[V_6DA8]
+@@4:	push	word ptr ds:[LOCATION_COUNTER_HIGH]
 	push	word ptr ds:[LOCATION_COUNTER]
 	push	si
 	call	PASS_RESTORE_STATE
 	pop	si
 	pop	word ptr ds:[LOCATION_COUNTER]
-	pop	word ptr ds:[V_6DA8]
+	pop	word ptr ds:[LOCATION_COUNTER_HIGH]
 	push	es
-	call	sub_CODE0_474D
+	call	RUN_STATEMENT
 	pop	es
 	call	PASS_COMPARE_LOCATION
 	mov	ax, word ptr es:[PE_NEXT]
 	mov	word ptr ds:[PASS_TAIL_LINK], ax
 	jmp	short @@6
-@@5:	call	sub_CODE0_474D
+@@5:	call	RUN_STATEMENT
 @@6:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTING
 	je	@@7
 	call	FINISH_LINE
@@ -1983,7 +2037,11 @@ PASS_REPLAY_LINES:	call	PASS_START
 	jne	@@8
 	jmp	@@1
 @@8:	jmp	CHECK_OPEN_BLOCKS
-sub_CODE0_4576:	mov	byte ptr ds:[LOCATION_LISTED], 0
+; BEGIN_LISTED_LINE: the start of a source line in the listing: its number and, for a line of a
+; macro or an INCLUDE file, its depth, then its text; the line is left out (UNLIST_LINE) when macro
+; lines (LISTF_MACROS) or INCLUDE files (LISTF_INCLUDES) are not to be listed. LOCATION_LISTED is
+; cleared.
+BEGIN_LISTED_LINE:	mov	byte ptr ds:[LOCATION_LISTED], 0
 	push	si
 	mov	ax, word ptr ds:[SOURCE_LINE_NUMBER]
 	mov	dx, word ptr ds:[LINE_SOURCE]
@@ -2013,6 +2071,8 @@ sub_CODE0_4576:	mov	byte ptr ds:[LOCATION_LISTED], 0
 	jne	@@2
 	call	far ptr UNLIST_LINE
 @@2:	ret
+; FINISH_LINE: the line's errors and then the line written to the listing. A macro line that gave
+; no location is left out unless LISTF_ALL_MACRO_LINES is set.
 FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE
 	cmp	byte ptr ds:[LOCATION_LISTED], 0
 	je	@@2
@@ -2045,7 +2105,7 @@ PASS_RESTORE_STATE:	mov	bx, si
 	mov	word ptr ds:[PASS_EXPECTED_LOCATION], ax
 	mov	word ptr ds:[PASS_EXPECTED_LOCATION+2], cx
 	push	es
-	call	far ptr SET_SUBTITLE
+	call	far ptr SELECT_DISPATCHER
 	pop	es
 	ret
 @@1:	push	es
@@ -2054,19 +2114,19 @@ PASS_RESTORE_STATE:	mov	bx, si
 	pop	es
 	mov	si, PE_LINE
 	mov	di, PASS_EXPECTED_LOCATION
-	mov	cx, 14h
+	mov	cx, PE_STATE_WORDS
 	rep movsw
 	push	ds
 	push	ss
 	pop	ds
-	call	far ptr SET_SUBTITLE
+	call	far ptr SELECT_DISPATCHER
 	pop	es
-	test	byte ptr es:[5], 20h
+	test	byte ptr es:[PE_FLAGS], PEF_OWN_STATE
 	jne	@@2
 	ret
 @@2:	push	es
-	mov	di, 32h
-	call	word ptr es:[30h]
+	mov	di, PE_OWN_STATE
+	call	word ptr es:[PE_RESTORER]
 	pop	es
 	ret
 ; PASS_COMPARE_LOCATION: the location counter checked against PASS_EXPECTED_LOCATION. A shorter
@@ -2076,7 +2136,7 @@ PASS_RESTORE_STATE:	mov	bx, si
 ; flag clear); otherwise "Instruction can be compacted with override" when that warning is on, then
 ; the NOP padding. A longer one is set back to the expected location; while passes remain and not in
 ; a PASSF_SECOND pass only its entry is adjusted (LOCATION_CHANGED), else "Forward reference needs
-; override". Then [PASS_STOP_ROUTINE].
+; override".
 PASS_COMPARE_LOCATION:	mov	ax, word ptr ds:[PASS_EXPECTED_LOCATION]
 	mov	dx, word ptr ds:[PASS_EXPECTED_LOCATION+2]
 	mov	bx, ax
@@ -2090,7 +2150,7 @@ PASS_COMPARE_LOCATION:	mov	ax, word ptr ds:[PASS_EXPECTED_LOCATION]
 	je	@@2
 	test	byte ptr ds:[PASS_FLAGS], PASSF_SECOND
 	jne	@@1
-	call	sub_CODE0_46EC
+	call	ADJUST_PASS_ENTRY
 	jmp	short @@3
 @@1:	push	ax
 	call	EMIT_PENDING_PROLOG
@@ -2115,44 +2175,54 @@ PASS_COMPARE_LOCATION:	mov	ax, word ptr ds:[PASS_EXPECTED_LOCATION]
 	je	@@7
 	test	byte ptr ds:[PASS_FLAGS], PASSF_SECOND
 	jne	@@7
-	call	sub_CODE0_46EC
+	call	ADJUST_PASS_ENTRY
 	jmp	@@5
 @@7:	mov	cx, E_FORWARD_REF_NEEDS_OVERRIDE
 	call	ERROR_REPORT
 	jmp	@@5
-sub_CODE0_46EC:	mov	byte ptr ds:[LOCATION_CHANGED], 0FFh
+; ADJUST_PASS_ENTRY: the pass list entry ES shortened by AX (DX:AX for a state entry, whose PE_END
+; moves), and LOCATION_CHANGED set, which asks for another pass.
+ADJUST_PASS_ENTRY:	mov	byte ptr ds:[LOCATION_CHANGED], 0FFh
 	test	byte ptr es:[PE_FLAGS], PEF_LOCATION
 	je	@@1
 	sub	word ptr es:[PE_LENGTH], ax
 	ret
-@@1:	sub	word ptr es:[6], ax
-	sbb	word ptr es:[8], dx
+@@1:	sub	word ptr es:[PE_END], ax
+	sbb	word ptr es:[PE_END+2], dx
 	ret
+; PASS_START: a pass after the first begins: the main source file from its first line
+; (MAIN_SOURCE), then RESET_PASS_STATE with TITLE_LENGTH kept.
 PASS_START:	xor	ax, ax
 	mov	cx, ax
 	mov	di, ax
-	mov	dx, word ptr ds:[V_6F38]
+	mov	dx, word ptr ds:[MAIN_SOURCE]
 	call	far ptr FAR_SET_SOURCE
-; PASS_START: a pass begins: pending lists freed, emission reset, and the mode, warning and listing
-; flags set back to their starting values (TITLE_LENGTH kept).
 	push	word ptr ds:[TITLE_LENGTH]
-	call	FREE_PENDING_LISTS
+	call	RESET_PASS_STATE
 	pop	word ptr ds:[TITLE_LENGTH]
 	ret
-FREE_PENDING_LISTS:	call	far ptr sub_C0F9B_55B5
-	call	far ptr OBJ_INIT
-	mov	ax, word ptr ds:[V_411A]
+; RESET_PASS_STATE: the state a pass starts with: the nesting stacks freed (FREE_PENDING_LISTS), the
+; object module's state cleared (ASSEMBLY_STATE_INIT), the mode, warning and listing flags as they
+; were when the assembly began (START_MODE_FLAGS, START_VERSION, START_WARNING_FLAGS,
+; START_LIST_FLAGS), and the dispatcher that goes with them (SELECT_DISPATCHER).
+RESET_PASS_STATE:	call	far ptr FREE_PENDING_LISTS
+	call	far ptr ASSEMBLY_STATE_INIT
+	mov	ax, word ptr ds:[START_MODE_FLAGS]
 	mov	word ptr ds:[MODE_FLAGS], ax
-	mov	al, byte ptr ds:[V_4124]
+	mov	al, byte ptr ds:[START_VERSION]
 	mov	byte ptr ds:[STRUC_IS_UNION+1], al
-	call	far ptr SET_SUBTITLE
-	mov	ax, word ptr ds:[V_411C]
+	call	far ptr SELECT_DISPATCHER
+	mov	ax, word ptr ds:[START_WARNING_FLAGS]
 	mov	word ptr ds:[WARNING_FLAGS], ax
 	mov	ax, word ptr ds:[START_LIST_FLAGS]
 	mov	word ptr ds:[LISTING_FLAGS], ax
 	ret
-sub_CODE0_474D:	mov	si, PASS_EXPECTED_LOCATION
-	mov	di, V_6F08
+; RUN_STATEMENT: the line's statement assembled. First the state is copied (18h words from
+; PASS_EXPECTED_LOCATION on) to LINE_END_LOCATION, so that a pass list entry can be made of the
+; state before the line; then [STATEMENT_DISPATCHER] with SI = 0; LINE_END_LOCATION then gets the
+; location after the line.
+RUN_STATEMENT:	mov	si, PASS_EXPECTED_LOCATION
+	mov	di, LINE_END_LOCATION
 	push	ss
 	pop	es
 	mov	cx, 18h
@@ -2160,12 +2230,15 @@ sub_CODE0_474D:	mov	si, PASS_EXPECTED_LOCATION
 	xor	si, si
 	call	word ptr ds:[STATEMENT_DISPATCHER]
 	mov	ax, word ptr ds:[LOCATION_COUNTER]
-	mov	word ptr ds:[V_6F08], ax
-	mov	ax, word ptr ds:[V_6DA8]
-	mov	word ptr ds:[V_6F0A], ax
+	mov	word ptr ds:[LINE_END_LOCATION], ax
+	mov	ax, word ptr ds:[LOCATION_COUNTER_HIGH]
+	mov	word ptr ds:[LINE_END_LOCATION_HIGH], ax
 	ret
-sub_CODE0_476D:	call	PASS_SAME_STATE
-	jb	sub_CODE0_47A2
+; NOTE_PASS_ENTRY: a new pass list entry for the line just assembled: a location entry when the
+; state is the same as in the last state entry (PASS_SAME_STATE), else a state entry
+; (PASS_ENTRY_STATE); ES = the entry.
+NOTE_PASS_ENTRY:	call	PASS_SAME_STATE
+	jb	PASS_ENTRY_STATE
 ; PASS_ENTRY_LOCATION: a one-paragraph pass list entry for the line: its start location, length DX,
 ; line number and LOCAL_SCOPE_PROC (PEF_LOCATION in PE_FLAGS).
 PASS_ENTRY_LOCATION:	mov	bp, 1
@@ -2178,36 +2251,39 @@ PASS_ENTRY_LOCATION:	mov	bp, 1
 	mov	word ptr es:[PE_LOC], ax
 	mov	ax, word ptr ds:[LINE_START_LOCATION+2]
 	mov	word ptr es:[PE_LOC+2], ax
-	mov	ax, word ptr ds:[V_6F0C]
+	mov	ax, word ptr ds:[LINE_START_NUMBER]
 	mov	word ptr es:[PE_LINE], ax
-	mov	ax, word ptr ds:[V_6F12]
+	mov	ax, word ptr ds:[LINE_START_SCOPE_PROC]
 	mov	word ptr es:[PE_SCOPE], ax
 	ret
-sub_CODE0_47A2:	cmp	word ptr ds:[V_6F36], 0
+; PASS_ENTRY_STATE: a state entry for the line: PE_STATE_WORDS words copied from LINE_END_LOCATION;
+; it becomes PASS_LAST_STATE_ENTRY. With a routine in LINE_START_STATE_RESTORER (a statement that
+; goes on over several lines, as ENUM in braces) the entry is larger, has PEF_OWN_STATE and also
+; holds what that routine's partner LINE_START_STATE_SAVER writes at ES:PE_OWN_STATE; ES = the
+; entry.
+PASS_ENTRY_STATE:	cmp	word ptr ds:[LINE_START_STATE_RESTORER], 0
 	jne	@@2
-; PASS_ENTRY_STATE: a two-paragraph pass list entry holding a copy of the 0Dh words of state at
-; SOURCE_LINE_NUMBER; it becomes PASS_LAST_STATE_ENTRY.
 	mov	bp, 3
 	call	PASS_ENTRY_ALLOC
 @@1:	mov	di, PE_LINE
-	mov	si, V_6F08
-	mov	cx, 14h
+	mov	si, LINE_END_LOCATION
+	mov	cx, PE_STATE_WORDS
 	rep movsw
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], es
 	ret
-@@2:	mov	bp, word ptr ds:[V_6DCA]
-	add	bp, 41h
+@@2:	mov	bp, word ptr ds:[DISPATCHER_STATE_SIZE]
+	add	bp, PE_OWN_STATE+0Fh
 	mov	cl, 4
 	shr	bp, cl
 	push	bp
 	call	PASS_ENTRY_ALLOC
-	or	byte ptr es:[5], 20h
-	pop	word ptr es:[2Eh]
-	mov	ax, word ptr ds:[V_6F36]
-	mov	word ptr es:[30h], ax
-	mov	di, 32h
+	or	byte ptr es:[PE_FLAGS], PEF_OWN_STATE
+	pop	word ptr es:[PE_PARAS]
+	mov	ax, word ptr ds:[LINE_START_STATE_RESTORER]
+	mov	word ptr es:[PE_RESTORER], ax
+	mov	di, PE_OWN_STATE
 	push	es
-	call	word ptr ds:[V_6F34]
+	call	word ptr ds:[LINE_START_STATE_SAVER]
 	pop	es
 	jmp	@@1
 ; PASS_ENTRY_ALLOC: ES = a new pass list entry of BP paragraphs (a new 100h-paragraph block when
@@ -2233,7 +2309,7 @@ PASS_ENTRY_ALLOC:	cmp	word ptr ds:[PASS_BLOCK_PARAS_LEFT], bp
 	pop	es
 	mov	word ptr es:[PE_TEXT], ax
 	mov	ah, byte ptr ds:[LINE_STATUS_FLAGS]
-	and	ax, 0C000h
+	and	ax, (LINEF_KEEP_TEXT+LINEF_HAS_CODE)*100h
 	or	ax, cx
 	mov	word ptr es:[PE_TEXT_LEN], ax
 	mov	ax, es
@@ -2243,24 +2319,24 @@ PASS_ENTRY_ALLOC:	cmp	word ptr ds:[PASS_BLOCK_PARAS_LEFT], bp
 	pop	es
 	mov	word ptr es:[PE_NEXT], ax
 	ret
-PASS_SAME_STATE:	cmp	word ptr ds:[V_6F36], 0
+; PASS_SAME_STATE: carry clear when the state before the line (PE_SOURCE's 0Eh words at
+; LINE_START_STATE: the source, mode flags, segment, local prefix, warnings, anonymous labels,
+; radix, model, data list and structure) is the same as in PASS_LAST_STATE_ENTRY and the line's
+; code length fits in a word; DX = that length. Carry set (a state entry is needed) otherwise, with
+; no state entry yet, or when the dispatcher keeps a state of its own (LINE_START_STATE_RESTORER).
+PASS_SAME_STATE:	cmp	word ptr ds:[LINE_START_STATE_RESTORER], 0
 	jne	@@1
-; PASS_SAME_STATE: carry clear when the assembly state words at LINE_SOURCE (7 words: source
-; block, mode flags, segment, local prefix, warnings, anonymous label count, radix and model) are
-; the same as in the copy PASS_LAST_STATE_ENTRY holds, and the line's code length (the location
-; counter less LINE_START_LOCATION) fits in a word; DX = that length. Carry set (a full state
-; entry needed) otherwise or with no state entry yet.
 	mov	cx, word ptr ds:[PASS_LAST_STATE_ENTRY]
 	jcxz	@@1
 	mov	es, cx
-	mov	si, V_6F14
+	mov	si, LINE_START_STATE
 	mov	cx, 0Eh
 	mov	di, PE_SOURCE
 	repe cmpsw
 	jne	@@1
-	mov	dx, word ptr ds:[V_6F08]
+	mov	dx, word ptr ds:[LINE_END_LOCATION]
 	sub	dx, word ptr ds:[LINE_START_LOCATION]
-	mov	ax, word ptr ds:[V_6F0A]
+	mov	ax, word ptr ds:[LINE_END_LOCATION_HIGH]
 	sbb	ax, word ptr ds:[LINE_START_LOCATION+2]
 	jne	@@1
 	ret
@@ -2277,13 +2353,15 @@ PASS_ENTRY_TAKE:	mov	ax, word ptr es:[PE_NEXT]
 	push	dx
 	mov	ax, word ptr es:[PE_TEXT]
 	mov	dx, word ptr es:[PE_TEXT_LEN]
-	and	dx, 0FFFh
+	and	dx, PEF_TEXT_LENGTH
 	call	far ptr FREE_HANDLE
 	pop	dx
 	pop	ax
 	call	far ptr FREE_BLOCK
 	ret
-L_CODE0_48A3:	stc
+; GIVE_UP_TRIAL_PARSE: a trial parse is given up from the number parser (NUMBER_ERROR): carry set
+; and a return to TRY_EXPRESSION (SP from TRIAL_PARSE_SP).
+GIVE_UP_TRIAL_PARSE:	stc
 	mov	sp, word ptr ds:[TRIAL_PARSE_SP]
 	ret
 	db	0

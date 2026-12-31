@@ -91,14 +91,14 @@ FIELD_RECORD	equ	10h	; Its record's data block (REC_*; DEFINE_FIELD_SYMBOL: AX),
 EQU_VALUE	equ	0Eh
 ; STRUC_NEAR32_PTR_TYPE: A structure's object data list (its STRUCD_ITEM: a kind OBJK_DATA_LIST item
 ; from NEW_DATA_ENTRY with AX 0, which STRUC_DATA_ITEM returns; not the KIND_STRUCTURE symbol): the
-; debug type index of a near 32-bit pointer to it (NEAR32_PTR_TYPE), made once.
+; debug type index of a near 32-bit pointer to it (NEW_OBJ_NEAR32_PTR_TYPE), made once.
 STRUC_NEAR32_PTR_TYPE	equ	0Ah
 STRUC_SIZE	equ	10h	; Its size in bytes, low word (STRUCTURE_SIZE).
 STRUC_SIZE_HIGH	equ	12h	; Its size, high word.
-STRUC_TYPE	equ	14h	; Its debug type index (STRUCTURE_TYPE).
-STRUC_NEAR_PTR_TYPE	equ	1Ah	; The debug type index of a near pointer to it (NEAR_PTR_TYPE), made once.
-STRUC_FAR_PTR_TYPE	equ	1Ch	; The debug type index of a far pointer to it (FAR_PTR_TYPE).
-STRUC_FAR32_PTR_TYPE	equ	1Ah	; The debug type index of a far 48-bit pointer to it (FAR32_PTR_TYPE).
+STRUC_TYPE	equ	14h	; Its debug type index (NEW_OBJ_STRUC_TYPE).
+STRUC_NEAR_PTR_TYPE	equ	1Ah	; The debug type index of a near pointer to it (NEW_OBJ_NEAR_PTR_TYPE), made once.
+STRUC_FAR_PTR_TYPE	equ	1Ch	; The debug type index of a far pointer to it (NEW_OBJ_FAR_PTR_TYPE).
+STRUC_FAR32_PTR_TYPE	equ	1Ah	; The debug type index of a far 48-bit pointer to it (NEW_OBJ_FAR32_PTR_TYPE).
 ; MLABEL_FIRST: Kind 0Fh, a label kept per source place (a ":" label in some language modes;
 ; DEFINE_PLACE_LABEL, LABEL_DEFINED_HERE): its first instance block (INST_*) (inferred).
 MLABEL_FIRST	equ	0Eh
@@ -146,9 +146,6 @@ ALIAS_SYMBOL	equ	8	; An alias's (EQU of a symbol's name) data: the symbol it sta
 ; Lists hung off symbol data blocks (one paragraph each, ALLOC_SYMBOL_DATA).
 MPARAM_NEXT	equ	0	; A macro's dummy argument or LOCAL name (one paragraph, ADD_MACRO_NAME): the next one.
 MPARAM_SYMBOL	equ	2	; Its name symbol.
-MPARAM_TEXT	equ	4	; During an expansion, the handle of the text it stands for.
-MPARAM_TEXT_LENGTH	equ	6	; The length of that text, cleared when made.
-MPARAM_LOCAL	equ	8	; 1 for a LOCAL name, 0 for a dummy argument.
 MBODY_NEXT	equ	0	; A block of a macro body (one paragraph, MACRO_STORE_LINE): the next block.
 MBODY_COUNT	equ	2	; The lines it holds, up to 4.
 MBODY_LINES	equ	4	; The lines: three bytes each, the text's handle and its length.
@@ -159,7 +156,6 @@ RFNODE_DEFAULT	equ	6	; Its default value, a doubleword (RECORD_DEFAULT_VALUE).
 SMNODE_NEXT	equ	0	; An entry of a structure's member list (one paragraph, ADD_STRUC_MEMBER): the next entry.
 SMNODE_MEMBER	equ	2	; The member symbol.
 SMNODE_OFFSET	equ	4	; Its offset, a doubleword (the location counter).
-SMNODE_TYPE	equ	8	; Its type symbol.
 SMNODE_KIND	equ	0Ch	; Its type code with 20h.
 ; A source record (INIT_SOURCE_RECORD; 28h bytes).
 ; SRC_NAME: A source record (INIT_SOURCE_RECORD; a file, a macro expansion or queued text): its name
@@ -168,7 +164,7 @@ SRC_NAME	equ	0
 ; SRC_NAME_LENGTH: The length of its name with the 0 that ends it, a byte (INIT_SOURCE_RECORD: DL;
 ; SOURCE_CONTEXT_NAME: CX).
 SRC_NAME_LENGTH	equ	2
-SRC_KIND	equ	3	; Its kind (BL); bit 0: text in memory (a macro expansion or queued lines), clear for a file.
+SRC_KIND	equ	3	; Its kind (BL); bit 7: text in memory (a macro expansion or queued lines), clear for a file.
 SRC_PARENT_LINE	equ	4	; The line of the including source when it began (its SRC_LINE).
 ; SRC_PARENT_PLACE: The place in the including source to go back to: the buffer offset and file
 ; position, or the text block (PARENT_SOURCE_PLACE).
@@ -182,10 +178,6 @@ SRC_BLOCKS	equ	0Ch	; Its chain of text blocks, 0 when none is buffered (FREE_SOU
 SRC_BUFFER_POS	equ	0Eh	; The read offset in its buffer (READ_LINE).
 SRC_BUFFER	equ	10h	; The segment of its buffer, or of its text in memory (READ_LINE).
 SRC_FILE_INDEX	equ	22h	; The file number (SET_SOURCE_INDEX).
-; SRC_FILE_INDEX_HIGH: The high byte of the file number word; in a text source (kind bit 0) +16h and
-; +17h instead keep COND_DEPTH and COND_TRUE_LEVEL from when it was pushed (PUSH_SOURCE, restored by
-; END_MACRO_SOURCE).
-SRC_FILE_INDEX_HIGH	equ	15h
 SRC_START_LINE	equ	12h	; The parent's line where it began, plus 1 (INIT_SOURCE_RECORD).
 SRC_FILE_POS	equ	14h	; The file position of the buffer, a doubleword (SOURCE_NEXT_BLOCK).
 SRC_BUFFERED_NEXT	equ	18h	; The link in the list of sources holding a buffer (UNLINK_SOURCE_BLOCK).
@@ -276,7 +268,7 @@ HTAB_PARAS	equ	6	; Its size in paragraphs (ALLOC_HANDLE_SPACE: DX; TRIM_HANDLE_T
 ; at ES:DI from its handle).
 HFREE_NEXT	equ	0	; The handle of the next free small block, 0 at the end (FREE_HANDLE, ALLOC_HANDLE).
 HFREE_SIZE	equ	2	; Its size in doublewords (FREE_HANDLE: DX; ALLOC_HANDLE takes from its end).
-; The program segment prefix (ES at the entry, start; PSP_SEGMENT).
+; The program segment prefix (ES at the entry, start; COMMAND_TAIL_SEGMENT).
 PSP_MEM_TOP	equ	2	; The segment past the program's memory (start: FREE_MEMORY_PARAS).
 PSP_ENV	equ	2Ch	; The environment's segment (start, DOS 3 and later).
 PSP_TAIL_LENGTH	equ	80h	; The command tail's length, a byte; the tail follows at 81h (start).
@@ -382,9 +374,9 @@ TBLK_SIZE	equ	2	; The block's size in bytes (TEXT_QUEUE_BLOCK; TEXT_QUEUE_TRIM s
 ; TBLK_END: The offset the text fills it to, 6 when empty (TEXT_QUEUE_BLOCK, QUEUE_TEXT_LINE,
 ; SOURCE_REOPEN; READ_LINE: DS).
 TBLK_END	equ	4
-; DOS country information (int 21h function 38h, into COUNTRY_INFO by DOS_INIT).
-CTRY_DATE_SEP	equ	0Bh	; The date separator, replaced by "/" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+11).
-CTRY_TIME_SEP	equ	0Dh	; The time separator, replaced by ":" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+13).
+; DOS country information (int 21h function 38h, into COUNTRY_INFO by start).
+CTRY_DATE_SEP	equ	0Bh	; The date separator, replaced by "/" from DOS 2.11 up (also read as COUNTRY_INFO+11).
+CTRY_TIME_SEP	equ	0Dh	; The time separator, replaced by ":" from DOS 2.11 up (also read as COUNTRY_INFO+13).
 ; The object module's data lists, stream entries, debug entries, type, local symbol and MODEND items
 ; (OBJECT.ASM, OMF.ASM). A data list: a segment item (kind OBJK_SEGMENT), a structure data entry
 ; (kind OBJK_DATA_LIST) or a DUP entry (kind OBJK_DUP); they share these offsets
@@ -622,3 +614,77 @@ OPOOL_PARAS	equ	2	; Its size in paragraphs (ALLOC_BLOCK: CX; RESET_OPERANDS free
 RW_TOP	equ	7	; The mantissa's top byte, bit 7 its integer bit (REAL_NORMALIZE, REAL_ROUND).
 RW_EXP	equ	8	; The exponent, biased by 3FFFh, with the sign in bit 15 (REAL_MULTIPLY, REAL_TO_DOUBLE).
 RW_SIGN	equ	9	; The exponent's high byte: bit 7 the sign.
+; what 3.0 added
+MAC_BODY_LAST	equ	0Ch	; A macro's data: the body block that lines are added to (ADD_MACRO_LINE).
+MPARAM_DEFAULT	equ	4	; A dummy argument: the handle of its default text (ADD_MACRO_NAME).
+MPARAM_DEFAULT_LENGTH	equ	6	; The length of that text, 0 for none.
+MPARAM_FLAGS	equ	8	; How it gets its value (MPARF_*).
+STRUCD_DEBUG_TYPE	equ	0Eh	; A structure's data: its debug type index (SET_DATA_DEBUG_TYPE).
+SMNODE_DATA_LIST	equ	8	; A structure member: its own data list, 0 for none (SET_MEMBER_DATA_LIST).
+SMNODE_TYPE_SYMBOL	equ	0Ah	; Its type symbol (ADD_STRUC_MEMBER_AT: DX).
+SMNODE_ACTIVE	equ	0Dh	; FFh in the present definition, 0 after STRUC_TYPE_ITEM begins another.
+TABD_MEMBERS	equ	8	; A TABLE's data (KIND_TABLE): its list of members (TNODE_*; ADD_TABLE_MEMBER).
+TABD_SIZE	equ	0Ah	; Its size in bytes, a doubleword (TABLE_SIZE).
+TABD_DEBUG_TYPE	equ	0Eh	; Its debug type index (SET_DATA_DEBUG_TYPE).
+ENUMD_WIDTH	equ	8	; An ENUM's data (KIND_ENUM): its width in bits (SET_ENUM_WIDTH).
+ENUMD_TYPE	equ	0Ch	; Its type code by the width.
+ENUMD_DEBUG_TYPE	equ	0Eh	; Its debug type index.
+TYPED_SYMBOL	equ	0Ah	; A TYPEDEF's data (KIND_TYPEDEF): the type's symbol, 0 for none (DEFINE_TYPEDEF: AX).
+TYPED_KIND	equ	0Ch	; Its type code.
+TYPED_DEBUG_TYPE	equ	0Eh	; Its debug type index.
+TNODE_NEXT	equ	0	; An entry of a table's member list (two paragraphs, ADD_TABLE_MEMBER): the next entry.
+TNODE_MEMBER	equ	2	; The member symbol.
+TNODE_SIZE	equ	4	; Its size in bytes, a doubleword.
+TNODE_OFFSET	equ	8	; Its offset in the table, a doubleword.
+TNODE_TYPE_SYMBOL	equ	0Ch	; Its type symbol.
+TNODE_KIND	equ	0Eh	; Its type code with 20h.
+TNODE_STATIC	equ	0Fh	; Not 0 for a static member, which takes no room in the table.
+TNODE_DEBUG_TYPE	equ	10h	; Its debug type index.
+TNODE_LINE	equ	12h	; The line that gave its value, and
+TNODE_SOURCE	equ	14h	; the source of that line.
+TNODE_VALUE	equ	16h	; Its value, a VALUE_* record.
+; A state entry of the pass list (PASS_ENTRY_STATE; 3 paragraphs, or more with a dispatcher's own state):
+; PE_STATE_WORDS words copied at PE_END from LINE_END_LOCATION, laid out like the state from
+; PASS_EXPECTED_LOCATION to STRUC_IS_UNION.
+PE_END	equ	6	; The location after the line, a doubleword.
+PE_STATE_LINE	equ	0Ah	; The line number (PE_LINE is a location entry's).
+PE_PARAS	equ	2Eh	; With PEF_OWN_STATE: the entry's size in paragraphs.
+PE_RESTORER	equ	30h	; With PEF_OWN_STATE: the routine that takes the own state back (ES:DI).
+PE_OWN_STATE	equ	32h	; With PEF_OWN_STATE: the state the statement dispatcher keeps for itself.
+PE_STATE_WORDS	equ	14h	; The words of a state entry's copy.
+PEF_OWN_STATE	equ	20h	; PE_FLAGS: the state entry holds a dispatcher's own state.
+PEF_TEXT_LENGTH	equ	0FFFh	; The text's length in the word at PE_TEXT_LEN.
+; An entry of REGISTER_PARTS' lists: a register inside another.
+RPART_REGISTER	equ	0	; Its slot (0 ends the list).
+RPART_BITS	equ	2	; The bits of the whole register that it does not hold, a doubleword.
+RPART_BITS_HIGH	equ	4
+RPART_SHIFT	equ	6	; How many bytes up it begins.
+RPART_ENTRY	equ	7	; The size of an entry.
+
+; A text source's record (2 paragraphs, START_QUEUED_TEXT), over the file position and open file
+; fields of a file's.
+SRC_COND_DEPTH	equ	14h	; COND_DEPTH when it began, a byte; GOTO and EXITM restore it.
+SRC_COND_TRUE_LEVEL	equ	15h	; COND_TRUE_LEVEL when it began, a byte.
+SRC_PARAMS	equ	16h	; Its parameters, a list of PARM_ blocks (SUBSTITUTE_PARAMS), 0 for none.
+; SRC_REPEAT: What repeats it, by kind (SRCF_REPEAT_KIND): the count left, a doubleword; the first
+; RITEM_ block left; the handle of the WHILE expression's text.
+SRC_REPEAT	equ	18h
+SRC_REPEAT_HIGH	equ	1Ah	; The count's high word, or the length of the WHILE expression's text.
+; An item of an IRP or IRPC (1 paragraph, QUEUE_REPEAT_ITEM).
+RITEM_NEXT	equ	0	; The next item, 0 for the last.
+RITEM_TEXT	equ	2	; The handle of its text (none when the length is 0).
+RITEM_LENGTH	equ	4	; The length of its text.
+; A parameter of a text source (1 paragraph, ADD_TEXT_PARAM).
+PARM_NEXT	equ	0	; The next parameter, 0 for the last.
+PARM_NAME	equ	2	; The far address of its name (FAR_SYMBOL_NAME_SOURCE).
+PARM_NAME_LENGTH	equ	6	; The length of its name.
+PARM_TEXT	equ	8	; The handle of the text that replaces it.
+PARM_TEXT_LENGTH	equ	0Ah	; The length of that text, 0 for none (and no handle).
+PARM_FLAGS	equ	0Ch	; A byte (DL); PARMF_LOCAL: a LOCAL name.
+PARMF_LOCAL	equ	8	; Its text is a new ??nnnn name for each repetition (NEW_LOCAL_NAMES).
+; A block of the named values of a "{name = value, ...}" (1 paragraph, ADD_NAMED_VALUE), three to
+; a block: pairs of words from NVAL_FIRST on, the member and its value.
+NVAL_NEXT	equ	0	; The next block, 0 for the last.
+NVAL_USED	equ	2	; The offset of the first free pair.
+NVAL_FIRST	equ	4	; The first pair.
+NVAL_PAIR	equ	4	; The size of a pair.

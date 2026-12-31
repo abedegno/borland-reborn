@@ -20,11 +20,11 @@
 	public	LEX_LETTER_S, LEX_LOOKUP, LEX_NAME, LEX_NAME_CHARS, LEX_NAME_END, LEX_NAME_MORE
 	public	LEX_NAME_SCOPE, LEX_NAME_TO_REHASH_NAME, LEX_NEXT, LEX_NOT_FAST, LEX_NUMBER
 	public	LEX_PUNCTUATION, LEX_STRING, LEX_UPPER_A, LEX_UPPER_B, LEX_UPPER_C, LEX_UPPER_D
-	public	LEX_UPPER_E, LEX_UPPER_J, LEX_UPPER_M, LEX_UPPER_P, LEX_UPPER_S, L_CODE0_27CA
-	public	L_CODE0_2836, NEW_SYMBOL, NEXT_TOKEN, NOTE_PASS_DEPENDENT, REHASH_NAME
+	public	LEX_UPPER_E, LEX_UPPER_J, LEX_UPPER_M, LEX_UPPER_P, LEX_UPPER_S, NEXT_TOKEN_AGAIN
+	public	NEXT_TOKEN_NONE, NEW_SYMBOL, NEXT_TOKEN, NOTE_PASS_DEPENDENT, REHASH_NAME
 	public	RESTORE_LINE_TEXT, SAVE_LINE_TEXT, TOKEN_ALIAS, TOKEN_ALIAS_IF, TOKEN_SYMBOL
-	public	TOKEN_SYMBOL_DONE, TOKEN_TEXT_MACRO, TOKEN_TEXT_MACRO_IF, sub_CODE0_30E5
-	public	sub_CODE0_30E9, sub_CODE0_3170
+	public	TOKEN_SYMBOL_DONE, TOKEN_TEXT_MACRO, TOKEN_TEXT_MACRO_IF, FAR_HASH_LOOKUP
+	public	HASH_LOOKUP, FAR_NEW_SYMBOL
 	extrn	CONTINUE_LINE:near, ERROR_REPORT:near, SYMBOL_DATA:near, XREF_NOTE_USE:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
@@ -43,16 +43,18 @@ C0F9B	ends
 	extrn	SIGNIFICANT_LENGTH:abs, SIGNIFICANT_NAME_END:abs, SYMBOL_ADD:abs, SYMBOL_CALL:abs
 	extrn	SYMBOL_CMP:abs, SYMBOL_JMP:abs, SYMBOL_MOV:abs, SYMBOL_POOL_LEFT:abs
 	extrn	SYMBOL_POOL_NEXT:abs, SYMBOL_POP:abs, SYMBOL_PUSH:abs, SYMBOL_SUB:abs, TOKENS_END:abs
-	extrn	TOKEN_TABLE:abs, V_5722:abs, WARNING_FLAGS:abs
+	extrn	TOKEN_TABLE:abs, TEXT_MACROS_LEFT:abs, WARNING_FLAGS:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-NEXT_TOKEN:	mov	word ptr ds:[V_5722], 3E8h
-; NEXT_TOKEN: the token at SI of the line's tokens (TOKEN_TABLE, up to TOKENS_END); when
-; they are used up and the line is not all tokenized (LINE_FULLY_TOKENIZED) the lexer (LEX_NEXT)
-; makes the next one from LINE_SCAN_POS. Zero flag clear at the end of the line, else set with the
-; token in AX: for a symbol (DX) its SYM_TOKEN and BL 0; a text macro or alias is expanded
-; (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXF_RAW is set.
-L_CODE0_27CA:	cmp	si, word ptr ds:[TOKENS_END]
+; NEXT_TOKEN: the token at index SI of the line's tokens (TOKEN_TABLE, up to TOKENS_END); when they
+; are used up and the line is not all tokenized (LINE_FULLY_TOKENIZED) the lexer (LEX_NEXT) makes the
+; next one from LINE_SCAN_POS. Carry set at the end of the line; else carry clear, DX the token (a
+; symbol, or a character when DH is 0) and AX the symbol's SYM_TOKEN or the character. A text macro
+; or alias is replaced (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXF_RAW is set, at most 1000 text
+; macros for one token (TEXT_MACROS_LEFT).
+NEXT_TOKEN:	mov	word ptr ds:[TEXT_MACROS_LEFT], 1000
+; NEXT_TOKEN_AGAIN: NEXT_TOKEN after a text macro was put in, the count of them going on.
+NEXT_TOKEN_AGAIN:	cmp	si, word ptr ds:[TOKENS_END]
 	jae	@@5
 	mov	dx, word ptr [si+TOKEN_TABLE]
 	and	dh, dh
@@ -87,7 +89,7 @@ L_CODE0_27CA:	cmp	si, word ptr ds:[TOKENS_END]
 	pop	ds
 	jmp	TOKEN_ALIAS
 @@5:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0
-	jne	L_CODE0_2836
+	jne	NEXT_TOKEN_NONE
 	mov	di, si
 	mov	si, word ptr ds:[LINE_SCAN_POS]
 ; LEX_NEXT: the lexer: the next character of the line (SI) picks its handler from
@@ -97,12 +99,12 @@ LEX_NEXT:	lodsb
 	mov	bx, ax
 	shl	bx, 1
 	jmp	word ptr [bx+LEX_CHAR_HANDLERS]
-; LEX_END_OF_LINE: a carriage return or ";" ends the line's tokens.
+; LEX_END_OF_LINE, NEXT_TOKEN_NONE: a carriage return or ";" ends the line's tokens: carry set.
 LEX_END_OF_LINE:	dec	si
 	mov	word ptr ds:[LINE_SCAN_POS], si
 	mov	si, di
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], 0FFh
-L_CODE0_2836:	stc
+NEXT_TOKEN_NONE:	stc
 	ret
 ; LEX_PUNCTUATION: a punctuation character is a token by itself (stored at TOKEN_TABLE on).
 LEX_PUNCTUATION:	mov	dx, ax
@@ -244,7 +246,7 @@ LEX_NUMBER:	push	es
 	and	byte ptr ds:[LEXER_FLAGS], not LEXF_REAL
 	mov	si, word ptr ds:[TOKENS_END]
 	pop	es
-	jmp	L_CODE0_27CA
+	jmp	NEXT_TOKEN_AGAIN
 ; LEX_FRACTION: the digits after a number's ".", then its exponent.
 LEX_FRACTION:	inc	si
 	call	LEX_DIGITS
@@ -904,10 +906,9 @@ LEX_HASH_LOOKUP:	mov	es, word ptr ds:[HASH_TABLE_SEG]
 	jne	HASH_NEXT_ENTRY
 	pop	dx
 ; TOKEN_SYMBOL: store the symbol DX as the next token (TOKEN_TABLE at TOKENS_END, SI its index) and
-; return AX = its SYM_TOKEN and BL 0, popping the ES the caller pushed (TOKEN_SYMBOL_DONE); a text
-; macro (kind KIND_TEXT_MACRO) or an alias (kind KIND_ALIAS) goes to TOKEN_TEXT_MACRO_IF or
-; TOKEN_ALIAS_IF instead. Entered from LEX_FAST_NAME and from LEX_HASH_LOOKUP when the name is
-; found.
+; return AX = its SYM_TOKEN, carry clear, popping the ES the caller pushed (TOKEN_SYMBOL_DONE); a
+; text macro (KIND_TEXT_MACRO) or an alias (KIND_ALIAS) goes to TOKEN_TEXT_MACRO_IF or TOKEN_ALIAS_IF
+; instead. Entered from LEX_FAST_NAME and from LEX_HASH_LOOKUP when the name is found.
 TOKEN_SYMBOL:	mov	es, dx
 	mov	si, word ptr ds:[TOKENS_END]
 	mov	word ptr [si+TOKEN_TABLE], dx
@@ -918,8 +919,8 @@ TOKEN_SYMBOL:	mov	es, dx
 	je	TOKEN_TEXT_MACRO_IF
 	cmp	al, KIND_ALIAS
 	je	TOKEN_ALIAS_IF
-; TOKEN_SYMBOL_DONE: AX = the token of the symbol ES (SYM_TOKEN), BL = 0; the ES pushed before is
-; taken back.
+; TOKEN_SYMBOL_DONE: AX = the token of the symbol ES (SYM_TOKEN), carry clear; the ES pushed before
+; is taken back.
 TOKEN_SYMBOL_DONE:	mov	ax, word ptr es:[SYM_TOKEN]
 	pop	es
 	clc
@@ -979,7 +980,7 @@ TOKEN_TEXT_MACRO:	mov	bx, es
 	call	EXPAND_TEXT_MACRO
 	pop	si
 	pop	es
-	jmp	L_CODE0_27CA
+	jmp	NEXT_TOKEN_AGAIN
 TOKEN_ALIAS:	mov	bx, es
 	call	XREF_NOTE_USE
 	call	SYMBOL_DATA
@@ -990,13 +991,14 @@ TOKEN_ALIAS:	mov	bx, es
 	clc
 	ret
 ; EXPAND_TEXT_MACRO: the text macro ES, whose token is at index SI, replaced. In the end-of-pass
-; replay (PASSF_REPLAY), or when tokens follow it already, its token is replaced in
-; TOKEN_TABLE by the macro's stored tokens (TEXT_TOKENS handle, TEXT_TOKENS_SIZE bytes) and
-; TOKENS_END moved. Otherwise, its token being the last, the token is dropped, the macro's text
-; (TEXT_HANDLE, TEXT_LENGTH bytes) is put in the line text in place of its name (LINE_SCAN_POS
-; moved back to it), and LINE_FULLY_TOKENIZED is cleared so the lexer reads that text next. Error
-; 89h "Text macro expansion exceeds maximum line length" when the result does not fit (the token
-; table's end at TOKENS_END, the line buffer's end at LINE_SCAN_POS). Called by TOKEN_TEXT_MACRO.
+; replay (PASSF_REPLAY), or when tokens follow it already, its token is replaced in TOKEN_TABLE by
+; the macro's stored tokens (TEXT_TOKENS handle, TEXT_TOKENS_SIZE bytes) and TOKENS_END moved.
+; Otherwise, its token being the last, the token is dropped, the macro's text (TEXT_HANDLE,
+; TEXT_LENGTH bytes) is put in the line text in place of its name (LINE_SCAN_POS moved back to it),
+; and LINE_FULLY_TOKENIZED is cleared so the lexer reads that text next. E_TEXT_MACRO_TOO_LONG when
+; the result does not fit (the token table ends at MACRO_ARGS_LENGTH, the line buffer at
+; NAME_BUFFER); E_RECURSIVE_TEXT_MACRO when TEXT_MACROS_LEFT counts down to 0. Called by
+; TOKEN_TEXT_MACRO.
 EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	je	@@5
 @@1:	call	SYMBOL_DATA
@@ -1025,7 +1027,7 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	add	di, ax
 	cmp	di, MACRO_ARGS_LENGTH
 	ja	@@4
-	dec	word ptr ds:[V_5722]
+	dec	word ptr ds:[TEXT_MACROS_LEFT]
 	je	@@3
 	mov	cx, dx
 	std
@@ -1081,7 +1083,7 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	add	di, ax
 	cmp	di, NAME_BUFFER
 	ja	@@4
-	dec	word ptr ds:[V_5722]
+	dec	word ptr ds:[TEXT_MACROS_LEFT]
 	je	@@3
 	mov	cx, dx
 	std
@@ -1101,6 +1103,10 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	push	ss
 	pop	ds
 	jmp	ERROR_REPORT
+; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: the line kept for the later passes. SAVE_LINE_TEXT copies its
+; tokens, or with LINEF_KEEP_TEXT its text, to a new handle AX of CX bytes. RESTORE_LINE_TEXT takes
+; the handle AX, CX bytes, back: DL 0 the tokens (LINE_FULLY_TOKENIZED set), else the text into
+; LINE_BUFFER, to be tokenized again; the text is left alone in the listing pass (PASSF_LISTONLY).
 SAVE_LINE_TEXT:	test	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_KEEP_TEXT
 	jne	@@1
 	mov	si, TOKEN_TABLE
@@ -1158,14 +1164,15 @@ RESTORE_LINE_TEXT:	push	dx
 @@2:	push	ss
 	pop	ds
 	ret
-sub_CODE0_30E5:	call	sub_CODE0_30E9
+; FAR_HASH_LOOKUP: a far entry (call and RETF) to HASH_LOOKUP.
+FAR_HASH_LOOKUP:	call	HASH_LOOKUP
 	retf
 ; HASH_LOOKUP: copy the name at BX (CX bytes) to NAME_BUFFER (upper-cased unless case matters,
 ; OPTF_CASE_ALL), hash it, and look it up in the symbol hash table (segment HASH_TABLE_SEG)
 ; among global names only (SYM_SCOPE 0). Found: carry clear, ES = HASH_TABLE_SEG and ES:[BP] the
 ; symbol. Not found: carry set, ES:BP the free slot, SI = NAME_BUFFER and DI the name's end, ready
 ; for NEW_SYMBOL. Used by FIND_OR_ADD_SYMBOL and LOAD_KEYWORDS.
-sub_CODE0_30E9:	mov	si, bx
+HASH_LOOKUP:	mov	si, bx
 	mov	dx, cx
 	mov	bx, CHAR_CLASSES
 	push	ss
@@ -1227,7 +1234,8 @@ sub_CODE0_30E9:	mov	si, bx
 	jmp	@@4
 @@7:	stc
 	ret
-sub_CODE0_3170:	call	NEW_SYMBOL
+; FAR_NEW_SYMBOL: a far entry (call and RETF) to NEW_SYMBOL.
+FAR_NEW_SYMBOL:	call	NEW_SYMBOL
 	retf
 ; NEW_SYMBOL: make the symbol AX (a fresh 2-paragraph block) in the hash slot ES:BP, for the name at
 ; SI (NAME_BUFFER) up to DI (a 0Dh put at DI): SYM_KIND, UNDEF_FLAGS, UNDEF_TYPE, UNDEF_SEGMENT and
@@ -1357,14 +1365,14 @@ ERROR_SYMBOL_KIND:	mov	di, es
 	xor	di, di
 	dec	di
 	ret
-; CHECK_RESERVED_WORD: the checks for a name about to be defined (ES, still undefined): when it
-; was already used in a way named by the UNDEF_FLAGS bits in BH (a forward reference),
-; NOTE_PASS_DEPENDENT; then warning "Reserved word used as symbol" when ES is a keyword (SYM_KIND
-; 40h) and the warning is on (WARNF_RES). DI, CX, BX, DX kept; returns with the zero
-; flag set.
+; CHECK_RESERVED_WORD: the checks for a name about to be defined (ES, still undefined): when it was
+; already used in a way named by the UNDEF_FLAGS bits in BH (a forward reference),
+; NOTE_PASS_DEPENDENT; then warning "Reserved word used as symbol" when ES is a reserved word
+; (SYMF_RESERVED) and the warning is on (WARNF_RES). DI, CX, BX, DX kept; returns with the zero flag
+; set.
 CHECK_RESERVED_WORD:	test	byte ptr es:[UNDEF_FLAGS], bh
 	jne	@@4
-@@1:	test	byte ptr es:[9], SYMF_RESERVED
+@@1:	test	byte ptr es:[SYM_DEBUG_TYPE+1], SYMF_RESERVED
 	jne	@@3
 @@2:	ret
 @@3:	test	word ptr ds:[WARNING_FLAGS], WARNF_RES

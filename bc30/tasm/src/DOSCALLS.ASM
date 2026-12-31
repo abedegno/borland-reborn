@@ -1,6 +1,5 @@
-; DOSCALLS.ASM: the calls of DOS for files, date and time (DOS_OPEN, DOS_READ, FIND_FIRST and the
-; others; an error comes back as carry), and before them the memory of the symbol hash table
-; (ALLOC_HASH_TABLE).
+; DOSCALLS.ASM: the program's entry (start), and the calls of DOS for files, date and time (DOS_OPEN,
+; DOS_READ, FIND_FIRST and the others; an error comes back as carry) and the Ctrl-C interrupt.
 	.286
 	locals
 	include	RECORDS.INC
@@ -13,31 +12,30 @@ BSS	ends
 DGROUP	group	DATA,BSS
 	public	DOS_CLOSE, DOS_CREATE, DOS_DELETE, DOS_EXIT, DOS_OPEN, DOS_READ, DOS_SEEK, DOS_WRITE
 	public	FILE_GET_TIME, FIND_COMMON, FIND_FIRST, FIND_NEXT, GET_DATE, GET_TIME, HOOK_CTRL_C
-	public	INCLUDE_PATHS_INIT, R_C0F9B_1C95, start, sub_C0F9B_1C13
+	public	INCLUDE_PATHS_INIT, CTRL_C_HANDLER, start, CHECK_CTRL_C
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C1459	segment byte public 'CODE'
-	extrn	sub_C1459_0C8B:far
+	extrn	START_PROGRAM:far
 C1459	ends
 	extrn	COUNTRY_INFO:abs, EXPR_STACK_LIMIT:abs, INCLUDE_PATH_HEAD:abs, INCLUDE_PATH_TAIL:abs
-	extrn	NUL_TEXT:abs, SPARE_FILE_HANDLES:abs, STACK_END:abs, STACK_LIMIT:abs, V_09DA:abs
-	extrn	V_5728:abs, V_572A:abs, V_572C:abs, V_572E:abs, V_5730:abs, V_5732:abs, V_5754:abs
+	extrn	NUL_TEXT:abs, SPARE_FILE_HANDLES:abs, STACK_END:abs, STACK_LIMIT:abs, MSG_NEED_DOS2:abs
+	extrn	START_FREE_SEGMENT:abs, START_MEMORY_TOP:abs, START_PROGRAM_PATH:abs
+	extrn	START_ENVIRONMENT:abs, START_COMMAND_TAIL:abs
+	extrn	START_COMMAND_TAIL_SEGMENT:abs, CTRL_C_PRESSED:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; start: the program's entry (ES the PSP). DS = SS = DGROUP with the stack at STACK_END; the memory
-; from the end of the stack to the PSP's top of memory noted for the heap (FREE_MEMORY_SEGMENT,
-; FREE_MEMORY_PARAS); the command tail zero-ended (COMMAND_TAIL_PTR); with DOS 3 or later the
-; environment's segment and the offset of the program's path after it (PROGRAM_PATH_OFFSET).
-; DOS_INIT must succeed (else MSG_NEED_DOS2 and a return to the PSP's INT 20h). Then the response
-; file stack, the INT 18h and Ctrl-C hooks and the first option set are made ready and the command
-; line is parsed (PARSE_COMMAND_LINE): carry is "invalid command line" and exit code 2
-; (EXIT_FAILURE), no source file the banner and the help (EXIT_PROGRAM); otherwise the option sets
-; are taken off the free memory, the paragraphs of the start-up code (STARTUP_CODE to
-; STARTUP_CODE_END) are noted so that each file's heap gets them, and PRINT_TOTALS assembles the
-; files and exits.
+; start: the program's entry (ES the PSP). DS = SS = DGROUP with the stack at STACK_END, and
+; STACK_LIMIT kept for the expression parser (EXPR_STACK_LIMIT). Noted: the first segment after the
+; stack (START_FREE_SEGMENT), the PSP's top of memory (START_MEMORY_TOP), the command tail,
+; zero-ended (START_COMMAND_TAIL, START_COMMAND_TAIL_SEGMENT), and with DOS 3 or later the
+; environment's segment and the offset of the program's path after it (START_ENVIRONMENT,
+; START_PROGRAM_PATH). DOS before 2.0 gets MSG_NEED_DOS2 and a return to the PSP's INT 20h. NUL is
+; opened up to 16 times to count the file handles that can be had (SPARE_FILE_HANDLES). COUNTRY_INFO
+; is filled by DOS, but from DOS 2.11 up its separators are set to "/" and ":".
 start:	cld
 	mov	ax, seg DGROUP
 	mov	ds, ax
@@ -52,32 +50,32 @@ start:	cld
 	shr	ax, cl
 	mov	cx, ss
 	add	ax, cx
-	mov	word ptr ds:[V_5728], ax
+	mov	word ptr ds:[START_FREE_SEGMENT], ax
 	mov	ax, word ptr es:[PSP_MEM_TOP]
-	mov	word ptr ds:[V_572A], ax
+	mov	word ptr ds:[START_MEMORY_TOP], ax
 	mov	bx, 81h
-	mov	word ptr ds:[V_5730], bx
-	mov	word ptr ds:[V_5732], es
+	mov	word ptr ds:[START_COMMAND_TAIL], bx
+	mov	word ptr ds:[START_COMMAND_TAIL_SEGMENT], es
 	add	bl, byte ptr es:[PSP_TAIL_LENGTH]
 	mov	byte ptr es:[bx], 0
-	mov	word ptr ds:[V_572E], 0
+	mov	word ptr ds:[START_ENVIRONMENT], 0
 	mov	ah, FN_VERSION
 	int	21h
 	cld
 	xchg	al, ah
 	cmp	ax, 200h
 	jae	@@1
-	push	word ptr ds:[V_5732]
+	push	word ptr ds:[START_COMMAND_TAIL_SEGMENT]
 	xor	ax, ax
 	push	ax
-	mov	dx, V_09DA
-	mov	ah, 9
+	mov	dx, MSG_NEED_DOS2
+	mov	ah, FN_PRINT
 	int	21h
 	retf
 @@1:	cmp	ah, 3
 	jb	@@3
 	mov	ax, word ptr es:[PSP_ENV]
-	mov	word ptr ds:[V_572E], ax
+	mov	word ptr ds:[START_ENVIRONMENT], ax
 	push	ds
 	mov	ds, ax
 	xor	si, si
@@ -88,7 +86,7 @@ start:	cld
 	jne	@@2
 	add	si, 3
 	pop	ds
-	mov	word ptr ds:[V_572C], si
+	mov	word ptr ds:[START_PROGRAM_PATH], si
 @@3:	push	ss
 	pop	es
 	mov	di, COUNTRY_INFO
@@ -123,22 +121,25 @@ start:	cld
 	jae	HOOK_CTRL_C
 	mov	byte ptr [di+CTRY_DATE_SEP], '/'
 	mov	byte ptr [di+CTRY_TIME_SEP], ':'
+; HOOK_CTRL_C: the end of the entry: INT 23h pointed at CTRL_C_HANDLER, then the main program called
+; with DX:AX the command tail, DI:CX the program's path, BX the first free segment and SI the top of
+; memory; its AL is the exit code.
 HOOK_CTRL_C:	push	ds
 	push	cs
 	pop	ds
-	mov	dx, offset R_C0F9B_1C95
+	mov	dx, offset CTRL_C_HANDLER
 	mov	ax, FN_SET_VECTOR*256+23h
 	int	21h
 	cld
 	pop	ds
-	mov	byte ptr ds:[V_5754], 0
-	mov	ax, word ptr ds:[V_5730]
-	mov	dx, word ptr ds:[V_5732]
-	mov	cx, word ptr ds:[V_572C]
-	mov	di, word ptr ds:[V_572E]
-	mov	bx, word ptr ds:[V_5728]
-	mov	si, word ptr ds:[V_572A]
-	call	far ptr sub_C1459_0C8B
+	mov	byte ptr ds:[CTRL_C_PRESSED], 0
+	mov	ax, word ptr ds:[START_COMMAND_TAIL]
+	mov	dx, word ptr ds:[START_COMMAND_TAIL_SEGMENT]
+	mov	cx, word ptr ds:[START_PROGRAM_PATH]
+	mov	di, word ptr ds:[START_ENVIRONMENT]
+	mov	bx, word ptr ds:[START_FREE_SEGMENT]
+	mov	si, word ptr ds:[START_MEMORY_TOP]
+	call	far ptr START_PROGRAM
 ; DOS_EXIT: end the program with the exit code AL.
 DOS_EXIT:	mov	ah, FN_EXIT
 	int	21h
@@ -178,9 +179,10 @@ GET_DATE:	mov	ah, FN_GET_DATE
 @@2:	xchg	ch, dh
 @@3:	mov	al, byte ptr ds:[COUNTRY_INFO+CTRY_DATE_SEP]
 	retf
-sub_C0F9B_1C13:	cmp	byte ptr ds:[V_5754], 0
+; CHECK_CTRL_C: carry when Ctrl-C was pressed since the last call (CTRL_C_PRESSED, cleared).
+CHECK_CTRL_C:	cmp	byte ptr ds:[CTRL_C_PRESSED], 0
 	je	@@1
-	mov	byte ptr ds:[V_5754], 0
+	mov	byte ptr ds:[CTRL_C_PRESSED], 0
 	stc
 @@1:	retf
 ; DOS_OPEN, DOS_CREATE, DOS_CLOSE, DOS_READ, DOS_WRITE, DOS_SEEK, DOS_DELETE: the DOS file calls
@@ -266,11 +268,12 @@ FIND_COMMON:	int	21h
 	rep movsw
 	popf
 	retf
-R_C0F9B_1C95:	push	ds
+; CTRL_C_HANDLER: the INT 23h handler: notes the key in CTRL_C_PRESSED and lets DOS go on.
+CTRL_C_HANDLER:	push	ds
 	push	ax
 	mov	ax, seg DGROUP
 	mov	ds, ax
-	mov	byte ptr ds:[V_5754], 0FFh
+	mov	byte ptr ds:[CTRL_C_PRESSED], 0FFh
 	pop	ax
 	pop	ds
 	iret

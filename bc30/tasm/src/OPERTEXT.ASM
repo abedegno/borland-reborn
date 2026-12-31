@@ -5,20 +5,20 @@
 	include	RECORDS.INC
 	include	CONST.INC
 	include	ERRNUM.INC
-	public	REGISTERS_INIT, R_C0F9B_65C4, R_C0F9B_65D8, SET_SUBTITLE, WRITE_BASE_NAMES
+	public	REGISTERS_INIT, COUNT_TERM, CALL_FAR_TERM, SELECT_DISPATCHER, WRITE_BASE_NAMES
 	public	WRITE_FRAME_NAME, WRITE_NAME_PLUS_OFFSET, WRITE_OFFSET_OPERAND, WRITE_SEGMENT_OPERAND
-	public	sub_C0F9B_60BC, sub_C0F9B_614E, sub_C0F9B_6167, sub_C0F9B_6196, sub_C0F9B_619A
-	public	sub_C0F9B_61D4, sub_C0F9B_6307, sub_C0F9B_6412, sub_C0F9B_6445, sub_C0F9B_6463
-	public	sub_C0F9B_649B, sub_C0F9B_64D6, sub_C0F9B_6576, sub_C0F9B_65CD, sub_C0F9B_65DE
-	extrn	R_CODE0_F2B3:near, R_CODE0_F401:near
+	public	KEPT_OPERANDS_INIT, RECLAIM_KEPT_OPERANDS, RESET_OPERANDS, FAR_WRITE_OPERAND, WRITE_OPERAND
+	public	WRITE_OPERAND_BY_KIND, NARROW_OPERAND, NARROW_FLAG_OPERANDS, NARROW_LEFT_OPERAND, REGISTER_HALVES
+	public	WIDEN_REGISTER, FIELD_OPERANDS_AND_SHIFT, SHIFTS_BEAT_IMUL, FAR_FOR_EACH_MULTIPLIER_TERM, FOR_EACH_MULTIPLIER_TERM
+	extrn	STATEMENT_MASM:near, STATEMENT_IDEAL_START:near
 CODE0	segment byte public 'CODE'
-	extrn	sub_CODE0_48AA:far, sub_CODE0_48B2:far, sub_CODE0_48B6:far
-	extrn	sub_CODE0_950F:far, sub_CODE0_9513:far, sub_CODE0_9517:far
-	extrn	sub_CODE0_951F:far
+	extrn	FAR_NEW_OPERAND:far, FAR_DEFINE_EQUALS_VALUE:far, FAR_ASSUME_NOTHING_ALL:far
+	extrn	FAR_COPY_OPERAND_FROM_DS:far, FAR_IS_PLAIN_REGISTER:far, FAR_TERM_SYMBOL:far
+	extrn	FAR_CALL_TERM_ROUTINE:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ERROR_REPORT_FAR:far, FIND_KEYWORDS:far, FIND_OR_ADD_SYMBOL:far, FREE_BLOCK:far
-	extrn	LIST_CODE_TEXT:far, LOAD_KEYWORDS:far, PUT_CODE_CHAR:far, sub_C0F9B_07FD:far
+	extrn	LIST_CODE_TEXT:far, LOAD_KEYWORDS:far, PUT_CODE_CHAR:far, LIST_NUMBER:far
 C0F9B	ends
 	extrn	DEFAULT_SEGMENT_REG:abs, DOT_TYPE_NAME:abs, FIRST_REGISTER_SYMBOL:abs
 	extrn	FIRST_TYPE_SYMBOL:abs, IDEAL_FIRST_KEYWORD:abs, KEPT_OPERAND_LEFT:abs
@@ -28,17 +28,24 @@ C0F9B	ends
 	extrn	OPERAND_TEXT_HANDLERS:abs, REGISTER_NAMES:abs, REGISTER_SYMBOLS:abs, REG_DS:abs
 	extrn	RIGHT_OPERAND:abs, SEGMENT_SYMBOLS:abs, SEGREG_AND_FPU_NAMES:abs
 	extrn	STATEMENT_DISPATCHER:abs, STRUC_IS_UNION:abs, SYMBOLS_CLEARED:abs, TYPE_NAMES:abs
-	extrn	V_1E9F:abs, V_2A32:abs, V_2A7A:abs, V_6DCE:abs, V_721C:abs, V_721E:abs, V_7220:abs
-	extrn	V_7222:abs, V_722C:abs, V_722D:abs, V_722E:abs, V_722F:abs, V_7230:abs, V_7232:abs
-	extrn	V_7234:abs, V_7235:abs, V_7236:abs, V_7306:abs
+	extrn	REGISTER_PARTS:abs, MASM_KEYWORD_RANGES:abs, IDEAL_KEYWORD_RANGES:abs, STATEMENT_STATE_RESTORER:abs, FIELD_RECORD_OPERAND:abs, FIELD_REGISTER_OPERAND:abs, FIELD_GIVEN_REGISTER:abs
+	extrn	FIELD_SHIFT:abs, NARROW_BITS:abs, NARROW_BITS_BYTE_1:abs, NARROW_BITS_HIGH:abs, NARROW_BITS_BYTE_3:abs, FIELD_MASK:abs, FIELD_MASK_HIGH:abs
+	extrn	FASTIMUL_SHIFT_TOTAL:abs, FASTIMUL_TERM_COUNT:abs, FASTIMUL_TERM_ROUTINE:abs, FIRST_KEYWORD_SYMBOL:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-sub_C0F9B_60BC:	xor	ax, ax
+; KEPT_OPERANDS_INIT: no room left in the block of kept operands (KEPT_OPERAND_LEFT), so the first
+; STORE_VALUE that needs some takes a new block; far.
+KEPT_OPERANDS_INIT:	xor	ax, ax
 	mov	word ptr ds:[KEPT_OPERAND_LEFT], ax
 	retf
+; REGISTERS_INIT: the operand pool made empty, and the symbols that the assembler refers to by
+; slots looked up: the registers (REGISTER_NAMES, at REGISTER_SYMBOLS), the types (TYPE_NAMES), the
+; segment registers and the emulator's names (SEGREG_AND_FPU_NAMES, at SEGMENT_SYMBOLS); every
+; segment register assumed to nothing; the one name at DOT_TYPE_NAME made an "=" equate of the
+; number after it, and DS the default segment register; far.
 REGISTERS_INIT:	xor	ax, ax
 	mov	word ptr ds:[OPERAND_BLOCK_LIST], ax
 	mov	word ptr ds:[OPERAND_POOL_LEFT], ax
@@ -65,7 +72,7 @@ REGISTERS_INIT:	xor	ax, ax
 	mov	cx, 1Bh
 	xor	al, al
 	call	far ptr FIND_KEYWORDS
-	call	far ptr sub_CODE0_48B6
+	call	far ptr FAR_ASSUME_NOTHING_ALL
 	mov	si, DOT_TYPE_NAME+6
 	mov	bx, DOT_TYPE_NAME
 	mov	cx, 1
@@ -80,7 +87,7 @@ REGISTERS_INIT:	xor	ax, ax
 	pop	bx
 	add	bx, cx
 	push	ax
-	call	far ptr sub_CODE0_48AA
+	call	far ptr FAR_NEW_OPERAND
 	pop	dx
 	lodsb
 	cbw
@@ -89,7 +96,7 @@ REGISTERS_INIT:	xor	ax, ax
 	mov	es, dx
 	push	si
 	push	bx
-	call	far ptr sub_CODE0_48B2
+	call	far ptr FAR_DEFINE_EQUALS_VALUE
 	pop	bx
 	pop	si
 	pop	cx
@@ -97,7 +104,10 @@ REGISTERS_INIT:	xor	ax, ax
 	mov	ax, word ptr ds:[REG_DS]	; "DS"
 	mov	word ptr ds:[DEFAULT_SEGMENT_REG], ax
 	retf
-sub_C0F9B_614E:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]
+; RECLAIM_KEPT_OPERANDS: the unused paragraphs of the block of kept operands (KEPT_OPERAND_NEXT,
+; KEPT_OPERAND_LEFT; the operands that STORE_VALUE keeps for symbols) given back to the heap: carry
+; clear when there were some, set when not; far.
+RECLAIM_KEPT_OPERANDS:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]
 	and	dx, dx
 	je	@@1
 	mov	word ptr ds:[KEPT_OPERAND_LEFT], 0
@@ -107,10 +117,11 @@ sub_C0F9B_614E:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]
 	retf
 @@1:	stc
 	retf
-; RESET_OPERANDS: start the operand pool again from its first (oldest) block: the newer blocks
+; RESET_OPERANDS: the operand pool started again from its first (oldest) block: the newer blocks
 ; chained before it on OPERAND_BLOCK_LIST are freed, and OPERAND_POOL_NEXT and OPERAND_POOL_LEFT
-; are set to that block's space after its one-paragraph header.
-sub_C0F9B_6167:	mov	cx, word ptr ds:[OPERAND_BLOCK_LIST]
+; are set to that block's space after its one-paragraph header; nothing when there is no block;
+; far. The statement dispatchers call it for every line.
+RESET_OPERANDS:	mov	cx, word ptr ds:[OPERAND_BLOCK_LIST]
 	jcxz	@@1
 	mov	es, cx
 	mov	ax, word ptr es:[OPOOL_NEXT]
@@ -125,33 +136,39 @@ sub_C0F9B_6167:	mov	cx, word ptr ds:[OPERAND_BLOCK_LIST]
 @@1:	retf
 @@2:	mov	word ptr ds:[OPERAND_BLOCK_LIST], ax
 	mov	ax, cx
-	mov	dx, word ptr es:[2]
+	mov	dx, word ptr es:[OPOOL_PARAS]
 	call	far ptr FREE_BLOCK
-	jmp	sub_C0F9B_6167
-sub_C0F9B_6196:	call	sub_C0F9B_619A
+	jmp	RESET_OPERANDS
+; FAR_WRITE_OPERAND: WRITE_OPERAND as a far routine (LIST_EQUATE).
+FAR_WRITE_OPERAND:	call	WRITE_OPERAND
 	retf
-sub_C0F9B_619A:	test	byte ptr es:[5], 10h
+; WRITE_OPERAND: the operand ES as text into the listing's code field: "OFFSET " when OPSTF_OFFSET
+; is set, and "[...]" around a memory operand (OPNDF_MEMORY) or one written in brackets
+; (OPSTF_BRACKETS); ES is kept.
+WRITE_OPERAND:	test	byte ptr es:[OPND_STATE], OPSTF_OFFSET
 	je	@@1
 	push	es
 	mov	es, word ptr ds:[KW_OFFSET]
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
-	mov	al, 20h
+	mov	al, ' '
 	call	far ptr PUT_CODE_CHAR
 	pop	es
-@@1:	test	word ptr es:[4], 8080h
-	je	sub_C0F9B_61D4
+@@1:	test	word ptr es:[OPND_FLAGS], OPNDF_MEMORY+OPSTF_BRACKETS*100h
+	je	WRITE_OPERAND_BY_KIND
 	push	es
-	mov	al, 5Bh
+	mov	al, '['
 	call	far ptr PUT_CODE_CHAR
 	pop	es
-	call	sub_C0F9B_61D4
+	call	WRITE_OPERAND_BY_KIND
 	push	es
-	mov	al, 5Dh
+	mov	al, ']'
 	call	far ptr PUT_CODE_CHAR
 	pop	es
 	ret
-sub_C0F9B_61D4:	mov	al, byte ptr es:[OPND_RELOC]
+; WRITE_OPERAND_BY_KIND: the operand ES as text by its address kind (OPND_RELOC, low 3 bits): the
+; routine from OPERAND_TEXT_HANDLERS.
+WRITE_OPERAND_BY_KIND:	mov	al, byte ptr es:[OPND_RELOC]
 	and	al, 7
 	xor	ah, ah
 	shl	ax, 1
@@ -186,12 +203,12 @@ WRITE_OFFSET_OPERAND:	test	byte ptr es:[OPND_FLAGS], OPNDF_REGISTER
 	mov	cl, byte ptr es:[OPND_VALUE_TOP]
 	mov	ch, byte ptr es:[OPND_RELOC]
 	push	es
-	call	far ptr sub_C0F9B_07FD
+	call	far ptr LIST_NUMBER
 	pop	es
 @@2:	ret
 @@3:	push	es
 	mov	es, word ptr es:[OPND_NUMBER_NAME]
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
 	pop	es
 	ret
@@ -200,7 +217,7 @@ WRITE_OFFSET_OPERAND:	test	byte ptr es:[OPND_FLAGS], OPNDF_REGISTER
 WRITE_NAME_PLUS_OFFSET:	mov	ax, word ptr es:[OPND_FRAME]
 	push	es
 	mov	es, ax
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
 	pop	es
 	mov	ax, word ptr es:[OPND_VALUE]
@@ -214,12 +231,12 @@ WRITE_NAME_PLUS_OFFSET:	mov	ax, word ptr es:[OPND_FRAME]
 	mov	dx, word ptr es:[OPND_VALUE_HIGH]
 	mov	cl, byte ptr es:[OPND_VALUE_TOP]
 	push	es
-	call	far ptr sub_C0F9B_07FD
+	call	far ptr LIST_NUMBER
 	pop	es
 @@1:	ret
 WRITE_BASE_NAMES:	push	es
 	mov	es, word ptr es:[OPND_BASE]
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
 	pop	es
 	test	byte ptr es:[OPND_FLAGS], OPNDF_SCALE
@@ -232,7 +249,7 @@ WRITE_BASE_NAMES:	push	es
 	xor	dx, dx
 	mov	cx, dx
 	push	es
-	call	far ptr sub_C0F9B_07FD
+	call	far ptr LIST_NUMBER
 	pop	es
 @@1:	test	byte ptr es:[OPND_FLAGS], OPNDF_INDEX
 	je	@@2
@@ -242,7 +259,7 @@ WRITE_BASE_NAMES:	push	es
 	pop	es
 	push	es
 	mov	es, word ptr es:[OPND_INDEX]
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
 	pop	es
 @@2:	ret
@@ -254,49 +271,54 @@ WRITE_FRAME_NAME:	mov	ax, word ptr es:[OPND_OVERRIDE]
 	mov	ax, word ptr es:[OPND_FRAME]
 @@1:	push	es
 	mov	es, ax
-	call	far ptr sub_CODE0_48AE
+	call	far ptr FAR_GET_SYMBOL_NAME
 	call	far ptr LIST_CODE_TEXT
 	pop	es
-	cmp	word ptr es:[16h], 0
+	cmp	word ptr es:[OPND_SEGMENT_VALUE], 0
 	je	@@2
 	push	es
-	mov	al, 2Bh
+	mov	al, '+'
 	call	far ptr PUT_CODE_CHAR
 	pop	es
-	mov	ax, word ptr es:[16h]
+	mov	ax, word ptr es:[OPND_SEGMENT_VALUE]
 	cwd
 	mov	cl, dl
 	push	es
-	call	far ptr sub_C0F9B_07FD
+	call	far ptr LIST_NUMBER
 	pop	es
 @@2:	ret
-sub_C0F9B_6307:	mov	word ptr ds:[V_722C], ax
-	mov	word ptr ds:[V_722E], dx
-	call	far ptr sub_CODE0_9513
+; NARROW_OPERAND: a smaller part of the operand ES that still holds all the bits set in DX:AX: a
+; register is replaced by the part of it that holds them (REGISTER_PARTS: AL, AH or AX for EAX), a
+; memory word or doubleword by its byte or word at the right address (a new operand). ES = the part
+; and DX:AX = the bits moved down to its bit 0, carry clear; carry set and DX:AX as given when no
+; smaller part holds them all.
+NARROW_OPERAND:	mov	word ptr ds:[NARROW_BITS], ax
+	mov	word ptr ds:[NARROW_BITS_HIGH], dx
+	call	far ptr FAR_IS_PLAIN_REGISTER
 	jne	@@8
-	mov	bx, V_1E9F
+	mov	bx, REGISTER_PARTS
 @@1:	mov	di, word ptr [bx]
 	and	di, di
 	je	@@9
 	mov	ax, word ptr [di]
-	cmp	ax, word ptr es:[0Eh]
+	cmp	ax, word ptr es:[OPND_BASE]
 	je	@@2
 	add	bx, 4
 	jmp	@@1
 @@2:	mov	di, word ptr [bx+2]
 @@3:	cmp	word ptr [di], 0
 	je	@@9
-	mov	ax, word ptr [di+2]
-	and	ax, word ptr ds:[V_722C]
+	mov	ax, word ptr [di+RPART_BITS]
+	and	ax, word ptr ds:[NARROW_BITS]
 	jne	@@4
-	mov	ax, word ptr [di+4]
-	and	ax, word ptr ds:[V_722E]
+	mov	ax, word ptr [di+RPART_BITS_HIGH]
+	and	ax, word ptr ds:[NARROW_BITS_HIGH]
 	je	@@5
-@@4:	add	di, 7
+@@4:	add	di, RPART_ENTRY
 	jmp	@@3
-@@5:	mov	ax, word ptr ds:[V_722C]
-	mov	dx, word ptr ds:[V_722E]
-	mov	bl, byte ptr [di+6]
+@@5:	mov	ax, word ptr ds:[NARROW_BITS]
+	mov	dx, word ptr ds:[NARROW_BITS_HIGH]
+	mov	bl, byte ptr [di+RPART_SHIFT]
 	and	bl, bl
 	je	@@7
 @@6:	mov	al, ah
@@ -310,134 +332,145 @@ sub_C0F9B_6307:	mov	word ptr ds:[V_722C], ax
 	push	dx
 	mov	ax, word ptr [di]
 	mov	dx, ax
-	call	far ptr sub_CODE0_9517
+	call	far ptr FAR_TERM_SYMBOL
 	pop	dx
 	pop	ax
 	clc
 	ret
 @@8:	xor	dx, dx
-	mov	al, byte ptr es:[0]
-	cmp	al, 2
+	mov	al, byte ptr es:[OPND_SIZE]
+	cmp	al, TC_WORD
 	je	@@11
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@14
 @@9:	stc
-@@10:	mov	ax, word ptr ds:[V_722C]
-	mov	dx, word ptr ds:[V_722E]
+@@10:	mov	ax, word ptr ds:[NARROW_BITS]
+	mov	dx, word ptr ds:[NARROW_BITS_HIGH]
 	ret
-@@11:	cmp	byte ptr ds:[V_722D], dl
+@@11:	cmp	byte ptr ds:[NARROW_BITS_BYTE_1], dl
 	je	@@12
-	cmp	byte ptr ds:[V_722C], dl
+	cmp	byte ptr ds:[NARROW_BITS], dl
 	jne	@@9
-	mov	al, byte ptr ds:[V_722D]
-	mov	byte ptr ds:[V_722C], al
-	mov	byte ptr ds:[V_722D], dl
+	mov	al, byte ptr ds:[NARROW_BITS_BYTE_1]
+	mov	byte ptr ds:[NARROW_BITS], al
+	mov	byte ptr ds:[NARROW_BITS_BYTE_1], dl
 	mov	ax, 1
 	jmp	short @@13
 @@12:	xor	ax, ax
-@@13:	mov	bl, 1
+@@13:	mov	bl, TC_BYTE
 	jmp	short @@18
-@@14:	cmp	word ptr ds:[V_722E], dx
+@@14:	cmp	word ptr ds:[NARROW_BITS_HIGH], dx
 	je	@@16
-	cmp	word ptr ds:[V_722C], dx
+	cmp	word ptr ds:[NARROW_BITS], dx
 	je	@@15
-	cmp	byte ptr ds:[V_722F], dl
+	cmp	byte ptr ds:[NARROW_BITS_BYTE_3], dl
 	jne	@@9
-	cmp	byte ptr ds:[V_722C], dl
+	cmp	byte ptr ds:[NARROW_BITS], dl
 	jne	@@9
-	mov	ax, word ptr ds:[V_722D]
-	mov	word ptr ds:[V_722C], ax
-	mov	word ptr ds:[V_722E], dx
+	mov	ax, word ptr ds:[NARROW_BITS_BYTE_1]
+	mov	word ptr ds:[NARROW_BITS], ax
+	mov	word ptr ds:[NARROW_BITS_HIGH], dx
 	mov	ax, 1
 	jmp	short @@17
-@@15:	mov	ax, word ptr ds:[V_722E]
-	mov	word ptr ds:[V_722C], ax
-	mov	word ptr ds:[V_722E], dx
+@@15:	mov	ax, word ptr ds:[NARROW_BITS_HIGH]
+	mov	word ptr ds:[NARROW_BITS], ax
+	mov	word ptr ds:[NARROW_BITS_HIGH], dx
 	mov	ax, 2
 	jmp	short @@17
 @@16:	xor	ax, ax
-@@17:	mov	bl, 2
+@@17:	mov	bl, TC_WORD
 @@18:	push	ax
 	push	bx
 	push	dx
 	push	es
-	call	far ptr sub_CODE0_48AA
+	call	far ptr FAR_NEW_OPERAND
 	pop	ds
-	call	far ptr sub_CODE0_950F
+	call	far ptr FAR_COPY_OPERAND_FROM_DS
 	pop	dx
 	pop	bx
 	pop	ax
-	mov	byte ptr es:[0], bl
-	add	word ptr es:[0Ah], ax
-	adc	word ptr es:[0Ch], dx
-	adc	byte ptr es:[24h], dl
+	mov	byte ptr es:[OPND_SIZE], bl
+	add	word ptr es:[OPND_VALUE], ax
+	adc	word ptr es:[OPND_VALUE_HIGH], dx
+	adc	byte ptr es:[OPND_VALUE_TOP], dl
 	clc
 	jmp	@@10
-sub_C0F9B_6412:	mov	es, word ptr ds:[RIGHT_OPERAND]
-	test	byte ptr es:[4], 4
+; NARROW_FLAG_OPERANDS: the operands of SETFLAG, MASKFLAG, FLIPFLAG and TESTFLAG (LEFT_OPERAND and
+; the constant RIGHT_OPERAND) made as small as the constant's bits allow (NARROW_LEFT_OPERAND); DL
+; nonzero (MASKFLAG): the bits that count are the constant's 0 bits, so it is inverted before and
+; after. A relocatable constant is left alone; far.
+NARROW_FLAG_OPERANDS:	mov	es, word ptr ds:[RIGHT_OPERAND]
+	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	jne	@@3
 	and	dl, dl
-	mov	ax, word ptr es:[0Ah]
-	mov	dx, word ptr es:[0Ch]
+	mov	ax, word ptr es:[OPND_VALUE]
+	mov	dx, word ptr es:[OPND_VALUE_HIGH]
 	je	@@1
 	not	ax
 	not	dx
-	call	sub_C0F9B_6445
+	call	NARROW_LEFT_OPERAND
 	not	ax
 	not	dx
 	jmp	short @@2
-@@1:	call	sub_C0F9B_6445
-@@2:	mov	word ptr es:[0Ah], ax
-	mov	word ptr es:[0Ch], dx
+@@1:	call	NARROW_LEFT_OPERAND
+@@2:	mov	word ptr es:[OPND_VALUE], ax
+	mov	word ptr es:[OPND_VALUE_HIGH], dx
 @@3:	retf
-sub_C0F9B_6445:	mov	es, word ptr ds:[LEFT_OPERAND]
+; NARROW_LEFT_OPERAND: LEFT_OPERAND replaced by the smallest part that holds the bits DX:AX
+; (NARROW_OPERAND, repeated), RIGHT_OPERAND given the same size; DX:AX = the bits moved down, ES =
+; RIGHT_OPERAND; CX is kept.
+NARROW_LEFT_OPERAND:	mov	es, word ptr ds:[LEFT_OPERAND]
 	push	cx
-@@1:	call	sub_C0F9B_6307
+@@1:	call	NARROW_OPERAND
 	jae	@@1
 	pop	cx
 	mov	word ptr ds:[LEFT_OPERAND], es
-	mov	bl, byte ptr es:[0]
+	mov	bl, byte ptr es:[OPND_SIZE]
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	mov	byte ptr es:[0], bl
+	mov	byte ptr es:[OPND_SIZE], bl
 	ret
-sub_C0F9B_6463:	call	far ptr sub_CODE0_9513
+; REGISTER_HALVES: the two byte registers of the word register ES: CX the low one's symbol and DX
+; the high one's, carry clear; carry set when ES is no plain register or has no such halves; far.
+REGISTER_HALVES:	call	far ptr FAR_IS_PLAIN_REGISTER
 	jne	@@3
-	mov	bx, V_1E9F
+	mov	bx, REGISTER_PARTS
 @@1:	mov	di, word ptr [bx]
 	and	di, di
 	je	@@3
 	mov	ax, word ptr [di]
-	cmp	ax, word ptr es:[0Eh]
+	cmp	ax, word ptr es:[OPND_BASE]
 	je	@@2
 	add	bx, 4
 	jmp	@@1
 @@2:	mov	di, word ptr [bx+2]
 	cmp	word ptr [di], 0
 	je	@@3
-	cmp	word ptr [di+7], 0
+	cmp	word ptr [di+RPART_ENTRY], 0
 	je	@@3
 	mov	bx, word ptr [di]
 	mov	cx, word ptr [bx]
-	mov	bx, word ptr [di+7]
+	mov	bx, word ptr [di+RPART_ENTRY]
 	mov	dx, word ptr [bx]
 	retf
 @@3:	stc
 	retf
-sub_C0F9B_649B:	mov	ax, word ptr es:[0Eh]
-	mov	bx, V_1E9F
+; WIDEN_REGISTER: ES = the larger register whose low part is the register ES (AX for AL, EAX for
+; AX), a new operand; carry set when there is none.
+WIDEN_REGISTER:	mov	ax, word ptr es:[OPND_BASE]
+	mov	bx, REGISTER_PARTS
 @@1:	cmp	word ptr [bx], 0
 	je	@@5
 	mov	di, word ptr [bx+2]
 @@2:	cmp	word ptr [di], 0
 	je	@@4
-	cmp	byte ptr [di+6], 0
+	cmp	byte ptr [di+RPART_SHIFT], 0
 	jne	@@3
 	push	di
 	mov	di, word ptr [di]
 	cmp	word ptr [di], ax
 	pop	di
 	je	@@6
-@@3:	add	di, 7
+@@3:	add	di, RPART_ENTRY
 	jmp	@@2
 @@4:	add	bx, 4
 	jmp	@@1
@@ -446,47 +479,53 @@ sub_C0F9B_649B:	mov	ax, word ptr es:[0Eh]
 @@6:	mov	bx, word ptr [bx]
 	mov	ax, word ptr [bx]
 	mov	dx, ax
-	call	far ptr sub_CODE0_9517
+	call	far ptr FAR_TERM_SYMBOL
 	clc
 	ret
-sub_C0F9B_64D6:	mov	word ptr ds:[V_7230], ax
-	mov	word ptr ds:[V_7232], dx
+; FIELD_OPERANDS_AND_SHIFT: SETFIELD's and GETFIELD's operands made ready: LEFT_OPERAND (the
+; record) goes to FIELD_RECORD_OPERAND, RIGHT_OPERAND (the register with the value) to
+; FIELD_REGISTER_OPERAND and FIELD_GIVEN_REGISTER, DX:AX is the field's mask. The value's register
+; is widened to the record's size (E_ILLEGAL_REGISTER when that cannot be done), then both are
+; narrowed while the mask allows it. FIELD_SHIFT = the field's distance from bit 0 and DX:AX = the
+; mask moved down to bit 0; carry set after an error or for a mask of 0; far.
+FIELD_OPERANDS_AND_SHIFT:	mov	word ptr ds:[FIELD_MASK], ax
+	mov	word ptr ds:[FIELD_MASK_HIGH], dx
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	mov	word ptr ds:[V_721C], es
+	mov	word ptr ds:[FIELD_RECORD_OPERAND], es
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	mov	word ptr ds:[V_721E], es
-	mov	word ptr ds:[V_7220], es
-@@1:	mov	es, word ptr ds:[V_721C]
-	mov	al, byte ptr es:[0]
-	mov	es, word ptr ds:[V_721E]
-	cmp	al, byte ptr es:[0]
+	mov	word ptr ds:[FIELD_REGISTER_OPERAND], es
+	mov	word ptr ds:[FIELD_GIVEN_REGISTER], es
+@@1:	mov	es, word ptr ds:[FIELD_RECORD_OPERAND]
+	mov	al, byte ptr es:[OPND_SIZE]
+	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
+	cmp	al, byte ptr es:[OPND_SIZE]
 	je	@@3
-	call	sub_C0F9B_649B
+	call	WIDEN_REGISTER
 	jb	@@2
-	mov	word ptr ds:[V_721E], es
+	mov	word ptr ds:[FIELD_REGISTER_OPERAND], es
 	jmp	@@1
 @@2:	mov	cx, E_ILLEGAL_REGISTER
 	call	far ptr ERROR_REPORT_FAR
 	stc
 	retf
-@@3:	mov	es, word ptr ds:[V_721C]
-	mov	ax, word ptr ds:[V_7230]
-	mov	dx, word ptr ds:[V_7232]
-	call	sub_C0F9B_6307
+@@3:	mov	es, word ptr ds:[FIELD_RECORD_OPERAND]
+	mov	ax, word ptr ds:[FIELD_MASK]
+	mov	dx, word ptr ds:[FIELD_MASK_HIGH]
+	call	NARROW_OPERAND
 	jb	@@5
 	push	es
-	mov	es, word ptr ds:[V_721E]
-	call	sub_C0F9B_6307
+	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
+	call	NARROW_OPERAND
 	jb	@@4
-	mov	word ptr ds:[V_721E], es
+	mov	word ptr ds:[FIELD_REGISTER_OPERAND], es
 	pop	es
-	mov	word ptr ds:[V_721C], es
-	mov	word ptr ds:[V_7230], ax
-	mov	word ptr ds:[V_7232], dx
+	mov	word ptr ds:[FIELD_RECORD_OPERAND], es
+	mov	word ptr ds:[FIELD_MASK], ax
+	mov	word ptr ds:[FIELD_MASK_HIGH], dx
 	jmp	@@3
 @@4:	pop	ax
-@@5:	mov	ax, word ptr ds:[V_7230]
-	mov	dx, word ptr ds:[V_7232]
+@@5:	mov	ax, word ptr ds:[FIELD_MASK]
+	mov	dx, word ptr ds:[FIELD_MASK_HIGH]
 	mov	cx, 20h
 @@6:	shr	dx, 1
 	rcr	ax, 1
@@ -496,54 +535,68 @@ sub_C0F9B_64D6:	mov	word ptr ds:[V_7230], ax
 	retf
 @@7:	rcl	ax, 1
 	rcl	dx, 1
-	mov	word ptr ds:[V_7230], ax
-	mov	word ptr ds:[V_7232], dx
+	mov	word ptr ds:[FIELD_MASK], ax
+	mov	word ptr ds:[FIELD_MASK_HIGH], dx
 	sub	cl, 20h
 	neg	cl
-	mov	byte ptr ds:[V_7222], cl
-	mov	ax, word ptr ds:[V_7230]
-	mov	dx, word ptr ds:[V_7232]
+	mov	byte ptr ds:[FIELD_SHIFT], cl
+	mov	ax, word ptr ds:[FIELD_MASK]
+	mov	dx, word ptr ds:[FIELD_MASK_HIGH]
 	clc
 	retf
-sub_C0F9B_6576:	test	byte ptr es:[4], 4
+; SHIFTS_BEAT_IMUL: whether FASTIMUL by the constant ES is done with shifts and additions (carry
+; set) or with IMUL (carry clear). Without .186 always shifts, there is no IMUL by a constant. Else
+; the constant's terms are counted (FOR_EACH_MULTIPLIER_TERM): with .386 shifts for fewer than 3
+; terms; without it when 5 times the terms and one more, plus all the shift counts, come to less
+; than 20. A relocatable constant is an error (E_RELATIVE_ILLEGAL); far.
+SHIFTS_BEAT_IMUL:	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	je	@@1
 	mov	ax, E_RELATIVE_ILLEGAL
-	call	far ptr sub_CODE0_951B
+	call	far ptr FAR_ERROR_REPORT_AX_CLEAR
 @@1:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P186
 	je	@@3
 	xor	al, al
-	mov	byte ptr ds:[V_7234], al
-	mov	byte ptr ds:[V_7235], al
-	mov	bx, offset R_C0F9B_65C4
-	call	sub_C0F9B_65DE
+	mov	byte ptr ds:[FASTIMUL_SHIFT_TOTAL], al
+	mov	byte ptr ds:[FASTIMUL_TERM_COUNT], al
+	mov	bx, offset COUNT_TERM
+	call	FOR_EACH_MULTIPLIER_TERM
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@2
-	mov	cl, byte ptr ds:[V_7235]
+	mov	cl, byte ptr ds:[FASTIMUL_TERM_COUNT]
 	xor	ch, ch
 	inc	cx
 	mov	ax, cx
 	shl	cx, 1
 	shl	cx, 1
 	add	ax, cx
-	add	al, byte ptr ds:[V_7234]
+	add	al, byte ptr ds:[FASTIMUL_SHIFT_TOTAL]
 	adc	ah, 0
 	cmp	ax, 14h
 	retf
-@@2:	cmp	byte ptr ds:[V_7235], 3
+@@2:	cmp	byte ptr ds:[FASTIMUL_TERM_COUNT], 3
 	retf
 @@3:	stc
 	retf
-R_C0F9B_65C4:	add	byte ptr ds:[V_7234], cl
-	inc	byte ptr ds:[V_7235]
+; COUNT_TERM: a FOR_EACH_MULTIPLIER_TERM routine: the term counted (FASTIMUL_TERM_COUNT) and its
+; shift added up (FASTIMUL_SHIFT_TOTAL).
+COUNT_TERM:	add	byte ptr ds:[FASTIMUL_SHIFT_TOTAL], cl
+	inc	byte ptr ds:[FASTIMUL_TERM_COUNT]
 	ret
-sub_C0F9B_65CD:	mov	word ptr ds:[V_7236], bx
-	mov	bx, offset R_C0F9B_65D8
-	call	sub_C0F9B_65DE
+; FAR_FOR_EACH_MULTIPLIER_TERM: FOR_EACH_MULTIPLIER_TERM with a routine BX of the segment CODE0
+; (FASTIMUL_TERM_ROUTINE, called through CALL_FAR_TERM); far.
+FAR_FOR_EACH_MULTIPLIER_TERM:	mov	word ptr ds:[FASTIMUL_TERM_ROUTINE], bx
+	mov	bx, offset CALL_FAR_TERM
+	call	FOR_EACH_MULTIPLIER_TERM
 	retf
-R_C0F9B_65D8:	call	far ptr sub_CODE0_951F
+; CALL_FAR_TERM: the term passed on to [FASTIMUL_TERM_ROUTINE].
+CALL_FAR_TERM:	call	far ptr FAR_CALL_TERM_ROUTINE
 	ret
-sub_C0F9B_65DE:	mov	ax, word ptr es:[0Ah]
-	mov	dx, word ptr es:[0Ch]
+; FOR_EACH_MULTIPLIER_TERM: the constant in the operand ES as a sum of powers of two with signs,
+; from the lowest: for each term the routine BX is called with CL = how far to shift since the term
+; before and CH = 0 to add it or 0FFh to subtract it. A run of ones is taken as a power of two less
+; another (7 is 8 - 1).
+FOR_EACH_MULTIPLIER_TERM:	mov	ax, word ptr es:[OPND_VALUE]
+	mov	dx, word ptr es:[OPND_VALUE_HIGH]
 	xor	cx, cx
 @@1:	mov	di, ax
 	or	di, dx
@@ -572,19 +625,25 @@ sub_C0F9B_65DE:	mov	ax, word ptr es:[0Ah]
 	mov	cl, 1
 	jmp	@@1
 @@5:	ret
-SET_SUBTITLE:	mov	word ptr ds:[V_6DCE], 0
+; SELECT_DISPATCHER: the statement dispatcher for the mode, STATEMENT_DISPATCHER: MASM's or Ideal's
+; (MODEF_IDEAL), with no state of its own (STATEMENT_STATE_RESTORER 0), and the statement keywords
+; of the version that VERSION asks for (the byte STRUC_IS_UNION+1): from MASM_KEYWORD_RANGES or
+; IDEAL_KEYWORD_RANGES the first one's symbol (IDEAL_FIRST_KEYWORD), twice their number
+; (MASM_KEYWORD_LIMIT) and, for MASM, the table and number of the keywords that may follow a name
+; (NAMED_KEYWORD_TABLE, NAMED_KEYWORD_COUNT); far.
+SELECT_DISPATCHER:	mov	word ptr ds:[STATEMENT_STATE_RESTORER], 0
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	@@1
-	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_F2B3
+	mov	word ptr ds:[STATEMENT_DISPATCHER], offset STATEMENT_MASM
 	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	xor	bh, bh
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
 	mov	di, bx
-	add	di, V_2A32
+	add	di, MASM_KEYWORD_RANGES
 	mov	ax, word ptr [di]
-	add	ax, word ptr ds:[V_7306]
+	add	ax, word ptr ds:[FIRST_KEYWORD_SYMBOL]
 	mov	word ptr ds:[IDEAL_FIRST_KEYWORD], ax
 	mov	ax, word ptr [di+2]
 	mov	word ptr ds:[MASM_KEYWORD_LIMIT], ax
@@ -593,24 +652,24 @@ SET_SUBTITLE:	mov	word ptr ds:[V_6DCE], 0
 	mov	ax, word ptr [di+6]
 	mov	word ptr ds:[NAMED_KEYWORD_COUNT], ax
 	retf
-@@1:	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_F401
+@@1:	mov	word ptr ds:[STATEMENT_DISPATCHER], offset STATEMENT_IDEAL_START
 	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	xor	bh, bh
 	shl	bx, 1
 	shl	bx, 1
 	mov	di, bx
-	add	di, V_2A7A
+	add	di, IDEAL_KEYWORD_RANGES
 	mov	ax, word ptr [di]
-	add	ax, word ptr ds:[V_7306]
+	add	ax, word ptr ds:[FIRST_KEYWORD_SYMBOL]
 	mov	word ptr ds:[IDEAL_FIRST_KEYWORD], ax
 	mov	ax, word ptr [di+2]
 	mov	word ptr ds:[MASM_KEYWORD_LIMIT], ax
 	retf
 C0F9B	ends
 CODE0	segment
-	extrn	sub_CODE0_48AE:far
+	extrn	FAR_GET_SYMBOL_NAME:far
 CODE0	ends
 CODE0	segment
-	extrn	sub_CODE0_951B:far
+	extrn	FAR_ERROR_REPORT_AX_CLEAR:far
 CODE0	ends
 	end

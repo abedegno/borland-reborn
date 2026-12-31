@@ -12,33 +12,34 @@
 	public	EXPR_MUL_TERM, EXPR_OR_LEVEL, EXPR_RELATIONAL, EXPR_RELATIONAL_OP, EXPR_RELATIONAL_RET
 	public	EXPR_SIGNED, EXPR_TERM, EXPR_TERM_OP, EXPR_TYPE_PREFIX, EXPR_UNARY, EXPR_UNARY_MINUS
 	public	EXPR_UNARY_OPS, EXPR_UNARY_OPS_TOKEN, EXPR_UNARY_OPS_TOKEN_RET, EXPR_UNARY_PLUS
-	public	EXPR_UNARY_TOKEN, EXPR_UNARY_TOKEN_RET, L_CODE0_9729, L_CODE0_986A, L_CODE0_986B
-	public	L_CODE0_98DB, L_CODE0_9940, L_CODE0_995A, L_CODE0_995B, L_CODE0_9AE3, L_CODE0_9B0B
-	public	L_CODE0_9B0C, MASM_EXPR_TOO_COMPLEX, OP_DIV, OP_EQ, OP_GE, OP_GT, OP_LE, OP_LENGTH
-	public	OP_LT, OP_MASK, OP_MUL, OP_NE, OP_PAREN, OP_SHL, OP_SHR, OP_SIZE, OP_WIDTH
+	public	EXPR_UNARY_TOKEN, EXPR_UNARY_TOKEN_RET, PARSE_OPERAND_RET, NOT_A_TYPE, TYPE_PREFIX_RET
+	public	EXPR_SYMTYPE_RET, EXPR_AND_RET, EXPR_NOT_RET, EXPR_RELATIONAL_LEVEL, EXPR_HIGH_LOW
+	public	EXPR_HIGH_LOW_RET
+	public	EXPR_TERM_LEVEL, IDEAL_EXPR_TOO_COMPLEX, OP_DIV, OP_EQ, OP_GE, OP_GT, OP_LE, OP_LENGTH
+	public	OP_LT, OP_MASK, OP_MUL, OP_NE, TERM_PAREN, OP_SHR, OP_MOD, OP_SIZE, OP_WIDTH
 	public	PARSE_ERROR, PARSE_EXPR_IDEAL, PARSE_EXPR_MASM, PARSE_OPERAND, PARSE_OPERAND_RAW
-	public	PARSE_ST, PTR_OPERAND, RESOLVE_OPERAND, R_CODE0_9A85, R_CODE0_9DD9, TERM_BRACKET
-	public	TERM_LENGTH, TERM_MASK, TERM_OFFSET, TERM_PAREN, TERM_RETRY_SYMBOL
+	public	PARSE_ST, PTR_OPERAND, RESOLVE_OPERAND, OP_SHL, OP_BRACKET, TERM_BRACKET
+	public	TERM_LENGTH, TERM_MASK, TERM_OFFSET, OP_PAREN, TERM_RETRY_SYMBOL
 	public	TERM_RETRY_SYMBOL_OP, TERM_SEG, TERM_SIZE, TERM_THIS, TERM_WIDTH, TRY_EXPRESSION
 	public	TYPE_OR_NAME_RET, TYPE_PREFIX_TOKEN, UNARY_HIGH, UNARY_LOW, UNARY_OFFSET
-	public	UNARY_OPERAND, UNARY_OP_DISPATCH, UNARY_SEG, UNARY_THIS, UNARY_TYPE, sub_CODE0_9713
-	public	sub_CODE0_980D, sub_CODE0_989B, sub_CODE0_98C2, sub_CODE0_98C7, sub_CODE0_9918
-	public	sub_CODE0_991D, sub_CODE0_9941, sub_CODE0_9946, sub_CODE0_9ADE, sub_CODE0_9DBF
+	public	UNARY_OPERAND, UNARY_OP_DISPATCH, UNARY_SEG, UNARY_THIS, UNARY_TYPE, TRIAL_PARSE
+	public	TYPE_OR_NAME, EXPR_COLON_LEVEL, EXPR_SYMTYPE_NEXT, EXPR_SYMTYPE_LEVEL, EXPR_AND_NEXT
+	public	EXPR_AND_LEVEL, EXPR_NOT_NEXT, EXPR_NOT_LEVEL, EXPR_HIGH_LOW_NEXT, MASM_TERM
 	extrn	CHECK_UNDEFINED_OPERAND:near, CONVERT_TO_MEMORY:near, ERROR_REPORT:near
 	extrn	EVAL_LENGTH:near, EVAL_MASK:near, EVAL_OFFSET:near, EVAL_SEG:near, EVAL_SIZE:near
 	extrn	EVAL_SYMTYPE:near, EVAL_TYPE:near, EVAL_WIDTH:near, EXPR_ADD:near, EXPR_AND:near
-	extrn	EXPR_EQ:near, EXPR_GE:near, EXPR_GT:near, EXPR_LE:near, EXPR_LT:near, EXPR_MOD:near
+	extrn	EXPR_EQ:near, EXPR_GE:near, EXPR_GT:near, EXPR_LE:near, EXPR_LT:near, EXPR_DIV:near
 	extrn	EXPR_MUL:near, EXPR_NE:near, EXPR_NOT:near, EXPR_OR:near, EXPR_SEGMENT_OVERRIDE:near
-	extrn	EXPR_SHL:near, EXPR_SHR:near, EXPR_SUB:near, EXPR_XOR:near, HIGH_BODY:near
+	extrn	EXPR_SHL:near, EXPR_MOD:near, EXPR_SUB:near, EXPR_XOR:near, HIGH_BODY:near
 	extrn	HIGH_OPERAND:near, IS_RECORD_OR_STRUC:near, LOW_BODY:near, LOW_OPERAND:near
-	extrn	L_CODE0_4BDA:near, NEGATE_OPERAND:near, NEW_MEMORY_OPERAND:near, NEW_OPERAND:near
+	extrn	OPERAND_MARK_BRACKETED:near, NEGATE_OPERAND:near, NEW_MEMORY_OPERAND:near, NEW_OPERAND:near
 	extrn	NEXT_TOKEN:near, NOT_A_NAME:near, OFFSET_OPERAND:near, OPERAND_DOT_MEMBER:near
 	extrn	OPERAND_LARGE:near, OPERAND_MEMBER_ACCESS:near, OPERAND_PTR_MASM:near
 	extrn	OPERAND_PTR_MEMORY:near, OPERAND_RESOLVE:near, OPERAND_SHORT:near, OPERAND_SMALL:near
 	extrn	OPERAND_STRUC_TYPE:near, OPERAND_TYPE_HIGH:near, OPERAND_TYPE_LOW:near
 	extrn	OPERAND_UNDEFINED_TYPE:near, RESOLVE_REGISTER_OPERAND:near, RESOLVE_TYPE_ONLY:near
 	extrn	SEG_OPERAND:near, TERM_DOLLAR:near, TERM_LOCATION:near, TERM_SYMBOL:near
-	extrn	THIS_TYPE:near, sub_CODE0_50EF:near, sub_CODE0_57B8:near, sub_CODE0_68BB:near
+	extrn	THIS_TYPE:near, EVAL_DOT_TYPE:near, EXPR_SHR:near, NUMBER_TEXT_ANY:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
@@ -52,7 +53,7 @@ C0F9B	ends
 	extrn	LINE_STATUS_FLAGS:abs, MODE_FLAGS:abs, MULTIPLY_SLOTS:abs, MUL_OP_HANDLERS:abs
 	extrn	RELATIONAL_OP_HANDLERS:abs, RELATION_SLOTS:abs, TERM_OP_HANDLERS:abs
 	extrn	TRIAL_PARSE_ACTIVE:abs, TRIAL_PARSE_SP:abs, TYPE_PREFIX_HANDLERS:abs, TYPE_SLOTS:abs
-	extrn	UNARY_OP_HANDLERS:abs, V_1FAA:abs
+	extrn	UNARY_OP_HANDLERS:abs, MASM_TERM_HANDLERS:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; RESOLVE_OPERAND: an operand whose number is still text (OPNDF_NUMBER_IS_TEXT, OPND_NUMBER_NAME the
@@ -62,7 +63,7 @@ CODE0	segment byte public 'CODE'
 RESOLVE_OPERAND:	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@1
 	push	es
-	call	sub_CODE0_68BB
+	call	NUMBER_TEXT_ANY
 	call	far ptr NUMBER_VALUE_BUFFER
 	pop	es
 	mov	ax, word ptr [bx]
@@ -75,13 +76,12 @@ RESOLVE_OPERAND:	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	and	byte ptr es:[OPND_FLAGS], 0FCh
 @@1:	ret
 ; TRY_EXPRESSION: parse a MASM expression on trial (TRIAL_PARSE_ACTIVE set, SP saved in
-; TRIAL_PARSE_SP, so an error gives the parse up with carry instead of being reported); it must
-; give an operand that RESOLVE_REGISTER_OPERAND accepts and leave no token on the line. Success:
-; AL 0 with zero flag, CHECK_UNDEFINED_OPERAND done. Failure: SI restored, LINEF_FORWARD_REF
-; cleared, AL FFh with zero flag clear.
+; TRIAL_PARSE_SP, so an error gives the parse up with carry instead of being reported); it must give
+; an operand that RESOLVE_REGISTER_OPERAND accepts and leave no token on the line. Success: carry
+; clear, CHECK_UNDEFINED_OPERAND done. Failure: carry set, SI restored, LINEF_FORWARD_REF cleared.
 TRY_EXPRESSION:	mov	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0FFh
 	push	si
-	call	sub_CODE0_9713
+	call	TRIAL_PARSE
 	jb	@@1
 	call	RESOLVE_REGISTER_OPERAND
 	jb	@@1
@@ -98,27 +98,30 @@ TRY_EXPRESSION:	mov	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0FFh
 	mov	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0
 	stc
 	ret
-sub_CODE0_9713:	mov	word ptr ds:[TRIAL_PARSE_SP], sp
+; TRIAL_PARSE: TRY_EXPRESSION's parse: SP kept in TRIAL_PARSE_SP, then PARSE_EXPR_MASM.
+TRIAL_PARSE:	mov	word ptr ds:[TRIAL_PARSE_SP], sp
 	jmp	PARSE_EXPR_MASM
 ; PARSE_OPERAND_RAW: PARSE_OPERAND that only turns a type-only operand into a value at the end
 ; (RESOLVE_TYPE_ONLY).
 PARSE_OPERAND_RAW:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	PARSE_EXPR_IDEAL
 	call	PARSE_EXPR_MASM
-	jb	L_CODE0_9729
+	jb	PARSE_OPERAND_RET
 	jmp	RESOLVE_TYPE_ONLY
-L_CODE0_9729:	ret
+PARSE_OPERAND_RET:	ret
 ; PARSE_OPERAND: an instruction's or directive's operand, from the token at SI: an expression by the
-; rules of the mode (PARSE_EXPR_IDEAL or PARSE_EXPR_MASM). Zero flag set and ES the operand record
-; when there is one; zero flag clear when the line has none here. In MASM mode the operand found is
-; then worked out (OPERAND_RESOLVE); PARSE_OPERAND_RAW, above, only turns a type-only operand into a
-; value (RESOLVE_TYPE_ONLY). In Ideal mode the two are the same.
+; rules of the mode (PARSE_EXPR_IDEAL or PARSE_EXPR_MASM). Carry clear and ES the operand record when
+; there is one; carry set when the line has none here. In MASM mode the operand found is then worked
+; out (OPERAND_RESOLVE); PARSE_OPERAND_RAW, above, only turns a type-only operand into a value
+; (RESOLVE_TYPE_ONLY). In Ideal mode the two are the same.
 PARSE_OPERAND:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	PARSE_EXPR_IDEAL
 	call	PARSE_EXPR_MASM
-	jb	L_CODE0_9729
+	jb	PARSE_OPERAND_RET
 	jmp	OPERAND_RESOLVE
-; PARSE_EXPR_IDEAL, PARSE_EXPR_MASM: an expression, by the grammar of the mode.
+; PARSE_EXPR_IDEAL: an expression by Ideal mode's grammar: SMALL and LARGE (.386), a type before an
+; operand (PTR may follow it), HIGH and LOW after a type, else EXPR_DOT_CHAIN. ES the operand; carry
+; when there is none.
 PARSE_EXPR_IDEAL:	call	NEXT_TOKEN
 	jb	@@10
 	and	ah, ah
@@ -196,7 +199,8 @@ PARSE_EXPR_IDEAL:	call	NEXT_TOKEN
 	jae	@@16
 	call	ERROR_NEED_POINTER_EXPR
 @@16:	jmp	OPERAND_TYPE_LOW
-; PARSE_ST: a coprocessor stack operand: ST or ST(i).
+; PARSE_ST: a coprocessor stack operand: ST or ST(i): ES the operand, an empty one for ST alone;
+; carry when the token is not ST.
 PARSE_ST:	call	NEXT_TOKEN
 	jb	@@1
 	cmp	ax, word ptr ds:[KW_ST]	; "ST"
@@ -208,13 +212,13 @@ PARSE_ST:	call	NEXT_TOKEN
 @@1:	stc
 	ret
 @@2:	jmp	NEW_OPERAND
-sub_CODE0_980D:	call	NEXT_TOKEN
+; TYPE_OR_NAME: the next token as a type: a type prefix (EXPR_TYPE_PREFIX: a type keyword or a type's
+; name), or else any other name made an operand that refers to it as an undefined symbol
+; (OPERAND_UNDEFINED_TYPE: OPND_SYMBOL set, LINEF_FORWARD_REF set unless
+; PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND). Carry when the token is no name (NOT_A_NAME) or there is
+; none.
+TYPE_OR_NAME:	call	NEXT_TOKEN
 	jb	@@2
-; TYPE_OR_NAME: the next token as a type: a type prefix (EXPR_TYPE_PREFIX: a type keyword, a
-; record or a structure name), or else any other name made an operand that refers to it as an
-; undefined symbol (OPERAND_UNDEFINED_TYPE: OPND_SYMBOL set, LINEF_FORWARD_REF set unless
-; PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND); AL FFh with zero flag clear when the token is no name
-; (NOT_A_NAME); zero flag clear (AL not set) when there is no token.
 	call	EXPR_TYPE_PREFIX
 	jb	@@1
 	ret
@@ -223,16 +227,15 @@ sub_CODE0_980D:	call	NEXT_TOKEN
 	add	si, 2
 	jmp	OPERAND_UNDEFINED_TYPE
 @@2:	stc
-; TYPE_OR_NAME_RET: the return shared by TYPE_OR_NAME and TYPE_PREFIX_TOKEN (the flags as they are:
-; zero flag clear when there is no token or no type).
+; TYPE_OR_NAME_RET: the return of TYPE_OR_NAME, carry as it is.
 TYPE_OR_NAME_RET:	ret
 ; TYPE_PREFIX_TOKEN: EXPR_TYPE_PREFIX on the next token.
 TYPE_PREFIX_TOKEN:	call	NEXT_TOKEN
-	jb	L_CODE0_986A
+	jb	NOT_A_TYPE
 ; EXPR_TYPE_PREFIX: a type before an operand: a type keyword (BYTE, WORD, ... the 14 keywords at
-; TYPE_SLOTS, handlers in TYPE_PREFIX_HANDLERS), in Ideal mode TYPE followed by an expression, or a
-; record name (OPERAND_SIZED_TYPE) or structure name (OPERAND_STRUC_TYPE); zero flag clear when
-; the token is none of these.
+; TYPE_SLOTS, handlers in TYPE_PREFIX_HANDLERS), in Ideal mode TYPE followed by an expression, or the
+; name of a record, structure, TABLE, ENUM or TYPEDEF (IS_RECORD_OR_STRUC, OPERAND_STRUC_TYPE); carry
+; when the token is none of these.
 EXPR_TYPE_PREFIX:	push	ss
 	pop	es
 	mov	di, TYPE_SLOTS
@@ -248,22 +251,22 @@ EXPR_TYPE_PREFIX:	push	ss
 	jne	@@2
 	add	si, 2
 	call	PARSE_EXPR_IDEAL
-	jae	L_CODE0_986B
+	jae	TYPE_PREFIX_RET
 	jmp	ERROR_NEED_POINTER_EXPR
 @@2:	and	dh, dh
-	je	L_CODE0_986A
+	je	NOT_A_TYPE
 	mov	ax, dx
 	call	IS_RECORD_OR_STRUC
-	jne	L_CODE0_986A
+	jne	NOT_A_TYPE
 	add	si, 2
 	jmp	OPERAND_STRUC_TYPE
-L_CODE0_986A:	stc
-L_CODE0_986B:	ret
+NOT_A_TYPE:	stc
+TYPE_PREFIX_RET:	ret
 ; EXPR_DOT_CHAIN: Ideal mode's expression below the type prefixes: an expression from
 ; EXPR_OR_LEVEL down, with any SYMTYPE in front (EVAL_SYMTYPE) and any "segment:"
 ; override (EXPR_SEGMENT_OVERRIDE), followed by any ".member" names (OPERAND_DOT_MEMBER; "Need
 ; structure member name" when no name follows the dot).
-EXPR_DOT_CHAIN:	call	sub_CODE0_989B
+EXPR_DOT_CHAIN:	call	EXPR_COLON_LEVEL
 	jb	@@4
 @@1:	call	NEXT_TOKEN
 	jb	@@3
@@ -282,9 +285,10 @@ EXPR_DOT_CHAIN:	call	sub_CODE0_989B
 	call	ERROR_REPORT
 @@3:	clc
 @@4:	ret
-sub_CODE0_989B:	call	NEXT_TOKEN
+; EXPR_COLON_LEVEL: Ideal mode's expression with any "segment:" override (EXPR_SEGMENT_OVERRIDE).
+EXPR_COLON_LEVEL:	call	NEXT_TOKEN
 	jb	@@3
-	call	sub_CODE0_98C7
+	call	EXPR_SYMTYPE_LEVEL
 	jb	@@3
 	call	NEXT_TOKEN
 	jb	@@2
@@ -292,28 +296,28 @@ sub_CODE0_989B:	call	NEXT_TOKEN
 	jne	@@2
 	add	si, 2
 	push	es
-	call	sub_CODE0_989B
+	call	EXPR_COLON_LEVEL
 	pop	ax
 	jae	@@1
 	call	ERROR_NEED_POINTER_EXPR
 @@1:	jmp	EXPR_SEGMENT_OVERRIDE
 @@2:	clc
 @@3:	ret
-sub_CODE0_98C2:	call	NEXT_TOKEN
-	jb	L_CODE0_98DB
-sub_CODE0_98C7:	cmp	ax, word ptr ds:[KW_SYMTYPE]	; "SYMTYPE"
+; EXPR_SYMTYPE_NEXT, EXPR_SYMTYPE_LEVEL: SYMTYPE and its operand (EVAL_SYMTYPE), else EXPR_OR_LEVEL,
+; from the next token or the one in AX.
+EXPR_SYMTYPE_NEXT:	call	NEXT_TOKEN
+	jb	EXPR_SYMTYPE_RET
+EXPR_SYMTYPE_LEVEL:	cmp	ax, word ptr ds:[KW_SYMTYPE]	; "SYMTYPE"
 	jne	EXPR_OR_LEVEL
 	add	si, 2
-	call	sub_CODE0_98C2
+	call	EXPR_SYMTYPE_NEXT
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
 @@1:	jmp	EVAL_SYMTYPE
-L_CODE0_98DB:	ret
-; EXPR_OR_LEVEL: an expression at the lowest precedence, for both modes: terms joined by OR and
-; XOR (EXPR_OR, EXPR_XOR); its local labels parse the levels below it: terms joined by AND
-; (EXPR_AND), a NOT prefix (EXPR_NOT), and an EXPR_ADD_LOOP expression with any relational
-; operators (EXPR_RELATIONAL).
-EXPR_OR_LEVEL:	call	sub_CODE0_991D
+EXPR_SYMTYPE_RET:	ret
+; EXPR_OR_LEVEL: an expression at the lowest precedence, for both modes: terms joined by OR and XOR
+; (EXPR_OR, EXPR_XOR). Here and at the levels below ES is the operand, and carry means there is none.
+EXPR_OR_LEVEL:	call	EXPR_AND_LEVEL
 	jb	@@6
 @@1:	call	NEXT_TOKEN
 	jb	@@5
@@ -321,7 +325,7 @@ EXPR_OR_LEVEL:	call	sub_CODE0_991D
 	jne	@@3
 	add	si, 2
 	push	es
-	call	sub_CODE0_9918
+	call	EXPR_AND_NEXT
 	pop	ax
 	jae	@@2
 	call	ERROR_NEED_EXPRESSION
@@ -331,7 +335,7 @@ EXPR_OR_LEVEL:	call	sub_CODE0_991D
 	jne	@@5
 	add	si, 2
 	push	es
-	call	sub_CODE0_9918
+	call	EXPR_AND_NEXT
 	pop	ax
 	jae	@@4
 	call	ERROR_NEED_EXPRESSION
@@ -339,35 +343,40 @@ EXPR_OR_LEVEL:	call	sub_CODE0_991D
 	jmp	@@1
 @@5:	clc
 @@6:	ret
-sub_CODE0_9918:	call	NEXT_TOKEN
-	jb	L_CODE0_9940
-sub_CODE0_991D:	call	sub_CODE0_9946
-	jb	L_CODE0_9940
+; EXPR_AND_NEXT, EXPR_AND_LEVEL: terms joined by AND (EXPR_AND), from the next token or the one in
+; AX.
+EXPR_AND_NEXT:	call	NEXT_TOKEN
+	jb	EXPR_AND_RET
+EXPR_AND_LEVEL:	call	EXPR_NOT_LEVEL
+	jb	EXPR_AND_RET
 @@1:	call	NEXT_TOKEN
 	jb	@@3
 	cmp	ax, word ptr ds:[KW_AND]	; "AND"
 	jne	@@3
 	add	si, 2
 	push	es
-	call	sub_CODE0_9941
+	call	EXPR_NOT_NEXT
 	pop	ax
 	jae	@@2
 	call	ERROR_NEED_EXPRESSION
 @@2:	call	EXPR_AND
 	jmp	@@1
 @@3:	clc
-L_CODE0_9940:	ret
-sub_CODE0_9941:	call	NEXT_TOKEN
-	jb	L_CODE0_995A
-sub_CODE0_9946:	cmp	ax, word ptr ds:[KW_NOT]	; "NOT"
-	jne	L_CODE0_995B
+EXPR_AND_RET:	ret
+; EXPR_NOT_NEXT, EXPR_NOT_LEVEL: NOT and its operand (EXPR_NOT), else EXPR_RELATIONAL_LEVEL, from the
+; next token or the one in AX.
+EXPR_NOT_NEXT:	call	NEXT_TOKEN
+	jb	EXPR_NOT_RET
+EXPR_NOT_LEVEL:	cmp	ax, word ptr ds:[KW_NOT]	; "NOT"
+	jne	EXPR_RELATIONAL_LEVEL
 	add	si, 2
-	call	sub_CODE0_9941
+	call	EXPR_NOT_NEXT
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
 @@1:	jmp	EXPR_NOT
-L_CODE0_995A:	ret
-L_CODE0_995B:	call	EXPR_ADD_LOOP
+EXPR_NOT_RET:	ret
+; EXPR_RELATIONAL_LEVEL: an EXPR_ADD_LOOP expression with any relational operators.
+EXPR_RELATIONAL_LEVEL:	call	EXPR_ADD_LOOP
 	jb	EXPR_RELATIONAL_RET
 ; EXPR_RELATIONAL, EXPR_RELATIONAL_OP: a relational operator (EQ .. GE) and its right operand,
 ; by RELATIONAL_OP_HANDLERS.
@@ -504,6 +513,14 @@ OP_DIV:	push	es
 	pop	ax
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
+@@1:	call	EXPR_DIV
+	jmp	EXPR_MUL_LEVEL
+; OP_MOD: the operator MOD.
+OP_MOD:	push	es
+	call	EXPR_UNARY
+	pop	ax
+	jae	@@1
+	call	ERROR_NEED_EXPRESSION
 @@1:	call	EXPR_MOD
 	jmp	EXPR_MUL_LEVEL
 ; OP_SHR: the operator SHR.
@@ -516,13 +533,6 @@ OP_SHR:	push	es
 	jmp	EXPR_MUL_LEVEL
 ; OP_SHL: the operator SHL.
 OP_SHL:	push	es
-	call	EXPR_UNARY
-	pop	ax
-	jae	@@1
-	call	ERROR_NEED_EXPRESSION
-@@1:	call	sub_CODE0_57B8
-	jmp	EXPR_MUL_LEVEL
-R_CODE0_9A85:	push	es
 	call	EXPR_UNARY
 	pop	ax
 	jae	@@1
@@ -543,7 +553,7 @@ EXPR_UNARY_TOKEN:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 ; through NEGATE_OPERAND; "Need expression" when nothing follows a sign); EXPR_UNARY_PLUS and
 ; EXPR_UNARY_MINUS start with the token already in AX. After the signs, in Ideal mode (MODEF_IDEAL)
 ; HIGH and LOW (HIGH_BODY, LOW_BODY), the keyword operators OFFSET, SEG, THIS, "[", "(", LENGTH,
-; SIZE, MASK and WIDTH (EXPR_TERM_OP), else EXPR_TERM; in MASM mode EXPR_MEMBER_CHAIN. NZ when there
+; SIZE, MASK and WIDTH (EXPR_TERM_OP), else EXPR_TERM; in MASM mode EXPR_MEMBER_CHAIN. Carry when there
 ; is no term.
 EXPR_SIGNED:	call	NEXT_TOKEN
 	jb	EXPR_UNARY_TOKEN_RET
@@ -564,32 +574,35 @@ EXPR_UNARY_MINUS:	cmp	ax, word ptr ds:[KW_MINUS]	; "-"
 	call	ERROR_NEED_EXPRESSION
 @@1:	jmp	NEGATE_OPERAND
 @@2:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	jne	L_CODE0_9AE3
+	jne	EXPR_HIGH_LOW
 	jmp	EXPR_MEMBER_CHAIN
-sub_CODE0_9ADE:	call	NEXT_TOKEN
-	jb	L_CODE0_9B0B
-L_CODE0_9AE3:	cmp	ax, word ptr ds:[KW_HIGH]	; "HIGH"
+; EXPR_HIGH_LOW_NEXT, EXPR_HIGH_LOW: Ideal mode's HIGH and LOW before a term (HIGH_BODY, LOW_BODY),
+; else EXPR_TERM_LEVEL, from the next token or the one in AX.
+EXPR_HIGH_LOW_NEXT:	call	NEXT_TOKEN
+	jb	EXPR_HIGH_LOW_RET
+EXPR_HIGH_LOW:	cmp	ax, word ptr ds:[KW_HIGH]	; "HIGH"
 	jne	@@2
 	add	si, 2
-	call	sub_CODE0_9ADE
+	call	EXPR_HIGH_LOW_NEXT
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
 @@1:	jmp	HIGH_BODY
 @@2:	cmp	ax, word ptr ds:[KW_LOW]	; "LOW"
-	jne	L_CODE0_9B0C
+	jne	EXPR_TERM_LEVEL
 	add	si, 2
-	call	sub_CODE0_9ADE
+	call	EXPR_HIGH_LOW_NEXT
 	jae	@@3
 	call	ERROR_NEED_EXPRESSION
 @@3:	jmp	LOW_BODY
-L_CODE0_9B0B:	ret
-L_CODE0_9B0C:	push	ss
+EXPR_HIGH_LOW_RET:	ret
+; EXPR_TERM_LEVEL: Ideal mode's term: a keyword operator (EXPR_TERM_OP) or EXPR_TERM.
+EXPR_TERM_LEVEL:	push	ss
 	pop	es
 	mov	di, KW_OFFSET
 	mov	cx, 9
 	repne scasw
 	je	EXPR_TERM_OP
-; EXPR_TERM: a term's symbol: $, NOTHING, or a symbol's value.
+; EXPR_TERM: a term's symbol: $, NOTHING, or a symbol's value; carry when the token is a character.
 EXPR_TERM:	and	ah, ah
 	je	@@3
 	add	si, 2
@@ -630,7 +643,8 @@ TERM_LENGTH:	call	NEXT_TOKEN
 	je	TERM_RETRY_SYMBOL
 	add	si, 2
 	jmp	EVAL_LENGTH
-; TERM_RETRY_SYMBOL, TERM_RETRY_SYMBOL_OP: back up a token and take it as a plain symbol term.
+; TERM_RETRY_SYMBOL: back up a token and take it as a plain symbol term (for SIZE, LENGTH, MASK,
+; WIDTH without a name).
 TERM_RETRY_SYMBOL:	sub	si, 2
 	call	NEXT_TOKEN
 	add	si, 2
@@ -655,9 +669,10 @@ TERM_THIS:	call	TYPE_PREFIX_TOKEN
 	call	PARSE_ERROR
 	call	NEW_MEMORY_OPERAND
 @@1:	jmp	TERM_LOCATION
-; TERM_BRACKET: the term "[...]".
+; TERM_BRACKET: Ideal mode's term "[...]": the expression up to "]", made a memory operand
+; (CONVERT_TO_MEMORY). "Expression too complex" past EXPR_STACK_LIMIT.
 TERM_BRACKET:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
-	jb	MASM_EXPR_TOO_COMPLEX
+	jb	IDEAL_EXPR_TOO_COMPLEX
 	call	PARSE_EXPR_IDEAL
 	jae	@@1
 	call	ERROR_NEED_POINTER_EXPR
@@ -669,12 +684,11 @@ TERM_BRACKET:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
 	jmp	short @@3
 @@2:	call	ERROR_NEED_BRACKET
 @@3:	jmp	CONVERT_TO_MEMORY
-; OP_PAREN: MASM's "(...)", as a term or after one (as OP_BRACKET): the expression up to ")"
-; (PARSE_EXPR_MASM; "Need expression", "Need right parenthesis"; "Expression too complex" past
-; EXPR_STACK_LIMIT); zero flag.
-OP_PAREN	label	near
+; TERM_PAREN: Ideal mode's term "(...)": the expression up to ")" (PARSE_EXPR_IDEAL; "Need
+; expression", "Need right parenthesis"); carry clear.
+TERM_PAREN	label	near
 	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
-	jb	MASM_EXPR_TOO_COMPLEX
+	jb	IDEAL_EXPR_TOO_COMPLEX
 	call	PARSE_EXPR_IDEAL
 	jae	@@4
 	call	ERROR_NEED_EXPRESSION
@@ -687,8 +701,11 @@ OP_PAREN	label	near
 @@5:	call	ERROR_NEED_PAREN
 @@6:	clc
 	ret
-MASM_EXPR_TOO_COMPLEX:	mov	cx, E_EXPRESSION_TOO_COMPLEX+ERRF_FATAL
+; IDEAL_EXPR_TOO_COMPLEX: fatal error "Expression too complex", for TERM_BRACKET and TERM_PAREN.
+IDEAL_EXPR_TOO_COMPLEX:	mov	cx, E_EXPRESSION_TOO_COMPLEX+ERRF_FATAL
 	jmp	ERROR_REPORT
+; PARSE_EXPR_MASM: an expression by MASM's grammar: SHORT, .TYPE (errors held off, ERRORS_HELD_OFF),
+; SMALL and LARGE (.386), else EXPR_OR_LEVEL. ES the operand; carry when there is none.
 PARSE_EXPR_MASM:	call	NEXT_TOKEN
 	jb	@@5
 	and	ah, ah
@@ -735,7 +752,7 @@ PARSE_EXPR_MASM:	call	NEXT_TOKEN
 	call	PARSE_EXPR_MASM
 	jae	@@9
 	call	ERROR_NEED_EXPRESSION
-@@9:	call	sub_CODE0_50EF
+@@9:	call	EVAL_DOT_TYPE
 	pop	ax
 	mov	byte ptr ds:[ERRORS_HELD_OFF], al
 	ret
@@ -753,7 +770,7 @@ PARSE_EXPR_MASM:	call	NEXT_TOKEN
 ; LOW, OFFSET, SEG and THIS (the keywords at KW_TYPE, the handlers in UNARY_OP_HANDLERS,
 ; UNARY_OP_DISPATCH); otherwise a term with its ":" overrides (EXPR_COLON_CHAIN), and when PTR
 ; follows it, "type PTR expression" (PTR_OPERAND). EXPR_UNARY_OPS_TOKEN starts with the token
-; already in AX. NZ when there is no term.
+; already in AX. Carry when there is no term.
 EXPR_UNARY_OPS:	call	NEXT_TOKEN
 	jb	EXPR_UNARY_OPS_TOKEN_RET
 EXPR_UNARY_OPS_TOKEN:	push	ss
@@ -810,8 +827,7 @@ UNARY_THIS:	call	UNARY_OPERAND
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
 @@1:	jmp	THIS_TYPE
-; UNARY_TYPE, UNARY_HIGH, UNARY_LOW, UNARY_OFFSET, UNARY_SEG, UNARY_THIS: each unary operator's
-; operand parsed, then its value.
+; UNARY_TYPE: TYPE's operand parsed ("Need expression" when missing), then EVAL_TYPE.
 UNARY_TYPE:	call	UNARY_OPERAND
 	jae	@@1
 	call	ERROR_NEED_EXPRESSION
@@ -819,7 +835,7 @@ UNARY_TYPE:	call	UNARY_OPERAND
 ; UNARY_OPERAND: an operand in MASM mode: a unary operator's operand (UNARY_TYPE . UNARY_THIS),
 ; the right side of PTR (PTR_OPERAND) and a member after "." (EXPR_MEMBER_CHAIN): a name followed
 ; by ",", "]" or ")" is a plain term (EXPR_TERM); anything else goes through EXPR_UNARY_OPS_TOKEN,
-; so unary operators nest. NZ when there is no token.
+; so unary operators nest. Carry when there is no token.
 UNARY_OPERAND:	call	NEXT_TOKEN
 	jb	@@4
 	and	ah, ah
@@ -861,7 +877,9 @@ EXPR_COLON_CHAIN:	call	EXPR_UNARY_PLUS
 	call	ERROR_NEED_EXPRESSION
 @@5:	call	EXPR_SEGMENT_OVERRIDE
 	jmp	@@1
-EXPR_MEMBER_CHAIN:	call	sub_CODE0_9DBF
+; EXPR_MEMBER_CHAIN: MASM's term (MASM_TERM) with any "[...]" or "(...)" after it added (EXPR_ADD),
+; and a ".member" (EXPR_ADD, OPERAND_MEMBER_ACCESS), which ends it; carry when there is no term.
+EXPR_MEMBER_CHAIN:	call	MASM_TERM
 	jb	@@3
 @@1:	call	NEXT_TOKEN
 	jb	@@2
@@ -874,7 +892,7 @@ EXPR_MEMBER_CHAIN:	call	sub_CODE0_9DBF
 @@2:	clc
 @@3:	ret
 @@4:	push	es
-	call	sub_CODE0_9DBF
+	call	MASM_TERM
 	pop	ax
 	jae	@@5
 	mov	es, ax
@@ -889,7 +907,9 @@ EXPR_MEMBER_CHAIN:	call	sub_CODE0_9DBF
 	call	ERROR_NEED_EXPRESSION
 @@7:	call	EXPR_ADD
 	jmp	OPERAND_MEMBER_ACCESS
-sub_CODE0_9DBF:	push	ss
+; MASM_TERM: MASM's "[", "(", LENGTH, SIZE, MASK and WIDTH through MASM_TERM_HANDLERS (the keywords
+; at KW_LBRACKET), else EXPR_TERM.
+MASM_TERM:	push	ss
 	pop	es
 	mov	di, KW_LBRACKET
 	mov	cx, 6
@@ -898,8 +918,10 @@ sub_CODE0_9DBF:	push	ss
 	jmp	EXPR_TERM
 @@1:	add	si, 2
 	sub	di, KW_LBRACKET+2
-	jmp	word ptr [di+V_1FAA]
-R_CODE0_9DD9:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
+	jmp	word ptr [di+MASM_TERM_HANDLERS]
+; OP_BRACKET: MASM's "[...]": the expression up to "]" (PARSE_EXPR_MASM; "Need right square
+; bracket"), marked as bracketed.
+OP_BRACKET:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
 	jb	@@7
 	call	PARSE_EXPR_MASM
 	jae	@@1
@@ -911,9 +933,11 @@ R_CODE0_9DD9:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
 	add	si, 2
 	jmp	short @@3
 @@2:	call	ERROR_NEED_BRACKET
-@@3:	jmp	L_CODE0_4BDA
-; TERM_PAREN: the term "(...)".
-TERM_PAREN	label	near
+@@3:	jmp	OPERAND_MARK_BRACKETED
+; OP_PAREN: MASM's "(...)", as a term or after one: the expression up to ")" (PARSE_EXPR_MASM; "Need
+; expression", "Need right parenthesis"; "Expression too complex" past EXPR_STACK_LIMIT); carry
+; clear.
+OP_PAREN	label	near
 	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
 	jb	@@7
 	call	PARSE_EXPR_MASM

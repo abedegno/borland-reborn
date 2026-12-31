@@ -1,5 +1,5 @@
 ; ASSEMBLE.ASM: the assembly of one source file. ASSEMBLE_INIT starts the parts of TASM and loads
-; the keywords, ASSEMBLE runs the passes, ASSEMBLE_STATEMENT takes a line and calls the routine of
+; the keywords, ASSEMBLE runs the passes, ASSEMBLE_LINE takes a line and calls the routine of
 ; its statement through the dispatcher that SELECT_DISPATCHER chose; then come the routines that
 ; directives and instructions begin with (DIRECTIVE_START, PARSE_TWO_OPERANDS).
 ; A mark like (*1) in a comment stands beside another place in this program's code or data that a
@@ -12,46 +12,46 @@
 	public	ADD_INCLUDE_PATH_DX, ASSEMBLE, ASSEMBLE_DONE, ASSEMBLE_INIT, ASSEMBLE_LINE
 	public	DECORATE_PROC_NAME, DIRECTIVE_START, DIRECTIVE_START_COND, DIRECTIVE_START_CTL
 	public	DIRECTIVE_START_LIST, EMIT_PENDING_PROLOG, EMIT_PROLOG_IF_PENDING, END_OF_STATEMENT
-	public	EPILOG_FRAME, EPILOG_NORMAL, EPILOG_ODD, EPILOG_ODDFAR, EPILOG_ODDNEAR, EPILOG_RET
-	public	EPILOG_WINDOWS, ERROR_PROCESSOR, FREE_ALL_POOLS, IN_FALSE_CONDITIONAL, L_CODE0_F3F5
-	public	L_CODE0_F498, L_CODE0_F4A7, L_CODE0_F4AA, L_CODE0_F613, L_CODE0_F6EE
+	public	EPILOG_FRAME, EPILOG_NORMAL, EPILOG_ODD, EPILOG_ODDFAR, EPILOG_ODDNEAR, EPILOG_QUEUE_LINES
+	public	EPILOG_WINDOWS, ERROR_PROCESSOR, FREE_ALL_POOLS, IN_FALSE_CONDITIONAL, ERROR_UNKNOWN_CHARACTER
+	public	ERROR_UNKNOWN_STATEMENT, STATEMENT_SKIP_LINE, ERROR_ILLEGAL_INSTRUCTION, PROLOG_STORE_LINE, EPILOG_NONE
 	public	MEMORY_PARAGRAPHS, NEED_OPERAND, PARSE_SECOND_OPERAND, PARSE_THREE_OPERANDS
 	public	PARSE_THREE_OPERANDS_TAIL, PARSE_TWO_OPERANDS, PROLOG_ENTERW, PROLOG_FRAME
 	public	PROLOG_INC_BP, PROLOG_LOCALS, PROLOG_NORMAL, PROLOG_ODDFAR, PROLOG_ODDNEAR
 	public	PROLOG_USES, PROLOG_WINDOWS, PUT_HEX_WORD_AT_BX, QUEUE_TEXT_LINES, RECLAIM_MEMORY
-	public	RESTART_AT_STATEMENT_NAME, RESTART_STATEMENT, R_CODE0_F2B3, R_CODE0_F401
-	public	SET_CPU_EQUATE, SET_TEXT_EQUATE, STATEMENT_IDEAL, sub_C0F9B_667D, sub_C0F9B_6735
-	public	sub_CODE0_EEC0, sub_CODE0_EEC4, sub_CODE0_EEC8, sub_CODE0_F036, sub_CODE0_F29A
-	public	sub_CODE0_F2A7, sub_CODE0_F597, sub_CODE0_F641, sub_CODE0_F700, sub_CODE0_F71A
-	public	sub_CODE0_F747, sub_CODE0_F7AF
-	extrn	CHECK_TEXT_NAME:near, COPY_STRING_NO_END:near, COPY_SYMBOL_NAME:near
-	extrn	DECORATE_PUBLIC_NAME:near, DEFINE_TEXT_SYMBOL:near, EMIT_EPILOG:near, EMIT_PROLOG:near
-	extrn	EMIT_STARTUP:near, END_PASS_DATA_CHAINS:near, ERROR_REPORT:near
+	public	RESTART_AT_STATEMENT_NAME, RESTART_STATEMENT, STATEMENT_MASM, STATEMENT_IDEAL_START
+	public	SET_CPU_EQUATE, SET_TEXT_EQUATE, STATEMENT_IDEAL, SET_DATE_TIME_EQUATES, TWO_DIGITS
+	public	FAR_SET_TEXT_EQUATE, FAR_SET_CPU_EQUATE, ASSEMBLE_LINE_FAR, ASSEMBLE_PASSES, PUT_HEX_BYTE_AT_BX
+	public	PUT_HEX_DIGIT_AT_BX, QUEUE_PROLOG, QUEUE_EPILOG, UNLIST_UNDER_MACS, ERROR_TOO_FEW_OPERANDS
+	public	ERROR_NEED_ADDRESS, PARSE_FIELD_AND_OPERANDS
+	extrn	CHECK_TEXT_NAME:near, FORMAT_TEXT:near, COPY_SYMBOL_NAME:near
+	extrn	DECORATE_PUBLIC_NAME:near, DEFINE_TEXT_SYMBOL:near, QUEUE_BUFFER_LINE:near, READ_QUEUED_SOURCE:near
+	extrn	BEGIN_QUEUED_SOURCE:near, END_PASS_DATA_CHAINS:near, ERROR_REPORT:near
 	extrn	EXPAND_MACRO_CALL:near, FOR_EACH_PUBLIC:near, FOR_EACH_REFERENCED:near
-	extrn	IS_FAR_PROC:near, IS_MACRO_WITH_BODY:near, IS_RECORD_OR_STRUC:near
+	extrn	IS_SYMBOL_OF_KIND:near, IS_MACRO_WITH_BODY:near, IS_RECORD_OR_STRUC:near
 	extrn	IS_TEXT_OR_ALIAS:near, MACRO_STORE_LINE:near, NAMED_STRUC_OR_RECORD_DATA:near
 	extrn	NEW_OPERAND:near, NEXT_TOKEN:near, NEXT_TOKEN_RAW:near, NEXT_TOKEN_RAW_BACKSLASH:near
-	extrn	NOTE_UNDEFINED_REF:near, PARSE_OPERAND:near, PASS_NOTE_LINE:near
-	extrn	PASS_REPLAY_LINES:near, PASS_REPLAY_LIST:near, PASS_STATE_INIT:near, PUT_HEX_WORD:near
+	extrn	NOTE_UNDEFINED_REF:near, PARSE_OPERAND:near, PASS_RUN:near
+	extrn	PASS_REPLAY_LINES:near, PASS_REPLAY_LIST:near, TOKENS_RESET:near, BEGIN_TEXT_BUFFER:near
 	extrn	RESET_DATA_CHAINS:near, RESTART_LINE:near, SET_SOURCE_LINE:near
 	extrn	SKIP_REST_OF_LINE:near, STRUC_OR_RECORD_DATA:near, TOKEN_POSITION:near
-	extrn	XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near, sub_CODE0_42F4:near
+	extrn	XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near, FIRST_PASS:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ADD_INCLUDE_PATH:far, ALLOC_HASH_TABLE:far, CLOSE_ALL_SOURCES:far, DOS_DELETE:far
-	extrn	DROP_PASS_ERRORS:far, ERRORS_INIT:far, ERRORS_REWIND:far, FAR_OBJ_FILE_DONE:far
+	extrn	DROP_PASS_ERRORS:far, XREF_POOL_RESET:far, ERRORS_REWIND:far, FAR_OBJ_FILE_DONE:far
 	extrn	FIND_KEYWORDS:far, FIND_SYMBOL_OR_NUMBER:far, FLUSH_ALL_FIXUPS:far
 	extrn	FLUSH_ALL_SEGMENTS:far, FREE_BLOCK:far, FREE_HASH_TABLE:far, GET_DATE:far
 	extrn	GET_TIME:far, HEAP_FREE_PARAS:far, INCLUDE_PATHS_INIT:far, LIST_CLOSE:far
 	extrn	LIST_INIT:far, LIST_TABLES:far, LOAD_KEYWORDS:far, OBJ_FREE_ALL:far, OBJ_FREE_POOL:far
-	extrn	OBJ_INIT:far, OBJ_NEXT_PASS:far, PASS_LIST_INIT:far, PUSH_SOURCE:far
+	extrn	ASSEMBLY_STATE_INIT:far, OBJ_NEXT_PASS:far, PASS_LIST_INIT:far, NUMBER_SYMBOL:far
 	extrn	RECLAIM_SOURCE_BLOCK:far, RECLAIM_SOURCE_POOL:far, RECLAIM_SYMBOL_POOLS:far
 	extrn	REGISTERS_INIT:far, SOURCE_CONTEXT_NAME:far, SOURCE_FILE_LINE:far, SOURCE_INIT:far
 	extrn	SYMBOLS_INIT:far, UNLIST_LINE:far, UNLIST_LINE_ALWAYS:far, WRITE_OBJECT_MODULE:far
-	extrn	WRITE_XREF_FILE:far, XREF_POOL_FORGET:far, XREF_POOL_FREE:far, sub_C0F9B_2D21:far
-	extrn	sub_C0F9B_561B:far, sub_C0F9B_5634:far, sub_C0F9B_5635:far, sub_C0F9B_60BC:far
-	extrn	sub_C0F9B_614E:far, sub_C0F9B_6167:far
+	extrn	WRITE_XREF_FILE:far, OBJ_INIT:far, XREF_POOL_FREE:far, ERRORS_INIT:far
+	extrn	RECLAIM_PASS_BLOCK:far, ASSEMBLE_INIT_NOTHING:far, ASSEMBLE_DONE_NOTHING:far, KEPT_OPERANDS_INIT:far
+	extrn	RECLAIM_KEPT_OPERANDS:far, RESET_OPERANDS:far
 C0F9B	ends
 	extrn	ANOTHER_PASS_NEEDED:abs, BANNER_STRING_PTR:abs, COND_FALSE_LEVEL:abs
 	extrn	CPU_EQU_VALUE_TEXT:abs, CURRENT_STRUCTURE:abs, DATE_EQU_FIELD2:abs
@@ -78,23 +78,28 @@ C0F9B	ends
 	extrn	TIME_EQU_SEPARATOR1:abs, TIME_EQU_SEPARATOR2:abs, TIME_EQU_TEXT:abs
 	extrn	TRIAL_PARSE_ACTIVE:abs, TXT_ENTERW:abs, TXT_POP:abs, TXT_PUSH:abs, TXT_SUB_SP:abs
 	extrn	USED_386:abs, USES_COUNT:abs, USES_REGISTERS:abs, VERSION_EQU_MAJOR:abs
-	extrn	VERSION_EQU_MINOR:abs, VERSION_EQU_TEXT:abs, V_25E6:abs, V_2B0B:abs, V_2B90:abs
-	extrn	V_2B92:abs, V_2B96:abs, V_2B9A:abs, V_411A:abs, V_411C:abs, V_4124:abs, V_7306:abs
-	extrn	V_7350:abs, WARNING_FLAGS:abs, XREF_FILE_NAME_PTR:abs
+	extrn	VERSION_EQU_MINOR:abs, VERSION_EQU_TEXT:abs, ALL_STATEMENT_HANDLERS:abs, TXT_ENTERD:abs, LINES_EPILOG_LOCALS:abs
+	extrn	LINES_EPILOG:abs, LINES_LEAVEW:abs, LINES_LEAVED:abs, START_MODE_FLAGS:abs, START_WARNING_FLAGS:abs, START_VERSION:abs, FIRST_KEYWORD_SYMBOL:abs
+	extrn	SYM_PROCBEG:abs, WARNING_FLAGS:abs, XREF_FILE_NAME_PTR:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-sub_CODE0_EEC0:	call	SET_TEXT_EQUATE
+; FAR_SET_TEXT_EQUATE: far entry of SET_TEXT_EQUATE, for SET_DATE_TIME_EQUATES.
+FAR_SET_TEXT_EQUATE:	call	SET_TEXT_EQUATE
 	retf
-sub_CODE0_EEC4:	call	SET_CPU_EQUATE
+; FAR_SET_CPU_EQUATE: far entry of SET_CPU_EQUATE.
+FAR_SET_CPU_EQUATE:	call	SET_CPU_EQUATE
 	retf
-sub_CODE0_EEC8:	call	ASSEMBLE_LINE
+; ASSEMBLE_LINE_FAR: far entry of ASSEMBLE_LINE, for the ??date, ??time, ??filename and ??version
+; lines.
+ASSEMBLE_LINE_FAR:	call	ASSEMBLE_LINE
 	retf
 ; ASSEMBLE_INIT: before each source file (FAR_ASSEMBLE_INIT in MAIN.ASM, ahead of that file's /i and
 ; /d options and ASSEMBLE): AX the version (TASM_VERSION), BX the hash table size, DI the banner, DH
 ; the INIT_MEMORY_FLAGS (bit 0: LISTING_DATA_AREA and LISTING_CODE_AREA given to the heap first; bit
 ; 1: KEYWORD_DATA_AREA given after the keywords are loaded). The state is cleared, every part of
-; TASM started, and the keywords loaded: the 530 names of instructions and directives
-; (STATEMENT_KEYWORDS), then the other lists.
+; TASM started, and the keywords loaded: the 550 names of instructions and directives
+; (STATEMENT_KEYWORD_COUNT; the first one's symbol at FIRST_KEYWORD_SYMBOL), then the symbols from
+; SYM_LT and from NAMED_SLOTS on.
 ASSEMBLE_INIT:	mov	word ptr ds:[TASM_VERSION], ax
 	mov	byte ptr ds:[INIT_MEMORY_FLAGS], dh
 	mov	byte ptr ds:[PASS_FLAGS], 0
@@ -120,19 +125,19 @@ ASSEMBLE_INIT:	mov	word ptr ds:[TASM_VERSION], ax
 	call	far ptr SOURCE_INIT
 	call	far ptr SYMBOLS_INIT
 	call	far ptr PASS_LIST_INIT
-	call	PASS_STATE_INIT
+	call	TOKENS_RESET
+	call	far ptr ASSEMBLY_STATE_INIT
 	call	far ptr OBJ_INIT
-	call	far ptr XREF_POOL_FORGET
+	call	far ptr XREF_POOL_RESET
 	call	far ptr ERRORS_INIT
-	call	far ptr sub_C0F9B_2D21
-	call	far ptr sub_C0F9B_5634
-	call	far ptr sub_C0F9B_60BC
+	call	far ptr ASSEMBLE_INIT_NOTHING
+	call	far ptr KEPT_OPERANDS_INIT
 	mov	ax, word ptr ds:[HASH_TABLE_SIZE]
 	call	far ptr ALLOC_HASH_TABLE
 	mov	bx, KEYWORD_LISTS
 	mov	cx, STATEMENT_KEYWORD_COUNT
 	call	far ptr LOAD_KEYWORDS
-	mov	word ptr ds:[V_7306], ax
+	mov	word ptr ds:[FIRST_KEYWORD_SYMBOL], ax
 	call	far ptr REGISTERS_INIT
 	mov	di, SYM_LT
 	mov	bx, MACRO_KEYWORDS
@@ -149,7 +154,8 @@ ASSEMBLE_INIT:	mov	word ptr ds:[TASM_VERSION], ax
 	mov	si, KEYWORD_DATA_AREA
 	jmp	MEMORY_PARAGRAPHS
 @@2:	ret
-ASSEMBLE_DONE:	call	far ptr sub_C0F9B_5635
+; ASSEMBLE_DONE: after a source file: the hash table freed and all sources closed.
+ASSEMBLE_DONE:	call	far ptr ASSEMBLE_DONE_NOTHING
 	call	far ptr FREE_HASH_TABLE
 	call	far ptr CLOSE_ALL_SOURCES
 	ret
@@ -168,9 +174,9 @@ RECLAIM_MEMORY:	push	ax
 	jae	@@1
 	call	far ptr RECLAIM_SYMBOL_POOLS
 	jae	@@1
-	call	far ptr sub_C0F9B_561B
+	call	far ptr RECLAIM_PASS_BLOCK
 	jae	@@1
-	call	far ptr sub_C0F9B_614E
+	call	far ptr RECLAIM_KEPT_OPERANDS
 	jae	@@1
 	call	far ptr OBJ_FREE_POOL
 	jae	@@1
@@ -181,14 +187,13 @@ RECLAIM_MEMORY:	push	ax
 	pop	cx
 	pop	ax
 	retf
-; ASSEMBLE: the assembly itself: the passes over the source (more when /m asks and the module is
-; pass dependent), with the listing, the object file and the cross-reference file. BX the source
-; file's name, DX the object file's, SI the listing file's, DI the cross-reference file's (an empty
-; name: no such file), CX the module name. The work is done by an inner far call (@@5), so that a
-; fatal error, which comes back from it with carry set, can be tidied up here: the object file and
-; the listing closed if open, an object file already written deleted, and a return with carry set
-; straight to the caller of FAR_ASSEMBLE (the stack taken back to FATAL_EXIT_SP). Without a fatal
-; error it returns to FAR_ASSEMBLE, which clears carry.
+; ASSEMBLE: the assembly itself, with the listing, the object file and the cross-reference file. BX
+; the source file's name, DX the object file's, SI the listing file's, DI the cross-reference file's
+; (an empty name: no such file), CX the module name. The work is done by the far routine
+; ASSEMBLE_PASSES, so that a fatal error, which comes back from it with carry set, can be tidied up
+; here: the object file and the listing closed if open, an object file already written deleted, and
+; a return with carry set straight to the caller of FAR_ASSEMBLE (the stack taken back to
+; FATAL_EXIT_SP). Without a fatal error it returns to FAR_ASSEMBLE, which clears carry.
 ASSEMBLE:	xor	al, al
 	mov	byte ptr ds:[OBJ_FILE_OPEN], al
 	mov	byte ptr ds:[LISTING_FILE_OPEN], al
@@ -199,7 +204,7 @@ ASSEMBLE:	xor	al, al
 	mov	word ptr ds:[LIST_FILE_NAME_PTR], si
 	mov	word ptr ds:[XREF_FILE_NAME_PTR], di
 	push	word ptr ds:[FATAL_EXIT_SP]
-	call	far ptr sub_CODE0_F036
+	call	far ptr ASSEMBLE_PASSES
 	pop	word ptr ds:[FATAL_EXIT_SP]
 	jb	@@1
 	ret
@@ -216,13 +221,21 @@ ASSEMBLE:	xor	al, al
 @@4:	mov	sp, word ptr ds:[FATAL_EXIT_SP]
 	stc
 	retf
-sub_CODE0_F036:	mov	word ptr ds:[FATAL_EXIT_SP], sp
+; ASSEMBLE_PASSES: the passes over the source; carry clear on return (a fatal error comes back from
+; any depth through FATAL_EXIT_SP with carry set). The mode, version, warning and listing flags are
+; kept for each pass to start with. The first pass reads the source; then the lines kept from it are
+; assembled again (PASS_REPLAY_LIST), once more after each time a location changed
+; (LOCATION_CHANGED). When a construct asked for another pass (ANOTHER_PASS_NEEDED) all the lines
+; are assembled a second time with PASSF_SECOND, and the listing is written in that pass; else,
+; after the object file (WRITE_OBJECT_MODULE), a pass only for the listing (PASSF_LISTONLY). Last
+; the cross-reference file.
+ASSEMBLE_PASSES:	mov	word ptr ds:[FATAL_EXIT_SP], sp
 	mov	ax, word ptr ds:[MODE_FLAGS]
-	mov	word ptr ds:[V_411A], ax
+	mov	word ptr ds:[START_MODE_FLAGS], ax
 	mov	al, byte ptr ds:[STRUC_IS_UNION+1]
-	mov	byte ptr ds:[V_4124], al
+	mov	byte ptr ds:[START_VERSION], al
 	mov	ax, word ptr ds:[WARNING_FLAGS]
-	mov	word ptr ds:[V_411C], ax
+	mov	word ptr ds:[START_WARNING_FLAGS], ax
 	mov	ax, word ptr ds:[LISTING_FLAGS]
 	mov	word ptr ds:[START_LIST_FLAGS], ax
 	xor	al, al
@@ -231,7 +244,7 @@ sub_CODE0_F036:	mov	word ptr ds:[FATAL_EXIT_SP], sp
 	mov	byte ptr ds:[ANOTHER_PASS_NEEDED+1], al
 	dec	word ptr ds:[PASSES_LEFT]
 	mov	bx, word ptr ds:[SOURCE_FILE_NAME_PTR]
-	call	sub_CODE0_42F4
+	call	FIRST_PASS
 @@1:	or	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
 	call	END_PASS_DATA_CHAINS
 	call	far ptr FLUSH_ALL_SEGMENTS
@@ -253,7 +266,7 @@ sub_CODE0_F036:	mov	word ptr ds:[FATAL_EXIT_SP], sp
 	or	byte ptr ds:[PASS_FLAGS], PASSF_MOVED
 	mov	byte ptr ds:[LOCATION_CHANGED], 0
 	dec	word ptr ds:[PASSES_LEFT]
-	call	PASS_NOTE_LINE
+	call	PASS_RUN
 	jmp	@@1
 @@2:	and	byte ptr ds:[PASS_FLAGS], not (PASSF_MOVED+PASSF_SECOND+PASSF_LISTING)
 	call	FOR_EACH_PUBLIC
@@ -361,9 +374,9 @@ FREE_ALL_POOLS:	call	far ptr RECLAIM_SOURCE_BLOCK
 	jae	@@1
 @@2:	call	far ptr RECLAIM_SYMBOL_POOLS
 	jae	@@2
-@@3:	call	far ptr sub_C0F9B_561B
+@@3:	call	far ptr RECLAIM_PASS_BLOCK
 	jae	@@3
-@@4:	call	far ptr sub_C0F9B_614E
+@@4:	call	far ptr RECLAIM_KEPT_OPERANDS
 	jae	@@4
 @@5:	call	far ptr OBJ_FREE_POOL
 	jae	@@5
@@ -383,7 +396,8 @@ MEMORY_PARAGRAPHS:	mov	cl, 4
 	jbe	@@1
 	call	far ptr FREE_BLOCK
 @@1:	ret
-; SET_CPU_EQUATE: @Cpu's value from the processor flags, as text.
+; SET_CPU_EQUATE: @Cpu's value, five characters at CPU_EQU_VALUE_TEXT, from the processor flags (bit
+; 0 always set).
 SET_CPU_EQUATE:	mov	ax, word ptr ds:[MODE_FLAGS]
 	mov	cx, ax
 	and	ax, MODEF_PROCESSORS
@@ -392,7 +406,7 @@ SET_CPU_EQUATE:	mov	ax, word ptr ds:[MODE_FLAGS]
 	call	PUT_HEX_WORD_AT_BX
 	mov	bx, CPU_EQU_VALUE_TEXT
 	mov	cx, 5
-	call	far ptr PUSH_SOURCE
+	call	far ptr NUMBER_SYMBOL
 	mov	es, word ptr ds:[SYM_CPU]	; "@Cpu"
 ; SET_TEXT_EQUATE: make the symbol ES a text macro whose text is the one token AX (a symbol, its
 ; name the text: DGROUP for @data, the module name for @FileName, the digits for @Cpu and
@@ -404,25 +418,34 @@ SET_TEXT_EQUATE:	push	ax
 	call	XREF_DEF_IF_LISTING
 	jmp	DEFINE_TEXT_SYMBOL
 @@1:	ret
-; PUT_HEX_WORD_AT_BX: AX in four hex digits at DS:[BX] (another copy).
+; PUT_HEX_WORD_AT_BX: AX in four hex digits at DS:[BX], BX moved past them.
 PUT_HEX_WORD_AT_BX:	push	ax
 	mov	al, ah
-	call	sub_CODE0_F29A
+	call	PUT_HEX_BYTE_AT_BX
 	pop	ax
-sub_CODE0_F29A:	mov	ah, al
+; PUT_HEX_BYTE_AT_BX: AL in two hex digits at DS:[BX].
+PUT_HEX_BYTE_AT_BX:	mov	ah, al
 	mov	cl, 4
 	shr	al, cl
-	call	sub_CODE0_F2A7
+	call	PUT_HEX_DIGIT_AT_BX
 	mov	al, ah
 	and	al, 0Fh
-sub_CODE0_F2A7:	add	al, '0'
+; PUT_HEX_DIGIT_AT_BX: AL, 0 to 15, as a hex digit at DS:[BX].
+PUT_HEX_DIGIT_AT_BX:	add	al, '0'
 	cmp	al, '9'
 	jbe	@@1
 	add	al, 7
 @@1:	mov	byte ptr [bx], al
 	inc	bx
 	ret
-R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
+; STATEMENT_MASM: the MASM mode dispatcher: one statement of the tokenized line at SI. "word :" and
+; "word =" and anything inside a structure are first tried as a name with one of the words at
+; NAMED_KEYWORD_TABLE after it (NAMED_STATEMENT_TABLE); a word that is a keyword the emulated
+; version knows goes to its handler in ALL_STATEMENT_HANDLERS; a macro to EXPAND_MACRO_CALL; a
+; record or structure name gives data, with or without a name before it. A word that is a text macro
+; or an alias, or has a text macro after it, is replaced and the statement tried again. Anything
+; else is ERROR_UNKNOWN_STATEMENT.
+STATEMENT_MASM:	call	far ptr RESET_OPERANDS
 	call	TOKEN_POSITION
 	push	cx
 	call	NEXT_TOKEN_RAW_BACKSLASH
@@ -455,7 +478,7 @@ R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
 	cmp	cx, word ptr ds:[KW_EQUALS]	; "="
 	je	@@10
 	jmp	short @@8
-@@2:	jmp	L_CODE0_F3F5
+@@2:	jmp	ERROR_UNKNOWN_CHARACTER
 @@3:	jmp	DIRECTIVE_START
 @@4:	add	si, 2
 	jmp	NAMED_STRUC_OR_RECORD_DATA
@@ -467,13 +490,13 @@ R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
 	call	IS_RECORD_OR_STRUC
 	je	@@5
 @@8:	mov	di, bx
-	sub	di, word ptr ds:[V_7306]
+	sub	di, word ptr ds:[FIRST_KEYWORD_SYMBOL]
 	jb	@@14
-	cmp	di, 44Ch
+	cmp	di, STATEMENT_KEYWORD_COUNT*2
 	jae	@@14
 	mov	es, bx
 	call	NOTE_UNDEFINED_REF
-	jmp	word ptr [di+V_25E6]
+	jmp	word ptr [di+ALL_STATEMENT_HANDLERS]
 	ret
 @@9:	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
@@ -526,8 +549,8 @@ R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
 	and	ah, ah
 	je	@@16
 	mov	ax, dx
-	mov	bl, 1
-	call	IS_FAR_PROC
+	mov	bl, KIND_TEXT_MACRO
+	call	IS_SYMBOL_OF_KIND
 	jne	@@16
 	call	RESTART_STATEMENT
 	call	NEXT_TOKEN
@@ -547,20 +570,25 @@ R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
 	jne	@@17
 	jmp	@@13
 @@17:	mov	es, ax
-	jmp	L_CODE0_F498
+	jmp	ERROR_UNKNOWN_STATEMENT
 @@18:	jmp	SKIP_REST_OF_LINE
-L_CODE0_F3F5:	call	DIRECTIVE_START
+; ERROR_UNKNOWN_CHARACTER: "Unknown character": the statement begins with a punctuation mark.
+ERROR_UNKNOWN_CHARACTER:	call	DIRECTIVE_START
 	jne	@@1
 	mov	cx, E_UNKNOWN_CHARACTER
 	jmp	ERROR_REPORT
 @@1:	ret
-R_CODE0_F401:	call	far ptr sub_C0F9B_6167
-; STATEMENT_IDEAL: the Ideal mode statement dispatcher (SELECT_DISPATCHER).
+; STATEMENT_IDEAL_START: the Ideal mode dispatcher's entry: the operand pool started again
+; (RESET_OPERANDS), then STATEMENT_IDEAL.
+STATEMENT_IDEAL_START:	call	far ptr RESET_OPERANDS
+; STATEMENT_IDEAL: one statement in Ideal mode: a macro, a keyword (ALL_STATEMENT_HANDLERS), a
+; record or structure name for data, or a name followed by one of the 14 words of NAMED_SLOTS or by
+; a record or structure name; else ERROR_UNKNOWN_STATEMENT.
 STATEMENT_IDEAL	equ	$
 	call	NEXT_TOKEN_RAW	; (*1)
 	jb	@@2
 	and	ah, ah
-	je	L_CODE0_F3F5
+	je	ERROR_UNKNOWN_CHARACTER
 	mov	bx, ax
 	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
@@ -572,10 +600,10 @@ STATEMENT_IDEAL	equ	$
 	jae	@@4
 	add	si, 2
 	mov	di, bx
-	sub	di, word ptr ds:[V_7306]
+	sub	di, word ptr ds:[FIRST_KEYWORD_SYMBOL]
 	mov	es, dx
 	call	NOTE_UNDEFINED_REF
-	jmp	word ptr [di+V_25E6]
+	jmp	word ptr [di+ALL_STATEMENT_HANDLERS]
 @@1:	mov	bx, dx
 	call	DIRECTIVE_START
 	jne	@@3
@@ -616,14 +644,20 @@ STATEMENT_IDEAL	equ	$
 	add	si, 2
 	jmp	NAMED_STRUC_OR_RECORD_DATA
 @@7:	call	DIRECTIVE_START
-	jne	L_CODE0_F4A7
+	jne	STATEMENT_SKIP_LINE
 	mov	es, dx
-L_CODE0_F498:	call	NOTE_UNDEFINED_REF
+; ERROR_UNKNOWN_STATEMENT: a statement whose word (ES) is not known: in the first pass the line is
+; only marked (as having a forward reference, and to be kept with its text), since the name may be
+; defined later; after that ERROR_ILLEGAL_INSTRUCTION.
+ERROR_UNKNOWN_STATEMENT:	call	NOTE_UNDEFINED_REF
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
-	jne	L_CODE0_F4AA
-	or	byte ptr ds:[LINE_STATUS_FLAGS], 0C1h
-L_CODE0_F4A7:	jmp	SKIP_REST_OF_LINE
-L_CODE0_F4AA:	mov	cx, E_ILLEGAL_INSTRUCTION
+	jne	ERROR_ILLEGAL_INSTRUCTION
+	or	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_KEEP_TEXT+LINEF_HAS_CODE+LINEF_FORWARD_REF
+; STATEMENT_SKIP_LINE: skip the rest of the line: an unknown statement in a false conditional or in
+; the first pass.
+STATEMENT_SKIP_LINE:	jmp	SKIP_REST_OF_LINE
+; ERROR_ILLEGAL_INSTRUCTION: "Illegal instruction", then the rest of the line skipped.
+ERROR_ILLEGAL_INSTRUCTION:	mov	cx, E_ILLEGAL_INSTRUCTION
 	call	ERROR_REPORT
 	jmp	SKIP_REST_OF_LINE
 ; ERROR_PROCESSOR: "Illegal instruction for currently selected processor(s)".
@@ -652,11 +686,13 @@ RESTART_STATEMENT:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jmp	RESTART_LINE
 @@1:	ret
 ; EMIT_PENDING_PROLOG: before the first instruction of a procedure that needs one
-; (PROCF_PROLOG_PENDING), emit its entry code (EMIT_PROLOG). Zero flag set: go on with the
-; statement; clear: skip it (a false conditional, or entry code queued to be assembled first).
+; (PROCF_PROLOG_PENDING), queue its entry code. Zero flag set: go on with the statement; clear: skip
+; it (a false conditional, or entry code queued, with this line again after it).
 EMIT_PENDING_PROLOG:	call	DIRECTIVE_START
 	jne	@@1
-; EMIT_PROLOG_IF_PENDING: EMIT_PENDING_PROLOG past its DIRECTIVE_START test (inferred).
+; EMIT_PROLOG_IF_PENDING: EMIT_PENDING_PROLOG past its DIRECTIVE_START test: outside a structure the
+; entry code (QUEUE_PROLOG) and this line again are queued as a source of their own, unlisted
+; without %MACS (UNLIST_UNDER_MACS).
 EMIT_PROLOG_IF_PENDING	label	near
 	test	byte ptr ds:[PROC_LANGUAGE_FLAGS], PROCF_PROLOG_PENDING
 	jne	@@2
@@ -668,13 +704,13 @@ EMIT_PROLOG_IF_PENDING	label	near
 	push	cx
 	push	dx
 	call	SKIP_REST_OF_LINE
-	call	sub_CODE0_F700
-	mov	ax, word ptr ds:[V_7350]
-	call	EMIT_STARTUP
-	call	sub_CODE0_F597
+	call	UNLIST_UNDER_MACS
+	mov	ax, word ptr ds:[SYM_PROCBEG]
+	call	BEGIN_QUEUED_SOURCE
+	call	QUEUE_PROLOG
 	mov	si, LINE_BUFFER
 	call	MACRO_STORE_LINE
-	call	EMIT_PROLOG
+	call	READ_QUEUED_SOURCE
 	pop	dx
 	pop	cx
 	pop	bx
@@ -738,11 +774,13 @@ IN_FALSE_CONDITIONAL:	cmp	byte ptr ds:[COND_FALSE_LEVEL], 0
 @@2:	xor	al, al
 	dec	al
 @@3:	ret
-sub_CODE0_F597:	test	byte ptr ds:[PROC_LANGUAGE_FLAGS], PROCF_LANGUAGE_GIVEN
+; QUEUE_PROLOG: a procedure's entry code queued as source lines, by its prolog type
+; (PROLOG_HANDLERS: NORMAL, WINDOWS, ODDNEAR, ODDFAR); nothing without a language.
+QUEUE_PROLOG:	test	byte ptr ds:[PROC_LANGUAGE_FLAGS], PROCF_LANGUAGE_GIVEN
 	jne	@@1
 	ret
 @@1:	mov	al, byte ptr ds:[PROC_LANGUAGE_FLAGS]
-	and	ax, 3
+	and	ax, PROCF_PROLOG_TYPE
 	shl	ax, 1
 	mov	bx, ax
 	jmp	word ptr [bx+PROLOG_HANDLERS]
@@ -766,59 +804,58 @@ PROLOG_ODDFAR:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 PROLOG_INC_BP:	mov	bx, PROLOG_INC_BP_LINES
 	call	QUEUE_TEXT_LINES
 	jmp	short PROLOG_LOCALS
-; PROLOG_NORMAL, PROLOG_WINDOWS, PROLOG_ODDNEAR, PROLOG_ODDFAR: a procedure's entry code, as
-; source lines queued for assembly: NORMAL PUSH BP / MOV BP,SP (ENTERW n,0 for 186 or later code,
-; which also makes the locals' space) when it has arguments or locals; WINDOWS for a far procedure
-; PUSH DS / POP AX / XCHG AX,AX / INC BP / PUSH BP / MOV BP,SP / PUSH DS / MOV DS,AX (a near one
-; as NORMAL); ODDNEAR and ODDFAR INC BP before the frame for a near or far procedure (the plain
-; frame for the other distance); then the locals' space and the USES registers.
+; PROLOG_NORMAL: the entry code of NORMAL (and of a near WINDOWS procedure): the frame
+; (PROLOG_FRAME) only when there are arguments or locals, then the USES registers.
 PROLOG_NORMAL:	mov	ax, word ptr ds:[PROC_ARG_SIZE]
 	or	ax, word ptr ds:[PROC_ARG_SIZE+2]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
 	je	PROLOG_USES
-; PROLOG_FRAME: queue PUSH BP / MOV BP,SP (or ENTERW for 186 or later code, MODEF_P186, set by
-; .186 and later), then the locals and USES registers.
+; PROLOG_FRAME: queue PUSH BP / MOV BP,SP, or ENTERW for 186 or later code (MODEF_P186), then the
+; locals and USES registers.
 PROLOG_FRAME:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P186
 	jne	PROLOG_ENTERW
 	mov	bx, PROLOG_FRAME_LINES
 	call	QUEUE_TEXT_LINES
-; PROLOG_LOCALS, PROLOG_ENTERW, PROLOG_USES: SUB SP for the locals (or ENTERW), then a PUSH for
-; each USES register.
+; PROLOG_LOCALS: queue SUB SP,n for the locals (PROC_LOCAL_SIZE), if there are any.
 PROLOG_LOCALS:	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
 	je	PROLOG_USES
-	call	PUT_HEX_WORD
+	call	BEGIN_TEXT_BUFFER
 	mov	si, TXT_SUB_SP
-	jmp	short L_CODE0_F613
-PROLOG_ENTERW:	call	PUT_HEX_WORD
+	jmp	short PROLOG_STORE_LINE
+; PROLOG_ENTERW: queue ENTERW n,0, or the line at TXT_ENTERD for a 32-bit stack.
+PROLOG_ENTERW:	call	BEGIN_TEXT_BUFFER
 	cmp	byte ptr ds:[SIMPLIFIED_SEG_DEPTH+1], 0
 	mov	si, TXT_ENTERW
-	je	L_CODE0_F613
-	mov	si, V_2B0B
-; NEED_OPERAND: an instruction with no operand left is "Too few operands to instruction".
-L_CODE0_F613:	call	COPY_STRING_NO_END
-	call	EMIT_EPILOG
+	je	PROLOG_STORE_LINE
+	mov	si, TXT_ENTERD
+; PROLOG_STORE_LINE: the line from the text SI finished and queued (QUEUE_BUFFER_LINE).
+PROLOG_STORE_LINE:	call	FORMAT_TEXT
+	call	QUEUE_BUFFER_LINE
+; PROLOG_USES: queue a PUSH for each USES register.
 PROLOG_USES:	mov	bx, USES_REGISTERS
 	mov	cl, byte ptr ds:[USES_COUNT]
 	xor	ch, ch
 	jcxz	@@2
 @@1:	push	cx
 	push	bx
-	call	PUT_HEX_WORD
+	call	BEGIN_TEXT_BUFFER
 	mov	si, TXT_PUSH
-	call	COPY_STRING_NO_END
+	call	FORMAT_TEXT
 	pop	bx
 	mov	ax, word ptr [bx]
 	push	bx
 	call	COPY_SYMBOL_NAME
-	call	EMIT_EPILOG
+	call	QUEUE_BUFFER_LINE
 	pop	bx
 	pop	cx
 	add	bx, 2
 	loop	@@1
 @@2:	ret
-sub_CODE0_F641:	mov	bx, USES_REGISTERS
+; QUEUE_EPILOG: a procedure's exit code queued as source lines: a POP for each USES register, last
+; first, then by the prolog type (EPILOG_HANDLERS). The return itself is not queued here.
+QUEUE_EPILOG:	mov	bx, USES_REGISTERS
 	mov	cl, byte ptr ds:[USES_COUNT]
 	xor	ch, ch
 	jcxz	@@2
@@ -827,23 +864,24 @@ sub_CODE0_F641:	mov	bx, USES_REGISTERS
 @@1:	sub	bx, 2
 	push	cx
 	push	bx
-	call	PUT_HEX_WORD
+	call	BEGIN_TEXT_BUFFER
 	mov	si, TXT_POP
-	call	COPY_STRING_NO_END
+	call	FORMAT_TEXT
 	pop	bx
 	mov	ax, word ptr [bx]
 	push	bx
 	call	COPY_SYMBOL_NAME
-	call	EMIT_EPILOG
+	call	QUEUE_BUFFER_LINE
 	pop	bx
 	pop	cx
 	loop	@@1
 @@2:	mov	al, byte ptr ds:[PROC_LANGUAGE_FLAGS]
-	and	ax, 3
+	and	ax, PROCF_PROLOG_TYPE
 	shl	ax, 1
 	mov	bx, ax
 	jmp	word ptr [bx+EPILOG_HANDLERS]
-; EPILOG_WINDOWS: the exit code of a WINDOWS procedure.
+; EPILOG_WINDOWS: the exit code of a far WINDOWS procedure: SUB BP,2 / MOV SP,BP when there are
+; locals, then EPILOG_WINDOWS_LINES; a near one as NORMAL.
 EPILOG_WINDOWS:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 	je	EPILOG_NORMAL
 	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
@@ -852,7 +890,7 @@ EPILOG_WINDOWS:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 	mov	bx, EPILOG_LOCALS_LINES
 	call	QUEUE_TEXT_LINES
 @@1:	mov	bx, EPILOG_WINDOWS_LINES
-	jmp	short EPILOG_RET
+	jmp	short EPILOG_QUEUE_LINES
 ; EPILOG_ODDNEAR: an ODDNEAR procedure's exit: the odd frame removed for a near one, the plain frame
 ; for a far one.
 EPILOG_ODDNEAR:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
@@ -862,37 +900,39 @@ EPILOG_ODDNEAR:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 ; for a near one.
 EPILOG_ODDFAR:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 	je	EPILOG_FRAME
-; EPILOG_ODD: queue MOV SP,BP (when there are locals), POP BP / DEC BP, then EPILOG_RET.
+; EPILOG_ODD: queue MOV SP,BP (when there are locals), POP BP and DEC BP.
 EPILOG_ODD:	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
 	mov	bx, LINES_ODD_EPILOG
-	je	EPILOG_RET
+	je	EPILOG_QUEUE_LINES
 	mov	bx, LINES_ODD_EPILOG_LOCALS
-	jmp	short EPILOG_RET
-; EPILOG_NORMAL, EPILOG_ODDNEAR, EPILOG_ODDFAR: the exit code for each prolog type (POP BP,
-; DEC BP for an odd frame), then EPILOG_RET.
+	jmp	short EPILOG_QUEUE_LINES
+; EPILOG_NORMAL: the exit code of NORMAL: nothing without arguments and locals, else EPILOG_FRAME.
 EPILOG_NORMAL:	mov	ax, word ptr ds:[PROC_ARG_SIZE]
 	or	ax, word ptr ds:[PROC_ARG_SIZE+2]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
-	je	L_CODE0_F6EE
-; EPILOG_FRAME: queue MOV SP,BP (with locals) and POP BP, or LEAVEW for 186 or later code
-; (MODEF_P186, set by .186 and later); EPILOG_RET then queues RET (with the argument size when
-; the callee pops) and starts the queued text.
+	je	EPILOG_NONE
+; EPILOG_FRAME: queue MOV SP,BP (when there are locals) and POP BP, or for 186 or later code
+; (MODEF_P186) LEAVEW, LEAVED with a 32-bit stack.
 EPILOG_FRAME:	test	byte ptr ds:[MODE_FLAGS], MODEF_P186
 	jne	@@1
 	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
-	mov	bx, V_2B92
-	je	EPILOG_RET
-	mov	bx, V_2B90
-	jmp	short EPILOG_RET
-@@1:	mov	bx, V_2B96
+	mov	bx, LINES_EPILOG
+	je	EPILOG_QUEUE_LINES
+	mov	bx, LINES_EPILOG_LOCALS
+	jmp	short EPILOG_QUEUE_LINES
+@@1:	mov	bx, LINES_LEAVEW
 	cmp	byte ptr ds:[SIMPLIFIED_SEG_DEPTH+1], 0
-	je	EPILOG_RET
-	mov	bx, V_2B9A
-EPILOG_RET:	jmp	short QUEUE_TEXT_LINES
-L_CODE0_F6EE:	ret
+	je	EPILOG_QUEUE_LINES
+	mov	bx, LINES_LEAVED
+; EPILOG_QUEUE_LINES: the lines listed at BX queued (QUEUE_TEXT_LINES).
+EPILOG_QUEUE_LINES:	jmp	short QUEUE_TEXT_LINES
+; EPILOG_NONE: return: a NORMAL procedure without a frame has no exit code.
+EPILOG_NONE:	ret
+; QUEUE_TEXT_LINES: queue the source lines whose addresses are listed at BX, up to a 0
+; (MACRO_STORE_LINE for each).
 QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]
 	jcxz	@@1
 	add	bx, 2
@@ -902,16 +942,20 @@ QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]
 	pop	bx
 	jmp	QUEUE_TEXT_LINES
 @@1:	ret
-sub_CODE0_F700:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
+; UNLIST_UNDER_MACS: in the listing-only pass with %MACS on (LISTF_MACROS) the current line is kept
+; out of the listing (UNLIST_LINE_ALWAYS), the lines made from it being listed.
+UNLIST_UNDER_MACS:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY
 	je	@@1
 	testflag	word ptr ds:[LISTING_FLAGS], LISTF_MACROS
 	je	@@1
 	call	far ptr UNLIST_LINE_ALWAYS
 @@1:	ret
+; NEED_OPERAND: an instruction's operand (PARSE_OPERAND: ES); none is ERROR_TOO_FEW_OPERANDS.
 NEED_OPERAND:	call	PARSE_OPERAND
-	jb	sub_CODE0_F71A
+	jb	ERROR_TOO_FEW_OPERANDS
 	ret
-sub_CODE0_F71A:	call	NEW_OPERAND
+; ERROR_TOO_FEW_OPERANDS: "Too few operands to instruction", with an empty operand made (ES).
+ERROR_TOO_FEW_OPERANDS:	call	NEW_OPERAND
 	mov	cx, E_TOO_FEW_OPERANDS
 	jmp	ERROR_REPORT
 ; PARSE_TWO_OPERANDS: an instruction's two operands "op1, op2": AX the first operand, ES the second
@@ -919,6 +963,7 @@ sub_CODE0_F71A:	call	NEW_OPERAND
 ; "Need address or register" when the second is, which is only a warning with QUIRKS (MODEF_NOQUIRKS
 ; clear); an empty operand is made in each case. The callers encode afterwards.
 PARSE_TWO_OPERANDS:	call	PARSE_OPERAND
+; PARSE_SECOND_OPERAND: PARSE_TWO_OPERANDS after its first PARSE_OPERAND, whose carry it tests.
 PARSE_SECOND_OPERAND:	jb	@@1
 	call	NEXT_TOKEN
 	jb	@@2
@@ -928,27 +973,28 @@ PARSE_SECOND_OPERAND:	jb	@@1
 	push	es
 	call	PARSE_OPERAND
 	pop	ax
-	jb	sub_CODE0_F747
+	jb	ERROR_NEED_ADDRESS
 	ret
 @@1:	call	NEW_OPERAND
 @@2:	push	es
-	call	sub_CODE0_F71A
+	call	ERROR_TOO_FEW_OPERANDS
 	pop	ax
 	ret
-sub_CODE0_F747:	push	ax
+; ERROR_NEED_ADDRESS: "Need address or register", only a warning with QUIRKS (MODEF_NOQUIRKS clear),
+; with an empty operand made (ES); AX is kept.
+ERROR_NEED_ADDRESS:	push	ax
 	call	NEW_OPERAND
 	pop	ax
 	mov	cx, E_NEED_ADDRESS_OR_REGISTER
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	jne	@@1
-	or	cx, 8000h
+	or	cx, ERRF_WARNING
 @@1:	call	ERROR_REPORT
 	ret
 ; PARSE_THREE_OPERANDS: SHLD's and SHRD's three operands "op1, op2, op3": DX the first, AX the
 ; second, ES the third; "Too few operands to instruction" when the first operand or a comma is
 ; missing, "Need address or register" when the second or third is (empty operands made);
-; ENC_DOUBLE_SHIFT encodes afterwards (ENC_DOUBLE_SHIFT_EMIT). The code continues past the
-; module's end at PARSE_THREE_OPERANDS_TAIL (MAIN.ASM).
+; ENC_DOUBLE_SHIFT encodes afterwards (ENC_DOUBLE_SHIFT_EMIT).
 PARSE_THREE_OPERANDS:	call	PARSE_OPERAND
 	jb	@@1
 	call	NEXT_TOKEN
@@ -980,31 +1026,29 @@ PARSE_THREE_OPERANDS:	call	PARSE_OPERAND
 	pop	ax
 @@3:	push	ax
 	push	es
-	call	sub_CODE0_F71A
+	call	ERROR_TOO_FEW_OPERANDS
 	pop	ax
 	pop	dx
 	ret
-@@4:	push	ax	; (*3)
+@@4:	push	ax
 	call	NEW_OPERAND
 	pop	dx
 	mov	ax, es
-@@5:	push	dx	; (*1)
-; PARSE_THREE_OPERANDS_TAIL: the last bytes of PARSE_THREE_OPERANDS (ASSEMBLE.ASM), which runs on
-; into this segment from its "push dx" (*1), reached by the jne (*2) and from the line before it
-; (*3), with CS still frame 0, so the near call goes to CS:0F944h (PARSE_SECOND_OPERAND's @@3: an
-; empty operand made with NEW_OPERAND and the "Need address or register" error), then DX is
-; restored and it returns. Nothing refers to the label; the call's target only looks like
-; CS:0FF94h, past the end of the program, if read in this segment's own frame.
-PARSE_THREE_OPERANDS_TAIL:	call	sub_CODE0_F747	; run with CS = frame 0: to CS:0F944h (in PARSE_SECOND_OPERAND)
+@@5:	push	dx
+; PARSE_THREE_OPERANDS_TAIL: the end of PARSE_THREE_OPERANDS for a missing second or third operand.
+PARSE_THREE_OPERANDS_TAIL:	call	ERROR_NEED_ADDRESS
 	pop	dx
 	ret
-sub_CODE0_F7AF:	call	NEXT_TOKEN
+; PARSE_FIELD_AND_OPERANDS: the operands of SETFIELD and GETFIELD: DX a record field's name, then
+; two operands (PARSE_TWO_OPERANDS: AX, ES); without a field name E_NEED_RECORD_FIELD_NAME, DX 0 and
+; empty operands.
+PARSE_FIELD_AND_OPERANDS:	call	NEXT_TOKEN
 	jb	@@1
 	mov	ax, dx
 	and	ah, ah
 	je	@@1
-	mov	bl, 0Ah
-	call	IS_FAR_PROC
+	mov	bl, KIND_RECORD_FIELD
+	call	IS_SYMBOL_OF_KIND
 	jne	@@1
 	add	si, 2
 	push	ax
@@ -1025,29 +1069,33 @@ sub_CODE0_F7AF:	call	NEXT_TOKEN
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-sub_C0F9B_667D:	call	far ptr GET_DATE
+; SET_DATE_TIME_EQUATES: at the start of the assembly: the texts of ??date (DOS's date in the
+; country's order), ??time (DOS's time), both with the country's separators, ??filename (the module
+; name, blank-padded to 8) and ??version (TASM_VERSION) filled in; @FileName (unless the name is
+; empty) and @Cpu set; then the four EQU lines assembled.
+SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE
 	mov	byte ptr ds:[DATE_EQU_SEPARATOR1], al
 	mov	byte ptr ds:[DATE_EQU_SEPARATOR2], al
 	mov	al, ch
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[DATE_TEXT], ax
 	mov	al, cl
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[DATE_EQU_FIELD2], ax
 	mov	al, dh
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[DATE_EQU_FIELD3], ax
 	call	far ptr GET_TIME
 	mov	byte ptr ds:[TIME_EQU_SEPARATOR1], al
 	mov	byte ptr ds:[TIME_EQU_SEPARATOR2], al
 	mov	al, ch
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[TIME_EQU_HOURS], ax
 	mov	al, cl
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[TIME_EQU_MINUTES], ax
 	mov	al, dh
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[TIME_EQU_SECONDS], ax
 	mov	di, FILENAME_EQU_NAME
 	mov	si, word ptr ds:[MODULE_NAME_PTR]
@@ -1070,32 +1118,33 @@ sub_C0F9B_667D:	call	far ptr GET_DATE
 	call	far ptr FIND_SYMBOL_OR_NUMBER
 	mov	es, word ptr ds:[SYM_FILENAME]	; "@FileName"
 	mov	ax, dx
-	call	far ptr sub_CODE0_EEC0
-@@4:	call	far ptr sub_CODE0_EEC4
+	call	far ptr FAR_SET_TEXT_EQUATE
+@@4:	call	far ptr FAR_SET_CPU_EQUATE
 	mov	al, byte ptr ds:[TASM_VERSION]
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[VERSION_EQU_MINOR], ax
 	mov	al, byte ptr ds:[TASM_VERSION+1]
-	call	sub_C0F9B_6735
+	call	TWO_DIGITS
 	mov	word ptr ds:[VERSION_EQU_MAJOR], ax
 	push	ds
 	pop	es
 	mov	di, DATE_EQU_TEXT
-	call	far ptr sub_CODE0_EEC8
+	call	far ptr ASSEMBLE_LINE_FAR
 	push	ds
 	pop	es
 	mov	di, TIME_EQU_TEXT
-	call	far ptr sub_CODE0_EEC8
+	call	far ptr ASSEMBLE_LINE_FAR
 	push	ds
 	pop	es
 	mov	di, FILENAME_EQU_TEXT
-	call	far ptr sub_CODE0_EEC8
+	call	far ptr ASSEMBLE_LINE_FAR
 	push	ds
 	pop	es
 	mov	di, VERSION_EQU_TEXT
-	call	far ptr sub_CODE0_EEC8
+	call	far ptr ASSEMBLE_LINE_FAR
 	retf
-sub_C0F9B_6735:	mov	ah, '0'-1
+; TWO_DIGITS: AL, below 100, as two decimal digits: the tens in AL, the ones in AH.
+TWO_DIGITS:	mov	ah, '0'-1
 @@1:	inc	ah
 	sub	al, 0Ah
 	jae	@@1

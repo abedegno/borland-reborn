@@ -1,6 +1,6 @@
 ; PROLOG.ASM: what is written for a procedure and at the ends of a module: the entry and exit code
-; of PROC and RET by language (EMIT_PROLOG, EMIT_EPILOG, as source lines that are queued), .STARTUP,
-; PUBLIC names, and the values that END, ORG, ASSUME and = take.
+; of PROC and RET by language (source lines that are queued: BEGIN_QUEUED_SOURCE, QUEUE_BUFFER_LINE,
+; READ_QUEUED_SOURCE), .STARTUP, PUBLIC names, and the values that END, ORG, ASSUME and = take.
 	.286
 	locals
 	include	RECORDS.INC
@@ -9,8 +9,8 @@
 	public	ASSUME_ITEM_VALUE, CHECK_SEGMENT_QUANTITY, CHECK_TRUNCATION, END_START_ADDRESS
 	public	EQUALS_VALUE, ERROR_FORWARD_REF, ERROR_TYPE_SPECIFIER, EVAL_OPERAND
 	public	FRAME_ITEM_OPERAND, NO_START_ADDRESS, NUMBER_EQUALS_VALUE, NUMERIC_EQU_VALUE
-	public	OPERAND_COUNT, OPERAND_VALUE, ORG_ADDRESS, TYPE_OPERAND, sub_CODE0_64D6
-	public	sub_CODE0_65BF
+	public	OPERAND_COUNT, OPERAND_VALUE, ORG_ADDRESS, TYPE_OPERAND, SYMBOL_ADDRESS
+	public	CLEAR_PENDING_PARTS
 	extrn	CHECK_EQUATE_NAME:near, CHECK_NO_REGISTERS:near, CHECK_NUMERIC_EQUATE_NAME:near
 	extrn	CHECK_REGISTER_NAME:near, DEFINE_EQUALS_VALUE:near, DEFINE_NUMERIC_EQUATE:near
 	extrn	DEFINE_SEGREG_ASSUME:near, ERROR_CLEAR_REGISTERS:near, ERROR_REPORT:near
@@ -23,11 +23,14 @@
 	extrn	PASS_FLAGS:abs, REG_BP:abs, REG_EBP:abs, SIMPLIFIED_SEG_DEPTH:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-sub_CODE0_64D6:	push	dx
+; SYMBOL_ADDRESS: the value of the symbol DX for its public definition: DX:AX = its value, CX and
+; BX = its segment and the segment's group (0 for a plain number), ES = the symbol. A relocatable
+; address must have no registers; a value must be an absolute scalar.
+SYMBOL_ADDRESS:	push	dx
 	call	TERM_SYMBOL
 	pop	cx
 	call	EVAL_OPERAND
-	test	byte ptr es:[0], 20h
+	test	byte ptr es:[OPND_SIZE], TC_TYPED
 	je	@@2
 	call	CHECK_NO_REGISTERS
 	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
@@ -52,10 +55,12 @@ sub_CODE0_64D6:	push	dx
 	pop	di
 	mov	es, di
 	ret
+; FRAME_ITEM_OPERAND: a frame item (LOCAL, ARG) as an address relative to BP, or to EBP in a 32-bit
+; model (SIMPLIFIED_SEG_DEPTH+1): the name CX made an "=" equate of the operand [BP+DX:AX], with
+; the type BL and the type symbol DI when BL has TC_TYPED set.
 FRAME_ITEM_OPERAND:	push	bx
 	push	cx
 	push	di
-; FRAME_ITEM_OPERAND: a frame item (LOCAL, ARG) as a BP-relative operand, defined as an equate.
 	push	ax
 	push	dx
 	mov	ax, word ptr ds:[REG_BP]
@@ -71,12 +76,12 @@ FRAME_ITEM_OPERAND:	push	bx
 	mov	al, dh
 	cbw
 	mov	byte ptr es:[OPND_VALUE_TOP], ah
-	or	byte ptr es:[5], 80h
+	or	byte ptr es:[OPND_STATE], OPSTF_BRACKETS
 	call	OPERAND_AS_POINTER
 	pop	di
 	pop	cx
 	pop	bx
-	test	bl, 20h
+	test	bl, TC_TYPED
 	je	@@2
 	mov	byte ptr es:[OPND_SIZE], bl
 	mov	word ptr es:[OPND_TYPE], di
@@ -103,7 +108,7 @@ NUMBER_EQUALS_VALUE:	push	ax
 EQUALS_VALUE:	call	EVAL_OPERAND
 	mov	ax, es
 	push	ax
-	call	sub_CODE0_65BF
+	call	CLEAR_PENDING_PARTS
 	mov	es, cx
 	call	CHECK_NUMERIC_EQUATE_NAME
 	pop	ax
@@ -119,7 +124,7 @@ NUMERIC_EQU_VALUE	label	near
 	mov	word ptr ds:[LEFT_OPERAND], es
 	mov	ax, es
 	push	ax
-	call	sub_CODE0_65BF
+	call	CLEAR_PENDING_PARTS
 	mov	es, cx
 	call	CHECK_EQUATE_NAME
 	pop	ax
@@ -128,7 +133,10 @@ NUMERIC_EQU_VALUE	label	near
 	call	DEFINE_NUMERIC_EQUATE
 @@1:	mov	es, word ptr ds:[LEFT_OPERAND]
 	jmp	LIST_EQUATE_IF
-sub_CODE0_65BF:	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
+; CLEAR_PENDING_PARTS: unless MODEF_NOQUIRKS is set, OFFSET, SEG and PTR dropped from the operand
+; ES that becomes an equate's value: OPSTF_OFFSET, OPSTF_SEGMENT_PART and OPSTF_PTR_TYPE, the
+; assumes and the PTR type cleared.
+CLEAR_PENDING_PARTS:	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	je	@@1
 	ret
 @@1:	xor	ax, ax
@@ -230,7 +238,7 @@ OPERAND_COUNT:	call	OPERAND_VALUE
 TYPE_OPERAND:	call	EVAL_OPERAND
 	mov	di, word ptr es:[OPND_TYPE]
 	mov	bl, byte ptr es:[OPND_SIZE]
-	mov	ax, word ptr es:[6]
+	mov	ax, word ptr es:[OPND_SYMBOL]
 	and	ax, ax
 	jne	ERROR_TYPE_SPECIFIER
 	ret

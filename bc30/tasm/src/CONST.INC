@@ -278,3 +278,37 @@ OMF_LPUBDEF			equ	0B6h
 STATEMENT_KEYWORD_COUNT		equ	226h		; all of them (LOAD_KEYWORDS, STATEMENT_MASM)
 IDEAL_SKIPPED_KEYWORDS		equ	17		; the first ones, which STATEMENT_IDEAL does not take
 IDEAL_KEYWORD_COUNT		equ	476		; the ones after those that STATEMENT_IDEAL takes
+
+; what 3.0 added
+; SYM_KIND: the kinds of the statements TABLE, ENUM and TYPEDEF
+KIND_TABLE			equ	11h		; a method table (TABLE)
+KIND_ENUM			equ	12h
+KIND_TYPEDEF			equ	13h
+; MPARAM_FLAGS: how a macro's dummy argument is given a value (EXPAND_MACRO_CALL)
+MPARF_REST			equ	1		; it takes the rest of the line (:REST, :VARARG)
+MPARF_VARARG			equ	2		; with MPARF_REST: argument by argument, joined with commas
+MPARF_REQUIRED			equ	4		; an empty argument is an error (:REQ)
+MPARF_LOCAL			equ	8		; a LOCAL name: no argument is read
+OPSTF_MEM_ADDR16		equ	4		; OPND_STATE of a memory operand: 16-bit addressing
+OPSTF_MEM_ADDR32		equ	8		; OPND_STATE of a memory operand: 32-bit addressing
+RSF_USE32			equ	8		; segments are 32-bit by default (MODEL under .386)
+SEGC_PUBLIC			equ	8		; SEGF_COMBINE: public
+SEGC_STACK			equ	14h		; SEGF_COMBINE: stack
+SEGC_MEMORY			equ	4		; SEGF_COMBINE: memory
+SEGA_MEMPAGE			equ	0C0h
+OBJF_OBJECT			equ	1		; OBJECT_FLAGS: the open structure is an object
+OBJF_GLOBAL			equ	2		; its STRUC line has GLOBAL
+OBJF_FAR			equ	4		; the pointer to its method table is far
+OBJF_CURRENT			equ	8		; an object is defined, for TBLINST and TBLINIT
+PTRF_FAR			equ	1		; the byte after PARSED_PROLOG_TYPE: a far pointer
+PTRF_32BIT			equ	2		; a pointer with a 32-bit offset
+; SRC_KIND of a text source: its low bits say how the text is repeated (TEXT_START_ROUTINES,
+; TEXT_REPEAT_ROUTINES, TEXT_END_ROUTINES, TEXT_FREE_ROUTINES)
+SRCF_TEXT_MACROS		equ	40h		; a text source: text macros, not parameters, are replaced in it
+SRCF_REPEAT_KIND		equ	3Fh		; mask of the repeat kind
+SRCR_COUNT			equ	0		; a number of times: a macro (once), REPT
+SRCR_ITEMS			equ	1		; once for each item: IRP, IRPC
+SRCR_WHILE			equ	2		; while an expression is not 0: WHILE
+; object item kinds of TASM 3.0
+OBJK_QDEBUG_VERSION		equ	20h		; ?DEBUG V's debug information version
+OBJK_TYPEDEF_NAME		equ	21h		; a TYPEDEF's name

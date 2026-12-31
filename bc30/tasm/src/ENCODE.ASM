@@ -32,7 +32,7 @@
 	public	ENC_LOOP_32_BODY, ENC_LOOP_BODY, ENC_MOV, ENC_MOVE_EXTEND_BODY, ENC_MOVS
 	public	ENC_NO_OPERANDS_W_BODY, ENC_ONE_OPERAND_BODY, ENC_POP, ENC_PREFIX_BODY, ENC_PUSH
 	public	ENC_SEGMENT_PREFIX_BODY, ENC_SETCC_BODY, ENC_SHIFT_ROTATE_BODY, ENC_STRING_LOAD_BODY
-	public	ENC_SYSTEM_SEGMENT_EMIT, ENC_TEST, ENC_XCHG, ENC_XLAT_OPERAND, ENTER_OPERANDS
+	public	ENC_SYSTEM_SEGMENT_EMIT, ENC_GETFIELD, ENC_SETFIELD, ENC_XLAT_OPERAND, ENTER_OPERANDS
 	public	ERROR_CANT_EMULATE, ERROR_CLEAR_REGISTERS, ERROR_CLEAR_SIZES, ERROR_DEFAULT_SIZE
 	public	ERROR_ILLEGAL_SIZE, ERROR_IMMEDIATE, ERROR_JUMP_OUT_OF_RANGE, ERROR_NOT_SCALAR
 	public	ERROR_OUT_OF_RANGE, ERROR_REGISTERS_CLEAR, ERROR_REGISTERS_IN_VALUE, ERROR_REPORT_AX
@@ -45,34 +45,34 @@
 	public	INS_ARPL_BODY, INS_IMUL_2_OPERANDS, INS_IMUL_3_OPERANDS, IS_32BIT_ADDRESSING
 	public	IS_32BIT_OPERAND, IS_DISP8, IS_SIGNED_BYTE, JCC_NEAR_386, JMP_OVERRIDE_TEST
 	public	JMP_TARGET_KIND, JMP_TARGET_KIND_RET, JUMP_DISP_16, JUMP_DISP_32, JUMP_DISP_8
-	public	JUMP_WITHIN_SEGMENT, JUMP_WITHIN_SEGMENT_ANY, LOOP_EMIT, L_CODE0_68E7, L_CODE0_6EFC
-	public	L_CODE0_6F06, L_CODE0_6F0B, L_CODE0_6F0E, L_CODE0_6F14, L_CODE0_70B1, L_CODE0_70D0
-	public	L_CODE0_70FF, L_CODE0_752D, L_CODE0_756D, L_CODE0_7577, L_CODE0_78B9, L_CODE0_80B5
-	public	L_CODE0_8481, L_CODE0_8E00, L_CODE0_8E0A, L_CODE0_8E13, MATCH_FAR_PTR_RIGHT
+	public	JUMP_WITHIN_SEGMENT, JUMP_WITHIN_SEGMENT_ANY, LOOP_EMIT, RESERVE_ITEM, SHIFT_EMIT
+	public	ERROR_SHIFT_COUNT_RANGE, ERROR_SHIFT_COUNT_NOT_CL, ERROR_SHIFT_REPORT, SHIFT_BY_REPEAT, TEST_IMMEDIATE, TEST_REGISTER
+	public	TEST_IMMEDIATE_GENERAL, ARITHMETIC_REGISTER, ARITHMETIC_IMMEDIATE_SIZES, ARITHMETIC_IMMEDIATE, IMUL_3_EMIT, CHECK_REGISTER_SIZE
+	public	SAME_WORD_SIZES_LEFT, OFFSET_SIZE_32, OFFSET_SIZE_16, OFFSET_SIZE_RET, MATCH_FAR_PTR_RIGHT
 	public	MATCH_OPERAND_SIZE, MATCH_SIZES, MATCH_SIZES_OR_IMMEDIATE, MATCH_WIDER_RIGHT
 	public	MATCH_WORD_SIZES, MINUS_LOCATION, MOVE_EXTEND_SIZES, NEED_ABSOLUTE, NEED_CODE_TARGET
-	public	NEED_INTEGER_SIZE, NEED_PLAIN_VALUE, NEED_POINTER, NEED_REAL_OR_TBYTE, NEED_REAL_SIZE
-	public	NEED_REGISTER, NEED_REG_OR_MEMORY, NEED_WORD_386, NEED_WORD_OR_DWORD, NEED_WORD_SIZE
+	public	NEED_INTEGER_SIZE, NEED_PLAIN_VALUE, NEED_POINTER, NEED_REAL_OR_TBYTE, CHECK_REAL_SIZE
+	public	NEED_REGISTER, NEED_REG_OR_MEMORY, SIZE_WORD_ONLY, NEED_WORD_OR_DWORD, NEED_WORD_SIZE
 	public	NOTE_FIXUP, OPERAND_ADDRESS_SIZE, OPERAND_BASE_SEGMENT, OPERAND_FRAME
 	public	OPERAND_FRAME_CHECK, OPERAND_FRAME_GROUP, OPERAND_FRAME_TYPE, OPERAND_NO_FRAME
 	public	OPERAND_SEGMENT, OPERAND_TYPE_SIZE, PLUS_LOCATION, PUSH_OPERAND_SIZE, REGISTER_FIELD
 	public	REGISTER_FIELD_SHIFTED, REGISTER_NUMBER, RELOC_TO_OFFSET, RESERVE_1, RESERVE_10
-	public	RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RETURN_CARRY, RET_OPERAND, R_CODE0_7332
+	public	RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RETURN_CARRY, RET_OPERAND, FASTIMUL_TERM
 	public	SAME_SIZE_IF_KNOWN, SAME_WORD_SIZES, SEGMENT_WORD_SIZE, SEGREG_REACHES_OPERAND
 	public	SHORT_JUMP_REACHES, SIZE_BYTE, SIZE_FROM_TYPE, SIZE_FROM_TYPE_RET
 	public	SIZE_FROM_TYPE_RET_2, SOURCE_IS_IMMEDIATE, START_ONE_OPERAND, START_OPERAND_ONLY
 	public	START_THREE_OPERANDS, START_TWO_OPERANDS, STRING_OPERAND, VALUE_BY_SIZE
 	public	VALUE_EQUALS_AX, VALUE_ERROR, VALUE_ERROR_AX, WARN_NEEDS_BRACKETS, WORD_ADDRESS_VALUE
-	public	WORD_VALUE, sub_CODE0_68B8, sub_CODE0_68BB, sub_CODE0_6A9E, sub_CODE0_6AA0
-	public	sub_CODE0_6C31, sub_CODE0_6EFA, sub_CODE0_6FE9, sub_CODE0_7072, sub_CODE0_7098
-	public	sub_CODE0_72DD, sub_CODE0_742C, sub_CODE0_7456, sub_CODE0_74CB, sub_CODE0_74E9
-	public	sub_CODE0_74FA, sub_CODE0_7506, sub_CODE0_7E4F, sub_CODE0_7ECC, sub_CODE0_805A
-	public	sub_CODE0_8061, sub_CODE0_8065, sub_CODE0_806A, sub_CODE0_80AD, sub_CODE0_80B2
-	public	sub_CODE0_80D9, sub_CODE0_80E1, sub_CODE0_8177, sub_CODE0_81B3, sub_CODE0_81E7
-	public	sub_CODE0_821C, sub_CODE0_821F, sub_CODE0_8257, sub_CODE0_8471, sub_CODE0_86AE
-	public	sub_CODE0_8DEE, sub_CODE0_8E14, sub_CODE0_8E17, sub_CODE0_8EE3, sub_CODE0_9162
-	public	sub_CODE0_950F, sub_CODE0_9513, sub_CODE0_9517, sub_CODE0_951B, sub_CODE0_951F
-	public	sub_CODE0_95D1, sub_CODE0_95E9, sub_CODE0_95FE, sub_CODE0_9613
+	public	WORD_VALUE, NUMBER_TEXT, NUMBER_TEXT_ANY, EMIT_AL_AH, EMIT_AH_AL
+	public	ENC_JMP, SHIFT_BY_ONE, ENC_XCHG, ENC_TESTFLAG, ENC_TEST
+	public	ENC_FASTIMUL, START_FIELD_OPERANDS, ROTATE_FIELD, SHIFT_FIELD_REGISTER, REGISTER_OPERANDS
+	public	COPY_OPERAND_FROM_DS, ENC_FLAG_LOGIC_BODY, EMIT_OPCODE_CH_WORD_BIT, RESOLVE_TWO_OPERANDS, SIZE_WORD
+	public	SIZE_DWORD, NEED_WORD_SIZE_SCALAR, NEED_WORD_SIZE_BRACKETS, NEED_REGISTER_SIZE_SCALAR, NEED_REGISTER_SIZE
+	public	SIZE_TBYTE, NEED_REAL_SIZE, NEED_JUMP_SIZE, NEED_QWORD_OR_PWORD, NEED_PUSH_SIZE
+	public	NEED_POINTER_SIZE_BRACKETS, NEED_POINTER_SIZE, NEED_WORD_386, SAME_WORD_SIZES_SCALAR, IMUL_SIZES
+	public	SEGMENT_OFFSET_SIZE, IS_PLAIN_REGISTER_BRACKETS, IS_PLAIN_REGISTER, EMIT_OPSIZE, EMIT_PWORD_ADDRESS
+	public	FAR_COPY_OPERAND_FROM_DS, FAR_IS_PLAIN_REGISTER, FAR_TERM_SYMBOL, FAR_ERROR_REPORT_AX_CLEAR, FAR_CALL_TERM_ROUTINE
+	public	CLEAR_REGISTERS, CLEAR_SEGMENT_PART, DROP_RELOCATION, CLEAR_PTR_TYPE
 	extrn	CHECK_POINTER_KIND:near, CLEAR_EMITTED:near, CURRENT_LOCATION:near
 	extrn	DEFAULT_SEG_DS:near, DEFAULT_SEG_ES:near, EMIT_3WORDS:near, EMIT_BYTE:near
 	extrn	EMIT_BYTES:near, EMIT_DWORD:near, EMIT_LONG_VALUE:near, EMIT_OVERRIDE_BYTE:near
@@ -89,8 +89,8 @@ CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ADDRESS_HANDLE:far, NEW_OBJ_EXTERN:far, NUMBER_VALUE_DWORD:far, NUMBER_VALUE_PWORD:far
-	extrn	NUMBER_VALUE_QWORD:far, NUMBER_VALUE_TBYTE:far, sub_C0F9B_57C0:far, sub_C0F9B_6412:far
-	extrn	sub_C0F9B_6463:far, sub_C0F9B_64D6:far, sub_C0F9B_6576:far, sub_C0F9B_65CD:far
+	extrn	NUMBER_VALUE_QWORD:far, NUMBER_VALUE_TBYTE:far, NUMBER_VALUE:far, NARROW_FLAG_OPERANDS:far
+	extrn	REGISTER_HALVES:far, FIELD_OPERANDS_AND_SHIFT:far, SHIFTS_BEAT_IMUL:far, FAR_FOR_EACH_MULTIPLIER_TERM:far
 C0F9B	ends
 	extrn	ADDR_REG_CODES:abs, ADDR_RM_CODES:abs, CURRENT_SEGMENT:abs, CURRENT_STRUCTURE:abs
 	extrn	DEFAULT_SEGMENT_REG:abs, DEST_WRITTEN_FLAG:abs, EMU_FIDRQQ:abs, EMU_FIWRQQ:abs
@@ -99,22 +99,21 @@ C0F9B	ends
 	extrn	MODEL_AND_LANGUAGE:abs, MODE_FLAGS:abs, MOV_SPECIAL_OPCODES:abs, OPTION_FLAGS:abs
 	extrn	PASS_FLAGS:abs, REG_AX:abs, REG_BP:abs, REG_CL:abs, REG_CS:abs, REG_DX:abs
 	extrn	REG_EAX:abs, REG_ES:abs, REG_SS:abs, RIGHT_OPERAND:abs, SEGMENT_PREFIXES:abs
-	extrn	SEGMENT_SYMBOLS:abs, SIZE_CODES_BY_TYPE:abs, SIZE_CODES_SPECIAL:abs, V_1E9B:abs
-	extrn	V_721C:abs, V_721E:abs, V_7220:abs, V_7222:abs, V_7223:abs, V_7224:abs, V_722A:abs
-	extrn	V_7236:abs, WARNING_FLAGS:abs
+	extrn	SEGMENT_SYMBOLS:abs, SIZE_CODES_BY_TYPE:abs, SIZE_CODES_SPECIAL:abs, OPERAND_BITS_BY_SIZE:abs
+	extrn	FIELD_RECORD_OPERAND:abs, FIELD_REGISTER_OPERAND:abs, FIELD_GIVEN_REGISTER:abs, FIELD_SHIFT:abs, FIELD_ROTATE_RIGHT:abs, FASTIMUL_STARTED:abs, FIELD_REGISTER_BITS:abs
+	extrn	FASTIMUL_TERM_ROUTINE:abs, WARNING_FLAGS:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; DATA_ITEM_DB, DATA_ITEM_DW, DATA_ITEM_DD, DATA_ITEM_DQ, DATA_ITEM_DF, DATA_ITEM_DT: one item of
 ; DB (a byte, or a string's bytes), DW, DD, DQ, DF or DT emitted: AX its size in bytes; for an
 ; address or a PTR-typed value BH its pointer kind (1 near, 2 far, 3 near 32-bit, 4 far 48-bit)
-; with BL and DI the type it points to (ITEM_TYPE), kept by the caller in DATA_PTR_TARGET_CODE and
-; DATA_PTR_TARGET for the debug pointer type; BH 0 for a plain value.
+; with BL and DI the type it points to for the debug pointer type; BH 0 for a plain value.
 DATA_ITEM_DB:	call	START_OPERAND_ONLY
 	call	NEED_SCALAR
 	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@4
-	call	sub_CODE0_68B8
-	call	far ptr sub_C0F9B_57C0
+	call	NUMBER_TEXT
+	call	far ptr NUMBER_VALUE
 	push	cx
 	jcxz	@@3
 @@1:	mov	al, byte ptr [bx]
@@ -166,7 +165,7 @@ DATA_ITEM_DD:	call	START_OPERAND_ONLY
 @@1:	call	NEED_SCALAR
 	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@3
-	call	sub_CODE0_68B8
+	call	NUMBER_TEXT
 	call	far ptr NUMBER_VALUE_DWORD
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_4_BYTES
@@ -204,7 +203,7 @@ DATA_ITEM_DQ:	call	START_OPERAND_ONLY
 	call	NEED_SCALAR
 	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@1
-	call	sub_CODE0_68B8
+	call	NUMBER_TEXT
 	call	far ptr NUMBER_VALUE_QWORD
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_8_BYTES
@@ -224,7 +223,7 @@ DATA_ITEM_DF:	call	START_OPERAND_ONLY
 @@1:	call	NEED_SCALAR
 	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@2
-	call	sub_CODE0_68B8
+	call	NUMBER_TEXT
 	call	far ptr NUMBER_VALUE_PWORD
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_6_BYTES
@@ -232,7 +231,7 @@ DATA_ITEM_DF:	call	START_OPERAND_ONLY
 	mov	ax, 6
 	ret
 @@2:	call	NEED_PLAIN_VALUE
-	call	sub_CODE0_9162
+	call	EMIT_PWORD_ADDRESS
 	push	es
 	call	FLUSH_EMITTED_ANY
 	pop	es
@@ -250,7 +249,7 @@ DATA_ITEM_DT:	call	START_OPERAND_ONLY
 	call	NEED_SCALAR
 	test	byte ptr es:[OPND_FLAGS], OPNDF_NUMBER_IS_TEXT
 	je	@@1
-	call	sub_CODE0_68B8
+	call	NUMBER_TEXT
 	call	far ptr NUMBER_VALUE_TBYTE
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_10_BYTES
@@ -260,25 +259,30 @@ DATA_ITEM_DT:	call	START_OPERAND_ONLY
 @@2:	call	FLUSH_EMITTED_ANY
 	mov	ax, 0Ah
 	ret
-sub_CODE0_68B8:	call	NEED_ABSOLUTE
-sub_CODE0_68BB:	mov	ah, byte ptr es:[4]
-	and	ah, 2
-	mov	es, word ptr es:[8]
+; NUMBER_TEXT: NUMBER_TEXT_ANY for an operand that must be absolute (NEED_ABSOLUTE).
+NUMBER_TEXT:	call	NEED_ABSOLUTE
+; NUMBER_TEXT_ANY: a number that is still text (OPNDF_NUMBER_IS_TEXT): its digits, the name of the
+; symbol in OPND_NUMBER_NAME as SYMBOL_NAME gives it, and AH = OPNDF_NEGATIVE when it has a minus
+; sign.
+NUMBER_TEXT_ANY:	mov	ah, byte ptr es:[OPND_FLAGS]
+	and	ah, OPNDF_NEGATIVE
+	mov	es, word ptr es:[OPND_NUMBER_NAME]
 	jmp	SYMBOL_NAME
 ; RESERVE_1, RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RESERVE_10: a "?" value of DB, DW, DD,
 ; DF/DP, DQ or DT.
 RESERVE_1:	mov	ax, 1
-	jmp	short L_CODE0_68E7
+	jmp	short RESERVE_ITEM
 RESERVE_2:	mov	ax, 2
-	jmp	short L_CODE0_68E7
+	jmp	short RESERVE_ITEM
 RESERVE_4:	mov	ax, 4
-	jmp	short L_CODE0_68E7
+	jmp	short RESERVE_ITEM
 RESERVE_6:	mov	ax, 6
-	jmp	short L_CODE0_68E7
+	jmp	short RESERVE_ITEM
 RESERVE_8:	mov	ax, 8
-	jmp	short L_CODE0_68E7
+	jmp	short RESERVE_ITEM
 RESERVE_10:	mov	ax, 0Ah
-L_CODE0_68E7:	xor	cx, cx
+; RESERVE_ITEM: AX bytes reserved (RESERVE_BYTES); on return CX:AX = the bytes the item took.
+RESERVE_ITEM:	xor	cx, cx
 	push	ax
 	call	RESERVE_BYTES
 	pop	ax
@@ -300,61 +304,62 @@ EMIT_FWAIT:	call	CLEAR_EMITTED
 @@1:	mov	di, EMU_FIWRQQ
 	call	EMULATOR_FIXUP
 	mov	ax, 909Bh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
 ; FPU_TBYTE_OPERAND: an FPU instruction with one TBYTE memory operand (not immediate) encoded.
 FPU_TBYTE_OPERAND:	call	START_ONE_OPERAND
-	call	sub_CODE0_80D9
+	call	SIZE_TBYTE
 	call	ERROR_IMMEDIATE
 	call	EMIT_FPU_OPCODE
 	jmp	FLUSH_EMITTED
-; FPU_WORD_OPERAND: a coprocessor word operand (control or status word): made a word, FWAIT first
-; when CL bit 4 is set.
+; FPU_MEMORY_OPERAND: an FPU instruction with one memory operand (not immediate): the operand-size
+; prefix (EMIT_OPSIZE), FWAIT first when CL bit 4 asks.
 FPU_MEMORY_OPERAND:	call	START_ONE_OPERAND
 	call	WARN_NEEDS_BRACKETS
 	call	ERROR_IMMEDIATE
-	call	sub_CODE0_8EE3
+	call	EMIT_OPSIZE
 	test	cl, 10h
 	je	@@1
 	call	EMIT_FWAIT_IF
 @@1:	call	EMIT_FPU_OPCODE
 	jmp	FLUSH_EMITTED
-; FPU_WORD_NOWAIT: a coprocessor word operand with no wait: made a word, error under /e, the opcode
-; CH with no FWAIT.
+; FPU_MEMORY_NOWAIT: a coprocessor memory block operand (environment, state) with no wait: error
+; under /e, the opcode CH.
 FPU_MEMORY_NOWAIT:	call	START_ONE_OPERAND
 	call	WARN_NEEDS_BRACKETS
 	call	ERROR_IMMEDIATE
 	call	ERROR_CANT_EMULATE
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
-; ENC_FSTSW: the encoder of FSTSW: a word operand; with MODEF_P287 (287 or later, inferred)
-; FSTSW AX is 9B DF E0 (with the emulator's fixup under emulation) and a memory word gets an
-; explicit FWAIT (none under emulation) before EMIT_FPU_OPCODE; without it only the memory form,
-; EMIT_FPU_OPCODE supplying the FWAIT.
+; ENC_FNSTSW: the encoder of FNSTSW: a word operand ("Can't emulate" under emulation); FNSTSW AX
+; has its own form when MODEF_P287 is set; otherwise a memory word with the opcode CH and no FWAIT.
+; bug: the two bytes for AX are written as 6FE0h, so the code is 6F E0 and not DF E0 (FSTSW AX is
+; right).
 ENC_FNSTSW:	call	START_ONE_OPERAND
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	call	ERROR_CANT_EMULATE
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P287
 	je	@@1
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
-	mov	ax, word ptr es:[0Eh]
+	mov	ax, word ptr es:[OPND_BASE]
 	cmp	ax, word ptr ds:[REG_AX]
 	jne	@@1
 	call	NEED_REGISTER
 	mov	ax, 6FE0h
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
 @@1:	call	ERROR_IMMEDIATE
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
-; ENC_SYSTEM_SEGMENT_EMIT: the encoding ENC_SYSTEM_SEGMENT_BODY chooses (its operands checked, the
-; bytes emitted).
+; ENC_FSTSW: the encoder of FSTSW: a word operand; with MODEF_P287 FSTSW AX is 9B DF E0 (with the
+; emulator's fixup under emulation) and a memory word gets an explicit FWAIT (none under emulation)
+; before EMIT_FPU_OPCODE; without it only the memory form, EMIT_FPU_OPCODE supplying the FWAIT.
 ENC_FSTSW:	call	START_ONE_OPERAND
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P287
 	je	@@4
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@2
 	mov	ax, word ptr es:[OPND_BASE]
 	cmp	ax, word ptr ds:[REG_AX]	; "AX"
@@ -365,7 +370,7 @@ ENC_FSTSW:	call	START_ONE_OPERAND
 	mov	di, EMU_FIDRQQ
 	call	EMULATOR_FIXUP
 @@1:	mov	ax, 9BDFh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	mov	al, 0E0h
 	call	EMIT_BYTE
 	jmp	FLUSH_EMITTED
@@ -376,32 +381,33 @@ ENC_FSTSW:	call	START_ONE_OPERAND
 @@4:	call	ERROR_IMMEDIATE
 	call	EMIT_FPU_OPCODE
 	jmp	FLUSH_EMITTED
-; FPU_MEMORY_OPERAND: an FPU instruction with one memory operand (not immediate), FWAIT first when
-; CL bit 4 asks.
+; FPU_WORD_OPERAND: a coprocessor word operand (control or status word): made a word, FWAIT first
+; when CL bit 4 is set.
 FPU_WORD_OPERAND:	call	START_ONE_OPERAND
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	call	ERROR_IMMEDIATE
 	test	cl, 10h
 	je	@@1
 	call	EMIT_FWAIT_IF
 @@1:	call	EMIT_FPU_OPCODE
 	jmp	FLUSH_EMITTED
-; FPU_MEMORY_NOWAIT: a coprocessor memory block operand (environment, state) with no wait: error
-; under /e, the opcode CH.
+; FPU_WORD_NOWAIT: a coprocessor word operand with no wait: made a word, error under /e, the opcode
+; CH with no FWAIT.
 FPU_WORD_NOWAIT:	call	START_ONE_OPERAND
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	call	ERROR_IMMEDIATE
 	call	ERROR_CANT_EMULATE
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
-; ENC_FNSTSW: the encoder of FNSTSW: a word operand ("Can't emulate" under emulation); FNSTSW AX
-; as DF E0 when MODEF_P287 is set (287 or later, inferred); otherwise a memory word with the
-; opcode CH and no FWAIT.
+; FPU_REAL_OPERAND: an FPU instruction with one real memory operand, a doubleword or quadword
+; (NEED_REAL_SIZE): the opcode CH by its size (EMIT_FPU_SIZED), CL the reg field.
 FPU_REAL_OPERAND:	call	START_ONE_OPERAND
-	call	sub_CODE0_80E1
+	call	NEED_REAL_SIZE
 	call	ERROR_IMMEDIATE
 	call	EMIT_FPU_SIZED
 	jmp	FLUSH_EMITTED
+; FPU_LOAD_STORE_REAL: FLD's and FSTP's memory operand: ten bytes with the opcode DBh and the reg
+; field CL, a doubleword or quadword with D9h by its size and the reg field CH.
 FPU_LOAD_STORE_REAL:	call	START_ONE_OPERAND
 	call	NEED_REAL_OR_TBYTE
 	call	ERROR_IMMEDIATE
@@ -414,6 +420,8 @@ FPU_LOAD_STORE_REAL:	call	START_ONE_OPERAND
 	mov	ch, 0D9h
 	call	EMIT_FPU_SIZED
 	jmp	FLUSH_EMITTED
+; FPU_INTEGER_LOAD_STORE: FILD's and FISTP's memory operand: a quadword with the reg field CL, a
+; word or doubleword with the reg field CH, the opcode DBh by its size.
 FPU_INTEGER_LOAD_STORE:	call	START_ONE_OPERAND
 	call	NEED_INTEGER_SIZE
 	call	ERROR_IMMEDIATE
@@ -426,6 +434,8 @@ FPU_INTEGER_LOAD_STORE:	call	START_ONE_OPERAND
 	mov	ch, 0DBh
 	call	EMIT_FPU_SIZED
 	jmp	FLUSH_EMITTED
+; FPU_INTEGER_OPERAND: an FPU instruction with one integer memory operand, a word or doubleword:
+; the opcode CH by its size, CL the reg field.
 FPU_INTEGER_OPERAND:	call	START_ONE_OPERAND
 	call	NEED_WORD_OR_DWORD
 	call	ERROR_IMMEDIATE
@@ -450,15 +460,17 @@ FPU_NO_OPERANDS_BODY:	call	CLEAR_EMITTED
 @@2:	mov	al, 9Bh
 	call	EMIT_BYTE
 @@3:	mov	ax, cx
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
 ; EMIT_CH_CL: the opcode bytes CH, CL on a line of their own.
 EMIT_CH_CL:	call	CLEAR_EMITTED
 	mov	ax, cx
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
-sub_CODE0_6A9E:	xchg	al, ah
-sub_CODE0_6AA0:	push	ax
+; EMIT_AL_AH: the bytes AL, then AH, emitted.
+EMIT_AL_AH:	xchg	al, ah
+; EMIT_AH_AL: the bytes AH, then AL, emitted (an opcode written as a word).
+EMIT_AH_AL:	push	ax
 	mov	al, ah
 	call	EMIT_BYTE
 	pop	ax
@@ -556,7 +568,7 @@ LOOP_EMIT:	testflag	word ptr ds:[MODE_FLAGS], MODEF_JUMPS
 	mov	al, cl
 	call	EMIT_BYTE
 	mov	ax, 2EBh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	call	OPERAND_ADDRESS_SIZE
 	add	al, 3
 	call	EMIT_BYTE
@@ -568,7 +580,7 @@ LOOP_EMIT:	testflag	word ptr ds:[MODE_FLAGS], MODEF_JUMPS
 	mov	al, cl
 	call	EMIT_BYTE
 	mov	ax, 2EBh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	call	OPERAND_ADDRESS_SIZE
 	inc	al
 	call	EMIT_BYTE
@@ -619,13 +631,15 @@ ENC_JCC_BODY:	call	START_ONE_OPERAND
 JCC_NEAR_386:	xor	cl, 0F0h
 	call	EMIT_RELATIVE_JUMP
 	jmp	FLUSH_EMITTED
-; ENC_JMP: the encoder of JMP.
-sub_CODE0_6C31:	call	START_ONE_OPERAND
+; ENC_JMP: the encoder of JMP: an operand in memory, or one that JMP_TARGET_KIND sends that way, is
+; an indirect jump (its size by NEED_JUMP_SIZE, CL = 20h, INDIRECT_JUMP_FORM); a label a short,
+; near or far jump by its distance.
+ENC_JMP:	call	START_ONE_OPERAND
 	test	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 	jne	@@1
 	call	JMP_TARGET_KIND
 	jae	@@2
-@@1:	call	sub_CODE0_8177
+@@1:	call	NEED_JUMP_SIZE
 	call	NEED_REG_OR_MEMORY
 	mov	cl, 20h
 	call	INDIRECT_JUMP_FORM
@@ -662,7 +676,7 @@ ENC_CALL:	call	START_ONE_OPERAND
 	jne	@@1
 	call	CALL_TARGET_KIND
 	jae	@@2
-@@1:	call	sub_CODE0_8177
+@@1:	call	NEED_JUMP_SIZE
 	call	NEED_REG_OR_MEMORY
 	mov	cl, 10h
 	call	INDIRECT_JUMP_FORM
@@ -682,7 +696,7 @@ ENC_CALL:	call	START_ONE_OPERAND
 ; ENC_IN_OUT: the encoder of IN, OUT.
 ENC_IN_OUT:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_80AD
+	call	NEED_REGISTER_SIZE_SCALAR
 	call	NEED_REGISTER
 	test	byte ptr es:[OPND_FLAGS], OPNDF_REGISTER
 	je	@@4
@@ -692,7 +706,7 @@ ENC_IN_OUT:	call	START_TWO_OPERANDS
 	jne	@@2
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_NOT_SCALAR
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
 	call	NEED_REGISTER
 	mov	ax, word ptr es:[OPND_BASE]
@@ -739,8 +753,10 @@ ENC_SEGMENT_PREFIX_BODY:	call	CLEAR_EMITTED
 ; EMIT_OPCODES_CL_CH: emit the two opcode bytes CL, CH on a line of their own.
 EMIT_OPCODES_CL_CH:	call	CLEAR_EMITTED
 	mov	ax, cx
-	call	sub_CODE0_6A9E
+	call	EMIT_AL_AH
 	jmp	FLUSH_EMITTED
+; ENC_MOVS: the encoder of MOVS with operands, CL the opcode: two memory operands of one size; a
+; segment override is allowed only for the source (the destination is always at ES).
 ENC_MOVS:	call	START_TWO_OPERANDS
 	call	MATCH_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
@@ -757,17 +773,21 @@ ENC_MOVS:	call	START_TWO_OPERANDS
 	jmp	FLUSH_EMITTED
 ; ENC_STRING_LOAD_BODY: the body of ENC_STRING_LOAD.
 ENC_STRING_LOAD_BODY:	call	START_ONE_OPERAND
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	ERROR_IMMEDIATE
 	call	EMIT_OPERAND_SIZE
 	call	STRING_OPERAND
 	jmp	FLUSH_EMITTED
+; ENC_XLAT_OPERAND: the encoder of XLAT with an operand: a byte in memory, which only gives the
+; segment override.
 ENC_XLAT_OPERAND:	call	START_ONE_OPERAND
 	call	SIZE_BYTE
 	call	ERROR_IMMEDIATE
 	mov	cl, 0D7h
 	call	STRING_OPERAND
 	jmp	FLUSH_EMITTED
+; ENC_LOAD_FAR_BODY: LDS, LES and the like, CL the opcode: a register and a far pointer in memory
+; that is a word larger (MATCH_FAR_PTR_RIGHT).
 ENC_LOAD_FAR_BODY:	call	START_TWO_OPERANDS
 	call	MATCH_FAR_PTR_RIGHT
 	mov	es, word ptr ds:[LEFT_OPERAND]
@@ -784,7 +804,7 @@ ENC_LEA:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	WARN_NEEDS_BRACKETS
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_8065
+	call	NEED_WORD_SIZE_SCALAR
 	call	NEED_REGISTER
 	call	REGISTER_FIELD_SHIFTED
 	call	EMIT_OPERAND_SIZE
@@ -846,72 +866,80 @@ ENC_ONE_OPERAND_BODY:	call	START_ONE_OPERAND
 	test	cl, 20h
 	jne	@@1
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
-@@1:	call	sub_CODE0_80B2
+@@1:	call	NEED_REGISTER_SIZE
 	call	NEED_REG_OR_MEMORY
 	mov	ch, 0F6h
 	call	EMIT_OPCODE_CH_SIZED
 	jmp	FLUSH_EMITTED
 ; ENC_SHIFT_ROTATE_BODY: the encoding ENC_SHIFT_ROTATE chooses (reg field CL; DEST_WRITTEN_FLAG
 ; set): the left operand a byte, word or doubleword register or memory; a count of CL gives D2h; a
-; constant 1 gives D0h; another constant C0h and the byte, under .186 and later (MODEF_P186);
-; before .186 a forward-referenced count is taken as 1, another constant gives "Rotate count out
-; of range"; a register other than CL gives "Rotate count must be constant or CL".
+; constant 1 gives D0h; another constant C0h and the byte, under .186 and later (MODEF_P186), and
+; before that as many shifts by 1 (SHIFT_BY_REPEAT); a register other than CL gives "Rotate count
+; must be constant or CL".
 ENC_SHIFT_ROTATE_BODY:	call	START_TWO_OPERANDS
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_NOT_SCALAR
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
 	call	NEED_REGISTER
 	mov	ax, word ptr es:[OPND_BASE]
 	cmp	ax, word ptr ds:[REG_CL]	; "CL"
-	jne	L_CODE0_6F0B
+	jne	ERROR_SHIFT_COUNT_NOT_CL
 	mov	ch, 0D2h
-	jmp	short L_CODE0_6EFC
+	jmp	short SHIFT_EMIT
 @@1:	call	BYTE_VALUE
 	mov	ax, 1
 	call	VALUE_EQUALS_AX
-	jae	sub_CODE0_6EFA
+	jae	SHIFT_BY_ONE
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P186
-	je	L_CODE0_6F14
+	je	SHIFT_BY_REPEAT
 	mov	ch, 0C0h
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_OPCODE_CH_SIZED
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_IMM8
 	jmp	FLUSH_EMITTED
-sub_CODE0_6EFA:	mov	ch, 0D0h
-L_CODE0_6EFC:	mov	es, word ptr ds:[LEFT_OPERAND]
+; SHIFT_BY_ONE: the left operand shifted by 1 (opcode D0h or D1h), CL the reg field.
+SHIFT_BY_ONE:	mov	ch, 0D0h
+; SHIFT_EMIT: the left operand with the shift opcode CH and the reg field CL.
+SHIFT_EMIT:	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	EMIT_OPCODE_CH_SIZED
 	jmp	FLUSH_EMITTED
-L_CODE0_6F06:	mov	ax, E_SHIFT_COUNT_OUT_OF_RANGE
-	jmp	short L_CODE0_6F0E
-L_CODE0_6F0B:	mov	ax, E_SHIFT_COUNT_NOT_CL
-L_CODE0_6F0E:	call	ERROR_REPORT_AX
+; ERROR_SHIFT_COUNT_RANGE: "Rotate count out of range" and the line ended.
+ERROR_SHIFT_COUNT_RANGE:	mov	ax, E_SHIFT_COUNT_OUT_OF_RANGE
+	jmp	short ERROR_SHIFT_REPORT
+; ERROR_SHIFT_COUNT_NOT_CL: "Rotate count must be constant or CL" and the line ended.
+ERROR_SHIFT_COUNT_NOT_CL:	mov	ax, E_SHIFT_COUNT_NOT_CL
+; ERROR_SHIFT_REPORT: the shift error AX reported and the line ended.
+ERROR_SHIFT_REPORT:	call	ERROR_REPORT_AX
 	jmp	FLUSH_EMITTED
-L_CODE0_6F14:	cmp	word ptr es:[6], 0
-	jne	sub_CODE0_6EFA
+; SHIFT_BY_REPEAT: before .186 a shift by a constant (RIGHT_OPERAND) from 1 to 15: that many shifts
+; by 1, each from a copy of the left operand; a count with a forward reference is taken as 1; 0 or
+; more than 15 is an error.
+SHIFT_BY_REPEAT:	cmp	word ptr es:[OPND_SYMBOL], 0
+	jne	SHIFT_BY_ONE
 	call	NEED_ABSOLUTE
-	cmp	word ptr es:[0Ch], 0
-	jne	L_CODE0_6F06
-	mov	ax, word ptr es:[0Ah]
+	cmp	word ptr es:[OPND_VALUE_HIGH], 0
+	jne	ERROR_SHIFT_COUNT_RANGE
+	mov	ax, word ptr es:[OPND_VALUE]
 	cmp	ax, 0Fh
-	ja	L_CODE0_6F06
+	ja	ERROR_SHIFT_COUNT_RANGE
 	and	ax, ax
-	je	L_CODE0_6F06
+	je	ERROR_SHIFT_COUNT_RANGE
 @@1:	push	ax
 	push	cx
 	call	CLEAR_EMITTED
 	call	NEW_OPERAND
 	mov	ds, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_74FA
+	call	COPY_OPERAND_FROM_DS
 	pop	cx
 	push	cx
 	push	es
-	call	sub_CODE0_6EFA
+	call	SHIFT_BY_ONE
 	pop	es
 	mov	word ptr ds:[LEFT_OPERAND], es
 	pop	cx
@@ -959,11 +987,11 @@ ENC_ESC:	call	START_TWO_OPERANDS
 ; ENC_INC_DEC_BODY: the body of ENC_INC_DEC.
 ENC_INC_DEC_BODY:	call	START_ONE_OPERAND
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	NEED_REG_OR_MEMORY
 	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
 	je	@@1
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
 	call	EMIT_OPERAND_SIZE
 	call	REGISTER_FIELD
@@ -974,14 +1002,15 @@ ENC_INC_DEC_BODY:	call	START_ONE_OPERAND
 @@1:	mov	ch, 0FEh
 	call	EMIT_OPCODE_CH_SIZED
 	jmp	FLUSH_EMITTED
-; ENC_XCHG: the encoder of XCHG.
-sub_CODE0_6FE9:	call	START_TWO_OPERANDS
+; ENC_XCHG: the encoder of XCHG: the operands are put so that the left is a register; with AX
+; or EAX the one-byte form 90h, else 86h.
+ENC_XCHG:	call	START_TWO_OPERANDS
 	call	MATCH_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@2
 	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
 	je	@@2
@@ -997,7 +1026,7 @@ sub_CODE0_6FE9:	call	START_TWO_OPERANDS
 	call	EMIT_OPERAND_SIZE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	NEED_REG_OR_MEMORY
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@3
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
@@ -1016,43 +1045,49 @@ sub_CODE0_6FE9:	call	START_TWO_OPERANDS
 	call	REGISTER_FIELD_SHIFTED
 	mov	ch, 86h
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_7E4F
+	call	EMIT_OPCODE_CH_WORD_BIT
 	jmp	FLUSH_EMITTED
-; ENC_TEST: the encoder of TEST.
-sub_CODE0_7072:	call	START_TWO_OPERANDS
+; ENC_TESTFLAG: the encoder of TESTFLAG: TEST, but with a constant the operands are first made as
+; small as its bits allow (NARROW_FLAG_OPERANDS).
+ENC_TESTFLAG:	call	START_TWO_OPERANDS
 	call	SOURCE_IS_IMMEDIATE
-	jb	L_CODE0_70D0
+	jb	TEST_REGISTER
 	call	MATCH_SIZES_OR_IMMEDIATE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
 	xor	dl, dl
-	call	far ptr sub_C0F9B_6412
+	call	far ptr NARROW_FLAG_OPERANDS
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	jmp	short L_CODE0_70B1
-sub_CODE0_7098:	call	START_TWO_OPERANDS
+	jmp	short TEST_IMMEDIATE
+; ENC_TEST: the encoder of TEST: AX the left operand, ES the right.
+ENC_TEST:	call	START_TWO_OPERANDS
 	call	SOURCE_IS_IMMEDIATE
-	jb	L_CODE0_70D0
+	jb	TEST_REGISTER
 	call	MATCH_SIZES_OR_IMMEDIATE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
-L_CODE0_70B1:	call	EMIT_OPERAND_SIZE
-	call	sub_CODE0_8E17
-	jne	L_CODE0_70FF
+; TEST_IMMEDIATE: TEST with a constant: the short form A8h for AL, AX and EAX, else
+; TEST_IMMEDIATE_GENERAL; ES = the left operand.
+TEST_IMMEDIATE:	call	EMIT_OPERAND_SIZE
+	call	IS_PLAIN_REGISTER
+	jne	TEST_IMMEDIATE_GENERAL
 	mov	ax, word ptr es:[OPND_BASE]
 	call	REGISTER_NUMBER
 	and	al, al
-	jne	L_CODE0_70FF
+	jne	TEST_IMMEDIATE_GENERAL
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	cl, 0A8h
 	call	EMIT_SIZED_IMMEDIATE
 	jmp	FLUSH_EMITTED
-L_CODE0_70D0:	call	MATCH_SIZES
+; TEST_REGISTER: TEST with a register: the operands are put so that the left is a register; opcode
+; 84h.
+TEST_REGISTER:	call	MATCH_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	je	@@1
 	mov	ax, word ptr ds:[LEFT_OPERAND]
 	xchg	word ptr ds:[RIGHT_OPERAND], ax
@@ -1065,10 +1100,11 @@ L_CODE0_70D0:	call	MATCH_SIZES
 	mov	ch, 84h
 	call	EMIT_OPCODE_CH_SIZED
 	jmp	FLUSH_EMITTED
-L_CODE0_70FF:	xor	cl, cl
+; TEST_IMMEDIATE_GENERAL: TEST with a constant: the opcode F6h, reg field 0, and the constant.
+TEST_IMMEDIATE_GENERAL:	xor	cl, cl
 	mov	ch, 0F6h
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_7E4F
+	call	EMIT_OPCODE_CH_WORD_BIT
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_IMMEDIATE
 	jmp	FLUSH_EMITTED
@@ -1082,7 +1118,7 @@ ENC_MOV:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
 	call	EMIT_OPERAND_SIZE
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@2
 	call	REGISTER_FIELD
 	or	al, 0B0h
@@ -1099,16 +1135,16 @@ ENC_MOV:	call	START_TWO_OPERANDS
 	xor	cl, cl
 	mov	ch, 0C6h
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_7E4F
+	call	EMIT_OPCODE_CH_WORD_BIT
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_IMMEDIATE
 	jmp	FLUSH_EMITTED
 @@3:	xor	cl, cl
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_8E14
+	call	IS_PLAIN_REGISTER_BRACKETS
 	jne	@@4
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_8E14
+	call	IS_PLAIN_REGISTER_BRACKETS
 	jne	@@5
 	mov	ax, word ptr es:[OPND_BASE]
 	call	REGISTER_NUMBER
@@ -1172,22 +1208,22 @@ ENC_MOV:	call	START_TWO_OPERANDS
 	shl	al, 1
 	or	ch, 8Ch
 	mov	cl, al
-	call	NEED_WORD_386
+	call	SIZE_WORD_ONLY
 	cmp	byte ptr ds:[DEST_WRITTEN_FLAG], 0
 	je	@@14
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@12
-	mov	al, byte ptr es:[5]
-	test	al, 2
+	mov	al, byte ptr es:[OPND_STATE]
+	test	al, OPSTF_ADDR32
 	jne	@@13
-	test	al, 1
+	test	al, OPSTF_ADDR16
 	jne	@@12
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	mov	al, byte ptr es:[0]
+	mov	al, byte ptr es:[OPND_SIZE]
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	cmp	al, 2
+	cmp	al, TC_WORD
 	je	@@12
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@13
 	call	IS_32BIT_OPERAND
 	jb	@@13
@@ -1195,16 +1231,16 @@ ENC_MOV:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	je	@@15
-	call	NEED_WORD_386
+	call	SIZE_WORD_ONLY
 	jmp	short @@15
 @@13:	call	EMIT_OPSIZE_32
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_8061
+	call	SIZE_DWORD
 	jmp	short @@15
 @@14:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOQUIRKS
 	je	@@15
-	call	sub_CODE0_8257
+	call	NEED_WORD_386
 @@15:	call	NEED_REG_OR_MEMORY
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
@@ -1227,57 +1263,64 @@ ENC_MOV:	call	START_TWO_OPERANDS
 @@17:	mov	ax, E_WRONG_PROCESSOR
 	call	ERROR_REPORT_AX
 	jmp	FLUSH_EMITTED
-; ENC_ARITHMETIC_BODY: the encoding ENC_ARITHMETIC chooses (its operands checked, the bytes
-; emitted).
-sub_CODE0_72DD:	call	START_THREE_OPERANDS
-	call	sub_CODE0_86AE
+; ENC_FASTIMUL: the encoder of FASTIMUL destination, source, constant (DX, AX and ES): IMUL when
+; SHIFTS_BEAT_IMUL finds it better (IMUL_3_EMIT), else the product made with shifts and additions
+; (FASTIMUL_TERM for each term of the constant); for a constant of 0 the destination XOR itself.
+; The source is shifted in place, so it is changed, also in memory. bug: with one register as both
+; source and destination the shifts made so give a wrong product (FASTIMUL AX, AX, 3 gives 4 times
+; AX).
+ENC_FASTIMUL:	call	START_THREE_OPERANDS
+	call	IMUL_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	mov	word ptr ds:[V_721C], es
+	mov	word ptr ds:[FIELD_RECORD_OPERAND], es
 	call	NEED_REGISTER
 	mov	es, word ptr ds:[MIDDLE_OPERAND]
-	mov	word ptr ds:[V_721E], es
+	mov	word ptr ds:[FIELD_REGISTER_OPERAND], es
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
-	call	far ptr sub_C0F9B_6576
+	call	far ptr SHIFTS_BEAT_IMUL
 	jb	@@1
-	jmp	L_CODE0_78B9
-@@1:	mov	byte ptr ds:[V_7224], 0
-	mov	bx, offset R_CODE0_7332
-	call	far ptr sub_C0F9B_65CD
-	cmp	byte ptr ds:[V_7224], 0
+	jmp	IMUL_3_EMIT
+@@1:	mov	byte ptr ds:[FASTIMUL_STARTED], 0
+	mov	bx, offset FASTIMUL_TERM
+	call	far ptr FAR_FOR_EACH_MULTIPLIER_TERM
+	cmp	byte ptr ds:[FASTIMUL_STARTED], 0
 	jne	@@2
-	mov	es, word ptr ds:[V_721C]
-	mov	cx, word ptr es:[0Eh]
+	mov	es, word ptr ds:[FIELD_RECORD_OPERAND]
+	mov	cx, word ptr es:[OPND_BASE]
 	mov	dx, cx
-	call	sub_CODE0_74E9
+	call	REGISTER_OPERANDS
 	mov	cl, 30h
 	jmp	ENC_ARITHMETIC_BODY
 @@2:	ret
-R_CODE0_7332:	push	cx
+; FASTIMUL_TERM: one term of FASTIMUL's constant (FOR_EACH_MULTIPLIER_TERM): the source shifted
+; left by CL more, then it is moved to the destination (and NEG for a term to subtract, CH = 0FFh)
+; or, after the first term (FASTIMUL_STARTED), added to it or subtracted.
+FASTIMUL_TERM:	push	cx
 	mov	ch, cl
 	mov	cl, 20h
-	call	sub_CODE0_74CB
+	call	SHIFT_FIELD_REGISTER
 	call	NEW_OPERAND
-	mov	ds, word ptr ds:[V_721C]
-	call	sub_CODE0_74FA
+	mov	ds, word ptr ds:[FIELD_RECORD_OPERAND]
+	call	COPY_OPERAND_FROM_DS
 	push	es
 	call	NEW_OPERAND
-	mov	ds, word ptr ds:[V_721E]
-	call	sub_CODE0_74FA
+	mov	ds, word ptr ds:[FIELD_REGISTER_OPERAND]
+	call	COPY_OPERAND_FROM_DS
 	pop	ax
 	pop	cx
-	cmp	byte ptr ds:[V_7224], 0
+	cmp	byte ptr ds:[FASTIMUL_STARTED], 0
 	jne	@@2
-	not	byte ptr ds:[V_7224]
+	not	byte ptr ds:[FASTIMUL_STARTED]
 	push	cx
 	call	ENC_MOV
 	pop	cx
 	and	ch, ch
 	je	@@1
 	call	NEW_OPERAND
-	mov	ds, word ptr ds:[V_721C]
-	call	sub_CODE0_74FA
+	mov	ds, word ptr ds:[FIELD_RECORD_OPERAND]
+	call	COPY_OPERAND_FROM_DS
 	mov	cl, 18h
 	jmp	ENC_ONE_OPERAND_BODY
 @@1:	ret
@@ -1286,72 +1329,82 @@ R_CODE0_7332:	push	cx
 	je	@@3
 	mov	cl, 28h
 @@3:	jmp	ENC_ARITHMETIC_BODY
-ENC_XCHG:	mov	word ptr ds:[LEFT_OPERAND], ax
+; ENC_SETFIELD: the encoder of SETFIELD: AX the record operand, ES the register with the value, DX
+; the field's symbol (0 for none). The upper bits of a value narrower than the record's part are
+; cleared (XOR of the high half, or MOVZX), the value is moved to the field's place (ROTATE_FIELD)
+; and put in with OR; the field must be 0 before.
+ENC_SETFIELD:	mov	word ptr ds:[LEFT_OPERAND], ax
 	mov	word ptr ds:[RIGHT_OPERAND], es
-	call	sub_CODE0_742C
+	call	START_FIELD_OPERANDS
 	jb	@@3
-	mov	es, word ptr ds:[V_7220]
-	mov	al, byte ptr es:[0]
-	mov	es, word ptr ds:[V_721E]
-	cmp	al, byte ptr es:[0]
+	mov	es, word ptr ds:[FIELD_GIVEN_REGISTER]
+	mov	al, byte ptr es:[OPND_SIZE]
+	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
+	cmp	al, byte ptr es:[OPND_SIZE]
 	jae	@@2
-	call	far ptr sub_C0F9B_6463
+	call	far ptr REGISTER_HALVES
 	jb	@@1
 	mov	cx, dx
-	call	sub_CODE0_74E9
+	call	REGISTER_OPERANDS
 	mov	cl, 30h
 	call	ENC_ARITHMETIC_BODY
 	jmp	short @@2
-@@1:	mov	cx, word ptr es:[0Eh]
-	mov	es, word ptr ds:[V_7220]
-	mov	dx, word ptr es:[0Eh]
-	call	sub_CODE0_74E9
+@@1:	mov	cx, word ptr es:[OPND_BASE]
+	mov	es, word ptr ds:[FIELD_GIVEN_REGISTER]
+	mov	dx, word ptr es:[OPND_BASE]
+	call	REGISTER_OPERANDS
 	mov	cl, 0B6h
 	call	ENC_MOVE_EXTEND_BODY
-@@2:	mov	byte ptr ds:[V_7223], 0
-	call	sub_CODE0_7456
-	mov	ax, word ptr ds:[V_721C]
-	mov	es, word ptr ds:[V_721E]
+@@2:	mov	byte ptr ds:[FIELD_ROTATE_RIGHT], 0
+	call	ROTATE_FIELD
+	mov	ax, word ptr ds:[FIELD_RECORD_OPERAND]
+	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
 	mov	cl, 8
 	jmp	ENC_ARITHMETIC_BODY
 @@3:	ret
-ENC_TEST:	mov	word ptr ds:[LEFT_OPERAND], es
+; ENC_GETFIELD: the encoder of GETFIELD: AX the register for the value, ES the record operand, DX
+; the field's symbol: the record's part moved to the register, rotated down to bit 0 and the other
+; bits cleared with AND, unless the mask covers the register.
+ENC_GETFIELD:	mov	word ptr ds:[LEFT_OPERAND], es
 	mov	word ptr ds:[RIGHT_OPERAND], ax
-	call	sub_CODE0_742C
+	call	START_FIELD_OPERANDS
 	jb	@@2
 	push	dx
 	push	ax
-	mov	ax, word ptr ds:[V_721E]
-	mov	es, word ptr ds:[V_721C]
+	mov	ax, word ptr ds:[FIELD_REGISTER_OPERAND]
+	mov	es, word ptr ds:[FIELD_RECORD_OPERAND]
 	call	ENC_MOV
-	mov	byte ptr ds:[V_7223], 0FFh
-	call	sub_CODE0_7456
+	mov	byte ptr ds:[FIELD_ROTATE_RIGHT], 0FFh
+	call	ROTATE_FIELD
 	pop	ax
 	pop	dx
-	mov	es, word ptr ds:[V_7220]
-	mov	bl, byte ptr es:[0]
+	mov	es, word ptr ds:[FIELD_GIVEN_REGISTER]
+	mov	bl, byte ptr es:[OPND_SIZE]
 	cmp	al, 0FFh
 	jne	@@1
-	cmp	bl, 1
+	cmp	bl, TC_BYTE
 	je	@@2
 	cmp	ah, 0FFh
 	jne	@@1
-	cmp	bl, 2
+	cmp	bl, TC_WORD
 	je	@@2
 	cmp	dx, 0FFFFh
 	je	@@2
 @@1:	call	NEW_OPERAND_AX_DX
-	mov	ax, word ptr ds:[V_7220]
+	mov	ax, word ptr ds:[FIELD_GIVEN_REGISTER]
 	mov	cl, 20h
 	jmp	ENC_ARITHMETIC_BODY
 @@2:	ret
-sub_CODE0_742C:	push	dx
-	call	sub_CODE0_7ECC
+; START_FIELD_OPERANDS: the beginning of SETFIELD and GETFIELD: the operands made final and checked
+; (LEFT_OPERAND a register or in memory, RIGHT_OPERAND a register), the mask of the field or record
+; DX (SYMBOL_MASK), then FIELD_OPERANDS_AND_SHIFT with its results; carry set after an error.
+START_FIELD_OPERANDS:	push	dx
+	call	RESOLVE_TWO_OPERANDS
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	NEED_REGISTER
 	pop	ax
 	mov	dx, ax
@@ -1359,30 +1412,33 @@ sub_CODE0_742C:	push	dx
 	je	@@1
 	mov	es, ax
 	call	SYMBOL_MASK
-@@1:	call	far ptr sub_C0F9B_64D6
+@@1:	call	far ptr FIELD_OPERANDS_AND_SHIFT
 	ret
-sub_CODE0_7456:	cmp	byte ptr ds:[V_7222], 0
+; ROTATE_FIELD: the value register (FIELD_REGISTER_OPERAND) rotated by FIELD_SHIFT, left for
+; FIELD_ROTATE_RIGHT 0 and right for 0FFh, the shorter way round. Before .386 a word register's
+; halves are exchanged (XCHG) when that leaves fewer single rotations.
+ROTATE_FIELD:	cmp	byte ptr ds:[FIELD_SHIFT], 0
 	jne	@@1
 	ret
-@@1:	mov	es, word ptr ds:[V_721E]
-	mov	bl, byte ptr es:[0]
+@@1:	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
+	mov	bl, byte ptr es:[OPND_SIZE]
 	xor	bh, bh
-	mov	cl, byte ptr [bx+V_1E9B]
-	mov	byte ptr ds:[V_722A], cl
-	mov	al, byte ptr ds:[V_7222]
+	mov	cl, byte ptr [bx+OPERAND_BITS_BY_SIZE]
+	mov	byte ptr ds:[FIELD_REGISTER_BITS], cl
+	mov	al, byte ptr ds:[FIELD_SHIFT]
 	sub	cl, al
 	cmp	al, cl
 	jbe	@@2
-	mov	byte ptr ds:[V_7222], cl
-	not	byte ptr ds:[V_7223]
+	mov	byte ptr ds:[FIELD_SHIFT], cl
+	not	byte ptr ds:[FIELD_ROTATE_RIGHT]
 @@2:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@4
-	mov	es, word ptr ds:[V_721E]
-	call	far ptr sub_C0F9B_6463
+	mov	es, word ptr ds:[FIELD_REGISTER_OPERAND]
+	call	far ptr REGISTER_HALVES
 	jb	@@4
-	mov	al, byte ptr ds:[V_7222]
-	mov	ah, byte ptr ds:[V_7223]
-	mov	bl, byte ptr ds:[V_722A]
+	mov	al, byte ptr ds:[FIELD_SHIFT]
+	mov	ah, byte ptr ds:[FIELD_ROTATE_RIGHT]
+	mov	bl, byte ptr ds:[FIELD_REGISTER_BITS]
 	shr	bl, 1
 	sub	al, bl
 	jns	@@3
@@ -1390,29 +1446,32 @@ sub_CODE0_7456:	cmp	byte ptr ds:[V_7222], 0
 	neg	al
 @@3:	mov	bl, al
 	inc	bl
-	cmp	bl, byte ptr ds:[V_7222]
+	cmp	bl, byte ptr ds:[FIELD_SHIFT]
 	jae	@@4
-	mov	byte ptr ds:[V_7222], al
-	mov	byte ptr ds:[V_7223], ah
-	call	sub_CODE0_74E9
-	call	sub_CODE0_6FE9
-@@4:	mov	ch, byte ptr ds:[V_7222]
-	mov	cl, byte ptr ds:[V_7223]
+	mov	byte ptr ds:[FIELD_SHIFT], al
+	mov	byte ptr ds:[FIELD_ROTATE_RIGHT], ah
+	call	REGISTER_OPERANDS
+	call	ENC_XCHG
+@@4:	mov	ch, byte ptr ds:[FIELD_SHIFT]
+	mov	cl, byte ptr ds:[FIELD_ROTATE_RIGHT]
 	and	cl, 8
-sub_CODE0_74CB:	and	ch, ch
+; SHIFT_FIELD_REGISTER: the value register (FIELD_REGISTER_OPERAND) shifted or rotated by the
+; constant CH with the reg field CL; nothing for 0. FASTIMUL uses it for its source.
+SHIFT_FIELD_REGISTER:	and	ch, ch
 	je	@@1
 	push	cx
 	call	NEW_OPERAND
-	mov	ds, word ptr ds:[V_721E]
-	call	sub_CODE0_74FA
+	mov	ds, word ptr ds:[FIELD_REGISTER_OPERAND]
+	call	COPY_OPERAND_FROM_DS
 	push	es
 	call	NEW_OPERAND
 	pop	ax
 	pop	cx
-	mov	byte ptr es:[0Ah], ch
+	mov	byte ptr es:[OPND_VALUE], ch
 	jmp	ENC_SHIFT_ROTATE_BODY
 @@1:	ret
-sub_CODE0_74E9:	push	dx
+; REGISTER_OPERANDS: AX and ES = new operands for the register symbols CX and DX.
+REGISTER_OPERANDS:	push	dx
 	mov	ax, cx
 	mov	dx, ax
 	call	TERM_SYMBOL
@@ -1422,29 +1481,39 @@ sub_CODE0_74E9:	push	dx
 	call	TERM_SYMBOL
 	pop	ax
 	ret
-sub_CODE0_74FA:	xor	si, si
+; COPY_OPERAND_FROM_DS: the operand at DS:0 copied to ES:0 (14h words); DS = SS again; CX, SI and
+; DI are used.
+COPY_OPERAND_FROM_DS:	xor	si, si
 	xor	di, di
 	mov	cx, 14h
 	rep movsw
 	push	ss
 	pop	ds
 	ret
-sub_CODE0_7506:	call	START_TWO_OPERANDS
+; ENC_FLAG_LOGIC_BODY: the encoder of SETFLAG, MASKFLAG and FLIPFLAG, that is OR, AND and XOR (CL
+; the reg field), which with a constant are made as small as its bits allow (NARROW_FLAG_OPERANDS,
+; CH = 0FFh for MASKFLAG).
+ENC_FLAG_LOGIC_BODY:	call	START_TWO_OPERANDS
 	call	SOURCE_IS_IMMEDIATE
-	jb	L_CODE0_752D
+	jb	ARITHMETIC_REGISTER
 	call	MATCH_SIZES_OR_IMMEDIATE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
 	mov	dl, ch
-	call	far ptr sub_C0F9B_6412
+	call	far ptr NARROW_FLAG_OPERANDS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	jmp	short L_CODE0_7577
+	jmp	short ARITHMETIC_IMMEDIATE
+; ENC_ARITHMETIC_BODY: the encoding ENC_ARITHMETIC chooses (its operands checked, the bytes
+; emitted): AX the left operand, ES the right, CL the operation in the reg field's place (0 ADD to
+; 38h CMP).
 ENC_ARITHMETIC_BODY:	call	START_TWO_OPERANDS
 	call	SOURCE_IS_IMMEDIATE
-	jae	L_CODE0_756D
-L_CODE0_752D:	call	MATCH_SIZES
+	jae	ARITHMETIC_IMMEDIATE_SIZES
+; ARITHMETIC_REGISTER: a register or memory as the right operand: the opcode CL with the direction
+; and word bits.
+ARITHMETIC_REGISTER:	call	MATCH_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	je	@@1
 	mov	al, cl
 	xor	al, 38h
@@ -1463,13 +1532,17 @@ L_CODE0_752D:	call	MATCH_SIZES
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_OPCODE_CH_SIZED
 	jmp	FLUSH_EMITTED
-L_CODE0_756D:	call	MATCH_SIZES_OR_IMMEDIATE
+; ARITHMETIC_IMMEDIATE_SIZES: a constant as the right operand: it takes the left's size, then
+; ARITHMETIC_IMMEDIATE.
+ARITHMETIC_IMMEDIATE_SIZES:	call	MATCH_SIZES_OR_IMMEDIATE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
-L_CODE0_7577:	call	EMIT_OPERAND_SIZE
+; ARITHMETIC_IMMEDIATE: the operation CL with the constant RIGHT_OPERAND: the short form for AL, AX
+; and EAX, or 80h, 81h or 83h.
+ARITHMETIC_IMMEDIATE:	call	EMIT_OPERAND_SIZE
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@2
 	mov	ax, word ptr es:[OPND_BASE]
 	call	REGISTER_NUMBER
@@ -1522,7 +1595,7 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	jne	@@1
 	test	byte ptr es:[OPND_FLAGS], OPNDF_REGISTER+OPNDF_MEMORY
 	je	@@5
-@@1:	call	sub_CODE0_8E17
+@@1:	call	IS_PLAIN_REGISTER
 	jne	@@4
 	call	NEED_WORD_SIZE
 	call	NEED_REGISTER
@@ -1537,8 +1610,8 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	or	al, 50h
 	call	EMIT_BYTE
 	jmp	FLUSH_EMITTED
-@@2:	call	NEED_WORD_386
-	call	sub_CODE0_8EE3
+@@2:	call	SIZE_WORD_ONLY
+	call	EMIT_OPSIZE
 	mov	al, cl
 	shl	al, 1
 	shl	al, 1
@@ -1550,7 +1623,7 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	jmp	FLUSH_EMITTED
 @@3:	mov	ah, 0Fh
 	or	al, 80h
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
 @@4:	jmp	short @@9
 @@5:	mov	es, word ptr ds:[LEFT_OPERAND]
@@ -1560,7 +1633,7 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	je	@@6
 	mov	ax, E_BRACKETS_IGNORED+ERRF_WARNING
 	call	ERROR_REPORT_AX
-@@6:	call	sub_CODE0_81E7
+@@6:	call	NEED_PUSH_SIZE
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P186
 	je	@@8
 	call	EMIT_OPERAND_SIZE
@@ -1579,41 +1652,41 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	jmp	FLUSH_EMITTED
 @@8:	call	WORD_VALUE
 	mov	ax, 5055h
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	mov	ax, 8BECh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	mov	ax, 0C746h
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	mov	al, 2
 	call	EMIT_BYTE
 	call	EMIT_IMM16
 	mov	al, 5Dh
 	call	EMIT_BYTE
 	jmp	FLUSH_EMITTED
-@@9:	call	sub_CODE0_821F
+@@9:	call	NEED_POINTER_SIZE
 	mov	al, byte ptr es:[OPND_SIZE]
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@10
 	cmp	al, TC_DWORD
 	jne	@@12
-	mov	ax, 202h
+	mov	ax, TC_WORD*100h+2
 	mov	dl, ah
 	jmp	short @@13
-@@10:	cmp	al, 4
+@@10:	cmp	al, TC_QWORD
 	je	@@11
-	cmp	al, 5
+	cmp	al, TC_PWORD
 	jne	@@12
-	mov	ax, 204h
-	mov	dl, 3
+	mov	ax, TC_WORD*100h+4
+	mov	dl, TC_DWORD
 	jmp	short @@13
-@@11:	mov	ax, 304h
+@@11:	mov	ax, TC_DWORD*100h+4
 	mov	dl, ah
 	jmp	short @@13
 @@12:	call	EMIT_OPERAND_SIZE
 	mov	cx, 0FF30h
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
-@@13:	mov	byte ptr es:[0], dl
+@@13:	mov	byte ptr es:[OPND_SIZE], dl
 	push	si
 	push	ax
 	push	es
@@ -1627,11 +1700,11 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	rep movsb
 	push	ss
 	pop	ds
-	mov	byte ptr es:[0], ah
+	mov	byte ptr es:[OPND_SIZE], ah
 	xor	ah, ah
 	add	word ptr es:[OPND_VALUE], ax
 	adc	word ptr es:[OPND_VALUE_HIGH], 0
-	adc	byte ptr es:[24h], ah
+	adc	byte ptr es:[OPND_VALUE_TOP], ah
 	call	EMIT_OPERAND_SIZE
 	mov	cx, 0FF30h
 	call	EMIT_OPCODE_CH
@@ -1645,8 +1718,8 @@ ENC_PUSH:	call	START_ONE_OPERAND
 	jmp	FLUSH_EMITTED
 ; ENC_POP: the encoder of POP.
 ENC_POP:	call	START_ONE_OPERAND
-	call	sub_CODE0_821C
-	call	sub_CODE0_8E17
+	call	NEED_POINTER_SIZE_BRACKETS
+	call	IS_PLAIN_REGISTER
 	jne	@@5
 	call	NEED_REGISTER
 	mov	ax, word ptr es:[OPND_BASE]
@@ -1660,8 +1733,8 @@ ENC_POP:	call	START_ONE_OPERAND
 	or	al, 58h
 	call	EMIT_BYTE
 	jmp	FLUSH_EMITTED
-@@1:	call	NEED_WORD_386
-	call	sub_CODE0_8EE3
+@@1:	call	SIZE_WORD_ONLY
+	call	EMIT_OPSIZE
 	mov	al, cl
 	cmp	al, 1
 	je	@@2
@@ -1680,7 +1753,7 @@ ENC_POP:	call	START_ONE_OPERAND
 	je	@@4
 	mov	ah, 0Fh
 	or	al, 81h
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
 @@4:	mov	cx, E_WRONG_PROCESSOR
 	call	ERROR_REPORT
@@ -1692,24 +1765,24 @@ ENC_POP:	call	START_ONE_OPERAND
 	jne	@@6
 	cmp	al, TC_DWORD
 	jne	@@8
-	mov	ax, 202h
+	mov	ax, TC_WORD*100h+2
 	mov	dl, ah
 	jmp	short @@9
-@@6:	cmp	al, 4
+@@6:	cmp	al, TC_QWORD
 	je	@@7
-	cmp	al, 5
+	cmp	al, TC_PWORD
 	jne	@@8
-	mov	ax, 204h
-	mov	dl, 3
+	mov	ax, TC_WORD*100h+4
+	mov	dl, TC_DWORD
 	jmp	short @@9
-@@7:	mov	ax, 304h
+@@7:	mov	ax, TC_DWORD*100h+4
 	mov	dl, ah
 	jmp	short @@9
 @@8:	call	EMIT_OPERAND_SIZE
 	mov	cx, 8F00h
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
-@@9:	mov	byte ptr es:[0], dl
+@@9:	mov	byte ptr es:[OPND_SIZE], dl
 	push	si
 	push	ax
 	push	es
@@ -1721,11 +1794,11 @@ ENC_POP:	call	START_ONE_OPERAND
 	mov	di, 0
 	mov	cx, 28h
 	rep movsb
-	mov	byte ptr es:[0], ah
+	mov	byte ptr es:[OPND_SIZE], ah
 	xor	ah, ah
 	add	word ptr es:[OPND_VALUE], ax
 	adc	word ptr es:[OPND_VALUE_HIGH], 0
-	adc	byte ptr es:[24h], ah
+	adc	byte ptr es:[OPND_VALUE_TOP], ah
 	mov	ax, es
 	pop	es
 	push	ax
@@ -1765,16 +1838,19 @@ ENC_ENTERW:	call	START_TWO_OPERANDS
 ENC_ENTERD:	call	START_TWO_OPERANDS
 	call	EMIT_OPSIZE_32
 	jmp	ENTER_OPERANDS
-; INS_IMUL_3_OPERANDS, INS_IMUL_2_OPERANDS: IMUL with three operands (reg, r/m, immediate), or two.
+; INS_IMUL_3_OPERANDS: IMUL with three operands: DX the register, AX the register or memory, ES the
+; constant.
 INS_IMUL_3_OPERANDS:	call	START_THREE_OPERANDS
-	call	sub_CODE0_86AE
+	call	IMUL_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REGISTER
 	mov	es, word ptr ds:[MIDDLE_OPERAND]
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	VALUE_BY_SIZE
-L_CODE0_78B9:	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
+; IMUL_3_EMIT: IMUL register, register or memory, constant, with the operands already checked: 6Bh
+; with a byte when the constant fits a signed one, else 69h.
+IMUL_3_EMIT:	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
 	call	EMIT_OPERAND_SIZE
 	mov	ch, 69h
 	call	IS_SIGNED_BYTE
@@ -1794,6 +1870,7 @@ L_CODE0_78B9:	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_IMMEDIATE
 	jmp	FLUSH_EMITTED
+; INS_IMUL_2_OPERANDS: IMUL with two operands: a register, and a constant or a register or memory.
 INS_IMUL_2_OPERANDS:	call	START_TWO_OPERANDS
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
 	call	SOURCE_IS_IMMEDIATE
@@ -1842,7 +1919,7 @@ ENC_INS:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_NOT_SCALAR
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_80B2
+	call	NEED_REGISTER_SIZE
 	call	ERROR_IMMEDIATE
 	call	EMIT_OPERAND_SIZE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -1861,16 +1938,20 @@ ENC_INS:	call	START_TWO_OPERANDS
 ; ENC_DESCRIPTOR_TABLE_BODY: the encoding ENC_DESCRIPTOR_TABLE chooses (its operands checked, the
 ; bytes emitted).
 ENC_DESCRIPTOR_TABLE_BODY:	call	START_ONE_OPERAND
-	call	sub_CODE0_81B3
+	call	NEED_QWORD_OR_PWORD
 	call	ERROR_IMMEDIATE
-	call	sub_CODE0_8EE3
+	call	EMIT_OPSIZE
 	call	EMIT_0F_OPCODE
 	jmp	FLUSH_EMITTED
+; ENC_SYSTEM_SEGMENT_EMIT: the encoding ENC_SYSTEM_SEGMENT_BODY chooses (its operands checked, the
+; bytes emitted).
 ENC_SYSTEM_SEGMENT_EMIT:	call	START_ONE_OPERAND
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	call	NEED_REG_OR_MEMORY
 	call	EMIT_0F_OPCODE
 	jmp	FLUSH_EMITTED
+; ENC_BOUND: the encoder of BOUND, CL the opcode: a register, and memory of twice its size
+; (MATCH_WIDER_RIGHT) or, in Ideal mode, of the same size.
 ENC_BOUND:	call	START_TWO_OPERANDS
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	@@1
@@ -1890,9 +1971,9 @@ ENC_BOUND:	call	START_TWO_OPERANDS
 ; INS_ARPL_BODY: the encoding INS_ARPL chooses (its operands checked, the bytes emitted).
 INS_ARPL_BODY:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	mov	es, word ptr ds:[RIGHT_OPERAND]
-	call	sub_CODE0_805A
+	call	SIZE_WORD
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REGISTER
@@ -1901,6 +1982,8 @@ INS_ARPL_BODY:	call	START_TWO_OPERANDS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_OPCODE_CH
 	jmp	FLUSH_EMITTED
+; ENC_LOAD_ACCESS_BODY: the encoding ENC_LOAD_ACCESS chooses, CL the second opcode byte: a register
+; and a register or memory of one size, word or doubleword.
 ENC_LOAD_ACCESS_BODY:	call	START_TWO_OPERANDS
 	call	SAME_WORD_SIZES
 	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -1925,14 +2008,14 @@ ENC_BIT_TEST_BODY:	call	START_TWO_OPERANDS
 	call	BYTE_VALUE
 	mov	ch, 0BAh
 	mov	es, word ptr ds:[LEFT_OPERAND]
-	call	sub_CODE0_806A
+	call	NEED_WORD_SIZE_BRACKETS
 	call	NEED_REG_OR_MEMORY
 	call	EMIT_OPERAND_SIZE
 	call	EMIT_0F_OPCODE
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	EMIT_IMM8
 	jmp	FLUSH_EMITTED
-@@2:	call	sub_CODE0_8471
+@@2:	call	SAME_WORD_SIZES_SCALAR
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	NEED_REGISTER
 	mov	ch, cl
@@ -1943,12 +2026,13 @@ ENC_BIT_TEST_BODY:	call	START_TWO_OPERANDS
 	call	NEED_REG_OR_MEMORY
 	call	EMIT_0F_OPCODE
 	jmp	FLUSH_EMITTED
+; ENC_BIT_SCAN_BODY: the encoding ENC_BIT_SCAN chooses, CL the second opcode byte (its operands
+; checked, the bytes emitted).
 ENC_BIT_SCAN_BODY:	call	START_TWO_OPERANDS
 	mov	ax, word ptr ds:[LEFT_OPERAND]
 	xchg	word ptr ds:[RIGHT_OPERAND], ax
 	mov	word ptr ds:[LEFT_OPERAND], ax
-; ENC_BIT_SCAN_BODY: the encoding ENC_BIT_SCAN chooses (its operands checked, the bytes emitted).
-	call	sub_CODE0_8471
+	call	SAME_WORD_SIZES_SCALAR
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -1989,7 +2073,7 @@ ENC_DOUBLE_SHIFT_EMIT:	push	es
 	pop	ax
 	call	START_THREE_OPERANDS
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
-	call	sub_CODE0_8471
+	call	SAME_WORD_SIZES_SCALAR
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	NEED_REG_OR_MEMORY
 	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -1999,7 +2083,7 @@ ENC_DOUBLE_SHIFT_EMIT:	push	es
 	call	EMIT_OPERAND_SIZE
 	mov	es, word ptr ds:[MIDDLE_OPERAND]
 	call	ERROR_NOT_SCALAR
-	call	sub_CODE0_8E17
+	call	IS_PLAIN_REGISTER
 	jne	@@1
 	call	NEED_REGISTER
 	mov	ax, word ptr es:[OPND_BASE]
@@ -2039,14 +2123,16 @@ ENC_LOAD_FAR_386_BODY:	call	START_TWO_OPERANDS
 	jmp	FLUSH_EMITTED
 ; ENC_BSWAP: the encoder of BSWAP.
 ENC_BSWAP:	call	START_ONE_OPERAND
-	call	sub_CODE0_806A
+	call	NEED_WORD_SIZE_BRACKETS
 	call	NEED_REGISTER
 	call	EMIT_OPERAND_SIZE
 	call	REGISTER_FIELD
 	or	al, 0C8h
 	mov	ah, 0Fh
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	FLUSH_EMITTED
+; ENC_EXCHANGE_ADD_BODY: the encoding ENC_EXCHANGE_ADD chooses, CL the second opcode byte: a
+; register or memory, and a register of the same size.
 ENC_EXCHANGE_ADD_BODY:	call	START_TWO_OPERANDS
 	call	MATCH_SIZES
 	mov	es, word ptr ds:[LEFT_OPERAND]
@@ -2315,12 +2401,15 @@ EMIT_FPU_OPCODE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_EMUL
 @@5:	mov	al, 9Bh
 	call	EMIT_BYTE
 	jmp	short EMIT_OPCODE_CH
+; EMIT_OPCODE_CH_SIZED: the operand-size prefix by the operand ES's size, then
+; EMIT_OPCODE_CH_WORD_BIT.
 EMIT_OPCODE_CH_SIZED:	call	EMIT_OPERAND_SIZE
-; EMIT_OPCODE_CH_SIZED, EMIT_OPCODE_CH: the opcode CH (word bit set unless a byte operand),
-; after the CS override check, then the ModR/M byte and displacement.
-sub_CODE0_7E4F:	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
+; EMIT_OPCODE_CH_WORD_BIT: EMIT_OPCODE_CH with the word bit set unless ES is a byte operand.
+EMIT_OPCODE_CH_WORD_BIT:	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
 	je	EMIT_OPCODE_CH
 	or	ch, 1
+; EMIT_OPCODE_CH: the prefixes the operand ES needs (EMIT_SEGMENT_PREFIX), the opcode CH, then the
+; ModR/M byte with the reg field CL and the displacement.
 EMIT_OPCODE_CH:	call	EMIT_SEGMENT_PREFIX
 ; EMIT_OPCODE_MODRM: the opcode byte CH, then the ModR/M bytes.
 EMIT_OPCODE_MODRM:	mov	al, ch
@@ -2342,7 +2431,7 @@ EMIT_FPU_REGISTER_FORM:	testflag	word ptr ds:[MODE_FLAGS], MODEF_EMUL
 @@3:	mov	ax, cx
 	or	al, 0C0h
 	or	al, byte ptr es:[OPND_VALUE]
-	jmp	sub_CODE0_6AA0
+	jmp	EMIT_AH_AL
 ; EMIT_0F_OPCODE_SIZED, EMIT_0F_OPCODE: a two-byte opcode 0Fh, CH (word bit set unless a byte
 ; operand), then the ModR/M byte and displacement.
 EMIT_0F_OPCODE_SIZED:	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
@@ -2351,7 +2440,7 @@ EMIT_0F_OPCODE_SIZED:	cmp	byte ptr es:[OPND_SIZE], TC_BYTE
 EMIT_0F_OPCODE:	call	EMIT_SEGMENT_PREFIX
 	mov	ah, 0Fh
 	mov	al, ch
-	call	sub_CODE0_6AA0
+	call	EMIT_AH_AL
 	jmp	EMIT_MODRM
 ; START_OPERAND_ONLY: an encoder begins with the operand ES kept (LEFT_OPERAND) and the line's code
 ; bytes cleared, not resolved.
@@ -2373,7 +2462,9 @@ START_TWO_OPERANDS:	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0
 	mov	word ptr ds:[LEFT_OPERAND], ax
 	mov	word ptr ds:[RIGHT_OPERAND], es
 	call	CLEAR_EMITTED
-sub_CODE0_7ECC:	mov	es, word ptr ds:[LEFT_OPERAND]
+; RESOLVE_TWO_OPERANDS: LEFT_OPERAND and RIGHT_OPERAND made final (RESOLVE_OPERAND); CX is kept, ES
+; = the right one.
+RESOLVE_TWO_OPERANDS:	mov	es, word ptr ds:[LEFT_OPERAND]
 	push	cx
 	call	RESOLVE_OPERAND
 	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -2484,7 +2575,7 @@ ERROR_NOT_SCALAR:	test	byte ptr es:[OPND_SIZE], TC_TYPED
 	pop	cx
 	mov	ax, E_NEED_SCALAR_TYPE
 	jmp	ERROR_REPORT_AX
-; WARN_NEEDS_BRACKETS: an address operand ES written without brackets (OPND_SIZE bit 7) is made a
+; WARN_NEEDS_BRACKETS: an address operand ES written without brackets (TC_TYPED) is made a
 ; memory operand (MAKE_MEMORY_OPERAND) in any mode; in Ideal mode with the warning on
 ; (WARNF_BRK), "Pointer expression needs brackets" (E_POINTER_NEEDS_BRACKETS).
 WARN_NEEDS_BRACKETS:	test	byte ptr es:[OPND_SIZE], TC_TYPED
@@ -2526,11 +2617,9 @@ ERROR_ILLEGAL_SIZE	label	near
 	mov	byte ptr es:[OPND_SIZE], TC_NONE
 	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	ERROR_REPORT_AX
+; SIZE_BYTE: MATCH_OPERAND_SIZE with a byte, after WARN_NEEDS_BRACKETS.
 SIZE_BYTE:	call	WARN_NEEDS_BRACKETS
-; SIZE_BYTE, SIZE_WORD, SIZE_TBYTE: MATCH_OPERAND_SIZE with a byte, a word, or ten bytes (the size
-; codes at +0, as DEFINE_DATA's: 1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten
-; bytes).
-	mov	al, 1
+	mov	al, TC_BYTE
 ; MATCH_OPERAND_SIZE: give the operand ES the size AL (OPND_SIZE), always; when it already had
 ; another nonzero size, "Argument to operation or instruction has illegal size" (error
 ; E_ILLEGAL_ARGUMENT_SIZE). (The code after it, at (*1), has no label and is never reached.)
@@ -2551,24 +2640,23 @@ MATCH_OPERAND_SIZE:	cmp	byte ptr es:[OPND_SIZE], TC_NONE
 @@3:	mov	byte ptr es:[OPND_SIZE], TC_WORD
 	mov	ax, E_NEED_TYPE_OVERRIDE+ERRF_WARNING
 	jmp	ERROR_REPORT_AX
-sub_CODE0_805A:	call	WARN_NEEDS_BRACKETS
-NEED_WORD_386:	mov	al, 2
+; SIZE_WORD: MATCH_OPERAND_SIZE with a word, after WARN_NEEDS_BRACKETS.
+SIZE_WORD:	call	WARN_NEEDS_BRACKETS
+; SIZE_WORD_ONLY: MATCH_OPERAND_SIZE with a word.
+SIZE_WORD_ONLY:	mov	al, TC_WORD
 	jmp	MATCH_OPERAND_SIZE
-sub_CODE0_8061:	mov	al, 3
+; SIZE_DWORD: MATCH_OPERAND_SIZE with a doubleword.
+SIZE_DWORD:	mov	al, TC_DWORD
 	jmp	MATCH_OPERAND_SIZE
-sub_CODE0_8065:	call	ERROR_NOT_SCALAR
+; NEED_WORD_SIZE_SCALAR: NEED_WORD_SIZE for an operand that must not be an address
+; (ERROR_NOT_SCALAR).
+NEED_WORD_SIZE_SCALAR:	call	ERROR_NOT_SCALAR
 	jmp	short NEED_WORD_SIZE
-sub_CODE0_806A:	call	WARN_NEEDS_BRACKETS
-; NEED_WORD_SIZE, NEED_REGISTER_SIZE, NEED_REAL_SIZE, NEED_REAL_OR_TBYTE, NEED_INTEGER_SIZE,
-; NEED_WORD_OR_DWORD, NEED_JUMP_SIZE, NEED_QWORD_OR_PWORD, NEED_POINTER_SIZE, NEED_WORD_386: the
-; operand ES must have a size the instruction takes (codes 1 byte, 2 word, 3 doubleword, 4
-; quadword, 5 six bytes, 6 ten bytes): a word, or a doubleword under .386; a byte or word, or a
-; doubleword under .386; a doubleword or quadword (a real); those or ten bytes; a word, doubleword
-; or quadword (an integer); a word or doubleword; a word, doubleword or quadword, or six bytes
-; under .386 (an indirect jump); a quadword or six bytes; a word or doubleword, or six bytes under
-; .386 (PUSH, POP, CALL arguments); a word, or a doubleword under .386. A missing size is given or
-; reported (error E_NEED_TYPE_OVERRIDE; NEED_WORD_386 lets it pass), a wrong one reported (error
-; E_ILLEGAL_ARGUMENT_SIZE).
+; NEED_WORD_SIZE_BRACKETS: NEED_WORD_SIZE after WARN_NEEDS_BRACKETS.
+NEED_WORD_SIZE_BRACKETS:	call	WARN_NEEDS_BRACKETS
+; NEED_WORD_SIZE: the operand ES must be a word, or a doubleword under .386: else error
+; E_ILLEGAL_ARGUMENT_SIZE. No size: a word, or under .386 the warning E_NEED_TYPE_OVERRIDE and the
+; segment's word size.
 NEED_WORD_SIZE:	call	OPERAND_TYPE_SIZE
 	jb	@@2
 	mov	al, byte ptr es:[OPND_SIZE]
@@ -2595,10 +2683,16 @@ ERROR_DEFAULT_SIZE:	push	ax
 	mov	byte ptr es:[OPND_SIZE], al
 	pop	ax
 	jmp	ERROR_REPORT_AX
-sub_CODE0_80AD:	call	ERROR_NOT_SCALAR
-	jmp	short L_CODE0_80B5
-sub_CODE0_80B2:	call	WARN_NEEDS_BRACKETS
-L_CODE0_80B5:	call	OPERAND_TYPE_SIZE
+; NEED_REGISTER_SIZE_SCALAR: CHECK_REGISTER_SIZE for an operand that must not be an address
+; (ERROR_NOT_SCALAR).
+NEED_REGISTER_SIZE_SCALAR:	call	ERROR_NOT_SCALAR
+	jmp	short CHECK_REGISTER_SIZE
+; NEED_REGISTER_SIZE: CHECK_REGISTER_SIZE after WARN_NEEDS_BRACKETS.
+NEED_REGISTER_SIZE:	call	WARN_NEEDS_BRACKETS
+; CHECK_REGISTER_SIZE: the operand ES must be a byte, a word, or a doubleword under .386: else
+; error E_ILLEGAL_ARGUMENT_SIZE; no size gives the warning E_NEED_TYPE_OVERRIDE; both then set the
+; segment's word size.
+CHECK_REGISTER_SIZE:	call	OPERAND_TYPE_SIZE
 	jb	@@2
 	mov	al, byte ptr es:[OPND_SIZE]
 	cmp	al, TC_QWORD
@@ -2613,12 +2707,15 @@ L_CODE0_80B5:	call	OPERAND_TYPE_SIZE
 	jmp	ERROR_DEFAULT_SIZE
 @@3:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	ERROR_DEFAULT_SIZE
-sub_CODE0_80D9:	call	WARN_NEEDS_BRACKETS
-; SIZE_TBYTE: MATCH_OPERAND_SIZE with ten bytes (size code 6).
-	mov	al, 6
+; SIZE_TBYTE: MATCH_OPERAND_SIZE with ten bytes, after WARN_NEEDS_BRACKETS.
+SIZE_TBYTE:	call	WARN_NEEDS_BRACKETS
+	mov	al, TC_TBYTE
 	jmp	MATCH_OPERAND_SIZE
-sub_CODE0_80E1:	call	WARN_NEEDS_BRACKETS
-NEED_REAL_SIZE:	call	OPERAND_TYPE_SIZE
+; NEED_REAL_SIZE: CHECK_REAL_SIZE after WARN_NEEDS_BRACKETS.
+NEED_REAL_SIZE:	call	WARN_NEEDS_BRACKETS
+; CHECK_REAL_SIZE: the operand ES must be a doubleword or quadword: else error
+; E_ILLEGAL_ARGUMENT_SIZE or the warning E_NEED_TYPE_OVERRIDE, and the size a quadword.
+CHECK_REAL_SIZE:	call	OPERAND_TYPE_SIZE
 	jb	@@1
 	mov	al, byte ptr es:[OPND_SIZE]
 	cmp	al, TC_DWORD
@@ -2652,9 +2749,9 @@ NEED_REAL_OR_TBYTE:	call	WARN_NEEDS_BRACKETS
 	jmp	ERROR_SIZE_REAL
 @@2:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	ERROR_SIZE_REAL
+; NEED_INTEGER_SIZE: the operand ES must be a word, doubleword or quadword (FILD, FISTP): else
+; error E_ILLEGAL_ARGUMENT_SIZE or the warning E_NEED_TYPE_OVERRIDE.
 NEED_INTEGER_SIZE:	call	WARN_NEEDS_BRACKETS
-; NEED_INTEGER_SIZE: the operand ES must be a word, doubleword or quadword (FILD, FISTP): else error
-; E_ILLEGAL_ARGUMENT_SIZE or E_NEED_TYPE_OVERRIDE.
 	call	OPERAND_TYPE_SIZE
 	jb	@@1
 	mov	al, byte ptr es:[OPND_SIZE]
@@ -2685,9 +2782,9 @@ NEED_WORD_OR_DWORD:	call	WARN_NEEDS_BRACKETS
 @@2:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 @@3:	mov	byte ptr es:[OPND_SIZE], TC_DWORD
 	jmp	ERROR_REPORT_AX
-sub_CODE0_8177:	call	WARN_NEEDS_BRACKETS
 ; NEED_JUMP_SIZE: an indirect jump's operand size: word to quadword, six bytes only under .386; a
-; missing size gets the segment's word size (in Ideal mode error E_NEED_TYPE_OVERRIDE).
+; missing size gets the segment's word size (in Ideal mode with the warning E_NEED_TYPE_OVERRIDE).
+NEED_JUMP_SIZE:	call	WARN_NEEDS_BRACKETS
 	call	OPERAND_TYPE_SIZE
 	jb	@@2
 	mov	al, byte ptr es:[OPND_SIZE]
@@ -2712,7 +2809,7 @@ sub_CODE0_8177:	call	WARN_NEEDS_BRACKETS
 	jmp	ERROR_DEFAULT_SIZE
 ; NEED_QWORD_OR_PWORD: the operand ES must be a quadword or six bytes: none becomes six bytes (in
 ; Ideal mode error E_NEED_TYPE_OVERRIDE).
-sub_CODE0_81B3:	call	WARN_NEEDS_BRACKETS
+NEED_QWORD_OR_PWORD:	call	WARN_NEEDS_BRACKETS
 	call	OPERAND_TYPE_SIZE
 	jb	@@1
 	mov	al, byte ptr es:[OPND_SIZE]
@@ -2730,7 +2827,8 @@ sub_CODE0_81B3:	call	WARN_NEEDS_BRACKETS
 @@3:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 @@4:	mov	byte ptr es:[OPND_SIZE], TC_PWORD
 	jmp	ERROR_REPORT_AX
-sub_CODE0_81E7:	call	ERROR_NOT_SCALAR
+; NEED_PUSH_SIZE: PUSH_OPERAND_SIZE for an operand that must not be an address (ERROR_NOT_SCALAR).
+NEED_PUSH_SIZE:	call	ERROR_NOT_SCALAR
 ; PUSH_OPERAND_SIZE: a pushed constant's size: one CONSTANT_SIZE leaves without a size becomes a
 ; word, or a doubleword when IS_32BIT_OPERAND (a 32-bit segment or override under .386); a sized
 ; one must be at most a word, or a doubleword under .386, else error E_ILLEGAL_ARGUMENT_SIZE and the
@@ -2753,11 +2851,13 @@ PUSH_OPERAND_SIZE:	call	CONSTANT_SIZE
 @@3:	ret
 @@4:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	ERROR_DEFAULT_SIZE
-; NEED_POINTER_SIZE: the operand ES must be a word or doubleword, or six bytes under .386 (PUSH,
-; POP, CALL arguments): else error E_ILLEGAL_ARGUMENT_SIZE and the segment's word size; a missing
-; size becomes a word, except under .386 (error E_NEED_TYPE_OVERRIDE and the segment's word size).
-sub_CODE0_821C:	call	WARN_NEEDS_BRACKETS
-sub_CODE0_821F:	call	OPERAND_TYPE_SIZE
+; NEED_POINTER_SIZE_BRACKETS: NEED_POINTER_SIZE after WARN_NEEDS_BRACKETS.
+NEED_POINTER_SIZE_BRACKETS:	call	WARN_NEEDS_BRACKETS
+; NEED_POINTER_SIZE: the operand ES must be a word or doubleword, or under .386 also a quadword or
+; six bytes (PUSH, POP and CALL arguments): else error E_ILLEGAL_ARGUMENT_SIZE and the segment's
+; word size; a missing size becomes a word, except under .386 (the warning E_NEED_TYPE_OVERRIDE and
+; the segment's word size).
+NEED_POINTER_SIZE:	call	OPERAND_TYPE_SIZE
 	jb	@@2
 	mov	al, byte ptr es:[OPND_SIZE]
 	cmp	al, TC_WORD
@@ -2765,7 +2865,7 @@ sub_CODE0_821F:	call	OPERAND_TYPE_SIZE
 	cmp	al, TC_QWORD
 	jae	@@1
 	ret
-@@1:	cmp	al, 6
+@@1:	cmp	al, TC_TBYTE
 	jae	@@4
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@4
@@ -2780,7 +2880,7 @@ sub_CODE0_821F:	call	OPERAND_TYPE_SIZE
 	jmp	ERROR_DEFAULT_SIZE
 ; NEED_WORD_386: the operand ES must be a word, or a doubleword under .386: else error
 ; E_ILLEGAL_ARGUMENT_SIZE; a missing size is let pass.
-sub_CODE0_8257:	call	OPERAND_TYPE_SIZE
+NEED_WORD_386:	call	OPERAND_TYPE_SIZE
 	jb	@@1
 	mov	al, byte ptr es:[OPND_SIZE]
 	cmp	al, TC_WORD
@@ -2847,7 +2947,7 @@ MATCH_SIZES:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	cmp	al, byte ptr es:[OPND_SIZE]
 	jne	@@4
 @@1:	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@3
 	ret
 @@2:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -2948,7 +3048,7 @@ MATCH_WIDER_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	cmp	al, byte ptr es:[OPND_SIZE]
 	jne	@@4
 @@1:	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 4
+	cmp	al, TC_QWORD
 	je	@@3
 	ret
 @@2:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -2962,7 +3062,7 @@ MATCH_WIDER_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	dec	al
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@3
 	ret
 @@3:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
@@ -2990,14 +3090,17 @@ ERROR_WIDER_DEFAULT:	push	ax
 	mov	byte ptr es:[OPND_SIZE], al
 	pop	ax
 	jmp	ERROR_REPORT_AX
-; SAME_WORD_SIZES: the two operands must share one size, a word or (under .386) a doubleword;
-; one without a size takes the other's.
-sub_CODE0_8471:	mov	es, word ptr ds:[RIGHT_OPERAND]
+; SAME_WORD_SIZES_SCALAR: SAME_WORD_SIZES for a right operand that must not be an address
+; (ERROR_NOT_SCALAR).
+SAME_WORD_SIZES_SCALAR:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_NOT_SCALAR
-	jmp	short L_CODE0_8481
+	jmp	short SAME_WORD_SIZES_LEFT
+; SAME_WORD_SIZES: the two operands must share one size, a word or (under .386) a doubleword; one
+; without a size takes the other's.
 SAME_WORD_SIZES:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	WARN_NEEDS_BRACKETS
-L_CODE0_8481:	mov	es, word ptr ds:[LEFT_OPERAND]
+; SAME_WORD_SIZES_LEFT: the rest of SAME_WORD_SIZES, from the left operand on.
+SAME_WORD_SIZES_LEFT:	mov	es, word ptr ds:[LEFT_OPERAND]
 	call	WARN_NEEDS_BRACKETS
 	call	OPERAND_TYPE_SIZE
 	jb	@@2
@@ -3014,7 +3117,7 @@ L_CODE0_8481:	mov	es, word ptr ds:[LEFT_OPERAND]
 	cmp	al, byte ptr es:[OPND_SIZE]
 	jne	@@4
 @@1:	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@3
 	ret
 @@2:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -3030,7 +3133,7 @@ L_CODE0_8481:	mov	es, word ptr ds:[LEFT_OPERAND]
 @@3:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@5
 	ret
-@@4:	mov	ax, 41h
+@@4:	mov	ax, E_OPERAND_TYPES_DIFFER
 	jmp	ERROR_SIZES_DEFAULT
 @@5:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	ERROR_SIZES_DEFAULT
@@ -3057,7 +3160,7 @@ MATCH_FAR_PTR_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	cmp	al, TC_QWORD
 	jae	@@7
 	inc	al
-	cmp	al, 4
+	cmp	al, TC_QWORD
 	jne	@@1
 	inc	al
 @@1:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -3068,7 +3171,7 @@ MATCH_FAR_PTR_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	cmp	al, byte ptr es:[OPND_SIZE]
 	jne	@@5
 @@2:	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 5
+	cmp	al, TC_PWORD
 	je	@@8
 	ret
 @@3:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -3086,7 +3189,7 @@ MATCH_FAR_PTR_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 @@4:	dec	al
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@8
 	ret
 @@5:	mov	ax, E_OPERAND_TYPES_DIFFER
@@ -3110,7 +3213,7 @@ MATCH_FAR_PTR_RIGHT:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	mov	byte ptr es:[OPND_SIZE], al
 	inc	al
-	cmp	al, 4
+	cmp	al, TC_QWORD
 	jne	@@11
 	inc	al
 @@11:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -3171,7 +3274,7 @@ MOVE_EXTEND_SIZES:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	je	@@1
 	cmp	ah, TC_WORD
 	jne	@@4
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	jne	@@5
 @@1:	ret
 @@2:	mov	es, word ptr ds:[RIGHT_OPERAND]
@@ -3185,7 +3288,7 @@ MOVE_EXTEND_SIZES:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	mov	byte ptr es:[OPND_SIZE], TC_DWORD
 	ret
-@@3:	cmp	al, 3
+@@3:	cmp	al, TC_DWORD
 	je	@@7
 	mov	byte ptr es:[OPND_SIZE], TC_BYTE
 	ret
@@ -3200,7 +3303,7 @@ MOVE_EXTEND_SIZES:	mov	es, word ptr ds:[RIGHT_OPERAND]
 @@7:	mov	byte ptr es:[OPND_SIZE], TC_BYTE
 	mov	ax, E_NEED_TYPE_OVERRIDE+ERRF_WARNING
 	jmp	ERROR_REPORT_AX
-sub_CODE0_86AE:	mov	es, word ptr ds:[MIDDLE_OPERAND]
+IMUL_SIZES:	mov	es, word ptr ds:[MIDDLE_OPERAND]
 	call	WARN_NEEDS_BRACKETS
 	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_NOT_SCALAR
@@ -3223,7 +3326,7 @@ sub_CODE0_86AE:	mov	es, word ptr ds:[MIDDLE_OPERAND]
 	jne	@@4
 @@2:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	byte ptr es:[OPND_SIZE], al
-	cmp	al, 3
+	cmp	al, TC_DWORD
 	je	@@8
 	ret
 @@3:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
@@ -3286,7 +3389,9 @@ ERROR_IMMEDIATE:	test	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 @@1:	or	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 	mov	ax, E_ILLEGAL_IMMEDIATE
 	jmp	ERROR_REPORT_AX
-NEED_REG_OR_MEMORY:	call	sub_CODE0_8E17
+; NEED_REG_OR_MEMORY: the operand ES must be a plain register (then NEED_REGISTER) or in memory
+; (else ERROR_IMMEDIATE).
+NEED_REG_OR_MEMORY:	call	IS_PLAIN_REGISTER
 	jne	ERROR_IMMEDIATE
 ; NEED_REGISTER: the operand ES must be a plain register (OPND_FLAGS exactly 40h, with no constant
 ; part): else, in turn, "Illegal memory reference" (OPNDF_MEMORY cleared), "Illegal register
@@ -3336,7 +3441,7 @@ NEED_REGISTER:	mov	al, byte ptr es:[OPND_FLAGS]
 	mov	word ptr es:[OPND_VALUE], ax
 	mov	word ptr es:[OPND_VALUE_HIGH], ax
 	mov	byte ptr es:[OPND_VALUE_TOP], al
-	call	sub_CODE0_95FE
+	call	DROP_RELOCATION
 @@7:	ret
 ; CHECK_NO_REGISTERS, ERROR_REGISTERS_IN_VALUE, NEED_PLAIN_VALUE: an operand that must be a
 ; value cannot hold registers: "Illegal memory reference", "Illegal use of register".
@@ -3389,7 +3494,7 @@ WORD_ADDRESS_VALUE:	test	byte ptr es:[OPND_FLAGS], not (OPNDF_NUMBER_IS_TEXT+OPN
 	jne	@@3
 	sub	byte ptr es:[OPND_RELOC], 2
 	jmp	short @@3
-@@2:	call	sub_CODE0_95FE
+@@2:	call	DROP_RELOCATION
 @@3:	mov	al, byte ptr es:[OPND_VALUE_TOP]
 	cbw
 	cmp	ax, word ptr es:[OPND_VALUE_HIGH]
@@ -3410,7 +3515,7 @@ DWORD_ADDRESS_VALUE:	test	byte ptr es:[OPND_FLAGS], not (OPNDF_NUMBER_IS_TEXT+OP
 	jne	@@2
 	sub	byte ptr es:[OPND_RELOC], 2
 @@2:	ret
-@@3:	jmp	sub_CODE0_95FE
+@@3:	jmp	DROP_RELOCATION
 @@4:	call	ERROR_REGISTERS_IN_VALUE
 	jmp	@@1
 ; NEED_ABSOLUTE: a value with no registers that is not relocatable: else "Relative quantity
@@ -3450,8 +3555,10 @@ RELOC_TO_OFFSET:	mov	al, byte ptr es:[OPND_RELOC]
 	cmp	al, 3
 	jne	CLEAR_RELOCATION_RET
 	sub	byte ptr es:[OPND_RELOC], 2
+; CLEAR_RELOCATION_RET: the return of RELOC_TO_OFFSET.
 CLEAR_RELOCATION_RET:	ret
-CLEAR_RELOCATION:	jmp	sub_CODE0_95FE
+; CLEAR_RELOCATION: go on at DROP_RELOCATION.
+CLEAR_RELOCATION:	jmp	DROP_RELOCATION
 ERROR_REGISTERS_CLEAR:	call	ERROR_REGISTERS_IN_VALUE
 	jmp	RELOC_TO_OFFSET
 ; WORD_VALUE: the operand's constant must fit a word (no registers; else "Constant too large", the
@@ -3651,9 +3758,9 @@ CHECK_CS_ASSUME:	push	cx
 	mov	cx, E_CS_WRONGLY_ASSUMED
 	call	ERROR_REPORT
 	pop	cx
-@@3:	jmp	sub_CODE0_95FE
+@@3:	jmp	DROP_RELOCATION
 ; OPERAND_TYPE_SIZE: an operand with no size takes its pending PTR size and type (OPND_PTR_SIZE
-; without 80h, OPND_PTR_TYPE, when OPSTF_PTR_TYPE is set, which is cleared; not with MODEF_IDEAL);
+; without TC_TYPED, OPND_PTR_TYPE, when OPSTF_PTR_TYPE is set, which is cleared; not with MODEF_IDEAL);
 ; carry when it still has none.
 OPERAND_TYPE_SIZE:	cmp	byte ptr es:[OPND_SIZE], TC_NONE
 	jne	@@2
@@ -3686,16 +3793,16 @@ CONSTANT_SIZE:	call	OPERAND_TYPE_SIZE
 	mov	al, byte ptr es:[OPND_VALUE_TOP]
 	cbw
 	cmp	ax, word ptr es:[OPND_VALUE_HIGH]
-	mov	ah, 3
+	mov	ah, TC_DWORD
 	jne	@@1
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@3
 	cmp	al, byte ptr es:[OPND_VALUE+1]
-	mov	ah, 2
+	mov	ah, TC_WORD
 	jne	@@1
 	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	je	@@3
-	mov	ah, 1
+	mov	ah, TC_BYTE
 	mov	al, byte ptr es:[OPND_RELOC]
 	and	al, 7
 	cmp	al, 5
@@ -3853,9 +3960,9 @@ SHORT_JUMP_REACHES:	cmp	word ptr es:[OPND_SYMBOL], 0
 @@4:	stc
 @@5:	ret
 ; SOURCE_IS_IMMEDIATE: ES = the right operand; carry unless it is an immediate: no carry for an
-; operand with no register or memory bits (OPNDF_REGISTER+OPNDF_MEMORY clear) and OPND_SIZE bit 7
+; operand with no register or memory bits (OPNDF_REGISTER+OPNDF_MEMORY clear) and TC_TYPED
 ; clear, with the warning "Constant assumed to mean immediate constant" (E_BRACKETS_IGNORED) when
-; OPSTF_BRACKETS and WARNF_PQK are set; no carry also for OPND_SIZE exactly 80h with an undefined
+; OPSTF_BRACKETS and WARNF_PQK are set; no carry also for OPND_SIZE exactly TC_TYPED with an undefined
 ; symbol when the left operand is a memory operand (ES is then the left operand).
 SOURCE_IS_IMMEDIATE:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	al, byte ptr es:[OPND_FLAGS]
@@ -3870,7 +3977,7 @@ SOURCE_IS_IMMEDIATE:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	mov	es, word ptr ds:[LEFT_OPERAND]
 	test	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 	jne	@@2
-	cmp	word ptr es:[6], 0
+	cmp	word ptr es:[OPND_SYMBOL], 0
 	jne	@@2
 @@1:	stc
 @@2:	ret
@@ -3882,14 +3989,19 @@ SOURCE_IS_IMMEDIATE:	mov	es, word ptr ds:[RIGHT_OPERAND]
 	call	ERROR_REPORT_AX
 	clc
 	ret
+; OPERAND_ADDRESS_SIZE: AL = the bytes that an offset to the operand ES takes in the code, 2 or 4,
+; and one more for a size prefix when that is not the segment's own size: OPSTF_ADDR32 and
+; OPSTF_ADDR16 choose under .386, else the segment does.
 OPERAND_ADDRESS_SIZE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
-	je	L_CODE0_8E0A
+	je	OFFSET_SIZE_16
 	mov	al, byte ptr es:[OPND_STATE]
 	test	al, OPSTF_ADDR32
-	jne	L_CODE0_8E00
+	jne	OFFSET_SIZE_32
 	test	al, OPSTF_ADDR16
-	jne	L_CODE0_8E0A
-sub_CODE0_8DEE:	mov	ax, word ptr ds:[CURRENT_SEGMENT]
+	jne	OFFSET_SIZE_16
+; SEGMENT_OFFSET_SIZE: AL = 4 when the current segment is a USE32 one, else 2 (also with no segment
+; open).
+SEGMENT_OFFSET_SIZE:	mov	ax, word ptr ds:[CURRENT_SEGMENT]
 	and	ax, ax
 	je	@@1
 	call	SEGMENT_USE32_FLAG
@@ -3898,21 +4010,29 @@ sub_CODE0_8DEE:	mov	ax, word ptr ds:[CURRENT_SEGMENT]
 	ret
 @@1:	mov	al, 2
 	ret
-L_CODE0_8E00:	call	sub_CODE0_8DEE
+; OFFSET_SIZE_32: AL = 4 for a 32-bit offset, 5 in a 16-bit segment.
+OFFSET_SIZE_32:	call	SEGMENT_OFFSET_SIZE
 	cmp	al, 4
-	je	L_CODE0_8E13
+	je	OFFSET_SIZE_RET
 	mov	al, 5
 	ret
-L_CODE0_8E0A:	call	sub_CODE0_8DEE
+; OFFSET_SIZE_16: AL = 2 for a 16-bit offset, 3 in a USE32 segment.
+OFFSET_SIZE_16:	call	SEGMENT_OFFSET_SIZE
 	cmp	al, 2
-	je	L_CODE0_8E13
+	je	OFFSET_SIZE_RET
 	mov	al, 3
-L_CODE0_8E13:	ret
-sub_CODE0_8E14:	call	WARN_NEEDS_BRACKETS
-sub_CODE0_8E17:	mov	al, byte ptr es:[4]
-	and	al, 0C0h
-	xor	al, 40h
+; OFFSET_SIZE_RET: the return of OFFSET_SIZE_32 and OFFSET_SIZE_16.
+OFFSET_SIZE_RET:	ret
+; IS_PLAIN_REGISTER_BRACKETS: IS_PLAIN_REGISTER after WARN_NEEDS_BRACKETS.
+IS_PLAIN_REGISTER_BRACKETS:	call	WARN_NEEDS_BRACKETS
+; IS_PLAIN_REGISTER: zero flag set when the operand ES is a register itself (OPNDF_REGISTER without
+; OPNDF_MEMORY); AL is used.
+IS_PLAIN_REGISTER:	mov	al, byte ptr es:[OPND_FLAGS]
+	and	al, OPNDF_REGISTER+OPNDF_MEMORY
+	xor	al, OPNDF_REGISTER
 	ret
+; IS_32BIT_OPERAND: carry set when, under .386, the operand ES is to be 32 bits wide: by
+; OPSTF_ADDR32 or OPSTF_ADDR16, else by the current segment (USE32).
 IS_32BIT_OPERAND:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@1
 	mov	al, byte ptr es:[OPND_STATE]
@@ -3928,15 +4048,19 @@ IS_32BIT_OPERAND:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 @@1:	ret
 @@2:	stc
 	ret
+; IS_32BIT_ADDRESSING: carry set when the operand ES is addressed with 32 bits, under .386 only: by
+; its OPND_STATE (OPSTF_MEM_ADDR32 or OPSTF_MEM_ADDR16, or with both by whether its base register
+; is a 32-bit one); without them a memory operand whose value does not fit 16 bits is, and any
+; other by the current segment (USE32).
 IS_32BIT_ADDRESSING:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@1
 	ret
 @@1:	mov	al, byte ptr es:[OPND_STATE]
-	and	al, 0Ch
+	and	al, OPSTF_MEM_ADDR16+OPSTF_MEM_ADDR32
 	je	@@2
-	test	al, 4
+	test	al, OPSTF_MEM_ADDR16
 	je	@@4
-	test	al, 8
+	test	al, OPSTF_MEM_ADDR32
 	je	@@5
 	mov	al, byte ptr es:[OPND_FLAGS]
 	test	al, OPNDF_REGISTER
@@ -3967,9 +4091,9 @@ SEGMENT_WORD_SIZE:	mov	ax, word ptr ds:[CURRENT_SEGMENT]
 	je	@@1
 	call	SEGMENT_USE32_FLAG
 	je	@@1
-	mov	al, 3
+	mov	al, TC_DWORD
 	ret
-@@1:	mov	al, 2
+@@1:	mov	al, TC_WORD
 	ret
 ; EMIT_ADSIZE: the address-size prefix (67h) when needed: EMIT_ADSIZE_32 or EMIT_ADSIZE_16 by
 ; IS_32BIT_ADDRESSING.
@@ -4002,7 +4126,9 @@ EMIT_OPERAND_SIZE:	mov	al, byte ptr es:[OPND_SIZE]
 	cmp	al, TC_WORD
 	je	EMIT_OPSIZE_16
 	ret
-sub_CODE0_8EE3:	call	IS_32BIT_OPERAND
+; EMIT_OPSIZE: the operand-size prefix (66h) for an operand without a size of its own
+; (IS_32BIT_OPERAND).
+EMIT_OPSIZE:	call	IS_32BIT_OPERAND
 	jb	EMIT_OPSIZE_32
 ; EMIT_OPSIZE_16, EMIT_OPSIZE_32: the operand-size prefix (66h) when a word (or doubleword) operand
 ; differs from the segment's size; EMIT_OPERAND_SIZE picks by the operand ES.
@@ -4230,7 +4356,7 @@ OPERAND_SEGMENT:	push	cx
 	jne	@@23
 @@21:	sub	byte ptr es:[OPND_RELOC], 2
 	jne	@@22
-	call	sub_CODE0_95FE
+	call	DROP_RELOCATION
 	mov	ax, cx
 	pop	cx
 	and	ax, ax
@@ -4278,8 +4404,8 @@ EMIT_FAR_16:	mov	dh, 2
 	mov	ax, word ptr es:[OPND_VALUE]
 	mov	cx, word ptr es:[OPND_SEGMENT_VALUE]
 	jmp	EMIT_DWORD
-; EMIT_QWORD_ADDRESS, EMIT_PWORD_ADDRESS, EMIT_TBYTE_ADDRESS: an address (its fixup noted) as an 8-,
-; 6- or 10-byte value, the rest filled with its sign.
+; EMIT_QWORD_ADDRESS: the address or value of the operand ES (its fixup noted) as 8 bytes, the rest
+; filled with its sign (EMIT_LONG_VALUE).
 EMIT_QWORD_ADDRESS:	mov	dh, 4
 	call	NOTE_FIXUP
 	mov	ax, word ptr es:[OPND_VALUE]
@@ -4287,7 +4413,8 @@ EMIT_QWORD_ADDRESS:	mov	dh, 4
 	mov	dh, byte ptr es:[OPND_VALUE_TOP]
 	mov	cx, 8
 	jmp	EMIT_LONG_VALUE
-sub_CODE0_9162:	mov	dh, 4
+; EMIT_PWORD_ADDRESS: the same as 6 bytes.
+EMIT_PWORD_ADDRESS:	mov	dh, 4
 	call	NOTE_FIXUP
 	mov	ax, word ptr es:[OPND_VALUE]
 	mov	bx, word ptr es:[OPND_VALUE_HIGH]
@@ -4300,6 +4427,7 @@ EMIT_FAR_32:	mov	dh, 4
 	mov	cx, word ptr es:[OPND_VALUE_HIGH]
 	mov	di, word ptr es:[OPND_SEGMENT_VALUE]
 	jmp	EMIT_3WORDS
+; EMIT_TBYTE_ADDRESS: the same as 10 bytes.
 EMIT_TBYTE_ADDRESS:	mov	dh, 4
 	call	NOTE_FIXUP
 	mov	ax, word ptr es:[OPND_VALUE]
@@ -4496,7 +4624,7 @@ EMIT_MODRM:	test	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 	or	al, 5
 	or	ch, al
 	mov	ax, cx
-	call	sub_CODE0_6A9E
+	call	EMIT_AL_AH
 	jmp	@@14
 @@23:	jmp	@@3
 @@24:	call	IS_SIGNED_BYTE
@@ -4540,7 +4668,7 @@ EMIT_MODRM:	test	byte ptr es:[OPND_FLAGS], OPNDF_MEMORY
 	jne	@@28
 	add	cl, 40h
 @@28:	mov	ax, cx
-	call	sub_CODE0_6A9E
+	call	EMIT_AL_AH
 	jmp	@@19
 ; SEGREG_REACHES_OPERAND: zero flag when a segment register whose ASSUME value is the operand record
 ; AX reaches the memory operand ES: the operand's segment word (OPND_SEGMENT_VALUE) must equal the
@@ -4655,15 +4783,21 @@ NOTE_FIXUP:	test	byte ptr es:[OPND_FLAGS], OPNDF_RELOCATABLE
 	call	MARK_REFERENCED
 	pop	es
 	jmp	@@3
-sub_CODE0_950F:	call	sub_CODE0_74FA
+; FAR_COPY_OPERAND_FROM_DS: COPY_OPERAND_FROM_DS as a far routine. This and the next four are far
+; entries for OPERTEXT.
+FAR_COPY_OPERAND_FROM_DS:	call	COPY_OPERAND_FROM_DS
 	retf
-sub_CODE0_9513:	call	sub_CODE0_8E17
+; FAR_IS_PLAIN_REGISTER: IS_PLAIN_REGISTER as a far routine.
+FAR_IS_PLAIN_REGISTER:	call	IS_PLAIN_REGISTER
 	retf
-sub_CODE0_9517:	call	TERM_SYMBOL
+; FAR_TERM_SYMBOL: TERM_SYMBOL as a far routine.
+FAR_TERM_SYMBOL:	call	TERM_SYMBOL
 	retf
-sub_CODE0_951B:	call	ERROR_REPORT_AX_CLEAR
+; FAR_ERROR_REPORT_AX_CLEAR: ERROR_REPORT_AX_CLEAR as a far routine.
+FAR_ERROR_REPORT_AX_CLEAR:	call	ERROR_REPORT_AX_CLEAR
 	retf
-sub_CODE0_951F:	call	word ptr ds:[V_7236]
+; FAR_CALL_TERM_ROUTINE: the routine FASTIMUL_TERM_ROUTINE called, as a far routine.
+FAR_CALL_TERM_ROUTINE:	call	word ptr ds:[FASTIMUL_TERM_ROUTINE]
 	retf
 ; SIZE_FROM_TYPE: the size code for the type AX (SIZE_CODES_BY_TYPE).
 SIZE_FROM_TYPE:	test	ah, 80h
@@ -4736,39 +4870,48 @@ OPERAND_FRAME_CHECK:	mov	al, byte ptr es:[OPND_RELOC]
 @@2:	cmp	byte ptr es:[OPND_RELOC], 3
 	jne	OPERAND_NO_FRAME
 	sub	byte ptr es:[OPND_RELOC], 1
+; SIZE_FROM_TYPE_RET_2: the return of OPERAND_FRAME_TYPE and OPERAND_FRAME_CHECK.
 SIZE_FROM_TYPE_RET_2:	ret
-OPERAND_NO_FRAME:	jmp	short sub_CODE0_95FE
-ERROR_CLEAR_REGISTERS:	call	sub_CODE0_95D1
-	jmp	ERROR_REPORT
-ERROR_REPORT_CLEAR:	call	sub_CODE0_95FE
-	jmp	ERROR_REPORT
-; ERROR_CLEAR_REGISTERS: the operand ES's register parts dropped
-; (OPNDF_INDEX+OPNDF_SCALE+OPNDF_REGISTER, OPND_BASE and OPND_INDEX cleared, OPND_SCALE 1), then
+; OPERAND_NO_FRAME: go on at DROP_RELOCATION.
+OPERAND_NO_FRAME:	jmp	short DROP_RELOCATION
+; ERROR_CLEAR_REGISTERS: the operand ES's register parts dropped (CLEAR_REGISTERS), then
 ; ERROR_REPORT of CX (CHECK_SEGMENT_QUANTITY gives "Illegal use of register").
-sub_CODE0_95D1:	and	byte ptr es:[OPND_FLAGS], not (OPNDF_INDEX+OPNDF_SCALE+OPNDF_REGISTER)
+ERROR_CLEAR_REGISTERS:	call	CLEAR_REGISTERS
+	jmp	ERROR_REPORT
+; ERROR_REPORT_CLEAR: the operand ES's relocation dropped (DROP_RELOCATION), then ERROR_REPORT of
+; CX.
+ERROR_REPORT_CLEAR:	call	DROP_RELOCATION
+	jmp	ERROR_REPORT
+; CLEAR_REGISTERS: the operand ES's register parts cleared: OPNDF_INDEX, OPNDF_SCALE,
+; OPNDF_REGISTER, OPND_BASE and OPND_INDEX; OPND_SCALE 1; AX = 0.
+CLEAR_REGISTERS:	and	byte ptr es:[OPND_FLAGS], not (OPNDF_INDEX+OPNDF_SCALE+OPNDF_REGISTER)
 	xor	ax, ax
 	mov	word ptr es:[OPND_BASE], ax
 	mov	word ptr es:[OPND_INDEX], ax
 	mov	word ptr es:[OPND_SCALE], 1
 	ret
-; ERROR_REPORT_CLEAR: clear the operand ES's address part (its memory flag, OPND_RELOC, OPND_FRAME,
-; OPND_SEGMENT), then ERROR_REPORT.
-sub_CODE0_95E9:	and	byte ptr es:[5], 0DFh
+; CLEAR_SEGMENT_PART: OPSTF_SEGMENT_PART and the assumes that go with it (OPND_ASSUME_REG,
+; OPND_ASSUME_FRAME, OPND_ASSUME_SEGMENT) cleared in the operand ES; AX = 0.
+CLEAR_SEGMENT_PART:	and	byte ptr es:[OPND_STATE], not OPSTF_SEGMENT_PART
 	xor	ax, ax
-	mov	word ptr es:[22h], ax
-	mov	word ptr es:[20h], ax
-	mov	word ptr es:[1Eh], ax
+	mov	word ptr es:[OPND_ASSUME_SEGMENT], ax
+	mov	word ptr es:[OPND_ASSUME_FRAME], ax
+	mov	word ptr es:[OPND_ASSUME_REG], ax
 	ret
-sub_CODE0_95FE:	and	byte ptr es:[OPND_FLAGS], not OPNDF_RELOCATABLE
+; DROP_RELOCATION: the operand ES made an absolute value: OPNDF_RELOCATABLE, OPND_RELOC, OPND_FRAME
+; and OPND_SEGMENT cleared; AX = 0.
+DROP_RELOCATION:	and	byte ptr es:[OPND_FLAGS], not OPNDF_RELOCATABLE
 	xor	ax, ax
 	mov	word ptr es:[OPND_FRAME], ax
 	mov	word ptr es:[OPND_SEGMENT], ax
 	mov	byte ptr es:[OPND_RELOC], al
 	ret
-sub_CODE0_9613:	and	byte ptr es:[5], 0BFh
+; CLEAR_PTR_TYPE: the type given to the operand ES with PTR dropped: OPSTF_PTR_TYPE, OPND_PTR_SIZE
+; and OPND_PTR_TYPE cleared; AX = 0.
+CLEAR_PTR_TYPE:	and	byte ptr es:[OPND_STATE], not OPSTF_PTR_TYPE
 	xor	ax, ax
-	mov	byte ptr es:[25h], al
-	mov	word ptr es:[1Ch], ax
+	mov	byte ptr es:[OPND_PTR_SIZE], al
+	mov	word ptr es:[OPND_PTR_TYPE], ax
 	ret
 ; CHECK_UNSIGNED_16, CHECK_SIGNED_16: "Value out of range" unless the value fits 16 bits (unsigned,
 ; or signed).

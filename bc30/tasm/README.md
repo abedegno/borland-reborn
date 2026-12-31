@@ -9,14 +9,16 @@ Turbo Assembler 3.0, 115,471 bytes. The 26 modules in [src/](src/) rebuild it by
 |---|---|
 | The original | `BIN/TASM.EXE` of Borland C++ 3.0, SHA-256 `c338721a4280f0302a4ba5505a94da2057fa155a83fa512379eecc83738013df` |
 | Build | **byte-identical** to the original: header, code, data and the order of the relocations |
-| Code that is as in 2.51 | about 29,000 of 35,800 instructions. They have 2.51's names and comments |
-| Code that is new or changed | about 6,700 instructions. **Not finished:** many still have provisional names, which give only a place |
+| Code that is as in 2.51 | about 29,000 of 35,800 instructions. They have 2.51's names and comments, corrected where 3.0's code does something else |
+| Code that is new or changed | about 6,700 instructions. Their routines and variables were named and described by reading the code |
 | Changes of size | **Possible.** Copies with bytes added in 35 places still work like Borland's (see [Changing the source](#changing-the-source)) |
 
-Provisional names are `sub_SEGMENT_OFFSET` (routines), `L_` and `R_` (places that are jumped to, or are in a table) and `V_OFFSET`
-(variables and tables in DGROUP).
-The routines of the directives and instructions have the names of their keywords: 3.0's keyword list and its table of 550 routines go
-together one to one. The error numbers have the names of their messages. Comments that came from 2.51 have not all been checked against 3.0's code yet.
+## Names
+
+Borland's own names are lost, so all names are ours. The routines of the directives and instructions are named after their keywords:
+3.0's keyword list and its table of 550 routines go together one to one. The error numbers are named after their messages. For the
+other routines the comment above the label says what the routine does. A few names are guesses: `QDEBUG_F_VALUE_1` to `QDEBUG_F_VALUE_3`,
+`SUBST_OVERFLOW` and `OPTION_SWITCH_TEXT_REST`.
 
 ## Building
 
@@ -49,10 +51,32 @@ The keywords and messages in the data, and the routines behind them, show what w
 
 Inside, most routines now report an error in the carry flag, and several codes were renumbered.
 
-## A breakpoint that was left in
+## Errors in Borland's program
 
-The routine of the directive `%OUT` begins with an `INT 3` instruction (`DIR_PCT_OUT` in `DIRECTIV.ASM`), the breakpoint of a debugger.
-Borland's released `TASM.EXE` has it. Without a debugger DOS returns from it at once, so nobody would notice.
+The source keeps all of these, because Borland's `TASM.EXE` has them.
+
+Confirmed by running Borland's program:
+
+- **Division of constants over 65,535 is wrong.** `DIVIDE_CHECKED` in `NUMBERS.ASM` adds the remainder of the high word to the low word,
+  but it belongs in the high half of the next dividend. 2.51 does not have this error in these examples:
+
+  | Expression | TASM 3.0 | Right |
+  |---|---|---|
+  | `65536/2` | 0 | 32768 |
+  | `1000000/1000` | 16 | 1000 |
+  | `100000/7` | 4923 | 14285 |
+  | `100000 mod 7` | 4 | 5 |
+
+- **`FNSTSW AX` gives the wrong instruction.** With `P287` it is written as `6F E0`. It should be `DF E0`. `FSTSW AX` is right.
+- **`FASTIMUL` changes its source operand**, even a variable in memory, and `FASTIMUL AX,AX,3` gives four times `AX`.
+- **`ALIGN 16` always warns** "Segment alignment not strict enough" in a `PARA` segment, where it is strict enough. 2.51 does not.
+
+Found by reading the code, not run:
+
+- **Two breakpoints were left in.** The routines of `%OUT` (`DIR_PCT_OUT`) and of `name ENDS` (`ENDS_STATEMENT`) in `DIRECTIV.ASM` have an
+  `INT 3` instruction, the breakpoint of a debugger. Without a debugger DOS returns from it at once, so nobody would notice.
+- `SUBST_OVERFLOW` is cleared and tested, but never set.
+- `MAKE_OUTPUT_NAMES` tests whether the listing goes to `NUL` and then ignores the answer.
 
 ## How Borland built it
 

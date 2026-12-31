@@ -1,16 +1,19 @@
 ; NAMES.ASM: the table of names in memory (SYMBOLS_INIT, ALLOC_HASH_TABLE), the search for a name
-; (FIND_OR_ADD_SYMBOL) and the keywords put into it (LOAD_KEYWORDS).
+; (FIND_OR_ADD_SYMBOL), the keywords put into it (LOAD_KEYWORDS, FIND_KEYWORDS), and the walks
+; through the names and the members of types for the symbol tables (WALK_SYMBOLS,
+; WALK_STRUC_MEMBERS).
 	.286
 	locals
 	include	RECORDS.INC
 	include	CONST.INC
 	include	ERRNUM.INC
 	public	ALLOC_HASH_TABLE, FIND_KEYWORDS, FIND_OR_ADD_SYMBOL, FIND_SYMBOL_OR_NUMBER
-	public	FREE_HASH_TABLE, LOAD_KEYWORDS, L_C0F9B_1A11, L_C0F9B_1A20, L_C0F9B_1A5B, L_C0F9B_1AA1
-	public	PUSH_SOURCE, RECLAIM_SYMBOL_POOLS, SYMBOLS_INIT, sub_C0F9B_1949, sub_C0F9B_1A1B
+	public	FREE_HASH_TABLE, LOAD_KEYWORDS, WALK_SYMBOLS, WALK_STRUC_MEMBERS, WALK_TABLE_MEMBERS
+	public	WALK_RECORD_FIELDS
+	public	NUMBER_SYMBOL, RECLAIM_SYMBOL_POOLS, SYMBOLS_INIT, TEXT_MACRO_BY_NAME, CALL_WALK_ROUTINE
 CODE0	segment byte public 'CODE'
-	extrn	sub_CODE0_0070:far, sub_CODE0_0081:far, sub_CODE0_1C8C:far
-	extrn	sub_CODE0_1D12:far, sub_CODE0_30E5:far, sub_CODE0_3170:far
+	extrn	FAR_WALK_SYMBOLS:far, FAR_DECORATE_PUBLIC_NAME:far, FAR_SYMBOL_DATA:far
+	extrn	FAR_SYMBOL_POOL_ALLOC:far, FAR_HASH_LOOKUP:far, FAR_NEW_SYMBOL:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ALLOC_BLOCK:far, ALLOC_EXACT:far, FREE_BLOCK:far, HANDLE_ADDRESS:far
@@ -18,7 +21,8 @@ C0F9B	ends
 	extrn	HASH_SLOTS_LEFT:abs, HASH_SLOT_MASK:abs, HASH_TABLE_PARAS:abs, HASH_TABLE_SEG:abs
 	extrn	HASH_TABLE_SLOTS:abs, LEXER_FLAGS:abs, MODEL_AND_LANGUAGE:abs, NAME_BUFFER:abs
 	extrn	SIGNIFICANT_LENGTH:abs, SIGNIFICANT_NAME_END:abs, SYMBOL_DATA_POOL_LEFT:abs
-	extrn	SYMBOL_DATA_POOL_NEXT:abs, SYMBOL_POOL_LEFT:abs, SYMBOL_POOL_NEXT:abs, V_4308:abs
+	extrn	SYMBOL_DATA_POOL_NEXT:abs, SYMBOL_POOL_LEFT:abs, SYMBOL_POOL_NEXT:abs
+	extrn	WALK_SYMBOLS_ROUTINE:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -107,30 +111,38 @@ RECLAIM_SYMBOL_POOLS:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]
 	retf
 @@2:	stc
 	retf
+; FIND_SYMBOL_OR_NUMBER: FIND_OR_ADD_SYMBOL, but NUMBER_SYMBOL for a name that begins with a digit.
 FIND_SYMBOL_OR_NUMBER:	mov	al, byte ptr [bx]
-	cmp	al, 30h
+	cmp	al, '0'
 	jb	FIND_OR_ADD_SYMBOL
-	cmp	al, 39h
+	cmp	al, '9'
 	ja	FIND_OR_ADD_SYMBOL
-PUSH_SOURCE:	call	far ptr FIND_OR_ADD_SYMBOL
+; NUMBER_SYMBOL: the symbol for the digits at BX, CX characters, made a KIND_DIGIT_NAME (a number in
+; the line's tokens); AX, DX and ES the symbol.
+NUMBER_SYMBOL:	call	far ptr FIND_OR_ADD_SYMBOL
 	mov	ax, dx
 	mov	es, ax
-	mov	byte ptr es:[7], 0Bh
+	mov	byte ptr es:[SYM_KIND], KIND_DIGIT_NAME
 	retf
+; FIND_OR_ADD_SYMBOL: DX = the global symbol with the name at BX, CX characters (HASH_LOOKUP), made
+; when it is new (NEW_SYMBOL); AX its SYM_TOKEN. SI kept.
 FIND_OR_ADD_SYMBOL:	push	si
-	call	far ptr sub_CODE0_30E5
+	call	far ptr FAR_HASH_LOOKUP
 	jb	@@1
 	mov	dx, word ptr es:[bp]
 	mov	es, dx
-	mov	ax, word ptr es:[0Ch]
+	mov	ax, word ptr es:[SYM_TOKEN]
 	pop	si
 	retf
-@@1:	call	far ptr sub_CODE0_1D12
+@@1:	call	far ptr FAR_SYMBOL_POOL_ALLOC
 	xor	dx, dx
-	call	far ptr sub_CODE0_3170
+	call	far ptr FAR_NEW_SYMBOL
 	pop	si
 	retf
-sub_C0F9B_1949:	mov	bx, si
+; TEXT_MACRO_BY_NAME: ES:DI = the text, CX characters, of the text macro with the name at SI, CX
+; characters. Carry, CX 0, when it is not a text macro; an undefined name is marked used (UNDEF_FLAGS
+; 2).
+TEXT_MACRO_BY_NAME:	mov	bx, si
 	call	far ptr FIND_OR_ADD_SYMBOL
 	mov	es, dx
 	xor	cx, cx
@@ -140,16 +152,19 @@ sub_C0F9B_1949:	mov	bx, si
 	or	byte ptr es:[UNDEF_FLAGS], 2
 	stc
 	retf
-@@1:	cmp	al, 1
+@@1:	cmp	al, KIND_TEXT_MACRO
 	je	@@2
 	stc
 	retf
-@@2:	call	far ptr sub_CODE0_1C8C
-	mov	ax, word ptr es:[0Ch]
-	mov	cx, word ptr es:[0Eh]
+@@2:	call	far ptr FAR_SYMBOL_DATA
+	mov	ax, word ptr es:[TEXT_HANDLE]
+	mov	cx, word ptr es:[TEXT_LENGTH]
 	call	far ptr HANDLE_ADDRESS
 	clc
 	retf
+; LOAD_KEYWORDS: the CX counted names at BX made reserved words (SYMF_RESERVED), each with a symbol
+; in one new block (AX, the first one's segment), one after the other two paragraphs apart. A name
+; that is in the table already would stop the program in an endless loop.
 LOAD_KEYWORDS:	mov	ax, cx
 	shl	ax, 1
 	push	cx
@@ -163,12 +178,12 @@ LOAD_KEYWORDS:	mov	ax, cx
 	xor	ch, ch
 	inc	bx
 	push	ax
-	call	far ptr sub_CODE0_30E5
+	call	far ptr FAR_HASH_LOOKUP
 @@2:	jae	@@2
 	pop	ax
-	call	far ptr sub_CODE0_3170
+	call	far ptr FAR_NEW_SYMBOL
 	mov	es, ax
-	or	byte ptr es:[9], SYMF_RESERVED
+	or	byte ptr es:[SYM_DEBUG_TYPE+1], SYMF_RESERVED
 	add	ax, 2
 	pop	bx
 	mov	cl, byte ptr [bx]
@@ -179,9 +194,11 @@ LOAD_KEYWORDS:	mov	ax, cx
 	loop	@@1
 	pop	ax
 	retf
-; FIND_KEYWORDS: the symbols of the CX counted names at BX, into the word table at DI (a name
-; with 80h in its count is a number instead); AL's 40h bit marks each as reserved.
-FIND_KEYWORDS:	and	al, 10h
+; FIND_KEYWORDS: the symbols of the CX counted names at BX, into the word table at DI. A count with
+; 80h gives the character that follows instead; with 40h the name's public form is made too
+; (DECORATE_PUBLIC_NAME, MODEL_AND_LANGUAGE being MODELF_LANGUAGE_GIVEN, with MODELF_UNDERSCORE when
+; 20h is set). AL's 10h bit (SYMF_RESERVED) marks each as a reserved word.
+FIND_KEYWORDS:	and	al, SYMF_RESERVED
 @@1:	push	cx
 	push	di
 	mov	cl, byte ptr [bx]
@@ -201,7 +218,7 @@ FIND_KEYWORDS:	and	al, 10h
 	pop	ax
 	pop	cx
 	pop	bx
-	or	byte ptr es:[9], al
+	or	byte ptr es:[SYM_DEBUG_TYPE+1], al
 	test	cl, 40h
 	je	@@4
 	mov	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_LANGUAGE_GIVEN
@@ -213,7 +230,7 @@ FIND_KEYWORDS:	and	al, 10h
 	push	cx
 	push	dx
 	mov	cx, bx
-	call	far ptr sub_CODE0_0081
+	call	far ptr FAR_DECORATE_PUBLIC_NAME
 	pop	dx
 	pop	cx
 	pop	bx
@@ -226,54 +243,64 @@ FIND_KEYWORDS:	and	al, 10h
 	add	di, 2
 	loop	@@1
 	retf
-L_C0F9B_1A11:	mov	word ptr ds:[V_4308], si
-	call	far ptr sub_CODE0_0070
+; WALK_SYMBOLS, CALL_WALK_ROUTINE: call the near routine SI of this segment for each symbol
+; (FOR_EACH_SYMBOL through FAR_WALK_SYMBOLS); CALL_WALK_ROUTINE is the far entry that calls it
+; (WALK_SYMBOLS_ROUTINE).
+WALK_SYMBOLS:	mov	word ptr ds:[WALK_SYMBOLS_ROUTINE], si
+	call	far ptr FAR_WALK_SYMBOLS
 	ret
-sub_C0F9B_1A1B:	call	word ptr ds:[V_4308]
+CALL_WALK_ROUTINE:	call	word ptr ds:[WALK_SYMBOLS_ROUTINE]
 	retf
-L_C0F9B_1A20:	call	far ptr sub_CODE0_1C8C
-	mov	cx, word ptr es:[0Ah]
+; WALK_STRUC_MEMBERS: call SI for each member in use of the structure ES: ES the member, DX:AX its
+; offset, BL its type code, CX its type symbol.
+WALK_STRUC_MEMBERS:	call	far ptr FAR_SYMBOL_DATA
+	mov	cx, word ptr es:[STRUCD_MEMBERS]
 @@1:	jcxz	@@3
 	mov	es, cx
-	push	word ptr es:[0]
-	cmp	byte ptr es:[0Dh], 0
+	push	word ptr es:[SMNODE_NEXT]
+	cmp	byte ptr es:[SMNODE_ACTIVE], 0
 	je	@@2
-	mov	ax, word ptr es:[4]
-	mov	dx, word ptr es:[6]
-	mov	bl, byte ptr es:[0Ch]
-	mov	cx, word ptr es:[0Ah]
-	mov	es, word ptr es:[2]
+	mov	ax, word ptr es:[SMNODE_OFFSET]
+	mov	dx, word ptr es:[SMNODE_OFFSET+2]
+	mov	bl, byte ptr es:[SMNODE_KIND]
+	mov	cx, word ptr es:[SMNODE_TYPE_SYMBOL]
+	mov	es, word ptr es:[SMNODE_MEMBER]
 	push	si
 	call	si
 	pop	si
 @@2:	pop	cx
 	jmp	@@1
 @@3:	ret
-L_C0F9B_1A5B:	call	far ptr sub_CODE0_1C8C
-	mov	cx, word ptr es:[8]
+; WALK_TABLE_MEMBERS: call SI for each member of the TABLE ES: ES the member, DX:AX its offset, BL
+; its type code, BH not 0 for a static one, CX its type symbol, DI an operand with its value (0 for
+; none).
+WALK_TABLE_MEMBERS:	call	far ptr FAR_SYMBOL_DATA
+	mov	cx, word ptr es:[TABD_MEMBERS]
 @@1:	jcxz	@@2
 	mov	es, cx
-	mov	di, 16h
+	mov	di, TNODE_VALUE
 	push	es
 	push	si
-	call	far ptr sub_CODE0_007D
+	call	far ptr FAR_LOAD_VALUE
 	pop	si
 	pop	es
 	mov	di, ax
-	mov	ax, word ptr es:[8]
-	mov	dx, word ptr es:[0Ah]
-	mov	bl, byte ptr es:[0Eh]
-	mov	bh, byte ptr es:[0Fh]
-	mov	cx, word ptr es:[0Ch]
-	push	word ptr es:[SMNODE_NEXT]
-	mov	es, word ptr es:[SMNODE_MEMBER]
+	mov	ax, word ptr es:[TNODE_OFFSET]
+	mov	dx, word ptr es:[TNODE_OFFSET+2]
+	mov	bl, byte ptr es:[TNODE_KIND]
+	mov	bh, byte ptr es:[TNODE_STATIC]
+	mov	cx, word ptr es:[TNODE_TYPE_SYMBOL]
+	push	word ptr es:[TNODE_NEXT]
+	mov	es, word ptr es:[TNODE_MEMBER]
 	push	si
 	call	si
 	pop	si
 	pop	cx
 	jmp	@@1
 @@2:	ret
-L_C0F9B_1AA1:	call	far ptr sub_CODE0_1C8C
+; WALK_RECORD_FIELDS: call SI for each field of the record ES: ES the field, CL its width, CH how far
+; it is shifted up from bit 0, BL the record's width.
+WALK_RECORD_FIELDS:	call	far ptr FAR_SYMBOL_DATA
 	mov	bl, byte ptr es:[REC_WIDTH]
 	mov	cx, word ptr es:[REC_FIELDS]
 @@1:	jcxz	@@2
@@ -294,6 +321,6 @@ L_C0F9B_1AA1:	call	far ptr sub_CODE0_1C8C
 @@2:	ret
 C0F9B	ends
 CODE0	segment
-	extrn	sub_CODE0_007D:far
+	extrn	FAR_LOAD_VALUE:far
 CODE0	ends
 	end

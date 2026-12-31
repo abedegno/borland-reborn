@@ -7,37 +7,37 @@
 	include	RECORDS.INC
 	include	CONST.INC
 	include	ERRNUM.INC
-	public	COMPARE_SYMBOL_NAMES, COPY_NAME_TO_LINE, HEADING_CREF, HEADING_MACROS, HEADING_RECORDS
-	public	HEADING_SEGMENTS, HEADING_STRUCTURES, HEADING_SYMBOLS, LIST_MESSAGE_LINE
+	public	COMPARE_SYMBOL_NAMES, COPY_NAME_TO_LINE, HEADING_CREF, HEADING_TYPE_OFFSET, HEADING_RECORDS
+	public	HEADING_SEGMENTS, HEADING_TABLES, HEADING_SYMBOLS, LIST_MESSAGE_LINE
 	public	LIST_RECORDED_ERRORS, LIST_SYMBOLS, LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE
 	public	LIST_WRITE_FIELD_LINE, NEW_XREF_ENTRY, NOTE_ALL_SYMBOL_NAMES, PUT_HEADING
-	public	R_C0F9B_11DE, R_C0F9B_1229, R_C0F9B_1236, R_C0F9B_14C8, R_C0F9B_150C, R_C0F9B_1557
-	public	R_C0F9B_1562, SYMTAB_ALIAS, SYMTAB_EQUATE, SYMTAB_EXTERN, SYMTAB_FIELD_LINE
+	public	SYMTAB_TABLE_MEMBER_LINE, SYMTAB_STRUCTURE_LINE, SYMTAB_MEMBER_LINE, SYMTAB_NUMBER, SYMTAB_TYPEDEF, HEADING_MACROS
+	public	HEADING_STRUCTURES, SYMTAB_ALIAS, SYMTAB_EQUATE, SYMTAB_EXTERN, SYMTAB_FIELD_LINE
 	public	SYMTAB_FINISH_LINE, SYMTAB_HEX_VALUE, SYMTAB_LINE_OUT, SYMTAB_NAME
-	public	SYMTAB_NAME_NO_INDENT, SYMTAB_NEAR, SYMTAB_NUMBER, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT
-	public	SYMTAB_SEGMENT_LINE, SYMTAB_START, SYMTAB_STRUCTURE_LINE, SYMTAB_STRUC_NAME
+	public	SYMTAB_NAME_NO_INDENT, SYMTAB_NEAR, SYMTAB_ENUM, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT
+	public	SYMTAB_SEGMENT_LINE, SYMTAB_START, SYMTAB_TABLE_LINE, SYMTAB_STRUC_NAME
 	public	SYMTAB_SYMBOL_LINE, SYMTAB_TEXT, SYMTAB_TYPE_NAME, SYMTAB_WRITE_LINE
 	public	SYMTAB_XREF_FIELD, XREF_ADD, XREF_BEGIN_RECORD, XREF_END_RECORD, XREF_FLUSH
 	public	XREF_FLUSH_LAST, XREF_NAME_RECORD, XREF_NOTE_NAME, XREF_SOURCE_RECORD
-	public	XREF_WRITE_ENTRIES, XREF_WRITE_RECORDS, sub_C0F9B_1063, sub_C0F9B_10EF, sub_C0F9B_113E
-	public	sub_C0F9B_170A
+	public	XREF_WRITE_ENTRIES, XREF_WRITE_RECORDS, NEXT_TREE_ENTRY, SYMTAB_GROUP_SEGMENTS, SYMTAB_SEGMENT_FIELDS
+	public	XREF_SYMBOL_RECORDS
 	extrn	BUFFER_ADVANCE:near, BUFFER_CLEAR:near, BUFFER_POINTER:near, BUFFER_SET_LENGTH:near
 	extrn	COPY_STRING:near, FATAL_XREF_FILE_WRITE:near, FIELDS_WIDTH_ALL:near
 	extrn	FIELDS_WIDTH_TEXT:near, LIST_FORM_FEED:near, LIST_LINE_OUT:near, LIST_NEW_PAGE:near
-	extrn	LIST_ROOM:near, LIST_WRITE_LINE:near, L_C0F9B_1A11:near, L_C0F9B_1A20:near
-	extrn	L_C0F9B_1A5B:near, L_C0F9B_1AA1:near, PUT_DECIMAL:near, PUT_FIELD:near
+	extrn	LIST_ROOM:near, LIST_WRITE_LINE:near, WALK_SYMBOLS:near, WALK_STRUC_MEMBERS:near
+	extrn	WALK_TABLE_MEMBERS:near, WALK_RECORD_FIELDS:near, PUT_DECIMAL:near, PUT_FIELD:near
 	extrn	PUT_FIELD_PADDED:near, PUT_HEX:near, TRIM_BLANKS:near
 CODE0	segment byte public 'CODE'
 	extrn	FAR_ALIAS_TARGET:far, FAR_LABEL_DEFINED_HERE:far, FAR_LABEL_LOCATION:far
 	extrn	FAR_LOAD_EQUATE_VALUE:far, FAR_SEGMENT_FIELDS:far, FAR_SEGMENT_LOCATION:far
-	extrn	FAR_SYMBOL_CURRENT_VALUE:far, FAR_SYMBOL_KIND:far, FAR_SYMBOL_NAME:far
-	extrn	FAR_SYMBOL_NAME_TEXT:far, FAR_TEXT_MACRO_VALUE:far, sub_CODE0_0043:far
-	extrn	sub_CODE0_004F:far
+	extrn	FAR_ENUM_TYPE_INFO:far, FAR_SYMBOL_KIND:far, FAR_SYMBOL_NAME:far
+	extrn	FAR_SYMBOL_NAME_TEXT:far, FAR_TEXT_MACRO_VALUE:far, FAR_IS_PUBLIC:far
+	extrn	FAR_SYMBOL_CURRENT_VALUE:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ALLOC_BLOCK:far, DOS_WRITE:far, FOR_EACH_SOURCE_FILE:far, FREE_BLOCK:far
 	extrn	HANDLE_ADDRESS:far, REPORT_ERRORS:far, SET_SOURCE_INDEX:far, SOURCE_CONTEXT_NAME:far
-	extrn	SOURCE_FILE_LINE:far, sub_C0F9B_6167:far, sub_C0F9B_6196:far
+	extrn	SOURCE_FILE_LINE:far, RESET_OPERANDS:far, FAR_WRITE_OPERAND:far
 C0F9B	ends
 C1455	segment byte public 'CODE'
 	extrn	EXPAND_MESSAGE:far
@@ -56,8 +56,8 @@ C1455	ends
 	extrn	TXT_EXTERN:abs, TXT_GROUP:abs, TXT_GROUPS_SEGMENTS:abs, TXT_MACRO_NAME:abs
 	extrn	TXT_NEAR:abs, TXT_NUMBER:abs, TXT_RECORD_NAME:abs, TXT_STRUCTURE_NAME:abs
 	extrn	TXT_SYMBOL_NAME:abs, TXT_TEXT:abs, TXT_TYPE_OFFSET:abs, TXT_TYPE_VALUE:abs
-	extrn	TXT_VIRT:abs, TXT_WIDTH_SHIFT:abs, V_0470:abs, V_04FE:abs, V_052F:abs, V_0625:abs
-	extrn	V_062D:abs, V_42C8:abs, XREF_FIELD:abs, XREF_POOL_LEFT:abs, XREF_POOL_NEXT:abs
+	extrn	TXT_VIRT:abs, TXT_WIDTH_SHIFT:abs, TXT_STAT:abs, TXT_TABLE_NAME:abs, TXT_TYPE_OFFSET_VALUE:abs, TXT_ENUM:abs
+	extrn	TXT_TYPEDEF:abs, LIST_VALUE_HIGH:abs, XREF_FIELD:abs, XREF_POOL_LEFT:abs, XREF_POOL_NEXT:abs
 	extrn	XREF_RECORD_START:abs, XREF_SOURCE_NUMBER:abs, XREF_TREE_PARENT:abs
 	extrn	XREF_TREE_ROOT:abs
 CODE0	segment byte public 'CODE'
@@ -166,11 +166,10 @@ COMPARE_SYMBOL_NAMES:	mov	es, ax
 	push	ss
 	pop	ds
 	ret
-; NOTE_ALL_SYMBOL_NAMES: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL, with SI the near stub
-; XREF_NOTE_NAME_STUB in CODE0 that calls it), so that every symbol is in the cross-reference tree
-; before LIST_SYMBOLS takes them out in name order.
-NOTE_ALL_SYMBOL_NAMES:	mov	si, offset XREF_NOTE_NAME	; the near stub calling XREF_NOTE_NAME
-	jmp	L_C0F9B_1A11
+; NOTE_ALL_SYMBOL_NAMES: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL), so that every symbol is
+; in the cross-reference tree before LIST_SYMBOLS takes them out in name order.
+NOTE_ALL_SYMBOL_NAMES:	mov	si, offset XREF_NOTE_NAME
+	jmp	WALK_SYMBOLS
 ; XREF_NOTE_NAME: put the symbol AX in the cross-reference tree, as a name-only entry (flag 4),
 ; when it has no node there yet (otherwise the entry is freed again). Not for .TYPE, undefined
 ; symbols, registers or names beginning with a digit. Called for every symbol before the symbol
@@ -236,12 +235,12 @@ XREF_NOTE_NAME:	cmp	ax, word ptr ds:[KW_DOT_TYPE]	; ".TYPE"
 LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES
 	call	HEADING_SYMBOLS
 	call	SYMTAB_START
-	call	sub_C0F9B_1063
+	call	NEXT_TREE_ENTRY
 	jcxz	@@2
 	mov	word ptr ds:[SORTED_SYMBOLS], cx
 	mov	word ptr ds:[SORTED_SYMBOLS_TAIL], cx
 	call	SYMTAB_SYMBOL_LINE
-@@1:	call	sub_C0F9B_1063
+@@1:	call	NEXT_TREE_ENTRY
 	jcxz	@@2
 	mov	es, word ptr ds:[SORTED_SYMBOLS_TAIL]
 	mov	word ptr es:[XENT_SORTED], cx
@@ -288,7 +287,10 @@ LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES
 	jmp	@@5
 @@10:	add	word ptr ds:[SYMTAB_SECTION_PTR], 6
 	jmp	@@3
-sub_C0F9B_1063:	mov	ax, word ptr ds:[XREF_TREE_PARENT]
+; NEXT_TREE_ENTRY: the first entry by name taken out of the cross-reference tree (XREF_TREE_ROOT),
+; in ES, CX and SYMTAB_ENTRY; CX 0 when the tree is empty. XREF_TREE_PARENT is the node whose
+; XENT_BEFORE side the last one came from, where the next search begins (0: at the root).
+NEXT_TREE_ENTRY:	mov	ax, word ptr ds:[XREF_TREE_PARENT]
 	or	ax, ax
 	je	@@4
 	mov	es, ax
@@ -324,14 +326,14 @@ LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:	jmp	SYMTAB_FINISH_LINE
 ; SYMTAB_SEGMENT_LINE: the symbol table's line for a segment (kind 5) not in a group; for a group
 ; (kind 6), its heading line and then a line for each segment in it (SYMTAB_GROUP).
 SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]
-	cmp	al, 6
+	cmp	al, KIND_GROUP
 	je	@@1
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
 	call	far ptr FAR_SEGMENT_FIELDS
 	or	bx, bx
 	jne	@@2
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	call	sub_C0F9B_113E
+	call	SYMTAB_SEGMENT_FIELDS
 	jmp	SYMTAB_FINISH_LINE
 @@1:	mov	ax, word ptr ds:[SYMTAB_SYMBOL]
 	mov	word ptr ds:[SYMTAB_GROUP], ax
@@ -339,9 +341,11 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]
 	mov	si, TXT_GROUP
 	call	PUT_HEADING
 	call	SYMTAB_FINISH_LINE
-	call	sub_C0F9B_10EF
+	call	SYMTAB_GROUP_SEGMENTS
 @@2:	ret
-sub_C0F9B_10EF:	mov	cx, word ptr ds:[SORTED_SYMBOLS]
+; SYMTAB_GROUP_SEGMENTS: a line for each segment of the group SYMTAB_GROUP, in the order of the
+; sorted list, its name indented two columns.
+SYMTAB_GROUP_SEGMENTS:	mov	cx, word ptr ds:[SORTED_SYMBOLS]
 @@1:	jcxz	@@5
 	mov	es, cx
 	mov	word ptr ds:[SYMTAB_ENTRY], cx
@@ -350,9 +354,9 @@ sub_C0F9B_10EF:	mov	cx, word ptr ds:[SORTED_SYMBOLS]
 	push	es
 	call	far ptr FAR_SYMBOL_KIND
 	pop	es
-	test	al, 20h
+	test	al, KIND_LABEL
 	jne	@@2
-	cmp	al, 5
+	cmp	al, KIND_SEGMENT
 	je	@@3
 @@2:	mov	cx, word ptr es:[XENT_SORTED]
 	jmp	@@1
@@ -366,12 +370,15 @@ sub_C0F9B_10EF:	mov	cx, word ptr ds:[SORTED_SYMBOLS]
 	push	es
 	call	SYMTAB_NAME
 	pop	es
-	call	sub_C0F9B_113E
+	call	SYMTAB_SEGMENT_FIELDS
 	call	SYMTAB_XREF_FIELD
 @@4:	pop	es
 	jmp	@@2
 @@5:	ret
-sub_C0F9B_113E:	call	far ptr FAR_SEGMENT_LOCATION
+; SYMTAB_SEGMENT_FIELDS: the segment ES's columns into the code field: 16 or 32 bit, size,
+; alignment, then the combine type and class (for AT its frame); for a VIRTUAL segment its size,
+; "Virt" and, unless the AX of FAR_SEGMENT_FIELDS is 0, the name DI.
+SYMTAB_SEGMENT_FIELDS:	call	far ptr FAR_SEGMENT_LOCATION
 	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	call	far ptr FAR_SEGMENT_FIELDS
@@ -424,14 +431,19 @@ sub_C0F9B_113E:	call	far ptr FAR_SEGMENT_LOCATION
 	mov	word ptr ds:[LIST_VALUE+2], cx
 	call	SYMTAB_HEX_VALUE
 @@4:	jmp	BUFFER_SET_LENGTH
-; SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT_LINE: the symbol table's lines for a
-; structure, a record, and a segment or group (SYMTAB_SECTIONS: kind, heading, writer).
-SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
+; SYMTAB_TABLE_LINE, SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE: the symbol table's lines for a
+; table, a structure and a record (SYMTAB_SECTIONS: kind, heading, writer): the line of its name,
+; then one for each member or field.
+SYMTAB_TABLE_LINE:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	mov	si, offset R_C0F9B_11DE
-	jmp	L_C0F9B_1A5B
-R_C0F9B_11DE:	mov	word ptr ds:[LIST_VALUE], ax
-	mov	word ptr ds:[V_42C8], dx
+	mov	si, offset SYMTAB_TABLE_MEMBER_LINE
+	jmp	WALK_TABLE_MEMBERS
+; SYMTAB_TABLE_MEMBER_LINE: a table member's line in the symbol table. It writes the member ES's
+; name indented one column, its type (BL), its offset DX:AX in hex or, when BH is not 0, "Stat"
+; for a static member, the name of the structure CX for a Struct type, and its default value, the
+; operand DI (0 for none).
+SYMTAB_TABLE_MEMBER_LINE:	mov	word ptr ds:[LIST_VALUE], ax
+	mov	word ptr ds:[LIST_VALUE_HIGH], dx
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl
 	mov	word ptr ds:[SYMTAB_SYMBOL_INFO], cx
 	push	di
@@ -444,11 +456,11 @@ R_C0F9B_11DE:	mov	word ptr ds:[LIST_VALUE], ax
 	pop	ax
 	and	ah, ah
 	je	@@1
-	mov	si, V_0470
+	mov	si, TXT_STAT
 	call	COPY_STRING
 	jmp	short @@2
 @@1:	call	SYMTAB_HEX_VALUE
-@@2:	mov	al, 20h
+@@2:	mov	al, ' '
 	stosb
 	call	SYMTAB_STRUC_NAME
 	call	BUFFER_ADVANCE
@@ -456,17 +468,17 @@ R_C0F9B_11DE:	mov	word ptr ds:[LIST_VALUE], ax
 	and	ax, ax
 	je	@@3
 	mov	es, ax
-	call	far ptr sub_C0F9B_6196
-	call	far ptr sub_C0F9B_6167
+	call	far ptr FAR_WRITE_OPERAND
+	call	far ptr RESET_OPERANDS
 @@3:	jmp	SYMTAB_LINE_OUT
-R_C0F9B_1229:	call	SYMTAB_FINISH_LINE
+SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	mov	si, offset R_C0F9B_1236
-	jmp	L_C0F9B_1A20
-; SYMTAB_MEMBER_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
-; through the stub SYMTAB_MEMBER_LINE_STUB). It writes the member ES's name indented one column, its
-; type (BL), its offset DX:AX in hex and, for a Struct type, the name of the structure CX. Far.
-R_C0F9B_1236:	mov	word ptr ds:[LIST_VALUE], ax
+	mov	si, offset SYMTAB_MEMBER_LINE
+	jmp	WALK_STRUC_MEMBERS
+; SYMTAB_MEMBER_LINE: a structure member's line in the symbol table (for
+; WALK_STRUC_MEMBERS). It writes the member ES's name indented one column, its type (BL),
+; its offset DX:AX in hex and, for a Struct type, the name of the structure CX. Far.
+SYMTAB_MEMBER_LINE:	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl
 	mov	word ptr ds:[SYMTAB_SYMBOL_INFO], cx
@@ -482,7 +494,7 @@ R_C0F9B_1236:	mov	word ptr ds:[LIST_VALUE], ax
 SYMTAB_RECORD_LINE:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
 	mov	si, offset SYMTAB_FIELD_LINE
-	jmp	L_C0F9B_1AA1
+	jmp	WALK_RECORD_FIELDS
 ; SYMTAB_FIELD_LINE: a record field's line in the symbol table: its width and shift as hex.
 SYMTAB_FIELD_LINE:	mov	word ptr ds:[LIST_VALUE], cx
 	mov	ax, 1
@@ -760,20 +772,22 @@ SYMTAB_EXTERN:	mov	si, TXT_ABS
 	mov	si, TXT_EXTERN
 	call	COPY_STRING
 	jmp	BUFFER_ADVANCE
-R_C0F9B_14C8:	mov	si, TXT_NUMBER
-	call	COPY_STRING
-	call	BUFFER_ADVANCE
-	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	call	far ptr sub_CODE0_004F
-	mov	es, ax
-	call	far ptr sub_C0F9B_6196
-	call	far ptr sub_C0F9B_6167
-	ret
-SYMTAB_NUMBER:	mov	si, V_0625
+SYMTAB_NUMBER:	mov	si, TXT_NUMBER
 	call	COPY_STRING
 	call	BUFFER_ADVANCE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
 	call	far ptr FAR_SYMBOL_CURRENT_VALUE
+	mov	es, ax
+	call	far ptr FAR_WRITE_OPERAND
+	call	far ptr RESET_OPERANDS
+	ret
+; SYMTAB_ENUM: "Enum" and the low byte of the AX that FAR_ENUM_TYPE_INFO gives, in hex, as the
+; symbol-table line's type and value columns.
+SYMTAB_ENUM:	mov	si, TXT_ENUM
+	call	COPY_STRING
+	call	BUFFER_ADVANCE
+	mov	es, word ptr ds:[SYMTAB_SYMBOL]
+	call	far ptr FAR_ENUM_TYPE_INFO
 	mov	word ptr ds:[LIST_VALUE], ax
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
@@ -781,7 +795,8 @@ SYMTAB_NUMBER:	mov	si, V_0625
 	mov	cx, 1
 	call	PUT_HEX
 	jmp	BUFFER_ADVANCE
-R_C0F9B_150C:	mov	si, V_062D
+; SYMTAB_TYPEDEF: "Typedef" as the symbol-table line's type column.
+SYMTAB_TYPEDEF:	mov	si, TXT_TYPEDEF
 	call	COPY_STRING
 	jmp	BUFFER_ADVANCE
 ; SYMTAB_EQUATE: "Number" and the equate's value (FAR_LOAD_EQUATE_VALUE) as the symbol-table line's
@@ -792,17 +807,18 @@ SYMTAB_EQUATE:	mov	si, TXT_NUMBER
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
 	call	far ptr FAR_LOAD_EQUATE_VALUE
 	mov	es, ax
-	call	far ptr sub_C0F9B_6196
-	call	far ptr sub_C0F9B_6167
+	call	far ptr FAR_WRITE_OPERAND
+	call	far ptr RESET_OPERANDS
 	ret
 ; PUT_HEADING: the heading text SI into the listing text buffer BX.
 PUT_HEADING:	call	BUFFER_POINTER
 	call	COPY_STRING
 	jmp	BUFFER_SET_LENGTH
-; HEADING_SYMBOLS, HEADING_CREF, HEADING_MACROS, HEADING_STRUCTURES, HEADING_RECORDS,
-; HEADING_SEGMENTS: the column headings of each table of the listing's symbol table ("Symbol
-; Name", "Macro Name", "Structure Name", "Record Name", "Groups & Segments"), each with the
-; cross-reference column ("Cref (defined at #)").
+; HEADING_SYMBOLS, HEADING_CREF, HEADING_MACROS, HEADING_STRUCTURES, HEADING_TABLES,
+; HEADING_RECORDS, HEADING_SEGMENTS: the column headings of each table of the listing's symbol
+; table ("Symbol Name", "Macro Name", "Structure Name", "Table Name", "Record Name", "Groups &
+; Segments"), each with the cross-reference column ("Cref (defined at #)"). HEADING_TYPE_OFFSET is
+; the end of HEADING_STRUCTURES, the "Type Offset" column.
 HEADING_SYMBOLS:	mov	bx, LIST_TEXT_FIELD
 	mov	si, TXT_SYMBOL_NAME
 	call	PUT_HEADING
@@ -813,22 +829,22 @@ HEADING_CREF:	mov	bx, XREF_FIELD
 	mov	si, TXT_CREF_DEFINED_AT
 	call	PUT_HEADING
 	ret
-R_C0F9B_1557:	mov	bx, LIST_TEXT_FIELD
+HEADING_MACROS:	mov	bx, LIST_TEXT_FIELD
 	mov	si, TXT_MACRO_NAME
 	call	PUT_HEADING
 	jmp	HEADING_CREF
-R_C0F9B_1562:	mov	bx, LIST_TEXT_FIELD
+HEADING_STRUCTURES:	mov	bx, LIST_TEXT_FIELD
 	mov	si, TXT_STRUCTURE_NAME
 	call	PUT_HEADING
-HEADING_MACROS:	mov	bx, LIST_CODE_FIELD
+HEADING_TYPE_OFFSET:	mov	bx, LIST_CODE_FIELD
 	mov	si, TXT_TYPE_OFFSET
 	call	PUT_HEADING
 	jmp	HEADING_CREF
-HEADING_STRUCTURES:	mov	bx, LIST_TEXT_FIELD
-	mov	si, V_04FE
+HEADING_TABLES:	mov	bx, LIST_TEXT_FIELD
+	mov	si, TXT_TABLE_NAME
 	call	PUT_HEADING
 	mov	bx, LIST_CODE_FIELD
-	mov	si, V_052F
+	mov	si, TXT_TYPE_OFFSET_VALUE
 	call	PUT_HEADING
 	jmp	HEADING_CREF
 HEADING_RECORDS:	mov	bx, LIST_TEXT_FIELD
@@ -979,12 +995,17 @@ XREF_WRITE_ENTRIES:	mov	ax, word ptr ds:[SORTED_SYMBOLS]
 	je	@@2
 	mov	es, ax
 	push	es
-	call	sub_C0F9B_170A
+	call	XREF_SYMBOL_RECORDS
 	pop	es
 	mov	ax, word ptr es:[XENT_SORTED]
 	jmp	@@1
 @@2:	ret
-sub_C0F9B_170A:	mov	word ptr ds:[SYMTAB_ENTRY], ax
+; XREF_SYMBOL_RECORDS: the symbol of the node ES (AX) written to the cross-reference file, nothing
+; for a name-only node (XENT_FLAGS 4): a type 3 record, and another one each time it passes 3FAh
+; bytes: a byte (80h a public symbol, 40h an external one, 0 another), the name, then for each
+; entry whether it is a definition (0 for an external symbol), the file number, the line and the
+; listing line.
+XREF_SYMBOL_RECORDS:	mov	word ptr ds:[SYMTAB_ENTRY], ax
 	test	byte ptr es:[XENT_FLAGS], 4
 	je	@@1
 	ret
@@ -993,16 +1014,16 @@ sub_C0F9B_170A:	mov	word ptr ds:[SYMTAB_ENTRY], ax
 	call	XREF_BEGIN_RECORD
 	pop	ax
 	push	ax
-	call	far ptr sub_CODE0_0043
+	call	far ptr FAR_IS_PUBLIC
 	jne	@@5
 	push	es
 	push	di
 	call	far ptr FAR_SYMBOL_KIND
 	pop	di
 	pop	es
-	test	al, 20h
+	test	al, KIND_LABEL
 	jne	@@3
-	cmp	al, 9
+	cmp	al, KIND_EXTERNAL
 	je	@@4
 @@2:	xor	al, al
 	jmp	short @@6

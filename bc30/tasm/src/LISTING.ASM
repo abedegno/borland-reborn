@@ -13,18 +13,18 @@
 	public	LIST_CLOSE, LIST_CLOSE_PAREN, LIST_CODE_TEXT, LIST_DEPTH, LIST_DUP_COUNT
 	public	LIST_ERROR_LINE, LIST_ERROR_TEXT, LIST_FIELDS_LINE, LIST_FLUSH, LIST_FORM_FEED
 	public	LIST_HEX_WITH_SUFFIX, LIST_INIT, LIST_LAYOUT, LIST_LINE_OUT, LIST_LOCATION
-	public	LIST_LOCATION_RETF, LIST_NEW_PAGE, LIST_NEXT_SECTION, LIST_NUMBER, LIST_PAGE_BREAK
+	public	LIST_LOCATION_RETF, LIST_NEW_PAGE, LIST_NEXT_SECTION, LIST_NUMBER_BODY, LIST_PAGE_BREAK
 	public	LIST_REP_PREFIX, LIST_RESERVED_BYTES, LIST_ROOM, LIST_ROOM_FLUSH, LIST_SEGMENT_PREFIX
 	public	LIST_SET_OUT_POS, LIST_SIZE_PREFIX, LIST_SOURCE_LINE, LIST_TABLES, LIST_TABLE_FIELDS
 	public	LIST_TEXT, LIST_TOP_OF_PAGE, LIST_WRITE_LINE, NEW_TEXT_BUFFER, PUT_CODE_CHAR, PUT_DATE
 	public	PUT_DECIMAL, PUT_DIGIT, PUT_FIELD, PUT_FIELD_PADDED, PUT_FIELD_RIGHT, PUT_HEX
 	public	PUT_HEX_BACKWARD, PUT_HEX_BYTE, PUT_HEX_NZ, PUT_PAGE_NUMBER, PUT_THREE_NUMBERS
-	public	PUT_TIME, PUT_TWO_DIGITS, R_C0F9B_08AF, SET_BIN_WIDTH, SET_BUFFER_WIDTHS
+	public	PUT_TIME, PUT_TWO_DIGITS, SET_PCNT_WIDTH, SET_BIN_WIDTH, SET_BUFFER_WIDTHS
 	public	SET_DEPTH_WIDTH, SET_FIELD_WIDTH, SET_LINUM_WIDTH, SET_LIST_TEXT, SET_PAGE_LENGTH
 	public	SET_PAGE_WIDTH, SET_TAB_SIZE, SET_TEXT_WIDTH, SET_TITLE, TEXT_BUFFER_NEXT_BLOCK
 	public	TRIM_BLANKS, UNLIST_LINE, UNLIST_LINE_ALWAYS, UNLIST_LINE_ALWAYS_RETF, WRITE_XREF_FILE
-	public	sub_C0F9B_0612, sub_C0F9B_0681, sub_C0F9B_0754, sub_C0F9B_07FD, sub_C0F9B_094C
-	public	sub_C0F9B_0956, sub_C0F9B_0B9F, sub_C0F9B_0E35
+	public	PUT_SOURCE_FIELD, SET_SUBTITLE, PUT_FIXUP_MARK, LIST_NUMBER, PUT_FIELD_BLANK_FILLED
+	public	PUT_FIELD_TEXT, PUT_FIELD_TEXT_RIGHT, PUT_LOW_HEX_DIGIT
 	extrn	LIST_RECORDED_ERRORS:near, LIST_SYMBOLS:near, NEW_XREF_ENTRY:near, XREF_ADD:near
 	extrn	XREF_WRITE_RECORDS:near
 CODE0	segment byte public 'CODE'
@@ -222,7 +222,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE
 	call	SET_BUFFER_WIDTHS
 	call	LIST_TABLE_FIELDS
 	mov	si, TXT_SYMBOL_TABLE
-	call	sub_C0F9B_0612
+	call	PUT_SOURCE_FIELD
 	test	word ptr ds:[LISTING_FLAGS], LISTF_CREF
 	jne	@@1
 	and	word ptr ds:[LISTING_FLAGS], not (LISTF_ONLY_UNREFERENCED+LISTF_ONLY_REFERENCED)
@@ -236,7 +236,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE
 	mov	si, LAYOUT_ERROR_SUMMARY
 	call	SET_BUFFER_WIDTHS
 	mov	si, TXT_ERROR_SUMMARY
-	call	sub_C0F9B_0612
+	call	PUT_SOURCE_FIELD
 	call	LIST_RECORDED_ERRORS
 	cmp	byte ptr ds:[TABLE_HEADING_PENDING], 0
 	je	@@3
@@ -248,7 +248,9 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE
 	call	far ptr LIST_CLOSE
 	jb	FATAL_LIST_WRITE
 	retf
-sub_C0F9B_0612:	mov	bx, SOURCE_FIELD
+; PUT_SOURCE_FIELD: the zero-ended string SI into the text buffer of the source name field
+; (SOURCE_FIELD).
+PUT_SOURCE_FIELD:	mov	bx, SOURCE_FIELD
 	call	BUFFER_POINTER
 	call	COPY_STRING
 	jmp	BUFFER_SET_LENGTH
@@ -310,7 +312,7 @@ SET_LIST_TEXT:	cmp	cx, 100h
 	retf
 ; SET_SUBTITLE, SET_TITLE, SET_LIST_TEXT: the listing's subtitle (SUBTITLE_FIELD) or title
 ; (TITLE_FIELD): the CX characters at ES:DI (256 at most) into that text buffer.
-sub_C0F9B_0681:	mov	bx, SUBTITLE_FIELD
+SET_SUBTITLE:	mov	bx, SUBTITLE_FIELD
 	jmp	SET_LIST_TEXT
 ; LIST_NEXT_SECTION: PAGE +: the next section (LIST_SECTION_NUMBER), from page 0. It falls into
 ; LIST_PAGE_BREAK, so it also starts a new page.
@@ -338,8 +340,8 @@ LIST_TOP_OF_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0
 	jne	@@1
 	call	LIST_FORM_FEED
 @@1:	jmp	LIST_FLUSH
-LIST_TEXT:	push	si
 ; LIST_TEXT: the source text BX into the text field.
+LIST_TEXT:	push	si
 	mov	si, bx
 	mov	bx, LIST_TEXT_FIELD
 	mov	cx, word ptr [bx+LFLD_SIZE]
@@ -359,9 +361,9 @@ TEXT_BUFFER_NEXT_BLOCK:	mov	ax, word ptr es:[TBUF_NEXT]
 @@1:	mov	word ptr [bx+LFLD_CURRENT], ax
 	pop	si
 	retf
-LIST_LOCATION:	push	si
 ; LIST_LOCATION: the location DX:AX as CX bytes of hex (2 or 4) into the location counter's field,
 ; unless that field already has text.
+LIST_LOCATION:	push	si
 	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	mov	bx, PCNT_FIELD
@@ -375,8 +377,8 @@ LIST_LOCATION:	push	si
 	retf
 ; LIST_LOCATION_RETF: return (far): a jump island placed after LIST_LOCATION.
 LIST_LOCATION_RETF:	retf
-LIST_ERROR_TEXT:	push	si
 ; LIST_ERROR_TEXT: an error message expanded into the listing's error buffer (LIST_ERROR_FIELD).
+LIST_ERROR_TEXT:	push	si
 	mov	bx, LIST_ERROR_FIELD
 	call	BUFFER_POINTER
 	push	es
@@ -384,8 +386,8 @@ LIST_ERROR_TEXT:	push	si
 	pop	es
 	call	BUFFER_SET_LENGTH
 	jmp	TEXT_BUFFER_NEXT_BLOCK
-LIST_DEPTH:	push	si
 ; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
+LIST_DEPTH:	push	si
 	mov	bx, DEPTH_FIELD
 	call	BUFFER_POINTER
 	or	ax, ax
@@ -405,18 +407,20 @@ UNLIST_LINE:	testflag	word ptr ds:[OPTION_FLAGS], OPTF_EXPANDED_LISTING
 UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[LIST_LINE_UNLISTED], 1
 ; UNLIST_LINE_ALWAYS_RETF: return (far): a jump island placed after UNLIST_LINE_ALWAYS.
 UNLIST_LINE_ALWAYS_RETF:	retf
+; LIST_HEX_WITH_SUFFIX: the CX bytes at BX as hex in the code field, then the DL-th fixup mark
+; (FIXUP_MARK_SUFFIXES: "r", "s", "e", ...) and a blank.
 LIST_HEX_WITH_SUFFIX:	push	si
 	mov	si, bx
-; LIST_HEX_WITH_SUFFIX: the CX bytes at SI as hex in the code field, then the DL-th fixup mark
-; (FIXUP_MARK_SUFFIXES: "r", "s", "e", ...) and a blank.
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
 	call	PUT_HEX
-	call	sub_C0F9B_0754
+	call	PUT_FIXUP_MARK
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-sub_C0F9B_0754:	mov	si, FIXUP_MARK_SUFFIXES
+; PUT_FIXUP_MARK: the DL-th text of FIXUP_MARK_SUFFIXES (each its length, then its letters) and a
+; blank at ES:DI.
+PUT_FIXUP_MARK:	mov	si, FIXUP_MARK_SUFFIXES
 @@1:	cmp	dl, 0
 	je	@@2
 	mov	al, byte ptr [si]
@@ -432,23 +436,23 @@ sub_C0F9B_0754:	mov	si, FIXUP_MARK_SUFFIXES
 	mov	al, ' '
 	stosb
 	ret
-LIST_RESERVED_BYTES:	push	si
 ; LIST_RESERVED_BYTES: CX "??" pairs and a blank in the code field: bytes reserved with no value
 ; ("?"), for RESERVE_BYTES.
+LIST_RESERVED_BYTES:	push	si
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
-	mov	ax, 3F3Fh
+	mov	ax, '??'
 	rep stosw
 	mov	al, ' '
 	stosb
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-LIST_SEGMENT_PREFIX:	push	si
 ; LIST_SEGMENT_PREFIX, LIST_SIZE_PREFIX, LIST_REP_PREFIX: the prefix byte AL as two hex digits in
-; the code field, followed by ": " for a segment override (EMIT_OVERRIDE_BYTE), "| " for an operand-
-; or address-size prefix 66h/67h (EMIT_SIZE_PREFIX_BYTE), or "> " for LOCK, REP or REPNE
+; the code field, followed by ": " for a segment override (EMIT_OVERRIDE_BYTE), "| " for an
+; operand- or address-size prefix 66h/67h (EMIT_SIZE_PREFIX_BYTE), or "> " for LOCK, REP or REPNE
 ; (EMIT_PREFIX_BYTE).
+LIST_SEGMENT_PREFIX:	push	si
 	mov	word ptr ds:[LIST_VALUE], ax
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
@@ -484,16 +488,16 @@ LIST_REP_PREFIX:	push	si
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-PUT_CODE_CHAR:	push	si
 ; PUT_CODE_CHAR: AL to the text buffer at LIST_CODE_FIELD.
+PUT_CODE_CHAR:	push	si
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
 	stosb
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-LIST_CODE_TEXT:	push	si
 ; LIST_CODE_TEXT: the CX characters at ES:DI into the code field.
+LIST_CODE_TEXT:	push	si
 	push	ds
 	mov	si, di
 	push	es
@@ -507,9 +511,10 @@ LIST_CODE_TEXT:	push	si
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-sub_C0F9B_07FD:	push	si
-; LIST_NUMBER: the number DX:AX (negative when CL is FFh) into the code field.
-LIST_NUMBER:	mov	bx, LIST_CODE_FIELD
+; LIST_NUMBER: the number DX:AX in hex into the code field: two bytes of it, or four when DX is
+; not 0; when CL is FFh, negated and after a "-". LIST_NUMBER_BODY is the part after SI is saved.
+LIST_NUMBER:	push	si
+LIST_NUMBER_BODY:	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
 	cmp	cl, 0FFh
 	jne	@@1
@@ -532,9 +537,9 @@ LIST_NUMBER:	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-LIST_DUP_COUNT:	push	si
 ; LIST_DUP_COUNT: a DUP's repeat count DX:AX in hex (leading zero bytes left out) and "*(" in the
 ; listing's code field, for NOTE_DUP_START. LIST_CLOSE_PAREN writes the ")" at the DUP's end.
+LIST_DUP_COUNT:	push	si
 	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	mov	bx, LIST_CODE_FIELD
@@ -547,8 +552,8 @@ LIST_DUP_COUNT:	push	si
 	call	BUFFER_ADVANCE
 	pop	si
 	retf
-LIST_CLOSE_PAREN:	push	si
 ; LIST_CLOSE_PAREN: end the code field's group with ")".
+LIST_CLOSE_PAREN:	push	si
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
 	dec	di
@@ -600,7 +605,7 @@ SET_FIELD_WIDTH:	xor	ch, ch
 	retf
 SET_LINUM_WIDTH:	mov	bx, LINUM_FIELD
 	jmp	SET_FIELD_WIDTH
-R_C0F9B_08AF:	mov	bx, PCNT_FIELD
+SET_PCNT_WIDTH:	mov	bx, PCNT_FIELD
 	jmp	SET_FIELD_WIDTH
 ; SET_BIN_WIDTH, SET_TEXT_WIDTH: %BIN's and %TEXT's field widths.
 SET_BIN_WIDTH:	mov	bx, LIST_CODE_FIELD
@@ -628,7 +633,7 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0
 	add	cx, 14h
 	call	LIST_ROOM
 	mov	bx, BANNER_FIELD
-	call	sub_C0F9B_094C
+	call	PUT_FIELD_BLANK_FILLED
 	mov	si, PAGE_TEXT
 	call	COPY_STRING
 	call	PUT_PAGE_NUMBER
@@ -636,7 +641,7 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0
 	mov	cx, word ptr ds:[SOURCE_FIELD_WIDTH]
 	call	LIST_ROOM
 	mov	bx, SOURCE_FIELD
-	call	sub_C0F9B_0956
+	call	PUT_FIELD_TEXT
 	call	LIST_WRITE_LINE
 	push	ss
 	pop	es
@@ -646,12 +651,12 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0
 	mov	cx, word ptr ds:[TITLE_FIELD_WIDTH]
 	call	LIST_ROOM
 	mov	bx, TITLE_FIELD
-	call	sub_C0F9B_0956
+	call	PUT_FIELD_TEXT
 	call	LIST_WRITE_LINE
 	mov	cx, word ptr ds:[SUBTITLE_FIELD_WIDTH]
 	call	LIST_ROOM
 	mov	bx, SUBTITLE_FIELD
-	call	sub_C0F9B_0956
+	call	PUT_FIELD_TEXT
 	call	LIST_WRITE_LINE
 	xor	cx, cx
 	call	LIST_ROOM
@@ -659,12 +664,15 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0
 	add	word ptr ds:[LIST_PAGE_LINES], 5
 	pop	si
 @@1:	ret
-sub_C0F9B_094C:	call	sub_C0F9B_0956
+; PUT_FIELD_BLANK_FILLED: PUT_FIELD_TEXT, then blanks to the end of the field's width.
+PUT_FIELD_BLANK_FILLED:	call	PUT_FIELD_TEXT
 	mov	cx, dx
 	mov	al, ' '
 	rep stosb
 	ret
-sub_C0F9B_0956:	push	ds
+; PUT_FIELD_TEXT: the text buffer of the field BX into the listing line (ES:DI), as much of it as
+; the field's width takes (LFLD_WIDTH); DX = the columns left.
+PUT_FIELD_TEXT:	push	ds
 	mov	dx, word ptr [bx+LFLD_WIDTH]
 	mov	ax, word ptr [bx]
 	mov	ds, ax
@@ -934,7 +942,7 @@ PUT_FIELD:	mov	ax, word ptr [bx+LFLD_CURRENT]
 ; by "*"; then the field's gap (LFLD_GAP) of blanks. A field with no buffer gives only blanks (width
 ; and gap); a field of width 0 gives nothing, not even its gap. For the depth, line number and
 ; location fields.
-PUT_FIELD_RIGHT:	call	sub_C0F9B_0B9F
+PUT_FIELD_RIGHT:	call	PUT_FIELD_TEXT_RIGHT
 	cmp	word ptr [bx+LFLD_WIDTH], 0
 	je	@@1
 	mov	cx, dx
@@ -942,7 +950,10 @@ PUT_FIELD_RIGHT:	call	sub_C0F9B_0B9F
 	mov	al, ' '
 	rep stosb
 @@1:	ret
-sub_C0F9B_0B9F:	mov	ax, word ptr [bx+LFLD_CURRENT]
+; PUT_FIELD_TEXT_RIGHT: PUT_FIELD_RIGHT's part before the gap: the text right-aligned, the field's
+; next text block made current (BUFFER_NEXT_BLOCK); DX = the columns not written yet (all of them
+; when the field has no buffer).
+PUT_FIELD_TEXT_RIGHT:	mov	ax, word ptr [bx+LFLD_CURRENT]
 	mov	dx, word ptr [bx+LFLD_WIDTH]
 	and	ax, ax
 	je	@@2
@@ -1261,12 +1272,13 @@ PUT_HEX_BYTE:	lodsb
 	shr	al, 1
 	shr	al, 1
 	shr	al, 1
-	call	sub_C0F9B_0E35
+	call	PUT_LOW_HEX_DIGIT
 	pop	ax
-	call	sub_C0F9B_0E35
+	call	PUT_LOW_HEX_DIGIT
 	loop	PUT_HEX_BACKWARD
 	ret
-sub_C0F9B_0E35:	and	al, 0Fh
+; PUT_LOW_HEX_DIGIT: the low 4 bits of AL as a hex digit at ES:DI.
+PUT_LOW_HEX_DIGIT:	and	al, 0Fh
 	cmp	al, 0Ah
 	jae	@@1
 	add	al, '0'

@@ -27,12 +27,12 @@ DGROUP	group	DATA,BSS,STK
 	public	CURRENT_SEGMENT, CURRENT_STRUCTURE, DATA_DEBUG_TYPE_INDEX, DATA_FIRST_TOKEN_HANDLER
 	public	DATA_ITEM_COUNT, DATA_NAME_SYMBOL, DATA_OFFSET, DATA_RECORD_SEGMENT, DATA_RECORD_START
 	public	DATA_RUN_END, DATA_RUN_START, DATA_SEGMENT_INDEX, DATA_TYPE_CODE, DATA_TYPE_SYMBOL
-	public	DATA_UNINIT_HANDLER, DATA_VALUE_HANDLER, DATA_VALUE_KIND, DATE_EQU_FIELD2
+	public	DATA_UNINIT_HANDLER, DATA_VALUE_HANDLER, NAMED_VALUE_LIST, DATE_EQU_FIELD2
 	public	DATE_EQU_FIELD3, DATE_EQU_SEPARATOR1, DATE_EQU_SEPARATOR2, DATE_EQU_TEXT, DATE_TEXT
 	public	DEBUG_ENTRY_BLOCK, DEFAULT_SEGMENT_REG, DELETE_OBJECT_FILE, DEPTH_FIELD
 	public	DEPTH_FIELD_GAP, DEPTH_FIELD_WIDTH, DEST_WRITTEN_FLAG, DUP_REPEAT_COUNT, DUP_STACK
-	public	EMITTED_BYTES, EMITTED_COUNT, EMU_FIDRQQ, EMU_FIWRQQ, ENCODER_CODE, END_NAME, END_SEEN
-	public	ENVIRONMENT_SEGMENT, EPILOG_HANDLERS, EPILOG_LOCALS_LINES, EPILOG_WINDOWS_LINES
+	public	EMITTED_BYTES, EMITTED_COUNT, EMU_FIDRQQ, EMU_FIWRQQ, ENCODER_CODE, MODEL_WORDS, END_SEEN
+	public	KEYWORD_LISTS_END, EPILOG_HANDLERS, EPILOG_LOCALS_LINES, EPILOG_WINDOWS_LINES
 	public	EQU_START_POS, ERRORS_HELD_OFF, ERRORS_TO_REPORT, ERROR_LINE, ERROR_LIST_HEAD
 	public	ERROR_LIST_TAIL, ERROR_MERGE_POS, ERROR_PRINT_ROUTINE, EXIT_CODE, EXPR_STACK_LIMIT
 	public	EXTERNAL_INDEX_COUNT, FATAL_ERROR_CODE, FATAL_EXIT_SP, FILENAME_EQU_NAME
@@ -83,7 +83,7 @@ DGROUP	group	DATA,BSS,STK
 	public	PENDING_RECORD_KEY, PENDING_RECORD_TYPE, PREFIX_EMITTED, PROCBEGIN_NAME, PROCEND_NAME
 	public	PROC_ARG_SIZE, PROC_LANGUAGE_FLAGS, PROC_LOCAL_SIZE, PROC_STACK, PROGRAM_PATH_OFFSET
 	public	PROLOG_FRAME_LINES, PROLOG_HANDLERS, PROLOG_INC_BP_LINES, PROLOG_SLOTS
-	public	PROLOG_WINDOWS_LINES, PSP_SEGMENT, QDEBUG_MODULE_SET, QDEBUG_SLOTS
+	public	PROLOG_WINDOWS_LINES, EXIT_SP, COMMAND_TAIL_SEGMENT, QDEBUG_MODULE_SET, MODEL_WORD_SLOTS
 	public	RADIX_AND_STACK_FLAGS, READING_CONFIG_FILE, READ_SOURCE_SEGMENT, RECORDED_ERROR_COUNT
 	public	RECORDED_MESSAGE_COUNT, RECORD_FIELD_BIT_POS, RECORD_FIELD_NAME, RECORD_FIELD_VALUE
 	public	RECORD_FIELD_WIDTH, RECORD_WIDTH, REGISTER_NAMES, REGISTER_SYMBOLS, REG_AH, REG_AX
@@ -123,24 +123,24 @@ DGROUP	group	DATA,BSS,STK
 	public	TXT_MOV_DS_AX, TXT_MOV_SP_BP, TXT_POP, TXT_POP_AX, TXT_POP_BP, TXT_POP_DS, TXT_PUSH
 	public	TXT_PUSH_BP, TXT_PUSH_DS, TXT_SUB_BP_2, TXT_SUB_SP, TXT_XCHG_AX_AX, TYPE_NAMES
 	public	TYPE_SLOTS, USED_386, USES_COUNT, USES_REGISTERS, VERSION_EQU_MAJOR, VERSION_EQU_MINOR
-	public	VERSION_EQU_TEXT, V_25E6, V_2A32, V_2A7A, V_2B0B, V_2B81, V_2B90, V_2B92, V_2B96
-	public	V_2B9A, V_3EDE, V_3F32, V_40A2, V_4104, V_4106, V_4108, V_411A, V_411C, V_4124, V_42B2
-	public	V_42C8, V_4308, V_5712, V_5714, V_5717, V_571F, V_5722, V_5728, V_572A, V_572C, V_572E
-	public	V_5730, V_5732, V_5754, V_57E6, V_57E8, V_57EA, V_57EC, V_57EE, V_57F0, V_57F2, V_57F4
-	public	V_57F6, V_57F8, V_57FA, V_57FC, V_57FE, V_5804, V_580E, V_580F, V_5C10, V_5C12, V_5C14
-	public	V_5C16, V_5C18, V_5C1A, V_5C1C, V_5C1E, V_5C20, V_5C22, V_5C24, V_5C26, V_6C50, V_6DA8
-	public	V_6DC4, V_6DCA, V_6DCC, V_6DCE, V_6DEC, V_6DF6, V_6E05, V_6E06, V_6F08, V_6F0A, V_6F0C
-	public	V_6F12, V_6F14, V_6F34, V_6F36, V_6F38, V_6F42, V_6F4A, V_6F4B, V_6F4C, V_6F50, V_6F51
-	public	V_7184, V_7188, V_718C, V_718E, V_71D8, V_71DA, V_71DC, V_71DE, V_71E4, V_71E6, V_71E8
-	public	V_721C, V_721E, V_7220, V_7222, V_7223, V_7224, V_722A, V_722C, V_722D, V_722E, V_722F
-	public	V_7230, V_7232, V_7234, V_7235, V_7236, V_723E, V_7242, V_724C, V_7256, V_7266, V_7268
-	public	V_726A, V_726B, V_726C, V_726F, V_7278, V_727E, V_7290, V_72D2, V_72D4, V_72D6, V_72D8
-	public	V_72DA, V_72DB, V_72DD, V_72E0, V_72E2, V_72E4, V_72E6, V_72E8, V_72EA, V_72EC, V_72EE
-	public	V_72F0, V_72F2, V_72F4, V_72F6, V_72F8, V_72FA, V_72FC, V_72FE, V_7300, V_7302, V_7306
-	public	V_7318, V_731A, V_7322, V_732A, V_732C, V_732E, V_7332, V_7336, V_7338, V_7344, V_7346
-	public	V_7348, V_734A, V_734C, V_734E, V_7350, V_7352, V_7354, V_7356, V_7358, V_735A, V_735C
-	public	V_735E, V_7360, V_7362, V_7378, V_737C, V_737E, V_73C0, V_73C2, V_7408, V_7410, V_7422
-	public	V_7426, V_7428, V_742E, V_7430, V_7440, V_7442, V_7474, V_747C, V_7498, V_749A
+	public	VERSION_EQU_TEXT, ALL_STATEMENT_HANDLERS, MASM_KEYWORD_RANGES, IDEAL_KEYWORD_RANGES, TXT_ENTERD, TXT_LEAVED, LINES_EPILOG_LOCALS, LINES_EPILOG, LINES_LEAVEW
+	public	LINES_LEAVED, PROGRAM_PATH_SEGMENT, OPTION_SWITCH_TEXT_REST, RESPONSE_STACK_BASE, TABLE_VALUE_OPERAND, NEW_MEMBER_OFFSET, NEW_MEMBER_OFFSET_HIGH, START_MODE_FLAGS, START_WARNING_FLAGS, START_VERSION, LIST_OUT_SEGMENT
+	public	LIST_VALUE_HIGH, WALK_SYMBOLS_ROUTINE, MACRO_BODY_BLOCK, STORING_MACRO_BODY, FORMAT_STACK, FORMAT_STACK_PTR, TEXT_MACROS_LEFT, START_FREE_SEGMENT, START_MEMORY_TOP, START_PROGRAM_PATH, START_ENVIRONMENT
+	public	START_COMMAND_TAIL, START_COMMAND_TAIL_SEGMENT, CTRL_C_PRESSED, NEW_TEXT_COUNT, NEW_TEXT_COUNT_HIGH, NEW_TEXT_PARAMS, NEW_TEXT_BLOCKS, NEW_TEXT_NAME, NEW_TEXT_NAME_SEG, NEW_TEXT_NAME_LENGTH, NEW_TEXT_ITEMS
+	public	NEW_TEXT_ITEM_LINK, NEW_TEXT_ITEM_LINK_SEG, NEW_TEXT_CONDITION, NEW_TEXT_CONDITION_LENGTH, NEW_TEXT_KIND, TEXT_QUEUE_PTR_SEG, BREAK_CHECK_COUNTER, RAW_LINE_BUFFER, QUEUE_LINE_SEG, SUBST_PARAMS, SUBST_LINE_START
+	public	SUBST_FIND_ROUTINE, SUBST_TEXT, SUBST_TEXT_SEG, SUBST_TEXT_LENGTH, SUBST_OVERFLOW, PARAM_POOL_SEG, PARAM_POOL_LEFT, PARAM_LINK, PARAM_LINK_SEG, LINE_OFFSET_HIGH, LOCATION_COUNTER_HIGH
+	public	STRUC_SIZE_SO_FAR_HIGH, DISPATCHER_STATE_SIZE, DISPATCHER_SAVE_ROUTINE, STATEMENT_STATE_RESTORER, LOCAL_NAME_COUNTER, CURRENT_OBJECT, OBJECT_FLAGS, MODEL_OS, LINE_END_LOCATION, LINE_END_LOCATION_HIGH, LINE_START_NUMBER
+	public	LINE_START_SCOPE_PROC, LINE_START_STATE, LINE_START_STATE_SAVER, LINE_START_STATE_RESTORER, MAIN_SOURCE, PASS_TAIL_LINK_SEGMENT, NUMBER_BUFFER_HIGH, NUMBER_BUFFER_BYTE_3, NUMBER_BUFFER_TOP, NUMBER_BUFFER_BYTE_8, NUMBER_BUFFER_BYTE_9
+	public	REG_EDX, REG_ESP, REG_ESI, REG_EDI, EMU_FIARQQ, EMU_FICRQQ, EMU_FIERQQ, EMU_FISRQQ, EMU_FJARQQ, EMU_FJCRQQ, EMU_FJSRQQ
+	public	FIELD_RECORD_OPERAND, FIELD_REGISTER_OPERAND, FIELD_GIVEN_REGISTER, FIELD_SHIFT, FIELD_ROTATE_RIGHT, FASTIMUL_STARTED, FIELD_REGISTER_BITS, NARROW_BITS, NARROW_BITS_BYTE_1, NARROW_BITS_HIGH, NARROW_BITS_BYTE_3
+	public	FIELD_MASK, FIELD_MASK_HIGH, FASTIMUL_SHIFT_TOTAL, FASTIMUL_TERM_COUNT, FASTIMUL_TERM_ROUTINE, DATA_ITEM_COUNT_HIGH, DUP_REPEAT_COUNT_HIGH, INIT_MEMBER_SIZE_HIGH, DATA_DEBUG_TYPE, LIST_ITEM_ROUTINE, DEFINED_TYPE_NAME
+	public	MULTILINE_DEFINITION, CODESIZE_TEXT, DATASIZE_TEXT, USE32_TEXT, ITEM_DEBUG_TYPE_INDEX, ITEM_COUNT_HIGH, FRAME_OFFSET_HIGH, EXIT_CODE_GIVEN, QDEBUG_SYMBOL, QDEBUG_F_VALUE_1, QDEBUG_F_VALUE_3
+	public	QDEBUG_F_VALUE_2, LOCAL_ITEM_ROUTINE, ARG_ITEM_ROUTINE, MACRO_ARG_NAME, MACRO_ARG_DEFAULT_TEXT, MACRO_ARG_DEFAULT_LENGTH, MACRO_ARG_FLAGS, ENUM_MAX_VALUE, ENUM_MAX_VALUE_HIGH, ENUM_NEXT_VALUE, ENUM_NEXT_VALUE_HIGH
+	public	OBJECT_METHODS_START, OBJECT_METHODS_END, PARENT_OBJECT, METHOD_NAME, METHOD_OBJECT, METHOD_OFFSET_REG, METHOD_SEGMENT_REG, MPTR_NAME, METHOD_TABLE_NAME, NAMED_STATEMENT_ROUTINE, FIRST_KEYWORD_SYMBOL
+	public	SYM_LBRACE, SYM_RBRACE, SYM_VIRTUAL, SYM_CODESIZE, SYM_DATASIZE, SYM_32BIT, SYM_INTERFACE, SYM_WORDSIZE, SYM_MODEL, SYM_STACK_EQUATE, SYM_OBJECT
+	public	SYM_DOSEXIT, SYM_STARTUP, SYM_EXIT, SYM_PROCEND, SYM_PROCBEG, SYM_OBJDEF, SYM_OBJEND, SYM_TBLINIT, SYM_TBLINST, SYM_TBLPTR, SYM_JMPMETHOD
+	public	SYM_CALLMETHOD, SYM_CALLPROC, SYM_END, SYM_DGROUP_NAME, SYM_WORD, SYM_DWORD, SYM_FLAT, QDEBUG_OPTION_SLOTS, KW_METHOD, VERSION_SLOTS, MACRO_BLOCK_SLOTS
+	public	SYM_REPT, SYM_IRP, SYM_WHILE, MACRO_ARG_SLOTS, KW_DP, KW_DF, KW_BAR, SYM_ABS, KW_NEAR, KW_FAR
 	public	WARNING_FLAGS, WARNING_SLOTS, WORDSIZE_TEXT, XREF_FIELD, XREF_FIELD_WIDTH
 	public	XREF_FILE_NAME, XREF_FILE_NAME_PTR, XREF_POOL_LEFT, XREF_POOL_NEXT, XREF_RECORD_START
 	public	XREF_SOURCE_NUMBER, XREF_TREE_PARENT, XREF_TREE_ROOT
@@ -253,7 +253,7 @@ DATA	segment byte public 'DATA'
 ; LISTING_DATA_AREA: Pairs of far pointers to areas ASSEMBLE_INIT gives to the heap
 ; (MEMORY_PARAGRAPHS): with INIT_MEMORY_FLAGS bit 0 (no listing for this or any later file) the
 ; listing's tables and texts and the listing code (LIST_INIT..SYMBOLS_INIT); with bit 1 (the last
-; source file) the keyword lists (STATEMENT_KEYWORDS..COMMAND_TAIL_PTR) once loaded. The offsets are
+; source file) the keyword lists (KEYWORD_LISTS..KEYWORD_LISTS_END) once loaded. The offsets are
 ; written as group offsets (DGROUP:name), as everywhere in the data.
 LISTING_DATA_AREA	dw	DGROUP:LAYOUT_PAGE_HEADINGS, DGROUP, DGROUP:LIST_TEXTS_END, DGROUP
 ; LISTING_CODE_AREA: the listing's code: free when no listing is wanted
@@ -263,7 +263,7 @@ LISTING_CODE_AREA	dd	LIST_INIT, SYMBOLS_INIT
 ; KEYWORD_DATA_AREA: the keyword lists: free once the keywords are in the hash table
 KEYWORD_DATA_AREA	dw	DGROUP:KEYWORD_LISTS
 	dw	DGROUP
-	dw	DGROUP:COMMAND_TAIL_PTR
+	dw	DGROUP:KEYWORD_LISTS_END
 	dw	DGROUP
 
 ; DATE_EQU_TEXT: the predefined equates, as source lines
@@ -338,7 +338,9 @@ NAMED_STATEMENT_TABLE	dw	offset NAMED_SIZESTR, offset NAMED_CATSTR, offset NAMED
 	dw	offset NAMED_RECORD
 	dw	offset NAMED_UNION
 	dw	offset NAMED_TABLE, offset NAMED_ENUM, offset NAMED_TYPEDEF
-V_25E6	dw	offset DIR_ERRIFDIFI
+; ALL_STATEMENT_HANDLERS: the handlers of all the keywords of STATEMENT_KEYWORDS, by twice their
+; number (STATEMENT_MASM, STATEMENT_IDEAL): the two for .ERRDIFI and .ERRIDNI, then the rest.
+ALL_STATEMENT_HANDLERS	dw	offset DIR_ERRIFDIFI
 	dw	offset DIR_ERRIFIDNI
 
 ; STATEMENT_HANDLER_TABLE: Jump table of directive and instruction handlers indexed by keyword
@@ -506,16 +508,20 @@ STATEMENT_HANDLER_TABLE	dw	offset DIR_COMMENT
 	dw	offset DIR_UDATASEG, offset DIR_FARDATA, offset DIR_UFARDATA, offset DIR_STARTUPCODE
 	dw	offset INS_EXITCODE
 	dw	offset DIR_CONST, offset DIR_DOT_ALPHA, offset DIR_DOT_SEQ
-V_2A32	dw	4, 40h, DGROUP:KW_COLON, 11h
-	dw	0, 4Ah, DGROUP:V_7442, 12h
+; MASM_KEYWORD_RANGES: for each version that VERSION asks for (M400, M500, M510, M520, T100, T101,
+; T200, T250, T300) the statement keywords of MASM mode: twice the first one's number and twice how
+; many, and the table and number of the keywords that may follow a name (SELECT_DISPATCHER).
+MASM_KEYWORD_RANGES	dw	4, 40h, DGROUP:KW_COLON, 11h
+	dw	0, 4Ah, DGROUP:KW_DF, 12h
 	dw	0, 66h, DGROUP:NAMED_SLOTS, 17h
 	dw	0, 66h, DGROUP:NAMED_SLOTS, 17h
-	dw	0, 68h, DGROUP:V_7440, 14h
-	dw	0, 68h, DGROUP:V_7440, 14h
-	dw	0, 6Ah, DGROUP:V_7440, 14h
-	dw	0, 6Ah, DGROUP:V_7440, 14h
+	dw	0, 68h, DGROUP:KW_DP, 14h
+	dw	0, 68h, DGROUP:KW_DP, 14h
+	dw	0, 6Ah, DGROUP:KW_DP, 14h
+	dw	0, 6Ah, DGROUP:KW_DP, 14h
 	dw	0, 6Eh, DGROUP:NAMED_SLOTS, 1Bh
-V_2A7A	dw	22h, 3DEh, 22h, 3DEh
+; IDEAL_KEYWORD_RANGES: the same for Ideal mode, without the keywords that follow a name.
+IDEAL_KEYWORD_RANGES	dw	22h, 3DEh, 22h, 3DEh
 	dw	22h, 3DEh, 22h, 3DEh
 	dw	22h, 3A0h, 22h, 3A0h
 	dw	22h, 3B4h, 22h, 3BCh
@@ -542,7 +548,8 @@ TXT_ENTERW	db	9, 'ENTERW', 9
 	db	'0', 4
 	dw	DGROUP:PROC_LOCAL_SIZE
 	db	2, 'h,0', 0
-V_2B0B	db	9, 'ENTERD', 9, '0', 4
+; TXT_ENTERD: the same as TXT_ENTERW for a 32-bit frame.
+TXT_ENTERD	db	9, 'ENTERD', 9, '0', 4
 	dw	DGROUP:PROC_LOCAL_SIZE
 	db	2, 'h,0', 0
 TXT_PUSH	db	9, 'PUSH', 9, 0
@@ -570,16 +577,18 @@ TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh
 
 ; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code; the same bytes go on
 ; with the line LEAVEW (TXT_LEAVEW; EPILOG_FRAME takes it for 186 or later code, MODEF_P186) and
-; "RET" plus a tab (TXT_RET, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
+; "RET" plus a tab (TXT_RET, EPILOG_QUEUE_LINES), whose operand is RET_POP_COUNT.
 TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh
 TXT_LEAVEW	db	9, 'LEAVEW', 0Dh
-V_2B81	db	9, 'LEAVED', 0Dh
+; TXT_LEAVED: LEAVE for a 32-bit frame.
+TXT_LEAVED	db	9, 'LEAVED', 0Dh
 TXT_POP	db	9, 'POP', 9, 0
 	db	0
-V_2B90	dw	DGROUP:TXT_MOV_SP_BP
-V_2B92	dw	DGROUP:TXT_POP_BP, 0
-V_2B96	dw	DGROUP:TXT_LEAVEW, 0
-V_2B9A	dw	DGROUP:V_2B81, 0
+; LINES_EPILOG_LOCALS: MOV SP,BP / POP BP: a frame with locals (EPILOG_FRAME); it runs on.
+LINES_EPILOG_LOCALS	dw	DGROUP:TXT_MOV_SP_BP
+LINES_EPILOG	dw	DGROUP:TXT_POP_BP, 0	; POP BP: a frame without locals
+LINES_LEAVEW	dw	DGROUP:TXT_LEAVEW, 0	; LEAVEW, for 186 or later code
+LINES_LEAVED	dw	DGROUP:TXT_LEAVED, 0	; LEAVED, the same with a 32-bit stack
 
 ; EPILOG_LOCALS_LINES: SUB BP,2 and MOV SP,BP: the start of a far WINDOWS procedure's exit when it
 ; has locals (EPILOG_WINDOWS).
@@ -775,19 +784,21 @@ SEGREG_AND_FPU_NAMES	db	2, 'DS', 2, 'SS', 2, 'ES', 2, 'CS', 2, 'FS', 2, 'GS', 6,
 	db	6, 'FJSRQQ', 6, 'FJFRQQ', 6, 'FJGRQQ', 3, 'ADD', 3, 'SUB', 3, 'CMP', 3, 'MOV', 3, 'JMP'
 	db	4, 'CALL', 4, 'PUSH', 3, 'POP'
 
-; COMMAND_TAIL_PTR: Offset of the DOS command tail in the PSP, where argument reading starts.
-COMMAND_TAIL_PTR	dw	0
+KEYWORD_LISTS_END	db	0
 
-; PSP_SEGMENT: Segment of the program segment prefix, also the command tail's segment.
-PSP_SEGMENT	dw	0
+; EXIT_SP: The stack pointer that EXIT_PROGRAM goes back to (START_PROGRAM).
+EXIT_SP	dw	0
+
+; COMMAND_TAIL_PTR, COMMAND_TAIL_SEGMENT: The DOS command tail, where argument reading starts
+; (RESPONSE_INIT): its offset and segment, the PSP.
+COMMAND_TAIL_PTR	dw	0
+COMMAND_TAIL_SEGMENT	dw	0
 
 ; PROGRAM_PATH_OFFSET: Offset of TASM's own path in the environment block, used to find TASM.CFG.
 PROGRAM_PATH_OFFSET	dw	0
-
-; ENVIRONMENT_SEGMENT: Segment of the DOS environment block, zero before DOS 3.
-ENVIRONMENT_SEGMENT	dw	0
-	db	0
-V_3EDE	db	0, 0
+; PROGRAM_PATH_SEGMENT: Segment of TASM's own path in the environment, 0 before DOS 3
+; (READ_CONFIG).
+PROGRAM_PATH_SEGMENT	db	0, 0
 
 ; SAVED_INT18_VECTOR: Original INT 18h vector saved by HOOK_INT18 and restored at exit (4 bytes).
 SAVED_INT18_VECTOR	dd	0
@@ -852,7 +863,7 @@ ARG_DEFAULT_NAME	dw	0
 
 ; OPTION_SWITCH_TEXT: Text of the option being handled, switch character first, for error messages.
 OPTION_SWITCH_TEXT	db	0, 0, 0, 0, 0
-V_3F32	equ	$-3
+OPTION_SWITCH_TEXT_REST	equ	$-3
 
 ; SOURCE_FILE_NAME: Name of the source file, also used for response file names.
 SOURCE_FILE_NAME	db	80 dup (0)
@@ -868,8 +879,6 @@ XREF_FILE_NAME	db	80 dup (0)
 ; MODULE_NAME: The name of the object module: the source file's, without drive, directory and
 ; extension.
 MODULE_NAME	db	12 dup (0)
-; RESPONSE_STACK: The argument sources put aside while a nested response file is read (RSTK_*
-; records).
 EXIT_CODE	label	byte
 RESPONSE_STACK	db	96 dup (0)
 ASSEMBLY_FAILED	equ	$-95
@@ -888,12 +897,18 @@ TOTAL_FATAL_ERRORS	equ	$-71
 SOURCE_NAME_PTR	equ	$-69
 SOURCE_FILE_COUNT	equ	$-67
 LISTING_FILE_COUNT	equ	$-65
-V_40A2	equ	$-63
+; RESPONSE_STACK_BASE: The argument sources put aside while a nested response file is read (RSTK_*
+; records), 96 bytes, to RESPONSE_STACK_END.
+RESPONSE_STACK_BASE	equ	$-63
 	db	33 dup (0)
 RESPONSE_STACK_END	db	0, 0
-V_4104	db	0, 0
-V_4106	db	0, 0
-V_4108	db	0, 0
+; TABLE_VALUE_OPERAND: The operand that gives a table member its default value, 0 for none; for
+; a label's debug symbol, the last number of ?DEBUG F, a word put at the end of its record.
+TABLE_VALUE_OPERAND	db	0, 0
+; NEW_MEMBER_OFFSET, NEW_MEMBER_OFFSET_HIGH: the offset for ADD_STRUC_MEMBER_AT and ADD_TABLE_MEMBER,
+; a doubleword.
+NEW_MEMBER_OFFSET	db	0, 0
+NEW_MEMBER_OFFSET_HIGH	db	0, 0
 FATAL_EXIT_SP	db	0, 0
 TRIAL_PARSE_SP	db	0, 0
 RECORDED_ERROR_COUNT	db	0, 0
@@ -901,12 +916,12 @@ RECORDED_MESSAGE_COUNT	db	0, 0, 0, 0
 OPTION_FLAGS	db	0, 0
 PASSES_LEFT	db	0, 0
 SIGNIFICANT_LENGTH	db	0, 0
-V_411A	db	0, 0
-V_411C	db	0, 0
+START_MODE_FLAGS	db	0, 0	; MODE_FLAGS at the start of each pass.
+START_WARNING_FLAGS	db	0, 0	; WARNING_FLAGS at the start of each pass.
 START_LIST_FLAGS	db	0, 0
 MAX_RECORDED_MESSAGES	db	0, 0
 MAX_RECORDED_ERRORS	db	0, 0
-V_4124	db	0
+START_VERSION	db	0	; Emulated version at the start of each pass.
 FATAL_ERROR_CODE	db	0
 PASS_FLAGS	db	0
 LINE_STATUS_FLAGS	db	0
@@ -992,7 +1007,8 @@ LIST_ERROR_FIELD	db	0Ah dup (?)
 ; LIST_OUT_POS: Offset of the end of the text in the listing output buffer, a far pointer with the
 ; buffer segment.
 LIST_OUT_POS	db	2 dup (?)
-V_42B2	db	2 dup (?)
+; LIST_OUT_SEGMENT: the segment of that far pointer.
+LIST_OUT_SEGMENT	db	2 dup (?)
 LIST_BUFFER_BYTES	db	2 dup (?)
 LIST_LINE_START	db	2 dup (?)
 LIST_BUFFER_PARAS	db	2 dup (?)
@@ -1005,14 +1021,15 @@ LIST_PAGE_LINES	db	2 dup (?)
 ; entries.
 LIST_LINE_NUMBER	db	2 dup (?)
 LIST_VALUE	db	2 dup (?)
-V_42C8	db	2 dup (?)
+; LIST_VALUE_HIGH: The high word of LIST_VALUE.
+LIST_VALUE_HIGH	db	2 dup (?)
 LIST_PAGE_LENGTH	db	2 dup (?)
 LIST_PAGE_WIDTH	db	4 dup (?)
 XREF_SOURCE_NUMBER	db	2 dup (?)
 SYMTAB_SYMBOL	db	2 dup (?)
 SYMTAB_GROUP	db	2 dup (?)
 ; SYMTAB_SYMBOL_INFO: Word at +1Ch of the listed symbol (SYMBOL_KIND's DI), or a structure member's
-; type symbol (SMNODE_TYPE); read only for a label or member, as its type symbol, whose name is
+; type symbol (SMNODE_TYPE_SYMBOL); read only for a label or member, as its type symbol, whose name is
 ; written after a Struct type (SYMTAB_STRUC_NAME).
 SYMTAB_SYMBOL_INFO	db	2 dup (?)
 SYMTAB_SYMBOL_SEGMENT	db	2 dup (?)
@@ -1043,7 +1060,8 @@ SYMBOL_DATA_POOL_NEXT	db	2 dup (?)
 SYMBOL_DATA_POOL_LEFT	db	6 dup (?)
 SIGNIFICANT_NAME_END	db	2 dup (?)
 LEXER_FLAGS	db	2 dup (?)
-V_4308	db	2 dup (?)
+; WALK_SYMBOLS_ROUTINE: the routine WALK_SYMBOLS calls for each symbol.
+WALK_SYMBOLS_ROUTINE	db	2 dup (?)
 FOR_EACH_SYMBOL_ROUTINE	db	2 dup (?)
 ; LINE_BUFFER: Buffer holding the current source line, also used for the source file name on the
 ; command line.
@@ -1056,26 +1074,37 @@ TOKEN_TABLE	db	800h dup (?)
 MACRO_ARGS_LENGTH	db	2 dup (?)
 LINE_SCAN_POS	db	2 dup (?)
 TOKENS_END	db	2 dup (?)
-V_5712	db	2 dup (?)
-V_5714	db	1 dup (?)
+; MACRO_BODY_BLOCK: the data block of the macro being defined (BEGIN_MACRO_BODY).
+MACRO_BODY_BLOCK	db	2 dup (?)
+; STORING_MACRO_BODY: FFh while MACRO_STORE_LINE and ADD_MACRO_ARG store a macro, 0 while they fill a
+; queued text (BEGIN_QUEUED_SOURCE).
+STORING_MACRO_BODY	db	1 dup (?)
 ; LINE_FULLY_TOKENIZED: Set when the whole line has been tokenized so SKIP_REST_OF_LINE does
 ; nothing.
 LINE_FULLY_TOKENIZED	db	2 dup (?)
-V_5717	db	8 dup (?)
-V_571F	db	3 dup (?)
-V_5722	db	2 dup (?)
-; SPARE_FILE_HANDLES: Count of file handles DOS_INIT could open, up to 16, used to limit open source
-; files.
+; FORMAT_STACK, FORMAT_STACK_PTR: FORMAT_TEXT's stack of four words, and the place of its next one.
+FORMAT_STACK	db	8 dup (?)
+FORMAT_STACK_PTR	db	3 dup (?)
+; TEXT_MACROS_LEFT: how many text macros may still be put in for the present token (NEXT_TOKEN:
+; 1000).
+TEXT_MACROS_LEFT	db	2 dup (?)
+; SPARE_FILE_HANDLES: Count of file handles the start-up code could open, up to 16, used to limit
+; open source files.
 SPARE_FILE_HANDLES	db	2 dup (?)
 EXPR_STACK_LIMIT	db	2 dup (?)
-V_5728	db	2 dup (?)
-V_572A	db	2 dup (?)
-V_572C	db	2 dup (?)
-V_572E	db	2 dup (?)
-V_5730	db	2 dup (?)
-V_5732	db	2 dup (?)
+; START_FREE_SEGMENT, START_MEMORY_TOP, START_PROGRAM_PATH, START_ENVIRONMENT, START_COMMAND_TAIL,
+; START_COMMAND_TAIL_SEGMENT: what the program's entry (start) hands to the main program: the first
+; free segment and the top of memory, the program's path (its offset in the environment) and the
+; environment's segment, the command tail's offset and segment.
+START_FREE_SEGMENT	db	2 dup (?)
+START_MEMORY_TOP	db	2 dup (?)
+START_PROGRAM_PATH	db	2 dup (?)
+START_ENVIRONMENT	db	2 dup (?)
+START_COMMAND_TAIL	db	2 dup (?)
+START_COMMAND_TAIL_SEGMENT	db	2 dup (?)
 COUNTRY_INFO	db	20h dup (?)
-V_5754	db	2 dup (?)
+; CTRL_C_PRESSED: FFh after Ctrl-C (CTRL_C_HANDLER) until CHECK_CTRL_C has told it.
+CTRL_C_PRESSED	db	2 dup (?)
 INCLUDE_PATH_HEAD	db	2 dup (?)
 INCLUDE_PATH_TAIL	db	2 dup (?)
 ; INCLUDE_FILE_PATH: The path of the include file that FIND_INCLUDE tries, and its result.
@@ -1094,41 +1123,59 @@ OPEN_FILE_TAIL	db	2 dup (?)
 SOURCE_PARAS_LEFT	db	2 dup (?)
 OPEN_FILES_LEFT	db	2 dup (?)
 SOURCE_READ_SIZE	db	2 dup (?)
-V_57E6	db	2 dup (?)
-V_57E8	db	2 dup (?)
-V_57EA	db	2 dup (?)
-V_57EC	db	2 dup (?)
-V_57EE	db	2 dup (?)
-V_57F0	db	2 dup (?)
-V_57F2	db	2 dup (?)
-V_57F4	db	2 dup (?)
-V_57F6	db	2 dup (?)
-V_57F8	db	2 dup (?)
-V_57FA	db	2 dup (?)
-V_57FC	db	2 dup (?)
-V_57FE	db	2 dup (?)
+; NEW_TEXT_COUNT to NEW_TEXT_KIND: the text source being made (BEGIN_QUEUED_TEXT to
+; START_QUEUED_TEXT): the number of times it is done, its parameters (PARM_ blocks), its lines
+; (text blocks), the far address and length of its name, its repeat items (RITEM_ blocks) and the
+; far address of the link where the next one goes, the handle and length of a WHILE expression,
+; and its kind for SRC_KIND (SRCR_COUNT, SRCR_ITEMS or SRCR_WHILE, with SRCF_TEXT_MACROS for a %
+; line).
+NEW_TEXT_COUNT	db	2 dup (?)
+NEW_TEXT_COUNT_HIGH	db	2 dup (?)
+NEW_TEXT_PARAMS	db	2 dup (?)
+NEW_TEXT_BLOCKS	db	2 dup (?)
+NEW_TEXT_NAME	db	2 dup (?)
+NEW_TEXT_NAME_SEG	db	2 dup (?)
+NEW_TEXT_NAME_LENGTH	db	2 dup (?)
+NEW_TEXT_ITEMS	db	2 dup (?)
+NEW_TEXT_ITEM_LINK	db	2 dup (?)
+NEW_TEXT_ITEM_LINK_SEG	db	2 dup (?)
+NEW_TEXT_CONDITION	db	2 dup (?)
+NEW_TEXT_CONDITION_LENGTH	db	2 dup (?)
+NEW_TEXT_KIND	db	2 dup (?)
 TEXT_QUEUE_SEG	db	2 dup (?)
 ; TEXT_QUEUE_PTR: Far pointer to the link where the next text block of the chain being built is
 ; stored (first a source's SRC_BLOCKS, then the last block's +0).
 TEXT_QUEUE_PTR	db	2 dup (?)
-V_5804	db	2 dup (?)
+TEXT_QUEUE_PTR_SEG	db	2 dup (?)
 SOURCE_POOL_SEG	db	2 dup (?)
 SOURCE_POOL_LEFT	db	2 dup (?)
 SOURCE_FILE_CALLBACK	db	4 dup (?)
-V_580E	db	1 dup (?)
-V_580F	db	401h dup (?)
-V_5C10	db	2 dup (?)
-V_5C12	db	2 dup (?)
-V_5C14	db	2 dup (?)
-V_5C16	db	2 dup (?)
-V_5C18	db	2 dup (?)
-V_5C1A	db	2 dup (?)
-V_5C1C	db	2 dup (?)
-V_5C1E	db	2 dup (?)
-V_5C20	db	2 dup (?)
-V_5C22	db	2 dup (?)
-V_5C24	db	2 dup (?)
-V_5C26	db	2 dup (?)
+; BREAK_CHECK_COUNTER: Counts the lines read; READ_LINE checks the break key when it comes round
+; to 0.
+BREAK_CHECK_COUNTER	db	1 dup (?)
+; RAW_LINE_BUFFER: The line of a text source before its parameters are replaced (READ_LINE,
+; GOTO_MACRO_TAG).
+RAW_LINE_BUFFER	db	401h dup (?)
+; QUEUE_LINE_SEG: Segment of the line QUEUE_TEXT_LINE adds.
+QUEUE_LINE_SEG	db	2 dup (?)
+; SUBST_PARAMS to SUBST_OVERFLOW: SUBSTITUTE_LINE's: the parameter list, where the new line
+; begins, the routine that finds a name's text, the text found (far address and length), and a
+; byte that gives the "Line too long" error when set (it is only ever cleared).
+SUBST_PARAMS	db	2 dup (?)
+SUBST_LINE_START	db	2 dup (?)
+SUBST_FIND_ROUTINE	db	2 dup (?)
+SUBST_TEXT	db	2 dup (?)
+SUBST_TEXT_SEG	db	2 dup (?)
+SUBST_TEXT_LENGTH	db	2 dup (?)
+SUBST_OVERFLOW	db	2 dup (?)
+; PARAM_POOL_SEG, PARAM_POOL_LEFT: The pool of parameter blocks: its next free paragraph and how
+; many are left (ALLOC_PARAM).
+PARAM_POOL_SEG	db	2 dup (?)
+PARAM_POOL_LEFT	db	2 dup (?)
+; PARAM_LINK, PARAM_LINK_SEG: Far address of the link where ADD_TEXT_PARAM puts the next parameter
+; block.
+PARAM_LINK	db	2 dup (?)
+PARAM_LINK_SEG	db	2 dup (?)
 ERROR_LIST_HEAD	db	2 dup (?)
 ERROR_LIST_TAIL	db	2 dup (?)
 ERROR_MERGE_POS	db	2 dup (?)
@@ -1153,7 +1200,8 @@ LINE_SOURCE_FILE	db	2 dup (?)
 LINE_SEGMENT	db	2 dup (?)
 LINE_GROUP	db	2 dup (?)
 LINE_OFFSET	db	2 dup (?)
-V_6C50	db	2 dup (?)
+; LINE_OFFSET_HIGH: the high word of LINE_OFFSET (used as LINE_OFFSET+2).
+LINE_OFFSET_HIGH	db	2 dup (?)
 LINE_NUMBER	db	2 dup (?)
 LINES_RECORD_OPEN	db	1 dup (?)
 THEADR_TEXT_PTR	db	2 dup (?)
@@ -1211,7 +1259,8 @@ LIST_FIXUP_MARK	db	2 dup (?)
 PASS_EXPECTED_LOCATION	db	4 dup (?)
 SOURCE_LINE_NUMBER	db	2 dup (?)
 LOCATION_COUNTER	db	2 dup (?)
-V_6DA8	db	2 dup (?)
+; LOCATION_COUNTER_HIGH: High word of LOCATION_COUNTER.
+LOCATION_COUNTER_HIGH	db	2 dup (?)
 ; LOCAL_SCOPE_PROC: Symbol (a procedure, or outside one a label) that scopes local @@ names; with
 ; /zi its debug scope begins when it is set (SET_LOCAL_SCOPE_PROC) and ends when it is cleared
 ; (END_LOCAL_SCOPE).
@@ -1234,25 +1283,29 @@ CURRENT_DATA_LIST	db	2 dup (?)
 CURRENT_STRUCTURE	db	2 dup (?)
 STRUC_START_LOCATION	db	4 dup (?)
 STRUC_SIZE_SO_FAR	db	2 dup (?)
-V_6DC4	db	2 dup (?)
+; STRUC_SIZE_SO_FAR_HIGH: High word of STRUC_SIZE_SO_FAR.
+STRUC_SIZE_SO_FAR_HIGH	db	2 dup (?)
 STRUC_IS_UNION	db	2 dup (?)
 STATEMENT_DISPATCHER	db	2 dup (?)
-V_6DCA	db	2 dup (?)
-V_6DCC	db	2 dup (?)
-V_6DCE	db	2 dup (?)
+DISPATCHER_STATE_SIZE	db	2 dup (?)	; Bytes DISPATCHER_SAVE_ROUTINE stores.
+DISPATCHER_SAVE_ROUTINE	db	2 dup (?)	; Stores the state of an open TABLE (TABLE_SAVE_STATE).
+; STATEMENT_STATE_RESTORER: the routine that takes the statement dispatcher's own state back from a
+; pass list entry (PASS_RESTORE_STATE), 0 when the dispatcher has none.
+STATEMENT_STATE_RESTORER	db	2 dup (?)
 SCOPE_START_SOURCE	db	2 dup (?)
 SCOPE_START_LINE	db	2 dup (?)
 USES_REGISTERS	db	10h dup (?)
 PROC_ARG_SIZE	db	4 dup (?)
 PROC_LOCAL_SIZE	db	4 dup (?)
-V_6DEC	db	2 dup (?)
+; LOCAL_NAME_COUNTER: The number for the next LOCAL name in a macro (NEW_LOCAL_NAMES).
+LOCAL_NAME_COUNTER	db	2 dup (?)
 CURRENT_PROC	db	2 dup (?)
 ; LISTING_FLAGS: Listing control flags set by the percent listing directives such as TRUNC, SYMS,
 ; CREF, TOC and MACS.
 LISTING_FLAGS	db	2 dup (?)
 TITLE_LENGTH	db	2 dup (?)
 SYM_DGROUP	db	2 dup (?)
-V_6DF6	db	2 dup (?)
+CURRENT_OBJECT	db	2 dup (?)	; Name of the last object's STRUC, for TBLINST and TBLINIT.
 USES_COUNT	db	1 dup (?)
 LOCATION_LISTED	db	1 dup (?)
 END_SEEN	db	1 dup (?)
@@ -1267,20 +1320,31 @@ COND_FALSE_LEVEL	db	1 dup (?)
 COND_TRUE_LEVEL	db	1 dup (?)
 PREFIX_EMITTED	db	1 dup (?)
 SIMPLIFIED_SEG_DEPTH	db	2 dup (?)
-V_6E05	db	1 dup (?)
-V_6E06	db	1 dup (?)
+OBJECT_FLAGS	db	1 dup (?)	; The OBJF_ bits of the object being defined.
+MODEL_OS	db	1 dup (?)	; MODEL's operating system: 0 DOS, 1 OS/2.
 PAGE_TITLE	db	101h dup (?)
-V_6F08	db	2 dup (?)
-V_6F0A	db	2 dup (?)
-V_6F0C	db	2 dup (?)
+; LINE_END_LOCATION: RUN_STATEMENT's copy of the 18h words of state from PASS_EXPECTED_LOCATION to
+; STATEMENT_STATE_RESTORER as they were before the line; the first doubleword is then set to the
+; location after the line.
+LINE_END_LOCATION	db	2 dup (?)
+LINE_END_LOCATION_HIGH	db	2 dup (?)
+; LINE_START_NUMBER: The copy of SOURCE_LINE_NUMBER.
+LINE_START_NUMBER	db	2 dup (?)
 ; LINE_START_LOCATION: Location counter at the start of the current line, kept for the multipass
 ; list.
 LINE_START_LOCATION	db	4 dup (?)
-V_6F12	db	2 dup (?)
-V_6F14	db	20h dup (?)
-V_6F34	db	2 dup (?)
-V_6F36	db	2 dup (?)
-V_6F38	db	2 dup (?)
+; LINE_START_SCOPE_PROC: The copy of LOCAL_SCOPE_PROC.
+LINE_START_SCOPE_PROC	db	2 dup (?)
+; LINE_START_STATE: The copy of the words from LINE_SOURCE on, compared by PASS_SAME_STATE.
+LINE_START_STATE	db	20h dup (?)
+; LINE_START_STATE_SAVER: The copy of DISPATCHER_SAVE_ROUTINE, the routine that stores the
+; dispatcher's own state.
+LINE_START_STATE_SAVER	db	2 dup (?)
+; LINE_START_STATE_RESTORER: The copy of STATEMENT_STATE_RESTORER.
+LINE_START_STATE_RESTORER	db	2 dup (?)
+; MAIN_SOURCE: The record of the main source file, where PASS_START begins again (0 until
+; FIRST_PASS has opened it).
+MAIN_SOURCE	db	2 dup (?)
 ; PASS_LIST_HEAD: Head of the multipass list of source places with their location counters and
 ; states.
 PASS_LIST_HEAD	db	2 dup (?)
@@ -1289,7 +1353,7 @@ PASS_BLOCK_PARAS_LEFT	db	2 dup (?)
 ; PASS_TAIL_LINK: Far pointer to the link word where the next multi pass entry is chained, also the
 ; current entry in PASS_REPLAY_LINES.
 PASS_TAIL_LINK	db	2 dup (?)
-V_6F42	db	2 dup (?)
+PASS_TAIL_LINK_SEGMENT	db	2 dup (?)
 ; PASS_LAST_STATE_ENTRY: Segment of the last pass list entry that holds a full copy of the assembly
 ; state.
 PASS_LAST_STATE_ENTRY	db	2 dup (?)
@@ -1298,11 +1362,14 @@ PASS_LAST_STATE_ENTRY	db	2 dup (?)
 PASS_STATE_SOURCE	db	2 dup (?)
 ; NUMBER_BUFFER: Buffer of up to ten bytes holding a parsed number, quoted value or 80 bit real.
 NUMBER_BUFFER	db	2 dup (?)
-V_6F4A	db	1 dup (?)
-V_6F4B	db	1 dup (?)
-V_6F4C	db	4 dup (?)
-V_6F50	db	1 dup (?)
-V_6F51	db	0F7h dup (?)
+; NUMBER_BUFFER_HIGH, NUMBER_BUFFER_BYTE_3, NUMBER_BUFFER_TOP, NUMBER_BUFFER_BYTE_8,
+; NUMBER_BUFFER_BYTE_9: bytes 2, 3, 4, 8 and 9 of NUMBER_BUFFER: its second word, and the fifth byte
+; that shows a value over 32 bits or a sign.
+NUMBER_BUFFER_HIGH	db	1 dup (?)
+NUMBER_BUFFER_BYTE_3	db	1 dup (?)
+NUMBER_BUFFER_TOP	db	4 dup (?)
+NUMBER_BUFFER_BYTE_8	db	1 dup (?)
+NUMBER_BUFFER_BYTE_9	db	0F7h dup (?)
 STRING_VALUE	db	104h dup (?)
 ; NUMBER_COPY: A copy of the number at NUMBER_BUFFER, 10 bytes, for the multiword and real
 ; arithmetic.
@@ -1340,12 +1407,12 @@ REG_DH	db	2 dup (?)
 REG_BH	db	2 dup (?)
 REG_EAX	db	2 dup (?)
 REG_ECX	db	2 dup (?)
-V_7184	db	2 dup (?)
+REG_EDX	db	2 dup (?)	; Symbol of EDX.
 REG_EBX	db	2 dup (?)
-V_7188	db	2 dup (?)
+REG_ESP	db	2 dup (?)	; Symbol of ESP.
 REG_EBP	db	2 dup (?)
-V_718C	db	2 dup (?)
-V_718E	db	1Eh dup (?)
+REG_ESI	db	2 dup (?)	; Symbol of ESI.
+REG_EDI	db	1Eh dup (?)	; Symbol of EDI, then those of the special registers.
 REG_AX	db	2 dup (?)
 REG_CX	db	2 dup (?)
 REG_DX	db	2 dup (?)
@@ -1363,13 +1430,13 @@ REG_DS	db	6 dup (?)
 SEGMENT_SYMBOLS	db	0Ch dup (?)
 EMU_FIWRQQ	db	2 dup (?)
 EMU_FIDRQQ	db	2 dup (?)
-V_71D8	db	2 dup (?)
-V_71DA	db	2 dup (?)
-V_71DC	db	2 dup (?)
-V_71DE	db	6 dup (?)
-V_71E4	db	2 dup (?)
-V_71E6	db	2 dup (?)
-V_71E8	db	6 dup (?)
+EMU_FIARQQ	db	2 dup (?)	; Emulator name FIARQQ.
+EMU_FICRQQ	db	2 dup (?)	; Emulator name FICRQQ.
+EMU_FIERQQ	db	2 dup (?)	; Emulator name FIERQQ.
+EMU_FISRQQ	db	6 dup (?)	; Emulator name FISRQQ, then those of FS and GS.
+EMU_FJARQQ	db	2 dup (?)	; Emulator name FJARQQ.
+EMU_FJCRQQ	db	2 dup (?)	; Emulator name FJCRQQ.
+EMU_FJSRQQ	db	6 dup (?)	; Emulator name FJSRQQ, then those of FS and GS.
 SYMBOL_ADD	db	2 dup (?)
 SYMBOL_SUB	db	2 dup (?)
 SYMBOL_CMP	db	2 dup (?)
@@ -1380,34 +1447,51 @@ SYMBOL_PUSH	db	2 dup (?)
 SYMBOL_POP	db	2 dup (?)
 ; SYMBOLS_CLEARED: Thirteen words that REGISTERS_INIT clears; nothing else is known to use them.
 SYMBOLS_CLEARED	db	1Eh dup (?)
-V_721C	db	2 dup (?)
-V_721E	db	2 dup (?)
-V_7220	db	2 dup (?)
-V_7222	db	1 dup (?)
-V_7223	db	1 dup (?)
-V_7224	db	6 dup (?)
-V_722A	db	2 dup (?)
-V_722C	db	1 dup (?)
-V_722D	db	1 dup (?)
-V_722E	db	1 dup (?)
-V_722F	db	1 dup (?)
-V_7230	db	2 dup (?)
-V_7232	db	2 dup (?)
-V_7234	db	1 dup (?)
-V_7235	db	1 dup (?)
-V_7236	db	2 dup (?)
+; FIELD_RECORD_OPERAND: SETFIELD's and GETFIELD's record operand, or FASTIMUL's destination.
+FIELD_RECORD_OPERAND	db	2 dup (?)
+; FIELD_REGISTER_OPERAND: The register with the field's value, in the record operand's size; or
+; FASTIMUL's source.
+FIELD_REGISTER_OPERAND	db	2 dup (?)
+; FIELD_GIVEN_REGISTER: The register with the field's value as it was written.
+FIELD_GIVEN_REGISTER	db	2 dup (?)
+; FIELD_SHIFT: The field's distance from bit 0 (FIELD_OPERANDS_AND_SHIFT), then the rotation still
+; to do (ROTATE_FIELD).
+FIELD_SHIFT	db	1 dup (?)
+; FIELD_ROTATE_RIGHT: 0 to rotate left, 0FFh to rotate right.
+FIELD_ROTATE_RIGHT	db	1 dup (?)
+; FASTIMUL_STARTED: Nonzero once FASTIMUL's first term is in the destination.
+FASTIMUL_STARTED	db	6 dup (?)
+; FIELD_REGISTER_BITS: The bits of FIELD_REGISTER_OPERAND.
+FIELD_REGISTER_BITS	db	2 dup (?)
+; NARROW_BITS: The bits that NARROW_OPERAND must keep, four bytes with a name each.
+NARROW_BITS	db	1 dup (?)
+NARROW_BITS_BYTE_1	db	1 dup (?)
+NARROW_BITS_HIGH	db	1 dup (?)
+NARROW_BITS_BYTE_3	db	1 dup (?)
+; FIELD_MASK: The field's mask, a doubleword.
+FIELD_MASK	db	2 dup (?)
+FIELD_MASK_HIGH	db	2 dup (?)
+; FASTIMUL_SHIFT_TOTAL: The shifts of all the terms of FASTIMUL's constant together (COUNT_TERM).
+FASTIMUL_SHIFT_TOTAL	db	1 dup (?)
+; FASTIMUL_TERM_COUNT: The number of its terms.
+FASTIMUL_TERM_COUNT	db	1 dup (?)
+; FASTIMUL_TERM_ROUTINE: The routine that FAR_CALL_TERM_ROUTINE calls for a term.
+FASTIMUL_TERM_ROUTINE	db	2 dup (?)
 DATA_NAME_SYMBOL	db	2 dup (?)
 INIT_STRUC_TYPE	db	2 dup (?)
 DATA_ITEM_COUNT	db	2 dup (?)
-V_723E	db	2 dup (?)
+; DATA_ITEM_COUNT_HIGH: High word of DATA_ITEM_COUNT.
+DATA_ITEM_COUNT_HIGH	db	2 dup (?)
 ; DUP_REPEAT_COUNT: Repeat count before DUP, reused as the start location of a structure instance.
 DUP_REPEAT_COUNT	db	2 dup (?)
-V_7242	db	2 dup (?)
+; DUP_REPEAT_COUNT_HIGH: High word of DUP_REPEAT_COUNT.
+DUP_REPEAT_COUNT_HIGH	db	2 dup (?)
 INIT_TOKEN_POS	db	2 dup (?)
 INIT_MEMBER_COUNT	db	2 dup (?)
 INIT_VALUE_LEFT	db	2 dup (?)
 INIT_MEMBER_SIZE	db	2 dup (?)
-V_724C	db	2 dup (?)
+; INIT_MEMBER_SIZE_HIGH: High word of INIT_MEMBER_SIZE.
+INIT_MEMBER_SIZE_HIGH	db	2 dup (?)
 DATA_TYPE_SYMBOL	label	byte
 ; DATA_DEBUG_TYPE_INDEX: Debug type index already known for structure data, zero when
 ; DATA_DEBUG_TYPE must compute it.
@@ -1415,12 +1499,12 @@ DATA_DEBUG_TYPE_INDEX	db	2 dup (?)
 DATA_VALUE_HANDLER	db	2 dup (?)
 DATA_FIRST_TOKEN_HANDLER	db	2 dup (?)
 DATA_UNINIT_HANDLER	db	2 dup (?)
-V_7256	db	2 dup (?)
+; DATA_DEBUG_TYPE: Debug type of the data being defined, for one item.
+DATA_DEBUG_TYPE	db	2 dup (?)
 ; DATA_TYPE_CODE: Type code of the data being defined, the DB to DT size code with bit 20h set.
 DATA_TYPE_CODE	db	3 dup (?)
-; DATA_VALUE_KIND: Pointer kind of the current data value, the index into DATA_ITEM_DEBUG_TYPE's
-; table at DATA_VALUE_HANDLERS.
-DATA_VALUE_KIND	db	3 dup (?)
+; NAMED_VALUE_LIST: the first entry of the list of "member = value" pairs in braces (NVAL_*), 0 for none.
+NAMED_VALUE_LIST	db	3 dup (?)
 ; ENCODER_CODE: Code word the instruction keyword passes in AX, saved by the encoder for its body
 ; routine.
 ENCODER_CODE	db	2 dup (?)
@@ -1429,26 +1513,26 @@ ENCODER_CODE	db	2 dup (?)
 STATEMENT_NAME_SYMBOL	db	2 dup (?)
 MACRO_BLOCK	db	2 dup (?)
 EQU_START_POS	db	2 dup (?)
-V_7266	db	2 dup (?)
-V_7268	db	2 dup (?)
-V_726A	db	1 dup (?)
-V_726B	db	1 dup (?)
-V_726C	db	1 dup (?)
+LIST_ITEM_ROUTINE	db	2 dup (?)	; The routine that reads each item of the list (PARSE_ITEMS).
+DEFINED_TYPE_NAME	db	2 dup (?)	; Name of the RECORD, ENUM or TABLE being defined.
+MULTILINE_DEFINITION	db	1 dup (?)	; 0FFh when that is in { } over several lines.
+CODESIZE_TEXT	db	1 dup (?)	; The digit of @CodeSize.
+DATASIZE_TEXT	db	1 dup (?)	; The digit of @DataSize.
 WORDSIZE_TEXT	db	1 dup (?)
 MODEL_TEXT	db	1 dup (?)
-V_726F	db	1 dup (?)
+USE32_TEXT	db	1 dup (?)	; The digit of @32Bit.
 ITEM_NAME_SYMBOL	db	2 dup (?)
 ITEM_NAME_TOKEN	db	2 dup (?)
 ; ITEM_TYPE_SYMBOL: Symbol of the type given to the current item, checked for an illegal forward
 ; reference.
 ITEM_TYPE_SYMBOL	db	2 dup (?)
 ITEM_TYPE_STRUC	db	2 dup (?)
-V_7278	db	1 dup (?)
-; ITEM_PTR_KIND: Pointer kind of the current item's type, the index into the table at
-; FRAME_ITEM_HANDLERS.
+; ITEM_DEBUG_TYPE_INDEX: Debug type of the current item, a word (its high byte is at ITEM_PTR_KIND).
+ITEM_DEBUG_TYPE_INDEX	db	1 dup (?)
+; ITEM_PTR_KIND: Pointer kind of the current item's type, 0 for none.
 ITEM_PTR_KIND	db	3 dup (?)
 ITEM_COUNT	db	2 dup (?)
-V_727E	db	2 dup (?)
+ITEM_COUNT_HIGH	db	2 dup (?)	; The high word of ITEM_COUNT.
 ITEM_BRACKET_COUNT	db	4 dup (?)
 ; ITEM_COUNT_GIVEN: Set when the item had an explicit count, so a byte argument is not widened to a
 ; word.
@@ -1460,7 +1544,7 @@ PARSED_LANGUAGE	db	1 dup (?)
 PARSED_PROLOG_TYPE	db	3 dup (?)
 ARG_FRAME_START	db	2 dup (?)
 FRAME_OFFSET	db	2 dup (?)
-V_7290	db	2 dup (?)
+FRAME_OFFSET_HIGH	db	2 dup (?)	; The high word of FRAME_OFFSET.
 STRUC_KIND	db	2 dup (?)
 SEGMENT_CLASS_NAME	db	2 dup (?)
 ; SEGMENT_FRAME_ACCESS: The frame of a SEGMENT AT, the enclosing segment for VIRTUAL, or else the
@@ -1484,35 +1568,35 @@ TEXT_STRING_POS	db	2 dup (?)
 TEXT_STRING_LENGTH	db	2 dup (?)
 ; LISTING_CONTROL_STACK: Stack of 16 saved listing control words for %PUSHLCTL and %POPLCTL.
 LISTING_CONTROL_STACK	db	20h dup (?)
-V_72D2	db	2 dup (?)
-V_72D4	db	2 dup (?)
-V_72D6	db	2 dup (?)
-V_72D8	db	2 dup (?)
-V_72DA	db	1 dup (?)
-V_72DB	db	2 dup (?)
-V_72DD	db	3 dup (?)
-V_72E0	db	2 dup (?)
-V_72E2	db	2 dup (?)
-V_72E4	db	2 dup (?)
-V_72E6	db	2 dup (?)
-V_72E8	db	2 dup (?)
-V_72EA	db	2 dup (?)
-V_72EC	db	2 dup (?)
-V_72EE	db	2 dup (?)
-V_72F0	db	2 dup (?)
-V_72F2	db	2 dup (?)
-V_72F4	db	2 dup (?)
-V_72F6	db	2 dup (?)
-V_72F8	db	2 dup (?)
-V_72FA	db	2 dup (?)
-V_72FC	db	2 dup (?)
-V_72FE	db	2 dup (?)
-V_7300	db	2 dup (?)
-V_7302	db	2 dup (?)
+EXIT_CODE_GIVEN	db	2 dup (?)	; 1 when EXITCODE has an operand.
+QDEBUG_SYMBOL	db	2 dup (?)	; The label of ?DEBUG F.
+QDEBUG_F_VALUE_1	db	2 dup (?)	; First number of ?DEBUG F, a word.
+QDEBUG_F_VALUE_3	db	2 dup (?)	; Third number of ?DEBUG F, 0FFFFh without one.
+QDEBUG_F_VALUE_2	db	1 dup (?)	; Second number of ?DEBUG F, a byte.
+LOCAL_ITEM_ROUTINE	db	2 dup (?)	; LOCAL's routine for each item (LOCAL_LIST_ITEM).
+ARG_ITEM_ROUTINE	db	3 dup (?)	; ARG's routine for each item (ARG_LIST_ITEM).
+MACRO_ARG_NAME	db	2 dup (?)	; Name of the macro argument being read.
+MACRO_ARG_DEFAULT_TEXT	db	2 dup (?)	; Its default text.
+MACRO_ARG_DEFAULT_LENGTH	db	2 dup (?)	; That text's length, 0 without one.
+MACRO_ARG_FLAGS	db	2 dup (?)	; Its MPARF_ bits.
+ENUM_MAX_VALUE	db	2 dup (?)	; Largest value of the enumeration so far.
+ENUM_MAX_VALUE_HIGH	db	2 dup (?)	; Its high word.
+ENUM_NEXT_VALUE	db	2 dup (?)	; Value of the next name without one.
+ENUM_NEXT_VALUE_HIGH	db	2 dup (?)	; Its high word.
+OBJECT_METHODS_START	db	2 dup (?)	; Token position of the object's list of methods.
+OBJECT_METHODS_END	db	2 dup (?)	; Token position of its end.
+PARENT_OBJECT	db	2 dup (?)	; Name of the object's parent, 0 without one.
+METHOD_NAME	db	2 dup (?)	; Method of a METHOD call.
+METHOD_OBJECT	db	2 dup (?)	; Its object, 0 when none was found.
+METHOD_OFFSET_REG	db	2 dup (?)	; Register for the table pointer's offset, 0 when not given.
+METHOD_SEGMENT_REG	db	2 dup (?)	; Register for its segment, ES when not given.
+MPTR_NAME	db	2 dup (?)	; The name @Mptr_object.
+METHOD_TABLE_NAME	db	2 dup (?)	; The name @Table_object.
+NAMED_STATEMENT_ROUTINE	db	2 dup (?)	; The statement's routine (JUMP_NAMED_STATEMENT).
 ; BANNER_STRING_PTR: Pointer to the Turbo Assembler version string for the listing header and object
 ; file.
 BANNER_STRING_PTR	db	2 dup (?)
-V_7306	db	2 dup (?)
+FIRST_KEYWORD_SYMBOL	db	2 dup (?)	; Symbol of the first of the STATEMENT_KEYWORDS.
 ; STATEMENT_NAME_POS: Token position of the statement's first name, used to decorate a procedure
 ; name.
 STATEMENT_NAME_POS	db	2 dup (?)
@@ -1525,44 +1609,46 @@ NAMED_KEYWORD_TABLE	db	2 dup (?)
 NAMED_KEYWORD_COUNT	db	2 dup (?)
 SYM_LT	db	2 dup (?)
 SYM_GT	db	2 dup (?)
-V_7318	db	2 dup (?)
-V_731A	db	2 dup (?)
+; SYM_LBRACE: The symbol "{".
+SYM_LBRACE	db	2 dup (?)
+; SYM_RBRACE: The symbol "}".
+SYM_RBRACE	db	2 dup (?)
 SYM_QUESTION	db	2 dup (?)
 SYM_LOCAL	db	2 dup (?)
 SYM_RETURNS	db	2 dup (?)
-V_7322	db	2 dup (?)
+SYM_VIRTUAL	db	2 dup (?)	; Symbol of VIRTUAL.
 SYM_AT_AT	db	2 dup (?)
 SYM_AT_B	db	2 dup (?)
 SYM_AT_F	db	2 dup (?)
-V_732A	db	2 dup (?)
-V_732C	db	2 dup (?)
-V_732E	db	2 dup (?)
+SYM_CODESIZE	db	2 dup (?)	; Symbol of @CodeSize.
+SYM_DATASIZE	db	2 dup (?)	; Symbol of @DataSize.
+SYM_32BIT	db	2 dup (?)	; Symbol of @32Bit.
 SYM_FILENAME	db	2 dup (?)
-V_7332	db	2 dup (?)
+SYM_INTERFACE	db	2 dup (?)	; Symbol of @Interface.
 SYM_CPU	db	2 dup (?)
-V_7336	db	2 dup (?)
-V_7338	db	2 dup (?)
+SYM_WORDSIZE	db	2 dup (?)	; Symbol of @WordSize.
+SYM_MODEL	db	2 dup (?)	; Symbol of @Model.
 SYM_CURSEG	db	2 dup (?)
 SYM_CODE	db	2 dup (?)
 SYM_DATA	db	2 dup (?)
 SYM_FARDATA	db	2 dup (?)
 SYM_FARDATA_UNINIT	db	2 dup (?)
-V_7344	db	2 dup (?)
-V_7346	db	2 dup (?)
-V_7348	db	2 dup (?)
-V_734A	db	2 dup (?)
-V_734C	db	2 dup (?)
-V_734E	db	2 dup (?)
-V_7350	db	2 dup (?)
-V_7352	db	2 dup (?)
-V_7354	db	2 dup (?)
-V_7356	db	2 dup (?)
-V_7358	db	2 dup (?)
-V_735A	db	2 dup (?)
-V_735C	db	2 dup (?)
-V_735E	db	2 dup (?)
-V_7360	db	2 dup (?)
-V_7362	db	2 dup (?)
+SYM_STACK_EQUATE	db	2 dup (?)	; Symbol of @stack.
+SYM_OBJECT	db	2 dup (?)	; Symbol of @Object.
+SYM_DOSEXIT	db	2 dup (?)	; Symbol of DosExit.
+SYM_STARTUP	db	2 dup (?)	; Name of the source of the lines STARTUPCODE queues.
+SYM_EXIT	db	2 dup (?)	; Name of the source of the lines EXITCODE queues.
+SYM_PROCEND	db	2 dup (?)
+SYM_PROCBEG	db	2 dup (?)	; Name of the source of the lines QUEUE_PROLOG queues.
+SYM_OBJDEF	db	2 dup (?)	; Name of the source of the lines OBJECT_STATEMENT queues.
+SYM_OBJEND	db	2 dup (?)	; Name of the source of the lines ENDS_CLOSE_STRUCTURE queues.
+SYM_TBLINIT	db	2 dup (?)	; Name of the source of the lines TBLINIT queues.
+SYM_TBLINST	db	2 dup (?)	; Name of the source of the lines TBLINST queues.
+SYM_TBLPTR	db	2 dup (?)	; Name of the source of the lines TBLPTR queues.
+SYM_JMPMETHOD	db	2 dup (?)	; Name of the source of the lines JMP METHOD queues.
+SYM_CALLMETHOD	db	2 dup (?)	; Name of the source of the lines CALL METHOD queues.
+SYM_CALLPROC	db	2 dup (?)	; Name of the source of the lines the extended CALL queues.
+SYM_END	db	2 dup (?)	; Name of the source of the lines END queues.
 SYM_CODE_CLASS	db	2 dup (?)
 SYM_DATA_CLASS	db	2 dup (?)
 SYM_CONST	db	2 dup (?)
@@ -1573,31 +1659,31 @@ SYM_FAR_BSS	db	2 dup (?)
 SYM_TEXT_SEGMENT	db	2 dup (?)
 SYM_DATA_SEGMENT	db	2 dup (?)
 SYM_BSS_SEGMENT	db	2 dup (?)
-V_7378	db	2 dup (?)
+SYM_DGROUP_NAME	db	2 dup (?)	; Symbol of DGROUP.
 ; SEGMENT_ATTR_SLOTS: The 19 keywords of a SEGMENT statement, in SEGMENT_ATTR_HANDLERS' order.
 SEGMENT_ATTR_SLOTS	db	2 dup (?)
-V_737C	db	2 dup (?)
-V_737E	db	22h dup (?)
-END_NAME	label	byte
-QDEBUG_SLOTS	db	20h dup (?)
-V_73C0	db	2 dup (?)
-V_73C2	db	0Eh dup (?)
+SYM_WORD	db	2 dup (?)	; Symbol of WORD, the second SEGMENT attribute.
+SYM_DWORD	db	22h dup (?)	; Symbol of DWORD, the third, then the other attributes.
+MODEL_WORDS	label	byte
+MODEL_WORD_SLOTS	db	20h dup (?)
+SYM_FLAT	db	2 dup (?)	; Symbol of FLAT, the last of the model words.
+QDEBUG_OPTION_SLOTS	db	0Eh dup (?)	; The option letters of ?DEBUG, in QDEBUG_HANDLERS' order.
 WARNING_SLOTS	db	20h dup (?)
 LANGUAGE_SLOTS	db	10h dup (?)
 PROLOG_SLOTS	db	8 dup (?)
-V_7408	db	8 dup (?)
-V_7410	db	12h dup (?)
-V_7422	db	2 dup (?)
+KW_METHOD	db	8 dup (?)	; METHOD, then GLOBAL, NEAR and FAR (OBJECT_WORD_HANDLERS' order).
+VERSION_SLOTS	db	12h dup (?)	; The 9 version IDs, M400 to T300, in VERSION_MODE_FLAGS' order.
+MACRO_BLOCK_SLOTS	db	2 dup (?)	; %, the first of the 7 words of MACRO_LINE_HANDLERS.
 SYM_MACRO	db	2 dup (?)
-V_7426	db	2 dup (?)
-V_7428	db	2 dup (?)
+SYM_REPT	db	2 dup (?)	; Symbol of REPT.
+SYM_IRP	db	2 dup (?)	; Symbol of IRP.
 SYM_IRPC	db	4 dup (?)
-V_742E	db	2 dup (?)
-V_7430	db	8 dup (?)
+SYM_WHILE	db	2 dup (?)	; Symbol of WHILE.
+MACRO_ARG_SLOTS	db	8 dup (?)	; =, REQ, REST and VARARG, in MACRO_ARG_HANDLERS' order.
 ; NAMED_SLOTS: The keywords that can follow a name, from SIZESTR, CATSTR, SUBSTR and INSTR on.
 NAMED_SLOTS	db	8 dup (?)
-V_7440	db	2 dup (?)
-V_7442	db	2 dup (?)
+KW_DP	db	2 dup (?)	; Keyword token value of DP.
+KW_DF	db	2 dup (?)	; Keyword token value of DF.
 KW_COLON	db	2 dup (?)
 KW_EQUALS	db	2 dup (?)
 KW_DB	db	2 dup (?)
@@ -1606,20 +1692,21 @@ KW_DD	db	22h dup (?)
 KW_RBRACKET	db	2 dup (?)
 KW_DUP	db	2 dup (?)
 KW_DOT	db	2 dup (?)
-V_7474	db	2 dup (?)
+; KW_BAR: The symbol "|".
+KW_BAR	db	2 dup (?)
 KW_RPAREN	db	2 dup (?)
 KW_COMMA	label	byte
 KW_ABS	db	2 dup (?)
 KW_DOLLAR	db	2 dup (?)
-V_747C	db	2 dup (?)
+SYM_ABS	db	2 dup (?)	; Keyword token value of ABS.
 KW_USES	db	2 dup (?)
 KW_ST	db	2 dup (?)
 KW_NOTHING	db	2 dup (?)
 KW_PTR	db	2 dup (?)
 ; TYPE_SLOTS: The 14 type words, from UNKNOWN and BYTE on (KW_NEAR to KW_CODEPTR are the last ones).
 TYPE_SLOTS	db	12h dup (?)
-V_7498	db	2 dup (?)
-V_749A	db	2 dup (?)
+KW_NEAR	db	2 dup (?)	; Keyword token value of NEAR.
+KW_FAR	db	2 dup (?)	; Keyword token value of FAR.
 KW_PROC	db	2 dup (?)
 KW_DATAPTR	db	2 dup (?)
 KW_CODEPTR	db	2 dup (?)

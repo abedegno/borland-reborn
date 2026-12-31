@@ -1,8 +1,8 @@
-; OMF.ASM: the records of the object file. Each WRITE_ routine writes one kind of record in Intel's
-; object format (THEADR, LNAMES, SEGDEF, EXTDEF, PUBDEF, LEDATA, LIDATA, FIXUPP, MODEND) or a
-; comment record of Turbo Debugger's, through OMF_BEGIN_RECORD (in MAIN.ASM), the OMF_PUT_ routines
-; and OMF_END_RECORD, which keeps the checksum and the file's buffer. PASS_STATE_INIT, which starts
-; a pass, is here too.
+; OMF.ASM: the records of the object file. Each WRITE_ routine writes one kind of record in
+; Intel's object format (THEADR, LNAMES, SEGDEF, EXTDEF, PUBDEF, LEDATA, LIDATA, FIXUPP, MODEND)
+; or a comment record of Turbo Debugger's, through OMF_BEGIN_RECORD , the OMF_PUT_ routines and
+; OMF_END_RECORD, which keeps the checksum and the file's buffer. ASSEMBLY_STATE_INIT, which sets
+; the state a pass starts from, is here too.
 	.286
 	locals
 	include	RECORDS.INC
@@ -12,8 +12,8 @@
 	public	END_GROUP_RECORD, END_LIDATA_RECORD, END_PTR_TYPE_RECORD, END_SCOPE_OFFSET_HIGH
 	public	END_STRUC_MEMBERS, END_THEADR, FATAL_OBJ_WRITE, FLUSH_OBJ_BUFFER, FLUSH_PENDING_RECORD
 	public	FOR_EACH_MEMBER, HEX_BYTES_SETUP, HEX_DIGIT, LEDATA_PUT_BYTES, LIDATA_HEADER
-	public	LIDATA_HEADER_SIZES, LINNUM_APPEND_ENTRY, LINNUM_RECORD_FULL, L_C0F9B_4B09
-	public	NEXT_LINNUM_RECORD, OBJ_FILE_CLOSE, OBJ_FILE_DONE, OBJ_FILE_INIT, OBJ_INIT
+	public	LIDATA_HEADER_SIZES, LINNUM_APPEND_ENTRY, LINNUM_RECORD_FULL, WRITE_THEADR
+	public	NEXT_LINNUM_RECORD, OBJ_FILE_CLOSE, OBJ_FILE_DONE, OBJ_FILE_INIT, ASSEMBLY_STATE_INIT
 	public	OMF_BEGIN_RECORD, OMF_END_RECORD, OMF_PUT_INDEX, OMF_PUT_NAME, SCOPE_PUT_OFFSET
 	public	WRITE_ARRAY_TYPE, WRITE_BEGIN_SCOPE, WRITE_COMDEF, WRITE_DEBUG_VERSION
 	public	WRITE_DEPENDENCY, WRITE_DOSSEG, WRITE_EMPTY_LNAMES, WRITE_END_SCOPE_AT, WRITE_EXPDEF
@@ -24,14 +24,14 @@
 	public	WRITE_MODEND, WRITE_NEAR32_PTR_TYPE, WRITE_NEAR_PTR_TYPE, WRITE_PASS_SEPARATOR
 	public	WRITE_PREDEFINED_TYPES, WRITE_PUBDEF, WRITE_PUBDEF_RECORD, WRITE_PUBLIC_TYPE
 	public	WRITE_RECORD_FIELD, WRITE_SOURCE_FILE, WRITE_STACK_SYMBOL, WRITE_STATIC_SYMBOL
-	public	WRITE_STRUCTURE_TYPE, WRITE_STRUC_MEMBER, WRITE_THEADR, WRITE_THEADR_TEXT
-	public	WRITE_TYPE_NAME, WRITE_UNION_TYPE, sub_C0F9B_4CF3, sub_C0F9B_4E03, sub_C0F9B_5261
+	public	WRITE_STRUCTURE_TYPE, WRITE_STRUC_MEMBER, WRITE_QDEBUG_VERSION, WRITE_THEADR_TEXT
+	public	WRITE_TYPEDEF_NAME, WRITE_UNION_TYPE, WRITE_HEX_BYTES, WRITE_TYPE_NAME, PUT_COMDEF_LENGTH
 CODE0	segment byte public 'CODE'
 	extrn	RECLAIM_MEMORY:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ALLOC_EXACT:far, DOS_CLOSE:far, DOS_CREATE:far, DOS_WRITE:far, FREE_BLOCK:far
-	extrn	HANDLE_ADDRESS:far, LARGEST_FREE_BLOCK:far, SET_SUBTITLE:far, sub_C0F9B_5900:far
+	extrn	HANDLE_ADDRESS:far, LARGEST_FREE_BLOCK:far, SELECT_DISPATCHER:far, MUL_32_RESULT:far
 C0F9B	ends
 	extrn	COMDEF_DATA_TYPE:abs, COMDEF_LENGTH:abs, DATA_RECORD_SEGMENT:abs
 	extrn	DATA_RECORD_START:abs, DUP_STACK:abs, EXTERNAL_INDEX_COUNT:abs, FATAL_ERROR_CODE:abs
@@ -43,17 +43,18 @@ C0F9B	ends
 	extrn	RESPONSE_STACK_END:abs, SEGDEF_CLASS_INDEX:abs, SEGDEF_NAME_INDEX:abs
 	extrn	SEGDEF_SIZE_LOW:abs, SEGMENT_INDEX_COUNT:abs, SEGMENT_STACK:abs
 	extrn	SOURCE_FILE_INDEX_COUNT:abs, STRUCTURE_STACK:abs, STRUC_IS_UNION:abs
-	extrn	TRANSLATOR_TEXT:abs, V_4104:abs, WARNING_FLAGS:abs
+	extrn	TRANSLATOR_TEXT:abs, TABLE_VALUE_OPERAND:abs, WARNING_FLAGS:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; FOR_EACH_MEMBER: walk the data stream of ES, a structure's default-value data entry
 ; (STRUCD_ITEM; first entry DLIST_FIRST, linked through OBJ_NEXT), calling for each entry one
-; handler of the five-word table at DS:SI chosen by its kind (OBJ_KIND): OBJK_DUP [SI], OBJK_BYTES
-; [SI+2], OBJK_ROOM [SI+4], OBJK_FIXUPS [SI+6], OBJK_DATA_LIST [SI+8]; other kinds are skipped. The
-; registers loaded for the handler depend on the kind. A handler returning carry set stops the walk;
-; nested structures are walked by handlers that call FOR_EACH_MEMBER again (STRUC_HAS_DATA), not by
-; this routine. Returns AX, DX = the data entry's size (DLIST_SIZE). The tables are parts of
-; DATA_VALUE_HANDLERS: MEMBER_INIT_ROUTINES and the seven after it.
+; handler of the table of routines at DS:SI chosen by its kind (OBJ_KIND): OBJK_DUP [SI],
+; OBJK_BYTES [SI+2], OBJK_ROOM [SI+4], OBJK_FIXUPS [SI+6], OBJK_DATA_LIST [SI+8], OBJK_ORG
+; [SI+0Ah]; other kinds are skipped. The registers loaded for the handler depend on the kind. A
+; handler returning carry set stops the walk; nested structures are walked by handlers that call
+; FOR_EACH_MEMBER again (STRUC_HAS_DATA), not by this routine. Returns AX, DX = the data entry's
+; size (DLIST_SIZE). The tables are in TABLES.ASM: MEMBER_INIT_ROUTINES and the
+; ones after it.
 FOR_EACH_MEMBER:	push	es
 	mov	ax, word ptr es:[DLIST_FIRST]
 	jmp	short @@2
@@ -74,7 +75,7 @@ FOR_EACH_MEMBER:	push	es
 	je	@@8
 	cmp	al, OBJK_DATA_LIST
 	je	@@9
-	cmp	al, 0Fh
+	cmp	al, OBJK_ORG
 	je	@@10
 	clc
 @@3:	pop	si
@@ -178,7 +179,7 @@ OBJ_FILE_CLOSE:	mov	di, word ptr ds:[OBJ_BUFFER_USED]
 @@2:	jmp	FATAL_OBJ_WRITE
 ; WRITE_THEADR: the THEADR record of the module's name (handle DX, CL characters), then, through
 ; END_THEADR, the translator COMENT unless /q.
-L_C0F9B_4B09:	mov	al, OMF_THEADR
+WRITE_THEADR:	mov	al, OMF_THEADR
 	call	OMF_BEGIN_RECORD
 	mov	ax, dx
 	call	OMF_PUT_NAME
@@ -447,7 +448,7 @@ FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0
 ; with CX 0 and nothing set up, and the LOOP then runs 65536 times.
 ; bug (seen by running): `?debug C E`, one digit, makes TASM crash and leaves an empty object file.
 ; HEX_DIGIT: AL = the value of the hex digit at DS:SI (upper or lower case), SI advanced.
-sub_C0F9B_4CF3:	call	HEX_BYTES_SETUP
+WRITE_HEX_BYTES:	call	HEX_BYTES_SETUP
 @@1:	call	HEX_DIGIT
 	shl	al, 1
 	shl	al, 1
@@ -577,7 +578,7 @@ WRITE_STATIC_SYMBOL:	push	di
 	call	OMF_PUT_INDEX
 	cmp	word ptr ds:[RESPONSE_STACK_END], 0
 	je	@@4
-	mov	ax, word ptr ds:[V_4104]
+	mov	ax, word ptr ds:[TABLE_VALUE_OPERAND]
 	stosw
 @@4:	jmp	OMF_END_RECORD
 ; WRITE_STACK_SYMBOL: Turbo Debugger's COMENT of class E6h, a local symbol: the name AX, the type
@@ -599,10 +600,11 @@ WRITE_STACK_SYMBOL:	push	ax
 	mov	ax, bx
 	stosw
 	jmp	OMF_END_RECORD
-; WRITE_TYPE_NAME: Turbo Debugger's COMENT of class E6h, a structure's or record's name
-; (NOTE_STRUC_DEBUG_NAME: through entry 8 of the debug entry stream, or an object item of kind
-; OBJK_TYPE_NAME): the name AX, the type BP and class 7.
-sub_C0F9B_4E03:	push	ax
+; WRITE_TYPE_NAME, WRITE_TYPEDEF_NAME: Turbo Debugger's COMENT of class E6h, the name (handle AX,
+; CL characters) of a type, the type BP and class 7 for a structure or record (entry 8 of the
+; debug entry stream, or an object item of kind OBJK_TYPE_NAME), class 6 for a TYPEDEF (entry 9,
+; or kind OBJK_TYPEDEF_NAME).
+WRITE_TYPE_NAME:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -617,9 +619,7 @@ sub_C0F9B_4E03:	push	ax
 	mov	al, 7
 	stosb
 	jmp	OMF_END_RECORD
-WRITE_TYPE_NAME:	push	ax
-; WRITE_PREDEFINED_TYPES: Turbo Debugger's COMENT of class EAh (compile parameters), then seven
-; COMENT E3h records, types 18h to 1Eh, from PREDEFINED_TYPE_RECORDS.
+WRITE_TYPEDEF_NAME:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -634,7 +634,9 @@ WRITE_TYPE_NAME:	push	ax
 	mov	al, 6
 	stosb
 	jmp	OMF_END_RECORD
-WRITE_THEADR:	push	ax
+; WRITE_QDEBUG_VERSION: a COMENT of class F9h: the debug information version ?DEBUG V gave, AX,
+; its high byte first.
+WRITE_QDEBUG_VERSION:	push	ax
 	mov	al, 88h
 	call	OMF_BEGIN_RECORD
 	mov	ax, 0F940h
@@ -643,6 +645,8 @@ WRITE_THEADR:	push	ax
 	xchg	al, ah
 	stosw
 	jmp	OMF_END_RECORD
+; WRITE_PREDEFINED_TYPES: Turbo Debugger's COMENT of class EAh (compile parameters), then seven
+; COMENT E3h records, types 18h to 1Eh, from PREDEFINED_TYPE_RECORDS.
 WRITE_PREDEFINED_TYPES:	mov	al, 88h
 	call	OMF_BEGIN_RECORD
 	mov	ax, 0EA40h
@@ -1076,7 +1080,7 @@ CLEAR_BEFORE_COMDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0
 ; none is pending or it is full): the name (handle AX, CL characters), type index 0, a data type
 ; by CH and the lengths; returns AX = its index (EXTERNAL_INDEX_COUNT, shared with EXTDEF). SI is
 ; the size's low word and DI its high word, and DX:BX the count (DX high). CH 0 (near, 62h): one
-; length, the size times the count (FAR_MUL_32_RESULT_OBJ); CH 1 (far, 61h): the count, then the
+; length, the size times the count (MUL_32_RESULT); CH 1 (far, 61h): the count, then the
 ; element size; any other CH (2 from OBJ_WRITE_VIRTUAL_SEGMENT): the data type BL and the size as
 ; the length. A length is one byte up to 80h, else 81h and a word, or 88h and a doubleword. Called
 ; by OBJ_WRITE_COMM and OBJ_WRITE_VIRTUAL_SEGMENT.
@@ -1111,10 +1115,10 @@ WRITE_COMDEF:	mov	byte ptr ds:[COMDEF_DATA_TYPE], ch
 	mov	dx, word ptr ds:[COMDEF_LENGTH+2]
 	jmp	short @@7
 @@3:	mov	ax, bx
-	call	sub_C0F9B_5261
+	call	PUT_COMDEF_LENGTH
 	mov	ax, word ptr ds:[COMDEF_LENGTH]
 	mov	dx, word ptr ds:[COMDEF_LENGTH+2]
-	call	sub_C0F9B_5261
+	call	PUT_COMDEF_LENGTH
 	jmp	short @@8
 @@4:	push	ax
 	push	cx
@@ -1132,16 +1136,18 @@ WRITE_COMDEF:	mov	byte ptr ds:[COMDEF_DATA_TYPE], ch
 	mov	si, word ptr ds:[COMDEF_LENGTH]
 	mov	di, word ptr ds:[COMDEF_LENGTH+2]
 	mov	cx, dx
-	call	far ptr sub_C0F9B_5900
+	call	far ptr MUL_32_RESULT
 	pop	di
 	mov	dx, cx
 	mov	ax, bx
-@@7:	call	sub_C0F9B_5261
+@@7:	call	PUT_COMDEF_LENGTH
 @@8:	mov	word ptr ds:[PENDING_RECORD_END], di
 	inc	word ptr ds:[EXTERNAL_INDEX_COUNT]
 	mov	ax, word ptr ds:[EXTERNAL_INDEX_COUNT]
 	ret
-sub_C0F9B_5261:	and	dx, dx
+; PUT_COMDEF_LENGTH: the length DX:AX in the form COMDEF has for it: one byte up to 80h, else 81h
+; and a word, or 88h and a doubleword when DX is not 0.
+PUT_COMDEF_LENGTH:	and	dx, dx
 	jne	@@2
 	cmp	ax, 80h
 	ja	@@1
@@ -1528,7 +1534,12 @@ OMF_BEGIN_RECORD:	mov	es, word ptr ds:[PENDING_RECORD_END+2]
 	stosb
 	add	di, 2
 	ret
-OBJ_INIT:	xor	ax, ax
+; ASSEMBLY_STATE_INIT: the state at the start of an assembly and of each later pass: nothing open
+; (segments, DUPs, procedures, structures), 67h bytes from PASS_EXPECTED_LOCATION on cleared,
+; MODE_FLAGS, LISTING_FLAGS and WARNING_FLAGS at their defaults, changed as the command line
+; options say, the version of the keywords (STRUC_IS_UNION+1) 8 and the statement dispatcher
+; chosen to suit (SELECT_DISPATCHER); far.
+ASSEMBLY_STATE_INIT:	xor	ax, ax
 	mov	word ptr ds:[SEGMENT_STACK], ax
 	mov	word ptr ds:[DUP_STACK], ax
 	mov	word ptr ds:[PROC_STACK], ax
@@ -1541,10 +1552,10 @@ OBJ_INIT:	xor	ax, ax
 	rep stosb
 	mov	word ptr ds:[MODE_FLAGS], MODEF_SMART+MODEF_NOQUIRKS+MODEF_NOMASM51
 	mov	byte ptr ds:[STRUC_IS_UNION+1], 8
-	call	far ptr SET_SUBTITLE
+	call	far ptr SELECT_DISPATCHER
 	mov	word ptr ds:[LISTING_FLAGS], LISTF_LIST+LISTF_INCLUDES+LISTF_MACROS+LISTF_SYMBOLS
 	mov	word ptr ds:[WARNING_FLAGS], not (WARNF_PRO+WARNF_ICG)
-	mov	word ptr ds:[LOCAL_PREFIX], 4040h
+	mov	word ptr ds:[LOCAL_PREFIX], '@@'
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_CREF_IN_LISTING
 	je	@@1
 	or	word ptr ds:[LISTING_FLAGS], LISTF_CREF+LISTF_CREF_COLUMN

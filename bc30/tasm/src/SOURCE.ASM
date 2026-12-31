@@ -1,8 +1,8 @@
-; SOURCE.ASM: the lines of the source. PUSH_SOURCE begins a file or an include file, QUEUE_TEXT_LINE
-; and START_QUEUED_TEXT the text of a macro; READ_LINE gives the next line of whichever is being
-; read. Files share their buffers, and the one used longest ago is closed when too many are open and
-; opened again at its place later (CLOSE_LRU_FILE, SOURCE_REOPEN). FIND_INCLUDE looks through the
-; directories of /i.
+; SOURCE.ASM: the lines of the source. BEGIN_SOURCE_FILE begins a file or an include file,
+; QUEUE_TEXT_LINE and START_QUEUED_TEXT the text of a macro or a repeat block; READ_LINE gives the
+; next line of whichever is being read. Files share their buffers, and the one used longest ago is
+; closed when too many are open and opened again at its place later (CLOSE_LRU_FILE,
+; SOURCE_REOPEN). FIND_INCLUDE looks through the directories of /i.
 	.286
 	locals
 	include	RECORDS.INC
@@ -11,38 +11,38 @@
 	public	ADD_INCLUDE_PATH, ALLOC_SOURCE_RECORD, CLOSE_ALL_SOURCES, CLOSE_LRU_FILE
 	public	COMPARE_SOURCE_POSITIONS, END_MACRO_SOURCE, FAR_READ_CURRENT_LINE
 	public	FAR_READ_SOURCE_LINE, FAR_SET_SOURCE, FAR_SOURCE_DEPTH, FIND_EARLIER_SOURCE
-	public	FIND_INCLUDE, FIND_LINE_END, FOR_EACH_SOURCE_FILE, FREE_KEPT_OPERANDS
-	public	FREE_SOURCE_BLOCKS, INIT_SOURCE_RECORD, L_C0F9B_20AB, L_C0F9B_20BA, L_C0F9B_237D
-	public	L_C0F9B_23E7, L_C0F9B_23EE, L_C0F9B_2413, L_C0F9B_244E, L_C0F9B_2452, L_C0F9B_287A
-	public	L_C0F9B_2A08, L_C0F9B_2A1A, L_C0F9B_2A1B, L_C0F9B_2A79, L_C0F9B_2A7B, L_C0F9B_2A88
-	public	L_C0F9B_2A8E, L_C0F9B_2AB9, L_C0F9B_2ACF, L_C0F9B_2AD2, L_C0F9B_2B0D, L_C0F9B_2C8E
+	public	FIND_INCLUDE, FIND_LINE_END, FOR_EACH_SOURCE_FILE, FREE_PARAM_POOL
+	public	FREE_SOURCE_BLOCKS, INIT_SOURCE_RECORD, TEXT_REPEAT_AGAIN, TEXT_REPEAT_FINISHED, READ_TEXT_LINE
+	public	READ_FILE_LINE, JOIN_BACKSLASH_LINE, READ_FILE_END, READ_LINE_AGAIN, ERROR_END_OF_SOURCE, SOURCE_READ_BLOCK
+	public	SUBSTITUTE_LINE, SUBST_NEXT_CHAR, SUBST_CHAR, SUBST_END_LINE, SUBST_LAST_CHAR, ERROR_SUBST_TOO_LONG
+	public	SUBST_QUOTED, SUBST_LINE_END, SUBST_CHAR_JUMP, SUBST_COMMENT, SUBST_TOO_LONG_JUMP, FIND_PARAM
 	public	NEXT_TEXT_BLOCK, OPEN_SOURCE_FILE, READ_LINE, RECLAIM_SOURCE_BLOCK
-	public	RECLAIM_SOURCE_POOL, RELEASE_SOURCE_BUFFER, R_C0F9B_2011, R_C0F9B_2021, R_C0F9B_2031
-	public	R_C0F9B_2048, R_C0F9B_2082, R_C0F9B_20A0, R_C0F9B_23D4, R_C0F9B_23E0, R_C0F9B_2478
-	public	R_C0F9B_248D, R_C0F9B_24BB, R_C0F9B_29F7, R_C0F9B_2A03, SET_PCNT_WIDTH
+	public	RECLAIM_SOURCE_POOL, RELEASE_SOURCE_BUFFER, TEXT_START_COUNT, TEXT_START_WHILE, TEXT_START_ITEMS
+	public	TEXT_REPEAT_ITEMS, TEXT_REPEAT_WHILE, TEXT_REPEAT_COUNT, TEXT_END_COUNT, TEXT_END_NEXT, TEXT_FREE_WHILE
+	public	TEXT_FREE_ITEMS, TEXT_FREE_DONE, FIND_SUBST_PARAM, FIND_SUBST_TEXT_MACRO, BEGIN_SOURCE_FILE
 	public	SET_SOURCE_INDEX, SOURCE_CONTEXT_NAME, SOURCE_DEPTH, SOURCE_FILE_LINE
 	public	SOURCE_GOTO_LINE, SOURCE_INIT, SOURCE_NEXT_BLOCK, SOURCE_REOPEN, SOURCE_REOPEN_AT
 	public	SOURCE_RESET_BUFFER, SOURCE_SEEK_LINE, TEXT_QUEUE_BLOCK, TEXT_QUEUE_CLOSE
 	public	TEXT_QUEUE_RESET, TEXT_QUEUE_TRIM, UNLINK_OPEN_FILE, UNLINK_SOURCE_BLOCK
-	public	sub_C0F9B_1D8A, sub_C0F9B_1E6B, sub_C0F9B_1EA5, sub_C0F9B_1EE0, sub_C0F9B_1F42
-	public	sub_C0F9B_1F46, sub_C0F9B_1F4D, sub_C0F9B_1F54, sub_C0F9B_1F5B, sub_C0F9B_1F62
-	public	sub_C0F9B_1F6E, sub_C0F9B_1F87, sub_C0F9B_1F8D, sub_C0F9B_1F92, sub_C0F9B_1F9F
-	public	sub_C0F9B_2038, sub_C0F9B_20BF, sub_C0F9B_245D, sub_C0F9B_24C7, sub_C0F9B_25AE
-	public	sub_C0F9B_282F, sub_C0F9B_2861, sub_C0F9B_29EE, sub_C0F9B_29FE, sub_C0F9B_2AE4
-	public	sub_C0F9B_2B10, sub_C0F9B_2B4B, sub_C0F9B_2B68, sub_C0F9B_2B6F, sub_C0F9B_2B96
-	public	sub_C0F9B_2BBB, sub_C0F9B_2C1B, sub_C0F9B_2C2C, sub_C0F9B_2CE2, sub_C0F9B_2D08
+	public	COPY_NAME_PART, BEGIN_QUEUED_TEXT, QUEUE_REPEAT_ITEM, QUEUE_TEXT_LINE, QUEUE_TEXT_PARAM
+	public	START_MACRO_TEXT, START_REPT_TEXT, START_IRP_TEXT, START_WHILE_TEXT, START_PERCENT_TEXT
+	public	SET_TEXT_WHILE, SET_TEXT_ITEMS, SET_TEXT_ONCE, SET_TEXT_COUNT, START_QUEUED_TEXT
+	public	NEXT_TEXT_REPETITION, GOTO_MACRO_TAG, END_TEXT_SOURCE, READ_RAW_LINE, TEXT_QUEUE_BODY
+	public	RESUME_SOURCE_FILE, SOURCE_READ_AT, SUBSTITUTE_PARAMS, SUBSTITUTE_TEXT_MACROS, SUBST_AFTER_AMPERSAND
+	public	SUBST_COPY_NAME, SUBST_PUT_TEXT, PARAM_POOL_INIT, PARAM_LIST_START, FREE_PARAM_LIST
+	public	ADD_TEXT_PARAM, SET_FIRST_PARAM_TEXT, NEW_LOCAL_NAMES, ALLOC_PARAM, FREE_PARAM_TEXT
 	extrn	ERROR_REPORT_FAR:near
 CODE0	segment byte public 'CODE'
-	extrn	FAR_CHECK_OPEN_BLOCKS:far, FAR_FOR_EACH_SYMBOL:far, FAR_NOTE_DEPENDENCY:far
-	extrn	FAR_WRITE_OPERAND_TEXT:far, sub_CODE0_3303:far
+	extrn	FAR_CHECK_OPEN_BLOCKS:far, FAR_SYMBOL_NAME_SOURCE:far, FAR_NOTE_DEPENDENCY:far
+	extrn	FAR_PUT_HEX_WORD:far, FAR_TEXT_VALUE:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ALLOC_BLOCK:far, ALLOC_HANDLE:far, DOS_CLOSE:far, DOS_OPEN:far, DOS_READ:far
 	extrn	DOS_SEEK:far, FILE_GET_TIME:far, FIND_FIRST:far, FREE_BLOCK:far, FREE_HANDLE:far
-	extrn	HANDLE_ADDRESS:far, HEAP_FREE_PARAS:far, LARGEST_FREE_BLOCK:far, sub_C0F9B_1949:far
+	extrn	HANDLE_ADDRESS:far, HEAP_FREE_PARAS:far, LARGEST_FREE_BLOCK:far, TEXT_MACRO_BY_NAME:far
 C0F9B	ends
 C1459	segment byte public 'CODE'
-	extrn	sub_C1459_0085:far
+	extrn	CHECK_BREAK:far
 C1459	ends
 	extrn	BUFFERED_SOURCE_HEAD:abs, BUFFERED_SOURCE_TAIL:abs, CHAR_CLASSES:abs
 	extrn	COMMAND_LINE_TEXT:abs, COND_DEPTH:abs, COND_TRUE_LEVEL:abs, FATAL_ERROR_CODE:abs
@@ -53,11 +53,11 @@ C1459	ends
 	extrn	SOURCE_LINE_NUMBER:abs, SOURCE_LIST_HEAD:abs, SOURCE_LIST_TAIL:abs
 	extrn	SOURCE_PARAS_LEFT:abs, SOURCE_POOL_LEFT:abs, SOURCE_POOL_SEG:abs, SOURCE_READ_SIZE:abs
 	extrn	SOURCE_STATE:abs, SPARE_FILE_HANDLES:abs, TEXT_QUEUE_PTR:abs, TEXT_QUEUE_SEG:abs
-	extrn	V_0A14:abs, V_0A1A:abs, V_0A20:abs, V_0A26:abs, V_57E6:abs, V_57E8:abs, V_57EA:abs
-	extrn	V_57EC:abs, V_57EE:abs, V_57F0:abs, V_57F2:abs, V_57F4:abs, V_57F6:abs, V_57F8:abs
-	extrn	V_57FA:abs, V_57FC:abs, V_57FE:abs, V_5804:abs, V_580E:abs, V_580F:abs, V_5C10:abs
-	extrn	V_5C12:abs, V_5C14:abs, V_5C16:abs, V_5C18:abs, V_5C1A:abs, V_5C1C:abs, V_5C1E:abs
-	extrn	V_5C20:abs, V_5C22:abs, V_5C24:abs, V_5C26:abs, V_6DEC:abs
+	extrn	TEXT_START_ROUTINES:abs, TEXT_REPEAT_ROUTINES:abs, TEXT_END_ROUTINES:abs, TEXT_FREE_ROUTINES:abs, NEW_TEXT_COUNT:abs, NEW_TEXT_COUNT_HIGH:abs, NEW_TEXT_PARAMS:abs
+	extrn	NEW_TEXT_BLOCKS:abs, NEW_TEXT_NAME:abs, NEW_TEXT_NAME_SEG:abs, NEW_TEXT_NAME_LENGTH:abs, NEW_TEXT_ITEMS:abs, NEW_TEXT_ITEM_LINK:abs, NEW_TEXT_ITEM_LINK_SEG:abs
+	extrn	NEW_TEXT_CONDITION:abs, NEW_TEXT_CONDITION_LENGTH:abs, NEW_TEXT_KIND:abs, TEXT_QUEUE_PTR_SEG:abs, BREAK_CHECK_COUNTER:abs, RAW_LINE_BUFFER:abs, QUEUE_LINE_SEG:abs
+	extrn	SUBST_PARAMS:abs, SUBST_LINE_START:abs, SUBST_FIND_ROUTINE:abs, SUBST_TEXT:abs, SUBST_TEXT_SEG:abs, SUBST_TEXT_LENGTH:abs, SUBST_OVERFLOW:abs
+	extrn	PARAM_POOL_SEG:abs, PARAM_POOL_LEFT:abs, PARAM_LINK:abs, PARAM_LINK_SEG:abs, LOCAL_NAME_COUNTER:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -120,9 +120,9 @@ FIND_INCLUDE:	push	bx
 	je	@@3
 	dec	bx
 	jmp	@@1
-@@2:	call	sub_C0F9B_1D8A
+@@2:	call	COPY_NAME_PART
 	jmp	short @@5
-@@3:	call	sub_C0F9B_1D8A
+@@3:	call	COPY_NAME_PART
 @@4:	push	cx
 	mov	dx, INCLUDE_FILE_PATH
 	mov	di, INCLUDE_FIND_DATA
@@ -167,7 +167,8 @@ FIND_INCLUDE:	push	bx
 	xor	al, al
 	stosb
 	retf
-sub_C0F9B_1D8A:	mov	di, INCLUDE_NAME_PART
+; COPY_NAME_PART: the name at BX, up to and with its 0, copied to INCLUDE_NAME_PART.
+COPY_NAME_PART:	mov	di, INCLUDE_NAME_PART
 @@1:	mov	al, byte ptr [bx]
 	mov	byte ptr [di], al
 	inc	bx
@@ -175,16 +176,16 @@ sub_C0F9B_1D8A:	mov	di, INCLUDE_NAME_PART
 	and	al, al
 	jne	@@1
 	ret
-; SOURCE_INIT: the source reader set up for an assembly (from ASSEMBLE_INIT, before the first
-; pass): no source current, no source records, buffered or open files; OPEN_FILES_LEFT the spare
-; DOS handles less 2; SOURCE_PARAS_LEFT a quarter of HEAP_USED (at most 1200h paragraphs);
-; SOURCE_READ_SIZE the bytes read into a buffer at a time (from that, at most 0FF1h paragraphs,
-; less the 6-byte header).
+; SOURCE_INIT: the source reader set up for an assembly (from ASSEMBLE_INIT, before the first pass):
+; no source current, no source records, buffered or open files; OPEN_FILES_LEFT the spare DOS
+; handles less 2; SOURCE_PARAS_LEFT a quarter of the free memory (HEAP_FREE_PARAS; at most 1200h
+; paragraphs); SOURCE_READ_SIZE the bytes read into a buffer at a time (from that, at most 0FF1h
+; paragraphs, less the 6-byte header).
 SOURCE_INIT:	xor	ax, ax
 	mov	word ptr ds:[SOURCE_STATE], ax
 	mov	word ptr ds:[SOURCE_LIST_HEAD], ax
 	mov	word ptr ds:[SOURCE_LIST_TAIL], ax
-	mov	byte ptr ds:[V_580E], al
+	mov	byte ptr ds:[BREAK_CHECK_COUNTER], al
 	mov	word ptr ds:[SOURCE_POOL_LEFT], ax
 	xor	ax, ax
 	mov	word ptr ds:[BUFFERED_SOURCE_HEAD], ax
@@ -209,16 +210,16 @@ SOURCE_INIT:	xor	ax, ax
 	shl	ax, cl
 	sub	ax, 6
 	mov	word ptr ds:[SOURCE_READ_SIZE], ax
-	call	sub_C0F9B_2B68
+	call	PARAM_POOL_INIT
 	retf
 ; BEGIN_SOURCE_FILE: begin reading the source file named at BX, the main file or an INCLUDE
 ; (DIR_INCLUDE), at once: it becomes the current source (READ_SOURCE_SEGMENT), the source being
-; read so far its parent, whose place is kept to return to (PARENT_SOURCE_PLACE); positioned at
+; read so far its parent, whose place is kept to return to; positioned at
 ; line 0. In a later pass the record the earlier pass made at this place (FIND_EARLIER_SOURCE:
 ; same parent and parent line) is used again; else a new record (kind 0) is made and the file's
 ; time given to FAR_NOTE_DEPENDENCY (fatal code 5 when the time cannot be read), whose result is
 ; kept at SRC_FILE_INDEX (XREF_SOURCE_RECORD later puts the file's number there). AX = its record.
-SET_PCNT_WIDTH:	call	FIND_EARLIER_SOURCE
+BEGIN_SOURCE_FILE:	call	FIND_EARLIER_SOURCE
 	jb	@@1
 	mov	word ptr ds:[READ_SOURCE_SEGMENT], cx
 	mov	word ptr ds:[SOURCE_LIST_TAIL], cx
@@ -267,22 +268,28 @@ SET_PCNT_WIDTH:	call	FIND_EARLIER_SOURCE
 	stc
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]
 	retf
-sub_C0F9B_1E6B:	mov	word ptr ds:[V_57EE], di
-	mov	word ptr ds:[V_57F0], es
-	mov	word ptr ds:[V_57F2], cx
-	mov	di, V_57EA
+; BEGIN_QUEUED_TEXT: a new text source (a macro expansion or a repeat block) begun, its name ES:DI
+; (CX characters): no lines, parameters or repeat items yet, to be done once. BEGIN_QUEUED_TEXT,
+; then QUEUE_TEXT_LINE, QUEUE_TEXT_PARAM and QUEUE_REPEAT_ITEM, then a START_..._TEXT routine;
+; far.
+BEGIN_QUEUED_TEXT:	mov	word ptr ds:[NEW_TEXT_NAME], di
+	mov	word ptr ds:[NEW_TEXT_NAME_SEG], es
+	mov	word ptr ds:[NEW_TEXT_NAME_LENGTH], cx
+	mov	di, NEW_TEXT_PARAMS
 	push	ss
 	pop	es
-	call	sub_C0F9B_2B6F
-	mov	word ptr ds:[V_57E6], 1
-	mov	word ptr ds:[V_57E8], 0
-	mov	word ptr ds:[V_57EC], 0
-	call	sub_C0F9B_25AE
-	mov	word ptr ds:[V_57F4], 0
-	mov	word ptr ds:[V_57F6], V_57F4
-	mov	word ptr ds:[V_57F8], ss
+	call	PARAM_LIST_START
+	mov	word ptr ds:[NEW_TEXT_COUNT], 1
+	mov	word ptr ds:[NEW_TEXT_COUNT_HIGH], 0
+	mov	word ptr ds:[NEW_TEXT_BLOCKS], 0
+	call	TEXT_QUEUE_BODY
+	mov	word ptr ds:[NEW_TEXT_ITEMS], 0
+	mov	word ptr ds:[NEW_TEXT_ITEM_LINK], NEW_TEXT_ITEMS
+	mov	word ptr ds:[NEW_TEXT_ITEM_LINK_SEG], ss
 	retf
-sub_C0F9B_1EA5:	mov	si, bx
+; QUEUE_REPEAT_ITEM: the CX characters at DS:BX added to the new text source as its next repeat
+; item (an IRP argument or an IRPC character): a RITEM_ block with a copy of them; far.
+QUEUE_REPEAT_ITEM:	mov	si, bx
 	jcxz	@@1
 	mov	ax, cx
 	call	far ptr ALLOC_HANDLE
@@ -293,17 +300,20 @@ sub_C0F9B_1EA5:	mov	si, bx
 	push	cx
 	mov	bp, 1
 	call	ALLOC_SOURCE_RECORD
-	les	di, dword ptr ds:[V_57F6]
+	les	di, dword ptr ds:[NEW_TEXT_ITEM_LINK]
 	mov	word ptr es:[di], ax
 	mov	es, ax
-	mov	word ptr ds:[V_57F8], es
-	mov	word ptr ds:[V_57F6], 0
-	mov	word ptr es:[0], 0
-	pop	word ptr es:[4]
-	pop	word ptr es:[2]
+	mov	word ptr ds:[NEW_TEXT_ITEM_LINK_SEG], es
+	mov	word ptr ds:[NEW_TEXT_ITEM_LINK], 0
+	mov	word ptr es:[RITEM_NEXT], 0
+	pop	word ptr es:[RITEM_LENGTH]
+	pop	word ptr es:[RITEM_TEXT]
 	retf
-sub_C0F9B_1EE0:	mov	si, di
-	mov	word ptr ds:[V_5C10], es
+; QUEUE_TEXT_LINE: the line of CX characters at ES:DI added to the new text source's lines
+; (NEW_TEXT_BLOCKS), its last character made a line feed; the text block is closed and a new one
+; of 800h bytes begun when it is full; far.
+QUEUE_TEXT_LINE:	mov	si, di
+	mov	word ptr ds:[QUEUE_LINE_SEG], es
 @@1:	mov	ax, word ptr ds:[TEXT_QUEUE_SEG]
 	and	ax, ax
 	je	@@2
@@ -318,7 +328,7 @@ sub_C0F9B_1EE0:	mov	si, di
 	push	cx
 	mov	cx, ax
 	shr	cx, 1
-	mov	ds, word ptr ds:[V_5C10]
+	mov	ds, word ptr ds:[QUEUE_LINE_SEG]
 	rep movsw
 	rcl	cx, 1
 	rep movsb
@@ -340,7 +350,7 @@ sub_C0F9B_1EE0:	mov	si, di
 @@3:	add	word ptr es:[TBLK_END], cx
 	dec	cx
 	shr	cx, 1
-	mov	ds, word ptr ds:[V_5C10]
+	mov	ds, word ptr ds:[QUEUE_LINE_SEG]
 	rep movsw
 	rcl	cx, 1
 	rep movsb
@@ -349,155 +359,181 @@ sub_C0F9B_1EE0:	mov	si, di
 	mov	al, LF
 	stosb
 	retf
-sub_C0F9B_1F42:	call	sub_C0F9B_2BBB
+; QUEUE_TEXT_PARAM: a parameter added to the new text source (ADD_TEXT_PARAM); far.
+QUEUE_TEXT_PARAM:	call	ADD_TEXT_PARAM
 	retf
-sub_C0F9B_1F46:	call	sub_C0F9B_1F8D
-	call	sub_C0F9B_1F9F
+; START_MACRO_TEXT, START_REPT_TEXT, START_IRP_TEXT, START_WHILE_TEXT, START_PERCENT_TEXT: the new
+; text source made the current source: a macro expansion, done once; REPT, done DX:AX times; IRP
+; or IRPC, once for each repeat item; WHILE, while the expression text (CX characters at DS:SI) is
+; not 0; the line of the % directive, done once with the text macros in it replaced. Far; carry
+; when there is nothing to read.
+START_MACRO_TEXT:	call	SET_TEXT_ONCE
+	call	START_QUEUED_TEXT
 	retf
-sub_C0F9B_1F4D:	call	sub_C0F9B_1F92
-	call	sub_C0F9B_1F9F
+START_REPT_TEXT:	call	SET_TEXT_COUNT
+	call	START_QUEUED_TEXT
 	retf
-sub_C0F9B_1F54:	call	sub_C0F9B_1F87
-	call	sub_C0F9B_1F9F
+START_IRP_TEXT:	call	SET_TEXT_ITEMS
+	call	START_QUEUED_TEXT
 	retf
-sub_C0F9B_1F5B:	call	sub_C0F9B_1F6E
-	call	sub_C0F9B_1F9F
+START_WHILE_TEXT:	call	SET_TEXT_WHILE
+	call	START_QUEUED_TEXT
 	retf
-sub_C0F9B_1F62:	call	sub_C0F9B_1F8D
-	or	byte ptr ds:[V_57FE], 40h
-	call	sub_C0F9B_1F9F
+START_PERCENT_TEXT:	call	SET_TEXT_ONCE
+	or	byte ptr ds:[NEW_TEXT_KIND], SRCF_TEXT_MACROS
+	call	START_QUEUED_TEXT
 	retf
-sub_C0F9B_1F6E:	jcxz	@@1
+; SET_TEXT_WHILE, SET_TEXT_ITEMS, SET_TEXT_ONCE, SET_TEXT_COUNT: NEW_TEXT_KIND and what the kind
+; needs: a copy of the WHILE expression (CX characters at DS:SI); nothing for items; the count 1;
+; the count DX:AX.
+SET_TEXT_WHILE:	jcxz	@@1
 	mov	ax, cx
 	call	far ptr ALLOC_HANDLE
 	push	cx
 	rep movsb
 	pop	cx
-@@1:	mov	word ptr ds:[V_57FA], ax
-	mov	word ptr ds:[V_57FC], cx
-	mov	byte ptr ds:[V_57FE], 2
+@@1:	mov	word ptr ds:[NEW_TEXT_CONDITION], ax
+	mov	word ptr ds:[NEW_TEXT_CONDITION_LENGTH], cx
+	mov	byte ptr ds:[NEW_TEXT_KIND], SRCR_WHILE
 	ret
-sub_C0F9B_1F87:	mov	byte ptr ds:[V_57FE], 1
+SET_TEXT_ITEMS:	mov	byte ptr ds:[NEW_TEXT_KIND], SRCR_ITEMS
 	ret
-sub_C0F9B_1F8D:	mov	ax, 1
+SET_TEXT_ONCE:	mov	ax, 1
 	xor	dx, dx
-sub_C0F9B_1F92:	mov	byte ptr ds:[V_57FE], 0
-	mov	word ptr ds:[V_57E6], ax
-	mov	word ptr ds:[V_57E8], dx
+SET_TEXT_COUNT:	mov	byte ptr ds:[NEW_TEXT_KIND], SRCR_COUNT
+	mov	word ptr ds:[NEW_TEXT_COUNT], ax
+	mov	word ptr ds:[NEW_TEXT_COUNT_HIGH], dx
 	ret
-sub_C0F9B_1F9F:	call	TEXT_QUEUE_TRIM
+; START_QUEUED_TEXT: begin assembling the queued lines: the new text source gets a source record
+; (the one the earlier pass made here, FIND_EARLIER_SOURCE, else a new one), with the conditional
+; state, the parameters, the lines and what repeats it (TEXT_START_ROUTINES), and its first
+; repetition begins.
+START_QUEUED_TEXT:	call	TEXT_QUEUE_TRIM
 	call	FIND_EARLIER_SOURCE
 	jb	@@1
 	mov	word ptr ds:[SOURCE_STATE], cx
 	mov	word ptr ds:[SOURCE_LIST_TAIL], cx
 	mov	word ptr es:[SRC_LINE], 0
 	jmp	short @@2
-; START_QUEUED_TEXT: begin assembling the queued lines.
-@@1:	mov	ax, word ptr ds:[V_57F2]
+@@1:	mov	ax, word ptr ds:[NEW_TEXT_NAME_LENGTH]
 	mov	cx, ax
 	inc	ax
 	mov	dx, ax
 	call	far ptr ALLOC_HANDLE
 	push	ds
-	lds	si, dword ptr ds:[V_57EE]
+	lds	si, dword ptr ds:[NEW_TEXT_NAME]
 	rep movsb
 	pop	ds
 	mov	byte ptr es:[di], 0
 	mov	di, ax
 	mov	bp, 2
 	call	ALLOC_SOURCE_RECORD
-	mov	bl, 80h
+	mov	bl, SRCF_TEXT_IN_MEMORY
 	call	INIT_SOURCE_RECORD
 	mov	word ptr ds:[SOURCE_STATE], dx
 @@2:	mov	al, byte ptr ds:[COND_DEPTH]
-	mov	byte ptr es:[14h], al
+	mov	byte ptr es:[SRC_COND_DEPTH], al
 	mov	al, byte ptr ds:[COND_TRUE_LEVEL]
-	mov	byte ptr es:[15h], al
-	mov	ax, word ptr ds:[V_57EA]
-	mov	word ptr es:[16h], ax
-	mov	ax, word ptr ds:[V_57EC]
-	mov	word ptr es:[0Ch], ax
-	mov	bl, byte ptr ds:[V_57FE]
-	or	byte ptr es:[3], bl
-	and	bl, 3Fh
+	mov	byte ptr es:[SRC_COND_TRUE_LEVEL], al
+	mov	ax, word ptr ds:[NEW_TEXT_PARAMS]
+	mov	word ptr es:[SRC_PARAMS], ax
+	mov	ax, word ptr ds:[NEW_TEXT_BLOCKS]
+	mov	word ptr es:[SRC_BLOCKS], ax
+	mov	bl, byte ptr ds:[NEW_TEXT_KIND]
+	or	byte ptr es:[SRC_KIND], bl
+	and	bl, SRCF_REPEAT_KIND
 	xor	bh, bh
 	shl	bx, 1
-	jmp	word ptr [bx+V_0A14]
-R_C0F9B_2011:	mov	ax, word ptr ds:[V_57E6]
-	mov	word ptr es:[18h], ax
-	mov	ax, word ptr ds:[V_57E8]
-	mov	word ptr es:[1Ah], ax
-	jmp	short sub_C0F9B_2038
-R_C0F9B_2021:	mov	ax, word ptr ds:[V_57FA]
-	mov	word ptr es:[18h], ax
-	mov	ax, word ptr ds:[V_57FC]
-	mov	word ptr es:[1Ah], ax
-	jmp	short sub_C0F9B_2038
-R_C0F9B_2031:	mov	ax, word ptr ds:[V_57F4]
-	mov	word ptr es:[18h], ax
-sub_C0F9B_2038:	mov	bl, byte ptr es:[3]
-	and	bl, 3Fh
+	jmp	word ptr [bx+TEXT_START_ROUTINES]
+; TEXT_START_COUNT, TEXT_START_ITEMS, TEXT_START_WHILE: START_QUEUED_TEXT's routines for each
+; repeat kind (TEXT_START_ROUTINES): the count, the item list or the expression text put into the
+; record ES at SRC_REPEAT.
+TEXT_START_COUNT:	mov	ax, word ptr ds:[NEW_TEXT_COUNT]
+	mov	word ptr es:[SRC_REPEAT], ax
+	mov	ax, word ptr ds:[NEW_TEXT_COUNT_HIGH]
+	mov	word ptr es:[SRC_REPEAT_HIGH], ax
+	jmp	short NEXT_TEXT_REPETITION
+TEXT_START_WHILE:	mov	ax, word ptr ds:[NEW_TEXT_CONDITION]
+	mov	word ptr es:[SRC_REPEAT], ax
+	mov	ax, word ptr ds:[NEW_TEXT_CONDITION_LENGTH]
+	mov	word ptr es:[SRC_REPEAT_HIGH], ax
+	jmp	short NEXT_TEXT_REPETITION
+TEXT_START_ITEMS:	mov	ax, word ptr ds:[NEW_TEXT_ITEMS]
+	mov	word ptr es:[SRC_REPEAT], ax
+; NEXT_TEXT_REPETITION: the next repetition of the text source ES, by its kind
+; (TEXT_REPEAT_ROUTINES): carry clear when it is to be read from its first line again, set when
+; there is no more (the source ended, its parent current).
+NEXT_TEXT_REPETITION:	mov	bl, byte ptr es:[SRC_KIND]
+	and	bl, SRCF_REPEAT_KIND
 	xor	bh, bh
 	shl	bx, 1
-	jmp	word ptr [bx+V_0A1A]
-R_C0F9B_2048:	mov	ax, word ptr es:[18h]
+	jmp	word ptr [bx+TEXT_REPEAT_ROUTINES]
+; TEXT_REPEAT_ITEMS, TEXT_REPEAT_WHILE, TEXT_REPEAT_COUNT: whether the text source is read again:
+; the first item left is taken off the list, its text made the first parameter's; the WHILE
+; expression is not 0; the count is not 0. TEXT_REPEAT_AGAIN gives its LOCAL names new texts and
+; goes back to its first line; TEXT_REPEAT_FINISHED ends it.
+TEXT_REPEAT_ITEMS:	mov	ax, word ptr es:[SRC_REPEAT]
 	and	ax, ax
-	je	L_C0F9B_20BA
+	je	TEXT_REPEAT_FINISHED
 	push	es
 	mov	es, ax
-	mov	ax, word ptr es:[2]
-	mov	cx, word ptr es:[4]
+	mov	ax, word ptr es:[RITEM_TEXT]
+	mov	cx, word ptr es:[RITEM_LENGTH]
 	pop	es
 	push	es
-	mov	dx, word ptr es:[16h]
-	call	sub_C0F9B_2C1B
+	mov	dx, word ptr es:[SRC_PARAMS]
+	call	SET_FIRST_PARAM_TEXT
 	pop	es
 	push	es
-	mov	ax, word ptr es:[18h]
+	mov	ax, word ptr es:[SRC_REPEAT]
 	mov	es, ax
-	mov	dx, word ptr es:[0]
+	mov	dx, word ptr es:[RITEM_NEXT]
 	pop	es
-	mov	word ptr es:[18h], dx
+	mov	word ptr es:[SRC_REPEAT], dx
 	mov	dx, 1
 	call	far ptr FREE_BLOCK
-	jmp	short L_C0F9B_20AB
-R_C0F9B_2082:	push	es
-	mov	ax, word ptr es:[18h]
-	mov	cx, word ptr es:[1Ah]
+	jmp	short TEXT_REPEAT_AGAIN
+TEXT_REPEAT_WHILE:	push	es
+	mov	ax, word ptr es:[SRC_REPEAT]
+	mov	cx, word ptr es:[SRC_REPEAT_HIGH]
 	and	cx, cx
 	je	@@1
 	call	far ptr HANDLE_ADDRESS
-	call	far ptr sub_CODE0_3303
+	call	far ptr FAR_TEXT_VALUE
 	or	ax, dx
 @@1:	pop	es
-	je	L_C0F9B_20BA
-	jmp	short L_C0F9B_20AB
-R_C0F9B_20A0:	mov	ax, word ptr es:[18h]
-	or	ax, word ptr es:[1Ah]
-	je	L_C0F9B_20BA
-L_C0F9B_20AB:	mov	dx, word ptr es:[16h]
+	je	TEXT_REPEAT_FINISHED
+	jmp	short TEXT_REPEAT_AGAIN
+TEXT_REPEAT_COUNT:	mov	ax, word ptr es:[SRC_REPEAT]
+	or	ax, word ptr es:[SRC_REPEAT_HIGH]
+	je	TEXT_REPEAT_FINISHED
+TEXT_REPEAT_AGAIN:	mov	dx, word ptr es:[SRC_PARAMS]
 	push	es
-	call	sub_C0F9B_2C2C
+	call	NEW_LOCAL_NAMES
 	pop	es
 	call	SOURCE_RESET_BUFFER
 	clc
 	ret
-L_C0F9B_20BA:	call	sub_C0F9B_245D
+TEXT_REPEAT_FINISHED:	call	END_TEXT_SOURCE
 	stc
 	ret
-sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
-	mov	word ptr ds:[V_57F0], es
-	mov	word ptr ds:[V_57F2], cx
+; GOTO_MACRO_TAG: GOTO in a macro: the line ":name" for the name ES:DI (CX characters) looked for
+; from the current text source's first line, the next line read being the one after it; the
+; conditional state becomes what it was when the source began. The case of letters counts only
+; with /ml. Error E_MACRO_TAG_NOT_FOUND when no line has the name, E_ONLY_IN_MACRO in a file; far.
+GOTO_MACRO_TAG:	mov	word ptr ds:[NEW_TEXT_NAME], di
+	mov	word ptr ds:[NEW_TEXT_NAME_SEG], es
+	mov	word ptr ds:[NEW_TEXT_NAME_LENGTH], cx
 	mov	es, word ptr ds:[SOURCE_STATE]
-	test	byte ptr es:[3], 80h
+	test	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY
 	je	@@8
 	call	SOURCE_RESET_BUFFER
-	mov	di, V_580F
+	mov	di, RAW_LINE_BUFFER
 	mov	cx, 400h
 @@1:	push	di
 	push	cx
 	mov	es, word ptr ds:[SOURCE_STATE]
-	call	sub_C0F9B_24C7
+	call	READ_RAW_LINE
 	pop	cx
 	pop	di
 	jb	@@7
@@ -509,7 +545,7 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 	jne	@@2
 	dec	si
 	lodsb
-	cmp	al, 3Ah
+	cmp	al, ':'
 	jne	@@1
 @@3:	lodsb
 	xlatb
@@ -520,8 +556,8 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 	dec	si
 	push	di
 	push	cx
-	les	di, dword ptr ds:[V_57EE]
-	mov	cx, word ptr ds:[V_57F2]
+	les	di, dword ptr ds:[NEW_TEXT_NAME]
+	mov	cx, word ptr ds:[NEW_TEXT_NAME_LENGTH]
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
 	jne	@@5
 @@4:	lodsb
@@ -543,9 +579,9 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 	test	al, 1
 	je	@@1
 	mov	es, word ptr ds:[SOURCE_STATE]
-	mov	al, byte ptr es:[14h]
+	mov	al, byte ptr es:[SRC_COND_DEPTH]
 	mov	byte ptr ds:[COND_DEPTH], al
-	mov	al, byte ptr es:[15h]
+	mov	al, byte ptr es:[SRC_COND_TRUE_LEVEL]
 	mov	byte ptr ds:[COND_TRUE_LEVEL], al
 	retf
 @@7:	mov	cx, E_MACRO_TAG_NOT_FOUND
@@ -553,16 +589,16 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 @@8:	mov	cx, E_ONLY_IN_MACRO
 	jmp	ERROR_REPORT_FAR
 ; END_MACRO_SOURCE: EXITM: the current text source (a macro expansion) ended: the conditional
-; state saved by PUSH_SOURCE restored (COND_DEPTH, COND_TRUE_LEVEL), its blocks freed and its
-; parent made current; in a file, error E_ONLY_IN_MACRO "Can't use this outside macro".
+; state saved by START_QUEUED_TEXT restored (COND_DEPTH, COND_TRUE_LEVEL), its blocks freed and
+; its parent made current; in a file, error E_ONLY_IN_MACRO "Can't use this outside macro".
 END_MACRO_SOURCE:	mov	es, word ptr ds:[READ_SOURCE_SEGMENT]
 	test	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY
 	je	@@1
-	mov	al, byte ptr es:[14h]
+	mov	al, byte ptr es:[SRC_COND_DEPTH]
 	mov	byte ptr ds:[COND_DEPTH], al
-	mov	al, byte ptr es:[SRC_FILE_INDEX_HIGH]
+	mov	al, byte ptr es:[SRC_COND_TRUE_LEVEL]
 	mov	byte ptr ds:[COND_TRUE_LEVEL], al
-	call	sub_C0F9B_245D
+	call	END_TEXT_SOURCE
 	retf
 @@1:	mov	cx, E_ONLY_IN_MACRO
 	jmp	ERROR_REPORT_FAR
@@ -584,7 +620,8 @@ RECLAIM_SOURCE_BLOCK:	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]
 @@3:	stc
 	retf
 ; RECLAIM_SOURCE_POOL: RECLAIM_MEMORY's step: the unused rest of the source record pool
-; (SOURCE_POOL_SEG, SOURCE_POOL_LEFT paragraphs) freed; carry when none is left.
+; (SOURCE_POOL_SEG, SOURCE_POOL_LEFT paragraphs) freed, else that of the parameter pool
+; (FREE_PARAM_POOL); carry when none is left.
 RECLAIM_SOURCE_POOL:	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]
 	and	dx, dx
 	je	@@1
@@ -593,7 +630,7 @@ RECLAIM_SOURCE_POOL:	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]
 	call	far ptr FREE_BLOCK
 	clc
 	retf
-@@1:	call	FREE_KEPT_OPERANDS
+@@1:	call	FREE_PARAM_POOL
 	retf
 ; CLOSE_ALL_SOURCES: every open source file closed (CLOSE_LRU_FILE until none is left), then every
 ; source record's text blocks freed (FREE_SOURCE_BLOCKS over SOURCE_LIST_HEAD).
@@ -671,7 +708,7 @@ SOURCE_GOTO_LINE:	mov	es, dx
 	jb	@@4
 	sub	ax, word ptr es:[SRC_LINE]
 	push	ax
-	call	sub_C0F9B_282F
+	call	RESUME_SOURCE_FILE
 @@1:	pop	cx
 	mov	ax, es
 	mov	word ptr ds:[READ_SOURCE_SEGMENT], ax
@@ -792,23 +829,30 @@ COMPARE_SOURCE_POSITIONS:	cmp	dx, di
 	pop	si
 	pop	es
 	retf
-READ_LINE:	inc	byte ptr ds:[V_580E]
+; READ_LINE: the next line of the source ES into DI (CX at most), ending in a carriage return.
+; Every 256 lines the break key is checked (CHECK_BREAK). In a text source the ":name" lines
+; (GOTO's) are left out and the parameters replaced (SUBSTITUTE_PARAMS), or for a % line the text
+; macros; at its end the next repetition begins (TEXT_END_ROUTINES). In MASM51 mode
+; (MODEF_NOMASM51 clear) a line ending in "\" is joined to the next. At the end of a nested source
+; (an included file, a macro) carry is set and its parent resumed at its place; at the end of the
+; outermost one, "Unexpected end of file encountered" (E_UNEXPECTED_END_OF_FILE).
+READ_LINE:	inc	byte ptr ds:[BREAK_CHECK_COUNTER]
 	jne	@@1
 	push	es
 	push	cx
 	push	di
-	call	far ptr sub_C1459_0085
+	call	far ptr CHECK_BREAK
 	pop	di
 	pop	cx
 	pop	es
-@@1:	test	byte ptr es:[3], 80h
-	je	L_C0F9B_23E7
+@@1:	test	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY
+	je	READ_FILE_LINE
 	push	cx
 	push	di
-L_C0F9B_237D:	mov	di, V_580F
+READ_TEXT_LINE:	mov	di, RAW_LINE_BUFFER
 	mov	cx, 400h
 	push	di
-	call	sub_C0F9B_24C7
+	call	READ_RAW_LINE
 	pop	si
 	jb	@@5
 	push	si
@@ -819,7 +863,7 @@ L_C0F9B_237D:	mov	di, V_580F
 	jne	@@1
 	dec	si
 	lodsb
-	cmp	al, 3Ah
+	cmp	al, ':'
 	jne	@@3
 @@2:	lodsb
 	xlatb
@@ -828,37 +872,40 @@ L_C0F9B_237D:	mov	di, V_580F
 	test	al, 80h
 	je	@@3
 	pop	si
-	jmp	L_C0F9B_237D
+	jmp	READ_TEXT_LINE
 @@3:	pop	si
 	pop	di
 	pop	cx
 	push	di
-	test	byte ptr es:[3], 40h
+	test	byte ptr es:[SRC_KIND], SRCF_TEXT_MACROS
 	jne	@@4
-	mov	dx, word ptr es:[16h]
-	call	sub_C0F9B_29EE
+	mov	dx, word ptr es:[SRC_PARAMS]
+	call	SUBSTITUTE_PARAMS
 	pop	dx
-	jmp	short L_C0F9B_23EE
-@@4:	call	sub_C0F9B_29FE
+	jmp	short JOIN_BACKSLASH_LINE
+@@4:	call	SUBSTITUTE_TEXT_MACROS
 	pop	dx
-	jmp	short L_C0F9B_23EE
-@@5:	mov	bl, byte ptr es:[3]
-	and	bl, 3Fh
+	jmp	short JOIN_BACKSLASH_LINE
+@@5:	mov	bl, byte ptr es:[SRC_KIND]
+	and	bl, SRCF_REPEAT_KIND
 	xor	bh, bh
 	shl	bx, 1
-	jmp	word ptr [bx+V_0A20]
-R_C0F9B_23D4:	sub	word ptr es:[18h], 1
-	sbb	word ptr es:[1Ah], 0
-R_C0F9B_23E0:	call	sub_C0F9B_2038
-	jb	L_C0F9B_244E
-	jmp	L_C0F9B_237D
-L_C0F9B_23E7:	push	di
-	call	sub_C0F9B_24C7
+	jmp	word ptr [bx+TEXT_END_ROUTINES]
+; TEXT_END_COUNT, TEXT_END_NEXT: READ_LINE's routines for the end of a text source, by repeat kind
+; (TEXT_END_ROUTINES): the count less 1 for a counted one, then the next repetition; without one,
+; carry set as at the end of any nested source.
+TEXT_END_COUNT:	sub	word ptr es:[SRC_REPEAT], 1
+	sbb	word ptr es:[SRC_REPEAT_HIGH], 0
+TEXT_END_NEXT:	call	NEXT_TEXT_REPETITION
+	jb	READ_LINE_AGAIN
+	jmp	READ_TEXT_LINE
+READ_FILE_LINE:	push	di
+	call	READ_RAW_LINE
 	pop	dx
-	jb	L_C0F9B_2413
-L_C0F9B_23EE:	cmp	word ptr [di-3], 0D5Ch
+	jb	READ_FILE_END
+JOIN_BACKSLASH_LINE:	cmp	word ptr [di-3], CR*100h+'\'
 	je	@@3
-	cmp	byte ptr [di-2], 5Ch
+	cmp	byte ptr [di-2], '\'
 	je	@@2
 @@1:	clc
 	ret
@@ -871,7 +918,7 @@ L_C0F9B_23EE:	cmp	word ptr [di-3], 0D5Ch
 	jb	@@1
 	add	cx, 3
 	jmp	READ_LINE
-L_C0F9B_2413:	push	cx
+READ_FILE_END:	push	cx
 	push	di
 	call	UNLINK_SOURCE_BLOCK
 	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]
@@ -886,48 +933,55 @@ L_C0F9B_2413:	push	cx
 	pop	ds
 	jmp	short @@2
 @@1:	mov	word ptr ds:[BUFFERED_SOURCE_TAIL], dx
-@@2:	mov	ax, word ptr es:[8]
+@@2:	mov	ax, word ptr es:[SRC_PARENT]
 	or	ax, ax
-	je	L_C0F9B_2452
+	je	ERROR_END_OF_SOURCE
 	mov	word ptr ds:[SOURCE_STATE], ax
 	mov	es, ax
-	call	sub_C0F9B_282F
-L_C0F9B_244E:	pop	di
+	call	RESUME_SOURCE_FILE
+READ_LINE_AGAIN:	pop	di
 	pop	cx
 	stc
 	ret
-L_C0F9B_2452:	call	far ptr FAR_CHECK_OPEN_BLOCKS
+ERROR_END_OF_SOURCE:	call	far ptr FAR_CHECK_OPEN_BLOCKS
 	mov	cx, E_UNEXPECTED_END_OF_FILE+ERRF_FATAL
 	jmp	ERROR_REPORT_FAR
-sub_C0F9B_245D:	call	FREE_SOURCE_BLOCKS
+; END_TEXT_SOURCE: the text source ES ended: its lines, its parameters and what is left of its
+; repeat items or WHILE expression freed (TEXT_FREE_ROUTINES), and its parent made the current
+; source.
+END_TEXT_SOURCE:	call	FREE_SOURCE_BLOCKS
 	push	es
-	mov	di, 16h
-	call	sub_C0F9B_2B96
+	mov	di, SRC_PARAMS
+	call	FREE_PARAM_LIST
 	pop	es
-	mov	bl, byte ptr es:[3]
-	and	bl, 3Fh
+	mov	bl, byte ptr es:[SRC_KIND]
+	and	bl, SRCF_REPEAT_KIND
 	xor	bh, bh
 	shl	bx, 1
-	jmp	word ptr [bx+V_0A26]
-R_C0F9B_2478:	mov	dx, word ptr es:[1Ah]
+	jmp	word ptr [bx+TEXT_FREE_ROUTINES]
+; TEXT_FREE_WHILE, TEXT_FREE_ITEMS, TEXT_FREE_DONE: END_TEXT_SOURCE's routines by repeat kind
+; (TEXT_FREE_ROUTINES): the expression text freed; the items left freed; nothing to free: the
+; parent, ES's SRC_PARENT, made current and its buffer read again when it was given up
+; (RESUME_SOURCE_FILE).
+TEXT_FREE_WHILE:	mov	dx, word ptr es:[SRC_REPEAT_HIGH]
 	and	dx, dx
-	je	R_C0F9B_24BB
-	mov	ax, word ptr es:[18h]
+	je	TEXT_FREE_DONE
+	mov	ax, word ptr es:[SRC_REPEAT]
 	push	es
 	call	far ptr FREE_HANDLE
 	pop	es
-	jmp	short R_C0F9B_24BB
-R_C0F9B_248D:	mov	ax, word ptr es:[18h]
+	jmp	short TEXT_FREE_DONE
+TEXT_FREE_ITEMS:	mov	ax, word ptr es:[SRC_REPEAT]
 	push	es
 @@1:	and	ax, ax
 	je	@@3
 	mov	es, ax
-	push	word ptr es:[0]
-	mov	dx, word ptr es:[4]
+	push	word ptr es:[RITEM_NEXT]
+	mov	dx, word ptr es:[RITEM_LENGTH]
 	and	dx, dx
 	je	@@2
 	push	ax
-	mov	ax, word ptr es:[2]
+	mov	ax, word ptr es:[RITEM_TEXT]
 	call	far ptr FREE_HANDLE
 	pop	ax
 @@2:	mov	dx, 1
@@ -935,17 +989,15 @@ R_C0F9B_248D:	mov	ax, word ptr es:[18h]
 	pop	ax
 	jmp	@@1
 @@3:	pop	es
-R_C0F9B_24BB:	mov	ax, word ptr es:[8]
+TEXT_FREE_DONE:	mov	ax, word ptr es:[SRC_PARENT]
 	mov	word ptr ds:[SOURCE_STATE], ax
 	mov	es, ax
-	jmp	sub_C0F9B_282F
-; READ_LINE: the next line of the source context ES into DI (CX at most), its line feed made a
-; carriage return, reading the next block of the file when needed. In MASM51 mode (MODEF_NOMASM51
-; clear) a line ending in "\" is joined to the next; a longer line gives "Line too long -
-; truncating" (E_LINE_TOO_LONG). At the end of a nested source (an included file, a macro) carry is
-; set and its parent resumed at its place; at the end of the outermost one, "Unexpected end of file
-; encountered" (E_UNEXPECTED_END_OF_FILE).
-sub_C0F9B_24C7:	mov	ax, word ptr es:[SRC_BUFFER]
+	jmp	RESUME_SOURCE_FILE
+; READ_RAW_LINE: the next line of the source ES into DI (CX at most), as it stands, its line feed
+; made a carriage return, reading the next block of a file when needed. DI is past its end and CX
+; what is left of the room. A line that does not fit is a fatal error (E_LINE_TOO_LONG). Carry at
+; the end of the source.
+READ_RAW_LINE:	mov	ax, word ptr es:[SRC_BUFFER]
 	and	ax, ax
 	je	@@4
 	mov	si, word ptr es:[SRC_BUFFER_POS]
@@ -979,7 +1031,7 @@ sub_C0F9B_24C7:	mov	ax, word ptr es:[SRC_BUFFER]
 	call	SOURCE_NEXT_BLOCK
 	pop	di
 	pop	cx
-	jae	sub_C0F9B_24C7
+	jae	READ_RAW_LINE
 	ret
 @@5:	and	bx, bx
 	je	@@7
@@ -1050,20 +1102,21 @@ SOURCE_DEPTH:	xor	ax, ax
 	inc	ax
 	jmp	@@1
 @@2:	ret
-; TEXT_QUEUE_RESET, TEXT_QUEUE_CLOSE, TEXT_QUEUE_TRIM, TEXT_QUEUE_BLOCK: building the chain of
-; text blocks of the source ES (generated lines for QUEUE_TEXT_LINE, or a block read from a file
-; by SOURCE_REOPEN), the block being filled at TEXT_QUEUE_SEG: RESET aims the chain at the source
-; ES's SRC_BLOCKS (nothing freed); CLOSE links the current block into the chain; TRIM frees the
-; current block's unused end, links it and ends the chain; BLOCK allocates a new block for AX bytes
-; after its 6-byte header, less when the largest free block is smaller (at least 2 paragraphs)
-; (TBLK_SIZE its size, TBLK_END the offset filled to).
+; TEXT_QUEUE_RESET, TEXT_QUEUE_BODY, TEXT_QUEUE_CLOSE, TEXT_QUEUE_TRIM, TEXT_QUEUE_BLOCK: building
+; the chain of text blocks of a source (generated lines for QUEUE_TEXT_LINE, or a block read from
+; a file by SOURCE_REOPEN), the block being filled at TEXT_QUEUE_SEG: RESET aims the chain at the
+; source ES's SRC_BLOCKS (nothing freed), BODY at NEW_TEXT_BLOCKS, the lines of the text source
+; being made; CLOSE links the current block into the chain; TRIM frees the current block's unused
+; end, links it and ends the chain; BLOCK allocates a new block for AX bytes after its 6-byte
+; header, less when the largest free block is smaller (at least 2 paragraphs) (TBLK_SIZE its size,
+; TBLK_END the offset filled to).
 TEXT_QUEUE_RESET:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
 	mov	word ptr ds:[TEXT_QUEUE_PTR], SRC_BLOCKS
 	mov	word ptr ds:[TEXT_QUEUE_PTR+2], es
 	ret
-sub_C0F9B_25AE:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
-	mov	word ptr ds:[TEXT_QUEUE_PTR], V_57EC
-	mov	word ptr ds:[V_5804], ss
+TEXT_QUEUE_BODY:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
+	mov	word ptr ds:[TEXT_QUEUE_PTR], NEW_TEXT_BLOCKS
+	mov	word ptr ds:[TEXT_QUEUE_PTR_SEG], ss
 	ret
 TEXT_QUEUE_CLOSE:	les	di, dword ptr ds:[TEXT_QUEUE_PTR]
 	mov	ax, word ptr ds:[TEXT_QUEUE_SEG]
@@ -1280,7 +1333,7 @@ INIT_SOURCE_RECORD:	mov	ds, ax
 @@3:	mov	word ptr es:[SRC_NEXT], cx
 	mov	word ptr ds:[SOURCE_LIST_TAIL], dx
 	ret
-SOURCE_SEEK_LINE:	mov	word ptr es:[0Ah], ax
+SOURCE_SEEK_LINE:	mov	word ptr es:[SRC_LINE], ax
 	cmp	word ptr es:[SRC_BLOCKS], 0
 	je	SOURCE_REOPEN
 	mov	si, dx
@@ -1299,23 +1352,29 @@ SOURCE_SEEK_LINE:	mov	word ptr es:[0Ah], ax
 	jae	SOURCE_REOPEN_AT
 	mov	word ptr es:[SRC_BUFFER_POS], si
 	ret
-sub_C0F9B_282F:	test	byte ptr es:[3], 0C0h
+; RESUME_SOURCE_FILE: the source ES to be read again after another one: a file whose buffer was
+; given up (SRC_BLOCKS 0) and not at its end is read again at its place; else nothing.
+RESUME_SOURCE_FILE:	test	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY+SRCF_END_READ
 	jne	@@1
-	cmp	word ptr es:[0Ch], 0
-	je	L_C0F9B_287A
+	cmp	word ptr es:[SRC_BLOCKS], 0
+	je	SOURCE_READ_BLOCK
 @@1:	ret
+; SOURCE_NEXT_BLOCK: the next block of the file ES read, at the place reached in it
+; (SOURCE_READ_AT); carry when there is no more: a text source, or a file whose end is in the
+; buffer.
 SOURCE_NEXT_BLOCK:	test	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY+SRCF_END_READ
 	jne	@@1
 	mov	dx, word ptr es:[SRC_FILE_POS]
 	mov	cx, word ptr es:[SRC_FILE_POS+2]
 	add	dx, word ptr es:[SRC_BUFFER_POS]
 	adc	cx, 0
-	call	sub_C0F9B_2861
+	call	SOURCE_READ_AT
 	clc
 	ret
 @@1:	stc
 	ret
-sub_C0F9B_2861:	cmp	word ptr es:[SRC_BLOCKS], 0
+; SOURCE_READ_AT: the file ES read at CX:DX: SOURCE_REOPEN, after giving up the buffer it has.
+SOURCE_READ_AT:	cmp	word ptr es:[SRC_BLOCKS], 0
 	je	SOURCE_REOPEN
 SOURCE_REOPEN_AT:	push	cx
 	push	dx
@@ -1324,7 +1383,7 @@ SOURCE_REOPEN_AT:	push	cx
 	pop	cx
 SOURCE_REOPEN:	mov	word ptr es:[SRC_FILE_POS], dx
 	mov	word ptr es:[SRC_FILE_POS+2], cx
-L_C0F9B_287A:	call	TEXT_QUEUE_RESET
+SOURCE_READ_BLOCK:	call	TEXT_QUEUE_RESET
 	call	OPEN_SOURCE_FILE
 	xor	al, al
 	mov	bx, word ptr es:[SRC_HANDLE]
@@ -1457,56 +1516,67 @@ FIND_EARLIER_SOURCE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+
 	ret
 @@2:	stc
 	ret
-sub_C0F9B_29EE:	mov	word ptr ds:[V_5C12], dx
-	mov	ax, offset R_C0F9B_29F7
-	jmp	short L_C0F9B_2A08
-R_C0F9B_29F7:	mov	dx, word ptr ds:[V_5C12]
-	jmp	L_C0F9B_2C8E
-sub_C0F9B_29FE:	mov	ax, offset R_C0F9B_2A03
-	jmp	short L_C0F9B_2A08
-R_C0F9B_2A03:	call	far ptr sub_C0F9B_1949
+; SUBSTITUTE_PARAMS, SUBSTITUTE_TEXT_MACROS: the line DS:SI (ending in a carriage return) copied
+; to SS:DI (CX at most) with the names in it replaced: those of the parameter list DX
+; (FIND_SUBST_PARAM), or text macros (FIND_SUBST_TEXT_MACRO). A single "&" joining a name to other
+; text is dropped; between quotes and after ";" in Ideal mode only a name after "&" is replaced;
+; what follows ";;" is dropped. DI past the end, CX what is left of the room; a line that does not
+; fit is a fatal error (E_LINE_TOO_LONG).
+SUBSTITUTE_PARAMS:	mov	word ptr ds:[SUBST_PARAMS], dx
+	mov	ax, offset FIND_SUBST_PARAM
+	jmp	short SUBSTITUTE_LINE
+; FIND_SUBST_PARAM, FIND_SUBST_TEXT_MACRO: SUBSTITUTE_LINE's ways (SUBST_FIND_ROUTINE) to find the
+; text for the name DS:SI (CX characters): ES:DI and CX, carry when the name is not one to
+; replace.
+FIND_SUBST_PARAM:	mov	dx, word ptr ds:[SUBST_PARAMS]
+	jmp	FIND_PARAM
+SUBSTITUTE_TEXT_MACROS:	mov	ax, offset FIND_SUBST_TEXT_MACRO
+	jmp	short SUBSTITUTE_LINE
+FIND_SUBST_TEXT_MACRO:	call	far ptr TEXT_MACRO_BY_NAME
 	ret
-L_C0F9B_2A08:	push	es
+; SUBSTITUTE_LINE: the common part of SUBSTITUTE_PARAMS and SUBSTITUTE_TEXT_MACROS (AX the routine
+; for SUBST_FIND_ROUTINE), character by character through the class bits in CHAR_CLASSES.
+SUBSTITUTE_LINE:	push	es
 	push	ss
 	pop	es
-	mov	word ptr ds:[V_5C14], di
-	mov	word ptr ds:[V_5C16], ax
-	mov	byte ptr ds:[V_5C1E], 0
+	mov	word ptr ds:[SUBST_LINE_START], di
+	mov	word ptr ds:[SUBST_FIND_ROUTINE], ax
+	mov	byte ptr ds:[SUBST_OVERFLOW], 0
 	mov	bx, CHAR_CLASSES
-L_C0F9B_2A1A:	lodsb
-L_C0F9B_2A1B:	jcxz	L_C0F9B_2A88
+SUBST_NEXT_CHAR:	lodsb
+SUBST_CHAR:	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	xlatb
 	test	al, 2
-	jne	L_C0F9B_2A1A
+	jne	SUBST_NEXT_CHAR
 	dec	di
 	inc	cx
 	test	al, 80h
 	jne	@@6
 	test	al, 40h
-	jne	L_C0F9B_2A8E
+	jne	SUBST_QUOTED
 	test	al, 10h
 	jne	@@3
 	test	al, 4
 	jne	@@5
 	test	al, 1
-	jne	L_C0F9B_2AB9
+	jne	SUBST_LINE_END
 @@1:	inc	di
 	dec	cx
-	jmp	L_C0F9B_2A1A
+	jmp	SUBST_NEXT_CHAR
 @@2:	lodsb
 	cmp	al, '&'
-	jne	L_C0F9B_2A1B
-	jcxz	L_C0F9B_2A88
+	jne	SUBST_CHAR
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	jmp	@@2
 @@3:	dec	si
 @@4:	lodsb
 	cmp	al, '&'
-	je	L_C0F9B_2A1B
-	jcxz	L_C0F9B_2A88
+	je	SUBST_CHAR
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	xlatb
@@ -1515,39 +1585,39 @@ L_C0F9B_2A1B:	jcxz	L_C0F9B_2A88
 	dec	si
 	dec	di
 	inc	cx
-	jmp	L_C0F9B_2A1A
+	jmp	SUBST_NEXT_CHAR
 @@5:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	@@1
 @@6:	cmp	byte ptr [si-1], '&'
 	je	@@2
 	dec	si
 	push	di
-	call	sub_C0F9B_2B10
+	call	SUBST_COPY_NAME
 	pop	ax
-	jb	L_C0F9B_2A1A
+	jb	SUBST_NEXT_CHAR
 	mov	di, ax
-	call	sub_C0F9B_2B4B
-	jmp	L_C0F9B_2A1A
-L_C0F9B_2A79:	mov	al, CR
-L_C0F9B_2A7B:	jcxz	L_C0F9B_2A88
+	call	SUBST_PUT_TEXT
+	jmp	SUBST_NEXT_CHAR
+SUBST_END_LINE:	mov	al, CR
+SUBST_LAST_CHAR:	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
-	cmp	byte ptr ds:[V_5C1E], 0
-	jne	L_C0F9B_2A88
+	cmp	byte ptr ds:[SUBST_OVERFLOW], 0
+	jne	ERROR_SUBST_TOO_LONG
 	pop	es
 	ret
-L_C0F9B_2A88:	mov	cx, E_LINE_TOO_LONG+ERRF_FATAL
+ERROR_SUBST_TOO_LONG:	mov	cx, E_LINE_TOO_LONG+ERRF_FATAL
 	jmp	ERROR_REPORT_FAR
-L_C0F9B_2A8E:	dec	si
+SUBST_QUOTED:	dec	si
 	lodsb
-	jcxz	L_C0F9B_2A88
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	mov	ah, al
 @@1:	lodsb
 	cmp	al, CR
-	je	L_C0F9B_2A7B
-	jcxz	L_C0F9B_2A88
+	je	SUBST_LAST_CHAR
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	cmp	al, '&'
@@ -1556,67 +1626,73 @@ L_C0F9B_2A8E:	dec	si
 	jne	@@1
 	lodsb
 	cmp	al, ah
-	jne	L_C0F9B_2ACF
-	jcxz	L_C0F9B_2A88
+	jne	SUBST_CHAR_JUMP
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	jmp	@@1
 @@2:	push	ax
-	call	sub_C0F9B_2AE4
+	call	SUBST_AFTER_AMPERSAND
 	pop	ax
 	jmp	@@1
-L_C0F9B_2AB9:	dec	si
+SUBST_LINE_END:	dec	si
 	lodsb
 	cmp	al, CR
-	je	L_C0F9B_2A7B
-	jcxz	L_C0F9B_2A88
+	je	SUBST_LAST_CHAR
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
 	lodsb
-	cmp	al, 3Bh
-	je	L_C0F9B_2A79
+	cmp	al, ';'
+	je	SUBST_END_LINE
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	jne	L_C0F9B_2AD2
-L_C0F9B_2ACF:	jmp	L_C0F9B_2A1B
-L_C0F9B_2AD2:	cmp	al, 0Dh
-	je	L_C0F9B_2A7B
-	jcxz	L_C0F9B_2A88
+	jne	SUBST_COMMENT
+SUBST_CHAR_JUMP:	jmp	SUBST_CHAR
+SUBST_COMMENT:	cmp	al, CR
+	je	SUBST_LAST_CHAR
+	jcxz	ERROR_SUBST_TOO_LONG
 	dec	cx
 	stosb
-	cmp	al, 26h
+	cmp	al, '&'
 	jne	@@1
-	call	sub_C0F9B_2AE4
+	call	SUBST_AFTER_AMPERSAND
 @@1:	lodsb
-	jmp	L_C0F9B_2AD2
-sub_C0F9B_2AE4:	mov	al, byte ptr [si]
+	jmp	SUBST_COMMENT
+; SUBST_AFTER_AMPERSAND: after an "&" between quotes or in a comment: when a name that is to be
+; replaced follows at DS:SI, its text put in place of the "&" and the name, and an "&" right after
+; it left out; else nothing.
+SUBST_AFTER_AMPERSAND:	mov	al, byte ptr [si]
 	xlatb
 	test	al, 80h
 	je	@@2
 	push	di
-	call	sub_C0F9B_2B10
+	call	SUBST_COPY_NAME
 	pop	dx
 	jb	@@2
 	mov	di, dx
-	cmp	di, word ptr ds:[V_5C14]
+	cmp	di, word ptr ds:[SUBST_LINE_START]
 	je	@@1
-	cmp	byte ptr es:[di-1], 26h
+	cmp	byte ptr es:[di-1], '&'
 	jne	@@1
 	dec	di
 	inc	cx
-@@1:	call	sub_C0F9B_2B4B
-	cmp	byte ptr [si], 26h
+@@1:	call	SUBST_PUT_TEXT
+	cmp	byte ptr [si], '&'
 	jne	@@2
 	inc	si
 @@2:	ret
-L_C0F9B_2B0D:	jmp	L_C0F9B_2A88
-sub_C0F9B_2B10:	mov	bp, di
-	jcxz	L_C0F9B_2B0D
+SUBST_TOO_LONG_JUMP:	jmp	ERROR_SUBST_TOO_LONG
+; SUBST_COPY_NAME: the name at DS:SI copied to ES:DI and looked for (SUBST_FIND_ROUTINE), its text
+; noted in SUBST_TEXT and SUBST_TEXT_LENGTH; SI and DI past the name; carry when it is not to be
+; replaced.
+SUBST_COPY_NAME:	mov	bp, di
+	jcxz	SUBST_TOO_LONG_JUMP
 	dec	cx
 	movsb
 @@1:	lodsb
-	cmp	al, 26h
+	cmp	al, '&'
 	je	@@2
-	jcxz	L_C0F9B_2B0D
+	jcxz	SUBST_TOO_LONG_JUMP
 	dec	cx
 	stosb
 	xlatb
@@ -1633,10 +1709,10 @@ sub_C0F9B_2B10:	mov	bp, di
 	mov	cx, di
 	mov	si, bp
 	sub	cx, si
-	call	word ptr ds:[V_5C16]
-	mov	word ptr ds:[V_5C18], di
-	mov	word ptr ds:[V_5C1A], es
-	mov	word ptr ds:[V_5C1C], cx
+	call	word ptr ds:[SUBST_FIND_ROUTINE]
+	mov	word ptr ds:[SUBST_TEXT], di
+	mov	word ptr ds:[SUBST_TEXT_SEG], es
+	mov	word ptr ds:[SUBST_TEXT_LENGTH], cx
 	mov	bx, CHAR_CLASSES
 	pop	cx
 	pop	di
@@ -1644,13 +1720,14 @@ sub_C0F9B_2B10:	mov	bp, di
 	pop	si
 	pop	ds
 	ret
-sub_C0F9B_2B4B:	sub	cx, word ptr ds:[V_5C1C]
-	jb	L_C0F9B_2B0D
+; SUBST_PUT_TEXT: the text found (SUBST_TEXT, SUBST_TEXT_LENGTH) put at ES:DI.
+SUBST_PUT_TEXT:	sub	cx, word ptr ds:[SUBST_TEXT_LENGTH]
+	jb	SUBST_TOO_LONG_JUMP
 	push	ds
 	push	si
 	push	cx
-	mov	cx, word ptr ds:[V_5C1C]
-	lds	si, dword ptr ds:[V_5C18]
+	mov	cx, word ptr ds:[SUBST_TEXT_LENGTH]
+	lds	si, dword ptr ds:[SUBST_TEXT]
 	shr	cx, 1
 	rep movsw
 	rcl	cx, 1
@@ -1659,35 +1736,40 @@ sub_C0F9B_2B4B:	sub	cx, word ptr ds:[V_5C1C]
 	pop	si
 	pop	ds
 	ret
-sub_C0F9B_2B68:	mov	word ptr ds:[V_5C22], 0
+; PARAM_POOL_INIT: no paragraphs in the pool of parameter blocks.
+PARAM_POOL_INIT:	mov	word ptr ds:[PARAM_POOL_LEFT], 0
 	ret
-sub_C0F9B_2B6F:	mov	word ptr ds:[V_5C24], di
-	mov	word ptr ds:[V_5C26], es
+; PARAM_LIST_START: an empty parameter list whose head is the word at ES:DI; ADD_TEXT_PARAM links
+; the next blocks to it (PARAM_LINK).
+PARAM_LIST_START:	mov	word ptr ds:[PARAM_LINK], di
+	mov	word ptr ds:[PARAM_LINK_SEG], es
 	mov	word ptr es:[di], 0
 	ret
-; FREE_KEPT_OPERANDS: give back the unused paragraphs of the kept-operand pool (KEPT_OPERAND_NEXT,
-; KEPT_OPERAND_LEFT: the operands STORE_VALUE keeps in symbol values), so the next STORE_VALUE
-; starts a new block; carry clear when something was freed, set when nothing was left.
-FREE_KEPT_OPERANDS:	mov	dx, word ptr ds:[V_5C22]
+; FREE_PARAM_POOL: give back the unused paragraphs of the pool of parameter blocks
+; (PARAM_POOL_SEG, PARAM_POOL_LEFT), so that the next ALLOC_PARAM starts a new one; carry clear
+; when something was freed, set when nothing was left.
+FREE_PARAM_POOL:	mov	dx, word ptr ds:[PARAM_POOL_LEFT]
 	and	dx, dx
 	je	@@1
-	mov	word ptr ds:[V_5C22], 0
-	mov	ax, word ptr ds:[V_5C20]
+	mov	word ptr ds:[PARAM_POOL_LEFT], 0
+	mov	ax, word ptr ds:[PARAM_POOL_SEG]
 	call	far ptr FREE_BLOCK
 	clc
 	ret
 @@1:	stc
 	ret
-sub_C0F9B_2B96:	push	es
+; FREE_PARAM_LIST: the parameters in the list whose head is the word at ES:DI freed with their
+; texts; the list is then empty.
+FREE_PARAM_LIST:	push	es
 	push	di
 	mov	ax, word ptr es:[di]
 @@1:	and	ax, ax
 	je	@@2
 	mov	es, ax
 	push	ax
-	call	sub_C0F9B_2D08
+	call	FREE_PARAM_TEXT
 	pop	ax
-	push	word ptr es:[0]
+	push	word ptr es:[PARM_NEXT]
 	mov	dx, 1
 	call	far ptr FREE_BLOCK
 	pop	ax
@@ -1696,7 +1778,9 @@ sub_C0F9B_2B96:	push	es
 	pop	es
 	mov	word ptr es:[di], ax
 	ret
-sub_C0F9B_2BBB:	jcxz	@@1
+; ADD_TEXT_PARAM: a parameter added to the end of the list being built: the name of the symbol AX,
+; a copy of the text of CX characters at DS:BX, and the flags DL (PARMF_LOCAL).
+ADD_TEXT_PARAM:	jcxz	@@1
 	push	ax
 	mov	ax, cx
 	call	far ptr ALLOC_HANDLE
@@ -1711,47 +1795,52 @@ sub_C0F9B_2BBB:	jcxz	@@1
 @@1:	push	bx
 	push	cx
 	mov	es, ax
-	call	far ptr FAR_FOR_EACH_SYMBOL
+	call	far ptr FAR_SYMBOL_NAME_SOURCE
 	push	es
 	push	di
 	push	cx
-	call	sub_C0F9B_2CE2
+	call	ALLOC_PARAM
 	mov	es, ax
-	pop	word ptr es:[6]
-	pop	word ptr es:[2]
-	pop	word ptr es:[4]
-	pop	word ptr es:[0Ah]
-	pop	word ptr es:[8]
-	mov	byte ptr es:[0Ch], dl
-	mov	word ptr es:[0], 0
+	pop	word ptr es:[PARM_NAME_LENGTH]
+	pop	word ptr es:[PARM_NAME]
+	pop	word ptr es:[PARM_NAME+2]
+	pop	word ptr es:[PARM_TEXT_LENGTH]
+	pop	word ptr es:[PARM_TEXT]
+	mov	byte ptr es:[PARM_FLAGS], dl
+	mov	word ptr es:[PARM_NEXT], 0
 	mov	bx, es
 	push	es
-	les	di, dword ptr ds:[V_5C24]
+	les	di, dword ptr ds:[PARAM_LINK]
 	mov	word ptr es:[di], ax
-	mov	word ptr ds:[V_5C26], bx
-	mov	word ptr ds:[V_5C24], 0
+	mov	word ptr ds:[PARAM_LINK_SEG], bx
+	mov	word ptr ds:[PARAM_LINK], 0
 	pop	es
 	ret
-sub_C0F9B_2C1B:	push	ax
+; SET_FIRST_PARAM_TEXT: the text (handle AX, CX characters) of the parameter DX in place of the
+; one it has: an IRP or IRPC's only parameter.
+SET_FIRST_PARAM_TEXT:	push	ax
 	mov	es, dx
-	call	sub_C0F9B_2D08
-	pop	word ptr es:[8]
-	mov	word ptr es:[0Ah], cx
+	call	FREE_PARAM_TEXT
+	pop	word ptr es:[PARM_TEXT]
+	mov	word ptr es:[PARM_TEXT_LENGTH], cx
 	ret
-sub_C0F9B_2C2C:	mov	ax, dx
+; NEW_LOCAL_NAMES: a new name for each LOCAL name in the parameter list DX: 6 characters, "??" (or
+; the LOCALS prefix, when that is on and the name begins with it) and LOCAL_NAME_COUNTER in hex,
+; which goes up by one.
+NEW_LOCAL_NAMES:	mov	ax, dx
 @@1:	and	ax, ax
 	je	@@4
 	mov	es, ax
-	test	byte ptr es:[0Ch], 8
+	test	byte ptr es:[PARM_FLAGS], PARMF_LOCAL
 	je	@@3
-	call	sub_C0F9B_2D08
-	mov	ax, 3F3Fh
+	call	FREE_PARAM_TEXT
+	mov	ax, '??'
 	push	es
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_LOCALS
 	je	@@2
-	cmp	word ptr es:[6], 1
+	cmp	word ptr es:[PARM_NAME_LENGTH], 1
 	jbe	@@2
-	les	di, dword ptr es:[2]
+	les	di, dword ptr es:[PARM_NAME]
 	mov	cx, word ptr ds:[LOCAL_PREFIX]
 	cmp	cx, word ptr es:[di]
 	jne	@@2
@@ -1762,27 +1851,29 @@ sub_C0F9B_2C2C:	mov	ax, dx
 	mov	bx, ax
 	pop	ax
 	stosw
-	mov	ax, word ptr ds:[V_6DEC]
-	call	far ptr FAR_WRITE_OPERAND_TEXT
-	inc	word ptr ds:[V_6DEC]
+	mov	ax, word ptr ds:[LOCAL_NAME_COUNTER]
+	call	far ptr FAR_PUT_HEX_WORD
+	inc	word ptr ds:[LOCAL_NAME_COUNTER]
 	pop	es
-	mov	word ptr es:[8], bx
-	mov	word ptr es:[0Ah], 6
-@@3:	mov	ax, word ptr es:[0]
+	mov	word ptr es:[PARM_TEXT], bx
+	mov	word ptr es:[PARM_TEXT_LENGTH], 6
+@@3:	mov	ax, word ptr es:[PARM_NEXT]
 	jmp	@@1
 @@4:	ret
-L_C0F9B_2C8E:	xchg	cx, dx
+; FIND_PARAM: the parameter in the list DX with the name DS:SI (CX characters): its text at ES:DI,
+; CX characters; carry when there is none. The case of letters counts only with /ml.
+FIND_PARAM:	xchg	cx, dx
 @@1:	jcxz	@@8
 	mov	es, cx
-	cmp	dl, byte ptr es:[6]
+	cmp	dl, byte ptr es:[PARM_NAME_LENGTH]
 	je	@@3
-@@2:	mov	cx, word ptr es:[0]
+@@2:	mov	cx, word ptr es:[PARM_NEXT]
 	jmp	@@1
 @@3:	push	cx
 	push	si
 	push	es
 	mov	cx, dx
-	les	di, dword ptr es:[2]
+	les	di, dword ptr es:[PARM_NAME]
 	testflag	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
 	je	@@4
 	repe cmpsb
@@ -1801,30 +1892,33 @@ L_C0F9B_2C8E:	xchg	cx, dx
 	pop	si
 	pop	cx
 	jne	@@2
-	mov	cx, word ptr es:[0Ah]
+	mov	cx, word ptr es:[PARM_TEXT_LENGTH]
 	jcxz	@@7
-	mov	ax, word ptr es:[8]
+	mov	ax, word ptr es:[PARM_TEXT]
 	call	far ptr HANDLE_ADDRESS
 @@7:	clc
 	ret
 @@8:	stc
 	ret
-sub_C0F9B_2CE2:	cmp	word ptr ds:[V_5C22], 1
+; ALLOC_PARAM: AX = a new parameter block, a paragraph from the pool, which is made anew with up
+; to 200h paragraphs when it is empty.
+ALLOC_PARAM:	cmp	word ptr ds:[PARAM_POOL_LEFT], 1
 	jae	@@1
 	mov	ax, 1
 	mov	cx, 200h
 	call	far ptr ALLOC_BLOCK
-	mov	word ptr ds:[V_5C22], cx
-	mov	word ptr ds:[V_5C20], ax
-@@1:	mov	ax, word ptr ds:[V_5C20]
-	add	word ptr ds:[V_5C20], 1
-	sub	word ptr ds:[V_5C22], 1
+	mov	word ptr ds:[PARAM_POOL_LEFT], cx
+	mov	word ptr ds:[PARAM_POOL_SEG], ax
+@@1:	mov	ax, word ptr ds:[PARAM_POOL_SEG]
+	add	word ptr ds:[PARAM_POOL_SEG], 1
+	sub	word ptr ds:[PARAM_POOL_LEFT], 1
 	ret
-sub_C0F9B_2D08:	mov	dx, word ptr es:[0Ah]
+; FREE_PARAM_TEXT: the text of the parameter ES freed; it then has none.
+FREE_PARAM_TEXT:	mov	dx, word ptr es:[PARM_TEXT_LENGTH]
 	and	dx, dx
 	je	@@1
-	mov	ax, word ptr es:[8]
-	mov	word ptr es:[0Ah], 0
+	mov	ax, word ptr es:[PARM_TEXT]
+	mov	word ptr es:[PARM_TEXT_LENGTH], 0
 	call	far ptr FREE_HANDLE
 @@1:	ret
 C0F9B	ends

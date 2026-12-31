@@ -13,42 +13,42 @@
 	public	DEBUG_ENTRY_COMMENT_END, DEBUG_ENTRY_END_SCOPE, DEBUG_ENTRY_ROOM
 	public	DEBUG_ENTRY_STACK_SYMBOL, DEBUG_ENTRY_TYPE_NAME, DUP_BLOCK_DONE, DUP_BLOCK_FIXUPS
 	public	DUP_BLOCK_ITEM, DUP_BLOCK_NEXT, END_LINES, END_LINE_RECORD, ERROR_REPORT
-	public	FAR_CHECK_OPEN_BLOCKS, FAR_FOR_EACH_SYMBOL, FAR_FREE_OBJ_CHILDREN, FAR_NOTE_DEPENDENCY
-	public	FAR_OBJ_FILE_DONE, FAR_SYMBOL_NAME_MESSAGE, FAR_WRITE_OPERAND_TEXT, FIXUP_ADD_PENDING
+	public	FAR_CHECK_OPEN_BLOCKS, FAR_SYMBOL_NAME_SOURCE, FAR_FREE_OBJ_CHILDREN, FAR_NOTE_DEPENDENCY
+	public	FAR_OBJ_FILE_DONE, FAR_SYMBOL_NAME_MESSAGE, FAR_PUT_HEX_WORD, FIXUP_ADD_PENDING
 	public	FIXUP_APPEND, FIXUP_FIND_BLOCK, FIXUP_FIND_DONE, FIXUP_FLUSH, FIXUP_IN_DATA
 	public	FIXUP_IN_PLACE, FIXUP_ITEM_DONE, FIXUP_LINK_NEXT, FIXUP_NEW_BLOCK, FIXUP_NEW_ENTRY
 	public	FIXUP_NEXT_ITEM, FIXUP_NOT_FOUND, FIXUP_SEARCH_RETF, FLUSH_ALL_FIXUPS
 	public	FLUSH_ALL_SEGMENTS, FOR_EACH_OF_KIND, FOR_EACH_OF_KIND_COPY, FREE_OBJ_CHILDREN
-	public	FREE_OBJ_ITEM, GROUP_ADD_SEGMENT, LINE_STREAM_CLOSE, L_C0F9B_42DC, L_C0F9B_42DD
-	public	L_C0F9B_42E6, L_C0F9B_491C, NEW_DATA_ENTRY, NEW_DUP_ENTRY, NEW_FIXUP_ENTRY
+	public	FREE_OBJ_ITEM, GROUP_ADD_SEGMENT, LINE_STREAM_CLOSE, END_STREAM_ENTRY, END_STREAM_ENTRY_ES
+	public	END_LINES_RET, DUP_IS_32BIT, NEW_DATA_ENTRY, NEW_DUP_ENTRY, NEW_FIXUP_ENTRY
 	public	NEW_OBJ_ARRAY_TYPE, NEW_OBJ_COMM, NEW_OBJ_DEPENDENCY, NEW_OBJ_DOSSEG, NEW_OBJ_EXTERN
 	public	NEW_OBJ_FAR32_PTR_TYPE, NEW_OBJ_FAR_PTR_TYPE, NEW_OBJ_GROUP, NEW_OBJ_INCLUDELIB
 	public	NEW_OBJ_ITEM, NEW_OBJ_MODEND, NEW_OBJ_MODULE, NEW_OBJ_NEAR32_PTR_TYPE
 	public	NEW_OBJ_NEAR_PTR_TYPE, NEW_OBJ_PUBLIC, NEW_OBJ_PUBLICDLL, NEW_OBJ_PUBLIC_FIELDS
 	public	NEW_OBJ_PUBLIC_REF, NEW_OBJ_RECORD_FIELD, NEW_OBJ_SEGMENT, NEW_OBJ_STACK_SYMBOL
-	public	NEW_OBJ_STATIC_SYMBOL, NEW_OBJ_STRUC_MEMBER, NEW_OBJ_STRUC_TYPE, NEW_OBJ_TYPE_NAME
+	public	DEBUG_ENTRY_STATIC_SYMBOL, NEW_OBJ_STRUC_MEMBER, NEW_OBJ_STRUC_TYPE, NEW_OBJ_TYPE_NAME
 	public	NEW_OBJ_UNION_TYPE, NEW_TYPE_INDEXES, NOTE_DATA_FIXUP, OBJ_ALLOC, OBJ_FREE_ALL
 	public	OBJ_FREE_POOL, OBJ_NEXT_PASS, OBJ_SHRINK, OBJ_SHRINK_RET, OBJ_WRITE_COMM
 	public	OBJ_WRITE_DEBUG, OBJ_WRITE_DEPENDENCY, OBJ_WRITE_EXTERN, OBJ_WRITE_FIXUP
 	public	OBJ_WRITE_GROUP, OBJ_WRITE_INCLUDELIB, OBJ_WRITE_LINE_DELTAS, OBJ_WRITE_LINE_NUMBERS
 	public	OBJ_WRITE_LPUBDEF, OBJ_WRITE_MODEND, OBJ_WRITE_MODULE, OBJ_WRITE_PUBLIC
 	public	OBJ_WRITE_PUBLICDLL, OBJ_WRITE_SEGMENT, OBJ_WRITE_SEGMENT_DATA, OBJ_WRITE_STACK_SYMBOL
-	public	OBJ_WRITE_STATIC_SYMBOL, OBJ_WRITE_TYPE_NAME, OBJ_WRITE_VIRTUAL_SEGMENT
-	public	ORDER_SEGMENTS, RESERVE_ENTRY, R_C0F9B_4148, R_C0F9B_423F, R_C0F9B_4498, R_C0F9B_45CA
+	public	OBJ_WRITE_STATIC_SYMBOL, OBJ_WRITE_TYPEDEF_NAME, OBJ_WRITE_VIRTUAL_SEGMENT
+	public	ORDER_SEGMENTS, RESERVE_ENTRY, STREAM_COMMENT_END, STREAM_TYPE_NAME, OBJ_WRITE_TYPE_NAME, OBJ_WRITE_QDEBUG_VERSION
 	public	SEGMENT_FLUSH_FIXUPS, SEGMENT_FLUSH_LIST, SEGMENT_FLUSH_PENDING, SEGMENT_MOVE_TO
 	public	SEGMENT_NEW_ENTRY, SEGMENT_ORG_ENTRY, SET_TYPE_INDEX, START_LINES, STORE_DATA_BYTES
 	public	STORE_IN_PLACE, STREAM_BEGIN_SCOPE, STREAM_BLOCK_LINK, STREAM_BLOCK_LINK_RET
 	public	STREAM_COMMENT, STREAM_END_SCOPE, STREAM_LINE, STREAM_LINE_STEP, STREAM_NOTE_LINE
-	public	STREAM_NOTE_QDEBUG_LINE, STREAM_STACK_SYMBOL, STREAM_STATIC_SYMBOL, STREAM_TYPE_NAME
+	public	STREAM_NOTE_QDEBUG_LINE, STREAM_STACK_SYMBOL, STREAM_STATIC_SYMBOL, STREAM_TYPEDEF_NAME
 	public	STRUCTURE_SIZE, TRIM_PENDING_DATA, WRITE_DEBUG_STREAMS, WRITE_DUP_BLOCK
-	public	WRITE_LINE_ENTRY, WRITE_OBJECT_MODULE, XREF_POOL_FORGET, sub_C0F9B_335F
-	public	sub_C0F9B_33EB, sub_C0F9B_3633, sub_C0F9B_367E, sub_C0F9B_38D5, sub_C0F9B_39F6
-	public	sub_C0F9B_4508, sub_C0F9B_4558, sub_C0F9B_457B, sub_C0F9B_458B, sub_C0F9B_48E1
-	public	sub_C0F9B_48F3, sub_CODE0_3303
+	public	WRITE_LINE_ENTRY, WRITE_OBJECT_MODULE, OBJ_INIT, NEW_LINE_STREAM_BLOCK
+	public	DEBUG_ENTRY_TYPEDEF_NAME, NEW_OBJ_STATIC_SYMBOL, NEW_OBJ_TYPEDEF_NAME, NEW_OBJ_QDEBUG_VERSION, NEW_DATA_BYTES_ENTRY
+	public	SORT_SEGMENT_IN, COMPARE_OBJ_NAMES, OBJ_ITEM_NAME, UNLINK_OBJ_ITEM, CHECK_DUP_32BIT
+	public	CHECK_DUP_ITEMS_32BIT, FAR_TEXT_VALUE
 	extrn	CHECK_OPEN_BLOCKS:near, CLEAR_BEFORE_COMDEF:near, CLEAR_PENDING_RECORD:near
 	extrn	END_EXTDEF:near, END_GROUP_RECORD:near, END_LIDATA_RECORD:near, END_STRUC_MEMBERS:near
 	extrn	FLUSH_PENDING_RECORD:near, LEDATA_PUT_BYTES:near, LIDATA_HEADER_SIZES:near
-	extrn	L_C0F9B_4B09:near, NOTE_DEPENDENCY:near, OBJ_FILE_CLOSE:near, OBJ_FILE_DONE:near
+	extrn	WRITE_THEADR:near, NOTE_DEPENDENCY:near, OBJ_FILE_CLOSE:near, OBJ_FILE_DONE:near
 	extrn	OBJ_FILE_INIT:near, SYMBOL_NAME:near, WRITE_ARRAY_TYPE:near, WRITE_BEGIN_SCOPE:near
 	extrn	WRITE_COMDEF:near, WRITE_DEBUG_VERSION:near, WRITE_DEPENDENCY:near, WRITE_DOSSEG:near
 	extrn	WRITE_EMPTY_LNAMES:near, WRITE_END_SCOPE_AT:near, WRITE_EXPDEF:near, WRITE_EXTDEF:near
@@ -58,17 +58,17 @@
 	extrn	WRITE_LIDATA_BYTES:near, WRITE_LIDATA_REPEAT:near, WRITE_LIDATA_ZEROS:near
 	extrn	WRITE_LINNUM_ENTRY:near, WRITE_LNAMES_SEGDEF:near, WRITE_LPUBDEF:near
 	extrn	WRITE_MODEND:near, WRITE_NEAR32_PTR_TYPE:near, WRITE_NEAR_PTR_TYPE:near
-	extrn	WRITE_OPERAND_TEXT:near, WRITE_PASS_SEPARATOR:near, WRITE_PREDEFINED_TYPES:near
+	extrn	PUT_HEX_WORD:near, WRITE_PASS_SEPARATOR:near, WRITE_PREDEFINED_TYPES:near
 	extrn	WRITE_PUBDEF:near, WRITE_PUBLIC_TYPE:near, WRITE_RECORD_FIELD:near
 	extrn	WRITE_SOURCE_FILE:near, WRITE_STACK_SYMBOL:near, WRITE_STATIC_SYMBOL:near
-	extrn	WRITE_STRUCTURE_TYPE:near, WRITE_STRUC_MEMBER:near, WRITE_THEADR:near
-	extrn	WRITE_THEADR_TEXT:near, WRITE_TYPE_NAME:near, WRITE_UNION_TYPE:near
-	extrn	sub_C0F9B_4CF3:near, sub_C0F9B_4E03:near, sub_CODE0_1D6D:near
+	extrn	WRITE_STRUCTURE_TYPE:near, WRITE_STRUC_MEMBER:near, WRITE_QDEBUG_VERSION:near
+	extrn	WRITE_THEADR_TEXT:near, WRITE_TYPEDEF_NAME:near, WRITE_UNION_TYPE:near
+	extrn	WRITE_HEX_BYTES:near, WRITE_TYPE_NAME:near, EVAL_TEXT:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ALLOC_BLOCK:far, ERROR_REPORT_FAR:far, FREE_BLOCK:far, HANDLE_ADDRESS:far
-	extrn	sub_C0F9B_5900:far
+	extrn	MUL_32_RESULT:far
 C0F9B	ends
 	extrn	DATA_OFFSET:abs, DATA_RUN_END:abs, DATA_RUN_START:abs, DATA_SEGMENT_INDEX:abs
 	extrn	DEBUG_ENTRY_BLOCK:abs, DEBUG_STREAM_HANDLERS:abs, FIXUP_METHODS:abs
@@ -78,7 +78,7 @@ C0F9B	ends
 	extrn	NEXT_TYPE_INDEX:abs, OBJ_ITEM_HEAD:abs, OBJ_ITEM_TAIL:abs, OBJ_POOL_LEFT:abs
 	extrn	OBJ_POOL_SEG:abs, OPTION_FLAGS:abs, PASS_FLAGS:abs, QDEBUG_MODULE_SET:abs
 	extrn	RESPONSE_STACK_END:abs, SORTED_SEGMENT_HEAD:abs, SORTED_SEGMENT_TAIL:abs
-	extrn	THEADR_TEXT_PTR:abs, V_4104:abs
+	extrn	THEADR_TEXT_PTR:abs, TABLE_VALUE_OPERAND:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; FAR_CHECK_OPEN_BLOCKS: a far entry (call and RETF) to CHECK_OPEN_BLOCKS.
@@ -87,19 +87,21 @@ FAR_CHECK_OPEN_BLOCKS:	call	CHECK_OPEN_BLOCKS
 ; FAR_NOTE_DEPENDENCY: a far entry (call and RETF) to NOTE_DEPENDENCY.
 FAR_NOTE_DEPENDENCY:	call	NOTE_DEPENDENCY
 	retf
-; FAR_SYMBOL_NAME_MESSAGE: another far entry to SYMBOL_NAME.
-sub_CODE0_3303:	call	sub_CODE0_1D6D
+; FAR_TEXT_VALUE: a far entry for EVAL_TEXT: DX:AX = the value of the expression in the CX
+; characters at ES:DI (0 without an operand): a WHILE condition.
+FAR_TEXT_VALUE:	call	EVAL_TEXT
 	retf
-FAR_FOR_EACH_SYMBOL:	call	SYMBOL_NAME
+; FAR_SYMBOL_NAME_SOURCE: a far entry to SYMBOL_NAME, for SOURCE.ASM (ADD_TEXT_PARAM).
+FAR_SYMBOL_NAME_SOURCE:	call	SYMBOL_NAME
 	retf
-; FAR_WRITE_OPERAND_TEXT: a far entry for WRITE_OPERAND_TEXT.
-FAR_WRITE_OPERAND_TEXT:	call	WRITE_OPERAND_TEXT
+; FAR_PUT_HEX_WORD: a far entry for PUT_HEX_WORD.
+FAR_PUT_HEX_WORD:	call	PUT_HEX_WORD
 	retf
+; FAR_SYMBOL_NAME_MESSAGE: another far entry to SYMBOL_NAME, for the messages.
 FAR_SYMBOL_NAME_MESSAGE:	call	SYMBOL_NAME
 	retf
-; SYMTAB_MEMBER_LINE_STUB, SYMTAB_FIELD_LINE_STUB, XREF_NOTE_NAME_STUB: near stubs calling the far
-; routines, for FAR_FOR_EACH_STRUC_MEMBER, FAR_FOR_EACH_RECORD_FIELD and FAR_FOR_EACH_SYMBOL, which
-; call SI with CS = CODE0.
+; ERROR_REPORT: the error CX reported (ERROR_REPORT_FAR), for the routines of the first code
+; segment.
 ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR
 	ret
 ; STRUCTURE_SIZE: DX:AX = the size of a structure, read from its object data list AX (DLIST_SIZE).
@@ -112,7 +114,7 @@ CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
 ; OBJ_INIT: an empty object module.
-XREF_POOL_FORGET:	xor	ax, ax
+OBJ_INIT:	xor	ax, ax
 	mov	word ptr ds:[OBJ_POOL_LEFT], ax
 	mov	word ptr ds:[OBJ_ITEM_HEAD], ax
 	mov	word ptr ds:[OBJ_ITEM_TAIL], ax
@@ -184,7 +186,7 @@ STREAM_NOTE_LINE:	cmp	word ptr ds:[LINE_STREAM_BLOCK], 0
 @@3:	mov	word ptr es:[SENT_USED], di
 @@4:	retf
 @@5:	push	ax
-	call	sub_C0F9B_335F
+	call	NEW_LINE_STREAM_BLOCK
 	pop	ax
 	jmp	@@1
 @@6:	add	bx, word ptr ds:[LINE_OFFSET]
@@ -219,7 +221,7 @@ STREAM_NOTE_LINE:	cmp	word ptr ds:[LINE_STREAM_BLOCK], 0
 	jmp	@@3
 @@10:	push	ax
 	call	LINE_STREAM_CLOSE
-	call	sub_C0F9B_335F
+	call	NEW_LINE_STREAM_BLOCK
 	pop	ax
 	jmp	@@2
 @@11:	push	cx
@@ -227,11 +229,13 @@ STREAM_NOTE_LINE:	cmp	word ptr ds:[LINE_STREAM_BLOCK], 0
 	call	LINE_STREAM_CLOSE
 	pop	dx
 	pop	cx
-	call	sub_C0F9B_335F
+	call	NEW_LINE_STREAM_BLOCK
 	pop	ax
 	pop	di
 	jmp	@@9
-sub_C0F9B_335F:	push	cx
+; NEW_LINE_STREAM_BLOCK: a new, empty block of 40h paragraphs for the line stream (an object item
+; of kind OBJK_LINES) in LINE_STREAM_BLOCK.
+NEW_LINE_STREAM_BLOCK:	push	cx
 	push	dx
 	mov	dx, 40h
 	call	OBJ_ALLOC
@@ -246,10 +250,12 @@ sub_C0F9B_335F:	push	cx
 	pop	es
 	ret
 ; DEBUG_ENTRY_COMMENT, DEBUG_ENTRY_STATIC_SYMBOL, DEBUG_ENTRY_STACK_SYMBOL, DEBUG_ENTRY_TYPE_NAME,
-; DEBUG_ENTRY_BEGIN_SCOPE, DEBUG_ENTRY_END_SCOPE, DEBUG_ENTRY_COMMENT_END: entries of the debug
-; entry stream (object items of kind OBJK_DEBUG_STREAM, written by WRITE_DEBUG_STREAMS through
-; DEBUG_STREAM_HANDLERS), by kind (the entry's first byte): 0 a ?DEBUG C record's text (handle AX,
-; length CL), 1 its end, 4 a scope begins, 5 a scope ends, 6-8 local symbols.
+; DEBUG_ENTRY_TYPEDEF_NAME, DEBUG_ENTRY_BEGIN_SCOPE, DEBUG_ENTRY_END_SCOPE,
+; DEBUG_ENTRY_COMMENT_END: entries of the debug entry stream (object items of kind
+; OBJK_DEBUG_STREAM, written by WRITE_DEBUG_STREAMS through DEBUG_STREAM_HANDLERS), by kind (the
+; entry's first byte): 0 a ?DEBUG C record's text (handle AX, length CL), 1 its end, 4 a scope
+; begins, 5 a scope ends, 6 a symbol with an address, 7 one on the stack, 8 a structure's or
+; record's name, 9 a TYPEDEF's name.
 DEBUG_ENTRY_COMMENT:	push	ax
 	push	cx
 	mov	cx, 4
@@ -263,7 +269,7 @@ DEBUG_ENTRY_COMMENT:	push	ax
 	mov	al, cl
 	stosb
 	retf
-NEW_OBJ_STATIC_SYMBOL:	push	di
+DEBUG_ENTRY_STATIC_SYMBOL:	push	di
 	push	cx
 	push	ax
 	mov	cx, 13h
@@ -286,7 +292,7 @@ NEW_OBJ_STATIC_SYMBOL:	push	di
 	stosw
 	mov	ax, word ptr ds:[RESPONSE_STACK_END]
 	stosw
-	mov	ax, word ptr ds:[V_4104]
+	mov	ax, word ptr ds:[TABLE_VALUE_OPERAND]
 	stosw
 	retf
 DEBUG_ENTRY_STACK_SYMBOL:	push	di
@@ -320,7 +326,7 @@ DEBUG_ENTRY_TYPE_NAME:	push	cx
 	mov	ax, bp
 	stosw
 	retf
-sub_C0F9B_33EB:	push	cx
+DEBUG_ENTRY_TYPEDEF_NAME:	push	cx
 	push	ax
 	mov	cx, 6
 	call	DEBUG_ENTRY_ROOM
@@ -555,10 +561,10 @@ NEW_OBJ_PUBLIC_REF:	call	NEW_OBJ_ITEM
 NEW_OBJ_PUBLICDLL:	call	NEW_OBJ_ITEM
 	mov	byte ptr es:[OBJ_KIND], OBJK_PUBLICDLL
 	jmp	NEW_OBJ_PUBLIC_FIELDS
-; NEW_OBJ_STATIC_SYMBOL, NEW_OBJ_STACK_SYMBOL, NEW_OBJ_TYPE_NAME, OBJ_WRITE_STATIC_SYMBOL: object
+; NEW_OBJ_STATIC_SYMBOL, NEW_OBJ_STACK_SYMBOL, NEW_OBJ_TYPE_NAME, NEW_OBJ_TYPEDEF_NAME: object
 ; items for Turbo Debugger's local symbols (kinds OBJK_STATIC_SYMBOL, OBJK_STACK_SYMBOL,
-; OBJK_TYPE_NAME), and the writer of kind OBJK_STATIC_SYMBOL's.
-sub_C0F9B_3633:	call	NEW_OBJ_ITEM
+; OBJK_TYPE_NAME, OBJK_TYPEDEF_NAME).
+NEW_OBJ_STATIC_SYMBOL:	call	NEW_OBJ_ITEM
 	mov	byte ptr es:[OBJ_KIND], OBJK_STATIC_SYMBOL
 	mov	word ptr es:[OLOC_SEGMENT], bx
 	mov	word ptr es:[OLOC_GROUP], dx
@@ -576,9 +582,9 @@ NEW_OBJ_TYPE_NAME:	call	NEW_OBJ_ITEM
 	mov	byte ptr es:[OBJ_KIND], OBJK_TYPE_NAME
 	mov	word ptr es:[OBJ_INDEX], bp
 	retf
-sub_C0F9B_367E:	call	NEW_OBJ_ITEM
-	mov	byte ptr es:[4], 21h
-	mov	word ptr es:[8], bp
+NEW_OBJ_TYPEDEF_NAME:	call	NEW_OBJ_ITEM
+	mov	byte ptr es:[OBJ_KIND], OBJK_TYPEDEF_NAME
+	mov	word ptr es:[OBJ_INDEX], bp
 	retf
 ; NEW_OBJ_MODEND: the object item (kind OBJK_MODEND) for END and its start address. AL is the MODEND
 ; type, kept in OMOD_TYPE: 0 for no start address, 0C1h with one (NOTE_START_ADDRESS). The start
@@ -799,18 +805,20 @@ NEW_OBJ_NEAR32_PTR_TYPE:	call	NEW_OBJ_ITEM
 NEW_OBJ_FAR32_PTR_TYPE:	call	NEW_OBJ_ITEM
 	mov	byte ptr es:[OBJ_KIND], OBJK_FAR32_PTR_TYPE
 	jmp	SET_TYPE_INDEX
-sub_C0F9B_38D5:	call	NEW_OBJ_ITEM
-	mov	byte ptr es:[4], 20h
+; NEW_OBJ_QDEBUG_VERSION: the object item (kind OBJK_QDEBUG_VERSION) for ?DEBUG V, the number AX;
+; far.
+NEW_OBJ_QDEBUG_VERSION:	call	NEW_OBJ_ITEM
+	mov	byte ptr es:[OBJ_KIND], OBJK_QDEBUG_VERSION
 	mov	word ptr es:[5], ax
 	retf
 ; NEW_TYPE_INDEXES: BX = two new type indexes (the second for its pointer).
 NEW_TYPE_INDEXES:	mov	bx, word ptr ds:[NEXT_TYPE_INDEX]
 	add	word ptr ds:[NEXT_TYPE_INDEX], 2
 	retf
-; RESERVE_ENTRY: unless PASSF_REPLAY (2) is set (the end-of-pass replay), an entry of kind OBJK_ROOM
-; (room reserved: BX, DX, CX) added to the segment AX's data stream as its DLIST_PENDING, pending
-; data flushed around it; far.
-RESERVE_ENTRY:	test	byte ptr ds:[PASS_FLAGS], 3
+; RESERVE_ENTRY: in a pass that makes the object file (neither PASSF_LISTONLY nor PASSF_REPLAY
+; set), an entry of kind OBJK_ROOM (room reserved: BX, DX, CX) added to the segment AX's data
+; stream as its DLIST_PENDING, pending data flushed around it; far.
+RESERVE_ENTRY:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	mov	es, ax
 	push	es
@@ -876,10 +884,10 @@ STORE_IN_PLACE:	mov	ax, word ptr es:[DLIST_PENDING]
 	jmp	@@1
 ; STORE_DATA_BYTES: CX emitted bytes (DS:SI) at BX:DX stored in the data list AX: for a segment,
 ; added to its pending data entry (DLIST_PENDING) up to 1F2h bytes, else in a new data entry (kind
-; OBJK_BYTES); for another list, a data entry of their own; in the end-of-pass replay, written in
-; place (STORE_IN_PLACE); far.
+; OBJK_BYTES); for another list, a data entry of their own; in the listing-only pass and the
+; end-of-pass replay, written in place (STORE_IN_PLACE); far.
 STORE_DATA_BYTES:	mov	es, ax
-	test	byte ptr ds:[PASS_FLAGS], 3
+	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	STORE_IN_PLACE
 	cmp	byte ptr es:[OBJ_KIND], OBJK_SEGMENT
 	jne	@@1
@@ -909,7 +917,7 @@ STORE_DATA_BYTES:	mov	es, ax
 	shr	dx, 1
 	shr	dx, 1
 	shr	dx, 1
-	call	sub_C0F9B_39F6
+	call	NEW_DATA_BYTES_ENTRY
 	call	SEGMENT_FLUSH_PENDING
 	retf
 @@2:	add	bx, word ptr es:[DENT_LOC]
@@ -918,9 +926,12 @@ STORE_DATA_BYTES:	mov	es, ax
 	call	SEGMENT_FLUSH_PENDING
 @@3:	mov	di, dx
 	mov	dx, 20h
-	call	sub_C0F9B_39F6
+	call	NEW_DATA_BYTES_ENTRY
 	retf
-sub_C0F9B_39F6:	push	es
+; NEW_DATA_BYTES_ENTRY: a data entry of DX paragraphs (kind OBJK_BYTES) at the location BX, DI
+; (low and high word) with the CX bytes at DS:SI, made the pending one of the data list ES
+; (DLIST_PENDING).
+NEW_DATA_BYTES_ENTRY:	push	es
 	push	cx
 	call	OBJ_ALLOC
 	pop	cx
@@ -1299,8 +1310,8 @@ WRITE_OBJECT_MODULE:	xor	ax, ax
 	jne	@@2
 	mov	si, word ptr ds:[THEADR_TEXT_PTR]
 	call	WRITE_THEADR_TEXT
-@@2:	mov	al, 20h
-	mov	bx, offset R_C0F9B_45CA
+@@2:	mov	al, OBJK_QDEBUG_VERSION
+	mov	bx, offset OBJ_WRITE_QDEBUG_VERSION
 	call	FOR_EACH_OF_KIND
 	cmp	byte ptr ds:[QDEBUG_MODULE_SET], 0
 	jne	@@3
@@ -1356,10 +1367,10 @@ WRITE_OBJECT_MODULE:	xor	ax, ax
 	mov	bx, offset OBJ_WRITE_STACK_SYMBOL
 	call	FOR_EACH_OF_KIND
 	mov	al, OBJK_TYPE_NAME
-	mov	bx, offset R_C0F9B_4498
-	call	FOR_EACH_OF_KIND
-	mov	al, 21h
 	mov	bx, offset OBJ_WRITE_TYPE_NAME
+	call	FOR_EACH_OF_KIND
+	mov	al, OBJK_TYPEDEF_NAME
+	mov	bx, offset OBJ_WRITE_TYPEDEF_NAME
 	call	FOR_EACH_OF_KIND
 	mov	al, OBJK_STATIC_SYMBOL
 	mov	bx, offset OBJ_WRITE_STATIC_SYMBOL
@@ -1727,11 +1738,11 @@ STREAM_COMMENT:	call	END_LINES
 	add	si, 4
 	push	es
 	push	si
-	call	sub_C0F9B_4CF3
+	call	WRITE_HEX_BYTES
 	pop	si
 	pop	es
 	ret
-R_C0F9B_4148:	push	es
+STREAM_COMMENT_END:	push	es
 	push	si
 	call	FLUSH_PENDING_RECORD
 	pop	si
@@ -1766,7 +1777,7 @@ STREAM_BEGIN_SCOPE:	push	es
 	mov	es, ax
 	mov	ax, word ptr es:[OBJ_INDEX]
 	call	WRITE_BEGIN_SCOPE
-	jmp	L_C0F9B_42DC
+	jmp	END_STREAM_ENTRY
 @@3:	add	si, 7
 	inc	cx
 	jmp	short @@5
@@ -1794,9 +1805,9 @@ STREAM_END_SCOPE:	call	END_LINE_RECORD
 	push	es
 	push	si
 	call	WRITE_END_SCOPE_AT
-	jmp	L_C0F9B_42DC
-; STREAM_STATIC_SYMBOL, STREAM_STACK_SYMBOL, STREAM_TYPE_NAME: entries 6, 7 and 8: local symbols
-; records.
+	jmp	END_STREAM_ENTRY
+; STREAM_STATIC_SYMBOL, STREAM_STACK_SYMBOL, STREAM_TYPE_NAME, STREAM_TYPEDEF_NAME: entries 6 to
+; 9: Turbo Debugger's local symbol, type name and TYPEDEF name records.
 STREAM_STATIC_SYMBOL:	call	END_LINE_RECORD
 	xor	di, di
 	mov	cx, word ptr es:[si+DLOC_GROUP]
@@ -1811,7 +1822,7 @@ STREAM_STATIC_SYMBOL:	call	END_LINE_RECORD
 	mov	ax, word ptr es:[si+0Fh]
 	mov	word ptr ds:[RESPONSE_STACK_END], ax
 	mov	ax, word ptr es:[si+11h]
-	mov	word ptr ds:[V_4104], ax
+	mov	word ptr ds:[TABLE_VALUE_OPERAND], ax
 	mov	bx, word ptr es:[si+DLOC_OFFSET]
 	mov	dx, word ptr es:[si+DLOC_OFFSET_HIGH]
 	mov	bp, word ptr es:[si+DLOC_TYPE]
@@ -1823,7 +1834,7 @@ STREAM_STATIC_SYMBOL:	call	END_LINE_RECORD
 	call	WRITE_STATIC_SYMBOL
 	pop	si
 	add	si, 13h
-	jmp	L_C0F9B_42DD
+	jmp	END_STREAM_ENTRY_ES
 STREAM_STACK_SYMBOL:	call	END_LINE_RECORD
 	push	es
 	mov	bx, word ptr es:[si+DSYM_OFFSET]
@@ -1834,16 +1845,7 @@ STREAM_STACK_SYMBOL:	call	END_LINE_RECORD
 	add	si, 0Ah
 	push	si
 	call	WRITE_STACK_SYMBOL
-	jmp	L_C0F9B_42DC
-R_C0F9B_423F:	call	END_LINE_RECORD
-	push	es
-	mov	bp, word ptr es:[si+4]
-	mov	ax, word ptr es:[si+1]
-	mov	cl, byte ptr es:[si+3]
-	add	si, 6
-	push	si
-	call	sub_C0F9B_4E03
-	jmp	L_C0F9B_42DC
+	jmp	END_STREAM_ENTRY
 STREAM_TYPE_NAME:	call	END_LINE_RECORD
 	push	es
 	mov	bp, word ptr es:[si+DSYM_TYPE]
@@ -1852,7 +1854,16 @@ STREAM_TYPE_NAME:	call	END_LINE_RECORD
 	add	si, 6
 	push	si
 	call	WRITE_TYPE_NAME
-	jmp	short L_C0F9B_42DC
+	jmp	END_STREAM_ENTRY
+STREAM_TYPEDEF_NAME:	call	END_LINE_RECORD
+	push	es
+	mov	bp, word ptr es:[si+DSYM_TYPE]
+	mov	ax, word ptr es:[si+DSYM_NAME]
+	mov	cl, byte ptr es:[si+DSYM_NAME_LENGTH]
+	add	si, 6
+	push	si
+	call	WRITE_TYPEDEF_NAME
+	jmp	short END_STREAM_ENTRY
 ; STREAM_LINE, STREAM_LINE_STEP: entries 2 and 3: a line number and its offset (with the group and
 ; segment), or a step to the next (line and offset increments, a byte each), written as a line
 ; entry.
@@ -1891,15 +1902,15 @@ END_LINE_RECORD:	push	si
 	pop	si
 	ret
 END_LINES:	cmp	byte ptr ds:[LINES_RECORD_OPEN], 0
-	je	L_C0F9B_42E6
+	je	END_LINES_RET
 	push	es
 	push	si
 	call	FLUSH_PENDING_RECORD
-L_C0F9B_42DC:	pop	si
-L_C0F9B_42DD:	pop	es
+END_STREAM_ENTRY:	pop	si
+END_STREAM_ENTRY_ES:	pop	es
 	mov	byte ptr ds:[LINES_RECORD_OPEN], 0
 	jmp	CLEAR_PENDING_RECORD
-L_C0F9B_42E6:	ret
+END_LINES_RET:	ret
 START_LINES:	cmp	byte ptr ds:[LINES_RECORD_OPEN], 0
 	jne	@@1
 	push	si
@@ -2050,22 +2061,23 @@ OBJ_WRITE_STATIC_SYMBOL:	xor	di, di
 	mov	bp, word ptr es:[OBJ_INDEX]
 	mov	word ptr ds:[RESPONSE_STACK_END], 0FFFFh
 	jmp	WRITE_STATIC_SYMBOL
-; OBJ_WRITE_STACK_SYMBOL, OBJ_WRITE_TYPE_NAME: object items of kinds OBJK_STACK_SYMBOL and
-; OBJK_TYPE_NAME: Turbo Debugger's local symbol records.
+; OBJ_WRITE_STACK_SYMBOL, OBJ_WRITE_TYPE_NAME, OBJ_WRITE_TYPEDEF_NAME: object items of kinds
+; OBJK_STACK_SYMBOL, OBJK_TYPE_NAME and OBJK_TYPEDEF_NAME: Turbo Debugger's local symbol, type
+; name and TYPEDEF name records.
 OBJ_WRITE_STACK_SYMBOL:	mov	bx, word ptr es:[OLOC_OFFSET]
 	mov	dx, word ptr es:[OLOC_OFFSET_HIGH]
 	mov	ax, word ptr es:[6]
 	mov	cl, byte ptr es:[5]
 	mov	bp, word ptr es:[8]
 	jmp	WRITE_STACK_SYMBOL
-R_C0F9B_4498:	mov	ax, word ptr es:[OBJ_NAME]
-	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]
-	mov	bp, word ptr es:[OBJ_INDEX]
-	jmp	sub_C0F9B_4E03
 OBJ_WRITE_TYPE_NAME:	mov	ax, word ptr es:[OBJ_NAME]
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]
 	mov	bp, word ptr es:[OBJ_INDEX]
 	jmp	WRITE_TYPE_NAME
+OBJ_WRITE_TYPEDEF_NAME:	mov	ax, word ptr es:[OBJ_NAME]
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]
+	mov	bp, word ptr es:[OBJ_INDEX]
+	jmp	WRITE_TYPEDEF_NAME
 ; ORDER_SEGMENTS: with /a (alphabetic segment order), the segment items sorted by name.
 ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]
 	jcxz	@@6
@@ -2077,10 +2089,10 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]
 	jmp	@@1
 @@4:	test	byte ptr es:[OSEG_ATTR], SEGF_VIRTUAL
 	jne	@@2
-	call	sub_C0F9B_458B
+	call	UNLINK_OBJ_ITEM
 	mov	dx, es
 	push	cx
-	call	sub_C0F9B_4508
+	call	SORT_SEGMENT_IN
 	pop	cx
 	jmp	@@3
 @@5:	mov	ax, word ptr ds:[SORTED_SEGMENT_HEAD]
@@ -2095,12 +2107,14 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]
 	mov	es, ax
 	mov	word ptr es:[OBJ_PREV], cx
 @@6:	ret
-sub_C0F9B_4508:	mov	cx, word ptr ds:[SORTED_SEGMENT_HEAD]
+; SORT_SEGMENT_IN: the segment item ES (DX) put into the list SORTED_SEGMENT_HEAD to
+; SORTED_SEGMENT_TAIL before the first one whose name is not below its own.
+SORT_SEGMENT_IN:	mov	cx, word ptr ds:[SORTED_SEGMENT_HEAD]
 @@1:	jcxz	@@2
 	push	cx
 	push	dx
 	mov	ax, cx
-	call	sub_C0F9B_4558
+	call	COMPARE_OBJ_NAMES
 	pop	dx
 	pop	cx
 	jae	@@2
@@ -2129,13 +2143,15 @@ sub_C0F9B_4508:	mov	cx, word ptr ds:[SORTED_SEGMENT_HEAD]
 @@6:	mov	word ptr es:[OBJ_PREV], ax
 	mov	word ptr es:[OBJ_NEXT], cx
 	ret
-sub_C0F9B_4558:	mov	es, ax
-	call	sub_C0F9B_457B
+; COMPARE_OBJ_NAMES: the names of the object items AX and DX compared; the flags are those of
+; comparing AX's name with DX's (a name that begins with the other is the higher one).
+COMPARE_OBJ_NAMES:	mov	es, ax
+	call	OBJ_ITEM_NAME
 	push	es
 	mov	si, di
 	mov	bx, cx
 	mov	es, dx
-	call	sub_C0F9B_457B
+	call	OBJ_ITEM_NAME
 	pop	ds
 	cmp	cx, bx
 	mov	bh, cl
@@ -2148,12 +2164,15 @@ sub_C0F9B_4558:	mov	es, ax
 	ret
 @@3:	cmp	bl, bh
 	jmp	@@2
-sub_C0F9B_457B:	mov	ax, word ptr es:[OBJ_NAME]
+; OBJ_ITEM_NAME: the object item ES's name at ES:DI, CX characters.
+OBJ_ITEM_NAME:	mov	ax, word ptr es:[OBJ_NAME]
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]
 	mov	ch, 0
 	call	far ptr HANDLE_ADDRESS
 	ret
-sub_C0F9B_458B:	mov	dx, word ptr es:[OBJ_PREV]
+; UNLINK_OBJ_ITEM: the object item ES taken out of the list OBJ_ITEM_HEAD to OBJ_ITEM_TAIL; CX =
+; the item after it, DX the one before.
+UNLINK_OBJ_ITEM:	mov	dx, word ptr es:[OBJ_PREV]
 	mov	cx, word ptr es:[OBJ_NEXT]
 	jcxz	@@1
 	push	ds
@@ -2184,9 +2203,11 @@ sub_C0F9B_458B:	mov	dx, word ptr es:[OBJ_PREV]
 OBJ_WRITE_MODULE:	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0FFh
 	mov	dx, word ptr es:[OBJ_NAME]
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]
-	jmp	L_C0F9B_4B09
-R_C0F9B_45CA:	mov	ax, word ptr es:[5]
 	jmp	WRITE_THEADR
+; OBJ_WRITE_QDEBUG_VERSION: an item of kind OBJK_QDEBUG_VERSION: the version record
+; (WRITE_QDEBUG_VERSION).
+OBJ_WRITE_QDEBUG_VERSION:	mov	ax, word ptr es:[5]
+	jmp	WRITE_QDEBUG_VERSION
 OBJ_WRITE_SEGMENT:	mov	dl, byte ptr es:[OSEG_ATTR]
 	test	dl, 2
 	jne	@@1
@@ -2434,7 +2455,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[OBJ_INDEX]
 @@14:	mov	word ptr ds:[DATA_RUN_END], es
 	cmp	word ptr es:[DLIST_FIRST], 0
 	je	@@16
-	call	sub_C0F9B_48E1
+	call	CHECK_DUP_32BIT
 	mov	dx, word ptr ds:[DATA_SEGMENT_INDEX]
 	mov	bx, word ptr es:[DUP_LOC]
 	mov	ax, word ptr es:[DUP_LOC_HIGH]
@@ -2460,19 +2481,22 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[OBJ_INDEX]
 	mov	es, word ptr ds:[DATA_RUN_END]
 	jmp	@@2
 @@16:	ret
-sub_C0F9B_48E1:	xor	cl, cl
+; CHECK_DUP_32BIT, CHECK_DUP_ITEMS_32BIT: CL = 1 when the DUP entry ES needs a 32-bit LIDATA
+; record: its place or its count, or the count of a DUP inside it (CHECK_DUP_ITEMS_32BIT, which
+; only looks at those and leaves CL alone otherwise), does not fit in a word; else CL = 0.
+CHECK_DUP_32BIT:	xor	cl, cl
 	cmp	word ptr es:[DUP_LOC_HIGH], 0
-	jne	L_C0F9B_491C
+	jne	DUP_IS_32BIT
 	cmp	word ptr es:[DUP_COUNT_HIGH], 0
-	jne	L_C0F9B_491C
-sub_C0F9B_48F3:	push	es
+	jne	DUP_IS_32BIT
+CHECK_DUP_ITEMS_32BIT:	push	es
 	mov	es, word ptr es:[DLIST_FIRST]
 @@1:	cmp	byte ptr es:[OBJ_KIND], OBJK_DUP
 	jne	@@3
 	cmp	word ptr es:[DUP_COUNT_HIGH], 0
 	je	@@2
 	mov	cl, 1
-@@2:	call	sub_C0F9B_48F3
+@@2:	call	CHECK_DUP_ITEMS_32BIT
 @@3:	mov	ax, word ptr es:[OBJ_NEXT]
 	or	ax, ax
 	je	@@4
@@ -2480,7 +2504,7 @@ sub_C0F9B_48F3:	push	es
 	jmp	@@1
 @@4:	pop	es
 	ret
-L_C0F9B_491C:	mov	cl, 1
+DUP_IS_32BIT:	mov	cl, 1
 	ret
 ; WRITE_DUP_BLOCK, DUP_BLOCK_NEXT, DUP_BLOCK_ITEM, DUP_BLOCK_DONE, COUNT_DUP_ITEMS: a DUP block of
 ; a segment's data as a repeat block: its items (data, zeros, nested blocks) counted and written.
@@ -2572,7 +2596,7 @@ DUP_BLOCK_FIXUPS:	add	dx, word ptr ds:[LIDATA_BLOCK_HEADER]
 	mov	di, word ptr es:[DLIST_SIZE_HIGH]
 	mov	bx, word ptr es:[DUP_COUNT]
 	mov	cx, word ptr es:[DUP_COUNT_HIGH]
-	call	far ptr sub_C0F9B_5900
+	call	far ptr MUL_32_RESULT
 	add	bx, word ptr es:[DUP_LOC]
 	adc	cx, word ptr es:[DUP_LOC_HIGH]
 	pop	dx

@@ -9,7 +9,7 @@
 	include	ERRNUM.INC
 	public	ADD_BYTE_MULTIWORD, ADD_MULTIWORD, CHECK_HEX_LENGTH, CHECK_HEX_LENGTH_LONG
 	public	CLEAR_MULTIWORD, COPY_MULTIWORD, DIVIDE_CHECKED, FIND_DOT, MULTIPLY_MULTIWORD, MUL_32
-	public	MUL_CHECKED, NEGATE_IF_MINUS, NEGATE_MULTIWORD, NEGATE_NUMBER, NEGATE_NUMBER_RET
+	public	MOD_CHECKED, NEGATE_IF_MINUS, NEGATE_MULTIWORD, NEGATE_NUMBER, NEGATE_NUMBER_RET
 	public	NUMBER_ERROR, NUMBER_ILLEGAL, NUMBER_ILLEGAL_LONG, NUMBER_RANGE_ERROR
 	public	NUMBER_RANGE_ERROR_LONG, NUMBER_VALUE_BUFFER, NUMBER_VALUE_DWORD, NUMBER_VALUE_PWORD
 	public	NUMBER_VALUE_QWORD, NUMBER_VALUE_TBYTE, PARSE_BINARY, PARSE_BINARY_LONG, PARSE_DECIMAL
@@ -20,29 +20,28 @@
 	public	PARSE_OCTAL_LONG, PARSE_PACKED_DECIMAL, PARSE_RADIX_SUFFIX, PARSE_REAL
 	public	QUOTED_STRING_VALUE, QUOTED_VALUE, QUOTED_VALUE_LONG, REAL_MULTIPLY, REAL_NORMALIZE
 	public	REAL_ROUND, REAL_SCALE_POWER10, REAL_TO_DOUBLE, REAL_TO_FLOAT, SET_NUMBER
-	public	SHL_BYTE_MULTIWORD, SHL_MULTIWORD, SIGNED_DIV, SIGNED_MOD, SIGNED_MUL, SIGN_TOP_BIT
-	public	SMALL_NUMBER_SIGN, sub_C0F9B_57C0, sub_C0F9B_57F8, sub_C0F9B_585A, sub_C0F9B_58EC
-	public	sub_C0F9B_5900
+	public	SHL_BYTE_MULTIWORD, SHL_MULTIWORD, SIGNED_DIV, SIGNED_MUL, SIGNED_MOD, SIGN_TOP_BIT
+	public	SMALL_NUMBER_SIGN, NUMBER_VALUE, APPEND_STRING, DIVIDE_TO_BUFFER, MUL_CHECKED
+	public	MUL_32_RESULT
 CODE0	segment byte public 'CODE'
-	extrn	L_CODE0_48A3:far
+	extrn	GIVE_UP_TRIAL_PARSE:far
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	ERROR_REPORT_FAR:far
 C0F9B	ends
 	extrn	ERRORS_HELD_OFF:abs, FLOAT_POWERS:abs, MODE_FLAGS:abs, NUMBER_BUFFER:abs
 	extrn	NUMBER_COPY:abs, NUMBER_NEGATIVE:abs, RADIX_AND_STACK_FLAGS:abs, REAL_POS_POWERS:abs
-	extrn	STRING_VALUE:abs, TRIAL_PARSE_ACTIVE:abs, V_6F4A:abs, V_6F4C:abs
+	extrn	STRING_VALUE:abs, TRIAL_PARSE_ACTIVE:abs, NUMBER_BUFFER_HIGH:abs, NUMBER_BUFFER_TOP:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; NUMBER_VALUE_TBYTE, NUMBER_VALUE_QWORD, NUMBER_VALUE_PWORD: the number (or quoted characters) at
-; ES:DI, CX long, as a 5-, 4- or 3-word value at NUMBER_BUFFER (DT, DQ, DF), AH its sign
-; (NUMBER_NEGATIVE), BX = NUMBER_BUFFER: by its suffix B, Q or O, D, H, or for DT and DQ R (a hex
-; real of exactly 20 or 16 digits, one more with a leading 0: CHECK_HEX_LENGTH_LONG); without a
-; suffix a real when it has a "." (DT, DQ), else decimal whatever the radix (for DT a packed
-; decimal, PARSE_PACKED_DECIMAL).
+; NUMBER_VALUE_TBYTE, NUMBER_VALUE_QWORD: the number (or quoted characters) at ES:DI, CX long, as a
+; 5- or 4-word value at NUMBER_BUFFER (DT, DQ), AH its sign (NUMBER_NEGATIVE), BX = NUMBER_BUFFER: by
+; its suffix B, Q or O, D, H, or R (a hex real of exactly 20 or 16 digits, one more with a leading 0:
+; CHECK_HEX_LENGTH_LONG); without a suffix a real when it has a ".", else decimal whatever the radix
+; (for DT a packed decimal, PARSE_PACKED_DECIMAL).
 NUMBER_VALUE_TBYTE:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 	mov	dx, 5
 	mov	al, byte ptr es:[di]
@@ -223,7 +222,7 @@ NUMBER_VALUE_BUFFER:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 ; (BX = NUMBER_BUFFER), AH its sign: a number (PARSE_RADIX_SUFFIX, by its suffix or the radix) must
 ; fit a byte, else "Value out of range", CX = 1; quoted characters give CX = their count (one is
 ; range checked like a number).
-sub_C0F9B_57C0:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
+NUMBER_VALUE:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 	mov	al, byte ptr es:[di]
 	cmp	al, '0'
 	jb	@@1
@@ -248,7 +247,7 @@ sub_C0F9B_57C0:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 	retf
 ; APPEND_STRING: add the CX characters at ES:DI to the string being built at STRING_VALUE (BX long
 ; so far); past 256 it is "String too long".
-sub_C0F9B_57F8:	mov	ax, bx
+APPEND_STRING:	mov	ax, bx
 	add	bx, STRING_VALUE
 	add	ax, cx
 	cmp	ax, 100h
@@ -268,9 +267,9 @@ sub_C0F9B_57F8:	mov	ax, bx
 	mov	bx, STRING_VALUE
 	sub	cx, bx
 	retf
-; SIGNED_DIV: DX:AX divided by DI:CX, signs BH and BL taken off and the quotient negated when they
-; differ;
-; BX = NUMBER_BUFFER holding it.
+; SIGNED_DIV: DX:AX divided by DI:CX: a negative one (BH, BL not 0) made positive first and the
+; quotient negated when only one was; BX = NUMBER_BUFFER holding it. "Divide by 0" and the wrong
+; quotients of DIVIDE_CHECKED.
 SIGNED_DIV:	and	bh, bh
 	je	@@2
 	not	ax
@@ -283,7 +282,7 @@ SIGNED_DIV:	and	bh, bh
 	not	di
 	add	cx, 1
 	adc	di, 0
-@@1:	call	sub_C0F9B_585A
+@@1:	call	DIVIDE_TO_BUFFER
 	retf
 @@2:	and	bl, bl
 	je	@@1
@@ -291,19 +290,54 @@ SIGNED_DIV:	and	bh, bh
 	not	di
 	add	cx, 1
 	adc	di, 0
-@@3:	call	sub_C0F9B_585A
+@@3:	call	DIVIDE_TO_BUFFER
 	push	bx
 	call	NEGATE_NUMBER
 	pop	bx
 	retf
-sub_C0F9B_585A:	call	DIVIDE_CHECKED
+; DIVIDE_TO_BUFFER: SIGNED_DIV's unsigned division: the quotient of DIVIDE_CHECKED to NUMBER_BUFFER
+; (BX).
+DIVIDE_TO_BUFFER:	call	DIVIDE_CHECKED
 	mov	word ptr ds:[NUMBER_BUFFER], ax
 	mov	word ptr ds:[NUMBER_BUFFER+2], dx
-	mov	byte ptr ds:[V_6F4C], 0
+	mov	byte ptr ds:[NUMBER_BUFFER_TOP], 0
 	mov	bx, NUMBER_BUFFER
 	ret
-; SIGNED_MUL, SIGNED_DIV, SIGNED_MOD: DX:AX by DI:CX, the signs (BH, BL) taken off first and put
-; back after; a 32-bit product's overflow is reported.
+; SIGNED_MOD: DX:AX modulo DI:CX: a negative one (BH, BL not 0) made positive first and the remainder
+; negated when only one was; BX = NUMBER_BUFFER holding it.
+SIGNED_MOD:	and	bh, bh
+	je	@@1
+	not	ax
+	not	dx
+	add	ax, 1
+	adc	dx, 0
+	and	bl, bl
+	je	@@2
+	not	cx
+	not	di
+	add	cx, 1
+	adc	di, 0
+	jmp	short MOD_CHECKED
+@@1:	and	bl, bl
+	je	MOD_CHECKED
+	not	cx
+	not	di
+	add	cx, 1
+	adc	di, 0
+@@2:	call	MOD_CHECKED
+	push	bx
+	call	NEGATE_NUMBER
+	pop	bx
+	retf
+; MOD_CHECKED: SIGNED_MOD's unsigned part: the remainder of DIVIDE_CHECKED to NUMBER_BUFFER (BX).
+MOD_CHECKED:	call	DIVIDE_CHECKED
+	mov	word ptr ds:[NUMBER_BUFFER], cx
+	mov	word ptr ds:[NUMBER_BUFFER_HIGH], di
+	mov	byte ptr ds:[NUMBER_BUFFER_TOP], 0
+	mov	bx, NUMBER_BUFFER
+	retf
+; SIGNED_MUL: DX:AX times DI:CX: a negative one (BH, BL not 0) made positive first and the product
+; negated when only one was; BX = NUMBER_BUFFER holding it (MUL_CHECKED reports an overflow).
 SIGNED_MUL:	and	bh, bh
 	je	@@1
 	not	ax
@@ -323,47 +357,14 @@ SIGNED_MUL:	and	bh, bh
 	not	di
 	add	cx, 1
 	adc	di, 0
-@@2:	call	MUL_CHECKED
-	push	bx
-	call	NEGATE_NUMBER
-	pop	bx
-	retf
-MUL_CHECKED:	call	DIVIDE_CHECKED
-	mov	word ptr ds:[NUMBER_BUFFER], cx
-	mov	word ptr ds:[V_6F4A], di
-	mov	byte ptr ds:[V_6F4C], 0
-	mov	bx, NUMBER_BUFFER
-	retf
-; SIGNED_MOD: DX:AX modulo DI:CX, signs BH and BL taken off and the remainder negated when they
-; differ;
-; BX = NUMBER_BUFFER holding it.
-SIGNED_MOD:	and	bh, bh
-	je	@@1
-	not	ax
-	not	dx
-	add	ax, 1
-	adc	dx, 0
-	and	bl, bl
-	je	@@2
-	not	cx
-	not	di
-	add	cx, 1
-	adc	di, 0
-	jmp	short sub_C0F9B_58EC
-@@1:	and	bl, bl
-	je	sub_C0F9B_58EC
-	not	cx
-	not	di
-	add	cx, 1
-	adc	di, 0
-@@2:	call	far ptr sub_C0F9B_58EC
+@@2:	call	far ptr MUL_CHECKED
 	push	bx
 	call	NEGATE_NUMBER
 	pop	bx
 	retf
 ; MUL_CHECKED: DX:AX times DI:CX into the number at NUMBER_BUFFER (MUL_32), BX = NUMBER_BUFFER;
 ; "Value out of range" (NUMBER_RANGE_ERROR_LONG) past 32 bits.
-sub_C0F9B_58EC:	push	si
+MUL_CHECKED:	push	si
 	mov	si, cx
 	mov	bx, ax
 	mov	cx, dx
@@ -373,16 +374,18 @@ sub_C0F9B_58EC:	push	si
 @@1:	mov	bx, NUMBER_BUFFER
 	pop	si
 	retf
-sub_C0F9B_5900:	call	MUL_32
+; MUL_32_RESULT: CX:BX := CX:BX times DI:SI (MUL_32); carry, and 0, when it does not fit 32 bits.
+; Far.
+MUL_32_RESULT:	call	MUL_32
 	jb	@@1
 	mov	bx, word ptr ds:[NUMBER_BUFFER]
-	mov	cx, word ptr ds:[V_6F4A]
+	mov	cx, word ptr ds:[NUMBER_BUFFER_HIGH]
 	retf
 @@1:	xor	bx, bx
 	xor	cx, cx
 	stc
 	retf
-; MUL_32, MUL_32_RESULT: CX:BX times DI:SI into NUMBER_BUFFER (carry when it does not fit 32 bits).
+; MUL_32: CX:BX times DI:SI into NUMBER_BUFFER; carry when it does not fit 32 bits.
 MUL_32:	mov	ax, bx
 	mul	si
 	mov	word ptr ds:[NUMBER_BUFFER], ax
@@ -1036,7 +1039,7 @@ NUMBER_ERROR:	mov	bx, NUMBER_BUFFER
 	jne	@@1
 	call	far ptr ERROR_REPORT_FAR
 @@1:	ret
-@@2:	jmp	far ptr L_CODE0_48A3
+@@2:	jmp	far ptr GIVE_UP_TRIAL_PARSE
 ; SIGN_TOP_BIT: a negative number's top bit flipped (a packed decimal's sign).
 SIGN_TOP_BIT:	cmp	byte ptr ds:[NUMBER_NEGATIVE], 0
 	je	@@1
@@ -1323,9 +1326,10 @@ MULTIPLY_MULTIWORD:	mov	dx, cx
 	add	di, 2
 	loop	@@2
 	ret
-; DIVIDE_CHECKED: DX:AX divided by CX: AX = quotient, DX = remainder (DI := CX). A nonzero DI (a
-; divisor over 16 bits), a zero divisor or a quotient over 16 bits (the DIV faults and
-; DIVIDE_OVERFLOW sets DIVIDE_OVERFLOW_FLAG) is "Divide by 0", with AX = DX = 0.
+; DIVIDE_CHECKED: DX:AX divided by CX: DX:AX = the quotient, DI:CX the remainder. A divisor of 0 or
+; over 16 bits (DI not 0) is "Divide by 0", and all of them 0. The low word's dividend is made by
+; adding the remainder of the high word's division to AX, where it belongs in DX: the result is right
+; only when that remainder is 0 (100000h/3 gives 50000h).
 DIVIDE_CHECKED:	and	di, di
 	jne	@@1
 	jcxz	@@1

@@ -9,8 +9,8 @@
 	public	APPEND_DECIMAL, APPEND_ES_STRING, APPEND_HEX_WORD, APPEND_SOURCE_PLACE
 	public	APPEND_STRING_BX, APPEND_STRING_BX_RET, APPEND_TRIMMED, COUNT_ERROR, DROP_PASS_ERRORS
 	public	ERRORS_REWIND, ERROR_REPORT_FAR, ERROR_SOURCE_LINE, FORMAT_ERROR, PRINT_ERROR
-	public	REPORT_ERRORS, REPORT_ERRORS_HERE, sub_C0F9B_2D21, sub_C0F9B_3139, sub_C0F9B_3146
-	public	sub_C0F9B_3171
+	public	REPORT_ERRORS, REPORT_ERRORS_HERE, ERRORS_INIT, APPEND_HEX_BYTE, APPEND_HEX_DIGIT
+	public	APPEND_DECIMAL_DIGIT
 CODE0	segment byte public 'CODE'
 	extrn	FAR_SYMBOL_NAME_MESSAGE:far
 CODE0	ends
@@ -32,8 +32,8 @@ CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; ERRORS_INIT: no errors recorded (ERROR_LIST_HEAD on).
-sub_C0F9B_2D21:	xor	ax, ax
+; ERRORS_INIT: no errors recorded (ERROR_LIST_HEAD on); far.
+ERRORS_INIT:	xor	ax, ax
 	mov	word ptr ds:[ERROR_LIST_HEAD], ax
 	mov	word ptr ds:[ERROR_LIST_TAIL], ax
 	mov	word ptr ds:[ERROR_MERGE_POS], ax
@@ -43,9 +43,9 @@ sub_C0F9B_2D21:	xor	ax, ax
 	retf
 ; DROP_PASS_ERRORS: before another pass (after OBJ_NEXT_PASS), the errors recorded so far removed
 ; (unlinked, freed, RECORDED_ERROR_COUNT less 1 each), except fatal ones (4000h), those with no
-; source (ERR_SOURCE 0) and codes 17h "Symbol already defined", 2Ah "Symbol already different
-; kind", 3Bh "User generated error", 73h, 79h "Reserved word used as symbol" and 8Bh "Module is
-; pass dependent"; then ERRORS_REWIND.
+; source (ERR_SOURCE 0) and codes E_SYMBOL_ALREADY_DEFINED, E_SYMBOL_OTHER_KIND,
+; E_USER_GENERATED_ERROR, E_RESERVED_WORD_AS_SYMBOL and E_MODULE_PASS_DEPENDENT; then
+; ERRORS_REWIND.
 DROP_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]
 @@1:	and	ax, ax
 	jne	@@2
@@ -55,7 +55,7 @@ DROP_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]
 	mov	cx, word ptr es:[ERR_CODE]
 	test	ch, 40h
 	jne	@@7
-	and	cx, 7FFh
+	and	cx, ERRF_NUMBER
 	cmp	cx, E_MODULE_PASS_DEPENDENT
 	je	@@7
 	cmp	cx, E_RESERVED_WORD_AS_SYMBOL
@@ -92,9 +92,16 @@ DROP_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]
 	dec	word ptr ds:[RECORDED_ERROR_COUNT]
 @@7:	pop	ax
 	jmp	@@1
-ERROR_REPORT_FAR:	test	cx, 4000h
+; ERROR_REPORT_FAR: record the error CX for the current line (DI, DX its operands): an error
+; record in the list at ERROR_LIST_HEAD/ERROR_LIST_TAIL, or in a later pass merged in by place,
+; replacing the same error recorded there before; a fatal error (ERRF_FATAL) is always recorded,
+; otherwise it is dropped when the line has a forward reference pending (LINEF_FORWARD_REF) or,
+; for an error (not a warning, ERRF_WARNING), when the line already has one (LINEF_ERROR_REPORTED)
+; and MULTERRS is off (MODEF_MULTERRS); a fatal error then ends the assembly (FATAL_ERROR_CODE
+; 0Ah, back to FATAL_EXIT_SP with carry).
+ERROR_REPORT_FAR:	test	cx, ERRF_FATAL
 	jne	@@3
-	test	cx, 8000h
+	test	cx, ERRF_WARNING
 	jne	@@1
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_MULTERRS
 	jne	@@1
@@ -104,7 +111,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h
 @@1:	test	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_FORWARD_REF
 	je	@@2
 	retf
-@@2:	test	cx, 8000h
+@@2:	test	cx, ERRF_WARNING
 	jne	@@3
 	or	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_ERROR_REPORTED
 @@3:	push	es
@@ -437,35 +444,39 @@ APPEND_SOURCE_PLACE:	mov	cx, ax
 	mov	byte ptr [bx], ' '
 	inc	bx
 	ret
-; APPEND_HEX_WORD, APPEND_DECIMAL: AX in hex, or in decimal, at [BX] on.
+; APPEND_HEX_WORD, APPEND_HEX_BYTE, APPEND_HEX_DIGIT: AX as four hex digits, AL as two, or AL (0
+; to 0Fh) as one, at [BX] on.
 APPEND_HEX_WORD:	xchg	al, ah
-	call	sub_C0F9B_3139
+	call	APPEND_HEX_BYTE
 	mov	al, ah
-sub_C0F9B_3139:	mov	ch, al
+APPEND_HEX_BYTE:	mov	ch, al
 	mov	cl, 4
 	shr	al, cl
-	call	sub_C0F9B_3146
+	call	APPEND_HEX_DIGIT
 	mov	al, ch
 	and	al, 0Fh
-sub_C0F9B_3146:	add	al, '0'
+APPEND_HEX_DIGIT:	add	al, '0'
 	cmp	al, '9'
 	jbe	@@1
 	add	al, 7
 @@1:	mov	byte ptr [bx], al
 	inc	bx
 	ret
+; APPEND_DECIMAL: AX in decimal at [BX] on, without leading zeros.
 APPEND_DECIMAL:	mov	ch, '0'
 	mov	si, 2710h
-	call	sub_C0F9B_3171
+	call	APPEND_DECIMAL_DIGIT
 	mov	si, 3E8h
-	call	sub_C0F9B_3171
+	call	APPEND_DECIMAL_DIGIT
 	mov	si, 64h
-	call	sub_C0F9B_3171
+	call	APPEND_DECIMAL_DIGIT
 	mov	si, 0Ah
-	call	sub_C0F9B_3171
+	call	APPEND_DECIMAL_DIGIT
 	mov	si, 1
 	mov	ch, 0FFh
-sub_C0F9B_3171:	mov	cl, '0'-1
+; APPEND_DECIMAL_DIGIT: the digit of AX for the power of ten SI, which is taken off AX, at [BX]. A
+; digit equal to CH is left out: CH is "0" until a digit was written, then 0FFh.
+APPEND_DECIMAL_DIGIT:	mov	cl, '0'-1
 @@1:	inc	cl
 	sub	ax, si
 	jae	@@1

@@ -20,11 +20,11 @@
 	public	FAR_ALIAS_TARGET, FAR_ASSEMBLE, FAR_ASSEMBLE_DONE, FAR_ASSEMBLE_INIT
 	public	FAR_ASSEMBLE_LINE, FAR_FREE_ALL_POOLS, FAR_HEAP_INIT, FAR_LABEL_DEFINED_HERE
 	public	FAR_LABEL_LOCATION, FAR_LOAD_EQUATE_VALUE, FAR_REPORT_ERRORS, FAR_SEGMENT_FIELDS
-	public	FAR_SEGMENT_LOCATION, FAR_SYMBOL_CURRENT_VALUE, FAR_SYMBOL_KIND, FAR_SYMBOL_NAME
+	public	FAR_SEGMENT_LOCATION, FAR_ENUM_TYPE_INFO, FAR_SYMBOL_KIND, FAR_SYMBOL_NAME
 	public	FAR_SYMBOL_NAME_TEXT, FAR_TEXT_MACRO_VALUE, FATAL_EXIT_MESSAGE, FATAL_OUT_OF_MEMORY
 	public	FILE_NAME_PART, FILL_WILDCARDS, FIND_CHAR, FIND_EXTENSION, FIND_OPTION, HAS_WILDCARD
 	public	HELP_TEXT, HOOK_INT18, INT18_HANDLER, IS_ARG_SEPARATOR, IS_DIRECTORY_NAME, IS_NAME_END
-	public	IS_PATH_SEPARATOR, IS_SWITCH_CHAR, L_C1459_12AE, L_C1459_190B, MAKE_FILE_NAME
+	public	IS_PATH_SEPARATOR, IS_SWITCH_CHAR, PARSE_XREF_ARG_RET, OPT_U_VERSION, MAKE_FILE_NAME
 	public	MATCH_PREFIX, MERGE_OPTION_FLAGS, MSG_BAD_SWITCH, MSG_CANT_FIND_AT_FILE
 	public	MSG_INVALID_ARGUMENT, MSG_INVALID_COMMAND_LINE, MSG_INVALID_NUMBER, MSG_MISSING_SWITCH
 	public	NEXT_ARG_CHAR, NOTE_EXIT_CODE, OPEN_RESPONSE_FILE, OPTIONS, OPTION_ROOM
@@ -36,23 +36,23 @@
 	public	PRINT_LINE_STUB, PRINT_MESSAGE_LINE, PRINT_STRING, PRINT_TOTALS, PUT_DECIMAL_TEXT
 	public	READ_ARG_TEXT, READ_CONFIG, READ_RESPONSE_BLOCK, RESPONSE_INIT, RESPONSE_READ_NAME
 	public	RESTORE_INT18, SET_OPTION_FLAGS, SKIP_TO_ARG, SKIP_TO_NEXT_ARG, START_FILE_SET
-	public	STRING_LENGTH, TO_LOWER, TO_UPPER, WRITE_OUT_LINE, sub_C1459_0047, sub_C1459_0085
-	public	sub_C1459_00BF, sub_C1459_02D8, sub_C1459_0347, sub_C1459_0425, sub_C1459_0C8B
-	public	sub_C1459_1177, sub_C1459_11D0, sub_C1459_11F1, sub_C1459_1220, sub_C1459_1261
-	public	sub_C1459_12A3, sub_C1459_12B0, sub_C1459_12C6, sub_C1459_12EE, sub_C1459_1327
-	public	sub_C1459_133A, sub_C1459_13AC, sub_C1459_13CB, sub_CODE0_0043, sub_CODE0_004F
+	public	STRING_LENGTH, TO_LOWER, TO_UPPER, WRITE_OUT_LINE, PRINT_TOTAL_COUNT, CHECK_BREAK
+	public	ASSEMBLE_FILE_ENTRY, PRINT_FILE_SUMMARY, PRINT_COUNT_OR_NONE, PUT_DECIMAL_TEXT_DIGIT, START_PROGRAM
+	public	PARSE_FILE_ARGS, PARSE_SOURCE_ARG, PARSE_OBJECT_ARG, PARSE_LISTING_ARG, PARSE_XREF_ARG
+	public	SET_CREF_OPTION, READ_FILE_NAME_ARG, ADD_SOURCE_ARG, ADD_WILDCARD_SOURCES, ADD_SOURCE_ONLY
+	public	MAKE_OUTPUT_NAMES, ADD_STAR_TO_DIRECTORY, IS_NUL_NAME, FAR_IS_PUBLIC, FAR_SYMBOL_CURRENT_VALUE
 	extrn	ADD_INCLUDE_PATH_DX:near, ALIAS_TARGET:near, ASSEMBLE:near, ASSEMBLE_DONE:near
 	extrn	ASSEMBLE_INIT:near, ASSEMBLE_LINE:near, FREE_ALL_POOLS:near, LABEL_DEFINED_HERE:near
 	extrn	LABEL_LOCATION:near, LOAD_EQUATE_VALUE:near, OUTERMOST_SEGMENT:near
 	extrn	SEGMENT_FIELDS:near, SEGMENT_LOCATION:near, SYMBOL_CURRENT_VALUE:near
-	extrn	SYMBOL_KIND:near, SYMBOL_NAME:near, TEXT_MACRO_VALUE:near, sub_CODE0_0498:near
-	extrn	sub_CODE0_0634:near, sub_CODE0_0B66:near
+	extrn	SYMBOL_KIND:near, SYMBOL_NAME:near, TEXT_MACRO_VALUE:near, SYMBOL_NAME_TEXT:near
+	extrn	IS_PUBLIC_SYMBOL:near, ENUM_TYPE_INFO:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
 	extrn	DOS_CLOSE:far, DOS_DELETE:far, DOS_OPEN:far, DOS_READ:far, DOS_SEEK:far, DOS_WRITE:far
 	extrn	FAR_NULL_RETF:far, FIND_FIRST:far, FIND_NEXT:far, FREE_BLOCK:far, HEAP_INIT:far
-	extrn	REPORT_ERRORS:far, sub_C0F9B_1C13:far
+	extrn	REPORT_ERRORS:far, CHECK_CTRL_C:far
 C0F9B	ends
 C1455	segment byte public 'CODE'
 C1455	ends
@@ -63,7 +63,7 @@ C1459	ends
 	extrn	ASSEMBLY_FATAL:abs, BANNER_TEXT:abs, BYTES_TEXT:abs, COLON_TEXT:abs
 	extrn	COMMAND_TAIL_PTR:abs, CONSOLE_FLAGS:abs, COPYRIGHT_TEXT:abs, CRLF_TEXT:abs
 	extrn	CURRENT_OPTION_SET:abs, DEFAULT_LIST_NAME:abs, DELETE_OBJECT_FILE:abs, EMPTY_TEXT:abs
-	extrn	ENVIRONMENT_SEGMENT:abs, EQU_CLOSE_TEXT:abs, EQU_EMPTY_TEXT:abs, EQU_OPEN_TEXT:abs
+	extrn	EXIT_SP:abs, EQU_CLOSE_TEXT:abs, EQU_EMPTY_TEXT:abs, EQU_OPEN_TEXT:abs
 	extrn	ERRORS_TEXT:abs, ERROR_MESSAGES_TEXT:abs, EXIT_CODE:abs, EXT_ASM:abs, EXT_LST:abs
 	extrn	EXT_OBJ:abs, EXT_XRF:abs, FATAL_ERRORS_TEXT:abs, FATAL_ERROR_CODE:abs
 	extrn	FATAL_EXIT_SP:abs, FATAL_MESSAGE_TABLE:abs, FILES_ASSEMBLED:abs
@@ -76,14 +76,14 @@ C1459	ends
 	extrn	NOWARN_TEXT:abs, NUL_NAME:abs, NUMBER_BUFFER:abs, OBJECT_FILE_NAME:abs
 	extrn	OPTION_BLOCK_END:abs, OPTION_BLOCK_LIMIT:abs, OPTION_FLAGS:abs, OPTION_SWITCH_TEXT:abs
 	extrn	PASSES_LEFT:abs, PASSES_TEXT:abs, PEEKED_ARG_CHAR:abs, PROGRAM_PATH_OFFSET:abs
-	extrn	PSP_SEGMENT:abs, READING_CONFIG_FILE:abs, REMAINING_MEMORY_TEXT:abs
+	extrn	COMMAND_TAIL_SEGMENT:abs, READING_CONFIG_FILE:abs, REMAINING_MEMORY_TEXT:abs
 	extrn	RESPONSE_BUFFER_END:abs, RESPONSE_HANDLE:abs, RESPONSE_STACK_END:abs
 	extrn	RESPONSE_STACK_TOP:abs, SAVED_INT18_VECTOR:abs, SIGNIFICANT_LENGTH:abs
 	extrn	SOURCE_FILE_COUNT:abs, SOURCE_FILE_NAME:abs, SOURCE_NAME_PTR:abs
 	extrn	STARTUP_CODE_PARAS:abs, STARTUP_CODE_SEGMENT:abs, STAR_NAME:abs, STAR_XRF_NAME:abs
 	extrn	SWITCH_CHAR:abs, TEXT_BUFFER:abs, TOKEN_TABLE:abs, TOTAL_ERRORS:abs
-	extrn	TOTAL_FATAL_ERRORS:abs, TOTAL_WARNINGS:abs, TO_TEXT:abs, V_004E:abs, V_0056:abs
-	extrn	V_005A:abs, V_3EDE:abs, V_40A2:abs, WARNINGS_TEXT:abs, WARNING_MESSAGES_TEXT:abs
+	extrn	TOTAL_FATAL_ERRORS:abs, TOTAL_WARNINGS:abs, TO_TEXT:abs, VERSION_TEXT:abs, VERSION_ID_TEXT:abs
+	extrn	VERSION_ID_END:abs, PROGRAM_PATH_SEGMENT:abs, RESPONSE_STACK_BASE:abs, WARNINGS_TEXT:abs, WARNING_MESSAGES_TEXT:abs
 	extrn	WARN_CLASS_END:abs, WARN_CLASS_ICG:abs, WARN_CLASS_PRO:abs, WARN_CLASS_TEXT:abs
 	extrn	WARN_TEXT:abs, XREF_FILE_NAME:abs
 CODE0	segment byte public 'CODE'
@@ -118,19 +118,26 @@ FAR_ASSEMBLE_DONE:	call	ASSEMBLE_DONE
 ; FAR_FREE_ALL_POOLS: a far entry (call and RETF) to FREE_ALL_POOLS.
 FAR_FREE_ALL_POOLS:	call	FREE_ALL_POOLS
 	retf
+; FAR_SYMBOL_NAME, FAR_SYMBOL_NAME_TEXT, FAR_SYMBOL_KIND, FAR_IS_PUBLIC, FAR_LABEL_LOCATION,
+; FAR_LABEL_DEFINED_HERE, FAR_SYMBOL_CURRENT_VALUE, FAR_LOAD_EQUATE_VALUE, FAR_TEXT_MACRO_VALUE,
+; FAR_ALIAS_TARGET, FAR_SEGMENT_FIELDS, FAR_SEGMENT_LOCATION, FAR_ENUM_TYPE_INFO: far entries
+; (call and RETF) to the routines that give a symbol's parts, for the listing and the
+; cross-reference file. FAR_IS_PUBLIC: zero flag clear when it is public. FAR_ENUM_TYPE_INFO: an
+; enumeration's AX, its size code BL and debug type BP. A call of OUTERMOST_SEGMENT among them has
+; no label: nothing calls it.
 FAR_SYMBOL_NAME:	call	SYMBOL_NAME
 	retf
-FAR_SYMBOL_NAME_TEXT:	call	sub_CODE0_0498
+FAR_SYMBOL_NAME_TEXT:	call	SYMBOL_NAME_TEXT
 	retf
 FAR_SYMBOL_KIND:	call	SYMBOL_KIND
 	retf
-sub_CODE0_0043:	call	sub_CODE0_0634
+FAR_IS_PUBLIC:	call	IS_PUBLIC_SYMBOL
 	retf
 FAR_LABEL_LOCATION:	call	LABEL_LOCATION
 	retf
 FAR_LABEL_DEFINED_HERE:	call	LABEL_DEFINED_HERE
 	retf
-sub_CODE0_004F:	call	SYMBOL_CURRENT_VALUE
+FAR_SYMBOL_CURRENT_VALUE:	call	SYMBOL_CURRENT_VALUE
 	retf
 FAR_LOAD_EQUATE_VALUE:	call	LOAD_EQUATE_VALUE
 	retf
@@ -144,7 +151,7 @@ FAR_SEGMENT_FIELDS:	call	SEGMENT_FIELDS
 	retf
 FAR_SEGMENT_LOCATION:	call	SEGMENT_LOCATION
 	retf
-FAR_SYMBOL_CURRENT_VALUE:	call	sub_CODE0_0B66
+FAR_ENUM_TYPE_INFO:	call	ENUM_TYPE_INFO
 	retf
 	db	0
 CODE0	ends
@@ -221,20 +228,21 @@ PRINT_TOTALS:	call	ASSEMBLE_FILE_SETS
 	mov	di, TOKEN_TABLE
 	mov	dx, FILES_ASSEMBLED_TEXT
 	mov	cx, word ptr ds:[FILES_ASSEMBLED]
-	call	sub_C1459_0047
+	call	PRINT_TOTAL_COUNT
 	mov	dx, FATAL_ERRORS_TEXT
 	mov	cx, word ptr ds:[TOTAL_FATAL_ERRORS]
-	call	sub_C1459_0047
+	call	PRINT_TOTAL_COUNT
 	mov	dx, ERRORS_TEXT
 	mov	cx, word ptr ds:[TOTAL_ERRORS]
-	call	sub_C1459_0047
+	call	PRINT_TOTAL_COUNT
 	mov	dx, WARNINGS_TEXT
 	mov	cx, word ptr ds:[TOTAL_WARNINGS]
-	call	sub_C1459_0047
+	call	PRINT_TOTAL_COUNT
 	mov	dx, CRLF_TEXT
 	call	PRINT
 	jmp	short EXIT_PROGRAM
-sub_C1459_0047:	push	cx
+; PRINT_TOTAL_COUNT: the text DX and the number CX printed.
+PRINT_TOTAL_COUNT:	push	cx
 	call	PRINT
 	mov	di, TOKEN_TABLE
 	pop	cx
@@ -247,9 +255,9 @@ FATAL_OUT_OF_MEMORY:	mov	dx, MSG_FATAL_OUT_OF_MEMORY
 ; PRINT_AND_FAIL, EXIT_FAILURE: the message DX printed; exit code 2, and the exit.
 PRINT_AND_FAIL:	call	PRINT
 EXIT_FAILURE:	mov	byte ptr ds:[EXIT_CODE], 2
-EXIT_PROGRAM:	mov	sp, word ptr ds:[COMMAND_TAIL_PTR+1]
 ; EXIT_PROGRAM: the INT 18h vector given back (RESTORE_INT18), and the exit to DOS with the worst
 ; error level (EXIT_CODE, DOS_EXIT).
+EXIT_PROGRAM:	mov	sp, word ptr ds:[EXIT_SP]
 	call	RESTORE_INT18
 	mov	al, byte ptr ds:[EXIT_CODE]
 	retf
@@ -263,7 +271,9 @@ WRITE_OUT_LINE:	mov	dx, bx
 	mov	dx, CRLF_TEXT
 	call	PRINT
 	retf
-sub_C1459_0085:	call	far ptr sub_C0F9B_1C13
+; CHECK_BREAK: when the break key was pressed (CHECK_CTRL_C), the assembly under way ended
+; (FAR_ASSEMBLE_DONE) and the program left with exit code 3; else nothing. Far.
+CHECK_BREAK:	call	far ptr CHECK_CTRL_C
 	jae	@@2
 	cmp	byte ptr ds:[ASSEMBLY_ACTIVE], 1
 	jne	@@1
@@ -273,21 +283,21 @@ sub_C1459_0085:	call	far ptr sub_C0F9B_1C13
 @@2:	retf
 ; ASSEMBLE_FILE_SETS: assemble each file of the command line's option sets in turn (from
 ; [FIRST_OPTION_SET]; a set starts with the word 1, its file entries of four zero-ended names each
-; start where its word OPTSET_FILES points and end with a byte FFh). For each file: the file's error
-; and warning counts cleared, the heap set up afresh (FAR_HEAP_INIT) and the start-up code's
-; paragraphs given to it, the source, object, listing and xref names copied out, the module name
-; (the source's base name, 8 characters, no extension) made at MODULE_NAME, the set's flags, passes
-; and symbol length taken, FAR_ASSEMBLE_INIT, the banner unless /t, the set's option texts applied
-; (kind 1, the /d, /j, /p and /w lines, through FAR_ASSEMBLE_LINE; others, /i paths, through
-; FAR_ADD_INCLUDE_PATH), FAR_ASSEMBLE, the errors and the file's summary printed, the totals added
-; to, FAR_ASSEMBLE_DONE, and the object file deleted after an error (DELETE_OBJECT_FILE). A fatal
-; error before the assembly (heap, ASSEMBLE_INIT or an option text) returns carry set and ends the
-; loop.
+; start where its word OPTSET_FILES points and end with a byte FFh). For each file,
+; ASSEMBLE_FILE_ENTRY: the file's error and warning counts cleared, the heap set up afresh
+; (FAR_HEAP_INIT) and the start-up code's paragraphs given to it, the source, object, listing and
+; xref names copied out, the module name (the source's base name, 8 characters, no extension) made
+; at MODULE_NAME, the set's flags, passes and symbol length taken, FAR_ASSEMBLE_INIT, the banner
+; unless /t, the set's option texts applied (kind 1, the /d, /j, /p and /w lines, through
+; FAR_ASSEMBLE_LINE; others, /i paths, through FAR_ADD_INCLUDE_PATH), FAR_ASSEMBLE, the errors and
+; the file's summary printed, the totals added to, FAR_ASSEMBLE_DONE, and the object file deleted
+; after an error (DELETE_OBJECT_FILE). A fatal error before the assembly (heap, ASSEMBLE_INIT or
+; an option text) returns carry set and ends the loop.
 ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]
 @@1:	cmp	word ptr es:[di], 1
 	jne	@@3
 	mov	si, word ptr es:[di+OPTSET_FILES]
-@@2:	call	sub_C1459_00BF
+@@2:	call	ASSEMBLE_FILE_ENTRY
 	jb	@@3
 	cmp	byte ptr es:[si], 0FFh
 	jne	@@2
@@ -295,7 +305,10 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]
 	mov	di, si
 	jmp	@@1
 @@3:	ret
-sub_C1459_00BF:	cmp	byte ptr es:[si], 0FFh
+; ASSEMBLE_FILE_ENTRY: one file of the option set ES:DI, its entry at ES:SI, assembled (see
+; ASSEMBLE_FILE_SETS); nothing at the ending FFh. SI past the entry; carry when a fatal error came
+; before the assembly.
+ASSEMBLE_FILE_ENTRY:	cmp	byte ptr es:[si], 0FFh
 	jne	@@1
 	ret
 @@1:	push	di
@@ -433,7 +446,7 @@ sub_C1459_00BF:	cmp	byte ptr es:[si], 0FFh
 	mov	ax, ss
 	mov	ds, ax
 	mov	es, ax
-	call	sub_C1459_02D8
+	call	PRINT_FILE_SUMMARY
 	mov	dx, MSG_ERROR_OCCURRED	; (*2)
 	call	PRINT
 	mov	al, byte ptr ds:[SWITCH_CHAR]
@@ -466,7 +479,7 @@ sub_C1459_00BF:	cmp	byte ptr es:[si], 0FFh
 	jae	@@13
 	mov	byte ptr ds:[ASSEMBLY_FATAL], 1
 	mov	byte ptr ds:[ASSEMBLY_FAILED], 1	; (*1)
-@@13:	call	sub_C1459_02D8
+@@13:	call	PRINT_FILE_SUMMARY
 	cmp	byte ptr ds:[ASSEMBLY_FATAL], 1
 	jne	@@14
 	call	PRINT_BANNER
@@ -496,22 +509,25 @@ sub_C1459_00BF:	cmp	byte ptr es:[si], 0FFh
 	pop	di
 	mov	word ptr ds:[SOURCE_NAME_PTR], 0
 	ret
-sub_C1459_02D8:	call	far ptr FAR_REPORT_ERRORS
+; PRINT_FILE_SUMMARY: the errors of the file just assembled (FAR_REPORT_ERRORS), then, when its
+; "Assembling file" line was printed, how many errors and warnings, how many passes, and the
+; memory left (in bytes below 64K, else in K).
+PRINT_FILE_SUMMARY:	call	far ptr FAR_REPORT_ERRORS
 	test	word ptr ds:[CONSOLE_FLAGS], CONF_FILE_LINE_SHOWN
 	je	@@3
 	mov	dx, ERROR_MESSAGES_TEXT
 	call	PRINT
 	mov	cx, word ptr ds:[FILE_ERROR_COUNT]
-	call	sub_C1459_0347
+	call	PRINT_COUNT_OR_NONE
 	mov	dx, WARNING_MESSAGES_TEXT	; (*3)
 	call	PRINT
 	mov	cx, word ptr ds:[FILE_WARNING_COUNT]
-	call	sub_C1459_0347
+	call	PRINT_COUNT_OR_NONE
 	mov	dx, PASSES_TEXT	; (*4)
 	call	PRINT
 	mov	cx, word ptr ds:[MAX_PASSES]
 	sub	cx, word ptr ds:[PASSES_LEFT]
-	call	sub_C1459_0347
+	call	PRINT_COUNT_OR_NONE
 	mov	dx, REMAINING_MEMORY_TEXT	; (*5)
 	call	PRINT
 	call	far ptr FAR_FREE_ALL_POOLS
@@ -535,7 +551,8 @@ sub_C1459_02D8:	call	far ptr FAR_REPORT_ERRORS
 	pop	dx
 	call	PRINT
 @@3:	ret
-sub_C1459_0347:	jcxz	@@1
+; PRINT_COUNT_OR_NONE: the number CX printed, "None" for 0.
+PRINT_COUNT_OR_NONE:	jcxz	@@1
 	mov	dx, ds
 	mov	es, dx
 	mov	di, LIST_FILE_NAME
@@ -549,8 +566,8 @@ sub_C1459_0347:	jcxz	@@1
 ; PRINT_MESSAGE_LINE: the banner and file line (PRINT_BANNER, each once), the message BX expanded
 ; (EXPAND_MESSAGE, into TOKEN_TABLE), a new line; far. CX says what it counts: -1 nothing; bit 15
 ; set a warning (FILE_WARNING_COUNT); otherwise an error: exit code at least 1, FILE_ERROR_COUNT
-; one more, and DELETE_OBJECT_FILE set unless CX AND 7FFh is 24h. REPORT_ERRORS reaches it through
-; the near stub PRINT_LINE_STUB (FAR_REPORT_ERRORS passes that stub's offset).
+; one more, and DELETE_OBJECT_FILE set unless it is E_CANT_LOCATE_FILE. REPORT_ERRORS reaches it
+; through the near stub PRINT_LINE_STUB (FAR_REPORT_ERRORS passes that stub's offset).
 PRINT_MESSAGE_LINE:	push	es
 	push	ds
 	pop	es
@@ -570,7 +587,7 @@ PRINT_MESSAGE_LINE:	push	es
 	pop	cx
 	cmp	cx, -1
 	je	@@1
-	test	cx, 8000h
+	test	cx, ERRF_WARNING
 	je	@@2
 	inc	word ptr ds:[FILE_WARNING_COUNT]
 @@1:	clc
@@ -579,8 +596,8 @@ PRINT_MESSAGE_LINE:	push	es
 @@2:	mov	al, 1
 	call	NOTE_EXIT_CODE
 	inc	word ptr ds:[FILE_ERROR_COUNT]
-	and	cx, 7FFh
-	cmp	cx, 24h
+	and	cx, ERRF_NUMBER
+	cmp	cx, E_CANT_LOCATE_FILE
 	je	@@1
 	mov	byte ptr ds:[DELETE_OBJECT_FILE], 1
 	jmp	@@1
@@ -652,23 +669,25 @@ PUT_DECIMAL_TEXT:	push	ax
 	push	di
 	mov	ah, '0'
 	mov	si, 2710h
-	call	sub_C1459_0425
+	call	PUT_DECIMAL_TEXT_DIGIT
 	mov	si, 3E8h
-	call	sub_C1459_0425
+	call	PUT_DECIMAL_TEXT_DIGIT
 	mov	si, 64h
-	call	sub_C1459_0425
+	call	PUT_DECIMAL_TEXT_DIGIT
 	mov	si, 0Ah
-	call	sub_C1459_0425
+	call	PUT_DECIMAL_TEXT_DIGIT
 	mov	si, 1
 	mov	ah, 0FFh
-	call	sub_C1459_0425
+	call	PUT_DECIMAL_TEXT_DIGIT
 	xor	al, al
 	stosb
 	pop	di
 	pop	si
 	pop	ax
 	ret
-sub_C1459_0425:	mov	al, '0'-1
+; PUT_DECIMAL_TEXT_DIGIT: the digit of CX for the power of ten SI, which is taken off CX, at
+; ES:DI. A digit equal to AH is left out: AH is "0" until a digit was written, then 0FFh.
+PUT_DECIMAL_TEXT_DIGIT:	mov	al, '0'-1
 @@1:	inc	al
 	sub	cx, si
 	jae	@@1
@@ -736,7 +755,7 @@ PRINT_STRING:	push	di
 	mov	bx, 1
 	mov	ax, es
 	call	far ptr DOS_WRITE
-	call	far ptr sub_C1459_0085
+	call	far ptr CHECK_BREAK
 	pop	di
 	ret
 ; NOTE_EXIT_CODE: raise the exit code (EXIT_CODE) to AL.
@@ -867,16 +886,22 @@ HELP_TEXT	db	'Syntax:  TASM [options] source [,object] [,listing] [,xref]', 0Dh,
 	db	'/x            Include false conditionals in listing', 0Dh, 0Ah
 	db	'/z            Display source line with error message', 0Dh, 0Ah
 	db	'/zi,/zd,/zn   Debug info: zi=full, zd=line numbers only, zn=none', 0
-sub_C1459_0C8B:	mov	word ptr ds:[PSP_SEGMENT+1], ax
-	mov	word ptr ds:[PROGRAM_PATH_OFFSET+1], dx
-	mov	word ptr ds:[ENVIRONMENT_SEGMENT+1], cx
-	mov	word ptr ds:[V_3EDE], di
+; START_PROGRAM: the program after the start-up code, which calls it with the command tail at
+; DX:AX, TASM's own path at DI:CX (DI 0 before DOS 3) and the free memory from the segment BX up
+; to SI. The command line is parsed; without a source file the banner and the help are printed;
+; when it is wrong, "Invalid command line". Else the paragraphs the option sets use are taken off
+; the free memory, those of the start-up code (from MSG_INVALID_COMMAND_LINE to STARTUP_CODE_END)
+; noted for each file's heap, and PRINT_TOTALS assembles the files. AL = the exit code; far.
+START_PROGRAM:	mov	word ptr ds:[COMMAND_TAIL_PTR], ax
+	mov	word ptr ds:[COMMAND_TAIL_SEGMENT], dx
+	mov	word ptr ds:[PROGRAM_PATH_OFFSET], cx
+	mov	word ptr ds:[PROGRAM_PATH_SEGMENT], di
 	sub	si, bx
 	mov	word ptr ds:[FREE_MEMORY_SEGMENT], bx
 	mov	word ptr ds:[FREE_MEMORY_PARAS], si
 	push	ss
 	pop	es
-	mov	word ptr ds:[COMMAND_TAIL_PTR+1], sp
+	mov	word ptr ds:[EXIT_SP], sp
 	mov	di, EXIT_CODE
 	mov	cx, 21h
 	xor	al, al
@@ -1477,15 +1502,16 @@ OPTION_ROOM:	mov	di, word ptr ds:[OPTION_BLOCK_END]
 	pop	ds
 @@1:	ret
 @@2:	jmp	FATAL_OUT_OF_MEMORY
-; PARSE_COMMAND_LINE: the arguments: options, and the files (source, object, listing, xref),
-; with TASM.CFG first and @files on the way.
+; PARSE_COMMAND_LINE: the arguments: options, and the files (source, object, listing, xref), one
+; PARSE_FILE_ARGS for each set of them, a ";" between two sets, with TASM.CFG first and @files on
+; the way; carry when an argument does not fit.
 PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0
 	call	START_FILE_SET
 	call	DEFAULT_OPTIONS
 @@1:	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 0
 	je	@@3
-	call	sub_C1459_1177
+	call	PARSE_FILE_ARGS
 	jb	@@2
 	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 0
@@ -1504,7 +1530,11 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0
 @@3:	call	END_OPTION_SET
 	clc
 	ret
-sub_C1459_1177:	call	sub_C1459_11D0
+; PARSE_FILE_ARGS: the files of one set: the sources, joined by "+", then the object file, the
+; listing and the cross-reference file; the three output names are then made for each source in
+; the set (MAKE_OUTPUT_NAMES) and put after it in its entry (ADD_FILE_NAMES). Carry without a
+; source.
+PARSE_FILE_ARGS:	call	PARSE_SOURCE_ARG
 	jb	@@4
 	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 3
@@ -1512,10 +1542,10 @@ sub_C1459_1177:	call	sub_C1459_11D0
 	cmp	byte ptr ds:[ARG_DELIMITER], '+'
 	jne	@@1
 	call	SKIP_TO_ARG
-	jmp	sub_C1459_1177
-@@1:	call	sub_C1459_11F1
-	call	sub_C1459_1220
-	call	sub_C1459_1261
+	jmp	PARSE_FILE_ARGS
+@@1:	call	PARSE_OBJECT_ARG
+	call	PARSE_LISTING_ARG
+	call	PARSE_XREF_ARG
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]
 	mov	di, word ptr ds:[OPTION_BLOCK_END]
 	lds	si, dword ptr ds:[CURRENT_OPTION_SET]
@@ -1527,7 +1557,7 @@ sub_C1459_1177:	call	sub_C1459_11D0
 	push	si
 	push	ss
 	pop	ds
-	call	sub_C1459_133A
+	call	MAKE_OUTPUT_NAMES
 	pop	di
 	call	ADD_FILE_NAMES
 	cmp	di, word ptr ds:[OPTION_BLOCK_END]
@@ -1540,7 +1570,9 @@ sub_C1459_1177:	call	sub_C1459_11D0
 	mov	es, ax
 	clc
 @@4:	ret
-sub_C1459_11D0:	call	SKIP_TO_NEXT_ARG
+; PARSE_SOURCE_ARG: a source file argument, with .ASM when it has no extension, added to the set
+; (ADD_SOURCE_ARG); carry when the next argument is not a name.
+PARSE_SOURCE_ARG:	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 1
 	jne	@@1
 	mov	word ptr ds:[ARG_TEXT_DEST], LINE_BUFFER
@@ -1548,19 +1580,21 @@ sub_C1459_11D0:	call	SKIP_TO_NEXT_ARG
 	mov	si, EXT_ASM
 	mov	di, LINE_BUFFER
 	call	DEFAULT_EXTENSION
-	call	sub_C1459_12C6
+	call	ADD_SOURCE_ARG
 	clc
 	ret
 @@1:	stc
 	ret
-sub_C1459_11F1:	mov	word ptr ds:[ARG_TEXT_DEST], NAME_BUFFER
+; PARSE_OBJECT_ARG: the object file argument, after an optional ",", into NAME_BUFFER; "*" (the
+; source's name) when it is left out.
+PARSE_OBJECT_ARG:	mov	word ptr ds:[ARG_TEXT_DEST], NAME_BUFFER
 	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 3
 	jne	@@1
 	cmp	byte ptr ds:[ARG_DELIMITER], ','
 	jne	@@1
 	call	SKIP_TO_ARG
-@@1:	call	sub_C1459_12B0
+@@1:	call	READ_FILE_NAME_ARG
 	cmp	byte ptr ds:[NAME_BUFFER], 0
 	jne	@@2
 	mov	si, STAR_NAME
@@ -1570,7 +1604,9 @@ sub_C1459_11F1:	mov	word ptr ds:[ARG_TEXT_DEST], NAME_BUFFER
 	ret
 @@2:	clc
 	ret
-sub_C1459_1220:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
+; PARSE_LISTING_ARG: the listing argument, after an optional ",", into TEXT_BUFFER; when it is
+; left out, DEFAULT_LIST_NAME after a ",", else nothing.
+PARSE_LISTING_ARG:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
 	mov	word ptr ds:[ARG_TEXT_DEST], TEXT_BUFFER
 	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 3
@@ -1582,7 +1618,7 @@ sub_C1459_1220:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
 @@1:	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 1
 	jne	@@2
-	call	sub_C1459_12B0
+	call	READ_FILE_NAME_ARG
 	clc
 	ret
 @@2:	mov	si, word ptr ds:[ARG_DEFAULT_NAME]
@@ -1592,7 +1628,10 @@ sub_C1459_1220:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
 	call	COPY_STRING_KEEP
 @@3:	clc
 	ret
-sub_C1459_1261:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
+; PARSE_XREF_ARG: the cross-reference file argument, after an optional ",", into NUMBER_BUFFER;
+; when it is left out, "*.XRF" after a ",", else nothing. A name or a "," turns on the
+; cross-reference information (SET_CREF_OPTION).
+PARSE_XREF_ARG:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
 	mov	word ptr ds:[ARG_TEXT_DEST], NUMBER_BUFFER
 	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 3
@@ -1600,25 +1639,28 @@ sub_C1459_1261:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0
 	cmp	byte ptr ds:[ARG_DELIMITER], ','
 	jne	@@1
 	call	SKIP_TO_ARG
-	call	sub_C1459_12A3
+	call	SET_CREF_OPTION
 	mov	word ptr ds:[ARG_DEFAULT_NAME], STAR_XRF_NAME
 @@1:	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 1
 	je	@@2
 	mov	si, word ptr ds:[ARG_DEFAULT_NAME]
 	or	si, si
-	je	L_C1459_12AE
+	je	PARSE_XREF_ARG_RET
 	mov	di, NUMBER_BUFFER
 	call	COPY_STRING_KEEP
-	jmp	short sub_C1459_12A3
-@@2:	call	sub_C1459_12B0
-sub_C1459_12A3:	push	es
+	jmp	short SET_CREF_OPTION
+@@2:	call	READ_FILE_NAME_ARG
+; SET_CREF_OPTION: OPTF_CREF_IN_LISTING set in the current option set; carry clear.
+SET_CREF_OPTION:	push	es
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]
 	or	word ptr es:[di+OPTSET_FLAGS], OPTF_CREF_IN_LISTING
 	pop	es
-L_C1459_12AE:	clc
+PARSE_XREF_ARG_RET:	clc
 	ret
-sub_C1459_12B0:	call	SKIP_TO_NEXT_ARG
+; READ_FILE_NAME_ARG: the next argument, when it is a name, read to where ARG_TEXT_DEST points,
+; else an empty string put there; carry clear.
+READ_FILE_NAME_ARG:	call	SKIP_TO_NEXT_ARG
 	cmp	ax, 1
 	jne	@@1
 	call	SKIP_TO_ARG
@@ -1628,10 +1670,12 @@ sub_C1459_12B0:	call	SKIP_TO_NEXT_ARG
 	mov	byte ptr [di], 0
 	clc
 	ret
-sub_C1459_12C6:	mov	si, LINE_BUFFER
+; ADD_SOURCE_ARG: the source named at LINE_BUFFER added to the set, or all the files it stands for
+; when it has a "?" or "*"; LINE_BUFFER is then empty.
+ADD_SOURCE_ARG:	mov	si, LINE_BUFFER
 	call	HAS_WILDCARD
 	jne	@@1
-	call	sub_C1459_12EE
+	call	ADD_WILDCARD_SOURCES
 	mov	byte ptr ds:[LINE_BUFFER], 0
 	ret
 @@1:	cmp	byte ptr [si], 0
@@ -1639,10 +1683,12 @@ sub_C1459_12C6:	mov	si, LINE_BUFFER
 	mov	si, LINE_BUFFER
 	mov	di, SOURCE_FILE_NAME
 	call	COPY_STRING_KEEP
-	call	sub_C1459_1327
+	call	ADD_SOURCE_ONLY
 @@2:	mov	byte ptr ds:[LINE_BUFFER], 0
 	ret
-sub_C1459_12EE:	mov	si, LINE_BUFFER
+; ADD_WILDCARD_SOURCES: each file that the name at LINE_BUFFER stands for (FIND_FIRST, FIND_NEXT),
+; with its directory, added to the set.
+ADD_WILDCARD_SOURCES:	mov	si, LINE_BUFFER
 	mov	di, SOURCE_FILE_NAME
 	call	COPY_STRING_KEEP
 	mov	dx, LINE_BUFFER
@@ -1656,7 +1702,7 @@ sub_C1459_12EE:	mov	si, LINE_BUFFER
 	mov	di, si
 	mov	si, FOUND_NAME
 	call	COPY_STRING_KEEP
-	call	sub_C1459_1327
+	call	ADD_SOURCE_ONLY
 	pop	si
 	jb	@@2
 	mov	di, FIND_DATA
@@ -1664,13 +1710,20 @@ sub_C1459_12EE:	mov	si, LINE_BUFFER
 	jae	@@1
 @@2:	clc
 	ret
-sub_C1459_1327:	mov	byte ptr ds:[OBJECT_FILE_NAME], 0
+; ADD_SOURCE_ONLY: the source SOURCE_FILE_NAME added to the set (ADD_SOURCE_NAME), its output
+; names still empty.
+ADD_SOURCE_ONLY:	mov	byte ptr ds:[OBJECT_FILE_NAME], 0
 	mov	byte ptr ds:[LIST_FILE_NAME], 0
 	mov	byte ptr ds:[XREF_FILE_NAME], 0
 	call	ADD_SOURCE_NAME
 	ret
-sub_C1459_133A:	mov	si, NAME_BUFFER
-	call	sub_C1459_13AC
+; MAKE_OUTPUT_NAMES: OBJECT_FILE_NAME, LIST_FILE_NAME and XREF_FILE_NAME made for the source
+; SOURCE_FILE_NAME from the arguments (NAME_BUFFER, TEXT_BUFFER, NUMBER_BUFFER): a directory gets
+; "*", "*" becomes the source's name (MAKE_FILE_NAME), and the usual extensions are added. "NUL"
+; makes the object or cross-reference name empty; the listing's name is looked at too, but nothing
+; is done with the answer.
+MAKE_OUTPUT_NAMES:	mov	si, NAME_BUFFER
+	call	ADD_STAR_TO_DIRECTORY
 	mov	si, NAME_BUFFER
 	mov	di, OBJECT_FILE_NAME
 	mov	bx, SOURCE_FILE_NAME
@@ -1679,11 +1732,11 @@ sub_C1459_133A:	mov	si, NAME_BUFFER
 	mov	di, OBJECT_FILE_NAME
 	call	DEFAULT_EXTENSION
 	mov	si, OBJECT_FILE_NAME
-	call	sub_C1459_13CB
+	call	IS_NUL_NAME
 	jne	@@1
 	mov	byte ptr ds:[OBJECT_FILE_NAME], 0
 @@1:	mov	si, TEXT_BUFFER
-	call	sub_C1459_13AC
+	call	ADD_STAR_TO_DIRECTORY
 	mov	si, TEXT_BUFFER
 	mov	di, LIST_FILE_NAME
 	mov	bx, SOURCE_FILE_NAME
@@ -1692,9 +1745,9 @@ sub_C1459_133A:	mov	si, NAME_BUFFER
 	mov	di, LIST_FILE_NAME
 	call	DEFAULT_EXTENSION
 	mov	si, LIST_FILE_NAME
-	call	sub_C1459_13CB
+	call	IS_NUL_NAME
 	mov	si, NUMBER_BUFFER
-	call	sub_C1459_13AC
+	call	ADD_STAR_TO_DIRECTORY
 	mov	si, NUMBER_BUFFER
 	mov	di, XREF_FILE_NAME
 	mov	bx, SOURCE_FILE_NAME
@@ -1703,11 +1756,13 @@ sub_C1459_133A:	mov	si, NAME_BUFFER
 	mov	di, XREF_FILE_NAME
 	call	DEFAULT_EXTENSION
 	mov	si, XREF_FILE_NAME
-	call	sub_C1459_13CB
+	call	IS_NUL_NAME
 	jne	@@2
 	mov	byte ptr ds:[XREF_FILE_NAME], 0
 @@2:	ret
-sub_C1459_13AC:	push	si
+; ADD_STAR_TO_DIRECTORY: "*" added to the name at SI when it names a directory
+; (IS_DIRECTORY_NAME), after a "\" when it does not end in one or in ":".
+ADD_STAR_TO_DIRECTORY:	push	si
 	call	IS_DIRECTORY_NAME
 	pop	si
 	jne	@@2
@@ -1723,7 +1778,8 @@ sub_C1459_13AC:	push	si
 	inc	si
 	mov	byte ptr [si], 0
 @@2:	ret
-sub_C1459_13CB:	push	si
+; IS_NUL_NAME: zero flag when the name at SI is "NUL", alone or with an extension, in any case.
+IS_NUL_NAME:	push	si
 	mov	di, NUL_NAME
 @@1:	lodsb
 	cmp	byte ptr [di], 0
@@ -1740,14 +1796,14 @@ sub_C1459_13CB:	push	si
 	ret
 ; RESPONSE_INIT: the argument reader starts at the command tail (ARG_POINTER), with no @file open,
 ; no character read ahead, and an empty stack of @files (RESPONSE_STACK_TOP).
-RESPONSE_INIT:	mov	ax, word ptr ds:[PSP_SEGMENT+1]
+RESPONSE_INIT:	mov	ax, word ptr ds:[COMMAND_TAIL_PTR]
 	mov	word ptr ds:[ARG_POINTER], ax
-	mov	ax, word ptr ds:[PROGRAM_PATH_OFFSET+1]
+	mov	ax, word ptr ds:[COMMAND_TAIL_SEGMENT]
 	mov	word ptr ds:[ARG_POINTER+2], ax
 	xor	ax, ax
 	mov	word ptr ds:[RESPONSE_HANDLE], ax
 	mov	byte ptr ds:[PEEKED_ARG_CHAR], al
-	mov	word ptr ds:[RESPONSE_STACK_TOP], V_40A2
+	mov	word ptr ds:[RESPONSE_STACK_TOP], RESPONSE_STACK_BASE
 	ret
 CONFIG_FILE_NAME	db	'TASM.CFG', 0
 ; READ_CONFIG: read TASM.CFG, from the current directory or TASM's own.
@@ -1767,13 +1823,13 @@ READ_CONFIG:	push	ds
 	mov	byte ptr ds:[READING_CONFIG_FILE], 1
 	call	OPEN_RESPONSE_FILE
 	je	@@2
-	mov	ax, word ptr ds:[V_3EDE]
+	mov	ax, word ptr ds:[PROGRAM_PATH_SEGMENT]
 	and	ax, ax
 	je	@@1
 	push	ds
 	push	es
 	push	di
-	mov	si, word ptr ds:[ENVIRONMENT_SEGMENT+1]
+	mov	si, word ptr ds:[PROGRAM_PATH_OFFSET]
 	mov	ds, ax
 	push	ss
 	pop	es
@@ -2002,7 +2058,7 @@ ARG_ERROR:	push	si
 	stc
 	ret
 ; HOOK_INT18, HOOK_CTRL_C, RESTORE_INT18: the INT 18h vector saved (SAVED_INT18_VECTOR) and pointed
-; at INT18_HANDLER; INT 23h pointed at BREAK_EXIT; INT 18h given back at the exit.
+; at INT18_HANDLER; INT 23h pointed at CTRL_C_HANDLER; INT 18h given back at the exit.
 HOOK_INT18:	push	es
 	mov	ax, FN_GET_VECTOR*256+18h
 	int	21h
@@ -2247,7 +2303,8 @@ OPT_S:	mov	bx, not OPTF_ALPHABETIC
 ; OPT_T: the option /t: terse: no messages on success.
 OPT_T:	mov	ax, OPTF_QUIET
 	jmp	short SET_OPTION_FLAGS
-OPT_U:	jmp	L_C1459_190B
+; OPT_U: the option /u: the version to emulate (/uxxxx).
+OPT_U:	jmp	OPT_U_VERSION
 ; OPT_V: the option /v, not on the help screen: accepted and ignored (carry clear).
 OPT_V:	clc
 	ret
@@ -2262,9 +2319,10 @@ OPT_Z:	call	PEEK_ARG_CHAR
 	jne	OPT_Z_LETTER
 	mov	ax, OPTF_SHOW_LINES
 	jmp	short SET_OPTION_FLAGS
-; OPT_Z_LETTER: the letter after /z (kept at OPTION_SWITCH_TEXT+2 for messages): /zd sets the
-; flags 8 (line numbers), /zi 4008h (full debug information), /zz 4000h (not on the help screen);
-; any other letter is "Bad switch" (ERROR_BAD_SWITCH_ARG). Reached only from OPT_Z.
+; OPT_Z_LETTER: the letter after /z (kept at OPTION_SWITCH_TEXT+2 for messages): /zd sets
+; OPTF_LINE_NUMBERS, /zi OPTF_LINE_NUMBERS and OPTF_SYMBOLS (full debug information), /zz
+; OPTF_SYMBOLS (not on the help screen), /zn clears both; any other letter is "Bad switch"
+; (ERROR_BAD_SWITCH_ARG). Reached only from OPT_Z.
 OPT_Z_LETTER:	call	NEXT_ARG_CHAR
 	xor	ah, ah
 	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax
@@ -2275,7 +2333,7 @@ OPT_Z_LETTER:	call	NEXT_ARG_CHAR
 	je	@@2
 	cmp	al, 'z'
 	je	@@3
-	cmp	al, 6Eh
+	cmp	al, 'n'
 	je	@@4
 	jmp	short ERROR_BAD_SWITCH_ARG
 @@1:	mov	ax, OPTF_LINE_NUMBERS
@@ -2284,7 +2342,7 @@ OPT_Z_LETTER:	call	NEXT_ARG_CHAR
 	jmp	short SET_OPTION_FLAGS
 @@3:	mov	ax, OPTF_SYMBOLS
 	jmp	short SET_OPTION_FLAGS
-@@4:	mov	bx, 0BFF7h
+@@4:	mov	bx, not (OPTF_LINE_NUMBERS+OPTF_SYMBOLS)
 	xor	ax, ax
 	jmp	short MERGE_OPTION_FLAGS
 ; ERROR_INVALID_NUMBER_ARG: "**Fatal** Invalid number after" the switch.
@@ -2364,15 +2422,18 @@ OPT_DJ_TEXT:	push	ax
 ; OPT_D_EMPTY_RET: return: where OPT_DJ_TEXT ends when /d has no symbol name, adding
 ; nothing; it follows OPT_DJ_TEXT.
 OPT_D_EMPTY_RET:	ret
-L_C1459_190B:	mov	si, V_004E
-	mov	di, V_0056
+; OPT_U_VERSION: the text after /u, 4 characters at most, put after "VERSION " (VERSION_ID_TEXT),
+; and the VERSION line added to the option texts, to be assembled before the source; "Invalid
+; argument" when it is longer.
+OPT_U_VERSION:	mov	si, VERSION_TEXT
+	mov	di, VERSION_ID_TEXT
 @@1:	push	si
 	call	PEEK_ARG_CHAR
 	call	IS_ARG_SEPARATOR
 	je	@@2
 	call	NEXT_ARG_CHAR
 	pop	si
-	cmp	di, V_005A
+	cmp	di, VERSION_ID_END
 	je	@@3
 	stosb
 	jmp	@@1
