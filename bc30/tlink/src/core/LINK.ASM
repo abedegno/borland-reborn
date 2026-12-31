@@ -111,16 +111,8 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 	jae	NEXT_RECORD
 	jmp	GO_TO_NEXT_LINKED_MODULE
 ; STOP_ON_BREAK: Ctrl-Break was pressed (BREAK_PRESSED): give INT 23h back and stop with "Terminated by user".
-STOP_ON_BREAK:	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
+STOP_ON_BREAK:	PUSH_CONSTANT	<0>
+	PUSH_CONSTANT	<0>
 	call	far ptr RESTORE_CTRL_BREAK
 	add	sp, 4
 	xor	ax, ax
@@ -345,7 +337,7 @@ DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	shl	si, 1
 	shl	si, 1
 	lea	si, [si+MODULE_POOLS]
-	mov	si, word ptr [si+2]
+	mov	si, word ptr [si+PL_FREE]
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], si
 	mov	ax, word ptr ds:[OVRINFO_NAME]
 	stosw
@@ -601,10 +593,10 @@ RESOLVE_COMMUNALS:	push	bp
 	mov	dx, word ptr es:[si+DSC_SYMBOL_COUNT]
 	push	word ptr es:[si+DSC_COVERAGE_SIZE]
 	push	word ptr es:[si+DSC_COVERAGE_COUNT]
-	push	word ptr es:[si+8]
-	push	word ptr es:[si+0Ah]
-	push	word ptr es:[si+0Eh]
-	push	word ptr es:[si+0Ch]
+	push	word ptr es:[si+DSC_RANGE_COUNT]
+	push	word ptr es:[si+DSC_RANGE_SYMBOLS]
+	push	word ptr es:[si+DSC_CORREL_COUNT]
+	push	word ptr es:[si+DSC_SCOPE_COUNT]
 	push	di
 	and	di, 3
 	shl	di, 1
@@ -615,9 +607,9 @@ RESOLVE_COMMUNALS:	push	bp
 	cmp	byte ptr es:[di+MD_DEBUG_KIND], 0
 	jne	@@9
 	mov	byte ptr es:[di+MD_DEBUG_KIND], al
-@@9:	cmp	word ptr es:[di+30h], 0
+@@9:	cmp	word ptr es:[di+MD_DEBUG_SEGMENTS], 0
 	jne	@@10
-	inc	word ptr es:[di+30h]
+	inc	word ptr es:[di+MD_DEBUG_SEGMENTS]
 @@10:	add	word ptr es:[di+MD_SOURCE_FILES], bx
 	pop	bx
 	add	word ptr es:[di+MD_SCOPE_COUNT], bx
@@ -635,7 +627,7 @@ RESOLVE_COMMUNALS:	push	bp
 	add	dx, bx
 	add	word ptr es:[di+MD_SYMBOL_COUNT], dx
 	pop	bx
-	add	word ptr es:[di+47h], bx
+	add	word ptr es:[di+MD_RANGE_COUNT], bx
 	pop	dx
 	add	word ptr es:[di+MD_COVERAGE_COUNT], dx
 	mov	dx, word ptr es:[di+MD_COVERAGE_COUNT]
@@ -2686,7 +2678,7 @@ PLACE_FRAME:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	cmp	byte ptr [bp+CST_HAVE_STACK], 1
 	je	@@15
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]
-	cmp	word ptr es:[si+0Fh], 0
+	cmp	word ptr es:[si+GE_SIZE_HI], 0
 	je	ADVANCE_IMAGE_SIZE
 	jmp	BAD_STACK_OFFSET
 @@15:	cmp	word ptr ds:[STACK_END_HIGH], 0
@@ -4552,7 +4544,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	shl	si, 1
 	shl	si, 1
 	lea	si, [si+MODULE_POOLS]
-	mov	si, word ptr [si+2]
+	mov	si, word ptr [si+PL_FREE]
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], si
 	mov	ax, word ptr ds:[COMDEF_NAME]
 	stosw

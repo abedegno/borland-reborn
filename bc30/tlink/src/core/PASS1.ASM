@@ -2340,7 +2340,7 @@ LIBRARY_HEADER_START:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
 	shl	si, 1
 	shl	si, 1
 	lea	si, [si+MODULE_POOLS]
-	mov	si, word ptr [si+2]
+	mov	si, word ptr [si+PL_FREE]
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], si
 	mov	ax, word ptr ds:[LIBRARY_NAME]
 	stosw
@@ -2401,7 +2401,7 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]
 	shl	si, 1
 	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
 	pop	si
-	mov	bl, byte ptr es:[si+10h]
+	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]
 	mov	bh, 0
 	mov	cx, word ptr cs:MODULE_ENTRY_SIZES[bx]
 	mov	ax, 4Ch

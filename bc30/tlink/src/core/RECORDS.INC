@@ -327,6 +327,13 @@ DE_SEGMENT	dw	?	; frame or high word of the value, 0 for a word (E6_STORE_ADDRES
 DE_CLASS	db	?	; class byte: low 3 bits the value kind (E6_CLASS_HANDLERS), 1 or'ed in for an absolute segment address (E6_SEGMENT_ADDRESS, WRITE_DEBUG_SYMBOL)
 DEBUG_SYMBOL_REC	ends
 
+; DEBUG_DEFINITION_REC: where a symbol is defined, from the end of its E6h entry or from COMENT E0h; at DEBUG_DEFINITIONS_POS.
+DEBUG_DEFINITION_REC	struc
+DED_SYMBOL	dw	?	; number of the symbol
+DED_FILE	dw	?	; source file; 0 none
+DED_LINE	dw	?	; line
+DEBUG_DEFINITION_REC	ends
+
 ; DEBUG_MEMBER_REC: TDINFO member entry (5 bytes) at DEBUG_RECORD, P2_E2_NEXT for COMENT E2h/E4h.
 DEBUG_MEMBER_REC	struc
 DEM_INFO	db	?	; info byte from the record, 40h/C0h for a list start/end (P2_E2_NEXT)
@@ -476,6 +483,7 @@ DSEG_CLASS	dw	?	; class name after CLASS (.DEF name pool), 0 = CODE class assume
 DSEG_NUMBER	dw	?	; a number given after the class; stored but never read (DEF_SEGMENT_FIRST) (meaning unknown; inferred min. allocation)
 DSEG_ATTR_MASK	dw	?	; OR of the keywords' KW_GROUP bits: which attribute groups the line set (DEF_SEGMENT_FIRST @@5, SET_ATTRIBUTES)
 DSEG_ATTR_VALUE	dw	?	; attribute bits from the keywords' KW_VALUE, for ATTRIBUTES_TO_FLAGS (DEF_SEGMENT_FIRST @@5, SET_ATTRIBUTES)
+DSEG_ENTRY	dw	?	; the program's segment entry of that name, FFFFh none (MATCH_DEF_SEGMENTS)
 DEF_SEGMENT_REC	ends
 
 ; IMPORT_REC: one imported symbol (from an IMPDEF comment or a .DEF IMPORTS line), the copy of

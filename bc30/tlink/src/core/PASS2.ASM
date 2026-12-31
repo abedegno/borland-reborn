@@ -1020,8 +1020,8 @@ P2_E3_SHARED:	lodsb
 @@3:	mov	word ptr ds:[LAST_CLASS_NAME], ax
 @@4:	mov	si, word ptr ds:[RECORD_END]
 	ret
-@@5:	inc	byte ptr es:[di+5]
-	mov	bx, word ptr es:[di+2]
+@@5:	inc	byte ptr es:[di+TY_WRITTEN]
+	mov	bx, word ptr es:[di+TY_NUMBER]
 	mov	word ptr ds:[SHARED_TYPE_NUMBER], bx
 	mov	di, DEBUG_RECORD
 	xor	ax, ax
@@ -1037,9 +1037,9 @@ P2_E3_SHARED:	lodsb
 	xor	ax, ax
 	call	LOOKUP_NAME_SKIP
 @@6:	mov	bx, DEBUG_RECORD
-	mov	word ptr [bx+1], ax
+	mov	word ptr [bx+DET_NAME], ax
 	lodsw
-	mov	word ptr [bx+3], ax
+	mov	word ptr [bx+DET_SIZE], ax
 	lodsb
 	mov	byte ptr [bx], al
 	mov	di, offset P2_SHARED_TYPE_HANDLERS
@@ -1053,7 +1053,7 @@ P2_E3_SHARED:	lodsb
 @@8:	push	word ptr es:[di]
 	push	ds
 	pop	es
-	lea	di, [bx+5]
+	lea	di, [bx+DET_DATA]
 	mov	cx, 8
 	ret
 SHARED_TYPE_20_21:	movsw
@@ -1286,7 +1286,7 @@ WRITE_LOCAL_SYMBOLS:	push	bp
 	mov	bx, bp
 	mov	ds, word ptr [bx]
 	mov	word ptr [si], cx
-	cmp	word ptr [si+2], 0
+	cmp	word ptr [si+DED_FILE], 0
 	pop	ds
 	je	@@3
 	mov	cx, 6
@@ -1510,9 +1510,9 @@ P2_COMENT_E6:	cmp	word ptr ds:[E5_SCOPE_STATE], 1
 @@2:	jmp	E6_LOOP
 @@3:	mov	di, word ptr ds:[SCOPE_STACK_TOP]
 	mov	es, word ptr ds:[SCOPE_STACK_PTR+2]
-	cmp	word ptr es:[di-16h], 0
+	cmp	word ptr es:[di-size SCOPE_STACK_ENTRY+SC_SYMBOL_INDEX], 0
 	jne	E6_LOOP
-	mov	word ptr es:[di-16h], ax
+	mov	word ptr es:[di-size SCOPE_STACK_ENTRY+SC_SYMBOL_INDEX], ax
 	jmp	E6_LOOP
 ; E6_NEXT_SYMBOL: one symbol of a COMENT E6h record: name, type index (moved by the module's
 ; base) and a class byte whose low three bits choose how its value is read (E6_CLASS_HANDLERS).
@@ -1522,13 +1522,13 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]
 	je	@@1
 	mov	di, word ptr ds:[SCOPE_STACK_TOP]
 	mov	es, word ptr ds:[SCOPE_STACK_PTR+2]
-	inc	word ptr es:[di-14h]
+	inc	word ptr es:[di-size SCOPE_STACK_ENTRY+SC_SYMBOL_COUNT]
 @@1:	xor	ax, ax
 	call	LOOKUP_NAME_SKIP
 	mov	di, DEBUG_RECORD
 	mov	word ptr [di], ax
-	mov	word ptr [di+4], 0
-	mov	word ptr [di+6], 0
+	mov	word ptr [di+DE_OFFSET], 0
+	mov	word ptr [di+DE_SEGMENT], 0
 	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@4
 	sub	bx, bx
@@ -1586,12 +1586,12 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]
 	lodsw
 	mov	word ptr [bp+E6_RECORD_PTR], si
 	mov	si, DEBUG_RECORD
-	add	si, 9
+	add	si, size DEBUG_SYMBOL_REC
 	mov	cx, word ptr ds:[LAST_SYMBOL_NUMBER]
 	mov	word ptr [si], cx
 	add	bx, word ptr ds:[MODULE_SOURCE_FILE_BASE]
-	mov	word ptr [si+2], bx
-	mov	word ptr [si+4], ax
+	mov	word ptr [si+DED_FILE], bx
+	mov	word ptr [si+DED_LINE], ax
 	push	bp
 	mov	bx, DEBUG_DEFINITIONS_POS
 	mov	cx, 6
@@ -1607,7 +1607,7 @@ E6_LOOP:	cmp	si, word ptr ds:[RECORD_END]
 E6_DONE:	mov	sp, bp
 	pop	bp
 	ret
-E6_KEEP_LOCAL:	mov	word ptr [si+0Bh], 0
+E6_KEEP_LOCAL:	mov	word ptr [si+size DEBUG_SYMBOL_REC+DED_FILE], 0
 	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
 	jne	@@2
 	mov	si, word ptr [bp+E6_RECORD_PTR]
@@ -1625,10 +1625,10 @@ E6_KEEP_LOCAL:	mov	word ptr [si+0Bh], 0
 	lodsw
 	mov	word ptr [bp+E6_RECORD_PTR], si
 	mov	si, DEBUG_RECORD
-	add	si, 9
+	add	si, size DEBUG_SYMBOL_REC
 	add	bx, word ptr ds:[MODULE_SOURCE_FILE_BASE]
-	mov	word ptr [si+2], bx
-	mov	word ptr [si+4], ax
+	mov	word ptr [si+DED_FILE], bx
+	mov	word ptr [si+DED_LINE], ax
 @@2:	mov	si, DEBUG_RECORD
 	mov	cx, 0Fh
 ; E6_KEEP_LOCAL: keep the 9-byte entry in DEBUG_RECORD in the local symbol buffer (LOCAL_SYMBOLS_PTR), with its
@@ -1726,17 +1726,17 @@ E6_BYTE:	lodsb
 	jmp	E6_STORE_WORD
 ; E6_RANGES: class 8, a symbol that is in different places during its life: a count byte, then for each range its
 ; start, end, class and value. The symbol's own value is the number of the first range, plus 28h.
-E6_RANGES:	mov	byte ptr [di+8], 4
-	mov	word ptr [di+6], 0
+E6_RANGES:	mov	byte ptr [di+DE_CLASS], 4
+	mov	word ptr [di+DE_SEGMENT], 0
 	mov	ax, word ptr ds:[DEBUG_RANGES_COUNT]
 	add	ax, 28h
-	mov	word ptr [di+4], ax
+	mov	word ptr [di+DE_OFFSET], ax
 	xor	ax, ax
 	lodsb
 	mov	cx, ax
 	mov	es, word ptr ds:[SCOPE_STACK_PTR+2]
 	xor	bx, bx
-	mov	bx, word ptr es:[bx+8]
+	mov	bx, word ptr es:[bx+SC_OFFSET]
 	add	bx, word ptr ds:[DEBUG_SEGMENT_BASE]
 @@1:	inc	word ptr ds:[DEBUG_RANGES_COUNT]
 	lodsw
@@ -1918,7 +1918,7 @@ P2_COMENT_ED:	lodsb
 	mov	ax, word ptr ds:[LAST_CLASS_NAME]
 	mov	word ptr [di+DEC_NAME], ax
 	lodsw
-	mov	word ptr [di+8], ax
+	mov	word ptr [di+DEC_WORD_8], ax
 	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	je	@@8
 	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
@@ -1934,7 +1934,7 @@ P2_COMENT_ED:	lodsb
 	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]
 	add	ax, bx
 	dec	ax
-	mov	word ptr [di+4], ax
+	mov	word ptr [di+DEC_MEMBER_LIST], ax
 	jmp	@@9
 @@7:	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]
 	mov	word ptr [di+DEC_MEMBER_LIST], ax
@@ -1943,7 +1943,7 @@ P2_COMENT_ED:	lodsb
 	mov	word ptr ds:[MEMBER_LIST_INDEX], ax
 	jmp	@@9
 @@8:	call	READ_LIST_INDEX
-	mov	word ptr [di+4], bx
+	mov	word ptr [di+DEC_MEMBER_LIST], bx
 @@9:	lodsb
 	mov	byte ptr [di+DEC_FLAGS], al
 	mov	ax, word ptr ds:[DEBUG_PARENTS_COUNT]
@@ -2058,7 +2058,7 @@ P2_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1
 	mov	ax, word ptr es:[bx+SY_MODULE]
 	cmp	ax, word ptr ds:[PASS2_MODULE]
 	jne	@@8
-	mov	cx, word ptr es:[bx+4]
+	mov	cx, word ptr es:[bx+SY_OFFSET]
 	mov	bx, word ptr es:[bx]
 	jmp	@@2
 @@8:	mov	si, word ptr ds:[RECORD_END]

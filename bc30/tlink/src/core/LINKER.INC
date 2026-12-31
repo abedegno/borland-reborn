@@ -52,6 +52,14 @@ TABLES_TEXT	segment para public 'TABLES'
 	global	TABLES_START:byte
 TABLES_TEXT	ends
 TABLES_SEGMENT	equ	<cs:DATA_SEGMENT>
+PUSH_CONSTANT	macro	value		; pushes a number (the 8086 has no instruction for it); every register stays
+	push	ax
+	push	bp
+	mov	bp, sp
+	mov	word ptr [bp+2], value
+	pop	bp
+	endm
+
 CODE_BEGIN	macro
 CODE0	segment para public 'CODE'
 	assume	cs:CODE0, ds:nothing, es:nothing

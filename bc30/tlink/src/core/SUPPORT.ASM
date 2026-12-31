@@ -605,11 +605,7 @@ FILE_LIST_OPTION:	push	bx
 	je	@@7
 	cmp	al, 4
 	je	@@8
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 3
-	pop	bp
+	PUSH_CONSTANT	<3>
 	call	END_FAILED
 @@2:	cmp	byte ptr es:[NEW_EXE_OUTPUT], 1
 	jne	@@4
@@ -831,7 +827,7 @@ PROCESS_FILE_LIST:	push	bp
 	cmp	byte ptr [si+FL_CACHED], 1
 	jne	@@15
 	push	bx
-	lar	bx, word ptr [si+0Ch]
+	lar	bx, word ptr [si+FL_CACHE_HANDLE]
 	and	bx, 8000h
 	pop	bx
 	jne	@@14
@@ -1758,16 +1754,8 @@ DELETE_FILE:	push	bp
 EXIT_TO_DOS:	push	bp
 	mov	bp, sp
 	call	SHUTDOWN
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
+	PUSH_CONSTANT	<0>
+	PUSH_CONSTANT	<0>
 	call	far ptr RESTORE_CTRL_BREAK
 	add	sp, 4
 	call	UNHOOK_GP_FAULT

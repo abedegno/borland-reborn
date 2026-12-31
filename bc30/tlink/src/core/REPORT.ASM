@@ -222,21 +222,13 @@ REPORT:	pop	dx
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh
 	cmp	word ptr [bp+RPT_SEVERITY], 2
 	jne	@@9
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 100h
-	pop	bp
+	PUSH_CONSTANT	<100h>
 	call	END_FAILED
 	add	sp, 2
 	jmp	@@10
 @@9:	cmp	word ptr [bp+RPT_SEVERITY], 4
 	jne	@@10
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 2
-	pop	bp
+	PUSH_CONSTANT	<2>
 	call	END_FAILED
 	add	sp, 2
 @@10:	pop	di

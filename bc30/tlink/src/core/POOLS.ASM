@@ -121,11 +121,7 @@ WORD_TABLE_ALLOC:	push	si
 	jae	@@3
 	pop	di
 	pop	ax
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
+	PUSH_CONSTANT	<0>
 	push	di
 	jmp	@@1
 @@3:	pop	ax

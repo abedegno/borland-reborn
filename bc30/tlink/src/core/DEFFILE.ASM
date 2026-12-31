@@ -39,6 +39,12 @@ FE_BUNDLE	equ	-6	; entry-table offset of the bundle being searched
 FE_FIRST_ORDINAL	equ	-8	; ordinal of the current bundle's first entry, from 1; the result is computed from it
 FE_MOVABLE	equ	-0Ah	; byte: FFh when the frame is movable (bit 0 of GE_NE_FLAGS), else 0
 
+RES_LATE	equ	4	; argument of RESOLVE_EXPORT_SYMBOLS: 0 in the call before PROCESS_MODULES, 1 in the one after it
+SCA_SEGMENT	equ	4	; argument of SEGMENT_CODE_ATTRIBUTES: segment entry
+SAM_SEGMENT_1	equ	4	; arguments of SAME_CODE_ATTRIBUTES: two segment entries
+SAM_SEGMENT_2	equ	6
+SAM_ATTRIBUTES	equ	-2	; the attributes of the first
+
 CODE_BEGIN
 WORD_10	dw	10
 WORD_16	dw	16
@@ -1932,14 +1938,14 @@ SET_ATTRIBUTES:	push	di
 	or	byte ptr es:[di+GE_NE_FLAGS], 1
 @@8:	test	si, 200h
 	je	@@9
-	or	byte ptr es:[di+13h], 20h
+	or	byte ptr es:[di+GE_NE_FLAGS], 20h
 @@9:	add	di, 14h
 @@10:	cmp	di, word ptr ds:[GROUP_TABLE_END]
 	jb	@@1
 @@11:	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	jmp	@@15
-@@12:	mov	si, word ptr es:[di+0Ch]
+@@12:	mov	si, word ptr es:[di+DSEG_ENTRY]
 	cmp	si, -1
 	je	@@14
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
@@ -1947,8 +1953,8 @@ SET_ATTRIBUTES:	push	di
 	cmp	si, -1
 	je	@@13
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
-	mov	cx, word ptr es:[di+8]
-	mov	dx, word ptr es:[di+0Ah]
+	mov	cx, word ptr es:[di+DSEG_ATTR_MASK]
+	mov	dx, word ptr es:[di+DSEG_ATTR_VALUE]
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]
 	mov	al, byte ptr es:[si+GE_NE_FLAGS]
 	call	ATTRIBUTES_TO_FLAGS
@@ -2624,16 +2630,16 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
 	pop	bx
-	test	byte ptr es:[bx+0Eh], 20h
+	test	byte ptr es:[bx+SY_FLAGS], SYF_IMPORTED
 	jne	@@12
 	test	byte ptr es:[bx+SY_FLAGS], SYF_EXPORTED
 	je	@@5
-	cmp	word ptr [bp+4], 0
+	cmp	word ptr [bp+RES_LATE], 0
 	jne	@@4
 	jmp	@@13
 @@4:	jmp	@@9
 @@5:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
-	test	byte ptr es:[di+8], 2
+	test	byte ptr es:[di+EX_FLAGS], 2
 	jne	@@6
 	push	di
 	push	bx
@@ -2643,7 +2649,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
 	pop	bx
-	mov	di, word ptr es:[bx+2]
+	mov	di, word ptr es:[bx+SY_MODULE]
 	push	di
 	and	di, 3
 	shl	di, 1
@@ -2651,10 +2657,10 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	di, 1
 	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
 	pop	di
-	cmp	word ptr es:[di+0Ah], 1
+	cmp	word ptr es:[di+MD_LINK_ORDER], 1
 	pop	di
 	jne	@@8
-	cmp	word ptr [bp+4], 0
+	cmp	word ptr [bp+RES_LATE], 0
 	jne	@@13
 	jmp	@@9
 @@6:	push	bx
@@ -2684,7 +2690,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
 	pop	bx
-	or	byte ptr es:[bx+0Eh], 81h
+	or	byte ptr es:[bx+SY_FLAGS], SYF_EXPORTED+SYF_REFERENCED
 @@9:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	mov	di, word ptr es:[di]
 @@10:	or	di, di
@@ -2693,7 +2699,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 @@11:	mov	sp, bp
 	pop	bp
 	ret	2
-@@12:	cmp	word ptr [bp+4], 0
+@@12:	cmp	word ptr [bp+RES_LATE], 0
 	jne	@@13
 	push	ax
 	push	bx
@@ -2732,8 +2738,8 @@ MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	jmp	@@3
-@@1:	mov	si, word ptr es:[di+2]
-	push	word ptr es:[di+4]
+@@1:	mov	si, word ptr es:[di+DSEG_NAME]
+	push	word ptr es:[di+DSEG_CLASS]
 	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
 	mov	ah, 80h
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
@@ -2751,7 +2757,7 @@ MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	pop	bx
 	call	FIND_SEGMENT_BY_NAMES
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
-	mov	word ptr es:[di+0Ch], si
+	mov	word ptr es:[di+DSEG_ENTRY], si
 	mov	di, word ptr es:[di]
 @@3:	or	di, di
 	jne	@@1
@@ -2763,7 +2769,7 @@ FIND_DEF_SEGMENT:	push	di
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
 	jmp	@@2
-@@1:	cmp	si, word ptr es:[di+0Ch]
+@@1:	cmp	si, word ptr es:[di+DSEG_ENTRY]
 	je	@@3
 	mov	di, word ptr es:[di]
 @@2:	or	di, di
@@ -2779,14 +2785,14 @@ SEGMENT_CODE_ATTRIBUTES:	push	bp
 	push	cx
 	push	dx
 	push	si
-	mov	si, word ptr [bp+4]
+	mov	si, word ptr [bp+SCA_SEGMENT]
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
-	mov	si, word ptr es:[si+2]
+	mov	si, word ptr es:[si+SG_LEADER]
 	call	FIND_DEF_SEGMENT
 	mov	ax, word ptr ds:[CODE_ATTRIBUTES]
 	jb	@@1
-	mov	bx, word ptr es:[si+8]
-	mov	cx, word ptr es:[si+0Ah]
+	mov	bx, word ptr es:[si+DSEG_ATTR_MASK]
+	mov	cx, word ptr es:[si+DSEG_ATTR_VALUE]
 	mov	dx, cx
 	and	dx, bx
 	or	ax, dx
@@ -2804,12 +2810,12 @@ SEGMENT_CODE_ATTRIBUTES:	push	bp
 SAME_CODE_ATTRIBUTES:	push	bp
 	mov	bp, sp
 	sub	sp, 2
-	push	word ptr [bp+4]
+	push	word ptr [bp+SAM_SEGMENT_1]
 	call	SEGMENT_CODE_ATTRIBUTES
-	mov	word ptr [bp-2], ax
-	push	word ptr [bp+6]
+	mov	word ptr [bp+SAM_ATTRIBUTES], ax
+	push	word ptr [bp+SAM_SEGMENT_2]
 	call	SEGMENT_CODE_ATTRIBUTES
-	cmp	ax, word ptr [bp-2]
+	cmp	ax, word ptr [bp+SAM_ATTRIBUTES]
 	mov	sp, bp
 	pop	bp
 	ret	4

@@ -240,16 +240,8 @@ STARTUP:	mov	ax, _DATA
 	dec	ax
 	mov	word ptr ds:[DATA_SEGMENT_PTR], ax
 	mov	word ptr ds:[DATA_SEGMENT_PTR+2], ax
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
+	PUSH_CONSTANT	<0>
+	PUSH_CONSTANT	<0>
 	call	far ptr HOOK_CTRL_BREAK
 	add	sp, 4
 	call	HOOK_GP_FAULT
@@ -302,16 +294,8 @@ start:	cld
 	call	RUN
 	call	CLOSE_FILES
 	call	SHUTDOWN
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
-	push	ax
-	push	bp
-	mov	bp, sp
-	mov	word ptr [bp+2], 0
-	pop	bp
+	PUSH_CONSTANT	<0>
+	PUSH_CONSTANT	<0>
 	call	far ptr RESTORE_CTRL_BREAK
 	add	sp, 4
 	call	UNHOOK_GP_FAULT

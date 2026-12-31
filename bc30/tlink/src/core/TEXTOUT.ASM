@@ -3,11 +3,13 @@
 
 PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string, e.g. the formatted message at MESSAGE_LINE
 
+PDS_STRING	equ	4	; argument of PRINT_DOS_STRING: offset of the string
+
 CODE_BEGIN
-; PRINT_DOS_STRING: print the '$'-terminated string at DS:[bp+4]. Only GP_FAULT_HANDLER calls it, with 2.
+; PRINT_DOS_STRING: print the '$'-terminated string at DS:PDS_STRING. Only GP_FAULT_HANDLER calls it, with 2.
 PRINT_DOS_STRING:	push	bp
 	mov	bp, sp
-	mov	dx, word ptr [bp+4]
+	mov	dx, word ptr [bp+PDS_STRING]
 	mov	ah, 9
 	int	21h
 	mov	sp, bp

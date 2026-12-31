@@ -116,7 +116,7 @@ COMENT_A0:	push	bp
 	or	al, 1
 	mov	byte ptr es:[di+EX_FLAGS], al
 	inc	word ptr ds:[EXPORT_COUNT]
-	test	word ptr [bp-2], 80h
+	test	word ptr [bp+COE_EXP_FLAGS], 80h
 	jne	@@11
 	inc	word ptr ds:[UNNUMBERED_EXPORT_COUNT]
 @@11:	mov	sp, bp
@@ -879,7 +879,7 @@ BUILD_NE_SEGMENT_ENTRY:	push	bp
 @@18:	test	byte ptr es:[di+GE_NE_FLAGS], 10h
 	je	@@19
 	or	dx, 1000h
-@@19:	test	byte ptr es:[di+13h], 20h
+@@19:	test	byte ptr es:[di+GE_NE_FLAGS], 20h
 	je	@@20
 	or	dx, 4
 @@20:	mov	word ptr ds:[NE_SEG_FLAGS], dx
@@ -1040,7 +1040,7 @@ NE_COUNT_IMPORT_RELOCS:	push	si
 	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
 	cmp	word ptr es:[bx], -2
 	jne	@@4
-	mov	bx, word ptr es:[bx+4]
+	mov	bx, word ptr es:[bx+CM_SEGMENT]
 	jmp	@@3
 @@2:	push	bx
 	push	si

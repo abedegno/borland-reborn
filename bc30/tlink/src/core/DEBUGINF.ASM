@@ -11,6 +11,10 @@ FNE_NODE_NAME	equ	6	; of the chain node at BP: the counted name
 SDC_SHARE_TYPES	equ	-0Ch	; SHARE_DEBUG_TYPES
 SDC_SOURCE_FILES	equ	-0Eh	; source files of the modules before this one
 
+; an entry of DEBUG_OUTPUT_TABLES, after its first word, the variable of the table's place
+DOT_ENTRY_SIZE	equ	2	; bytes of an entry of the table
+DOT_COUNT	equ	4	; the variable with its number of entries
+
 CODE_BEGIN
 DEBUG_TYPE_TABLE	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 0, 0, 2, 0
 	db	80h, 0FFh, 0FFh, 0FFh, 7Fh, 0, 0, 0, 5, 0, 0, 2, 0, 0, 4, 0
@@ -634,8 +638,8 @@ SUM_DEBUG_COUNTS:	push	bp
 @@45:	mov	bx, word ptr cs:[bp]
 	mov	word ptr [bx], si
 	mov	word ptr [bx+2], di
-	mov	ax, word ptr cs:[bp+2]
-	mov	bx, word ptr cs:[bp+4]
+	mov	ax, word ptr cs:[bp+DOT_ENTRY_SIZE]
+	mov	bx, word ptr cs:[bp+DOT_COUNT]
 	mul	word ptr [bx]
 	add	si, ax
 	adc	di, dx
@@ -912,7 +916,7 @@ WRITE_DEBUG_NAME:	push	si
 	ret
 ; WRITE_SYMBOL_DEFINITION: (WALK_DEBUG_SYMBOLS callback from WRITE_SYMBOL_DEFINITIONS) write where the symbol
 ; ES:SI is defined, 6 bytes, when its module said so (COMENT E0h).
-WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
+WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+SY_DEFINED_FILE], 0
 	je	@@1
 	push	ax
 	push	bx
@@ -922,7 +926,7 @@ WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
 	push	si
 	mov	ax, word ptr ds:[DEBUG_DEFINITIONS_POS]
 	mov	dx, word ptr ds:[DEBUG_DEFINITIONS_POS+2]
-	mov	bx, word ptr es:[si+2]
+	mov	bx, word ptr es:[si+SY_MODULE]
 	push	bx
 	and	bx, 3
 	shl	bx, 1
@@ -930,7 +934,7 @@ WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
 	shl	bx, 1
 	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
 	pop	bx
-	mov	cx, word ptr es:[bx+43h]
+	mov	cx, word ptr es:[bx+MD_SOURCE_FILE_BASE]
 	push	si
 	and	si, 3
 	shl	si, 1
@@ -1336,9 +1340,9 @@ WRITE_DEBUG_SYMBOL:	push	bx
 	je	@@1
 	mov	ax, word ptr es:[si+SY_DEBUG_TYPE]
 	mov	word ptr [di+DE_TYPE], ax
-	push	word ptr es:[si+0Ch]
+	push	word ptr es:[si+SY_NAME]
 	jmp	@@3
-@@1:	mov	bx, word ptr es:[si+10h]
+@@1:	mov	bx, word ptr es:[si+SY_DEBUG_TYPE]
 	cmp	bx, 18h
 	jb	@@2
 	push	bx
@@ -1356,7 +1360,7 @@ WRITE_DEBUG_SYMBOL:	push	bx
 	shl	si, 1
 	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
 	pop	si
-@@2:	mov	word ptr [di+2], bx
+@@2:	mov	word ptr [di+DE_TYPE], bx
 	push	word ptr es:[si+SY_NAME]
 @@3:	test	byte ptr es:[si+SY_FLAGS], SYF_IMPORTED
 	jne	DEBUG_SYMBOL_IMPORTED
