@@ -116,7 +116,7 @@ by_log:
     asm mov     ax, status
     asm sahf
     asm jae     positive
-#ifndef _Windows                        /* bug: without it x stays on the 8087's stack (only read) */
+#if !defined(_Windows) || defined(BC30) /* bug of 2.0: without it x stays on the 8087's stack (only read) */
     asm fstp    st(0)
 #endif
     result = *(double *) nan_pow;

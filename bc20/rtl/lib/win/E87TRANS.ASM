@@ -1,7 +1,8 @@
 ; opts: /T /e
 ; library: CWIN
+; winmodule30: WINTRANS
 ; E87TRANS.ASM: sine, logarithm, exponential and their like on the top of the 8087's stack, for the math functions.
-; For DOS the emulator does this, on int 3Eh.
+; For DOS the emulator does this, on int 3Eh. (_F87FUNC.INC has what is different under BC30.)
 	LOCALS
 	EMUL
 _Windows	EQU	1

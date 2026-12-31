@@ -1,5 +1,7 @@
 ; opts: /T
 ; windows: /T /D_Windows
+; windows30: /T /D_Windows
+; winmodule30: WSCANTOD
 ; __scantod, __scanrslt, __scanpop: scanf's way to the floating point conversions, through a table
 ; of three vectors which either the real conversion or CVTFAK's fault handler defines.
 	INCLUDE	CODERULE.ASI

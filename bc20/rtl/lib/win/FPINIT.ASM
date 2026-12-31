@@ -36,7 +36,9 @@ _TEXT	ENDS
 _DATA	SEGMENT WORD PUBLIC 'DATA'
 	EXTRN	__turboFloat:WORD, __turboCvt:WORD	; match: declared, not used
 	EXTRN	__FPVector:DWORD			; for the program: where __FPMATH is
+IFNDEF BC30
 	EXTRN	_signal:WORD				; match: declared, not used
+ENDIF
 library		db	'WIN87EM', 0
 oldHandler	dd	0		; HANDLER_INT's vector at the start
 _DATA	ENDS
@@ -53,6 +55,7 @@ DGROUP	GROUP	_DATA
 _TEXT	SEGMENT
 	ASSUME	CS:_TEXT, DS:DGROUP
 
+IFNDEF BC30
 terminate	PROC	NEAR
 	push	ds
 	mov	ax, word ptr oldHandler
@@ -89,5 +92,43 @@ initialize	PROC	NEAR
 	pop	ds
 	ret
 initialize	ENDP
+
+ELSE
+
+terminate	PROC	NEAR
+	mov	bx, FPM_TERMINATE
+	call	__FPMATH
+	ret
+terminate	ENDP
+
+; bug: as in 2.0, the library is never freed, and __FPMATH is called even when it cannot be loaded.
+initialize	PROC	NEAR
+	mov	ax, seg DGROUP
+	push	ds
+	mov	ds, ax
+	push	ax
+	mov	ax, offset DGROUP:library
+	push	ax
+	call	LOADLIBRARY
+	mov	word ptr __FPVector, offset __FPMATH
+	mov	word ptr __FPVector+2, seg __FPMATH
+	xor	bx, bx			; FPM_INIT
+	call	__FPMATH
+	mov	ax, 3500h+HANDLER_INT
+	int	21h
+	push	bx
+	push	es
+	mov	ax, offset __fperr
+	mov	dx, seg __fperr
+	mov	bx, FPM_SET_HANDLER
+	call	__FPMATH
+	pop	dx
+	pop	ax
+	mov	word ptr oldHandler, ax
+	mov	word ptr oldHandler+2, dx
+	pop	ds
+	ret
+initialize	ENDP
+ENDIF
 _TEXT	ENDS
 	END

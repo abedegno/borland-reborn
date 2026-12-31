@@ -1,5 +1,6 @@
 /* opts: -WE -O -Z */
 /* library: CWIN */
+/* versions: BC20 */
 /* PUREERR: what the compiler puts in virtual tables for pure virtual functions. */
 extern "C" {
 #include <_winrtl.h>

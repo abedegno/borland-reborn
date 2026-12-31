@@ -122,8 +122,10 @@ end:
     return c;
 }
 #endif
+#if !defined(BC30) || !defined(_Windows)
 /* reads a character from stdin */
 int fgetchar(void)
 {
     return fgetc(stdin);
 }
+#endif

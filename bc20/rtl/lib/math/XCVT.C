@@ -3,6 +3,9 @@
 /* A floating-point number to a string of digits. */
 #include <math.h>
 #include <_math.h>
+#if defined(BC30) && defined(_Windows)
+void near _fbstp(void);
+#endif
 
 /* __xcvt: puts digits of *value in str, without a decimal point, and returns the point's position;
    0x7FFF for infinity and 0x7FFE for what is not a number. *sign is 1 for a negative value. With
@@ -191,7 +194,18 @@ round:
     asm jl      no_digits
 #endif
     asm frndint
+#if defined(BC30) && defined(_Windows)
+    asm mov     di, ss
+    asm mov     es, di
+    asm lea     di, bcd
+    asm push    bx
+    asm push    dx
+    asm call    near ptr _fbstp        /* FBSTP.ASM */
+    asm pop     dx
+    asm pop     bx
+#else
     asm fbstp   tbyte ptr bcd
+#endif
     asm LES_    di, str                 /* the digits, from the last to the first */
     asm add     di, bx
     asm push    di

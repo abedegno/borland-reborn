@@ -11,7 +11,9 @@ unsigned _clear87(void)
 
     asm fstsw   status
     asm sub     ax, ax
+#if !defined(BC30) || !defined(_Windows)      /* the emulator for Windows keeps none of its own */
     asm xchg    al, byte ptr ss:_emu[EMU_STATUS]
+#endif
     asm fclex
     asm or      ax, status
     asm and     ax, 3Dh                 /* all but the denormal flag */

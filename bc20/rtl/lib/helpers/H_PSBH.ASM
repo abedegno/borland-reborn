@@ -1,11 +1,12 @@
 ; opts: /T
+; windows30: /T /o /D__WINDOWS__
 ; N_PSBH@, F_PSBH@: the difference of two huge pointers, DX:AX - CX:BX, for the compiler, in the
 ; protected mode way: a selector is shifted down to the number of its 64K piece.
 ; match: the module has no data segment, so it does not use RULES.ASI.
 
+	EXTRN	__AHSHIFT:FAR		; the shift between the selectors of a huge block, as an offset
 _TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:_TEXT
-	EXTRN	__AHSHIFT:ABS		; the shift between the selectors of a huge block
 
 Difference	MACRO
 	push	si

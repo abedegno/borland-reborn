@@ -3,7 +3,7 @@
 #include <iomanip.h>
 
 /* what the manipulator does to the stream */
-static ios& _Cdecl usefill(ios& s, int c)
+static ios& _Cdecl sfill(ios& s, int c)
 {
     s.fill(c);
     return s;
@@ -12,5 +12,5 @@ static ios& _Cdecl usefill(ios& s, int c)
 /* set the character that pads a field */
 smanip_int _Cdecl setfill(int c)
 {
-    return smanip_int(usefill, c);
+    return smanip_int(sfill, c);
 }

@@ -11,7 +11,9 @@
 
 typedef void (*handler)();
 
+#ifndef BC30
 extern handler __SignalPtr;             /* signal's address, once it has been called */
+#endif
 
 #define SEGVEXPLICIT    11              /* the second argument of a handler: SIGSEGV by raise(), */
 #define ILLEXPLICIT     21              /* SIGILL */
@@ -21,7 +23,9 @@ extern handler __SignalPtr;             /* signal's address, once it has been ca
 /* where each signal is in the tables */
 enum { INT_X, ILL_X, FPE_X, SEGV_X, TERM_X, ABRT_X };
 
+#ifndef BC30
 static char ptr_set = 0;                /* __SignalPtr is set */
+#endif
 static handler handlers[NSIGNALS] = { SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL };
 static unsigned char signals[NSIGNALS] = { SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGTERM, SIGABRT };
 static unsigned char raise_codes[NSIGNALS] = { 0, ILLEXPLICIT, FPE_EXPLICITGEN, SEGVEXPLICIT, 0, 0 };
@@ -41,10 +45,12 @@ void (*signal(int sig, void (*func)()))(int)    /* sets the function that handle
     int i;
     handler old;
 
+#ifndef BC30
     if (!ptr_set) {
         __SignalPtr = (handler) signal;
         ptr_set = 1;
     }
+#endif
     if ((i = sigindex(sig)) == -1) {
         errno = EINVAL;
         return SIG_ERR;
@@ -73,7 +79,11 @@ void _FpeDefault(int type)              /* what a floating point error does when
         strcpy(FPE_TEXT, "Invalid");
         break;
     case FPE_DENORMAL:
+#ifdef BC30
+        strcpy(FPE_TEXT, "DeNormal");
+#else
         strcpy(FPE_TEXT, "DeNoraml");   /* bug: the spelling */
+#endif
         break;
     case FPE_ZERODIVIDE:
         strcpy(FPE_TEXT, "Divide by Zero");
@@ -130,9 +140,11 @@ static void default_action(int sig)     /* what raise does when the program has 
     }
 }
 
+#ifndef BC30
 static void far unused(void)            /* match: nothing calls it */
 {
 }
+#endif
 
 int raise(int sig)      /* does what sig is set to do: 0, or 1 for an unknown signal */
 {

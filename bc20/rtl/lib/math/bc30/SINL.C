@@ -14,10 +14,12 @@ long double sinl(long double x)
     asm and     ax, word ptr x+8
     asm cmp     ax, 403Eh               /* from 2^63 on the angle means nothing */
     asm jae     too_large
+#ifndef _Windows
     if (_8087 >= 3) {
         asm db  0D9h, 0FEh               /* fsin, which TASM knows only under .387 */
         return;
     }
+#endif
     SHORTCUT(FAST_SIN);
     return;
 too_large:

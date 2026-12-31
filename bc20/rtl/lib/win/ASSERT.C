@@ -1,6 +1,9 @@
 /* opts: -WE -O -Z */
 /* library: CWIN */
 /* ASSERT.C: __assertfail(), what the assert macro calls: a message box, and the end */
+#ifdef BC30
+#include <stdlib.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

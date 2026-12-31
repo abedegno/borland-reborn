@@ -52,11 +52,16 @@ double _matherr(register _mexcep why, char *name, double *arg1, REGISTER double 
         /* bug: whyS has no text for STACKFAULT, the seventh error of math.h */
 #ifdef _Windows
         sprintf(message, "%s: %s error\n", name, whyS[why - 1]);
+#ifndef BC30
         _errorBox(message);
+#endif
 #else
         fprintf(stderr, "%s: %s error\n", name, whyS[why - 1]);
 #endif
         errno = why == OVERFLOW || why == UNDERFLOW ? ERANGE : EDOM;
+#if defined(BC30) && defined(_Windows)
+        _errorBox(message);
+#endif
     }
     return e.retval;
 }

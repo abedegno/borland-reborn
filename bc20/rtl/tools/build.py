@@ -24,14 +24,15 @@ STARTUP = 'STARTUP'
 # TLIB's switches: /0 leaves the comment records out, /E adds the extended dictionary, /C: names
 # differ in case
 SWITCHES = {'CWIN': '/0', 'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
-SWITCHES_30 = {'MATH': '/0 /C'}
+WINDOWS_30 = [k + m for k in ('CW', 'MATHW') for m in 'SCML']
+SWITCHES_30 = {k: '/0 /C' for k in ('MATH', 'CW', 'MATHW')}
 DEFAULT = '/0 /C /E'
 # FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
 FROM_EMU = ['EMU087', 'E87TRAP', 'PROTFLAG', 'DEFLT87']
 
 
 def kind(name):
-    return re.sub(r'(C|MATH|OLDSTRM|CWIN)[SCMLH]$', r'\1', name)
+    return re.sub(r'(CW|MATHW|C|MATH|OLDSTRM|CWIN)[SCMLH]$', r'\1', name)
 
 
 def put_together(name, modules, commented=()):
@@ -111,10 +112,10 @@ def main():
         OUT = os.path.join(lm.R, 'build', 'libs101')
         LIBRARIES = [n for n in LIBRARIES if not n.startswith('CWIN')]
         names = [n for n in names if n != 'TC101'] or LIBRARIES + [STARTUP]
-    if 'BC30' in names:         # only its libraries for DOS so far
+    if 'BC30' in names:
         lm.new_version()
         OUT = os.path.join(lm.R, 'build', 'libs30')
-        LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))]
+        LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))] + WINDOWS_30
         names = [n for n in names if n != 'BC30'] or LIBRARIES + [STARTUP]
     if set(names) - set(LIBRARIES + [STARTUP]): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
     if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
@@ -123,8 +124,8 @@ def main():
     bad = startup() if STARTUP in names else 0
     names = [n for n in names if n != STARTUP]
     if not names: return 1 if bad else 0
-    sources = [s for s in lm.sources_of(lm.all_sources()) if any(s.library(m) in names for m in s.models)
-               or 'FP87' in names and s.module in FROM_EMU]
+    sources = [s for s in lm.sources_of(lm.all_sources(), None, False if lm.NEW else None) + (lm.sources_of(lm.all_sources(True), None, True) if set(names) & set(WINDOWS_30) else [])
+               if any(s.library(m) in names for m in s.models) or 'FP87' in names and s.module in FROM_EMU]
     work = os.path.join(lm.WORK, 'b%d' % os.getpid())
     result, built, logs = lm.match(sources, 'scmlh', a.jobs, work)
     shutil.rmtree(work, ignore_errors=True)

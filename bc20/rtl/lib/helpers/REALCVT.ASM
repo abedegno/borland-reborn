@@ -1,11 +1,15 @@
 ; opts: /T
 ; windows: /T /D_Windows
+; windows30: /T /D_Windows
+; winmodule30: WREALCVT
 ; __REALCVT: printf's way to the floating point conversion. It jumps through a vector, which either
 ; the real conversion or CVTFAK's fault handler defines.
 	INCLUDE	CODERULE.ASI
 
 IFDEF BC30
+IFNDEF _Windows
 	EXTRN	__cvtfak:ABS		; brings in the fault handler if nothing else has the vector
+ENDIF
 ENDIF
 	EXTRN	__RealCvtVector:WORD
 IFDEF __HUGE__

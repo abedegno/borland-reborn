@@ -3,7 +3,7 @@
 #include <iomanip.h>
 
 /* what the manipulator does to the stream */
-static ios& _Cdecl usewidth(ios& s, int n)
+static ios& _Cdecl swidth(ios& s, int n)
 {
     s.width(n);
     return s;
@@ -12,5 +12,5 @@ static ios& _Cdecl usewidth(ios& s, int n)
 /* set the field width of the next item to n */
 smanip_int _Cdecl setw(int n)
 {
-    return smanip_int(usewidth, n);
+    return smanip_int(swidth, n);
 }

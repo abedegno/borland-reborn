@@ -1,9 +1,14 @@
 /* opts: -WE -O -Z */
 /* library: CWIN */
 /* SETARGV.C: makes _argc and _argv from Windows' command line before the program starts */
+#ifndef BC30
 #include <dos.h>
 #include <mem.h>
 #include <stdlib.h>
+#else
+#include <stdlib.h>
+#include <dos.h>
+#endif
 #include <string.h>
 #include <_winrtl.h>
 

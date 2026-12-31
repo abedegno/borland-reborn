@@ -19,7 +19,9 @@ int (isxdigit)(int c) { return isxdigit(c); }
 int (remove)(const char *path) { return remove(path); }     /* a macro for unlink here */
 #endif
 int (getc)(FILE *fp)  { return getc(fp); }
+#if !defined(BC30) || !defined(_Windows)
 int (getchar)(void)   { return getchar(); }
+#endif
 int (putc)(const int c, FILE *fp) { return putc(c, fp); }
 int (putchar)(const int c) { return putchar(c); }
 int (feof)(FILE *fp)  { return feof(fp); }

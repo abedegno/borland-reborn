@@ -5,9 +5,15 @@
 #include <dos.h>
 #include <_asm.h>
 #ifdef _Windows
+#ifdef BC30      /* match: declared before the functions of windows.h */
+unsigned far pascal AllocDStoCSAlias(unsigned selector);
+unsigned far pascal FreeSelector(unsigned selector);
+#endif
 #include <windows.h>
+#ifndef BC30
 WORD far pascal AllocDStoCSAlias(WORD selector);
 WORD far pascal FreeSelector(WORD selector);
+#endif
 #endif
 /* As in int86x, a far routine is made on the stack. It loads BP from the copy pushed for it:
        mov bp, [bp - 34] / int intno / retf 2

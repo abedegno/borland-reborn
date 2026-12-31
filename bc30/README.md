@@ -38,13 +38,13 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`TRIGRAPH`](../bc20/trigraph/) | 13,678 | byte-identical | 2.0's BCC and TLINK, and the library of 2.0's `TRIGRAPH` |
 | [`WRSETUP`](../bc20/wrsetup/) 3.0 | 11,776 | byte-identical | 3.0's own BCC and TLINK 5.0, with 2.0's `WINDOWS.H` and library |
 
-`make check` builds them all, and the run-time libraries for DOS.
+`make check` builds them all, and the run-time libraries.
 
 ## The run-time libraries
 
-The libraries for DOS [are in source](../bc20/rtl/README.md#the-dos-libraries-of-borland-c-30), together with those of 2.0 and Turbo C++ 1.01.
-`CS` to `CH.LIB`, `MATHS` to `MATHH.LIB`, `EMU.LIB`, `FP87.LIB` and the 21 start-up objects rebuild byte for byte; `GRAPHICS.LIB` and
-`OVERLAY.LIB` link the same. `make rtl` builds them. The libraries for Windows and the class libraries are still to do.
+The libraries for DOS and Windows [are in source](../bc20/rtl/README.md#the-libraries-of-borland-c-30), together with those of 2.0 and Turbo C++ 1.01.
+`CS` to `CH.LIB`, `MATHS` to `MATHH.LIB`, `CWS` to `CWL.LIB`, `MATHWS` to `MATHWL.LIB`, `EMU.LIB`, `FP87.LIB` and the 21 start-up objects rebuild byte for byte; `GRAPHICS.LIB` and
+`OVERLAY.LIB` link the same. `make rtl` builds them. The class libraries and `CRTLDLL.LIB` are still to do.
 
 Some programs above have modules from before the release. These are in the same sources, under `EARLY30`.
 

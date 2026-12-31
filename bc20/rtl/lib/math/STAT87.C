@@ -12,7 +12,9 @@ unsigned _status87(void)
     asm fstsw   status
     asm fwait
     asm mov     ax, status
+#if !defined(BC30) || !defined(_Windows)      /* the emulator for Windows keeps none of its own */
     asm or      al, byte ptr ss:_emu[EMU_STATUS]
+#endif
     asm and     ax, 3Dh                 /* all but the denormal flag */
     return _AX;
 }

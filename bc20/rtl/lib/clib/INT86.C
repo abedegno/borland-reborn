@@ -5,9 +5,15 @@
 #include <_asm.h>
 #include <_io.h>
 #ifdef _Windows
+#ifdef BC30      /* match: declared before the functions of windows.h */
+unsigned far pascal AllocDStoCSAlias(unsigned selector);
+unsigned far pascal FreeSelector(unsigned selector);
+#endif
 #include <windows.h>
+#ifndef BC30
 WORD far pascal AllocDStoCSAlias(WORD selector);
 WORD far pascal FreeSelector(WORD selector);
+#endif
 #endif
 /* int86x with the segment registers as they are */
 int int86(int intno, union REGS *inregs, union REGS *outregs)

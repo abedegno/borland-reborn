@@ -2,6 +2,9 @@
 /* EXIT.C: exit(), which leaves the program, and its hooks */
 /* match: -k- leaves out the stack frame of functions that do not need one */
 #include <stdlib.h>
+#ifdef _Windows
+static void dummy(void);                /* match: the order of the public names */
+#endif
 #include <stdio.h>
 #include <_process.h>
 #include <_io.h>

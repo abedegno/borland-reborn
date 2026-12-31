@@ -3,7 +3,7 @@
 Everything in Borland C++ 2.0's LIB directory but the import library, as C, C++ and assembler source
 that rebuilds the shipped files with the original tools. The same sources build
 [the libraries of Turbo C++ 1.01](#the-libraries-of-turbo-c-101) and
-[the DOS libraries of Borland C++ 3.0](#the-dos-libraries-of-borland-c-30), too. Another, older library, the one
+[the libraries of Borland C++ 3.0](#the-libraries-of-borland-c-30), too. Another, older library, the one
 Borland linked its own utilities with, is [described below](#the-library-borland-linked-its-own-utilities-with).
 
 ## Status
@@ -38,7 +38,7 @@ Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
     make modules    every module on its own
     make tc101      the same as check for Turbo C++ 1.01's libraries; this needs Turbo C 2.01 and
                     Turbo Assembler 1.01, too
-    make bc30       the same for Borland C++ 3.0's libraries for DOS
+    make bc30       the same for Borland C++ 3.0's libraries for DOS and Windows
 
     python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
     python3 tools/libmatch.py --dump C FREAD            what Borland's module holds
@@ -158,7 +158,7 @@ These were only read in the code:
 - `87=N` in the environment keeps the start-up code away from the coprocessor's ports.
 - The overlay manager opens the .EXE file without a share mode.
 
-## The DOS libraries of Borland C++ 3.0
+## The libraries of Borland C++ 3.0
 
 `make bc30` builds them from the same sources, with `BC30` defined:
 
@@ -166,13 +166,15 @@ These were only read in the code:
 |---|---|---|
 | `CS`, `CC`, `CM`, `CL`, `CH.LIB` | 588 | byte-identical |
 | `MATHS` to `MATHH.LIB` | 76 | byte-identical |
+| `CWS`, `CWC`, `CWM`, `CWL.LIB` (for Windows) | 622 | byte-identical |
+| `MATHWS` to `MATHWL.LIB` (for Windows) | 76 | byte-identical |
 | `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
 | `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
 | `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
 | `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
 | `WILDARGS.OBJ` | | byte-identical |
 
-The libraries for Windows and the class libraries are not done yet.
+The class libraries and `CRTLDLL.LIB`, the import library of the run-time library as a DLL, are not done yet.
 
 A small change is under `BC30` in the shared source. A module that changed much, or is new, is in a directory
 `bc30` beside the others, and takes the place of the file with the same name. How they were built:
@@ -183,6 +185,18 @@ A small change is under `BC30` in the shared source. A module that changed much,
 - `DOSDFREE`, `SEARCHP` and `UTIME` are the last three modules of `C?.LIB`, and were put in with their comment
   records. The records of `DOSDFREE` and `UTIME` have the times of the sources, 6 and 7 November 1991. A
   `comments30:` line in the source gives them.
+
+The libraries for Windows are complete ones, where 2.0 has a small library that goes before the one for DOS:
+
+- C has the switches of the library for DOS and `-WE`, and most assembler modules are the very same. The small
+  library is compiled for the small model.
+- What is only for Windows is in [lib/win/bc30](lib/win/bc30): the heaps, which take global blocks from
+  Windows and divide them, `WinMain()`, and EasyWin. 93 functions do not work under Windows
+  ([NOTIMP.LST](lib/win/bc30/NOTIMP.LST)).
+- [EASYWIN.CPP](lib/win/bc30/EASYWIN.CPP) is the window for programs written for DOS. It is the unit WinCrt of
+  Turbo Pascal for Windows, written again in C++. Its comment records are in the library, and give 19 November 1991.
+- The names of static functions and variables are in the object files of these libraries, so many of them are
+  Borland's own.
 - `MATH?.LIB` has no extended dictionary.
 
 ## The library Borland linked its own utilities with

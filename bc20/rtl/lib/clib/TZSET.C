@@ -56,7 +56,7 @@ asm	db	1, 30				/* call tzset() before main(), with priority 30; 1: a far call *
 asm	dd	_tzset
 #else
 asm	db	0, 30
-#ifdef __COMPACT__
+#if defined(__COMPACT__) || defined(_Windows)
 asm	dd	_tzset
 #else
 asm	dw	offset _tzset

@@ -4,6 +4,9 @@
    environ's pointers will take */
 #include <windows.h>
 #include <dos.h>
+#ifdef BC30      /* match: the order of the public names */
+extern unsigned _envseg;
+#endif
 #include <_winrtl.h>
 
 char far *far pascal GetDOSEnvironment(void);
@@ -12,7 +15,7 @@ unsigned _envseg = 0;
 unsigned _envLng = 0;
 unsigned _envSize = 0;
 
-static void measureEnv(void)
+static void _setenv(void)
 {
     char far *env;
     int i;
@@ -30,4 +33,4 @@ static void measureEnv(void)
     _envLng = i + 1;
     _envseg = FP_SEG(env);
 }
-#pragma startup measureEnv 8
+#pragma startup _setenv 8

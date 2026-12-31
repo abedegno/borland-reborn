@@ -54,9 +54,14 @@
    own segment: when the function is far, it puts CS under the return address and goes on into
    the function. With near code it is only another name. BCC puts assembler lines outside
    functions in the data segment, hence the segment lines. */
+#if defined(BC30) && defined(_Windows)
+#define CODE_ALIGN word                 /* what BCC gives the segment itself */
+#else
+#define CODE_ALIGN byte
+#endif
 #if LCODE
 #define NEAR_ENTRY(name) \
-    asm _TEXT segment byte public 'CODE'; \
+    asm _TEXT segment CODE_ALIGN public 'CODE'; \
     asm assume cs:_TEXT; \
     asm public name; \
     asm name proc near; \
@@ -67,7 +72,7 @@
     asm _TEXT ends;
 #else
 #define NEAR_ENTRY(name) \
-    asm _TEXT segment byte public 'CODE'; \
+    asm _TEXT segment CODE_ALIGN public 'CODE'; \
     asm assume cs:_TEXT; \
     asm public name; \
     asm name label near; \

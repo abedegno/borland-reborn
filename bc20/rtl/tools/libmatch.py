@@ -8,6 +8,7 @@ C++ 1.01's or Borland C++ 3.0's, byte for byte.
         --dump LIBRARY MODULE ...  what the library's modules hold (LIBRARY: C, MATH, EMU ...)
         [--tc101]          compare with Turbo C++ 1.01's libraries
         [--bc30]           compare with Borland C++ 3.0's
+        [--windows]        with --bc30: its libraries for Windows, CW and MATHW
         [-j N]             DOS sessions at once (default 4)
     ../../.venv/bin/python tools/libmatch.py --all        every source under lib/, with a summary
 
@@ -32,6 +33,13 @@ has -O -Z. A source that had something else says so:
     /* cc30: BC20 */                the compiler, if it is not 3.0's
     /* models30: s c m l h */       the models, where they are others
     /* comments30: utime.c 1991-11-06 17:49:34 */   TLIB keeps the comment records, and they have the source's name and time
+    /* versions: BC20 */            the source is not used for the other versions
+Its libraries for Windows, CW?.LIB and MATHW?.LIB, are whole libraries, not additions as 2.0's CWIN?.LIB. A
+module's source is the first there is of lib/win/bc30, lib/win, lib/*/bc30 and lib/*. C is compiled as for DOS
+with -WE, and assembled modules are the same as for DOS, unless the source says so:
+    /* windows30: -WE -O1 */        all the switches
+    /* winmodule30: NAME */         the module's name in these libraries
+    /* winmodels30: s c m l */      the models
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -63,7 +71,7 @@ MODELS = {'s': 'SMALL', 'c': 'COMPACT', 'm': 'MEDIUM', 'l': 'LARGE', 'h': 'HUGE'
 SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
 KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
          0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
-MODEL_LIBRARIES = ('C', 'MATH', 'OLDSTRM', 'CWIN')       # one for each memory model
+MODEL_LIBRARIES = ('C', 'MATH', 'OLDSTRM', 'CWIN', 'CW', 'MATHW')       # one for each memory model
 COMPILERS = {'BC20': 'BCC', 'BC30': 'BCC', 'TC101': 'TCC', 'TC201': 'TCC'}       # {directory in toolchains/: command}
 _libs = {}
 OLD = ''                        # 'TC101' when Turbo C++ 1.01's libraries are the ones to match
@@ -97,6 +105,11 @@ def switches30(opts, lib):
     return ' '.join(o)
 
 
+def windows30(opts):
+    """the switches of 3.0's library for DOS as its library for Windows has them"""
+    return ' '.join(['-WE'] + [x for x in opts.split() if x not in ('-ms', '-WE')])
+
+
 def library(name):
     if name not in _libs:
         path = os.path.join(TC, 'LIB', name + '.LIB')
@@ -116,6 +129,7 @@ class Source:
         self.stem, self.ext = os.path.splitext(os.path.basename(path).upper())
         self.module = field('module', self.stem)
         self.windows = field('windows', None)
+        self.versions = field('versions', 'BC20 BC30 TC101').split()
         own = field('opts101', None) if OLD else None
         self.opts = opts if opts is not None else self.windows if windows else field('opts', '') if own is None else own
         self.lib = 'CWIN' if windows else field('library', 'C')
@@ -126,8 +140,16 @@ class Source:
         if NEW:
             self.models = field('models30', self.models).replace(' ', '')
             self.comments = field('comments30', None)
-            if opts is None: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts, self.lib))
+            if opts is None and not windows: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts, self.lib))
             self.cc, self.tasm = field('cc30', 'BC30'), field('tasm30', 'BC30')
+            if windows:             # 3.0 has whole libraries for Windows
+                self.module = field('winmodule30', self.module)
+                if self.module != self.stem and field('winmodule30', None): self.stem = self.module     # two sources of one name can be in a session
+                self.lib = 'MATHW' if self.module in library('MATHWS') and self.module not in library('CWS') else 'CW'
+                self.models = field('winmodels30', 'scml').replace(' ', '')
+                if opts is None:
+                    self.opts = field('windows30', None) or (field('opts', '') if self.ext == '.ASM' else
+                                                             windows30(field('opts30', None) or switches30(field('opts', ''), field('library', 'C'))))
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
@@ -141,7 +163,8 @@ class Stub(Source):
         self.path, self.ext = os.path.abspath(path), '.ASM'
         self.stem = self.module = 'NOTIMP%c%c' % (65 + number // 26, 65 + number % 26)
         self.text = '\tINCLUDE\tNOTIMP.INC\r\n\tNotImp\t%s\r\n\tEND\r\n' % function
-        self.opts, self.lib, self.models, self.cc, self.windows = '', 'CWIN', 'scml', 'BC20', None
+        self.opts, self.lib, self.models, self.cc, self.windows = '', 'CW' if NEW else 'CWIN', 'scml', NEW or 'BC20', None
+        self.tasm = NEW or 'BC20'
 
 
 def stubs(path):
@@ -398,7 +421,7 @@ def session(work, sources, models):
         return ms[:1] if s.text else ms
     for i, s in enumerate(sources):
         text = s.text
-        if s.cc == 'TC201' or NEW:      # these compilers need DOS's line ends
+        if not s.text and (s.cc == 'TC201' or NEW):      # these compilers need DOS's line ends
             text = open(s.path, encoding='latin1', newline='').read().replace('\r\n', '\n').replace('\n', '\r\n')
         if text:
             p = os.path.join(made, s.stem + s.ext)
@@ -422,7 +445,7 @@ def session(work, sources, models):
                 lines.append('TASM %s%s%s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % ('' if OLD and s.lib == 'OVERLAY' else '/MX ', s.opts, define, MODELS[m], s.stem, s.module))
             else:
                 # 3.0's library for the small model is made for the tiny one, which has it, too, but for a source that says -ms
-                tiny = NEW and m == 's' and '-ms ' not in s.opts
+                tiny = NEW and m == 's' and '-ms ' not in s.opts and s.lib not in ('CW', 'MATHW')
                 lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if tiny else m, SEGMENTS[m == 'h'], s.opts.replace('-ms ', '').replace(' -ml', '').replace('-zR* -zTDATA', '-zR* -zTFAR_DATA') if NEW and m == 'h' else s.opts.replace('-ms ', ''), (OLD or NEW) and ' -D' + (OLD or NEW), s.module, *([s.comments.split()[0], ''] if s.comments else [s.stem, s.ext])))
             lines += ['TLIB %s/C %s.LIB +%s.OBJ' % ('' if s.comments else '/0 ', lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
@@ -458,6 +481,8 @@ def sources_of(paths, opts=None, windows=None):
             if windows is not False: out += stubs(p)
             continue
         s = Source(p, opts)
+        if NEW and windows:
+            out.append(Source(p, opts, True)); continue
         if windows is None or windows == (s.lib == 'CWIN'): out.append(s)
         if s.windows is not None and windows is not False: out.append(Source(p, opts, True))
     return out
@@ -482,13 +507,26 @@ def match(sources, models='scmlh', jobs=4, work=WORK):
     return result, built, logs
 
 
-def all_sources():
+def all_sources(windows=False):
+    """the sources of the libraries asked for; windows: those of Borland C++ 3.0's for Windows"""
     # (lib/startup is no library's: tools/build.py makes it)
     paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
                    if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
+    if windows:             # a module's source is the first of lib/win/bc30, lib/win, lib/*/bc30, lib/*
+        def rank(p):
+            d = os.path.relpath(p, os.path.join(R, 'lib')).split(os.sep)[:-1]
+            return ('win' not in d) * 2 + ('bc30' not in d)
+        first = {}
+        for p in sorted((p for p in paths if 'tc101' not in p.split(os.sep)), key=rank):
+            if p.upper().endswith('.LST'):
+                first.setdefault('.LST', p); continue
+            s = Source(p, None, True)
+            if s.module in library(s.library('s')) and NEW in s.versions: first.setdefault(s.module, p)
+        return sorted(first.values())
     # a directory tc101 or bc30 has what is only for that product; its files replace those of the same name
     parent = lambda p: os.path.basename(os.path.dirname(p))
-    special = [p for p in paths if parent(p) == (OLD or NEW).lower()]
+    windows_only = os.path.join(R, 'lib', 'win', 'bc30') + os.sep
+    special = [p for p in paths if parent(p) == (OLD or NEW).lower() and not p.startswith(windows_only)]
     paths = [p for p in paths if parent(p) not in ('tc101', 'bc30')]
     if not (OLD or NEW): return paths
     stem = lambda p: os.path.splitext(os.path.basename(p))[0]
@@ -516,7 +554,7 @@ def main():
     if a.dump:
         for n in a.sources: dump(n.upper(), a.dump, a.models)
         return 0
-    paths = all_sources() if a.all else a.sources
+    paths = all_sources(a.windows and bool(NEW)) if a.all else a.sources
     if not paths: ap.error('name a source, or --all')
     sources = sources_of(paths, a.opts, True if a.windows else False if OLD or NEW else None)
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())

@@ -6,6 +6,12 @@
 ; the 8087's condition codes, in the high byte of its status word. SAHF makes C0 the carry, C2 parity and
 ; C3 zero. After FXAM: C0 clear: C3 set: zero (or denormal), else a normal number;
 ; C0 set: C3 set: an empty register, C2 clear: a NaN, C2 set: infinity. C1 is always the sign.
+IFDEF _Windows
+IFNDEF BC30
+KEEP_IN_BH	EQU	1		; 2.0's EXP2 for Windows
+ENDIF
+ENDIF
+
 C0		equ	1
 C1		equ	2
 C3		equ	40h
@@ -278,7 +284,7 @@ exp:
 	wait
 	mov	ah, [bp-3]
 	sahf
-IFDEF _Windows
+IFDEF KEEP_IN_BH
 	xchg	bx, ax			; BH = the condition codes
 ENDIF
 	jb	@@special
@@ -321,7 +327,7 @@ ENDIF
 	fstcw	[bp-4]
 	fscale
 	or	byte ptr [bp-3], 0Fh	; truncate, with 64 bits
-IFDEF _Windows
+IFDEF KEEP_IN_BH
 	fst	st(0)
 ENDIF
 	fldcw	[bp-4]
@@ -348,7 +354,7 @@ ENDIF
 	fscale
 	fstp	st(1)
 @@sign:
-IFDEF _Windows
+IFDEF KEEP_IN_BH
 	test	bh, C1
 ELSE
 	test	ah, C1

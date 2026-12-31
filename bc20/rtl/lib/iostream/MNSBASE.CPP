@@ -3,7 +3,7 @@
 #include <iomanip.h>
 
 /* what the manipulator does to the stream: choose one conversion flag, or none */
-static ios& _Cdecl usebase(ios& s, int b)
+static ios& _Cdecl sbase(ios& s, int b)
 {
     long f = 0;
 
@@ -17,5 +17,5 @@ static ios& _Cdecl usebase(ios& s, int b)
 /* set the conversion base to 8, 10 or 16; any other value leaves no base flag set */
 smanip_int _Cdecl setbase(int b)
 {
-    return smanip_int(usebase, b);
+    return smanip_int(sbase, b);
 }

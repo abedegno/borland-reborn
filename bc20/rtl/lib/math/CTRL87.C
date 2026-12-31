@@ -18,6 +18,9 @@ unsigned _control87(unsigned value, unsigned mask)
     asm fwait
     asm mov     dx, control
     asm and     dx, bx
+#if defined(BC30) && defined(_Windows)
+    asm or      ax, dx
+#else
     asm or      dx, ax
     asm mov     cl, dl
     asm and     cl, 3Fh                 /* the emulator keeps the exception masks */
@@ -31,8 +34,11 @@ unsigned _control87(unsigned value, unsigned mask)
     asm jl      load
     asm or      al, 2
 load:
+#endif
     asm mov     control, ax
     asm fldcw   control
+#if !defined(BC30) || !defined(_Windows)
     asm xchg    ax, dx
+#endif
     return _AX;
 }
