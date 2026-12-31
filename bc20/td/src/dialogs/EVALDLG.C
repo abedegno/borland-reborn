@@ -26,11 +26,11 @@
 #define MODIFY		6
 
 /* the variable that the expression names, for the next "Modify" */
-static int resultIsInDebugger;
-static address resultAt;
-static unsigned evaluatedBitMask;
 static list *oldExpressions;
 static int resultType;
+static address resultAt;
+static int resultIsInDebugger;
+static unsigned evaluatedBitMask;
 
 extern dialogItem evaluateItems[];
 dialog evaluateDialog = { { 0, 0 }, { 61, 13 }, 1, 0, 0, 0, 0, evaluateItems };

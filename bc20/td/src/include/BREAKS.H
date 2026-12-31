@@ -156,51 +156,64 @@ typedef struct {
 #define HA_EXECUTE	6
 
 /* ---- BREAKS.C */
-void far startBreakpoints(void);
+#ifdef BC30
+int far pascal breakpointOrDisabledAt(address *at);	/* breakpointAt() finds only those that are not disabled */
+#endif
 int far pascal breakpointAt(address *at);		/* its number, or 0, as from all that search */
 int far pascal isTemporary(address *at);
-int far pascal breakpointAtPlace(sourcePlace *place);
-int far pascal breakpointOfHardware(int hardware);
-void far pascal toggleBreakpoint(address *at);
-int far pascal canBreakAt(address *at);			/* or says that it cannot */
-int far memoryForBreakpoint(void);
 #ifdef BC30
 int far pascal setBreakpoint(address *at, int group);	/* its number, or 0. GROUP: 0 for a new one */
-int far pascal breakpointOrDisabledAt(address *at);	/* breakpointAt() finds only those that are not disabled */
 #else
 int far pascal setBreakpoint(address *at);		/* its number, or 0 */
 #endif
-int far newGlobalBreakpoint(void);
-void far pascal setExpression(expression *e, char *text, void *code, void *types);
+void far pascal setTemporary(address *at);
 void far pascal clearBreakpoint(address *at);
-void far showBreakpoints(void);				/* in the Module and CPU windows */
+void far pascal toggleBreakpoint(address *at);
 int far clearAllBreakpoints(void);
 void far plantBreakpoints(void);			/* writes the INT3s before the program runs ... */
-void far liftTemporary(void);
 void far liftBreakpoints(void);				/* ... and takes them away. The temporary one is gone then */
-void far pascal setTemporary(address *at);
-breakpoint * far temporaryBreakpoint(void);		/* its passCount is 0 when there is none */
 list * far breakpointList(void);
-breakpoint * far pascal breakpointNumbered(int n);
+void far startBreakpoints(void);
+breakpoint * far temporaryBreakpoint(void);		/* its passCount is 0 when there is none */
 void far breakpointText(char *to, breakpoint *b);
-int far needsStepping(void);				/* a global one that the hardware does not watch: its number */
+void far pascal setExpression(expression *e, char *text, void *code, void *types);
+void far showBreakpoints(void);				/* in the Module and CPU windows */
+breakpoint * far pascal breakpointNumbered(int n);
 #ifdef BC30
-void far dropHardware(breakCondition *c);
-void far pascal dropHardwareOf(breakpoint *b, breakCondition *c);	/* the same, if it has any */
-int far useHardware(breakCondition *c, int passCount);	/* 0 when the driver does not take it */
+void far pascal dropHardwareOf(breakpoint *b, breakCondition *c);	/* if it has any */
 void far pascal useHardwareFor(breakpoint *b, breakCondition *c, int passCount);	/* if there is any, and it can do this one */
-void far switchHardware(breakpoint *b, int off);	/* for all conditions of a global one */
-
-/* each of these calls VISIT until it gives 0; the answer is 1 when it did */
-int far stopsAtCondition(breakpoint *b, visitor visit, void *context);
-int far stopsAtAction(breakpoint *b, visitor visit, void *context);
-
-void far addRule(breakpoint *b);			/* a new one with the pass count 1 */
-void far disposeRule(breakRule *r);
+#else
+void far pascal dropHardware(breakpoint *b);
+void far pascal useHardware(breakpoint *b);		/* if there is any, and it can do this one */
+int far memoryForBreakpoint(void);
+void far pascal liftTemporaryIn(unsigned segment);
+#endif
+void far pascal plantIn(unsigned segment);		/* a segment has been loaded */
+void far pascal liftFrom(unsigned segment);		/* a segment goes away */
+int far newGlobalBreakpoint(void);
+int far pascal breakpointAtPlace(sourcePlace *place);
+int far needsStepping(void);				/* a global one that the hardware does not watch: its number */
+int far pascal breakpointOfHardware(int hardware);
+int far pascal canBreakAt(address *at);			/* or says that it cannot */
+int far keepAllContents(void);				/* what is there now has not "changed" */
+#ifdef BC30
+void far keepContents(breakCondition *c);
+#else
+void far keepContents(breakpoint *b);
+#endif
+void far liftTemporary(void);
+void far pascal plantTemporaryIn(unsigned segment);
+#ifdef TD286
+void far breakpointsMoved(unsigned from, unsigned to);
+#else
+void far breakpointsMoved(int segment, int number, int back);	/* for forEachSegment() */
+#endif
+#ifdef BC30
 int far disposeCondition(breakCondition *c);
 int far disposeAction(breakAction *a);
+void far addRule(breakpoint *b);			/* a new one with the pass count 1 */
+void far disposeRule(breakRule *r);
 int far disposeBreakpoint(breakpoint *b);		/* its rules; the record itself is left */
-int far isInHardware(breakpoint *b);			/* a global one, and the hardware watches one of its conditions */
 
 /* groups. Each breakpoint belongs to one */
 void far clearGroup(int group);
@@ -208,25 +221,11 @@ void far enableGroup(int group);
 void far disableGroup(int group);
 list * far groupsOfBreakpoints(void);			/* breakGroup, by number */
 void far disposeGroups(list *groups);
+int far disposeGroup(breakGroup *g);
 int far freeGroup(void);				/* the first number that none has */
-#else
-void far pascal dropHardware(breakpoint *b);
-void far pascal useHardware(breakpoint *b);		/* if there is any, and it can do this one */
-#endif
-void far pascal plantTemporaryIn(unsigned segment);
-void far pascal plantIn(unsigned segment);		/* a segment has been loaded */
-void far pascal liftTemporaryIn(unsigned segment);
-void far pascal liftFrom(unsigned segment);		/* a segment goes away */
-#ifdef BC30
-void far keepContents(breakCondition *c);
-#else
-void far keepContents(breakpoint *b);
-#endif
-int far keepAllContents(void);				/* what is there now has not "changed" */
-#ifdef TD286
-void far breakpointsMoved(unsigned from, unsigned to);
-#else
-void far breakpointsMoved(int segment, int number, int back);	/* for forEachSegment() */
+
+int far isInHardware(breakpoint *b);			/* a global one, and the hardware watches one of its conditions */
+void far switchHardware(breakpoint *b, int off);	/* for all conditions of a global one */
 #endif
 
 #define INT3		0xCC

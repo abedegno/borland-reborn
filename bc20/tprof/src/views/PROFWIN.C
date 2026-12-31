@@ -1,5 +1,6 @@
 /* tprof: ovr079 ovr080 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr088 ovr089 */
 /* PROFWIN.C: the Execution Profile window. The upper pane has the totals, the lower one a line for each area with its time or its
    calls as a number, in per cent and as a bar. The functions of the panes are in an overlay of their own */
 #include "AREALIST.H"
@@ -223,11 +224,19 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 /* the text of a line of the list, from 1 */
 char * far profileLine(int line, window *w)
 {
+#ifdef BC30
+	int width;
+	int module;
+	unsigned long time;
+	int room;
+	area far *a;
+#else
 	area far *a;
 	int width;
 	int module;
 	unsigned long time;
 	int room;
+#endif
 	profileData *d = w->data;
 
 	secondLine = 0;
@@ -264,6 +273,7 @@ char * far profileLine(int line, window *w)
 			if (room > 0)
 				fillText(end, TIME_BAR, time * room / d->mostTime);
 		}
+		break;
 	}
 	}
 	return scratch;
@@ -309,8 +319,8 @@ void far pascal selectTheAreaNumber(window *w, int number)
 
 void far pascal selectAreaInProfile(area far *a)
 {
-	counter far *c;
 	window *w;
+	counter far *c;
 
 	if (a) {
 		c = COUNTER_OF(a);
@@ -349,7 +359,7 @@ int far pascal newProfileWindow(place *size, int areaNumber, int height)
 		if ((w = buildWindow(&frame, &profileWindow)) != 0) {
 			d = w->data;
 			d->shown = newList(0);
-			d->lines = newFunctionPane((lineText)profileLine, 0, (lineCounter)countLines, w);
+			d->lines = NEW_LINES(profileLine, countLines, w);
 			d->filter = FILTER_ALL;
 			d->sortedBy = SORT_FREQUENCY;
 			d->shownAs = SHOW_TIME;
@@ -458,7 +468,7 @@ int far hideSelectedArea(window *w)
 	if ((a = selectedArea(w)) != 0) {
 		c = COUNTER_OF(a);
 		item = listItem(d->shown, d->lines->line);
-		a->hidden = 1;
+		HIDDEN(a) = 1;
 		if (d->filter == FILTER_ALL)
 			d->filter = FILTER_PARTIAL;
 		removeItem(d->shown, item);
@@ -642,9 +652,15 @@ comparer countOrder = (comparer)orderByCalls, averageOrder = (comparer)compareAv
    bug (read, not run): findScales() has the same fault */
 void far pascal collectAreas(window *w)
 {
+#ifdef BC30
+	comparer compare;
+	area far *selected;
+	unsigned long allTime = 0;		/* nothing uses it */
+#else
 	unsigned long allTime = 0;		/* nothing uses it */
 	comparer compare;
 	area far *selected;
+#endif
 	profileData *d = w->data;
 	int i;
 
@@ -689,10 +705,10 @@ void far pascal collectAreas(window *w)
 			if ((average = averagePerCall(c)) != 0 && d->mostPerCall < average)
 				d->mostPerCall = average;
 			if (d->filter == FILTER_MODULE && a->module != d->module) {
-				a->hidden = 1;
+				HIDDEN(a) = 1;
 				wanted = 0;
 			} else if (d->filter == FILTER_ALL)
-				a->hidden = 0;
+				HIDDEN(a) = 0;
 			switch (d->shownAs) {
 			case SHOW_TIME:
 			case SHOW_PER_CALL:
@@ -768,12 +784,21 @@ void far refreshWholeProfile(window *w)
    blanks, without a time */
 int far printOneArea(int number, window *w)
 {
+#ifdef BC30
+	counter far *c;
+	area far *a;
+	int width;
+	int room;
+	unsigned long most;
+	unsigned long average;
+#else
 	area far *a;
 	int width;
 	int room;
 	unsigned long most;
 	unsigned long average;
 	counter far *c;
+#endif
 	char line[PRINTED_LINE];
 	char *end;
 	profileData *d = w->data;
@@ -935,6 +960,7 @@ int far displayOrderEvent(dialog *d, int item, int event)
 				changeOfKind(frontWindow, W_PROFILE);
 			}
 		}
+		break;
 	}
 	return 0;
 }

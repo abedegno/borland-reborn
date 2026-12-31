@@ -1,5 +1,6 @@
 /* tprof: ovr097 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr105 */
 /* ROUTCNT.C: what is counted once when a program was loaded: its routines, for the largest number of areas that are allowed, and
    the module of each global symbol */
 #include "AREALIST.H"
@@ -11,14 +12,21 @@
 int routineCount;
 int routineGlobals;
 unsigned far *globalModules;
+#ifdef BC30
+int *routinesOfModules;			/* how many each module has */
+int unusedCount;
+address endOfCode;
+int lastModule, lastRoutine, lastRoutineCount;
+int lastGlobal, lastGlobalCount;
+#endif
 
 /* bug (read, not run): in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes
    up only after that. The first symbol counts twice and the last one never */
 
 static void near pascal countGlobalRoutines(void)
 {
-	symbol far *s;
 	int n, last;
+	symbol far *s;
 
 	last = symbolTable->globalCount;
 	s = symbolEntryAt(1);
@@ -36,9 +44,9 @@ static void near pascal countGlobalRoutines(void)
 int far pascal routinesInModule(int module)
 {
 	int end;
-	symbol far *s;
 	moduleRecord m;
 	int n, count;
+	symbol far *s;
 
 	m = *moduleRecordAt(module);
 	end = m.symbolCount;
@@ -60,9 +68,9 @@ int far pascal routinesInModule(int module)
 int far pascal countRoutinesInUnit(int unit)
 {
 	int end;
-	symbol far *s;
 	scope u;
 	int n, count;
+	symbol far *s;
 
 	u = *scopeRecordAt(unit);
 	end = u.symbolCount;
@@ -85,10 +93,56 @@ void far findProgramEnd(void)
 	segmentRecord far *s;
 
 	s = codeSegmentNumber(headerOfSymbols.segments);
-	endOfCode.segment = s->segment;
+	endOfCode.segment = SEGMENT_OF(s);
 	endOfCode.offset = s->offset + s->length;
 }
 
+#ifdef BC30
+int far countAllRoutines(void)
+{
+	int count;
+	unsigned n;
+	int here;
+
+	countGlobalRoutines();
+	count = routineGlobals;
+	if (routinesOfModules)
+		dispose(routinesOfModules);
+	routinesOfModules = newZeroed(headerOfSymbols.modules * sizeof(int));
+	if (symbolTable->units)
+		for (n = 1; n <= headerOfSymbols.modules; n++) {
+			here = countRoutinesInUnit(n);
+			count += here;
+			routineGlobals += here;
+		}
+	for (n = 1; n <= headerOfSymbols.modules; n++) {
+		count += here = routinesInModule(n);
+		*(routinesOfModules + n - 1) = here;
+	}
+	return routineCount = count;
+}
+
+/* counts them, and allows a number of areas that goes with it */
+void far countRoutines(void)
+{
+	int count;
+
+	count = countAllRoutines();
+	if (headerOfSymbols.lines < FEW_LINES)
+		count += headerOfSymbols.lines;
+	else
+		count = larger(FEW_LINES, larger(count * 2 + 10, symbolTable->globalCount * 2));
+	setMostAreas(larger(count, FEWEST_AREAS));
+	if (isWindows())
+		setMostWindowProcedures(larger((unsigned)count / 10, FEWEST_AREAS));
+}
+
+/* ROUTINES.C starts to look from the first symbol again */
+void far forgetRoutineSearches(void)
+{
+	lastModule = lastRoutine = lastGlobal = 0;
+}
+#else
 void far countRoutines(void)
 {
 	int modules, inUnit;
@@ -111,6 +165,7 @@ void far countRoutines(void)
 		count = larger(FEW_LINES, larger(count * 2 + 10, symbolTable->globalCount * 2));
 	setMostAreas(larger(count, FEWEST_AREAS));
 }
+#endif
 
 /* fills globalModules */
 void far findModules(void)

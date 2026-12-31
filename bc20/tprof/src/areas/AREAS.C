@@ -1,5 +1,6 @@
 /* tprof: ovr087 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr096 */
 /* AREAS.C: the list of areas. It is kept in the order of addresses, with areasByName beside it for the order of names; both
    searches are binary. createAreas() with a whole program or module puts new areas at the end instead, and sortAreas() is
    called when all are there.
@@ -25,6 +26,7 @@
 #define AR_CALLER	0x200B		/* a word: the number of an area, from 1 */
 #define AR_CALLERS_END	0x200C		/* empty */
 
+#ifndef BC30				/* there they are in AREALIST.C */
 /* the header says what these are */
 char alwaysNoteCallers;
 char validCounters;
@@ -34,13 +36,20 @@ char unusedInAreas;			/* nothing in the program names it */
 char areasUnordered;
 int maxAreas;
 int areaTotal;
+#endif
 
 /* the order of names: global symbols, then module by module: symbols, lines, and areas without a name */
 int far pascal compareTwoNames(area far *a, area far *b)
 {
+#ifdef BC30
+	register int kind, kindB;
+	char nameA[NAME_SIZE + 1], nameB[NAME_SIZE + 1];
+	int d;
+#else
 	int kindB;
 	char nameA[NAME_SIZE + 1], nameB[NAME_SIZE + 1];
 	int d, kind;
+#endif
 
 	kind = a->kind;
 	kindB = b->kind;
@@ -72,8 +81,8 @@ int far pascal compareTwoNames(area far *a, area far *b)
 /* for findSorted() in areasByName. lastProbe is kept, in case nameText() changes it */
 int far pascal compareWithNumbered(area *a, int far *number)
 {
-	void far *probe;
 	int order;
+	void far *probe;
 
 	probe = lastProbe;
 	order = compareTwoNames(a, &areasByAddress[*number]);
@@ -148,15 +157,29 @@ int far pascal compareToCounters(address *at, counter far *c)
 	return compareFarAddresses(at, &c->at);
 }
 
+#ifdef BC30
+void far forEachWindowProcedure(void (far *visit)(area far *a))
+{
+	area far *a;
+	int n;
+
+	a = areasByAddress;
+	for (n = 0; n < areaTotal; n++, a++)
+		if (a->options.isWindowProcedure != 0)
+			visit(a);
+}
+#endif
+
 /* finds the counter of each area by its address, and gives a new one to those that have none.
    bug (read, not run): the counters of areas that are gone stay among the first ones, but countedAreas becomes areaTotal, so
    the last ones are not sorted or found the next time */
 void far assignCounters(void)
 {
+	int n;
 	area far *a;
 	counter far *c;
 	address at;
-	int last, n;
+	int last;
 
 	if (validCounters != COUNTERS_OLD)
 		return;
@@ -205,6 +228,11 @@ static void near pascal setAreaOption(area far *a, char option, char value)
 	case OPTION_ACTION:
 		a->options.action = value;
 		break;
+#ifdef BC30
+	case OPTION_WINDOW_PROCEDURE:
+		a->options.isWindowProcedure = value;
+		break;
+#endif
 	}
 }
 
@@ -231,8 +259,7 @@ void far pascal setAreaOptions(char which, address *at, char option, char value)
 			setAreaOption(a, option, value);
 		break;
 	case AREAS_MODULE:
-		module = at->offset;
-		if (module)
+		if ((module = at->offset) != 0)
 			for (n = 0; n < areaTotal; n++) {
 				a = &areasByAddress[n];
 				if (a->module == module)
@@ -249,9 +276,14 @@ static void near pascal insertArea(address *at, int returns, int module, int kin
 	area far *next;
 	unsigned length;
 	int number;
+#ifdef BC30
+	int far *p;
+	int far *entry;
+#else
 	int n;
 	int far *p;
 	int far *entry;
+#endif
 	area new;
 	int place;
 
@@ -268,6 +300,10 @@ static void near pascal insertArea(address *at, int returns, int module, int kin
 	}
 	new.module = module == 0 ? moduleNumber(at) : module;
 	if (!areasUnordered) {
+#ifdef BC30
+		register int n;
+
+#endif
 		place = areaTotal;
 		length = lengthOfArea(&next, at);
 		if (areaTotal) {
@@ -403,8 +439,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 		sortAreas();
 		break;
 	case AREAS_MODULE:
-		module = at->offset;
-		if (!module)
+		if ((module = at->offset) == 0)
 			break;
 		last = numberOfGlobalNames();
 		s = symbolEntryAt(1);
@@ -449,17 +484,25 @@ int far pascal createAreas(char which, address *at, int file, int line)
 
 			segment = codeSegmentNumber(module);		/* each unit has one segment */
 			where.segment = segment->segment;
-			first = number = segment->scopes;
-			if (first) {
+			if ((first = number = segment->scopes) != 0) {
 				end = segment->scopes + segment->scopeCount;
 				number--;
 				for (;;) {
 					where.offset = nextNestedFunction(&number, first, end, &name);
+#ifdef BC30
+					if (number) {
+						if (noRoom())
+							return 0;
+						insertArea(&where, RETURNS_UNKNOWN, module, NAME_IN_MODULE, 0, 0);
+					} else
+						break;
+#else
 					if (!number)
 						break;
 					if (noRoom())
 						return 0;
 					insertArea(&where, RETURNS_UNKNOWN, module, NAME_IN_MODULE, 0, 0);
+#endif
 				}
 			}
 		}
@@ -467,8 +510,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 	case AREAS_ROUTINE: {
 		char text[NAME_SIZE + 1];
 
-		kind = nameAddress(at, text, NAME_ANY);
-		if (kind && kind != NAME_LINE && kind) {		/* match: the first test is there twice */
+		if ((kind = nameAddress(at, text, NAME_ANY)) != 0 && kind != NAME_LINE && kind) {		/* match: the first test is there twice */
 			if (findArea(at))
 				break;
 			if (noRoom())
@@ -519,7 +561,7 @@ static void near pascal giveLengthBack(area far *a)
 /* bug (read, not run): when it was the only area, countedAreas stays 1 */
 void far pascal dropArea(area far *a)
 {
-	int place;
+	int spot;
 	int number;
 	int far *entry;
 	int far *p;
@@ -527,8 +569,8 @@ void far pascal dropArea(area far *a)
 	int n;
 	unsigned itsCounter;
 
-	place = --areaTotal;
-	if (--orderedCount != place)
+	spot = --areaTotal;
+	if (--orderedCount != spot)
 		areasUnordered = 1;
 	if (!areaTotal)
 		return;
@@ -538,8 +580,8 @@ void far pascal dropArea(area far *a)
 	entry = lastProbe;
 	if (compareWithNumbered(&old, entry) > 0)
 		entry++;
-	place = entry - areasByName;
-	farMemmove(areasByName + place, areasByName + place + 1, (areaTotal - place) * sizeof(int));
+	spot = entry - areasByName;
+	farMemmove(areasByName + spot, areasByName + spot + 1, (areaTotal - spot) * sizeof(int));
 	number = a - areasByAddress;
 	p = areasByName;
 	for (n = 0; n < areaTotal; n++, p++)
@@ -592,7 +634,6 @@ void far pascal discardTheAreas(char which, address *at)
 				n--;
 			}
 		}
-		break;
 	}
 }
 
@@ -606,7 +647,7 @@ int far pascal routineLines(address *at, int add)
 	ok = 1;
 	if (!backToRoutine(at))
 		return 1;
-	if (placeOf(at, &where) < 0)
+	if (PLACE_OF(at, &where) < 0)
 		where.line = -where.line;
 	before = at->offset;
 	if (add)
@@ -616,20 +657,25 @@ int far pascal routineLines(address *at, int add)
 	end = lengthOfCode(at);
 	if (end != TO_THE_END && (!add || ok)) {
 		end += before;
-		do {
+		for (;;) {
 			do {
 				where.line++;
-				if (!positionOfLine(at, &where))
+				if (!POSITION_OF(at, &where))
 					at->offset = end;
 			} while (at->offset == before);
 			before = at->offset;
-			if (before >= end)
+			if (before < end) {
+				if (add)
+					ok = createAreas(AREAS_LINE, at, where.file, where.line);
+				else
+					discardTheAreas(AREAS_LINE, at);
+				if (add && !ok)
+					break;
+				else
+					continue;
+			} else
 				break;
-			if (add)
-				ok = createAreas(AREAS_LINE, at, where.file, where.line);
-			else
-				discardTheAreas(AREAS_LINE, at);
-		} while (!add || ok);
+		}
 	}
 	return !add || ok;
 }
@@ -692,9 +738,9 @@ void far pascal readCallersOf(int file, int ofArea)
 	int failed, done;
 	long calls;
 	callerRecord *last;
+	callerRecord *c;
 	char n, depth;
 	int number;
-	callerRecord *c;
 
 	failed = 0;
 	done = 0;
@@ -708,11 +754,11 @@ void far pascal readCallersOf(int file, int ofArea)
 		case AR_CALLS:
 			readRecordFromFile(file, used = smaller(length, sizeof(long)), &calls);
 			break;
-		case AR_CALLER:
-			break;
 		case AR_CALLERS_END:
 			done = 1;
 			used = 0;
+			break;
+		case AR_CALLER:
 			break;
 		default:
 			failed = 1;
@@ -720,8 +766,7 @@ void far pascal readCallersOf(int file, int ofArea)
 			break;
 		}
 		if (id == AR_CALLER) {
-			c = newPath(CALLER_SIZE(depth));
-			if (c) {
+			if ((c = newPath(CALLER_SIZE(depth))) != 0) {
 				if (last)
 					last->next = c;
 				else
@@ -734,8 +779,7 @@ void far pascal readCallersOf(int file, int ofArea)
 						if (!skipRecord(file, length - used))
 							failed = 1;
 						c->from[n] = &areasByAddress[number] - 1;
-						id = readHeader(file, &length);
-						if (id == AR_CALLERS_END)
+						if ((id = readHeader(file, &length)) == AR_CALLERS_END)
 							done = 1;
 					}
 					continue;

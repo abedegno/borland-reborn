@@ -12,5 +12,11 @@ int far pascal addressOfThisWindow(window *w, address *to);	/* of what is select
 void far resetTheCounters(void);	/* everything that was collected goes away */
 int far clearAllCounters(void);		/* the same as a command: draws all windows, too */
 int far changeToDirectory(char *name);	/* 0 when it worked */
+#ifdef BC30
+extern char inBatch;			/* the option -b: no windows; the program runs, and what was found goes into a file */
+void far finishBatch(void);		/* writes the file, and leaves the profiler */
+void far libraryLoaded(char *name);	/* a library with symbols has come: takes its areas from its file .tfa */
+void far offerForMode(void);		/* the main menu gets what makes sense in this profileMode */
+#endif
 
 #endif

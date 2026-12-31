@@ -75,7 +75,6 @@ typedef struct {
 	char unused;
 } watchedInterrupt;
 extern watchedInterrupt interrupts[SLOTS + 1];
-extern char interruptCount;		/* of those that are in use */
 
 typedef struct {
 	unsigned char number;

@@ -299,7 +299,7 @@ int far pascal makeAreasWindow(place *size)
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &areasWindowType)) != 0) {
 			d = w->data;
-			d->lines = newFunctionPane((lineText)describeAreaLine, 0, (lineCounter)countAreas, d);
+			d->lines = NEW_LINES(describeAreaLine, countAreas, d);
 			redraw = 1;
 			setCurrentTitle(w, areasTitle);
 			addWindow(w);
@@ -791,7 +791,7 @@ int far useAModule(void)
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
-	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0
+	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0
 	&& (module = sourceModule(module)) != 0) {
 		all = 0;
 		if (menuAdds == CH_REMOVE)

@@ -38,6 +38,9 @@ tokenReader far tokenReaderOfPascal(void);	/* scanPascalToken() */
 char far pascal wholePascalTree(char *text);	/* the top of the tree */
 int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
 char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
+#ifndef TDW
+int far scanPascalToken(void);			/* match: its place among the entries of 3.0. TDW's compiler makes other calls with it */
+#endif
 int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
 
 /* ---- PASPARSE.C: its parts */

@@ -1,5 +1,6 @@
 /* tprof: ovr094 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr102 */
 /* ROUTINES.C: where routines begin and end, and lists of modules, units and routines by number, for the windows that show the
    program's parts.
 
@@ -17,6 +18,16 @@
 #define IN_GLOBALS	0
 #define IN_MODULE	1
 #define IN_SCOPES	2
+
+#ifdef BC30
+#define HERE		&numbered
+#define IN_TABLE	numbered	/* the address as the symbol table has it, see selectorToNumber() */
+#define HOW_MANY			/* the numbers of segments and modules are unsigned */
+#else
+#define HERE		at
+#define IN_TABLE	where
+#define HOW_MANY	(int)
+#endif
 
 char routineText[NAME_SIZE];
 
@@ -58,37 +69,43 @@ static symbol far * near pascal symbolBefore(address *at)
 	symbol far *s;
 	int numbers[SOURCES];
 	unsigned offsets[SOURCES];
+#ifdef BC30
+	address numbered;
+#endif
 	moduleRecord m;
 	int n;
 
 	where = *at;
 	module = moduleOfAddress(&where);
 	m = *module;
+#ifdef BC30
+	selectorToNumber(at, &numbered);
+#endif
 	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
 	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
 	if (symbolTable->globalCount) {
-		s = symbolBehind(globalRoutineAt(at), at);
+		s = symbolBehind(globalRoutineAt(HERE), HERE);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) - 1;
 			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s--;
-			if (s->segment == at->segment) {
+			if (SEGMENT_OF(s) == at->segment) {
 				offsets[IN_GLOBALS] = s->offset;
 				numbers[IN_GLOBALS] = n;
 			}
 		}
 	}
 	if (module && m.symbolCount) {
-		s = symbolBehind(routineInModuleAt(at), at);
+		s = symbolBehind(routineInModuleAt(HERE), HERE);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) - 1;
 			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s--;
-			if (s->segment == at->segment && n >= m.symbols) {
+			if (SEGMENT_OF(s) == at->segment && n >= m.symbols) {
 				offsets[IN_MODULE] = s->offset;
 				numbers[IN_MODULE] = n;
 			}
@@ -158,30 +175,40 @@ static symbol far * far pascal symbolAfter(address far *at)
 	symbol far *s;
 	int numbers[SOURCES];
 	unsigned offsets[SOURCES];
+#ifdef BC30
+	address numbered;
+#endif
 	moduleRecord m;
 	unsigned n, last;
 
 	where = *at;
+#ifdef BC30
+	selectorToNumber(&where, &numbered);
+#endif
 	if ((module = moduleOfAddress(&where)) != 0)
 		m = *module;
 	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
 	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
 	if (symbolTable->globalCount) {
-		s = symbolAtOrBefore(globalRoutineAt(&where), &where);
+		s = symbolAtOrBefore(globalRoutineAt(&IN_TABLE), &IN_TABLE);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) + 1;
 			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s++;
-			if (s->segment == at->segment && s->offset != at->offset) {
+#ifdef BC30
+			if (n <= symbolTable->globalCount && SEGMENT_OF(s) == at->segment && s->offset != at->offset) {
+#else
+			if (SEGMENT_OF(s) == at->segment && s->offset != at->offset) {
+#endif
 				offsets[IN_GLOBALS] = s->offset;
 				numbers[IN_GLOBALS] = n;
 			}
 		}
 	}
 	if (module && m.symbolCount) {
-		s = symbolAtOrBefore(routineInModuleAt(&where), &where);
+		s = symbolAtOrBefore(routineInModuleAt(&IN_TABLE), &IN_TABLE);
 		if (s) {
 			last = m.symbols + m.symbolCount - 1;
 			n = numberOfRecord(s, T_SYMBOLS);
@@ -192,7 +219,11 @@ static symbol far * far pascal symbolAfter(address far *at)
 				else
 					s++;
 			} while ((classOf(s) != SC_STATIC || s->offset == at->offset) && n <= last);
-			if (s->segment == at->segment && n <= last) {
+#ifdef BC30
+			if (n <= last && SEGMENT_OF(s) == at->segment) {
+#else
+			if (SEGMENT_OF(s) == at->segment && n <= last) {
+#endif
 				offsets[IN_MODULE] = s->offset;
 				numbers[IN_MODULE] = n;
 			}
@@ -226,7 +257,7 @@ static void near pascal toSegmentEnd(address *at)
 
 	s = whichSegment(at);
 	if (s) {
-		at->segment = s->segment;
+		at->segment = SEGMENT_OF(s);
 		at->offset = s->offset + s->length;
 	} else
 		*at = endOfCode;
@@ -340,7 +371,7 @@ char * far moduleNameSorted(int number)
 
 int far pascal compareSegmentsNumerically(unsigned segment, segmentRecord far *s)
 {
-	return compareNumbers(segment, s->segment);
+	return compareNumbers(segment, SEGMENT_OF(s));
 }
 
 /* the module that SEGMENT belongs to, or 0 */
@@ -370,12 +401,17 @@ int far pascal moduleNumber(address *at)
 int far numberOfOverlays(void)
 {
 	segmentRecord far *s;
+#ifdef BC30
+	int count;
+	unsigned n;
+#else
 	int count, n;
+#endif
 
 	count = 0;
 	if (withOverlays) {
 		s = codeSegmentNumber(1);
-		for (n = 1; n <= (int)headerOfSymbols.segments; n++, s++)
+		for (n = 1; n <= HOW_MANY headerOfSymbols.segments; n++, s++)
 			if (inStub(s->segment))
 				count++;
 	}
@@ -431,7 +467,11 @@ static int near pascal isRoutineNumber(int number)
 }
 
 /* as nextRoutineSymbolFrom(), but with places in the list of the global symbols by name */
+#ifdef BC30
+int far pascal nextRoutineInTheNameOrder(unsigned number, int inclusive)
+#else
 int far pascal nextRoutineInTheNameOrder(unsigned number, unsigned last, int inclusive)
+#endif
 {
 	unsigned far *s;
 
@@ -440,8 +480,10 @@ int far pascal nextRoutineInTheNameOrder(unsigned number, unsigned last, int inc
 		return number;
 	while (number) {
 		number++;
+#ifndef BC30
 		if (last && number > last)
 			return 0;
+#endif
 		s++;
 		if (isRoutineNumber(*s))
 			break;
@@ -517,9 +559,9 @@ int far pascal procedureInUnit(int number)
 {
 	int unit;
 	int count;
-	symbol far *s;
 	scope u;
 	int n, end;
+	symbol far *s;
 
 	unit = number;
 	count = unitWithNumberedRoutine(&unit);
@@ -570,16 +612,28 @@ char * far pascal qualifiedNameWithUnit(int number, int unused)
    unit's first. countRoutinesInUnit() has left the number of routines in the length of each unit's scope */
 int far pascal unitWithNumberedRoutine(int *number)
 {
-	scope far *s;
 	unsigned before;
+	scope far *s;
+#ifdef BC30
+	unsigned n;
+#else
 	int n;
+#endif
 
 	before = 0;
+#ifdef BC30
+	for (n = 1; n <= headerOfSymbols.modules; n++) {
+#else
 	for (n = 1; countModuleRecords() >= n; n++) {
+#endif
 		s = scopeRecordAt(n);
 		if (s->symbolCount) {
 			if (before + s->length < *number)
+#ifdef BC30
+				before = before + s->length;
+#else
 				before += s->length;
+#endif
 			else {
 				*number = n;
 				return before + 1;
@@ -599,3 +653,61 @@ int far lineCount(void)
 {
 	return headerOfSymbols.lines;
 }
+
+#ifdef BC30
+/* the number of the symbol that is routine NUMBER of MODULE. It goes on from the one that was asked for last. The first symbol
+   counts as routine 1 even when it is none */
+int far routineOfModule(int module, unsigned number)
+{
+	int further;
+
+	if (module != lastModule || !lastRoutine) {
+		lastRoutineCount = 1;
+		lastRoutine = nextFunctionInAModule(1, lastModule = module, 1);
+	}
+	if ((further = number - lastRoutineCount) > 0)
+		while (further--) {
+			lastRoutineCount++;
+			lastRoutine = nextFunctionInAModule(lastRoutine, module, 0);
+		}
+	else if (further < 0)
+		if (-further < number >> 1)
+			while (further++) {
+				lastRoutineCount--;
+				lastRoutine = precedingInAModule(lastRoutine, module);
+			}
+		else {
+			lastRoutineCount = 1;
+			lastRoutine = nextFunctionInAModule(1, module, 1);
+			return routineOfModule(module, number);
+		}
+	return lastRoutine;
+}
+
+/* the same for routine NUMBER of the global symbols: its place in the order of names */
+int far globalRoutine(unsigned number)
+{
+	int further;
+
+	if (!lastGlobal) {
+		lastGlobalCount = 1;
+		lastGlobal = nextRoutineInTheNameOrder(1, 1);
+	}
+	if ((further = number - lastGlobalCount) > 0)
+		while (further--) {
+			lastGlobalCount++;
+			lastGlobal = nextRoutineInTheNameOrder(lastGlobal, 0);
+		}
+	else if (further < 0)
+		if (-further < number >> 1)
+			while (further++) {
+				lastGlobalCount--;
+				lastGlobal = previousGlobalByName(lastGlobal, 0);
+			}
+		else {
+			lastGlobal = 0;
+			return globalRoutine(number);
+		}
+	return lastGlobal;
+}
+#endif

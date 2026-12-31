@@ -62,6 +62,14 @@ void far openNetwork(void);		/* REMOTE.C: for REMOTE_NETWORK, waits until the ot
 #define R_MODULENAME	0x6D		/* name: the module's handle */
 #define R_MODULE	0x6E		/* module: see usersOfModule() */
 #define R_PROCADDRESS	0x6F		/* module, number */
+#define R_DESCRIPTOR	0x70		/* selector: its access rights and its limit. This and the next are from Borland C++ 3.0 on */
+#define R_OEM_TABLE	0x71		/* 1 or 2: half of a table of 256 bytes: what AnsiToOem() makes of each character, */
+#define R_ANSI_TABLE	0x72		/* OemToAnsi(), */
+#define R_CAPITAL_TABLE	0x73		/* AnsiUpper() */
+#define R_SMALL_TABLE	0x74		/* and AnsiLower() (all inferred from their use) */
+#define R_COMPARE	0x75		/* two texts, each in COMPARED bytes: which comes first, as strcmp() tells it */
+#define COMPARED	13
+#define R_ENHANCED	0x76		/* 1 when Windows runs in 386 enhanced mode */
 
 #ifdef PROFILER				/* only TFREMOTE has these */
 #define R_TIMER		0x61		/* ticks in a second, MODE_ */
@@ -84,60 +92,65 @@ void far openNetwork(void);		/* REMOTE.C: for REMOTE_NETWORK, waits until the ot
 
 /* ---- REMOTE.C. Those with the marks (n) are in remoteTarget, the table that target points to while the program is
    on the other machine */
-extern address programStart;		/* where the program stood when it was loaded */
 extern unsigned char remoteCpu;		/* cpuType of the other machine */
 extern char stoppedBySysreq;		/* Ctrl-Alt-SysReq has stopped the Windows program */
 #ifdef TD286
 #define remoteHasFpu	hasFpuThere		/* match: the linker's name; see EXPR.H */
 #endif
 extern char remoteHasFpu;		/* the other machine has an 8087 or an emulator */
+extern address programStart;		/* where the program stood when it was loaded */
 
-void far pascal commandRemote(char command);		/* sends a request without arguments */
 void far awaitHello(void);				/* waits until TDREMOTE answers, and fills remoteCpu */
+void far pascal commandRemote(char command);		/* sends a request without arguments */
 char far pascal getByteFromRemote(address *from);	/* (9) */
 void far pascal writeRemoteByteTo(address *to, char c);	/* (10) */
 void far readRemoteState(void);				/* fetches the registers, also those of the 8087 */
-void far sendProgramState(void);			/* sends them */
 long far pascal remoteStampOfFile(char *path);		/* the time of the other machine's copy of a file; 0: none */
-void far killRemoteProgram(void);			/* (4) */
-void far emptyRemoteProgram(void);			/* has the other side make an empty program */
 int far pascal upload(char *path);			/* sends a file; 0 when that fails */
 int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp);	/* LOAD_, or a number of DOS */
-void far pascal reportOverlays(void far *hook);		/* (7): has the overlay manager at HOOK report what it does */
+void far sendProgramState(void);			/* sends them */
+void far killRemoteProgram(void);			/* (4) */
+void far emptyRemoteProgram(void);			/* has the other side make an empty program */
 void far runRemote(void);
 void far remoteStop(void);
-void far outRemotePortInt(int port, int value);		/* (3) */
 void far outputRemoteByte(int port, unsigned char value);	/* (1) */
-int far readRemotePort(int port);			/* (2) */
 int far inPortByte(int port);				/* (0) */
+void far outRemotePortInt(int port, int value);		/* (3) */
+int far readRemotePort(int port);			/* (2) */
 void far pascal fillRemote(address to, char c, int n);	/* (11) */
 void far pascal remoteMoveBytes(address to, address from, int n);	/* (12) */
-void far pascal readMemoryInfo(memoryInfo *to);
 int far pascal sendRemoteBytes(int file, address to, long n);	/* (13): 1, or -1 when the file does not have as much */
 int far pascal copyToDisk(int file, address from, long n);	/* (14): 1, or -1 when the disk is full */
 void far breakSession(void);				/* the other side goes back to waiting */
+void far pascal reportOverlays(void far *hook);		/* (7): has the overlay manager at HOOK report what it does */
 void far makeResidentRemote(void);
-int far whatArrived(void);				/* deals with the packet in reply, which programState is from: AR_ */
-#define AR_GO_ON	0				/* tell the other side to go on */
-#define AR_STOPPED	1				/* the program has stopped */
-#define AR_ANSWERED	(-1)				/* nothing is to be done any more */
+#ifdef PROFILER
+void far askTicks(int rate);				/* sets the timer there: so many ticks a second */
+void far countInterruptCalls(int number);		/* times the calls of an interrupt there */
+void far finishCounting(int number);			/* no longer */
+#endif
 void far * far blockOfHandle(int handle, int isLocal);	/* what a handle of memory points to */
 void far procedureOfWindow(int window, address *to);
 void far procedureThere(int module, int number, address *to);	/* an exported function */
 void far getLines(int what, int handle, void (far *visit)(char *line));	/* LIST_ */
 void far answerChoice(char key);			/* for TELL_QUESTION */
 int far moduleSegment(int number, int module);		/* the selector of a segment, or 0 */
-int far usersOfModule(int module);
+#if defined(BC30) && !defined(TD286)
+void far describeSelector(unsigned selector, unsigned *rights, unsigned *limit);	/* RIGHTS as LAR gives them; 0: not valid */
+#endif
 int far dllFromPath(char *path);			/* the handle of a module, or 0 */
 void far tellStop(void);				/* these four deal with the TELL_ packets */
 void far moduleArrived(void);
 void far forgetLibrary(void);
 void far toldThatEnd(void);
-
-#ifdef PROFILER
-void far askTicks(int rate);				/* sets the timer there: so many ticks a second */
-void far countInterruptCalls(int number);		/* times the calls of an interrupt there */
-void far finishCounting(int number);			/* no longer */
+int far usersOfModule(int module);
+int far whatArrived(void);				/* deals with the packet in reply, which programState is from: AR_ */
+#define AR_GO_ON	0				/* tell the other side to go on */
+#define AR_STOPPED	1				/* the program has stopped */
+#define AR_ANSWERED	(-1)				/* nothing is to be done any more */
+void far pascal readMemoryInfo(memoryInfo *to);
+#if defined(BC30) && !defined(TD286)
+int far enhancedMode(void);				/* does Windows run in 386 enhanced mode? */
 #endif
 
 #endif

@@ -266,14 +266,14 @@ int far pascal nextItem(menu MENU_FAR *m)
 int far pascal itemSpacing(menu MENU_FAR *m, int width)
 {
 	int used;
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)
+	menuItem MENU_FAR *item;
 	int count;
 	char length;
-	menuItem MENU_FAR *item;
 #else
+	int count;
 	char length;
 	menuItem MENU_FAR *item;
-	int count;
 #endif
 
 #ifdef BC30
@@ -587,7 +587,11 @@ again:
 
 						length = strlen(item->text);
 						if (e->at.column >= column && e->at.column < column + length && !(item->flags & MF_DISABLED)) {
+#if defined(BC30) && !defined(TD286)
+							if ((number = item - bar->items) != mainMenuNumber()) {
+#else
 							if (mainMenuNumber() != (number = item - bar->items)) {
+#endif
 								command = (menuCommand)onlyClose;
 								openNumbered(number);
 								e->at.column = column;
@@ -629,10 +633,17 @@ again:
 							putBackEvent(e);
 						goto none;
 					} else {
+#if defined(BC30) && !defined(TD286)
+						if (m->selected == NO_LINE) {
+							m->selected = 0;
+							goto again;
+						}
+#else
 						if (m->selected != NO_LINE)
 							continue;
 						m->selected = 0;
 						goto again;
+#endif
 					}
 				} else if (isPress(e))
 					look = 1;
@@ -756,10 +767,14 @@ again:
 				goto again;
 			}
 #endif
-#if defined(BC30) && defined(INSTALLER)
-			if (command || m == menuBar || menuIsWanted())
+#if defined(BC30) && !defined(TD286)
+			if (command || m == menuBar)
 				goto close;
+			if (menuIsWanted())
+				goto close;
+#ifdef INSTALLER
 			frameWindow(menuWindow);
+#endif
 			goto again;
 #else
 			if (!command && m != menuBar)
@@ -894,11 +909,19 @@ int far pascal runCommand(menuCommand command)
 		} else
 			answer = (*command)(frontWindow);
 #else
+#if defined(BC30) && !defined(TD286)
+	int answer = 0;
+	int shown;
+	place before;
+	place now;
+	place was;
+#else
 	place before;
 	place now;
 	place was;
 	int answer = 0;
 	int shown;
+#endif
 
 	if (command) {
 		shown = hideCursor();

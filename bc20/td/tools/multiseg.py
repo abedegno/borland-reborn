@@ -127,7 +127,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
     T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
-    far=far_data(im,path,segs) or far_tables(im,segs,data,mask); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
+    far=far_data(im,path,segs) or far_tables(im,segs,data,mask); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter); within=set()
     prob=[]; raw={}
     cs_data={l[0]:tuple(int(x,16) for x in l[1].split(':')) for l in (x.split('\t') for x in open(table)) if len(l)>1 and re.fullmatch('[0-9A-F]{4}:[0-9A-F]{4}',l[1])} if os.path.exists(table) else {}
     dg=im.dgroup
@@ -216,6 +216,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                         if w!=(T[ti].start+add-s.start-at-2)&0xffff: prob.append('near call at %04X'%(s.start+at))
                     elif ti in T:
                         if f['rel'] and w!=(T[ti].start+add)&0xffff and T[ti].stubs.get(w)!=add: prob.append('table at %04X: %04X %04X'%(at,w,add))
+                    elif f['frame'][0] in (0,5) and segs[ti-1][0]=='_BSS': within.add((w-add)&0xffff)      # not counted from DGROUP: "mov sp" of KEYHOOK.C
                     else: bases[segs[ti-1][0]][(w-add)&0xffff]+=1
                 elif tm==1: prob.append('group offset')
             elif loc==2:
@@ -231,6 +232,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for f in o['fixups']:
             if f['seg'] in far and f['loc'] in (1,5) and f['target'][0]==0:
                 w=struct.unpack_from('<H',bytes(far[f['seg']][0].code),f['off'])[0]; bases[segs[f['target'][1]-1][0]][(w-struct.unpack_from('<H',data[f['seg']],f['off'])[0]-f['disp'])&0xffff]+=1
+    if len(within)>1: prob.append('_BSS has several places in its segment')
     for n,c in bases.items():
         print('%s base %s'%(n,' '.join('%04X (%d)'%z for z in c.most_common(4)))); 
         if len(c)>1: prob.append(n+' has several bases')
@@ -288,7 +290,9 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     # known names: resolve symbols.tsv addresses to bodies
     def body(a):
         if a[:3]=='DS:': return ('D',int(a[3:],16))
+        if a[:3]=='seg': return ('F',int(a[3:6]),int(a[7:],16))       # a table of far data, by the number of its segment
         p,q=(int(z,16) for z in a.split(':'))
+        if p==im.dgroup.para and not program.windows: return ('D',q)
         r=im.resolve(p,q,False); return ('F',)+tuple(r[:2]) if r else None
     kb={}
     for k,a in known.items():
@@ -297,10 +301,11 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     rev=collections.defaultdict(list)
     for k,v in kb.items(): rev[v].append(k)
     own={t.index for t in T.values()}
+    def place(v): return 16*im.segs[v[1]].para+v[2] if v and v[0]=='F' and not program.windows and not im.segs[v[1]].flags&2 else v
     for n,v in sorted(out.items()):
         # an offset into the source's own code segment, as `cs:name' of another source of that segment gives, is no datum of DGROUP
         if v[0]=='D' and kb.get(n) and kb[n][0]=='F' and kb[n][1] in own and kb[n][2]==v[1]: out[n]=v=kb[n]
-        if n in kb and kb[n]!=v: prob.append('%s: here %s, symbols.tsv %s'%(n,v,known[n]))
+        if n in kb and kb[n]!=v and place(kb[n])!=place(v): prob.append('%s: here %s, symbols.tsv %s'%(n,v,known[n]))
         if n not in kb and rev.get(v): prob.append('%s is at %s, which symbols.tsv calls %s'%(n,v,rev[v]))
     inv=collections.defaultdict(list)
     for n,v in out.items(): inv[v].append(n)
@@ -344,13 +349,14 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                 if not T[si].stubs: raw[n]='%04X:%04X'%(T[si].para,T[si].start+off)
                 for e,x in getattr(T[si],'stubs',{}).items():
                     if x==T[si].start+off: raw[n]='%04X:%04X'%(T[si].para,e)
-            elif si in far: raw[n]='%04X:%04X'%(far[si][0].index,far[si][1]+off)
+            elif si in far: raw[n]=('%04X:%04X' if program.windows else 'seg%03d:%04X')%(far[si][0].index,far[si][1]+off)
             elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)
         for n,v in out.items():
             if v[0]=='D' and program.windows: raw[n]='DS:%04X'%v[1]     # also when only a far pointer has led to it
             elif v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
         import fcntl; lock=open(program.path('build','lock'),'w'); fcntl.flock(lock,fcntl.LOCK_EX)      # several checks may run at once
         p=table; L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
+        if not program.windows: raw={n:'DS:'+a[5:] if a[:5]=='%04X:'%im.dgroup.para else a for n,a in raw.items()}
         for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
         open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n'); lock.close()
     return good

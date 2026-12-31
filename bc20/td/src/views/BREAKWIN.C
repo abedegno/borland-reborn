@@ -28,12 +28,20 @@
 #include "BRKGROUP.H"
 #endif
 
+#if defined(BC30) && !defined(TD286)		/* match: the order of the variables */
+static list *actionHistory;
+static list *conditionTyped;
+#else
 static list *conditionTyped;			/* what was typed into the dialog before */
 static list *actionHistory;
+#endif
 #ifdef BC30
 static int before;				/* the item of the dialog for a rule that was the current one */
 breakCondition draft;
-static breakpoint draftOwner;			/* bug (read, not run): nothing fills it in, so it has no rule, and the window shows
+#ifdef TD286
+static
+#endif
+breakpoint draftOwner;				/* bug (read, not run): nothing fills it in, so it has no rule, and the window shows
 						   "Always" while the dialog for hardware breakpoints is at work */
 #else
 breakpoint draft;
@@ -117,6 +125,9 @@ char *conditionTexts[] = { alwaysText, "Data changed \"%s\" @%s, %d bytes", "Exp
 char *enabledTexts[] = { "Enabled", "Disabled" };
 
 #ifdef BC30
+#ifndef TD286			/* match: the order of the entries */
+int far copyBreakpoint(int n);
+#endif
 void far copyBreakpoints(window *w, int what);
 #endif
 paneType detailsPane = { describeBreakpoint };
@@ -141,15 +152,24 @@ void far breaksClosed(window *w)
 		dispose(*l);
 }
 
+#ifndef TDW
+#if !defined(BC30) || !defined(TD286)
+#pragma codeseg BRKPANES_TEXT
+#endif
+#endif
 #ifdef BC30
 void far actionLine(breakAction *a, char *to)
 {
 	int kind;
 
+#ifndef TD286
+	kind = a ? a->kind : BA_BREAK;
+#else
 	if (a)
 		kind = a->kind;
 	else
 		kind = BA_BREAK;
+#endif
 	if (kind == BA_ENABLE || kind == BA_DISABLE)
 		sprintf(to, actionTexts[kind], a->group);
 	else
@@ -157,9 +177,6 @@ void far actionLine(breakAction *a, char *to)
 }
 #endif
 
-#ifndef TDW
-#pragma codeseg BRKPANES_TEXT
-#endif
 /* describes the breakpoint, or `draft' while the dialog for hardware breakpoints is at work.
    bug (read, not run): a line of it is made in 100 bytes, but "Data changed" with an expression of 80 characters can have 117 */
 void far describeBreakpoint(window *w)
@@ -182,13 +199,13 @@ void far describeBreakpoint(window *w)
 		b = showsDraft != DRAFT_OFF ? &draftOwner : selected;
 #ifndef TD286
 		rule = listItem(b->rules, 1);
-		if (rule)
+		c = rule ? listItem(rule->conditions, 1) : 0;
 #else
 		if ((rule = listItem(b->rules, 1)) != 0)
-#endif
 			c = listItem(rule->conditions, 1);
 		else
 			c = 0;
+#endif
 		action = rule ? listItem(rule->actions, 1) : 0;
 		WHOLE(at) = 1;
 		actionLine(action, text);
@@ -420,12 +437,21 @@ int far pascal openBreakpointWindow(int n, place *size)
 			setCurrentTitle(w, breakpointsTitle);
 			addWindow(w);
 			changePane(w, 1);
+#if defined(BC30) && !defined(TD286)
+			return 1;
+		}
+		return 0;
+	}
+	drawBreakpoints(frontWindow, PS_LEAVE);
+	selectNumber(frontWindow, n);
+#else
 		} else
 			return 0;
 	} else {
 		drawBreakpoints(frontWindow, PS_LEAVE);
 		selectNumber(frontWindow, n);
 	}
+#endif
 	return 1;
 }
 
@@ -491,11 +517,19 @@ int far inspectBreakpoint(window *w)
    bug (read, not run): of a changed one the old format is never given back */
 static int near pascal setAction(char *text, rulePlace *p, int n)
 {
+#ifndef TD286
+	int done;
+	char *format;
+	char *copy;
+	void *code;
+	typeBuffer *types;
+#else
 	char *format;
 	char *copy;
 	void *code;
 	typeBuffer *types;
 	int done;
+#endif
 	breakAction *a;
 
 	done = 0;
@@ -510,7 +544,12 @@ static int near pascal setAction(char *text, rulePlace *p, int n)
 			types = 0;
 			if (format)
 				format[-1] = 0;
+#ifndef TD286
+			code = keepExpression(text, &a->what.steps, &types, &a->what.typeCount, p->b->isGlobal ? 0 : &p->b->at);
+			if (code) {
+#else
 			if ((code = keepExpression(text, &a->what.steps, &types, &a->what.typeCount, p->b->isGlobal ? 0 : &p->b->at)) != 0) {
+#endif
 				setExpression(&a->what, copy, code, types);
 				a->group = 0;
 				a->format = copyText(format);
@@ -535,21 +574,15 @@ static int near pascal setAction(char *text, rulePlace *p, int n)
 
 int far breakOnMemory(char *text, rulePlace *p, int n)
 {
+#ifdef TD286
 	unsigned long number;
 	char *behind;
-#ifndef TD286
-	int count;
-	int size;
-	int where;
-	address at;
-	char *typed = text;
-#else
-	address at;
-	char *typed = text;
-	int count;
-	int size;
-	int where;
 #endif
+	address at;
+	char *typed = text;
+	int count;
+	int size;
+	int where;
 
 	where = 0;
 	if ((size = nextAddress(&text, &at, programDs, &where)) != 0) {
@@ -557,6 +590,11 @@ int far breakOnMemory(char *text, rulePlace *p, int n)
 		breakCondition *c = 0;
 
 		if (text && *text) {
+#ifndef TD286
+			unsigned long number;
+			char *behind;
+
+#endif
 			if (!readNumber(behind = copyText(text), &number))
 				goto wrong;
 			count = number;
@@ -609,10 +647,14 @@ int far setConditionTrue(char *text, rulePlace *p, int n)
 	void *code;
 	breakCondition *c;
 
+#ifndef TD286
+	c = n ? listItem(p->rule->conditions, n) : newZeroed(sizeof(breakCondition));
+#else
 	if (n)
 		c = listItem(p->rule->conditions, n);
 	else
 		c = newZeroed(sizeof(breakCondition));
+#endif
 	if (c) {
 		types = 0;
 #ifndef TD286
@@ -828,6 +870,9 @@ int far addConditionLine(breakCondition *c, list *lines)
 /* a new text for the line of the action.
    bug (read, not run): a BA_BREAK runs on into the next case, so its line has the text of an expression that was there before, or
    nothing; "Break" is never seen and never given back */
+#ifndef TD286
+static
+#endif
 char * far newActionLine(breakAction *a)
 {
 	char *text;
@@ -903,10 +948,17 @@ static void near pascal showKinds(dialog *d, int condition, int action, char can
    condition becomes "Changed memory", and no button at all is on for the action */
 static void near pascal showSelectedKinds(breakRule *rule, dialog *d, char canUseHardware, int usual)
 {
+#ifndef TD286
+	breakCondition *c;
+	breakAction *a;
+	int action;
+	int condition;
+#else
 	int action;
 	int condition;
 	breakCondition *c;
 	breakAction *a;
+#endif
 
 	c = listItem(rule->conditions, chosenNumber(d, RULE_CONDITION));
 	a = listItem(rule->actions, chosenNumber(d, RULE_ACTION));
@@ -1038,7 +1090,11 @@ int far ruleAnswer(dialog *d, int item, int event, ruleRequest *r, int key)
 				return 0;
 			if (before == RULE_CONDITION)
 				return GO_TO(before);
+#ifndef TD286
+			break;
+#else
 			return GO_TO(item);
+#endif
 		case DELETE_CONDITION:
 			if ((n = chosenNumber(d, RULE_CONDITION)) <= listCount(rule->conditions)) {
 				removeLine(d, RULE_CONDITION, n);
@@ -1188,6 +1244,9 @@ int far ruleAnswer(dialog *d, int item, int event, ruleRequest *r, int key)
 
 /* 0 when Esc closed it.
    bug (read, not run): the breakpoint becomes a global one here already, and stays so when this dialog or the next one is given up */
+#ifndef TD286
+static
+#endif
 int far askRule(breakpoint *b, breakRule *rule, char isNew, char isGlobal)
 {
 	ruleRequest r;
@@ -1452,10 +1511,14 @@ char * far ruleLine(int n, breakpoint *b)
 	if (rule == 0 && n > 1)
 		scratch[0] = 0;
 	else {
+#ifndef TD286
+		condition = rule ? listItem(rule->conditions, 1) : 0;
+#else
 		if (rule)
 			condition = listItem(rule->conditions, 1);
 		else
 			condition = 0;
+#endif
 		action = rule ? listItem(rule->actions, 1) : 0;
 		kind = condition ? condition->kind : BC_ALWAYS;
 		actionLine(action, scratch);
@@ -1474,6 +1537,9 @@ int far countRules(breakpoint *b)
 	return listCount(b->rules) + 1;
 }
 
+#ifndef TD286
+static
+#endif
 int far askOptions(request *r)
 {
 	r->rules.text = (lineText)ruleLine;

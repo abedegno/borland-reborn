@@ -43,12 +43,12 @@ typedef struct { char bytes[16]; } memoryBlock;		/* DOS's header of a block of m
 static char swapName[] = "swap.$$$";
 static char swappedOut = 0;
 
-static int swapFile;
 static unsigned swappedSize;		/* paragraphs */
 static char far *swappedMemory;		/* only its segment is ever set */
-static memoryBlock keptBlock;		/* the header of the program's block, which DOS changes */
-static char fileName[82];
 static unsigned fullSize;		/* paragraphs of the whole program */
+static memoryBlock keptBlock;		/* the header of the program's block, which DOS changes */
+static char fileName[BY_VERSION(82, 81)];
+static int swapFile;
 #endif
 char runningShell;
 
@@ -81,14 +81,14 @@ static int near swapOut(void)
 		if (farWrite(swapFile, swappedMemory, (unsigned long)swappedSize << 4) < 0) {
 			close(swapFile);
 			unlink(fileName);
+			ok = 0;
 		} else {
 			swappedOut = 1;
 			setblock(pspNow, fullSize - swappedSize);
 			lseek(swapFile, 0L, SEEK_SET);
-			return ok;
 		}
-	}
-	ok = 0;
+	} else
+		ok = 0;
 	return ok;
 }
 
@@ -149,7 +149,12 @@ int far pascal runInShell(char *command, int showHint)
 #else
 int far pascal runInShell(char *command, int showHint)
 {
-#ifdef TD286				/* match: the order that suits each program */
+#ifdef BC30				/* match: the order that suits each program */
+	int result, ok;
+	int page = firstVideo.page;
+	videoState kept;
+#else
+#ifdef TD286
 	int page = firstVideo.page;
 	videoState kept;
 	int result;
@@ -157,6 +162,7 @@ int far pascal runInShell(char *command, int showHint)
 	videoState kept;
 	int result;
 	int page = firstVideo.page;
+#endif
 #endif
 
 	runningShell = 1;
@@ -187,7 +193,9 @@ int far pascal runInShell(char *command, int showHint)
 	if (showHint)
 		printf("%s", exitText);
 	{
+#ifndef BC30
 		int ok;		/* match: in a block of its own it has its place on the stack in both programs */
+#endif
 
 #ifndef TD286
 		restoreStartVectors();
@@ -197,7 +205,7 @@ int far pascal runInShell(char *command, int showHint)
 #else
 		result = runShell(command);
 #endif
-#if !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
+#ifndef TD286
 		useOwnVectors();
 		ok = swapIn();
 #endif

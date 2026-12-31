@@ -164,17 +164,15 @@ int far inputNumber(dialog *d, int item);			/* from an input line; -1 when it do
 int far isChecked(dialog *d, int item);
 void far changeList(dialog *d, int item);				/* the variable of a list has another list now */
 void far hideTheItem(dialog *d, int item);			/* and does not show either */
+#ifdef BC30
+void far setItemOn(dialog *d, int item);			/* it can be reached again */
+#endif
 void far setItemOff(dialog *d, int item);			/* it cannot be reached */
 void far refreshItem(dialog *d, int item);				/* draw it again, after a change */
 void far resetChoice(dialog *d, int item);				/* no line of a list is selected */
 #ifdef BC30
 void far setItemsOn(dialog *d, int from, int to);		/* the items FROM to TO can be reached; */
 void far setItemsOff(dialog *d, int from, int to);		/* they cannot */
-#endif
-#ifdef BC30
-void far setItemOn(dialog *d, int item);			/* it can be reached again */
-void far replaceLine(dialog *d, int item, char *text, int line);	/* of the history of an input line. TEXT, a block, is kept */
-void far removeLine(dialog *d, int item, int line);
 #endif
 #ifdef INSTALLER
 void far redrawLetters(int unused);
@@ -190,6 +188,10 @@ typedef struct {
 } idleState;
 void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleState *s);	/* as barAreas(), for the
 									   current item; MOUSE.C calls it */
+#ifdef BC30
+void far replaceLine(dialog *d, int item, char *text, int line);	/* of the history of an input line. TEXT, a block, is kept */
+void far removeLine(dialog *d, int item, int line);
+#endif
 #define dialogState	boxState	/* the linker's name: it gives the variables of DIALOG.C their order in all programs */
 extern char dialogState;		/* DIALOG_ */
 #define DIALOG_NONE	0

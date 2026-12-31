@@ -64,14 +64,22 @@ def build(root, name, sha, modules, headers=()):
 # relocation table shows that its compiler still did: one record of TDREMOTE.OBJ holds fixups at 7FDh and BF8h, 3FBh apart.
 # The change makes the test for that kind of fixup, `cmp word [bp+0Ah],1', repeat the one before it, for kind 0Bh.
 EARLIER_AT, EARLIER_OLD = 0x884C8, bytes.fromhex('837E0A01')
+# Its pass that leaves out loads of values that a register still holds (ELIMINATE_REDUNDANT_LOADS in ../../bcc/src/codegen/PEEPHOLE.C)
+# notes after `mov [si+4],ax' that AX has [si+4]. In the compiler as sold a branch in front of that (`jae') sends every store through a
+# pointer away, so that the lines that note it are never reached. TD.EXE keeps such values wherever it uses them again: its compiler
+# did not have the branch yet. The change takes the `jae' away.
+KEEPS_AT, KEEPS_OLD = 0x769C2, bytes.fromhex('7303E98100')
 
 
 def earlier30(out):
-    """a copy of 3.0's BCC.EXE with the record limit from before the release; its path"""
+    """a copy of 3.0's BCC.EXE as it was before the release: the record limit, and the values stored through pointers; its path"""
     d = bytearray(open(os.path.join(lib.TC, 'BC30', 'BIN', 'BCC.EXE'), 'rb').read())
     if d[EARLIER_AT:EARLIER_AT + 4] != EARLIER_OLD:
         sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
+    if d[KEEPS_AT:KEEPS_AT + 5] != KEEPS_OLD:
+        sys.exit('toolchains/BC30/BIN/BCC.EXE is not the expected file')
     d[EARLIER_AT + 3] = 0x0B
+    d[KEEPS_AT:KEEPS_AT + 2] = b'\x90\x90'
     path = os.path.join(out, 'BCC.EXE')
     with open(path, 'wb') as f:
         f.write(d)

@@ -492,7 +492,7 @@ void far resetProgramScreen(void)
 {
 	int far *cells;
 
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(BC30) && !defined(TD286)
 	/* match: the original jumps over a jump here, which only a switch leaves */
 	switch (linkOpen) {
 	case 0:
@@ -513,7 +513,7 @@ void far resetProgramScreen(void)
 		showOwnScreen();
 		programShown = 0;
 	}
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(BC30) && !defined(TD286)
 	}
 #endif
 }

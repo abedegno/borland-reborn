@@ -9,6 +9,7 @@
    So [bx+si+4] becomes the number 4 and the two registers */
 #include "ASSEMBLE.H"
 #include "TOOLS.H"
+#include "PRIVATE.H"
 
 /* numbers of registers as pseudoRegisters[] has them, in node.op. The processor's own number is what is left when the first
    one of the group is taken away */
@@ -46,13 +47,18 @@ static unsigned char scaleBits[] = {0, 0, 0x40, 0, 0x80, 0, 0, 0, 0xC0};	/* for 
 #ifdef TD286
 #define castSeen castForMemory			/* its name there has to put it behind nextRegister */
 #endif
+#ifndef BC30
 static char castSeen;				/* a type was given for the memory */
+#endif
 typedef struct {
 	unsigned char number;
 	unsigned char scale;			/* 1, or what it is multiplied by */
 } addressRegister;
-static addressRegister registers[2];		/* those of the address */
-static addressRegister *nextRegister;		/* behind the last one */
+ONLY_HERE addressRegister registers[2];		/* those of the address */
+ONLY_HERE addressRegister *nextRegister;		/* behind the last one */
+#ifdef BC30
+char castSeen;					/* a type was given for the memory */
+#endif
 
 static void near pascal foldNode(char number);
 
@@ -90,7 +96,6 @@ static void near pascal foldUnary(char number)
 		right->type = TYPE_UINT;
 		break;
 	case OP_ADD:
-	case OP_AND:
 		break;
 	case OP_SUBTRACT:
 		right->v.n = -right->v.n;
@@ -100,6 +105,8 @@ static void near pascal foldUnary(char number)
 		break;
 	case OP_NOT:
 		right->v.n = !right->v.n;
+		break;
+	case OP_AND:
 		break;
 	default:
 		noteMistakeOnce(ERROR_WITH_INTEGER);
@@ -300,9 +307,9 @@ static void near pascal foldNode(char number)
 /* when P is a pointer, the size of O becomes that of what it points to, if there is a word for it */
 static void near pascal takeSize(operand *o, node *p)
 {
-	int type = p->type;
+	int type;
 
-	if (type) {
+	if ((type = p->type) != 0) {
 		typeRecord far *t = typeNumbered(type);
 		if (t->id == TID_NEAR || t->id == TID_FAR) {
 			type = lookUp(sizeWords, typeSize(t->to));

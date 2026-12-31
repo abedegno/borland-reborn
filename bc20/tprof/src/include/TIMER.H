@@ -15,6 +15,9 @@ extern char programRunning;		/* the program runs, and not the profiler */
 extern char reportedFlow;		/* RETURNS_, or -1 for unknown: from the other machine */
 extern char far *inInterrupt;		/* not 0: the program is in an interrupt that INTCOUNT.C watches */
 extern unsigned exceptionNumber;	/* with PS_EXCEPTION, from the monitor */
+extern address stepAt;			/* these three are COLLECT.C's: where the INT 3 is away for one instruction */
+extern char originalByte;		/* what is there instead */
+extern char stepping;			/* that instruction runs */
 extern unsigned errorCode;		/* the same */
 void far readClock(void);		/* keeps all registers */
 void far readClockHere(void);		/* the same, but bit 0 of AL is 1 when a tick of the timer waits */

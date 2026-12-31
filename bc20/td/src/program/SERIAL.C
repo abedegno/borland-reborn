@@ -49,12 +49,20 @@ char linkOpen = 0;
 static char divisors[4] = { 12, 6, 3, 1 };
 #endif
 
+#if defined(BC30) && !defined(TD286)
+static int nobodyUsesThisVariable;	/* TDRF's SERIAL.C has it, too */
+static void interrupt (far *previousIrqHandler)();
+static char gotOne;		/* a packet has come in */
+static unsigned char previousControllerMask;	/* of the interrupt controller */
+struct packet send, reply;
+#else
 static char gotOne;		/* a packet has come in */
 struct packet send, reply;
 static void interrupt (far *previousIrqHandler)();
 static unsigned char previousControllerMask;	/* of the interrupt controller */
 #ifdef BC30
 static int nobodyUsesThisVariable;	/* TDRF's SERIAL.C has it, too */
+#endif
 #endif
 
 void far emptyHandler(void)
@@ -178,7 +186,7 @@ int far havePacket(void)
 			netError(arrivedPacket.result);
 			if (arrivedPacket.result == 0 && arrivedPacket.command == N_RECEIVE) {
 				reply.length = arrivedPacket.length;
-				/* bug (read, not run): _fmemcpy() is not declared here, so it gets near pointers and takes
+				/* bug (read, not run), only in TD286.EXE, as <mem.h> declares it for the others: _fmemcpy() is not declared here, so it gets near pointers and takes
 				   the two offsets for one far pointer. The packet does not come into reply */
 				_fmemcpy(reply.data, arrivedPacket.data, arrivedPacket.length);
 				got = 1;
@@ -186,13 +194,14 @@ int far havePacket(void)
 				got = 0;
 		} else
 			got = 0;
-		return got;
-	}
+	} else
 #endif
-	disable();
-	got = gotOne;
-	gotOne = 0;
-	enable();
+	{
+		disable();
+		got = gotOne;
+		gotOne = 0;
+		enable();
+	}
 	return got;
 }
 

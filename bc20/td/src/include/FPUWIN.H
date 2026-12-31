@@ -7,6 +7,9 @@
 /* ---- FPUWIN.C */
 int far pascal openCoprocessorWindow(place *size);		/* SIZE 0: the usual one. 0 when there is no
 							   coprocessor or no memory */
+#ifdef BC30
+void far pascal selectCoprocessorLine(window *w, int pane, int line);
+#endif
 int far pascal setTag(int n, int what);				/* of ST(N). TS_READ: gives its tag, TAG_;
 							   the others change it, and give 0 */
 #define TAG_VALID	0		/* as the 8087 has them */
@@ -21,7 +24,6 @@ int far pascal setTag(int n, int what);				/* of ST(N). TS_READ: gives its tag, 
 char * far registerLineText(int n);			/* the lines of its panes, from 1 on */
 char * far describeControlValue(int n);
 char * far describeStatusValue(int n);
-void far pascal selectCoprocessorLine(window *w, int pane, int line);
 #endif
 
 #endif

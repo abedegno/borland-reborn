@@ -17,6 +17,12 @@
 #include "CLIPBRD.H"
 #include "MEMORY.H"
 #include "SYMBOLS.H"
+#ifndef TD286
+#include "TOOLS.H"
+#include "WINPROG.H"
+#include "SYMLOAD.H"
+#include "COMMANDS.H"
+#endif
 #endif
 
 char staleStack;			/* stackCalls is not up to date */
@@ -62,7 +68,7 @@ int far callStackKey(window *w, int key)
 
 #ifdef BC30
 /* line N of the list goes to the clipboard, as the address where that function runs */
-static int far copyCall(int n, listPane *l)
+int far copyCall(int n, listPane *l)
 {
 	clip *c;
 	int line;
@@ -128,6 +134,15 @@ int far showCodeOfCall(window *w)
 	if (callInStack(w, &call)) {
 		address at = call->at;
 
+#if defined(BC30) && !defined(TD286)
+		if (isWindows()) {			/* the function may be in a library, whose symbols have to be there then */
+			int module = moduleOfSegment(at.segment);
+			char *name = dllName(module);
+
+			if (module > 0 && moduleHandle(module) != symbolsModuleHandle && hasSymbolFile(name))
+				loadNewTable(name, 0);
+		}
+#endif
 		if (showCode(&at, 1))
 			return 1;
 	} else

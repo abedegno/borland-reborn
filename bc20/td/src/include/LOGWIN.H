@@ -20,6 +20,10 @@ char * far pauseSetting(void);
 int far passLogKey(window *w, int key);
 void far drawLog(window *w, int what);
 int far markLogLine(window *w, int what);
+#if defined(BC30) && !defined(TD286)		/* match: the order of the overlay's entries */
+int far copyLogLine(int n, void *context);
+void far clipOfLog(window *w, int what);
+#endif
 void far arrangeLogPane(window *w);
 void far disposeLogList(window *w);
 extern unsigned char logLength;						/* lines that the log keeps, 50 */

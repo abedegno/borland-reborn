@@ -11,6 +11,9 @@
 #include "MENUS.H"
 #include "DIALOG.H"
 #include "LOGWIN.H"
+#if defined(BC30) && !defined(TD286)
+extern window *moduleWhenTiled;
+#endif
 #endif
 
 #if !defined(FRAME_PART) || FRAME_PART == 1

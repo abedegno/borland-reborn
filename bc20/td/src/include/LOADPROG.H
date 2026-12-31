@@ -61,6 +61,9 @@ typedef struct {
 	char *program;
 #if defined(BC30) && !defined(TD286)
 	char sorting;				/* SORTING_: the task had not come to its end */
+#ifdef PROFILER
+	char unknown[8];			/* nothing uses them */
+#endif
 #endif
 } savedTable;
 typedef struct { char bytes[sizeof(debugExtension)]; } savedMore;
@@ -72,5 +75,9 @@ typedef struct { char bytes[sizeof(debugExtension)]; } savedMore;
 void far putTableAway(savedTable TABLE_FAR **to, char *program);
 void far useSavedTable(savedTable TABLE_FAR *t);
 void far forgetSavedTable(savedTable TABLE_FAR *t);
+#if defined(BC30) && !defined(TD286)
+extern savedTable TABLE_FAR *currentTable;	/* the one that is in use, or 0 */
+savedTable TABLE_FAR * far nextTable(void);	/* DLLS.C: the next one of the modules after firstTable(), or 0 */
+#endif
 
 #endif

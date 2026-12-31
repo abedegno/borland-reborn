@@ -87,13 +87,13 @@ static struct operator {
 	{ "arow", "->" }, { 0, 0 }
 };
 
-static unsigned arenaRoom;		/* bytes that are left in the arena, which holds the arguments for "tN" */
-static char *arenaNext;			/* the next free one */
 static taskState failed;		/* where a name goes that has another form */
 #ifdef BC30
 static int toMember;			/* decodeType() writes a pointer to a member function: PREFIX is its class */
 static int inArguments;			/* there was an argument of a template */
 #endif
+static char *arenaNext;			/* the next free byte in the arena, which holds the arguments for "tN" */
+static unsigned arenaRoom;		/* bytes that are left there */
 
 #define ARENA_SIZE	128
 #define MOST_ARGUMENTS	35		/* "tz" */
@@ -214,7 +214,7 @@ char * far skipTemplate(char *p)
 		if (*p == 0)
 			return p;
 		if (*p == '$' && p[1] == 't') {		/* the name of a class can have a template, too */
-			int n = 0;
+			unsigned n = 0;
 
 			p += 2;
 			while (isdigit(*p)) {
@@ -476,7 +476,11 @@ compound:
 		} while (*s == 'a');
 		dimensions[n] = 0;
 		decodeType(&s, &d, room, 0);
+#if defined(BC30) && !defined(TD286)	/* match */
+		if (n + 2 <= *room) {
+#else
 		if (*room >= n + 2) {
+#endif
 			strcpy(d, dimensions);
 			d += n;
 			*room -= n;
@@ -738,7 +742,7 @@ int far pascal readableName(char *name, char *to, int size, char *className, cha
 		char *end;
 
 		q = to;
-		end = to + size;
+		end = q + size;
 		do
 			*q++ = 0;
 		while (q < end);
@@ -858,7 +862,7 @@ named:
 	if (!to)
 		return kind;
 	text = out = to ? to : member;
-	room = size - 5;
+	room = size - (sizeof("...") + 1);
 	if (saveFrame(&failed)) {
 		to[size - sizeof("...")] = 0;
 		strcat(out, "...");

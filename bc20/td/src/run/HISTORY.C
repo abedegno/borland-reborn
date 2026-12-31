@@ -11,9 +11,9 @@
 #include <dos.h>
 #include <alloc.h>
 #include "PRIVATE.H"
-#include "SYMBOLS.H"
 #include "DISASM.H"
-#include "HISTORY.H"
+#include "HISTORY.H"		/* match: before EMS.H, for the order of the variables */
+#include "SYMBOLS.H"
 #include "PROGRAM.H"
 #include "OVERLAYS.H"
 #include "HISTWIN.H"
@@ -21,22 +21,24 @@
 
 /* variables that the headers declare */
 /* match: global in Turbo Debugger. The bytes that TLINK leaves between the overlays of TD.EXE depend on the names that an object has */
-PRIVATE int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
+int historyExists;
+int historyInEms;
 #ifdef TD286
 char far *historyBlock;
 #else
-PRIVATE unsigned undoOffset;		/* of the memory that was got for the ring */
-PRIVATE unsigned recordSegment;
-int spareHistoryWord;		/* nothing was found that uses it */
+PRIVATE unsigned recordSegment;		/* of the memory that was got for the ring, */
+PRIVATE unsigned undoOffset;		/* and its offset */
 #endif
-int historyExists;
+PRIVATE char far *lastStep;		/* the newest record */
 PRIVATE unsigned endOfSteps;		/* where the newest bytes meet the oldest */
-PRIVATE unsigned pagesOfHistory;		/* of expanded memory */
+PRIVATE unsigned historyLast;		/* offset of its last byte */
 PRIVATE unsigned roomForSteps;		/* bytes in the ring */
 PRIVATE unsigned oldestStep;		/* offset of the start of the ring */
-PRIVATE char far *lastStep;		/* the newest record */
-PRIVATE unsigned historyLast;		/* offset of its last byte */
-int historyInEms;
+PRIVATE unsigned pagesOfHistory;		/* of expanded memory */
+PRIVATE int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
+#ifndef TD286
+int spareHistoryWord;		/* nothing was found that uses it */
+#endif
 
 #define EMS_PAGES	2
 #define EMS_BYTES	0x8000		/* in these pages */

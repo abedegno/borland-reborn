@@ -1,4 +1,4 @@
-/* BRKGROUP.H: breakpoints in groups: on all functions of a module or class (BRKGROUP.C), and the dialogs for them (GROUPDLG.C) */
+/* BRKGROUP.H: breakpoints in groups: on all functions of a module or class (BRKGROUP.C). The dialogs for them are GROUPDLG.C's */
 #ifndef BRKGROUP_H
 #define BRKGROUP_H
 
@@ -10,7 +10,7 @@ void far toggleBreakpoints(list *places);	/* PLACES: of items that begin with an
 void far breakInModule(int module);		/* a new group, at the start of each of its functions */
 void far breakInClass(int class);
 
-/* ---- GROUPDLG.C */
-void far askGroups(void);			/* "Group" of the Breakpoints window */
+/* ---- HWDIALOG.C, whose stubs show that it has not seen this one */
+int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount);	/* 0 when the user gave up */
 
 #endif

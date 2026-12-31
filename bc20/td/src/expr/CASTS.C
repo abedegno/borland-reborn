@@ -1,11 +1,13 @@
 /* target: ovr079 */
 /* opts: -mm -O -d -Y -Z */
-/* td bc30: ovr080 */
+/* td bc30: ovr080 ovr081 */
 /* CASTS.C: values in the tree of an expression: changes their types, compares them, and finds local variables on the stack.
-   In Turbo Debugger for Windows PARSER.C takes this file in, where its functions stood */
+   In Turbo Debugger for Windows PARSER.C takes this file in, where its functions stood. In TD.EXE of 3.0 the two
+   functions that get the value of a node are in an overlay of this source; PARSER.C has them */
 #include <dos.h>
 #include "EXPR.H"
 #include "WINPROG.H"
+#include "LISTPANE.H"
 #include "STACKWIN.H"
 
 /* makes the value of P a long: until now it has only the byte or word of its type */
@@ -69,10 +71,7 @@ void far pascal castValue(char number)
 	oldSize = typeSize(p->type);
 	changed = 0;
 #ifndef TD286
-	kind = typeKind(to->type);
-#endif
-#ifndef TD286
-	if (kind == TID_LOCAL_HANDLE || kind == TID_GLOBAL_HANDLE) {
+	if ((kind = typeKind(to->type)) == TID_LOCAL_HANDLE || kind == TID_GLOBAL_HANDLE) {
 		if (oldClass == TC_INTEGER && oldSize == 2) {
 			typeRecord far *t;
 
@@ -113,8 +112,7 @@ void far pascal castValue(char number)
 	} else if (oldClass == TC_POINTER) {
 		int segment;
 
-		segment = pointerSegmentOfType(p->type);
-		if (segment != -1)
+		if ((segment = pointerSegmentOfType(p->type)) != SEGMENT_IN_POINTER)
 			p->v.i[1] = segment;
 		if (debugExtra.classes && headerOfSymbols.flags & DF_CPP && areRelated(to->type, p->type)) {
 			p->v.i[0] += pointedOffset(to->type, p->type, &p->v.at);
@@ -249,3 +247,10 @@ int far pascal bothKnownTypes(int a, int b)
 		return 1;
 	return 0;
 }
+
+#ifdef VALUES_WITH_CASTS
+#pragma codeseg CASTS2_TEXT
+#define ONLY_VALUES
+#define VALUE_FUNCTIONS	"PARSER.C"	/* a name for it: check286.py follows the names of files, and PARSER.C includes this one there */
+#include VALUE_FUNCTIONS
+#endif

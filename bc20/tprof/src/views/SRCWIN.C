@@ -1,5 +1,6 @@
 /* tprof: ovr072 ovr073 ovr074 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr081 ovr082 ovr083 */
 /* SRCWIN.C: the Module window, which shows the source of a module. It is Turbo Debugger's MODWIN.C with other commands: areas are
    chosen at the cursor, and the Execution Profile window follows it. There are three overlays:
    the commands and the printing of modules; loading the source, the pane's functions and the choice of a module; and
@@ -213,8 +214,13 @@ static void near pascal openSource(window *w, int line)
 /* the title says when the file is newer than the program */
 void far pascal loadSource(window *w, sourcePlace *place, int toFront)
 {
+#ifdef BC30
+	unsigned long time;
+	moduleData *d;
+#else
 	moduleData *d;
 	unsigned long time;
+#endif
 	unsigned long built;
 	char title[TITLE_SIZE + 1];
 
@@ -243,13 +249,13 @@ int far chooseLineColour(window *w, int line)
 	moduleData *d;
 	sourcePlace at;
 	address code;
-	area far *a;
 	int found;
+	area far *a;
 
 	d = w->data;
 	at = d->place;
 	at.line = line + 1;
-	found = positionOfLine(&code, &at);
+	found = POSITION_OF(&code, &at);
 	areaCharacter = ' ';
 	if (programAt.segment == code.segment && programAt.offset == code.offset && found == 1)
 		d->view->arrowLine = line + 1;
@@ -271,7 +277,7 @@ int far pickWithSource(void)
 		showMessage(&errors[NO_PROGRAM]);
 	else if (!sourceModules())
 		showMessage(&errors[NO_MODULES]);
-	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0) {
+	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0) {
 		at.module = sourceModule(n);
 		at.file = 0;
 		if (checkFileFound(&at, 1))
@@ -287,9 +293,10 @@ int far pickModuleToUse(void)
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
 	else if (symbolTable->units) {
-		if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, 0, (lineCounter)countModuleRecords, 0, 0, FIND_SORTED)) != 0)
+		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, WITHOUT_VALUE (lineCounter)countModuleRecords, 0, 0, FIND_SORTED);
+		if (n)
 			return sortedNameNumber(n);
-	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0)
+	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0)
 		return sourceModule(n);
 	return 0;
 }
@@ -356,7 +363,11 @@ int far showAnyRoutine(window *w)
 	moduleData *d = w->data;
 
 	proposal = copyNameHere(frontWindow);
+#ifdef BC30
+	text = editWithHistory(&headings[ENTER_LABEL], &d->labels, proposal, PASTE_ANY);
+#else
 	text = editWithHistory(&headings[ENTER_LABEL], &d->labels, proposal);
+#endif
 	dispose(proposal);
 	if (text) {
 		module = d->place.module;
@@ -386,9 +397,9 @@ int far searchNext(window *w)
 int far changeSourceFileOf(window *w)
 {
 	int done = 0;
-	sourcePlace at;
 	register int file;	/* match: register */
 	moduleData *d = w->data;
+	sourcePlace at;
 
 	at = d->place;
 	if ((file = chooseFileIn(at.module)) != -1)
@@ -611,7 +622,7 @@ int far pascal chooseFileIn(int module)
 	sourcePlace at;
 	register int n;	/* match: register */
 
-	if ((n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor, 0, (lineCounter)filesCount, 0,
+	if ((n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor, WITHOUT_VALUE (lineCounter)filesCount, 0,
 	    (void far *)(unsigned long)(unsigned)module, FIND_NOTHING)) != 0) {
 		at.file = n - 1;
 		at.module = module;
@@ -624,9 +635,9 @@ int far pascal chooseFileIn(int module)
 void far pascal arrangeTwoProfile(rectangle *screen)
 {
 	window *old;
+	window *w;
 	rectangle frame;
 	place at;
-	window *w;
 
 	if (tiled) {
 		old = frontWindow;
@@ -673,7 +684,7 @@ int far printTheSource(int module)
 				openView(v, name, READ_TEXT);
 				do {
 					*scratch = 0;
-					if (positionOfLine(&code, &at) == 1 && (a = findArea(&code)) != 0) {
+					if (POSITION_OF(&code, &at) == 1 && (a = findArea(&code)) != 0) {
 						c = &runCounters[a->counter];
 						time = timeText(c->time);
 						*(time + strlen(time) - 4) = 0;
@@ -705,10 +716,10 @@ int far linesInList(void)
 int far chooseModuleList(void)
 {
 	int n;
+	int done = 0;
 	area far *a;
 	counter far *c;
 	int module;
-	int done = 0;
 
 	printedModules = newList(0);
 	addItem(printedModules, (void *)-1);
@@ -719,7 +730,7 @@ int far chooseModuleList(void)
 			addItem(printedModules, (void *)module);
 	}
 	if (listCount(printedModules) > 1) {
-		if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameToPrint, 0, (lineCounter)linesInList, 0, 0, FIND_NOTHING)) != 0
+		if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameToPrint, WITHOUT_VALUE (lineCounter)linesInList, 0, 0, FIND_NOTHING)) != 0
 		 && openPrinter()) {
 			setState(STATE_WAIT);
 			module = (int)listItem(printedModules, module);
@@ -830,8 +841,8 @@ int far operationDialog(dialog *d, int item, int event, void *context, int key)
 static area far * near pascal areaToChange(window *w)
 {
 	address at;
-	area far *a;
 	int number;
+	area far *a;
 
 	if (codeAtCursor(w, &at)) {
 		if ((a = findArea(&at)) == 0) {
@@ -1011,7 +1022,7 @@ int far pascal codeAtCursor(window *w, address *to)
 	moduleData *d = w->data;
 
 	d->place.line = cursorLine(d->view);
-	return positionOfLine(to, &d->place);
+	return POSITION_OF(to, &d->place);
 }
 
 int far pascal changeAtLine(window *w, int isAddress, int what)
@@ -1034,7 +1045,7 @@ int far pascal showSourceCode(address *at)
 	window *w;
 
 	code = *at;
-	if (placeOf(at, &place) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
+	if (PLACE_OF(at, &place) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
 		if ((w = findKind(W_MODULE)) != 0)
 			selectAreaInProfile(areaSelectedAtLine(w));
 		return 1;

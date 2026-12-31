@@ -11,19 +11,19 @@
    and askTextDialog() with EMPTYTOO, for an empty line */
 hint * far textHints(void);
 char * far pascal askLine(message TEXT_FAR *title, char *initial);
+char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial);
+char * far pascal askText(message TEXT_FAR *title, list **history);
 #ifdef BC30
 char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int pasteAs);
 #else
 char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial);
 #endif
-char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial);
 #ifdef BC30
 char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int pasteAs);	/* PASTE_, see
 									   DIALOG.H */
 #else
 char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo);
 #endif
-char * far pascal askText(message TEXT_FAR *title, list **history);
 
 /* ---- ASKADDR.C: the value of a text that was typed. TEXT is a new block, or 0, and is disposed of. All but
    nextAddress() give back 0 when it is empty or wrong; an error has been shown then. SEGMENT is for an offset alone */

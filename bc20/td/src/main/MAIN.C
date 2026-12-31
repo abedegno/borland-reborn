@@ -63,7 +63,6 @@ int far isLoaded(void)
 
 void far main(int argc, char **argv)
 {
-	register char *option;
 	register unsigned size = USUAL_BUFFER;
 	int n = argc;
 	char **p = argv;
@@ -76,14 +75,16 @@ void far main(int argc, char **argv)
 	}
 #endif
 	while (--n && (**++p == '-' || **p == '/')) {
-		option = *p;
+		register char *option = *p;
+
 		if (option[1] == 'y' || option[1] == 'Y') {
 			switch (option[2]) {
 			case 'e':
 				overlayPages = atol(option + 3);
 				break;
 			default:
-				if ((size = atol(option + 2)) < LEAST_BUFFER)
+				size = atol(option + 2);
+				if (size < LEAST_BUFFER)
 					size = LEAST_BUFFER;
 				if (size > MOST_BUFFER)
 					size = MOST_BUFFER;

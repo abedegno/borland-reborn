@@ -18,6 +18,9 @@ char *strrchr(char *s, int c);
 int stricmp(char *a, char *b);
 char *strncat(char *to, char *from, unsigned n);
 char *strncpy(char *to, char *from, unsigned n);
+#if defined(BC30) && !defined(TD286)		/* SERIAL.C of TD286.EXE does without it: see there */
+void far *_fmemcpy(void far *to, void far *from, unsigned n);
+#endif
 int memcmp(void *a, void *b, unsigned n);
 int vsprintf(char *to, char *format, void *arguments);
 char *strtok(char *s, char *between);

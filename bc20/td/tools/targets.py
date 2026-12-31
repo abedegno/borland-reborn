@@ -13,7 +13,7 @@ with '{' on the next one, or after the declarations of old-style parameters. A p
 A source for TDW.EXE has `/* tdw: seg016_12A4 */`: segments there with the offset where its code begins.
 A source for TPROF.EXE has `/* tprof: ovr133 */`, with all its segments there in the order of its code segments, and when it is
 only a part of one, `/* tprof part: 0322-0A40 */`. Functions under the other program's #ifdef are left out."""
-import glob, os, re, sys
+import glob, itertools, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image
 
@@ -28,15 +28,18 @@ IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
 
 def decide(kind, what, define):
     """is the condition of an #if about a program's macro true? None when it is about something else"""
-    parts = re.split(r'\s*(&&|\|\|)\s*', what) if kind == 'if' else [what]
-    if len(parts) == 3:
-        a, b = decide(kind, parts[0], define), decide(kind, parts[2], define)
-        settles = parts[1] == '||'      # the value of one side that decides alone
-        return settles if settles in (a, b) else None if None in (a, b) else not settles
-    m = re.fullmatch(r'(\w+)', what) if kind != 'if' else re.fullmatch(r'(!?)\s*defined\s*\(?\s*(\w+)\s*\)?', what)
-    if not m or m.group(m.lastindex) not in MACROS:
+    if kind != 'if':
+        return None if what not in MACROS else (what in (define or '').split()) == (kind == 'ifdef')
+    names = {m for m in re.findall(r'defined\s*\(?\s*(\w+)', what)}
+    # the condition in Python's words, tried with each value of the macros that are not known; anything but defined() is left alone
+    terms = re.sub(r'defined\s*(?:\(\s*(\w+)\s*\)|(\w+))', lambda m: ' has(%r) ' % (m[1] or m[2]), what)
+    if re.sub(r" has\('\w+'\) |[\s!()]|&&|\|\|", '', terms) or not names:
         return None
-    return (m.group(m.lastindex) in (define or '').split()) != (kind == 'ifndef' or kind == 'if' and m.group(1) == '!')
+    terms = terms.replace('&&', ' and ').replace('||', ' or ').replace('!', ' not ').strip()
+    known, unknown = set((define or '').split()), sorted(names - MACROS)
+    results = {eval(terms, {'has': (known | set(extra)).__contains__})
+               for n in range(len(unknown) + 1) for extra in itertools.combinations(unknown, n)}
+    return results.pop() if len(results) == 1 else None
 
 
 def active(text, define):
@@ -87,8 +90,10 @@ def names(path, program=TD):
     """(its first segment, the names of its functions as the object spells them)"""
     fits = linked(program)
     text = open(path, encoding='latin1').read()
+    plain = lambda t: active(re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), t, flags=re.S), program.define)
+    readhere = open(os.path.join(image.R, 'src', 'include', 'READHERE.H'), encoding='latin1').read()       # a header with a function
     out = []
-    for m in DEF.finditer(active(re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), text, flags=re.S), program.define)):
+    for m in DEF.finditer(plain(text).replace('#include "READHERE.H"', plain(readhere))):
         n = fits.get(m.group(2), m.group(2))[:32]
         out.append(n.upper() if re.search(r'\bpascal\b', m.group(1)) else '_' + n)
     if program is not TD:

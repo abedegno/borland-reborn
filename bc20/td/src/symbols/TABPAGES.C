@@ -10,7 +10,7 @@
 #include "SYMTAB.H"
 
 /* variables that the headers declare */
-char symbolPageCount, tablesInFile, symbolsInEms;
+char tablesInFile, symbolsInEms, symbolPageCount;
 #ifdef TDW			/* in TD286.EXE SYMLOAD.C has it */
 tableBlock *tableBlocks[TABLES];
 #endif

@@ -6,18 +6,19 @@
    of the part */
 #if !defined(TEXT_PART) || TEXT_PART == 1
 #include <dos.h>
-#include "ASK.H"
+#include "PRIVATE.H"
 #include "EXPRC.H"
 #include "EXPRPAS.H"
 #include "EXPRASM.H"
 #include "INSPECT.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#include "ASK.H"
 #endif
 
 /* variables that the headers declare */
 message shownResult;
-static char resultBuffer[LONGEST_TEXT];		/* its text */
+ONLY_HERE char resultBuffer[LONGEST_TEXT];		/* its text */
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	BY_VERSION(172, 174)
@@ -109,8 +110,9 @@ closing:
 					c = ' ';
 				*s++ = c;
 				goto closing;
-			}
-			goto plain;
+			} else
+				goto plain;
+			break;
 		case 'm':
 			repeated = 0;
 			at = p->at;
@@ -143,13 +145,15 @@ closing:
 			break;
 		case 'f':
 			typeKept = 1;
-			if (class != TC_REAL)
+			if (class == TC_REAL) {
+				numberToDoubleValue(&p->v.real, t->id);
+				if (precision)
+					sprintf(text, "%.*g", precision, p->v.real);
+				else
+					sprintf(text, "%g", p->v.real);
+				break;
+			} else
 				goto plain;
-			numberToDoubleValue(&p->v.real, t->id);
-			if (precision)
-				sprintf(text, "%.*g", precision, p->v.real);
-			else
-				sprintf(text, "%g", p->v.real);
 			break;
 		case 's':
 			copy = *p;
@@ -176,7 +180,7 @@ closing:
 				p->at.offset = (unsigned)&p->v;
 				where = 1;
 			}
-			/* fall through */
+			goto plain;
 		case 'r':
 		case 0:
 plain:
@@ -401,8 +405,12 @@ node * far pascal keepExpression(char *text, char *count, typeBuffer **types, ch
 	if (tellError()) {
 		node *kept;
 
+#if defined(BC30) && !defined(TD286)
+		kept = newZeroed((*count = number + 1) * sizeof(node));
+#else
 		*count = number + 1;
 		kept = newZeroed(*count * sizeof(node));
+#endif
 		if (kept) {
 			movmem(nodeList, kept, *count * sizeof(node));
 			*typeCount = nextOwnType - parserTypes;
@@ -428,9 +436,14 @@ node * far pascal keepExpression(char *text, char *count, typeBuffer **types, ch
    message */
 int far pascal textToBytes(register char *text)	/* match: register */
 {
+#if !defined(BC30) || defined(TD286)
 	register int kind;	/* match: register */
+#endif
 	char *start;
 	tokenReader next;
+#if defined(BC30) && !defined(TD286)
+	int kind;
+#endif
 
 	start = exprText = text;
 	switch (language) {

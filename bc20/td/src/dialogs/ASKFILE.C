@@ -47,10 +47,10 @@ typedef struct {
 char *directory = 0;
 char *fileMask = 0;			/* what the list of files shows; may have a directory, too */
 extern dialog fileDialog;
-static int previousItemNumber;			/* the item that was the current one, or -1 */
-static char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
-static list *allDirsList;
 static list *fileList;
+static list *allDirsList;
+static char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
+static int previousItemNumber;			/* the item that was the current one, or -1 */
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
 #define INPUT_ITEM	0
@@ -86,14 +86,20 @@ static int near pascal mayWrite(char *name)
 	struct ffblk b;
 
 #ifdef BC30
-	if (isRemoteFile(name))
-		return 1;
-#endif
+	if (!isRemoteFile(name)) {
+		if (findfirst(name, &b, ANY_FILES) != -1)
+			return askQuestion(&messages[MAY_OVERWRITE], name) == 1;
+		if (errno == EACCES)
+			return 0;
+	}
+	return 1;
+#else
 	if (findfirst(name, &b, ANY_FILES) != -1)
 		return askQuestion(&messages[MAY_OVERWRITE], name) == 1;
 	if (errno == EACCES)
 		return 0;
 	return 1;
+#endif
 }
 
 /* put fileMask in PATH, behind the directory, unless it has one */
@@ -142,6 +148,14 @@ static int near pascal directoryAttribute(char *name)
 				return attribute;
 		}
 		attribute &= FA_DIREC;	/* 0 for "..": takeName() asks for that itself */
+#elif defined(BC30)
+		if (isParent(name))
+			attribute &= FA_DIREC;	/* stays 0: takeName() asks for ".." itself */
+		else {
+			attribute = _chmod(name, 0);
+			if (attribute != -1)
+				attribute &= FA_DIREC;
+		}
 #else
 		attribute = _chmod(name, 0);
 		if (attribute != -1)
@@ -430,10 +444,17 @@ static int far takeName(dialog *d, request *r)
 				close(handle);
 			}
 			r->result = name;
+#ifdef BC30
+			return 0;
+		}
+		dispose(name);
+		return GO_TO(INPUT_ITEM);
+#else
 		} else {
 			dispose(name);
 			return GO_TO(INPUT_ITEM);
 		}
+#endif
 	} else if (directory || currentPathName(&directory)) {
 #ifdef BC30
 		if (isParent(name))
@@ -497,8 +518,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 	case DE_IDLE:
 		if (badName)
 			waitingKey = K_ESC;
-		text = describeFile(itemText(d, FILES), &r->shown);
-		if (text) {
+		if ((text = describeFile(itemText(d, FILES), &r->shown)) != 0) {
 			dispose(d->items[FILE_TEXT].text);
 			d->items[FILE_TEXT].text = text;
 			refreshItem(d, FILE_TEXT);
@@ -590,6 +610,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 			outOfMemory();
 			badName = 0;
 		}
+		break;
 	}
 	return 0;
 }

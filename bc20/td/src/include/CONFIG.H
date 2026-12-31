@@ -199,7 +199,7 @@ typedef struct {
 /* CONFFILE.C. All but readHeader() answer 1 when it went well, else 0 */
 int far pascal findMark(int file);		/* behind the mark, or 0 when the file is no configuration */
 int far pascal putStart(int file, char *title);
-unsigned far pascal readHeader(int file, int *length);	/* the id */
+int far pascal readHeader(int file, int *length);	/* the id */
 int far pascal readRecordFromFile(int file, int length, void *to);
 int far pascal skipRecord(int file, int length);
 int far pascal writeRecordToFile(int file, int id, int length, void *from);
@@ -224,7 +224,6 @@ char * far configurationName(void);
 #define SAVE_MACROS	2
 #define SAVE_LAYOUT	4
 char * far askForFileToSave(void);		/* asks for its name: a new block, or 0. Nothing here calls it */
-int far askSaveConfiguration(void);		/* asks what to save, and in which file */
 char * far pickExistingConfiguration(void);	/* the same; there must be such a file */
 
 /* ---- a few options (OPTIONS.C) */
@@ -233,25 +232,23 @@ void far pascal useSourceDirectories(char *names);
 int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */
 char * far collectingSetting(void);	/* and its text */
 #endif
-char * far integerFormatSetting(void);
-char * far screenSwappingName(void);
-int far askSourcePath(void);
-void far askArguments(void);
-int far buttonForChosenLanguage(void);
-int far selectExpressionLanguage(void);
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
+#if defined(BC30) && !defined(TD286)
+extern unsigned char useRemote;		/* option -r */
+#else
 extern char useRemote;			/* option -r */
+#endif
 #ifdef BC30
 extern char linkKind;			/* the same once the options are read: REMOTE_ */
 #endif
 extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
 
 /* CMDLINE.C */
-void far runDebugger(int argc, char **argv);
 #ifndef TD286
 void far earlySwitch(char *option);
 void far setOption(char *option);
 #endif
+void far runDebugger(int argc, char **argv);
 extern char mustSavePalette;
 extern char forWindows;			/* the settings are those of TDW */
 extern char configurationRead;

@@ -16,15 +16,15 @@
 struct emsHandle {
 	int handle, pages;
 };
-extern int ownPages, td386HandlesEmsPages, usedEms, emsDriverPresent, areaEmsHandle, undoEmsHandle;
+extern unsigned emsSegment;
+extern int symbolsEms;
+extern int areaEmsHandle, undoEmsHandle, usedEms, ownPages, td386HandlesEmsPages, emsDriverPresent;
 #ifdef TD286
 extern unsigned emsFrame;			/* its segment in real mode; emsSegment is a selector there */
 #endif
-extern unsigned emsSegment;
 extern char emsDevice[];		/* EMSERROR.C */
 extern char useEms;			/* the configuration allows it, and there is some */
-extern char symbolPageCount, symbolsInEms;	/* for the symbol table */
-extern int symbolsEms;
+extern char symbolsInEms, symbolPageCount;	/* for the symbol table */
 extern char savesInEms;		/* for what windows cover */
 #ifdef TD286
 #define historyInEms	ringInEms	/* match: the name that puts it in its place in HISTORY.C */
@@ -45,6 +45,5 @@ void far freeSymbolsEms(void);
 void far freeHistoryEms(void);
 void far freeSavedAreasEms(void);
 void far emsError(void);		/* EMSERROR.C: does not return */
-void far forgetSymbolPage(void);	/* SYMRECS.C: no page of the symbol table is in the frame */
 
 #endif

@@ -150,14 +150,16 @@ typedef struct window {
 #define W_HIERARCHY	14
 #define W_CLASS		15
 #define W_HISTORY	16
-#define W_MESSAGES	17		/* of Windows */
-#if defined(BC30) && defined(TD286)		/* it has no window for the messages */
+#ifdef BC30
 #define W_CLIPBOARD	17
+#define W_MESSAGES	18		/* of Windows */
+#ifdef TD286			/* it has no window for the messages */
 #define W_EVERY		18
-#elif defined(BC30)
-#define W_CLIPBOARD	18
-#define W_EVERY		19
 #else
+#define W_EVERY		19
+#endif
+#else
+#define W_MESSAGES	17		/* of Windows */
 #if defined(PROFILER) || defined(TD286)	/* these two have no window for the messages */
 #define W_EVERY		17
 #else
@@ -193,10 +195,12 @@ extern list *windows;
 #define redraw		drawEverything
 extern char redraw;			/* the windows have to be drawn anew; until then they are not brought to the screen one by one */
 void far outOfMemory(void);
-extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* an icon becomes a window again */
+extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern unsigned char tiled;		/* the Module window and the Watches window share the screen ... */
+#if !defined(BC30) || defined(TD286) || defined(INSTALLER)	/* match: MODWIN.C of TD.EXE 3.0 does not see it, see there */
 extern window *moduleWhenTiled;		/* ... and this is the Module window */
+#endif
 extern char dragging;			/* DR_ */
 #define DR_NONE		0
 #define DR_KEYS		1
@@ -326,16 +330,7 @@ int far pascal noRoomForWindow(void *block);
 void far toggleIcon(window *w);
 int far kindName(window *w, char *to);
 void far noZoom(window *w);
-window * far pascal findNumber(int n);
-void far bringWindow1(void);
-void far bringWindow2(void);
-void far bringWindow3(void);
-void far bringWindow4(void);
-void far bringWindow5(void);
-void far bringWindow6(void);
-void far bringWindow7(void);
-void far bringWindow8(void);
-void far bringWindow9(void);
+window * far pascal findNumber(int n);	/* for the menu of the windows: MENUS.H */
 
 /* ---- WINOPEN.C */
 int far pascal useRectangle(window *w, rectangle *to);

@@ -23,6 +23,7 @@
 			0 is all there is, other numbers up to 6 are 7, and those above 18 are 0
 	-p		useMouse
 	-r		useRemote
+	-rn<l;r>	useRemote = REMOTE_NETWORK, localName and remoteName, up to 16 characters each: since 3.0
 	-rp<n>		useRemote, and remotePort = n - 1
 	-rs<n>		useRemote, and remoteSpeed = n - 1
 			bug (seen by running, for -rs1), in Turbo Profiler only: these three do nothing. Its help text offers them,
@@ -85,7 +86,7 @@ unsigned _heaplen = 0x4000;
 int stackTop = -2;			/* NOPROG.C: the first value of savedStackPointer */
 #else
 unsigned _stklen = 0x800;
-unsigned _heaplen = 0x5000;
+unsigned _heaplen = BY_VERSION(0x5000, 0x4E00);
 #endif
 #endif
 char mustSavePalette = 0;			/* SCRNINIT.C reads it */
@@ -140,6 +141,9 @@ static char usage[] =
 	"  -r           Use remote analysis\n"
 #else
 	"  -r           Use remote debugging\n"
+#endif
+#ifdef BC30
+	"  -rn<L;R>     Debug on a network with local machine L and remote machine R\n"
 #endif
 	"  -rp<#>       Set COM # port for remote link\n"
 	"  -rs<#>       Remote link speed: 1=slowest, 2=slow, 3=medium, 4=fast\n"
@@ -265,8 +269,18 @@ void far runDebugger(int argc, char **argv)
 #if !defined(TDW) && !defined(TD286)
 	if (useRemote && !monitorRuns) {
 		target = &remoteTarget;
+#ifdef BC30
+		if (useRemote == REMOTE_NETWORK) {
+			openNetwork();
+			linkOpen++;
+		} else {
+			puts("Waiting for handshake from remote driver (Ctrl-Break to quit)");
+			openLink(remotePort, remoteSpeed);
+		}
+#else
 		puts("Waiting for handshake from remote debugger (ctrl-break to quit)");
 		openLink(remotePort, remoteSpeed);
+#endif
 		awaitHello();
 		cpuType = remoteCpu;
 	}
@@ -294,7 +308,7 @@ void far runDebugger(int argc, char **argv)
 #else
 	createWatches();
 	createCallList();
-#ifndef BC30
+#if !defined(BC30) || !defined(TD286)
 	reserveSymbolMemory();
 #endif
 	noProgram();
@@ -361,11 +375,19 @@ static void near pascal invalidSwitch(char *option)
 void far setOption(char *option)
 {
 	char *p = option + 2;
+#if defined(BC30) && !defined(TD286)
+	char *end, *semicolon;
+	int length;
+#endif
 #if !defined(PROFILER) && !defined(TDW) && !defined(TD286)
 	int n;
 #endif
 
 	switch (option[1]) {
+#ifndef TDW
+	case 'c':			/* done already: earlySwitch() */
+		break;
+#endif
 	case 'd':
 		switch (*p++) {
 		case 'o':
@@ -384,6 +406,8 @@ void far setOption(char *option)
 		}
 		break;
 #ifndef TDW
+	case 'm':			/* the start-up module */
+		break;
 	case 'i':
 		setSwitch(&allowPspSwitch, *p);
 		break;
@@ -408,6 +432,37 @@ void far setOption(char *option)
 		case '-':
 			setSwitch(&useRemote, p[-1]);
 			break;
+#ifdef BC30
+		case 'n':
+			if (*p == '-')
+				useRemote = REMOTE_NONE;
+			else {
+				useRemote = REMOTE_NETWORK;
+				if (*p && *p != ' ') {
+					semicolon = strchr(p, ';');
+					if ((end = strchr(p, ' ')) == 0)
+						end = strchr(p, 0);
+					if (!semicolon || end < semicolon) {
+						if (end != p) {
+							setmem(localName, NETWORK_NAME + 1, 0);
+							length = end - p > NETWORK_NAME ? NETWORK_NAME : end - p;
+							strncpy(localName, p, length);
+						}
+					} else {
+						if (semicolon - p) {
+							setmem(localName, NETWORK_NAME + 1, 0);
+							length = semicolon - p > NETWORK_NAME ? NETWORK_NAME : semicolon - p;
+							strncpy(localName, p, length);
+						}
+						setmem(remoteName, NETWORK_NAME + 1, 0);
+						length = end - semicolon - 1 > NETWORK_NAME ? NETWORK_NAME : end - semicolon - 1;
+						strncpy(remoteName, semicolon + 1, length);
+					}
+					p = strchr(p, ' ');
+				}
+			}
+			break;
+#endif
 		case 'p':
 			useRemote = 1;
 			remotePort = atol(p) - 1;
@@ -465,16 +520,16 @@ void far setOption(char *option)
 		setSwitch(&windowsProgram, *p);
 		break;
 #endif
-	case 'c':			/* done already: earlySwitch(), the start-up module, MAIN.C */
 #ifdef TDW
+	case 'c':			/* done already: earlySwitch() */
 	case 't':
-#else
-	case 'm':
-#ifndef TD286
-	case 'y':
-#endif
-#endif
 		break;
+#else
+#ifndef TD286
+	case 'y':			/* MAIN.C */
+		break;
+#endif
+#endif
 	case 'h':
 	case '?': {
 #ifdef TDW
@@ -511,5 +566,8 @@ void far earlySwitch(char *option)
 		if (*p == 'p')
 			mustSavePalette++;
 #endif
+		break;
+	default:
+		break;
 	}
 }

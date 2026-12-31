@@ -1,5 +1,6 @@
 /* tprof: seg018 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg022 */
 /* LEAVE.C: the end of the profiler. Turbo Debugger has the same functions in RESIDENT.C, with much more around them */
 #include "AREAWIN.H"
 #include "TASKS.H"

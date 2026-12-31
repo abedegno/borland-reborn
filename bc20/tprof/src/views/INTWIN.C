@@ -1,5 +1,6 @@
 /* tprof: ovr082 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr091 */
 /* INTWIN.C: the Interrupts window. The first pane has the interrupts that are watched, the second what was counted for the
    subfunctions, or the last calls, and the third the settings and the sums of the selected interrupt. INTCOUNT.C does the
    counting */
@@ -284,9 +285,9 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 
 char * far subfunctionLineText(unsigned n, window far *w)
 {
+	interruptsData *d = ((window *)w)->data;
 	unsigned long time, calls;
 	interruptEvent *e;
-	interruptsData *d = ((window *)w)->data;
 
 	switch (d->shows) {
 	case SHOW_EVENTS:
@@ -351,8 +352,8 @@ int far pascal openInterruptWindow(place *size)
 			d = w->data;
 			d->shows = SHOW_CALLS;
 			selectPane(w, INTERRUPTS_PANE);
-			if ((d->interrupts = newFunctionPane((lineText)watchedLine, 0, (lineCounter)interruptsWatched, w)) == 0
-			|| (d->counts = newFunctionPane((lineText)subfunctionLineText, 0, (lineCounter)secondSize, w)) == 0)
+			if ((d->interrupts = NEW_LINES(watchedLine, interruptsWatched, w)) == 0
+			|| (d->counts = NEW_LINES(subfunctionLineText, secondSize, w)) == 0)
 				return noRoomForWindow(w);
 			redraw = 1;
 			setCurrentTitle(w, interruptsTitle);
@@ -526,7 +527,7 @@ int far selectCommonInterrupts(window *w)
 			showMessage(&errors[TOO_MANY_INTERRUPTS]);
 			break;
 		}
-		if ((n = pickFromList(&headings[PICK_INTERRUPT], offeredInterrupt, 0, countUsualOnes, 0, 0, FIND_NOTHING)) == 0)
+		if ((n = pickFromList(&headings[PICK_INTERRUPT], offeredInterrupt, WITHOUT_VALUE countUsualOnes, 0, 0, FIND_NOTHING)) == 0)
 			break;
 		watchNumber(commonInterrupts[n - 1].number, w);
 	}

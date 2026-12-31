@@ -13,27 +13,37 @@
 #include "SYMLOAD.H"
 #include "OVERLAYS.H"
 #include "PASUNITS.H"
+#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+#include "WINPROG.H"
+#include "LOADPROG.H"
+#endif
 
 /* variables that the headers declare */
 char withOverlays;
-PRIVATE segmentRecord segmentBefore;
-char currentLanguage;
-debugHeader headerOfSymbols;
-PRIVATE symbolTables tablesOfSymbols;
-PRIVATE address lastLineAddress;
-PRIVATE int segmentFoundNumber;
-list *directoriesToSearch;
 symbol far *foundSymbol;
-PRIVATE char classWanted;
+debugHeader headerOfSymbols;
+debugExtension debugExtra;
+#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+long unusedLong;
+void far *lastProbe;
+#endif
+int chosenModule;
 char spelledName[NAME_SIZE];
+char currentLanguage;
+list *directoriesToSearch;
+PRIVATE symbolTables tablesOfSymbols;
+
+/* and what is kept from the last search. match: _BSS of 3.0 shows this order */
 #ifdef PROFILER
 int codeLineBytes;
 #endif
-static int moduleOfLastLine;	/* what was found for lastLineAddress: the module, */
-static int fileOfLine;		/* the file (its number among all) */
-static int recentLine;		/* and the line; negative when the address is inside the line */
-int chosenModule;
-debugExtension debugExtra;
+PRIVATE address lastLineAddress;	/* the last address whose line was looked up */
+static int recentLine;			/* what was found for it: the line; negative when the address is inside the line, */
+static int fileOfLine;			/* the file (its number among all), */
+static int moduleOfLastLine;		/* and the module */
+PRIVATE int segmentFoundNumber;		/* the number of segmentBefore, or 0 */
+PRIVATE segmentRecord segmentBefore;	/* the segment of the last address that was looked up */
+PRIVATE char classWanted;		/* of a symbol. 0: anything but typedefs and tags; otherwise only this SC_ */
 
 /* Turbo Debugger for Windows and Turbo Debugger 286 have SEARCH.C, SYMRECS.C, this file, SYMBOLS.C and NAMELIST.C as one module, in
    this order; in the first the last function of SYMRECS.C is at the end, the second does not have it */
@@ -173,6 +183,10 @@ FOR_FILE void far findTheSegmentAt(address *at)
 		} else
 			segmentFoundNumber = 0;
 	}
+#if defined(BC30) && !defined(PROFILER) && !defined(TD286)
+	else if ((windowsProgram ? selectors[segmentBefore.segment] : segmentBefore.segment) != at->segment)
+		segmentFoundNumber = 0;		/* it is that of another module (inferred) */
+#endif
 }
 
 /* the record of the module that AT is in, or 0 */
@@ -397,9 +411,16 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 					strcat(name, separators[language - 1]);
 					strncat(name, functions, NAME_SIZE - strlen(name) - 3);
 					strcpy(functions, name);
+#if defined(BC30) && !defined(TD286)
+					if (around.parent)
+						around = *scopeRecordAt(around.parent);
+					else
+						break;
+#else
 					if (!around.parent)
 						break;
 					around = *scopeRecordAt(around.parent);
+#endif
 				}
 				around = *scopeRecordAt(number);
 			}
@@ -520,8 +541,26 @@ int far pascal nameAddress(address *at, char *to, char what)
 int far pascal nameAddress(address *at, char *to, char what)
 {
 	int kind;
+#if defined(TD286) || defined(PROFILER)
 
 	kind = nameOf(at, to, what);
+#else
+	savedTable far *t;
+	savedTable far *now;
+
+	if ((kind = nameOf(at, to, what)) == 0 && isWindows() && !segmentFoundNumber) {
+		now = currentTable;		/* AT may be in another module of the program whose symbols are kept */
+		firstTable();
+		while (!segmentFoundNumber && (t = nextTable()) != 0)
+			if (t != now) {
+				useSavedTable(t);
+				if ((kind = nameOf(at, to, what)) != 0)
+					break;
+			}
+		useSavedTable(now);
+		forgetLastFound();
+	}
+#endif
 	return kind;
 }
 
@@ -565,8 +604,12 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 	to->offset = to->segment = 0;		/* until the end: the number of the best line, and how far it is off */
 	line = lineRecordAt(first = number);
 	while (left--) {
+#if defined(BC30) && !defined(TD286)
+		if ((more = line->number - p->line) == 0) {
+#else
 		more = line->number - p->line;
 		if (more == 0) {
+#endif
 			if (tablesInFile && number != first && (buffered == 1 || buffered == BUFFERED_LINES))
 				line = lineRecordAt(number - 1) + 1;
 			to->offset = number;
@@ -584,19 +627,22 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 			if (number != first && line[-1].offset == line->offset)
 				result = 3;
 #ifdef BC30
-			if (!all)
-				break;
-			else {
+			if (all) {
 				lineCode *found;
 
 				found = newZeroed(sizeof(lineCode));
+#if defined(PROFILER) || defined(TD286)
 				found->at.segment = s.segment;
+#else
+				found->at.segment = windowsProgram ? selectors[s.segment] : s.segment;
+#endif
 				found->at.offset = line->offset;
 				found->distance = 0;
 				found->how = result;
 				addItem(all, found);
-				result = 2;
-			}
+			} else
+				break;
+			result = 2;
 #else
 			break;
 #endif

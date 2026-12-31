@@ -8,7 +8,24 @@
 /* ---- BREAKWIN.C. The window has a list of the breakpoints, which is its first pane, and beside it a
    description of the selected one */
 #ifdef BC30
+#ifndef TD286				/* match: the order of the entries */
+int far pascal openBreakpointWindow(int n, place *size);
+int far pascal addressOfCurrentEntry(window *w, address *to);
+void far pascal codeAtHere(address *to);
+#endif
 void far pascal logAction(breakpoint *b, breakAction *a);	/* for a BA_LOG: the place and the value go to the log */
+#ifndef TD286
+void far changeBreakpointDialog(int n);
+int far removeThisBreak(window *w);
+int far removeAllBreakpoints(window *w);
+int far inspectBreakpoint(window *w);
+void far addBreakpointDialog(void);
+int far editBreakpointOptions(void);
+breakpoint * far pascal selectedBreakpoint(window *w);
+void far breaksClosed(window *w);
+void far splitBreakpointPane(window *w);
+void far actionLine(breakAction *a, char *to);
+#endif
 #else
 void far pascal logAction(breakpoint *b);		/* for a BA_LOG: its place and the value go to the log */
 #endif
@@ -46,6 +63,9 @@ extern signed char showsDraft;		/* the window describes `draft' ... */
 #define DRAFT_OFF	(-1)		/* ... if it is not this */
 #define DRAFT_ON	1
 #ifdef BC30
+#ifndef TD286
+extern breakpoint draftOwner;
+#endif
 extern breakCondition draft;
 #else
 extern breakpoint draft;		/* what the dialog for hardware breakpoints has made until now */
@@ -53,8 +73,8 @@ extern breakpoint draft;		/* what the dialog for hardware breakpoints has made u
 
 /* ---- HWDIALOG.C */
 void far addHardwareBreakpoint(void);	/* the command of the Breakpoints menu */
-#ifdef BC30
-int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount);	/* 0 when the user gave up */
+#ifdef BC30				/* and setHardwareOptions() is in BRKGROUP.H */
+void far askGroups(void);		/* GROUPDLG.C: "Group" of the Breakpoints window */
 #else
 int far setHardwareOptions(void);	/* of the selected breakpoint, which must be a global one */
 #endif

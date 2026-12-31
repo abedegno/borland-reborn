@@ -14,6 +14,7 @@
    original has none.
    Turbo Debugger for Windows has the hook, but installKeyboardHook() is empty there, so nothing reaches it */
 #include <dos.h>
+#include "PRIVATE.H"
 #include "VECTORS.H"
 #include "KEYLOG.H"
 #include "TOOLS.H"
@@ -23,8 +24,6 @@
 #ifndef TD286L
 char filesBusy = 0;			/* handleKeyFiles() runs */
 #endif
-static unsigned callersSS;		/* the stack while the hook uses its own */
-static unsigned callersSP;
 unsigned callersAX, returnedAX;
 
 /* The hook's stack. bug (run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
@@ -39,7 +38,14 @@ unsigned callersAX, returnedAX;
 #else
 #define HOOK_STACK	_keyHookStack + HOOK_STACK_SIZE
 #endif
-static char keyHookStack[HOOK_STACK_SIZE];
+#ifdef BC30				/* only here the mistake was put right (read, not run) */
+#define FILES_STACK	DGROUP:_keyHookStack + HOOK_STACK_SIZE
+#else
+#define FILES_STACK	HOOK_STACK
+#endif
+ONLY_HERE char keyHookStack[HOOK_STACK_SIZE];
+ONLY_HERE unsigned callersSS;		/* the program's stack, while the hook uses its own */
+ONLY_HERE unsigned callersSP;
 
 #ifndef TD286L
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */
@@ -52,7 +58,7 @@ void far handleKeyFiles(void)
 		asm	mov	DGROUP:callersSP, sp
 		asm	push	ds
 		asm	pop	ss
-		asm	mov	sp, OFFSET HOOK_STACK
+		asm	mov	sp, OFFSET FILES_STACK
 		asm	push	dx
 		asm	push	cx
 		asm	push	bx

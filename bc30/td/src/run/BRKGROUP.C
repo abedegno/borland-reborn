@@ -117,9 +117,10 @@ void far breakInModule(int module)
 			n--;
 			for (;;) {
 				at.offset = nextFunction(&n, first, end, &name);
-				if (n == 0)
+				if (n != 0)
+					setBreakpoint(&at, group);
+				else
 					break;
-				setBreakpoint(&at, group);
 			}
 		}
 	}

@@ -24,7 +24,12 @@
 #include "TEXTS.H"
 #include "DISASM.H"
 #include "OVERLAYS.H"
+#include "LISTPANE.H"
 #include "STACKWIN.H"
+#if defined(BC30) && !defined(TD286)
+#include "LOADPROG.H"
+extern list *knownVirtuals;	/* of CLASSES.C: the names of the virtual functions that have a slot already */
+#endif
 #include "ASK.H"
 
 /* the overlays, in the order that the linker gives them */
@@ -90,16 +95,16 @@ otherName otherNames[] = {
 
 char *truthTexts[] = { "False", "True" };
 
-static int passedByReference;			/* the argument asked for last is a var parameter, or a string of Pascal */
 int foundMember;
 
 /* the text of a type grows from the inside out: see joinTexts() */
-static char *joinSpace;			/* the free space behind the text */
 static char *joinResult;
+static char *joinSpace;			/* the free space behind the text */
 #ifdef TD286
 #define typeLength	lengthSoFar	/* match: for the order of the variables, see SYMTAB.H */
 #endif
 static unsigned char typeLength;
+static int passedByReference;			/* the argument asked for last is a var parameter, or a string of Pascal */
 
 /* ---- overlay 1: the value of a variable as text */
 
@@ -277,10 +282,18 @@ void far pascal charactersText(address *at, char *to, int room, int limit, int w
 				inQuotes = 1;
 			}
 		}
+#if defined(BC30) && !defined(TD286)
+		if ((c = strlen(text)) < room && appendIfFits(to, text, 0)) {
+			end += c;
+			room -= c - 1;
+		} else
+			break;
+#else
 		if ((c = strlen(text)) >= room || !appendIfFits(to, text, 0))
 			break;
 		end += c;
 		room -= c - 1;
+#endif
 		n++;
 		at->offset++;
 	}
@@ -396,7 +409,7 @@ void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, i
 	if ((bits & ~LAST_MEMBER) == IS_FLAGGED) {
 		*bit = 0;
 #ifdef BC30
-		if (!anyVirtuals || !(bits & LAST_MEMBER))	/* behind virtual parents the place comes from the object */
+		if (!(anyVirtuals && bits & LAST_MEMBER))	/* behind virtual parents the place comes from the object */
 #endif
 			*offset = m->name;
 	} else if (!(bits & IS_FLAGGED) && (bits = bits & WIDTH_MASK) != 0) {
@@ -610,7 +623,11 @@ char typeClasses[] = {
 /* 30 */	TC_OTHER, TC_REAL, TC_ARRAY, TC_POINTER, TC_POINTER, TC_POINTER,
 #ifndef TD286
 	TC_CHOICE, TC_CHOICE,
+#ifdef BC30
+/* 38 */	TC_POINTER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_POINTER, TC_POINTER
+#else
 /* 38 */	TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_POINTER, TC_POINTER
+#endif
 #endif
 };
 
@@ -815,7 +832,8 @@ void far pascal putValue(int type, char *to, address *at, int brief, char where)
 #ifdef TD286
 		goto close;		/* match: from two calls of strcat() that compiler would keep the first, and not the second */
 #else
-		strcat(to, closeObject[isPascal]);
+		else
+			strcat(to, closeObject[isPascal]);
 #endif
 	}
 		break;
@@ -1049,8 +1067,14 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 	address stack;
 	unsigned next;		/* the caller's BP */
 	int i;			/* match: also the end of the text, as END. Two variables do not both get DI */
+#if defined(BC30) && !defined(TD286)
+	savedTable TABLE_FAR *table;	/* the symbols of now: modules of Windows have their own */
+#endif
 
 	place = *at;
+#if defined(BC30) && !defined(TD286)
+	table = currentTable;
+#endif
 	stack.segment = programStack;
 	dropHistory();
 	next = bp;
@@ -1065,16 +1089,17 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 	while (l->count < MOST_CALLS && enoughMemory(0x800)) {
 		int number;
 
+#if defined(BC30) && !defined(TD286)
+		useTableFor(place.segment);
+		number = scopeOfAddress(&place);
+		if (number) {
+#else
 		if ((number = scopeOfAddress(&place)) != 0) {
+#endif
 			char text[LONGEST_TEXT];
 			scope block;
-#if defined(BC30) && !defined(TD286)
-			address entry;
-			symbol function;
-#else
 			symbol function;
 			address entry;
-#endif
 			int kind;
 			activation call;
 
@@ -1082,7 +1107,7 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 			entry.segment = place.segment;
 			entry.offset = block.offset;
 			if ((kind = nameAddress(&entry, text, NAME_ANY)) == 0)
-				return 0;
+				break;
 			i = (int)(text + strlen(text));
 			/* bug (read, not run): without a symbol FUNCTION keeps what was on the stack, or the function before;
 			   its flags are used below */
@@ -1112,15 +1137,23 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 					*END = 0;
 			} else
 				nameText(moduleOfAddress(&entry)->name, text);
+#if defined(BC30) && !defined(TD286)
+			if (addPair(l, copyText(text), cloneBlock(&call, sizeof(activation)))) {
+				if (kind == NAME_LINE)
+					break;
+			} else
+				break;
+#else
 			if (!addPair(l, copyText(text), cloneBlock(&call, sizeof(activation))))
 				return 0;
 			if (kind == NAME_LINE)
 				return 0;
+#endif
 			if (function.flags & SC_HAS_FRAME) {
 				char isFar = 0;
 
 				if (next < bp)
-					return 0;
+					break;
 				stack.offset = bp + (function.flags >> 4 << 1);	/* the return address */
 				if ((typeNumbered(function.type)->info & CONVENTION) >= FAR_C) {
 					stack.offset += 2;
@@ -1147,10 +1180,10 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 						break;
 					}
 				if (i == 8)
-					return 0;
+					break;
 				if (beforeFrame(&entry, &bp)) {
 					if (next < bp)
-						return 0;
+						break;
 					stack.offset = bp = next;
 					next = readWord(&stack);
 				}
@@ -1162,11 +1195,11 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 			activation call;
 
 			if (!isWindows())
-				return 0;
+				break;
 			if (next < bp)
-				return 0;
+				break;
 			if (!bp)
-				return 0;
+				break;
 			symbolicAddress(&place, text, NAME_ANY);
 			call.scope = 0;
 			call.at = place;
@@ -1178,17 +1211,30 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 				stack.offset += 4;
 				place.segment = readWord(&stack);
 			}
+#if defined(BC30) && !defined(TD286)
+			if (addPair(l, copyText(text), cloneBlock(&call, sizeof(activation)))) {
+				stack.offset = bp = next;
+				next = readWord(&stack);
+				next &= ~1;
+			} else
+				break;
+#else
 			if (!addPair(l, copyText(text), cloneBlock(&call, sizeof(activation))))
 				break;
 			stack.offset = bp = next;
 			next = readWord(&stack);
 			next &= ~1;
+#endif
 		}
 #else
 		} else
 			break;
 #endif
 	}
+#if defined(BC30) && !defined(TD286)
+	if (isWindows())
+		useSavedTable(table);
+#endif
 	return 0;
 }
 
@@ -1445,7 +1491,12 @@ char * far pascal twoColumns(int width, char *left, char *right)
 	int rightLength;
 	int leftLength;
 
+#if defined(BC30) && !defined(TD286)
+	rightLength = strlen(right);
+	room = (rightLength ? width - rightLength : LONGEST_TEXT) - 1;
+#else
 	room = ((rightLength = strlen(right)) != 0 ? width - rightLength : LONGEST_TEXT) - 1;
+#endif
 #ifndef TD286
 	leftLength = strlen(left);
 	if (leftLength) {
@@ -1547,11 +1598,20 @@ int far pascal putNthMemberName(int number, char *to, int n, int which)
 		bits = m->bits;
 		if (m->name && isMember(bits) && isAccepted(which, bits))
 			n--;
+#if defined(BC30) && !defined(TD286)
+		if (n > 0) {
+			if (isLast(m->bits))
+				return n;
+			m = following(m, number);
+		} else
+			break;
+#else
 		if (n <= 0)
 			break;
 		if (isLast(m->bits))
 			return n;
 		m = following(m, number);
+#endif
 	}
 	foundMember = numberOfRecord(m, T_MEMBERS);
 	bits = m->bits;
@@ -1703,11 +1763,11 @@ unsigned far pascal numberOfParts(int type, address *at, int from, unsigned coun
 
 	place = *at;
 	n = 1;
-#ifndef TD286
+#if defined(TD286) || defined(BC30)
+	if ((partType = type) == 0)
+#else
 	partType = type;
 	if (!partType)
-#else
-	if ((partType = type) == 0)
 #endif
 		return 1;
 	t = followToPointer(&place, &partType, count, 0, &where);
@@ -1731,12 +1791,21 @@ unsigned far pascal numberOfParts(int type, address *at, int from, unsigned coun
 	case TID_SPECIAL:
 		n += functionArguments(at, 0, 0);
 		break;
+#ifdef BC30
+	case TID_LABEL:
+		break;
+#endif
 	case TID_ARRAY:
 	case TID_PARRAY:
 		if (!from && !count) {
 			unsigned elements;
 
+#if defined(BC30) && !defined(TD286)
+			elements = elementCount(t, typeSize(t->to));
+			if (elements == 0xFFFF)
+#else
 			if ((elements = elementCount(t, typeSize(t->to))) == 0xFFFF)
+#endif
 				n = 0xFFFF;
 			else
 				n += elements;
@@ -1758,8 +1827,10 @@ unsigned far pascal numberOfParts(int type, address *at, int from, unsigned coun
 		}
 		n += count;
 		break;
+#ifndef BC30
 	case TID_LABEL:
 		break;
+#endif
 	default:
 		n++;
 	}
@@ -1839,12 +1910,22 @@ int far pascal nthMember(int number, int *n, unsigned *offset, int *slot,
 		bits = m->bits;
 		if (isMember(bits) && m->name && isAccepted(which, bits))
 			(*n)--;
+#if defined(BC30) && !defined(TD286)
+		if (*n > 0)
+			skipOverMember(m, bit, offset, slot);
+		else
+			break;
+		if (isLast(bits))
+			return foundMember = 0;
+		m = following(m, number);
+#else
 		if (*n <= 0)
 			break;
 		skipOverMember(m, bit, offset, slot);
 		if (isLast(bits))
 			return foundMember = 0;
 		m = following(m, number);
+#endif
 	}
 	if (!(bits & IS_FLAGGED))
 		*width = bits & WIDTH_MASK;
@@ -1886,7 +1967,7 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 			return partType;
 		copy = *(typeBuffer far *)t;
 		id = copy.type.id;
-#if defined(TD286) && defined(BC30)
+#ifdef BC30
 		if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER
 		    && id != TID_MEMBER_POINTER)
 #else
@@ -2435,17 +2516,29 @@ void far pascal localsOfFunction(pairs *l, int number, unsigned bp)
 		if (!block.parent)
 			return;
 		if (block.function) {
+#if defined(BC30) && !defined(TD286)
+			symbol far *s;
+#endif
 			address stack;
-#ifdef BC30
+#if defined(BC30) && defined(TD286)
 			symbol far *s;
 #endif
 
 			s = symbolEntryAt(block.function);
+#if defined(BC30) && !defined(TD286)
+			if (s->flags & SC_HAS_FRAME) {
+				stack.segment = programStack;
+				stack.offset = bp;
+				bp = bp < programBp ? programBp : readWord(&stack);
+			} else
+				return;
+#else
 			if ((s->flags & SC_HAS_FRAME) == 0)
 				return;
 			stack.segment = programStack;
 			stack.offset = bp;
 			bp = bp < programBp ? programBp : readWord(&stack);
+#endif
 		}
 		number = block.parent;
 	}
@@ -2578,6 +2671,14 @@ int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsign
 
 	*mask = 0;
 	if (number) {
+#if defined(BC30) && !defined(TD286)
+		unsigned offset, base;
+		int first;
+		int isName;			/* 0 when nothing in the symbol table has this name */
+		member far *m;
+		char *text;
+		char room[NAME_SIZE];
+#else
 #ifdef BC30
 		char room[NAME_SIZE];
 		char *text;
@@ -2590,6 +2691,7 @@ int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsign
 		int isName;			/* 0 when nothing in the symbol table has this name */
 #endif
 		member far *m;
+#endif
 
 #ifndef BC30
 		offset = 0;

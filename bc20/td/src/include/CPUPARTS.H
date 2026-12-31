@@ -10,6 +10,9 @@
 #define FLAGS_PANE	3
 #define STACK_PANE	4
 #define DATA_PANE	5
+#if defined(BC30) && !defined(TD286)
+#define SELECTORS_PANE	6		/* of a Windows program only */
+#endif
 
 #define CPU_386		3		/* cpuType */
 
@@ -59,9 +62,11 @@ extern char itemTypes[], lineBytes[];		/* by DA_: the type of a value, and the b
 extern int flagMasks[];				/* by the line of the flags pane */
 int far countBytesBefore(window *w, int n);	/* how far line N of the code pane is from the first one */
 void far dropCodeLines(cpuData *d);		/* make the lines of the code pane again */
+#ifdef TD286
 void far redrawLinesOfMemory(window *w, memoryPane *p, int what);
 int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key);
 int far trackMemoryBars(window *w, memoryPane *p, int what);
+#endif
 int far pascal selectedData(address *to, window *w);	/* what the cursor of the data pane is on; the answer is that of byteAtColumn() for
 							   CHARACTER */
 void far clipOfCpuRegisters(window *w, int what);		/* paneType.clip */
@@ -87,6 +92,19 @@ int far colourOfFlag(int n, window *w);
 /* ---- CPUWIN.C */
 void far pascal selectedWord(address *to, cpuData *d);	/* the address of the selected line of the stack pane */
 void far showLineOfProgram(window *w);			/* the arrow goes to the line with the program's place */
+#ifndef TD286
+/* the pane with the selectors: CPUPANES.C ... */
+void far showSelectors(window *w, int what);
+int far selectorsTakeKey(window *w, int key);
+void far clipOfSelectors(window *w, int what);
+int far trackSelectors(window *w, int what);
+int far colourOfSelector(window *w, int line);
+/* ... and CPUWIN.C */
+void far chooseSelector(window *w);
+void far examineSelector(window *w);
+void far scrollSelectors(window *w, int *lines);
+void far selectorLine(char *to, int line, window *w);
+#endif
 #endif
 
 #endif

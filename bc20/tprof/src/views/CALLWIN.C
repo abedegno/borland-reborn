@@ -1,5 +1,6 @@
 /* tprof: ovr083 ovr084 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr092 ovr093 */
 /* CALLWIN.C: the Callers window. The first pane has the areas for which it was noted who called them, the second the ways
    on which the program came to the selected one: the callers, and how often. The functions of the panes are in an overlay
    of their own */
@@ -118,10 +119,17 @@ static area far * near pascal selectedArea(window *w)
    bug (read, not run): a count that is 0 in its low 16 bits, or negative there, changes that order again */
 int far compareCallFrequency(pair *a, pair *b)
 {
+#ifdef BC30
+	register callerRecord *path;	/* match: register */
+	register int callsB;	/* match: register */
+	int callsA;
+	int number = 0;
+#else
 	int number = 0;
 	register callerRecord *path;	/* match: register */
 	register int callsB;	/* match: register */
 	int callsA;
+#endif
 
 	callsA = 0;
 	callsB = 0;
@@ -276,13 +284,13 @@ int far callerCount(int path)
 /* one of the callers in the selected path, or 0 */
 static area far * far pickCaller(window *w)
 {
-	int n;
 	callersData *d = w->data;
 	int path;
+	int n;
 
 	path = (int)secondOf(d->paths, d->pathLines->line);
 	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)
-	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, 0, (lineCounter)callerCount, 0,
+	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, WITHOUT_VALUE (lineCounter)callerCount, 0,
 		(void far *)(long)path, FIND_NOTHING)) != 0)
 		return *(callersOfPath(calledArea, path) + n - 1);
 	return 0;
@@ -382,8 +390,8 @@ void far refreshCallersWindow(window *w)
 int far calledKey(window *w, int key)
 {
 	int line;
-	int answer;
 	callersData *d = w->data;
+	int answer;
 
 	answer = listKey(w, DATA(w)->areaLines, key);
 	if (d->shownLine != (line = d->areaLines->line)) {

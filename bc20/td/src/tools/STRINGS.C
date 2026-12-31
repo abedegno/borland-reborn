@@ -7,6 +7,9 @@
 /* td bc30: ovr174 */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"
+#if defined(PROFILER) && !defined(INSTALLER)
+#include "ADDRTEXT.H"		/* isNameStart() and isNameCharacter() */
+#endif
 #include "TEXTS.H"
 
 #if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)

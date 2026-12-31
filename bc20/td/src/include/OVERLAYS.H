@@ -17,13 +17,13 @@ int far pascal inStub(unsigned segment);
 void far findOverlays(void);		/* only whether the program has overlays: sets withOverlays */
 #endif
 void far lookForOverlayNames(void);
-#ifndef TDW
-int far pascal compareInOverlayCode(address *at, segmentRecord far *s);
-#endif
 void far stubCodeOffset(address *at);
 int far atMovableEntry(address *at);
 void far overlayHook(void);	/* the overlay manager calls it when it has loaded an overlay, or let one go */
 void far pascal behindStub(address *at, int flow);
+#ifndef TDW
+int far pascal compareInOverlayCode(address *at, segmentRecord far *s);
+#endif
 extern unsigned overlayInstruction;		/* INT 3Fh, or the program's own number: the first word of a stub */
 void far pascal setMonitorOverlayHook(void far *pointer);	/* plantHookHere() when TD386 runs */
 

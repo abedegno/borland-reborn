@@ -42,8 +42,13 @@
 #define LOGGING_TEXT	"Logging       On"
 #endif
 
+#if defined(BC30) && !defined(TD286)		/* match: the order in memory */
+static list *logLines;
+#endif
 static readFile *logFile;			/* or 0 */
+#if !defined(BC30) || defined(TD286)
 static list *logLines;				/* texts; at most logLength of them */
+#endif
 #ifndef TD286					/* TD286.EXE knows nothing of Windows */
 static list *typedHandles;			/* what was typed as a starting handle */
 #endif
@@ -56,7 +61,7 @@ char globalHeapText[] = "Global heap", localHeapText[] = "Local heap", moduleLis
 #endif
 
 extern menuItem MENU_FAR logItems[];
-#ifdef BC30
+#if defined(BC30) && defined(TD286)
 void far clipOfLog(window *w, int what);
 #endif
 
@@ -104,7 +109,7 @@ int far markLogLine(window *w, int what)
 
 #ifdef BC30
 /* the visitor of forSelectedLines(): line N of the log goes to the clipboard. 0 when there is no memory */
-static int far copyLogLine(int n, void *context)
+int far copyLogLine(int n, void *context)
 {
 	clip *c;
 	char *text;
@@ -299,6 +304,10 @@ int far closeLogFile(window *w)
 {
 	if (logFile) {
 		logFile->flags &= ~RF_KEEP;
+#if defined(BC30) && !defined(TD286)
+		while (0)
+			;		/* match: the compiler takes logFile from memory again behind it. Some empty statement stood here */
+#endif
 		closeFile(logFile->handle);
 		logFile = 0;
 		showLogTitle(w);
@@ -428,17 +437,17 @@ extern dialogItem infoItems[];
 dialog infoDialog = { { 0, 0 }, { 35, 13 }, 1, 0, 0, 1, "Windows information", infoItems };
 dialogItem infoItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Display" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, globalHeapText, 'G', { 0 }, 606, HT_HEAP_LIST },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, localHeapText, 'L', { 0 }, 606, HT_HEAP_LIST },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, moduleListText, 'M', { 0 }, 606, HT_HEAP_LIST },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, globalHeapText, 'G', { 0 }, BY_VERSION(606, 620), HT_HEAP_LIST },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, localHeapText, 'L', { 0 }, BY_VERSION(606, 620), HT_HEAP_LIST },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, moduleListText, 'M', { 0 }, BY_VERSION(606, 620), HT_HEAP_LIST },
 	{ DI_TEXT, { 1, 5 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Start at" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Top", 'T', { 0 }, 607, HT_HEAP_START },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Bottom", 'B', { 0 }, 607, HT_HEAP_START },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Handle", 'H', { 0 }, 607, HT_HEAP_START },
-	{ DI_INPUT, { 2, 10 }, { 18, 1 }, DF_STOP | DF_GROUP, "Starting handle", 'S', { &typedHandles }, 608, HT_HEAP_HANDLE },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Top", 'T', { 0 }, BY_VERSION(607, 621), HT_HEAP_START },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Bottom", 'B', { 0 }, BY_VERSION(607, 621), HT_HEAP_START },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Handle", 'H', { 0 }, BY_VERSION(607, 621), HT_HEAP_START },
+	{ DI_INPUT, { 2, 10 }, { 18, 1 }, DF_STOP | DF_GROUP, "Starting handle", 'S', INPUT_OF(&typedHandles, PASTE_ANY), BY_VERSION(608, 622), HT_HEAP_HANDLE },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 609, HT_HELP },
+	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(609, 623), HT_HELP },
 	{ DI_END }
 };
 

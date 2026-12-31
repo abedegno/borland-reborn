@@ -1,5 +1,6 @@
 /* tprof: seg007 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg009 */
 /* FILESWIN.C: the File activity window, and the record of the files that the program opens, reads, writes and closes. The first
    pane has the files, the second all events in the order of time or of duration, the third what is known of the selected file */
 #include "ACTIVITY.H"
@@ -562,7 +563,8 @@ void far fileOpened(int handle, char *name, char how)
 	unsigned long now;
 	fileRecord *f;
 
-	if ((f = newRecord(sizeof(fileRecord))) == 0) {
+	f = newRecord(sizeof(fileRecord));
+	if (!f) {
 		if (wraps) {
 			disposeFile(listItem(fileRecords, 1));
 			removeRange(fileRecords, 1, 1, 1);
@@ -599,7 +601,8 @@ void far fileClosed(int went)
 	unsigned long now;
 	fileRecord *f;
 
-	if ((f = fileWithHandle(waitingHandle)) != 0) {
+	f = fileWithHandle(waitingHandle);
+	if (f) {
 		f->closed = callStart;
 		if (!profileMode)
 			f->closed += totalTime - startTicks;
@@ -628,7 +631,8 @@ void far addTransfer(int bytes, char went, char writes)
 	fileRecord *f;
 	transfer *t;
 
-	if ((f = fileWithHandle(waitingHandle)) != 0) {
+	f = fileWithHandle(waitingHandle);
+	if (f) {
 		totals = writes == 0 ? &f->reads : &f->writes;
 		totals->bytes += (unsigned)bytes;
 		totals->count++;
@@ -896,6 +900,7 @@ int far displayOptionsEvent(dialog *d, int item, int event)
 				changeOfKind(frontWindow, W_FILES);
 			}
 		}
+		break;
 	}
 	return 0;
 }

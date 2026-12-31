@@ -3,7 +3,8 @@
 /* td bc30: ovr146 */
 /* SYMRECS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
    current module and language. In the profiler this is one module with ADDRLOOK.C, which includes it */
-#ifndef SYMRECS_END				/* ADDRLOOK.C in Turbo Debugger for Windows takes the last function alone */
+#if !defined(SYMRECS_END) && !defined(SYMRECS_CHOICE)	/* ADDRLOOK.C in Turbo Debugger for Windows takes loadSymbolsFor() alone, NAMELIST.C in
+						   TD286.EXE of 3.0 the functions behind it */
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
 #include "FILES.H"
@@ -17,6 +18,7 @@
 #include "TEXTS.H"
 #ifdef BC30
 #include "NAMEHASH.H"
+#include "EXPR.H"
 #endif
 
 moduleRecord far * far pascal moduleRecordAt(int number)
@@ -169,7 +171,7 @@ typeRecord far * far pascal typeNumbered(int number)
 	return rawTypeAt(number);
 }
 
-#if !defined(PROFILER) && (!defined(TD286) || defined(BC30))
+#if defined(BC30) || !defined(PROFILER) && !defined(TD286)
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
@@ -373,6 +375,20 @@ void far pascal assumeModuleNumber(int number)
 #endif /* SYMRECS_END */
 
 #if !defined(PROFILER) && !defined(TD286)
+#if defined(BC30) && !defined(TDW)
+/* SEGMENT belongs to a module of a Windows program: take the symbols of that module, when they are kept */
+void far useTableFor(unsigned segment)
+{
+	int number;
+
+	if (isWindows()) {
+		number = moduleOfSegment(segment);
+		if (number > 0)
+			useTable(dllName(number));
+	}
+}
+#endif
+
 #if defined SYMRECS_END || !defined TDW
 /* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
    A module without a file for them is not tried again */
@@ -381,16 +397,95 @@ int far loadSymbolsFor(unsigned segment)
 	int number;
 	char *name;
 
-	if (isWindows() && (number = moduleOfSegment(segment)) > 0 && moduleHasSymbols(number)
-			&& !moduleRejected(number) && moduleHandle(number) != symbolsModuleHandle) {
-		name = dllName(number);
-		if (hasSymbolFile(name)) {
-			loadNewTable(name, 0);
-			return 1;
+	if (isWindows()) {
+		number = moduleOfSegment(segment);
+		if (number > 0 && moduleHasSymbols(number) && !moduleRejected(number) && moduleHandle(number) != symbolsModuleHandle) {
+			name = dllName(number);
+			if (hasSymbolFile(name)) {
+				loadNewTable(name, 0);
+				return 1;
+			}
+			rejectModule(number);
 		}
-		rejectModule(number);
 	}
 	return 0;
+}
+#endif
+#endif
+
+#if defined(BC30) && !defined(SYMRECS_END)
+#if !defined(TD286) || defined(SYMRECS_CHOICE)
+/* ---- a line can have code in several places, as in a template: the user picks one of them */
+#include "VALUETXT.H"
+#include "ASK.H"
+#ifdef TD286
+#define FOR_LIST	static
+#else
+#define FOR_LIST
+#endif
+
+/* the same as symbolicAddress(); behind the address of a place in a function of a template comes the name of its class, which says for which
+   types the template was used */
+char far pascal symbolicAddressWithClass(address *at, char *to, char what)
+{
+	int number;
+
+	what = symbolicAddress(at, to, what);
+	if (what != NAME_GLOBAL && what != NAME_IN_MODULE) {
+		if ((number = scopeOfAddress(at)) != 0) {
+			int function;
+			typeRecord far *type;
+
+			if ((function = scopeRecordAt(number)->function) != 0) {
+				type = typeNumbered(symbolEntryAt(function)->type);
+				if (type->id == TID_SPECIAL) {
+					classNameTo(typeNumbered(CLASS_OF(type))->to, spelledName);
+					if (strchr(spelledName, '<')) {
+						strcat(to, blankText);
+						strncat(to, spelledName, NAME_SIZE - 1);
+					}
+				}
+			}
+		}
+	}
+	return what;
+}
+
+/* for pickFromList(): line N of the list ALL */
+FOR_LIST char * far codeText(int n, list *all)
+{
+	lineCode *c;
+
+	c = listItem(all, n);
+	symbolicAddressWithClass(&c->at, scratch, NAME_ANY);
+	return scratch;
+}
+
+FOR_LIST int far codeCount(list *all)
+{
+	return listCount(all);
+}
+
+int far chooseAddress(list *all, address *to)
+{
+	int n;
+
+	n = listCount(all);
+	if (n > 1)
+		n = pickFromList(&listTitles[PICK_ADDRESS], (lineText)codeText, (lineCounter)codeCount, 0, all, 0);
+	if (n) {
+		lineCode *c;
+
+		c = listItem(all, n);
+		*to = c->at;
+		return 1;
+	}
+	return 0;
+}
+
+int far compilerOptionsOf(int module)
+{
+	return headerOfSymbols.version > VERSION_3_00 ? *(int far *)recordAt(module, T_COMPILER_OPTIONS) : 0;
 }
 #endif
 #endif

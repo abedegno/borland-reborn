@@ -61,6 +61,10 @@ int far pascal assemble(address *at, char *text, int *error);	/* the instruction
 void far pascal setError(int error);				/* only the first one stays */
 void far pascal emitModrmBytes(operand *o, int reg);
 void far emitPrefixes(void);
+#ifdef BC30
+int far pascal encodeCoprocessor(int n);			/* the first of the encoders: see below */
+int far pascal encode186(int n);
+#endif
 int far pascal findKeyByValue(unsigned char *pairs, unsigned char value);
 int far pascal servesAs(operand *o, unsigned char kind);
 /* instruction N of names486[], names386[] and names286[], counted from 0 on, and INS_ N of the 8086.
@@ -75,11 +79,18 @@ int far pascal servesAs(operand *o, unsigned char kind);
 #define instructionSegment	atSegment
 #define instructionNumber	nameNumber
 #endif
+#ifdef BC30
+extern char dwordOperands;		/* match: the two in this order */
+#endif
 extern char longAddress;		/* the instruction needs prefix 67: addresses of 32 bits */
 extern char dwordOperands;		/* and prefix 66: operands of 32 bits */
 extern int instructionNumber;		/* INS_ of DISASM.H */
-extern char assembledBytes[10];
 extern int instructionSegment;		/* where the instruction is going to be */
+#if defined(BC30) && !defined(TD286)
+extern operand operand1, operand2, operand3;	/* match: declared here for the order of the variables of ASSEMBLE.C */
+extern int inputError;			/* ERROR_, or NO_ERROR */
+#endif
+extern char assembledBytes[10];
 
 /* ---- ASMOPER.C */
 void far pascal readInstructionOperand(operand *o);	/* from the current token on */

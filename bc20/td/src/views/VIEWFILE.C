@@ -50,13 +50,21 @@
 
 static char squeeze = 0;		/* expandTabs() makes one blank of tabs and of several blanks */
 
-/* sourceLine() keeps the last file open */
-static int fileKept;
-static fileView *viewKept;
-static int viewModule;			/* 0: none */
-
+/* sourceLine() keeps the last file open: fileKept and viewKept, with viewModule. 0: none */
+#if defined(BC30) && !defined(TD286)	/* match: the order of the variables */
 static char oneLine[LINE_SIZE];
 static int textAtColumn;			/* from textAtCursor(): where the text begins in its line. -1: there was none */
+static int viewModule;
+static int fileKept;
+static fileView *viewKept;
+#else
+static int fileKept;
+static fileView *viewKept;
+static int viewModule;
+
+static char oneLine[LINE_SIZE];
+static int textAtColumn;
+#endif
 
 static long far pascal seekLine(fileView *v, long line);
 static long far pascal countLines(fileView *v);
@@ -187,8 +195,12 @@ static void near pascal showMark(window *w, fileView *v, int height)
 		}
 		if (from - to > LONGEST_MARK)
 			from = to - (LONGEST_MARK + 2);
+#if defined(BC30) && !defined(TD286)
+		if ((n = smaller(smaller(from, width - 1), to + LONGEST_MARK)) > 0) {
+#else
 		n = smaller(smaller(from, width - 1), to + LONGEST_MARK);
 		if (n > 0) {
+#endif
 			area.left += larger(to, ARROW_COLUMNS);
 			area.right += n;
 			colourPart(areaAt(w->image), &w->frame, &area, MARKED(w));
@@ -518,8 +530,14 @@ end:			if ((shift = strlen(text)) >= width) {
 					unmark(w, v);
 				mouseSetsPlace = 1;
 				for (;;) {
+#if defined(BC30) && !defined(TD286)
+					do
+						;
+					while ((e = nextMouseEvent()) == 0);
+#else
 					while ((e = nextMouseEvent()) == 0)
 						;
+#endif
 #ifdef BC30
 					if (isRelease(e))
 						break;
@@ -605,8 +623,12 @@ static char * near pascal lineBefore(char *buffer, int room, readFile *f)
 		return 0;
 	*--p = c;
 	while (!done) {
+#if defined(BC30) && !defined(TD286)
+		if ((c = previousByteFrom(f)) == '\n') {
+#else
 		c = previousByteFrom(f);
 		if (c == '\n') {
+#endif
 			nextByteFromFile(f);
 			done = 1;
 			break;
@@ -714,7 +736,11 @@ static long far pascal countLines(fileView *v)
 }
 
 /* a new list of the texts of N lines from FIRST on; how many there are */
+#if defined(BC30) && !defined(TD286)
+static int far pascal readLines(fileView *v, list **to, long first, int n)
+#else
 static int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT int n)	/* match: register */
+#endif
 {
 	int got;
 	int wanted = n;
@@ -722,7 +748,7 @@ static int far pascal readLines(register fileView *v, list **to, long first, ONL
 	char *p;
 #endif
 	readFile *f;
-#ifndef PROFILER
+#if !defined(PROFILER) && (!defined(BC30) || defined(TD286))
 	unsigned i;
 #endif
 
@@ -739,6 +765,9 @@ static int far pascal readLines(register fileView *v, list **to, long first, ONL
 #ifndef PROFILER
 		long at;
 		unsigned char bytes[BYTES_IN_LINE];
+#if defined(BC30) && !defined(TD286)
+		unsigned i;
+#endif
 
 		at = first * BYTES_IN_LINE;
 		seekPosition(f, at, SEEK_SET);
@@ -789,8 +818,12 @@ int far pascal showCentred(window *w, fileView *v)
 
 	height = insideHeight(w);
 	if (v->top + height - 1 < v->atLine || v->atLine <= v->top) {
+#if defined(BC30) && !defined(TD286)
+		if ((v->row = height / 4) > v->atLine)
+#else
 		v->row = height / 4;
 		if (v->row > v->atLine)
+#endif
 			v->row = v->atLine;
 		v->top = v->atLine - v->row;
 	} else
@@ -829,8 +862,13 @@ int far pascal markView(window *w, fileView *v, int what)
 		last = (v->count == UNKNOWN_COUNT ? v->known : v->count) - 1;
 		barAreas(w, &verticalBar, &horizontalBar);
 		horizontal = (barWidth = widthOf(&horizontalBar) - 3) * v->shift / most + 1;
+#if defined(BC30) && !defined(TD286)
+		vertical = barHeight = heightOf(&verticalBar) - 2;
+		vertical = vertical > 1 && last > 0 ? (int)(v->top * (vertical - 1) / last) + 1 : 0;
+#else
 		vertical = (vertical = barHeight = heightOf(&verticalBar) - 2) > 1 && last > 0
 			? (int)(v->top * (vertical - 1) / last) + 1 : 0;
+#endif
 		if ((what & PM_VALUE_U) > PM_LINE) {
 			int n;
 
@@ -1193,18 +1231,28 @@ void far pascal changeBytes(window *w, fileView *v, list **history)
 
 /* a copy of the marked text, or the name at the cursor; 0 when there is none.
    bug (read, not run): when more than 80 characters are marked from right to left it should be the last 80, but it begins three too early */
+#if defined(BC30) && !defined(TD286)
+char * far pascal textAtCursor(fileView *v)
+{
+	int n;
+	char *p;
+	int size;
+#else
 char * far pascal textAtCursor(register fileView *v)
 {
 	int n;
 	register int size;
+#endif
 
 	textAtColumn = -1;
 	if (!(v->kind & FV_BYTES)) {
 		n = v->markFrom ? v->markLine - (int)v->top : v->row + 1;
 		strcpy(oneLine, listItem(v->lines, n));
 		if (v->markFrom) {
+#if !defined(BC30) || defined(TD286)
 			char *p;
 
+#endif
 			p = oneLine;
 			textAtColumn = v->markFrom;
 			if ((size = v->markTo - v->markFrom) < 0) {

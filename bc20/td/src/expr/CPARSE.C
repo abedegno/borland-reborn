@@ -187,7 +187,12 @@ int far scanCToken(void)
 			int isWrong = 0;
 
 			exprText++;
+#ifdef BC30
+			c = *exprText;
+			if (c == '.')
+#else
 			if ((c = *exprText) == '.')
+#endif
 				base = 10;
 			else if (c == 'x' || c == 'X') {
 				base = 16;
@@ -204,7 +209,12 @@ int far scanCToken(void)
 			} else if (c == 'b' || c == 'B') {
 				base = 2;
 				exprText++;
+#ifdef BC30
+				c = *exprText;
+				if (c != '0' && c != '1')
+#else
 				if ((c = *exprText) != '0' && c != '1')
+#endif
 					isWrong = 1;
 			} else
 				base = 8;
@@ -247,10 +257,20 @@ int far scanCToken(void)
 	if (isNameStart(c)) {
 		char *p = nameOfToken;
 
-		do {			/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
+		/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
+#ifdef BC30
+		for (;;) {
+			*p++ = c;
+			exprText++;
+			if (!isNameCharacter(c = *exprText))
+				break;
+		}
+#else
+		do {
 			*p++ = c;
 			exprText++;
 		} while (isNameCharacter(c = *exprText));
+#endif
 		*p = 0;
 		if ((operatorOfToken = findExactText(keywords, nameOfToken)) >= 0)
 			return currentKind = TK_KEYWORD;
@@ -442,7 +462,7 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 		if (expressionError == NO_ERROR && !onlyParse) {
 			typeRecord far *t = typeNumbered(nodeList[number].type);
 
-#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
+#ifdef BC30
 			if (t->id == TID_TO_MEMBER || t->id == TID_MEMBER_POINTER) {
 				int to = t->to;
 				int class;
@@ -590,7 +610,7 @@ static char near unaryLevel(void)
 				}
 			}
 			number = makeNode(NK_CAST, 0, type, NO_NODE, right, 0);
-#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
+#ifdef BC30
 			if (classOfType(type) == TC_STRUCT || (kind = typeKind(type)) == TID_TO_MEMBER || kind == TID_MEMBER_POINTER)
 #else
 			if (classOfType(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)
@@ -599,9 +619,16 @@ static char near unaryLevel(void)
 		} else
 			number = postfixLevel();
 	} else if (currentKind == TK_OPERATOR && operatorFlags & OF_UNARY) {
+#if defined(BC30) && !defined(TD286)
+		char op;
+		node old;
+		int type;
+		char right;
+#else
 		char op, right;
 		node old;
 		int type;
+#endif
 
 		op = operatorOfToken;
 		scanCToken();
@@ -617,6 +644,8 @@ static char near unaryLevel(void)
 			break;
 		case OP_NOT:
 			type = TYPE_INT;
+			break;
+		default:
 			break;
 		}
 		number = makeNode(NK_OPERATOR, op, type, NO_NODE, right, 0);
@@ -841,7 +870,11 @@ char far readCExpression(void)
 		target = unaryLevel();
 		if (currentKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
 			char value, old;
+#if defined(BC30) && !defined(TD286)
+			register node *p;
+#else
 			node *p;
+#endif
 			register int op;		/* match: register */
 			register char *entry;		/* match: register */
 
@@ -909,9 +942,15 @@ int far typeInC(void)
 	copy = 0;
 #else
 	int type = UNKNOWN_TYPE;
+#ifdef BC30
+	char *copy = 0;
+	int length;
+	char *text;
+#else
 	int length;
 	char *text;
 	char *copy = 0;
+#endif
 
 #endif
 	if (*exprText != '(') {

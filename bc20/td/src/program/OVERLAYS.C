@@ -26,10 +26,10 @@
 #define FAR_JUMP_OFFSET	6		/* or, when it is loaded, a far jump */
 #define FAR_JUMP_SEGMENT 8
 
-static address overlayList;		/* the program's variable with the address of the list of stubs; segment 0: none */
 static unsigned lastLoadedSegment;	/* what codeToStubSegment() found the last time: the segment with the code */
 static unsigned lastStub;		/* and its stub */
-static address firstStub;		/* where that list begins */
+static address firstStub;		/* where the list of stubs begins */
+static address overlayList;		/* the program's variable with the address of the list of stubs; segment 0: none */
 
 unsigned char backLink = NO_BACK_LINK;	/* where in the paragraph before the code its stub is noted */
 unsigned overlayInstruction = INT_3F;
@@ -124,6 +124,22 @@ void far pascal codeToStubSegment(address *at)
 			for (;;) {
 				stub.offset = 0;
 				stub.segment = readWord(&next);
+#if defined(BC30) && !defined(TD286)
+				if (readWord(&stub) == overlayInstruction) {
+					stub.offset = STUB_LOADED;
+					if (readWord(&stub) == at->segment) {
+						lastLoadedSegment = at->segment;
+						lastStub = at->segment = stub.segment;
+						return;
+					}
+					next.offset += 2;
+				} else {
+					lastStub = lastLoadedSegment = at->segment;
+					break;
+				}
+			}
+		}
+#else
 				if (readWord(&stub) != overlayInstruction)
 					break;
 				stub.offset = STUB_LOADED;
@@ -136,6 +152,7 @@ void far pascal codeToStubSegment(address *at)
 			}
 		}
 		lastStub = lastLoadedSegment = at->segment;
+#endif
 	} else {
 		{
 			segmentRecord far *s;
@@ -168,7 +185,11 @@ void far pascal toStubAddress(address *at)
 static void near pascal hookManager(address *hook)
 {
 	withOverlays = 1;
+#if defined(BC30) && !defined(TD286)
+	target->hookOverlays(headerOfSymbols.hook = MK_FP(hook->segment, hook->offset));
+#else
 	target->hookOverlays(headerOfSymbols.hook = *(void far **)hook);
+#endif
 #ifdef PROFILER
 	zeroTheOverlayCounts();
 #endif
@@ -188,6 +209,9 @@ void far lookForOverlayNames(void)
 {
 	address at;
 
+#if defined(BC30) && !defined(TD286)
+	watchOwlDispatch();
+#endif
 	if (symbolTable->units) {
 #ifdef PROFILER
 		if (lookInSystemUnit(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))

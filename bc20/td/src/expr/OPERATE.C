@@ -5,11 +5,22 @@
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr084 */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
+#if defined(BC30) && !defined(TD286)	/* match: declared before the headers, for their order in memory */
+char newPointer;
+char postIncrement;
+char pendingNode;		/* the operand */
+char pendingFlags;		/* its NF_ */
+char skipDepth;
+#endif
 #include "PRIVATE.H"
 #include "EXPRPAS.H"
 #include "FPUWIN.H"
 
 /* variables that the headers declare */
+#if defined(BC30) && !defined(TD286)
+address currentObject;
+int currentClass;
+#else
 PRIVATE char skipDepth;
 PRIVATE char postIncrement;
 static char pendingNode;	/* the operand */
@@ -19,6 +30,7 @@ PRIVATE address currentObject;
 char newPointer;
 #endif
 PRIVATE int currentClass;
+#endif
 
 #define SIGN_BIT	0x8000		/* in the last word of a long double */
 
@@ -149,6 +161,10 @@ void far pascal doUnaryOperation(char number)
 			case OP_PRED:
 				stepValue(q, op);
 				break;
+			case OP_ADD:
+			case OP_ROUND:
+			case OP_TRUNC:
+				break;
 			case OP_ABS:
 				if (q->v.n >= 0)
 					break;
@@ -212,10 +228,6 @@ void far pascal doUnaryOperation(char number)
 				swapped = ((unsigned char)q->v.c[0] << 8) + (unsigned char)(q->v.w[0] >> 8);
 				q->v.n = swapped;
 			}
-				break;
-			case OP_ADD:
-			case OP_ROUND:
-			case OP_TRUNC:
 				break;
 			case OP_AND:
 				if (takeAddressOfOperand(q, p->type))
@@ -741,7 +753,11 @@ void far pascal applyAssignment(char number)
 		} else {
 			int longest;
 
+#if defined(BC30) && !defined(TD286)
+			if (*(char far *)r->v.pointer > (longest = typeSize(q->type) - 1))
+#else
 			if ((longest = typeSize(q->type) - 1) < *(char far *)r->v.pointer)
+#endif
 				*(char far *)r->v.pointer = longest;
 			q->v.real = r->v.real;
 		}
@@ -958,7 +974,11 @@ void far pascal useMemberPointer(char number)
 				place.offset += value.base - 1;
 				selfOffset = readWord(&place) - currentObject.offset;
 			}
+#ifdef TD286
 			selfOffset += value.added;
+#else
+			selfOffset = selfOffset + value.added;
+#endif
 		} else {
 			struct {
 				int offset;		/* and 1 */

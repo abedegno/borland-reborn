@@ -1,9 +1,18 @@
 /* tprof: ovr098 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr106 */
 /* MODLINES.C: an area for every line of a module */
 #include "AREAS.H"
 #include "ROUTINES.H"
 #include "TIMES.H"
+
+#ifdef BC30
+#define HOW_MANY			/* the number of the lines is unsigned */
+#define FILE_AND_LINE(file, line)	file, line
+#else
+#define HOW_MANY	(int)
+#define FILE_AND_LINE(file, line)	line, file	/* bug (read, not run), see everyLineOfModule() */
+#endif
 
 /* the offset where the next scope begins that is a function's. *NUMBER is the scope before it, and then its own: 0 if there
    is none before the scope END. In a program with units a scope without a function and without a parent does, too, and any
@@ -26,8 +35,8 @@ static unsigned near pascal nextFunctionScope(unsigned *offset, unsigned *number
 
 /* adds an area for every line of MODULE, or removes them. A line where a function begins becomes AREAS_ROUTINE. 0: there
    was no room.
-   bug (read, not run): createAreas() wants the file before the line, and gets them the other way round (routineLines() has
-   it right). So the areas have a wrong place in the order of names */
+   bug of 2.0 (read, not run): createAreas() wants the file before the line, and gets them the other way round (routineLines() has
+   it right). So the areas have a wrong place in the order of names. 3.0 has it right */
 int far pascal everyLineOfModule(int module, int add)
 {
 	int ok;
@@ -41,7 +50,12 @@ int far pascal everyLineOfModule(int module, int add)
 	unsigned char page;
 	int kind, lineNumber;
 	moduleRecord m;
+#ifdef BC30
+	int j;
+	unsigned i;
+#else
 	int j, i;
+#endif
 
 	ok = 1;
 	m = *moduleRecordAt(module);
@@ -49,7 +63,7 @@ int far pascal everyLineOfModule(int module, int add)
 		c = *correlationRecord(m.correlations + j);
 		segment = codeSegmentNumber(c.segment);
 		before = 0xFFFF;
-		at.segment = segment->segment;
+		at.segment = SEGMENT_OF(segment);
 		at.offset = 0xFFFF;
 		number = segment->scopes - 1;
 		end = segment->scopes + segment->scopeCount;
@@ -57,7 +71,7 @@ int far pascal everyLineOfModule(int module, int add)
 		line = lineRecordAt(c.lines);
 		if (!tablesInFile)
 			page = holdPageOrMark();
-		for (i = 0; i < (int)c.lineCount; i++) {
+		for (i = 0; i < HOW_MANY c.lineCount; i++) {
 			kind = NAME_LINE;
 			lineNumber = line->number;
 			at.offset = line->offset;
@@ -69,7 +83,7 @@ int far pascal everyLineOfModule(int module, int add)
 						next = nextFunctionScope(&at.offset, &number, end);
 				}
 				if (add)
-					ok = createAreas(kind == NAME_LINE ? AREAS_LINE : AREAS_ROUTINE, &at, lineNumber, c.file);
+					ok = createAreas(kind == NAME_LINE ? AREAS_LINE : AREAS_ROUTINE, &at, FILE_AND_LINE(c.file, lineNumber));
 				else
 					discardTheAreas(kind == NAME_LINE ? AREAS_LINE : AREAS_ROUTINE, &at);
 				if (add && !ok)

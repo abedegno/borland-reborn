@@ -11,8 +11,17 @@
 
 #define MOST_BUCKETS	0x4000			/* 64K of them */
 #define PIECE		0x4000			/* so many bytes are cleared at once */
+#ifdef TD286
+#define FOR_FILE
+#define NEXT_PIECE(p)	(p += PIECE)
+#else
+#define FOR_FILE	static
+#define NEXT_PIECE(p)	(p += PIECE, p = followingPage(p))	/* the table may be in expanded memory */
+#endif
 
-static int beforeFirst;				/* a symbol's number less this is its place in symbolChains */
+#define LAST_OFFSET	0xFF00U			/* behind it the next symbol may be in another segment */
+
+static unsigned beforeFirst;				/* a symbol's number less this is its place in symbolChains */
 
 /* the next power of 2 above NAMES */
 unsigned far chooseBuckets(unsigned names)
@@ -23,7 +32,7 @@ unsigned far chooseBuckets(unsigned names)
 		left = names;
 		buckets = 1;
 		left <<= 1;
-		while (left > 1) {
+		for (buckets = 1; left > 1; ) {
 			left >>= 1;
 			buckets <<= 1;
 		}
@@ -40,34 +49,34 @@ int far clearNameHash(void)
 	unsigned left;
 	unsigned symbols;
 
-	if (symbolTable->buckets > MOST_BUCKETS)
-		goto noRoom;
-	units = symbolTable->units;
-	left = symbolTable->buckets;
-	for (p = recordAt(1, T_NAME_BUCKETS); left > PIECE / sizeof(nameBucket); left -= PIECE / sizeof(nameBucket), p += PIECE)
-		farMemset(p, 0, PIECE);
-	farMemset(p, 0, left * sizeof(nameBucket));
-	p = recordAt(1, T_NAME_CHAINS);
-	for (left = headerOfSymbols.names; left > PIECE / sizeof(int); left -= PIECE / sizeof(int), p += PIECE)
-		farMemset(p, 0, PIECE);
-	farMemset(p, 0, left * sizeof(int));
-	if ((symbols = headerOfSymbols.globals) == 0 && units) {
-		unsigned i;
+	if (symbolTable->buckets <= MOST_BUCKETS) {
+		units = symbolTable->units;
+		left = symbolTable->buckets;
+		for (p = recordAt(1, T_NAME_BUCKETS); left > PIECE / sizeof(nameBucket); left -= PIECE / sizeof(nameBucket), NEXT_PIECE(p))
+			farMemset(p, 0, PIECE);
+		farMemset(p, 0, left * sizeof(nameBucket));
+		p = recordAt(1, T_NAME_CHAINS);
+		for (left = headerOfSymbols.names; left > PIECE / sizeof(int); left -= PIECE / sizeof(int), NEXT_PIECE(p))
+			farMemset(p, 0, PIECE);
+		farMemset(p, 0, left * sizeof(int));
+		if ((symbols = headerOfSymbols.globals) == 0 && units) {
+			unsigned i;
 
-		for (i = 0; i < units; i++)
-			symbols += scopeRecordAt(i + 1)->symbolCount;
+			for (i = 0; i < units; i++)
+				symbols += scopeRecordAt(i + 1)->symbolCount;
+		}
+		if (symbols) {
+			if ((symbolTable->symbolChains = newFarBlock((unsigned long)symbols * sizeof(symbolLink))) == 0)
+				return 0;
+			farMemset(symbolTable->symbolChains, 0, symbols * sizeof(symbolLink));
+		}
+		return 1;
 	}
-	if (symbols) {
-		if ((symbolTable->symbolChains = newFarBlock((unsigned long)symbols * sizeof(symbolLink))) == 0)
-			goto noRoom;
-		farMemset(symbolTable->symbolChains, 0, symbols * sizeof(symbolLink));
-	}
-	return 1;
-noRoom:
 	return 0;
 }
 
-unsigned far hashOfName(char *name)
+/* the bucket of NAME, from 1 on */
+FOR_FILE unsigned far hashOfName(char *name)
 {
 	int sum = 0;
 	unsigned left;
@@ -109,7 +118,7 @@ void far pascal addNameToHash(int number, char *name)
 }
 
 /* adds symbol NUMBER, which has the name NAME */
-void far addSymbolToHash(int name, int number)
+FOR_FILE void far addSymbolToHash(int name, unsigned number)
 {
 	int page;
 	nameBucket far *bucket;
@@ -136,18 +145,28 @@ void far addAllSymbols(void)
 {
 	unsigned units;
 	symbol far *s;
+#ifdef TD286
 	symbol far *last;		/* of its block of memory: the next one is in another */
+#endif
 	unsigned i;
 
 	s = symbolEntryAt(1);
+#ifdef TD286
 	last = lastInBlock(s, T_SYMBOLS);
+#endif
 	beforeFirst = 0;
 	for (i = 1; i <= headerOfSymbols.globals; i++) {
 		addSymbolToHash(s->name, i);
+#ifdef TD286
 		if (s == last) {
 			s = symbolEntryAt(i + 1);
 			last = lastInBlock(s, T_SYMBOLS);
 		} else
+#else
+		if (tablesInFile || (unsigned)s > LAST_OFFSET)
+			s = symbolEntryAt(i + 1);
+		else
+#endif
 			s++;
 	}
 	if ((units = symbolTable->units) != 0) {
@@ -160,13 +179,22 @@ void far addAllSymbols(void)
 			unit = scopeRecordAt(i + 1);
 			number = unit->symbols;
 			beforeFirst = number - added - 1;
+#ifdef TD286
 			end = unit->symbolCount + number;
+#else
+			end = number + unit->symbolCount;
+#endif
 			added += unit->symbolCount;
 			s = symbolEntryAt(number);
 			for (; number < end; number++) {
 				if (classOf(s) < SC_TYPEDEF)
 					addSymbolToHash(s->name, number);
-				s++;
+#ifndef TD286
+				if (tablesInFile || (unsigned)s > LAST_OFFSET)
+					s = symbolEntryAt(i + 1);	/* should be number + 1, as i counts the units (read, not run) */
+				else
+#endif
+					s++;
 			}
 		}
 	}

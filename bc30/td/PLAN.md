@@ -15,12 +15,17 @@ Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc
 
 - **Borland C++ 3.0's own BCC** compiled them, `-mm -O -d -Y -Z` for `TD` and `TPROF`: 45 segments of `TD.EXE` were equal before a source was
   changed for it. 2.0's compiler (Turbo C++ 1.00, changed) gives 9% of the functions, Turbo C 2.01 1%. The long double library is Turbo C 2.01's, as before.
-- It is the compiler with the smaller record limit from before the release that is used here, as for the installers (inferred from those).
+- **The compiler is one from before the release.** Two things in `BCC.EXE` were still different, and `earlier30()` in
+  [TDSTRIP's build.py](../../bc20/tdstrip/tools/build.py) puts them back: the smaller limit of a record (known from the relocation table of `TFREMOTE.EXE`), and what the
+  compiler remembers. After `mov [si+4],ax` it knew that `AX` has `[si+4]`, and did not load it again. The released one has a branch in front of
+  the lines that note this, so they are never reached. 11 sources of `TD.EXE` could not be matched without it, each because of one or two instructions; with it all
+  are equal, and the installers, `TDRF`, `TDREMOTE` and `TFREMOTE`, which the same compiler builds, stay identical.
 - **The stubs show the order of the declarations.** BCC 3.0 lists the public names of a module in the reverse of the order in which they were
   first declared, and TLINK 5.0 numbers the entries of a stub from the end of that list. So a stub has first the functions with a prototype in
   a header, in the order of the header, then the others as the source comes to them. This was tried with a small program.
   `tools/declared.py` gives the headers that order; it says which prototypes are still missing.
-- Uninitialized variables lie in the reverse of the order of their first declaration; an `extern` in a header counts.
+- Uninitialized variables lie in the reverse of the order of their first declaration; an `extern` in a header counts. `static` ones lie below all others: where they are
+  mixed in the program they were not static (`ONLY_HERE` in `PRIVATE.H`). `tools/bss.py` shows where the variables of a source lie.
 
 - **The menus are far data** in all four programs, but not in `TD286.EXE`: `MENU_FAR` in `TD.H`. Each table of items begins a segment, and the next
   `menu` lies behind it, because the source defines a menu before its items.
@@ -38,10 +43,10 @@ Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc
 | a jump to the next instruction, at the end of a `switch` | the last case has a `break` |
 | `xor ax,ax` only at the end, with a jump there and one over it | `if (c) { ... } else { ... return y; } return x;`, no early `return` |
 
-## Segments whose source is known, but that are not matched yet
+## State
 
-`ovr081` a piece of `CASTS.C` or `PARSER.C` (`loadNodeHere`), `ovr120` a second one of `CLASSES.C` (pointers to members), `ovr129` `CPUWIN.C`, `ovr159` a third one of `FINDVAR.C`,
-`ovr181` the first part of `CLIPBRD.C`, `ovr199` `TABLESET.C`. A source with several segments has `#pragma codeseg`.
+`TD.EXE`: all 155 sources that it shares or has for itself are equal ([matched.txt](matched.txt)). It is not linked yet. `TPROF.EXE` is next: its shared sources are mostly
+equal, the profiler's own are being adapted. Its new parts, the coverage analysis and the counting of messages, have to be written.
 
 ## Conventions
 

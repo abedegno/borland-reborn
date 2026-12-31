@@ -38,6 +38,11 @@
 #define HK_ZOOM		K_F5
 #endif
 
+#ifdef BC30
+void far runReturn(void);		/* COMMANDS.C: "Until return" and "Back trace" of the Run menu */
+void far stepBackOne(void);
+#endif
+
 static int runKeys[] = {		/* those that let the program run */
 	HK_TRACE, HK_STEP, HK_RUN, HK_TRACE_INSTRUCTION, HK_UNTIL_RETURN, HK_EXECUTE_TO,
 #ifdef BC30
@@ -61,9 +66,9 @@ static int near pascal isWindowKey(int key)
    them (PUT 1) the cursor goes to AT; after them (PUT 0) AT gets the place where it is then */
 static void near pascal keepCursor(int key, place *at, char put)
 {
-	int needed;
-
 	if (at) {
+		int needed;
+
 #ifdef BC30
 		needed = key >= HK_WINDOW0 && key <= HK_WINDOW0 + 9;
 #else
@@ -238,10 +243,11 @@ static void near pascal moveToPane(int across, int down)
 		if (there && there != w && w != dialogWindow)
 			return;
 		paneAt(w, &at, 1);
-		if (w->pane != pane)
+		if (w->pane != pane) {
+			changePane(w, w->pane);
 			break;
+		}
 	}
-	changePane(w, w->pane);
 }
 
 /* 1 when KEY was one of those */

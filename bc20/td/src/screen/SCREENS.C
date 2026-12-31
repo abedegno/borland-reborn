@@ -15,6 +15,7 @@
 #include "VIDEO.H"
 #include "MOUSE.H"
 #include "MENUS.H"
+#include "COMMANDS.H"
 #include "VECTORS.H"
 #include "WATCHES.H"
 #include "WINDOWS.H"
@@ -50,7 +51,7 @@ char resizing, waitRetrace;
 rectangle ownScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 rectangle largestScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 unsigned screenSegment = 0;
-#if defined(BC30) && !defined(INSTALLER)
+#if defined(BC30) && defined(TD286)
 unsigned screenParagraph = 0;		/* the same for real mode; nothing reads it */
 #endif
 
@@ -106,7 +107,7 @@ void far pascal usePage(videoState *v)
 		screenSegment = lowSelector(MONO_SEGMENT);
 	else
 		screenSegment = lowSelector(v->segment);
-#elif defined(BC30) && !defined(INSTALLER)
+#elif defined(BC30) && defined(TD286)
 	screenParagraph = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
 	screenSegment = selectorFor(screenParagraph);
 #elif defined(TD286)

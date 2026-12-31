@@ -38,7 +38,9 @@ extern char reloadingPart;		/* what is done with the program that has just been 
 #define RELOAD_TO_ENTRY	0		/* nothing: it stands at its entry. Also when nothing is being loaded */
 #define RELOAD_AND_RUN	1		/* the caller runs it */
 #define RELOAD_TO_START	2		/* it runs to the start of its own source */
+#if !defined(BC30) || defined(TD286)		/* match: RUN.C has it among variables of its own in 3.0 */
 extern char onStopPoint;		/* one instruction runs with the breakpoints away, and then the program */
+#endif
 extern char callRuns;			/* a function of the program is called for an expression */
 extern char stepDelay;			/* ticks between the steps of "animate"; -1 when it is off */
 #ifndef PROFILER				/* ownSP of COLLECT.H there */
@@ -131,7 +133,7 @@ void far stoppedInRealMode(void);	/* the program has stopped: goes on in the deb
 #endif
 extern int codeAtExit;			/* the exit code of the program that has ended */
 extern char wordsKept;			/* the pass count of the temporary breakpoint, kept while the breakpoints are lifted */
-#if defined(TDW) || defined(TD286)
+#if defined(TDW) || defined(TD286) || defined(BC30)
 extern unsigned exceptionNumber, errorCode;	/* with PS_EXCEPTION: which one, and its error code */
 #else
 extern unsigned stackedCodes[2];

@@ -18,12 +18,13 @@
 #include "KEYLOG.H"
 #include "RUN.H"
 #include "SYMTAB.H"
+#ifndef BC30
 #include "REMOTE.H"
+#endif
 #include "HISTWIN.H"
 #include "CONFIG.H"
 
 /* variables that the headers declare */
-char far *dosActive;
 #ifndef TD286			/* there the flags are in the block shared with real mode */
 char inHook;
 #endif
@@ -42,7 +43,7 @@ int rename(const char *from, const char *to);
 
 typedef struct {
 	address at;			/* the segment without the one where the program was loaded */
-	unsigned keys;			/* keyPosition when it stopped */
+	int keys;			/* keyPosition when it stopped */
 	char state;
 } keyStop;
 
@@ -56,11 +57,6 @@ static unsigned playEnd = -1;		/* keyPosition where the playback ends */
 #endif
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-static keyStop far *freeEntry;		/* where the next one goes */
-static keyStop far *stops;
-static int oldLog;			/* PROGRAM.TDK while keyLog is PROGRAM.TK2; otherwise 0 */
-static int keyLog;
-static long fileEnd;
 #ifdef TD286
 #define currentKey	real->currentKey	/* the handler of interrupt 16h is in the part that stays in real mode, and uses these */
 #define keyMemory	real->keys
@@ -68,14 +64,24 @@ static long fileEnd;
 #define keyPosition	real->keyPosition
 #define playEnd		real->playEnd
 #else
-static int far *currentKey;			/* the next one in the buffer */
-static int far *keyMemory;
+#ifdef BC30
+int lastShifts;
+#else
 static int lastShifts;
+#endif
+static int far *keyMemory;
+static int far *currentKey;			/* the next one in the buffer */
 static unsigned keyPosition;		/* words recorded or played back */
 #endif
+static int keyLog;
+static int oldLog;			/* PROGRAM.TDK while keyLog is PROGRAM.TK2; otherwise 0 */
 static long partStart;		/* of the buffer, in the file */
-static char *newKeyPath;			/* PROGRAM.TK2 */
+static long fileEnd;
+static keyStop far *stops;
+static keyStop far *freeEntry;		/* where the next one goes */
 static char *nameOfKeys;			/* PROGRAM.TDK */
+static char *newKeyPath;			/* PROGRAM.TK2 */
+char far *dosActive;
 
 int far nextKey(void);
 
@@ -85,7 +91,11 @@ int far nextKey(void);
 #define useOwnPsp(psp)
 #define usePspAgain(psp)
 #else
+#ifdef BC30
+#define useOwnPsp(psp)		psp = getPsp(); if (psp != ourPsp) setPsp(ourPsp)
+#else
 #define useOwnPsp(psp)		if ((psp = getPsp()) != ourPsp) setPsp(ourPsp)
+#endif
 #define usePspAgain(psp)	if (psp != ourPsp) setPsp(psp)
 #endif
 
@@ -96,7 +106,11 @@ static void near readKeys(void)
 #if !defined(TDW) && !defined(TD286)
 	register int psp;	/* match: register */
 #endif
+#if defined(BC30) && !defined(TD286)
+	int function = getDosFunction();
+#else
 	register int function = getDosFunction();	/* match: register */
+#endif
 
 	useOwnPsp(psp);
 	*keyMemory = LOG_END;

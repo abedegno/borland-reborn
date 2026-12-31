@@ -56,13 +56,13 @@
 
 typedef int (far pascal *listKeys)(window *w, listPane *l, int key);
 
-void far showPane(window *w, int what);
 LOCAL int far inputKey(window *w, int key);
 #ifndef BC30
 int far lineWasClicked(window *w, int row, int line);
 #endif
 LOCAL int far scrollListPane(window *w, int what);
 LOCAL void far rememberInput(dialog *d, int item, char *text, int flags);
+void far showPane(window *w, int what);
 int far dialogToKey(window *w, int key);
 
 /* by FIND_ */
@@ -1101,7 +1101,7 @@ drawBox:
 					findMethod = i->of.choice.flags & DC_KEYS;
 					showPane(w, SL_SELECTED);
 				}
-#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
+#ifdef BC30
 				break;
 #endif
 			}
@@ -1449,11 +1449,11 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 				s->added = forEach(history, (visitor)removeCopy, initial);
 				pushAndDispose(history, copyText(initial), historyLength + 1);
 			}
-#ifdef INSTALLER
-			selectFirst(s->lines = buildListPane(0L, history, LP_LIST));
-#else
+#ifdef TD286				/* match: each compiler shows which way it was */
 			s->lines = buildListPane(0L, history, LP_LIST);
 			selectFirst(s->lines);
+#else
+			selectFirst(s->lines = buildListPane(0L, history, LP_LIST));
 #endif
 #else
 			if (initial == 0)

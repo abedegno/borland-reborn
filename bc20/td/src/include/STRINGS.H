@@ -6,9 +6,6 @@
 
 /* ---- strings (STRINGS.C) */
 char * far pascal copyText(char *s);	/* a new block with the same text; 0 for 0 */
-#ifdef BC30
-char * far pascal copyWithLanguage(char *s);	/* the same for an expression, with the language of now behind the final zero */
-#endif
 void far pascal assignString(char **to, char *s);	/* a copy of S takes the place of *TO, which is disposed of */
 void * far pascal cloneBlock(void *from, unsigned size);	/* a new block with the same bytes */
 void far pascal lowerCase(char *s);
@@ -21,6 +18,9 @@ void far pascal toCapitals(char *s);
 char * far findName(char *line, int *column);	/* a copy of the name at *COLUMN, or 0; *COLUMN becomes its start */
 int far changeName(char *line, int column, int removed, char *with);	/* puts another name there; by how much the line grew */
 long far numberOf(char *s);		/* -1 when it is no decimal number */
+#ifdef BC30
+char * far pascal copyWithLanguage(char *s);	/* a copy of an expression, with the language of now behind the final zero */
+#endif
 
 /* ---- characters (TOOLS.C) */
 int far pascal isLetter(char c);

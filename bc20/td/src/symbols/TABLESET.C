@@ -2,6 +2,7 @@
 /* tdw: seg036_18F0 */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr199 */
+/* tprof bc30: seg007 */
 /* TABLESET.C: puts the current symbol table away, so that that of another module can take its place, and takes it again.
    No code calls these functions */
 #include <dos.h>
@@ -10,18 +11,21 @@
 #include "SYMLOAD.H"
 #include "LOADPROG.H"
 
-static savedTable TABLE_FAR *current = 0;
+#if !defined(BC30) || defined(TD286)
+static
+#endif
+savedTable TABLE_FAR *currentTable = 0;	/* the one that is in use, or 0 */
 
 void far putTableAway(savedTable TABLE_FAR **to, char *program)
 {
 	savedTable TABLE_FAR *t;
 
 #if defined(BC30) && !defined(TD286)
-	if (current)
-		current->sorting = sorting;
-	current = t = *to = farmalloc(sizeof(savedTable));
+	if (currentTable)
+		currentTable->sorting = sorting;
+	currentTable = t = *to = farmalloc(sizeof(savedTable));
 #else
-	current = t = *to = newZeroed(sizeof(savedTable));
+	currentTable = t = *to = newZeroed(sizeof(savedTable));
 #endif
 	t->tables = *symbolTable;
 	t->info = headerOfSymbols;
@@ -36,13 +40,13 @@ void far useSavedTable(savedTable TABLE_FAR *t)
 {
 #if defined(BC30) && !defined(TD286)
 	if (t) {
-		if (current)
-			current->sorting = sorting;
+		if (currentTable)
+			currentTable->sorting = sorting;
 		stopSorting();
 		*symbolTable = t->tables;
 		headerOfSymbols = t->info;
 		*(savedMore *)&debugExtra = *(savedMore far *)t->more;
-		current = t;
+		currentTable = t;
 		fetchSelectors(t->program);
 		forgetLastFound();
 		startSorting(t->sorting);
@@ -51,7 +55,7 @@ void far useSavedTable(savedTable TABLE_FAR *t)
 	*symbolTable = t->tables;
 	headerOfSymbols = t->info;
 	*(savedMore *)&debugExtra = *(savedMore *)t->more;
-	current = t;
+	currentTable = t;
 #ifdef TDW
 	memcpy(tableBlocks, t->blocks, sizeof(tableBlocks));
 #endif
@@ -62,8 +66,8 @@ void far useSavedTable(savedTable TABLE_FAR *t)
 void far forgetSavedTable(savedTable TABLE_FAR *t)
 {
 #if defined(BC30) && !defined(TD286)
-	if (t == current)
-		current = 0;
+	if (t == currentTable)
+		currentTable = 0;
 	dispose(t->program);
 	farfree(t);
 #else

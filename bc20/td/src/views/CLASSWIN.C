@@ -16,11 +16,6 @@
 #include "CLASSWIN.H"
 #include "TEXTS.H"
 
-#ifdef BC30
-#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, (lineCounter)count, 0, w)
-#else
-#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, 0, (lineCounter)count, w)
-#endif
 
 typedef struct {
 	int class;
@@ -34,7 +29,16 @@ typedef struct {
 #define DATA_PANE	1
 #define FUNCTION_PANE	2
 
+#ifdef BC30				/* match: the order of the entries */
+void far freeClass(window *w);
 int far inspectTheMemberClass(window *w);
+char * far dataMemberLine(int n, window *w);
+int far countData(window *w);
+char * far functionLineText(int n, window *w);
+int far numberFunctionLines(window *w);
+#else
+int far inspectTheMemberClass(window *w);
+#endif
 int far showClassHierarchy(window *w);
 int far toggleInheritedShown(void);
 char * far inheritedSetting(void);

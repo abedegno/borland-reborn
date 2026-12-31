@@ -39,7 +39,7 @@ char macroState;
 #define ALREADY_RECORDS	23
 #define OVERWRITE_MACRO	24
 #ifdef BC30
-#define PICK_MACRO	44
+#define PICK_MACRO	11		/* in listTitles */
 #else
 #define PRESS_KEY_TO_DELETE 25
 #endif
@@ -97,16 +97,16 @@ typedef struct {
 	unsigned char first;		/* place of its first key in macroKeys */
 } macro;
 static char macrosInSet;			/* how many macros there are */
+#ifndef INSTALLER
+static int *replayPosition;			/* the next one of the macro that is played */
+static int macroKey;			/* the key of the macro that is recorded */
+#endif
 static unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
 macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
 #ifdef BC30
 static char theName[10];		/* the result of keyName() */
 #endif
 extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
-#ifndef INSTALLER
-static int *replayPosition;			/* the next one of the macro that is played */
-static int macroKey;			/* the key of the macro that is recorded */
-#endif
 
 static int near pascal isAltLetter(int key)
 {
@@ -143,7 +143,7 @@ char * far keyName(unsigned key)
 			} else if (key == K_SHIFT_TAB)
 				strcpy(theName, "BackTab");
 			else {
-#ifdef INSTALLER				/* match: the two compilers give out their registers in another order */
+#ifndef TD286					/* match: the two compilers give out their registers in another order */
 				char *name;
 				unsigned code;
 #else
@@ -577,11 +577,14 @@ static int near pascal findMacro(int key, int what)
 	int n;
 
 #ifdef BC30
+#ifdef TD286
 	if (key == K_SPACE && shiftKeys() & SHIFT_ALT)
 		return 0;
+#else
+	if (key != K_SPACE || !(shiftKeys() & SHIFT_ALT))
 #endif
-	n = 0;
-	for (; n < MACROS && m->key; n++, m++) {
+#endif
+	for (n = 0; n < MACROS && m->key; n++, m++) {
 		if (m->key == key) {
 			if (what == FM_PLAY) {
 				macroState = MACRO_PLAYS;
@@ -655,11 +658,16 @@ static int near playsNewMacro(int key)
 {
 	macro *m = macros;
 	int found = 0;
+#ifndef TD286
+	int n;
+#endif
 	int *p;
 	int k;
-	int n = 0;
+#ifdef TD286
+	int n;
+#endif
 
-	for (; n < MACROS && m->key && !found; n++, m++)
+	for (n = 0; n < MACROS && m->key && !found; n++, m++)
 		if (m->key == key) {
 			p = &macroKeys[m->first];
 			while ((k = *p++) != 0 && !found)
@@ -676,6 +684,7 @@ static int near playsNewMacro(int key)
 static int near pascal recordMacroKey(int key)
 {
 #ifdef BC30
+#ifdef TD286
 	if (key != macroKey) {
 		if (nextMacro == MACRO_KEYS - 1) {
 			endRecording(1);
@@ -685,6 +694,16 @@ static int near pascal recordMacroKey(int key)
 			return macroKeys[nextMacro++] = key;
 	}
 	endRecording(0);
+#else
+	if (key == macroKey)
+		endRecording(0);
+	else if (nextMacro == MACRO_KEYS - 1)
+		endRecording(1);
+	else if (!playsNewMacro(key))
+		return macroKeys[nextMacro++] = key;
+	else
+		endRecording(0);
+#endif
 #else
 	if (key == macroKey)
 		endRecording(0);
@@ -787,7 +806,7 @@ int far stopRecordingMacro(void)
 /* the list of the keys that have macros, for "Remove" */
 static char * far macroKeyName(int n, void far *context)
 {
-	return keyName(ownCode(macros[n - 1].key));
+	return keyName(ownCode(macros[(unsigned)n - 1].key));
 }
 
 static int far countMacros(void)
@@ -797,10 +816,10 @@ static int far countMacros(void)
 
 int far deleteMacro(void)
 {
-	int n;
+	unsigned n;
 
 	if (macrosInSet) {
-		n = pickFromList(&messages[PICK_MACRO], macroKeyName, (lineCounter)countMacros, 0, 0, 0);
+		n = pickFromList(&listTitles[PICK_MACRO], macroKeyName, (lineCounter)countMacros, 0, 0, 0);
 		if (n)
 			findMacro(macros[n - 1].key, FM_DELETE);
 	}

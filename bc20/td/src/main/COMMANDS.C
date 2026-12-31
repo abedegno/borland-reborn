@@ -9,6 +9,7 @@
 #include "COMMANDS.H"
 #include "ASK.H"
 #include "HELP.H"
+#include "MENUCMDS.H"
 #include "RUN.H"
 #include "FILEWIN.H"
 #include "LOGWIN.H"
@@ -39,8 +40,13 @@
 /* numbers in the tables of MESSAGES.H */
 #define TITLE_CHANGED	0			/* headings: "Enter memory address, count" */
 #define TITLE_TRUE	1			/* "Enter expression for conditional breakpoint" */
+#ifdef TD286
 #define TITLE_SEGMENT	BY_VERSION(41, 39)			/* "Enter new relocation segment value" */
 #define TITLE_TABLE	BY_VERSION(42, 40)			/* "Enter symbol table name" */
+#else
+#define TITLE_SEGMENT	BY_VERSION(41, 40)
+#define TITLE_TABLE	BY_VERSION(42, 41)
+#endif
 
 /* messages: what loadTheTable() may have to say */
 #define BAD_TABLE	9			/* "Program has invalid symbol table" */
@@ -49,22 +55,28 @@
 #define NO_TABLE	13			/* "Program has no symbol table" */
 #define NO_FILE		BY_VERSION(31, 30)
 
-/* the commands, in the order of the menus */
+/* the commands, in the order of the menus but for a few */
 int far showAgain(void);
 int far chooseFromList(void);
 int far changeDisplayOptions(void);
 int far breakpointOnChangedMemory(void), far breakIfExpressionIsTrue(void);
 int far inspectNow(void);
-void far startRunning(void), far executeUpToHere(void), far stepOneInto(void), far stepOverThis(void), far executeTo(void);
-void far runReturn(void), far runAnimation(void), far stepBackOne(void), far oneStep(void);
-void far openShell(void), far getSymbols(void), far tableRelocate(void);
-int far openAnotherModuleWindow(void), far openFile(void), far viewAnyFile(void);
+void far startRunning(void), far executeUpToHere(void), far executeTo(void), far stepOneInto(void), far stepOverThis(void);
+void far oneStep(void), far stepBackOne(void), far runAnimation(void), far runReturn(void);
+void far openShell(void), far tableRelocate(void), far getSymbols(void);
 #ifdef BC30
 int far copySelected(void), far pasteClip(void), far logSelected(void);
-int far checkForWindows(void);
-void far viewClipboard(void);
 #endif
-void far viewCalls(void), far viewWatches(void), far lookVariables(void), far viewNumericRegisters(void), far openHierarchy(void);
+int far openAnotherModuleWindow(void), far openFile(void);
+void far lookVariables(void), far viewCalls(void), far viewWatches(void), far viewNumericRegisters(void);
+int far viewAnyFile(void);
+void far openHierarchy(void);
+#ifdef BC30
+void far viewClipboard(void);
+#ifdef TD286
+int far checkForWindows(void);
+#endif
+#endif
 
 #define OPEN(m)		(menuCommand)(void far *)&(m), 0, 0
 #define PULLED(items)	{ items, 0, 0, 0, ML_PULLED, 0 }
@@ -237,7 +249,7 @@ menuItem MENU_FAR viewItems[] = {
 	{ historyTitle, 'E', DO(showRecordedSteps), BY_VERSION(558, 568), 0, 0, MI_CLOSES, HT_VIEW_HISTORY },
 	{ hierarchyTitle, 'H', DO(openHierarchy), BY_VERSION(548, 558), 0, 0, MI_CLOSES, HT_VIEW_HIERARCHY },
 #if !defined(TD286)
-	{ "Windows messages", 'i', DO(openMessagesWindow), 621, 0, 0, MI_CLOSES, HT_VIEW_MESSAGES },
+	{ "Windows messages", 'i', DO(openMessagesWindow), BY_VERSION(621, 635), 0, 0, MI_CLOSES, HT_VIEW_MESSAGES },
 #elif defined(BC30)
 	{ "Windows messages", 'i', DO(checkForWindows), 635, 0, 0, MI_CLOSES, HT_VIEW_MESSAGES },
 #endif
@@ -292,7 +304,11 @@ hint mainKeys[] = {
 /* no code refers to it: perhaps a mark by which another program finds the place in the file. What the numbers mean is not
    known */
 #ifdef BC30
+#ifdef TD286
 char programMark[] = "$*$*$*\1\070\0\3TURBODEBUGGER";
+#else
+char programMark[] = "$*$*$*\1\071\0\3TURBODEBUGGER";
+#endif
 #else
 char programMark[] = "$*$*$*\3\063\5\2TURBODEBUGGER";
 #endif
@@ -335,9 +351,9 @@ dialogItem displayItems[] = {
 	{ DI_END }
 };
 
-static list *memoryExpressions;			/* what was typed into the prompts of three commands */
+static list *symbolFiles;			/* what was typed into the prompts of three commands */
 static list *conditions;
-static list *symbolFiles;
+static list *memoryExpressions;
 
 /* a breakpoint at the place that the window shows, and the dialog with its options */
 void far setBreakpointAt(void)
@@ -657,6 +673,9 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 	int done = 0;
 	char *proposal;
 	char *text;
+#if defined(BC30) && !defined(TD286)
+	int n;
+#endif
 
 	proposal = wordAtCursor(frontWindow, 1);
 #ifdef BC30
@@ -669,10 +688,17 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 #ifdef BC30
 		rulePlace r;
 #endif
+#if !defined(BC30) || defined(TD286)
 		int n;
+#endif
 		breakpoint *b;
 
+#ifdef TD286				/* match: each compiler shows which way it was */
 		if ((n = newGlobalBreakpoint()) != 0) {
+#else
+		n = newGlobalBreakpoint();
+		if (n) {
+#endif
 			b = breakpointNumbered(n);
 #ifdef BC30
 			addRule(b);
@@ -748,7 +774,8 @@ int far displayDialogHandler(dialog *d, int item, int event)
 				integerFormat = newFormat;
 				programChanged();
 			}
-			if ((size = inputNumber(d, ITEM_TABS)) < 1 || size > WIDEST_TAB) {
+			size = inputNumber(d, ITEM_TABS);
+			if (size < 1 || size > WIDEST_TAB) {
 				outOfRange(1, WIDEST_TAB, HELP_TAB_SIZE);
 				return GO_TO(ITEM_TABS);
 			}
@@ -771,7 +798,11 @@ int far displayDialogHandler(dialog *d, int item, int event)
 
 int far changeDisplayOptions(void)
 {
+#ifdef BC30
+	int answer;
+#else
 	register int answer;	/* match: register */
+#endif
 
 	answer = runDialogBox((dialog *)&displayDialog, (dialogHandler)displayDialogHandler, 0);
 #ifdef TD286
@@ -933,7 +964,7 @@ void far getSymbols(void)
 			addExt(longer, ".tds");
 			name = longer;
 		}
-#ifndef BC30
+#if !defined(BC30) || !defined(TD286)
 		returnMemory();
 #endif
 		loadNewTable(name, 1);
@@ -942,7 +973,8 @@ void far getSymbols(void)
 }
 
 #ifndef TD286
-/* the symbol table of the module whose file is named in scratch becomes the current one, with the segments that Windows gave it */
+/* the symbol table of the module whose file is named in scratch becomes the current one, with the segments that Windows gave it. Nothing in
+   TD.EXE calls it */
 void far loadDllInScratch(void)
 {
 	char name[82];
@@ -998,10 +1030,12 @@ int far logSelected(void)
 	return 1;
 }
 
+#ifdef TD286
 /* "Windows messages": TD286.EXE has no such window. All that happens is the message when no Windows program is debugged */
 int far checkForWindows(void)
 {
 	debugsWindows();
 	return 1;
 }
+#endif
 #endif

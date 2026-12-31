@@ -33,6 +33,12 @@ typedef struct {
 typedef struct {
 	unsigned offset, segment;
 } address;
+
+typedef struct {			/* a line of the source */
+	int module;
+	int file;			/* counts from 0 among the files of the module */
+	int line;
+} sourcePlace;
 typedef union {
 	address at;
 	char far *pointer;

@@ -84,6 +84,17 @@ static node * near pascal nextArgument(char forC, node *p, node *call)
 	if (forC) {
 		int n;
 
+#ifdef BC30
+		for (n = 0; call->right != NO_NODE;) {
+			node *next = &nodeList[call->right];
+
+			if (next != p) {
+				call = next;
+				n++;
+			} else
+				break;
+		}
+#else
 		for (n = 0; call->right != NO_NODE; n++) {
 			node *next = &nodeList[call->right];
 
@@ -92,6 +103,7 @@ static node * near pascal nextArgument(char forC, node *p, node *call)
 			else
 				break;
 		}
+#endif
 		p = n ? call : 0;
 	} else {
 		if (!p)
@@ -174,8 +186,7 @@ void far pascal callNode(char number)
 		currentObject = object;
 		currentClass = objectType;
 		q = &nodeList[p->left];
-		class = classOfType(q->type);
-		if (class == TC_FUNCTION) {
+		if ((class = classOfType(q->type)) == TC_FUNCTION) {
 			int result;
 
 			size = returnKind(q->type, &result) ? 4 : 2;
@@ -191,8 +202,7 @@ void far pascal callNode(char number)
 		} else
 			fits = 0;
 		if (parameter != UNKNOWN_TYPE) {
-			parameterClass = classOfType(parameter);
-			if (parameterClass == TC_REAL) {
+			if ((parameterClass = classOfType(parameter)) == TC_REAL) {
 				if (class == TC_INTEGER)
 					realValue(q);
 				if (class == TC_INTEGER || class == TC_REAL) {
@@ -280,8 +290,14 @@ void far pascal callNode(char number)
 #ifndef TD286
 		/* under Windows the call does not begin at the program's stack pointer but 128 bytes below it, and the next time
 		   256; why the two take turns is not known */
-		if (isWindows())
+		if (isWindows()) {
+#ifdef BC30
+			toggle = 1 - toggle;
+			REG16(esp) -= toggle ? 0x80 : 0x100;
+#else
 			REG16(esp) -= (toggle = 1 - toggle) != 0 ? 0x80 : 0x100;
+#endif
+		}
 #endif
 		p = &nodeList[nodeList[number].left];
 		if (typeKind(typeNumbered(p->type)->to) == TID_PSTR) {

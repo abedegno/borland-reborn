@@ -24,9 +24,25 @@ struct regs {
 #define stoppedAt atStopped	/* likewise */
 #define ourPsp prefixOwn	/* likewise */
 #endif
+#if defined(BC30) && !defined(TD286)
+/* match: RUN.C has all variables from here to savedStackPointer, and its _BSS in 3.0 shows this order of their first declarations.
+   What they are says the header where each belongs */
+extern char resumeManner;
+#endif
 extern struct regs regsOfDebuggee;
 #ifdef BC30
 extern struct regs registersWere;	/* those of the program before it ran last. match: a name for the order of the variables */
+#endif
+#if defined(BC30) && !defined(TD286) && !defined(INSTALLER)
+extern sourcePlace programPlace, nextLinePlace;
+extern address lineAfter, programAt;
+extern char reloadingPart;
+extern char stoppedAt[];
+extern char messageShown;
+extern unsigned ourPsp, pspNow, programPsp;
+#ifndef PROFILER
+extern int savedStackPointer;
+#endif
 #endif
 /* the words after the 32-bit registers for lines of assembler. match: Turbo C 2.01, which made TD286.EXE, does not take a
    member there that has the name of a register, or one that another structure has too ("Ambiguous symbol") */
@@ -148,9 +164,12 @@ void far pascal pokeMonitor(address *to, char c);
 char far pascal readHere(address *from);		/* readByte() and writeByte() for a program in this computer */
 void far pascal writeHere(address *to, char c);
 int far pascal codeSums(address *from, int length, int *sum5, int *sum3);
-extern char *programCommand;		/* PROGMEM.C: the program and its arguments, as they were typed */
 extern char *path;			/* PROGMEM.C: the program's */
 extern char exeFile;			/* from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
+#if defined(BC30) && !defined(TD286)
+extern char stoppedInDll;		/* PROGMEM.C: the last load answered LOAD_IN_DLL */
+#endif
+extern char *programCommand;		/* PROGMEM.C: the program and its arguments, as they were typed */
 
 /* ---- MEMBLOCK.C */
 void far pascal copyMemory(address to, address from, int n);

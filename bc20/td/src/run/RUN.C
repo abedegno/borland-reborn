@@ -10,7 +10,10 @@
 
    A line is run by LINESCAN.ASM's points. If there are too many for it, the line is run by single instructions */
 #include <dos.h>
-#include "VECTORS.H"			/* match: before PROGRAM.H, for the order of two variables of 3.0 */
+#if defined(BC30) && !defined(TD286)
+#include "PROGRAM.H"			/* match: first, for the order of the variables */
+#endif
+#include "VECTORS.H"			/* match: before PROGRAM.H, for the order of two variables of TD286.EXE 3.0 */
 #include "LINESCAN.H"
 #include "WINDOWS.H"
 #include "BREAKS.H"
@@ -72,6 +75,85 @@
 #define delayStartTicks startTimeBegan
 #endif
 
+/* ---- instructions */
+#define I_RETF		0xCB
+#define I_INT		0xCD
+#define I_PUSHF		0x9C
+#define I_CALL_FAR	0x9A
+#define I_CALL		0xE8
+#define I_GROUP		0xFF		/* calls and jumps through memory, and others */
+#define MR_OPERATION	0x38		/* the parts of its second byte */
+#define MR_CALL		0x10
+#define MR_CALL_FAR	0x18
+#define MR_MODE		0xC0
+#define MR_BYTE		0x40		/* a displacement of one byte follows */
+#define MR_WORD		0x80
+#define MR_OPERAND	7
+#define MR_DIRECT	6		/* in MR_OPERAND, with the mode 0: an address of a word follows */
+#define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
+#define EMULATOR_LAST	0x3D
+#define EMULATOR_VECTORS 0x3F		/* the last one that is kept */
+#define VECTORS_OF_EMULATOR (EMULATOR_VECTORS - EMULATOR_FIRST + 1)
+#define EMULATOR_MARK	0x87756D65L	/* "em", and 75h 87h: at the start of the emulator's data */
+#define I_IRET		0xCF
+
+#define DOS		0x21
+#define DOS_SET_PSP	0x50
+#define DOS_GET_PSP	0x51
+#define DOS_EXIT_CODE	0x4D
+#define EXIT_RESIDENT	0x300		/* the high byte of the exit code */
+#define DOS_GET_DEVICE	0x4400
+#define DOS_SET_DEVICE	0x4401
+#define NOT_AT_END	0x40
+
+#define TITLE_ADDRESS	BY_VERSION(36, 35)		/* headings: "Enter code address to execute to" */
+#define TITLE_ANIMATE	BY_VERSION(37, 36)		/* "Enter animate delay (10ths of sec)" */
+#define PROGRAM_ENDED	BY_VERSION(28, 27)		/* messages: "Program already terminated, Reload?" */
+#define SYNTAX_ERROR	BY_VERSION(63, 60)		/* errors */
+#define HELP_STATUS	BY_VERSION(367, 378)
+
+#define NO_ANIMATION	-1		/* stepDelay */
+#define CALL_STACK	512		/* bytes for the debugger, while a function of the program runs for it */
+
+#if defined(BC30) && !defined(TD286)
+/* variables that the headers declare, in the order that PROGRAM.H gives them */
+char resumeManner;
+struct regs regsOfDebuggee, registersWere;
+sourcePlace programPlace, nextLinePlace;
+address lineAfter, programAt;
+char reloadingPart;
+char stoppedAt[STOPPED_AT - 1];	/* bug (read, not run): stateText() puts a 0 behind the last byte when the state has no text.
+				   That byte is reloadingPart */
+char messageShown;
+unsigned ourPsp, pspNow, programPsp;
+int savedStackPointer;
+
+/* and those of this source */
+static char lineFoundAlready;			/* programPlace is up to date */
+static long delayStartTicks;			/* ticks() when the program stopped */
+static address gotoAddress;
+static char runToUnfinished;		/* gotoAddress has to get the temporary breakpoint again */
+static breakCondition *namedTest;	/* the first condition of the rule that stops the program, or 0: stoppedAt names it */
+static breakpoint *which;		/* the breakpoint that stops it */
+static address callingAt;			/* the function that callProgram() runs; it returns to here, too */
+static char hiddenByte;			/* what INT 3 has replaced at callingAt */
+static unsigned stackAfterCall;			/* when this is SP again, the function has returned */
+static taskState jumpBack;
+static char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: UNTIL_ */
+char onStopPoint;
+static char keptRunMode;
+static char evaluating;			/* a breakpoint's expression is being worked out */
+static char scannedMap[MAP_WORDS];		/* for startScan() */
+static char codeStops[POINT_BYTES];
+static address currentLineBegin;			/* where the scan of a line begins */
+static unsigned scanStart;		/* offset of the line's first instruction */
+static int scannedLength;
+static int pointKind;			/* the kind of the point that was reached last */
+static address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
+handler vectorsOfEmulator[VECTORS_OF_EMULATOR];	/* the program's */
+handler fpuHandlerAtStart;
+static char tenthsDigits[4];
+#else
 /* variables that the headers declare */
 struct regs regsOfDebuggee;
 char messageShown;
@@ -97,45 +179,6 @@ static char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: U
 char resumeManner;
 sourcePlace nextLinePlace;
 
-/* ---- instructions */
-#define I_RETF		0xCB
-#define I_INT		0xCD
-#define I_PUSHF		0x9C
-#define I_CALL_FAR	0x9A
-#define I_CALL		0xE8
-#define I_GROUP		0xFF		/* calls and jumps through memory, and others */
-#define MR_OPERATION	0x38		/* the parts of its second byte */
-#define MR_CALL		0x10
-#define MR_CALL_FAR	0x18
-#define MR_MODE		0xC0
-#define MR_BYTE		0x40		/* a displacement of one byte follows */
-#define MR_WORD		0x80
-#define MR_OPERAND	7
-#define MR_DIRECT	6		/* in MR_OPERAND, with the mode 0: an address of a word follows */
-#define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
-#define EMULATOR_LAST	0x3D
-#define EMULATOR_VECTORS 0x3F		/* the last one that is kept */
-#define EMULATOR_MARK	0x87756D65L	/* "em", and 75h 87h: at the start of the emulator's data */
-#define I_IRET		0xCF
-
-#define DOS		0x21
-#define DOS_SET_PSP	0x50
-#define DOS_GET_PSP	0x51
-#define DOS_EXIT_CODE	0x4D
-#define EXIT_RESIDENT	0x300		/* the high byte of the exit code */
-#define DOS_GET_DEVICE	0x4400
-#define DOS_SET_DEVICE	0x4401
-#define NOT_AT_END	0x40
-
-#define TITLE_ADDRESS	BY_VERSION(36, 35)		/* headings: "Enter code address to execute to" */
-#define TITLE_ANIMATE	BY_VERSION(37, 36)		/* "Enter animate delay (10ths of sec)" */
-#define PROGRAM_ENDED	BY_VERSION(28, 27)		/* messages: "Program already terminated, Reload?" */
-#define SYNTAX_ERROR	BY_VERSION(63, 60)		/* errors */
-#define HELP_STATUS	BY_VERSION(367, 378)
-
-#define NO_ANIMATION	-1		/* stepDelay */
-#define CALL_STACK	512		/* bytes for the debugger, while a function of the program runs for it */
-
 /* ---- variables of the program that is debugged, or of the way it runs */
 static address currentLineBegin;			/* where the scan of a line begins */
 static char runToUnfinished;		/* gotoAddress has to get the temporary breakpoint again */
@@ -154,14 +197,16 @@ static breakCondition *namedTest;	/* and the first condition of its rule, or 0: 
 static taskState jumpBack;
 static unsigned stackAfterCall;			/* when this is SP again, the function has returned */
 static char hiddenByte;			/* what INT 3 has replaced at callingAt */
-#ifdef TD286
+#if defined(TD286) || defined(BC30)
 unsigned programPsp;		/* PROGMEM.C has it in the other programs */
-#else
+#endif
+#ifndef TD286
 #ifndef TDW
-handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* the program's */
+handler vectorsOfEmulator[VECTORS_OF_EMULATOR];	/* the program's */
 #endif
 #endif
 static char tenthsDigits[4];
+#endif
 
 /* ---- data */
 char programIsResident = 0;
@@ -336,9 +381,15 @@ static int near pascal isPrefix(address *at)
 /* the length, with its prefixes, of an instruction that is run as a whole by "step over", or 0 */
 static int near lengthToStepOver(void)
 {
+#if defined(BC30) && !defined(TD286)
+	int length;
+	address at;
+	int prefixBytes;
+#else
 	address at;
 	int prefixBytes;
 	int length;
+#endif
 
 	at = programCounter;
 	for (prefixBytes = 0; ; prefixBytes++, at.offset++)
@@ -364,8 +415,8 @@ static int near stepOverLibrary(void)
 		at = programCounter;
 		if ((resumeManner == RUN_TRACE_SLOWLY || resumeManner == RUN_CHECK) && (c == I_CALL_FAR || c == I_GROUP)
 		 && followCall(&at) && !isLoadedSegment(at.segment)) {
-			address after;
 			int length = lengthToStepOver();
+			address after;
 
 			after = programAt;
 			after.offset += length;
@@ -487,18 +538,17 @@ static void near goOn(void)
 				regsOfDebuggee.flags.interrupts = 0;
 #endif
 				goto imitated;
-			} else {
-				onStopPoint = 0;
-				if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->ISWAITING != 0)
-					runToUnfinished = 1;
-				target.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
-				typeOfStop = UNTIL_INT;
-				setTemporary(resumeFrom.segment == 0 ? &target : &resumeFrom);
-				resumeFrom.segment = 0;
-				if (HAS_HISTORY)
-					clearHistory(0);
-				clearTrap();
 			}
+			onStopPoint = 0;
+			if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->ISWAITING != 0)
+				runToUnfinished = 1;
+			target.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
+			typeOfStop = UNTIL_INT;
+			setTemporary(resumeFrom.segment == 0 ? &target : &resumeFrom);
+			resumeFrom.segment = 0;
+			if (HAS_HISTORY)
+				clearHistory(0);
+			clearTrap();
 		} else if (c == I_PUSHF && !isWindows()) {	/* the trap flag must not be in what it pushes */
 			if (HAS_HISTORY)
 				saveStep();
@@ -823,7 +873,12 @@ int far askAnimate(void)
 	sprintf(tenthsDigits, "%d", animateDelay);
 	text = askLine(&headings[TITLE_ANIMATE], tenthsDigits);
 	if (text) {
+#if defined(BC30) && !defined(TD286)
+		tenths = numberOf(text);
+		if (tenths >= 0) {
+#else
 		if ((tenths = numberOf(text)) >= 0) {
+#endif
 			/* bug (read, not run): it is a char, and only a negative one is cut: 150 tenths become 14 ticks */
 			stepDelay = tenths * 18 / 10;
 			if (stepDelay < 0)
@@ -933,6 +988,8 @@ int far conditionHolds(breakCondition *c)
 	int i;
 
 	switch (c->kind) {
+	default:
+		break;
 	case BC_ALWAYS:
 	case BC_HARDWARE:
 		holds = 1;
@@ -1105,11 +1162,18 @@ static int near pascal decide(int how, breakpoint **which)
 {
 	switch (how) {
 	case GO_STOP:
+#if defined(BC30) && !defined(TD286)
+		if (resumeManner == RUN_CHECK_LINES && !tryGlobals(which))
+			return isAtBreakpoint();
+		_AX = -1;		/* match: `return -1' jumps to the other jump */
+		return;
+#else
 		if (resumeManner == RUN_CHECK_LINES && !tryGlobals(which))
 			_AX = isAtBreakpoint();
 		else
 			_AX = -1;
 		return;			/* match: with the value in a return statement the second jump is another one */
+#endif
 	case GO_NEXT_LINE:
 		watchLine();
 		break;
@@ -1122,6 +1186,11 @@ static int near pascal decide(int how, breakpoint **which)
 	case GO_SCAN:
 		currentLineBegin = programAt;
 		scanLine(currentLineBegin.segment, currentLineBegin.offset, scanStart, scannedLength, resumeManner);
+#if defined(BC30) && !defined(TD286)
+		break;
+	case GO_ON:
+		break;
+#endif
 	}
 	goOn();
 }
@@ -1392,12 +1461,20 @@ temporary:
 						goOn();
 					}
 				} else if (typeOfStop == UNTIL_INT || typeOfStop == UNTIL_CALL) {
+#if defined(BC30) && !defined(TD286)
+					if (resumeManner == RUN_FREELY)
+						onStopPoint = 1;
+					else
+						pointKind = kept;
+					goto stepped;
+#else
 					if (resumeManner == RUN_FREELY) {
 						onStopPoint = 1;
 						goto stepped;
 					}
 					pointKind = kept;
 					goto stepped;
+#endif
 				} else if (typeOfStop == UNTIL_OVERLAY) {
 					programState = PS_STEP;
 					goto stepped;

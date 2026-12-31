@@ -6,7 +6,6 @@
 
 /* ---- WATCHES.C. A watch is a text, a 0, and the language that it is in: LANGUAGE_. The last one
    in the list is an empty line, where a new one can be typed */
-extern list *watches;
 int far storeWatchLine(char *text);			/* disposes of TEXT; 1 when it is there */
 char * far askForWatch(void);				/* a text that can be worked out, or 0 */
 void far emptyWatchList(void);
@@ -19,6 +18,9 @@ extern unsigned char watchLines;			/* "Max tiled watch" of the configuration */
 
 /* ---- VARWIN.C. A line of the Variables window's second pane is a symbol of the module, or behind
    those a local variable */
+#ifdef BC30						/* match: the order of the entries */
+int far pascal scopeOfVariablesWindow(window *w, address *to);
+#endif
 int far pascal openVariableWindow(place *size);		/* opens it */
 int far pascal selectedVariable(window *w, address *at, int *type);	/* 0 when there is none */
 int far pascal hasFunctionLine(window *w, address *at);

@@ -71,7 +71,7 @@ TD30 = Places(DG, {                     # Turbo Debugger 3.0
     {'DGROUP': DG, '_OVRGROUP_': 0x1830},
          {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
           '__FAR_RETURN': (0, 0x47C), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
-          '__SEGTABLE__': (0x184D, 0), '__SEGTABEND__': (0x184D, 0xD98), '__EXENAME__': (0x184D, 0xD98),
+          '__SwapOverlay': (0x38D, 0x10A2), '__ReadOvrDisk': (0x38D, 0x63A), '__SEGTABLE__': (0x184D, 0), '__SEGTABEND__': (0x184D, 0xD98), '__EXENAME__': (0x184D, 0xD98),
           'STARTOFLINE': (0x1592, 0x206), 'LINEOFCALL': (0x1592, 0x268), 'READBYTE': (0x13A4, 0x3CB),
           'READWORD': (0x13A4, 0x627), 'WRITEBYTE': (0x13A4, 0x645), '_findFlow': (0x19C3, 0x98),
           '_restoreEmsMap': (0x6C8, 0x1D4), '_saveEmsMap': (0x6C8, 0x1A5), '_overlayInstruction': (DG, 0x5209),
@@ -137,6 +137,10 @@ def check(path, im, cfg, verbose=False, update=False):
         fm, fi = f['frame']
         frame = {0: lambda: seg(fi)[0], 1: lambda: GROUPS[o['groups'][fi][0]], 2: lambda: outside(o['ext'][fi])[0],
                  4: lambda: seg(f['seg'])[0], 5: lambda: t[0]}[fm]()
+        if f['loc'] == 3 and program.key.endswith('bc30') and b[at - 1] == 0x9A and t[0] == seg(f['seg'])[0]:
+            # TLINK 5.0 makes a far call within a segment `nop', `push cs' and a near call, without a relocation
+            offset = struct.unpack_from('<H', b, at)[0] + f['disp'] + t[1] - (seg(f['seg'])[1] + at + 4)
+            b[at - 1:at + 4] = b'\x90\x0E\xE8' + struct.pack('<H', offset & 0xFFFF); continue
         if f['loc'] in (1, 3, 5):
             v = struct.unpack_from('<H', b, at)[0] + f['disp']
             v += lin(t) - (frame * 16 if f['rel'] else here + 2)       # 'rel' is OMF's M bit: relative to the segment

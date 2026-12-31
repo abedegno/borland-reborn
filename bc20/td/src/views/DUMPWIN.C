@@ -5,6 +5,9 @@
    of DUMPCMDS.C, which includes it: the order of the relocations shows one object */
 #include "COMMANDS.H"
 #include "CPUWIN.H"
+#ifdef BC30
+#include "CPUPARTS.H"
+#endif
 
 /* the first byte that shows */
 int far pascal placeOfDump(window *w, address *to)
@@ -52,3 +55,31 @@ void far openAnotherDump(window *w)
 {
 	dumpFor(w, 1);
 }
+
+#ifdef BC30				/* before 3.0 CPUWIN.C had them */
+extern char longByDefault;			/* CPUWIN.C */
+
+/* the current window shows the registers of a 386, if it shows registers at all */
+void far set32BitRegisters(void)
+{
+	cpuData *d;
+
+	if (frontWindow && (frontWindow->kind == W_CPU || frontWindow->kind == W_REGISTERS)) {
+		d = CPU(frontWindow);
+		if (cpuType >= CPU_386) {
+			d->longRegisters = longByDefault = 1;
+			changeOfKind(frontWindow, W_EVERY);
+		}
+	}
+}
+
+int far longRegistersOf(window *w)
+{
+	return CPU(w)->longRegisters;
+}
+
+int far pascal howCpuMixes(window *w)
+{
+	return CPU(w)->mixed;
+}
+#endif

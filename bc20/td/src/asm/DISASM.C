@@ -139,7 +139,45 @@ static char dsText[] = "ds:";
 static char fsText[] = "fs:";
 static char gsText[] = "gs:";
 
-static address nextAt;				/* the next byte to read */
+/* ---- the instruction that is being taken apart */
+char contentValue[40];
+static char bigAddresses;		/* prefix 67: addresses of 32 bits */
+static char with32Bits;			/* prefix 66: operands of 32 bits */
+#ifdef BC30
+static char is386Segment;		/* 32 bits are the rule and the prefixes mean 16 (inferred) */
+#endif
+#if !defined(PROFILER) && !defined(TD286)
+static char bad;			/* bytes that could not be read. Nothing asks for it */
+#endif
+static char valueIsPointer;		/* a far pointer is in memory: contentValue shows two words */
+static char signByte;			/* a constant has one byte, to be extended with its sign */
+static address nextAt;			/* the next byte to read */
+static char wideData;			/* the operand is not a byte */
+static char reversed;			/* second comes before first */
+static char lowRegister;		/* the register in the last three bits of the opcode */
+static unsigned char firstOpcode;
+static address operandAddress;
+static unsigned char escapeOpcode;	/* of an instruction for the 8087, and its second byte */
+static unsigned char fpuModrm;
+static int flow;			/* FLOW_ */
+static char noString;			/* no text is wanted */
+static char atJump;			/* JUMP_: only for the instruction at the program counter */
+#define JUMP_NOT_HERE	0
+#define JUMP_HERE	1
+#define JUMP_TAKEN	2		/* it is a jump, and it will be taken: an arrow shows where to */
+static address target;			/* where a jump leads to, or the operand in memory */
+static char operation[20];		/* the text: the name, */
+static char first[60];			/* and the operands */
+static char second[60];
+static char mnemonicSeen;		/* there is a prefix in operation already: the name goes behind it */
+#ifndef PROFILER
+static int stackBytes;			/* memory that it writes; less than 0 when it takes this off the stack */
+static char recordEffects;		/* RECORD_ */
+static stepChanges changesOf;		/* what it changes */
+#endif
+#define RECORD_NOT	0
+#define RECORD_CHANGES	1		/* find out what the instruction changes */
+#define RECORD_UNKNOWN	2		/* it is one that nobody knows the changes of */
 
 segmentPrefix segmentPrefixes[6] = {
 	esText, &regsOfDebuggee.es,
@@ -240,49 +278,6 @@ unsigned char floatTable[128] = {
 #define EMULATOR_PREFIX	0x3C		/* the next byte has a segment in its first two bits, and the opcode in the last three */
 #define EMULATOR_WAIT	0x3D
 
-/* ---- the instruction that is being taken apart */
-static char valueIsPointer;		/* a far pointer is in memory: contentValue shows two words */
-#ifndef PROFILER
-static char recordEffects;		/* RECORD_ */
-#endif
-#define RECORD_NOT	0
-#define RECORD_CHANGES	1		/* find out what the instruction changes */
-#define RECORD_UNKNOWN	2		/* it is one that nobody knows the changes of */
-static char mnemonicSeen;		/* there is a prefix in operation already: the name goes behind it */
-static int flow;			/* FLOW_ */
-static char noString;			/* no text is wanted */
-#ifndef PROFILER
-static stepChanges changesOf;		/* what it changes */
-#ifndef TD286
-static char bad;			/* bytes that could not be read. Nothing asks for it */
-#endif
-#endif
-static char atJump;			/* JUMP_: only for the instruction at the program counter */
-#define JUMP_NOT_HERE	0
-#define JUMP_HERE	1
-#define JUMP_TAKEN	2		/* it is a jump, and it will be taken: an arrow shows where to */
-static char lowRegister;		/* the register in the last three bits of the opcode */
-static unsigned char escapeOpcode;	/* of an instruction for the 8087, and its second byte */
-static unsigned char fpuModrm;
-char contentValue[40];
-#ifndef PROFILER
-static int stackBytes;			/* memory that it writes; less than 0 when it takes this off the stack */
-#endif
-static address target;			/* where a jump leads to, or the operand in memory */
-static char operation[20];		/* the text: the name, */
-static char first[60];			/* and the operands */
-static char second[60];
-static char reversed;			/* second comes before first */
-static char signByte;			/* a constant has one byte, to be extended with its sign */
-static char wideData;			/* the operand is not a byte */
-static unsigned char firstOpcode;
-static address operandAddress;
-static char bigAddresses;		/* prefix 67: addresses of 32 bits */
-static char with32Bits;		/* prefix 66: operands of 32 bits */
-#ifdef BC30
-static char is386Segment;		/* 32 bits are the rule and the prefixes mean 16 (inferred) */
-#endif
-
 /* these two are called before they are defined. match: in TD286.EXE such a call is push cs and a near call, which Turbo C 2.01
    makes only for a function that it knows to be in this segment, so they are static there (inferred from the calls) */
 #ifdef TD286
@@ -292,7 +287,9 @@ static char is386Segment;		/* 32 bits are the rule and the prefixes mean 16 (inf
 #endif
 FORWARD char far pascal rmText(unsigned char modrm);
 FORWARD char far nextModrmOperand(void);
+#ifndef BC30
 void far pascal appendMemorySize(int size);
+#endif
 char far escapeOperands(unsigned char opcode);
 int far opcode186(unsigned char opcode);
 int far opcode286(unsigned char opcode);
@@ -419,7 +416,10 @@ static void near pascal floatOperand(char withTop)
 /* the next byte of the instruction */
 int far nextByte(void)
 {
-	register int b = (unsigned char)readByte(&nextAt);	/* match: register */
+#ifndef BC30
+	register				/* match: register */
+#endif
+	int b = (unsigned char)readByte(&nextAt);
 
 	nextAt.offset++;
 #if !defined(PROFILER) && !defined(TD286)
@@ -435,7 +435,10 @@ int far nextByte(void)
 /* and the next word */
 static int far nextWord(void)
 {
-	register int n = readWord(&nextAt);	/* match: register */
+#ifndef BC30
+	register				/* match: register */
+#endif
+	int n = readWord(&nextAt);
 
 	nextAt.offset += 2;
 #if !defined(PROFILER) && !defined(TD286)
@@ -1117,10 +1120,16 @@ static void near pascal groupInstruction(unsigned char opcode)
 		if (opcodeTable[opcode] == INS_SHIFT_BY) {
 			wideData = 0;
 			valueTo(second);
+#if defined(BC30) && !defined(TD286)
+		} else
+			appendTo(second, firstOpcode & 2 ? clText : "1", sizeof(second));
+		break;
+#else
 			break;
 		}
 		appendTo(second, firstOpcode & 2 ? clText : "1", sizeof(second));
 		break;
+#endif
 	case INS_CALL:
 		RECORD(stackBytes = 2;)
 		/* fall through */
@@ -1326,7 +1335,11 @@ static void near pascal displacement(char *to, char isWord)
 
 	n = isWord ? nextWord() : withSign(nextByte());
 	if (bigAddresses && isWord)
+#if defined(BC30) && !defined(TD286)
+		n = (unsigned)n + ((long)nextWord() << 16);
+#else
 		n = (n & 0xFFFF) + ((long)nextWord() << 16);
+#endif
 	if (n) {
 		addChar(to, n < 0 ? '-' : '+');
 		operandAddress.offset = n;
@@ -1359,7 +1372,7 @@ int far pascal disassemble(address *at, char *to, int size)
 
 	valueIsPointer = noString = to == 0;
 	flow = FLOW_NEXT;
-#if defined(TD286) && defined(BC30)
+#ifdef BC30
 	bigAddresses = with32Bits = is386Segment;
 #else
 	bigAddresses = with32Bits = 0;
@@ -1460,8 +1473,10 @@ again:
 		RECORD(stackBytes = with32Bits ? -4 : -2;)
 		break;
 	case INS_ESC:
+#if !defined(BC30) || defined(TD286)
 		if (_8087)			/* match: it is looked at, but nothing depends on it */
 			;
+#endif
 		if (escapeOperands(opcode))
 			break;
 		appendHex(second, RM(opcode) << 3 | REG(nextModrmOperand()));
@@ -1759,27 +1774,35 @@ notZero:
 		if (i >= EMULATOR_FIRST && i <= EMULATOR_WAIT) {
 			unsigned char modrm;
 
-			if (i == EMULATOR_WAIT) {
+			if (i == EMULATOR_WAIT)
 				addNameOfFloat(F87_FWAIT);
-				break;
+			else {
+				if (i == EMULATOR_PREFIX) {
+					modrm = nextByte();
+					i = RM(modrm);
+					if ((modrm >>= 6) == 3)
+						modrm = 0;	/* es, too */
+					segmentOverride = opcodeTable[emulated[modrm] * 8 + 0x26];
+					appendFirst(segmentPrefixes[modrm].text);
+				} else
+					i -= EMULATOR_FIRST;
+				escapeOperands(i);
 			}
-			if (i == EMULATOR_PREFIX) {
-				modrm = nextByte();
-				i = RM(modrm);
-				if ((modrm >>= 6) == 3)
-					modrm = 0;	/* es, too */
-				segmentOverride = opcodeTable[emulated[modrm] * 8 + 0x26];
-				appendFirst(segmentPrefixes[modrm].text);
-			} else
-				i -= EMULATOR_FIRST;
-			escapeOperands(i);
+#if defined(BC30) && !defined(TD286)
+			break;
+#endif
 		} else {
 			appendHex(first, i);
 			i *= 4;
 			target.offset = wordAt(0, i);
 			target.segment = wordAt(0, i + 2);
+#if defined(BC30) && !defined(TD286)
+			break;
+		}
+#else
 		}
 		break;
+#endif
 	case INS_SHIFT_BY:
 	case INS_GROUP_FE:
 	case INS_GROUP_F6:
@@ -1793,7 +1816,7 @@ notZero:
 		wideData = 1;
 		registerOfModrm();
 		reversed = 1;
-#if defined(TD286) && defined(BC30)
+#ifdef BC30
 		with32Bits = 1;			/* the operand in memory has two words */
 #endif
 		break;
@@ -1876,6 +1899,10 @@ notZero:
 		defaultSegment(INS_DS);
 		operandAddress.offset = REG16(ebx) + *(unsigned char *)&regsOfDebuggee.eax;
 		break;
+#if defined(BC30) && !defined(TD286)
+	default:
+		break;
+#endif
 	}
 	if (!noString) {
 		if (segmentOverride != NO_OVERRIDE) {
@@ -1908,7 +1935,7 @@ char far pascal rmText(unsigned char modrm)
 {
 	static char scales[4] = { '1', '2', '4', '8' };
 	char rm;
-	char mod;
+	register char mod;	/* match: register */
 
 	mod = modrm >> 6;
 	rm = RM(modrm);

@@ -379,7 +379,8 @@ void far pascal fileVariableAsText(address *at, char *to)
 	assigned = 0;
 	*to++ = '(';
 	a.offset += FILE_MODE;
-	if ((mode = readWord(&a) - FILE_CLOSED) < 4) {
+	mode = readWord(&a) - FILE_CLOSED;
+	if (mode < 4) {
 		strcpy(to, modes[mode]);
 		assigned = 1;
 	} else

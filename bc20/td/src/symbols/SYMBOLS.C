@@ -19,6 +19,14 @@
 #include "ADDRTEXT.H"
 #endif
 
+#if !defined(TDW) && !defined(TD286)
+/* what ADDRLOOK.C keeps */
+extern address lastLineAddress;		/* the last address whose line was looked up */
+extern segmentRecord segmentBefore;	/* the segment of the last address that was looked up */
+extern int segmentFoundNumber;		/* its number, or 0 */
+extern char classWanted;		/* of a symbol. 0: anything but typedefs and tags; otherwise only this SC_ */
+#endif
+
 #define CHARACTERS	(LONGEST_SYMBOL - 2)	/* of a mangled name that are copied to make it readable */
 
 #ifndef BC30
@@ -66,7 +74,7 @@ int far pascal compareSymbol(char *name, symbol far *s)
 	int order;
 
 	order = 1;
-	if ((!classWanted && classOf(s) < SC_TYPEDEF) || classOf(s) == classWanted) {
+	if ((!classWanted && classOf(s) < SC_TYPEDEF) || classWanted == classOf(s)) {
 		page = holdPageOrMark();
 		type = s->type;
 		text = nameBytes(s->name);
@@ -166,20 +174,34 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 				}
 			}
 			number++;
+#if defined(BC30) && !defined(TD286)
+			if (number < end)
+				s = tablesInFile ? symbolEntryAt(number) : s + 1;
+			else
+				break;
+#else
 			if (number >= end)
 				break;
 			s = tablesInFile ? symbolEntryAt(number) : s + 1;
+#endif
 		}
 		if (charsToCompare)
 			return UNKNOWN_TYPE;
 	}
 	if (module == chosenModule && !class && debugExtra.classes && flags) {
-		if ((number = findClassInModuleWithName(module, name)) != 0)
-#ifdef PROFILER
-			return tryQualifiedName(number, to, flags);	/* a simpler one, in ADDRTEXT.C */
+#if defined(BC30) && !defined(TD286)
+		int member;
 #else
-			return addressOfMember(number, to, flags);
+#define member number
 #endif
+
+		if ((member = findClassInModuleWithName(module, name)) != 0)
+#ifdef PROFILER
+			return tryQualifiedName(member, to, flags);	/* a simpler one, in ADDRTEXT.C */
+#else
+			return addressOfMember(member, to, flags);
+#endif
+#undef member
 	}
 	return UNKNOWN_TYPE;
 }
@@ -352,7 +374,7 @@ int far pascal symbolInScopeByName(address *to, char *name, int unit, int *flags
 
 		s = scopeRecordAt(unit);
 		first = s->symbols;
-		last = s->symbolCount + first - 1;
+		last = first + s->symbolCount - 1;
 		number = found->items;
 		left = found->count;
 		while (left--) {

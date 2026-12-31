@@ -35,6 +35,9 @@ int far isMessageBreak(address *at);
 int far toggleMessageLog(void);
 char * far messageLogText(void);
 void far clearMessages(void);			/* the log and the breakpoints */
+#if defined(BC30) && !defined(TD286) && !defined(TDW)
+void far watchOwlDispatch(void);		/* has the dispatcher of the ObjectWindows Library report the messages, once for a program */
+#endif
 extern char logsMessages;		/* messages go to the Log window, too */
 
 /* ---- MSGNAMES.C */
@@ -53,9 +56,11 @@ int far isOfClass(int message, char class);
 
 /* ---- the window for the breakpoints (MSGWIN.C) */
 int far pascal openMessagesWindowSized(place *size);	/* 0 when there is no memory. SIZE 0: the usual one */
+#if !defined(BC30) || defined(TDW)			/* match: MSGWIN.C declares them itself for 3.0, in another order */
 int far forgetEveryTarget(window *w);			/* no window is watched any more. W: to draw it again, or 0 */
 int far useMessagesLog(window *w, int key);		/* a key for the pane of the log */
 int far openMessagesWindow(void);
+#endif
 
 #define LOG_PANE	2
 

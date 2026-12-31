@@ -22,10 +22,10 @@
 
 /* ---- "Get info". Both dialogs have the same width, which is that of the text for the program's state */
 
+static char windowsClock;		/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
 #ifndef TDW				/* there every program is one of Windows */
-char clockShown;			/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
+char clockShown;			/* the same in the other dialog */
 #endif
-static char windowsClock;			/* the same in the other dialog */
 #define CLOCK_NEW	(-1)
 
 #define ITEM_PROGRAM	1		/* the same in both */

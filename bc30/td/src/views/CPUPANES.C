@@ -27,7 +27,9 @@ static void near pascal moveMemoryCursor(window *w, memoryPane *p, int row, int 
 static void near pascal remakePane(window *w, memoryPane *p);
 static void near pascal dropSelection(window *w, cpuData *d, memoryPane *p);
 static int near pascal byteAtColumn(int column, char display, char *character, char *digit, char columns);
+#ifdef TD286
 static void far pascal selectionChanged(window *w, cpuData *d, memoryPane *p);
+#endif
 
 #define SLOW_DELAY	4		/* ticks until a pane is scrolled for the first time when the mouse has left it */
 
@@ -66,8 +68,13 @@ char flagLetters[8] = { 'c', 'z', 's', 'o', 'p', 'a', 'i', 'd' };
 #define FLAG_DIRECTION	0x400
 int flagMasks[8] = { FLAG_CARRY, FLAG_ZERO, FLAG_SIGN, FLAG_OVERFLOW, FLAG_PARITY, FLAG_AUXILIARY, FLAG_INTERRUPTS, FLAG_DIRECTION };
 
+#ifndef TD286				/* match: the order of the variables */
+static char lineOfPane[LINE_ROOM + 1];		/* a line, until it is copied to its place in the list */
+static char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
+#else
 static char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
 static char lineOfPane[LINE_ROOM + 1];		/* a line, until it is copied to its place in the list */
+#endif
 
 /* how many times lineBytes[] a line of the data pane has */
 int far pascal dataHalves(window *w, char display)
@@ -129,6 +136,9 @@ void far dropCodeLines(cpuData *d)
 
 /* the show function of the panes with memory. Only the data pane has a cursor, the others a coloured line, and what the operand of its
    instruction has in memory stands in the frame above */
+#ifndef TD286
+static
+#endif
 void far redrawLinesOfMemory(window *w, memoryPane *p, int what)
 {
 	place at;
@@ -268,12 +278,25 @@ void far showFlagsOfCpu(window *w, int what)
 	showList(w, d->flags, what);
 }
 
+#ifndef TD286
+void far showSelectors(window *w, int what)
+{
+	cpuData *d = CPU(w);
+
+	selectPane(w, SELECTORS_PANE);
+	redrawLinesOfMemory(w, &d->selectors, what);
+}
+#endif
+
 int far pressedInRegisters(window *w, int key)
 {
 	return listKey(w, CPU(w)->registers, key);
 }
 
 /* the key function of the panes with memory */
+#ifndef TD286
+static
+#endif
 int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 {
 	cpuData *d;
@@ -327,15 +350,16 @@ int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 			break;
 		case K_CLICK:
 			{
-				int now;
 #ifndef TD286
-				int startColumn;
-				place at;
 				mouseEvent *e;
 				int where;
+				place at;
+				int now;
+				int startColumn;
 				int startRow;
 				int slow;			/* the pointer has just left the pane */
 #else
+				int now;
 				int startColumn, startRow;
 				int slow;			/* the pointer has just left the pane */
 				mouseEvent *e;
@@ -345,8 +369,13 @@ int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 
 				e = lastMouseEvent();
 				at = e->at;
+#ifndef TD286
+				if ((where = paneAt(w, &at, 0)) < 0)
+					goto outside;
+#else
 				if ((where = paneAt(w, &at, 0)) < 0)
 					return 0;
+#endif
 				at.row = where;
 				at.column = where >> 8;
 				if (&d->data == p && at.column < TEXT_COLUMN)
@@ -387,7 +416,13 @@ int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 				if (at.column == startColumn && at.row == startRow)
 					dropSelection(w, d, p);
 				mouseSetsPlace = 0;
+#ifndef TD286
+				return 0;
+#endif
 			}
+#ifndef TD286
+outside:
+#endif
 		default:
 			return 0;
 		}
@@ -417,6 +452,17 @@ int far flagsTakesKey(window *w, int key)
 	return listKey(w, CPU(w)->flags, key);
 }
 
+#ifndef TD286
+/* for Enter there is no return value of its own: it is what examineSelector() leaves in AX */
+int far selectorsTakeKey(window *w, int key)
+{
+	if (key == K_ENTER)
+		examineSelector(w);
+	else
+		return obeyMemoryPaneKey(w, &CPU(w)->selectors, key);
+}
+#endif
+
 int far scrollRegisterList(window *w, int what)
 {
 	if (what == PM_SHOW || what == PM_HIDE)
@@ -427,6 +473,9 @@ int far scrollRegisterList(window *w, int what)
 }
 
 /* the scroll bars. The vertical one stands for the whole segment */
+#ifndef TD286
+static
+#endif
 int far trackMemoryBars(window *w, memoryPane *p, int what)
 {
 	cpuData *d;
@@ -449,8 +498,12 @@ int far trackMemoryBars(window *w, memoryPane *p, int what)
 	lines = 0;
 	column = p->column;
 	barAreas(w, &vertical, &horizontal);
+#ifndef TD286
+	lineAt = (height = heightOf(&vertical) - 2) > 1
+#else
 	height = heightOf(&vertical) - 2;
 	lineAt = height > 1
+#endif
 		? (p->at.offset * (long)height + height / 2 - 1) / 0x10000L + 1
 		: 0;
 	if (&d->stack == p)
@@ -547,7 +600,10 @@ int far flagsPaneSelected(window *w, int what)
 }
 
 /* ---- the clipboard. The visitors of forSelectedLines() get a line of a list, and give 0 when there is no memory */
-static int far copyRegister(int n, cpuData *d)
+#ifdef TD286
+static
+#endif
+int far copyRegister(int n, cpuData *d)
 {
 	clip *c;
 
@@ -572,8 +628,13 @@ void far clipOfCpuRegisters(window *w, int what)
 /* the user chooses a clip, and its bytes go to AT in the program */
 static void near pascal pasteBytes(address *at, cpuData *d)
 {
+#ifndef TD286
+	int n;
+	char *bytes;
+#else
 	char *bytes;
 	int n;
+#endif
 
 	if ((n = bytesToPaste(&bytes, 0, 0)) != 0) {
 		writeBlock(bytes, at, n);
@@ -608,7 +669,10 @@ void far pascal drawCodePaneAgain(window *w)
 }
 
 /* a selection has begun or ended in P */
-static void far pascal selectionChanged(window *w, cpuData *d, memoryPane *p)
+#ifdef TD286
+static
+#endif
+void far pascal selectionChanged(window *w, cpuData *d, memoryPane *p)
 {
 	if (&d->data == p) {
 		if (p->selecting)
@@ -624,6 +688,13 @@ static void far pascal selectionChanged(window *w, cpuData *d, memoryPane *p)
 		if (p->selecting)
 			instructionAddress(w, &p->anchor);
 		drawCodePaneAgain(w);
+#ifndef TD286
+	} else if (&d->selectors == p) {
+		if (p->selecting)
+			p->anchor.segment = p->at.segment + d->selectors.row * 8;
+		showSelectors(w, PS_DRAW);
+		showSelectors(w, PS_ENTER);
+#endif
 	}
 }
 
@@ -637,8 +708,13 @@ void far clipOfCode(window *w, int what)
 	instructionAddress(w, &at);
 	if (what == PC_COPY) {
 		if ((c = newZeroed(sizeof(clip))) != 0) {
+#ifndef TD286
+			int count;
+			int distance;
+#else
 			int distance;
 			int count;
+#endif
 
 			count = d->lengths[d->code.row];
 			if (d->code.selecting) {
@@ -658,12 +734,20 @@ void far clipOfCode(window *w, int what)
 				c->of.memory.at = at;
 				c->of.memory.count = count;
 				c->of.memory.nameKind = NAME_ANY;
+#ifndef TD286
+				addToClipboard(c);
+#endif
 			} else {
 				c->kind = CK_ADDRESS;
 				c->of.place.at = at;
 				c->of.place.nameKind = NAME_ANY;
+#ifndef TD286
+				addToClipboard(c);
+			}
+#else
 			}
 			addToClipboard(c);
+#endif
 		}
 	} else if (what == PC_PASTE)
 		pasteBytes(&at, d);
@@ -692,14 +776,15 @@ void far clipOfData(window *w, int what)
 {
 #ifndef TD286
 	address at;
+	cpuData *d = CPU(w);
 	clip *c;
 	int size;
 #else
 	int size;
 	address at;
 	clip *c;
-#endif
 	cpuData *d = CPU(w);
+#endif
 
 	selectedData(&at, w);
 	if (what == PC_COPY) {
@@ -732,12 +817,18 @@ void far clipOfStack(window *w, int what)
 	selectedWord(&at, d);
 	if (what == PC_COPY) {
 		if ((c = newZeroed(sizeof(clip))) != 0) {
+#ifdef TD286
 			int distance;
+#endif
 			int size;
 
 			size = 2;
 			if (d->stack.selecting) {
 				if (d->stack.anchor.segment == at.segment) {
+#ifndef TD286
+					int distance;
+
+#endif
 					distance = at.offset - d->stack.anchor.offset;
 					if (distance >= 0) {
 						at = d->stack.anchor;
@@ -761,7 +852,10 @@ void far clipOfStack(window *w, int what)
 		pasteBytes(&at, d);
 }
 
-static int far copyFlag(int n, void *context)
+#ifdef TD286
+static
+#endif
+int far copyFlag(int n, void *context)
 {
 	clip *c;
 
@@ -781,6 +875,50 @@ void far clipOfFlags(window *w, int what)
 	if (what == PC_COPY)
 		forSelectedLines(w, d->flags, copyFlag, 0);
 }
+
+#ifndef TD286
+/* the selected selectors, or the one at the cursor, each as an address of its own */
+void far clipOfSelectors(window *w, int what)
+{
+	cpuData *d = CPU(w);
+	address at;
+	clip *c;
+	memoryPane *p;
+	int n;
+
+	if (what == PC_COPY) {
+		n = 1;
+		p = &d->selectors;
+		if (p->selecting) {
+			n = (p->cursor.segment - p->anchor.segment) >> 3;
+			if (n <= 0) {
+				n = -n;
+				at.segment = p->cursor.segment;
+			} else
+				at.segment = p->anchor.segment;
+			n++;
+			p->selecting = 0;
+			selectionChanged(w, d, p);
+		} else
+			at.segment = d->selectors.at.segment + d->selectors.row * 8;
+		at.offset = 0;
+		while (n--)
+			if ((c = newZeroed(sizeof(clip))) != 0) {
+				c->kind = CK_ADDRESS;
+				c->of.place.at = at;
+				c->of.place.nameKind = NAME_ANY;
+				addToClipboard(c);
+				at.segment += 8;
+			} else
+				break;
+	}
+}
+
+int far trackSelectors(window *w, int what)
+{
+	return trackMemoryBars(w, &CPU(w)->selectors, what);
+}
+#endif
 
 /* ---- the panes themselves */
 static void far disposeMemoryPane(memoryPane *p)
@@ -824,6 +962,9 @@ static void near pascal movePane(window *w, char from, char to)
 }
 
 extern paneType registersKind, codeKind, dumpKind, stackKind, flagsKind;	/* CPUWIN.C */
+#ifndef TD286
+extern paneType selectorsKind;
+#endif
 
 /* the code is at the upper left, with the data below; at the right are registers and flags, with the stack below */
 void far arrangeCpuPanes(window *w)
@@ -847,6 +988,14 @@ void far arrangeCpuPanes(window *w)
 	addPane(w, 1, &size, &dumpKind);
 	WHOLE(size) = width - 4;
 	addPane(w, 2, &size, &flagsKind);
+#ifndef TD286
+	if (isWindows()) {
+		size.column = 0;
+		size.row = height * 3 / 4 - 2;
+		size.row -= height / 10;
+		addPane(w, 1, &size, &selectorsKind);
+	}
+#endif
 	addPane(w, 0, 0, &codeKind);
 	movePane(w, 5, 2);
 }
@@ -857,6 +1006,9 @@ void far stepStackPaneBy(window *w, int *lines)
 	CPU(w)->stack.at.offset -= *lines * 2;
 }
 
+#ifndef TD286
+static
+#endif
 void far putAddressInHex(char *to, address *at)
 {
 	hexWord(to, at->segment);
@@ -865,11 +1017,22 @@ void far putAddressInHex(char *to, address *at)
 }
 
 /* AT with the name of the first segment register of ORDER that has its segment, or as a number. *TO goes on behind it */
+#ifndef TD286
+void far putPlace(to, at, order)			/* match: the old style, as with writeCodePlace() below */
+register char **to;
+address *at;
+char *order;
+{
+	char *s;
+	int i;
+	segmentPrefix *p;
+#else
 static void far putPlace(register char **to, address *at, char *order)	/* match: register */
 {
 	char *s;
 	segmentPrefix *p;
 	int i;
+#endif
 
 	s = *to;
 	for (i = 0; i < (cpuType >= CPU_386 ? 6 : 4); i++) {
@@ -896,6 +1059,10 @@ void far prepareStackWord(char *to, int line, window *w)
 	putPlace(&to, &at, stackOrder);
 	*to++ = compareAddresses(&at, &top) ? ' ' : lineArrow;
 	hexWord(to, readWord(&at));
+#ifndef TD286
+	if (memoryMissing)
+		strcpy(to, "????");
+#endif
 }
 
 /* is AT between the ends of the selection, with both of them? */
@@ -920,6 +1087,18 @@ int far colourOfStackLine(window *w, int line)
 	at.offset -= line * 2;
 	return (unsigned char)(isSelected(p, &at) ? MARKED(w) : PLAIN(w));
 }
+
+#ifndef TD286
+int far colourOfSelector(window *w, int line)
+{
+	address at;
+	memoryPane *p = &CPU(w)->selectors;
+
+	at = p->at;
+	at.segment += line * 8;
+	return (unsigned char)(isSelected(p, &at) ? MARKED(w) : PLAIN(w));
+}
+#endif
 
 /* a line of the code pane: the name or the line of the source, which has the length 0; the next line is the instruction */
 void far codeLine(char *to, unsigned line, window *w)
@@ -989,6 +1168,10 @@ void far codeLine(char *to, unsigned line, window *w)
 
 			for (i = 0; d->lengths[line] > i && i < 7; i++) {
 				hexByte(s, readByte(&at));
+#ifndef TD286
+				if (memoryMissing)
+					strcpy(s, "??");
+#endif
 				at.offset++;
 				s += 2;
 			}
@@ -1002,7 +1185,14 @@ void far codeLine(char *to, unsigned line, window *w)
 }
 
 /* the place AT, and what is there: the instruction, or the line of the source; or BOTH */
+#ifndef TD286				/* match: only a declaration in the old style makes these two registers */
+void far pascal writeCodePlace(at, to, size, both)
+register address *at;
+register char *to;
+int size, both;
+#else
 void far pascal writeCodePlace(register address *at, register char *to, int size, int both)	/* match: register */
+#endif
 {
 	int found;
 	sourcePlace from;
@@ -1015,7 +1205,12 @@ void far pascal writeCodePlace(register address *at, register char *to, int size
 	if (!nameAddress(&named, to, NAME_ANY))
 		putAddressInHex(to, at);
 	strcat(to, ": ");
+#ifndef TD286
+	found = PLACE_OF(&named, &from);
+	if (found <= 0 || both) {
+#else
 	if ((found = PLACE_OF(&named, &from)) <= 0 || both) {
+#endif
 		n = strlen(to);
 		disassemble(at, to + n, size - n);
 	}
@@ -1072,9 +1267,16 @@ void far scrollCodePaneBy(window *w, int *lines)
 					sum = 0;
 					while (wanted++ < 0 && n-- != 0) {
 						if (p == lengths) {
+#ifndef TD286
+							if (count >= MOST_LINES)
+								p = &lengths[MOST_LINES];
+							else
+								break;
+#else
 							if (count < MOST_LINES)
 								break;
 							p = &lengths[MOST_LINES];
+#endif
 						}
 						sum += *--p;
 					}
@@ -1142,7 +1344,7 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	int i;
 	cpuData *d = CPU(w);
 	char *p;
-	int got;		/* match: there is room for it, but no code that uses it. In TD.EXE 2.0 it counts the bytes that are there */
+	int got;
 #else
 	int got;		/* match: there is room for it, but no code that uses it. In TD.EXE 2.0 it counts the bytes that are there */
 	address at;
@@ -1163,7 +1365,30 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	putPlace(&to, &at, dataOrder);
 	*to++ = ' ';
 	readBlock(buffer, &at, bytes);
+#ifndef TD286
+	if (memoryMissing) {
+		char *into;
+		address from;
+
+		got = 0;
+		into = buffer;
+		from = at;
+		while (got < bytes) {
+			*into++ = readByte(&from);
+			if (memoryMissing)
+				break;
+			got++;
+			from.offset++;
+		}
+		if (got == 0) {
+			strcpy(to, "????");
+			return;
+		}
+		items = got / size;
+	}
+#else
 	(void)got;		/* match: the room is there only when something names the variable. What did is not known */
+#endif
 	p = buffer;
 	for (i = 0; i < items; i++) {
 		switch (d->display) {
@@ -1256,13 +1481,21 @@ char * far registerWithValue(int n, char wide)
 
 	n--;
 	r = &registers386[n];
+#ifndef TD286
+	if (wide != 0 && n < LONG_ONES) {
+#else
 	if (wide && n < LONG_ONES) {
+#endif
 		strcpy(text, r->name);
 		text[3] = ' ';
 		hexWord(text + 4, ((unsigned *)&REGISTER_LONG(r))[1]);
 		hexWord(text + 8, REGISTER_LONG(r));
 	} else {
+#ifndef TD286
+		if (wide == 0)
+#else
 		if (!wide)
+#endif
 			r = &registers86[n];
 		sprintf(text, "  %s ", r->name);
 		hexWord(text + 5, REGISTER_WORD(r));
@@ -1285,7 +1518,11 @@ int far colourOfFlag(int n, window *w)
 	int same;
 
 	n--;
+#ifndef TD286
+	same = (FLAGS16 & flagMasks[n]) == (OLD_FLAGS16 & flagMasks[n]);
+#else
 	same = (flagMasks[n] & FLAGS16) == (flagMasks[n] & OLD_FLAGS16);
+#endif
 	return (unsigned char)(same || w->colours->flat ? PLAIN(w) : w->colours->selectedText | w->colours->background);
 }
 
@@ -1415,13 +1652,8 @@ static void far shiftLines(window *w, memoryPane *p, int by)
 static void near pascal drawMemoryLine(window *w, memoryPane *p, int line)
 {
 	int width;
-#ifndef TD286
-	char colour;
-	place at;
-#else
 	place at;
 	char colour;
-#endif
 	char *text;
 
 	width = insideWidth(w);
@@ -1522,13 +1754,22 @@ static void near pascal colourBlock(window *w, memoryPane *p)
 				first = (from < at ? 0 : from - at) / size;
 				if ((last = (to - at) / size) < 0xFFFF)
 					last++;
+#ifndef TD286
+				area.left = left + itemWidths[display] * first + TEXT_COLUMN;
+				area.right = left + itemWidths[display] * (last > items ? items : last) + TEXT_COLUMN - 1;
+#else
 				area.left = itemWidths[display] * first + left + TEXT_COLUMN;
 				area.right = (last > items ? items : last) * itemWidths[display] + left + TEXT_COLUMN - 1;
+#endif
 				colourPart(areaAt(w->image), &w->frame, &area, marked);
 				if (display == DA_BYTES) {
 					int characters;
 
+#ifndef TD286
+					characters = left + itemWidths[display] * items + TEXT_COLUMN;
+#else
 					characters = itemWidths[display] * items + left + TEXT_COLUMN;
+#endif
 					area.left = characters + first;
 					area.right = characters + (last > items ? items : last) - 1;
 					colourPart(areaAt(w->image), &w->frame, &area, marked);
@@ -1623,6 +1864,10 @@ static void near pascal followCursor(window *w, memoryPane *p)
 			selectedData(&p->cursor, w);
 		else if (&d->stack == p)
 			selectedWord(&p->cursor, d);
+#ifndef TD286
+		else
+			p->cursor.segment = p->at.segment + d->selectors.row * 8;
+#endif
 	}
 }
 

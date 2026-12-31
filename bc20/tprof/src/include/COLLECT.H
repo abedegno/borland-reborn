@@ -21,10 +21,7 @@ typedef struct {
 extern int ownSP;			/* the profiler's stack, for the time when the program stops */
 extern area far *currentTimed;		/* the area that gets the time */
 extern counter far *timeCounter;	/* its counter */
-extern address stepAt;			/* where the INT 3 is away for one instruction */
-extern char originalByte;		/* what is there instead */
-extern char stepping;			/* that instruction runs */
-extern long totalTime;
+extern BY_VERSION(long, unsigned long) totalTime;
 /* what the user wants to be collected, besides the times. A file .tfa has it as a block */
 typedef struct {
 	char callers;
@@ -48,8 +45,14 @@ area far ** far pascal callersOfPath(area far *a, int number);
 int far pascal depthOfPath(area far *a, int number);
 void far pascal overlayMoved(int kind, unsigned segment, unsigned offset);
 #define OVERLAY_GOES	1		/* 0: nothing is to be done; any other: it has come */
+#ifdef BC30
+#include "PROGRAM.H"
+void far pascal exchangeReturns(int how, segmentMove *move);	/* MOVE only for MOVE_RETURNS */
+#else
 void far exchangeReturns(int how);
+#endif
 #define PLANT_RETURNS	0		/* an INT 3 where the areas return to */
 #define LIFT_RETURNS	1
+#define MOVE_RETURNS	2		/* from 3.0 on. exchangeReturns() does nothing then */
 
 #endif

@@ -66,6 +66,23 @@ typedef struct {
 
 /* ---- CLIPBRD.C */
 extern char copyToLog;				/* addToClipboard() writes the text into the log instead */
+#ifndef TD286				/* match: the order of the entries */
+void far addToClipboard(clip *c);		/* C belongs to the clipboard now; one that is there already is given up */
+void far removeClip(int n);
+void far emptyClipboard(void);
+void far describeClip(char *to, clip *c);	/* the kind and the text, with a * when it is frozen */
+void far clipText(char *to, clip *c);
+int far disposeClip(clip *c);			/* always 1, for forEach() */
+list * far clipboardList(void);
+char * far anyClipToPaste(int *enters, char *prompt);	/* clipToPaste() with PASTE_ANY */
+int far bytesToPaste(char **to, int *enters, char *prompt);	/* the user chooses a clip: a new block with its contents, and
+								   its size, or 0 */
+char * far clipToPaste(int pasteAs, int *enters, char *prompt);	/* lets the user choose a piece, and gives it as a new text for an input
+								   line, or 0. PASTEAS: PASTE_ (DIALOG.H). *ENTERS: 1 when the line is
+								   to be entered at once */
+void far inspectClip(int n);			/* shows the clip where it came from */
+int far canPaste(void);						/* how many pieces the clipboard has */
+#else
 int far disposeClip(clip *c);			/* always 1, for forEach() */
 void far addToClipboard(clip *c);		/* C belongs to the clipboard now; one that is there already is given up */
 void far removeClip(int n);
@@ -82,6 +99,7 @@ char * far clipToPaste(int pasteAs, int *enters, char *prompt);	/* lets the user
 								   line, or 0. PASTEAS: PASTE_ (DIALOG.H). *ENTERS: 1 when the line is
 								   to be entered at once */
 char * far anyClipToPaste(int *enters, char *prompt);	/* the same with PASTE_ANY */
+#endif
 
 /* ---- CLIPWIN.C */
 int far pascal openClipboard(place *size);	/* SIZE 0: the usual one. 0 when there is no memory */

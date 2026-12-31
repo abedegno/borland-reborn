@@ -84,21 +84,21 @@ static int comparisons[6] = {OP_EQUAL, OP_UNEQUAL, OP_LESS, OP_GREATER, OP_NOT_G
 static int ands[1] = {OP_AND};
 static int ors[2] = {OP_OR, OP_XOR};
 
-static char wantsAddress;		/* inside of a size, offset or seg: a name stands for its address */
-static char inOperand;			/* of an instruction: there a size may stand before something without a type */
-static char bracketDepth;		/* of [ ]: here, too, a name stands for its address */
-char wordsAreNames;
-char usuallyDecimal;
 #ifdef TD286				/* three names that have to fit another order of the variables there */
 #define segmentNode nodeOfSegment
 #define hasRadixR bitsOfReal
 #define onlyType onlyWant
 #endif
-static char segmentNode;		/* the operand before a colon, or NO_NODE */
+static int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
+static char bracketDepth;		/* of [ ]: here a name stands for its address */
+static char wantsAddress;		/* inside of a size, offset or seg: here, too */
 static char hasRadixR;			/* the last number had an r behind it: it is the bits of a real */
+static char segmentNode;		/* the operand before a colon, or NO_NODE */
+static char inOperand;			/* of an instruction: there a size may stand before something without a type */
+char wordsAreNames;
+char usuallyDecimal;
 address *dollarAt;
 char dotWillDo;
-static int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
 
 static char near readExpression(void);
 
@@ -185,7 +185,8 @@ int far scanAssemblerToken(void)
 			c = *exprText;
 		}
 		if (!isWrong && base != 10) {
-			if ((c = exprText[-1]) == 'd' || c == 'D' || usuallyDecimal && c != 'h' && c != 'H')
+			c = exprText[-1];
+			if (c == 'd' || c == 'D' || usuallyDecimal && c != 'h' && c != 'H')
 				isWrong = !isDigitOf(highest, base = 10);
 			else if (c == 'o' || c == 'O' || c == 'q' || c == 'Q') {
 				highest = larger(highest, previous);
@@ -241,10 +242,20 @@ int far scanAssemblerToken(void)
 	} else if (isNameStart(c)) {
 		char *p = nameOfToken;
 
-		do {			/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
+		/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
+#ifdef BC30
+		for (;;) {
+			*p++ = c;
+			exprText++;
+			if (!isNameCharacter(c = *exprText))
+				break;
+		}
+#else
+		do {
 			*p++ = c;
 			exprText++;
 		} while (isNameCharacter(c = *exprText));
+#endif
 		*p = 0;
 		if ((operatorOfToken = findTextIgnoringCase(sizeNames, nameOfToken)) >= 0)
 			currentKind = TK_KEYWORD;
@@ -476,10 +487,15 @@ static char near bracketLevel(void)
 static char near byteLevel(void)
 {
 	char number;
+#ifndef TD286
+	node old;
+#endif
 
 	if (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, byteOperators, COUNT(byteOperators))) {
 		char op, right;
+#ifdef TD286
 		node old;
+#endif
 		int type;
 
 		op = operatorOfToken;
@@ -804,13 +820,16 @@ static char near offsetLevel(void)
 
 	if (currentKind == TK_KEYWORD && (operatorOfToken == AK_OFFSET || operatorOfToken == AK_SEG)) {
 #if defined(BC30) && !defined(TD286)
-		int word = operatorOfToken;
-		char segment = segmentNode;
+		int word;
+		char segment;
+
+		segment = segmentNode;
+		word = operatorOfToken;
 #else
 		char segment = segmentNode;
 		int word = operatorOfToken;
-#endif
 
+#endif
 		wantsAddress++;
 		scanAssemblerToken();
 		number = makeNode(NK_OPERATOR, word == AK_SEG ? OP_SEG : OP_OFS, TYPE_UINT, NO_NODE, sizeLevel(), 0);

@@ -47,16 +47,17 @@ static void near pascal setSource(dialog *d, listSource *s)
 int far addGroupHandler(dialog *d, int item, int event, listSource *s)
 {
 	switch (event) {
-	case DE_PREPARE: {
-		dialogItem *i = d->items;
+	case DE_PREPARE:
+		{
+			dialogItem *i = d->items;
 
-		i->of.choice.flags = FIND_SORTED;
-		i->of.choice.source = s;
+			i->of.choice.flags = FIND_SORTED;
+			i->of.choice.source = s;
+		}
 		selectRadioButton(d, ITEM_MODULES, 0);
 		if (debugExtra.classes == 0)
 			setItemOff(d, ITEM_CLASSES);
 		break;
-	}
 	case DE_CHANGED:
 		switch (item) {
 		case ITEM_MODULES:
@@ -80,12 +81,16 @@ int far addGroupHandler(dialog *d, int item, int event, listSource *s)
 			else
 				breakInClass(classFromList(n));
 		}
+		break;
+	case DE_PRESSED:
+	case DE_CLOSED:
+		break;
 	}
 	return 0;
 }
 
 /* the classes are those that the module can see where the program stands; the tree of the Hierarchy window is made again behind that */
-int far addGroup(void)
+static int far addGroup(void)
 {
 	listSource source;
 	int treeModule;
@@ -179,6 +184,8 @@ int far groupsHandler(dialog *d, int item, int event, listSource *s, int key)
 			break;
 		}
 		return GO_TO(key);
+	default:
+		break;
 	case DE_CLOSED:
 		changeOfKind(frontWindow, W_BREAKPOINTS);
 	}
@@ -201,7 +208,7 @@ int far addMember(int number)
 
 		strcat(spelledName, blankText);
 		strncat(spelledName, text, GROUP_WIDTH - (length = strlen(spelledName)) - 3);
-		if (strlen(text) + length == strlen(spelledName))
+		if (length + strlen(text) == strlen(spelledName))
 			return 1;
 	}
 	strcat(spelledName, "...");

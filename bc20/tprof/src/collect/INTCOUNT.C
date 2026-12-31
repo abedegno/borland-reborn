@@ -1,5 +1,7 @@
 /* tprof: seg010 */
 /* opts: -mm -O -d -Z -k- -Tm5 */
+/* tprof bc30 opts: -mm -O -d -Z -k- -Tm5 -B */
+/* tprof bc30: seg012 */
 /* also at: 030F 034B 0387 03C3 03FF 0221 0555 */
 /* INTCOUNT.C: counts the interrupts that the program calls, and measures how long each of them takes. Up to five can be
    watched; each has a slot with a handler of its own, which calls the old one between beforeInterrupt() and afterInterrupt().
@@ -11,6 +13,7 @@
 #include "CONFIG.H"
 #include "PROGRAM.H"
 #include "REMOTE.H"
+#include "SYMBOLS.H"
 #include "TIMER.H"
 #include "VECTORS.H"
 
@@ -37,30 +40,34 @@ watchedInterrupt interrupts[SLOTS + 1] = {
 	{ dosInterrupt, 0, 0, INT_DOS }
 };
 
+/* match: Borland C++ 3.0 gives these their places in memory from the last to the first */
 interruptEvent recentEvents[MOST_CALLS];
-char onlyFirst;				/* 1: events are not kept when the ring is full. Nothing sets it */
 unsigned char eventCount;
 list *functionCounts;			/* of subfunctionCount, in the order of compareSubfunctions() */
-char _cs *dosSlot;			/* this one, oldOnes, interruptNesting, slotFunctionAt and hookedInterrupts point to the data
-					   in afterInterrupt() */
-handler _cs *oldOnes;			/* the handlers before these, by slots */
-char interruptCount;
-address dosFileName;			/* of the call of DOS, DS:DX */
-int axOfDos;				/* AX after it */
+unsigned long callEndTime;		/* of the call that is being counted */
+unsigned char nextFree;			/* in recentEvents[] */
+char outerTotal;			/* calls that the last group was inside of: see newEvent() */
+char outerUnused;			/* those of them that have not ended yet */
+char onlyFirst;				/* 1: events are not kept when the ring is full. Nothing sets it */
+unsigned callerStackSS, interruptedStackPointer;	/* of the program, while the profiler has its own */
 unsigned callersDs;
+int axOfDos;				/* AX after a call of DOS */
 struct {
 	unsigned carry : 1;		/* an error */
+#ifdef BC30
+	unsigned others : 15;
+#endif
 } dosFlagsAfter;
+address dosFileName;			/* DS:DX */
+char interruptCount;			/* watched ones */
+char finishedSlot;			/* the slot of the call that is being counted */
+char _cs *slotFunctionAt;		/* AH of the call that is inside of each interrupt. This one and the next four point to the
+					   data in afterInterrupt() */
+handler _cs *oldOnes;			/* the handlers before these, by slots */
 char _cs *interruptNesting;		/* calls of watched interrupts that the program is in now */
-char _cs *slotFunctionAt;		/* AH of the call that is inside of each interrupt */
-unsigned char nextFree;		/* in recentEvents[] */
+char _cs *dosSlot;			/* the slot of INT 21h */
+char _cs *hookedInterrupts;		/* the numbers, by slots; for the monitor */
 unsigned long callTimes[SLOTS + 1];
-char outerTotal;			/* calls that the last group was inside of: see newEvent() */
-unsigned char _cs *hookedInterrupts;	/* the numbers, by slots; for the monitor */
-unsigned callerStackSS, interruptedStackPointer;	/* of the program, while the profiler has its own */
-char outerUnused;			/* those of them that have not ended yet */
-unsigned long callEndTime;		/* of the call that is being counted */
-char finishedSlot;			/* its slot */
 unsigned handlerError;			/* what measureHooks() has found: ticks to take off from each time */
 
 /* findSorted() of SEARCH.C, here a second time, perhaps because this one is always in memory */
@@ -454,7 +461,8 @@ int far pascal compareSubfunctions(subfunctionCount *a, subfunctionCount * far *
 	subfunctionCount *b = *element;
 	int difference;
 
-	if ((difference = a->number - b->number) == 0)
+	difference = a->number - b->number;
+	if (!difference)
 		difference = a->function - b->function;
 	return difference;
 }
@@ -479,8 +487,7 @@ subfunctionCount * far countOf(char number, char function)
 	at = listCount(functionCounts);
 	key.number = number;
 	key.function = function;
-	found = (void **)findCount(&key, (char far *)functionCounts->items, at, sizeof(void *), (comparison)compareSubfunctions);
-	if (found)
+	if ((found = (void **)findCount(&key, (char far *)functionCounts->items, at, sizeof(void *), (comparison)compareSubfunctions)) != 0)
 		s = *found;
 	else if ((s = newCount(sizeof(subfunctionCount))) != 0) {
 		if ((one = newList(1)) != 0) {
@@ -605,7 +612,7 @@ static void near pascal hookInterrupt(int slot, int number)
 		if (monitorRuns)
 			setMonitorVector(number, (handler)interrupts[slot].handler);
 		else {
-			farMemmove(&oldOnes[slot], (void far *)(unsigned long)(unsigned)(number * 4), sizeof(handler));
+			farMemmove((void far *)((handler far *)oldOnes + slot), (void far *)(unsigned long)(unsigned)(number * 4), sizeof(handler));
 			setVector(number, (handler)interrupts[slot].handler);
 		}
 	} else
@@ -669,7 +676,7 @@ int far subfunctionsSeen(void)
 
 void far pascal interruptName(char *to, int n)
 {
-	unsigned char number;
+	char number;
 	numberName *p = commonInterrupts;
 
 	number = interrupts[n - 1].number;
@@ -680,7 +687,7 @@ void far pascal interruptName(char *to, int n)
 		}
 		p++;
 	}
-	sprintf(to, "INT %XH", interrupts[n - 1].number);
+	sprintf(to, "INT %XH", (int)interrupts[n - 1].number);
 }
 
 /* in the order of the numbers: callName() needs it */

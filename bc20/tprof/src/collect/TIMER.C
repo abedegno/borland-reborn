@@ -1,5 +1,7 @@
 /* tprof: seg009 */
 /* opts: -mm -O -d -Z -k- -TjSMART -Tm5 */
+/* tprof bc30 opts: -mm -O -d -Z -r- -k- -TjSMART -Tm5 -B */
+/* tprof bc30: seg011 */
 /* also at: 000E 0245 025D 032E 0339 0396 039E 0530 060D 0932 09D9 09E3 09EB */
 /* TIMER.C: the clock, and the changes between the profiler and the program. It is what HANDLERS.C and SWITCH.C are in Turbo
    Debugger, in one file.
@@ -13,6 +15,36 @@
    -TjSMART gives TASM the short form of AND with a 32-bit register */
 #include <dos.h>
 #include <errno.h>
+
+/* match: in front of the headers, for Borland C++ 3.0 gives them their places in memory from the last to the first. For the older
+   compiler their names have to give the order, too */
+#ifndef BC30
+extern long *clockTarget;		/* these first, for to that compiler their names are equal to startTicks and pspSS */
+extern unsigned pspSP;
+#endif
+char cpuType;
+long startTicks;
+long endTicks;
+long *clockTarget;
+char measureFromHere;
+unsigned readingCost;
+char programRunning;
+char programState;
+#ifdef BC30
+int stopChar;				/* what comes behind the state in a packet. Nothing reads it */
+#else
+char stopChar;
+#endif
+char far *inInterrupt;
+unsigned stoppedStack, stoppedOffset;	/* SS and SP at the last stop; under the monitor they are not the program's */
+long countsPerTick;			/* of the timer in passive mode */
+unsigned exceptionNumber;
+unsigned errorCode;
+char reportedFlow;
+unsigned pspSS, pspSP;			/* PSP_STACK after the program was loaded */
+long countsForBios;			/* since the BIOS had its last tick */
+unsigned keptSP, savedSS;		/* the profiler's stack, while DOS loads the program */
+
 #include "ACTIVITY.H"
 #include "BREAKS.H"
 #include "COLLECT.H"
@@ -48,6 +80,7 @@
 
 /* what the other machine says when the program has stopped, or something has to be counted */
 #define arrivedState	reply.data[0]		/* PS_ */
+#define arrivedSysreq	reply.data[16]		/* stoppedBySysreq */
 #define PS_INTERRUPT	0x14			/* an interrupt has been measured */
 #define PS_FILE		0x15			/* DOS has done something with a file */
 #define PS_SAMPLE	0x13			/* a tick in passive mode */
@@ -74,27 +107,6 @@ struct runRequest {
 #define request		(*(struct runRequest *)send.data)
 
 extern unsigned _psp;
-/* match: the names of the uninitialised variables have to give their order, too. In memory it is this one */
-char far *inInterrupt;
-char measureFromHere;
-char programState;
-char programRunning;
-static char stopChar;			/* what comes behind the state in a packet. Nothing reads it */
-static unsigned keptSP;			/* the profiler's stack, while DOS loads the program */
-char cpuType;
-static long countsPerTick;		/* of the timer in passive mode */
-static unsigned savedSS;		/* goes with keptSP */
-static long countsForBios;		/* since the BIOS had its last tick */
-long *clockTarget;
-long startTicks;
-static unsigned stoppedStack, stoppedOffset;	/* SS and SP at the last stop; under the monitor they are not the program's */
-static unsigned pspSP, pspSS;		/* PSP_STACK after the program was loaded */
-unsigned exceptionNumber;
-long endTicks;
-unsigned errorCode;
-unsigned readingCost;
-char reportedFlow;
-
 char inDebugger = 1;
 char breakWanted = 0;
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
@@ -223,8 +235,8 @@ void far stop(void)
 	asm	out	PIC, al
 	if (cpuType >= 3) {
 		asm	.386
-		asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
-		asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+		asm	mov	word ptr DGROUP:REGS_FS, fs
+		asm	mov	word ptr DGROUP:REGS_GS, gs
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
@@ -241,11 +253,11 @@ void far stop(void)
 		asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
 		asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
 	}
-	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:REGS_SS, ss
 	asm	mov	DGROUP:stoppedStack, ss
-	asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
+	asm	mov	word ptr DGROUP:REGS_ES, es
 	asm	pop	word ptr DGROUP:regsOfDebuggee.edx
-	asm	pop	word ptr DGROUP:regsOfDebuggee.ds
+	asm	pop	word ptr DGROUP:REGS_DS
 	asm	pop	ax
 	asm	pop	ax
 	asm	pop	word ptr DGROUP:regsOfDebuggee.eax
@@ -254,8 +266,8 @@ void far stop(void)
 		asm	pop	DGROUP:errorCode
 	}
 	asm	pop	word ptr DGROUP:regsOfDebuggee.ip
-	asm	pop	word ptr DGROUP:regsOfDebuggee.cs
-	asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+	asm	pop	word ptr DGROUP:REGS_CS
+	asm	pop	word ptr DGROUP:REGS_FLAGS
 	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	DGROUP:stoppedOffset, sp
 	asm	mov	es, dx
@@ -267,7 +279,7 @@ void far stop(void)
 	if (monitorRuns != 0) {
 		asm	mov	bx, MONITOR_GET_STACK
 		asm	int	MONITOR
-		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
+		asm	mov	word ptr DGROUP:REGS_SS, dx
 		asm	.386
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 		asm	.8086
@@ -551,6 +563,11 @@ void far callTarget(void)
 /* lets the program run on the other machine, and deals with what comes from there. Does not return */
 void far resumeRemote(void)
 {
+#ifdef BC30
+	char hasStopped, goesOn;
+	int answer;
+
+#endif
 	endTicks = startTicks = 0;
 	send.length = 1 + sizeof(address) + sizeof(int) + 1;		/* one more than there is */
 	request.command = R_RUN;
@@ -558,6 +575,9 @@ void far resumeRemote(void)
 	request.flags = FLAGS16;
 	transmitWholePacket();
 	for (;;) {
+#ifdef BC30
+		hasStopped = goesOn = 1;
+#endif
 		if (ctrlBreakHit != 0) {
 			ctrlBreakHit = 0;
 			breakWanted = 0;
@@ -567,12 +587,21 @@ void far resumeRemote(void)
 			continue;
 		programState = arrivedState;
 		stopChar = reply.data[1];
+#ifdef BC30
+		stoppedBySysreq = arrivedSysreq;
+		answer = whatArrived();
+		hasStopped = answer == AR_STOPPED;
+		goesOn = answer == AR_GO_ON;
+#endif
 		if (programState == PS_OVERLAY) {
 			endTicks = overlay.time;
 			overlayMoved(overlay.kind, overlay.segment, overlay.offset);
 			answerRemote();
 			continue;
 		}
+#ifdef BC30
+		if (hasStopped != 0) {
+#endif
 		if (programState == PS_INTERRUPT) {
 			interruptPacket((remoteCall *)(reply.data + 1));
 			answerRemote();
@@ -593,14 +622,24 @@ void far resumeRemote(void)
 			programAt = programCounter;
 			codeToStubSegment(&programAt);
 			answerRemote();
+#ifdef BC30
+			sampleProgram();
+		} else {
+#else
 			sampleProgram();
 			continue;
 		}
+#endif
 		programStack = stopped.ss;
 		programSp = stopped.sp;
 		reportedFlow = stopped.returns;
 		endTicks = stopped.time;
 		reachedBreakpoint();
+#ifdef BC30
+		}
+		} else if (goesOn != 0)
+			runRemote();
+#endif
 	}
 }
 
@@ -611,7 +650,7 @@ void far resume(void)
 	if (cpuType >= 3) {
 		asm	.386
 		if (monitorRuns != 0) {
-			asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
+			asm	mov	dx, word ptr DGROUP:REGS_SS
 			asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 			asm	mov	bx, MONITOR_SET_STACK
 			asm	int	MONITOR
@@ -623,8 +662,8 @@ void far resume(void)
 		asm	mov	esi, dword ptr DGROUP:regsOfDebuggee.esi
 		asm	mov	edi, dword ptr DGROUP:regsOfDebuggee.edi
 		asm	mov	ebp, dword ptr DGROUP:regsOfDebuggee.ebp
-		asm	mov	fs, word ptr DGROUP:regsOfDebuggee.fs
-		asm	mov	gs, word ptr DGROUP:regsOfDebuggee.gs
+		asm	mov	fs, word ptr DGROUP:REGS_FS
+		asm	mov	gs, word ptr DGROUP:REGS_GS
 		if (monitorRuns == 0) {
 			asm	cli
 			asm	mov	esp, dword ptr DGROUP:regsOfDebuggee.esp
@@ -648,14 +687,14 @@ void far resume(void)
 		asm	mov	ss, DGROUP:stoppedStack
 		asm	mov	sp, DGROUP:stoppedOffset
 	} else {
-		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	ss, word ptr DGROUP:REGS_SS
 		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 	}
 hasStack:
-	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+	asm	mov	es, word ptr DGROUP:REGS_ES
 	inDebugger = 0;
-	asm	push	word ptr DGROUP:regsOfDebuggee.flags
-	asm	push	word ptr DGROUP:regsOfDebuggee.cs
+	asm	push	word ptr DGROUP:REGS_FLAGS
+	asm	push	word ptr DGROUP:REGS_CS
 	asm	push	word ptr DGROUP:regsOfDebuggee.ip
 	if (measureFromHere != 0) {
 		clockTarget = &startTicks;
@@ -663,8 +702,8 @@ hasStack:
 	}
 	programRunning = 1;
 	asm	cmp	DGROUP:monitorRuns, 0
-	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
-	asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
+	asm	mov	es, word ptr DGROUP:REGS_ES
+	asm	mov	ds, word ptr DGROUP:REGS_DS
 	asm	jne	byMonitor
 	asm	iret
 byMonitor:
@@ -705,11 +744,11 @@ void far timerHandler(void)
 	asm	pop	ax
 	if (programRunning != 0) {
 		programRunning = 0;
-		asm	pop	word ptr DGROUP:regsOfDebuggee.ds
+		asm	pop	word ptr DGROUP:REGS_DS
 		if (cpuType >= 3) {
 			asm	.386
-			asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
-			asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+			asm	mov	word ptr DGROUP:REGS_FS, fs
+			asm	mov	word ptr DGROUP:REGS_GS, gs
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
@@ -728,11 +767,11 @@ void far timerHandler(void)
 			asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
 			asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
 		}
-		asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
-		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+		asm	mov	word ptr DGROUP:REGS_ES, es
+		asm	mov	word ptr DGROUP:REGS_SS, ss
 		asm	pop	word ptr DGROUP:regsOfDebuggee.ip
-		asm	pop	word ptr DGROUP:regsOfDebuggee.cs
-		asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+		asm	pop	word ptr DGROUP:REGS_CS
+		asm	pop	word ptr DGROUP:REGS_FLAGS
 		asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 		asm	mov	ax, ds
 		asm	mov	es, ax
@@ -756,18 +795,18 @@ stackDone:
 		asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
 		asm	mov	si, word ptr DGROUP:regsOfDebuggee.esi
 		asm	mov	di, word ptr DGROUP:regsOfDebuggee.edi
-		asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+		asm	mov	es, word ptr DGROUP:REGS_ES
 		asm	mov	dx, word ptr DGROUP:regsOfDebuggee.edx
 		asm	mov	cx, word ptr DGROUP:regsOfDebuggee.ecx
 		asm	mov	bx, word ptr DGROUP:regsOfDebuggee.ebx
 		asm	mov	ax, word ptr DGROUP:regsOfDebuggee.eax
-		asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
-		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	es, word ptr DGROUP:REGS_ES
+		asm	mov	ss, word ptr DGROUP:REGS_SS
 		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
-		asm	push	word ptr DGROUP:regsOfDebuggee.flags
-		asm	push	word ptr DGROUP:regsOfDebuggee.cs
+		asm	push	word ptr DGROUP:REGS_FLAGS
+		asm	push	word ptr DGROUP:REGS_CS
 		asm	push	word ptr DGROUP:regsOfDebuggee.ip
-		asm	push	word ptr DGROUP:regsOfDebuggee.ds
+		asm	push	word ptr DGROUP:REGS_DS
 		asm	cli
 		programRunning = 1;
 	}
@@ -788,7 +827,9 @@ void far pascal setTimer(int rate)
 	char low, high;
 	long counts;
 
+#ifndef BC30
 	counts = rate;
+#endif
 	if ((counts = TIMER_CLOCK / rate) > 0xFFFFL) {
 		rate = 0;
 		countsPerTick = TIMER_ROUND;
@@ -974,7 +1015,7 @@ void far overlayHook(void)
 	}
 	asm	pop	ax
 	programRunning = 0;
-	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:REGS_SS, ss
 	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	jne	hasStack
@@ -993,7 +1034,7 @@ hasStack:
 	overlayMoved(_AX, _ES, _BX);
 	toProgram();
 	if (!monitorRuns) {
-		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	ss, word ptr DGROUP:REGS_SS
 		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 	}
 	asm	sti
@@ -1056,7 +1097,7 @@ void far setStartFlags(void)
 	asm	pushf
 	asm	pop	ax
 	asm	and	ax, 0F02Ah		/* without the arithmetic flags, trap, interrupts and direction */
-	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
+	asm	mov	word ptr DGROUP:REGS_FLAGS, ax
 	regsOfDebuggee.flags.interrupts = 1;
 }
 
@@ -1144,13 +1185,18 @@ void far findReadingCost(void)
 			clockTarget = &endTicks;
 			asm	cli
 			readClockHere();
+#ifdef BC30
+			programRunning = 0;
+#endif
 			asm	push	ax
 			asm	pop	ax
 			asm	mov	dx, DGROUP
 			asm	mov	ds, dx
+#ifndef BC30
 			programRunning = 0;
+#endif
 			asm	cmp	DGROUP:monitorRuns, 0
-			asm	mov	ax, word ptr DGROUP:regsOfDebuggee.ds
+			asm	mov	ax, word ptr DGROUP:REGS_DS
 			asm	je	noMonitorHere
 			asm	xor	di, di		/* the monitor's part of it */
 			asm	mov	ax, 8000h

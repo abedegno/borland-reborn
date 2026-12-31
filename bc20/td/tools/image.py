@@ -104,6 +104,10 @@ class Program:
                                                                else windows_switches(src, read(src)[1], self.keyword))
             elif 'bc30' in self.key and self.key != 'td286bc30':
                 c.directives = lambda src, read=c.directives: (read(src)[0], dos_switches_of_3_0(src, read(src)[1], self.keyword))
+            if self.key == 'tdbc30':
+                c.stage.append(find_source('PARSER.C'))      # CASTS.C includes it
+            if 'bc30' in self.key:                  # its compiler takes sources that others include only with CRLF
+                c.stage[:] = [with_crlf(f, self.path('build', 'crlf')) if f[-2:] == '.C' else f for f in c.stage]
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
                 cc['command'] = cc['command'].replace('{opts}', '{opts}' + ''.join(' -D' + m for m in self.define.split()))
@@ -132,6 +136,15 @@ PROGRAMS = {
                        os.path.abspath(os.path.join(R, '..', '..', 'bc30', 'tprofw')), 'tprofw bc30', 'TDW PROFILER BC30', windows=True),
     'tdw': Program('tdw', 'TDW.EXE', TDW, '75b2194c975590b6a788b40699224a8d08697d97ecf1f67a801f33f71acd4501',
                    os.path.abspath(os.path.join(R, '..', 'tdw')), 'tdw', 'TDW', windows=True)}
+
+
+def with_crlf(path, directory):
+    """a copy of a source with CRLF line ends in DIRECTORY; several tools may make it at once"""
+    data = open(path, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'); copy = os.path.join(directory, os.path.basename(path))
+    os.makedirs(directory, exist_ok=True)
+    if not os.path.exists(copy) or open(copy, 'rb').read() != data:
+        new = '%s.%d' % (copy, os.getpid()); open(new, 'wb').write(data); os.replace(new, copy)
+    return copy
 
 
 def choose(arguments):

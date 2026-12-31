@@ -42,22 +42,21 @@ typedef struct {
 LOCAL int far inspectListedClass(window *w);
 int far goToClassInTree(window *w);
 LOCAL int far openTreeClass(window *w);
-LOCAL int far openParentLine(window *w);
 int far hideOrShowParents(void);
 char * far parentsSettingText(void);
-void far arrangeHierarchy(window *w);
+LOCAL int far openParentLine(window *w);
 LOCAL void far pascal refreshParentPane(window *w);
+void far arrangeHierarchy(window *w);
 void far showClassList(window *w, int what);
 int far classesKey(window *w, int key);
 int far selectClass(window *w, int what);
 void far showTheTreeLines(window *w, int what);
+void far pascal goToTreeLine(window *w, int line);
 int far treeKeyIn(window *w, int key);
 int far markTreeLine(window *w, int what);
-void far showParentsPane(window *w, int what);
 int far parentsKey(window *w, int key);
 int far selectParent(window *w, int what);
-void far hierarchyClosed(window *w);
-void far pascal goToTreeLine(window *w, int line);
+void far showParentsPane(window *w, int what);
 
 #ifdef BC30
 #define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, (lineCounter)count, 0, w)
@@ -65,8 +64,8 @@ void far pascal goToTreeLine(window *w, int line);
 #define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, 0, (lineCounter)count, w)
 #endif
 
-static char treeText[TREE_LINE];
 static char ancestorText[TREE_LINE];
+static char treeText[TREE_LINE];
 
 extern menuItem MENU_FAR classListItems[], MENU_FAR treeItems[], MENU_FAR treeAndParentsItems[], MENU_FAR parentItems[];
 menu MENU_FAR classListMenu = { classListItems, 0, 0, 0, ML_BAR, 0 };

@@ -42,19 +42,24 @@
 #define ASK_WRITE_FILE	18		/* "Enter write file name" */
 #define PORT_HELP	BY_VERSION(0x105, 0x107)
 #ifdef BC30				/* while a block is selected in the pane, only the rest is asked for */
+#ifdef TD286				/* it does not ask for selectors */
 #define ASK_FILL_SELECTION 41		/* the byte */
 #define ASK_MOVE_SELECTION 42		/* where it goes */
 #define FAR_POINTER(a)	(*(void far **)&(a))	/* an address */
+#else
+#define ASK_FILL_SELECTION 43
+#define ASK_MOVE_SELECTION 44
+#endif
 #endif
 
 /* the registers of a CGA, MDA or EGA: the program's screen has to be there while one of them is written */
 #define FIRST_VIDEO_PORT 0x3B0
 #define LAST_VIDEO_PORT	0x3DF
 
-static list *ports;				/* what was typed before: ports, ... */
-static list *portsOut;				/* ... ports with the values to put out, ... */
-static list *oldBlocks;			/* ... addresses of blocks ... */
-static list *blockFiles;			/* ... and files */
+static list *oldBlocks;			/* what was typed before: addresses of blocks, ... */
+static list *blockFiles;			/* ... files, ... */
+static list *portsOut;				/* ... ports with the values to put out ... */
+static list *ports;				/* ... and ports */
 char screenGiven = 0;			/* giveScreenFor() has done it */
 
 static void near pascal giveScreenFor(int port)
@@ -108,6 +113,7 @@ static int far pascal askBlock(window *w, int title, address *at, long *count)
 {
 	cpuData *d = CPU(w);
 	int answered = 0;
+	char *text;
 
 	if (d->data.selecting) {
 		int size;
@@ -117,8 +123,6 @@ static int far pascal askBlock(window *w, int title, address *at, long *count)
 		*count = (unsigned)size;
 		answered = 1;
 	} else {
-		char *text;
-
 		if ((text = askText(&headings[title], &oldBlocks)) != 0) {
 			char *s;
 
@@ -247,7 +251,15 @@ int far moveMemoryBlock(window *w)
 			} else
 				valid = blockIn(&s, &to, (long *)&count);
 			if (valid) {
+#ifdef TD286
 				fromEnd = FP_SEG(FAR_POINTER(from)) == FP_SEG(FAR_POINTER(to)) && from.offset < to.offset && to.offset - from.offset < count;
+#else
+				/* bug (read, not run): it does not look whether both have the same segment */
+				if (from.offset < to.offset && (unsigned long)to.offset - from.offset < count)
+					fromEnd = 1;
+				else
+					fromEnd = 0;
+#endif
 				if (fromEnd) {
 					from.offset += count;
 					to.offset += count;
@@ -257,8 +269,13 @@ int far moveMemoryBlock(window *w)
 						from.offset -= PIECE;
 						to.offset -= PIECE;
 					}
-					NEXT_PIECE(from)
-					NEXT_PIECE(to)
+#ifndef TD286				/* a selector of a Windows program cannot be moved on */
+					if (!isWindows())
+#endif
+					{
+						NEXT_PIECE(from)
+						NEXT_PIECE(to)
+					}
 					target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), PIECE);
 					if (!fromEnd) {
 						from.offset += PIECE;
@@ -484,38 +501,7 @@ int far sendPortWord(void)
 	return 0;
 }
 
-/* the Dump window's own functions are part of this module in Turbo Debugger 286 */
-#ifdef TD286
-#include "DUMPWIN.C"
-#endif
-
-#ifdef BC30
-extern char longByDefault;			/* CPUWIN.C */
-
-void far set32BitRegisters(void)
-{
-	cpuData *d;
-
-	if (frontWindow && (frontWindow->kind == W_CPU || frontWindow->kind == W_REGISTERS)) {
-		d = CPU(frontWindow);
-		if (cpuType >= CPU_386) {
-			d->longRegisters = longByDefault = 1;
-			changeOfKind(frontWindow, W_EVERY);
-		}
-	}
-}
-
-int far longRegistersOf(window *w)
-{
-	return CPU(w)->longRegisters;
-}
-
-int far pascal howCpuMixes(window *w)
-{
-	return CPU(w)->mixed;
-}
-#endif
-
-#ifdef TDW
+/* the Dump window's own functions are part of this module in Turbo Debugger 286 and Turbo Debugger for Windows */
+#if defined(TD286) || defined(TDW)
 #include "DUMPWIN.C"
 #endif

@@ -4,6 +4,7 @@
 
 #include "TDWNAMES.H"
 #include "WINDOWS.H"
+#include "LISTPANE.H"
 
 /* ---- hints: the last line of the screen says what the function keys do */
 typedef struct {
@@ -29,7 +30,6 @@ extern struct hints sizeHints;
 extern struct hints mainHints;
 extern hint itemKeys[], altKeys[], ctrlKeys[];	/* TEXTS.C */
 extern hint mainKeys[];			/* the keys of the debugger itself, beside the table of the menu line */
-void far drawTopLine(void);		/* the menu line, but only into the image of the screen. In the installers it is their title */
 
 /* ---- the state that shows at the end of the menu line */
 void far pascal setState(char state);	/* at the right of the menu line. STATE_ */
@@ -87,7 +87,7 @@ typedef struct menuItem {
 #define MI_SETTING	3		/* it changes a setting, which the menu shows */
 #ifdef BC30
 #define MI_HOTKEY	4		/* added to the others: a hot key does the same, and shows at the right. SETTING is its number, HK_ */
-#define HOT_KEY(item)	(*(int *)&(item)->setting)
+#define HOT_KEY(item)	(*(int MENU_FAR *)&(item)->setting)
 #endif
 
 typedef struct menu {
@@ -135,7 +135,23 @@ extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
 extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
-void far addWindows(menuItem MENU_FAR *items);	/* ICONS.C: puts the open windows into the Window menu */
+
+/* ICONS.C: the open windows in the Window menu, and in the list that has them all */
+void far addWindows(menuItem MENU_FAR *items);	/* puts them into the menu */
+#ifdef BC30					/* match: 2.0's TDW.EXE knows these functions only from their source */
+char * far numberedName(int n);			/* a line of the list */
+int far countOpen(void);
+int far windowPickKey(listPane *l, int key);
+#endif
+void far bringWindow1(void);			/* the commands of their items */
+void far bringWindow2(void);
+void far bringWindow3(void);
+void far bringWindow4(void);
+void far bringWindow5(void);
+void far bringWindow6(void);
+void far bringWindow7(void);
+void far bringWindow8(void);
+void far bringWindow9(void);
 
 #ifdef BC30
 extern char menuAtMouse;		/* the right button opens the local menu: where the mouse is, not the cursor */

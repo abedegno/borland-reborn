@@ -1,8 +1,12 @@
 /* tprof: seg004 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg004 */
 /* RUNNING.C: lets the program run, and shows what was found when it stops. It is what is left here of RUN.C of Turbo Debugger: a
    program that is profiled only runs freely */
 #include <dos.h>
+#ifdef BC30
+#include "PROGRAM.H"		/* match: first, for the order of the variables */
+#endif
 #include "ACTIVITY.H"
 #include "AREALIST.H"
 #include "AREAS.H"
@@ -12,6 +16,9 @@
 #include "COLLECT.H"
 #include "COMMANDS.H"
 #include "CONFIG.H"
+#ifdef BC30
+#include "COVERAGE.H"
+#endif
 #include "EMS.H"
 #include "KEYS.H"
 #include "LOADPROG.H"
@@ -28,6 +35,7 @@
 #include "SCREEN.H"
 #include "TEXTS.H"
 #include "TIMER.H"
+#include "TOOLS.H"
 
 /* variables that the headers declare. match: the compiler puts these in the order of a sum over their names */
 struct regs regsOfDebuggee;
@@ -38,6 +46,9 @@ sourcePlace programPlace;
 char hasStartedProgram;
 char stoppedAt[81];
 unsigned ourPsp;
+#ifdef BC30
+unsigned programPsp;
+#endif
 address programAt, lineAfter;
 sourcePlace nextLinePlace;
 
@@ -98,7 +109,14 @@ static void near startRunning(void)
 		return;
 	setState(STATE_RUNNING);
 	hideMouse();
+#ifdef BC30
+	if (!plantAreas()) {
+		reloadProgram();
+		return;
+	}
+#else
 	plantAreas();
+#endif
 	giveScreenIfNeeded();
 	startProfiling();
 	if (!hasStartedProgram)
@@ -157,11 +175,28 @@ int far showStatus(void)
 void far pascal setProfileMode(int mode)
 {
 	if (profileMode != mode) {
+#ifdef BC30
+		clearAllCounters();
+		profileMode = mode;
+		offerForMode();
+#else
 		profileMode = mode;
 		clearAllCounters();
+#endif
 	}
 }
 
+#ifdef BC30
+static void near pascal nextRun(int state)
+{
+	if (state == PS_ENDED && finishedRunTotal < runsWanted) {
+		reloadProgram();
+		if (inBatch)
+			runProgram();
+	}
+}
+
+#endif
 void far pascal stopForUser(int state)
 {
 	address at;
@@ -178,18 +213,14 @@ void far pascal stopForUser(int state)
 			programCounter = at;
 	}
 	switchPsp(ourPsp);
+#ifdef BC30
+	formatTime(scratch);
+#endif
 	stopProfiling();
 	shortBeep();
 	saveEmsMap();
 	liftAreas();
-	staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
-	takeScreenBack();
-	showMouse();
-	programState = state;
-	codeToStubSegment(&programAt);
-	placeOf(&programAt, &programPlace);
-	if (programPlace.line)
-		switchToModule(programPlace.module);
+#ifdef BC30
 	if (state == PS_ENDED) {
 		r.h.ah = DOS_EXIT_CODE;
 		intdos(&r, &r);
@@ -197,6 +228,32 @@ void far pascal stopForUser(int state)
 		hasStartedProgram = 0;
 		finishedRunTotal++;
 	}
+	if (inBatch) {
+		nextRun(state);
+		finishBatch();
+	}
+	if (profileMode == MODE_COVERAGE) {
+		findMostHits();
+		staleCoverage = staleSums = staleOverlays = 1;
+	} else
+#endif
+	staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
+	takeScreenBack();
+	showMouse();
+	programState = state;
+	codeToStubSegment(&programAt);
+	PLACE_OF(&programAt, &programPlace);
+	if (programPlace.line)
+		switchToModule(programPlace.module);
+#ifndef BC30
+	if (state == PS_ENDED) {
+		r.h.ah = DOS_EXIT_CODE;
+		intdos(&r, &r);
+		sprintf(stoppedAt, "%d", r.x.ax);
+		hasStartedProgram = 0;
+		finishedRunTotal++;
+	}
+#endif
 	switch (state) {
 	case PS_EXCEPTION:
 		sprintf(stoppedAt, "%d, Error code %d", exceptionNumber, errorCode);
@@ -210,17 +267,36 @@ void far pascal stopForUser(int state)
 		statusToShow = 1;
 		break;
 	}
+#ifdef BC30
+	nextRun(state);
+	if (isWindows())
+		useTableFor(regsOfDebuggee.cs);
+#else
 	if (state == PS_ENDED && finishedRunTotal < runsWanted)
 		reloadProgram();
+#endif
 	redraw = 1;
 	bringSourceLine(&programPlace, 0);
 	moveCpuWindowTo(&programAt);
 	changedKind(W_INTERRUPTS);
 	changedKind(W_OVERLAYS);
+#ifdef BC30
+	if (profileMode == MODE_COVERAGE)
+		changedKind(W_COVERAGE);
+	else {
+		changedKind(W_CALLERS);
+		changedKind(W_FILES);
+		changedKind(W_AREAS);
+	}
+#else
 	changedKind(W_CALLERS);
 	changedKind(W_FILES);
 	changedKind(W_AREAS);
+#endif
 	followProgram(0);
+#ifdef BC30
+	if (profileMode != MODE_COVERAGE) {
+#endif
 	if (frontWindow->kind == W_FILES || frontWindow->kind == W_INTERRUPTS || frontWindow->kind == W_OVERLAYS ||
 	    frontWindow->kind == W_CALLERS)
 		front = frontWindow;
@@ -230,6 +306,9 @@ void far pascal stopForUser(int state)
 			bringToFront(profile);
 	} else
 		openProfileWindow(0);
+#ifdef BC30
+	}
+#endif
 	if (front)
 		bringToFront(front);
 	if (!linkOpen) {

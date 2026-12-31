@@ -56,8 +56,10 @@ void far pascal selectFirst(listPane *l);					/* select the first line */
 listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);	/* LP_PAIRS or LP_LIST */
 #ifdef BC30
 listPane * far pascal newFunctionPane(lineText text, lineCounter count, lineColourer colour, void far *context);	/* COLOUR: or 0 */
+#define NEW_LINES(text, count, context)	newFunctionPane((lineText)text, (lineCounter)count, 0, context)
 #else
 listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context);
+#define NEW_LINES(text, count, context)	newFunctionPane((lineText)text, 0, (lineCounter)count, context)
 #endif
 int far pascal getSizeOfList(listPane *l);
 char * far pascal selectedItem(listPane *l);				/* the text, or what FORMAT makes one of; or 0 */

@@ -169,14 +169,20 @@ struct conditionFlags {
 /* ---- DISASM.C */
 int far pascal disassemble(address *at, char *to, int size);	/* the bytes it has; TO may be 0 */
 int far pascal targetOf(address *a);		/* 1 for a jump, a call or an interrupt: A is its target then */
-#ifdef BC30
+#if defined(BC30) && defined(TD286)
 void far switchSegmentSize(void);
 #endif
+#if !defined(BC30) || defined(TD286)	/* match: the stubs of TD.EXE 3.0 have the two in the other order */
 void far saveStep(void);			/* writes the instruction at programCounter into the execution history */
+#endif
 /* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
 #define followCall	isCallTarget
 int far pascal followCall(address *a);		/* the length of a call, or 0; A is its target then */
-int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the length */
+#if defined(BC30) && !defined(TD286)
+void far saveStep(void);
+#else
+int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the length. match: 3.0 has no prototype; only LINESCAN.ASM calls it */
+#endif
 #ifdef TD286
 #define contentValue	contentsText		/* match: its name there has to fit another order of the variables (DISASM.C) */
 #endif

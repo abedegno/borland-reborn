@@ -18,7 +18,6 @@
 void far pascal getMemoryInfo(memoryInfo *to)
 {
 	unsigned largest, end;
-	int n;
 
 	end = *(unsigned far *)MK_FP(_psp, PSP_END);
 	if (monitorRuns) {
@@ -66,6 +65,7 @@ void far pascal getMemoryInfo(memoryInfo *to)
 	to->hardware = hasHardware;
 #endif
 	{
+		int n;
 		char *changed;
 
 		changed = to->vectorChanged;

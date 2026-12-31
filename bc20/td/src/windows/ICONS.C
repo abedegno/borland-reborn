@@ -56,11 +56,11 @@ struct kind {
 	W_HISTORY, historyTitle,
 	W_HIERARCHY, hierarchyTitle,
 	W_CLASS, "Type inspector",
-#ifndef TD286
-	W_MESSAGES, messagesTitle,
-#endif
 #ifdef BC30
 	W_CLIPBOARD, clipboardText,
+#endif
+#ifndef TD286
+	W_MESSAGES, messagesTitle,
 #endif
 #endif
 	0, 0
@@ -141,9 +141,9 @@ window * far pascal findNumber(int n)
 /* the keys that the list of windows does not know: a digit chooses the window with that number, Del closes the selected one */
 int far windowPickKey(listPane *l, int key)
 {
-	window *w;
-
 	if (HAS_CHARACTER(key) && isDigit(key & 0xFF)) {
+		window *w;
+
 		if ((w = numberedWindow((key & 0xFF) - '1')) != 0) {
 			int n;
 

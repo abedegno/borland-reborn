@@ -4,7 +4,9 @@
 /* td286 bc30: seg099 */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr078 */
-/* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers */
+/* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers.
+   In TD.EXE of 3.0 CASTS.C takes readMemoryOrRegisters() and loadNodeValue() in: it has an overlay for them, and defines ONLY_VALUES */
+#ifndef ONLY_VALUES
 #include <dos.h>
 #include "PRIVATE.H"
 #include "EXPRC.H"
@@ -34,9 +36,11 @@ int currentKind;
 char *textOfStart;
 
 #define NUMBER_BYTES	10		/* of tokenNumber */
+#endif
 #define IN_REGISTERS	0xFFFF		/* the segment of a place that is not in memory but in registers: see registerPairs */
 #define PAIR		0x40		/* in its offset: it is one of registerPairs, and not a single register */
 
+#ifndef ONLY_VALUES
 char registerPlaces[] = {
 	0x22, 0x20,							/* ip, flags */
 	0x00, 0x08, 0x0C, 0x04, 0x10, 0x14, 0x18, 0x1C,			/* ax, cx, dx, bx, sp, bp, si, di */
@@ -56,7 +60,10 @@ char *pseudoRegisters[] = {
 };
 /* a value in two registers has IN_REGISTERS as its segment, and PAIR and the numbers of two of these in the offset, three
    bits each; 0 and 0 stand for all of the first four */
-static char registerPairs[] = {0x00, 0x08, 0x0C, 0x04, 0x18, 0x1C, 0x2A, 0x26};	/* ax, cx, dx, bx, si, di, es, ds */
+#ifndef VALUES_WITH_CASTS
+static
+#endif
+char registerPairs[] = {0x00, 0x08, 0x0C, 0x04, 0x18, 0x1C, 0x2A, 0x26};	/* ax, cx, dx, bx, si, di, es, ds */
 int arithmeticOperators[4] = {OP_MULTIPLY, OP_DIVIDE, OP_ADD, OP_SUBTRACT};
 int logicalOperators[2] = {OP_LOGICAL_AND, OP_LOGICAL_OR};
 char onlyParse = 0;
@@ -102,7 +109,11 @@ int far pascal addType(typeBuffer *t)
 {
 	if (nextOwnType - parserTypes < OWN_TYPES) {
 		*nextOwnType++ = *t;
+#if defined(BC30) && !defined(TD286)
+		return nextOwnType - parserTypes + (FIRST_OWN_TYPE - 1);
+#else
 		return nextOwnType - parserTypes + FIRST_OWN_TYPE - 1;
+#endif
 	}
 	noteMistakeOnce(ERROR_TOO_COMPLEX);
 	return 0;
@@ -346,8 +357,12 @@ static void near pascal lookName(int module, node **pp, int *scope)
 			char name[NAME_SIZE + 1];
 
 			scopeAddress(&start, *scope);
+#if defined(BC30) && !defined(TD286)
+			if ((what = nameAddress(&start, name, NAME_ANY)) == NAME_GLOBAL || what == NAME_IN_MODULE) {
+#else
 			what = nameAddress(&start, name, NAME_ANY);
 			if (what == NAME_GLOBAL || what == NAME_IN_MODULE) {
+#endif
 				page = holdPageOrMark();
 				nameText(foundSymbol->name, name);
 				switchToPage(page);
@@ -492,11 +507,14 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 {
 	sourcePlace place;
 	int scope;
-	node *p;
-#ifndef BC30
-	int i;
-#endif
+#ifdef BC30
 	int found;
+	node *p;
+#else
+	node *p;
+	int i;
+	int found;
+#endif
 
 	place = lineOfEvaluation;
 	found = 0;
@@ -564,9 +582,15 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 #endif
 				useVoidPointer(p);
 				p->v.at = p->at;
+#if defined(BC30) && !defined(TD286)
+				if (nextNamePart(place.module, &p, &scope))
+					break;
+				return p - nodeList;		/* bug (read, not run): usuallyDecimal stays 1 */
+#else
 				if (!nextNamePart(place.module, &p, &scope))
 					return p - nodeList;	/* bug (read, not run): usuallyDecimal stays 1 */
 				break;
+#endif
 			case TK_NAME:
 				if (!onlyParse)
 					lookName(place.module, &p, &scope);
@@ -752,12 +776,20 @@ int far pascal recognizeNextOperator(operatorEntry *table, int count)
 		s = exprText;
 		while (*name && *name == *s++)
 			name++;
+#if defined(BC30) && !defined(TD286)
+		if (!*name && (!best || s - exprText > strlen(best->text)))
+#else
 		if (!*name && (!best || strlen(best->text) < s - exprText))
+#endif
 			best = p;
 	}
 	if (best) {
+#if defined(BC30) && !defined(TD286)
+		if ((operatorOfToken = best - table) == OP_COMMA && !commaIsOperator)
+#else
 		operatorOfToken = best - table;
 		if (operatorOfToken == OP_COMMA && !commaIsOperator)
+#endif
 			return 0;
 		operatorFlags = best->flags;
 		exprText += strlen(best->text);
@@ -825,9 +857,17 @@ int far registerName(void)
 
 	if ((n = findTextIgnoringCase(registerNames, nameOfToken) + FIRST_WORD_REGISTER) < FIRST_WORD_REGISTER) {
 		if ((n = findTextIgnoringCase(segmentNames, nameOfToken)) >= 0)
+#if defined(BC30) && !defined(TD286)
+			n = n + FIRST_SEGMENT_REGISTER;
+#else
 			n += FIRST_SEGMENT_REGISTER;
+#endif
 		else if ((n = findTextIgnoringCase(longNames, nameOfToken)) >= 0)
+#if defined(BC30) && !defined(TD286)
+			n = n + FIRST_LONG_REGISTER;
+#else
 			n += FIRST_LONG_REGISTER;
+#endif
 		else if (!stricmp(ipText, nameOfToken))
 			n = 0;
 		else
@@ -840,8 +880,10 @@ int far registerName(void)
 #include "CASTS.C"
 #endif
 
+#endif
 #define REGISTER_AT(place)	(*(int *)((char *)&regsOfDebuggee + (place)))
 
+#ifndef ONLY_VALUES
 /* puts SIZE bytes into the program, or with IN_DEBUGGER where TO says there: in the debugger's memory, or in registers of
    the program when the segment is IN_REGISTERS */
 void far pascal writeMemoryOrRegisters(void *from, address *to, int inDebugger, int size)
@@ -871,22 +913,16 @@ void far pascal writeMemoryOrRegisters(void *from, address *to, int inDebugger, 
 		farMemmove(*(void far **)to, from, size);
 }
 
-/* the reverse: gets SIZE bytes from there */
+#endif
+#if defined(ONLY_VALUES) || !defined(VALUES_WITH_CASTS)
+/* the reverse of writeMemoryOrRegisters(): gets SIZE bytes from there */
 void far pascal readMemoryOrRegisters(void *to, address *from, int inDebugger, int size)
 {
 	if (!inDebugger)
 		readBlock(to, from, size);
 	else if (from->segment == IN_REGISTERS) {
 		if (from->offset & PAIR) {
-#ifndef TD286
-#ifdef BC30
-			int high, low;
-#else
 			int low, high;
-#endif
-#else
-			int low, high;
-#endif
 
 			low = from->offset & 7;
 			high = from->offset >> 3 & 7;
@@ -937,13 +973,20 @@ void far pascal loadNodeValue(node *p, int convert)
 		} else if (class == TC_POINTER) {
 			int segment;
 
+#ifdef VALUES_WITH_CASTS
+			segment = pointerSegmentOfType(p->type);
+			if (segment != SEGMENT_IN_POINTER)
+#else
 			if ((segment = pointerSegmentOfType(p->type)) != SEGMENT_IN_POINTER)
+#endif
 				p->v.i[1] = segment;
 		}
 	} else if (typeKind(p->type) == TID_PSTR)
 		readBlock(p->v.space, &p->at, size);
 }
 
+#endif
+#ifndef ONLY_VALUES
 /* the address of P, which is in memory, becomes its value, and TYPE its type. 0 when it has none */
 int far pascal takeAddressOfOperand(node *p, int type)
 {
@@ -1019,4 +1062,5 @@ int far isHandleCast(char *name)
 	t.type.to = TYPE_CHAR;
 	return addType(&t);
 }
+#endif
 #endif

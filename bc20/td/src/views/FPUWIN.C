@@ -39,6 +39,36 @@ typedef struct {
 #define CONTROL_PANE	2
 #define STATUS_PANE	3
 
+#ifdef BC30				/* match: the order of the overlays' entries */
+int far clearRegister(window *w);
+int far changeRegister(window *w);
+int far emptyRegister(window *w);
+int far toggleControlItem(window *w);
+int far toggleStatusWord(window *w);
+
+void far showRegister(window *w, int what);
+void far showControl(window *w, int what);
+void far showStatusPane(window *w, int what);
+int far useRegistersKey(window *w, int key);
+int far useControlPane(window *w, int key);
+int far doInStatusList(window *w, int key);
+int far markRegister(window *w, int what);
+int far markControl(window *w, int what);
+int far markStatusBar(window *w, int what);
+int far copyRegisterLine(int n, void *context);
+void far clipOfRegisters(window *w, int what);
+int far copyControlLine(int n, void *context);
+void far clipOfControl(window *w, int what);
+int far copyStatusLine(int n, void *context);
+void far clipOfStatus(window *w, int what);
+void far addCoprocessorPanes(window *w);
+int far pascal readControlField(int n, int change);
+int far pascal readStatusField(int n, int change);
+int far numberOfRegisterLines(void);
+int far mostControlLines(void);
+int far mostStatusLines(void);
+void far disposeLists(window *w);
+#else
 int far clearRegister(window *w);
 int far emptyRegister(window *w);
 int far changeRegister(window *w);
@@ -58,10 +88,6 @@ void far showStatusPane(window *w, int what);
 int far markRegister(window *w, int what);
 int far markControl(window *w, int what);
 int far markStatusBar(window *w, int what);
-#ifdef BC30
-void far clipOfRegisters(window *w, int what);
-void far clipOfControl(window *w, int what);
-void far clipOfStatus(window *w, int what);
 #endif
 
 /* the lines of the two panes with bits */
@@ -115,19 +141,22 @@ paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &regi
 /* the bit of each line, in both words; those with more than one bit have 0 */
 unsigned lineBits[CONTROL_LINES] = { 1, 2, 4, 8, 0x10, 0x20, 0x80, 0, 0, 0x1000 };
 
+/* a number for coprocessorNames */
+#if defined(TD286)				/* the part in real mode has looked */
+#define KIND_OF_FPU	(realFpuType() - 1)
+#elif defined(TDW)				/* no other machine */
+#define KIND_OF_FPU	(patchedFpu ? _8087 : 0)
+#else
+#define KIND_OF_FPU	(linkOpen ? remoteHasFpu - 1 : patchedFpu ? _8087 : 0)
+#endif
+
 /* the title: which coprocessor, and its last instruction */
 void far showCoprocessorInstruction(window *w)
 {
 	char text[70];
 	int kind;
 
-#if defined(TD286)				/* the part in real mode has looked */
-	kind = realFpuType() - 1;
-#elif defined(TDW)				/* no other machine */
-	kind = patchedFpu ? _8087 : 0;
-#else
-	kind = linkOpen ? remoteHasFpu - 1 : patchedFpu ? _8087 : 0;
-#endif
+	kind = KIND_OF_FPU;
 	sprintf(text, "%s IPTR=%c%.4X OPCODE=%.3X OPTR=%c%.4X", coprocessorNames[kind],
 		hexDigit(savedFpu.instructionHigh), savedFpu.instructionOffset, savedFpu.opcode,
 		hexDigit(savedFpu.operandHigh), savedFpu.operandOffset);
@@ -209,7 +238,7 @@ int far markStatusBar(window *w, int what)
 
 #ifdef BC30
 /* the visitors of forSelectedLines(): line N goes to the clipboard. 0 when there is no memory */
-static int far copyRegisterLine(int n, void *context)
+int far copyRegisterLine(int n, void *context)
 {
 	clip *c;
 
@@ -230,7 +259,7 @@ void far clipOfRegisters(window *w, int what)
 		forSelectedLines(w, l->registers, copyRegisterLine, 0);
 }
 
-static int far copyControlLine(int n, void *context)
+int far copyControlLine(int n, void *context)
 {
 	clip *c;
 
@@ -251,7 +280,7 @@ void far clipOfControl(window *w, int what)
 		forSelectedLines(w, l->control, copyControlLine, 0);
 }
 
-static int far copyStatusLine(int n, void *context)
+int far copyStatusLine(int n, void *context)
 {
 	clip *c;
 
@@ -527,22 +556,26 @@ int far changeRegister(window *w)
 	static list *typedNumbers;
 	int done = 0;
 	char *text;
+#if defined(BC30) && !defined(TD286)
+	int kind;
+
+	kind = KIND_OF_FPU;
+	if (isWindows() && kind == 0) {		/* the emulator of Windows has the numbers somewhere else */
+		showMessage(&errors[NOT_CHANGED]);
+		return 0;
+	}
+#endif
 
 	text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers);
 	if (text) {
-#ifndef TD286
-#ifdef BC30
-		address at;
-		number80 number;
-#else
-		number80 number;
-		address at;
-#endif
-#else
-		number80 number;
-		address at;
-#endif
+#if defined(BC30) && !defined(TD286)		/* match: the order on the stack */
 		int n;
+#endif
+		number80 number;
+		address at;
+#if !defined(BC30) || defined(TD286)
+		int n;
+#endif
 
 		n = LISTS(w)->registers->line - 1;
 		at.segment = _SS;

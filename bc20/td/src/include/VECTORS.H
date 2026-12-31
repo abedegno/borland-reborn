@@ -80,7 +80,9 @@ extern handler keyboardBefore;
 #ifdef TD286
 #define fpuHandlerAtStart vectorStart	/* its name there has to fit another order of the variables */
 #endif
+#if !defined(BC30) || defined(TD286)		/* match: RUN.C has it behind variables of its own in 3.0 */
 extern handler fpuHandlerAtStart;
+#endif
 #ifdef TD286
 #define dosActive	dosActiveFlag		/* match: for the order of the variables */
 #endif

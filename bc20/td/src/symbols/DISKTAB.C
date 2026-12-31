@@ -35,15 +35,15 @@ typedef struct mark {
 int unusedInDiskTables = -2;		/* nothing reads it */
 #endif
 
-static block far *blocks;
-static int tableFile;
 static union {
 	symbol symbol;
 	char name[LONGEST_SYMBOL - 1];
 } diskEntry;
-static request lastQuery;
-static mark *savedMarks;
+static int tableFile;
 static long tableStart;			/* where the tables begin in the file */
+static mark *savedMarks;
+static request lastQuery;
+static block far *blocks;
 
 static void near pascal moveToFront(block far *b)
 {
@@ -119,7 +119,11 @@ void near pascal readBytes(int file, long position, char *to, int size)
 	farMemmove(to, (char far *)blocks + offset, two ? first : size);
 	if (two) {
 		fillBlock(file, number + 1);
+#if defined(BC30) && !defined(TD286)	/* match */
+		farMemmove((char huge *)(to + first), blocks, size - first);
+#else
 		farMemmove((char far *)to + first, blocks, size - first);
+#endif
 	}
 }
 
@@ -138,7 +142,11 @@ void far * far pascal diskRecord(long position, int size, int table)
 	readBytes(tableFile, position + tableStart, (char *)&diskEntry, size);
 	if (table == T_SYMBOLS) {
 		if (classOf(&diskEntry.symbol) == SC_STATIC)
+#if defined(BC30) && !defined(TD286)
+			diskEntry.symbol.segment += loadSegment;
+#else
 			diskEntry.symbol.segment += (long)loadSegment;	/* match: see shiftSymbols() */
+#endif
 	} else if (table == T_NAMES) {
 		if (nameCase == CASE_SMALL)
 			lowerCase(diskEntry.name);
@@ -204,10 +212,18 @@ int far openTables(int file, unsigned long nameOffsets, unsigned long end)
 						t.moduleClasses = t.moduleClasses - moved;
 						t.data = t.data - moved;
 						t.coverage = t.coverage - moved;
+#ifdef BC30				/* the names, and from the last table read up to them */
+						moved += headerOfSymbols.nameBytes + t.names - t.coverageOffsets;
+#else
 						moved += headerOfSymbols.nameBytes + debugExtra.coverageOffsets * 2;
+#endif
 						t.nameOffsets = t.nameOffsets - moved;
 						t.globalsByName = t.globalsByName - moved;
 						t.sortedNames = t.sortedNames - moved;
+#ifdef BC30
+						t.nameBuckets = t.nameBuckets - moved;
+						t.nameChains = t.nameChains - moved;
+#endif
 						if ((done = newBlocks(count)) != 0)
 							*symbolTable = t;
 					}

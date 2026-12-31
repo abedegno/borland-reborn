@@ -1,5 +1,6 @@
 /* tprof: ovr071 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr080 */
 /* ROUTWIN.C: the Routines window, and loading a program: "Open" and "Program reset".
 
    The window is what Turbo Profiler has made of Turbo Debugger's Variables window (VARWIN.C). The left pane has the global
@@ -10,6 +11,7 @@
 #include "AREAWIN.H"
 #include "ASK.H"
 #include "CALLWIN.H"
+#include "COMMANDS.H"
 #include "CONFIG.H"
 #include "HINTTEXT.H"
 #include "KEYS.H"
@@ -35,9 +37,15 @@ typedef struct {
 	int inModule;			/* routines of it */
 	int units;			/* of Turbo Pascal; if there are some the left pane is not sorted */
 	listPane *globals;
+#ifdef BC30
+	listPane *locals;
+	int globalLine;			/* a line of the left pane, from 1, ... */
+	int globalNumber;		/* ... and the number of its symbol */
+#else
 	int globalLine;			/* a line of the left pane, from 1, ... */
 	int globalNumber;		/* ... and the number of its symbol */
 	listPane *locals;
+#endif
 	int localLine;			/* the same for the right pane */
 	int localNumber;
 } routinesData;
@@ -286,7 +294,8 @@ void far refreshRoutines(void)
 {
 	window *w;
 
-	if ((w = findKind(W_ROUTINES)) != 0)
+	w = findKind(W_ROUTINES);
+	if (w)
 		listRoutinesOfModule(w, programPlace.module);
 }
 
@@ -308,9 +317,9 @@ int far pascal openRoutineWindow(place *size)
 			d = w->data;
 			redraw = 1;
 			selectPane(w, GLOBAL_PANE);
-			d->globals = newFunctionPane((lineText)globalOfLine, 0, (lineCounter)countLinesInProgram, w);
+			d->globals = NEW_LINES(globalOfLine, countLinesInProgram, w);
 			selectPane(w, LOCAL_PANE);
-			d->locals = newFunctionPane((lineText)localOfLine, 0, (lineCounter)countInModule, w);
+			d->locals = NEW_LINES(localOfLine, countInModule, w);
 			if (!d->globals || !d->locals)
 				return noRoomForWindow(w);
 			d->globals->from.functions.colour = (lineColourer)colourRoutineLine;
@@ -441,7 +450,8 @@ void far askProgram(void)
 {
 	char *name;
 
-	if ((name = chooseFileName(&headings[ENTER_PROGRAM], "*.exe", FILE_ANY, &programNames)) != 0)
+	name = chooseFileName(&headings[ENTER_PROGRAM], "*.exe", FILE_ANY, &programNames);
+	if (name)
 		loadProgramNamed(name);
 }
 
@@ -449,8 +459,8 @@ void far askProgram(void)
 static int far loadOnceMore(int withTable)
 {
 	int module = chosenModule;
-	int unused;
 	int answer;
+	int unused;
 	int done = 0;
 
 	forgetRun();

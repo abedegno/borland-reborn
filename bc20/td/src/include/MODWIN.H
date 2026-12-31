@@ -5,6 +5,58 @@
 #include "FILEVIEW.H"
 #include "DIALOG.H"
 
+#if defined(BC30) && !defined(TD286) && !defined(INSTALLER)	/* match: the order of the entries */
+void far forgetCursorPlace(void);
+int far pascal viewModuleNumber(int module);
+int far showOther(void);
+int far pascal anotherModule(int module);
+void far pascal shownPlace(window *w, sourcePlace *to);
+int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size);
+void far pascal leaveModuleWindow(window *w);
+int far pascal sourceLanguage(window *w);
+int far pascal showSourceAt(sourcePlace *at, place *size);
+char * far pascal wordAtCursor(window *w, int full);
+char * far pascal symbolNameInModule(window *w);
+fileView * far viewOfModuleWindow(window *w);
+void far openItsAgain(window *w);
+void far modulesLoaded(char failed);
+int far askForModuleOrDll(void);
+#ifndef PROFILER
+int far chooseFileIn(int module);
+#endif
+int far pascal checkFileFound(sourcePlace *place, char tell);
+void far viewPicked(int n);
+int far jumpAnyLine(window *w);
+int far searchSource(window *w);
+int far searchNext(window *w);
+int far editModuleFile(window *w);
+int far inspectExpressionInSource(window *w);
+int far showSourceOrigin(window *w);
+int far showAnyRoutine(window *w);
+int far watchWord(window *w);
+int far previousTo(window *w);
+
+void far showModuleTitle(window *w);
+int far pascal showCode(address *at, char inside);
+int far pascal findPlaceInModule(sourcePlace *place, char toFront);
+int far pascal codeAtCursor(window *w, address *to);
+int far pascal codesAtCursor(window *w, list *all);
+void far pascal updateArrowsIn(sourcePlace *place);
+void far pascal dropTextLines(window *w);
+int far moduleWindowKey(window *w, int key);
+void far showModulePane(window *w, int what);
+int far markInModule(window *w, int what);
+void far clipModule(window *w, int what);
+void far arrangeSource(window *w);
+void far freeModule(window *w);
+void far pascal loadSource(window *w, sourcePlace *place, int toFront);
+int far chooseLineColour(window *w, int line);
+int far pascal showLineInModule(window *w, sourcePlace *place, int toFront);
+void far pascal showModule(window *w);
+int far isModule(window *w, int module);
+int far redrawArrow(window *w, sourcePlace *place);
+#endif
+
 /* ---- MODWIN.C: the window and the commands of its local menu. A module is given by its number, a place in it by a
    sourcePlace. A SIZE of 0 is the usual one */
 int far pascal viewModuleNumber(int module);		/* in the Module window that is there, or a new one; 0 when it cannot */

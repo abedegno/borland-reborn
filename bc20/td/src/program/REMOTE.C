@@ -1,5 +1,6 @@
 /* target: ovr162 */
 /* tprof: ovr127 */
+/* tprof bc30: ovr136 */
 /* td286: seg048 */
 /* td286 bc30: seg050 */
 /* opts: -mm -O -d -Y -Z */
@@ -68,6 +69,11 @@ struct moduleArguments {		/* R_PROCADDRESS */
 struct segmentArguments {		/* R_SELECTOR */
 	int number, module;
 };
+#ifdef BC30
+struct descriptor {			/* the answer to R_DESCRIPTOR */
+	unsigned rights, limit;
+};
+#endif
 struct listArguments {
 	char what;			/* LIST_ */
 	int handle;
@@ -110,15 +116,15 @@ struct line {
 	char text[1];
 };
 
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 static char endInstructions[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch; int 21h */
 #endif
 
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 address programStart;
 #endif
 unsigned char remoteCpu;
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 char stoppedBySysreq;
 #endif
 char remoteHasFpu;
@@ -142,12 +148,27 @@ void far awaitHello(void)
 	char asked = 0;
 
 #endif
-	do {
-#ifdef TD286
+#if defined(BC30) && !defined(TD286)
+	for (;;) {
 		if (ctrlBreakHit)
+			fatal("\nInterrupted");
+		if (useRemote != REMOTE_NETWORK || !asked++)
+			acknowledge();
+		waitTicks(HELLO_TICKS);
+		if (havePacket() && ANSWER(struct hello).mark == R_HELLO) {
+			remoteCpu = ANSWER(struct hello).cpu;
+			remoteHasFpu = ANSWER(struct hello).fpu;
+			if (ANSWER(struct hello).version != VERSION_DOS)
+				if (ANSWER(struct hello).version == VERSION_WINDOWS)
+					doWithoutWaiting();
+				else
+					fatal("Wrong version of remote driver");
+			break;
+		}
+	}
 #else
+	do {
 		if (ctrlBreakHit)
-#endif
 			fatal("\nInterrupted");
 #ifdef BC30
 		if (useRemote != REMOTE_NETWORK || !asked++)
@@ -162,6 +183,7 @@ void far awaitHello(void)
 			doWithoutWaiting();
 		else
 			fatal(BY_VERSION("Wrong version of TDREMOTE", "Wrong version of remote driver"));
+#endif
 }
 
 char far pascal getByteFromRemote(address *from)
@@ -232,7 +254,7 @@ long far pascal remoteStampOfFile(char *path)
 	return ANSWER(long);
 }
 
-#if defined(PROFILER) || defined(TD286)
+#if defined(PROFILER) && !defined(BC30) || defined(TD286)
 void far killRemoteProgram(void)
 {
 	commandRemote(R_ENDPROGRAM);
@@ -315,7 +337,7 @@ int far pascal upload(char *path)
 	return ANSWER(char);
 }
 
-#if defined(PROFILER) || defined(TD286)
+#if defined(PROFILER) && !defined(BC30) || defined(TD286)
 int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 {
 	int result;
@@ -562,7 +584,7 @@ void far finishCounting(int number)
 }
 #endif
 
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 int far whatArrived(void)
 {
 	char result;
@@ -570,8 +592,8 @@ int far whatArrived(void)
 	result = AR_STOPPED;
 	switch (programState) {
 	case PS_EXCEPTION:
-		stackedCodes[0] = ANSWER(struct stopped).codes[0];
-		stackedCodes[1] = ANSWER(struct stopped).codes[1];
+		exceptionNumber = ANSWER(struct stopped).codes[0];
+		errorCode = ANSWER(struct stopped).codes[1];
 		break;
 	case TELL_MESSAGE:
 		remoteConsole(0);
@@ -629,6 +651,19 @@ void far procedureOfWindow(int window, address *to)
 	waitReplyInOneSecond();
 	*to = ANSWER(address);
 }
+
+#ifdef BC30
+void far describeSelector(unsigned selector, unsigned *rights, unsigned *limit)
+{
+	COMMAND = R_DESCRIPTOR;
+	*ARGUMENTS(unsigned) = selector;
+	send.length = 3;
+	transmitWholePacket();
+	waitReplyInOneSecond();
+	*rights = ANSWER(struct descriptor).rights;
+	*limit = ANSWER(struct descriptor).limit;
+}
+#endif
 
 void far procedureThere(int module, int number, address *to)
 {
@@ -700,6 +735,17 @@ int far dllFromPath(char *path)
 	waitForReply();
 	return ANSWER(int);
 }
+
+#ifdef BC30
+int far enhancedMode(void)
+{
+	COMMAND = R_ENHANCED;
+	send.length = 1;
+	transmitWholePacket();
+	waitReplyInOneSecond();
+	return ANSWER(int);
+}
+#endif
 
 /* The answers of the next two have the first byte of the last request in front, which the other side does not look at */
 void far tellStop(void)

@@ -303,16 +303,26 @@ static unsigned char operandForms[256] = {
 };
 
 /* ---- the instruction that is being put together */
+#if defined(BC30) && !defined(TD286)
+operand operand1, operand2, operand3;
+int inputError;					/* ERROR_, or NO_ERROR */
+#else
 static int inputError;				/* ERROR_, or NO_ERROR */
 static operand operand1, operand2, operand3;
+#endif
 static char *endAt;				/* the next free byte of assembledBytes */
+#ifdef BC30
+static unsigned startOffset;			/* where it is going to be */
+#endif
 char longAddress;
 char dwordOperands;
 int instructionNumber;
 static unsigned char fpuStart, fpuModrm;	/* its two bytes, for the 8087 */
 char assembledBytes[10];
 int instructionSegment;
+#ifndef BC30
 static unsigned startOffset;			/* where it is going to be */
+#endif
 static char pairIndex;				/* findKeyByValue(): the number of the pair, from 0 on */
 
 #define BYTES_SO_FAR	(endAt - assembledBytes)
@@ -415,14 +425,18 @@ void far emitPrefixes(void)
 int far pascal encodeCoprocessor(int n)
 {
 	int i;
+#ifndef BC30
 	unsigned char form, name;
 	unsigned char *names;
+#endif
 
 	n++;
 	endAt = assembledBytes;
 	emitPrefixes();
 	for (i = 0; i < 128; i++) {
 #ifdef BC30
+		unsigned char form, name;
+
 		form = HALF(floatForms, i);
 		name = floatTable[i];
 		if (name == n && operand1.kind == OK_NONE && form == FF_REGISTER_ST) {	/* fadd without operands means faddp */
@@ -475,6 +489,9 @@ int far pascal encodeCoprocessor(int n)
 #endif
 		if (name >= F87_END && name != F87_INVALID) {
 			unsigned char code;
+#ifdef BC30
+			unsigned char *names;
+#endif
 
 			switch (name) {
 			case F87_D9E0:
@@ -1055,7 +1072,9 @@ int far pascal encode8086(int n)
 								}
 								break;
 							}
+#if !defined(BC30) || defined(TD286)
 						break;
+#endif
 					}
 				}
 			}
@@ -1252,17 +1271,32 @@ again:
 	if (currentKind == TK_NAME) {
 		char name[NAME_SIZE + 1];
 
+#if defined(BC30) && !defined(TD286)
+		instructionNumber = findTextIgnoringCase(instructionNames, nameOfToken);
+		if (instructionNumber < 0) {
+			instructionNumber = findTextIgnoringCase(synonyms, nameOfToken);
+			if (instructionNumber >= 0)
+				instructionNumber = synonymNumbers[instructionNumber];
+		}
+#else
 		if ((instructionNumber = findTextIgnoringCase(instructionNames, nameOfToken)) < 0
 		    && (instructionNumber = findTextIgnoringCase(synonyms, nameOfToken)) >= 0)
 			instructionNumber = synonymNumbers[instructionNumber];
+#endif
 		if (instructionNumber == INS_REPNZ || instructionNumber == INS_REP || instructionNumber == INS_LOCK) {
 			int length;
 
 			length = encode8086(instructionNumber);
 			readToken();
+#if defined(BC30) && !defined(TD286)
+			if (currentKind == TK_END)
+				return length;
+			goto again;
+#else
 			if (currentKind != TK_END)
 				goto again;
 			return length;
+#endif
 		}
 		strcpy(name, nameOfToken);
 		start = exprText;

@@ -31,9 +31,9 @@ typedef struct {
 #define DRAFT		draft.when.hardware
 
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
-static char **stringAt;			/* the text that is worked out now goes here ... */
+static hardwareMatch *matchPointer;		/* the value of the text that is worked out now goes here ... */
+static char **stringAt;			/* ... and the text here */
 static char *addressAtStart;			/* the breakpoint's own when the dialog was opened */
-static hardwareMatch *matchPointer;		/* ... and its value here */
 static char *dataAtStart;
 
 char aboveText[] = "Above";
@@ -108,7 +108,7 @@ dialogItem hardwareItems[] = {
    bug (read, not run): the driver answers HS_NO_MORE when it has no breakpoint left, but this looks for 2, a number that the
    driver does not give; so the user reads that this kind of breakpoint is not possible */
 #ifdef BC30
-int far useDraft(breakpoint *of, breakCondition *b, int passCount)
+static int far useDraft(breakpoint *of, breakCondition *b, int passCount)
 {
 	draft.KIND = BC_HARDWARE;
 	useHardwareFor(of, &draft, passCount);

@@ -24,6 +24,7 @@
 #include "KEYS.H"
 #include "LOADPROG.H"
 #include "MAINCMDS.H"
+#include "MENUCMDS.H"
 #include "MODWIN.H"
 #include "OVERLAYS.H"
 #include "OVERWIN.H"

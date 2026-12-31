@@ -50,24 +50,27 @@ typedef struct {
 #define levelDistance		columnsPerLevel
 #endif
 
+char multipleParents;
+static list * far *childLists;			/* by the number of the class: the list of its children, or 0 */
+static list *firstClasses;			/* those without a parent */
+static list *sortedClasses;			/* the numbers of all classes, by name */
 static list *branchSizes;			/* for each line of the tree: how many lines its brothers have with all below them */
 static list *parentLineList;			/* ancestors */
-static int measuringDepth;			/* how many are in measuringParents */
-static list *pendingParents;			/* visited: for countChildren() and treeLineOfClass() */
-char multipleParents;
-static list *measuringParents;			/* visited: for measureTree() */
-static unsigned levelOfLineDrawn;		/* from 1 on; also the level for listParents() */
-static char *outTo;				/* the text of the line goes here, or is not wanted: 0 */
-static unsigned soughtNumber;			/* a line, for treeLineOfClass() a class */
-static list *sortedClasses;			/* the numbers of all classes, by name */
-static int countingDepth;			/* how many are in pendingParents */
-static unsigned openDepth;			/* the level that is measured */
-static list * far *childLists;			/* by the number of the class: the list of its children, or 0 */
-static unsigned deepestLevel;
-static list *firstClasses;			/* those without a parent */
-static unsigned levelDistance;			/* columns from one level of the tree to the next */
 static unsigned numberOfLine;			/* the lines of the tree that a walk has passed */
-#ifdef BC30
+static unsigned levelOfLineDrawn;		/* from 1 on; also the level for listParents() */
+static unsigned soughtNumber;			/* a line, for treeLineOfClass() a class */
+static char *outTo;				/* the text of the line goes here, or is not wanted: 0 */
+#if defined(BC30) && !defined(TD286)
+static int treeMadeFor;				/* the module, or 0 when there is no tree */
+#endif
+static unsigned openDepth;			/* the level that is measured */
+static unsigned deepestLevel;
+static unsigned levelDistance;			/* columns from one level of the tree to the next */
+static int countingDepth;			/* how many are in pendingParents */
+static list *pendingParents;			/* visited: for countChildren() and treeLineOfClass() */
+static int measuringDepth;			/* how many are in measuringParents */
+static list *measuringParents;			/* visited: for measureTree() */
+#if defined(BC30) && defined(TD286)		/* match: here, because its compiler gives it and another one the same sum */
 static int treeMadeFor;				/* the module, or 0 when there is no tree */
 #endif
 
@@ -188,17 +191,28 @@ static void near pascal countStep(register list **children, int *place)	/* match
 	if (n == 1)
 		numberOfLine += listCount(*children);
 	for (; listCount(*children) >= n; n++, entry++) {
+#if defined(BC30) && !defined(TD286)
+		list *below;
+		visited *v;
+#else
 		register visited *v;	/* match: register */
 		list *below;
+#endif
 
-		if (DRAWN_BELOW(*entry) && (below = childrenOf(*entry & ~FIRST_PLACE)) != 0 && (v = newZeroed(sizeof(visited))) != 0) {
-			v->children = *children;
-			v->place = n;
-			addItem(pendingParents, v);
-			countingDepth++;
-			*children = below;
-			*place = 1;
-			return;
+		if (DRAWN_BELOW(*entry)) {
+			below = childrenOf(*entry & ~FIRST_PLACE);
+			if (below) {
+				v = newZeroed(sizeof(visited));
+				if (v) {
+					v->children = *children;
+					v->place = n;
+					addItem(pendingParents, v);
+					countingDepth++;
+					*children = below;
+					*place = 1;
+					return;
+				}
+			}
 		}
 	}
 	if (!countingDepth)
@@ -224,13 +238,8 @@ static int near pascal countChildren(list *children)
 /* one step of measureTree(). addItem() does not add a 0, so that branchSizes gets one number for each line */
 static void near pascal measureStep(register list **children, int *place)	/* match: register */
 {
-#if defined(BC30) && !defined(TD286)
-	unsigned *entry;
-	unsigned n;
-#else
 	unsigned n;
 	unsigned *entry;
-#endif
 
 	n = *place;
 	entry = (unsigned *)((*children)->items + n - 1);
@@ -239,20 +248,28 @@ static void near pascal measureStep(register list **children, int *place)	/* mat
 			deepestLevel = openDepth;
 	}
 	for (; listCount(*children) >= n; n++, entry++) {
+#if defined(BC30) && !defined(TD286)
+		list *below;
+		visited *v;
+#else
 		register visited *v;	/* match: register */
 		list *below;
+#endif
 
 		addItem(branchSizes, (void *)countChildren(*children));
-		if (DRAWN_BELOW(*entry) && (below = childrenOf(*entry & ~FIRST_PLACE)) != 0) {
-			v = newZeroed(sizeof(visited));
-			if (v) {
-				v->children = *children;
-				v->place = n;
-				addItem(measuringParents, v);
-				measuringDepth++;
-				*children = below;
-				*place = 1;
-				return;
+		if (DRAWN_BELOW(*entry)) {
+			below = childrenOf(*entry & ~FIRST_PLACE);
+			if (below) {
+				v = newZeroed(sizeof(visited));
+				if (v) {
+					v->children = *children;
+					v->place = n;
+					addItem(measuringParents, v);
+					measuringDepth++;
+					*children = below;
+					*place = 1;
+					return;
+				}
 			}
 		}
 		addItem(branchSizes, 0);
@@ -390,18 +407,21 @@ static int near pascal drawStep(list **children)
 			return class;
 		}
 		numberOfLine++;
-		if (DRAWN_BELOW(entry) && (below = childrenOf(class)) != 0) {
-			column = (unsigned)listItem(branchSizes, numberOfLine + 1);
-			if (numberOfLine + column >= soughtNumber) {
-				if (outTo && levelOfLineDrawn > 1 && levelDistance * levelOfLineDrawn < LAST_COLUMN) {
-					*outTo = listCount(*children) == n ? ' ' : TREE_DOWN;
-					setmem(outTo + 1, levelDistance - 1, ' ');
-					outTo += levelDistance;
+		if (DRAWN_BELOW(entry)) {
+			below = childrenOf(class);
+			if (below) {
+				column = (unsigned)listItem(branchSizes, numberOfLine + 1);
+				if (numberOfLine + column >= soughtNumber) {
+					if (outTo && levelOfLineDrawn > 1 && levelDistance * levelOfLineDrawn < LAST_COLUMN) {
+						*outTo = listCount(*children) == n ? ' ' : TREE_DOWN;
+						setmem(outTo + 1, levelDistance - 1, ' ');
+						outTo += levelDistance;
+					}
+					*children = below;
+					return 0;
 				}
-				*children = below;
-				return 0;
+				numberOfLine += column;
 			}
-			numberOfLine += column;
 		}
 	}
 	*children = 0;

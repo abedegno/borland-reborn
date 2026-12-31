@@ -4,6 +4,7 @@
 /* td286: seg027 */
 /* td286 bc30: seg028 */
 /* opts: -mm -O -d -Y -Z */
+/* td bc30 opts: -mm -O -d -Y */
 /* td bc30: ovr135 */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */
@@ -15,6 +16,8 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+extern readFile *helpFile;		/* HELP.C. The order of the variables in 3.0 shows that no header had these two */
+extern unsigned subjectCount;
 extern char hasNumberedCalls;		/* TOOLS.C */
 extern unsigned far interruptCode[];	/* a table of the start-up module; NOPs when it is not used */
 #define TWO_NOPS	0x9090

@@ -28,18 +28,23 @@ extern unsigned screenParagraph;
 #endif
 
 /* variables that the headers declare */
-#if !defined(PROFILER) && !defined(TD286)
-unsigned programPsp;		/* MAIN.C has it in Turbo Profiler, and TD286.EXE somewhere else, too */
+#if !defined(PROFILER) && !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
+unsigned programPsp;		/* MAIN.C has it in Turbo Profiler, and RUN.C in TD286.EXE and from 3.0 on */
 #endif
 char *programCommand;
 char exeFile;
 address startPlace;
 #if !defined(PROFILER) && !defined(TD286)
+#if defined(BC30) && !defined(INSTALLER)
+unsigned far *selectors;
+char stoppedInDll;
+#else
 unsigned *selectors;
+#endif
 #endif
 void far *currentDta;
 
-#if defined(TDW) || defined(TD286)
+#if defined(TDW) || defined(TD286) || defined(BC30) && !defined(INSTALLER)
 /* LOADPROG.C was a part of this source there: see below */
 #include "LOADPROG.H"
 #endif
@@ -192,11 +197,14 @@ static int near pascal isInEmsFrame(unsigned segment)
 #endif
 
 #if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
-#if defined(TD286) || defined(BC30) && !defined(INSTALLER)				/* REALPART.C calls these three, and they compare real segments */
-#define SCREEN_SEGMENT	screenParagraph
-#define FOR_READHERE	far
+#ifdef TD286
+#define SCREEN_SEGMENT	screenParagraph		/* a real segment, for REALPART.C */
 #else
 #define SCREEN_SEGMENT	screenSegment
+#endif
+#if defined(TD286) || defined(BC30) && !defined(INSTALLER)	/* REALPART.C of TD286.EXE calls these three */
+#define FOR_READHERE	far
+#else
 #define FOR_READHERE	near
 static int near pascal overlapsScreen(address *from, int n);
 static int near pascal readHidden(address *from, char *to);
@@ -338,29 +346,8 @@ int FOR_READHERE pascal readHidden(address *from, char *to)
 
 #endif
 
-#if !defined(TDW) && !defined(TD286)
-char far pascal readHere(address *from)
-{
-	char c;
-	char inEms;
-	int at;
-
-	if ((inEms = isInEmsFrame(from->segment)) != 0)
-		restoreEmsMap();
-	if (overlapsScreen(from, 1)) {
-		at = (from->segment << 4) + from->offset - (screenSegment << 4);
-		c = ((char far *)screenOfProgram.cells)[at];
-	} else if (!readHidden(from, &c)) {
-		if (monitorRuns)
-			c = peekMonitor(from);
-		else
-			c = **(char far **)from;
-	}
-	if (inEms)
-		saveEmsMap();
-	return c;
-}
-
+#if !defined(TDW) && !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
+#include "READHERE.H"
 #endif
 
 #if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
@@ -397,6 +384,10 @@ int FOR_READHERE pascal writeHidden(address *to, char c)
 	return 0;
 }
 
+#endif
+
+#if defined(BC30) && !defined(TD286) && !defined(INSTALLER)
+#include "READHERE.H"
 #endif
 
 #if !defined(TDW) && !defined(TD286)

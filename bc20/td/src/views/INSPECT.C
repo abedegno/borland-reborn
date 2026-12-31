@@ -75,6 +75,16 @@ typedef struct {
 
 /* what the Data menu, and the local menu's "New expression", inspect; and what was typed before, for the prompts.
    match: each compiler lays these out by a sum over the name, and the names give both programs their order */
+#if defined(BC30) && !defined(TD286)	/* match: the order of the variables */
+int rangeStart;
+static list *lastNewValues;
+int rangeCount;				/* the answer to askElements() */
+static list *inspectHistory;
+static int inspectionType;
+static address evaluatedPlace;
+static char resultIsWhere;
+static list *typedCastNames;
+#else
 static list *typedCastNames;
 static char resultIsWhere;
 static address evaluatedPlace;
@@ -83,9 +93,14 @@ static list *inspectHistory;
 int rangeCount;				/* the answer to askElements() */
 static list *lastNewValues;
 int rangeStart;
+#endif
 
 /* copies the debugger's own types that TYPE is made of */
+#if defined(BC30) && !defined(TD286)		/* match: how the two constants are put together */
+#define OWN_SIZE(type)		(((unsigned)(type) + (1 - FIRST_OWN_TYPE)) * sizeof(typeBuffer))
+#else
 #define OWN_SIZE(type)		(((unsigned)(type) - FIRST_OWN_TYPE + 1) * sizeof(typeBuffer))
+#endif
 #define isOwnType(type)		((unsigned)(type) >= FIRST_OWN_TYPE)
 
 /* the panes are set whenever it is known what a window will show */
@@ -101,6 +116,45 @@ typedef void (far *arranger)(window *w);
 #define LAYOUT(kind)	((kind) ? parts : value)
 #endif
 
+#ifdef BC30				/* match: the order of the entries */
+#ifdef TD286
+static
+#endif
+void far pascal partName(window *w, char *to, int class);
+int far inspectSelectedPart(window *w);
+int far changePart(window *w);
+int far changeRange(window *w);
+int far descendThePart(window *w);
+int far newExpression(window *w);
+int far changeType(window *w);
+int far toggleInheritedMembers(void);
+int far hierarchyOfType(window *w);
+int far toggleMethodPanes(void);
+char * far parentsYesOrNo(void);
+char * far methodsText(void);
+int far setInspectorPanes(window *w);
+
+char * far partLineAt(int n, window *w);
+int far countPartLines(window *w);
+char * far methodsLineText(int n, window *w);
+int far countMethods(window *w);
+void far showPartType(window *w, int what);
+int far pascal classifyType(int type, unsigned count, char where);
+void far pascal forgetMembers(inspector *i);
+void far pascal collectLists(inspector *i);
+int far hasClassMembers(int kind, int count);
+void far showPartList(window *w, int what);
+int far partsKey(window *w, int key);
+void far clipPart(window *w, int what);
+int far markParts(window *w, int what);
+void far showTheMethods(window *w, int what);
+int far methodKey(window *w, int key);
+int far selectMethods(window *w, int what);
+void far arrangeSimpleValue(window *w);
+void far placeWithType(window *w);
+void far addMethodsPanes(window *w);
+void far closeInspectorData(window *w);
+#else
 int far changeRange(window *w);
 int far changePart(window *w);
 int far inspectSelectedPart(window *w);
@@ -115,10 +169,6 @@ int far hierarchyOfType(window *w);
 void far showPartList(window *w, int what);
 int far partsKey(window *w, int key);
 int far markParts(window *w, int what);
-#ifdef BC30
-void far clipPart(window *w, int what);
-static void far pascal partName(window *w, char *to, int class);
-#endif
 void far showPartType(window *w, int what);
 void far showTheMethods(window *w, int what);
 int far methodKey(window *w, int key);
@@ -129,6 +179,7 @@ int far pascal classifyType(int type, unsigned count, char where);
 int far hasClassMembers(int kind, int count);
 void far pascal collectLists(inspector *i);
 void far pascal forgetMembers(inspector *i);
+#endif
 
 char methodsShow = 1;			/* "Methods" of the local menu: classes have a pane with them */
 char descendText[] = "Descend";
@@ -453,7 +504,8 @@ void far clipPart(window *w, int what)
 				target = findTarget(c->of.value.type, &c->of.value.at, i->where == AT_REGISTER ? 1 : 0);
 			c->of.value.at.offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
 			if (pane == METHODS_PANE || i->members && line > 1) {
-				if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
+				m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1);
+				if (m) {
 					c->of.value.type = typeAndBitsOf(m->number, &bits);
 					c->of.value.at = m->at;
 					if (i->members) {
@@ -483,8 +535,12 @@ void far clipPart(window *w, int what)
 			case AT_CONSTANT:
 				kind = typeKind(c->of.value.type);
 				if (kind != TID_PSTR && kind != TID_SET) {
+#ifndef TD286
+					*(extended *)(c->of.value.at.offset = (unsigned)newZeroed(sizeof(extended))) = i->constant;
+#else
 					c->of.value.at.offset = (unsigned)newZeroed(sizeof(extended));
 					*(extended *)c->of.value.at.offset = i->constant;
+#endif
 				} else {
 					dispose(c);
 					c = 0;
@@ -761,8 +817,12 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 
 	inspectorWindow.last.top = 0;
 	kind = classifyType(type, rangeCount, where);
+#if defined(BC30) && !defined(TD286)
+	if ((lines = numberOfParts(type, at, rangeStart, rangeCount, where)) == 2 && kind == IK_POINTER)
+#else
 	lines = numberOfParts(type, at, rangeStart, rangeCount, where);
 	if (lines == 2 && kind == IK_POINTER)
+#endif
 		more = 1;
 	if (hasClassMembers(kind, rangeCount) && methodsShow) {
 		inspectorWindow.arrange = addMethodsPanes;
@@ -817,7 +877,12 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 		if (i->where == AT_CONSTANT) {
 			int class;
 
+#if defined(BC30) && !defined(TD286)
+			class = typeKind(i->type);
+			if (class != TID_PSTR && class != TID_SET) {
+#else
 			if ((class = typeKind(i->type)) != TID_PSTR && class != TID_SET) {
+#endif
 				i->constant = *(extended far *)POINTER(i->at);
 				POINTER(i->at) = &i->constant;
 			}
@@ -836,7 +901,11 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			return noRoomForWindow(w);
 		if ((i->methodLines = newFunctionPane(PANE_OF(methodsLineText, countMethods), w)) == 0)
 			return noRoomForWindow(w);
+#ifdef BC30
+		selectFirst(i->parts);
+#else
 		i->parts->top = i->parts->line = 1;
+#endif
 #endif
 		i->name = copyText(title ? title : noText);
 		redraw = 1;
@@ -851,7 +920,10 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 
 /* the expression for the selected part, as the language writes it. CLASS is the TC_ of what the window shows */
 #ifdef BC30
-static void far pascal partName(window *w, char *to, int class)
+#ifdef TD286
+static
+#endif
+void far pascal partName(window *w, char *to, int class)
 #else
 static void near pascal partName(window *w, char *to, int class)
 #endif
@@ -1190,7 +1262,11 @@ int far changeType(window *w)
 				}
 				i->type = type;
 				i->again = 0;
+#if defined(BC30) && !defined(TD286)
+				i->kind = classifyType(type, i->count, i->where);
+#else
 				i->kind = classifyType(i->type, i->count, i->where);
+#endif
 				if (hasClassMembers(i->kind, i->count)) {
 					if (methodsShow) {
 						i->typePane = 3;

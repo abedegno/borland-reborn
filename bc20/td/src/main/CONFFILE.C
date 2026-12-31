@@ -74,9 +74,9 @@ int far pascal putStart(int file, char *title)
 	return write(file, &c, 1) != 1 ? 0 : 1;
 }
 
-unsigned far pascal readHeader(int file, int *length)
+int far pascal readHeader(int file, int *length)
 {
-	unsigned id = CR_END;
+	int id = CR_END;
 
 	read(file, &id, 2);
 	read(file, length, 2);

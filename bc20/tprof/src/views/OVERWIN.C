@@ -1,5 +1,6 @@
 /* tprof: ovr081 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr090 */
 /* OVERWIN.C: the Overlays window, and the count of how often each overlay of the program is loaded. The first pane is a line with
    the settings, the second has the overlays with their counts, or the last times that one came into memory */
 #include "COLLECT.H"
@@ -247,7 +248,7 @@ int far pascal openOverlayWindow(place *size)
 			d->shows = SHOW_COUNTS;
 			selectPane(w, OVERLAYS_PANE);
 			if ((d->overlays = newZeroed(numberFound * sizeof(overlay))) != 0
-			&& (d->lines = newFunctionPane((lineText)textOfLine, 0, (lineCounter)countOfLines, w)) != 0) {
+			&& (d->lines = NEW_LINES(textOfLine, countOfLines, w)) != 0) {
 				redraw = 1;
 				setCurrentTitle(w, overlaysTitle);
 				addWindow(w);

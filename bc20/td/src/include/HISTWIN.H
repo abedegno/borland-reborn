@@ -16,18 +16,21 @@ int far showKeystrokeCode(window *w);			/* of the second */
 int far restoreKeystroke(window *w);
 
 /* ---- HISTWIN.C */
-char * far keystrokeLine(int n, char *to);
-void far arrangeHistory(window *w);
-void far disposeHistoryLists(window *w);
 int far instructionPaneKey(window *w, int key);
-int far stopsPaneKey(window *w, int key);
 void far showStepPane(window *w, int what);
-void far showKeystrokes(window *w, int what);
 int far markSteps(window *w, int what);
+#ifdef BC30
+int far copyStep(int n);				/* line N goes to the clipboard; 0 when there is nothing, or no memory */
+void far clipSteps(window *w, int what);		/* PC_ */
+#endif
+int far stopsPaneKey(window *w, int key);
+void far showKeystrokes(window *w, int what);
 int far markStopLine(window *w, int what);
 #ifdef BC30
-void far clipSteps(window *w, int what);		/* PC_ */
+int far copyStop(int n);
 void far clipStops(window *w, int what);
 #endif
+void far arrangeHistory(window *w);
+void far disposeHistoryLists(window *w);
 
 #endif

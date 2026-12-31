@@ -40,6 +40,10 @@
 /* debugs Windows programs, too */
 #if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)
 #define FOR_WINDOWS
+#if defined(BC30) && !defined(TDW)
+#define ASKS_WINDOWS			/* TD.EXE has the Windows of the other machine convert characters */
+#include "NETBIOS.H"
+#endif
 #endif
 
 #define ESC		27
@@ -77,6 +81,10 @@ static unsigned char smallOf[256] = {
 	0x5F, 0xE1, 0x5F, 0x14, 0x5F, 0x5F, 0xE6, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F,
 	0x5F, 0xF1, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0xF8, 0xFA, 0xFA, 0x5F, 'n', 0xFD, 0x22, 0x5F
 };
+#ifdef ASKS_WINDOWS
+static char oemKnown = 0;		/* oemOf[] is filled */
+static char ansiKnown = 0;		/* ansiOf[] is filled */
+#endif
 #endif
 #endif
 
@@ -124,7 +132,11 @@ unsigned char saveGraphics = 0;
 #endif
 unsigned char allowPspSwitch = 1;
 unsigned char fewLines = 0;
+#if defined(BC30) && !defined(TD286)
+unsigned char useRemote = 0;
+#else
 char useRemote = 0;
+#endif
 unsigned char remoteSpeed = 3;
 unsigned char remotePort = 0;
 char ignoreCase = 0;
@@ -253,6 +265,9 @@ static struct dosVersion {
 	{ 0x0002, 0x10C }, { 0x0B02, 0xEC }, { 0x0A02, 0xF8 },
 	{ 0x0003, 0x12A }, { 0x0A03, 0x24 }, { 0x1403, 0x24 }, { 0x1E03, 0x24 }, { 0x1F03, 0x24 },
 	{ 0x0004, 0x24 },
+#ifdef BC30
+	{ 0x0005, 0x24 },
+#endif
 	{ 0 }
 };
 #endif
@@ -273,20 +288,13 @@ struct block {
 #define DOS_OWNS	8		/* as owner: DOS itself */
 #endif
 
-/* match: the compiler puts these in the order of a sum over their names */
+/* match: the compiler of 2.0 puts these in the order of a sum over their names, that of 3.0 in the reverse of the order here */
 #ifdef TD286				/* another sum there */
 #define sizeOfElement	oneSize
 #define compareElements	orderItems
 #define oldCall		oldInterrupt
 #endif
-#ifndef TDW
-static void interrupt (far *oldCall)();	/* the handler of numberedCallInt before useNumberedCalls() */
-char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
-#endif
 char errorBoxRuns;			/* askRetry() runs */
-#ifdef FOR_WINDOWS
-static char isKnown;
-#endif
 colourSet *colourSets;
 #if defined(TDW) || defined(BC30)
 colourSet *secondColours;
@@ -298,10 +306,27 @@ char ctrlBreakHit;
 #if defined(BC30) && !defined(INSTALLER)
 unsigned char capitalOf[256];
 unsigned char sortPlaceOf[256];
+#ifndef TD286
+static struct {				/* what DOS tells about a table of the country */
+	char kind;			/* the number that was asked for */
+	char far *table;		/* a word with its length comes first */
+} countryTable;
 #endif
+#ifdef ASKS_WINDOWS
+static unsigned char oemOf[256];	/* each character of Windows in the character set of DOS */
+static unsigned char ansiOf[256];	/* and the reverse */
+#endif
+#endif
+#endif
+#ifndef TDW
+static void interrupt (far *oldCall)();	/* the handler of numberedCallInt before useNumberedCalls() */
+char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
 #endif
 static unsigned sizeOfElement;		/* for quickSort() */
 static int (far *compareElements)(void *a, void *b);
+#ifdef FOR_WINDOWS
+static char isKnown;			/* for compareSegment() */
+#endif
 
 /* ---- files, and the end of the debugger */
 
@@ -370,6 +395,12 @@ void far cleanUp(void)
 #if !defined(TDW) && !(defined(TD286) && defined(BC30))
 	if (linkOpen) {
 		breakSession();
+#ifdef ASKS_WINDOWS
+		if (netOpen) {
+			endSession();
+			deleteName(localName);
+		}
+#endif
 		closeLink();
 	}
 #endif
@@ -655,9 +686,16 @@ again:
 					}
 				}
 			}
+#ifdef BC30
+			if (b.mark != 'Z')
+				readBlockHead(&b, segment += b.size + 1);
+			else
+				return;
+#else
 			if (b.mark == 'Z')
 				return;
 			readBlockHead(&b, segment += b.size + 1);
+#endif
 		}
 	}
 }
@@ -782,113 +820,6 @@ int far debugsWindows(void)
 #endif
 #endif
 #endif
-#ifndef TDW
-#if defined(BC30) && !defined(INSTALLER)
-
-/* ---- texts by the rules of the country, as functions of Windows do it. -1 is their answer, too */
-int far pascal ansiToOem(char *from, char *to)
-{
-	if (to != from)
-		strcpy(to, from);
-	return -1;
-}
-
-int far pascal oemToAnsi(char *from, char *to)
-{
-	if (to != from)
-		strcpy(to, from);
-	return -1;
-}
-
-#define HAS_TABLES	(_osmajor >= 4 || _osmajor == 3 && _osminor >= 3)	/* DOS can tell them */
-
-/* make capitals of the text S; and S */
-char far * far pascal ansiUpper(char *s)
-{
-	int i;
-	unsigned char *p;
-
-	if (internationalSupport) {
-		if (!capitalsKnown) {
-			if (HAS_TABLES) {
-				for (i = 0; i < 128; i++)
-					if (i >= 'a' && i <= 'z')
-						capitalOf[i] = i + 'A' - 'a';
-					else
-						capitalOf[i] = i;
-				fillCapitalTable();
-			} else
-				for (i = 0; i < 256; i++)
-					if (i >= 'a' && i <= 'z')
-						capitalOf[i] = i + 'A' - 'a';
-					else
-						capitalOf[i] = i;
-			capitalsKnown = 1;
-		}
-		for (p = s; *p; p++)
-			*p = capitalOf[*p];
-	} else
-		toCapitals(s);
-	return s;
-}
-
-char far * far pascal ansiLower(char *s)
-{
-	unsigned char *p;
-
-	if (internationalSupport) {
-		if (!smallKnown)
-			smallKnown = 1;
-		for (p = s; *p; p++)
-			*p = smallOf[*p];
-	} else
-		lowerCase(s);
-	return s;
-}
-
-/* compare as strcmp(), but by the country's alphabet; where two characters have one place in it, their numbers decide */
-int far pascal compareTexts(char *a, char *b)
-{
-	char first[82];
-	char second[82];
-	unsigned char x;
-	unsigned char y;
-	char none[2];
-	int i;
-	unsigned char *p;
-	unsigned char *q;
-
-	strcpy(first, a);
-	strcpy(second, b);
-	if (internationalSupport) {
-		if (!capitalsKnown) {
-			none[0] = 0;
-			ansiUpper(none);		/* fills its table */
-		}
-		if (!orderKnown) {
-			if (HAS_TABLES)
-				fillSortOrder();
-			else
-				for (i = 0; i < 256; i++)
-					sortPlaceOf[i] = i;
-			orderKnown = 1;
-		}
-		p = first;
-		q = second;
-		do {
-			x = *p++;
-			y = *q++;
-			if (!x && y || sortPlaceOf[x] < sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x < y)
-				return -1;
-			if (x && !y || sortPlaceOf[x] > sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x > y)
-				return 1;
-		} while (x || y);
-		return 0;
-	}
-	return strcmp(first, second);
-}
-#endif
-#endif
 #ifdef FOR_WINDOWS
 
 /* the place that a module had in rememberDlls(), or 0 */
@@ -957,7 +888,12 @@ int far isLoadedSegment(int segment)
    segments, somewhere within Windows */
 int far mayLeaveWindows(void)
 {
+#ifdef ASKS_WINDOWS
+	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) && stoppedBySysreq != 2
+	    || askQuestion(&messages[SYSREQ_DANGER]);
+#else
 	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) || askQuestion(&messages[SYSREQ_DANGER]);
+#endif
 }
 
 /* what remoteConsole() has gathered goes to the Log window as one line */
@@ -995,10 +931,19 @@ int far remoteConsole(int what)
 		if (line == 0)
 			line = lineEnd = newZeroed(LINE);
 		for (p = text; (c = *p) != 0; p++)
+#ifdef ASKS_WINDOWS
+		{
+			if (c == '\r' || line + LINE - 1 <= lineEnd)
+				logLine();
+			if (c >= ' ')
+				*lineEnd++ = c;
+		}
+#else
 			if (c == '\r')
 				logLine();
 			else if (c >= ' ' && line + LINE - 1 > lineEnd)
 				*lineEnd++ = c;
+#endif
 		break;
 	case 1:
 		logLine();
@@ -1017,4 +962,205 @@ int far remoteConsole(int what)
 	}
 	return key;
 }
+#endif
+#ifndef TDW
+#if defined(BC30) && !defined(INSTALLER)
+
+/* ---- texts by the rules of the country, as functions of Windows do it. -1 is their answer, too */
+
+#ifdef ASKS_WINDOWS
+/* gets a table of 256 bytes from the other machine, in two halves */
+#define HALF_TABLE	128
+#define fetchTable(what, to) \
+	send.length = 2; \
+	send.data[0] = what; \
+	send.data[1] = 1; \
+	transmitWholePacket(); \
+	waitReplyInOneSecond(); \
+	movmem(reply.data, to, HALF_TABLE); \
+	send.length = 2; \
+	send.data[0] = what; \
+	send.data[1] = 2; \
+	transmitWholePacket(); \
+	waitReplyInOneSecond(); \
+	movmem(reply.data, to + HALF_TABLE, HALF_TABLE)
+#endif
+
+int far pascal ansiToOem(char *from, char *to)
+{
+#ifdef ASKS_WINDOWS
+	if (internationalSupport && isWindows()) {
+		if (!oemKnown) {
+			fetchTable(R_OEM_TABLE, oemOf);
+			oemKnown = 1;
+		}
+		while (*from) {
+			*to = oemOf[(unsigned char)*from];
+			from++;
+			to++;
+		}
+		*to = 0;
+	} else
+#endif
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+int far pascal oemToAnsi(char *from, char *to)
+{
+#ifdef ASKS_WINDOWS
+	if (internationalSupport && isWindows()) {
+		if (!ansiKnown) {
+			fetchTable(R_ANSI_TABLE, ansiOf);
+			ansiKnown = 1;
+		}
+		while (*from) {
+			*to = ansiOf[(unsigned char)*from];
+			from++;
+			to++;
+		}
+		*to = 0;
+	} else
+#endif
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+#define HAS_TABLES	(_osmajor >= 4 || _osmajor == 3 && _osminor >= 3)	/* DOS can tell them */
+#ifndef TD286
+#define DOS_COUNTRY_TABLE	0x6500	/* and the number of the table */
+#define CAPITAL_TABLE	4		/* the one for names of files; it has the characters from 80h on */
+#define SORT_TABLE	6
+/* gets the address of a table for the country and the code page of now */
+#define askForTable(number) \
+	_ES = _DS; \
+	_AX = DOS_COUNTRY_TABLE + number; \
+	_BX = -1; \
+	_CX = sizeof countryTable; \
+	_DX = -1; \
+	_DI = (unsigned)&countryTable; \
+	geninterrupt(0x21)
+#endif
+
+/* make capitals of the text S; and S */
+char far * far pascal ansiUpper(char *s)
+{
+	int i;
+	unsigned char *p;
+
+	if (internationalSupport) {
+		if (!capitalsKnown) {
+#ifdef ASKS_WINDOWS
+			if (isWindows()) {
+				fetchTable(R_CAPITAL_TABLE, capitalOf);
+			} else
+#endif
+			if (HAS_TABLES) {
+				for (i = 0; i < 128; i++)
+					if (i >= 'a' && i <= 'z')
+						capitalOf[i] = i + 'A' - 'a';
+					else
+						capitalOf[i] = i;
+#ifdef TD286
+				fillCapitalTable();
+#else
+				askForTable(CAPITAL_TABLE);
+				_fmemcpy(capitalOf + 128, countryTable.table + 2, 128);
+#endif
+			} else
+				for (i = 0; i < 256; i++)
+					if (i >= 'a' && i <= 'z')
+						capitalOf[i] = i + 'A' - 'a';
+					else
+						capitalOf[i] = i;
+			capitalsKnown = 1;
+		}
+		for (p = s; *p; p++)
+			*p = capitalOf[*p];
+	} else
+		toCapitals(s);
+	return s;
+}
+
+char far * far pascal ansiLower(char *s)
+{
+	unsigned char *p;
+
+	if (internationalSupport) {
+		if (!smallKnown) {
+#ifdef ASKS_WINDOWS
+			if (isWindows()) {
+				fetchTable(R_SMALL_TABLE, smallOf);
+			}
+#endif
+			smallKnown = 1;
+		}
+		for (p = s; *p; p++)
+			*p = smallOf[*p];
+	} else
+		lowerCase(s);
+	return s;
+}
+
+/* compare as strcmp(), but by the country's alphabet; where two characters have one place in it, their numbers decide */
+int far pascal compareTexts(char *a, char *b)
+{
+	char first[82];
+	char second[82];
+	unsigned char x;
+	unsigned char y;
+	char none[2];
+	int i;
+	unsigned char *p;
+	unsigned char *q;
+
+	strcpy(first, a);
+	strcpy(second, b);
+	if (internationalSupport) {
+#ifdef ASKS_WINDOWS
+		if (isWindows()) {
+			/* bug (read, not run): with 13 characters or more the second text covers the end of the first */
+			send.length = 1 + 2 * COMPARED;
+			send.data[0] = R_COMPARE;
+			strcpy(send.data + 1, first);
+			strcpy(send.data + 1 + COMPARED, second);
+			transmitWholePacket();
+			waitReplyInOneSecond();
+			return *(int *)reply.data;
+		}
+#endif
+		if (!capitalsKnown) {
+			none[0] = 0;
+			ansiUpper(none);		/* fills its table */
+		}
+		if (!orderKnown) {
+			if (HAS_TABLES) {
+#ifdef TD286
+				fillSortOrder();
+#else
+				askForTable(SORT_TABLE);
+				_fmemcpy(sortPlaceOf, countryTable.table + 2, 256);
+#endif
+			} else
+				for (i = 0; i < 256; i++)
+					sortPlaceOf[i] = i;
+			orderKnown = 1;
+		}
+		p = first;
+		q = second;
+		do {
+			x = *p++;
+			y = *q++;
+			if (!x && y || sortPlaceOf[x] < sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x < y)
+				return -1;
+			if (x && !y || sortPlaceOf[x] > sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x > y)
+				return 1;
+		} while (x || y);
+		return 0;
+	}
+	return strcmp(first, second);
+}
+#endif
 #endif

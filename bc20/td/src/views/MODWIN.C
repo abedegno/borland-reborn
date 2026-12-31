@@ -69,13 +69,23 @@ typedef struct {
 #define CANNOT_ADD	90		/* "DLL already in list" */
 #define NOT_LOADED	91		/* "DLL not loaded" */
 #endif
+#ifdef BC30				/* there these two are in messages */
+#define DLL_NOT_LOADED	33
+#define ALREADY_IN_LIST	35
+#endif
 #define ASK_CODE	22		/* headings: "Enter address to position to" */
 #define PICK_MODULE	23		/* "Pick a module" */
 #define PICK_FILE	24		/* "Pick a source file" */
 
+#if defined(BC30) && !defined(TD286)	/* match: the order of the variables */
+static int namePosition;
+static sourcePlace placeOfWord;
+window *moduleWhenTiled;
+#else
 window *moduleWhenTiled;
 static sourcePlace placeOfWord;		/* the word that wordAtCursor() has found, with the number of the file ... */
 static int namePosition;			/* ... and its column; -1: this is not to be used any more */
+#endif
 
 extern menuItem MENU_FAR moduleItems[];
 menu MENU_FAR moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
@@ -109,7 +119,7 @@ windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, fr
 #endif
 LOCAL int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
 
-#if defined(BC30) && !defined(INSTALLER)
+#if defined(TD286) && defined(BC30) && !defined(INSTALLER)
 static void far viewPicked(int n);
 #endif
 
@@ -830,7 +840,11 @@ void far pascal shrinkModuleLines(int lines)
 			d = moduleWhenTiled->data;
 			frame.bottom -= lines;
 			useRectangle(moduleWhenTiled, &frame);
+#if defined(BC30) && !defined(TD286)
+			if (d->view->row >= insideHeight(moduleWhenTiled)) {
+#else
 			if (insideHeight(moduleWhenTiled) <= d->view->row) {
+#endif
 				d->view->row -= lines;
 				d->view->top += lines;
 			}
@@ -980,30 +994,38 @@ list *dllHistory = 0;
 extern dialogItem moduleDialogItems[];
 dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, 0, "Load module source or DLL symbols", moduleDialogItems };
 dialogItem moduleDialogItems[] = {
-	{ DI_LIST, { 1, 1 }, { 15, 13 }, DF_STOP | DF_GROUP, "Source modules", 'S', { 0 }, 638, HT_PICK_MODULE },
-	{ DI_BUTTON, { 19, 2 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, "Load", 'L', { 0 }, 639, HT_MODULE_LOAD },
+	{ DI_LIST, { 1, 1 }, { 15, 13 }, DF_STOP | DF_GROUP, "Source modules", 'S', { 0 }, BY_VERSION(638, 652), HT_PICK_MODULE },
+	{ DI_BUTTON, { 19, 2 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, "Load", 'L', { 0 }, BY_VERSION(639, 653), HT_MODULE_LOAD },
 	{ DI_BUTTON, { 19, 4 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 19, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 640, HT_HELP },
-	{ DI_LIST, { 31, 1 }, { 15, 10 }, DF_STOP | DF_GROUP, "DLLs & programs", 'p', { 0 }, 630, HT_DLL_PICK },
-	{ DI_INPUT, { 31, 13 }, { 15, 1 }, DF_STOP | DF_GROUP, "DLL name", 'a', { &dllHistory }, 635, HT_DLL_NAME },
+	{ DI_BUTTON, { 19, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, BY_VERSION(640, 654), HT_HELP },
+	{ DI_LIST, { 31, 1 }, { 15, 10 }, DF_STOP | DF_GROUP, "DLLs & programs", 'p', { 0 }, BY_VERSION(630, 644), HT_DLL_PICK },
+	{ DI_INPUT, { 31, 13 }, { 15, 1 }, DF_STOP | DF_GROUP, "DLL name", 'a', INPUT_OF(&dllHistory, PASTE_ANY), BY_VERSION(635, 649), HT_DLL_NAME },
 	{ DI_TEXT, { 49, 5 }, { 15, 2 }, DF_STOP | DF_GROUP | DF_HIDDEN, "Load symbols", 0 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "No", 'N', { 0 }, 637, HT_DLL_SYMBOLS },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Yes", 'Y', { 0 }, 637, HT_DLL_SYMBOLS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "No", 'N', { 0 }, BY_VERSION(637, 651), HT_DLL_SYMBOLS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Yes", 'Y', { 0 }, BY_VERSION(637, 651), HT_DLL_SYMBOLS },
 	{ DI_TEXT, { 49, 9 }, { 15, 2 }, DF_STOP | DF_GROUP | DF_HIDDEN, "Debug startup", 0 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "No", 'o', { 0 }, 634, HT_DLL_STARTUP },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Yes", 'e', { 0 }, 634, HT_DLL_STARTUP },
-	{ DI_BUTTON, { 50, 2 }, { 13, 0 }, DF_STOP | DF_GROUP | DF_DEFAULT, "Symbol load", 'm', { 0 }, 631, HT_DLL_LOAD },
-	{ DI_BUTTON, { 50, 14 }, { 13, 0 }, DF_STOP | DF_GROUP, "Add DLL", 'd', { 0 }, 636, HT_DLL_ADD },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "No", 'o', { 0 }, BY_VERSION(634, 648), HT_DLL_STARTUP },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Yes", 'e', { 0 }, BY_VERSION(634, 648), HT_DLL_STARTUP },
+	{ DI_BUTTON, { 50, 2 }, { 13, 0 }, DF_STOP | DF_GROUP | DF_DEFAULT, "Symbol load", 'm', { 0 }, BY_VERSION(631, 645), HT_DLL_LOAD },
+	{ DI_BUTTON, { 50, 14 }, { 13, 0 }, DF_STOP | DF_GROUP, "Add DLL", 'd', { 0 }, BY_VERSION(636, 650), HT_DLL_ADD },
 	{ DI_END }
 };
 char symbolsMark[] = "\7", startupMark[] = "\x13";	/* behind the name of a DLL: it has symbols; it stops in the start-up code */
 
 /* the button that Enter presses follows the current item: the modules, the list of DLLs, or the name of a new one.
    bug (read, not run): the text of the name, a new block, is never given back */
+#ifdef BC30
+int far moduleDialogHandler(void *box, int item, int event, void *context, int key)
+{
+	register dialog *d = box;		/* match: register */
+	register moduleChoice *c = context;
+
+#else
 int far moduleDialogHandler(register dialog *d, int item, int event, void *context, int key)	/* match: register */
 {
 	register moduleChoice *c = context;	/* match: register */
 
+#endif
 	switch (event) {
 	case DE_PREPARE: {
 		dialogItem *i;
@@ -1018,10 +1040,16 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 		FLAGS(SYMBOL_BUTTON) |= DF_CHANGED | DF_DEFAULT;
 		FLAGS(ADD_BUTTON) &= ~DF_AT_START;
 		FLAGS(ADD_BUTTON) |= DF_CHANGED;
+#ifdef BC30
+		selectRadioButton(d, SYMBOLS_NO, 0);
+		selectRadioButton(d, STARTUP_NO, 0);
+		FLAGS(LOAD_BUTTON) |= DF_CHANGED | DF_DEFAULT | DF_AT_START;
+#else
 		FLAGS(LOAD_BUTTON) |= DF_CHANGED | DF_DEFAULT | DF_AT_START;
 		selectRadioButton(d, SYMBOLS_NO, 0);
 		selectRadioButton(d, STARTUP_NO, 0);
 		setInputString(d, DLL_NAME, noText, 0);
+#endif
 		freshDialog = 1;
 		break;
 	}
@@ -1042,6 +1070,9 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 				FLAGS(LOAD_BUTTON) &= ~DF_DEFAULT;
 				FLAGS(SYMBOL_BUTTON) &= ~DF_DEFAULT;
 				FLAGS(ADD_BUTTON) |= DF_DEFAULT;
+#ifdef BC30
+				setInputString(d, DLL_NAME, 0, KEEP_TEXT);
+#endif
 				break;
 			}
 		else {
@@ -1110,6 +1141,10 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 			setStopsAtStart(chosenNumber(d, DLL_LIST), 1);
 			FLAGS(DLL_LIST) |= DF_CHANGED;
 			break;
+#ifdef BC30
+		default:
+			break;
+#endif
 		}
 		break;
 	case DE_DONE:
@@ -1125,8 +1160,12 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 				setInputString(d, DLL_NAME, 0, KEEP_TEXT);
 				if (fileFound(name)) {
 					if (!moduleAdded(name, 0, 0)) {
+#ifdef BC30
+						showMessage(&messages[ALREADY_IN_LIST]);
+#else
 						setInputString(d, DLL_NAME, 0, KEEP_TEXT);
 						showMessage(&errors[CANNOT_ADD]);
+#endif
 						return GO_TO(DLL_NAME);
 					}
 					highlightALine(LINES(DLL_LIST), 1);
@@ -1142,6 +1181,24 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 		}
 		c->dll = 0;
 		c->module = 0;
+#ifdef BC30
+		if (item == LOAD_BUTTON) {
+			if (!hasProgramName()) {
+				showMessage(&messages[NO_PROGRAM_TO_RUN]);
+				return GO_TO(LOAD_BUTTON);
+			}
+			c->module = chosenNumber(d, MODULE_LIST);
+		} else if (item == SYMBOL_BUTTON) {
+			if (!hasProgramName()) {
+				showMessage(&messages[NO_PROGRAM_TO_RUN]);
+				return GO_TO(SYMBOL_BUTTON);
+			}
+			if (!moduleHandle(c->dll = chosenNumber(d, DLL_LIST))) {
+				showMessage(&messages[DLL_NOT_LOADED]);
+				return GO_TO(SYMBOL_BUTTON);
+			}
+		}
+#else
 		if (item == LOAD_BUTTON)
 			c->module = chosenNumber(d, MODULE_LIST);
 		else if (item == SYMBOL_BUTTON) {
@@ -1151,6 +1208,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 				return GO_TO(SYMBOL_BUTTON);
 			}
 		}
+#endif
 		break;
 	}
 	return 0;
@@ -1174,13 +1232,19 @@ int far askForModuleOrDll(void)
 	if (isWindows()) {
 		choice.modules.text = (lineText)moduleNameNumber;
 		choice.modules.count = (lineCounter)sourceModules;
+#ifdef BC30
+		choice.modules.colour = 0;
+#endif
 		choice.modules.context = 0;
 		choice.modules.key = 0;
 		choice.dlls.text = (lineText)dllListLine;
 		choice.dlls.count = (lineCounter)windowsModules;
+#ifdef BC30
+		choice.dlls.colour = 0;
+#endif
 		choice.dlls.context = 0;
 		choice.dlls.key = 0;
-		if (runDialogBox(&moduleDialog, moduleDialogHandler, &choice)) {
+		if (runDialogBox(&moduleDialog, (dialogHandler)moduleDialogHandler, &choice)) {
 			if (choice.dll)
 				loadNewTable(dllName(choice.dll), 1);
 			viewPicked(choice.module);

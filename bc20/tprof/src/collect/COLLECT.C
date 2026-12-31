@@ -1,5 +1,6 @@
 /* tprof: seg008 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg010 */
 /* COLLECT.C: counts how often the areas of the program are reached and how long it stays in them.
 
    In active mode an INT 3 is where each area begins. At each of them the time since the last stop goes to the area that
@@ -14,6 +15,12 @@
 #include "BREAKS.H"
 #include "COLLECT.H"
 #include "CONFIG.H"
+#ifdef BC30
+#include "COVERAGE.H"
+#include "MSGCOUNT.H"
+#include "TOOLS.H"
+#include "WINPROG.H"
+#endif
 #include "DISASM.H"
 #include "EMS.H"
 #include "LISTS.H"
@@ -26,7 +33,6 @@
 #include "RUN.H"
 #include "RUNNING.H"
 #include "SYMBOLS.H"
-#include "TIMER.H"
 #include "VECTORS.H"
 
 #define I_INT		0xCD
@@ -43,26 +49,44 @@
 #define LONGEST_CALLERS	160		/* listCallers() begins no other name behind so many characters */
 #define UNKNOWN_CALLER	"<Unknown>"
 
-/* match: the names of the uninitialised variables have to give their order. In memory it is this one, too */
-static area far *enteredArea;		/* the area that was reached last */
-char originalByte;		/* what was put back at stepAt for one instruction */
-char stepping;			/* that instruction runs */
-static char timingOn;			/* areas have their own time now; 0 inside one with TIMING_ACTIVE */
-static char stopPlanted;		/* the program is to stop at resumePlace, too */
-static char pathSpace[PATH_BYTES];
-static address noneAt;			/* always 0 */
-int ownSP;				/* the profiler's stack, for the time when the program stops */
-static address resumePlace;		/* behind an interrupt of the 8087 emulator that the program runs */
-counter far *timeCounter;		/* of currentTimed */
-static callFrame *callsNext;		/* the first free one */
-static address replantPlace;		/* the area whose INT 3 has to come back at the next stop */
+/* match: Borland C++ 3.0 gives these their places in memory from the last to the first, the first three from COLLECT.H; for the older
+   compiler their names have to give the order, too. TIMER.H also has some of them, so it comes behind them */
 area far *currentTimed;			/* the area that gets the time */
-static char resumeByte;			/* what was at resumePlace */
-static callFrame *callsBottom;
-static unsigned areaStack;		/* SP must be higher than this, or it is another call that returns to backAddress */
-static address backAddress;		/* where the innermost area returns to */
+counter far *timeCounter;		/* of currentTimed */
+int ownSP;				/* the profiler's stack, for the time when the program stops */
+#ifdef BC30
+int blockNow;				/* the block that was reached last, with MODE_COVERAGE */
+#endif
+address noneAt;				/* always 0 */
+address backAddress;			/* where the innermost area returns to */
+address replantPlace;			/* the area whose INT 3 has to come back at the next stop */
+address stepAt;				/* the INT 3 that is away while the instruction there runs */
+char originalByte;			/* what was put back at stepAt for one instruction */
+unsigned areaStack;			/* SP must be higher than this, or it is another call that returns to backAddress */
+address resumePlace;			/* behind an interrupt of the 8087 emulator that the program runs */
+char resumeByte;			/* what was at resumePlace */
+char stopPlanted;			/* the program is to stop at resumePlace, too */
+area far *enteredArea;			/* the area that was reached last */
+char stepping;				/* the instruction at stepAt runs */
+callFrame *callsBottom;
+callFrame *callsNext;			/* the first free one */
+char timingOn;				/* areas have their own time now; 0 inside one with TIMING_ACTIVE */
+char pathSpace[PATH_BYTES];
+#ifndef BC30
 address deadAddress;			/* nothing uses it */
-address stepAt;			/* the INT 3 that is away while that instruction runs */
+#endif
+
+#ifdef BC30
+/* for searchTables(): the area or the block at an address, in the first symbol table that has one */
+struct search {
+	address at;
+	union {
+		area far *area;
+		int block;
+	} found;
+} blockSearch;
+#endif
+#include "TIMER.H"
 
 static area noArea = { 0 };		/* before the first area is reached */
 static counter noCounter = { 0 };
@@ -71,7 +95,7 @@ static callFrame callStack[CALL_FRAMES + 1] = {
 };
 static char *freePath = 0;		/* in pathSpace */
 countedKinds wantedKinds = { 0, 1, 0, 0 };
-long totalTime = 0;
+BY_VERSION(long, unsigned long) totalTime = 0;
 
 /* ---- the clock */
 
@@ -84,21 +108,32 @@ long totalTime = 0;
 		t -= readingCost;
 
 /* adds the time since the last stop to the area that is current */
+#ifdef BC30
+void far pascal addTime(unsigned long t);
+#define ADD_TIME() { \
+	long t; \
+	MEASURE(t) \
+	addTime(t); \
+}
+#else
 #define ADD_TIME() { \
 	long t; \
 	MEASURE(t) \
 	totalTime += t; \
 	timeCounter->time += t; \
 }
+#endif
 
 /* a call of the area is over: was it the longest? */
 #define NOTE_LONGEST() { \
 	unsigned long t; \
+	LONGEST(t) \
+}
+#define LONGEST(t) \
 	if ((t = timeCounter->time - timeCounter->timeBefore) > timeCounter->longest) { \
 		timeCounter->longest = t; \
 		timeCounter->longestCall = timeCounter->calls; \
-	} \
-}
+	}
 
 void far clearTotalTime(void)
 {
@@ -232,6 +267,9 @@ void far continueProgram(void)
 	if (byteOf(&programCounter) == (char)INT3) {
 		if (!regsOfDebuggee.flags.trap) {
 			programState = PS_BREAKPOINT;
+#ifdef BC30
+			if (!isWindows())
+#endif
 			programCounter.offset++;
 		} else
 			programState = PS_STEP;
@@ -277,11 +315,23 @@ static void near plantAgain(void)
 	char c;
 
 	if (!stepping) {
+#ifdef BC30
+		at = profileMode == MODE_COVERAGE ? stepAt : currentTimed->at;
+#else
 		at = currentTimed->at;
+#endif
 		if (!withOverlays || adjustSegment(&at.segment)) {
 			c = byteOf(&at);
 			if (c != (char)INT3) {
+#ifdef BC30
+				c = byteOf(&at);
+				if (profileMode == MODE_COVERAGE)
+					setByteOfBlock(blockNow, c);
+				else
+					currentTimed->instruction = c;
+#else
 				currentTimed->instruction = byteOf(&at);
+#endif
 				setByte(&at, INT3);
 			}
 		}
@@ -428,15 +478,14 @@ static void near pascal findReturn(area far *a)
 	}
 	isFar = 0;
 	isNear = 0;
-	c = peekByte(programCs, (offset = peekWord(programStack, programSp)) - 3);
-	if ((c == (char)I_CALL || c == (char)INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
+	if (((c = peekByte(programCs, (offset = peekWord(programStack, programSp)) - 3)) == (char)I_CALL || c == (char)INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
 		if (peekByte(programCs, offset - 4) == I_PUSH_CS)
 			isFar = 1;
 		else
 			isNear = 1;
 	} else {
-		c = peekByte(segment = peekWord(programStack, programSp + 2), (offset = peekWord(programStack, programSp)) - 5);
-		if (c == (char)I_CALL_FAR || c == (char)INT3) {
+		if ((c = peekByte(segment = peekWord(programStack, programSp + 2), (offset = peekWord(programStack, programSp)) - 5))
+		    == (char)I_CALL_FAR || c == (char)INT3) {
 			target.offset = peekWord(segment, offset - 4);
 			target.segment = peekWord(segment, offset - 2);
 			if (POINTER(target) == POINTER(programCounter))
@@ -470,6 +519,66 @@ static void near pascal findReturn(area far *a)
 		stopForUser(PS_NO_CALL);
 }
 
+#ifdef BC30
+/* the program is at an interrupt, whose INSTRUCTION an INT 3 of the profiler hides */
+static void near runInterrupt(char instruction)
+{
+	unsigned char number;
+	address next;
+
+	next = programCounter;
+	next.offset++;
+	if ((number = readByte(&next)) < EMULATOR_FIRST || number > EMULATOR_LAST) {
+		/* does what the instruction does */
+		pushFlags();
+		pushWord(next.segment);
+		pushWord(next.offset + 1);
+		if (linkOpen != 0) {
+			address vector;
+
+			vector.segment = 0;
+			vector.offset = number * 4;
+			readBlock(&programCounter, &vector, 4);
+		} else
+			POINTER(programCounter) = (void far *)programVector(number);
+		regsOfDebuggee.flags.interrupts = 0;
+		plantAgain();
+	} else if (!stopPlanted) {
+		/* the emulator writes over its interrupts */
+		setByte(&programCounter, instruction);
+		resumePlace.segment = programCounter.segment;
+		resumePlace.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
+		resumeByte = byteOf(&resumePlace);
+		writeByte(&resumePlace, INT3);
+		stopPlanted = 1;
+		measureFromHere = 1;
+	}
+}
+
+/* to the total and to the current area; a counter that is full stays so */
+void far pascal addTime(unsigned long t)
+{
+	if (0xFFFFFFFF - totalTime > t)
+		totalTime += t;
+	else
+		totalTime = 0xFFFFFFFF;
+	if (0xFFFFFFFF - timeCounter->time > t)
+		timeCounter->time += t;
+	else
+		timeCounter->time = 0xFFFFFFFF;
+}
+
+int far lookForArea(struct search *s)
+{
+	return (s->found.area = areaFrom(&s->at)) == 0;
+}
+
+int far lookForBlock(struct search *s)
+{
+	return (s->found.block = blockAt(&s->at, 1)) == 0;
+}
+#endif
+
 /* an INT 3 of the profiler has been reached in active mode, and programCounter is at it. Does not return: it goes on with
    the program or stops for the user */
 static void near atBreakpoint(void)
@@ -484,6 +593,46 @@ static void near atBreakpoint(void)
 	if (withOverlays)
 		codeToStubSegment(&programAt);
 	at = programAt;
+#ifdef BC30
+	if (profileMode == MODE_COVERAGE) {
+		unsigned offset = at.offset;
+		char instruction;
+
+		if (stopPlanted != 0 && resumePlace.offset == programCounter.offset && resumePlace.segment == programCounter.segment) {
+			stopPlanted = 0;
+			writeByte(&resumePlace, resumeByte);
+			plantAgain();
+		}
+		saveEmsMap();
+		blockNow = blockAt(&at, 1);
+		restoreEmsMap();
+		if (blockNow == 0 || offset != at.offset) {
+			blockSearch.at = at;
+			blockSearch.found.area = 0;
+			searchTables((int (far *)(void *))lookForBlock, 0, &blockSearch);
+			if ((blockNow = blockSearch.found.block) == 0) {
+				if (linkOpen == 0 || windowsProgram == 0) {
+					programCounter.offset++;
+					programAt.offset++;
+				}
+				stopForUser(PS_NO_AREA);
+			}
+		}
+		if (countBlock(blockNow)) {
+			liftBlock(blockNow, &at);
+			runMeasured();
+		} else {
+			instruction = byteOfBlock(blockNow);
+			if (instruction == (char)I_INT)
+				runInterrupt(instruction);
+			setByte(&programCounter, originalByte = instruction);
+			stepAt = programCounter;
+			if (!stopPlanted)
+				regsOfDebuggee.flags.trap = 1;
+			continueProgram();
+		}
+	}
+#endif
 	if (!collectingOff)
 		ADD_TIME()
 	if (stopPlanted != 0 && resumePlace.offset == programCounter.offset && resumePlace.segment == programCounter.segment) {
@@ -496,10 +645,26 @@ static void near atBreakpoint(void)
 		goOnAfterReturn();
 	}
 	if ((a = areaFrom(&at)) == 0) {
+#ifdef BC30
+		struct search s;
+
+		unwindTo(&at);
+		s.at = at;
+		s.found.area = 0;
+		searchTables((int (far *)(void *))lookForArea, 0, &s);
+		if ((a = s.found.area) == 0) {
+			if (linkOpen == 0 || windowsProgram == 0) {
+				programCounter.offset++;
+				programAt.offset++;
+			}
+			stopForUser(PS_NO_AREA);
+		}
+#else
 		unwindTo(&at);
 		programCounter.offset++;
 		programAt.offset++;
 		stopForUser(PS_NO_AREA);
+#endif
 	}
 	switch (a->options.action) {
 	case ACTION_ENABLE:
@@ -511,9 +676,21 @@ static void near atBreakpoint(void)
 	}
 	itsCounter = &runCounters[a->counter];
 	if (timingOn != 0 && !collectingOff) {
+#ifdef BC30
+		unsigned long t;
+#endif
+
 		itsCounter->calls++;
+#ifdef BC30
+		LONGEST(t)
+#else
 		NOTE_LONGEST()
+#endif
 		itsCounter->timeBefore = itsCounter->time;
+#ifdef BC30
+		if (currentTimed->options.isWindowProcedure != 0)
+			countMessageTime(t, currentTimed);
+#endif
 	}
 	last = replantPlace;
 	if (replantPlace.segment != 0 && (!withOverlays || adjustSegment(&last.segment)) && (c = byteOf(&last)) != (char)INT3) {
@@ -527,8 +704,7 @@ static void near atBreakpoint(void)
 	replantPlace = programAt;
 again:
 	options = a->options;
-	returns = options.returns;
-	if (returns == RETURNS_NEVER || callsNext[-1].sp == programSp) {
+	if ((returns = options.returns) == RETURNS_NEVER || callsNext[-1].sp == programSp) {
 		if (timingOn != 0) {
 			currentTimed = a;
 			timeCounter = &runCounters[a->counter];
@@ -615,13 +791,24 @@ again:
 					*from++ = f->caller;
 				path->depth = callsNext - callsBottom - 1;
 			}
+#ifdef BC30
+			break;
+#endif
 		}
 	}
 counted:
+#ifdef BC30
+	if (a->options.isWindowProcedure != 0 && !collectingOff)
+		countMessage(wordAt(programStack, programSp + 10), a);	/* behind the return address, lParam and wParam */
+#endif
 	if (options.action == ACTION_STOP) {
 		statusToShow = 1;
 		stopForUser(PS_LINE);
 	}
+#ifdef BC30
+	if (a->instruction == (char)I_INT)
+		runInterrupt(a->instruction);
+#else
 	if (a->instruction == (char)I_INT) {
 		unsigned char number;
 		address next;
@@ -654,6 +841,7 @@ counted:
 			measureFromHere = 1;
 		}
 	}
+#endif
 	setByte(&programCounter, originalByte = a->instruction);
 	stepAt = programCounter;
 	if (!stopPlanted) {
@@ -683,8 +871,15 @@ void far reachedBreakpoint(void)
 	case PS_STEP:
 		plantAgain();
 	case PS_BREAKPOINT:
+#ifdef BC30
+		if (linkOpen == 0 || windowsProgram == 0) {
+			programCounter.offset--;
+			programAt.offset--;
+		}
+#else
 		programCounter.offset--;
 		programAt.offset--;
+#endif
 		atBreakpoint();
 	}
 	finishTimes();
@@ -698,6 +893,9 @@ void far pascal listCallers(pairs *list, area far *a)
 {
 	int number, i;
 	char text[LONGEST_CALLERS + 40];
+#ifdef BC30
+	char name[82];
+#endif
 	callerRecord *path;
 	char *to;
 
@@ -713,11 +911,23 @@ void far pascal listCallers(pairs *list, area far *a)
 			for (i = 0; text + LONGEST_CALLERS > to && path->depth > i; i++) {
 				if (path->from[i] == &noArea)
 					strcpy(to, UNKNOWN_CALLER);
+#ifdef BC30
+				else {
+					addressText(&path->from[i]->at, name, path->from[i]->kind);
+					if (!*name)
+						strcpy(to, "PROGRAM");
+					else {
+						strncpy(to, name, sizeof(text) - (to - text) - 40);
+						to[sizeof(text) - (to - text) - 40] = 0;
+					}
+				}
+#else
 				else {
 					addressText(&path->from[i]->at, to, path->from[i]->kind);
 					if (!*to)
 						strcpy(to, "PROGRAM");
 				}
+#endif
 				to += strlen(to);
 				*to++ = ' ';
 			}
@@ -770,7 +980,7 @@ void far pascal overlayMoved(int kind, unsigned segment, unsigned offset)
 	}
 	if (!collectingOff)
 		noteTheOverlay(segment);
-	if (profileMode == MODE_ACTIVE) {
+	if (BY_VERSION(profileMode == MODE_ACTIVE, profileMode == MODE_ACTIVE || profileMode == MODE_COVERAGE)) {
 		f = callsBottom;
 		if (kind == OVERLAY_GOES) {
 			liftAreasIn(segment);
@@ -793,7 +1003,11 @@ void far pascal overlayMoved(int kind, unsigned segment, unsigned offset)
 }
 
 /* the INT 3 where the areas return to, for all that the program is in */
+#ifdef BC30
+void far pascal exchangeReturns(int how, segmentMove *move)
+#else
 void far exchangeReturns(int how)
+#endif
 {
 	address at;
 	callFrame *f;

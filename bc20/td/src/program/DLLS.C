@@ -2,6 +2,7 @@
 /* tdw: seg036_0DE6 */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* td bc30: seg048 */
+/* tprof bc30: seg008 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
    Windows loads one and drops one (REMOTE.C), and is asked for everything that only Windows knows. In TDW.EXE that is DEBUG.C,
@@ -10,6 +11,14 @@
 #include "WINPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef BC30
+#include "LOADPROG.H"
+#ifdef PROFILER
+#include "SYMBOLS.H"
+#include "MAINCMDS.H"
+#include "AREAS.H"
+#endif
+#endif
 #ifdef TDW
 #include "CONFIG.H"
 #include "LOADPROG.H"
@@ -27,6 +36,9 @@ typedef struct {
 	int handle;			/* Windows's; 0 while it is not loaded */
 	char *name;			/* the path, in capitals */
 	list *segments;			/* what moduleSegment() gave for each, or 0 until that is asked */
+#ifdef BC30
+	savedTable TABLE_FAR *table;	/* its symbol table, put away, or 0 */
+#endif
 } module;
 
 #ifndef TDW
@@ -42,6 +54,10 @@ int _8087 = 0;				/* the library's; the debugger has its own instead */
 char ctrlBreakHit = 0;
 char monitorRuns = 0;
 static char exitCode[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch / int 21h */
+#endif
+
+#ifdef BC30
+int far usersOfName(char *name);
 #endif
 
 static int found;			/* the number of the module that a search has found */
@@ -61,7 +77,7 @@ int far handleOfName(char *name)
 int far dropIfHandle(module *m, int handle, int number)
 {
 	if (m->handle == handle) {
-		if (!m->stopsAtStart && !handleOfName(m->name)) {
+		if (!m->stopsAtStart && !BY_VERSION(handleOfName, usersOfName)(m->name)) {
 			disposeModule(m);
 			removeRange(modules, number, 1, 1);
 		}
@@ -79,6 +95,21 @@ void far programEnded(void)
 	n = 1;
 	while (listCount(modules) >= n) {
 		m = listItem(modules, n);
+#ifdef BC30
+#ifdef PROFILER
+		if (m->stopsAtStart || m->table && stricmp(nameIn(m->name), nameIn(programPath()))) {	/* its counts are still wanted */
+#else
+		if (m->stopsAtStart) {
+#endif
+			disposeList(m->segments);
+			m->segments = 0;
+			m->handle = 0;
+			n++;
+		} else {
+			disposeModule(m);
+			removeRange(modules, n, 1, 1);
+		}
+#else
 		if (!m->stopsAtStart) {
 			disposeModule(m);
 			removeRange(modules, n, 1, 1);
@@ -88,6 +119,7 @@ void far programEnded(void)
 			m->handle = 0;
 			n++;
 		}
+#endif
 	}
 }
 
@@ -121,6 +153,14 @@ int far moduleAdded(char *path, int handle, char hasSymbols)
 			m->handle = handle;
 			insertItem(modules, m, 0);
 		}
+#if defined(BC30) && defined(PROFILER)
+		if (hasSymbols) {
+			char text[82];
+
+			strcpy(text, name);
+			libraryLoaded(text);
+		}
+#endif
 		return 1;
 	}
 	if (handle) {
@@ -132,9 +172,20 @@ int far moduleAdded(char *path, int handle, char hasSymbols)
 	return 0;
 }
 
+#ifdef BC30
+int far usersOfName(char *name)
+{
+	return usersOfModule(dllFromPath(name));
+}
+#endif
+
 int far emulatorUses(void)
 {
+#ifdef BC30
+	return usersOfName(emulator);
+#else
 	return usersOfModule(dllFromPath(emulator));
+#endif
 }
 
 void far importAddress(char *name, int number, address *to)
@@ -444,6 +495,13 @@ void far windowProcedure(int window, address *to)
 	procedureOfWindow(window, to);
 }
 
+#ifdef BC30
+int far isEnhanced(void)
+{
+	return enhancedMode();
+}
+#endif
+
 int far usesEmulator(void)
 {
 	return emulatorInUse;
@@ -470,3 +528,103 @@ void far forEachSegment(segmentVisitor visit, int context)
 		}
 	}
 }
+
+#ifdef BC30
+/* the access rights and the limit of SELECTOR on this machine; RIGHTS is 0 when it is not valid. Nothing calls it here:
+   the program is on the other machine, and describeSelector() asks that one */
+void far describeOwnSelector(unsigned selector, unsigned *rights, unsigned *limit)
+{
+	*rights = 0;
+	_AX = selector;
+	asm	.286p
+	asm	lar	bx, ax
+	asm	jnz	notValid
+	*rights = _BX;
+	asm	lsl	bx, ax
+	*limit = _BX;
+notValid:;
+}
+
+/* ---- the symbol tables of the modules */
+int far forgetTable(module *m)
+{
+	if (m->table) {
+		m->table->sorting = 0;
+		useSavedTable(m->table);
+		forgetSavedTable(m->table);
+		m->table = 0;
+	}
+	return 1;
+}
+
+void far forgetTables(void)
+{
+	forEach(modules, (visitor)forgetTable, 0);
+}
+
+void far keepTable(char *path)
+{
+	found = 0;
+	if (!forEach(modules, (visitor)hasName, nameIn(path)))
+		putTableAway(&((module *)listItem(modules, found))->table, path);
+}
+
+int far useTable(char *path)
+{
+	module *m;
+
+	found = 0;
+	if (!forEach(modules, (visitor)hasName, nameIn(path))) {
+		m = listItem(modules, found);
+		if (m->table) {
+			useSavedTable(m->table);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+static int walked;			/* the number of the module that nextTable() was at */
+
+void far firstTable(void)
+{
+	walked = 0;
+}
+
+savedTable TABLE_FAR * far nextTable(void)
+{
+	module *m;
+
+	while ((m = listItem(modules, ++walked)) != 0)
+		if (m->table)
+			return m->table;
+	return 0;
+}
+
+#ifdef PROFILER
+/* calls SEARCH with the table of the program and of each library in use until it returns 0, and ends with the table that was in use
+   before when RETURNS is not 0; else it leaves out that one.
+   bug (read, not run): for a program of DOS, SEARCH does not get WHAT */
+void far searchTables(int (far *search)(void *what), int returns, void *what)
+{
+	savedTable far *t;
+	savedTable far *before;
+
+	before = currentTable;
+	saveProfile();
+	if (isWindows()) {
+		firstTable();
+		while ((t = nextTable()) != 0) {
+			if (t == before && !returns)
+				continue;
+			useSavedTable(t);
+			if (!search(what))
+				break;
+		}
+		if (returns)
+			useSavedTable(before);
+	} else
+		((int (far *)(void))search)();
+}
+#endif
+#endif

@@ -42,6 +42,9 @@
 #define ASK_NEW_BYTES	6		/* "Enter new data bytes" */
 #define ASK_INSTRUCTION	7		/* "Enter instruction to assemble" */
 #define ASK_REGISTER	9		/* "Enter new value" */
+#if defined(BC30) && !defined(TD286)
+#define ASK_SELECTOR	39		/* "Enter new selector" */
+#endif
 
 #ifndef BC30
 /* Six functions that only this file uses are called above their definitions. In TD.EXE they are public: the two overlays of this
@@ -189,6 +192,15 @@ menuItem MENU_FAR flagItems[] = {
 	{ toggleText, 'T', DO(alterSelectedFlag), BY_VERSION(370, 381), 0, 0, MI_CLOSES, HT_FLAG_TOGGLE },
 	{ 0 }
 };
+#if defined(BC30) && !defined(TD286)
+extern menuItem MENU_FAR selectorItems[];
+menu MENU_FAR selectorMenu = { selectorItems, 0, 0, 0, 1, 0 };
+menuItem MENU_FAR selectorItems[] = {
+	{ "Selector", 'S', DO_ASKS(chooseSelector), 578, 0, 0, MI_CLOSES, HT_SELECTOR_VALUE },
+	{ "Examine", 'E', DO(examineSelector), 580, 0, 0, MI_CLOSES, HT_SELECTOR_EXAMINE },
+	{ 0 }
+};
+#endif
 #define CPU_HELP	BY_VERSION(127, 130)
 #define CODE_HELP	BY_VERSION(128, 131)
 #define DATA_HELP	BY_VERSION(129, 132)
@@ -200,6 +212,9 @@ paneType codeKind = { showProgramCode, codePaneTakesKey, clipOfCode, selectInCod
 paneType dumpKind = { showDumpInPane, keyDump, clipOfData, placeDataCursor, &dumpMenu, 0, DATA_HELP };
 paneType stackKind = { showStackRows, stackGetsKey, clipOfStack, selectInStack, &stackMenu, 0, STACK_HELP };
 paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, clipOfFlags, flagsPaneSelected, &flagsMenu, 0, FLAGS_HELP };
+#ifndef TD286
+paneType selectorsKind = { showSelectors, selectorsTakeKey, clipOfSelectors, trackSelectors, &selectorMenu, 0, 577 };
+#endif
 #else
 paneType registersKind = { showRegisters, pressedInRegisters, 0, scrollRegisterList, &registersMenu, CPU_HELP };
 paneType codeKind = { showProgramCode, codePaneTakesKey, 0, selectInCode, &codeMenu, CODE_HELP };
@@ -210,7 +225,17 @@ paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, 0, flagsPaneSelected, &fla
 
 /* what was typed before in the boxes that ask for bytes or an instruction to look for in the code, an instruction to assemble, a
    register's value, bytes to look for in the data, an address in the code, the data and the stack, and new bytes for the data.
-   The order of the names is fixed twice, by TD.EXE's compiler and by Turbo C 2.01 */
+   The order of the names is fixed twice, by TD.EXE's compiler and by Turbo C 2.01; and TD.EXE of 3.0 has another one */
+#if defined(BC30) && !defined(TD286)
+static list *searchesForData;
+static list *dataToStore;
+static list *codePlaces;
+static list *dataPlaces;
+static list *stackTargets;
+static list *registerHistory;
+static list *newInstructions;
+static list *searchCodeList;
+#else
 static list *searchCodeList;
 static list *newInstructions;
 static list *registerHistory;
@@ -219,12 +244,13 @@ static list *codePlaces;
 static list *dataPlaces;
 static list *stackTargets;
 static list *dataToStore;
+#endif
 #ifndef BC30
 static char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
 static char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -889,7 +915,7 @@ void far cpuRegistersAreChanged(void)
 }
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -908,7 +934,7 @@ int far alterSelectedFlag(window *w)
 	return 1;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -940,7 +966,7 @@ void far showDataPaneAgain(window *w)
 }
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -951,10 +977,16 @@ static void far showDataAs(int display)
 	int before, now;
 	cpuData *d = CPU(frontWindow);
 
+#ifndef TD286
+	before = lineBytes[d->display] * dataHalves(frontWindow, d->display);
+	d->display = display;
+	if ((now = lineBytes[display] * dataHalves(frontWindow, display)) != before)
+#else
 	before = dataHalves(frontWindow, d->display) * lineBytes[d->display];
 	d->display = display;
 	now = dataHalves(frontWindow, display) * lineBytes[display];
 	if (now != before)
+#endif
 		d->data.at.offset += d->data.row * (before - now);
 	showDataPaneAgain(frontWindow);
 }
@@ -1006,7 +1038,7 @@ void far showDataAsExtended(void)
 	showDataAs(DA_EXTENDED);
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -1406,7 +1438,7 @@ FOR_FILE int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 	return 1;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -1570,8 +1602,13 @@ static void near pascal showData(window *w, address *at)
 void far chooseDataFrom(window *w)
 {
 	char *text;
+#if defined(BC30) && !defined(TD286)
+	cpuData *d;
+	address to;
+#else
 	address to;
 	cpuData *d;
+#endif
 
 	text = ASK_PLACE(&headings[ASK_DATA], &dataPlaces);
 	if (text) {
@@ -1601,7 +1638,11 @@ static int near pascal findBytes(memoryPane *p, address *from, int next)
 	else {
 		if (next)
 			from->offset++;
+#if defined(BC30) && !defined(TD286)
+		for (;;) {
+#else
 		do {
+#endif
 			if (readByte(from) == s[n])
 				n++;
 			else {
@@ -1615,7 +1656,13 @@ static int near pascal findBytes(memoryPane *p, address *from, int next)
 				found = 1;
 				break;
 			}
+#if defined(BC30) && !defined(TD286)
+			if (from->offset == 0)
+				break;
+		}
+#else
 		} while (from->offset);
+#endif
 		if (!found)
 			showMessage(&errors[NOT_FOUND]);
 	}
@@ -1644,8 +1691,13 @@ int far locateBytesInDump(window *w)
 
 void far nextInData(window *w)
 {
+#if defined(BC30) && !defined(TD286)
+	cpuData *d = CPU(w);
+	address at;
+#else
 	address at;
 	cpuData *d = CPU(w);
+#endif
 
 	selectedData(&at, w);
 	if (findBytes(&d->data, &at, 1))
@@ -1677,7 +1729,7 @@ void far changeDump(window *w)
 		shortBeep();
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -1740,7 +1792,7 @@ again:
 }
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -1905,7 +1957,12 @@ void far assembleOneLine(window *w)
 {
 	char *text;
 
+#if defined(BC30) && !defined(TD286)
+	text = askText(&headings[ASK_INSTRUCTION], &newInstructions);
+	if (text) {
+#else
 	if ((text = askText(&headings[ASK_INSTRUCTION], &newInstructions)) != 0) {
+#endif
 		address at;
 		int n;
 		int error;
@@ -1919,7 +1976,11 @@ void far assembleOneLine(window *w)
 			p = &d->code;
 			writeBlock(assembledBytes, &at, n);
 			programIsLoaded();
+#if defined(BC30) && !defined(TD286)
+			if (d->code.row == insideHeight(w) - 1)
+#else
 			if (insideHeight(w) - 1 == d->code.row)
+#endif
 				goToCode(w, &at, 1);
 			at.offset += n;
 			{
@@ -1954,7 +2015,12 @@ FOR_FILE void far showLineOfProgram(window *w)
 
 	i = 0;
 	height = insideHeight(w);
+#if defined(BC30) && !defined(TD286)
+	s = listItem(d->code.lines, d->programLine);
+	if (s)
+#else
 	if ((s = listItem(d->code.lines, d->programLine)) != 0)
+#endif
 		s[ARROW_PLACE] = ' ';
 	d->programLine = 0;
 	if (d->code.at.segment == programCs && d->code.at.offset <= programCounter.offset) {
@@ -1966,7 +2032,12 @@ FOR_FILE void far showLineOfProgram(window *w)
 			while (d->lengths[i] == 0)
 				i++;
 			d->programLine = i + 1;
+#if defined(BC30) && !defined(TD286)
+			s = listItem(d->code.lines, d->programLine);
+			if (s)
+#else
 			if ((s = listItem(d->code.lines, d->programLine)) != 0)
+#endif
 				s[ARROW_PLACE] = lineArrow;
 		}
 	}
@@ -2134,7 +2205,7 @@ int far changeInRegister(window *w)
 	return 0;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -2185,7 +2256,7 @@ int far pascal displayProgramInCpu(window *w)
 }
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -2212,7 +2283,7 @@ void far revealCpuWindow(void)
 	}
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
@@ -2240,7 +2311,7 @@ void far refreshWholeCpu(window *w)
 }
 #endif
 
-#ifndef TDW
+#if !defined(TDW) && !defined(BC30)
 #pragma codeseg
 #endif
 
@@ -2277,6 +2348,96 @@ static int near pascal newCodeLines(window *w)
 	return 0;
 }
 
+#if defined(BC30) && !defined(TD286)
+/* ---- the pane with the selectors of a Windows program: each line has one, and what its descriptor says */
+#define A_SELECTOR	8		/* from one selector to the next */
+/* the rights as describeSelector() gives them */
+#define SR_CODE		0x800
+/* and the high byte of them */
+#define DR_WRITABLE	2
+#define DR_DOWN		4		/* the segment grows downwards */
+#define DR_CODE		8
+#define DR_PRESENT	0x80
+
+list *selectorHistory = 0;
+char *selectorKinds[] = { "Data", "Code" };
+char *presenceTexts[] = { "Unloaded", "Loaded" };
+
+static char * far askSelector(void)
+{
+	return askText(&headings[ASK_SELECTOR], &selectorHistory);
+}
+
+/* "Selector": the pane begins with another one. A number alone is taken as the selector, of an address its segment */
+void far chooseSelector(window *w)
+{
+	char *text;
+	address to;
+
+	if ((text = askSelector()) != 0) {
+		cpuData *d = CPU(w);
+
+		if (evaluateAddress(text, &to, 0)) {
+			if (to.segment == 0)
+				d->selectors.at.segment = to.offset;
+			else
+				d->selectors.at = to;
+			d->selectors.summed = 0;
+			showSelectors(w, PS_DRAW);
+			changePane(w, d->selectorsPane);
+		}
+	}
+}
+
+/* memoryPane.scroll and .text of the pane */
+void far scrollSelectors(window *w, int *lines)
+{
+	CPU(w)->selectors.at.segment += *lines * A_SELECTOR;
+}
+
+/* "Examine": the segment is shown in the code or the data pane */
+void far examineSelector(window *w)
+{
+	unsigned selector;
+	unsigned rights, limit;
+	address at;
+	cpuData *d = CPU(w);
+
+	selector = d->selectors.at.segment + d->selectors.row * A_SELECTOR;
+	at.segment = selector;
+	at.offset = 0;
+	describeSelector(selector, &rights, &limit);
+	if (rights & SR_CODE) {
+		changePane(w, CODE_PANE);
+		goToCode(w, &at, 0);
+	} else {
+		changePane(w, DATA_PANE);
+		showData(w, &at);
+	}
+}
+
+void far selectorLine(char *to, int line, window *w)
+{
+	cpuData *d = CPU(w);
+	unsigned selector;
+	unsigned rights, limit;
+
+	selector = d->selectors.at.segment + line * A_SELECTOR;
+	describeSelector(selector, &rights, &limit);
+	limit++;
+	rights >>= 8;
+	if (rights == 0)
+		sprintf(to, "%4.4X Invalid", selector);
+	else {
+		sprintf(to, "%4.4X %s %-8s %5lu bytes", selector, selectorKinds[rights & DR_CODE ? 1 : 0],
+			presenceTexts[rights & DR_PRESENT ? 1 : 0], limit == 0 ? 0x10000L : (unsigned long)limit);
+		if (!(rights & DR_CODE))
+			sprintf(to + strlen(to), " %s, %s", rights & DR_WRITABLE ? "Read/Write" : "Read only",
+				rights & DR_DOWN ? "Down" : "Up");
+	}
+}
+#endif
+
 place leastCpu = { 50, 6 }, cpuSize = { 63, 19 };
 windowType cpuWindow = { &leastCpu, SET_CODE, WB_SINGLE, arrangeCpuPanes, disposeCpuPanes, W_CPU, sizeof(cpuData), CPU_HELP };
 place leastDump = { 18, 2 }, dumpSize = { 45, 5 };
@@ -2312,10 +2473,16 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 				d->dataPane = DATA_PANE;
 				d->registersPane = REGISTERS_PANE;
 				d->flagsPane = FLAGS_PANE;
+#if defined(BC30) && !defined(TD286)
+				d->selectorsPane = SELECTORS_PANE;
+#endif
 				d->stack.segment = programStack;
 				d->data.segment = data->segment;
 				d->code.segment = code->segment;
 				d->es = programEs;
+#if defined(BC30) && !defined(TD286)
+				d->selectors.segment = code->segment;
+#endif
 				d->mixed = mixed;
 #ifdef BC30
 				d->registers = newFunctionPane((lineText)formatRegister, (lineCounter)countRegisters, (lineColourer)colourOfRegister,
@@ -2346,6 +2513,12 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 				d->stack.colour = colourOfStackLine;
 #endif
 				d->stack.column = d->data.column = d->code.column = TEXT_COLUMN;
+#if defined(BC30) && !defined(TD286)
+				d->selectors.scroll = scrollSelectors;
+				d->selectors.text = selectorLine;
+				d->selectors.column = TEXT_COLUMN;
+				d->selectors.colour = colourOfSelector;
+#endif
 				titleCpu(w);
 				addWindow(w);
 			} else
@@ -2363,6 +2536,10 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	if (w) {
 		d->data.at = *data;
 		d->code.summed = d->data.summed = d->stack.summed = 0;
+#if defined(BC30) && !defined(TD286)
+		d->selectors.at = *data;
+		d->selectors.summed = 0;
+#endif
 		showStackAtPointer(w, sp);
 		changePane(w, pane);
 		return 1;
@@ -2370,7 +2547,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	return 0;
 }
 
-#ifndef BC30				/* DUMPCMDS.C has it */
+#ifndef BC30				/* DUMPWIN.C has it */
 /* how source and instructions are mixed: MIX_ */
 int far pascal howCpuMixes(window *w)
 {
@@ -2524,7 +2701,7 @@ char * far registersSetting(void)
 }
 
 /* the current window shows the registers of a 386, if it shows registers at all */
-#ifndef BC30				/* DUMPCMDS.C has both */
+#ifndef BC30				/* DUMPWIN.C has both */
 void far set32BitRegisters(void)
 {
 	cpuData *d;

@@ -6,7 +6,7 @@
 /* td286 bc30: seg116_000E */
 /* td286 bc30 part: 000E-2B4B */
 /* opts: -mm -O -d -Y -Z */
-/* td bc30: ovr118 */
+/* td bc30: ovr118 ovr120 */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
    listClass(), and a member by its name from findClassMember() and staticInClass().
@@ -24,6 +24,17 @@
 #include "TEXTS.H"
 
 /* variables that the headers declare */
+#if defined(BC30) && !defined(TD286)
+static char memoryRemains;	/* 0 when a list had to stay incomplete */
+static int classListed;		/* the class that listClass() was asked for last; only set */
+unsigned offsetOfBase;		/* where the part of the object for the parent begins that is looked at */
+list *virtualList;		/* a virtualParent for each of basesSeen */
+list *basesSeen;		/* the virtual parents that were visited */
+list *knownVirtuals;		/* the names of the virtual functions that have a slot already */
+static list *classesFound;	/* the classes that have the name */
+static list *classesDone;	/* those whose values textOfObject() is writing: an object can have static members of its own class */
+char anyVirtuals;		/* the walk came to a virtual parent */
+#else
 #ifndef PROFILER
 static char memoryRemains;	/* 0 when a list had to stay incomplete */
 #endif
@@ -31,21 +42,18 @@ PRIVATE unsigned offsetOfBase;
 list *knownVirtuals;
 #ifndef PROFILER
 #ifdef BC30
-#ifdef BC30
 char anyVirtuals;		/* the walk came to a virtual parent */
-#else
-static char anyVirtuals;	/* the walk came to a virtual parent; only set */
-#endif
 static list *classesDone;	/* those whose values textOfObject() is writing: an object can have static members of its own class */
 #endif
 static int classListed;		/* the class that listClass() was asked for last; only set */
 #endif
 PRIVATE list *basesSeen;
 static list *classesFound;	/* the classes that have the name */
+PRIVATE list *virtualList;
+#endif
 int selfOffset, searchKind, charsToCompare;
 unsigned staticsOfProgram;
 int namedClass, mayShowList;
-PRIVATE list *virtualList;
 list *matchingNames;
 
 char showInherited = 1;
@@ -131,9 +139,15 @@ static void far pascal findTable(classRecord far *c, address *object, address *t
 {
 	address a;
 #ifndef TD286
+#ifdef BC30
+	int size;
+	int negative;
+	address start;
+#else
 	int size;
 	address start;
 	int negative;
+#endif
 #endif
 
 	a = *object;
@@ -151,9 +165,16 @@ static void far pascal findTable(classRecord far *c, address *object, address *t
 		table->offset += TABLE_OFFSET(c);
 #endif
 #else
-		if (!symbolTable->units || headerOfSymbols.version < VERSION_3_00)
+		if (!symbolTable->units || headerOfSymbols.version < VERSION_3_00) {
+#ifdef BC30
+			if (headerOfSymbols.version <= VERSION_3_00)
+				table->offset += TABLE_OFFSET(c);
+			else
+				table->offset += TABLE_OFFSET_31(c);
+#else
 			table->offset += TABLE_OFFSET(c);
-		else {
+#endif
+		} else {
 			start = *table;
 			size = readWord(&start);
 			start.offset += 2;
@@ -381,14 +402,20 @@ static int near pascal goToMember(int number, int class, int slot, address *at)
 #endif
 			findAddressInVirtualTable(class, at, slot, 0);
 		else {
-			functionType far *f;
 #ifdef BC30
+#ifdef TD286
+			functionType far *f;
 			int type;
+#else
+			int type;
+			functionType far *f;
+#endif
 
 			type = m->value;
 			f = (functionType far *)typeNumbered(type);
 			findAddressInVirtualTable(class, at, f->slot, type);
 #else
+			functionType far *f;
 
 			f = (functionType far *)typeNumbered(m->value);
 			findAddressInVirtualTable(class, at, f->slot, m->value);
@@ -833,10 +860,15 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 	int mode = searchKind;
 	char bits;
 	char *mangled = 0;
+#if defined(BC30) && !defined(TD286)
+	int i;
+#endif
 	int found = 0;
 	int length = charsToCompare;
 	list *saved = matchingNames;
+#if !defined(BC30) || defined(TD286)
 	register int i;	/* match: register */
+#endif
 
 	matchingNames = newList(0);
 	if (searchKind == SEARCH_IN_CLASS)
@@ -853,9 +885,16 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 			charsToCompare = strlen(mangled);
 		bits = 0;
 		if ((found = lookAmong(membersOfNth(l, i), name, &at, &slot, &mask, &bits, TID_CLASS)) != 0) {
+#if defined(BC30) && !defined(TD286)
+			if (has(bits, MB_VIRTUAL))
+				found = 0;
+			else
+				break;
+#else
 			if (!has(bits, MB_VIRTUAL))
 				break;
 			found = 0;
+#endif
 		}
 		if (mangled) {
 			searchKind = SEARCH_PREFIX;
@@ -1449,91 +1488,91 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 			go = 1;
 			bits = m->bits;
 #ifdef BC30
-			if (has(bits, MB_TYPE))
-				goto next;
+			if (!has(bits, MB_TYPE))
 #endif
-			if (first && (m->bits & ~LAST_MEMBER) == IS_FLAGGED) {
-				end = m->name;
-				if (!(m->bits & LAST_MEMBER)) {
+			{
+				if (first && (m->bits & ~LAST_MEMBER) == IS_FLAGGED) {
+					end = m->name;
+					if (!(m->bits & LAST_MEMBER)) {
 #ifdef BC30
-					offset = start = end;
+						offset = start = end;
 #else
-					if (!showInherited)
-						offset = end;
-					start = end;
+						if (!showInherited)
+							offset = end;
+						start = end;
 #endif
-				} else
-					start = offset;
-				first = 0;
-			}
-			isCode = isFunction(bits);
-			virtualSlotOf(slot, bits, m->value);
-			if (m->name && (bits & ~LAST_MEMBER) != IS_FLAGGED) {
-				int i;
-				int newNumber;
-				list *to;
-				int page;
+					} else
+						start = offset;
+					first = 0;
+				}
+				isCode = isFunction(bits);
+				virtualSlotOf(slot, bits, m->value);
+				if (m->name && (bits & ~LAST_MEMBER) != IS_FLAGGED) {
+					int i;
+					int newNumber;
+					list *to;
+					int page;
 
-				newNumber = number;
-				to = isCode ? functions : data;
-				page = holdPageOrMark();
-				if (symbolTable->units && isCode && functions) {	/* it may replace the parent's */
-					classMember **p;
-					int inner;
+					newNumber = number;
+					to = isCode ? functions : data;
+					page = holdPageOrMark();
+					if (symbolTable->units && isCode && functions) {	/* it may replace the parent's */
+						classMember **p;
+						int inner;
 
-					inner = holdPageOrMark();
-					PLAIN_MEMBER_NAME(newNumber, spelledName);
-					p = (classMember **)functions->items;
-					for (i = 1; functions->count >= i; i++, p++) {
-						e = *p;
-						PLAIN_MEMBER_NAME(e->number, scratch);
-						if (!strcmp(spelledName, scratch)) {
-							int drop;
+						inner = holdPageOrMark();
+						PLAIN_MEMBER_NAME(newNumber, spelledName);
+						p = (classMember **)functions->items;
+						for (i = 1; functions->count >= i; i++, p++) {
+							e = *p;
+							PLAIN_MEMBER_NAME(e->number, scratch);
+							if (!strcmp(spelledName, scratch)) {
+								int drop;
 
-							drop = 1;
-							if (has(bits, MB_VIRTUAL)) {
-								e->number = newNumber;
-								e->class = class;
-								drop = go = newNumber = 0;
+								drop = 1;
+								if (has(bits, MB_VIRTUAL)) {
+									e->number = newNumber;
+									e->class = class;
+									drop = go = newNumber = 0;
+								}
+								if (drop) {
+									removeItem(functions, e);
+									dispose(e);
+									i--;
+									p--;
+								}
+								break;
 							}
-							if (drop) {
-								removeItem(functions, e);
-								dispose(e);
-								i--;
-								p--;
+						}
+						switchToPage(inner);
+					}
+					if (memoryRemains && newNumber && to) {
+						if (at) {
+							if (isCode || has(bits, MB_STATIC)) {
+								where.segment = at->segment;
+								where.offset = offsetOfBase;
+								goToMember(newNumber, class, *slot, &where);
+							} else {
+								where.segment = at->segment;
+								where.offset = offsetOfBase + offset + (end - start);
+								first = 0;
 							}
+						}
+						e = newZeroed(sizeof(classMember));
+						if (!e)
 							break;
-						}
+						e->number = newNumber;
+						e->class = class;
+						e->bit = bit;
+						e->at = where;
+						if (!addItem(to, e))
+							break;
 					}
-					switchToPage(inner);
+					switchToPage(page);
 				}
-				if (memoryRemains && newNumber && to) {
-					if (at) {
-						if (isCode || has(bits, MB_STATIC)) {
-							where.segment = at->segment;
-							where.offset = offsetOfBase;
-							goToMember(newNumber, class, *slot, &where);
-						} else {
-							where.segment = at->segment;
-							where.offset = offsetOfBase + offset + (end - start);
-							first = 0;
-						}
-					}
-					e = newZeroed(sizeof(classMember));
-					if (!e)
-						break;
-					e->number = newNumber;
-					e->class = class;
-					e->bit = bit;
-					e->at = where;
-					if (!addItem(to, e))
-						break;
-				}
-				switchToPage(page);
+				if (go)
+					skipOverMember(m, &bit, &end, slot);
 			}
-			if (go)
-				skipOverMember(m, &bit, &end, slot);
-next:
 			number++;
 			if (bits & LAST_MEMBER)
 				break;
@@ -1853,8 +1892,207 @@ int far keywordsKind(register char *to, int bits, int type)	/* match: register *
 }
 #endif
 
-#if defined(BC30) && (defined(TDW) || defined(TD286))
-#define BASE_PART	4
-#include "VIRTBASE.C"
-#undef BASE_PART
+#ifdef BC30
+#if !defined(TDW) && !defined(TD286)
+#pragma codeseg POINTERS_TEXT
+#endif
+/* ---- pointers to members as text: from here on another overlay */
+/* more code of thunks, see passThunk() */
+#define MOV_REGISTER	0x8B
+#define LES		0xC4
+#define ES_PREFIX	0x26
+#define BX_FROM_BX	0x1F		/* mov bx,[bx] or les bx,[bx]: the second byte */
+#define BX_FROM_BX_BYTE	0x5F		/* with a byte to add */
+#define BX_FROM_BX_WORD	0x9F		/* with a word */
+#define INDIRECT	0xFF
+#define JMP_BX		0x27		/* the second byte of the jump */
+#define JMP_FAR_BX	0x2F
+#define JMP_BX_BYTE	0x67
+#define JMP_FAR_BX_BYTE	0x6F
+#define JMP_BX_WORD	0xA7
+#define JMP_FAR_BX_WORD	0xAF
+
+/* a function that calls a virtual one through a pointer to a member gets the object on the stack. PLACE is its address: when the code there
+   is such a thunk of Borland C++, SLOT gets the offset in the virtual table and TABLE the offset in the object that has the address
+   of the table, both with 1 added; otherwise they are 0. PLACE is moved on */
+void far pascal readVirtualThunk(address *place, int *slot, int *table)
+{
+	int tableOffset;
+	int itsSlot;
+	int code;
+
+	*slot = *table = 0;
+	if (readWord(place) != MOV_BX_SP)
+		return;
+	place->offset += 2;
+	code = (unsigned char)readByte(place);
+	if (code == SS_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != MOV_REGISTER && code != LES)
+		return;
+	place->offset++;		/* the address of the object */
+	code = (unsigned char)readByte(place);
+	if (code == BX_FROM_BX_BYTE)
+		place->offset++;
+	else if (code == BX_FROM_BX_WORD)
+		place->offset += 2;
+	else if (code != BX_FROM_BX)
+		return;
+	place->offset++;
+	code = (unsigned char)readByte(place);
+	if (code == ES_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != MOV_REGISTER && code != LES)
+		return;
+	place->offset++;		/* the address of the virtual table */
+	code = (unsigned char)readByte(place);
+	place->offset++;
+	if (code == BX_FROM_BX_BYTE) {
+		tableOffset = (unsigned char)readByte(place);
+		place->offset++;
+	} else if (code == BX_FROM_BX_WORD) {
+		tableOffset = readWord(place);
+		place->offset += 2;
+	} else if (code == BX_FROM_BX)
+		tableOffset = 0;
+	else
+		return;
+	code = (unsigned char)readByte(place);
+	if (code == ES_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != INDIRECT)
+		return;
+	place->offset++;		/* the jump */
+	code = (unsigned char)readByte(place);
+	place->offset++;
+	if (code == JMP_BX_BYTE || code == JMP_FAR_BX_BYTE)
+		itsSlot = (unsigned char)readByte(place);
+	else if (code == JMP_BX_WORD || code == JMP_FAR_BX_WORD)
+		itsSlot = readWord(place);
+	else if (code == JMP_BX || code == JMP_FAR_BX)
+		itsSlot = 0;
+	else
+		return;
+	*slot = itsSlot + 1;
+	*table = tableOffset + 1;
+}
+
+/* put the pointer to a member at AT, whose type is T, into TO as text */
+void far pascal writePointerValue(address *at, typeRecord far *t, char *to)
+{
+	struct {
+		int added;		/* to `this` */
+		int slot;		/* its place in the virtual table and 1, or 0 */
+		address function;	/* or offset is that of the virtual table's address in the object */
+	} m;
+
+	if (isMethod(t->to)) {
+		readBlock(&m, at, sizeof(m));
+		if (m.slot) {
+			if (hasFarVirtualTable(CLASS_OF(t)))
+				sprintf(to, farPointerFormat, m.added, m.slot, m.function.segment, m.function.offset);
+			else
+				sprintf(to, pointerFormat, m.added, m.slot, m.function.offset);
+		} else {
+			int result;
+
+			at->segment = returnKind(t->to, &result) ? m.function.segment : programAt.segment;
+			at->offset = m.function.offset;
+			nameAddress(at, to, NAME_ANY);
+		}
+	} else
+		sprintf(to, offsetFormat, readWord(at));
+}
+
+/* the same for a pointer of Borland C++ 3.0. How much it has besides the function depends on the inheritance that it allows for */
+void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to)
+{
+	struct functionPointer {
+		address function;	/* or the place in the object and 1, for data */
+		int added;		/* to `this` */
+		int base;		/* where the object has the pointer to the virtual parent, and 1; or 0 */
+	};
+	struct dataPointer {
+		int offset;		/* in the object, and 1 */
+		int base;
+	};
+#if defined(BC30) && !defined(TD286)
+	int isNull = 0;
+	struct dataPointer d;
+	char kind;
+	char convention;
+	char id;
+	address code;
+	struct functionPointer m;
+	int slot;
+	int table;
+	char *end;
+#else
+	address code;
+	struct functionPointer m;
+	int slot;
+	int table;
+	struct dataPointer d;
+	char kind;
+	char convention;
+	char id;
+	int isNull = 0;
+	char *end;
+#endif
+
+	*to = 0;
+	if (t) {
+		kind = t->info;
+		t = typeNumbered(t->to);
+		id = t->id;
+		strcpy(to, "{");
+		if (id == TID_SPECIAL || id == TID_FUNCTION) {
+			convention = t->info & CONVENTION;
+			readBlock(&m, at, sizeof(m));
+			code = m.function;
+			readVirtualThunk(&code, &slot, &table);
+			if (convention <= NEAR_PASCAL) {
+				m.function.segment = programAt.segment;
+				if (!m.function.offset)
+					isNull = 1;
+			} else if (!m.function.segment)
+				isNull = 1;
+			if (!isNull) {
+				nameAddress(&m.function, to + 1, NAME_ANY);
+				if (slot) {
+					end = to + strlen(to);
+					sprintf(end, "(%x, %x)", slot, table);
+				}
+				end = to + strlen(to);
+				if (!m.added)
+					m.base = 0;
+				if (kind == MP_SINGLE)
+					strcpy(end, "}");
+				else if (kind == MP_MULTIPLE)
+					sprintf(end, ", %x}", m.added);
+				else
+					sprintf(end, ", %x, %x}", m.added, m.base);
+			}
+		} else {
+			readBlock(&d, at, sizeof(d));
+			if (!d.offset)
+				isNull = 1;
+			else {
+				end = to + 1;
+				if (kind == MP_VIRTUAL)
+					sprintf(end, "%x, %x}", d.offset, d.base);
+				else
+					sprintf(end, "%x}", d.offset);
+			}
+		}
+	}
+	if (isNull)
+		strcpy(to, "NULL");
+}
 #endif

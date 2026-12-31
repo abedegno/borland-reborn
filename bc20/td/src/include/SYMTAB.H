@@ -9,7 +9,6 @@
 
 #include "TDWNAMES.H"
 #include "TYPES.H"
-#include "EMS.H"
 
 #ifdef TD286
 /* match: the names on the right are those that the linker sees. In TD286.EXE the variables of all sources about the symbol
@@ -27,6 +26,12 @@
 #define chosenModule		chosenModuleHere
 #endif
 
+#if defined(BC30) && !defined(TD286)
+#define HOW_MANY		unsigned		/* match: from 3.0 on these are compared without a sign */
+#else
+#define HOW_MANY		int
+#endif
+
 /* ---- the records in the file. DEBUGTAB.H of ../tdump has the same with bit fields */
 typedef struct {
 	unsigned magic;
@@ -37,7 +42,7 @@ typedef struct {
 	unsigned members;
 	unsigned symbols;
 	int globals;			/* the first symbols are these */
-	int modules;
+	HOW_MANY modules;
 	unsigned locals;
 	int scopes;
 	unsigned lines;
@@ -133,7 +138,7 @@ typedef struct {
 	unsigned files;
 	unsigned fileCount;
 	unsigned correlations;
-	int correlationCount;
+	HOW_MANY correlationCount;
 } moduleRecord;
 #define LANGUAGE_C	1
 #define LANGUAGE_PASCAL	2
@@ -170,7 +175,7 @@ typedef struct {
 	unsigned scopes;
 	unsigned scopeCount;
 	unsigned correlations;
-	int correlationCount;
+	HOW_MANY correlationCount;
 } segmentRecord;
 
 typedef struct {			/* the lines that one file has in one segment */
@@ -242,6 +247,9 @@ typedef struct {
 #endif
 	unsigned far *modulesByName;
 #ifdef PROFILER
+#ifdef BC30
+	unsigned far *segmentsByCoverage;	/* the numbers of the segments, in the order of their first coverage record */
+#endif
 	long far *moduleTicks;		/* for each module, how often the timer found the program in it */
 #endif
 	sortedSymbols far * far *moduleSymbols;		/* while tablesInFile as many segmentIndex pointers follow */
@@ -304,10 +312,23 @@ extern tableBlock *tableBlocks[TABLES];	/* the first one of each table */
 #endif
 
 extern symbolTables *symbolTable;	/* the current symbol table */
+/* match: ADDRLOOK.C has the variables from here to tablesOfSymbols, and _BSS of 3.0 shows this order of their declarations */
+extern char withOverlays;	/* the program has overlays: the segments are not in order */
+extern symbol far *foundSymbol;	/* by the last search */
 extern debugHeader headerOfSymbols;	/* its header */
 extern debugExtension debugExtra;
+#if defined(BC30) && !defined(TD286)
+extern long unusedLong;		/* nothing was found that uses it */
+#endif
+extern int chosenModule;	/* the current module, or 0 */
+extern void far *lastProbe;	/* the last element that findSorted() looked at (SEARCH.C) */
+#define NAME_SIZE	81
+extern char spelledName[NAME_SIZE];	/* the names that the functions of SYMBOLS.H give back. Each one goes over the last one */
+extern char currentLanguage;	/* LANGUAGE_: that of the current module, or 0 when it has none */
+extern list *directoriesToSearch;	/* for source files: the names of the directories */
 extern symbolTables tablesOfSymbols;	/* symbolTable points to it */
 extern char tablesInFile;		/* symbols, lines, scopes, types, members and names stay in the file */
+#include "EMS.H"			/* match: behind tablesInFile, for the order of the variables of TABPAGES.C */
 
 /* ---- records by their numbers, and pages of the tables in expanded memory (TABPAGES.C; NUMBEROF.C) */
 extern unsigned char currentPage;	/* the first of the four in the frame, or NO_PAGE */
@@ -324,6 +345,7 @@ void far * far pascal lastInBlock(void far *record, int table);	/* the last reco
 void far startPages(void);
 void far * far pascal followingPage(void far *p);
 void far loadSymbolPages(void);
+void far forgetSymbolPage(void);		/* no page of the symbol table is in the frame */
 int far pascal pageOfPosition(long position);
 long far recordPositionInFile(int number, int table);
 int far pascal numberOfRecord(void far *record, int table);
@@ -336,6 +358,9 @@ int far saveMark(void);
 void far pascal restoreRecord(int mark);
 void far pascal forgetMark(int mark);
 void near pascal readBytes(int file, long position, char *to, int size);
+#if defined(BC30) && !defined(TD286)
+extern int nameLength;			/* SYMBOLS.H. match: SYMLOAD.C has it behind loadSegment in memory */
+#endif
 extern int loadSegment;			/* where the program was loaded, while tablesInFile; otherwise 0 */
 
 #define PAGE_SIZE	0x4000		/* of expanded memory */

@@ -1,4 +1,5 @@
 /* tprof: ovr101 */
+/* tprof bc30: ovr110 */
 /* opts: -mm -O -d -Y -Z -zRHINTLIST_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTLIST.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog. The
    function is that of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the

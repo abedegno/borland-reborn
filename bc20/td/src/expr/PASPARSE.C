@@ -108,6 +108,15 @@ int far scanPascalToken(void)
 	textOfStart = exprText = passBlanks(exprText);
 	if ((c = *exprText) != 0) {
 		if (isDigit(c) || c == '$' || c == '.' && isDigit(exprText[1]) && !inSetConstant && !unitsFirst) {
+#if defined(BC30) && !defined(TD286)
+			char *start;
+			int base;
+			union {
+				long n;
+				unsigned char bytes[10];
+				extended real;
+			} number;
+#else
 			union {
 				long n;
 				unsigned char bytes[10];
@@ -115,6 +124,7 @@ int far scanPascalToken(void)
 			} number;
 			int base;
 			char *start;
+#endif
 
 			start = exprText;
 			setmem(&number, sizeof(number), 0);
@@ -147,10 +157,18 @@ int far scanPascalToken(void)
 		if (isNameStart(c)) {
 			char *to = nameOfToken;
 
-			do {			/* bug (read, not run): a name of more than 81 letters runs over the end of
-						   nameOfToken */
+			/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
+#ifdef BC30
+			for (;;) {
+				*to++ = c;
+				if (!isNameCharacter(c = *++exprText))
+					break;
+			}
+#else
+			do {
 				*to++ = c;
 			} while (isNameCharacter(c = *++exprText));
+#endif
 			*to = 0;
 			if ((operatorOfToken = findTextIgnoringCase(keywords, nameOfToken)) >= 0)
 				currentKind = TK_KEYWORD;
@@ -210,6 +228,15 @@ int far scanPascalToken(void)
 				} else {
 					if (c == '\'') {
 						if ((c = *++exprText) != '\'') {
+#if defined(BC30) && !defined(TD286)
+							if (c == '#')
+								part = PART_NUMBER;
+							else if (c == '^')
+								part = PART_CONTROL;
+							else
+								break;
+							continue;
+#else
 							if (c == '#') {
 								part = PART_NUMBER;
 								continue;
@@ -219,6 +246,7 @@ int far scanPascalToken(void)
 								continue;
 							}
 							break;
+#endif
 						}
 					}
 					/* bug (read, not run): without a ' at the end the loop goes on behind the text, up to
@@ -481,9 +509,16 @@ int far pascal readTypeName(int *type)
 	if (!isOther && expressionError == NO_ERROR)
 		for (;;) {
 			scanPascalToken();
+#if defined(BC30) && !defined(TD286)
+			if (currentKind == TK_OPERATOR && operatorOfToken == OP_POINT)
+				*type = farPointerType(*type);
+			else
+				break;
+#else
 			if (currentKind != TK_OPERATOR || operatorOfToken != OP_POINT)
 				break;
 			*type = farPointerType(*type);
+#endif
 		}
 	if (isOther) {
 		rewindParser(&mark);
@@ -815,7 +850,12 @@ char far readPascalOperand(void)
 		} else if (expressionError != NO_ERROR) {
 			expressionError = oldError;
 			number = oldNumber;
+#if defined(BC30) && !defined(TD286)
+			operatorOfToken = oldOperator;
+			if (operatorOfToken == PK_NIL) {
+#else
 			if ((operatorOfToken = oldOperator) == PK_NIL) {
+#endif
 				p->v.n = 0;
 				p->type = farPointerType(TYPE_VOID);
 			} else if (operatorOfToken == PK_SIZEOF) {
@@ -950,7 +990,11 @@ char far pascal callArguments(char function)
 /* 1 for PChar, which can have an index. Not declared near: it returns with a far return */
 static int isCharacterPointer(typeRecord far *t)
 {
+#ifdef BC30
+	return t && (t->id == TID_NEAR || t->id == TID_FAR) && t->info & TO_CHARACTERS;
+#else
 	return (t->id == TID_NEAR || t->id == TID_FAR) && t->info & TO_CHARACTERS;
+#endif
 }
 #endif
 
@@ -1004,8 +1048,14 @@ static char near operandWithParts(void)
 				char oldList = commaIsOperator;
 
 				commaIsOperator = 1;
+#if defined(BC30) && !defined(TD286)
+				{
+nextIndex:
+					index = pascalExpression();
+#else
 				for (;;) {
 					index = pascalExpression();
+#endif
 					if ((class = classOfType(nodeList[index].type)) == TC_INTEGER || class == TC_CHOICE
 					    || onlyParse) {
 						typeRecord far *array = typeNumbered(before.type);
@@ -1030,16 +1080,25 @@ static char near operandWithParts(void)
 						takeRoomForKind(p, typeKind(p->type));
 						if (operatorOfToken == OP_COMMA) {
 							before = *p;
+#if defined(BC30) && !defined(TD286)
+							scanPascalToken();
+							goto nextIndex;
+#else
 							scanPascalToken();
 							continue;
+#endif
 						}
 						if (currentKind != TK_OPERATOR || operatorOfToken != OP_INDEX_END)
 							noteMistakeOnce(ERROR_NO_INDEX_END);
 						commaIsOperator = oldList;
 						scanPascalToken();
 					} else
+#if defined(BC30) && !defined(TD286)
+						wrongOperandType();	/* bug (read, not run): commaIsOperator stays 1 */
+#else
 						wrongOperandType();	/* bug (read, not run): commaIsOperator stays 1 */
 					break;
+#endif
 				}
 			}
 			break;

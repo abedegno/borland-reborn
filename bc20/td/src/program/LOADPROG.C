@@ -46,7 +46,9 @@ typedef struct {
 
 extern unsigned _envseg;
 #endif
+#if !defined(BC30) || defined(TD286)
 static char stoppedInDll;		/* the last load answered LOAD_IN_DLL */
+#endif
 
 #ifndef TDW				/* DLLS.C has execProgram() for that */
 /* target->load for a program on the other machine: sends the file first when the copy there has another time */
@@ -197,7 +199,15 @@ static int near pascal load(int isNew)
 		if (stricmp(extension + 1, "COM") && stricmp(extension + 1, "EXE"))
 			answer = LOAD_FAILED;
 	}
-	if (!answer && !(isNew && ((answer = loadTheTable(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
+#if defined(BC30) && !defined(TD286)
+	if (!answer) {
+		if (isNew && isWindows())
+			forgetSymbols();
+		if (!(isNew
+#else
+	if (!answer && !(isNew
+#endif
+	    && ((answer = loadTheTable(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
 #ifdef PROFILER
 		if (isNew) {
 			if (!answer || answer == SYMBOLS_NONE) {
@@ -221,6 +231,9 @@ static int near pascal load(int isNew)
 		hideMouse();
 		programMouse();
 		answer = target->load(name, line, &pspNow);
+#if defined(BC30) && !defined(TD286)
+		registersWere = regsOfDebuggee;
+#endif
 #if !defined(PROFILER) && !defined(TD286)
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
@@ -237,7 +250,12 @@ static int near pascal load(int isNew)
 		}
 #endif
 #ifdef BC30
+#ifdef TD286
 		registersWere = regsOfDebuggee;
+#else
+		if (isNew && !answer)
+			keepTable(name);
+#endif
 #endif
 		keepProgramMouse();
 		showMouse();
@@ -249,6 +267,9 @@ static int near pascal load(int isNew)
 			programState = PS_LOADED;
 		}
 	}
+#if defined(BC30) && !defined(TD286)
+	}
+#endif
 	dispose(command);
 	if (answer) {
 		forgetSymbols();
@@ -258,8 +279,12 @@ static int near pascal load(int isNew)
 	} else
 		answer = symbols;
 #ifdef BC30
-	if (answer && isNew)
+	if (answer && isNew) {
 		setOwnTypes();
+#ifndef TD286
+		keepTable(name);
+#endif
+	}
 #endif
 	return answer;
 }

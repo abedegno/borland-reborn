@@ -1,5 +1,6 @@
 /* tprof: ovr086 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr095 */
 /* ADDRTEXT.C: reads the places in the program that the user types: a line of the source, a name, or these with a module,
    and with a file of it, before them: "module#line", "module#file#line", "module#name" and "function#name". A dot does the
    same as #.
@@ -10,6 +11,7 @@
 #include "CLASSES.H"
 #include "MESSAGES.H"
 #include "MODWIN.H"
+#include "PROGRAM.H"
 #include "STRINGS.H"
 #include "TEXTS.H"
 #include "TYPES.H"
@@ -56,20 +58,21 @@ char dotWillDo = 1;			/* a name may begin with a dot. Nothing changes it */
 
 namedPlace foundPlace;
 sourcePlace usualPlace;
-int tokenNumber;
-char *exprText;				/* what comes next */
 char placeError;
-char spelledWord[64];
-int operatorNumber;
-int kindOfToken;
+char *exprText;				/* what comes next */
 char *textOfToken;
+int kindOfToken;
+int operatorNumber;
+char spelledWord[64];
+int tokenNumber;
 
 /* 1 when a name can begin with C, in the language of the chosen module */
 int far pascal isNameStart(char c)
 {
 	int ok;
 
-	if ((ok = isLetter(c)) == 0) {
+	ok = isLetter(c);
+	if (!ok) {
 		if (language == LANGUAGE_C || language == LANGUAGE_PASCAL)
 			ok = c == '_';
 		else if (language == LANGUAGE_ASM)
@@ -83,7 +86,8 @@ int far pascal isNameCharacter(char c)
 {
 	int ok;
 
-	if ((ok = c == '_' || isLetter(c) || isDigit(c)) == 0) {
+	ok = c == '_' || isLetter(c) || isDigit(c);
+	if (!ok) {
 		if (language == LANGUAGE_ASM)
 			ok = c == '$' || c == '@';
 	}
@@ -126,9 +130,17 @@ int far scanNextWord(void)
 	if (isNameStart(c)) {
 		char *to = spelledWord;
 
+#ifdef BC30
+		for (;;) {
+			*to++ = c;
+			if (!isNameCharacter(c = *++exprText))
+				break;
+		}
+#else
 		do {
 			*to++ = c;
 		} while (isNameCharacter(c = *++exprText));
+#endif
 		*to = 0;
 		adaptCase(to = spelledWord);
 		return kindOfToken = TK_NAME;
@@ -183,8 +195,18 @@ static int near pascal nameFollows(int module, namedPlace *p, tokenReader next)
 static int near pascal moduleFollows(sourcePlace *p, tokenReader next)
 {
 	unsigned n;
+#ifdef BC30
+	register int unused;		/* match: nothing uses it, but it keeps a register, so P stays in memory */
+#endif
 
+#ifdef BC30
+	if (kindOfToken != TK_NAME)
+		return 0;
+	n = moduleNamed(spelledWord);
+	if (n) {
+#else
 	if (kindOfToken == TK_NAME && (n = moduleNamed(spelledWord)) != 0) {
+#endif
 		p->module = n;
 		p->file = 0;
 		p->line = 1;
@@ -221,11 +243,11 @@ static void near pascal goInto(namedPlace *p, int module, tokenReader next)
 			int kind = typeKind(p->type);
 
 			if (isLabelKind(kind)) {
-				placeOf(&p->at, &from);
+				PLACE_OF(&p->at, &from);
 				break;
 			}
 			if (isSubroutine(kind)) {
-				placeOf(&p->at, &from);
+				PLACE_OF(&p->at, &from);
 				if (!nameFollows(module, p, next))
 					break;
 				continue;
@@ -257,7 +279,7 @@ static int near pascal parsePlace(tokenReader next, namedPlace *p)
 			switch (kindOfToken) {
 			case TK_NUMBER:
 				from.line = tokenNumber;
-				if (!positionOfLine(&p->at, &from))
+				if (!POSITION_OF(&p->at, &from))
 					placeError = ERROR_LINE;
 				if (nameFollows(from.module, p, next))
 					break;
@@ -288,7 +310,7 @@ static int near pascal parseLine(tokenReader next, namedPlace *p)
 		switch (kindOfToken) {
 		case TK_NUMBER:
 			from.line = tokenNumber;
-			if (!positionOfLine(&p->at, &from))
+			if (!POSITION_OF(&p->at, &from))
 				placeError = ERROR_LINE;
 			break;
 		default:
@@ -329,6 +351,12 @@ int far pascal evaluateLocation(char *text, int module, address *to, char compla
 	case TK_OPERATOR:
 		parsePlace(scanNextWord, p);
 		break;
+#ifdef BC30
+	case TK_NUMBER:				/* a number alone is an offset in the segment that the program runs in */
+		p->at.segment = regsOfDebuggee.cs;
+		p->at.offset = tokenNumber;
+		break;
+#endif
 	default:
 		placeError = ERROR_SYNTAX;
 	}
@@ -342,7 +370,11 @@ int far pascal evaluateLocation(char *text, int module, address *to, char compla
 		case NAME_LINE:
 			return NAME_LINE;
 		default:
+#ifdef BC30
+			return NAME_ADDRESS;
+#else
 			placeError = ERROR_SYNTAX;
+#endif
 		}
 	}
 	if (complain) {

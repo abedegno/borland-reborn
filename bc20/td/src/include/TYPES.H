@@ -137,8 +137,6 @@ typedef struct {
 #define LAST_MEMBER	0x80
 
 void far pascal bitFieldMask(int width, int shift, unsigned *mask);
-typeRecord far * far pascal typeNumbered(int number);
-void far pascal nameText(int name, char *to);
 typeRecord far * far plainType(typeRecord far *type);
 void far pascal enumerationName(char *to, int value, typeRecord far *type);
 
@@ -147,7 +145,12 @@ typedef struct {
 } typeBuffer;
 
 /* ---- bit fields (BITFIELD.C) */
+#ifdef PROFILER
+int far pascal knownTypeSize(int type);	/* 0 without a type (FINDNAME.C) */
+#endif
+#if !defined(BC30) || defined(PROFILER)	/* match: the stubs of 3.0 have it later, see CLASSES.H */
 member far * far pascal memberAt(int number);
+#endif
 int far pascal readBitField(int width, int shift, address *where, int type);
 int far pascal extractBitFieldValue(unsigned mask, unsigned word, int type);
 void far pascal writeBitField(unsigned mask, unsigned value, address *where);

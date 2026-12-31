@@ -7,9 +7,6 @@
 #include "FILES.H"
 
 void far pascal showHelp(int back);		/* on helpId, or with BACK the text that showed before */
-int far helpIndexPage(void);
-int far previousHelpTopic(void);		/* the commands of the Help menu */
-int far helpOnHelp(void);
 #ifdef TDW
 extern void far topicLengths(void);		/* match: a table, see below. TDW.EXE has relocations here that BCC writes
 						   for the address of a far function only */
@@ -25,8 +22,6 @@ extern int far topicLengths[];			/* the help file's table, see HELP.C */
 #define helpFile	topicReader
 #endif
 extern char helpActive;
-extern readFile *helpFile;
-extern unsigned subjectCount;
 extern char helpLoaded;
 
 #endif

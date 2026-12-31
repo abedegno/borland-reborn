@@ -112,14 +112,20 @@ extern int foundMember;			/* the number of the last member found, or 0 */
 #define findMemberByName	matchMemberByNameInStructure
 int far pascal putNameOfMember(typeRecord far *type, char *to, int n);
 int far pascal putNthMemberName(int number, char *to, int n, int which);
+int far pascal countMembersFrom(int number, int which);
+int far pascal nthMember(int number, int *n, unsigned *offset, int *slot, unsigned *bit, int *width, int which);
 int far pascal memberValues(int number, char *text, char *to, address *at, int start, int isUnion);
+#if defined(BC30) && !defined(PROFILER)
+member far * far pascal memberAt(int number);
+#endif
 int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits, char kind);
 void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, int *slot);
-int far pascal countMembersFrom(int number, int which);
 void far pascal virtualSlotOf(int *slot, int bits, int type);
-int far pascal nthMember(int number, int *n, unsigned *offset, int *slot, unsigned *bit, int *width, int which);
-int far pascal membersOfType(typeRecord far *type);
 int far pascal findMemberByName(int type, char *name, unsigned *offset, unsigned *mask, char *bits);
+#ifdef BC30
+int far virtualUnequal(int name);	/* for forEach() */
+#endif
+int far pascal membersOfType(typeRecord far *type);
 
 /* ---- which members a function takes, for isAccepted() */
 #define ANY_MEMBER	0
@@ -146,29 +152,31 @@ typedef struct {
 #ifdef BC30
 extern char anyVirtuals;		/* the walk came to a virtual parent */
 #endif
+#if !defined(BC30) || defined(TD286)	/* match: CLASSES.C has static variables in front of them; VIRTBASE.C declares those that it takes */
 extern unsigned offsetOfBase;	/* where the part of the object for the parent begins that is looked at */
 extern list *knownVirtuals;	/* the names of the virtual functions that have a slot already */
 extern list *basesSeen;		/* the virtual parents that were visited */
+extern list *virtualList;	/* a virtualParent for each of basesSeen */
+#endif
 extern int selfOffset;		/* what a thunk adds to `this` before it jumps to the function */
 extern int namedClass;		/* for SEARCH_IN_CLASS */
-extern list *virtualList;	/* a virtualParent for each of basesSeen */
 extern char showInherited;	/* the members of parents belong to a class, too */
 
-unsigned far * far pascal getParentClassFromTable(unsigned number);
-moduleClasses far * far pascal moduleClassExtent(unsigned number);
 /* match: as above */
 #define countMembers	countMembersType
 #define typeOfMember	typeOfMemberOf
 #define classRecordAt	getClassAt
 classRecord far * far pascal classRecordAt(int number);
+unsigned far * far pascal getParentClassFromTable(unsigned number);
+moduleClasses far * far pascal moduleClassExtent(unsigned number);
 scopeClasses far * far pascal scopeClassesAtNumber(unsigned number);
 void far pascal textOfObject(address *at, int type, char *to);
 void far pascal putNameText(int type, char *to, int n, int which);
+int far pascal countMembers(int type, int which);
 int far pascal countAllWithParents(int class, int which);
 int far pascal getNthMember(address *at, int type, int n, char *to, char *where, unsigned *mask, int which);
 int far pascal valueOfMember(address *at, int class, int n, char *to, char *where, unsigned *mask, int which);
 int far pascal isMethod(int type);
-int far pascal countMembers(int type, int which);
 int far pascal isMemberFunction(typeRecord far *type);		/* in CLASSES.C */
 int far pascal countFunctions(int type);
 char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int type, int which);
@@ -176,15 +184,21 @@ int far pascal searchForClassNamedInScope(int scope, char *name);
 int far pascal findClassInModuleWithName(int module, char *name);	/* in CLASSES.C */
 void far pascal findAddressInVirtualTable(int class, address *at, unsigned slot, int type);
 void far pascal startClassPrefix(int class, char *to);
-int far pascal typeOfMember(member far *m);
 int far pascal vtableSlotSize(int type);
 int far pascal staticInClass(int class, char *name, unsigned *offset);
 int far pascal findClassMember(int class, char *name, unsigned *offset, unsigned *mask, char *bits);
+#ifdef BC30
+void far pascal storedClassName(int class, char *to);
+#else
+#define storedClassName(class, to)	classNameTo(class, to)
+#endif
 int far pascal isParentType(int parent, int type);
 int far pascal parentWithin(int parent, int class);
 #ifdef BC30				/* PARENTSSIZE: of the parents before, when offsetOfBase has it already */
 #define visitedAlready	visitedAlreadyVirtualParent
+#ifdef TD286					/* otherwise VIRTBASE.C declares it. match: the order of the stubs */
 int far pascal visitedAlready(address *at, unsigned *offset, int class, unsigned parentsSize);
+#endif
 #else
 #ifndef PROFILER
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class);
@@ -192,22 +206,15 @@ int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int cl
 #define visitedAlready(at, offset, class, parentsSize)	visitedAlreadyVirtualParent(at, offset, class)
 #endif
 int far pascal classByType(int type);
-int far typeAndBitsOf(int number, int *bits);
-void far pascal listClass(int class, list *functions, list *data, address *at);
 #ifdef BC30
-void far pascal storedClassName(int class, char *to);
 void far memberNameWithClass(int class, int number, char *to, int withArguments);	/* CLASS: the one to put before it, or 0 */
-void far plainNameInPlace(char *name, int withArguments);
 #define PLAIN_MEMBER_NAME(number, to)	memberNameWithClass(0, number, to, 0)
 #else
-void far plainNameInPlace(char *name);
 #define PLAIN_MEMBER_NAME(number, to)	readableNameOfMemberInto(number, to)
-#define storedClassName(class, to)	classNameTo(class, to)
 #endif
+int far typeAndBitsOf(int number, int *bits);
+void far pascal listClass(int class, list *functions, list *data, address *at);
 void far readableNameOfMemberInto(int number, char *to);
-#ifdef BC30
-int far classInClass(int class, char *name);
-#endif
 void far pascal listObjectMembersInProgram(int type, list *functions, list *data, address *at);
 int far pascal typePointerClass(int type);
 int far pascal trueSize(int type, address *at);
@@ -218,17 +225,24 @@ int far overloadNameHere(sourcePlace *p, int offset);
 char * far pascal buildName(char *name, int class);
 int far differsPrefixes(char *prefix, char *name);
 int far parentNamed(int type, char *name);
+int far pascal typeOfMember(member far *m);
 int far pascal passThunk(address *at, int *added);
 int far hasFarVirtualTable(int class);
 int far keywordsKind(char *to, int bits, int type);
+#ifdef BC30
+void far plainNameInPlace(char *name, int withArguments);
+int far classInClass(int class, char *name);
+#else
+void far plainNameInPlace(char *name);
+#endif
 void far pascal classNameTo(int class, char *to);
 
 /* ---- virtual parents (VIRTBASE.C) */
 int far pointedOffset(int parent, int type, address *at);
+int far offsetOfParent(int parent, int type, address *at);
+int far pascal moduleOfClass(unsigned class);
 #ifdef BC30
 int far pascal visitInParent(address *at, unsigned *offset, int class, unsigned parentsSize);
-void far pascal readVirtualThunk(address *place, int *slot, int *table);
-void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to);
 #else
 int far pascal visitInParent(address *at, unsigned *offset, int class);
 #endif
@@ -236,8 +250,10 @@ int far pascal visitInParent(address *at, unsigned *offset, int class);
 int far noteParentOffset(virtualParent *p);
 #endif
 void far pascal writePointerValue(address *at, typeRecord far *t, char *to);
-int far offsetOfParent(int parent, int type, address *at);
-int far pascal moduleOfClass(unsigned class);
+#ifdef BC30
+void far pascal readVirtualThunk(address *place, int *slot, int *table);
+void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to);
+#endif
 #ifndef BC30
 extern char widthFormat[], widthBehind[];			/* "%d", " : %d". The texts from here to openObject are in CLASSES.C */
 extern char farPointerFormat[], pointerFormat[], offsetFormat[];	/* of pointers to members */
@@ -245,7 +261,9 @@ extern char dynamicText[], constructorText[], destructorText[];	/* Pascal's word
 #endif
 extern char *openObject[], *closeObject[];			/* { and }; in Pascal ( and ) */
 list * far pascal allParents(int class);
+#ifndef BC30
 overload far * far pascal overloadRecordNumber(int number);
+#endif
 #ifdef PROFILER
 #define addressOfMember	tryQualifiedName			/* ADDRTEXT.C has another one, for "::name" */
 #endif

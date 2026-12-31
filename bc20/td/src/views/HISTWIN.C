@@ -90,7 +90,7 @@ int far markSteps(window *w, int what)
 
 #ifdef BC30
 /* line N goes to the clipboard, as the address of its instruction */
-static int far copyStep(int n)
+int far copyStep(int n)
 {
 	address at;
 	clip *c;
@@ -135,7 +135,7 @@ int far markStopLine(window *w, int what)
 
 #ifdef BC30
 /* the same for a place where a key was read */
-static int far copyStop(int n)
+int far copyStop(int n)
 {
 	address at;
 	clip *c;

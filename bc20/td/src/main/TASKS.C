@@ -76,8 +76,12 @@ int far newTask(void (far *run)(void), int stackSize)
 		longjmp(&t->state, 1);
 	}
 #else
+#ifdef BC30
+	taskSwitch(t->number = taskCreate(run, t->stack, stackSize));
+#else
 	t->number = taskCreate(run, t->stack, stackSize);
 	taskSwitch(t->number);
+#endif
 #endif
 	inTask = 0;
 	return t->number;

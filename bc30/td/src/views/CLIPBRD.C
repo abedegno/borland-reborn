@@ -1,5 +1,5 @@
 /* td286 bc30: seg110 */
-/* td bc30: ovr182 */
+/* td bc30: ovr181 ovr182 */
 /* CLIPBRD.C: the clipboard, a list of clips: what each kind of them says, how two are compared, where one came from, and the dialog in which
    the user picks one to paste as text, as an address or as bytes (CLIPBRD.H) */
 #include "CLIPBRD.H"
@@ -115,11 +115,21 @@ int far disposeClip(clip *c)
 {
 	if (c) {
 		switch (c->kind) {
+#ifndef TD286
+		case CK_STRING:
+		case CK_EXPRESSION:
+			dispose(c->of.text);
+			break;
+		case CK_MODULE:
+			dispose(c->of.module.text);
+			break;
+#else
 		case CK_STRING:
 		case CK_MODULE:
 		case CK_EXPRESSION:
 			dispose(c->of.text);
 			break;
+#endif
 		case CK_FILE:
 			dispose(c->of.file.name);
 			dispose(c->of.file.bytes);
@@ -131,6 +141,10 @@ int far disposeClip(clip *c)
 		case CK_BITS:
 			dispose(c->of.value.name);
 			break;
+#ifndef TD286
+		default:
+			break;
+#endif
 		}
 		dispose(c->frozen);
 		dispose(c);
@@ -140,10 +154,32 @@ int far disposeClip(clip *c)
 
 /* for forEach(): 0 when both clips are the same. bug (read, not run): of two pieces of files only the bytes are compared, so the second
    of two equal ones from different places is given up */
-static int far clipsDiffer(clip *a, clip *b)
+#ifdef TD286
+static
+#endif
+int far clipsDiffer(clip *a, clip *b)
 {
 	if (a->kind == b->kind)
 		switch (a->kind) {
+#ifndef TD286
+		case CK_STRING:
+		case CK_EXPRESSION:
+			return strcmp(a->of.text, b->of.text);
+		case CK_MODULE:
+			if (compareAddresses(&a->of.module.at, &b->of.module.at) == 0)
+				return strcmp(a->of.module.text, b->of.module.text);
+			break;
+		case CK_FILE:
+			if (a->of.file.count == b->of.file.count)
+				return memcmp(a->of.file.bytes, b->of.file.bytes, a->of.file.count);
+			break;
+		case CK_CODE:
+		case CK_DATA:
+		case CK_STACK:
+			if (a->of.memory.count == b->of.memory.count)
+				return compareAddresses(&a->of.memory.at, &b->of.memory.at);
+			break;
+#else
 		case CK_MODULE:
 			if (compareAddresses(&a->of.module.at, &b->of.module.at))
 				break;
@@ -160,13 +196,18 @@ static int far clipsDiffer(clip *a, clip *b)
 			if (a->of.memory.count != b->of.memory.count)
 				break;
 			return compareAddresses(&a->of.memory.at, &b->of.memory.at);
+#endif
 		case CK_VALUE:
 		case CK_OWN_VALUE:
 		case CK_REGISTER_VALUE:
 		case CK_BITS:
+#ifndef TD286
+			if (a->of.value.where == b->of.value.where && a->of.value.type == b->of.value.type && a->of.value.mask == b->of.value.mask
+#else
 			if (a->of.value.where != b->of.value.where)
 				break;
 			if (a->of.value.type == b->of.value.type && a->of.value.mask == b->of.value.mask
+#endif
 			&& compareAddresses(&a->of.value.at, &b->of.value.at) == 0) {
 				if (a->of.value.name && b->of.value.name)
 					return strcmp(a->of.value.name, b->of.value.name);
@@ -186,6 +227,10 @@ static int far clipsDiffer(clip *a, clip *b)
 			if (a->of.line.number == b->of.line.number)
 				return 0;
 			break;
+#ifndef TD286
+		default:
+			break;
+#endif
 		}
 	return 1;
 }
@@ -195,6 +240,21 @@ void far addToClipboard(clip *c)
 	if (copyToLog) {
 		describeClip(scratch, c);
 		recordLine(scratch);
+#ifndef TD286
+		disposeClip(c);
+	} else {
+		if (!clipList)
+			clipList = newList(1);
+		if (forEach(clipList, (visitor)clipsDiffer, c)) {
+			if (!addItem(clipList, c))
+				disposeClip(c);
+			else
+				changedKind(W_CLIPBOARD);
+		} else
+			disposeClip(c);
+	}
+}
+#else
 	} else {
 		if (!clipList)
 			clipList = newList(1);
@@ -205,6 +265,7 @@ void far addToClipboard(clip *c)
 	}
 	disposeClip(c);
 }
+#endif
 
 void far removeClip(int n)
 {
@@ -256,21 +317,26 @@ void far describeClip(char *to, clip *c)
 void far clipText(char *to, clip *c)
 {
 #ifndef TD286
-	int count;
-	char *bytes;
 	char *text;
-	int room;
-#else
-	int room;
-	int count;
-	char *bytes;
-	char *text;
-#endif
 	address at;
 	int where;
 	int bits;
 	int n;
 	int width;
+	int room;
+	int count;
+	char *bytes;
+#else
+	int room;
+	int count;
+	char *bytes;
+	char *text;
+	address at;
+	int where;
+	int bits;
+	int n;
+	int width;
+#endif
 
 	*to = 0;
 	if (c) {
@@ -289,8 +355,12 @@ void far clipText(char *to, clip *c)
 				c->of.module.nameKind = symbolicAddress(&c->of.module.at, to + 1, c->of.module.nameKind);
 			}
 			if (shownParts & CF_TEXT) {
+#ifndef TD286
+				if ((n = strlen(to)) < TEXT_ROOM - 5) {
+#else
 				n = strlen(to);
 				if (n < TEXT_ROOM - 5) {
+#endif
 					to[n] = ' ';
 					strncpy(to + n + 1, c->of.module.text, TEXT_ROOM - n - 2);
 					to[TEXT_ROOM - 1] = 0;
@@ -363,10 +433,17 @@ void far clipText(char *to, clip *c)
 		case CK_CONTROL:
 			strcpy(to, describeControlValue(c->of.line.number));
 			break;
+#ifndef TD286
+		default:
+			break;
+#endif
 		}
 	}
 }
 
+#ifndef TD286
+#pragma codeseg CLIPPASTE_TEXT "OVRCODE"
+#endif
 list * far clipboardList(void)
 {
 	if (!clipList)
@@ -375,7 +452,10 @@ list * far clipboardList(void)
 }
 
 /* ---- pasting. The lines of the dialog's list */
-static char * far clipLine(int n, void far *context)
+#ifdef TD286
+static
+#endif
+char * far clipLine(int n, void far *context)
 {
 	clipText(scratch, listItem(clipList, n));
 	return scratch;
@@ -439,6 +519,26 @@ static char * near pascal textOfClip(clip *c, int names)
 	if (c->frozen)
 		return copyText(c->frozen);
 	switch (c->kind) {
+#ifndef TD286
+	case CK_EXPRESSION:
+		text = copyText(c->of.text);
+		break;
+	case CK_MODULE:
+		text = copyText(c->of.module.text);
+		break;
+	case CK_STRING:
+		text = copyText(c->of.text);
+		break;
+	case CK_VALUE:
+	case CK_OWN_VALUE:
+	case CK_REGISTER_VALUE:
+	case CK_BITS:
+		text = copyText(c->of.value.name);
+		break;
+	case CK_FILE:
+		text = copyText(c->of.file.name);
+		break;
+#else
 	case CK_VALUE:
 	case CK_OWN_VALUE:
 	case CK_REGISTER_VALUE:
@@ -451,6 +551,7 @@ static char * near pascal textOfClip(clip *c, int names)
 	case CK_EXPRESSION:
 		text = copyText(c->of.text);
 		break;
+#endif
 	case CK_REGISTER:
 		if (names) {
 			if ((text = registerNameAt(c->of.line.number, c->of.line.wide)) != 0) {
@@ -473,24 +574,44 @@ static char * near pascal textOfClip(clip *c, int names)
 	return text;
 }
 
+#ifndef TD286
+static
+#endif
 void far addressOfClip(clip *c, address *to)
 {
 	switch (c->kind) {
 	case CK_MODULE:
 		*to = c->of.module.at;
 		break;
+#ifndef TD286
+	case CK_ADDRESS:
+		*to = c->of.place.at;
+		break;
+	case CK_CODE:
+	case CK_DATA:
+	case CK_STACK:
+		*to = c->of.memory.at;
+#else
 	case CK_CODE:
 	case CK_DATA:
 	case CK_STACK:
 	case CK_ADDRESS:
 		*to = c->of.memory.at;
+#endif
 		break;
 	case CK_VALUE:
 		*to = c->of.value.at;
 		break;
+#ifndef TD286
+	default:
+		break;
+#endif
 	}
 }
 
+#ifndef TD286
+static
+#endif
 int far bytesOfClip(char **to, clip *c)
 {
 #ifndef TD286
@@ -519,10 +640,14 @@ int far bytesOfClip(char **to, clip *c)
 		readBlock(bytes, &c->of.memory.at, size);
 		break;
 	case CK_REGISTER:
+#ifndef TD286
+		size = c->of.line.wide ? 4 : 2;
+#else
 		if (c->of.line.wide)
 			size = 4;
 		else
 			size = 2;
+#endif
 		bytes = newBlock(size);
 		movmem(registerPlace(c->of.line.number - 1), bytes, size);
 		break;
@@ -546,6 +671,10 @@ int far bytesOfClip(char **to, clip *c)
 		else
 			readMemoryOrRegisters(bytes, &c->of.value.at, c->of.value.where, size);
 		break;
+#ifndef TD286
+	default:
+		break;
+#endif
 	}
 	*to = bytes;
 	return size;
@@ -556,15 +685,15 @@ void far inspectClip(int n)
 {
 #ifndef TD286
 	sourcePlace source;
-	int pane;
-	int number;
+	address code;
 	address data;
 	address at;
 	unsigned sp;
 	int mixed;
+	int pane;
+	int number;
 	clip *c;
 	int current;
-	address code;
 #else
 	int pane;
 	int number;
@@ -655,29 +784,44 @@ void far inspectClip(int n)
 			openCoprocessorWindow(0);
 			selectCoprocessorLine(frontWindow, pane, number);
 			break;
+#ifndef TD286
+		default:
+			break;
+#endif
 		}
 }
 
 /* the buttons for the address and the bytes follow the selected clip */
-static int far pickClipHandler(dialog *d, int item, int event, pickData *p, int key)
+#ifdef TD286
+static
+#endif
+int far pickClipHandler(dialog *d, int item, int event, pickData *p, int key)
 {
 	switch (event) {
-	case DE_PREPARE: {
-		dialogItem *i;
+	case DE_PREPARE:
+		{
+			dialogItem *i;
 
-		i = &d->items[CLIP_LIST];
-		i->of.choice.flags = FIND_NOTHING;
-		i->of.choice.source = &p->lines;
+			i = &d->items[CLIP_LIST];
+			i->of.choice.flags = FIND_NOTHING;
+			i->of.choice.source = &p->lines;
+		}
 		d->title = p->prompt;
 		selectRadioButton(d, TEXT_BUTTON, PF_TEXT);
-#ifndef TD286
-#else
 		break;
-#endif
-	}
 	case DE_CHANGED:
 		(void)0;		/* match: a statement without code was here, or the case would have no entry of its own */
 		break;
+#ifndef TD286				/* match: four cases that do nothing were here; which events they name does not show */
+	case DE_PRESSED:
+		break;
+	case DE_IDLE:
+		break;
+	case DE_CLOSED:
+		break;
+	case DE_OPENED:
+		break;
+#endif
 	case DE_ENTERED:
 		if (item == CLIP_LIST) {
 			clip *c;
@@ -716,7 +860,9 @@ static int far pickClipHandler(dialog *d, int item, int event, pickData *p, int 
 			p->chosen = 0;
 			break;
 		}
+#ifdef TD286				/* match */
 		break;
+#endif
 	}
 	return 0;
 }
@@ -752,8 +898,13 @@ int far bytesToPaste(char **to, int *enters, char *prompt)
 
 	p.pasteAs = PASTE_TEXT;
 	p.prompt = prompt;
+#ifndef TD286
+	if ((p.enters = enters) != 0)
+		*enters = 0;
+#else
 	if ((p.enters = enters) != 0)
 		*p.enters = 0;
+#endif
 	pickClip(&p);
 	return p.chosen ? bytesOfClip(to, listItem(clipList, p.chosen)) : 0;
 }
@@ -778,9 +929,14 @@ char * far clipToPaste(int pasteAs, int *enters, char *prompt)
 
 	p.pasteAs = pasteAs;
 	p.prompt = prompt;
+#ifndef TD286
+	if ((p.enters = enters) != 0)
+		*enters = 0;
+#else
 	p.enters = enters;
 	if (enters)
 		*enters = 0;
+#endif
 	pickClip(&p);
 	if (p.chosen) {
 		c = listItem(clipList, p.chosen);

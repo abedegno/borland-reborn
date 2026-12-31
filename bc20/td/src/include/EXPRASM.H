@@ -38,6 +38,10 @@ int far typeInAssembler(void);				/* the type that is named at exprText, or UNKN
 #define bracketDepth bracketsCount	/* likewise */
 #endif
 extern address *dollarAt;		/* what $ stands for */
+#ifdef TD286
+#define wordsAreNames untouchedNames			/* its name there has to fit another order of the variables */
+#endif
+extern char wordsAreNames;				/* an instruction is read; no operators in words, and names are not cut */
 extern char *sizeNames[];		/* by AK_ */
 
 #define ST_STACK	0		/* "st" */

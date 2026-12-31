@@ -1,5 +1,6 @@
 /* tprof: ovr085 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr094 */
 /* CODEWIN.C: the CPU window. It is what is left of CPUWIN.C of Turbo Debugger: one pane, which shows the program's code.
    New is the mark in front of a line where an area begins, and that a click on a line makes an area there or takes it
    away */
@@ -229,11 +230,11 @@ void far codeLine(char *to, unsigned line, window *w)
 	named.offset = at.offset;
 	named.segment = d->codeSegment;
 	if (!inStub(at.segment) && (kind = nameAddress(&named, s, NAME_ANY)) != 0)
-		found = placeOf(&named, &from);
+		found = PLACE_OF(&named, &from);
 	if (!inStub(at.segment)) {
 		if (adjustSegment(&loaded))
 			kind = nameAddress(&named, s + AREA_COLUMNS, NAME_ANY);
-		found = placeOf(&named, &from);
+		found = PLACE_OF(&named, &from);
 	}
 	*s++ = ' ';
 	*s++ = ' ';
@@ -288,7 +289,7 @@ void far codeLine(char *to, unsigned line, window *w)
 			named.offset += d->lengths[line] = disassemble(&at, asSource ? 0 : column, room);
 			if (asSource) {
 				*column = 0;
-				if (placeOf(&named, &next) > 0 || next.module != from.module)
+				if (PLACE_OF(&named, &next) > 0 || next.module != from.module)
 					sourceLine(&from, column, LINE_ROOM - 1 - (column - text));
 				if (*column)
 					column[-1] = SOURCE_MARK;
@@ -424,9 +425,9 @@ static void far prepareLineTexts(window *w, codePane *p, int first, int count)
 static void far shiftLines(window *w, codePane *p, int by)
 {
 	int height;
+	int i;
 	int first;
 	int n;
-	int i;
 
 	height = insideHeight(w);
 	if (p->changed)
@@ -445,9 +446,15 @@ static void far shiftLines(window *w, codePane *p, int by)
 static void near pascal drawMemoryLine(window *w, codePane *p, int line)
 {
 	place at;
+#ifdef BC30
+	int skip;
+	char colour;
+	char *text;
+#else
 	char colour;
 	char *text;
 	int skip;
+#endif
 
 	at.column = 0;
 	at.row = line;
@@ -795,7 +802,8 @@ void far showLineOfProgram(window *w)
 			while (d->lengths[i] == 0)
 				i++;
 			d->programLine = i + 1;
-			if ((s = listItem(d->code.lines, d->programLine)) != 0)
+			s = listItem(d->code.lines, d->programLine);
+			if (s)
 				s[AREA_COLUMNS + ARROW_PLACE] = lineArrow;
 		}
 	}
@@ -872,7 +880,7 @@ int far showSourceHere(window *w)
 
 	instructionAddress(w, &at);
 	codeToStubSegment(&at);
-	if (placeOf(&at, &from))
+	if (PLACE_OF(&at, &from))
 		return showSourceAt(&from, 0);
 	shortBeep();
 	return 0;

@@ -15,6 +15,20 @@ int far showLocalsOfCall(window *w);			/* "Locals" */
 #endif
 
 /* ---- STACKWIN.C */
+#ifdef BC30					/* match: the order of the entries */
+pairs * far callList(void);				/* stackCalls, up to date */
+void far updateCalls(void);				/* finds the active functions, if staleStack is set */
+void far dropHistory(void);				/* empties the list of active functions. Not of a history */
+void far createCallList(void);
+void far refreshStackWindows(void);			/* the program has stopped */
+void far showActiveCalls(window *w, int what);		/* PS_ */
+int far markCallLine(window *w, int what);		/* PM_ */
+int far callStackKey(window *w, int key);
+int far copyCall(int n, listPane *l);			/* copies line N */
+void far clipCalls(window *w, int what);		/* PC_ */
+void far disposeCallPane(window *w);
+void far addStackPane(window *w);
+#else
 void far disposeCallPane(window *w);
 void far dropHistory(void);				/* empties the list of active functions. Not of a history */
 void far createCallList(void);
@@ -25,8 +39,6 @@ pairs * far callList(void);				/* stackCalls, up to date */
 int far callStackKey(window *w, int key);
 void far showActiveCalls(window *w, int what);		/* PS_ */
 int far markCallLine(window *w, int what);		/* PM_ */
-#ifdef BC30
-void far clipCalls(window *w, int what);		/* PC_ */
 #endif
 
 #endif

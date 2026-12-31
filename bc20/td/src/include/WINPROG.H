@@ -29,5 +29,16 @@ int far moduleOfSegment(unsigned segment);
 extern int symbolsModuleHandle;			/* the module that the symbol table belongs to */
 typedef void (far *segmentVisitor)(int segment, int number, int context);
 void far forEachSegment(segmentVisitor visit, int context);	/* segments of the Windows program */
+#if defined(BC30) && !defined(TD286)
+/* the symbol tables that are kept with their modules, by the path of the module */
+void far forgetTables(void);				/* those of all modules */
+void far keepTable(char *path);				/* puts the current one away */
+int far useTable(char *path);				/* takes the module's; 0 when it has none */
+void far firstTable(void);				/* begins a walk through them with nextTable() of LOADPROG.H */
+#ifdef PROFILER
+void far searchTables(int (far *search)(void *what), int returns, void *what);	/* SEARCH gives 0 when it is not to go on */
+int far hasLinkToWindows(void);				/* a Windows program over the remote link */
+#endif
+#endif
 
 #endif

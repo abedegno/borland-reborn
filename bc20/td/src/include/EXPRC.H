@@ -39,6 +39,9 @@ int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE
 static		/* match: CCASTS.C is in this module there, and the calls before the function know that */
 #endif
 char far readCExpression(void);			/* with its assignments, up to a token that does not belong to it */
+#ifndef TDW			/* match: without it the calls know that the function is in the same segment */
+int far scanCToken(void);			/* the next token: its TK_ */
+#endif
 int far pascal integerTypeForSize(int size, int isUnsigned);	/* only bit 0 of the second one counts */
 
 /* ---- CCASTS.C */

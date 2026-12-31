@@ -5,9 +5,13 @@
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"
 
+#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+extern void far *lastProbe;		/* the last element that findSorted() looked at. ADDRLOOK.C has it */
+#else
 /* variables that the headers declare */
 void far *lastProbe;
 long unusedLong;			/* nothing was found that uses it */
+#endif
 
 /* the first of COUNT elements that compare() finds equal to KEY, or 0 */
 void far * far pascal findFirst(void *key, char far *element, int count, int size, comparison compare)

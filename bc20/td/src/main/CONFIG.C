@@ -65,11 +65,11 @@ static opener openers[W_EVERY] = {	/* for the kinds that need nothing but a plac
 	openRegistersAlone,
 	0, 0,
 	newHistoryWindow
-#ifndef TD286
-	, openMessagesWindowSized
-#endif
 #ifdef BC30
 	, openClipboard
+#endif
+#ifndef TD286
+	, openMessagesWindowSized
 #endif
 };
 #endif
@@ -104,8 +104,8 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 	if (wanted & LOAD_LAYOUT)
 		eraseAllWindows();
 	rectanglesGiven = 1;
-	do {
-		unsigned id;
+	for (;;) {
+		int id;
 		int length;
 		int shape, isCurrent;
 
@@ -254,6 +254,7 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 					if (w.kind < W_EVERY && openers[w.kind])
 						openers[w.kind](SIZE);
 #endif
+					break;
 				}
 				if (shape == ZOOMED)
 					fullOrNormal();
@@ -278,11 +279,16 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 		case CR_LAYOUT_END:
 			done = 1;
 			taken = 0;
+			break;
+		default:
+			break;
 		}
 		/* bug (read, not run): taken is not set for a record that is not known, so not as much is skipped as there is */
 		if (!skipRecord(file, length - taken))
 			*failed = 1;
-	} while (!*failed && !*ended && !done);
+		if (*failed || *ended || done)
+			break;
+	}
 
 	ownScreen.bottom = lastRow;
 	if (!tall || fewLines || !startingUp && !canBeTall()) {
@@ -309,8 +315,8 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 	int textsCleared = 0;
 	int taken;
 
-	do {
-		unsigned id;
+	for (;;) {
+		int id;
 		int length;
 		char text[TEXT_ROOM];
 
@@ -342,10 +348,13 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 		case CR_HISTORY:
 #ifdef PROFILER
 			if (wanted & LOAD_OPTIONS || wanted & LOAD_SWITCHES)
+				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &FIRST_HISTORY);
 #else
 			if (wanted & LOAD_OPTIONS)
-#endif
 				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &FIRST_HISTORY);
+			else
+				break;		/* match: 3.0 has a jump more here than in the cases before */
+#endif
 			break;
 		case CR_DIRECTORY:
 		case CR_EDITOR:
@@ -377,10 +386,15 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 			break;
 		case CR_OPTIONS_END:
 			done = 1;
+			break;
+		default:
+			break;
 		}
 		if (!skipRecord(file, length - taken))
 			*failed = 1;
-	} while (!*failed && !*ended && !done);
+		if (*failed || *ended || done)
+			break;
+	}
 }
 
 /* reads an open configuration file, and closes it. Gives back which LOAD_ were in it, 0 when it is wrong */
@@ -416,9 +430,10 @@ static int near pascal readConfiguration(int file, int wanted)
 			case CR_END:
 				ended = 1;
 			}
-			if (failed || ended)
+			if (!failed && !ended)
+				skipRecord(file, length - taken);
+			else
 				break;
-			skipRecord(file, length - taken);
 		}
 	} else {
 		if (startingUp)
@@ -525,12 +540,13 @@ char * far askForFileToSave(void)
 char * far pickExistingConfiguration(void)
 {
 	register char *name = 0;	/* match: register */
-	register char *longer;	/* match: register */
 	int again = 1;
 
 	while (name == 0 && again) {
 		if ((name = askFileName(FILE_ANY, configurationMask)) != 0) {
 			if (!extensionIn(name)) {
+				char *longer;
+
 				longer = newBlock(strlen(name) + 5);
 				strcpy(longer, name);
 				dispose(name);
@@ -598,17 +614,13 @@ static int far saveWindow(register window *w, int file)	/* match: register */
 				writeRecordToFile(file, CR_LONG_REGISTERS, 0, 0);
 #endif
 			break;
+		default:
+			break;
 		}
 		writeRecordToFile(file, CR_WINDOW_END, 0, 0);
-#if defined(BC30) && !defined(TD286)
-	} else
-		return 0;
-	return 1;
-#else
 		return 1;
 	}
 	return 0;
-#endif
 }
 
 int far storePathName(char *name, int file)
@@ -673,8 +685,8 @@ int far saveConfiguration(char *name, int what)
 /* reads the file NAME, which is disposed of; 0: the one that is in use. Gives back which of WANTED were in it */
 static int near pascal loadConfiguration(char *name, int wanted)
 {
-	int found = 0;
 	int file;
+	int found = 0;
 
 	if (name) {
 		nameConfigurationFile(name);

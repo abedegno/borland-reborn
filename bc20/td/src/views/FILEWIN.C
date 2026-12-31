@@ -119,6 +119,7 @@ int far markFileLine(window *w, int what)
 /* the pane's function for the clipboard: the byte at the cursor, or the marked text or the name there. Bytes can be pasted, too */
 void far clipFile(window *w, int what)
 {
+	char *text;
 	fileData *d = DATA(w);
 
 	if (what == PC_COPY) {
@@ -126,7 +127,6 @@ void far clipFile(window *w, int what)
 
 		if ((c = newZeroed(sizeof(clip))) != 0) {
 			fileData *d = DATA(w);
-			char *text;
 
 			if (d->mode == FM_BYTES) {
 				if ((text = newBlock(1)) != 0) {
@@ -136,24 +136,25 @@ void far clipFile(window *w, int what)
 					c->of.file.bytes = text;
 					c->of.file.count = 1;
 					*text = byteAtCursor(d->view);
-				} else {
-nothing:				dispose(c);
-					return;
-				}
-			} else if ((text = textAtCursor(d->view)) != 0) {
-				c->kind = CK_STRING;
-				c->of.text = text;
-			} else
-				goto nothing;
-			addToClipboard(c);
+					addToClipboard(c);
+				} else
+					dispose(c);
+			} else {
+				text = textAtCursor(d->view);
+				if (text) {
+					c->kind = CK_STRING;
+					c->of.text = text;
+					addToClipboard(c);
+				} else
+					dispose(c);
+			}
 		}
 	} else if (what == PC_PASTE)
 		if (d->mode == FM_BYTES) {
-			char *bytes;
 			int size;
 
-			if ((size = bytesToPaste(&bytes, 0, 0)) != 0)
-				writeBytes(w, d->view, bytes, size);
+			if ((size = bytesToPaste(&text, 0, 0)) != 0)
+				writeBytes(w, d->view, text, size);
 		}
 }
 

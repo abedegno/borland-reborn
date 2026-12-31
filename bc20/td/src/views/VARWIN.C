@@ -42,6 +42,37 @@ typedef struct {
 #define SHOW_MODULE	3		/* of a module that the user has picked */
 #define SHOW_ANOTHER	4		/* another module was picked: it becomes SHOW_MODULE at once */
 
+/* TD286 calls a function as a static one; in the overlays of the other programs it has an entry in the stub */
+#ifdef TD286
+#define LOCAL		static
+#else
+#define LOCAL
+#endif
+
+#ifdef BC30				/* match: the order of the entries */
+int far inspectSelectedGlobal(window *w);
+int far changeGlobal(window *w);
+int far watchSelectedGlobal(window *w);
+int far inspectLocalVariable(window *w);
+int far changeSelectedLocalVariable(window *w);
+int far watchLocalVariable(window *w);
+int far askWhatToShow(window *w);
+LOCAL char * far nameOfGlobal(int number, int any);
+LOCAL char * far nameOfLocal(int n, variables *v);
+LOCAL int far countGlobals(window *w);
+void far variablesClosed(window *w);
+void far showGlobals(window *w, int what);
+void far showLocalList(window *w, int what);
+int far globalsKey(window *w, int key);
+int far useKeyOfLocals(window *w, int key);
+int far markGlobals(window *w, int what);
+int far markInLocals(window *w, int what);
+LOCAL int far copyGlobal(int n);
+void far clipGlobals(window *w, int what);
+LOCAL int far copyLocal(int n, variables *v);
+void far clipLocals(window *w, int what);
+void far addVariablePanes(window *w);
+#else
 int far inspectLocalVariable(window *w);
 int far changeSelectedLocalVariable(window *w);
 int far watchLocalVariable(window *w);
@@ -57,20 +88,12 @@ int far globalsKey(window *w, int key);
 int far markGlobals(window *w, int what);
 void far addVariablePanes(window *w);
 void far variablesClosed(window *w);
-/* TD286 calls a function as a static one; in the overlays of the other programs it has an entry in the stub */
-#ifdef TD286
-#define LOCAL		static
-#else
-#define LOCAL
 #endif
 
+#ifndef BC30
 LOCAL int far countGlobals(window *w);
+#endif
 #ifdef BC30
-static char * far nameOfGlobal(int number, int any);
-static char * far nameOfLocal(int n, variables *v);
-void far clipGlobals(window *w, int what);
-void far clipLocals(window *w, int what);
-
 #define NO_FRAME	0xFFFF		/* BP for showLocalsAt() when it is not known */
 #else
 #define NO_FRAME	0
@@ -185,7 +208,7 @@ int far markInLocals(window *w, int what)
 
 #ifdef BC30
 /* line N goes to the clipboard, as an expression that has its value */
-static int far copyGlobal(int n)
+LOCAL int far copyGlobal(int n)
 {
 	clip *c;
 	char *name;
@@ -211,7 +234,7 @@ void far clipGlobals(window *w, int what)
 }
 
 /* the same for the second pane */
-static int far copyLocal(int n, variables *v)
+LOCAL int far copyLocal(int n, variables *v)
 {
 	clip *c;
 	char *name;
@@ -277,7 +300,7 @@ int far inspectSelectedGlobal(window *w)
 
 #ifdef BC30
 /* a new block with the name in line NUMBER of the first pane, or 0. ANY: of a function, too */
-static char * far nameOfGlobal(int number, int any)
+LOCAL char * far nameOfGlobal(int number, int any)
 {
 	if (number) {
 #ifndef TD286
@@ -362,7 +385,7 @@ int far inspectLocalVariable(window *w)
 
 #ifdef BC30
 /* the same for line N of the second pane */
-static char * far nameOfLocal(int n, variables *v)
+LOCAL char * far nameOfLocal(int n, variables *v)
 {
 	if (n) {
 		char *name;

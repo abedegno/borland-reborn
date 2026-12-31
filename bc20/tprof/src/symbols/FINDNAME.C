@@ -1,10 +1,11 @@
 /* tprof: ovr099 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr107 */
 /* FINDNAME.C: what a name means that the user has typed or that a file of areas has: a routine, a line, or any symbol; and
    the members of classes. The last part is what the profiler needs of VALUES.C of Turbo Debugger */
 #define parserTypes	typesOfDebugger	/* SYMBOLS.H declares the array of Turbo Debugger; see below */
-#include "ADDRTEXT.H"
 #include "CLASSES.H"
+#include "ADDRTEXT.H"
 #include "EXPR.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
@@ -12,13 +13,19 @@
 #undef parserTypes
 
 #define SYMBOL_IS_DATA	18		/* errors: "Symbol %s is a data symbol" */
-#define MEMBER_NAME	40		/* room for the name of a member */
+#ifdef BC30
+#define MEMBER_NAME	82		/* room for the name of a member */
+#else
+#define MEMBER_NAME	40
+#endif
 
 int foundMember;
 int parserTypes;			/* stands for the array of types that the debugger makes itself, for typeNumbered() of
 					   SYMRECS.C. The profiler makes none, and there are only two bytes. That it is an
 					   int is a guess */
+#ifndef BC30
 address endOfCode;
+#endif
 
 /* the symbol NAME that the function at AT can see: in its blocks from the inside out. Gives back the type or UNKNOWN_TYPE,
    and the address in AT */
@@ -105,7 +112,7 @@ int far pascal findSymbolAnywhere(address *at, char *name)
 			return type;
 		if (!at->segment && !at->offset) {
 			first = codeSegmentNumber(correlationRecord(moduleRecordAt(chosenModule)->correlations)->segment);
-			at->segment = first->segment;
+			at->segment = SEGMENT_OF(first);
 			at->offset = first->offset;
 		}
 	}
@@ -124,7 +131,12 @@ int far pascal evaluateRoutine(address *to, char *text, char complain)
 {
 	int kind;
 
-	if ((kind = evaluateLocation(text, 0, to, complain)) != 0) {
+	kind = evaluateLocation(text, 0, to, complain);
+#ifdef BC30
+	if (kind && kind != NAME_ADDRESS) {
+#else
+	if (kind) {
+#endif
 		if (kind == NAME_LINE || isRoutine(foundSymbol))
 			return kind;
 		if (complain)
@@ -202,13 +214,23 @@ static void far pascal skipOver(member far *m, unsigned *offset, int *slot)
 int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
 	char kind)
 {
+#ifdef BC30
+	int found = 0;
 	unsigned offset, base;
 	int first;
 	member far *m;
 	int its;
-	char text[MEMBER_NAME];		/* bug (read, not run): nameText() does not know the size; a
+#else
+	unsigned offset, base;
+	int first;
+	member far *m;
+	int its;
+#endif
+	char text[MEMBER_NAME];		/* bug of 2.0 (read, not run): nameText() does not know the size; a
 					   longer name overwrites ITS, M and the others */
+#ifndef BC30
 	int found = 0;
+#endif
 
 	*mask = 0;
 	if (number) {

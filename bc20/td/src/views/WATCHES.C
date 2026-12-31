@@ -23,25 +23,29 @@
 							   since 3.0; so Ins no longer asks for a watch (read, not run) */
 #define FREE_FOR_WATCH	2048		/* bytes of memory that must be there for another line */
 
+static list *typedWatches;
 static window *painted;			/* the window that is being drawn, for buildWatch() */
 list *watches;
 static char oldLanguage;
-static list *typedWatches;
 
-int far addWatch(void);
-int far editWatch(window *w);
 int far dropCurrentWatch(window *w);
 int far dropAllWatchLines(window *w);
 int far inspectWatchedVariable(window *w);
 int far changeWatched(window *w);
+int far editWatch(window *w);
+int far addWatch(void);
+#ifdef BC30
+void far buildWatch(char *to, char *watch, int width);
+#endif
 void far showWatchList(window *w, int what);
 int far doWatchesKey(window *w, int key);
+int far markWatches(window *w, int what);
 #ifdef BC30
+int far copyWatch(int n);
 void far clipWatches(window *w, int what);
 #else
 int far clickWatches(void);
 #endif
-int far markWatches(window *w, int what);
 void far arrangeWatches(window *w);
 void far disposeWatches(window *w);
 #ifdef BC30
@@ -51,6 +55,9 @@ char * far pascal makeWatchText(char *text);
 #endif
 void far useWatchLanguage(char *watch);
 void far resetLanguage(void);
+#ifdef BC30
+void far watchLine(char *to, char *watch);
+#endif
 int far mostLinesOfWatches(void);
 
 extern menuItem MENU_FAR watchItems[];
@@ -124,7 +131,7 @@ int far markWatches(window *w, int what)
 
 #ifdef BC30
 /* watch N goes to the clipboard. The empty line at the end does not */
-static int far copyWatch(int n)
+int far copyWatch(int n)
 {
 	clip *c;
 	char *watch;
@@ -228,7 +235,7 @@ void far buildWatch(char *to, char *watch)
 
 #ifdef BC30
 /* the same for the window */
-static void far watchLine(char *to, char *watch)
+void far watchLine(char *to, char *watch)
 {
 	buildWatch(to, watch, insideWidth(painted));
 }
@@ -340,11 +347,12 @@ int far storeWatchLine(char *text)
 				if ((nameCase ? stricmp : strcmp)(text, listItem(watches, n)) == 0)
 					break;
 			if (listCount(watches) == n) {
-				if (!insertItem(watches, makeWatchText(text), (*l)->line - 1))
+				if (insertItem(watches, makeWatchText(text), (*l)->line - 1)) {
+					count = listCount(watches);
+					if (tiled && count > 2 && mostLinesOfWatches() + 1 >= count && insideHeight(w) < count - 1)
+						growWatches(w, 1);
+				} else
 					goto failed;
-				count = listCount(watches);
-				if (tiled && count > 2 && mostLinesOfWatches() + 1 >= count && insideHeight(w) < count - 1)
-					growWatches(w, 1);
 			} else {
 				(*l)->line = n;
 				if ((*l)->top > n)

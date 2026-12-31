@@ -257,11 +257,18 @@ void far pascal convertAssigned(char target, char *number)
    bug (read, not run): without a free node it gives the number of one that it has not filled, and no message */
 char far pascal copyTree(char number)
 {
+#ifdef BC30
+	node *from;
+#endif
 	char copy = NO_NODE;
 	node *to;
 
 	if (number != NO_NODE && (copy = treeSize++) < NODES - 1) {
+#ifdef BC30
+		from = &nodeList[number];
+#else
 		node *from = &nodeList[number];
+#endif
 
 		to = &nodeList[copy];
 		*to = *from;

@@ -62,7 +62,8 @@ int far visitConditions(breakRule *r, void *context)
 	return forEach(r->conditions, visitEach, context);
 }
 
-int far stopsAtCondition(breakpoint *b, visitor visit, void *context)
+/* each of these two calls VISIT until it gives 0; the answer is 1 when it did */
+static int far stopsAtCondition(breakpoint *b, visitor visit, void *context)
 {
 	visitEach = visit;
 	ownerOfRule = b;
@@ -74,7 +75,7 @@ int far visitActions(breakRule *r, void *context)
 	return forEach(r->actions, visitEach, context);
 }
 
-int far stopsAtAction(breakpoint *b, visitor visit, void *context)
+static int far stopsAtAction(breakpoint *b, visitor visit, void *context)
 {
 	visitEach = visit;
 	return !forEach(b->rules, (visitor)visitActions, context);
@@ -219,6 +220,9 @@ int far pascal canBreakAt(address *at)
 	return 1;
 }
 
+#ifdef BC30
+static
+#endif
 int far memoryForBreakpoint(void)
 {
 	if (!enoughMemory(256)) {
@@ -325,7 +329,7 @@ int far disposeAction(breakAction *a)
 	return 1;
 }
 
-void far dropHardware(breakCondition *c)
+static void far dropHardware(breakCondition *c)
 {
 	dropHardwareBreak(c->hardware);
 	c->hardware = NO_HARDWARE;
@@ -575,7 +579,8 @@ void far pascal dropHardwareOf(breakpoint *b, breakCondition *c)
 		dropHardware(c);
 }
 
-int far useHardware(breakCondition *c, int passCount)
+/* 0 when the driver does not take it */
+static int far useHardware(breakCondition *c, int passCount)
 {
 	dropHardware(c);
 	if (c->kind == BC_CHANGED && c->when.memory.where < BW_REGISTER)
@@ -664,6 +669,9 @@ int far liftIfIn(breakpoint *b, unsigned segment)
 	return 0;
 }
 
+#ifdef BC30
+static
+#endif
 void far pascal liftTemporaryIn(unsigned segment)
 {
 	if (temporary.IS_SET)
@@ -720,6 +728,67 @@ int far keepAllContents(void)
 	return findBreakpoint((breakpointTest)keepIfWatched, 0);
 #endif
 }
+
+#ifndef TD286
+#ifdef BC30
+/* ---- the same for an action, a condition and a whole breakpoint: 1 always, to go on with the next one */
+
+int far relocateAction(breakAction *a, segmentMove *move)
+{
+	if (a->kind == BA_EXECUTE || a->kind == BA_LOG && *a->what.text)
+		moveSegment(a->what.code, a->what.steps, move);
+	return 1;
+}
+
+int far relocateCondition(breakCondition *c, segmentMove *move)
+{
+	if (c->kind == BC_TRUE)
+		moveSegment(c->when.test.code, c->when.test.steps, move);
+	else if (c->kind == BC_CHANGED && c->when.memory.at.segment == move->from)
+		c->when.memory.at.segment = move->to;
+	return 1;
+}
+
+int far relocate(breakpoint *b, segmentMove *move)
+{
+	if (b->at.segment == move->from)
+		b->at.segment = move->to;
+	stopsAtAction(b, (visitor)relocateAction, move);
+	stopsAtCondition(b, (visitor)relocateCondition, move);
+	return 1;
+}
+#else
+int far relocate(breakpoint *b, segmentMove *move)
+{
+	if (b->at.segment == move->from)
+		b->at.segment = move->to;
+	if (b->condition == BC_TRUE)
+		moveSegment(b->when.test.code, b->when.test.steps, move);
+	else if (b->condition == BC_CHANGED && b->when.memory.at.segment == move->from)
+		b->when.memory.at.segment = move->to;
+	if (b->actionKind == BA_EXECUTE || b->actionKind == BA_LOG && *b->action.text)
+		moveSegment(b->action.code, b->action.steps, move);
+	return 1;
+}
+#endif
+
+/* for forEachSegment(): what the breakpoints have in SEGMENT they have under NUMBER from now on, which stays the same when Windows
+   loads the program again; with BACK the other way round (rememberDlls(), forgetDlls()) */
+void far breakpointsMoved(int segment, int number, int back)
+{
+	segmentMove move;
+
+	if (back) {
+		move.from = number;
+		move.to = segment;
+	} else {
+		move.from = segment;
+		move.to = number;
+	}
+	forEach(breakpoints, (visitor)relocate, &move);
+	relocate(&temporary, &move);
+}
+#endif
 
 #ifdef BC30
 void far addRule(breakpoint *b)
@@ -787,7 +856,13 @@ void far disableGroup(int group)
 }
 
 /* the N-th breakpoint goes into the list of its group, which is made if it is the first one */
+#ifdef TD286
 static void near pascal addToGroup(int n, list *groups)
+#else
+static void near pascal addToGroup(n, groups)
+int n;
+register list *groups;			/* match: register works for a parameter only when it is declared in this way */
+#endif
 {
 #ifndef TD286
 	breakpoint *b;
@@ -808,12 +883,16 @@ static void near pascal addToGroup(int n, list *groups)
 				break;
 			}
 		if (i == groups->count) {
-			breakGroup *g;
+			register breakGroup *g;
 
 			g = newZeroed(sizeof(breakGroup));
 			g->number = b->group;
+#ifdef TD286
 			g->members = newList(1);
 			addItem(g->members, (void *)n);
+#else
+			addItem(g->members = newList(1), (void *)n);
+#endif
 			addItem(groups, g);
 		}
 	}
@@ -869,66 +948,5 @@ int far freeGroup(void)
 			break;
 	disposeGroups(groups);
 	return n;
-}
-#endif
-
-#if !defined(TD286) && (!defined(BC30) || defined(INSTALLER))
-#ifdef BC30
-/* ---- the same for an action, a condition and a whole breakpoint: 1 always, to go on with the next one */
-
-int far relocateAction(breakAction *a, segmentMove *move)
-{
-	if (a->kind == BA_EXECUTE || a->kind == BA_LOG && *a->what.text)
-		moveSegment(a->what.code, a->what.steps, move);
-	return 1;
-}
-
-int far relocateCondition(breakCondition *c, segmentMove *move)
-{
-	if (c->kind == BC_TRUE)
-		moveSegment(c->when.test.code, c->when.test.steps, move);
-	else if (c->kind == BC_CHANGED && c->when.memory.at.segment == move->from)
-		c->when.memory.at.segment = move->to;
-	return 1;
-}
-
-int far relocate(breakpoint *b, segmentMove *move)
-{
-	if (b->at.segment == move->from)
-		b->at.segment = move->to;
-	stopsAtAction(b, (visitor)relocateAction, move);
-	stopsAtCondition(b, (visitor)relocateCondition, move);
-	return 1;
-}
-#else
-int far relocate(breakpoint *b, segmentMove *move)
-{
-	if (b->at.segment == move->from)
-		b->at.segment = move->to;
-	if (b->condition == BC_TRUE)
-		moveSegment(b->when.test.code, b->when.test.steps, move);
-	else if (b->condition == BC_CHANGED && b->when.memory.at.segment == move->from)
-		b->when.memory.at.segment = move->to;
-	if (b->actionKind == BA_EXECUTE || b->actionKind == BA_LOG && *b->action.text)
-		moveSegment(b->action.code, b->action.steps, move);
-	return 1;
-}
-#endif
-
-/* for forEachSegment(): what the breakpoints have in SEGMENT they have under NUMBER from now on, which stays the same when Windows
-   loads the program again; with BACK the other way round (rememberDlls(), forgetDlls()) */
-void far breakpointsMoved(int segment, int number, int back)
-{
-	segmentMove move;
-
-	if (back) {
-		move.from = number;
-		move.to = segment;
-	} else {
-		move.from = segment;
-		move.to = number;
-	}
-	forEach(breakpoints, (visitor)relocate, &move);
-	relocate(&temporary, &move);
 }
 #endif

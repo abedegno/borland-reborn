@@ -4,6 +4,7 @@
 /* installer: -mm -O -d -Z */
 /* opts30: -mm -O -Z -d -B */
 /* td bc30: seg024 */
+/* td bc30 opts: -mm -O -d -Z -Y -B -r- */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"

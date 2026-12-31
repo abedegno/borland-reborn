@@ -34,10 +34,16 @@
 char programState;
 int codeAtExit;
 char wordsKept, cpuType;
-#if defined(TDW) || defined(TD286)
+#if defined(TDW) || defined(TD286) || defined(BC30)
 unsigned exceptionNumber, errorCode;
 #else
 unsigned stackedCodes[2];
+#endif
+
+#if defined(BC30) && !defined(TD286)
+/* RUN.C has them */
+extern char onStopPoint;		/* one instruction runs with the breakpoints away, and then the program */
+extern handler fpuHandlerAtStart;
 #endif
 
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on */
@@ -209,7 +215,7 @@ void far stop(void)
 	asm	mov	word ptr DGROUP:REGS_ES, es
 	asm	mov	word ptr DGROUP:REGS_SS, ss
 	if (programState == PS_EXCEPTION) {
-#if defined(TDW) || defined(TD286)
+#if defined(TDW) || defined(TD286) || defined(BC30)
 		asm	pop	word ptr DGROUP:exceptionNumber
 		asm	pop	word ptr DGROUP:errorCode
 #else

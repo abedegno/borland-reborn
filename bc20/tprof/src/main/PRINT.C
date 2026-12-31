@@ -1,5 +1,6 @@
 /* tprof: ovr070 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr078 */
 /* PRINT.C: prints what the profiler has found: all its open windows, or the modules with their counts. It goes to the printer or
    into a file. Every page has a head of three lines */
 #include <dos.h>
@@ -263,7 +264,8 @@ int far choosePrintToFile(window *w)
 {
 	char *name;
 
-	if ((name = chooseFileName(&headings[PRINT_FILE_NAME], 0, 0, &typedFiles)) != 0 && *name) {
+	name = chooseFileName(&headings[PRINT_FILE_NAME], 0, 0, &typedFiles);
+	if (name && *name) {
 		toPrinter = 0;
 		dispose(printName);
 		printName = name;
@@ -374,6 +376,7 @@ int far printingOptionsDialog(dialog *d, int item, int event, void *context, int
 			printsGraphics = graphics;
 			toPrinter = printerChosen;
 		}
+		break;
 	}
 	return 0;
 }

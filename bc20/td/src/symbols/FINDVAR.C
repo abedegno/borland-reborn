@@ -4,7 +4,7 @@
 /* td286 bc30: seg038 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
-/* td bc30: ovr157 ovr158 */
+/* td bc30: ovr157 ovr158 ovr159 */
 /* FINDVAR.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and
    findAnywhereName() are the ways in; findVisible() looks only where the function at an address can see.
 
@@ -17,6 +17,10 @@
 #include "ASK.H"
 #include "UNMANGLE.H"
 #include "INSPECT.H"
+#if defined(BC30) && !defined(TD286)
+#include "WINPROG.H"
+#include "LOADPROG.H"
+#endif
 
 #ifdef BC30
 #include "NAMEHASH.H"
@@ -169,10 +173,21 @@ int far unitCount(void)
 }
 
 #ifdef BC30
-static variableRange far * far pascal variableRangeAt(int number)
+#ifdef TD286
+static
+#endif
+variableRange far * far pascal variableRangeAt(int number)
 {
 	return recordAt(number, T_VARIABLE_RANGES);
 }
+
+#ifdef TD286
+#define FOUND		goto tried		/* match: the two compilers join the ways out differently */
+#define NOT_FOUND	break
+#else
+#define FOUND		break
+#define NOT_FOUND	found = 0; break
+#endif
 
 /* optimized code keeps a variable in one register here and in another there. The offset of its symbol is then a number of the first
    of its ranges. S gets the place that it has where the program stands; when it has none there, a place on the stack
@@ -182,25 +197,39 @@ int far pascal findOptimized(symbol *s, address *at)
 	int found = 1;
 
 	if (classOf(s) == SC_REGISTER && s->offset >= FIRST_RANGE) {
+#ifdef TD286
 		char kind;
 		variableRange far *range;
 		int number;
 
 		number = s->offset - (FIRST_RANGE - 1);
+#else
+		int number;
+		variableRange far *range;
+		char kind;
+
+		number = s->offset - FIRST_RANGE + 1;
+#endif
 		range = variableRangeAt(number);
 		if (at->segment == programAt.segment)
 			for (;;) {
 				if (range->start <= programAt.offset && range->end >= programAt.offset) {
 					s->offset = range->offset;
 					s->flags = range->flags;
-					goto tried;
+					FOUND;
 				}
-				if (!range->next)
-					break;
+				if (!range->next) {
+					NOT_FOUND;
+				}
 				range = variableRangeAt(range->next);
 			}
+#ifdef TD286
 		found = 0;
 tried:
+#else
+		else
+			found = 0;
+#endif
 		if (!found) {
 			range = variableRangeAt(number);
 			for (;;) {
@@ -435,7 +464,12 @@ static int near pascal classInScope(char *name, address *at, int class)
 #ifdef BC30
 	int known;
 
+#ifdef TD286
 	if ((known = nameNumbered(name)) != 0)
+#else
+	known = nameNumbered(name);
+	if (known)
+#endif
 #endif
 	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
 		return type;
@@ -621,6 +655,26 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 					*scopeFound = -1;
 				goto found;
 			}
+#if defined(BC30) && !defined(TD286)
+	if (name && isWindows()) {
+		savedTable far *t;
+		savedTable far *now;
+
+		now = currentTable;		/* the global symbols of the other modules whose tables are kept */
+		firstTable();
+		while ((t = nextTable()) != 0)
+			if (t != now) {
+				useSavedTable(t);
+				if ((type = findGlobalSymbolNamed(at, name, flags)) != UNKNOWN_TYPE) {
+					if ((unsigned)type > TYPE_TBYTE)
+						type = 0;		/* its number means nothing in the current table */
+					useSavedTable(now);
+					goto found;
+				}
+			}
+		useSavedTable(now);
+	}
+#endif
 	if (listCount(matchingNames))
 		type = chooseMatchSymbol(at, flags);
 found:
@@ -667,22 +721,18 @@ void far pascal numberToDoubleValue(void *x, int id)
 unsigned far pascal frameForScope(int number)
 {
 	pairs *calls;
+#if defined(BC30) && !defined(TD286)
+	pair *p;
+#endif
 	scope far *s;
 
 	if (number && !isNotFunction(s = scopeRecordAt(number))) {
 		while (!s->function && s->parent)
 			s = scopeRecordAt(number = s->parent);
 		if (!isNotFunction(s) && (calls = callList()) != 0) {
-#ifndef TD286
-#ifdef BC30
-			activation *a;
+#if defined(BC30) && !defined(TD286)
 			int n;
-			pair *p;
-#else
-			pair *p;
 			activation *a;
-			int n;
-#endif
 #else
 			pair *p;
 			activation *a;
@@ -798,8 +848,14 @@ int far pascal typeOfObject(address *at, int number)
 }
 #ifdef BC30
 
-/* ---- the functions of a program, a unit or a module, one after the other */
+/* ---- the functions of a program, a unit or a module, one after the other: a third overlay */
+#ifndef TDW
+#pragma codeseg FINDVAR3_TEXT
+#endif
 
+#ifndef TD286
+static
+#endif
 int far pascal isFunctionKind(int kind)
 {
 	return kind == TID_FUNCTION || kind == TID_SPECIAL || kind == TID_PROTOTYPE;
@@ -813,7 +869,11 @@ int far pascal functionPlace(symbol far *s, address *to)
 	if (classOf(s) == SC_STATIC) {
 		isFunction = 0;
 		symbolPlace(s, to);
+#ifdef TD286
 		if (classOf(s) == SC_STATIC) {
+#else
+		if (classOf(s) == SC_STATIC && !isImports(s)) {
+#endif
 			page = holdPageOrMark();
 			if (s->type) {
 				char kind;
@@ -842,12 +902,8 @@ unsigned far pascal moduleSymbolCount(int module)
 {
 	sortedSymbols far *symbols;
 
-#ifndef TD286
-	if ((symbols = *(symbolTable->moduleSymbols + module - 1)) == 0)
-#else
 	symbols = *(symbolTable->moduleSymbols + module - 1);
 	if (!symbols)
-#endif
 		return 0;
 	return symbols->byAddress;
 }

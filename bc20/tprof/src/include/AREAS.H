@@ -13,6 +13,10 @@ typedef struct {
 	unsigned returns : 2;		/* RETURNS_: how the program leaves it */
 	unsigned callers : 2;		/* CALLERS_: whether it is noted who calls it */
 	unsigned action : 2;		/* ACTION_: what happens when the program comes to it */
+#ifdef BC30
+	unsigned hidden : 1;		/* 1: the Execution Profile window leaves it out */
+	unsigned isWindowProcedure : 1;	/* the messages that come to it are counted, too */
+#endif
 } areaOptions;
 
 /* ---- an area: 17 bytes. They lie by address, and areasByName has their numbers in the order of names */
@@ -23,11 +27,18 @@ typedef struct {
 	unsigned char file;		/* NAME_LINE: the file, counted among those of the module */
 	int name;			/* the number of its symbol's name (nameText()), or the line for NAME_LINE */
 	unsigned length;		/* bytes; TO_THE_END (areaAround() looks at it) */
-	areaOptions options;		/* one byte */
+	areaOptions options;		/* one byte; from 3.0 on two */
+#ifndef BC30
 	char hidden;			/* 1: the Execution Profile window leaves it out: PROFWIN.C sets it */
+#endif
 	char instruction;		/* the program's byte that the INT 3 has replaced: plantAreas(), liftAreas() */
 	int counter;			/* the number of its counter, from 1; before assignCounters() it may be out of date */
 } area;
+#ifdef BC30
+#define HIDDEN(a)	(a)->options.hidden
+#else
+#define HIDDEN(a)	(a)->hidden
+#endif
 #define TO_THE_END	0xFFFF		/* everything up to 64 KB */
 
 /* describeAreaLine() has the names in quotes */
@@ -61,9 +72,15 @@ typedef struct {
 					   longestCall */
 	unsigned long time;		/* in ticks (leaveArea()) */
 	unsigned long longest;		/* the time of the longest call */
+#ifdef BC30
+	unsigned long longestCall;
+	callerRecord *callers;
+	unsigned long timeBefore;
+#else
 	unsigned long timeBefore;	/* time as it was when the program came to the area (atBreakpoint()) */
 	unsigned long longestCall;	/* the number of the call that was longest */
 	callerRecord *callers;
+#endif
 } counter;
 #define CALLER_SIZE(depth)	(sizeof(callerRecord) + ((depth) ? ((depth) - 1) * sizeof(area far *) : 0))
 
@@ -82,6 +99,7 @@ typedef int (far *farComparison)(void far *a, void far *b);
 #define OPTION_TIMING	0
 #define OPTION_CALLERS	1
 #define OPTION_ACTION	2
+#define OPTION_WINDOW_PROCEDURE 3	/* from 3.0 on */
 
 #define TOO_MANY_AREAS	0		/* errors: "Maximum number of areas has been reached" */
 
@@ -96,27 +114,32 @@ extern int far *areasByName;		/* numbers of areas from 0 */
 extern char areasUnordered;		/* areas have been added at the end, for sortAreas() */
 extern int maxAreas;			/* 0: as many as the program needs */
 extern int areaTotal;
-int far pascal createAreas(char which, address *at, int file, int line);	/* 0: there was no room for all */
-void far pascal discardTheAreas(char which, address *at);
-int far compareAreasByNumbers(int far *a, int far *b);
 area far * far pascal areaAtPlace(int number);				/* from 0, by address */
 area far * far pascal areaByName(int number);				/* from 0, by name */
+int far pascal createAreas(char which, address *at, int file, int line);	/* 0: there was no room for all */
+void far pascal discardTheAreas(char which, address *at);
 void far pascal setAreaOptions(char which, address *at, char option, char value);
-void far pascal readCountsOfArea(long *calls, long *time, long *longest, long *longestCall, int ofArea);
-void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, int ofArea);
-void far sortAreas(void);						/* and finds their lengths */
 int far pascal routineLines(address *at, int add);
 int far * far pascal lookUpByName(area far *a);
-int far pascal compareTwoNames(area far *a, area far *b);
-void far assignCounters(void);
-int far compareCounters(counter far *a, counter far *b);
+void far pascal readCountsOfArea(long *calls, long *time, long *longest, long *longestCall, int ofArea);
+void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, int ofArea);
 void far pascal readCallersOf(int file, int ofArea);
 int far pascal saveCallersOf(int file, int ofArea);			/* 1 when it went well. It begins with one of these: */
 #define AR_CALLERS	0x2008		/* empty: callers follow, for readCallersOf() */
 #define AR_NO_CALLERS	0x200D		/* empty: that is all */
-int far pascal compareToCounters(address *at, counter far *c);
-int far pascal compareWithNumbered(area *a, int far *number);
-int far compareAreaAddresses(area far *a, area far *b);
+int far pascal compareTwoNames(area far *a, area far *b);
+void far sortAreas(void);						/* and finds their lengths */
 void far pascal dropArea(area far *a);
+void far assignCounters(void);
+#ifdef BC30
+void far forEachWindowProcedure(void (far *visit)(area far *a));
+#endif
+int far pascal compareWithNumbered(area *a, int far *number);
+int far compareAreasByNumbers(int far *a, int far *b);
+int far compareAreaAddresses(area far *a, area far *b);
+int far compareCounters(counter far *a, counter far *b);
+int far pascal compareToCounters(address *at, counter far *c);
+#ifdef BC30
+#endif
 
 #endif
