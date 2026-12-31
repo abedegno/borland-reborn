@@ -22,8 +22,12 @@
 #include "TEXTS.H"
 
 /* variables that the headers declare */
+#ifdef BC30
+int topicLengths[700];
+#else
 int topicLengths[646];			/* HELP_TOPICS. HELP.H, which calls it far, is not read here: in Turbo Debugger for
 						   Windows it lies in DGROUP, as a near variable does */
+#endif
 
 /* texts that are used more than once */
 static char startEditor[] = "Start external editor or modify file directly";

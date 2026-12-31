@@ -6,6 +6,9 @@
 
 /* ---- strings (STRINGS.C) */
 char * far pascal copyText(char *s);	/* a new block with the same text; 0 for 0 */
+#ifdef BC30
+char * far pascal copyWithLanguage(char *s);	/* the same for an expression, with the language of now behind the final zero */
+#endif
 void far pascal assignString(char **to, char *s);	/* a copy of S takes the place of *TO, which is disposed of */
 void * far pascal cloneBlock(void *from, unsigned size);	/* a new block with the same bytes */
 void far pascal lowerCase(char *s);

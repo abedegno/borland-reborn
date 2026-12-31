@@ -18,6 +18,11 @@ typedef int (far *breakpointTest)(breakpoint *b, void *context);
 static char planted = 0;			/* the INT3s are in the program */
 static breakpoint temporary = { 0 };		/* where the program has to come back to the debugger */
 static list *breakpoints = 0;
+#ifdef BC30
+#define IS_SET	group				/* what tells that there is a temporary breakpoint */
+#else
+#define IS_SET	passCount
+#endif
 
 void far startBreakpoints(void)
 {
@@ -43,6 +48,62 @@ static int near pascal findBreakpoint(breakpointTest test, void *context)
 	return 0;
 }
 
+#ifdef BC30
+/* ---- through all conditions, or all actions, of a breakpoint, until one gives 0 */
+
+static visitor visitEach;
+static breakpoint *ownerOfRule;		/* for tryHardware(), as the next one */
+static breakRule *visitedRule;
+
+int far visitConditions(breakRule *r, void *context)
+{
+	visitedRule = r;
+	return forEach(r->conditions, visitEach, context);
+}
+
+int far stopsAtCondition(breakpoint *b, visitor visit, void *context)
+{
+	visitEach = visit;
+	ownerOfRule = b;
+	return !forEach(b->rules, (visitor)visitConditions, context);
+}
+
+int far visitActions(breakRule *r, void *context)
+{
+	return forEach(r->actions, visitEach, context);
+}
+
+int far stopsAtAction(breakpoint *b, visitor visit, void *context)
+{
+	visitEach = visit;
+	return !forEach(b->rules, (visitor)visitActions, context);
+}
+
+static int near pascal isOff(breakpoint *b)
+{
+	return b->disabled != 0;
+}
+
+int far isAt(breakpoint *b, address *at)
+{
+	return !b->isGlobal && compareAddresses(&b->at, at) == 0;
+}
+
+int far pascal breakpointOrDisabledAt(address *at)
+{
+	return findBreakpoint((breakpointTest)isAt, at);
+}
+
+int far pascal breakpointAt(address *at)
+{
+	int n;
+
+	n = breakpointOrDisabledAt(at);
+	if (n && !isOff(breakpointNumbered(n)))
+		return n;
+	return 0;
+}
+#else
 static int near pascal isOff(breakpoint *b)
 {
 	return b->disabled || b->condition == BC_NOT_SET;
@@ -57,10 +118,11 @@ int far pascal breakpointAt(address *at)
 {
 	return findBreakpoint((breakpointTest)isAt, at);
 }
+#endif
 
 int far pascal isTemporary(address *at)
 {
-	if (temporary.passCount == 0)
+	if (temporary.IS_SET == 0)
 		return 0;
 	return isAt(&temporary, at);
 }
@@ -79,12 +141,23 @@ int far pascal breakpointAtPlace(sourcePlace *place)
 	return findBreakpoint((breakpointTest)isAtPlace, place);
 }
 
+#ifdef BC30
+int far hasOtherNumber(breakCondition *c, int hardware)
+{
+	return c->hardware != hardware;
+}
+
+#endif
 /* the global ones are the first in the list */
 int far hasNumber(breakpoint *b, int hardware)
 {
 	if (!b->isGlobal)
 		return -1;
+#ifdef BC30
+	return !isOff(b) && stopsAtCondition(b, (visitor)hasOtherNumber, (void *)hardware);
+#else
 	return !isOff(b) && b->u.hardware == hardware;
+#endif
 }
 
 int far pascal breakpointOfHardware(int hardware)
@@ -97,7 +170,11 @@ void far pascal toggleBreakpoint(address *at)
 	if (breakpointAt(at))
 		clearBreakpoint(at);
 	else
+#ifdef BC30
+		setBreakpoint(at, 0);
+#else
 		setBreakpoint(at);
+#endif
 }
 
 int far isBehind(breakpoint *b, address *at)
@@ -106,12 +183,21 @@ int far isBehind(breakpoint *b, address *at)
 }
 
 /* put a new breakpoint into the list; its number */
+#ifdef BC30
+static int near pascal insertBreakpoint(breakpoint *b, int group)
+#else
 static int near pascal insertBreakpoint(breakpoint *b)
+#endif
 {
 	int n;
 
 	b->nameKind = NAME_ANY;
+#ifdef BC30
+	b->rules = 0;
+	b->group = group ? group : freeGroup();
+#else
 	b->passCount = 1;
+#endif
 	if ((n = findBreakpoint((breakpointTest)isBehind, b)) == 0)
 		n = breakpoints->count + 1;
 	if (insertItem(breakpoints, b, n - 1)) {
@@ -142,7 +228,11 @@ int far memoryForBreakpoint(void)
 }
 
 /* a new breakpoint at an address, in the place of one that is there */
+#ifdef BC30
+int far pascal setBreakpoint(address *at, int group)
+#else
 int far pascal setBreakpoint(address *at)
+#endif
 {
 	breakpoint *b;
 
@@ -153,9 +243,13 @@ int far pascal setBreakpoint(address *at)
 		b = newZeroed(sizeof(breakpoint));
 		if (b) {
 			b->at = *at;
-			if (placeOf(at, &b->u.place) <= 0)
+			if (PLACE_OF(at, &b->u.place) <= 0)
 				setmem(&b->u.place, sizeof(sourcePlace), 0);
+#ifdef BC30
+			return insertBreakpoint(b, group);
+#else
 			return insertBreakpoint(b);
+#endif
 		}
 	}
 	return 0;
@@ -188,20 +282,28 @@ int far newGlobalBreakpoint(void)
 		b = newZeroed(sizeof(breakpoint));
 		if (b) {
 			b->isGlobal = 1;
+#ifdef BC30
+			b->at.offset = freeNumber();
+			b->u.hardware = NO_HARDWARE;
+			return insertBreakpoint(b, 0);
+#else
 			b->condition = BC_NOT_SET;
 			b->at.offset = freeNumber();
 			b->u.hardware = NO_HARDWARE;
 			return insertBreakpoint(b);
+#endif
 		}
 	}
 	return 0;
 }
 
+#ifndef BC30
 static int near pascal isInHardware(breakpoint *b)
 {
 	return b->isGlobal && b->u.hardware != NO_HARDWARE;
 }
 
+#endif
 /* the old parts are disposed of. The caller sets the two counts */
 void far pascal setExpression(expression *e, char *text, void *code, void *types)
 {
@@ -213,6 +315,60 @@ void far pascal setExpression(expression *e, char *text, void *code, void *types
 	e->types = types;
 }
 
+#ifdef BC30
+int far disposeAction(breakAction *a)
+{
+	setExpression(&a->what, 0, 0, 0);
+	dispose(a->format);
+	dispose(a);
+	return 1;
+}
+
+void far dropHardware(breakCondition *c)
+{
+	dropHardwareBreak(c->hardware);
+	c->hardware = NO_HARDWARE;
+}
+
+int far isWithoutHardware(breakCondition *c)
+{
+	return c->kind != BC_HARDWARE && c->kind != BC_CHANGED || c->hardware == NO_HARDWARE;
+}
+
+int far disposeCondition(breakCondition *c)
+{
+	if (c) {
+		if (!isWithoutHardware(c))
+			dropHardware(c);
+		if (c->kind == BC_HARDWARE) {
+			dispose(c->when.hardware.addressText);
+			dispose(c->when.hardware.dataText);
+		} else {
+			setExpression(&c->when.test, 0, 0, 0);
+			dispose(c->when.memory.contents);
+		}
+		dispose(c);
+	}
+	return 1;
+}
+
+int far disposeRuleParts(breakRule *r)
+{
+	forEach(r->actions, (visitor)disposeAction, 0);
+	disposeList(r->actions);
+	forEach(r->conditions, (visitor)disposeCondition, 0);
+	disposeList(r->conditions);
+	return 1;
+}
+
+/* bug (read, not run): the records of the rules are never given back */
+int far disposeBreakpoint(breakpoint *b)
+{
+	forEach(b->rules, (visitor)disposeRuleParts, 0);
+	disposeList(b->rules);
+	return 1;
+}
+#else
 /* dispose of what a breakpoint points to, and of its hardware; the record itself is left.
    bug (read, not run): format is never given back. And a BC_CHANGED that the hardware watches is taken for a BC_HARDWARE, so
    the text and the contents of it are not given back either */
@@ -229,6 +385,7 @@ int far disposeBreakpoint(breakpoint *b)
 	dropHardware(b);
 	return 1;
 }
+#endif
 
 int far clearIfAt(breakpoint *b, address *at, int n)
 {
@@ -280,7 +437,7 @@ void far plantBreakpoints(void)
 	int n;
 
 	forEach(breakpoints, (visitor)plantBreakpoint, 0);
-	if (temporary.passCount) {
+	if (temporary.IS_SET) {
 		if ((n = breakpointAt(&temporary.at)) != 0)
 			temporary.savedByte = breakpointNumbered(n)->savedByte;
 		else
@@ -305,7 +462,7 @@ int far liftBreakpoint(breakpoint *b)
 
 void far liftTemporary(void)
 {
-	if (temporary.passCount)
+	if (temporary.IS_SET)
 		liftBreakpoint(&temporary);
 }
 
@@ -319,12 +476,12 @@ void far liftBreakpoints(void)
 		liftTemporary();
 		planted = 0;
 	}
-	temporary.passCount = 0;
+	temporary.IS_SET = 0;
 }
 
 void far pascal setTemporary(address *at)
 {
-	temporary.passCount = 1;
+	temporary.IS_SET = 1;
 	temporary.at = *at;
 }
 
@@ -343,19 +500,63 @@ breakpoint * far pascal breakpointNumbered(int n)
 	return listItem(breakpoints, n);
 }
 
+#ifdef BC30
+int far isInHardware(breakpoint *b)
+{
+	if (!isOff(b) && b->isGlobal && b->u.hardware == NO_HARDWARE)
+		return stopsAtCondition(b, (visitor)isWithoutHardware, 0);
+	return 0;
+}
+
+/* for stopsAtCondition(): give it to the hardware, or take it away */
+int far tryHardware(breakCondition *c, int off)
+{
+	if (off) {
+		if (c->hardware != NO_HARDWARE)
+			dropHardware(c);
+	} else if (c->kind == BC_HARDWARE || c->kind == BC_CHANGED)
+		useHardwareFor(ownerOfRule, c, visitedRule->passCount);
+	return 1;
+}
+
+void far switchHardware(breakpoint *b, int off)
+{
+	if (b->isGlobal && b->u.hardware == NO_HARDWARE)
+		stopsAtCondition(b, (visitor)tryHardware, (void *)off);
+}
+
+#endif
 /* its line in the list of breakpoints */
 void far breakpointText(char *to, breakpoint *b)
 {
 	if (!b->isGlobal)
+#ifdef BC30
+		b->nameKind = symbolicAddressWithClass(&b->at, to, b->nameKind);
+	else
+		sprintf(to, "Global_%d%c", b->at.offset, isInHardware(b) ? '*' : ' ');
+#else
 		b->nameKind = symbolicAddress(&b->at, to, b->nameKind);
 	else
 		sprintf(to, "Global_%d%c", b->at.offset, b->u.hardware == NO_HARDWARE ? ' ' : '*');
+#endif
 }
 
+#ifdef BC30
+int far isWithHardware(breakCondition *c)
+{
+	return !isWithoutHardware(c);
+}
+
+#endif
 int far isStepped(breakpoint *b)
 {
-	if (!isOff(b) && b->isGlobal && b->u.hardware == NO_HARDWARE)
+	if (!isOff(b) && b->isGlobal && b->u.hardware == NO_HARDWARE) {
+#ifdef BC30
+		if (listCount(b->rules))
+			return stopsAtCondition(b, (visitor)isWithHardware, 0);
+#endif
 		return 1;
+	}
 	if (!b->isGlobal)
 		return -1;
 	return 0;
@@ -366,6 +567,31 @@ int far needsStepping(void)
 	return findBreakpoint((breakpointTest)isStepped, 0);
 }
 
+#ifdef BC30
+void far pascal dropHardwareOf(breakpoint *b, breakCondition *c)
+{
+	if (b->isGlobal && c->hardware != NO_HARDWARE)
+		dropHardware(c);
+}
+
+int far useHardware(breakCondition *c, int passCount)
+{
+	dropHardware(c);
+	if (c->kind == BC_CHANGED && c->when.memory.where < BW_REGISTER)
+		c->hardware = watchMemoryBreak(c, passCount);
+	else if (c->kind == BC_HARDWARE)
+		c->hardware = setInHardware(c);
+	return c->hardware >= 0;
+}
+
+void far pascal useHardwareFor(breakpoint *b, breakCondition *c, int passCount)
+{
+	if (hasHardware && b->isGlobal && b->disabled != 1)
+		useHardware(c, passCount);
+	else
+		c->hardware = NO_HARDWARE;
+}
+#else
 void far pascal dropHardware(breakpoint *b)
 {
 	if (isInHardware(b)) {
@@ -384,6 +610,7 @@ void far pascal useHardware(breakpoint *b)
 			b->u.hardware = setInHardware(b);
 	}
 }
+#endif
 
 /* these are for findBreakpoint(), and give 0 so that it goes through all */
 int far plantIfIn(breakpoint *b, unsigned segment)
@@ -395,7 +622,7 @@ int far plantIfIn(breakpoint *b, unsigned segment)
 
 void far pascal plantTemporaryIn(unsigned segment)
 {
-	if (temporary.passCount)
+	if (temporary.IS_SET)
 		plantIfIn(&temporary, segment);
 }
 
@@ -438,7 +665,7 @@ int far liftIfIn(breakpoint *b, unsigned segment)
 
 void far pascal liftTemporaryIn(unsigned segment)
 {
-	if (temporary.passCount)
+	if (temporary.IS_SET)
 		liftIfIn(&temporary, segment);
 }
 
@@ -450,6 +677,24 @@ void far pascal liftFrom(unsigned segment)
 }
 
 /* remember what the memory of a BC_CHANGED holds now */
+#ifdef BC30
+void far keepContents(breakCondition *c)
+{
+	readMemoryOrRegisters(c->when.memory.contents, &c->when.memory.at, c->when.memory.where > BW_MEMORY, c->when.memory.size);
+}
+
+int far keepIfWatched(breakCondition *c)
+{
+	if (c->kind == BC_CHANGED)
+		keepContents(c);
+	return 1;
+}
+
+int far keepContentsOf(breakpoint *b)
+{
+	return stopsAtCondition(b, (visitor)keepIfWatched, 0);
+}
+#else
 void far keepContents(breakpoint *b)
 {
 	if (b->when.memory.where > BW_MEMORY)
@@ -464,11 +709,157 @@ int far keepIfWatched(breakpoint *b)
 		keepContents(b);
 	return 0;
 }
+#endif
 
 int far keepAllContents(void)
 {
+#ifdef BC30
+	return findBreakpoint((breakpointTest)keepContentsOf, 0);
+#else
 	return findBreakpoint((breakpointTest)keepIfWatched, 0);
+#endif
 }
+
+#ifdef BC30
+void far addRule(breakpoint *b)
+{
+	breakRule *r;
+
+	r = newZeroed(sizeof(breakRule));
+	r->passCount = 1;
+	if (b->rules == 0)
+		b->rules = newList(1);
+	addItem(b->rules, r);
+}
+
+void far disposeRule(breakRule *r)
+{
+	if (r) {
+		disposeRuleParts(r);
+		dispose(r);
+	}
+}
+
+/* ---- groups of breakpoints */
+
+int far enableIfIn(breakpoint *b, int group)
+{
+	if (b->group == group)
+		b->disabled = 0;
+	return 0;
+}
+
+int far disableIfIn(breakpoint *b, int group)
+{
+	if (b->group == group)
+		b->disabled = 1;
+	return 0;
+}
+
+void far clearGroup(int group)
+{
+	int n;
+	int count;
+
+	count = listCount(breakpoints);
+	for (n = count; n > 0; n--) {
+		breakpoint *b;
+
+		b = breakpointNumbered(n);
+		if (b->group == group) {
+			disposeBreakpoint(b);
+			removeRange(breakpoints, n, 1, 1);
+		}
+	}
+	changedKind(W_BREAKPOINTS);
+}
+
+/* bug (read, not run): the hardware is not told, so it goes on watching for a breakpoint that is disabled here */
+void far enableGroup(int group)
+{
+	findBreakpoint((breakpointTest)enableIfIn, (void *)group);
+}
+
+void far disableGroup(int group)
+{
+	findBreakpoint((breakpointTest)disableIfIn, (void *)group);
+}
+
+/* the N-th breakpoint goes into the list of its group, which is made if it is the first one */
+static void near pascal addToGroup(int n, list *groups)
+{
+	unsigned i;
+	breakpoint *b;
+
+	b = breakpointNumbered(n);
+	if (groups) {
+		breakGroup **next;
+
+		next = (breakGroup **)groups->items;
+		for (i = 0; i < groups->count; i++, next++)
+			if ((*next)->number == b->group) {
+				addItem((*next)->members, (void *)n);
+				break;
+			}
+		if (i == groups->count) {
+			breakGroup *g;
+
+			g = newZeroed(sizeof(breakGroup));
+			g->number = b->group;
+			g->members = newList(1);
+			addItem(g->members, (void *)n);
+			addItem(groups, g);
+		}
+	}
+}
+
+int far compareGroups(breakGroup **a, breakGroup **b)
+{
+	return (*a)->number - (*b)->number;
+}
+
+list * far groupsOfBreakpoints(void)
+{
+	list *groups;
+	int n;
+	int count;
+
+	groups = newList(5);
+	count = listCount(breakpoints);
+	for (n = 1; n <= count; n++)
+		addToGroup(n, groups);
+	sortList(groups, (int (far *)(void *, void *))compareGroups);
+	return groups;
+}
+
+int far disposeGroup(breakGroup *g)
+{
+	disposeList(g->members);
+	dispose(g);
+	return 1;
+}
+
+void far disposeGroups(list *groups)
+{
+	forEach(groups, (visitor)disposeGroup, 0);
+	disposeList(groups);
+}
+
+int far freeGroup(void)
+{
+	int n;
+	list *groups;
+	breakGroup **next;
+
+	groups = groupsOfBreakpoints();
+	next = (breakGroup **)groups->items;
+	for (n = 1; groups->count >= n; n++, next++)
+		if ((*next)->number != n)
+			break;
+	disposeGroups(groups);
+	return n;
+}
+#endif
 
 #ifndef TD286
 int far relocate(breakpoint *b, segmentMove *move)

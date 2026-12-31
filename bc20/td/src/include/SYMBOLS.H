@@ -25,7 +25,7 @@ extern unsigned char nameCase;	/* CASE_ */
 #define parserTypes	privateTypes		/* match: the linker's name; see EXPR.H */
 #endif
 extern typeBuffer parserTypes[];	/* types that no symbol table has: the parsers make them, for casts and pointers */
-#define FIRST_OWN_TYPE	32001	/* the number of the first one */
+#define FIRST_OWN_TYPE	BY_VERSION(32001, 65000U)	/* the number of the first one */
 int far pascal findSourceFile(char *to, sourcePlace *place);
 char * far pascal moduleNameAt(int number);
 char * far fullNameOfNumber(int number);
@@ -127,11 +127,32 @@ extern sourcePlace programPlace;	/* where the program stands */
 extern address programAt;		/* the same as an address */
 extern address lineAfter;		/* rangeForLineAddress() leaves here where the line ends ... */
 extern sourcePlace nextLinePlace;	/* ... and what comes there; line 0 when nothing is known */
+#ifdef BC30
+int far pascal placeOf(address *at, sourcePlace *p, unsigned *lineStart);	/* LINESTART: 0, or it gets where the line's code begins */
+#define PLACE_OF(at, p)		placeOf(at, p, 0)
+#else
 int far pascal placeOf(address *at, sourcePlace *p);
+#define PLACE_OF		placeOf
+#endif
 char far pascal symbolicAddress(address *at, char *to, char what);
+#ifdef BC30
+char far pascal symbolicAddressWithClass(address *at, char *to, char what);	/* and the class of a member function behind it */
+#endif
 int far pascal rangeForLineAddress(address *at, unsigned *start, int *length);
 symbol far * far pascal globalSymbolOf(address *at);
+#ifdef BC30
+typedef struct {			/* a line can have code in several places, as in a template */
+	address at;
+	int distance;			/* so many lines behind the one that was wanted */
+	int how;			/* the result of positionOfLine() */
+} lineCode;
+int far pascal positionOfLine(address *to, sourcePlace *p, list *all);	/* ALL: 0, or it gets a lineCode for each place */
+#define POSITION_OF(to, p)	positionOfLine(to, p, 0)
+int far chooseAddress(list *all, address *to);		/* the user picks one of these places. 0 for Esc */
+#else
 int far pascal positionOfLine(address *to, sourcePlace *p);
+#define POSITION_OF	positionOfLine
+#endif
 moduleRecord far * far pascal moduleOfAddress(address *at);
 #ifndef TDW
 int far pascal compareLineOffset(unsigned offset, lineRecord far *line);
@@ -162,6 +183,9 @@ int far pascal nameAddress(address *at, char *to, char what);
 
 /* ---- lists of names (NAMELIST.C) */
 list * far namesBeginning(char *with);
+#ifdef BC30
+int far compilerOptionsOf(int module);		/* the options that the compiler had, when the table knows them, or 0 */
+#endif
 #ifndef TDW
 int far pascal comparePrefix(char *prefix, unsigned far *number);
 #endif

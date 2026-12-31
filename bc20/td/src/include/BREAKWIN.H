@@ -7,15 +7,29 @@
 
 /* ---- BREAKWIN.C. The window has a list of the breakpoints, which is its first pane, and beside it a
    description of the selected one */
+#ifdef BC30
+void far pascal logAction(breakpoint *b, breakAction *a);	/* for a BA_LOG: the place and the value go to the log */
+#else
 void far pascal logAction(breakpoint *b);		/* for a BA_LOG: its place and the value go to the log */
+#endif
 breakpoint * far pascal selectedBreakpoint(window *w);	/* or 0 */
 int far pascal openBreakpointWindow(int n, place *size);	/* with the N-th one selected. SIZE may be 0; 0 when it
 							   cannot be opened */
 void far showBreakpointList(void);			/* the command of the View menu */
 int far pascal addressOfCurrentEntry(window *w, address *to);	/* 0 when the selected one is global */
+#ifdef BC30
+typedef struct {				/* the rule that is made or changed */
+	breakpoint *b;
+	breakRule *rule;
+} rulePlace;
+/* N: the number of the condition that is changed, or 0 for a new one */
+int far breakOnMemory(char *text, rulePlace *p, int n);
+int far setConditionTrue(char *text, rulePlace *p, int n);
+#else
 int far breakOnMemory(char *text, breakpoint *b);	/* "address, count" becomes the condition. 0 when it is wrong; a
 							   message was shown then. TEXT is a new block, here and below */
 int far setConditionTrue(char *text, breakpoint *b);	/* the same with an expression that has to be true */
+#endif
 void far pascal codeAtHere(address *to);		/* the code that the current window shows at its cursor, or 0:0 */
 int far editBreakpointOptions(void);			/* of the selected breakpoint */
 void far changeBreakpointDialog(int n);			/* the same dialog for a new one, which begins like the N-th; or 0 */
@@ -31,11 +45,19 @@ int far allowBreakpointClicks(void);
 extern signed char showsDraft;		/* the window describes `draft' ... */
 #define DRAFT_OFF	(-1)		/* ... if it is not this */
 #define DRAFT_ON	1
+#ifdef BC30
+extern breakCondition draft;
+#else
 extern breakpoint draft;		/* what the dialog for hardware breakpoints has made until now */
+#endif
 
 /* ---- HWDIALOG.C */
 void far addHardwareBreakpoint(void);	/* the command of the Breakpoints menu */
+#ifdef BC30
+int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount);	/* 0 when the user gave up */
+#else
 int far setHardwareOptions(void);	/* of the selected breakpoint, which must be a global one */
+#endif
 extern char *accessTexts[];		/* by HA_ */
 extern char *matchTexts[];		/* by HM_ */
 

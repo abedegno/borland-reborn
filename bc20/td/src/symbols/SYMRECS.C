@@ -14,6 +14,9 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "NAMEHASH.H"
+#endif
 
 moduleRecord far * far pascal moduleRecordAt(int number)
 {
@@ -165,11 +168,11 @@ typeRecord far * far pascal typeNumbered(int number)
 	return rawTypeAt(number);
 }
 
-#if !defined(PROFILER) && !defined(TD286)
+#if !defined(PROFILER) && (!defined(TD286) || defined(BC30))
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	return (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
 #else
 	return isWindows() && (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
@@ -284,19 +287,31 @@ int far pascal compareNamesEntry(char *name, unsigned far *number)
 	return strcmp(name, spelledName);
 }
 
+#ifdef BC30
+#define IF_NAME_EXISTS(name)	if (nameNumbered(name))		/* the hash tells it faster than the search */
+#else
+#define IF_NAME_EXISTS(name)
+#endif
+
 /* the number of the module NAME, or 0. NAME itself is changed to the case of the symbol table */
 int far pascal moduleNamed(char *name)
 {
+#ifdef BC30
+	unsigned far *found = 0;
+#else
 	unsigned far *found;
+#endif
 
 	if (nameCase == CASE_SMALL)
 		lowerCase(name);
 	else if (nameCase == CASE_CAPITALS)
 		toCapitals(name);
-	found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
+	IF_NAME_EXISTS(name)
+		found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
 	if (!found && !nameCase) {
 		toCapitals(name);
-		found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
+		IF_NAME_EXISTS(name)
+			found = findSorted(name, (char far *)symbolTable->modulesByName, headerOfSymbols.modules, sizeof(int), (comparison)compareNamesEntry);
 	}
 	return found ? *found : 0;
 }

@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 04E5-0588
+; td286 bc30 part: 0568-060B
 ; LDIV.ASM: LDIV@, LUDIV@, LMOD@, LUMOD@: long division and remainder, signed and unsigned, for the compiler.
 ; Both numbers are on the stack, and they are removed. The result is in DX:AX. A module of the library's segment,
 ; and the library's own: LDIV of Turbo C 2.01's library has the same bytes.

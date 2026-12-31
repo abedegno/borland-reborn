@@ -235,6 +235,9 @@ static int near pascal load(int isNew)
 				startStage = START_IN_DLL_ONLY;
 		}
 #endif
+#ifdef BC30
+		registersWere = regsOfDebuggee;
+#endif
 		keepProgramMouse();
 		showMouse();
 		if (!answer) {
@@ -253,6 +256,10 @@ static int near pascal load(int isNew)
 #endif
 	} else
 		answer = symbols;
+#ifdef BC30
+	if (answer && isNew)
+		setOwnTypes();
+#endif
 	return answer;
 }
 
@@ -282,7 +289,7 @@ int far reloadProgram(void)
 	forgetDlls();
 #endif
 	if (answer == LOADED)
-		placeOf(&programAt, &programPlace);
+		PLACE_OF(&programAt, &programPlace);
 	lookForOverlayNames();
 	return answer;
 }
@@ -320,6 +327,8 @@ int far pascal loadCommandLine(char *command)
 	default:
 		answer = answer + FIRST_LOAD_MESSAGE;
 	}
-	setOwnTypes();
+#ifndef BC30
+	setOwnTypes();			/* load() does it in 3.0 */
+#endif
 	return answer;
 }

@@ -34,6 +34,9 @@
 #include "STACKWIN.H"
 #include "HISTWIN.H"
 #include "FPUWIN.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 #endif
 #include "CONFIG.H"
 #include "TEXTS.H"
@@ -63,6 +66,9 @@ static opener openers[W_EVERY] = {	/* for the kinds that need nothing but a plac
 	newHistoryWindow
 #ifndef TD286
 	, openMessagesWindowSized
+#endif
+#ifdef BC30
+	, openClipboard
 #endif
 };
 #endif
@@ -225,13 +231,20 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 				case W_CPU:
 					makeCpuWindow(&programCounter, SIZE, mode);
 #else
+#ifndef BC30
 				case W_BREAKPOINTS:
 					openBreakpointWindow(1, SIZE);
 					break;
+#endif
 				case W_VARIABLES:
 					if (hasProgramName())
 						openVariableWindow(SIZE);
 					break;
+#ifdef BC30
+				case W_BREAKPOINTS:
+					openBreakpointWindow(1, SIZE);
+					break;
+#endif
 				case W_HIERARCHY:
 					if (hasProgramName() && debugExtra.classes)
 						openHierarchyWindow(SIZE, 0);
@@ -622,6 +635,9 @@ int far saveConfiguration(char *name, int what)
 			writeRecordToFile(file, CR_SWITCHES, sizeof(switchOptions), &loaded);
 			writeRecordToFile(file, CR_DISPLAY, sizeof(displayOptions), &FIRST_DISPLAY);
 			writeRecordToFile(file, CR_HISTORY, sizeof(historyOptions), &FIRST_HISTORY);
+#ifdef BC30
+			writeRecordToFile(file, CR_HOT_KEYS, sizeOfHotKeys(), hotKeys);	/* nothing here reads it back (read) */
+#endif
 			forEach(directoriesToSearch, (visitor)storePathName, (void *)file);
 			if ((length = strlen(editor)) != 0)
 				writeRecordToFile(file, CR_EDITOR, length, editor);

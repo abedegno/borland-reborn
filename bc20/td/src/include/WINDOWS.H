@@ -61,6 +61,11 @@ typedef struct {
 #endif
 	int help;			/* number of the help text */
 } paneType;
+#ifdef BC30				/* the last two values of a paneType */
+#define CLICK_AND_HELP(takes, help)	takes, help
+#else
+#define CLICK_AND_HELP(takes, help)	help
+#endif
 typedef struct {
 	rectangle area;			/* counted from the window's corner */
 	paneType type;
@@ -146,7 +151,10 @@ typedef struct window {
 #define W_CLASS		15
 #define W_HISTORY	16
 #define W_MESSAGES	17		/* of Windows */
-#ifdef BC30
+#if defined(BC30) && defined(TD286)		/* it has no window for the messages */
+#define W_CLIPBOARD	17
+#define W_EVERY		18
+#elif defined(BC30)
 #define W_CLIPBOARD	18		/* (inferred) */
 #define W_EVERY		19
 #else

@@ -15,6 +15,12 @@
 #include "CLASSWIN.H"
 #include "TEXTS.H"
 
+#ifdef BC30
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, (lineCounter)count, 0, w)
+#else
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, 0, (lineCounter)count, w)
+#endif
+
 typedef struct {
 	int class;
 	list *data;			/* classMembers */
@@ -51,15 +57,15 @@ void far freeClass(window *w);
 extern menuItem memberItems[];
 menu memberMenu = { memberItems, 0, 0, 0, ML_BAR, 0 };
 menuItem memberItems[] = {
-	{ inspectText, 'I', inspectTheMemberClass, 0, 0, 551, 0, 0, MI_CLOSES, HT_OBJECT_INSPECT },
-	{ hierarchyTitle, 'H', showClassHierarchy, 0, 0, 552, 0, 0, MI_CLOSES, HT_OBJECT_HIERARCHY },
-	{ showInheritedText, 'S', (menuCommand)toggleInheritedShown, inheritedSetting, 0, 553, 0, 0, MI_SETTING, HT_OBJECT_INHERITED },
+	{ inspectText, 'I', inspectTheMemberClass, 0, 0, BY_VERSION(551, 561), 0, 0, MI_CLOSES, HT_OBJECT_INSPECT },
+	{ hierarchyTitle, 'H', showClassHierarchy, 0, 0, BY_VERSION(552, 562), 0, 0, MI_CLOSES, HT_OBJECT_HIERARCHY },
+	{ showInheritedText, 'S', (menuCommand)toggleInheritedShown, inheritedSetting, 0, BY_VERSION(553, 563), 0, 0, MI_SETTING, HT_OBJECT_INHERITED },
 	{ 0 }
 };
 #define DATA_HELP	BY_VERSION(549, 559)
 #define FUNCTIONS_HELP	BY_VERSION(550, 560)
-paneType dataMembersPane = { showDataList, dataKey, 0, markInData, &memberMenu, DATA_HELP };
-paneType memberFunctionsPane = { showFunctions, useFunctionsKey, 0, markFunction, &memberMenu, FUNCTIONS_HELP };
+paneType dataMembersPane = { showDataList, dataKey, 0, markInData, &memberMenu, CLICK_AND_HELP(0, DATA_HELP) };
+paneType memberFunctionsPane = { showFunctions, useFunctionsKey, 0, markFunction, &memberMenu, CLICK_AND_HELP(0, FUNCTIONS_HELP) };
 place leastClassWindow = { 30, 6 };
 windowType classWindow = { &leastClassWindow, 3, WB_SINGLE, arrangeClassPanes, freeClass, W_CLASS, sizeof(classInspector), DATA_HELP };
 
@@ -78,9 +84,13 @@ char * far dataMemberLine(int n, window *w)
 	m = listItem(c->data, n);
 	type = typeAndBitsOf(m->number, &bits);
 	spelledName[0] = 0;
+#ifdef BC30
+	memberNameWithClass(m->class == c->class ? 0 : m->class, m->number, spelledName, 0);
+#else
 	if (m->class != c->class)
 		startClassPrefix(m->class, spelledName);
 	readableNameOfMemberInto(m->number, spelledName + strlen(spelledName));
+#endif
 	typeText(type, scratch, spelledName, 78);
 	return scratch;
 }
@@ -103,14 +113,27 @@ char * far functionLineText(int n, window *w)
 	bits = 0;
 	m = listItem(c->functions, n);
 	spelledName[0] = scratch[0] = 0;
+#ifdef BC30
+	memberNameWithClass(m->class == c->class ? 0 : m->class, m->number, spelledName, 0);
+#else
 	if (m->class != c->class)
 		startClassPrefix(m->class, spelledName);
 	readableNameOfMemberInto(m->number, spelledName + strlen(spelledName));
+#endif
 	type = typeAndBitsOf(m->number, &bits);
 	keywords = keywordsKind(scratch, bits, type);
 	used = strlen(scratch);
+#ifdef BC30
+	if (!keywords || language != LANGUAGE_PASCAL) {
+		typeText(type, scratch + used, spelledName, NAME_SIZE - used - 3);
+		if (language != LANGUAGE_PASCAL)
+			scratch[strlen(scratch) - 2] = 0;	/* without the "()" of the type (inferred) */
+	} else
+		strcat(scratch, spelledName);
+#else
 	if (!keywords || language != LANGUAGE_PASCAL)
 		typeText(type, scratch + used, spelledName, NAME_SIZE - used - 3);
+#endif
 	return scratch;
 }
 
@@ -284,11 +307,15 @@ int far pascal openClassInspector(int class)
 		c->class = class;
 		c->inherited = 1;
 		collectMembers(c);
-		if ((c->dataPane = newFunctionPane((lineText)dataMemberLine, 0, (lineCounter)countData, w)) == 0)
+		if ((c->dataPane = NEW_LINES(dataMemberLine, countData, w)) == 0)
 			return noRoomForWindow(w);
-		if ((c->functionPane = newFunctionPane((lineText)functionLineText, 0, (lineCounter)numberFunctionLines, w)) == 0)
+		if ((c->functionPane = NEW_LINES(functionLineText, numberFunctionLines, w)) == 0)
 			return noRoomForWindow(w);
+#ifdef BC30
+		selectFirst(c->dataPane);
+#else
 		c->dataPane->top = c->dataPane->line = 1;
+#endif
 		redraw = 1;
 		setCurrentTitle(w, title);
 		addWindow(w);
@@ -306,6 +333,11 @@ int far showClassHierarchy(window *w)
 /* open an Inspector window for the function that is selected */
 LOCAL int far inspectFunction(window *w)
 {
+#ifdef BC30
+	char name[82];
+#else
+#define name	scratch
+#endif
 	address at;
 	int type;
 	int bits;
@@ -313,11 +345,15 @@ LOCAL int far inspectFunction(window *w)
 	classMember *m;
 
 	m = listItem(c->functions, c->functionPane->line);
+#ifdef BC30
+	memberNameWithClass(c->class, m->number, name, 0);
+#else
 	startClassPrefix(c->class, scratch);
 	readableNameOfMemberInto(m->number, scratch + strlen(scratch));
+#endif
 	if ((type = typeAndBitsOf(m->number, &bits)) != 0) {
 		placeStaticMember(memberAt(m->number), &at);
-		return showInspectorWindow(&at, type, scratch, AT_MEMORY, 0, 0);
+		return showInspectorWindow(&at, type, name, AT_MEMORY, 0, 0);
 	}
 	shortBeep();
 	return 0;

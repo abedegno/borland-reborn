@@ -29,16 +29,18 @@ PROGRAM = image.PROGRAMS['td286bc30' if BC30 else 'td286']
 WORD, HOME = PROGRAM.keyword, PROGRAM.home
 if BC30:
     import asm286
-    asm286.WORD, asm286.HOME = WORD, HOME
+    asm286.WORD, asm286.HOME, asm286.NEAR = WORD, HOME, True
 OWN = os.path.join(R, 'src')                    # the sources that only this program has
 NEW = os.path.join(TOP, 'bc30', 'td', 'src')    # and those that came with Turbo Debugger 3.0
 PLACES = [OWN] + [NEW] * BC30
+TDRF = os.path.join(TOP, 'bc20', 'tdrf', 'src')
+SHARED = [os.path.join(TDRF, 'NETBIOS.C')] * BC30             # the network link of TDRF and TDREMOTE
 own = lambda f: os.path.abspath(f).startswith(OWN + os.sep)
 
 
 def listed_as(f, src):
     """a source's name in matched.txt"""
-    for start, d in ('own/', OWN), ('new/', NEW), ('src/', src):
+    for start, d in ('own/', OWN), ('new/', NEW), ('src/', src), ('tdrf/', TDRF):
         if os.path.abspath(f).startswith(os.path.abspath(d) + os.sep): return start + os.path.relpath(f, d)
 
 
@@ -110,7 +112,7 @@ def compile(files, src, out):
     # Turbo C 2.01 wants lines that end with CR and LF
     put = lambda f: open(os.path.join(out, 'in', os.path.basename(f).upper()), 'wb').write(
         open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
-    headers = glob.glob(os.path.join(src, 'include', '*')) + [h for d in PLACES for h in glob.glob(os.path.join(d, 'include', '*'))]
+    headers = glob.glob(os.path.join(src, 'include', '*')) + [h for d in PLACES for h in glob.glob(os.path.join(d, 'include', '*'))] + glob.glob(os.path.join(TDRF, 'include', 'NET*.H')) * BC30
     # a source that is a part of another one's module here: `#include "NAME.C"'
     parts = lambda f: [q for n in re.findall(r'^\s*#\s*include "(\w+\.C)"', open(f, encoding='latin1').read(), re.M)
                        for p in [image.find_source(n, src, *PLACES)] if p for q in [p] + parts(p)]
@@ -225,8 +227,8 @@ def main():
     im = image.Image(PROGRAM)
     if control:
         return controls(src, im) > 0
-    named = [f if os.path.exists(f) else image.find_source(f, src, *PLACES) or sys.exit('no ' + f) for f in a]
-    files = named or sorted(f for f in [x for d in [src] + PLACES for x in image.sources_in(d)] if segments_of(f))
+    named = [f if os.path.exists(f) else image.find_source(f, src, *PLACES) or next((x for x in SHARED if os.path.basename(x) == f), None) or sys.exit('no ' + f) for f in a]
+    files = named or sorted(f for f in [x for d in [src] + PLACES for x in image.sources_in(d)] + SHARED if segments_of(f))
     for f in files:
         if not segments_of(f):
             sys.exit(os.path.basename(f) + ' has no line %s:' % WORD)

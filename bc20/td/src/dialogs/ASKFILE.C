@@ -18,6 +18,9 @@
 #include "FILES.H"
 #include "TEXTS.H"
 #include "HINTTEXT.H"
+#ifdef BC30
+#include "TOOLS.H"
+#endif
 
 typedef struct {
 	list **history;
@@ -81,6 +84,10 @@ static int near pascal mayWrite(char *name)
 {
 	struct ffblk b;
 
+#ifdef BC30
+	if (isRemoteFile(name))
+		return 1;
+#endif
 	if (findfirst(name, &b, ANY_FILES) != -1)
 		return askQuestion(&messages[MAY_OVERWRITE], name) == 1;
 	if (errno == EACCES)
@@ -114,15 +121,31 @@ static int near pascal hasWildcard(char *name)
 	return strchr(name, '*') || strchr(name, '?');
 }
 
+#ifdef BC30
+static int near pascal isParent(char *name)
+{
+	return !strcmp(name, "..");
+}
+
+#endif
 /* FA_DIREC, or 0; -1 when there is no such file */
 static int near pascal directoryAttribute(char *name)
 {
 	int attribute = 0;
 
 	if (!hasWildcard(name)) {
+#ifdef BC30
+		if (!isParent(name)) {
+			attribute = _chmod(name, 0);
+			if (attribute == -1)
+				return attribute;
+		}
+		attribute &= FA_DIREC;	/* 0 for "..": takeName() asks for that itself */
+#else
 		attribute = _chmod(name, 0);
 		if (attribute != -1)
 			attribute &= FA_DIREC;
+#endif
 	}
 	return attribute;
 }
@@ -161,7 +184,11 @@ static void near splitMask(void)
 /* for quickSort() */
 int far compareNames(char **a, char **b)
 {
+#ifdef BC30
+	return compareTexts(*a, *b);
+#else
 	return strcmp(*a, *b);
+#endif
 }
 
 /* make a mask of *NAME when it is a directory. 0 when there is such a file, else a message was shown.
@@ -186,6 +213,15 @@ static int near pascal checkPath(char **name)
 	return bad;
 }
 
+#ifdef BC30
+/* for forEach() */
+int far lineToAnsi(char *line)
+{
+	oemToAnsi(line, line);
+	return 1;
+}
+
+#endif
 /* read the two lists again, when R says so */
 static void near pascal readFiles(dialog *d, request *r)
 {
@@ -208,7 +244,12 @@ static void near pascal readFiles(dialog *d, request *r)
 			pathAndName(path, fileMask);
 			if (findfirst(path, &b, SHOWN_FILES) == 0) {
 				while (!badName) {
+#ifdef BC30
+					ansiToOem(b.ff_name, b.ff_name);
+					ansiLower(b.ff_name);
+#else
 					lowerCase(b.ff_name);
+#endif
 					badName = !addString(l, b.ff_name);
 					if (findnext(&b))
 						break;
@@ -222,6 +263,9 @@ static void near pascal readFiles(dialog *d, request *r)
 			}
 			if (!badName) {
 				quickSort(l->items, l->count, sizeof(char *), (int (far *)(void *, void *))compareNames);
+#ifdef BC30
+				forEach(l, (visitor)lineToAnsi, 0);
+#endif
 				strcpy(path, directory);
 				pathAndName(path, anyFile);
 				l = allDirsList;
@@ -229,9 +273,16 @@ static void near pascal readFiles(dialog *d, request *r)
 					char name[80];
 
 					while (!badName) {
+#ifdef BC30
+						ansiToOem(b.ff_name, b.ff_name);
+#endif
 						if (strcmp(b.ff_name, noText) && strcmp(b.ff_name, dotText)
 							&& b.ff_attrib & FA_DIREC) {
+#ifdef BC30
+							ansiLower(b.ff_name);
+#else
 							lowerCase(b.ff_name);
+#endif
 							strcpy(name, b.ff_name);
 							badName = !addString(l, name);
 						}
@@ -243,8 +294,12 @@ static void near pascal readFiles(dialog *d, request *r)
 						disposeItems(l);
 					}
 				}
-				if (!badName && l->count)
+				if (!badName && l->count) {
 					quickSort(l->items, l->count, sizeof(char *), (int (far *)(void *, void *))compareNames);
+#ifdef BC30
+					forEach(l, (visitor)lineToAnsi, 0);
+#endif
+				}
 				fullName(path);
 			}
 			if (tooMany && !badName)
@@ -288,15 +343,36 @@ static char * near pascal describeFile(char *name, char **full)
 				static char halfDays[2] = { 'a', 'p' };
 
 				movmem(&b.ff_ftime, &t, sizeof(t));
+#ifdef BC30
+				ansiUpper(fileMask);
+#else
 				toCapitals(fileMask);
+#endif
 				dispose(*full);
 				*full = copyText(path);
 				if ((half = t.hour / 12) != 0)
 					t.hour -= 12;
 				if (t.hour == 0)
 					t.hour = 12;
+#ifdef BC30
+				switch (dateOrder()) {
+				case 0:
+					sprintf(scratch, "%-12s%2c%s %2d, %4d%2c%2d:%02d%cm%2c%ld bytes", fileMask, ' ', months[t.month - 1],
+						t.day, t.year + FIRST_YEAR, ' ', t.hour, t.minute, halfDays[half], ' ', b.ff_fsize);
+					break;
+				case 1:
+					sprintf(scratch, "%-12s%2c%2d %s, %4d%2c%2d:%02d%cm%2c%ld bytes", fileMask, ' ', t.day,
+						months[t.month - 1], t.year + FIRST_YEAR, ' ', t.hour, t.minute, halfDays[half], ' ', b.ff_fsize);
+					break;
+				case 2:
+					sprintf(scratch, "%-12s%2c%4d  %s %2d%2c%2d:%02d%cm%2c%ld bytes", fileMask, ' ', t.year + FIRST_YEAR,
+						months[t.month - 1], t.day, ' ', t.hour, t.minute, halfDays[half], ' ', b.ff_fsize);
+					break;
+				}
+#else
 				sprintf(scratch, "%-12s%2c%s %2d, %4d%2c%2d:%02d%cm%2c%ld bytes", fileMask, ' ', months[t.month - 1],
 					t.day, t.year + FIRST_YEAR, ' ', t.hour, t.minute, halfDays[half], ' ', b.ff_fsize);
+#endif
 				line = copyText(scratch);
 			} else if (*full == 0 || **full) {
 				dispose(*full);
@@ -336,7 +412,11 @@ static int far takeName(dialog *d, request *r)
 		r->result = 0;
 		return GO_TO(INPUT_ITEM);
 	}
+#ifdef BC30
+	if (!hasWildcard(name) && attribute == 0 && !isDrive(name) && !isParent(name) && *(name + strlen(name) - 1) != '\\') {
+#else
 	if (!hasWildcard(name) && attribute == 0 && !isDrive(name) && *(name + strlen(name) - 1) != '\\') {
+#endif
 		if (r->mode != FILE_NEW || mayWrite(name)) {
 			if (r->mode == FILE_NEW) {
 				int handle;
@@ -354,7 +434,13 @@ static int far takeName(dialog *d, request *r)
 			return GO_TO(INPUT_ITEM);
 		}
 	} else if (directory || currentPathName(&directory)) {
+#ifdef BC30
+		if (isParent(name))
+			appendName(&name, "\\*.*");
+		ansiUpper(name);
+#else
 		toCapitals(name);
+#endif
 		if (strcmp(name, fileMask)) {
 			struct ffblk b;
 
@@ -458,12 +544,21 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 		case OK_BUTTON:
 		case OTHER_BUTTON:
 			return previousItemNumber = takeName(d, r);
-		case FILES:
+		case FILES: {
+#ifdef BC30
+			char *name;
+
+			if ((name = itemText(d, FILES)) == 0)
+				return GO_TO(INPUT_ITEM);
+			r->result = describeFile(name, 0);
+#else
 			r->result = describeFile(itemText(d, FILES), 0);
+#endif
 			setInputString(d, INPUT_ITEM, copyText(r->result), KEEP_TEXT);
 			dispose(fileMask);
 			fileMask = 0;
 			break;
+		}
 		case DIRECTORIES: {
 			char path[128];
 			char *name;
@@ -520,10 +615,16 @@ char * far pascal chooseFileName(message TEXT_FAR *title, char *mask, char mode,
 extern dialogItem fileDialogItems[];
 dialog fileDialog = { { 0, 0 }, { 52, 20 }, 1, 0, 1, 0, noText, fileDialogItems };
 dialogItem fileDialogItems[] = {
-	{ DI_INPUT, { 1, 1 }, { 34, 1 }, DF_STOP | DF_GROUP, "File name", 'n', { 0 }, 21, HT_ENTER_FILE },
+	{ DI_INPUT, { 1, 1 }, { 34, 1 }, DF_STOP | DF_GROUP, "File name", 'n',
+#ifdef BC30
+		{ 0, 0, PASTE_ANY },
+#else
+		{ 0 },
+#endif
+		21, HT_ENTER_FILE },
 	{ DI_LIST, { 1, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Files", 'F', { (list **)(DC_LIST | FIND_SORTED), (char *)&fileList }, 22, HT_PICK_FILE },
 	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | FIND_SORTED), (char *)&allDirsList }, 20, HT_PICK_DIRECTORY },
-	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 40, 5 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 40, 8 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 19, HT_HELP },
 	{ DI_LINE, { 0, 18 }, { 52, 1 }, DF_HIDDEN | DF_STOP | DF_GROUP },

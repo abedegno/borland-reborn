@@ -1156,6 +1156,9 @@ void far programChanged(void)
 		changedKind(W_VARIABLES);
 		staleStack++;
 		changedKind(W_STACK);
+#ifdef BC30
+		changedKind(W_CLIPBOARD);
+#endif
 	}
 #endif
 }

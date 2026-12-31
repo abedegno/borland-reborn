@@ -65,6 +65,9 @@ int far pascal compareNumbers(unsigned a, unsigned b);		/* -1, 0 or 1 */
 long far ticks(void);
 void far pascal waitTicks(int n);
 int far pascal formatTime(char *to);
+#ifdef BC30
+int far dateOrder(void);			/* of the country: 0 month first, 1 day first, 2 year first */
+#endif
 void far errorBeep(void);
 void far shortBeep(void);
 

@@ -18,6 +18,9 @@
 #include "STACKWIN.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 
 #define PROGRAM_IS_RESIDENT BY_VERSION(88, 85)		/* "Can't do this when user program is resident" */
 #define TITLE_PROGRAM	26		/* headings: "Enter program name to load" */
@@ -40,7 +43,7 @@ void far pascal showNewProgram(int isNew)
 	start.segment = 0;
 	placeCursor(&newWindows);
 	rectanglesGiven = 1;
-	if (!startAtEntry && hasProgramName() && (programStartPlace(&start), (char)1) && placeOf(&start, &line) > 0) {
+	if (!startAtEntry && hasProgramName() && (programStartPlace(&start), (char)1) && PLACE_OF(&start, &line) > 0) {
 		if (isNew)
 			programPlace = line;
 		switchToModule(line.module);
@@ -78,7 +81,7 @@ void far runToStart(void)
 		sourcePlace line;
 
 		programStartPlace(&start);
-		if (placeOf(&start, &line) > 0)
+		if (PLACE_OF(&start, &line) > 0)
 			programPlace = line;
 		switchToModule(line.module);
 		if (compareAddresses(&start, &programCounter)) {
@@ -124,6 +127,9 @@ static void near forgetProgram(void)
 {
 #ifndef TD286
 	clearMessages();
+#endif
+#ifdef BC30
+	emptyClipboard();
 #endif
 	clearAllBreakpoints();
 	emptyWatchList();

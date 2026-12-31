@@ -16,7 +16,7 @@
 #define LONG_ESP		(FIRST_LONG_REGISTER + 4)
 
 #define TYPE_LAST_SIMPLE	0x19		/* the last of the types that every table has */
-#define ERROR_NO_ASSIGNMENT	0x116
+#define ERROR_NO_ASSIGNMENT	BY_VERSION(0x116, 0x118)
 
 /* the processor's numbers of the registers that a 16-bit address can have */
 #define BX	3

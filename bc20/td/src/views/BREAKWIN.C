@@ -41,14 +41,14 @@ int far inspectBreakpoint(window *w);
 extern menuItem breakpointCommands[];
 menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_FIRST, 'A' - '@' };
 menuItem breakpointCommands[] = {
-	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, 556, 0, 0, MI_CLOSES, HT_BREAK_OPTIONS },
+	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, BY_VERSION(556, 566), 0, 0, MI_CLOSES, HT_BREAK_OPTIONS },
 #ifndef TDW
-	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, 557, 0, 1, MI_CLOSES, HT_HARDWARE_OPTIONS },
+	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, BY_VERSION(557, 567), 0, 1, MI_CLOSES, HT_HARDWARE_OPTIONS },
 #endif
-	{ "Add", 'A', (menuCommand)addBreakpointDialog, 0, MF_ASKS, 173, 0, 0, MI_CLOSES, HT_BREAK_ADD },
-	{ removeText, 'R', removeThisBreak, 0, 0, 174, 0, 0, MI_CLOSES, HT_BREAK_REMOVE },
-	{ deleteAllText, 'D', removeAllBreakpoints, 0, 0, 175, 0, 0, MI_CLOSES, HT_BREAK_DELETE_ALL },
-	{ inspectText, 'I', inspectBreakpoint, 0, 0, 315, 0, 0, MI_CLOSES, HT_BREAK_INSPECT },
+	{ "Add", 'A', (menuCommand)addBreakpointDialog, 0, MF_ASKS, BY_VERSION(173, 175), 0, 0, MI_CLOSES, HT_BREAK_ADD },
+	{ removeText, 'R', removeThisBreak, 0, 0, BY_VERSION(174, 176), 0, 0, MI_CLOSES, HT_BREAK_REMOVE },
+	{ deleteAllText, 'D', removeAllBreakpoints, 0, 0, BY_VERSION(175, 177), 0, 0, MI_CLOSES, HT_BREAK_DELETE_ALL },
+	{ inspectText, 'I', inspectBreakpoint, 0, 0, BY_VERSION(315, 317), 0, 0, MI_CLOSES, HT_BREAK_INSPECT },
 	{ 0 }
 };
 #ifndef TDW

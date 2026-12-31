@@ -51,7 +51,11 @@ int far pascal loadMemory(int file, address to, long n)
 		if (read(file, buffer, part) != part)
 			return -1;
 		writeBlock(buffer, &to, part);
+#ifdef BC30					/* a block may be longer than its segment now */
+		*(char huge **)&to += PART;
+#else
 		to.offset += PART;
+#endif
 		n -= part;
 	}
 	return 1;
@@ -67,7 +71,11 @@ int far pascal storeMemory(int file, address from, long n)
 		readBlock(buffer, &from, part);
 		if (write(file, buffer, part) != part)
 			return -1;
+#ifdef BC30
+		*(char huge **)&from += PART;
+#else
 		from.offset += PART;
+#endif
 		n -= part;
 	}
 	return 1;

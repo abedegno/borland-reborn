@@ -69,6 +69,17 @@ int far pascal findNamed(address *to, int *flags, char *name, int *scope, char e
 void far pascal toLongDouble(void *from, extended *to, int type);
 void far pascal numberToDoubleValue(void *x, int type);
 unsigned far pascal frameForScope(int scope);
+#define NO_FRAME	BY_VERSION(0, 0xFFFF)	/* the function is not running */
+#ifdef BC30
+int far pascal findOptimized(symbol *s, address *at);	/* S is a copy: it gets the place that a variable of optimized code has now */
+int far pascal isFunctionKind(int kind);		/* TID_ */
+int far pascal functionPlace(symbol far *s, address *to);	/* 0 when S is no function */
+int far globalSymbolCount(void);				/* how many there are */
+unsigned far pascal scopeSymbolCount(int number);
+unsigned far pascal moduleSymbolCount(int module);	/* of those with an address */
+symbol far * far pascal symbolOfScope(int n, int number);	/* N counts from 1 */
+symbol far * far pascal symbolOfModule(int n, int module);
+#endif
 int far pascal inCurrentScope(int scope);
 
 /* ---- VALUES.C: the parts of a value, which are numbered from 2 on; 1 is the value itself */

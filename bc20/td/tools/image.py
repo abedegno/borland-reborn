@@ -227,6 +227,7 @@ class Image:
             for o in range(max(low, 0), min(high, 15) + 1):
                 e = d[z + o - 3:z + o]
                 if e[2] == 0xCF and re.match(rb'(\x5f)?(\x5e)?(\x8b\xe5)?\x5d[\xc3\xcb]', d[z + o:z + o + 6]): continue     # after an `iret' in C
+                if d[z + o:z + o + 3] == b'\xCD\x21\xCB': continue            # `int 21h, retf' is an end, not a function (AIKERNEL.ASM)
                 if e[2] in (0xC3, 0xCB, 0xCF) or e[0] in (0xCA, 0xC2) and e[2] == 0:
                     end, near, _ = self._one(after, o)
                     if (end > o + 1 or small or o in pointed[code[k]]) and not any(n > after.end for n in near):

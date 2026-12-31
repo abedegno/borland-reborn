@@ -18,7 +18,7 @@
 
 #ifndef PROFILER
 #define HELP_CHOICES	BY_VERSION(156, 158)		/* numbers of help texts */
-#define HELP_LANGUAGE	105
+#define HELP_LANGUAGE	BY_VERSION(105, 108)
 
 extern dialogItem languageItems[];
 
@@ -31,7 +31,7 @@ dialogItem languageItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, cText, 'C', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, pascalText, 'P', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, assemblerText, 'A', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0, 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0, 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0, 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0, 0 }, HELP_LANGUAGE, HT_HELP },
 	{ DI_END }

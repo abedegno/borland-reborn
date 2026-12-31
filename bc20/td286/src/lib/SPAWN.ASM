@@ -1,6 +1,8 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 0783-089F
+; td286 bc30 part: 0806-0922
+; td286 bc30 data: _DATA=9378
 ; td286 data: _DATA=858A
 ; td286l: 0000
 ; td286l part: 04FE-05B2

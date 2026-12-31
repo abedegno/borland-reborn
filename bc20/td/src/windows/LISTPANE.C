@@ -141,10 +141,9 @@ static char * near pascal textOfLine(listPane *l, int n, char *buffer)
 /* is line N one of several that are selected? */
 static int far isInSelection(listPane *l, int n)
 {
-	int line;
-
 	if (l->anchor) {
-		line = l->line;
+		int line = l->line;
+
 		if (l->anchor <= line)
 			return n <= line && l->anchor <= n;
 		else
@@ -190,17 +189,20 @@ static void near pascal drawLine(window *w, listPane *l, int row, int count)
 /* colour the selected lines but for the current one, or with SHOWN 0 give them their usual colours */
 static void far colourSelection(window *w, listPane *l, int shown)
 {
-	int row;
-	int count;
-	int height;
-	int line;
-	int colour;
-
 	if (l->anchor) {
-		count = getSizeOfList(l);
-		height = insideHeight(w);
+		int row;
+		int count = getSizeOfList(l);
+		int height = insideHeight(w);
+
 		for (row = 0; row < height; row++) {
-			line = row + l->top;
+#if defined(BC30) && !defined(TD286)		/* match: Borland C++ 3.0, for the installers, has the two in another order than Turbo C 2.01 */
+			int line = row + l->top;
+			int colour;
+#else
+			int colour;
+			int line = l->top + row;
+#endif
+
 			if (l->line != line) {
 				colour = shown && isInSelection(l, line) ? w->colours->selectedText | w->colours->background2
 					: colourOfLine(w, l, line, count);
@@ -453,42 +455,42 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 			mouseEvent *e;
 			int start;
 			place at;
-			int n;
-			int firstRow;
-			int slow;			/* the pointer has just left the pane */
 
 			e = lastMouseEvent();
 			at = e->at;
-			if ((start = paneAt(w, &at, 0)) < 0)
-				break;
-			slow = 1;
-			firstRow = at.row = start;
-			at.column = start >> 8;
-			endSelection(w, l, find);
-			l->anchor = l->line;
-			showSome(w, l, SL_SELECTED, find);
-			mouseSetsPlace = 1;
-			for (;;) {
-				if ((e = nextMouseEvent()) != 0) {
-					at = e->at;
-					if (isRelease(e))
-						break;
-					if ((n = paneAt(w, &at, 0)) >= 0) {
-						slow = 1;
-						at.row = n;
-						at.column = n >> 8;
-						if (e->changed & ME_MOVED)
-							useKey(w, l, n | K_MOUSE, find);
-					} else if ((n = keyAboveBelow(e, w)) != 0) {
-						useKey(w, l, n, find);
-						waitTicks(slow ? SLOW_DELAY : 1);
-						slow = 0;
+			if ((start = paneAt(w, &at, 0)) >= 0) {
+				int n;
+				int firstRow;
+				int slow = 1;		/* the pointer has just left the pane */
+
+				firstRow = at.row = start;
+				at.column = start >> 8;
+				endSelection(w, l, find);
+				l->anchor = l->line;
+				showSome(w, l, SL_SELECTED, find);
+				mouseSetsPlace = 1;
+				for (;;) {
+					if ((e = nextMouseEvent()) != 0) {
+						at = e->at;
+						if (isRelease(e))
+							break;
+						if ((n = paneAt(w, &at, 0)) >= 0) {
+							slow = 1;
+							at.row = n;
+							at.column = n >> 8;
+							if (e->changed & ME_MOVED)
+								useKey(w, l, n | K_MOUSE, find);
+						} else if ((n = keyAboveBelow(e, w)) != 0) {
+							useKey(w, l, n, find);
+							waitTicks(slow ? SLOW_DELAY : 1);
+							slow = 0;
+						}
 					}
 				}
+				mouseSetsPlace = 0;
+				if ((char)paneAt(w, &at, 0) == firstRow)
+					endSelection(w, l, find);
 			}
-			mouseSetsPlace = 0;
-			if ((char)paneAt(w, &at, 0) == firstRow)
-				endSelection(w, l, find);
 			break;
 		}
 #endif

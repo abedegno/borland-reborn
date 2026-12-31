@@ -1,6 +1,9 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 0000-018E
+; td286 bc30 part: 0000-018E
+; td286 bc30 data: _DATA=0000 _EMUSEG=938E _CRTSEG~9392 _BSS~9394 _BSSEND~B7DC
+; td286 bc30 selectors: _CRTSEG=0DAF
 ; td286 data: _DATA=0000 _EMUSEG=85A0 _CRTSEG~85A4 _BSS~85A6 _BSSEND~A46E
 ; td286 selectors: _CRTSEG=0CFF
 ; C0.ASM: the start-up module, the first of the library's segment. It is the medium model's module of Turbo C 2.0

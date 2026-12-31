@@ -17,5 +17,11 @@ int far pascal setTag(int n, int what);				/* of ST(N). TS_READ: gives its tag, 
 #define TS_VALID	(TAG_VALID + 1)	/* valid or zero: that depends on the number that is there */
 #define TS_ZERO		(TAG_ZERO + 1)
 #define TS_EMPTY	(TAG_EMPTY + 1)
+#ifdef BC30
+char * far registerLineText(int n);			/* the lines of its panes, from 1 on */
+char * far describeControlValue(int n);
+char * far describeStatusValue(int n);
+void far pascal selectCoprocessorLine(window *w, int pane, int line);
+#endif
 
 #endif

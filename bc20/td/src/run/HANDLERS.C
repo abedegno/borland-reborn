@@ -3,6 +3,8 @@
 /* tdw: seg002_0E8A */
 /* td286: seg012_0001 */
 /* td286 part: 0001-01C2 */
+/* td286 bc30: seg012_0005 */
+/* td286 bc30 part: 0005-01C6 */
 /* td286 opts: -Tm5 */
 /* opts: -mm -O -d -Z -k- -Tm5 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */

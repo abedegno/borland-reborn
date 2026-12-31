@@ -12,7 +12,7 @@ struct netPacket {
 	unsigned char result;
 	unsigned char command;
 };
-extern struct netPacket netPacket;
+extern struct netPacket arrivedPacket;
 
 unsigned char far findNetbios(void);
 unsigned char far resetAdapter(void);

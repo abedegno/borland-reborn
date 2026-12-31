@@ -281,8 +281,20 @@ int far pascal useRectangle(window *w, rectangle *to)
 		w->image = 0;
 		w->frame = *to;
 		w->attribute = w->colours->text | w->colours->background;
+#if defined(BC30) && !defined(INSTALLER) && !defined(PROFILER)
+		if (makeImage(w, 0)) {
+			if (!(w->flags & WF_ICON)) {	/* their titles are shortened to the new width */
+				if (w->kind == W_MODULE)
+					showModuleTitle(w);
+				else if (w->kind == W_FILE)
+					showFileTitle(w);
+			}
+			return 1;
+		}
+#else
 		if (makeImage(w, 0))
 			return 1;
+#endif
 #ifndef INSTALLER
 		if (openingIcon)
 			w->flags |= WF_ICON;

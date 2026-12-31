@@ -181,6 +181,11 @@ extern char atText[];			/* "@" */
 extern char nilText[];			/* "nil" */
 extern char questionMarks[];		/* "????" */
 extern char text80486[];		/* "80486" */
+#ifdef BC30
+extern char clipboardText[];		/* "Clipboard" */
+extern char pasteWord[];		/* "Paste" */
+extern char sizeMoveText[];		/* "Size/move" */
+#endif
 
 #ifdef PROFILER
 /* ---- texts that only Turbo Profiler has */

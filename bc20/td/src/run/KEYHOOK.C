@@ -75,9 +75,15 @@ void far handleKeyFiles(void)
 #define REQUEST_OLD	13		/* of the kernel's INT 3, in AX: call the old handler. The caller's AX is on the stack */
 
 /* compares a flag of the shared block (realPart) with 0; all registers stay as they are */
+#ifdef BC30
+#define RECORDS		416h
+#define PLAYS		417h
+#define BUSY		418h
+#else
 #define RECORDS		216h
 #define PLAYS		217h
 #define BUSY		218h
+#endif
 #define TEST_SHARED(flag)	asm push es; asm push di; asm les di, DGROUP:real; asm push ax; asm mov ax, di; asm add ax, flag; asm mov di, ax; asm pop ax; asm cmp byte ptr es:[di], 0; asm pop di; asm pop es;
 #endif
 

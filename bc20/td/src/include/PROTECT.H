@@ -54,6 +54,10 @@ typedef struct {
 	char noNmi;			/* 210h  the three settings that the handlers there need */
 	char interruptShifts;		/* 211h */
 	char interruptKey;		/* 212h */
+#ifdef BC30				/* what follows lies 200h bytes higher then */
+	char capitals[256];		/* 213h  the country's capital letters */
+	char sortOrder[256];		/* 313h  and the places of the characters in its alphabet */
+#endif
 	unsigned driverFlagSegment;	/* 213h  HWBREAK.C tells it: the segment of the flag of the driver for hardware breakpoints */
 	unsigned char hardwareBreak;	/* 215h  which hardware breakpoint has stopped the program */
 	char recordsKeys, playsKeys;	/* 216h  KEYLOG.C's, for the interrupt handlers there */
@@ -87,6 +91,11 @@ void far hookRealKeyboard(void);
 void far * far realHardwareHandler(void);	/* the real-mode handler that the driver for hardware breakpoints is to call */
 char far * far realBreakFlag(void);		/* where to say that Ctrl-Break was hit */
 void far * far vectorOfProgram(int number);	/* the handler that the program has for an interrupt */
+#ifdef BC30
+void far setVectorOfProgram(int number, void far *handler);
+void far fillCapitalTable(void);		/* TOOLS.C's tables, from DOS 3.3 on */
+void far fillSortOrder(void);
+#endif
 void far optionsToRealPart(void);
 void far setRealDriverFlag(unsigned segment);	/* of the driver for hardware breakpoints: its first byte is not 0 while the program runs */
 char far * far realArea(void);

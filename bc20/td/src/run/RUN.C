@@ -73,6 +73,9 @@
 /* variables that the headers declare */
 struct regs regsOfDebuggee;
 char messageShown;
+#ifdef BC30
+struct regs registersWere;
+#endif
 handler fpuHandlerAtStart;
 static char evaluating;			/* a breakpoint's expression is being worked out */
 char reloadingPart;
@@ -126,7 +129,7 @@ sourcePlace nextLinePlace;
 #define TITLE_ANIMATE	BY_VERSION(37, 36)		/* "Enter animate delay (10ths of sec)" */
 #define PROGRAM_ENDED	BY_VERSION(28, 27)		/* messages: "Program already terminated, Reload?" */
 #define SYNTAX_ERROR	BY_VERSION(63, 60)		/* errors */
-#define HELP_STATUS	0x16F
+#define HELP_STATUS	BY_VERSION(367, 378)
 
 #define NO_ANIMATION	-1		/* stepDelay */
 #define CALL_STACK	512		/* bytes for the debugger, while a function of the program runs for it */
@@ -144,6 +147,10 @@ static int scannedLength;
 static taskState jumpBack;
 static unsigned stackAfterCall;			/* when this is SP again, the function has returned */
 static char hiddenByte;			/* what INT 3 has replaced at callingAt */
+#ifdef BC30
+static breakpoint *which;		/* the one that stops the program */
+static breakCondition *whichCondition;	/* and the first condition of its rule, or 0 */
+#endif
 #ifdef TD286
 unsigned programPsp;		/* PROGMEM.C has it in the other programs */
 #else
@@ -180,6 +187,13 @@ static char animateDelay = 3;		/* in tenths of a second */
 /* by resumeManner: 1 when the command, in a program that is loaded again for it, only goes to the start of the source.
    bug (read, not run): RUN_INTO_INTS is 11, behind the end: Alt-F7 after the end of the program */
 static char goesToStart[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };
+
+/* the steps are kept: for "Back trace" */
+#ifdef BC30
+#define HAS_HISTORY	(historyExists != 0 && recordAll != 0)
+#else
+#define HAS_HISTORY	(historyExists != 0)
+#endif
 
 static int near watchLine(void);
 static void near goOn(void);
@@ -374,7 +388,7 @@ static void far stopHere(void)
 /* the temporary breakpoint still waits for a call or an interrupt to return */
 static int far waitsForReturn(void)
 {
-	return (typeOfStop == UNTIL_CALL || typeOfStop == UNTIL_INT) && temporaryBreakpoint()->passCount != 0;
+	return (typeOfStop == UNTIL_CALL || typeOfStop == UNTIL_INT) && temporaryBreakpoint()->ISWAITING != 0;
 }
 
 /* goes on with the program in the way of resumeManner. An interrupt instruction is not run with the trap flag set, because
@@ -414,7 +428,7 @@ static void near goOn(void)
 			isInt = (unsigned)readWord(&at) < pspNow;
 		}
 		if (withOverlays != 0 && readWord(&programCounter) == overlayInstruction) {
-			if (historyExists != 0)
+			if (HAS_HISTORY)
 				clearHistory(0);
 			clearTrap();
 		} else if (isInt != 0) {
@@ -448,7 +462,7 @@ static void near goOn(void)
 				address here;
 
 				here = programCounter;
-				if (historyExists != 0)
+				if (HAS_HISTORY)
 					saveStep();
 				if (!isReturn) {
 					here.offset += 2;
@@ -472,18 +486,18 @@ static void near goOn(void)
 				goto imitated;
 			} else {
 				onStopPoint = 0;
-				if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->passCount != 0)
+				if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->ISWAITING != 0)
 					runToUnfinished = 1;
 				target.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
 				typeOfStop = UNTIL_INT;
 				setTemporary(resumeFrom.segment == 0 ? &target : &resumeFrom);
 				resumeFrom.segment = 0;
-				if (historyExists != 0)
+				if (HAS_HISTORY)
 					clearHistory(0);
 				clearTrap();
 			}
 		} else if (c == I_PUSHF && !isWindows()) {	/* the trap flag must not be in what it pushes */
-			if (historyExists != 0)
+			if (HAS_HISTORY)
 				saveStep();
 			pushFlags();
 			programCounter.offset++;
@@ -503,11 +517,11 @@ imitated:
 #endif
 #ifdef TDW
 		/* a far call to code with more rights: what it changes is not recorded */
-		else if (historyExists != 0 && c == I_CALL_FAR && (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
+		else if (HAS_HISTORY && c == I_CALL_FAR && (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
 			clearHistory(0);
 #endif
 	}
-	if (historyExists != 0) {
+	if (HAS_HISTORY) {
 		if (regsOfDebuggee.flags.trap) {
 			saveStep();
 			if (resumeFrom.segment == 0) {
@@ -517,7 +531,7 @@ imitated:
 				at = programCounter;
 				if ((length = followCall(&at)) != 0) {
 					codeToStubSegment(&at);
-					if (placeOf(&at, &programPlace) == 0) {
+					if (PLACE_OF(&at, &programPlace) == 0) {
 						resumeFrom = programAt;
 						resumeFrom.offset += length;
 					}
@@ -610,6 +624,9 @@ static void near go(void)
 	resumeFrom.segment = onStopPoint = 0;
 	if (programCanRun() || mayRun()) {
 		w = frontWindow;
+#ifdef BC30
+		registersWere = regsOfDebuggee;
+#endif
 		if (reloadingPart == RELOAD_AND_RUN) {
 			clearTrap();
 			reloadingPart = RELOAD_TO_START;
@@ -691,7 +708,11 @@ char * far askRunAddress(void)
 			return 0;
 		updateScreen(1);
 	}
+#ifdef BC30
+	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = wordAtCursor(frontWindow, 1), PASTE_LOCATION);
+#else
 	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = wordAtCursor(frontWindow, 1));
+#endif
 	dispose(proposal);
 	return answer;
 }
@@ -862,6 +883,127 @@ static void near afterEvaluating(void)
 	restoreFpu();
 }
 
+#ifdef BC30
+/* does an action of a rule. 0 for the one that stops the program */
+int far doAction(breakAction *a)
+{
+	char goesOn = 1;
+
+	switch (a->kind) {
+	case BA_BREAK:
+		goesOn = 0;
+		break;
+	case BA_EXECUTE:
+		beforeEvaluating();
+		testIsTrue(a->what.code, a->what.steps, a->what.types, a->what.typeCount);
+		afterEvaluating();
+		break;
+	case BA_ENABLE:
+		enableGroup(a->group);
+		break;
+	case BA_DISABLE:
+		disableGroup(a->group);
+		break;
+	case BA_LOG:
+		beforeEvaluating();
+		logAction(which, a);
+		afterEvaluating();
+	}
+	return goesOn;
+}
+
+/* the conditions of the rule hold: counts, and does the actions when it is time. 1 when the program is to stop */
+static int near doRule(breakRule *r)
+{
+	if (r->passCount > 1) {
+		r->passCount--;
+		return 0;
+	}
+	if (listCount(r->actions) == 0)
+		return 1;
+	return !forEach(r->actions, (visitor)doAction, 0);
+}
+
+int far conditionHolds(breakCondition *c)
+{
+	char holds = 0;
+	int i;
+
+	switch (c->kind) {
+	case BC_ALWAYS:
+	case BC_HARDWARE:
+		holds = 1;
+		break;
+	case BC_CHANGED:
+		if (c->when.memory.where > BW_MEMORY) {
+			char *now;
+
+			if (c->when.memory.at.segment == -1)
+				now = (char *)&regsOfDebuggee + registerPlaces[c->when.memory.at.offset + 2];
+			else
+				now = (char *)c->when.memory.at.offset;
+			if (c->when.memory.where > BW_REGISTER) {
+				address at;
+
+				scopeAddress(&at, c->when.memory.where - 2);
+				if (scopeOfAddress(&at) != scopeOfAddress(&programAt))
+					break;
+			}
+			if (memcmp(now, c->when.memory.contents, c->when.memory.size)) {
+				holds = 1;
+				statusToShow = 1;
+			}
+		} else {
+			if (c->when.memory.at.segment >= SCREEN_MEMORY && c->when.memory.at.segment < SCREEN_MEMORY_END)
+				saveProgramScreen();
+			for (i = 0; i < c->when.memory.size; i++)
+				if (byteAt(c->when.memory.at.segment, c->when.memory.at.offset + i) != c->when.memory.contents[i]) {
+					holds = 1;
+					statusToShow = 1;
+					break;
+				}
+		}
+		if (holds != 0)
+			keepContents(c);
+		break;
+	case BC_TRUE:
+		beforeEvaluating();
+		if ((holds = testIsTrue(c->when.test.code, c->when.test.steps, c->when.test.types, c->when.test.typeCount)) != 0)
+			statusToShow = 1;
+		afterEvaluating();
+	}
+	return holds;
+}
+
+/* 0 when the rule stops the program */
+int far tryRule(breakRule *r)
+{
+	int stops = 0;
+
+	if (forEach(r->conditions, (visitor)conditionHolds, 0)) {
+		stops = doRule(r);
+		if (programState == PS_ENDED)
+			stops = 1;
+		else if (!stops)
+			statusToShow = 0;
+		else {
+			whichCondition = listItem(r->conditions, 1);
+			programState = PS_BREAKPOINT;
+		}
+		if (!stops)
+			temporaryBreakpoint()->group = wordsKept;
+	}
+	return !stops;
+}
+
+/* does what a breakpoint has to do when the program is there. 1 when the program is to stop: a rule says so, or there is none */
+static int near tryBreakpoint(breakpoint *b)
+{
+	if (listCount(b->rules) == 0)
+		return 1;
+	return !forEach(b->rules, (visitor)tryRule, 0);
+}
+#else
 /* does what a breakpoint has to do when the program is there. 1 when the program is to stop */
 static int near tryBreakpoint(breakpoint *b)
 {
@@ -935,6 +1077,7 @@ static int near tryBreakpoint(breakpoint *b)
 		temporaryBreakpoint()->passCount = wordsKept;
 	return stops;
 }
+#endif
 
 /* the breakpoints that are looked at everywhere. *WHICH becomes the one that stops the program */
 static int near pascal tryGlobals(breakpoint **which)
@@ -1017,7 +1160,7 @@ static void near programHasEnded(void)
 	}
 	sprintf(stoppedAt, text, code);
 	statusToShow = 1;
-	if (historyExists != 0)
+	if (HAS_HISTORY)
 		clearHistory(0);
 }
 
@@ -1038,6 +1181,13 @@ void far showWhereStopped(void)
 		switchToModule(programPlace.module);
 	if (!startStage) {
 		updateArrowsIn(&programPlace);
+#ifdef BC30
+		if (!hasFpu() && (cpu = findKind(W_COPROCESSOR)) != 0) {	/* the program may be on another machine now (inferred) */
+			bringToFront(cpu);
+			closeCurrent();
+			forgetClosed();
+		}
+#endif
 		if (!findKind(W_CPU) && (!findKind(W_MODULE) || programPlace.line <= 0) && programState != PS_ENDED) {
 			if (programPlace.line > 0)
 				buildModuleWindow(0, &programPlace, 0);
@@ -1049,7 +1199,11 @@ void far showWhereStopped(void)
 				cpu = findKind(W_CPU);
 				if (!shown && !cpu || programPlace.line <= 0 && frontWindow->kind == W_MODULE)
 					revealCpuWindow();
+#ifdef BC30
+				else if (cpu && !(cpu->flags & WF_ICON))
+#else
 				else if (cpu)
+#endif
 					displayProgramInCpu(cpu);
 			}
 		}
@@ -1061,7 +1215,11 @@ void far showWhereStopped(void)
 			revealCpuWindow();
 	}
 	updateHistoryCounts();
+#ifdef BC30
+	if (frontWindow != 0)
+#else
 	if (frontWindow != 0 && !(frontWindow->flags & WF_CHANGED))
+#endif
 		tellPane(PS_ENTER);
 }
 
@@ -1070,7 +1228,9 @@ void far showWhereStopped(void)
 void far programStopped(void)
 {
 	address at;
+#ifndef BC30
 	breakpoint *which;
+#endif
 	int isInt3 = 0;				/* the program has come to an INT 3 */
 	int how;
 	int n;
@@ -1127,7 +1287,7 @@ stepped:
 					setTrap();
 				if (!runsByLines() || screenSwapping == SWAP_ALWAYS)
 					giveScreenIfNeeded();
-				if (historyExists != 0 && !regsOfDebuggee.flags.trap)
+				if (HAS_HISTORY && !regsOfDebuggee.flags.trap)
 					clearHistory(0);
 				callTarget();
 			}
@@ -1148,7 +1308,11 @@ stepped:
 			case RUN_CHECK:
 				if (tryGlobals(&which))
 					break;
+#ifdef BC30
+				if (isInt3 == 0 && isAtBreakpoint())
+#else
 				if (isInt3 == 0 && ((unsigned char)readByte(&programCounter) == INT3 || isTemporary(&programAt)))
+#endif
 					breakpointHit();
 				setTrap();
 				goto runOn;
@@ -1173,6 +1337,9 @@ stepped:
 			}
 	} else if (programState == PS_BREAKPOINT || programState == PS_GLOBAL) {
 		int kept = pointKind;
+#ifdef BC30
+		whichCondition = 0;
+#endif
 		backOverBreakpoint();
 		isInt3 = 1;
 		codeToStubSegment(&programAt);
@@ -1199,8 +1366,12 @@ stepped:
 			}
 #endif
 temporary:
+#ifdef BC30
+			(which = temporaryBreakpoint())->group = 0;
+#else
 			which = temporaryBreakpoint();
 			which->passCount = 0;
+#endif
 			programState = PS_ARRIVED;
 			if (typeOfStop != UNTIL_ADDRESS) {
 				findPlace();
@@ -1229,9 +1400,17 @@ temporary:
 			char stops;
 
 			stops = 0;
+#ifdef BC30
+			while ((b = breakpointNumbered(n++)) != 0 && compareAddresses(&b->at, &programAt) == 0) {
+				which = b;
+				if ((stops = tryBreakpoint(b)) == 0)
+					which = 0;
+			}
+#else
 			while ((b = breakpointNumbered(n++)) != 0 && compareAddresses(&b->at, &programAt) == 0)
 				if ((stops = tryBreakpoint(b)) != 0)
 					which = b;
+#endif
 			if (!stops && (programState == PS_BREAKPOINT || programState == PS_GLOBAL)) {
 				if (compareAddresses(&temporaryBreakpoint()->at, &programAt) == 0) {
 					n = 0;
@@ -1286,8 +1465,13 @@ runOn:
 	case PS_BREAKPOINT:
 	case PS_ARRIVED:
 		symbolicAddress(&programAt, stoppedAt, which->nameKind);
+#ifdef BC30
+		if (whichCondition && whichCondition->kind == BC_TRUE) {
+			sprintf(scratch, " \"%s\" true", whichCondition->when.test.text);
+#else
 		if (which->condition == BC_TRUE) {
 			sprintf(scratch, " \"%s\" true", which->when.test.text);
+#endif
 			strncat(stoppedAt, scratch, STOPPED_AT - 2 - strlen(stoppedAt));
 		}
 		break;
@@ -1298,7 +1482,7 @@ runOn:
 #endif
 	case PS_HARDWARE:
 	case PS_GLOBAL:
-		temporaryBreakpoint()->passCount = 0;
+		temporaryBreakpoint()->ISWAITING = 0;
 		sprintf(stoppedAt, "%d at ", which->at.offset);
 		symbolicAddress(&programAt, stoppedAt + strlen(stoppedAt), NAME_ANY);
 		statusToShow = 1;
@@ -1318,8 +1502,15 @@ runOn:
 	showWhereStopped();
 	if (programState == PS_ENDED && whereError(&at))
 		showCode(&at, 1);
+#ifdef BC30
+	if (reloadingPart != 0) {
+		registersWere = regsOfDebuggee;
+		keepAllContents();
+	}
+#else
 	if (reloadingPart != 0)
 		keepAllContents();
+#endif
 	if (stepDelay != NO_ANIMATION) {
 		if (programState == PS_STEP || programState == PS_LINE || reloadingPart != 0) {
 			menusOpen = 0;
@@ -1525,7 +1716,7 @@ void far pascal overlayEvent(int kind, unsigned segment, unsigned offset)
 				waits = waitsForOverlay();
 			}
 			if (waits != 0 || resumeManner == RUN_TRACE || resumeManner == RUN_CHECK || resumeManner == RUN_TRACE_SLOWLY
-			 || resumeManner == RUN_INTO_INTS || resumeManner == RUN_STEP_SLOWLY && temporaryBreakpoint()->passCount == 0) {
+			 || resumeManner == RUN_INTO_INTS || resumeManner == RUN_STEP_SLOWLY && temporaryBreakpoint()->ISWAITING == 0) {
 				address at;
 
 				liftTemporary();
@@ -1551,7 +1742,7 @@ static void near findPlace(void)
 		programPlace.line = 0;
 		programPlace.module = 0;
 	} else
-		placeOf(&programAt, &programPlace);
+		PLACE_OF(&programAt, &programPlace);
 }
 
 /* the same, unless it was done since the program has stopped */
@@ -1572,7 +1763,7 @@ void far stepBack(void)
 	int steps;
 	int byInstruction;
 
-	if (historyExists != 0) {
+	if (HAS_HISTORY) {
 		byInstruction = stepsInstructions();
 		steps = byInstruction ? 1 : distanceToSource();
 		if (steps > 0) {
@@ -1586,3 +1777,10 @@ void far stepBack(void)
 		}
 	}
 }
+
+#ifdef BC30
+int far runsToAddress(void)
+{
+	return typeOfStop == UNTIL_ADDRESS;
+}
+#endif

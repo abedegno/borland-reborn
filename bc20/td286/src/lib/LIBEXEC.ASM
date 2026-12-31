@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 01A7-04E5
+; td286 bc30 part: 022A-0568
 ; LIBEXEC.ASM: _exec(path, command, environment) for the exec functions: runs a program in this one's place. It
 ; returns only when that fails, with errno set. A module of the library's segment (its name in the library is
 ; EXEC), and the library's own: EXEC of Turbo C 1.5's CM.LIB has the same bytes. ../td has a later version under

@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 0627-0731
+; td286 bc30 part: 06AA-07B4
 ; td286l: 0000
 ; td286l part: 0352-044C
 ; td286l opts: /ml /dTD286L

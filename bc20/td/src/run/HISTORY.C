@@ -665,12 +665,12 @@ int far distanceToSource(void)
 			place = step.at;
 			n++;
 			codeToStubSegment(&place);
-			if (placeOf(&place, &line) > 0) {
+			if (PLACE_OF(&place, &line) > 0) {
 				left = n;
 				break;
 			}
 #ifndef TD286
-			if (isWindows() && loadSymbolsFor(place.segment) && placeOf(&place, &line) > 0) {
+			if (isWindows() && loadSymbolsFor(place.segment) && PLACE_OF(&place, &line) > 0) {
 				left = n;
 				break;
 			}

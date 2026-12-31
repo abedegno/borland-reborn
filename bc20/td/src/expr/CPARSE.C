@@ -441,9 +441,18 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 		if (expressionError == NO_ERROR && !onlyParse) {
 			typeRecord far *t = typeNumbered(nodeList[number].type);
 
+#ifdef BC30
+			if (t->id == TID_TO_MEMBER || t->id == TID_MEMBER_POINTER) {
+				int to = t->to;
+				int class;
+
+				newPointer = t->id == TID_MEMBER_POINTER;
+				class = CLASS_OF(t);
+#else
 			if (t->id == TID_TO_MEMBER) {
 				int to = t->to;
 				int class = CLASS_OF(t);
+#endif
 
 				if (parentWithin(class, classByType(type))) {
 					found = to;
@@ -566,6 +575,9 @@ static char near unaryLevel(void)
 		readCType(&type);
 		if (type != UNKNOWN_TYPE) {
 			char right = unaryLevel();
+#ifdef BC30
+			unsigned char kind;
+#endif
 
 			/* a far pointer stays far. This changes the record of the type itself */
 			if (typeKind(nodeList[right].type) == TID_FAR) {
@@ -577,7 +589,11 @@ static char near unaryLevel(void)
 				}
 			}
 			number = makeNode(NK_CAST, 0, type, NO_NODE, right, 0);
+#ifdef BC30
+			if (classOfType(type) == TC_STRUCT || (kind = typeKind(type)) == TID_TO_MEMBER || kind == TID_MEMBER_POINTER)
+#else
 			if (classOfType(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)
+#endif
 				noteMistakeOnce(ERROR_CAST);
 		} else
 			number = postfixLevel();

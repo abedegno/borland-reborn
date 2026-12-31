@@ -14,6 +14,9 @@ PRIVATE char postIncrement;
 static char pendingNode;	/* the operand */
 static char pendingFlags;	/* its NF_ */
 PRIVATE address currentObject;
+#ifdef BC30
+char newPointer;
+#endif
 PRIVATE int currentClass;
 
 #define SIGN_BIT	0x8000		/* in the last word of a long double */

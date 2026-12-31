@@ -18,7 +18,7 @@ extern void far topicLengths(void);		/* match: a table, see below. TDW.EXE has r
 extern int far topicLengths[];			/* the help file's table, see HELP.C */
 #define TOPIC_LENGTH(n)	topicLengths[n]
 #endif
-#define HELP_TOPICS	646
+#define HELP_TOPICS	BY_VERSION(646, 700)
 
 #ifdef TD286		/* match: the names that put them in their places there, see HELP.C */
 #define helpActive	helpIsActive

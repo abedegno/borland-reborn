@@ -12,6 +12,23 @@
 #include "TEXTS.H"
 #include "HINTTEXT.H"
 
+/* the condition that the dialog works on, and its fields for the hardware */
+#ifdef BC30
+typedef struct {
+	breakCondition *condition;
+	breakpoint *b;
+	int passCount;
+} hardwareRequested;
+#define CONDITION	r->condition
+#define KIND		kind
+#define HARDWARE	hardware
+#else
+#define CONDITION	b
+#define KIND		condition
+#define HARDWARE	u.hardware
+#endif
+#define DRAFT		draft.when.hardware
+
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
 static char **stringAt;			/* the text that is worked out now goes here ... */
 static char *addressAtStart;			/* the breakpoint's own when the dialog was opened */
@@ -62,7 +79,7 @@ dialogItem hardwareItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notBelowText, 0, { 0 }, BY_VERSION(584, 598), HT_HARDWARE_ADDRESS_MATCH },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, insideText, 0, { 0 }, BY_VERSION(584, 598), HT_HARDWARE_ADDRESS_MATCH },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, outsideText, 0, { 0 }, BY_VERSION(584, 598), HT_HARDWARE_ADDRESS_MATCH },
-	{ DI_INPUT, { 28, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Address value", 'v', { 0 }, BY_VERSION(510, 520), HT_HARDWARE_ADDRESS },
+	{ DI_INPUT, { 28, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Address value", 'v', INPUT_OF(0, PASTE_ANY), BY_VERSION(510, 520), HT_HARDWARE_ADDRESS },
 	{ DI_TEXT, { 51, 0 }, { 21, 9 }, BOX, "Data match" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, anyText, 0, { 0 }, BY_VERSION(585, 599), HT_HARDWARE_DATA_MATCH },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, equalText, 0, { 0 }, BY_VERSION(585, 599), HT_HARDWARE_DATA_MATCH },
@@ -73,8 +90,8 @@ dialogItem hardwareItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notBelowText, 0, { 0 }, BY_VERSION(585, 599), HT_HARDWARE_DATA_MATCH },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, insideText, 0, { 0 }, BY_VERSION(585, 599), HT_HARDWARE_DATA_MATCH },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, outsideText, 0, { 0 }, BY_VERSION(585, 599), HT_HARDWARE_DATA_MATCH },
-	{ DI_INPUT, { 52, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Data value", 'D', { 0 }, BY_VERSION(511, 521), HT_HARDWARE_DATA },
-	{ DI_BUTTON, { 2, 9 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_INPUT, { 52, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Data value", 'D', INPUT_OF(0, PASTE_ANY), BY_VERSION(511, 521), HT_HARDWARE_DATA },
+	{ DI_BUTTON, { 2, 9 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 14, 9 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 2, 11 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(508, 518), HT_HELP },
 	{ DI_END }
@@ -89,27 +106,34 @@ dialogItem hardwareItems[] = {
 /* give DRAFT to the driver, and make B the same; 0 when the driver does not take it.
    bug (read, not run): the driver answers HS_NO_MORE when it has no breakpoint left, but this looks for 2, a number that the
    driver does not give; so the user reads that this kind of breakpoint is not possible */
+#ifdef BC30
+int far useDraft(breakpoint *of, breakCondition *b, int passCount)
+{
+	draft.KIND = BC_HARDWARE;
+	useHardwareFor(of, &draft, passCount);
+#else
 static int near pascal useDraft(breakpoint *b)
 {
-	draft.condition = BC_HARDWARE;
+	draft.KIND = BC_HARDWARE;
 	useHardware(&draft);
-	if (draft.u.hardware < 0) {
-		showMessage(&errors[draft.u.hardware == -2 ? NO_MORE_HARDWARE : NOT_IN_HARDWARE]);
-		if (addressAtStart != draft.when.hardware.addressText) {
-			dispose(draft.when.hardware.addressText);
-			draft.when.hardware.addressText = addressAtStart;
+#endif
+	if (draft.HARDWARE < 0) {
+		showMessage(&errors[draft.HARDWARE == -2 ? NO_MORE_HARDWARE : NOT_IN_HARDWARE]);
+		if (addressAtStart != DRAFT.addressText) {
+			dispose(DRAFT.addressText);
+			DRAFT.addressText = addressAtStart;
 		}
-		if (dataAtStart != draft.when.hardware.dataText) {
-			dispose(draft.when.hardware.dataText);
-			draft.when.hardware.dataText = dataAtStart;
+		if (dataAtStart != DRAFT.dataText) {
+			dispose(DRAFT.dataText);
+			DRAFT.dataText = dataAtStart;
 		}
 		return 0;
 	}
-	if (addressAtStart != draft.when.hardware.addressText)
+	if (addressAtStart != DRAFT.addressText)
 		dispose(addressAtStart);
-	if (dataAtStart != draft.when.hardware.dataText)
+	if (dataAtStart != DRAFT.dataText)
 		dispose(dataAtStart);
-	if (b->condition != BC_HARDWARE)
+	if (b->KIND != BC_HARDWARE)
 		setExpression(&b->when.test, 0, 0, 0);
 	*b = draft;
 	showsDraft = DRAFT_OFF;
@@ -185,20 +209,24 @@ wrong:
 
 /* bug (read, not run): showsDraft stays on when an address was right, something else wrong, and the user gives up then. The
    Breakpoints window describes DRAFT from there on, whichever breakpoint is selected */
+#ifdef BC30
+int far hardwareBreakAnswer(dialog *d, int item, int event, hardwareRequested *r, int key)
+#else
 int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int key)
+#endif
 {
 	switch (event) {
 	case DE_PREPARE:
-		d->first = b->when.hardware.access + ITEM_ACCESS;
-		selectRadioButton(d, ITEM_ACCESS, b->when.hardware.access);
-		selectRadioButton(d, ITEM_ADDRESSES, b->when.hardware.address.match);
-		if (b->when.hardware.address.match)
-			setInputString(d, ITEM_ADDRESS, b->when.hardware.addressText ? b->when.hardware.addressText : noText, 0);
+		d->first = CONDITION->when.hardware.access + ITEM_ACCESS;
+		selectRadioButton(d, ITEM_ACCESS, CONDITION->when.hardware.access);
+		selectRadioButton(d, ITEM_ADDRESSES, CONDITION->when.hardware.address.match);
+		if (CONDITION->when.hardware.address.match)
+			setInputString(d, ITEM_ADDRESS, CONDITION->when.hardware.addressText ? CONDITION->when.hardware.addressText : noText, 0);
 		else
 			setInputString(d, ITEM_ADDRESS, noText, DF_HIDDEN);
-		selectRadioButton(d, ITEM_DATA_MATCH, b->when.hardware.data.match);
-		if (b->when.hardware.data.match)
-			setInputString(d, ITEM_DATA, b->when.hardware.dataText ? b->when.hardware.dataText : noText, 0);
+		selectRadioButton(d, ITEM_DATA_MATCH, CONDITION->when.hardware.data.match);
+		if (CONDITION->when.hardware.data.match)
+			setInputString(d, ITEM_DATA, CONDITION->when.hardware.dataText ? CONDITION->when.hardware.dataText : noText, 0);
 		else
 			setInputString(d, ITEM_DATA, noText, DF_HIDDEN);
 		break;
@@ -239,14 +267,14 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 			int right;
 			char *text;
 
-			draft = *b;
-			draft.when.hardware.access = whichIsOn(d, ITEM_ACCESS);
-			addressAtStart = draft.when.hardware.addressText;
-			dataAtStart = draft.when.hardware.dataText;
-			if ((match = draft.when.hardware.address.match = whichIsOn(d, ITEM_ADDRESSES)) != 0) {
+			draft = *CONDITION;
+			DRAFT.access = whichIsOn(d, ITEM_ACCESS);
+			addressAtStart = DRAFT.addressText;
+			dataAtStart = DRAFT.dataText;
+			if ((match = DRAFT.address.match = whichIsOn(d, ITEM_ADDRESSES)) != 0) {
 				text = itemText(d, ITEM_ADDRESS);
-				matchPointer = &draft.when.hardware.address;
-				stringAt = &draft.when.hardware.addressText;
+				matchPointer = &DRAFT.address;
+				stringAt = &DRAFT.addressText;
 				if (match == HM_INSIDE || match == HM_OUTSIDE)
 					right = useRange(text);
 				else
@@ -254,10 +282,10 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 				if (!right)
 					return GO_TO(ITEM_ADDRESS);
 			}
-			if ((match = draft.when.hardware.data.match = whichIsOn(d, ITEM_DATA_MATCH)) != 0) {
+			if ((match = DRAFT.data.match = whichIsOn(d, ITEM_DATA_MATCH)) != 0) {
 				text = itemText(d, ITEM_DATA);
-				matchPointer = &draft.when.hardware.data;
-				stringAt = &draft.when.hardware.dataText;
+				matchPointer = &DRAFT.data;
+				stringAt = &DRAFT.dataText;
 				if (match == HM_INSIDE || match == HM_OUTSIDE)
 					right = useRange(text);
 				else
@@ -265,7 +293,11 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 				if (!right)
 					return GO_TO(ITEM_DATA);
 			}
+#ifdef BC30
+			if (!useDraft(r->b, r->condition, r->passCount))
+#else
 			if (!useDraft(b))
+#endif
 				return GO_TO(key);
 			updateScreen(0);
 		}
@@ -276,6 +308,50 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 	return 0;
 }
 
+#ifdef BC30
+int far setHardwareOptions(breakpoint *b, breakCondition *c, int passCount)
+{
+	hardwareRequested r;
+
+	if (!hasHardware) {
+		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
+		return 0;
+	}
+	r.condition = c;
+	r.b = b;
+	r.passCount = passCount;
+	return runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, &r);
+}
+
+/* a new global breakpoint, with one rule and one condition */
+void far addHardwareBreakpoint(void)
+{
+	hardwareRequested r;
+	breakpoint *b;
+	breakRule *rule;
+	breakCondition *c;
+
+	if (!hasHardware)
+		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
+	else {
+		b = listItem(breakpointList(), newGlobalBreakpoint());
+		rule = newZeroed(sizeof(breakRule));
+		c = newZeroed(sizeof(breakCondition));
+		if (b && rule && c) {
+			addItem(b->rules = newList(1), rule);
+			addItem(rule->conditions = newList(0), c);
+			c->kind = BC_HARDWARE;
+			r.condition = c;
+			r.b = b;
+			r.passCount = rule->passCount = 1;
+			if (!runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, &r))
+				clearBreakpoint(&b->at);
+			else
+				changeOfKind(frontWindow, W_BREAKPOINTS);
+		}
+	}
+}
+#else
 int far setHardwareOptions(void)
 {
 	breakpoint *b;
@@ -308,3 +384,4 @@ void far addHardwareBreakpoint(void)
 		}
 	}
 }
+#endif

@@ -177,6 +177,7 @@ typedef struct {
 #define CR_SWITCHES	12			/* switchOptions */
 #define CR_DISPLAY	13			/* displayOptions */
 #define CR_HISTORY	14			/* historyOptions */
+#define CR_HOT_KEYS	15			/* hotKeys[] of KEYS.C, from 3.0 on */
 #define CR_LAYOUT	0x1000			/* empty: windows follow, up to CR_LAYOUT_END */
 #define CR_MANY_LINES	0x1001			/* a byte: 43 or 50 lines */
 #define CR_KIND		0x1002			/* a word: W_ */
@@ -240,6 +241,9 @@ char * far screenSwappingName(void);
 void far pascal useSourceDirectories(char *names);
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
 extern char useRemote;			/* option -r */
+#ifdef BC30
+extern char linkKind;			/* the same once the options are read: REMOTE_ */
+#endif
 extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
 
 /* CMDLINE.C */

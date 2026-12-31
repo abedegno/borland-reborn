@@ -33,13 +33,22 @@ tableKind tableKinds[] = {
 	{ AT(nameOffsets),		sizeof(long),		0 },
 	{ AT(globalsByName),		sizeof(int),		0 },
 	{ AT(sortedNames),		sizeof(int),		0 },
+#ifdef BC30
+	{ AT(nameBuckets),		sizeof(nameBucket),	0 },
+	{ AT(nameChains),		sizeof(int),		0 },
+#endif
 	{ AT(classes),			11,			1 },
 	{ AT(parents),			sizeof(int),		1 },
 	{ AT(overloads),		8,			1 },
 	{ AT(scopeClasses),		4,			1 },
 	{ AT(moduleClasses),		8,			0 },
 	{ AT(coverage),			sizeof(int),		0 },
-	{ AT(coverageOffsets),		sizeof(int),		1 }
+	{ AT(coverageOffsets),		sizeof(int),		1 },
+#ifdef BC30
+	{ AT(browserEntries),		sizeof(browserEntry),	1 },
+	{ AT(variableRanges),		sizeof(variableRange),	1 },
+	{ AT(compilerOptions),		sizeof(long),		1 }
+#endif
 };
 
 int far pascal pageOfPosition(long position)
@@ -56,11 +65,27 @@ void far * far pascal placeInBlocks(long position, int table)
 
 	for (block = tableBlocks[table]; block; block = block->next) {
 		offset = position - block->start;
+#ifdef BC30
+		if ((block->size ? block->size : 0x10000) > offset)
+#else
 		if (block->size > offset)
+#endif
 			return block->memory + (unsigned)offset;
 	}
 	return 0;
 }
+#ifdef BC30
+
+void far * far pascal lastInBlock(void far *record, int table)
+{
+	tableBlock *block;
+
+	block = tableBlocks[table];
+	while (block && FP_SEG(block->memory) != FP_SEG(record))
+		block = block->next;
+	return block->memory + ((unsigned)(block->size ? block->size : 0x10000) - tableKinds[table].size);
+}
+#endif
 #endif
 
 /* how far record NUMBER of TABLE is from the start of the tables, or -1. For a name NUMBER says which name,

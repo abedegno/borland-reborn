@@ -156,7 +156,7 @@ void far showWithoutBeep(message TEXT_FAR *m, ...)
 /* the box stays until a key is pressed, which is the answer; 0 for Esc and the button */
 int far askForKey(message TEXT_FAR *m, ...)
 {
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)	/* match: the order that suits each compiler */
 	messageText t;
 	char oldBox;
 	va_list arguments;

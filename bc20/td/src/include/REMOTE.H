@@ -23,6 +23,11 @@ void far transmitWholePacket(void);
 void far waitForReply(void);
 void far waitReplyInOneSecond(void);
 void far doWithoutWaiting(void);
+#ifdef BC30
+extern char netOpen;			/* there is a session over the network */
+void far netError(char result);		/* ends the debugger when NetBIOS's return code is an error */
+void far openNetwork(void);		/* REMOTE.C: for REMOTE_NETWORK, waits until the other machine answers */
+#endif
 
 /* ---- the protocol: that of ../tdrf/src/include/REMOTE.H and ../tdremote/src/include/TDREMOTE.H, and for Windows of
    ../wremote/src/include/WREMOTE.H. The first byte of a request says what is wanted */

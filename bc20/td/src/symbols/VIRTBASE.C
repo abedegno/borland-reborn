@@ -29,9 +29,20 @@ int far pascal moduleOfClass(unsigned class)
 /* a walk through an object comes to CLASS, or a parent's number with VIRTUAL_PARENT. Was that virtual parent visited
    already? A new one is noted in virtualList, and AT goes to it: the object has only a pointer there. When the walk has
    left the parents of the last one, it goes back behind that pointer */
+#ifdef BC30
+int far pascal visitInParent(address *at, unsigned *offset, int class, unsigned parentsSize)
+#else
 int far pascal visitInParent(register address *at, unsigned *offset, int class)	/* match: register */
+#endif
 {
 	int last;
+#ifdef BC30
+	int info;
+	int pointerSize;
+
+	info = classRecordAt(class)->info;
+	pointerSize = (info & (CI_FAR_TABLE | CI_FAR_BASES)) && !(info & CI_NEAR_BASES) ? sizeof(address) : 2;
+#endif
 
 	if ((last = listCount(virtualList)) != 0) {
 		virtualParent *p;
@@ -40,9 +51,15 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)	
 		if (lacksParent(class, p->classes)) {
 			if (at) {
 				*at = p->at;
+#ifdef BC30
+				offsetOfBase = p->base - parentsSize;
+				*offset = at->offset - offsetOfBase;
+				at->offset += pointerSize;
+#else
 				offsetOfBase = p->base;
 				at->offset += 2;
 				*offset = at->offset - offsetOfBase;
+#endif
 			}
 			disposeList(p->classes);
 			dispose(p);
@@ -50,6 +67,9 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)	
 		}
 	}
 	if (class & VIRTUAL_PARENT) {
+#ifdef BC30
+		anyVirtuals = 1;
+#endif
 		class &= CLASS_NUMBER;
 		if (!findItem(basesSeen, (void *)class)) {
 			addItem(basesSeen, (void *)class);
@@ -66,16 +86,27 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)	
 					addItem(virtualList, p);
 				}
 				if (offsetOfBase)
+#ifdef BC30
+					if (pointerSize == 2)
+						at->offset = offsetOfBase = readWord(at);
+					else {
+						readBlock(at, at, sizeof(address));
+						offsetOfBase = at->offset;
+					}
+#else
 					at->offset = offsetOfBase = readWord(at);
+#endif
 				else
 					at->offset = 0;
 				*offset = 0;
 			}
 		} else {
+#ifndef BC30
 			if (at) {
 				at->offset += 2;
 				*offset += 2;
 			}
+#endif
 			return 1;
 		}
 	}
@@ -95,6 +126,7 @@ int far noteParentOffset(virtualParent *p)
 
 #if !defined(BASE_PART) || BASE_PART == 3
 #ifndef PROFILER
+#ifndef BC30					/* there it is the last part */
 /* put the pointer to a member at AT, whose type is T, into TO as text */
 void far pascal writePointerValue(register address *at, typeRecord far *t, char *to)	/* match: register */
 {
@@ -121,6 +153,7 @@ void far pascal writePointerValue(register address *at, typeRecord far *t, char 
 	} else
 		sprintf(to, offsetFormat, readWord(at));
 }
+#endif
 
 /* how many bytes the members of CLASS itself take; START is where they begin */
 static int near pascal ownSize(int class, int start)
@@ -196,7 +229,7 @@ static int near pascal walkTo(list *l, int class, int wanted, unsigned *offset, 
 
 		p = getParentClassFromTable(n++);
 		parent = *p;
-		if (!visitedAlreadyVirtualParent(at, offset, parent))
+		if (!visitedAlready(at, offset, parent, 0))
 			found = walkTo(l, parent & CLASS_NUMBER, wanted, offset, at);
 		if (count && !found) {
 			offsetOfBase += *offset;
@@ -205,7 +238,7 @@ static int near pascal walkTo(list *l, int class, int wanted, unsigned *offset, 
 	}
 	*offset += offsetOfBase - saved;
 	offsetOfBase = saved;
-	if (!found && !visitedAlreadyVirtualParent(at, offset, class)) {
+	if (!found && !visitedAlready(at, offset, class, 0)) {
 		found = class == wanted;
 		if (!found)
 			*offset += ownSize(class, *offset);
@@ -268,4 +301,190 @@ int far pointedOffset(int parent, int type, address *at)
 }
 #endif
 
+#endif
+
+#if defined(BASE_PART) && BASE_PART == 4
+/* more code of thunks, see passThunk() */
+#define MOV_REGISTER	0x8B
+#define LES		0xC4
+#define ES_PREFIX	0x26
+#define BX_FROM_BX	0x1F		/* mov bx,[bx] or les bx,[bx]: the second byte */
+#define BX_FROM_BX_BYTE	0x5F		/* with a byte to add */
+#define BX_FROM_BX_WORD	0x9F		/* with a word */
+#define INDIRECT	0xFF
+#define JMP_BX		0x27		/* the second byte of the jump */
+#define JMP_FAR_BX	0x2F
+#define JMP_BX_BYTE	0x67
+#define JMP_FAR_BX_BYTE	0x6F
+#define JMP_BX_WORD	0xA7
+#define JMP_FAR_BX_WORD	0xAF
+
+/* a function that calls a virtual one through a pointer to a member gets the object on the stack. PLACE is its address: when the code there
+   is such a thunk of Borland C++, SLOT gets the offset in the virtual table and TABLE the offset in the object that has the address
+   of the table, both with 1 added; otherwise they are 0. PLACE is moved on */
+void far pascal readVirtualThunk(address *place, int *slot, int *table)
+{
+	int tableOffset;
+	int itsSlot;
+	int code;
+
+	*slot = *table = 0;
+	if (readWord(place) != MOV_BX_SP)
+		return;
+	place->offset += 2;
+	code = (unsigned char)readByte(place);
+	if (code == SS_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != MOV_REGISTER && code != LES)
+		return;
+	place->offset++;		/* the address of the object */
+	code = (unsigned char)readByte(place);
+	if (code == BX_FROM_BX_BYTE)
+		place->offset++;
+	else if (code == BX_FROM_BX_WORD)
+		place->offset += 2;
+	else if (code != BX_FROM_BX)
+		return;
+	place->offset++;
+	code = (unsigned char)readByte(place);
+	if (code == ES_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != MOV_REGISTER && code != LES)
+		return;
+	place->offset++;		/* the address of the virtual table */
+	code = (unsigned char)readByte(place);
+	place->offset++;
+	if (code == BX_FROM_BX_BYTE) {
+		tableOffset = (unsigned char)readByte(place);
+		place->offset++;
+	} else if (code == BX_FROM_BX_WORD) {
+		tableOffset = readWord(place);
+		place->offset += 2;
+	} else if (code == BX_FROM_BX)
+		tableOffset = 0;
+	else
+		return;
+	code = (unsigned char)readByte(place);
+	if (code == ES_PREFIX) {
+		place->offset++;
+		code = (unsigned char)readByte(place);
+	}
+	if (code != INDIRECT)
+		return;
+	place->offset++;		/* the jump */
+	code = (unsigned char)readByte(place);
+	place->offset++;
+	if (code == JMP_BX_BYTE || code == JMP_FAR_BX_BYTE)
+		itsSlot = (unsigned char)readByte(place);
+	else if (code == JMP_BX_WORD || code == JMP_FAR_BX_WORD)
+		itsSlot = readWord(place);
+	else if (code == JMP_BX || code == JMP_FAR_BX)
+		itsSlot = 0;
+	else
+		return;
+	*slot = itsSlot + 1;
+	*table = tableOffset + 1;
+}
+
+/* put the pointer to a member at AT, whose type is T, into TO as text */
+void far pascal writePointerValue(address *at, typeRecord far *t, char *to)
+{
+	struct {
+		int added;		/* to `this` */
+		int slot;		/* its place in the virtual table and 1, or 0 */
+		address function;	/* or offset is that of the virtual table's address in the object */
+	} m;
+
+	if (isMethod(t->to)) {
+		readBlock(&m, at, sizeof(m));
+		if (m.slot) {
+			if (hasFarVirtualTable(CLASS_OF(t)))
+				sprintf(to, farPointerFormat, m.added, m.slot, m.function.segment, m.function.offset);
+			else
+				sprintf(to, pointerFormat, m.added, m.slot, m.function.offset);
+		} else {
+			int result;
+
+			at->segment = returnKind(t->to, &result) ? m.function.segment : programAt.segment;
+			at->offset = m.function.offset;
+			nameAddress(at, to, NAME_ANY);
+		}
+	} else
+		sprintf(to, offsetFormat, readWord(at));
+}
+
+/* the same for a pointer of Borland C++ 3.0. How much it has besides the function depends on the inheritance that it allows for */
+void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to)
+{
+	address code;
+	struct {
+		address function;	/* or the place in the object and 1, for data */
+		int added;		/* to `this` */
+		int base;		/* where the object has the pointer to the virtual parent, and 1; or 0 */
+	} m;
+	int slot;
+	int table;
+	struct {
+		int offset;		/* in the object, and 1 */
+		int base;
+	} d;
+	char kind;
+	char convention;
+	char id;
+	int isNull = 0;
+	char *end;
+
+	*to = 0;
+	if (t) {
+		kind = t->info;
+		t = typeNumbered(t->to);
+		id = t->id;
+		strcpy(to, "{");
+		if (id == TID_SPECIAL || id == TID_FUNCTION) {
+			convention = t->info & CONVENTION;
+			readBlock(&m, at, sizeof(m));
+			code = m.function;
+			readVirtualThunk(&code, &slot, &table);
+			if (convention <= NEAR_PASCAL) {
+				m.function.segment = programAt.segment;
+				if (!m.function.offset)
+					isNull = 1;
+			} else if (!m.function.segment)
+				isNull = 1;
+			if (!isNull) {
+				nameAddress(&m.function, to + 1, NAME_ANY);
+				if (slot) {
+					end = to + strlen(to);
+					sprintf(end, "(%x, %x)", slot, table);
+				}
+				end = to + strlen(to);
+				if (!m.added)
+					m.base = 0;
+				if (kind == MP_SINGLE)
+					strcpy(end, "}");
+				else if (kind == MP_MULTIPLE)
+					sprintf(end, ", %x}", m.added);
+				else
+					sprintf(end, ", %x, %x}", m.added, m.base);
+			}
+		} else {
+			readBlock(&d, at, sizeof(d));
+			if (!d.offset)
+				isNull = 1;
+			else {
+				end = to + 1;
+				if (kind == MP_VIRTUAL)
+					sprintf(end, "%x, %x}", d.offset, d.base);
+				else
+					sprintf(end, "%x}", d.offset);
+			}
+		}
+	}
+	if (isNull)
+		strcpy(to, "NULL");
+}
 #endif

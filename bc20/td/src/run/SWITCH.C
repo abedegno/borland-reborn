@@ -3,6 +3,8 @@
 /* tdw: seg002_10E8 */
 /* td286: seg012_01C2 */
 /* td286 part: 01C2-075B */
+/* td286 bc30: seg012_01C6 */
+/* td286 bc30 part: 01C6-077C */
 /* td286 opts: -zCHANDLERS_TEXT -TjNOSMART -Tm5 */
 /* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
 /* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
@@ -104,14 +106,19 @@ void far startProgram(void)
 	setdta(currentDta);
 }
 
-/* breakpoints go away, but the count of the temporary one, which that sets to 0, is still wanted where it
+/* breakpoints go away, but the count of the temporary one (from 3.0 on its group), which that sets to 0, is still wanted where it
    does not end the run */
+#ifdef BC30
+#define OR_RUNS_TO_ADDRESS	|| runsToAddress()
+#else
+#define OR_RUNS_TO_ADDRESS
+#endif
 #define LIFT_BREAKPOINTS() \
-	keepCount = onStopPoint != 0 || needsStepping(); \
-	wordsKept = (temporary = temporaryBreakpoint())->passCount; \
+	keepCount = onStopPoint != 0 || needsStepping() OR_RUNS_TO_ADDRESS; \
+	wordsKept = (temporary = temporaryBreakpoint())->ISWAITING; \
 	liftBreakpoints(); \
 	if (keepCount) \
-		temporary->passCount = wordsKept;
+		temporary->ISWAITING = wordsKept;
 
 /* the program has stopped: keeps what it has set in the computer, and sets what the debugger needs */
 void far keepState(void)

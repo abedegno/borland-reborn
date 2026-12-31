@@ -85,5 +85,8 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define PICK_A_WINDOW	5
 #define PICK_NAME	7		/* a name that completes what was typed */
 #define PICK_MEMBER	8
+#ifdef BC30
+#define PICK_ADDRESS	10		/* of several with the same name or line */
+#endif
 
 #endif

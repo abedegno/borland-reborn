@@ -244,8 +244,15 @@ static unsigned near pascal endOfLines(segmentRecord far *s, unsigned i)
 	return s->offset + s->length;
 }
 
-/* the line of AT, which is in S, and its file; negative when the line begins before AT; or 0 */
+/* the line of AT, which is in S, and its file; negative when the line begins before AT; or 0. LINESTART may be 0; it does not get the
+   place where the line begins when the line is the same as the last time (a bug, read, not run) */
+#ifdef BC30
+FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file, unsigned *lineStart)
+#define LINE_OF(at, s, file, lineStart)	lineOfAddress(at, s, file, lineStart)
+#else
 FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file)
+#define LINE_OF(at, s, file, lineStart)	lineOfAddress(at, s, file)
+#endif
 {
 	int i;
 
@@ -287,6 +294,10 @@ FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *fi
 				fileOfLine = *file;
 				moduleOfLastLine = s->module;
 				lastLineAddress = *at;
+#ifdef BC30
+				if (lineStart)
+					*lineStart = found->offset;
+#endif
 				return recentLine = inside ? -found->number : found->number;
 			}
 		}
@@ -395,15 +406,41 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 /* the global symbol at AT, or 0 */
 symbol far * far pascal globalSymbolOf(address *at)
 {
+#if defined(BC30) && defined(TD286)
+	symbol far *found;
+	unsigned first;
+	tableBlock *block;
+
+	if (tablesInFile)
+		return findSymbolThroughOffsets(at, symbolTable->globalIndex);
+	first = symbolTable->firstWithAddress;
+	block = tableBlocks[T_SYMBOLS];
+	while (block && block->next) {		/* the last one has no global symbols */
+		unsigned count;
+
+		count = block->size / sizeof(symbol);
+		found = findSorted(at, (char far *)symbolEntryAt(first), count, sizeof(symbol), (comparison)compareWithSymbol);
+		if (found)
+			return found;
+		block = block->next;
+		first += count;
+	}
+	return 0;
+#else
 	if (tablesInFile)
 		return findSymbolThroughOffsets(at, symbolTable->globalIndex);
 	return findSorted(at, (char far *)symbolEntryAt(symbolTable->firstWithAddress),
 			symbolTable->globalCount - symbolTable->firstWithAddress, sizeof(symbol), (comparison)compareWithSymbol);
+#endif
 }
 
 /* a name for AT, which WHAT may limit to one of the kinds NAME_; the result is the kind. In TO comes "name",
    "#module#name", "#module#line" or "#module#file#line", in Pascal with . and without the first */
+#ifdef BC30
+static int far pascal nameOf(address *at, char *to, char what)
+#else
 int far pascal nameAddress(address *at, char *to, char what)
+#endif
 {
 	char known;
 #if !defined(PROFILER) && !defined(TD286)
@@ -460,7 +497,7 @@ int far pascal nameAddress(address *at, char *to, char what)
 			address copy;
 
 			copy = *numbered;
-			if ((line = lineOfAddress(&copy, &segmentBefore, &file)) > 0) {
+			if ((line = LINE_OF(&copy, &segmentBefore, &file, 0)) > 0) {
 				if (file != m.files) {
 					nameText(getFileAt(file)->name, scratch);
 					strncat(to, scratch, NAME_SIZE - strlen(to) - 6);
@@ -474,6 +511,16 @@ int far pascal nameAddress(address *at, char *to, char what)
 	return 0;
 }
 
+#ifdef BC30
+int far pascal nameAddress(address *at, char *to, char what)
+{
+	int kind;
+
+	kind = nameOf(at, to, what);
+	return kind;
+}
+
+#endif
 /* the same; the address as a number when it has no name */
 char far pascal symbolicAddress(address *at, char *to, char what)
 {
@@ -492,8 +539,13 @@ char far pascal symbolicAddress(address *at, char *to, char what)
 	0	there is no such line
 	1	a later line, and the line before it has the same address
 	2	the line P or a later one
-	3	the line P, and the line before it has the same address */
+	3	the line P, and the line before it has the same address
+   With ALL each place that has code of the line P is added to it, as a lineCode */
+#ifdef BC30
+static int near pascal lineAddress(list *all, address *to, sourcePlace *p, correlation far *c, int *distance)
+#else
 static int near pascal lineAddress(address *to, sourcePlace *p, correlation far *c, int *distance)
+#endif
 {
 	lineRecord far *line;
 	int buffered = BUFFERED_LINES;
@@ -526,9 +578,29 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 #endif
 			if (number != first && line[-1].offset == line->offset)
 				result = 3;
+#ifdef BC30
+			if (!all)
+				break;
+			else {
+				lineCode *found;
+
+				found = newZeroed(sizeof(lineCode));
+				found->at.segment = s.segment;
+				found->at.offset = line->offset;
+				found->distance = 0;
+				found->how = result;
+				addItem(all, found);
+				result = 2;
+			}
+#else
 			break;
+#endif
 		}
+#ifdef BC30
+		if (more > 0 && !listCount(all) && (!to->segment || to->segment > more)) {
+#else
 		if (more > 0 && (!to->segment || to->segment > more)) {
+#endif
 			to->segment = more;
 			to->offset = number;
 		}
@@ -565,6 +637,60 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 	2	the line itself, and the line before it has the same address
 	3	a later line, and the line before it has the same address
 	4	a later line */
+#ifdef BC30
+int far pascal positionOfLine(address *to, sourcePlace *p, list *all)
+{
+	address at;
+	int distance;
+	int i;
+	moduleRecord m;
+	moduleRecord far *r;
+	int nearest = NO_LINE, how = 0;
+
+	r = moduleRecordAt(p->module);
+	if (!r)
+		return 0;
+	m = *r;
+	for (i = 0; i < m.correlationCount; i++) {
+		correlation far *c;
+
+		c = correlationRecord(m.correlations + i);
+		if (c->file == p->file + m.files) {
+			int page;
+
+			page = holdPageOrMark();
+			if ((how = lineAddress(all, &at, p, c, &distance)) != 0 && distance < nearest) {
+				*to = at;
+				if ((nearest = distance) == 0) {
+					if (tablesInFile)
+						forgetMark(page);
+					if (!all)
+						break;
+				}
+			}
+			switchToPage(page);
+		}
+	}
+	if (nearest == 0)
+		how--;
+	else if (nearest != NO_LINE)
+		how = how == 1 ? 3 : 4;
+	else
+		how = 0;
+	if (to->offset >= 0xFFFC)		/* no code (inferred) */
+		how = 0;
+	if (all && !listCount(all)) {
+		lineCode *found;
+
+		found = newZeroed(sizeof(lineCode));
+		found->at = *to;
+		found->distance = nearest;
+		found->how = how;
+		addItem(all, found);
+	}
+	return how;
+}
+#else
 int far pascal positionOfLine(address *to, sourcePlace *p)
 {
 	address at;
@@ -603,9 +729,14 @@ int far pascal positionOfLine(address *to, sourcePlace *p)
 	}
 	return 0;
 }
+#endif
 
 /* the line of AT, or 0; negative when it begins before AT. P gets it too, with the module and the file */
+#ifdef BC30
+int far pascal placeOf(address *at, sourcePlace *p, unsigned *lineStart)
+#else
 int far pascal placeOf(address *at, sourcePlace *p)
+#endif
 {
 	address copy;
 
@@ -614,7 +745,7 @@ int far pascal placeOf(address *at, sourcePlace *p)
 	if (segmentFoundNumber && segmentBefore.correlationCount) {
 		copy = *at;
 		p->module = segmentBefore.module;
-		p->line = lineOfAddress(&copy, &segmentBefore, &p->file);
+		p->line = LINE_OF(&copy, &segmentBefore, &p->file, lineStart);
 		p->file -= (int)moduleRecordAt(p->module)->files;
 	} else
 		p->line = 0;

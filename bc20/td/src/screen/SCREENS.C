@@ -28,7 +28,7 @@
 #define MONO_SEGMENT	0xB000
 #endif
 
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)
 #undef inportb
 #undef outportb
 #endif
@@ -49,6 +49,9 @@ char resizing, waitRetrace;
 rectangle ownScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 rectangle largestScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 unsigned screenSegment = 0;
+#if defined(TD286) && defined(BC30)
+unsigned screenParagraph = 0;		/* the same for real mode; nothing reads it */
+#endif
 
 /* ---- the characters of frames and lines, and how lines are joined where they meet */
 unsigned char lineArrow = 0x10;		/* marks the line where the program stands */
@@ -102,6 +105,9 @@ void far pascal usePage(videoState *v)
 		screenSegment = lowSelector(MONO_SEGMENT);
 	else
 		screenSegment = lowSelector(v->segment);
+#elif defined(TD286) && defined(BC30)
+	screenParagraph = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
+	screenSegment = selectorFor(screenParagraph);
 #elif defined(TD286)
 	screenSegment = selectorFor(v->segment + ((unsigned)(v->page * v->pageSize) >> 4));
 #else

@@ -46,6 +46,9 @@ int far pascal moveFreely(int key);	/* Shift and an arrow go to the pane on that
 #define hotKey keyWaiting		/* its name there has to fit another order of the variables */
 #endif
 extern int hotKey;
+#else
+void far runReturn(void);			/* the commands "Until return" and "Back trace" */
+void far stepBackOne(void);
 #endif
 
 #endif

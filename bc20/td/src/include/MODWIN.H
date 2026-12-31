@@ -59,6 +59,9 @@ int far pascal findPlaceInModule(sourcePlace *place, char toFront);	/* 0 when th
 int far pascal showCode(address *at, char inside);	/* the source of the code at AT, or a CPU window. INSIDE: also when AT is
 							   inside a line; 0 when nothing can be shown */
 int far pascal codeAtCursor(window *w, address *to);	/* positionOfLine() of the cursor's line */
+#ifdef BC30
+int far pascal codesAtCursor(window *w, list *all);	/* and with all the places where the line has code, a lineCode for each */
+#endif
 void far pascal updateArrowsIn(sourcePlace *place);	/* the program has come to PLACE: draws the windows again that have the
 							   arrow or get it */
 void far pascal showModule(window *w);			/* draws it */

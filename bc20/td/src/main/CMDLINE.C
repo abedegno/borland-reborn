@@ -90,6 +90,9 @@ unsigned _heaplen = 0x5000;
 char mustSavePalette = 0;			/* SCRNINIT.C reads it */
 #endif
 char configurationRead;			/* 0: the main loop has to say that the file was not found */
+#ifdef BC30
+char linkKind;
+#endif
 static int usageLength = 1;
 #ifdef TDW
 static char *startDirectory = 0;
@@ -253,6 +256,9 @@ void far runDebugger(int argc, char **argv)
 #endif
 	while (--argc && (**++argv == '-' || **argv == '/'))
 		setOption(*argv);
+#ifdef BC30
+	linkKind = useRemote;
+#endif
 #ifndef PROFILER
 	followLanguage();
 #if !defined(TDW) && !defined(TD286)
@@ -287,7 +293,9 @@ void far runDebugger(int argc, char **argv)
 #else
 	createWatches();
 	createCallList();
+#ifndef BC30
 	reserveSymbolMemory();
+#endif
 	noProgram();
 #if !defined(TDW) && !defined(TD286)
 	keepEmulatorVectors();

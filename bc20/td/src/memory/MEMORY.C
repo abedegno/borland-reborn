@@ -100,10 +100,18 @@ void far * far farmalloc(unsigned long size)
 {
 	unsigned segment;
 
+#ifdef BC30
+	if (size > 0x10000L)
+#else
 	size += 2;
 	if (size > 0xFFFF)
+#endif
 		fatal("Attempted far allocate of > 64K");
 	segment = 0;
+#ifdef BC30
+	if (size == 0)
+		size++;
+#endif
 	allocmem(((unsigned)size + 15) >> 4, &segment);
 	return MK_FP(segment, 0);
 }

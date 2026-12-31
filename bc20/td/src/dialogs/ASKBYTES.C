@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* ASKBYTES.C: asks for a list of bytes, to search for or to write: numbers and strings, as textToBytes() reads them */
 #include "ASK.H"
+#include "DIALOG.H"
 
 /* ask with TITLE and HISTORY, and put the bytes that the answer stands for in *TO; how many they are */
 int far pascal askBytes(char **to, message TEXT_FAR *title, list **history)
@@ -12,7 +13,11 @@ int far pascal askBytes(char **to, message TEXT_FAR *title, list **history)
 	char *answer;
 	int length = 0;
 
+#ifdef BC30
+	answer = askTextDialog(title, history, 0, 0, PASTE_BYTES);
+#else
 	answer = askText(title, history);
+#endif
 	if (answer) {
 		if ((length = textToBytes(answer)) != 0) {
 			dispose(*to);

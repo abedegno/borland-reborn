@@ -2,6 +2,7 @@
 
     ../../.venv/bin/python tools/library.py [--real] [-v] [--update] [NAME ...]
     ../../.venv/bin/python tools/library.py [--real] --controls
+    ../../.venv/bin/python tools/library.py --bc30 [-v] [--update] [NAME ...]
 
 --real: the library of TD286L, the real-mode program in front of TD286.EXE's image (tools/real286.py). It is an older one, of the same
 compiler; where a source differs for it, it has #ifdef TD286L. Its places are paragraph:offset, its names are in real.tsv, and the words
@@ -11,6 +12,9 @@ The library is not one that Borland sold, but its code is what Turbo C 2.01 make
 own assembler text wants TASM 1.01: a later one turns `call' of a far function in the same module into `push cs' and a near call, which
 INTDOS does not have. A module's source is ../rtl/NAME.C (of td286) or, where that is equal without a change, ../../rtl/lib's, which was
 recovered from Borland C++ 2.0. The headers of ../rtl/include come before those of ../../rtl/lib/include.
+
+--bc30: the library of Borland C++ 3.0's TD286.EXE, segments 137 to 215: the same modules and four more (NEW30). Its linker made the far calls
+inside a segment near. Its names are in ../../bc30/td286/symbols.tsv.
 
 Compared are the code, the initialised data at the place that the code has them, and the addresses: each module's data have one place, a
 name has the same address in all modules, a function is where its module defines it, and the data of two modules do not overlap.
@@ -34,6 +38,8 @@ CHDIR DOSCMD DOSENV FINDFIRS FNSPLIT GETCURDI GETDATE GETDTA GETENV GETFTIME GET
 SEARCHP SEGREAD SETDTA SETJMP SPAWNL SPRINTF STPCPY STRICMP STRNCAT STRNCMP STRNCPY STRRCHR STRTOK VPRINTF XCLOSE BDOS BDOSPTR BIOSEQU BRK
 CRTINIT'''.split()]
 NAMES = [n for s in MODULES for n in s]
+# those that only 3.0's has: behind which module each stands
+NEW30 = {'PUTC': ['PUTS'], 'CHDIR': ['COUNTRY'], 'INPORT': ['INT86'], 'STRTOK': ['TOLOWER']}
 # the program (RESIDENT.C) has a variable of this name, too, and CREAT sets that one. exit() calls EXIT's own, which stays a dummy
 PROGRAM = {'__exitopen'}
 # a segment that the modules share (COMMON) and C0.ASM defines: CRTINIT's word is the one that counts
@@ -50,6 +56,7 @@ REAL_END = 0x498E                                       # two empty bytes before
 class Protected:
     """what the comparison has to know of the protected-mode part"""
     names, table, option, program, crtseg = NAMES, 'symbols.tsv', '', PROGRAM, CRTSEG
+    modules, first, near = MODULES, FIRST, False
 
     def __init__(self):
         im = image.Image(image.PROGRAMS['td286']); self.im = im; self.group = im.segs[im.index('seg%03d' % GROUP)]
@@ -57,24 +64,36 @@ class Protected:
     def places(self, size):
         """{module: (segment, offset in it, how many bytes it has here)}; SIZE: those of the objects"""
         code = {}
-        for k, some in enumerate(MODULES):
-            s = self.im.segs[self.im.index('seg%03d' % (FIRST + k))]; at = 0
+        for k, some in enumerate(self.modules):
+            s = self.im.segs[self.im.index('seg%03d' % (self.first + k))]; at = 0
             for j, n in enumerate(some):
                 if n not in size:
                     if len(some) > 1: break
                     continue
                 left = len(s.code) - at
                 # the last one is followed by the empty bytes before DGROUP
-                here = size[n] if j < len(some) - 1 or k == len(MODULES) - 1 and not any(s.code[at + size[n]:]) and left - size[n] < 16 else left
+                here = size[n] if j < len(some) - 1 or k == len(self.modules) - 1 and not any(s.code[at + size[n]:]) and left - size[n] < 16 else left
                 code[n] = s, at, here; at += size[n]
         return code
 
     def relocated(self, s, first, last): return None    # Windows' loader has a table for each segment; image.py applied it
 
 
+class Protected30(Protected):
+    """the same of Borland C++ 3.0's"""
+    option, crtseg, first, near = '', 0x9392, 137, True
+
+    def __init__(self):
+        self.im = image.Image(image.PROGRAMS['td286bc30']); self.group = self.im.dgroup
+        self.table = os.path.join(TOP, 'bc30', 'td286', 'symbols.tsv')
+        self.modules = [m for some in MODULES for m in [some] + [NEW30[n] for n in some if n in NEW30]]
+        self.names = [n for some in self.modules for n in some]
+
+
 class RealMode:
     """the same of TD286L"""
     names, table, option, program = [n for n, _ in REAL], 'real.tsv', ' -DTD286L', set()
+    near = False
     crtseg = None                                       # no module of it has that segment
 
     def __init__(self):
@@ -155,6 +174,7 @@ class Comparison:
 
     def compare_code(self, n, o):
         s, at, here = self.code[n]; k = self.part(o, 'CODE'); got, want = bytearray(o['data'][k]), bytearray(s.code[at:at + here])
+        if self.p.near: self.make_near(n, o, k, got, want)
         for f in o['fixups']:                           # addresses: later
             if f['seg'] == k:
                 for q in range({1: 2, 2: 2, 3: 4}[f['loc']]):
@@ -164,6 +184,13 @@ class Comparison:
             for tag, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
                 if tag != 'equal': out += ['    - ' + x for x in a[i:j]] + ['    + ' + x for x in b[k:l]]
             self.wrong(n, 'code: %d bytes, and %d in the program\n%s' % (len(got), len(want), '\n'.join(out[:40])))
+
+    def make_near(self, n, o, k, got, want):
+        """far calls and jumps inside the segment as TLINK of Borland C++ 3.0 makes them; o['near'] has their places"""
+        for f in o['fixups']:
+            p = f['off']; made = {0x9A: b'\x90\x0E\xE8', 0xEA: b'\x90\x90\xE9'}.get(got[p - 1]) if p else None
+            if f['seg'] == k and f['loc'] == 3 and made and want[p - 1:p + 2] == made:
+                got[p - 1:p + 2] = made; o.setdefault('near', set()).add(p)
 
     def values(self, n, o, k):
         """(what an address in part K refers to, the offset that this has in the program, its selector or None)"""
@@ -177,6 +204,8 @@ class Comparison:
             if f['seg'] != k: continue
             p = f['off']; word = lambda b, q: struct.unpack_from('<H', bytes(b), q)[0]
             if p + 2 > len(raw): continue
+            if p in o.get('near', ()) and o['segs'][k][1].endswith('CODE'):
+                yield f['target'], (word(raw, p + 2) + begin + p + 4 - f['disp'] - word(o['data'][k], p)) & 0xFFFF, s.para; continue
             here, plus = word(raw, p), f['disp'] + (word(o['data'][k], p) if f['loc'] != 2 else 0)
             if f['loc'] == 2: yield f['target'], None, here; continue
             if not f['rel']: here += begin + p + 2        # counted from the next instruction
@@ -279,8 +308,8 @@ REAL_MISTAKES = MISTAKES[:3] + [('a byte of the data', 'SYSTEM', '"c "', '"C "')
 
 def main():
     a = list(arguments); flag = lambda x: x in a and (a.remove(x) or True)
-    verbose, renew, controls = flag('-v'), flag('--update'), flag('--controls')
-    real = flag('--real'); p = RealMode() if real else Protected(); out = os.path.join(R, 'build', 'reallib' if real else 'library')
+    verbose, renew, controls, bc30 = flag('-v'), flag('--update'), flag('--controls'), flag('--bc30')
+    real = flag('--real'); p = RealMode() if real else Protected30() if bc30 else Protected(); out = os.path.join(R, 'build', 'reallib' if real else 'library30' if bc30 else 'library')
     if controls:
         wrong = 0
         for what, n, old, new in REAL_MISTAKES if real else MISTAKES:

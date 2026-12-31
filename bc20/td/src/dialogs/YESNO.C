@@ -28,13 +28,21 @@ typedef struct {
 #define NO_BUTTON	2
 #define HELP_BUTTON	3
 
+#if defined(TD286) && defined(BC30)
+#define HT_YES		228
+#define HT_NO		229
+#else
+#define HT_YES		0
+#define HT_NO		0
+#endif
+
 /* the text, Yes, No, and Help */
 extern dialogItem questionItems[];
 dialog questionDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, questionItems };
 dialogItem questionItems[] = {
 	{ DI_LINE, { 1, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
-	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, yesWord, 'Y' },
-	{ DI_BUTTON, { 11, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, noWord, 'N' },
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, yesWord, 'Y', { 0 }, 0, HT_YES },
+	{ DI_BUTTON, { 11, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, noWord, 'N', { 0 }, 0, HT_NO },
 #ifndef INSTALLER
 	{ DI_BUTTON, { 19, 3 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
 #endif
@@ -63,7 +71,7 @@ int far questionDialogEvent(dialog *d, int item, int event, question *q)
 /* 1 for Yes; 0 for No and Esc. M is a format for vsprintf() */
 int far askQuestion(message TEXT_FAR *m, ...)
 {
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)	/* match: the order that suits each compiler */
 	question q;
 	va_list arguments;
 	char text[TEXT_ROOM];

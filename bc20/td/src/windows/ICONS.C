@@ -58,6 +58,9 @@ struct kind {
 #ifndef TD286
 	W_MESSAGES, messagesTitle,
 #endif
+#ifdef BC30
+	W_CLIPBOARD, clipboardText,
+#endif
 #endif
 	0, 0
 };
@@ -167,7 +170,11 @@ window * far pickWindow(void)
 	int n;
 
 	if (listCount(windows) > (closedWindow ? 1 : 0)
-	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (lineText)numberedName, 0L, (lineCounter)countOpen, windowPickKey, 0L,
+	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (lineText)numberedName,
+#ifndef BC30
+			0L,
+#endif
+			(lineCounter)countOpen, windowPickKey, 0L,
 			FIND_NOTHING)) != 0)
 		return findNumber(n);
 	return 0;
@@ -241,7 +248,7 @@ void far noZoom(window *w)
 		w->flags |= WF_NOZOOM;
 }
 
-#ifdef PROFILER
+#if defined(PROFILER) || defined(BC30)
 #define FIXED_ITEMS	8
 #else
 #define FIXED_ITEMS	9		/* the commands before the windows in the menu */

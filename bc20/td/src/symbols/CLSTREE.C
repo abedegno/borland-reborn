@@ -66,6 +66,9 @@ static unsigned deepestLevel;
 static list *firstClasses;			/* those without a parent */
 static unsigned levelDistance;			/* columns from one level of the tree to the next */
 static unsigned numberOfLine;			/* the lines of the tree that a walk has passed */
+#ifdef BC30
+static int treeMadeFor;				/* the module, or 0 when there is no tree */
+#endif
 
 #define childrenOf(number)	(*(childLists + (number) - 1))
 #define DRAWN_BELOW(entry)	(!((entry) & SHOWN_ABOVE))
@@ -127,9 +130,16 @@ static void near emptyParentLines(void)
 	parentLineList = newList(0);
 }
 
+#ifdef BC30
+int far forgetClassTree(void)
+#else
 void far forgetClassTree(void)
+#endif
 {
 	unsigned n;
+#ifdef BC30
+	int before = treeMadeFor;
+#endif
 
 	for (n = 0; n < debugExtra.classes; n++)
 		if (childLists[n]) {
@@ -144,6 +154,10 @@ void far forgetClassTree(void)
 	branchSizes = newList(0);
 	emptyParentLines();
 	multipleParents = 0;
+#ifdef BC30
+	treeMadeFor = 0;
+	return before;
+#endif
 }
 
 /* go back to the last entry of WALK and take it off; CHILDREN becomes 0 when there is none */
@@ -287,7 +301,14 @@ int far pascal makeClassTree(int module)
 			}
 		sortList(sortedClasses, compareClassNames);
 		if (enoughMemory(listCount(sortedClasses) * sizeof(int) + 256))
+#ifdef BC30
+		{
 			measureTree();
+			treeMadeFor = module;
+		}
+#else
+			measureTree();
+#endif
 		else {
 			forgetClassTree();
 			made = 0;
@@ -556,6 +577,10 @@ static void near pascal listWithParents(int class)
 {
 	ancestor *a;
 
+#ifdef BC30
+	if (!class)
+		return;
+#endif
 	a = newZeroed(sizeof(ancestor));
 	levelOfLineDrawn = 0;
 	if (a) {

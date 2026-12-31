@@ -188,7 +188,7 @@ void far pascal addFrame(node *p)
 				else
 					frameAddress = frameForScope(localsOfFrame);
 			}
-			if (frameAddress)
+			if (frameAddress != NO_FRAME)
 				p->at.offset += frameAddress;
 			else
 				noteMistakeOnce(ERROR_NO_FRAME);

@@ -23,7 +23,7 @@
 #define REACH(p)	MK_FP(selectorIfAny(FP_SEG(p)) ? lowSelector(FP_SEG(p)) : FP_SEG(p), FP_OFF(p))
 #endif
 
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)
 #undef inportb
 #undef outportb
 #endif

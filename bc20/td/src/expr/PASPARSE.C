@@ -265,7 +265,6 @@ static void near pascal addRange(unsigned *first, unsigned last)
 /* P becomes the set whose [ is the current token: [1, 3..5] or ['a'..'z']. The ] is the current one afterwards */
 void far pascal parseConstantSet(node *p)
 {
-	typeBuffer t;
 	int elements = 0;		/* the type of the elements */
 	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
 	char done = 0;
@@ -299,6 +298,9 @@ void far pascal parseConstantSet(node *p)
 			if (tokenLength != 1 || elements == TYPE_UCHAR)
 				syntaxError();
 			else {
+#ifdef BC30
+oneCharacter:
+#endif
 				elements = TYPE_PCHAR;
 				if (first == NO_ELEMENT) {
 					first = (unsigned char)nameOfToken[0];
@@ -340,12 +342,34 @@ void far pascal parseConstantSet(node *p)
 					break;
 				}
 			break;
+#ifdef BC30
+		case TK_NAME:			/* chr(65) */
+			if (!stricmp(nameOfToken, "chr")) {
+				long code;
+
+				scanPascalToken();
+				if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
+					scanPascalToken();
+					if (currentKind == TK_INTEGER && tokenNumber.n >= 0 && tokenNumber.n <= 255 && elements != TYPE_UCHAR) {
+						code = tokenNumber.n;
+						scanPascalToken();
+						if (currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) {
+							nameOfToken[0] = code;
+							goto oneCharacter;
+						}
+					}
+				}
+			}
+			/* fall through */
+#endif
 		default:
 			syntaxError();
 			break;
 		}
 	}
 	if (expressionError == NO_ERROR) {
+		typeBuffer t;
+
 		t.type.id = TID_SET;
 		t.type.name = 0;
 		t.type.size = SET_BYTES;
@@ -1249,6 +1273,9 @@ void far pascal checkAssignment(char target, char *number)
 						wrongOperandType();
 				} else
 					*number = makeNode(NK_CAST, 0, p->type, NO_NODE, *number, 0);
+#ifdef BC30
+				return;			/* 2.x went on and complained about each of these that is no string */
+#endif
 			}
 			kind = typeKind(p->type);
 			valueKind = typeKind(q->type);
@@ -1360,9 +1387,13 @@ static void near pascal keepLargest(address *at)
 	address size;
 
 	if ((size.segment = wordAt(at->segment, at->offset + 6) - wordAt(at->segment, at->offset + 2)) >= memoryFound.segment) {
+#ifdef BC30
+		if ((int)(size.offset = wordAt(at->segment, at->offset + 4) - wordAt(at->segment, at->offset)) < 0) {
+#else
 		/* bug (read, not run): the number has no sign, so this is never true, and a block whose end has the smaller
-		   offset comes out 64K larger than it is */
+		   offset comes out 64K larger than it is. 3.0 has it right */
 		if ((size.offset = wordAt(at->segment, at->offset + 4) - wordAt(at->segment, at->offset)) < 0) {
+#endif
 			size.offset += 16;
 			size.segment--;
 		}

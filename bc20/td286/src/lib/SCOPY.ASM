@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 05E4-0600
+; td286 bc30 part: 0667-0683
 ; td286l: 0000
 ; td286l part: 04E2-04FE
 ; SCOPY.ASM: SCOPY@: copies a structure of CX bytes, for the compiler. Both addresses are on the stack, the

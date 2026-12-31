@@ -22,11 +22,36 @@ typedef struct memoryPane {
 	char summed;			/* the sums are those of the bytes that show */
 	int sum1, sum2;			/* codeSums() */
 	unsigned segment;		/* the program's DS, CS or SS when the pane was made */
+#ifdef BC30
+	char selecting;			/* from ANCHOR to CURSOR is selected */
+	address anchor, cursor;		/* CURSOR: of the item with the cursor; it follows only while SELECTING */
+#endif
 } memoryPane;
 
 /* ---- what a CPU window keeps. The Dump and the Registers window have the same, and use a part of it */
 #define MOST_LINES	40		/* instructions that the lengths are kept of */
 #define KEPT_PLACES	5
+#ifdef BC30
+typedef struct {			/* the same with another order */
+	memoryPane code;
+	memoryPane data;
+	memoryPane stack;
+	unsigned codeSegment;
+	char mixed;
+	unsigned char lengths[MOST_LINES];
+	char programLine;
+	char display;
+	char longRegisters;
+	listPane *flags;
+	listPane *registers;
+	address previousCode;
+	address previousData[KEPT_PLACES];
+	char previousCount;
+	unsigned previousStack;
+	char dataPane, registersPane, flagsPane;
+	unsigned es;
+} cpuData;
+#else
 typedef struct {
 	listPane *registers;
 	memoryPane data;
@@ -46,6 +71,7 @@ typedef struct {
 	unsigned codeSegment;		/* of code.at; for an overlay the segment of its stub */
 	unsigned es;			/* the program's ES when it was looked at */
 } cpuData;
+#endif
 #define CPU(w)		((cpuData *)(w)->data)
 #define MIX_NO		0		/* only instructions: source lines where there is no name */
 #define MIX_YES		1		/* the lines of the source, too */
@@ -162,5 +188,16 @@ void far redrawCpu(void);
 void far redrawDumps(void);
 
 #define CPU_CODE	1
+
+#ifdef BC30
+/* ---- CPUPANES.C: registers and flags by the number of their line, for the clipboard */
+void * far registerPlace(int n);			/* where the debugger keeps it; N from 0 on, but from 1 on below */
+char * far registerNameAt(int n, char wide);		/* WIDE: of 32 bits */
+char * far registerWithValue(int n, char wide);		/* the line of the pane: two blanks or the E, the name and the value */
+char * far flagText(int n);
+void far pascal selectedBlock(window *w, address *at, int *size);	/* what is selected in the data pane */
+/* ---- CPUWIN.C */
+void far pascal selectRegisterLine(window *w, int pane, int line);	/* PANE as in the Registers window: 1 or 2 */
+#endif
 
 #endif

@@ -20,6 +20,11 @@
 #include "HWBREAK.H"
 #include "VECTORS.H"
 #include "CONFIG.H"
+#ifdef BC30
+#include <io.h>
+#include "VIDEO.H"
+#include "TOOLS.H"
+#endif
 
 /* requests to the part in real mode */
 #define RP_START		0	/* gives the block's address in CX:BX */
@@ -41,6 +46,9 @@
 #define RP_VECTOR		15	/* value: place, from the program's vectors below 34h, else DOS's */
 #define RP_EMS_PAGES		16	/* value: the pages of all handles (INT 67h, AH = 4Dh) */
 #define RP_HARDWARE_HANDLER	17	/* place: hardwareStopHandler() there, which the driver for hardware breakpoints calls */
+#define RP_CAPITALS		18	/* fills capitals; from Turbo Debugger 3.0 on, as the next two */
+#define RP_SORT_ORDER		19	/* fills sortOrder */
+#define RP_SET_VECTOR		20	/* value, place: changes what RP_VECTOR gives */
 
 #define DOS			0x21
 #define DOS_FREE		0x49
@@ -51,6 +59,9 @@
 #define KB(paragraphs)		((paragraphs) >> 6)
 #define KEPT			32	/* selectors that selectorInProgram() keeps */
 
+#ifdef BC30
+#define segmentsInProgram	memorySegments	/* the order there is another one */
+#endif
 /* match: the compiler puts these in the order of a sum over their names */
 char monitorRuns;			/* TD386 cannot run under this debugger: nothing sets it, so it stays 0 (read) */
 list *segmentsInProgram;		/* real segments, and at the same place in the other list the selector of each */
@@ -127,6 +138,41 @@ void far pascal moveHere(void far *to, void far *from, int n)
 	farMemmove(MK_FP(selectorInProgram(FP_SEG(to)), FP_OFF(to)), MK_FP(selectorInProgram(FP_SEG(from)), FP_OFF(from)), n);
 }
 
+#ifdef BC30
+#define PART	128		/* bytes that are read or written at a time, so that each goes through the target's routines */
+
+int far pascal loadHere(int file, void far *to, long n)
+{
+	int part;
+	char buffer[PART];
+
+	while (n > 0) {
+		part = n < PART ? n : PART;
+		if (read(file, buffer, part) != part)
+			return -1;
+		writeBlock(buffer, (address *)&to, part);
+		(char huge *)to += PART;
+		n -= part;
+	}
+	return 1;
+}
+
+int far pascal storeHere(int file, void far *from, long n)
+{
+	int part;
+	char buffer[PART];
+
+	while (n > 0) {
+		part = n < PART ? n : PART;
+		readBlock(buffer, (address *)&from, part);
+		if (write(file, buffer, part) != part)
+			return -1;
+		(char huge *)from += PART;
+		n -= part;
+	}
+	return 1;
+}
+#else
 int far pascal loadHere(int file, void far *to, long n)
 {
 	return farRead(file, MK_FP(selectorInProgram(FP_SEG(to)), FP_OFF(to)), n);
@@ -137,12 +183,56 @@ int far pascal storeHere(int file, void far *from, long n)
 	return farWrite(file, MK_FP(selectorInProgram(FP_SEG(from)), FP_OFF(from)), n);
 }
 
+#endif
+
 static int near pascal isInEmsFrame(unsigned segment)
 {
 	return emsFrame && segment >= emsFrame && emsFrame + EMS_FRAME > segment;
 }
 
 /* a byte of the program */
+#ifdef BC30
+/* PROGMEM.C has these. They are not declared where they are defined */
+int far pascal overlapsScreen(address *from, int n);
+int far pascal readHidden(address *from, char *to);
+int far pascal writeHidden(address *to, char c);
+extern unsigned screenParagraph;
+
+/* as in TD.EXE: a byte that the debugger has changed for itself comes from the copy of what the program had */
+char far pascal readHere(address *from)
+{
+	char c;
+	char inEms;
+	int at;
+
+	if ((inEms = isInEmsFrame(from->segment)) != 0)
+		restoreEmsMap();
+	if (overlapsScreen(from, 1)) {
+		at = (from->segment << 4) + from->offset - (screenParagraph << 4);
+		c = ((char far *)screenOfProgram.cells)[at];
+	} else if (!readHidden(from, &c))
+		c = *(char far *)MK_FP(selectorInProgram(from->segment), from->offset);
+	if (inEms)
+		saveEmsMap();
+	return c;
+}
+
+void far pascal writeHere(address *to, char c)
+{
+	char inEms;
+	int at;
+
+	if ((inEms = isInEmsFrame(to->segment)) != 0)
+		restoreEmsMap();
+	if (overlapsScreen(to, 1)) {
+		at = (to->segment << 4) + to->offset - (screenParagraph << 4);
+		((char far *)screenOfProgram.cells)[at] = c;
+	} else if (!writeHidden(to, c))
+		*(char far *)MK_FP(selectorInProgram(to->segment), to->offset) = c;
+	if (inEms)
+		saveEmsMap();
+}
+#else
 char far pascal readHere(address *from)
 {
 	char c;
@@ -166,6 +256,7 @@ void far pascal writeHere(address *to, char c)
 	if (inEms)
 		saveEmsMap();
 }
+#endif
 
 /* finds the block, and the things in real memory that it points to */
 void far startRealPart(void)
@@ -354,6 +445,15 @@ void far * far vectorOfProgram(int number)
 	return real->place;
 }
 
+#ifdef BC30
+void far setVectorOfProgram(int number, void far *handler)
+{
+	real->value = number;
+	real->place = handler;
+	request(RP_SET_VECTOR);
+}
+#endif
+
 void far optionsToRealPart(void)
 {
 	real->noNmi = noNmi;
@@ -370,3 +470,17 @@ char far * far realArea(void)
 {
 	return real->area;
 }
+
+#ifdef BC30
+void far fillCapitalTable(void)
+{
+	request(RP_CAPITALS);
+	farMemmove(capitalOf, real->capitals, sizeof(real->capitals));
+}
+
+void far fillSortOrder(void)
+{
+	request(RP_SORT_ORDER);
+	farMemmove(sortPlaceOf, real->sortOrder, sizeof(real->sortOrder));
+}
+#endif

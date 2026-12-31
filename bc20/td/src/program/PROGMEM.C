@@ -21,6 +21,10 @@
 #include "PASUNITS.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
+#if defined(TD286) && defined(BC30)
+#include "PROTECT.H"
+extern unsigned screenParagraph;
+#endif
 
 /* variables that the headers declare */
 #if !defined(PROFILER) && !defined(TD286)
@@ -184,17 +188,30 @@ static int near pascal isInEmsFrame(unsigned segment)
 {
 	return emsSegment && segment >= emsSegment && emsSegment + EMS_FRAME > segment;
 }
+#endif
+
+#if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
+#ifdef TD286				/* REALPART.C calls these three, and they compare real segments */
+#define SCREEN_SEGMENT	screenParagraph
+#define FOR_READHERE	far
+#else
+#define SCREEN_SEGMENT	screenSegment
+#define FOR_READHERE	near
+static int near pascal overlapsScreen(address *from, int n);
+static int near pascal readHidden(address *from, char *to);
+static int near pascal writeHidden(address *to, char c);
+#endif
 
 /* is any of the N bytes in the screen's memory, whose contents are in program.cells now? Only the segment of FROM as it
    is written counts */
-static int near pascal overlapsScreen(address *from, int n)
+int FOR_READHERE pascal overlapsScreen(address *from, int n)
 {
 	address edge;
 	address at;
 
-	if (displayMode == DISPLAY_SWAP && from->segment >= screenSegment) {
+	if (displayMode == DISPLAY_SWAP && from->segment >= SCREEN_SEGMENT) {
 		at = *from;
-		edge.segment = screenSegment;
+		edge.segment = SCREEN_SEGMENT;
 		edge.offset = ourScreen.rows * (COLUMNS * 2);
 		if (compareAddresses(&at, &edge) < 0) {
 			edge.offset = 0;
@@ -284,18 +301,29 @@ char far pascal readByte(address *from)
 	return (*target->readByte)(from);
 }
 
-#if !defined(TDW) && !defined(TD286)
+#if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
 /* a byte that the debugger has changed for itself; the program's is in a copy.
    bug (read, not run): the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is
    left out, here and in writeHidden(). It is read and written where the debugger has its own */
-static int near pascal readHidden(address *from, char *to)
+int FOR_READHERE pascal readHidden(address *from, char *to)
 {
 	long at;
+#ifdef TD286
+	void far *vector;
+	char *bytes = (char *)&vector;
+#endif
 
 	if (from->segment < BIOS_END_SEGMENT) {
 		at = from->offset + ((long)from->segment << 4);
 		if (at < VECTOR_BYTES)
+#ifdef TD286
+		{
+			vector = vectorOfProgram(at >> 2);
+			*to = bytes[(unsigned)(at % 4)];
+		}
+#else
 			*to = ((char *)programVectors)[(unsigned)at];
+#endif
 		else if (at > BIOS_VIDEO && at < BIOS_VIDEO_END)
 			*to = ((char *)&screenOfProgram.mode - BIOS_VIDEO)[(unsigned)at];
 		else if (at > BIOS_EGA && at < BIOS_EGA_END)
@@ -307,6 +335,9 @@ static int near pascal readHidden(address *from, char *to)
 	return 0;
 }
 
+#endif
+
+#if !defined(TDW) && !defined(TD286)
 char far pascal readHere(address *from)
 {
 	char c;
@@ -329,16 +360,31 @@ char far pascal readHere(address *from)
 	return c;
 }
 
+#endif
+
+#if !defined(TDW) && !defined(TD286) || defined(TD286) && defined(BC30)
 /* bug (read, not run): nothing checks for BIOS_EGA_END, so that what is meant for an address from 0000:0490 on, with a
    segment below 50h, is written into the debugger's own data, and the program's memory stays as it was */
-static int near pascal writeHidden(address *to, char c)
+int FOR_READHERE pascal writeHidden(address *to, char c)
 {
 	long at;
+#ifdef TD286
+	void far *vector;
+	char *bytes = (char *)&vector;
+#endif
 
 	if (to->segment < BIOS_END_SEGMENT) {
 		at = to->offset + ((long)to->segment << 4);
 		if (at < VECTOR_BYTES)
+#ifdef TD286
+		{
+			vector = vectorOfProgram(at >> 2);
+			bytes[(unsigned)(at % 4)] = c;
+			setVectorOfProgram(at >> 2, vector);
+		}
+#else
 			((char *)programVectors)[(unsigned)at] = c;
+#endif
 		else if (at > BIOS_VIDEO && at < BIOS_VIDEO_END)
 			((char *)&screenOfProgram.mode - BIOS_VIDEO)[(unsigned)at] = c;
 		else if (at > BIOS_EGA)
@@ -350,6 +396,9 @@ static int near pascal writeHidden(address *to, char c)
 	return 0;
 }
 
+#endif
+
+#if !defined(TDW) && !defined(TD286)
 void far pascal writeHere(address *to, char c)
 {
 	char inEms;

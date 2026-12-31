@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 05A6-05C5
+; td286 bc30 part: 0629-0648
 ; td286l: 0000
 ; td286l part: 04C3-04E2
 ; LLSH.ASM: LXLSH@: long shift left for the compiler, DX:AX by CL bits. A module of the library's segment, and the

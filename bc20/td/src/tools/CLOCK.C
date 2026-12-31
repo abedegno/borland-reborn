@@ -29,10 +29,13 @@ void far pascal waitTicks(int n)
 }
 
 #ifdef BC30
+#ifdef TD286
+#define COUNTRY		country		/* Turbo C 2.01's name for it */
+#endif
 #define HAS_COUNTRY	(internationalSupport && _osmajor >= 3)		/* DOS 2 tells less about the country */
 
 /* the order of day, month and year in the country that DOS is set up for: 0 month first, 1 day first, 2 year first */
-static int far dateOrder(void)
+int far dateOrder(void)
 {
 	struct COUNTRY c;
 

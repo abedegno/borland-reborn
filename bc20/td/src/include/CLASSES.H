@@ -51,6 +51,7 @@ typedef struct {
 #define MB_FUNCTION	0x48
 #define MB_STATIC_FUNCTION 0x50
 #define MB_STATIC	0x60		/* static data; value is the number of the symbol */
+#define MB_TYPE		0x70		/* 3.0's: a type that was declared in the class; value is its number */
 #define has(bits, flag)	(((bits) & (flag)) == (flag))
 #define WIDTH_MASK	0x3F
 
@@ -66,6 +67,9 @@ typedef struct {
 #define NO_POINTER	0xFFFF
 #define CI_STRUCT	1			/* in info: declared as a struct, and not as a class or object */
 #define CI_FAR_TABLE	2			/* the virtual table is far */
+#define CI_FAR_BASES	4			/* 3.0's; these two are (inferred): the pointers to virtual parents are far, */
+#define CI_NEAR_BASES	8			/* and near all the same */
+#define TABLE_OFFSET_31(c)	(((c)->info >> 4) << 1)	/* from version 3.10 of the symbol table on */
 #define TABLE_OFFSET(c)	(((c)->info >> 2) << 1)	/* where the class's part of the table begins */
 #define VIRTUAL_PARENT	0x8000			/* in the number of a parent */
 #define CLASS_NUMBER	0x7FFF
@@ -175,14 +179,32 @@ int far pascal countFunctions(int type);
 int far pascal typePointerClass(int type);
 void far pascal classNameTo(int class, char *to);
 int far pascal searchForClassNamedInScope(int scope, char *name);
+#ifdef BC30				/* PARENTSSIZE: of the parents before, when offsetOfBase has it already */
+#define visitedAlready	visitedAlreadyVirtualParent
+int far pascal visitedAlready(address *at, unsigned *offset, int class, unsigned parentsSize);
+#else
 #ifndef PROFILER
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class);
+#endif
+#define visitedAlready(at, offset, class, parentsSize)	visitedAlreadyVirtualParent(at, offset, class)
 #endif
 char * far pascal buildName(char *name, int class);
 int far pascal findClassMember(int class, char *name, unsigned *offset, unsigned *mask, char *bits);
 int far pascal staticInClass(int class, char *name, unsigned *offset);
+#ifdef BC30
+void far plainNameInPlace(char *name, int withArguments);
+#define PLAIN_MEMBER_NAME(number, to)	memberNameWithClass(0, number, to, 0)
+int far classInClass(int class, char *name);
+void far pascal storedClassName(int class, char *to);
+#else
 void far plainNameInPlace(char *name);
+#define PLAIN_MEMBER_NAME(number, to)	readableNameOfMemberInto(number, to)
+#define storedClassName(class, to)	classNameTo(class, to)
+#endif
 void far readableNameOfMemberInto(int number, char *to);
+#ifdef BC30
+void far memberNameWithClass(int class, int number, char *to, int withArguments);	/* CLASS: the one to put before it, or 0 */
+#endif
 int far typeAndBitsOf(int number, int *bits);
 int far pascal isAccepted(int which, int bits);
 void far pascal listClass(int class, list *functions, list *data, address *at);
@@ -200,16 +222,24 @@ int far keywordsKind(char *to, int bits, int type);
 
 /* ---- virtual parents (VIRTBASE.C) */
 int far pascal moduleOfClass(unsigned class);
+#ifdef BC30
+int far pascal visitInParent(address *at, unsigned *offset, int class, unsigned parentsSize);
+void far pascal readVirtualThunk(address *place, int *slot, int *table);
+void far pascal writeMemberPointer(address *at, typeRecord far *t, char *to);
+#else
 int far pascal visitInParent(address *at, unsigned *offset, int class);
+#endif
 #ifndef TDW					/* there CLASSES.C has the function itself */
 int far noteParentOffset(virtualParent *p);
 #endif
 void far pascal writePointerValue(address *at, typeRecord far *t, char *to);
 int far offsetOfParent(int parent, int type, address *at);
 int far pointedOffset(int parent, int type, address *at);
+#ifndef BC30
 extern char widthFormat[], widthBehind[];			/* "%d", " : %d". The texts from here to openObject are in CLASSES.C */
 extern char farPointerFormat[], pointerFormat[], offsetFormat[];	/* of pointers to members */
 extern char dynamicText[], constructorText[], destructorText[];	/* Pascal's words in front of a method */
+#endif
 extern char *openObject[], *closeObject[];			/* { and }; in Pascal ( and ) */
 int far pascal isMemberFunction(typeRecord far *type);		/* in CLASSES.C */
 int far pascal findClassInModuleWithName(int module, char *name);	/* in CLASSES.C */

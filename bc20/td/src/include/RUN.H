@@ -88,6 +88,9 @@ void far pascal overlayEvent(int kind, unsigned segment, unsigned offset);
 #define OVERLAY_GONE	1
 void far findPlaceOnce(void);			/* fills programPlace */
 void far stepBack(void);
+#ifdef BC30
+int far runsToAddress(void);			/* the temporary breakpoint is for "go to cursor" */
+#endif
 
 /* ---- SWITCH.C: between the debugger and the program. VECTORS.H has the handlers */
 int far dosDepth(void);				/* not 0: the program is in DOS */

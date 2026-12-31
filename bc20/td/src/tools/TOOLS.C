@@ -26,6 +26,9 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #include "CONFIG.H"
+#if defined(BC30) && defined(TD286)
+#include "PROTECT.H"
+#endif
 #ifdef TDW
 #include "WINSELF.H"
 #endif
@@ -46,6 +49,35 @@
 int far vprintf(char *format, va_list args);
 /* the debugger has its own of this one (VECTORS.C) */
 void far setvect(int number, void interrupt (far *handler)());
+
+/* what the country's rules need. Its own table of DOS for capitals and for the alphabet is there from DOS 3.3 on */
+#ifndef TDW
+#if defined(BC30) && !defined(INSTALLER)
+static char capitalsKnown = 0;		/* capitalOf[] is filled */
+static char smallKnown = 0;		/* the same for smallOf[], which always is */
+static char orderKnown = 0;		/* sortPlaceOf[] is filled */
+/* the small letter of each character. Above 7Fh DOS has no table for them: the accented ones are those of code page 437, except that some
+   have lost their accent, and signs that are no letters are not the same everywhere (inferred: a table made for a font of Windows) */
+static unsigned char smallOf[256] = {
+	0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+	0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+	0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F,
+	'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
+	0x40, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o',
+	'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 0x5B, 0x5C, 0x5D, 0x5E, 0x5F,
+	0x60, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o',
+	'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 0x7B, 0x7C, 0x7D, 0x7E, 0x7F,
+	0x87, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x84, 0x86,
+	0x82, 0x91, 0x91, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x94, 0x81, 0x9B, 0x9C, 0x9D, 'p', 'f',
+	0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA4, 0xA6, 0xA7, 0xA8, 0x5F, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF,
+	0x5F, 0x5F, 0x5F, 0xDD, 0xDD, 0xDD, 0xDD, 0x2B, 0x2B, 0xDD, 0xDD, 0x2B, 0x2B, 0x2B, 0x2B, 0x2B,
+	0x2B, 0x2D, 0x2D, 0x2B, 0x2D, 0x2B, 0xDD, 0xDD, 0x2B, 0x2B, 0x2D, 0x2D, 0xDD, 0x2D, 0x2B, 0x2D,
+	0x2D, 0x2D, 0x2D, 0x2B, 0x2B, 0x2B, 0x2B, 0x2B, 0x2B, 0x2B, 0x2B, 0x5F, 0x5F, 0xDD, 0x5F, 0x5F,
+	0x5F, 0xE1, 0x5F, 0x14, 0x5F, 0x5F, 0xE6, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F,
+	0x5F, 0xF1, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0x5F, 0xF8, 0xFA, 0xFA, 0x5F, 'n', 0xFD, 0x22, 0x5F
+};
+#endif
+#endif
 
 /* ---- the settings that TDINST changes in TD.EXE itself; it finds them by the mark. CONFIG.H tells more.
    They are of this source, because diskErrors[] follows them at an odd address */
@@ -261,6 +293,12 @@ colourSet *secondColours;
 #ifndef TD286
 char ctrlBreakHit;
 #endif
+#ifndef TDW
+#if defined(BC30) && !defined(INSTALLER)
+unsigned char capitalOf[256];
+unsigned char sortPlaceOf[256];
+#endif
+#endif
 static unsigned sizeOfElement;		/* for quickSort() */
 static int (far *compareElements)(void *a, void *b);
 
@@ -328,7 +366,7 @@ void far cleanUp(void)
 	closeDriver();
 	closeKeyLog();
 #endif
-#ifndef TDW
+#if !defined(TDW) && !(defined(TD286) && defined(BC30))
 	if (linkOpen) {
 		breakSession();
 		closeLink();
@@ -721,7 +759,8 @@ void far pascal quickSort(void *array, int count, int size, int (far *compare)(v
 	}
 }
 
-#ifdef FOR_WINDOWS
+#ifndef INSTALLER
+#if defined(FOR_WINDOWS) || defined(BC30)
 /* ---- Windows programs: for TD.EXE they run on the other machine under WREMOTE, for TDW.EXE in the same Windows */
 
 #ifndef TDW
@@ -734,6 +773,116 @@ int far debugsWindows(void)
 	return 0;
 }
 #endif
+#endif
+#endif
+#ifndef TDW
+#if defined(BC30) && !defined(INSTALLER)
+
+/* ---- texts by the rules of the country, as functions of Windows do it. -1 is their answer, too */
+int far pascal ansiToOem(char *from, char *to)
+{
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+int far pascal oemToAnsi(char *from, char *to)
+{
+	if (to != from)
+		strcpy(to, from);
+	return -1;
+}
+
+#define HAS_TABLES	(_osmajor >= 4 || _osmajor == 3 && _osminor >= 3)	/* DOS can tell them */
+
+/* make capitals of the text S; and S */
+char far * far pascal ansiUpper(char *s)
+{
+	int i;
+	unsigned char *p;
+
+	if (internationalSupport) {
+		if (!capitalsKnown) {
+			if (HAS_TABLES) {
+				for (i = 0; i < 128; i++)
+					if (i >= 'a' && i <= 'z')
+						capitalOf[i] = i + 'A' - 'a';
+					else
+						capitalOf[i] = i;
+				fillCapitalTable();
+			} else
+				for (i = 0; i < 256; i++)
+					if (i >= 'a' && i <= 'z')
+						capitalOf[i] = i + 'A' - 'a';
+					else
+						capitalOf[i] = i;
+			capitalsKnown = 1;
+		}
+		for (p = s; *p; p++)
+			*p = capitalOf[*p];
+	} else
+		toCapitals(s);
+	return s;
+}
+
+char far * far pascal ansiLower(char *s)
+{
+	unsigned char *p;
+
+	if (internationalSupport) {
+		if (!smallKnown)
+			smallKnown = 1;
+		for (p = s; *p; p++)
+			*p = smallOf[*p];
+	} else
+		lowerCase(s);
+	return s;
+}
+
+/* compare as strcmp(), but by the country's alphabet; where two characters have one place in it, their numbers decide */
+int far pascal compareTexts(char *a, char *b)
+{
+	char first[82];
+	char second[82];
+	unsigned char x;
+	unsigned char y;
+	char none[2];
+	int i;
+	unsigned char *p;
+	unsigned char *q;
+
+	strcpy(first, a);
+	strcpy(second, b);
+	if (internationalSupport) {
+		if (!capitalsKnown) {
+			none[0] = 0;
+			ansiUpper(none);		/* fills its table */
+		}
+		if (!orderKnown) {
+			if (HAS_TABLES)
+				fillSortOrder();
+			else
+				for (i = 0; i < 256; i++)
+					sortPlaceOf[i] = i;
+			orderKnown = 1;
+		}
+		p = first;
+		q = second;
+		do {
+			x = *p++;
+			y = *q++;
+			if (!x && y || sortPlaceOf[x] < sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x < y)
+				return -1;
+			if (x && !y || sortPlaceOf[x] > sortPlaceOf[y] || sortPlaceOf[x] == sortPlaceOf[y] && x > y)
+				return 1;
+		} while (x || y);
+		return 0;
+	}
+	return strcmp(first, second);
+}
+#endif
+#endif
+#ifdef FOR_WINDOWS
 
 /* the place that a module had in rememberDlls(), or 0 */
 int far dllNumber(char *name)

@@ -188,6 +188,7 @@
    their commands; readKey() then takes the key. Macros put their keys between these and the BIOS */
 int far pascal altCharacter(int key);		/* the letter or digit that was pressed together with Alt, or 0 */
 #ifdef BC30
+extern int hotKeys[];			/* the key of each HK_ */
 int far sizeOfHotKeys(void);		/* bytes */
 int far hotKeyOf(int number);		/* the key of the command HK_NUMBER, or 0 */
 char * far keyName(unsigned key);	/* as the menus show it: "Ctrl-F2". The text is good until the next call */

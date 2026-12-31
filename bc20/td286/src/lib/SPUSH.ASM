@@ -1,6 +1,7 @@
 ; td286: seg001
 ; td286 bc30: seg001
 ; td286 part: 0600-0627
+; td286 bc30 part: 0683-06AA
 ; SPUSH.ASM: SPUSH@: pushes the structure of CX bytes at DX:AX on the stack, for the compiler. A module of the
 ; library's segment, and the library's own: SPUSH of Turbo C 2.01's library has the same bytes.
 

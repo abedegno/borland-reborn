@@ -23,14 +23,25 @@ typedef struct {
 	char *cursor;
 	char untouched;			/* nothing was typed yet: the text is the selected line of the history */
 #ifdef BC30
-	unsigned char room;		/* the item's; 0: only a line of the history can be selected */
-#define editable	room		/* DIALOG.C asks only whether it is 0 */
+	char pasteAs;		/* the item's; 0: only a line of the history can be selected */
+#define editable	pasteAs
 #else
 	char editable;			/* 0: only a line of the history can be selected */
 #endif
 } itemState;
 
 #define INPUT_ROOM	80
+#ifdef BC30
+/* what a piece of the clipboard becomes in an input line; the user can choose otherwise, but for PASTE_TEXT and PASTE_BYTES */
+#define PASTE_ANY	1		/* its text, address or contents */
+#define PASTE_TEXT	2		/* its text */
+#define PASTE_LOCATION	3		/* its address, if it has one */
+#define PASTE_BYTES	4		/* its contents as numbers */
+#define PASTE_ENTERS	0x80		/* pasting can enter the line at once (inferred: the clipboard's dialog does not look at it) */
+#define INPUT_OF(history, pasteAs)	{ history, 0, pasteAs }		/* what an input line has in the table of a dialog */
+#else
+#define INPUT_OF(history, pasteAs)	{ history }
+#endif
 #define KEYOF(state)	(*(int (far **)(listPane *l, int key))&(state)->history)	/* gets the keys that the list does not
 									   know, or 0. When it gives back -1, they do as Enter */
 
@@ -50,8 +61,8 @@ typedef struct {
 			list **history;		/* or 0 */
 			char *initial;		/* the text at the start, or 0. A list with DC_LIST has LISTOF() here */
 #ifdef BC30
-			unsigned char room;	/* 0: nothing can be typed, only selected from the history. Else probably for so many
-						   characters and the 0 (inferred); but DIALOG.C stops at INPUT_ROOM all the same */
+			char pasteAs;	/* PASTE_: what the clipboard gives here. 0: nothing can be typed, only selected from the
+						   history */
 #endif
 		} input;
 		struct {
@@ -64,6 +75,10 @@ typedef struct {
 } dialogItem;
 #define HELP_OK		33		/* help texts: of the buttons OK ... */
 #define HELP_CANCEL	34		/* ... and Cancel */
+#ifdef BC30
+#define HELP_PASTE	53		/* ... Paste ... */
+#define HELP_CLIP	54		/* ... and Clip: paste from the clipboard */
+#endif
 #define STATEOF(item)	((itemState *)(item)->text)
 
 #define DI_END		0		/* the last one */

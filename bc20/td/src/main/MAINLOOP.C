@@ -58,7 +58,7 @@ static int near pascal menuUnder(mouseEvent *e)
 	menuItem *item;
 
 	if (e->at.row == 0) {
-		width = BAR_WIDTH - 1;
+		width = BY_VERSION(BAR_WIDTH - 1, BAR_WIDTH + 1);
 		gap = itemSpacing(menuBar, width);
 		at = gap;
 		n = 0;
@@ -78,7 +78,15 @@ static void near openPopupNow(void)
 	window *w;
 
 	if ((w = frontWindow) != 0 && !(w->flags & WF_ICON))
+#ifdef BC30
+	{
+		menuAtMouse = 1;
 		runLocalMenu();
+		menuAtMouse = 0;
+	}
+#else
+		runLocalMenu();
+#endif
 	else
 		shortBeep();
 }
@@ -261,7 +269,8 @@ void far mainLoop(void)
 						line = paneAt(w, &e->at, changed & ME_LEFT_DOWN);
 						onEdge = isOnEdge(e);
 						if (line >= 0) {
-							if (changed & ~ME_MOVED) {
+							/* from 3.0 on the right button leaves the cursor where it is */
+							if (changed & ~BY_VERSION(ME_MOVED, (ME_MOVED | ME_RIGHT_DOWN))) {
 								place at;
 
 								at = e->at;
@@ -464,7 +473,7 @@ void far drawTopLine(void)
 
 		colour = C_MENU;
 		fillWords(p, CELL(colour, ' '), left);
-		gap = itemSpacing(menuBar, left - 2);
+		gap = itemSpacing(menuBar, left - BY_VERSION(2, 0));
 		left -= gap;
 		item = menuBar->items;
 		while (item->text) {

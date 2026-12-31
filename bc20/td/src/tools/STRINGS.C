@@ -219,3 +219,20 @@ int far changeName(char *line, int column, int removed, char *with)
 	return length - removed;
 }
 #endif
+
+#if defined(BC30) && defined(TD286)
+/* a copy of the expression S with the language of now behind its final zero, as the clipboard keeps a watch */
+char * far pascal copyWithLanguage(char *s)
+{
+	char line[LINEWIDTH + 2];
+	char *copy;
+	int length;
+
+	strcpy(line, s);
+	strcat(line, blankText);		/* room for the language */
+	copy = copyText(line);
+	copy[length = strlen(copy)] = language;
+	copy[length - 1] = 0;
+	return copy;
+}
+#endif

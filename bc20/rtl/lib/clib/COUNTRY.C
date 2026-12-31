@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <dos.h>
 #include <_asm.h>
+#if __TURBOC__ < 0x295
+#define COUNTRY country			/* as Turbo C 2.01's DOS.H has it */
+#endif
 struct COUNTRY *country(int xcode, struct COUNTRY *cp)
 {
     PUSH_DS

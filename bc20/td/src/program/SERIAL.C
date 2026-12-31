@@ -8,6 +8,10 @@
 #include <dos.h>
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef BC30
+#include "CONFIG.H"
+#include "NETBIOS.H"
+#endif
 
 /* the 8250's registers, from the port's address */
 #define DATA		0	/* with DIVISOR on: the speed, low and high byte */
@@ -26,9 +30,14 @@
 #define END_INTERRUPT	0x20
 
 #define SECOND		18	/* ticks */
+#define TWO_MINUTES	2160
 
 void far emptyHandler(void);
 
+#ifdef BC30
+char netOpen = 0;			/* there is a session of NETBIOS.C */
+static char netFailed = 0;
+#endif
 static char noWait = 0;		/* the other side does not answer a packet's length */
 static char irq = 4;
 static int port = 0x3F8;
@@ -43,6 +52,9 @@ static char gotOne;		/* a packet has come in */
 struct packet send, reply;
 static void interrupt (far *previousIrqHandler)();
 static unsigned char previousControllerMask;	/* of the interrupt controller */
+#ifdef BC30
+static int nobodyUsesThisVariable;	/* TDRF's SERIAL.C has it, too */
+#endif
 
 void far emptyHandler(void)
 {
@@ -139,6 +151,10 @@ void far closeLink(void)
 {
 	if (linkOpen) {
 		linkOpen = 0;
+#ifdef BC30
+		if (linkKind == REMOTE_NETWORK)
+			return;
+#endif
 		outportb(PIC + 1, previousControllerMask);
 		outportb(port + INTERRUPTS, 0);
 		outportb(port + MODEM, DTR_RTS);
@@ -146,11 +162,32 @@ void far closeLink(void)
 	}
 }
 
-/* has a packet come in since the last call? */
+#ifdef BC30
+#include "NETERROR.H"
+#endif
+
+/* has a packet come in since the last call? Over the network it waits for one */
 int far havePacket(void)
 {
 	char got;
 
+#ifdef BC30
+	if (linkKind == REMOTE_NETWORK) {
+		if (!receivePacket()) {
+			netError(arrivedPacket.result);
+			if (arrivedPacket.result == 0 && arrivedPacket.command == N_RECEIVE) {
+				reply.length = arrivedPacket.length;
+				/* bug (read, not run): _fmemcpy() is not declared here, so it gets near pointers and takes
+				   the two offsets for one far pointer. The packet does not come into reply */
+				_fmemcpy(reply.data, arrivedPacket.data, arrivedPacket.length);
+				got = 1;
+			} else
+				got = 0;
+		} else
+			got = 0;
+		return got;
+	}
+#endif
 	disable();
 	got = gotOne;
 	gotOne = 0;
@@ -166,6 +203,12 @@ void far transmitWholePacket(void)
 
 	p = send.data;
 	n = send.length;
+#ifdef BC30
+	if (linkKind == REMOTE_NETWORK) {
+		netError(sendNet(p, n));
+		return;
+	}
+#endif
 	startReceiving();
 	if (!timedOut) {
 		writePort(n);
@@ -190,14 +233,25 @@ void far waitForReply(void)
 		;
 }
 
-/* the same, but gives up after a second */
+/* the same, but gives up after a second, or two minutes over a network */
 void far waitReplyInOneSecond(void)
 {
 	long start;
+#ifdef BC30
+	int limit;
+#else
+#define limit	SECOND
+#endif
 
 	start = ticks();
+#ifdef BC30
+	if (linkKind == REMOTE_NETWORK)
+		limit = TWO_MINUTES;
+	else
+		limit = SECOND;
+#endif
 	while (!timedOut && !havePacket())
-		if (ticks() > start + SECOND) {
+		if (ticks() > start + limit) {
 			timedOut++;
 			fatal("Remote link timeout");
 		}

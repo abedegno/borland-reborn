@@ -13,6 +13,10 @@
 #include "HELP.H"
 #include "SYMBOLS.H"
 #include "TEXTS.H"
+#if defined(BC30) && !defined(INSTALLER)
+#include "KEYS.H"
+#include "CLIPBRD.H"
+#endif
 
 /* characters */
 #define ARROW_DOWN	0x19
@@ -474,10 +478,16 @@ static int near pascal editKey(window *w, int key)
 {
 	int position;
 	int width;
+#if defined(BC30) && !defined(INSTALLER)
+	int background;
+#endif
 	int shift;
 	int length;
 	int column;
 	char *initial;
+#if defined(BC30) && !defined(INSTALLER)
+	char *pasted;
+#endif
 	char *cursor;
 	place onScreen;
 	place at;
@@ -555,11 +565,24 @@ static int near pascal editKey(window *w, int key)
 					int chosen;
 
 					w->colours->background = backColour;
+#ifdef BC30
+					chosen = pickToPaste(&listTitles[PICK_NAME], (lineText)completionName, (lineCounter)listNamesCount, 0L,
+						(void far *)names, FIND_SORTED);
+#else
 					chosen = pickFromList(&listTitles[PICK_NAME], (lineText)completionName, 0L, (lineCounter)listNamesCount, 0L,
 						(void far *)names, FIND_SORTED);
+#endif
 					activeItem = state;
 					w->colours->background = background;
+#ifdef BC30
+					if (chosen != 0) {
+						if (chosen < 0) {	/* the button "Paste": the name enters the line, too */
+							chosen = -chosen;
+							waitingKey = K_ENTER;
+						}
+#else
 					if (chosen > 0) {
+#endif
 						nameText((int)listItem(names, chosen), scratch);
 						skipped = extraUnderscores(scratch, typed);
 						cursor += changeName(text, cursor - text, strlen(typed), scratch + skipped);
@@ -607,6 +630,31 @@ static int near pascal editKey(window *w, int key)
 #endif
 		break;
 	}
+#if defined(BC30) && !defined(INSTALLER)
+	case K_PASTE:
+		background = w->colours->background;
+		w->colours->background = backColour;
+		if (activeItem->editable != 0) {
+			int enters = activeItem->pasteAs & PASTE_ENTERS;
+
+			if ((pasted = clipToPaste((unsigned char)activeItem->pasteAs, &enters, w->title)) != 0) {
+				if (activeItem->untouched || enters)
+					cursor = text;
+				else {
+					int added;
+
+					if (cursor + (added = strlen(pasted)) < text + INPUT_ROOM)
+						movmem(cursor, cursor + length, INPUT_ROOM - added - (cursor - text));
+				}
+				strncpy(cursor, pasted, INPUT_ROOM - (cursor - text));
+				dispose(pasted);
+				if (enters)
+					waitingKey = K_ENTER;
+			}
+		}
+		w->colours->background = background;
+		break;
+#endif
 	default:
 		if (key & K_MOUSE) {
 			mouseEvent *e = lastMouseEvent();
@@ -662,7 +710,7 @@ toColumn:
 		break;
 #endif
 	case K_INS:
-#ifdef BC30
+#if defined(BC30) && defined(INSTALLER)
 	case K_PASTE:
 #endif
 		break;
@@ -967,7 +1015,7 @@ drawBox:
 				w->attribute = flat ? plainColour : titleColour;
 			putLabel(w, &at, i, STATEOF(i)->title);
 #ifdef BC30
-			if (i->kind == DI_LIST || i->of.input.room == 0)
+			if (i->kind == DI_LIST || i->of.input.pasteAs == 0)
 #else
 			if (i->kind == DI_LIST || (i->flags & DF_FROM_HISTORY))
 #endif
@@ -988,7 +1036,7 @@ drawBox:
 			placePane(w, &r);
 			if (i->kind == DI_INPUT && (i->flags & DF_HIDDEN)) {
 #ifdef BC30
-				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->of.input.room == 0 ? C_LIST_BACK : C_INPUT_BACK));
+				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->of.input.pasteAs == 0 ? C_LIST_BACK : C_INPUT_BACK));
 #else
 				clearBox(w, &r, w->colours->fieldText | COLOUR(w, i->flags & DF_FROM_HISTORY ? C_LIST_BACK : C_INPUT_BACK));
 #endif
@@ -1015,7 +1063,7 @@ drawBox:
 			case DI_INPUT:
 				addPane(w, 0, 0, &inputPane);
 #ifdef BC30
-				activeItem->room = i->of.input.room;
+				activeItem->pasteAs = i->of.input.pasteAs;
 #else
 				activeItem->editable = !(i->flags & DF_FROM_HISTORY);
 #endif
@@ -1400,7 +1448,12 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 				s->added = forEach(history, (visitor)removeCopy, initial);
 				pushAndDispose(history, copyText(initial), historyLength + 1);
 			}
+#ifdef INSTALLER
 			selectFirst(s->lines = buildListPane(0L, history, LP_LIST));
+#else
+			s->lines = buildListPane(0L, history, LP_LIST);
+			selectFirst(s->lines);
+#endif
 #else
 			if (initial == 0)
 				initial = noText;
@@ -1737,7 +1790,7 @@ int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 				} while (!((i = &d->items[item])->flags & DF_ON) && isRadioButton(i) || (i->flags & DF_HIDDEN));
 			}
 			chooseDefault(d, item, w);
-			continue;
+			break;
 		case K_DOUBLE_CLICK:
 #ifdef BC30
 			if (i->kind == DI_INPUT || i->kind == DI_LIST)
@@ -1776,8 +1829,7 @@ finish:
 #ifdef BC30
 						if ((n = handler(d, item, DE_PRESSED, context, 0)) != 0)
 							goto toItem;
-						else
-							continue;
+						continue;
 #else
 						handler(d, item, DE_PRESSED, context, 0);
 						continue;
@@ -2198,10 +2250,10 @@ void far replaceLine(dialog *d, int item, char *text, int line)
 {
 	dialogItem *i = &d->items[item];
 	itemState *s = STATEOF(i);
-	list *history;
 
 	if (i->kind == DI_INPUT && text && line) {
-		history = s->history;
+		list *history = s->history;
+
 		dispose(listItem(history, line));
 		history->items[line - 1] = text;
 		s->untouched = 1;

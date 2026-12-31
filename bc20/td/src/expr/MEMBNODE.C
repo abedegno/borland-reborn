@@ -68,6 +68,14 @@ int far pascal addressOfMember(int class, address *to, int *flags)
 		if (currentKind == TK_NAME)
 			type = staticInClass(class, nameOfToken, (unsigned *)to);
 	}
+#ifdef BC30
+	if (type == 0) {
+		int inner;
+
+		if ((inner = classInClass(class, nameOfToken)) != 0)
+			type = addressOfMember(inner, to, flags);
+	}
+#endif
 	if (type == 0) {
 		if (expressionError != ERROR_SILENT) {
 			rewindParser(&mark);
@@ -132,6 +140,14 @@ int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bit
 		if (currentKind == TK_NAME)
 			found = findClassMember(class, nameOfToken, offset, mask, bits);
 	}
+#ifdef BC30
+	if (found == 0) {
+		int inner;
+
+		if ((inner = classInClass(class, nameOfToken)) != 0)
+			found = memberName(inner, offset, mask, bits);
+	}
+#endif
 	if (found == 0) {
 		rewindParser(&mark);
 		nextToken();

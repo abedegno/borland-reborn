@@ -16,5 +16,5 @@ spec.loader.exec_module(tdstrip)
 if __name__ == '__main__':
     if sys.argv[1:] == ['bc30']:
         sys.exit(tdstrip.build30(R, 'TDRF', '5a74dec6ac68d2e02cde7b9ada6984fa7b6766429d9dceffe84e9a8de82f4d60',
-                                 ['TDRF.C', 'WRITEOPT.C', 'SERIAL.C', 'NETBIOS.C'], ['REMOTE.H', 'NETBIOS.H']))
-    sys.exit(tdstrip.build(R, 'TDRF', 'e0e177843383416af3f0084271e4ab39bc48533d7dd555e47a34acd719f9055c', ['TDRF.C', 'WRITEOPT.C', 'SERIAL.C'], ['REMOTE.H']))
+                                 ['TDRF.C', 'WRITEOPT.C', 'SERIAL.C', 'NETBIOS.C'], ['REMOTE.H', 'NETBIOS.H', 'NETERROR.H']))
+    sys.exit(tdstrip.build(R, 'TDRF', 'e0e177843383416af3f0084271e4ab39bc48533d7dd555e47a34acd719f9055c', ['TDRF.C', 'WRITEOPT.C', 'SERIAL.C'], ['REMOTE.H', 'NETERROR.H']))

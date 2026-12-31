@@ -47,6 +47,7 @@
 #define TID_SPECIAL	0x2D		/* a function of a class */
 #define TID_CLASS	0x2E
 #define TID_TO_MEMBER	0x33		/* a pointer to a member */
+#define TID_MEMBER_POINTER	0x38	/* the same from Borland C++ 3.0 on; info is MP_ */
 #define TID_NEAR_REF	0x34		/* references */
 #define TID_FAR_REF	0x35
 #define TID_WORD_BOOL	0x36
@@ -54,6 +55,9 @@
 #define UNKNOWN_TYPE	-1		/* a type's number that means none */
 #define TID_GLOBAL_HANDLE	0x3E	/* casts to gh2fp and lh2fp: from a handle of Windows to a pointer */
 #define TID_LOCAL_HANDLE	0x3F
+#define MP_SINGLE	1		/* info of TID_MEMBER_POINTER: it can point into classes with one parent at most, */
+#define MP_MULTIPLE	2		/* with several, */
+#define MP_VIRTUAL	3		/* or with virtual ones */
 #define TID_NONE	0x40		/* typeKind(): no type */
 
 /* ---- the first types of every symbol table have fixed numbers */

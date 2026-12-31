@@ -15,8 +15,11 @@
 #include "WINPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
-#ifdef PROFILER
+#if defined(PROFILER) || defined(BC30)
 #include "CONFIG.H"
+#endif
+#ifdef BC30
+#include "NETBIOS.H"
 #endif
 #ifdef TD286
 #include "PROTECT.H"
@@ -134,6 +137,10 @@ void far pascal commandRemote(char command)
 
 void far awaitHello(void)
 {
+#ifdef BC30
+	char asked = 0;
+
+#endif
 	do {
 #ifdef TD286
 		if (*realBreakFlag())
@@ -141,7 +148,10 @@ void far awaitHello(void)
 		if (ctrlBreakHit)
 #endif
 			fatal("\nInterrupted");
-		acknowledge();
+#ifdef BC30
+		if (useRemote != REMOTE_NETWORK || !asked++)
+#endif
+			acknowledge();
 		waitTicks(HELLO_TICKS);
 	} while (!havePacket() || ANSWER(struct hello).mark != R_HELLO);
 	remoteCpu = ANSWER(struct hello).cpu;
@@ -150,7 +160,7 @@ void far awaitHello(void)
 		if (ANSWER(struct hello).version == VERSION_WINDOWS)
 			doWithoutWaiting();
 		else
-			fatal("Wrong version of TDREMOTE");
+			fatal(BY_VERSION("Wrong version of TDREMOTE", "Wrong version of remote driver"));
 }
 
 char far pascal getByteFromRemote(address *from)
@@ -715,5 +725,27 @@ void far toldThatEnd(void)
 {
 	programEnded();
 	acknowledge();
+}
+#endif
+
+#ifdef BC30
+/* begins the session with the other machine. It must call itself remoteName */
+void far openNetwork(void)
+{
+	char text[80];
+
+	if (useRemote == REMOTE_NETWORK) {
+		if (findNetbios() != NO_COMMAND || resetAdapter())
+			fatal("\nNo network present");
+		sprintf(text, "Adding local name \"%s\"", localName);
+		puts(text);
+		netError(addName(localName));
+		puts("Waiting for handshake from remote driver (Ctrl-Break to quit)");
+		while (!*realBreakFlag() && callName(localName, remoteName, 0, 0))
+			;
+		if (*realBreakFlag())
+			fatal("\n\nInterrupted");
+		netOpen = 1;
+	}
 }
 #endif

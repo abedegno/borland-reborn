@@ -58,39 +58,45 @@ int far selectParent(window *w, int what);
 void far hierarchyClosed(window *w);
 void far pascal goToTreeLine(window *w, int line);
 
+#ifdef BC30
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, (lineCounter)count, 0, w)
+#else
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, 0, (lineCounter)count, w)
+#endif
+
 static char treeText[TREE_LINE];
 static char ancestorText[TREE_LINE];
 
 extern menuItem classListItems[], treeItems[], treeAndParentsItems[], parentItems[];
 menu classListMenu = { classListItems, 0, 0, 0, ML_BAR, 0 };
 menuItem classListItems[] = {
-	{ inspectText, 'I', inspectListedClass, 0, 0, 539, 0, 0, MI_CLOSES, HT_CLASSES_INSPECT },
-	{ "Tree", 'T', goToClassInTree, 0, 0, 540, 0, 0, MI_CLOSES, HT_CLASSES_TREE },
+	{ inspectText, 'I', inspectListedClass, 0, 0, BY_VERSION(539, 549), 0, 0, MI_CLOSES, HT_CLASSES_INSPECT },
+	{ "Tree", 'T', goToClassInTree, 0, 0, BY_VERSION(540, 550), 0, 0, MI_CLOSES, HT_CLASSES_TREE },
 	{ 0 }
 };
 menu treeMenu = { treeItems, 0, 0, 0, ML_BAR, 0 };
 menuItem treeItems[] = {
-	{ inspectText, 'I', openTreeClass, 0, 0, 541, 0, 0, MI_CLOSES, HT_TREE_INSPECT },
+	{ inspectText, 'I', openTreeClass, 0, 0, BY_VERSION(541, 551), 0, 0, MI_CLOSES, HT_TREE_INSPECT },
 	{ 0 }
 };
 menu treeAndParentsMenu = { treeAndParentsItems, 0, 0, 0, ML_BAR, 0 };
 menuItem treeAndParentsItems[] = {
-	{ inspectText, 'I', openTreeClass, 0, 0, 541, 0, 0, MI_CLOSES, HT_TREE_INSPECT },
-	{ "Parents     ", 'P', (menuCommand)hideOrShowParents, parentsSettingText, 0, 542, 0, 0, MI_SETTING, HT_TREE_PARENTS },
+	{ inspectText, 'I', openTreeClass, 0, 0, BY_VERSION(541, 551), 0, 0, MI_CLOSES, HT_TREE_INSPECT },
+	{ "Parents     ", 'P', (menuCommand)hideOrShowParents, parentsSettingText, 0, BY_VERSION(542, 552), 0, 0, MI_SETTING, HT_TREE_PARENTS },
 	{ 0 }
 };
 menu parentMenu = { parentItems, 0, 0, 0, ML_BAR, 0 };
 menuItem parentItems[] = {
-	{ inspectText, 'I', openParentLine, 0, 0, 543, 0, 0, MI_CLOSES, HT_PARENTS_INSPECT },
+	{ inspectText, 'I', openParentLine, 0, 0, BY_VERSION(543, 553), 0, 0, MI_CLOSES, HT_PARENTS_INSPECT },
 	{ 0 }
 };
 char *hierarchyTitles[] = { "Class Hierarchy", "Object Hierarchy" };
 #define CLASSES_HELP	BY_VERSION(544, 554)
 #define TREE_HELP	BY_VERSION(545, 555)
 #define PARENTS_HELP	BY_VERSION(546, 556)
-paneType classPane = { showClassList, classesKey, 0, selectClass, &classListMenu, CLASSES_HELP };
-paneType treePane = { showTheTreeLines, treeKeyIn, 0, markTreeLine, &treeMenu, TREE_HELP };
-paneType parentPane = { showParentsPane, parentsKey, 0, selectParent, &parentMenu, PARENTS_HELP };
+paneType classPane = { showClassList, classesKey, 0, selectClass, &classListMenu, CLICK_AND_HELP(0, CLASSES_HELP) };
+paneType treePane = { showTheTreeLines, treeKeyIn, 0, markTreeLine, &treeMenu, CLICK_AND_HELP(0, TREE_HELP) };
+paneType parentPane = { showParentsPane, parentsKey, 0, selectParent, &parentMenu, CLICK_AND_HELP(0, PARENTS_HELP) };
 place leastHierarchy = { 30, 4 }, hierarchySize = { 55, 14 };
 windowType hierarchyWindow = { &leastHierarchy, 3, WB_SINGLE, arrangeHierarchy, hierarchyClosed, W_HIERARCHY, sizeof(hierarchy) };
 
@@ -304,11 +310,11 @@ int far pascal openHierarchyWindow(place *size, int class)
 				if ((w = buildWindow(&frame, &hierarchyWindow)) != 0) {
 					h = w->data;
 					h = w->data;		/* match: it is loaded twice */
-					if ((h->classes = newFunctionPane((lineText)nameLineText, 0, (lineCounter)countAllClasses, w)) == 0)
+					if ((h->classes = NEW_LINES(nameLineText, countAllClasses, w)) == 0)
 						return noRoomForWindow(w);
-					if ((h->tree = newFunctionPane((lineText)treeLine, 0, (lineCounter)countTree, w)) == 0)
+					if ((h->tree = NEW_LINES(treeLine, countTree, w)) == 0)
 						return noRoomForWindow(w);
-					if ((h->parents = newFunctionPane((lineText)parentsLineText, 0, (lineCounter)linesOfParentPane, w)) == 0)
+					if ((h->parents = NEW_LINES(parentsLineText, linesOfParentPane, w)) == 0)
 						return noRoomForWindow(w);
 					h->module = module;
 					redraw = 1;
@@ -321,8 +327,13 @@ int far pascal openHierarchyWindow(place *size, int class)
 				}
 			}
 		} else {
-			made = makeClassTree(module);
+#ifdef BC30
 			redraw = 1;
+#endif
+			made = makeClassTree(module);
+#ifndef BC30
+			redraw = 1;
+#endif
 			changeOfKind(frontWindow, W_HIERARCHY);
 		}
 		if (!made)
@@ -381,6 +392,29 @@ LOCAL int far openParentLine(window *w)
 	return 0;
 }
 
+#ifdef BC30
+/* show the classes of the module where the program stands now, and their parents.
+   bug (read, not run): h is what the current window has, not this one. When another kind of window is the current one, its data are
+   taken for a hierarchy */
+void far refreshTheHierarchy(void)
+{
+	window *w;
+
+	if ((w = findKind(W_HIERARCHY)) != 0) {
+		hierarchy *h = frontWindow->data;
+		int several = multipleParents;
+
+		makeClassTree(programPlace.module);
+		if (multipleParents != several) {
+			joinPanes(w);
+			setCurrentTitle(w, hierarchyTitles[language == LANGUAGE_PASCAL]);
+		}
+		changeOfKind(w, W_HIERARCHY);
+		if (!h->parentsHidden)
+			listParentsOfClass(classLineText(h->tree->line, 0));
+	}
+}
+#else
 /* show the classes of the module where the program stands now.
    bug (read, not run): when the memory is not enough for the new tree, the window becomes empty without a message */
 void far refreshTheHierarchy(void)
@@ -397,6 +431,7 @@ void far refreshTheHierarchy(void)
 		changeOfKind(w, W_HIERARCHY);
 	}
 }
+#endif
 
 /* the command "Parents": the third pane goes or comes back */
 int far hideOrShowParents(void)

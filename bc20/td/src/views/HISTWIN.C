@@ -262,7 +262,7 @@ int far reverseExecute(window *w)
 			undoInstruction();
 		programAt = programCounter;
 		codeToStubSegment(&programAt);
-		placeOf(&programAt, &programPlace);
+		PLACE_OF(&programAt, &programPlace);
 		showWhereStopped();
 	}
 	return 1;

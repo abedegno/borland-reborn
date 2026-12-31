@@ -186,6 +186,9 @@ extern typeBuffer *nextOwnType;	/* in parserTypes */
 extern char skipDepth;		/* how many operators are being worked out */
 extern char postIncrement;	/* 1 or -1 for a ++ or -- behind an operand, or 0 */
 extern address currentObject;	/* the object whose member was named last */
+#ifdef BC30
+extern char newPointer;		/* the pointer behind .* is a TID_MEMBER_POINTER, and not a TID_TO_MEMBER */
+#endif
 extern int currentClass;
 extern address evalAddress;	/* where names are looked up */
 
@@ -246,6 +249,9 @@ extern int expressionError;			/* the number of a message, or one of these */
 #define ERROR_NOT_IN_MEMORY	BY_VERSION(0x2C, 0x28)
 #define ERROR_TOO_COMPLEX	BY_VERSION(0x2D, 0x29)
 #define ERROR_NOT_FOUND		BY_VERSION(0x2E, 0x2A)
+#ifdef BC30
+#define ERROR_NOT_AVAILABLE	0x2B			/* "Variable not available": optimized code has it nowhere now */
+#endif
 #define ERROR_NO_TYPE		BY_VERSION(0x2F, 0x2C)
 #define ERROR_END		BY_VERSION(0x30, 0x2D)	/* "Unexpected end of line" */
 #define ERROR_KEYWORD		BY_VERSION(0x31, 0x2E)

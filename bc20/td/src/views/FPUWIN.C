@@ -18,6 +18,9 @@
 #ifdef TD286
 #include "PROTECT.H"
 #endif
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 
 /* variables that the headers declare */
 fpuState savedFpu;
@@ -54,6 +57,11 @@ void far showStatusPane(window *w, int what);
 int far markRegister(window *w, int what);
 int far markControl(window *w, int what);
 int far markStatusBar(window *w, int what);
+#ifdef BC30
+void far clipOfRegisters(window *w, int what);
+void far clipOfControl(window *w, int what);
+void far clipOfStatus(window *w, int what);
+#endif
 
 /* the lines of the two panes with bits */
 #define CONTROL_LINES	10
@@ -70,19 +78,19 @@ char emptyText[] = "Empty";
 extern menuItem registerItems[], controlItems[], statusItems[];
 menu registerMenu = { registerItems, 0, 0, 0, ML_FIRST, 'C' - '@' };
 menuItem registerItems[] = {
-	{ zeroText, 'Z', clearRegister, 0, 0, 348, 0, 0, MI_CLOSES, HT_FPU_ZERO },
-	{ emptyText, 'E', emptyRegister, 0, 0, 350, 0, 0, MI_CLOSES, HT_FPU_EMPTY },
-	{ changeText, 'C', changeRegister, 0, 0, 349, 0, 0, MI_CLOSES, HT_FPU_CHANGE },
+	{ zeroText, 'Z', clearRegister, 0, 0, BY_VERSION(348, 359), 0, 0, MI_CLOSES, HT_FPU_ZERO },
+	{ emptyText, 'E', emptyRegister, 0, 0, BY_VERSION(350, 361), 0, 0, MI_CLOSES, HT_FPU_EMPTY },
+	{ changeText, 'C', changeRegister, 0, BY_VERSION(0, MF_ASKS), BY_VERSION(349, 360), 0, 0, MI_CLOSES, HT_FPU_CHANGE },
 	{ 0 }
 };
 menu controlMenu = { controlItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem controlItems[] = {
-	{ toggleText, 'T', toggleControlItem, 0, 0, 351, 0, 0, MI_CLOSES, HT_FPU_CONTROL },
+	{ toggleText, 'T', toggleControlItem, 0, 0, BY_VERSION(351, 362), 0, 0, MI_CLOSES, HT_FPU_CONTROL },
 	{ 0 }
 };
 menu statusMenu = { statusItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem statusItems[] = {
-	{ toggleText, 'T', toggleStatusWord, 0, 0, 352, 0, 0, MI_CLOSES, HT_FPU_STATUS },
+	{ toggleText, 'T', toggleStatusWord, 0, 0, BY_VERSION(352, 363), 0, 0, MI_CLOSES, HT_FPU_STATUS },
 	{ 0 }
 };
 
@@ -91,9 +99,17 @@ char *coprocessorNames[] = { "Emulator", "8087", "80287", "80387", text80486 };
 #define COPROCESSOR_HELP BY_VERSION(345, 356)
 #define CONTROL_HELP	BY_VERSION(346, 357)
 #define STATUS_HELP	BY_VERSION(347, 358)
+#ifdef BC30
+/* bug (read, not run): the two functions for the bar have changed places. So each of the panes with bits shows, and is moved by, the
+   bar of the other one's list */
+paneType controlPane = { showControl, useControlPane, clipOfControl, markStatusBar, &controlMenu, 0, CONTROL_HELP };
+paneType statusPane = { showStatusPane, doInStatusList, clipOfStatus, markControl, &statusMenu, 0, STATUS_HELP };
+paneType registersPane = { showRegister, useRegistersKey, clipOfRegisters, markRegister, &registerMenu, 0, COPROCESSOR_HELP };
+#else
 paneType controlPane = { showControl, useControlPane, 0, markControl, &controlMenu, CONTROL_HELP };
 paneType statusPane = { showStatusPane, doInStatusList, 0, markStatusBar, &statusMenu, STATUS_HELP };
 paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &registerMenu, COPROCESSOR_HELP };
+#endif
 
 /* the bit of each line, in both words; those with more than one bit have 0 */
 unsigned lineBits[CONTROL_LINES] = { 1, 2, 4, 8, 0x10, 0x20, 0x80, 0, 0, 0x1000 };
@@ -190,6 +206,72 @@ int far markStatusBar(window *w, int what)
 	return markCurrentItem(w, LISTS(w)->status, what, 0);
 }
 
+#ifdef BC30
+/* the visitors of forSelectedLines(): line N goes to the clipboard. 0 when there is no memory */
+static int far copyRegisterLine(int n, void *context)
+{
+	clip *c;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		c->kind = CK_COPROCESSOR;
+		c->of.line.number = n;
+		addToClipboard(c);
+		return 1;
+	}
+	return 0;
+}
+
+void far clipOfRegisters(window *w, int what)
+{
+	fpuLists *l = LISTS(w);
+
+	if (what == PC_COPY)
+		forSelectedLines(w, l->registers, copyRegisterLine, 0);
+}
+
+static int far copyControlLine(int n, void *context)
+{
+	clip *c;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		c->kind = CK_CONTROL;
+		c->of.line.number = n;
+		addToClipboard(c);
+		return 1;
+	}
+	return 0;
+}
+
+void far clipOfControl(window *w, int what)
+{
+	fpuLists *l = LISTS(w);
+
+	if (what == PC_COPY)
+		forSelectedLines(w, l->control, copyControlLine, 0);
+}
+
+static int far copyStatusLine(int n, void *context)
+{
+	clip *c;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		c->kind = CK_STATUS;
+		c->of.line.number = n;
+		addToClipboard(c);
+		return 1;
+	}
+	return 0;
+}
+
+void far clipOfStatus(window *w, int what)
+{
+	fpuLists *l = LISTS(w);
+
+	if (what == PC_COPY)
+		forSelectedLines(w, l->status, copyStatusLine, 0);
+}
+#endif
+
 /* the control bits and the status bits get 7 columns each, at the right */
 void far addCoprocessorPanes(window *w)
 {
@@ -272,7 +354,7 @@ int far pascal readStatusField(int n, int change)
 #define NUMBER_WIDTH	27
 
 /* "Valid ST(0) 1.5   3FFF C000 0000 0000 0000" */
-char * far registerLineText(int n, void far *context)
+char * far registerLineText(int n)
 {
 	static char line[80];
 	int i;
@@ -308,7 +390,7 @@ char * far registerLineText(int n, void far *context)
 	return line;
 }
 
-char * far describeControlValue(int n, void far *context)
+char * far describeControlValue(int n)
 {
 	static char text[7];
 	char value;
@@ -324,7 +406,7 @@ char * far describeControlValue(int n, void far *context)
 	return text;
 }
 
-char * far describeStatusValue(int n, void far *context)
+char * far describeStatusValue(int n)
 {
 	static char text[7];
 	char value;
@@ -387,9 +469,15 @@ int far pascal openCoprocessorWindow(place *size)
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &coprocessorWindow)) != 0) {
 			l = w->data;
-			l->registers = newFunctionPane(registerLineText, 0, (lineCounter)numberOfRegisterLines, 0);
-			l->control = newFunctionPane(describeControlValue, 0, (lineCounter)mostControlLines, 0);
-			l->status = newFunctionPane(describeStatusValue, 0, (lineCounter)mostStatusLines, 0);
+#ifdef BC30
+			l->registers = newFunctionPane((lineText)registerLineText, (lineCounter)numberOfRegisterLines, 0, 0);
+			l->control = newFunctionPane((lineText)describeControlValue, (lineCounter)mostControlLines, 0, 0);
+			l->status = newFunctionPane((lineText)describeStatusValue, (lineCounter)mostStatusLines, 0, 0);
+#else
+			l->registers = newFunctionPane((lineText)registerLineText, 0, (lineCounter)numberOfRegisterLines, 0);
+			l->control = newFunctionPane((lineText)describeControlValue, 0, (lineCounter)mostControlLines, 0);
+			l->status = newFunctionPane((lineText)describeStatusValue, 0, (lineCounter)mostStatusLines, 0);
+#endif
 			if (!l->registers || !l->control || !l->status)
 				return noRoomForWindow(w);
 			redraw = 1;
@@ -412,6 +500,9 @@ int far clearRegister(window *w)
 	setTag(n, TS_ZERO);
 	showRegister(w, PS_DRAW);
 	showRegister(w, PS_ENTER);
+#ifdef BC30
+	programChanged();
+#endif
 }
 
 int far emptyRegister(window *w)
@@ -419,6 +510,9 @@ int far emptyRegister(window *w)
 	setTag(LISTS(w)->registers->line - 1, TS_EMPTY);
 	showRegister(w, PS_DRAW);
 	showRegister(w, PS_ENTER);
+#ifdef BC30
+	programChanged();
+#endif
 }
 
 int far changeRegister(window *w)
@@ -453,6 +547,9 @@ int far toggleControlItem(window *w)
 	readControlField(LISTS(w)->control->line - 1, 1);
 	showControl(w, PS_DRAW);
 	showControl(w, PS_ENTER);
+#ifdef BC30
+	changedKind(W_CLIPBOARD);
+#endif
 }
 
 int far toggleStatusWord(window *w)
@@ -461,6 +558,9 @@ int far toggleStatusWord(window *w)
 	showRegister(w, PS_DRAW);		/* another register may be the top */
 	showStatusPane(w, PS_DRAW);
 	showStatusPane(w, PS_ENTER);
+#ifdef BC30
+	changedKind(W_CLIPBOARD);
+#endif
 }
 
 int far pascal setTag(int n, int what)
@@ -478,3 +578,32 @@ int far pascal setTag(int n, int what)
 		savedFpu.tags = savedFpu.tags & ~(3 << (n << 1)) | (what - 1 & 3) << (n << 1);
 	return tag;
 }
+
+#ifdef BC30
+/* for inspectClip(): LINE of PANE becomes the selected one, when W is a Numeric Processor window. It has to be the front window, too:
+   the lists are taken from that */
+void far pascal selectCoprocessorLine(window *w, int pane, int line)
+{
+	fpuLists *l;
+	listPane *lines;
+
+	if (w->kind == W_COPROCESSOR) {
+		l = LISTS(frontWindow);
+		switch (pane) {
+		case REGISTERS_PANE:
+			lines = l->registers;
+			break;
+		case CONTROL_PANE:
+			lines = l->control;
+			break;
+		case STATUS_PANE:
+			lines = l->status;
+			break;
+		}
+		changePane(w, pane);
+		lines->top = lines->line = line;
+		redraw = 1;
+		changeOfKind(w, W_EVERY);
+	}
+}
+#endif

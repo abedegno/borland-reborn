@@ -12,7 +12,7 @@
 #undef inportb
 #undef outportb
 #endif
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)
 #undef inportb
 #undef outportb
 #endif

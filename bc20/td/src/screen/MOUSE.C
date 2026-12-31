@@ -527,7 +527,11 @@ void far pascal moveMouse(place *to)
 void far pascal whereIsMouse(place *at)
 {
 	_AX = M_READ;
+#if defined(TD286) && defined(BC30)
+	geninterrupt(MOUSE);			/* the driver's answer to this one comes back without callMouse() */
+#else
 	MOUSE_CALL;
+#endif
 	at->row = _DX >> CELL_SHIFT;
 	at->column = _CX >> CELL_SHIFT;
 }

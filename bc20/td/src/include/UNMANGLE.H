@@ -13,6 +13,9 @@ enum nameKind {
 	RN_CONVERSION,
 	RN_DATA				/* a member without arguments */
 };
+#ifdef BC30
+#define NAME_OF_CLASS	2		/* as WITHARGUMENTS: NAME is that of a template class */
+#endif
 int far pascal readableName(char *name, char *to, int size, char *className, char *member, int withArguments);
 
 #endif

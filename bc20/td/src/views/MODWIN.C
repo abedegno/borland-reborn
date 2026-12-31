@@ -254,7 +254,7 @@ static int near pascal goToSourceLine(window *w, fileView *v, int line)
 	return moved;
 }
 
-/* the line of PLACE is negative when the program stands inside of it; see placeOf() */
+/* the line of PLACE is negative when the program stands inside of it; see PLACE_OF() */
 int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 {
 	sourcePlace at;
@@ -544,7 +544,7 @@ int far pascal codeAtCursor(window *w, address *to)
 	moduleData *d = w->data;
 
 	d->place.line = cursorLine(d->view);
-	return positionOfLine(to, &d->place);
+	return POSITION_OF(to, &d->place);
 }
 
 /* a windowTest: W shows that module */
@@ -683,7 +683,7 @@ int far pascal showCode(address *at, char inside)
 	address code;
 
 	code = *at;
-	if (placeOf(&code, &place) < 0 && inside)
+	if (PLACE_OF(&code, &place) < 0 && inside)
 		place.line = -place.line;
 	if (place.line > 0 && showSourceAt(&place, 0))
 		return 1;
@@ -1078,7 +1078,7 @@ int far updateModule(window *w, char *close)
 			d->place.module = 0;
 			d->place.file = 0;
 			(*close)++;
-			if (placeOf(&programAt, &at))
+			if (PLACE_OF(&programAt, &at))
 				showSourceAt(&at, 0);
 			else
 				while ((module = sourceModule(n)) != 0 && !viewModuleNumber(module))

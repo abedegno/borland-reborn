@@ -70,4 +70,17 @@ int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* PAIRS: how ma
 int far pascal twoNumbers(char *text, int *first, int *second);	/* "1,2": how many there are, or 0 when one is wrong.
 							   Without a second one it is 0 */
 
+#ifdef BC30
+/* ---- texts by the rules of the country (TOOLS.C). They do what functions of Windows do, for the programs that do not run there */
+#ifdef TD286		/* match: the names that put them in their places there */
+#define capitalOf	capitalOnes
+#define sortPlaceOf	sortNumbers
+#endif
+extern unsigned char capitalOf[256], sortPlaceOf[256];	/* of each character; REALPART.C fills them */
+int far pascal ansiToOem(char *from, char *to);		/* there is only one character set here: these two copy */
+int far pascal oemToAnsi(char *from, char *to);
+char far * far pascal ansiUpper(char *s);
+char far * far pascal ansiLower(char *s);
+int far pascal compareTexts(char *a, char *b);		/* in the order of the country's alphabet: -1, 0 or 1 */
+#endif
 #endif

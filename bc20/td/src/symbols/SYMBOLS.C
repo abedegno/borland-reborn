@@ -11,12 +11,16 @@
 #include "WINPROG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "NAMEHASH.H"
+#endif
 #ifdef PROFILER
 #include "ADDRTEXT.H"
 #endif
 
 #define CHARACTERS	(LONGEST_SYMBOL - 2)	/* of a mangled name that are copied to make it readable */
 
+#ifndef BC30
 /* the order of NAME and the name of symbol *NUMBER. When charsToCompare is not 0, only so many characters count; then a
    longer name without a $ behind them, and a member function, do not count as found */
 int far pascal compareSymbolName(char *name, unsigned far *number)
@@ -51,6 +55,7 @@ int far pascal compareSymbolName(char *name, unsigned far *number)
 	switchToPage(page);
 	return order;
 }
+#endif
 
 /* 0 when S has the name NAME and the class classWanted */
 int far pascal compareSymbol(char *name, symbol far *s)
@@ -178,6 +183,75 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 	return UNKNOWN_TYPE;
 }
 
+#ifdef BC30
+/* adds the numbers of the symbols NAME to L; when there are none, those of _NAME (when UNDERSCORE), NAME_ or NAME in capitals. Gives how
+   many there are */
+static int near pascal findSpellings(char *name, list *l, int underscore)
+{
+	char *other = 0;
+	int found;
+
+	found = symbolsNamed(name, l);
+	if (!found && underscore && !charsToCompare) {
+		other = prependUnderscoreName(name);
+		found = symbolsNamed(other, l);
+		if (!found) {
+			dispose(other);
+			other = 0;
+		}
+	}
+	if ((headerOfSymbols.flags & DF_UNDERBAR) && !found) {
+		other = appendUnderbar(name);
+		found = symbolsNamed(other, l);
+		if (!found) {
+			dispose(other);
+			other = 0;
+		}
+	}
+	if (!found && !nameCase) {
+		other = copyText(name);
+		toCapitals(other);
+		found = symbolsNamed(other, l);
+		if (!found) {
+			dispose(other);
+			other = 0;
+		}
+	}
+	dispose(other);
+	return listCount(l);
+}
+
+int far pascal findGlobalSymbolNamed(address *to, char *name, int *flags)
+{
+	int type;
+	list *found;
+
+	found = newList(1);
+	type = UNKNOWN_TYPE;
+	if (findSpellings(name, found, 1)) {
+		if (charsToCompare) {
+			unsigned *number;
+			int left;
+
+			number = found->items;
+			left = found->count;
+			while (left--) {
+				symbol far *s;
+
+				s = symbolEntryAt(*number);
+				if (!isMemberFunction(typeNumbered(s->type)))
+					addItem(matchingNames, (void *)*number);
+				number++;
+			}
+		} else {
+			foundSymbol = symbolEntryAt((int)listItem(found, 1));
+			type = resolveFound(to, flags);
+		}
+	}
+	disposeList(found);
+	return type;
+}
+#else
 /* FOUND is one of several names in INDEX that begin alike: add all of them to matchingNames */
 static void near pascal addMatches(unsigned far *found, unsigned far *index, unsigned count, char *name)
 {
@@ -252,6 +326,7 @@ int far pascal findGlobalSymbolNamed(address *to, char *name, int *flags)
 {
 	return findInIndex(name, recordAt(1, T_GLOBALS_BY_NAME), symbolTable->globalCount, to, flags, 1);
 }
+#endif
 
 /* the symbol of MODULE that comes as number NUMBER by address */
 symbol far * far pascal symbolByAddress(int number, int module)
@@ -260,6 +335,38 @@ symbol far * far pascal symbolByAddress(int number, int module)
 }
 
 /* the same as findGlobalSymbolNamed() in a unit of Turbo Pascal */
+#ifdef BC30
+int far pascal symbolInScopeByName(address *to, char *name, int unit, int *flags)
+{
+	int type;
+	list *found;
+
+	found = newList(1);
+	type = UNKNOWN_TYPE;
+	if (findSpellings(name, found, 0)) {
+		scope far *s;
+		unsigned first, last;
+		int left;
+		unsigned *number;
+
+		s = scopeRecordAt(unit);
+		first = s->symbols;
+		last = s->symbolCount + first - 1;
+		number = found->items;
+		left = found->count;
+		while (left--) {
+			if (*number >= first && *number <= last) {
+				foundSymbol = symbolEntryAt(*number);
+				type = resolveFound(to, flags);
+				break;
+			}
+			number++;
+		}
+	}
+	disposeList(found);
+	return type;
+}
+#else
 int far pascal symbolInScopeByName(address *to, char *name, int scope, int *flags)
 {
 	if (!*(symbolTable->unitSymbols + scope - 1))
@@ -267,6 +374,7 @@ int far pascal symbolInScopeByName(address *to, char *name, int scope, int *flag
 	return findInIndex(name, (*(symbolTable->unitSymbols + scope - 1))->symbols,
 			(*(symbolTable->unitSymbols + scope - 1))->byName, to, flags, 1);
 }
+#endif
 
 /* put the text of name NUMBER into TO; that of 0 is "" */
 void far pascal nameText(int number, char *to)
@@ -393,7 +501,7 @@ void far pascal programStartPlace(address *to)
 	sourcePlace place;
 	int type;
 
-	if (placeOf(to, &place) > 0)
+	if (PLACE_OF(to, &place) > 0)
 		return;
 	type = findGlobalSymbolNamed(to, "main", 0);
 #if !defined(PROFILER) && !defined(TD286)
@@ -550,6 +658,10 @@ void far putAddressAsText(address *a, char *to)
 	address at;
 	char *prefix, *suffix;
 
+#ifdef BC30
+	if (nameAddress(a, to, NAME_ANY))
+		return;
+#endif
 	prefix = hexPrefixes[language - 1];
 	suffix = hexSuffixes[language - 1];
 	at = *a;

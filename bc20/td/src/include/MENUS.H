@@ -137,6 +137,9 @@ extern char menuHasNext;		/* the window that moves has a menu in it, which has t
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
 void far addWindows(menuItem *items);	/* ICONS.C: puts the open windows into the Window menu */
 
+#ifdef BC30
+extern char menuAtMouse;		/* the right button opens the local menu: where the mouse is, not the cursor */
+#endif
 extern char ctrlShortcuts;		/* an option: Ctrl and a letter are the commands of the local menu */
 
 /* how the tables of the menus name what an item does */

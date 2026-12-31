@@ -12,6 +12,9 @@
 #include "MESSAGES.H"
 #include "HINTTEXT.H"
 #include "ASK.H"
+#ifdef BC30
+#include "DIALOG.H"
+#endif
 #include "FILES.H"
 #include "PROGRAM.H"
 #include "LOGWIN.H"
@@ -23,12 +26,20 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 #include "HINTTEXT.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 
 #define FREE_FOR_LINE	2048		/* bytes of memory that must be there for another line */
 #define ASK_FILE_NAME	20		/* headings: "Enter log file name" */
 #define ASK_COMMENT	21		/* "Enter comment to add to end of log" */
-#define LOG_ERROR	BY_VERSION(28, 26)		/* errors: "Error opening file %s" */
+#define LOG_ERROR	BY_VERSION(28, 25)		/* errors: "Error opening file %s" */
 #define ALREADY_LOGGING	BY_VERSION(30, 27)
+#ifdef BC30
+#define LOGGING_TEXT	"Logging              On"
+#else
+#define LOGGING_TEXT	"Logging       On"
+#endif
 
 static readFile *logFile;			/* or 0 */
 static list *logLines;				/* texts; at most logLength of them */
@@ -44,21 +55,28 @@ char globalHeapText[] = "Global heap", localHeapText[] = "Local heap", moduleLis
 #endif
 
 extern menuItem logItems[];
+#ifdef BC30
+void far clipOfLog(window *w, int what);
+#endif
 
 menu logMenu = { logItems, 0, 0, 0, ML_FIRST, 'A' - '@' };
 menuItem logItems[] = {
-	{ "Open log file", 'O', openLogOutput, 0, MF_ASKS, 180, 0, 0, MI_CLOSES, HT_LOG_OPEN },
-	{ "Close log file", 'C', closeLogFile, 0, 0, 181, 0, 0, MI_CLOSES, HT_LOG_CLOSE },
-	{ "Logging       On", 'L', (menuCommand)toggleLogging, pauseSetting, 0, 183, 0, 0, MI_SETTING, HT_LOG_LOGGING },
-	{ "Add comment", 'A', (menuCommand)putComment, 0, MF_ASKS, 378, 0, 0, MI_CLOSES, HT_LOG_COMMENT },
-	{ "Erase log", 'E', (menuCommand)dropLogContents, 0, 0, 182, 0, 0, MI_CLOSES, HT_LOG_ERASE },
-#ifndef TD286
-	{ "Display Windows info", 'D', (menuCommand)showWindowsHeaps, 0, MF_ASKS, 605, 0, 0, MI_CLOSES, HT_HEAP_DISPLAY },
+	{ "Open log file", 'O', openLogOutput, 0, MF_ASKS, BY_VERSION(180, 182), 0, 0, MI_CLOSES, HT_LOG_OPEN },
+	{ "Close log file", 'C', closeLogFile, 0, 0, BY_VERSION(181, 183), 0, 0, MI_CLOSES, HT_LOG_CLOSE },
+	{ LOGGING_TEXT, 'L', (menuCommand)toggleLogging, pauseSetting, 0, BY_VERSION(183, 185), 0, 0, MI_SETTING, HT_LOG_LOGGING },
+	{ "Add comment", 'A', (menuCommand)putComment, 0, MF_ASKS, BY_VERSION(378, 389), 0, 0, MI_CLOSES, HT_LOG_COMMENT },
+	{ "Erase log", 'E', (menuCommand)dropLogContents, 0, 0, BY_VERSION(182, 184), 0, 0, MI_CLOSES, HT_LOG_ERASE },
+#if !defined(TD286) || defined(BC30)
+	{ "Display Windows info", 'D', (menuCommand)showWindowsHeaps, 0, MF_ASKS, BY_VERSION(605, 619), 0, 0, MI_CLOSES, HT_HEAP_DISPLAY },
 #endif
 	{ 0 }
 };
 #define LOG_HELP	BY_VERSION(369, 380)		/* number of a help text */
+#ifdef BC30
+paneType logPane = { drawLog, passLogKey, clipOfLog, markLogLine, (void *)&logMenu, 0, LOG_HELP };
+#else
 paneType logPane = { drawLog, passLogKey, 0, markLogLine, (void *)&logMenu, LOG_HELP };
+#endif
 place leastLog = { 30, 6 }, logSize = { 45, 8 };
 windowType logWindow = { &leastLog, SET_OTHER, WB_SINGLE, arrangeLogPane, disposeLogList, W_LOG, sizeof(listPane *), LOG_HELP };
 char logBanner[] = "Turbo Debugger Log\r\n";
@@ -82,6 +100,44 @@ int far markLogLine(window *w, int what)
 {
 	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
+
+#ifdef BC30
+/* the visitor of forSelectedLines(): line N of the log goes to the clipboard. 0 when there is no memory */
+static int far copyLogLine(int n, void *context)
+{
+	clip *c;
+	char *text;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		text = copyText(listItem(logLines, n));
+		if (text) {
+			c->kind = CK_STRING;
+			c->of.text = text;
+			addToClipboard(c);
+			return 1;
+		}
+		dispose(c);
+	}
+	return 0;
+}
+
+/* a pasted text becomes a line above the selected one. It does not go to the log's file */
+void far clipOfLog(window *w, int what)
+{
+	listPane **l = w->data;
+	char *text;
+
+	if (what == PC_COPY)
+		forSelectedLines(w, *l, copyLogLine, 0);
+	else if (what == PC_PASTE) {
+		if ((text = anyClipToPaste(0, 0)) != 0) {
+			insertItem(logLines, text, (*l)->line);
+			if (listCount(logLines) > logLength)
+				removeRange(logLines, 1, 1, 1);
+		}
+	}
+}
+#endif
 
 void far arrangeLogPane(window *w)
 {
@@ -284,7 +340,11 @@ int far putComment(void)
 {
 	char *text;
 
+#ifdef BC30
+	text = askTextDialog(&headings[ASK_COMMENT], 0, noText, 1, PASTE_TEXT | PASTE_ENTERS);
+#else
 	text = askMaybeEmpty(&headings[ASK_COMMENT], noText);
+#endif
 	if (text) {
 		if (logging && !addLine(text))
 			showMessage(&errors[LOG_ERROR], logFile->name);
@@ -321,7 +381,17 @@ void far reportLog(char *format, ...)
 	recordLine(line);
 }
 
-#ifndef TD286
+#ifdef TD286
+#ifdef BC30
+/* "Display Windows info": the menu has it, but this debugger has none of its code. When it has loaded a program for Windows
+   over a link, nothing happens at all, else there is a message */
+int far showWindowsHeaps(void)
+{
+	debugsWindows();
+	return 0;
+}
+#endif
+#else
 /* recordLine() for a pointer to a function */
 void far putString(char *s)
 {

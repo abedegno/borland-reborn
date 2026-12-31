@@ -13,10 +13,14 @@
 #include "ASK.H"
 #include "HINTTEXT.H"
 #include "TEXTS.H"
+#if defined(BC30) && !defined(INSTALLER)
+#include "KEYS.H"
+#include "CLIPBRD.H"
+#endif
 
 /* variables that the headers declare */
 window *dialogWindow;
-#ifdef TD286
+#if defined(TD286) && !defined(BC30)
 char unused;				/* match: a byte that nothing uses; only its place is known */
 #endif
 #ifdef BC30
@@ -28,7 +32,7 @@ typedef struct {
 	list **history;			/* or 0 */
 	char *initial;			/* the text at the start, or 0 */
 #ifdef BC30
-	int room;			/* for the characters and the 0 */
+	int pasteAs;			/* PASTE_ */
 #endif
 	message TEXT_FAR *title;
 	char *answer;
@@ -47,7 +51,7 @@ extern dialogItem textItems[];
 dialog textDialog = { { 0, 0 }, { 0, 0 }, 1, 0, 0, 0, noText, textItems };
 dialogItem textItems[] = {
 #ifdef BC30
-	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText, 0, { 0, 0, 1 } },
+	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText, 0, { 0, 0, PASTE_ANY } },
 #else
 	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
 #endif
@@ -56,9 +60,15 @@ dialogItem textItems[] = {
 #else
 	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
 #endif
+#if defined(BC30) && !defined(INSTALLER)
+	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, "Clip...", 'C', { 0 }, HELP_CLIP, HT_CLIP_PASTE },
+	{ DI_BUTTON, { 18, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 28, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+#else
 	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 #ifndef INSTALLER
 	{ DI_BUTTON, { 21, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+#endif
 #endif
 	{ DI_END }
 };
@@ -79,14 +89,16 @@ dialogItem textItems[] = {
 /* the items of the dialog */
 #define INPUT_ITEM	0
 #define OK_BUTTON	1
+#if defined(BC30) && !defined(INSTALLER)
+#define CLIP_BUTTON	2		/* paste from the clipboard */
+#define CANCEL_BUTTON	3
+#define HELP_BUTTON	4
+#else
 #define CANCEL_BUTTON	2
 #define HELP_BUTTON	3
-#ifdef BC30
-#ifdef INSTALLER
-#define WITH_HELP	0		/* the button is there */
-#else
-#define WITH_HELP	1
 #endif
+#if defined(BC30) && defined(INSTALLER)
+#define WITH_HELP	0		/* the button is there */
 #endif
 
 hint * far textHints(void)
@@ -128,12 +140,23 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 		i->of.input.history = r->history;
 		i->of.input.initial = r->initial;
 #ifdef BC30
-		i->of.input.room = r->room;
+		i->of.input.pasteAs = r->pasteAs;
 #endif
 		WHOLE(d->size) = WHOLE(*size);
 		WHOLE(d->size) += 4 * FRAME_EDGE;
 		d->title = r->title->text;
+#if defined(BC30) && !defined(INSTALLER)
+		if (canPaste())
+			refreshItem(d, CLIP_BUTTON);
+		else
+			setItemOff(d, CLIP_BUTTON);
+#endif
 		d->items[OK_BUTTON].at.row = size->row + 2;
+#if defined(BC30) && !defined(INSTALLER)
+		d->items[CLIP_BUTTON].at.row = size->row + 2;
+		d->items[HELP_BUTTON].at.row = size->row + 2;
+		d->items[CANCEL_BUTTON].at.row = size->row + 2;
+#else
 		d->items[CANCEL_BUTTON].at.row = size->row + 2;
 #ifdef BC30
 		if (WITH_HELP)
@@ -143,7 +166,16 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 		d->items[HELP_BUTTON].at.row = size->row + 2;
 #endif
 #endif
+#endif
 		break;
+#if defined(BC30) && !defined(INSTALLER)
+	case DE_PRESSED:		/* the input line gets the key then */
+		if (item == CLIP_BUTTON) {
+			waitingKey = K_PASTE;
+			return 1;
+		}
+		break;
+#endif
 	case DE_DONE:
 		if (item == NO_ITEM)
 			r->answer = 0;
@@ -155,7 +187,7 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 
 /* ---- a new block with the text, or 0 after Esc; and 0 for an empty text, too, unless EMPTYTOO */
 #ifdef BC30
-char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int room)
+char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int pasteAs)
 #else
 char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo)
 #endif
@@ -167,7 +199,7 @@ char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *i
 	r.title = title;
 	r.answer = 0;
 #ifdef BC30
-	r.room = room;
+	r.pasteAs = pasteAs;
 #endif
 	if (runDialogBox(&textDialog, (dialogHandler)textDialogEvent, &r) == 0 || (r.answer && !*r.answer && !emptyToo)) {
 		dispose(r.answer);
@@ -177,25 +209,24 @@ char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *i
 }
 
 #ifdef BC30
-char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int room)
+char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int pasteAs)
 {
-	return askTextDialog(title, history, initial, 0, room);
+	return askTextDialog(title, history, initial, 0, pasteAs);
 }
 
-/* the others take a line of the usual length */
 char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial)
 {
-	return askTextDialog(title, 0, initial, 1, USUAL_ROOM);
+	return askTextDialog(title, 0, initial, 1, PASTE_ANY | PASTE_ENTERS);
 }
 
 char * far pascal askLine(message TEXT_FAR *title, char *initial)
 {
-	return askTextDialog(title, 0, initial, 0, USUAL_ROOM);
+	return askTextDialog(title, 0, initial, 0, PASTE_ANY | PASTE_ENTERS);
 }
 
 char * far pascal askText(message TEXT_FAR *title, list **history)
 {
-	return askTextDialog(title, history, 0, 0, USUAL_ROOM);
+	return askTextDialog(title, history, 0, 0, PASTE_ANY | PASTE_ENTERS);
 }
 #else
 char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial)

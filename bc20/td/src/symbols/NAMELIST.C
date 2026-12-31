@@ -5,6 +5,12 @@
    from. The table has its names in the order of the alphabet, too, so the first one is found by halving */
 #include "SYMBOLS.H"
 #include "SYMLOAD.H"
+#ifdef BC30
+#include "CLASSES.H"
+#include "VALUETXT.H"
+#include "TEXTS.H"
+#include "ASK.H"
+#endif
 
 #define KEPT_FREE	0x800			/* bytes that the list leaves for the rest */
 
@@ -104,3 +110,69 @@ int far matchCount(void)
 {
 	return listCount(matchingNames);
 }
+#ifdef BC30
+
+/* the same as symbolicAddress(); behind the address of a place in a function of a template comes the name of its class, which says for which
+   types the template was used */
+char far pascal symbolicAddressWithClass(address *at, char *to, char what)
+{
+	typeRecord far *type;
+	int number;
+
+	what = symbolicAddress(at, to, what);
+	if (what != NAME_GLOBAL && what != NAME_IN_MODULE) {
+		if ((number = scopeOfAddress(at)) != 0) {
+			int function;
+
+			if ((function = scopeRecordAt(number)->function) != 0) {
+				type = typeNumbered(symbolEntryAt(function)->type);
+				if (type->id == TID_SPECIAL) {
+					classNameTo(typeNumbered(CLASS_OF(type))->to, spelledName);
+					if (strchr(spelledName, '<')) {
+						strcat(to, blankText);
+						strncat(to, spelledName, NAME_SIZE - 1);
+					}
+				}
+			}
+		}
+	}
+	return what;
+}
+
+/* for pickFromList(): line N of the list ALL */
+static char * far codeText(int n, list *all)
+{
+	lineCode *c;
+
+	c = listItem(all, n);
+	symbolicAddressWithClass(&c->at, scratch, NAME_ANY);
+	return scratch;
+}
+
+static int far codeCount(list *all)
+{
+	return listCount(all);
+}
+
+int far chooseAddress(list *all, address *to)
+{
+	int n;
+
+	n = listCount(all);
+	if (n > 1)
+		n = pickFromList(&listTitles[PICK_ADDRESS], (lineText)codeText, (lineCounter)codeCount, 0, all, 0);
+	if (n) {
+		lineCode *c;
+
+		c = listItem(all, n);
+		*to = c->at;
+		return 1;
+	}
+	return 0;
+}
+
+int far compilerOptionsOf(int module)
+{
+	return headerOfSymbols.version > VERSION_3_00 ? *(int far *)recordAt(module, T_COMPILER_OPTIONS) : 0;
+}
+#endif

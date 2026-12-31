@@ -3,6 +3,8 @@
 /* tdw: seg032_0000 */
 /* td286: seg109_0001 */
 /* td286 part: 0001-258B */
+/* td286 bc30: seg116_000E */
+/* td286 bc30 part: 000E-2B4B */
 /* opts: -mm -O -d -Y -Z */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
@@ -13,6 +15,9 @@
 #include "PRIVATE.H"
 #include "ASK.H"
 #include "UNMANGLE.H"
+#ifdef BC30
+#include "NAMEHASH.H"
+#endif
 #include "EXPR.H"
 #include "OVERLAYS.H"
 #include "TEXTS.H"
@@ -24,6 +29,10 @@ static char memoryRemains;	/* 0 when a list had to stay incomplete */
 PRIVATE unsigned offsetOfBase;
 list *knownVirtuals;
 #ifndef PROFILER
+#ifdef BC30
+static char anyVirtuals;	/* the walk came to a virtual parent; only set */
+static list *classesDone;	/* those whose values textOfObject() is writing: an object can have static members of its own class */
+#endif
 static int classListed;		/* the class that listClass() was asked for last; only set */
 #endif
 PRIVATE list *basesSeen;
@@ -38,6 +47,15 @@ char showInherited = 1;
 char membersToo = 0;
 #ifndef PROFILER
 /* the texts of VIRTBASE.C are here too: they lie between those of this file, and at an odd address */
+#ifdef BC30				/* they are in the order in which the functions use them */
+#define widthFormat		"%d"
+#define widthBehind		" : %d"
+#define constructorText		"CONSTRUCTOR "
+#define destructorText		"DESTRUCTOR "
+#define farPointerFormat	"{%x, %x, %x:%x}"
+#define pointerFormat		"{%x, %x, %x}"
+#define offsetFormat		"%X"
+#else
 char widthFormat[] = "%d";
 char widthBehind[] = " : %d";
 char farPointerFormat[] = "{%x, %x, %x:%x}";
@@ -48,6 +66,7 @@ char dynamicText[] = "DYNAMIC ";
 #endif
 char constructorText[] = "CONSTRUCTOR ";
 char destructorText[] = "DESTRUCTOR ";
+#endif
 #endif
 
 /* the records of the class tables by their numbers. The first two give 0 when there is none with that number */
@@ -115,7 +134,14 @@ static void far pascal findTable(classRecord far *c, address *object, address *t
 		a.offset += c->virtualPointer;
 		table->offset = readWord(&a);
 #ifdef TD286					/* TD286.EXE does not ask for the version of the table, nor look at the two sizes */
+#ifdef BC30
+		if (headerOfSymbols.version <= VERSION_3_00)
+			table->offset += TABLE_OFFSET(c);
+		else
+			table->offset += TABLE_OFFSET_31(c);
+#else
 		table->offset += TABLE_OFFSET(c);
+#endif
 #else
 		if (!symbolTable->units || headerOfSymbols.version < VERSION_3_00)
 			table->offset += TABLE_OFFSET(c);
@@ -199,10 +225,20 @@ void far pascal textOfObject(address *at, int type, char *to)
 	list *l;
 
 	start = at->offset;
+#ifdef BC30
+	l = allParents(class = classByType(type));
+	if (!classesDone)
+		classesDone = newList(1);
+#else
 	class = classByType(type);
 	l = allParents(class);
+#endif
 	pointer = classRecordAt(class)->virtualPointer;
 	strcpy(to, openObject[isPascal]);
+#ifdef BC30
+	if (!findItem(classesDone, (void *)class)) {
+	addItem(classesDone, (void *)class);
+#endif
 	for (n = listCount(l); n >= 1 && fits; n--) {
 		int members;
 
@@ -220,6 +256,14 @@ void far pascal textOfObject(address *at, int type, char *to)
 				strcat(to, commaText);
 		}
 	}
+#ifdef BC30
+	if (listItem(classesDone, 1) == (void *)class) {
+		disposeList(classesDone);
+		classesDone = 0;
+	} else
+		removeItem(classesDone, (void *)class);
+	}
+#endif
 	if (fits) {
 		char *last;
 
@@ -330,9 +374,17 @@ static int near pascal goToMember(int number, int class, int slot, address *at)
 			findAddressInVirtualTable(class, at, slot, 0);
 		else {
 			functionType far *f;
+#ifdef BC30
+			int type;
+
+			type = m->value;
+			f = (functionType far *)typeNumbered(type);
+			findAddressInVirtualTable(class, at, f->slot, type);
+#else
 
 			f = (functionType far *)typeNumbered(m->value);
 			findAddressInVirtualTable(class, at, f->slot, m->value);
+#endif
 		}
 	} else if (isFunction(bits) || has(bits, MB_STATIC))
 		placeStaticMember(m, at);
@@ -564,6 +616,7 @@ int far pascal vtableSlotSize(int type)
 	return size;
 }
 
+#ifndef BC30					/* see memberNameWithClass() */
 /* the name of CLASS with :: behind it, or . in Pascal */
 void far pascal startClassPrefix(int class, char *to)
 {
@@ -571,9 +624,49 @@ void far pascal startClassPrefix(int class, char *to)
 	strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
 }
 #endif
+#endif
 
 /* the type of the member M. A static one has it in its symbol; a member without a type gets that of the global symbol with
    its name */
+#ifdef BC30
+int far pascal typeOfMember(member far *m)
+{
+	int type;
+
+	type = m->value;
+	if (!type) {
+		symbol far *s;
+		int *p;
+		int count;
+		int page;
+		char name[NAME_SIZE];
+		list *symbols;
+
+		page = holdPageOrMark();
+		symbols = newList(1);
+		charsToCompare = 1;
+		nameText(m->name, scratch);
+		strcpy(name, scratch);
+		cutParameters(scratch);
+		if (symbolsNamed(scratch, symbols)) {
+			p = (int *)symbols->items;
+			count = symbols->count;
+			while (count--) {
+				s = symbolEntryAt(*p++);
+				nameText(s->name, spelledName);
+				if (!strcmp(spelledName, name)) {
+					type = s->type;
+					break;
+				}
+			}
+		}
+		disposeList(symbols);
+		switchToPage(page);
+	} else if (has(m->bits, MB_STATIC))
+		return symbolEntryAt(type)->type;
+	return type;
+}
+#else
 int far pascal typeOfMember(member far *m)
 {
 	address unused;
@@ -591,6 +684,7 @@ int far pascal typeOfMember(member far *m)
 		return symbolEntryAt(type)->type;
 	return type;
 }
+#endif
 
 #ifndef PROFILER
 /* the line of a pane for number N in L, a list of listObjectMembersInProgram(); its address goes into TO.
@@ -608,9 +702,13 @@ char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int t
 	*to = e->at;
 	bit = e->bit;
 	*name = 0;
+#ifdef BC30
+	memberNameWithClass(classByType(typePointerClass(type)) != e->class ? e->class : 0, e->number, name, 0);
+#else
 	if (classByType(typePointerClass(type)) != e->class)
 		startClassPrefix(e->class, name);
 	readableNameOfMemberInto(e->number, name + strlen(name));
+#endif
 	m = memberAt(e->number);
 	bits = m->bits;
 	if (which == WANT_DATA && !(bits & IS_FLAGGED) && (bits = bits & WIDTH_MASK) != 0) {
@@ -641,16 +739,34 @@ int far pascal typePointerClass(int type)
 #endif
 
 /* put the name of CLASS into TO */
+#ifdef BC30
+void far pascal storedClassName(int class, char *to)	/* as the symbol table has it: that of a template class is mangled */
+{
+	nameText(classRecordAt(class)->name, to);
+}
+
+void far pascal classNameTo(int class, char *to)
+{
+	char copy[NAME_SIZE];
+
+	storedClassName(class, to);
+	if (*to == '@') {
+		strcpy(copy, to);
+		readableName(copy, to, NAME_SIZE - 1, 0, 0, NAME_OF_CLASS);
+	}
+}
+#else
 void far pascal classNameTo(int class, char *to)
 {
 	nameText(classRecordAt(class)->name, to);
 }
+#endif
 
 /* the class with NAME among COUNT from FIRST on, or 0 */
 static int near pascal classAmong(int first, int count, char *name)
 {
 	while (count--) {
-		classNameTo(first, spelledName);
+		storedClassName(first, spelledName);
 		if (!strcmp(name, spelledName))
 			return first;
 		first++;
@@ -751,12 +867,54 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 #ifdef PROFILER
 static
 #endif
+#ifdef BC30
+int far pascal visitedAlready(address *at, unsigned *offset, int class, unsigned parentsSize)
+{
+	return headerOfSymbols.flags & DF_CPP ? visitInParent(at, offset, class, parentsSize) : 0;
+}
+#else
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class)
 {
 	return headerOfSymbols.flags & DF_CPP ? visitInParent(at, offset, class) : 0;
 }
+#endif
 
 /* a new string: how the mangled names of the member function NAME of CLASS begin, as "@class@name"; or 0 */
+#ifdef BC30
+char * far pascal buildName(char *name, int class)
+{
+	char itsName[NAME_SIZE];
+	char *p = scratch;
+	int length = 0;
+
+	if (symbolTable->units || searchKind == SEARCH_NUMBER)
+		return 0;
+	if (class) {
+		storedClassName(class, itsName);
+		if (*itsName != '@') {
+			*p++ = '@';
+			length = 1;
+		}
+		strncpy(p, itsName, NAME_SIZE - length - 1);
+		length = strlen(scratch);
+		p = scratch + length;
+		*p++ = '@';
+		length++;
+		if (hasFarVirtualTable(class)) {
+			*p++ = '0';
+			length++;
+		}
+	} else if (name) {
+		*p++ = '@';
+		length = 1;
+	}
+	if (name)
+		strncpy(p, name, NAME_SIZE - length - 1);
+	else
+		*p = 0;
+	return copyText(scratch);
+}
+#else
 char * far pascal buildName(char *name, int class)
 {
 	char *p = scratch;
@@ -779,6 +937,7 @@ char * far pascal buildName(char *name, int class)
 	strncpy(p, name, NAME_SIZE - length - 1);
 	return copyText(scratch);
 }
+#endif
 
 /* line N of the list to choose from, when a name has several meanings */
 char * far choiceName(int n)
@@ -844,6 +1003,12 @@ static void near pascal dropDoubles(list *l, int keepLast)
 	}
 }
 
+#ifdef BC30
+#define ONLY_STATIC(noObject)	((noObject) == 1)
+#else
+#define ONLY_STATIC(noObject)	(noObject)
+#endif
+
 /* look for NAME in CLASS itself, one of those in L. The parameters and the result are those of findWithParents() */
 static int near pascal findInOne(list *l, address *place, int class, char *name, unsigned *mask,
 	register int *slot, unsigned *offset, char *bits, int noObject)	/* match: register */
@@ -898,7 +1063,7 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 		int hidden;
 		list *parents = 0;
 
-		if (noObject)
+		if (ONLY_STATIC(noObject))
 			dropData();
 		hidden = searchKind == SEARCH_EXACT || (searchKind == SEARCH_IN_CLASS && (headerOfSymbols.flags & DF_CPP))
 				? hiddenBy(l, name, class) : 0;
@@ -920,7 +1085,7 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 			number = (int)listItem(matchingNames, matchingNames->count);
 			isVirtual = has(memberAt(number)->bits, MB_VIRTUAL);
 			if (isVirtual && !noObject ? before : matchingNames->count - before)
-				dropDoubles(matchingNames, noObject || !isVirtual);
+				dropDoubles(matchingNames, ONLY_STATIC(noObject) || !isVirtual);
 #ifdef PROFILER
 		} else if (!matchingNames->count)
 			place->offset = foundMember;
@@ -931,7 +1096,7 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 				place->offset = fixed != -1 ? fixed : *slot;
 			else if (isMethod(found) || has(*bits, MB_STATIC))
 				place->offset = foundMember;
-			else if (noObject)
+			else if (ONLY_STATIC(noObject))
 				found = 0;
 			else {
 				forEach(virtualList, (visitor)noteParentOffset, 0);
@@ -971,7 +1136,7 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 
 		p = getParentClassFromTable(n++);
 		parent = *p;
-		if (!visitedAlreadyVirtualParent(place, offset, parent))
+		if (!visitedAlready(place, offset, parent, 0))
 			found = findWithParents(l, place, parent & CLASS_NUMBER, name, mask, slot, offset, bits,
 					noObject);
 		if (count && !found && mayGoOn()) {
@@ -979,9 +1144,16 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 			*offset = 0;
 		}
 	}
+#ifdef BC30
+	if (!(headerOfSymbols.flags & DF_CPP))
+		*offset += offsetOfBase - saved;
+	else				/* the members begin with a record that has the offset, see listOwn() */
+		*offset = 0;
+#else
 	*offset += offsetOfBase - saved;
+#endif
 	offsetOfBase = saved;
-	if (!found && mayGoOn() && !visitedAlreadyVirtualParent(place, offset, class)) {
+	if (!found && mayGoOn() && !visitedAlready(place, offset, class, 0)) {
 		if (*offset == pointer && !(headerOfSymbols.flags & DF_CPP))
 			*offset += 2;
 		found = findInOne(l, place, class, name, mask, slot, offset, bits, noObject);
@@ -989,6 +1161,7 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 	return found;
 }
 
+#ifndef BC30
 /* the offset in the object at which the members from NUMBER on begin */
 static int near pascal startOfMembers(int number)
 {
@@ -1005,6 +1178,7 @@ static int near pascal startOfMembers(int number)
 	return 0;
 }
 
+#endif
 /* the type of the member NAME of CLASS or its parents, or 0. RESULT has the offset of the object, and gets that of the
    member; the slot of a virtual function; or the number of another function or static member. With NOOBJECT it finds
    only what has an address without an object */
@@ -1012,8 +1186,13 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 {
 	int found = 0;
 	address place;
+#ifdef BC30
+	int n;
+	list *l;
+#else
 	register list *l;	/* match: register */
 	int n;
+#endif
 
 	l = allParents(class);
 	classesFound = newList(0);
@@ -1040,7 +1219,11 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 				if (has(*bits, MB_STATIC))
 					place.offset = foundMember;
 				else if (!noObject)
+#ifdef BC30
+					place.offset = offset;
+#else
 					place.offset = offset + startOfMembers(membersOfNth(l, 1));
+#endif
 			} else {
 				knownVirtuals = newList(0);
 				offsetOfBase = slot = offset = 0;
@@ -1052,7 +1235,7 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 			if (listCount(matchingNames) == 1)
 				n = (int)listItem(matchingNames, 1);
 			else if (mayShowList) {
-				if ((n = pickFromList(&listTitles[PICK_MEMBER], (lineText)choiceName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
+				if ((n = pickFromList(&listTitles[PICK_MEMBER], (lineText)choiceName, WITHOUT_VALUE (lineCounter)matchCount, 0, 0, 0)) != 0) {
 #ifndef PROFILER
 					askedOnce = 1;
 #endif
@@ -1101,6 +1284,78 @@ int far pascal staticInClass(int class, char *name, unsigned *offset)
 	return lookUpMember(class, name, offset, &mask, &bits, 1);
 }
 
+#ifdef BC30
+/* the type member NAME among those from NUMBER on, or 0 */
+static int near pascal typeMemberAmong(int number, char *name)
+{
+	member far *m;
+	unsigned char bits;
+	int page;
+
+	if (number)
+		for (;;) {
+			m = memberAt(number);
+			bits = m->bits;
+			if ((bits & ~LAST_MEMBER) == MB_TYPE) {
+				page = holdPageOrMark();
+				nameText(m->name, spelledName);
+				if (!strcmp(spelledName, name))
+					return number;
+				switchToPage(page);
+			}
+			if (bits & LAST_MEMBER)
+				break;
+			number++;
+			m = tablesInFile ? memberAt(number) : m + 1;	/* superfluous here: the loop begins with it */
+		}
+	return 0;
+}
+
+/* the class that is called NAME inside CLASS or one of its parents, or 0 */
+int far classInClass(int class, char *name)
+{
+	list *l;
+	int number;
+	unsigned i;
+
+	l = allParents(class);
+	number = 0;
+	for (i = 1; listCount(l) >= i; i++)
+		if ((number = typeMemberAmong(membersOfNth(l, i), name)) != 0)
+			break;
+	disposeList(l);
+	if (number)
+		return classByType(memberAt(number)->value);
+	return 0;
+}
+
+/* change a mangled name into the one that the source has, without class; without arguments, too, unless WITHARGUMENTS */
+void far plainNameInPlace(char *name, int withArguments)
+{
+	char copy[NAME_SIZE];
+
+	if (*name == '@') {
+		strcpy(copy, name);
+		readableName(copy, name, NAME_SIZE, 0, 0, withArguments);
+	}
+}
+
+/* put the name of member NUMBER into TO, behind that of CLASS and :: (or . in Pascal) when CLASS is not 0. A mangled name has its
+   class in it */
+void far memberNameWithClass(int class, int number, char *to, int withArguments)
+{
+	char name[NAME_SIZE];
+	int length;
+
+	*to = 0;
+	nameText(memberAt(number)->name, name);
+	if (class && *name != '@') {
+		classNameTo(class, to);
+		strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
+	}
+	readableName(name, to + (length = strlen(to)), NAME_SIZE - length, 0, 0, withArguments);
+}
+#else
 /* change a mangled name into the one that the source has, without class and arguments */
 void far plainNameInPlace(char *name)
 {
@@ -1118,6 +1373,7 @@ void far readableNameOfMemberInto(int number, char *to)
 	nameText(memberAt(number)->name, to);
 	plainNameInPlace(to);
 }
+#endif
 
 #ifndef PROFILER
 /* the type of member NUMBER, and its bits, MB_; 0 for both without a member */
@@ -1171,12 +1427,20 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 
 			go = 1;
 			bits = m->bits;
+#ifdef BC30
+			if (has(bits, MB_TYPE))
+				goto next;
+#endif
 			if (first && (m->bits & ~LAST_MEMBER) == IS_FLAGGED) {
 				end = m->name;
 				if (!(m->bits & LAST_MEMBER)) {
+#ifdef BC30
+					offset = start = end;
+#else
 					if (!showInherited)
 						offset = end;
 					start = end;
+#endif
 				} else
 					start = offset;
 				first = 0;
@@ -1197,11 +1461,11 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 					int inner;
 
 					inner = holdPageOrMark();
-					readableNameOfMemberInto(newNumber, spelledName);
+					PLAIN_MEMBER_NAME(newNumber, spelledName);
 					p = (classMember **)functions->items;
 					for (i = 1; functions->count >= i; i++, p++) {
 						e = *p;
-						readableNameOfMemberInto(e->number, scratch);
+						PLAIN_MEMBER_NAME(e->number, scratch);
 						if (!strcmp(spelledName, scratch)) {
 							int drop;
 
@@ -1248,6 +1512,7 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 			}
 			if (go)
 				skipOverMember(m, &bit, &end, slot);
+next:
 			number++;
 			if (bits & LAST_MEMBER)
 				break;
@@ -1258,6 +1523,62 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 }
 
 /* the same for the parents and CLASS itself */
+#ifdef BC30
+static int far pascal listWithParents(int class, list *functions, list *data, address *at,
+	int *slot, unsigned offset)
+{
+	classRecord far *c;
+	int count;
+	unsigned n;
+	int members;
+	unsigned pointer;
+	unsigned parentsSize;
+	address here;
+	address *p;
+
+	c = classRecordAt(class);
+	count = showInherited || !(headerOfSymbols.flags & DF_CPP) ? c->parentCount : 0;
+	n = c->parents;
+	members = c->members;
+	parentsSize = 0;
+	pointer = c->virtualPointer;
+	if (at) {
+		here = *at;
+		p = &here;
+	} else {
+		p = 0;
+		here.offset = 0;
+	}
+	while (count--) {
+		unsigned far *next;
+		int parent;
+
+		next = getParentClassFromTable(n++);
+		parent = *next;
+		if (!visitedAlready(p, &offset, parent, 0))
+			offset = listWithParents(parent, showInherited ? functions : 0,
+					showInherited ? data : 0, p, slot, offset);
+		if (count) {
+			here.offset += offset;
+			offsetOfBase += offset;
+			parentsSize += offset;
+			offset = 0;
+		}
+	}
+	offset += parentsSize;
+	offsetOfBase -= parentsSize;
+	if (class & VIRTUAL_PARENT) {
+		class &= CLASS_NUMBER;
+		parentsSize = 0;
+	}
+	if (!visitedAlready(p, &offset, class, parentsSize)) {
+		if (offset == pointer && !(headerOfSymbols.flags & DF_CPP))
+			offset += 2;
+		offset = listOwn(members, class, slot, functions, data, p, offset);
+	}
+	return offset;
+}
+#else
 static int far pascal listWithParents(int class, list *functions, list *data, address *at,
 	int *slot, unsigned offset)
 {
@@ -1306,6 +1627,7 @@ static int far pascal listWithParents(int class, list *functions, list *data, ad
 	}
 	return offset;
 }
+#endif
 
 /* add a classMember for each member of CLASS to FUNCTIONS and DATA; AT is the object, or 0 */
 void far pascal listClass(int class, list *functions, list *data, address *at)
@@ -1319,6 +1641,9 @@ void far pascal listClass(int class, list *functions, list *data, address *at)
 		offsetOfBase = at ? at->offset : 0;
 		classListed = class;
 		memoryRemains = 1;
+#ifdef BC30
+		anyVirtuals = 0;
+#endif
 		listWithParents(class, functions, data, at, &slot, 0);
 		disposeList(basesSeen);
 		disposeListAndItems(virtualList);
@@ -1454,7 +1779,7 @@ int far parentNamed(int type, char *name)
 
 			class = (int)listItem(l, i);
 			if (!result) {
-				classNameTo(class, spelledName);
+				storedClassName(class, spelledName);
 				if (!strcmp(name, spelledName)) {
 					result = class & CLASS_NUMBER;
 					if (headerOfSymbols.flags & DF_CPP)
@@ -1505,4 +1830,10 @@ int far keywordsKind(register char *to, int bits, int type)	/* match: register *
 	}
 	return result;
 }
+#endif
+
+#ifdef BC30
+#define BASE_PART	4
+#include "VIRTBASE.C"
+#undef BASE_PART
 #endif

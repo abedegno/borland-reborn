@@ -14,7 +14,11 @@ extern char multipleParents;			/* some class has more than one parent */
 int far allocateClassTree(void);		/* gets memory for the children of each class, when a symbol
 						   table was loaded; 0 when there is none */
 int far pascal makeClassTree(int module);	/* of the classes that MODULE can see; 0 when memory runs out */
+#ifdef BC30
+int far forgetClassTree(void);			/* the module that it was made for, or 0 when there was none */
+#else
 void far forgetClassTree(void);
+#endif
 int far countAllClasses(void);
 int far pascal classFromList(int n);		/* the N-th by name, or 0 */
 int far heightInLines(void);			/* of the tree */

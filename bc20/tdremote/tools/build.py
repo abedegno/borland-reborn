@@ -123,7 +123,7 @@ def build30(root, name, sha, own, options='', **more):
     return tdstrip.build30(root, name, sha, [os.path.join(R, 'src', n) for n in own] +
                            [os.path.join(tdrf, n) for n in ('WRITEOPT.C', 'SERIAL.C', 'NETBIOS.C')],
                            [os.path.join(R, 'src', 'include', 'TDREMOTE.H')] +
-                           [os.path.join(tdrf, 'include', n) for n in ('REMOTE.H', 'NETBIOS.H')],
+                           [os.path.join(tdrf, 'include', n) for n in ('REMOTE.H', 'NETBIOS.H', 'NETERROR.H')],
                            options='-DREMOTE -TjNOSMART ' + options, startup=with_8087, **more)
 
 
@@ -134,4 +134,4 @@ if __name__ == '__main__':
     tdrf = os.path.join(R, '..', 'tdrf', 'src')
     sys.exit(build(R, 'TDREMOTE', '9e2767bb256a15dcddddf9db0cb56614eea6b624a712d85c753333eb4a45e09c',
                    src('TDREMOTE.C', 'CHILD.C', 'CPU.C') + [os.path.join(tdrf, 'WRITEOPT.C'), os.path.join(tdrf, 'SERIAL.C')],
-                   src('include/TDREMOTE.H') + [os.path.join(tdrf, 'include', 'REMOTE.H')]))
+                   src('include/TDREMOTE.H') + [os.path.join(tdrf, 'include', n) for n in ('REMOTE.H', 'NETERROR.H')]))

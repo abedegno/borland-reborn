@@ -324,7 +324,7 @@ void far pascal showLocalsAt(window *w, address *at, unsigned bp, char toLocals)
 	variables *v = w->data;
 
 	if (v->shown != SHOW_MODULE)
-		if (placeOf(at, &place))
+		if (PLACE_OF(at, &place))
 			v->module = place.module;
 		else
 			v->module = 0;

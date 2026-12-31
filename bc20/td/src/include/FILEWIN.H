@@ -23,6 +23,10 @@ void far pascal dropFileLines(window *w);
 int far useFileKey(window *w, int key);
 void far closeFileView(window *w);
 void far drawFile(window *w, int what);
+#ifdef BC30
+void far showFileTitle(window *w);				/* as much of the name as the frame has room for */
+void far pascal openFileAt(char *name, long position);		/* a new window; NAME is a block, and is kept */
+#endif
 #ifdef PROFILER
 int far chooseFileColour(window *w, int line);
 #endif

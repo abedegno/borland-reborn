@@ -75,7 +75,11 @@ ready:
     asm push ds
     asm push es
 #if !LDATA
+#if __TURBOC__ < 0x295
+    asm mov ds, word ptr code - 10      /* the same; Turbo C 2.01 puts code above routine */
+#else
     asm mov ds, word ptr code - 6       /* the DS pushed above, under DI and SI */
+#endif
 #endif
     asm LDS_ si, segregs
     asm pop word ptr [si + S_ES]

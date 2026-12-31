@@ -17,6 +17,11 @@
 #include "UNMANGLE.H"
 #include "INSPECT.H"
 
+#ifdef BC30
+#include "NAMEHASH.H"
+#define FIRST_RANGE	40		/* symbol.offset of a register variable: from here on a number of a variableRange, plus 39 */
+#endif
+
 static char returnValue[10];		/* what a function gave back, out of the program's registers */
 
 /* ---- the first overlay: finds the variable that a name means; numbers as long doubles */
@@ -103,7 +108,7 @@ int far inspectReturnValue(void)
 				return inspectObjectSymbol(foundSymbol);
 			type = foundSymbol->type;
 			at.offset += last;
-			if (placeOf(&at, &p) && p.module == programPlace.module && p.file == programPlace.file
+			if (PLACE_OF(&at, &p) && p.module == programPlace.module && p.file == programPlace.file
 			    && (p.line == programPlace.line || p.line == -programPlace.line)) {
 				typeRecord far *t;
 
@@ -162,6 +167,59 @@ int far unitCount(void)
 	return n;
 }
 
+#ifdef BC30
+static variableRange far * far pascal variableRangeAt(int number)
+{
+	return recordAt(number, T_VARIABLE_RANGES);
+}
+
+/* optimized code keeps a variable in one register here and in another there. The offset of its symbol is then a number of the first
+   of its ranges. S gets the place that it has where the program stands; when it has none there, a place on the stack
+   from any of the ranges. 0 without that */
+int far pascal findOptimized(symbol *s, address *at)
+{
+	int found = 1;
+
+	if (classOf(s) == SC_REGISTER && s->offset >= FIRST_RANGE) {
+		char kind;
+		variableRange far *range;
+		int number;
+
+		number = s->offset - (FIRST_RANGE - 1);
+		range = variableRangeAt(number);
+		if (at->segment == programAt.segment)
+			for (;;) {
+				if (range->start <= programAt.offset && range->end >= programAt.offset) {
+					s->offset = range->offset;
+					s->flags = range->flags;
+					goto tried;
+				}
+				if (!range->next)
+					break;
+				range = variableRangeAt(range->next);
+			}
+		found = 0;
+tried:
+		if (!found) {
+			range = variableRangeAt(number);
+			for (;;) {
+				kind = range->flags & SC_MASK;
+				if (kind == SC_AUTO || kind == SC_PASCAL_VAR) {
+					s->offset = range->offset;
+					s->flags = range->flags;
+					found = 1;
+					break;
+				}
+				if (!range->next)
+					break;
+				range = variableRangeAt(range->next);
+			}
+		}
+	}
+	return found;
+}
+
+#endif
 /* the name of the object in its functions: of Pascal and of C */
 char *otherThisNames[] = { "SELF", "THIS" };
 char *thisNames[] = { "self", "this" };
@@ -243,20 +301,32 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 					differs = farStrcmp(name, nameBytes(s->name));
 					switchToPage(page);
 					if (!differs) {
-						type = s->type;
+#ifdef BC30
+						symbol copy;
+#define IT	(&copy)
+
+						copy = *s;
+						if (!findOptimized(&copy, at)) {
+							noteMistakeOnce(ERROR_NOT_AVAILABLE);
+							return UNKNOWN_TYPE;
+						}
+#else
+#define IT	s
+#endif
+						type = IT->type;
 						if (!class) {
-							resolveSymbol(s, at, flags);
+							resolveSymbol(IT, at, flags);
 							if (kind == SC_AUTO || kind == SC_PASCAL_VAR) {
-								if (s->segment) {
+								if (IT->segment) {
 									address place;
 
-									if (s->flags & SC_PARAMETER && codeSegment == programAt.segment
+									if (IT->flags & SC_PARAMETER && codeSegment == programAt.segment
 									    && block.offset == programAt.offset) {
 										place.segment = programStack;
-										place.offset = programBp + s->segment;
+										place.offset = programBp + IT->segment;
 										readBlock(at, &place, sizeof(address));
 									} else {
-										place = *(address far *)&symbolEntryAt(s->segment)->offset;
+										place = *(address far *)&symbolEntryAt(IT->segment)->offset;
 										*scopeFound = innerScopeOf(&place);
 									}
 								} else
@@ -313,7 +383,18 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 
 								base = typeNumbered(classType)->to;
 								if (member == base || (member = findClassInModuleWithName(module, name)) != 0 && parentWithin(member, base))
+#ifdef BC30
+								{
+									list *scopes;		/* nothing reads it */
+
+									scopes = newList(1);
+									addItem(scopes, (void *)n);
 									type = memberName(member, &offset, &mask, &bits);
+									disposeList(scopes);
+								}
+#else
+									type = memberName(member, &offset, &mask, &bits);
+#endif
 							}
 							if (type) {
 								*at = thisAt;
@@ -350,6 +431,11 @@ static int near pascal classInScope(char *name, address *at, int class)
 	int scope;
 	int type;
 
+#ifdef BC30
+	int known;
+
+	if ((known = nameNumbered(name)) != 0)
+#endif
 	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
 		return type;
 	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
@@ -413,7 +499,7 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 	if (listCount(matchingNames) == 1)
 		number = (int)listItem(matchingNames, 1);
 	else if (expressionError != ERROR_SILENT) {
-		if (mayShowList && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
+		if (mayShowList && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, WITHOUT_VALUE (lineCounter)matchCount, 0, 0, 0)) != 0) {
 			askedOnce = 1;
 			number = (int)listItem(matchingNames, number);
 		} else
@@ -439,6 +525,13 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 	unsigned module;
 	int length;
 	char *cppName = 0;
+#ifdef BC30
+	int nameKnown;
+	int cppNameKnown;
+#define KNOWN(number)	(number)
+#else
+#define KNOWN(number)	1
+#endif
 	segmentRecord far *segment;
 
 	charsToCompare = 0;
@@ -453,18 +546,22 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 		length = strlen(cppName);
 	}
 	*scopeFound = 0;
+#ifdef BC30
+	nameKnown = nameNumbered(name);		/* without that no table needs to be searched for it */
+	cppNameKnown = nameNumbered(cppName);
+#endif
 	setState(STATE_WAIT);
 	segment = whichSegment(at);
-	if (inScope && segment && segment->module == chosenModule && name)
+	if (inScope && segment && segment->module == chosenModule && name && KNOWN(nameKnown))
 		if ((type = findVisible(at, flags, name, scopeFound, 0, segment)) != UNKNOWN_TYPE)
 			goto found;
 	if (chosenModule && expressionError != ERROR_SILENT) {
-		if (name && (type = symbolNamedInModule(at, name, chosenModule, 0, flags)) != UNKNOWN_TYPE) {
+		if (name && KNOWN(nameKnown) && (type = symbolNamedInModule(at, name, chosenModule, 0, flags)) != UNKNOWN_TYPE) {
 			if (foundSymbol && classOf(foundSymbol) == SC_AUTO)
 				*scopeFound = -1;
 			goto found;
 		}
-		if (cppName && expressionError != ERROR_SILENT) {
+		if (cppName && KNOWN(cppNameKnown) && expressionError != ERROR_SILENT) {
 			charsToCompare = length;
 			symbolNamedInModule(at, cppName, chosenModule, 0, flags);
 			if (listCount(matchingNames))
@@ -493,7 +590,7 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 			}
 		}
 	}
-	if (symbolTable->units && (type = lookInUnits(at, name, 0, flags)) != UNKNOWN_TYPE)
+	if (symbolTable->units && KNOWN(nameKnown) && (type = lookInUnits(at, name, 0, flags)) != UNKNOWN_TYPE)
 		goto found;
 	if (name && expressionError != ERROR_SILENT && (type = findGlobalSymbolNamed(at, name, flags)) != UNKNOWN_TYPE)
 		goto found;
@@ -508,7 +605,17 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 	}
 	if (name && everywhere && expressionError != ERROR_SILENT)
 		for (module = 1; module <= headerOfSymbols.modules; module++)
+#ifdef BC30
+			if (chosenModule != module) {
+				if (nameKnown)
+					type = symbolNamedInModule(at, name, module, 0, flags);
+				if (type == UNKNOWN_TYPE && cppNameKnown)
+					type = symbolNamedInModule(at, cppName, module, 0, flags);
+				if (type == UNKNOWN_TYPE)
+					continue;
+#else
 			if (chosenModule != module && (type = symbolNamedInModule(at, name, module, 0, flags)) != UNKNOWN_TYPE) {
+#endif
 				if (foundSymbol && classOf(foundSymbol) == SC_AUTO)
 					*scopeFound = -1;
 				goto found;
@@ -576,7 +683,7 @@ unsigned far pascal frameForScope(int number)
 			}
 		}
 	}
-	return 0;
+	return NO_FRAME;
 }
 
 #ifndef TDW
@@ -658,7 +765,7 @@ int far pascal typeOfObject(address *at, int number)
 
 					at->offset = frameForScope(number);
 					switchToPage(page);
-					if (at->offset && (this = findThis(s->symbols, s->symbolCount)) != 0) {
+					if (at->offset != NO_FRAME && (this = findThis(s->symbols, s->symbolCount)) != 0) {
 						type = this->type;
 						at->segment = programStack;
 						at->offset += this->offset;
@@ -676,3 +783,68 @@ int far pascal typeOfObject(address *at, int number)
 		}
 	return UNKNOWN_TYPE;
 }
+#ifdef BC30
+
+/* ---- the functions of a program, a unit or a module, one after the other */
+
+int far pascal isFunctionKind(int kind)
+{
+	return kind == TID_FUNCTION || kind == TID_SPECIAL || kind == TID_PROTOTYPE;
+}
+
+int far pascal functionPlace(symbol far *s, address *to)
+{
+	int page;
+	int isFunction;
+
+	if (classOf(s) == SC_STATIC) {
+		isFunction = 0;
+		symbolPlace(s, to);
+		if (classOf(s) == SC_STATIC) {
+			page = holdPageOrMark();
+			if (s->type) {
+				char kind;
+
+				kind = rawTypeAt(s->type)->id;
+				isFunction = isFunctionKind(kind);
+			}
+			switchToPage(page);
+		}
+		return isFunction;
+	}
+	return 0;
+}
+
+int far globalSymbolCount(void)
+{
+	return headerOfSymbols.globals;
+}
+
+unsigned far pascal scopeSymbolCount(int number)
+{
+	return scopeRecordAt(number)->symbolCount;
+}
+
+unsigned far pascal moduleSymbolCount(int module)
+{
+	sortedSymbols far *symbols;
+
+	symbols = *(symbolTable->moduleSymbols + module - 1);
+	if (!symbols)
+		return 0;
+	return symbols->byAddress;
+}
+
+symbol far * far pascal symbolOfScope(int n, int number)
+{
+	scope s;
+
+	s = *scopeRecordAt(number);
+	return symbolEntryAt(s.symbols + n - 1);
+}
+
+symbol far * far pascal symbolOfModule(int n, int module)
+{
+	return symbolByAddress(n, module);
+}
+#endif

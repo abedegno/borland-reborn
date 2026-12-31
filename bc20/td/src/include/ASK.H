@@ -12,15 +12,14 @@
 char * far pascal askLine(message TEXT_FAR *title, char *initial);
 char * far pascal askText(message TEXT_FAR *title, list **history);
 #ifdef BC30
-#define USUAL_ROOM	129
-char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int room);	/* ROOM: as in a
-									   dialogItem (DIALOG.H) */
+char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo, int pasteAs);	/* PASTE_, see
+									   DIALOG.H */
 #else
 char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo);
 #endif
 char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial);
 #ifdef BC30
-char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int room);
+char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial, int pasteAs);
 #else
 char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial);
 #endif
@@ -37,8 +36,17 @@ int far pascal nextAddress(char **text, address *to, unsigned segment, int *wher
 									   behind it and a comma */
 
 /* ---- PICKLIST.C: shows a list; the number of the line that was selected, from 1 on, or 0 */
+#ifdef BC30
+#define WITHOUT_VALUE				/* where 2.x has a function VALUE */
+int far pascal pickFromList(message TEXT_FAR *title, lineText text, lineCounter count, int (far *key)(listPane *l, int key), void far *context,
+	char flags);		/* FLAGS: FIND_ */
+int far pascal pickToPaste(message TEXT_FAR *title, lineText text, lineCounter count, int (far *key)(listPane *l, int key), void far *context,
+	char flags);		/* there is a button "Paste", too: the number is negative then */
+#else
+#define WITHOUT_VALUE	0,
 int far pascal pickFromList(message TEXT_FAR *title, lineText text, lineValue value,
 	lineCounter count, int (far *key)(listPane *l, int key), void far *context, char flags);	/* FLAGS: FIND_ */
+#endif
 
 /* ---- ASKFILE.C: asks for the name of a file, with a list of the files and one of the directories. The two
    functions are the same. The answer is a new block with drive and directory, or 0 */

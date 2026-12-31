@@ -138,8 +138,13 @@ static int near pascal drawMenu(menu *m, char gap)
 		}
 #ifdef BC30
 		if (item->kind & MI_HOTKEY) {
+#ifdef TD286					/* match: the order that suits each compiler */
+			int length;
+			char *name;
+#else
 			char *name;
 			int length;
+#endif
 
 			if ((name = hotKeyName(HOT_KEY(item))) != 0) {
 				length = strlen(text);
@@ -171,13 +176,18 @@ static int near pascal drawMenu(menu *m, char gap)
 			}
 #ifdef BC30
 			{
+#ifdef TD286
+			char capitals[40];
+			char key = item->key;
+#else
 			char key = item->key;
 			char capitals[40];
+#endif
 
 			strcpy(capitals, item->text);
 			toCapitals(capitals);
 			if (key >= 'a' && key <= 'z')
-				key += 'A' - 'a';
+				key -= 'a' - 'A';
 			if ((letter = strchr(capitals, key)) != 0) {
 #else
 			if ((letter = strchr(item->text, item->key)) != 0) {
@@ -350,7 +360,12 @@ menuCommand far pickItem(menu *m, rectangle *line)
 	menusOpen++;
 	getPlace(&before);
 #ifdef BC30
-	corner = before;
+#ifndef INSTALLER
+	if (menuAtMouse)
+		whereIsMouse(&corner);
+	else
+#endif
+		corner = before;
 #endif
 	shown = hideCursor();
 	WHOLE(at) = 0;
@@ -740,7 +755,7 @@ again:
 				goto again;
 			}
 #endif
-#ifdef BC30
+#if defined(BC30) && defined(INSTALLER)
 			if (command || m == menuBar || menuIsWanted())
 				goto close;
 			frameWindow(menuWindow);

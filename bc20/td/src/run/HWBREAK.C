@@ -45,12 +45,24 @@ void far pascal openHardwareDebugger(unsigned long whenItStops)
 	}
 }
 
+/* the parts of a request that its command does not use are 0 in version 3.0 */
+#ifdef BC30
+#define START_REQUEST(r)	memset(&(r), 0, sizeof(hardwareRequest))
+#else
+#define START_REQUEST(r)
+#endif
+
+#ifdef BC30
+int far pascal setInHardware(breakCondition *b)
+#else
 int far pascal setInHardware(breakpoint *b)
+#endif
 {
 	hardwareStatus status;
 	hardwareRequest request;
 	hardwareReply reply;
 
+	START_REQUEST(request);
 	request.command = HC_SET;
 	request.u.breaks.access = b->when.hardware.access;
 	request.u.breaks.data = b->when.hardware.data;
@@ -67,17 +79,26 @@ int far pascal setInHardware(breakpoint *b)
 	return -status;
 }
 
+#ifdef BC30
+int far pascal watchMemoryBreak(breakCondition *b, int passCount)
+#else
 int far pascal watchMemoryBreak(breakpoint *b)
+#endif
 {
 	hardwareRequest request;
 	hardwareReply reply;
 
+	START_REQUEST(request);
 	request.command = HC_SET;
 	request.u.breaks.access = HA_WRITE;
 	request.u.breaks.address.match = HM_INSIDE;
 	request.u.breaks.address.low = ((unsigned long)b->when.memory.at.segment << 4) + b->when.memory.at.offset;
 	request.u.breaks.address.high = (unsigned long)request.u.breaks.address.low + b->when.memory.size - 1;
+#ifdef BC30
+	request.u.breaks.passCount = hardwareCounts() ? passCount : 1;
+#else
 	request.u.breaks.passCount = hardwareCounts() ? b->passCount : 1;
+#endif
 	request.u.breaks.size = 1;
 	request.u.breaks.unknown = 3;
 	request.u.breaks.mask = -1;
@@ -93,6 +114,7 @@ int far pascal dropHardwareBreak(int number)
 	hardwareReply reply;
 
 	if (hasHardware) {
+		START_REQUEST(request);
 		request.command = HC_CLEAR;
 		request.u.number = number;
 		return ask(&request, &reply);

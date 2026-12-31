@@ -16,6 +16,10 @@
 #include "CPUWIN.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "MOUSE.H"
+#include ""
+#endif
 
 /* the longest block that a routine does at once, and an offset that is far enough from the end of the segment for it */
 #define PIECE		0x4000
@@ -35,7 +39,11 @@
 #define ASK_STORE	16
 #define ASK_READ_FILE	17		/* "Enter read file name" */
 #define ASK_WRITE_FILE	18		/* "Enter write file name" */
-#define PORT_HELP	0x105
+#define PORT_HELP	BY_VERSION(0x105, 0x107)
+#ifdef BC30				/* while a block is selected in the pane, only the rest is asked for */
+#define ASK_FILL_SELECTION 41		/* the byte */
+#define ASK_MOVE_SELECTION 42		/* where it goes */
+#endif
 
 /* the registers of a CGA, MDA or EGA: the program's screen has to be there while one of them is written */
 #define FIRST_VIDEO_PORT 0x3B0
@@ -55,6 +63,9 @@ static void near pascal giveScreenFor(int port)
 #else
 	if (!linkOpen && port >= FIRST_VIDEO_PORT && port <= LAST_VIDEO_PORT) {
 #endif
+#ifdef BC30
+		hideMouse();
+#endif
 		giveScreen();
 		screenGiven++;
 	}
@@ -62,8 +73,15 @@ static void near pascal giveScreenFor(int port)
 
 static void near returnScreen(void)
 {
+#ifdef BC30
+	if (screenGiven) {
+		takeScreenBack();
+		showMouse();
+	}
+#else
 	if (screenGiven)
 		takeScreenBack();
+#endif
 }
 
 /* the address and the length of a block, out of *TEXT; 0 after a message. An offset alone is one of the program's DS: the
@@ -82,6 +100,36 @@ static int far pascal blockIn(char **text, address *at, long *count)
 	return 0;
 }
 
+#ifdef BC30
+/* the block that is selected in the data pane of W, or else what the user types */
+static int far pascal askBlock(window *w, int title, address *at, long *count)
+{
+	cpuData *d = CPU(w);
+	int answered = 0;
+
+	if (d->data.selecting) {
+		int size;
+
+		size = 0;
+		selectedBlock(w, at, &size);
+		*count = (unsigned)size;
+		answered = 1;
+	} else {
+		char *text;
+
+		if ((text = askText(&headings[title], &oldBlocks)) != 0) {
+			char *s;
+
+			s = text;
+			answered = blockIn(&s, at, count);
+			dispose(text);
+		}
+	}
+	return answered;
+}
+#define ASK_BLOCK(w, title, at, count)	askBlock(w, title, at, count)
+#else
+#define ASK_BLOCK(w, title, at, count)	askBlock(title, at, count)
 static int far pascal askBlock(int title, address *at, long *count)
 {
 	char *s;
@@ -96,6 +144,7 @@ static int far pascal askBlock(int title, address *at, long *count)
 	}
 	return answered;
 }
+#endif
 
 static void near pascal fill(address *to, unsigned long count, char c)
 {
@@ -118,7 +167,7 @@ int far clearBlock(window *w)
 	cpuData *d = CPU(w);
 
 	at.segment = d->data.at.segment;
-	if (askBlock(ASK_CLEAR, &at, &count)) {
+	if (ASK_BLOCK(w, ASK_CLEAR, &at, &count)) {
 		fill(&at, count, 0);
 		d->data.segment = -1;
 		programChanged();
@@ -127,6 +176,101 @@ int far clearBlock(window *w)
 	return 0;
 }
 
+#ifdef BC30
+int far fillMemoryBlock(window *w)
+{
+	cpuData *d = CPU(w);
+	int done;
+	int title;
+	address at;
+	address value;
+	long count;
+	char *text;
+
+	done = 0;
+	title = d->data.selecting ? ASK_FILL_SELECTION : ASK_FILL;
+	if ((text = askText(&headings[title], &oldBlocks)) != 0) {
+		char *s;
+
+		s = text;
+		at.segment = d->data.at.segment;
+		if (d->data.selecting) {
+			count = 0;
+			selectedBlock(w, &at, (int *)&count);
+		} else
+			blockIn(&s, &at, &count);
+		if (parseTypedAddressOrValue(&s, &value, A_NUMBER, 0)) {
+			fill(&at, count, value.offset);
+			d->data.segment = -1;
+			programChanged();
+			done = 1;
+		}
+		dispose(text);
+	}
+	return done;
+}
+
+int far moveMemoryBlock(window *w)
+{
+	cpuData *d = CPU(w);
+	int done;
+	int title;
+	address from, to;
+	unsigned long count;
+	char *text;
+
+	done = 0;
+	title = d->data.selecting ? ASK_MOVE_SELECTION : ASK_MOVE;
+	if ((text = askText(&headings[title], &oldBlocks)) != 0) {
+		char fromEnd;		/* the block goes to higher addresses that are a part of it */
+		char *s;
+		int valid;
+
+		s = text;
+		from.segment = to.segment = d->data.at.segment;
+		if (parseTypedAddressOrValue(&s, &from, AN_ADDRESS, 0)) {
+			if (d->data.selecting) {	/* what was typed is the destination */
+				count = 0;
+				to = from;
+				selectedBlock(w, &from, (int *)&count);
+				valid = 1;
+			} else
+				valid = blockIn(&s, &to, (long *)&count);
+			if (valid) {
+				fromEnd = from.segment == to.segment && from.offset < to.offset && to.offset - from.offset < count;
+				if (fromEnd) {
+					from.offset += count;
+					to.offset += count;
+				}
+				while (count > PIECE) {
+					if (fromEnd) {
+						from.offset -= PIECE;
+						to.offset -= PIECE;
+					}
+					NEXT_PIECE(from)
+					NEXT_PIECE(to)
+					target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), PIECE);
+					if (!fromEnd) {
+						from.offset += PIECE;
+						to.offset += PIECE;
+					}
+					count -= PIECE;
+				}
+				if (fromEnd) {
+					from.offset -= count;
+					to.offset -= count;
+				}
+				target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), count);
+				d->data.segment = -1;
+				programChanged();
+				done = 1;
+			}
+		}
+	}
+	dispose(text);
+	return done;
+}
+#else
 int far fillMemoryBlock(window *w)
 {
 	cpuData *d = CPU(w);
@@ -186,6 +330,8 @@ int far moveMemoryBlock(window *w)
 	return done;
 }
 
+#endif
+
 /* bugs (read, not run), here and in storeToFile(): it does not look whether the file could be opened, and leaves it open when
    no block is given */
 int far loadBlock(window *w)
@@ -201,7 +347,7 @@ int far loadBlock(window *w)
 	if ((name = chooseFileName(&headings[ASK_READ_FILE], anyFile, FILE_EXISTS, &blockFiles)) != 0) {
 		file = open(name, O_RDONLY | O_BINARY);
 		at.segment = d->data.at.segment;
-		if (askBlock(ASK_LOAD, &at, &count)) {
+		if (ASK_BLOCK(w, ASK_LOAD, &at, &count)) {
 			if (count == 0)
 				count = bytesOfOpenFile(file);
 			if (target->loadMemory(file, at, count) == -1)
@@ -231,7 +377,7 @@ int far storeToFile(window *w)
 
 		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
 		at.segment = d->data.at.segment;
-		if (askBlock(ASK_STORE, &at, &count)) {
+		if (ASK_BLOCK(w, ASK_STORE, &at, &count)) {
 			if (target->storeMemory(file, at, count) == -1)
 				showMessage(&errors[CANNOT_WRITE]);
 			else
@@ -331,6 +477,33 @@ int far sendPortWord(void)
 /* the Dump window's own functions are part of this module in Turbo Debugger 286 */
 #ifdef TD286
 #include "DUMPWIN.C"
+#endif
+
+#ifdef BC30
+extern char longByDefault;			/* CPUWIN.C */
+
+void far set32BitRegisters(void)
+{
+	cpuData *d;
+
+	if (frontWindow && (frontWindow->kind == W_CPU || frontWindow->kind == W_REGISTERS)) {
+		d = CPU(frontWindow);
+		if (cpuType >= CPU_386) {
+			d->longRegisters = longByDefault = 1;
+			changeOfKind(frontWindow, W_EVERY);
+		}
+	}
+}
+
+int far longRegistersOf(window *w)
+{
+	return CPU(w)->longRegisters;
+}
+
+int far pascal howCpuMixes(window *w)
+{
+	return CPU(w)->mixed;
+}
 #endif
 
 #ifdef TDW

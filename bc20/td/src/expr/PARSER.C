@@ -390,6 +390,27 @@ static int near pascal nextNamePart(int module, node **pp, int *scope)
 
 /* the token may be the name of a module, and behind it # and the name of a file: puts them into PLACE and reads on. 0 when
    it is not a module */
+#ifdef BC30
+/* is there the number of a line? The text up to the next # or . goes into nameOfToken in any case */
+static int near lineNumberHere(void)
+{
+	int i = 0;
+
+	while (*exprText && *exprText != '#' && *exprText != '.' && i < NAME_SIZE - 1) {
+		nameOfToken[i] = *exprText;
+		exprText++;
+		i++;
+	}
+	nameOfToken[i] = 0;
+	if (isDigit(nameOfToken[0])) {
+		tokenNumber.w[0] = atol(nameOfToken);
+		currentKind = TK_INTEGER;
+		return 1;
+	}
+	return 0;
+}
+
+#endif
 static int near pascal moduleAndFile(sourcePlace *place)
 {
 	unsigned n;
@@ -411,11 +432,24 @@ static int near pascal moduleAndFile(sourcePlace *place)
 				nameOfToken[n] = 0;
 				if (*exprText)
 					exprText++;
+#ifdef BC30
+				if ((n = whichFile(nameOfToken, place->module)) != 0) {
+					place->file = n - 1;
+					nextToken();
+				} else {
+					exprText = textOfStart;
+					if (!lineNumberHere()) {
+						exprText = textOfStart;
+						nextToken();
+					}
+				}
+#else
 				if ((n = whichFile(nameOfToken, place->module)) != 0)
 					place->file = n - 1;
 				else
 					exprText = textOfStart;
 				nextToken();
+#endif
 			} else if (onlyParse) {
 				exprText = start;
 				nextToken();
@@ -442,7 +476,7 @@ static void near pascal followNames(node **pp, int module, int *scope)
 		if ((*pp)->kind == NK_OPERATOR && !onlyParse)
 			break;
 		if ((isFunction = isSubroutine(kind)) != 0 && !onlyParse)
-			placeOf(&(*pp)->at, &place);
+			PLACE_OF(&(*pp)->at, &place);
 		if (!isFunction && !onlyParse)
 			break;
 		if (!nextNamePart(place.module, pp, scope))
@@ -458,7 +492,9 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 	sourcePlace place;
 	int scope;
 	node *p;
+#ifndef BC30
 	int i;
+#endif
 	int found;
 
 	place = lineOfEvaluation;
@@ -482,6 +518,10 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 			}
 		}
 	} else {
+#ifdef BC30
+		if (!lineNumberHere())
+			currentKind = TK_NAME;
+#else
 		i = 0;
 		while (*exprText && *exprText != '#' && *exprText != '.' && i < NAME_SIZE - 1) {
 			nameOfToken[i] = *exprText;
@@ -494,6 +534,7 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 			currentKind = TK_INTEGER;
 		} else
 			currentKind = TK_NAME;
+#endif
 	}
 	if (!found) {
 		unitsFirst = 1;
@@ -503,9 +544,23 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 		if (expressionError == NO_ERROR)
 			switch (currentKind) {
 			case TK_INTEGER:
+#ifdef BC30
+			{
+				list *all;		/* a line of a template has code more than once */
+
+				all = newList(0);
+				place.line = tokenNumber.w[0];
+				if (!positionOfLine(&p->at, &place, all))
+					noSuchSymbol();
+				if (!chooseAddress(all, &p->at))
+					nameIsAmbiguous();
+				disposeListAndItems(all);
+			}
+#else
 				place.line = tokenNumber.w[0];
 				if (!positionOfLine(&p->at, &place))
 					noSuchSymbol();
+#endif
 				useVoidPointer(p);
 				p->v.at = p->at;
 				if (!nextNamePart(place.module, &p, &scope))
@@ -596,7 +651,7 @@ int far pascal appendBinaryDigit(unsigned char *n, char digit)
 void far noteContext(void)
 {
 	lineOfEvaluation.module = lineOfEvaluation.file = lineOfEvaluation.line = 0;
-	placeOf(&evalAddress, &lineOfEvaluation);
+	PLACE_OF(&evalAddress, &lineOfEvaluation);
 }
 
 /* parses TEXT in the current language and gives the number of the tree's top */

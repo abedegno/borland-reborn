@@ -9,6 +9,10 @@
 #include <io.h>
 #include "FILEWIN.H"
 #include "MODWIN.H"
+#ifdef BC30
+#include "FILES.H"
+#include "TOOLS.H"
+#endif
 
 #define IDLE_FILES	4		/* so many stay open for later */
 #define NO_FILE		(-1)
@@ -29,6 +33,11 @@ static void far loadBuffer(readFile *f)
 	long at;
 
 	at = lseek(f->handle, seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
+#ifdef BC30
+	if (isRemoteHandle(f->handle))		/* (read, not run) nothing is read from a network drive */
+		f->got = 0;
+	else
+#endif
 	if ((f->got = read(f->handle, f->buffer, bufferSize)) == -1) {
 		close(f->handle);
 		f->handle = open(f->name, f->access);
@@ -274,6 +283,9 @@ int far pascal readLineFromFile(char *to, int room, readFile *f)
 {
 	int n = 1;
 	int c;
+#ifdef BC30
+	char *start = to;
+#endif
 
 	if ((c = nextByteFromFile(f)) == END_OF_TEXT)
 		n = 0;
@@ -289,6 +301,9 @@ int far pascal readLineFromFile(char *to, int room, readFile *f)
 			}
 		} while ((c = nextByteFromFile(f)) != END_OF_TEXT);
 	*to = 0;
+#ifdef BC30
+	ansiToOem(start, start);
+#endif
 	return n;
 }
 

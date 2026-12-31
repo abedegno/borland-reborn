@@ -25,6 +25,9 @@ struct regs {
 #define ourPsp prefixOwn	/* likewise */
 #endif
 extern struct regs regsOfDebuggee;
+#ifdef BC30
+extern struct regs registersWere;	/* those of the program before it ran last. match: a name for the order of the variables */
+#endif
 /* the words after the 32-bit registers for lines of assembler. match: Turbo C 2.01, which made TD286.EXE, does not take a
    member there that has the name of a register, or one that another structure has too ("Ambiguous symbol") */
 #define REGS_FLAGS	regsOfDebuggee.ip - 2

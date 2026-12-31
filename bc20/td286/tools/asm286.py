@@ -30,6 +30,7 @@ OPTIONS = '/ml'
 # real286.py sets these three for the part of the file that runs in real mode: the word of a source's lines, the pattern of a
 # segment's name, and the table of names
 WORD, TARGET, TABLE = 'td286', r'seg\d{3}', 'symbols.tsv'
+NEAR = False                                    # the linker of Borland C++ 3.0, which check() then does as well
 HOME = R                                        # where that table is; check286.py --bc30 has its own
 ASSEMBLERS = {'1.01': os.path.join(TOP, 'toolchains', 'TASM101', 'BIN', 'TASM.EXE'),
               '2.51': os.path.join(TOP, 'toolchains', 'BC20', 'BIN', 'TASM.EXE')}
@@ -131,7 +132,9 @@ def check(path, im, show_names=False, out=None):
             return DS if p == 'DS' else int(p, 16), int(q, 16)
         if n not in taken:                                      # from the program, where it is first used
             their, at = theirs(f['seg']), f['off']
-            if f['loc'] == 3:
+            if NEAR and f['loc'] == 3 and f['seg'] == own and at and bytes(their[at - 1:at + 2]) in (b'\x90\x0E\xE8', b'\x90\x90\xE9'):
+                q, p = (struct.unpack_from('<H', their, at + 2)[0] + first + at + 4) & 0xFFFF, seg.para
+            elif f['loc'] == 3:
                 q, p = struct.unpack_from('<2H', their, at)
             elif f['loc'] in (1, 5) and f['rel']:
                 q, p = struct.unpack_from('<H', their, at)[0], DS
@@ -158,6 +161,11 @@ def check(path, im, show_names=False, out=None):
                     print('a near call out of the segment at %04X' % (start(f['seg'])[1] + at)); bad += 1
                 v -= start(f['seg'])[1] + at + 2
             struct.pack_into('<H', b, at, v & 0xFFFF)
+        if f['loc'] == 3 and NEAR and f['seg'] == own and t[0] == seg.para and at and b[at - 1] in (0x9A, 0xEA):
+            # TLINK of Borland C++ 3.0 makes a far call or jump inside a segment near
+            b[at - 1:at + 2] = b'\x90\x0E\xE8' if b[at - 1] == 0x9A else b'\x90\x90\xE9'
+            struct.pack_into('<H', b, at + 2, (t[1] + struct.unpack_from('<H', o['data'][own], at)[0] + f['disp'] - first - at - 4) & 0xFFFF)
+            continue
         if f['loc'] in (2, 3):                                  # a segment: its selector
             p = at + (2 if f['loc'] == 3 else 0)
             m, i = f['target']

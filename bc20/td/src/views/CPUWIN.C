@@ -527,7 +527,7 @@ void far codeLine(char *to, unsigned line, window *w)
 	named.offset = at.offset;
 	named.segment = d->codeSegment;
 	if (!inStub(at.segment) && (kind = nameAddress(&named, s, NAME_ANY)) != 0)
-		found = placeOf(&named, &from);
+		found = PLACE_OF(&named, &from);
 	if (kind && (d->mixed == MIX_YES || kind != NAME_LINE) && (line <= 0 || d->lengths[line - 1]) && !skipLabel) {
 		int n = strlen(s);
 
@@ -563,7 +563,7 @@ void far codeLine(char *to, unsigned line, window *w)
 				sourcePlace next;
 
 				*column = 0;
-				if (placeOf(&named, &next) > 0 || next.module != from.module)
+				if (PLACE_OF(&named, &next) > 0 || next.module != from.module)
 					sourceLine(&from, column, LINE_ROOM - 1 - (column - text));
 				if (*column)
 					column[-1] = 4;
@@ -606,7 +606,7 @@ void far pascal writeCodePlace(register address *at, register char *to, int size
 	if (!nameAddress(&named, to, NAME_ANY))
 		putAddressInHex(to, at);
 	strcat(to, ": ");
-	if ((found = placeOf(&named, &from)) <= 0 || both) {
+	if ((found = PLACE_OF(&named, &from)) <= 0 || both) {
 		n = strlen(to);
 		disassemble(at, to + n, size - n);
 	}
@@ -1965,7 +1965,7 @@ void far continueHere(window *w)
 	if (historyExists)
 		clearHistory(1);
 	codeToStubSegment(&programAt);
-	placeOf(&programAt, &programPlace);
+	PLACE_OF(&programAt, &programPlace);
 	showBreakpoints();
 }
 
@@ -2015,7 +2015,7 @@ int far showSourceOfCode(window *w)
 
 	instructionAddress(w, &at);
 	codeToStubSegment(&at);
-	if (placeOf(&at, &from))
+	if (PLACE_OF(&at, &from))
 		return showSourceAt(&from, 0);
 	shortBeep();
 	return 0;
@@ -2025,7 +2025,7 @@ static void near registersSet(void)
 {
 	programAt = programCounter;
 	codeToStubSegment(&programAt);
-	placeOf(&programAt, &programPlace);
+	PLACE_OF(&programAt, &programPlace);
 	cpuRegistersAreChanged();
 	showBreakpoints();
 	programChanged();

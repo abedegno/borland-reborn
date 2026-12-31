@@ -249,6 +249,11 @@ char atText[] = "@";
 char nilText[] = "nil";
 char questionMarks[] = "????";
 char text80486[] = "80486";
+#ifdef BC30
+char clipboardText[] = "Clipboard";
+char pasteWord[] = "Paste";
+char sizeMoveText[] = "Size/move";
+#endif
 
 /* for texts that are put together. That it is of this file is inferred, from where it lies; it can also have 81 bytes */
 char scratch[81];

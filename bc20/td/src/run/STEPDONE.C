@@ -135,15 +135,25 @@ long far pascal startOfLine(unsigned segment, unsigned offset, address far *to)
 {
 	sourcePlace place;
 	address at;
+#ifdef BC30
+	unsigned start;
+#endif
 
 	at.segment = segment;
 	at.offset = offset;
 	toStubAddress(&at);
 	*to = at;
-	if (placeOf(&at, &place) < 0) {
+#ifdef BC30
+	start = to->offset;
+	if (placeOf(&at, &place, &start) < 0)
 		place.line = -place.line;
-		positionOfLine(&at, &place);
+	to->offset = start;
+#else
+	if (PLACE_OF(&at, &place) < 0) {
+		place.line = -place.line;
+		POSITION_OF(&at, &place);
 	}
+#endif
 	ANSWER_LINE(place.line);
 }
 
@@ -156,10 +166,10 @@ long far pascal lineOfCall(unsigned segment, unsigned offset, address far *to)
 	at.offset = offset;
 	toStubAddress(&at);
 	*to = at;
-	if (placeOf(&at, &place) < 0)
+	if (PLACE_OF(&at, &place) < 0)
 		place.line = 0;
 #ifndef TD286
-	else if (isWindows() && place.line == 0 && loadSymbolsFor(segment) && placeOf(&at, &place) < 0)
+	else if (isWindows() && place.line == 0 && loadSymbolsFor(segment) && PLACE_OF(&at, &place) < 0)
 		place.line = 0;
 #endif
 	ANSWER_LINE(place.line);

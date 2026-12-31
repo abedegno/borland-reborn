@@ -1,10 +1,14 @@
 /* opts30: -mm -O -Z -d */
+/* td286 bc30: seg111 */
+/* td286 opts: -TjNOSMART */
 /* NETBIOS.C: the link over a network, new in Borland C++ 3.0: a session between two names, made with NetBIOS.
-   Most functions give NetBIOS's return code; SERIAL.C's netError() has their texts */
+   Most functions give NetBIOS's return code; SERIAL.C's netError() has their texts. TDREMOTE has this module, too, and the debuggers */
 #include <mem.h>
 #include <string.h>
 #include <dos.h>
+#ifndef TD286
 #include "REMOTE.H"
+#endif
 #include "NETBIOS.H"
 
 /* commands, with N_RECEIVE in NETBIOS.H. Each comes back when it is done, but with NOWAIT at once */
@@ -52,20 +56,38 @@ struct ncb {
 static char inSession = 0;
 static char listening = 0;	/* listenFor() has not been answered */
 
-/* match: the compiler puts these in the opposite order */
-struct netPacket netPacket;
-static char netBuffer[NETDATA];
+/* match: Borland C++ puts these in the opposite order, and Turbo C, for TD286.EXE, in the order of a sum over their names */
+struct netPacket arrivedPacket;
+static char packetBuffer[NETDATA];
 static struct {
 	char local[NAMELEN + 1];
 	char remote[NAMELEN + 1];
 	unsigned char number;
-} session;
+} ourSession;
 static struct ncb listenBlock;
-static struct ncb answered;
+static struct ncb answeredBlock;
 static struct ncb callBlock;
 
-static unsigned char far hangUp(void);
-static unsigned char far receive(void);
+#ifdef TD286				/* Turbo C 2.01's library has none */
+void far * far _fmemcpy(void far *to, void far *from, unsigned n)
+{
+	asm	push	ds
+	asm	push	es
+	asm	mov	cx, n
+	asm	jcxz	done
+	asm	cld
+	asm	les	di, to
+	asm	lds	si, from
+	asm	rep	movsb
+done:
+	asm	pop	es
+	asm	pop	ds
+	return to;
+}
+#endif
+
+unsigned char far hangUp(void);
+unsigned char far receive(void);
 
 static void far clearBlock(struct ncb *block)
 {
@@ -91,23 +113,23 @@ int far endSession(void)
 	return result;
 }
 
-/* waits for a packet, which is in netPacket then. FAILED when it is not a good one */
+/* waits for a packet, which is in arrivedPacket then. FAILED when it is not a good one */
 unsigned char far receivePacket(void)
 {
 	unsigned char result;
 
 	result = receive();
 	if (!result)
-		switch (netPacket.result) {
+		switch (arrivedPacket.result) {
 		case TIMED_OUT:
-			if (netPacket.command != N_SEND)
+			if (arrivedPacket.command != N_SEND)
 				break;
 		case SESSION_CLOSED:
 		case SESSION_BROKEN:
 			inSession = 0;
 			return FAILED;
 		case INCOMPLETE:
-			if (netPacket.command == N_RECEIVE)
+			if (arrivedPacket.command == N_RECEIVE)
 				return FAILED;
 			break;
 		default:
@@ -119,10 +141,10 @@ unsigned char far receivePacket(void)
 /* a session has begun: keeps its names and number */
 static void far begin(struct ncb *block)
 {
-	memset(&session, 0, sizeof session);
-	setName(session.local, block->local);
-	setName(session.remote, block->remote);
-	session.number = block->session;
+	memset(&ourSession, 0, sizeof ourSession);
+	setName(ourSession.local, block->local);
+	setName(ourSession.remote, block->remote);
+	ourSession.number = block->session;
 	inSession = 1;
 }
 
@@ -134,8 +156,8 @@ static unsigned char far netbios(struct ncb *block)
 
 	block->adapter = 0;
 	segread(&segs);
-	segs.es = _DS;
-	in.x.bx = (unsigned)block;
+	segs.es = FP_SEG((struct ncb far *)block);
+	in.x.bx = FP_OFF((struct ncb far *)block);
 	int86x(NETBIOS, &in, &out, &segs);
 	return block->result;
 }
@@ -192,9 +214,9 @@ static void interrupt onAnswer(unsigned bp, unsigned di, unsigned si, unsigned d
 	struct ncb far *block;
 
 	block = MK_FP(es, bx);
-	_fmemcpy(&answered, block, sizeof answered);
-	if (!answered.result)
-		begin(&answered);
+	_fmemcpy(&answeredBlock, block, sizeof answeredBlock);
+	if (!answeredBlock.result)
+		begin(&answeredBlock);
 	listening = 0;
 }
 
@@ -212,7 +234,7 @@ unsigned char far listenFor(char *name, char receiveTimeout, char sendTimeout)
 	setName(listenBlock.remote, "*");
 	listenBlock.receiveTimeout = receiveTimeout;
 	listenBlock.sendTimeout = sendTimeout;
-	listenBlock.done = onAnswer;
+	listenBlock.done = MK_FP(FP_SEG(onAnswer), FP_OFF(onAnswer));
 	return netbios(&listenBlock);
 }
 
@@ -233,13 +255,13 @@ unsigned char far callName(char *local, char *remote, char receiveTimeout, char 
 	return result;
 }
 
-static unsigned char far hangUp(void)
+unsigned char far hangUp(void)
 {
 	struct ncb block;
 
 	clearBlock(&block);
 	block.command = N_HANGUP;
-	block.session = session.number;
+	block.session = ourSession.number;
 	netbios(&block);
 	return block.result;
 }
@@ -251,8 +273,8 @@ unsigned char far sendNet(char far *data, int length)
 
 	clearBlock(&block);
 	block.command = N_SEND;
-	block.session = session.number;
-	block.buffer = netBuffer;
+	block.session = ourSession.number;
+	block.buffer = packetBuffer;
 	_fmemcpy(block.buffer, data, length);
 	block.length = length;
 	netbios(&block);
@@ -260,22 +282,22 @@ unsigned char far sendNet(char far *data, int length)
 }
 
 /* waits for a packet, whatever is in it */
-static unsigned char far receive(void)
+unsigned char far receive(void)
 {
-	int result;
 	struct ncb block;
+	int result;
 
 	clearBlock(&block);
 	block.command = N_RECEIVE;
-	block.session = session.number;
-	block.buffer = netBuffer;
+	block.session = ourSession.number;
+	block.buffer = packetBuffer;
 	block.length = NETDATA;
 	result = netbios(&block);
 	if (result == 0) {
-		_fmemcpy(netPacket.data, block.buffer, block.length);
-		netPacket.length = block.length;
-		netPacket.result = block.result;
-		netPacket.command = block.command;
+		_fmemcpy(arrivedPacket.data, block.buffer, block.length);
+		arrivedPacket.length = block.length;
+		arrivedPacket.result = block.result;
+		arrivedPacket.command = block.command;
 	}
 	return result;
 }

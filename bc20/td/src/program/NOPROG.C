@@ -84,6 +84,9 @@ void far startWithoutProgram(void)
 #endif
 	target->makePsp();
 	programAt = programCounter;
+#ifdef BC30
+	registersWere = regsOfDebuggee;
+#endif
 	programState = PS_NONE;
 	setOwnTypes();
 }
