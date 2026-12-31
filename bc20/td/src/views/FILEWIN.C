@@ -17,6 +17,10 @@
 #include "CONFIG.H"
 #include "SHELL.H"
 #include "TEXTS.H"
+#if defined(BC30) && !defined(PROFILER)
+#include "CLIPBRD.H"
+#include "MEMORY.H"
+#endif
 #ifdef PROFILER
 #include "AREALIST.H"
 
@@ -25,7 +29,7 @@
 #define filePane	diskFilePane	/* FILESWIN.C has a filePane */
 #else
 #define ASK_FILE	19		/* headings: "Enter name of file to view" */
-#define CANNOT_OPEN	BY_VERSION(29, 25)		/* errors: "Error writing log file %s" */
+#define CANNOT_OPEN	BY_VERSION(29, 26)		/* errors: "Error writing log file %s"; in 3.0 "Error opening file %s" */
 #endif
 #define TITLE_SIZE	81
 #define TITLE_FREE	26		/* columns of the frame that the name must leave free */
@@ -60,13 +64,13 @@ menuItem fileItems[] = {
 	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 374, 0, 0, MI_CLOSES, HT_TEXT_FILE },
 	{ editText, 'E', (menuCommand)editThisFile, 0, 0, 375, 0, 0, MI_CLOSES, HT_TEXT_EDIT },
 #else
-	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, 224, 0, 0, MI_CLOSES, HT_FILE_GOTO },
-	{ searchText, 'S', findText, 0, MF_ASKS, 225, 0, 0, MI_CLOSES, HT_FILE_SEARCH },
-	{ nextText, 'N', repeatSearch, 0, 0, 226, 0, 1, MI_CLOSES, HT_FILE_NEXT },
-	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, 227, 0, 0, MI_SETTING, HT_FILE_DISPLAY_AS },
-	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 355, 0, 0, MI_CLOSES, HT_FILE_FILE },
+	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, BY_VERSION(224, 226), 0, 0, MI_CLOSES, HT_FILE_GOTO },
+	{ searchText, 'S', findText, 0, MF_ASKS, BY_VERSION(225, 227), 0, 0, MI_CLOSES, HT_FILE_SEARCH },
+	{ nextText, 'N', repeatSearch, 0, 0, BY_VERSION(226, 228), 0, 1, MI_CLOSES, HT_FILE_NEXT },
+	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, BY_VERSION(227, 229), 0, 0, MI_SETTING, HT_FILE_DISPLAY_AS },
+	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, BY_VERSION(355, 366), 0, 0, MI_CLOSES, HT_FILE_FILE },
 #ifndef TDW				/* no editor can be started */
-	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, 228, 0, 0, MI_CLOSES, HT_FILE_EDIT },
+	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, BY_VERSION(228, 230), 0, 0, MI_CLOSES, HT_FILE_EDIT },
 #endif
 #endif
 	{ 0 }
@@ -76,7 +80,7 @@ menuItem fileItems[] = {
 #else
 #define FILE_HELP	BY_VERSION(132, 135)
 #endif
-paneType filePane = { drawFile, useFileKey, 0, markFileLine, (void *)&fileMenu, FILE_HELP };
+paneType filePane = { drawFile, useFileKey, BY_VERSION(0, clipFile), markFileLine, (void *)&fileMenu, CLICK_AND_HELP(0, FILE_HELP) };
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };
 windowType fileWindow = { &leastFile, SET_TEXT, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
 
@@ -110,6 +114,49 @@ int far markFileLine(window *w, int what)
 	return markView(w, DATA(w)->view, what);
 }
 
+#ifdef BC30
+/* the pane's function for the clipboard: the byte at the cursor, or the marked text or the name there. Bytes can be pasted, too */
+void far clipFile(window *w, int what)
+{
+	fileData *d = DATA(w);
+
+	if (what == PC_COPY) {
+		clip *c;
+
+		if ((c = newZeroed(sizeof(clip))) != 0) {
+			fileData *d = DATA(w);
+			char *text;
+
+			if (d->mode == FM_BYTES) {
+				if ((text = newBlock(1)) != 0) {
+					c->kind = CK_FILE;
+					c->of.file.name = copyText(d->name);
+					c->of.file.position = cursorLine(d->view);	/* the line, not the place of the byte (read, not run) */
+					c->of.file.bytes = text;
+					c->of.file.count = 1;
+					*text = byteAtCursor(d->view);
+				} else {
+nothing:				dispose(c);
+					return;
+				}
+			} else if ((text = textAtCursor(d->view)) != 0) {
+				c->kind = CK_STRING;
+				c->of.text = text;
+			} else
+				goto nothing;
+			addToClipboard(c);
+		}
+	} else if (what == PC_PASTE)
+		if (d->mode == FM_BYTES) {
+			char *bytes;
+			int size;
+
+			if ((size = bytesToPaste(&bytes, 0, 0)) != 0)
+				writeBytes(w, d->view, bytes, size);
+		}
+}
+
+#endif
 void far fileWindowClosed(window *w)
 {
 	fileData *d;
@@ -195,12 +242,32 @@ static int near pascal showFile(window *w)
 	return 0;
 }
 #else
+#ifdef BC30
+void far showFileTitle(window *w)
+{
+	char title[90];
+	fileData *d = DATA(w);
+
+	strcpy(title, "File ");
+	strncat(title, d->name, TITLE_SIZE - strlen(title));
+	shortenText(title + 5, widthOf(&w->frame) - TITLE_FREE);
+	setCurrentTitle(w, title);
+}
+
+#endif
 static int near pascal showFile(window *w)
 {
 	int handle;
+#ifndef BC30
 	char title[90];
+#endif
+#ifdef BC30
+	char *mode;
+	fileData *d = DATA(w);
+#else
 	fileData *d = DATA(w);
 	char *mode;
+#endif
 
 	closeFileView(w);
 	d->view = newFileView(0);
@@ -225,10 +292,14 @@ static int near pascal showFile(window *w)
 				}
 		}
 		d->view->kind = *mode == FM_BYTES ? FV_BYTES : FV_ARROWS;
+#ifdef BC30
+		showFileTitle(w);
+#else
 		strcpy(title, "File ");
 		strncat(title, d->name, TITLE_SIZE - strlen(title));
 		shortenText(title + 5, widthOf(&w->frame) - TITLE_FREE);
 		setCurrentTitle(w, title);
+#endif
 		drawFile(w, PS_DRAW);
 		return 1;
 	}
@@ -236,7 +307,7 @@ static int near pascal showFile(window *w)
 }
 #endif
 
-/* bug (read, not run), in Turbo Debugger only: this says "Error writing log file". It is the message before that one, "Error opening file
+/* bug (read, not run), in Turbo Debugger 2.x only: this says "Error writing log file". It is the message before that one, "Error opening file
    %s", that belongs here, and LOGWIN.C shows that when it cannot write */
 static void near pascal sayCannotOpen(char *name)
 {
@@ -262,7 +333,12 @@ int far pascal newFileWindow(char *name, place *size)
 		}
 		sayCannotOpen(name);
 		disposeWindow(w);
+#ifdef BC30
+	} else
+		dispose(name);
+#else
 	}
+#endif
 	return 0;
 }
 
@@ -383,5 +459,25 @@ void far openItsFile(window *w)
 		if (f)
 			d->view->handle = f->handle;
 	}
+}
+#endif
+
+#ifdef BC30
+/* POSITION is a line, from 1 on; 0 leaves the window at the start.
+   bug (read, not run): when the window does not open, newFileWindow() or fileWindowClosed() has given NAME back already */
+void far pascal openFileAt(char *name, long position)
+{
+	window *w;
+	fileData *d;
+
+	if (newFileWindow(name, 0)) {
+		w = frontWindow;
+		if (position != 0 && w->kind == W_FILE) {
+			d = DATA(frontWindow);
+			goToLine(w, d->view, position);
+			showView(w, d->view, PS_DRAW);
+		}
+	} else
+		dispose(name);
 }
 #endif

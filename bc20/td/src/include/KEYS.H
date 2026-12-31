@@ -210,6 +210,9 @@ int far shiftKeys(void);		/* the BIOS's flags, SHIFT_ among them */
 int far pascal ownCode(int key);	/* the BIOS's key as a K_ */
 
 #ifdef BC30
+#ifdef TD286
+#define hotKey pressedHotKey		/* its name there has to fit the order of the variables */
+#endif
 extern int hotKey;			/* HK_ */
 #endif
 extern char macroState;			/* MACRO_ */

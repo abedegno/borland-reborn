@@ -18,7 +18,7 @@
 #include "TEXTS.H"
 #ifdef BC30
 #include "MOUSE.H"
-#include ""
+#include "CPUPARTS.H"
 #endif
 
 /* the longest block that a routine does at once, and an offset that is far enough from the end of the segment for it */
@@ -43,6 +43,7 @@
 #ifdef BC30				/* while a block is selected in the pane, only the rest is asked for */
 #define ASK_FILL_SELECTION 41		/* the byte */
 #define ASK_MOVE_SELECTION 42		/* where it goes */
+#define FAR_POINTER(a)	(*(void far **)&(a))	/* an address */
 #endif
 
 /* the registers of a CGA, MDA or EGA: the program's screen has to be there while one of them is written */
@@ -177,6 +178,8 @@ int far clearBlock(window *w)
 }
 
 #ifdef BC30
+/* bugs (read, not run): here and in moveMemoryBlock() it does not matter whether blockIn() has failed. When it was the address that
+   was wrong, COUNT was never set */
 int far fillMemoryBlock(window *w)
 {
 	cpuData *d = CPU(w);
@@ -237,7 +240,7 @@ int far moveMemoryBlock(window *w)
 			} else
 				valid = blockIn(&s, &to, (long *)&count);
 			if (valid) {
-				fromEnd = from.segment == to.segment && from.offset < to.offset && to.offset - from.offset < count;
+				fromEnd = FP_SEG(FAR_POINTER(from)) == FP_SEG(FAR_POINTER(to)) && from.offset < to.offset && to.offset - from.offset < count;
 				if (fromEnd) {
 					from.offset += count;
 					to.offset += count;
@@ -260,11 +263,11 @@ int far moveMemoryBlock(window *w)
 					from.offset -= count;
 					to.offset -= count;
 				}
-				target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), count);
-				d->data.segment = -1;
-				programChanged();
-				done = 1;
 			}
+			target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), count);
+			d->data.segment = -1;
+			programChanged();
+			done = 1;
 		}
 	}
 	dispose(text);

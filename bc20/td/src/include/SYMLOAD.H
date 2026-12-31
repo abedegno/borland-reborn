@@ -35,6 +35,9 @@ void far returnMemory(void);
 
 /* ---- sorting */
 int far sortingNames(void);			/* 1 while the task still sorts the names */
+#ifdef BC30
+int far sortingGlobals(void);			/* 1 while it is still at the global ones, which come first */
+#endif
 
 void far pascal addSourceDirectory(char *name);
 

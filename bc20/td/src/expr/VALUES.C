@@ -16,6 +16,10 @@
 #include "EXPR.H"
 #include "PASUNITS.H"
 #include "TOOLS.H"
+#ifdef BC30
+#include "NAMEHASH.H"
+#include "UNMANGLE.H"
+#endif
 #include "TEXTS.H"
 #include "DISASM.H"
 #include "OVERLAYS.H"
@@ -365,7 +369,11 @@ int far virtualUnequal(int name)
 	char text[NAME_SIZE];
 
 	nameText(name, text);
+#ifdef BC30
+	plainNameInPlace(text, 0);
+#else
 	plainNameInPlace(text);
+#endif
 	return strcmp(text, scratch);
 }
 
@@ -386,7 +394,10 @@ void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, i
 	bits = m->bits;
 	if ((bits & ~LAST_MEMBER) == IS_FLAGGED) {
 		*bit = 0;
-		*offset = m->name;
+#ifdef BC30
+		if (!anyVirtuals || !(bits & LAST_MEMBER))	/* behind virtual parents the place comes from the object */
+#endif
+			*offset = m->name;
 	} else if (!(bits & IS_FLAGGED) && (bits = bits & WIDTH_MASK) != 0) {
 		*offset += (*bit += bits) >> 3;
 		*bit &= 7;
@@ -397,7 +408,11 @@ void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, i
 			size = vtableSlotSize(m->value);
 			if (knownVirtuals) {
 				nameText(name, scratch);
+#ifdef BC30
+				plainNameInPlace(scratch, 0);
+#else
 				plainNameInPlace(scratch);
+#endif
 				if (forEach(knownVirtuals, (visitor)virtualUnequal, 0)) {
 					*slot += size;
 					addItem(knownVirtuals, (void *)name);
@@ -451,11 +466,27 @@ int far pascal membersOfType(typeRecord far *type)
 		return type->to;
 }
 
+#ifdef BC30
+/* not 0 when the entry with these BITS only says where the next member begins */
+static int near pascal isOffset(int bits)
+{
+	return (bits & ~LAST_MEMBER) == IS_FLAGGED;
+}
+
+/* 0 when the entry is an offset, or a type that was declared in the class */
+static int near pascal isMember(int bits)
+{
+	return (bits & ~LAST_MEMBER) != IS_FLAGGED && !has(bits, MB_TYPE);
+}
+#else
 /* 0 when the entry with these BITS only says where the next member begins */
 static int near pascal isMember(int bits)
 {
 	return (bits & ~LAST_MEMBER) != IS_FLAGGED;
 }
+
+#define isOffset(bits)	(!isMember(bits))
+#endif
 
 /* not 0 when it is the last one of its structure */
 static int near pascal isLast(unsigned char bits)
@@ -510,7 +541,7 @@ int far pascal memberValues(int number, char *text, char *to, address *at, int s
 		}
 		if (isUnion != 1) {
 			skipOverMember(m, &bit, &offset, &slot);
-			if (!isMember(m->bits))
+			if (isOffset(m->bits))
 				offset -= base - start;
 			at->offset = base + offset;
 		}
@@ -851,6 +882,11 @@ close:
 	case TID_TO_MEMBER:
 		writePointerValue(at, &t.type, to);
 		break;
+#ifdef BC30
+	case TID_MEMBER_POINTER:
+		writeMemberPointer(at, &t.type, to);
+		break;
+#endif
 	case TID_VOID:
 		sprintf(to, "@%.4X:%.4X", at->segment, at->offset);
 	}
@@ -1428,7 +1464,11 @@ char * far pascal twoColumns(int width, char *left, char *right)
 /* the same for a line of the pane W */
 char * far pascal paneText(window *w, char *left, char *right)
 {
+#ifdef BC30
+	return twoColumns(w ? insideWidth(w) : LONGEST_TEXT - 1, left, right);
+#else
 	return twoColumns(insideWidth(w), left, right);
+#endif
 }
 
 /* when *TYPE is a pointer or a reference, goes through it: AT, *TYPE and *WHERE become those of what it points to, and the
@@ -1441,14 +1481,22 @@ typeRecord far * far pascal followToPointer(address *at, int *type, unsigned cou
 	typeRecord far *t = 0;
 	char text[LONGEST_TEXT];
 
+#ifdef BC30
+	if (classAndRecord(*type, &t) == TC_POINTER && t && (id = t->id) != TID_TO_MEMBER && id != TID_MEMBER_POINTER) {
+#else
 	if (classAndRecord(*type, &t) == TC_POINTER && t && (id = t->id) != TID_TO_MEMBER) {
+#endif
 		typeRecord far *next;
 		int class;
 		int page;
 		int isValue;		/* not a reference */
 
 		page = holdPageOrMark();
+#ifdef BC30
+		isValue = id != TID_NEAR_REF && id != TID_FAR_REF;
+#else
 		isValue = id != TID_TO_MEMBER && id != TID_NEAR_REF && id != TID_FAR_REF;
+#endif
 		*type = partOf(at, *type, 2, text, where, 0);
 		*where = AT_MEMORY;
 		if ((class = classAndRecord(*type, &next)) == TC_STRUCT && count <= 1) {
@@ -1582,7 +1630,11 @@ char * far pascal partLine(window *w, int type, address *at, int from, unsigned 
 			/* fall through */
 		case TID_PSTR:
 		case TID_ARRAY:
+#ifdef BC30
+			sprintf(left, "[%ld]", (long)from + n - base);
+#else
 			sprintf(left, "[%d]", from + n - base);
+#endif
 			if (id == TID_ARRAY)
 				place.offset += typeSize(t->to) * from;
 			else {
@@ -1606,6 +1658,9 @@ char * far pascal partLine(window *w, int type, address *at, int from, unsigned 
 		case TID_TEXT_FILE:
 		case TID_FILE:
 		case TID_TO_MEMBER:
+#ifdef BC30
+		case TID_MEMBER_POINTER:
+#endif
 			left[0] = 0;
 			break;
 		case TID_NEAR_REF:
@@ -1815,7 +1870,12 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 			return partType;
 		copy = *(typeBuffer far *)t;
 		id = copy.type.id;
+#ifdef BC30
+		if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER
+		    && id != TID_MEMBER_POINTER)
+#else
 		if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER)
+#endif
 			switch (id) {
 			case TID_PSTR:
 				at->offset += n - 2;
@@ -1937,11 +1997,17 @@ void far pascal typeText(int type, char *to, char *name, int size)
 	char isFunction = 0;
 	char line[LONGEST_TYPE];
 	char *savedLine = joinResult;
+#ifdef BC30
+	char *structName;
+#endif
 	int types[DEEPEST_TYPE];	/* from the outside in */
 	int *end;
 	int *next;
 	int before = 0;			/* the id of the type around this one */
 	int fullSize = size;
+#ifdef BC30
+	int used;
+#endif
 
 	*to = to[size] = 0;
 	joinResult = line;
@@ -1993,7 +2059,17 @@ void far pascal typeText(int type, char *to, char *name, int size)
 					else
 						strcpy(to, "union ");
 				}
+#ifdef BC30
+				nameText(t->name, structName = to + (used = strlen(to)));
+				if (*structName == '@' && (debugExtra.classes || headerOfSymbols.flags & DF_CPP)) {
+					char mangled[LONGEST_TEXT];
+
+					strcpy(mangled, structName);
+					readableName(mangled, structName, LONGEST_TEXT - used - 1, 0, 0, NAME_OF_CLASS);
+				}
+#else
 				nameText(t->name, to + strlen(to));
+#endif
 				if (!*to && language == LANGUAGE_PASCAL) {
 					if (id == TID_CLASS && !isStructKeyword(t->to))
 						strcpy(to, "OBJECT");
@@ -2031,7 +2107,12 @@ void far pascal typeText(int type, char *to, char *name, int size)
 			case TID_SPECIAL:
 				convention = t->info & CONVENTION;
 				if (language == LANGUAGE_C || language == LANGUAGE_ASM || language == LANGUAGE_CPP) {
+#ifdef BC30
+					if (before == TID_NEAR || before == TID_FAR || before == TID_TO_MEMBER
+					    || before == TID_MEMBER_POINTER || before == TID_SEG)
+#else
 					if (before == TID_NEAR || before == TID_FAR || before == TID_TO_MEMBER || before == TID_SEG)
+#endif
 						joinTexts(openText, joinResult, closeText, 0);
 					joinTexts(joinResult, "()", 0);
 					switch (convention) {
@@ -2119,6 +2200,9 @@ void far pascal typeText(int type, char *to, char *name, int size)
 				break;
 			}
 			case TID_TO_MEMBER:
+#ifdef BC30
+			case TID_MEMBER_POINTER:
+#endif
 				classNameTo(CLASS_OF(t), scratch);
 				joinTexts(scratch, colonsText, starText, joinResult, 0);
 				break;
@@ -2241,20 +2325,33 @@ void far pascal followFarPointer(address *at)
 	at->segment = readWord(&place);
 }
 
+#ifdef BC30
+#define VARIABLE	(&variable)
+#else
+#define NO_FRAME	0
+#define VARIABLE	s
+#endif
+
 /* fills L with the variables that the function to which scope NUMBER belongs can see, the innermost first. BP is that of
    its call, or 0 for the latest one. What was in a register is only known for the function where the program stands */
+#ifdef BC30
+void far pascal localsOfFunction(pairs *l, int number, unsigned bp, address *at)
+#else
 void far pascal localsOfFunction(pairs *l, int number, unsigned bp)
+#endif
 {
 	char isCurrent;
 
-	if (!bp)
+	if (bp == NO_FRAME)
 		bp = frameForScope(number);
 	emptyPairList(l);
-	if (!bp)
+	if (bp == NO_FRAME)
 		return;
 	isCurrent = inCurrentScope(number);
 	for (;;) {
+#ifndef BC30
 		symbol far *s;
+#endif
 		scope block;
 		int count;
 
@@ -2263,28 +2360,37 @@ void far pascal localsOfFunction(pairs *l, int number, unsigned bp)
 		if (isNotFunction(&block))
 			return;
 		if (count)
+#ifdef BC30
+			while (count) {
+				symbol variable = *symbolEntryAt(block.symbols + block.symbolCount - count--);
+#else
 			for (s = symbolEntryAt(block.symbols); count--;
 			     s = tablesInFile ? symbolEntryAt(block.symbols + block.symbolCount - count) : s + 1) {
+#endif
 				value v;
 				char name[40];		/* bug (read, not run): nameText() copies all of a name: a longer one, as Pascal
 							   allows, runs over the end */
 				char kind;
 				int flags = 0;
 
-				resolveSymbol(s, &v.at, &flags);
+#ifdef BC30
+				if (!findOptimized(&variable, at))
+					continue;
+#endif
+				resolveSymbol(VARIABLE, &v.at, &flags);
 				v.where = AT_MEMORY;
-				if ((kind = classOf(s)) == SC_AUTO || kind == SC_PASCAL_VAR) {
+				if ((kind = classOf(VARIABLE)) == SC_AUTO || kind == SC_PASCAL_VAR) {
 					unsigned frame = bp;
 
-					if (s->segment) {
+					if (VARIABLE->segment) {
 						address place;
 
-						if (s->flags & SC_PARAMETER && isCurrent && block.offset == programAt.offset) {
+						if (VARIABLE->flags & SC_PARAMETER && isCurrent && block.offset == programAt.offset) {
 							place.segment = programStack;
-							place.offset = programBp + s->segment;
+							place.offset = programBp + VARIABLE->segment;
 							readBlock(&v.at, &place, sizeof(address));
 						} else {
-							place = *(address far *)&symbolEntryAt(s->segment)->offset;
+							place = *(address far *)&symbolEntryAt(VARIABLE->segment)->offset;
 							v.at.offset += frameForScope(innerScopeOf(&place));
 						}
 					} else
@@ -2297,8 +2403,8 @@ void far pascal localsOfFunction(pairs *l, int number, unsigned bp)
 					if (!isCurrent && v.where)
 						v.type = 0;
 					else
-						v.type = s->type;
-					nameText(s->name, name);
+						v.type = VARIABLE->type;
+					nameText(VARIABLE->name, name);
 					if (visitPairs(l, (pairVisitor)compareName, name)
 					    && !addPair(l, copyText(name), cloneBlock(&v, sizeof(value))))
 						break;
@@ -2308,6 +2414,9 @@ void far pascal localsOfFunction(pairs *l, int number, unsigned bp)
 			return;
 		if (block.function) {
 			address stack;
+#ifdef BC30
+			symbol far *s;
+#endif
 
 			s = symbolEntryAt(block.function);
 			if ((s->flags & SC_HAS_FRAME) == 0)
@@ -2447,19 +2556,47 @@ int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsign
 
 	*mask = 0;
 	if (number) {
+#ifdef BC30
+		char room[NAME_SIZE];
+		char *text;
+#else
 		char text[NAME_SIZE];
+#endif
 		unsigned offset, base;
 		int first;
+#ifdef BC30
+		int isName;			/* 0 when nothing in the symbol table has this name */
+#endif
 		member far *m;
 
+#ifndef BC30
 		offset = 0;
 		base = 0;
+#endif
 		first = 1;
 		m = memberAt(number);
+#ifdef BC30
+		if (searchKind != SEARCH_NUMBER)
+			isName = nameNumbered(name);
+#endif
 		offset = base = 0;
 		for (;;) {
+#ifdef BC30
+			text = room;
+#endif
 			memberBits = m->bits;
-			if (first && !isMember(memberBits)) {
+			if (first && isOffset(memberBits)) {
+#ifdef BC30
+				if (isLast(memberBits))
+					base = *at;
+				first = 0;
+			}
+			if (isMember(memberBits)) {
+				if (searchKind != SEARCH_NUMBER && isName)
+					nameText(m->name, room);
+				/* bug (read, not run): members are only found by the beginning of their names when that is a name, too */
+				if (searchKind == SEARCH_PREFIX && isName) {
+#else
 				offset = m->name;
 				if (isLast(memberBits))
 					base = *at;
@@ -2471,12 +2608,17 @@ int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsign
 				if (searchKind != SEARCH_NUMBER)
 					nameText(m->name, text);
 				if (searchKind == SEARCH_PREFIX) {
+#endif
 					if (charsToCompare ? !differsPrefixes(name, text) : !strcmp(text, name)) {
 						addItem(matchingNames, (void *)number);
 						found = 1;
 					}
 				} else if ((searchKind == SEARCH_NUMBER && number == (int)name)
+#ifdef BC30
+						|| (searchKind != SEARCH_NUMBER && isName && !strcmp(text, name))) {
+#else
 						|| (searchKind != SEARCH_NUMBER && !strcmp(text, name))) {
+#endif
 					if (!(memberBits & IS_FLAGGED) && (memberBits = memberBits & WIDTH_MASK) != 0)
 						bitFieldMask(memberBits, bit, mask);
 					foundMember = number;

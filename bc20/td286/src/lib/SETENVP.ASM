@@ -4,6 +4,8 @@
 ; td286 bc30 part: 07B4-0806
 ; td286l: 0000
 ; td286l part: 044C-049C
+; td286l bc30: 0000
+; td286l bc30 part: 0436-0486
 ; td286l opts: /ml /dTD286L
 ; SETENVP.ASM: makes the array environ at start-up, a module of the library's segment. It is Turbo C's module for
 ; the medium model (SETENVP.ASM of Turbo C 1.5 is the nearest released source, and the labels are its labels); the

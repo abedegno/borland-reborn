@@ -2,6 +2,8 @@
 ; td286 bc30: seg117
 ; td286l: 01F9
 ; td286l part: 0000-0D46
+; td286l bc30: 020C
+; td286l bc30 part: 0000-0D46
 ; td286l opts: /ml /dTD286L
 ; AIKERNEL.ASM: the stubs through which a real-mode program asks A.I. Architects' kernel for its services, with the code
 ; that finds a resident kernel or loads the one that is bound to the program's own file. The module is A.I. Architects',

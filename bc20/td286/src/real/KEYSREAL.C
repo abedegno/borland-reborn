@@ -1,5 +1,8 @@
 /* td286l: 01D0 */
 /* td286l part: 000C-028F */
+/* td286l bc30: 01E2 */
+/* td286l bc30 part: 000E-0291 */
+/* td286l bc30 data: _BSS~168A */
 /* td286l opts: -mm -O -Z -B -Tm5 */
 /* td286l data: _BSS~1452 */
 /* KEYSREAL.C: the last of Borland's modules of TD286L: the handler of INT 16h in real mode, which records the keys that the

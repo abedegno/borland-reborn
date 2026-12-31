@@ -162,7 +162,11 @@ char * far pascal lineForModuleSymbol(int n, int module, window *w);
 char * far pascal lineForUnitSymbol(int n, window *w);
 char * far pascal lineForVariableEntry(window *w, int n, pairs *l);
 void far pascal followFarPointer(address *at);
+#ifdef BC30
+void far pascal localsOfFunction(pairs *l, int scope, unsigned bp, address *at);	/* AT: where the program is in it */
+#else
 void far pascal localsOfFunction(pairs *l, int scope, unsigned bp);
+#endif
 int far pascal findTarget(int type, address *at, int where);
 int far pascal returnKind(int type, int *result);
 int far pascal checkTopBit(int type);

@@ -23,6 +23,14 @@
 #include "HISTWIN.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#include "MEMORY.H"
+#include "SYMBOLS.H"
+#define NEW_LINES(text, count, to)	newFunctionPane((lineText)text, (lineCounter)count, 0, to)
+#else
+#define NEW_LINES(text, count, to)	newFunctionPane((lineText)text, 0, (lineCounter)count, to)
+#endif
 
 /* what the window keeps. The lines of both lists are made in TEXT */
 typedef struct {
@@ -37,24 +45,24 @@ typedef struct {
 extern menuItem stepItems[], stopItems[];
 menu stepMenu = { stepItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem stepItems[] = {
-	{ "Inspect", 'I', showInstruction, 0, 0, 560, 0, 0, MI_CLOSES, HT_CALLS_INSPECT },
-	{ "Reverse execute", 'R', reverseExecute, 0, 0, 561, 0, 1, MI_CLOSES, HT_HISTORY_REVERSE },
-	{ "Full history          ", 'F', (menuCommand)toggleFullHistory, wholeHistorySetting, 0, 562, 0, 0, MI_SETTING, HT_HISTORY_FULL },
+	{ "Inspect", 'I', showInstruction, 0, 0, BY_VERSION(560, 570), 0, 0, MI_CLOSES, HT_CALLS_INSPECT },
+	{ "Reverse execute", 'R', reverseExecute, 0, 0, BY_VERSION(561, 571), 0, 1, MI_CLOSES, HT_HISTORY_REVERSE },
+	{ "Full history          ", 'F', (menuCommand)toggleFullHistory, wholeHistorySetting, 0, BY_VERSION(562, 572), 0, 0, MI_SETTING, HT_HISTORY_FULL },
 	{ 0 }
 };
 #ifndef TDW
 menu stopMenu = { stopItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem stopItems[] = {
-	{ "Inspect", 'I', showKeystrokeCode, 0, 0, 563, 0, 0, MI_CLOSES, HT_HISTORY_INSPECT },
-	{ "Keystroke restore", 'K', restoreKeystroke, 0, 0, 564, 0, 0, MI_CLOSES, HT_HISTORY_REPLAY },
+	{ "Inspect", 'I', showKeystrokeCode, 0, 0, BY_VERSION(563, 573), 0, 0, MI_CLOSES, HT_HISTORY_INSPECT },
+	{ "Keystroke restore", 'K', restoreKeystroke, 0, 0, BY_VERSION(564, 574), 0, 0, MI_CLOSES, HT_HISTORY_REPLAY },
 	{ 0 }
 };
 #endif
 #define STEPS_HELP	BY_VERSION(582, 596)
 #define STOPS_HELP	BY_VERSION(583, 597)
-paneType stepsPane = { showStepPane, instructionPaneKey, 0, markSteps, &stepMenu, STEPS_HELP };
+paneType stepsPane = { showStepPane, instructionPaneKey, BY_VERSION(0, clipSteps), markSteps, &stepMenu, CLICK_AND_HELP(0, STEPS_HELP) };
 #ifndef TDW
-paneType stopsPane = { showKeystrokes, stopsPaneKey, 0, markStopLine, &stopMenu, STOPS_HELP };
+paneType stopsPane = { showKeystrokes, stopsPaneKey, BY_VERSION(0, clipStops), markStopLine, &stopMenu, CLICK_AND_HELP(0, STOPS_HELP) };
 #endif
 place leastHistory = { 30, 6 }, historyWindowSize = { 45, 8 };
 windowType historyWindow = { &leastHistory, SET_OTHER, WB_SINGLE, arrangeHistory, disposeHistoryLists, W_HISTORY, sizeof(historyData) };
@@ -79,6 +87,34 @@ int far markSteps(window *w, int what)
 	return markCurrentItem(w, DATA(w)->steps, what, 0);
 }
 
+#ifdef BC30
+/* line N goes to the clipboard, as the address of its instruction */
+static int far copyStep(int n)
+{
+	address at;
+	clip *c;
+
+	if (numberOfSteps() && (c = newZeroed(sizeof(clip))) != 0) {
+		stepAddress(&at, n);
+		c->kind = CK_ADDRESS;
+		c->of.place.at = at;
+		c->of.place.nameKind = NAME_ANY;
+		addToClipboard(c);
+		return 1;
+	}
+	return 0;
+}
+
+/* the panes' functions for the clipboard. Nothing can be pasted here */
+void far clipSteps(window *w, int what)
+{
+	historyData *d = DATA(w);
+
+	if (what == PC_COPY)
+		forSelectedLines(w, d->steps, (int (far *)(int n, void *context))copyStep, 0);
+}
+#endif
+
 #ifndef TDW
 int far stopsPaneKey(window *w, int key)
 {
@@ -95,6 +131,34 @@ int far markStopLine(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->stops, what, 0);
 }
+
+#ifdef BC30
+/* the same for a place where a key was read */
+static int far copyStop(int n)
+{
+	address at;
+	clip *c;
+
+	if (stopCount() && (c = newZeroed(sizeof(clip))) != 0) {
+		getStop(n, &at);
+		c->kind = CK_ADDRESS;
+		c->of.place.at = at;
+		c->of.place.nameKind = NAME_ANY;
+		addToClipboard(c);
+		return 1;
+	}
+	return 0;
+}
+
+/* bug (read, not run): it asks the list of the other pane which lines are selected */
+void far clipStops(window *w, int what)
+{
+	historyData *d = DATA(w);
+
+	if (what == PC_COPY)
+		forSelectedLines(w, d->steps, (int (far *)(int n, void *context))copyStop, 0);
+}
+#endif
 #endif
 
 /* the keys have the lower half */
@@ -174,10 +238,10 @@ int far pascal newHistoryWindow(place *size)
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &historyWindow)) != 0) {
 			d = w->data;
-			if ((d->steps = newFunctionPane((lineText)instructionText, 0, (lineCounter)numberOfSteps, d->text)) == 0)
+			if ((d->steps = NEW_LINES(instructionText, numberOfSteps, d->text)) == 0)
 				return noRoomForWindow(w);
 #ifndef TDW
-			if ((d->stops = newFunctionPane((lineText)keystrokeLine, 0, (lineCounter)stopCount, d->text)) == 0)
+			if ((d->stops = NEW_LINES(keystrokeLine, stopCount, d->text)) == 0)
 				return noRoomForWindow(w);
 #endif
 			setCurrentTitle(w, historyTitle);
@@ -270,7 +334,12 @@ int far reverseExecute(window *w)
 
 int far toggleFullHistory(void)
 {
+#ifdef BC30
+	if ((recordAll = 1 - recordAll) != 0)
+		clearHistory(1);
+#else
 	recordAll = 1 - recordAll;
+#endif
 	return 1;
 }
 

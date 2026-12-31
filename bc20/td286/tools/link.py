@@ -1,6 +1,6 @@
 """Link TD286.EXE's debugger from ../td/src, src and rtl, and compare it with Borland's, segment by segment.
 
-    ../../.venv/bin/python tools/link.py [--objects] [-v]
+    ../../.venv/bin/python tools/link.py [--bc30] [--objects] [-v]
 
 1. The sources are compiled as tools/check286.py does it, the assembler modules of src/ as tools/asm286.py, the library as tools/library.py.
    --objects takes the objects of the last run.
@@ -9,24 +9,28 @@
    segment of the map, and a selector in place of each segment value that DOS would relocate.
 4. The bytes from the header `XP' on are compared with those of BC20/IDE/TD286.EXE. Exit status 0 when all are equal.
 
--v shows the segments."""
+-v shows the segments. --bc30: Borland C++ 3.0's TD286.EXE, of the lines `td286 bc30:'; its own TLINK links it."""
 import os, re, shutil, struct, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TOP = os.path.abspath(os.path.join(R, '..', '..'))
 arguments, sys.argv = sys.argv[1:], sys.argv[:1]
 sys.path[:0] = [os.path.join(R, 'tools'), os.path.join(R, '..', 'td', 'tools'), os.path.join(TOP, 'exhume', 'tools')]
+BC30 = '--bc30' in arguments
+if BC30: arguments.remove('--bc30'); sys.argv.append('--bc30')
 import asm286, check286, image, library
 from build import build
 
-B = os.path.join(R, 'build', 'program')
+B = os.path.join(check286.HOME, 'build', 'program')
 OBJ, OUT = os.path.join(B, 'obj'), os.path.join(B, 'out')
 # where a source stood in the list, when its code does not say it: behind which segment. The data say it, which TLINK puts in the order of the list.
 # ERRTEXT, MSGTEXT and TEXTS have no code; SWITCH's is in HANDLERS' segment
 STOOD = {'ERRTEXT': 5.1, 'MSGTEXT': 5.2, 'TEXTS': 70.1, 'SWITCH': 99.5}
 NO_CODE = ['ERRTEXT', 'MSGTEXT', 'TEXTS']
 HEAPLEN, LIBRARY_DATA = ['HEAPLEN'], ['CTYPE', 'FILES', 'FILES2']   # its modules without code: they stood in front of ATEXIT and behind it
-LINKER = 'TC100'
+LINKER = 'BC30' if BC30 else 'TC100'
+LIBRARY = library.Protected30() if BC30 else library.Protected
+WORD = check286.WORD
 PSP = 0x100                                                     # the image begins behind it
 
 
@@ -35,21 +39,21 @@ def place(f):
     stem = os.path.splitext(os.path.basename(f))[0].upper()
     if stem in STOOD: return STOOD[stem], 0
     text = open(f, encoding='latin1').read(4000)
-    s = check286.segments_of(f)[0]; m = re.search(r'td286 part: *([0-9A-Fa-f]+)-', text)
+    s = check286.segments_of(f)[0]; m = re.search(WORD + r' part: *([0-9A-Fa-f]+)-', text)
     return int(s[3:6]), int(m[1], 16) if m else 0
 
 
 def order(files):
     """all modules as TLINK gets them. Those of the start-up segment but the first came from the library: SPAWN's data stand behind SEARCHP's"""
     names = [(place(f)[0], os.path.splitext(os.path.basename(f))[0].upper()) for f in files]
-    lib = library.NAMES[:2] + HEAPLEN + library.NAMES[2:3] + LIBRARY_DATA + library.NAMES[3:]; k = lib.index('SEARCHP') + 1; lib = ['L_' + n for n in lib]
+    lib = LIBRARY.names[:2] + HEAPLEN + LIBRARY.names[2:3] + LIBRARY_DATA + LIBRARY.names[3:]; k = lib.index('SEARCHP') + 1; lib = ['L_' + n for n in lib]
     start = [n for s, n in names if s == 1]
     return start[:1] + [n for s, n in names if s != 1] + lib[:k] + start[1:] + lib[k:]
 
 
 def sources():
     td = os.path.join(R, '..', 'td', 'src')
-    f = [f for f in image.sources_in(td) + image.sources_in(check286.OWN) if check286.segments_of(f)]
+    f = [f for d in [td] + check286.PLACES for f in image.sources_in(d) if check286.segments_of(f)] + check286.SHARED
     f += [image.find_source(n + '.C', td) for n in NO_CODE]
     return sorted(set(f), key=place)
 
@@ -67,8 +71,8 @@ def compile_all(files):
         else: said = ''
         if not o or not os.path.exists(o): sys.exit(n + ' does not compile\n' + said + (open(o[:-4] + '.LOG', encoding='latin1').read() if not said else ''))
         shutil.copy(o, os.path.join(OBJ, n + '.OBJ'))
-    library.compile(library.NAMES + HEAPLEN + LIBRARY_DATA, os.path.join(B, 'rtl'))
-    for n in library.NAMES + HEAPLEN + LIBRARY_DATA: shutil.copy(os.path.join(B, 'rtl', 'box', n + '.OBJ'), os.path.join(OBJ, 'L_' + n + '.OBJ'))
+    library.compile(LIBRARY.names + HEAPLEN + LIBRARY_DATA, os.path.join(B, 'rtl'))
+    for n in LIBRARY.names + HEAPLEN + LIBRARY_DATA: shutil.copy(os.path.join(B, 'rtl', 'box', n + '.OBJ'), os.path.join(OBJ, 'L_' + n + '.OBJ'))
 
 
 def tlink(order):
@@ -81,8 +85,23 @@ def tlink(order):
     rsp = os.path.join(OUT, 'LINK.RSP')
     open(rsp, 'w', newline='').write('/m /s /c /n ' + ' +\r\n'.join(short[n] for n in order) + '\r\nTD286\r\nTD286\r\n\r\n')
     c += ['-f', rsp + '=LINK.RSP', '-c', 'TLINK @LINK.RSP > LINK.LOG', '-O', 'LINK.LOG', '-O', 'TD286.EXE', '-O', 'TD286.MAP']
+    if LINKER == 'BC30': return tlink30(order, short, rsp)
     p = subprocess.run(c, capture_output=True, text=True); box = os.path.join(OUT, 'box')
     log = open(os.path.join(box, 'LINK.LOG'), encoding='latin1').read() if os.path.exists(os.path.join(box, 'LINK.LOG')) else p.stdout + p.stderr
+    for i, n in enumerate(order): log = re.sub(r'(?i)\bO%03d\b' % i, n, log)
+    if not os.path.exists(os.path.join(box, 'TD286.EXE')): sys.exit(log[-3000:])
+    print('\n'.join(l for l in log.splitlines() if re.search('Undefined|Error|Fatal|duplicate', l)))
+    return open(os.path.join(box, 'TD286.EXE'), 'rb').read(), open(os.path.join(box, 'TD286.MAP'), encoding='latin1').read()
+
+
+def tlink30(order, short, rsp):
+    """the same with Borland C++ 3.0's TLINK, which runs in protected mode and makes far calls inside a segment near"""
+    sys.path.insert(1, os.path.join(R, '..', 'tools'))
+    import bc30build, padlib
+    put = [(os.path.join(OBJ, n + '.OBJ'), short[n] + '.OBJ') for n in order] + [(rsp, 'LINK.RSP')]; box = os.path.join(OUT, 'box')
+    padlib.dosrun(box, put, ['TLINK @LINK.RSP > LINK.LOG'], ['LINK.LOG', 'TD286.EXE', 'TD286.MAP'],
+                  stage=[os.path.join(TOP, 'toolchains', 'BC30', 'BIN', n) for n in bc30build.NEW if n != 'BCC.EXE'])
+    log = open(os.path.join(box, 'LINK.LOG'), encoding='latin1').read() if os.path.exists(os.path.join(box, 'LINK.LOG')) else 'TLINK did not run'
     for i, n in enumerate(order): log = re.sub(r'(?i)\bO%03d\b' % i, n, log)
     if not os.path.exists(os.path.join(box, 'TD286.EXE')): sys.exit(log[-3000:])
     print('\n'.join(l for l in log.splitlines() if re.search('Undefined|Error|Fatal|duplicate', l)))
@@ -125,7 +144,7 @@ def xp_image(exe, text):
     header[1:5] = len(header) * 4, len(table2), len(header) * 4 + len(table2) * 8, size
     header[12:16] = data, selector[word(exe, 0x0E)], selector[word(exe, 0x16)], data        # DS, SS, CS, ES
     header[19] = word(exe, 0x10)                                     # SP
-    header[20] = 5                                                   # what for is not known
+    header[20] = 6 if BC30 else 5                                                   # what for is not known
     header[22] = size & 0xFFFF                                       # inferred: it has the same value
     header[24] = 0x3242                                              # the flags: interrupts are on, IOPL is 3 (inferred)
     if word(exe, 0x14): sys.exit('the program does not begin at CS:0')
@@ -151,7 +170,7 @@ def main():
     exe, text = tlink(order(files))
     if verbose:
         for s in segments(text): print('%06X %05X %s %s' % s)
-    im = image.Image(image.PROGRAMS['td286']); made = xp_image(exe, text); where = compare(im, made)
+    im = image.Image(check286.PROGRAM); made = xp_image(exe, text); where = compare(im, made)
     open(os.path.join(OUT, 'TD286.XP'), 'wb').write(made)
     for n, l in where.items(): print('%s: %d bytes differ, the first at %04X' % (n, len(l), l[0]))
     # controls: one more address in the DOS program that is wrong, and one changed byte, must be found

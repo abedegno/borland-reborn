@@ -1,5 +1,8 @@
 /* td286l: 0176 */
 /* td286l part: 0009-05AC */
+/* td286l bc30: 0188 */
+/* td286l bc30 part: 000B-05AE */
+/* td286l bc30 data: _DATA=0256 _BSS~1670 */
 /* td286l opts: -mm -O -Z -B -Tm5 -TjNOSMART */
 /* td286l data: _DATA=0260 _BSS~1438 */
 /* SWITREAL.C: the second of Borland's modules of TD286L: lets the program run, has the handlers of its interrupts, and finds out what

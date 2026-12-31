@@ -24,6 +24,9 @@ char searchText[] = "Search";
 char nextText[] = "Next";
 char originText[] = "Origin";
 char editText[] = "Edit";
+#if defined(BC30) && defined(TD286)
+char breakText[] = "Break";
+#endif
 char breakpointWord[] = "Breakpoint";
 char breakpointsTitle[] = "Breakpoints";
 char messagesTitle[] = "Windows messages";
@@ -166,9 +169,14 @@ hint altKeys[] = {
 hint ctrlKeys[] = {
 	{ "Ctrl: F2", "Reset", 0x15F },
 	{ f4Text, "Evaluate", 0x161 },
+#ifdef BC30
+	{ f5Text, sizeMoveText, 0x162 },
+	{ f7Text, watchText, 0x164 },
+#else
 	{ f7Text, watchText, 0x164 },
 	{ f8Text, bkptText, 0x165 },
 	{ f9Text, "Run", 0x166 },
+#endif
 	{ 0 }
 };
 

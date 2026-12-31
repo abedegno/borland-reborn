@@ -20,10 +20,10 @@
 
 /* variables that the headers declare */
 window *dialogWindow;
-#if defined(TD286) && !defined(BC30)
+#ifdef TD286
 char unused;				/* match: a byte that nothing uses; only its place is known */
 #endif
-#ifdef BC30
+#if defined(BC30) && !defined(TD286)
 static char unusedText[7];		/* nothing uses it. In 2.0 there are 7 bytes behind the variables of DRAG.C */
 #endif
 

@@ -25,5 +25,8 @@ pairs * far callList(void);				/* stackCalls, up to date */
 int far callStackKey(window *w, int key);
 void far showActiveCalls(window *w, int what);		/* PS_ */
 int far markCallLine(window *w, int what);		/* PM_ */
+#ifdef BC30
+void far clipCalls(window *w, int what);		/* PC_ */
+#endif
 
 #endif

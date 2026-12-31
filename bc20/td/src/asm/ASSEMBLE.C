@@ -48,6 +48,12 @@ static unsigned char synonymNumbers[] = {
 #define TWO(first, second)	((first) | (second) << 4)
 #define HALF(table, n)		(table[(n) / 2] >> ((n) & 1 ? 4 : 0) & 0xF)
 
+#ifdef BC30				/* of a near call or jump: it counts from behind its last byte, and prefixes can come first */
+#define DISPLACEMENT	(operand1.number - startOffset - (endAt - assembledBytes) - 2)
+#else
+#define DISPLACEMENT	(operand1.number - startOffset - 3)
+#endif
+
 /* by the places in floatTable[]: which operands the instruction has there */
 #define FF_NOT		0
 #define FF_ALONE	1			/* none */
@@ -415,12 +421,57 @@ int far pascal encodeCoprocessor(int n)
 	endAt = assembledBytes;
 	emitPrefixes();
 	for (i = 0; i < 128; i++) {
+#ifdef BC30
+		form = HALF(floatForms, i);
+		name = floatTable[i];
+		if (name == n && operand1.kind == OK_NONE && form == FF_REGISTER_ST) {	/* fadd without operands means faddp */
+			unsigned char popping = F87_INVALID;	/* its twin that pops the stack */
+
+			switch (n) {
+			case F87_FADD:
+				popping = F87_FADDP;
+				break;
+			case F87_FMUL:
+				popping = F87_FMULP;
+				break;
+			case F87_FDIV:
+				popping = F87_FDIVP;
+				break;
+			case F87_FSUB:
+				popping = F87_FSUBP;
+				break;
+			case F87_FDIVR:
+				popping = F87_FDIVRP;
+				break;
+			case F87_FSUBR:
+				popping = F87_FSUBRP;
+				break;
+			case F87_FUCOM:
+				popping = F87_FUCOMP;
+				break;
+			case F87_FCOM:
+				popping = F87_FCOMP;
+				break;
+			case F87_FCOMP:
+				popping = F87_FCOMPP;
+				break;
+			case F87_FICOM:
+				popping = F87_FICOMP;
+				break;
+			}
+			if (popping != F87_INVALID)
+				for (; floatTable[i] != popping; i++)
+					;
+		}
+#endif
 		fpuStart = 0xD8 | i >> 3 & 7;
 		fpuModrm = (i & 7) << 3;
 		if (i >= FLOAT_REGISTER)
 			fpuModrm |= MOD;
+#ifndef BC30
 		form = HALF(floatForms, i);
 		name = floatTable[i];
+#endif
 		if (name >= F87_END && name != F87_INVALID) {
 			unsigned char code;
 
@@ -1138,7 +1189,7 @@ found:
 				assembledBytes[0] = 0x9A;
 				emitFar();
 			} else
-				emitWord(operand1.number - startOffset - 3);
+				emitWord(DISPLACEMENT);
 			break;
 		case F_JMP:
 			if (!emitShort())
@@ -1147,7 +1198,7 @@ found:
 				assembledBytes[0] = 0xEA;
 				emitFar();
 			} else
-				emitWord(operand1.number - startOffset - 3);
+				emitWord(DISPLACEMENT);
 			break;
 		default:
 			setError(ERROR_OPERANDS);
@@ -1177,7 +1228,9 @@ static int near pascal nextOperand(operand *o)
 			readInstructionOperand(o);
 			return 1;
 		}
+#ifndef BC30					/* there the caller finds that something is left over */
 		setError(ERROR_SEPARATOR);
+#endif
 	}
 	return 0;
 }

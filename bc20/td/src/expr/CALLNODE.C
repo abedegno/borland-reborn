@@ -112,6 +112,9 @@ void far pascal callNode(char number)
 	int n;				/* of the argument */
 	int total;			/* bytes to push */
 	int isPascal;			/* a PASCAL_CALL: the arguments are converted here */
+#ifdef BC30
+	int kind;
+#endif
 	char arguments[128];
 	char *to;			/* in arguments */
 	char state;
@@ -146,7 +149,12 @@ void far pascal callNode(char number)
 		return;
 	}
 	if (classOfType(type.type.to) == TC_STRUCT
+#ifdef BC30
+	    || headerOfSymbols.flags & DF_CPP && ((kind = typeKind(type.type.to)) == TID_TO_MEMBER || kind == TID_MEMBER_POINTER)
+	    && typeSize(type.type.to) != 2) {
+#else
 	    || headerOfSymbols.flags & DF_CPP && typeKind(type.type.to) == TID_TO_MEMBER && typeSize(type.type.to) != 2) {
+#endif
 		noteMistakeOnce(ERROR_CALL);
 		return;
 	}

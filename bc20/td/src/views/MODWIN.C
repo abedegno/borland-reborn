@@ -28,6 +28,10 @@
 #include "SHELL.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#include "MEMORY.H"
+#endif
 
 int getftime(int file, long *to);
 
@@ -52,6 +56,7 @@ typedef struct {
 #define TITLE_SIZE	81
 #define TITLE_FREE	22		/* columns of the frame that the names must leave free ... */
 #define FREE_WITH_MODIFIED 33		/* ... and with " (modified)" behind them */
+#define OPTIMIZED_SIZE	6		/* " (opt)" */
 
 /* messages */
 #define NO_SOURCE	BY_VERSION(31, 28)		/* errors: "Source file %s not found" */
@@ -74,23 +79,23 @@ static int namePosition;			/* ... and its column; -1: this is not to be used any
 extern menuItem moduleItems[];
 menu moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
 menuItem moduleItems[] = {
-	{ inspectText, 'I', inspectExpressionInSource, 0, 0, 232, 0, 0, MI_CLOSES, HT_MODULE_INSPECT },
-	{ watchText, 'W', watchWord, 0, 0, 357, 0, 1, MI_CLOSES, HT_MODULE_WATCH },
-	{ moduleTitle, 'M', (menuCommand)showOther, 0, MF_ASKS, 316, 0, 0, MI_CLOSES, HT_MODULE_MODULE },
-	{ fileTitle, 'F', switchSourceInWindow, 0, MF_ASKS, 234, 0, 1, MI_CLOSES, HT_MODULE_FILE },
-	{ previousText, 'P', previousTo, 0, 0, 235, 0, 0, MI_ASKS, HT_MODULE_PREVIOUS },
-	{ "Line", 'L', jumpAnyLine, 0, MF_ASKS, 229, 0, 0, MI_CLOSES, HT_MODULE_LINE },
-	{ searchText, 'S', searchSource, 0, MF_ASKS, 230, 0, 0, MI_CLOSES, HT_MODULE_SEARCH },
-	{ nextText, 'N', searchNext, 0, 0, 231, 0, 0, MI_CLOSES, HT_MODULE_NEXT },
-	{ originText, 'O', showSourceOrigin, 0, 0, 251, 0, 0, MI_CLOSES, HT_MODULE_ORIGIN },
-	{ gotoText, 'G', showAnyRoutine, 0, MF_ASKS, 373, 0, 0, MI_CLOSES, HT_MODULE_GOTO },
+	{ inspectText, 'I', inspectExpressionInSource, 0, 0, BY_VERSION(232, 234), 0, 0, MI_CLOSES, HT_MODULE_INSPECT },
+	{ watchText, 'W', watchWord, 0, 0, BY_VERSION(357, 368), 0, 1, MI_CLOSES, HT_MODULE_WATCH },
+	{ moduleTitle, 'M', (menuCommand)BY_VERSION(showOther, askForModuleOrDll), 0, MF_ASKS, BY_VERSION(316, 330), 0, 0, MI_CLOSES, HT_MODULE_MODULE },
+	{ fileTitle, 'F', switchSourceInWindow, 0, MF_ASKS, BY_VERSION(234, 236), 0, 1, MI_CLOSES, HT_MODULE_FILE },
+	{ previousText, 'P', previousTo, 0, 0, BY_VERSION(235, 237), 0, 0, MI_ASKS, HT_MODULE_PREVIOUS },
+	{ "Line", 'L', jumpAnyLine, 0, MF_ASKS, BY_VERSION(229, 231), 0, 0, MI_CLOSES, HT_MODULE_LINE },
+	{ searchText, 'S', searchSource, 0, MF_ASKS, BY_VERSION(230, 232), 0, 0, MI_CLOSES, HT_MODULE_SEARCH },
+	{ nextText, 'N', searchNext, 0, 0, BY_VERSION(231, 233), 0, 0, MI_CLOSES, HT_MODULE_NEXT },
+	{ originText, 'O', showSourceOrigin, 0, 0, BY_VERSION(251, 253), 0, 0, MI_CLOSES, HT_MODULE_ORIGIN },
+	{ gotoText, 'G', showAnyRoutine, 0, MF_ASKS, BY_VERSION(373, 384), 0, 0, MI_CLOSES, HT_MODULE_GOTO },
 #ifndef TDW
-	{ editText, 'E', editModuleFile, 0, 0, 233, 0, 0, MI_ASKS, HT_MODULE_EDIT },
+	{ editText, 'E', editModuleFile, 0, 0, BY_VERSION(233, 235), 0, 0, MI_ASKS, HT_MODULE_EDIT },
 #endif
 	{ 0 }
 };
 #define MODULE_HELP	BY_VERSION(133, 136)		/* number of a help text */
-paneType modulePane = { showModulePane, moduleWindowKey, 0, markInModule, &moduleMenu, MODULE_HELP };
+paneType modulePane = { showModulePane, moduleWindowKey, BY_VERSION(0, clipModule), markInModule, &moduleMenu, CLICK_AND_HELP(0, MODULE_HELP) };
 place leastModule = { 52, 3 }, usualModuleSize = { 59, 12 };
 windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
 
@@ -102,6 +107,10 @@ windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, fr
 #define LOCAL
 #endif
 LOCAL int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
+
+#if defined(TD286) && defined(BC30)
+static void far viewPicked(int n);
+#endif
 
 /* ---- the pane */
 #ifndef TDW
@@ -125,6 +134,43 @@ int far markInModule(window *w, int what)
 	return markView(w, DATA(w)->view, what);
 }
 
+#ifdef BC30
+/* the pane's function for the clipboard: the marked text or the name at the cursor, and the code of the line */
+void far clipModule(window *w, int what)
+{
+	clip *c;
+
+	if (what == PC_COPY && (c = newZeroed(sizeof(clip))) != 0) {
+		moduleData *d = w->data;
+		address at;
+		int hasCode;
+		char *text;
+
+		hasCode = codeAtCursor(w, &at);
+		text = textAtCursor(d->view);
+		if (hasCode) {
+			if (text) {
+				c->kind = CK_MODULE;
+				c->of.module.text = text;
+				c->of.module.at = at;
+				c->of.module.nameKind = NAME_ANY;
+			} else {
+				c->kind = CK_ADDRESS;
+				c->of.place.at = at;
+				c->of.place.nameKind = NAME_ANY;
+			}
+		} else if (text) {
+			c->kind = CK_STRING;
+			c->of.text = text;
+		} else {
+			dispose(c);
+			return;
+		}
+		addToClipboard(c);
+	}
+}
+
+#endif
 void far pascal dropTextLines(window *w)
 {
 	moduleData *d = w->data;
@@ -174,6 +220,50 @@ static void near pascal openSource(window *w, int line)
 	}
 }
 
+#ifdef BC30
+/* the title says when the module was compiled with optimization, and when the file is newer than the program */
+void far showModuleTitle(window *w)
+{
+	moduleData *d;
+	unsigned long time;
+	unsigned long built;
+	char title[TITLE_SIZE + 1];
+	char modified;
+	char optimized;
+	char *file;
+
+	d = w->data;
+	getftime(d->view->handle, (long *)&time);
+	built = fileTimeAtLink(&d->place);
+	modified = built && time > built;
+	optimized = compilerOptionsOf(d->place.module);
+	sprintf(title, "Module: %s File: ", moduleNameAt(d->place.module));
+	file = title + strlen(title);
+	strncat(title, d->name, TITLE_SIZE - strlen(title));
+	shortenText(file, widthOf(&w->frame) - (modified ? FREE_WITH_MODIFIED : TITLE_FREE) - (optimized ? OPTIMIZED_SIZE : 0) -
+	    (file - title));
+	if (optimized)
+		strncat(title, " (opt)", TITLE_SIZE - strlen(title));
+	if (modified)
+		strncat(title, " (modified)", TITLE_SIZE - strlen(title));
+	setTitle(w, title);
+}
+
+void far pascal loadSource(window *w, sourcePlace *place, int toFront)
+{
+	moduleData *d;
+
+	d = w->data;
+	d->place = *place;
+	openSource(w, place->line);
+	showModuleTitle(w);
+	redraw = 1;
+	if (toFront)
+		addWindow(w);
+	w->pane = 1;
+	showWindow(w);
+}
+#else
 /* the title says when the file is newer than the program */
 void far pascal loadSource(window *w, sourcePlace *place, int toFront)
 {
@@ -203,6 +293,7 @@ void far pascal loadSource(window *w, sourcePlace *place, int toFront)
 	w->pane = 1;
 	showWindow(w);
 }
+#endif
 
 /* the pane's viewColourer. It sets the arrow, too: showView() begins at the line that it is on */
 int far chooseLineColour(window *w, int line)
@@ -431,7 +522,11 @@ int far showAnyRoutine(window *w)
 	char *proposal;
 
 	proposal = wordAtCursor(frontWindow, 0);
-	text = editWithHistory(&headings[ASK_CODE], &d->addresses, proposal);
+	text = editWithHistory(&headings[ASK_CODE], &d->addresses, proposal
+#ifdef BC30
+	    , PASTE_LOCATION | PASTE_ENTERS
+#endif
+	    );
 	if (strcmp(proposal, text) == 0) {
 		dispose(text);
 		text = wordAtCursor(frontWindow, 1);	/* now the function that is meant there, if it is overloaded */
@@ -547,6 +642,17 @@ int far pascal codeAtCursor(window *w, address *to)
 	return POSITION_OF(to, &d->place);
 }
 
+#ifdef BC30
+int far pascal codesAtCursor(window *w, list *all)
+{
+	address first;
+	moduleData *d = w->data;
+
+	d->place.line = cursorLine(d->view);
+	return positionOfLine(&first, &d->place, all);
+}
+
+#endif
 /* a windowTest: W shows that module */
 int far isModule(window *w, int module)
 {
@@ -610,6 +716,7 @@ void far pascal shownPlace(window *w, sourcePlace *to)
 	to->line = cursorLine(d->view);
 }
 
+#ifndef BC30				/* there it stands below */
 void far viewPicked(int n)
 {
 	sourcePlace at;
@@ -621,6 +728,7 @@ void far viewPicked(int n)
 			viewModuleNumber(at.module);
 	}
 }
+#endif
 
 /* ---- choosing a module or a file */
 #ifndef TDW
@@ -636,7 +744,11 @@ static int near pickSourceModule(int show)
 	else if (!sourceModules())
 		showMessage(&errors[NO_MODULES]);
 	else {
-		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1);
+		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber,
+#ifndef BC30
+		    0,
+#endif
+		    (lineCounter)sourceModules, 0, 0, 1);
 		if (show)
 			viewPicked(n);
 		else
@@ -663,7 +775,11 @@ int far chooseFileIn(int module)
 	sourcePlace at;
 	int n;
 
-	n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor, 0, (lineCounter)filesCount, 0,
+	n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor,
+#ifndef BC30
+	    0,
+#endif
+	    (lineCounter)filesCount, 0,
 	    (void far *)(unsigned long)(unsigned)module, 0);
 	if (n) {
 		at.file = n - 1;
@@ -814,6 +930,23 @@ void far openItsAgain(window *w)
 	}
 }
 
+#ifdef BC30
+#ifdef TD286
+static
+#endif
+void far viewPicked(int n)
+{
+	sourcePlace at;
+
+	if (n) {
+		at.module = sourceModule(n);
+		at.file = 0;
+		if (checkFileFound(&at, 1))
+			viewModuleNumber(at.module);
+	}
+}
+
+#endif
 /* ---- the dialog "Load module source or DLL symbols", for a Windows program. TD286.EXE does not debug those, and asks for a module */
 #ifdef TD286
 int far askForModuleOrDll(void)

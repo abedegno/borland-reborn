@@ -3,6 +3,7 @@ code where the program has it, apply every fixup as the linker did, and compare 
 
     ../../.venv/bin/python tools/real286.py [-n] src/real/FILE.ASM src/real/FILE.C ...
     ../../.venv/bin/python tools/real286.py --segments
+    ../../.venv/bin/python tools/real286.py --bc30 ...             the same for Borland C++ 3.0's
 
 TD286L is a DOS program of the medium model: the first 57AAh bytes of the file, with a header of 800h bytes. A source names the
 segment of its code by the paragraph that far addresses to it hold, and the bytes that it has there, since the linker put the
@@ -24,7 +25,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asm286
 from asm286 import TOP, TD, image, directive
 
-asm286.WORD, asm286.TARGET, asm286.TABLE = 'td286l', r'[0-9A-F]{4}', 'real.tsv'
+BC30 = '--bc30' in sys.argv                                # Borland C++ 3.0's TD286.EXE: lines `td286l bc30:', and bc30/td286/real.tsv
+if BC30: sys.argv.remove('--bc30')
+WORD, PROGRAM = ('td286l bc30', 'td286bc30') if BC30 else ('td286l', 'td286')
+asm286.WORD, asm286.TARGET, asm286.TABLE, asm286.NEAR = WORD, r'[0-9A-F]{4}', 'real.tsv', BC30
+if BC30: asm286.HOME = os.path.join(TOP, 'bc30', 'td286')
 OPTIONS = '-mm'
 Seg = collections.namedtuple('Seg', 'index para start code')
 
@@ -32,7 +37,7 @@ Seg = collections.namedtuple('Seg', 'index para start code')
 class Real:
     """the real-mode program: .segs by the paragraphs that its relocated words name, .dgroup the last of them"""
     def __init__(self):
-        d = open(image.PROGRAMS['td286'].exe, 'rb').read()
+        d = open(image.PROGRAMS[PROGRAM].exe, 'rb').read()
         last, pages, count, header = struct.unpack_from('<4H', d, 2)
         self.size = (pages - 1) * 512 + last if last else pages * 512
         self.header = header * 16
@@ -64,7 +69,7 @@ def compile(path, out):
     c = ['node', os.path.join(TOP, 'exhume', 'tools', 'dosrun.mjs'), os.path.join(out, 'box'), '-t', '300']
     for s in (os.path.join(TC, 'TC201', 'BIN', 'TCC.EXE'), os.path.join(TC, 'TC201', 'INCLUDE'), os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')):
         c += ['--stage', s]
-    own = [x[2:] for x in directive(path, 'td286l opts', OPTIONS).split() if x.startswith('-T')]
+    own = [x[2:] for x in directive(path, WORD + ' opts', OPTIONS).split() if x.startswith('-T')]
     if own:
         open(os.path.join(out, 'in', 'TASM.CFG'), 'w', newline='').write(' '.join('/' + x for x in own) + '\r\n')
     for f in glob.glob(os.path.join(TD, 'src', 'include', '*')) + glob.glob(os.path.join(R, 'src', 'include', '*')) + glob.glob(os.path.join(os.path.dirname(path), '*.H')) + [path]:
@@ -76,8 +81,8 @@ def compile(path, out):
         open(os.path.join(out, 'in', name.upper()), 'wb').write(open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
     for f in os.listdir(os.path.join(out, 'in')):
         c += ['-f', '%s=%s' % (os.path.join(out, 'in', f), f)]
-    switches = ' '.join(x for x in directive(path, 'td286l opts', OPTIONS).split() if not x.startswith('-T'))
-    c += ['-c', 'TCC -c %s -DTD286L -IC:\\ %s.C > %s.LOG' % (switches, stem, stem), '-O', stem + '.OBJ', '-O', stem + '.LOG']
+    switches = ' '.join(x for x in directive(path, WORD + ' opts', OPTIONS).split() if not x.startswith('-T'))
+    c += ['-c', 'TCC -c %s -DTD286L%s -IC:\\ %s.C > %s.LOG' % (switches, ' -DBC30' if BC30 else '', stem, stem), '-O', stem + '.OBJ', '-O', stem + '.LOG']
     r = subprocess.run(c, capture_output=True, text=True)
     log = os.path.join(out, 'box', stem + '.LOG')
     said = open(log, encoding='latin1').read() if os.path.exists(log) else r.stdout + r.stderr
@@ -94,8 +99,8 @@ def cover(paths):
     file, so nothing is said of the bytes behind the last part"""
     parts, bad = collections.defaultdict(list), 0
     for p in paths:
-        first, last = (int(x, 16) for x in directive(p, 'td286l part').split('-'))
-        parts[directive(p, 'td286l')].append((first, last, os.path.basename(p)))
+        first, last = (int(x, 16) for x in directive(p, WORD + ' part').split('-'))
+        parts[directive(p, WORD)].append((first, last, os.path.basename(p)))
     for para, some in sorted(parts.items()):
         some.sort(); gaps = []
         for (f1, l1, n1), (f2, l2, n2) in zip(some, some[1:]):
@@ -115,10 +120,10 @@ def main(a):
             print('%04X  file %05X  %5d bytes  %3d relocations' % (s.para, im.header + s.para * 16, len(s.code) - 16, len(im.relocations(s, 0, len(s.code) - 16))))
         return 0
     names = '-n' in a
-    a = [x for x in a if x != '-n'] or sorted(f for f in image.sources_in(os.path.join(R, 'src')) if directive(f, 'td286l'))
+    a = [x for x in a if x != '-n'] or sorted(f for f in image.sources_in(os.path.join(R, 'src')) if directive(f, WORD))
     bad = 0
     for p in a:
-        bad |= asm286.check(p, im, names, os.path.join(R, 'build', 'real286', os.path.splitext(os.path.basename(p))[0].upper()))
+        bad |= asm286.check(p, im, names, os.path.join(asm286.HOME, 'build', 'real286', os.path.splitext(os.path.basename(p))[0].upper()))
     return bad | cover(a)
 
 

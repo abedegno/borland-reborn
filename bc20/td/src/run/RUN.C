@@ -9,6 +9,7 @@
 
    A line is run by LINESCAN.ASM's points. If there are too many for it, the line is run by single instructions */
 #include <dos.h>
+#include "VECTORS.H"			/* match: before PROGRAM.H, for the order of two variables of 3.0 */
 #include "LINESCAN.H"
 #include "WINDOWS.H"
 #include "BREAKS.H"
@@ -73,10 +74,10 @@
 /* variables that the headers declare */
 struct regs regsOfDebuggee;
 char messageShown;
+handler fpuHandlerAtStart;
 #ifdef BC30
 struct regs registersWere;
 #endif
-handler fpuHandlerAtStart;
 static char evaluating;			/* a breakpoint's expression is being worked out */
 char reloadingPart;
 unsigned pspNow;
@@ -144,13 +145,14 @@ static unsigned scanStart;		/* offset of the line's first instruction */
 static address callingAt;			/* the function that callProgram() runs; it returns to here, too */
 static address gotoAddress;
 static int scannedLength;
+#ifdef BC30
+#define which reachedBreak		/* a name for the order of the variables */
+static breakpoint *which;		/* the one that stops the program */
+static breakCondition *namedTest;	/* and the first condition of its rule, or 0: stoppedAt names it */
+#endif
 static taskState jumpBack;
 static unsigned stackAfterCall;			/* when this is SP again, the function has returned */
 static char hiddenByte;			/* what INT 3 has replaced at callingAt */
-#ifdef BC30
-static breakpoint *which;		/* the one that stops the program */
-static breakCondition *whichCondition;	/* and the first condition of its rule, or 0 */
-#endif
 #ifdef TD286
 unsigned programPsp;		/* PROGMEM.C has it in the other programs */
 #else
@@ -987,7 +989,7 @@ int far tryRule(breakRule *r)
 		else if (!stops)
 			statusToShow = 0;
 		else {
-			whichCondition = listItem(r->conditions, 1);
+			namedTest = listItem(r->conditions, 1);
 			programState = PS_BREAKPOINT;
 		}
 		if (!stops)
@@ -1338,7 +1340,7 @@ stepped:
 	} else if (programState == PS_BREAKPOINT || programState == PS_GLOBAL) {
 		int kept = pointKind;
 #ifdef BC30
-		whichCondition = 0;
+		namedTest = 0;
 #endif
 		backOverBreakpoint();
 		isInt3 = 1;
@@ -1466,8 +1468,8 @@ runOn:
 	case PS_ARRIVED:
 		symbolicAddress(&programAt, stoppedAt, which->nameKind);
 #ifdef BC30
-		if (whichCondition && whichCondition->kind == BC_TRUE) {
-			sprintf(scratch, " \"%s\" true", whichCondition->when.test.text);
+		if (namedTest && namedTest->kind == BC_TRUE) {
+			sprintf(scratch, " \"%s\" true", namedTest->when.test.text);
 #else
 		if (which->condition == BC_TRUE) {
 			sprintf(scratch, " \"%s\" true", which->when.test.text);

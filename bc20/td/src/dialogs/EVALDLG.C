@@ -10,6 +10,11 @@
 #include "MODWIN.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
+
+#ifdef BC30
+#define DF_FROM_HISTORY	0		/* no longer a flag: an item that names no kind to paste cannot be typed in */
+#endif
 
 #define EXPRESSION	0		/* the items of the dialog */
 #define RESULT		1
@@ -29,13 +34,13 @@ static int resultType;
 extern dialogItem evaluateItems[];
 dialog evaluateDialog = { { 0, 0 }, { 61, 13 }, 1, 0, 0, 0, 0, evaluateItems };
 dialogItem evaluateItems[] = {
-	{ DI_INPUT, { 1, 0 }, { 46, 3 }, DF_STOP | DF_GROUP, "Expression", 'p', { &oldExpressions }, 167, 4 },
-	{ DI_INPUT, { 1, 5 }, { 46, 1 }, DF_STOP | DF_GROUP | DF_FROM_HISTORY, "Result", 'R', { 0 }, 168, 5 },
-	{ DI_INPUT, { 1, 8 }, { 46, 3 }, DF_STOP | DF_GROUP, "New value", 'N', { 0 }, 169, 3 },
-	{ DI_BUTTON, { 51, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP, "Eval", 'E', { 0 }, 170, 2 },
-	{ DI_BUTTON, { 51, 4 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 0xE3 },
-	{ DI_BUTTON, { 51, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 166, 0xE4 },
-	{ DI_BUTTON, { 51, 9 }, { 6, 0 }, DF_STOP | DF_GROUP, "Modify", 'M', { 0 }, 171, 1 },
+	{ DI_INPUT, { 1, 0 }, { 46, 3 }, DF_STOP | DF_GROUP, "Expression", 'p', INPUT_OF(&oldExpressions, PASTE_ANY), BY_VERSION(167, 169), HT_ENTER_EXPRESSION },
+	{ DI_INPUT, { 1, 5 }, { 46, 1 }, DF_STOP | DF_GROUP | DF_FROM_HISTORY, "Result", 'R', { 0 }, BY_VERSION(168, 170), HT_RESULT },
+	{ DI_INPUT, { 1, 8 }, { 46, 3 }, DF_STOP | DF_GROUP, "New value", 'N', INPUT_OF(0, PASTE_ANY), BY_VERSION(169, 171), HT_ENTER_VALUE },
+	{ DI_BUTTON, { 51, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP, "Eval", 'E', { 0 }, BY_VERSION(170, 172), HT_EVALUATE },
+	{ DI_BUTTON, { 51, 4 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 51, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(166, 168), HT_HELP },
+	{ DI_BUTTON, { 51, 9 }, { 6, 0 }, DF_STOP | DF_GROUP, "Modify", 'M', { 0 }, BY_VERSION(171, 173), HT_NEW_VALUE },
 	{ DI_END }
 };
 char *languageTitles[] = { cText, cText, pascalText, 0, assemblerText, "C++" };	/* by LANGUAGE_ */

@@ -68,6 +68,10 @@ int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* a line 
 extern char startMark;			/* stands before a line of source, behind areaCharacter: whether an area begins there */
 #endif
 void far pascal changeBytes(window *w, fileView *v, list **history);
+#ifdef BC30
+void far pascal writeBytes(window *w, fileView *v, char *bytes, int size);	/* into the file, from the cursor on. BYTES is given up */
+char far byteAtCursor(fileView *v);
+#endif
 extern unsigned char tabSize;		/* a tab goes to its next multiple. The scroll bars move by it, too */
 #define LINE_SIZE	192		/* longer lines are cut off */
 

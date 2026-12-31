@@ -58,6 +58,13 @@ typedef struct {
 #define PARTS_PANE	1
 #define METHODS_PANE	2		/* only when the methods show */
 
+/* the arguments of newFunctionPane() for a list that only has lines and their number */
+#ifdef BC30
+#define PANE_OF(text, count)	(lineText)(text), (lineCounter)(count), 0
+#else
+#define PANE_OF(text, count)	(lineText)(text), 0, (lineCounter)(count)
+#endif
+
 #define ASK_VARIABLE	27		/* headings: "Enter variable to inspect" */
 #define ASK_CAST	28		/* "Enter type cast" */
 #define VALUE_HELP	BY_VERSION(152, 154)
@@ -122,37 +129,37 @@ char newExpressionText[] = "New expression";
 extern menuItem valueItems[], classItems[], methodItems[];
 menu valueMenu = { valueItems, 0, 0, 0, ML_BAR, 'C' - '@' };
 menuItem valueItems[] = {
-	{ rangeText, 'R', changeRange, 0, MF_ASKS, 340, 0, 0, MI_CLOSES, 36 },
-	{ changeText, 'C', changePart, 0, MF_ASKS, 242, 0, 1, MI_CLOSES, 37 },
-	{ inspectText, 'I', inspectSelectedPart, 0, 0, 241, 0, 0, MI_CLOSES, 41 },
-	{ descendText, 'D', descendThePart, 0, 0, 243, 0, 0, MI_CLOSES, 42 },
-	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, 359, 0, 0, MI_CLOSES, 43 },
-	{ "Type cast", 'T', changeType, 0, MF_ASKS, 244, 0, 0, MI_CLOSES, 44 },
+	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
+	{ changeText, 'C', changePart, 0, MF_ASKS, BY_VERSION(242, 244), 0, 1, MI_CLOSES, 37 },
+	{ inspectText, 'I', inspectSelectedPart, 0, 0, BY_VERSION(241, 243), 0, 0, MI_CLOSES, 41 },
+	{ descendText, 'D', descendThePart, 0, 0, BY_VERSION(243, 245), 0, 0, MI_CLOSES, 42 },
+	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, BY_VERSION(359, 370), 0, 0, MI_CLOSES, 43 },
+	{ "Type cast", 'T', changeType, 0, MF_ASKS, BY_VERSION(244, 246), 0, 0, MI_CLOSES, 44 },
 	{ 0 }
 };
 menu classMenu = { classItems, 0, 0, 0, ML_BAR, 'C' - '@' };
 menuItem classItems[] = {
-	{ rangeText, 'R', changeRange, 0, MF_ASKS, 340, 0, 0, MI_CLOSES, 36 },
-	{ changeText, 'C', changePart, 0, MF_ASKS, 242, 0, 0, MI_CLOSES, 37 },
-	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, 536, 0, 0, MI_SETTING, 38 },
-	{ showInheritedText, 'S', (menuCommand)toggleInheritedMembers, parentsYesOrNo, 0, 538, 0, 1, MI_SETTING, 39 },
-	{ inspectText, 'I', inspectSelectedPart, 0, 0, 241, 0, 0, MI_CLOSES, 41 },
-	{ descendText, 'D', descendThePart, 0, 0, 243, 0, 0, MI_CLOSES, 42 },
-	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, 359, 0, 0, MI_CLOSES, 43 },
-	{ "Type cast", 'T', changeType, 0, MF_ASKS, 244, 0, 0, MI_CLOSES, 44 },
-	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
+	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
+	{ changeText, 'C', changePart, 0, MF_ASKS, BY_VERSION(242, 244), 0, 0, MI_CLOSES, 37 },
+	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, BY_VERSION(536, 546), 0, 0, MI_SETTING, 38 },
+	{ showInheritedText, 'S', (menuCommand)toggleInheritedMembers, parentsYesOrNo, 0, BY_VERSION(538, 548), 0, 1, MI_SETTING, 39 },
+	{ inspectText, 'I', inspectSelectedPart, 0, 0, BY_VERSION(241, 243), 0, 0, MI_CLOSES, 41 },
+	{ descendText, 'D', descendThePart, 0, 0, BY_VERSION(243, 245), 0, 0, MI_CLOSES, 42 },
+	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, BY_VERSION(359, 370), 0, 0, MI_CLOSES, 43 },
+	{ "Type cast", 'T', changeType, 0, MF_ASKS, BY_VERSION(244, 246), 0, 0, MI_CLOSES, 44 },
+	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, BY_VERSION(537, 547), 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
 menu methodsMenu = { methodItems, 0, 0, 0, ML_BAR, 0 };
 menuItem methodItems[] = {
-	{ rangeText, 'R', changeRange, 0, MF_ASKS, 340, 0, 0, MI_CLOSES, 36 },
-	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, 536, 0, 0, MI_SETTING, 38 },
-	{ showInheritedText, 'S', (menuCommand)toggleInheritedMembers, parentsYesOrNo, 0, 538, 0, 1, MI_SETTING, 39 },
-	{ inspectText, 'I', inspectSelectedPart, 0, 0, 241, 0, 0, MI_CLOSES, 41 },
-	{ descendText, 'D', descendThePart, 0, 0, 243, 0, 0, MI_CLOSES, 42 },
-	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, 359, 0, 0, MI_CLOSES, 43 },
-	{ "Type cast", 'T', changeType, 0, MF_ASKS, 244, 0, 0, MI_CLOSES, 44 },
-	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, 537, 0, 0, MI_CLOSES, 40 },
+	{ rangeText, 'R', changeRange, 0, MF_ASKS, BY_VERSION(340, 351), 0, 0, MI_CLOSES, 36 },
+	{ "Methods             ", 'M', (menuCommand)toggleMethodPanes, methodsText, 0, BY_VERSION(536, 546), 0, 0, MI_SETTING, 38 },
+	{ showInheritedText, 'S', (menuCommand)toggleInheritedMembers, parentsYesOrNo, 0, BY_VERSION(538, 548), 0, 1, MI_SETTING, 39 },
+	{ inspectText, 'I', inspectSelectedPart, 0, 0, BY_VERSION(241, 243), 0, 0, MI_CLOSES, 41 },
+	{ descendText, 'D', descendThePart, 0, 0, BY_VERSION(243, 245), 0, 0, MI_CLOSES, 42 },
+	{ newExpressionText, 'N', newExpression, 0, MF_ASKS, BY_VERSION(359, 370), 0, 0, MI_CLOSES, 43 },
+	{ "Type cast", 'T', changeType, 0, MF_ASKS, BY_VERSION(244, 246), 0, 0, MI_CLOSES, 44 },
+	{ hierarchyTitle, 'H', hierarchyOfType, 0, 0, BY_VERSION(537, 547), 0, 0, MI_CLOSES, 40 },
 	{ 0 }
 };
 #define INSPECTOR_HELP	BY_VERSION(139, 142)
@@ -695,9 +702,9 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			i->ownTypes = newZeroed(OWN_SIZE(type));
 			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
 		}
-		if ((i->parts = newFunctionPane((lineText)partLineAt, 0, (lineCounter)countPartLines, w)) == 0)
+		if ((i->parts = newFunctionPane(PANE_OF(partLineAt, countPartLines), w)) == 0)
 			return noRoomForWindow(w);
-		if ((i->methodLines = newFunctionPane((lineText)methodsLineText, 0, (lineCounter)countMethods, w)) == 0)
+		if ((i->methodLines = newFunctionPane(PANE_OF(methodsLineText, countMethods), w)) == 0)
 			return noRoomForWindow(w);
 		i->parts->top = i->parts->line = 1;
 		i->name = copyText(title ? title : noText);
@@ -1020,7 +1027,11 @@ int far changeType(window *w)
 	LAYOUTS
 	inspector *i;
 
-	if ((text = askTextDialog(&headings[ASK_CAST], &typedCastNames, 0, 1)) != 0) {
+	if ((text = askTextDialog(&headings[ASK_CAST], &typedCastNames, 0, 1
+#ifdef BC30
+	    , PASTE_ANY
+#endif
+	    )) != 0) {
 		int type;
 
 		i = w->data;

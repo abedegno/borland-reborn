@@ -4,6 +4,8 @@
 ; td286 bc30 part: 0667-0683
 ; td286l: 0000
 ; td286l part: 04E2-04FE
+; td286l bc30: 0000
+; td286l bc30 part: 04CC-04E8
 ; SCOPY.ASM: SCOPY@: copies a structure of CX bytes, for the compiler. Both addresses are on the stack, the
 ; destination pushed first, and it removes them. A module of the library's segment, and the library's own: SCOPY
 ; of Turbo C 2.01's library has the same bytes.

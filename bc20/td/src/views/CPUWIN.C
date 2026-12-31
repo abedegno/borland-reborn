@@ -20,26 +20,13 @@
 #include "REMOTE.H"
 #include "BREAKS.H"
 #include "INSPECT.H"
-#include "CPUWIN.H"
+#include "CPUPARTS.H"
 #include "MODWIN.H"
 #include "TOOLS.H"
-
-/* the numbers of the panes of a CPU window. In the other windows the registers, flags and data have others */
-#define CODE_PANE	1
-#define REGISTERS_PANE	2
-#define FLAGS_PANE	3
-#define STACK_PANE	4
-#define DATA_PANE	5
-
-#define CPU_386		3		/* cpuType */
-
-/* columns of a line of memory */
-#define TEXT_COLUMN	10		/* what follows the address begins here */
-#define ARROW_PLACE	9		/* of a line of code: the arrow at the program's place */
-#define HEX_COLUMNS	15		/* the bytes of an instruction, when there is room for them */
-#define WIDE_CODE	40		/* a pane wider than this has it */
-#define WIDE_DATA	70		/* and one wider than this shows twice as many data in a line */
-#define LINE_ROOM	80
+#ifdef BC30
+#include "DIALOG.H"
+#include "CLIPBRD.H"
+#endif
 
 /* messages in errors */
 #define NO_SEARCH	BY_VERSION(22, 19)		/* "No previous search expression" */
@@ -55,16 +42,7 @@
 #define ASK_INSTRUCTION	7		/* "Enter instruction to assemble" */
 #define ASK_REGISTER	9		/* "Enter new value" */
 
-/* what the data are shown as: cpuData.display */
-#define DA_BYTES	0
-#define DA_WORDS	1
-#define DA_LONGS	2
-#define DA_COMP		3
-#define DA_FLOAT	4
-#define DA_REAL		5
-#define DA_DOUBLE	6
-#define DA_EXTENDED	7
-
+#ifndef BC30
 /* Six functions that only this file uses are called above their definitions. In TD.EXE they are public: the two overlays of this
    file reach each other through their stubs. Turbo Debugger 286 has the file as one module and calls them with `push cs' and a near
    call, which Turbo C 2.01 makes for a function that it has not seen yet only when that was declared static */
@@ -79,16 +57,17 @@ FOR_FILE int far trackMemoryBars(window *w, memoryPane *p, int what);
 FOR_FILE void far redrawLinesOfMemory(window *w, memoryPane *p, int what);
 FOR_FILE int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key);
 FOR_FILE void far showLineOfProgram(window *w);
+#else
+#define FOR_FILE
+#endif
 
 char screenRows[3] = { 15, 29, 35 };	/* lines that the code pane can have on a screen of 25, 43 and more lines */
+#ifndef BC30
 char itemWidths[8] = { 3, 5, 9, 22, 22, 22, 22, 22 };	/* columns that a value takes */
+#endif
 char followText[] = "Follow";
 
-typedef struct {
-	char *name;
-	unsigned *value;
-} registerEntry;
-#define LONG_ONES	8		/* the first of registers386[] have 32 bits */
+#ifndef BC30
 #define VALUE(r)	(unsigned *)&regsOfDebuggee.r
 registerEntry registers86[13] = {
 	{ axText, VALUE(eax) }, { bxText, VALUE(ebx) }, { cxText, VALUE(ecx) }, { dxText, VALUE(edx) }, { siText, VALUE(esi) },
@@ -101,14 +80,21 @@ registerEntry registers386[15] = {
 	{ fsText, VALUE(fs) }, { gsText, VALUE(gs) }, { ssText, VALUE(ss) }, { csText, VALUE(cs) }, { ipText, VALUE(ip) }
 };
 
-/* the fixed numbers of two more types */
-#define TYPE_EXTENDED	0x10
-#define TYPE_REAL48	0x11
+#endif
+
 /* by DA_ */
+#ifdef BC30
+#define itemTypes	typesToAssign	/* a table of this file; CPUPANES.C has another one, that is the same */
+static
+#endif
 char itemTypes[8] = { TYPE_UCHAR, TYPE_UINT, TYPE_ULONG, TYPE_COMP, TYPE_FLOAT, TYPE_REAL48, TYPE_DOUBLE, TYPE_EXTENDED };
+#ifndef BC30
 char itemKinds[8] = { TID_UCHAR, TID_UINT, TID_ULONG, TID_SQUAD, TID_FLOAT, TID_REAL48, TID_DOUBLE, TID_EXTENDED };
+#endif
 char longByDefault = -1;		/* the last choice of "Registers 32-bit"; -1: none yet */
+#ifndef BC30
 char lineBytes[8] = { 8, 8, 8, 8, 8, 6, 8, 10 };	/* bytes in a line, or in half of a wide one */
+#endif
 
 extern menuItem registersItems[], portItems[], blockItems[], codeItems[], formatItems[], followItems[], dumpItems[];
 extern menuItem stackItems[], flagItems[];
@@ -116,90 +102,90 @@ extern menuItem stackItems[], flagItems[];
 
 menu registersMenu = { registersItems, 0, 0, 0, 1, CTRL('C') };
 menuItem registersItems[] = {
-	{ "Increment", 'I', DO(incrementRegister), 252, 0, 0, MI_CLOSES, HT_REGISTER_INCREMENT },
-	{ "Decrement", 'D', DO(reduceRegisterByOne), 253, 0, 0, MI_CLOSES, HT_REGISTER_DECREMENT },
-	{ zeroText, 'Z', DO(clearARegister), 254, 0, 0, MI_CLOSES, HT_REGISTER_ZERO },
-	{ changeText, 'C', DO_ASKS(changeInRegister), 255, 0, 0, MI_CLOSES, HT_REGISTER_CHANGE },
-	{ "Registers 32-bit  Off", 'R', (menuCommand)alter32Bits, registersSetting, 0, 383, 0, 0, MI_SETTING, HT_REGISTER_32_BIT },
+	{ "Increment", 'I', DO(incrementRegister), BY_VERSION(252, 254), 0, 0, MI_CLOSES, HT_REGISTER_INCREMENT },
+	{ "Decrement", 'D', DO(reduceRegisterByOne), BY_VERSION(253, 255), 0, 0, MI_CLOSES, HT_REGISTER_DECREMENT },
+	{ zeroText, 'Z', DO(clearARegister), BY_VERSION(254, 256), 0, 0, MI_CLOSES, HT_REGISTER_ZERO },
+	{ changeText, 'C', DO_ASKS(changeInRegister), BY_VERSION(255, 257), 0, 0, MI_CLOSES, HT_REGISTER_CHANGE },
+	{ "Registers 32-bit  Off", 'R', (menuCommand)alter32Bits, registersSetting, 0, BY_VERSION(383, 394), 0, 0, MI_SETTING, HT_REGISTER_32_BIT },
 	{ 0 }
 };
 menu portMenu = { portItems };
 menuItem portItems[] = {
-	{ "In byte", 'I', DO_ASKS(readBytePort), 193, 0, 0, MI_CLOSES, HT_IO_IN_BYTE },
-	{ "Out byte", 'O', DO_ASKS(sendPortByte), 194, 0, 0, MI_CLOSES, HT_IO_OUT_BYTE },
-	{ "Read word", 'R', DO_ASKS(inWord), 195, 0, 0, MI_CLOSES, HT_IO_READ_WORD },
-	{ "Write word", 'W', DO_ASKS(sendPortWord), 196, 0, 0, MI_CLOSES, HT_IO_WRITE_WORD },
+	{ "In byte", 'I', DO_ASKS(readBytePort), BY_VERSION(193, 195), 0, 0, MI_CLOSES, HT_IO_IN_BYTE },
+	{ "Out byte", 'O', DO_ASKS(sendPortByte), BY_VERSION(194, 196), 0, 0, MI_CLOSES, HT_IO_OUT_BYTE },
+	{ "Read word", 'R', DO_ASKS(inWord), BY_VERSION(195, 197), 0, 0, MI_CLOSES, HT_IO_READ_WORD },
+	{ "Write word", 'W', DO_ASKS(sendPortWord), BY_VERSION(196, 198), 0, 0, MI_CLOSES, HT_IO_WRITE_WORD },
 	{ 0 }
 };
 menu blockMenu = { blockItems };
 menuItem blockItems[] = {
-	{ "Clear", 'C', DO_ASKS(clearBlock), 204, 0, 0, MI_CLOSES, HT_BLOCK_CLEAR },
-	{ "Move", 'M', DO_ASKS(moveMemoryBlock), 205, 0, 0, MI_CLOSES, HT_BLOCK_MOVE },
-	{ "Set", 'S', DO_ASKS(fillMemoryBlock), 206, 0, 0, MI_CLOSES, HT_BLOCK_SET },
-	{ "Read", 'R', DO_ASKS(loadBlock), 207, 0, 0, MI_CLOSES, HT_BLOCK_READ },
-	{ "Write", 'W', DO_ASKS(storeToFile), 208, 0, 0, MI_CLOSES, HT_BLOCK_WRITE },
+	{ "Clear", 'C', DO_ASKS(clearBlock), BY_VERSION(204, 206), 0, 0, MI_CLOSES, HT_BLOCK_CLEAR },
+	{ "Move", 'M', DO_ASKS(moveMemoryBlock), BY_VERSION(205, 207), 0, 0, MI_CLOSES, HT_BLOCK_MOVE },
+	{ "Set", 'S', DO_ASKS(fillMemoryBlock), BY_VERSION(206, 208), 0, 0, MI_CLOSES, HT_BLOCK_SET },
+	{ "Read", 'R', DO_ASKS(loadBlock), BY_VERSION(207, 209), 0, 0, MI_CLOSES, HT_BLOCK_READ },
+	{ "Write", 'W', DO_ASKS(storeToFile), BY_VERSION(208, 210), 0, 0, MI_CLOSES, HT_BLOCK_WRITE },
 	{ 0 }
 };
 menu codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
 menuItem codeItems[] = {
-	{ gotoText, 'G', DO_ASKS(requestCode), 184, 0, 0, MI_CLOSES, HT_CODE_GOTO },
-	{ originText, 'O', DO(cpuToOrigin), 185, 0, 0, MI_CLOSES, HT_CODE_ORIGIN },
-	{ followText, 'F', DO(followToTargetOfJump), 186, 0, 0, MI_CLOSES, HT_CODE_FOLLOW },
-	{ "Caller", 'C', DO(callerInCode), 187, 0, 0, MI_CLOSES, HT_CODE_CALLER },
-	{ previousText, 'P', DO(moveToPreviousCode), 188, 0, 0, MI_CLOSES, HT_CODE_PREVIOUS },
-	{ searchText, 'S', DO_ASKS(searchCode), 189, 0, 0, MI_CLOSES, HT_CODE_SEARCH },
-	{ "View source", 'V', DO(showSourceOfCode), 197, 0, 0, MI_CLOSES, HT_CODE_VIEW_SOURCE },
-	{ "Mixed       On", 'M', (menuCommand)alterMix, mixingSetting, 0, 190, 0, 1, MI_SETTING, HT_CODE_MIXED },
-	{ "New cs:ip", 'N', DO(continueHere), 366, 0, 0, MI_CLOSES, HT_CODE_NEW_CS_IP },
-	{ "Assemble", 'A', DO_ASKS(assembleOneLine), 191, 0, 0, MI_CLOSES, HT_CODE_ASSEMBLE },
-	{ "I/O", 'I', OPEN_ARROW(portMenu), 192, 1, 0, MI_RUNS, HT_CODE_IO },
+	{ gotoText, 'G', DO_ASKS(requestCode), BY_VERSION(184, 186), 0, 0, MI_CLOSES, HT_CODE_GOTO },
+	{ originText, 'O', DO(cpuToOrigin), BY_VERSION(185, 187), 0, 0, MI_CLOSES, HT_CODE_ORIGIN },
+	{ followText, 'F', DO(followToTargetOfJump), BY_VERSION(186, 188), 0, 0, MI_CLOSES, HT_CODE_FOLLOW },
+	{ "Caller", 'C', DO(callerInCode), BY_VERSION(187, 189), 0, 0, MI_CLOSES, HT_CODE_CALLER },
+	{ previousText, 'P', DO(moveToPreviousCode), BY_VERSION(188, 190), 0, 0, MI_CLOSES, HT_CODE_PREVIOUS },
+	{ searchText, 'S', DO_ASKS(searchCode), BY_VERSION(189, 191), 0, 0, MI_CLOSES, HT_CODE_SEARCH },
+	{ "View source", 'V', DO(showSourceOfCode), BY_VERSION(197, 199), 0, 0, MI_CLOSES, HT_CODE_VIEW_SOURCE },
+	{ "Mixed       On", 'M', (menuCommand)alterMix, mixingSetting, 0, BY_VERSION(190, 192), 0, 1, MI_SETTING, HT_CODE_MIXED },
+	{ "New cs:ip", 'N', DO(continueHere), BY_VERSION(366, 377), 0, 0, MI_CLOSES, HT_CODE_NEW_CS_IP },
+	{ "Assemble", 'A', DO_ASKS(assembleOneLine), BY_VERSION(191, 193), 0, 0, MI_CLOSES, HT_CODE_ASSEMBLE },
+	{ "I/O", 'I', OPEN_ARROW(portMenu), BY_VERSION(192, 194), 1, 0, BY_VERSION(MI_RUNS, MI_CLOSES), HT_CODE_IO },
 	{ 0 }
 };
 menu formatMenu = { formatItems };
 menuItem formatItems[] = {
-	{ "Byte", 'B', DO(useByteFormat), 209, 0, 0, MI_CLOSES, HT_AS_BYTES },
-	{ "Word", 'W', DO(showWords), 210, 0, 0, MI_CLOSES, HT_AS_WORDS },
-	{ "Long", 'L', DO(putLongs), 211, 0, 0, MI_CLOSES, HT_AS_LONGS },
-	{ "Comp", 'C', DO(putComp), 212, 0, 0, MI_CLOSES, HT_AS_COMP },
-	{ "Float", 'F', DO(showAsFloat), 213, 0, 0, MI_CLOSES, HT_AS_FLOAT },
-	{ "Real", 'R', DO(putReals), 214, 0, 0, MI_CLOSES, HT_AS_REAL },
-	{ "Double", 'D', DO(putAsDoubles), 215, 0, 0, MI_CLOSES, HT_AS_DOUBLE },
-	{ "Extended", 'E', DO(showDataAsExtended), 216, 0, 0, MI_CLOSES, HT_AS_EXTENDED },
+	{ "Byte", 'B', DO(useByteFormat), BY_VERSION(209, 211), 0, 0, MI_CLOSES, HT_AS_BYTES },
+	{ "Word", 'W', DO(showWords), BY_VERSION(210, 212), 0, 0, MI_CLOSES, HT_AS_WORDS },
+	{ "Long", 'L', DO(putLongs), BY_VERSION(211, 213), 0, 0, MI_CLOSES, HT_AS_LONGS },
+	{ "Comp", 'C', DO(putComp), BY_VERSION(212, 214), 0, 0, MI_CLOSES, HT_AS_COMP },
+	{ "Float", 'F', DO(showAsFloat), BY_VERSION(213, 215), 0, 0, MI_CLOSES, HT_AS_FLOAT },
+	{ "Real", 'R', DO(putReals), BY_VERSION(214, 216), 0, 0, MI_CLOSES, HT_AS_REAL },
+	{ "Double", 'D', DO(putAsDoubles), BY_VERSION(215, 217), 0, 0, MI_CLOSES, HT_AS_DOUBLE },
+	{ "Extended", 'E', DO(showDataAsExtended), BY_VERSION(216, 218), 0, 0, MI_CLOSES, HT_AS_EXTENDED },
 	{ 0 }
 };
 menu followMenu = { followItems };
 menuItem followItems[] = {
-	{ "Near code", 'N', DO(jumpToNearTarget), 575, 0, 0, MI_CLOSES, HT_CODE_FROM_NEAR },
-	{ "Far code", 'F', DO(jumpToFarTarget), 576, 0, 1, MI_CLOSES, HT_CODE_FROM_FAR },
-	{ "Offset to data", 'O', DO(goToOffset), 577, 0, 0, MI_CLOSES, HT_DATA_FROM_OFFSET },
-	{ "Segment:offset to data", 'S', DO(showFarPointerToData), 578, 0, 0, MI_CLOSES, HT_DATA_FROM_FAR },
-	{ "Base segment:0 to data", 'B', DO(takeSegmentBase), 579, 0, 0, MI_CLOSES, HT_DATA_FROM_SEGMENT },
+	{ "Near code", 'N', DO(jumpToNearTarget), BY_VERSION(575, 589), 0, 0, MI_CLOSES, HT_CODE_FROM_NEAR },
+	{ "Far code", 'F', DO(jumpToFarTarget), BY_VERSION(576, 590), 0, 1, MI_CLOSES, HT_CODE_FROM_FAR },
+	{ "Offset to data", 'O', DO(goToOffset), BY_VERSION(577, 591), 0, 0, MI_CLOSES, HT_DATA_FROM_OFFSET },
+	{ "Segment:offset to data", 'S', DO(showFarPointerToData), BY_VERSION(578, 592), 0, 0, MI_CLOSES, HT_DATA_FROM_FAR },
+	{ "Base segment:0 to data", 'B', DO(takeSegmentBase), BY_VERSION(579, 593), 0, 0, MI_CLOSES, HT_DATA_FROM_SEGMENT },
 	{ 0 }
 };
 menu dumpMenu = { dumpItems, 0, 0, 0, 1, CTRL('C') };
 menuItem dumpItems[] = {
-	{ gotoText, 'G', DO_ASKS(chooseDataFrom), 198, 0, 0, MI_CLOSES, HT_DATA_GOTO },
-	{ searchText, 'S', DO_ASKS(locateBytesInDump), 199, 0, 0, MI_CLOSES, HT_DATA_SEARCH },
-	{ nextText, 'N', DO(nextInData), 200, 0, 0, MI_CLOSES, HT_DATA_NEXT },
-	{ changeText, 'C', DO_ASKS(changeDump), 217, 0, 0, MI_CLOSES, HT_DATA_CHANGE },
-	{ followText, 'F', OPEN_ARROW(followMenu), 218, 1, 0, MI_CLOSES, HT_DATA_FOLLOW },
-	{ previousText, 'P', DO(oldDataShown), 201, 0, 1, MI_CLOSES, HT_DATA_PREVIOUS },
-	{ "Display as", 'D', OPEN_ARROW(formatMenu), 202, 1, 0, MI_CLOSES, HT_DATA_DISPLAY_AS },
-	{ "Block", 'B', OPEN_ARROW(blockMenu), 203, 1, 0, MI_CLOSES, HT_DATA_BLOCK },
+	{ gotoText, 'G', DO_ASKS(chooseDataFrom), BY_VERSION(198, 200), 0, 0, MI_CLOSES, HT_DATA_GOTO },
+	{ searchText, 'S', DO_ASKS(locateBytesInDump), BY_VERSION(199, 201), 0, 0, MI_CLOSES, HT_DATA_SEARCH },
+	{ nextText, 'N', DO(nextInData), BY_VERSION(200, 202), 0, 0, MI_CLOSES, HT_DATA_NEXT },
+	{ changeText, 'C', DO_ASKS(changeDump), BY_VERSION(217, 219), 0, 0, MI_CLOSES, HT_DATA_CHANGE },
+	{ followText, 'F', OPEN_ARROW(followMenu), BY_VERSION(218, 220), 1, 0, MI_CLOSES, HT_DATA_FOLLOW },
+	{ previousText, 'P', DO(oldDataShown), BY_VERSION(201, 203), 0, 1, MI_CLOSES, HT_DATA_PREVIOUS },
+	{ "Display as", 'D', OPEN_ARROW(formatMenu), BY_VERSION(202, 204), 1, 0, MI_CLOSES, HT_DATA_DISPLAY_AS },
+	{ "Block", 'B', OPEN_ARROW(blockMenu), BY_VERSION(203, 205), 1, 0, MI_CLOSES, HT_DATA_BLOCK },
 	{ 0 }
 };
 menu stackMenu = { stackItems, 0, 0, 0, 1, CTRL('C') };
 menuItem stackItems[] = {
-	{ gotoText, 'G', DO_ASKS(askForStackAddress), 219, 0, 0, MI_CLOSES, HT_STACK_GOTO },
-	{ originText, 'O', DO(stackOrigin), 220, 0, 0, MI_CLOSES, HT_STACK_ORIGIN },
-	{ followText, 'F', DO(findStackPointedAt), 221, 0, 0, MI_CLOSES, HT_STACK_FOLLOW },
-	{ previousText, 'P', DO(moveToPreviousStack), 222, 0, 0, MI_CLOSES, HT_STACK_PREVIOUS },
-	{ changeText, 'C', DO_ASKS(modifyStackItem), 223, 0, 0, MI_CLOSES, HT_STACK_CHANGE },
+	{ gotoText, 'G', DO_ASKS(askForStackAddress), BY_VERSION(219, 221), 0, 0, MI_CLOSES, HT_STACK_GOTO },
+	{ originText, 'O', DO(stackOrigin), BY_VERSION(220, 222), 0, 0, MI_CLOSES, HT_STACK_ORIGIN },
+	{ followText, 'F', DO(findStackPointedAt), BY_VERSION(221, 223), 0, 0, MI_CLOSES, HT_STACK_FOLLOW },
+	{ previousText, 'P', DO(moveToPreviousStack), BY_VERSION(222, 224), 0, 0, MI_CLOSES, HT_STACK_PREVIOUS },
+	{ changeText, 'C', DO_ASKS(modifyStackItem), BY_VERSION(223, 225), 0, 0, MI_CLOSES, HT_STACK_CHANGE },
 	{ 0 }
 };
 menu flagsMenu = { flagItems, 0, 0, 0, 1, 0 };
 menuItem flagItems[] = {
-	{ toggleText, 'T', DO(alterSelectedFlag), 370, 0, 0, MI_CLOSES, HT_FLAG_TOGGLE },
+	{ toggleText, 'T', DO(alterSelectedFlag), BY_VERSION(370, 381), 0, 0, MI_CLOSES, HT_FLAG_TOGGLE },
 	{ 0 }
 };
 #define CPU_HELP	BY_VERSION(127, 130)
@@ -207,11 +193,19 @@ menuItem flagItems[] = {
 #define DATA_HELP	BY_VERSION(129, 132)
 #define STACK_HELP	BY_VERSION(130, 133)
 #define FLAGS_HELP	BY_VERSION(131, 134)
+#ifdef BC30
+paneType registersKind = { showRegisters, pressedInRegisters, clipOfCpuRegisters, scrollRegisterList, &registersMenu, 0, CPU_HELP };
+paneType codeKind = { showProgramCode, codePaneTakesKey, clipOfCode, selectInCode, &codeMenu, 0, CODE_HELP };
+paneType dumpKind = { showDumpInPane, keyDump, clipOfData, placeDataCursor, &dumpMenu, 0, DATA_HELP };
+paneType stackKind = { showStackRows, stackGetsKey, clipOfStack, selectInStack, &stackMenu, 0, STACK_HELP };
+paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, clipOfFlags, flagsPaneSelected, &flagsMenu, 0, FLAGS_HELP };
+#else
 paneType registersKind = { showRegisters, pressedInRegisters, 0, scrollRegisterList, &registersMenu, CPU_HELP };
 paneType codeKind = { showProgramCode, codePaneTakesKey, 0, selectInCode, &codeMenu, CODE_HELP };
 paneType dumpKind = { showDumpInPane, keyDump, 0, placeDataCursor, &dumpMenu, DATA_HELP };
 paneType stackKind = { showStackRows, stackGetsKey, 0, selectInStack, &stackMenu, STACK_HELP };
 paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, 0, flagsPaneSelected, &flagsMenu, FLAGS_HELP };
+#endif
 
 /* what was typed before in the boxes that ask for bytes or an instruction to look for in the code, an instruction to assemble, a
    register's value, bytes to look for in the data, an address in the code, the data and the stack, and new bytes for the data.
@@ -224,13 +218,16 @@ static list *codePlaces;
 static list *dataPlaces;
 static list *stackTargets;
 static list *dataToStore;
+#ifndef BC30
 static char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
 static char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
+#endif
 
 #ifndef TDW
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 /* how many times lineBytes[] a line of the data pane has */
 int far pascal dataHalves(window *w, char display)
 {
@@ -889,6 +886,7 @@ void far cpuRegistersAreChanged(void)
 		changeOfKind(w, W_CPU);
 	}
 }
+#endif
 
 #ifndef TDW
 #pragma codeseg
@@ -903,6 +901,9 @@ int far alterSelectedFlag(window *w)
 	FLAGS16 ^= flagMasks[n];
 	cpuRegistersAreChanged();
 	changedKind(W_REGISTERS);
+#ifdef BC30
+	changedKind(W_CLIPBOARD);
+#endif
 	return 1;
 }
 
@@ -910,6 +911,7 @@ int far alterSelectedFlag(window *w)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 /* SP becomes the last line of the stack pane. Higher addresses are above */
 void far showStackAtPointer(window *w, unsigned sp)
 {
@@ -935,16 +937,33 @@ void far showDataPaneAgain(window *w)
 	showDumpInPane(w, PS_DRAW);
 	changePane(w, d->dataPane);
 }
+#endif
 
 #ifndef TDW
 #pragma codeseg
 #endif
 
+#ifdef BC30
+/* the line with the cursor keeps its address when the lines get another length */
+static void far showDataAs(int display)
+{
+	int before, now;
+	cpuData *d = CPU(frontWindow);
+
+	before = dataHalves(frontWindow, d->display) * lineBytes[d->display];
+	d->display = display;
+	now = dataHalves(frontWindow, display) * lineBytes[display];
+	if (now != before)
+		d->data.at.offset += d->data.row * (before - now);
+	showDataPaneAgain(frontWindow);
+}
+#else
 static void far showDataAs(int display)
 {
 	CPU(frontWindow)->display = display;
 	showDataPaneAgain(frontWindow);
 }
+#endif
 
 void far useByteFormat(void)
 {
@@ -990,6 +1009,7 @@ void far showDataAsExtended(void)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 /* make COUNT lines anew, from FIRST on */
 void far prepareLineTexts(window *w, memoryPane *p, int first, int count)
 {
@@ -1415,6 +1435,7 @@ static int near pascal byteAtColumn(int column, char display, char *character, c
 	}
 	return n * lineBytes[display] / lineItems[display];
 }
+#endif
 
 static void far redrawStack(window *w)
 {
@@ -1422,6 +1443,13 @@ static void far redrawStack(window *w)
 	showStackRows(w, PS_DRAW);
 	changePane(w, STACK_PANE);
 }
+
+/* a line with an address: a clip can be pasted, and is entered at once */
+#ifdef BC30
+#define ASK_PLACE(title, history) editWithHistory(title, history, 0, PASTE_LOCATION | PASTE_ENTERS)
+#else
+#define ASK_PLACE(title, history) askText(title, history)
+#endif
 
 static void near sayNotLoaded(void)
 {
@@ -1443,7 +1471,7 @@ void far askForStackAddress(window *w)
 	address to;
 	cpuData *d;
 
-	text = askText(&headings[ASK_STACK], &stackTargets);
+	text = ASK_PLACE(&headings[ASK_STACK], &stackTargets);
 	if (text && evaluateAddress(text, &to, programStack)) {
 		d = CPU(w);
 		if (adjustSegment(&to.segment)) {
@@ -1457,7 +1485,11 @@ void far askForStackAddress(window *w)
 	}
 }
 
+#ifndef BC30
 static void near pascal selectedWord(address *to, cpuData *d)
+#else
+void far pascal selectedWord(address *to, cpuData *d)
+#endif
 {
 	*to = d->stack.at;
 	to->offset -= d->stack.row * 2;
@@ -1500,6 +1532,7 @@ void far modifyStackItem(window *w)
 }
 
 /* what the cursor of the data pane is on; the answer is that of byteAtColumn() for CHARACTER */
+#ifndef BC30
 static int near pascal selectedData(address *to, window *w)
 {
 	char display;
@@ -1514,6 +1547,7 @@ static int near pascal selectedData(address *to, window *w)
 		+ byteAtColumn(d->data.column, display, &character, &digit, columns);
 	return character;
 }
+#endif
 
 /* bug (read, not run): moves four bytes too many. It does no harm: they come from the fields behind previousData, and go to
    the last entry, which is filled at once */
@@ -1538,7 +1572,7 @@ void far chooseDataFrom(window *w)
 	address to;
 	cpuData *d;
 
-	text = askText(&headings[ASK_DATA], &dataPlaces);
+	text = ASK_PLACE(&headings[ASK_DATA], &dataPlaces);
 	if (text) {
 		d = CPU(w);
 		if (evaluateAddress(text, &to, d->data.at.segment)) {
@@ -1646,6 +1680,7 @@ void far changeDump(window *w)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 void far pascal drawCodePaneAgain(window *w)
 {
 	if (!(w->flags & WF_CHANGED)) {
@@ -1702,6 +1737,7 @@ again:
 		showProgramCode(w, PS_ENTER);
 	}
 }
+#endif
 
 #ifndef TDW
 #pragma codeseg
@@ -1940,7 +1976,7 @@ void far requestCode(window *w)
 	address to;
 	char *text;
 
-	text = askText(&headings[ASK_CODE], &codePlaces);
+	text = ASK_PLACE(&headings[ASK_CODE], &codePlaces);
 	if (text && evaluateAddress(text, &to, CPU(w)->code.at.segment)) {
 		if (adjustSegment(&to.segment))
 			goToCode(w, &to, 1);
@@ -2031,6 +2067,12 @@ static void near registersSet(void)
 	programChanged();
 }
 
+#ifdef BC30
+#define PLACE_OF_REGISTER(table, i)	(unsigned *)((char *)&regsOfDebuggee + table[i].place)
+#else
+#define PLACE_OF_REGISTER(table, i)	table[i].value
+#endif
+
 /* N 0: it becomes 0 */
 static void near pascal addToRegister(window *w, int n)
 {
@@ -2038,7 +2080,7 @@ static void near pascal addToRegister(window *w, int n)
 	cpuData *d = CPU(w);
 	long *l;
 
-	l = (long *)registers386[i = d->registers->line - 1].value;
+	l = (long *)PLACE_OF_REGISTER(registers386, i = d->registers->line - 1);
 	if (d->longRegisters && i < LONG_ONES) {
 		*l += n;
 		if (n == 0)
@@ -2048,7 +2090,7 @@ static void near pascal addToRegister(window *w, int n)
 
 		value = (unsigned *)l;
 		if (d->longRegisters == 0)
-			value = registers86[i].value;
+			value = PLACE_OF_REGISTER(registers86, i);
 		*value += n;
 		if (n == 0)
 			*value = 0;
@@ -2078,9 +2120,9 @@ int far changeInRegister(window *w)
 	cpuData *d = CPU(w);
 	unsigned *to;
 
-	to = registers386[i = d->registers->line - 1].value;
+	to = PLACE_OF_REGISTER(registers386, i = d->registers->line - 1);
 	if (d->longRegisters == 0)
-		to = registers86[i].value;
+		to = PLACE_OF_REGISTER(registers86, i);
 	if (readNumber(askText(&headings[ASK_REGISTER], &registerHistory), (unsigned long *)typed)) {
 		*to = typed[0];
 		if (d->longRegisters && i < LONG_ONES)
@@ -2095,6 +2137,7 @@ int far changeInRegister(window *w)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 int far pascal showCodeAt(window *w, address *at)
 {
 	selectPane(w, CODE_PANE);
@@ -2139,6 +2182,7 @@ int far pascal displayProgramInCpu(window *w)
 		w->pane = old;
 	return shown;
 }
+#endif
 
 #ifndef TDW
 #pragma codeseg
@@ -2154,6 +2198,10 @@ void far revealCpuWindow(void)
 		showACpu(0);
 	else {
 		w = frontWindow;
+#ifdef BC30
+		if (w->flags & WF_ICON)
+			toggleIcon(w);
+#endif
 		displayProgramInCpu(w);
 		if (!(w->flags & WF_CHANGED)) {
 			old = w->pane;
@@ -2167,6 +2215,7 @@ void far revealCpuWindow(void)
 #pragma codeseg CPUPANES_TEXT
 #endif
 
+#ifndef BC30
 /* the program has changed */
 void far refreshWholeCpu(window *w)
 {
@@ -2188,6 +2237,7 @@ void far refreshWholeCpu(window *w)
 	}
 	changeOfKind(w, W_CPU);
 }
+#endif
 
 #ifndef TDW
 #pragma codeseg
@@ -2266,8 +2316,14 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 				d->code.segment = code->segment;
 				d->es = programEs;
 				d->mixed = mixed;
+#ifdef BC30
+				d->registers = newFunctionPane((lineText)formatRegister, (lineCounter)countRegisters, (lineColourer)colourOfRegister,
+					(void far *)w);
+				d->flags = newFunctionPane((lineText)flagText, (lineCounter)countFlagsShown, (lineColourer)colourOfFlag, (void far *)w);
+#else
 				d->registers = newFunctionPane((lineText)formatRegister, 0L, (lineCounter)countRegisters, (void far *)d);
 				d->flags = newFunctionPane((lineText)flagText, 0L, (lineCounter)countFlagsShown, 0L);
+#endif
 				if (!d->registers || !d->flags)
 					return noRoomForWindow(w);
 				d->data.scroll = scrollThroughDump;
@@ -2285,6 +2341,9 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 				redraw = 1;
 				d->stack.scroll = stepStackPaneBy;
 				d->stack.text = prepareStackWord;
+#ifdef BC30
+				d->stack.colour = colourOfStackLine;
+#endif
 				d->stack.column = d->data.column = d->code.column = TEXT_COLUMN;
 				titleCpu(w);
 				addWindow(w);
@@ -2310,11 +2369,13 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	return 0;
 }
 
+#ifndef BC30				/* DUMPCMDS.C has it */
 /* how source and instructions are mixed: MIX_ */
 int far pascal howCpuMixes(window *w)
 {
 	return CPU(w)->mixed;
 }
+#endif
 
 void far arrangeDumpPane(window *w)
 {
@@ -2360,6 +2421,7 @@ int far pascal makeDumpWindow(address *data, place *size, char another)
 	return 0;
 }
 
+#ifndef BC30				/* CPUDRAW.C has it */
 /* of a Dump window, as text */
 void far pascal dumpAddressAsText(window *w, char *to)
 {
@@ -2372,6 +2434,7 @@ void far pascal dumpAddressAsText(window *w, char *to)
 	} else
 		putAddressInHex(to, &at);
 }
+#endif
 
 void far divideRegistersPanes(window *w)
 {
@@ -2398,8 +2461,14 @@ int far pascal openRegistersAlone(place *size)
 			d = CPU(w);
 			d->registersPane = 1;
 			d->flagsPane = 2;
+#ifdef BC30
+			d->registers = newFunctionPane((lineText)formatRegister, (lineCounter)countRegisters, (lineColourer)colourOfRegister,
+				(void far *)w);
+			d->flags = newFunctionPane((lineText)flagText, (lineCounter)countFlagsShown, (lineColourer)colourOfFlag, (void far *)w);
+#else
 			d->registers = newFunctionPane((lineText)formatRegister, 0L, (lineCounter)countRegisters, (void far *)d);
 			d->flags = newFunctionPane((lineText)flagText, 0L, (lineCounter)countFlagsShown, 0L);
+#endif
 			if (!d->registers || !d->flags)
 				return noRoomForWindow(w);
 			if (longByDefault == -1)
@@ -2415,6 +2484,24 @@ int far pascal openRegistersAlone(place *size)
 	return 1;
 }
 
+#ifdef BC30
+/* for inspectClip(): LINE of PANE becomes the selected one, when W is a Registers or CPU window. It has to be the front window, too: the
+   lists are taken from that.
+   bug (read, not run): PANE 1 stands for the registers, as in the Registers window; in a CPU window, pane 1 is the code */
+void far pascal selectRegisterLine(window *w, int pane, int line)
+{
+	if (w->kind == W_REGISTERS || w->kind == W_CPU) {
+		cpuData *d = CPU(frontWindow);
+		listPane *lines = pane == 1 ? d->registers : d->flags;
+
+		changePane(w, pane);
+		lines->top = lines->line = line;
+		redraw = 1;
+		changeOfKind(w, W_EVERY);
+	}
+}
+#endif
+
 int far alter32Bits(void)
 {
 	cpuData *d = CPU(frontWindow);
@@ -2427,7 +2514,7 @@ int far alter32Bits(void)
 		updateScreen(0);
 	} else
 		shortBeep();
-	return 0;
+	return BY_VERSION(0, 1);
 }
 
 char * far registersSetting(void)
@@ -2436,6 +2523,7 @@ char * far registersSetting(void)
 }
 
 /* the current window shows the registers of a 386, if it shows registers at all */
+#ifndef BC30				/* DUMPCMDS.C has both */
 void far set32BitRegisters(void)
 {
 	cpuData *d;
@@ -2453,3 +2541,4 @@ int far longRegistersOf(window *w)
 {
 	return CPU(w)->longRegisters;
 }
+#endif

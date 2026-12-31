@@ -519,6 +519,16 @@ end:			if ((shift = strlen(text)) >= width) {
 				for (;;) {
 					while ((e = nextMouseEvent()) == 0)
 						;
+#ifdef BC30
+					if (isRelease(e))
+						break;
+					at = e->at;
+					if ((there = paneAt(w, &at, 1)) < 0)
+						continue;
+					at.row = there;
+					at.column = there >> 8;
+					if (e->changed & ME_MOVED) {
+#else
 					at = e->at;
 					if ((there = paneAt(w, &at, 1)) >= 0) {
 						at.row = there;
@@ -527,6 +537,7 @@ end:			if ((shift = strlen(text)) >= width) {
 					if (isRelease(e))
 						break;
 					if ((e->changed & ME_MOVED) && there >= 0) {
+#endif
 						if ((column = at.column - ARROW_COLUMNS) == first) {
 							if (v->markFrom)
 								unmark(w, v);
@@ -992,7 +1003,11 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 	} else {
 		char *proposal = textAtCursor(v);
 
-		wanted = editWithHistory(&listTitles[ASK_STRING], history, proposal);
+		wanted = editWithHistory(&listTitles[ASK_STRING], history, proposal
+#ifdef BC30
+			, PASTE_TEXT | PASTE_ENTERS
+#endif
+			);
 		dispose(proposal);
 		if (wanted) {
 			lowerCase(wanted);
@@ -1091,6 +1106,52 @@ int far pascal printFileLine(fileView *v, unsigned line, char *text)
 	return 0;
 }
 #else
+#ifdef BC30
+void far pascal writeBytes(window *w, fileView *v, char *bytes, int size)
+{
+	readFile *f;
+
+	f = fileOfHandle(&v->handle);
+	if (f) {
+		long at;
+
+		seekToCursor(v);
+		lseek(f->handle, at = seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
+		if (write(f->handle, bytes, size) != size)
+			showMessage(&errors[WRITE_ERROR]);
+		seekPosition(f, at, SEEK_SET);
+		v->count = UNKNOWN_COUNT;
+		forgetLines(v);
+		showView(w, v, PS_DRAW);
+	}
+	dispose(bytes);
+}
+
+/* asks for bytes, and writes them into the file from the cursor on */
+void far pascal changeBytes(window *w, fileView *v, list **history)
+{
+	char *bytes = 0;
+	int size;
+
+	size = askBytes(&bytes, &listTitles[ASK_NEW_BYTES], history);
+	if (size > 0)
+		writeBytes(w, v, bytes, size);
+}
+
+char far byteAtCursor(fileView *v)
+{
+	char c;
+	readFile *f;
+
+	f = fileOfHandle(&v->handle);
+	c = 0;
+	if (f) {
+		seekToCursor(v);
+		c = nextByteFromFile(f);
+	}
+	return c;
+}
+#else
 /* asks for bytes, and writes them into the file from the cursor on */
 void far pascal changeBytes(window *w, fileView *v, list **history)
 {
@@ -1115,6 +1176,7 @@ void far pascal changeBytes(window *w, fileView *v, list **history)
 		}
 	}
 }
+#endif
 #endif
 #ifndef TDW
 #pragma codeseg

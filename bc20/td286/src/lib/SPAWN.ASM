@@ -6,6 +6,8 @@
 ; td286 data: _DATA=858A
 ; td286l: 0000
 ; td286l part: 04FE-05B2
+; td286l bc30: 0000
+; td286l bc30 part: 04E8-059C
 ; td286l opts: /ml /dTD286L
 ; SPAWN.ASM: _spawn(path, command, environment) for the spawn functions: runs a program with DOS's function 4Bh
 ; and gives its exit code, or -1 with errno set. A module of the library's segment. It is Turbo C's module for the

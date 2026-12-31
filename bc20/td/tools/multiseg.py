@@ -103,7 +103,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for at,f in fx.items():
             tm,ti=f['target']
             same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
-            other=program.windows and want[at-1:at+2]==b'\x90\x0e\xe8'     # not all of them: the library's
+            other=(program.windows or program.near_calls) and want[at-1:at+2]==b'\x90\x0e\xe8'     # not all of them: the library's
             if (other or same and (s.flags&2 or program.near_calls)) and f['loc']==3 and at and code[at-1]==0x9A:
                 near.add(at)
                 to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if same and tm==2 else 0)

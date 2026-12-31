@@ -9,6 +9,7 @@
 #include "HINTTEXT.H"
 #include "FILES.H"
 #include "RUN.H"
+#include "HWBREAK.H"
 #include "SYMBOLS.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
@@ -59,7 +60,7 @@ dialogItem systemLines[] = {
 	{ DI_LINE, { 1, 13 }, { 0, 0 }, INFO_LINE, "Breakpoints    : " },
 	{ DI_LINE, { 18, 13 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 14 }, { 0, 0 }, INFO_LINE, 0 },
-	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, HELP_GET_INFO, HT_HELP },
 	{ DI_END }
 };
@@ -152,7 +153,7 @@ int far infoAnswer(dialog *d, int item, int event)
 #endif
 
 extern dialogItem windowsLines[];
-dialog windowsDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, 12, "Windows system information", windowsLines };
+dialog windowsDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, BY_VERSION(12, 14), "Windows system information", windowsLines };
 dialogItem windowsLines[] = {
 	{ DI_LINE, { 1, 0 }, { 0, 0 }, INFO_LINE, "Program:" },
 	{ DI_LINE, { 10, 0 }, { 0, 0 }, INFO_LINE, 0 },
@@ -163,16 +164,21 @@ dialogItem windowsLines[] = {
 	{ DI_LINE, { 1, 6 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 7 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 8 }, { 0, 0 }, INFO_LINE, 0 },
+#ifdef BC30
+	{ DI_LINE, { 1, 10 }, { 0, 0 }, INFO_LINE, "Breakpoints    : " },
+	{ DI_LINE, { 18, 10 }, { 0, 0 }, INFO_LINE, 0 },
+#endif
 	{ DI_LINE, { 1, 12 }, { 0, 0 }, INFO_LINE, "DOS version    : " },
 	{ DI_LINE, { 18, 12 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 14 }, { 0, 0 }, INFO_LINE, 0 },
-	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, HELP_GET_INFO, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_GLOBAL_MEMORY	5	/* four lines */
-#define ITEM_WINDOWS_DOS	10	/* the version of DOS under that Windows */
-#define ITEM_WINDOWS_TIME	11
+#define ITEM_WINDOWS_BREAKPOINTS 10	/* since 3.0: Turbo Debugger uses the debug registers for a program of Windows, too */
+#define ITEM_WINDOWS_DOS	BY_VERSION(10, 12)	/* the version of DOS under that Windows */
+#define ITEM_WINDOWS_TIME	BY_VERSION(11, 13)
 
 #ifndef TDW
 /* what WREMOTE answers where TDREMOTE gives a memoryInfo */
@@ -225,6 +231,9 @@ int far windowsAnswer(dialog *d, int item, int event)
 		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", ABOUT_WINDOWS.banked >> 10);
 		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", ABOUT_WINDOWS.notBanked >> 10);
 		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", ABOUT_WINDOWS.largest >> 10);
+#ifdef BC30
+		setItemString(d, ITEM_WINDOWS_BREAKPOINTS, hasHardware ? hardwareText : "Software");
+#endif
 		setItemString(d, ITEM_WINDOWS_DOS, "%d.%2.2d", ABOUT_WINDOWS.dosVersion & 0xFF,
 			(unsigned)ABOUT_WINDOWS.dosVersion >> 8);
 		return 1;
@@ -267,7 +276,7 @@ char productText[] = "Turbo Debugger 286";
 char productText[] = "Turbo Debugger ";
 #endif
 #endif
-char versionText[] = "Version 2.51";
+char versionText[] = BY_VERSION("Version 2.51", "Version 3.00");
 char copyrightText[] = " Copyright (c) 1988,91";
 char companyText[] = "Borland International";
 char authorsText[] = "Written by Chris & Rich Williams";
@@ -279,7 +288,7 @@ dialogItem aboutItems[] = {
 	{ DI_LINE, { 0, 4 }, { 0, 0 }, DF_CENTRED | INFO_LINE, copyrightText },
 	{ DI_LINE, { 0, 5 }, { 0, 0 }, DF_CENTRED | INFO_LINE, companyText },
 	{ DI_LINE, { 0, 6 }, { 0, 0 }, DF_CENTRED | INFO_LINE, authorsText },
-	{ DI_BUTTON, { 17, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 2, 0 },
+	{ DI_BUTTON, { 17, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, 2, 0 },
 	{ DI_END }
 };
 #define ITEM_AUTHORS	4
@@ -343,7 +352,11 @@ int far askForDir(void)
 
 	current = 0;
 	currentPathName(&current);
-	if ((name = editWithHistory(&headings[ASK_DIRECTORY], &directories, current)) != 0) {
+	if ((name = editWithHistory(&headings[ASK_DIRECTORY], &directories, current
+#ifdef BC30
+			, PASTE_TEXT
+#endif
+			)) != 0) {
 		if (changeToDirectory(name))
 			showMessage(&errors[NO_SUCH_PATH]);
 		dispose(name);

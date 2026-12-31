@@ -29,7 +29,9 @@ int far pascal sourceLanguage(window *w);		/* LANGUAGE_ */
 void far openItsAgain(window *w);			/* its file, after DOS has closed it */
 void far forgetCursorPlace(void);			/* wordAtCursor() has been used */
 int far askForModuleOrDll(void);			/* "Module..." of the View menu */
+#if !defined(TD286) || !defined(BC30)
 void far viewPicked(int n);				/* the N-th module in the order of their names */
+#endif
 int far editModuleFile(window *w);
 int far watchWord(window *w);
 int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
@@ -66,6 +68,9 @@ void far pascal updateArrowsIn(sourcePlace *place);	/* the program has come to P
 							   arrow or get it */
 void far pascal showModule(window *w);			/* draws it */
 int far moduleWindowKey(window *w, int key);
+#ifdef BC30
+void far clipModule(window *w, int what);		/* PC_ */
+#endif
 void far showModulePane(window *w, int what);		/* PS_ */
 int far markInModule(window *w, int what);		/* PM_ */
 int far pascal showLineInModule(window *w, sourcePlace *place, int toFront);	/* in W. 0 when the source is not found */

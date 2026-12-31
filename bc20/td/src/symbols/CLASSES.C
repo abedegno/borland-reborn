@@ -30,7 +30,11 @@ PRIVATE unsigned offsetOfBase;
 list *knownVirtuals;
 #ifndef PROFILER
 #ifdef BC30
+#ifdef BC30
+char anyVirtuals;		/* the walk came to a virtual parent */
+#else
 static char anyVirtuals;	/* the walk came to a virtual parent; only set */
+#endif
 static list *classesDone;	/* those whose values textOfObject() is writing: an object can have static members of its own class */
 #endif
 static int classListed;		/* the class that listClass() was asked for last; only set */

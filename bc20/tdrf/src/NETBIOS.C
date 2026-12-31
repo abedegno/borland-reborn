@@ -87,7 +87,7 @@ done:
 #endif
 
 unsigned char far hangUp(void);
-unsigned char far receive(void);
+unsigned char far receiveBlock(void);
 
 static void far clearBlock(struct ncb *block)
 {
@@ -118,7 +118,7 @@ unsigned char far receivePacket(void)
 {
 	unsigned char result;
 
-	result = receive();
+	result = receiveBlock();
 	if (!result)
 		switch (arrivedPacket.result) {
 		case TIMED_OUT:
@@ -282,7 +282,7 @@ unsigned char far sendNet(char far *data, int length)
 }
 
 /* waits for a packet, whatever is in it */
-unsigned char far receive(void)
+unsigned char far receiveBlock(void)
 {
 	struct ncb block;
 	int result;

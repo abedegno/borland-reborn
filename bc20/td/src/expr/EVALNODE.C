@@ -37,8 +37,10 @@ void far pascal evaluateNode(char number)
 			followFarPointer(&p->at);
 			flags &= ~NF_BY_ADDRESS;
 		}
-		if (flags & (NF_MEMORY | NF_REGISTER) && classOfType(p->type) != TC_FUNCTION)
-			loadNodeValue(p, 1);
+		if (flags & (NF_MEMORY | NF_REGISTER)) {
+			if (classOfType(p->type) != TC_FUNCTION)
+				loadNodeValue(p, 1);
+		}
 		break;
 	case NK_OPERATOR:
 		evaluateNode(p->left);
@@ -77,6 +79,10 @@ void far pascal evaluateNode(char number)
 		evaluateNode(p->right);
 		nodeList[p->right].type = p->type;
 		*p = nodeList[p->right];
+#ifdef BC30
+		if (p->flags & (NF_MEMORY | NF_REGISTER))
+			loadNodeHere(p, 1);
+#endif
 		break;
 	case NK_CONDITION:
 		evaluateNode(p->left);

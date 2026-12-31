@@ -50,7 +50,7 @@ typedef struct {
 	void (far *show)(struct window *w, int what);		/* PS_ */
 	int (far *key)(struct window *w, int key);
 #ifdef BC30
-	void (far *clip)(struct window *w, int what);		/* PC_ (inferred: nothing in the installers calls it) */
+	void (far *clip)(struct window *w, int what);		/* PC_: copies the selected lines to the clipboard, or pastes from it */
 #else
 	int (far *click)(struct window *w, int row, int line);	/* called by the list pane */
 #endif
@@ -74,7 +74,7 @@ typedef struct {
 #define PS_ENTER	1		/* it becomes the current pane */
 #define PS_LEAVE	2
 #ifdef BC30
-#define PC_COPY		0		/* for paneType.clip: the selected text goes to the clipboard ... */
+#define PC_COPY		0		/* for paneType.clip: what is selected goes to the clipboard ... */
 #define PC_PASTE	1		/* ... or comes from it */
 #endif
 #define PM_SHOW		0

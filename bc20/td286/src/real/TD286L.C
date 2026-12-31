@@ -1,5 +1,8 @@
 /* td286l: 005B */
 /* td286l part: 0002-11B9 */
+/* td286l bc30: 0059 */
+/* td286l bc30 part: 000C-12FB */
+/* td286l bc30 data: _DATA=00A0 _BSS~05FC */
 /* td286l opts: -mm -O -Z -B -Tm5 */
 /* td286l data: _DATA=00A0 _BSS~061A */
 /* TD286L.C: the main module of TD286L, the part of the debugger that stays in real mode. It gives back to DOS the memory that the
@@ -36,6 +39,7 @@
 #define DOUBLE_TIME	6		/* ticks: a second press that comes sooner makes a double click */
 #define DUMMY_PARAGRAPHS 0x1000		/* the most that an empty program gets */
 #define DOS_CHILD_PSP	0x5500		/* makes a PSP at DX; SI: the end of its memory */
+#define PSP_ENVIRONMENT	0x2C		/* its environment's segment */
 #define PSP_PARENT	0x16		/* the PSP of the program that started it */
 #define PSP_COMMAND	0x80		/* the command line */
 #define PSP_BYTES	0x100
@@ -61,6 +65,9 @@ handler vectors[2][VECTORS];	/* whole tables of vectors, by the number of the se
 char unusedData[9];			/* match: nothing uses these bytes behind the tables; only their place is known */
 unsigned pspThatDosKnows;		/* the PSP that DOS was last told */
 unsigned pspOfCaller;		/* DOS's PSP when the request to run came */
+#ifdef BC30
+char diskPathOfProgram[PATH_SIZE];	/* this one's */
+#endif
 extern char isResident;			/* the second module's: the program was left in memory, and the debugger ends */
 /* the kernel stubs' (AIKERNEL.ASM): the segment of the kernel that was loaded from the program's own file */
 extern unsigned far KERNEL_SEG_BOUND;
@@ -846,11 +853,69 @@ int far emsPagesInUse(void)
 	asm	mov	word ptr DGROUP:vectors + n * 4 + 2, es; \
 	asm	mov	word ptr DGROUP:vectors + n * 4, bx;
 
+#ifdef BC30
+/* ---- the country's letters, for the comparisons of the debugger: DOS's tables of the characters from 80h on, since DOS 3.3 */
+#define DOS_COUNTRY_CAPITALS 0x6504
+#define DOS_COUNTRY_ORDER 0x6506
+#define TABLE_HEAD	2		/* a table begins with its size */
+struct {
+	char kind;
+	char far *table;
+} dosData;				/* where DOS says that a table is */
+
+void far * far _fmemcpy(void far *to, void far *from, unsigned n)	/* Turbo C 2.01's library has none */
+{
+	asm	push	ds
+	asm	push	es
+	asm	mov	cx, n
+	asm	jcxz	done
+	asm	cld
+	asm	les	di, to
+	asm	lds	si, from
+	asm	rep	movsb
+done:
+	asm	pop	es
+	asm	pop	ds
+	return to;
+}
+
+void far fillCapitals(void)
+{
+	int c;
+
+	for (c = 0; c < 128; c++)
+		if (c >= 'a' && c <= 'z')
+			shared.capitals[c] = c - ('a' - 'A');
+		else
+			shared.capitals[c] = c;
+	asm	push	ds
+	asm	pop	es
+	asm	mov	ax, DOS_COUNTRY_CAPITALS
+	asm	mov	bx, 0FFFFh		/* the code page and the country of now */
+	asm	mov	cx, 5
+	asm	mov	dx, bx
+	asm	mov	di, offset DGROUP:dosData
+	asm	int	21h
+	_fmemcpy(shared.capitals + 128, dosData.table + TABLE_HEAD, 128);
+}
+
+void far fillOrder(void)
+{
+	asm	push	ds
+	asm	pop	es
+	asm	mov	ax, DOS_COUNTRY_ORDER
+	asm	mov	bx, 0FFFFh
+	asm	mov	cx, 5
+	asm	mov	dx, bx
+	asm	mov	di, offset DGROUP:dosData
+	asm	int	21h
+	_fmemcpy(shared.sortOrder, dosData.table + TABLE_HEAD, 256);
+}
+#endif
+
 /* ---- what the debugger asks for with INT 3: the number is its AX. REALPART.C in ../ has the other side */
 void far request(int number)
 {
-	unsigned pushed;
-
 	switch (number) {
 	case 0:				/* where the shared block is */
 		debuggersTaskState.cx = FP_SEG((realPart far *)&shared);
@@ -903,7 +968,9 @@ void far request(int number)
 		oldHandler = getvect(KEYBOARD);
 		biosKeysInterrupt.old = getvect(KEYBOARD);
 		break;
-	case 13:			/* the BIOS's INT 16h, with the AX that the debugger has pushed */
+	case 13: {			/* the BIOS's INT 16h, with the AX that the debugger has pushed */
+		unsigned pushed;
+
 		KERNEL_READ_LINEAR(tdTask, debuggersTaskState.ss, (unsigned long)debuggersTaskState.sp, sizeof pushed, &pushed);
 		debuggersTaskState.sp += sizeof pushed;
 		_AX = debuggersTaskState.flags;
@@ -915,15 +982,42 @@ void far request(int number)
 		asm	pop	ax
 		debuggersTaskState.flags = _AX;
 		break;
+	}
 	case 15:			/* the handler that the program has for an interrupt */
 		shared.place = shared.value < VECTORS ? vectors[1][shared.value] : getvect(shared.value);
 		break;
+#ifdef BC30
+	case 20:			/* and another one for it */
+		/* match: this is if (shared.value < VECTORS) vectors[1][shared.value] = shared.place; else setvect(shared.value, shared.place);
+		   but the program takes setvect()'s arguments off with MOV SP, BP, which the compiler gives only in a function without
+		   variables, and no such source was found that has it here */
+		if (shared.value >= VECTORS)
+			goto setNow;
+		vectors[1][shared.value] = shared.place;
+		asm	jmp	short set
+setNow:
+		asm	push	word ptr DGROUP:shared + 1ACh		/* .place */
+		asm	push	word ptr DGROUP:shared + 1AAh
+		asm	push	word ptr DGROUP:shared + 1A4h		/* .value */
+		asm	call	far ptr _setvect
+		asm	mov	sp, bp
+set:
+		break;
+#endif
 	case 16:
 		shared.value = emsPagesInUse();
 		break;
 	case 17:			/* what the driver for hardware breakpoints is to call */
 		shared.place = hardwareStopHandler;
 		break;
+#ifdef BC30
+	case 18:
+		fillCapitals();
+		break;
+	case 19:
+		fillOrder();
+		break;
+#endif
 	}
 }
 
@@ -968,7 +1062,6 @@ static int near pascal driverCommand(int command, int driver)
 /* starts the kernel, has it load TD286.EXE's protected-mode part as a task, and serves that task until it ends */
 void far main(int argc, char **argv)
 {
-	unsigned frame[3];		/* a stack frame of the task: BP, IP, CS. The option's number is kept in the last */
 	int error;
 	char tail[128];			/* the command line for the task */
 	char *name;
@@ -976,20 +1069,37 @@ void far main(int argc, char **argv)
 
 	line = tail + 2;
 	shared.segment = _DS;
+#ifdef BC30
+	{				/* the program's path is behind the environment */
+		char far *p = MK_FP(*(unsigned far *)MK_FP(_psp, PSP_ENVIRONMENT), 0);
+		char *to;
+
+		to = diskPathOfProgram;
+		name = to;
+		while (*p)
+			while (*p++)
+				;
+		p += 3;			/* the last zero and a count */
+		while ((*to++ = *p++) != 0)
+			;
+	}
+#else
 	name = strlen(argv[0]) == 0 ? searchpath("TD286.EXE") : argv[0];
+#endif
 	tail[1] = tail[2] = 0;
 	while (--argc) {
 		char *argument;
+		int number;
 
 		argument = *++argv;
-		frame[2] = atol(argument + 3);
+		number = atol(argument + 3);
 		if ((*argument == '-' || *argument == '/') && (argument[1] == '-' || argument[1] == '/')) {
 			switch (argument[2]) {
 			case '?':
 			case 'h':
 				fatal(usage);
 			case 's':
-				shellRoom = frame[2] << 6;
+				shellRoom = number << 6;
 				break;
 			default:
 				fatal("Bad flag: %s", argument);
@@ -1046,7 +1156,9 @@ void far main(int argc, char **argv)
 			request(debuggersTaskState.ax);
 			KERNEL_WRITE_LINEAR(tdTask, tdSelector, 0L, sizeof debuggersTaskState, &debuggersTaskState);
 			break;
-		default:
+		default: {
+			unsigned frame[3];	/* a stack frame of the task: BP, IP, CS */
+
 			KERNEL_READ_LINEAR(tdTask, tdSelector, 0L, sizeof debuggersTaskState, &debuggersTaskState);
 			while (debuggersTaskState.bp) {
 				KERNEL_READ_LINEAR(tdTask, debuggersTaskState.ss, (unsigned long)debuggersTaskState.bp, sizeof frame, frame);
@@ -1054,6 +1166,7 @@ void far main(int argc, char **argv)
 				debuggersTaskState.bp = frame[0];
 			}
 			fatal("Error %d in protected mode task", error);
+		}
 		}
 	}
 }

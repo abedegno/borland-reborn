@@ -17,6 +17,13 @@
 #include "CONFIG.H"
 #include "TEXTS.H"
 #include "HINTTEXT.H"
+#ifdef BC30
+#include "TASKS.H"
+#include "CLIPBRD.H"
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, (lineCounter)count, 0, w)
+#else
+#define NEW_LINES(text, count, w)	newFunctionPane((lineText)text, 0, (lineCounter)count, w)
+#endif
 
 typedef struct {
 	int module;			/* whose variables are in the second pane, or 0 */
@@ -57,27 +64,37 @@ void far variablesClosed(window *w);
 #endif
 
 LOCAL int far countGlobals(window *w);
+#ifdef BC30
+static char * far nameOfGlobal(int number, int any);
+static char * far nameOfLocal(int n, variables *v);
+void far clipGlobals(window *w, int what);
+void far clipLocals(window *w, int what);
+
+#define NO_FRAME	0xFFFF		/* BP for showLocalsAt() when it is not known */
+#else
+#define NO_FRAME	0
+#endif
 
 extern menuItem globalItems[], localItems[];
 menu globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem globalItems[] = {
-	{ inspectText, 'I', inspectSelectedGlobal, 0, 0, 238, 0, 0, MI_CLOSES, HT_GLOBALS_INSPECT },
-	{ changeText, 'C', changeGlobal, 0, MF_ASKS, 239, 0, 0, MI_CLOSES, HT_GLOBALS_CHANGE },
-	{ watchText, 'W', watchSelectedGlobal, 0, 0, 603, 0, 0, MI_CLOSES, HT_GLOBALS_WATCH },
+	{ inspectText, 'I', inspectSelectedGlobal, 0, 0, BY_VERSION(238, 240), 0, 0, MI_CLOSES, HT_GLOBALS_INSPECT },
+	{ changeText, 'C', changeGlobal, 0, MF_ASKS, BY_VERSION(239, 241), 0, 0, MI_CLOSES, HT_GLOBALS_CHANGE },
+	{ watchText, 'W', watchSelectedGlobal, 0, 0, BY_VERSION(603, 617), 0, 0, MI_CLOSES, HT_GLOBALS_WATCH },
 	{ 0 }
 };
 menu localsMenu = { localItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem localItems[] = {
-	{ inspectText, 'I', inspectLocalVariable, 0, 0, 236, 0, 0, MI_CLOSES, HT_LOCALS_INSPECT },
-	{ changeText, 'C', changeSelectedLocalVariable, 0, MF_ASKS, 237, 0, 0, MI_CLOSES, HT_LOCALS_CHANGE },
-	{ watchText, 'W', watchLocalVariable, 0, 0, 604, 0, 0, MI_CLOSES, HT_LOCALS_WATCH },
-	{ "Show", 'S', askWhatToShow, 0, MF_ASKS, 601, 0, 0, MI_CLOSES, HT_PANE_CONTENTS },
+	{ inspectText, 'I', inspectLocalVariable, 0, 0, BY_VERSION(236, 238), 0, 0, MI_CLOSES, HT_LOCALS_INSPECT },
+	{ changeText, 'C', changeSelectedLocalVariable, 0, MF_ASKS, BY_VERSION(237, 239), 0, 0, MI_CLOSES, HT_LOCALS_CHANGE },
+	{ watchText, 'W', watchLocalVariable, 0, 0, BY_VERSION(604, 618), 0, 0, MI_CLOSES, HT_LOCALS_WATCH },
+	{ "Show", 'S', askWhatToShow, 0, MF_ASKS, BY_VERSION(601, 615), 0, 0, MI_CLOSES, HT_PANE_CONTENTS },
 	{ 0 }
 };
 #define GLOBALS_HELP	BY_VERSION(136, 139)
 #define LOCALS_HELP	BY_VERSION(137, 140)
-paneType localsPane = { showLocalList, useKeyOfLocals, 0, markInLocals, &localsMenu, LOCALS_HELP };
-paneType globalsPane = { showGlobals, globalsKey, 0, markGlobals, &globalsMenu, GLOBALS_HELP };
+paneType localsPane = { showLocalList, useKeyOfLocals, BY_VERSION(0, clipLocals), markInLocals, &localsMenu, CLICK_AND_HELP(0, LOCALS_HELP) };
+paneType globalsPane = { showGlobals, globalsKey, BY_VERSION(0, clipGlobals), markGlobals, &globalsMenu, CLICK_AND_HELP(0, GLOBALS_HELP) };
 place leastVariables = { 25, 7 }, variablesSize = { 46, 15 };
 windowType variablesWindow = { &leastVariables, SET_DATA, WB_SINGLE, addVariablePanes, variablesClosed, W_VARIABLES, sizeof(variables),
 	GLOBALS_HELP };
@@ -92,7 +109,7 @@ dialogItem showItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Auto", 'A', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Module", 'M', { 0 }, BY_VERSION(602, 616), HT_VARIABLE_CATEGORY },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(601, 615), HT_HELP },
 	{ DI_END }
@@ -165,6 +182,61 @@ int far markInLocals(window *w, int what)
 	return markCurrentItem(w, ((variables *)w->data)->locals, what, 0);
 }
 
+#ifdef BC30
+/* line N goes to the clipboard, as an expression that has its value */
+static int far copyGlobal(int n)
+{
+	clip *c;
+	char *name;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		if ((name = nameOfGlobal(n, 1)) != 0) {
+			c->kind = CK_EXPRESSION;
+			c->of.text = copyWithLanguage(name);
+			dispose(name);
+			addToClipboard(c);
+		} else
+			dispose(c);
+		return 1;
+	}
+	return 0;
+}
+
+/* the panes' functions for the clipboard. Nothing can be pasted here */
+void far clipGlobals(window *w, int what)
+{
+	if (what == PC_COPY)
+		forSelectedLines(w, ((variables *)w->data)->globals, (int (far *)(int n, void *context))copyGlobal, 0);
+}
+
+/* the same for the second pane */
+static int far copyLocal(int n, variables *v)
+{
+	clip *c;
+	char *name;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		if ((name = nameOfLocal(n, v)) != 0) {
+			c->kind = CK_EXPRESSION;
+			c->of.text = copyWithLanguage(name);
+			dispose(name);
+			addToClipboard(c);
+		} else
+			dispose(c);
+		return 1;
+	}
+	return 0;
+}
+
+void far clipLocals(window *w, int what)
+{
+	variables *v = w->data;
+
+	if (what == PC_COPY)
+		forSelectedLines(w, v->locals, (int (far *)(int n, void *context))copyLocal, v);
+}
+#endif
+
 void far addVariablePanes(window *w)
 {
 	place size;
@@ -202,6 +274,34 @@ int far inspectSelectedGlobal(window *w)
 	return 0;
 }
 
+#ifdef BC30
+/* a new block with the name in line NUMBER of the first pane, or 0. ANY: of a function, too */
+static char * far nameOfGlobal(int number, int any)
+{
+	if (number) {
+		char *name;
+		int type;
+		address at;
+
+		if (symbolTable->globalCount)
+			number = *(unsigned far *)recordAt(number, T_GLOBALS_BY_NAME);
+		name = fullNameOfNumber(number);
+		type = addressOfNumbered(number, &at);
+		if (any || classOfType(type) != TC_FUNCTION)
+			return copyText(name);
+	}
+	return 0;
+}
+
+/* falls off its end: nothing looks at the answer of these two */
+int far watchSelectedGlobal(window *w)
+{
+	char *name;
+
+	if ((name = nameOfGlobal(((variables *)w->data)->globals->line, 0)) != 0)
+		storeWatchLine(name);
+}
+#else
 int far watchSelectedGlobal(window *w)
 {
 	variables *v = w->data;
@@ -221,6 +321,7 @@ int far watchSelectedGlobal(window *w)
 	}
 	return 0;
 }
+#endif
 
 int far changeSelectedLocalVariable(window *w)
 {
@@ -252,6 +353,38 @@ int far inspectLocalVariable(window *w)
 	return 0;
 }
 
+#ifdef BC30
+/* the same for line N of the second pane */
+static char * far nameOfLocal(int n, variables *v)
+{
+	if (n) {
+		char *name;
+
+		name = 0;
+		if (v->shown != SHOW_AUTO) {
+			if (v->statics >= n) {
+				name = nameInModule(n, v->module);
+				n = -1;
+			} else
+				n -= v->statics;
+		}
+		if (n != -1)
+			name = firstOfPair(v->stack, n);
+		if (name)
+			return copyText(name);
+	}
+	return 0;
+}
+
+int far watchLocalVariable(window *w)
+{
+	variables *v = w->data;
+	char *name;
+
+	if ((name = nameOfLocal(v->locals->line, v)) != 0)
+		storeWatchLine(name);
+}
+#else
 int far watchLocalVariable(window *w)
 {
 	char *name;
@@ -274,6 +407,7 @@ int far watchLocalVariable(window *w)
 	}
 	return 0;
 }
+#endif
 
 /* ---- the panes */
 #ifndef TDW
@@ -335,7 +469,11 @@ void far pascal showLocalsAt(window *w, address *at, unsigned bp, char toLocals)
 	if (v->module) {
 		v->statics = countWithAddress(v->module);
 		if (v->shown != SHOW_MODULE && (v->scope = innerScopeOf(at)) != 0)
-			localsOfFunction(v->stack, v->scope, bp);
+			localsOfFunction(v->stack, v->scope, bp
+#ifdef BC30
+				, at
+#endif
+				);
 	}
 	if (toLocals) {
 		if (v->shown == SHOW_AUTO || v->shown == SHOW_BOTH)
@@ -350,7 +488,7 @@ void far refreshVariables(void)
 
 	w = findKind(W_VARIABLES);
 	if (w)
-		showLocalsAt(w, &programAt, 0, 0);
+		showLocalsAt(w, &programAt, NO_FRAME, 0);
 }
 
 #ifndef TDW
@@ -376,8 +514,13 @@ int far pascal selectedVariable(window *w, address *at, int *type)
 		if (v->statics >= n) {
 			if (symbolAddressAndType(at, n, v->module, type))
 				return 1;
+#ifdef BC30
+		} else if (entryPlaceAndType(n - v->statics, v->stack, at, type) && at->segment != 0xFFFF)	/* FFFF: it has no place */
+			return 1;
+#else
 		} else
 			return entryPlaceAndType(n - v->statics, v->stack, at, type);
+#endif
 	}
 	return 0;
 }
@@ -400,6 +543,13 @@ int far pascal openVariableWindow(place *size)
 		showMessage(&errors[NO_PROGRAM_HERE]);
 		return 0;
 	}
+#ifdef BC30
+	if (sortingGlobals()) {
+		setState(STATE_WAIT);
+		while (sortingGlobals())
+			nextTask();
+	}
+#endif
 	if (!showKind(W_VARIABLES)) {
 		wanted = size ? size : &variablesSize;
 		placeAtCursor(&frame, wanted);
@@ -407,14 +557,14 @@ int far pascal openVariableWindow(place *size)
 			v = w->data;
 			redraw = 1;
 			selectPane(w, 1);
-			v->globals = newFunctionPane((lineText)globalsLineAt, 0, (lineCounter)countGlobals, w);
+			v->globals = NEW_LINES(globalsLineAt, countGlobals, w);
 			selectPane(w, 2);
-			v->locals = newFunctionPane((lineText)localLine, 0, (lineCounter)countLocals, w);
+			v->locals = NEW_LINES(localLine, countLocals, w);
 			v->stack = newPairList(0);
 			if (!v->globals || !v->locals || !v->stack)
 				return noRoomForWindow(w);
 			v->shown = SHOW_BOTH;
-			showLocalsAt(w, &programAt, 0, 0);
+			showLocalsAt(w, &programAt, NO_FRAME, 0);
 			setCurrentTitle(w, variablesTitle);
 			addWindow(w);
 			changePane(w, 1);
@@ -447,7 +597,7 @@ int far showEvent(dialog *d, int item, int event, window **context)
 			if (v->shown != chosen) {
 				redraw = 1;
 				if ((v->shown = chosen) == SHOW_MODULE)
-					showLocalsAt(*context, 0, 0, 0);
+					showLocalsAt(*context, 0, NO_FRAME, 0);
 				changeOfKind(*context, W_VARIABLES);
 			}
 		}

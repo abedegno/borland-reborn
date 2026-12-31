@@ -278,6 +278,9 @@ static unsigned char firstOpcode;
 static address operandAddress;
 static char bigAddresses;		/* prefix 67: addresses of 32 bits */
 static char with32Bits;		/* prefix 66: operands of 32 bits */
+#ifdef BC30
+static char is386Segment;		/* 32 bits are the rule and the prefixes mean 16 (inferred) */
+#endif
 
 /* these two are called before they are defined. match: in TD286.EXE such a call is push cs and a near call, which Turbo C 2.01
    makes only for a function that it knows to be in this segment, so they are static there (inferred from the calls) */
@@ -986,6 +989,9 @@ int far opcode386(void)
 				wideData = 1;
 				registerOfModrm();
 				reversed = 1;
+#ifdef BC30
+				with32Bits = 1;
+#endif
 				break;
 			default:
 				wideData = 0;
@@ -1351,7 +1357,11 @@ int far pascal disassemble(address *at, char *to, int size)
 
 	valueIsPointer = noString = to == 0;
 	flow = FLOW_NEXT;
+#ifdef BC30
+	bigAddresses = with32Bits = is386Segment;
+#else
 	bigAddresses = with32Bits = 0;
+#endif
 	contentValue[0] = 0;
 	operandAddress.offset = 0;
 	nextAt = *at;
@@ -1781,6 +1791,9 @@ notZero:
 		wideData = 1;
 		registerOfModrm();
 		reversed = 1;
+#ifdef BC30
+		with32Bits = 1;			/* the operand in memory has two words */
+#endif
 		break;
 	case INS_LOCK:
 	case INS_REPNZ:
@@ -1799,10 +1812,18 @@ notZero:
 		appendFirst(operation);
 		goto newName;
 	case INS_OPERAND_SIZE:
+#ifdef BC30
+		with32Bits = is386Segment ? 0 : 1;
+#else
 		with32Bits++;
+#endif
 		goto again;
 	case INS_ADDRESS_SIZE:
+#ifdef BC30
+		bigAddresses = is386Segment ? 0 : 1;
+#else
 		bigAddresses++;
+#endif
 		goto again;
 	case INS_AAD:
 	case INS_AAM:
@@ -2049,6 +2070,14 @@ int far findFlow(address *a, int *to)
 	behindStub(a, flow);
 	return length;
 }
+
+#ifdef BC30
+/* takes the code for that of a segment of 32 bits, or of 16 again. Nothing calls it */
+void far switchSegmentSize(void)
+{
+	is386Segment = 1 - is386Segment;
+}
+#endif
 
 #ifndef PROFILER
 /* writes what the instruction at the program counter is going to change into the execution history. With one whose changes are

@@ -12,6 +12,11 @@
 #include "MODWIN.H"
 #include "STACKWIN.H"
 #include "TEXTS.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#include "MEMORY.H"
+#include "SYMBOLS.H"
+#endif
 
 char staleStack;			/* stackCalls is not up to date */
 static pairs *stackCalls;				/* the active functions: names, and activations */
@@ -19,12 +24,12 @@ static pairs *stackCalls;				/* the active functions: names, and activations */
 extern menuItem callItems[];
 menu callMenu = { callItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem callItems[] = {
-	{ inspectText, 'I', showCodeOfCall, 0, 0, 240, 0, 0, MI_CLOSES, HT_CALLS_SOURCE },
-	{ "Locals", 'L', showLocalsOfCall, 0, 0, 380, 0, 0, MI_CLOSES, HT_CALLS_LOCALS },
+	{ inspectText, 'I', showCodeOfCall, 0, 0, BY_VERSION(240, 242), 0, 0, MI_CLOSES, HT_CALLS_SOURCE },
+	{ "Locals", 'L', showLocalsOfCall, 0, 0, BY_VERSION(380, 391), 0, 0, MI_CLOSES, HT_CALLS_LOCALS },
 	{ 0 }
 };
 #define STACK_HELP	BY_VERSION(138, 141)
-paneType callsPane = { showActiveCalls, callStackKey, 0, markCallLine, &callMenu, STACK_HELP };
+paneType callsPane = { showActiveCalls, callStackKey, BY_VERSION(0, clipCalls), markCallLine, &callMenu, CLICK_AND_HELP(0, STACK_HELP) };
 place leastStack = { 18, 6 }, usualStackSize = { 33, 7 };
 windowType stackWindow = { &leastStack, SET_DATA, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };
 
@@ -54,6 +59,40 @@ int far callStackKey(window *w, int key)
 	return listKey(w, *l, key);
 }
 
+#ifdef BC30
+/* line N of the list goes to the clipboard, as the address where that function runs */
+static int far copyCall(int n, listPane *l)
+{
+	clip *c;
+	int line;
+	activation *call;
+
+	if ((c = newZeroed(sizeof(clip))) != 0) {
+		line = l->line;
+		l->line = n;
+		if ((call = selectedValue(l)) != 0) {
+			c->kind = CK_ADDRESS;
+			c->of.place.at = call->at;
+			c->of.place.nameKind = NAME_ANY;
+			addToClipboard(c);
+		} else
+			dispose(c);
+		l->line = line;
+		return 1;
+	}
+	return 0;
+}
+
+/* the pane's function for the clipboard. Nothing can be pasted here */
+void far clipCalls(window *w, int what)
+{
+	listPane **l = w->data;
+
+	if (what == PC_COPY)
+		forSelectedLines(w, *l, (int (far *)(int n, void *context))copyCall, *l);
+}
+
+#endif
 void far disposeCallPane(window *w)
 {
 	listPane **l = w->data;

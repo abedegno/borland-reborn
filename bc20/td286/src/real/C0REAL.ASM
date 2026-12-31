@@ -1,6 +1,11 @@
 ; td286l: 0000
 ; td286l part: 0000-0352
 ; td286l data: _DATA=0000 _EMUSEG=0604 _CRTSEG=0608 _BSS~061A _BSSEND~1688
+; td286l bc30: 0000
+; td286l bc30 part: 0000-033C
+; td286l bc30 data: _DATA=0000 _CRTSEG=05EA _BSS~05FC _BSSEND~1818
+; td286l bc30 opts: /ml /dBC30
+; td286l bc30 assembler: 2.51
 ; C0REAL.ASM: the start-up module of TD286L, the real-mode program in front of TD286.EXE's protected-mode image, and
 ; the first module of its library's segment. It is the start-up module of Turbo C for the small data models (C0.ASM of
 ; Turbo C 1.5 is the nearest released source, and the labels are its labels where the code is the same;
@@ -63,20 +68,30 @@ LEAST_KB	EQU	40			; what -m may give
 MOST_KB		EQU	64
 ROUTINES	EQU	128			; in the table of TakeRoutine
 
-; ---- the data, in front of the code: the lengths of the texts are known where the code uses them (in ../lib/C0.ASM they
-; are not, and the assembler left a NOP at each use). The copyright text must not be moved or changed without changing
+; the lengths of the texts: known here where the code uses them. In 3.0's module they are not, as in ../lib/C0.ASM, and the assembler left a
+; NOP at each use
+LENGTHS	MACRO
+lgth_CopyRight	EQU	end_CopyRight - CopyRight
+lgth_NullCheck	EQU	end_NullCheck - NullCheck
+lgth_ZeroDivMSG	EQU	end_ZeroDivMSG - ZeroDivMSG
+lgth_abortMSG	EQU	end_abortMSG - abortMSG
+	ENDM
+
+; ---- the data, in front of the code. The copyright text must not be moved or changed without changing
 ; the check for null pointers
 _DATA	SEGMENT
 CopyRight	DB	4 DUP (0)
 		DB	'Turbo-C - Copyright (c) 1987 Borland Intl.', 0
-lgth_CopyRight	EQU	$ - CopyRight
+end_CopyRight	LABEL	BYTE
+IFNDEF BC30
 CheckSum	EQU	0D36h
+ENDIF
 NullCheck	DB	'Null pointer assignment', 13, 10
-lgth_NullCheck	EQU	$ - NullCheck
+end_NullCheck	LABEL	BYTE
 ZeroDivMSG	DB	'Divide error', 13, 10
-lgth_ZeroDivMSG	EQU	$ - ZeroDivMSG
+end_ZeroDivMSG	LABEL	BYTE
 abortMSG	DB	'Abnormal program termination', 13, 10
-lgth_abortMSG	EQU	$ - abortMSG
+end_abortMSG	LABEL	BYTE
 
 	PUBLIC	_ZeroDivVector, __argc, __argv, _environ, __envLng, __envseg, __envSize, __psp
 	PUBLIC	__version, __osmajor, __osminor, _errno, __8087, _monitorRuns
@@ -104,6 +119,9 @@ __heapbase	DD	0
 __brklvl	DD	0
 __heaptop	DD	0
 _DATA	ENDS
+IFNDEF BC30
+	LENGTHS
+ENDIF
 
 _TEXT	SEGMENT
 
@@ -147,8 +165,10 @@ GetVarLng:
 	repnz	scasb
 	jcxz	InitFailed			; a bad environment
 	inc	bx				; bx = number of variables
+IFNDEF BC30					; without this it looks at the first variable only
 	cmp	es:[di], al
 	jne	IsIt87Var
+ENDIF
 	or	ch, 10000000b
 	neg	cx
 	mov	__envLng, cx
@@ -158,9 +178,11 @@ GetVarLng:
 	and	bx, NOT 7
 	mov	__envSize, bx
 
+IFNDEF BC30
 	; install the floating point software
 	push	cs				; as a far call
 	call	ds:[__emu1st]
+ENDIF
 
 	; the option -m<n> or /m<n>, when it is the first one: n KB for the stack. cx = characters left
 	mov	es, __psp
@@ -281,6 +303,10 @@ ExcessOfMemory:
 	mov	ss, dx
 	mov	sp, di
 
+IFDEF BC30
+	call	__setargv			; before the data are cleared, so it keeps nothing there
+ENDIF
+
 	; clear the uninitialised data
 	xor	ax, ax
 	mov	es, cs:DGROUP@
@@ -290,8 +316,10 @@ ExcessOfMemory:
 	rep	stosb
 
 ; exit(main(argc, argv, environ))
+IFNDEF BC30
 	call	__setargv
 	call	__setenvp
+ENDIF
 	push	_environ
 	push	__argv
 	push	__argc
@@ -305,12 +333,16 @@ STARTX	ENDP
 	PUBLIC	__exit
 __exit	PROC	FAR
 	mov	ds, cs:DGROUP@
+IFDEF BC30
+	call	FAR PTR __restorezero		; the assembler makes PUSH CS, a near call and a NOP of it
+ELSE
 	push	cs				; as a far call
 	call	NEAR PTR __restorezero
 
 	; restore the vectors that __emu1st took
 	push	cs				; as a far call
 	call	ds:[__emuLast]
+ENDIF
 
 	; a changed copyright text means that something was stored through a null pointer
 	xor	ax, ax
@@ -372,10 +404,12 @@ __restorezero	PROC	FAR
 __restorezero	ENDP
 
 ; ---- what the tables call when no module has put its own routine there
+IFNDEF BC30
 NoEmulator	PROC	FAR
 	mov	__8087, 0
 	ret
 NoEmulator	ENDP
+ENDIF
 
 NoConsole	PROC	FAR
 	ret
@@ -433,7 +467,9 @@ TakeRoutine	PROC	NEAR
 	ret
 TakeRoutine	ENDP
 
+IFNDEF BC30
 	nop					; the table is on an even address
+ENDIF
 	DW	(ROUTINES - 1) DUP (9090h)	; NOPs in the file
 Routine0	DW	9090h			; number 0 is the last word
 
@@ -441,10 +477,12 @@ Routine0	DW	9090h			; number 0 is the last word
 DGROUP@	DW	0				; DGROUP, for code that has lost DS
 _TEXT	ENDS
 
+IFNDEF BC30
 _EMUSEG	SEGMENT
 __emu1st	DW	NoEmulator
 __emuLast	DW	NoEmulator
 _EMUSEG	ENDS
+ENDIF
 
 _CRTSEG	SEGMENT
 __crt1st	DW	NoConsole
@@ -467,4 +505,8 @@ _BSS	ENDS
 _BSSEND	SEGMENT
 edata@	LABEL	BYTE
 _BSSEND	ENDS
+IFDEF BC30
+	LENGTHS
+CheckSum	EQU	0D36h
+ENDIF
 	END	STARTX

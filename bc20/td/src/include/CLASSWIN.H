@@ -33,6 +33,9 @@ int far pascal lineOfParent(int class);		/* or 0. Nothing was found that calls i
 /* ---- HIERWIN.C (ovr110 and ovr111) */
 int far pascal openHierarchyWindow(place *size, int class);	/* SIZE 0: as large as it was; CLASS: the one to select in
 								the tree, or 0. 0 when it cannot be opened */
+#ifdef BC30
+char * far nameLineText(int n);				/* the name of the N-th class, for a list */
+#endif
 void far refreshTheHierarchy(void);				/* after the program has stopped in another module */
 
 /* ---- CLASSWIN.C (ovr112 and ovr113) */

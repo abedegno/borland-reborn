@@ -24,6 +24,7 @@ int far useFileKey(window *w, int key);
 void far closeFileView(window *w);
 void far drawFile(window *w, int what);
 #ifdef BC30
+void far clipFile(window *w, int what);				/* PC_ */
 void far showFileTitle(window *w);				/* as much of the name as the frame has room for */
 void far pascal openFileAt(char *name, long position);		/* a new window; NAME is a block, and is kept */
 #endif

@@ -25,5 +25,9 @@ void far showStepPane(window *w, int what);
 void far showKeystrokes(window *w, int what);
 int far markSteps(window *w, int what);
 int far markStopLine(window *w, int what);
+#ifdef BC30
+void far clipSteps(window *w, int what);		/* PC_ */
+void far clipStops(window *w, int what);
+#endif
 
 #endif

@@ -15,6 +15,7 @@
 #include "LOADPROG.H"
 #include "GETINFO.H"
 #include "CONFIG.H"
+#include "ASK.H"
 #include "TOOLS.H"
 #include "SCREEN.H"
 #ifdef BC30
@@ -36,7 +37,11 @@ char macroState;
 #define PRESS_KEY_TO_SET 22
 #define ALREADY_RECORDS	23
 #define OVERWRITE_MACRO	24
+#ifdef BC30
+#define PICK_MACRO	44
+#else
 #define PRESS_KEY_TO_DELETE 25
+#endif
 
 char mouseHidden = 1;
 #ifdef TDW
@@ -71,10 +76,10 @@ static char *keyNames[] = {		/* from FIRST_KEY on */
 static char *keyNames2[] = {		/* from FIRST_KEY2 on */
 	0, 0, 0, "Ctrl-Left", "Ctrl-Rt", "Ctrl-End", "Ctrl-PgDn", "Ctrl-Home",
 	"Alt-1", "Alt-2", "Alt-3", "Alt-4", "Alt-5", "Alt-6", "Alt-7", "Alt-8", "Alt-9", "Alt-0", "Alt -", "Alt =",
-	"Ctrl-PgUp", 0, 0
+	"Ctrl-PgUp", 0, 0, 0
 };
 static char *otherNames[] = {		/* see keyName() */
-	0, "Shft-Up", "Shft-Dn", "Shft-Left", "Shft-Rt", "Shft-Home", "Shft-PgUp", "Shft-End", "Shft-PgDn", "Backspc", "Tab"
+	"Shft-Up", "Shft-Dn", "Shft-Left", "Shft-Rt", "Shft-Home", "Shft-PgUp", "Shft-End", "Shft-PgDn", "Backspc", "Tab"
 };
 static char ctrlSigns[4] = { '\\', ']', '^', '_' };	/* Ctrl and one of these: 1Ch to 1Fh */
 static int windowKeys[K_ALT_0 - K_ALT_1 + 1] = {	/* the commands of Alt-1 to Alt-9 and Alt-0 */
@@ -94,7 +99,7 @@ static char macrosInSet;			/* how many macros there are */
 static unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
 macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
 #ifdef BC30
-static char nameOfKey[10];		/* the result of keyName() */
+static char theName[10];		/* the result of keyName() */
 #endif
 extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
 #ifndef INSTALLER
@@ -127,28 +132,33 @@ int far hotKeyOf(int number)
 
 char * far keyName(unsigned key)
 {
-	nameOfKey[0] = 0;
+	theName[0] = 0;
 	if (key != 0) {
 		if (!HAS_CHARACTER(key)) {
 			if (isAltLetter(key)) {
-				strcpy(nameOfKey, "Alt-");
-				nameOfKey[4] = altLetters[key - K_ALT_Q];
-				nameOfKey[5] = 0;
+				strcpy(theName, "Alt-");
+				theName[4] = altLetters[key - K_ALT_Q];
+				theName[5] = 0;
 			} else if (key == K_SHIFT_TAB)
-				strcpy(nameOfKey, "BackTab");
+				strcpy(theName, "BackTab");
 			else {
+#ifdef INSTALLER				/* match: the two compilers give out their registers in another order */
 				char *name;
 				unsigned code;
+#else
+				unsigned code;
+				char *name;
+#endif
 
 				if (key >= K_SHIFT_F1 && key <= K_ALT_F10) {
 					if (key >= K_ALT_F1) {
-						strcpy(nameOfKey, "Alt-");
+						strcpy(theName, "Alt-");
 						key = key + K_F1 - K_ALT_F1;
 					} else if (key >= K_CTRL_F1) {
-						strcpy(nameOfKey, "Ctrl-");
+						strcpy(theName, "Ctrl-");
 						key = key + K_F1 - K_CTRL_F1;
 					} else {
-						strcpy(nameOfKey, "Shft-");
+						strcpy(theName, "Shft-");
 						key = key + K_F1 - K_SHIFT_F1;
 					}
 				}
@@ -158,19 +168,19 @@ char * far keyName(unsigned key)
 				else
 					name = keyNames2[code - FIRST_KEY2];
 				if (name)
-					strcat(nameOfKey, name);
+					strcat(theName, name);
 			}
 		} else if (key < ' ') {
 			if (key <= 'Z' - LETTER_OF_CTRL) {
-				strcpy(nameOfKey, "Ctrl-");
-				nameOfKey[5] = key + LETTER_OF_CTRL;
-				nameOfKey[6] = 0;
+				strcpy(theName, "Ctrl-");
+				theName[5] = key + LETTER_OF_CTRL;
+				theName[6] = 0;
 			} else if (key == K_ESC)
-				strcpy(nameOfKey, "Esc");
+				strcpy(theName, "Esc");
 			else {
-				strcpy(nameOfKey, "Ctrl-");
-				nameOfKey[5] = ctrlSigns[key - (K_ESC + 1)];
-				nameOfKey[6] = 0;
+				strcpy(theName, "Ctrl-");
+				theName[5] = ctrlSigns[key - (K_ESC + 1)];
+				theName[6] = 0;
 			}
 		} else {
 			int other = 0;
@@ -207,21 +217,21 @@ char * far keyName(unsigned key)
 				other = 10;
 				break;
 			case K_ENTER:
-				strcpy(nameOfKey, "Enter");
+				strcpy(theName, "Enter");
 				break;
 			case K_SPACE:
-				strcpy(nameOfKey, "Space");
+				strcpy(theName, "Space");
 				break;
 			default:
-				nameOfKey[0] = key;
-				nameOfKey[1] = 0;
+				theName[0] = key;
+				theName[1] = 0;
 				break;
 			}
 			if (other)
-				strcpy(nameOfKey, otherNames[other]);
+				strcpy(theName, otherNames[other - 1]);
 		}
 	}
-	return nameOfKey;
+	return theName;
 }
 
 char * far hotKeyName(int number)
@@ -299,6 +309,19 @@ static int near pascal everywhereKey(int key)
 				else
 					key = 0;
 			} else if (boxShows != BOX_MESSAGE) {
+#ifndef INSTALLER
+				if (hotKey == HK_STOP_RECORDING) {
+					hotKey = 0;
+					takeKey();
+					stopRecordingMacro();
+					key = 0;
+				} else if (hotKey == HK_CREATE_MACRO) {
+					hotKey = 0;
+					takeKey();
+					createMacro();
+					key = 0;
+				} else
+#endif
 				if ((dialogState || menusOpen > 1) && !dragging && !memoryMessageShows && hotKey == HK_MOVE_RESIZE) {
 					takeKey();
 					moveOrResize(1);
@@ -307,11 +330,30 @@ static int near pascal everywhereKey(int key)
 					if (hotKey == HK_LEAVE) {
 						takeKey();
 						hotKey = 0;
+#ifdef INSTALLER
 						leave();
+#else
+						askLeave();
+#endif
 						key = 0;
 					} else if (boxShows != BOX_MESSAGE && !menuHasNext) {
-						takeKey();
-						key = K_MENU;
+#ifndef INSTALLER
+						if (hotKey == HK_MENU_LINE) {
+							hotKey = 0;
+							takeKey();
+							openMenuBar();
+							key = K_MENU;
+						} else if (hotKey == HK_LOCAL_MENU && frontWindow) {
+							hotKey = 0;
+							takeKey();
+							openPopup();
+							key = K_MENU;
+						} else
+#endif
+						{
+							takeKey();
+							key = K_MENU;
+						}
 					} else
 						hotKey = 0;
 				} else {
@@ -531,8 +573,13 @@ static void near pascal removeMacro(macro *m)
 static int near pascal findMacro(int key, int what)
 {
 	macro *m = macros;
-	int n = 0;
+	int n;
 
+#ifdef BC30
+	if (key == K_SPACE && shiftKeys() & SHIFT_ALT)
+		return 0;
+#endif
+	n = 0;
 	for (; n < MACROS && m->key; n++, m++) {
 		if (m->key == key) {
 			if (what == FM_PLAY) {
@@ -601,21 +648,56 @@ int far fetchKey(void)
 }
 
 #ifndef INSTALLER
+#ifdef BC30
+/* would KEY play the macro that is being recorded, through the macros of its own keys? The new macro would never end then */
+static int near playsNewMacro(int key)
+{
+	macro *m = macros;
+	int found = 0;
+	int *p;
+	int k;
+	int n = 0;
+
+	for (; n < MACROS && m->key && !found; n++, m++)
+		if (m->key == key) {
+			p = &macroKeys[m->first];
+			while ((k = *p++) != 0 && !found)
+				if (k == macroKey)
+					found = 1;
+				else
+					found = playsNewMacro(k);
+		}
+	return found;
+}
+
+#endif
 /* adds KEY to the macro. The macro's own key ends it, and the answer is 0 then */
 static int near pascal recordMacroKey(int key)
 {
+#ifdef BC30
+	if (key != macroKey) {
+		if (nextMacro == MACRO_KEYS - 1) {
+			endRecording(1);
+			return 0;
+		}
+		if (!playsNewMacro(key))
+			return macroKeys[nextMacro++] = key;
+	}
+	endRecording(0);
+#else
 	if (key == macroKey)
 		endRecording(0);
 	else if (nextMacro == MACRO_KEYS - 1)
 		endRecording(1);
 	else
 		return macroKeys[nextMacro++] = key;
+#endif
 	return 0;
 }
 
 #endif
 #ifdef BC30
-/* may KEY have a macro? Not Esc, Enter and Alt with the space bar. Nothing in the installers calls it */
+/* may KEY have a macro? Not Esc, Enter and Alt with the space bar. The installers have the function too, but do not call it */
 static int near mayHaveMacro(int key)
 {
 	return (char)key != K_ESC && key != K_ENTER && !(key == K_SPACE && shiftKeys() & SHIFT_ALT);
@@ -638,7 +720,11 @@ int far takeKey(void)
 #ifndef INSTALLER
 	if (macroState == MACRO_ASKS) {
 		macroState = MACRO_NONE;
+#ifdef BC30
+		if (mayHaveMacro(key) && findMacro(key, FM_CREATE) != 1) {
+#else
 		if ((char)key != K_ESC && findMacro(key, FM_CREATE) != 1) {
+#endif
 			macros[macrosInSet].key = key;
 			macros[macrosInSet].first = nextMacro;
 			macrosInSet++;
@@ -649,10 +735,13 @@ int far takeKey(void)
 	}
 	if (macroState == MACRO_RECORDS && !given)
 		return recordMacroKey(key);
+#ifndef BC30
 	if (macroState == MACRO_DELETES) {
 		macroState = MACRO_NONE;
 		findMacro(key, FM_DELETE);
-	} else if (findMacro(key, FM_PLAY))
+	} else
+#endif
+	if (findMacro(key, FM_PLAY))
 		key = takeKey();
 #endif
 	return key;
@@ -693,6 +782,30 @@ int far stopRecordingMacro(void)
 	return 1;
 }
 
+#ifdef BC30
+/* the list of the keys that have macros, for "Remove" */
+static char * far macroKeyName(int n, void far *context)
+{
+	return keyName(ownCode(macros[n - 1].key));
+}
+
+static int far countMacros(void)
+{
+	return macrosInSet;
+}
+
+int far deleteMacro(void)
+{
+	int n;
+
+	if (macrosInSet) {
+		n = pickFromList(&messages[PICK_MACRO], macroKeyName, (lineCounter)countMacros, 0, 0, 0);
+		if (n)
+			findMacro(macros[n - 1].key, FM_DELETE);
+	}
+	return 0;
+}
+#else
 int far deleteMacro(void)
 {
 	char waits = waitAfterMessage;
@@ -703,6 +816,7 @@ int far deleteMacro(void)
 	waitAfterMessage = waits;
 	return 0;
 }
+#endif
 
 int far deleteAllMacros(void)
 {

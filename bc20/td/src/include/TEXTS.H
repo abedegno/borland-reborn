@@ -16,6 +16,9 @@ extern char searchText[];		/* "Search" */
 extern char nextText[];			/* "Next" */
 extern char originText[];		/* "Origin" */
 extern char editText[];			/* "Edit" */
+#ifdef BC30
+extern char breakText[];			/* "Break" */
+#endif
 extern char breakpointWord[];		/* "Breakpoint" */
 extern char breakpointsTitle[];		/* "Breakpoints" */
 extern char messagesTitle[];		/* "Windows messages" */

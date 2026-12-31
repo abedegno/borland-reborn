@@ -143,6 +143,9 @@ typedef struct {
 } virtualParent;
 
 /* ---- classes (CLASSES.C) */
+#ifdef BC30
+extern char anyVirtuals;		/* the walk came to a virtual parent */
+#endif
 extern unsigned offsetOfBase;	/* where the part of the object for the parent begins that is looked at */
 extern list *knownVirtuals;	/* the names of the virtual functions that have a slot already */
 extern list *basesSeen;		/* the virtual parents that were visited */

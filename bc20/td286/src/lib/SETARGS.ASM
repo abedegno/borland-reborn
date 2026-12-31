@@ -4,6 +4,8 @@
 ; td286 bc30 part: 06AA-07B4
 ; td286l: 0000
 ; td286l part: 0352-044C
+; td286l bc30: 0000
+; td286l bc30 part: 033C-0436
 ; td286l opts: /ml /dTD286L
 ; SETARGS.ASM: makes argc and argv from the command line at start-up, a module of the library's segment (its name
 ; in the library is SETARGV; ../td has a changed one of its own under that name). The strings and the array stay

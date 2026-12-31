@@ -863,15 +863,30 @@ void far pascal postfixOperatorStep(char number)
 	*p = *q;
 }
 
+#ifdef BC30
+#define CLASS_IN(q)	((q)->v.i[0])
+#else
+#define CLASS_IN(q)	(nodeList[p->right].v.i[0])
+#endif
+
 /* node NUMBER is a member that the pointer to a member on its right gives: finds out which one */
 void far pascal useMemberPointer(char number)
 {
 	node *p, *q;
+#ifdef BC30
+	node *object;
+#endif
 	typeRecord far *t;
 
 	p = &nodeList[number];
 	q = &nodeList[p->right];
+#ifdef BC30
+	object = &nodeList[p->left];
+#endif
 	t = typeNumbered(p->type);
+#ifdef BC30
+	if (!newPointer)
+#endif
 	if (t->id == TID_SPECIAL) {
 		struct {
 			int offset;		/* of the class that has the function, in the object */
@@ -884,7 +899,7 @@ void far pascal useMemberPointer(char number)
 		if (value.slot) {
 			p->flags |= NF_VIRTUAL | NF_MEMORY;
 			p->at.offset = value.slot - 1;
-			if (hasFarVirtualTable(nodeList[p->right].v.i[0]))
+			if (hasFarVirtualTable(CLASS_IN(q)))
 				p->v.at = value.at;
 			else {
 				p->v.at.offset = value.at.offset;
@@ -903,6 +918,67 @@ void far pascal useMemberPointer(char number)
 			noteMistakeOnce(ERROR_COMBINATION);
 		p->v.bits[1] = 0;
 	}
+#ifdef BC30
+	else {
+		char inheritance;		/* MP_ */
+		char convention;
+		char id;
+
+		convention = t->info & CONVENTION;
+		id = t->id;
+		inheritance = typeNumbered(q->type)->info;
+		if (id == TID_SPECIAL || id == TID_FUNCTION) {
+			struct {
+				address at;
+				int added;		/* to `this` */
+				int base;		/* where the object has the pointer to the virtual parent, and 1; or 0 */
+			} value;
+			int slot;
+			int table;
+
+			readMemoryOrRegisters(&value, &q->at, q->flags & NF_OWN, sizeof(value));
+			p->flags &= ~(NF_REGISTER | NF_OWN);
+			readVirtualThunk(&value.at, &slot, &table);
+			if (slot) {
+				p->flags |= NF_VIRTUAL | NF_MEMORY;
+				p->at.offset = slot - 1;
+				p->v.at = object->at;
+				p->v.at.offset = table - 1;
+			} else {
+				p->flags |= NF_FUNCTION | NF_MEMORY;
+				p->at = value.at;
+				if (convention <= NEAR_PASCAL)
+					p->at.segment = programAt.segment;
+			}
+			if (inheritance == MP_VIRTUAL && value.base) {
+				address place;
+
+				place = object->at;
+				place.offset += value.base - 1;
+				selfOffset = readWord(&place) - currentObject.offset;
+			}
+			selfOffset += value.added;
+		} else {
+			struct {
+				int offset;		/* and 1 */
+				int base;
+			} value;
+
+			readMemoryOrRegisters(&value, &q->at, q->flags & NF_OWN, sizeof(value));
+			if (inheritance == MP_VIRTUAL && value.base) {
+				address place;
+
+				place = object->at;
+				place.offset += value.base - 1;
+				object->at.offset = readWord(&place);
+			}
+			p->at.offset = value.offset;
+			if (--p->at.offset == 0xFFFF)
+				noteMistakeOnce(ERROR_COMBINATION);
+			p->v.bits[1] = 0;
+		}
+	}
+#endif
 }
 
 #if defined(TDW) || defined(TD286)

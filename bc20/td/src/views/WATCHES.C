@@ -12,9 +12,14 @@
 #include "MODWIN.H"
 #include "TEXTS.H"
 #include "HINTTEXT.H"
+#ifdef BC30
+#include "CLIPBRD.H"
+#endif
 
 #define ASK_WATCH	29		/* headings: "Enter expression to watch" */
 #define EDIT_WATCH	30		/* "Edit watch expression" */
+#define K_REDRAW	BY_VERSION(K_INS, K_COPY)	/* a key that only draws the selected line anew. It was Ins, which selects lines
+							   since 3.0; so Ins no longer asks for a watch (read, not run) */
 #define FREE_FOR_WATCH	2048		/* bytes of memory that must be there for another line */
 
 static window *painted;			/* the window that is being drawn, for buildWatch() */
@@ -30,11 +35,19 @@ int far inspectWatchedVariable(window *w);
 int far changeWatched(window *w);
 void far showWatchList(window *w, int what);
 int far doWatchesKey(window *w, int key);
+#ifdef BC30
+void far clipWatches(window *w, int what);
+#else
 int far clickWatches(void);
+#endif
 int far markWatches(window *w, int what);
 void far arrangeWatches(window *w);
 void far disposeWatches(window *w);
+#ifdef BC30
+#define makeWatchText copyWithLanguage
+#else
 char * far pascal makeWatchText(char *text);
+#endif
 void far useWatchLanguage(char *watch);
 void far resetLanguage(void);
 int far mostLinesOfWatches(void);
@@ -42,16 +55,16 @@ int far mostLinesOfWatches(void);
 extern menuItem watchItems[];
 menu watchMenu = { watchItems, 0, 0, 0, ML_FIRST, 'W' - '@' };
 menuItem watchItems[] = {
-	{ watchText, 'W', (menuCommand)addWatch, 0, MF_ASKS, 245, 0, 0, MI_CLOSES, HT_WATCH_WATCH },
-	{ editText, 'E', editWatch, 0, MF_ASKS, 246, 0, 0, MI_CLOSES, HT_WATCH_EDIT },
-	{ removeText, 'R', dropCurrentWatch, 0, 0, 247, 0, 0, MI_CLOSES, HT_WATCH_REMOVE },
-	{ deleteAllText, 'D', dropAllWatchLines, 0, 0, 248, 0, 1, MI_CLOSES, HT_WATCH_DELETE_ALL },
-	{ inspectText, 'I', inspectWatchedVariable, 0, 0, 249, 0, 0, MI_CLOSES, HT_WATCH_INSPECT },
-	{ changeText, 'C', changeWatched, 0, MF_ASKS, 250, 0, 0, MI_CLOSES, HT_WATCH_CHANGE },
+	{ watchText, 'W', (menuCommand)addWatch, 0, MF_ASKS, BY_VERSION(245, 247), 0, 0, MI_CLOSES, HT_WATCH_WATCH },
+	{ editText, 'E', editWatch, 0, MF_ASKS, BY_VERSION(246, 248), 0, 0, MI_CLOSES, HT_WATCH_EDIT },
+	{ removeText, 'R', dropCurrentWatch, 0, 0, BY_VERSION(247, 249), 0, 0, MI_CLOSES, HT_WATCH_REMOVE },
+	{ deleteAllText, 'D', dropAllWatchLines, 0, 0, BY_VERSION(248, 250), 0, 1, MI_CLOSES, HT_WATCH_DELETE_ALL },
+	{ inspectText, 'I', inspectWatchedVariable, 0, 0, BY_VERSION(249, 251), 0, 0, MI_CLOSES, HT_WATCH_INSPECT },
+	{ changeText, 'C', changeWatched, 0, MF_ASKS, BY_VERSION(250, 252), 0, 0, MI_CLOSES, HT_WATCH_CHANGE },
 	{ 0 }
 };
 #define WATCHES_HELP	BY_VERSION(163, 165)
-paneType watchesPane = { showWatchList, doWatchesKey, clickWatches, markWatches, &watchMenu, WATCHES_HELP };
+paneType watchesPane = { showWatchList, doWatchesKey, BY_VERSION(clickWatches, clipWatches), markWatches, &watchMenu, CLICK_AND_HELP(1, WATCHES_HELP) };
 place leastWatches = { 35, 2 }, watchesSize = { 50, 6 };
 windowType watchesWindow = { &leastWatches, SET_DATA, WB_SINGLE, arrangeWatches, disposeWatches, W_WATCHES, sizeof(listPane *) };
 
@@ -77,7 +90,7 @@ int far doWatchesKey(window *w, int key)
 	int result = 1;
 	listPane **l = w->data;
 
-	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
+	if (key == K_REDRAW || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
 		char *text;
 
 		if ((text = askForWatch()) != 0)
@@ -88,14 +101,16 @@ int far doWatchesKey(window *w, int key)
 		editWatch(w);
 	else
 		result = listKey(w, *l, key);
-	listKey(w, *l, K_INS);
+	listKey(w, *l, K_REDRAW);
 	return result;
 }
 
+#ifndef BC30
 int far clickWatches(void)
 {
 	return 1;
 }
+#endif
 
 int far markWatches(window *w, int what)
 {
@@ -106,6 +121,39 @@ int far markWatches(window *w, int what)
 	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
+#ifdef BC30
+/* watch N goes to the clipboard. The empty line at the end does not */
+static int far copyWatch(int n)
+{
+	clip *c;
+	char *watch;
+
+	if (listCount(watches) > n && (c = newZeroed(sizeof(clip))) != 0) {
+		if ((watch = listItem(watches, n)) != 0) {
+			c->kind = CK_EXPRESSION;
+			c->of.text = cloneBlock(watch, strlen(watch) + 2);	/* with its language */
+			addToClipboard(c);
+			return 1;
+		}
+		dispose(c);
+	}
+	return 0;
+}
+
+/* the pane's function for the clipboard: what is pasted becomes a watch */
+void far clipWatches(window *w, int what)
+{
+	char *text;
+	listPane **l = w->data;
+
+	if (what == PC_COPY)
+		forSelectedLines(w, *l, (int (far *)(int n, void *context))copyWatch, 0);
+	else if (what == PC_PASTE)
+		if ((text = anyClipToPaste(0, 0)) != 0)
+			storeWatchLine(text);
+}
+
+#endif
 void far arrangeWatches(window *w)
 {
 	addPane(w, 0, 0, &watchesPane);
@@ -131,6 +179,7 @@ void far resetLanguage(void)
 	language = oldLanguage;
 }
 
+#ifndef BC30
 /* bug (read, not run): there is room for 80 characters */
 char * far pascal makeWatchText(char *text)
 {
@@ -145,9 +194,14 @@ char * far pascal makeWatchText(char *text)
 	watch[last - 1] = 0;
 	return watch;
 }
+#endif
 
 /* the expression at the left and its value at the right */
+#ifdef BC30
+void far buildWatch(char *to, char *watch, int width)
+#else
 void far buildWatch(char *to, char *watch)
+#endif
 {
 	char value[81];
 	char drawn = windowsDrawn;
@@ -158,9 +212,21 @@ void far buildWatch(char *to, char *watch)
 	evaluateAs(watch, value, 0);
 	resetLanguage();
 	mayShowList = 1;
+#ifdef BC30
+	strcpy(to, twoColumnsHere(width, watch, value));
+#else
 	strcpy(to, paneText(painted, watch, value));
+#endif
 	windowsDrawn = drawn;
 }
+
+#ifdef BC30
+/* the same for the window */
+static void far watchLine(char *to, char *watch)
+{
+	buildWatch(to, watch, insideWidth(painted));
+}
+#endif
 
 /* a tiled window does not get higher than this */
 int far mostLinesOfWatches(void)
@@ -205,7 +271,7 @@ int far pascal openWatchesWindow(place *size)
 			if (tiled)
 				shrinkModuleLines(smaller(mostLinesOfWatches(), lines ? lines : 1) + 2);
 			l = w->data;
-			if ((*l = buildListPane((lineFormatter)buildWatch, watches, LP_LIST)) == 0)
+			if ((*l = buildListPane((lineFormatter)BY_VERSION(buildWatch, watchLine), watches, LP_LIST)) == 0)
 				return noRoomForWindow(w);
 			redraw = 1;
 			setCurrentTitle(w, watchesTitle);
@@ -226,7 +292,7 @@ static void near pascal refreshWatches(window *w)
 		l = *(listPane **)w->data;
 		if (w != frontWindow) {
 			l->marked = l->line;
-			listKey(w, l, K_INS);
+			listKey(w, l, K_REDRAW);
 		}
 		redraw = 1;
 		changeOfKind(w, W_WATCHES);
@@ -294,7 +360,11 @@ char * far pascal askExpressionAt(window *w, message TEXT_FAR *title, list **his
 	char *text;
 
 	proposal = wordAtCursor(w, 0);
-	text = editWithHistory(title, history, proposal);
+	text = editWithHistory(title, history, proposal
+#ifdef BC30
+		, PASTE_ANY
+#endif
+		);
 	dispose(proposal);
 	return text;
 }
@@ -320,7 +390,11 @@ static char * far askChangedWatch(window *w)
 
 	old = listItem(watches, (*(listPane **)w->data)->line);
 	if (old) {
-		if ((text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old)) != 0) {
+		if ((text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old
+#ifdef BC30
+				, PASTE_ANY
+#endif
+				)) != 0) {
 			if (evaluateText(text, 0))
 				return text;
 			dispose(text);

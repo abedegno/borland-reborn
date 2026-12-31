@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/library.py [--real] [-v] [--update] [NAME ...]
     ../../.venv/bin/python tools/library.py [--real] --controls
-    ../../.venv/bin/python tools/library.py --bc30 [-v] [--update] [NAME ...]
+    ../../.venv/bin/python tools/library.py [--real] --bc30 [-v] [--update] [NAME ...]
 
 --real: the library of TD286L, the real-mode program in front of TD286.EXE's image (tools/real286.py). It is an older one, of the same
 compiler; where a source differs for it, it has #ifdef TD286L. Its places are paragraph:offset, its names are in real.tsv, and the words
@@ -50,6 +50,8 @@ LSEEK:3340 LTOA:336D UNLINK:345B STRCAT:3475 STRCHR:34B1 STRLEN:34E8 STRCPY:3505
 PRINTF:368C PUTC:36AB VPRINTER:389C FREE:3DEE FREEMEM:3F3A ALLOCMEM:3F54 ATOL:3F7A CHDIR:3FFB DOSENV:402E FINDFIRS:4123 FNSPLIT:4165 GETCURDI:4371
 GETENV:4390 GETSWIT:43F1 GETVECT:440A INTDOS:442D KEEP:44BC MOVEDATA:44D0 PARSFNM:44F2 SEARCHP:4516 SEGREAD:4772 SETJMP:4787 STPCPY:47F5
 STRNCPY:4820 SYSTEM:484E VPRINTF:493C BDOS:495A BIOSEQU:4970'''.split())]
+# 3.0's has neither searchpath() nor what that needs
+REAL30_FIRST, REAL30_WITHOUT = 0x2E06, {'FINDFIRS', 'FNSPLIT', 'SEARCHP', 'STRNCPY'}
 REAL_END = 0x498E                                       # two empty bytes before DGROUP
 
 
@@ -148,6 +150,23 @@ def listing(code, ip):
     return [f.format(i) for i in Decoder(16, bytes(code), ip=ip)]
 
 
+class RealMode30(RealMode):
+    """the same of Borland C++ 3.0's"""
+    names, near = [n for n, _ in REAL if n not in REAL30_WITHOUT], True
+
+    def __init__(self):
+        import sys
+        sys.argv.append('--bc30'); RealMode.__init__(self); self.table = os.path.join(TOP, 'bc30', 'td286', 'real.tsv')
+
+    def places(self, size):
+        ends = {n: REAL[k + 1][1] if k + 1 < len(REAL) else REAL_END for k, (n, _) in enumerate(REAL)}; at, code = REAL30_FIRST, {}
+        for k, (n, first) in enumerate((n, a) for n, a in REAL if n in self.names):
+            long = ends[n] - first; para = at >> 4
+            if n in size: code[n] = self.seg(k, para, 0, self.im.image[para * 16:at + long]), at & 15, long
+            at += long
+        return code
+
+
 class Comparison:
     def __init__(self, p, objects):
         self.p, self.address, self.where, self.blocks = p, {}, {}, []
@@ -232,7 +251,7 @@ class Comparison:
         if o['segs'][k][1].endswith('CODE'): s, begin, size = self.code[n]
         elif (n, k) in self.where: s, begin, size = self.group, self.where[n, k], o['segs'][k][2]
         else: return
-        want = self.p.relocated(s, begin, begin + size); got = {begin + f['off'] + (2 if f['loc'] == 3 else 0) for f in o['fixups'] if f['seg'] == k and f['loc'] in (2, 3)}
+        want = self.p.relocated(s, begin, begin + size); got = {begin + f['off'] + (2 if f['loc'] == 3 else 0) for f in o['fixups'] if f['seg'] == k and f['loc'] in (2, 3) and not (s is not self.group and f['off'] in o.get('near', ()))}
         if want is not None and got != want: self.wrong(n, 'relocated words of %s: %s only here, %s only in the program' % (o['segs'][k][0], *(' '.join('%04X' % x for x in sorted(y)) or 'none' for y in (got - want, want - got))))
 
     def check(self, n, o):
@@ -309,7 +328,7 @@ REAL_MISTAKES = MISTAKES[:3] + [('a byte of the data', 'SYSTEM', '"c "', '"C "')
 def main():
     a = list(arguments); flag = lambda x: x in a and (a.remove(x) or True)
     verbose, renew, controls, bc30 = flag('-v'), flag('--update'), flag('--controls'), flag('--bc30')
-    real = flag('--real'); p = RealMode() if real else Protected30() if bc30 else Protected(); out = os.path.join(R, 'build', 'reallib' if real else 'library30' if bc30 else 'library')
+    real = flag('--real'); p = RealMode30() if real and bc30 else RealMode() if real else Protected30() if bc30 else Protected(); out = os.path.join(R, 'build', 'reallib30' if real and bc30 else 'reallib' if real else 'library30' if bc30 else 'library')
     if controls:
         wrong = 0
         for what, n, old, new in REAL_MISTAKES if real else MISTAKES:
