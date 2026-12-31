@@ -11,7 +11,7 @@ extender: a small DOS program at the front loads it into protected mode.
 | The original | `BIN/TLINK.EXE` of Borland C++ 3.0, SHA-256 `ac0ac8b0084e06e9916ee12602aa4fcba998f7b702fc2adf4a213564288147c7` |
 | Build | **byte-identical** to the original: the stub, the header, all 13 segments, the relocations and their order |
 | Names and comments | Code that is as in 4.0 has 4.0's names and comments. Some of the new code still has names made from its address (`sub_...`, `L_...`, `V_...`) |
-| Changes of size | Not tested yet |
+| Changes of size | **Possible.** Copies with bytes added in 26 places still work like Borland's (see [Changing the source](#changing-the-source)) |
 
 Borland's own names are lost, so all names are ours, except those of the heap library's entries, which are in `DPMIMEM.DLL`.
 
@@ -19,6 +19,15 @@ Borland's own names are lost, so all names are ours, except those of the heap li
 
 Install the toolchains with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md)), then run `make tlink` in
 `bc30` (or `../../.venv/bin/python tools/build.py`). It takes about five seconds.
+
+## Changing the source
+
+`make tlink-padtest` in `bc30` builds copies of TLINK with bytes added in the code, the data and the stub, links six programs with
+them (among them a Windows program, one with debug information, and TLINK itself), and compares the programs, maps and messages with
+those of Borland's TLINK. Copies with 1 to 7, 16 and about 300 bytes in all 26 places at once, and with larger tables, gave the same
+18 files. The test takes about half a minute. It does not reach every routine, so an address in a rarely used one could still be a number.
+
+The linker's variables are named by their offset (`src/core/TABLES.INC`), as in 4.0. A new variable goes at the end, and `TLBSS_SIZE` grows.
 
 ## The files
 

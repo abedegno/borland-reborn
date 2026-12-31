@@ -1031,7 +1031,7 @@ L_2FD2:	lodsb
 	mov	word ptr [bx+3], ax
 	lodsb
 	mov	byte ptr [bx], al
-	mov	di, 2D48h
+	mov	di, offset P2_TYPE_REMAP_HANDLERS
 	push	cs
 	pop	es
 	mov	cx, 15h
@@ -3443,10 +3443,10 @@ BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0
 	call	ERROR
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 1
 MODEND_DEBUG:	mov	bx, word ptr ds:[V_0612]
-	cmp	bx, 69A6h
+	cmp	bx, offset PASS2_RECORDS+80h	; THEADR
 	jne	@@1
 	mov	bx, word ptr ds:[V_0610]
-	cmp	bx, 69AEh
+	cmp	bx, offset PASS2_RECORDS+88h	; COMENT
 	jne	@@1
 	cmp	byte ptr ds:[V_0614], 0A0h
 	jne	@@1

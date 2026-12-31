@@ -2153,7 +2153,7 @@ sub_A83E:	push	bp
 	xor	ah, ah
 	add	dx, ax
 	push	di
-	mov	di, 0A7EEh
+	mov	di, offset TYPE_KEY_HANDLERS
 	push	cs
 	pop	es
 	mov	cx, 1Ah

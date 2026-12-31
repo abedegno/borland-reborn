@@ -28,7 +28,10 @@ tasm-padtest:
 tlink:
 	$(PYTHON) tlink/tools/build.py
 
+tlink-padtest:
+	$(PYTHON) tlink/tools/padtest.py -j 6
+
 survey:
 	$(PYTHON) tools/survey.py
 
-.PHONY: check td tprof tdw tprofw tasm tasm-padtest tlink survey $(PROGRAMS)
+.PHONY: check td tprof tdw tprofw tasm tasm-padtest tlink tlink-padtest survey $(PROGRAMS)

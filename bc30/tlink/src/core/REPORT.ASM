@@ -115,7 +115,7 @@ MESSAGE_TEXT:	push	bp
 	push	es
 	push	bx
 	mov	dx, seg MESSAGE_TABLE
-	mov	ax, 0A0Fh
+	mov	ax, offset MESSAGE_TABLE
 	mov	es, dx
 	mov	bx, word ptr [bp+MT_NUMBER]
 	shl	bx, 1

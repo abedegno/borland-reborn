@@ -984,10 +984,10 @@ sub_1908:	mov	si, word ptr [si]
 ; MODEND: pass 1, MODEND (8Ah): the end of a module, and its start address.
 MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	mov	bx, word ptr ds:[V_0612]
-	cmp	bx, 68A6h
+	cmp	bx, offset PASS1_RECORDS+80h	; THEADR
 	jne	@@1
 	mov	bx, word ptr ds:[V_0610]
-	cmp	bx, 68AEh
+	cmp	bx, offset PASS1_RECORDS+88h	; COMENT
 	jne	@@1
 	cmp	byte ptr ds:[V_0614], 0A0h
 	jne	@@1

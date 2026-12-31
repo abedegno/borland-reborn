@@ -251,12 +251,10 @@ STARTUP:	mov	ax, _DATA
 	mov	es, word ptr ds:[PSP_SEGMENT]
 	mov	bx, word ptr es:[PSP_MEMORY_TOP]
 	ret
-; CHECK_MEMORY: room for the 7AC0h bytes of tables above DS, else MSG_NO_MEMORY and exit 2;
-; the rest of DOS's block is the heap's.
-; TLINKX's tables are a fixed segment: the allocator starts after the 0B8C0h bytes of variables and may use 4418h more.
+; CHECK_MEMORY: the variables take the first TLBSS_SIZE bytes of the tables segment; ALLOC_NEAR_BYTES gives out the rest.
 CHECK_MEMORY:	mov	word ptr ds:[TABLE_ALLOC_PTR], TLBSS_SIZE
 	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]
-	add	ax, 4418h
+	add	ax, TABLES_SIZE-TLBSS_SIZE
 	mov	word ptr ds:[TABLE_ALLOC_LIMIT], ax
 	ret
 ; CLEAR_TABLES: fill the tables with FFFFh ("none") and a few with 0.

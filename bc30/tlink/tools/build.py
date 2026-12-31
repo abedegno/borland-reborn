@@ -17,7 +17,6 @@ R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
 sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
 import interim_rtl as rtl
 TC = rtl.toolchains(R)
-SRC = os.path.join(R, 'src')
 OLD = os.path.join(R, '..', '..', 'bc20', 'tlink', 'src')
 B = os.path.join(R, 'build', 'link')
 ORIGINAL = os.path.join(TC, 'BC30', 'BIN', 'TLINK.EXE')
@@ -32,14 +31,15 @@ STUB = ['STUB', 'STUBOPT']
 # in link order: ORDER fixes the order of the segments. F_LXMUL is from the library of Borland C++ 2.0.
 MODULES = ['ORDER'] + CORE + ['ABORT5', 'F_LXMUL', 'BREAK', 'SETJMP', 'UNMANGLE', 'CTYPE', 'RSCMP', 'RSLEN', 'RSNCMP',
                               'CHARCASE', 'RMSET', 'RSCPY', 'RMMOVE', 'RSCAT', 'YOMCLNT']
-ASM = {m: (os.path.join(SRC, 'core'), '/ml /m5') for m in CORE}
-ASM.update({m: (os.path.join(SRC, 'stub'), '/ml /m5') for m in STUB})
-ASM.update({'ORDER': (SRC, '/ml'), 'ABORT5': (os.path.join(SRC, 'asm'), '/ml'), 'BREAK': (os.path.join(SRC, 'asm'), '/ml /m2'),
-            'SETJMP': (os.path.join(SRC, 'asm'), '/ml /m2'), 'CTYPE': (os.path.join(OLD, 'data'), '/ml /m2'),
-            'YOMCLNT': (os.path.join(SRC, 'asm'), '/ml')})   # one pass: its forward jumps keep their spare byte
+# module: (its folder in src/, or 4.0's; the options)
+ASM = {m: ('core', '/ml /m5') for m in CORE}
+ASM.update({m: ('stub', '/ml /m5') for m in STUB})
+ASM.update({'ORDER': ('', '/ml'), 'ABORT5': ('asm', '/ml'), 'BREAK': ('asm', '/ml /m2'),
+            'SETJMP': ('asm', '/ml /m2'), 'CTYPE': (os.path.join(OLD, 'data'), '/ml /m2'),
+            'YOMCLNT': ('asm', '/ml')})   # one pass: its forward jumps keep their spare byte
 TC201 = '-mm -G -O -Z -p'
-C = {'UNMANGLE': (SRC, 'BC20', '-mc -p -zCDEMANGLER_TEXT'), 'CHARCASE': (OLD, 'TC201', '-ml -p -O'),
-     'RSNCMP': (os.path.join(SRC, 'rtl'), 'TC201', TC201)}
+C = {'UNMANGLE': ('', 'BC20', '-mc -p -zCDEMANGLER_TEXT'), 'CHARCASE': (OLD, 'TC201', '-ml -p -O'),
+     'RSNCMP': ('rtl', 'TC201', TC201)}
 C.update({m: (os.path.join(OLD, 'rtl'), 'TC201', TC201) for m in ('RSCMP', 'RSLEN', 'RMSET', 'RSCPY', 'RMMOVE', 'RSCAT')})
 
 
@@ -70,12 +70,14 @@ def compile_one(m):
         log = dos(out, [os.path.join(TC, 'BC20', 'BIN', 'TLIB.EXE'), os.path.join(TC, 'BC20', 'LIB', 'CL.LIB')], 'TLIB CL.LIB *F_LXMUL', [m + '.OBJ'])
     elif m in C:
         folder, compiler, options = C[m]
+        folder = os.path.join(R, 'src', folder)
         cc = 'BCC' if compiler == 'BC20' else 'TCC'
         files = [os.path.join(TC, compiler, 'BIN', cc + '.EXE'), TASM25, os.path.join(TC, compiler, 'INCLUDE') + '=INCLUDE',
                  text(os.path.join(folder, m + '.C'), src)]
         log = dos(out, files, '%s -c %s -IINCLUDE %s.C' % (cc, options, m), [m + '.OBJ'])
     else:
         folder, options = ASM[m]
+        folder = os.path.join(R, 'src', folder)
         files = [TASM + '=TASM30.EXE', text(os.path.join(folder, m + '.ASM'), src)]
         files += [text(os.path.join(folder, f), src) for f in sorted(os.listdir(folder)) if f.upper().endswith('.INC')]
         log = dos(out, files, 'TASM30 %s /kh20000 %s.ASM' % (options, m), [m + '.OBJ'])
@@ -113,7 +115,7 @@ def main(argv=()):
     os.makedirs(objects)
     for m in MODULES: shutil.copy(obj(m), objects)
     out = os.path.join(B, 'out')
-    log = dos(out, [ORIGINAL + '=TLINK50.EXE'] + EXTENDER + [os.path.join(B, 'stub', 'STUB.EXE'), text(os.path.join(SRC, 'TLINK.DEF'), os.path.join(B, 'src')), rsp, objects + '=O'],
+    log = dos(out, [ORIGINAL + '=TLINK50.EXE'] + EXTENDER + [os.path.join(B, 'stub', 'STUB.EXE'), text(os.path.join(R, 'src', 'TLINK.DEF'), os.path.join(B, 'src')), rsp, objects + '=O'],
               'TLINK50 @LINK.RSP', ['TLINKD.EXE', 'TLINKD.MAP'])
     exe = os.path.join(out, 'TLINK.EXE')
     if not os.path.exists(os.path.join(out, 'TLINKD.EXE')) or 'rror' in log or 'Fatal' in log: fail('the link', log)

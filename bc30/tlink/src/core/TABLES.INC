@@ -1,7 +1,8 @@
 ; TABLES.INC: the linker's variables: the tables segment that DS points at, by offset, and fixed layouts of DOS.
-; TLINK's tables: the variables of the segment DS points at (TLBSS, 7AC0h bytes, cleared by
-; CLEAR_TABLES), by offset; code that reaches them through ES uses the same names.
-TLBSS_SIZE	equ	0BBC0h	; size of TLINK's tables; core/TLDATA.ASM reserves the same 7AC0h bytes (TABLES_START)
+; TLINK's variables, by offset in the segment DS points at (TABLES_START in TABLES.ASM, filled by CLEAR_TABLES);
+; code that reaches them through ES uses the same names.
+TLBSS_SIZE	equ	0BBC0h	; size of the variables
+TABLES_SIZE	equ	0FFD8h	; size of the whole segment; what is behind the variables is given out by ALLOC_NEAR_BYTES
 PSP_SEGMENT	equ	0h	; Segment of the PSP, whose command tail GET_CHAR reads.
 CMDLINE_TAIL_OFFSET	equ	2h	; Offset of the command tail length byte in the PSP, set to 80h.
 MEMORY_TOP_SEGMENT	equ	4h	; Segment just past the memory DOS gave TLINK, from PSP word 2.

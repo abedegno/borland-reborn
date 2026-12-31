@@ -747,13 +747,13 @@ SUM_DEBUG_COUNTS:	push	bp
 	rep	stosw
 @@50:	mov	ax, word ptr ds:[DEBUG_TYPES_POS]
 	mov	dx, word ptr ds:[DEBUG_TYPES_POS_HIGH]
-	mov	si, 5380h
+	mov	si, offset DEBUG_TYPE_TABLE
 	mov	cx, 0B8h
 	add	word ptr ds:[DEBUG_TYPES_POS], cx
 	adc	word ptr ds:[DEBUG_TYPES_POS_HIGH], 0
 	mov	bx, LINKER_CODE_SEGMENT
 	call	IMAGE_WRITE_FAR
-	call	sub_5D96
+	call	WRITE_SYMBOL_DEFINITIONS
 	cmp	word ptr [bp-0Ch], 1
 	jne	@@51
 	mov	ax, 48Ch
@@ -904,7 +904,9 @@ WRITE_DEBUG_NAME:	push	si
 	pop	si
 	call	WRITE_DEBUG_SYMBOL
 	ret
-	cmp	word ptr es:[si+14h], 0
+; WRITE_SYMBOL_DEFINITION: (WALK_DEBUG_SYMBOLS callback from WRITE_SYMBOL_DEFINITIONS) write where the symbol
+; ES:SI is defined, 6 bytes, when its module said so (COMENT E0h).
+WRITE_SYMBOL_DEFINITION:	cmp	word ptr es:[si+14h], 0
 	je	@@1
 	push	ax
 	push	bx
@@ -948,8 +950,9 @@ WRITE_DEBUG_NAME:	push	si
 	pop	bx
 	pop	ax
 @@1:	ret
-sub_5D96:	push	bp
-	mov	bp, 5D2Dh
+; WRITE_SYMBOL_DEFINITIONS: WRITE_SYMBOL_DEFINITION for each symbol.
+WRITE_SYMBOL_DEFINITIONS:	push	bp
+	mov	bp, offset WRITE_SYMBOL_DEFINITION
 	call	WALK_DEBUG_SYMBOLS
 	pop	bp
 	ret

@@ -8,6 +8,6 @@ STACK_AREA	ends
 TABLES_TEXT	segment para public 'TABLES'
 TABLES_START	db	1AEh dup (0)
 	db	1
-	db	0FFD8h-1AFh dup (0)
+	db	TABLES_SIZE-1AFh dup (0)
 TABLES_TEXT	ends
 	end
