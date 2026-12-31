@@ -4,6 +4,7 @@
 /* tdw data: seg047 */
 /* tdw opts: -mh -2 -O -d -Z -v -Fc -zTHINTDATA */
 /* opts: -mh -O -d -Y -Z -zRMSGNAMES_TEXT -zAOVRCODE -zTOVRCODE */
+/* tprof bc30: ovr141 */
 /* td bc30: ovr198 */
 /* MSGNAMES.C: the names of Windows's messages, their numbers, and the classes in which the user can choose them. The file is
    compiled for the huge model, where a file has a data segment of its own, and the switches -zR and -zT give this segment the
@@ -225,3 +226,16 @@ void far messageName(char *to, int message)
 		}
 	to[length] = 0;
 }
+
+#if defined(PROFILER) && defined(BC30)
+/* the number of the message at the place N of the table, from 0 on; -1 behind the end. The same number can come more than once */
+int far messageInTable(int n)
+{
+	namedMessage *m;
+
+	m = FIRST_NAME;
+	if (n < NAMES)
+		return m[n].message;
+	return -1;
+}
+#endif

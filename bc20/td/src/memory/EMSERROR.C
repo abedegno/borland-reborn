@@ -4,6 +4,7 @@
 /* td286 bc30: seg081 */
 /* tdw: seg023_02AC */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr117 */
 /* td bc30: ovr075 */
 /* EMSERROR.C: the end of the program when the EMS driver reports an error */
 #include "EMS.H"

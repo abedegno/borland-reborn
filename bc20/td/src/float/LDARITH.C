@@ -6,6 +6,7 @@
 /* td286 opts: -TjNOSMART */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* tprof bc30: seg058 */
 /* td bc30: seg049 */
 /* LDARITH.C: add, subtract, multiply and divide long doubles.
    BCC.EXE of Borland C++ 2.0 has this source in another version: ../bcc/src/float has it as LDUNPACK.ASM, LDISNAN.C and

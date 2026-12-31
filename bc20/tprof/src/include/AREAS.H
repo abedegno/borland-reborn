@@ -103,17 +103,50 @@ typedef int (far *farComparison)(void far *a, void far *b);
 
 #define TOO_MANY_AREAS	0		/* errors: "Maximum number of areas has been reached" */
 
-/* ---- AREAS.C */
-extern char alwaysNoteCallers;		/* all areas were told to note their callers, and new ones do it, too: */
+/* ---- the variables of AREALIST.C and AREAS.C. The order is that of 3.0 in memory, where the first declaration decides */
+extern int areaTotal;
+extern int orderedCount;		/* elements of areasByAddress[] that are in order, and that findArea() can find */
+extern int maxAreas;			/* 0: as many as the program needs */
+#ifdef BC30
+extern int mostWindowProcedures;	/* the counters for messages that there are */
+#endif
+extern counter far *runCounters;
+#define COUNTER_OF(a)	(&runCounters[(a)->counter])
+extern char areaCharacter;		/* what markOfArea() has found; ' ' for a line without area. The windows put it before
+					   the line, and behind it: */
+#define AREA_ARROW	0x10		/* a character like an arrowhead */
 extern char validCounters;		/* COUNTERS_ */
 #define COUNTERS_IN_STEP	0	/* counter n + 1 belongs to area n */
 #define COUNTERS_MATCHED	1	/* each area knows the number of its own */
 #define COUNTERS_OLD		2	/* areas have come or gone since: assignCounters() has to look for them by address */
-extern char defaultCallers;		/* in this way, CALLERS_ */
+#ifdef BC30
+extern char unusedInAreas;		/* nothing in the program names it */
+#endif
+extern int countedAreas;		/* areas that runCounters[] has counters for */
+#ifdef BC30
+extern int messageCounters;		/* taken by newMessageCounter() that were never given back */
+#endif
+extern area far *areasByAddress;	/* in the order of their addresses */
 extern int far *areasByName;		/* numbers of areas from 0 */
+extern int far *hashTable;		/* numbers of areas from 1; 0: free */
+extern unsigned hashSize;
+extern unsigned probeSlots;		/* the greatest power of two within hashSize */
 extern char areasUnordered;		/* areas have been added at the end, for sortAreas() */
-extern int maxAreas;			/* 0: as many as the program needs */
-extern int areaTotal;
+extern char alwaysNoteCallers;		/* all areas were told to note their callers, and new ones do it, too: */
+extern char defaultCallers;		/* in this way, CALLERS_ */
+extern char anyCallersNoted;		/* an area was told to note its callers */
+#ifdef BC30
+extern unsigned char far *blockBytes;	/* by the number of the block: the program's byte where the INT 3 is */
+extern unsigned char far *blockCounts;	/* how often each block was reached, in countBits bits */
+extern unsigned far *blockOrder;	/* numbers of blocks, as sortBlocks() has put them */
+#endif
+extern unsigned probeStep;		/* see tryNext() */
+#ifdef BC30
+extern char canPlant;			/* 0: MOST_PLANTED was reached */
+extern int plantedCount;
+#endif
+
+/* ---- AREAS.C */
 area far * far pascal areaAtPlace(int number);				/* from 0, by address */
 area far * far pascal areaByName(int number);				/* from 0, by name */
 int far pascal createAreas(char which, address *at, int file, int line);	/* 0: there was no room for all */

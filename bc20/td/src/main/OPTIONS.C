@@ -4,6 +4,7 @@
 /* td286: seg029 */
 /* td286 bc30: seg030 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr077 */
 /* td bc30: ovr137 */
 /* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings.
    Turbo Profiler has no language to choose; it has the setting "Accumulation" */
@@ -83,8 +84,12 @@ int far askSourcePath(void)
 {
 	char *names;
 
+#if defined(PROFILER) && defined(BC30)		/* match: the test is made with another register */
+	if ((names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath)) != 0) {
+#else
 	names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath);
 	if (names) {
+#endif
 		toCapitals(names);
 		if (directoriesToSearch)
 			disposeItems(directoriesToSearch);

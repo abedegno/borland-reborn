@@ -37,7 +37,6 @@ int far useTable(char *path);				/* takes the module's; 0 when it has none */
 void far firstTable(void);				/* begins a walk through them with nextTable() of LOADPROG.H */
 #ifdef PROFILER
 void far searchTables(int (far *search)(void *what), int returns, void *what);	/* SEARCH gives 0 when it is not to go on */
-int far hasLinkToWindows(void);				/* a Windows program over the remote link */
 #endif
 #endif
 

@@ -7,6 +7,8 @@
 /* td286 bc30 part: 0005-01C6 */
 /* td286 opts: -Tm5 */
 /* opts: -mm -O -d -Z -k- -Tm5 */
+/* td bc30: seg040_000F */
+/* td bc30 part: 000F-0323 */
 /* td bc30 opts: -mm -O -d -Z -k- -B -Tm5 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* also at: 0008 00B5 00C6 01AF 01D3 01DC 01E5 023D 0248 0251 0259 0262 */

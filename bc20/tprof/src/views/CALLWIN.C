@@ -46,59 +46,69 @@ char staleCallers;
 area far *calledArea;			/* for compareCallFrequency() and the list of pickCaller() */
 
 int far inspectCalledArea(window *w);
+int far showCallerProfile(window *w);
 int far showCallerAreas(window *w);
 int far showCallerInModule(window *w);
-int far showCallerProfile(window *w);
+#ifdef BC30
+int far alternatePathOrder(window *w);
+#else
 int far orderPathsByCalls(window *w);
 int far orderByFrequency(window *w);
 int far chosenPathOrder(window *w);
 int far selectOrder(window *w);
+#endif
 char * far sortCallersText(void);
-void far showCallPaths(window *w, int what);
-int far pathToKey(window *w, int key);
-int far markThePath(window *w, int what);
-void far showTheCalled(window *w, int what);
+void far pascal collectCalled(callersData *d);
+void far pascal listPaths(window *w);
 int far calledKey(window *w, int key);
+int far pathToKey(window *w, int key);
+void far showTheCalled(window *w, int what);
+void far showCallPaths(window *w, int what);
 int far markTheArea(window *w, int what);
+int far markThePath(window *w, int what);
 void far arrangeCallersWindow(window *w);
+int far disposeAPathText(pair *p, void *context);
+void far pascal disposePathTexts(pairs *l);
 void far closeCallersWindow(window *w);
 
 char calledText[] = "Called";
 char frequencyText[] = "Frequency";
 char *orderTexts[] = { calledText, frequencyText };	/* by BY_ */
-extern menuItem MENU_FAR calledItems[], MENU_FAR callerItems[], MENU_FAR orderItems[], MENU_FAR pathItems[];
+extern menuItem MENU_FAR calledItems[], MENU_FAR callerItems[], MENU_FAR pathItems[];
 menu MENU_FAR calledMenu = { calledItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR calledItems[] = {
-	{ inspectText, 'I', (menuCommand)inspectCalledArea, 0, 0, 219, 0, 0, MI_CLOSES, HT_CALLS_MODULE },
+	{ inspectText, 'I', (menuCommand)inspectCalledArea, 0, 0, BY_VERSION(219, 226), 0, 0, MI_CLOSES, HT_CALLS_MODULE },
 	{ 0 }
 };
 menu MENU_FAR callerMenu = { callerItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR callerItems[] = {
-	{ areasTitle, 'A', showCallerAreas, 0, MF_ASKS, 322, 0, 0, MI_CLOSES, HT_CALLER_AREAS },
-	{ moduleTitle, 'M', showCallerInModule, 0, MF_ASKS, 323, 0, 0, MI_CLOSES, HT_CALLER_MODULE },
-	{ profileTitle, 'P', showCallerProfile, 0, MF_ASKS, 324, 0, 0, MI_CLOSES, HT_CALLER_PROFILE },
+	{ areasTitle, 'A', showCallerAreas, 0, MF_ASKS, BY_VERSION(322, 330), 0, 0, MI_CLOSES, HT_CALLER_AREAS },
+	{ moduleTitle, 'M', showCallerInModule, 0, MF_ASKS, BY_VERSION(323, 331), 0, 0, MI_CLOSES, HT_CALLER_MODULE },
+	{ profileTitle, 'P', showCallerProfile, 0, MF_ASKS, BY_VERSION(324, 332), 0, 0, MI_CLOSES, HT_CALLER_PROFILE },
 	{ 0 }
 };
+#ifndef BC30
+extern menuItem MENU_FAR orderItems[];
 menu MENU_FAR orderMenu = { orderItems, chosenPathOrder, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR orderItems[] = {
 	{ calledText, 'C', orderPathsByCalls, 0, 0, 326, 0, 0, MI_CLOSES, HT_CALLS_BY_TIME },
 	{ frequencyText, 'F', orderByFrequency, 0, 0, 325, 0, 0, MI_CLOSES, HT_CALLS_BY_COUNT },
 	{ 0 }
 };
+#endif
 menu MENU_FAR pathMenu = { pathItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR pathItems[] = {
-	{ inspectText, 'I', (menuCommand)&callerMenu, 0, MF_ARROW, 320, 1, 0, MI_CLOSES, HT_CALLS_INSPECT },
-	{ "Sort            ", 'S', selectOrder, sortCallersText, MF_ARROW, 321, 0, 0, MI_SETTING, HT_CALLS_SORT },
+	{ inspectText, 'I', (menuCommand)&callerMenu, 0, MF_ARROW, BY_VERSION(320, 328), 1, 0, MI_CLOSES, HT_CALLS_INSPECT },
+	{ "Sort            ", 'S', BY_VERSION(selectOrder, alternatePathOrder), sortCallersText, BY_VERSION(MF_ARROW, 0), BY_VERSION(321, 329), 0, 0, MI_SETTING, HT_CALLS_SORT },
 	{ 0 }
 };
-paneType pathsPane = { showCallPaths, pathToKey, 0, markThePath, &pathMenu, 141 };
-paneType calledPane = { showTheCalled, calledKey, 0, markTheArea, &calledMenu, 140 };
+#define CALLERS_HELP	BY_VERSION(140, 147)	/* topic in the help file */
+paneType pathsPane = { showCallPaths, pathToKey, 0, markThePath, &pathMenu, CLICK_AND_HELP(0, BY_VERSION(141, 148)) };
+paneType calledPane = { showTheCalled, calledKey, 0, markTheArea, &calledMenu, CLICK_AND_HELP(0, CALLERS_HELP) };
 place leastCallersWindow = { 40, 7 }, callersWindowSize = { 60, 9 };
-#define CALLERS_HELP	140		/* topic in the help file */
 windowType callersWindowType = { &leastCallersWindow, SET_DATA, WB_SINGLE, arrangeCallersWindow, closeCallersWindow, W_CALLERS,
 	sizeof(callersData), CALLERS_HELP };
 
-void far pascal disposePathTexts(pairs *l);
 void far calledLine(char *to, int n);
 
 /* ---- the lists */
@@ -111,25 +121,37 @@ static area far * near pascal selectedArea(window *w)
 	return (number = (int)listItem(d->called, d->areaLines->line)) != 0 ? areaAtPlace(number - 1) : 0;
 }
 
-/* bugs (seen by running): the list is not in the order of the frequencies. The search ends at the first of the two paths, so
+/* the paths by how often they were taken, those with the greatest count first.
+   bug (read, not run): a count that is 0 in its low 16 bits, or negative there, changes the order.
+
+   Until 2.0 it had more of them (seen by running): the list is not in the order of the frequencies. The search ends at the first of the two paths, so
    that only one count is known and the other one stays 0: the path that comes first in the counter's list counts as the
    greater one, whatever the counts are. And as `number' is already one further, path K gets the count of path K - 1, and the
    first path none. Together they give the order 1, N, N - 1 ... 2. After the command the pane
-   still shows the old order, until something else draws it again, for example Tab.
-   bug (read, not run): a count that is 0 in its low 16 bits, or negative there, changes that order again */
+   still shows the old order, until something else draws it again, for example Tab */
 int far compareCallFrequency(pair *a, pair *b)
 {
 #ifdef BC30
-	register callerRecord *path;	/* match: register */
-	register int callsB;	/* match: register */
-	int callsA;
-	int number = 0;
+	int number;
+	int callsA, callsB;
+	callerRecord *path;
+
+	number = 0;
+	callsA = 0;
+	callsB = 0;
+	for (path = runCounters[calledArea->counter].callers; path && (!callsA || !callsB); path = path->next) {
+		number++;
+		if (!callsA && (int)a->second == number)
+			callsA = path->calls;
+		else if (!callsB && (int)b->second == number)
+			callsB = path->calls;
+	}
+	return callsB - callsA;
 #else
 	int number = 0;
 	register callerRecord *path;	/* match: register */
 	register int callsB;	/* match: register */
 	int callsA;
-#endif
 
 	callsA = 0;
 	callsB = 0;
@@ -141,6 +163,7 @@ int far compareCallFrequency(pair *a, pair *b)
 			callsB = path->calls;
 	}
 	return callsA - callsB;
+#endif
 }
 
 /* makes the list of the second pane anew.
@@ -201,16 +224,31 @@ int far pascal showTheCallersOfArea(place *size, int number)
 			d->pathLines = buildListPane(0, d->paths, LP_PAIRS);
 			d->areaLines = buildListPane((lineFormatter)calledLine, 0, LP_LIST);
 			collectCalled(d);
+#ifndef BC30
 			if (number && (at = findItem(d->called, (void *)number)) != 0)
 				d->areaLines->top = d->areaLines->line = at;
+#endif
 			redraw = 1;
 			listPaths(w);
 			setCurrentTitle(w, callersTitle);
 			addWindow(w);
+#ifdef BC30
+		} else
+			return 0;
+	} else {
+		d = (w = frontWindow)->data;
+		changeOfKind(w, W_CALLERS);
+	}
+	if (number && (at = findItem(d->called, (void *)number)) != 0) {
+		d->areaLines->top = d->areaLines->line = at;
+		changePane(w, AREAS_PANE);
+	}
+#else
 			changePane(w, AREAS_PANE);
 		} else
 			return 0;
 	}
+#endif
 	return 1;
 }
 
@@ -270,9 +308,17 @@ int far inspectCalledArea(window *w)
 char * far callerLine(int n, int path)
 {
 	area far *a;
+#ifdef BC30
+	char text[128];
+
+	a = *(callersOfPath(calledArea, path) + n - 1);
+	addressText(&a->at, text, a->kind);
+	strcpy(scratch, text);
+#else
 
 	a = *(callersOfPath(calledArea, path) + n - 1);
 	addressText(&a->at, scratch, a->kind);
+#endif
 	return scratch;
 }
 
@@ -289,10 +335,12 @@ static area far * far pickCaller(window *w)
 	int n;
 
 	path = (int)secondOf(d->paths, d->pathLines->line);
-	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)
-	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, WITHOUT_VALUE (lineCounter)callerCount, 0,
-		(void far *)(long)path, FIND_NOTHING)) != 0)
-		return *(callersOfPath(calledArea, path) + n - 1);
+	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)) {
+		n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, WITHOUT_VALUE (lineCounter)callerCount, 0,
+			(void far *)(long)path, FIND_NOTHING);
+		if (n)
+			return *(callersOfPath(calledArea, path) + n - 1);
+	}
 	return 0;
 }
 
@@ -338,6 +386,16 @@ static void near pascal showNewOrder(window *w)
 		showCallPaths(w, PS_ENTER);
 }
 
+#ifdef BC30
+int far alternatePathOrder(window *w)
+{
+	callersData *d = DATA(frontWindow);
+
+	d->order = 1 - d->order;
+	showNewOrder(frontWindow);
+	return 0;
+}
+#else
 int far orderPathsByCalls(window *w)
 {
 	DATA(w)->order = BY_CALL;
@@ -367,6 +425,7 @@ int far selectOrder(window *w)
 	}
 	return 0;
 }
+#endif
 
 void far noteAllCallers(void)
 {
@@ -393,12 +452,21 @@ int far calledKey(window *w, int key)
 	callersData *d = w->data;
 	int answer;
 
+#ifdef BC30
+	answer = 1;
+	if (key == K_ENTER)
+		inspectCalledArea(w);
+	else {
+#endif
 	answer = listKey(w, DATA(w)->areaLines, key);
 	if (d->shownLine != (line = d->areaLines->line)) {
 		d->shownLine = line;
 		listPaths(w);
 		changePane(w, AREAS_PANE);
 	}
+#ifdef BC30
+	}
+#endif
 	return answer;
 }
 

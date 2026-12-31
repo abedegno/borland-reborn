@@ -6,19 +6,6 @@
 
 /* ---- AREALIST.C */
 #define MOST_AREAS	2515
-extern unsigned probeSlots;		/* the greatest power of two within hashSize */
-extern char areaCharacter;		/* what markOfArea() has found; ' ' for a line without area. The windows put it before
-					   the line, and behind it: */
-#define AREA_ARROW	0x10		/* a character like an arrowhead */
-extern int orderedCount;		/* elements of areasByAddress[] that are in order, and that findArea() can find */
-extern char anyCallersNoted;		/* an area was told to note its callers */
-extern int countedAreas;		/* areas that runCounters[] has counters for */
-extern area far *areasByAddress;	/* in the order of their addresses */
-extern int far *hashTable;		/* numbers of areas from 1; 0: free */
-extern unsigned hashSize;
-extern unsigned probeStep;		/* see tryNext() */
-extern counter far *runCounters;
-#define COUNTER_OF(a)	(&runCounters[(a)->counter])
 
 int far newAreas(void);			/* memory for maxAreas of them. 0, or: */
 #define NO_ROOM_FOR_AREAS 2
@@ -57,7 +44,8 @@ void far forgetAreas(void);
 int far pascal saveBlockCounts(int file);	/* 1 when it went well. For readBlockCounts(): */
 #define AR_BLOCK_COUNTS	0x2012		/* a byte, and at the end an empty one */
 void far pascal readBlockCounts(int file);
-void far moveAreas(unsigned number, unsigned selector, int unloaded);	/* the areas of a segment that has moved */
+void far areasMoved(int segment, int number, int back);	/* for forEachSegment(): areas and counters name a segment by its
+							   number, which stays, and BACK again */
 int far newMessageCounter(void);	/* a counter for one kind of message; 0: there are no more */
 void far freeMessageCounter(int number);
 
@@ -74,13 +62,11 @@ typedef struct {
 	unsigned char far *blockBytes;
 	unsigned char far *blockCounts;
 	unsigned far *blockOrder;
-	int messageList;
+	list *messageAreas;
 } profile;
 void far saveProfile(void);
 profile * far newProfile(void);		/* the present one, saved in a record of its own */
 void far useProfile(profile *p);	/* P can be 0 */
-extern int messageCounters;		/* taken by newMessageCounter() that were never given back */
-extern int mostWindowProcedures;	/* the counters for messages that there are */
 #endif
 void far emptyAreas(void);		/* the same, but the counters stay until they are made anew */
 

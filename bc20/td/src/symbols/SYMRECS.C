@@ -6,7 +6,9 @@
 #if !defined(SYMRECS_END) && !defined(SYMRECS_CHOICE)	/* ADDRLOOK.C in Turbo Debugger for Windows takes loadSymbolsFor() alone, NAMELIST.C in
 						   TD286.EXE of 3.0 the functions behind it */
 #include "SYMBOLS.H"
+#ifndef PROFILER			/* match: loadSymbolsFor() has no prototype of loadNewTable() there */
 #include "COMMANDS.H"
+#endif
 #include "FILES.H"
 #include "PROGRAM.H"
 #include "SYMLOAD.H"
@@ -142,7 +144,7 @@ typeRecord far * far pascal rawTypeAt(int number)
 /* put the address of S into TO; the result is its type */
 int far pascal symbolPlace(symbol far *s, address *to)
 {
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	char name[NAME_SIZE];
 
 	if (isImports(s)) {
@@ -171,7 +173,7 @@ typeRecord far * far pascal typeNumbered(int number)
 	return rawTypeAt(number);
 }
 
-#if defined(BC30) || !defined(PROFILER) && !defined(TD286)
+#if defined(BC30) || defined(KNOWS_WINDOWS)
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
@@ -374,7 +376,7 @@ void far pascal assumeModuleNumber(int number)
 
 #endif /* SYMRECS_END */
 
-#if !defined(PROFILER) && !defined(TD286)
+#if defined(KNOWS_WINDOWS) && (!defined(PROFILER) || defined(SYMRECS_END))
 #if defined(BC30) && !defined(TDW)
 /* SEGMENT belongs to a module of a Windows program: take the symbols of that module, when they are kept */
 void far useTableFor(unsigned segment)
@@ -414,7 +416,7 @@ int far loadSymbolsFor(unsigned segment)
 #endif
 
 #if defined(BC30) && !defined(SYMRECS_END)
-#if !defined(TD286) || defined(SYMRECS_CHOICE)
+#if !defined(TD286) && !defined(PROFILER) || defined(SYMRECS_CHOICE)
 /* ---- a line can have code in several places, as in a template: the user picks one of them */
 #include "VALUETXT.H"
 #include "ASK.H"

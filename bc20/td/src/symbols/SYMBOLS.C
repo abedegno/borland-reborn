@@ -1,6 +1,7 @@
 /* target: ovr142 */
 /* tprof: ovr090 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr100 */
 /* td bc30: ovr149 */
 /* SYMBOLS.C: finds symbols by name and scopes by address, and works out where a symbol is */
 #include "FILES.H"
@@ -506,7 +507,7 @@ int far pascal lookInSystemUnit(address *to, char *name)
 	return result;
 }
 
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 /* does the current symbol table belong to the program itself, and not to one of its libraries? */
 int far isTableOfProgram(void)
 {
@@ -535,7 +536,7 @@ void far pascal programStartPlace(address *to)
 	if (PLACE_OF(to, &place) > 0)
 		return;
 	type = findGlobalSymbolNamed(to, "main", 0);
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	if (type == UNKNOWN_TYPE && isWindows()) {
 		type = findGlobalSymbolNamed(to, nameCase ? "winmain" : "WINMAIN", 0);
 		if (type == UNKNOWN_TYPE)
@@ -638,15 +639,24 @@ int far pascal typeKind(int type)
 int far pascal nameOrLineFor(address *at, int *name, unsigned char *file, char what)
 {
 	char known;
+#ifdef BC30
+	address place;
+#endif
 	int fileNumber;
 	int line;
 	address copy;
 	char unused[NAME_SIZE];
 	moduleRecord m;
 
+#ifdef BC30
+#define numbered (&place)
+	selectorToNumber(at, &place);
+#else
+#define numbered at
+#endif
 	foundSymbol = 0;
 	if (what == NAME_ANY || what == NAME_GLOBAL) {
-		foundSymbol = globalSymbolOf(at);
+		foundSymbol = globalSymbolOf(numbered);
 		if (foundSymbol) {
 			*name = foundSymbol->name;
 			return NAME_GLOBAL;
@@ -673,7 +683,11 @@ int far pascal nameOrLineFor(address *at, int *name, unsigned char *file, char w
 		}
 		if (known && segmentBefore.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
 			copy = *at;
+#ifdef BC30
+			if ((line = lineOfAddress(&copy, &segmentBefore, &fileNumber, 0)) > 0) {
+#else
 			if ((line = lineOfAddress(&copy, &segmentBefore, &fileNumber)) > 0) {
+#endif
 				*file = fileNumber - m.files;
 				*name = line;
 				return NAME_LINE;

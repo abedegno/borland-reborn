@@ -19,6 +19,9 @@
 /* variables that the headers declare */
 message shownResult;
 ONLY_HERE char resultBuffer[LONGEST_TEXT];		/* its text */
+#if defined(BC30) && !defined(TD286)
+char keepAddress;		/* EVALUATE.C uses it */
+#endif
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	BY_VERSION(172, 174)

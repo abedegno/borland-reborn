@@ -14,10 +14,13 @@ int routineGlobals;
 unsigned far *globalModules;
 #ifdef BC30
 int *routinesOfModules;			/* how many each module has */
-int unusedCount;
+int parserTypes[1];			/* stands for the array of types that the debugger makes itself, for typeNumbered() of
+					   SYMRECS.C. The profiler makes none, and there are only two bytes. That it is an
+					   int is a guess */
 address endOfCode;
 int lastModule, lastRoutine, lastRoutineCount;
 int lastGlobal, lastGlobalCount;
+list *shownGlobals;
 #endif
 
 /* bug (read, not run): in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes
@@ -108,7 +111,11 @@ int far countAllRoutines(void)
 	count = routineGlobals;
 	if (routinesOfModules)
 		dispose(routinesOfModules);
+#ifdef BC30
+	routinesOfModules = newBlock(headerOfSymbols.modules * sizeof(int));	/* every element gets its value below */
+#else
 	routinesOfModules = newZeroed(headerOfSymbols.modules * sizeof(int));
+#endif
 	if (symbolTable->units)
 		for (n = 1; n <= headerOfSymbols.modules; n++) {
 			here = countRoutinesInUnit(n);

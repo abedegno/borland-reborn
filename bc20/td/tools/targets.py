@@ -23,20 +23,21 @@ DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*
 TD = image.PROGRAMS['td']
 MACROS = {m for p in image.PROGRAMS.values() for m in (p.define or '').split()} | {'INSTALLER',        # ../tdinst and ../tfinst
                                                                         'BC30'}             # the versions of Borland C++ 3.0
+FLAG = re.compile(r'\s*#\s*define\s+(\w+)\s*(?:/\*.*)?$')        # a macro without a value, which a source defines for itself
 IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
 
 
-def decide(kind, what, define):
+def decide(kind, what, define, macros=MACROS):
     """is the condition of an #if about a program's macro true? None when it is about something else"""
     if kind != 'if':
-        return None if what not in MACROS else (what in (define or '').split()) == (kind == 'ifdef')
+        return None if what not in macros else (what in (define or '').split()) == (kind == 'ifdef')
     names = {m for m in re.findall(r'defined\s*\(?\s*(\w+)', what)}
     # the condition in Python's words, tried with each value of the macros that are not known; anything but defined() is left alone
     terms = re.sub(r'defined\s*(?:\(\s*(\w+)\s*\)|(\w+))', lambda m: ' has(%r) ' % (m[1] or m[2]), what)
     if re.sub(r" has\('\w+'\) |[\s!()]|&&|\|\|", '', terms) or not names:
         return None
     terms = terms.replace('&&', ' and ').replace('||', ' or ').replace('!', ' not ').strip()
-    known, unknown = set((define or '').split()), sorted(names - MACROS)
+    known, unknown = set((define or '').split()), sorted(names - set(macros))
     results = {eval(terms, {'has': (known | set(extra)).__contains__})
                for n in range(len(unknown) + 1) for extra in itertools.combinations(unknown, n)}
     return results.pop() if len(results) == 1 else None
@@ -44,18 +45,26 @@ def decide(kind, what, define):
 
 def active(text, define):
     """TEXT, with the lines that the compiler skips for want of a program's macro (or because of it) made empty, and the
-    conditions about these macros too. Conditions about anything else are left alone"""
+    conditions about these macros too. Conditions about anything else are left alone, but a macro without a value that TEXT defines counts
+    as the program's"""
     out, stack = [], []                 # for each open #if: True, False, or None when it is not ours
+    macros = MACROS | {m[1] for m in map(FLAG.match, text.split('\n')) if m}
     for line in text.split('\n'):
         m = IF.match(line); ours = False
         if m:
             kind, what = m.groups()
             if kind[:2] == 'if':
-                stack.append(decide(kind, what, define)); ours = stack[-1] is not None
+                stack.append(decide(kind, what, define, macros)); ours = stack[-1] is not None
             elif kind == 'endif' and stack:
                 ours = stack.pop() is not None
             elif kind == 'else' and stack and stack[-1] is not None:
                 stack[-1] = not stack[-1]; ours = True
+        elif FLAG.match(line) and False not in stack:
+            name = FLAG.match(line)[1]
+            if None in stack:
+                macros = macros - {name}                # it depends on something that is not known here
+            elif name in macros:
+                define = (define or '') + ' ' + name
         out.append(re.sub(r'[^\r]', '', line) if ours or False in stack else line)
     return '\n'.join(out)
 

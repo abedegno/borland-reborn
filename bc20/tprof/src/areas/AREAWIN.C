@@ -1,4 +1,5 @@
 /* tprof: ovr075 ovr076 ovr077 ovr078 */
+/* tprof bc30: ovr084 ovr085 ovr086 ovr087 */
 /* opts: -mm -O -d -Y -Z */
 /* AREAWIN.C: the Areas window, the changes of areas that the user asks for, and the files that keep them.
 

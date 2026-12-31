@@ -1,6 +1,7 @@
 /* target: ovr160 */
 /* tprof: ovr114 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr123 */
 /* td bc30: ovr167 */
 /* MEMINFO.C: who has how much memory, for "Get info" */
 #include <dos.h>

@@ -270,7 +270,7 @@ void far pascal stopForUser(int state)
 #ifdef BC30
 	nextRun(state);
 	if (isWindows())
-		useTableFor(regsOfDebuggee.cs);
+		loadSymbolsFor(regsOfDebuggee.cs);
 #else
 	if (state == PS_ENDED && finishedRunTotal < runsWanted)
 		reloadProgram();

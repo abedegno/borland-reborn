@@ -6,7 +6,9 @@
 /* td286 bc30: seg119 */
 /* td286 opts: -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -Tm2 */
+/* tprof bc30: seg053 */
 /* td bc30: seg029 */
+/* td bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
 /* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
    palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C. The installers

@@ -240,6 +240,9 @@ extern char useRemote;			/* option -r */
 #endif
 #ifdef BC30
 extern char linkKind;			/* the same once the options are read: REMOTE_ */
+#ifdef PROFILER
+extern char inBatch;			/* the option -b: no windows; the program runs, and what was found goes into a file */
+#endif
 #endif
 extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
 

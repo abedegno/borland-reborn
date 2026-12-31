@@ -4,6 +4,7 @@
 /* td286: seg024 */
 /* td286 bc30: seg025 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr073 */
 /* td bc30: ovr132 */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
@@ -13,6 +14,7 @@
    Turbo Debugger 286 has no -r, -sm, -w and -y, and its -vp does nothing on an EGA (SCRNINIT.C).
    Turbo Debugger for Windows has only -c, -do, -ds, -h, -l, -p, -sc, -sd and -t; it takes -w, too, and does not tell.
 
+	-b		inBatch: Turbo Profiler from 3.0 on, which has no -i any more but has -w
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
 	-do -dp -ds	displayMode = DISPLAY_TWO, DISPLAY_FLIP, DISPLAY_SWAP
 	-h -?		shows the options and ends
@@ -26,7 +28,7 @@
 	-rn<l;r>	useRemote = REMOTE_NETWORK, localName and remoteName, up to 16 characters each: since 3.0
 	-rp<n>		useRemote, and remotePort = n - 1
 	-rs<n>		useRemote, and remoteSpeed = n - 1
-			bug (seen by running, for -rs1), in Turbo Profiler only: these three do nothing. Its help text offers them,
+			bug (seen by running, for -rs1), in Turbo Profiler of 2.0 only: these three do nothing. Its help text offers them,
 			and SERIAL.C is in the program, but nothing there reads the variables or calls openLink()
 	-sc		ignoreCase
 	-sd<dirs>	adds source directories; there may be several, with ; between them
@@ -64,6 +66,16 @@ void far findReadingCost(void);
 void far measureHooks(void);
 void far startInterruptLists(void);
 void far startFileLists(void);
+#ifdef BC30
+#include "MAINCMDS.H"
+#include "OVERWIN.H"
+#endif
+#endif
+/* the program can be on another machine; Turbo Profiler can do that from 3.0 on */
+#if !defined(TDW) && !defined(TD286)
+#if !defined(PROFILER) || defined(BC30)
+#define HAS_LINK
+#endif
 #endif
 
 #ifdef TD286
@@ -79,8 +91,8 @@ static void far earlySwitch(char *option);
 char forWindows = 0;
 #else
 #ifdef PROFILER
-unsigned _stklen = 0x1800;
-unsigned _heaplen = 0x4000;
+unsigned _stklen = BY_VERSION(0x1800, 0x1000);
+unsigned _heaplen = BY_VERSION(0x4000, 0x4800);
 #else
 #ifdef TD286
 int stackTop = -2;			/* NOPROG.C: the first value of savedStackPointer */
@@ -93,6 +105,9 @@ char mustSavePalette = 0;			/* SCRNINIT.C reads it */
 #endif
 char configurationRead;			/* 0: the main loop has to say that the file was not found */
 #ifdef BC30
+#ifdef PROFILER
+char inBatch;
+#endif
 char linkKind;
 #endif
 static int usageLength = 1;
@@ -126,10 +141,15 @@ static char usage[] =
 #endif
 #endif
 	"\n"
+#if defined(PROFILER) && defined(BC30)
+	"  -b           Run in batch mode\n"
+#endif
 	"  -c<file>     Use configuration file <file>\n"
 	"  -do,-dp,-ds  Screen updating: do=Other display, dp=Page flip, ds=Screen swap\n"
 	"  -h,-?        Display this help screen\n"
+#if !defined(PROFILER) || !defined(BC30)
 	"  -i           Allow process id switching\n"
+#endif
 #ifndef PROFILER
 	"  -k           Allow keystroke recording\n"
 	"  -l           Assembler startup\n"
@@ -143,7 +163,11 @@ static char usage[] =
 	"  -r           Use remote debugging\n"
 #endif
 #ifdef BC30
+#ifdef PROFILER
+	"  -rn<L;R>     Profile on a network with local machine L and remote machine R\n"
+#else
 	"  -rn<L;R>     Debug on a network with local machine L and remote machine R\n"
+#endif
 #endif
 	"  -rp<#>       Set COM # port for remote link\n"
 	"  -rs<#>       Remote link speed: 1=slowest, 2=slow, 3=medium, 4=fast\n"
@@ -158,6 +182,9 @@ static char usage[] =
 	"  -vp          Enable EGA/VGA palette save\n"
 #if !defined(PROFILER) && !defined(TD286)
 	"  -w           Debug remote Windows program (must use -r as well)\n"
+#endif
+#if defined(PROFILER) && defined(BC30)
+	"  -w           Profile remote Windows program (must use -r as well)\n"
 #endif
 #ifndef TD286
 	"  -y<#>        Set overlay area size in Kb\n"
@@ -266,7 +293,8 @@ void far runDebugger(int argc, char **argv)
 #endif
 #ifndef PROFILER
 	followLanguage();
-#if !defined(TDW) && !defined(TD286)
+#endif
+#ifdef HAS_LINK
 	if (useRemote && !monitorRuns) {
 		target = &remoteTarget;
 #ifdef BC30
@@ -284,7 +312,6 @@ void far runDebugger(int argc, char **argv)
 		awaitHello();
 		cpuType = remoteCpu;
 	}
-#endif
 #endif
 	beginOwnScreen();
 	clearDesktop();
@@ -336,6 +363,14 @@ void far runDebugger(int argc, char **argv)
 #ifndef PROFILER
 	startRecording();
 #endif
+#if defined(PROFILER) && defined(BC30)
+	if (inBatch) {
+		if (failed != LOADED)
+			fatal("%Fs", messages[failed].text);
+		runBatch();
+	}
+	zeroTheOverlayCounts();
+#endif
 	redraw = 1;
 	showNewProgram(1);
 	if (failed != LOADED) {
@@ -355,6 +390,10 @@ void far runDebugger(int argc, char **argv)
 	}
 #if !defined(PROFILER) && !defined(TDW)
 	disableMenuCommands();
+#endif
+#if defined(PROFILER) && defined(BC30)
+	disableMenuCommands();			/* those that do not go with a program of Windows */
+	offerForMode();
 #endif
 	mainLoop();
 }
@@ -384,6 +423,11 @@ void far setOption(char *option)
 #endif
 
 	switch (option[1]) {
+#if defined(PROFILER) && defined(BC30)
+	case 'b':
+		inBatch = 1;
+		break;
+#endif
 #ifndef TDW
 	case 'c':			/* done already: earlySwitch() */
 		break;
@@ -408,9 +452,11 @@ void far setOption(char *option)
 #ifndef TDW
 	case 'm':			/* the start-up module */
 		break;
+#if !defined(PROFILER) || !defined(BC30)
 	case 'i':
 		setSwitch(&allowPspSwitch, *p);
 		break;
+#endif
 #endif
 #ifndef PROFILER
 #ifndef TDW
@@ -511,11 +557,22 @@ void far setOption(char *option)
 			break;
 		default:
 			invalidSwitch(option);
+#else
+#ifdef BC30
+		default:			/* bug (read, not run): a wrong letter behind -v is not reported */
+			break;
+#endif
 #endif
 		}
 		break;
 #endif
+#if defined(TDW) || defined(HAS_LINK) && defined(BC30)
+#define HAS_WINDOWS_OPTION
+#endif
 #if !defined(PROFILER) && !defined(TD286)
+#define HAS_WINDOWS_OPTION
+#endif
+#ifdef HAS_WINDOWS_OPTION
 	case 'w':
 		setSwitch(&windowsProgram, *p);
 		break;

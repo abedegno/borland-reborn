@@ -142,8 +142,8 @@ void far measureHooks(void);		/* how long the counting itself takes */
 /* ---- INTWIN.C */
 int far pascal openInterruptWindow(place *size);	/* 0 when there is no memory for it; SIZE can be 0 */
 void far pascal renewInterruptCounts(window *w);		/* the counts have changed */
-void far watchUsualInterrupts(void);	/* 10h, 16h and 21h, if there are none */
 void far printInterrupts(window *w);
+void far watchUsualInterrupts(void);	/* 10h, 16h and 21h, if there are none */
 extern char staleSums;		/* the sums and the greatest counts have to be found again */
 
 #endif

@@ -4,6 +4,7 @@
 /* td286 bc30: seg058 */
 /* tdw: seg016_194E */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg021 */
 /* td bc30: seg032 */
 /* BEEP.C: the loudspeaker. It is silent unless the option "Beep on error" is on */
 #include <dos.h>

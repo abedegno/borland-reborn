@@ -32,9 +32,6 @@ extern handler programVectors[];
 extern handler debuggerVectors[2][VECTORS];	/* one array, because MEMINFO.C takes a vector from either table by number */
 #define EARLIEST	0		/* those from before the debugger */
 #define OWN		1		/* what they are while the debugger runs */
-#ifdef PROFILER
-extern handler biosTimerHandler;	/* INT 8 at the start, before timerHandler() */
-#endif
 
 /* DOS.H declares setvect(), which is this file's and not the library's */
 void far pascal setMonitorVector(int number, handler to);
@@ -77,6 +74,9 @@ void far setErrorHandler(void);
 void far breakKeyHandler(void);		/* the program's INT 23h. An interrupt, but written in assembler: it saves nothing */
 void far allowNmi(void);
 extern handler keyboardBefore;
+#ifdef PROFILER
+extern handler biosTimerHandler;	/* INT 8 at the start, before timerHandler() */
+#endif
 #ifdef TD286
 #define fpuHandlerAtStart vectorStart	/* its name there has to fit another order of the variables */
 #endif

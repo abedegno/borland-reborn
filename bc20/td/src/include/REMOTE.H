@@ -15,17 +15,19 @@ struct packet {
 #endif
 extern struct packet send, reply;
 extern char linkOpen;
-void far pascal setHandler(void (far *f)(void));
+#ifdef BC30
+void far netError(char result);		/* ends the debugger when NetBIOS's return code is an error */
+#endif
 int far pascal openLink(int port, int speed);
 void far closeLink(void);
 int far havePacket(void);
 void far transmitWholePacket(void);
-void far waitForReply(void);
 void far waitReplyInOneSecond(void);
+void far waitForReply(void);
+void far pascal setHandler(void (far *f)(void));
 void far doWithoutWaiting(void);
 #ifdef BC30
 extern char netOpen;			/* there is a session over the network */
-void far netError(char result);		/* ends the debugger when NetBIOS's return code is an error */
 void far openNetwork(void);		/* REMOTE.C: for REMOTE_NETWORK, waits until the other machine answers */
 #endif
 

@@ -73,7 +73,14 @@ int far pascal cancelChangeOfArea(address *at, char which, char what);
 void far pascal requestAreasChange(char *text, address *at, char which, char what);	/* AREAS_, CH_ */
 void far doTheChanges(int all);			/* carryOutChanges(), and shows the Areas window anew */
 void far pascal toggleStops(area far *a);
+#ifdef BC30
+int far useAreaLimit(int most, int windowProcedures, int always);	/* 0 when there is no memory for so many. ALWAYS: makes all areas
+							   anew, even when the numbers stay the same */
+void far pascal makeWindowProcedure(area far *a);	/* the messages that come to it are counted; */
+void far pascal makeUsualArea(area far *a);		/* they are not */
+#else
 int far useAreaLimit(int most);			/* 0 when there is no memory for so many */
+#endif
 int far applyOne(areaChange *c);		/* for forEach() */
 void far pascal areaNormalAction(area far *a);
 void far noteWholeStack(void);			/* the next change: all callers of the areas are noted */
@@ -98,8 +105,17 @@ void far pascal setNewOption(area far *a, int unused);	/* carries out the next c
 int far writeChange(areaChange *c, int file);	/* for forEach() */
 int far loadAreas(void);			/* the program's file; 0 when it has none */
 int far pascal writeAreaRecords(int file);	/* into a file .tfa or .tfs; 1 when it went well */
+#ifdef BC30
+int far pascal readAreasAndSettings(int file, int forTable);	/* 1 when something was wrong. FOR_TABLE: areasForTable() reads them for a
+							   table of symbols that has just come */
+#else
 int far pascal readAreasAndSettings(int file);	/* 1 when something was wrong */
+#endif
 void far chooseFirstAreas(void);		/* for a program that has been loaded: its file, or a choice by its size */
+#ifdef BC30
+void far chooseUsualAreas(void);		/* that choice */
+extern char readingForTable;			/* areasForTable() is reading a file */
+#endif
 void far saveAreasNow(void);			/* into the program's file */
 
 #endif

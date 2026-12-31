@@ -33,12 +33,16 @@ void far pascal sayWhatFailed(int number);
 void far pascal showNewProgram(int isNew);
 int far pascal reloadAndRun(int stage);
 void far runToStart(void);
+#ifndef IN_ROUTWIN			/* match: ROUTWIN.C declares them otherwise, for the order of its stubs */
 int far loadOther(char *command);
+#endif
 int far askForProgram(void);
 #ifdef PROFILER
 #define startAgain	restartProgramNow	/* ROUTWIN.C has two of these functions under other names */
 #endif
+#ifndef IN_ROUTWIN
 int far startAgain(void);
+#endif
 
 extern char startingUp;			/* the screen has not been drawn yet */
 extern char statusToShow;		/* the reason for the stop is to be shown before the next key */

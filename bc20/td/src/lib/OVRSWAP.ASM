@@ -1,6 +1,7 @@
 ; /* target: seg002 */
 ; /* td bc30: seg002 */
 ; /* tprof: seg002 */
+; /* tprof bc30: seg002 */
 ; /* opts: /ml */
 ; OVRSWAP.ASM: keeps the code of overlays that leave the buffer in expanded or extended memory, from which
 ; it comes back faster than from the disk. The memory is used round and round: writing an overlay takes

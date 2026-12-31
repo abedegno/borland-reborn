@@ -7,6 +7,7 @@
 /* td286 opts: -Tm2 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* opts30: -mm -O -Z -d -B -Tm2 */
+/* tprof bc30: seg033 */
 /* td bc30: seg014 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
    the retrace.

@@ -116,7 +116,7 @@ def code_sizes(program,path):
 
 def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     im=im or image.Image()
-    program=im.program; cfg=program.config(); table=program.path('symbols.tsv')
+    program=im.program; cfg=program.config(); cfg.build=os.environ.get('MULTISEG_OUT') or cfg.build; table=program.path('symbols.tsv')
     stem=cfg.stem(path)
     if not nobuild:
         ok,msgs=build(cfg,[os.path.abspath(path)])[stem]
@@ -124,7 +124,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             if not quiet or not ok: print(l)
         if not ok: return None
     d=open(cfg.obj(stem),'rb').read(); o=fixups(d); _,segs,data,mask,_=module_masked(d)
-    codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
+    codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE') and (s[2] or len(targets)<2)]        # an empty one only sets TLINK's order
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
     T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
     far=far_data(im,path,segs) or far_tables(im,segs,data,mask); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter); within=set()

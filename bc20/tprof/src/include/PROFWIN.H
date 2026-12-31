@@ -11,6 +11,10 @@ typedef struct {
 	int shownAs;			/* SHOW_ */
 	int sortedBy;			/* SORT_ */
 	int filter;			/* FILTER_ */
+#ifdef BC30
+	int messages;			/* 1: the lines are for the messages of window procedures, not for areas; `shown' then has numbers of
+					   counters */
+#endif
 	int module;			/* with FILTER_MODULE: number and name of the module */
 	char *moduleName;
 	list *shown;			/* the lines: numbers of areas from 1 in the order of addresses; with SHOW_MODULES of modules */
@@ -44,15 +48,15 @@ int far pascal newProfileWindow(place *size, int areaNumber, int height);	/* wit
 										   SIZE or, for 0, the usual one. AREANUMBER is selected;
 										   0: none */
 int far openProfileWindow(place *size);
-int far pascal selectedAreaAddress(window *w, address *to);	/* 0 when no area is selected */
-void far pascal collectAreas(window *w);	/* makes the list anew */
 void far refreshWholeProfile(window *w);	/* that, and shows it */
 void far printTheWindow(window *w);
+int far pascal selectedAreaAddress(window *w, address *to);	/* 0 when no area is selected */
+#if defined(BC30) && !defined(IN_PROFWIN)
+void far emptyTheProfile(void);		/* the list of the window, if there is one */
+#endif
 /* ---- its panes */
-unsigned long far averagePerCall(counter far *c);	/* in modes with a sampling timer, in hundredths of a tick */
 void far pascal selectTheAreaNumber(window *w, int number);
 void far pascal selectAreaInProfile(area far *a);	/* in the window, if there is one, and the area was counted */
-void far pascal drawProfilePane(window *w);
 
 extern char staleProfile;		/* the window has to find its lines anew */
 

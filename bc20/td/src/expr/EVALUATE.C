@@ -10,7 +10,9 @@
 #include "INSPECT.H"
 
 /* variables that the headers declare */
+#if !defined(BC30) || defined(TD286)
 static char keepAddress;
+#endif
 
 /* while an expression is worked out its reals are long doubles: brings the one in node NUMBER into its own format */
 void far pascal narrowReal(char number)

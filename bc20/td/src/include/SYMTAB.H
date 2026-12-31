@@ -10,6 +10,11 @@
 #include "TDWNAMES.H"
 #include "TYPES.H"
 
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
+#define KNOWS_WINDOWS			/* the symbols may be those of a Windows program, whose segments are numbers. TD286.EXE knows it, too, but
+					   there it is the only kind (inferred) */
+#endif
+
 #ifdef TD286
 /* match: the names on the right are those that the linker sees. In TD286.EXE the variables of all sources about the symbol
    table are in one module, and its compiler puts them in the order of a hash of their names */
@@ -248,7 +253,7 @@ typedef struct {
 	unsigned far *modulesByName;
 #ifdef PROFILER
 #ifdef BC30
-	unsigned far *segmentsByCoverage;	/* the numbers of the segments, in the order of their first coverage record */
+	unsigned far *segmentsByCoverage;	/* how many blocks (coverageOffsets) each segment has */
 #endif
 	long far *moduleTicks;		/* for each module, how often the timer found the program in it */
 #endif

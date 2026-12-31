@@ -4,6 +4,7 @@
 /* td286: seg017 */
 /* td286 bc30: seg018 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg050 */
 /* td bc30: seg021 */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
@@ -35,14 +36,19 @@
 #endif
 #if defined(PROFILER) && !defined(INSTALLER)
 #include "TIMER.H"
+#ifdef BC30
+#include "AREALIST.H"
+#endif
 #endif
 
-/* debugs Windows programs, too */
-#if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)
+/* knows Windows programs, too: Turbo Profiler does from 3.0 on */
+#if !defined(INSTALLER) && !defined(TD286)
+#if !defined(PROFILER) || defined(BC30)
 #define FOR_WINDOWS
 #if defined(BC30) && !defined(TDW)
 #define ASKS_WINDOWS			/* TD.EXE has the Windows of the other machine convert characters */
 #include "NETBIOS.H"
+#endif
 #endif
 #endif
 
@@ -834,7 +840,8 @@ int far dllNumber(char *name)
 	return 0;
 }
 
-/* before the program is loaded again: keep the names of its modules, and have the breakpoints name segments by number */
+/* before the program is loaded again: keep the names of its modules, and have the breakpoints, or Turbo Profiler's areas, name segments
+   by number */
 void far rememberDlls(void)
 {
 	char *name;
@@ -844,8 +851,12 @@ void far rememberDlls(void)
 		dlls = newList(0);
 		for (i = 1; (name = dllName(i)) != 0; i++)
 			addItem(dlls, copyText(nameIn(name)));
+#ifdef PROFILER
+		forEachSegment(areasMoved, 0);
+#else
 		forEachSegment(breakpointsMoved, 0);
 		forEachSegment(messageBreaksMoved, 0);
+#endif
 	}
 }
 
@@ -853,8 +864,12 @@ void far rememberDlls(void)
 void far forgetDlls(void)
 {
 	if (isWindows()) {
+#ifdef PROFILER
+		forEachSegment(areasMoved, 1);
+#else
 		forEachSegment(breakpointsMoved, 1);
 		forEachSegment(messageBreaksMoved, 1);
+#endif
 		disposeListAndItems(dlls);
 		dlls = 0;
 	}
@@ -896,14 +911,16 @@ int far mayLeaveWindows(void)
 #endif
 }
 
-/* what remoteConsole() has gathered goes to the Log window as one line */
+/* what remoteConsole() has gathered goes to the Log window as one line. Turbo Profiler has no such window and forgets it */
 static void near logLine(void)
 {
 	if (lineEnd > line) {
 		*lineEnd = 0;
+#ifndef PROFILER
 		reportLog(line);
 		showNewestLine();
 		redrawOrShow();
+#endif
 		lineEnd = line;
 	}
 }
@@ -913,6 +930,7 @@ static void near logLine(void)
 /* what the Windows program sends to the console: 0 a text, which goes to the log line by line (TD.EXE has it in the reply,
    TDW.EXE at eventSegment:eventOffset); 1 a key is wanted, and is the result.
    bug (read, not run): with 0 the result is not set.
+   bug (read, not run): Turbo Profiler does not copy the text, and goes through what happens to be in text[].
    bug (read, not run): in TDW.EXE a text of 80 characters or more overruns text[]: farStrcpy() copies up to the 0 */
 int far remoteConsole(int what)
 {
@@ -926,7 +944,9 @@ int far remoteConsole(int what)
 #ifdef TDW
 		farStrcpy(text, MK_FP(eventSegment, eventOffset));
 #else
+#ifndef PROFILER
 		strcpy(text, reply.data + 14);
+#endif
 #endif
 		if (line == 0)
 			line = lineEnd = newZeroed(LINE);
@@ -951,7 +971,9 @@ int far remoteConsole(int what)
 		comeFromProgram();
 		takeScreenBack();
 #endif
+#ifndef PROFILER
 		showNewestLine();
+#endif
 		redrawOrShow();
 		key = biosKey(0);
 #ifdef TDW

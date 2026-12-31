@@ -177,7 +177,11 @@ extern int localsOfFrame;	/* and the function */
 extern char commaIsOperator;	/* tokens for textToBytes(): a comma only stands between them */
 extern char unitsFirst;		/* while a name may be a module's (inferred) */
 #ifdef BC30
+#ifdef PROFILER
+extern int parserTypes[];	/* only one word, and nothing is ever in it: see ROUTCNT.C */
+#else
 extern typeBuffer parserTypes[];	/* types that no symbol table has: the parsers make them, for casts and pointers */
+#endif
 #endif
 extern char tokenIsScope;	/* the next token may be the :: behind a class */
 extern sourcePlace lineOfEvaluation;	/* the line of evalAddress */
@@ -432,6 +436,9 @@ int far pascal evaluateAs(char *text, char *to, char inWindow);
 int far pascal textToBytes(char *text);	/* also in ASK.H */
 int far pascal typeNamed(char *text);
 #ifdef BC30
+#ifndef TD286
+extern char keepAddress;		/* of a name without a type: gives its address, not an int. It is EXPRTEXT.C's, as the order in memory shows */
+#endif
 extern char resultBuffer[];		/* match: declared here for the order in memory; only EXPRTEXT.C uses it */
 #endif
 extern message shownResult;		/* for the Evaluate dialog: the result as a message */

@@ -4,6 +4,7 @@
 /* td286: seg008 */
 /* td286 bc30: seg008 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg046 */
 /* td bc30: seg011 */
 /* CLOCK.C: the timer, and the time of day as text */
 #include <dos.h>

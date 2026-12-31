@@ -4,8 +4,11 @@
 /* ROUTWIN.C: the Routines window, and loading a program: "Open" and "Program reset".
 
    The window is what Turbo Profiler has made of Turbo Debugger's Variables window (VARWIN.C). The left pane has the global
-   routines, the right one the routines of one module. The numbers of symbols are not kept in a list. A pane only knows the
-   symbol of one of its lines, and goes from there to the line that is wanted, forwards or backwards */
+   routines, the right one the routines of one module. The numbers of symbols are not kept in a list. ROUTINES.C knows the
+   symbol of one line, and goes from there to the line that is wanted; until 2.0 each pane knew one, and went backwards, too */
+#ifdef BC30
+#define IN_ROUTWIN
+#endif
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "AREAWIN.H"
@@ -22,6 +25,7 @@
 #include "MENUS.H"
 #include "MESSAGES.H"
 #include "MODWIN.H"
+#include "OVERWIN.H"
 #include "PROFWIN.H"
 #include "ROUTINES.H"
 #include "ROUTWIN.H"
@@ -39,61 +43,59 @@ typedef struct {
 	listPane *globals;
 #ifdef BC30
 	listPane *locals;
-	int globalLine;			/* a line of the left pane, from 1, ... */
-	int globalNumber;		/* ... and the number of its symbol */
 #else
 	int globalLine;			/* a line of the left pane, from 1, ... */
 	int globalNumber;		/* ... and the number of its symbol */
 	listPane *locals;
-#endif
 	int localLine;			/* the same for the right pane */
 	int localNumber;
+#endif
 } routinesData;
 
 #define ENTER_PROGRAM	9		/* headings: "Enter program name to load" */
 
+int far viewRoutineProfile(window *w);
 int far viewSelectedArea(window *w);
 int far showCallersOf(window *w);
 int far inspectItsSource(window *w);
-int far viewRoutineProfile(window *w);
 int far showOtherModule(window *w);
+void far disposeRoutines(window *w);
 void far showProgramNames(window *w, int what);
-int far keyInProgram(window *w, int key);
-int far markAllList(window *w, int what);
 void far showRoutinesLocal(window *w, int what);
+int far keyInProgram(window *w, int key);
 int far keyInModule(window *w, int key);
+int far markAllList(window *w, int what);
 int far markInLocals(window *w, int what);
 void far addRoutineLists(window *w);
-void far disposeRoutines(window *w);
-char * far globalOfLine(int n, window *w);
 int far countLinesInProgram(window *w);
+char * far globalOfLine(int n, window *w);
 int far colourRoutineLine(int n, window *w);
-char * far localOfLine(int n, window *w);
-int far countInModule(window *w);
 int far localColour(int n, window *w);
+int far countInModule(window *w);
+char * far localOfLine(int n, window *w);
 
 extern menuItem MENU_FAR globalItems[], MENU_FAR moduleRoutineItems[];
 menu MENU_FAR globalMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR globalItems[] = {
-	{ areasTitle, 'A', viewSelectedArea, 0, 0, 303, 0, 0, MI_CLOSES, HT_ROUTINES_AREAS },
-	{ callersTitle, 'C', showCallersOf, 0, 0, 304, 0, 0, MI_CLOSES, HT_ROUTINES_CALLERS },
-	{ moduleTitle, 'M', inspectItsSource, 0, 0, 305, 0, 0, MI_CLOSES, HT_ROUTINES_MODULE },
-	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 306, 0, 0, MI_CLOSES, HT_ROUTINES_PROFILE },
+	{ areasTitle, 'A', viewSelectedArea, 0, 0, BY_VERSION(303, 311), 0, 0, MI_CLOSES, HT_ROUTINES_AREAS },
+	{ callersTitle, 'C', showCallersOf, 0, 0, BY_VERSION(304, 312), 0, 0, MI_CLOSES, HT_ROUTINES_CALLERS },
+	{ moduleTitle, 'M', inspectItsSource, 0, 0, BY_VERSION(305, 313), 0, 0, MI_CLOSES, HT_ROUTINES_MODULE },
+	{ profileTitle, 'P', viewRoutineProfile, 0, 0, BY_VERSION(306, 314), 0, 0, MI_CLOSES, HT_ROUTINES_PROFILE },
 	{ 0 }
 };
 menu MENU_FAR moduleRoutineMenu = { moduleRoutineItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR moduleRoutineItems[] = {
-	{ "Local module", 'L', showOtherModule, 0, 0, 307, 0, 1, MI_CLOSES, HT_LOCALS_LOCAL_MODULE },
-	{ areasTitle, 'A', viewSelectedArea, 0, 0, 308, 0, 0, MI_CLOSES, HT_LOCALS_AREAS },
-	{ callersTitle, 'C', showCallersOf, 0, 0, 309, 0, 0, MI_CLOSES, HT_LOCALS_CALLERS },
-	{ moduleTitle, 'M', inspectItsSource, 0, 0, 310, 0, 0, MI_CLOSES, HT_LOCALS_MODULE },
-	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 311, 0, 0, MI_CLOSES, HT_LOCALS_PROFILE },
+	{ "Local module", 'L', showOtherModule, 0, 0, BY_VERSION(307, 315), 0, 1, MI_CLOSES, HT_LOCALS_LOCAL_MODULE },
+	{ areasTitle, 'A', viewSelectedArea, 0, 0, BY_VERSION(308, 316), 0, 0, MI_CLOSES, HT_LOCALS_AREAS },
+	{ callersTitle, 'C', showCallersOf, 0, 0, BY_VERSION(309, 317), 0, 0, MI_CLOSES, HT_LOCALS_CALLERS },
+	{ moduleTitle, 'M', inspectItsSource, 0, 0, BY_VERSION(310, 318), 0, 0, MI_CLOSES, HT_LOCALS_MODULE },
+	{ profileTitle, 'P', viewRoutineProfile, 0, 0, BY_VERSION(311, 319), 0, 0, MI_CLOSES, HT_LOCALS_PROFILE },
 	{ 0 }
 };
-#define PROGRAM_HELP	301
-#define MODULE_HELP	302
-paneType moduleRoutinePane = { showRoutinesLocal, keyInModule, 0, markInLocals, &moduleRoutineMenu, MODULE_HELP };
-paneType globalPane = { showProgramNames, keyInProgram, 0, markAllList, &globalMenu, PROGRAM_HELP };
+#define PROGRAM_HELP	BY_VERSION(301, 309)
+#define MODULE_HELP	BY_VERSION(302, 310)
+paneType moduleRoutinePane = { showRoutinesLocal, keyInModule, 0, markInLocals, &moduleRoutineMenu, CLICK_AND_HELP(0, MODULE_HELP) };
+paneType globalPane = { showProgramNames, keyInProgram, 0, markAllList, &globalMenu, CLICK_AND_HELP(0, PROGRAM_HELP) };
 place leastRoutines = { 35, 3 }, usualRoutines = { 66, 9 };
 windowType routineWindow = { &leastRoutines, SET_DATA, WB_SINGLE, addRoutineLists, disposeRoutines, W_ROUTINES, sizeof(routinesData),
 	PROGRAM_HELP };
@@ -166,6 +168,32 @@ void far addRoutineLists(window *w)
 	addPane(w, 0, 0, &globalPane);
 }
 
+#ifdef BC30
+/* the number of the symbol in line N of the left pane */
+static int far pascal symbolOfGlobal(unsigned n, window *w)
+{
+	int number = 0;
+	routinesData *d = w->data;
+
+	if (routineGlobals)
+		if (!d->units)
+			number = globalRoutine(n);
+		else
+			number = procedureInUnit(n);
+	return number;
+}
+
+/* the same for the right pane */
+static int far pascal symbolOfLocal(unsigned n, window *w)
+{
+	int number = 0;
+	routinesData *d = w->data;
+
+	if (d->inModule)
+		number = routineOfModule(d->module, n);
+	return number;
+}
+#else
 /* the number of the symbol in line N of the left pane */
 static int far pascal symbolOfGlobal(unsigned n, window *w)
 {
@@ -222,6 +250,7 @@ static int far pascal symbolOfLocal(unsigned n, window *w)
 			}
 	return d->localNumber;
 }
+#endif
 
 int far countLinesInProgram(window *w)
 {
@@ -282,12 +311,16 @@ void far pascal listRoutinesOfModule(window *w, int module)
 		d->inModule = routinesInModule(d->module);
 	else
 		d->inModule = 0;
+#ifdef BC30
+	forgetRoutineSearches();
+#else
 	if (d->units)
 		d->globalNumber = nextRoutineSymbolFrom(1, 0, 1);
 	else
 		d->globalNumber = nextRoutineInTheNameOrder(1, 0, 1);
 	d->localNumber = nextFunctionInAModule(1, d->module, 1);
 	d->globalLine = d->localLine = 1;
+#endif
 }
 
 void far refreshRoutines(void)
@@ -317,13 +350,24 @@ int far pascal openRoutineWindow(place *size)
 			d = w->data;
 			redraw = 1;
 			selectPane(w, GLOBAL_PANE);
+#ifdef BC30
+			d->globals = newFunctionPane((lineText)globalOfLine, (lineCounter)countLinesInProgram, (lineColourer)colourRoutineLine,
+				w);
+#else
 			d->globals = NEW_LINES(globalOfLine, countLinesInProgram, w);
+#endif
 			selectPane(w, LOCAL_PANE);
+#ifdef BC30
+			d->locals = newFunctionPane((lineText)localOfLine, (lineCounter)countInModule, (lineColourer)localColour, w);
+#else
 			d->locals = NEW_LINES(localOfLine, countInModule, w);
+#endif
 			if (!d->globals || !d->locals)
 				return noRoomForWindow(w);
+#ifndef BC30
 			d->globals->from.functions.colour = (lineColourer)colourRoutineLine;
 			d->locals->from.functions.colour = (lineColourer)localColour;
+#endif
 			d->units = countUnits();
 			listRoutinesOfModule(w, programPlace.module);
 			setCurrentTitle(w, routinesTitle);
@@ -388,11 +432,23 @@ int far viewSelectedArea(window *w)
 	area far *a;
 	address at;
 
+	/* match: the switch, for with an `if' the jumps are others */
+#ifdef BC30
+	a = selectedArea(w);
+	if (!a)
+		goto open;
+	at.segment = a->at.segment;
+	at.offset = a->at.offset;
+	switch (showInAreas(&at)) {
+	case 0:
+open:
+		makeAreasWindow(0);
+	}
+#else
 	a = selectedArea(w);
 	if (a) {
 		at.segment = a->at.segment;
 		at.offset = a->at.offset;
-		/* match: with an `if' the jumps are others */
 		switch (showInAreas(&at)) {
 		case 0:
 			break;
@@ -401,6 +457,7 @@ int far viewSelectedArea(window *w)
 		}
 	}
 	makeAreasWindow(0);
+#endif
 }
 
 int far showOtherModule(window *w)
@@ -429,6 +486,9 @@ int far loadOther(char *command)
 	forgetRun();
 	forgetSourceFile();
 	answer = loadCommandLine(command);
+#ifdef BC30
+	zeroTheOverlayCounts();
+#endif
 	forgetLastFound();
 	return answer;
 }
@@ -464,11 +524,23 @@ static int far loadOnceMore(int withTable)
 	int done = 0;
 
 	forgetRun();
+#ifdef BC30
+	if (withTable)
+		rememberDlls();
+#endif
 	if ((answer = withTable ? loadCommandLine(0) : reloadProgram()) == LOADED) {
 		unused = chosenModule;		/* nothing uses it */
+#ifdef BC30
+		if (withTable)
+			forgetDlls();
+		redraw = 1;
+		if (profileMode != MODE_COVERAGE && runsWanted == finishedRunTotal)
+			resetTheCounters();
+#else
 		redraw = 1;
 		if (profileMode != MODE_COVERAGE)
 			resetTheCounters();
+#endif
 		changedKind(W_EVERY);
 		done = 1;
 	} else if (!programShown) {
@@ -493,6 +565,9 @@ int far reloadTheProgram(void)
 	int done = 0;
 
 	if (hasProgramName()) {
+#ifdef BC30
+		saveAreasNow();
+#endif
 		if (!headerOfSymbols.symbols) {
 			unloadProgram();
 			disposeFarBlocks();
@@ -501,7 +576,11 @@ int far reloadTheProgram(void)
 			done = loadOnceMore(0);
 		} else
 			done = loadOnceMore(1);
+#ifdef BC30
+		chooseFirstAreas();
+#else
 		if (!done)
+#endif
 			doTheChanges(1);
 	}
 	return done;
@@ -514,7 +593,9 @@ void far pascal explainWhyFailed(int number)
 	getPlace(&cursor);
 	placeCursor(&origin);
 	showMessage(&messages[number]);
+#ifndef BC30
 	if (waitAfterMessage == 1)
 		readKey();
+#endif
 	placeCursor(&cursor);
 }

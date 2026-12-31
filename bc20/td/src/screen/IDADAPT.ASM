@@ -1,5 +1,6 @@
 ; /* target: seg030 */
 ; /* tprof: seg048 */
+; /* tprof bc30: seg055 */
 ; /* tdw: seg034_1B5C */
 ; /* td286: seg114 */
 ; /* td286 bc30: seg121 */

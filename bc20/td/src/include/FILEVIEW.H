@@ -66,11 +66,11 @@ void far pascal changeBytes(window *w, fileView *v, list **history);
 #if defined(BC30) && !defined(TD286)	/* match: the order of the entries */
 void far pascal writeBytes(window *w, fileView *v, char *bytes, int size);	/* into the file, from the cursor on. BYTES is given up */
 #endif
+int far pascal searchFileView(window *w, fileView *v, int again, list **history);
 #ifdef PROFILER
 int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* a line from 0, behind TEXT; 0 at the end of the file */
 extern char startMark;			/* stands before a line of source, behind areaCharacter: whether an area begins there */
 #endif
-int far pascal searchFileView(window *w, fileView *v, int again, list **history);
 #ifdef BC30
 #ifdef TD286
 void far pascal writeBytes(window *w, fileView *v, char *bytes, int size);	/* into the file, from the cursor on. BYTES is given up */

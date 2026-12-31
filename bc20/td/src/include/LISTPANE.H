@@ -51,6 +51,22 @@ typedef struct {
 #define FIND_SORTED	1		/* the lines are sorted: the search halves them */
 #define FIND_ANY	2		/* the lines have any order */
 
+#if defined(BC30) && defined(PROFILER)
+/* match: the stub of Turbo Profiler 2.0 has the functions in this order. What they do is said below */
+listPane * far pascal newFunctionPane(lineText text, lineCounter count, lineColourer colour, void far *context);
+listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);
+void far pascal showListAndCursor(window *w, listPane *l, int what);
+int far pascal findSortedLine(window *w, listPane *l, int key);
+int far pascal listKey(window *w, listPane *l, int key);
+int far pascal findAnyLine(window *w, listPane *l, int key);
+int far pascal keyForHistory(window *w, listPane *l, int key);
+void far pascal showList(window *w, listPane *l, int what);
+char * far pascal selectedItem(listPane *l);
+void * far pascal selectedValue(listPane *l);
+void far pascal highlightALine(listPane *l, int line);
+int far pascal getSizeOfList(listPane *l);
+
+#endif
 /* ---- LISTPANE.C. WHAT is PM_ or a mouse's action as for useBars(), and the answer that of a pane's functions */
 void far pascal selectFirst(listPane *l);					/* select the first line */
 listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);	/* LP_PAIRS or LP_LIST */

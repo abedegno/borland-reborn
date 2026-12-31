@@ -7,6 +7,7 @@
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -r- -B */
 /* opts: -mm -O -d -Z -Y -r- */
 /* opts30: -mm -O -Z -d -r- -B */
+/* tprof bc30: seg052 */
 /* td bc30: seg023 */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>

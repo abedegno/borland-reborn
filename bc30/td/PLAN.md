@@ -1,6 +1,6 @@
 # TD.EXE, TPROF.EXE, TDW.EXE and TPROFW.EXE of Borland C++ 3.0
 
-Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
+`TD.EXE` is rebuilt byte for byte; the other three are work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
 [../../bc20/tdw/src](../../bc20/tdw/src), with what changed under `#ifdef BC30`, and the new ones in [src](src), which
 [TD286.EXE](../td286/README.md) of 3.0 has too.
 
@@ -41,12 +41,24 @@ Work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc
 | `mov [bp-2],ax` / `cmp word ptr [bp-2],0` | `x = f(); if (x)`; with `or ax,ax` it is `if ((x = f()) != 0)` (for a variable on the stack) |
 | other registers or places on the stack for the same instructions | another order of the local variables |
 | a jump to the next instruction, at the end of a `switch` | the last case has a `break` |
+| `mov ax,mem` / `mov di,ax` for a variable in a register | `int x = f;` in the declaration; as a statement, `x = f;`, it is `mov di,mem` |
+| a small variable on the stack although CX is free | it gets its value inside an index: `table[n = first]` |
+| one `jmp` more behind an `else` with inline assembler | a `return;` at the end of that part |
 | `xor ax,ax` only at the end, with a jump there and one over it | `if (c) { ... } else { ... return y; } return x;`, no early `return` |
 
 ## State
 
-`TD.EXE`: all 155 sources that it shares or has for itself are equal ([matched.txt](matched.txt)). It is not linked yet. `TPROF.EXE` is next: its shared sources are mostly
-equal, the profiler's own are being adapted. Its new parts, the coverage analysis and the counting of messages, have to be written.
+**`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file. `TPROF.EXE` is next: most of its
+sources are equal, those of the main commands and of the window of areas are being adapted. Then come `TDW.EXE` and `TPROFW.EXE`.
+
+### What the link showed
+
+- **TLINK 5.0**, 3.0's own, with `/m/s/c /o#FE /oOVRCODE`: the stubs call interrupt `FEh`, as in 2.0's. `CM.LIB` is 2.0's as sold. The program was linked on 1 November 1991: a date lies
+  in front of the name of the file, behind the table of segments.
+- The order of the objects follows from the code, the data and the uninitialized data together. The overlay of `VIRTBASE` lies between the two of `CLASSES`, so `CLASSES.C` has to name that
+  segment before its own second one.
+- `VIDEO.C` went through the assembler (`-B`): its relocations are in ascending order. That does not show in the code.
+- `ERRTEXT`, `MSGTEXT` and `TEXTS` are only data. `NETBIOS.C` is [TDRF's](../../bc20/tdrf/src).
 
 ## Conventions
 
@@ -62,5 +74,6 @@ equal, the profiler's own are being adapted. Its new parts, the coverage analysi
     ../../.venv/bin/python ../../bc20/td/tools/check.py --tdbc30 [-q] [FILE.C ...]     the proof for a source
     ../../.venv/bin/python ../../bc20/td/tools/multiseg.py --tdbc30 FILE.C -d all      the differences
     ../../.venv/bin/python ../../bc20/td/tools/list.py ovr125 [OFFSET ...] --tdbc30    listing
+    ../../.venv/bin/python tools/link.py [--objects] [-v]              builds TD.EXE and compares it
     ../../.venv/bin/python tools/declared.py --tdbc30 [--write]        the order of the prototypes
     ../../.venv/bin/python tools/respell.py --tdbc30 [--write] FILE.C  tries the spellings of the table above

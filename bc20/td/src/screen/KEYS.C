@@ -4,6 +4,7 @@
 /* td286: seg084 */
 /* td286 bc30: seg088 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg034 */
 /* td bc30: seg015 */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */
@@ -278,10 +279,17 @@ int far pascal altCharacter(int key)
 	return 0;
 }
 
+/* there may be a program of Windows; in Turbo Profiler from 3.0 on */
+#if !defined(INSTALLER) && !defined(TD286)
+#if !defined(PROFILER) || defined(BC30)
+#define FOR_WINDOWS
+#endif
+#endif
+
 /* Alt-X. The user is asked first when the program was stopped somewhere within Windows */
 void far askLeave(void)
 {
-#if defined(PROFILER) || defined(INSTALLER) || defined(TD286)
+#ifndef FOR_WINDOWS
 	leave();
 #else
 	if (mayLeaveWindows())
@@ -331,7 +339,7 @@ static int near pascal everywhereKey(int key)
 					if (hotKey == HK_LEAVE) {
 						takeKey();
 						hotKey = 0;
-#ifdef INSTALLER
+#if defined(PROFILER) || defined(INSTALLER)
 						leave();
 #else
 						askLeave();

@@ -4,6 +4,7 @@
 /* td286: seg045 */
 /* td286 bc30: seg047 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr139 */
 /* td bc30: ovr166 */
 /* PASUNITS.C: Turbo Pascal: the symbols of its units, values of sets and files, and where a run-time error was */
 #include <dos.h>
@@ -130,8 +131,8 @@ symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 /* the same, only in the unit of S itself and without its name */
 symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s)
 {
-	symbol far *found;
 	int number;
+	symbol far *found;
 
 	if (s) {
 		number = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);

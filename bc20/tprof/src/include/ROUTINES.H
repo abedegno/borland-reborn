@@ -15,7 +15,7 @@ extern unsigned far *globalModules;	/* the module of each global symbol; allocat
 extern int routineGlobals;		/* those among the global symbols and, for Turbo Pascal, of all units */
 extern int routineCount;		/* all routines of the program */
 #ifdef BC30
-extern int unusedCount;			/* nothing uses it */
+extern int parserTypes[];		/* as in EXPR.H; it has its place here */
 #endif
 extern address endOfCode;		/* behind the last segment that has symbols */
 #ifdef BC30
@@ -25,6 +25,7 @@ extern int lastGlobal;			/* ... is this one, by name; 0: it has to start again *
 extern int lastRoutineCount;		/* the same for routineOfModule() */
 extern int lastRoutine;
 extern int lastModule;
+extern list *shownGlobals;		/* which global routines the Coverage window has: BLOCKS.C */
 #endif
 extern char routineText[NAME_SIZE];	/* for qualifiedNameWithUnit() */
 

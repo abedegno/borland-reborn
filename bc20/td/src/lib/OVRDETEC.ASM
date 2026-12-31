@@ -1,6 +1,7 @@
 ; /* target: seg002 */
 ; /* td bc30: seg002 */
 ; /* tprof: seg002 */
+; /* tprof bc30: seg002 */
 ; /* opts: /ml */
 ; OVRDETEC.ASM: finds and claims expanded memory (EMS, a manager of version 3.2 or later) and extended
 ; memory (from an XMS driver, or from the BIOS with the marks of a VDISK RAM disk), and copies to and

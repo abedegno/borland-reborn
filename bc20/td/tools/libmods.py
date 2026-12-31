@@ -1,9 +1,9 @@
 """Find the run-time library modules in TD.EXE.
 
-    ../../.venv/bin/python tools/libmods.py [--tprof]
+    ../../.venv/bin/python tools/libmods.py [--tprof|--tdbc30|...]
 
 Every module of the medium-model, maths, emulator and overlay libraries of Turbo C++ 1.00 and 1.01, Turbo C 2.01's
-maths, Borland C++ 2.0, and the older library tools/setup.py builds (TDSTRIP's, TDREMOTE's and TDCONVRT's) is looked
+maths, Borland C++ 2.0 and 3.0, and the older library tools/setup.py builds (TDSTRIP's, TDREMOTE's and TDCONVRT's) is looked
 for in the code: its bytes must be there wherever no relocation writes. Prints segment, offset, size, module, and the
 libraries that have it, then the parts of the library's segments that nothing explains."""
 import collections, os, sys
@@ -14,7 +14,7 @@ import image, libscan
 T = image.TOOLCHAINS
 LIBS = [('old', os.path.join(image.R, 'build', 'lib', 'lib', 'CM.LIB')), ('old', os.path.join(image.R, 'build', 'lib', 'lib', 'C0M.OBJ')),
         ('tdconvrt', os.path.join(image.R, 'build', 'lib', 'near', 'NEARHEAP.OBJ'))]
-for tc in ('TC101', 'TC100', 'BC20'):
+for tc in ('TC101', 'TC100', 'BC20', 'BC30', 'TC201'):
     for l in ('CM', 'MATHM', 'EMU', 'FP87', 'OVERLAY', 'GRAPHICS'):
         LIBS.append((tc, os.path.join(T, tc, 'LIB', l + '.LIB')))
 
@@ -41,7 +41,7 @@ def scan(im):
 
 
 if __name__ == '__main__':
-    im = image.Image(image.TPROF if '--tprof' in sys.argv else image.TD)
+    im = image.Image(image.choose(sys.argv[1:]))
     found = scan(im)
     bysegs = collections.defaultdict(list)
     for (i, o, n, m), tags in sorted(found.items()):

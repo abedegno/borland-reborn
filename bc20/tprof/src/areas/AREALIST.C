@@ -285,7 +285,7 @@ int far plantAreas(void)
 
 int far plantedOne(void)
 {
-	if (hasLinkToWindows())
+	if (isWindows())
 		if (plantedCount++ == MOST_PLANTED) {
 			showMessage(&errors[TOO_MANY_PLANTED]);
 			canPlant = 0;
@@ -537,14 +537,15 @@ int far pascal saveBlockCounts(int file)
 	n = ((long)blockTotal * countBits + 1) / 8 + 1;
 	ok = 1;
 	writeRecordToFile(file, AR_BLOCK_COUNTS, 0, 0);
-	if (n)
+	if (n) {
 		while (n--) {
 			c = *p++;
 			if ((ok = writeRecordToFile(file, AR_BLOCK_COUNTS, 1, &c)) == 0)
 				break;
 		}
-	if (ok)
-		writeRecordToFile(file, AR_BLOCK_COUNTS, 0, 0);
+		if (ok)
+			writeRecordToFile(file, AR_BLOCK_COUNTS, 0, 0);
+	}
 	return ok;
 }
 
@@ -575,18 +576,18 @@ void far pascal readBlockCounts(int file)
 	}
 }
 
-void far moveAreas(unsigned number, unsigned selector, int unloaded)
+void far areasMoved(int segment, int number, int back)
 {
 	area far *a = areasByAddress;
 	segmentMove move;
 	unsigned i;
 
-	if (unloaded) {
-		move.from = selector;
-		move.to = number;
-	} else {
+	if (back) {
 		move.from = number;
-		move.to = selector;
+		move.to = segment;
+	} else {
+		move.from = segment;
+		move.to = number;
 	}
 	for (i = 0; i < areaTotal; i++, a++)
 		if (a->at.segment == move.from) {
@@ -603,10 +604,9 @@ void far moveAreas(unsigned number, unsigned selector, int unloaded)
 int far newMessageCounter(void)
 {
 	if (firstFree) {
-		int number = firstFree;
+		int number;
 
-
-		firstFree = NEXT_FREE(number);
+		firstFree = NEXT_FREE(number = firstFree);
 		return number;
 	}
 	if (messageCounters == mostWindowProcedures)
@@ -639,7 +639,7 @@ void far saveProfile(void)
 		p->blockBytes = blockBytes;
 		p->blockCounts = blockCounts;
 		p->blockOrder = blockOrder;
-		p->messageList = *messageListOf();
+		p->messageAreas = *messageListOf();
 	}
 }
 
@@ -647,7 +647,7 @@ profile * far newProfile(void)
 {
 	profile *p;
 
-	p = currentProfile = newBlock(sizeof(profile));
+	p = currentProfile = newZeroed(sizeof(profile));
 	saveProfile();
 	return p;
 }
@@ -670,7 +670,7 @@ void far useProfile(profile *p)
 		blockBytes = p->blockBytes;
 		blockCounts = p->blockCounts;
 		blockOrder = p->blockOrder;
-		*messageListOf() = p->messageList;
+		*messageListOf() = p->messageAreas;
 	}
 }
 #endif

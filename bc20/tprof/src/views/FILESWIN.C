@@ -21,8 +21,8 @@
 #define EVENTS_PANE	2
 #define DETAILS_PANE	3
 
-#define FREE_FOR_RECORD	3072		/* bytes of memory that must be left for a new record */
-#define FREE_FOR_EVENTS	4096
+#define FREE_FOR_RECORD	BY_VERSION(3072, 6144)	/* bytes of memory that must be left for a new record */
+#define FREE_FOR_EVENTS	BY_VERSION(4096, 6144)
 #define MOST_EVENTS	50		/* in the second pane; there can be one more */
 #define MOST_TRANSFERS	50		/* of a file */
 
@@ -37,15 +37,15 @@ typedef struct {
 #define EV_OPENED	((transfer *)-2)
 #define EV_CLOSED	((transfer *)-1)
 
-int waitingHandle;			/* of the call that DOS works at */
-unsigned long longestEvent;
 char staleFiles;			/* fileEvents has to be made again */
-window *filesWin;			/* the File activity window, for eventLine() */
 unsigned long lastTime;			/* for the numbers of events in the same tick */
 unsigned char nextOrder;
-unsigned long callStart;
 list *fileRecords;			/* of fileRecord */
 pairs *fileEvents;
+unsigned long longestEvent;
+window *filesWin;			/* the File activity window, for eventLine() */
+unsigned long callStart;
+int waitingHandle;			/* of the call that DOS works at */
 
 char detailed = 1;			/* "Detail": keep each transfer */
 char wraps = 0;				/* "When full": 1 the oldest is dropped, 0 nothing more is recorded */
@@ -76,18 +76,18 @@ void far disposeFilesLists(window *w);
 extern menuItem MENU_FAR collectionItems[], MENU_FAR displayItems[];
 menu MENU_FAR collectionMenu = { collectionItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR collectionItems[] = {
-	{ "Collection           ", 'C', toggleFileCollection, collectionSetting, 0, 314, 0, 0, MI_SETTING, HT_FILES_COLLECTION },
-	{ "Detail               ", 'D', toggleFileDetail, detailSetting, 0, 315, 0, 0, MI_SETTING, HT_FILES_DETAIL },
-	{ "When full            ", 'W', toggleWhenFull, whenFullSetting, 0, 316, 0, 0, MI_SETTING, HT_FILES_WHEN_FULL },
+	{ "Collection           ", 'C', toggleFileCollection, collectionSetting, 0, BY_VERSION(314, 322), 0, 0, MI_SETTING, HT_FILES_COLLECTION },
+	{ "Detail               ", 'D', toggleFileDetail, detailSetting, 0, BY_VERSION(315, 323), 0, 0, MI_SETTING, HT_FILES_DETAIL },
+	{ "When full            ", 'W', toggleWhenFull, whenFullSetting, 0, BY_VERSION(316, 324), 0, 0, MI_SETTING, HT_FILES_WHEN_FULL },
 	{ 0 }
 };
 menu MENU_FAR displayMenu = { displayItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR displayItems[] = {
-	{ "Display", 'D', askDisplayOptions, 0, MF_ASKS, 318, 0, 0, MI_CLOSES, HT_FILES_DISPLAY },
+	{ "Display", 'D', askDisplayOptions, 0, MF_ASKS, BY_VERSION(318, 326), 0, 0, MI_CLOSES, HT_FILES_DISPLAY },
 	{ 0 }
 };
-paneType filesPane = { showFilesPane, filesPaneKey, 0, markFile, &collectionMenu, 312 };
-paneType eventsPane = { showEventsPane, eventsPaneKey, 0, markEvent, &displayMenu, 313 };
+paneType filesPane = { showFilesPane, filesPaneKey, 0, markFile, &collectionMenu, CLICK_AND_HELP(0, BY_VERSION(312, 320)) };
+paneType eventsPane = { showEventsPane, eventsPaneKey, 0, markEvent, &displayMenu, CLICK_AND_HELP(0, BY_VERSION(313, 321)) };
 paneType filePane = { describeFile };
 place leastFilesWindow = { 40, 9 }, filesWindowSize = { 55, 11 };
 windowType filesWindowType = { &leastFilesWindow, SET_DATA, WB_SINGLE, arrangeFilesWindow, disposeFilesLists, W_FILES,
@@ -482,11 +482,15 @@ char * far detailSetting(void)
 	return settingTexts[1 - detailed];
 }
 
-/* bug (seen by running): the two texts are the wrong way round: with "Stop" in the menu the oldest records are dropped, and
-   with "Wrap", which is what it is at the start, nothing more is recorded */
+/* bug of 2.0's (seen by running): the two texts are the wrong way round: with "Stop" in the menu the oldest records are dropped,
+   and with "Wrap", which is what it is at the start, nothing more is recorded */
 char * far whenFullSetting(void)
 {
+#ifdef BC30
+	return wraps ? "Wrap" : "Stop";
+#else
 	return wraps ? "Stop" : "Wrap";
+#endif
 }
 
 /* ---- the record of the files */
@@ -695,6 +699,11 @@ int far printEvent(int n)
 	char *end;
 	unsigned long start, time;
 	int room;
+#ifdef BC30
+	char line[PRINTED_LINE];
+#else
+#define line	scratch
+#endif
 	char startText[20];
 	fileRecord *f;
 	transfer *t;
@@ -719,18 +728,25 @@ int far printEvent(int n)
 		time = t->took;
 	}
 	if (shownAs == AS_GRAPH) {
-		sprintf(scratch, "%-5s %2d %10s %c", what, f->handle, timeText(time), printedLines[printsGraphics]);
-		length = strlen(scratch);
-		end = scratch + length;
+		sprintf(line, "%-5s %2d %10s %c", what, f->handle, timeText(time), printedLines[printsGraphics]);
+#ifdef BC30				/* match: the sum begins with what strlen() gave */
+		end = line + (length = strlen(line));
+#else
+		length = strlen(line);
+		end = line + length;
+#endif
 		room = width - length;
 		if (longestEvent && room)
 			fillText(end, printedBars[printsGraphics], time * room / longestEvent);
 	} else {
 		strcpy(startText, timeText(start));
-		sprintf(scratch, "At %s %s handle %d for %s", startText, what, f->handle, timeText(time));
+		sprintf(line, "At %s %s handle %d for %s", startText, what, f->handle, timeText(time));
 	}
-	putALine(scratch);
+	putALine(line);
 	return 1;
+#ifndef BC30
+#undef line
+#endif
 }
 
 void far pascal printFiles(window *w)
@@ -799,6 +815,11 @@ int far pascal readFiles(register int file)	/* match: register */
 	int length;
 	int number;
 	unsigned id;
+#ifdef BC30
+	int paneBefore;
+#else
+#define paneBefore	n
+#endif
 	fileRecord record;
 	transfer readTransfer;
 	int n;
@@ -844,11 +865,14 @@ int far pascal readFiles(register int file)	/* match: register */
 			failed = 1;
 	}
 	if ((w = findKind(W_FILES)) != 0) {
-		n = w->pane;
+		paneBefore = w->pane;
 		showFilesWindow(w);
-		changePane(w, n);
+		changePane(w, paneBefore);
 	}
 	return failed;
+#ifndef BC30
+#undef paneBefore
+#endif
 }
 
 /* ---- "Display options" */
@@ -860,14 +884,14 @@ extern dialogItem optionItems[];
 dialog displayDialog = { { 0, 0 }, { 30, 8 }, 1, 0, 0, ITEM_SHOW, "Display options", optionItems };
 dialogItem optionItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 15, 2 }, BOX, "Display" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graph", 'G', { 0 }, 319, HT_FILES_KIND },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Detail", 'D', { 0 }, 319, HT_FILES_KIND },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graph", 'G', { 0 }, BY_VERSION(319, 327), HT_FILES_KIND },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Detail", 'D', { 0 }, BY_VERSION(319, 327), HT_FILES_KIND },
 	{ DI_TEXT, { 1, 4 }, { 15, 2 }, BOX, "Sort" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Start time", 'S', { 0 }, 317, HT_FILES_SORT },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Duration", 'r', { 0 }, 317, HT_FILES_SORT },
-	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Start time", 'S', { 0 }, BY_VERSION(317, 325), HT_FILES_SORT },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Duration", 'r', { 0 }, BY_VERSION(317, 325), HT_FILES_SORT },
+	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 20, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 20, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 318, HT_HELP },
+	{ DI_BUTTON, { 20, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, BY_VERSION(318, 435), HT_HELP },
 	{ DI_END }
 };
 

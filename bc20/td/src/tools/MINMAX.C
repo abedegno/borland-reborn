@@ -4,6 +4,7 @@
 /* td286: seg094 */
 /* td286 bc30: seg098 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg038 */
 /* td bc30: seg008 */
 /* MINMAX.C: the larger and the smaller of two numbers, and limits */
 #include "TD.H"

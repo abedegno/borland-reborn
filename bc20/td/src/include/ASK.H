@@ -53,9 +53,14 @@ int far pascal pickFromList(message TEXT_FAR *title, lineText text, lineValue va
 #define FILE_ANY	0		/* any name will do */
 #define FILE_EXISTS	1		/* there must be such a file */
 #define FILE_NEW	2		/* the file is made; an old one only when the user agrees */
+#if !defined(BC30) || !defined(PROFILER)	/* match: the order of the entries */
 char * far pascal askFile(message TEXT_FAR *title, char *mask, char mode, list **history);
+#endif
 char * far pascal chooseFileName(message TEXT_FAR *title, char *mask, char mode, list **history);
 int far pascal currentPathName(char **to);	/* put the current drive and directory in *TO; 0 when the drive fails */
+#if defined(BC30) && defined(PROFILER)
+char * far pascal askFile(message TEXT_FAR *title, char *mask, char mode, list **history);
+#endif
 int far pascal askBytes(char **to, message TEXT_FAR *title, list **history);	/* ASKBYTES.C: how many; *TO is a new block */
 int far pascal textToBytes(char *text);
 

@@ -11,6 +11,9 @@
 #include "ASK.H"
 #include "CALLWIN.H"
 #include "CONFIG.H"
+#ifdef BC30
+#include "COVERAGE.H"
+#endif
 #include "DIALOG.H"
 #include "GETINFO.H"
 #include "HINTTEXT.H"
@@ -24,6 +27,9 @@
 #include "STRINGS.H"
 #include "TEXTS.H"
 
+#ifdef BC30
+extern int errno;
+#endif
 /* what is needed of STDIO.H, which declares sprintf() otherwise than CLIB.H */
 typedef struct file FILE;
 #define EOF	(-1)
@@ -39,12 +45,12 @@ void setbuf(FILE *f, char *buffer);
 #define NO_FILE_NAME		39	/* "No file name was given" */
 #define PRINT_FILE_NAME		19	/* "Enter file name to write to" */
 
-char *printName;			/* the name, or 0 */
 int printFailed;
-char *printedTime;
 FILE *printTo;
-int pageLine;			/* on this page */
 list *typedFiles;
+int pageLine;			/* on this page */
+char *printedTime;
+char *printName;			/* the name, or 0 */
 
 /* by printsGraphics */
 char printedTimeBars[] = { '*', '=' };
@@ -57,9 +63,9 @@ int far wantsCancel(window *w);
 extern menuItem MENU_FAR fileExistsItems[];
 menu MENU_FAR fileExistsMenu = { fileExistsItems, 0, 0, 0, ML_LOCAL, 0 };
 menuItem MENU_FAR fileExistsItems[] = {
-	{ "Append", 'A', wantAppend, 0, 0, 208, 0, 0, MI_CLOSES, HT_FILE_APPEND },
-	{ "Overwrite", 'O', wantsReplace, 0, 0, 209, 0, 0, MI_CLOSES, HT_FILE_OVERWRITE },
-	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, HT_FILE_CANCEL },
+	{ "Append", 'A', wantAppend, 0, 0, BY_VERSION(208, 215), 0, 0, MI_CLOSES, HT_FILE_APPEND },
+	{ "Overwrite", 'O', wantsReplace, 0, 0, BY_VERSION(209, 216), 0, 0, MI_CLOSES, HT_FILE_OVERWRITE },
+	{ "Cancel", 'C', wantsCancel, 0, 0, BY_VERSION(210, 217), 0, 0, MI_CLOSES, HT_FILE_CANCEL },
 	{ 0 }
 };
 #define APPEND		2		/* what the menu gives. 0: Cancel */
@@ -85,13 +91,21 @@ int far wantsCancel(window *w)
 	return 0;
 }
 
-/* not 0: LPT1 does not answer, or has an error.
-   bug (read, not run): DX, the number of the printer, is not set; it is what the caller has left there */
+/* not 0: the printer does not answer, or has an error. PORT is 1 for LPT1, and 0 for something that is no printer.
+   bug of 2.0's (read, not run): DX, the number of the printer, is not set; it is what the caller has left there */
 #define INT_PRINTER	0x17
 #define PRINTER_STATUS	2		/* in AH: gives the status there */
 #define PRINTER_BAD	0x09		/* its bits for an error and for a printer that does not answer */
+#ifdef BC30
+static int near printerFails(int port)
+{
+	if (port == 0)
+		return 0;
+	_DX = port - 1;
+#else
 static int near printerFails(void)
 {
+#endif
 	_AH = PRINTER_STATUS;
 	geninterrupt(INT_PRINTER);
 	return _AH & PRINTER_BAD;
@@ -105,6 +119,12 @@ static void near printAll(void)
 	setState(STATE_WAIT);
 	printLine("Program: %s", programPath());
 	printLine("");
+#ifdef BC30
+	if (profileMode == MODE_COVERAGE) {
+		if (!printFailed && (w = findKind(W_COVERAGE)) != 0)
+			printCoverage(w);
+	} else {
+#endif
 	if (!printFailed && (w = findKind(W_PROFILE)) != 0)
 		printTheWindow(w);
 	if (!printFailed && (w = findKind(W_CALLERS)) != 0)
@@ -117,10 +137,26 @@ static void near printAll(void)
 		printOverlays(w);
 	if (!printFailed && (w = findKind(W_AREAS)) != 0)
 		printAreaList(w);
+#ifdef BC30
+	}
+#endif
 	endPrinting();
 }
 
+#ifdef BC30
+/* a full disk is seen by errno too, for fputs() only fills the buffer */
+static void far WRITE(char *text)
+{
+	if (!printFailed) {
+		errno = 0;
+		printFailed = fputs(text, printTo) == EOF;
+		if (!printFailed)
+			printFailed = errno != 0;
+	}
+}
+#else
 #define WRITE(text)	(printFailed = fputs(text, printTo) == EOF)
+#endif
 
 /* ends the line, and at the end of a page begins the next one */
 static void near newLine(void)
@@ -138,7 +174,9 @@ static void near newLine(void)
 		if (!printFailed)
 			newLine();
 	}
+#ifndef BC30
 	if (!printFailed)
+#endif
 		WRITE("\n");
 	pageLine++;
 }
@@ -146,9 +184,15 @@ static void near newLine(void)
 /* bug (read, not run): a longer text than that goes over the end of LINE; the names of an area's callers can be that long */
 void far printLine(char *format, ...)
 {
+#ifdef BC30				/* match: the order of the variables */
+	int length;
+	char *arguments;
+	char line[PRINTED_LINE];
+#else
 	char line[PRINTED_LINE];
 	register char *arguments;	/* match: register */
 	int length;
+#endif
 
 	if (!printFailed) {
 		vsprintf(line, format, arguments = (char *)&format + sizeof(format));
@@ -157,7 +201,9 @@ void far printLine(char *format, ...)
 				line[paperWidth] = 0;
 			WRITE(line);
 		}
+#ifndef BC30
 		if (!printFailed)
+#endif
 			newLine();
 	}
 }
@@ -169,7 +215,9 @@ void far putALine(char *line)
 	if (strlen(line) > paperWidth)
 		line[paperWidth] = 0;
 	WRITE(line);
+#ifndef BC30
 	if (!printFailed)
+#endif
 		newLine();
 }
 
@@ -190,9 +238,19 @@ void far endPrinting(void)
 int far openPrinter(void)
 {
 	int how;
+#ifdef BC30
+	int port;
+	char name[128];
+#endif
 
 	if (toPrinter) {
+#ifdef BC30
+		strcpy(name, "prn");
+		port = 1;
+		if (printerFails(port) || (printTo = fopen(name, "w")) == 0) {
+#else
 		if (printerFails() || (printTo = fopen("prn", "w")) == 0) {
+#endif
 			showMessage(&errors[PRINTER_NOT_READY]);
 			return 0;
 		}
@@ -301,18 +359,19 @@ char * far printerOrFileText(void)
 extern dialogItem printOptionItems[];
 dialog printDialog = { { 0, 0 }, { 45, 12 }, 1, 0, 0, ITEM_OK, "Printing options", printOptionItems };
 dialogItem printOptionItems[] = {
-	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', { 0, 0 }, 80, HT_PRINT_WIDTH },
-	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', { 0, 0 }, 81, HT_PRINT_HEIGHT },
+	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', INPUT_OF(0, PASTE_ANY), BY_VERSION(80, 83), HT_PRINT_WIDTH },
+	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', INPUT_OF(0, PASTE_ANY), BY_VERSION(81, 84), HT_PRINT_HEIGHT },
 	{ DI_TEXT, { 1, 5 }, { 14, 2 }, BOX },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Printer", 'P', { 0, 0 }, 78, HT_PRINT_TO },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "File", 'F', { 0, 0 }, 78, HT_PRINT_TO },
-	{ DI_INPUT, { 2, 9 }, { 29, 1 }, DF_STOP | DF_GROUP, "Destination File", 'D', { 0, 0 }, 78, HT_PRINT_TO },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Printer", 'P', { 0, 0 }, BY_VERSION(78, 81), HT_PRINT_TO },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "File", 'F', { 0, 0 }, BY_VERSION(78, 81), HT_PRINT_TO },
+	{ DI_INPUT, { 2, 9 }, { 29, 1 }, DF_STOP | DF_GROUP, "Destination File", 'D', INPUT_OF(0, PASTE_ANY), BY_VERSION(78, 436),
+		BY_VERSION(HT_PRINT_TO, HT_PRINT_FILE_NAME) },
 	{ DI_TEXT, { 17, 5 }, { 15, 2 }, BOX },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
-	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, HELP_OK, HT_OK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, BY_VERSION(79, 82), HT_PRINT_GRAPHICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, BY_VERSION(79, 82), HT_PRINT_GRAPHICS },
+	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, BY_VERSION('k', 'K'), { 0, 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, HELP_CANCEL, HT_CANCEL },
-	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, 368, HT_HELP },
+	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, BY_VERSION(368, 375), HT_HELP },
 	{ DI_END }
 };
 #define ITEM_WIDTH	0
@@ -324,6 +383,8 @@ dialogItem printOptionItems[] = {
 
 #define LEAST_WIDTH	32
 #define LEAST_LENGTH	8
+#define HELP_WIDTH_RANGE	BY_VERSION(0, 407)	/* numbers of help texts */
+#define HELP_LENGTH_RANGE	BY_VERSION(0, 408)
 
 int far printingOptionsDialog(dialog *d, int item, int event, void *context, int key)
 {
@@ -352,12 +413,12 @@ int far printingOptionsDialog(dialog *d, int item, int event, void *context, int
 		if (item == ITEM_OK) {
 			width = inputNumber(d, ITEM_WIDTH);
 			if (width < LEAST_WIDTH || width > MOST) {
-				outOfRange(LEAST_WIDTH, MOST, 0);
+				outOfRange(LEAST_WIDTH, MOST, HELP_WIDTH_RANGE);
 				return ITEM_WIDTH + 1;
 			}
 			length = inputNumber(d, ITEM_LENGTH);
 			if (length < LEAST_LENGTH || length > MOST) {
-				outOfRange(LEAST_LENGTH, MOST, 0);
+				outOfRange(LEAST_LENGTH, MOST, HELP_LENGTH_RANGE);
 				return ITEM_LENGTH + 1;
 			}
 			graphics = 1 - whichIsOn(d, ITEM_GRAPHICS);

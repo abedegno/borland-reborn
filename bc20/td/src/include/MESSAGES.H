@@ -73,7 +73,7 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 /* ---- numbers in headings */
 #ifdef PROFILER
 #define TITLE_ARGUMENTS	8
-#define TITLE_SOURCE_PATH 16
+#define TITLE_SOURCE_PATH BY_VERSION(16, 17)
 #else
 #define TITLE_ARGUMENTS	BY_VERSION(33, 32)		/* headings: "Enter command line arguments" */
 #define TITLE_SOURCE_PATH BY_VERSION(34, 33)		/* "Enter source directory path" */

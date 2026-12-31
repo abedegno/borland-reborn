@@ -4,6 +4,7 @@
 /* td286: seg026 */
 /* td286 bc30: seg027 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr122 */
 /* td bc30: ovr134 */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
@@ -27,6 +28,9 @@
 #include "CODEWIN.H"
 #include "OVERWIN.H"
 #include "PROFWIN.H"
+#ifdef BC30
+#include "ROUTWIN.H"
+#endif
 #else
 #include "BREAKWIN.H"
 #include "WATCHES.H"
@@ -82,6 +86,7 @@ static char fileName[FILE_NAME_ROOM];
 #ifdef PROFILER
 #define FIRST_DISPLAY	collectingOff
 #define FIRST_HISTORY	nameWidth
+#define longRegistersOf(w)	0		/* there is no window with the registers */
 #else
 #define FIRST_DISPLAY	chosenLanguage
 #define FIRST_HISTORY	recordAll
@@ -211,6 +216,12 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 						newFileWindow(copyText(name), SIZE);
 					break;
 #ifdef PROFILER
+#ifdef BC30
+				case W_ROUTINES:
+					if (hasProgramName())
+						openRoutineWindow(SIZE);
+					break;
+#endif
 				case W_OVERLAYS:
 					openOverlayWindow(SIZE);
 					break;
@@ -348,13 +359,12 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 		case CR_HISTORY:
 #ifdef PROFILER
 			if (wanted & LOAD_OPTIONS || wanted & LOAD_SWITCHES)
-				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &FIRST_HISTORY);
 #else
 			if (wanted & LOAD_OPTIONS)
+#endif
 				readRecordFromFile(file, taken = smaller(length, sizeof(historyOptions)), &FIRST_HISTORY);
 			else
 				break;		/* match: 3.0 has a jump more here than in the cases before */
-#endif
 			break;
 		case CR_DIRECTORY:
 		case CR_EDITOR:
@@ -610,9 +620,9 @@ static int far saveWindow(register window *w, int file)	/* match: register */
 			writeRecordToFile(file, CR_CPU_MODE, sizeof(mode), &mode);
 #ifndef PROFILER
 		case W_REGISTERS:
+#endif
 			if (longRegistersOf(w))
 				writeRecordToFile(file, CR_LONG_REGISTERS, 0, 0);
-#endif
 			break;
 		default:
 			break;

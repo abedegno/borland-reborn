@@ -4,6 +4,7 @@
 /* td286: seg099 */
 /* td286 bc30: seg103 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg039 */
 /* td bc30: seg039 */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask
@@ -34,12 +35,14 @@ unsigned programPsp;		/* MAIN.C has it in Turbo Profiler, and RUN.C in TD286.EXE
 char *programCommand;
 char exeFile;
 address startPlace;
-#if !defined(PROFILER) && !defined(TD286)
+#ifndef TD286
 #if defined(BC30) && !defined(INSTALLER)
 unsigned far *selectors;
 char stoppedInDll;
 #else
+#ifndef PROFILER
 unsigned *selectors;
+#endif
 #endif
 #endif
 void far *currentDta;
@@ -430,7 +433,13 @@ void far pascal writeByte(address *to, char c)
 #include "LOADPROG.C"
 #endif
 
-#if defined(PROFILER) || defined(TD286)
+#if defined(PROFILER) && !defined(BC30)
+#define BY_PLACE			/* two ways to write a place are the same place */
+#endif
+#ifdef TD286
+#define BY_PLACE
+#endif
+#ifdef BY_PLACE
 /* the same place written in two ways is one place. -1, 0 or 1 */
 int far pascal compareAddresses(address *a, address *b)
 {

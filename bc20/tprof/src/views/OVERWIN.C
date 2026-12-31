@@ -47,21 +47,21 @@ typedef struct {
 	unsigned long at;		/* when it came into memory */
 } overlayLoad;
 #define MOST_LOADS	100
-overlayLoad overlayLog[MOST_LOADS];	/* a ring: see loadIndex() */
-char endWhenFull;			/* nothing sets it */
 int *overlayLoads;			/* by the number of the module, from 1 */
-char staleOverlays;
 int numberFound;			/* of overlays in the program; found when the window is opened */
-unsigned char filledSize;		/* in overlayLog[] */
+overlayLoad overlayLog[MOST_LOADS];	/* a ring: see loadIndex() */
 unsigned char freePlace;
+unsigned char filledSize;		/* in overlayLog[] */
+char endWhenFull;			/* nothing sets it */
+char staleOverlays;
 
 int far alternateOverlayDisplay(window *w);
-char * far shownText(void);
 int far inspectTheSource(window *w);
+char * far shownText(void);
+void far showTotals(window *w);
 void far displayLoadedOverlays(window *w, int what);
 int far overlaysListKeys(window *w, int key);
 int far markOverlay(window *w, int what);
-void far showTotals(window *w);
 void far arrangeOverlayPanes(window *w);
 void far closeTheOverlays(window *w);
 
@@ -69,11 +69,11 @@ char *loadTexts[] = { "Count", "History" };	/* by SHOW_ */
 extern menuItem MENU_FAR overlayItems[];
 menu MENU_FAR overlayMenu = { overlayItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR overlayItems[] = {
-	{ "Display            ", 'D', alternateOverlayDisplay, shownText, 0, 281, 0, 0, MI_SETTING, HT_OVERLAYS_DISPLAY },
-	{ inspectText, 'I', inspectTheSource, 0, 0, 280, 0, 0, MI_CLOSES, HT_OVERLAYS_INSPECT },
+	{ "Display            ", 'D', alternateOverlayDisplay, shownText, 0, BY_VERSION(281, 289), 0, 0, MI_SETTING, HT_OVERLAYS_DISPLAY },
+	{ inspectText, 'I', inspectTheSource, 0, 0, BY_VERSION(280, 288), 0, 0, MI_CLOSES, HT_OVERLAYS_INSPECT },
 	{ 0 }
 };
-paneType overlaysPane = { displayLoadedOverlays, overlaysListKeys, 0, markOverlay, &overlayMenu, 262 };
+paneType overlaysPane = { displayLoadedOverlays, overlaysListKeys, 0, markOverlay, &overlayMenu, CLICK_AND_HELP(0, BY_VERSION(262, 269)) };
 paneType overlayTotalsPane = { (void (far *)(window *, int))showTotals };
 place leastOverlayWindow = { 45, 2 }, overlayWindowSize = { 60, 6 };
 windowType overlayWindowType = { &leastOverlayWindow, SET_DATA, WB_SINGLE, arrangeOverlayPanes, closeTheOverlays, W_OVERLAYS,
@@ -106,6 +106,12 @@ void far displayLoadedOverlays(window *w, int what)
 
 int far overlaysListKeys(window *w, int key)
 {
+#ifdef BC30
+	if (key == K_ENTER) {
+		inspectTheSource(w);
+		return 1;
+	}
+#endif
 	return listKey(w, DATA(w)->lines, key);
 }
 
@@ -141,7 +147,8 @@ static int near pascal loadIndex(int n)
 {
 	int index;
 
-	return (index = freePlace - filledSize + n - 1) < 0 ? index + MOST_LOADS : index;
+	index = freePlace - filledSize + n - 1;
+	return index < 0 ? index + MOST_LOADS : index;
 }
 
 /* bugs (read, not run): the size is that of the segment whose number is the module's; it is right only when the two are the
@@ -160,8 +167,7 @@ char * far textOfLine(int n, window far *w)
 		char *end;
 
 		segment = (d->overlays + n - 1)->segment;
-		n = (d->overlays + n - 1)->module;
-		name = moduleNameAt(n);
+		name = moduleNameAt(n = (d->overlays + n - 1)->module);
 		room = insideWidth((window *)w) - 1;
 		if (segmentInMemory(segment))
 			strcat(name, "*");
@@ -255,8 +261,9 @@ int far pascal openOverlayWindow(place *size)
 				listOverlays(w);
 				refreshTheOverlays(w);
 				changePane(w, OVERLAYS_PANE);
-			} else
-				return noRoomForWindow(w);
+				return 1;
+			}
+			return noRoomForWindow(w);
 		} else
 			return 0;
 	}
@@ -313,7 +320,11 @@ void far resetOverlays(void)
 
 	zeroTheOverlayCounts();
 	if ((w = findKind(W_OVERLAYS)) != 0)
+#ifdef BC30
+		changeOfKind(w, W_OVERLAYS);
+#else
 		disposeWindow(w);
+#endif
 }
 
 int far compareOverlay(overlay *a, overlay *b)
@@ -333,7 +344,7 @@ static void near pascal listOverlays(window *w)
 
 	s = codeSegmentNumber(1);
 	n = d->loads = d->mostLoads = 0;
-	for (i = 1; i <= (int)headerOfSymbols.segments; i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
+	for (i = 1; i <= BY_VERSION((int)headerOfSymbols.segments, headerOfSymbols.segments); i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
 		if (inStub(s->segment)) {
 			int count = overlayLoads[n];
 
@@ -410,18 +421,17 @@ int far pascal readTheOverlayCounts(int file)
 
 static void near pascal printOverlay(int n, window *w)
 {
+	overlaysData *d = w->data;
 	int size;
 	int segment;
 	char *name;
 	int length;
 	int room;
 	char line[PRINTED_LINE];
-	overlaysData *d = w->data;
 	char *end;
 
 	segment = (d->overlays + n - 1)->segment;
-	n = (d->overlays + n - 1)->module;
-	name = moduleNameAt(n);
+	name = moduleNameAt(n = (d->overlays + n - 1)->module);
 	room = paperWide();
 	if (segmentInMemory(segment))
 		strcat(name, "*");

@@ -7,6 +7,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* opts30: -mm -O -Z -d */
 /* td bc30: ovr175 */
+/* tprof bc30: ovr128 */
+/* tprof bc30 opts: -mm -O -d -Y */
 /* td bc30 opts: -mm -O -d -Y */
 /* tfinst30: -mm -O -d */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line. The dialog is as wide as the lines of the history need, within
@@ -16,8 +18,11 @@
 #include "HINTTEXT.H"
 #include "TEXTS.H"
 #if defined(BC30) && !defined(INSTALLER)
+#ifndef PROFILER
+#define HAS_CLIP_BUTTON			/* Turbo Profiler has no clipboard */
 #include "KEYS.H"
 #include "CLIPBRD.H"
+#endif
 #endif
 
 /* variables that the headers declare */
@@ -25,7 +30,7 @@ window *dialogWindow;
 #ifdef TD286
 char unused;				/* match: a byte that nothing uses; only its place is known */
 #endif
-#if defined(BC30) && defined(INSTALLER)
+#if defined(BC30) && !defined(TD286)
 static char unusedText[7];		/* nothing uses it. In 2.0 there are 7 bytes behind the variables of DRAG.C */
 #endif
 
@@ -63,9 +68,14 @@ dialogItem textItems[] = {
 	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
 #endif
 #if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIP_BUTTON
 	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, "Clip...", 'C', { 0 }, HELP_CLIP, HT_CLIP_PASTE },
 	{ DI_BUTTON, { 18, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 28, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+#else
+	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 17, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+#endif
 #else
 	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 #ifndef INSTALLER
@@ -91,13 +101,15 @@ dialogItem textItems[] = {
 /* the items of the dialog */
 #define INPUT_ITEM	0
 #define OK_BUTTON	1
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIP_BUTTON
 #define CLIP_BUTTON	2		/* paste from the clipboard */
 #define CANCEL_BUTTON	3
 #define HELP_BUTTON	4
 #else
 #define CANCEL_BUTTON	2
 #define HELP_BUTTON	3
+#define WITH_CLIP	0		/* the button is there */
+#define CLIP_BUTTON	4		/* match: behind the others, where nothing uses it */
 #endif
 #if defined(BC30) && defined(INSTALLER)
 #define WITH_HELP	0		/* the button is there */
@@ -147,7 +159,7 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 		WHOLE(d->size) = WHOLE(*size);
 		WHOLE(d->size) += 4 * FRAME_EDGE;
 		d->title = r->title->text;
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIP_BUTTON
 		if (canPaste())
 			refreshItem(d, CLIP_BUTTON);
 		else
@@ -155,9 +167,15 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 #endif
 		d->items[OK_BUTTON].at.row = size->row + 2;
 #if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIP_BUTTON
 		d->items[CLIP_BUTTON].at.row = size->row + 2;
+#endif
 		d->items[HELP_BUTTON].at.row = size->row + 2;
 		d->items[CANCEL_BUTTON].at.row = size->row + 2;
+#ifndef HAS_CLIP_BUTTON
+		if (WITH_CLIP)			/* match: never true, but 3.0's compiler leaves a jump */
+			d->items[CLIP_BUTTON].at.row = size->row + 2;
+#endif
 #else
 		d->items[CANCEL_BUTTON].at.row = size->row + 2;
 #ifdef BC30
@@ -170,7 +188,7 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 #endif
 #endif
 		break;
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIP_BUTTON
 	case DE_PRESSED:		/* the input line gets the key then */
 		if (item == CLIP_BUTTON) {
 			waitingKey = K_PASTE;

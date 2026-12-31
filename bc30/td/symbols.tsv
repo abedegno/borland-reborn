@@ -198,6 +198,7 @@ _biosEgaInfo	DS:37AE	provisional
 _biosEquipment	DS:37A6	provisional
 _biosKey	0E71:024C	provisional
 _biosModeControl	DS:37AA	provisional
+_biosModel	140D:0074	provisional
 _biosSaveTable	DS:37B2	provisional
 _biostime	0000:1AF0	provisional
 _bkptText	DS:54C8	provisional
@@ -724,6 +725,7 @@ _eventsQueued	DS:8C4A	provisional
 _everySelector	19A7:0075	provisional
 _everywhere	DS:09F1	provisional
 _examineSelector	1AB2:0115	provisional
+_exceptionHandler	140D:0249	provisional
 _exceptionNumber	DS:9CAC	provisional
 _exclamationText	DS:5792	provisional
 _execProgram	1B79:002F	provisional
@@ -1067,6 +1069,7 @@ _jumpAnyLine	1BE6:007A	provisional
 _jumpToFarTarget	1AB2:00DE	provisional
 _jumpToLine	1AC6:0048	provisional
 _jumpToNearTarget	1AB2:00D9	provisional
+_keepAddress	DS:8211	provisional
 _keepAllContents	1A86:00A2	provisional
 _keepContents	1A86:00A7	provisional
 _keepContentsOf	1A86:0160	provisional
@@ -1076,6 +1079,7 @@ _keepIfWatched	1A86:015B	provisional
 _keepProgramMouse	0A2E:0A7C	provisional
 _keepRunning	0D4E:0358	provisional
 _keepsFont	DS:37C2	provisional
+_keepState	140D:03B6	provisional
 _keepTable	16BC:05CD	provisional
 _kept	DS:37BE	provisional
 _keptInReserve	DS:8244	provisional
@@ -1113,6 +1117,7 @@ _lastLineAddress	DS:9717	provisional
 _lastMouseEvent	0A2E:05B3	provisional
 _lastOperation	DS:7CCD	provisional
 _lastProbe	DS:9823	provisional
+_lastScanCode	DS:59AA	provisional
 _lastShifts	DS:85AF	provisional
 _lastStep	DS:936C	provisional
 _layoutIsComplete	DS:8CB4	provisional
@@ -1434,6 +1439,7 @@ _offsetOfParent	1A63:0025	provisional
 _okText	DS:5786	provisional
 _oldDataShown	1AB2:00D4	provisional
 _oldestStep	DS:9364	provisional
+_oldMask	140D:0075	provisional
 _oneStep	1A0F:008E	provisional
 _onlyClose	1955:0025	provisional
 _onlyParse	DS:09F0	provisional
@@ -1759,7 +1765,9 @@ _restoreStandardLayout	1A0F:002F	provisional
 _restoreStartMouse	0A2E:0A9C	provisional
 _restoreStartVectors	0EA9:024B	provisional
 _resultBuffer	DS:81C0	provisional
+_resume	140D:0564	provisional
 _resumeManner	DS:9C8C	provisional
+_resumeRemote	140D:075F	provisional
 _returnedAX	DS:86B6	provisional
 _returnMemory	19A7:006B	provisional
 _revealCpuWindow	1AB2:0034	provisional
@@ -1872,6 +1880,7 @@ _setBreakpointAt	1A0F:0039	provisional
 _setConditionTrue	1AA4:006B	provisional
 _setdisk	0000:1B8E	provisional
 _setDosFunction	140D:00A5	provisional
+_setdta	0000:26E6	provisional
 _setErrorHandler	140D:0318	provisional
 _setFewLines	0781:057C	provisional
 _setHardwareOptions	19D5:002A	provisional
@@ -2030,6 +2039,7 @@ _startOfHeap	DS:7BB4	provisional
 _startPages	1997:002F	provisional
 _startPlace	DS:9C9A	provisional
 _startPlayback	0926:00AC	provisional
+_startProgram	140D:0323	provisional
 _startRecording	0926:022E	provisional
 _startRunning	1A0F:0075	provisional
 _startSavedAreas	1ADE:0025	provisional
@@ -2592,6 +2602,7 @@ FARSTRCMP	0E71:0005	provisional
 FARSTRCPY	0E71:0081	provisional
 FARSTRLEN	0E71:003D	provisional
 FARWRITE	0E71:01EA	provisional
+FIDRQQ	DS:5C32	provisional
 FILEFOUND	194D:0039	provisional
 FILEOFHANDLE	1A28:002A	provisional
 FILETIME	0D4E:000D	provisional
@@ -3081,6 +3092,7 @@ SETINSIDE	0AF6:03C6	provisional
 SETLOADSEGMENTTO	19A7:0043	provisional
 SETMEMBERFLAGS	195D:00F2	provisional
 SETMODE	0EFC:016F	provisional
+SETMONITOROVERLAYHOOK	140D:0302	provisional
 SETMONITORVECTOR	0EA9:001B	provisional
 SETMONITORVECTOR2	0EA9:0051	provisional
 SETOTHERTITLE	0AF6:0AA7	provisional

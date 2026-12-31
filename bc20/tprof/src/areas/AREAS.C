@@ -561,7 +561,7 @@ static void near pascal giveLengthBack(area far *a)
 /* bug (read, not run): when it was the only area, countedAreas stays 1 */
 void far pascal dropArea(area far *a)
 {
-	int spot;
+	int spot = --areaTotal;		/* match: with an initial value it goes through AX in 3.0 */
 	int number;
 	int far *entry;
 	int far *p;
@@ -569,7 +569,6 @@ void far pascal dropArea(area far *a)
 	int n;
 	unsigned itsCounter;
 
-	spot = --areaTotal;
 	if (--orderedCount != spot)
 		areasUnordered = 1;
 	if (!areaTotal)
@@ -671,8 +670,6 @@ int far pascal routineLines(address *at, int add)
 					discardTheAreas(AREAS_LINE, at);
 				if (add && !ok)
 					break;
-				else
-					continue;
 			} else
 				break;
 		}

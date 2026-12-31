@@ -5,6 +5,7 @@
 /* tdw: seg043_08F8 */
 /* compiler: TC201 */
 /* opts: -mm -d */
+/* tprof bc30: seg059 */
 /* td bc30: seg052 */
 /* FLTTOLD.C: float and double to long double */
 #include "LONGDBL.H"

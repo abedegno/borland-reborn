@@ -7,6 +7,7 @@
 /* td286 bc30 part: 000E-2B4B */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr118 ovr120 */
+/* tprof bc30: seg016 */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
    listClass(), and a member by its name from findClassMember() and staticInClass().
@@ -25,14 +26,18 @@
 
 /* variables that the headers declare */
 #if defined(BC30) && !defined(TD286)
+#ifndef PROFILER
 static char memoryRemains;	/* 0 when a list had to stay incomplete */
 static int classListed;		/* the class that listClass() was asked for last; only set */
+#endif
 unsigned offsetOfBase;		/* where the part of the object for the parent begins that is looked at */
 list *virtualList;		/* a virtualParent for each of basesSeen */
 list *basesSeen;		/* the virtual parents that were visited */
 list *knownVirtuals;		/* the names of the virtual functions that have a slot already */
 static list *classesFound;	/* the classes that have the name */
+#ifndef PROFILER
 static list *classesDone;	/* those whose values textOfObject() is writing: an object can have static members of its own class */
+#endif
 char anyVirtuals;		/* the walk came to a virtual parent */
 #else
 #ifndef PROFILER
@@ -1892,8 +1897,9 @@ int far keywordsKind(register char *to, int bits, int type)	/* match: register *
 }
 #endif
 
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 #if !defined(TDW) && !defined(TD286)
+#pragma codeseg VIRTBASE_TEXT			/* match: nothing is put here; but TLINK sets the overlay of VIRTBASE.C before the next */
 #pragma codeseg POINTERS_TEXT
 #endif
 /* ---- pointers to members as text: from here on another overlay */

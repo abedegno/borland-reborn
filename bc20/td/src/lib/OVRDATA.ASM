@@ -1,6 +1,7 @@
 ; /* target: seg002 */
 ; /* td bc30: seg002 */
 ; /* tprof: seg002 */
+; /* tprof bc30: seg002 */
 ; /* opts: /ml */
 ; OVRDATA.ASM: the overlay manager's own data. What is about the overlays themselves is in _STUB_, which is
 ; laid out like an overlay's header: the manager's lists of headers start here as if this were the first

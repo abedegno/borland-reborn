@@ -4,8 +4,8 @@
 
 #include "TDWNAMES.H"
 
-#ifdef PROFILER
-/* match: the order in memory shows that these four had other names in Turbo Profiler: there they come behind the
+#if defined(PROFILER) && !defined(BC30)
+/* match: the order in memory shows that these four had other names in Turbo Profiler of 2.0: there they come behind the
    other variables of EMS.C, and here in front of them */
 #define ownPages		ourPagesUsed
 #define td386HandlesEmsPages	tD386KeepsFrame
@@ -16,6 +16,9 @@
 struct emsHandle {
 	int handle, pages;
 };
+#if defined(PROFILER) && defined(BC30)
+extern int usedEms, ownPages, td386HandlesEmsPages, emsDriverPresent;	/* match: first here */
+#endif
 extern unsigned emsSegment;
 extern int symbolsEms;
 extern int areaEmsHandle, undoEmsHandle, usedEms, ownPages, td386HandlesEmsPages, emsDriverPresent;

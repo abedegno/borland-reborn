@@ -1,11 +1,12 @@
 /* target: ovr140 */
 /* tprof: seg012 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg014 */
 /* td bc30: ovr147 */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"
 
-#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+#if defined(BC30) && !defined(TD286)
 extern void far *lastProbe;		/* the last element that findSorted() looked at. ADDRLOOK.C has it */
 #else
 /* variables that the headers declare */

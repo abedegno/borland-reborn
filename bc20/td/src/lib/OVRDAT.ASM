@@ -1,6 +1,7 @@
 ; /* target: seg002 */
 ; /* td bc30: seg002 */
 ; /* tprof: seg002 */
+; /* tprof bc30: seg002 */
 ; /* opts: /ml */
 ; OVRDAT.ASM: the data of the overlay manager's use of expanded and extended memory.
 	LOCALS

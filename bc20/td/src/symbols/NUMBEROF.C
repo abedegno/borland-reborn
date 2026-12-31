@@ -1,6 +1,7 @@
 /* target: ovr087 */
 /* tprof: ovr131 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg044 */
 /* td bc30: ovr089 */
 /* NUMBEROF.C: the number of a record of the symbol table. TDW.EXE and TD286.EXE have the function in TABPAGES.C, which includes this */
 #include <dos.h>

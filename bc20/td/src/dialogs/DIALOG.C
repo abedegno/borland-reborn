@@ -4,6 +4,7 @@
 /* td286: seg115 */
 /* td286 bc30: seg122 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr140 */
 /* td bc30: ovr122 */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened below them.
    runDialogBox() shows a dialog and goes on until a button or its handler closes it; the functions at the end are for the handlers.
@@ -16,7 +17,10 @@
 #include "TEXTS.H"
 #if defined(BC30) && !defined(INSTALLER)
 #include "KEYS.H"
+#ifndef PROFILER
+#define HAS_CLIPBOARD
 #include "CLIPBRD.H"
+#endif
 #endif
 
 /* characters */
@@ -479,14 +483,14 @@ static int near pascal editKey(window *w, int key)
 {
 	int position;
 	int width;
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIPBOARD
 	int background;
 #endif
 	int shift;
 	int length;
 	int column;
 	char *initial;
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIPBOARD
 	char *pasted;
 #endif
 	char *cursor;
@@ -625,13 +629,13 @@ static int near pascal editKey(window *w, int key)
 			column = (column >> 8) & 0x7F;
 			goto toColumn;		/* match: as if the mouse had been moved there */
 		}
-#if defined(BC30) && (defined(TD286) || defined(INSTALLER))
+#if defined(BC30) && (defined(TD286) || !defined(HAS_CLIPBOARD))
 		else
 			break;
 #endif
 		break;
 	}
-#if defined(BC30) && !defined(INSTALLER)
+#ifdef HAS_CLIPBOARD
 	case K_PASTE:
 		background = w->colours->background;
 		w->colours->background = backColour;
@@ -711,7 +715,7 @@ toColumn:
 		break;
 #endif
 	case K_INS:
-#if defined(BC30) && defined(INSTALLER)
+#if defined(BC30) && !defined(HAS_CLIPBOARD)
 	case K_PASTE:
 #endif
 		break;

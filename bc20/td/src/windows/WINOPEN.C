@@ -1,6 +1,7 @@
 /* target: ovr106 */
 /* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
+/* tprof bc30: ovr143 */
 /* td bc30: ovr110 */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
@@ -285,7 +286,7 @@ int far pascal useRectangle(window *w, rectangle *to)
 		w->image = 0;
 		w->frame = *to;
 		w->attribute = w->colours->text | w->colours->background;
-#if defined(BC30) && !defined(INSTALLER) && !defined(PROFILER)
+#if defined(BC30) && !defined(INSTALLER)
 		if (makeImage(w, 0)) {
 			if (!(w->flags & WF_ICON)) {	/* their titles are shortened to the new width */
 				if (w->kind == W_MODULE)

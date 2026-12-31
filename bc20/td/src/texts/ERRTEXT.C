@@ -111,8 +111,10 @@ char TEXT_FAR notWhenProgramResident[] = "Can't do this when user program is res
 #endif
 #ifndef TD286				/* it does not know the programs of Windows */
 char TEXT_FAR invalidWindowHandle[] = "Invalid window handle";
+#ifndef BC30				/* from 3.0 on MSGTEXT.C has them */
 char TEXT_FAR dllAlreadyInList[] = "DLL already in list";
 char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
+#endif
 #endif
 
 /* titles */
@@ -150,14 +152,17 @@ char TEXT_FAR enterInspectRange[] = "Enter inspect start index, range";
 #ifndef BC30
 char TEXT_FAR enterMemoryAddress[] = "Enter memory address";
 #endif
+#if defined(BC30) && !defined(TD286)
+char TEXT_FAR enterSelector[] = "Enter new selector";
+#endif
 char TEXT_FAR enterRelocationSegment[] = "Enter new relocation segment value";
 char TEXT_FAR enterSymbolTableName[] = "Enter symbol table name";
+#ifndef TD286
+char TEXT_FAR enterDllName[] = "Enter DLL name to debug startup code";
+#endif
 #ifdef BC30
 char TEXT_FAR enterFillValue[] = "Enter value to fill marked block";
 char TEXT_FAR enterBlockDestination[] = "Enter destination address for marked block";
-#endif
-#ifndef TD286
-char TEXT_FAR enterDllName[] = "Enter DLL name to debug startup code";
 #endif
 
 #ifdef BC30
@@ -248,6 +253,9 @@ message TEXT_FAR errors[] = {
 	/* 83 */ { cannotGoResidentYet, 582 },
 	/* 84 */ { notWhenDebuggerResident, 581 },
 	/* 85 */ { notWhenProgramResident, 588 }
+#ifndef TD286
+	, /* 86 */ { invalidWindowHandle, 639 }
+#endif
 };
 #else
 message TEXT_FAR errors[] = {
@@ -396,10 +404,19 @@ message TEXT_FAR headings[] = {
 	/* 36 */ { enterAnimateDelay, 276 },
 	/* 37 */ { enterInspectRange, 350 },
 	/* 38 */ { pickSymbolName, 575 },
+#ifdef TD286
 	/* 39 */ { enterRelocationSegment, 585 },
 	/* 40 */ { enterSymbolTableName, 586 },
 	/* 41 */ { enterFillValue, 681 },
 	/* 42 */ { enterBlockDestination, 682 }
+#else
+	/* 39 */ { enterSelector, 579 },
+	/* 40 */ { enterRelocationSegment, 585 },
+	/* 41 */ { enterSymbolTableName, 586 },
+	/* 42 */ { enterDllName, 646 },
+	/* 43 */ { enterFillValue, 681 },
+	/* 44 */ { enterBlockDestination, 682 }
+#endif
 };
 #else
 message TEXT_FAR headings[] = {

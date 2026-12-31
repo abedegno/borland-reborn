@@ -5,6 +5,7 @@
 /* td286 bc30: seg036 */
 /* opts: -mm -O -d -Y -Z */
 /* td bc30: ovr148 */
+/* tprof bc30: ovr098 ovr099 seg015 */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
 #include "PRIVATE.H"
@@ -13,7 +14,7 @@
 #include "SYMLOAD.H"
 #include "OVERLAYS.H"
 #include "PASUNITS.H"
-#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+#if defined(BC30) && !defined(TD286)
 #include "WINPROG.H"
 #include "LOADPROG.H"
 #endif
@@ -23,7 +24,7 @@ char withOverlays;
 symbol far *foundSymbol;
 debugHeader headerOfSymbols;
 debugExtension debugExtra;
-#if defined(BC30) && !defined(TD286) && !defined(PROFILER)
+#if defined(BC30) && !defined(TD286)
 long unusedLong;
 void far *lastProbe;
 #endif
@@ -72,7 +73,7 @@ unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 	switch (classOf(s)) {
 	case SC_STATIC:
 	case SC_ABSOLUTE:
-#if defined(PROFILER) || defined(TD286)
+#ifndef KNOWS_WINDOWS
 		segment = s->segment;
 #else
 		segment = windowsProgram ? selectors[s->segment] : s->segment;
@@ -135,7 +136,7 @@ int far pascal compareWithSegment(address *at, segmentRecord far *s)
 /* the record of the segment that AT is in, or 0 */
 segmentRecord far * far pascal whichSegment(address *at)
 {
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	address place;
 
 	if (windowsProgram) {
@@ -165,7 +166,7 @@ void far countAtAddress(address *at)
 /* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
 FOR_FILE void far findTheSegmentAt(address *at)
 {
-#if defined(PROFILER) || defined(TD286)
+#ifndef KNOWS_WINDOWS
 	segmentRecord far *s;
 
 	if (!segmentFoundNumber || compareWithSegment(at, &segmentBefore)) {
@@ -183,7 +184,7 @@ FOR_FILE void far findTheSegmentAt(address *at)
 		} else
 			segmentFoundNumber = 0;
 	}
-#if defined(BC30) && !defined(PROFILER) && !defined(TD286)
+#if defined(BC30) && !defined(TD286)
 	else if ((windowsProgram ? selectors[segmentBefore.segment] : segmentBefore.segment) != at->segment)
 		segmentFoundNumber = 0;		/* it is that of another module (inferred) */
 #endif
@@ -271,7 +272,7 @@ FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *fi
 {
 	int i;
 
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	if (!windowsProgram)
 #endif
 	{
@@ -469,11 +470,11 @@ int far pascal nameAddress(address *at, char *to, char what)
 #endif
 {
 	char known;
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	address place;
 #endif
 
-#if defined(PROFILER) || defined(TD286)
+#ifndef KNOWS_WINDOWS
 #define numbered at		/* it has a real segment already */
 #else
 #define numbered (&place)
@@ -541,9 +542,13 @@ int far pascal nameAddress(address *at, char *to, char what)
 int far pascal nameAddress(address *at, char *to, char what)
 {
 	int kind;
-#if defined(TD286) || defined(PROFILER)
+#ifdef TD286
 
 	kind = nameOf(at, to, what);
+#elif defined(PROFILER)
+
+	if ((kind = nameOf(at, to, what)) == 0)
+		;				/* match: the profiler looks nowhere else, but it asks */
 #else
 	savedTable far *t;
 	savedTable far *now;
@@ -631,7 +636,7 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 				lineCode *found;
 
 				found = newZeroed(sizeof(lineCode));
-#if defined(PROFILER) || defined(TD286)
+#ifndef KNOWS_WINDOWS
 				found->at.segment = s.segment;
 #else
 				found->at.segment = windowsProgram ? selectors[s.segment] : s.segment;
@@ -667,7 +672,7 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 			line = lineRecordAt(number - 1) + 1;
 		else
 			line = lineRecordAt(number);
-#if defined(PROFILER) || defined(TD286)
+#ifndef KNOWS_WINDOWS
 		to->segment = s.segment;
 #else
 		to->segment = windowsProgram ? selectors[s.segment] : s.segment;
@@ -888,6 +893,10 @@ int far pascal rangeForLineAddress(address *at, unsigned *start, int *length)
 }
 
 #ifdef PROFILER
+#ifdef BC30
+#define SYMRECS_END
+#include "SYMRECS.C"
+#endif
 /* what countAtAddress() has counted for MODULE */
 unsigned long far ticksForAModule(int module)
 {
@@ -901,6 +910,14 @@ void far resetAllTicksOfModules(void)
 	for (p = symbolTable->moduleTicks; symbolTable->moduleTicks + headerOfSymbols.modules > p; p++)
 		*p = 0;
 }
+
+#ifdef BC30
+/* the same as in SYMRECS.C */
+int far compilerOptionsOf(int module)
+{
+	return headerOfSymbols.version > VERSION_3_00 ? *(int far *)recordAt(module, T_COMPILER_OPTIONS) : 0;
+}
+#endif
 #endif
 
 #if defined(TDW) || defined(TD286)

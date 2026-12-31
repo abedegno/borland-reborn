@@ -32,10 +32,10 @@ int far markFileLine(window *w, int what);
 #ifdef BC30
 void far clipFile(window *w, int what);				/* PC_ */
 #endif
+void far fileWindowClosed(window *w);
 #ifdef PROFILER
 int far chooseFileColour(window *w, int line);
 #endif
-void far fileWindowClosed(window *w);
 void far arrangeFile(window *w);
 
 #endif

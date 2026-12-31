@@ -14,6 +14,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
 | [`OBJXREF`](../bc20/objxref/) | 40,261 | byte-identical | 2.0's BCC, TLINK and library, all as released |
 | [`PRJCNVT`](../bc20/prjcnvt/) | 16,688 | byte-identical | as the message filters, but in the small model, which shows two more library modules from before the release |
+| [`TD`](td/PLAN.md) 3.0 | 487,136 | byte-identical | a version of 3.0's BCC from before the release, TLINK 5.0, 2.0's library as released. Turbo Debugger 3.0 |
 | [`TD286`](td286/) 3.0 | 545,919 | byte-identical | as 2.0's: Turbo C 2.01, but with TLINK 5.0. Turbo Debugger 3.0 itself. 102,739 bytes of A.I. Architects' are taken from the original |
 | [`TD386`, `TF386`](../bc20/td386/) 3.0 | 24,646 and 24,630 | byte-identical | TASM 2.51 and TLINK 5.0 |
 | [`TDH386.SYS`](../bc20/tdh386/) 3.0 | 8,183 | byte-identical | as 2.0's: TASM 2.51 and TLINK |

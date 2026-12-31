@@ -3,6 +3,7 @@
 /* td286: seg015 */
 /* td286 bc30: seg016 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg005 */
 /* td bc30: seg033 */
 /* MAIN.C: the first C function of the debugger. It has to be resident: it gets the buffer for the overlays, whose size the
    options -y and -ye set, and starts the overlay manager. All other options are left to CMDLINE.C */
@@ -36,8 +37,10 @@ int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1
 #endif
 
 #ifdef PROFILER
+#ifndef BC30				/* there RUNNING.C has it */
 unsigned programPsp;		/* match: in Turbo Debugger it is with the other variables of PROGMEM.C; here it lies alone in memory, between
 				   those of RUNNING.C and PROFTEXT.C */
+#endif
 #include "COLLECT.H"
 #endif
 

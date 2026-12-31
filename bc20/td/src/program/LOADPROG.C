@@ -1,6 +1,7 @@
 /* target: ovr155 */
 /* tprof: ovr125 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr134 */
 /* td bc30: ovr163 */
 /* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
 #include <io.h>
@@ -147,11 +148,18 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 
 #endif
 
+/* a program of Windows can stop in one of its DLLs, and each module has a symbol table; in Turbo Profiler from 3.0 on */
+#ifndef TD286
+#if !defined(PROFILER) || defined(BC30)
+#define KNOWS_DLLS
+#endif
+#endif
+
 /* load the program of programCommand and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
    went well; another answer of loadTheTable() when only the symbols are missing */
 static int near pascal load(int isNew)
 {
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_DLLS
 	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
 #endif
 	int answer = 0;
@@ -163,7 +171,7 @@ static int near pascal load(int isNew)
 
 	command = copyText(programCommand);
 	arguments = strchr(command, ' ');
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_DLLS
 	if (isTableOfProgram())
 		keepsSymbols++;
 #endif
@@ -232,9 +240,11 @@ static int near pascal load(int isNew)
 		programMouse();
 		answer = target->load(name, line, &pspNow);
 #if defined(BC30) && !defined(TD286)
+#ifndef PROFILER
 		registersWere = regsOfDebuggee;
 #endif
-#if !defined(PROFILER) && !defined(TD286)
+#endif
+#ifdef KNOWS_DLLS
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
 		if (answer == LOAD_GONE) {
@@ -243,10 +253,14 @@ static int near pascal load(int isNew)
 		} else if (answer == LOAD_IN_DLL) {
 			answer = symbols = 0;
 			stoppedInDll++;
+#ifdef PROFILER
+			loadSymbolsFor(programCs);
+#else
 			if (loadSymbolsFor(programCs))
 				startStage = START_IN_DLL;
 			else
 				startStage = START_IN_DLL_ONLY;
+#endif
 		}
 #endif
 #ifdef BC30
@@ -300,7 +314,7 @@ int far reloadProgram(void)
 #ifndef TDW
 	moved = programPsp;
 #endif
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_DLLS
 	rememberDlls();
 #endif
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
@@ -311,7 +325,7 @@ int far reloadProgram(void)
 	if ((moved = pspNow - moved) != 0 || windowsProgram && linkOpen)
 		shiftSymbols(moved);
 #endif
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_DLLS
 	forgetDlls();
 #endif
 	if (answer == LOADED)

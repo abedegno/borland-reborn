@@ -76,10 +76,15 @@ char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
 
 #if !defined(PROFILER) && !defined(TD286)
 /* two more messages, for Windows programs; Turbo Debugger for Windows lacks the first */
-#ifndef TDW
+#ifdef BC30
+char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
+#elif !defined(TDW)
 char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
 #endif
 char TEXT_FAR sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
+#ifdef BC30
+char TEXT_FAR dllAlreadyInList[] = "DLL already in list";
+#endif
 #endif
 
 #ifdef BC30
@@ -117,6 +122,11 @@ message TEXT_FAR messages[] = {
 	/* 30 */ { symbolTableNotFound, 587 },
 	/* 31 */ { valueMustBeBetween, 0 },
 	/* 32 */ { notAWindowsProgram, 56 }
+#if !defined(PROFILER) && !defined(TD286)
+	, /* 33 */ { dllNotLoaded, 655 }
+	, /* 34 */ { sysreqInterrupt, 52 }
+	, /* 35 */ { dllAlreadyInList, 647 }
+#endif
 };
 #else
 message TEXT_FAR messages[] = {

@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* opts30: -mm -O -Z -d -B -Tm2 */
 /* td286 opts: -Tm5 -TjNOSMART */
+/* tprof bc30: seg036 */
 /* td bc30: seg019 */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */

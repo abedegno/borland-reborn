@@ -4,6 +4,7 @@
 /* td286: seg092 */
 /* td286 bc30: seg096 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr125 */
 /* td bc30: ovr077 */
 /* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command with the keys or the
    mouse, and runs it. pickItem() does it for one menu, and calls itself for the menus that open from it. What another place wants of the

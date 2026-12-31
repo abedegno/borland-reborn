@@ -4,6 +4,7 @@
 /* td286: seg037 */
 /* td286 bc30: seg039 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: seg042 */
 /* td bc30: ovr160 */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -190,7 +191,7 @@ static void near pascal hookManager(address *hook)
 #else
 	target->hookOverlays(headerOfSymbols.hook = *(void far **)hook);
 #endif
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(BC30)
 	zeroTheOverlayCounts();
 #endif
 }
@@ -210,7 +211,9 @@ void far lookForOverlayNames(void)
 	address at;
 
 #if defined(BC30) && !defined(TD286)
+#ifndef PROFILER
 	watchOwlDispatch();
+#endif
 #endif
 	if (symbolTable->units) {
 #ifdef PROFILER
@@ -278,7 +281,12 @@ void far stubCodeOffset(address *at)
 	at->offset = readWord(at);
 }
 
-#if !defined(PROFILER) && !defined(TD286)
+#ifndef TD286
+#if !defined(PROFILER) || defined(BC30)
+#define HAS_WINDOWS_MODULES		/* their entry tables stand between a call and the function */
+#endif
+#endif
+#ifdef HAS_WINDOWS_MODULES
 /* AT is in the entry table of a Windows module, at an entry for a segment that can be moved */
 int far atMovableEntry(address *at)
 {
@@ -287,7 +295,7 @@ int far atMovableEntry(address *at)
 #endif
 
 /* AT is where a call goes to: change it to the function itself when that is only a stub or an entry */
-#if defined(PROFILER) || defined(TD286)
+#ifndef HAS_WINDOWS_MODULES
 void far pascal behindStub(address *at, int flow)
 {
 #else

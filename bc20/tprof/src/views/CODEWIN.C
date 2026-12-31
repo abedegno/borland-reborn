@@ -8,8 +8,13 @@
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "ASK.H"
+#define IN_CODEWIN		/* match: the functions get their stubs in the order of the first declarations */
 #include "CODEWIN.H"
+#include "CONFIG.H"
 #include "COMMANDS.H"
+#ifdef BC30
+#include "COVERAGE.H"
+#endif
 #include "DISASM.H"
 #include "FILEVIEW.H"
 #include "HINTTEXT.H"
@@ -59,6 +64,10 @@ typedef struct {
 } codePane;
 
 /* what the window keeps */
+#ifdef BC30
+#define BLOCK_MARK	'='		/* coverage: an instruction where a block begins that was not reached yet */
+#endif
+
 #define MOST_LINES	46		/* instructions that the lengths are kept of */
 typedef struct {
 	codePane code;
@@ -70,49 +79,50 @@ typedef struct {
 } codeData;
 #define CODE(w)		((codeData *)(w)->data)
 
+void far redrawLinesOfMemory(window *w, codePane *p, int what);
+int far trackMemoryBars(window *w, codePane *p, int what);
+int far obeyMemoryPaneKey(window *w, codePane *p, unsigned key);
+void far showLineOfProgram(window *w);
+void far dropCodeLines(codeData *d);
+int far countBytesBefore(window *w, int n);
+void far getCodePlace(window *w);
+void far cpuToOrigin(window *w);
+void far moveToPreviousCode(window *w);
+void far followToTargetOfJump(window *w);
+int far showSourceHere(window *w);
+int far toggleMixedCode(void);
+char * far mixingSetting(void);
 int far shownBytesDiffer(codePane *p, int size);
 void far showProgramCode(window *w, int what);
 int far codePaneGetsKey(window *w, int key);
 int far selectInCode(window *w, int what);
 void far disposeCpuPanes(window *w);
-void far dropCodeLines(codeData *d);
 void far arrangeCpuPanes(window *w);
-int far countBytesBefore(window *w, int n);
 void far codeLine(char *to, unsigned line, window *w);
 void far scrollCodePaneBy(window *w, int *lines);
-int far trackMemoryBars(window *w, codePane *p, int what);
-void far redrawLinesOfMemory(window *w, codePane *p, int what);
-int far obeyMemoryPaneKey(window *w, codePane *p, unsigned key);
-void far showLineOfProgram(window *w);
-void far getCodePlace(window *w);
-void far cpuToOrigin(window *w);
-void far moveToPreviousCode(window *w);
-void far followToTargetOfJump(window *w);
-int far toggleMixedCode(void);
-char * far mixingSetting(void);
-int far showSourceHere(window *w);
 
 char screenRows[3] = { 21, 39, 46 };	/* lines that the pane can have on a screen of 25, 43 and more lines */
 char followText[] = "Follow";
 
 extern menuItem MENU_FAR codeItems[];
 #define CTRL(c)		((c) - '@')	/* menu.typed: a letter that is typed opens the item with this key */
-menu MENU_FAR codeMenu = { codeItems, 0, 0, 0, 1, CTRL('A') };
+/* in 2.0 the letter is left from the "Assemble" of Turbo Debugger, which this menu does not have */
+menu MENU_FAR codeMenu = { codeItems, 0, 0, 0, 1, BY_VERSION(CTRL('A'), CTRL('G')) };
 menuItem MENU_FAR codeItems[] = {
-	{ gotoText, 'G', DO_ASKS(getCodePlace), 332, 0, 0, MI_CLOSES, HT_DISASSEMBLY_GOTO },
-	{ originText, 'O', DO(cpuToOrigin), 337, 0, 0, MI_CLOSES, HT_DISASSEMBLY_ORIGIN },
-	{ followText, 'F', DO(followToTargetOfJump), 333, 0, 0, MI_CLOSES, HT_DISASSEMBLY_FOLLOW },
-	{ previousText, 'P', DO(moveToPreviousCode), 334, 0, 0, MI_CLOSES, HT_DISASSEMBLY_PREVIOUS },
-	{ "View source", 'V', DO(showSourceHere), 335, 0, 0, MI_CLOSES, HT_DISASSEMBLY_SOURCE },
-	{ "Mixed       On", 'M', (menuCommand)toggleMixedCode, mixingSetting, 0, 336, 0, 0, MI_SETTING, HT_DISASSEMBLY_MIXED },
+	{ gotoText, 'G', DO_ASKS(getCodePlace), BY_VERSION(332, 338), 0, 0, MI_CLOSES, HT_DISASSEMBLY_GOTO },
+	{ originText, 'O', DO(cpuToOrigin), BY_VERSION(337, 343), 0, 0, MI_CLOSES, HT_DISASSEMBLY_ORIGIN },
+	{ followText, 'F', DO(followToTargetOfJump), BY_VERSION(333, 339), 0, 0, MI_CLOSES, HT_DISASSEMBLY_FOLLOW },
+	{ previousText, 'P', DO(moveToPreviousCode), BY_VERSION(334, 340), 0, 0, MI_CLOSES, HT_DISASSEMBLY_PREVIOUS },
+	{ "View source", 'V', DO(showSourceHere), BY_VERSION(335, 341), 0, 0, MI_CLOSES, HT_DISASSEMBLY_SOURCE },
+	{ "Mixed       On", 'M', (menuCommand)toggleMixedCode, mixingSetting, 0, BY_VERSION(336, 342), 0, 0, MI_SETTING, HT_DISASSEMBLY_MIXED },
 	{ 0 }
 };
-#define CODE_HELP	338
-paneType codeKind = { showProgramCode, codePaneGetsKey, 0, selectInCode, &codeMenu, CODE_HELP };
+#define CODE_HELP	BY_VERSION(338, 344)
+paneType codeKind = { showProgramCode, codePaneGetsKey, 0, selectInCode, &codeMenu, CLICK_AND_HELP(0, CODE_HELP) };
 
-char nameOnLineAbove;			/* codeLine() has made a line with a name, so the next one is the instruction */
+char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
 list *codePlaces;			/* what was typed in the box of "Goto" */
-char lineOfPane[82];			/* a line, until it is copied to its place in the list */
+char nameOnLineAbove;			/* codeLine() has made a line with a name, so the next one is the instruction */
 
 /* are the SIZE bytes that the pane shows other ones than the last time? Always, when that is not known.
    memoryChanged() of Turbo Debugger's CPUWIN.C */
@@ -149,7 +159,17 @@ void far showProgramCode(window *w, int what)
 
 int far codePaneGetsKey(window *w, int key)
 {
+#ifdef BC30
+	int answer = 1;
+
+	if (key == K_ENTER)
+		showSourceHere(w);
+	else
+		answer = obeyMemoryPaneKey(w, &CODE(w)->code, key);
+	return answer;
+#else
 	return obeyMemoryPaneKey(w, &CODE(w)->code, key);
+#endif
 }
 
 int far selectInCode(window *w, int what)
@@ -251,6 +271,14 @@ void far codeLine(char *to, unsigned line, window *w)
 		d->lengths[line] = 0;
 		nameOnLineAbove = 1;
 	} else {
+#ifdef BC30
+		if (profileMode == MODE_COVERAGE) {
+			if (placeOfModule(moduleNumberOfCode(&named)) && hasUnreachedBlock(&named, 1)) {
+				s[-2] = BLOCK_MARK;
+				s[-1] = AREA_ARROW;
+			}
+		} else
+#endif
 		{
 			area far *a;
 
@@ -266,15 +294,14 @@ void far codeLine(char *to, unsigned line, window *w)
 			s += 9;
 			if (at.offset == programCounter.offset) {
 				d->programLine = line + 1;
-				*s = lineArrow;
+				*s++ = lineArrow;
 			} else
-				*s = ' ';
+				*s++ = ' ';
 		} else {
 			putAddressInHex(s, &at);
 			s += 9;
-			*s = ' ';
+			*s++ = ' ';
 		}
-		s++;
 		memset(s, ' ', HEX_COLUMNS);
 		{
 			char *column = s;
@@ -359,9 +386,16 @@ void far scrollCodePaneBy(window *w, int *lines)
 					sum = 0;
 					while (wanted++ < 0 && n-- != 0) {
 						if (p == lengths) {
+#ifdef BC30
+							if (count >= MOST_LINES)
+								p = &lengths[MOST_LINES];
+							else
+								break;
+#else
 							if (count < MOST_LINES)
 								break;
 							p = &lengths[MOST_LINES];
+#endif
 						}
 						sum += *--p;
 					}
@@ -446,15 +480,9 @@ static void far shiftLines(window *w, codePane *p, int by)
 static void near pascal drawMemoryLine(window *w, codePane *p, int line)
 {
 	place at;
-#ifdef BC30
-	int skip;
-	char colour;
-	char *text;
-#else
 	char colour;
 	char *text;
 	int skip;
-#endif
 
 	at.column = 0;
 	at.row = line;
@@ -542,8 +570,12 @@ int far trackMemoryBars(window *w, codePane *p, int what)
 	lines = 0;
 	column = p->column;
 	barAreas(w, &vertical, &horizontal);
+#ifdef BC30
+	lineAt = (height = heightOf(&vertical) - 2) > 1
+#else
 	height = heightOf(&vertical) - 2;
 	lineAt = height > 1
+#endif
 		? (p->at.offset * (long)height + height / 2 - 1) / 0x10000L + 1
 		: 0;
 	if (widest > TEXT_COLUMN + 1)
@@ -813,12 +845,22 @@ void far showLineOfProgram(window *w)
    address that was there before: the first line of the pane, which becomes the selected one */
 void far getCodePlace(window *w)
 {
+#ifdef BC30
+	char *text;
+	codeData *d;
+	address to;
+	int module;
+
+	text = askText(&headings[ASK_CODE], &codePlaces);
+	if (text) {
+#else
 	char *text;
 	address to;
 	int module;
 	codeData *d;
 
 	if ((text = askText(&headings[ASK_CODE], &codePlaces)) != 0) {
+#endif
 		d = CODE(w);
 		to = d->code.at;
 		module = moduleNumberOfCode(&to);

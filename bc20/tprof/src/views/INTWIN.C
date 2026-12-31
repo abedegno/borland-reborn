@@ -48,9 +48,9 @@ typedef struct {
 
 #define SELECTED(w)	(DATA(w)->interrupts->line - 1)		/* the slot of the selected interrupt */
 
-list *typedNumbers;
 char staleSums;
 char collectionToggled;			/* a setting was changed. Nothing looks at it */
+list *typedNumbers;
 
 #define INT_VIDEO	0x10
 #define INT_KEYS	0x16
@@ -60,14 +60,21 @@ numberName commonInterrupts[] = {
 };
 #define COMMON_INTERRUPTS	5
 
+#ifdef BC30				/* match: the order in memory */
+char *enabledTexts[] = { "disabled", "enabled" };
+#endif
 char *shownTexts[] = { "Time", "Calls", "Time\xFF" "and\xFF" "calls", "Events" };	/* by SHOW_ */
 
 int far toggleInterruptCollection(window *w);
 int far changeSubfunctions(window *w);
 int far enterInterruptToAdd(window *w);
-int far selectCommonInterrupts(window *w);
 int far removeSelected(window *w);
 int far deleteAll(window *w);
+int far selectCommonInterrupts(window *w);
+#ifdef BC30
+char * far collectionText(void);
+char * far subfunctionsText(void);
+#endif
 int far displayTime(window *w);
 int far chooseCallCounts(window *w);
 int far showTimesAndCalls(window *w);
@@ -75,45 +82,55 @@ int far displayRecentCalls(window *w);
 int far whatIsSelected(window *w);
 int far selectDisplayMenu(window *w);
 char * far shownKindText(void);
-void far explainSettings(window *w);
-void far showCountList(window *w, int what);
-int far lowerKeyPressed(window *w, int key);
-int far selectCount(window *w, int what);
 void far drawWatchedInterrupts(window *w, int what);
-int far interruptKeyPressed(window *w, int key);
-int far allowClicks(window *w, int row, int line);
+void far showCountList(window *w, int what);
+void far explainSettings(window *w);
 int far markSelected(window *w, int what);
+int far selectCount(window *w, int what);
+int far interruptKeyPressed(window *w, int key);
+int far lowerKeyPressed(window *w, int key);
+#ifndef BC30
+int far allowClicks(window *w, int row, int line);
+#endif
 void far arrangeInterruptsPanes(window *w);
 void far closeInterruptLists(window *w);
 
 extern menuItem MENU_FAR interruptItems[], MENU_FAR shownItems[], MENU_FAR countsItems[];
 menu MENU_FAR interruptMenu = { interruptItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR interruptItems[] = {
+#ifdef BC30
+	{ "Collection              ", 'C', toggleInterruptCollection, collectionText, 0, 298, 0, 0, MI_SETTING, HT_INTERRUPTS_COLLECTION },
+	{ "Subfunctions            ", 'S', changeSubfunctions, subfunctionsText, 0, 302, 0, 1, MI_SETTING, HT_INTERRUPTS_SUBFUNCTIONS },
+#else
 	{ "Collection", 'C', toggleInterruptCollection, 0, 0, 290, 0, 0, MI_ASKS, HT_INTERRUPTS_COLLECTION },
 	{ "Subfunctions", 'S', changeSubfunctions, 0, 0, 294, 0, 1, MI_ASKS, HT_INTERRUPTS_SUBFUNCTIONS },
-	{ "Add", 'A', enterInterruptToAdd, 0, MF_ASKS, 289, 0, 0, MI_CLOSES, HT_INTERRUPTS_ADD },
-	{ "Pick", 'P', selectCommonInterrupts, 0, MF_ASKS, 291, 0, 0, MI_CLOSES, HT_INTERRUPTS_PICK },
-	{ removeText, 'R', removeSelected, 0, 0, 292, 0, 0, MI_ASKS, HT_INTERRUPTS_REMOVE },
-	{ deleteAllText, 'D', deleteAll, 0, 0, 293, 0, 0, MI_CLOSES, HT_INTERRUPTS_DELETE_ALL },
+#endif
+	{ "Add", 'A', enterInterruptToAdd, 0, MF_ASKS, BY_VERSION(289, 297), 0, 0, MI_CLOSES, HT_INTERRUPTS_ADD },
+	{ "Pick", 'P', selectCommonInterrupts, 0, MF_ASKS, BY_VERSION(291, 299), 0, 0, MI_CLOSES, HT_INTERRUPTS_PICK },
+	{ removeText, 'R', removeSelected, 0, 0, BY_VERSION(292, 300), 0, 0, MI_ASKS, HT_INTERRUPTS_REMOVE },
+	{ deleteAllText, 'D', deleteAll, 0, 0, BY_VERSION(293, 301), 0, 0, MI_CLOSES, HT_INTERRUPTS_DELETE_ALL },
 	{ 0 }
 };
 menu MENU_FAR shownMenu = { shownItems, whatIsSelected, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR shownItems[] = {
-	{ "Time", 'T', displayTime, 0, 0, 285, 0, 0, MI_CLOSES, HT_INTERRUPTS_TIME },
-	{ "Calls", 'C', chooseCallCounts, 0, 0, 286, 0, 0, MI_CLOSES, HT_INTERRUPTS_CALLS },
-	{ "Both time and calls", 'B', showTimesAndCalls, 0, 0, 287, 0, 1, MI_CLOSES, HT_INTERRUPTS_BOTH },
-	{ "Events", 'E', displayRecentCalls, 0, 0, 288, 0, 0, MI_CLOSES, HT_INTERRUPTS_EVENTS },
+	{ "Time", 'T', displayTime, 0, 0, BY_VERSION(285, 293), 0, 0, MI_CLOSES, HT_INTERRUPTS_TIME },
+	{ "Calls", 'C', chooseCallCounts, 0, 0, BY_VERSION(286, 294), 0, 0, MI_CLOSES, HT_INTERRUPTS_CALLS },
+	{ "Both time and calls", 'B', showTimesAndCalls, 0, 0, BY_VERSION(287, 295), 0, 1, MI_CLOSES, HT_INTERRUPTS_BOTH },
+	{ "Events", 'E', displayRecentCalls, 0, 0, BY_VERSION(288, 296), 0, 0, MI_CLOSES, HT_INTERRUPTS_EVENTS },
 	{ 0 }
 };
 menu MENU_FAR countsMenu = { countsItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem MENU_FAR countsItems[] = {
-	{ "Display                ", 'D', selectDisplayMenu, shownKindText, MF_ARROW, 284, 0, 0, MI_SETTING, HT_INTERRUPTS_DISPLAY },
+	{ "Display                ", 'D', selectDisplayMenu, shownKindText, MF_ARROW, BY_VERSION(284, 292), 0, 0, MI_SETTING, HT_INTERRUPTS_DISPLAY },
 	{ 0 }
 };
+#ifndef BC30
 char *enabledTexts[] = { "disabled", "enabled" };
+#endif
 paneType settingsPane = { explainSettings };
-paneType countsPane = { showCountList, lowerKeyPressed, 0, selectCount, &countsMenu, 283 };
-paneType interruptsPane = { drawWatchedInterrupts, interruptKeyPressed, allowClicks, markSelected, &interruptMenu, 282 };
+paneType countsPane = { showCountList, lowerKeyPressed, 0, selectCount, &countsMenu, CLICK_AND_HELP(0, BY_VERSION(283, 291)) };
+paneType interruptsPane = { drawWatchedInterrupts, interruptKeyPressed, BY_VERSION(allowClicks, 0), markSelected, &interruptMenu,
+	CLICK_AND_HELP(1, BY_VERSION(282, 290)) };
 place leastInterruptWindow = { 40, 7 }, interruptWindowSize = { 65, 10 };
 windowType interruptWindowType = { &leastInterruptWindow, SET_DATA, WB_SINGLE, arrangeInterruptsPanes, closeInterruptLists, W_INTERRUPTS,
 	sizeof(interruptsData) };
@@ -219,10 +236,12 @@ int far lowerKeyPressed(window *w, int key)
 	return listKey(w, DATA(w)->counts, key);
 }
 
+#ifndef BC30
 int far allowClicks(window *w, int row, int line)
 {
 	return 1;
 }
+#endif
 
 /* the counts have all but the upper four lines; the interrupts have the left half of those */
 void far arrangeInterruptsPanes(window *w)
@@ -377,8 +396,14 @@ void far toggleCollects(window *w)
 static void near pascal showChanges(window *w)
 {
 	if (w == frontWindow && !menusOpen && !dialogState) {
+#ifdef BC30
+		showSelected(w);
+		drawWatchedInterrupts(w, PS_DRAW);
+		markLine(w, 0);
+#else
 		drawWatchedInterrupts(w, PS_DRAW);
 		showSelected(w);
+#endif
 	} else {
 		redraw = 1;
 		changeOfKind(w, W_INTERRUPTS);
@@ -420,17 +445,39 @@ void far pascal renewInterruptCounts(window *w)
 
 /* ---- the menu of the interrupts */
 
+#ifdef BC30
+char * far collectionText(void)
+{
+	int slot = SELECTED(frontWindow);
+
+	return enabledTexts[interrupts[slot].collects];
+}
+#endif
+
 int far toggleInterruptCollection(window *w)
 {
+#ifdef BC30
+	toggleCollects(frontWindow);
+	changeOfKind(frontWindow, W_INTERRUPTS);
+#else
 	toggleCollects(w);
 	changeOfKind(w, W_INTERRUPTS);
+#endif
 	updateScreen(0);
 	return 0;
 }
 
 int far removeSelected(window *w)
 {
+#ifdef BC30
+	interruptsData *d = w->data;
+
+	removeInterrupt(d->interrupts->line - 1);
+	if (getSizeOfList(d->interrupts) == 0)
+		markLine(w, 1);
+#else
 	removeInterrupt(SELECTED(w));
+#endif
 	renewInterruptCounts(w);
 	drawWatchedInterrupts(frontWindow, PS_ENTER);
 	updateScreen(0);
@@ -440,10 +487,17 @@ int far removeSelected(window *w)
 int far deleteAll(window *w)
 {
 	removeAllInterrupts();
+#ifdef BC30
+	markLine(w, 1);
+	showChanges(w);
+	drawWatchedInterrupts(w, PS_ENTER);
+	updateScreen(0);
+#else
 	explainSettings(w);
 	showCountList(w, PS_DRAW);
 	drawWatchedInterrupts(w, PS_DRAW);
 	drawWatchedInterrupts(w, PS_ENTER);
+#endif
 	return 0;
 }
 
@@ -593,22 +647,46 @@ char * far shownKindText(void)
 	return shownTexts[DATA(frontWindow)->shows];
 }
 
+#ifdef BC30
+char * far subfunctionsText(void)
+{
+	int slot = SELECTED(frontWindow);
+
+	return enabledTexts[interrupts[slot].bySubfunction];
+}
+#endif
+
 int far changeSubfunctions(window *w)
 {
+#ifdef BC30
+	interruptsData *d = DATA(frontWindow);
+#else
 	interruptsData *d = w->data;
+#endif
 	int slot = d->interrupts->line - 1;
 
 	interrupts[slot].bySubfunction = 1 - interrupts[slot].bySubfunction;
+#ifdef BC30
+	showSelected(frontWindow);
+	drawWatchedInterrupts(frontWindow, PS_ENTER);
+#else
 	showSelected(w);
 	drawWatchedInterrupts(w, PS_ENTER);
+#endif
 	updateScreen(0);
 	return 0;
 }
 
 /* ---- printing */
 
+#ifdef BC30
+#define UNSIGNED_FROM_30 unsigned
+#else
+#define UNSIGNED_FROM_30
+#endif
+
 /* bug (seen by running): in the line of an event the time that it took stands behind "at", and the time when it was behind "for" */
-static int far printCount(int n, window *w)
+static int far printCount(UNSIGNED_FROM_30 int n, window *w)
 {
 	unsigned long time, calls;
 	interruptEvent *e;
@@ -647,18 +725,25 @@ static int far printCount(int n, window *w)
 		}
 		break;
 	case SHOW_BOTH:
+#ifdef BC30
+		if (n & 1) {			/* the list has two lines for each */
+			n = n / 2 + 1;
+#endif
 		d->shows = SHOW_CALLS;
 		printCount(n, w);
 		d->shows = SHOW_TIME;
 		printCount(n, w);
 		d->shows = SHOW_BOTH;
+#ifdef BC30
+		}
+#endif
 		return 1;
 	}
 	putALine(scratch);
 	return 1;
 }
 
-/* bug (seen by running): with SHOW_BOTH the list has two lines for each subfunction, and printCount() prints both for each
+/* bug of 2.0's (seen by running): with SHOW_BOTH the list has two lines for each subfunction, and printCount() prints both for each
    line: behind the last one as many pairs follow, without a name, whose numbers are left over from other work */
 void far printInterrupts(window *w)
 {
@@ -673,6 +758,9 @@ void far printInterrupts(window *w)
 		printLine("Interrupt call statistics");
 		for (i = 1; i <= numbers; i++)
 			printLine(watchedLine(i));
+#ifdef BC30
+		printLine("");
+#endif
 		for (i = 1; i <= count; i++)
 			printCount(i, w);
 		printLine("");

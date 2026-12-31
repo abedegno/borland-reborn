@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* td bc30: ovr130 ovr131 */
+/* tprof bc30: ovr151 ovr152 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
    overlay of their own. VIEWFILE.C does the work.
    Turbo Profiler shows only text there */
@@ -25,7 +26,7 @@
 #ifdef PROFILER
 #include "AREALIST.H"
 
-#define ASK_FILE	22		/* headings: "Enter name of file to view" */
+#define ASK_FILE	BY_VERSION(22, 23)	/* headings: "Enter name of file to view" */
 #define CANNOT_OPEN	42		/* errors: "Error opening file %s" */
 #define filePane	diskFilePane	/* FILESWIN.C has a filePane */
 #else
@@ -59,11 +60,11 @@ extern menuItem MENU_FAR fileItems[];
 menu MENU_FAR fileMenu = { fileItems, 0, 0, 0, ML_FIRST, 'S' - '@' };
 menuItem MENU_FAR fileItems[] = {
 #ifdef PROFILER
-	{ gotoText, 'G', jumpToLine, 0, 0, 371, 0, 0, MI_CLOSES, HT_TEXT_LINE },
-	{ searchText, 'S', findText, 0, 0, 372, 0, 0, MI_CLOSES, HT_TEXT_SEARCH },
-	{ nextText, 'N', repeatSearch, 0, 0, 373, 0, 1, MI_CLOSES, HT_TEXT_NEXT },
-	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 374, 0, 0, MI_CLOSES, HT_TEXT_FILE },
-	{ editText, 'E', (menuCommand)editThisFile, 0, 0, 375, 0, 0, MI_CLOSES, HT_TEXT_EDIT },
+	{ gotoText, 'G', jumpToLine, 0, BY_VERSION(0, MF_ASKS), BY_VERSION(371, 378), 0, 0, MI_CLOSES, HT_TEXT_LINE },
+	{ searchText, 'S', findText, 0, BY_VERSION(0, MF_ASKS), BY_VERSION(372, 379), 0, 0, MI_CLOSES, HT_TEXT_SEARCH },
+	{ nextText, 'N', repeatSearch, 0, 0, BY_VERSION(373, 380), 0, 1, MI_CLOSES, HT_TEXT_NEXT },
+	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, BY_VERSION(374, 381), 0, 0, MI_CLOSES, HT_TEXT_FILE },
+	{ editText, 'E', (menuCommand)editThisFile, 0, 0, BY_VERSION(375, 382), 0, 0, MI_CLOSES, HT_TEXT_EDIT },
 #else
 	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, BY_VERSION(224, 226), 0, 0, MI_CLOSES, HT_FILE_GOTO },
 	{ searchText, 'S', findText, 0, MF_ASKS, BY_VERSION(225, 227), 0, 0, MI_CLOSES, HT_FILE_SEARCH },
@@ -77,11 +78,16 @@ menuItem MENU_FAR fileItems[] = {
 	{ 0 }
 };
 #ifdef PROFILER
-#define FILE_HELP	376		/* number of a help text */
+#define FILE_HELP	BY_VERSION(376, 383)		/* number of a help text */
 #else
 #define FILE_HELP	BY_VERSION(132, 135)
 #endif
-paneType filePane = { drawFile, useFileKey, BY_VERSION(0, clipFile), markFileLine, (void *)&fileMenu, CLICK_AND_HELP(0, FILE_HELP) };
+#if defined(BC30) && !defined(PROFILER)
+#define CLIP_FILE	clipFile
+#else
+#define CLIP_FILE	0
+#endif
+paneType filePane = { drawFile, useFileKey, CLIP_FILE, markFileLine, (void *)&fileMenu, CLICK_AND_HELP(0, FILE_HELP) };
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };
 windowType fileWindow = { &leastFile, SET_TEXT, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
 
@@ -115,7 +121,7 @@ int far markFileLine(window *w, int what)
 	return markView(w, DATA(w)->view, what);
 }
 
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 /* the pane's function for the clipboard: the byte at the cursor, or the marked text or the name there. Bytes can be pasted, too */
 void far clipFile(window *w, int what)
 {
@@ -217,33 +223,6 @@ static int far openForView(fileData *d)
 }
 #endif
 
-/* open the file that the window's data names, and show it; 0 when that fails. Until the user has chosen, Turbo Debugger shows a file
-   as bytes when one of its first ones is above 7Fh */
-#ifdef PROFILER
-static int near pascal showFile(window *w)
-{
-	int handle;
-	readFile *f;
-	char title[90];
-	fileData *d = DATA(w);
-
-	closeFileView(w);
-	d->view = newFileView(chooseFileColour);
-	if ((handle = openView(d->view, d->name, O_RDWR | O_BINARY)) == 0)
-		handle = openView(d->view, d->name, O_RDONLY | O_BINARY);
-	if (handle > 0) {
-		f = fileOfHandle(&handle);
-		seekPosition(f, 0L, SEEK_SET);
-		d->view->kind = FV_ARROWS;
-		strcpy(title, "File ");
-		strncat(title, d->name, TITLE_SIZE - strlen(title));
-		setCurrentTitle(w, title);
-		drawFile(w, PS_DRAW);
-		return 1;
-	}
-	return 0;
-}
-#else
 #ifdef BC30
 void far showFileTitle(window *w)
 {
@@ -257,6 +236,40 @@ void far showFileTitle(window *w)
 }
 
 #endif
+
+/* open the file that the window's data names, and show it; 0 when that fails. Until the user has chosen, Turbo Debugger shows a file
+   as bytes when one of its first ones is above 7Fh */
+#ifdef PROFILER
+static int near pascal showFile(window *w)
+{
+	int handle;
+	readFile *f;
+#ifndef BC30
+	char title[90];
+#endif
+	fileData *d = DATA(w);
+
+	closeFileView(w);
+	d->view = newFileView(chooseFileColour);
+	if ((handle = openView(d->view, d->name, O_RDWR | O_BINARY)) == 0)
+		handle = openView(d->view, d->name, O_RDONLY | O_BINARY);
+	if (handle > 0) {
+		f = fileOfHandle(&handle);
+		seekPosition(f, 0L, SEEK_SET);
+		d->view->kind = FV_ARROWS;
+#ifdef BC30
+		showFileTitle(w);
+#else
+		strcpy(title, "File ");
+		strncat(title, d->name, TITLE_SIZE - strlen(title));
+		setCurrentTitle(w, title);
+#endif
+		drawFile(w, PS_DRAW);
+		return 1;
+	}
+	return 0;
+}
+#else
 static int near pascal showFile(window *w)
 {
 	int handle;
@@ -335,7 +348,7 @@ int far pascal newFileWindow(char *name, place *size)
 		}
 		sayCannotOpen(name);
 		disposeWindow(w);
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 	} else
 		dispose(name);
 #else
@@ -464,7 +477,7 @@ void far openItsFile(window *w)
 }
 #endif
 
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 /* POSITION is a line, from 1 on; 0 leaves the window at the start.
    bug (read, not run): when the window does not open, newFileWindow() or fileWindowClosed() has given NAME back already */
 void far pascal openFileAt(char *name, long position)

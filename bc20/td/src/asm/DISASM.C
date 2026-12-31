@@ -5,6 +5,7 @@
 /* td286 bc30: seg044 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
+/* tprof bc30: seg026 seg027 seg028 */
 /* td bc30: ovr096 ovr097 ovr098 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
    what it is going to change, so that the step can be taken back.
@@ -146,7 +147,7 @@ static char with32Bits;			/* prefix 66: operands of 32 bits */
 #ifdef BC30
 static char is386Segment;		/* 32 bits are the rule and the prefixes mean 16 (inferred) */
 #endif
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 static char bad;			/* bytes that could not be read. Nothing asks for it */
 #endif
 static char valueIsPointer;		/* a far pointer is in memory: contentValue shows two words */
@@ -422,14 +423,14 @@ int far nextByte(void)
 	int b = (unsigned char)readByte(&nextAt);
 
 	nextAt.offset++;
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 	if (memoryMissing)
 		bad++;
 #endif
-#ifndef PROFILER
+#if !defined(PROFILER) || defined(BC30)
 	return b;
 #endif
-	/* match: Turbo Profiler has no return here and in nextWord(); the result is still in AX */
+	/* match: 2.0's Turbo Profiler has no return here and in nextWord(); the result is still in AX */
 }
 
 /* and the next word */
@@ -441,11 +442,11 @@ static int far nextWord(void)
 	int n = readWord(&nextAt);
 
 	nextAt.offset += 2;
-#if !defined(PROFILER) && !defined(TD286)
+#if (!defined(PROFILER) || defined(BC30)) && !defined(TD286)
 	if (memoryMissing)
 		bad++;
 #endif
-#ifndef PROFILER
+#if !defined(PROFILER) || defined(BC30)
 	return n;
 #endif
 }
@@ -648,6 +649,9 @@ void far changesIn(int n)
 /* the second byte: the first operand is what it addresses, the second one its register */
 void far registerOfModrm(void)
 {
+#ifdef BC30
+	register				/* match: register */
+#endif
 	int n;
 
 	n = REG(nextModrmOperand());
@@ -877,11 +881,16 @@ int far opcode386(void)
 	unsigned char code;
 	char wasBig;
 	register unsigned n;	/* match: register */
+#ifndef BC30
 	register int reg;	/* match: register */
+#endif
 
 	code = nextByte();
 	{						/* match: the array is laid out behind the variables of the function */
 		char *special[] = { "cr", "dr", noText, noText, "tr" };	/* by bits 0 and 2 */
+#ifdef BC30
+		int reg;
+#endif
 
 		if ((code & 0xF0) == 0x80) {
 			addName(instructionNames[(code & 0xF) + INS_JO]);
@@ -1708,9 +1717,11 @@ notZero:
 		shortTarget();
 		break;
 #endif
+#if !defined(PROFILER) || !defined(BC30)		/* match: 3.0's compiler shows that the profiler has no case for it */
 	case INS_IRET:
 		RECORD(stackBytes = -4;)			/* bug (read, not run): it takes 6 bytes */
 		break;
+#endif
 	case INS_RET:
 	case INS_RETF:
 #ifndef PROFILER

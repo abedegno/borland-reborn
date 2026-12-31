@@ -5,13 +5,15 @@
 #include "SYMTAB.H"
 
 int far pascal symbolNumberInUnit(int unit, unsigned *n);
-symbol far * far pascal localSymbolInScope(int n, int scopeNumber);
 #ifdef PROFILER
-symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s);	/* only in the unit of S itself */
 int far pascal moduleWithSymbolNumber(unsigned number);
 #endif
+symbol far * far pascal localSymbolInScope(int n, int scopeNumber);
 scope far * far pascal unitScopeFor(segmentRecord far *s);
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);
+#ifdef PROFILER
+symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s);	/* only in the unit of S itself */
+#endif
 int far pascal lookInUnits(address *to, char *name, char class, int *flags);
 void far pascal putValueAsSet(address *at, char *to, int type, int elementType);
 void far pascal elementBrackets(typeRecord far *t, char *value, char *to, unsigned first, unsigned n);

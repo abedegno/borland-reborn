@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0B20 0B25 0B2D 0B32 1F88 24B3 */
 /* tdw: seg012_0000 */
+/* tprof bc30: ovr138 */
 /* td bc30: ovr091 */
 /* SYMLOAD.C: reads the symbol table of a program, which TLINK or TDSTRIP has put behind it or into a .TDS file, sorts
    the symbols and the modules, and moves everything to where the program was loaded.
@@ -50,6 +51,9 @@ extern int routineGlobals;			/* those among the global symbols */
 extern unsigned far *globalModules;		/* the module of each global symbol */
 void far findProgramEnd(void);
 void far findModules(void);			/* fills globalModules */
+#ifdef BC30
+void far areasForTable(char *name);		/* MAINCMDS.H */
+#endif
 #endif
 
 #define DEBUG_MAGIC	0x52FB			/* debugHeader.magic */
@@ -180,7 +184,7 @@ int loadSegment;
 int nameLength;
 #else
 static unsigned far *theGlobalNumbers;
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 static char *debuggedModule;			/* the Windows program that the table is for */
 #endif
 #ifndef BC30
@@ -811,6 +815,40 @@ static void near sortModules(void)
 		*p = n;
 	sortArrayNow(symbolTable->modulesByName, headerOfSymbols.modules, compareModule);
 }
+
+#if defined(PROFILER) && defined(BC30)
+/* the number of the first block that the table has for the coverage analysis of SEGMENT */
+static int far pascal firstBlockIn(int segment)
+{
+	return *(int far *)recordAt(segment, T_COVERAGE);
+}
+
+/* the order of two segments by these */
+int far pascal compareFirstBlock(unsigned far *a, unsigned far *b)
+{
+	return firstBlockIn(*a) - firstBlockIn(*b);
+}
+
+/* fill symbolTable->segmentsByCoverage: the segments in the order of their first blocks; then in place of each one how many
+   blocks there are from its first one to the next segment's.
+   bug (read, not run): so the numbers stand in this order, and BLOCKS.C looks for them by the number of the segment. It is the same
+   when the segments have their blocks one after the other */
+static void far countSegmentBlocks(void)
+{
+	unsigned far *p;
+	unsigned n;
+
+	if (symbolTable->segmentsByCoverage) {
+		p = symbolTable->segmentsByCoverage;
+		for (n = 1; n <= headerOfSymbols.segments; p++, n++)
+			*p = n;
+		sortArrayNow(symbolTable->segmentsByCoverage, headerOfSymbols.segments, compareFirstBlock);
+		p = symbolTable->segmentsByCoverage;
+		for (n = 1; n <= headerOfSymbols.segments; n++, p++)
+			*p = (n < headerOfSymbols.segments ? firstBlockIn(p[1]) : debugExtra.coverageOffsets + 1) - firstBlockIn(*p);
+	}
+}
+#endif
 
 /* the task that sorts all names */
 void far orderNameNumbers(void)
@@ -2013,6 +2051,13 @@ withoutEms:
 			result = SYMBOLS_NO_ROOM;	/* bug (read, not run): it goes on, and sortModules() writes through the
 							   pointer */
 		if (headerOfSymbols.modules && (symbolTable->moduleTicks = newFarBlock(headerOfSymbols.modules * sizeof(long))) == 0)
+#ifdef BC30
+			result = SYMBOLS_NO_ROOM;
+		if (debugExtra.coverageOffsets
+				&& (symbolTable->segmentsByCoverage = newFarBlock(headerOfSymbols.segments * sizeof(unsigned))) == 0)
+			result = SYMBOLS_NO_ROOM;
+		if (!clearNameHash())
+#endif
 			NO_ROOM()
 		if (headerOfSymbols.globals && (globalModules = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
 			NO_ROOM()
@@ -2060,6 +2105,9 @@ withoutEms:
 		if (tablesInFile)
 			for (n = 1; n <= symbolTable->units; n++)
 				indexUnit(n);
+#ifdef PROFILER
+		countSegmentBlocks();
+#endif
 #else
 		for (n = 1; n <= symbolTable->units; n++)
 			sortUnit(n);
@@ -2091,14 +2139,17 @@ done:
 	if (!result) {
 		addAllSymbols();
 		hasSymbolTable++;
+#ifdef PROFILER
+		resetAllTicksOfModules();
+#endif
 	}
 #else
 	if (!result)
 		hasSymbolTable++;
 #endif
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(BC30)
 	/* bug (read, not run): also when there was no memory for the tables. moduleTicks is 0:0 then, and the zeros go over the
-	   interrupt vectors, 4 bytes for each module */
+	   interrupt vectors, 4 bytes for each module. 3.0 does it only when all is well */
 	resetAllTicksOfModules();
 #endif
 	return result;
@@ -2398,7 +2449,7 @@ static int near pascal readSymbols(char *program, int load)
 	if (load) {
 		if (!startingUp)
 			setState(STATE_WAIT);
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 		if (isWindows()) {
 			char name[128];
 			int i;
@@ -2491,14 +2542,21 @@ again:
 			close(file);
 #if defined(BC30) && !defined(TD286)
 		if (!result) {
+#ifndef PROFILER
 			if (isWindows())
 				keepTable(program);
+#else
+			if (isWindows()) {
+				areasForTable(program);
+				keepTable(program);
+			}
+#endif
 		} else {
 #else
 		if (result) {
 #endif
 			setmem(&headerOfSymbols, sizeof(debugHeader), 0);
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 			dispose(debuggedModule);
 			debuggedModule = 0;
 #ifdef BC30
@@ -2601,7 +2659,7 @@ void far pascal setLoadSegmentTo(unsigned segment)
 	addedParagraph = segment;
 }
 
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 /* call VISIT for each segment of the Windows program, with its selector, its number and CONTEXT */
 void far everySelector(selectorVisitor visit, int context)
 {
@@ -2660,7 +2718,7 @@ void far pascal shiftSymbols(unsigned by)
 
 	farFunction = findFarFunction();
 	s = symbolAt(1);
-#if !defined(PROFILER) && !defined(TD286)
+#ifdef KNOWS_WINDOWS
 	if (isWindows()) {
 		int n;
 		int selector;
@@ -2669,8 +2727,16 @@ void far pascal shiftSymbols(unsigned by)
 			selector = segmentOfProgram(n);
 			selectors[n] = selector;
 			if (selector == 0)
+#ifdef PROFILER
+				break;
+#else
 				return;
+#endif
 		}
+#ifdef PROFILER
+		findProgramEnd();
+		findModules();
+#endif
 		return;
 	}
 #endif

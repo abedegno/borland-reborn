@@ -4,9 +4,9 @@
 
 #include "WINDOWS.H"
 
-int far pascal openOverlayWindow(place *size);
-void far pascal noteTheOverlay(unsigned segment);	/* an overlay has come into memory */
 void far zeroTheOverlayCounts(void);
+void far pascal noteTheOverlay(unsigned segment);	/* an overlay has come into memory */
+int far pascal openOverlayWindow(place *size);
 void far resetOverlays(void);		/* and closes the window */
 void far pascal refreshTheOverlays(window *w);
 void far pascal writeOverlayLoads(int file);	/* into a file .tfs */

@@ -75,6 +75,7 @@ src/program/PROGMEM.C
 src/program/REMOTE.C
 src/program/SERIAL.C
 src/run/BREAKS.C
+src/run/HANDLERS.C
 src/run/HISTORY.C
 src/run/HWBREAK.C
 src/run/KEYHOOK.C
@@ -82,6 +83,7 @@ src/run/KEYLOG.C
 src/run/LINESCAN.ASM
 src/run/RUN.C
 src/run/STEPDONE.C
+src/run/SWITCH.C
 src/run/VECTORS.C
 src/screen/ADAPTER.C
 src/screen/BLIT.C

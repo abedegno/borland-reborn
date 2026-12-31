@@ -77,8 +77,19 @@ TD30 = Places(DG, {                     # Turbo Debugger 3.0
           '_restoreEmsMap': (0x6C8, 0x1D4), '_saveEmsMap': (0x6C8, 0x1A5), '_overlayInstruction': (DG, 0x5209),
           '_currentLanguage': (DG, 0x97D1), '_startsPassed': (DG, 0x9D4C), '_originalKind': (DG, 0x9D4B)},
     {(0x1844, 0): '__OVRTRAP__, which TLINK fills in'})
+DG = 0x2234
+TPROF30 = Places(DG, {                  # Turbo Profiler 2.0
+    **overlay_manager(DG, 0x4B2, 0x1D64, 0x1E24, {'OVRMAN': 6, 'OVRSWAP': 0xD4C, 'OVRDETEC': 0x10BC},
+                      {'OVRMAN': 0, 'OVRSWAP': 0x30, 'OVRDAT': 0x40, 'OVRDETEC': 0xA0, 'OVRDATA': 0xB0}),
+    'IDADAPT': {'IDADAPT_TEXT': (0x1C1A, 8), '_DATA': (DG, 0x696C)}},
+    {'DGROUP': DG, '_OVRGROUP_': 0x1D64},
+         {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
+          '__FAR_RETURN': (0, 0x47C), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
+          '__SwapOverlay': (0x4B2, 0x10A6), '__ReadOvrDisk': (0x4B2, 0x63E), '__SEGTABLE__': (0x1D81, 0), '__SEGTABEND__': (0x1D81, 0xA18), '__EXENAME__': (0x1D81, 0xA18),
+          '_restoreEmsMap': (0x131E, 0x19E), '_saveEmsMap': (0x131E, 0x16F), '_overlayInstruction': (DG, 0x5EA1)},
+    {(0x1D78, 0): '__OVRTRAP__, which TLINK fills in'})
 del DG
-PLACES = {'td': TD, 'tprof': TPROF, 'tdbc30': TD30}
+PLACES = {'td': TD, 'tprof': TPROF, 'tdbc30': TD30, 'tprofbc30': TPROF30}
 
 
 def text(code, ip):

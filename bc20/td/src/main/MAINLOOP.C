@@ -4,6 +4,7 @@
 /* td286: seg087 */
 /* td286 bc30: seg091 */
 /* opts: -mm -O -d -Y -Z */
+/* tprof bc30: ovr126 */
 /* td bc30: ovr107 */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */
@@ -125,17 +126,28 @@ static int near pascal isCtrlLetter(int key)
 /* the first columns of the source, where a click sets a breakpoint, or in Turbo Profiler an area */
 #ifdef PROFILER
 #define EDGE		3
+#ifdef BC30
+#define HAS_EDGE(w)	((w)->kind == W_MODULE || (w)->kind == W_CPU)
+#define CPU_EDGE	2
+#else
 #define HAS_EDGE(w)	((w)->kind == W_MODULE)
+#endif
 #else
 #define EDGE		2
 #define HAS_EDGE(w)	((w)->kind == W_MODULE || (w)->kind == W_CPU && (w)->pane == 1)
 #endif
 static int near pascal isOnEdge(mouseEvent *e)
 {
+#if defined(PROFILER) && defined(BC30)
+	int edge = frontWindow->kind == W_MODULE ? EDGE : CPU_EDGE;	/* bug (read, not run): also when there is no window */
+#else
+#define edge	EDGE
+#endif
+
 	if (frontWindow && !(frontWindow->flags & WF_ICON)
 	&& HAS_EDGE(frontWindow)
 	&& isInside(&frontWindow->inside, &e->at))
-		return e->at.column - frontWindow->inside.left < EDGE;
+		return e->at.column - frontWindow->inside.left < edge;
 	return 0;
 }
 
@@ -171,6 +183,9 @@ void far mainLoop(void)
 #ifdef PROFILER
 		else {
 			openBar = 1;
+#ifdef BC30
+			showPointer();
+#endif
 			keyWaits();
 		}
 #endif

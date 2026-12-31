@@ -53,6 +53,9 @@ extern char logsMessages;		/* messages go to the Log window, too */
 void far messageName(char far *to, int message);
 int far findNumberNamed(char far *name);
 int far isOfClass(int message, char class);
+#if defined(PROFILER) && defined(BC30)
+int far messageInTable(int n);		/* a number of the table of all names, N from 0 on; -1 behind the end */
+#endif
 
 /* ---- the window for the breakpoints (MSGWIN.C) */
 int far pascal openMessagesWindowSized(place *size);	/* 0 when there is no memory. SIZE 0: the usual one */

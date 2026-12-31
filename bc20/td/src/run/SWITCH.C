@@ -7,6 +7,8 @@
 /* td286 bc30 part: 01C6-077C */
 /* td286 opts: -zCHANDLERS_TEXT -TjNOSMART -Tm5 */
 /* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
+/* td bc30: seg040_0323 */
+/* td bc30 part: 0323-0A5F */
 /* td bc30 opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -B -TjSMART -Tm5 */
 /* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
@@ -82,12 +84,18 @@ struct stopPacket {
 #define descriptorTable	globalDescriptors
 #define savedSS		ourSS
 #endif
+#if defined(BC30) && !defined(TD286)	/* match: the other order in memory */
+static unsigned keptSP, savedSS;
+static unsigned control;
+static char descriptorTable[6];
+#else
 static char descriptorTable[6];		/* what SGDT stores: its last byte is 0FFh on a 286 */
 #ifndef TD286
 static unsigned control;			/* the control word of the 8087 */
 #endif
 static unsigned keptSP;		/* a stack that is taken again later */
 static unsigned savedSS;
+#endif
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
 /* all that has to be set before the program runs */
@@ -665,13 +673,18 @@ void far saveFpu(void)
 still:
 				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
+#ifdef BC30
+				return;		/* match: 3.0 has one jump more here */
+#endif
 #endif
 			}
 		} else if (_8087 != 0) {
 			asm	noemul
 			asm	fsave	DGROUP:savedFpu
 			asm	fwait
+#ifndef BC30				/* match: one line less keeps the jump over all this short; restoreFpu() has it */
 			asm	emul
+#endif
 			patchedFpu = 1;
 		}
 	}
@@ -698,9 +711,15 @@ void far restoreFpu(void)
 				asm	mov	DGROUP:savedSS, ss
 				asm	mov	ss, word ptr DGROUP:REGS_SS
 				asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
+#ifdef BC30
+				asm	emul
+#endif
 				asm	frstor	DGROUP:savedFpu
 				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
+#ifdef BC30
+				return;		/* match: 3.0 has one jump more here */
+#endif
 #endif
 			}
 		} else if (_8087 != 0) {
