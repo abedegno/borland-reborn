@@ -10,7 +10,7 @@ int stricmp(const char *s1, const char *s2)
 	asm	mov	dx, ds
 #endif
 #if !LDATA
-	_ES = _DS;
+	ES_IS_DS
 #endif
 	asm	cld
 	asm	LDS_	si, s1

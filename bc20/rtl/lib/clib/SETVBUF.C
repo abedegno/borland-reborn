@@ -1,8 +1,9 @@
 /* opts: -O -Z */
 /* SETVBUF.C: setvbuf() */
+#include <stdio.h>
 #include <stdlib.h>
-#include <_io.h>
 #include <_process.h>
+#include <_io.h>
 
 static int stdin_set = 0;		/* stdin and stdout have had their first call, _setupio()'s */
 static int stdout_set = 0;

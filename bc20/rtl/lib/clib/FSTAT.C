@@ -2,24 +2,43 @@
 /* FSTAT.C: fstat() fills a stat structure for an open file */
 #include <sys\stat.h>
 #include <io.h>
-#include <_asm.h>
-#include <_io.h>
+#ifdef BC30
+int pascal near __IOerror(int dosErr);  /* match: declared before what _time.h has, and _openfd after it */
+#endif
 #include <_time.h>
+#include <_io.h>
+#include <fcntl.h>
+#include <_asm.h>
 int fstat(int handle, struct stat *statbuf)
 {
     asm mov bx, handle
     asm mov ax, 4400h
     asm int 21h
+#ifdef BC30
+    asm jnc found
+    goto failed;
+found:
+#else
     asm jc failed
+#endif
     asm sub si, si              /* SI = st_mode */
     asm or dl, dl
     asm js device
     asm or si, S_IFREG or S_IREAD
     asm and dx, 3Fh
     asm mov di, dx              /* DI = drive number */
+#ifdef BC30
+    if (_openfd[handle] & _O_WRITABLE)
+        asm or si, S_IWRITE
+    _BX = handle;
+#endif
     filelength(_BX);            /* leaves the handle in BX */
     asm or dx, dx
+#ifdef BC30
+    asm jl noLength
+#else
     asm jl failed               /* bug: errno is set already, and is now set to 1 for AX = -1 */
+#endif
     asm push dx
     asm push ax
     asm mov ax, 5700h
@@ -79,6 +98,10 @@ store:
     asm xchg ax, dx
     asm stosw
     return 0;
+#ifdef BC30
+noLength:
+    return -1;                  /* errno is set already */
+#endif
 failed:
     return __IOerror(_AX);
 }

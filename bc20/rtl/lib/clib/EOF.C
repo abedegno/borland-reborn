@@ -6,6 +6,9 @@
 int eof(int handle)
 {
     long length;
+#ifdef BC30
+    if ((unsigned)handle >= _nfile) return __IOerror(DOS_EBADF);
+#endif
     if (_openfd[handle] & _O_EOF)       /* a text file whose Ctrl-Z has been read */
         return 1;
     asm mov ax, 4400h

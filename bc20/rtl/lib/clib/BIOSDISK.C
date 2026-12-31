@@ -22,6 +22,9 @@ int biosdisk(int cmd, int drive, int head, int track, int sector, int nsects, vo
     asm int 13h
     asm cmp byte ptr cmd, 8     /* get drive parameters: they come back in CX and DX */
     asm jne done
+#ifdef BC30
+    asm LES_ bx, buffer         /* the BIOS may have changed them */
+#endif
     asm mov ES_ [bx], cx
     asm mov ES_ [bx + 2], dx
 done:

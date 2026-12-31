@@ -11,7 +11,11 @@ int bioskey(int cmd)
     asm int 16h
     asm jz noKey
     asm test byte ptr cmd, 1
+#ifdef BC30
+    asm jz done                 /* 2.0 has it the wrong way round */
+#else
     asm jnz done
+#endif
     asm or ax, ax
     asm jnz done
     asm mov ax, 0FFFFh          /* Ctrl-Break leaves a key of 0; give -1 for it */

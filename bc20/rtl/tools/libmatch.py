@@ -1,5 +1,5 @@
 """Compile run-time library sources and compare them with Borland C++ 2.0's libraries, or with Turbo
-C++ 1.01's, byte for byte.
+C++ 1.01's or Borland C++ 3.0's, byte for byte.
 
     ../../.venv/bin/python tools/libmatch.py lib/STRING/STRCPY.C ...   compare these sources
         [--models schml]   only these memory models
@@ -7,6 +7,7 @@ C++ 1.01's, byte for byte.
         [--opts "..."]     try these switches instead of the source's
         --dump LIBRARY MODULE ...  what the library's modules hold (LIBRARY: C, MATH, EMU ...)
         [--tc101]          compare with Turbo C++ 1.01's libraries
+        [--bc30]           compare with Borland C++ 3.0's
         [-j N]             DOS sessions at once (default 4)
     ../../.venv/bin/python tools/libmatch.py --all        every source under lib/, with a summary
 
@@ -25,6 +26,10 @@ A source gives its build in comments near its top:
 What is different in Turbo C++ 1.01 is under TC101 in the sources. A directory lib/*/tc101 holds what
 only that version has; a file there takes the place of the one with the same name above it. Its
 OVERLAY.LIB and GRAPHICS.LIB get Turbo Assembler 1.01, the other libraries 2.51.
+What is different in Borland C++ 3.0 is under BC30, and in directories lib/*/bc30. Its library was made with -O1 where 2.0's
+has -O -Z. A source that had something else says so:
+    /* opts30: -O1 -k- */           the switches for Borland C++ 3.0's library
+    /* cc30: BC20 */                the compiler, if it is not 3.0's
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -57,9 +62,12 @@ SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
 KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
          0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
 MODEL_LIBRARIES = ('C', 'MATH', 'OLDSTRM', 'CWIN')       # one for each memory model
-COMPILERS = {'BC20': 'BCC', 'TC101': 'TCC', 'TC201': 'TCC'}       # {directory in toolchains/: command}
+COMPILERS = {'BC20': 'BCC', 'BC30': 'BCC', 'TC101': 'TCC', 'TC201': 'TCC'}       # {directory in toolchains/: command}
 _libs = {}
 OLD = ''                        # 'TC101' when Turbo C++ 1.01's libraries are the ones to match
+NEW = ''                        # 'BC30' when Borland C++ 3.0's are
+# what 3.0's BCC needs beside it
+EXTENDER = ['DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL']
 
 
 def old_version():
@@ -70,9 +78,26 @@ def old_version():
         sys.exit('no toolchains/TC101: run scripts/setup-toolchains.py with --tc101 (docs/SETUP.md)')
 
 
+def new_version():
+    """from here on, match the libraries of Borland C++ 3.0"""
+    global NEW, TC, WORK
+    NEW, TC, WORK = 'BC30', os.path.join(ROOT, 'toolchains', 'BC30'), os.path.join(R, 'build', 'libmatch30')
+    if not os.path.isdir(os.path.join(TC, 'LIB')):
+        sys.exit('no toolchains/BC30: run scripts/setup-toolchains.py with --bc30 (docs/SETUP.md)')
+
+
+def switches30(opts):
+    """2.0's switches for a module as 3.0's library has them"""
+    o = opts.split()
+    if '-O' in o and '-Z' in o:
+        o = ['-O1' if x == '-O' else x for x in o if x != '-Z']
+    return ' '.join(o)
+
+
 def library(name):
     if name not in _libs:
-        _libs[name] = dict(rtl.lib_modules(os.path.join(TC, 'LIB', name + '.LIB')))
+        path = os.path.join(TC, 'LIB', name + '.LIB')
+        _libs[name] = dict(rtl.lib_modules(path)) if os.path.exists(path) else {}       # 3.0 has no OLDSTRM
     return _libs[name]
 
 
@@ -94,6 +119,9 @@ class Source:
         self.cc = 'BC20' if windows else field('cc', 'TC101' if self.lib == 'MATH' else 'BC20')
         if OLD: self.cc = field('cc101', OLD)
         self.tasm = 'TASM101' if self.lib in ('GRAPHICS', 'OVERLAY') else 'BC20'         # (for 1.01's libraries)
+        if NEW:
+            if opts is None: self.opts = field('opts30', None) or (self.opts if self.ext == '.ASM' else switches30(self.opts))
+            self.cc, self.tasm = field('cc30', 'BC30'), field('tasm30', 'BC30')
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
@@ -344,43 +372,54 @@ def fixups(recs):
 def session(work, sources, models):
     """compile the sources in one DOS session; {(source, model): module bytes or None}, log"""
     shutil.rmtree(work, ignore_errors=True)
-    files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(ROOT, 'toolchains', 'BC20', 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
+    files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(ROOT, 'toolchains', NEW or 'BC20', 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
     if OLD: files.append((os.path.join(TC, 'STARTUP', 'RULES.ASI'), 'RULES101.ASI'))
     inc = os.path.join(R, 'lib', 'include')
-    files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if not f.startswith('.')]
+    made = tempfile.mkdtemp()
+    def dos_lines(path, name=None):
+        """a copy with DOS's line ends, which 3.0's BCC needs"""
+        p = os.path.join(made, name or os.path.basename(path).upper())
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, 'wb').write(open(path, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+        return p
+    files += [(dos_lines(os.path.join(inc, f), 'LIBINC/' + f.upper()) if NEW else os.path.join(inc, f), 'LIBINC/' + f.upper())
+              for f in sorted(os.listdir(inc)) if not f.startswith('.')]
     if any(s.text for s in sources): files.append((os.path.join(R, 'lib', 'win', 'NOTIMP.INC'), 'NOTIMP.INC'))
     lines, outs = [], []
-    made = tempfile.mkdtemp()
     def models_of(s):
         ms = [m for m in s.models if m in models]
         return ms[:1] if s.text else ms
     for i, s in enumerate(sources):
         text = s.text
-        if s.cc == 'TC201':             # Turbo C 2.01 needs DOS's line ends
+        if s.cc == 'TC201' or NEW:      # these compilers need DOS's line ends
             text = open(s.path, encoding='latin1', newline='').read().replace('\r\n', '\n').replace('\n', '\r\n')
         if text:
             p = os.path.join(made, s.stem + s.ext)
             open(p, 'w', encoding='latin1', newline='').write(text)
         files.append((p if text else s.path, '%s%s' % (s.stem, s.ext)))
-        if not s.text and os.path.basename(os.path.dirname(s.path)) == 'tc101':     # it may be a list of 2.0's files
-            files += [(os.path.join(os.path.dirname(s.path), '..', f), f.upper())
+        if not s.text and os.path.basename(os.path.dirname(s.path)) in ('tc101', 'bc30'):     # it may be a list of 2.0's files
+            files += [(dos_lines(os.path.join(os.path.dirname(s.path), '..', f)) if NEW else os.path.join(os.path.dirname(s.path), '..', f), f.upper())
                       for f in re.findall(r'^\s*#include\s+"([\w.]+)"', open(s.path, encoding='latin1').read(), re.M)]
         for m in models_of(s):
             lib = 'L%d%s' % (i, m.upper())
             # the object must have the module's name: TLIB names the module after the file
             if s.ext == '.ASM':
                 # only for a source that asks for it: one symbol more can change the order of the public names (H_PINA)
-                asks = OLD and re.search(OLD + '|CODERULE', open(s.path, encoding='latin1').read())
-                define = ' /D' + OLD if asks else ''
+                asks = (OLD or NEW) and re.search((OLD or NEW) + '|CODERULE', open(s.path, encoding='latin1').read())
+                define = ' /D' + (OLD or NEW) if asks else ''
                 lines.append('TASM %s%s%s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % ('' if OLD and s.lib == 'OVERLAY' else '/MX ', s.opts, define, MODELS[m], s.stem, s.module))
             else:
-                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], m, SEGMENTS[m == 'h'], s.opts, OLD and ' -D' + OLD, s.module, s.stem, s.ext))
+                # 3.0's library for the small model is made for the tiny one, which has it, too
+                lines.append('%s -c -m%s %s %s%s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], 't' if NEW and m == 's' else m, SEGMENTS[m == 'h'], s.opts, (OLD or NEW) and ' -D' + (OLD or NEW), s.module, s.stem, s.ext))
             lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]
     tools = lambda *path: os.path.join(ROOT, 'toolchains', *path)
     if OLD:         # all sources of one session have the same tools: match() sees to that
         stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', 'TCC.EXE')]
+    elif NEW:
+        stage = [os.path.join(TC, 'BIN', 'TLIB.EXE'), tools(sources[0].tasm, 'BIN', 'TASM.EXE'), tools(sources[0].cc, 'BIN', 'BCC.EXE')]
+        stage += [tools('BC30', 'BIN', f) for f in EXTENDER]
     else:
         stage = [os.path.join(TC, 'BIN'), tools('TC101', 'BIN', 'TCC.EXE')]
     rc, log = padlib.dosrun(work, files, lines, outs, stage=stage, timeout=60 + 3 * len(lines), retries=1)
@@ -415,7 +454,7 @@ def match(sources, models='scmlh', jobs=4, work=WORK):
     """{source: {model: '' or what differs}}, {(source, model): bytes}, logs"""
     size = max(1, min(12, -(-len(sources) // jobs)))
     groups = []
-    tools = lambda s: (s.cc, s.tasm) if OLD else ()
+    tools = lambda s: (s.cc, s.tasm) if OLD or NEW else ()
     for kind in sorted({tools(s) for s in sources}):
         part = [s for s in sources if tools(s) == kind]
         groups += [part[i:i + size] for i in range(0, len(part), size)]
@@ -434,13 +473,14 @@ def all_sources():
     # (lib/startup is no library's: tools/build.py makes it)
     paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
                    if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
-    # a directory tc101 has what is only for Turbo C++ 1.01; its files replace those of the same name
-    old = [p for p in paths if os.path.basename(os.path.dirname(p)) == 'tc101']
-    paths = [p for p in paths if p not in old]
-    if not OLD: return paths
+    # a directory tc101 or bc30 has what is only for that product; its files replace those of the same name
+    parent = lambda p: os.path.basename(os.path.dirname(p))
+    special = [p for p in paths if parent(p) == (OLD or NEW).lower()]
+    paths = [p for p in paths if parent(p) not in ('tc101', 'bc30')]
+    if not (OLD or NEW): return paths
     stem = lambda p: os.path.splitext(os.path.basename(p))[0]
-    replaced = {stem(p) for p in old}
-    return old + [p for p in paths if stem(p) not in replaced and any(
+    replaced = {stem(p) for p in special}
+    return special + [p for p in paths if stem(p) not in replaced and any(
         s.module in library(s.library(m)) for s in sources_of([p], None, False) for m in s.models[:1])]
 
 
@@ -450,6 +490,7 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--models', default='scmlh')
     ap.add_argument('--tc101', action='store_true', help="compare with Turbo C++ 1.01's libraries")
+    ap.add_argument('--bc30', action='store_true', help="compare with Borland C++ 3.0's libraries")
     ap.add_argument('--opts')
     ap.add_argument('--dump', metavar='LIBRARY', help='print the named modules of a library (C, MATH, EMU ...) instead')
     ap.add_argument('--windows', action='store_true', help='only the modules of CWIN?.LIB')
@@ -458,12 +499,13 @@ def main():
     ap.add_argument('--work', default=None, help='scratch directory (default: one of its own under build/)')
     a = ap.parse_args()
     if a.tc101: old_version()
+    if a.bc30: new_version()
     if a.dump:
         for n in a.sources: dump(n.upper(), a.dump, a.models)
         return 0
     paths = all_sources() if a.all else a.sources
     if not paths: ap.error('name a source, or --all')
-    sources = sources_of(paths, a.opts, True if a.windows else False if OLD else None)
+    sources = sources_of(paths, a.opts, True if a.windows else False if OLD or NEW else None)
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
     result, built, logs = match(sources, a.models, a.jobs, work)
     bad = alike = 0

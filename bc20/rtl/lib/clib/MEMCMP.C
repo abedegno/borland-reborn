@@ -11,7 +11,7 @@ int memcmp(const void *s1, const void *s2, size_t n)
     asm LDS_ si, s1
     asm LES_ di, s2
 #if !LDATA
-    _ES = _DS;
+    ES_IS_DS
 #endif
     asm cld
     asm repe cmpsb

@@ -12,7 +12,9 @@ FILE _streams[FOPEN_MAX] = {
     STREAM(2, 2, _F_TERM | _F_WRIT),                /* stderr */
     STREAM(3, 3, _F_TERM | _F_BIN | _F_RDWR),       /* stdaux */
     STREAM(4, 4, _F_TERM | _F_BIN | _F_WRIT),       /* stdprn */
+#ifndef BC30                                        /* 3.0's start-up code (SETUPIO) marks the others as free */
     FREE(5), FREE(6), FREE(7), FREE(8), FREE(9),
     FREE(10), FREE(11), FREE(12), FREE(13), FREE(14),
     FREE(15), FREE(16), FREE(17), FREE(18), FREE(19)
+#endif
 };

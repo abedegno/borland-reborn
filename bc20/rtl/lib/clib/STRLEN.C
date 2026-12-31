@@ -7,7 +7,7 @@
 size_t strlen(const char *s)
 {
 #if !LDATA
-	_ES = _DS;
+	ES_IS_DS
 #endif
 	asm	LES_	di, s
 	asm	xor	ax, ax

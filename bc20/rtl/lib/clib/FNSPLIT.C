@@ -3,6 +3,12 @@
 #include <dir.h>
 #include <string.h>
 
+#if defined BC30 && !defined fnsplit    /* SPLITPTH takes the rest of this file, as _fnsplit() */
+int fnsplit(const char *path, char *drive, char *dir, char *name, char *ext)
+{
+    return _fnsplit(path, drive, dir, name, ext);
+}
+#else
 /* copies at most max characters and ends the string; does nothing if dest is NULL */
 static void pascal near copypart(char *dest, char *source, int max)
 {
@@ -93,3 +99,4 @@ int fnsplit(const char *path, char *drive, char *dir, char *name, char *ext)
     }
     return found;
 }
+#endif

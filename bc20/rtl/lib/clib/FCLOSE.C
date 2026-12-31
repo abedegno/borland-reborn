@@ -9,7 +9,11 @@
    came from tmpfile. Gives 0, or EOF. */
 int fclose(FILE *fp)
 {
+#ifdef BC30
+    register int result;        /* match: 3.0 gives the two registers the other way round */
+#else
     int result;
+#endif
 
     result = EOF;
     if (fp->token != (short)fp) return result;
@@ -23,7 +27,11 @@ int fclose(FILE *fp)
     fp->level = 0;
     fp->fd = -1;
     if (fp->istemp) {
+#ifdef BC30
+        unlink(__mkname(NULL, NULL, fp->istemp));
+#else
         unlink(__mkname(NULL, fp->istemp));
+#endif
         fp->istemp = 0;
     }
     return result;

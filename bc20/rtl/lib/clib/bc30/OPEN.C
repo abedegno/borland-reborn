@@ -1,13 +1,15 @@
-/* opts: -O -B -Tm2 */
+/* opts: -B -Tm2 -O1 */
 /* OPEN.C: open() opens a file, creating or emptying it if access says so */
 #define __IN_OPEN       /* io.h: declare open without its arguments */
-#include <io.h>
-#include <fcntl.h>
 #include <dos.h>
+#include <io.h>
 #include <sys\stat.h>
 #include <_asm.h>
 #include <_io.h>
-#include <_nfile.h>
+#include <fcntl.h>
+
+extern unsigned _notUmask;		/* the permissions umask() leaves on: the complement of its mask */
+
 #define DOS_ENOENT 2
 #define SHARING 0x00F0          /* the bits of access for O_DENYALL and so on */
 /* creates a file with DOS attributes: a handle, or -1 */
@@ -51,24 +53,22 @@ unsigned mode;
             if (_doserrno != DOS_ENOENT)
                 return __IOerror(_doserrno);
             attrib = (mode & S_IWRITE) ? 0 : 1;
-            if ((access & SHARING) == 0)
-                goto create;
+        } else {
+            if ((access & O_EXCL) == 0)
+                goto openIt;
+            return __IOerror(DOS_EEXIST);
+        }
+        if (access & SHARING) {
+            /* creat knows no sharing: create the file, close it and open it below */
             if ((fd = createFile(path, 0)) < 0)
                 return fd;
-            goto reopen;
+            _close(fd);
+        } else {
+            if ((fd = createFile(path, attrib)) < 0)
+                return fd;
+            goto done;
         }
-        if ((access & O_EXCL) == 0)
-            goto exists;
-        return __IOerror(DOS_EEXIST);
-reopen:                         /* match: the pieces are in this order in the library */
-        _close(fd);
-        goto openIt;
-create:
-        if ((fd = createFile(path, attrib)) < 0)
-            return fd;
-        goto done;
     }
-exists:
 openIt:
     if ((fd = _open(path, access)) >= 0) {
         if ((device = ioctl(fd, 0)) & 0x80) {
@@ -82,6 +82,6 @@ openIt:
     }
 done:
     if (fd >= 0)
-        _openfd[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0) | ((attrib & FA_RDONLY) ? 0 : 0x100);
+        _openfd[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0) | ((attrib & FA_RDONLY) ? 0 : _O_WRITABLE);
     return fd;
 }

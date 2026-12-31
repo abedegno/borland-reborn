@@ -10,7 +10,7 @@ int strncmp(const char *s1, const char *s2, size_t maxlen)
 	asm	mov	dx, ds
 #endif
 #if !LDATA
-	_ES = _DS;
+	ES_IS_DS
 #endif
 	asm	cld
 	asm	LES_	di, s2

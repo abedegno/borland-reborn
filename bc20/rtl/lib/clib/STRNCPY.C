@@ -7,7 +7,7 @@
 char *strncpy(char *dest, const char *src, size_t maxlen)
 {
 #if !LDATA
-	_ES = _DS;
+	ES_IS_DS
 #endif
 	asm	cld
 	asm	LES_	di, src

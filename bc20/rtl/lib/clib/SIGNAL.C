@@ -1,10 +1,11 @@
 /* opts: -O -Z -k- */
 /* SIGNAL.C: signal() and raise(), and the interrupt handlers that raise signals */
-#include <signal.h>
-#include <dos.h>
-#include <errno.h>
 #include <process.h>
+#include <errno.h>
+#include <dos.h>
+#include <signal.h>
 #include <_process.h>
+#include <_intr.h>
 
 typedef void (*handler)();
 
@@ -24,11 +25,17 @@ typedef void (*handler)();
 enum { INT_X, ILL_X, FPE_X, SEGV_X, TERM_X, ABRT_X };
 
 static char int5_taken = 0;		/* interrupt 5 is ours, old_int5 the one before */
+#ifdef BC30
+static char int23_taken = 0;		/* old_int23 is known */
+#endif
 static char ptr_set = 0;		/* __SignalPtr is set */
 static handler handlers[NSIGNALS] = { SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL };
 static unsigned char signals[NSIGNALS] = { SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGTERM, SIGABRT };
 static unsigned char raise_codes[NSIGNALS] = { 0, ILLEXPLICIT, EXPLICITGEN, SEGVEXPLICIT, 0, 0 };
 static void interrupt (far *old_int5)();
+#ifdef BC30
+static void interrupt (far *old_int23)();
+#endif
 
 #ifdef TC101
 /* match: with these declarations the compiler pushes the segment of a handler as a constant, not CS */
@@ -100,6 +107,9 @@ static void interrupt far ctrl_c(void)	/* interrupt 23h */
 		if (h == SIG_DFL || h == SIG_ERR)
 			_exit(1);
 		handlers[INT_X] = SIG_DFL;
+#ifdef BC30
+		setvect(0x23, VECTOR(old_int23));	/* bug: the same */
+#endif
 		(*h)(SIGINT);
 	}
 }
@@ -129,19 +139,32 @@ void (*signal(int sig, void (*func)()))(int)	/* sets the function that handles s
 	}
 	old = handlers[i];
 	handlers[i] = func;
+#ifdef BC30
+	if (sig == SIGINT) {
+		if (!int23_taken) {
+			old_int23 = getvect(0x23);
+			int23_taken = 1;
+		}
+		if (func == SIG_DFL)	/* bug: this keeps only the offset of the old handler's address */
+			setvect(0x23, VECTOR(old_int23));
+		else
+			setvect(0x23, VECTOR(ctrl_c));
+	}
+#else
 	if (sig == SIGINT)
-		setvect(0x23, ctrl_c);
+		setvect(0x23, VECTOR(ctrl_c));
+#endif
 	else if (sig == SIGFPE) {
-		setvect(0, divide_error);
-		setvect(4, int_overflow);
+		setvect(0, VECTOR(divide_error));
+		setvect(4, VECTOR(int_overflow));
 	} else if (sig == SIGSEGV) {
 		if (!int5_taken) {
 			old_int5 = getvect(5);
-			setvect(5, bound_check);
+			setvect(5, VECTOR(bound_check));
 			int5_taken = 1;
 		}
 	} else if (sig == SIGILL)
-		setvect(6, bad_opcode);
+		setvect(6, VECTOR(bad_opcode));
 	return old;
 }
 
@@ -159,7 +182,12 @@ int raise(int sig)	/* does what sig is set to do: 0, or 1 for an unknown signal 
 				_exit(3);	/* does not return */
 			case SIGINT:
 				geninterrupt(0x23);
+#ifdef BC30
+				_AX = 0x4C03;	/* the handler came back: leave with 3 */
+				geninterrupt(0x21);
+#else
 				break;
+#endif
 			default:
 				_exit(1);
 			}

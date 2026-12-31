@@ -1,4 +1,4 @@
-/* opts: -O */
+/* opts: -O1 */
 /* _STPCPY.C: _stpcpy(), which the library itself calls instead of stpcpy(), as that is not a name of ANSI C */
 #include <string.h>
 

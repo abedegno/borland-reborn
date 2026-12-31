@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* Old ostream constructors, kept for streams 1.2. */
-#include <fstream.h>
 #include <strstrea.h>
+#include <fstream.h>
 
 /* write to an open file; fstream has replaced this */
 _Cdecl ostream::ostream(int fd)

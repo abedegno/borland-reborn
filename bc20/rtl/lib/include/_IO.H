@@ -1,4 +1,7 @@
-/* _IO.H: errors, files, streams, and the cores of the printf and scanf families */
+/* _IO.H: errors, files, streams, and the cores of the printf and scanf families
+   match: Borland C++ 3.0 lists a module's external names backwards, the one declared last first. So the
+   order of the declarations in these headers, and of the #include lines in the sources, is Borland's
+   wherever a module of 3.0's library shows it. The older compilers sort the names. */
 #ifndef ___IO_H
 #define ___IO_H
 
@@ -17,25 +20,37 @@ int pascal near __IOerror(int dosErr);
 /* Files */
 #define CTRL_Z 0x1A                     /* ends a text file */
 
-extern unsigned _notUmask;              /* the permissions umask leaves on: the complement of its mask */
-void _xclose(void);                     /* closes the handles from 2 up; _exitopen is set to it */
+#ifdef BC30
+int __write(int fd, const void *buf, unsigned len);     /* write() for the library itself: write is not a name of ANSI C */
+extern unsigned _cdecl _openfd[];       /* the O_ flags of each handle. 2.0 has it in io.h, and no _nfile */
+#endif
 void pascal near __trimCtlZ(int handle);        /* cuts a Ctrl-Z off the end of a file */
 void pascal near __appendCtlZ(int handle);      /* adds one when there is none */
 
 /* Streams */
-unsigned pascal near __fputn(const void *s, unsigned n, FILE *fp);      /* writes n bytes: n, or 0 on an error */
 int near _Nfgetc(FILE *fp);             /* fgetc and ungetc, called near in every model */
 int near _Nungetc(int c, FILE *fp);
-void _xfclose(void);                    /* closes every stream; _exitfopen is set to it */
-void _xfflush(void);                    /* flushes the first four streams; _exitbuf is set to it */
+
+#ifdef BC30
+/* sets up the table entry fp: opens path, with the O_ bits of sharing, unless the entry has a handle. NULL on an error */
+FILE *pascal near __openfp(FILE *fp, const char *path, const char *type, int sharing);
+FILE *pascal near __getfp(void);               /* a free entry of _streams, or NULL */
+#endif
+
+#ifdef BC30
+char *pascal near __mkname(char *name, char *prefix, unsigned number);  /* makes the temporary file name with that number */
+char *pascal near __tmpnam(char *name, int *number);    /* a name that no file has; number is the last one's and changes */
+#else
+char *pascal near __mkname(char *name, unsigned number);        /* makes the temporary file name with that number */
+#endif
 
 extern int _tmpnum;                     /* the number in tmpnam's last name */
-char *pascal near __mkname(char *name, unsigned number);        /* makes the temporary file name with that number */
 
 /* printf: the core, and the functions it writes with. A putnfunc writes n characters of s to
    dest and gives 0 on an error. */
 typedef unsigned pascal (near *putnfunc)(const void *s, unsigned n, void *dest);
 int pascal near __vprinter(putnfunc putn, void *dest, const char *format, void _ss *args);
+unsigned pascal near __fputn(const void *s, unsigned n, FILE *fp);      /* writes n bytes: n, or 0 on an error */
 
 /* number to text, for __vprinter: digits after 9 start with the letter hexStart */
 char *pascal near __longtoa(long value, char *str, int radix, char isSigned, char hexStart);

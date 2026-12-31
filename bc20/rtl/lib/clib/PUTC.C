@@ -1,16 +1,14 @@
 /* opts: -O -Z */
 /* opts30: -O1 */
 /* PUTC.C: fputc(), fputchar(), _fputc() and __fputn(), writing to a stream */
-#include <string.h>
-#include <io.h>
 #include <_io.h>
+#include <io.h>
+#include <string.h>
 #ifdef BC30
 #include <fcntl.h>
 
-extern unsigned _openfd[];
 #ifndef EARLY30
-int __write(int fd, void *buf, unsigned len);	/* write(), which is not a name of ANSI C */
-#define write	__write
+#define write	__write			/* the library's own name for it */
 #endif
 /* a file opened with "a" is always written at its end; 2.0 left that to write() */
 #define TO_END(fp)	if (_openfd[(fp)->fd] & O_APPEND) lseek((fp)->fd, 0L, SEEK_END)

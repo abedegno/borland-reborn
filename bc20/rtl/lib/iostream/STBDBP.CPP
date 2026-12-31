@@ -1,9 +1,9 @@
 /* opts: -O -Z -Vs */
 /* streambuf::dbp: shows a streambuf's fields, for debugging. */
 #include <iostream.h>
+#include <io.h>
 #include <stdio.h>
 #include <string.h>
-#include <io.h>
 
 /* Writes the fields to the standard output's handle. */
 void cdecl streambuf::dbp()

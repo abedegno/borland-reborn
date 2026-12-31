@@ -59,11 +59,20 @@ void longjmp(jmp_buf jmpb, int retval)
 	asm	adc	dx, 0
 	asm	LDS_	si, jmpb
 	asm	cld
+#ifdef BC30
+	asm	pushf
+	asm	pop	bx
+#endif
 	asm	lodsw
 	asm	cli
 	asm	mov	ss, [si]
 	asm	mov	sp, ax
+#ifdef BC30
+	asm	push	bx			/* interrupts stay off if they were */
+	asm	popf
+#else
 	asm	sti
+#endif
 	asm	lodsw
 	asm	lodsw				/* the flags, cs and ip for the iret */
 	asm	push	ax

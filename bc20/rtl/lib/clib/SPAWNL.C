@@ -1,8 +1,9 @@
 /* opts: -O -Z */
 /* SPAWNL.C: spawnl() */
+#include <stdio.h>
 #include <process.h>
-#include <errno.h>
 #include <_process.h>
+#include <errno.h>
 
 int spawnl(int mode, char *path, char *arg0, ...)	/* runs a program with these arguments: its exit code, or -1 */
 {

@@ -1,8 +1,8 @@
 /* opts: -O -Z */
 /* SCREEN.C: __screenio() and __validatexy(), access to the text screen's cells */
 #include <dos.h>
-#include <conio.h>
 #include <_video.h>
+#include <conio.h>
 
 static unsigned pascal near ptr2pos(void far *p)	/* the row (high byte) and column of the cell at p in the screen's memory */
 {

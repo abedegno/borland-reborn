@@ -1,8 +1,7 @@
-/* opts: -O */
+/* opts: -O1 */
 /* FLUSHALL.C: flushall(), which flushes every open stream */
 #include <stdio.h>
 #include <_io.h>
-#include <_nfile.h>
 
 /* gives the number of open streams */
 int flushall(void)

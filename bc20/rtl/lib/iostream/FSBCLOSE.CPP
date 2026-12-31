@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* filebuf::close: flushes and closes the file. */
-#include <fstream.h>
 #include <io.h>
+#include <fstream.h>
 
 /* Returns 0 if there was no file, or if the last write or the close failed. */
 filebuf * cdecl filebuf::close()

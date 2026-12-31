@@ -1,9 +1,9 @@
 /* opts: -O -Z */
 /* GETCWD.C: getcwd(), the current directory */
 #include <dir.h>
+#include <string.h>
 #include <errno.h>
 #include <stdlib.h>
-#include <string.h>
 
 /* stores the drive and directory in buf, or in a block from malloc when buf is NULL.
    Gives NULL if there is no room. */

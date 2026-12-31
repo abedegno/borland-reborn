@@ -1,7 +1,7 @@
 /* opts: -O -Z -Vs */
 /* filebuf::overflow: writes the buffer to the file. */
-#include <fstream.h>
 #include <io.h>
+#include <fstream.h>
 #include <_ios1.h>
 
 /* Writes what waits in the buffer, then puts c in the empty buffer unless it is EOF. Without

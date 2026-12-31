@@ -1,11 +1,15 @@
-/* opts: -O -k- */
+/* opts: -O1 -k- */
 /* EXIT.C: exit(), which leaves the program, and its hooks */
 /* match: -k- leaves out the stack frame of functions that do not need one */
 #include <stdlib.h>
 #include <stdio.h>
 #include <_process.h>
 #include <_io.h>
-#include <_nfile.h>
+
+void _terminate(int status);		/* in the start-up code: leaves for DOS */
+void _cleanup(void);			/* calls the functions of #pragma exit */
+void _checknull(void);			/* the test for "Null pointer assignment" */
+void _restorezero(void);		/* puts back the interrupt vectors the start-up code took */
 
 /* stands in for the parts of the library a program does not use */
 static void dummy(void)

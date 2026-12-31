@@ -1,8 +1,8 @@
 /* opts: -O -Z */
 /* TIMECVT.C: dostounix() and unixtodos(), DOS's date and time to and from seconds */
+#include <_time.h>
 #include <time.h>
 #include <dos.h>
-#include <_time.h>
 
 #define MINUTE		60L
 #define HOUR		(60 * MINUTE)
@@ -55,7 +55,11 @@ void unixtodos(long time, struct date *d, struct time *t)	/* seconds from 1970, 
 	time /= 60;			/* now in hours */
 	d->da_year = 1980 + (int)(time / CYCLE_HOURS << 2);
 	time %= CYCLE_HOURS;
+#ifdef BC30
+	if (time >= LEAP_HOURS) {
+#else
 	if (time > LEAP_HOURS) {	/* bug: should be >=. In the first hour after a leap year the day is 366 (from 0), and the loop below runs off the end of days[]: the year stays the old one, the month is 13 or more */
+#endif
 		time -= LEAP_HOURS;
 		d->da_year++;
 		d->da_year += (int)(time / YEAR_HOURS);

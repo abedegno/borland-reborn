@@ -92,8 +92,8 @@ def switches(path, less=()):
 
 
 def source(m):
-    """a library module's source: MAKE's own version, or the recovered library's"""
-    for p in (os.path.join(R, 'src', 'rtl', m + '.C'), os.path.join(CLIB, m + '.C')):
+    """a library module's source: MAKE's own version, 3.0's or 2.0's; EARLY30 in them is what is different before the release"""
+    for p in (os.path.join(R, 'src', 'rtl', m + '.C'), os.path.join(CLIB, 'bc30', m + '.C'), os.path.join(CLIB, m + '.C')):
         if os.path.exists(p): return p
     sys.exit('no source of ' + m)
 

@@ -1,13 +1,13 @@
-/* opts: -O */
+/* opts: -O1 */
 /* CTIME.C: ctime() and its relations, which turn times into dates and text, and back.
    TC101 gives the module of Turbo C++ 1.01; INTERIM the one between the two that MAKER.EXE of
    Borland C++ 3.0 was linked with, which has only totext() of Borland C++ 2.0's changes. */
+#include <_time.h>
+char *pascal near __utoa(unsigned value, char *text);
+#include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-#include <_time.h>
-extern char *pascal near __utoa(unsigned value, char *text);
 #define HOURS4YEARS (1461L * 24)            /* hours in four years, one a leap year */
 
 static char monthdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

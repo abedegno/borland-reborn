@@ -1,9 +1,12 @@
-/* opts: -O */
+/* opts: -O1 */
 /* WRITE.C: write() */
 #include <io.h>
 #include <fcntl.h>
 #include <_io.h>
-#include <_nfile.h>
+
+#ifndef EARLY30
+#define write	__write			/* the library's own name for it */
+#endif
 
 #define ALMOST	128		/* write the buffer out when it holds this much */
 

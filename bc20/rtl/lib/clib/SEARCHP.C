@@ -6,6 +6,7 @@
 #include <string.h>
 #include <_asm.h>
 #include <_process.h>
+#include <_dir.h>
 
 static char s_ext[MAXEXT + 1];
 static char s_dirs[MAXDIR + 1];

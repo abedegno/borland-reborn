@@ -1,5 +1,6 @@
-/* opts: -O */
+/* opts: -O1 */
 /* PUTS.C: puts() */
+#include <stdio.h>
 #include <string.h>
 #include <_io.h>
 

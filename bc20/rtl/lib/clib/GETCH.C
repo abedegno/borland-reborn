@@ -2,8 +2,14 @@
 /* GETCH.C: getch(), getche() and ungetch() read the keyboard through DOS */
 #include <conio.h>
 #include <_asm.h>
+#ifdef BC30
+extern unsigned char _cFlag, _cChar;    /* KBHIT has them: */
+#define waiting _cFlag
+#define ungotten _cChar
+#else
 static unsigned char waiting = 0;       /* ungetch has put a character back */
 static unsigned char ungotten = 0;      /* this one */
+#endif
 /* reads a key without showing it */
 int getch(void)
 {

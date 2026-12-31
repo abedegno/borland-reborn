@@ -1,9 +1,8 @@
-/* opts: -O */
+/* opts: -O1 */
 /* DOSENV.C: __DOSenv(), the environment block for a child process */
-#include <string.h>
-#include <stdlib.h>
 #include <_process.h>
-#include <_nfile.h>
+#include <stdlib.h>
+#include <string.h>
 #define MAXENV 0x2000           /* 8K */
 
 /* builds the block at a paragraph boundary: the strings, an empty string, and the

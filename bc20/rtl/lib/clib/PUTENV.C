@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* PUTENV.C: putenv() */
-#include <stdlib.h>
 #include <string.h>
+#include <stdlib.h>
 #include <alloc.h>
 #include <dos.h>
 #include <_asm.h>

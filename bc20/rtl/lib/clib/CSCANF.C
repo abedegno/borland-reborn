@@ -2,8 +2,8 @@
 /* CSCANF.C: cscanf(), formatted input from the console */
 #include <stdio.h>
 #include <conio.h>
-#include <_io.h>
 #include <_video.h>
+#include <_io.h>
 
 /* scanf from the console */
 int cscanf(const char *format, ...)

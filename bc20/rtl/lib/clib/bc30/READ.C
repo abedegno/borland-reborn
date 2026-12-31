@@ -1,10 +1,13 @@
-/* opts: -O -B -Tm2 */
+/* opts: -B -Tm2 -O1 */
 /* READ.C: read() */
 #include <io.h>
 #include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
-#include <_nfile.h>
+
+#ifndef EARLY30
+#define read	__read			/* the library's own name for it */
+#endif
 
 /* reads len bytes from handle into buf; in text mode without the carriage returns, and only as far
  * as a Ctrl-Z; the count left, 0 at the end of the file, or -1 with errno set */

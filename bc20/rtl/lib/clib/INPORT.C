@@ -3,6 +3,8 @@
 #include <dos.h>
 #undef inport
 #undef inportb
+#undef inpw
+#undef inp
 int inport(int portid)
 {
     asm mov dx, portid
@@ -16,3 +18,19 @@ unsigned char inportb(int portid)
     asm xor ah, ah
     return _AL;
 }
+
+#ifdef BC30                     /* the same under Microsoft's names */
+unsigned inpw(unsigned portid)
+{
+    asm mov dx, portid
+    asm in ax, dx
+    return _AX;
+}
+int inp(unsigned portid)
+{
+    asm mov dx, portid
+    asm in al, dx
+    asm xor ah, ah
+    return _AX;
+}
+#endif

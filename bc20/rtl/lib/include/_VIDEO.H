@@ -25,7 +25,6 @@ extern VIDEOREC _video;
 
 void near _crtinit(unsigned char newmode);      /* sets the video mode and fills in _video */
 void near _VideoInt(void);              /* interrupt 10h; registers in and out */
-unsigned near _wherexy(void);           /* the cursor's row (high byte) and column, from 0 */
 
 /* writes n characters of s in the window, and gives the last one */
 int pascal near __cputn(const void *s, unsigned n, void *unused);
@@ -35,10 +34,11 @@ int pascal near __cputn(const void *s, unsigned n, void *unused);
 #define SCROLL_DOWN 7
 void pascal near __scroll(unsigned char func, unsigned char left, unsigned char top,
                           unsigned char right, unsigned char bottom, unsigned char lines);
+unsigned near _wherexy(void);           /* the cursor's row (high byte) and column, from 0 */
 
 /* These count columns and rows from 1. A cell is a character and its attribute. */
-int pascal near __validatexy(int left, int top, int right, int bottom);         /* is the box on the screen? */
 void far *pascal near __vptr(int x, int y);     /* the address of a cell in video memory */
+int pascal near __validatexy(int left, int top, int right, int bottom);         /* is the box on the screen? */
 void pascal near __screenio(void far *dst, void far *src, int n);       /* copies n cells to, from or on the screen */
 void pascal near __vram(void far *dst, void far *src, int n);   /* the same, never through the BIOS */
 

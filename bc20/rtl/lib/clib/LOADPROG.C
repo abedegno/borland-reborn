@@ -1,9 +1,10 @@
 /* opts: -O -Z */
 /* LOADPROG.C: _LoadProg(), the work the spawn and exec functions share */
+#include <_process.h>
 #include <stdlib.h>
 #include <dos.h>
 #include <errno.h>
-#include <_process.h>
+#include <_dir.h>
 
 /* Finds path (in PATH too if usepath is 1), makes its command tail and environment and
  * gives them to load: what load returns, or -1 with errno set. */

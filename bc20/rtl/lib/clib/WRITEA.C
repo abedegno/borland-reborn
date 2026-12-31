@@ -8,7 +8,11 @@
 #define NO_ACCESS 5		/* the DOS error "access denied" */
 
 /* writes len bytes of buf to handle by DOS, with no text translation; the count written, or -1 with errno set */
+#if __BORLANDC__ >= 0x400	/* as in 3.0's io.h; programs of 3.0 made with 2.0's compiler have that one's */
+int _write(int handle, const void *buf, unsigned len)
+#else
 int _write(int handle, void *buf, unsigned len)
+#endif
 {
 #ifndef BC30
 	if (_openfd[handle] & O_APPEND)

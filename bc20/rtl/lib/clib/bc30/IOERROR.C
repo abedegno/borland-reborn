@@ -1,4 +1,4 @@
-/* opts: -B -Tm2 -O */
+/* opts: -B -Tm2 -O1 */
 /* IOERROR.C: __IOerror() turns a DOS error into a value for errno */
 #include <errno.h>
 #include <_io.h>

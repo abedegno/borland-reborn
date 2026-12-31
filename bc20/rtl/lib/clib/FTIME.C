@@ -1,8 +1,8 @@
 /* opts: -O -Z */
 /* FTIME.C: ftime(), the time with its zone */
 #include <stdio.h>
-#include <dos.h>
 #include <time.h>
+#include <dos.h>
 #include <sys\timeb.h>
 #include <_time.h>
 

@@ -16,6 +16,7 @@ int chdir(const char *path)
 failed:
     return __IOerror(_AX);
 }
+#ifndef BC30                    /* 3.0 has them in GETDISK */
 /* the current drive, 0 = A */
 int getdisk(void)
 {
@@ -33,3 +34,4 @@ int setdisk(int drive)
     asm cbw
     return _AX;
 }
+#endif

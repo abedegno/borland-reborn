@@ -18,8 +18,8 @@ static void pascal near blankline(int *line, int left, int right)	/* fills line 
 
 /* Scrolls a box, its corners from 0, by some lines: func is the BIOS's, 6 up or 7 down.
  * One line in text mode is moved with movetext(), anything else through the BIOS.
- * bug (seen by running): the blank line for the row that comes free is made but never put on the screen, so that
- * row keeps its old text (Turbo C++ 1.01 writes it there with puttext(), in the colours that its first cell had). */
+ * bug of 2.0 (seen by running): the blank line for the row that comes free is made but never put on the screen, so that
+ * row keeps its old text (Turbo C++ 1.01 and Borland C++ 3.0 write it there with puttext(), in the colours that its first cell had). */
 void pascal near __scroll(unsigned char func, unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, unsigned char lines)
 {
 	int line[80];
@@ -31,20 +31,20 @@ void pascal near __scroll(unsigned char func, unsigned char left, unsigned char 
 		bottom++;
 		if (func == SCROLL_UP) {
 			movetext(left, top + 1, right, bottom, left, top);
-#ifdef TC101
+#if defined TC101 || defined BC30
 			gettext(left, bottom, left, bottom, line);
 #endif
 			blankline(line, left, right);
-#ifdef TC101
+#if defined TC101 || defined BC30
 			puttext(left, bottom, right, bottom, line);
 #endif
 		} else {
 			movetext(left, top, right, bottom - 1, left, top + 1);
-#ifdef TC101
+#if defined TC101 || defined BC30
 			gettext(left, top, left, top, line);
 #endif
 			blankline(line, left, right);
-#ifdef TC101
+#if defined TC101 || defined BC30
 			puttext(left, top, right, top, line);
 #endif
 		}

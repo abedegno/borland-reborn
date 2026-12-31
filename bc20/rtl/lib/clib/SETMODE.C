@@ -1,14 +1,25 @@
 /* opts: -B -O -Z */
+/* opts30: -O1 */
 /* SETMODE.C: setmode() */
 #include <io.h>
 #include <fcntl.h>
 #include <_io.h>
 
-int setmode(int fd, register int mode)	/* sets a file to text or binary: the old mode, or -1 */
+#ifdef BC30
+#define FIRST	register
+#else
+#define FIRST
+#endif
+
+int setmode(FIRST int fd, register int mode)	/* sets a file to text or binary: the old mode, or -1 */
 {
 	register int newmode;
 
+#ifdef BC30
+	if ((unsigned)fd >= _nfile)
+#else
 	if (fd < 0 || fd >= HANDLE_MAX || _openfd[fd] == 0xFFFF)
+#endif
 		return __IOerror(DOS_EBADF);
 	if ((newmode = mode & (O_TEXT | O_BINARY)) == mode && newmode != (O_TEXT | O_BINARY)) {
 		mode = _openfd[fd];	/* from here on, the old flags */

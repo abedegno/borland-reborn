@@ -1,10 +1,11 @@
 /* opts: -B -Tm2 -O -Z -k- */
 /* TZSET.C: tzset(), __isDST() and the time zone */
-#include <time.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
+#include <time.h>
 #include <_time.h>
+#include <_asm.h>
 
 /* the days of the year before each month */
 unsigned _monthDay[] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };
@@ -46,6 +47,19 @@ void tzset(void)
 			}
 	}
 }
+
+#if defined(BC30) && !defined(EARLY30)
+/* match: #pragma startup makes a far address in every model */
+asm _INIT_	segment word public 'INITDATA'
+asm	db	0, 30				/* call tzset() before main(), with priority 30 */
+#if LCODE
+asm	dd	_tzset
+#else
+asm	dw	offset _tzset
+asm	dw	0
+#endif
+asm _INIT_	ends
+#endif
 
 /* 1 when a time is in the summer time of the United States; year counts from 1970, month from 1 with
  * day in the month from 1, or is 0 with day in the year, from 0 */

@@ -1,11 +1,21 @@
 /* opts: -B -Tm2 -O -Z */
 /* DOSTIMU.C: __DOStimeToU() turns the date and time words of a DOS directory entry into seconds
    since 1 January 1970, UTC. */
+#ifdef BC30
+int pascal near __isDST(unsigned hour, unsigned day, unsigned month, unsigned year);   /* match: declared before time.h's */
+#endif
 #include <time.h>
 #include <_time.h>
 long pascal near __DOStimeToU(unsigned date, unsigned time)
 {
     unsigned hour, yday, year;
+#ifdef BC30
+    long zone = timezone;
+    int summer = daylight;
+#else
+#define zone timezone
+#define summer daylight
+#endif
     asm mov cx, time
     asm mov dx, date
     asm mov si, cx
@@ -66,9 +76,9 @@ noLeapDay:
     asm adc dl, dh
     asm add ax, si
     asm adc dx, bx
-    asm add ax, word ptr timezone
-    asm adc dx, word ptr timezone + 2
-    asm cmp daylight, 0
+    asm add ax, word ptr zone
+    asm adc dx, word ptr zone + 2
+    asm cmp summer, 0
     asm jz done
     asm push ax
     asm push dx

@@ -5,7 +5,11 @@
 /* Copies up from the start, or down from the end if dest lies above src. AX is 0 or 1 to
    match: the string instructions work on the byte or word at SI and DI, so going down they
    start 1 below. Downwards every word copied is at an odd address, which costs time. */
+#ifdef BC30
+void movmem(const void *src, void *dest, unsigned length)
+#else
 void movmem(void *src, void *dest, unsigned length)
+#endif
 {
 #if LDATA
     SAVE_DS
@@ -53,6 +57,6 @@ done:
 /* copies n bytes from src to dest; returns dest */
 void *memmove(void *dest, const void *src, size_t n)
 {
-    movmem(src, dest, n);
+    movmem((void *)src, dest, n);
     return dest;
 }

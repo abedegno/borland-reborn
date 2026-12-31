@@ -1,4 +1,4 @@
-/* opts: -O */
+/* opts: -O1 */
 /* FSEEK.C: fseek() and ftell(), the position of a stream */
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +12,8 @@ static int pascal near waiting(FILE *fp)
     register int n;
     register unsigned char *p;
 
-    bytes = n = fp->level < 0 ? fp->bsize + fp->level + 1 : abs(fp->level);
+    if (fp->level < 0) bytes = n = fp->bsize + fp->level + 1;
+    else bytes = n = abs(fp->level);
     if (fp->flags & _F_BIN) return bytes;
     p = fp->curp;
     if (fp->level < 0) {                /* written: those before the pointer */

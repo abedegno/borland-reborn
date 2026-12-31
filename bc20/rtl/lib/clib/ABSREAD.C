@@ -17,6 +17,12 @@ asm IS_PACKET equ 0FFFFh;
    where the arguments are in a packet. The answer for the last drive is kept.
    bug: fi_sclus and fi_nclus are signed in struct fatinfo, so a drive with 128 sectors
    to a cluster, or with 32768 clusters or more, gives a negative product and counts as small. */
+#ifdef BC30
+#define PRODUCT (unsigned long)
+#else
+#define PRODUCT (long)
+#endif
+
 static int isBig(int drive)
 {
     static int last = -1;
@@ -25,7 +31,7 @@ static int isBig(int drive)
     if (drive != last) {
         last = drive;
         getfat(drive + 1, &f);
-        big = (long)f.fi_sclus * f.fi_nclus > 0xFFFFL;
+        big = PRODUCT f.fi_sclus * f.fi_nclus > 0xFFFFL;
     }
     return big;
 }

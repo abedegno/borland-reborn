@@ -1,8 +1,8 @@
 /* opts: -O -Z -Vs */
 /* istream's obsolete constructors, for streams 1.2. */
 #include <iostream.h>
-#include <fstream.h>
 #include <strstrea.h>
+#include <fstream.h>
 
 /* Makes a stream that reads the string at text.
    bug: the size is ignored; the string must end with a 0. */

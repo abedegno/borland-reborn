@@ -1,7 +1,7 @@
 /* opts: -O -Z */
 /* MKTEMP.C: mktemp() */
-#include <io.h>
 #include <string.h>
+#include <io.h>
 
 char *mktemp(char *template)	/* turns template's last six characters, XXXXXX, into a name no file has (AA.AAA to ZZ.ZZZ): template, or NULL */
 {

@@ -31,7 +31,12 @@ char *sys_errlist[] = {
 	NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 	"Math argument",
 	"Result too large",
+#ifdef BC30
+	"File already exists" "File already exists",	/* sic: twice in one */
+	"Possible deadlock"
+#else
 	"File already exists"
+#endif
 };
 
 int sys_nerr = sizeof(sys_errlist) / sizeof(sys_errlist[0]);

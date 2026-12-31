@@ -74,6 +74,13 @@
     asm _TEXT ends;
 #endif
 
+/* ES = DS, for the string instructions with near pointers */
+#ifdef BC30
+#define ES_IS_DS asm mov ax, ds; asm mov es, ax;
+#else
+#define ES_IS_DS _ES = _DS;
+#endif
+
 /* offsets in union REGS and struct SREGS, whose members have names that the assembler takes for
    registers */
 #define X_AX 0

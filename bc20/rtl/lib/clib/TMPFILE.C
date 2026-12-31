@@ -3,12 +3,20 @@
 /* TMPFILE.C: tmpfile() */
 #include <_io.h>
 
+#ifdef BC30
+int _tmpnum;		/* the number in the last name */
+#endif
+
 FILE *tmpfile(void)	/* a new file open for update that fclose() deletes, or NULL */
 {
 	FILE *fp;
 	char *name;
 
+#ifdef BC30
+	name = __tmpnam(NULL, &_tmpnum);
+#else
 	name = tmpnam(NULL);
+#endif
 	if ((fp = fopen(name, "w+b")) != NULL)
 		fp->istemp = _tmpnum;	/* fclose() makes the name again from this */
 	return fp;

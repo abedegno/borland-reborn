@@ -8,7 +8,11 @@ int _close(int handle)
     asm mov bx, handle
     asm int 21h
     asm jc failed
+#ifdef BC30
+    _openfd[_BX] = 0;
+#else
     _openfd[_BX] = 0xFFFF;      /* the mark of a free handle */
+#endif
     return 0;
 failed:
     return __IOerror(_AX);

@@ -1,9 +1,9 @@
 /* opts: -B -Tm2 -O -Z */
 /* CREATA.C: _creat(), creattemp() and creatnew() create a file with DOS attributes */
 #include <io.h>
-#include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
+#include <fcntl.h>
 /* makes the DOS call func and notes the flags of the handle it gives */
 static int pascal near createFile(const char *path, int attrib, char func, int flags)
 {

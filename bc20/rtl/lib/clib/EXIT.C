@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <_process.h>
 
+void _restorezero(void);		/* puts back the interrupt vectors the start-up code took */
+
 /* stands in for the parts of the library a program does not use */
 static void dummy(void)
 {

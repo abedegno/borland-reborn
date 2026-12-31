@@ -1,8 +1,9 @@
 /* opts: -O -Z */
 /* SPAWNVP.C: spawnvp() */
+#include <stdio.h>
 #include <process.h>
-#include <errno.h>
 #include <_process.h>
+#include <errno.h>
 
 int spawnvp(int mode, char *path, char *argv[])	/* finds a program in PATH and runs it with the arguments argv: its exit code, or -1 */
 {

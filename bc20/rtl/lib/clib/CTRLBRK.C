@@ -3,6 +3,7 @@
 /* match: -k- leaves out the stack frame of functions that do not need one */
 #include <dos.h>
 #include <process.h>
+#include <_intr.h>
 
 static int (*handler)(void);
 
@@ -16,5 +17,5 @@ static void interrupt cbreak(void)
 void ctrlbrk(int (*func)(void))
 {
     handler = func;
-    setvect(0x23, cbreak);
+    setvect(0x23, VECTOR(cbreak));
 }

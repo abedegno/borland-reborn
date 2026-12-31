@@ -7,6 +7,9 @@
 #include <sys\stat.h>
 #include <_asm.h>
 #include <_io.h>
+
+extern unsigned _notUmask;		/* the permissions umask() leaves on: the complement of its mask */
+
 #define SHARING 0x00F0          /* the bits of access for O_DENYALL and so on */
 /* creates a file with DOS attributes: a handle, or -1 */
 static int pascal near createFile(const char *path, int attrib)

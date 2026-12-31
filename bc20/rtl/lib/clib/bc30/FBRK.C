@@ -1,4 +1,4 @@
-/* opts: -O */
+/* opts: -O1 */
 /* FBRK.C: _brk() and _sbrk(), the end of the far heap */
 #include <stdio.h>
 #include <dos.h>

@@ -12,11 +12,16 @@ void *argdx;
 int argcx;
 {
     PUSH_DS
+#ifdef BC30
+    asm LDS_ dx, argdx
+#endif
     asm mov ah, 44h
     asm mov al, byte ptr func
     asm mov bx, handle
     asm mov cx, argcx
+#ifndef BC30
     asm LDS_ dx, argdx
+#endif
     asm int 21h
     POP_DS
     asm jc failed

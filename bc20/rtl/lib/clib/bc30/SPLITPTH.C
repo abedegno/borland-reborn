@@ -1,4 +1,4 @@
-/* opts: -O */
+/* opts: -O1 */
 /* SPLITPTH.C: _fnsplit() is fnsplit() of FNSPLIT.C under a name for the library itself; _splitpath() is the same for
    Microsoft's programs, without the result */
 #define fnsplit		_fnsplit

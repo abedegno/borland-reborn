@@ -1,10 +1,15 @@
 /* opts: -O -Z */
 /* SYSTEM.C: system() */
-#include <stdlib.h>
-#include <string.h>
-#include <dos.h>
 #include <errno.h>
+#include <dos.h>
+#include <stdlib.h>
 #include <_process.h>
+#include <string.h>
+
+#ifdef BC30
+char *_stpcpy(char *dest, const char *src);
+#define stpcpy	_stpcpy		/* the library's own name for it */
+#endif
 
 int system(const char *command)	/* runs command with COMMAND.COM: 0, or -1; for NULL, whether there is a COMMAND.COM */
 {

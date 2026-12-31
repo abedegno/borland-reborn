@@ -5,6 +5,13 @@
 #include <_asm.h>
 #include <_io.h>
 
+/* the bits of oflag that only open() knows */
+#ifdef BC30
+#define CREATING	(O_CREAT | O_TRUNC | O_EXCL | O_TEXT)
+#else
+#define CREATING	(O_CREAT | O_TRUNC | O_EXCL)
+#endif
+
 /* opens a file by DOS, with oflag's access (O_RDONLY ...) and sharing bits; the handle, or -1 with errno set */
 int _open(const char *path, int oflag)
 {
@@ -29,7 +36,7 @@ open:
 	POP_DS
 	asm	jc	failed
 	asm	mov	fd, ax
-	_openfd[fd] = (oflag & ~(O_CREAT | O_TRUNC | O_EXCL)) | O_BINARY;
+	_openfd[fd] = (oflag & ~CREATING) | O_BINARY;
 	return fd;
 failed:
 	return __IOerror(_AX);
