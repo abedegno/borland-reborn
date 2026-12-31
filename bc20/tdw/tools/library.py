@@ -14,6 +14,11 @@ CM.LIB      Borland C++ 2.0's, with OPEN and VPRINTER of Turbo C++ 1.01, and wit
             variables that are equally good for a register. So Borland had compiled its library with a later build than the
             released one, or an earlier; which, the code does not say
 
+TPROFW.EXE of Borland C++ 3.0 has the same library and shows more of its modules (tools/link_windows.py of ../../bc30/td proves them):
+CWINM.LIB   ABORT, and SETARGV, ERREXIT and SIGNAL of src/lib, by a third compiler: the program's own without the second of windows.py's
+            changes and without the sixth of setup.py's. SETENV, SETENVRN and SETARGV0 (LATER) were not in it yet
+CM.LIB      FFLUSH and PUTC of Turbo C++ 1.01; CTIME from its source, compiled anew, and FSEEK of src/lib
+
 Segment 1 is C0WM, NEARHEAP, then REALCVT.C and XCVT.C of the program (PROGRAM below), then the library's: of CWINM.LIB first, then of
 CM.LIB, each in the library's order. The comparison lays out the code in this way. An address that the linker fills in is not
 compared (that is for the comparison of the whole file); everything else is, and so is the place of each module."""
@@ -31,16 +36,20 @@ TC = os.path.join(ROOT, 'toolchains')
 OUT = os.path.join(R, 'build', 'lib')
 RTL = os.path.join(R, '..', 'rtl', 'lib')
 
-FIRST = ['IOCTL', 'REALCVT', 'HEAP', 'EXIT', 'F_SCOPY', 'N_SCOPY', 'INTDOS']
+FIRST = ['IOCTL', 'REALCVT', 'ABORT', 'SETARGV', 'HEAP', 'EXIT', 'ERREXIT', 'SIGNAL', 'F_SCOPY', 'N_SCOPY', 'INTDOS']
 WINDOWS = {'IOCTL': '../wrsetup/rtl/IOCTL.C', 'HEAP': 'src/lib/HEAP.C', 'EXIT': '../rtl/lib/clib/EXIT.C'}      # the program's compiler
-TC101 = ['OPEN', 'VPRINTER']
-AGAIN = {n: '../rtl/lib/clib/%s.C' % n for n in ('INTDOS', 'SPRINTF', 'STRTOK', 'ATOL', 'LTOA', 'MEMSET', 'MOVMEM')}
-AGAIN['IOERROR'] = 'src/lib/IOERROR.C'; AGAIN['CREAT'] = 'src/lib/CREAT.C'
+WINDOWS.update((n, '../rtl/lib/win/%s.C' % n) for n in ('ABORT',))
+WINDOWS.update((n, 'src/lib/%s.C' % n) for n in ('SETARGV', 'ERREXIT', 'SIGNAL'))
+LATER = ['SETENV', 'SETENVRN', 'SETARGV0']                  # this library did not have them yet: SETARGV.C does their work, and SETENVP of CM.LIB
+TC101 = ['OPEN', 'VPRINTER', 'FFLUSH', 'PUTC']
+OLD_ENTRY = ('EXIT', 'ABORT')      # with -W, not -WE
+AGAIN = {n: '../rtl/lib/clib/%s.C' % n for n in ('INTDOS', 'SPRINTF', 'STRTOK', 'ATOL', 'LTOA', 'MEMSET', 'MOVMEM', 'ACCESS', 'CTIME', 'FOPEN', 'FPRINTF', 'SETBUF', 'TELL', 'TMPNAM')}
+AGAIN['IOERROR'] = 'src/lib/IOERROR.C'; AGAIN['CREAT'] = 'src/lib/CREAT.C'; AGAIN['FSEEK'] = 'src/lib/FSEEK.C'
 
 # what the program itself puts between the start-up module and the library: (place in segment 1, end, name)
 PROGRAM = [(0x409, 0x639, 'REALCVT, XCVT')]
 # the library's modules in segment 1; the linker takes from a library only what is needed
-USED_WINDOWS = [n for n in FIRST if n != 'REALCVT']         # the program has a REALCVT of its own
+USED_WINDOWS = ['IOCTL', 'HEAP', 'EXIT', 'F_SCOPY', 'N_SCOPY', 'INTDOS']         # the program has a REALCVT of its own
 USED_C = '''ATEXIT CLOSE GETDATE SPRINTF STRNCAT STRRCHR STRTOK WRITE XCLOSE ABS ATOL BDOS BDOSPTR BIOSEQU CHDIR CHMODA CLOSEA CREAT
 FINDFIRS GETCURDI GETDTA GETFTIME INPORT IOERROR LSEEK LTOA MEMCMP MEMCPY MEMSET MOVEDATA MOVMEM OPEN OPENA OUTPORT READ READA
 RENAME SEGREAD SETDTA SETJMP STRCAT STRCHR STRCMP STRCPY STRICMP STRLEN STRNCMP STRNCPY UNLINK VPRINTER WRITEA
@@ -167,14 +176,21 @@ def make():
     # the second compiler: the first of the three changes alone
     bcc = bytearray(open(windows.tool('BCC.EXE'), 'rb').read()); at, was, now = windows.CHANGES[0]
     assert bcc[at] == int(was, 16); bcc[at] = int(now, 16); open(os.path.join(OUT, 'BCCLIB.EXE'), 'wb').write(bcc)
+    # and a third for the start-up group under Windows: the program's own without the second of windows.py's changes and without the sixth of setup.py's
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('tdw_setup', os.path.join(R, 'tools', 'setup.py')); rules_of = importlib.util.module_from_spec(spec); spec.loader.exec_module(rules_of)
+    bcc = bytearray(open(os.path.join(R, 'build', 'toolchain', 'BCC.EXE'), 'rb').read())
+    for at, was, now in [windows.CHANGES[1]] + rules_of.INTERRUPT_RULE:
+        was, now = bytes.fromhex(was), bytes.fromhex(now); assert bcc[at:at + len(now)] == now; bcc[at:at + len(now)] = was
+    open(os.path.join(OUT, 'BCCWIN.EXE'), 'wb').write(bcc)
     open(os.path.join(OUT, 'C0W.ASM'), 'wb').write(startup())
     open(os.path.join(OUT, 'RULES.ASI'), 'w', encoding='latin1', newline='').write(rules())
     t = open(os.path.join(R, NEARHEAP), encoding='latin1').read(); assert t.count(NEAR_CALLS) == 1
     open(os.path.join(OUT, 'NEARHEAP.ASM'), 'w', encoding='latin1', newline='\r\n').write(t.replace(NEAR_CALLS, FAR_CALLS))
     win['F_SCOPY'] = even(win['F_SCOPY'])
-    order = {'W': FIRST + [n for n in win if n not in FIRST and not n.startswith('NOTIMP')], 'C': list(new)}   # NOTIMP: stubs
+    order = {'W': FIRST + [n for n in win if n not in FIRST + LATER and not n.startswith('NOTIMP')], 'C': list(new)}   # NOTIMP: stubs
     files = [(windows.tool('', 'INCLUDE').rstrip('/'), 'INCLUDE'), (os.path.join(OUT, 'RULES.ASI'), 'RULES.ASI'),
-             (windows.tool('TLIB.EXE'), 'TLIB.EXE'), (os.path.join(OUT, 'C0W.ASM'), 'C0W.ASM'), (os.path.join(OUT, 'NEARHEAP.ASM'), 'NEARHEAP.ASM'), (os.path.join(OUT, 'BCCLIB.EXE'), 'BCCLIB.EXE'),
+             (windows.tool('TLIB.EXE'), 'TLIB.EXE'), (os.path.join(OUT, 'C0W.ASM'), 'C0W.ASM'), (os.path.join(OUT, 'NEARHEAP.ASM'), 'NEARHEAP.ASM'), (os.path.join(OUT, 'BCCLIB.EXE'), 'BCCLIB.EXE'), (os.path.join(OUT, 'BCCWIN.EXE'), 'BCCWIN.EXE'),
              (os.path.join(OUT, 'M'), 'M')]
     inc = os.path.join(RTL, 'include')
     files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if f[0] != '.']
@@ -182,8 +198,10 @@ def make():
     for cc, table in (('BCC', WINDOWS), ('BCCLIB', AGAIN)):
         for n, p in table.items():
             p = os.path.join(R, p); files.append((p, n + '.C'))
-            o = '-W -O -Z' if n == 'EXIT' else switches(p, n == 'INTDOS')
-            lines.append('%s -c -mm -zC_TEXT %s -ILIBINC -IINCLUDE -o%s.OBJ %s.C' % (cc, o, n, n))
+            o = '-W -O -Z' if n in OLD_ENTRY else switches(p, n == 'INTDOS')
+            if n == 'CTIME':
+                o += ' -DTC101'                             # as in Turbo C++ 1.01
+            lines.append('%s -c -mm -zC_TEXT %s -ILIBINC -IINCLUDE -o%s.OBJ %s.C' % ('BCCWIN' if n in ('ABORT', 'SETARGV', 'ERREXIT', 'SIGNAL') else cc, o, n, n))
     made = {'W': [n for n in [*WINDOWS, *AGAIN] if n in FIRST], 'C': [n for n in AGAIN if n not in FIRST]}
     for d, lib, mods in (('W', 'CWINM', win), ('C', 'CM', {n: old[n] if n in TC101 else m for n, m in new.items()})):
         for n in order[d]:

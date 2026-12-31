@@ -9,6 +9,7 @@
 /* opts30: -mm -O -Z -d -B -Tm2 */
 /* tprof bc30: ovr146 */
 /* tdw bc30: seg043_148E */
+/* tprofw bc30: seg037_0148 */
 /* td bc30: ovr121 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
@@ -43,12 +44,12 @@
 #define EQ_OTHER	(EQ_MONO ^ EQ_COLOUR80)	/* changes one into the other */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
-#ifdef TD286
-unsigned planeSegment;
-#endif
 
 static char hasOther;			/* there are two adapters. Nothing looks at it */
 static char pagesFlip;			/* the adapter has pages */
+#if defined(TD286) || defined(TDW)
+unsigned planeSegment;			/* the selector of the adapter's graphics memory */
+#endif
 static unsigned screenBytes;
 static int adapterMode;				/* a mode, or ANY_MODE */
 static int otherAdapterUsed;			/* the second adapter was asked for already */

@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg037 */
 /* tdw bc30: seg034_1766 */
+/* tprofw bc30: seg029_1766 */
 /* td bc30: seg007 */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>

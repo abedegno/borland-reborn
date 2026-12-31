@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr111 */
 /* tdw bc30: seg006_07FA */
+/* tprofw bc30: seg003_042E */
 /* td bc30: ovr133 */
 /* CONFFILE.C: reads and writes the records of a configuration file. CONFIG.H describes the file */
 #include <io.h>
@@ -16,8 +17,13 @@
 #define CTRL_Z		0x1A
 #define LONGEST_TITLE	100		/* the Ctrl-Z at its end has to come before */
 
+/* each program has its own, so that it does not take the file of another */
 #ifdef PROFILER
-static char mark[] = "rw&cw";	/* each program has its own, so that it does not take the file of another */
+#ifdef TDW
+static char mark[] = "c&rjw";
+#else
+static char mark[] = "rw&cw";
+#endif
 #else
 #if defined(TDW) || defined(TDWINST)
 static char mark[] = "r&cjw";

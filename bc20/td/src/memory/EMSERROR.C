@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr117 */
 /* tdw bc30: seg028_02AC */
+/* tprofw bc30: seg022_1BC8 */
 /* td bc30: ovr075 */
 /* EMSERROR.C: the end of the program when the EMS driver reports an error */
 #include "EMS.H"

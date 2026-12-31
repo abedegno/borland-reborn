@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z -r- -B */
 /* tprof bc30: seg030 */
 /* tdw bc30: seg028_0000 */
+/* tprofw bc30: seg022_1BE0 */
 /* td bc30: seg005 */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>

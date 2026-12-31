@@ -2,7 +2,7 @@
 PYTHON ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 PROGRAMS = bgi bgiobj impdef implib msgfilters objxref prjcnvt td286 td386 tdh386 tdinst tdnmi tdremote tdrf tdstrip tdump tfremote tlib trancopy trigraph wrsetup
 
-check: $(PROGRAMS) td tprof tdw
+check: $(PROGRAMS) td tprof tdw tprofw
 
 $(PROGRAMS):
 	$(MAKE) -C ../bc20/$@ bc30
@@ -16,7 +16,10 @@ tprof:
 tdw:
 	$(PYTHON) td/tools/link_windows.py
 
+tprofw:
+	$(PYTHON) td/tools/link_windows.py --tprof
+
 survey:
 	$(PYTHON) tools/survey.py
 
-.PHONY: check td tprof tdw survey $(PROGRAMS)
+.PHONY: check td tprof tdw tprofw survey $(PROGRAMS)

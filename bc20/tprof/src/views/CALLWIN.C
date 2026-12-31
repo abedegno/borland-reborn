@@ -1,6 +1,7 @@
 /* tprof: ovr083 ovr084 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr092 ovr093 */
+/* tprofw bc30: seg012_0000 */
 /* CALLWIN.C: the Callers window. The first pane has the areas for which it was noted who called them, the second the ways
    on which the program came to the selected one: the callers, and how often. The functions of the panes are in an overlay
    of their own */
@@ -110,6 +111,120 @@ windowType callersWindowType = { &leastCallersWindow, SET_DATA, WB_SINGLE, arran
 	sizeof(callersData), CALLERS_HELP };
 
 void far calledLine(char *to, int n);
+
+#ifndef TDW
+#pragma codeseg CALLPANE_TEXT
+#endif
+
+/* ---- the panes */
+
+int far calledKey(window *w, int key)
+{
+	int line;
+	callersData *d = w->data;
+	int answer;
+
+#ifdef BC30
+	answer = 1;
+	if (key == K_ENTER)
+		inspectCalledArea(w);
+	else {
+#endif
+	answer = listKey(w, DATA(w)->areaLines, key);
+	if (d->shownLine != (line = d->areaLines->line)) {
+		d->shownLine = line;
+		listPaths(w);
+		changePane(w, AREAS_PANE);
+	}
+#ifdef BC30
+	}
+#endif
+	return answer;
+}
+
+int far pathToKey(window *w, int key)
+{
+	return listKey(w, DATA(w)->pathLines, key);
+}
+
+/* bug (read, not run): staleCallers stays 1, once it is set: both lists are made anew each time from then on */
+void far showTheCalled(window *w, int what)
+{
+	callersData *d = w->data;
+
+	if (staleCallers) {
+		collectCalled(d);
+		listPaths(w);
+	}
+	if (what == PS_LEAVE)
+		d->areaLines->marked = d->areaLines->line;
+	else if (what == PS_ENTER)
+		d->areaLines->marked = 0;
+	selectPane(w, AREAS_PANE);
+	showList(w, d->areaLines, what);
+}
+
+void far showCallPaths(window *w, int what)
+{
+	selectPane(w, PATHS_PANE);
+	showList(w, DATA(w)->pathLines, what);
+}
+
+int far markTheArea(window *w, int what)
+{
+	return markCurrentItem(w, DATA(w)->areaLines, what, 0);
+}
+
+int far markThePath(window *w, int what)
+{
+	return markCurrentItem(w, DATA(w)->pathLines, what, 0);
+}
+
+/* the areas have a third of the width, but not more than a name needs */
+void far arrangeCallersWindow(window *w)
+{
+	place size;
+
+	size.column = insideWidth(w) / 3;
+	if (size.column > nameWidth)
+		size.column = nameWidth;
+	size.row = 0;
+	addPane(w, 1, &size, &pathsPane);
+	addPane(w, 0, 0, &calledPane);
+}
+
+int far disposeAPathText(pair *p, void *context)
+{
+	dispose(p->first);
+	return 1;
+}
+
+void far pascal disposePathTexts(pairs *l)
+{
+	visitPairs(l, disposeAPathText, 0);
+}
+
+void far closeCallersWindow(window *w)
+{
+	callersData *d = w->data;
+
+	if (w && d) {
+		dispose(d->areaLines);
+		dispose(d->pathLines);
+		disposeList(d->called);
+		disposePathTexts(d->paths);
+		freeListOfPairs(d->paths);
+	}
+}
+
+void far calledLine(char *to, int n)
+{
+	areaName(to, areaAtPlace(n - 1));
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* ---- the lists */
 
@@ -440,112 +555,4 @@ void far refreshCallersWindow(window *w)
 {
 	collectCalled(w->data);
 	showNewOrder(w);
-}
-
-#pragma codeseg CALLPANE_TEXT
-
-/* ---- the panes */
-
-int far calledKey(window *w, int key)
-{
-	int line;
-	callersData *d = w->data;
-	int answer;
-
-#ifdef BC30
-	answer = 1;
-	if (key == K_ENTER)
-		inspectCalledArea(w);
-	else {
-#endif
-	answer = listKey(w, DATA(w)->areaLines, key);
-	if (d->shownLine != (line = d->areaLines->line)) {
-		d->shownLine = line;
-		listPaths(w);
-		changePane(w, AREAS_PANE);
-	}
-#ifdef BC30
-	}
-#endif
-	return answer;
-}
-
-int far pathToKey(window *w, int key)
-{
-	return listKey(w, DATA(w)->pathLines, key);
-}
-
-/* bug (read, not run): staleCallers stays 1, once it is set: both lists are made anew each time from then on */
-void far showTheCalled(window *w, int what)
-{
-	callersData *d = w->data;
-
-	if (staleCallers) {
-		collectCalled(d);
-		listPaths(w);
-	}
-	if (what == PS_LEAVE)
-		d->areaLines->marked = d->areaLines->line;
-	else if (what == PS_ENTER)
-		d->areaLines->marked = 0;
-	selectPane(w, AREAS_PANE);
-	showList(w, d->areaLines, what);
-}
-
-void far showCallPaths(window *w, int what)
-{
-	selectPane(w, PATHS_PANE);
-	showList(w, DATA(w)->pathLines, what);
-}
-
-int far markTheArea(window *w, int what)
-{
-	return markCurrentItem(w, DATA(w)->areaLines, what, 0);
-}
-
-int far markThePath(window *w, int what)
-{
-	return markCurrentItem(w, DATA(w)->pathLines, what, 0);
-}
-
-/* the areas have a third of the width, but not more than a name needs */
-void far arrangeCallersWindow(window *w)
-{
-	place size;
-
-	size.column = insideWidth(w) / 3;
-	if (size.column > nameWidth)
-		size.column = nameWidth;
-	size.row = 0;
-	addPane(w, 1, &size, &pathsPane);
-	addPane(w, 0, 0, &calledPane);
-}
-
-int far disposeAPathText(pair *p, void *context)
-{
-	dispose(p->first);
-	return 1;
-}
-
-void far pascal disposePathTexts(pairs *l)
-{
-	visitPairs(l, disposeAPathText, 0);
-}
-
-void far closeCallersWindow(window *w)
-{
-	callersData *d = w->data;
-
-	if (w && d) {
-		dispose(d->areaLines);
-		dispose(d->pathLines);
-		disposeList(d->called);
-		disposePathTexts(d->paths);
-		freeListOfPairs(d->paths);
-	}
-}
-
-void far calledLine(char *to, int n)
-{
-	areaName(to, areaAtPlace(n - 1));
 }

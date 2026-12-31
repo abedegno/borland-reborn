@@ -7,6 +7,7 @@
 /* opts: -mm -d */
 /* tprof bc30: seg060 */
 /* tdw bc30: seg055_1473 */
+/* tprofw bc30: seg041_1DBD */
 /* td bc30: seg053 */
 /* LDINT.C: whole numbers to long double, and back.
    BCC.EXE of Borland C++ 2.0 has the same code: I642LD.ASM, LD2I64.ASM,

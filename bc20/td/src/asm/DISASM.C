@@ -7,6 +7,7 @@
 /* also target: ovr095 ovr096 */
 /* tprof bc30: seg026 seg027 seg028 */
 /* tdw bc30: seg015_0000 */
+/* tprofw bc30: seg021_0000 */
 /* td bc30: ovr096 ovr097 ovr098 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
    what it is going to change, so that the step can be taken back.
@@ -15,7 +16,7 @@
    newer processors into the third; the rest is in the first. TDW.EXE has no overlays, and there one can see how the functions stood.
    Everything works on the variables below, and disassemble() begins anew each time.
    match: the names of these variables and of the functions also decide in which order they lie in the program */
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 extern char contentValue[];		/* match: before the headers, for the order of the variables */
 #endif
 #include "EXPRASM.H"

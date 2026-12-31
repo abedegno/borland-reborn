@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr127 */
 /* tdw bc30: seg006_19F8 */
+/* tprofw bc30: seg003_14B6 */
 /* td bc30: ovr136 */
 /* SAVEOPTS.C: "Save options" of the Options menu: a dialog that asks what to save, and the name of the file. CONFIG.C writes it */
 #include "CONFIG.H"

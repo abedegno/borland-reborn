@@ -8,6 +8,7 @@
 /* opts: -mm -d */
 /* tprof bc30: seg062 */
 /* tdw bc30: seg055_18F2 */
+/* tprofw bc30: seg042_008B */
 /* td bc30: seg057 */
 /* LDTOTEXT.C: a long double to its decimal digits */
 #include "LONGDBL.H"

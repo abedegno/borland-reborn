@@ -46,11 +46,15 @@ def dos_switches_of_3_0(path, switches, keyword):
 
 
 def windows_switches(path, switches, keyword='tdw'):
-    """the switches of a source for a Windows program: those of its line `KEYWORD opts:` or `tdw opts:`, or its usual ones for TDW.EXE"""
-    m = own_switches(path, keyword) or own_switches(path, 'tdw')
+    """the switches of a source for a Windows program: those of its line `KEYWORD opts:` or `tdw opts:`, or its usual ones for TDW.EXE. TPROFW.EXE has
+    those of 3.0's, but without -Fc, unless its own line has it: its public uninitialized variables are not communal"""
+    profiler = keyword.startswith('tprofw')
+    own = own_switches(path, keyword); m = own or profiler and own_switches(path, 'tdw bc30') or own_switches(path, 'tdw')
     if m or path.upper().endswith('.ASM'):
-        return m.group(1) if m else switches
-    return ' '.join(['-mm -2 -WS -O -d -Z -v -Fc'] + [x for x in switches.split() if x[:3] in ('-zR', '-zT', '-zS', '-zC', '-r-', '-B')])
+        found = m.group(1) if m else switches
+    else:
+        found = ' '.join(['-mm -2 -WS -O -d -Z -v -Fc'] + [x for x in switches.split() if x[:3] in ('-zR', '-zT', '-zS', '-zC', '-r-', '-B')])
+    return ' '.join(x for x in found.split() if x != '-Fc') if profiler and not own else found
 
 
 class Program:
@@ -74,7 +78,10 @@ class Program:
         more = {'tprofbc30': ['tprof'], 'tdwbc30': ['tdw'], 'tprofwbc30': ['tprof', 'tdw']}.get(self.key, [])
         found = [os.path.join(R, 'src'), self.path('src')]
         if 'bc30' in self.key and self.key != 'td286bc30':
-            found += [os.path.join(R, '..', '..', 'bc30', 'td', 'src')] + [os.path.join(R, '..', d, 'src') for d in more]
+            found += [os.path.join(R, '..', '..', 'bc30', 'td', 'src')]
+            if self.key == 'tprofwbc30':         # it has what is new in the two others
+                found += [os.path.join(R, '..', '..', 'bc30', d, 'src') for d in more]
+            found += [os.path.join(R, '..', d, 'src') for d in more]
         return list(dict.fromkeys(os.path.abspath(d) for d in found))
 
     def config(self):
@@ -104,6 +111,8 @@ class Program:
                                                                else windows_switches(src, read(src)[1], self.keyword))
             elif 'bc30' in self.key and self.key != 'td286bc30':
                 c.directives = lambda src, read=c.directives: (read(src)[0], dos_switches_of_3_0(src, read(src)[1], self.keyword))
+            if self.key == 'tprofwbc30':            # ROUTINES.C includes these there
+                c.stage += [find_source(f, *self.places()) for f in ('ISROUT.C', 'ROUTSYM.C', 'ROUTCNT.C', 'MODLINES.C', 'FINDNAME.C', 'BLOCKS.C')]
             if self.key == 'tdbc30':
                 c.stage.append(find_source('PARSER.C'))      # CASTS.C includes it
             if 'bc30' in self.key:                  # its compiler takes sources that others include only with CRLF

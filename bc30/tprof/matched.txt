@@ -1,9 +1,7 @@
 ../../bc30/td/src/symbols/NAMEHASH.C
-../../bc30/tprof/src/collect/BLKCOUNT.C
 ../../bc30/tprof/src/collect/BLOCKS.C
 ../../bc30/tprof/src/collect/MSGCOUNT.C
 ../../bc30/tprof/src/views/COVERWIN.C
-../tprof/src/areas/AREALIST.C
 ../tprof/src/areas/AREAS.C
 ../tprof/src/areas/AREAWIN.C
 ../tprof/src/collect/COLLECT.C

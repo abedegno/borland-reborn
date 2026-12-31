@@ -1,6 +1,7 @@
 /* tprof: ovr072 ovr073 ovr074 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr081 ovr082 ovr083 */
+/* tprofw bc30: seg009_0000 */
 /* SRCWIN.C: the Module window, which shows the source of a module. It is Turbo Debugger's MODWIN.C with other commands: areas are
    chosen at the cursor, and the Execution Profile window follows it. There are three overlays:
    the commands and the printing of modules; loading the source, the pane's functions and the choice of a module; and
@@ -72,8 +73,10 @@ typedef struct {
 #define NO_SOURCE	11		/* errors: "No source file for module %s" */
 #define NOTHING_COUNTED	15		/* "No modules with statistics" */
 #define NO_MODULES	16		/* "No modules with line number information" */
-#ifdef BC30
-#define DLL_NOT_LOADED	33		/* messages */
+#ifdef TDW
+#define DLL_NOT_LOADED	32		/* messages */
+#else
+#define DLL_NOT_LOADED	33
 #endif
 #define PICK_FILE	6		/* "Pick a source file" */
 #define ENTER_LABEL	7		/* "Enter code label to position to" */
@@ -90,7 +93,9 @@ int far jumpAnyLine(window *w);
 int far showAnyRoutine(window *w);
 int far searchSource(window *w);
 int far searchNext(window *w);
+#ifndef TDW
 int far editModuleFile(window *w);
+#endif
 #endif
 int far addMenu(window *w);
 int far removeWhat(window *w);
@@ -135,7 +140,9 @@ menuItem MENU_FAR sourceItems[] = {
 	{ callersTitle, 'C', changeCallers, 0, MF_ASKS, BY_VERSION(350, 357), 0, 1, MI_CLOSES, HT_MODULE_CALLERS },
 	{ moduleTitle, 'M', (menuCommand)BY_VERSION(showOther, askForModuleOrDll), 0, MF_ASKS, BY_VERSION(177, 184), 0, 0, MI_CLOSES, HT_MODULE_MODULE },
 	{ "File", 'F', changeSourceFileOf, 0, MF_ASKS, BY_VERSION(236, 243), 0, 0, MI_CLOSES, HT_MODULE_FILE },
+#ifndef TDW
 	{ editText, 'E', editModuleFile, 0, 0, BY_VERSION(105, 108), 0, 0, MI_ASKS, HT_MODULE_EDIT },
+#endif
 	{ 0 }
 };
 #define MODULE_HELP	BY_VERSION(106, 109)
@@ -154,7 +161,10 @@ window *moduleWhenTiled;
 list *printedModules;		/* numbers of modules; -1: all of them */
 
 /* ---- loading the source, the pane, and choosing a module */
+
+#ifndef TDW
 #pragma codeseg SRCPANE_TEXT
+#endif
 
 area far * far pascal areaSelectedAtLine(window *w)
 {
@@ -393,98 +403,13 @@ int far chooseLineColour(window *w, int line)
 	return w->colours->sourceText | w->colours->background;
 }
 
-#ifdef BC30
-/* FOUND: only a module whose source is there */
-static int near pickSourceModule(int found)
-{
-	sourcePlace at;
-	int n;
-
-	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM]);
-	else if (!sourceModules())
-		showMessage(&errors[NO_MODULES]);
-	else {
-		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, (lineCounter)sourceModules, 0, 0, FIND_SORTED);
-		if (n) {
-			at.module = sourceModule(n);
-			at.file = 0;
-			if (!found || checkFileFound(&at, 1))
-				return at.module;
-		}
-	}
-	return 0;
-}
-
-int far pickWithSource(void)
-{
-	return pickSourceModule(1);
-}
-
-int far pickLoadedModule(void)
-{
-	return pickSourceModule(0);
-}
-#else
-int far pickWithSource(void)
-{
-	sourcePlace at;
-	int n;
-
-	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM]);
-	else if (!sourceModules())
-		showMessage(&errors[NO_MODULES]);
-	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0) {
-		at.module = sourceModule(n);
-		at.file = 0;
-		if (checkFileFound(&at, 1))
-			return at.module;
-	}
-	return 0;
-}
+#ifndef TDW
+#pragma codeseg
 #endif
-
-int far pickModuleToUse(void)
-{
-	int n;
-
-	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM]);
-	else if (symbolTable->units) {
-		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, WITHOUT_VALUE (lineCounter)countModuleRecords, 0, 0, FIND_SORTED);
-		if (n)
-			return sortedNameNumber(n);
-#ifdef BC30
-	} else {
-		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, (lineCounter)sourceModules, 0, 0, FIND_SORTED);
-		if (n)
-			return sourceModule(n);
-	}
-#else
-	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0)
-		return sourceModule(n);
-#endif
-	return 0;
-}
-
-int far moduleShown(void)
-{
-	window *w;
-
-	if ((w = findKind(W_MODULE)) != 0)
-		return DATA(w)->place.module;
-	return 0;
-}
-
-int far pascal sourceLanguage(window *w)
-{
-	return languageOf(DATA(w)->place.module);
-}
 
 /* ---- the commands */
-#pragma codeseg
 
+#ifndef TDW				/* no editor is run from Windows */
 int far editModuleFile(window *w)
 {
 	moduleData *d = w->data;
@@ -496,6 +421,7 @@ int far editModuleFile(window *w)
 	}
 	return 0;
 }
+#endif
 
 int far jumpAnyLine(window *w)
 {
@@ -560,6 +486,66 @@ int far searchNext(window *w)
 {
 	return searchFileView(w, DATA(w)->view, 1, 0);
 }
+
+#ifndef TDW
+#pragma codeseg SRCFIND_TEXT
+#endif
+
+/* ---- finding the window */
+
+static int near pascal goToSourceLine(window *w, fileView *v, int line)
+{
+	int moved;
+
+	moved = goToLine(w, v, line);
+	v->shift = 0;
+	v->markFrom = 0;
+	v->arrowLine = line;
+	return moved;
+}
+
+/* the line of PLACE is negative when the program stands inside of it; see placeOf() */
+int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
+{
+	sourcePlace at;
+	moduleData *d;
+
+	at = *place;
+	d = w->data;
+	if (w->flags & WF_ICON)
+		toggleIcon(w);
+	d->place.line = THE_LINE(d->view);
+	d->previous = d->place;
+	d->view->shift = 0;
+	d->view->markFrom = 0;
+	if (at.line <= 0) {
+		at.line = -at.line;
+		changeOfKind(w, W_MODULE);
+	}
+	if (at.module)
+		if (place->module != d->place.module || d->place.file != at.file) {
+			if (!checkFileFound(&at, 0))
+				return 0;
+			loadSource(w, &at, toFront);
+			if (w == frontWindow)
+				showModulePane(w, PS_ENTER);
+		} else {
+			switchToModule(at.module);
+			if (goToSourceLine(w, d->view, at.line))
+				if (!(w->flags & WF_CHANGED))
+					showModulePane(w, PS_DRAW);
+				else
+					redraw = 1;
+			showModulePane(w, PS_ENTER);
+			if (w != frontWindow && toFront)
+				addWindow(w);
+		}
+	return 1;
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 int far changeSourceFileOf(window *w)
 {
@@ -651,6 +637,86 @@ int far isModule(window *w, int module)
 {
 	return w->kind == W_MODULE && DATA(w)->place.module == module;
 }
+
+#ifndef TDW
+#pragma codeseg SRCFIND_TEXT
+#endif
+
+/* shows the line PLACE in a Module window that is open: the one of its module, or else the first one. With TOFRONT that
+   window becomes the current one. 0 when there is no Module window, or the source file was not found. It opens no window.
+   findPlaceInModule() of Turbo Debugger's MODWIN.C */
+int far pascal bringSourceLine(sourcePlace *place, char toFront)
+{
+	window *old = frontWindow;
+	window *w;
+
+	if ((w = findWindow((windowTest)isModule, (void *)place->module)) != 0) {
+		if (showLineInModule(w, place, toFront)) {
+			if (!(w->flags & WF_CHANGED))
+				showModulePane(w, PS_DRAW);
+			else
+				redraw = 1;
+			if (!toFront && frontWindow != old)
+				bringToFront(old);
+			return 1;
+		}
+	} else if ((w = findKind(W_MODULE)) != 0 && showLineInModule(w, place, toFront)) {
+		if (!(w->flags & WF_CHANGED))
+			showModulePane(w, PS_DRAW);
+		else
+			redraw = 1;
+		return 1;
+	}
+	return 0;
+}
+
+int far pascal showSourceAt(sourcePlace *at, place *size)
+{
+	if (!findKind(W_MODULE))
+		return buildModuleWindow(1, at, size);
+	return bringSourceLine(at, 1);
+}
+
+/* at the program's place, if that is in it, or at its beginning */
+static int near pascal viewModule(int module, int another)
+{
+	sourcePlace at;
+
+	if (module > 0) {
+		at = programPlace;
+		if (programPlace.line <= 0 || programPlace.module != module) {
+			at.module = module;
+			at.file = 0;
+			at.line = 1;
+		}
+		if (another)
+			return buildModuleWindow(1, &at, 0);
+		return showSourceAt(&at, 0);
+	}
+	return 0;
+}
+
+int far pascal viewModuleNumber(int module)
+{
+	return viewModule(module, 0);
+}
+
+int far pascal anotherModule(int module)
+{
+	return viewModule(module, 1);
+}
+
+int far pascal codeAtCursor(window *w, address *to)
+{
+	moduleData *d = w->data;
+
+	d->place.line = cursorLine(d->view);
+	return POSITION_OF(to, &d->place);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* ---- the areas that come or go. match: addWanted is a char, but some functions get it as an int */
 int far changeProgramRoutines(window *w)
@@ -747,6 +813,32 @@ int far removeWhat(window *w)
 	return runChangeMenu();
 }
 
+#ifndef TDW
+#pragma codeseg SRCFIND_TEXT
+#endif
+
+int far pascal changeAtLine(window *w, int isAddress, int what)
+{
+	address at;
+	int number = -1;
+
+	if (codeAtCursor(w, &at)) {
+#ifdef BC30
+		number = setArea(&at, isAddress, what);
+		if (number != -1)
+#else
+		if ((number = setArea(&at, isAddress, what)) != -1)
+#endif
+			doTheChanges(number);
+	} else
+		shortBeep();
+	return number != -1;
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
+
 /* ---- "Callers": how many callers the areas note */
 static int far setStackOption(window *w)
 {
@@ -783,6 +875,47 @@ static int far allCallersFor(window *w)
 	return setStackOption(w);
 }
 
+#ifndef TDW
+#pragma codeseg SRCFIND_TEXT
+#endif
+
+int far pascal showSourceCode(address *at)
+{
+	sourcePlace place;
+	address code;
+#ifdef BC30
+	int found;
+	window *w;
+
+	code = *at;
+	if ((found = PLACE_OF(at, &place)) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
+		if (found > 0 &&
+#else
+	window *w;
+
+	code = *at;
+	if (PLACE_OF(at, &place) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
+		if (
+#endif
+		 (w = findKind(W_MODULE)) != 0)
+			selectAreaInProfile(areaSelectedAtLine(w));
+		return 1;
+	}
+	return 0;
+}
+
+int far pascal inspectAreaCode(area far *a)
+{
+	address at;
+
+	at = a->at;
+	return showSourceCode(&at);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
+
 void far pascal shownPlace(window *w, sourcePlace *to)
 {
 	moduleData *d = w->data;
@@ -791,6 +924,89 @@ void far pascal shownPlace(window *w, sourcePlace *to)
 	to->file = d->place.file;
 	to->line = cursorLine(d->view);
 }
+
+#ifndef TDW
+#pragma codeseg SRCPANE_TEXT
+#endif
+
+#ifdef BC30
+/* FOUND: only a module whose source is there */
+static int near pickSourceModule(int found)
+{
+	sourcePlace at;
+	int n;
+
+	if (!hasProgramName())
+		showMessage(&errors[NO_PROGRAM]);
+	else if (!sourceModules())
+		showMessage(&errors[NO_MODULES]);
+	else {
+		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, (lineCounter)sourceModules, 0, 0, FIND_SORTED);
+		if (n) {
+			at.module = sourceModule(n);
+			at.file = 0;
+			if (!found || checkFileFound(&at, 1))
+				return at.module;
+		}
+	}
+	return 0;
+}
+
+int far pickWithSource(void)
+{
+	return pickSourceModule(1);
+}
+
+int far pickLoadedModule(void)
+{
+	return pickSourceModule(0);
+}
+#else
+int far pickWithSource(void)
+{
+	sourcePlace at;
+	int n;
+
+	if (!hasProgramName())
+		showMessage(&errors[NO_PROGRAM]);
+	else if (!sourceModules())
+		showMessage(&errors[NO_MODULES]);
+	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, WITHOUT_VALUE (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0) {
+		at.module = sourceModule(n);
+		at.file = 0;
+		if (checkFileFound(&at, 1))
+			return at.module;
+	}
+	return 0;
+}
+#endif
+
+int far pickModuleToUse(void)
+{
+	int n;
+
+	if (!hasProgramName())
+		showMessage(&errors[NO_PROGRAM]);
+	else if (symbolTable->units) {
+		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, WITHOUT_VALUE (lineCounter)countModuleRecords, 0, 0, FIND_SORTED);
+		if (n)
+			return sortedNameNumber(n);
+#ifdef BC30
+	} else {
+		n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, (lineCounter)sourceModules, 0, 0, FIND_SORTED);
+		if (n)
+			return sourceModule(n);
+	}
+#else
+	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0)
+		return sourceModule(n);
+#endif
+	return 0;
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 int far pascal chooseFileIn(int module)
 {
@@ -814,6 +1030,28 @@ int far pascal chooseFileIn(int module)
 	}
 	return -1;
 }
+
+#ifndef TDW
+#pragma codeseg SRCPANE_TEXT
+#endif
+
+int far moduleShown(void)
+{
+	window *w;
+
+	if ((w = findKind(W_MODULE)) != 0)
+		return DATA(w)->place.module;
+	return 0;
+}
+
+int far pascal sourceLanguage(window *w)
+{
+	return languageOf(DATA(w)->place.module);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 void far pascal arrangeTwoProfile(rectangle *screen)
 {
@@ -1369,178 +1607,3 @@ void far modulesLoaded(char failed)
 }
 
 #endif
-/* ---- finding the window */
-#pragma codeseg SRCFIND_TEXT
-
-static int near pascal goToSourceLine(window *w, fileView *v, int line)
-{
-	int moved;
-
-	moved = goToLine(w, v, line);
-	v->shift = 0;
-	v->markFrom = 0;
-	v->arrowLine = line;
-	return moved;
-}
-
-/* the line of PLACE is negative when the program stands inside of it; see placeOf() */
-int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
-{
-	sourcePlace at;
-	moduleData *d;
-
-	at = *place;
-	d = w->data;
-	if (w->flags & WF_ICON)
-		toggleIcon(w);
-	d->place.line = THE_LINE(d->view);
-	d->previous = d->place;
-	d->view->shift = 0;
-	d->view->markFrom = 0;
-	if (at.line <= 0) {
-		at.line = -at.line;
-		changeOfKind(w, W_MODULE);
-	}
-	if (at.module)
-		if (place->module != d->place.module || d->place.file != at.file) {
-			if (!checkFileFound(&at, 0))
-				return 0;
-			loadSource(w, &at, toFront);
-			if (w == frontWindow)
-				showModulePane(w, PS_ENTER);
-		} else {
-			switchToModule(at.module);
-			if (goToSourceLine(w, d->view, at.line))
-				if (!(w->flags & WF_CHANGED))
-					showModulePane(w, PS_DRAW);
-				else
-					redraw = 1;
-			showModulePane(w, PS_ENTER);
-			if (w != frontWindow && toFront)
-				addWindow(w);
-		}
-	return 1;
-}
-
-/* shows the line PLACE in a Module window that is open: the one of its module, or else the first one. With TOFRONT that
-   window becomes the current one. 0 when there is no Module window, or the source file was not found. It opens no window.
-   findPlaceInModule() of Turbo Debugger's MODWIN.C */
-int far pascal bringSourceLine(sourcePlace *place, char toFront)
-{
-	window *old = frontWindow;
-	window *w;
-
-	if ((w = findWindow((windowTest)isModule, (void *)place->module)) != 0) {
-		if (showLineInModule(w, place, toFront)) {
-			if (!(w->flags & WF_CHANGED))
-				showModulePane(w, PS_DRAW);
-			else
-				redraw = 1;
-			if (!toFront && frontWindow != old)
-				bringToFront(old);
-			return 1;
-		}
-	} else if ((w = findKind(W_MODULE)) != 0 && showLineInModule(w, place, toFront)) {
-		if (!(w->flags & WF_CHANGED))
-			showModulePane(w, PS_DRAW);
-		else
-			redraw = 1;
-		return 1;
-	}
-	return 0;
-}
-
-int far pascal showSourceAt(sourcePlace *at, place *size)
-{
-	if (!findKind(W_MODULE))
-		return buildModuleWindow(1, at, size);
-	return bringSourceLine(at, 1);
-}
-
-/* at the program's place, if that is in it, or at its beginning */
-static int near pascal viewModule(int module, int another)
-{
-	sourcePlace at;
-
-	if (module > 0) {
-		at = programPlace;
-		if (programPlace.line <= 0 || programPlace.module != module) {
-			at.module = module;
-			at.file = 0;
-			at.line = 1;
-		}
-		if (another)
-			return buildModuleWindow(1, &at, 0);
-		return showSourceAt(&at, 0);
-	}
-	return 0;
-}
-
-int far pascal viewModuleNumber(int module)
-{
-	return viewModule(module, 0);
-}
-
-int far pascal anotherModule(int module)
-{
-	return viewModule(module, 1);
-}
-
-int far pascal codeAtCursor(window *w, address *to)
-{
-	moduleData *d = w->data;
-
-	d->place.line = cursorLine(d->view);
-	return POSITION_OF(to, &d->place);
-}
-
-int far pascal changeAtLine(window *w, int isAddress, int what)
-{
-	address at;
-	int number = -1;
-
-	if (codeAtCursor(w, &at)) {
-#ifdef BC30
-		number = setArea(&at, isAddress, what);
-		if (number != -1)
-#else
-		if ((number = setArea(&at, isAddress, what)) != -1)
-#endif
-			doTheChanges(number);
-	} else
-		shortBeep();
-	return number != -1;
-}
-
-int far pascal showSourceCode(address *at)
-{
-	sourcePlace place;
-	address code;
-#ifdef BC30
-	int found;
-	window *w;
-
-	code = *at;
-	if ((found = PLACE_OF(at, &place)) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
-		if (found > 0 &&
-#else
-	window *w;
-
-	code = *at;
-	if (PLACE_OF(at, &place) > 0 && showSourceAt(&place, 0) || adjustSegment(&code.segment) && makeCpuWindow(&code, 0, 1)) {
-		if (
-#endif
-		 (w = findKind(W_MODULE)) != 0)
-			selectAreaInProfile(areaSelectedAtLine(w));
-		return 1;
-	}
-	return 0;
-}
-
-int far pascal inspectAreaCode(area far *a)
-{
-	address at;
-
-	at = a->at;
-	return showSourceCode(&at);
-}

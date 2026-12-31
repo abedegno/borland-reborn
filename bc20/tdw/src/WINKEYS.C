@@ -1,6 +1,7 @@
 /* tdw: seg037_0BCF */
 /* tdw opts: -mm -2 -O -d -Z -v -Fc -B -Tm5 */
 /* tdw bc30: seg047_0C25 */
+/* tprofw bc30: seg040_0C25 */
 /* WINKEYS.C: a keyboard like the BIOS's, from what Windows tells of all keys and mouse buttons while the debugger has the screen; the
    change between the debugger and the debugged program; and what else has to be done in assembler. The first half is WREMOTE's source
    KEYBOARD.C, with the mouse pointer and Turbo Pascal in addition */
@@ -113,8 +114,10 @@ static int ourPointer = 0;	/* 3.0 does not use it any more */
 #ifdef BC30
 static char pointerHidden = 0;		/* hideWindowsPointer() has been here */
 #endif
+#ifndef PROFILER
 static emulatorProc saveFpu = 0;
 static emulatorProc restoreFpu = 0;
+#endif
 static struct request far *requests = 0;
 static int loadTried = 0;		/* is only set */
 
@@ -124,8 +127,10 @@ static unsigned scanCode;		/* of the event, and RELEASED; also a key's code whil
 static int pendingKey;
 static unsigned keepSS;
 static int ourStack[STACKSIZE + 1];
+#ifndef PROFILER
 static int saveSize;
 static char *emuState;
+#endif
 #ifndef BC30
 static HANDLE emulator;
 #endif
@@ -646,6 +651,7 @@ void far setLockKeys(void)
 	SetKeyboardState(state);
 }
 
+#ifndef PROFILER	/* which does not show the 8087's registers */
 /* Fills savedFpu from the emulator's state, with its registers changed to the 8087's form */
 void far fetchEmulator(void)
 {
@@ -683,6 +689,8 @@ void far fetchEmulator(void)
 void far storeEmulator(void)
 {
 }
+
+#endif
 
 /* Tells all windows with the DDE message for a new conversation, application "Turbo Pascal" and topic "[TDW]", where the memory for
    requests is. Turbo Pascal for Windows writes its window there; without that the memory is given back */

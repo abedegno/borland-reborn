@@ -52,7 +52,7 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 	return 0;
 }
 
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(TDW)	/* SYMRECS.C has it in the programs for Windows */
 #include "SYMTAB.H"
 
 /* the record of a segment in the symbol table; nothing of a search, but it is in this segment */

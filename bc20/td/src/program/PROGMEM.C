@@ -7,6 +7,7 @@
 /* tprof bc30: seg039 */
 /* td bc30: seg039 */
 /* tdw bc30: seg039_0000 */
+/* tprofw bc30: seg031_0000 */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask
    WINDEBUG.DLL, and TD286.EXE those of the part in real mode */
@@ -183,7 +184,7 @@ void far unloadProgram(void)
 	if (programPsp) {
 		if (programState != PS_ENDED)
 			(*target->endProgram)();
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 		else
 			leaveOwlDispatch();
 #endif

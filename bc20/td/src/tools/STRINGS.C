@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg041 */
 /* tdw bc30: seg043_05F6 */
+/* tprofw bc30: seg031_1504 */
 /* td bc30: ovr174 */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"

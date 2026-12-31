@@ -38,7 +38,7 @@ sourceFile far * far pascal getFileAt(int number)
 	return recordAt(number, T_FILES);
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) || defined(TDW)
 segmentRecord far * far pascal codeSegmentNumber(int number)
 {
 	return recordAt(number, T_SEGMENTS);

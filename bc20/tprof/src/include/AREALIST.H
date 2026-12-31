@@ -1,10 +1,10 @@
-/* AREALIST.H: the list of all areas, their counters, and finding an area by its address: AREALIST.C */
+/* AREALIST.H: the part of AREAS.C that has the list of all areas and their counters, and finds an area by its address */
 #ifndef AREALIST_H
 #define AREALIST_H
 
 #include "AREAS.H"
 
-/* ---- AREALIST.C */
+/* ---- AREAS.C */
 #define MOST_AREAS	2515
 
 int far newAreas(void);			/* memory for maxAreas of them. 0, or: */

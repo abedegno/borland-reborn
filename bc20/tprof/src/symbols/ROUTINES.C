@@ -1,11 +1,19 @@
 /* tprof: ovr094 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr102 */
+/* tprofw bc30: seg017_0000 */
 /* ROUTINES.C: where routines begin and end, and lists of modules, units and routines by number, for the windows that show the
    program's parts.
 
    The symbol nearest to an address is looked for in three places: among the global symbols, among those of the module and
-   among the scopes, for nested procedures of Turbo Pascal. The best of the three is taken */
+   among the scopes, for nested procedures of Turbo Pascal. The best of the three is taken.
+
+   Turbo Profiler for Windows has this file, ISROUT.C, ROUTSYM.C, ROUTCNT.C, MODLINES.C, FINDNAME.C and BLOCKS.C as one module: their
+   calls of one another are near ones, which the compiler makes only within a file. The order of the functions there shows how this one
+   takes up the others. The variables of 3.0's TPROF.EXE say the same, see ROUTCNT.C. There #pragma codeseg would give each part its overlay */
+#ifdef TDW
+extern int foundMember;			/* match: in front of the headers, for the last place. ROUTCNT.C has it */
+#endif
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "OVERLAYS.H"
@@ -31,6 +39,11 @@
 
 #ifndef BC30				/* there ROUTCNT.C has it */
 char routineText[NAME_SIZE];
+#endif
+
+#ifdef TDW
+#include "ISROUT.C"
+#include "ROUTSYM.C"
 #endif
 
 /* which of the offsets is the largest: IN_ */
@@ -338,6 +351,10 @@ int far pascal addressText(address far *at, char *to, char what)
 	*to = 0;
 	return symbolicAddress(&where, to, what);
 }
+
+#ifdef TDW
+#include "ROUTCNT.C"
+#endif
 
 /* how many symbols of a module have an address */
 int far pascal symbolsInModule(int module)
@@ -655,6 +672,12 @@ int far lineCount(void)
 {
 	return headerOfSymbols.lines;
 }
+
+#ifdef TDW
+#include "MODLINES.C"
+#include "FINDNAME.C"
+#include "BLOCKS.C"
+#endif
 
 #ifdef BC30
 /* the number of the symbol that is routine NUMBER of MODULE. It goes on from the one that was asked for last. The first symbol

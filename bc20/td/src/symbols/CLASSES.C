@@ -9,6 +9,7 @@
 /* td bc30: ovr118 ovr120 */
 /* tprof bc30: seg016 */
 /* tdw bc30: seg041_0000 */
+/* tprofw bc30: seg016_0000 */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
    listClass(), and a member by its name from findClassMember() and staticInClass().

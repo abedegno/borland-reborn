@@ -10,7 +10,7 @@
 #include "VIDEO.H"
 #include "COMMANDS.H"
 #include "ASK.H"
-#if defined(BC30) && defined(TDW)		/* match: before RUN.H, for the order of the variables */
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)		/* match: before RUN.H, for the order of the variables */
 #include "LOADPROG.H"
 #endif
 #include "RUN.H"

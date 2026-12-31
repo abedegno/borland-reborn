@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr114 */
 /* tdw bc30: seg025_1472 */
+/* tprofw bc30: seg020_06A6 */
 /* td bc30: ovr162 */
 /* PAIRSORT.C: more functions for the lists of pairs of PAIRS.C. The first pair is number 1 */
 #include "CLIB.H"

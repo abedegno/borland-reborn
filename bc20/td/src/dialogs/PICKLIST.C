@@ -11,6 +11,8 @@
 /* tprof bc30 opts: -mm -O -d -Y */
 /* tdw bc30: seg042_0122 */
 /* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
+/* tprofw bc30: seg030_18E2 */
+/* tprofw bc30 opts: -mm -2 -WS -O -d -v */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog that is as large as the list needs. The lines come from functions of the
    caller */
 #include "DIALOG.H"

@@ -7,6 +7,7 @@
 /* td bc30: ovr148 */
 /* tprof bc30: ovr098 ovr099 seg015 */
 /* tdw bc30: seg010_0000 */
+/* tprofw bc30: seg015_0000 */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
 #include "PRIVATE.H"
@@ -56,7 +57,7 @@ PRIVATE char classWanted;		/* of a symbol. 0: anything but typedefs and tags; ot
 
 /* The profiler has SYMRECS.C and this file as one module, ovr088, and the functions that the timer needs stay in
    memory. It knows no Windows programs: the segments of its symbols are real ones, never numbers */
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(TDW)
 #include "SYMRECS.C"
 #pragma codeseg LINESEG_TEXT
 #define FOR_FILE			/* they are public there: each one has an overlay stub */
@@ -111,7 +112,7 @@ int far pascal compareWithSymbol(address *at, symbol far *s)
 	return 1;
 }
 
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(TDW)
 #pragma codeseg SEGMENT_TEXT "CODE"
 #endif
 /* the same for a segment: 0 when AT is in S */
@@ -150,17 +151,7 @@ segmentRecord far * far pascal whichSegment(address *at)
 			(comparison)compareWithSegment);
 }
 
-#ifdef PROFILER
-/* the timer found the program at AT: count it for the module */
-void far countAtAddress(address *at)
-{
-	segmentRecord far *s;
-
-	s = whichSegment(at);
-	if (s)
-		(*(symbolTable->moduleTicks + (s->module - 1)))++;
-}
-
+#if defined(PROFILER) && !defined(TDW)
 #pragma codeseg
 #endif
 
@@ -900,11 +891,16 @@ int far pascal rangeForLineAddress(address *at, unsigned *start, int *length)
 	return 0;
 }
 
-#ifdef PROFILER
-#ifdef BC30
+#if defined(TDW) || defined(TD286)
+#include "SYMBOLS.C"
+#include "NAMELIST.C"
+#endif
+#if defined(TDW) || defined(PROFILER) && defined(BC30)
 #define SYMRECS_END
 #include "SYMRECS.C"
 #endif
+
+#ifdef PROFILER
 /* what countAtAddress() has counted for MODULE */
 unsigned long far ticksForAModule(int module)
 {
@@ -919,6 +915,22 @@ void far resetAllTicksOfModules(void)
 		*p = 0;
 }
 
+#ifndef TDW
+#pragma codeseg SEGMENT_TEXT "CODE"
+#endif
+/* the timer found the program at AT: count it for the module */
+void far countAtAddress(address *at)
+{
+	segmentRecord far *s;
+
+	s = whichSegment(at);
+	if (s)
+		(*(symbolTable->moduleTicks + (s->module - 1)))++;
+}
+#ifndef TDW
+#pragma codeseg
+#endif
+
 #ifdef BC30
 /* the same as in SYMRECS.C */
 int far compilerOptionsOf(int module)
@@ -926,13 +938,4 @@ int far compilerOptionsOf(int module)
 	return headerOfSymbols.version > VERSION_3_00 ? *(int far *)recordAt(module, T_COMPILER_OPTIONS) : 0;
 }
 #endif
-#endif
-
-#if defined(TDW) || defined(TD286)
-#include "SYMBOLS.C"
-#include "NAMELIST.C"
-#endif
-#ifdef TDW
-#define SYMRECS_END
-#include "SYMRECS.C"
 #endif

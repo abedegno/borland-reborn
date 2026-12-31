@@ -1,4 +1,3 @@
-../tprof/src/areas/AREALIST.C
 ../tprof/src/areas/AREAS.C
 ../tprof/src/areas/AREAWIN.C
 ../tprof/src/collect/COLLECT.C

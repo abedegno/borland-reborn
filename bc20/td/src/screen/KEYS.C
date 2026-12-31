@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg034 */
 /* tdw bc30: seg030_0000 */
+/* tprofw bc30: seg026_010C */
 /* td bc30: seg015 */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */

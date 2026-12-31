@@ -7,6 +7,7 @@
 /* opts: -mm -O -d -Y -Z -r- */
 /* tprof bc30: seg056 */
 /* tdw bc30: seg005_18E6 */
+/* tprofw bc30: seg004_164A */
 /* td bc30: seg025 */
 /* CURSOR.C: the cursor and the pages of the screen, by the video BIOS */
 #include <dos.h>

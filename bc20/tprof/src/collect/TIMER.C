@@ -2,6 +2,8 @@
 /* opts: -mm -O -d -Z -k- -TjSMART -Tm5 */
 /* tprof bc30 opts: -mm -O -d -Z -r- -k- -TjSMART -Tm5 -B */
 /* tprof bc30: seg011 */
+/* tprofw bc30: seg013_0000 */
+/* tprofw bc30 opts: -mm -2 -O -d -Z -r- -k- -TjSMART -Tm5 -B */
 /* also at: 000E 0245 025D 032E 0339 0396 039E 0530 060D 0932 09D9 09E3 09EB */
 /* TIMER.C: the clock, and the changes between the profiler and the program. It is what HANDLERS.C and SWITCH.C are in Turbo
    Debugger, in one file.
@@ -11,6 +13,10 @@
    (startTicks) and as the first thing when it stops (endTicks).
    In passive mode the counter interrupts ticksPerSecond times a second, and timerHandler() has COLLECT.C look where the
    program is.
+
+   In Turbo Profiler for Windows, WINDEBUG.DLL runs the program: resumeWindows(), and the time between startTicks and endTicks
+   includes what Windows does to change over. resume() and the handlers for DOS (all but keyboardHandler()) are
+   still in it, but nothing there uses them; of the handlers only timerHandler() is put in place.
 
    -TjSMART gives TASM the short form of AND with a 32-bit register */
 #include <dos.h>
@@ -35,12 +41,19 @@ int stopChar;				/* what comes behind the state in a packet. Nothing reads it */
 #else
 char stopChar;
 #endif
+#ifdef TDW
+unsigned stackAtStart;			/* SP when the program was let go on */
+#endif
 char far *inInterrupt;
 unsigned stoppedStack, stoppedOffset;	/* SS and SP at the last stop; under the monitor they are not the program's */
 long countsPerTick;			/* of the timer in passive mode */
 unsigned exceptionNumber;
 unsigned errorCode;
+#ifdef TDW
+char costKnown;				/* findReadingCost() has run */
+#else
 char reportedFlow;
+#endif
 unsigned pspSS, pspSP;			/* PSP_STACK after the program was loaded */
 long countsForBios;			/* since the BIOS had its last tick */
 unsigned keptSP, savedSS;		/* the profiler's stack, while DOS loads the program */
@@ -59,7 +72,15 @@ unsigned keptSP, savedSS;		/* the profiler's stack, while DOS loads the program 
 #include "TIMER.H"
 #include "TOOLS.H"
 #include "VECTORS.H"
+#ifdef TDW
+#include "WINDEBUG.H"
+#endif
 
+#ifdef TDW				/* after 386 instructions: the processor that the compiler's own code is for */
+#define COMPILED_FOR	.286
+#else
+#define COMPILED_FOR	.8086
+#endif
 #define PIC		0x20		/* the interrupt controller */
 #define PIC_READ_IRR	0x0A		/* makes PIC give the interrupts that wait */
 #define TIMER_COUNT	0x40
@@ -162,6 +183,7 @@ static void near toProgram(void)
 	if (regsOfDebuggee.flags.trap)
 		maskKeyboard();
 	asm	cli
+#ifndef TDW
 	if (monitorRuns != 0) {
 		useProgramVectors();
 		asm	cli
@@ -172,6 +194,7 @@ static void near toProgram(void)
 	asm	mov	es:[PSP_STACK], ax
 	asm	mov	ax, DGROUP:pspSS
 	asm	mov	es:[PSP_STACK + 2], ax
+#endif
 }
 
 /* after it has stopped */
@@ -182,11 +205,13 @@ static void near toProfiler(void)
 		asm	and	al, 0FDh
 		asm	out	SPEAKER, al
 	}
+#ifndef TDW
 	if (monitorRuns != 0) {
 		saveProgramVectors();
 		useOwnVectors();
 		switchMonitor(0);
 	}
+#endif
 	asm	mov	al, byte ptr cs:_oldMask
 	asm	out	PIC_MASK, al
 	unmaskKeyboard();
@@ -245,7 +270,7 @@ void far stop(void)
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.edi, edi
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebp, ebp
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, esp
-		asm	.8086
+		asm	COMPILED_FOR
 	} else {
 		asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
 		asm	mov	word ptr DGROUP:regsOfDebuggee.ecx, cx
@@ -282,7 +307,7 @@ void far stop(void)
 		asm	mov	word ptr DGROUP:REGS_SS, dx
 		asm	.386
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
-		asm	.8086
+		asm	COMPILED_FOR
 	}
 	toProfiler();
 	reachedBreakpoint();
@@ -333,13 +358,14 @@ inDos:
 	asm	pop	ax
 	asm	iret
 	asm	public	_realDos
-	/* match: no values, here and below. TASM ends its record of data there, and the order of the relocations shows it */
+	/* match: the first three have no values, the others have. TASM ends its record of data at the first and begins the next at the others,
+	   and the order of the relocations in the three programs shows where */
 	asm	dosFlags	dw	?
 	asm	depth		db	?	/* calls of DOS that the program is in */
 	asm	_realDos	dd	?
-	asm	unused		db	?
-	asm	_biosModel	db	?
-	asm	_oldMask	db	?	/* the interrupt controller's, for the program */
+	asm	unused		db	0
+	asm	_biosModel	db	0
+	asm	_oldMask	db	0	/* the interrupt controller's, for the program */
 }
 
 /* not 0: the program is in DOS */
@@ -350,6 +376,7 @@ int far dosDepth(void)
 	/* match: the answer is in AX, with no return */
 }
 
+#ifndef TDW
 /* the key has been read */
 static void near endKey(void)
 {
@@ -459,6 +486,7 @@ secondTime:
 	asm	pop	es
 	asm	jmp	short leave
 }
+#endif
 
 /* INT 23h. DOS has called it, and is left for ever */
 void far breakKeyHandler(void)
@@ -541,12 +569,14 @@ void far programTerminated(void)
 
 /* ---- the program on the other machine */
 
+#ifndef TDW
 /* it goes on after it has told something */
 static void near answerRemote(void)
 {
 	send.length = 0;
 	transmitWholePacket();
 }
+#endif
 
 void far callTarget(void)
 {
@@ -560,6 +590,7 @@ void far callTarget(void)
 	target->goOn();
 }
 
+#ifndef TDW
 /* lets the program run on the other machine, and deals with what comes from there. Does not return */
 void far resumeRemote(void)
 {
@@ -642,6 +673,7 @@ void far resumeRemote(void)
 #endif
 	}
 }
+#endif
 
 /* goes on with the program */
 void far resume(void)
@@ -667,7 +699,7 @@ void far resume(void)
 		if (monitorRuns == 0) {
 			asm	cli
 			asm	mov	esp, dword ptr DGROUP:regsOfDebuggee.esp
-			asm	.8086		/* match: after the brace it stops the optimiser */
+			asm	COMPILED_FOR		/* match: after the brace it stops the optimiser */
 		}
 	} else {
 		asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
@@ -712,6 +744,35 @@ byMonitor:
 	asm	int	MONITOR
 }
 
+#ifdef TDW
+/* goOn() of localTarget: lets Windows run the program until something stops it. Does not return */
+void far resumeWindows(void)
+{
+	if (!costKnown && profileMode == MODE_ACTIVE)
+		findReadingCost();
+	if (measureFromHere != 0) {
+		clockTarget = &startTicks;
+		readClock();
+	}
+	asm	mov	DGROUP:stackAtStart, sp
+	programState = runToEvent();
+	if (programState == PS_EXCEPTION) {
+		exceptionNumber = eventSegment;
+		errorCode = eventOffset;
+	}
+	asm	mov	sp, DGROUP:ownSP
+	asm	mov	bp, 0
+	asm	push	bp
+	asm	mov	bp, sp
+	if (measureFromHere != 0) {
+		clockTarget = &endTicks;
+		readClock();
+		measureFromHere = 0;
+	}
+	reachedBreakpoint();
+}
+#endif
+
 /* IRQ 0 in passive mode. The BIOS gets its ticks as often as it expects them, and COLLECT.C the place where the program is:
    not when the interrupt has come in the profiler itself */
 void far timerHandler(void)
@@ -725,6 +786,10 @@ void far timerHandler(void)
 	asm	mov	ds, ax
 	if ((countsForBios = countsForBios + countsPerTick) >= TIMER_ROUND) {
 		countsForBios -= TIMER_ROUND;
+#ifdef TDW
+		asm	pushf
+		asm	call	dword ptr DGROUP:timerBefore
+#else
 		if (monitorRuns != 0) {
 			asm	push	bx
 			asm	mov	bl, MONITOR_CALL
@@ -734,6 +799,7 @@ void far timerHandler(void)
 			asm	pushf
 			asm	call	dword ptr DGROUP:biosTimerHandler
 		}
+#endif
 	} else {
 		asm	sti
 		asm	mov	al, 20h
@@ -757,7 +823,7 @@ void far timerHandler(void)
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.edi, edi
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.ebp, ebp
 			asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, esp
-			asm	.8086
+			asm	COMPILED_FOR
 		} else {
 			asm	mov	word ptr DGROUP:regsOfDebuggee.eax, ax
 			asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
@@ -775,6 +841,17 @@ void far timerHandler(void)
 		asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 		asm	mov	ax, ds
 		asm	mov	es, ax
+#ifdef TDW
+		asm	mov	ss, ax		/* the profiler's stack, 1K below what runToEvent() has in use */
+		asm	mov	ax, DGROUP:stackAtStart
+		asm	sub	ax, 400h
+		asm	mov	sp, ax
+		asm	mov	bp, 0
+		asm	push	bp
+		asm	mov	bp, sp
+		asm	sti
+		sampleProgram();
+#else
 		asm	cmp	DGROUP:monitorRuns, 0	/* the monitor may have changed the stack already */
 		asm	je	ownStack
 		asm	mov	dx, ss
@@ -791,6 +868,7 @@ stackDone:
 		sampleProgram();
 		if (monitorRuns != 0)
 			switchMonitor(1);
+#endif
 		asm	cli
 		asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
 		asm	mov	si, word ptr DGROUP:regsOfDebuggee.esi
@@ -810,6 +888,10 @@ stackDone:
 		asm	cli
 		programRunning = 1;
 	}
+#ifdef TDW
+	asm	pop	ds
+	asm	iret
+#else
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	pop	ds
 	asm	jne	byMonitor
@@ -818,6 +900,7 @@ byMonitor:
 	asm	push	bx
 	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
+#endif
 }
 
 /* interrupts per second; below 19 the timer runs as slowly as it can, 18.2 times. bug (seen by running): the divisor goes
@@ -884,7 +967,8 @@ ok:
 	return 0;
 }
 
-/* lets the hardware make another NMI */
+/* lets the hardware make another NMI. bug (read, not run): for Windows detectCpu() does not read the computer's model, so an AT
+   is treated here as an XT */
 void far allowNmi(void)
 {
 	if (noNmi != 0)
@@ -926,10 +1010,12 @@ void far detectCpu(void)
 						   order of the relocations */
 
 	monitorRuns = 0;
+#ifndef TDW
 	asm	mov	ax, 0FFFFh
 	asm	mov	es, ax
 	asm	mov	al, es:[0Eh]
 	asm	mov	byte ptr cs:_biosModel, al
+#endif
 	asm	push	sp			/* the 286 and later push it as it was before */
 	asm	pop	ax
 	asm	cmp	ax, sp
@@ -968,6 +1054,7 @@ same:
 	asm	popfd
 	asm	mov	esp, edx
 	asm	push	ax
+#ifndef TDW
 	asm	xor	bx, bx			/* INT 0FFh: the monitor takes it; without one it goes to noMonitor */
 	asm	mov	es, bx
 	asm	push	word ptr es:[3FCh]
@@ -982,9 +1069,10 @@ same:
 	asm	add	sp, 6			/* what the interrupt has pushed */
 	asm	pop	word ptr es:[3FEh]
 	asm	pop	word ptr es:[3FCh]
+#endif
 	asm	pop	ax
 	asm	jmp	short done
-	asm	.8086
+	asm	COMPILED_FOR
 old:
 	asm	mov	ax, 1
 	asm	mov	cl, 32			/* the 186 shifts by 32 & 31 */
@@ -1174,6 +1262,46 @@ noTick:
 	asm	popf
 }
 
+#ifdef TDW
+#define BIOS_SEGMENT	0x40
+#define BIOS_TICKS	0x6C
+
+/* a program that stops at once */
+void far stopAtOnce(void)
+{
+	asm	int	3
+}
+
+/* measures what is between two readings when the program does nothing: Windows runs stopAtOnce(). Again, when a tick was near */
+void far findReadingCost(void)
+{
+	static struct regs kept;
+	char tick;
+
+	biosTicks = (unsigned far *)(((long)lowSelector(BIOS_SEGMENT) << 16) + BIOS_TICKS);
+	kept = regsOfDebuggee;
+	*(void (far **)(void))&programCounter = stopAtOnce;
+	measureFromHere = 1;
+	useTimerForClock();
+	do {
+		tick = 0;
+		clockTarget = &endTicks;
+		asm	cli
+		readClockHere();
+		programRunning = 0;
+		runToEvent();
+		clockTarget = &startTicks;
+		readClockHere();
+		asm	and	al, 1
+		asm	mov	tick, al
+		asm	sti
+	} while (tick != 0);
+	readingCost = (int)startTicks - (int)endTicks;
+	useTimerForBios();
+	costKnown = 1;
+	regsOfDebuggee = kept;
+}
+#else
 /* measures what is between two readings when the program does nothing: instructions like those that resume() has behind
    the first one and stop() before the second. Again, when a tick was near */
 void far findReadingCost(void)
@@ -1235,6 +1363,7 @@ noMonitorHere:
 		useTimerForBios();
 	}
 }
+#endif
 
 /* the stack to use when the monitor stops the program in an interrupt that is measured, before any other is known */
 void far keepOwnStack(void)

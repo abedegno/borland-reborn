@@ -12,7 +12,7 @@
 /* gets each block's number, where it begins, and what the caller of the walk has for it. 0: do not go on */
 typedef int (far *blockVisitor)();
 
-/* ---- BLKCOUNT.C: the counts. AREALIST.C has the memory for them */
+/* ---- AREAS.C: the counts */
 extern unsigned char countBits;		/* the size of each count: 1, 8 or 16 */
 extern unsigned mostCount;		/* a block that was reached so often is done: its INT 3 goes */
 

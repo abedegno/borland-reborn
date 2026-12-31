@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg043 */
 /* tdw bc30: seg001_1BD4 */
+/* tprofw bc30: seg033_05D8 */
 /* td bc30: ovr088 */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>
@@ -13,7 +14,7 @@
 
 /* variables that the headers declare */
 char tablesInFile, symbolsInEms, symbolPageCount;
-#ifdef TDW			/* in TD286.EXE SYMLOAD.C has it */
+#if defined(TDW) && !defined(BC30)	/* later, and in TD286.EXE, SYMLOAD.C has it */
 tableBlock *tableBlocks[TABLES];
 #endif
 

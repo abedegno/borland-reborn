@@ -3,6 +3,7 @@
 ; /* tprof bc30: seg055 */
 ; /* tdw: seg034_1B5C */
 ; /* tdw bc30: seg044_0000 */
+; /* tprofw bc30: seg037_1370 */
 ; /* td286: seg114 */
 ; /* td286 bc30: seg121 */
 ; /* opts: /mx /m */

@@ -1,5 +1,6 @@
 /* tprof bc30: ovr079 */
 /* opts: -mm -O -d -Y -Z */
+/* tprofw bc30: seg041_04C4 */
 /* MSGCOUNT.C: counts the messages that come to window procedures. Each area that is one has a list of what is counted for it: a message, or
    all messages of a class. At first it has the nine classes; the user chooses others in a dialog. The counters are in runCounters[], as those
    of the areas */

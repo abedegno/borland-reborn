@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr118 */
 /* tdw bc30: seg028_0328 */
+/* tprofw bc30: seg023_0000 */
 /* td bc30: ovr076 */
 /* FILENAME.C: names of files and their parts, and the directories where a file may be */
 #include <dir.h>

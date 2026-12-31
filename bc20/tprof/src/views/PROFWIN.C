@@ -1,6 +1,7 @@
 /* tprof: ovr079 ovr080 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr088 ovr089 */
+/* tprofw bc30: seg011_0000 */
 /* PROFWIN.C: the Execution Profile window. The upper pane has the totals, the lower one a line for each area with its time or its
    calls as a number, in per cent and as a bar. The functions of the panes are in an overlay of their own */
 #include "AREALIST.H"
@@ -111,8 +112,22 @@ char secondLine;			/* SHOW_BOTH: the line with the time, which has no name */
 char printsBoth;			/* SHOW_BOTH is printed: printOneArea() is called twice for each area */
 char lastModeUsed;			/* profileMode of the run whose counts there are (MODE_) */
 
-/* ---- the panes */
+#ifndef TDW
+#pragma codeseg
+#endif
+
+#ifdef BC30
+char * far pascal displayName(profileData *d)
+{
+	return (d->messages == 0 ? displayTexts : messageTexts)[d->shownAs];
+}
+#endif
+
+#ifndef TDW
 #pragma codeseg PROFPANE_TEXT
+#endif
+
+/* ---- the panes */
 
 void far disposeProfile(window *w)
 {
@@ -494,17 +509,12 @@ void far pascal selectAreaInProfile(area far *a)
 	}
 }
 
+#ifndef TDW
 #pragma codeseg
+#endif
 
 /* ---- the window */
 
-#ifdef BC30
-char * far pascal displayName(profileData *d)
-{
-	return (d->messages == 0 ? displayTexts : messageTexts)[d->shownAs];
-}
-
-#endif
 int far pascal newProfileWindow(place *size, int areaNumber, int height)
 {
 	rectangle frame;
@@ -755,7 +765,7 @@ int far gotoSelected(window *w)
 #endif
 
 /* ---- the order of the lines. A and B point to numbers from 1 */
-typedef int (far *comparer)(void *a, void *b);
+typedef int (far *comparer)(int *a, int *b);
 #define AREA(n)		areaAtPlace(*(n) - 1)
 #define GREATEST_FIRST(a, b)	((a) == (b) ? 0 : (a) > (b) ? -1 : 1)
 
@@ -910,9 +920,11 @@ int far sortModulesTimes(int *a, int *b)
 	return difference == 0 ? 0 : difference < 0 ? -1 : 1;
 }
 
+#ifndef TDW
 /* SORT_FREQUENCY */
-comparer countOrder = (comparer)orderByCalls, averageOrder = (comparer)compareAveragePerCall,
-	longestOrder = (comparer)compareLongestCalls, timeOrder = (comparer)orderTheTimes;
+comparer countOrder = orderByCalls, averageOrder = compareAveragePerCall,
+	longestOrder = compareLongestCalls, timeOrder = orderTheTimes;
+#endif
 
 #ifdef BC30
 /* a line for an area or, with 0 for A, for a message: whether there is one, and what it changes in the sums and greatest numbers */
@@ -1026,43 +1038,47 @@ void far pascal collectAreas(window *w)
 		if (d->shownAs == SHOW_MODULES)
 			switch (d->sortedBy) {
 			case SORT_NAME:
-				compare = (comparer)compareByName;
+				compare = compareByName;
 				break;
 			case SORT_ADDRESS:
-				compare = (comparer)compareByNumber;
+				compare = compareByNumber;
 				break;
 			case SORT_FREQUENCY:
-				compare = (comparer)sortModulesTimes;
+				compare = sortModulesTimes;
 				break;
 			}
 		else
 			switch (d->sortedBy) {
 			case SORT_NAME:
-				compare = (comparer)compareTheByName;
+				compare = compareTheByName;
 				break;
 			case SORT_ADDRESS:
-				compare = (comparer)compareThePlaces;
+				compare = compareThePlaces;
 				break;
 			case SORT_FREQUENCY:
+#ifdef TDW
+				compare = d->shownAs == SHOW_COUNTS ? orderByCalls : d->shownAs == SHOW_PER_CALL ? compareAveragePerCall
+					: d->shownAs == SHOW_LONGEST ? compareLongestCalls : orderTheTimes;
+#else
 				compare = d->shownAs == SHOW_COUNTS ? countOrder : d->shownAs == SHOW_PER_CALL ? averageOrder
 					: d->shownAs == SHOW_LONGEST ? longestOrder : timeOrder;
+#endif
 				break;
 			}
 	else
 		switch (d->sortedBy) {
 		case SORT_NAME:
-			compare = (comparer)compareMessages;
+			compare = compareMessages;
 			break;
 		case SORT_ADDRESS:
-			compare = (comparer)compareMessagePlaces;
+			compare = compareMessagePlaces;
 			break;
 		case SORT_FREQUENCY:
-			compare = d->shownAs == SHOW_COUNTS ? (comparer)orderByMessages : d->shownAs == SHOW_PER_CALL
-				? (comparer)compareAveragePerMessage : d->shownAs == SHOW_LONGEST ? (comparer)compareLongestMessages
-				: (comparer)orderMessageTimes;
+			compare = d->shownAs == SHOW_COUNTS ? orderByMessages : d->shownAs == SHOW_PER_CALL ? compareAveragePerMessage
+				: d->shownAs == SHOW_LONGEST ? compareLongestMessages : orderMessageTimes;
 			break;
 		}
-	quickSort(d->shown->items, d->shown->count, sizeof(int), compare);
+	quickSort(d->shown->items, d->shown->count, sizeof(int), (int (far *)(void *, void *))compare);
 	staleProfile = 0;
 	if (selected)
 		selectAreaInProfile(selected);
@@ -1155,27 +1171,27 @@ void far pascal collectAreas(window *w)
 	if (d->shownAs == SHOW_MODULES)
 		switch (d->sortedBy) {
 		case SORT_NAME:
-			compare = (comparer)compareByName;
+			compare = compareByName;
 			break;
 		case SORT_ADDRESS:
-			compare = (comparer)compareByNumber;
+			compare = compareByNumber;
 			break;
 		case SORT_FREQUENCY:
-			compare = (comparer)sortModulesTimes;
+			compare = sortModulesTimes;
 		}
 	else
 		switch (d->sortedBy) {
 		case SORT_NAME:
-			compare = (comparer)compareTheByName;
+			compare = compareTheByName;
 			break;
 		case SORT_ADDRESS:
-			compare = (comparer)compareThePlaces;
+			compare = compareThePlaces;
 			break;
 		case SORT_FREQUENCY:
 			compare = d->shownAs == SHOW_COUNTS ? countOrder : d->shownAs == SHOW_PER_CALL ? averageOrder
 				: d->shownAs == SHOW_LONGEST ? longestOrder : timeOrder;
 		}
-	quickSort(d->shown->items, d->shown->count, sizeof(int), compare);
+	quickSort(d->shown->items, d->shown->count, sizeof(int), (int (far *)(void *, void *))compare);
 	staleProfile = 0;
 	if (selected)
 		selectAreaInProfile(selected);
@@ -1439,10 +1455,12 @@ int far displayOrderEvent(dialog *d, int item, int event)
 #endif
 		d->first = p->shownAs + ITEM_DISPLAY;
 #ifdef BC30
+#ifndef TDW
 		if (!isWindows())
 			setItemOff(d, ITEM_MESSAGES);
 		else
 			refreshItem(d, ITEM_MESSAGES);
+#endif
 		break;
 	case DE_CHANGED:
 		switch (item) {

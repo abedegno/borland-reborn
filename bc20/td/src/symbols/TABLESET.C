@@ -4,13 +4,19 @@
 /* td bc30: ovr199 */
 /* tprof bc30: seg007 */
 /* tdw bc30: seg046_1D8A */
+/* tprofw bc30: seg003_15A8 */
 /* TABLESET.C: puts the current symbol table away, so that that of another module can take its place, and takes it again.
-   No code calls these functions */
+   No code of the debuggers calls these functions */
 #include <dos.h>
 #include <alloc.h>
 #include "SYMBOLS.H"
 #include "SYMLOAD.H"
 #include "LOADPROG.H"
+#if defined(TDW) && defined(PROFILER)
+#include "AREALIST.H"
+#include "AREAWIN.H"
+#include "ROUTINES.H"
+#endif
 
 #if !defined(BC30) || defined(TD286)
 static
@@ -37,6 +43,11 @@ void far putTableAway(savedTable TABLE_FAR **to, char *program)
 	memcpy(t->blocks, tableBlocks, sizeof(tableBlocks));
 #endif
 	t->program = copyText(program);
+#if defined(TDW) && defined(PROFILER)
+	t->profile = newProfile();
+	t->areasRequests = areasRequests;
+	t->globalModules = globalModules;
+#endif
 }
 
 void far useSavedTable(savedTable TABLE_FAR *t)
@@ -54,6 +65,11 @@ void far useSavedTable(savedTable TABLE_FAR *t)
 		farMemmove(tableBlocks, t->blocks, sizeof(tableBlocks));
 #endif
 		fetchSelectors(t->program);
+#if defined(TDW) && defined(PROFILER)
+		useProfile(t->profile);
+		areasRequests = t->areasRequests;
+		globalModules = t->globalModules;
+#endif
 		forgetLastFound();
 		startSorting(t->sorting);
 	}
@@ -75,6 +91,10 @@ void far forgetSavedTable(savedTable TABLE_FAR *t)
 	if (t == currentTable)
 		currentTable = 0;
 	dispose(t->program);
+#if defined(TDW) && defined(PROFILER)
+	dispose(t->profile);
+	useProfile(0);
+#endif
 	freeFarBlock(t);
 #else
 	dispose(t->program);

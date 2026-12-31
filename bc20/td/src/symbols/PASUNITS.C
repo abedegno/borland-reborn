@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr139 */
 /* tdw bc30: seg016_0E5A */
+/* tprofw bc30: seg033_09A8 */
 /* td bc30: ovr166 */
 /* PASUNITS.C: Turbo Pascal: the symbols of its units, values of sets and files, and where a run-time error was */
 #include <dos.h>

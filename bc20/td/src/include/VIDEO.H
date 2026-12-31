@@ -136,7 +136,6 @@ extern unsigned char far *biosEquipment;	/* 0040:0010 */
 void far int10(void);
 #if defined(TDW) || defined(TD286)
 void far realInt10(void);		/* IDADAPT.ASM: the BIOS's own, in real mode. In TDW, SI is the segment for ES */
-extern unsigned planeSegment;		/* the selector of the adapter's graphics memory */
 #endif
 void far pascal screenOff(videoState *v);
 void far pascal screenOn(videoState *v);

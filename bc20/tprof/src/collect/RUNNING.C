@@ -1,6 +1,7 @@
 /* tprof: seg004 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg004 */
+/* tprofw bc30: seg008_10D2 */
 /* RUNNING.C: lets the program run, and shows what was found when it stops. It is what is left here of RUN.C of Turbo Debugger: a
    program that is profiled only runs freely */
 #include <dos.h>
@@ -67,6 +68,16 @@ char *stateTexts[] = {			/* by PS_ */
 };
 int runsWanted = 1;
 
+#ifdef TDW
+/* Windows changes the process itself: nothing is left to do here */
+unsigned far getPsp(void)
+{
+}
+
+void far pascal setPsp(unsigned psp)
+{
+}
+#else
 unsigned far getPsp(void)
 {
 	union REGS r;
@@ -86,6 +97,7 @@ void far pascal setPsp(unsigned psp)
 		intdos(&r, &r);
 	}
 }
+#endif
 
 void far pascal switchPsp(unsigned psp)
 {
@@ -151,8 +163,10 @@ void far runProgram(void)
 {
 	regsOfDebuggee.flags.trap = 0;
 	lastModeUsed = profileMode;
+#ifndef TDW
 	if (linkOpen)
 		sendProgramState();
+#endif
 	startRunning();
 }
 
@@ -199,11 +213,14 @@ static void near pascal nextRun(int state)
 #endif
 void far pascal stopForUser(int state)
 {
+#ifndef TDW
 	address at;
+#endif
 	union REGS r;
 	window *front = 0;
 	window *profile;
 
+#ifndef TDW
 	if (!linkOpen)
 		pspNow = getPsp();
 	else {
@@ -213,6 +230,7 @@ void far pascal stopForUser(int state)
 			programCounter = at;
 	}
 	switchPsp(ourPsp);
+#endif
 #ifdef BC30
 	formatTime(scratch);
 #endif
@@ -234,10 +252,16 @@ void far pascal stopForUser(int state)
 	}
 	if (profileMode == MODE_COVERAGE) {
 		findMostHits();
+#ifndef TDW
 		staleCoverage = staleSums = staleOverlays = 1;
+#endif
 	} else
 #endif
+#ifdef TDW
+	staleProfile = staleCallers = 1;
+#else
 	staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
+#endif
 	takeScreenBack();
 	showMouse();
 	programState = state;

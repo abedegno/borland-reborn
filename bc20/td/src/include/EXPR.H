@@ -204,19 +204,19 @@ extern typeBuffer *nextOwnType;	/* in parserTypes */
 #define pendingNode	pendingOperand
 #define pendingFlags	flagsOfStep
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern char skipDepth;		/* how many operators are being worked out */
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern char postIncrement;	/* 1 or -1 for a ++ or -- behind an operand, or 0 */
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern address currentObject;	/* the object whose member was named last */
 #endif
 #ifdef BC30
 extern char newPointer;		/* the pointer behind .* is a TID_MEMBER_POINTER, and not a TID_TO_MEMBER */
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern int currentClass;
 #endif
 extern char everywhere;		/* names are looked for in all scopes */
@@ -445,11 +445,11 @@ int far pascal textToBytes(char *text);	/* also in ASK.H */
 int far pascal typeNamed(char *text);
 #ifdef BC30
 #ifndef TD286
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern char keepAddress;		/* of a name without a type: gives its address, not an int. It is EXPRTEXT.C's, as the order in memory shows */
 #endif
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern char resultBuffer[];		/* match: declared here for the order in memory; only EXPRTEXT.C uses it */
 #endif
 #endif

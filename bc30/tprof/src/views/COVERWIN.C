@@ -1,5 +1,6 @@
 /* tprof bc30: ovr147 ovr148 ovr149 ovr150 */
 /* opts: -mm -O -d -Y -Z */
+/* tprofw bc30: seg039_0000 */
 /* COVERWIN.C: the Coverage window. Its upper pane has the modules that the user has chosen, the lower one what of them was reached: a line for
    each block, or only for those that were never reached, or for each routine or module. The panes, the printing and the counting have
    overlays of their own */
@@ -110,7 +111,9 @@ place leastCoverage = { 30, 5 }, usualCoverage = { 50, 8 };
 windowType coverageWindow = { &leastCoverage, SET_DATA, WB_SINGLE, placeCoveragePanes, disposeCoverage, W_COVERAGE, sizeof(coverageData), 387 };
 
 /* ---- the panes */
+#ifndef TDW
 #pragma codeseg COVERPANE_TEXT
+#endif
 
 void far showCoverageSpecs(window *w, int what)
 {
@@ -381,7 +384,9 @@ int far countCoverageLines(void)
 		return countShownGlobals() + routinesShown;
 }
 
+#ifndef TDW
 #pragma codeseg
+#endif
 
 /* ---- the window */
 
@@ -620,100 +625,10 @@ int far followBlockSource(window *w)
 	return showSourceOf(w, 0);
 }
 
-int far hasBlocks(void)
-{
-	if (blockTotal == 0) {
-		showMessage(&errors[NO_COVERAGE]);
-		return 0;
-	}
-	return 1;
-}
-
-void far coverModule(int module)
-{
-	coverageSpec *s;
-
-	s = newZeroed(sizeof(coverageSpec));
-	if (!coverageSpecs)
-		coverageSpecs = newList(0);
-	else
-		disposeItems(coverageSpecs);
-	s->without = 0;
-	s->module = module ? module : ALL_MODULES;
-	addItem(coverageSpecs, s);
-	specsChanged = 1;
-	changedKind(W_COVERAGE);
-	redrawAreas();
-}
-
-int far placeOfModule(int module)
-{
-	coveredModule **p;
-	unsigned n;
-
-	if (coveredModules)
-		for EACH_ITEM(coveredModule, coveredModules, p, n)
-			if ((*p)->module == module)
-				return n;
-	return 0;
-}
-
-int far pascal selectedBlockAddress(window *w, address *to)
-{
-	int n;
-
-	if (w->pane == COVERAGE_PANE) {
-		n = DATA(w)->lines->line;
-		if (grouping == GROUP_BLOCKS) {
-			if (onlyUnreached == 0)
-				shownBlockAddress(n, to);
-			else
-				unreachedAddress(n, to);
-			return 1;
-		} else if (grouping == GROUP_ROUTINES) {
-			int module;
-			int routine;
-
-			routine = shownRoutine(n, &module);
-			addressOfNumbered(routine, to);
-			return 1;
-		}
-	}
-	return 0;
-}
-
-int far setMostCount(unsigned most)
-{
-	int before = countBits;
-
-	mostCount = most;
-	countBits = most == 1 ? 1 : most > 0xFF ? 16 : 8;
-	onlyUnreached = countBits == 1 ? 1 : 0;
-	return countBits != before ? 1 : 0;
-}
-
-/* bug (read, not run): the block's number in the symbol table becomes the number of the line, which is right only while the window has all
-   modules, in their order */
-void far selectBlockAt(address *at)
-{
-	window *w;
-	coverageData *d;
-	int block;
-
-	if ((w = findKind(W_COVERAGE)) != 0) {
-		d = w->data;
-		if (grouping == GROUP_BLOCKS) {
-			block = blockAt(at, 0);
-			if (onlyUnreached == 1 || lineOrder == BY_COUNT)
-				return;
-			d->lines->top = d->lines->line = block;
-			drawCoverageWindow(w);
-		}
-	}
-}
-
 /* ---- printing */
+#ifndef TDW
 #pragma codeseg COVERPRINT_TEXT
+#endif
 
 static void near pascal printBlockLine(int n, int room, char *line)
 {
@@ -816,73 +731,42 @@ void far pascal printCoverage(window *w)
 	}
 }
 
-/* ---- in the files .tfa */
+#ifndef TDW
+#pragma codeseg
+#endif
 
-int far pascal readCoverageSpecs(int file)
+/* ---- the modules that are covered */
+
+int far hasBlocks(void)
 {
-	int id;
-	int length;
-	int failed = 0;
-
-	if (profileMode == MODE_COVERAGE) {
-		if (!coverageSpecs)
-			coverageSpecs = newList(0);
-		else
-			disposeItems(coverageSpecs);
-		specsChanged = 1;
-	}
-	while ((id = readHeader(file, &length)) != AR_COVERAGE_END) {
-		int done = 0;
-
-		if (profileMode == MODE_COVERAGE)
-			if (id == AR_COVERAGE_SPEC) {
-				coverageSpec s;
-				coverageSpec *made;
-
-				readRecordFromFile(file, done = smaller(length, sizeof(coverageSpec)), &s);
-				if (done == sizeof(coverageSpec)) {
-					made = newZeroed(sizeof(coverageSpec));
-					*made = s;
-					addItem(coverageSpecs, made);
-				}
-			} else if (id == AR_COVERAGE_MOST) {
-				unsigned before = mostCount;
-
-				readRecordFromFile(file, done = smaller(length, sizeof(mostCount)), &mostCount);
-				setMostCount(mostCount);
-				if (mostCount != before)
-					useAreaLimit(0, 0, 1);
-			} else {
-				failed = 1;
-				break;
-			}
-		if (!skipRecord(file, length - done))
-			failed = 1;
-	}
-	specsChanged = 1;
-	changedKind(W_COVERAGE);
-	return failed;
-}
-
-int far pascal saveCoverageSpecs(int file)
-{
-	int n;
-	coverageSpec *s;
-
-	if (coverageSpecs) {
-		writeRecordToFile(file, AR_COVERAGE, 0, 0);
-		writeRecordToFile(file, AR_COVERAGE_MOST, sizeof(mostCount), &mostCount);
-		for (n = 1; listCount(coverageSpecs) >= n; n++) {
-			s = listItem(coverageSpecs, n);
-			writeRecordToFile(file, AR_COVERAGE_SPEC, sizeof(coverageSpec), s);
-		}
-		return writeRecordToFile(file, AR_COVERAGE_END, 0, 0);
+	if (blockTotal == 0) {
+		showMessage(&errors[NO_COVERAGE]);
+		return 0;
 	}
 	return 1;
 }
 
+void far coverModule(int module)
+{
+	coverageSpec *s;
+
+	s = newZeroed(sizeof(coverageSpec));
+	if (!coverageSpecs)
+		coverageSpecs = newList(0);
+	else
+		disposeItems(coverageSpecs);
+	s->without = 0;
+	s->module = module ? module : ALL_MODULES;
+	addItem(coverageSpecs, s);
+	specsChanged = 1;
+	changedKind(W_COVERAGE);
+	redrawAreas();
+}
+
 /* ---- the counts for the window */
+#ifndef TDW
 #pragma codeseg COVERCOUNT_TEXT
+#endif
 
 /* a blockVisitor */
 int far countBlockOfModule(int block, address *at, coveredModule *m)
@@ -983,7 +867,143 @@ int far specCount(void)
 	return listCount(coverageSpecs);
 }
 
+/* ---- in the files .tfa */
+#ifndef TDW
+#pragma codeseg COVERPRINT_TEXT
+#endif
+
+int far pascal readCoverageSpecs(int file)
+{
+	int id;
+	int length;
+	int failed = 0;
+
+	if (profileMode == MODE_COVERAGE) {
+		if (!coverageSpecs)
+			coverageSpecs = newList(0);
+		else
+			disposeItems(coverageSpecs);
+		specsChanged = 1;
+	}
+	while ((id = readHeader(file, &length)) != AR_COVERAGE_END) {
+		int done = 0;
+
+		if (profileMode == MODE_COVERAGE)
+			if (id == AR_COVERAGE_SPEC) {
+				coverageSpec s;
+				coverageSpec *made;
+
+				readRecordFromFile(file, done = smaller(length, sizeof(coverageSpec)), &s);
+				if (done == sizeof(coverageSpec)) {
+					made = newZeroed(sizeof(coverageSpec));
+					*made = s;
+					addItem(coverageSpecs, made);
+				}
+			} else if (id == AR_COVERAGE_MOST) {
+				unsigned before = mostCount;
+
+				readRecordFromFile(file, done = smaller(length, sizeof(mostCount)), &mostCount);
+				setMostCount(mostCount);
+				if (mostCount != before)
+					useAreaLimit(0, 0, 1);
+			} else {
+				failed = 1;
+				break;
+			}
+		if (!skipRecord(file, length - done))
+			failed = 1;
+	}
+	specsChanged = 1;
+	changedKind(W_COVERAGE);
+	return failed;
+}
+
+int far pascal saveCoverageSpecs(int file)
+{
+	int n;
+	coverageSpec *s;
+
+	if (coverageSpecs) {
+		writeRecordToFile(file, AR_COVERAGE, 0, 0);
+		writeRecordToFile(file, AR_COVERAGE_MOST, sizeof(mostCount), &mostCount);
+		for (n = 1; listCount(coverageSpecs) >= n; n++) {
+			s = listItem(coverageSpecs, n);
+			writeRecordToFile(file, AR_COVERAGE_SPEC, sizeof(coverageSpec), s);
+		}
+		return writeRecordToFile(file, AR_COVERAGE_END, 0, 0);
+	}
+	return 1;
+}
+
+#ifndef TDW
 #pragma codeseg
+#endif
+
+int far placeOfModule(int module)
+{
+	coveredModule **p;
+	unsigned n;
+
+	if (coveredModules)
+		for EACH_ITEM(coveredModule, coveredModules, p, n)
+			if ((*p)->module == module)
+				return n;
+	return 0;
+}
+
+int far pascal selectedBlockAddress(window *w, address *to)
+{
+	int n;
+
+	if (w->pane == COVERAGE_PANE) {
+		n = DATA(w)->lines->line;
+		if (grouping == GROUP_BLOCKS) {
+			if (onlyUnreached == 0)
+				shownBlockAddress(n, to);
+			else
+				unreachedAddress(n, to);
+			return 1;
+		} else if (grouping == GROUP_ROUTINES) {
+			int module;
+			int routine;
+
+			routine = shownRoutine(n, &module);
+			addressOfNumbered(routine, to);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+int far setMostCount(unsigned most)
+{
+	int before = countBits;
+
+	mostCount = most;
+	countBits = most == 1 ? 1 : most > 0xFF ? 16 : 8;
+	onlyUnreached = countBits == 1 ? 1 : 0;
+	return countBits != before ? 1 : 0;
+}
+
+/* bug (read, not run): the block's number in the symbol table becomes the number of the line, which is right only while the window has all
+   modules, in their order */
+void far selectBlockAt(address *at)
+{
+	window *w;
+	coverageData *d;
+	int block;
+
+	if ((w = findKind(W_COVERAGE)) != 0) {
+		d = w->data;
+		if (grouping == GROUP_BLOCKS) {
+			block = blockAt(at, 0);
+			if (onlyUnreached == 1 || lineOrder == BY_COUNT)
+				return;
+			d->lines->top = d->lines->line = block;
+			drawCoverageWindow(w);
+		}
+	}
+}
 
 /* ---- "Display" */
 #define ITEM_WHICH	1
@@ -1058,7 +1078,10 @@ int far coverageDisplayEvent(dialog *d, int item, int event, window **w)
 		selectRadioButton(d, ITEM_WHICH, onlyUnreached);
 		selectRadioButton(d, ITEM_GROUPING, grouping);
 		selectRadioButton(d, ITEM_SORT, lineOrder);
-		setSorting(d, mostCount == 1 || onlyUnreached == 1 || grouping != GROUP_BLOCKS ? 0 : 1);
+		if (mostCount == 1 || onlyUnreached == 1 || grouping != GROUP_BLOCKS)
+			setSorting(d, 0);
+		else
+			setSorting(d, 1);
 		if (grouping == GROUP_BLOCKS) {
 			d->first = onlyUnreached + ITEM_WHICH;
 			setWhich(d, 1);

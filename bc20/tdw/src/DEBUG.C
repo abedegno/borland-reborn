@@ -1,6 +1,7 @@
 /* tdw: seg037_0000 */
 /* opts: -mm -O -d */
 /* tdw bc30: seg047_0000 */
+/* tprofw bc30: seg040_0000 */
 /* DEBUG.C: the debugged program. WINDEBUG.DLL does the work: it has one entry, which gets a block that is like that of
    DosPtrace() in OS/2, with registers of 32 bits. WREMOTE has the same source with other names for what it calls
    (../../wremote/src/DEBUG.C) */

@@ -1,8 +1,10 @@
 /* tprof: ovr066 ovr067 ovr068 */
 /* tprof bc30: ovr074 ovr075 ovr076 */
+/* tprofw bc30: seg007_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* MAINCMDS.C: the menus of the menu line and the commands in them that do not belong to one window, "About" and "Get info";
    the keys that work in every window; and the statistics files, .tfs. The keys and the files have an overlay each.
+   Turbo Profiler for Windows has no commands for files, interrupts, overlays and the shell of DOS.
    From 3.0 on also what belongs to the libraries of a Windows program: a symbol table and a file .tfa for each */
 #define IN_MAINCMDS
 #include <dir.h>
@@ -54,6 +56,9 @@
 #include "SHELL.H"
 #include "TEXTS.H"
 #include "TOOLS.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 
 /* numbers in the tables of MESSAGES.H */
 #define CANNOT_CREATE	21		/* "Can't open file %s", as 23 */
@@ -139,9 +144,11 @@ menuItem MENU_FAR viewItems[] = {
 	{ BY_VERSION("Module...         F3", "Module...           "), 'M', DO_HOT(BY_VERSION(showOther, askForModuleOrDll), HK_MODULE), BY_VERSION(69, 72), 0, 0, MI_CLOSES_HOT, HT_VIEW_MODULE },
 	{ profileWindowTitle, 'E', DO(openResult), BY_VERSION(71, 74), 0, 0, MI_CLOSES, HT_VIEW_PROFILE },
 	{ callersTitle, 'C', DO(openCallerList), BY_VERSION(68, 71), 0, 0, MI_CLOSES, HT_VIEW_CALLERS },
+#ifndef TDW
 	{ overlaysTitle, 'O', DO(openOverlayStatistics), BY_VERSION(73, 76), 0, 0, MI_CLOSES, HT_VIEW_OVERLAYS },
 	{ interruptsTitle, 'I', DO(viewInterrupts), BY_VERSION(70, 73), 0, 0, MI_CLOSES, HT_VIEW_INTERRUPTS },
 	{ filesTitle, 'F', DO(showProgramFiles), BY_VERSION(349, 355), 0, 0, MI_CLOSES, HT_VIEW_FILES },
+#endif
 	{ areasTitle, 'A', DO(viewAreaAtCursor), BY_VERSION(67, 70), 0, 0, MI_CLOSES, HT_VIEW_AREAS },
 	{ routinesTitle, 'R', DO(viewRoutineWindow), BY_VERSION(300, 308), 0, 0, MI_CLOSES, HT_VIEW_ROUTINES },
 	{ disassemblyTitle, 'D', DO(showACpu), BY_VERSION(329, 335), 0, 0, MI_CLOSES, HT_VIEW_DISASSEMBLY },
@@ -155,10 +162,12 @@ menuItem MENU_FAR viewItems[] = {
 menu MENU_FAR statisticsMenu = PULLED(statisticsItems);
 menuItem MENU_FAR statisticsItems[] = {
 	{ "Callers              ", 'C', SETTING(toggleCallersOption, callerState), BY_VERSION(82, 85), 0, 0, MI_SETTING, HT_COLLECT_CALLERS },
+#ifndef TDW
 	{ "Files                ", 'F', SETTING(toggleFileReads, filesText), BY_VERSION(83, 86), 0, 0, MI_SETTING, HT_COLLECT_FILES },
 	{ "Interrupts           ", 'I', SETTING(switchInterruptStatistics, interruptOnState), BY_VERSION(84, 87), 0, 0, MI_SETTING,
 		HT_COLLECT_INTERRUPTS },
 	{ "Overlays             ", 'O', SETTING(toggleOverlaysCounts, overlaysSetting), BY_VERSION(85, 88), 0, 1, MI_SETTING, HT_COLLECT_OVERLAYS },
+#endif
 	{ "Profiling options", 'P', DO_ASKS(setProfiling), BY_VERSION(264, 271), 0, 0, MI_CLOSES, HT_PROFILING_OPTIONS },
 	{ "Accumulation         ", 'A', SETTING(toggleCollecting, collectingSetting), BY_VERSION(86, 89), 0, 0, MI_SETTING, HT_ACCUMULATION },
 	{ deleteAllText, 'D', DO(clearAllCounters), BY_VERSION(87, 90), 0, 1, MI_CLOSES, HT_DELETE_ALL },
@@ -189,7 +198,9 @@ menuItem MENU_FAR diskItems[] = {
 	{ "Open", 'O', DO_ASKS(askProgram), BY_VERSION(61, 64), 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(enterDirectoryNow), BY_VERSION(240, 247), 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
 	{ "Get info", 'G', DO_ASKS(viewSystemInformation), BY_VERSION(241, 248), 0, 0, MI_CLOSES, HT_FILE_GET_INFO },
+#ifndef TDW
 	{ "DOS shell", 'D', DO(openShell), BY_VERSION(63, 66), 0, 0, MI_CLOSES, HT_FILE_DOS_SHELL },
+#endif
 	{ BY_VERSION("Quit     Alt-X", "Quit          "), 'Q', DO_HOT(leave, HK_LEAVE), BY_VERSION(64, 67), 0, 0, MI_CLOSES, HT_FILE_QUIT },
 	{ 0 }
 };
@@ -268,7 +279,11 @@ hint arrowKeys[] = {			/* shown while Shift is down */
 
 /* ---- "About" */
 
+#ifdef TDW
+char productText[] = "Turbo Profiler for Windows";
+#else
 char productText[] = "Turbo Profiler ";
+#endif
 char versionText[] = BY_VERSION("Version 1.11", "Version 2.0");
 char copyrightText[] = " Copyright (c) 1990,91";
 char companyText[] = "Borland International";
@@ -276,7 +291,11 @@ char authorsText[] = "Written by Chris & Rich Williams";
 /* no code refers to it: perhaps a mark by which another program finds the place in the file. What the numbers mean is not
    known */
 #ifdef BC30
+#ifdef TDW
+char programMark[] = "$*$*$*\1\101\0\2TURBOPROFILER";
+#else
 char programMark[] = "$*$*$*\1\074\0\2TURBOPROFILER";
+#endif
 #else
 char programMark[] = "$*$*$*\1\030\5\1TURBOPROFILER";
 #endif
@@ -317,243 +336,10 @@ void far showAbout(void)
 		runDialogBox(&aboutDialog, (dialogHandler)useAboutEvent, 0);
 }
 
-/* ---- commands of the Window, File and View menus */
-
-void far restoreClosed(void)
-{
-	if (!undoClose())
-		shortBeep();
-}
-
-void far openShell(void)
-{
-	runInShell(0, 1);
-}
-
-int far chooseFromList(void)
-{
-	window *w;
-
-	if ((w = pickWindow()) != 0) {
-		bringToFront(w);
-		return 1;
-	}
-	return 0;
-}
-
-#ifdef BC30
-/* with the routines of the module that the current window shows, when the program has not come to one.
-   bug (read, not run): whether that window has an address is not looked at; without one AT is whatever was on the stack */
-int far viewRoutineWindow(void)
-{
-	address at;
-	int module;
-
-	addressOfThisWindow(frontWindow, &at);
-	openRoutineWindow(0);
-	if (programPlace.module == 0 && findKind(W_VARIABLES) && (module = moduleNumberOfCode(&at)) != 0)
-		listRoutinesOfModule(frontWindow, module);
-	return 1;
-}
-#else
-int far viewRoutineWindow(void)
-{
-	openRoutineWindow(0);
-}
-#endif
-
-/* these three begin at the area of the place that the current window shows */
-int far viewAreaAtCursor(void)
-{
-	address at;
-#ifndef BC30
-	area far *a;
-#endif
-	int opened;
-	int found;
-#ifdef BC30				/* match: its place on the stack */
-	area far *a;
-#endif
-
-	found = addressOfThisWindow(frontWindow, &at);
-	if ((opened = makeAreasWindow(0)) != 0 && found && (a = findArea(&at)) != 0)
-		selectArea(frontWindow, a);
-	return opened;
-}
-
-int far openResult(void)
-{
-	address at;
-	area far *a;
-	counter far *c;
-
-	if (addressOfThisWindow(frontWindow, &at) && (a = findArea(&at)) != 0) {
-		c = COUNTER_OF(a);
-		if (c->calls || c->time) {
-			newProfileWindow(0, areaNumber(a), 0);
-			return;				/* match: without a value */
-		}
-	}
-	openProfileWindow(0);
-}
-
-/* for a line in a routine, the callers are those of the routine */
-int far openCallerList(void)
-{
-	address at;
-	area far *a;
-
-	if (addressOfThisWindow(frontWindow, &at) && (a = findArea(&at)) != 0) {
-		if (a->options.returns == RETURNS_NEVER) {
-			address begin;
-
-			begin = a->at;
-			if (backToRoutine(&begin))
-				a = findArea(&begin);
-		}
-		if (a) {
-			counter far *c;
-
-			c = COUNTER_OF(a);
-			if (c->callers) {
-				advanceCursorPlace();
-				showTheCallersOfArea(0, areaNumber(a));
-				return;			/* match: without a value */
-			}
-		}
-	}
-	openACallersWindow(0);
-}
-
-int far openOverlayStatistics(void)
-{
-#ifdef BC30
-	if (!hasProgramName()) {
-		showMessage(&errors[NO_PROGRAM]);
-		return 0;
-	}
-#endif
-	openOverlayWindow(0);
-}
-
-int far viewInterrupts(void)
-{
-	openInterruptWindow(0);
-}
-
-int far showProgramFiles(void)
-{
-	openFilesWindow(0);
-}
-
-/* a source file shows as its module; for another the File window is used that is there */
-int far viewAnyFile(void)
-{
-	char *name;
-	int module;
-
-#ifdef BC30
-	name = askFileToView();
-	if (name) {
-		module = moduleNamed(name);
-		if (module) {
-#else
-	if ((name = askFileToView()) != 0) {
-		if ((module = moduleNamed(name)) != 0) {
-#endif
-			module = viewModuleNumber(module);
-			dispose(name);
-			return module;
-		}
-		if (showKind(W_FILE)) {
-			viewAnotherFile(name);
-			return;				/* match: without a value */
-		}
-		return newFileWindow(name, 0);
-	}
-	return 0;
-}
-
-#ifdef BC30
-int far viewCoverage(void)
-{
-	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM]);
-	else if (hasBlocks())
-		return newCoverageWindow(0, 0);
-	return 0;
-}
-#endif
-
-void far restoreUsualLayout(void)
-{
-	eraseAllWindows();
-	showNewProgram(0);
-}
-
-int far showAgain(void)
-{
-#ifndef BC30
-	programShown = 1;
-	redraw = 1;
-#endif
-	hideMouse();
-	showProgramScreen();
-	showOwnScreen();
-	showMouse();
-#ifdef BC30
-	if (frontWindow)
-		tellPane(PS_ENTER);
-#else
-	programShown = 0;
-#endif
-	return 0;
-}
-
-/* ---- "Change dir" */
-
-/* 0 when it worked; the drive is the old one again otherwise */
-int far changeToDirectory(char *name)
-{
-	char failed = 0;
-	char oldDrive = getdisk();
-	char onlyDrive = 0;
-	char drive;
-
-	dropBackslash(name);
-	if (strlen(name) > 1 && name[1] == ':') {
-		drive = name[0];
-		onlyDrive = name[2] == 0;
-		drive -= drive >= 'a' && drive <= 'z' ? 'a' : 'A';
-		setdisk(drive);
-		if (getdisk() != drive)
-			failed = 1;
-	}
-	if (!failed && !onlyDrive)
-		failed = chdir(name);
-	if (failed)
-		setdisk(oldDrive);
-	return failed;
-}
-
-int far enterDirectoryNow(void)
-{
-	char *current;
-	char *name;
-
-	current = 0;
-	currentPathName(&current);
-	if ((name = askLine(&headings[TITLE_DIRECTORY], current)) != 0) {
-		if (changeToDirectory(name))
-			showMessage(&errors[NO_PATH]);
-		dispose(name);
-	}
-	dispose(current);
-	return 0;
-}
-
 /* ---- the keys that work in every window, and Shift with an arrow, which moves the cursor freely inside the window */
+#ifndef TDW
 #pragma codeseg HOTKEYS_TEXT
+#endif
 
 #define K_SHIFT_F10	0x15D
 
@@ -891,88 +677,186 @@ void far closeCurrentWindow(void)
 	} else
 		shortBeep();
 }
+#ifndef TDW
+#pragma codeseg
+#endif
 
-/* everything that was collected goes away; the areas stay */
-void far resetTheCounters(void)
+/* ---- commands of the Window, File and View menus */
+
+void far restoreClosed(void)
 {
-	window *w;
-	int i;
-#ifndef BC30
-	counter far *c;
-#endif
-
-	clearTotalTime();
-	finishedRunTotal = 0;
-	resetAllTicksOfModules();
-#ifdef BC30
-	emptyTheProfile();
-	if (profileMode == MODE_COVERAGE) {
-		clearBlockCounts();
-		staleCoverage = 1;
-		changedKind(W_COVERAGE);
-		redrawAreas();
-	} else {
-#endif
-	for (i = 0; i < areaTotal; i++) {
-#ifdef BC30
-		counter far *c;
-
-#endif
-		c = COUNTER_OF(areaAtPlace(i));
-		c->calls = 0;
-		c->time = 0;
-		c->longest = 0;
-		c->timeBefore = 0;
-		c->longestCall = 0;
-		c->callers = 0;			/* forgetPaths() below takes back the memory of all of them */
-	}
-#ifdef BC30
-	{
-		int n;
-
-		firstMessage();
-		while ((n = nextMessage()) != 0) {
-			counter far *c;
-
-			c = &runCounters[n];
-			c->calls = 0;
-			c->time = 0;
-			c->longest = 0;
-			c->longestCall = 0;
-		}
-	}
-#endif
-	if ((w = findKind(W_PROFILE)) != 0)
-		if (!(w->flags & WF_ICON)) {
-			refreshWholeProfile(w);
-			changeOfKind(w, W_PROFILE);
-		} else
-			staleProfile = 1;
-	if ((w = findKind(W_CALLERS)) != 0)
-		refreshCallersWindow(w);
-	forgetFiles();
-#ifdef BC30
-	}
-#endif
-	resetOverlays();
-	clearInterruptCounts();
-	forgetPaths();
+	if (!undoClose())
+		shortBeep();
 }
 
-int far clearAllCounters(void)
+/* no item of Turbo Profiler for Windows calls it */
+void far openShell(void)
 {
-#ifdef BC30
-	redraw = 1;
-#endif
-	resetTheCounters();
-	forgetPaths();
-	redraw = 1;
+	runInShell(0, 1);
+}
+
+int far chooseFromList(void)
+{
+	window *w;
+
+	if ((w = pickWindow()) != 0) {
+		bringToFront(w);
+		return 1;
+	}
 	return 0;
 }
 
+#ifdef BC30
+/* with the routines of the module that the current window shows, when the program has not come to one.
+   bug (read, not run): whether that window has an address is not looked at; without one AT is whatever was on the stack */
+int far viewRoutineWindow(void)
+{
+	address at;
+	int module;
+
+	addressOfThisWindow(frontWindow, &at);
+	openRoutineWindow(0);
+	if (programPlace.module == 0 && findKind(W_VARIABLES) && (module = moduleNumberOfCode(&at)) != 0)
+		listRoutinesOfModule(frontWindow, module);
+	return 1;
+}
+#else
+int far viewRoutineWindow(void)
+{
+	openRoutineWindow(0);
+}
+#endif
+
+/* these three begin at the area of the place that the current window shows */
+int far viewAreaAtCursor(void)
+{
+	address at;
+#ifndef BC30
+	area far *a;
+#endif
+	int opened;
+	int found;
+#ifdef BC30				/* match: its place on the stack */
+	area far *a;
+#endif
+
+	found = addressOfThisWindow(frontWindow, &at);
+	if ((opened = makeAreasWindow(0)) != 0 && found && (a = findArea(&at)) != 0)
+		selectArea(frontWindow, a);
+	return opened;
+}
+
+int far openResult(void)
+{
+	address at;
+	area far *a;
+	counter far *c;
+
+	if (addressOfThisWindow(frontWindow, &at) && (a = findArea(&at)) != 0) {
+		c = COUNTER_OF(a);
+		if (c->calls || c->time) {
+			newProfileWindow(0, areaNumber(a), 0);
+			return;				/* match: without a value */
+		}
+	}
+	openProfileWindow(0);
+}
+
+/* for a line in a routine, the callers are those of the routine */
+int far openCallerList(void)
+{
+	address at;
+	area far *a;
+
+	if (addressOfThisWindow(frontWindow, &at) && (a = findArea(&at)) != 0) {
+		if (a->options.returns == RETURNS_NEVER) {
+			address begin;
+
+			begin = a->at;
+			if (backToRoutine(&begin))
+				a = findArea(&begin);
+		}
+		if (a) {
+			counter far *c;
+
+			c = COUNTER_OF(a);
+			if (c->callers) {
+				advanceCursorPlace();
+				showTheCallersOfArea(0, areaNumber(a));
+				return;			/* match: without a value */
+			}
+		}
+	}
+	openACallersWindow(0);
+}
+
+#ifndef TDW
+int far openOverlayStatistics(void)
+{
+#ifdef BC30
+	if (!hasProgramName()) {
+		showMessage(&errors[NO_PROGRAM]);
+		return 0;
+	}
+#endif
+	openOverlayWindow(0);
+}
+
+int far viewInterrupts(void)
+{
+	openInterruptWindow(0);
+}
+
+int far showProgramFiles(void)
+{
+	openFilesWindow(0);
+}
+#endif
+
+/* a source file shows as its module; for another the File window is used that is there */
+int far viewAnyFile(void)
+{
+	char *name;
+	int module;
+
+#ifdef BC30
+	name = askFileToView();
+	if (name) {
+		module = moduleNamed(name);
+		if (module) {
+#else
+	if ((name = askFileToView()) != 0) {
+		if ((module = moduleNamed(name)) != 0) {
+#endif
+			module = viewModuleNumber(module);
+			dispose(name);
+			return module;
+		}
+		if (showKind(W_FILE)) {
+			viewAnotherFile(name);
+			return;				/* match: without a value */
+		}
+		return newFileWindow(name, 0);
+	}
+	return 0;
+}
+
+#ifdef BC30
+int far viewCoverage(void)
+{
+	if (!hasProgramName())
+		showMessage(&errors[NO_PROGRAM]);
+	else if (hasBlocks())
+		return newCoverageWindow(0, 0);
+	return 0;
+}
+#endif
+
 /* ---- the statistics files. A file .tfs begins with statisticsMark as a file .tfa with areasFileText, and has all
    that such a file has (AREAWIN.C). Then come these, records as in a configuration file: a number, a length and the bytes */
+#ifndef TDW
 #pragma codeseg STATFILE_TEXT
+#endif
 
 #define SF_BEGIN	0x2000
 #define SF_AREAS	0x2001		/* how many there are */
@@ -1065,9 +949,11 @@ int far saveStatistics(void)
 #endif
 					}
 					writeRecordToFile(file, SF_END, 0, 0);
+#ifndef TDW
 					writeInterruptCounts(file);
 					writeOverlayLoads(file);
 					writeFiles(file);
+#endif
 					writeRecordToFile(file, SF_NO_MORE, 0, 0);
 					close(file);	/* bug (read, not run): only here; it stays open after an error */
 				}
@@ -1236,7 +1122,11 @@ int far restoreStatistics(void)
 #else
 			} while (!failed && !ended);
 #endif
+#ifdef TDW
+			staleProfile = staleCallers = 1;
+#else
 			staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
+#endif
 			validCounters = COUNTERS_MATCHED;
 			if ((w = findKind(W_PROFILE)) != 0) {
 				area far *a = 0;
@@ -1261,6 +1151,7 @@ int far restoreStatistics(void)
 			unloadProgram();
 			programPsp = psp;
 			programState = PS_ENDED;
+#ifndef TDW
 			if ((next = readHeader(file, &length)) == COUNTS_BEGIN) {
 				failed = readInterruptCounts(file);
 				next = readHeader(file, &length);
@@ -1273,6 +1164,7 @@ int far restoreStatistics(void)
 				failed = readFiles(file);
 				next = readHeader(file, &length);
 			}
+#endif
 finish:
 			close(file);
 #ifdef BC30
@@ -1296,12 +1188,171 @@ finish:
 		return 1;
 	return 0;
 }
+
+#ifndef TDW
+#pragma codeseg HOTKEYS_TEXT
+#endif
+/* everything that was collected goes away; the areas stay */
+void far resetTheCounters(void)
+{
+	window *w;
+	int i;
+#ifndef BC30
+	counter far *c;
+#endif
+
+	clearTotalTime();
+	finishedRunTotal = 0;
+	resetAllTicksOfModules();
+#ifdef BC30
+	emptyTheProfile();
+	if (profileMode == MODE_COVERAGE) {
+		clearBlockCounts();
+		staleCoverage = 1;
+		changedKind(W_COVERAGE);
+		redrawAreas();
+	} else {
+#endif
+	for (i = 0; i < areaTotal; i++) {
+#ifdef BC30
+		counter far *c;
+
+#endif
+		c = COUNTER_OF(areaAtPlace(i));
+		c->calls = 0;
+		c->time = 0;
+		c->longest = 0;
+		c->timeBefore = 0;
+		c->longestCall = 0;
+		c->callers = 0;			/* forgetPaths() below takes back the memory of all of them */
+	}
+#ifdef BC30
+	{
+		int n;
+
+		firstMessage();
+		while ((n = nextMessage()) != 0) {
+			counter far *c;
+
+			c = &runCounters[n];
+			c->calls = 0;
+			c->time = 0;
+			c->longest = 0;
+			c->longestCall = 0;
+		}
+	}
+#endif
+	if ((w = findKind(W_PROFILE)) != 0)
+		if (!(w->flags & WF_ICON)) {
+			refreshWholeProfile(w);
+			changeOfKind(w, W_PROFILE);
+		} else
+			staleProfile = 1;
+	if ((w = findKind(W_CALLERS)) != 0)
+		refreshCallersWindow(w);
+#ifndef TDW
+	forgetFiles();
+#endif
+#ifdef BC30
+	}
+#endif
+#ifndef TDW
+	resetOverlays();
+	clearInterruptCounts();
+#endif
+	forgetPaths();
+}
+
+int far clearAllCounters(void)
+{
+#ifdef BC30
+	redraw = 1;
+#endif
+	resetTheCounters();
+	forgetPaths();
+	redraw = 1;
+	return 0;
+}
+#ifndef TDW
 #pragma codeseg
+#endif
+
+void far restoreUsualLayout(void)
+{
+	eraseAllWindows();
+	showNewProgram(0);
+}
+
+int far showAgain(void)
+{
+#ifndef BC30
+	programShown = 1;
+	redraw = 1;
+#endif
+	hideMouse();
+	showProgramScreen();
+	showOwnScreen();
+	showMouse();
+#ifdef BC30
+	if (frontWindow)
+		tellPane(PS_ENTER);
+#else
+	programShown = 0;
+#endif
+	return 0;
+}
+
+/* ---- "Change dir" */
+
+/* 0 when it worked; the drive is the old one again otherwise */
+int far changeToDirectory(char *name)
+{
+	char failed = 0;
+	char oldDrive = getdisk();
+	char onlyDrive = 0;
+	char drive;
+
+	dropBackslash(name);
+	if (strlen(name) > 1 && name[1] == ':') {
+		drive = name[0];
+		onlyDrive = name[2] == 0;
+		drive -= drive >= 'a' && drive <= 'z' ? 'a' : 'A';
+		setdisk(drive);
+		if (getdisk() != drive)
+			failed = 1;
+	}
+	if (!failed && !onlyDrive)
+		failed = chdir(name);
+	if (failed)
+		setdisk(oldDrive);
+	return failed;
+}
+
+int far enterDirectoryNow(void)
+{
+	char *current;
+	char *name;
+
+	current = 0;
+	currentPathName(&current);
+	if ((name = askLine(&headings[TITLE_DIRECTORY], current)) != 0) {
+		if (changeToDirectory(name))
+			showMessage(&errors[NO_PATH]);
+		dispose(name);
+	}
+	dispose(current);
+	return 0;
+}
 
 /* ---- "Get info". The dialog's width is that of the text for the program's state */
 
+#ifndef TDW
 char clockShown;			/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
+#endif
 #define CLOCK_NEW	(-1)
+#ifdef BC30
+#define HELP_GET_INFO	249		/* number of a help text */
+#endif
 
 #define ITEM_PROGRAM	1
 #define ITEM_STATE	3
@@ -1317,6 +1368,7 @@ char clockShown;			/* what formatTime() gave when the line with the time was mad
 #define MOST_WIDTH	65
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
+#ifndef TDW
 extern dialogItem systemLines[];
 dialog systemDialog = { { 0, 2 }, { 0, 19 }, 1, 0, 0, ITEM_INFO_OK, "System information", systemLines };
 dialogItem systemLines[] = {
@@ -1343,7 +1395,6 @@ dialogItem systemLines[] = {
 	{ DI_LINE, { 18, 12 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 13 }, { 0, 0 }, INFO_LINE, 0 },
 #ifdef BC30
-#define HELP_GET_INFO	249		/* number of a help text */
 	{ DI_BUTTON, { 2, 15 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'K', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 16, 15 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, HELP_GET_INFO, HT_HELP },
 #else
@@ -1407,8 +1458,11 @@ int far infoAnswer(dialog *d, int item, int event)
 	return 0;
 }
 
+#endif
+
 #ifdef BC30
-/* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
+/* the same for a program of Windows, whose numbers come from WREMOTE on the other machine, or in Turbo Profiler for Windows from
+   Windows itself */
 #define ITEM_GLOBAL_MEMORY	5	/* four lines */
 #define ITEM_WINDOWS_DOS	10
 #define ITEM_WINDOWS_TIME	11
@@ -1433,6 +1487,7 @@ dialogItem windowsLines[] = {
 	{ DI_END }
 };
 
+#ifndef TDW
 /* what WREMOTE answers where TDREMOTE gives a memoryInfo */
 typedef struct {
 	int dosVersion;
@@ -1444,18 +1499,29 @@ typedef union {
 	memoryInfo dos;
 	windowsMemory windows;
 } anyMemory;
+#endif
 
 int far windowsAnswer(dialog *d, int item, int event)
 {
 	int width;
 	int n;
+#ifdef TDW
+	windowsMemory info;
+#define ABOUT_WINDOWS	info
+#else
 	anyMemory info;
+#define ABOUT_WINDOWS	info.windows
+#endif
 	char text[122];
 
 	switch (event) {
 	case DE_PREPARE:
 		windowsClock = CLOCK_NEW;
+#ifdef TDW
+		memoryInWindows(&info);
+#else
 		readMemoryInfo(&info.dos);
+#endif
 		stateText(text);
 		width = strlen(text) + 10;
 		clamp(&width, LEAST_WIDTH, MOST_WIDTH);
@@ -1465,11 +1531,11 @@ int far windowsAnswer(dialog *d, int item, int event)
 		setItemString(d, ITEM_PROGRAM, scratch);
 		setItemString(d, ITEM_STATE, text);
 		setItemString(d, ITEM_GLOBAL_MEMORY, "Mode       :%s",
-			info.windows.largeFrame ? "Large frame" : info.windows.smallFrame ? "Small frame" : "    Non-EMS");
-		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", info.windows.banked >> 10);
-		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", info.windows.notBanked >> 10);
-		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", info.windows.largest >> 10);
-		setItemString(d, ITEM_WINDOWS_DOS, "%d.%2.2d", info.windows.dosVersion & 0xFF, (unsigned)info.windows.dosVersion >> 8);
+			ABOUT_WINDOWS.largeFrame ? "Large frame" : ABOUT_WINDOWS.smallFrame ? "Small frame" : "    Non-EMS");
+		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", ABOUT_WINDOWS.banked >> 10);
+		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", ABOUT_WINDOWS.notBanked >> 10);
+		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", ABOUT_WINDOWS.largest >> 10);
+		setItemString(d, ITEM_WINDOWS_DOS, "%d.%2.2d", ABOUT_WINDOWS.dosVersion & 0xFF, (unsigned)ABOUT_WINDOWS.dosVersion >> 8);
 		return 1;
 	case DE_DONE:
 		return 0;
@@ -1487,20 +1553,37 @@ int far windowsAnswer(dialog *d, int item, int event)
 int far viewSystemInformation(void)
 {
 #ifdef BC30
+#ifndef TDW
 	if (windowsProgram && linkOpen)
+#endif
 		runDialogBox(&windowsDialog, (dialogHandler)windowsAnswer, 0);
+#endif
+#ifndef TDW
+#ifdef BC30
 	else
 #endif
-	runDialogBox(&systemDialog, (dialogHandler)infoAnswer, 0);
+		runDialogBox(&systemDialog, (dialogHandler)infoAnswer, 0);
+#endif
 	return 1;
 }
 
 /* ---- "Display options" */
 
+#ifdef TDW
+#define ITEM_OK		5
+#else
 #define ITEM_OK		8
+#endif
 extern dialogItem screenItems[];
 dialog screenDialog = { { 0, 0 }, { 50, 9 }, 1, 0, 0, ITEM_OK, "Display options", screenItems };
 dialogItem screenItems[] = {
+#ifdef TDW
+	{ DI_TEXT, { 1, 0 }, { 21, 1 }, BOX, "Screen lines" },
+#define ITEM_LINES	1
+#define ITEM_MANY_LINES	2
+#define ITEM_TABS	3
+#define ITEM_NAMES	4
+#else
 	{ DI_TEXT, { 1, 0 }, { 21, 2 }, BOX, "Display swapping" },
 #define ITEM_SWAPPING	1
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_GROUP | DF_STOP, "None", 'N', { 0 }, BY_VERSION(250, 257), HT_SCREEN_SWAPPING },
@@ -1508,11 +1591,12 @@ dialogItem screenItems[] = {
 	{ DI_TEXT, { 1, 4 }, { 21, 1 }, BOX, "Screen lines" },
 #define ITEM_LINES	4
 #define ITEM_MANY_LINES	5
+#define ITEM_TABS	6
+#define ITEM_NAMES	7
+#endif
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, DF_GROUP | DF_STOP, "25", '2', { 0 }, BY_VERSION(251, 258), HT_SCREEN_LINES },
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "43/50", '4', { 0 }, BY_VERSION(251, 258), HT_SCREEN_LINES },
-#define ITEM_TABS	6
 	{ DI_INPUT, { 27, 0 }, { 20, 1 }, DF_GROUP | DF_STOP, "Tab size", 'T', INPUT_OF(0, PASTE_ANY), BY_VERSION(252, 259), HT_TAB_SIZE },
-#define ITEM_NAMES	7
 	{ DI_INPUT, { 27, 3 }, { 20, 1 }, DF_GROUP | DF_STOP, "Width of names", 'W', INPUT_OF(0, PASTE_ANY), BY_VERSION(249, 256), HT_NAME_WIDTH },
 	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, BY_VERSION('k', 'K'), { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 11, 7 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
@@ -1539,13 +1623,17 @@ int far setTabs(window *w)
 int far displayBoxHandler(dialog *d, int item, int event)
 {
 	int size;
+#ifndef TDW
 	int swapping;
+#endif
 	window *w;
 	int width;
 
 	switch (event) {
 	case DE_PREPARE:
+#ifndef TDW
 		selectRadioButton(d, ITEM_SWAPPING, screenSwapping != 0);
+#endif
 		selectRadioButton(d, ITEM_LINES, manyLines);
 		enterNumber(d, ITEM_TABS, tabSize);
 		enterNumber(d, ITEM_NAMES, nameWidth);
@@ -1556,7 +1644,9 @@ int far displayBoxHandler(dialog *d, int item, int event)
 		return 1;
 	case DE_DONE:
 		if (item == ITEM_OK) {
+#ifndef TDW
 			swapping = whichIsOn(d, ITEM_SWAPPING);
+#endif
 #ifdef BC30
 			size = inputNumber(d, ITEM_TABS);
 			if (size < 1 || size > WIDEST_TAB) {
@@ -1583,7 +1673,9 @@ int far displayBoxHandler(dialog *d, int item, int event)
 				setFewLines();
 			}
 			tabSize = size;
+#ifndef TDW
 			screenSwapping = swapping;
+#endif
 			if (nameWidth != width) {
 				nameWidth = width;
 				if ((w = findKind(W_CALLERS)) != 0) {
@@ -1591,7 +1683,11 @@ int far displayBoxHandler(dialog *d, int item, int event)
 					showTitle(w);
 				}
 			}
+#ifdef TDW
+			staleProfile = staleCallers = 1;
+#else
 			staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
+#endif
 			writeHeading();
 			changedKind(W_EVERY);
 			findWindow((windowTest)setTabs, 0);
@@ -1632,7 +1728,7 @@ void far showACpu(window *w)
 	makeCpuWindow(&code, 0, kind);
 }
 
-/* ---- the Statistics menu: what is collected besides the times */
+/* ---- the Statistics menu: what is collected besides the times. In Turbo Profiler for Windows only the callers are in it */
 
 int far toggleCallersOption(void)
 {
@@ -1641,6 +1737,7 @@ int far toggleCallersOption(void)
 	return 0;
 }
 
+#ifndef TDW
 int far toggleFileReads(void)
 {
 	wantedKinds.files = 1 - wantedKinds.files;
@@ -1662,6 +1759,7 @@ int far toggleOverlaysCounts(void)
 		wantedKinds.overlays = 1 - wantedKinds.overlays;
 	return 0;
 }
+#endif
 
 char * far callerState(void)
 {
@@ -1757,6 +1855,10 @@ int far profilingHandler(dialog *d, int item, int event, countersBefore *before)
 			enterNumber(d, ITEM_PROCEDURES, mostWindowProcedures);
 		else
 			setItemOff(d, ITEM_PROCEDURES);
+#ifdef TDW
+		if (isEnhancedMode())
+			setItemOff(d, ITEM_PASSIVE);
+#endif
 		if (profileMode != MODE_PASSIVE)
 			setItemOff(d, ITEM_CLOCK);
 		else
@@ -2098,8 +2200,10 @@ int far loadTableOf(char *name, int *message)
 	case SYMBOLS_LOADED:
 		if (isWindows())
 			fetchSelectors(name);
+#ifndef TDW
 		else
 			shiftSymbols(pspNow + (exeFile ? EXE_IMAGE : 0));
+#endif
 		break;
 	case SYMBOLS_NEWER:
 		found = WRONG_LINKER;
@@ -2213,7 +2317,9 @@ static void far getSymbols(void)
 			addExt(longer, ".tds");
 			name = longer;
 		}
+#ifndef TDW
 		returnMemory();
+#endif
 		loadNewTable(name, 1);
 		dispose(name);
 	}
@@ -2231,6 +2337,7 @@ void far loadDllInScratch(void)
 	afterNewSymbolTable();
 }
 
+#ifndef TDW
 /* greys what is not to be had with a Windows program: files, interrupts and overlays */
 #define VIEW_OVERLAYS	3		/* and the next two */
 #define COLLECT_FILES	1
@@ -2245,4 +2352,5 @@ void far disableMenuCommands(void)
 		statisticsMenu.items[COLLECT_FILES + 2].flags |= MF_DISABLED;
 	}
 }
+#endif
 #endif

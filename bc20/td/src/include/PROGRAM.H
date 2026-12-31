@@ -36,7 +36,7 @@ extern struct regs registersWere;	/* those of the program before it ran last. ma
 #if defined(BC30) && !defined(TD286) && !defined(INSTALLER)
 extern sourcePlace programPlace, nextLinePlace;
 extern address lineAfter, programAt;
-#ifdef TDW
+#if defined(TDW) && !defined(PROFILER)
 extern address startPlace;
 extern unsigned far *selectors;
 #else
@@ -172,7 +172,7 @@ int far pascal codeSums(address *from, int length, int *sum5, int *sum3);
 extern char *path;			/* PROGMEM.C: the program's */
 extern char exeFile;			/* from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
 #if defined(BC30) && !defined(TD286)
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern char stoppedInDll;		/* PROGMEM.C: the last load answered LOAD_IN_DLL */
 #endif
 #endif

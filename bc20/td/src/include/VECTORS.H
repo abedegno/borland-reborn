@@ -34,14 +34,18 @@ extern handler debuggerVectors[2][VECTORS];	/* one array, because MEMINFO.C take
 #define OWN		1		/* what they are while the debugger runs */
 
 /* DOS.H declares setvect(), which is this file's and not the library's */
+#ifndef TDW				/* static there, and without a body */
 void far pascal setMonitorVector(int number, handler to);
+#endif
 void far pascal setVector(int number, handler to);
 void far installVectors(void);
 void far restoreStartVectors(void);
 #ifdef PROFILER
 /* TIMER.C has the handlers */
+#ifndef TDW
 void far pascal clearMonitorVector(int number);		/* takes back what setMonitorVector() did */
 void far pascal switchMonitor(int toProgram);
+#endif
 void far plantHandlers(void);		/* of the breakpoints, before the program goes on */
 void far hookTimer(void);		/* INT 8 of the program goes to timerHandler(), unless profileMode is MODE_ACTIVE */
 #endif

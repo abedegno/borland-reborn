@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg042 */
 /* tdw bc30: seg012_15A0 */
+/* tprofw bc30: seg033_0000 */
 /* td bc30: ovr160 */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -28,10 +29,16 @@
 #define FAR_JUMP_OFFSET	6		/* or, when it is loaded, a far jump */
 #define FAR_JUMP_SEGMENT 8
 
+#if !defined(TDW) || !defined(PROFILER)
+#define KNOWS_STUB_LIST			/* Turbo Profiler for Windows does not look for the list of the stubs */
+#endif
+
 static unsigned lastLoadedSegment;	/* what codeToStubSegment() found the last time: the segment with the code */
 static unsigned lastStub;		/* and its stub */
+#ifdef KNOWS_STUB_LIST
 static address firstStub;		/* where the list of stubs begins */
 static address overlayList;		/* the program's variable with the address of the list of stubs; segment 0: none */
+#endif
 
 unsigned char backLink = NO_BACK_LINK;	/* where in the paragraph before the code its stub is noted */
 unsigned overlayInstruction = INT_3F;
@@ -113,6 +120,7 @@ void far pascal codeToStubSegment(address *at)
 			return;
 		}
 	}
+#ifdef KNOWS_STUB_LIST
 	/* match: in TDW, which is compiled with -v, equal ends of two blocks become one only when neither is in a block with variables */
 	if (overlayList.segment && at->segment) {
 		if (!firstStub.segment)
@@ -155,7 +163,9 @@ void far pascal codeToStubSegment(address *at)
 		}
 		lastStub = lastLoadedSegment = at->segment;
 #endif
-	} else {
+	} else
+#endif
+	{
 		{
 			segmentRecord far *s;
 
@@ -238,10 +248,12 @@ void far lookForOverlayNames(void)
 		hookManager(&at);
 		if (findGlobalSymbolNamed(&at, inCase("__ovrTrap__", "__ovrtrap__"), 0) != UNKNOWN_TYPE)
 			overlayInstruction = readWord(&at);
+#ifdef KNOWS_STUB_LIST
 		if (findGlobalSymbolNamed(&overlayList, inCase("_ovrSegList_", "_ovrseglist_"), 0) != UNKNOWN_TYPE)
 			readBlock(&firstStub, &overlayList, sizeof(address));
 		else
 			overlayList.segment = 0;
+#endif
 		if (findGlobalSymbolNamed(&at, inCase("__ovrBackLink__", "__ovrbacklink__"), 0) != UNKNOWN_TYPE)
 			backLink = readByte(&at);
 		else
@@ -250,10 +262,12 @@ void far lookForOverlayNames(void)
 		hookManager(&at);
 		if (findGlobalSymbolNamed(&at, inCase("_ovrTrap_", "_ovrtrap_"), 0) != UNKNOWN_TYPE)
 			overlayInstruction = readWord(&at);
+#ifdef KNOWS_STUB_LIST
 		if (findGlobalSymbolNamed(&overlayList, inCase("_ovrSegList_", "_ovrseglist_"), 0) != UNKNOWN_TYPE)
 			readBlock(&firstStub, &overlayList, sizeof(address));
 		else
 			overlayList.segment = 0;
+#endif
 		if (findGlobalSymbolNamed(&at, inCase("_ovrBackLink_", "_ovrbacklink_"), 0) != UNKNOWN_TYPE)
 			backLink = readByte(&at);
 		else

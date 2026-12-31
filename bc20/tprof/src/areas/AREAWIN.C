@@ -1,6 +1,7 @@
 /* tprof: ovr075 ovr076 ovr077 ovr078 */
 /* tprof bc30: ovr084 ovr085 ovr086 ovr087 */
 /* opts: -mm -O -d -Y -Z */
+/* tprofw bc30: seg010_0000 */
 /* AREAWIN.C: the Areas window, the changes of areas that the user asks for, and the files that keep them.
 
    This one source fills four overlays: the commands of the window, its pane, the changes, and the files .tfa.
@@ -132,7 +133,9 @@ menuItem MENU_FAR areaItems[] = {
 paneType areaListPane = { showAreas, areasWindowKey, 0, markAreaLine, &areaMenu, CLICK_AND_HELP(0, AREAS_HELP) };
 char *actionTexts[] = { normalText, stopText, enableText, disableText };
 
+#ifndef TDW
 #pragma codeseg AREAPANE_TEXT
+#endif
 
 /* ---- the pane */
 
@@ -283,7 +286,9 @@ char * far describeAreaLine(int n, void *data)
 	return scratch;
 }
 
+#ifndef TDW
 #pragma codeseg AREASET_TEXT
+#endif
 
 /* ---- the changes and the window */
 
@@ -420,6 +425,112 @@ int far pascal makeAreasWindow(place *size)
 	return 1;
 }
 
+#ifndef TDW
+#pragma codeseg AREAFILE_TEXT
+#endif
+
+/* ---- the files .tfa. A file .tfa is made when the profiler leaves a program, and read when the program is loaded. It
+   begins with areasFileText, whose last character is a Ctrl-Z, then the mark of a configuration file, and two bytes 1;
+   putStart() writes them. findMark() passes any text up to the Ctrl-Z, and wants the mark and the first byte 1 behind it,
+   which is all there is of a version. Then come records as in a configuration file (CONFIG.H): a word with the id, a word
+   with the length, and so many bytes. A block that is longer than expected is skipped at its end, a shorter one fills only
+   the beginning, and a record that is not known is skipped.
+
+   The first part has the areas. They can only be used with the program that they were made for: */
+#define AF_BEGIN	0x4000		/* empty */
+#define AF_PROGRAM	0x4001		/* text without a 0 at its end: the program, with its directory. Only the name is compared. When
+					   no program is loaded, this one is */
+#define AF_MOST_AREAS	0x4002		/* a word: maxAreas. It comes before the first AF_CHANGE */
+#define AF_CHANGE	0x4003		/* an areaChange with its text, but without the 0: for each change, in their order.
+					   The address is found again by the text; but for a module its old number is used */
+#define AF_AREAS_END	0x4004		/* empty */
+#define AF_END		0x4005		/* empty: behind the interrupts, the last record of a file .tfa */
+#define AF_OPTIONS	0x4006		/* wantedKinds, four bytes */
+#define AF_TICKS	0x4007		/* a word: ticksPerSecond */
+#define AF_MODE		0x4008		/* a byte: profileMode */
+#ifdef BC30				/* these three are new */
+#define AF_MOST_PROCEDURES 0x4009	/* a word: mostWindowProcedures */
+#define AF_PROCEDURE	0x400A		/* text without a 0 at its end: a window procedure, as addressText() names it ... */
+#define AF_MESSAGES	0x400B		/* ... and words: the messages that are counted for it */
+#endif
+/* AF_OPTIONS to AF_MODE stand between AF_MOST_AREAS and the changes. The second part, the interrupts that are
+   watched, is INTCOUNT.C's and begins with WATCHED_BEGIN. From 3.0 on the Coverage window has a part, too: AR_COVERAGE */
+/* A file .tfs, with statistics, has all this behind its own first text, and then the counters: see MAINCMDS.C */
+
+/* what is profiled in a program that has just been loaded: what its file .tfa says. When there is no file: all lines of the main
+   module, if the program has few; all routines, if they are few; or else the routines of the main module */
+#ifdef BC30
+void far chooseUsualAreas(void)
+{
+	window *w;
+	address at;
+	int module;
+
+	at = programAt;
+	changeToDo = CH_ADD;
+	programStartPlace(&at);
+	if ((module = moduleNumber(&at)) == 0)
+		module = sourceModule(1);
+	if (profileMode == MODE_COVERAGE)
+		coverModule((unsigned)routineCount < FEW ? 0 : module);
+	else {
+		if (lineCount() < FEW) {
+			if (module)
+				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
+		} else if ((unsigned)routineCount < FEW)
+			addAreasOfModules(CH_ADD);
+		else if (module)
+			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
+		carryOutChanges(1);
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
+			renewAreaWindow(w);
+	}
+	wantedKinds.callers = 0;
+	wantedKinds.files = profileMode == MODE_COVERAGE || windowsProgram ? 0 : 1;
+	wantedKinds.interrupts = 0;
+	wantedKinds.overlays = withOverlays ? 1 : 0;
+}
+
+void far chooseFirstAreas(void)
+{
+	if (hasProgramName() && !loadAreas())
+		chooseUsualAreas();
+}
+#else
+void far chooseFirstAreas(void)
+{
+	address at;
+	int module;
+	window *w;
+
+	if (hasProgramName() && !loadAreas()) {
+		at = programAt;
+		changeToDo = CH_ADD;
+		programStartPlace(&at);
+		if ((module = moduleNumber(&at)) == 0)
+			module = sourceModule(1);
+		if (lineCount() < FEW) {
+			if (module)
+				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
+		} else if ((unsigned)routineCount < FEW)
+			addAreasOfModules(CH_ADD);
+		else if (module)
+			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
+		carryOutChanges(1);
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
+			renewAreaWindow(w);
+		wantedKinds.callers = 0;
+		wantedKinds.files = 1;
+		wantedKinds.interrupts = 0;
+		wantedKinds.overlays = withOverlays ? 1 : 0;
+	}
+}
+#endif
+
+#ifndef TDW
+#pragma codeseg AREASET_TEXT
+#endif
+
 void far pascal addAreasOfModules(int what)
 {
 	int count;
@@ -465,6 +576,67 @@ int far pascal showInAreas(address *at)
 	return 0;
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+
+/* ---- the commands */
+
+char *orderNames[] = { "Name", "Address" };
+
+#ifdef BC30
+int far changeSorting(void)
+{
+	areasData *d = frontWindow->data;
+
+	d->sorting = 1 - d->sorting;
+	renewAreaWindow(frontWindow);
+}
+#else
+int far orderByName(void)
+{
+	areasData *d = frontWindow->data;
+
+	d->sorting = BY_NAME;
+	renewAreaWindow(frontWindow);
+	return 0;
+}
+
+int far arrangeByPlace(void)
+{
+	areasData *d = frontWindow->data;
+
+	d->sorting = BY_ADDRESS;
+	renewAreaWindow(frontWindow);
+	return 0;
+}
+
+int far currentSort(window *w)
+{
+	return DATA(w)->sorting;
+}
+
+int far pickSortMenu(void)
+{
+	menuCommand command;
+
+	if ((command = pickItem(&sortMenu, 0)) != 0) {
+		command(frontWindow);
+		return 1;
+	}
+	return 0;
+}
+#endif
+
+char * far sortingOrderText(void)
+{
+	return orderNames[DATA(frontWindow)->sorting];
+}
+
+#ifndef TDW
+#pragma codeseg AREASET_TEXT
+#endif
+
 void far wantNoStack(void)
 {
 	changeToDo = CH_OPTION;
@@ -487,6 +659,95 @@ void far noteWholeStack(void)
 	newValue = CALLERS_ALL;
 	setProfileMode(MODE_ACTIVE);
 }
+
+#ifndef TDW
+#pragma codeseg
+#endif
+
+int far useSeparate(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_TIMING;
+	newValue = TIMING_SEPARATE;
+	return 1;
+}
+
+int far useCombined(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_TIMING;
+	newValue = TIMING_COMBINED;
+	return 1;
+}
+
+int far chooseEnable(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_ACTION;
+	newValue = ACTION_ENABLE;
+	return 1;
+}
+
+int far chooseDisable(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_ACTION;
+	newValue = ACTION_DISABLE;
+	return 1;
+}
+
+int far setStop(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_ACTION;
+	newValue = ACTION_STOP;
+	return 1;
+}
+
+int far setNormal(void)
+{
+	changeToDo = CH_OPTION;
+	newOption = OPTION_ACTION;
+	newValue = ACTION_NORMAL;
+	return 1;
+}
+
+/* bug (seen by running) before 3.0: the last area is not printed */
+void far pascal printAreaList(window *w)
+{
+	char line[PRINTED_LINE];
+	areasData *d;
+	int n;
+
+	if (areaTotal) {
+		d = w->data;
+		printLine("Areas sorted by %s:", d->sorting ? "address" : "name");
+		printLine("");
+		sprintf(line, "Name%*c", nameWidth - 4, ' ');
+		strncat(line, "   Start  Length  Clock    Action  Callers", PRINTED_LINE - 2 - nameWidth - 5);
+		printLine(line);
+		printLine("");
+#ifdef BC30
+		for (n = 1; n <= areaTotal; n++)
+#else
+		for (n = 1; n < areaTotal; n++)
+#endif
+			printLine(describeAreaLine(n, d));
+	}
+}
+
+int far pascal compareTwoPlaces(address *a, address *b)
+{
+	int difference;
+
+	if ((difference = a->segment - b->segment) != 0)
+		return difference;
+	return a->offset - b->offset;
+}
+
+#ifndef TDW
+#pragma codeseg AREASET_TEXT
+#endif
 
 /* takes an earlier change of the area out of the list: the last one that is WHAT, and for CH_OPTION that sets newOption to
    newValue; or with CH_ANY all of them that are for this address alone. The answer is the place of the change, counted from the
@@ -616,6 +877,510 @@ int far useAreaLimit(int most)
 		}
 	return done;
 }
+#endif
+
+#ifndef TDW
+#pragma codeseg AREAFILE_TEXT
+#endif
+
+#ifdef BC30
+/* bug (read, not run): the copy with the segment counted from where the program was loaded is made for nothing: C itself is written. So the
+   address of an area that has no name is wrong when the program is loaded elsewhere the next time, for readAreaPart() adds loadSegment */
+int far writeChange(areaChange *c, int file)
+{
+	char length;
+	areaChange copy;
+
+	length = strlen(c->text) + sizeof(areaChange) - 1;
+	copy = *c;
+	if (c->which == 0)
+		return 1;
+	if (c->which == AREAS_ADDRESS && !isWindows())
+		copy.at.segment -= loadSegment;
+	return writeRecordToFile(file, AF_CHANGE, length, c);
+}
+
+/* for forEachMessageList() */
+void far writeMessageList(area far *a, list *messages, int file)
+{
+	char text[82];
+
+	addressText(&a->at, text, a->kind);
+	writeRecordToFile(file, AF_PROCEDURE, strlen(text), text);
+	writeRecordToFile(file, AF_MESSAGES, listCount(messages) * sizeof(int), messages->items);
+}
+
+static int near pascal writeAreaPart(int file)
+{
+	int most;
+	int done;
+	char *name;
+
+	name = programPath();
+	most = maxAreas;
+	writeRecordToFile(file, AF_BEGIN, 0, 0);
+	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
+	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
+	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
+	most = mostWindowProcedures;
+	writeRecordToFile(file, AF_MOST_PROCEDURES, sizeof(int), &most);
+	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
+	writeRecordToFile(file, AF_OPTIONS, sizeof(countedKinds), &wantedKinds);
+	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
+	forEachMessageList((messageListVisitor)writeMessageList, file);
+	writeRecordToFile(file, AF_AREAS_END, 0, 0);
+	return done;
+}
+
+int far pascal writeAreaRecords(int file)
+{
+	int done = 1;
+
+	if ((done = writeAreaPart(file)) != 0 && (done = saveCoverageSpecs(file)) != 0)
+#ifdef TDW
+		;				/* no interrupts are watched here */
+#else
+		done = writeInterrupts(file);
+#endif
+	writeRecordToFile(file, AF_END, 0, 0);
+	return done;
+}
+
+/* for searchTables(): a Windows program and each of its libraries have a file, in the current directory */
+int far saveAreasOfTable(void)
+{
+	int file;
+
+	strcpy(scratch, nameIn(currentTable->program));
+	changeExt(scratch, areasExtension);
+	file = open(scratch, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
+	if (file != -1) {
+		if (putStart(file, areasFileText))
+			writeAreaRecords(file);
+		close(file);
+	}
+	return 1;
+}
+
+/* bug (read, not run), not in the program for Windows: interruptsWatched is meant to be called, but only its address is tested,
+   which is never 0. So a file is written even when there is nothing to keep */
+#ifdef TDW
+#define SPECS_WANTED	specCount()
+#else
+#define SPECS_WANTED	(specCount() || interruptsWatched)
+#endif
+void far saveAreasNow(void)
+{
+	int file;
+	char *name;
+
+	if (readingAreas == 0 && (listCount(areasRequests) > 0 || SPECS_WANTED) && hasProgramName())
+		if (isWindows())
+			searchTables((int (far *)(void *))saveAreasOfTable, 1, 0);
+		else if ((name = newNameWith(areasExtension)) != 0) {
+			file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
+			dispose(name);
+			if (file != -1) {
+				if (putStart(file, areasFileText))
+					writeAreaRecords(file);
+				close(file);
+			}
+		}
+}
+
+/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
+   and that counts as going well */
+static int near pascal readAreaPart(int file, int forTable)
+{
+	window *w;
+	int failed;
+	int length;
+	int ended;
+	int most;
+	int procedures;
+	int changed;			/* there is a new number of areas or window procedures, or another mode */
+	int modeBefore;
+	char *savedName, *ourName;
+	areaChange c;
+	char *record;
+	char *text;
+	int found;
+	char name[300];
+	int used;
+
+	failed = 0;
+	ended = 0;
+	most = 0;
+	procedures = 0;
+	changed = 0;
+	modeBefore = profileMode;
+	while (!failed && !ended) {
+		used = 0;
+		switch (readHeader(file, &length)) {
+		case AF_PROGRAM:
+			readRecordFromFile(file, used = smaller(length, 127), name);
+			name[used] = 0;
+			if (hasProgramName() || readingForTable) {
+				savedName = nameIn(name);
+				ourName = nameIn(programPath());
+				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
+					failed = 1;
+			} else {
+				loadProgramNamed(copyText(name));
+				if (!hasProgramName())
+					failed = 1;
+			}
+			break;
+		case AF_MOST_AREAS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &most);
+			changed = 1;
+			disposeOfAllAreas();
+			break;
+		case AF_MOST_PROCEDURES:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &procedures);
+			changed = 1;
+			disposeOfAllAreas();
+			break;
+		case AF_OPTIONS:
+			readRecordFromFile(file, used = smaller(length, sizeof(countedKinds)), &wantedKinds);
+			if (!withOverlays)
+				wantedKinds.overlays = 0;
+			break;
+		case AF_TICKS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
+			break;
+		case AF_MODE:
+			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
+#ifdef TDW
+			avoidPassiveMode();
+#endif
+			if ((changed = profileMode != modeBefore) != 0 && !forTable && (profileMode == MODE_COVERAGE || modeBefore == MODE_COVERAGE)) {
+				profileMode = modeBefore;
+				failed = 1;
+			}
+			offerForMode();
+			break;
+		case AF_CHANGE:
+			if (profileMode == MODE_COVERAGE)
+				break;
+			if (most == 0)
+				failed = 1;
+			else if ((record = newZeroed(length + 1)) != 0) {
+				found = 0;
+				readRecordFromFile(file, used = length, record);
+				movmem(record, &c, sizeof(areaChange) - 1);
+				text = record + sizeof(areaChange) - 1;
+				changeToDo = c.what;
+				newOption = c.option;
+				newValue = c.value;
+				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
+					found = 1;
+				else if (c.which == AREAS_LINE)
+					found = evaluateLineOnly(&c.at, text) != 0;
+				else if (c.which != AREAS_ADDRESS)
+					found = evaluateRoutine(&c.at, text, 0) != 0;
+				else {
+					if (!isWindows())
+						c.at.segment += loadSegment;
+					found = 1;
+				}
+				if (found)
+					newAreaChange(&c.at, c.which, text);
+				else
+					ended = 1;
+				dispose(record);
+			} else
+				failed = 1;
+			break;
+		case AF_PROCEDURE:
+			if (profileMode != MODE_COVERAGE) {
+				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
+				name[used] = 0;
+				if (!evaluateRoutine(&c.at, name, 0))
+					ended = 1;
+			}
+			break;
+		case AF_MESSAGES:
+			if (profileMode != MODE_COVERAGE) {
+				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
+				addMessageArea(&c.at, (int *)name, used / (int)sizeof(int));
+			}
+			break;
+		case AF_AREAS_END:
+			ended = 1;
+			break;
+		default:
+			break;
+		}
+		if (!skipRecord(file, length - used))
+			failed = 1;
+	}
+	if (changed)
+		failed = !useAreaLimit(profileMode == MODE_COVERAGE ? 0 : most ? most : maxAreas,
+			profileMode == MODE_COVERAGE ? 0 : procedures ? procedures : mostWindowProcedures, 0);
+	skipRecord(file, 0);
+	if (profileMode != MODE_COVERAGE) {
+		carryOutChanges(1);
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
+			renewAreaWindow(w);
+	}
+	changedKind(W_MODULE);
+	return failed;
+}
+
+int far pascal readAreasAndSettings(int file, int forTable)
+{
+	int first;
+	int length;
+	int id;
+	int failed;
+
+	failed = 0;
+	first = 1;
+	if (!readingAreas) {
+		readingAreas = 1;
+		for (;;) {
+			id = readHeader(file, &length);
+			if (id == AF_BEGIN) {
+				movmem(&wantedKinds, savedOptions, sizeof(savedOptions));
+				if ((failed = readAreaPart(file, forTable)) != 0)
+					movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
+			} else if (id == AR_COVERAGE)
+				failed = readCoverageSpecs(file);
+#ifndef TDW
+			else if (id == WATCHED_BEGIN)
+				failed = readInterrupts(file);
+#endif
+			else {
+				if (first)
+					failed = 1;
+				break;
+			}
+			first = 0;
+		}
+		readingAreas = 0;
+	}
+	return failed;
+}
+
+int far loadAreas(void)
+{
+	char *name;
+	int file;
+	int found;
+
+	found = 0;
+	if ((name = newNameWith(areasExtension)) != 0) {
+		file = open(name, O_RDONLY | O_BINARY);
+		dispose(name);
+		if (file != -1) {
+			if ((found = findMark(file)) != 0)
+				readAreasAndSettings(file, 1);
+			close(file);
+		}
+	}
+	return found;
+}
+#else
+/* an area at a mere address cannot be found again, and is left out */
+int far writeChange(areaChange *c, int file)
+{
+	char length;
+
+	/* match: without the comma the two constants become one, and 8 is added; Borland's form is not known */
+	length = ((void)0, strlen(c->text) + sizeof(areaChange)) - 1;
+	if (c->which == 0 || c->which == AREAS_ADDRESS)
+		return 1;
+	return writeRecordToFile(file, AF_CHANGE, length, c);
+}
+
+static int near pascal writeAreaPart(int file)
+{
+	int most;
+	int done;
+	char *name;
+
+	name = programPath();
+	most = maxAreas;
+	writeRecordToFile(file, AF_BEGIN, 0, 0);
+	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
+	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
+	writeRecordToFile(file, AF_OPTIONS, sizeof(savedOptions), &wantedKinds);
+	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
+	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
+	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
+	writeRecordToFile(file, AF_AREAS_END, 0, 0);
+	return done;
+}
+
+int far pascal writeAreaRecords(int file)
+{
+	int done = 1;
+
+	if ((done = writeAreaPart(file)) != 0)
+		done = writeInterrupts(file);
+	writeRecordToFile(file, AF_END, 0, 0);
+	return done;
+}
+
+/* bug (read, not run): interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file
+   is written even when there is nothing to keep */
+void far saveAreasNow(void)
+{
+	int file;
+	char *name;
+
+	if ((listCount(areasRequests) > 0 || interruptsWatched) && hasProgramName() && (name = newNameWith(areasExtension)) != 0) {
+		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
+		dispose(name);
+		if (file != -1) {
+			if (putStart(file, areasFileText))
+				writeAreaRecords(file);
+			close(file);
+		}
+	}
+}
+
+/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
+   and that counts as going well */
+static int near pascal readAreaPart(int file)
+{
+	window *w;
+	int length;
+	int ended;
+	int most;
+	char *savedName, *ourName;
+	areaChange c;
+	char *record;
+	char *text;
+	int found;
+	char name[128];
+	int used;
+	int failed;
+
+	failed = 0;
+	ended = 0;
+	most = 0;
+	while (!failed && !ended) {
+		used = 0;
+		switch (readHeader(file, &length)) {
+		case AF_PROGRAM:
+			readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
+			name[used] = 0;
+			if (hasProgramName()) {
+				savedName = nameIn(name);
+				ourName = nameIn(programPath());
+				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
+					failed = 1;
+			} else {
+				loadProgramNamed(copyText(name));
+				if (!hasProgramName())
+					failed = 1;
+			}
+			break;
+		case AF_MOST_AREAS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &most);
+			if (!useAreaLimit(most))
+				failed = 1;
+			disposeOfAllAreas();
+			break;
+		case AF_OPTIONS:
+			readRecordFromFile(file, used = smaller(length, sizeof(savedOptions)), savedOptions);
+			if (!withOverlays)
+				wantedKinds.overlays = 0;	/* bug (read, not run): readAreasAndSettings() sets it to the byte in savedOptions[] at the end */
+			break;
+		case AF_TICKS:
+			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
+			break;
+		case AF_MODE:
+			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
+			break;
+		case AF_CHANGE:
+			if (most == 0)
+				failed = 1;
+			else if ((record = newZeroed(length + 1)) != 0) {
+				found = 0;
+				readRecordFromFile(file, used = length, record);
+				movmem(record, &c, sizeof(areaChange) - 1);
+				text = record + sizeof(areaChange) - 1;
+				changeToDo = c.what;
+				newOption = c.option;
+				newValue = c.value;
+				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
+					found = 1;
+				else if (c.which == AREAS_LINE)
+					found = evaluateLineOnly(&c.at, text) != 0;
+				else
+					found = evaluateRoutine(&c.at, text, 0) != 0;
+				if (found)
+					newAreaChange(&c.at, c.which, text);
+				else
+					ended = 1;
+				dispose(record);
+			} else
+				failed = 1;
+			break;
+		case AF_AREAS_END:
+			ended = 1;
+			break;
+		}
+		if (!skipRecord(file, length - used))
+			failed = 1;
+	}
+	carryOutChanges(1);
+	if ((w = openWindowOfKind(W_AREAS)) != 0)
+		renewAreaWindow(w);
+	changedKind(W_MODULE);
+	return failed;
+}
+
+int far pascal readAreasAndSettings(int file)
+{
+	int first;
+	int length;
+	int id;
+	int failed;
+
+	failed = 0;
+	first = 1;
+	for (;;) {
+		if ((id = readHeader(file, &length)) == AF_BEGIN) {
+			if ((failed = readAreaPart(file)) == 0)
+				movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
+		} else if (id == WATCHED_BEGIN)
+			failed = readInterrupts(file);
+		else {
+			if (first)
+				failed = 1;
+			break;
+		}
+		first = 0;
+	}
+	return failed;
+}
+
+int far loadAreas(void)
+{
+	char *name;
+	int file;
+	int found;
+
+	found = 0;
+	if ((name = newNameWith(areasExtension)) != 0) {
+		file = open(name, O_RDONLY | O_BINARY);
+		dispose(name);
+		if (file != -1) {
+			if ((found = findMark(file)) != 0)
+				readAreasAndSettings(file);
+			close(file);
+		}
+	}
+	return found;
+}
+#endif
+
+#ifndef TDW
+#pragma codeseg AREASET_TEXT
 #endif
 
 /* before newOption of the area is set to another value: when it is not the usual one now, the change that
@@ -787,141 +1552,9 @@ void far startChanges(void)
 	areasRequests = newList(5);
 }
 
+#ifndef TDW
 #pragma codeseg
-
-/* ---- the commands */
-
-char *orderNames[] = { "Name", "Address" };
-
-#ifdef BC30
-int far changeSorting(void)
-{
-	areasData *d = frontWindow->data;
-
-	d->sorting = 1 - d->sorting;
-	renewAreaWindow(frontWindow);
-}
-#else
-int far orderByName(void)
-{
-	areasData *d = frontWindow->data;
-
-	d->sorting = BY_NAME;
-	renewAreaWindow(frontWindow);
-	return 0;
-}
-
-int far arrangeByPlace(void)
-{
-	areasData *d = frontWindow->data;
-
-	d->sorting = BY_ADDRESS;
-	renewAreaWindow(frontWindow);
-	return 0;
-}
-
-int far currentSort(window *w)
-{
-	return DATA(w)->sorting;
-}
-
-int far pickSortMenu(void)
-{
-	menuCommand command;
-
-	if ((command = pickItem(&sortMenu, 0)) != 0) {
-		command(frontWindow);
-		return 1;
-	}
-	return 0;
-}
 #endif
-
-char * far sortingOrderText(void)
-{
-	return orderNames[DATA(frontWindow)->sorting];
-}
-
-int far useSeparate(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_TIMING;
-	newValue = TIMING_SEPARATE;
-	return 1;
-}
-
-int far useCombined(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_TIMING;
-	newValue = TIMING_COMBINED;
-	return 1;
-}
-
-int far chooseEnable(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_ACTION;
-	newValue = ACTION_ENABLE;
-	return 1;
-}
-
-int far chooseDisable(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_ACTION;
-	newValue = ACTION_DISABLE;
-	return 1;
-}
-
-int far setStop(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_ACTION;
-	newValue = ACTION_STOP;
-	return 1;
-}
-
-int far setNormal(void)
-{
-	changeToDo = CH_OPTION;
-	newOption = OPTION_ACTION;
-	newValue = ACTION_NORMAL;
-	return 1;
-}
-
-/* bug (seen by running) before 3.0: the last area is not printed */
-void far pascal printAreaList(window *w)
-{
-	char line[PRINTED_LINE];
-	areasData *d;
-	int n;
-
-	if (areaTotal) {
-		d = w->data;
-		printLine("Areas sorted by %s:", d->sorting ? "address" : "name");
-		printLine("");
-		sprintf(line, "Name%*c", nameWidth - 4, ' ');
-		strncat(line, "   Start  Length  Clock    Action  Callers", PRINTED_LINE - 2 - nameWidth - 5);
-		printLine(line);
-		printLine("");
-#ifdef BC30
-		for (n = 1; n <= areaTotal; n++)
-#else
-		for (n = 1; n < areaTotal; n++)
-#endif
-			printLine(describeAreaLine(n, d));
-	}
-}
-
-int far pascal compareTwoPlaces(address *a, address *b)
-{
-	int difference;
-
-	if ((difference = a->segment - b->segment) != 0)
-		return difference;
-	return a->offset - b->offset;
-}
 
 #ifndef BC30				/* there they are in the overlay of the pane, above */
 area far * far currentArea(window *w)
@@ -1246,585 +1879,5 @@ int far setOptions(window *w)
 void far setMenuAdds(char what)
 {
 	menuAdds = what;
-}
-#endif
-
-#pragma codeseg AREAFILE_TEXT
-
-/* ---- the files .tfa. A file .tfa is made when the profiler leaves a program, and read when the program is loaded. It
-   begins with areasFileText, whose last character is a Ctrl-Z, then the mark of a configuration file, and two bytes 1;
-   putStart() writes them. findMark() passes any text up to the Ctrl-Z, and wants the mark and the first byte 1 behind it,
-   which is all there is of a version. Then come records as in a configuration file (CONFIG.H): a word with the id, a word
-   with the length, and so many bytes. A block that is longer than expected is skipped at its end, a shorter one fills only
-   the beginning, and a record that is not known is skipped.
-
-   The first part has the areas. They can only be used with the program that they were made for: */
-#define AF_BEGIN	0x4000		/* empty */
-#define AF_PROGRAM	0x4001		/* text without a 0 at its end: the program, with its directory. Only the name is compared. When
-					   no program is loaded, this one is */
-#define AF_MOST_AREAS	0x4002		/* a word: maxAreas. It comes before the first AF_CHANGE */
-#define AF_CHANGE	0x4003		/* an areaChange with its text, but without the 0: for each change, in their order.
-					   The address is found again by the text; but for a module its old number is used */
-#define AF_AREAS_END	0x4004		/* empty */
-#define AF_END		0x4005		/* empty: behind the interrupts, the last record of a file .tfa */
-#define AF_OPTIONS	0x4006		/* wantedKinds, four bytes */
-#define AF_TICKS	0x4007		/* a word: ticksPerSecond */
-#define AF_MODE		0x4008		/* a byte: profileMode */
-#ifdef BC30				/* these three are new */
-#define AF_MOST_PROCEDURES 0x4009	/* a word: mostWindowProcedures */
-#define AF_PROCEDURE	0x400A		/* text without a 0 at its end: a window procedure, as addressText() names it ... */
-#define AF_MESSAGES	0x400B		/* ... and words: the messages that are counted for it */
-#endif
-/* AF_OPTIONS to AF_MODE stand between AF_MOST_AREAS and the changes. The second part, the interrupts that are
-   watched, is INTCOUNT.C's and begins with WATCHED_BEGIN. From 3.0 on the Coverage window has a part, too: AR_COVERAGE */
-/* A file .tfs, with statistics, has all this behind its own first text, and then the counters: see MAINCMDS.C */
-
-/* what is profiled in a program that has just been loaded: what its file .tfa says. When there is no file: all lines of the main
-   module, if the program has few; all routines, if they are few; or else the routines of the main module */
-#ifdef BC30
-void far chooseUsualAreas(void)
-{
-	window *w;
-	address at;
-	int module;
-
-	at = programAt;
-	changeToDo = CH_ADD;
-	programStartPlace(&at);
-	if ((module = moduleNumber(&at)) == 0)
-		module = sourceModule(1);
-	if (profileMode == MODE_COVERAGE)
-		coverModule((unsigned)routineCount < FEW ? 0 : module);
-	else {
-		if (lineCount() < FEW) {
-			if (module)
-				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
-		} else if ((unsigned)routineCount < FEW)
-			addAreasOfModules(CH_ADD);
-		else if (module)
-			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
-		carryOutChanges(1);
-		if ((w = openWindowOfKind(W_AREAS)) != 0)
-			renewAreaWindow(w);
-	}
-	wantedKinds.callers = 0;
-	wantedKinds.files = profileMode == MODE_COVERAGE || windowsProgram ? 0 : 1;
-	wantedKinds.interrupts = 0;
-	wantedKinds.overlays = withOverlays ? 1 : 0;
-}
-
-void far chooseFirstAreas(void)
-{
-	if (hasProgramName() && !loadAreas())
-		chooseUsualAreas();
-}
-
-/* bug (read, not run): the copy with the segment counted from where the program was loaded is made for nothing: C itself is written. So the
-   address of an area that has no name is wrong when the program is loaded elsewhere the next time, for readAreaPart() adds loadSegment */
-int far writeChange(areaChange *c, int file)
-{
-	char length;
-	areaChange copy;
-
-	length = strlen(c->text) + sizeof(areaChange) - 1;
-	copy = *c;
-	if (c->which == 0)
-		return 1;
-	if (c->which == AREAS_ADDRESS && !isWindows())
-		copy.at.segment -= loadSegment;
-	return writeRecordToFile(file, AF_CHANGE, length, c);
-}
-
-/* for forEachMessageList() */
-void far writeMessageList(area far *a, list *messages, int file)
-{
-	char text[82];
-
-	addressText(&a->at, text, a->kind);
-	writeRecordToFile(file, AF_PROCEDURE, strlen(text), text);
-	writeRecordToFile(file, AF_MESSAGES, listCount(messages) * sizeof(int), messages->items);
-}
-
-static int near pascal writeAreaPart(int file)
-{
-	int most;
-	int done;
-	char *name;
-
-	name = programPath();
-	most = maxAreas;
-	writeRecordToFile(file, AF_BEGIN, 0, 0);
-	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
-	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
-	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
-	most = mostWindowProcedures;
-	writeRecordToFile(file, AF_MOST_PROCEDURES, sizeof(int), &most);
-	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
-	writeRecordToFile(file, AF_OPTIONS, sizeof(countedKinds), &wantedKinds);
-	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
-	forEachMessageList((messageListVisitor)writeMessageList, file);
-	writeRecordToFile(file, AF_AREAS_END, 0, 0);
-	return done;
-}
-
-int far pascal writeAreaRecords(int file)
-{
-	int done = 1;
-
-	if ((done = writeAreaPart(file)) != 0 && (done = saveCoverageSpecs(file)) != 0)
-		done = writeInterrupts(file);
-	writeRecordToFile(file, AF_END, 0, 0);
-	return done;
-}
-
-/* for searchTables(): a Windows program and each of its libraries have a file, in the current directory */
-int far saveAreasOfTable(void)
-{
-	int file;
-
-	strcpy(scratch, nameIn(currentTable->program));
-	changeExt(scratch, areasExtension);
-	file = open(scratch, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
-	if (file != -1) {
-		if (putStart(file, areasFileText))
-			writeAreaRecords(file);
-		close(file);
-	}
-	return 1;
-}
-
-/* bug (read, not run): interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file
-   is written even when there is nothing to keep */
-void far saveAreasNow(void)
-{
-	int file;
-	char *name;
-
-	if (readingAreas == 0 && (listCount(areasRequests) > 0 || specCount() || interruptsWatched) && hasProgramName())
-		if (isWindows())
-			searchTables((int (far *)(void *))saveAreasOfTable, 1, 0);
-		else if ((name = newNameWith(areasExtension)) != 0) {
-			file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
-			dispose(name);
-			if (file != -1) {
-				if (putStart(file, areasFileText))
-					writeAreaRecords(file);
-				close(file);
-			}
-		}
-}
-
-/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
-   and that counts as going well */
-static int near pascal readAreaPart(int file, int forTable)
-{
-	window *w;
-	int failed;
-	int length;
-	int ended;
-	int most;
-	int procedures;
-	int changed;			/* there is a new number of areas or window procedures, or another mode */
-	int modeBefore;
-	char *savedName, *ourName;
-	areaChange c;
-	char *record;
-	char *text;
-	int found;
-	char name[300];
-	int used;
-
-	failed = 0;
-	ended = 0;
-	most = 0;
-	procedures = 0;
-	changed = 0;
-	modeBefore = profileMode;
-	while (!failed && !ended) {
-		used = 0;
-		switch (readHeader(file, &length)) {
-		case AF_PROGRAM:
-			readRecordFromFile(file, used = smaller(length, 127), name);
-			name[used] = 0;
-			if (hasProgramName() || readingForTable) {
-				savedName = nameIn(name);
-				ourName = nameIn(programPath());
-				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
-					failed = 1;
-			} else {
-				loadProgramNamed(copyText(name));
-				if (!hasProgramName())
-					failed = 1;
-			}
-			break;
-		case AF_MOST_AREAS:
-			readRecordFromFile(file, used = smaller(length, sizeof(int)), &most);
-			changed = 1;
-			disposeOfAllAreas();
-			break;
-		case AF_MOST_PROCEDURES:
-			readRecordFromFile(file, used = smaller(length, sizeof(int)), &procedures);
-			changed = 1;
-			disposeOfAllAreas();
-			break;
-		case AF_OPTIONS:
-			readRecordFromFile(file, used = smaller(length, sizeof(countedKinds)), &wantedKinds);
-			if (!withOverlays)
-				wantedKinds.overlays = 0;
-			break;
-		case AF_TICKS:
-			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
-			break;
-		case AF_MODE:
-			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
-			if ((changed = profileMode != modeBefore) != 0 && !forTable && (profileMode == MODE_COVERAGE || modeBefore == MODE_COVERAGE)) {
-				profileMode = modeBefore;
-				failed = 1;
-			}
-			offerForMode();
-			break;
-		case AF_CHANGE:
-			if (profileMode == MODE_COVERAGE)
-				break;
-			if (most == 0)
-				failed = 1;
-			else if ((record = newZeroed(length + 1)) != 0) {
-				found = 0;
-				readRecordFromFile(file, used = length, record);
-				movmem(record, &c, sizeof(areaChange) - 1);
-				text = record + sizeof(areaChange) - 1;
-				changeToDo = c.what;
-				newOption = c.option;
-				newValue = c.value;
-				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
-					found = 1;
-				else if (c.which == AREAS_LINE)
-					found = evaluateLineOnly(&c.at, text) != 0;
-				else if (c.which != AREAS_ADDRESS)
-					found = evaluateRoutine(&c.at, text, 0) != 0;
-				else {
-					if (!isWindows())
-						c.at.segment += loadSegment;
-					found = 1;
-				}
-				if (found)
-					newAreaChange(&c.at, c.which, text);
-				else
-					ended = 1;
-				dispose(record);
-			} else
-				failed = 1;
-			break;
-		case AF_PROCEDURE:
-			if (profileMode != MODE_COVERAGE) {
-				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
-				name[used] = 0;
-				if (!evaluateRoutine(&c.at, name, 0))
-					ended = 1;
-			}
-			break;
-		case AF_MESSAGES:
-			if (profileMode != MODE_COVERAGE) {
-				readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
-				addMessageArea(&c.at, (int *)name, used / (int)sizeof(int));
-			}
-			break;
-		case AF_AREAS_END:
-			ended = 1;
-			break;
-		default:
-			break;
-		}
-		if (!skipRecord(file, length - used))
-			failed = 1;
-	}
-	if (changed)
-		failed = !useAreaLimit(profileMode == MODE_COVERAGE ? 0 : most ? most : maxAreas,
-			profileMode == MODE_COVERAGE ? 0 : procedures ? procedures : mostWindowProcedures, 0);
-	skipRecord(file, 0);
-	if (profileMode != MODE_COVERAGE) {
-		carryOutChanges(1);
-		if ((w = openWindowOfKind(W_AREAS)) != 0)
-			renewAreaWindow(w);
-	}
-	changedKind(W_MODULE);
-	return failed;
-}
-
-int far pascal readAreasAndSettings(int file, int forTable)
-{
-	int first;
-	int length;
-	int id;
-	int failed;
-
-	failed = 0;
-	first = 1;
-	if (!readingAreas) {
-		readingAreas = 1;
-		for (;;) {
-			id = readHeader(file, &length);
-			if (id == AF_BEGIN) {
-				movmem(&wantedKinds, savedOptions, sizeof(savedOptions));
-				if ((failed = readAreaPart(file, forTable)) != 0)
-					movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
-			} else if (id == AR_COVERAGE)
-				failed = readCoverageSpecs(file);
-			else if (id == WATCHED_BEGIN)
-				failed = readInterrupts(file);
-			else {
-				if (first)
-					failed = 1;
-				break;
-			}
-			first = 0;
-		}
-		readingAreas = 0;
-	}
-	return failed;
-}
-
-int far loadAreas(void)
-{
-	char *name;
-	int file;
-	int found;
-
-	found = 0;
-	if ((name = newNameWith(areasExtension)) != 0) {
-		file = open(name, O_RDONLY | O_BINARY);
-		dispose(name);
-		if (file != -1) {
-			if ((found = findMark(file)) != 0)
-				readAreasAndSettings(file, 1);
-			close(file);
-		}
-	}
-	return found;
-}
-#else
-void far chooseFirstAreas(void)
-{
-	address at;
-	int module;
-	window *w;
-
-	if (hasProgramName() && !loadAreas()) {
-		at = programAt;
-		changeToDo = CH_ADD;
-		programStartPlace(&at);
-		if ((module = moduleNumber(&at)) == 0)
-			module = sourceModule(1);
-		if (lineCount() < FEW) {
-			if (module)
-				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
-		} else if ((unsigned)routineCount < FEW)
-			addAreasOfModules(CH_ADD);
-		else if (module)
-			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
-		carryOutChanges(1);
-		if ((w = openWindowOfKind(W_AREAS)) != 0)
-			renewAreaWindow(w);
-		wantedKinds.callers = 0;
-		wantedKinds.files = 1;
-		wantedKinds.interrupts = 0;
-		wantedKinds.overlays = withOverlays ? 1 : 0;
-	}
-}
-
-/* an area at a mere address cannot be found again, and is left out */
-int far writeChange(areaChange *c, int file)
-{
-	char length;
-
-	/* match: without the comma the two constants become one, and 8 is added; Borland's form is not known */
-	length = ((void)0, strlen(c->text) + sizeof(areaChange)) - 1;
-	if (c->which == 0 || c->which == AREAS_ADDRESS)
-		return 1;
-	return writeRecordToFile(file, AF_CHANGE, length, c);
-}
-
-static int near pascal writeAreaPart(int file)
-{
-	int most;
-	int done;
-	char *name;
-
-	name = programPath();
-	most = maxAreas;
-	writeRecordToFile(file, AF_BEGIN, 0, 0);
-	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
-	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
-	writeRecordToFile(file, AF_OPTIONS, sizeof(savedOptions), &wantedKinds);
-	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
-	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
-	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
-	writeRecordToFile(file, AF_AREAS_END, 0, 0);
-	return done;
-}
-
-int far pascal writeAreaRecords(int file)
-{
-	int done = 1;
-
-	if ((done = writeAreaPart(file)) != 0)
-		done = writeInterrupts(file);
-	writeRecordToFile(file, AF_END, 0, 0);
-	return done;
-}
-
-/* bug (read, not run): interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file
-   is written even when there is nothing to keep */
-void far saveAreasNow(void)
-{
-	int file;
-	char *name;
-
-	if ((listCount(areasRequests) > 0 || interruptsWatched) && hasProgramName() && (name = newNameWith(areasExtension)) != 0) {
-		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
-		dispose(name);
-		if (file != -1) {
-			if (putStart(file, areasFileText))
-				writeAreaRecords(file);
-			close(file);
-		}
-	}
-}
-
-/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
-   and that counts as going well */
-static int near pascal readAreaPart(int file)
-{
-	window *w;
-	int length;
-	int ended;
-	int most;
-	char *savedName, *ourName;
-	areaChange c;
-	char *record;
-	char *text;
-	int found;
-	char name[128];
-	int used;
-	int failed;
-
-	failed = 0;
-	ended = 0;
-	most = 0;
-	while (!failed && !ended) {
-		used = 0;
-		switch (readHeader(file, &length)) {
-		case AF_PROGRAM:
-			readRecordFromFile(file, used = smaller(length, sizeof(name) - 1), name);
-			name[used] = 0;
-			if (hasProgramName()) {
-				savedName = nameIn(name);
-				ourName = nameIn(programPath());
-				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
-					failed = 1;
-			} else {
-				loadProgramNamed(copyText(name));
-				if (!hasProgramName())
-					failed = 1;
-			}
-			break;
-		case AF_MOST_AREAS:
-			readRecordFromFile(file, used = smaller(length, sizeof(int)), &most);
-			if (!useAreaLimit(most))
-				failed = 1;
-			disposeOfAllAreas();
-			break;
-		case AF_OPTIONS:
-			readRecordFromFile(file, used = smaller(length, sizeof(savedOptions)), savedOptions);
-			if (!withOverlays)
-				wantedKinds.overlays = 0;	/* bug (read, not run): readAreasAndSettings() sets it to the byte in savedOptions[] at the end */
-			break;
-		case AF_TICKS:
-			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
-			break;
-		case AF_MODE:
-			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
-			break;
-		case AF_CHANGE:
-			if (most == 0)
-				failed = 1;
-			else if ((record = newZeroed(length + 1)) != 0) {
-				found = 0;
-				readRecordFromFile(file, used = length, record);
-				movmem(record, &c, sizeof(areaChange) - 1);
-				text = record + sizeof(areaChange) - 1;
-				changeToDo = c.what;
-				newOption = c.option;
-				newValue = c.value;
-				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
-					found = 1;
-				else if (c.which == AREAS_LINE)
-					found = evaluateLineOnly(&c.at, text) != 0;
-				else
-					found = evaluateRoutine(&c.at, text, 0) != 0;
-				if (found)
-					newAreaChange(&c.at, c.which, text);
-				else
-					ended = 1;
-				dispose(record);
-			} else
-				failed = 1;
-			break;
-		case AF_AREAS_END:
-			ended = 1;
-			break;
-		}
-		if (!skipRecord(file, length - used))
-			failed = 1;
-	}
-	carryOutChanges(1);
-	if ((w = openWindowOfKind(W_AREAS)) != 0)
-		renewAreaWindow(w);
-	changedKind(W_MODULE);
-	return failed;
-}
-
-int far pascal readAreasAndSettings(int file)
-{
-	int first;
-	int length;
-	int id;
-	int failed;
-
-	failed = 0;
-	first = 1;
-	for (;;) {
-		if ((id = readHeader(file, &length)) == AF_BEGIN) {
-			if ((failed = readAreaPart(file)) == 0)
-				movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
-		} else if (id == WATCHED_BEGIN)
-			failed = readInterrupts(file);
-		else {
-			if (first)
-				failed = 1;
-			break;
-		}
-		first = 0;
-	}
-	return failed;
-}
-
-int far loadAreas(void)
-{
-	char *name;
-	int file;
-	int found;
-
-	found = 0;
-	if ((name = newNameWith(areasExtension)) != 0) {
-		file = open(name, O_RDONLY | O_BINARY);
-		dispose(name);
-		if (file != -1) {
-			if ((found = findMark(file)) != 0)
-				readAreasAndSettings(file);
-			close(file);
-		}
-	}
-	return found;
 }
 #endif

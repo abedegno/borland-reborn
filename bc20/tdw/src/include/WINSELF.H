@@ -61,6 +61,6 @@ int far hasVideoDll(void);		/* it is loaded */
 int far isEnhancedMode(void);		/* Windows runs in 386 enhanced mode */
 #endif
 
-extern HANDLE ownHandle;		/* the debugger's own, from Windows (WINMAIN.C) */
+extern HANDLE ownHandle;		/* the debugger's own, from Windows (WINMAIN.C, and WINMISC.C in TPROFW.EXE) */
 
 #endif

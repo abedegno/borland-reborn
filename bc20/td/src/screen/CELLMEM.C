@@ -6,12 +6,13 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg047 */
 /* tdw bc30: seg003_0000 */
+/* tprofw bc30: seg004_0C6C */
 /* td bc30: seg012 */
 /* CELLMEM.C: areas of memory for the cells of the windows, and the message "Not enough memory". The areas lie in one block without
    gaps: when one is given back, those behind it move, so areaAt() has to be called each time. The block is in the far heap
    or in expanded memory (STARTUP.C) */
 #include <dos.h>
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 #include "TDWNAMES.H"
 /* match: before the headers, for the order of the variables; MEMORY.H, WINDOWS.H, MENUS.H, SCREEN.H, DIALOG.H and EMS.H explain them */
 extern char drawEverything, memoryMessageShows, openMenus, resizing, boxState, savesInEms;

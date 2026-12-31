@@ -9,6 +9,7 @@
 /* opts30: -mm -O -Z -d -r- -B */
 /* tprof bc30: seg054 */
 /* tdw bc30: seg043_0A72 */
+/* tprofw bc30: seg037_0FC8 */
 /* td bc30: seg028 */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
@@ -44,6 +45,10 @@
 #define DACS		(256 * 3)	/* bytes of the colours: red, green and blue */
 #define MODE_NOT_CLEARED 0x80		/* in the BIOS's egaInfo: the last mode was set with NO_CLEAR */
 #define EGA_NOT_ACTIVE	8		/* and there, too */
+
+#if defined(TDW) || defined(TD286)
+extern unsigned planeSegment;		/* SCRNINIT.C: the selector of the adapter's graphics memory */
+#endif
 
 /* the 6845's registers 0 to 15 for the graphics of a Hercules. Only the first 12 are written */
 char herculesTiming[16] = {

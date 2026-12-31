@@ -6,10 +6,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr142 */
 /* tdw bc30: seg003_0250 */
+/* tprofw bc30: seg004_0EBC */
 /* td bc30: ovr090 */
 /* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
    there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */
-#if defined(BC30) && defined(TDW)		/* match: behind the variables of WINDOWS.H, for the order in memory */
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)		/* match: behind the variables of WINDOWS.H, for the order in memory */
 #define SCRATCH_LATER
 #include "WINDOWS.H"
 extern char scratch[];

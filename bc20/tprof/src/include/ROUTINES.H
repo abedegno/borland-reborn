@@ -37,7 +37,7 @@ int far numberOfGlobalNames(void);
 int far pascal unitSymbolCount(int unit);
 int far pascal symbolsInModule(int module);
 #ifdef OLD_ADDRESSTEXT
-/* match: AREALIST.C, COLLECT.C and CALLWIN.C pass WHAT as an int: they were compiled without the types of the parameters */
+/* match: AREAS.C, COLLECT.C and CALLWIN.C pass WHAT as an int: they were compiled without the types of the parameters */
 int far pascal addressText();
 #else
 int far pascal addressText(address far *at, char *to, char what);	/* the name of what is there; WHAT: NAME_ */

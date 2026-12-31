@@ -8,6 +8,7 @@
 /* td bc30: ovr130 ovr131 */
 /* tprof bc30: ovr151 ovr152 */
 /* tdw bc30: seg022_0000 */
+/* tprofw bc30: seg039_1846 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
    overlay of their own. VIEWFILE.C does the work.
    Turbo Profiler shows only text there */
@@ -65,7 +66,9 @@ menuItem MENU_FAR fileItems[] = {
 	{ searchText, 'S', findText, 0, BY_VERSION(0, MF_ASKS), BY_VERSION(372, 379), 0, 0, MI_CLOSES, HT_TEXT_SEARCH },
 	{ nextText, 'N', repeatSearch, 0, 0, BY_VERSION(373, 380), 0, 1, MI_CLOSES, HT_TEXT_NEXT },
 	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, BY_VERSION(374, 381), 0, 0, MI_CLOSES, HT_TEXT_FILE },
+#ifndef TDW				/* no editor can be started */
 	{ editText, 'E', (menuCommand)editThisFile, 0, 0, BY_VERSION(375, 382), 0, 0, MI_CLOSES, HT_TEXT_EDIT },
+#endif
 #else
 	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, BY_VERSION(224, 226), 0, 0, MI_CLOSES, HT_FILE_GOTO },
 	{ searchText, 'S', findText, 0, MF_ASKS, BY_VERSION(225, 227), 0, 0, MI_CLOSES, HT_FILE_SEARCH },

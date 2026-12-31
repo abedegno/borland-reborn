@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg038 */
 /* tdw bc30: seg034_19A0 */
+/* tprofw bc30: seg030_0BB6 */
 /* td bc30: seg008 */
 /* MINMAX.C: the larger and the smaller of two numbers, and limits */
 #include "TD.H"

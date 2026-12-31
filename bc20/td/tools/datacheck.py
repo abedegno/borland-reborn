@@ -1,12 +1,12 @@
 """Check the sources that have no code: the far texts, and the tables of DGROUP that no code file defines.
 
-    ../../.venv/bin/python tools/datacheck.py [--tprof|--tdw] [-q] [--new] [--control] [src/FILE.C ...]
+    ../../.venv/bin/python tools/datacheck.py [--tprof|--tdw|--tdwbc30|--tprofwbc30] [-q] [--new] [--control] [src/FILE.C ...]
 
 Such a source says in its first line where its data lies: `data: seg191-seg304` for far variables, each of which has a
 segment of its own, or `data: DS:5700` for near data that starts there. With no file named, every source of src/ with
 such a line is checked. --tprof does it for TPROF.EXE: there the line is `tprof data: ...', in the first lines of a source of
 src/ that both programs have or of ../tprof/src. --tdw does it for TDW.EXE, with the line `tdw data: ...' and the sources of
-../tdw/src. There the far variables of a source lie one behind the other in one segment, and `seg044_0010' says where they begin (`seg046': at 0).
+../tdw/src; --tdwbc30 and --tprofwbc30 for those of Borland C++ 3.0, with `tdw bc30 data:' and `tprofw bc30 data:'. There the far variables of a source lie one behind the other in one segment, and `seg044_0010' says where they begin (`seg046': at 0).
 A source that has code as well is multiseg.py's.
 
 Each is compiled, its segments are put where the program has them, and every fixup is applied as TLINK does. Then all bytes
@@ -24,7 +24,7 @@ from build import build
 from fixups import fixups
 
 LINE = r'/\* %s: (?:DS:([0-9A-F]{4})|seg(\d{3})-seg(\d{3})) \*/'
-WINDOWS_LINE = r'/\* tdw data: (?:DS:([0-9A-F]{4})|seg(\d{3})(?:_([0-9A-F]{4}))?) \*/'
+WINDOWS_LINE = r'/\* %s data: (?:DS:([0-9A-F]{4})|seg(\d{3})(?:_([0-9A-F]{4}))?) \*/'
 
 
 def where(path, program):
@@ -33,14 +33,14 @@ def where(path, program):
         if program.key == 'td':
             m = re.match(LINE % 'data', f.readline())
         elif program.windows:
-            lines = [f.readline() for _ in range(5)]
-            m = next(filter(None, (re.match(WINDOWS_LINE, l) for l in lines)), None)
-            if any(l.startswith('/* tdw: ') for l in lines):
+            lines = [f.readline() for _ in range(20)]
+            m = next(filter(None, (re.match(WINDOWS_LINE % program.keyword, l) for l in lines)), None)
+            if any(l.startswith('/* %s: ' % program.keyword) for l in lines):
                 return None                             # it has code, too: multiseg.py
             if m and m.group(2):
                 return 'behind', int(m.group(2)), int(m.group(3) or '0', 16)
         else:
-            m = next(filter(None, (re.match(LINE % 'tprof data', f.readline()) for _ in range(3))), None)
+            m = next(filter(None, (re.match(LINE % ((program.keyword or 'tprof').rstrip(':') + ' data'), f.readline()) for _ in range(5))), None)
     return m and (('DS', int(m.group(1), 16)) if m.group(1) else ('far', int(m.group(2)), int(m.group(3))))
 
 
@@ -190,7 +190,7 @@ def main(a):
         sys.exit(__doc__)
     quiet = '-q' in flags or '--new' in flags
     cfg = program.config()
-    dirs = [os.path.join(R, 'src')] + [program.path('src')] * (program.key != 'td')
+    dirs = program.places()
     every = [f for d in dirs for f in image.sources_in(d, '.C') if where(f, program)]
     chosen = [os.path.abspath(f) for f in some] or every
     for f in chosen:

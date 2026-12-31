@@ -4,6 +4,7 @@
 /* td bc30: seg048 */
 /* tprof bc30: seg008 */
 /* tdw bc30: seg046_10F4 */
+/* tprofw bc30: seg004_0000 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
    Windows loads one and drops one (REMOTE.C), and is asked for everything that only Windows knows. In TDW.EXE that is DEBUG.C,
@@ -28,6 +29,10 @@
 #include "WINSELF.H"
 #include "VECTORS.H"
 #include "WINAPI.H"
+#ifdef PROFILER
+#include "AREALIST.H"
+#include "TIMER.H"
+#endif
 #ifdef BC30
 #include "MSGWIN.H"
 #endif
@@ -65,6 +70,9 @@ int far usersOfName(char *name);
 #endif
 
 static int found;			/* the number of the module that a search has found */
+#if defined(TDW) && defined(PROFILER)
+static address programEntry;		/* where the program stood when it had been loaded */
+#endif
 
 int far disposeModule(module *m)
 {
@@ -305,7 +313,7 @@ void far pascal writeHere(address *to, char c)
 /* When the program has not ended, it does so itself: where it began it gets the two instructions of exitCode */
 void far freeProgram(void)
 {
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 	leaveOwlDispatch();
 #endif
 	if (programState != PS_ENDED && programState != PS_NONE) {
@@ -354,7 +362,14 @@ int far runToEvent(void)
 	programShown = programShown || !regsOfDebuggee.flags.trap && displayMode == DISPLAY_TWO;
 	goToProgram();
 	for (;;) {
+#ifdef PROFILER
+		programRunning = 1;
+		reason = runDebuggee();
+		programRunning = 0;
+		switch (reason) {
+#else
 		switch (reason = runDebuggee()) {
+#endif
 		case STOP_MESSAGE:
 			remoteConsole(0);
 			continue;

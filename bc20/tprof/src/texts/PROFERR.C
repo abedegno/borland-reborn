@@ -1,5 +1,8 @@
 /* tprof data: seg143-seg202 */
 /* tprof bc30 data: seg196-seg258 */
+/* tprofw bc30 data: seg074_0000 */
+/* tprofw bc30 behind: OVERLAYS */
+/* tprofw bc30 opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* PROFERR.C: the profiler's error messages, and the titles of the boxes that ask for something. As in
    ../../../td/src/texts/ERRTEXT.C, each text is a far variable with a segment of its own, and code names it by its number in
@@ -12,6 +15,11 @@
 /* MSGTEXT.C has it, because its table uses it as well */
 extern char far noProgramLoaded[];
 
+#ifdef TDW
+int unusedInMessages;		/* match: two bytes at the end of the data segment, behind the library's variables, that nothing uses. A communal variable
+				   lies there (-Fc). That it belongs to this file is a guess */
+
+#endif
 /* headings[] has this one twice */
 char far enterCodeLabel[] = "Enter code label to position to";
 

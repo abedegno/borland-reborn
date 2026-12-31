@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr126 */
 /* tdw bc30: seg030_1202 */
+/* tprofw bc30: seg030_0000 */
 /* td bc30: ovr107 */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */

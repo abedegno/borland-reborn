@@ -7,6 +7,7 @@
 /* tdw: seg012_0000 */
 /* tdw bc30: seg013_0000 */
 /* tprof bc30: ovr138 */
+/* tprofw bc30: seg032_0000 */
 /* td bc30: ovr091 */
 /* SYMLOAD.C: reads the symbol table of a program, which TLINK or TDSTRIP has put behind it or into a .TDS file, sorts
    the symbols and the modules, and moves everything to where the program was loaded.
@@ -190,6 +191,9 @@ static long allTablesStart;			/* where the tables begin in the file */
 static void far *reservedBlocks;
 #endif
 static unsigned addedParagraph;			/* the segment for which the symbols are right now */
+#ifdef TDW
+tableBlock *tableBlocks[TABLES];
+#endif
 int loadSegment;
 int nameLength;
 #else
@@ -2632,6 +2636,9 @@ void far selectorToNumber(address *at, address *to)
 
 #endif
 
+#if !defined(TDW) || !defined(PROFILER)
+#define FOLLOWS_OVERLAY_JUMPS		/* Turbo Profiler for Windows leaves the entries of VROOMM's stubs as they are */
+
 /* the number of the first type for far functions, or 0 */
 static int near findFarFunction(void)
 {
@@ -2657,6 +2664,8 @@ static int near findFarFunction(void)
 	}
 	return 0;
 }
+
+#endif
 
 /* add BY to the segments in INDEX */
 static void near pascal shiftIndex(segmentIndex far *index, unsigned by)
@@ -2726,11 +2735,15 @@ void far fetchSelectors(char *program)
 void far pascal shiftSymbols(unsigned by)
 {
 	segmentRecord far *segment;
+#ifdef FOLLOWS_OVERLAY_JUMPS
 	int farFunction;
+#endif
 	symbol far *s;
 	unsigned i;
 
+#ifdef FOLLOWS_OVERLAY_JUMPS
 	farFunction = findFarFunction();
+#endif
 	s = symbolAt(1);
 #ifdef KNOWS_WINDOWS
 	if (isWindows()) {
@@ -2761,6 +2774,9 @@ void far pascal shiftSymbols(unsigned by)
 		for (i = 1; i <= headerOfSymbols.symbols; i++) {
 #endif
 			if (classOf(s) == SC_STATIC) {
+#ifndef FOLLOWS_OVERLAY_JUMPS
+				s->segment += BY;
+#else
 				address at;
 
 				s->segment += BY;
@@ -2779,6 +2795,7 @@ void far pascal shiftSymbols(unsigned by)
 #endif
 					}
 				}
+#endif
 			}
 #if !defined(TDW) && !defined(TD286)
 			if (FP_OFF(s) > FAR_BLOCK_END)

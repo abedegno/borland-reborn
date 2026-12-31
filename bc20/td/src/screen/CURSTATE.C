@@ -6,10 +6,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg024 */
 /* tdw bc30: seg025_0EA2 */
+/* tprofw bc30: seg020_00DC */
 /* td bc30: seg034 */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
-#if defined(BC30) && defined(TDW)		/* match: before MESSAGES.H, for the order of the variables */
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)		/* match: before MESSAGES.H, for the order of the variables */
 #include "PROGRAM.H"
 #include "WINDOWS.H"
 #endif
@@ -170,6 +171,10 @@ void far giveScreenIfNeeded(void)
 {
 	if (screenSwapping)
 		giveScreen();
+#ifdef TDW
+	else if (displayMode == DISPLAY_TWO)
+		giveWindowsPointer();
+#endif
 }
 #else
 /* before the program goes on. With "smart" swapping a single instruction gets the screen only when it needs it */

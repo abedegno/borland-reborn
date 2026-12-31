@@ -15,7 +15,7 @@
      4  the names of an enumeration's values
      5  the parts of a value, as an Inspector window shows them
      6  a type as text */
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 #include "SYMBOLS.H"
 extern list *knownVirtuals;	/* CLASSES.H. match: before VALUETXT.H, for the order of the variables */
 #endif

@@ -7,6 +7,7 @@
 /* also target: ovr073 */
 /* tprof bc30: seg029 ovr116 */
 /* tdw bc30: seg027_0000 */
+/* tprofw bc30: seg022_0000 */
 /* td bc30: seg004 ovr074 */
 /* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
    to get a line of the source (the CPU window). The commands that ask for something are in an overlay of their own.
@@ -1131,28 +1132,7 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 	return 0;
 }
 
-#ifdef PROFILER
-/* prints a line, counted from 0, behind TEXT; 0 at the end of the file */
-int far pascal printFileLine(fileView *v, unsigned line, char *text)
-{
-	readFile *f;
-
-	f = fileOfHandle(&v->handle);
-	seekLine(v, (long)line);
-	if (readLineFromFile(oneLine, MOST, f)) {
-		expandTabs(oneLine, 0, 0);
-		printLine("%-14.14s%s", text, oneLine);
-		v->atLine++;
-		if (v->atLine > v->known) {
-			v->known = v->atLine;
-			v->knownAt = seekPosition(f, 0L, SEEK_CUR);
-		}
-		f->line = v->atLine;
-		return 1;
-	}
-	return 0;
-}
-#else
+#ifndef PROFILER
 #ifdef BC30
 void far pascal writeBytes(window *w, fileView *v, char *bytes, int size)
 {
@@ -1308,6 +1288,35 @@ void far pascal sourceLine(sourcePlace *place, char *to, int room)
 	} else
 		*to = 0;
 }
+
+#ifdef PROFILER
+#ifndef TDW
+#pragma codeseg VIEWASK_TEXT "OVRCODE"
+#endif
+/* prints a line, counted from 0, behind TEXT; 0 at the end of the file */
+int far pascal printFileLine(fileView *v, unsigned line, char *text)
+{
+	readFile *f;
+
+	f = fileOfHandle(&v->handle);
+	seekLine(v, (long)line);
+	if (readLineFromFile(oneLine, MOST, f)) {
+		expandTabs(oneLine, 0, 0);
+		printLine("%-14.14s%s", text, oneLine);
+		v->atLine++;
+		if (v->atLine > v->known) {
+			v->known = v->atLine;
+			v->knownAt = seekPosition(f, 0L, SEEK_CUR);
+		}
+		f->line = v->atLine;
+		return 1;
+	}
+	return 0;
+}
+#ifndef TDW
+#pragma codeseg
+#endif
+#endif
 
 /* which character of line LINE shows at COLUMN: the tabs count as one. -1 for a file of bytes */
 int far pascal placeInLine(fileView *v, unsigned line, int column)

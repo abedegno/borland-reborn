@@ -26,6 +26,9 @@ void far rejectModule(int number);
 int far moduleHandle(int number);
 char * far dllName(int number);
 int far moduleOfSegment(unsigned segment);
+#if defined(TDW) && defined(PROFILER)
+int far isEnhanced(void);			/* Windows runs in 386 enhanced mode */
+#endif
 extern int symbolsModuleHandle;			/* the module that the symbol table belongs to */
 typedef void (far *segmentVisitor)(int segment, int number, int context);
 void far forEachSegment(segmentVisitor visit, int context);	/* segments of the Windows program */

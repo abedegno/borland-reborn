@@ -7,9 +7,69 @@
 /* td bc30 opts: -mm -O -d -Z -Y -B -r- */
 /* tprof bc30: seg019 */
 /* tprof bc30 opts: -mm -O -d -Z -Y -B -r- */
+/* tprofw bc30: seg018_0000 */
+/* tprofw bc30 opts: -mm -2 -WS -O -d -Z -v */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"
+#ifdef TDW
+
+/* Windows gives a program no table of vectors to change, so nothing here does anything. TPROFW.EXE has the file with empty functions,
+   and nothing calls them; TDW.EXE does not have it. Their arguments and the order show which is which. That the last one is
+   resetProgramVectors(), and not hookTimer() or programVector(), is a guess */
+
+void interrupt (far * far vectorOf(int number))()
+{
+}
+
+static void near pascal setMonitorVector(int number, handler to)
+{
+}
+
+void far pascal setVector(int number, handler to)
+{
+}
+
+static void near pascal switchMonitor(int toProgram)
+{
+}
+
+static void near pascal saveVectors(handler *to)
+{
+}
+
+static void near pascal restoreVectors(handler *from)
+{
+}
+
+void far installVectors(void)
+{
+}
+
+void far restoreStartVectors(void)
+{
+}
+
+void far plantHandlers(void)
+{
+}
+
+void far useOwnVectors(void)
+{
+}
+
+void far useProgramVectors(void)
+{
+}
+
+void far saveProgramVectors(void)
+{
+}
+
+void far resetProgramVectors(void)
+{
+}
+#else
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #if defined(PROFILER) && !defined(INSTALLER)
@@ -304,4 +364,5 @@ void far setvect(int number, handler to)
 	else
 		setVector(number, to);
 }
+#endif
 #endif

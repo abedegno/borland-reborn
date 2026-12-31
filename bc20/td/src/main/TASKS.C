@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg045 */
 /* tdw bc30: seg005_19D4 */
+/* tprofw bc30: seg035_0000 */
 /* td bc30: seg027 */
 /* TASKS.C: tasks that work while the debugger waits for a key. The only one is the sorting of the symbol table. The overlay
    manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap.
@@ -30,7 +31,7 @@ static int turn = 0;			/* the task in the list that ran last */
 static list *tasks = 0;
 static char inTask = 0;			/* a task runs. Only TDW.EXE and TD286.EXE ask */
 #if defined(TDW) || defined(TD286)
-#ifdef TDW
+#if defined(TDW) && !defined(PROFILER)
 char unusedInTasks;			/* nothing refers to it. That it belongs to this file is a guess */
 #endif
 static int nextNumber = 1;		/* for the next new task */

@@ -9,6 +9,7 @@
 /* opts30: -mm -O -Z -d -r- -B */
 /* tprof bc30: seg052 */
 /* tdw bc30: seg005_0D64 */
+/* tprofw bc30: seg006_0C8E */
 /* td bc30: seg023 */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>

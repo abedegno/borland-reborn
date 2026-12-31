@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr115 */
 /* tdw bc30: seg026_0000 */
+/* tprofw bc30: seg020_0792 */
 /* td bc30: seg037 */
 /* LISTPANE.C: panes that show a list of lines, one of which is selected. The user moves the selection with the arrows and the mouse,
    shifts long lines to the side, uses the scroll bars, and finds a line by typing how it begins. The lists of dialogs and the

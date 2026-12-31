@@ -11,6 +11,7 @@
 /* td bc30: seg029 */
 /* td bc30 opts: -mm -O -d -Y -Z -B -Tm2 */
 /* tdw bc30: seg043_0E1A */
+/* tprofw bc30: seg037_0954 */
 /* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
    palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C. The installers
@@ -48,9 +49,6 @@
 /* variables that the headers declare */
 unsigned char egaPlanes;
 int coloursKept;
-#ifdef TDW
-unsigned planeSegment;
-#endif
 videoState ourScreen, screenOfProgram;
 #ifndef BC30
 videoState firstVideo;

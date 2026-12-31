@@ -27,7 +27,7 @@ extern char hookKeyboard;			/* the program's INT 16h goes through keyboardHook()
 extern char recordsKeys;		/* keyboardHook() gives the program's keys to keyRead() */
 extern char playsKeys;			/* keyboardHook() takes the program's keys from playKey() */
 #ifdef BC30
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern int lastShifts;			/* match: an extern, and before inHook, for the order of the variables */
 #endif
 #endif

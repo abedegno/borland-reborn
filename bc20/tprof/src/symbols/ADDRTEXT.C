@@ -1,6 +1,7 @@
 /* tprof: ovr086 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr095 */
+/* tprofw bc30: seg013_087A */
 /* ADDRTEXT.C: reads the places in the program that the user types: a line of the source, a name, or these with a module,
    and with a file of it, before them: "module#line", "module#file#line", "module#name" and "function#name". A dot does the
    same as #.

@@ -1,6 +1,7 @@
 /* tdw: seg037_16DE */
 /* opts: -mm -O -d */
 /* tdw bc30: seg048_0000 */
+/* tprofw bc30: seg041_0000 */
 /* WINMISC.C: small functions around Windows': message boxes, modules, memory in use; and the memory for the library's malloc() */
 #include <dos.h>
 #include "WINAPI.H"
@@ -29,11 +30,20 @@ static char *heapStart = 0;		/* 0: it was not asked for yet */
 #endif
 static char *heapTop;			/* up to here it has been given away */
 static char *heapEnd;
+#ifdef PROFILER
+HANDLE ownHandle;			/* the profiler's own, from Windows; WINMAIN.C has it in TDW.EXE */
+#endif
+
+#ifdef PROFILER
+#define PRODUCT		"Turbo Profiler"
+#else
+#define PRODUCT		"Turbo Debugger"
+#endif
 
 #ifdef BC30
-static char boxTitle[] = "Turbo Debugger";
+static char boxTitle[] = PRODUCT;
 #else
-#define boxTitle	"Turbo Debugger"
+#define boxTitle	PRODUCT
 #endif
 
 /* a message box of Windows with an OK button */

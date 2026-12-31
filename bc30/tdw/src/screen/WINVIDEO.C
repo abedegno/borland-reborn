@@ -1,6 +1,7 @@
 /* opts: -mm -O -d */
 /* tdw bc30: seg048_02A0 */
 /* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
+/* tprofw bc30: seg041_02A0 */
 /* WINVIDEO.C: TDVIDEO.DLL, a library that shows the debugger's screen and Windows' on an adapter that the debugger does not know. The
    names of its functions are its own; WINSELF.H says what they do. New in 3.0 */
 #include "FILES.H"

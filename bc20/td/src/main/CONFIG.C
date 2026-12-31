@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr122 */
 /* tdw bc30: seg006_0A0C */
+/* tprofw bc30: seg003_0640 */
 /* td bc30: ovr134 */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
@@ -31,6 +32,9 @@
 #include "PROFWIN.H"
 #ifdef BC30
 #include "ROUTWIN.H"
+#endif
+#ifdef TDW
+#include "WINPROG.H"
 #endif
 #else
 #include "BREAKWIN.H"
@@ -223,6 +227,7 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 						openRoutineWindow(SIZE);
 					break;
 #endif
+#ifndef TDW
 				case W_OVERLAYS:
 					openOverlayWindow(SIZE);
 					break;
@@ -232,6 +237,7 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 				case W_FILES:
 					openFilesWindow(SIZE);
 					break;
+#endif
 				case W_PROFILE:
 					openProfileWindow(SIZE);
 					break;
@@ -351,7 +357,11 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 		case CR_DISPLAY:
 			if (wanted & LOAD_OPTIONS || wanted & LOAD_SWITCHES) {
 				readRecordFromFile(file, taken = smaller(length, sizeof(displayOptions)), &FIRST_DISPLAY);
-#ifndef PROFILER
+#ifdef PROFILER
+#ifdef TDW
+				avoidPassiveMode();
+#endif
+#else
 				followLanguage();
 				programChanged();
 #endif
@@ -738,3 +748,11 @@ char * far configurationName(void)
 {
 	return fileName;
 }
+
+#if defined(TDW) && defined(PROFILER)
+void far avoidPassiveMode(void)
+{
+	if (isEnhanced() && profileMode == MODE_PASSIVE)
+		profileMode = MODE_ACTIVE;
+}
+#endif

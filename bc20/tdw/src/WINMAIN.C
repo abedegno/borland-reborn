@@ -1,6 +1,7 @@
 /* tdw: seg002_16DA */
 /* opts: -mm -O -d */
 /* tdw bc30: seg006_042E */
+/* tprofw bc30: seg008_159E */
 /* WINMAIN.C: Windows starts the debugger here. It has the place of MAIN.C, whose overlays Windows does not need */
 #ifdef BC30					/* match: before TASKS.H, for the order of the variables */
 #include "WINSELF.H"
@@ -15,12 +16,17 @@
 #include "WINAPI.H"
 #include "WINDEBUG.H"
 #include "WINSELF.H"
+#ifdef PROFILER
+#include "COLLECT.H"
+#endif
 
 #define MOST_ARGUMENTS	32
 #define LINE_LENGTH	128
 
 char linkOpen = 0;			/* there is no other machine; what is left of ../td/src still asks */
+#ifndef PROFILER			/* there it lies with WINMISC.C's variables */
 HANDLE ownHandle;			/* the debugger's own, from Windows */
+#endif
 taskState atEnd;			/* where quit() jumps */
 
 /* takes the command line apart for runDebugger(). quit() comes back to the setjmp() with the exit code + 1.
@@ -35,7 +41,7 @@ int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 	char *q;
 
 	argc = 1;
-#ifdef BC30
+#if defined(BC30) && !defined(PROFILER)
 	AnsiToOem(line, line);
 #endif
 	ownHandle = instance;
@@ -57,5 +63,8 @@ int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 #endif
 		return code - 1;
 	}
+#ifdef PROFILER
+	ownSP = _SP;
+#endif
 	runDebugger(argc, argv);
 }

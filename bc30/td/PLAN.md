@@ -1,6 +1,6 @@
 # TD.EXE, TPROF.EXE, TDW.EXE and TPROFW.EXE of Borland C++ 3.0
 
-`TD.EXE`, `TPROF.EXE` and `TDW.EXE` are rebuilt byte for byte; `TPROFW.EXE` is work in progress. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
+All four are rebuilt byte for byte. The sources are those of 2.0's in [../../bc20/td/src](../../bc20/td/src), [../../bc20/tprof/src](../../bc20/tprof/src) and
 [../../bc20/tdw/src](../../bc20/tdw/src), with what changed under `#ifdef BC30`, and the new ones in [src](src), which
 [TD286.EXE](../td286/README.md) of 3.0 has too.
 
@@ -73,8 +73,8 @@ More of the kind, each tried with the compiler:
 ## State
 
 **`TD.EXE` is byte-identical**: `tools/link.py` compiles its 157 sources, links them and compares the whole file.
-**`TPROF.EXE` is, too** (`--tprof`, 123 sources). **So is `TDW.EXE`** (`tools/link_windows.py`,
-141 sources). `TPROFW.EXE` is next.
+**`TPROF.EXE` is, too** (`--tprof`, 121 sources). **So are `TDW.EXE`** (`tools/link_windows.py`,
+141 sources) **and `TPROFW.EXE`** (`tools/link_windows.py --tprof`, 105 sources).
 
 ### What the link showed
 
@@ -87,7 +87,7 @@ More of the kind, each tried with the compiler:
 - `TPROF.EXE` was linked on 29 October 1991, three days before `TD.EXE`. Its sources without code (`PROFTEXT`, `PROFERR` and `MSGTEXT`) leave an empty segment in the table of
   segments, which shows their place: `PROFERR` stands behind `VIRTBASE` now.
 - **Variables that follow each other at an odd address are of one file**, for TLINK begins each file's at an even one. So one file has those of 2.0's `ROUTINES`, `ROUTCNT` and
-  `FINDNAME`. That it is `ROUTCNT.C` is a guess.
+  `FINDNAME`. `TPROFW.EXE` shows the whole of it: one source had `ISROUT`, `ROUTSYM`, `ROUTINES`, `ROUTCNT`, `MODLINES`, `FINDNAME` and `BLOCKS`.
 - `TIMER.C` has four bytes in front of a `static` table that nothing uses. What they were is not known.
 
 ### What the link of `TDW.EXE` showed
@@ -106,6 +106,22 @@ More of the kind, each tried with the compiler:
 - `_A000H` and the like, selectors that Windows gives as addresses, were declared as functions. For a variable the compiler writes another kind of relocation, and
   TLINK 5.0 then marks it as one to be added to.
 
+### What the link of `TPROFW.EXE` showed
+
+Borland C++ 2.0 had no Turbo Profiler for Windows. Nearly all of its code is that of `TPROF.EXE` or of `TDW.EXE`; two sources are its own ([../tprofw/src](../tprofw/src)): `PROGVECT.C` sets
+an interrupt vector of the program that is measured, by letting that program call DOS.
+
+- **It was compiled without `-Fc`**, unlike `TDW.EXE`. So the uninitialized variables of each source lie together, as in `TPROF.EXE`, in the reverse of the order of their first declaration.
+- **The segments show which sources were one.** A call with `push cs` and a near `call`, but no `nop`, is the compiler's own, so both functions are of one source. In this way `ROUTINES.C`
+  has six others in it (above), and `AREAS.C` has what were `AREALIST.C` and `BLKCOUNT.C` here before.
+- **Its library is older than that of 2.0's `TDW.EXE` lets one see**, for it needs more of it ([library.py](../../bc20/tdw/tools/library.py)). Under Windows the start-up routines were one source,
+  `SETARGV.C`, `ERREXIT.C` had one function, and `SIGNAL.C` still took interrupts as under DOS. `CTIME` is Turbo C++ 1.01's source. The first three and `ABORT` were compiled without the second change that
+  `windows.py` makes to the compiler, and their interrupt functions have no `dec bp`.
+- **TASM's records can be seen in the relocations of `TIMER.C`.** A record ends where data have no value (`db ?`), and otherwise after about 980 bytes in front of an address. Borland's ends 15 bytes
+  sooner than it would if all variables in the code had no value. So the last three had one.
+- Two bytes that nothing uses lie behind the library's variables. Only a communal variable comes there. That it is one of `PROFERR.C` is a guess, and that `PROFERR` and `MSGTEXT` stand behind
+  `OVERLAYS` is one of several places that fit.
+
 ## Conventions
 
 - A source names its segments in a line `/* td bc30: ovrNNN */`, `/* tprof bc30: ... */`, `/* tdw bc30: segNNN_XXXX */` or `/* tprofw bc30: ... */`.
@@ -121,6 +137,6 @@ More of the kind, each tried with the compiler:
     ../../.venv/bin/python ../../bc20/td/tools/multiseg.py --tdbc30 FILE.C -d all      the differences
     ../../.venv/bin/python ../../bc20/td/tools/list.py ovr125 [OFFSET ...] --tdbc30    listing
     ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]    builds TD.EXE or TPROF.EXE and compares it
-    ../../.venv/bin/python tools/link_windows.py [--objects] [-v]      builds TDW.EXE and compares it
+    ../../.venv/bin/python tools/link_windows.py [--tprof] [--objects] [-v]   builds TDW.EXE or TPROFW.EXE and compares it
     ../../.venv/bin/python tools/declared.py --tdbc30 [--write]        the order of the prototypes
     ../../.venv/bin/python tools/respell.py --tdbc30 [--write] FILE.C  tries the spellings of the table above

@@ -1,13 +1,13 @@
-"""Build TDW.EXE of Borland C++ 3.0 from the sources and compare it with Borland's, segment by segment.
+"""Build TDW.EXE or TPROFW.EXE of Borland C++ 3.0 from the sources and compare it with Borland's, segment by segment.
 
-    ../../.venv/bin/python tools/link_windows.py [--objects] [-v]
+    ../../.venv/bin/python tools/link_windows.py [--tprof] [--objects] [-v]
 
 As ../../bc20/tdw/tools/link.py does it for 2.0, with these differences:
 - 3.0's own TLINK links the objects.
 - The start-up module, the near heap and the two libraries are those that were found for 2.0's TDW.EXE (../../bc20/tdw/tools/library.py): the
   segment 1 of 3.0 has the same, to the byte.
 - The icon is in a .RES file (tools/resources.py), as a resource editor saves it.
---objects links the objects of the last run again. -v tells the first difference of each segment."""
+--tprof makes TPROFW.EXE. --objects links the objects of the last run again. -v tells the first difference of each segment."""
 import os, re, shutil, sys
 
 H = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -47,6 +47,7 @@ class Program:
 
 # The segments that Windows loads at the start. TLINK 5.0 packs only sources of one kind together, so all sources of such a segment are named
 TDW = Program('tdwbc30', 'TDW', 'Turbo Debugger for Windows', 24000, ('CLOCK', 'RECTS', 'BEEP', 'BLIT', 'MOUSE', 'DEBUG', 'WINKEYS'), 'DIALOG')
+TPROFW = Program('tprofwbc30', 'TPROFW', 'Turbo Profiler for Windows', 20000, ('BEEP', 'RECTS', 'BLIT', 'MOUSE', 'CLOCK', 'DEBUG', 'WINKEYS'), 'IDADAPT')
 
 
 def data_lines(k):
@@ -72,10 +73,11 @@ def sources(k):
                 out[name] = (min(at), path)
             elif data:
                 later.append((name, path, None, int(data[1], 16)))
+    behinds = {f[0] for f in later if f[2]}; later.sort(key=lambda f: f[2] in behinds)           # one may stand behind such a one
     for name, path, other, at in later:
         if not other:
             other = [n for a, n in data_lines(k) if a < at and n in out][-1]
-        out[name] = (out[other][0][:2] + (at,), path)
+        out[name] = ((out[other][0] if other in behinds else out[other][0][:2]) + (at,), path)
     return out
 
 
@@ -152,9 +154,9 @@ def compare(k, verbose):
 
 
 def main(a):
-    if set(a) - {'--objects', '-v'}:
+    if set(a) - {'--tprof', '--objects', '-v'}:
         sys.exit(__doc__)
-    k = TDW
+    k = TPROFW if '--tprof' in a else TDW
     if not os.path.exists(os.path.join(library.OUT, 'NEARHEAP.OBJ')):
         library.make()
     src = sources(k)

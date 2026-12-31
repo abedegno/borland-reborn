@@ -1,6 +1,7 @@
 /* tprof: seg008 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg010 */
+/* tprofw bc30: seg012_08BA */
 /* COLLECT.C: counts how often the areas of the program are reached and how long it stays in them.
 
    In active mode an INT 3 is where each area begins. At each of them the time since the last stop goes to the area that
@@ -53,6 +54,11 @@
    compiler their names have to give the order, too. TIMER.H also has some of them, so it comes behind them */
 area far *currentTimed;			/* the area that gets the time */
 counter far *timeCounter;		/* of currentTimed */
+#ifdef TDW
+#include "PROGVECT.H"
+#define TIMER_INTERRUPT	8
+interruptHandler timerBefore;
+#endif
 int ownSP;				/* the profiler's stack, for the time when the program stops */
 #ifdef BC30
 int blockNow;				/* the block that was reached last, with MODE_COVERAGE */
@@ -159,6 +165,16 @@ void far sampleProgram(void)
 
 void far startProfiling(void)
 {
+#ifdef TDW
+	if (profileMode == MODE_PASSIVE) {
+		timerBefore = setProgramVector(TIMER_INTERRUPT, (interruptHandler)timerHandler);
+		setTimer(ticksPerSecond);
+	} else {
+		setTimer(1);
+		measureFromHere = 1;
+		useTimerForClock();
+	}
+#else
 	if (!linkOpen) {
 		plantHandlers();
 		if (profileMode == MODE_PASSIVE)
@@ -174,10 +190,22 @@ void far startProfiling(void)
 	} else
 		askTicks(ticksPerSecond);
 	startInterruptCounts();
+#endif
 }
 
 void far stopProfiling(void)
 {
+#ifdef TDW
+	setTimer(1);
+	if (profileMode == MODE_PASSIVE) {
+		if (timerBefore)
+			if (programState != PS_ENDED)
+				setProgramVector(TIMER_INTERRUPT, timerBefore);
+			else
+				setvect(TIMER_INTERRUPT, timerBefore);
+	} else
+		useTimerForBios();
+#else
 	useTimerForBios();
 	stopInterruptCounts();
 	if (!linkOpen) {
@@ -187,6 +215,7 @@ void far stopProfiling(void)
 			useOwnVectors();
 		}
 	}
+#endif
 }
 
 /* ---- the calls that the program is in, and the paths of callers */
@@ -218,45 +247,63 @@ callerRecord * far pascal newPath(int size)
 }
 
 /* ---- the program's memory. Where the program shares it with the profiler this is quicker than readByte() */
+#ifndef TDW
 #define ELSEWHERE	(linkOpen != 0 || monitorRuns != 0)
+#endif
 
 static char near pascal byteOf(address *a)
 {
+#ifdef TDW
+	return readByte(a);
+#else
 	if (ELSEWHERE)
 		return readByte(a);
 	return *(char far *)POINTER(*a);
+#endif
 }
 
 static void near pascal setByte(address *a, char c)
 {
+#ifdef TDW
+	writeByte(a, c);
+#else
 	if (ELSEWHERE)
 		writeByte(a, c);
 	else
 		*(char far *)POINTER(*a) = c;
+#endif
 }
 
 static char near pascal peekByte(unsigned segment, unsigned offset)
 {
 	address a;
 
+#ifndef TDW
 	if (ELSEWHERE) {
+#endif
 		a.segment = segment;
 		a.offset = offset;
 		return readByte(&a);
+#ifndef TDW
 	}
 	return *(char far *)MK_FP(segment, offset);
+#endif
 }
 
 static int near pascal peekWord(unsigned segment, unsigned offset)
 {
 	address a;
 
+#ifndef TDW
 	if (ELSEWHERE || offset == 0xFFFF) {		/* a word there is an exception on a 286 */
+#endif
 		a.segment = segment;
 		a.offset = offset;
 		return readWord(&a);
+#ifndef TDW
 	}
 	return *(int far *)MK_FP(segment, offset);
+#endif
 }
 
 /* ---- going on with the program */
@@ -295,7 +342,7 @@ void far runMeasured(void)
 }
 
 /* writes to an address that has the segment of an overlay's stub; not when the overlay is out of memory */
-static void near pascal setCodeByte(address *a, char c)
+static void near pascal setCodeByte(address *a, unsigned char c)
 {
 	address at;
 
@@ -470,12 +517,14 @@ static void near pascal findReturn(area far *a)
 	char isFar, isNear;
 	unsigned offset, segment;
 
+#ifndef TDW
 	if (linkOpen != 0) {
 		if (reportedFlow == -1)
 			stopForUser(PS_NO_CALL);
 		a->options.returns = reportedFlow;
 		return;
 	}
+#endif
 	isFar = 0;
 	isNear = 0;
 	if (((c = peekByte(programCs, (offset = peekWord(programStack, programSp)) - 3)) == (char)I_CALL || c == (char)INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
@@ -528,6 +577,10 @@ static void near runInterrupt(char instruction)
 
 	next = programCounter;
 	next.offset++;
+#ifdef TDW
+	/* any other runs in its place */
+	if ((number = readByte(&next)) >= EMULATOR_FIRST && number <= EMULATOR_LAST && !stopPlanted) {
+#else
 	if ((number = readByte(&next)) < EMULATOR_FIRST || number > EMULATOR_LAST) {
 		/* does what the instruction does */
 		pushFlags();
@@ -544,6 +597,7 @@ static void near runInterrupt(char instruction)
 		regsOfDebuggee.flags.interrupts = 0;
 		plantAgain();
 	} else if (!stopPlanted) {
+#endif
 		/* the emulator writes over its interrupts */
 		setByte(&programCounter, instruction);
 		resumePlace.segment = programCounter.segment;
@@ -611,10 +665,12 @@ static void near atBreakpoint(void)
 			blockSearch.found.area = 0;
 			searchTables((int (far *)(void *))lookForBlock, 0, &blockSearch);
 			if ((blockNow = blockSearch.found.block) == 0) {
+#ifndef TDW
 				if (linkOpen == 0 || windowsProgram == 0) {
 					programCounter.offset++;
 					programAt.offset++;
 				}
+#endif
 				stopForUser(PS_NO_AREA);
 			}
 		}
@@ -653,10 +709,12 @@ static void near atBreakpoint(void)
 		s.found.area = 0;
 		searchTables((int (far *)(void *))lookForArea, 0, &s);
 		if ((a = s.found.area) == 0) {
+#ifndef TDW
 			if (linkOpen == 0 || windowsProgram == 0) {
 				programCounter.offset++;
 				programAt.offset++;
 			}
+#endif
 			stopForUser(PS_NO_AREA);
 		}
 #else
@@ -872,10 +930,12 @@ void far reachedBreakpoint(void)
 		plantAgain();
 	case PS_BREAKPOINT:
 #ifdef BC30
+#ifndef TDW
 		if (linkOpen == 0 || windowsProgram == 0) {
 			programCounter.offset--;
 			programAt.offset--;
 		}
+#endif
 #else
 		programCounter.offset--;
 		programAt.offset--;
@@ -974,12 +1034,14 @@ void far pascal overlayMoved(int kind, unsigned segment, unsigned offset)
 	address at;
 	callFrame *f;
 
+#ifndef TDW
 	if (!linkOpen) {
 		pspNow = getPsp();
 		switchPsp(ourPsp);
 	}
 	if (!collectingOff)
 		noteTheOverlay(segment);
+#endif
 	if (BY_VERSION(profileMode == MODE_ACTIVE, profileMode == MODE_ACTIVE || profileMode == MODE_COVERAGE)) {
 		f = callsBottom;
 		if (kind == OVERLAY_GOES) {
@@ -998,8 +1060,10 @@ void far pascal overlayMoved(int kind, unsigned segment, unsigned offset)
 				}
 		}
 	}
+#ifndef TDW
 	if (!linkOpen)
 		switchPsp(pspNow);
+#endif
 }
 
 /* the INT 3 where the areas return to, for all that the program is in */

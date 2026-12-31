@@ -9,6 +9,7 @@
 /* opts30: -mm -O -Z -d -B -Tm2 */
 /* td286 opts: -Tm5 -TjNOSMART */
 /* tprof bc30: seg036 */
+/* tprofw bc30: seg028_0000 */
 /* td bc30: seg019 */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
@@ -62,13 +63,6 @@
 #define onLastLine	isHeld
 #define oldest		firstOf
 #define lastEvent	recentOne
-
-#if defined(TDW) && defined(BC30)
-static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
-static int andMask, xorMask;	/* as KEEP_CHARACTER and TURN_COLOURS: how setPointer() has the cell changed */
-static int belowPointer;		/* what the pointer covers: the cell as it was */
-static place mouseAt;			/* its cell */
-#endif
 
 #ifdef TDW
 char pointerOff = 1;			/* the pointer shows only at 0: hidePointer() adds one */
@@ -125,6 +119,12 @@ char handlerMissing = 1;
 char mouseReady = 0;			/* initMouse() has been called */
 char mouseAway = 0;			/* the program has the mouse, or the screen is changed */
 void *debuggerOwnState;
+#if defined(TDW) && defined(BC30)
+static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
+static int andMask, xorMask;	/* as KEEP_CHARACTER and TURN_COLOURS: how setPointer() has the cell changed */
+static int belowPointer;		/* what the pointer covers: the cell as it was */
+static place mouseAt;			/* its cell */
+#endif
 #ifdef TD286
 mouseEvent far *lastEvent;		/* the last one that was taken from the queue */
 #else

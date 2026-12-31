@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr135 */
 /* tdw bc30: seg017_1372 */
+/* tprofw bc30: seg031_0694 */
 /* td bc30: ovr106 */
 /* DOSSHELL.C: runs DOS's command processor, or the user's editor. While it runs, the upper part of the memory of the
    program that is debugged is in the file swap.$$$. Turbo Debugger for Windows starts the editor as a program of Windows, and swaps

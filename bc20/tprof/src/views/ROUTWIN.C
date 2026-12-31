@@ -1,6 +1,7 @@
 /* tprof: ovr071 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr080 */
+/* tprofw bc30: seg008_1652 */
 /* ROUTWIN.C: the Routines window, and loading a program: "Open" and "Program reset".
 
    The window is what Turbo Profiler has made of Turbo Debugger's Variables window (VARWIN.C). The left pane has the global
@@ -486,7 +487,7 @@ int far loadOther(char *command)
 	forgetRun();
 	forgetSourceFile();
 	answer = loadCommandLine(command);
-#ifdef BC30
+#if defined(BC30) && !defined(TDW)
 	zeroTheOverlayCounts();
 #endif
 	forgetLastFound();
@@ -592,6 +593,11 @@ void far pascal explainWhyFailed(int number)
 
 	getPlace(&cursor);
 	placeCursor(&origin);
+#ifdef TDW
+	if (programShown)
+		takeScreenBack();
+	showPointer();
+#endif
 	showMessage(&messages[number]);
 #ifndef BC30
 	if (waitAfterMessage == 1)

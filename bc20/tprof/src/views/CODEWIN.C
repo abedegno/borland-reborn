@@ -1,6 +1,7 @@
 /* tprof: ovr085 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr094 */
+/* tprofw bc30: seg038_0000 */
 /* CODEWIN.C: the CPU window. It is what is left of CPUWIN.C of Turbo Debugger: one pane, which shows the program's code.
    New is the mark in front of a line where an area begins, and that a click on a line makes an area there or takes it
    away */
@@ -367,7 +368,7 @@ void far scrollCodePaneBy(window *w, int *lines)
 		movmem(d->lengths + *lines, d->lengths, MOST_LINES - *lines);
 	} else if (*lines < 0) {
 		wanted = *lines;
-		least = smaller(100, (cpuType == CPU_386 ? 12 : 6) * (-wanted + 3));
+		least = smaller(100, (-wanted + 3) * (cpuType == CPU_386 ? 12 : 6));
 		p = lengths;
 		for (distance = least; least + 7 > distance; distance++) {
 			count = 0;

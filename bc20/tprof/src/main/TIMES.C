@@ -1,6 +1,7 @@
 /* tprof: seg003 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg003 */
+/* tprofw bc30: seg008_0000 */
 /* TIMES.C: times and percentages as text, the order of far arrays, and the windows for a program that has been loaded */
 #include "AREAS.H"
 #include "AREAWIN.H"

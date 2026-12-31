@@ -8,6 +8,7 @@
 /* td286 bc30: seg127 */
 /* opts: -ms -O -d -Z */
 /* tdw bc30: seg001_048B */
+/* tprofw bc30: seg001_048B */
 /* REALCVT.C: a floating point number to text, for printf. A part of the library's segment.
    ../../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector; this one has the name that
    VPRINTER.C calls. It gets the digits from XCVT.C, and is in the small model as that one.

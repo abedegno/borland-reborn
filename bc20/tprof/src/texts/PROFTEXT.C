@@ -1,5 +1,6 @@
 /* tprof data: DS:16B0 */
 /* tprof bc30 data: DS:1396 */
+/* tprofw bc30 data: DS:1490 */
 /* opts: -mm -O -d -Y -Z */
 /* PROFTEXT.C: the profiler's version of ../../../td/src/texts/TEXTS.C: texts that several files use, and the tables of
    the keys that every window has. Of a text without a line in a header no use was found but in the tables here and in
@@ -61,8 +62,13 @@ char dotText[] = ".";
 char starText[] = "*";
 char cancelText[] = "Cancel";
 char okText[] = BY_VERSION("Ok", "OK");
+#ifdef TDW
+char defaultConfiguration[] = "tfconfig.tfw";
+char helpFileName[] = "tfwhelp.tfh";
+#else
 char defaultConfiguration[] = "tfconfig.tf";
 char helpFileName[] = "tfhelp.tfh";
+#endif
 char statisticsMask[] = "*.tfs";		/* no use was found: MAINCMDS.C has a text of its own */
 char areasExtension[] = ".tfa";
 char statisticsExtension[] = ".tfs";
@@ -137,8 +143,13 @@ char disableCollectionText[] = "Disable collection";
 
 char *modeTexts[] = { " Active", "Passive" };
 char *settingTexts[] = { " Enabled", "Disabled" };
+#ifdef TDW
+char configurationExtension[] = "tfw";
+char configurationMask[] = "*.tfw";
+#else
 char configurationExtension[] = "tf";
 char configurationMask[] = "*.tf";
+#endif
 char *timingTexts[] = { "Separate", "Combined" };
 
 char cpuTitle[] = "CPU";

@@ -37,6 +37,9 @@ equally good variables gets a register. OPEN and VPRINTER are Turbo C++ 1.01's, 
 compiled anew. HEAP, IOCTL and IOERROR are older than the released ones. The start-up module has the tables of start and exit functions in
 groups of their own, in front of the data, as Turbo C++ 1.01's has.
 
+`TPROFW.EXE` of Borland C++ 3.0 was linked with the same library and uses more of it. Its modules that TDW.EXE does not have were proved there: SETARGV, ERREXIT, SIGNAL and
+FSEEK are in src/lib, and the opening of tools/library.py says how each was compiled.
+
 Two things are changed in objects, because no compiler or source of ours gives them: F_SCOPY begins at an even place, and the call of
 `N_LXMUL@` in HEAP has a relocation for the loader. The code is the same in both.
 

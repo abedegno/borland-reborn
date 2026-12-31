@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr137 */
 /* tdw bc30: seg017_0000 */
+/* tprofw bc30: seg031_0756 */
 /* td bc30: seg041 */
 /* ASKFILE.C: the dialog that asks for a file. The user types a name or a mask, or picks from the list of the files that fit the mask and
    the list of the directories. Below them are the directory with the mask, and the size and time of the selected file. The two

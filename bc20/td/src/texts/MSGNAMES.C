@@ -7,6 +7,8 @@
 /* tprof bc30: ovr141 */
 /* tdw bc30: seg046_1C84 */
 /* tdw bc30 data: seg122 */
+/* tprofw bc30: seg037_0000 */
+/* tprofw bc30 data: seg085 */
 /* td bc30: ovr198 */
 /* MSGNAMES.C: the names of Windows's messages, their numbers, and the classes in which the user can choose them. The file is
    compiled for the huge model, where a file has a data segment of its own, and the switches -zR and -zT give this segment the

@@ -1,6 +1,7 @@
 /* td286 bc30: seg035 */
 /* tprof bc30: ovr121 */
 /* tdw bc30: seg009_14FE */
+/* tprofw bc30: seg023_0584 */
 /* td bc30: ovr145 */
 /* NAMEHASH.C: finds a name, and the symbols that have it, by a hash of the text.
 

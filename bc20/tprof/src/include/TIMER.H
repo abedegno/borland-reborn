@@ -27,5 +27,9 @@ void far useTimerForClock(void);	/* mode 2 counts by one, so that readClock() ca
 void far findReadingCost(void);
 void far keepOwnStack(void);
 void far timerHandler(void);
+#ifdef TDW
+#include "PROGVECT.H"
+extern interruptHandler timerBefore;	/* COLLECT.C: what the program's timer interrupt did; the handler calls it */
+#endif
 
 #endif

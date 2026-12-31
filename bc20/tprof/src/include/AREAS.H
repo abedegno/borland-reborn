@@ -8,6 +8,22 @@
 
 #include "TD.H"
 
+#ifndef BC30
+/* match: other names for the linker, as in TDWNAMES.H: 2.0's compiler orders the uninitialized data by the names, and with these the variables
+   of AREAS.C lie in the order that the program has. They fit the order; they are not Borland's, which are not known */
+#define hashTable	lookupTable
+#define hashSize	slotTotal
+#define runCounters	profileCounters
+#define probeStep	slotJump
+#define alwaysNoteCallers everyNoteCallers
+#define validCounters	counterState
+#define defaultCallers	usualCallers
+#define areasByName	sortedForName
+#define unusedInAreas	spareInAreas
+#define areasUnordered	listMixed
+#define maxAreas	limitOfAreas
+#endif
+
 typedef struct {
 	unsigned timing : 2;		/* TIMING_ */
 	unsigned returns : 2;		/* RETURNS_: how the program leaves it */
@@ -103,7 +119,7 @@ typedef int (far *farComparison)(void far *a, void far *b);
 
 #define TOO_MANY_AREAS	0		/* errors: "Maximum number of areas has been reached" */
 
-/* ---- the variables of AREALIST.C and AREAS.C. The order is that of 3.0 in memory, where the first declaration decides */
+/* ---- the variables of AREAS.C. The order is that of 3.0 in memory, where the first declaration decides */
 extern int areaTotal;
 extern int orderedCount;		/* elements of areasByAddress[] that are in order, and that findArea() can find */
 extern int maxAreas;			/* 0: as many as the program needs */

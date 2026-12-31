@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr073 */
 /* tdw bc30: seg006_04EE */
+/* tprofw bc30: seg006_0FF6 */
 /* td bc30: ovr132 */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
@@ -14,6 +15,7 @@
    and the command line comes after it. Turbo Profiler has no -k, -l, -sm and -w.
    Turbo Debugger 286 has no -r, -sm, -w and -y, and its -vp does nothing on an EGA (SCRNINIT.C).
    Turbo Debugger for Windows has only -c, -do, -ds, -h, -l, -p, -sc, -sd and -t; it takes -w, too, and does not tell.
+   Turbo Profiler for Windows has the same with -b and without -l, and takes -dp, -vg, -vn, -vp and -w, too.
 
 	-b		inBatch: Turbo Profiler from 3.0 on, which has no -i any more but has -w
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
@@ -43,8 +45,11 @@
 	-ye<n>		overlayPages = n, 16 KB each: MAIN.C */
 #include <dos.h>
 #include <io.h>
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 extern char linkKind;			/* CONFIG.H. match: before the other headers, for the order of the variables */
+#endif
+#if defined(TDW) && defined(PROFILER)
+extern char inBatch;			/* the same */
 #endif
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
@@ -95,8 +100,13 @@ static void far earlySwitch(char *option);
 #ifdef BC30
 #include "HWBREAK.H"
 #endif
+#ifdef PROFILER
+unsigned _stklen = 0x1000;		/* both as in TPROF.EXE; here nothing uses them */
+unsigned _heaplen = 0x4800;
+#else
 int stackTop = -2;			/* TD286.EXE's NOPROG.C uses it; here nothing does */
-char forWindows = 0;
+#endif
+char forWindows = 0;			/* SCRNINIT.C reads it as mustSavePalette */
 #else
 #ifdef PROFILER
 unsigned _stklen = BY_VERSION(0x1800, 0x1000);
@@ -124,15 +134,24 @@ static char *startDirectory = 0;
 #endif
 static char usage[] =
 #ifdef TDW
+#ifdef PROFILER
+	"Syntax: TPROFW [options] [program [arguments]]\n"
+#else
 	"Syntax: TDW [options] [program [arguments]]\n"
+#endif
 	"\n"
 	"  -x-  = turn option x off\n"
 	"\n"
+#ifdef PROFILER
+	"  -b\tRun in batch mode\n"
+#endif
 	"  -c<file>\tUse configuration file <file>\n"
 	"  -do,-ds\tScreen updating: do=Other display,\n"
 	"\tds=Screen swap\n"
 	"  -h,-?\tDisplay this help screen\n"
+#ifndef PROFILER
 	"  -l\tAssembler startup\n"
+#endif
 	"  -p\tUse mouse\n"
 	"  -sc\tNo case checking on symbols\n"
 	"  -sd<dir> Source file directory <dir>\n"
@@ -282,7 +301,7 @@ void far runDebugger(int argc, char **argv)
 #ifdef TD286
 	openHardwareDebugger((unsigned long)realHardwareHandler());
 #endif
-#if defined(TDW) && defined(BC30)
+#if defined(TDW) && defined(BC30) && !defined(PROFILER)
 	openHardwareDebugger(0L);
 #endif
 #if !defined(TDW) && !defined(TD286)
@@ -342,10 +361,12 @@ void far runDebugger(int argc, char **argv)
 	startWindows();
 	openHelpFile();
 #ifdef PROFILER
+#ifndef TDW
 	findReadingCost();
 	measureHooks();
 	startInterruptLists();
 	startFileLists();
+#endif
 #else
 	createWatches();
 	createCallList();
@@ -371,10 +392,10 @@ void far runDebugger(int argc, char **argv)
 		}
 		failed = loadCommandLine(line);
 	}
+#ifndef PROFILER
 #ifdef TDW
 	startConversation();
 #endif
-#ifndef PROFILER
 	startRecording();
 #endif
 #if defined(PROFILER) && defined(BC30)
@@ -383,7 +404,9 @@ void far runDebugger(int argc, char **argv)
 			fatal("%Fs", messages[failed].text);
 		runBatch();
 	}
+#ifndef TDW
 	zeroTheOverlayCounts();
+#endif
 #endif
 	redraw = 1;
 	showNewProgram(1);
@@ -406,7 +429,9 @@ void far runDebugger(int argc, char **argv)
 	disableMenuCommands();
 #endif
 #if defined(PROFILER) && defined(BC30)
+#ifndef TDW
 	disableMenuCommands();			/* those that do not go with a program of Windows */
+#endif
 	offerForMode();
 #endif
 	mainLoop();
@@ -451,7 +476,7 @@ void far setOption(char *option)
 		case 'o':
 			displayMode = DISPLAY_TWO;
 			break;
-#ifndef TDW
+#if !defined(TDW) || defined(PROFILER)
 		case 'p':
 			displayMode = DISPLAY_FLIP;
 			break;
@@ -463,7 +488,7 @@ void far setOption(char *option)
 			invalidSwitch(option);
 		}
 		break;
-#ifndef TDW
+#if !defined(TDW) || defined(PROFILER)
 	case 'm':			/* the start-up module */
 		break;
 #if !defined(PROFILER) || !defined(BC30)
@@ -557,7 +582,11 @@ void far setOption(char *option)
 			invalidSwitch(option);
 		}
 		break;
-#ifndef TDW
+#if defined(TDW) && defined(PROFILER)
+	case 't':			/* done already, too */
+		break;
+#endif
+#if !defined(TDW) || defined(PROFILER)
 	case 'v':
 		switch (*p++) {
 		case 'g':
@@ -586,7 +615,7 @@ void far setOption(char *option)
 #if !defined(PROFILER) && !defined(TD286)
 #define HAS_WINDOWS_OPTION
 #endif
-#if defined(TDW) && defined(BC30)
+#if defined(TDW) && defined(BC30) && !defined(PROFILER)
 	case 't':			/* done already, too */
 		break;
 #endif
@@ -638,6 +667,12 @@ void far earlySwitch(char *option)
 #ifdef TDW
 	case 't':
 		startDirectory = p;
+#ifdef PROFILER
+		break;
+	case 'v':
+		if (*p == 'p')
+			forWindows++;
+#endif
 #else
 	case 'v':
 		if (*p == 'p')

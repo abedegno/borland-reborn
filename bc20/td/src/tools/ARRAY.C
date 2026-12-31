@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg025 */
 /* tdw bc30: seg025_1252 */
+/* tprofw bc30: seg020_0486 */
 /* td bc30: seg036 */
 /* ARRAY.C: arrays that grow. A structure whose first members are an array's can be used as one */
 #include "TD.H"

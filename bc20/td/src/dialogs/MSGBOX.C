@@ -11,6 +11,8 @@
 /* tprof bc30: ovr130 */
 /* tdw bc30: seg039_12F0 */
 /* tdw bc30 opts: -mm -2 -WS -O -d -v -Fc */
+/* tprofw bc30: seg030_156C */
+/* tprofw bc30 opts: -mm -2 -WS -O -d -Z -v */
 /* MSGBOX.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
    line of text and one button or two */
 #include <stdarg.h>

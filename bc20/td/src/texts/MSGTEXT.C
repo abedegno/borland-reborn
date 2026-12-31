@@ -3,6 +3,8 @@
 /* tdw data: seg044_0EE0 */
 /* tdw bc30 data: seg093_0E90 */
 /* tdw bc30 behind: STRINGS */
+/* tprofw bc30 data: seg074_0880 */
+/* tprofw bc30 behind: PROFERR */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each

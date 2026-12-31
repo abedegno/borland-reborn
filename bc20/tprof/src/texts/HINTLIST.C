@@ -1,9 +1,13 @@
 /* tprof: ovr101 */
 /* tprof bc30: ovr110 */
+/* tprofw bc30: seg020_0087 */
+/* tprofw bc30 data: seg084 */
+/* tprofw bc30 opts: -mm -2 -O -d -Z -v -zRHINTLIST_DATA -zTHINTDATA -zS */
 /* opts: -mm -O -d -Y -Z -zRHINTLIST_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTLIST.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog. The
    function is that of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the
    code. The list is Turbo Profiler's own. HINTTEXT.H has the numbers, HT_. The spelling is Borland's */
+#include <dos.h>
 #include "MEMORY.H"
 #include "HINTTEXT.H"
 
@@ -303,10 +307,18 @@ static char *hintTexts[] = {
 };
 
 /* copies text N, HT_, to TO, which needs room for a whole line. Nothing here uses the DS that _loadds sets */
+#ifdef TDW
+/* the texts have a segment of their own, and this pointer, which lies in it, tells which */
+static char * far *tableAddress = hintTexts;
+#define IN_THIS_SEGMENT(at)	MK_FP(FP_SEG(tableAddress), at)
+#else
+#define IN_THIS_SEGMENT(at)	((void _seg *)_CS + (void near *)(at))
+#endif
+
 void far _loadds hintText(char far *to, int n)
 {
-	char * far *table = (char * far *)((void _seg *)_CS + (void near *)hintTexts);
-	char far *text = (char far *)((void _seg *)_CS + (void near *)table[n]);
+	char * far *table = (char * far *)IN_THIS_SEGMENT(hintTexts);
+	char far *text = (char far *)IN_THIS_SEGMENT(table[n]);
 	int length;
 
 	farMemmove(to, text, length = farStrlen(text));

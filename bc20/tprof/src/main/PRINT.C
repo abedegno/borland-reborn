@@ -1,6 +1,7 @@
 /* tprof: ovr070 */
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: ovr078 */
+/* tprofw bc30: seg008_094A */
 /* PRINT.C: prints what the profiler has found: all its open windows, or the modules with their counts. It goes to the printer or
    into a file. Every page has a head of three lines */
 #include <dos.h>
@@ -31,7 +32,17 @@
 extern int errno;
 #endif
 /* what is needed of STDIO.H, which declares sprintf() otherwise than CLIB.H */
+#ifdef TDW
+typedef struct {
+	int level;
+	unsigned flags;
+	char fd;			/* the rest is not needed here */
+} FILE;
+int _close(int file);			/* DOS alone, without the library */
+int far pascal GetProfileString(char far *section, char far *key, char far *preset, char far *to, int size);
+#else
 typedef struct file FILE;
+#endif
 #define EOF	(-1)
 FILE *fopen(char *name, char *mode);
 int fclose(FILE *f);
@@ -129,12 +140,14 @@ static void near printAll(void)
 		printTheWindow(w);
 	if (!printFailed && (w = findKind(W_CALLERS)) != 0)
 		printCallers(w);
+#ifndef TDW
 	if (!printFailed && (w = findKind(W_FILES)) != 0)
 		printFiles(w);
 	if (!printFailed && (w = findKind(W_INTERRUPTS)) != 0)
 		printInterrupts(w);
 	if (!printFailed && (w = findKind(W_OVERLAYS)) != 0)
 		printOverlays(w);
+#endif
 	if (!printFailed && (w = findKind(W_AREAS)) != 0)
 		printAreaList(w);
 #ifdef BC30
@@ -226,12 +239,20 @@ int far paperWide(void)
 	return paperWidth;
 }
 
-/* bug (read, not run): when the printer does not take the form feed, `printer' stays open */
+/* bug (read, not run): when the printer does not take the form feed, `printer' stays open. For Windows its handle is closed, but the
+   library still counts the FILE as open */
 void far endPrinting(void)
 {
 	if (toPrinter)
 		WRITE("\f");
+#ifdef TDW
+	if (toPrinter && printFailed) {
+		showMessage(&errors[PRINTER_NOT_READY]);
+		_close(printTo->fd);
+	} else
+#else
 	if (!toPrinter || !printFailed)
+#endif
 		fclose(printTo);
 }
 
@@ -245,8 +266,19 @@ int far openPrinter(void)
 
 	if (toPrinter) {
 #ifdef BC30
+#ifdef TDW
+		/* the usual printer of Windows, as "name,driver,LPT1:": its end is the port */
+		GetProfileString("windows", "device", "LPT1:", name, sizeof(name));
+		strcpy(name, name + (strlen(name) - 5));
+		if (strnicmp(name, "COM", 3) == 0)
+			port = 0;
+		else
+			port = name[3] - '0';
+		name[strlen(name) - 1] = 0;		/* without the colon */
+#else
 		strcpy(name, "prn");
 		port = 1;
+#endif
 		if (printerFails(port) || (printTo = fopen(name, "w")) == 0) {
 #else
 		if (printerFails() || (printTo = fopen("prn", "w")) == 0) {

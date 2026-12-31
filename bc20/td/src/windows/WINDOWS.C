@@ -12,9 +12,10 @@
 /* td bc30 opts: -mm -O -d -Y */
 /* tprof bc30: seg049 */
 /* tprof bc30 opts: -mm -O -d -Y */
+/* tprofw bc30: seg005_0000 */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
-#if defined(BC30) && defined(TDW)		/* match: behind the other variables of WINDOWS.H and MENUS.H, for the order in memory */
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)		/* match: behind the other variables of WINDOWS.H and MENUS.H, for the order in memory */
 #define DRAGGING_LATER
 #include "MENUS.H"
 extern char dragging;

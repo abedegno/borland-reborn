@@ -18,7 +18,7 @@ int far reloadProgram(void);
 int far loadRemote(char *name, char *arguments, unsigned *psp);
 int far execProgram(char *name, char *arguments, unsigned *psp);
 extern char startStage;
-#if defined(BC30) && defined(TDW)
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)
 extern char reloadingPart;		/* RUN.H. match: here, for the order of the variables */
 #endif
 #define START_NORMAL	0
@@ -69,7 +69,9 @@ typedef struct {
 #if defined(BC30) && !defined(TD286)
 	char sorting;				/* SORTING_: the task had not come to its end */
 #ifdef PROFILER
-	char unknown[8];			/* nothing uses them */
+	void *profile;				/* what the profiler has for each table, but only in Windows: the areas, */
+	list *areasRequests;			/* what the user has asked for, */
+	unsigned far *globalModules;			/* and the module of each global symbol */
 #endif
 #endif
 } savedTable;

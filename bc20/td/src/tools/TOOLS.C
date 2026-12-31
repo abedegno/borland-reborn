@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg050 */
 /* tdw bc30: seg005_0000 */
+/* tprofw bc30: seg006_0000 */
 /* td bc30: seg021 */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
@@ -14,7 +15,7 @@
 #include <io.h>
 #include <fcntl.h>
 #include <process.h>
-#if defined(BC30) && defined(TDW)		/* match: before TOOLS.H, for the order of the variables */
+#if defined(BC30) && defined(TDW) && !defined(PROFILER)		/* match: before TOOLS.H, for the order of the variables */
 #include "WINDOWS.H"
 #include "WINDEBUG.H"
 #endif
@@ -310,7 +311,7 @@ colourSet *colourSets;
 #if defined(TDW) || defined(BC30)
 colourSet *secondColours;
 #endif
-#ifndef TD286
+#if !defined(TD286) && !(defined(TDW) && defined(PROFILER))	/* there DLLS.C has it */
 char ctrlBreakHit;
 #endif
 #ifndef TDW

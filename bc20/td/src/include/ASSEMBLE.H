@@ -87,10 +87,10 @@ extern char dwordOperands;		/* and prefix 66: operands of 32 bits */
 extern int instructionNumber;		/* INS_ of DISASM.H */
 extern int instructionSegment;		/* where the instruction is going to be */
 #if defined(BC30) && !defined(TD286)
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern operand operand1, operand2, operand3;	/* match: declared here for the order of the variables of ASSEMBLE.C */
 #endif
-#ifndef TDW			/* static there */
+#if !defined(TDW) || defined(PROFILER)	/* static in TDW.EXE */
 extern int inputError;			/* ERROR_, or NO_ERROR */
 #endif
 #endif

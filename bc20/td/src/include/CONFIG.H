@@ -220,6 +220,9 @@ int far saveConfiguration(char *name, int what);	/* SAVE_; it disposes of NAME; 
 #define LOAD_COLOURS	0x20
 
 char * far configurationName(void);
+#if defined(TDW) && defined(PROFILER)
+void far avoidPassiveMode(void);		/* the active mode is chosen, when Windows runs in 386 enhanced mode */
+#endif
 #define SAVE_OPTIONS	1
 #define SAVE_MACROS	2
 #define SAVE_LAYOUT	4

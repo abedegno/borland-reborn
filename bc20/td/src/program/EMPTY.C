@@ -7,6 +7,7 @@
 /* tprof bc30: ovr144 */
 /* td bc30: ovr072 */
 /* tdw bc30: seg040_104E */
+/* tprofw bc30: seg037_013A */
 /* EMPTY.C: how the debugger gets at the program, by where that runs: on this machine, on the one that TDREMOTE serves, or under
    TD386. Everything goes through `target'; CMDLINE.C sets it by the options.
 
@@ -43,7 +44,11 @@ typedef int (far pascal *blockMover)(int file, address at, long n);
 void far emptyFunction(void);
 #define makeProgramPsp	emptyFunction		/* LoadModule() does it */
 #define plantHookHere	(void (far pascal *)(void far *))emptyFunction	/* Windows' programs have no overlays of this kind */
+#ifdef PROFILER
+#define UNUSED		, { emptyFunction, emptyFunction, emptyFunction }
+#else
 #define UNUSED
+#endif
 #elif defined PROFILER
 void far emptyFunction(void);
 #define makeProgramPsp	emptyFunction

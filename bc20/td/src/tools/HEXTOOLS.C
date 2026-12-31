@@ -6,6 +6,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* tprof bc30: seg051 */
 /* tdw bc30: seg005_09E8 */
+/* tprofw bc30: seg006_0984 */
 /* td bc30: seg022 */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"
