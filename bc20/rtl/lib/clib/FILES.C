@@ -1,5 +1,6 @@
 /* opts: -O -Z */
 /* FILES.C: _streams, the table of streams */
+#ifndef _RTLDLL                         /* the DLL has it: this module is empty in its library */
 #include <stdio.h>
 
 #define STREAM(i, fd, flags) { 0, flags, fd, 0, 0, NULL, NULL, 0, (short)&_streams[i] }
@@ -18,3 +19,4 @@ FILE _streams[FOPEN_MAX] = {
     FREE(15), FREE(16), FREE(17), FREE(18), FREE(19)
 #endif
 };
+#endif

@@ -1,5 +1,6 @@
 /* opts: -O1 -X */
 /* library: CWIN */
+/* dll30: -WDE -O1 */
 /* comments30: easywin.cpp 1991-11-19 16:29:46 */
 /* EASYWIN.CPP: EasyWin's window. It is the unit WinCrt of Turbo Pascal for Windows in C++: the text is in a buffer
    of 80 by 25 characters that is used as a ring of lines, and the window shows a part of it. */
@@ -597,7 +598,9 @@ void __CreateEasyWin(void)
         RegisterClass(&crtClass);
     }
     GetModuleFileName(__hInstance, _WindowTitle, sizeof(_WindowTitle));
+#ifndef _RTLDLL
     OemToAnsi(_WindowTitle, _WindowTitle);
+#endif
     __ReadBufFPtr = _ReadBuf;
     __WriteBufFPtr = _WriteBuf;
 }

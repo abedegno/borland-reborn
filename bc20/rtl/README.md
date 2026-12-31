@@ -168,15 +168,18 @@ These were only read in the code:
 | `MATHS` to `MATHH.LIB` | 76 | byte-identical |
 | `CWS`, `CWC`, `CWM`, `CWL.LIB` (for Windows) | 622 | byte-identical |
 | `MATHWS` to `MATHWL.LIB` (for Windows) | 76 | byte-identical |
+| `CRTLDLL.LIB` (for programs that use the run-time library as a DLL) | 779 | byte-identical |
 | `TCLASSS`, `TCLASDBS.LIB` (containers of objects) | 21 | byte-identical, from the source Borland shipped |
 | `BIDSS`, `BIDSDBS.LIB` (containers made of templates) | 18 | byte-identical, from the source Borland shipped |
+| `TCLASS.DLL`, `BIDS.DLL` (the same as DLLs) | 20, 17 | byte-identical, from the source Borland shipped |
+| `TCLASDLL.LIB`, `BIDSDLL.LIB` (their import libraries) | 215, 254 | link the same; the index of the names is in another order |
 | `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
 | `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
 | `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
 | `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
 | `WILDARGS.OBJ` | | byte-identical |
 
-`CRTLDLL.LIB`, the library for programs that use the run-time library as a DLL, is not done yet.
+`BC30RTL.DLL`, the run-time library as a DLL, is not done yet.
 
 A small change is under `BC30` in the shared source. A module that changed much, or is new, is in a directory
 `bc30` beside the others, and takes the place of the file with the same name. How they were built:
@@ -199,6 +202,11 @@ The libraries for Windows are complete ones, where 2.0 has a small library that 
   Turbo Pascal for Windows, written again in C++. Its comment records are in the library, and give 19 November 1991.
 - The names of static functions and variables are in the object files of these libraries, so many of them are
   Borland's own.
+
+`CRTLDLL.LIB` has 207 modules of the same sources, compiled for the large model with `_RTLDLL` and `_BUILDRTLDLL`
+defined, the 93 that do not work under Windows, and 479 imports, which `IMPLIB` makes from `BC30RTL.DLL`. The
+modules reach the DLL's data for the program through [_RTLDLL.H](lib/include/_RTLDLL.H). A module `WEP` was compiled and
+then replaced by the DLL's, and what is left of it is still in Borland's file.
 
 The class libraries come from Borland's own source, which is on the disks with a makefile
 ([tools/classlib.py](tools/classlib.py)). The libraries beside it were made from a slightly older source: with

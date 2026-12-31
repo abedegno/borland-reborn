@@ -2,7 +2,11 @@
 /* IOERROR.C: __IOerror() turns a DOS error into a value for errno */
 #include <errno.h>
 #include <_io.h>
+#ifdef _RTLDLL
+#define _sys_nerr 35                    /* ERRORMSG.C is in the DLL */
+#else
 int _doserrno = 0;
+#endif
 /* the errno for each DOS error, 0 to 58h; -1 where there is none */
 signed char _dosErrorToSV[] = {
     0, EINVAL, ENOENT, ENOENT, EMFILE, EACCES, EBADF, ENOMEM,           /* 00h */

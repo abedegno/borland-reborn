@@ -9,6 +9,7 @@ C++ 1.01's or Borland C++ 3.0's, byte for byte.
         [--tc101]          compare with Turbo C++ 1.01's libraries
         [--bc30]           compare with Borland C++ 3.0's
         [--windows]        with --bc30: its libraries for Windows, CW and MATHW
+        [--dll]            with --bc30: CRTLDLL, for programs that use the DLL BC30RTL
         [-j N]             DOS sessions at once (default 4)
     ../../.venv/bin/python tools/libmatch.py --all        every source under lib/, with a summary
 
@@ -40,6 +41,9 @@ with -WE, and assembled modules are the same as for DOS, unless the source says 
     /* windows30: -WE -O1 */        all the switches
     /* winmodule30: NAME */         the module's name in these libraries
     /* winmodels30: s c m l */      the models
+CRTLDLL.LIB has the same sources, compiled with -D_RTLDLL -D_BUILDRTLDLL as well, for what is not in the DLL:
+    /* dll30: -WDE -O1 */           the other switches, where they are not those for Windows; the module has no
+                                    comment records there
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -110,6 +114,11 @@ def windows30(opts):
     return ' '.join(['-WE'] + [x for x in opts.split() if x not in ('-ms', '-WE')])
 
 
+def imports(d):
+    """is this module an import record, for a function in a DLL?"""
+    return any(k == 0x88 and b[1:3] == b'\xa0\x01' for k, b in records(d))
+
+
 def library(name):
     if name not in _libs:
         path = os.path.join(TC, 'LIB', name + '.LIB')
@@ -150,6 +159,12 @@ class Source:
                 if opts is None:
                     self.opts = field('windows30', None) or (field('opts', '') if self.ext == '.ASM' else
                                                              windows30(field('opts30', None) or switches30(field('opts', ''), field('library', 'C'))))
+                if windows == 'dll':
+                    self.lib, self.models = 'CRTLDLL', 'l'
+                    if field('dll30', None): self.comments = None
+                    if self.ext != '.ASM':
+                        self.opts = field('dll30', self.opts) + ' -D_RTLDLL -D_BUILDRTLDLL'
+                        if os.path.basename(os.path.dirname(path)) == 'iostream': self.opts += ' -zC_TEXTA'
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
@@ -158,18 +173,19 @@ class Source:
 
 class Stub(Source):
     """one of the modules made from lib/win/NOTIMP.LST; it is the same in every model"""
-    def __init__(self, path, number, function):
+    def __init__(self, path, number, function, dll=False):
         self.comments = None
         self.path, self.ext = os.path.abspath(path), '.ASM'
         self.stem = self.module = 'NOTIMP%c%c' % (65 + number // 26, 65 + number % 26)
         self.text = '\tINCLUDE\tNOTIMP.INC\r\n\tNotImp\t%s\r\n\tEND\r\n' % function
         self.opts, self.lib, self.models, self.cc, self.windows = '', 'CW' if NEW else 'CWIN', 'scml', NEW or 'BC20', None
         self.tasm = NEW or 'BC20'
+        if dll: self.lib, self.models = 'CRTLDLL', 'l'
 
 
-def stubs(path):
+def stubs(path, dll=False):
     names = [l.strip() for l in open(path) if l.strip() and l[0] != ';']
-    return [Stub(path, i, n) for i, n in enumerate(names)]
+    return [Stub(path, i, n, dll) for i, n in enumerate(names)]
 
 
 def records(d):
@@ -474,15 +490,15 @@ def session(work, sources, models):
 
 def sources_of(paths, opts=None, windows=None):
     """the sources to build: one that has a `windows:` line is in two libraries. windows: True or False
-    for only those of Windows or DOS"""
+    for only those of Windows or DOS, 'dll' for those of CRTLDLL.LIB"""
     out = []
     for p in paths:
         if p.upper().endswith('.LST'):
-            if windows is not False: out += stubs(p)
+            if windows is not False: out += stubs(p, windows == 'dll')
             continue
         s = Source(p, opts)
         if NEW and windows:
-            out.append(Source(p, opts, True)); continue
+            out.append(Source(p, opts, windows)); continue
         if windows is None or windows == (s.lib == 'CWIN'): out.append(s)
         if s.windows is not None and windows is not False: out.append(Source(p, opts, True))
     return out
@@ -522,6 +538,9 @@ def all_sources(windows=False):
                 first.setdefault('.LST', p); continue
             s = Source(p, None, True)
             if s.module in library(s.library('s')) and NEW in s.versions: first.setdefault(s.module, p)
+        if windows == 'dll':
+            own = {n for n, d in library('CRTLDLL').items() if not imports(d)}
+            return sorted(p for n, p in first.items() if n in own or n == '.LST')
         return sorted(first.values())
     # a directory tc101 or bc30 has what is only for that product; its files replace those of the same name
     parent = lambda p: os.path.basename(os.path.dirname(p))
@@ -545,18 +564,20 @@ def main():
     ap.add_argument('--opts')
     ap.add_argument('--dump', metavar='LIBRARY', help='print the named modules of a library (C, MATH, EMU ...) instead')
     ap.add_argument('--windows', action='store_true', help='only the modules of CWIN?.LIB')
+    ap.add_argument('--dll', action='store_true', help='with --bc30: the modules of CRTLDLL.LIB that are not only imports')
     ap.add_argument('--dis', action='store_true')
     ap.add_argument('-j', '--jobs', type=int, default=4)
     ap.add_argument('--work', default=None, help='scratch directory (default: one of its own under build/)')
     a = ap.parse_args()
     if a.tc101: old_version()
     if a.bc30: new_version()
+    if a.dll: a.windows, a.models = 'dll', 'l'
     if a.dump:
         for n in a.sources: dump(n.upper(), a.dump, a.models)
         return 0
-    paths = all_sources(a.windows and bool(NEW)) if a.all else a.sources
+    paths = all_sources(a.windows if NEW else False) if a.all else a.sources
     if not paths: ap.error('name a source, or --all')
-    sources = sources_of(paths, a.opts, True if a.windows else False if OLD or NEW else None)
+    sources = sources_of(paths, a.opts, a.windows if a.windows else False if OLD or NEW else None)
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
     result, built, logs = match(sources, a.models, a.jobs, work)
     bad = alike = 0

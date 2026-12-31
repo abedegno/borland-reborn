@@ -5,7 +5,12 @@
 #include <stdlib.h>
 #include <_math.h>
 
+#ifdef _RTLDLL
+#include <_rtldll.h>
+#define digits (__GetRTLInstanceData()->digits)
+#else
 static char digits[42];                 /* the result; the next call overwrites it */
+#endif
 
 /* ecvt: ndig digits of value; *dec is the position of the decimal point, *sign not 0 for a minus */
 char *ecvt(double value, int ndig, int *dec, int *sign)

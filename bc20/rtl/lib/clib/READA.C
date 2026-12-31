@@ -5,6 +5,11 @@
 #include <_asm.h>
 #include <_io.h>
 
+#ifdef _RTLDLL
+#include <_rtldll.h>
+#define _openfd (__GetRTLInstanceData()->openfd)
+#endif
+
 #if defined(BC30) && defined(_Windows) && !defined(EARLY30)
 #define EASYWIN 1                       /* a terminal is EasyWin's window: WCFNCPTR.C has its functions */
 extern int (*__ReadBufFPtr)(void *buf, unsigned len);

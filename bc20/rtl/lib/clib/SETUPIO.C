@@ -9,6 +9,7 @@ extern unsigned _nfile, _openfd[];
 
 void near _setupio(void)	/* buffers stdin and stdout: by the line, or not at all for output, on a terminal */
 {
+#ifndef _RTLDLL                         /* the DLL has the streams */
 #ifdef BC30
 	unsigned i;
 
@@ -24,6 +25,7 @@ void near _setupio(void)	/* buffers stdin and stdout: by the line, or not at all
 	if (!isatty(stdout->fd))
 		stdout->flags &= ~_F_TERM;
 	setvbuf(stdout, NULL, stdout->flags & _F_TERM ? _IONBF : _IOFBF, BUFSIZ);
+#endif
 }
 
 /* match: "#pragma startup _setupio 2" makes the same record, but with a far fixup for the

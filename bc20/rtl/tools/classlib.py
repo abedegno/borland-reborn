@@ -1,14 +1,17 @@
 """Build the class libraries of Borland C++ 3.0 from the source and by the makefile that Borland shipped, and compare
 the .LIB files with the originals.
 
-    ../../.venv/bin/python tools/classlib.py [TCLASSS TCLASDBS BIDSS BIDSDBS] [-j N]
+    ../../.venv/bin/python tools/classlib.py [TCLASSS TCLASDBS BIDSS BIDSDBS TCLASS.DLL BIDS.DLL] [-j N]
 
 The source is Borland's own, so it is not in this repository: scripts/setup-toolchains.py puts it, from the archives
 CLASSSRC, CLASSINC and CLASSBLD of the product's disks, in toolchains/BC30/CLASSLIB. TCLASS is the library of the
 object-based containers, BIDS the one that is made of templates; DB is the debugging version, which tests what its
-functions are given. The disks have these libraries for the small model only. The other models and the DLLs are for the user to
-build, and --all-models makes them as well."""
-import argparse, hashlib, os, re, shutil, sys
+functions are given. The disks have these libraries for the small model only. The other models are for the user to build,
+and --all-models makes them as well. TCLASS.DLL and BIDS.DLL are the libraries as DLLs, for programs in the large model;
+TCLASDLL.LIB and BIDSDLL.LIB, their import libraries, are made with them. These two have the same modules and names as
+the originals, but the index of the names is in another order: no switch of IMPLIB or TLIB that was tried gives
+Borland's."""
+import argparse, hashlib, os, re, shutil, struct, sys
 from concurrent.futures import ThreadPoolExecutor
 import libmatch as lm
 
@@ -37,6 +40,9 @@ OLDER = [
     # STDLIB.H had no macro that makes _rotl() one instruction
     ('SOURCE/STRNG.CPP', '#ifndef __STRING_H\n', '#undef _rotl\n#ifndef __STRING_H\n'),
 ]
+
+IMPORTS = {'BIDS': 'BIDSDLL', 'TCLASS': 'TCLASDLL'}       # the DLLs and their import libraries
+DLLS = [n + '.DLL' for n in IMPORTS]
 
 
 def modules(templates):
@@ -87,12 +93,61 @@ def build(name, as_shipped=False):
     return data, log
 
 
+def build_dll(name, as_shipped=False):
+    """{file: bytes} of BIDS.DLL or TCLASS.DLL and its import library, and the log"""
+    templates = name == 'BIDS'
+    d = os.path.join(lm.TC, 'CLASSLIB')
+    out = os.path.join(lm.R, 'build', 'libs30')
+    work, src = os.path.join(out, name + 'DLL_work'), os.path.join(out, name + 'DLL_in')
+    for x in (work, src): shutil.rmtree(x, ignore_errors=True)
+    os.makedirs(os.path.join(src, 'INCLUDE'))
+    names = ['clasmain', 'tmplinst'] + modules(templates)[1:]
+    first, lib = ['clasmain'] + (['babstary', 'bdict', 'bsortary', 'tmplinst'] if templates else ['abstarry', 'array', 'deque', 'dict', 'sortarry', 'stack']), IMPORTS[name]
+    order = first + [n for n in names if n not in first and n != 'tmplinst']
+    config = '-v- -D_CLASSDLL -D__DEBUG=0 -ml %s\r\n-c -nOBJS -IBCINC;include -D_BUILDRTLDLL\r\n' % ('-DTEMPLATES' if templates else '')
+    open(os.path.join(src, 'TURBOC.CFG'), 'w', newline='').write(config)
+    open(os.path.join(src, 'LINK.RSP'), 'w', newline='').write('LIB\\C0DL.OBJ+\r\n' + '+\r\n'.join('OBJS\\' + n for n in order) +
+        '\r\n%s.DLL\r\n/C/c/x/Twd\r\nLIB\\CRTLDLL+\r\nLIB\\IMPORT+\r\nLIB\\MATHWL+\r\nLIB\\CWL\r\nSOURCE\\%s.DEF\r\n' % (name, name))
+    files = [(os.path.join(src, f), f) for f in ('TURBOC.CFG', 'LINK.RSP')]
+    for f in sorted(os.listdir(os.path.join(d, 'INCLUDE'))): source('INCLUDE/' + f, os.path.join(src, 'INCLUDE'), as_shipped)
+    files += [(os.path.join(src, 'INCLUDE'), 'INCLUDE'), (os.path.join(lm.TC, 'INCLUDE'), 'BCINC')]
+    files += [(source('SOURCE/%s.CPP' % n.upper(), src, as_shipped), 'SOURCE/%s.CPP' % n.upper()) for n in names]
+    files.append((source('SOURCE/%s.DEF' % name, src, as_shipped), 'SOURCE/%s.DEF' % name))
+    files += [(os.path.join(lm.TC, 'LIB', f), 'LIB/' + f) for f in ('C0DL.OBJ', 'CRTLDLL.LIB', 'IMPORT.LIB', 'MATHWL.LIB', 'CWL.LIB')]
+    lines = ['MD OBJS'] + ['BCC -WDE SOURCE\\%s.cpp' % n for n in names]
+    lines += ['TLINK @LINK.RSP', 'RC %s.DLL' % name, 'IMPLIB %s.LIB %s.DLL' % (lib, name)]
+    stage = [os.path.join(lm.TC, 'BIN', f) for f in ['TLINK.EXE', 'IMPLIB.EXE', 'BCC.EXE'] + lm.EXTENDER] + [os.path.join(lm.TC, 'IDE', f) for f in ('RC.EXE', 'RCPP.EXE', 'RCPP.ERR')]
+    outs = [name + '.DLL', lib + '.LIB']
+    rc, log = lm.padlib.dosrun(work, files, lines, outs, stage=stage, timeout=200, retries=1)
+    p = os.path.join(work, 'RUN.LOG')
+    if os.path.exists(p): log = open(p, encoding='latin1').read()
+    data = {f: lm.padlib.read(os.path.join(work, f)) for f in outs}
+    for f, b in data.items():
+        if b is not None: open(os.path.join(out, f), 'wb').write(b)
+    for x in (work, src): shutil.rmtree(x, ignore_errors=True)
+    return data, log
+
+
+def contents(library):
+    """what the linker finds in a .LIB file: the modules, and which name is in which of them"""
+    index, blocks = struct.unpack('<IH', library[3:9])
+    names = {}
+    for b in range(index, index + blocks * 512, 512):
+        block = library[b:b + 512]
+        for place in filter(None, block[:37]):
+            n = block[2 * place]
+            names[block[2 * place + 1:2 * place + 1 + n]] = block[2 * place + 1 + n:2 * place + 3 + n]
+    return library[:index], names
+
+
 def check(names, jobs=4, as_shipped=False):
     """build and compare; how many differ"""
     if not os.path.isdir(os.path.join(lm.TC, 'CLASSLIB')):
         sys.exit("no toolchains/BC30/CLASSLIB, Borland's source of the class libraries: run scripts/setup-toolchains.py with --bc30 again")
     bad = 0
+    dlls, names = [n for n in names if n in DLLS], [n for n in names if n not in DLLS]
     with ThreadPoolExecutor(jobs) as pool:
+        made = pool.map(lambda n: build_dll(n[:-4], as_shipped), dlls)
         for name, (data, log) in zip(names, pool.map(lambda n: build(n, as_shipped), names)):
             want = lm.padlib.read(os.path.join(lm.TC, 'LIB', name + '.LIB'))
             if data is None:
@@ -106,12 +161,23 @@ def check(names, jobs=4, as_shipped=False):
                 made, orig = dict(lm.rtl.lib_modules(os.path.join(lm.R, 'build', 'libs30', name + '.LIB'))), lm.library(name)
                 print('%s.LIB: differs from the original: %d bytes, not %d; %s' % (name, len(data), len(want), '; '.join(
                     '%s (%s)' % (n, lm.compare(made[n], orig[n]) if n in made else 'missing') for n in orig if made.get(n) != orig[n]) or 'the modules are the same'))
+        for name, (files, log) in zip(dlls, made):
+            for f, data in files.items():
+                want = lm.padlib.read(os.path.join(lm.TC, 'IDE' if f == name else 'LIB', f))
+                if data is None:
+                    print('%s: did not build\n%s' % (f, log[-1500:])); bad += 1
+                elif data == want:
+                    print("%s: byte-identical to the original, from Borland's source (SHA-256 %s)" % (f, hashlib.sha256(data).hexdigest()))
+                elif f != name and contents(data) == contents(want):
+                    print('%s: links the same as the original; the index of the names is in another order' % f)
+                else:
+                    print('%s: differs from the original: %d bytes, not %d' % (f, len(data), len(want))); bad += 1
     return bad
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('libraries', nargs='*', default=[k + 'S' for k in KINDS])
+    ap.add_argument('libraries', nargs='*', default=[k + 'S' for k in KINDS] + DLLS)
     ap.add_argument('--all-models', action='store_true')
     ap.add_argument('--as-shipped', action='store_true', help="build from the source as it is on the disks")
     ap.add_argument('-j', '--jobs', type=int, default=4)

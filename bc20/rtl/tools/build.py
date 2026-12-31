@@ -26,8 +26,9 @@ STARTUP = 'STARTUP'
 # differ in case
 SWITCHES = {'CWIN': '/0', 'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
 WINDOWS_30 = [k + m for k in ('CW', 'MATHW') for m in 'SCML']
-CLASSES_30 = [k + 'S' for k in classlib.KINDS]      # from Borland's own source
-SWITCHES_30 = {k: '/0 /C' for k in ('MATH', 'CW', 'MATHW')}
+DLL_30 = 'CRTLDLL'            # for programs that use the library as a DLL
+CLASSES_30 = [k + 'S' for k in classlib.KINDS] + classlib.DLLS      # from Borland's own source
+SWITCHES_30 = {k: '/0 /C' for k in ('MATH', 'CW', 'MATHW', DLL_30)}
 DEFAULT = '/0 /C /E'
 # FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
 FROM_EMU = ['EMU087', 'E87TRAP', 'PROTFLAG', 'DEFLT87']
@@ -37,13 +38,15 @@ def kind(name):
     return re.sub(r'(CW|MATHW|C|MATH|OLDSTRM|CWIN)[SCMLH]$', r'\1', name)
 
 
-def put_together(name, modules, commented=()):
-    """the .LIB file of [(module name, bytes)], or None. COMMENTED are the last modules, whose comment records stay in"""
+def put_together(name, modules, commented=(), imports=()):
+    """the .LIB file of [(module name, bytes)], or None. COMMENTED are the last modules, whose comment records stay in;
+    IMPORTS are those of IMPLIB's library IMPORTS.LIB, which is added after the first ones"""
     w = os.path.join(OUT, name + '_work')
     src = w + '_in'
     for d in (w, src): shutil.rmtree(d, ignore_errors=True)
     os.makedirs(src)
     files = []
+    modules = [(n, d) for n, d in modules if n not in imports or n == 'WEP']     # the compiled WEP is replaced
     for n, d in modules:
         p = os.path.join(src, n + '.OBJ')
         open(p, 'wb').write(d)
@@ -58,11 +61,26 @@ def put_together(name, modules, commented=()):
         open(p, 'w', newline='').write(' &\r\n'.join('+' + n for n in names) + '\r\n')
         files.append((p, rsp))
         lines.append('TLIB %s %s @%s' % (sw, lib, rsp))
+        if imports and rsp == 'MODULES.RSP':
+            files.append((os.path.join(OUT, 'IMPORTS.LIB'), 'IMPORTS.LIB'))
+            lines.append('TLIB %s %s -+IMPORTS.LIB' % (sw, lib))
     tlib = os.path.join(lm.TC, 'BIN', 'TLIB.EXE') if lm.NEW else os.path.join(lm.TC, 'BIN')
     lm.padlib.dosrun(w, files, lines, [lib], stage=[tlib], timeout=100)
     d = lm.padlib.read(os.path.join(w, lib))
     if d is not None: open(os.path.join(OUT, lib), 'wb').write(d)
     for x in (w, src): shutil.rmtree(x, ignore_errors=True)
+    return d
+
+
+def dll_imports():
+    """the import modules that IMPLIB makes for BC30RTL.DLL, the run-time library as a DLL: {name: bytes}"""
+    w = os.path.join(OUT, 'implib_work')
+    dll = os.path.join(lm.TC, 'IDE', 'BC30RTL.DLL')
+    lm.padlib.dosrun(w, [(dll, 'BC30RTL.DLL')], ['IMPLIB IMPORTS.LIB BC30RTL.DLL'], ['IMPORTS.LIB'], stage=[os.path.join(lm.TC, 'BIN', 'IMPLIB.EXE')], timeout=60)
+    made = os.path.join(w, 'IMPORTS.LIB')
+    d = dict(lm.rtl.lib_modules(made)) if os.path.exists(made) else {}
+    if d: shutil.copy(made, os.path.join(OUT, 'IMPORTS.LIB'))
+    shutil.rmtree(w, ignore_errors=True)
     return d
 
 
@@ -117,7 +135,7 @@ def main():
     if 'BC30' in names:
         lm.new_version()
         OUT = os.path.join(lm.R, 'build', 'libs30')
-        LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))] + WINDOWS_30
+        LIBRARIES = [n for n in LIBRARIES if not n.startswith(('CWIN', 'OLDSTRM'))] + WINDOWS_30 + [DLL_30]
         names = [n for n in names if n != 'BC30'] or LIBRARIES + [STARTUP] + CLASSES_30
     if set(names) - set(LIBRARIES + [STARTUP] + (CLASSES_30 if lm.NEW else [])): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
     if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
@@ -129,23 +147,35 @@ def main():
     if classes: bad += classlib.check(classes, a.jobs)
     names = [n for n in names if n not in classes]
     if not names: return 1 if bad else 0
-    sources = [s for s in lm.sources_of(lm.all_sources(), None, False if lm.NEW else None) + (lm.sources_of(lm.all_sources(True), None, True) if set(names) & set(WINDOWS_30) else [])
+    sources = lm.sources_of(lm.all_sources(), None, False if lm.NEW else None)
+    if set(names) & set(WINDOWS_30): sources += lm.sources_of(lm.all_sources(True), None, True)
+    if DLL_30 in names:
+        # a WEP was compiled for it and then replaced by the DLL's: what is left of it is still in the file
+        wep = [p for p in lm.all_sources(True) if os.path.basename(p) == 'WEP.C']
+        sources += lm.sources_of(lm.all_sources('dll') + wep, None, 'dll')
+    sources = [s for s in sources
                if any(s.library(m) in names for m in s.models) or 'FP87' in names and s.module in FROM_EMU]
     work = os.path.join(lm.WORK, 'b%d' % os.getpid())
     result, built, logs = lm.match(sources, 'scmlh', a.jobs, work)
     shutil.rmtree(work, ignore_errors=True)
     ours = {(s.library(m), s.module): d for (s, m), d in built.items()}
+    old_wep = ours.get((DLL_30, 'WEP'))
+    if DLL_30 in names:
+        ours.update(((DLL_30, n), d) for n, d in dll_imports().items())
+        for s in sources:
+            if (s.library('l'), s.module) == (DLL_30, 'WEP'): result[s] = {}
     for n in FROM_EMU: ours['FP87', n] = ours.get(('EMU', n))
     wrong = {(s.library(m), s.module): w for s in sources for m, w in result[s].items() if w}
     alike = {(l, n) for l, n in wrong if ours.get((l, n)) and n in lm.library(l) and lm.same_link(ours[l, n], lm.library(l)[n])}
 
-    commented = {s.module for s in sources if s.comments}
+    commented = {(s.library(m), s.module) for s in sources if s.comments for m in s.models}
 
     def one(name):
         order = list(lm.library(name))
         lost = [n for n in order if ours.get((name, n)) is None]
         if lost: return name, 'no module %s' % ', '.join(lost[:8]), None
-        return name, '', put_together(name, [(n, ours[name, n]) for n in order], commented)
+        return name, '', put_together(name, [(n, old_wep if (name, n) == (DLL_30, 'WEP') else ours[name, n]) for n in order], [n for n in order if (name, n) in commented],
+                                      [n for n in order if name == DLL_30 and lm.imports(ours[name, n])])
     with ThreadPoolExecutor(a.jobs) as pool:
         for name, why, d in pool.map(one, names):
             orig = lm.padlib.read(os.path.join(lm.TC, 'LIB', name + '.LIB'))

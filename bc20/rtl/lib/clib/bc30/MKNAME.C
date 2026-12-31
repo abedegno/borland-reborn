@@ -6,7 +6,12 @@ char *pascal near __utoa(unsigned value, char *text);
 #include <string.h>
 #include <dos.h>
 
+#ifdef _RTLDLL
+#include <_rtldll.h>
+#define namebuf (__GetRTLInstanceData()->tempName)
+#else
 static char namebuf[L_tmpnam];
+#endif
 
 /* makes the name prefix, num, ".$$$" in s, or in a static buffer for NULL; the prefix is TMP for NULL */
 char *pascal near __mkname(char *s, char *prefix, unsigned num)
