@@ -33,8 +33,8 @@
 	public	PUBLIC_SYMBOL_ITEM, PUSH_ARGUMENT_SIZE, REFERENCED_SYMBOL_ITEM, REGISTER_INDEX
 	public	RESOLVE_REGISTER_OPERAND, RESOLVE_TYPE_ONLY, RIGHT_OPERAND_OK, R_CODE0_4E9E
 	public	R_CODE0_4EA5, R_CODE0_4EB8, R_CODE0_4EBC, R_CODE0_4EC0, R_CODE0_4EC4, R_CODE0_4EC8
-	public	R_CODE0_4ECC, R_CODE0_5F12, R_CODE0_5F18, R_CODE0_5F34, SAME_VALUE, SCALAR_LEFT
-	public	SCALAR_LEFT_CHECK, SCALAR_LEFT_OR_REGISTER, SCALAR_OPERANDS, SEG_OPERAND
+	public	R_CODE0_4ECC, R_CODE0_4ED7, R_CODE0_5F12, R_CODE0_5F18, R_CODE0_5F34, SAME_VALUE
+	public	SCALAR_LEFT, SCALAR_LEFT_CHECK, SCALAR_LEFT_OR_REGISTER, SCALAR_OPERANDS, SEG_OPERAND
 	public	SET_LEFT_OPERAND, SET_OPERANDS, SET_RIGHT_VALUE, SET_TRUTH, SHIFT_LEFT, SHIFT_RIGHT
 	public	SIZE_OF_SYMBOL, STORE_VALUE, STORE_VALUE_INDIRECT, SYMTYPE_BITS, TERM_BYTE_REG
 	public	TERM_BY_KIND, TERM_DIGIT_NAME, TERM_DOLLAR, TERM_DWORD_REG, TERM_EQUALS_VALUE
@@ -57,14 +57,15 @@
 	extrn	MAKE_NUMBERED_NAME:near, NEED_ABSOLUTE:near, NEED_PLAIN_VALUE:near
 	extrn	NOTE_UNDEFINED_VALUE:near, OPERAND_BASE_SEGMENT:near, OPERAND_FRAME:near
 	extrn	OUTERMOST_SEGMENT:near, PUSH_OPERAND_SIZE:near, RECORD_FIELD_SHIFT:near
-	extrn	RECORD_INIT_VALUE:near, RECORD_TYPE_INFO:near, RESOLVE_OPERAND:near
-	extrn	SAME_SIZE_IF_KNOWN:near, SEGMENT_FRAME:near, SEGMENT_FRAME_SYMBOL:near
-	extrn	SEGMENT_USE32_FLAG:near, SIZE_FROM_TYPE:near, STRUC_MEMBER_FIELDS:near
-	extrn	SYMBOL_CURRENT_VALUE:near, SYMBOL_KIND:near, SYMBOL_MASK:near, SYMBOL_NAME:near
-	extrn	TYPE_SIZE:near, VALUE_ERROR:near, WARN_NEEDS_BRACKETS:near, XREF_NOTE_USE:near
-	extrn	sub_CODE0_0560:near, sub_CODE0_0B0A:near, sub_CODE0_0B66:near, sub_CODE0_64D6:near
-	extrn	sub_CODE0_821F:near, sub_CODE0_95D1:near, sub_CODE0_95E9:near, sub_CODE0_95FE:near
-	extrn	sub_CODE0_9613:near, sub_CODE0_9EE2:near
+	extrn	RECORD_INIT_VALUE:near, RECORD_TYPE_INFO:near, RESOLVE_OPERAND:near, R_CODE0_0169:near
+	extrn	R_CODE0_02CE:near, SAME_SIZE_IF_KNOWN:near, SEGMENT_FRAME:near
+	extrn	SEGMENT_FRAME_SYMBOL:near, SEGMENT_USE32_FLAG:near, SIZE_FROM_TYPE:near
+	extrn	STRUC_MEMBER_FIELDS:near, SYMBOL_CURRENT_VALUE:near, SYMBOL_KIND:near
+	extrn	SYMBOL_LENGTH:near, SYMBOL_MASK:near, SYMBOL_NAME:near, TYPE_SIZE:near
+	extrn	VALUE_ERROR:near, WARN_NEEDS_BRACKETS:near, XREF_NOTE_USE:near, sub_CODE0_0560:near
+	extrn	sub_CODE0_0B0A:near, sub_CODE0_0B66:near, sub_CODE0_64D6:near, sub_CODE0_821F:near
+	extrn	sub_CODE0_95D1:near, sub_CODE0_95E9:near, sub_CODE0_95FE:near, sub_CODE0_9613:near
+	extrn	sub_CODE0_9EE2:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
@@ -713,7 +714,7 @@ R_CODE0_4ECC:	mov	bl, 27h
 ; 83h) when MODELF_FAR_CODE (far code) is set, else WORD.
 TYPE_PROC:	test	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_FAR_CODE
 	jne	TYPE_DWORD
-	mov	bl, 28h
+R_CODE0_4ED7:	mov	bl, 28h
 	jmp	short NEW_OPERAND_KIND
 ; TYPE_WORD: the type keyword WORD as an expression term (before an operand, as in WORD PTR): a
 ; new operand of kind 82h (NEW_OPERAND_KIND).
@@ -1663,17 +1664,17 @@ EVAL_SEG:	call	POINTER_LEFT
 	call	sub_CODE0_95D1
 	call	sub_CODE0_9613
 	jmp	LEFT_OPERAND_OK
-EVAL_LENGTH:	mov	di, 13Ch
+EVAL_LENGTH:	mov	di, offset SYMBOL_LENGTH
 	push	di
 	mov	bx, ax
 	call	NEW_OPERAND
 	mov	word ptr es:[0Ah], 1
 	jmp	short L_CODE0_5AB9
-EVAL_SIZE:	mov	di, 169h
+EVAL_SIZE:	mov	di, offset R_CODE0_0169
 	jmp	short L_CODE0_5AB3
 EVAL_MASK:	mov	di, offset SYMBOL_MASK
 	jmp	short L_CODE0_5AB3
-EVAL_WIDTH:	mov	di, 2CEh
+EVAL_WIDTH:	mov	di, offset R_CODE0_02CE
 L_CODE0_5AB3:	push	di
 ; EVAL_SIZE: SIZE: a new operand for the symbol AX (its use noted for the cross-reference), its
 ; value from SIZE_OF_SYMBOL.
@@ -1685,7 +1686,7 @@ L_CODE0_5AB9:	call	XREF_NOTE_USE
 	mov	es, bx
 ; SIZE_OF_SYMBOL: SIZE's value for the symbol (undefined noted).
 SIZE_OF_SYMBOL:	push	bx
-	db	0FFh, 0D7h
+	call	di
 	pop	bx
 	pop	es
 	jb	@@1

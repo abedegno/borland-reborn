@@ -22,7 +22,10 @@ tprofw:
 tasm:
 	$(PYTHON) tasm/tools/build.py
 
+tasm-padtest:
+	$(PYTHON) tasm/tools/padtest.py -j 5
+
 survey:
 	$(PYTHON) tools/survey.py
 
-.PHONY: check td tprof tdw tprofw tasm survey $(PROGRAMS)
+.PHONY: check td tprof tdw tprofw tasm tasm-padtest survey $(PROGRAMS)

@@ -84,8 +84,8 @@ C0F9B	ends
 	extrn	STRUCTURE_STACK:abs, STRUC_IS_UNION:abs, STRUC_SIZE_SO_FAR:abs
 	extrn	STRUC_START_LOCATION:abs, TITLE_LENGTH:abs, TRIAL_PARSE_SP:abs, USES_COUNT:abs
 	extrn	USES_REGISTERS:abs, V_411A:abs, V_411C:abs, V_4124:abs, V_6DA8:abs, V_6DCA:abs
-	extrn	V_6E05:abs, V_6F08:abs, V_6F0A:abs, V_6F0C:abs, V_6F12:abs, V_6F34:abs, V_6F36:abs
-	extrn	V_6F38:abs, V_6F42:abs, WARNING_FLAGS:abs
+	extrn	V_6E05:abs, V_6F08:abs, V_6F0A:abs, V_6F0C:abs, V_6F12:abs, V_6F14:abs, V_6F34:abs
+	extrn	V_6F36:abs, V_6F38:abs, V_6F42:abs, WARNING_FLAGS:abs
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
 ; FREE_PENDING_LISTS: the nesting stacks SEGMENT_STACK and DUP_STACK (blocks of 1 paragraph) and
@@ -1030,7 +1030,7 @@ QDEBUG_E:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 ; STREAM_NOTE_QDEBUG_LINE.
 NOTE_QDEBUG_SYMBOL:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
-	db	87h, 0D7h
+	xchg	dx, di
 	xchg	cx, dx
 	xchg	cx, ax
 	jmp	L_CODE0_3505
@@ -1918,7 +1918,7 @@ PASS_NOTE_LINE:	call	PASS_START
 	adc	word ptr ds:[V_6F0A], cx
 @@13:	mov	cx, 14h
 	mov	di, PE_LINE
-	mov	si, 6F08h
+	mov	si, V_6F08
 	rep movsw
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], es
 @@14:	mov	ax, word ptr ds:[V_6F08]
@@ -2152,7 +2152,7 @@ FREE_PENDING_LISTS:	call	far ptr sub_C0F9B_55B5
 	mov	word ptr ds:[LISTING_FLAGS], ax
 	ret
 sub_CODE0_474D:	mov	si, PASS_EXPECTED_LOCATION
-	mov	di, 6F08h
+	mov	di, V_6F08
 	push	ss
 	pop	es
 	mov	cx, 18h
@@ -2190,7 +2190,7 @@ sub_CODE0_47A2:	cmp	word ptr ds:[V_6F36], 0
 	mov	bp, 3
 	call	PASS_ENTRY_ALLOC
 @@1:	mov	di, PE_LINE
-	mov	si, 6F08h
+	mov	si, V_6F08
 	mov	cx, 14h
 	rep movsw
 	mov	word ptr ds:[PASS_LAST_STATE_ENTRY], es
@@ -2253,7 +2253,7 @@ PASS_SAME_STATE:	cmp	word ptr ds:[V_6F36], 0
 	mov	cx, word ptr ds:[PASS_LAST_STATE_ENTRY]
 	jcxz	@@1
 	mov	es, cx
-	mov	si, 6F14h
+	mov	si, V_6F14
 	mov	cx, 0Eh
 	mov	di, PE_SOURCE
 	repe cmpsw

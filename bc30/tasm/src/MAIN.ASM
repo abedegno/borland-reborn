@@ -82,9 +82,10 @@ C1459	ends
 	extrn	SOURCE_FILE_COUNT:abs, SOURCE_FILE_NAME:abs, SOURCE_NAME_PTR:abs
 	extrn	STARTUP_CODE_PARAS:abs, STARTUP_CODE_SEGMENT:abs, STAR_NAME:abs, STAR_XRF_NAME:abs
 	extrn	SWITCH_CHAR:abs, TEXT_BUFFER:abs, TOKEN_TABLE:abs, TOTAL_ERRORS:abs
-	extrn	TOTAL_FATAL_ERRORS:abs, TOTAL_WARNINGS:abs, TO_TEXT:abs, V_005A:abs, V_3EDE:abs
-	extrn	WARNINGS_TEXT:abs, WARNING_MESSAGES_TEXT:abs, WARN_CLASS_END:abs, WARN_CLASS_ICG:abs
-	extrn	WARN_CLASS_PRO:abs, WARN_CLASS_TEXT:abs, WARN_TEXT:abs, XREF_FILE_NAME:abs
+	extrn	TOTAL_FATAL_ERRORS:abs, TOTAL_WARNINGS:abs, TO_TEXT:abs, V_004E:abs, V_0056:abs
+	extrn	V_005A:abs, V_3EDE:abs, V_40A2:abs, WARNINGS_TEXT:abs, WARNING_MESSAGES_TEXT:abs
+	extrn	WARN_CLASS_END:abs, WARN_CLASS_ICG:abs, WARN_CLASS_PRO:abs, WARN_CLASS_TEXT:abs
+	extrn	WARN_TEXT:abs, XREF_FILE_NAME:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for the
@@ -897,7 +898,7 @@ sub_C1459_0C8B:	mov	word ptr ds:[PSP_SEGMENT+1], ax
 	mov	ax, offset MSG_INVALID_COMMAND_LINE
 	add	ax, 0Fh
 	shr	ax, cl
-	mov	bx, 199Bh
+	mov	bx, offset STARTUP_CODE_END
 	shr	bx, cl
 	sub	bx, ax
 	mov	cx, cs
@@ -1746,7 +1747,7 @@ RESPONSE_INIT:	mov	ax, word ptr ds:[PSP_SEGMENT+1]
 	xor	ax, ax
 	mov	word ptr ds:[RESPONSE_HANDLE], ax
 	mov	byte ptr ds:[PEEKED_ARG_CHAR], al
-	mov	word ptr ds:[RESPONSE_STACK_TOP], 40A2h
+	mov	word ptr ds:[RESPONSE_STACK_TOP], V_40A2
 	ret
 CONFIG_FILE_NAME	db	'TASM.CFG', 0
 ; READ_CONFIG: read TASM.CFG, from the current directory or TASM's own.
@@ -2363,8 +2364,8 @@ OPT_DJ_TEXT:	push	ax
 ; OPT_D_EMPTY_RET: return: where OPT_DJ_TEXT ends when /d has no symbol name, adding
 ; nothing; it follows OPT_DJ_TEXT.
 OPT_D_EMPTY_RET:	ret
-L_C1459_190B:	mov	si, 4Eh
-	mov	di, 56h
+L_C1459_190B:	mov	si, V_004E
+	mov	di, V_0056
 @@1:	push	si
 	call	PEEK_ARG_CHAR
 	call	IS_ARG_SEPARATOR
@@ -2402,7 +2403,7 @@ OPT_W_LEVEL:	call	PEEK_ARG_CHAR
 @@3:	push	si
 	call	NEXT_ARG_CHAR
 	pop	si
-@@4:	mov	di, 49h
+@@4:	mov	di, WARN_CLASS_TEXT
 @@5:	push	si
 	call	PEEK_ARG_CHAR
 	call	IS_ARG_SEPARATOR
@@ -2429,5 +2430,6 @@ OPT_TEXT_END:	mov	ax, CR
 	call	ADD_OPTION_TEXT
 	clc
 	ret
+STARTUP_CODE_END	equ	$
 C1459	ends
 	end

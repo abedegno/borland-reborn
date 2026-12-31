@@ -13,15 +13,15 @@ BSS	ends
 DGROUP	group	DATA,BSS
 	public	DOS_CLOSE, DOS_CREATE, DOS_DELETE, DOS_EXIT, DOS_OPEN, DOS_READ, DOS_SEEK, DOS_WRITE
 	public	FILE_GET_TIME, FIND_COMMON, FIND_FIRST, FIND_NEXT, GET_DATE, GET_TIME, HOOK_CTRL_C
-	public	INCLUDE_PATHS_INIT, start, sub_C0F9B_1C13
+	public	INCLUDE_PATHS_INIT, R_C0F9B_1C95, start, sub_C0F9B_1C13
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C1459	segment byte public 'CODE'
 	extrn	sub_C1459_0C8B:far
 C1459	ends
 	extrn	COUNTRY_INFO:abs, EXPR_STACK_LIMIT:abs, INCLUDE_PATH_HEAD:abs, INCLUDE_PATH_TAIL:abs
-	extrn	NUL_TEXT:abs, SPARE_FILE_HANDLES:abs, V_5728:abs, V_572A:abs, V_572C:abs, V_572E:abs
-	extrn	V_5730:abs, V_5732:abs, V_5754:abs
+	extrn	NUL_TEXT:abs, SPARE_FILE_HANDLES:abs, STACK_END:abs, STACK_LIMIT:abs, V_09DA:abs
+	extrn	V_5728:abs, V_572A:abs, V_572C:abs, V_572E:abs, V_5730:abs, V_5732:abs, V_5754:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -43,11 +43,11 @@ start:	cld
 	mov	ds, ax
 	cli
 	mov	ss, ax
-	mov	sp, 78F8h
+	mov	sp, STACK_END
 	sti
-	mov	ax, 7538h
+	mov	ax, STACK_LIMIT
 	mov	word ptr ds:[EXPR_STACK_LIMIT], ax
-	mov	ax, 7907h
+	mov	ax, STACK_END+0Fh
 	mov	cl, 4
 	shr	ax, cl
 	mov	cx, ss
@@ -70,7 +70,7 @@ start:	cld
 	push	word ptr ds:[V_5732]
 	xor	ax, ax
 	push	ax
-	mov	dx, 9DAh
+	mov	dx, V_09DA
 	mov	ah, 9
 	int	21h
 	retf
@@ -126,7 +126,7 @@ start:	cld
 HOOK_CTRL_C:	push	ds
 	push	cs
 	pop	ds
-	mov	dx, 1C95h
+	mov	dx, offset R_C0F9B_1C95
 	mov	ax, FN_SET_VECTOR*256+23h
 	int	21h
 	cld
@@ -266,7 +266,7 @@ FIND_COMMON:	int	21h
 	rep movsw
 	popf
 	retf
-	push	ds
+R_C0F9B_1C95:	push	ds
 	push	ax
 	mov	ax, seg DGROUP
 	mov	ds, ax

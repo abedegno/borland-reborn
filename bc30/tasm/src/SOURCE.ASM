@@ -12,23 +12,25 @@
 	public	COMPARE_SOURCE_POSITIONS, END_MACRO_SOURCE, FAR_READ_CURRENT_LINE
 	public	FAR_READ_SOURCE_LINE, FAR_SET_SOURCE, FAR_SOURCE_DEPTH, FIND_EARLIER_SOURCE
 	public	FIND_INCLUDE, FIND_LINE_END, FOR_EACH_SOURCE_FILE, FREE_KEPT_OPERANDS
-	public	FREE_SOURCE_BLOCKS, INIT_SOURCE_RECORD, L_C0F9B_20AB, L_C0F9B_20BA, L_C0F9B_287A
+	public	FREE_SOURCE_BLOCKS, INIT_SOURCE_RECORD, L_C0F9B_20AB, L_C0F9B_20BA, L_C0F9B_237D
+	public	L_C0F9B_23E7, L_C0F9B_23EE, L_C0F9B_2413, L_C0F9B_244E, L_C0F9B_2452, L_C0F9B_287A
 	public	L_C0F9B_2A08, L_C0F9B_2A1A, L_C0F9B_2A1B, L_C0F9B_2A79, L_C0F9B_2A7B, L_C0F9B_2A88
 	public	L_C0F9B_2A8E, L_C0F9B_2AB9, L_C0F9B_2ACF, L_C0F9B_2AD2, L_C0F9B_2B0D, L_C0F9B_2C8E
 	public	NEXT_TEXT_BLOCK, OPEN_SOURCE_FILE, READ_LINE, RECLAIM_SOURCE_BLOCK
 	public	RECLAIM_SOURCE_POOL, RELEASE_SOURCE_BUFFER, R_C0F9B_2011, R_C0F9B_2021, R_C0F9B_2031
-	public	R_C0F9B_2048, R_C0F9B_2082, R_C0F9B_20A0, SET_PCNT_WIDTH, SET_SOURCE_INDEX
-	public	SOURCE_CONTEXT_NAME, SOURCE_DEPTH, SOURCE_FILE_LINE, SOURCE_GOTO_LINE, SOURCE_INIT
-	public	SOURCE_NEXT_BLOCK, SOURCE_REOPEN, SOURCE_REOPEN_AT, SOURCE_RESET_BUFFER
-	public	SOURCE_SEEK_LINE, TEXT_QUEUE_BLOCK, TEXT_QUEUE_CLOSE, TEXT_QUEUE_RESET
-	public	TEXT_QUEUE_TRIM, UNLINK_OPEN_FILE, UNLINK_SOURCE_BLOCK, sub_C0F9B_1D8A, sub_C0F9B_1E6B
-	public	sub_C0F9B_1EA5, sub_C0F9B_1EE0, sub_C0F9B_1F42, sub_C0F9B_1F46, sub_C0F9B_1F4D
-	public	sub_C0F9B_1F54, sub_C0F9B_1F5B, sub_C0F9B_1F62, sub_C0F9B_1F6E, sub_C0F9B_1F87
-	public	sub_C0F9B_1F8D, sub_C0F9B_1F92, sub_C0F9B_1F9F, sub_C0F9B_2038, sub_C0F9B_20BF
-	public	sub_C0F9B_245D, sub_C0F9B_24C7, sub_C0F9B_25AE, sub_C0F9B_282F, sub_C0F9B_2861
-	public	sub_C0F9B_29EE, sub_C0F9B_29FE, sub_C0F9B_2AE4, sub_C0F9B_2B10, sub_C0F9B_2B4B
-	public	sub_C0F9B_2B68, sub_C0F9B_2B6F, sub_C0F9B_2B96, sub_C0F9B_2BBB, sub_C0F9B_2C1B
-	public	sub_C0F9B_2C2C, sub_C0F9B_2CE2, sub_C0F9B_2D08
+	public	R_C0F9B_2048, R_C0F9B_2082, R_C0F9B_20A0, R_C0F9B_23D4, R_C0F9B_23E0, R_C0F9B_2478
+	public	R_C0F9B_248D, R_C0F9B_24BB, R_C0F9B_29F7, R_C0F9B_2A03, SET_PCNT_WIDTH
+	public	SET_SOURCE_INDEX, SOURCE_CONTEXT_NAME, SOURCE_DEPTH, SOURCE_FILE_LINE
+	public	SOURCE_GOTO_LINE, SOURCE_INIT, SOURCE_NEXT_BLOCK, SOURCE_REOPEN, SOURCE_REOPEN_AT
+	public	SOURCE_RESET_BUFFER, SOURCE_SEEK_LINE, TEXT_QUEUE_BLOCK, TEXT_QUEUE_CLOSE
+	public	TEXT_QUEUE_RESET, TEXT_QUEUE_TRIM, UNLINK_OPEN_FILE, UNLINK_SOURCE_BLOCK
+	public	sub_C0F9B_1D8A, sub_C0F9B_1E6B, sub_C0F9B_1EA5, sub_C0F9B_1EE0, sub_C0F9B_1F42
+	public	sub_C0F9B_1F46, sub_C0F9B_1F4D, sub_C0F9B_1F54, sub_C0F9B_1F5B, sub_C0F9B_1F62
+	public	sub_C0F9B_1F6E, sub_C0F9B_1F87, sub_C0F9B_1F8D, sub_C0F9B_1F92, sub_C0F9B_1F9F
+	public	sub_C0F9B_2038, sub_C0F9B_20BF, sub_C0F9B_245D, sub_C0F9B_24C7, sub_C0F9B_25AE
+	public	sub_C0F9B_282F, sub_C0F9B_2861, sub_C0F9B_29EE, sub_C0F9B_29FE, sub_C0F9B_2AE4
+	public	sub_C0F9B_2B10, sub_C0F9B_2B4B, sub_C0F9B_2B68, sub_C0F9B_2B6F, sub_C0F9B_2B96
+	public	sub_C0F9B_2BBB, sub_C0F9B_2C1B, sub_C0F9B_2C2C, sub_C0F9B_2CE2, sub_C0F9B_2D08
 	extrn	ERROR_REPORT_FAR:near
 CODE0	segment byte public 'CODE'
 	extrn	FAR_CHECK_OPEN_BLOCKS:far, FAR_FOR_EACH_SYMBOL:far, FAR_NOTE_DEPENDENCY:far
@@ -53,9 +55,9 @@ C1459	ends
 	extrn	SOURCE_STATE:abs, SPARE_FILE_HANDLES:abs, TEXT_QUEUE_PTR:abs, TEXT_QUEUE_SEG:abs
 	extrn	V_0A14:abs, V_0A1A:abs, V_0A20:abs, V_0A26:abs, V_57E6:abs, V_57E8:abs, V_57EA:abs
 	extrn	V_57EC:abs, V_57EE:abs, V_57F0:abs, V_57F2:abs, V_57F4:abs, V_57F6:abs, V_57F8:abs
-	extrn	V_57FA:abs, V_57FC:abs, V_57FE:abs, V_5804:abs, V_580E:abs, V_5C10:abs, V_5C12:abs
-	extrn	V_5C14:abs, V_5C16:abs, V_5C18:abs, V_5C1A:abs, V_5C1C:abs, V_5C1E:abs, V_5C20:abs
-	extrn	V_5C22:abs, V_5C24:abs, V_5C26:abs, V_6DEC:abs, XREF_FILE_NAME:abs
+	extrn	V_57FA:abs, V_57FC:abs, V_57FE:abs, V_5804:abs, V_580E:abs, V_580F:abs, V_5C10:abs
+	extrn	V_5C12:abs, V_5C14:abs, V_5C16:abs, V_5C18:abs, V_5C1A:abs, V_5C1C:abs, V_5C1E:abs
+	extrn	V_5C20:abs, V_5C22:abs, V_5C24:abs, V_5C26:abs, V_6DEC:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -268,7 +270,7 @@ SET_PCNT_WIDTH:	call	FIND_EARLIER_SOURCE
 sub_C0F9B_1E6B:	mov	word ptr ds:[V_57EE], di
 	mov	word ptr ds:[V_57F0], es
 	mov	word ptr ds:[V_57F2], cx
-	mov	di, 57EAh
+	mov	di, V_57EA
 	push	ss
 	pop	es
 	call	sub_C0F9B_2B6F
@@ -277,7 +279,7 @@ sub_C0F9B_1E6B:	mov	word ptr ds:[V_57EE], di
 	mov	word ptr ds:[V_57EC], 0
 	call	sub_C0F9B_25AE
 	mov	word ptr ds:[V_57F4], 0
-	mov	word ptr ds:[V_57F6], 57F4h
+	mov	word ptr ds:[V_57F6], V_57F4
 	mov	word ptr ds:[V_57F8], ss
 	retf
 sub_C0F9B_1EA5:	mov	si, bx
@@ -490,7 +492,7 @@ sub_C0F9B_20BF:	mov	word ptr ds:[V_57EE], di
 	test	byte ptr es:[3], 80h
 	je	@@8
 	call	SOURCE_RESET_BUFFER
-	mov	di, 580Fh
+	mov	di, V_580F
 	mov	cx, 400h
 @@1:	push	di
 	push	cx
@@ -800,76 +802,76 @@ READ_LINE:	inc	byte ptr ds:[V_580E]
 	pop	cx
 	pop	es
 @@1:	test	byte ptr es:[3], 80h
-	je	@@8
+	je	L_C0F9B_23E7
 	push	cx
 	push	di
-@@2:	mov	di, 580Fh
+L_C0F9B_237D:	mov	di, V_580F
 	mov	cx, 400h
 	push	di
 	call	sub_C0F9B_24C7
 	pop	si
-	jb	@@7
+	jb	@@5
 	push	si
 	mov	bx, CHAR_CLASSES
-@@3:	lodsb
+@@1:	lodsb
 	xlatb
 	test	al, 2
-	jne	@@3
+	jne	@@1
 	dec	si
 	lodsb
 	cmp	al, 3Ah
-	jne	@@5
-@@4:	lodsb
+	jne	@@3
+@@2:	lodsb
 	xlatb
 	test	al, 2
-	jne	@@4
+	jne	@@2
 	test	al, 80h
-	je	@@5
+	je	@@3
 	pop	si
-	jmp	@@2
-@@5:	pop	si
+	jmp	L_C0F9B_237D
+@@3:	pop	si
 	pop	di
 	pop	cx
 	push	di
 	test	byte ptr es:[3], 40h
-	jne	@@6
+	jne	@@4
 	mov	dx, word ptr es:[16h]
 	call	sub_C0F9B_29EE
 	pop	dx
-	jmp	short @@9
-@@6:	call	sub_C0F9B_29FE
+	jmp	short L_C0F9B_23EE
+@@4:	call	sub_C0F9B_29FE
 	pop	dx
-	jmp	short @@9
-@@7:	mov	bl, byte ptr es:[3]
+	jmp	short L_C0F9B_23EE
+@@5:	mov	bl, byte ptr es:[3]
 	and	bl, 3Fh
 	xor	bh, bh
 	shl	bx, 1
 	jmp	word ptr [bx+V_0A20]
-	sub	word ptr es:[18h], 1
+R_C0F9B_23D4:	sub	word ptr es:[18h], 1
 	sbb	word ptr es:[1Ah], 0
-	call	sub_C0F9B_2038
-	jb	@@16
-	jmp	@@2
-@@8:	push	di
+R_C0F9B_23E0:	call	sub_C0F9B_2038
+	jb	L_C0F9B_244E
+	jmp	L_C0F9B_237D
+L_C0F9B_23E7:	push	di
 	call	sub_C0F9B_24C7
 	pop	dx
-	jb	@@13
-@@9:	cmp	word ptr [di-3], 0D5Ch
-	je	@@12
+	jb	L_C0F9B_2413
+L_C0F9B_23EE:	cmp	word ptr [di-3], 0D5Ch
+	je	@@3
 	cmp	byte ptr [di-2], 5Ch
-	je	@@11
-@@10:	clc
+	je	@@2
+@@1:	clc
 	ret
-@@11:	inc	di
+@@2:	inc	di
 	dec	cx
-@@12:	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOMASM51
-	jne	@@10
+@@3:	testflag	word ptr ds:[MODE_FLAGS], MODEF_NOMASM51
+	jne	@@1
 	sub	di, 3
 	cmp	di, dx
-	jb	@@10
+	jb	@@1
 	add	cx, 3
 	jmp	READ_LINE
-@@13:	push	cx
+L_C0F9B_2413:	push	cx
 	push	di
 	call	UNLINK_SOURCE_BLOCK
 	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]
@@ -877,24 +879,24 @@ READ_LINE:	inc	byte ptr ds:[V_580E]
 	mov	word ptr ds:[BUFFERED_SOURCE_HEAD], dx
 	mov	word ptr es:[SRC_BUFFERED_PREV], cx
 	mov	word ptr es:[SRC_BUFFERED_NEXT], 0
-	jcxz	@@14
+	jcxz	@@1
 	push	ds
 	mov	ds, cx
 	mov	word ptr ds:[SRC_BUFFERED_NEXT], dx
 	pop	ds
-	jmp	short @@15
-@@14:	mov	word ptr ds:[BUFFERED_SOURCE_TAIL], dx
-@@15:	mov	ax, word ptr es:[8]
+	jmp	short @@2
+@@1:	mov	word ptr ds:[BUFFERED_SOURCE_TAIL], dx
+@@2:	mov	ax, word ptr es:[8]
 	or	ax, ax
-	je	@@17
+	je	L_C0F9B_2452
 	mov	word ptr ds:[SOURCE_STATE], ax
 	mov	es, ax
 	call	sub_C0F9B_282F
-@@16:	pop	di
+L_C0F9B_244E:	pop	di
 	pop	cx
 	stc
 	ret
-@@17:	call	far ptr FAR_CHECK_OPEN_BLOCKS
+L_C0F9B_2452:	call	far ptr FAR_CHECK_OPEN_BLOCKS
 	mov	cx, E_UNEXPECTED_END_OF_FILE+ERRF_FATAL
 	jmp	ERROR_REPORT_FAR
 sub_C0F9B_245D:	call	FREE_SOURCE_BLOCKS
@@ -907,15 +909,15 @@ sub_C0F9B_245D:	call	FREE_SOURCE_BLOCKS
 	xor	bh, bh
 	shl	bx, 1
 	jmp	word ptr [bx+V_0A26]
-	mov	dx, word ptr es:[1Ah]
+R_C0F9B_2478:	mov	dx, word ptr es:[1Ah]
 	and	dx, dx
-	je	@@4
+	je	R_C0F9B_24BB
 	mov	ax, word ptr es:[18h]
 	push	es
 	call	far ptr FREE_HANDLE
 	pop	es
-	jmp	short @@4
-	mov	ax, word ptr es:[18h]
+	jmp	short R_C0F9B_24BB
+R_C0F9B_248D:	mov	ax, word ptr es:[18h]
 	push	es
 @@1:	and	ax, ax
 	je	@@3
@@ -933,7 +935,7 @@ sub_C0F9B_245D:	call	FREE_SOURCE_BLOCKS
 	pop	ax
 	jmp	@@1
 @@3:	pop	es
-@@4:	mov	ax, word ptr es:[8]
+R_C0F9B_24BB:	mov	ax, word ptr es:[8]
 	mov	word ptr ds:[SOURCE_STATE], ax
 	mov	es, ax
 	jmp	sub_C0F9B_282F
@@ -998,7 +1000,7 @@ sub_C0F9B_24C7:	mov	ax, word ptr es:[SRC_BUFFER]
 	jmp	@@1
 @@8:	push	ss
 	pop	ds
-	mov	cx, XREF_FILE_NAME
+	mov	cx, 4025h
 	jmp	ERROR_REPORT_FAR
 @@9:	push	ss
 	pop	ds
@@ -1060,7 +1062,7 @@ TEXT_QUEUE_RESET:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
 	mov	word ptr ds:[TEXT_QUEUE_PTR+2], es
 	ret
 sub_C0F9B_25AE:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
-	mov	word ptr ds:[TEXT_QUEUE_PTR], 57ECh
+	mov	word ptr ds:[TEXT_QUEUE_PTR], V_57EC
 	mov	word ptr ds:[V_5804], ss
 	ret
 TEXT_QUEUE_CLOSE:	les	di, dword ptr ds:[TEXT_QUEUE_PTR]
@@ -1456,13 +1458,13 @@ FIND_EARLIER_SOURCE:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+
 @@2:	stc
 	ret
 sub_C0F9B_29EE:	mov	word ptr ds:[V_5C12], dx
-	mov	ax, 29F7h
+	mov	ax, offset R_C0F9B_29F7
 	jmp	short L_C0F9B_2A08
-	mov	dx, word ptr ds:[V_5C12]
+R_C0F9B_29F7:	mov	dx, word ptr ds:[V_5C12]
 	jmp	L_C0F9B_2C8E
-sub_C0F9B_29FE:	mov	ax, 2A03h
+sub_C0F9B_29FE:	mov	ax, offset R_C0F9B_2A03
 	jmp	short L_C0F9B_2A08
-	call	far ptr sub_C0F9B_1949
+R_C0F9B_2A03:	call	far ptr sub_C0F9B_1949
 	ret
 L_C0F9B_2A08:	push	es
 	push	ss
@@ -1534,7 +1536,7 @@ L_C0F9B_2A7B:	jcxz	L_C0F9B_2A88
 	jne	L_C0F9B_2A88
 	pop	es
 	ret
-L_C0F9B_2A88:	mov	cx, XREF_FILE_NAME
+L_C0F9B_2A88:	mov	cx, 4025h
 	jmp	ERROR_REPORT_FAR
 L_C0F9B_2A8E:	dec	si
 	lodsb

@@ -49,10 +49,10 @@ C0F9B	ends
 	extrn	KW_LOW:abs, KW_LPAREN:abs, KW_MINUS:abs, KW_NOT:abs, KW_NOTHING:abs, KW_OFFSET:abs
 	extrn	KW_OR:abs, KW_PLUS:abs, KW_PTR:abs, KW_RBRACKET:abs, KW_RPAREN:abs, KW_SHORT:abs
 	extrn	KW_SMALL:abs, KW_ST:abs, KW_SYMTYPE:abs, KW_TYPE:abs, KW_XOR:abs
-	extrn	LINE_STATUS_FLAGS:abs, MODE_FLAGS:abs, MODULE_NAME:abs, MULTIPLY_SLOTS:abs
-	extrn	MUL_OP_HANDLERS:abs, RELATIONAL_OP_HANDLERS:abs, RELATION_SLOTS:abs
-	extrn	TERM_OP_HANDLERS:abs, TRIAL_PARSE_ACTIVE:abs, TRIAL_PARSE_SP:abs
-	extrn	TYPE_PREFIX_HANDLERS:abs, TYPE_SLOTS:abs, UNARY_OP_HANDLERS:abs, V_1FAA:abs
+	extrn	LINE_STATUS_FLAGS:abs, MODE_FLAGS:abs, MULTIPLY_SLOTS:abs, MUL_OP_HANDLERS:abs
+	extrn	RELATIONAL_OP_HANDLERS:abs, RELATION_SLOTS:abs, TERM_OP_HANDLERS:abs
+	extrn	TRIAL_PARSE_ACTIVE:abs, TRIAL_PARSE_SP:abs, TYPE_PREFIX_HANDLERS:abs, TYPE_SLOTS:abs
+	extrn	UNARY_OP_HANDLERS:abs, V_1FAA:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; RESOLVE_OPERAND: an operand whose number is still text (OPNDF_NUMBER_IS_TEXT, OPND_NUMBER_NAME the
@@ -240,7 +240,7 @@ EXPR_TYPE_PREFIX:	push	ss
 	repne scasw
 	jne	@@1
 	add	si, 2
-	sub	di, 7488h
+	sub	di, TYPE_SLOTS+2
 	jmp	word ptr [di+TYPE_PREFIX_HANDLERS]
 @@1:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	je	@@2
@@ -385,7 +385,7 @@ EXPR_RELATIONAL:	call	NEXT_TOKEN
 ; EXPR_RELATIONAL_RET: return: a jump island placed after EXPR_RELATIONAL.
 EXPR_RELATIONAL_RET:	ret
 EXPR_RELATIONAL_OP:	add	si, 2
-	sub	di, 74B6h
+	sub	di, RELATION_SLOTS+2
 	jmp	word ptr [di+RELATIONAL_OP_HANDLERS]
 ; OP_EQ: the relational operator EQ.
 OP_EQ:	push	es
@@ -488,7 +488,7 @@ EXPR_MUL_LEVEL:	call	NEXT_TOKEN
 ; EXPR_MUL_LEVEL_RET: return: a jump island placed after EXPR_MUL_LEVEL.
 EXPR_MUL_LEVEL_RET:	ret
 EXPR_MUL_OP:	add	si, 2
-	sub	di, 74C6h
+	sub	di, MULTIPLY_SLOTS+2
 	jmp	word ptr [di+MUL_OP_HANDLERS]
 ; OP_MUL: the operator *.
 OP_MUL:	push	es
@@ -604,7 +604,7 @@ EXPR_TERM:	and	ah, ah
 	ret
 ; EXPR_TERM_OP: a term's keyword operator (TERM_OP_HANDLERS).
 EXPR_TERM_OP:	add	si, 2
-	sub	di, 74D6h
+	sub	di, KW_OFFSET+2
 	jmp	word ptr [di+TERM_OP_HANDLERS]
 ; TERM_OFFSET, TERM_SEG, TERM_THIS, TERM_LENGTH, TERM_SIZE, TERM_MASK, TERM_WIDTH: a term's
 ; operator (TERM_OP_HANDLERS, by the keywords at KW_OFFSET): its operand parsed, then its value.
@@ -687,7 +687,7 @@ OP_PAREN	label	near
 @@5:	call	ERROR_NEED_PAREN
 @@6:	clc
 	ret
-MASM_EXPR_TOO_COMPLEX:	mov	cx, MODULE_NAME
+MASM_EXPR_TOO_COMPLEX:	mov	cx, 4075h
 	jmp	ERROR_REPORT
 PARSE_EXPR_MASM:	call	NEXT_TOKEN
 	jb	@@5
@@ -773,7 +773,7 @@ EXPR_UNARY_OPS_TOKEN:	push	ss
 EXPR_UNARY_OPS_TOKEN_RET:	ret
 ; UNARY_OP_DISPATCH: a unary operator (CX its place in the list) through UNARY_OP_HANDLERS.
 UNARY_OP_DISPATCH:	add	si, 2
-	sub	di, 74D0h
+	sub	di, KW_TYPE+2
 	jmp	word ptr [di+UNARY_OP_HANDLERS]
 ; PTR_OPERAND: MASM's "type PTR expression", reached from EXPR_UNARY_OPS_TOKEN when PTR follows the
 ; left term: PTR stepped over, the right operand parsed (UNARY_OPERAND; "Need expression" when
@@ -897,7 +897,7 @@ sub_CODE0_9DBF:	push	ss
 	je	@@1
 	jmp	EXPR_TERM
 @@1:	add	si, 2
-	sub	di, 74DCh
+	sub	di, KW_LBRACKET+2
 	jmp	word ptr [di+V_1FAA]
 R_CODE0_9DD9:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]
 	jb	@@7
@@ -928,7 +928,7 @@ TERM_PAREN	label	near
 @@5:	call	ERROR_NEED_PAREN
 @@6:	clc
 	ret
-@@7:	mov	cx, MODULE_NAME
+@@7:	mov	cx, 4075h
 	jmp	ERROR_REPORT
 ; OP_LENGTH: the operator LENGTH.
 OP_LENGTH:	call	NEXT_TOKEN

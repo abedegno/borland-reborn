@@ -27,35 +27,38 @@
 	public	GLOBAL_TYPE, GLOBAL_WAS_USED, IS_ADDRESS_SYMBOL, IS_DEFINED_BODY, IS_EXTERNAL_SYMBOL
 	public	IS_FAR_PROC, IS_MACRO_WITH_BODY, IS_RECORD_OR_STRUC, IS_REGISTER_SYMBOL
 	public	IS_RESERVED_WORD, IS_SCOPED_SYMBOL, IS_TEXT_OR_ALIAS, LABEL_DEFINED_HERE
-	public	LABEL_LOCATION, LINE_END_OR_DIGIT_NAME, LOAD_EQUATE_VALUE, L_CODE0_0605, L_CODE0_0609
-	public	L_CODE0_060B, L_CODE0_07D2, L_CODE0_082D, L_CODE0_0A17, L_CODE0_0BAF, L_CODE0_1115
-	public	L_CODE0_1E42, MAKE_GLOBAL, MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED
-	public	MARK_SEGMENT_USED, NAME_SYMBOL, NOTE_UNDEFINED_REF, NOTE_UNDEFINED_REF_UNUSED
-	public	NOTE_UNDEFINED_VALUE, NOT_A_NAME, OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK
-	public	OUTERMOST_SEGMENT, PUT_HEX_WORD, RECORD_FIELD_SHIFT, RECORD_TYPE_INFO
-	public	REFERENCED_SYMBOL_JUMP, RESET_DATA_CALLBACK, RESET_DATA_CHAINS, RETURN_NOT_ZERO_DS
-	public	R_CODE0_05DF, R_CODE0_05E7, R_CODE0_05EF, R_CODE0_1E54, R_CODE0_1E5E, R_CODE0_1E66
-	public	R_CODE0_1E6E, R_CODE0_1E74, R_CODE0_1E7E, R_CODE0_1E8F, SEGMENT_AND_GROUP
-	public	SEGMENT_FIELDS, SEGMENT_FRAME, SEGMENT_FRAME_SYMBOL, SEGMENT_LOCATION
-	public	SEGMENT_SAVE_LOCATION, SEGMENT_USE32_FLAG, SEGMENT_USED, SET_RECORD_WIDTH
-	public	SET_SYMBOL_DEBUG_TYPE, SET_SYMBOL_FRAME, SET_SYMBOL_LOCATION, SET_SYMBOL_SIZE_LENGTH
-	public	STORE_EQUATE_VALUE, STORE_TEXT_MACRO, STRUC_DATA_ITEM, STRUC_MEMBER_FIELDS
-	public	STRUC_TYPE_ITEM, SYMBOL_CURRENT_VALUE, SYMBOL_DATA, SYMBOL_ITEM_ARGS, SYMBOL_KIND
-	public	SYMBOL_LENGTH, SYMBOL_MASK, SYMBOL_NAME, SYMBOL_OBJ_ITEM, SYMBOL_POOL_ALLOC
-	public	SYMBOL_SEGMENT, SYMBOL_SIZE, TEXT_MACRO_VALUE, TYPE_SIZE, VALUE_BLOCK_AGAIN
-	public	VALUE_BLOCK_ALLOC, VALUE_BLOCK_FIND, VALUE_BLOCK_INIT, VALUE_BLOCK_IN_SYMBOL
-	public	VALUE_BLOCK_LINK, VALUE_BLOCK_NEW, WRITE_OPERAND_TEXT, sub_CODE0_0070, sub_CODE0_007D
-	public	sub_CODE0_0081, sub_CODE0_00C1, sub_CODE0_035E, sub_CODE0_0498, sub_CODE0_0560
-	public	sub_CODE0_0634, sub_CODE0_07C8, sub_CODE0_0981, sub_CODE0_0999, sub_CODE0_0A18
-	public	sub_CODE0_0A48, sub_CODE0_0A6B, sub_CODE0_0AD2, sub_CODE0_0AEA, sub_CODE0_0B0A
-	public	sub_CODE0_0B1D, sub_CODE0_0B35, sub_CODE0_0B44, sub_CODE0_0B66, sub_CODE0_0BA5
-	public	sub_CODE0_0BB0, sub_CODE0_0C3E, sub_CODE0_0CA0, sub_CODE0_0CAD, sub_CODE0_0DC6
-	public	sub_CODE0_0DED, sub_CODE0_0DFA, sub_CODE0_0E0C, sub_CODE0_0E8E, sub_CODE0_0EDD
-	public	sub_CODE0_0F2D, sub_CODE0_0F57, sub_CODE0_0F6C, sub_CODE0_0FF9, sub_CODE0_1008
-	public	sub_CODE0_1015, sub_CODE0_1017, sub_CODE0_1037, sub_CODE0_10CC, sub_CODE0_1B29
-	public	sub_CODE0_1C8C, sub_CODE0_1D12, sub_CODE0_1D6D, sub_CODE0_1DAC, sub_CODE0_1DBF
-	public	sub_CODE0_1DC2, sub_CODE0_1DD6, sub_CODE0_1DE3, sub_CODE0_1E01, sub_CODE0_1E90
-	public	sub_CODE0_1E9C
+	public	LABEL_LOCATION, LINE_END_OR_DIGIT_NAME, LOAD_EQUATE_VALUE, L_CODE0_018A, L_CODE0_01A2
+	public	L_CODE0_0241, L_CODE0_0601, L_CODE0_0605, L_CODE0_0609, L_CODE0_060B, L_CODE0_07D2
+	public	L_CODE0_082D, L_CODE0_0A17, L_CODE0_0BAF, L_CODE0_1115, L_CODE0_1E42, MAKE_GLOBAL
+	public	MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED, MARK_SEGMENT_USED, NAME_SYMBOL
+	public	NOTE_UNDEFINED_REF, NOTE_UNDEFINED_REF_UNUSED, NOTE_UNDEFINED_VALUE, NOT_A_NAME
+	public	OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, OUTERMOST_SEGMENT, PUT_HEX_WORD
+	public	RECORD_FIELD_SHIFT, RECORD_TYPE_INFO, REFERENCED_SYMBOL_JUMP, RESET_DATA_CALLBACK
+	public	RESET_DATA_CHAINS, RETURN_NOT_ZERO_DS, R_CODE0_0077, R_CODE0_0169, R_CODE0_01C1
+	public	R_CODE0_01C6, R_CODE0_01D1, R_CODE0_01D3, R_CODE0_01E4, R_CODE0_01F0, R_CODE0_020B
+	public	R_CODE0_0218, R_CODE0_0225, R_CODE0_022C, R_CODE0_023D, R_CODE0_0246, R_CODE0_0250
+	public	R_CODE0_02CE, R_CODE0_05DF, R_CODE0_05E7, R_CODE0_05EF, R_CODE0_05F7, R_CODE0_1E54
+	public	R_CODE0_1E5E, R_CODE0_1E66, R_CODE0_1E6E, R_CODE0_1E74, R_CODE0_1E7E, R_CODE0_1E8F
+	public	SEGMENT_AND_GROUP, SEGMENT_FIELDS, SEGMENT_FRAME, SEGMENT_FRAME_SYMBOL
+	public	SEGMENT_LOCATION, SEGMENT_SAVE_LOCATION, SEGMENT_USE32_FLAG, SEGMENT_USED
+	public	SET_RECORD_WIDTH, SET_SYMBOL_DEBUG_TYPE, SET_SYMBOL_FRAME, SET_SYMBOL_LOCATION
+	public	SET_SYMBOL_SIZE_LENGTH, STORE_EQUATE_VALUE, STORE_TEXT_MACRO, STRUC_DATA_ITEM
+	public	STRUC_MEMBER_FIELDS, STRUC_TYPE_ITEM, SYMBOL_CURRENT_VALUE, SYMBOL_DATA
+	public	SYMBOL_ITEM_ARGS, SYMBOL_KIND, SYMBOL_LENGTH, SYMBOL_MASK, SYMBOL_NAME
+	public	SYMBOL_OBJ_ITEM, SYMBOL_POOL_ALLOC, SYMBOL_SEGMENT, SYMBOL_SIZE, TEXT_MACRO_VALUE
+	public	TYPE_SIZE, VALUE_BLOCK_AGAIN, VALUE_BLOCK_ALLOC, VALUE_BLOCK_FIND, VALUE_BLOCK_INIT
+	public	VALUE_BLOCK_IN_SYMBOL, VALUE_BLOCK_LINK, VALUE_BLOCK_NEW, WRITE_OPERAND_TEXT
+	public	sub_CODE0_0070, sub_CODE0_007D, sub_CODE0_0081, sub_CODE0_00C1, sub_CODE0_035E
+	public	sub_CODE0_0498, sub_CODE0_0560, sub_CODE0_0634, sub_CODE0_07C8, sub_CODE0_0981
+	public	sub_CODE0_0999, sub_CODE0_0A18, sub_CODE0_0A48, sub_CODE0_0A6B, sub_CODE0_0AD2
+	public	sub_CODE0_0AEA, sub_CODE0_0B0A, sub_CODE0_0B1D, sub_CODE0_0B35, sub_CODE0_0B44
+	public	sub_CODE0_0B66, sub_CODE0_0BA5, sub_CODE0_0BB0, sub_CODE0_0C3E, sub_CODE0_0CA0
+	public	sub_CODE0_0CAD, sub_CODE0_0DC6, sub_CODE0_0DED, sub_CODE0_0DFA, sub_CODE0_0E0C
+	public	sub_CODE0_0E8E, sub_CODE0_0EDD, sub_CODE0_0F2D, sub_CODE0_0F57, sub_CODE0_0F6C
+	public	sub_CODE0_0FF9, sub_CODE0_1008, sub_CODE0_1015, sub_CODE0_1017, sub_CODE0_1037
+	public	sub_CODE0_10CC, sub_CODE0_1B29, sub_CODE0_1C8C, sub_CODE0_1D12, sub_CODE0_1D6D
+	public	sub_CODE0_1DAC, sub_CODE0_1DBF, sub_CODE0_1DC2, sub_CODE0_1DD6, sub_CODE0_1DE3
+	public	sub_CODE0_1E01, sub_CODE0_1E90, sub_CODE0_1E9C
 	extrn	CHECK_RESERVED_WORD:near, CLEAR_VALUE_SYMBOL:near, CS_ASSUMED_SEGMENT:near
 	extrn	DECORATE_PUBLIC_NAME:near, ERROR_REPORT:near, ERROR_SYMBOL_KIND:near, LOAD_VALUE:near
 	extrn	NEW_OPERAND:near, NEXT_TOKEN:near, NOTE_PASS_DEPENDENT:near
@@ -84,13 +87,13 @@ C0F9B	ends
 	extrn	STRUC_IS_UNION:abs, STRUC_SIZE_SO_FAR:abs, SYMBOL_DATA_POOL_LEFT:abs
 	extrn	SYMBOL_DATA_POOL_NEXT:abs, SYMBOL_POOL_LEFT:abs, SYMBOL_POOL_NEXT:abs, TEXT_BUFFER:abs
 	extrn	TOKENS_END:abs, TOKEN_TABLE:abs, TYPE_SIZE_TABLE:abs, V_067C:abs, V_06A4:abs
-	extrn	V_06CC:abs, V_4104:abs, V_4106:abs, V_4108:abs, V_571F:abs, V_6DA8:abs
+	extrn	V_06CC:abs, V_4104:abs, V_4106:abs, V_4108:abs, V_5717:abs, V_571F:abs, V_6DA8:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-sub_CODE0_0070:	mov	si, 77h
+sub_CODE0_0070:	mov	si, offset R_CODE0_0077
 	call	FOR_EACH_SYMBOL
 	retf
-	call	far ptr sub_C0F9B_1A1B
+R_CODE0_0077:	call	far ptr sub_C0F9B_1A1B
 	ret
 sub_CODE0_007D:	call	LOAD_VALUE
 	retf
@@ -189,9 +192,9 @@ SYMBOL_LENGTH:	mov	bl, byte ptr es:[SYM_KIND]
 @@2:	or	byte ptr es:[UNDEF_FLAGS], 80h
 	stc
 	ret
-	mov	bl, byte ptr es:[7]
+R_CODE0_0169:	mov	bl, byte ptr es:[7]
 SYMBOL_SIZE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	jne	@@3
+	jne	L_CODE0_01A2
 	test	bl, KIND_LABEL
 	jne	@@1
 	and	bl, KIND_MASK
@@ -199,7 +202,7 @@ SYMBOL_SIZE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	shl	bx, 1
 	jmp	word ptr [bx+V_067C]
 @@1:	mov	cx, word ptr es:[1Ch]
-@@2:	call	TYPE_SIZE
+L_CODE0_018A:	call	TYPE_SIZE
 	push	ax
 	push	dx
 	call	SYMBOL_LENGTH
@@ -211,76 +214,76 @@ SYMBOL_SIZE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	mov	dx, word ptr [bx+2]
 	clc
 	ret
-@@3:	test	bl, KIND_LABEL
-	jne	@@4
+L_CODE0_01A2:	test	bl, KIND_LABEL
+	jne	@@1
 	and	bl, 3Fh
 	xor	bh, bh
 	shl	bx, 1
 	jmp	word ptr [bx+V_06A4]
-@@4:	and	bl, 0Fh
-	je	@@5
+@@1:	and	bl, 0Fh
+	je	R_CODE0_01C6
 	cmp	bl, 7
-	jb	@@5
+	jb	R_CODE0_01C6
 	cmp	bl, 0Ah
-	je	@@5
-	xor	dx, dx
+	je	R_CODE0_01C6
+R_CODE0_01C1:	xor	dx, dx
 	xor	ax, ax	; (*1)
 	ret
-@@5:	mov	ax, word ptr es:[14h]
+R_CODE0_01C6:	mov	ax, word ptr es:[14h]
 	mov	dx, word ptr es:[16h]
 	clc
 	ret
-	stc
+R_CODE0_01D1:	stc
 	ret
-	push	es
+R_CODE0_01D3:	push	es
 	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
 	mov	cx, word ptr es:[0Ah]
 	pop	es
-	jmp	@@2
-	mov	bl, byte ptr es:[MEMBER_KIND]
+	jmp	L_CODE0_018A
+R_CODE0_01E4:	mov	bl, byte ptr es:[MEMBER_KIND]
 	mov	cx, word ptr es:[MEMBER_TYPE]
-	jmp	@@2
-	mov	ax, es
+	jmp	L_CODE0_018A
+R_CODE0_01F0:	mov	ax, es
 	cmp	ax, word ptr ds:[CURRENT_SEGMENT]
-	jne	@@6
+	jne	@@1
 	mov	ax, word ptr ds:[LOCATION_COUNTER]
 	mov	dx, word ptr ds:[V_6DA8]
 	ret
-@@6:	mov	ax, word ptr es:[12h]
+@@1:	mov	ax, word ptr es:[12h]
 	mov	dx, word ptr es:[14h]
 	clc
 	ret
-	push	es
+R_CODE0_020B:	push	es
 	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
 	pop	es
-	jmp	@@2
-	push	es
+	jmp	L_CODE0_018A
+R_CODE0_0218:	push	es
 	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
 	pop	es
-	jmp	@@2
-	mov	cx, es
+	jmp	L_CODE0_018A
+R_CODE0_0225:	mov	cx, es
 	mov	bl, 0Ah
-	jmp	@@2
-	push	es
+	jmp	L_CODE0_018A
+R_CODE0_022C:	push	es
 	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
 	mov	cx, word ptr es:[0Ah]
 	pop	es
-	jmp	short @@7
-	mov	cx, es
+	jmp	short L_CODE0_0241
+R_CODE0_023D:	mov	cx, es
 	mov	bl, 0Ah
-@@7:	call	TYPE_SIZE
+L_CODE0_0241:	call	TYPE_SIZE
 	clc
 	ret
-	call	SYMBOL_DATA
+R_CODE0_0246:	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
-	jmp	@@7
-	call	SYMBOL_DATA
+	jmp	L_CODE0_0241
+R_CODE0_0250:	call	SYMBOL_DATA
 	mov	bl, byte ptr es:[0Ch]
-	jmp	@@7
+	jmp	L_CODE0_0241
 ; SYMBOL_MASK, SYMBOL_WIDTH: DX:AX = the mask or width of the symbol ES: a record (kind 0Dh) or
 ; a record field (0Ah); anything else is "Symbol has no width or mask", and 0.
 SYMBOL_MASK:	mov	bl, byte ptr es:[SYM_KIND]
@@ -328,31 +331,31 @@ SYMBOL_MASK:	mov	bl, byte ptr es:[SYM_KIND]
 	dec	bl
 	jne	@@7
 @@8:	ret
-	mov	bl, byte ptr es:[7]
+R_CODE0_02CE:	mov	bl, byte ptr es:[7]
 	and	bl, 3Fh
 	stc
-	je	@@13
+	je	@@5
 	cmp	bl, 0Dh
-	je	@@10
+	je	@@2
 	cmp	bl, 0Ah
-	je	@@11
+	je	@@3
 	cmp	bl, 12h
-	je	@@9
+	je	@@1
 	mov	cx, 1058h
 	mov	di, es
 	call	ERROR_REPORT
 	xor	ax, ax
-	jmp	short @@12
-@@9:	call	SYMBOL_DATA
+	jmp	short @@4
+@@1:	call	SYMBOL_DATA
 	mov	ax, word ptr es:[REC_WIDTH]
-	jmp	short @@12
-@@10:	call	SYMBOL_DATA
+	jmp	short @@4
+@@2:	call	SYMBOL_DATA
 	mov	ax, word ptr es:[8]
-	jmp	short @@12
-@@11:	mov	al, byte ptr es:[FIELD_WIDTH]
+	jmp	short @@4
+@@3:	mov	al, byte ptr es:[FIELD_WIDTH]
 	xor	ah, ah
-@@12:	xor	dx, dx
-@@13:	ret
+@@4:	xor	dx, dx
+@@5:	ret
 ; MARK_PUBLICDLL: flag the symbol ES public for a DLL (SYM_DEBUG_TYPE, SYMN_PUBLICDLL), then public
 ; (into MARK_PUBLIC).
 MARK_PUBLICDLL:	or	byte ptr es:[9], 40h
@@ -689,12 +692,12 @@ R_CODE0_05E7:	mov	al, byte ptr es:[SEG_ATTR]
 	jmp	short L_CODE0_0605
 R_CODE0_05EF:	mov	al, byte ptr es:[SEG_ATTR]
 	and	al, SEGF_ALIGN
-	jmp	short @@1
-	mov	al, byte ptr es:[18h]
+	jmp	short L_CODE0_0601
+R_CODE0_05F7:	mov	al, byte ptr es:[18h]
 	and	al, 0E0h
 	cmp	al, 60h
 	je	L_CODE0_060B
-@@1:	cmp	al, 0A0h
+L_CODE0_0601:	cmp	al, 0A0h
 	je	L_CODE0_060B
 L_CODE0_0605:	cmp	al, SEGA_WORD
 	je	L_CODE0_060B
@@ -1465,7 +1468,7 @@ sub_CODE0_0CAD:	or	bl, 20h
 	mov	word ptr es:[8], ax
 	mov	word ptr es:[0Ah], dx
 	add	ax, cx
-	db	13h, 0D7h
+	adc	dx, di
 	and	bh, bh
 	pop	ds
 	jne	@@3
@@ -1518,7 +1521,7 @@ sub_CODE0_0CAD:	or	bl, 20h
 	call	STORE_VALUE_INDIRECT
 @@7:	pop	es
 	ret
-@@8:	mov	cx, offset sub_CODE0_1017
+@@8:	mov	cx, 1017h
 	call	ERROR_REPORT
 	jmp	@@7
 sub_CODE0_0DC6:	push	es
@@ -3252,7 +3255,7 @@ sub_CODE0_1E01:	mov	byte ptr ds:[LINE_FULLY_TOKENIZED+1], 0
 	add	si, 2
 	jmp	@@1
 @@5:	ret
-COPY_STRING_NO_END:	mov	word ptr ds:[V_571F], 5717h
+COPY_STRING_NO_END:	mov	word ptr ds:[V_571F], V_5717
 L_CODE0_1E42:	lodsb
 	cmp	al, 7
 	jb	@@1

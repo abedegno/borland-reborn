@@ -57,7 +57,7 @@
 	public	OPERAND_FRAME_CHECK, OPERAND_FRAME_GROUP, OPERAND_FRAME_TYPE, OPERAND_NO_FRAME
 	public	OPERAND_SEGMENT, OPERAND_TYPE_SIZE, PLUS_LOCATION, PUSH_OPERAND_SIZE, REGISTER_FIELD
 	public	REGISTER_FIELD_SHIFTED, REGISTER_NUMBER, RELOC_TO_OFFSET, RESERVE_1, RESERVE_10
-	public	RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RETURN_CARRY, RET_OPERAND
+	public	RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RETURN_CARRY, RET_OPERAND, R_CODE0_7332
 	public	SAME_SIZE_IF_KNOWN, SAME_WORD_SIZES, SEGMENT_WORD_SIZE, SEGREG_REACHES_OPERAND
 	public	SHORT_JUMP_REACHES, SIZE_BYTE, SIZE_FROM_TYPE, SIZE_FROM_TYPE_RET
 	public	SIZE_FROM_TYPE_RET_2, SOURCE_IS_IMMEDIATE, START_ONE_OPERAND, START_OPERAND_ONLY
@@ -1243,7 +1243,7 @@ sub_CODE0_72DD:	call	START_THREE_OPERANDS
 	jb	@@1
 	jmp	L_CODE0_78B9
 @@1:	mov	byte ptr ds:[V_7224], 0
-	mov	bx, 7332h
+	mov	bx, offset R_CODE0_7332
 	call	far ptr sub_C0F9B_65CD
 	cmp	byte ptr ds:[V_7224], 0
 	jne	@@2
@@ -1254,7 +1254,7 @@ sub_CODE0_72DD:	call	START_THREE_OPERANDS
 	mov	cl, 30h
 	jmp	ENC_ARITHMETIC_BODY
 @@2:	ret
-	push	cx
+R_CODE0_7332:	push	cx
 	mov	ch, cl
 	mov	cl, 20h
 	call	sub_CODE0_74CB
@@ -1268,24 +1268,24 @@ sub_CODE0_72DD:	call	START_THREE_OPERANDS
 	pop	ax
 	pop	cx
 	cmp	byte ptr ds:[V_7224], 0
-	jne	@@4
+	jne	@@2
 	not	byte ptr ds:[V_7224]
 	push	cx
 	call	ENC_MOV
 	pop	cx
 	and	ch, ch
-	je	@@3
+	je	@@1
 	call	NEW_OPERAND
 	mov	ds, word ptr ds:[V_721C]
 	call	sub_CODE0_74FA
 	mov	cl, 18h
 	jmp	ENC_ONE_OPERAND_BODY
-@@3:	ret
-@@4:	xor	cl, cl
+@@1:	ret
+@@2:	xor	cl, cl
 	and	ch, ch
-	je	@@5
+	je	@@3
 	mov	cl, 28h
-@@5:	jmp	ENC_ARITHMETIC_BODY
+@@3:	jmp	ENC_ARITHMETIC_BODY
 ENC_XCHG:	mov	word ptr ds:[LEFT_OPERAND], ax
 	mov	word ptr ds:[RIGHT_OPERAND], es
 	call	sub_CODE0_742C

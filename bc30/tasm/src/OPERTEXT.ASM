@@ -5,11 +5,12 @@
 	include	RECORDS.INC
 	include	CONST.INC
 	include	ERRNUM.INC
-	public	REGISTERS_INIT, SET_SUBTITLE, WRITE_BASE_NAMES, WRITE_FRAME_NAME
-	public	WRITE_NAME_PLUS_OFFSET, WRITE_OFFSET_OPERAND, WRITE_SEGMENT_OPERAND, sub_C0F9B_60BC
-	public	sub_C0F9B_614E, sub_C0F9B_6167, sub_C0F9B_6196, sub_C0F9B_619A, sub_C0F9B_61D4
-	public	sub_C0F9B_6307, sub_C0F9B_6412, sub_C0F9B_6445, sub_C0F9B_6463, sub_C0F9B_649B
-	public	sub_C0F9B_64D6, sub_C0F9B_6576, sub_C0F9B_65CD, sub_C0F9B_65DE
+	public	REGISTERS_INIT, R_C0F9B_65C4, R_C0F9B_65D8, SET_SUBTITLE, WRITE_BASE_NAMES
+	public	WRITE_FRAME_NAME, WRITE_NAME_PLUS_OFFSET, WRITE_OFFSET_OPERAND, WRITE_SEGMENT_OPERAND
+	public	sub_C0F9B_60BC, sub_C0F9B_614E, sub_C0F9B_6167, sub_C0F9B_6196, sub_C0F9B_619A
+	public	sub_C0F9B_61D4, sub_C0F9B_6307, sub_C0F9B_6412, sub_C0F9B_6445, sub_C0F9B_6463
+	public	sub_C0F9B_649B, sub_C0F9B_64D6, sub_C0F9B_6576, sub_C0F9B_65CD, sub_C0F9B_65DE
+	extrn	R_CODE0_F2B3:near, R_CODE0_F401:near
 CODE0	segment byte public 'CODE'
 	extrn	sub_CODE0_48AA:far, sub_CODE0_48B2:far, sub_CODE0_48B6:far
 	extrn	sub_CODE0_950F:far, sub_CODE0_9513:far, sub_CODE0_9517:far
@@ -27,9 +28,9 @@ C0F9B	ends
 	extrn	OPERAND_TEXT_HANDLERS:abs, REGISTER_NAMES:abs, REGISTER_SYMBOLS:abs, REG_DS:abs
 	extrn	RIGHT_OPERAND:abs, SEGMENT_SYMBOLS:abs, SEGREG_AND_FPU_NAMES:abs
 	extrn	STATEMENT_DISPATCHER:abs, STRUC_IS_UNION:abs, SYMBOLS_CLEARED:abs, TYPE_NAMES:abs
-	extrn	V_6DCE:abs, V_721C:abs, V_721E:abs, V_7220:abs, V_7222:abs, V_722C:abs, V_722D:abs
-	extrn	V_722E:abs, V_722F:abs, V_7230:abs, V_7232:abs, V_7234:abs, V_7235:abs, V_7236:abs
-	extrn	V_7306:abs
+	extrn	V_1E9F:abs, V_2A32:abs, V_2A7A:abs, V_6DCE:abs, V_721C:abs, V_721E:abs, V_7220:abs
+	extrn	V_7222:abs, V_722C:abs, V_722D:abs, V_722E:abs, V_722F:abs, V_7230:abs, V_7232:abs
+	extrn	V_7234:abs, V_7235:abs, V_7236:abs, V_7306:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -273,7 +274,7 @@ sub_C0F9B_6307:	mov	word ptr ds:[V_722C], ax
 	mov	word ptr ds:[V_722E], dx
 	call	far ptr sub_CODE0_9513
 	jne	@@8
-	mov	bx, 1E9Fh
+	mov	bx, V_1E9F
 @@1:	mov	di, word ptr [bx]
 	and	di, di
 	je	@@9
@@ -401,7 +402,7 @@ sub_C0F9B_6445:	mov	es, word ptr ds:[LEFT_OPERAND]
 	ret
 sub_C0F9B_6463:	call	far ptr sub_CODE0_9513
 	jne	@@3
-	mov	bx, 1E9Fh
+	mov	bx, V_1E9F
 @@1:	mov	di, word ptr [bx]
 	and	di, di
 	je	@@3
@@ -423,7 +424,7 @@ sub_C0F9B_6463:	call	far ptr sub_CODE0_9513
 @@3:	stc
 	retf
 sub_C0F9B_649B:	mov	ax, word ptr es:[0Eh]
-	mov	bx, 1E9Fh
+	mov	bx, V_1E9F
 @@1:	cmp	word ptr [bx], 0
 	je	@@5
 	mov	di, word ptr [bx+2]
@@ -513,7 +514,7 @@ sub_C0F9B_6576:	test	byte ptr es:[4], 4
 	xor	al, al
 	mov	byte ptr ds:[V_7234], al
 	mov	byte ptr ds:[V_7235], al
-	mov	bx, 65C4h
+	mov	bx, offset R_C0F9B_65C4
 	call	sub_C0F9B_65DE
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@2
@@ -532,14 +533,14 @@ sub_C0F9B_6576:	test	byte ptr es:[4], 4
 	retf
 @@3:	stc
 	retf
-	add	byte ptr ds:[V_7234], cl
+R_C0F9B_65C4:	add	byte ptr ds:[V_7234], cl
 	inc	byte ptr ds:[V_7235]
 	ret
 sub_C0F9B_65CD:	mov	word ptr ds:[V_7236], bx
-	mov	bx, 65D8h
+	mov	bx, offset R_C0F9B_65D8
 	call	sub_C0F9B_65DE
 	retf
-	call	far ptr sub_CODE0_951F
+R_C0F9B_65D8:	call	far ptr sub_CODE0_951F
 	ret
 sub_C0F9B_65DE:	mov	ax, word ptr es:[0Ah]
 	mov	dx, word ptr es:[0Ch]
@@ -574,14 +575,14 @@ sub_C0F9B_65DE:	mov	ax, word ptr es:[0Ah]
 SET_SUBTITLE:	mov	word ptr ds:[V_6DCE], 0
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	@@1
-	mov	word ptr ds:[STATEMENT_DISPATCHER], 0F2B3h
+	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_F2B3
 	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	xor	bh, bh
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
 	mov	di, bx
-	add	di, 2A32h
+	add	di, V_2A32
 	mov	ax, word ptr [di]
 	add	ax, word ptr ds:[V_7306]
 	mov	word ptr ds:[IDEAL_FIRST_KEYWORD], ax
@@ -592,13 +593,13 @@ SET_SUBTITLE:	mov	word ptr ds:[V_6DCE], 0
 	mov	ax, word ptr [di+6]
 	mov	word ptr ds:[NAMED_KEYWORD_COUNT], ax
 	retf
-@@1:	mov	word ptr ds:[STATEMENT_DISPATCHER], 0F401h
+@@1:	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_F401
 	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	xor	bh, bh
 	shl	bx, 1
 	shl	bx, 1
 	mov	di, bx
-	add	di, 2A7Ah
+	add	di, V_2A7A
 	mov	ax, word ptr [di]
 	add	ax, word ptr ds:[V_7306]
 	mov	word ptr ds:[IDEAL_FIRST_KEYWORD], ax

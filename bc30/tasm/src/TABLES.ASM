@@ -102,10 +102,18 @@ DGROUP	group	DATA,BSS,STK
 	public	TXT_STARTUP, TXT_STI, TXT_STRUCT, TXT_STRUCTURE_NAME, TXT_SUB_BX_DX, TXT_SYMBOL_NAME
 	public	TXT_SYMBOL_TABLE, TXT_TBYTE, TXT_TEXT, TXT_TYPE_OFFSET, TXT_TYPE_VALUE, TXT_VIRT
 	public	TXT_WIDTH_SHIFT, TXT_WORD, TYPE_NAME_VALUES, TYPE_OF_DISTANCE, TYPE_PREFIX_HANDLERS
-	public	TYPE_SIZE_TABLE, UNARY_OP_HANDLERS, V_005A, V_067C, V_06A4, V_06CC, V_07CE, V_0A14
-	public	V_0A1A, V_0A20, V_0A26, V_0D2C, V_0F76, V_1182, V_178F, V_1972, V_1E9B, V_1FAA, V_2052
-	public	V_2083, V_20F0, V_20FC, V_20FD, V_2100, V_222C, V_2234, V_223C, V_224E, V_22FC, V_2304
-	public	V_2312, V_2320, V_2376, V_23D8, V_2427, V_2440, V_2528, V_2530, WARNINGS_TEXT
+	public	TYPE_SIZE_TABLE, UNARY_OP_HANDLERS, V_004E, V_0056, V_005A, V_0470, V_04FE, V_052F
+	public	V_0625, V_062D, V_067C, V_06A4, V_06CC, V_07CE, V_09DA, V_0A14, V_0A1A, V_0A20, V_0A26
+	public	V_0CE9, V_0CFF, V_0D0D, V_0D1E, V_0D2C, V_0F76, V_1182, V_178F, V_1972, V_1A11, V_1A29
+	public	V_1A3B, V_1A5C, V_1A87, V_1AB0, V_1AC2, V_1ACF, V_1AE5, V_1B00, V_1B15, V_1B21, V_1E9B
+	public	V_1E9F, V_1ED1, V_1EE1, V_1EF1, V_1F01, V_1F11, V_1F1A, V_1F23, V_1F2C, V_1F35, V_1F3E
+	public	V_1F47, V_1F50, V_1FAA, V_1FE2, V_200A, V_2014, V_201E, V_2046, V_2052, V_2083, V_20F0
+	public	V_20FC, V_20FD, V_2100, V_21AC, V_21BB, V_21C7, V_21D0, V_21EB, V_220A, V_220C, V_2210
+	public	V_2214, V_2218, V_221C, V_2220, V_2224, V_2228, V_222C, V_2234, V_223C, V_224E, V_225C
+	public	V_227E, V_22A4, V_22C7, V_22EA, V_22FC, V_2304, V_2312, V_2320, V_2340, V_234C, V_2357
+	public	V_235D, V_2364, V_2369, V_2376, V_237A, V_2399, V_23A4, V_23D1, V_23D8, V_2407, V_2427
+	public	V_2440, V_2448, V_245B, V_246E, V_247A, V_2485, V_2490, V_249E, V_24AC, V_24B7, V_24C2
+	public	V_24E5, V_24F0, V_24FC, V_2509, V_2511, V_2528, V_2530, WARNINGS_TEXT
 	public	WARNING_CLASS_BITS, WARNING_MESSAGES_TEXT, WARNING_PREFIX, WARN_CLASS_END
 	public	WARN_CLASS_ICG, WARN_CLASS_PRO, WARN_CLASS_TEXT, WARN_TEXT
 	extrn	CONTINUE_MEMBER_WALK:near, DATA_ITEM_DB:near, DATA_ITEM_DD:near, DATA_ITEM_DF:near
@@ -127,33 +135,41 @@ DGROUP	group	DATA,BSS,STK
 	extrn	OP_LENGTH:near, OP_LT:near, OP_MASK:near, OP_MUL:near, OP_NE:near, OP_PAREN:near
 	extrn	OP_SHL:near, OP_SHR:near, OP_SIZE:near, OP_WIDTH:near, QDEBUG_B:near, QDEBUG_E:near
 	extrn	QDEBUG_F:near, QDEBUG_L:near, QDEBUG_S:near, RESERVE_1:near, RESERVE_10:near
-	extrn	RESERVE_2:near, RESERVE_4:near, RESERVE_6:near, RESERVE_8:near, R_C0F9B_14C8:near
-	extrn	R_C0F9B_150C:near, R_C0F9B_1557:near, R_C0F9B_2011:near, R_C0F9B_2021:near
-	extrn	R_C0F9B_2031:near, R_C0F9B_2048:near, R_C0F9B_2082:near, R_C0F9B_20A0:near
-	extrn	R_C0F9B_4148:near, R_C0F9B_423F:near, R_CODE0_05DF:near, R_CODE0_05E7:near
+	extrn	RESERVE_2:near, RESERVE_4:near, RESERVE_6:near, RESERVE_8:near, R_C0F9B_1229:near
+	extrn	R_C0F9B_14C8:near, R_C0F9B_150C:near, R_C0F9B_1557:near, R_C0F9B_1562:near
+	extrn	R_C0F9B_2011:near, R_C0F9B_2021:near, R_C0F9B_2031:near, R_C0F9B_2048:near
+	extrn	R_C0F9B_2082:near, R_C0F9B_20A0:near, R_C0F9B_23D4:near, R_C0F9B_23E0:near
+	extrn	R_C0F9B_2478:near, R_C0F9B_248D:near, R_C0F9B_24BB:near, R_C0F9B_4148:near
+	extrn	R_C0F9B_423F:near, R_CODE0_01C1:near, R_CODE0_01C6:near, R_CODE0_01D1:near
+	extrn	R_CODE0_01D3:near, R_CODE0_01E4:near, R_CODE0_01F0:near, R_CODE0_020B:near
+	extrn	R_CODE0_0218:near, R_CODE0_0225:near, R_CODE0_022C:near, R_CODE0_023D:near
+	extrn	R_CODE0_0246:near, R_CODE0_0250:near, R_CODE0_05DF:near, R_CODE0_05E7:near
 	extrn	R_CODE0_05EF:near, R_CODE0_1E54:near, R_CODE0_1E5E:near, R_CODE0_1E66:near
 	extrn	R_CODE0_1E6E:near, R_CODE0_1E74:near, R_CODE0_1E7E:near, R_CODE0_1E8F:near
 	extrn	R_CODE0_3615:near, R_CODE0_362C:near, R_CODE0_3643:near, R_CODE0_365A:near
 	extrn	R_CODE0_4E9E:near, R_CODE0_4EA5:near, R_CODE0_4EB8:near, R_CODE0_4EBC:near
 	extrn	R_CODE0_4EC0:near, R_CODE0_4EC4:near, R_CODE0_4EC8:near, R_CODE0_4ECC:near
-	extrn	R_CODE0_5F12:near, R_CODE0_5F18:near, R_CODE0_5F34:near, R_CODE0_9A85:near
-	extrn	R_CODE0_9DD9:near, R_CODE0_A071:near, R_CODE0_A87F:near, R_CODE0_A921:near
-	extrn	R_CODE0_A9AA:near, R_CODE0_A9CD:near, R_CODE0_AA36:near, R_CODE0_AAD6:near
-	extrn	R_CODE0_AB56:near, R_CODE0_AB5C:near, R_CODE0_ABA9:near, R_CODE0_ABAE:near
-	extrn	R_CODE0_ABC9:near, R_CODE0_ABDD:near, R_CODE0_ABF5:near, R_CODE0_ACBE:near
-	extrn	R_CODE0_ACDB:near, R_CODE0_BE47:near, R_CODE0_BE58:near, R_CODE0_BE78:near
-	extrn	R_CODE0_BE7D:near, R_CODE0_BE83:near, R_CODE0_BE88:near, R_CODE0_BE8D:near
-	extrn	R_CODE0_BE92:near, R_CODE0_BE97:near, R_CODE0_BE9C:near, R_CODE0_BFB8:near
-	extrn	R_CODE0_BFBF:near, R_CODE0_BFC6:near, R_CODE0_BFD2:near, R_CODE0_CCDB:near
-	extrn	R_CODE0_CD3B:near, R_CODE0_D73B:near, R_CODE0_D74A:near, R_CODE0_D751:near
-	extrn	SEGATTR_AT:near, SEGATTR_BYTE:near, SEGATTR_COMMON:near, SEGATTR_DWORD:near
-	extrn	SEGATTR_EXECONLY:near, SEGATTR_EXECREAD:near, SEGATTR_MEMORY:near
-	extrn	SEGATTR_MEMPAGE:near, SEGATTR_PAGE:near, SEGATTR_PARA:near, SEGATTR_PRIVATE:near
-	extrn	SEGATTR_PUBLIC:near, SEGATTR_READONLY:near, SEGATTR_READWRITE:near, SEGATTR_STACK:near
-	extrn	SEGATTR_USE16:near, SEGATTR_USE32:near, SEGATTR_VIRTUAL:near, SEGATTR_WORD:near
-	extrn	SKIP_DATA_MEMBER:near, SKIP_INIT_VALUE:near, SKIP_NESTED_STRUCTURE:near
-	extrn	STOP_MEMBER_WALK:near, STREAM_BEGIN_SCOPE:near, STREAM_COMMENT:near
-	extrn	STREAM_END_SCOPE:near, STREAM_LINE:near, STREAM_LINE_STEP:near
+	extrn	R_CODE0_4ED7:near, R_CODE0_5F12:near, R_CODE0_5F18:near, R_CODE0_5F34:near
+	extrn	R_CODE0_9A85:near, R_CODE0_9DD9:near, R_CODE0_A071:near, R_CODE0_A87F:near
+	extrn	R_CODE0_A921:near, R_CODE0_A9AA:near, R_CODE0_A9CD:near, R_CODE0_AA36:near
+	extrn	R_CODE0_AAD6:near, R_CODE0_AB56:near, R_CODE0_AB5C:near, R_CODE0_ABA9:near
+	extrn	R_CODE0_ABAE:near, R_CODE0_ABC7:near, R_CODE0_ABC9:near, R_CODE0_ABDD:near
+	extrn	R_CODE0_ABF5:near, R_CODE0_ACBE:near, R_CODE0_ACDB:near, R_CODE0_BE47:near
+	extrn	R_CODE0_BE58:near, R_CODE0_BE78:near, R_CODE0_BE7D:near, R_CODE0_BE83:near
+	extrn	R_CODE0_BE88:near, R_CODE0_BE8D:near, R_CODE0_BE92:near, R_CODE0_BE97:near
+	extrn	R_CODE0_BE9C:near, R_CODE0_BFB8:near, R_CODE0_BFBF:near, R_CODE0_BFC6:near
+	extrn	R_CODE0_BFD2:near, R_CODE0_CCDB:near, R_CODE0_CD3B:near, R_CODE0_D73B:near
+	extrn	R_CODE0_D74A:near, R_CODE0_D751:near, R_CODE0_D756:near, R_CODE0_D7F9:near
+	extrn	R_CODE0_D7FE:near, R_CODE0_D805:near, R_CODE0_D80B:near, R_CODE0_D872:near
+	extrn	R_CODE0_D877:near, R_CODE0_D87E:near, R_CODE0_D884:near, R_CODE0_E7CC:near
+	extrn	R_CODE0_E7D3:near, R_CODE0_E7DA:near, R_CODE0_E7F8:near, SEGATTR_AT:near
+	extrn	SEGATTR_BYTE:near, SEGATTR_COMMON:near, SEGATTR_DWORD:near, SEGATTR_EXECONLY:near
+	extrn	SEGATTR_EXECREAD:near, SEGATTR_MEMORY:near, SEGATTR_MEMPAGE:near, SEGATTR_PAGE:near
+	extrn	SEGATTR_PARA:near, SEGATTR_PRIVATE:near, SEGATTR_PUBLIC:near, SEGATTR_READONLY:near
+	extrn	SEGATTR_READWRITE:near, SEGATTR_STACK:near, SEGATTR_USE16:near, SEGATTR_USE32:near
+	extrn	SEGATTR_VIRTUAL:near, SEGATTR_WORD:near, SKIP_DATA_MEMBER:near, SKIP_INIT_VALUE:near
+	extrn	SKIP_NESTED_STRUCTURE:near, STOP_MEMBER_WALK:near, STREAM_BEGIN_SCOPE:near
+	extrn	STREAM_COMMENT:near, STREAM_END_SCOPE:near, STREAM_LINE:near, STREAM_LINE_STEP:near
 	extrn	STREAM_STACK_SYMBOL:near, STREAM_STATIC_SYMBOL:near, STREAM_TYPE_NAME:near
 	extrn	STRUC_HAS_DATA:near, SYMTAB_ALIAS:near, SYMTAB_EQUATE:near, SYMTAB_EXTERN:near
 	extrn	SYMTAB_NEAR:near, SYMTAB_NUMBER:near, SYMTAB_RECORD_LINE:near
@@ -168,9 +184,17 @@ DGROUP	group	DATA,BSS,STK
 	extrn	UNARY_THIS:near, UNARY_TYPE:near, WRITE_NAME_PLUS_OFFSET:near
 	extrn	WRITE_OFFSET_OPERAND:near, WRITE_SEGMENT_OPERAND:near
 DATA	segment byte public 'DATA'
-	extrn	BANNER_FIELD:byte, DEPTH_FIELD:byte, LINUM_FIELD:byte, LIST_CODE_FIELD:byte
-	extrn	LIST_ERROR_FIELD:byte, LIST_TEXT_FIELD:byte, PCNT_FIELD:byte, SOURCE_FIELD:byte
-	extrn	SUBTITLE_FIELD:byte, TITLE_FIELD:byte, XREF_FIELD:byte
+	extrn	BANNER_FIELD:byte, CURRENT_STRUCTURE:byte, DEPTH_FIELD:byte, FRAME_OFFSET:byte
+	extrn	ITEM_NAME_SYMBOL:byte, ITEM_NAME_TOKEN:byte, LINUM_FIELD:byte, LIST_CODE_FIELD:byte
+	extrn	LIST_ERROR_FIELD:byte, LIST_TEXT_FIELD:byte, PCNT_FIELD:byte, REGISTER_SYMBOLS:byte
+	extrn	REG_AH:byte, REG_AX:byte, REG_BH:byte, REG_BL:byte, REG_BP:byte, REG_BX:byte
+	extrn	REG_CH:byte, REG_CL:byte, REG_CX:byte, REG_DH:byte, REG_DI:byte, REG_DL:byte
+	extrn	REG_DX:byte, REG_EAX:byte, REG_EBP:byte, REG_EBX:byte, REG_ECX:byte, REG_SI:byte
+	extrn	REG_SP:byte, SOURCE_FIELD:byte, SUBTITLE_FIELD:byte, TITLE_FIELD:byte, V_6DF6:byte
+	extrn	V_7184:byte, V_7188:byte, V_718C:byte, V_718E:byte, V_71D8:byte, V_71DA:byte
+	extrn	V_71DC:byte, V_71DE:byte, V_71E4:byte, V_71E6:byte, V_71E8:byte, V_7290:byte
+	extrn	V_72F4:byte, V_72F6:byte, V_72F8:byte, V_72FA:byte, V_72FC:byte, V_72FE:byte
+	extrn	V_7300:byte, XREF_FIELD:byte
 	db	0
 	db	'$*$*$*', 2, "'", 0
 	db	3, 'TURBOASSEMBLER', 0
@@ -206,7 +230,8 @@ WARN_CLASS_TEXT	db	'   '
 ; WARN_CLASS_END: the end of the three letters; the CR goes here
 WARN_CLASS_END	db	0
 	db	0
-	db	'VERSION     '
+V_004E	db	'VERSION '
+V_0056	db	'    '
 V_005A	db	0, 0
 
 ; WARN_CLASS_ICG: The warning class names the options give: ICG (/w, or /w with a nonzero level:
@@ -389,7 +414,7 @@ LAYOUT_SYMTAB_PLAIN	dw	DGROUP:LIST_TEXT_FIELD
 SYMTAB_SECTIONS	dw	2
 	dw	offset R_C0F9B_1557
 	dw	offset LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE, 3
-	db	'b', 15h, ')', 12h, 11h, 0
+	dw	offset R_C0F9B_1562, offset R_C0F9B_1229, 11h
 	dw	offset HEADING_STRUCTURES, offset SYMTAB_STRUCTURE_LINE, 0Dh, offset HEADING_RECORDS
 	dw	offset SYMTAB_RECORD_LINE, 6, offset HEADING_SEGMENTS, offset SYMTAB_SEGMENT_LINE
 
@@ -423,7 +448,7 @@ TXT_MORE_ERRORS	db	'(More Errors...)', 0
 TXT_16	db	'16  ', 0
 TXT_32	db	'32  ', 0
 TXT_BLANK	db	'    ', 0
-	db	'Stat ', 0
+V_0470	db	'Stat ', 0
 TXT_AT	db	' AT ', 0
 TXT_PARA	db	'Para   ', 0
 TXT_PAGE	db	'Page   ', 0	; The text "Page   " (the last alignment name).
@@ -438,11 +463,11 @@ TXT_SYMBOL_NAME	db	'Symbol Name', 0
 TXT_MACRO_NAME	db	'Macro Name', 0
 TXT_GROUPS_SEGMENTS	db	'Groups & Segments', 0
 TXT_STRUCTURE_NAME	db	'Structure Name', 0
-	db	'Table Name', 0
+V_04FE	db	'Table Name', 0
 TXT_RECORD_NAME	db	'Record Name', 0
 TXT_TYPE_VALUE	db	'Type   Value', 0
 TXT_TYPE_OFFSET	db	'Type  Offset', 0
-	db	'Type  Offset Value', 0
+V_052F	db	'Type  Offset Value', 0
 TXT_WIDTH_SHIFT	db	'Width Shift', 0
 TXT_BIT_SIZE_ALIGN_COMBINE	db	'Bit Size Align  Combine Class', 0
 TXT_CREF_DEFINED_AT	db	'Cref (defined at #)', 0
@@ -467,8 +492,8 @@ TXT_NEAR	db	'Near   ', 0
 TXT_FAR	db	'Far    ', 0
 TXT_STRUCT	db	'Struct ', 0	; The texts "Struct " and "Number " of the symbol table.
 TXT_NUMBER	db	'Number ', 0
-	db	'Enum   ', 0
-	db	'Typedef', 0
+V_0625	db	'Enum   ', 0
+V_062D	db	'Typedef', 0
 
 ; LIST_TEXTS_END: the end of the listing's texts (LISTING_DATA_AREA points here)
 LIST_TEXTS_END	db	0
@@ -483,8 +508,16 @@ DEBUG_PROC_TYPE_INDEXES	dw	1, 8, 0Ah, 0Ch, 16h, 18h, 17h, 1Bh, 1Bh, 1Ch
 ; DEBUG_PASCAL_PROC_TYPE_INDEXES: the same for a procedure that removes its own arguments
 DEBUG_PASCAL_PROC_TYPE_INDEXES	dw	1, 8
 	dw	0Ah, 0Ch, 16h, 18h, 17h, 1Dh, 1Dh, 1Eh
-V_067C	db	0D1h, 1, 0C1h, 1, 0C1h, 1, '%', 2, 0E4h, 1, 0F0h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0Bh, 2, 0C1h, 1, 0C1h, 1, 0D1h, 1, '%', 2, 18h, 2, 0D3h, 1
-V_06A4	db	0D1h, 1, 0C1h, 1, 0C1h, 1, '=', 2, 0C6h, 1, 0F0h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 0C1h, 1, 'P', 2, 0C1h, 1, 0C1h, 1, 0D1h, 1, '=', 2, 'F', 2, ',', 2
+V_067C	dw	offset R_CODE0_01D1, offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_0225
+	dw	offset R_CODE0_01E4, offset R_CODE0_01F0, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01C1, offset R_CODE0_020B, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01D1, offset R_CODE0_0225, offset R_CODE0_0218, offset R_CODE0_01D3
+V_06A4	dw	offset R_CODE0_01D1, offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_023D
+	dw	offset R_CODE0_01C6, offset R_CODE0_01F0, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01C1, offset R_CODE0_0250, offset R_CODE0_01C1, offset R_CODE0_01C1
+	dw	offset R_CODE0_01D1, offset R_CODE0_023D, offset R_CODE0_0246, offset R_CODE0_022C
 V_06CC	dw	offset R_CODE0_1E8F, offset R_CODE0_1E54, offset R_CODE0_1E5E, offset R_CODE0_1E6E
 	dw	offset R_CODE0_1E74, offset R_CODE0_1E7E, offset R_CODE0_1E66
 
@@ -502,7 +535,7 @@ POWERS_OF_2	dw	0, 8000h, 0, 4000h, 0, 2000h, 0
 	dw	1000h, 0, 800h, 0, 400h, 0, 200h, 0, 100h, 0, 80h, 0, 40h, 0, 20h, 0, 10h, 0, 8, 0, 4, 0, 2, 0
 	dw	1, 8000h, 0, 4000h, 0, 2000h, 0, 1000h, 0, 800h, 0, 400h, 0, 200h, 0, 100h, 0, 80h, 0, 40h, 0
 	dw	20h, 0, 10h, 0, 8, 0, 4, 0, 2, 0, 1, 0
-V_07CE	dw	6DAh, DGROUP:POWERS_OF_2, DGROUP:POWERS_OF_8, DGROUP:POWERS_OF_16
+V_07CE	dw	DGROUP:POWERS_OF_TEN, DGROUP:POWERS_OF_2, DGROUP:POWERS_OF_8, DGROUP:POWERS_OF_16
 
 ; LEX_CHAR_HANDLERS: The lexer's handler for each character, one word per character.
 LEX_CHAR_HANDLERS	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
@@ -561,15 +594,15 @@ LEX_CHAR_HANDLERS	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset L
 
 ; NUL_TEXT: The text "NUL".
 NUL_TEXT	db	'NUL', 0
-	db	'**Fatal** Need DOS version 2.0 or higher', 0Dh, 0Ah, '$', 0
+V_09DA	db	'**Fatal** Need DOS version 2.0 or higher', 0Dh, 0Ah, '$', 0
 
 ; COMMAND_LINE_TEXT: the "file name" of errors in the command line
 COMMAND_LINE_TEXT	db	'Command line', 0
 	db	0
 V_0A14	dw	offset R_C0F9B_2011, offset R_C0F9B_2031, offset R_C0F9B_2021
 V_0A1A	dw	offset R_C0F9B_20A0, offset R_C0F9B_2048, offset R_C0F9B_2082
-V_0A20	db	0D4h, '#', 0E0h, '#', 0E0h, '#'
-V_0A26	db	0BBh, '$', 8Dh, '$x$'
+V_0A20	dw	offset R_C0F9B_23D4, offset R_C0F9B_23E0, offset R_C0F9B_23E0
+V_0A26	dw	offset R_C0F9B_24BB, offset R_C0F9B_248D, offset R_C0F9B_2478
 
 ; MESSAGE_FRAGMENTS: the message fragments, by number (a message writes 02h n to put fragment n in);
 ; 3 and 4 are the kinds "**Error** " and "*Warning* ", 7 "**Fatal** "
@@ -644,8 +677,10 @@ ERROR_MESSAGES	dw	DGROUP:MSG_NEED_RIGHT_PARENTHESIS, DGROUP:MSG_NEED_RIGHT_SQUAR
 	dw	DGROUP:MSG_GLOBAL_TYPE_MISMATCH, DGROUP:MSG_MODULE_PASS_DEPENDENT
 	dw	DGROUP:V_1972, DGROUP:MSG_COPROCESSOR_MISMATCH
 	dw	DGROUP:MSG_SYMBOL_MOVED_BETWEEN_PASSES, DGROUP:MSG_32_BIT_VALUE_TRUNCATED
-	db	0E9h, 0Ch, 11h, 1Ah, ')', 1Ah, '\', 1Ah, 0FFh, 0Ch, ';', 1Ah, 0Dh, 0Dh, 1Eh, 0Dh, 87h, 1Ah, 0B0h, 1Ah, 0C2h, 1Ah, 0CFh, 1Ah, 0E5h, 1Ah, 0
-	db	1Bh, 15h, 1Bh, '!', 1Bh
+	dw	DGROUP:V_0CE9, DGROUP:V_1A11, DGROUP:V_1A29, DGROUP:V_1A5C
+	dw	DGROUP:V_0CFF, DGROUP:V_1A3B, DGROUP:V_0D0D, DGROUP:V_0D1E
+	dw	DGROUP:V_1A87, DGROUP:V_1AB0, DGROUP:V_1AC2, DGROUP:V_1ACF
+	dw	DGROUP:V_1AE5, DGROUP:V_1B00, DGROUP:V_1B15, DGROUP:V_1B21
 
 ; MSG_NEED_RIGHT_PARENTHESIS: the error messages; 02h n puts fragment n in
 MSG_NEED_RIGHT_PARENTHESIS	db	2, 0Ah, 'right parenthesis', 0
@@ -669,10 +704,10 @@ MSG_NEED_STACK_ARGUMENT	db	2, 0Ah, 'stack argument', 0
 MSG_UNKNOWN_CHARACTER	db	'Unknown character', 0
 MSG_MISSING_END_QUOTE	db	2, 9, 'end quote', 0
 MSG_MISSING_MODULE_NAME	db	2, 9, 'module name', 0
-	db	2, 0Ah, 'right curly bracket', 0
-	db	2, 0Ah, 'method name', 0
-	db	2, 0Bh, 'METHOD keyword', 0
-	db	2, 0Bh, 'register ID', 0
+V_0CE9	db	2, 0Ah, 'right curly bracket', 0
+V_0CFF	db	2, 0Ah, 'method name', 0
+V_0D0D	db	2, 0Bh, 'METHOD keyword', 0
+V_0D1E	db	2, 0Bh, 'register ID', 0
 V_0D2C	db	2, 0Bh, 'record field name', 0
 MSG_CANT_MAKE_VARIABLE_PUBLIC	db	"Can't make variable public", 0
 MSG_NEED_SCALAR_TYPE	db	2, 0Bh, 'scalar type', 0
@@ -797,18 +832,18 @@ V_1972	db	'Recursive text macro expansion', 0
 MSG_COPROCESSOR_MISMATCH	db	'Auxiliary processor incompatible with main processor', 0
 MSG_SYMBOL_MOVED_BETWEEN_PASSES	db	'Symbol redefined or moved between passes', 0
 MSG_32_BIT_VALUE_TRUNCATED	db	'32-bit value truncated to 16 bits', 0
-	db	'Record member not found', 0
-	db	2, 9, 'table member ID', 0
-	db	'Method CALL requires object name', 0
-	db	'Operation illegal with static table member', 0
-	db	'TBLPTR only allowed in object definition', 0
-	db	2, 8, 'register for ', 2, 0Dh, 0
-	db	2, 8, 'version ID', 0
-	db	2, 8, 'macro argument type', 0
-	db	'Macro argument is required', 0
-	db	"Can't find macro tag", 0
-	db	2, 9, 'macro tag', 0
-	db	'No current object', 0
+V_1A11	db	'Record member not found', 0
+V_1A29	db	2, 9, 'table member ID', 0
+V_1A3B	db	'Method CALL requires object name', 0
+V_1A5C	db	'Operation illegal with static table member', 0
+V_1A87	db	'TBLPTR only allowed in object definition', 0
+V_1AB0	db	2, 8, 'register for ', 2, 0Dh, 0
+V_1AC2	db	2, 8, 'version ID', 0
+V_1ACF	db	2, 8, 'macro argument type', 0
+V_1AE5	db	'Macro argument is required', 0
+V_1B00	db	"Can't find macro tag", 0
+V_1B15	db	2, 9, 'macro tag', 0
+V_1B21	db	'No current object', 0
 FRAG_ERROR	db	'**Error** ', 0
 FRAG_WARNING	db	'*Warning* ', 0
 FRAG_FATAL	db	'**Fatal** ', 0
@@ -951,9 +986,11 @@ MOV_SPECIAL_OPCODES	dw	2000h, 2010h, 2018h, 2100h, 2108h, 2110h, 2118h, 2130h, 2
 
 ; SEGMENT_PREFIXES: the segment override prefix of each segment register: ES CS SS DS FS GS
 SEGMENT_PREFIXES	db	26h, 2Eh, 36h, 3Eh, 64h, 65h
-FPU_SEG_FIXUPS_1	db	0DCh, 'q', 0DAh, 'q', 0DEh, 'q', 0D8h, 'q', 0, 0, 0, 0
+FPU_SEG_FIXUPS_1	dw	DGROUP:V_71DC, DGROUP:V_71DA, DGROUP:V_71DE, DGROUP:V_71D8
+	db	0, 0, 0, 0
 FPU_SEG_FIXUPS_2	db	0, 0
-	db	0E6h, 'q', 0E8h, 'q', 0E4h, 'q', 0, 0, 0, 0
+	dw	DGROUP:V_71E6, DGROUP:V_71E8, DGROUP:V_71E4
+	db	0, 0, 0, 0
 
 ; ADDR_REG_CODES: By register number AX..DI: SI 0, DI 1, BP 2, BX 3 (80h: not allowed), for XLAT;
 ; one register's r/m is its code XOR 4.
@@ -976,44 +1013,64 @@ TERM_KIND_HANDLERS	dw	offset TERM_UNDEFINED, offset TERM_TYPE_OR_MACRO_NAME, off
 	dw	offset R_CODE0_5F34
 	dw	offset TERM_TYPE_OR_MACRO_NAME, offset TERM_NEAR_LABEL, offset TERM_SEGMENT_NAME, offset TERM_RECORD
 	dw	offset R_CODE0_5F12, offset R_CODE0_5F18
-V_1E9B	db	' ', 8, 10h, ' ', 0ACh, 'q', 0D1h, 1Eh, 0B2h, 'q', 0E1h, 1Eh, 0AEh, 'q', 0F1h, 1Eh, 0B0h, 'q', 1, 1Fh, 80h, 'q', 11h, 1Fh, 86h, 'q', 1Ah, 1Fh, 82h, 'q#', 1Fh, 84h, 'q,', 1Fh, 8Ch, 'q5', 1Fh, 8Eh, 'q>', 1Fh, 8Ah, 'qG', 1Fh, 88h, 'qP', 1Fh, 0, 0
-	db	'pq', 0
-	db	0FFh, 0FFh, 0FFh, 0
-	db	'xq', 0FFh, 0
-	db	0FFh, 0FFh, 1, 0, 0
-	db	'vq', 0
-	db	0FFh, 0FFh, 0FFh, 0
-	db	'~q', 0FFh, 0
-	db	0FFh, 0FFh, 1, 0, 0
-	db	'rq', 0
-	db	0FFh, 0FFh, 0FFh, 0
-	db	'zq', 0FFh, 0
-	db	0FFh, 0FFh, 1, 0, 0
-	db	'tq', 0
-	db	0FFh, 0FFh, 0FFh, 0
-	db	'|q', 0FFh, 0
-	db	0FFh, 0FFh, 1, 0, 0
-	db	0ACh, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0B2h, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0AEh, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0B0h, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0B8h, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0BAh, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0B6h, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0
-	db	0B4h, 'q', 0, 0
-	db	0FFh, 0FFh, 0, 0, 0, 0
+V_1E9B	db	20h, 8, 10h, 20h
+V_1E9F	dw	DGROUP:REG_AX, DGROUP:V_1ED1, DGROUP:REG_BX, DGROUP:V_1EE1
+	dw	DGROUP:REG_CX, DGROUP:V_1EF1, DGROUP:REG_DX, DGROUP:V_1F01
+	dw	DGROUP:REG_EAX, DGROUP:V_1F11, DGROUP:REG_EBX, DGROUP:V_1F1A
+	dw	DGROUP:REG_ECX, DGROUP:V_1F23, DGROUP:V_7184, DGROUP:V_1F2C
+	dw	DGROUP:V_718C, DGROUP:V_1F35, DGROUP:V_718E, DGROUP:V_1F3E
+	dw	DGROUP:REG_EBP, DGROUP:V_1F47, DGROUP:V_7188, DGROUP:V_1F50
+	dw	0
+V_1ED1	dw	DGROUP:REGISTER_SYMBOLS
+	db	0, 0FFh, 0FFh, 0FFh, 0
+	dw	DGROUP:REG_AH
+	db	0FFh, 0, 0FFh, 0FFh, 1
+	dw	0
+V_1EE1	dw	DGROUP:REG_BL
+	db	0, 0FFh, 0FFh, 0FFh, 0
+	dw	DGROUP:REG_BH
+	db	0FFh, 0, 0FFh, 0FFh, 1
+	dw	0
+V_1EF1	dw	DGROUP:REG_CL
+	db	0, 0FFh, 0FFh, 0FFh, 0
+	dw	DGROUP:REG_CH
+	db	0FFh, 0, 0FFh, 0FFh, 1
+	dw	0
+V_1F01	dw	DGROUP:REG_DL
+	db	0, 0FFh, 0FFh, 0FFh, 0
+	dw	DGROUP:REG_DH
+	db	0FFh, 0, 0FFh, 0FFh, 1
+	dw	0
+V_1F11	dw	DGROUP:REG_AX
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F1A	dw	DGROUP:REG_BX
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F23	dw	DGROUP:REG_CX
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F2C	dw	DGROUP:REG_DX
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F35	dw	DGROUP:REG_SI
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F3E	dw	DGROUP:REG_DI
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F47	dw	DGROUP:REG_BP
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+V_1F50	dw	DGROUP:REG_SP
+	db	0, 0, 0FFh, 0FFh, 0
+	dw	0
+	db	0
 
 ; TYPE_PREFIX_HANDLERS: The handler of each type keyword before an operand.
 TYPE_PREFIX_HANDLERS	dw	offset TYPE_UNKNOWN, offset TYPE_BYTE, offset R_CODE0_4EB8
 	dw	offset R_CODE0_4EBC, offset R_CODE0_4EC0, offset R_CODE0_4EC4, offset R_CODE0_4EC4
-	dw	offset R_CODE0_4EC8, offset R_CODE0_4ECC, 4ED7h
+	dw	offset R_CODE0_4EC8, offset R_CODE0_4ECC, offset R_CODE0_4ED7
 	dw	offset TYPE_DWORD
 	dw	offset TYPE_PROC
 	dw	offset R_CODE0_4EA5, offset R_CODE0_4E9E
@@ -1054,7 +1111,8 @@ DATA_RESERVE_HANDLERS	dw	offset RESERVE_1, offset RESERVE_2, offset RESERVE_4, o
 MEMBER_INIT_ROUTINES	dw	offset R_CODE0_A921
 	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset R_CODE0_A87F
 MEMBER_VALUE_ROUTINES	dw	offset R_CODE0_AAD6, offset INIT_DATA_VALUE, offset INIT_DATA_VALUE, offset INIT_ADDRESS_VALUE
-	dw	offset STOP_MEMBER_WALK, offset R_CODE0_AB56
+	dw	offset STOP_MEMBER_WALK
+V_1FE2	dw	offset R_CODE0_AB56
 	dw	offset INIT_DATA_VALUE, offset INIT_DATA_VALUE
 	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK
 MEMBER_SIZE_ROUTINES	dw	offset R_CODE0_AA36
@@ -1066,9 +1124,11 @@ STRUC_DEFAULT_ROUTINES	dw	offset EMIT_DUP_DEFAULTS, offset INIT_COPY_VALUE
 ; MEMBER_EMIT_ROUTINES: the same for writing the members that have no initializer
 MEMBER_EMIT_ROUTINES	dw	offset R_CODE0_AB5C
 	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset R_CODE0_ABA9
-	dw	offset R_CODE0_ABAE, offset INIT_RESERVED, offset INIT_RESERVED, 0ABC7h
-	dw	offset R_CODE0_ABC9, offset R_CODE0_A9CD, offset INIT_COPY_VALUE, offset INIT_RESERVED
-	dw	offset INIT_ADDRESS, offset R_CODE0_A9AA, offset R_CODE0_ABF5
+V_200A	dw	offset R_CODE0_ABAE, offset INIT_RESERVED, offset INIT_RESERVED, offset R_CODE0_ABC7
+	dw	offset R_CODE0_ABC9
+V_2014	dw	offset R_CODE0_A9CD, offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS
+	dw	offset R_CODE0_A9AA
+V_201E	dw	offset R_CODE0_ABF5
 	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset R_CODE0_ABDD
 ; MEMBER_SKIP_ROUTINES: the same for passing over an initializer
 MEMBER_SKIP_ROUTINES	dw	offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE
@@ -1080,9 +1140,9 @@ NESTED_SKIP_ROUTINES	dw	offset SKIP_DATA_MEMBER
 ; MEMBER_DATA_ROUTINES: the same for asking if a member holds data
 MEMBER_DATA_ROUTINES	dw	offset STRUC_HAS_DATA, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA
 	dw	offset MEMBER_HAS_DATA, offset STRUC_HAS_DATA
-	dw	offset R_CODE0_ACBE, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA, offset MEMBER_HAS_DATA
+V_2046	dw	offset R_CODE0_ACBE, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA, offset MEMBER_HAS_DATA
 	dw	offset R_CODE0_ACDB
-BLANK_TEXT	db	' ', 0
+BLANK_TEXT	dw	20h
 V_2052	dw	offset R_CODE0_A071
 	dw	offset NAMED_DB, offset NAMED_DW, offset NAMED_DD
 	dw	offset NAMED_DQ, offset NAMED_DP, offset NAMED_DT
@@ -1096,22 +1156,12 @@ INIT_VALUE_HANDLERS	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DB, offset
 	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DT
 TXT_RET	db	9, 'RET', 9
 	db	'0', 3
-V_2083	db	0, 0
+V_2083	dw	0
 	db	2, 'h', 0
-WARNING_CLASS_BITS	db	1, 0
-	db	4, 0
-	db	8, 0
-	db	10h, 0, 0, 0, 0
-	db	1, 0
-	db	2, 0
-	db	4, 0
-	db	8, 0
-	db	10h, 0
-	db	' ', 0
-	db	'@', 0
-	db	80h, 2, 0
-	db	' ', 0
-	db	80h, 0
+WARNING_CLASS_BITS	dw	1, 4, 8, 10h
+	dw	0, 100h, 200h, 400h
+	dw	800h, 1000h, 2000h, 4000h
+	dw	8000h, 2, 20h, 80h
 
 ; SEGMENT_ATTR_HANDLERS: The handler of each SEGMENT attribute.
 SEGMENT_ATTR_HANDLERS	dw	offset SEGATTR_BYTE, offset SEGATTR_WORD, offset SEGATTR_DWORD, offset SEGATTR_PARA
@@ -1171,83 +1221,191 @@ STARTUP_SS_LINES	dw	DGROUP:TXT_MOV_BX_SS, DGROUP:TXT_SUB_BX_DX, DGROUP:TXT_SHL_B
 ; STARTUP_SS_286_LINES: the same with SHL BX,4 (MODEF_P186: 186 or later instructions)
 STARTUP_SS_286_LINES	dw	DGROUP:TXT_MOV_BX_SS, DGROUP:TXT_SUB_BX_DX, DGROUP:TXT_SHL_BX_4, DGROUP:TXT_MOV_SS_DX
 	dw	DGROUP:TXT_ADD_SP_BX, 0
-	db	9, 'MOV', 9, 'AX,0', 4, 8Eh, 'r', 2, 'h', 0
-	db	9, 'MOV', 9, 'AH,4Ch', 0Dh, 9, 'INT', 9, '21h', 0Dh, 9, 'CALL', 9, 'DosExit PASCAL,1h,AX', 0
-	db	9, 'CALL', 9, 'DosExit PASCAL,1h,0', 4, 8Eh, 'r', 2, 'h', 0
-	db	0BBh, '!', 0C7h, '!', 0, 0
-	db	5, '001', 1, '002', 3, '104', 9, '013', 0Bh, '115', 0Bh, '126', 8Bh, '127'
+V_21AC	db	9, 'MOV', 9, 'AX,0', 4
+	dw	DGROUP:FRAME_OFFSET
+	db	2, 'h', 0
+V_21BB	db	9, 'MOV', 9, 'AH,4Ch', 0Dh
+V_21C7	db	9, 'INT', 9, '21h', 0Dh
+V_21D0	db	9, 'CALL', 9, 'DosExit PASCAL,1h,AX', 0
+V_21EB	db	9, 'CALL', 9, 'DosExit PASCAL,1h,0', 4
+	dw	DGROUP:FRAME_OFFSET
+	db	2, 'h', 0
+V_220A	dw	DGROUP:V_21BB
+V_220C	dw	DGROUP:V_21C7, 0
+V_2210	db	5, '001'
+V_2214	db	1, '002'
+V_2218	db	3, '104'
+V_221C	db	9, '013'
+V_2220	db	0Bh, '115'
+V_2224	db	0Bh, '126'
+V_2228	db	8Bh, '127'
 V_222C	db	'16540782'
 V_2234	dw	offset R_CODE0_05DF, offset R_CODE0_05E7, offset R_CODE0_05EF, offset R_CODE0_05EF
-V_223C	db	0
-	db	'0', 0
-	db	'0', 0
-	db	'p', 0
-	db	'p', 0
-	db	10h, 0
-	db	10h, ' ', 10h, ' ', 10h, ' ', 10h
+V_223C	dw	3000h, 3000h, 7000h, 7000h
+	dw	1000h, 1000h, 1020h, 1020h
+	dw	1020h
 V_224E	dw	offset R_CODE0_CCDB
 	dw	offset QDEBUG_B, offset QDEBUG_E, offset QDEBUG_L, offset QDEBUG_S
 	dw	offset R_CODE0_CD3B
 	dw	offset QDEBUG_F
-	db	9, 'JMP', 9, '[(', 4, 0
-	db	's', 1, ' PTR ', 4, 0FCh, 'r', 1, ':', 4, 0FAh, 'r', 1, ').', 4, 0F6h, 'r', 1, '] ', 0
-	db	9, 'JMP', 9, '+', 4, 0
-	db	's', 1, '|', 4, 0F6h, 'r', 1, ' ', 0
-CALL_TEXT	db	9, 'CALL', 9, 4, 'pr', 4, 'rr', 5, 0
+V_225C	db	9, 'JMP', 9, '[(', 4
+	dw	DGROUP:V_7300
+	db	1, ' PTR ', 4
+	dw	DGROUP:V_72FC
+	db	1, ':', 4
+	dw	DGROUP:V_72FA
+	db	1, ').', 4
+	dw	DGROUP:V_72F6
+	db	1, '] ', 0
+V_227E	db	9, 'JMP', 9, '+', 4
+	dw	DGROUP:V_7300
+	db	1, '|', 4
+	dw	DGROUP:V_72F6
+	db	1, ' ', 0
+CALL_TEXT	db	9, 'CALL', 9, 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	4
+	dw	DGROUP:ITEM_NAME_TOKEN
+	db	5, 0
 
 ; PUSH_TEXT: The text " PUSH ".
 PUSH_TEXT	db	9, 'PUSH', 9, 0
-	db	9, 'ADD', 9, 'ESP,0', 4, 90h, 'r', 2, 4, 8Eh, 'r', 2, 'h', 0
+V_22A4	db	9, 'ADD', 9, 'ESP,0', 4
+	dw	DGROUP:V_7290
+	db	2, 4
+	dw	DGROUP:FRAME_OFFSET
+	db	2, 'h', 0
 
 ; ADD_SP_TEXT: The text " ADD SP,0000h".
 ADD_SP_TEXT	db	9, 'ADD', 9, 'SP,'
-	db	'0', 4, 8Eh, 'r', 2, 'h', 0
-	db	9, 'CALL', 9, '[(', 4, 0
-	db	's', 1, ' PTR ', 4, 0FCh, 'r', 1, ':', 4, 0FAh, 'r', 1, ').', 4, 0F6h, 'r', 1, '] ', 0
-	db	9, 'CALL', 9, '+', 4, 0
-	db	's', 1, '|', 4, 0F6h, 'r', 1, ' ', 0
-V_22FC	dw	offset R_CODE0_D73B, offset R_CODE0_D74A, 0D756h, offset R_CODE0_D751
-V_2304	db	0F9h, 0D7h, 0FEh, 0D7h, 5, 0D8h, 5, 0D8h, 5, 0D8h, 0Bh, 0D8h, 5, 0D8h
-V_2312	db	'r', 0D8h, 'w', 0D8h, '~', 0D8h, '~', 0D8h, '~', 0D8h, 84h, 0D8h, '~', 0D8h
-V_2320	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	6, 0
-	db	7, 0
+	db	'0', 4
+	dw	DGROUP:FRAME_OFFSET
+	db	2, 'h', 0
+V_22C7	db	9, 'CALL', 9, '[(', 4
+	dw	DGROUP:V_7300
+	db	1, ' PTR ', 4
+	dw	DGROUP:V_72FC
+	db	1, ':', 4
+	dw	DGROUP:V_72FA
+	db	1, ').', 4
+	dw	DGROUP:V_72F6
+	db	1, '] ', 0
+V_22EA	db	9, 'CALL', 9, '+', 4
+	dw	DGROUP:V_7300
+	db	1, '|', 4
+	dw	DGROUP:V_72F6
+	db	1, ' ', 0
+V_22FC	dw	offset R_CODE0_D73B, offset R_CODE0_D74A, offset R_CODE0_D756, offset R_CODE0_D751
+V_2304	dw	offset R_CODE0_D7F9, offset R_CODE0_D7FE, offset R_CODE0_D805, offset R_CODE0_D805
+	dw	offset R_CODE0_D805, offset R_CODE0_D80B, offset R_CODE0_D805
+V_2312	dw	offset R_CODE0_D872, offset R_CODE0_D877, offset R_CODE0_D87E, offset R_CODE0_D87E
+	dw	offset R_CODE0_D87E, offset R_CODE0_D884, offset R_CODE0_D87E
+V_2320	dw	6, 6, 6, 6
+	dw	6, 6, 6, 6
+	dw	7
 TXT_END_STARTUP	db	9, 'END @Startup', 0Dh
-	db	'@Table_', 4, 0BCh, 'm', 1, 0
-	db	'@Mptr_', 4, 0BCh, 'm', 1, 0
-	db	']#d#', 0, 0
-	db	'TBLPTR', 0Dh, 'ENDS', 0Dh, '@Mptr_', 4, 0BCh, 'm', 1, 9, 'D', 0
+V_2340	db	'@Table_', 4
+	dw	DGROUP:CURRENT_STRUCTURE
+	db	1, 0
+V_234C	db	'@Mptr_', 4
+	dw	DGROUP:CURRENT_STRUCTURE
+	db	1, 0
+V_2357	dw	DGROUP:V_235D, DGROUP:V_2364, 0
+V_235D	db	'TBLPTR', 0Dh
+V_2364	db	'ENDS', 0Dh
+V_2369	db	'@Mptr_', 4
+	dw	DGROUP:CURRENT_STRUCTURE
+	db	1, 9, 'D', 0
 V_2376	db	'W ?', 0
-	db	'@TableAddr_', 4, 0F6h, 'm', 1, ' @Table_', 4, 0F6h, 'm', 1, ' {}', 0
-	db	'@Mptr_', 4, 0F6h, 'm', 1, 0
-	db	9, 'MOV', 9, '[(', 4, 'pr', 4, 'rr', 5, ').', 4, 0FEh, 'r', 1, '],OFFSET @TableAddr_', 4, 0F6h, 'm', 1, 0
-	db	9, 'MOV', 9, '[', 3
+V_237A	db	'@TableAddr_', 4
+	dw	DGROUP:V_6DF6
+	db	1, ' @Table_', 4
+	dw	DGROUP:V_6DF6
+	db	1, ' {}', 0
+V_2399	db	'@Mptr_', 4
+	dw	DGROUP:V_6DF6
+	db	1, 0
+V_23A4	db	9, 'MOV', 9, '[(', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	4
+	dw	DGROUP:ITEM_NAME_TOKEN
+	db	5, ').', 4
+	dw	DGROUP:V_72FE
+	db	1, '],OFFSET @TableAddr_', 4
+	dw	DGROUP:V_6DF6
+	db	1, 0
+V_23D1	db	9, 'MOV', 9, '[', 3
 V_23D8	db	0, 0
-	db	1, ' PTR (', 4, 'pr', 4, 'rr', 5, ').', 4, 0FEh, 'r', 1, '],OFFSET @TableAddr_', 4, 0F6h, 'm', 1, 0
-	db	9, 'MOV', 9, '[WORD PTR ((', 4, 'pr', 4, 'rr', 5, ').', 4, 0FEh, 'r', 1, ')+'
+	db	1, ' PTR (', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	4
+	dw	DGROUP:ITEM_NAME_TOKEN
+	db	5, ').', 4
+	dw	DGROUP:V_72FE
+	db	1, '],OFFSET @TableAddr_', 4
+	dw	DGROUP:V_6DF6
+	db	1, 0
+V_2407	db	9, 'MOV', 9, '[WORD PTR ((', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	4
+	dw	DGROUP:ITEM_NAME_TOKEN
+	db	5, ').', 4
+	dw	DGROUP:V_72FE
+	db	1, ')+'
 V_2427	db	0
-	db	'h],SEG @TableAddr_', 4, 0F6h, 'm', 1, 0, 0
-V_2440	db	0F8h, 0E7h, 0CCh, 0E7h, 0D3h, 0E7h, 0DAh, 0E7h, 'TABLE @Table_', 4, 'pr', 1, ' ', 0
-	db	'@Table_', 4, 'pr', 1, ' TABLE ', 0
-	db	'@Table_', 4, 0F4h, 'r', 1, 0
-	db	'STRUC ', 4, 'pr', 1, 0
-	db	4, 'pr', 1, ' STRUC', 0
-	db	'STRUC', 9, 4, 0F4h, 'r', 1, ' {}', 0
-	db	4, 0F4h, 'r', 1, 9, 'STRUC {}', 0
-	db	'@Mptr_', 4, 'pr', 1, 0
-	db	'@Mptr_', 4, 0F4h, 'r', 1, 0
-	db	'GLOBAL @TableAddr_', 4, 'pr', 1, ':@Table_', 4, 'pr', 1, 0
-	db	'@Mptr_', 4, 0F8h, 'r', 1, 0
-	db	'@Table_', 4, 0F8h, 'r', 1, 0
-	db	9, 'MOV', 9, 4, 0FAh, 'r', 1, ',[(', 0
-	db	').', 4, 0FEh, 'r', 1, ']', 0
-	db	9, 'L', 4, 0FCh, 'r', 1, 9, 4, 0FAh, 'r', 1, ',[(', 0
+	db	'h],SEG @TableAddr_', 4
+	dw	DGROUP:V_6DF6
+	db	1, 0, 0
+V_2440	dw	offset R_CODE0_E7F8, offset R_CODE0_E7CC, offset R_CODE0_E7D3, offset R_CODE0_E7DA
+V_2448	db	'TABLE @Table_', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, ' ', 0
+V_245B	db	'@Table_', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, ' TABLE ', 0
+V_246E	db	'@Table_', 4
+	dw	DGROUP:V_72F4
+	db	1, 0
+V_247A	db	'STRUC ', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, 0
+V_2485	db	4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, ' STRUC', 0
+V_2490	db	'STRUC', 9, 4
+	dw	DGROUP:V_72F4
+	db	1, ' {}', 0
+V_249E	db	4
+	dw	DGROUP:V_72F4
+	db	1, 9, 'STRUC {}', 0
+V_24AC	db	'@Mptr_', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, 0
+V_24B7	db	'@Mptr_', 4
+	dw	DGROUP:V_72F4
+	db	1, 0
+V_24C2	db	'GLOBAL @TableAddr_', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, ':@Table_', 4
+	dw	DGROUP:ITEM_NAME_SYMBOL
+	db	1, 0
+V_24E5	db	'@Mptr_', 4
+	dw	DGROUP:V_72F8
+	db	1, 0
+V_24F0	db	'@Table_', 4
+	dw	DGROUP:V_72F8
+	db	1, 0
+V_24FC	db	9, 'MOV', 9, 4
+	dw	DGROUP:V_72FA
+	db	1, ',[(', 0
+V_2509	db	').', 4
+	dw	DGROUP:V_72FE
+	db	1, ']', 0
+V_2511	db	9, 'L', 4
+	dw	DGROUP:V_72FC
+	db	1, 9, 4
+	dw	DGROUP:V_72FA
+	db	1, ',[(', 0
 
 ; LANGUAGE_CODES: The language code bits for each language name.
 LANGUAGE_CODES	db	'P000', 0, 10h

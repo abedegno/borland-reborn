@@ -16,15 +16,17 @@
 	public	INIT_ADDRESS, INIT_ADDRESS_VALUE, INIT_DATA_DEFAULT, INIT_DATA_VALUE, INIT_DUP_VALUE
 	public	INIT_FIELD_POP, INIT_NEXT_FIELD, INIT_RESERVED, INIT_SKIP_COMMA, INIT_SKIP_TOKEN
 	public	L_CODE0_9F40, L_CODE0_A072, L_CODE0_A07F, L_CODE0_A0DA, L_CODE0_A1BB, L_CODE0_A39E
-	public	L_CODE0_A3B2, L_CODE0_A3B3, L_CODE0_A3D3, L_CODE0_A59D, L_CODE0_A5E9, L_CODE0_A6AD
-	public	L_CODE0_A6B1, L_CODE0_A6B6, L_CODE0_A6B9, L_CODE0_A784, L_CODE0_A78B, L_CODE0_A78E
-	public	L_CODE0_A9C7, L_CODE0_AA1E, L_CODE0_AA20, L_CODE0_AA26, L_CODE0_ABB9, L_CODE0_ABCC
-	public	L_CODE0_ABF3, MEMBER_HAS_DATA, MEMBER_HAS_NO_DATA, MEMBER_SIZE_DATA, MEMBER_SIZE_DUP
-	public	MEMBER_SIZE_SKIP, NAMED_DB, NAMED_DD, NAMED_DP, NAMED_DQ, NAMED_DT, NAMED_DW
-	public	NAMED_STRUC_OR_RECORD_DATA, NEED_EXPRESSION, PARSE_DUP, REAL_FIRST_TOKEN
-	public	RECORD_INIT_VALUE, RECORD_VALUE_ITEM, R_CODE0_A071, R_CODE0_A87F, R_CODE0_A921
-	public	R_CODE0_A9AA, R_CODE0_A9CD, R_CODE0_AA36, R_CODE0_AAD6, R_CODE0_AB56, R_CODE0_AB5C
-	public	R_CODE0_ABA9, R_CODE0_ABAE, R_CODE0_ABC9, R_CODE0_ABDD, R_CODE0_ABF5, R_CODE0_ACBE
+	public	L_CODE0_A3B2, L_CODE0_A3B3, L_CODE0_A3D3, L_CODE0_A3E7, L_CODE0_A59D, L_CODE0_A5E9
+	public	L_CODE0_A6AD, L_CODE0_A6B1, L_CODE0_A6B6, L_CODE0_A6B9, L_CODE0_A784, L_CODE0_A78B
+	public	L_CODE0_A78E, L_CODE0_A9C7, L_CODE0_AA1E, L_CODE0_AA20, L_CODE0_AA26, L_CODE0_ABB9
+	public	L_CODE0_ABCC, L_CODE0_ABF3, MEMBER_HAS_DATA, MEMBER_HAS_NO_DATA, MEMBER_SIZE_DATA
+	public	MEMBER_SIZE_DUP, MEMBER_SIZE_SKIP, NAMED_DB, NAMED_DD, NAMED_DP, NAMED_DQ, NAMED_DT
+	public	NAMED_DW, NAMED_STRUC_OR_RECORD_DATA, NEED_EXPRESSION, PARSE_DUP, REAL_FIRST_TOKEN
+	public	RECORD_INIT_VALUE, RECORD_VALUE_ITEM, R_CODE0_A071, R_CODE0_A0A0, R_CODE0_A0A9
+	public	R_CODE0_A0B2, R_CODE0_A0BB, R_CODE0_A0C4, R_CODE0_A0CD, R_CODE0_A354, R_CODE0_A408
+	public	R_CODE0_A4B1, R_CODE0_A731, R_CODE0_A745, R_CODE0_A87F, R_CODE0_A921, R_CODE0_A9AA
+	public	R_CODE0_A9CD, R_CODE0_AA36, R_CODE0_AAD6, R_CODE0_AB56, R_CODE0_AB5C, R_CODE0_ABA9
+	public	R_CODE0_ABAE, R_CODE0_ABC7, R_CODE0_ABC9, R_CODE0_ABDD, R_CODE0_ABF5, R_CODE0_ACBE
 	public	R_CODE0_ACDB, SEGMENT_DWORD_ALIGNED, SKIP_DATA_MEMBER, SKIP_INIT_VALUE
 	public	SKIP_NESTED_STRUCTURE, STOP_MEMBER_WALK, STRUC_FILL_GAP, STRUC_HAS_DATA
 	public	STRUC_OR_RECORD_DATA, STRUC_RESERVE_ITEM, STRUC_VALUE_ITEM, sub_CODE0_9EE2
@@ -63,9 +65,10 @@ C0F9B	ends
 	extrn	MEMBER_SIZE_ROUTINES:abs, MEMBER_SKIP_ROUTINES:abs, MEMBER_VALUE_ROUTINES:abs
 	extrn	MODE_FLAGS:abs, NESTED_SKIP_ROUTINES:abs, RADIX_AND_STACK_FLAGS:abs
 	extrn	STRUC_DEFAULT_ROUTINES:abs, STRUC_SIZE_SO_FAR:abs, SYM_DATA_CLASS:abs, SYM_GT:abs
-	extrn	SYM_LT:abs, SYM_QUESTION:abs, V_2052:abs, V_4104:abs, V_4106:abs, V_4108:abs
-	extrn	V_6DA8:abs, V_6DC4:abs, V_723E:abs, V_7242:abs, V_724C:abs, V_7256:abs, V_7318:abs
-	extrn	V_731A:abs, V_7474:abs, WARNING_FLAGS:abs
+	extrn	SYM_LT:abs, SYM_QUESTION:abs, V_1FE2:abs, V_200A:abs, V_2014:abs, V_201E:abs
+	extrn	V_2046:abs, V_2052:abs, V_4104:abs, V_4106:abs, V_4108:abs, V_6DA8:abs, V_6DC4:abs
+	extrn	V_723E:abs, V_7242:abs, V_724C:abs, V_7256:abs, V_7318:abs, V_731A:abs, V_7474:abs
+	extrn	WARNING_FLAGS:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; RECORD_INIT_VALUE: a record's initial value "<...>": its fields' values packed together.
@@ -174,7 +177,7 @@ L_CODE0_9F40:	cmp	dx, word ptr ds:[CURRENT_STRUCTURE]
 @@8:	add	si, 2
 @@9:	pop	ax
 	push	si
-	mov	si, 200Ah
+	mov	si, V_200A
 	call	sub_CODE0_A7D0
 	pop	si
 @@10:	call	FINISH_STRUCTURE
@@ -195,7 +198,7 @@ NAMED_STRUC_OR_RECORD_DATA	label	near
 	pop	bx
 	jne	@@13
 	call	XREF_NOTE_USE
-	mov	word ptr ds:[DATA_FIRST_TOKEN_HANDLER], 27C4h
+	mov	word ptr ds:[DATA_FIRST_TOKEN_HANDLER], offset NEXT_TOKEN
 	mov	ax, bx
 	push	ax
 	push	dx
@@ -220,8 +223,8 @@ NAMED_STRUC_OR_RECORD_DATA	label	near
 	pop	bx
 	cmp	bl, 3
 	je	@@11
-	mov	word ptr ds:[DATA_VALUE_HANDLER], 0A408h
-	mov	word ptr ds:[DATA_UNINIT_HANDLER], 0A354h
+	mov	word ptr ds:[DATA_VALUE_HANDLER], offset R_CODE0_A408
+	mov	word ptr ds:[DATA_UNINIT_HANDLER], offset R_CODE0_A354
 	mov	al, 0Ah
 	jmp	DEFINE_DATA
 @@11:	cmp	ax, word ptr ds:[CURRENT_STRUCTURE]
@@ -267,41 +270,41 @@ L_CODE0_A07F:	mov	word ptr ds:[DATA_TYPE_SYMBOL], 0
 	jmp	short DEFINE_DATA
 ; DIR_DB: the DB directive.
 DIR_DB:	xor	dx, dx
-	mov	bp, 8
+R_CODE0_A0A0:	mov	bp, 8
 ; NAMED_DB: name DB.
 NAMED_DB:	mov	al, 1
 	jmp	short DATA_DIRECTIVE
 ; DIR_DW: the DW directive.
 DIR_DW:	xor	dx, dx
-	mov	bp, 0Ah
+R_CODE0_A0A9:	mov	bp, 0Ah
 ; NAMED_DW: name DW.
 NAMED_DW:	mov	al, 2
 	jmp	short DATA_DIRECTIVE
 ; DIR_DD: the DD directive.
 DIR_DD:	xor	dx, dx
-	mov	bp, 0Ch
+R_CODE0_A0B2:	mov	bp, 0Ch
 ; NAMED_DD: name DD.
 NAMED_DD:	mov	al, 3
 	jmp	short DEFINE_DATA_REAL
 ; DIR_DQ: the DQ directive.
 DIR_DQ:	xor	dx, dx
-	mov	bp, 16h
+R_CODE0_A0BB:	mov	bp, 16h
 ; NAMED_DQ: name DQ.
 NAMED_DQ:	mov	al, 4
 	jmp	short DEFINE_DATA_REAL
 ; DIR_DP: the DP and DF directives.
 DIR_DP:	xor	dx, dx
-	mov	bp, 18h
+R_CODE0_A0C4:	mov	bp, 18h
 ; NAMED_DP: name DP and name DF.
 NAMED_DP:	mov	al, 5
 	jmp	short DATA_DIRECTIVE
 ; DIR_DT: the DT directive.
 DIR_DT:	xor	dx, dx
-	mov	bp, 17h
+R_CODE0_A0CD:	mov	bp, 17h
 ; NAMED_DT: name DT.
 NAMED_DT:	mov	al, 6
 	jmp	short DEFINE_DATA_REAL
-DATA_DIRECTIVE:	mov	word ptr ds:[DATA_FIRST_TOKEN_HANDLER], 27C4h
+DATA_DIRECTIVE:	mov	word ptr ds:[DATA_FIRST_TOKEN_HANDLER], offset NEXT_TOKEN
 ; DATA_DIRECTIVE: the common start of DB, DW and DP/DF (AL 1, 2, 5; DD, DQ and DT go through
 ; DEFINE_DATA_REAL): plain data (DATA_TYPE_SYMBOL and DATA_DEBUG_TYPE_INDEX 0), the item handlers
 ; set (first token NEXT_TOKEN, value DATA_VALUE_ITEM, "?" DATA_RESERVE_ITEM), then DEFINE_DATA.
@@ -555,14 +558,14 @@ DATA_RESERVE_ITEM	equ	$
 	shl	bx, 1
 	jmp	word ptr [bx+DATA_RESERVE_HANDLERS]
 ; STRUC_RESERVE_ITEM: DATA_UNINIT_HANDLER of a structure: its size reserved.
-	mov	es, word ptr ds:[INIT_STRUC_TYPE]
+R_CODE0_A354:	mov	es, word ptr ds:[INIT_STRUC_TYPE]
 	call	sub_CODE0_0CA0
-	jmp	short @@5
+	jmp	short @@1
 STRUC_RESERVE_ITEM	equ	$
 	mov	es, word ptr ds:[INIT_STRUC_TYPE]
 	call	STRUC_DATA_ITEM
 	call	STRUCTURE_SIZE
-@@5:	mov	cx, dx
+@@1:	mov	cx, dx
 	push	cx
 	push	ax
 	call	NOTE_DUP_START
@@ -607,44 +610,44 @@ L_CODE0_A3D3:	jmp	PARSE_DUP
 RECORD_VALUE_ITEM	equ	$
 	mov	es, word ptr ds:[INIT_STRUC_TYPE]
 	call	sub_CODE0_A679
-	jb	@@1
+	jb	L_CODE0_A3E7
 	call	NEW_OPERAND_AX_DX
 	call	sub_CODE0_A397
 	clc
 	ret
-@@1:	call	PARSE_OPERAND_RAW
-	jb	@@3
-	call	NEXT_TOKEN
+L_CODE0_A3E7:	call	PARSE_OPERAND_RAW
 	jb	@@2
+	call	NEXT_TOKEN
+	jb	@@1
 	cmp	ax, word ptr ds:[KW_DUP]	; "DUP"
-	jne	@@2
+	jne	@@1
 	jmp	PARSE_DUP
-@@2:	mov	cx, E_NEED_ANGLE_BRACKETS
+@@1:	mov	cx, E_NEED_ANGLE_BRACKETS
 	call	ERROR_REPORT
 	xor	ax, ax
 	xor	cx, cx
 	jmp	DATA_ITEM_DONE
-@@3:	ret
-	call	NEXT_TOKEN
-	jb	@@4
+@@2:	ret
+R_CODE0_A408:	call	NEXT_TOKEN
+	jb	@@1
 	cmp	ax, word ptr ds:[V_7318]
-	je	@@5
-	jmp	@@1
-@@4:	ret
-@@5:	add	si, 2
+	je	@@2
+	jmp	L_CODE0_A3E7
+@@1:	ret
+@@2:	add	si, 2
 ; RECORD_VALUE_ITEM: DATA_VALUE_HANDLER of a record.
 	mov	word ptr ds:[DATA_VALUE_KIND], 0
-@@6:	call	NEXT_TOKEN
-	jb	@@9
+@@3:	call	NEXT_TOKEN
+	jb	@@6
 	call	NOT_A_NAME
-	je	@@9
+	je	@@6
 	add	si, 2
 	push	dx
 	call	NEXT_TOKEN
 	pop	dx
-	jb	@@9
+	jb	@@6
 	cmp	ax, word ptr ds:[KW_EQUALS]
-	jne	@@9
+	jne	@@6
 	add	si, 2
 	mov	es, word ptr ds:[DATA_TYPE_SYMBOL]
 	mov	ax, dx
@@ -652,27 +655,27 @@ RECORD_VALUE_ITEM	equ	$
 	call	sub_CODE0_0DED
 	mov	word ptr ds:[INIT_TOKEN_POS], si
 	call	NEXT_TOKEN
-	jb	@@7
+	jb	@@4
 	cmp	ax, word ptr ds:[SYM_QUESTION]
-	jne	@@7
+	jne	@@4
 	add	word ptr ds:[INIT_TOKEN_POS], 2
 	xor	dx, dx
-	jmp	short @@8
-@@7:	call	NEED_EXPRESSION
+	jmp	short @@5
+@@4:	call	NEED_EXPRESSION
 	mov	dx, es
-@@8:	pop	di
+@@5:	pop	di
 	call	sub_CODE0_A5EA
 	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	NEXT_TOKEN
-	jb	@@9
+	jb	@@6
 	cmp	ax, word ptr ds:[KW_ABS]	; "<"
-	jne	@@9
+	jne	@@6
 	add	si, 2
-	jmp	@@6
-@@9:	push	si
+	jmp	@@3
+@@6:	push	si
 	call	sub_CODE0_A792
 	mov	es, word ptr ds:[INIT_STRUC_TYPE]
-	mov	si, 0A4B1h
+	mov	si, offset R_CODE0_A4B1
 	call	sub_CODE0_0C3E
 	mov	word ptr ds:[DATA_ITEM_COUNT], ax
 	mov	word ptr ds:[V_723E], dx
@@ -680,32 +683,32 @@ RECORD_VALUE_ITEM	equ	$
 	call	sub_CODE0_A65E
 	pop	si
 	call	NEXT_TOKEN
-	jb	@@10
+	jb	@@7
 	cmp	ax, word ptr ds:[V_731A]
-	jne	@@10
+	jne	@@7
 	add	si, 2
 	jmp	DATA_DUP_COUNT
-@@10:	mov	cx, 90h
+@@7:	mov	cx, 90h
 	call	ERROR_REPORT
 	jmp	DATA_DUP_COUNT
-	and	bh, bh
-	jne	@@13
+R_CODE0_A4B1:	and	bh, bh
+	jne	@@3
 	push	bx
 	push	dx
 	mov	dx, ax
 	call	sub_CODE0_A634
-	jae	@@11
+	jae	@@1
 	mov	ax, word ptr ds:[V_4104]
 	and	ax, ax
-	je	@@12
+	je	@@2
 	mov	es, ax
 	call	CHECK_UNDEFINED_OPERAND
-	jmp	short @@12
-@@11:	mov	word ptr ds:[V_4104], ax
-@@12:	pop	dx
+	jmp	short @@2
+@@1:	mov	word ptr ds:[V_4104], ax
+@@2:	pop	dx
 	pop	bx
 	cmp	word ptr ds:[V_4104], 0
-	je	@@13
+	je	@@3
 	push	bx
 	push	dx
 	mov	ax, word ptr ds:[V_4106]
@@ -714,20 +717,20 @@ RECORD_VALUE_ITEM	equ	$
 	pop	dx
 	pop	bx
 	and	bl, bl
-	je	@@13
+	je	@@3
 	cmp	bl, 0Ah
-	je	@@13
+	je	@@3
 	sub	bl, 21h
 	xor	bh, bh
 	shl	bx, 1
 	mov	es, word ptr ds:[V_4104]
 	jmp	word ptr [bx+DATA_ITEM_HANDLERS]
-@@13:	ret
+@@3:	ret
 STRUC_VALUE_ITEM	equ	$
 	call	NEXT_TOKEN
-	jb	@@17
+	jb	@@7
 	cmp	ax, word ptr ds:[SYM_LT]	; "<"
-	jne	@@19
+	jne	@@9
 	add	si, 2
 	mov	word ptr ds:[INIT_TOKEN_POS], si
 	call	sub_CODE0_A792
@@ -741,27 +744,27 @@ STRUC_VALUE_ITEM	equ	$
 	call	STRUC_FILL_GAP
 	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	NEXT_TOKEN
-	jb	@@15
+	jb	@@5
 	cmp	ax, word ptr ds:[SYM_GT]	; ">"
-	jne	@@14
+	jne	@@4
 	add	si, 2
 	jmp	DATA_DUP_COUNT
-@@14:	mov	cx, E_TOO_MANY_INITIAL_VALUES
-	jmp	short @@16
-@@15:	mov	cx, E_NEED_RIGHT_ANGLE_BRACKET
-@@16:	call	ERROR_REPORT
+@@4:	mov	cx, E_TOO_MANY_INITIAL_VALUES
+	jmp	short @@6
+@@5:	mov	cx, E_NEED_RIGHT_ANGLE_BRACKET
+@@6:	call	ERROR_REPORT
 	jmp	DATA_DUP_COUNT
-@@17:	ret
-@@18:	jmp	@@1
-@@19:	cmp	ax, word ptr ds:[V_7318]	; ">"
-	jne	@@18
+@@7:	ret
+@@8:	jmp	L_CODE0_A3E7
+@@9:	cmp	ax, word ptr ds:[V_7318]	; ">"
+	jne	@@8
 	add	si, 2
 	call	sub_CODE0_A597
 	push	si
 	call	sub_CODE0_A792
 	mov	es, word ptr ds:[INIT_STRUC_TYPE]
 	call	STRUC_DATA_ITEM
-	mov	si, 2014h
+	mov	si, V_2014
 	mov	es, ax
 	call	FOR_EACH_MEMBER
 	mov	word ptr ds:[DATA_ITEM_COUNT], ax
@@ -770,13 +773,13 @@ STRUC_VALUE_ITEM	equ	$
 	call	sub_CODE0_A65E
 	pop	si
 	call	NEXT_TOKEN
-	jb	@@20
+	jb	@@10
 	cmp	ax, word ptr ds:[V_731A]
-	jne	@@20
+	jne	@@10
 	add	si, 2
 	jmp	DATA_DUP_COUNT
-@@20:	mov	cx, 90h
-	jmp	@@16
+@@10:	mov	cx, 90h
+	jmp	@@6
 sub_CODE0_A597:	mov	word ptr ds:[DATA_VALUE_KIND], 0
 L_CODE0_A59D:	call	NEXT_TOKEN
 	jb	L_CODE0_A5E9
@@ -876,7 +879,7 @@ sub_CODE0_A679:	call	NEXT_TOKEN
 	ret
 @@2:	add	si, 2
 	mov	word ptr ds:[INIT_TOKEN_POS], si
-	mov	si, 0A745h
+	mov	si, offset R_CODE0_A745
 	call	sub_CODE0_0A6B
 	push	dx
 	push	ax
@@ -930,7 +933,7 @@ INIT_FIELD_POP:	add	si, 2
 	jmp	@@1
 INIT_SKIP_TOKEN:	pop	es
 	push	si
-	mov	si, 0A731h
+	mov	si, offset R_CODE0_A731
 	call	sub_CODE0_0A6B
 	pop	si
 	push	dx
@@ -944,19 +947,19 @@ INIT_SKIP_TOKEN:	pop	es
 	jmp	L_CODE0_A6AD
 @@1:	mov	cx, 90h
 	jmp	L_CODE0_A6B9
-	push	dx
+R_CODE0_A731:	push	dx
 	push	ax
 	mov	dx, bx
 	call	sub_CODE0_A634
-	jae	@@2
+	jae	@@1
 	pop	ax
 	pop	dx
 	ret
-@@2:	mov	si, ax
+@@1:	mov	si, ax
 	mov	word ptr ds:[INIT_TOKEN_POS], si
 	pop	ax
 	pop	dx
-	push	dx
+R_CODE0_A745:	push	dx
 	push	ax
 	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	NEXT_TOKEN
@@ -1135,7 +1138,7 @@ R_CODE0_A87F:	call	sub_CODE0_A7A1
 	jae	@@11
 	call	FILL_TO_ITEM_COUNT
 	jb	@@10
-	mov	si, 201Eh
+	mov	si, V_201E
 	call	FOR_EACH_MEMBER
 	call	STRUC_FILL_GAP
 	jmp	short @@11
@@ -1197,13 +1200,13 @@ R_CODE0_A921:	call	sub_CODE0_A7A1
 	ret
 R_CODE0_A9AA:	call	sub_CODE0_A7A1
 	push	es
-	mov	si, 2046h
+	mov	si, V_2046
 	call	FOR_EACH_MEMBER
 	pop	es
 	jae	EMIT_DATA_MEMBER_RET
 	call	FILL_TO_ITEM_COUNT
 	jb	L_CODE0_A9C7
-	mov	si, 2014h
+	mov	si, V_2014
 	call	FOR_EACH_MEMBER
 	call	STRUC_FILL_GAP
 EMIT_DATA_MEMBER_RET:	clc
@@ -1432,14 +1435,14 @@ R_CODE0_AB5C:	push	es
 	je	@@1
 	mov	word ptr ds:[INIT_MEMBER_COUNT], 0
 	mov	word ptr ds:[INIT_VALUE_LEFT], 0
-	mov	si, 1FE2h
+	mov	si, V_1FE2
 	call	sub_CODE0_A7B2
 	cmp	word ptr ds:[INIT_VALUE_LEFT], 0
 	je	@@4
 	mov	cx, E_ILLEGAL_STRUCTURE_OVERRIDE
 	call	ERROR_REPORT
 	jmp	short @@4
-@@1:	mov	si, 200Ah
+@@1:	mov	si, V_200A
 	jmp	short @@3
 @@2:	mov	si, MEMBER_EMIT_ROUTINES
 @@3:	call	sub_CODE0_A7B2
@@ -1449,16 +1452,16 @@ R_CODE0_ABA9:	mov	si, MEMBER_EMIT_ROUTINES
 R_CODE0_ABAE:	push	es
 	call	NOTE_DUP_START
 	pop	es
-	mov	si, 200Ah
+	mov	si, V_200A
 	call	sub_CODE0_A7B2
 L_CODE0_ABB9:	mov	bx, es
 	mov	es, word ptr ds:[CURRENT_STRUCTURE]
 	mov	ax, bx
 	call	sub_CODE0_0F2D
 	call	NOTE_DUP_END
-	clc
+R_CODE0_ABC7:	clc
 	ret
-R_CODE0_ABC9:	mov	si, 200Ah
+R_CODE0_ABC9:	mov	si, V_200A
 L_CODE0_ABCC:	push	si
 	push	es
 	xor	bl, bl
@@ -1569,7 +1572,7 @@ R_CODE0_ACBE:	push	es
 	jne	@@1
 	clc
 @@1:	ret
-R_CODE0_ACDB:	mov	si, 2046h
+R_CODE0_ACDB:	mov	si, V_2046
 	jmp	FOR_EACH_MEMBER
 ; STRUC_HAS_DATA: MEMBER_DATA_ROUTINES: carry when a member holds data (a nested structure asks its
 ; own members).

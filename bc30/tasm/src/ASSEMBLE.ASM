@@ -13,16 +13,17 @@
 	public	DECORATE_PROC_NAME, DIRECTIVE_START, DIRECTIVE_START_COND, DIRECTIVE_START_CTL
 	public	DIRECTIVE_START_LIST, EMIT_PENDING_PROLOG, EMIT_PROLOG_IF_PENDING, END_OF_STATEMENT
 	public	EPILOG_FRAME, EPILOG_NORMAL, EPILOG_ODD, EPILOG_ODDFAR, EPILOG_ODDNEAR, EPILOG_RET
-	public	EPILOG_WINDOWS, ERROR_PROCESSOR, FREE_ALL_POOLS, IN_FALSE_CONDITIONAL, L_CODE0_F613
-	public	L_CODE0_F6EE, MEMORY_PARAGRAPHS, NEED_OPERAND, PARSE_SECOND_OPERAND
-	public	PARSE_THREE_OPERANDS, PARSE_THREE_OPERANDS_TAIL, PARSE_TWO_OPERANDS, PROLOG_ENTERW
-	public	PROLOG_FRAME, PROLOG_INC_BP, PROLOG_LOCALS, PROLOG_NORMAL, PROLOG_ODDFAR
-	public	PROLOG_ODDNEAR, PROLOG_USES, PROLOG_WINDOWS, PUT_HEX_WORD_AT_BX, QUEUE_TEXT_LINES
-	public	RECLAIM_MEMORY, RESTART_AT_STATEMENT_NAME, RESTART_STATEMENT, SET_CPU_EQUATE
-	public	SET_TEXT_EQUATE, STATEMENT_IDEAL, sub_C0F9B_667D, sub_C0F9B_6735, sub_CODE0_EEC0
-	public	sub_CODE0_EEC4, sub_CODE0_EEC8, sub_CODE0_F036, sub_CODE0_F29A, sub_CODE0_F2A7
-	public	sub_CODE0_F597, sub_CODE0_F641, sub_CODE0_F700, sub_CODE0_F71A, sub_CODE0_F747
-	public	sub_CODE0_F7AF
+	public	EPILOG_WINDOWS, ERROR_PROCESSOR, FREE_ALL_POOLS, IN_FALSE_CONDITIONAL, L_CODE0_F3F5
+	public	L_CODE0_F498, L_CODE0_F4A7, L_CODE0_F4AA, L_CODE0_F613, L_CODE0_F6EE
+	public	MEMORY_PARAGRAPHS, NEED_OPERAND, PARSE_SECOND_OPERAND, PARSE_THREE_OPERANDS
+	public	PARSE_THREE_OPERANDS_TAIL, PARSE_TWO_OPERANDS, PROLOG_ENTERW, PROLOG_FRAME
+	public	PROLOG_INC_BP, PROLOG_LOCALS, PROLOG_NORMAL, PROLOG_ODDFAR, PROLOG_ODDNEAR
+	public	PROLOG_USES, PROLOG_WINDOWS, PUT_HEX_WORD_AT_BX, QUEUE_TEXT_LINES, RECLAIM_MEMORY
+	public	RESTART_AT_STATEMENT_NAME, RESTART_STATEMENT, R_CODE0_F2B3, R_CODE0_F401
+	public	SET_CPU_EQUATE, SET_TEXT_EQUATE, STATEMENT_IDEAL, sub_C0F9B_667D, sub_C0F9B_6735
+	public	sub_CODE0_EEC0, sub_CODE0_EEC4, sub_CODE0_EEC8, sub_CODE0_F036, sub_CODE0_F29A
+	public	sub_CODE0_F2A7, sub_CODE0_F597, sub_CODE0_F641, sub_CODE0_F700, sub_CODE0_F71A
+	public	sub_CODE0_F747, sub_CODE0_F7AF
 	extrn	CHECK_TEXT_NAME:near, COPY_STRING_NO_END:near, COPY_SYMBOL_NAME:near
 	extrn	DECORATE_PUBLIC_NAME:near, DEFINE_TEXT_SYMBOL:near, EMIT_EPILOG:near, EMIT_PROLOG:near
 	extrn	EMIT_STARTUP:near, END_PASS_DATA_CHAINS:near, ERROR_REPORT:near
@@ -58,8 +59,9 @@ C0F9B	ends
 	extrn	DATE_EQU_TEXT:abs, DATE_TEXT:abs, EPILOG_HANDLERS:abs, EPILOG_LOCALS_LINES:abs
 	extrn	EPILOG_WINDOWS_LINES:abs, ERRORS_HELD_OFF:abs, FATAL_ERROR_CODE:abs, FATAL_EXIT_SP:abs
 	extrn	FILENAME_EQU_NAME:abs, FILENAME_EQU_TEXT:abs, HASH_TABLE_SIZE:abs
-	extrn	IDEAL_FIRST_KEYWORD:abs, INIT_MEMORY_FLAGS:abs, KEYWORD_DATA_AREA:abs, KW_COLON:abs
-	extrn	KW_COMMA:abs, KW_EQUALS:abs, LINE_BUFFER:abs, LINE_SOURCE:abs, LINE_STATUS_FLAGS:abs
+	extrn	IDEAL_FIRST_KEYWORD:abs, INIT_MEMORY_FLAGS:abs, KEYWORD_DATA_AREA:abs
+	extrn	KEYWORD_LISTS:abs, KW_COLON:abs, KW_COMMA:abs, KW_EQUALS:abs, LINES_ODD_EPILOG:abs
+	extrn	LINES_ODD_EPILOG_LOCALS:abs, LINE_BUFFER:abs, LINE_SOURCE:abs, LINE_STATUS_FLAGS:abs
 	extrn	LISTING_CODE_AREA:abs, LISTING_DATA_AREA:abs, LISTING_FILE_OPEN:abs, LISTING_FLAGS:abs
 	extrn	LIST_FILE_NAME_PTR:abs, LOCATION_CHANGED:abs, LOCATION_LISTED:abs, MACRO_KEYWORDS:abs
 	extrn	MASM_KEYWORD_LIMIT:abs, MODE_FLAGS:abs, MODULE_NAME_PTR:abs, NAMED_KEYWORDS:abs
@@ -76,8 +78,9 @@ C0F9B	ends
 	extrn	TIME_EQU_SEPARATOR1:abs, TIME_EQU_SEPARATOR2:abs, TIME_EQU_TEXT:abs
 	extrn	TRIAL_PARSE_ACTIVE:abs, TXT_ENTERW:abs, TXT_POP:abs, TXT_PUSH:abs, TXT_SUB_SP:abs
 	extrn	USED_386:abs, USES_COUNT:abs, USES_REGISTERS:abs, VERSION_EQU_MAJOR:abs
-	extrn	VERSION_EQU_MINOR:abs, VERSION_EQU_TEXT:abs, V_25E6:abs, V_411A:abs, V_411C:abs
-	extrn	V_4124:abs, V_7306:abs, V_7350:abs, WARNING_FLAGS:abs, XREF_FILE_NAME_PTR:abs
+	extrn	VERSION_EQU_MINOR:abs, VERSION_EQU_TEXT:abs, V_25E6:abs, V_2B0B:abs, V_2B90:abs
+	extrn	V_2B92:abs, V_2B96:abs, V_2B9A:abs, V_411A:abs, V_411C:abs, V_4124:abs, V_7306:abs
+	extrn	V_7350:abs, WARNING_FLAGS:abs, XREF_FILE_NAME_PTR:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 sub_CODE0_EEC0:	call	SET_TEXT_EQUATE
@@ -126,7 +129,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[TASM_VERSION], ax
 	call	far ptr sub_C0F9B_60BC
 	mov	ax, word ptr ds:[HASH_TABLE_SIZE]
 	call	far ptr ALLOC_HASH_TABLE
-	mov	bx, 2BBCh
+	mov	bx, KEYWORD_LISTS
 	mov	cx, STATEMENT_KEYWORD_COUNT
 	call	far ptr LOAD_KEYWORDS
 	mov	word ptr ds:[V_7306], ax
@@ -419,16 +422,16 @@ sub_CODE0_F2A7:	add	al, '0'
 @@1:	mov	byte ptr [bx], al
 	inc	bx
 	ret
-	call	far ptr sub_C0F9B_6167
+R_CODE0_F2B3:	call	far ptr sub_C0F9B_6167
 	call	TOKEN_POSITION
 	push	cx
 	call	NEXT_TOKEN_RAW_BACKSLASH
 	pop	cx
-	jb	@@4
-@@2:	mov	bx, ax
+	jb	@@3
+@@1:	mov	bx, ax
 	add	si, 2
 	and	ah, ah
-	je	@@3
+	je	@@2
 	mov	word ptr ds:[STATEMENT_NAME_POS], cx
 	push	bx
 	push	dx
@@ -439,93 +442,93 @@ sub_CODE0_F2A7:	add	al, '0'
 	mov	di, dx
 	pop	dx
 	pop	bx
-	jb	@@7
+	jb	@@6
 	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
-	jne	@@11
+	jne	@@10
 	mov	ax, bx
 	sub	ax, word ptr ds:[IDEAL_FIRST_KEYWORD]
-	jb	@@10
+	jb	@@9
 	cmp	ax, word ptr ds:[MASM_KEYWORD_LIMIT]
-	jae	@@10
+	jae	@@9
 	cmp	cx, word ptr ds:[KW_COLON]	; ":"
-	je	@@11
+	je	@@10
 	cmp	cx, word ptr ds:[KW_EQUALS]	; "="
-	je	@@11
-	jmp	short @@9
-@@3:	jmp	@@20
-@@4:	jmp	DIRECTIVE_START
-@@5:	add	si, 2
+	je	@@10
+	jmp	short @@8
+@@2:	jmp	L_CODE0_F3F5
+@@3:	jmp	DIRECTIVE_START
+@@4:	add	si, 2
 	jmp	NAMED_STRUC_OR_RECORD_DATA
-@@6:	jmp	STRUC_OR_RECORD_DATA
-@@7:	mov	ax, dx
+@@5:	jmp	STRUC_OR_RECORD_DATA
+@@6:	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
-	je	@@14
-@@8:	mov	ax, dx
+	je	@@13
+@@7:	mov	ax, dx
 	call	IS_RECORD_OR_STRUC
-	je	@@6
-@@9:	mov	di, bx
+	je	@@5
+@@8:	mov	di, bx
 	sub	di, word ptr ds:[V_7306]
-	jb	@@15
+	jb	@@14
 	cmp	di, 44Ch
-	jae	@@15
+	jae	@@14
 	mov	es, bx
 	call	NOTE_UNDEFINED_REF
 	jmp	word ptr [di+V_25E6]
 	ret
-@@10:	mov	ax, dx
+@@9:	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
-	je	@@14
-@@11:	mov	ax, di
+	je	@@13
+@@10:	mov	ax, di
 	and	ah, ah
-	je	@@12
+	je	@@11
 	call	IS_RECORD_OR_STRUC
-	je	@@5
-@@12:	mov	ax, cx
+	je	@@4
+@@11:	mov	ax, cx
 	push	ss
 	pop	es
 	mov	di, word ptr ds:[NAMED_KEYWORD_TABLE]
 	mov	cx, word ptr ds:[NAMED_KEYWORD_COUNT]
 	repne scasw
-	jne	@@8
+	jne	@@7
 	add	si, 2
-	sub	di, 743Ah
+	sub	di, NAMED_SLOTS+2
 	jmp	word ptr [di+NAMED_STATEMENT_TABLE]
-@@13:	ret
-@@14:	cmp	cx, word ptr ds:[SYM_MACRO]	; "MACRO"
-	je	@@11
+@@12:	ret
+@@13:	cmp	cx, word ptr ds:[SYM_MACRO]	; "MACRO"
+	je	@@10
 	test	byte ptr ds:[PASS_FLAGS], PASSF_REPLAY
-	jne	@@13
+	jne	@@12
 	mov	bx, dx
 	call	DIRECTIVE_START
-	jne	@@13
+	jne	@@12
 	call	XREF_NOTE_USE
 	call	RESTART_STATEMENT
 	mov	byte ptr ds:[LOCATION_LISTED], 0FFh
 	mov	ax, dx
 	jmp	EXPAND_MACRO_CALL
-@@15:	call	DIRECTIVE_START
-	jne	@@19
+@@14:	call	DIRECTIVE_START
+	jne	@@18
 	mov	ax, dx
 	call	IS_TEXT_OR_ALIAS
-	jne	@@16
+	jne	@@15
 	call	RESTART_STATEMENT
 	sub	si, 2
 	call	NEXT_TOKEN
-	jb	@@19
+	jb	@@18
 	call	RESTART_AT_STATEMENT_NAME
 	call	TOKEN_POSITION
 	push	cx
 	call	NEXT_TOKEN
 	pop	cx
-	jmp	@@2
-@@16:	call	NEXT_TOKEN_RAW_BACKSLASH
-	jb	@@17
+	jmp	@@1
+@@15:	call	NEXT_TOKEN_RAW_BACKSLASH
+	jb	@@16
 	and	ah, ah
-	je	@@17
+	je	@@16
 	mov	ax, dx
 	mov	bl, 1
 	call	IS_FAR_PROC
-	jne	@@17
+	jne	@@16
 	call	RESTART_STATEMENT
 	call	NEXT_TOKEN
 	sub	si, 2
@@ -534,64 +537,64 @@ sub_CODE0_F2A7:	add	al, '0'
 	push	cx
 	call	NEXT_TOKEN_RAW
 	pop	cx
-	jmp	@@2
-@@17:	push	ax
+	jmp	@@1
+@@16:	push	ax
 	sub	si, 2
 	call	NEXT_TOKEN_RAW_BACKSLASH
 	pop	cx
 	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
-	jne	@@18
-	jmp	@@14
-@@18:	mov	es, ax
-	jmp	@@29
-@@19:	jmp	SKIP_REST_OF_LINE
-@@20:	call	DIRECTIVE_START
-	jne	@@21
+	jne	@@17
+	jmp	@@13
+@@17:	mov	es, ax
+	jmp	L_CODE0_F498
+@@18:	jmp	SKIP_REST_OF_LINE
+L_CODE0_F3F5:	call	DIRECTIVE_START
+	jne	@@1
 	mov	cx, E_UNKNOWN_CHARACTER
 	jmp	ERROR_REPORT
-@@21:	ret
-	call	far ptr sub_C0F9B_6167
+@@1:	ret
+R_CODE0_F401:	call	far ptr sub_C0F9B_6167
 ; STATEMENT_IDEAL: the Ideal mode statement dispatcher (SELECT_DISPATCHER).
 STATEMENT_IDEAL	equ	$
 	call	NEXT_TOKEN_RAW	; (*1)
-	jb	@@23
+	jb	@@2
 	and	ah, ah
-	je	@@20
+	je	L_CODE0_F3F5
 	mov	bx, ax
 	mov	ax, dx
 	call	IS_MACRO_WITH_BODY
-	je	@@22
+	je	@@1
 	mov	ax, bx
 	sub	ax, word ptr ds:[IDEAL_FIRST_KEYWORD]
-	jb	@@25
+	jb	@@4
 	cmp	ax, word ptr ds:[MASM_KEYWORD_LIMIT]
-	jae	@@25
+	jae	@@4
 	add	si, 2
 	mov	di, bx
 	sub	di, word ptr ds:[V_7306]
 	mov	es, dx
 	call	NOTE_UNDEFINED_REF
 	jmp	word ptr [di+V_25E6]
-@@22:	mov	bx, dx
+@@1:	mov	bx, dx
 	call	DIRECTIVE_START
-	jne	@@24
+	jne	@@3
 	add	si, 2
 	call	XREF_NOTE_USE
 	mov	ax, dx
 	jmp	EXPAND_MACRO_CALL
-@@23:	jmp	DIRECTIVE_START
-@@24:	ret
-@@25:	mov	ax, dx
+@@2:	jmp	DIRECTIVE_START
+@@3:	ret
+@@4:	mov	ax, dx
 	call	IS_RECORD_OR_STRUC
-	je	@@26
+	je	@@5
 	push	bx
 	push	dx
 	add	si, 2
 	call	NEXT_TOKEN_RAW
 	pop	cx
 	pop	bx
-	jb	@@28
+	jb	@@7
 	push	dx
 	mov	dx, cx
 	push	ss
@@ -600,27 +603,27 @@ STATEMENT_IDEAL	equ	$
 	mov	cx, 0Eh
 	repne scasw
 	pop	ax
-	jne	@@27
+	jne	@@6
 	add	si, 2
-	sub	di, 743Ah
+	sub	di, NAMED_SLOTS+2
 	jmp	word ptr [di+NAMED_STATEMENT_TABLE]
-@@26:	add	si, 2
+@@5:	add	si, 2
 	jmp	STRUC_OR_RECORD_DATA
-@@27:	and	ah, ah
-	je	@@28
+@@6:	and	ah, ah
+	je	@@7
 	call	IS_RECORD_OR_STRUC
-	jne	@@28
+	jne	@@7
 	add	si, 2
 	jmp	NAMED_STRUC_OR_RECORD_DATA
-@@28:	call	DIRECTIVE_START
-	jne	@@30
+@@7:	call	DIRECTIVE_START
+	jne	L_CODE0_F4A7
 	mov	es, dx
-@@29:	call	NOTE_UNDEFINED_REF
+L_CODE0_F498:	call	NOTE_UNDEFINED_REF
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND
-	jne	@@31
+	jne	L_CODE0_F4AA
 	or	byte ptr ds:[LINE_STATUS_FLAGS], 0C1h
-@@30:	jmp	SKIP_REST_OF_LINE
-@@31:	mov	cx, E_ILLEGAL_INSTRUCTION
+L_CODE0_F4A7:	jmp	SKIP_REST_OF_LINE
+L_CODE0_F4AA:	mov	cx, E_ILLEGAL_INSTRUCTION
 	call	ERROR_REPORT
 	jmp	SKIP_REST_OF_LINE
 ; ERROR_PROCESSOR: "Illegal instruction for currently selected processor(s)".
@@ -792,7 +795,7 @@ PROLOG_ENTERW:	call	PUT_HEX_WORD
 	cmp	byte ptr ds:[SIMPLIFIED_SEG_DEPTH+1], 0
 	mov	si, TXT_ENTERW
 	je	L_CODE0_F613
-	mov	si, 2B0Bh
+	mov	si, V_2B0B
 ; NEED_OPERAND: an instruction with no operand left is "Too few operands to instruction".
 L_CODE0_F613:	call	COPY_STRING_NO_END
 	call	EMIT_EPILOG
@@ -862,9 +865,9 @@ EPILOG_ODDFAR:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 ; EPILOG_ODD: queue MOV SP,BP (when there are locals), POP BP / DEC BP, then EPILOG_RET.
 EPILOG_ODD:	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
-	mov	bx, 2BAEh
+	mov	bx, LINES_ODD_EPILOG
 	je	EPILOG_RET
-	mov	bx, 2BACh
+	mov	bx, LINES_ODD_EPILOG_LOCALS
 	jmp	short EPILOG_RET
 ; EPILOG_NORMAL, EPILOG_ODDNEAR, EPILOG_ODDFAR: the exit code for each prolog type (POP BP,
 ; DEC BP for an odd frame), then EPILOG_RET.
@@ -880,14 +883,14 @@ EPILOG_FRAME:	test	byte ptr ds:[MODE_FLAGS], MODEF_P186
 	jne	@@1
 	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]
-	mov	bx, 2B92h
+	mov	bx, V_2B92
 	je	EPILOG_RET
-	mov	bx, 2B90h
+	mov	bx, V_2B90
 	jmp	short EPILOG_RET
-@@1:	mov	bx, 2B96h
+@@1:	mov	bx, V_2B96
 	cmp	byte ptr ds:[SIMPLIFIED_SEG_DEPTH+1], 0
 	je	EPILOG_RET
-	mov	bx, 2B9Ah
+	mov	bx, V_2B9A
 EPILOG_RET:	jmp	short QUEUE_TEXT_LINES
 L_CODE0_F6EE:	ret
 QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]

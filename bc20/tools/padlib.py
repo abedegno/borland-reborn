@@ -283,9 +283,14 @@ def run_config(suite, config, work, shared):
 # ---------------------------------------------------------------------------------------
 # the command line
 
+def tree(suite):
+    """the directory the project is in: bc20, bc30"""
+    return os.path.basename(os.path.dirname(suite.project))
+
+
 def main(suite):
-    ap = argparse.ArgumentParser(description='Padded-build tests of bc20/%s: pads the source, builds it, '
-                                 'and compares the padded program with the original on tests/.' % suite.name)
+    ap = argparse.ArgumentParser(description='Padded-build tests of %s/%s: pads the source, builds it, '
+                                 'and compares the padded program with the original on tests/.' % (tree(suite), suite.name))
     ap.add_argument('configs', nargs='*', help='configurations to run (default: all but the known failures; '
                     '--list names them)')
     ap.add_argument('-j', '--jobs', type=int, default=3, help='configurations run at once (default 3)')
@@ -317,7 +322,7 @@ def main(suite):
     if suite.requirements:
         msg = suite.requirements()
         if msg:
-            sys.exit('bc20/%s padtest: %s' % (suite.name, msg))
+            sys.exit('%s/%s padtest: %s' % (tree(suite), suite.name, msg))
     if not os.path.exists(suite.original):
         sys.exit('no %s: run scripts/setup-toolchains.py (docs/SETUP.md)' % suite.original)
 
@@ -326,7 +331,7 @@ def main(suite):
     os.makedirs(work, exist_ok=True)
     shared = os.path.join(work, 'shared')
     os.makedirs(shared, exist_ok=True)
-    print('bc20/%s padtest: %d configurations, scratch %s' % (suite.name, len(names), work), flush=True)
+    print('%s/%s padtest: %d configurations, scratch %s' % (tree(suite), suite.name, len(names), work), flush=True)
     if suite.prepare:
         suite.prepare(shared)
     me = os.path.abspath(sys.argv[0])
@@ -349,8 +354,8 @@ def main(suite):
                 report(r)
         time.sleep(0.5)
     ok = all(results[n]['ok'] for n in names)
-    print('bc20/%s padtest: %d of %d configurations as expected, %d s%s' % (
-        suite.name, sum(results[n]['ok'] for n in names), len(names), round(time.time() - t0),
+    print('%s/%s padtest: %d of %d configurations as expected, %d s%s' % (
+        tree(suite), suite.name, sum(results[n]['ok'] for n in names), len(names), round(time.time() - t0),
         '' if ok else ' (FAILED: %s)' % ', '.join(n for n in names if not results[n]['ok'])))
     if ok and not a.keep and not a.work:
         shutil.rmtree(work, ignore_errors=True)

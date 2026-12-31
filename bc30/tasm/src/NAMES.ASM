@@ -1,6 +1,5 @@
 ; NAMES.ASM: the table of names in memory (SYMBOLS_INIT, ALLOC_HASH_TABLE), the search for a name
-; (FIND_OR_ADD_SYMBOL) and the keywords put into it (LOAD_KEYWORDS); then the program's entry, which
-; makes DGROUP the data and the stack before the command line is read.
+; (FIND_OR_ADD_SYMBOL) and the keywords put into it (LOAD_KEYWORDS).
 	.286
 	locals
 	include	RECORDS.INC

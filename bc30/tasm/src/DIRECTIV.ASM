@@ -61,22 +61,24 @@
 	public	L_CODE0_CDA5, L_CODE0_CE19, L_CODE0_CF43, L_CODE0_D083, L_CODE0_D197, L_CODE0_D19F
 	public	L_CODE0_D1D5, L_CODE0_D26A, L_CODE0_D26B, L_CODE0_D26C, L_CODE0_D294, L_CODE0_D313
 	public	L_CODE0_D3DA, L_CODE0_D448, L_CODE0_D51E, L_CODE0_D6C9, L_CODE0_D716, L_CODE0_D733
-	public	L_CODE0_D739, L_CODE0_D8D2, L_CODE0_D9F9, L_CODE0_DC91, L_CODE0_DD72, L_CODE0_DD7E
-	public	L_CODE0_DEAF, L_CODE0_E1C9, L_CODE0_E1CC, L_CODE0_E316, L_CODE0_E480, L_CODE0_E483
-	public	L_CODE0_E56A, L_CODE0_E57A, L_CODE0_E726, L_CODE0_E768, L_CODE0_E782, L_CODE0_E78B
-	public	L_CODE0_EA0D, L_CODE0_EA3B, L_CODE0_EA3E, L_CODE0_EA49, L_CODE0_EE68, MACRO_BODY_END
-	public	MACRO_BODY_LINE, MACRO_BODY_START, MACRO_KEEP_LINE, MACRO_KEEP_TOKEN, MACRO_LINE_KIND
-	public	MACRO_LOCAL_NAME, MACRO_LOCAL_NEXT, MAKE_PUBLIC_BODY, MODEL_ASSUMES, MODEL_DGROUP
-	public	MODEL_FARSTACK, MODEL_NEARSTACK, MODEL_SMALL, MODEL_SYMBOLS, MODEL_TINY, MODEL_TPASCAL
-	public	NAMED_CATSTR, NAMED_CATSTR_RET, NAMED_COLON, NAMED_COLON_SKIP, NAMED_ENDP, NAMED_EQU
-	public	NAMED_EQUALS, NAMED_GROUP, NAMED_INSTR, NAMED_LABEL, NAMED_MACRO, NAMED_PROC
-	public	NAMED_RECORD, NAMED_SEGMENT, NAMED_SIZESTR, NAMED_STRUC, NAMED_SUBSTR
-	public	NAMED_SUBSTR_RET, NAMED_UNION, NAME_TYPE_COUNT, NAME_TYPE_DONE, NOCREF_ALL
-	public	NOCREF_NAME, NOTE_FRAME_NEEDED, NOTE_PASS_DEPENDENT_IF, NOTE_UNDEFINED_NAME
-	public	NOTE_UNDEFINED_NAME_ERROR, NOTE_UNDEFINED_NAME_RET, OPEN_CODESEG, OPEN_CONST
-	public	OPEN_DATASEG, OPEN_FARDATA, OPEN_IN_DGROUP, OPEN_IN_GROUP, OPEN_SIMPLIFIED_SEGMENT
-	public	OPEN_STACKSEG, OPEN_TCHUGE_DATASEG, OPEN_UDATASEG, OPEN_UFARDATA, OUT_TEXT, PAGE_SIZE
-	public	PARSE_COUNT, PARSE_COUNT_TYPE, PARSE_FILE_NAME, PARSE_LANGUAGE, PARSE_LANGUAGE_TOKEN
+	public	L_CODE0_D739, L_CODE0_D832, L_CODE0_D83A, L_CODE0_D8D2, L_CODE0_D9F9, L_CODE0_DC91
+	public	L_CODE0_DD72, L_CODE0_DD7E, L_CODE0_DEAF, L_CODE0_E1C9, L_CODE0_E1CC, L_CODE0_E316
+	public	L_CODE0_E480, L_CODE0_E483, L_CODE0_E56A, L_CODE0_E57A, L_CODE0_E606, L_CODE0_E61A
+	public	L_CODE0_E670, L_CODE0_E686, L_CODE0_E687, L_CODE0_E726, L_CODE0_E768, L_CODE0_E782
+	public	L_CODE0_E78B, L_CODE0_E7B0, L_CODE0_E7E1, L_CODE0_EA0D, L_CODE0_EA3B, L_CODE0_EA3E
+	public	L_CODE0_EA49, L_CODE0_EE68, MACRO_BODY_END, MACRO_BODY_LINE, MACRO_BODY_START
+	public	MACRO_KEEP_LINE, MACRO_KEEP_TOKEN, MACRO_LINE_KIND, MACRO_LOCAL_NAME, MACRO_LOCAL_NEXT
+	public	MAKE_PUBLIC_BODY, MODEL_ASSUMES, MODEL_DGROUP, MODEL_FARSTACK, MODEL_NEARSTACK
+	public	MODEL_SMALL, MODEL_SYMBOLS, MODEL_TINY, MODEL_TPASCAL, NAMED_CATSTR, NAMED_CATSTR_RET
+	public	NAMED_COLON, NAMED_COLON_SKIP, NAMED_ENDP, NAMED_EQU, NAMED_EQUALS, NAMED_GROUP
+	public	NAMED_INSTR, NAMED_LABEL, NAMED_MACRO, NAMED_PROC, NAMED_RECORD, NAMED_SEGMENT
+	public	NAMED_SIZESTR, NAMED_STRUC, NAMED_SUBSTR, NAMED_SUBSTR_RET, NAMED_UNION
+	public	NAME_TYPE_COUNT, NAME_TYPE_DONE, NOCREF_ALL, NOCREF_NAME, NOTE_FRAME_NEEDED
+	public	NOTE_PASS_DEPENDENT_IF, NOTE_UNDEFINED_NAME, NOTE_UNDEFINED_NAME_ERROR
+	public	NOTE_UNDEFINED_NAME_RET, OPEN_CODESEG, OPEN_CONST, OPEN_DATASEG, OPEN_FARDATA
+	public	OPEN_IN_DGROUP, OPEN_IN_GROUP, OPEN_SIMPLIFIED_SEGMENT, OPEN_STACKSEG
+	public	OPEN_TCHUGE_DATASEG, OPEN_UDATASEG, OPEN_UFARDATA, OUT_TEXT, PAGE_SIZE, PARSE_COUNT
+	public	PARSE_COUNT_TYPE, PARSE_FILE_NAME, PARSE_LANGUAGE, PARSE_LANGUAGE_TOKEN
 	public	PARSE_LANG_MODIFIERS, PARSE_LIST, PARSE_NAME_TYPE, PARSE_PROLOG_TYPE
 	public	PARSE_PROLOG_TYPE_TOKEN, PARSE_RETURNS, PARSE_VALUE, PROCESSOR_386, PROCESSOR_86
 	public	PROCESSOR_87, PROC_BODY, PROC_BODY_ERROR, PROC_DEFINE_LABEL, PROC_FRAME_CHECK
@@ -86,26 +88,32 @@
 	public	R_CODE0_BE58, R_CODE0_BE78, R_CODE0_BE7D, R_CODE0_BE83, R_CODE0_BE88, R_CODE0_BE8D
 	public	R_CODE0_BE92, R_CODE0_BE97, R_CODE0_BE9C, R_CODE0_BFB8, R_CODE0_BFBF, R_CODE0_BFC6
 	public	R_CODE0_BFD2, R_CODE0_C5D8, R_CODE0_C82F, R_CODE0_C8C3, R_CODE0_C8ED, R_CODE0_CC67
-	public	R_CODE0_CCDB, R_CODE0_CD3B, R_CODE0_CE1C, R_CODE0_D3DD, R_CODE0_D5F7, R_CODE0_D63E
-	public	R_CODE0_D73B, R_CODE0_D74A, R_CODE0_D751, R_CODE0_DEBE, R_CODE0_E182, R_CODE0_E188
-	public	R_CODE0_E2C1, R_CODE0_E340, R_CODE0_E3E3, R_CODE0_E3E9, R_CODE0_E420, R_CODE0_E426
-	public	R_CODE0_E52C, R_CODE0_E532, SEGATTR_AT, SEGATTR_BYTE, SEGATTR_COMMON, SEGATTR_DWORD
-	public	SEGATTR_EXECONLY, SEGATTR_EXECREAD, SEGATTR_MEMORY, SEGATTR_MEMPAGE, SEGATTR_PAGE
-	public	SEGATTR_PARA, SEGATTR_PRIVATE, SEGATTR_PUBLIC, SEGATTR_READONLY, SEGATTR_READWRITE
-	public	SEGATTR_STACK, SEGATTR_USE16, SEGATTR_USE32, SEGATTR_VIRTUAL, SEGATTR_WORD
-	public	SEGMENT_ATTRIBUTES, SEGMENT_IN_TPASCAL, SEGMENT_STATEMENT, SELECT_COPROCESSOR
-	public	SET_COPROCESSOR, SET_CPU, SET_IF_STATE, SET_PROCESSOR, SET_SEGMENT_ACCESS_BITS
-	public	SET_SEGMENT_ALIGN_BITS, SIMPLIFIED_SEGMENT_NAME, SIZESTR_TEXT, SKIP_MACRO_BODY
-	public	STRUC_START_DATA, SUBTITLE_TEXT, TEXT_ARG_BLANK, TITLE_TEXT, TOKENIZE_REST_JUMP
-	public	TWO_TEXT_ARGS, UPDATE_SEGMENT_EQUATES, USER_ERROR, USES_LIST, USES_LIST_DONE
-	public	USES_LIST_TO_ARG_LIST, USES_REGISTER, WARNING_CLASS, WARN_TPASCAL_IGNORED
-	public	sub_CODE0_BAB1, sub_CODE0_BABC, sub_CODE0_C030, sub_CODE0_C068, sub_CODE0_C762
-	public	sub_CODE0_CA09, sub_CODE0_CA34, sub_CODE0_CA54, sub_CODE0_D032, sub_CODE0_D14C
-	public	sub_CODE0_D189, sub_CODE0_D1AA, sub_CODE0_D413, sub_CODE0_D450, sub_CODE0_D476
-	public	sub_CODE0_D544, sub_CODE0_D88B, sub_CODE0_E1BB, sub_CODE0_E461, sub_CODE0_E55F
-	public	sub_CODE0_E58B, sub_CODE0_E688, sub_CODE0_E6CB, sub_CODE0_E8AF, sub_CODE0_E8BC
-	public	sub_CODE0_E9AB, sub_CODE0_EAD3, sub_CODE0_EC20, sub_CODE0_EC64, sub_CODE0_ED6A
-	public	sub_CODE0_ED90, sub_CODE0_EDED, sub_CODE0_EE54
+	public	R_CODE0_CCDB, R_CODE0_CD3B, R_CODE0_CE1C, R_CODE0_D03C, R_CODE0_D162, R_CODE0_D3DD
+	public	R_CODE0_D3EE, R_CODE0_D5F7, R_CODE0_D63E, R_CODE0_D73B, R_CODE0_D74A, R_CODE0_D751
+	public	R_CODE0_D756, R_CODE0_D7F9, R_CODE0_D7FE, R_CODE0_D805, R_CODE0_D80B, R_CODE0_D872
+	public	R_CODE0_D877, R_CODE0_D87E, R_CODE0_D884, R_CODE0_DEBE, R_CODE0_E182, R_CODE0_E188
+	public	R_CODE0_E18E, R_CODE0_E1D6, R_CODE0_E1F3, R_CODE0_E212, R_CODE0_E2C1, R_CODE0_E340
+	public	R_CODE0_E3E3, R_CODE0_E3E9, R_CODE0_E3EF, R_CODE0_E420, R_CODE0_E426, R_CODE0_E42C
+	public	R_CODE0_E484, R_CODE0_E4A1, R_CODE0_E4C0, R_CODE0_E52C, R_CODE0_E532, R_CODE0_E538
+	public	R_CODE0_E56D, R_CODE0_E57B, R_CODE0_E5A4, R_CODE0_E5C1, R_CODE0_E5DD, R_CODE0_E5FF
+	public	R_CODE0_E7CC, R_CODE0_E7D3, R_CODE0_E7DA, R_CODE0_E7F8, SEGATTR_AT, SEGATTR_BYTE
+	public	SEGATTR_COMMON, SEGATTR_DWORD, SEGATTR_EXECONLY, SEGATTR_EXECREAD, SEGATTR_MEMORY
+	public	SEGATTR_MEMPAGE, SEGATTR_PAGE, SEGATTR_PARA, SEGATTR_PRIVATE, SEGATTR_PUBLIC
+	public	SEGATTR_READONLY, SEGATTR_READWRITE, SEGATTR_STACK, SEGATTR_USE16, SEGATTR_USE32
+	public	SEGATTR_VIRTUAL, SEGATTR_WORD, SEGMENT_ATTRIBUTES, SEGMENT_IN_TPASCAL
+	public	SEGMENT_STATEMENT, SELECT_COPROCESSOR, SET_COPROCESSOR, SET_CPU, SET_IF_STATE
+	public	SET_PROCESSOR, SET_SEGMENT_ACCESS_BITS, SET_SEGMENT_ALIGN_BITS
+	public	SIMPLIFIED_SEGMENT_NAME, SIZESTR_TEXT, SKIP_MACRO_BODY, STRUC_START_DATA
+	public	SUBTITLE_TEXT, TEXT_ARG_BLANK, TITLE_TEXT, TOKENIZE_REST_JUMP, TWO_TEXT_ARGS
+	public	UPDATE_SEGMENT_EQUATES, USER_ERROR, USES_LIST, USES_LIST_DONE, USES_LIST_TO_ARG_LIST
+	public	USES_REGISTER, WARNING_CLASS, WARN_TPASCAL_IGNORED, sub_CODE0_BAB1, sub_CODE0_BABC
+	public	sub_CODE0_C030, sub_CODE0_C068, sub_CODE0_C762, sub_CODE0_CA09, sub_CODE0_CA34
+	public	sub_CODE0_CA54, sub_CODE0_D032, sub_CODE0_D14C, sub_CODE0_D189, sub_CODE0_D1AA
+	public	sub_CODE0_D413, sub_CODE0_D450, sub_CODE0_D476, sub_CODE0_D544, sub_CODE0_D88B
+	public	sub_CODE0_E1BB, sub_CODE0_E461, sub_CODE0_E55F, sub_CODE0_E58B, sub_CODE0_E688
+	public	sub_CODE0_E6CB, sub_CODE0_E8AF, sub_CODE0_E8BC, sub_CODE0_E9AB, sub_CODE0_EAD3
+	public	sub_CODE0_EC20, sub_CODE0_EC64, sub_CODE0_ED6A, sub_CODE0_ED90, sub_CODE0_EDED
+	public	sub_CODE0_EE54
 	extrn	ADD_MACRO_ARG:near, ADD_RECORD_FIELD:near, ADD_TO_GROUP:near, ASSUME_ITEM_VALUE:near
 	extrn	ASSUME_NOTHING_ALL:near, ASSUME_NOTHING_FS_GS:near, CHECK_ALIAS_NAME:near
 	extrn	CHECK_EXTERN_NAME:near, CHECK_FIELD_NAME:near, CHECK_GROUP_NAME:near
@@ -143,22 +151,23 @@
 	extrn	PARSE_OPERAND:near, PARSE_OPERAND_RAW:near, PUBLICDLL_SYMBOL_ITEM:near
 	extrn	PUBLIC_SYMBOL_ITEM:near, PUSH_ARGUMENT_SIZE:near, PUSH_STRUCTURE:near
 	extrn	PUT_HEX_WORD:near, QUEUE_TEXT_LINES:near, REGISTER_INDEX:near, RESERVE_BYTES:near
-	extrn	RESTART_LINE:near, RESTART_STATEMENT:near, REST_OF_LINE:near
-	extrn	SEGMENT_DWORD_ALIGNED:near, SEGMENT_FIELDS:near, SEGMENT_USE32_FLAG:near
-	extrn	SEGMENT_USED:near, SET_CPU_EQUATE:near, SET_LOCAL_SCOPE_PROC:near, SET_LOCATION:near
-	extrn	SET_RECORD_WIDTH:near, SET_SYMBOL_SIZE_LENGTH:near, SET_TEXT_EQUATE:near
-	extrn	SKIP_REST_OF_LINE:near, STORE_TEXT_MACRO:near, STRUC_DATA_ITEM:near
-	extrn	STRUC_TYPE_ITEM:near, SWITCH_SEGMENT:near, SYMBOL_KIND:near, SYMBOL_LENGTH:near
-	extrn	SYMBOL_NAME:near, TERM_SYMBOL:near, TEXT_ARGUMENT:near, TOKEN_POSITION:near
-	extrn	TRY_EXPRESSION:near, TYPE_OPERAND:near, TYPE_PREFIX_TOKEN:near, TYPE_PROC:near
-	extrn	TYPE_SIZE:near, XREF_DEF_IF_LISTING:near, XREF_NOTE_USE:near, sub_CODE0_0560:near
-	extrn	sub_CODE0_0981:near, sub_CODE0_0999:near, sub_CODE0_0AD2:near, sub_CODE0_0AEA:near
-	extrn	sub_CODE0_0B1D:near, sub_CODE0_0B35:near, sub_CODE0_0B44:near, sub_CODE0_0BB0:near
-	extrn	sub_CODE0_0C3E:near, sub_CODE0_0CA0:near, sub_CODE0_0CAD:near, sub_CODE0_0DC6:near
-	extrn	sub_CODE0_0DED:near, sub_CODE0_1015:near, sub_CODE0_1DAC:near, sub_CODE0_1DBF:near
-	extrn	sub_CODE0_1DC2:near, sub_CODE0_1E01:near, sub_CODE0_215E:near, sub_CODE0_2229:near
-	extrn	sub_CODE0_35A4:near, sub_CODE0_39E2:near, sub_CODE0_6C31:near, sub_CODE0_980D:near
-	extrn	sub_CODE0_F641:near, sub_CODE0_F700:near
+	extrn	RESTART_LINE:near, RESTART_STATEMENT:near, REST_OF_LINE:near, R_C0F9B_08AF:near
+	extrn	R_CODE0_05F7:near, SEGMENT_DWORD_ALIGNED:near, SEGMENT_FIELDS:near
+	extrn	SEGMENT_USE32_FLAG:near, SEGMENT_USED:near, SET_BIN_WIDTH:near, SET_CPU_EQUATE:near
+	extrn	SET_DEPTH_WIDTH:near, SET_LINUM_WIDTH:near, SET_LOCAL_SCOPE_PROC:near
+	extrn	SET_LOCATION:near, SET_RECORD_WIDTH:near, SET_SYMBOL_SIZE_LENGTH:near
+	extrn	SET_TAB_SIZE:near, SET_TEXT_EQUATE:near, SET_TEXT_WIDTH:near, SKIP_REST_OF_LINE:near
+	extrn	STORE_TEXT_MACRO:near, STRUC_DATA_ITEM:near, STRUC_TYPE_ITEM:near, SWITCH_SEGMENT:near
+	extrn	SYMBOL_KIND:near, SYMBOL_LENGTH:near, SYMBOL_NAME:near, TERM_SYMBOL:near
+	extrn	TEXT_ARGUMENT:near, TOKEN_POSITION:near, TRY_EXPRESSION:near, TYPE_OPERAND:near
+	extrn	TYPE_PREFIX_TOKEN:near, TYPE_PROC:near, TYPE_SIZE:near, XREF_DEF_IF_LISTING:near
+	extrn	XREF_NOTE_USE:near, sub_CODE0_0560:near, sub_CODE0_0981:near, sub_CODE0_0999:near
+	extrn	sub_CODE0_0AD2:near, sub_CODE0_0AEA:near, sub_CODE0_0B1D:near, sub_CODE0_0B35:near
+	extrn	sub_CODE0_0B44:near, sub_CODE0_0BB0:near, sub_CODE0_0C3E:near, sub_CODE0_0CA0:near
+	extrn	sub_CODE0_0CAD:near, sub_CODE0_0DC6:near, sub_CODE0_0DED:near, sub_CODE0_1015:near
+	extrn	sub_CODE0_1DAC:near, sub_CODE0_1DBF:near, sub_CODE0_1DC2:near, sub_CODE0_1E01:near
+	extrn	sub_CODE0_215E:near, sub_CODE0_2229:near, sub_CODE0_35A4:near, sub_CODE0_39E2:near
+	extrn	sub_CODE0_6C31:near, sub_CODE0_980D:near, sub_CODE0_F641:near, sub_CODE0_F700:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 C0F9B	segment byte public 'CODE'
@@ -205,10 +214,16 @@ C1459	ends
 	extrn	SYM_TEXT_SEGMENT:abs, TEXT_STRING_BASE:abs, TEXT_STRING_LENGTH:abs
 	extrn	TEXT_STRING_POS:abs, TITLE_LENGTH:abs, TXT_END_STARTUP:abs, USED_386:abs
 	extrn	USES_COUNT:abs, USES_REGISTERS:abs, V_20F0:abs, V_20FC:abs, V_20FD:abs, V_2100:abs
-	extrn	V_222C:abs, V_2234:abs, V_223C:abs, V_224E:abs, V_22FC:abs, V_2304:abs, V_2312:abs
-	extrn	V_2320:abs, V_2376:abs, V_23D8:abs, V_2427:abs, V_2440:abs, V_2528:abs, V_2530:abs
-	extrn	V_4104:abs, V_4106:abs, V_4108:abs, V_6DCA:abs, V_6DCC:abs, V_6DCE:abs, V_6DF6:abs
-	extrn	V_6E05:abs, V_6E06:abs, V_7266:abs, V_7268:abs, V_726A:abs, V_726B:abs, V_726C:abs
+	extrn	V_21AC:abs, V_21D0:abs, V_21EB:abs, V_220A:abs, V_220C:abs, V_2210:abs, V_2214:abs
+	extrn	V_2218:abs, V_221C:abs, V_2220:abs, V_2224:abs, V_2228:abs, V_222C:abs, V_2234:abs
+	extrn	V_223C:abs, V_224E:abs, V_225C:abs, V_227E:abs, V_22A4:abs, V_22C7:abs, V_22EA:abs
+	extrn	V_22FC:abs, V_2304:abs, V_2312:abs, V_2320:abs, V_2340:abs, V_234C:abs, V_2357:abs
+	extrn	V_2369:abs, V_2376:abs, V_237A:abs, V_2399:abs, V_23A4:abs, V_23D1:abs, V_23D8:abs
+	extrn	V_2407:abs, V_2427:abs, V_2440:abs, V_2448:abs, V_245B:abs, V_246E:abs, V_247A:abs
+	extrn	V_2485:abs, V_2490:abs, V_249E:abs, V_24AC:abs, V_24B7:abs, V_24C2:abs, V_24E5:abs
+	extrn	V_24F0:abs, V_24FC:abs, V_2509:abs, V_2511:abs, V_2528:abs, V_2530:abs, V_4104:abs
+	extrn	V_4106:abs, V_4108:abs, V_6DCA:abs, V_6DCC:abs, V_6DCE:abs, V_6DF6:abs, V_6E05:abs
+	extrn	V_6E06:abs, V_7266:abs, V_7268:abs, V_726A:abs, V_726B:abs, V_726C:abs, V_726F:abs
 	extrn	V_7278:abs, V_727E:abs, V_7290:abs, V_72D2:abs, V_72D4:abs, V_72D6:abs, V_72D8:abs
 	extrn	V_72DA:abs, V_72DB:abs, V_72DD:abs, V_72E0:abs, V_72E2:abs, V_72E4:abs, V_72E6:abs
 	extrn	V_72E8:abs, V_72EA:abs, V_72EC:abs, V_72EE:abs, V_72F0:abs, V_72F2:abs, V_72F4:abs
@@ -216,9 +231,10 @@ C1459	ends
 	extrn	V_7318:abs, V_731A:abs, V_7322:abs, V_732A:abs, V_732C:abs, V_732E:abs, V_7332:abs
 	extrn	V_7336:abs, V_7338:abs, V_7344:abs, V_7346:abs, V_7348:abs, V_734A:abs, V_734C:abs
 	extrn	V_7352:abs, V_7354:abs, V_7356:abs, V_7358:abs, V_735A:abs, V_735C:abs, V_735E:abs
-	extrn	V_7360:abs, V_7362:abs, V_7378:abs, V_737C:abs, V_737E:abs, V_73C0:abs, V_7408:abs
-	extrn	V_7426:abs, V_7428:abs, V_742E:abs, V_747C:abs, V_7498:abs, V_749A:abs
-	extrn	WARNING_CLASS_BITS:abs, WARNING_FLAGS:abs, WARNING_SLOTS:abs, WORDSIZE_TEXT:abs
+	extrn	V_7360:abs, V_7362:abs, V_7378:abs, V_737C:abs, V_737E:abs, V_73C0:abs, V_73C2:abs
+	extrn	V_7408:abs, V_7410:abs, V_7422:abs, V_7426:abs, V_7428:abs, V_742E:abs, V_7430:abs
+	extrn	V_747C:abs, V_7498:abs, V_749A:abs, WARNING_CLASS_BITS:abs, WARNING_FLAGS:abs
+	extrn	WARNING_SLOTS:abs, WORDSIZE_TEXT:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; DIR_PCT_NEWPAGE: the %NEWPAGE directive.
@@ -323,17 +339,17 @@ ERROR_NEED_QUOTED:	mov	cx, E_NEED_QUOTED_STRING
 	call	ERROR_REPORT
 	stc
 	ret
-R_CODE0_BADF:	mov	ax, 8A1h
+R_CODE0_BADF:	mov	ax, offset SET_DEPTH_WIDTH
 	jmp	short L_CODE0_BAFB
-R_CODE0_BAE4:	mov	ax, 8AAh
+R_CODE0_BAE4:	mov	ax, offset SET_LINUM_WIDTH
 	jmp	short L_CODE0_BAFB
-R_CODE0_BAE9:	mov	ax, 8AFh
+R_CODE0_BAE9:	mov	ax, offset R_C0F9B_08AF
 	jmp	short L_CODE0_BAFB
-R_CODE0_BAEE:	mov	ax, 8B4h
+R_CODE0_BAEE:	mov	ax, offset SET_BIN_WIDTH
 	jmp	short L_CODE0_BAFB
-R_CODE0_BAF3:	mov	ax, 8B9h
+R_CODE0_BAF3:	mov	ax, offset SET_TEXT_WIDTH
 	jmp	short L_CODE0_BAFB
-R_CODE0_BAF8:	mov	ax, 8BEh
+R_CODE0_BAF8:	mov	ax, offset SET_TAB_SIZE
 L_CODE0_BAFB:	mov	word ptr ds:[V_2100], ax
 	call	DIRECTIVE_START_LIST
 	jne	L_CODE0_BAAE
@@ -576,20 +592,20 @@ DIR_MODEL:	call	DIRECTIVE_START
 	call	DEFINE_EXTRN_LABEL
 @@2:	pop	word ptr ds:[CURRENT_SEGMENT]
 	call	PUT_HEX_WORD
-	mov	si, 21D0h
+	mov	si, V_21D0
 	cmp	byte ptr ds:[V_72D2], 0
 	je	@@3
-	mov	si, 21EBh
+	mov	si, V_21EB
 @@3:	call	sub_CODE0_1DAC
 	jmp	short @@6
 @@4:	cmp	byte ptr ds:[V_72D2], 0
-	mov	bx, 220Ah
+	mov	bx, V_220A
 	je	@@5
 	call	PUT_HEX_WORD
 	mov	byte ptr ds:[FRAME_OFFSET+1], 4Ch
-	mov	si, 21ACh
+	mov	si, V_21AC
 	call	sub_CODE0_1DAC
-	mov	bx, 220Ch
+	mov	bx, V_220C
 @@5:	call	QUEUE_TEXT_LINES
 @@6:	jmp	EMIT_PROLOG
 DIR_EXTRN_RET:	jmp	SKIP_REST_OF_LINE
@@ -631,7 +647,7 @@ MODEL_DGROUP:	call	NEXT_TOKEN
 	mov	cx, 11h
 	repne scasw
 	jne	@@1
-	sub	di, 73A2h
+	sub	di, END_NAME+2
 	jmp	word ptr [di+MODEL_WORD_HANDLERS]
 @@1:	mov	cx, E_INVALID_MODEL_TYPE
 	jmp	ERROR_REPORT
@@ -662,21 +678,21 @@ R_CODE0_BE58:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 @@1:	mov	cx, E_USE32_NEEDS_386
 	call	ERROR_REPORT
 	jmp	MODEL_DGROUP
-R_CODE0_BE78:	mov	bx, 2210h
+R_CODE0_BE78:	mov	bx, V_2210
 	jmp	short L_CODE0_BE9F
 R_CODE0_BE7D:	mov	ax, word ptr ds:[V_73C0]
 	mov	word ptr ds:[SYM_DGROUP], ax
-R_CODE0_BE83:	mov	bx, 2214h
+R_CODE0_BE83:	mov	bx, V_2214
 	jmp	short L_CODE0_BE9F
-R_CODE0_BE88:	mov	bx, 2218h
+R_CODE0_BE88:	mov	bx, V_2218
 	jmp	short L_CODE0_BE9F
-R_CODE0_BE8D:	mov	bx, 221Ch
+R_CODE0_BE8D:	mov	bx, V_221C
 	jmp	short L_CODE0_BE9F
-R_CODE0_BE92:	mov	bx, 2220h
+R_CODE0_BE92:	mov	bx, V_2220
 	jmp	short L_CODE0_BE9F
-R_CODE0_BE97:	mov	bx, 2224h
+R_CODE0_BE97:	mov	bx, V_2224
 	jmp	short L_CODE0_BE9F
-R_CODE0_BE9C:	mov	bx, 2228h
+R_CODE0_BE9C:	mov	bx, V_2228
 L_CODE0_BE9F:	mov	ax, word ptr [bx]
 	mov	byte ptr ds:[MODEL_AND_LANGUAGE], al
 	mov	byte ptr ds:[V_726B], ah
@@ -741,13 +757,13 @@ L_CODE0_BE9F:	mov	ax, word ptr [bx]
 	repne scasw
 	jne	@@4
 	add	si, 2
-	sub	di, 73A2h
+	sub	di, END_NAME+2
 	jmp	word ptr [di+V_20F0]	; (*1)
 @@3:	mov	cx, E_BAD_LANGUAGE
 	jmp	ERROR_REPORT
 @@4:	mov	cx, E_INVALID_MODEL_TYPE
 	jmp	ERROR_REPORT
-MODEL_ASSUMES:	mov	bx, 20FCh
+MODEL_ASSUMES:	mov	bx, V_20FC
 	mov	ax, word ptr ds:[V_7332]
 	mov	cx, 3
 	call	sub_CODE0_C068
@@ -824,16 +840,16 @@ sub_CODE0_C030:	call	NEW_OPERAND
 	jmp	SET_TEXT_EQUATE
 ; MODEL_SYMBOLS: after MODEL: the text equates @CodeSize, @DataSize and @Model, each from the
 ; one-digit text the model handler stored at CODESIZE_TEXT, DATASIZE_TEXT and MODEL_TEXT.
-MODEL_SYMBOLS:	mov	bx, 726Bh
+MODEL_SYMBOLS:	mov	bx, V_726B
 	mov	ax, word ptr ds:[V_732A]
 	call	ADD_DIGIT_NAME
-	mov	bx, 726Ch
+	mov	bx, V_726C
 	mov	ax, word ptr ds:[V_732C]
 	call	ADD_DIGIT_NAME
 	mov	bx, MODEL_TEXT
 	mov	ax, word ptr ds:[V_7338]
 	call	ADD_DIGIT_NAME
-	mov	bx, 726Fh
+	mov	bx, V_726F
 	mov	ax, word ptr ds:[V_732E]
 ADD_DIGIT_NAME:	mov	cx, 1
 sub_CODE0_C068:	mov	es, ax
@@ -1567,7 +1583,7 @@ ALIGN_BY_SEGMENT:	and	ax, ax
 	je	ALIGN_CHECK_PARA
 	cmp	bl, 4
 	jb	@@1
-	mov	bx, 5F7h
+	mov	bx, offset R_CODE0_05F7
 	jmp	short @@2
 @@1:	dec	bl
 	shl	bx, 1
@@ -2236,11 +2252,11 @@ R_CODE0_CC67:	call	DIRECTIVE_START
 	add	si, 2
 	push	ss
 	pop	es
-	mov	di, 7410h
+	mov	di, V_7410
 	mov	cx, 9
 	repne scasw
 	jne	@@1
-	sub	di, 7412h
+	sub	di, V_7410+2
 	mov	ax, di
 	shr	al, 1
 	mov	byte ptr ds:[STRUC_IS_UNION+1], al
@@ -2263,12 +2279,12 @@ DIR_QDEBUG:	call	DIRECTIVE_START
 	jb	DIR_QDEBUG_SKIP
 	push	ss
 	pop	es
-	mov	di, 73C2h
+	mov	di, V_73C2
 	mov	cx, 7
 	repne scasw
 	jne	DIR_QDEBUG_SKIP
 	add	si, 2
-	sub	di, 73C4h
+	sub	di, V_73C2+2
 	jmp	word ptr [di+V_224E]
 R_CODE0_CCDB:	call	NEXT_TOKEN
 	jb	DIR_QDEBUG_SKIP
@@ -2379,10 +2395,10 @@ INS_CALL:	call	EMIT_PENDING_PROLOG
 	mov	ax, word ptr ds:[V_72F6]
 	call	sub_CODE0_0DED
 	and	bh, bh
-@@5:	mov	si, 227Eh
+@@5:	mov	si, V_227E
 	jne	@@6
 	call	sub_CODE0_E9AB
-	mov	si, 225Ch
+	mov	si, V_225C
 @@6:	call	PUT_HEX_WORD
 	call	sub_CODE0_1DAC
 	jmp	EMIT_PROLOG
@@ -2441,7 +2457,7 @@ R_CODE0_CE1C:	call	EMIT_PENDING_PROLOG
 	je	@@6
 	or	ax, word ptr ds:[V_7290]
 	je	@@8
-	mov	si, 22A4h
+	mov	si, V_22A4
 	jmp	short @@7
 @@6:	and	ax, ax
 	je	@@8
@@ -2507,7 +2523,7 @@ CALL_PUSH_ARGUMENT:	push	si
 	push	di
 	push	si
 	call	PARSE_OPERAND
-	db	73h, 0D7h
+	jae	@@1
 	pop	ax
 	pop	di
 	pop	es
@@ -2535,10 +2551,10 @@ L_CODE0_CF43:	cmp	word ptr ds:[V_72F8], 0
 	mov	ax, word ptr ds:[V_72F6]
 	call	sub_CODE0_0DED
 	and	bh, bh
-@@4:	mov	si, 22EAh
+@@4:	mov	si, V_22EA
 	jne	@@5
 	call	sub_CODE0_E9AB
-	mov	si, 22C7h
+	mov	si, V_22C7
 @@5:	call	PUT_HEX_WORD
 	call	COPY_STRING_NO_END
 	pop	bx
@@ -2601,7 +2617,7 @@ DIR_LOCAL:	call	DIRECTIVE_START
 	call	ERROR_REPORT
 	jmp	END_OF_STATEMENT
 sub_CODE0_D032:	mov	word ptr ds:[V_72DB], bx
-	mov	bx, 0D03Ch
+	mov	bx, offset R_CODE0_D03C
 	jmp	PARSE_LIST
 ; LOCAL_ITEM_SIZE, LOCAL_ITEM_UP, LOCAL_ITEM_DOWN: DIR_LOCAL's routines for each name (through
 ; PARSE_LIST), chosen by the procedure's language, not by the item: with PROCF_CALLEE_POPS (the
@@ -2611,7 +2627,7 @@ sub_CODE0_D032:	mov	word ptr ds:[V_72DB], bx
 ; defines each below the last (FRAME_ITEM_DOWN). An item whose type is a forward reference
 ; ([ITEM_TYPE_SYMBOL] set) is "Illegal forward reference" (ERROR_ITEM_FORWARD_REF) in
 ; LOCAL_ITEM_SIZE and LOCAL_ITEM_DOWN, and passed over in LOCAL_ITEM_UP.
-	call	ITEM_SIZE
+R_CODE0_D03C:	call	ITEM_SIZE
 	jb	@@1
 	call	word ptr ds:[V_72DB]
 	clc
@@ -2725,10 +2741,10 @@ sub_CODE0_D14C:	mov	word ptr ds:[V_72DD], bx
 	cmp	ax, word ptr ds:[SYM_RETURNS]
 	jne	ERROR_ARG_SIZE_RET
 	ret
-ERROR_ARG_SIZE_RET:	mov	bx, 0D162h
+ERROR_ARG_SIZE_RET:	mov	bx, offset R_CODE0_D162
 ; END_STATEMENT_JUMP: a jump island on to END_OF_STATEMENT.
 END_STATEMENT_JUMP:	jmp	PARSE_LIST
-	call	ITEM_SIZE
+R_CODE0_D162:	call	ITEM_SIZE
 	jb	@@1
 	call	word ptr ds:[V_72DD]
 	clc
@@ -2993,10 +3009,10 @@ L_CODE0_D3DA:	jmp	SKIP_REST_OF_LINE
 R_CODE0_D3DD:	call	DIRECTIVE_START
 	jne	L_CODE0_D3DA
 	call	RESTART_STATEMENT
-	mov	bx, 0D3EEh
+	mov	bx, offset R_CODE0_D3EE
 	call	PARSE_LIST
 	jmp	END_OF_STATEMENT
-	call	PARSE_LANG_MODIFIERS
+R_CODE0_D3EE:	call	PARSE_LANG_MODIFIERS
 	jb	@@1
 	call	sub_CODE0_D413
 	clc
@@ -3331,11 +3347,11 @@ L_CODE0_D6C9:	add	si, 2
 	add	si, 2
 	push	ss
 	pop	es
-	mov	di, 7430h
+	mov	di, V_7430
 	mov	cx, 4
 	repne scasw
 	jne	@@1
-	sub	di, 7432h
+	sub	di, V_7430+2
 	jmp	word ptr [di+V_22FC]
 @@1:	mov	cx, 9Bh
 	call	ERROR_REPORT
@@ -3359,7 +3375,7 @@ R_CODE0_D73B:	call	TEXT_ARGUMENT
 R_CODE0_D74A:	or	byte ptr ds:[V_72E6], 4
 	jmp	L_CODE0_D716
 R_CODE0_D751:	or	byte ptr ds:[V_72E6], 2
-	or	byte ptr ds:[V_72E6], 1
+R_CODE0_D756:	or	byte ptr ds:[V_72E6], 1
 ; ERROR_MACRO_ID_TO_SKIP_MACRO_BODY: go on at SKIP_MACRO_BODY, the macro's body passed over: a
 ; jump island placed after ERROR_MACRO_ID, which falls into it; NAMED_MACRO and DIR_MACRO jump
 ; here in a false conditional, DEFINE_MACRO when the name is refused.
@@ -3420,22 +3436,22 @@ MACRO_LINE_KIND:	mov	word ptr ds:[MACRO_LINE_TOKEN_POS], cx
 	pop	ax
 	jb	@@1
 	cmp	dx, word ptr ds:[SYM_MACRO]	; "MACRO"
-	je	@@2
+	je	R_CODE0_D805
 	cmp	dx, word ptr ds:[KW_COLON]	; ":"
 	jne	@@1
 	add	si, 4
 	jmp	MACRO_KEEP_TOKEN
 @@1:	call	sub_CODE0_D88B
 	jne	MACRO_KEEP_LINE
-	sub	di, 7424h
+	sub	di, V_7422+2
 	jmp	word ptr [di+V_2304]
-	add	si, 2
+R_CODE0_D7F9:	add	si, 2
 	jmp	MACRO_KEEP_TOKEN
-	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
+R_CODE0_D7FE:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	je	MACRO_KEEP_LINE
-@@2:	inc	word ptr ds:[MACRO_NESTING]
+R_CODE0_D805:	inc	word ptr ds:[MACRO_NESTING]
 	jmp	MACRO_KEEP_LINE
-	dec	word ptr ds:[MACRO_NESTING]
+R_CODE0_D80B:	dec	word ptr ds:[MACRO_NESTING]
 	jne	MACRO_KEEP_LINE
 	mov	si, word ptr ds:[MACRO_LINE_START]
 	mov	bx, word ptr ds:[MACRO_LINE_TOKEN_POS]
@@ -3456,13 +3472,13 @@ MACRO_BODY_END:	ret
 ; "label:" are recognized, a leading % passed over). Used for REPT, IRP, IRPC and MACRO in a false
 ; conditional, and for a MACRO whose name is missing or refused.
 SKIP_MACRO_BODY:	mov	word ptr ds:[MACRO_NESTING], 1
-@@1:	call	NEXT_LINE
+L_CODE0_D832:	call	NEXT_LINE
 	call	DIRECTIVE_START
 	xor	si, si
-@@2:	call	NEXT_TOKEN_RAW_BACKSLASH
-	jb	@@1
+L_CODE0_D83A:	call	NEXT_TOKEN_RAW_BACKSLASH
+	jb	L_CODE0_D832
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	jne	@@3
+	jne	@@1
 	push	ax
 	push	si
 	add	si, 2
@@ -3470,25 +3486,25 @@ SKIP_MACRO_BODY:	mov	word ptr ds:[MACRO_NESTING], 1
 	mov	dx, ax
 	pop	si
 	pop	ax
-	jb	@@3
+	jb	@@1
 	cmp	dx, word ptr ds:[SYM_MACRO]	; "MACRO"
-	je	@@4
+	je	R_CODE0_D87E
 	cmp	dx, word ptr ds:[KW_COLON]	; ":"
-	jne	@@3
+	jne	@@1
 	add	si, 4
-	jmp	@@2
-@@3:	call	sub_CODE0_D88B
-	jne	@@1
-	sub	di, 7424h
+	jmp	L_CODE0_D83A
+@@1:	call	sub_CODE0_D88B
+	jne	L_CODE0_D832
+	sub	di, V_7422+2
 	jmp	word ptr [di+V_2312]
-	add	si, 2
-	jmp	@@2
-	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	je	@@1
-@@4:	inc	word ptr ds:[MACRO_NESTING]
-	jmp	@@1
-	dec	word ptr ds:[MACRO_NESTING]
-	jne	@@1
+R_CODE0_D872:	add	si, 2
+	jmp	L_CODE0_D83A
+R_CODE0_D877:	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
+	je	L_CODE0_D832
+R_CODE0_D87E:	inc	word ptr ds:[MACRO_NESTING]
+	jmp	L_CODE0_D832
+R_CODE0_D884:	dec	word ptr ds:[MACRO_NESTING]
+	jne	L_CODE0_D832
 	ret
 sub_CODE0_D88B:	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	xor	bh, bh
@@ -3496,7 +3512,7 @@ sub_CODE0_D88B:	mov	bl, byte ptr ds:[STRUC_IS_UNION+1]
 	mov	cx, word ptr [bx+V_2320]
 	push	ss
 	pop	es
-	mov	di, 7422h
+	mov	di, V_7422
 	repne scasw
 	ret
 ; DIR_END: the END directive.
@@ -4232,7 +4248,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	repne scasw
 	jne	@@9
 	add	si, 2
-	sub	di, 737Ch
+	sub	di, SEGMENT_ATTR_SLOTS+2
 	call	word ptr [di+SEGMENT_ATTR_HANDLERS]
 	jmp	@@3
 @@9:	mov	cx, E_BAD_SEGMENT_KEYWORD+ERRF_SYMBOL
@@ -4395,7 +4411,7 @@ ENDS_CLOSE_STRUCTURE:	call	sub_CODE0_39E2
 @@1:	call	FINISH_STRUCTURE
 	jmp	END_OF_STATEMENT
 @@2:	call	PUT_HEX_WORD
-	mov	si, 2340h
+	mov	si, V_2340
 	call	sub_CODE0_1DBF
 	mov	ax, dx
 	mov	bl, 11h
@@ -4406,7 +4422,7 @@ ENDS_CLOSE_STRUCTURE:	call	sub_CODE0_39E2
 	or	ax, dx
 	je	@@1
 	call	PUT_HEX_WORD
-	mov	si, 234Ch
+	mov	si, V_234C
 	call	sub_CODE0_1DBF
 	call	NAME_SYMBOL
 	push	dx
@@ -4419,16 +4435,16 @@ ENDS_CLOSE_STRUCTURE:	call	sub_CODE0_39E2
 	call	sub_CODE0_F700
 	mov	ax, word ptr ds:[V_7354]
 	call	EMIT_STARTUP
-	mov	bx, 2357h
+	mov	bx, V_2357
 	call	QUEUE_TEXT_LINES
 ; CHECK_ENDS_STRUCTURE_SKIP: skip the rest of the line: a jump island placed after
 ; CHECK_ENDS_STRUCTURE.
 	jmp	EMIT_PROLOG
-R_CODE0_E182:	mov	ax, 0E18Eh
+R_CODE0_E182:	mov	ax, offset R_CODE0_E18E
 	jmp	L_CODE0_EA0D
-R_CODE0_E188:	mov	ax, 0E18Eh
+R_CODE0_E188:	mov	ax, offset R_CODE0_E18E
 	jmp	L_CODE0_EA3E
-	mov	word ptr ds:[V_7268], dx
+R_CODE0_E18E:	mov	word ptr ds:[V_7268], dx
 	mov	es, dx
 ; DIR_RECORD: the RECORD directive.
 DIR_RECORD:	call	sub_CODE0_0981
@@ -4438,7 +4454,7 @@ DIR_RECORD:	call	sub_CODE0_0981
 	mov	word ptr ds:[MACRO_BLOCK], es
 	mov	word ptr ds:[RECORD_WIDTH], 0
 	mov	byte ptr ds:[V_726A], 0
-	mov	bx, 0E1F3h
+	mov	bx, offset R_CODE0_E1F3
 	call	PARSE_LIST
 	cmp	byte ptr ds:[V_726A], 0
 	jne	L_CODE0_E1CC
@@ -4451,7 +4467,7 @@ L_CODE0_E1CC:	ret
 	mov	cx, E_DECLARATION_NEEDS_NAME
 	call	ERROR_REPORT
 	jmp	END_OF_STATEMENT
-	mov	bx, 0E212h
+R_CODE0_E1D6:	mov	bx, offset R_CODE0_E212
 	call	sub_CODE0_EAD3
 	call	NEXT_TOKEN_RAW
 	jb	L_CODE0_E1C9
@@ -4461,64 +4477,64 @@ L_CODE0_E1CC:	ret
 	call	sub_CODE0_E1BB
 	call	far ptr SET_SUBTITLE
 	ret
-	call	NEXT_TOKEN_RAW
-	jb	@@1
+R_CODE0_E1F3:	call	NEXT_TOKEN_RAW
+	jb	R_CODE0_E212
 	cmp	ax, word ptr ds:[V_7318]
-	jne	@@1
+	jne	R_CODE0_E212
 	add	si, 2
 	mov	byte ptr ds:[V_726A], 0FFh
-	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E1D6h
+	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_E1D6
 	call	word ptr ds:[STATEMENT_DISPATCHER]
 	clc
 	ret
-@@1:	call	NEXT_TOKEN
-	jb	@@2
+R_CODE0_E212:	call	NEXT_TOKEN
+	jb	@@1
 	mov	ax, dx
 	call	NOT_A_NAME
-	je	@@2
+	je	@@1
 	add	si, 2
 	mov	word ptr ds:[RECORD_FIELD_NAME], ax
 	mov	ax, word ptr ds:[RECORD_WIDTH]
 	mov	word ptr ds:[RECORD_FIELD_BIT_POS], ax
 	call	NEXT_TOKEN
-	jb	@@3
+	jb	@@2
 	cmp	ax, word ptr ds:[KW_COLON]	; ":"
-	jne	@@3
+	jne	@@2
 	add	si, 2
-	jmp	short @@4
-@@2:	stc
+	jmp	short @@3
+@@1:	stc
 	ret
-@@3:	mov	cx, E_NEED_COLON
+@@2:	mov	cx, E_NEED_COLON
 	call	ERROR_REPORT
-@@4:	call	PARSE_VALUE
+@@3:	call	PARSE_VALUE
 	and	cx, cx
-	jne	@@5
+	jne	@@4
 	mov	cx, word ptr ds:[RECORD_WIDTH]
 	add	cx, ax
-	jb	@@5
+	jb	@@4
 	cmp	cx, 21h
-	jae	@@5
+	jae	@@4
 	mov	word ptr ds:[RECORD_WIDTH], cx
 	mov	word ptr ds:[RECORD_FIELD_WIDTH], ax
-	jmp	short @@6
-@@5:	mov	word ptr ds:[RECORD_FIELD_WIDTH], 0
+	jmp	short @@5
+@@4:	mov	word ptr ds:[RECORD_FIELD_WIDTH], 0
 	mov	di, word ptr ds:[RECORD_FIELD_NAME]
 	mov	cx, E_RECORD_FIELD_TOO_LARGE+ERRF_SYMBOL
 	call	ERROR_REPORT
-@@6:	xor	ax, ax
+@@5:	xor	ax, ax
 	mov	word ptr ds:[RECORD_FIELD_VALUE], ax
 	mov	word ptr ds:[RECORD_FIELD_VALUE+2], ax
 	call	NEXT_TOKEN
-	jb	@@7
+	jb	@@6
 	cmp	ax, word ptr ds:[KW_EQUALS]	; "="
-	jne	@@7
+	jne	@@6
 	add	si, 2
 	call	PARSE_VALUE
 	mov	word ptr ds:[RECORD_FIELD_VALUE], ax
 	mov	word ptr ds:[RECORD_FIELD_VALUE+2], cx
-@@7:	mov	es, word ptr ds:[RECORD_FIELD_NAME]
+@@6:	mov	es, word ptr ds:[RECORD_FIELD_NAME]
 	call	CHECK_FIELD_NAME
-	jne	@@8
+	jne	@@7
 	call	XREF_DEF_IF_LISTING
 	mov	dl, byte ptr ds:[RECORD_FIELD_BIT_POS]
 	mov	dh, byte ptr ds:[RECORD_FIELD_WIDTH]
@@ -4530,7 +4546,7 @@ L_CODE0_E1CC:	ret
 	mov	ax, word ptr ds:[RECORD_FIELD_NAME]
 	mov	bl, byte ptr ds:[RECORD_FIELD_WIDTH]
 	call	ADD_RECORD_FIELD
-@@8:	clc
+@@7:	clc
 	ret
 R_CODE0_E2C1:	call	DIRECTIVE_START
 	jne	L_CODE0_E316
@@ -4556,9 +4572,9 @@ R_CODE0_E2C1:	call	DIRECTIVE_START
 	mov	ax, word ptr ds:[V_735A]
 	call	EMIT_STARTUP
 	call	PUT_HEX_WORD
-	mov	si, 2369h
+	mov	si, V_2369
 	call	COPY_STRING_NO_END
-	mov	si, 2376h
+	mov	si, V_2376
 	call	sub_CODE0_1DAC
 	jmp	EMIT_PROLOG
 L_CODE0_E316:	jmp	SKIP_REST_OF_LINE
@@ -4572,7 +4588,7 @@ NAMED_RECORD	label	near
 	mov	ax, word ptr ds:[V_7358]
 	call	EMIT_STARTUP
 	call	PUT_HEX_WORD
-	mov	si, 237Ah
+	mov	si, V_237A
 	call	sub_CODE0_1DAC
 	jmp	EMIT_PROLOG
 @@1:	mov	cx, 9Fh
@@ -4591,7 +4607,7 @@ R_CODE0_E340:	call	DIRECTIVE_START
 	mov	cx, 9Fh
 	jmp	ERROR_REPORT
 @@2:	call	PUT_HEX_WORD
-	mov	si, 2399h
+	mov	si, V_2399
 	call	sub_CODE0_1DBF
 	call	NAME_SYMBOL
 	mov	word ptr ds:[V_72FE], dx
@@ -4616,7 +4632,7 @@ R_CODE0_E340:	call	DIRECTIVE_START
 	cmp	bl, 23h
 	je	@@4
 @@3:	call	PUT_HEX_WORD
-	mov	si, 23A4h
+	mov	si, V_23A4
 	jmp	short @@7
 @@4:	call	sub_CODE0_E8AF
 	jne	@@3
@@ -4628,17 +4644,17 @@ R_CODE0_E340:	call	DIRECTIVE_START
 @@6:	mov	word ptr ds:[V_23D8], ax
 	mov	byte ptr ds:[V_2427], cl
 	call	PUT_HEX_WORD
-	mov	si, 23D1h
+	mov	si, V_23D1
 	call	sub_CODE0_1DAC
 	call	PUT_HEX_WORD
-	mov	si, 2407h
+	mov	si, V_2407
 @@7:	call	sub_CODE0_1DAC
 @@8:	jmp	EMIT_PROLOG
-R_CODE0_E3E3:	mov	ax, 0E3EFh
+R_CODE0_E3E3:	mov	ax, offset R_CODE0_E3EF
 	jmp	L_CODE0_EA0D
-R_CODE0_E3E9:	mov	ax, 0E3EFh
+R_CODE0_E3E9:	mov	ax, offset R_CODE0_E3EF
 	jmp	L_CODE0_EA3E
-	push	dx
+R_CODE0_E3EF:	push	dx
 	call	sub_CODE0_ED90
 	pop	dx
 	cmp	word ptr ds:[ITEM_TYPE_SYMBOL], 0
@@ -4658,11 +4674,11 @@ R_CODE0_E3E9:	mov	ax, 0E3EFh
 @@1:	jmp	END_OF_STATEMENT
 @@2:	call	ERROR_ITEM_FORWARD_REF
 	jmp	END_OF_STATEMENT
-R_CODE0_E420:	mov	ax, 0E42Ch
+R_CODE0_E420:	mov	ax, offset R_CODE0_E42C
 	jmp	L_CODE0_EA0D
-R_CODE0_E426:	mov	ax, 0E42Ch
+R_CODE0_E426:	mov	ax, offset R_CODE0_E42C
 	jmp	L_CODE0_EA3E
-	xor	ax, ax
+R_CODE0_E42C:	xor	ax, ax
 	mov	word ptr ds:[V_72E8], ax
 	mov	word ptr ds:[V_72EA], ax
 	mov	word ptr ds:[V_72EC], ax
@@ -4675,7 +4691,7 @@ R_CODE0_E426:	mov	ax, 0E42Ch
 	call	sub_CODE0_0B35
 	mov	word ptr ds:[MACRO_BLOCK], es
 	mov	byte ptr ds:[V_726A], 0
-	mov	bx, 0E4A1h
+	mov	bx, offset R_CODE0_E4A1
 	call	PARSE_LIST
 	cmp	byte ptr ds:[V_726A], 0
 	jne	L_CODE0_E483
@@ -4692,7 +4708,7 @@ sub_CODE0_E461:	mov	ax, word ptr ds:[V_72E8]
 	call	sub_CODE0_0B44
 L_CODE0_E480:	jmp	END_OF_STATEMENT
 L_CODE0_E483:	ret
-	mov	bx, 0E4C0h
+R_CODE0_E484:	mov	bx, offset R_CODE0_E4C0
 	call	sub_CODE0_EAD3
 	call	NEXT_TOKEN_RAW
 	jb	L_CODE0_E480
@@ -4702,37 +4718,37 @@ L_CODE0_E483:	ret
 	call	sub_CODE0_E461
 	call	far ptr SET_SUBTITLE
 	ret
-	call	NEXT_TOKEN_RAW
-	jb	@@1
+R_CODE0_E4A1:	call	NEXT_TOKEN_RAW
+	jb	R_CODE0_E4C0
 	cmp	ax, word ptr ds:[V_7318]
-	jne	@@1
+	jne	R_CODE0_E4C0
 	add	si, 2
 	mov	byte ptr ds:[V_726A], 0FFh
-	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E484h
+	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_E484
 	call	word ptr ds:[STATEMENT_DISPATCHER]
 	clc
 	ret
-@@1:	call	NEXT_TOKEN_RAW
-	jb	@@5
+R_CODE0_E4C0:	call	NEXT_TOKEN_RAW
+	jb	@@4
 	mov	ax, dx
 	call	NOT_A_NAME
-	je	@@5
+	je	@@4
 	add	si, 2
 	mov	word ptr ds:[ITEM_NAME_SYMBOL], ax
 	call	NEXT_TOKEN
-	jb	@@3
+	jb	@@2
 	cmp	ax, word ptr ds:[KW_EQUALS]
-	jne	@@3
+	jne	@@2
 	add	si, 2
 	call	PARSE_OPERAND
-	jae	@@2
+	jae	@@1
 	mov	cx, E_NEED_EXPRESSION
 	call	ERROR_REPORT
-	jmp	short @@3
-@@2:	call	OPERAND_VALUE
+	jmp	short @@2
+@@1:	call	OPERAND_VALUE
 	mov	word ptr ds:[V_72EC], ax
 	mov	word ptr ds:[V_72EE], cx
-@@3:	mov	cx, word ptr ds:[ITEM_NAME_SYMBOL]
+@@2:	mov	cx, word ptr ds:[ITEM_NAME_SYMBOL]
 	mov	ax, word ptr ds:[V_72EC]
 	mov	dx, word ptr ds:[V_72EE]
 	push	ax
@@ -4746,20 +4762,20 @@ L_CODE0_E483:	ret
 	sbb	dx, word ptr ds:[V_72EA]
 	pop	dx
 	pop	ax
-	jb	@@4
+	jb	@@3
 	mov	word ptr ds:[V_72E8], ax
 	mov	word ptr ds:[V_72EA], dx
-@@4:	add	word ptr ds:[V_72EC], 1
+@@3:	add	word ptr ds:[V_72EC], 1
 	adc	word ptr ds:[V_72EE], 0
 	clc
 	ret
-@@5:	stc
+@@4:	stc
 	ret
-R_CODE0_E52C:	mov	ax, 0E538h
+R_CODE0_E52C:	mov	ax, offset R_CODE0_E538
 	jmp	L_CODE0_EA0D
-R_CODE0_E532:	mov	ax, 0E538h
+R_CODE0_E532:	mov	ax, offset R_CODE0_E538
 	jmp	L_CODE0_EA3E
-	mov	word ptr ds:[V_7268], dx
+R_CODE0_E538:	mov	word ptr ds:[V_7268], dx
 	mov	es, dx
 	call	CHECK_RECORD_NAME
 	jne	L_CODE0_E57A
@@ -4767,7 +4783,7 @@ R_CODE0_E532:	mov	ax, 0E538h
 	call	DEFINE_WHOLE_RECORD
 	mov	word ptr ds:[MACRO_BLOCK], es
 	mov	byte ptr ds:[V_726A], 0
-	mov	bx, 0E5C1h
+	mov	bx, offset R_CODE0_E5C1
 	call	PARSE_LIST
 	cmp	byte ptr ds:[V_726A], 0
 	jne	L_CODE0_E57A
@@ -4775,7 +4791,7 @@ sub_CODE0_E55F:	mov	es, word ptr ds:[MACRO_BLOCK]
 	mov	dx, word ptr ds:[V_7268]
 	call	sub_CODE0_0BB0
 L_CODE0_E56A:	jmp	END_OF_STATEMENT
-	push	es
+R_CODE0_E56D:	push	es
 	mov	es, word ptr ds:[MACRO_BLOCK]
 	mov	ax, es
 	pop	es
@@ -4783,18 +4799,18 @@ L_CODE0_E56A:	jmp	END_OF_STATEMENT
 	mov	ax, word ptr ds:[V_7268]
 	stosw
 L_CODE0_E57A:	ret
-	push	es
+R_CODE0_E57B:	push	es
 	mov	es, word ptr es:[di]
 	mov	word ptr ds:[MACRO_BLOCK], es
 	pop	es
 	mov	ax, word ptr es:[di+2]
 	mov	word ptr ds:[V_7268], ax
-sub_CODE0_E58B:	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E5A4h
-	mov	word ptr ds:[V_6DCC], 0E56Dh
-	mov	word ptr ds:[V_6DCE], 0E57Bh
+sub_CODE0_E58B:	mov	word ptr ds:[STATEMENT_DISPATCHER], offset R_CODE0_E5A4
+	mov	word ptr ds:[V_6DCC], offset R_CODE0_E56D
+	mov	word ptr ds:[V_6DCE], offset R_CODE0_E57B
 	mov	word ptr ds:[V_6DCA], 4
 	ret
-	mov	bx, 0E5DDh
+R_CODE0_E5A4:	mov	bx, offset R_CODE0_E5DD
 	call	sub_CODE0_EAD3
 	call	NEXT_TOKEN_RAW
 	jb	L_CODE0_E56A
@@ -4804,43 +4820,43 @@ sub_CODE0_E58B:	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E5A4h
 	call	sub_CODE0_E55F
 	call	far ptr SET_SUBTITLE
 	ret
-	call	NEXT_TOKEN_RAW
-	jb	@@1
+R_CODE0_E5C1:	call	NEXT_TOKEN_RAW
+	jb	R_CODE0_E5DD
 	cmp	ax, word ptr ds:[V_7318]
-	jne	@@1
+	jne	R_CODE0_E5DD
 	add	si, 2
 	call	sub_CODE0_E58B
 	mov	byte ptr ds:[V_726A], 0FFh
 	call	word ptr ds:[STATEMENT_DISPATCHER]
 	clc
 	ret
-@@1:	call	NEXT_TOKEN_RAW
-	jb	@@4
+R_CODE0_E5DD:	call	NEXT_TOKEN_RAW
+	jb	L_CODE0_E61A
 	xchg	dx, ax
 	call	NOT_A_NAME
-	je	@@2
+	je	L_CODE0_E606
 	mov	bl, 11h
 	call	IS_FAR_PROC
-	jne	@@2
+	jne	L_CODE0_E606
 	mov	es, ax
 	add	si, 2
 	push	si
-	mov	si, 0E5FFh
+	mov	si, offset R_CODE0_E5FF
 	call	sub_CODE0_0C3E
 	pop	si
-	jmp	@@8
-	push	di
+	jmp	L_CODE0_E686
+R_CODE0_E5FF:	push	di
 	push	cx
 	call	sub_CODE0_E6CB
-	jmp	short @@7
-@@2:	mov	byte ptr ds:[ITEM_TYPE_CODE+1], 0
+	jmp	short L_CODE0_E670
+L_CODE0_E606:	mov	byte ptr ds:[ITEM_TYPE_CODE+1], 0
 	cmp	dx, word ptr ds:[V_7322]
-	je	@@3
+	je	@@1
 	not	byte ptr ds:[ITEM_TYPE_CODE+1]
-	jmp	short @@4
-@@3:	add	si, 2
-@@4:	call	PARSE_NAME_TYPE
-	jb	@@9
+	jmp	short L_CODE0_E61A
+@@1:	add	si, 2
+L_CODE0_E61A:	call	PARSE_NAME_TYPE
+	jb	L_CODE0_E687
 	mov	bl, byte ptr ds:[ITEM_TYPE_CODE]
 	mov	cx, word ptr ds:[ITEM_TYPE_STRUC]
 	and	bl, 0Fh
@@ -4857,19 +4873,19 @@ sub_CODE0_E58B:	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E5A4h
 	push	cx
 	push	bx
 	call	NEXT_TOKEN
-	jb	@@6
+	jb	@@2
 	cmp	ax, word ptr ds:[KW_EQUALS]
-	jne	@@6
+	jne	@@2
 	add	si, 2
 	call	PARSE_OPERAND
-	jae	@@5
+	jae	@@1
 	mov	cx, E_NEED_EXPRESSION
 	call	ERROR_REPORT
 	call	NEW_OPERAND
-@@5:	mov	word ptr ds:[V_4104], es
-@@6:	call	sub_CODE0_EC20
+@@1:	mov	word ptr ds:[V_4104], es
+@@2:	call	sub_CODE0_EC20
 	mov	word ptr ds:[RESPONSE_STACK_END], bx
-@@7:	mov	es, word ptr ds:[MACRO_BLOCK]
+L_CODE0_E670:	mov	es, word ptr ds:[MACRO_BLOCK]
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]
 	call	sub_CODE0_0DC6
 	mov	word ptr ds:[V_4106], ax
@@ -4877,8 +4893,8 @@ sub_CODE0_E58B:	mov	word ptr ds:[STATEMENT_DISPATCHER], 0E5A4h
 	pop	cx
 	pop	di
 	call	sub_CODE0_E688
-@@8:	clc
-@@9:	ret
+L_CODE0_E686:	clc
+L_CODE0_E687:	ret
 sub_CODE0_E688:	mov	bl, byte ptr ds:[ITEM_TYPE_CODE]
 	mov	bh, byte ptr ds:[ITEM_TYPE_CODE+1]
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]
@@ -4989,94 +5005,94 @@ L_CODE0_E78B:	mov	word ptr ds:[ITEM_NAME_SYMBOL], dx
 	or	al, 4
 @@1:	mov	byte ptr ds:[V_6E05], al
 	mov	word ptr ds:[V_72F4], 0
-@@2:	call	NEXT_TOKEN
-	jb	@@4
+L_CODE0_E7B0:	call	NEXT_TOKEN
+	jb	R_CODE0_E7F8
 	add	si, 2
 	push	ss
 	pop	es
-	mov	di, 7408h
+	mov	di, V_7408
 	mov	cx, 4
 	repne scasw
-	jne	@@3
-	sub	di, 740Ah
+	jne	L_CODE0_E7E1
+	sub	di, V_7408+2
 	jmp	word ptr [di+V_2440]
-	or	byte ptr ds:[V_6E05], 2
-	jmp	@@2
-	and	byte ptr ds:[V_6E05], 0FBh
-	jmp	@@2
-	or	byte ptr ds:[V_6E05], 4
-	jmp	@@2
+R_CODE0_E7CC:	or	byte ptr ds:[V_6E05], 2
+	jmp	L_CODE0_E7B0
+R_CODE0_E7D3:	and	byte ptr ds:[V_6E05], 0FBh
+	jmp	L_CODE0_E7B0
+R_CODE0_E7DA:	or	byte ptr ds:[V_6E05], 4
+	jmp	L_CODE0_E7B0
 ; PARSE_VALUE, PARSE_COUNT: an operand that must be a number (or a positive count): "Need
 ; expression" when missing.
-@@3:	call	NOT_A_NAME
+L_CODE0_E7E1:	call	NOT_A_NAME
 	je	L_CODE0_E782
 	mov	word ptr ds:[V_72F4], dx
 	call	NEXT_TOKEN
-	jb	@@4
+	jb	R_CODE0_E7F8
 	cmp	ax, word ptr ds:[V_7408]
 	jne	L_CODE0_E782
 	add	si, 2
-@@4:	mov	word ptr ds:[V_72F0], si
-@@5:	call	NEXT_TOKEN
-	jb	@@6
+R_CODE0_E7F8:	mov	word ptr ds:[V_72F0], si
+@@1:	call	NEXT_TOKEN
+	jb	@@2
 	add	si, 2
-	jmp	@@5
-@@6:	mov	word ptr ds:[V_72F2], si
+	jmp	@@1
+@@2:	mov	word ptr ds:[V_72F2], si
 	mov	ax, word ptr ds:[V_7352]
 	call	EMIT_STARTUP
 	test	byte ptr ds:[V_6E05], 2
-	je	@@7
+	je	@@3
 	call	PUT_HEX_WORD
-	mov	si, 24C2h
+	mov	si, V_24C2
 	call	sub_CODE0_1DAC
-@@7:	call	PUT_HEX_WORD
+@@3:	call	PUT_HEX_WORD
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	mov	si, 247Ah
-	jne	@@8
-	mov	si, 2485h
-@@8:	call	sub_CODE0_1DAC
+	mov	si, V_247A
+	jne	@@4
+	mov	si, V_2485
+@@4:	call	sub_CODE0_1DAC
 	cmp	word ptr ds:[V_72F4], 0
-	je	@@10
+	je	@@6
 	call	PUT_HEX_WORD
-	mov	si, 2490h
+	mov	si, V_2490
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	jne	@@9
-	mov	si, 249Eh
-@@9:	call	sub_CODE0_1DAC
-@@10:	call	PUT_HEX_WORD
+	jne	@@5
+	mov	si, V_249E
+@@5:	call	sub_CODE0_1DAC
+@@6:	call	PUT_HEX_WORD
 	testflag	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
-	mov	si, 2448h
-	jne	@@11
-	mov	si, 245Bh
-@@11:	call	COPY_STRING_NO_END
+	mov	si, V_2448
+	jne	@@7
+	mov	si, V_245B
+@@7:	call	COPY_STRING_NO_END
 	cmp	word ptr ds:[V_72F4], 0
-	je	@@12
-	mov	si, 246Eh
+	je	@@8
+	mov	si, V_246E
 	call	COPY_STRING_NO_END
 	mov	ax, word ptr ds:[V_72F0]
 	cmp	ax, word ptr ds:[V_72F2]
-	je	@@12
+	je	@@8
 	mov	al, 2Ch
 	stosb
-@@12:	mov	si, word ptr ds:[V_72F0]
+@@8:	mov	si, word ptr ds:[V_72F0]
 	mov	bx, word ptr ds:[V_72F2]
 	call	sub_CODE0_1E01
 	call	EMIT_EPILOG
 	cmp	word ptr ds:[V_72F4], 0
-	je	@@13
+	je	@@9
 	call	PUT_HEX_WORD
-	mov	si, 24ACh
+	mov	si, V_24AC
 	call	sub_CODE0_1DBF
 	push	dx
 	call	PUT_HEX_WORD
-	mov	si, 24B7h
+	mov	si, V_24B7
 	call	sub_CODE0_1DBF
 	call	NAME_SYMBOL
 	pop	ax
 	mov	es, ax
 	mov	ax, dx
 	call	SET_TEXT_EQUATE
-@@13:	jmp	EMIT_PROLOG
+@@9:	jmp	EMIT_PROLOG
 sub_CODE0_E8AF:	testflag	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@1
 	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], 8
@@ -5161,12 +5177,12 @@ sub_CODE0_E8BC:	call	NEXT_TOKEN
 	ret
 @@9:	push	si
 	call	PUT_HEX_WORD
-	mov	si, 24F0h
+	mov	si, V_24F0
 	call	sub_CODE0_1DBF
 	call	NAME_SYMBOL
 	mov	word ptr ds:[V_7300], dx
 	call	PUT_HEX_WORD
-	mov	si, 24E5h
+	mov	si, V_24E5
 	call	sub_CODE0_1DBF
 	call	NAME_SYMBOL
 	mov	word ptr ds:[V_72FE], dx
@@ -5195,12 +5211,12 @@ sub_CODE0_E9AB:	call	PUT_HEX_WORD
 @@2:	mov	ax, word ptr ds:[REG_EBX]
 	jmp	short @@4
 @@3:	mov	ax, word ptr ds:[REG_BX]
-@@4:	mov	si, 24FCh
+@@4:	mov	si, V_24FC
 	jmp	short @@8
 @@5:	mov	ax, word ptr ds:[REG_EBX]
 	jmp	short @@7
 @@6:	mov	ax, word ptr ds:[REG_BX]
-@@7:	mov	si, 2511h
+@@7:	mov	si, V_2511
 @@8:	cmp	word ptr ds:[V_72FA], 0
 	jne	@@9
 	mov	word ptr ds:[V_72FA], ax
@@ -5208,7 +5224,7 @@ sub_CODE0_E9AB:	call	PUT_HEX_WORD
 	mov	si, word ptr ds:[ITEM_NAME_SYMBOL]
 	mov	bx, word ptr ds:[ITEM_NAME_TOKEN]
 	call	sub_CODE0_1E01
-	mov	si, 2509h
+	mov	si, V_2509
 	jmp	sub_CODE0_1DAC
 L_CODE0_EA0D:	mov	word ptr ds:[V_7302], ax
 	call	DIRECTIVE_START
@@ -5256,7 +5272,7 @@ WARNING_CLASS:	call	NEXT_TOKEN
 	mov	cx, 10h
 	repne scasw
 	jne	@@2
-	sub	di, 73D2h
+	sub	di, WARNING_SLOTS+2
 	mov	ax, word ptr [di+WARNING_CLASS_BITS]
 	ret
 @@1:	mov	ax, 0FFFFh
@@ -5341,7 +5357,7 @@ PARSE_LANGUAGE:	mov	al, byte ptr ds:[MODEL_AND_LANGUAGE]
 	mov	di, LANGUAGE_SLOTS
 	repne scasw
 	jne	@@1
-	sub	di, 73F2h
+	sub	di, LANGUAGE_SLOTS+2
 	shr	di, 1
 	mov	al, byte ptr [di+LANGUAGE_CODES]
 	and	byte ptr ds:[PARSED_LANGUAGE], not MODELF_LANGUAGE
@@ -5610,7 +5626,7 @@ sub_CODE0_ED90:	push	si
 	mov	word ptr ds:[ITEM_TYPE_STRUC], ax
 	mov	byte ptr ds:[ITEM_TYPE_CODE], bl
 	mov	bx, word ptr ds:[V_7278]
-	db	0FFh, 0D7h
+	call	di
 	mov	word ptr ds:[V_7278], bx
 	ret
 @@3:	jmp	short sub_CODE0_EE54

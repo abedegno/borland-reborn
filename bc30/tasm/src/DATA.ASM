@@ -46,16 +46,17 @@ DGROUP	group	DATA,BSS,STK
 	public	INIT_MEMORY_FLAGS, INIT_STRUC_TYPE, INIT_TOKEN_POS, INIT_VALUE_LEFT
 	public	ITEM_BRACKET_COUNT, ITEM_COUNT, ITEM_COUNT_GIVEN, ITEM_NAME_SYMBOL, ITEM_NAME_TOKEN
 	public	ITEM_PTR_KIND, ITEM_TYPE_CODE, ITEM_TYPE_STRUC, ITEM_TYPE_SYMBOL, KEPT_OPERAND_LEFT
-	public	KEPT_OPERAND_NEXT, KEYWORD_DATA_AREA, KIND_ITEM_WRITTEN, KW_ABS, KW_AND, KW_CODEPTR
-	public	KW_COLON, KW_COMMA, KW_DATAPTR, KW_DB, KW_DD, KW_DOLLAR, KW_DOT, KW_DOT_TYPE, KW_DUP
-	public	KW_DW, KW_EQUALS, KW_HIGH, KW_LARGE, KW_LBRACKET, KW_LOW, KW_LPAREN, KW_MINUS, KW_NOT
-	public	KW_NOTHING, KW_OFFSET, KW_OR, KW_PLUS, KW_PROC, KW_PTR, KW_RBRACKET, KW_RPAREN
-	public	KW_SHORT, KW_SMALL, KW_ST, KW_SYMTYPE, KW_TYPE, KW_USES, KW_XOR, LANGUAGE_SLOTS
-	public	LAST_HANDLE_TABLE, LEFT_OPERAND, LEXER_FLAGS, LIDATA_BLOCK_HEADER, LIDATA_LEAF_HEADER
-	public	LIDATA_RECORD_OPEN, LINES_ODD_EPILOG, LINES_RECORD_OPEN, LINE_BUFFER
-	public	LINE_FULLY_TOKENIZED, LINE_GROUP, LINE_NUMBER, LINE_OFFSET, LINE_SCAN_POS
-	public	LINE_SEGMENT, LINE_SOURCE, LINE_SOURCE_FILE, LINE_START_LOCATION, LINE_STATUS_FLAGS
-	public	LINE_STREAM_BLOCK, LINNUM_GROUP_INDEX, LINUM_FIELD, LISTCTL_DEPTH, LISTING_CODE_AREA
+	public	KEPT_OPERAND_NEXT, KEYWORD_DATA_AREA, KEYWORD_LISTS, KIND_ITEM_WRITTEN, KW_ABS, KW_AND
+	public	KW_CODEPTR, KW_COLON, KW_COMMA, KW_DATAPTR, KW_DB, KW_DD, KW_DOLLAR, KW_DOT
+	public	KW_DOT_TYPE, KW_DUP, KW_DW, KW_EQUALS, KW_HIGH, KW_LARGE, KW_LBRACKET, KW_LOW
+	public	KW_LPAREN, KW_MINUS, KW_NOT, KW_NOTHING, KW_OFFSET, KW_OR, KW_PLUS, KW_PROC, KW_PTR
+	public	KW_RBRACKET, KW_RPAREN, KW_SHORT, KW_SMALL, KW_ST, KW_SYMTYPE, KW_TYPE, KW_USES
+	public	KW_XOR, LANGUAGE_SLOTS, LAST_HANDLE_TABLE, LEFT_OPERAND, LEXER_FLAGS
+	public	LIDATA_BLOCK_HEADER, LIDATA_LEAF_HEADER, LIDATA_RECORD_OPEN, LINES_ODD_EPILOG
+	public	LINES_ODD_EPILOG_LOCALS, LINES_RECORD_OPEN, LINE_BUFFER, LINE_FULLY_TOKENIZED
+	public	LINE_GROUP, LINE_NUMBER, LINE_OFFSET, LINE_SCAN_POS, LINE_SEGMENT, LINE_SOURCE
+	public	LINE_SOURCE_FILE, LINE_START_LOCATION, LINE_STATUS_FLAGS, LINE_STREAM_BLOCK
+	public	LINNUM_GROUP_INDEX, LINUM_FIELD, LISTCTL_DEPTH, LISTING_CODE_AREA
 	public	LISTING_CONTROL_STACK, LISTING_DATA_AREA, LISTING_FILE_COUNT, LISTING_FILE_OPEN
 	public	LISTING_FLAGS, LIST_AT_PAGE_TOP, LIST_BANNER_PTR, LIST_BUFFER_BYTES, LIST_BUFFER_PARAS
 	public	LIST_CODE_FIELD, LIST_ERROR_FIELD, LIST_FILE_HANDLE, LIST_FILE_NAME
@@ -99,8 +100,8 @@ DGROUP	group	DATA,BSS,STK
 	public	SOURCE_FILE_CALLBACK, SOURCE_FILE_COUNT, SOURCE_FILE_INDEX_COUNT, SOURCE_FILE_NAME
 	public	SOURCE_FILE_NAME_PTR, SOURCE_LINE_NUMBER, SOURCE_LIST_HEAD, SOURCE_LIST_TAIL
 	public	SOURCE_NAME_PTR, SOURCE_PARAS_LEFT, SOURCE_POOL_LEFT, SOURCE_POOL_SEG
-	public	SOURCE_READ_SIZE, SOURCE_STATE, SPARE_FILE_HANDLES, STARTUP_CODE_PARAS
-	public	STARTUP_CODE_SEGMENT, STARTUP_NAME, STARTUP_SEEN, START_LIST_FLAGS
+	public	SOURCE_READ_SIZE, SOURCE_STATE, SPARE_FILE_HANDLES, STACK_AREA, STACK_END, STACK_LIMIT
+	public	STARTUP_CODE_PARAS, STARTUP_CODE_SEGMENT, STARTUP_NAME, STARTUP_SEEN, START_LIST_FLAGS
 	public	STATEMENT_DISPATCHER, STATEMENT_HANDLER_TABLE, STATEMENT_KEYWORDS, STATEMENT_NAME_POS
 	public	STATEMENT_NAME_SYMBOL, STATEMENT_RESTART_POS, STRING_VALUE, STRUCTURE_STACK
 	public	STRUC_IS_UNION, STRUC_KIND, STRUC_SIZE_SO_FAR, STRUC_START_LOCATION, SUBTITLE_FIELD
@@ -122,24 +123,27 @@ DGROUP	group	DATA,BSS,STK
 	public	TXT_MOV_DS_AX, TXT_MOV_SP_BP, TXT_POP, TXT_POP_AX, TXT_POP_BP, TXT_POP_DS, TXT_PUSH
 	public	TXT_PUSH_BP, TXT_PUSH_DS, TXT_SUB_BP_2, TXT_SUB_SP, TXT_XCHG_AX_AX, TYPE_NAMES
 	public	TYPE_SLOTS, USED_386, USES_COUNT, USES_REGISTERS, VERSION_EQU_MAJOR, VERSION_EQU_MINOR
-	public	VERSION_EQU_TEXT, V_25E6, V_2BBC, V_3EDE, V_3F32, V_4104, V_4106, V_4108, V_411A
-	public	V_411C, V_4124, V_42B2, V_42C8, V_4308, V_5712, V_5714, V_571F, V_5722, V_5728, V_572A
-	public	V_572C, V_572E, V_5730, V_5732, V_5754, V_57E6, V_57E8, V_57EA, V_57EC, V_57EE, V_57F0
-	public	V_57F2, V_57F4, V_57F6, V_57F8, V_57FA, V_57FC, V_57FE, V_5804, V_580E, V_5C10, V_5C12
-	public	V_5C14, V_5C16, V_5C18, V_5C1A, V_5C1C, V_5C1E, V_5C20, V_5C22, V_5C24, V_5C26, V_6C50
-	public	V_6DA8, V_6DC4, V_6DCA, V_6DCC, V_6DCE, V_6DEC, V_6DF6, V_6E05, V_6E06, V_6F08, V_6F0A
-	public	V_6F0C, V_6F12, V_6F34, V_6F36, V_6F38, V_6F42, V_6F4A, V_6F4B, V_6F4C, V_6F50, V_6F51
+	public	VERSION_EQU_TEXT, V_25E6, V_2A32, V_2A7A, V_2B0B, V_2B81, V_2B90, V_2B92, V_2B96
+	public	V_2B9A, V_3EDE, V_3F32, V_40A2, V_4104, V_4106, V_4108, V_411A, V_411C, V_4124, V_42B2
+	public	V_42C8, V_4308, V_5712, V_5714, V_5717, V_571F, V_5722, V_5728, V_572A, V_572C, V_572E
+	public	V_5730, V_5732, V_5754, V_57E6, V_57E8, V_57EA, V_57EC, V_57EE, V_57F0, V_57F2, V_57F4
+	public	V_57F6, V_57F8, V_57FA, V_57FC, V_57FE, V_5804, V_580E, V_580F, V_5C10, V_5C12, V_5C14
+	public	V_5C16, V_5C18, V_5C1A, V_5C1C, V_5C1E, V_5C20, V_5C22, V_5C24, V_5C26, V_6C50, V_6DA8
+	public	V_6DC4, V_6DCA, V_6DCC, V_6DCE, V_6DEC, V_6DF6, V_6E05, V_6E06, V_6F08, V_6F0A, V_6F0C
+	public	V_6F12, V_6F14, V_6F34, V_6F36, V_6F38, V_6F42, V_6F4A, V_6F4B, V_6F4C, V_6F50, V_6F51
+	public	V_7184, V_7188, V_718C, V_718E, V_71D8, V_71DA, V_71DC, V_71DE, V_71E4, V_71E6, V_71E8
 	public	V_721C, V_721E, V_7220, V_7222, V_7223, V_7224, V_722A, V_722C, V_722D, V_722E, V_722F
 	public	V_7230, V_7232, V_7234, V_7235, V_7236, V_723E, V_7242, V_724C, V_7256, V_7266, V_7268
-	public	V_726A, V_726B, V_726C, V_7278, V_727E, V_7290, V_72D2, V_72D4, V_72D6, V_72D8, V_72DA
-	public	V_72DB, V_72DD, V_72E0, V_72E2, V_72E4, V_72E6, V_72E8, V_72EA, V_72EC, V_72EE, V_72F0
-	public	V_72F2, V_72F4, V_72F6, V_72F8, V_72FA, V_72FC, V_72FE, V_7300, V_7302, V_7306, V_7318
-	public	V_731A, V_7322, V_732A, V_732C, V_732E, V_7332, V_7336, V_7338, V_7344, V_7346, V_7348
-	public	V_734A, V_734C, V_734E, V_7350, V_7352, V_7354, V_7356, V_7358, V_735A, V_735C, V_735E
-	public	V_7360, V_7362, V_7378, V_737C, V_737E, V_73C0, V_7408, V_7426, V_7428, V_742E, V_7474
-	public	V_747C, V_7498, V_749A, WARNING_FLAGS, WARNING_SLOTS, WORDSIZE_TEXT, XREF_FIELD
-	public	XREF_FIELD_WIDTH, XREF_FILE_NAME, XREF_FILE_NAME_PTR, XREF_POOL_LEFT, XREF_POOL_NEXT
-	public	XREF_RECORD_START, XREF_SOURCE_NUMBER, XREF_TREE_PARENT, XREF_TREE_ROOT
+	public	V_726A, V_726B, V_726C, V_726F, V_7278, V_727E, V_7290, V_72D2, V_72D4, V_72D6, V_72D8
+	public	V_72DA, V_72DB, V_72DD, V_72E0, V_72E2, V_72E4, V_72E6, V_72E8, V_72EA, V_72EC, V_72EE
+	public	V_72F0, V_72F2, V_72F4, V_72F6, V_72F8, V_72FA, V_72FC, V_72FE, V_7300, V_7302, V_7306
+	public	V_7318, V_731A, V_7322, V_732A, V_732C, V_732E, V_7332, V_7336, V_7338, V_7344, V_7346
+	public	V_7348, V_734A, V_734C, V_734E, V_7350, V_7352, V_7354, V_7356, V_7358, V_735A, V_735C
+	public	V_735E, V_7360, V_7362, V_7378, V_737C, V_737E, V_73C0, V_73C2, V_7408, V_7410, V_7422
+	public	V_7426, V_7428, V_742E, V_7430, V_7440, V_7442, V_7474, V_747C, V_7498, V_749A
+	public	WARNING_FLAGS, WARNING_SLOTS, WORDSIZE_TEXT, XREF_FIELD, XREF_FIELD_WIDTH
+	public	XREF_FILE_NAME, XREF_FILE_NAME_PTR, XREF_POOL_LEFT, XREF_POOL_NEXT, XREF_RECORD_START
+	public	XREF_SOURCE_NUMBER, XREF_TREE_PARENT, XREF_TREE_ROOT
 	extrn	DIR_ALIGN:near, DIR_ASSUME:near, DIR_CODESEG:near, DIR_COMM:near, DIR_COMMENT:near
 	extrn	DIR_CONST:near, DIR_DATASEG:near, DIR_DB:near, DIR_DD:near, DIR_DISPLAY:near
 	extrn	DIR_DOSSEG:near, DIR_DOT_ALPHA:near, DIR_DOT_SEQ:near, DIR_DOT_TFCOND:near
@@ -232,16 +236,18 @@ DGROUP	group	DATA,BSS,STK
 	extrn	NAMED_LABEL:near, NAMED_MACRO:near, NAMED_PROC:near, NAMED_RECORD:near
 	extrn	NAMED_SEGMENT:near, NAMED_SIZESTR:near, NAMED_STRUC:near, NAMED_SUBSTR:near
 	extrn	NAMED_UNION:near, PROLOG_NORMAL:near, PROLOG_ODDFAR:near, PROLOG_ODDNEAR:near
-	extrn	PROLOG_WINDOWS:near, QDEBUG_C:near, R_CODE0_B513:near, R_CODE0_B521:near
-	extrn	R_CODE0_B52F:near, R_CODE0_B534:near, R_CODE0_B539:near, R_CODE0_B551:near
-	extrn	R_CODE0_B68E:near, R_CODE0_BADF:near, R_CODE0_BAE4:near, R_CODE0_BAE9:near
-	extrn	R_CODE0_BAEE:near, R_CODE0_BAF3:near, R_CODE0_BAF8:near, R_CODE0_BB12:near
-	extrn	R_CODE0_BB1F:near, R_CODE0_BDB7:near, R_CODE0_C5D8:near, R_CODE0_C82F:near
-	extrn	R_CODE0_C8C3:near, R_CODE0_C8ED:near, R_CODE0_CC67:near, R_CODE0_CE1C:near
-	extrn	R_CODE0_D3DD:near, R_CODE0_D5F7:near, R_CODE0_D63E:near, R_CODE0_DEBE:near
-	extrn	R_CODE0_E182:near, R_CODE0_E188:near, R_CODE0_E2C1:near, R_CODE0_E340:near
-	extrn	R_CODE0_E3E3:near, R_CODE0_E3E9:near, R_CODE0_E420:near, R_CODE0_E426:near
-	extrn	R_CODE0_E52C:near, R_CODE0_E532:near, SYMBOLS_INIT:far
+	extrn	PROLOG_WINDOWS:near, QDEBUG_C:near, R_CODE0_A0A0:near, R_CODE0_A0A9:near
+	extrn	R_CODE0_A0B2:near, R_CODE0_A0BB:near, R_CODE0_A0C4:near, R_CODE0_A0CD:near
+	extrn	R_CODE0_B513:near, R_CODE0_B521:near, R_CODE0_B52F:near, R_CODE0_B534:near
+	extrn	R_CODE0_B539:near, R_CODE0_B551:near, R_CODE0_B68E:near, R_CODE0_BADF:near
+	extrn	R_CODE0_BAE4:near, R_CODE0_BAE9:near, R_CODE0_BAEE:near, R_CODE0_BAF3:near
+	extrn	R_CODE0_BAF8:near, R_CODE0_BB12:near, R_CODE0_BB1F:near, R_CODE0_BDB7:near
+	extrn	R_CODE0_C5D8:near, R_CODE0_C82F:near, R_CODE0_C8C3:near, R_CODE0_C8ED:near
+	extrn	R_CODE0_CC67:near, R_CODE0_CE1C:near, R_CODE0_D3DD:near, R_CODE0_D5F7:near
+	extrn	R_CODE0_D63E:near, R_CODE0_DEBE:near, R_CODE0_E182:near, R_CODE0_E188:near
+	extrn	R_CODE0_E2C1:near, R_CODE0_E340:near, R_CODE0_E3E3:near, R_CODE0_E3E9:near
+	extrn	R_CODE0_E420:near, R_CODE0_E426:near, R_CODE0_E52C:near, R_CODE0_E532:near
+	extrn	SYMBOLS_INIT:far
 DATA	segment byte public 'DATA'
 	extrn	LAYOUT_PAGE_HEADINGS:byte, LIST_TEXTS_END:byte
 ; LISTING_DATA_AREA: Pairs of far pointers to areas ASSEMBLE_INIT gives to the heap
@@ -255,7 +261,7 @@ LISTING_CODE_AREA	dd	LIST_INIT, SYMBOLS_INIT
 ; one word to a line: on one line TASM emits these forward references' DGROUP fixups in another
 ; order, which changes the EXE header's relocation table
 ; KEYWORD_DATA_AREA: the keyword lists: free once the keywords are in the hash table
-KEYWORD_DATA_AREA	dw	DGROUP:V_2BBC
+KEYWORD_DATA_AREA	dw	DGROUP:KEYWORD_LISTS
 	dw	DGROUP
 	dw	DGROUP:COMMAND_TAIL_PTR
 	dw	DGROUP
@@ -321,11 +327,11 @@ CPU_EQU_VALUE_TEXT	db	'0101H', 0
 ; NAMED_STATEMENT_TABLE: Jump table of handlers for statements whose name comes first, such as name
 ; EQU and name SIZESTR.
 NAMED_STATEMENT_TABLE	dw	offset NAMED_SIZESTR, offset NAMED_CATSTR, offset NAMED_SUBSTR, offset NAMED_INSTR
-	db	0C4h, 0A0h, 0C4h, 0A0h
+	dw	offset R_CODE0_A0C4, offset R_CODE0_A0C4
 	dw	offset NAMED_COLON, offset NAMED_EQUALS
-	db	0A0h, 0A0h, 0A9h, 0A0h, 0B2h, 0A0h
+	dw	offset R_CODE0_A0A0, offset R_CODE0_A0A9, offset R_CODE0_A0B2
 	dw	offset NAMED_EQU
-	db	0BBh, 0A0h, 0CDh, 0A0h
+	dw	offset R_CODE0_A0BB, offset R_CODE0_A0CD
 	dw	offset NAMED_PROC, offset NAMED_ENDP, offset NAMED_LABEL, offset NAMED_SEGMENT
 	dw	offset ENDS_STATEMENT, offset NAMED_GROUP, offset NAMED_MACRO
 	dw	offset DIR_STRUC
@@ -500,35 +506,20 @@ STATEMENT_HANDLER_TABLE	dw	offset DIR_COMMENT
 	dw	offset DIR_UDATASEG, offset DIR_FARDATA, offset DIR_UFARDATA, offset DIR_STARTUPCODE
 	dw	offset DIR_MODEL
 	dw	offset DIR_CONST, offset DIR_DOT_ALPHA, offset DIR_DOT_SEQ
-	db	4, 0
-	db	'@', 0
-	db	'Dt', 11h, 0, 0, 0
-	db	'J', 0
-	db	'Bt', 12h, 0, 0, 0
-	db	'f', 0
-	db	'8t', 17h, 0, 0, 0
-	db	'f', 0
-	db	'8t', 17h, 0, 0, 0
-	db	'h', 0
-	db	'@t', 14h, 0, 0, 0
-	db	'h', 0
-	db	'@t', 14h, 0, 0, 0
-	db	'j', 0
-	db	'@t', 14h, 0, 0, 0
-	db	'j', 0
-	db	'@t', 14h, 0, 0, 0
-	db	'n', 0
-	db	'8t', 1Bh, 0
-	db	'"', 0
-	db	0DEh, 3, '"', 0
-	db	0DEh, 3, '"', 0
-	db	0DEh, 3, '"', 0
-	db	0DEh, 3, '"', 0
-	db	0A0h, 3, '"', 0
-	db	0A0h, 3, '"', 0
-	db	0B4h, 3, '"', 0
-	db	0BCh, 3, '"', 0
-	db	0DEh, 3
+V_2A32	dw	4, 40h, DGROUP:KW_COLON, 11h
+	dw	0, 4Ah, DGROUP:V_7442, 12h
+	dw	0, 66h, DGROUP:NAMED_SLOTS, 17h
+	dw	0, 66h, DGROUP:NAMED_SLOTS, 17h
+	dw	0, 68h, DGROUP:V_7440, 14h
+	dw	0, 68h, DGROUP:V_7440, 14h
+	dw	0, 6Ah, DGROUP:V_7440, 14h
+	dw	0, 6Ah, DGROUP:V_7440, 14h
+	dw	0, 6Eh, DGROUP:NAMED_SLOTS, 1Bh
+V_2A7A	dw	22h, 3DEh, 22h, 3DEh
+	dw	22h, 3DEh, 22h, 3DEh
+	dw	22h, 3A0h, 22h, 3A0h
+	dw	22h, 3B4h, 22h, 3BCh
+	dw	22h, 3DEh
 
 ; PROCBEGIN_NAME: The names of the source records the generated lines are read from: PROCBEGIN
 ; (entry code), PROCEND (exit code), STARTUP (STARTUPCODE), END (END @Startup).
@@ -544,10 +535,16 @@ TXT_XCHG_AX_AX	db	9, 'XCHG', 9, 'AX,AX', 0Dh
 TXT_INC_BP	db	9, 'INC', 9, 'BP', 0Dh
 TXT_MOV_DS_AX	db	9, 'MOV', 9, 'DS,AX', 0Dh
 TXT_SUB_SP	db	9, 'SUB', 9, 'SP,'
-	db	'0', 4, 0E8h, 'm', 2, 'h', 0
+	db	'0', 4
+	dw	DGROUP:PROC_LOCAL_SIZE
+	db	2, 'h', 0
 TXT_ENTERW	db	9, 'ENTERW', 9
-	db	'0', 4, 0E8h, 'm', 2, 'h,0', 0
-	db	9, 'ENTERD', 9, '0', 4, 0E8h, 'm', 2, 'h,0', 0
+	db	'0', 4
+	dw	DGROUP:PROC_LOCAL_SIZE
+	db	2, 'h,0', 0
+V_2B0B	db	9, 'ENTERD', 9, '0', 4
+	dw	DGROUP:PROC_LOCAL_SIZE
+	db	2, 'h,0', 0
 TXT_PUSH	db	9, 'PUSH', 9, 0
 	db	0
 
@@ -576,12 +573,13 @@ TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh
 ; "RET" plus a tab (TXT_RET, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
 TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh
 TXT_LEAVEW	db	9, 'LEAVEW', 0Dh
-	db	9, 'LEAVED', 0Dh
+V_2B81	db	9, 'LEAVED', 0Dh
 TXT_POP	db	9, 'POP', 9, 0
 	db	0
-	db	'f+q+', 0, 0
-	db	'y+', 0, 0
-	db	81h, '+', 0, 0
+V_2B90	dw	DGROUP:TXT_MOV_SP_BP
+V_2B92	dw	DGROUP:TXT_POP_BP, 0
+V_2B96	dw	DGROUP:TXT_LEAVEW, 0
+V_2B9A	dw	DGROUP:V_2B81, 0
 
 ; EPILOG_LOCALS_LINES: SUB BP,2 and MOV SP,BP: the start of a far WINDOWS procedure's exit when it
 ; has locals (EPILOG_WINDOWS).
@@ -589,13 +587,14 @@ EPILOG_LOCALS_LINES	dw	DGROUP:TXT_SUB_BP_2, DGROUP:TXT_MOV_SP_BP, 0
 
 ; EPILOG_WINDOWS_LINES: The Windows exit code.
 EPILOG_WINDOWS_LINES	dw	DGROUP:TXT_POP_DS
-	dw	DGROUP:TXT_POP_BP, DGROUP:TXT_DEC_BP, 0, DGROUP:TXT_MOV_SP_BP
+	dw	DGROUP:TXT_POP_BP, DGROUP:TXT_DEC_BP, 0
+LINES_ODD_EPILOG_LOCALS	dw	DGROUP:TXT_MOV_SP_BP
 ; LINES_ODD_EPILOG: the epilog of the ODDNEAR and ODDFAR types
 LINES_ODD_EPILOG	dw	DGROUP:TXT_POP_BP, DGROUP:TXT_DEC_BP, 0
 
 ; EPILOG_HANDLERS: The exit code handler for each prolog type.
 EPILOG_HANDLERS	dw	offset EPILOG_NORMAL, offset EPILOG_WINDOWS, offset EPILOG_ODDNEAR, offset EPILOG_ODDFAR
-V_2BBC	db	8, '.ERRDIFI'
+KEYWORD_LISTS	db	8, '.ERRDIFI'
 	db	8, '.ERRIDNI'
 
 ; STATEMENT_KEYWORDS: the keywords, each its length (or 80h and one character) then its letters, as
@@ -889,6 +888,7 @@ TOTAL_FATAL_ERRORS	equ	$-71
 SOURCE_NAME_PTR	equ	$-69
 SOURCE_FILE_COUNT	equ	$-67
 LISTING_FILE_COUNT	equ	$-65
+V_40A2	equ	$-63
 	db	33 dup (0)
 RESPONSE_STACK_END	db	0, 0
 V_4104	db	0, 0
@@ -1060,7 +1060,8 @@ V_5712	db	2 dup (?)
 V_5714	db	1 dup (?)
 ; LINE_FULLY_TOKENIZED: Set when the whole line has been tokenized so SKIP_REST_OF_LINE does
 ; nothing.
-LINE_FULLY_TOKENIZED	db	0Ah dup (?)
+LINE_FULLY_TOKENIZED	db	2 dup (?)
+V_5717	db	8 dup (?)
 V_571F	db	3 dup (?)
 V_5722	db	2 dup (?)
 ; SPARE_FILE_HANDLES: Count of file handles DOS_INIT could open, up to 16, used to limit open source
@@ -1114,7 +1115,8 @@ V_5804	db	2 dup (?)
 SOURCE_POOL_SEG	db	2 dup (?)
 SOURCE_POOL_LEFT	db	2 dup (?)
 SOURCE_FILE_CALLBACK	db	4 dup (?)
-V_580E	db	402h dup (?)
+V_580E	db	1 dup (?)
+V_580F	db	401h dup (?)
 V_5C10	db	2 dup (?)
 V_5C12	db	2 dup (?)
 V_5C14	db	2 dup (?)
@@ -1274,7 +1276,8 @@ V_6F0C	db	2 dup (?)
 ; LINE_START_LOCATION: Location counter at the start of the current line, kept for the multipass
 ; list.
 LINE_START_LOCATION	db	4 dup (?)
-V_6F12	db	22h dup (?)
+V_6F12	db	2 dup (?)
+V_6F14	db	20h dup (?)
 V_6F34	db	2 dup (?)
 V_6F36	db	2 dup (?)
 V_6F38	db	2 dup (?)
@@ -1336,9 +1339,13 @@ REG_CH	db	2 dup (?)
 REG_DH	db	2 dup (?)
 REG_BH	db	2 dup (?)
 REG_EAX	db	2 dup (?)
-REG_ECX	db	4 dup (?)
-REG_EBX	db	4 dup (?)
-REG_EBP	db	22h dup (?)
+REG_ECX	db	2 dup (?)
+V_7184	db	2 dup (?)
+REG_EBX	db	2 dup (?)
+V_7188	db	2 dup (?)
+REG_EBP	db	2 dup (?)
+V_718C	db	2 dup (?)
+V_718E	db	1Eh dup (?)
 REG_AX	db	2 dup (?)
 REG_CX	db	2 dup (?)
 REG_DX	db	2 dup (?)
@@ -1355,7 +1362,14 @@ REG_DS	db	6 dup (?)
 ; ES, CS, FS, GS
 SEGMENT_SYMBOLS	db	0Ch dup (?)
 EMU_FIWRQQ	db	2 dup (?)
-EMU_FIDRQQ	db	18h dup (?)
+EMU_FIDRQQ	db	2 dup (?)
+V_71D8	db	2 dup (?)
+V_71DA	db	2 dup (?)
+V_71DC	db	2 dup (?)
+V_71DE	db	6 dup (?)
+V_71E4	db	2 dup (?)
+V_71E6	db	2 dup (?)
+V_71E8	db	6 dup (?)
 SYMBOL_ADD	db	2 dup (?)
 SYMBOL_SUB	db	2 dup (?)
 SYMBOL_CMP	db	2 dup (?)
@@ -1421,7 +1435,8 @@ V_726A	db	1 dup (?)
 V_726B	db	1 dup (?)
 V_726C	db	1 dup (?)
 WORDSIZE_TEXT	db	1 dup (?)
-MODEL_TEXT	db	2 dup (?)
+MODEL_TEXT	db	1 dup (?)
+V_726F	db	1 dup (?)
 ITEM_NAME_SYMBOL	db	2 dup (?)
 ITEM_NAME_TOKEN	db	2 dup (?)
 ; ITEM_TYPE_SYMBOL: Symbol of the type given to the current item, checked for an illegal forward
@@ -1565,18 +1580,24 @@ V_737C	db	2 dup (?)
 V_737E	db	22h dup (?)
 END_NAME	label	byte
 QDEBUG_SLOTS	db	20h dup (?)
-V_73C0	db	10h dup (?)
+V_73C0	db	2 dup (?)
+V_73C2	db	0Eh dup (?)
 WARNING_SLOTS	db	20h dup (?)
 LANGUAGE_SLOTS	db	10h dup (?)
 PROLOG_SLOTS	db	8 dup (?)
-V_7408	db	1Ch dup (?)
+V_7408	db	8 dup (?)
+V_7410	db	12h dup (?)
+V_7422	db	2 dup (?)
 SYM_MACRO	db	2 dup (?)
 V_7426	db	2 dup (?)
 V_7428	db	2 dup (?)
 SYM_IRPC	db	4 dup (?)
-V_742E	db	0Ah dup (?)
+V_742E	db	2 dup (?)
+V_7430	db	8 dup (?)
 ; NAMED_SLOTS: The keywords that can follow a name, from SIZESTR, CATSTR, SUBSTR and INSTR on.
-NAMED_SLOTS	db	0Ch dup (?)
+NAMED_SLOTS	db	8 dup (?)
+V_7440	db	2 dup (?)
+V_7442	db	2 dup (?)
 KW_COLON	db	2 dup (?)
 KW_EQUALS	db	2 dup (?)
 KW_DB	db	2 dup (?)
@@ -1627,9 +1648,6 @@ TASM_VERSION	db	2 dup (?)
 MODULE_NAME_PTR	db	2 dup (?)
 SOURCE_FILE_NAME_PTR	db	2 dup (?)
 OBJ_FILE_NAME_PTR	db	2 dup (?)
-BSS	ends
-
-STK	segment byte stack 'STACK'
 LIST_FILE_NAME_PTR	db	2 dup (?)
 XREF_FILE_NAME_PTR	db	2 dup (?)
 ; INIT_MEMORY_FLAGS: Start-up flags for ASSEMBLE_INIT: bit 0 no listing for this or any later file,
@@ -1638,7 +1656,15 @@ INIT_MEMORY_FLAGS	db	1 dup (?)
 ; LISTING_FILE_OPEN: Set while a listing or cross reference file is open so a fatal error closes it.
 LISTING_FILE_OPEN	db	1 dup (?)
 OBJ_FILE_OPEN	db	1 dup (?)
-OBJ_FILE_WRITTEN	db	3F9h dup (?)
+OBJ_FILE_WRITTEN	db	1 dup (?)
+BSS	ends
+
+STK	segment byte stack 'STACK'
+; STACK_AREA: the program's stack, which MAIN.ASM's start-up code points SS:SP at (SP = STACK_END).
+; Its bottom bytes hold variables; STK is in DGROUP so their offsets are group offsets.
+STACK_AREA	db	40h dup (?)
+STACK_LIMIT	db	3C0h dup (?)
+STACK_END	label	byte
 STK	ends
 
 	end

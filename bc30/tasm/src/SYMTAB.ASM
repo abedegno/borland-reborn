@@ -11,8 +11,9 @@
 	public	HEADING_SEGMENTS, HEADING_STRUCTURES, HEADING_SYMBOLS, LIST_MESSAGE_LINE
 	public	LIST_RECORDED_ERRORS, LIST_SYMBOLS, LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE
 	public	LIST_WRITE_FIELD_LINE, NEW_XREF_ENTRY, NOTE_ALL_SYMBOL_NAMES, PUT_HEADING
-	public	R_C0F9B_14C8, R_C0F9B_150C, R_C0F9B_1557, SYMTAB_ALIAS, SYMTAB_EQUATE, SYMTAB_EXTERN
-	public	SYMTAB_FIELD_LINE, SYMTAB_FINISH_LINE, SYMTAB_HEX_VALUE, SYMTAB_LINE_OUT, SYMTAB_NAME
+	public	R_C0F9B_11DE, R_C0F9B_1229, R_C0F9B_1236, R_C0F9B_14C8, R_C0F9B_150C, R_C0F9B_1557
+	public	R_C0F9B_1562, SYMTAB_ALIAS, SYMTAB_EQUATE, SYMTAB_EXTERN, SYMTAB_FIELD_LINE
+	public	SYMTAB_FINISH_LINE, SYMTAB_HEX_VALUE, SYMTAB_LINE_OUT, SYMTAB_NAME
 	public	SYMTAB_NAME_NO_INDENT, SYMTAB_NEAR, SYMTAB_NUMBER, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT
 	public	SYMTAB_SEGMENT_LINE, SYMTAB_START, SYMTAB_STRUCTURE_LINE, SYMTAB_STRUC_NAME
 	public	SYMTAB_SYMBOL_LINE, SYMTAB_TEXT, SYMTAB_TYPE_NAME, SYMTAB_WRITE_LINE
@@ -55,9 +56,10 @@ C1455	ends
 	extrn	TXT_EXTERN:abs, TXT_GROUP:abs, TXT_GROUPS_SEGMENTS:abs, TXT_MACRO_NAME:abs
 	extrn	TXT_NEAR:abs, TXT_NUMBER:abs, TXT_RECORD_NAME:abs, TXT_STRUCTURE_NAME:abs
 	extrn	TXT_SYMBOL_NAME:abs, TXT_TEXT:abs, TXT_TYPE_OFFSET:abs, TXT_TYPE_VALUE:abs
-	extrn	TXT_VIRT:abs, TXT_WIDTH_SHIFT:abs, V_42C8:abs, XREF_FIELD:abs, XREF_POOL_LEFT:abs
-	extrn	XREF_POOL_NEXT:abs, XREF_RECORD_START:abs, XREF_SOURCE_NUMBER:abs
-	extrn	XREF_TREE_PARENT:abs, XREF_TREE_ROOT:abs
+	extrn	TXT_VIRT:abs, TXT_WIDTH_SHIFT:abs, V_0470:abs, V_04FE:abs, V_052F:abs, V_0625:abs
+	extrn	V_062D:abs, V_42C8:abs, XREF_FIELD:abs, XREF_POOL_LEFT:abs, XREF_POOL_NEXT:abs
+	extrn	XREF_RECORD_START:abs, XREF_SOURCE_NUMBER:abs, XREF_TREE_PARENT:abs
+	extrn	XREF_TREE_ROOT:abs
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 CODE0	ends
@@ -426,9 +428,9 @@ sub_C0F9B_113E:	call	far ptr FAR_SEGMENT_LOCATION
 ; structure, a record, and a segment or group (SYMTAB_SECTIONS: kind, heading, writer).
 SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	mov	si, 11DEh
+	mov	si, offset R_C0F9B_11DE
 	jmp	L_C0F9B_1A5B
-	mov	word ptr ds:[LIST_VALUE], ax
+R_C0F9B_11DE:	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[V_42C8], dx
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl
 	mov	word ptr ds:[SYMTAB_SYMBOL_INFO], cx
@@ -442,7 +444,7 @@ SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	pop	ax
 	and	ah, ah
 	je	@@1
-	mov	si, 470h
+	mov	si, V_0470
 	call	COPY_STRING
 	jmp	short @@2
 @@1:	call	SYMTAB_HEX_VALUE
@@ -457,14 +459,14 @@ SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	call	far ptr sub_C0F9B_6196
 	call	far ptr sub_C0F9B_6167
 @@3:	jmp	SYMTAB_LINE_OUT
-	call	SYMTAB_FINISH_LINE
+R_C0F9B_1229:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
-	mov	si, 1236h
+	mov	si, offset R_C0F9B_1236
 	jmp	L_C0F9B_1A20
 ; SYMTAB_MEMBER_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
 ; through the stub SYMTAB_MEMBER_LINE_STUB). It writes the member ES's name indented one column, its
 ; type (BL), its offset DX:AX in hex and, for a Struct type, the name of the structure CX. Far.
-	mov	word ptr ds:[LIST_VALUE], ax
+R_C0F9B_1236:	mov	word ptr ds:[LIST_VALUE], ax
 	mov	word ptr ds:[LIST_VALUE+2], dx
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl
 	mov	word ptr ds:[SYMTAB_SYMBOL_INFO], cx
@@ -767,7 +769,7 @@ R_C0F9B_14C8:	mov	si, TXT_NUMBER
 	call	far ptr sub_C0F9B_6196
 	call	far ptr sub_C0F9B_6167
 	ret
-SYMTAB_NUMBER:	mov	si, 625h
+SYMTAB_NUMBER:	mov	si, V_0625
 	call	COPY_STRING
 	call	BUFFER_ADVANCE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
@@ -779,7 +781,7 @@ SYMTAB_NUMBER:	mov	si, 625h
 	mov	cx, 1
 	call	PUT_HEX
 	jmp	BUFFER_ADVANCE
-R_C0F9B_150C:	mov	si, 62Dh
+R_C0F9B_150C:	mov	si, V_062D
 	call	COPY_STRING
 	jmp	BUFFER_ADVANCE
 ; SYMTAB_EQUATE: "Number" and the equate's value (FAR_LOAD_EQUATE_VALUE) as the symbol-table line's
@@ -815,7 +817,7 @@ R_C0F9B_1557:	mov	bx, LIST_TEXT_FIELD
 	mov	si, TXT_MACRO_NAME
 	call	PUT_HEADING
 	jmp	HEADING_CREF
-	mov	bx, LIST_TEXT_FIELD
+R_C0F9B_1562:	mov	bx, LIST_TEXT_FIELD
 	mov	si, TXT_STRUCTURE_NAME
 	call	PUT_HEADING
 HEADING_MACROS:	mov	bx, LIST_CODE_FIELD
@@ -823,10 +825,10 @@ HEADING_MACROS:	mov	bx, LIST_CODE_FIELD
 	call	PUT_HEADING
 	jmp	HEADING_CREF
 HEADING_STRUCTURES:	mov	bx, LIST_TEXT_FIELD
-	mov	si, 4FEh
+	mov	si, V_04FE
 	call	PUT_HEADING
 	mov	bx, LIST_CODE_FIELD
-	mov	si, 52Fh
+	mov	si, V_052F
 	call	PUT_HEADING
 	jmp	HEADING_CREF
 HEADING_RECORDS:	mov	bx, LIST_TEXT_FIELD

@@ -11,15 +11,30 @@ Turbo Assembler 3.0, 115,471 bytes. The 26 modules in [src/](src/) rebuild it by
 | Build | **byte-identical** to the original: header, code, data and the order of the relocations |
 | Code that is as in 2.51 | about 29,000 of 35,800 instructions. They have 2.51's names and comments |
 | Code that is new or changed | about 6,700 instructions. **Not finished:** many still have provisional names, which give only a place |
-| Changes of size | **Not yet possible.** Some addresses in the new code and tables are still written as numbers |
+| Changes of size | **Possible.** Copies with bytes added in 35 places still work like Borland's (see [Changing the source](#changing-the-source)) |
 
 Provisional names are `sub_SEGMENT_OFFSET` (routines), `L_` and `R_` (places that are jumped to, or are in a table) and `V_OFFSET`
-(variables and tables in DGROUP). Comments that came from 2.51 have not all been checked against 3.0's code yet.
+(variables and tables in DGROUP). Some names that came from 2.51 are on the wrong routine, because the table of statements moved:
+`DIR_MODEL`, for example, is `EXITCODE`. Comments that came from 2.51 have not all been checked against 3.0's code yet.
 
 ## Building
 
 Install Borland C++ 3.0 with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md)), then run `make tasm` in
 `bc30` (or `../../.venv/bin/python tools/build.py`). It takes about five seconds.
+
+## Changing the source
+
+`make tasm-padtest` in `bc30` builds copies of TASM with bytes added at the start of each module's code, in the data and in the
+variables, and compares what they write with what Borland's TASM writes, for eight command lines on the sources in
+[tests/](tests/) and in 2.51's tests. If an address were still written as a number, a padded copy would go wrong. It takes about ten
+seconds. All of these gave the same 26 files as the original:
+
+- 1 to 11 bytes, 16 bytes, and about 300 bytes, in many places at once;
+- 2 bytes in one place at a time, for each of the 35 places.
+
+As a larger check, two padded copies also assembled the 26 modules of this directory. All the objects and listings were the same as
+Borland's, apart from the time of day in the listings. The tests do not reach every routine, so an address in a rarely used one could
+still be a number.
 
 ## What is new in 3.0
 
@@ -55,7 +70,7 @@ Inside, most routines now report an error in the carry flag, and several codes w
   | 9 | `DATA` |
 
   The borders between 6 and 7 and between 7 and 8 are the least certain.
-- **The program starts in the middle.** `start` is in the third module (`NAMES.ASM`), not in `MAIN.ASM`.
+- **The program starts in the middle.** `start` is in the third module (`DOSCALLS.ASM`), not in `MAIN.ASM`.
 - **Segments do not begin on paragraphs.** The second code segment goes on where the first one ends, inside a paragraph.
 - **External names declared late.** TASM moves the relocation of a far call when it reads the call before the name's `extrn`. Three
   names, in `NAMES.ASM` and `OPERTEXT.ASM`, are therefore declared at the end of the file, and `LOCATION.ASM` has its part of the
