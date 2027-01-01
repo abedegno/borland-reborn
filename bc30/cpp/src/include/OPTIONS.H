@@ -39,6 +39,10 @@ extern byte DS_IS_NOT_SS;               /* -m!: as in -ms! */
 extern byte ASSEMBLY_OUTPUT;            /* in BCC -S */
 extern byte COMPILE_VIA_ASSEMBLY;       /* -B */
 extern byte OPTION_UNDERSCORES;         /* -u */
+extern char far *CODE_SEGMENT_OPTION, far *CODE_GROUP_OPTION, far *CODE_CLASS_OPTION;   /* -z..., names of segments */
+extern char far *DATA_SEGMENT_OPTION, far *DATA_GROUP_OPTION, far *DATA_CLASS_OPTION;
+extern char far *BSS_SEGMENT_OPTION, far *BSS_GROUP_OPTION, far *BSS_CLASS_OPTION;
+extern char far *FAR_SEGMENT_OPTION, far *FAR_GROUP_OPTION, far *FAR_CLASS_OPTION;
 extern char far *OPTION_OUTPUT_DIR;     /* -n */
 extern char far *OPTION_OUTPUT_NAME;    /* -o */
 extern char far *INCLUDE_GIVEN;         /* "g" after -I */
@@ -59,6 +63,12 @@ extern byte AUTO_FAR_DATA;              /* -Ff */
 extern unsigned FAR_DATA_THRESHOLD;     /* -Ff=n */
 extern byte MEMBER_POINTERS;            /* -Vm: what a pointer to a member can point to */
 extern byte EXACT_MEMBER_POINTERS;      /* -Vmp */
+extern byte DEEP_VIRTUAL_BASES;         /* -Vv */
+extern byte THIS_SIZED_BASES;           /* -Vb */
+extern byte PASCAL_THIS_FIRST;          /* -Vp */
+extern byte NO_HIDDEN_MEMBERS;          /* -Vc */
+extern byte CLASS_ARGUMENTS_BY_ADDRESS; /* -Va */
+extern byte VTABLE_POINTER_LAST;        /* -Vt */
 extern byte TEMPLATE_MODE;              /* -Jg: 1 -Jgd, 2 -Jgx */
 extern byte SMART_DLL_OPTION;           /* -WDs in part: __DLLSMALL__ */
 

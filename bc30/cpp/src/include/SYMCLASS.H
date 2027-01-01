@@ -11,6 +11,7 @@
 #define SC_TYPEDEF      8
 #define SC_ENUM_CONST   9
 #define SC_INTRINSIC    10
+#define SC_TAG          11              /* of a struct, union, class or enum */
 #define SC_DECL_REGISTER 13             /* the word register, before there is a symbol */
 #define SC_MEMBER       14
 #define SC_REGISTER     15

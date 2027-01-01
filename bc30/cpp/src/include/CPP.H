@@ -53,7 +53,11 @@ extern byte SS_EQUALS_DS;
 
 extern byte OPERATOR_HAS_EFFECT[];
 
-#define STACK_LIMIT     0x3BDC          /* the lowest SP that the functions that call themselves accept */
+#ifdef BCC                              /* the lowest SP that the functions that call themselves accept */
+#define STACK_LIMIT     0x985C
+#else
+#define STACK_LIMIT     0x3BDC
+#endif
 
 /* memory that stays to the end of the file; the size goes in CX. In the compiler, which can write this memory to a file with
    precompiled headers, a byte before each record says what it is; it goes in AL. */
@@ -66,6 +70,7 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, byte what, 
 void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count);	/* fills COUNT: how many of SIZE behind HEADER */
 #endif
 #define KEEP_TYPE       2
+#define KEEP_PARAM      4
 #define KEEP_BASE_NAME  5
 #define KEEP_TOKENS     10
 #define KEEP_FILE_NAME  11
@@ -109,7 +114,7 @@ TYPE far pascal NEW_FUNCTION_TYPE(TYPE result, struct Param far *params, byte co
 TYPE far pascal NEW_POINTER_TYPE(TYPE target, int kind, int qualifiers, char far *base, byte mode);
 TYPE far pascal NEW_ENUM_TYPE(void);
 TYPE far pascal NEW_STRUCT_TYPE(unsigned flags);
-TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, byte flags);
+TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, int flags);
 int far pascal MEMBER_PTR_SIZE(TYPE type);
 int far pascal TYPES_COMPATIBLE(TYPE a, TYPE b, byte strict);
 int far pascal IS_MEMORY_REFERENCE(EXPR value);

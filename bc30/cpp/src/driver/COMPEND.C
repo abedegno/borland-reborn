@@ -10,13 +10,22 @@
 #include "CPP.H"
 #include "MEMORY.H"
 #include "OPTIONS.H"
+#ifdef BCC
+#include "TOKEN.H"
+#include "COMPILER.H"
+#endif
 
 /* what follows Symbol.storage */
 #define MEMBER_FLAGS(symbol)    (symbol)->more_flags
 #define MEMBER_STATIC           8
 #define MEMBER_OVERLOADED       4       /* probably: the symbol only leads to the functions of this name */
+#ifdef BCC
+#define NEXT_OVERLOADED(symbol) (*(SYMBOL far *) ((char far *) (symbol) + 0x2C))
+#define FIRST_FUNCTION(symbol)  (*(SYMBOL far *) ((char far *) (symbol) + 0x23))
+#else
 #define NEXT_OVERLOADED(symbol) (*(SYMBOL far *) ((char far *) (symbol) + 0x28))        /* of a member */
 #define FIRST_FUNCTION(symbol)  (*(SYMBOL far *) ((char far *) (symbol) + 0x1F))        /* of a name outside a class */
+#endif
 
 extern int FILE_JOB;
 
@@ -64,14 +73,104 @@ SYMBOL far pascal FUNCTION_OF_NAME(SYMBOL symbol)
     return 0;
 }
 
+#ifdef BCC
+/* goes over all names of the file: the last warnings about them, and room for the variables that have no value */
+static void near pascal FINISH_SYMBOLS(void)
+{
+    SYMBOL symbol;
+    TYPE type;
+    SYMBOL variable;
+    TYPE variable_type;
+    int segment;
+
+    for (symbol = ALL_SYMBOLS; symbol; symbol = NEXT_IN_FILE(symbol)) {
+        if (symbol->flags & 0x8000)
+            continue;
+        type = symbol->type;
+        switch ((signed char) symbol->storage) {
+        case SC_TAG:
+            if (type->kind == TK_STRUCT && AS_STRUCT(type)->size == 0 && !CPLUSPLUS)
+                REPORT_SYMBOL_WARNING(MSG_UNDEFINED_STRUCT_WARNING, symbol);
+            break;
+        case SC_EXTERN:
+            if (!(symbol->flags & SYMF_SIZE_UNKNOWN))
+                continue;
+            if (TYPE_SIZE(type) != 0)
+                continue;
+            symbol->flags &= ~SYMF_SIZE_UNKNOWN;
+            continue;
+        case SC_STATIC:
+        case SC_BLOCK_STATIC:
+            if (!(symbol->flags & SYMF_USED)) {
+                if (CPLUSPLUS) {
+                    if (symbol->type->kind != TK_FUNCTION || !(FUNCTION_FLAGS(symbol) & 0x1010)) {
+                        REPORT_WARNING(MSG_DECLARED_NOT_USED, (char far *) SPELL_SYMBOL(symbol));
+                        (void) 0;       /* match: a statement without effect, so that the two calls keep their own ends */
+                    }
+                } else
+                    REPORT_SYMBOL_WARNING(MSG_DECLARED_NOT_USED, symbol);
+            }
+            /* and then it is as a global name */
+        case SC_GLOBAL:
+            if (symbol->flags & SYMF_ASSIGNED)
+                continue;
+            if (type->kind == TK_FUNCTION) {
+                if (!(symbol->flags & SYMF_USED))
+                    continue;
+                if (CPLUSPLUS)
+                    REPORT_ERROR(MSG_UNDEFINED_SYMBOL, (char far *) SPELL_SYMBOL(symbol));
+                else
+                    REPORT_SYMBOL_ERROR(MSG_UNDEFINED_SYMBOL, symbol);
+                continue;
+            }
+            if (symbol->segment == -1) {
+                variable_type = symbol->type;
+                if (symbol->flags & SYMF_FAR) {
+                    if (variable_type->kind == TK_ARRAY && variable_type->attributes & TA_HUGE_ARRAY)
+                        segment = DEFINE_ARRAY_SEGMENTS(variable_type);
+                    else
+                        segment = DEFINE_FAR_SEGMENT(TYPE_SIZE(variable_type));
+                } else
+                    segment = BSS_SEGMENT;
+                symbol->segment = segment;
+            }
+            RESERVE_VARIABLE(symbol);
+            break;
+        case SC_ENUM_CONST:             /* or a const variable whose value is known: it is only stored when it is needed */
+            variable = symbol->owner;
+            if (!(variable->flags & SYMF_USED))
+                continue;
+            if (variable->flags & SYMF_ASSIGNED)
+                continue;
+            if (variable->storage == SC_STATIC && !(variable->flags & SYMF_ADDRESSED))
+                continue;
+            variable->flags |= SYMF_USED | SYMF_WARNED | SYMF_ASSIGNED;
+            SELECT_SEGMENT(variable->segment);
+            if (OPTION_ALIGN)
+                ALIGN_SEGMENT(TYPE_ALIGNMENT(variable->type));
+            PLACE_SYMBOL(variable);
+            EMIT_INITIALIZER_VALUE(MAKE_INT_CONSTANT(symbol->type, *(long far *) &symbol->value), 4);
+            break;
+        }
+    }
+}
+#endif
+
 void far pascal END_COMPILE(int failed)
 {
     unsigned long free = FREE_MEMORY();
 
     if (MIN_FREE_MEMORY > free)
         MIN_FREE_MEMORY = free;
+#ifdef BCC
+    if (!failed) {
+        BEGIN_OUTPUT();
+        FINISH_SYMBOLS();
+    }
+#else
     if (!failed)
         BEGIN_OUTPUT();
+#endif
     if (SESSION_PHASE == PHASE_OUTPUT)
         FINISH_OUTPUT(failed);
     END_BACKEND();

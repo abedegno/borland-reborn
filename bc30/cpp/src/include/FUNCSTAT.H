@@ -4,13 +4,19 @@
 struct FunctionState {
     SYMBOL symbol;
     char far *name;                     /* 4h */
-    char w8[7];
+    int blocks;                         /* 8h: what INIT_FUNCTION_STATE returned */
+    TYPE result;                        /* Ah */
+    byte returns_value;                 /* Eh: 1 and 2 when a return with or without a value has been seen (probably) */
     int returns_no_value;               /* Fh: #pragma warn -rvl for this one */
-    char w11[8];
+    int scope_block;                    /* 11h */
+    SYMBOL result_pointer;              /* 13h: the hidden parameter for a result in memory */
+    int weight;                         /* 17h: of the code that is being read, higher in loops */
     int file;                           /* 19h: where its declaration begins, for the debugger */
     int line;
     unsigned long position;
-    char w21[15];
+    char w21[8];
+    void far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
+    char w2D[3];
     byte made_by_compiler;              /* 30h: it is not in the source, and messages do not name it */
     char w31[6];
 };

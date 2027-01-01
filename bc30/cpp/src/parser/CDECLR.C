@@ -13,9 +13,19 @@
 #include "INPUT.H"
 #include "DECL.H"
 #include "EXPRPARS.H"
+#ifdef BCC
+#include "TYPES.H"
+#include "COMPILER.H"
+#endif
 
 /* with -b- an enumeration is a byte, and a local variable of it has a word for itself */
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
+
+#ifdef BCC
+enum ThisDistance { THIS_NEAR = DIST_NEAR, THIS_FAR = DIST_FAR };
+enum Context { LAST_CONTEXT = AFTER_CONVERSION };
+enum Bases { LAST_BASES = BASES_VIRTUAL };      /* BASES_... */
+#endif
 
 #define TEXT_ARRAY_BOUNDS 0x0E          /* for GET_TEXT */
 
@@ -30,6 +40,17 @@ extern void far *TOKEN_SCOPE;
 
 static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level);
 static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed);
+#ifdef BCC
+static struct Param far *near pascal ADD_PARAMETER(struct Param far *params, struct Param far *_ss *last, NAME name, TYPE type,
+                                                   int qualifiers);
+#endif
+
+/* in ANSI C and C++ the names of a prototype have a scope of their own */
+#ifdef BCC
+#define LEAVE_PROTOTYPE_SCOPE() if (in_scope) LEAVE_SCOPE()
+#else
+#define LEAVE_PROTOTYPE_SCOPE()
+#endif
 
 /* copies a struct Declaration; segment is the one of to, and from is in DS */
 #define COPY_DECLARATION(segment, to, from)                                 \
@@ -76,6 +97,9 @@ static DECLARATOR near pascal NEW_DECLARATOR(int kind, long count, DECLARATOR in
 TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
 {
     DECLARATOR inner;
+#ifdef BCC
+    int flags;
+#endif
     int convention;
 
     LAST_DECLARATION.convention = LAST_DECLARATION.distance = LAST_DECLARATION.mark = 0;
@@ -101,7 +125,9 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
             type = NEW_ARRAY_TYPE(declarator->count, type, declarator->flags);
         } else if (declarator->kind == TK_FUNCTION) {
             int distance;
+#ifndef BCC
             int flags;
+#endif
 
             distance = declarator->modifiers.distance;
             convention = declarator->modifiers.convention;
@@ -139,6 +165,14 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
                 break;
             }
             LAST_DECLARATION.mark = declarator->count;
+#ifdef BCC
+            if (type->kind == TK_STRUCT) {
+                if (CPLUSPLUS && AS_STRUCT(type)->flags & STF_ABSTRACT)
+                    REPORT_ERROR(MSG_ABSTRACT_CLASS, (char far *) SPELL_STRUCT(type));
+                else if (AS_STRUCT(type)->size == 0 && CPLUSPLUS && type == CLASS_BEING_DEFINED)
+                    CLASS_IN_ITS_FUNCTIONS = 1;
+            }
+#endif
             type = MAKE_FUNCTION_TYPE(type, declarator->extra, convention, flags);
         } else if (declarator->kind == TK_NEAR_PTR) {
             int qualifiers;
@@ -167,6 +201,61 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
             }
             if (declarator->count == 0)
                 type = MAKE_POINTER_TYPE(type, qualifiers, declarator->extra, declarator->modifiers.distance);
+#ifdef BCC
+            else {                      /* a pointer to a member */
+                TYPE owner;
+                int this_qualifiers;
+                enum Bases bases;
+                TYPE this_type;
+                int distance;
+                int warn;
+
+                owner = declarator->owner;
+                this_qualifiers = declarator->this_qualifiers;
+                if (type->kind == TK_FUNCTION) {
+                    if (declarator->owner->kind == TK_STRUCT)
+                        distance = AS_STRUCT(declarator->owner)->flags & (STF_HUGE | STF_FAR) ? THIS_FAR : THIS_NEAR;
+                    else
+                        distance = MODEL_FAR_DATA || DS_IS_NOT_SS ? THIS_FAR : THIS_NEAR;
+                    this_type = MAKE_POINTER_TYPE(declarator->owner, this_qualifiers & 3, 0, distance);
+                    ADD_FIRST_PARAMETER(type, KEYWORDS[TOK_THIS], this_type);
+                    switch (declarator->modifiers.distance) {
+                    case 0:
+                        if (MODEL_FAR_CODE)
+                            this_qualifiers |= MPF_FAR;
+                        break;
+                    case DIST_NEAR:
+                        break;
+                    case DIST_FAR:
+                        this_qualifiers |= MPF_FAR;
+                        break;
+                    default:
+                        REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
+                    }
+                } else if (declarator->modifiers.distance)
+                    REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
+                warn = 0;
+                bases = MEMBER_POINTERS;
+                if (MEMBER_POINTERS == 0) {
+                    if (AS_STRUCT(owner)->size) {
+                        if (AS_STRUCT(owner)->flags & STF_VIRTUAL_BASES)
+                            bases = BASES_VIRTUAL;
+                        else if (HAS_SEVERAL_BASES(owner))
+                            bases = BASES_MULTIPLE;
+                        else
+                            bases = BASES_SINGLE;
+                    } else {
+                        bases = BASES_VIRTUAL;
+                        warn = 1;
+                    }
+                }
+                if (type->kind != TK_FUNCTION && bases == BASES_MULTIPLE)
+                    bases = BASES_SINGLE;
+                type = NEW_MEMBER_PTR_TYPE(type, owner, bases, this_qualifiers);
+                if (warn)
+                    REPORT_WARNING(MSG_MAXIMUM_PRECISION, (char far *) SPELL_TYPE(type, 0));
+            }
+#endif
         } else {
             LAST_DECLARATION.convention = declarator->modifiers.convention;
             if (declarator->modifiers.distance == DIST_FAR || declarator->modifiers.distance == DIST_HUGE)
@@ -212,6 +301,33 @@ DECLARATOR far pascal PARSE_TYPE_NAME_DECLARATOR(void)
     return PARSE_DECLARATOR_TREE(0, -1);
 }
 
+#ifdef BCC
+/* the parameters of a function whose name has been read: an operator for a type */
+DECLARATOR far pascal PARSE_CONVERSION_PARAMETERS(void)
+{
+    DECLARATOR declarator;
+
+    DECLARATOR_CONTEXT = AFTER_CONVERSION;
+    declarator = PARSE_DECLARATOR_TREE(0, -1);
+    DECLARATOR_CONTEXT = 0;
+    LAST_DECLARATION = DECLARATION;
+    return declarator;
+}
+
+/* the type that a declarator makes of this one, and its name when it has one: a parameter of a template */
+TYPE far pascal PARSE_TEMPLATE_PARAMETER(TYPE type, NAME _ss *name)
+{
+    DECLARATOR declarator;
+
+    DECLARATOR_CONTEXT = 0;
+    declarator = PARSE_DECLARATOR_TREE(0, 0);
+    if (declarator == 0)
+        return 0;
+    *name = DECLARATION.name;
+    return BIND_DECLARATOR(declarator, type);
+}
+#endif
+
 /* level: 1 there must be a name, 0 there can be one, -1 there is none. Returns 0 after a mistake. */
 static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
 {
@@ -229,6 +345,9 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
     DECL_MODIFIERS.distance = DECL_MODIFIERS.convention = DECL_MODIFIERS.flags = 0;
     flags = 0;
     if (TOKEN.kind == TOK_STAR) {
+#ifdef BCC
+pointer:
+#endif
         NEXT_TOKEN();
         for (;; NEXT_TOKEN()) {
             switch (TOKEN.kind) {
@@ -255,6 +374,90 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
             return 0;
         return NEW_DECLARATOR(TK_NEAR_PTR, 0L, declarator, base, flags, modifiers);
     }
+#ifdef BCC
+    if (CPLUSPLUS) {
+        if (DECLARATOR_CONTEXT == AFTER_CONVERSION) {
+            DECLARATOR_CONTEXT = 0;
+            DECLARATION.qualifier = 0;
+            declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
+            goto parameters;
+        }
+        if (TOKEN.kind == TOK_AMPERSAND) {
+            flags = TA_REFERENCE;
+            goto pointer;
+        }
+        if (DECLARATOR_CONTEXT == IN_CONVERSION)
+            return NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
+        DECLARATION.qualifier = 0;
+        DECLARATION.name_kind = NAME_ORDINARY;
+        if (TOKEN.kind == TOK_QUALIFIED_IDENT || TOKEN.kind == TOK_IDENT) {
+            int next;
+
+            next = PEEK_TOKEN();
+            if (next == TOK_LT) {
+                SYMBOL symbol, expanded;
+                struct Token first;
+
+                symbol = TOKEN.kind == TOK_QUALIFIED_IDENT ? TOKEN.value.qualified.symbol : FIND_SYMBOL(TOKEN.value.name, 0);
+                if (symbol && symbol->storage == SC_TEMPLATE) {
+                    expanded = EXPAND_TEMPLATE(symbol, 1, 0);
+                    if (expanded == 0)
+                        return 0;
+                    TOKEN.value.qualified.owner = expanded->type;
+                    next = PEEK_TOKEN();
+                    if (next == TOK_SCOPE) {
+                        first = TOKEN;
+                        NEXT_TOKEN();
+                        NEXT_TOKEN();
+                        first.value.name = TOKEN.value.name;
+                        first.value.qualified.kind = TOKEN.kind;
+                        TOKEN = first;
+                    }
+                }
+            }
+            if (TOKEN.kind == TOK_QUALIFIED_IDENT || next == TOK_SCOPE) {
+                READ_QUALIFIED_NAME(0);
+                if (TOKEN.value.qualified.kind == TOK_STAR) {
+                    TYPE owner;
+                    int qualifiers;
+                    DECLARATOR member_pointer;
+                    int qualifier;
+
+                    owner = TOKEN.value.qualified.owner;
+                    NEXT_TOKEN();
+                    qualifiers = 0;
+                    for (;;) {
+                        if (TOKEN.kind == TOK_CONST)
+                            qualifier = TA_CONST;
+                        else if (TOKEN.kind == TOK_VOLATILE)
+                            qualifier = TA_VOLATILE;
+                        else
+                            break;
+                        if (qualifiers & qualifier)
+                            REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
+                        qualifiers |= qualifier;
+                        NEXT_TOKEN();
+                    }
+                    declarator = PARSE_DECLARATOR_TREE(names_allowed, level);
+                    if (declarator == 0)
+                        return 0;
+                    member_pointer = NEW_DECLARATOR(TK_NEAR_PTR, 1L, declarator, 0, qualifiers, modifiers);
+                    member_pointer->owner = owner;
+                    member_pointer->this_qualifiers = 0;
+                    return member_pointer;
+                }
+                DECLARATION.qualifier = TOKEN.value.qualified.owner;
+                if (TOKEN.value.qualified.kind == TOK_EOF) {
+                    REPORT_AND_SKIP(0);
+                    return 0;
+                }
+                TOKEN.kind = TOKEN.value.qualified.kind;
+                if (TOKEN.value.qualified.kind == TOK_IDENT && TOKEN.value.name == CONSTRUCTOR_NAME)
+                    DECLARATION.name_kind = NAME_CONSTRUCTOR;
+            }
+        }
+    }
+#endif
     DECLARATION.name = 0;
     if (TOKEN.kind == TOK_LPAREN) {
         if (DECLARATOR_CONTEXT == IN_NEW_BARE)
@@ -285,11 +488,25 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
         NEXT_TOKEN();
         declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
     } else if (CPLUSPLUS && level >= 0) {
+#ifdef BCC
+        if (TOKEN.kind == TOK_OPERATOR) {
+            if (!PARSE_OPERATOR_NAME())
+                return 0;
+        } else if (TOKEN.kind == TOK_TILDE) {
+            if (!PARSE_DESTRUCTOR_NAME(0))
+                return 0;
+        } else if (level > 0) {
+            REPORT_AND_SKIP(MSG_BAD_DECLARATION_END);
+            return 0;
+        }
+        declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
+#else
         if (level > 0) {
             REPORT_AND_SKIP(MSG_BAD_DECLARATION_END);
             return 0;
         } else
             declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
+#endif
     } else {
         if (level > 0) {
             REPORT_AND_SKIP(MSG_BAD_DECLARATION_END);
@@ -310,12 +527,54 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
             struct Param far *params;
             int function_flags;
             int mark;
+#ifdef BCC
+            SCOPE scope;
+            TYPE owner;
+#endif
             int qualifiers;
             enum StorageClass storage;
-            int is_pointer, this_qualifiers;
             struct Declaration saved;
 
+#ifdef BCC
+parameters:
+            if (CPLUSPLUS) {
+                switch (DECLARATOR_CONTEXT) {
+                case IN_NEW_BARE:
+                    return declarator;
+                case 0:
+                    /* "X a(...": parameters, or the values for a constructor? */
+                    if (level > 0 && DECL_TYPE && (DECL_TYPE->kind == TK_STRUCT || DECL_TYPE->kind == TK_TEMPLATE_PARAM)
+                        && DECLARATION.name && DECLARATION.name_kind == NAME_ORDINARY) {
+                        SCOPE outer_scope;
+                        TYPE outer_class;
+                        int is_list;
+
+                        outer_scope = LOOKUP_SCOPE;
+                        outer_class = LOOKUP_CLASS;
+                        if (DECLARATION.qualifier) {
+                            LOOKUP_CLASS = DECLARATION.qualifier;
+                            LOOKUP_SCOPE = CLASS_SCOPE(DECLARATION.qualifier);
+                        }
+                        is_list = IS_PARAMETER_LIST();
+                        if (DECLARATION.qualifier) {
+                            LOOKUP_CLASS = outer_class;
+                            LOOKUP_SCOPE = outer_scope;
+                        }
+                        if (!is_list)
+                            return declarator;
+                    }
+                }
+            }
+#endif
             NEXT_TOKEN();
+#ifdef BCC
+            scope = LOOKUP_SCOPE;
+            owner = LOOKUP_CLASS;
+            if (DECLARATION.qualifier) {
+                LOOKUP_CLASS = DECLARATION.qualifier;
+                LOOKUP_SCOPE = CLASS_SCOPE(DECLARATION.qualifier);
+            }
+#endif
             COPY_DECLARATION(_SS, saved, DECLARATION);
             qualifiers = DECL_QUALIFIERS;
             storage = DECL_STORAGE;
@@ -327,8 +586,16 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
             list_kind = DECLARATION.param_list;
             mark = DECLARATION.mark;
             COPY_DECLARATION(_DS, DECLARATION, saved);
+#ifdef BCC
+            if (DECLARATION.qualifier) {
+                LOOKUP_CLASS = owner;
+                LOOKUP_SCOPE = scope;
+            }
+#endif
             NEXT_TOKEN();
             if (CPLUSPLUS) {
+                int is_pointer, this_qualifiers;
+
                 is_pointer = declarator && declarator->kind == TK_NEAR_PTR && declarator->count;
                 if (PARAMETER_DEPTH == 1 || is_pointer) {
                     this_qualifiers = 0;
@@ -417,14 +684,65 @@ static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
     return declarator;
 }
 
+#ifdef BCC
+/* puts a parameter at the end of the list, and returns the list */
+static struct Param far *near pascal ADD_PARAMETER(struct Param far *params, struct Param far *_ss *last, NAME name, TYPE type,
+                                                   int qualifiers)
+{
+    struct Param far *param;
+
+    if (name)
+        for (param = params; param; param = param->next)
+            if (param->name == name) {
+                REPORT_MULTIPLE_DECLARATION(name);
+                return param;           /* bug, only read in the code: the parameters before it are lost */
+            }
+    if (type) {
+        if (type->kind == TK_ARRAY) {
+            int distance = 0;
+
+            if (type->attributes & TA_HUGE_ARRAY)
+                distance = DIST_HUGE;
+            type = MAKE_POINTER_TYPE(type->target, qualifiers & 3, 0, distance);
+        } else if (type->kind == TK_FUNCTION)
+            type = MAKE_POINTER_TYPE(type, 0, 0, 0);
+        else if (type->kind == TK_STRUCT && CPLUSPLUS) {
+            if (AS_STRUCT(type)->flags & STF_ABSTRACT)
+                REPORT_ERROR(MSG_ABSTRACT_CLASS, (char far *) SPELL_STRUCT(type));
+            else if (AS_STRUCT(type)->size == 0 && type == CLASS_BEING_DEFINED)
+                CLASS_IN_ITS_FUNCTIONS = 1;
+        }
+    }
+    param = KEEP_ALLOC(PARAM_RECORD_SIZE, KEEP_PARAM);
+    param->wC = qualifiers & 8 ? 0xFE : 0xFF;
+    param->wD = 0xFF;
+    param->next = 0;
+    param->name = name;
+    param->type = type;
+    param->qualifiers = qualifiers & 3;
+    if (*last)
+        (*last)->next = param;
+    else
+        params = param;
+    *last = param;
+    return params;
+}
+#endif
+
 /* what stands between the parentheses, up to ) itself. DECLARATION.param_list says what was there. The types are only checked:
    CPP makes no list of them. */
 static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed)
 {
     struct Param far *params, far *last;
+#ifdef BCC
+    struct Param far *declared;         /* the last one that has a symbol: default values can use the names before them */
+#endif
     DECLARATOR declarator;
     TYPE type;
     NAME name;
+#ifdef BCC
+    int in_scope;
+#endif
     int next;
 
     DECLARATION.mark = 0;
@@ -432,9 +750,20 @@ static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed)
         DECLARATION.param_list = CPLUSPLUS ? PARAMS_PROTOTYPE : PARAMS_NONE;
         return 0;
     }
+#ifdef BCC
+    params = last = declared = 0;
+#else
     params = last = 0;
+#endif
     if (TOKEN_IS_TYPE_START(TOKEN.kind) || TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
 types:
+#ifdef BCC
+        in_scope = 0;
+        if (LANGUAGE == LANG_ANSI || CPLUSPLUS) {
+            ENTER_SCOPE(SCOPE_PROTOTYPE, CURRENT_SCOPE);
+            in_scope = 1;
+        }
+#endif
         for (;;) {
             if (TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
                 NEXT_TOKEN();
@@ -443,6 +772,7 @@ types:
             }
             type = PARSE_DECL_SPECIFIERS();
             if (type == 0) {
+                LEAVE_PROTOTYPE_SCOPE();
                 DECLARATION.param_list = PARAMS_WRONG;
                 return 0;
             }
@@ -455,6 +785,7 @@ types:
             if (TOKEN.kind != TOK_COMMA && TOKEN.kind != TOK_RPAREN && TOKEN.kind != TOK_ASSIGN) {
                 declarator = PARSE_DECLARATOR_TREE(0, 0);
                 if (declarator == 0) {
+                    LEAVE_PROTOTYPE_SCOPE();
                     DECLARATION.param_list = PARAMS_WRONG;
                     return 0;
                 }
@@ -463,6 +794,53 @@ types:
                 if (DECLARATION.qualifier && CPLUSPLUS && name)
                     REPORT_NAME_ERROR(MSG_NAME_WITH_QUALIFIER, DECLARATION.name);
             }
+#ifdef BCC
+            if (type == BASIC_TYPES[TK_VOID]) {
+                if (TOKEN.kind == TOK_RPAREN && name == 0 && params == 0) {
+                    DECLARATION.param_list = PARAMS_PROTOTYPE;
+                    LEAVE_PROTOTYPE_SCOPE();
+                    return 0;
+                }
+                REPORT_ERROR(MSG_VOID_VALUE);
+            }
+            params = ADD_PARAMETER(params, &last, name, type, DECL_QUALIFIERS);
+            if (TOKEN.kind != TOK_COMMA) {
+                if (TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
+                    NEXT_TOKEN();
+                    DECLARATION.param_list = PARAMS_ELLIPSIS;
+                    break;
+                }
+                if (!CPLUSPLUS || TOKEN.kind != TOK_ASSIGN) {
+                    DECLARATION.param_list = PARAMS_PROTOTYPE;
+                    break;
+                } else {
+                    enum Context context;
+
+                    NEXT_TOKEN();
+                    if (declared == 0)
+                        declared = params;
+                    else
+                        declared = declared->next;
+                    for (;; declared = declared->next) {
+                        NAME name;
+
+                        name = declared->name;
+                        if (name && name != BLANK_NAME)
+                            DECLARE_SYMBOL(name, CURRENT_SCOPE, 0, SC_PARAM, declared->type, 0, 0);
+                        if (declared == last)
+                            break;
+                    }
+                    context = DECLARATOR_CONTEXT;
+                    PARSE_DEFAULT_ARGUMENT(last);
+                    DECLARATOR_CONTEXT = context;
+                    DECLARATION.mark = 1;
+                    if (TOKEN.kind != TOK_COMMA) {
+                        DECLARATION.param_list = PARAMS_PROTOTYPE;
+                        break;
+                    }
+                }
+            }
+#else
             if (TOKEN.kind != TOK_COMMA) {
                 if (TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
                     NEXT_TOKEN();
@@ -471,17 +849,20 @@ types:
                     DECLARATION.param_list = PARAMS_PROTOTYPE;
                 break;
             }
+#endif
             if (NEXT_TOKEN() == TOK_ELLIPSIS) {
                 NEXT_TOKEN();
                 DECLARATION.param_list = PARAMS_ELLIPSIS;
                 break;
             }
             if (!TOKEN_IS_TYPE_START(TOKEN.kind)) {
+                LEAVE_PROTOTYPE_SCOPE();
                 REPORT_AND_SKIP(TOKEN.kind == TOK_RPAREN ? MSG_DECLARATION_EXPECTED : MSG_PARENTHESIS_EXPECTED);
                 DECLARATION.param_list = PARAMS_WRONG;
                 return 0;
             }
         }
+        LEAVE_PROTOTYPE_SCOPE();
         if (TOKEN.kind != TOK_RPAREN) {
             REPORT_AND_SKIP(MSG_PARENTHESIS_EXPECTED);
             DECLARATION.param_list = PARAMS_WRONG;
@@ -510,6 +891,9 @@ types:
             DECLARATION.param_list = PARAMS_WRONG;
             return 0;
         }
+#ifdef BCC
+        params = ADD_PARAMETER(params, &last, TOKEN.value.name, 0, 0);
+#endif
         if (NEXT_TOKEN() == TOK_RPAREN)
             break;
         if (TOKEN.kind == TOK_COMMA)

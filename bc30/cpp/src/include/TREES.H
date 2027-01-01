@@ -48,7 +48,16 @@ struct Type {
 #define PM_STACK        3
 #define PM_DATA         4
 
-struct Param { struct Param far *next; NAME name; TYPE type; };
+struct Param {
+    struct Param far *next;
+    NAME name;
+    TYPE type;
+#ifdef BCC                              /* in C++ it is longer: PARAM_RECORD_SIZE */
+    byte wC, wD;
+    byte qualifiers;                    /* Eh: TA_CONST, TA_VOLATILE */
+    byte wF;
+#endif
+};
 
 struct StructType {                     /* longer in C++ */
     int kind;                           /* TK_STRUCT, for a union as well */
@@ -62,6 +71,16 @@ struct StructType {                     /* longer in C++ */
 /* StructType.flags */
 #define STF_HUGE        0x04            /* class huge */
 #define STF_FAR         0x08            /* class far */
+#define STF_UNION       0x01
+#define STF_CLASS       0x02
+#define STF_FAR_THIS    0x04            /* class far: far pointers to its objects; _export and huge have both of these */
+#define STF_FAR_OBJECT  0x08            /* class huge: and the objects in segments of their own */
+#define STF_EXPORT      0x10            /* class _export */
+#define STF_CONSTRUCTOR 0x20            /* it has one */
+#define STF_DESTRUCTOR  0x40
+#define STF_VIRTUAL_BASES 0x80
+#define STF_ABSTRACT    0x100
+#define STF_CONSTRUCTOR_RUNS 0x4000     /* probably: its constructor does more than set pointers to virtual functions */
 
 struct EnumType {
     int kind;
@@ -80,6 +99,9 @@ struct MemberPtrType {
     byte bases;                         /* Dh: 2 the class may have several bases, 3 virtual ones too */
 };
 
+#define ENUM_CONSTANTS(type)    (*(SYMBOL far *) &((struct EnumType far *) (type))->w4[0])     /* the first; then by Symbol.next */
+#define ENUM_TAG(type)          (*(SYMBOL far *) &((struct EnumType far *) (type))->w4[4])
+#define STRUCT_OPTIONS(type)    (*(int far *) ((char far *) (type) + 0x26))                    /* C++: STO_..., the options of -V */
 #define AS_STRUCT(type)         ((struct StructType far *) (type))
 #define AS_ENUM(type)           ((struct EnumType far *) (type))
 #define AS_MEMBER_PTR(type)     ((struct MemberPtrType far *) (type))
@@ -107,15 +129,27 @@ struct Symbol {
 };
 #ifdef BCC
 #define FUNCTION_FLAGS(symbol)  (*(unsigned far *) &(symbol)->next)      /* of a function that is not a member */
+#define MEMBER_OWNER(symbol)    (*(TYPE far *) ((char far *) (symbol) + 0x26))  /* of a member, its class */
+#define SYMBOL_SPACE(symbol)    (*(byte far *) &(symbol)->w1B)   /* SPACE_... */
+#define SPACE_TAG       1
+#define SPACE_LABEL     3
 #define TEMPLATE_VALUE(symbol)  (*(EXPR far *) (*(char far *far *) &(symbol)->value + 6))
 #endif
 
+#define SYMF_IN_NEAR_SEGMENT 0x04       /* reached with near pointers */
+#define NEXT_IN_SCOPE(symbol)   ((symbol)->owner)       /* the symbol declared before it in the same scope */
 #define SYMF_REGISTER   0x08            /* in a register, or wanted there */
 #define SYMF_FAR        0x10
 #define SYMF_ASSIGNED   0x20
 #define SYMF_WARNED     0x40            /* "Possible use of '%s' before definition" was given */
 #define SYMF_USED       0x80
 #define SYMF_ADDRESSED  0x100
+#define SYMF_SIZE_UNKNOWN 0x800         /* probably: it was declared when its type had no size */
+#define SYMF_PASCAL     0x400
+#define SYMF_REFERENCE_RESULT 0x1000    /* of a function type with TA_REFERENCE */
+#define SYMF_FASTCALL   0x2000
+#define SYMF_COMMON     0x4000          /* in a segment of its own, which several files can have */
+#define SYMF_NAMELESS   0x8000
 
 /* a node of an expression */
 struct Expr {

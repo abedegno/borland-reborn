@@ -58,8 +58,10 @@
 #define MSG_PARENTHESIS_EXPECTED 0xE6    /* ) expected */
 #define MSG_CONSTANT_REQUIRED   0xE9    /* Constant expression required */
 #define MSG_CONSTANT_TOO_LARGE  0xF8    /* Numeric constant too large */
+#define MSG_OVERLAYS_NEED_FAR_CODE 0x102   /* Overlays only supported in medium, large, and huge memory models */
 #define MSG_NONPORTABLE_POINTER_ERROR 0x108 /* Nonportable pointer conversion */
 #define MSG_POINTER_TO_REFERENCE 0x109    /* Cannot define a pointer or reference to a reference */
+#define MSG_ABSTRACT_CLASS      0x10A    /* Cannot create instance of abstract class '%s' */
 #define MSG_DIFFERENT_TYPES     0x10B    /* Two operands must evaluate to the same type */
 #define MSG_ALREADY_INCLUDED    0x10F    /* '%s' has already been included */
 #define MSG_SIZEOF_BITFIELD     0x114    /* sizeof may not be applied to a bit field */
@@ -71,10 +73,12 @@
 #define MSG_SIZE_UNKNOWN        0x137    /* Size of the type is unknown or zero */
 #define MSG_REFERENCE_TO_VOID   0x13E    /* void & is not a valid type */
 #define MSG_VOID_VALUE          0x140   /* Value of type void is not allowed */
+#define MSG_MODEL_NOT_FOR_WINDOWS 0x141    /* Cannot use tiny or huge memory model with Windows */
 #define MSG_AMBIGUOUS_OPERATORS 0x142    /* Ambiguous operators need parentheses */
 #define MSG_POSSIBLY_ASSIGNMENT 0x143    /* Possibly incorrect assignment */
 #define MSG_CONSTANT_IS_LONG    0x149    /* Constant is long */
 #define MSG_CONDITION_IS_ALWAYS 0x14A    /* Condition is always %s */
+#define MSG_DECLARED_NOT_USED   0x14B    /* '%s' is declared but never used */
 #define MSG_COMPARED_OUT_OF_RANGE 0x14C    /* Constant out of range in comparison */
 #define MSG_DIVISION_BY_ZERO    0x14E    /* Division by zero */
 #define MSG_SUPERFLUOUS_ADDRESS 0x151    /* Superfluous & with function */
@@ -88,5 +92,44 @@
 #define MSG_NONPORTABLE_POINTER 0x167   /* Nonportable pointer conversion */
 #define MSG_NONPORTABLE_COMPARISON 0x16F    /* Nonportable pointer comparison */
 #define MSG_SUSPICIOUS_POINTER  0x170   /* Suspicious pointer conversion */
+#define MSG_UNDEFINED_STRUCT_WARNING 0x172  /* Undefined structure '%s' */
+#define MSG_MAXIMUM_PRECISION   0x179   /* Maximum precision used for member pointer type '%s' */
 #define MSG_USED_UNDEFINED      0x173   /* Possible use of '%s' before definition */
+#define MSG_MAIN_RESULT         0x3C    /* main must have a return type of int */
+#define MSG_BITFIELD_TOO_LARGE  0x59    /* Bit field too large */
+#define MSG_BITFIELD_EMPTY      0x5A    /* Bit fields must contain at least one bit */
+#define MSG_BITFIELD_TYPE       0x5B    /* Bit fields must be signed or unsigned int */
+#define MSG_SEMICOLON_MISSING   0x6C    /* Declaration missing ; */
+#define MSG_DECLARATION_SYNTAX  0x6E    /* Declaration syntax error */
+#define MSG_NAME_MISSING        0x73    /* Need an identifier to declare */
+#define MSG_ENUM_SYNTAX         0x91    /* Enum syntax error */
+#define MSG_ENUM_VALUE_TOO_LARGE 0x92    /* The value for '%s' is not within the range of an int */
+#define MSG_EXTERN_WITH_VALUE   0x97    /* extern variable cannot be initialized */
+#define MSG_FUNCTION_IN_STRUCT  0x9E    /* Functions may not be part of a struct or union */
+#define MSG_MEMBER_NAMED_AS_CLASS 0xB9    /* Member '%s' has the same name as its class */
+#define MSG_IDENTIFIER_EXPECTED 0xD4    /* Identifier expected */
+#define MSG_BRACE_EXPECTED      0xD5    /* { expected */
+#define MSG_PARAMETER_WITHOUT_NAME 0xE1    /* Parameter %d missing name */
+#define MSG_NOTHING_DECLARED    0xEB    /* Declaration does not specify a tag or an identifier */
+#define MSG_NOT_A_MEMBER        0xED    /* '%s' is not a member of '%s' */
+#define MSG_NOT_IN_PARAMETERS   0xEF    /* '%s' is not a parameter */
+#define MSG_TYPE_NAME_EXPECTED  0xF3    /* Type name expected */
+#define MSG_MUST_BE_INITIALIZED 0xF4    /* %s variable '%s' must be initialized */
+#define MSG_OPERATOR_NOT_FUNCTION 0xFB    /* Operator must be declared as function */
+#define MSG_PARAMETER_TYPE      0x106    /* Type mismatch in parameter '%s' */
+#define MSG_REDECLARED_TYPE     0x10C    /* Type mismatch in redeclaration of '%s' */
+#define MSG_STRUCT_TOO_LARGE    0x11D    /* Structure size too large */
+#define MSG_MEMBER_INITIALIZED_TWICE 0x12F    /* Member '%s' is initialized more than once */
+#define MSG_FUNCTION_BY_TYPEDEF 0x131    /* Function definition cannot be a typedef'ed declaration */
+#define MSG_NOT_AN_ENUM_TAG     0x132    /* '%s' must be a previously defined enumeration tag */
+#define MSG_UNDEFINED_LABEL     0x133    /* Undefined label '%s' */
+#define MSG_SIZE_OF_UNKNOWN     0x134    /* Size of '%s' is unknown or zero */
+#define MSG_BITFIELD_TYPE_WARNING 0x146    /* Bit fields must be signed or unsigned int */
+#define MSG_NEAR_ARRAY          0x156    /* Array variable '%s' is near */
+#define MSG_RETURNS_MIXED       0x15B    /* Both return and return with a value used */
+#define MSG_USE_QUALIFIED_NAME  0x15C    /* Use qualified name to access nested type '%s' */
+#define MSG_NOT_INLINE          0x15D    /* Functions containing %s are not expanded inline */
+#define MSG_NO_RESULT           0x160    /* Function should return a value */
+#define MSG_OVERLOAD_OBSOLETE   0x162    /* overload is now unnecessary and obsolete */
+#define MSG_DECLARE_BEFORE_PROTOTYPE 0x166    /* Declare '%s' prior to use in prototype */
 #endif

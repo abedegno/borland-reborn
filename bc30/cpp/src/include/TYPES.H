@@ -9,6 +9,7 @@
 #define COMPARE_LOOSELY 3
 
 /* MemberPtrType.bases */
+#define BASES_SINGLE    1
 #define BASES_MULTIPLE  2
 #define BASES_VIRTUAL   3
 #define MPF_FAR         0x10            /* MemberPtrType.flags: for far functions */
