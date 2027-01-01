@@ -790,7 +790,7 @@ TEMPLATES	group	MEMBPTR_TEXT, TEMPLATE_TEXT
 		extrn	START_BACKEND:far
 		extrn	FINISH_OUTPUT:far
 		extrn	INIT_BACKEND:far
-		extrn	SUB_49_00AA:far
+		extrn	CLEAR_BACKEND_COUNTERS:far
 		extrn	END_BACKEND:far
 		extrn	CLEAR_FILE_STATE:far
 		extrn	INIT_WORDS:far

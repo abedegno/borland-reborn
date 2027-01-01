@@ -36,7 +36,7 @@ void far pascal DISPOSEBLOCK(struct Table far *table);
 
 /* Operations. Number n has its parts at 2 * n in five segments; NEXT_OPERATION is the number of the next one. The operands are
    numbers of other operations, a variable, or a value, as the flags of OPERATIONS say. */
-extern struct Table TABLE_8159;         /* not known yet */
+extern struct Table UNUSED_TABLE;         /* made and emptied with the others, but nothing is in it */
 extern struct Table TARGET_VARIABLES;         /* a word for every operation: 0 or a variable that is in use there (see VARUSES.C) */
 extern struct Table OPCODES, RIGHT_OPERANDS, OP_REGISTERS, LEFT_OPERANDS, OP_FLAG_WORDS;
 extern unsigned NEXT_OPERATION;

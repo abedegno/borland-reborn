@@ -409,7 +409,7 @@ void far pascal PROCESS_FILE(void);     /* all declarations to the end of the fi
 void far pascal LOAD_HEADER(void);      /* PCH.C: takes the precompiled header when there is one that fits */
 void far pascal START_BACKEND(char far *file);
 int far pascal SOURCE_FILE_NUMBER(void);       /* gives the present file a number for the debugger, probably */
-void far pascal sub_49_00AA(void);      /* clears 79 bytes at 8102h */
+void far pascal CLEAR_BACKEND_COUNTERS(void);      /* the variables of the back end from LAST_FILE_NUMBER on */
 
 /* what a #pragma says about the next function */
 extern byte SAVEREGS_PENDING, ARGSUSED_PENDING;

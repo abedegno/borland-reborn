@@ -55,6 +55,9 @@ cpp:
 bcc:
 	$(PYTHON) bcc/tools/build.py
 
+bcc-padtest:
+	$(PYTHON) bcc/tools/padtest.py
+
 cpp-padtest:
 	$(PYTHON) cpp/tools/padtest.py -j 5
 

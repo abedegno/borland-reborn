@@ -14,7 +14,7 @@ extern unsigned LAST_FILE_NUMBER;       /* 8102 */
 static int CURRENT_JOB, BACKEND_JOB;
 
 /* clears the numbers that are counted in a file */
-void far pascal sub_49_00AA(void)
+void far pascal CLEAR_BACKEND_COUNTERS(void)
 {
     RTL_MEMSET(&LAST_FILE_NUMBER, 0, 0x4F);
 }
@@ -28,7 +28,7 @@ void far pascal START_BACKEND(char far *file)
     INIT_TABLE(BLOCKS, 2);
     INIT_TABLE(BLOCK_DATA, 2);
     INIT_TABLE(BLOCK_INFOS, 2);
-    INIT_TABLE(TABLE_8159, 2);
+    INIT_TABLE(UNUSED_TABLE, 2);
     INIT_TABLE(OP_FLAG_WORDS, 2);
     INIT_TABLE(LEFT_OPERANDS, 2);
     INIT_TABLE(OP_REGISTERS, 2);

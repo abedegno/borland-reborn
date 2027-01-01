@@ -11,17 +11,23 @@ those of [`CPP.EXE`](../cpp), which is made from the same files, rebuild it byte
 | Build | **byte-identical** to the original: the stub, the header, all 69 segments, the 787 entries, the relocations and their order |
 | Language | C, except what was assembler in the original: the scanner, the built-in assembler, the start, the interrupt handlers, the small heap, long doubles |
 | Names and comments | Every file says what it is for, and every function and variable of its own has a name. The names are ours or 2.0's, as Borland's are lost |
-| Changes of size | Not tested yet |
+| Changes of size | **Possible.** Copies with bytes added in every C file and in 20 places of the assembler files write the same objects as Borland's |
+| It compiles itself | The built compiler makes the same objects from its own sources as Borland's |
 
 ## Building
 
 Install the toolchains with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md); Borland C++ 3.0 and 2.0, Turbo C++ 1.01,
 Turbo C 2.01 and Turbo C 1.5), then run `make bcc` in `bc30` (or `python3 tools/build.py`). It takes about half a minute.
 
+    make bcc-padtest                                                build copies of other sizes and compare what they do
     python3 tools/build.py CROSSJMP                                 compile one file again, and link
     cd ../cpp; ../../.venv/bin/python tools/match.py --bcc --all    compile every source and compare it with the program
     ../../.venv/bin/python tools/match.py --bcc CROSSJMP --dis all  show the differences in one file
     ../../.venv/bin/python tools/lift.py SEGMENT:OFFSET             print a function of the original in a short readable form
+
+`bcc-padtest` takes about five minutes. Each copy compiles 107 of its own sources, the 26 files of Borland's class library with two sets of switches
+each, and some tests for messages, precompiled headers and assembler output: 222 outputs, which are the same as Borland's. All data has
+to fit into 64 KB, so large additions should be code.
 
 A line `in BCC: SEGMENT at OFFSET` says where a file is in the program. Files in `../cpp/src` are in both programs, with the differences under `#ifdef BCC`.
 [symbols.tsv](symbols.tsv) has the address of every name.

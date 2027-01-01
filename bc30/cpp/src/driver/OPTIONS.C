@@ -722,7 +722,7 @@ static void near pascal OPEN_FILE(char far *name)
     WARNINGS_OFF = WARNING_COUNT = ERROR_COUNT = 0;
     RESET_WARNINGS_TO_DEFAULT();
 #ifdef BCC
-    sub_49_00AA();
+    CLEAR_BACKEND_COUNTERS();
     INIT_INPUT();
     INIT_PEEK();
     INIT_PRECOMPILED_HEADER();
