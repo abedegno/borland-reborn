@@ -248,6 +248,7 @@
 #define COPF_PAIR_SECOND  0x20  /* it needs the carry or the DX of the op before it */
 #define COPF_DEAD         0x40  /* makes no code */
 #define COPF_DONE         0x80  /* its instruction is written already */
+#define COPF_KEPT         0x1000 /* an ADD or SUB of 0 is not left out (probably because its carry is used) */
 
 /* registers of the 8086; AL is REG_AX, AH the number behind it */
 #define REG_AX            0

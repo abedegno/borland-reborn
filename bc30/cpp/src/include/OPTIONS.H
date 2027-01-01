@@ -46,10 +46,10 @@ extern byte INDUCTION_VARIABLES;        /* -Ov */
 extern byte ASSUME_NO_ALIASES;          /* -Oa */
 extern byte PROPAGATE_COPIES;           /* -Op */
 extern byte INLINE_INTRINSICS;          /* -Oi */
-extern byte THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
+extern char THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
 #endif
 extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
-extern byte SUPPRESS_RELOADS;           /* -Z */
+extern char SUPPRESS_RELOADS;           /* -Z */
 extern byte CALLING_CONVENTION;         /* -p: CALL_... */
 extern byte STANDARD_FRAME;             /* -k */
 extern byte REGISTER_VARIABLES;         /* -r: 2 only with the word register */
