@@ -166,7 +166,7 @@ void far pascal PARSE_ACCESS_DECLARATION(void)
         REPORT_ERROR(MSG_ACCESS_TO_PRIVATE);
     base = TOKEN.value.qualified.owner;
     TOKEN.kind = TOKEN.value.qualified.kind;
-    if (TOKEN.value.qualified.kind == TOK_IDENT) {
+    if (TOKEN.kind == TOK_IDENT) {
         name = TOKEN.value.qualified.name;
         NEXT_TOKEN();
         DECLARATION.name_kind = NAME_ORDINARY;

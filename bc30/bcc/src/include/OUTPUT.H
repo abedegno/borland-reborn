@@ -17,6 +17,9 @@ struct Segment {
     unsigned far *data;                 /* 17h: a handle; the bytes are in the segment it points to */
     unsigned data_start;                /* 1Bh: the offset of the first byte there */
     unsigned parent;                    /* 1Dh: of a segment that several files can have (COMDEF) */
+#ifdef IDE
+    unsigned last_line;                 /* 1Fh: of the source, for the count of lines; only of the first segment */
+#endif
 };
 struct Group {
     unsigned next;
@@ -36,7 +39,7 @@ struct DataBlock {
 struct Relocation {
     unsigned next;
     unsigned offset;                    /* in the block */
-    int kind;                           /* 4h: FIX_... */
+    enum FixupKind kind;                /* 4h */
 };
 extern struct Table DATA_BLOCKS;        /* 83C6 */
 extern struct Table RELOCATIONS;        /* 83BE */
@@ -109,12 +112,18 @@ void far pascal OBJ_WRITE_DEPENDENCY(char far *name);
 void far pascal OBJ_FINISH_OUTPUT(void);
 void far pascal OBJ_END_PROC(void);
 char near *far pascal OBJ_RECORD_BUFFER(void);
+#ifdef IDE
+void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned line);      /* OBJSEGS.C */
+/* the IDE's project: the names are those of 2.0 */
+void far pascal ADD_PROJECT_DEPENDENCY(char far *name, long time);     /* a file that the module needs */
+void far pascal SET_PROJECT_SEGMENT(unsigned far *class_segment, unsigned class_offset, int number, long size, unsigned lines);
+#endif
 
 /* OBJSEGS.C; see also COMPILER.H */
 int far pascal OBJ_SELECT_SEGMENT(int number);
 unsigned long far pascal CURRENT_SEGMENT_SIZE(void);
 void far pascal OBJ_ADD_LINE_NUMBER(unsigned file, unsigned line);
-void far pascal ADD_RELOCATION(int kind, SYMBOL symbol);
+void far pascal ADD_RELOCATION(enum FixupKind kind, SYMBOL symbol);
 void far pascal SEGMENT_AND_GROUP_NUMBER(int number, unsigned far *group, unsigned far *segment_number);       /* 62:1663 */
 void far pascal OBJ_RESERVE_BYTES(unsigned count);
 void far pascal OBJ_ALIGN_SEGMENT(int alignment);

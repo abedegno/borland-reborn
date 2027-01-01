@@ -85,7 +85,7 @@ void far pascal DECLARE_VTABLE(TYPE type)
 {
     register unsigned flags = SYMF_NAMELESS | 0x200;
     register int mode;
-    byte storage = SC_STATIC;
+    enum { VTABLE_GLOBAL = SC_GLOBAL, VTABLE_EXTERN, VTABLE_STATIC } storage = VTABLE_STATIC;
     int segment;
     struct WaitingTable far *entry;
     SYMBOL symbol;
@@ -99,9 +99,9 @@ void far pascal DECLARE_VTABLE(TYPE type)
     } else {
         segment = DATA_SEGMENT;
         if (mode == 2)
-            storage = SC_GLOBAL;
+            storage = VTABLE_GLOBAL;
         else if (mode == 1)
-            storage = SC_EXTERN;
+            storage = VTABLE_EXTERN;
         if (AS_CLASS(type)->flags & STF_FAR_OBJECT) {
             segment = mode == 1 ? -1 : CODE_SEGMENT;
             flags |= SYMF_FAR;
@@ -399,7 +399,9 @@ static void near pascal ADD_CONSTRUCTION(EXPR value, struct Construction far *en
             CONSTRUCTOR.value = MAKE_NODE(EOP_COMMA, BASIC_TYPES[TK_VOID], CONSTRUCTOR.value, value);
             return;
         }
-        CONSTRUCTOR.value = value;
+        else
+            CONSTRUCTOR.value = value;
+        return;
     } else {
         int line, file, end_line, end_file;
 
@@ -435,6 +437,8 @@ static void near pascal SET_BASE_POINTERS(TYPE type, int offset, byte what)
     case WHOLE_OBJECT:
         for (entry = BASES_WITH_POINTERS = AS_CLASS(type)->virtual_bases; entry; entry = entry->next)
             entry->flags &= ~VBF_DONE;
+        break;
+    case DIRECT_BASE:
         break;
     case VIRTUAL_BASE:
         for (entry = BASES_WITH_POINTERS; entry; entry = entry->next) {
@@ -517,6 +521,7 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
     struct VirtualBase far *base;       /* also for the other bases */
     SYMBOL member;
     struct Construction far *entry;
+    int in_virtual_bases;
     EXPR bases_made;
     int label;
     EXPR result;
@@ -553,8 +558,9 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
                         if (member->storage != SC_MEMBER || member->type->kind == TK_FUNCTION || AS_MEMBER(member)->flags & FNF_STATIC) {
                             REPORT_SYMBOL_ERROR(MSG_NOT_INITIALIZED_HERE, member);
                             SKIP_CONSTRUCTION();
-                        } else
-                            PARSE_MEMBER_VALUE(member);
+                            continue;
+                        }
+                        PARSE_MEMBER_VALUE(member);
                         continue;
                     }
                 }
@@ -612,8 +618,7 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
     CONSTRUCTOR.value = 0;
     entry = CONSTRUCTOR.bases;
     {
-        register int in_virtual_bases = 0;
-
+        in_virtual_bases = 0;
         if (AS_CLASS(type)->bases) {
             if (AS_CLASS(type)->flags & STF_VIRTUAL_BASES) {
                 SYMBOL flag;
@@ -732,7 +737,9 @@ static void near pascal ADD_DESTRUCTION_CALL(EXPR value)
             DESTRUCTOR.value = MAKE_NODE(EOP_COMMA, BASIC_TYPES[TK_VOID], DESTRUCTOR.value, value);
             return;
         }
-        DESTRUCTOR.value = value;
+        else
+            DESTRUCTOR.value = value;
+        return;
     } else {
         value = SIMPLIFY_EXPRESSION(value);
         MARK_USES(value);
@@ -778,7 +785,7 @@ static void near pascal DESTROY_MEMBERS(SYMBOL member)
     TYPE element;
     EXPR value;
 
-    do {
+    for (;;) {
         next = member->next;
         if (member->storage != SC_MEMBER)
             goto next_member;
@@ -803,7 +810,9 @@ static void near pascal DESTROY_MEMBERS(SYMBOL member)
         return;
     next_member:
         member = next;
-    } while (member);
+        if (!member)
+            return;
+    }
 }
 
 /* what a destructor does after its own statements */
@@ -992,8 +1001,11 @@ EXPR far pascal MAKE_ASSIGNMENT_BODY(void)
                 to_place = to_place->left.expr;
                 value = COPY_ARRAY(element, KEYWORDS[TOK_ASSIGN], count, from_place, to_place);
                 goto call;
+            } else {
+                value = MAKE_NODE(EOP_ASSIGN, member_type, to_place, from_place);
+                goto copy;
             }
-            value = MAKE_NODE(EOP_ASSIGN, member_type, to_place, from_place);
+            continue;                   /* match: not reached */
         } else if (HAS_ASSIGNMENT(member_type)) {
             value = CALL_ASSIGNMENT(member_type, from_place, to_place->left.expr);
         call:                           /* match: the array uses the same statement */
@@ -1001,6 +1013,7 @@ EXPR far pascal MAKE_ASSIGNMENT_BODY(void)
             continue;
         } else
             value = MAKE_NODE(EOP_ASSIGN, member_type, to_place, from_place);
+    copy:
         copies = JOIN(copies, value);
     }
     if (calls)

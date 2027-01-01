@@ -35,7 +35,7 @@ So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
 
 ## State
 
-The compiler part: `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it. 1,014 of 1,433 functions are equal, and 30 of 107 files as a
+The compiler part: `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it. 1,243 of 1,433 functions are equal, and 63 of 97 files as a
 whole, while `BCC.EXE` and `CPP.EXE` are built from the same sources as before. Names found so far are in `symbols.tsv`. What the comparison showed:
 
 - The places of the files are those of `BCC.EXE`, in the same order, and each has a line `in the IDE: segment at offset`.

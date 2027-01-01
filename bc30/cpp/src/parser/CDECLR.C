@@ -29,7 +29,7 @@ enum Context { LAST_CONTEXT = AFTER_CONVERSION };
 enum Bases { LAST_BASES = BASES_VIRTUAL };      /* BASES_... */
 #endif
 
-#define TEXT_ARRAY_BOUNDS 0x0E          /* for GET_TEXT */
+#define TEXT_ARRAY_BOUNDS TEXT_NUMBER(0x0E) /* for GET_TEXT */
 
 struct Declaration LAST_DECLARATION;
 struct Declaration DECLARATION;
@@ -62,6 +62,13 @@ static struct Param far *near pascal ADD_PARAMETER(struct Param far *params, str
 /* copies a struct Declaration; segment is the one of to, and from is in DS */
 #define COPY_DECLARATION(segment, to, from)                                 \
     _ES = _AX = segment; _SI = (unsigned) &from; _DI = (unsigned) &to;      \
+    _CX = sizeof(struct Declaration) / 2; asm rep movsw
+/* and to and from a local variable */
+#define SAVE_DECLARATION(to)                                                \
+    _ES = _AX = _SS; _SI = (unsigned) &DECLARATION; asm lea di, to;         \
+    _CX = sizeof(struct Declaration) / 2; asm rep movsw
+#define RESTORE_DECLARATION(from)                                           \
+    _ES = _AX = _DS; asm lea si, from; _DI = (unsigned) &DECLARATION;       \
     _CX = sizeof(struct Declaration) / 2; asm rep movsw
 
 void far pascal INIT_DECLARATIONS(void)
@@ -213,8 +220,8 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
                 TYPE owner;
                 int this_qualifiers;
                 enum Bases bases;
-                TYPE this_type;
                 int distance;
+                TYPE this_type;
                 int warn;
 
                 owner = declarator->owner;
@@ -231,10 +238,10 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
                         if (MODEL_FAR_CODE)
                             this_qualifiers |= MPF_FAR;
                         break;
-                    case DIST_NEAR:
-                        break;
                     case DIST_FAR:
                         this_qualifiers |= MPF_FAR;
+                        break;
+                    case DIST_NEAR:
                         break;
                     default:
                         REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
@@ -243,7 +250,7 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
                     REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
                 warn = 0;
                 bases = MEMBER_POINTERS;
-                if (MEMBER_POINTERS == 0) {
+                if (bases == 0) {
                     if (AS_STRUCT(owner)->size) {
                         if (AS_STRUCT(owner)->flags & STF_VIRTUAL_BASES)
                             bases = BASES_VIRTUAL;
@@ -459,7 +466,7 @@ pointer:
                     return 0;
                 }
                 TOKEN.kind = TOKEN.value.qualified.kind;
-                if (TOKEN.value.qualified.kind == TOK_IDENT && TOKEN.value.name == CONSTRUCTOR_NAME)
+                if (TOKEN.kind == TOK_IDENT && TOKEN.value.name == CONSTRUCTOR_NAME)
                     DECLARATION.name_kind = NAME_CONSTRUCTOR;
             }
         }
@@ -522,6 +529,7 @@ pointer:
             declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
     }
     MESSAGE_LINE = TOKEN.line;
+    SET_MESSAGE_COLUMN();
     if (TOKEN.kind != TOK_LPAREN && TOKEN.kind != TOK_LBRACKET) {
         if (modifiers.distance && modifiers.distance < DIST_NEAR)
             REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
@@ -548,6 +556,8 @@ parameters:
                 switch (DECLARATOR_CONTEXT) {
                 case IN_NEW_BARE:
                     return declarator;
+                case IN_NEW:
+                    break;
                 case 0:
                     /* "X a(...": parameters, or the values for a constructor? */
                     if (level > 0 && DECL_TYPE && (DECL_TYPE->kind == TK_STRUCT || DECL_TYPE->kind == TK_TEMPLATE_PARAM)
@@ -582,7 +592,7 @@ parameters:
                 LOOKUP_SCOPE = CLASS_SCOPE(DECLARATION.qualifier);
             }
 #endif
-            COPY_DECLARATION(_SS, saved, DECLARATION);
+            SAVE_DECLARATION(saved);
             qualifiers = DECL_QUALIFIERS;
             storage = DECL_STORAGE;
             PARAMETER_DEPTH--;
@@ -592,7 +602,7 @@ parameters:
             DECL_QUALIFIERS = qualifiers;
             list_kind = DECLARATION.param_list;
             mark = DECLARATION.mark;
-            COPY_DECLARATION(_DS, DECLARATION, saved);
+            RESTORE_DECLARATION(saved);
 #ifdef BCC
             if (DECLARATION.qualifier) {
                 LOOKUP_CLASS = owner;
@@ -687,6 +697,7 @@ parameters:
             NEXT_TOKEN();
         }
         MESSAGE_LINE = TOKEN.line;
+        SET_MESSAGE_COLUMN();
     } while (TOKEN.kind == TOK_LPAREN || TOKEN.kind == TOK_LBRACKET);
     return declarator;
 }
@@ -747,10 +758,6 @@ static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed)
     DECLARATOR declarator;
     TYPE type;
     NAME name;
-#ifdef BCC
-    int in_scope;
-#endif
-    int next;
 
     DECLARATION.mark = 0;
     if (TOKEN.kind == TOK_RPAREN) {
@@ -763,13 +770,17 @@ static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed)
     params = last = 0;
 #endif
     if (TOKEN_IS_TYPE_START(TOKEN.kind) || TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
-types:
 #ifdef BCC
+        int in_scope;
+
+types:
         in_scope = 0;
         if (LANGUAGE == LANG_ANSI || CPLUSPLUS) {
             ENTER_SCOPE(SCOPE_PROTOTYPE, CURRENT_SCOPE);
             in_scope = 1;
         }
+#else
+types:
 #endif
         for (;;) {
             if (TOKEN.kind == TOK_ELLIPSIS && CPLUSPLUS) {
@@ -799,7 +810,7 @@ types:
                 type = BIND_DECLARATOR(declarator, type);
                 name = DECLARATION.name;
                 if (DECLARATION.qualifier && CPLUSPLUS && name)
-                    REPORT_NAME_ERROR(MSG_NAME_WITH_QUALIFIER, DECLARATION.name);
+                    REPORT_NAME_ERROR(MSG_NAME_WITH_QUALIFIER, name);
             }
 #ifdef BCC
             if (type == BASIC_TYPES[TK_VOID]) {
@@ -878,7 +889,8 @@ types:
         return params;
     }
     if (TOKEN.kind == TOK_IDENT) {
-        next = PEEK_TOKEN();
+        int next = PEEK_TOKEN();
+
         if (next != TOK_COMMA && next != TOK_RPAREN) {  /* a misspelt type, and then the name */
             REPORT_NAME_ERROR(MSG_NOT_A_PARAMETER, TOKEN.value.name);
             NEXT_TOKEN();

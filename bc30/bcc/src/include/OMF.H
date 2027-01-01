@@ -105,16 +105,7 @@
 #define COMDEF_FAR      0x61            /* the number of elements and the size of one follow */
 #define COMDEF_NEAR     0x62            /* the size follows */
 
-/* kinds of Relocation */
-#define FIX_BLOCK       0               /* an offset in the segment itself, of a switch table (probably) */
-#define FIX_OFFSET      1               /* the offset of a symbol */
-#define FIX_SEGMENT     3               /* its segment */
-#define FIX_NUMBER      5               /* an offset in the segment itself; the "symbol" is a number to add */
-#define FIX_RELATIVE    6               /* the distance to the symbol: a near call or jump */
-#define FIX_FAR_POINTER 7
-#define FIX_DATA_SEGMENT 10             /* the segment or group of the data */
-#define FIX_EMULATOR    11              /* one of the names FIxRQQ, FJxRQQ for the 8087 emulator */
-#define FIX_HERE        16              /* the offset of the fixup itself */
+/* the kinds of fixups, FIX_..., are in CODE.H */
 
 /* the fix data byte of an entry in FIXUPP: how the frame and the target are named */
 #define FIXDAT_GROUP_SEGMENT 0x14

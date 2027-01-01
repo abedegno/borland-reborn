@@ -66,7 +66,7 @@ void far pascal LOWER_SWITCH(register unsigned block)
    jump is the same distance from BX for every case. */
 static void near pascal LOWER_SWITCH_TABLE_SCAN(register unsigned block, int count, struct SwitchCase far *cases)
 {
-    unsigned setup, jump, found, step, default_label, address, operation;
+    unsigned setup, jump, found, step, default_label, operation, address;
     struct Value selector;
     unsigned variable;
     unsigned loop;
@@ -147,8 +147,9 @@ static void near pascal LOWER_SWITCH_COMPARES(unsigned block, int count, struct 
     unsigned compare, half;
     struct Value selector;
     struct SwitchCase far *last, far *middle;
+    unsigned span;
     struct Value copy;
-    unsigned branch, skip, default_jump, span;
+    unsigned default_jump, branch, skip;
 
     selector = BLOCK_INFO(block, u.selector);
     for (;;) {
@@ -235,7 +236,8 @@ static unsigned near pascal LOWER_SWITCH_JUMP_TABLE(unsigned block, int count, s
             selector.high = NEW_OPERATION(OP_SUB_W, 0, selector.high, constant);
             selector.low = NEW_OPERATION(OP_SBB_W, 0, selector.low, low_constant);
         }
-        NEW_OPERATION(OP_OR_W, 0, selector.high, selector.high);
+        constant = selector.high;
+        NEW_OPERATION(OP_OR_W, 0, constant, constant);
         SET_COUNT(head);
         BLOCK(head, jump) = JUMP_JNE;
         BLOCK(head, target) = BLOCK(block, target);

@@ -182,7 +182,10 @@ struct SymbolList { struct SymbolList far *next; SYMBOL symbol; };
 /* a virtual function of a base that this class has under the same name, but with other parameters: for a warning */
 struct HiddenFunction {
     struct HiddenFunction far *next;
-    void far *w4;                       /* not used */
+    int file, line;                     /* 4h: not used (probably that) */
+#ifdef IDE
+    unsigned column;
+#endif
     SYMBOL hidden;                      /* 8h: in the base */
     SYMBOL function;                    /* Ch: in the class */
 };

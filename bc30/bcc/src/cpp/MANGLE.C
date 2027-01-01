@@ -14,13 +14,19 @@
    t and a digit stand for the type of an earlier parameter. A class that was made from a template is %name$t<type>$i<type>$<number>...%. */
 #include "TREES.H"
 #include "CPP.H"
+#include "INPUT.H"
 #include "TOKEN.H"
 #include "RTL.H"
 #include "CLASSES.H"
 #include "CPPFILE.H"
 
 extern NAME TEMPLATE_NAME, THUNK_NAME;
+#ifdef IDE
+void far pascal RTL_LTOA(long number, char far *text, int base);
+#define RTL_LTOA10(number, text) RTL_LTOA(number, text, 10)
+#else
 void far pascal RTL_LTOA10(long number, char far *text);
+#endif
 
 #define LONGEST         0x200
 static char NAME_BUFFER[LONGEST + 2];   /* ADD_LETTER writes the 0 with the letter */
@@ -94,17 +100,16 @@ static void near pascal ADD_COUNTED_NAME(SYMBOL symbol)
             start = NAME_END;
             ADD_TEXT("XXXXXX");         /* room for the length */
             name = NAME_END;
-            if (start + 6 == NAME_END) {
-                ADD_LETTER('%');
-                MANGLE_EXPANSION(symbol);
-                ADD_LETTER('%');
-                length = STRING_LENGTH(name);
-                RTL_LTOA10(length, start);
-                digits = STRING_LENGTH(start);
-                STRING_COPY(start + digits, name);
-                NAME_END -= 6 - digits;
-                *NAME_END = 0;
-            }
+            if (start + 6 != name) return;
+            ADD_LETTER('%');
+            MANGLE_EXPANSION(symbol);
+            ADD_LETTER('%');
+            length = STRING_LENGTH(name);
+            RTL_LTOA10(length, start);
+            digits = STRING_LENGTH(start);
+            STRING_COPY(start + digits, name);
+            NAME_END -= 6 - digits;
+            *NAME_END = 0;
         }
         else {
             char far *text;
@@ -119,12 +124,22 @@ static void near pascal ADD_COUNTED_NAME(SYMBOL symbol)
 static void near pascal MANGLE_CLASS(SYMBOL tag)
 {
     TYPE type;
-    SCOPE scope;
     type = tag->type;
-    scope = AS_CLASS(type)->scope;
-    if (scope) {
-        scope = scope->outer;
-        if (scope && scope->kind == SCOPE_CLASS) MANGLE_CLASS(AS_CLASS(scope->type)->tag);
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION) {       /* see SPELL_NAME */
+        TYPE outer;
+        outer = (TYPE) AS_CLASS(type)->scope;
+        if (outer) MANGLE_CLASS(AS_CLASS(outer)->tag);
+    }
+    else
+#endif
+    {
+        SCOPE scope;
+        scope = AS_CLASS(type)->scope;
+        if (scope) {
+            scope = scope->outer;
+            if (scope && scope->kind == SCOPE_CLASS) MANGLE_CLASS(AS_CLASS(scope->type)->tag);
+        }
     }
     ADD_NAME(tag);
     ADD_LETTER('@');
@@ -148,53 +163,55 @@ static void near pascal MANGLE_PLAIN(SYMBOL owner, SYMBOL symbol)
 static void near pascal MANGLE_TYPE(TYPE type)
 {
     int kind, attributes;
-again:
-    if (!type) {
-        ADD_LETTER('?');
-        return;
-    }
-    switch (kind = type->kind) {
-    case TK_ENUM:
-        if (ENUM_TAG(type)) ADD_COUNTED_NAME(ENUM_TAG(type));
-        else ADD_LETTER('0');
-        return;
-    case TK_NEAR_PTR:
-    case TK_FAR_PTR:
-        attributes = type->attributes;
-        if (kind == TK_NEAR_PTR) ADD_LETTER(attributes & TA_REFERENCE ? 'r' : 'p');
-        else ADD_LETTER(attributes & TA_REFERENCE ? 'm' : 'n');
-        if (attributes & TA_CONST) ADD_LETTER('x');
-        if (attributes & TA_VOLATILE) ADD_LETTER('w');
-        type = type->target;
-        goto again;
-    case TK_SEG_PTR:
-    case TK_HUGE_PTR:
-        ADD_TEXT(TYPE_CODES[kind]);
-        type = type->target;
-        goto again;
-    case TK_ARRAY:
-        ADD_LETTER('a');
-        ADD_NUMBER(type->more.count);
-        ADD_LETTER('$');
-        type = type->target;
-        goto again;
-    case TK_STRUCT:
-        ADD_COUNTED_NAME(AS_STRUCT(type)->tag);
-        return;
-    case TK_FUNCTION:
-        ADD_LETTER('q');
-        MANGLE_PARAMETERS(type);
-        ADD_LETTER('$');
-        type = type->target;
-        goto again;
-    case TK_MEMBER_PTR:
-        ADD_LETTER('M');
-        ADD_COUNTED_NAME(AS_STRUCT(AS_MEMBER_PTR(type)->owner)->tag);
-        type = AS_MEMBER_PTR(type)->target;
-        goto again;
-    default:
-        ADD_TEXT(TYPE_CODES[kind]);
-        return;
+    for (;;) {
+        if (!type) {
+            ADD_LETTER('?');
+            return;
+        }
+        kind = type->kind;
+        switch (kind) {
+        case TK_ENUM:
+            if (ENUM_TAG(type)) ADD_COUNTED_NAME(ENUM_TAG(type));
+            else ADD_LETTER('0');
+            return;
+        case TK_NEAR_PTR:
+        case TK_FAR_PTR:
+            attributes = type->attributes;
+            if (kind == TK_NEAR_PTR) ADD_LETTER(attributes & TA_REFERENCE ? 'r' : 'p');
+            else ADD_LETTER(attributes & TA_REFERENCE ? 'm' : 'n');
+            if (attributes & TA_CONST) ADD_LETTER('x');
+            if (attributes & TA_VOLATILE) ADD_LETTER('w');
+            type = type->target;
+            break;
+        case TK_SEG_PTR:
+        case TK_HUGE_PTR:
+            ADD_TEXT(TYPE_CODES[kind]);
+            type = type->target;
+            break;
+        case TK_ARRAY:
+            ADD_LETTER('a');
+            ADD_NUMBER(type->more.count);
+            ADD_LETTER('$');
+            type = type->target;
+            break;
+        case TK_STRUCT:
+            ADD_COUNTED_NAME(AS_STRUCT(type)->tag);
+            return;
+        case TK_FUNCTION:
+            ADD_LETTER('q');
+            MANGLE_PARAMETERS(type);
+            ADD_LETTER('$');
+            type = type->target;
+            break;
+        case TK_MEMBER_PTR:
+            ADD_LETTER('M');
+            ADD_COUNTED_NAME(AS_STRUCT(AS_MEMBER_PTR(type)->owner)->tag);
+            type = AS_MEMBER_PTR(type)->target;
+            break;
+        default:
+            ADD_TEXT(TYPE_CODES[kind]);
+            return;
+        }
     }
 }
 
@@ -204,20 +221,17 @@ static byte near *REPEAT_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
 static void near pascal MANGLE_PARAMETERS(TYPE function)
 {
     struct Param far *param;
-    TYPE _ss *last;
-    unsigned count;
-    TYPE type;
-    TYPE earlier[MAX_REPEATED];         /* from the second on */
-    int qualifiers, first;
     for (param = function->more.params; param && param->qualifiers & PARAM_HIDDEN; param = param->next) ;
     if (!param) ADD_LETTER('v');
     else {
+        unsigned count;
+        TYPE earlier[MAX_REPEATED];     /* from the second on */
         count = 0;
-        last = earlier;
         do {
-            first = param->qualifiers;
-            qualifiers = first;
-            first = 0;                  /* match: not used any more, and the compiler leaves it out; but without it the test below reads FIRST */
+            TYPE type;
+            int qualifiers;
+            qualifiers = param->qualifiers;
+            qualifiers = param->qualifiers;     /* match: twice */
             if (qualifiers & PARAM_HIDDEN)
                 do {
                     param = param->next;
@@ -226,9 +240,8 @@ static void near pascal MANGLE_PARAMETERS(TYPE function)
                 } while (qualifiers & PARAM_HIDDEN);
             type = param->type;
             if (count <= MAX_REPEATED - 1) {
-                last++;
                 count++;
-                *last = type;
+                earlier[count] = type;
             }
             if (qualifiers & (TA_CONST | TA_VOLATILE)) {
                 if (qualifiers & TA_CONST) ADD_LETTER('x');
@@ -240,9 +253,8 @@ static void near pascal MANGLE_PARAMETERS(TYPE function)
             }
             {
                 unsigned number;
-                TYPE _ss *other;
-                for (number = 1, other = &earlier[1]; number < count; other++, number++)
-                    if (TYPES_COMPATIBLE(*other, type, 0)) {
+                for (number = 1; number < count; number++)
+                    if (TYPES_COMPATIBLE(earlier[number], type, 0)) {
                         ADD_LETTER('t');
                         ADD_LETTER(REPEAT_DIGITS[number]);
                         goto next;
@@ -411,6 +423,8 @@ static void near pascal MANGLE_EXPANSION(SYMBOL symbol)
                 MANGLE_TYPE(param->type);
                 ADD_LETTER('$');
                 ADD_NAME(value->left.symbol);
+                break;
+            default:
                 break;
             }
         }

@@ -7,10 +7,18 @@
 #define TEXT_FATAL      0x1C
 #define TEXT_WARNING    0x1D
 #define TEXT_IN_FUNCTION 0x1E
+#ifdef IDE
+#define TEXT_NUMBER(number) ((number) - 2)      /* only for the texts 4 to 13h: the IDE lacks 2, 3 and 14h */
+#else
+#define TEXT_NUMBER(number) (number)
+#endif
 
 #ifndef DIAG_C     /* defined in DIAG.C */
 extern char far *MESSAGE_FILE;          /* what the message is about */
 extern unsigned MESSAGE_LINE;
+#ifdef IDE
+extern unsigned MESSAGE_COLUMN;
+#endif
 extern unsigned ERROR_COUNT, WARNING_COUNT;     /* errors count as warnings, too */
 extern char near *TEXT_AFTER_MESSAGE;   /* goes there once a message is out, when not 0 */
 #endif

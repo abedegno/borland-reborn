@@ -20,7 +20,7 @@ static int EVAL_STACK_SPILLED = -1;     /* up to this one they are in variables 
 static int FREE_SPILL_TEMP_TOP = -1;
 static unsigned SCRATCH_TEMP_VARIABLE = 0;
 /* the jump when the operands of a comparison have changed places */
-static signed char JUMP_KIND_REMAP_TABLE[] = {
+static char JUMP_KIND_REMAP_TABLE[] = {
     0, -1, -1, -1, JUMP_JA, JUMP_JB, -1, -1, JUMP_JAE, JUMP_JBE, JUMP_JE, JUMP_JNE,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
 };
@@ -114,7 +114,7 @@ unsigned far pascal PUSH_FLOAT_ARGUMENT(EXPR node)
 
 /* x++ and x-- with a real x. The old value stays on the stack as the result. */
 #pragma argsused
-unsigned far pascal GEN_FLOAT_POSTINC_DEC(EXPR node, int want_value)
+unsigned far pascal GEN_FLOAT_POSTINC_DEC(EXPR node, enum Flag want_value)
 {
     unsigned target, one;
     int op;

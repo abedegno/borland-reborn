@@ -212,19 +212,20 @@ static SYMBOL near pascal TEMPLATE_OF_QUALIFIER(TYPE qualifier, struct TemplateP
 static void near pascal KEEP_MEMBER(SYMBOL template, TYPE type, int distance, struct TemplateParam far *parameters)
 {
     struct TemplateMember far *member;
-    register unsigned count;
+    register unsigned braces;
+    register unsigned flags;
 
-    count = LAST_DECLARATION.this_qualifiers;
+    flags = LAST_DECLARATION.this_qualifiers;
     if (type->kind == TK_FUNCTION) {
         if (TOKEN.kind != TOK_LBRACE && TOKEN.kind != TOK_COLON) {
             REPORT_AND_SKIP(MSG_DECLARATION_SYNTAX);
             return;
         }
-        count |= type->attributes & FF_FAR ? SYMF_FAR : SYMF_IN_NEAR_SEGMENT;
+        flags |= type->attributes & FF_FAR ? SYMF_FAR : SYMF_IN_NEAR_SEGMENT;
         if (type->mode == CONV_PASCAL)
-            count |= SYMF_PASCAL;
+            flags |= SYMF_PASCAL;
         else if (type->mode == CONV_FASTCALL)
-            count |= SYMF_FASTCALL;
+            flags |= SYMF_FASTCALL;
     } else if (TOKEN.kind != TOK_SEMICOLON && TOKEN.kind != TOK_ASSIGN && TOKEN.kind != TOK_LPAREN) {
         REPORT_AND_SKIP(MSG_DECLARATION_SYNTAX);
         return;
@@ -237,7 +238,7 @@ static void near pascal KEEP_MEMBER(SYMBOL template, TYPE type, int distance, st
     member->name = LAST_DECLARATION.name;
     member->name_kind = LAST_DECLARATION.name_kind;
     member->type = type;
-    member->flags = count;
+    member->flags = flags;
     member->qualifiers = DECL_QUALIFIERS;
     member->distance = distance;
     member->parameters = parameters;
@@ -250,18 +251,21 @@ static void near pascal KEEP_MEMBER(SYMBOL template, TYPE type, int distance, st
             while (TOKEN_USES[NEXT_TOKEN()] & TU_EXPRESSION)
                 ;
         if (TOKEN.kind == TOK_LBRACE) {
-            count = 0;
+            braces = 0;
             for (;;) {
                 switch (TOKEN.kind) {
                 case TOK_EOF:
                     REPORT_ERROR(MSG_COMPOUND_NOT_CLOSED);
                     goto end;
                 case TOK_LBRACE:
-                    count++;
+                    braces++;
                     break;
                 case TOK_RBRACE:
-                    if (!--count)
+                    if (!--braces)
                         goto end;
+                    break;
+                default:
+                    break;
                 }
                 NEXT_TOKEN();
             }
@@ -309,13 +313,13 @@ static void near pascal MARK_PARAMETERS(TYPE type)
         MARK_PARAMETERS(AS_MEMBER_PTR(type)->target);
         MARK_PARAMETERS(AS_MEMBER_PTR(type)->owner);
         break;
+    case TK_ENUM:
+        break;
     case TK_STRUCT:
         if (AS_CLASS(type)->expansion)
             for (argument = AS_CLASS(type)->expansion->arguments; argument; argument = argument->next)
                 if (!argument->is_value)
                     MARK_PARAMETERS(argument->what.type);
-        break;
-    case TK_ENUM:
         break;
     }
 }
@@ -328,11 +332,12 @@ static void near pascal PARSE_FUNCTION_TEMPLATE(struct TemplateParam far *parame
     DECLARATOR declarator;
     SYMBOL function;
     SYMBOL template;
+    unsigned function_flags;
     enum StorageClass storage;
     struct Param far *function_param;
     int is_member;
-    unsigned function_flags;
-    int number;
+    register unsigned flags;
+    register int number;
 
     ENTER_SCOPE(SCOPE_TEMPLATE, CURRENT_SCOPE);
     number = 0;
@@ -342,7 +347,6 @@ static void near pascal PARSE_FUNCTION_TEMPLATE(struct TemplateParam far *parame
         enum StorageClass its_storage;
         enum Space space;
         SYMBOL symbol;
-        unsigned flags;
 
         flags = SYMF_USED | SYMF_WARNED;
         if (!name) {
@@ -369,7 +373,7 @@ static void near pascal PARSE_FUNCTION_TEMPLATE(struct TemplateParam far *parame
     if (!type)
         goto end;
     storage = DECL_STORAGE;
-    if (DECL_STORAGE == SC_EXTERN)
+    if (storage == SC_EXTERN)
         storage = 0;
     else if (storage && storage != SC_INLINE) {
         REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[storage]);
@@ -599,6 +603,8 @@ static TYPE near pascal SUBSTITUTE_TYPE(TYPE type, int _ss *changed)
         if (*changed |= part_changed)
             type = NEW_MEMBER_PTR_TYPE(target, owner, AS_MEMBER_PTR(type)->bases, AS_MEMBER_PTR(type)->flags);
         return type;
+    case TK_ENUM:
+        break;
     case TK_STRUCT:
         if (AS_CLASS(type)->expansion) {
             arguments = PRESENT_ARGUMENTS;
@@ -608,8 +614,6 @@ static TYPE near pascal SUBSTITUTE_TYPE(TYPE type, int _ss *changed)
             MEANINGS_ARE_TYPES = are_types;
             return type;
         }
-        break;
-    case TK_ENUM:
         break;
     }
     *changed = 0;
@@ -772,6 +776,7 @@ static void near pascal PARSE_CLASS_TEMPLATE(struct TemplateParam far *parameter
 {
     SYMBOL template;
     int has_modifier;
+    unsigned braces;
     struct Expansion far *expansion;
     register unsigned flags;
     register unsigned options;
@@ -781,6 +786,8 @@ static void near pascal PARSE_CLASS_TEMPLATE(struct TemplateParam far *parameter
     has_modifier = 0;
     for (;;) {
         switch (NEXT_TOKEN()) {
+        case TOK_NEAR:
+            break;
         case TOK_FAR:
             flags |= STF_FAR_THIS;
             break;
@@ -792,8 +799,6 @@ static void near pascal PARSE_CLASS_TEMPLATE(struct TemplateParam far *parameter
             break;
         default:
             goto modifiers_read;
-        case TOK_NEAR:
-            break;
         }
         if (has_modifier)
             REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
@@ -854,18 +859,19 @@ modifiers_read:
                 return;
             }
         } while (TOKEN.kind != TOK_LBRACE);
-    flags = 0;                          /* now it counts braces */
+    braces = 0;
     for (;;) {
         switch (TOKEN.kind) {
         case TOK_EOF:
             REPORT_ERROR(MSG_COMPOUND_NOT_CLOSED);
             goto end;
         case TOK_LBRACE:
-            flags++;
+            braces++;
             break;
         case TOK_RBRACE:
-            if (!--flags)
+            if (--braces == 0)
                 goto end;
+            break;
         }
         NEXT_TOKEN();
     }
@@ -880,6 +886,7 @@ end:
 /* from the word template on */
 void far pascal PARSE_TEMPLATE_DECLARATION(void)
 {
+    int has_values;
     struct TemplateParam far *parameters;
     int file;
     int line;
@@ -887,7 +894,6 @@ void far pascal PARSE_TEMPLATE_DECLARATION(void)
     NAME name;
     TYPE type;
     struct TemplateParam far *param;
-    register int has_values;
 
     file = TOKEN.file;
     line = TOKEN.line;
@@ -933,23 +939,24 @@ void far pascal PARSE_TEMPLATE_DECLARATION(void)
             struct Destruction far *older;
             int is_complete;
             EXPR value;
-            register int saved;         /* PARSE_STATE, then ERROR_COUNT */
+            register int state;
+            register int errors;
 
             NEXT_TOKEN();
             older = *TEMPORARIES;
-            saved = PARSE_STATE;
+            state = PARSE_STATE;
             PARSE_STATE = 1;
             TEMPORARY_COUNT = 0;
             value = PARSE_EXPRESSION(EXPR_TEMPLATE);
-            PARSE_STATE = saved;
+            PARSE_STATE = state;
             if (value->op == EOP_ERROR)
                 goto value_read;
-            saved = ERROR_COUNT;
+            errors = ERROR_COUNT;
             value = CONVERT_FOR_INITIALIZATION(FOR_ARGUMENT, value, 0, type, 0, &is_complete);
             value = SIMPLIFY_EXPRESSION(value);
             if (value->op == EOP_ERROR)
                 goto value_read;
-            if (saved != ERROR_COUNT) {
+            if (errors != ERROR_COUNT) {
                 REPORT_NAME_ERROR(name ? MSG_DEFAULT_MISMATCH_FOR : MSG_DEFAULT_MISMATCH, name);
                 value = MAKE_ERROR_NODE();
             } else if (!((value->op == EOP_CONST || value->op == EOP_MEMBER_PTR_CONST ||
@@ -989,6 +996,8 @@ SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL template, int w8, int may_define)
     struct TemplateArgument far *first;
     struct TemplateArgument far *last;
     struct TemplateArgument far *argument;
+    int number;
+    int is_dependent;
     struct Expansion far *expansion;
     int is_known;
     int flags;
@@ -996,8 +1005,6 @@ SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL template, int w8, int may_define)
     int storage;
     int qualifiers;
     struct Declaration declaration;
-    register int number;
-    register int is_dependent;
 
     storage = DECL_STORAGE;
     qualifiers = DECL_QUALIFIERS;
@@ -1116,26 +1123,29 @@ value_read:
         }
     }
     if (TOKEN.kind != TOK_GT) {
-        number = 0;                     /* now it counts < */
+        register int depth = 0;
+
         REPORT_SYMBOL_ERROR(MSG_EXTRA_ARGUMENT, template);
         for (;;) {
             switch (NEXT_TOKEN()) {
             case TOK_GT:
-                if (number--)
-                    break;
-                goto arguments_read;
-            case TOK_LT:
-                number++;
+                if (depth--)
+                    continue;
                 break;
+            case TOK_LT:
+                depth++;
+                continue;
             case TOK_EOF:
             case TOK_LBRACE:
             case TOK_SEMICOLON:
                 result = 0;
                 goto end;
+            default:
+                continue;
             }
+            break;
         }
     }
-arguments_read:
     is_known = FIND_EXPANSION(template, first, is_dependent, flags, &expansion);
     if (may_define) {
         int kind = PEEK_KIND();

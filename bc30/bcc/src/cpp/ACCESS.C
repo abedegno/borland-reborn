@@ -134,8 +134,8 @@ static SYMBOL near pascal FIND_IN_CLASS(NAME name, TYPE type, byte space, regist
         if (entry->flags & BASE_UNREACHABLE) continue;
         other = FIND_IN_CLASS(name, entry->type, space, &other_base);
         if (!other) {
-            if (LOOKUP_FAILED) return other;
-            continue;
+            if (!LOOKUP_FAILED) continue;
+            return other;
         }
         if (!other_base && entry->flags & BASE_VIRTUAL) other_base = entry->type;
         if (!found) {
@@ -150,10 +150,11 @@ static SYMBOL near pascal FIND_IN_CLASS(NAME name, TYPE type, byte space, regist
         if (found_base) {
             derived = AS_MEMBER(other)->owner;
             base = AS_MEMBER(found)->owner;
-            if (derived == base || !IS_DERIVED_FROM(derived, base, 0)) goto ambiguous;
-            found = other;
-            found_base = other_base;
-            continue;
+            if (derived != base && IS_DERIVED_FROM(derived, base, 0)) {
+                found = other;
+                found_base = other_base;
+                continue;
+            }
         }
         else {
             derived = AS_MEMBER(found)->owner;
@@ -218,7 +219,7 @@ static void near pascal ADD_VIRTUAL_BASES(TYPE type, int in_base)
 void far pascal LIST_VIRTUAL_BASES(TYPE type)
 {
     struct VirtualBase far *entry;
-    register int offset;
+    register unsigned offset;
     VIRTUAL_BASES = LAST_VIRTUAL_BASE = 0;
     ADD_VIRTUAL_BASES(type, 0);
     for (offset = 0, entry = VIRTUAL_BASES; entry; offset += AS_CLASS(entry->type)->own_size, entry = entry->next) {
@@ -314,7 +315,7 @@ static int near pascal FIND_ACCESS(TYPE type)
         }
         if (access > best) {
             best = access;
-            if (access >= ACCESS_PUBLIC) break;
+            if (best >= ACCESS_PUBLIC) break;
         }
     }
     return best;
@@ -330,8 +331,7 @@ int far pascal CHECK_ACCESS(SYMBOL member, TYPE used_in)
     register int access;
     if (member->storage == SC_MEMBER && AS_MEMBER(member)->flags & FNF_HIDDEN) return 1;
     if (member->storage == SC_TAG && member->type->kind == TK_STRUCT) return 1;
-    access = AS_MEMBER(member)->flags;
-    access &= ACCESS_BITS;
+    access = AS_MEMBER(member)->flags & ACCESS_BITS;
     owner = AS_MEMBER(member)->owner;
 again:
     if (owner == used_in && access == ACCESS_PUBLIC) return 1;

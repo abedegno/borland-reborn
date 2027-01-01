@@ -129,8 +129,8 @@ void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
 /* names the source file that the next lines are from: its number, and the first time its name and date */
 void far pascal OBJ_WRITE_FILE_ENTRY(register unsigned record)
 {
-    union { long value; byte bytes[4]; } time;
     int highest = 0;
+    union { long value; byte bytes[4]; } time;
     char name[80];
     register struct SourceFile near *other;
 
@@ -162,9 +162,8 @@ void far pascal OBJ_WRITE_FILE_ENTRY(register unsigned record)
 static void near pascal WRITE_LINE_NUMBERS(void)
 {
     int count, left;
-    unsigned group;
-    register struct SourceFile near *file, near *record;
-    register unsigned found;
+    unsigned group, found;
+    register struct SourceFile near *file;
     register struct Line near *line;
 
     count = 0;
@@ -181,6 +180,7 @@ static void near pascal WRITE_LINE_NUMBERS(void)
     else
         for (;;) {
             unsigned segment = 0xFFFF;
+            struct SourceFile near *record;
 
             file = 0;
             for (record = FIRST_SOURCE_FILE; (unsigned) record < SOURCE_FILES.used; record++)
@@ -257,13 +257,19 @@ void far pascal OBJ_WRITE_DEPENDENCY(char far *name)
     char far *p;
     union { long value; byte bytes[4]; } time;
 
+#ifdef IDE
+    time.value = FILE_TIME(name);
+    ADD_PROJECT_DEPENDENCY(name, time.value);
+#endif
     if (OPTION_NO_AUTODEPEND != 0)
         return;
     length = STRING_LENGTH(name);
     BEGIN_RECORD(OMF_COMENT, length + 8);
     PUT_BYTE(0);
     PUT_BYTE(COM_DEPENDENCY >> 8);
+#ifndef IDE
     time.value = FILE_TIME(name);
+#endif
     PUT_BYTE(time.bytes[0]);
     PUT_BYTE(time.bytes[1]);
     PUT_BYTE(time.bytes[2]);
@@ -284,28 +290,31 @@ static void near pascal WRITE_SEGMENT_DATA(unsigned segment);
 void far pascal OBJ_FINISH_OUTPUT(void)
 {
     long total;
-    unsigned name, strings;
-    unsigned long done;
-    char text[64];
+    int name;
+    unsigned count, place, strings;
     register unsigned segment;
     register unsigned group;
 
     OBJ_SELECT_SEGMENT(DATA_SEGMENT);
     OBJ_DEFINE_SYMBOL(GET_STRING_SYMBOL());
     strings = SEGMENT(SELECTED_SEGMENT, size);
-    segment = 0;
-    group = 0;
-    while (group < STRING_POOL.used) {
-        OBJ_PUT_DATA_BYTE(*(byte far *) MK_FP(STRING_POOL.segment, segment));
-        segment++;
-        group++;
+    place = 0;
+    count = 0;
+    while (count < STRING_POOL.used) {
+        OBJ_PUT_DATA_BYTE(*(byte far *) MK_FP(STRING_POOL.segment, place));
+        place++;
+        count++;
     }
-    START_RECORD();
-    ADD_WORD(COM_OPTIMIZED);
-    done = OPTIMIZATIONS_DONE;
-    ADD_WORD(done);
-    ADD_WORD(done >> 16);
-    OBJ_WRITE_RECORD(OMF_COMENT);
+    {
+        unsigned long done;
+
+        START_RECORD();
+        ADD_WORD(COM_OPTIMIZED);
+        done = OPTIMIZATIONS_DONE;
+        ADD_WORD(done);
+        ADD_WORD(done >> 16);
+        OBJ_WRITE_RECORD(OMF_COMENT);
+    }
     if (!(char) OPTION_NO_AUTODEPEND) {
         START_RECORD();
         ADD_WORD(COM_DEPENDENCY);
@@ -336,6 +345,15 @@ void far pascal OBJ_FINISH_OUTPUT(void)
             SEGMENT(segment, alignment) = 3;
         ADD_BYTE((SEGMENT(segment, alignment) << 5) + (SEGMENT(segment, size) == 0x10000L ? 2 : 0) + 8);
         ADD_WORD(SEGMENT(segment, size));
+#ifdef IDE
+        {
+            int number = name / 2 - 1;
+            unsigned class_segment = FP_SEG(SEGMENT(segment, class_name));
+
+            SET_PROJECT_SEGMENT(&class_segment, (unsigned) SEGMENT(segment, class_name), number, SEGMENT(segment, size),
+                SEGMENT(segment, last_line));
+        }
+#endif
         OBJ_PUT_INDEX(name);
         OBJ_PUT_INDEX(name + 1);
         ADD_BYTE(1);
@@ -368,6 +386,8 @@ void far pascal OBJ_FINISH_OUTPUT(void)
                 OBJ_PUT_INDEX(SEGMENT(segment, number));
             }
         if (total > 0x10000L) {
+            char text[64];
+
             STRING_COPY(text, GROUP(group, name));
             REPORT_FATAL(MSG_GROUP_OVERFLOWED, (char far *) text);
         }
@@ -392,15 +412,15 @@ static void near pascal ADD_FIXUP_ENTRY(unsigned segment, unsigned block, unsign
 /* the data of a segment: one LEDATA for each block, and behind it the FIXUPP, which is made first, since it changes the data */
 static void near pascal WRITE_SEGMENT_DATA(register unsigned segment)
 {
-    unsigned block, left, length, start, total;
-    register unsigned place;
+    unsigned block, left, length, start, place, total;
+    register unsigned relocation;
 
     total = 0;
     for (block = SEGMENT(segment, first_block); block; block = DATA_BLOCK(block, next)) {
         length = left = DATA_BLOCK(block, length);
         START_RECORD();
-        for (place = DATA_BLOCK(block, relocations); place; place = RELOCATION(place, next))
-            ADD_FIXUP_ENTRY(segment, block, place);
+        for (relocation = DATA_BLOCK(block, relocations); relocation; relocation = RELOCATION(relocation, next))
+            ADD_FIXUP_ENTRY(segment, block, relocation);
         if (SEGMENT(segment, number) > 127) {
             BEGIN_RECORD(OMF_LEDATA, left + 5);
             PUT_BYTE(SEGMENT(segment, number) >> 8 | 0x80);
@@ -444,9 +464,10 @@ static void near pascal ADD_TO_DATA(register unsigned segment, register unsigned
 static void near pascal ADD_FIXUP_ENTRY(register unsigned segment, unsigned block, unsigned relocation)
 {
     SYMBOL symbol = RELOCATION_SYMBOL(relocation);
+    unsigned kind;
     int code;
     unsigned offset, distance;
-    unsigned kind;
+    unsigned target;
 
     offset = RELOCATION(relocation, offset);
     kind = RELOCATION(relocation, kind);
@@ -484,9 +505,9 @@ static void near pascal ADD_FIXUP_ENTRY(register unsigned segment, unsigned bloc
         OBJ_PUT_INDEX(SEGMENT(segment, number));
         return;
     } else if (RELOCATION(relocation, kind) == FIX_DATA_SEGMENT) {
-        segment = FIND_SEGMENT(DATA_SEGMENT);
-        ADD_TARGET(segment);
-        OBJ_PUT_INDEX(SEGMENT(segment, number));
+        target = FIND_SEGMENT(DATA_SEGMENT);
+        ADD_TARGET(target);
+        OBJ_PUT_INDEX(SEGMENT(target, number));
         return;
     } else if (RELOCATION(relocation, kind) == FIX_EMULATOR) {
         ADD_BYTE(FIXDAT_HERE_EXTERN);
@@ -495,21 +516,21 @@ static void near pascal ADD_FIXUP_ENTRY(register unsigned segment, unsigned bloc
     }
     switch (SYMBOL_CLASS(symbol)) {
     case SC_EXTERN:
-        segment = FIND_SEGMENT(SYMBOL_SEGMENT(symbol));
-        if (SYMBOL_SEGMENT(symbol) == SEGMENT_NONE || !SEGMENT(segment, group))
+        target = FIND_SEGMENT(SYMBOL_SEGMENT(symbol));
+        if (SYMBOL_SEGMENT(symbol) == SEGMENT_NONE || !SEGMENT(target, group))
             ADD_BYTE(FIXDAT_EXTERN);
         else {
             ADD_BYTE(FIXDAT_GROUP_EXTERN);
-            OBJ_PUT_INDEX(GROUP(SEGMENT(segment, group), number));
+            OBJ_PUT_INDEX(GROUP(SEGMENT(target, group), number));
         }
         OBJ_PUT_INDEX(SYMBOL_OFFSET(symbol));
         break;
     case SC_GLOBAL:
     case SC_STATIC:
     case SC_BLOCK_STATIC:
-        segment = FIND_SEGMENT(SYMBOL_SEGMENT(symbol));
-        ADD_TARGET(segment);
-        OBJ_PUT_INDEX(SEGMENT(segment, number));
+        target = FIND_SEGMENT(SYMBOL_SEGMENT(symbol));
+        ADD_TARGET(target);
+        OBJ_PUT_INDEX(SEGMENT(target, number));
         break;
     }
 }

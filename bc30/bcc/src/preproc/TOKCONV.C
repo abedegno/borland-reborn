@@ -76,6 +76,8 @@ int far pascal CONVERT_TOKENS(char far *record, void (far pascal *convert)(void 
             data = SKIP_NUMBER(data);
             data = SKIP_NUMBER(data);
             break;
+        default:
+            break;
         }
     }
 }

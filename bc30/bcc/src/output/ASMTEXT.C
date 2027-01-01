@@ -151,7 +151,11 @@ void far pascal ASM_OPEN_OUTPUT(char far *source_name)
 
     STRING_COPY(path, OUTPUT_NAME);
     HOOKS = ASM_HOOKS;
+#ifdef IDE
+    if (!(FNSPLIT(path, 0, 0, 0, 0) & HAS_EXTENSION)) {
+#else
     if (!(CODE_OUTPUT_FLAGS & CODEF_PATH_GIVEN)) {
+#endif
         STRING_APPEND(path, ".asm");
         OUTPUT_NAME = MALLOC(STRING_LENGTH(path) + 1);
         STRING_COPY(OUTPUT_NAME, path);
@@ -168,11 +172,15 @@ void far pascal ASM_OPEN_OUTPUT(char far *source_name)
             PUT_CODE_STRING("\t.287\r\n");
     }
     PUT_CODE_STRING("\tifndef\t??version\r\n?debug\tmacro\r\n\tendm\r\n");
+#ifdef IDE
+    PUT_CODE_STRING("publicdll macro\tname\r\n\tpublic\tname\r\n\tendm\r\n\tendif\r\n");
+#else
     PUT_CODE_STRING("publicdll macro\tname\r\n\tpublic\tname\r\n\tendm\r\n"
                     "$comm\tmacro\tname,dist,size,count\r\n\tcomm\tdist name:BYTE:count*size\r\n\tendm\r\n"
                     "\telse\r\n"
                     "$comm\tmacro\tname,dist,size,count\r\n\tcomm\tdist name[size]:BYTE:count\r\n\tendm\r\n"
                     "\tendif\r\n");
+#endif
     PUT_CODE_STRING("\t?debug\tV ");
     PUT_CODE_STRING("300h");
     PUT_CODE_STRING("\r\n");
@@ -203,14 +211,14 @@ static void near pascal WRITE_GROUP(unsigned group)
 /* groups, ASSUME, and labels where the segments for data start; written before the first segment */
 void far pascal EMIT_ASM_HEADER(void)
 {
-    register unsigned segment;
+    register unsigned group, segment;
 
     CODEGEN_FLAGS |= CGF_HEADER_WRITTEN;
     ASM_SELECT_SEGMENT(CODE_SEGMENT);
     ASM_SELECT_SEGMENT(0);
-    for (segment = FIRST_GROUP; segment; segment = GROUP(segment, next)) {
-        GROUP(segment, number) = 0;
-        WRITE_GROUP(segment);
+    for (group = FIRST_GROUP; group; group = GROUP(group, next)) {
+        GROUP(group, number) = 0;
+        WRITE_GROUP(group);
     }
     PUT_CODE_STRING("\tassume\tcs:");
     segment = FIND_SEGMENT(CODE_SEGMENT);
@@ -231,8 +239,8 @@ void far pascal EMIT_ASM_HEADER(void)
 /* the rest of the file: groups that got segments late, the strings of the program and external names */
 void far pascal ASM_FINISH_OUTPUT(void)
 {
-    register unsigned group, offset;
-    unsigned index;
+    unsigned group, index;
+    register unsigned offset;
 
     PUT_CODE_STRING("\t?debug\tC E9\r\n");
     for (group = FIRST_GROUP; group; group = GROUP(group, next))
@@ -384,8 +392,8 @@ void far pascal ASM_WRITE_DEPENDENCY(char far *name)
 /* how many bytes TASM will make of it; the sizes of segments come from this */
 int near pascal INSTRUCTION_SIZE(register int insn)
 {
-    struct Operation near *operation = &OPERATIONS[insn];
     int length;
+    struct Operation near *operation = &OPERATIONS[insn];
     int size;
 
     size = OPERAND_SIZE(&FIRST_OPERAND, insn) + OPERAND_SIZE(&SECOND_OPERAND, insn);
@@ -457,7 +465,7 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     if (insn == OP_CALL_FAR) {
         SYMBOL function = FIRST_OPERAND.symbol;
 
-        if (MEMORY_MODEL == 0 || function && SYMBOL_CLASS(FIRST_OPERAND.symbol) != SC_EXTERN && SYMBOL_SEGMENT(function) == CODE_FUNCTION.segment) {
+        if (MEMORY_MODEL == 0 || function && SYMBOL_CLASS(function) != SC_EXTERN && SYMBOL_SEGMENT(function) == CODE_FUNCTION.segment) {
             PUT_CODE_STRING("push\tcs\r\n\tcall\t");
             WRITE_OPERAND(&FIRST_OPERAND, TK_FUNCTION);
             PUT_CODE_STRING("\r\n");
@@ -508,6 +516,8 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
         WRITE_OPERAND(&FIRST_OPERAND, TK_UNDEFINED);
         PUT_CODE_STRING("\r\n");
         return;
+    case OP_FLD1:
+        break;
     case OP_FLD_ST:
     case OP_FFREE:
         PUT_CODE_STRING("st(");
@@ -532,21 +542,23 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     case OP_FDIVR_FLT:
     case OP_FDIVR_DBL:
     case OP_FDIVR_LDBL:
-        if (FIRST_OPERAND.kind != OPK_REGISTER)
-            break;
-        PUT_CODE_STRING("st(0),st(");
-        EMIT_DECIMAL(FIRST_OPERAND.base);
-        PUT_CODE_STRING(")\r\n");
-        return;
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            PUT_CODE_STRING("st(0),st(");
+            EMIT_DECIMAL(FIRST_OPERAND.base);
+            PUT_CODE_STRING(")\r\n");
+            return;
+        }
+        break;
     case OP_FCOMP_FLT:
     case OP_FCOMP_DBL:
     case OP_FCOMP_LDBL:
-        if (FIRST_OPERAND.kind != OPK_REGISTER)
-            break;
-        PUT_CODE_STRING("st(");
-        EMIT_DECIMAL(FIRST_OPERAND.base);
-        PUT_CODE_STRING(")\r\n");
-        return;
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            PUT_CODE_STRING("st(");
+            EMIT_DECIMAL(FIRST_OPERAND.base);
+            PUT_CODE_STRING(")\r\n");
+            return;
+        }
+        break;
     case OP_ENTER:
         EMIT_DECIMAL(SECOND_OPERAND.value);
         PUT_CODE_STRING(",0\r\n");

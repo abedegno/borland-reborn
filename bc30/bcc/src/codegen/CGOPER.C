@@ -265,9 +265,13 @@ static struct Value near pascal GENERATE_CONVERSION(EXPR node);
             } \
         }
 /* a name that is read through its offset and segment: one in a far segment, or any when DS has the segment of the object */
+#ifdef IDE
+#define NEEDS_SEGMENT(node) ((node)->flags & 0x10)
+#else
 #define NEEDS_SEGMENT(node) \
     ((node)->flags & 0x10 || THIS_IN_REGISTER && (node)->op == EOP_SYMBOL && IS_MEMBER(CODE_FUNCTION.symbol) && \
                              !IS_STATIC_MEMBER(CODE_FUNCTION.symbol))
+#endif
 
 #define ADDRESS_OF(node) \
     NEW_VARIABLE_OPERATION(OP_VAR_ADDRESS, (node)->left.symbol, (node)->right.offset, (node)->flags)

@@ -56,6 +56,19 @@ int far pascal REFILL_INPUT(void);
 #define GET_CHAR()      (INPUT_LIMIT <= (unsigned) INPUT_POINTER ? REFILL_INPUT() : *INPUT_POINTER++)
 #define UNGET_CHAR()    (INPUT_POINTER--)
 
+/* what only the IDE has: the column of a message, and the window that shows how far the compiler is */
+#ifdef IDE
+extern int STATUS_FILE_CHANGED;         /* the window has to show another name */
+extern byte COMPILER_USE;               /* what the compiler is running for */
+#define USE_EXPRESSION  3               /* one expression for the debugger */
+void far pascal STOP_COMPILING(int);    /* asks for Ctrl-Break, and brings the window up to date */
+void far pascal SET_MESSAGE_COLUMN(void);
+#define SHOW_NEW_FILE() (STATUS_FILE_CHANGED = 1, STOP_COMPILING(0))
+#else
+#define SET_MESSAGE_COLUMN()
+#define SHOW_NEW_FILE()
+#endif
+
 /* INPUT.C */
 void far pascal INIT_INPUT(void);
 void far pascal EMIT_CHAR(int c);

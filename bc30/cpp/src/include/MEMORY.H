@@ -6,7 +6,11 @@ extern unsigned long MIN_FREE_MEMORY;   /* the least that was free, for "Availab
 extern byte HEAP_STARTED;
 extern byte ON_COMMAND_LINE;            /* the option that is read now stands on the command line, not in the configuration file */
 
+#ifdef IDE
+void far pascal INIT_MEMORY_MANAGER(void);
+#else
 void far pascal INIT_MEMORY_MANAGER(int argc, char far *far *argv);
+#endif
 void far pascal SHUTDOWN_MEMORY(void);
 unsigned long far pascal FREE_MEMORY(void);
 void far *far pascal MALLOC(unsigned size);     /* never given back */

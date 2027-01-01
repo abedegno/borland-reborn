@@ -17,8 +17,8 @@ struct Value far pascal GENERATE_BITFIELD_LOAD(EXPR node)
     register int shift;
     register int amount;
 
-    shift = (signed char) node->right.field.shift;
-    width = (signed char) node->right.field.width;
+    shift = (char) node->right.field.shift;
+    width = (char) node->right.field.width;
     unit = node->left.expr;
     if (shift + width <= 8) {
         unit->kind = TK_CHAR;
@@ -50,14 +50,13 @@ struct Value far pascal GENERATE_BITFIELD_STORE(EXPR field, EXPR source, int wan
 {
     struct Value value, unit, result;
     unsigned or_op, and_op;
-    int shift, clear;
+    int shift, width;
+    int mask, clear;
+    register unsigned constant;
     register int constant_op;
-    register int mask;
-    int width;
-    unsigned constant;
 
-    shift = (signed char) field->right.field.shift;
-    width = (signed char) field->right.field.width;
+    shift = (char) field->right.field.shift;
+    width = (char) field->right.field.width;
     mask = (1 << width) - 1;
     clear = ~(mask << shift);
     if (shift + width <= 8) {
@@ -77,10 +76,10 @@ struct Value far pascal GENERATE_BITFIELD_STORE(EXPR field, EXPR source, int wan
         source->left.number &= 1;
         if (source->left.number) {
             constant = NEW_CONSTANT_OPERATION(constant_op, 1 << shift);
-            NEW_OPERATION(or_op, COPF_ASSIGN, unit.low, constant);
+            unit.low = NEW_OPERATION(or_op, COPF_ASSIGN, unit.low, constant);
         } else {
             constant = NEW_CONSTANT_OPERATION(constant_op, clear);
-            NEW_OPERATION(and_op, COPF_ASSIGN, unit.low, constant);
+            unit.low = NEW_OPERATION(and_op, COPF_ASSIGN, unit.low, constant);
         }
         result.low = NEW_CONSTANT_OPERATION(OP_CONST_W, source->left.number);
         result.high = 0;
@@ -129,7 +128,7 @@ struct Value far pascal GENERATE_BITFIELD_INC_DEC(EXPR node, int want_value)
     EXPR field;
     EXPR unit_node;
     register int value;
-    int op;
+    register int op;
 
     field = node->left.expr;
     unit_node = field->left.expr;
@@ -139,9 +138,9 @@ struct Value far pascal GENERATE_BITFIELD_INC_DEC(EXPR node, int want_value)
         else
             return GENERATE_EXPRESSION(EXPAND_POSTINC(node), want_value);
     }
-    value = 1 << (signed char) field->right.field.shift;
+    value = 1 << (char) field->right.field.shift;
     unit = GENERATE_EXPRESSION(unit_node, 1);
-    mask = ((1 << (signed char) field->right.field.width) - 1) << (signed char) field->right.field.shift;
+    mask = ((1 << (char) field->right.field.width) - 1) << (char) field->right.field.shift;
     updated.high = result.high = 0;
     updated.low = NEW_OPERATION(OP_COPY_W, 0, unit.low, 0);
     if (want_value && node->op > EOP_SUB_ASSIGN)
@@ -160,13 +159,13 @@ struct Value far pascal GENERATE_BITFIELD_INC_DEC(EXPR node, int want_value)
         if (node->op <= EOP_SUB_ASSIGN)
             result.low = updated.low;
         if (KIND_FLAGS[field->kind] & KF_UNSIGNED) {
-            value = (1 << (signed char) field->right.field.width) - 1;
-            result.low = GENERATE_SHIFT(result.low, OP_SHR_W, (signed char) field->right.field.shift);
+            value = (1 << (char) field->right.field.width) - 1;
+            result.low = GENERATE_SHIFT(result.low, OP_SHR_W, (char) field->right.field.shift);
             result.low = NEW_OPERATION(OP_AND_W, 0, result.low, NEW_CONSTANT_OPERATION(OP_CONST_W, value));
         } else {
-            value = 16 - ((signed char) field->right.field.shift + (signed char) field->right.field.width);
+            value = 16 - ((char) field->right.field.shift + (char) field->right.field.width);
             result.low = GENERATE_SHIFT(result.low, OP_SHL_W, value);
-            value = 16 - (signed char) field->right.field.width;
+            value = 16 - (char) field->right.field.width;
             result.low = GENERATE_SHIFT(result.low, OP_SAR_W, value);
         }
     }

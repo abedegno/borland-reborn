@@ -454,16 +454,15 @@ static void near pascal COLLECT_INHERITED_VIRTUALS(TYPE type, int offset, struct
 /* the part of the table for TYPE, which begins at OFFSET in the object. PATH: the classes that are derived from it */
 static void near pascal EMIT_VTABLE_PART(TYPE type, int offset, struct ClassPath _ss *path)
 {
-    unsigned count;
     struct VtableSlot slots[MOST_ON_STACK];
     register int on_heap = 0;
 
     VTABLE_SLOTS = slots;
     if (_SP < STACK_LIMIT)
         REPORT_FATAL(MSG_OUT_OF_MEMORY);
-    if ((count = (unsigned) AS_CLASS(type)->vtable_size >> 1) > MOST_ON_STACK) {        /* there are at most as many */
+    if ((unsigned) AS_CLASS(type)->vtable_size >> 1 > MOST_ON_STACK) {        /* there are at most as many */
         on_heap = 1;
-        VTABLE_SLOTS = HEAP_ALLOC(count * sizeof(struct VtableSlot));
+        VTABLE_SLOTS = HEAP_ALLOC(((unsigned) AS_CLASS(type)->vtable_size >> 1) * sizeof(struct VtableSlot));
     }
     VTABLE_SLOTS_END = VTABLE_SLOTS;
     HIGHEST_INDEX = 0;
@@ -493,10 +492,8 @@ static void near pascal EMIT_BASE_VTABLES(TYPE type, int offset, struct ClassPat
         else
             CLASS_PATH = &here;
         do {
-            int flags;
-
-            if (!((flags = base->flags) & BASE_VIRTUAL))
-                EMIT_BASE_VTABLES(base->type, base->offset + offset, &here, flags & BASE_TABLE);
+            if (!(base->flags & BASE_VIRTUAL))
+                EMIT_BASE_VTABLES(base->type, base->offset + offset, &here, base->flags & BASE_TABLE);
             base = base->next;
         } while (base);
         if (path)
@@ -625,12 +622,14 @@ static void near pascal EMIT_DISPATCH_TABLE(TYPE type)
     EMIT_DISPATCHED(type, 0);
     EMIT_INITIALIZER_VALUE(MAKE_INT_CONSTANT(BASIC_TYPES[TK_INT], AS_CLASS(type)->dispatched_functions), 0);
     base_type = type;
-    do {
+    for (;;) {
         base = AS_CLASS(base_type)->bases;
         if (!base)
             break;
         base_type = base->type;
-    } while (!(AS_CLASS(base_type)->flags & STF_DISPATCHED));
+        if (AS_CLASS(base_type)->flags & STF_DISPATCHED)
+            break;
+    }
     pointer_type = AS_CLASS(type)->flags & STF_FAR_OBJECT ? CHAR_FAR_POINTER : CHAR_NEAR_POINTER;
     if (base) {
         if (!AS_CLASS(base_type)->vtable) {
@@ -718,7 +717,7 @@ void far pascal NEED_FUNCTION(SYMBOL function)
     } else {
         SYMBOL source = function;
 
-        flags = &AS_FUNCTION(source)->flags;
+        flags = &AS_FUNCTION(function)->flags;
         if (AS_FUNCTION(source)->flags & FNF_FROM_TEMPLATE)
             source = ((struct Expansion far *) AS_FUNCTION(source)->body)->template;
         body = AS_FUNCTION(source)->body;
@@ -1001,14 +1000,14 @@ SYMBOL far pascal MAKE_VIRTUAL_THUNK(SYMBOL function)
     struct Thunk far *thunk;
     SYMBOL symbol;
     TYPE thunk_type;
+    int flags;
+    int virtual_index;
     int this_offset;
     byte far_this;
     byte far_object;
     byte is_far;
+    register int segment;
     register int vtable_pointer;
-    register int virtual_index;
-    int flags;
-    int segment;
 
     member = FIND_VTABLE_POINTER(type);
     vtable_pointer = member->value;

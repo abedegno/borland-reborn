@@ -24,8 +24,8 @@ static struct OutputHooks OBJ_HOOKS = {
 static char REGISTER_CODES[] = { 0, 4, 2, 6, 3, 7, 1, 5, 6, 7, 5, 4 };
 
 static void near pascal ADD_FIXUP_OF_KIND(char kind, SYMBOL symbol);
-static char near pascal SEGMENT_OVERRIDE(struct Operand near *operand);
-static int near pascal SEGMENT_CODE(char reg);
+static signed char near pascal SEGMENT_OVERRIDE(struct Operand near *operand);
+static int near pascal SEGMENT_CODE(signed char reg);
 static int near pascal PUT_IMMEDIATE_FORM(int insn, struct Operation far *operation);
 static void near pascal PUT_IMMEDIATE(int is_word);
 static void near pascal PUT_MODRM(struct Operand near *operand, unsigned modrm);
@@ -54,7 +54,7 @@ void far pascal OBJ_PUT_CODE_WORD(register unsigned value)
     SEGMENT(SELECTED_SEGMENT, size) += 2;
 }
 
-static int near pascal REGISTER_CODE(char reg)
+static int near pascal REGISTER_CODE(signed char reg)
 {
     return REGISTER_CODES[reg];
 }
@@ -241,7 +241,11 @@ void far pascal OBJ_OPEN_OUTPUT(char far *source_name)
 
     STRING_COPY(path, OUTPUT_NAME);
     HOOKS = OBJ_HOOKS;
+#ifdef IDE
+    if (!(FNSPLIT(path, 0, 0, 0, 0) & HAS_EXTENSION)) {
+#else
     if (!(CODE_OUTPUT_FLAGS & CODEF_PATH_GIVEN)) {
+#endif
         STRING_APPEND(path, ".obj");
         OUTPUT_NAME = MALLOC(STRING_LENGTH(path) + 1);
         STRING_COPY(OUTPUT_NAME, path);
@@ -326,8 +330,8 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
 {
     SYMBOL symbol;
     int code, modrm;
-    char segment;
-    register struct Operation near *operation;
+    struct Operation near *operation;
+    signed char segment;
 
     operation = &OPERATIONS[insn];
     segment = SEGMENT_OVERRIDE(&FIRST_OPERAND);
@@ -352,6 +356,25 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         break;
     case OP_DD_ADDRESS:
         OBJ_PUT_FAR_ADDRESS(FIRST_OPERAND.symbol, FIRST_OPERAND.value);
+        break;
+    case OP_LEAVE:                      /* the code is all */
+    case OP_IRET:
+    case OP_CLI:
+    case OP_STI:
+    case OP_SAHF:
+    case OP_CBW:
+    case OP_CWD:
+    case OP_REP:
+    case OP_REPZ:
+    case OP_REPNZ:
+    case OP_SCASB:
+    case OP_MOVSB:
+    case OP_MOVSW:
+    case OP_CMPSB:
+    case OP_STOSB:
+    case OP_STOSW:
+    case OP_STD:
+    case OP_CLD:
         break;
     case OP_DB:
         OBJ_PUT_CODE_BYTE(FIRST_OPERAND.value);
@@ -530,9 +553,9 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
                 OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0x50);
         } else if (FIRST_OPERAND.kind == OPK_IMMEDIATE) {
             code = FIRST_OPERAND.value;
-            if (BYTE_SIGNED(FIRST_OPERAND.value)) {
+            if (BYTE_SIGNED(code)) {
                 OBJ_PUT_CODE_BYTE(0x6A);
-                OBJ_PUT_CODE_BYTE(code);
+                OBJ_PUT_CODE_BYTE(code & 0xFF);
             } else {
                 OBJ_PUT_CODE_BYTE(0x68);
                 OBJ_PUT_CODE_WORD(code);
@@ -554,10 +577,10 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         break;
     case OP_IMUL_W_CONST:
         code = SECOND_OPERAND.value;
-        if (BYTE_SIGNED(SECOND_OPERAND.value)) {
+        if (BYTE_SIGNED(code)) {
             OBJ_PUT_CODE_BYTE(0x6B);
             OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_OPERAND.base) + 0xC0);
-            OBJ_PUT_CODE_BYTE(code);
+            OBJ_PUT_CODE_BYTE(code & 0xFF);
         } else {
             OBJ_PUT_CODE_BYTE(0x69);
             OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_OPERAND.base) + 0xC0);
@@ -578,19 +601,19 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
     case OP_IMUL_W:
         if (FIRST_OPERAND.kind == OPK_IMMEDIATE) {
             code = FIRST_OPERAND.value;
-            if (BYTE_SIGNED(FIRST_OPERAND.value)) {
+            if (BYTE_SIGNED(code)) {
                 OBJ_PUT_CODE_BYTE(0x6B);
                 OBJ_PUT_CODE_BYTE(0xC0);
-                OBJ_PUT_CODE_BYTE(code);
+                OBJ_PUT_CODE_BYTE(code & 0xFF);
             } else {
                 OBJ_PUT_CODE_BYTE(0x69);
                 OBJ_PUT_CODE_BYTE(0xC0);
                 OBJ_PUT_CODE_WORD(code);
             }
-        } else {
-            OBJ_PUT_CODE_BYTE(0xF7);
-            PUT_MODRM(&SECOND_OPERAND, operation->second_code);
+            break;
         }
+        OBJ_PUT_CODE_BYTE(0xF7);
+        PUT_MODRM(&SECOND_OPERAND, operation->second_code);
         break;
     case OP_MOV_B:
         if (SECOND_OPERAND.kind == OPK_IMMEDIATE) {
@@ -744,7 +767,7 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         OBJ_PUT_CODE_BYTE(code + operation->second_code);
         PUT_MODRM(&FIRST_OPERAND, operation->third_code);
         if (SECOND_OPERAND.kind == OPK_IMMEDIATE && SECOND_OPERAND.value != 1)
-            OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value);
+            OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value & 0xFF);
         break;
     case OP_RETF:
     case OP_RET:
@@ -769,7 +792,7 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         break;
     case OP_CALL_FAR:
         symbol = FIRST_OPERAND.symbol;
-        if (MEMORY_MODEL && (!symbol || SYMBOL_CLASS(FIRST_OPERAND.symbol) == SC_EXTERN || SYMBOL_SEGMENT(symbol) != CODE_FUNCTION.segment)) {
+        if (MEMORY_MODEL && (!symbol || SYMBOL_CLASS(symbol) == SC_EXTERN || SYMBOL_SEGMENT(symbol) != CODE_FUNCTION.segment)) {
             OBJ_PUT_CODE_BYTE(0x9A);
             ADD_FAR_CALL_FIXUP(symbol);
             OBJ_PUT_CODE_WORD(0);
@@ -784,7 +807,7 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
     }
 }
 
-static char near pascal SEGMENT_OVERRIDE(register struct Operand near *operand)
+static signed char near pascal SEGMENT_OVERRIDE(register struct Operand near *operand)
 {
     if (operand->kind == OPK_MEMORY)
         return operand->segment;
@@ -793,7 +816,7 @@ static char near pascal SEGMENT_OVERRIDE(register struct Operand near *operand)
 }
 
 /* a segment register as bits 3 and 4 of a byte; 26h more is the prefix, 6 more PUSH */
-static int near pascal SEGMENT_CODE(char reg)
+static int near pascal SEGMENT_CODE(signed char reg)
 {
     switch (reg) {
     case REG_ES:
@@ -848,7 +871,7 @@ static void near pascal PUT_IMMEDIATE(int is_word)
 {
     switch (SECOND_OPERAND.kind) {
     case OPK_IMMEDIATE:
-        OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value);
+        OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value & 0xFF);
         if (is_word == 1)
             OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value >> 8);
         break;

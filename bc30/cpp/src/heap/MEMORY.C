@@ -84,6 +84,13 @@ byte ON_COMMAND_LINE = 1;
 
 static void far *near pascal TRACK_BLOCK(void far *block);
 
+#ifdef IDE
+extern unsigned SESSION_JOB;            /* YOM's numbers for the memory of the whole Make or Build and for that of one file */
+extern unsigned FILE_JOB;
+extern unsigned COMPILE_JUMP[];         /* where the IDE goes on after a compile that had to stop */
+void far pascal LONGJMP(unsigned far *buffer, int result);
+#endif
+
 /* fills the memory from a far pointer to an offset with 0 */
 #define CLEAR(from, to) \
     asm xor ax, ax; \
@@ -101,8 +108,9 @@ static unsigned near pascal SET_MEMORY_END(unsigned paragraph)
     if (EXTENDER_MODE != MODE_OS286) {
         asm {
             mov     es, PROGRAM_SEGMENT
-            mov     bx, paragraph
-            sub     bx, PROGRAM_SEGMENT
+        }
+        _BX = paragraph - PROGRAM_SEGMENT;
+        asm {
             mov     ah, 4Ah
             int     21h
             jnc     resized
@@ -141,7 +149,7 @@ ext_resized:
     return 0;
 }
 
-#ifdef BCC
+#if defined(BCC) && !defined(IDE)
 /* while another program runs: gives the memory that is not used to it, and takes it back */
 void far pascal LEND_MEMORY(void)
 {
@@ -161,12 +169,29 @@ void far pascal _loadds OUT_OF_MEMORY(void)
     if (SESSION_PHASE == PHASE_NONE) {
         MAX_ERRORS = 0;
         REPORT_ERROR(MSG_OUT_OF_MEMORY);
+#ifdef IDE
+        LONGJMP(COMPILE_JUMP, 2);
+#else
         EXIT(1);
+#endif
         return;
     }
     REPORT_FATAL(MSG_OUT_OF_MEMORY);
 }
 
+#ifdef IDE
+/* the IDE has started the library already */
+static void near pascal START_HEAP(void)
+{
+    return;
+
+    /* the old heap; nothing comes here any more */
+    if (FP_OFF(HEAP_NEXT) != 0)
+        HEAP_NEXT = (char far *) (void _seg *) (FP_SEG(HEAP_NEXT) + 1);
+    FREE_LIST_HEAD = &FREE_LIST;
+    FREE_LIST.next = 0;
+}
+#else
 /* -Qx is needed before any memory is there, so it is looked for here; -Qx alone is all the extended memory, -Qx=n is n KB */
 void far pascal READ_MEMORY_OPTION(int argc, char far *far *argv)
 {
@@ -223,6 +248,7 @@ static void near pascal START_HEAP(int argc, char far *far *argv)
     FREE_LIST_HEAD = &FREE_LIST;
     FREE_LIST.next = 0;
 }
+#endif
 
 /* looks for a free block and cuts the size from its end: the last thing the old heap did before it asked DOS for more.  DX:AX is
    the memory behind the header, or AX is 0. */
@@ -313,7 +339,11 @@ static void far *near pascal GET_BLOCK(unsigned size, int kind)
     size += 15;
     size &= 0xFFF8;
     job = GETCURJOB();
+#ifdef IDE
+    SETCURJOB(kind ? SESSION_JOB : FILE_JOB);
+#else
     SETCURJOB(0);
+#endif
     handle = NEWHANDLE(size);
     if (EXTENDER_MODE != MODE_OS286)
         LOCKBLOCK(handle);
@@ -365,8 +395,9 @@ next_64k:
     }
 full:
     REPORT_FATAL(MSG_OUT_OF_MEMORY);
+    return;                             /* match: the address is in DX:AX already */
 done:
-    ;
+    return;
 }
 
 static void near pascal FREE_BLOCK(void far *memory)
@@ -591,8 +622,9 @@ static void near pascal ADD_KEEP_CHUNK(unsigned size)
     struct KeepChunk far *chunk;
 #ifdef BCC
     unsigned start;
-    unsigned total = (size + sizeof(struct KeepChunk) + KEEP_CHUNK_OFFSET + 15) & ~15;
+    unsigned total = size + sizeof(struct KeepChunk) + KEEP_CHUNK_OFFSET + 15;
 
+    total &= ~15;
     chunk = GET_BLOCK(total + sizeof(struct TrackedBlock), 0);
     chunk = TRACK_BLOCK(chunk);
     start = FP_OFF(chunk);
@@ -678,7 +710,8 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, byte what, 
 void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count)
 #endif
 {
-    unsigned room, n;
+    unsigned room;
+    unsigned n = 128;
 
     room = KEEP_END - FP_OFF(KEEP_NEXT);
     if (header + size * 16 > room)
@@ -932,21 +965,31 @@ void far pascal FREE_ALL_MEMORY(void)
     }
 }
 
+#ifdef IDE
+void far pascal INIT_MEMORY_MANAGER(void)
+#else
 void far pascal INIT_MEMORY_MANAGER(int argc, char far *far *argv)
+#endif
 {
     TRACKED_BLOCKS = 0;
+#ifdef IDE
+    START_HEAP();
+#else
     START_HEAP(argc, argv);
+#endif
     INIT_MALLOC();
     INIT_KEEP();
     INIT_SCRATCH();
     INIT_HEAP_LIST();
 }
 
+#ifndef IDE
 void far pascal SHUTDOWN_MEMORY(void)
 {
     HEAP_STARTED = 0;
     YOM_SHUTDOWN();
 }
+#endif
 
 #ifdef BCC
 /* the "keep" memory as a precompiled header has it: the chunks one after the other. In the file the addresses in their records have

@@ -221,7 +221,8 @@ int far pascal NEGATE_COMPARISON(int op);                       /* EOP_NE for EO
 int far pascal SWAP_COMPARISON(int op); /* the same comparison with the operands exchanged */
 
 /* CGEXPR.C */
-struct Value far pascal GENERATE_EXPRESSION(EXPR expr, int want_value);
+enum Flag { FLAG_OFF, FLAG_ON };        /* an int; a byte in the IDE, as enum LoopState */
+struct Value far pascal GENERATE_EXPRESSION(EXPR expr, enum Flag want_value);
 void far pascal GENERATE_RETURN_VALUE(EXPR value);
 void far pascal EMIT_TEST_ZERO(EXPR node);
 signed char far pascal SEGMENT_REGISTER_CODE(int segment);
@@ -247,7 +248,7 @@ struct Value far pascal GENERATE_BITFIELD_OP_ASSIGN(EXPR node, int want_value);
 struct Value far pascal GENERATE_BITFIELD_INC_DEC(EXPR node, int want_value);
 
 /* CGCALL.C */
-struct Value far pascal GENERATE_CALL(EXPR node, int want_value);
+struct Value far pascal GENERATE_CALL(EXPR node, enum Flag want_value);
 
 /* INTRINS.C */
 void far pascal LOAD_DESTINATION(struct Value address);         /* ES:DI */
@@ -255,7 +256,7 @@ int far pascal LOAD_SOURCE(struct Value address);               /* DS:SI; not 0 
 int far pascal LOAD_COUNT(unsigned count);                      /* CX, in words; 1 a byte is left, -1 perhaps one */
 void far pascal EMIT_STRING_MOVE(int operation, int odd);
 int far pascal IS_STRING_CONSTANT(EXPR node);
-struct Value far pascal GENERATE_INTRINSIC_CALL(EXPR call, int want_value);
+struct Value far pascal GENERATE_INTRINSIC_CALL(EXPR call, enum Flag want_value);
 
 /* SAVEREGS.C: the 8087 */
 int far pascal SWAP_OPERAND_OPCODE(int op);
@@ -263,7 +264,7 @@ unsigned far pascal GEN_FPU_BINARY_OP(EXPR node, unsigned left, unsigned right);
 void far pascal GEN_FPU_COMPARE(unsigned left, unsigned right);
 unsigned far pascal GEN_FPU_STORE(unsigned target, unsigned source);
 unsigned far pascal PUSH_FLOAT_ARGUMENT(EXPR node);
-unsigned far pascal GEN_FLOAT_POSTINC_DEC(EXPR node, int want_value);
+unsigned far pascal GEN_FLOAT_POSTINC_DEC(EXPR node, enum Flag want_value);
 unsigned far pascal EMIT_FLOAT_CONSTANT(EXPR node);
 void far pascal RESOLVE_STACK_BALANCE(void);
 unsigned far pascal FLOAT_TEMP_NODE(int kind, unsigned offset);
@@ -426,14 +427,25 @@ struct Fragment {
 #define FRAGMENT_MARK   0xFFFF          /* no code, only a place: a scope begins, or the symbol is for the debugger */
 #define FRAGF_LABELLED  1               /* a jump goes here */
 #define FRAGF_ADDRESS   2               /* ends with the address of a label */
+enum FixupKind {
+    FIX_BLOCK,                          /* an offset in the segment itself, of a switch table (probably) */
+    FIX_OFFSET,                         /* the offset of a symbol */
+    FIX_SEGMENT = 3,                    /* its segment */
+    FIX_NUMBER = 5,                     /* an offset in the segment itself; the "symbol" is a number to add, */
+    FIX_BLOCK_OFFSET = 5,               /* or in a Fixup a block */
+    FIX_RELATIVE,                       /* the distance to the symbol: a near call or jump */
+    FIX_FAR_POINTER,
+    FIX_DATA_SEGMENT = 10,              /* the segment or group of the data */
+    FIX_EMULATOR,                       /* one of the names FIxRQQ, FJxRQQ for the 8087 emulator */
+    FIX_HERE = 16                       /* the offset of the fixup itself */
+};
 struct Fixup {
     unsigned offset;                    /* in the piece of code */
     unsigned long target;               /* 2h: a SYMBOL, or a block for FIX_BLOCK_OFFSET */
     unsigned kind;                      /* 6h: FIX_... */
 };
 #define FIXUP(fixup, field)         FIELD(FIXUPS, Fixup, fixup, field)
-#define FIX_BLOCK_OFFSET 5              /* an offset in the segment itself */
-#define FIX_EMULATOR    11              /* for the 8087 emulator */
+
 /* the registers that a variable is in, one after the other, in the same table as the sets of bits before */
 struct LiveRange {
     unsigned variable;
@@ -485,9 +497,9 @@ void far pascal MARK_VARIABLE_ACCESS(unsigned block);
 /* EMITINSN.C: writes an instruction; each function is for one form of operands. 'op' is the number of an operation. */
 void far pascal EMIT_INSN_STACK_REG(int insn, int offset, byte reg);/* [BP+offset], reg */
 void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset);
-void far pascal EMIT_INSN_VARIABLE_REG(int insn, unsigned variable, char reg);
+void far pascal EMIT_INSN_VARIABLE_REG(int insn, unsigned variable, signed char reg);
 void far pascal EMIT_INSN_REG_REG(int insn, signed char to, signed char from);
-void far pascal EMIT_INSN_REG_NODE(int insn, byte reg, unsigned op);
+void far pascal EMIT_INSN_REG_NODE(enum Opcode insn, byte reg, unsigned op);
 void far pascal EMIT_INSN_REG_IMM(int insn, byte reg, int number);
 void far pascal EMIT_INSN_NODE_NODE(int insn, unsigned left, unsigned right);
 void far pascal EMIT_INSN_NODE_IMM(int insn, unsigned op, int number);
@@ -497,7 +509,7 @@ int far pascal INVERTED_JUMP(int jump);
 /* CODEPASS.C */
 unsigned far pascal BLOCK_FREE_REGISTERS(unsigned block);
 int far pascal ALLOCATABLE_REGISTERS_MASK(void);
-int far pascal REGISTER_HINT_CODE(char reg, unsigned size);
+int far pascal REGISTER_HINT_CODE(signed char reg, unsigned size);
 int far pascal REGISTER_CLASS_FOR_SIZE(int size, int register_class);
 int far pascal USES_REGISTERS(unsigned registers, unsigned op);
 int far pascal IS_COPY_OR_LONG_MEM_PAIR(unsigned op);

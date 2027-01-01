@@ -114,7 +114,7 @@ int far pascal EMIT_ASM_BYTE(byte value)
 
 int far pascal EMIT_ASM_FIXUP(char kind, SYMBOL symbol, unsigned high, unsigned low)
 {
-    register unsigned fixup;
+    enum FixupKind fixup;
 
     if (!(CODE_OUTPUT_FLAGS & CODE_IS_WRITTEN))
         return 0;

@@ -29,6 +29,8 @@ static int near pascal CONVERT_TYPE(TYPE type)
     int kind = type->kind;
 
     switch (kind) {
+    case TK_VOID:
+        break;
     case TK_NEAR_PTR:
     case TK_SEG_PTR:
     case TK_FAR_PTR:
@@ -108,6 +110,9 @@ static int near pascal CONVERT_SYMBOL(SYMBOL symbol)
             if (AS_FUNCTION(symbol)->flags & FNF_FROM_TEMPLATE)
                 CONVERT(AS_FUNCTION(symbol)->body);
         }
+        break;
+    case SC_AUTO:
+    case SC_PARAM:
         break;
     case SC_INTRINSIC:
         if (CPLUSPLUS)
@@ -223,6 +228,8 @@ static int near pascal CONVERT_EXPR(EXPR value)
             CONVERT(AS_BOUND_MEMBER(value)->used_in);
             CONVERT(AS_BOUND_MEMBER(value)->function);
             return sizeof(struct Expr);
+        case EOP_IF_NOT_NULL:
+            break;
         case EOP_MEMBER_PTR_CONVERT:
             CONVERT(value->left.expr);
             return sizeof(struct Expr);
@@ -373,6 +380,8 @@ void far pascal CONVERT_KEEP_RECORDS(char far *record, unsigned end, int to_numb
                 record++;
             record++;
             break;
+        case KEEP_END_OF_CHUNK:
+            return;
         case KEEP_BASE:
             record += CONVERT_VIRTUAL_BASE((struct VirtualBase far *) record);
             break;
@@ -406,8 +415,6 @@ void far pascal CONVERT_KEEP_RECORDS(char far *record, unsigned end, int to_numb
         case KEEP_TOKENS:
             record += CONVERT_TOKENS(record, CONVERT_POINTER);
             break;
-        case KEEP_END_OF_CHUNK:
-            return;
         }
     } while ((unsigned) record < end);
 }

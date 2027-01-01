@@ -119,12 +119,14 @@ void far pascal WRITE_ASM_EXTERNALS(void)
 
         case SC_MEMBER:
             if (symbol->flags & SYMF_ASSIGNED) {
-                if (symbol->type->kind != TK_FUNCTION || !(symbol->more_flags & FUNCTION_IS_INLINE))
-                    WRITE_PUBLIC(symbol);
+                if (symbol->type->kind == TK_FUNCTION && symbol->more_flags & FUNCTION_IS_INLINE)
+                    break;
+                WRITE_PUBLIC(symbol);
                 break;
             }
             /* a member of another file */
         case SC_EXTERN:
+#ifndef IDE
             if (symbol->flags & SYMF_SIZE_UNKNOWN) {
                 unsigned long count = 1;
 
@@ -133,7 +135,9 @@ void far pascal WRITE_ASM_EXTERNALS(void)
                     type = type->target;
                 }
                 EMIT_COMM_DECLARATION(symbol, symbol->segment != BSS_SEGMENT, TYPE_SIZE(type), count);
-            } else {
+            } else
+#endif
+            {
                 int kind;
 
                 if (symbol->flags & SYMF_COMMON) {

@@ -14,7 +14,11 @@
 #include "CLASSES.H"
 
 extern NAME TEMPLATE_NAME;              /* of a class that was made from a template */
+#ifdef IDE
+void far pascal RTL_LTOA(long number, char far *text, int base);
+#else
 void far pascal RTL_LTOA10(long number, char far *text);
+#endif
 
 static char near *KIND_NAMES[] = {      /* by TK_... */
     "undefined", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int", "long", "unsigned long", "float",
@@ -39,7 +43,11 @@ static void near pascal EMIT_TEXT(char far *text)
 
 static void near pascal EMIT_NUMBER(long number)
 {
+#ifdef IDE
+    RTL_LTOA(number, TEXT_POINTER, 10);
+#else
     RTL_LTOA10(number, TEXT_POINTER);
+#endif
     TEXT_POINTER += STRING_LENGTH(TEXT_POINTER);
 }
 
@@ -56,14 +64,27 @@ static void near pascal SPELL_NAME(SYMBOL symbol, int with_classes)
     }
     if (with_classes && symbol->storage == SC_TAG && symbol->type->kind == TK_STRUCT) {
         TYPE type;
-        SCOPE scope;
         type = symbol->type;
-        scope = AS_CLASS(type)->scope;
-        if (scope) {
-            scope = scope->outer;
-            if (scope && scope->kind == SCOPE_CLASS) {
-                SPELL_NAME(AS_CLASS(scope->type)->tag, with_classes);
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION) {   /* a class of the program in the debugger has the class around it there */
+            TYPE outer;
+            outer = (TYPE) AS_CLASS(type)->scope;
+            if (outer) {
+                SPELL_NAME(AS_CLASS(outer)->tag, with_classes);
                 EMIT_TEXT("::");
+            }
+        }
+        else
+#endif
+        {
+            SCOPE scope;
+            scope = AS_CLASS(type)->scope;
+            if (scope) {
+                scope = scope->outer;
+                if (scope && scope->kind == SCOPE_CLASS) {
+                    SPELL_NAME(AS_CLASS(scope->type)->tag, with_classes);
+                    EMIT_TEXT("::");
+                }
             }
         }
     }
@@ -156,7 +177,7 @@ static void near pascal SPELL_TYPE_INSIDE(TYPE type, int qualifiers)
     int kind;
     SYMBOL tag;
     TYPE target;
-    int distance, mode;
+    int distance;
     if (!type) {
         EMIT_CHAR('?');
         return;
@@ -212,6 +233,7 @@ static void near pascal SPELL_TYPE_INSIDE(TYPE type, int qualifiers)
             SPELL_PARAMETERS(target);
         }
         else {
+            int mode;
             SPELL_TYPE_INSIDE(target, type->attributes);
             EMIT_CHAR(' ');
             mode = type->mode;
@@ -292,6 +314,8 @@ static void near pascal SPELL_FUNCTION_NAME(SYMBOL symbol, TYPE owner)
         else if (symbol->name == DESTRUCTOR_NAME) kind = DESTRUCTOR;
         else if (symbol->name == CONVERSION_NAME) kind = CONVERSION;
         switch (kind) {
+        case ORDINARY:
+            break;
         case OPERATOR:
             EMIT_TEXT("operator ");
             break;

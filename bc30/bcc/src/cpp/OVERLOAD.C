@@ -95,19 +95,19 @@ static int near pascal COMPARE_FITS(int _ss *first_fits, int _ss *second_fits, s
 second_better:
             if (better == 1) return 0;
             better = 2;
-            if (first_fit == FIT_ELLIPSIS) return 2;
+            if (first_fit == FIT_ELLIPSIS) return better;
         }
         else if (second_fit < first_fit) {
 first_better:
             if (better == 2) return 0;
             better = 1;
-            if (second_fit == FIT_ELLIPSIS) return 1;
+            if (second_fit == FIT_ELLIPSIS) return better;
         }
         else if (second_fit == FIT_END) break;
         else if (second_fit == FIT_STANDARD) {
             TYPE type;
-            EXPR value;
             int qualifiers;
+            EXPR value;
             qualifiers = 0;
             if (with_object) {
                 if (first->name == THIS_NAME && second->name == THIS_NAME) {
@@ -198,6 +198,7 @@ static SYMBOL near pascal CHOOSE(SYMBOL function, SYMBOL more_functions, EXPR ar
             int from_flags;
             int fit;
             int _ss *next_fit;
+            next_fit = fits;
             if (function->storage != SC_MEMBER && AS_FUNCTION(function)->template_params) {
                 has_templates = 1;
                 goto next;
@@ -207,7 +208,7 @@ static SYMBOL near pascal CHOOSE(SYMBOL function, SYMBOL more_functions, EXPR ar
             worst = FIT_END;
             next_fit = fits;
             if (!is_operator && function->storage == SC_MEMBER && AS_MEMBER(function)->flags & FNF_STATIC) {
-                *fits = FIT_SAME;
+                *next_fit = FIT_SAME;
                 next_fit++;
             }
             while (param) {
@@ -289,9 +290,11 @@ next:
             function = is_member ? AS_MEMBER(function)->overloaded : AS_FUNCTION(function)->overloaded;
         } while (function);
         if (!more_functions) break;
-        function = more_functions;
-        more_functions = 0;
-        is_member = function->storage == SC_MEMBER;
+        else {
+            function = more_functions;
+            more_functions = 0;
+            is_member = function->storage == SC_MEMBER;
+        }
     }
     if (is_operator && TRY_BUILT_IN_OPERATOR(best, best_fits)) {
         *failed = CONVERSION_FAILED;
@@ -406,10 +409,11 @@ static int near pascal FIT_OF(TYPE to, TYPE from, int from_flags, int is_object,
 {
     int to_qualifiers, is_null;
     TYPE to_target, from_target;
-    int fit, to_kind, from_kind;
+    int to_kind, from_kind;
     if (to == from) return FIT_SAME;
     is_null = from_flags & NULL_ARGUMENT;
     if (IS_REFERENCE(to)) {
+        int fit;
         fit = FIT_OF(to->target, from, 0, is_object, least);
         if (fit >= FIT_PROMOTED) {
             if (fit == FIT_SAME && QUALIFIERS(to) != (from_flags & (TA_CONST | TA_VOLATILE))) fit = FIT_QUALIFIED;
@@ -439,9 +443,10 @@ compare:
         if (TYPES_COMPATIBLE(to_target, from_target, 0)) {
             if (to_qualifiers == from_flags) {
                 if (to_kind == from_kind) return FIT_SAME;
-                if (to_kind >= from_kind) return FIT_FAR;
+                if (to_kind < from_kind) goto differ;
+                return FIT_FAR;
             }
-            else if (!(from_flags & ~to_qualifiers)) return FIT_QUALIFIED;
+            if (!(from_flags & ~to_qualifiers)) return FIT_QUALIFIED;
         }
     }
     else if (TYPES_COMPATIBLE(to, from, 0)) return FIT_SAME;
@@ -616,11 +621,13 @@ static int near pascal TRY_BUILT_IN_OPERATOR(SYMBOL function, int _ss *fits)
 {
     int failed;
     SYMBOL left_conversion, right_conversion;
-    int is_ambiguous, left_fit, right_fit;
+    int is_ambiguous;
     is_ambiguous = CONVERSION_FAILED = 0;
     if (function) {
+        int left_fit;
         left_fit = *fits;
         if (RIGHT) {
+            int right_fit;
             right_fit = *++fits;
             if (left_fit > FIT_USER && right_fit > FIT_USER) return 0;
             if (left_fit < FIT_USER && right_fit < FIT_USER) function = 0;

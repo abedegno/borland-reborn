@@ -318,11 +318,11 @@ static int near pascal GET_BYTE(void)
     return *read_pointer++;
 }
 
-static void near pascal GET_BYTES(char near *to, int count)
+static void near pascal GET_BYTES(char near *to, unsigned count)
 {
     do
         *to++ = GET_BYTE();
-    while ((count = count - 1) != 0);
+    while (--count);
 }
 
 static int near pascal GET_INT(void)
@@ -420,8 +420,12 @@ void far pascal READ_KEPT_TOKEN(void)
             break;
         case TOK_STREAM_NEW_FILE:
             CURRENT_FILE = TOKEN.file = GET_INT();
-            MESSAGE_FILE = NAME_OF_FILE(TOKEN.file);
+#ifdef IDE
+            if (COMPILER_USE != USE_EXPRESSION)
+#endif
+                MESSAGE_FILE = NAME_OF_FILE(CURRENT_FILE);
             break;
+            break;                      /* match: the IDE has a second jump here */
         default:
             return;
         case TOK_STREAM_NEXT_BLOCK:
@@ -429,8 +433,8 @@ void far pascal READ_KEPT_TOKEN(void)
             break;
         case TOK_STREAM_END:
             stream = reader;
-            kept = reader->kept;
-            reader->being_read = 0;
+            kept = stream->kept;
+            stream->being_read = 0;
             if (!kept) {
                 /* only the first block stays */
                 first = stream->first;
@@ -501,9 +505,8 @@ void far pascal STOP_RECORDING(void)
 /* reads the tokens from a place that START_RECORDING has returned. What was being read goes on afterwards */
 void far pascal REPLAY_TOKENS(int number, unsigned long place)
 {
-    int previous;
-    struct Stream far *copy;
     unsigned block_data;
+    int previous;
 
     if (READING_STREAM) {
         reader->read_block = read_block;
@@ -524,6 +527,8 @@ void far pascal REPLAY_TOKENS(int number, unsigned long place)
     READING_STREAM++;
     reader = &STREAMS[number];
     if (reader->being_read) {
+        struct Stream far *copy;
+
         if (free_saved) {
             copy = free_saved;
             free_saved = copy->next_saved;
@@ -549,7 +554,9 @@ void far pascal REPLAY_TOKENS(int number, unsigned long place)
     TOKEN.file = 0;
     NEXT_TOKEN = TAKE_NEXT_ONE;
     if (reader->kept) {
-        while (GET_BYTE() == TOK_STREAM_NEXT_BLOCK)
+        int kind;
+
+        while ((kind = GET_BYTE()) == TOK_STREAM_NEXT_BLOCK)
             read_end = (unsigned) read_pointer;
         DECLARATION_FILE = GET_INT();
         DECLARATION_LINE = GET_INT();

@@ -43,6 +43,10 @@ void far pascal RTL_STRUPR(char far *text);
 void far pascal DEFINE_MACRO(char far *name, char far *value);
 int far pascal CREATE_OUTPUT(char far *name);
 char far *far pascal COPY_TEXT(char far *text);
+#ifdef IDE
+void far SET_MODEL_POINTER_SIZES(void);     /* MODEL_FAR_DATA and MODEL_FAR_CODE, from the memory model */
+void far pascal RTL_ITOA(int number, char far *text, int base);
+#endif
 
 #ifdef BCC
 /* whether the value becomes data: a number, or the address of a name, which the linker knows */
@@ -180,6 +184,10 @@ void far pascal DEFINE_STANDARD_MACROS(char far *file)
         REPORT_ERROR(MSG_MODEL_NOT_FOR_WINDOWS);
 #endif
     DEFINE_MACRO(MODELS[MEMORY_MODEL].name, ONE);
+#ifdef IDE                              /* it has no options for OS/2 */
+    SET_MODEL_POINTER_SIZES();
+    DEFINE_MACRO("__MSDOS__", ONE);
+#else
     MODEL_FAR_DATA = MODELS[MEMORY_MODEL].far_data;
     MODEL_FAR_CODE = MODELS[MEMORY_MODEL].far_code;
     if (OS2_OPTION) {
@@ -192,6 +200,7 @@ void far pascal DEFINE_STANDARD_MACROS(char far *file)
         DEFINE_MACRO("__OS2__", ONE);
     } else
         DEFINE_MACRO("__MSDOS__", ONE);
+#endif
     if (WINDOWS_MODE) {
         DEFINE_MACRO("_Windows", EMPTY);
         if (WINDOWS_MODE == WIN_DLL || WINDOWS_MODE == WIN_DLL_EXPLICIT) {
@@ -315,7 +324,11 @@ int far pascal DEFINE_FAR_SEGMENT(unsigned size)
         RTL_STRUPR(class_name);
     }
     if (*FAR_SEGMENT_OPTION == '*') {
+#ifdef IDE
+        RTL_ITOA(FAR_SEGMENT_NUMBER, number, 10);
+#else
         RTL_ITOA10(FAR_SEGMENT_NUMBER, number);
+#endif
         FAR_SEGMENT_NUMBER++;
         name = HEAP_ALLOC(STRING_LENGTH(MODULE_NAME) + STRING_LENGTH(number) + 6);
         STRING_COPY(name, MODULE_NAME);

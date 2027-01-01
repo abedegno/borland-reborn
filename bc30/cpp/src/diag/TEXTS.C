@@ -1,6 +1,6 @@
 /* segment: 13 at 0000 */
 /* in BCC: 2 at 418A */
-/* in the IDE: 136 at 169E */
+/* in the IDE: 74 at 0000 */
 /* opts in the IDE: -K -b- */
 /* TEXTS.C: the texts of the program other than its messages, by number: TEXT_... of DIAG.H. Most are for the compiler. */
 #include "TREES.H"
@@ -12,8 +12,10 @@ extern char far *MEMBER_TEXTS[], far *MONTH_TEXTS[];
 char near *TEXTS[] = {
     "true",
     "false",
+#ifndef IDE
     "command line",
     "configuration file",
+#endif
     "static data member",
     "Constructor",
     "Destructor",
@@ -30,6 +32,10 @@ char near *TEXTS[] = {
     "static variables",
     "aggregate initializers",
     "Subscripting",
+#ifdef IDE
+    "pragma directive",
+    "project override",
+#else
     "Loaded pre-compiled headers.\n",
     "pragma directive",
 #ifdef BCC
@@ -44,9 +50,11 @@ char near *TEXTS[] = {
     "Error",
     "Fatal",
     "Warning",
+#endif
     " in function %s",
     (char near *) MEMBER_TEXTS,
     (char near *) MONTH_TEXTS,
+#ifndef IDE
 #ifdef BCC
     "Syntax is: BCC [ options ] file[s]     * = default; -x- = turn switch x off\r\n"
     "  -1      80186/286 Instructions    -2      80286 Protected Mode Inst.\r\n"
@@ -85,6 +93,7 @@ char near *TEXTS[] = {
     "  -oxxx   Output file name          -p      Pascal calls\r\n"
     "  -w      Enable all warnings       -wxxx   Enable warning xxx\r\n"
     "  -w-xxx  Disable warning xxx\r\n"
+#endif
 #endif
 };
 

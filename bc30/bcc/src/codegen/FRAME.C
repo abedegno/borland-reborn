@@ -85,10 +85,13 @@ static void near pascal EMIT_FRAME_SETUP(void)
             PUSH(REG_DS);
             PUSHED_REGISTERS_SIZE += 2;
             MOVE(REG_DS, REG_AX);
-        } else if (THIS_CHANGES_DS()) {
+        }
+#ifndef IDE
+        else if (THIS_CHANGES_DS()) {
             PUSH(REG_DS);
             PUSHED_REGISTERS_SIZE += 2;
         }
+#endif
         if (OPTION_STACK_CHECK) {
             EMIT_INSN_REG_IMM(OP_MOV_W, REG_AX, CODE_FUNCTION.locals_size);
             if (MEMORY_MODEL == MODEL_SMALL || MEMORY_MODEL == MODEL_COMPACT) {
@@ -166,17 +169,21 @@ static void near pascal EMIT_FRAME_TEARDOWN(void);
 /* _saveregs: the result goes into the places of AX and DX, and all registers come back. BX is taken twice: the first time it is
    the SP that PUSHA would have saved. */
 #define RESTORE_ALL_REGISTERS() \
+    register unsigned registers; \
+    \
     registers = 1; \
     switch (KIND_OF_TYPE(CODE_FUNCTION.result)) { \
     default: \
         break; \
-    case TK_STRUCT: \
-        item = TYPE_SIZE(CODE_FUNCTION.result); \
-        if (item <= 4 && item > 2) \
+    case TK_STRUCT: { \
+        unsigned size = TYPE_SIZE(CODE_FUNCTION.result); \
+\
+        if (size <= 4 && size > 2) \
             registers |= 4; \
         else if (CODE_FUNCTION.flags & CF_FAR) \
             registers |= 4; \
         break; \
+    } \
     case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR: \
         registers |= 4; \
         break; \
@@ -200,8 +207,11 @@ static void near pascal EMIT_FRAME_TEARDOWN(void);
     POP(REG_DX); \
     POP(REG_CX); \
     POP(REG_AX); \
-    item = CODE_FUNCTION.flags & CF_FAR ? OP_RETF : OP_RET; \
-    RETURN(item)
+    { \
+        unsigned opcode = CODE_FUNCTION.flags & CF_FAR ? OP_RETF : OP_RET; \
+\
+        RETURN(opcode); \
+    }
 
 #define TAKES_PARAMS() (CODE_FUNCTION.convention == 2 || CODE_FUNCTION.convention == 3)
 #define RETURN(opcode) \
@@ -211,22 +221,26 @@ static void near pascal EMIT_FRAME_TEARDOWN(void);
         EMIT_INSN_NO_OPERANDS(opcode)
 #define DROP_FPU_SLOTS() EMIT_FPU_SLOT_DROPS(KIND_FLAGS[KIND_OF_TYPE(CODE_FUNCTION.result)] & KF_REAL)
 
-static void near pascal EMIT_WINDOWS_EPILOGUE(int is_last)
+static void near pascal EMIT_WINDOWS_EPILOGUE(register int is_last)
 {
     unsigned locals_size;
-    register unsigned registers, item;
 
     if (!is_last)
         locals_size = CODE_FUNCTION.locals_size;
     if (CODE_FUNCTION.flags & CF_SAVE_ALL) {
         RESTORE_ALL_REGISTERS();
     } else {
-        registers = CODE_FUNCTION.flags & CF_FAR ? OP_RETF : OP_RET;
+        register unsigned item = CODE_FUNCTION.flags & CF_FAR ? OP_RETF : OP_RET;
+
         if (USED_REGISTERS & REGS_DI)
             POP(REG_DI);
         if (USED_REGISTERS & REGS_SI)
             POP(REG_SI);
+#ifdef IDE
+        if (SETS_DS()) {
+#else
         if (SETS_DS() || THIS_CHANGES_DS()) {
+#endif
             if (CODE_FUNCTION.locals_size)
                 EMIT_INSN_REG_STACK(OP_LEA, REG_SP, -2);
             POP(REG_DS);
@@ -236,7 +250,7 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(int is_last)
         EMIT_FRAME_TEARDOWN();
         if (CODE_FUNCTION.flags & CF_FAR)
             EMIT_INSN_REG(OP_DEC_W, REG_BP);
-        RETURN(registers);
+        RETURN(item);
     }
     if (!is_last)
         CODE_FUNCTION.locals_size = locals_size;
@@ -244,8 +258,10 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(int is_last)
 
 void far pascal EMIT_PROLOGUE(void)
 {
+#ifndef IDE
     SYMBOL name;
     unsigned call;
+#endif
 
     if (OPTION_DEBUG || OPTION_LINE_NUMBERS || ASSEMBLY_OUTPUT)
         EMIT_LINE_NUMBER(CODE_FUNCTION.file, CODE_FUNCTION.line);
@@ -322,7 +338,9 @@ void far pascal EMIT_PROLOGUE(void)
                 EMIT_LOAD_DGROUP(REG_AX);
                 MOVE(REG_DS, REG_AX);
             }
-        } else if (THIS_CHANGES_DS()) {
+        }
+#ifndef IDE
+        else if (THIS_CHANGES_DS()) {
             PUSH(REG_DS);
             PUSHED_REGISTERS_SIZE += 2;
         }
@@ -336,6 +354,7 @@ void far pascal EMIT_PROLOGUE(void)
                 CALL_HELPER(OP_CALL_FAR);
             }
         }
+#endif
     }
     FINISH_PROLOGUE();
 }
@@ -350,13 +369,14 @@ static void near pascal EMIT_FRAME_TEARDOWN(void)
             EMIT_INSN_NO_OPERANDS(OP_LEAVE);
     } else if (CODE_FUNCTION.flags & CF_FRAME)
         POP(REG_BP);
+    else
+        return;
 }
 
 /* the end of a function. It can return in several places; 'is_last' is 0 for all but the one at the end of the code. */
 void far pascal EMIT_EPILOGUE(int file, int line, register int is_last)
 {
     int sp_offset = SP_OFFSET;
-    register unsigned registers, item;
 
     if (is_last && (OPTION_DEBUG || OPTION_LINE_NUMBERS || ASSEMBLY_OUTPUT))
         EMIT_LINE_NUMBER(file, line);
@@ -377,13 +397,19 @@ void far pascal EMIT_EPILOGUE(int file, int line, register int is_last)
     } else if (CODE_FUNCTION.flags & CF_SAVE_ALL) {
         RESTORE_ALL_REGISTERS();
     } else {
+        unsigned item;
+
         if (CODEGEN_FLAGS & CGF_SP_MOVED) {
             if (PUSHED_REGISTERS_SIZE)
                 EMIT_INSN_REG_STACK(OP_LEA, REG_SP, -(PUSHED_REGISTERS_SIZE + CODE_FUNCTION.locals_size));
             if (is_last)
                 CODEGEN_FLAGS &= ~CGF_SP_MOVED;
         }
+#ifdef IDE
+        if (CODE_FUNCTION.flags & CF_LOAD_DS || MEMORY_MODEL == MODEL_HUGE)
+#else
         if (CODE_FUNCTION.flags & CF_LOAD_DS || MEMORY_MODEL == MODEL_HUGE || THIS_CHANGES_DS())
+#endif
             POP(REG_DS);
         if (USED_REGISTERS & REGS_DI)
             POP(REG_DI);
@@ -425,7 +451,7 @@ void far pascal CLEAR_VARIABLE_TABLE(void)
 unsigned far pascal ASSIGN_LOCAL_OFFSETS(unsigned block, unsigned offset, int large)
 {
     register unsigned variable, size;
-    unsigned deepest;
+    unsigned inner, deepest;
 
     if (!large)
         for (variable = 2; variable < VARIABLES.used; NEXT_VARIABLE(variable)) {
@@ -473,12 +499,12 @@ unsigned far pascal ASSIGN_LOCAL_OFFSETS(unsigned block, unsigned offset, int la
         offset = VARIABLE(variable, offset);
     }
     deepest = -offset;
-    variable = BLOCK_INFO(block, u.scope.inner);
-    while (variable) {
-        size = ASSIGN_LOCAL_OFFSETS(variable, offset, large);
+    inner = BLOCK_INFO(block, u.scope.inner);
+    while (inner) {
+        size = ASSIGN_LOCAL_OFFSETS(inner, offset, large);
         if (size > deepest)
             deepest = size;
-        variable = BLOCK_INFO(variable, u.scope.sibling);
+        inner = BLOCK_INFO(inner, u.scope.sibling);
     }
     CODE_FUNCTION.locals_size = deepest + 1 & ~1;
     return deepest;
@@ -568,13 +594,14 @@ static void near pascal MOVE_PARAM(unsigned variable);
    registers */
 static void near pascal EMIT_PARAM_MOVES(void)
 {
-    register unsigned variable, index;
-    unsigned first, second;
+    register unsigned variable;
+    unsigned first, second, index;
     byte reg, from, to;
     unsigned moves[4];
     int moved, i;
     unsigned taken = 0;                 /* registers with a parameter that has to move yet */
     int count = 0;
+    unsigned range;
 
     for (variable = 2; variable < VARIABLES.used; NEXT_VARIABLE(variable)) {
         if (VARIABLE(variable, storage) != SC_PARAM)
@@ -682,12 +709,14 @@ static void near pascal EMIT_PARAM_MOVES(void)
             index = second * 2;
             LEFT(index) = variable;
             OP_REG(index) = REG_NONE;
+#ifndef IDE
             if (HAS_THIS_IN_REGISTER() && variable == THIS_VARIABLE) {
                 if (MEMORY_MODEL != MODEL_LARGE)
                     EMIT_INSN_REG_NODE(OP_MOV_W, reg, second);
                 else
                     EMIT_INSN_REG_NODE(OP_LDS, reg, second);
             } else
+#endif
                 EMIT_INSN_REG_NODE(OP_MOV_W, reg, second);
         } else {
             second = NEW_VARIABLE_OPERATION(OP_VAR_B, VARIABLE(variable, symbol), 0, 0);
@@ -695,10 +724,10 @@ static void near pascal EMIT_PARAM_MOVES(void)
             EMIT_INSN_REG_NODE(OP_MOV_B, reg, second);
         }
         VARIABLE(variable, flags) |= VARF_IN_REGISTER;
-        index = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct LiveRange));
-        LIVE_RANGE(index, variable) = variable;
-        LIVE_RANGE(index, first) = (unsigned) SEGMENT(SELECTED_SEGMENT, size) - CODE_FUNCTION.code_start;
-        LIVE_RANGE(index, last) = 0;
+        range = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct LiveRange));
+        LIVE_RANGE(range, variable) = variable;
+        LIVE_RANGE(range, first) = (unsigned) SEGMENT(SELECTED_SEGMENT, size) - CODE_FUNCTION.code_start;
+        LIVE_RANGE(range, last) = 0;
     }
 }
 

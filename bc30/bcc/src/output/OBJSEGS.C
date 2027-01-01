@@ -61,6 +61,14 @@ int far pascal DEFINE_SEGMENT(int alignment, char far *name, char far *group_nam
     return SEGMENT_COUNT;
 }
 
+#ifdef IDE
+/* keeps the number of the source's last line in the record of the code segment, for the IDE's count of lines */
+void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned line)
+{
+    SEGMENT(FIND_SEGMENT(1), last_line) = line;
+}
+#endif
+
 /* a segment that several files can have: it gets its number from outside and does not count */
 int far pascal DEFINE_COMMON_SEGMENT(register int number, int parent, int alignment, char far *name)
 {
@@ -174,13 +182,14 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned serial, unsigned number)
 }
 
 /* a fixup for the bytes that come next. They must not be divided between two blocks. */
-void far pascal ADD_RELOCATION(int kind, SYMBOL symbol)
+void far pascal ADD_RELOCATION(enum FixupKind kind, SYMBOL symbol)
 {
-    register unsigned segment, block;
+    register unsigned block, record;
+    unsigned segment;
 
     segment = SELECTED_SEGMENT;
-    if (SEGMENT(SELECTED_SEGMENT, first_block) == 0)
-        block = ADD_DATA_BLOCK(SELECTED_SEGMENT);
+    if (SEGMENT(segment, first_block) == 0)
+        block = ADD_DATA_BLOCK(segment);
     else
         block = SEGMENT(segment, last_block);
     if (kind == FIX_FAR_POINTER) {
@@ -191,13 +200,13 @@ void far pascal ADD_RELOCATION(int kind, SYMBOL symbol)
             block = ADD_DATA_BLOCK(segment);
     } else if (DATA_BLOCK(block, length) > 0x3FE)
         block = ADD_DATA_BLOCK(segment);
-    segment = TABLE_EXTEND(&RELOCATIONS, sizeof(struct Relocation));
-    TABLE_EXTEND(&RELOCATION_SYMBOLS, 6);
-    RELOCATION(segment, kind) = kind;
-    RELOCATION(segment, offset) = DATA_BLOCK(block, length);
-    RELOCATION_SYMBOL(segment) = symbol;
-    RELOCATION(segment, next) = DATA_BLOCK(block, relocations);
-    DATA_BLOCK(block, relocations) = segment;
+    record = TABLE_EXTEND(&RELOCATIONS, sizeof(struct Relocation));
+    TABLE_EXTEND(&RELOCATION_SYMBOLS, sizeof(struct Relocation));
+    RELOCATION(record, kind) = kind;
+    RELOCATION(record, offset) = DATA_BLOCK(block, length);
+    RELOCATION_SYMBOL(record) = symbol;
+    RELOCATION(record, next) = DATA_BLOCK(block, relocations);
+    DATA_BLOCK(block, relocations) = record;
 }
 
 /* zeros; in a segment without data only room for them */
@@ -206,8 +215,8 @@ void far pascal OBJ_RESERVE_BYTES(register unsigned count)
     unsigned segment = SELECTED_SEGMENT;
     long size;
 
-    if (SEGMENT(SELECTED_SEGMENT, first_block) == 0) {
-        size = SEGMENT(SELECTED_SEGMENT, size) + count;
+    if (SEGMENT(segment, first_block) == 0) {
+        size = SEGMENT(segment, size) + count;
         if (size > 0x10000L)
             REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, SEGMENT(segment, name));
         SEGMENT(segment, size) = size;
@@ -227,7 +236,7 @@ void far pascal OBJ_ALIGN_SEGMENT(int alignment)
         return;
     segment = SELECTED_SEGMENT;
     if (CODE_OUTPUT_FLAGS & CODEF_IN_CODE) {
-        if (SEGMENT(SELECTED_SEGMENT, size) & 1)
+        if (SEGMENT(segment, size) & 1)
             OBJ_PUT_CODE_BYTE(0);
     } else if (SEGMENT(segment, first_block) == 0) {
         SEGMENT(segment, size) += 1;
@@ -276,7 +285,7 @@ void far pascal OBJ_DEFINE_SYMBOL(SYMBOL symbol)
     register unsigned segment;
 
     segment = SELECTED_SEGMENT;
-    SET_SYMBOL_SEGMENT(symbol, SEGMENT(SELECTED_SEGMENT, number));
+    SET_SYMBOL_SEGMENT(symbol, SEGMENT(segment, number));
     SET_SYMBOL_OFFSET(symbol, SEGMENT(segment, size));
 }
 
@@ -363,10 +372,13 @@ char far *far pascal NAME_OF_FILE(int serial)
 }
 
 /* calls a function for each record of a table of source files, as they are in a precompiled header (probably) */
-void far pascal FOR_EACH_SOURCE_FILE(void (far pascal *function)(char far *record), char far *records, register unsigned end)
+void far pascal FOR_EACH_SOURCE_FILE(void (far pascal *function)(char far *record), char far *records, unsigned end)
 {
-    for ((unsigned) records += 2; (unsigned) records < end; (unsigned) records += sizeof(struct SourceFile))
+    (unsigned) records += 2;
+    while ((unsigned) records < end) {
         function(records);
+        (unsigned) records += sizeof(struct SourceFile);
+    }
 }
 
 /* the source files of a precompiled header: the main file is another one now */
@@ -374,7 +386,7 @@ void far pascal RENAME_SOURCE_FILES(void (far pascal *function)(void far *record
 {
     register struct SourceFile near *file = FIRST_SOURCE_FILE;
 
-    SOURCE_FILE(2, name) = new_name;
+    SOURCE_FILE(file, name) = new_name;
     for (file++; (unsigned) file < SOURCE_FILES.used; file++) {
         if (SOURCE_FILE(file, serial) > LAST_FILE_NUMBER)
             LAST_FILE_NUMBER = SOURCE_FILE(file, serial);

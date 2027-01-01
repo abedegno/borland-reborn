@@ -21,8 +21,8 @@ static char near *OPERATOR_HELPERS[][2] = {
     { "lxmul@", "lxmul@" }, { "ldiv@", "ludiv@" }, { "lmod@", "lumod@" }, { "lxlsh@", "lxlsh@" }, { "lxrsh@", "lxursh@" }
 };
 /* the jumps for EOP_EQ to EOP_LE */
-static signed char UNSIGNED_JUMPS[] = { JUMP_JE, JUMP_JNE, JUMP_JA, JUMP_JB, JUMP_JAE, JUMP_JBE };
-static signed char SIGNED_JUMPS[] = { JUMP_JE, JUMP_JNE, JUMP_JG, JUMP_JL, JUMP_JGE, JUMP_JLE };
+static char UNSIGNED_JUMPS[] = { JUMP_JE, JUMP_JNE, JUMP_JA, JUMP_JB, JUMP_JAE, JUMP_JBE };
+static char SIGNED_JUMPS[] = { JUMP_JE, JUMP_JNE, JUMP_JG, JUMP_JL, JUMP_JGE, JUMP_JLE };
 
 void far pascal RTL_LDOUBLE_TO_FLOAT(void far *from, void far *to);     /* 2:346D */
 
@@ -43,8 +43,9 @@ static struct Value near pascal GENERATE_OPERATOR_37(EXPR node);
 static struct Value near pascal GENERATE_MOVED_POINTER(EXPR node);
 static void near pascal JOIN_EQUAL_FACTORS(EXPR node);
 
-struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
+struct Value far pascal GENERATE_EXPRESSION(EXPR node, enum Flag want_value)
 {
+    unsigned number;                    /* of an operation or an operator */
     struct Value result;
     struct Value address;
 
@@ -109,7 +110,7 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
                 next = node;
                 node = other;
             } while (node != top);
-            NEEDED_REGISTERS(other) = -1;
+            NEEDED_REGISTERS(node) = -1;
             return GENERATE_EXPRESSION(node->right.expr, 1);
         }
         break;
@@ -133,11 +134,9 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
         if (!address.low)
             if (pointer->op == EOP_ADD && pointer->right.expr->op == EOP_CONST && pointer->kind == node->kind &&
                 pointer->kind != TK_NEAR_PTR) {
-                register unsigned offset;
-
                 address = GENERATE_EXPRESSION(pointer->left.expr, 1);
-                offset = NEW_CONSTANT_OPERATION(OP_CONST_W, (unsigned) pointer->right.expr->left.number);
-                OP_FLAGS(offset * 2) |= COPF_DEAD;
+                number = NEW_CONSTANT_OPERATION(OP_CONST_W, (unsigned) pointer->right.expr->left.number);
+                OP_FLAGS(number * 2) |= COPF_DEAD;
             } else
                 address = GENERATE_EXPRESSION(pointer, 1);
         return LOAD_INDIRECT(node, address);
@@ -158,7 +157,7 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
                 if (KIND_FLAGS[inner->kind] & KF_REAL)
                     node->right.expr = inner;
             } else if ((source->op == EOP_REAL_CONST || source->op == EOP_PARAM || source->op == EOP_AUTO ||
-                        source->op == EOP_SYMBOL) && node->kind == TK_FLOAT && !want_value) {
+                        source->op == EOP_SYMBOL) && node->kind == TK_FLOAT && want_value == FLAG_OFF) {
                 /* a float is copied as a long */
                 node->kind = node->left.expr->kind = source->kind = TK_LONG;
                 if (source->op == EOP_REAL_CONST) {
@@ -192,21 +191,20 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
         return GENERATE_POSTINC(node);
     case EOP_DIV:
     case EOP_MOD:
-        if (node->kind == TK_LONG || node->kind == TK_ULONG) {
-            NEW_CONSTANT_OPERATION(OP_SPILL_REGS, (long) REGS_GENERAL);
-            result = GENERATE_EXPRESSION(node->right.expr, 1);
-            NEW_OPERATION(OP_PUSH_W, 0, result.high, 0);
-            NEW_OPERATION(OP_PUSH_W, 0, result.low, 0);
-            result = GENERATE_EXPRESSION(node->left.expr, 1);
-            NEW_OPERATION(OP_PUSH_W, 0, result.high, 0);
-            NEW_OPERATION(OP_PUSH_W, 0, result.low, 0);
-            EMIT_OPERATOR_HELPER(node);
-            NEW_CONSTANT_OPERATION(OP_ARGS_DROPPED, 8L);
-            result.low = NEW_CONSTANT_OPERATION(OP_FROM_AX, 0L);
-            result.high = NEW_CONSTANT_OPERATION(OP_FROM_DX, 0L);
-            return result;
-        }
-        break;
+        if (node->kind != TK_LONG && node->kind != TK_ULONG)
+            break;
+        NEW_CONSTANT_OPERATION(OP_SPILL_REGS, (long) REGS_GENERAL);
+        result = GENERATE_EXPRESSION(node->right.expr, 1);
+        NEW_OPERATION(OP_PUSH_W, 0, result.high, 0);
+        NEW_OPERATION(OP_PUSH_W, 0, result.low, 0);
+        result = GENERATE_EXPRESSION(node->left.expr, 1);
+        NEW_OPERATION(OP_PUSH_W, 0, result.high, 0);
+        NEW_OPERATION(OP_PUSH_W, 0, result.low, 0);
+        EMIT_OPERATOR_HELPER(node);
+        NEW_CONSTANT_OPERATION(OP_ARGS_DROPPED, 8L);
+        result.low = NEW_CONSTANT_OPERATION(OP_FROM_AX, 0L);
+        result.high = NEW_CONSTANT_OPERATION(OP_FROM_DX, 0L);
+        return result;
     case EOP_MUL:
         if (!(KIND_FLAGS[node->kind] & KF_REAL) && node->kind != TK_LONG && node->kind != TK_ULONG && node->kind != TK_CHAR &&
             node->kind != TK_UCHAR) {
@@ -283,7 +281,8 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
             break;
         {
             struct Value value;
-            register unsigned count = node->right.expr->left.number;
+            register unsigned shift;
+            unsigned count = node->right.expr->left.number;
 
             if (count != 16 && count != 1)
                 break;
@@ -300,25 +299,23 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
                     result.high = NEW_CONSTANT_OPERATION(OP_FROM_DX, 0L);
                 }
             } else {
-                count = NEW_CONSTANT_OPERATION(OP_CONST_B, count);
+                shift = NEW_CONSTANT_OPERATION(OP_CONST_B, count);
                 if (node->op == EOP_SHL) {
-                    result.low = NEW_OPERATION(OP_SHL_W, COPF_PAIR_FIRST, value.low, count);
-                    result.high = NEW_OPERATION(OP_RCL_W, COPF_PAIR_SECOND, value.high, count);
+                    result.low = NEW_OPERATION(OP_SHL_W, COPF_PAIR_FIRST, value.low, shift);
+                    result.high = NEW_OPERATION(OP_RCL_W, COPF_PAIR_SECOND, value.high, shift);
                 } else {
-                    result.high = NEW_OPERATION(node->kind == TK_ULONG ? OP_SHR_W : OP_SAR_W, 0, value.high, count);
-                    result.low = NEW_OPERATION(OP_RCR_W, 0, value.low, count);
+                    result.high = NEW_OPERATION(node->kind == TK_ULONG ? OP_SHR_W : OP_SAR_W, 0, value.high, shift);
+                    result.low = NEW_OPERATION(OP_RCR_W, 0, value.low, shift);
                 }
             }
             return result;
         }
     case EOP_CALL:
         return GENERATE_CALL(node, want_value);
-    case EOP_NOT: {
-        int op = node->left.expr->op;
-
-        if (op != EOP_OROR && op != EOP_ANDAND && node->left.expr->kind <= TK_UINT)
+    case EOP_NOT:
+        number = node->left.expr->op;
+        if (number != EOP_OROR && number != EOP_ANDAND && node->left.expr->kind <= TK_UINT)
             break;
-    }
         /* fall through */
     case EOP_EQ:
     case EOP_NE:
@@ -513,13 +510,14 @@ signed char far pascal SEGMENT_REGISTER_CODE(int segment)
 #define IS_ZERO(node)   ((node)->op == EOP_CONST && !(node)->left.number)
 
 /* ends the block with a jump to 'target' if the comparison is true. Longs take a block or two more. */
-void far pascal EMIT_COMPARE(EXPR node, register unsigned target)
+void far pascal EMIT_COMPARE(EXPR node, unsigned target)
 {
     EXPR left, right;
     struct Value first, second;
     unsigned chain, low_part;
     int op, kind;
     register unsigned jump;             /* first the operator */
+    register unsigned block;
 
     node = COUNT_NEEDED_REGISTERS(node);
     jump = node->op;
@@ -553,9 +551,9 @@ void far pascal EMIT_COMPARE(EXPR node, register unsigned target)
         case EOP_GT:
         case EOP_LT:
             SET_BLOCK_JUMP(jump, target);
-            CURRENT_BLOCK = jump = NEW_BLOCK();
+            CURRENT_BLOCK = block = NEW_BLOCK();
             SET_BLOCK_JUMP(JUMP_JNE, low_part);
-            JOIN_BLOCK_CHAINS(chain, jump);
+            JOIN_BLOCK_CHAINS(chain, block);
             break;
         case EOP_EQ:
             SET_BLOCK_JUMP(JUMP_JNE, low_part);
@@ -565,22 +563,22 @@ void far pascal EMIT_COMPARE(EXPR node, register unsigned target)
             break;
         case EOP_LE:
             SET_BLOCK_JUMP(COMPARISON_JUMP(EOP_LT, kind), target);
-            CURRENT_BLOCK = jump = NEW_BLOCK();
+            CURRENT_BLOCK = block = NEW_BLOCK();
             SET_BLOCK_JUMP(COMPARISON_JUMP(EOP_GT, kind), low_part);
-            JOIN_BLOCK_CHAINS(chain, jump);
+            JOIN_BLOCK_CHAINS(chain, block);
             break;
         case EOP_GE:
             SET_BLOCK_JUMP(COMPARISON_JUMP(EOP_GT, kind), target);
-            CURRENT_BLOCK = jump = NEW_BLOCK();
+            CURRENT_BLOCK = block = NEW_BLOCK();
             SET_BLOCK_JUMP(COMPARISON_JUMP(EOP_LT, kind), low_part);
-            JOIN_BLOCK_CHAINS(chain, jump);
+            JOIN_BLOCK_CHAINS(chain, block);
             break;
         }
-        CURRENT_BLOCK = jump = NEW_BLOCK();
+        CURRENT_BLOCK = block = NEW_BLOCK();
         NEW_OPERATION(OP_CMP_W, 0, first.low, second.low);
         SET_BLOCK_JUMP(COMPARISON_JUMP(op, TK_UINT), target);
-        JOIN_BLOCK_CHAINS(jump, low_part);
-        JOIN_BLOCK_CHAINS(chain, jump);
+        JOIN_BLOCK_CHAINS(block, low_part);
+        JOIN_BLOCK_CHAINS(chain, block);
         return;
     case TK_SHORT:
     case TK_USHORT:
@@ -741,11 +739,12 @@ void far pascal GENERATE_STACK_CHECK(void)
 {
     unsigned segment = FIND_SEGMENT(CODE_FUNCTION.segment);
     unsigned overflow, block;
+    unsigned other;
+    unsigned jump;
     SYMBOL limit;
     unsigned done;
     register unsigned operation;
-    register unsigned jump;
-    unsigned other;
+    register unsigned call;
 
     if (!STRING_COMPARE(SEGMENT(segment, name), "_TEXT"))
         CODEGEN_FLAGS |= CGF_DEFAULT_CODE;
@@ -788,10 +787,10 @@ void far pascal GENERATE_STACK_CHECK(void)
     APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, block, 1);
     if (CODE_FUNCTION.locals_size > 200)
         APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, overflow, 1);
-    operation = NEW_BLOCK();
+    call = NEW_BLOCK();
     EMIT_HELPER_CALL("overflow@", 0);
-    BLOCK(operation, count) = NEXT_OPERATION - BLOCK(operation, first);
-    APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, operation, 1);
+    BLOCK(call, count) = NEXT_OPERATION - BLOCK(call, first);
+    APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, call, 1);
     APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, done, 1);
 }
 
@@ -855,11 +854,11 @@ int far pascal NEEDS_OTHER_SEGMENT(EXPR node)
         needed = NEEDS_OTHER_SEGMENT(node->left.expr);
         if (needed)
             return 1;
-        return NEEDS_OTHER_SEGMENT(node->right.expr);
-    }
-    if (node->op == EOP_CAST)
+        else
+            return NEEDS_OTHER_SEGMENT(node->right.expr);
+    } else if (node->op == EOP_CAST)
         return NEEDS_OTHER_SEGMENT(node->left.expr);
-    if (node->op > EOP_FAR_ADDR && node->op <= EOP_ADDR) {
+    else if (node->op > EOP_FAR_ADDR && node->op <= EOP_ADDR) {
         if (node->op == EOP_DEREF) {
             if (node->kind == TK_FAR_PTR && (node->left.expr->kind == TK_FAR_PTR || node->left.expr->op == TK_HUGE_PTR ||
                                              node->left.expr->op == TK_SEG_PTR))
@@ -878,10 +877,10 @@ struct Value far pascal GENERATE_STRUCT_ASSIGN(EXPR node, int want_value)
 {
     EXPR target = node->left.expr;
     EXPR source = node->right.expr;
+    unsigned size;
     struct Value to, from;
-    int is_array, call_first;
-    register unsigned size;
-    register int simple;
+    int is_array;
+    int simple, call_first;
 
     size = TYPE_SIZE(target->type);
     is_array = source->kind == TK_ARRAY;
@@ -928,10 +927,11 @@ struct Value far pascal GENERATE_STRUCT_ASSIGN(EXPR node, int want_value)
         unsigned words = size & 1 ? size - 1 : size;
         register unsigned offset = 0;
         struct Value moved;             /* high: what is read, low: where it goes */
-        unsigned address;
 
         if (words <= 8 && IS_SIMPLE_ADDRESS(target) && IS_SIMPLE_ADDRESS(source)) {
             while (offset < words) {
+                register unsigned address;
+
                 to = GENERATE_EXPRESSION(target, 1);
                 from = GENERATE_EXPRESSION(source, 1);
                 address = NEW_OPERATION(OP_ADD_W, 0, from.low, NEW_CONSTANT_OPERATION(OP_CONST_W, offset));
@@ -942,6 +942,8 @@ struct Value far pascal GENERATE_STRUCT_ASSIGN(EXPR node, int want_value)
                 offset += 2;
             }
             if (size & 1) {
+                register unsigned address;
+
                 address = NEW_OPERATION(OP_ADD_W, 0, from.low, NEW_CONSTANT_OPERATION(OP_CONST_W, size - 1));
                 moved.high = NEW_OPERATION(OP_MEM_B, 0, address, from.high);
                 address = NEW_OPERATION(OP_ADD_W, 0, to.low, NEW_CONSTANT_OPERATION(OP_CONST_W, size - 1));
@@ -1156,7 +1158,6 @@ static struct Value near pascal GENERATE_POSTDEC(EXPR node)
         break;
     case TK_HUGE_PTR:
         POST_UPDATE_HUGE(OP_SUB_W)
-        break;
     }
     return value;
 }
@@ -1200,7 +1201,6 @@ static struct Value near pascal GENERATE_POSTINC(EXPR node)
         break;
     case TK_HUGE_PTR:
         POST_UPDATE_HUGE(OP_ADD_W)
-        break;
     }
     return value;
 }
@@ -1304,7 +1304,6 @@ static struct Value near pascal LOAD_INDIRECT(EXPR node, struct Value address)
             value.low = NEW_CONSTANT_OPERATION(OP_CONST_W, 0L);
         } else
             value = address;
-        break;
     }
     return value;
 }
@@ -1359,7 +1358,7 @@ static unsigned near pascal LARGEST_POWER(unsigned number, int _ss *exponent)
     *exponent = 0;
     while (power <= number) {
         ++*exponent;
-        power <<= 1;
+        power = power << 1;
     }
     --*exponent;
     return power >> 1;
@@ -1379,21 +1378,20 @@ static void near pascal ROTATE_PRODUCT(EXPR node)
 /* turns a chain of 'count' equal factors into a tree with equal halves, so that each half is computed once */
 static void near pascal BALANCE_PRODUCT(EXPR node, unsigned count, int halves)
 {
-    if (halves) {
-        unsigned rest, half;
-        unsigned steps;
+    unsigned steps;
 
-        steps = count >> 1;
-        half = steps = steps + (count & 1);
+    if (halves) {
+        unsigned half;
+
+        half = steps = (count >> 1) + (count & 1);
         while (steps-- >= 2)
             ROTATE_PRODUCT(node);
-        if ((rest = count - half) >= 4)
-            BALANCE_PRODUCT(node->left.expr, rest, 1);
+        if (count - half >= 4)
+            BALANCE_PRODUCT(node->left.expr, count - half, 1);
         if (half >= 4)
             BALANCE_PRODUCT(node->right.expr, half, 1);
     } else {
-        unsigned steps = count;
-
+        steps = count;
         while (steps-- >= 2)
             ROTATE_PRODUCT(node);
         if (count >= 4)
@@ -1416,9 +1414,10 @@ static void near pascal JOIN_EQUAL_FACTORS(EXPR node)
 
     count = 2;
     halves = 1;
-    if (!IS_NAME(right))
+    if (IS_NAME(right))
+        symbol = right->left.symbol;
+    else
         return;
-    symbol = right->left.symbol;
     right = left->right.expr;
     while (left->op == EOP_MUL && IS_NAME(right) && right->left.symbol == symbol) {
         left = left->left.expr;
@@ -1436,7 +1435,7 @@ static void near pascal JOIN_EQUAL_FACTORS(EXPR node)
         while (steps--)
             left = left->left.expr;
         BALANCE_PRODUCT(left, part, halves);
-        count -= part;
+        count = count - part;
         if (halves)
             halves = 0;
     }

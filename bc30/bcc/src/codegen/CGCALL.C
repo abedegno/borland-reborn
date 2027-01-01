@@ -31,7 +31,7 @@ static void near pascal LOAD_REGISTER_ARGUMENT(EXPR node);
 static void near pascal PUSH_ADDRESS_ARGUMENT(EXPR object);
 
 /* a call; its value is in AX or DX:AX, a real one on the stack of the 8087 */
-struct Value far pascal GENERATE_CALL(EXPR node, int want_value)
+struct Value far pascal GENERATE_CALL(EXPR node, enum Flag want_value)
 {
     int kind;
     EXPR pascal_arguments, c_arguments;
@@ -85,11 +85,13 @@ struct Value far pascal GENERATE_CALL(EXPR node, int want_value)
     }
     result.low = EMIT_CALL_INSTRUCTION(node->left.expr);
     result.high = 0;
+#ifndef IDE
     if (node->left.expr->op != EOP_DEREF && IS_OPERATOR_DELETE(node->left.expr->left.symbol)) {
         argument = node->right.expr;
         if (argument->op != EOP_PARAM || !IS_THIS(argument->left.symbol))
             OP_FLAGS(result.low * 2) |= COPF_DONE;
     }
+#endif
     switch (node->kind) {
     default:
         break;
@@ -130,27 +132,30 @@ static EXPR near pascal SPLIT_ARG_LIST_BY_COUNT(EXPR node)
     }
 }
 
-#define TAKE_FIRST_FREE(order) \
+/* 'note' says what to do with the registers that are taken: NOTE_USED, or nothing for the last argument */
+#define NOTE_USED(registers)    used |= (registers);
+#define NOTE_NOTHING(registers)
+#define TAKE_FIRST_FREE(order, note) \
         for (i = 0; i < 3; i++) \
             if (!(used & 1 << order[i])) { \
                 ARGUMENT_REGISTER(argument) = order[i] + 1; \
-                used |= 1 << order[i]; \
+                note(1 << order[i]) \
                 break; \
             }
-#define TAKE_REGISTER() \
+#define TAKE_REGISTER(note) \
     switch (argument->kind) { \
     default: \
-        TAKE_FIRST_FREE(REGISTER_ORDER) \
+        TAKE_FIRST_FREE(REGISTER_ORDER, note) \
         break; \
     case TK_NEAR_PTR: \
-        TAKE_FIRST_FREE(POINTER_REGISTER_ORDER) \
+        TAKE_FIRST_FREE(POINTER_REGISTER_ORDER, note) \
         break; \
     case TK_LONG: \
     case TK_ULONG: \
         if (used & (1 << REG_AX | 1 << REG_DX)) \
             break; \
         ARGUMENT_REGISTER(argument) = REG_AX + 1; \
-        used |= 1 << REG_AX | 1 << REG_DX; \
+        note(1 << REG_AX | 1 << REG_DX) \
         break; \
     case TK_FLOAT: \
     case TK_DOUBLE: \
@@ -166,24 +171,25 @@ static void near pascal ASSIGN_ARGUMENT_REGISTERS(EXPR arguments)
 {
     EXPR argument;
     EXPR list;
-    register int used = 0;
-    int i;
+    int used = 0;
+    register int i;
 
     if (arguments->op == EOP_LIST) {
         list = arguments;
         argument = list->left.expr;
         for (;;) {
-            TAKE_REGISTER()
+            TAKE_REGISTER(NOTE_USED)
             if (list->right.expr->op == EOP_LIST) {
                 list = list->right.expr;
                 argument = list->left.expr;
-            } else
+            } else {
+                argument = list->right.expr;
                 break;
+            }
         }
-        argument = list->right.expr;
     } else
         argument = arguments;
-    TAKE_REGISTER()
+    TAKE_REGISTER(NOTE_NOTHING)
 }
 
 /* pushes arguments, the last one first; how many bytes */
@@ -251,9 +257,9 @@ static int near pascal PUSH_ARGUMENT_CHAIN(EXPR node)
 static unsigned near pascal EMIT_CALL_INSTRUCTION(EXPR function)
 {
     struct Value address;
-    unsigned result;
-    register int kind;
-    register unsigned is_far;
+    register unsigned result;
+    int kind;
+    unsigned is_far;
 
     kind = CALL_KIND(function->type);
     is_far = TYPE_ATTRIBUTES(function->type) & FF_FAR;
@@ -270,8 +276,7 @@ static unsigned near pascal EMIT_CALL_INSTRUCTION(EXPR function)
         } else if (!is_far)
             result = NEW_OPERATION(OP_CALL_NEAR_PTR, 0, address.low, 0);
         else {
-            unsigned op = address.low * 2;
-
+            register unsigned op = address.low * 2;
             if (OPCODE(op) == OP_VAR_W || OPCODE(op) == OP_VAR_W_HIGH) {
                 unsigned variable = LEFT(op);
 

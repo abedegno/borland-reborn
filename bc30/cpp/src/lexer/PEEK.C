@@ -101,7 +101,7 @@ int far pascal PEEK_TOKEN(void)
     if (NEXT_ONE.kind != TOK_NONE)
         return NEXT_ONE.kind;
     _SI = (unsigned) &TOKEN;
-    _DI = (unsigned) &current;
+    asm lea di, current;
     _ES = _AX = _SS;
     COPY_WORDS();
     NEXT_TOKEN();
@@ -111,7 +111,7 @@ int far pascal PEEK_TOKEN(void)
     _SI = (unsigned) &TOKEN;
     _DI = (unsigned) &NEXT_ONE;
     COPY_WORDS();
-    _SI = (unsigned) &current;          /* ES is still DS */
+    asm lea si, current;                /* ES is still DS */
     _DI = (unsigned) &TOKEN;
     COPY_WORDS();
     return NEXT_ONE.kind;

@@ -47,8 +47,6 @@ void far pascal EMIT_INITIALIZER_VALUE(EXPR value, int flags)
             put(value->left.number >> 16);
             put(value->left.number >> 24);
             break;
-        default:
-            break;
         }
     } else if (value->op == EOP_REAL_CONST) {
         float as_float;
@@ -72,7 +70,6 @@ void far pascal EMIT_INITIALIZER_VALUE(EXPR value, int flags)
         case TK_LDOUBLE:
             for (i = 0; i < sizeof real; i++)
                 put(((char far *) REAL_VALUE(value))[i]);
-            break;
         }
     } else {
         EXPR address;

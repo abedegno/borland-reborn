@@ -54,7 +54,9 @@ extern byte SS_EQUALS_DS;
 
 extern byte OPERATOR_HAS_EFFECT[];
 
-#ifdef BCC                              /* the lowest SP that the functions that call themselves accept */
+#ifdef IDE                              /* the lowest SP that the functions that call themselves accept */
+#define STACK_LIMIT     0xE06C
+#elif defined(BCC)
 #define STACK_LIMIT     0x985C
 #else
 #define STACK_LIMIT     0x3BDC

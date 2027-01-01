@@ -44,7 +44,7 @@ int far pascal ASM_SELECT_SEGMENT(int number)
     }
     number = OBJ_SELECT_SEGMENT(number);
     segment = SELECTED_SEGMENT;
-    parent = SEGMENT(SELECTED_SEGMENT, parent) & 0x7FFF;
+    parent = SEGMENT(segment, parent) & 0x7FFF;
     if (parent)
         segment = FIND_SEGMENT(parent);
     PUT_CODE_STRING(SEGMENT(segment, name));
@@ -75,7 +75,7 @@ void far pascal ASM_RESERVE_BYTES(unsigned count)
     register unsigned segment = SELECTED_SEGMENT;
     long size;
 
-    size = SEGMENT(SELECTED_SEGMENT, size) + count;
+    size = SEGMENT(segment, size) + count;
     if (size > 0x10000L)
         REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, SEGMENT(segment, name));
     SEGMENT(segment, size) = size;
@@ -94,7 +94,7 @@ void far pascal ASM_PUT_DATA_BYTE(char value)
 {
     register unsigned segment = SELECTED_SEGMENT;
 
-    if (SEGMENT(SELECTED_SEGMENT, size) >= 0x10000L)
+    if (SEGMENT(segment, size) >= 0x10000L)
         REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, SEGMENT(segment, name));
     SEGMENT(segment, size)++;
     SEGMENT(segment, first_block) = 1;

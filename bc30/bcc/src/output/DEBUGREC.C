@@ -563,7 +563,8 @@ void far pascal EMIT_MODULE_DEBUG(void)
                         }
                     }
                 }
-            }
+            } else
+                break;                  /* match: both are needed */
             break;
         case SC_STATIC:
             type = symbol->type;
@@ -867,6 +868,7 @@ static void near pascal EMIT_MEMBER_PTR_TYPES(TYPE pointer)
 {
     TYPE type;
     int flags;
+    int member_flags;
 
     EMIT_DEBUG_TYPE(AS_MEMBER_PTR(pointer)->owner);
     type = AS_MEMBER_PTR(pointer)->target;
@@ -888,10 +890,10 @@ static void near pascal EMIT_MEMBER_PTR_TYPES(TYPE pointer)
     if (type->attributes & FF_FAR)
         flags |= TD_FAR_CALL;
     OBJ_PUT_BYTE(flags);
-    flags = TDMF_MEMBER | TDMF_INLINE;          /* so no name follows */
+    member_flags = TDMF_MEMBER | TDMF_INLINE;          /* so no name follows */
     if (type->mode == CONV_PASCAL && !(STRUCT_OPTIONS(AS_MEMBER_PTR(pointer)->owner) & STO_PASCAL_THIS_FIRST))
-        flags |= TDMF_PASCAL_THIS;
-    OBJ_PUT_BYTE(flags);
+        member_flags |= TDMF_PASCAL_THIS;
+    OBJ_PUT_BYTE(member_flags);
     OBJ_PUT_INDEX(AS_MEMBER_PTR(pointer)->owner->debug_id);
     OBJ_PUT_INDEX(0);
     OBJ_WRITE_RECORD(OMF_COMENT);
@@ -914,8 +916,8 @@ static void near pascal EMIT_MEMBER_TYPES(TYPE type)
 /* the end of the record of a class, and the record with its bases, which is not written yet */
 static void near pascal PUT_CLASS(TYPE type, int first_member, int bases)
 {
-    struct Base far *base;
     int flags;
+    struct Base far *base;
 
     OBJ_PUT_BYTE(TD_CLASS);
     OBJ_PUT_INDEX(CLASS_NUMBER(type));
@@ -940,10 +942,11 @@ static void near pascal PUT_CLASS(TYPE type, int first_member, int bases)
     OBJ_PUT_BYTE(flags);
     OBJ_PUT_INDEX(bases);
     for (base = AS_CLASS(type)->bases, bases = 0; base; base = base->next, bases++) {
-        flags = CLASS_NUMBER(base->type);
+        int number = CLASS_NUMBER(base->type);
+
         if (base->flags & BASE_VIRTUAL)
-            flags |= TDC_VIRTUAL_BASE;
-        OBJ_PUT_WORD(flags);
+            number |= TDC_VIRTUAL_BASE;
+        OBJ_PUT_WORD(number);
     }
 }
 
@@ -1084,12 +1087,12 @@ declared_here:
         OBJ_PUT_INDEX(first_member);
         break;
     case TK_STRUCT:
-        if (IS_CLASS(type))
+        if (IS_CLASS(type)) {
             PUT_CLASS(type, first_member, bases);
-        else {
-            OBJ_PUT_BYTE(AS_STRUCT(type)->flags & STF_UNION ? TD_UNION : TD_STRUCT);
-            OBJ_PUT_INDEX(first_member);
+            break;
         }
+        OBJ_PUT_BYTE(AS_STRUCT(type)->flags & STF_UNION ? TD_UNION : TD_STRUCT);
+        OBJ_PUT_INDEX(first_member);
         break;
     case TK_ARRAY:
         OBJ_PUT_BYTE(TD_ARRAY);

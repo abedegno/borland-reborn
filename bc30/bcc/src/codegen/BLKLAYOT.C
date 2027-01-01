@@ -159,15 +159,17 @@ void far pascal ADD_JUMP(unsigned jump, unsigned block, int is_short)
 /* the code of a block begins here */
 void far pascal DEFINE_LABEL(register unsigned block)
 {
-    unsigned next;
+    register unsigned fragment;
 
     START_NEXT_FRAGMENT();
     BLOCK_EXTRA(block, fragment) = CURRENT_CODE_FRAGMENT;
-    block = BLOCK_INFO(block, pending_jumps);
-    while (block) {
-        next = FRAGMENT(block, jump_target);
-        FRAGMENT(block, jump_target) = CURRENT_CODE_FRAGMENT;
-        block = next;
+    fragment = BLOCK_INFO(block, pending_jumps);
+    while (fragment) {
+        unsigned next;
+
+        next = FRAGMENT(fragment, jump_target);
+        FRAGMENT(fragment, jump_target) = CURRENT_CODE_FRAGMENT;
+        fragment = next;
     }
 }
 
@@ -176,7 +178,7 @@ void far pascal DEFINE_LABEL(register unsigned block)
 /* the function as text, for -S */
 static void near pascal WRITE_ASM_LISTING(void)
 {
-    unsigned fragment, jump, remaining;
+    unsigned fragment, jump, inverted, remaining;
     register unsigned place, line;
     unsigned i;
 
@@ -216,10 +218,11 @@ static void near pascal WRITE_ASM_LISTING(void)
                         EMIT_DECIMAL(line);
                         OUTPUT_TEXT("\r\n");
                     }
+                    break;
                 }
             } else
                 OUTPUT_CHAR(CODE_BYTE(place++));
-        place = 0;
+        inverted = 0;
         if (jump & JUMP_KIND_MASK) {
             OUTPUT_CHAR('\t');
             if (jump == JUMP_ADDRESS_WORD)
@@ -240,14 +243,14 @@ static void near pascal WRITE_ASM_LISTING(void)
                 EMIT_DECIMAL(LOCAL_LABEL);
                 OUTPUT_TEXT("\r\n");
                 PUT_CODE_STRING("\tjmp\t");
-                place = 1;
+                inverted = 1;
             }
             OUTPUT_TEXT("@");
             EMIT_DECIMAL(FUNCTION_NUMBER);
             OUTPUT_CHAR('@');
             EMIT_DECIMAL(FRAGMENT(fragment, jump_target));
             OUTPUT_TEXT("\r\n");
-            if (place) {
+            if (inverted) {
                 OUTPUT_TEXT("@@");
                 EMIT_DECIMAL(LOCAL_LABEL++);
                 OUTPUT_TEXT(":\r\n");
@@ -266,11 +269,11 @@ static void near pascal WRITE_OBJECT_CODE(void)
 
     first_mark = 1;
     fragment = (struct Fragment near *) FIRST_FRAGMENT;
-    SEGMENT(SELECTED_SEGMENT, size) = FRAGMENT(FIRST_FRAGMENT, start);
+    SEGMENT(SELECTED_SEGMENT, size) = FRAGMENT(fragment, start);
     for (; fragment; fragment = (struct Fragment near *) FRAGMENT(fragment, next)) {
-        unsigned jump;
+        unsigned jump, size;
         int displacement;
-        unsigned left, chunk, fixup_count, done, place, size;
+        unsigned left, chunk, fixup_count, done, place;
 
         if (FRAGMENT(fragment, fixup_count) == FRAGMENT_MARK) {
             if (FRAGMENT(fragment, mark) == 0xFFFFL) {
@@ -313,10 +316,10 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 OBJ_PUT_DATA_BYTE(CODE_BYTE(place++));
             if (fixup_count) {
                 if (FIXUP(fixup, kind) == FIX_BLOCK_OFFSET && FIXUP(fixup, target)) {
-                    unsigned target;
+                    unsigned block, target;
 
-                    target = FIXUP(fixup, target);
-                    target = BLOCK_EXTRA(target, fragment);
+                    block = FIXUP(fixup, target);
+                    target = BLOCK_EXTRA(block, fragment);
                     FIXUP(fixup, target) = FRAGMENT(target, start);
                 }
                 /* two relocations for the emulator in a row must not be torn apart by the end of a record */
@@ -337,7 +340,7 @@ static void near pascal WRITE_OBJECT_CODE(void)
         if (jump == JUMP_ADDRESS_WORD) {
             displacement = FRAGMENT(FRAGMENT(fragment, jump_target), start);
             ADD_RELOCATION(FIX_BLOCK_OFFSET, 0);
-            OBJ_PUT_DATA_BYTE(displacement);
+            OBJ_PUT_DATA_BYTE(displacement & 0xFF);
             OBJ_PUT_DATA_BYTE(displacement >> 8);
         } else if (jump & JUMP_SHORT) {
             OBJ_PUT_DATA_BYTE(JUMP_OPCODES[jump & ~JUMP_SHORT]);
@@ -348,7 +351,7 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 OBJ_PUT_DATA_BYTE(3);
             }
             OBJ_PUT_DATA_BYTE(0xE9);
-            OBJ_PUT_DATA_BYTE(displacement);
+            OBJ_PUT_DATA_BYTE(displacement & 0xFF);
             OBJ_PUT_DATA_BYTE(displacement >> 8);
         }
     }
@@ -360,17 +363,17 @@ static void near pascal WRITE_OBJECT_CODE(void)
 void far pascal SHRINK_JUMPS_AND_EMIT(void)
 {
     char changed, failed;
-    unsigned start, saved;
+    unsigned start, target;
+    int displacement;
+    unsigned jump, saved;
     struct Fragment near *fragment;
-    unsigned jump;
 
     CLOSE_CODE_FRAGMENT();
     do {
         saved = 0;
         changed = failed = 0;
         for (fragment = (struct Fragment near *) FIRST_FRAGMENT; fragment; fragment = (struct Fragment near *) FRAGMENT(fragment, next)) {
-            unsigned target, size;
-            int displacement;
+            unsigned size;
 
             FRAGMENT(fragment, start) -= saved;
             if (FRAGMENT(fragment, fixup_count) == FRAGMENT_MARK)
@@ -450,21 +453,14 @@ void far pascal PUT_CODE_CHAR(int c)
 void far pascal EMIT_ASM_STATEMENT(char far *text, int output)
 {
     char far *cursor;
-    union {
-        char far *text;
-        long value;
-        unsigned variable;
-    } data;
-    char buffer[512];
 
     if (output)
         CODE_OUTPUT_FLAGS |= CODEF_ASM_OUTPUT;
-    else if (ASSEMBLY_OUTPUT == 0) {
-        if (ERROR_COUNT)
+    else {
+        if (ASSEMBLY_OUTPUT || ERROR_COUNT)
             return;
         CODE_OUTPUT_FLAGS &= ~CODEF_ASM_OUTPUT;
-    } else
-        return;
+    }
     for (cursor = text; CHAR_TYPES[*cursor] & 1 && *cursor; cursor++)
         ;
     if (*cursor) {
@@ -473,24 +469,26 @@ void far pascal EMIT_ASM_STATEMENT(char far *text, int output)
         if (!ASSEMBLY_OUTPUT) {
             unsigned i, line;
             int result;
+            char far *p;
+            char buffer[512];
 
-            data.text = buffer;
-            STRING_COPY(data.text, text);
-            if ((byte) *data.text == LINE_MARK && *++data.text == 1) {
+            p = buffer;
+            STRING_COPY(p, text);
+            if ((byte) *p == LINE_MARK && *++p == 1) {
                 line = 0;
                 for (i = 0; i < 4; i++) {
-                    ++data.text;
-                    line = (line << 4) + *data.text - 'a';
+                    ++p;
+                    line = (line << 4) + *p - 'a';
                 }
-                ++data.text;
+                ++p;
                 if (line != LAST_LINE) {
                     LAST_LINE = line;
                     if (OPTION_LINE_NUMBERS || OPTION_DEBUG)
                         EMIT_LINE_NUMBER(CODE_FUNCTION.file, line);
                 }
             }
-            ++data.text;
-            result = ASM_ASSEMBLE_STATEMENT(&data.text, STRING_LENGTH(data.text), TARGET_CPU == 0 ? 0 : 1);
+            ++p;
+            result = ASM_ASSEMBLE_STATEMENT(&p, STRING_LENGTH(p), TARGET_CPU == 0 ? 0 : 1);
             if (result && result < 0)
                 switch (result) {
                 case -1:
@@ -540,16 +538,17 @@ void far pascal EMIT_ASM_STATEMENT(char far *text, int output)
         while (*text)
             if (*text == VARIABLE_MARK) {
                 unsigned variable;
+                long value;
                 int i;
 
                 text++;
-                data.value = 0;
+                value = 0;
                 for (i = 0; i < 8; i++) {
-                    data.value = (data.value << 4) + *text - 'a';
+                    value = (value << 4) + *text - 'a';
                     text++;
                 }
-                variable = data.variable;
-                if (VARIABLE(data.variable, storage) == SC_STATIC || VARIABLE(data.variable, storage) == SC_BLOCK_STATIC)
+                variable = value;
+                if (VARIABLE(variable, storage) == SC_STATIC || VARIABLE(variable, storage) == SC_BLOCK_STATIC)
                     PUT_SYMBOL_NAME(VARIABLE(variable, symbol));
                 else if (VARIABLE(variable, flags) & VARF_IN_REGISTER)
                     PUT_CODE_STRING(REGISTER_NAME(VARIABLE(variable, register_),

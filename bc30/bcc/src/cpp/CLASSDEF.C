@@ -120,6 +120,10 @@ extern NAME TEMPLATE_NAME;              /* of a class that is made from a templa
 extern NAME MAIN_NAME;
 extern TYPE VOID_FAR_POINTER, VOID_NEAR_POINTER;
 
+#ifdef IDE
+void far pascal PARSE_DEBUGGED_NAME(int global);        /* the same for an expression that the debugger reads */
+#endif
+
 struct ClassState CLASS_STATE;
 unsigned READING_MEMBERS;
 int LOOKING_FOR_SIMILAR;                          /* FIND_SAME_FUNCTION is called for a declaration: it also looks for functions that a call
@@ -156,6 +160,12 @@ void far pascal PARSE_QUALIFIED_NAME(int global)
 
     if (TOKEN.kind == TOK_QUALIFIED_IDENT)
         return;
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION) {
+        PARSE_DEBUGGED_NAME(global);
+        return;
+    }
+#endif
     next = PEEK_TOKEN();
     if (next == TOK_SCOPE) {
         symbol = global ? FIND_IN_SCOPE(TOKEN.value.name, SPACE_TAG, GLOBAL_SCOPE) : FIND_SYMBOL(TOKEN.value.name, SPACE_TAG);
@@ -320,6 +330,8 @@ void far pascal CHECK_OPERATOR_FUNCTION(SYMBOL function)
             params->type->kind != TK_NEAR_PTR)
             REPORT_ERROR(MSG_DELETE_PARAMETERS);
         return;
+    case TOK_ASSIGN:                    /* match: the cases with only a break, here and below */
+        break;
     case TOK_LPAREN:
         wanted = count;
         break;
@@ -354,8 +366,12 @@ void far pascal CHECK_OPERATOR_FUNCTION(SYMBOL function)
         if (result->kind != TK_STRUCT || !FIND_CLASS_MEMBER(KEYWORDS[TOK_ARROW], 0, result, 0))
             REPORT_ERROR(MSG_ARROW_RESULT);
         break;
+    case TOK_LBRACKET:
+        break;
     case TOK_OPERATOR_CONVERSION:
         wanted = 1;
+        break;
+    case TOK_RBRACE:
         break;
     case TOK_INC:
     case TOK_DEC:
@@ -409,18 +425,22 @@ void far pascal CHECK_OPERATOR_FUNCTION(SYMBOL function)
         must_be_member = 0;
         if (count == 1)
             wanted--;
+        break;
     }
     if (must_be_member && !is_member) {
         REPORT_ERROR(MSG_MUST_BE_MEMBER, (char far *) SPELL_SYMBOL(function));
         return;
     }
     if (wanted != count) {
-        if (is_member && wanted == 1)
+        if (is_member && wanted == 1) {
             REPORT_ERROR(MSG_NO_PARAMETERS, (char far *) SPELL_SYMBOL(function));
-        else if (is_member && wanted == 2 || wanted == 1)
+            return;
+        }
+        if (is_member && wanted == 2 || wanted == 1) {
             REPORT_ERROR(MSG_ONE_PARAMETER, (char far *) SPELL_SYMBOL(function));
-        else
-            REPORT_ERROR(MSG_TWO_PARAMETERS, (char far *) SPELL_SYMBOL(function));
+            return;
+        }
+        REPORT_ERROR(MSG_TWO_PARAMETERS, (char far *) SPELL_SYMBOL(function));
         return;
     }
     if (!is_member && count) {
@@ -591,12 +611,13 @@ conflict:
             REPORT_ERROR(MSG_BASE_NOT_DISPATCHED, (char far *) SPELL_SYMBOL(base_function));
         else if (AS_MEMBER(base_function)->virtual_index != AS_MEMBER(OVERRIDING)->virtual_index)
             REPORT_ERROR(MSG_OTHER_DISPATCH_NUMBER, (char far *) SPELL_SYMBOL(base_function));
-    } else if (AS_MEMBER(base_function)->flags & FNF_DISPATCHED) {
+    } else {
+        if (!(AS_MEMBER(base_function)->flags & FNF_DISPATCHED))
+            goto not_dispatched;
         AS_MEMBER(OVERRIDING)->flags |= FNF_DISPATCHED;
         AS_MEMBER(OVERRIDING)->virtual_index = AS_MEMBER(base_function)->virtual_index;
         AS_CLASS(CLASS_STATE.type)->dispatched_functions++;
-    } else
-        goto not_dispatched;
+    }
     CLASS_STATE.flags |= STF_DISPATCHED;
     AS_MEMBER(OVERRIDING)->flags |= FNF_OVERRIDES;
     return;
@@ -615,9 +636,10 @@ static void near pascal FIND_OVERRIDDEN(TYPE type, int shares_table)
 {
     struct Base far *base;
     TYPE base_type;
+    int number;
     SYMBOL member;
     SYMBOL same;
-    int number, index, shares;
+    int index, shares;
 
     for (base = AS_CLASS(type)->bases; base; base = base->next) {
         base_type = base->type;
@@ -648,7 +670,8 @@ static void near pascal FIND_OVERRIDDEN(TYPE type, int shares_table)
                 break;
             }
         FIND_OVERRIDDEN(base_type, shares);
-next:;
+next:
+        continue;                       /* match: the loop ends here anyhow */
     }
 }
 
@@ -729,8 +752,8 @@ static struct Base far *near pascal FIND_OTHER_BASE(struct Base far *list, struc
 
 static void near pascal REPORT_BASE_DISTANCE(TYPE derived, TYPE base)
 {
-    int message;
     unsigned base_flags = AS_CLASS(base)->flags & (STF_FAR_THIS | STF_FAR_OBJECT);
+    int message;
     unsigned flags = AS_CLASS(derived)->flags & (STF_FAR_THIS | STF_FAR_OBJECT);
 
     if (flags & STF_FAR_OBJECT)
@@ -925,127 +948,128 @@ TYPE far pascal PARSE_CLASS_BODY(TYPE type, int has_modifier, int is_template)
     bases = 0;
     if (TOKEN.kind == TOK_COLON) {
         struct Base far *last;
+        int global;
         int access;
         TYPE base;
         struct Base far *entry;
         struct Base far *other;
-        int is_virtual, count, global;
+        int is_virtual, count;
 
         if (CLASS_STATE.flags & STF_UNION)
             REPORT_ERROR(MSG_UNION_WITH_BASE);
         NEXT_TOKEN();
-next_base:
-        access = is_class ? BASE_PRIVATE : BASE_PUBLIC;
-        is_virtual = 0;
-        count = 0;
         for (;;) {
-            switch (TOKEN.kind) {
-            case TOK_PUBLIC:
-                access = BASE_PUBLIC;
-                if (count++)
-                    REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
-                NEXT_TOKEN();
-                continue;
-            case TOK_PRIVATE:
-                access = BASE_PRIVATE;
-                if (count++)
-                    REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
-                NEXT_TOKEN();
-                continue;
-            case TOK_PROTECTED:
-                access = 0;
-                if (count++)
-                    REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
-                NEXT_TOKEN();
-                continue;
-            case TOK_VIRTUAL:
-                if (is_virtual)
-                    REPORT_TOKEN_ERROR(MSG_DUPLICATE_VIRTUAL);
-                is_virtual = BASE_VIRTUAL;
-                NEXT_TOKEN();
-                continue;
-            }
-            break;
-        }
-        global = 0;
-        if (TOKEN.kind == TOK_SCOPE) {
-            global = 1;
-            NEXT_TOKEN();
-        }
-        if (TOKEN.kind != TOK_IDENT) {
-            REPORT_ERROR(MSG_IDENTIFIER_EXPECTED);
-skip:
+            access = is_class ? BASE_PRIVATE : BASE_PUBLIC;
+            is_virtual = 0;
+            count = 0;
             for (;;) {
-                NEXT_TOKEN();
-                if (TOKEN.kind == TOK_IDENT)
-                    break;
-                if (TOKEN.kind == TOK_LBRACE)
-                    goto body;
-                if (TOKEN.kind == TOK_EOF) {
-                    type = 0;
-                    goto done;
+                switch (TOKEN.kind) {
+                case TOK_PUBLIC:
+                    access = BASE_PUBLIC;
+                    if (count++)
+                        REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
+                    NEXT_TOKEN();
+                    continue;
+                case TOK_PRIVATE:
+                    access = BASE_PRIVATE;
+                    if (count++)
+                        REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
+                    NEXT_TOKEN();
+                    continue;
+                case TOK_PROTECTED:
+                    access = 0;
+                    if (count++)
+                        REPORT_TOKEN_ERROR(MSG_DUPLICATE_ACCESS);
+                    NEXT_TOKEN();
+                    continue;
+                case TOK_VIRTUAL:
+                    if (is_virtual)
+                        REPORT_TOKEN_ERROR(MSG_DUPLICATE_VIRTUAL);
+                    is_virtual = BASE_VIRTUAL;
+                    NEXT_TOKEN();
+                    continue;
                 }
-                if (TOKEN.kind == TOK_COMMA)
-                    goto comma;
+                break;
             }
-        }
-        base = PARSE_CLASS_NAME(global);
-        if (!base)
-            goto base_read;
-        if (AS_CLASS(base)->flags & STF_UNION) {
-            REPORT_ERROR(MSG_UNION_AS_BASE, (char far *) SPELL_STRUCT(base));
-            goto base_read;
-        }
-        if (!AS_CLASS(base)->size) {
-            REPORT_ERROR(MSG_BASE_UNDEFINED, (char far *) SPELL_STRUCT(base));
-            goto base_read;
-        }
-        AS_CLASS(base)->flags |= STF_CPP;
-        if (!bases) {
-            AS_CLASS(type)->options &= ~STO_ALL;
-            AS_CLASS(type)->options |= AS_CLASS(base)->options & STO_ALL;
-        } else if ((AS_CLASS(base)->options & STO_ALL) != (AS_CLASS(type)->options & STO_ALL))
-            REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
-        if (!has_modifier) {
-            CLASS_STATE.flags |= AS_CLASS(base)->flags & (STF_FAR_THIS | STF_FAR_OBJECT);
-            AS_CLASS(type)->flags = CLASS_STATE.flags;
-            has_modifier = 1;
-        } else if ((AS_CLASS(base)->flags & (STF_FAR_THIS | STF_FAR_OBJECT)) !=
-                   (AS_CLASS(type)->flags & (STF_FAR_THIS | STF_FAR_OBJECT)))
-            REPORT_BASE_DISTANCE(type, base);
-        access |= is_virtual;
-        entry = KEEP_ALLOC(sizeof(struct Base), KEEP_BASE);
-        entry->type = base;
-        entry->flags = access;
-        if (!bases) {
-            last = bases = entry;
-            if (is_virtual && AS_CLASS(base)->flags & STF_DISPATCHED)
-                REPORT_ERROR(MSG_BASE_HAS_DISPATCHED, (char far *) SPELL_STRUCT(base));
-        } else {
-            other = bases;
-            do {
-                if (other->type == base) {
-                    REPORT_ERROR(MSG_DUPLICATE_BASE, (char far *) SPELL_STRUCT(base));
-                    break;
+            global = 0;
+            if (TOKEN.kind == TOK_SCOPE) {
+                global = 1;
+                NEXT_TOKEN();
+            }
+            if (TOKEN.kind != TOK_IDENT) {
+                REPORT_ERROR(MSG_IDENTIFIER_EXPECTED);
+skip:
+                for (;;) {
+                    NEXT_TOKEN();
+                    if (TOKEN.kind == TOK_IDENT)
+                        break;
+                    if (TOKEN.kind == TOK_LBRACE)
+                        goto body;
+                    if (TOKEN.kind == TOK_EOF) {
+                        type = 0;
+                        goto done;
+                    }
+                    if (TOKEN.kind == TOK_COMMA)
+                        goto comma;
                 }
-                other = other->next;
-            } while (other);
-            if (AS_CLASS(base)->flags & STF_DISPATCHED)
-                REPORT_ERROR(MSG_BASE_HAS_DISPATCHED, (char far *) SPELL_STRUCT(base));
-            last->next = entry;
-            last = entry;
-        }
+            }
+            base = PARSE_CLASS_NAME(global);
+            if (!base)
+                goto base_read;
+            if (AS_CLASS(base)->flags & STF_UNION) {
+                REPORT_ERROR(MSG_UNION_AS_BASE, (char far *) SPELL_STRUCT(base));
+                goto base_read;
+            }
+            if (!AS_CLASS(base)->size) {
+                REPORT_ERROR(MSG_BASE_UNDEFINED, (char far *) SPELL_STRUCT(base));
+                goto base_read;
+            }
+            AS_CLASS(base)->flags |= STF_CPP;
+            if (!bases) {
+                AS_CLASS(type)->options &= ~STO_ALL;
+                AS_CLASS(type)->options |= AS_CLASS(base)->options & STO_ALL;
+            } else if ((AS_CLASS(base)->options & STO_ALL) != (AS_CLASS(type)->options & STO_ALL))
+                REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
+            if (!has_modifier) {
+                CLASS_STATE.flags |= AS_CLASS(base)->flags & (STF_FAR_THIS | STF_FAR_OBJECT);
+                AS_CLASS(type)->flags = CLASS_STATE.flags;
+                has_modifier = 1;
+            } else if ((AS_CLASS(base)->flags & (STF_FAR_THIS | STF_FAR_OBJECT)) !=
+                       (AS_CLASS(type)->flags & (STF_FAR_THIS | STF_FAR_OBJECT)))
+                REPORT_BASE_DISTANCE(type, base);
+            access |= is_virtual;
+            entry = KEEP_ALLOC(sizeof(struct Base), KEEP_BASE);
+            entry->type = base;
+            entry->flags = access;
+            if (!bases) {
+                last = bases = entry;
+                if (is_virtual && AS_CLASS(base)->flags & STF_DISPATCHED)
+                    REPORT_ERROR(MSG_BASE_HAS_DISPATCHED, (char far *) SPELL_STRUCT(base));
+            } else {
+                other = bases;
+                do {
+                    if (other->type == base) {
+                        REPORT_ERROR(MSG_DUPLICATE_BASE, (char far *) SPELL_STRUCT(base));
+                        break;
+                    }
+                    other = other->next;
+                } while (other);
+                if (AS_CLASS(base)->flags & STF_DISPATCHED)
+                    REPORT_ERROR(MSG_BASE_HAS_DISPATCHED, (char far *) SPELL_STRUCT(base));
+                last->next = entry;
+                last = entry;
+            }
 base_read:
-        if (TOKEN.kind == TOK_LBRACE)
-            goto bases_read;
-        if (TOKEN.kind == TOK_COMMA) {
+            if (TOKEN.kind == TOK_LBRACE)
+                break;
+            if (TOKEN.kind == TOK_COMMA) {
 comma:
-            NEXT_TOKEN();
-            goto next_base;
+                NEXT_TOKEN();
+                continue;
+            }
+            REPORT_ERROR(MSG_BRACE_EXPECTED);
+            goto skip;
         }
-        REPORT_ERROR(MSG_BRACE_EXPECTED);
-        goto skip;
-bases_read:
         if (TOKEN.kind != TOK_LBRACE) {
             REPORT_AND_SKIP(MSG_BRACE_EXPECTED);
             type = 0;
@@ -1079,8 +1103,7 @@ body:
         int word;
 
         if (TOKEN.kind >= TOK_PRIVATE && TOKEN.kind <= TOK_PUBLIC) {
-            word = TOKEN.kind;
-            switch (word) {
+            switch (word = TOKEN.kind) {
             case TOK_PUBLIC:
                 CLASS_STATE.access = ACCESS_PUBLIC;
                 break;
@@ -1091,10 +1114,11 @@ body:
                 CLASS_STATE.access = ACCESS_PRIVATE;
                 break;
             }
-            if (NEXT_TOKEN() == TOK_COLON)
+            if (NEXT_TOKEN() == TOK_COLON) {
                 NEXT_TOKEN();
-            else
-                REPORT_KEYWORD_ERROR(MSG_COLON_AFTER, word);
+                continue;
+            }
+            REPORT_KEYWORD_ERROR(MSG_COLON_AFTER, word);
             continue;
         }
         if (TOKEN.kind == TOK_QUALIFIED_IDENT || TOKEN.kind == TOK_IDENT && PEEK_TOKEN() == TOK_SCOPE) {
@@ -1140,7 +1164,7 @@ constructor:
 
                 its_storage = DECL_STORAGE;
                 if (CLASS_STATE.qualifiers & (TA_CONST | TA_VOLATILE))
-                    REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_A_CONSTRUCTOR));
+                    REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_NUMBER(TEXT_A_CONSTRUCTOR)));
                 PARAMETER_DEPTH = 1;
                 declarator = PARSE_CONVERSION_PARAMETERS();
                 PARAMETER_DEPTH = 0;
@@ -1280,6 +1304,8 @@ static SYMBOL near pascal ADD_MEMBER(NAME name, byte space, byte storage, TYPE t
             if (member && member->name == name) {
                 if (AS_MEMBER(member)->flags & FNF_MEMBER_FUNCTION)
                     switch (AS_MEMBER(member)->kind) {
+                    case FK_OPERATOR:   /* match: does nothing */
+                        break;
                     case FK_CONVERSION:
                         if (!TYPES_COMPATIBLE(type->target, member->type->target, COMPARE_EXACTLY))
                             continue;
@@ -1301,9 +1327,12 @@ static SYMBOL near pascal ADD_MEMBER(NAME name, byte space, byte storage, TYPE t
                 enum StorageClass new_storage = storage;
 
                 if ((old_storage == SC_TAG && new_storage == SC_TYPEDEF || old_storage == SC_TYPEDEF && new_storage == SC_TAG) &&
-                    TYPES_COMPATIBLE(other->type, type, COMPARE_EXACTLY))
+                    TYPES_COMPATIBLE(other->type, type, COMPARE_EXACTLY)) {
+                    other = 0;
                     break;
+                }
                 REPORT_NAME_ERROR(MSG_MULTIPLE_DECLARATION, name);
+                other = 0;
                 break;
             } else {
                 SYMBOL next;
@@ -1445,7 +1474,7 @@ static void near pascal ADD_STATIC_MEMBER(NAME name, TYPE type)
     else if (name == CLASS_STATE.name)
         REPORT_NAME_ERROR(MSG_MEMBER_NAMED_AS_CLASS, name);
     if (CURRENT_SCOPE->outer->kind == SCOPE_FUNCTION)
-        REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_STATIC_MEMBER));
+        REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_NUMBER(TEXT_STATIC_MEMBER)));
     segment = BSS_SEGMENT;
     if (LAST_DECLARATION.distance == DIST_FAR || LAST_DECLARATION.distance != DIST_NEAR && CLASS_STATE.flags & STF_FAR_OBJECT ||
         type->kind == TK_ARRAY && type->attributes & TA_HUGE_ARRAY) {
@@ -1475,9 +1504,9 @@ static void near pascal ADD_ORDINARY_MEMBER(NAME name, TYPE type, byte storage)
 
         flags = AS_CLASS(type)->flags;
         if (flags & STF_CONSTRUCTOR)
-            REPORT_ERROR(MSG_UNION_MEMBER_WITH, (char far *) SPELL_SYMBOL(member), GET_TEXT(TEXT_CONSTRUCTOR));
+            REPORT_ERROR(MSG_UNION_MEMBER_WITH, (char far *) SPELL_SYMBOL(member), GET_TEXT(TEXT_NUMBER(TEXT_CONSTRUCTOR)));
         else if (flags & STF_DESTRUCTOR)
-            REPORT_ERROR(MSG_UNION_MEMBER_WITH, (char far *) SPELL_SYMBOL(member), GET_TEXT(TEXT_DESTRUCTOR));
+            REPORT_ERROR(MSG_UNION_MEMBER_WITH, (char far *) SPELL_SYMBOL(member), GET_TEXT(TEXT_NUMBER(TEXT_DESTRUCTOR)));
         else if (flags & STF_ASSIGNMENT)
             REPORT_ERROR(MSG_UNION_MEMBER_WITH, (char far *) SPELL_SYMBOL(member), "operator=");
     }
@@ -1701,6 +1730,8 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
     if (storage == SC_INLINE)
         member_flags |= FNF_INLINE;
     switch (LAST_DECLARATION.name_kind) {
+    case 0:                             /* match: does nothing */
+        break;
     case NAME_OPERATOR:
         if (name == KEYWORDS[TOK_NEW] || name == KEYWORDS[TOK_DELETE])
             member_flags |= FNF_STATIC;
@@ -1719,7 +1750,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
             REPORT_ERROR(MSG_DESTRUCTOR_WITH_RESULT);
         if (LAST_DECLARATION.this_qualifiers & (TA_CONST | TA_VOLATILE)) {
             LAST_DECLARATION.this_qualifiers &= ~(TA_CONST | TA_VOLATILE);
-            REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_A_DESTRUCTOR));
+            REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_NUMBER(TEXT_A_DESTRUCTOR)));
         }
         if (storage && storage != SC_INLINE) {
             REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[storage]);
@@ -1740,7 +1771,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         }
         if (LAST_DECLARATION.this_qualifiers & (TA_CONST | TA_VOLATILE)) {
             LAST_DECLARATION.this_qualifiers &= ~(TA_CONST | TA_VOLATILE);
-            REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_A_CONSTRUCTOR));
+            REPORT_ERROR(MSG_NOT_CONST_OR_VOLATILE, GET_TEXT(TEXT_NUMBER(TEXT_A_CONSTRUCTOR)));
         }
         if (storage && storage != SC_INLINE) {
             REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[storage]);
@@ -1761,7 +1792,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         NEXT_TOKEN();
         if (PARSE_CONSTANT_EXPR(CONST_ARRAY_SIZE, &value)) {
             if (TOKEN.kind != TOK_RBRACKET)
-                REPORT_TEXT_AND_SKIP(MSG_MISSING_BRACKET, GET_TEXT(TEXT_DISPATCH_NUMBER));
+                REPORT_TEXT_AND_SKIP(MSG_MISSING_BRACKET, GET_TEXT(TEXT_NUMBER(TEXT_DISPATCH_NUMBER)));
             else
                 NEXT_TOKEN();
         }
@@ -1814,7 +1845,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
     }
     if (TOKEN.kind == TOK_SEMICOLON || TOKEN.kind == TOK_COMMA) {
         if (CURRENT_SCOPE->outer->kind == SCOPE_FUNCTION)
-            REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_FUNCTION_WITHOUT_BODY));
+            REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_NUMBER(TEXT_FUNCTION_WITHOUT_BODY)));
         return 0;
     }
     if (TOKEN.kind == TOK_ASSIGN) {
@@ -1833,7 +1864,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         if (TOKEN.kind != TOK_SEMICOLON && TOKEN.kind != TOK_COMMA)
             REPORT_AND_SKIP(MSG_BAD_DECLARATION_END);
         else if (CURRENT_SCOPE->outer->kind == SCOPE_FUNCTION)
-            REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_FUNCTION_WITHOUT_BODY));
+            REPORT_ERROR(MSG_NOT_IN_LOCAL_CLASS, GET_TEXT(TEXT_NUMBER(TEXT_FUNCTION_WITHOUT_BODY)));
         AS_MEMBER(member)->flags |= FNF_PURE;
         return 0;
     }
@@ -2054,19 +2085,20 @@ SYMBOL far pascal DECLARE_CPP_FUNCTION(SCOPE scope, byte storage, TYPE type, int
                 if (LAST_DECLARATION.mark)
                     TAKE_DEFAULT_VALUES(symbol->type, type);
             }
-            goto known;
+        } else {
+            symbol = KEEP_ALLOC(sizeof(struct MemberSymbol), KEEP_SYMBOL);
+            symbol->name = LAST_DECLARATION.name;
+            symbol->storage = SC_MEMBER;
+            SYMBOL_SPACE(symbol) = 0;
+            symbol->type = type;
+            symbol->flags = flags | SYMF_ASSIGNED | SYMF_IN_NEAR_SEGMENT;
+            AS_MEMBER(symbol)->flags = FNF_MEMBER_FUNCTION;
+            MEMBER_OWNER(symbol) = LAST_DECLARATION.qualifier;
+            AS_MEMBER(symbol)->kind = LAST_DECLARATION.name_kind;
+            REPORT_ERROR(MSG_NOT_A_MEMBER, (char far *) SPELL_SYMBOL(symbol), (char far *) SPELL_STRUCT(LAST_DECLARATION.qualifier));
+            return 0;
         }
-        symbol = KEEP_ALLOC(sizeof(struct MemberSymbol), KEEP_SYMBOL);
-        symbol->name = LAST_DECLARATION.name;
-        symbol->storage = SC_MEMBER;
-        SYMBOL_SPACE(symbol) = 0;
-        symbol->type = type;
-        symbol->flags = flags | SYMF_ASSIGNED | SYMF_IN_NEAR_SEGMENT;
-        AS_MEMBER(symbol)->flags = FNF_MEMBER_FUNCTION;
-        MEMBER_OWNER(symbol) = LAST_DECLARATION.qualifier;
-        AS_MEMBER(symbol)->kind = LAST_DECLARATION.name_kind;
-        REPORT_ERROR(MSG_NOT_A_MEMBER, (char far *) SPELL_SYMBOL(symbol), (char far *) SPELL_STRUCT(LAST_DECLARATION.qualifier));
-        return 0;
+        goto known;
     }
     *is_member = 0;
     if (flags & (TA_CONST | TA_VOLATILE))
@@ -2095,6 +2127,8 @@ in_file:
         SYMBOL first;
 
         switch (symbol->storage) {
+        case SC_TAG:
+            goto declare;
         case SC_INTRINSIC:
             if (!symbol->type) {
                 symbol->type = type;
@@ -2113,8 +2147,6 @@ in_file:
         default:
             REPORT_MULTIPLE_DECLARATION(LAST_DECLARATION.name);
             goto known;
-        case SC_TAG:
-            goto declare;
         }
         first = symbol;
         symbol = FIND_OVERLOADED(symbol, type);
@@ -2216,7 +2248,6 @@ static void near pascal PARSE_FRIEND(TYPE type)
 {
     DECLARATOR declarator;
     SYMBOL symbol;
-    unsigned flags;
 
     CLASS_STATE.flags |= STF_CPP;
     if (DECL_STORAGE)
@@ -2265,6 +2296,8 @@ static void near pascal PARSE_FRIEND(TYPE type)
         goto end;
     type = BIND_DECLARATOR(declarator, type);
     if (type->kind == TK_FUNCTION) {
+        unsigned flags;
+
         flags = type->attributes & FF_FAR ? SYMF_FAR : SYMF_IN_NEAR_SEGMENT;
         if (type->mode == CONV_PASCAL)
             flags |= SYMF_PASCAL;
@@ -2476,16 +2509,15 @@ static void near pascal FINISH_CLASS(void)
     unsigned own_size;
     struct Base far *base;
     int copy_of_const, assign_const;
+    int check_members;
     int make_assignment, can_assign;
     int make_copy, can_copy;
     int make_constructor, can_construct;
     int make_destructor, can_destroy;
     unsigned flags;
-    int check_members;
 
     type = CLASS_STATE.type;
-    flags = AS_CLASS(type)->flags;
-    flags |= CLASS_STATE.flags;
+    flags = AS_CLASS(type)->flags | CLASS_STATE.flags;
     if (CLASS_STATE.vtable_size || CLASS_STATE.flags & (STF_DISPATCHED | STF_VIRTUAL))
         flags |= STF_VIRTUAL | STF_CPP | STF_ASSIGNMENT | STF_NOT_PUBLIC | STF_CONSTRUCTOR;
     copy_of_const = assign_const = 1;
@@ -2562,9 +2594,9 @@ static void near pascal FINISH_CLASS(void)
                 ;
             if (!CLASS_STATE.has_constructor) {
                 if (IS_REFERENCE(member_type))
-                    REPORT_ERROR(MSG_NEEDS_CONSTRUCTOR, GET_TEXT(TEXT_REFERENCE), (char far *) SPELL_SYMBOL(member));
+                    REPORT_ERROR(MSG_NEEDS_CONSTRUCTOR, GET_TEXT(TEXT_NUMBER(TEXT_REFERENCE)), (char far *) SPELL_SYMBOL(member));
                 if (member->flags & TA_CONST)
-                    REPORT_ERROR(MSG_NEEDS_CONSTRUCTOR, GET_TEXT(TEXT_CONSTANT), (char far *) SPELL_SYMBOL(member));
+                    REPORT_ERROR(MSG_NEEDS_CONSTRUCTOR, GET_TEXT(TEXT_NUMBER(TEXT_CONSTANT)), (char far *) SPELL_SYMBOL(member));
             }
             if (member_type->kind != TK_STRUCT)
                 continue;
@@ -2663,7 +2695,7 @@ static void near pascal FINISH_CLASS(void)
             DECLARE_VTABLE(type);
     }
     size = CLASS_STATE.size;
-    own_size = CLASS_STATE.size;
+    own_size = size;
     if (flags & STF_VIRTUAL_BASES) {
         struct VirtualBase far *virtual_base;
         int no_hidden;

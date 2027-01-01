@@ -23,9 +23,9 @@ unsigned PARAMETER_REGISTERS, RESULT_REGISTERS;
 /* a _fastcall function: the registers that its parameters come in and its result goes out in */
 void far pascal CHOOSE_FASTCALL_REGISTERS(void)
 {
+    int i = 0;
     unsigned used = 0;
     unsigned variable;
-    int i;
 
     for (variable = 2; variable < VARIABLES.used; variable += sizeof(struct Variable)) {
         if (VARIABLE(variable, storage) != SC_PARAM)
@@ -104,7 +104,8 @@ void far pascal SIMPLIFY_CONSTANT_OPERATIONS(void)
 
 /* 'op' becomes its operand 'from'; both operands go */
 #define MAKE_COPY(op, from) \
-    flags = OP_FLAGS(op); \
+    byte flags = OP_FLAGS(op); \
+    \
     OPCODE(op) = OPCODE(from); \
     OP_FLAGS(op) = OP_FLAGS(from); \
     OP_REGISTER(op) = OP_REGISTER(from); \
@@ -123,7 +124,6 @@ static void near pascal SIMPLIFY_BLOCK_CONSTANTS(unsigned block)
     register unsigned op, left;
     unsigned right;
     int value;
-    byte flags;
 
     count = BLOCK(block, count);
     number = BLOCK(block, first) + count - 1;
@@ -206,11 +206,15 @@ unsigned far pascal FREE_REGISTER_MASK(void)
 /* the registers that the variables of a scope leave */
 unsigned far pascal BLOCK_FREE_REGISTERS(register unsigned block)
 {
+#ifdef IDE
+    return REGS_ANY & ~BLOCK_EXTRA(block, used_registers);
+#else
     unsigned registers = REGS_ANY & ~BLOCK_EXTRA(block, used_registers);
 
     if (THIS_IN_REGISTER)
         registers |= REGS_DS;
     return registers;
+#endif
 }
 
 int far pascal ALLOCATABLE_REGISTERS_MASK(void)
@@ -224,7 +228,7 @@ int far pascal BYTE_REGISTERS_MASK(void)
 }
 
 /* the register class that has only this register in it */
-int far pascal REGISTER_HINT_CODE(char reg, unsigned size)
+int far pascal REGISTER_HINT_CODE(signed char reg, unsigned size)
 {
     if (size == 1)
         return reg + 1;
@@ -322,31 +326,40 @@ void far pascal MAP_SEGMENTS_MARK_OPERANDS(void)
 {
     register unsigned op;
     register struct Variable near *variable;
-    unsigned count;
 
-    for (op = 2, count = NEXT_OPERATION - 1; count; count--, op += 2) {
-        if (OPCODE(op) != OP_VAR_SEGMENT)
-            continue;
-        if (!VARIABLE(LEFT(op), symbol))
-            continue;
-        variable = (struct Variable near *) LEFT(op);
-        if (VARIABLE(variable, flags) & 1)
-            continue;
-        if (VARIABLE(variable, segment) == CODE_SEGMENT) {
-            if (OPTION_OVERLAY_CODE)
+    {
+        unsigned count;
+
+        for (op = 2, count = NEXT_OPERATION - 1; count; count--, op += 2) {
+            if (OPCODE(op) != OP_VAR_SEGMENT)
                 continue;
-            LEFT(op) = REG_CS;
-            OPCODE(op) = OP_REG_W;
-        } else if (VARIABLE(variable, segment) == DATA_SEGMENT || VARIABLE(variable, segment) == BSS_SEGMENT && !DATA_IS_FAR) {
-            /* a member function with its object at DS:SI has another DS */
-            if (!THIS_IN_REGISTER || !IS_MEMBER(CODE_FUNCTION.symbol) || IS_STATIC_MEMBER(CODE_FUNCTION.symbol)) {
+            if (!VARIABLE(LEFT(op), symbol))
+                continue;
+            variable = (struct Variable near *) LEFT(op);
+            if (VARIABLE(variable, flags) & 1)
+                continue;
+            if (VARIABLE(variable, segment) == CODE_SEGMENT) {
+                if (OPTION_OVERLAY_CODE)
+                    continue;
+                LEFT(op) = REG_CS;
+                OPCODE(op) = OP_REG_W;
+            } else if (VARIABLE(variable, segment) == DATA_SEGMENT || VARIABLE(variable, segment) == BSS_SEGMENT && !DATA_IS_FAR) {
+#ifdef IDE
                 LEFT(op) = REG_DS;
                 OPCODE(op) = OP_REG_W;
             }
-        }
-        if (THIS_IN_REGISTER && variable == (struct Variable near *) THIS_VARIABLE) {
-            LEFT(op) = REG_DS;
-            OPCODE(op) = OP_REG_W;
+#else
+                /* a member function with its object at DS:SI has another DS */
+                if (!THIS_IN_REGISTER || !IS_MEMBER(CODE_FUNCTION.symbol) || IS_STATIC_MEMBER(CODE_FUNCTION.symbol)) {
+                    LEFT(op) = REG_DS;
+                    OPCODE(op) = OP_REG_W;
+                }
+            }
+            if (THIS_IN_REGISTER && variable == (struct Variable near *) THIS_VARIABLE) {
+                LEFT(op) = REG_DS;
+                OPCODE(op) = OP_REG_W;
+            }
+#endif
         }
     }
     op = CODE_FUNCTION.first_block;
@@ -435,7 +448,8 @@ static void near pascal MARK_BLOCK_OPERANDS(unsigned block)
             MARK(LEFT(op), mode);
             break;
         case OP_POP:
-            MARK(LEFT(op), FORM_REGISTER | FORM_MEMORY | FORM_SEGREG);
+            mode = FORM_REGISTER | FORM_MEMORY | FORM_SEGREG;
+            MARK(LEFT(op), mode);
             break;
         case OP_CALL_FAR_PTR:
             /* both words, or none */
@@ -468,7 +482,8 @@ static void near pascal MARK_BLOCK_OPERANDS(unsigned block)
             MARK(LEFT(op), mode);
             break;
         case OP_COPY_W:
-            MARK(LEFT(op), FORM_ANY | FORM_SEGREG);
+            mode = FORM_ANY | FORM_SEGREG;
+            MARK(LEFT(op), mode);
             break;
         case OP_CMP_B: case OP_CMP_W:
             if (LEFT(op) < RIGHT(op)) {
@@ -628,6 +643,13 @@ static int near pascal IS_FRAME_ADDRESS(register unsigned op)
         return 0;
 }
 
+/* RETURN_IF_TARGET for 'operand', with its place in 'op'. match: the place is computed twice */
+#define RETURN_IF_OPERAND_IS_TARGET() \
+    op = operand * 2; \
+    if (op < TARGET_VARIABLES.used && *(unsigned far *) MK_FP(TARGET_VARIABLES.segment, op)) \
+        return; \
+    op = operand * 2;
+
 /* the segment of an address needs no load when a segment register has it */
 static void near pascal MARK_SEGMENT_OPERAND(unsigned operand)
 {
@@ -635,12 +657,14 @@ static void near pascal MARK_SEGMENT_OPERAND(unsigned operand)
 
     if (!operand)
         return;
-    RETURN_IF_TARGET(operand, )
-    op = operand * 2;
+    RETURN_IF_OPERAND_IS_TARGET()
+#ifndef IDE
     if ((OPERATIONS[OPCODE(op)].flags & (OPF_VARIABLE | OPF_CALL)) == OPF_VARIABLE) {
         if (THIS_IN_REGISTER && LEFT(op) == THIS_VARIABLE)
             OP_FLAGS(op) |= COPF_FOLDED;
-    } else if (REGISTER_OF_OPERATION(op) >= REG_ES && REGISTER_OF_OPERATION(op) <= REG_SS)
+    } else
+#endif
+    if (REGISTER_OF_OPERATION(op) >= REG_ES && REGISTER_OF_OPERATION(op) <= REG_SS)
         OP_FLAGS(op) |= COPF_FOLDED;
 }
 
@@ -650,8 +674,7 @@ static void near pascal MARK_ADDRESS(unsigned operand)
     register unsigned op, right;
     unsigned left, index;
 
-    RETURN_IF_TARGET(operand, )
-    op = operand * 2;
+    RETURN_IF_OPERAND_IS_TARGET()
     if (OP_FLAGS(op) & COPF_ASSIGN)
         return;
     switch (OPCODE(op)) {
@@ -723,10 +746,13 @@ static void near pascal MARK_ADDRESS(unsigned operand)
 void far pascal MARK_OPERANDS_AGAIN(void)
 {
     register unsigned op;
-    unsigned count;
 
-    for (count = NEXT_OPERATION - 1, op = 2; count; count--, op += 2)
-        OP_FLAGS(op) &= ~COPF_FOLDED;
+    {
+        unsigned count;
+
+        for (count = NEXT_OPERATION - 1, op = 2; count; count--, op += 2)
+            OP_FLAGS(op) &= ~COPF_FOLDED;
+    }
     op = CODE_FUNCTION.first_block;
     while (op) {
         switch (BLOCK(op, kind)) {

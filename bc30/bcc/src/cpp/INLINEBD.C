@@ -113,7 +113,7 @@ static EXPR near pascal EXPAND_IF(int unreachable, int _ss *returned)
         }
         if (STATEMENT_DEPTH > 1) {
             if (!NESTED_BODY.failed) {
-                REPORT_WARNING(MSG_NOT_EXPANDED, GET_TEXT(TEXT_IF_RETURNS));
+                REPORT_WARNING(MSG_NOT_EXPANDED, GET_TEXT(TEXT_NUMBER(TEXT_IF_RETURNS)));
                 NESTED_BODY.failed = 1;
             }
             return 0;
@@ -151,7 +151,7 @@ both_return:
         } else {
             type = BASIC_TYPES[TK_VOID];
             if (then_value && then_value->kind != TK_VOID)
-                then_value = MAKE_NODE(EOP_CAST, BASIC_TYPES[TK_VOID], then_value, 0);
+                then_value = MAKE_NODE(EOP_CAST, type, then_value, 0);
             if (else_value && else_value->kind != TK_VOID)
                 else_value = MAKE_NODE(EOP_CAST, type, else_value, 0);
         }
@@ -170,7 +170,7 @@ one_returns:
             goto both_return;
     }
     if (!NESTED_BODY.failed) {
-        REPORT_WARNING(MSG_NOT_EXPANDED, GET_TEXT(TEXT_IF_RETURNS));
+        REPORT_WARNING(MSG_NOT_EXPANDED, GET_TEXT(TEXT_NUMBER(TEXT_IF_RETURNS)));
         NESTED_BODY.failed = 1;
     }
     return 0;
@@ -237,6 +237,7 @@ static EXPR near pascal EXPAND_STATEMENT(int may_declare, int unreachable, int _
             NEXT_TOKEN();
         else
             REPORT_AND_SKIP(MSG_STATEMENT_NEEDS_SEMICOLON);
+        break;
     }
     STATEMENT_DEPTH--;
     return value;
@@ -402,6 +403,7 @@ void far pascal KEEP_INLINE_BODY(SYMBOL function)
                     }
                     flags &= ~FNF_EXPANDS;
                 }
+                break;
             }
             NEXT_TOKEN();
         }
@@ -671,10 +673,10 @@ static EXPR near pascal REPLACE_PARAMETERS(EXPR node)
     if (op <= EOP_ELLIPSIS) {
         if (op == EOP_AUTO) {
             SYMBOL parameter = node->left.symbol;
+            unsigned number = (unsigned) parameter->value - 1;
             struct Binding far *binding;
             TYPE type;
             register unsigned offset;
-            unsigned number = (unsigned) parameter->value - 1;
 
             if (number >= BINDING_COUNT)
                 return node;
@@ -702,7 +704,7 @@ static EXPR near pascal REPLACE_PARAMETERS(EXPR node)
 
                     if (value->op != EOP_ADDR) {
                         node = value;
-                        value->type = type;
+                        node->type = type;
                         node->kind = type->kind;
                     }
                 }
@@ -724,9 +726,13 @@ static EXPR near pascal REPLACE_PARAMETERS(EXPR node)
     case EOP_BOUND_MEMBER:
         AS_BOUND_MEMBER(node)->object = REPLACE_PARAMETERS(AS_BOUND_MEMBER(node)->object);
         return node;
+    case EOP_IF_NOT_NULL:
+        break;
     case EOP_MEMBER_PTR_CONVERT:
         node->left.expr = REPLACE_PARAMETERS(node->left.expr);
         return node;
+    case EOP_KEEP:
+        break;
     case EOP_MEMBER_NAME:
     case EOP_OVERLOADED:
     case EOP_OVERLOADED_MEMBER:
@@ -763,9 +769,13 @@ static EXPR near pascal REPLACE_SYMBOL(EXPR node)
     case EOP_BOUND_MEMBER:
         AS_BOUND_MEMBER(node)->object = REPLACE_SYMBOL(AS_BOUND_MEMBER(node)->object);
         return node;
+    case EOP_IF_NOT_NULL:
+        break;
     case EOP_MEMBER_PTR_CONVERT:
         node->left.expr = REPLACE_SYMBOL(node->left.expr);
         return node;
+    case EOP_KEEP:
+        break;
     case EOP_MEMBER_NAME:
     case EOP_OVERLOADED:
     case EOP_OVERLOADED_MEMBER:
@@ -783,12 +793,8 @@ static EXPR near pascal BIND_ARGUMENTS(EXPR body, EXPR arguments, SYMBOL paramet
     TYPE type;
     struct Binding far *binding;
     SYMBOL symbol;
+    int has_effects;
     EXPR first;
-    EXPR argument;
-    SYMBOL variable;
-    SYMBOL parameter;
-    register int has_effects;
-    register int this_is_null;
 
     if (ERROR_COUNT)
         return body;
@@ -807,9 +813,13 @@ static EXPR near pascal BIND_ARGUMENTS(EXPR body, EXPR arguments, SYMBOL paramet
             BINDINGS[(unsigned) symbol->value - 1].parameter = symbol;
     binding = BINDINGS;
     for (;;) {
-        EXPR value;
-        int is_simple;
+        EXPR argument;
+        SYMBOL variable;
         int use_count;
+        SYMBOL parameter;
+        EXPR value;
+        register int is_simple;
+        register int this_is_null;
 
         argument = arguments;
         if (argument->op == EOP_LIST)
@@ -930,7 +940,7 @@ void far pascal READ_WAITING_CLASSES(void)
     while (WAITING_CLASSES) {
         struct WaitingClass far *waiting = WAITING_CLASSES;
 
-        CLASS_STATE = WAITING_CLASSES->state;
+        CLASS_STATE = waiting->state;
         WAITING_CLASSES = waiting->next;
         if (!WAITING_CLASSES)           /* only read in the code: LAST_WAITING_CLASS was probably meant. It does no harm, because */
             WAITING_CLASSES = 0;        /* it is not used while the list is empty */

@@ -72,7 +72,7 @@ void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset)
 }
 
 /* a variable, in its register or in the frame, and reg (NO_REGISTER for no second operand) */
-void far pascal EMIT_INSN_VARIABLE_REG(int insn, register unsigned variable, char reg)
+void far pascal EMIT_INSN_VARIABLE_REG(int insn, register unsigned variable, signed char reg)
 {
     if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
         REGISTER_OPERAND(FIRST_OPERAND, VARIABLE(variable, register_));
@@ -116,7 +116,7 @@ void far pascal EMIT_INSN_REG_REG(int insn, signed char to, signed char from)
     EMIT_IMPROVED(insn);
 }
 
-void far pascal EMIT_INSN_REG_NODE(register int insn, byte reg, unsigned op)
+void far pascal EMIT_INSN_REG_NODE(enum Opcode insn, byte reg, unsigned op)
 {
     REGISTER_OPERAND(FIRST_OPERAND, reg);
     MAKE_OPERAND(&SECOND_OPERAND, op);
@@ -197,6 +197,15 @@ static void near pascal EMIT_IMPROVED(int insn)
         ES_LOAD_DEFERRED = 0;
     }
     switch (insn) {
+    case OP_SHL_B:
+    case OP_SHL_W:
+    case OP_SHR_B:
+    case OP_SHR_W:
+    case OP_SAR_B:
+    case OP_SAR_W:
+    case OP_RCR_W:
+    case OP_RCL_W:
+        break;
     case OP_FWAIT:
         FWAIT_PENDING = 1;
         return;
@@ -320,16 +329,16 @@ static void near pascal EXTEND_LIFETIME(register unsigned variable)
 #define CONSTANT_OF(op) (LEFT(op) + (RIGHT(op) << 16))
 
 /* the operand for the value of an operation */
-static void near pascal MAKE_OPERAND(struct Operand near *operand, register unsigned op)
+static void near pascal MAKE_OPERAND(struct Operand near *operand, unsigned number)
 {
-    unsigned variable, before;
+    unsigned op, segment, variable, before;
 
     RTL_MEMSET(operand, 0, sizeof(struct Operand));
     operand->segment = REG_NONE;
     operand->base = REG_NONE;
     operand->index = REG_NONE;
 again:
-    op <<= 1;
+    op = number * 2;
     if (OP_REG(op) != REG_NONE) {
         operand->kind = OPK_REGISTER;
         operand->base = OP_REG(op);
@@ -375,6 +384,7 @@ again:
             if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
                 if (OPTION_DEBUG)
                     EXTEND_LIFETIME(variable);
+#ifndef IDE
                 if (THIS_IN_REGISTER && variable == THIS_VARIABLE &&
                     (OPCODE(op) == OP_VAR_W_HIGH || OPCODE(op) == OP_VAR_W && RIGHT(op) == 2)) {
                     /* the segment of this is DS */
@@ -385,6 +395,7 @@ again:
                     }
                     operand->base = REG_DS;
                 } else
+#endif
                     operand->base = VARIABLE(variable, register_);
                 operand->kind = OPK_REGISTER;
                 if (OPERATIONS[OPCODE(op)].flags & OPF_FPU || operand->base >= 16)
@@ -410,7 +421,7 @@ again:
     case OP_MEM_HIGH:
     case OP_MEM_HIGH_DS:
         if (OP_FLAGS(op) & COPF_DONE) {
-            op = RIGHT(op);
+            number = RIGHT(op);
             goto again;
         }
         /* and on */
@@ -431,11 +442,11 @@ again:
         if (OPCODE(op) == OP_MEM_HIGH)
             operand->value += 2;
         if (RIGHT(op)) {
-            op = RIGHT(op) * 2;
-            KNOW_REGISTER(op);
-            if (!THIS_IN_REGISTER || (OPERATIONS[OPCODE(op)].flags & (OPF_VARIABLE | OPF_CALL)) != OPF_VARIABLE ||
-                LEFT(op) != THIS_VARIABLE)
-                SET_SEGMENT(operand, OP_REG(op));
+            segment = RIGHT(op) * 2;
+            KNOW_REGISTER(segment);
+            if (!THIS_IN_REGISTER || (OPERATIONS[OPCODE(segment)].flags & (OPF_VARIABLE | OPF_CALL)) != OPF_VARIABLE ||
+                LEFT(segment) != THIS_VARIABLE)
+                SET_SEGMENT(operand, OP_REG(segment));
         }
         /* a segment that the address has anyway */
         if (operand->segment == REG_DS) {
@@ -467,9 +478,10 @@ static void near pascal KNOW_REGISTER(register unsigned op)
 }
 
 /* adds an operation that computes an address: registers, constants, a variable, and sums of these */
-static void near pascal ADD_TO_ADDRESS(struct Operand near *operand, register unsigned op)
+static void near pascal ADD_TO_ADDRESS(struct Operand near *operand, unsigned number)
 {
-    op <<= 1;
+    unsigned op = number * 2;
+
     KNOW_REGISTER(op);
     if (OP_REG(op) != REG_NONE) {
         if (OP_REG(op) == REG_BP)

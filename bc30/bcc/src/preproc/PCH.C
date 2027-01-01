@@ -1,5 +1,5 @@
 /* in BCC: 15 at 0000 */
-/* in the IDE: 162 at 0085 */
+/* in the IDE: 162 at 0000 */
 /* opts: -d */
 /* PCH.C: precompiled headers, the options -H.
 
@@ -41,6 +41,15 @@
 
 int far pascal RTL_CREAT(char far *name, int attributes);
 unsigned far pascal RTL_WRITE(int handle, void far *from, unsigned size);
+#ifdef IDE
+/* the IDE's own functions for files; a file can also be the text of an editor window. They take the segment of an address through a
+   pointer, as in 2.0, where the memory could move. */
+int far pascal IDE_OPEN(unsigned far *segment, unsigned offset, int mode);
+int far pascal IDE_CREAT(unsigned far *segment, unsigned offset, int attributes);
+int far pascal IDE_READ(int handle, unsigned far *segment, unsigned offset, unsigned count);
+int far pascal IDE_WRITE(int handle, unsigned far *segment, unsigned offset, unsigned count);
+void far pascal RTL_STRUPR(char far *text);
+#endif
 int far pascal IS_DEFINED(char near *name);
 int far pascal READ_CONDITION(void);
 int far pascal ANY_SEGMENT_HAS_DATA(void);
@@ -83,6 +92,9 @@ struct Directive {
     struct Directive far *next;
     struct Directive far *previous;     /* 4h */
     int line;                           /* 8h */
+#ifdef IDE
+    unsigned column;
+#endif
     byte kind;                          /* Ah: HD_... */
     char text[1];                       /* Bh: what stands behind the word */
 };
@@ -236,6 +248,41 @@ static byte near *SETTINGS[SAVED_SETTINGS] = {
     &CALLING_CONVENTION, &ENUMS_ARE_INT, &UNSIGNED_CHAR, &VTABLE_MODE, &LANGUAGE, &CPLUSPLUS
 };
 
+#ifdef IDE
+static int far pascal OPEN_FOR_IDE(char far *name, int mode)
+{
+    unsigned segment = (unsigned long) name >> 16;
+
+    return IDE_OPEN(&segment, FP_OFF(name), mode);
+}
+
+static int far pascal CREAT_FOR_IDE(char far *name, int attributes)
+{
+    unsigned segment = (unsigned long) name >> 16;
+
+    return IDE_CREAT(&segment, FP_OFF(name), 0);
+}
+
+static unsigned far pascal READ_FOR_IDE(int handle, void far *to, unsigned count)
+{
+    unsigned segment = (unsigned long) to >> 16;
+
+    return IDE_READ(handle, &segment, FP_OFF(to), count);
+}
+
+static unsigned far pascal WRITE_FOR_IDE(int handle, void far *from, unsigned count)
+{
+    unsigned segment = (unsigned long) from >> 16;
+
+    return IDE_WRITE(handle, &segment, FP_OFF(from), count);
+}
+
+#define RTL_OPEN    OPEN_FOR_IDE
+#define RTL_CREAT   CREAT_FOR_IDE
+#define RTL_READ    READ_FOR_IDE
+#define RTL_WRITE   WRITE_FOR_IDE
+#endif
+
 /* reading and writing. All these functions return 0 when it went well. */
 
 static int near pascal READ_DIRECTLY(void far *to, register unsigned size)
@@ -320,7 +367,7 @@ static int near pascal READ_BYTES(char far *to, unsigned size)
             part = READ_LEFT;
         if (!part) {
             READ_POINTER = READ_BUFFER;
-            READ_LEFT = RTL_READ(HEADER_FILE, READ_BUFFER, BUFFER_SIZE);
+            READ_LEFT = RTL_READ(HEADER_FILE, READ_POINTER, BUFFER_SIZE);
             if (READ_LEFT == 0)
                 return 1;
         } else {
@@ -428,8 +475,7 @@ static struct TreeNode far *near pascal READ_NODES(void)
     do {
         NODE_COUNT++;
         if (TREE_TEXT) {
-            size = TREE_TEXT->length;
-            size += sizeof(struct TreeNode);
+            size = TREE_TEXT->length + sizeof(struct TreeNode);
             node = POOL_ALLOC(&POOL, size);
             RTL_MEMMOVE(node, TREE_TEXT, size);
             (char far *) TREE_TEXT += size;
@@ -532,6 +578,7 @@ static int near pascal WRITE_RECORDS(struct StateHeader _ss *header)
     unsigned length;
     struct SavedChunk far *saved;
     NAME far *name;
+    unsigned count;
     char far *buffer;
     char far *records;
     unsigned end, size;
@@ -567,11 +614,11 @@ static int near pascal WRITE_RECORDS(struct StateHeader _ss *header)
     }
     RTL_MEMMOVE(buffer, NAME_TABLE, NAMES_SIZE);
     name = (NAME far *) buffer;
-    largest = 1024;
+    count = 1024;
     do {
         KEEP_ADDRESS_TO_NUMBER((struct KeepChunk far *far *) name);
         name++;
-    } while (--largest);
+    } while (--count);
     if (WRITE_BYTES(buffer, NAMES_SIZE)) {
         HEAP_FREE(buffer);
         return failed;
@@ -586,13 +633,13 @@ static int near pascal WRITE_RECORDS(struct StateHeader _ss *header)
 static int near pascal READ_RECORDS(struct StateHeader _ss *header)
 {
     NAME far *name;
+    unsigned length;
     struct SavedChunk far *saved;
     struct KeepChunk far *chunk;
     unsigned size;
     struct KeepChunk far *target;
     char far *records;
     unsigned end;
-    register unsigned length;
     unsigned count;
 
     CHUNK_COUNT = header->chunk_count;
@@ -757,13 +804,14 @@ static void near pascal APPLY_SAVED_OPTIONS(void)
     struct SavedOption far *option;
     char far *text;
     register struct Warning near *warning;
-    int number;
 
     for (option = FIRST_OPTION_SAVED; option; option = option->next) {
         text = option->text;
         if (option->kind == '=')
             APPLY_OPTION(text, PASS_ALL);
         else {
+            int number;
+
             for (number = 0, warning = WARNINGS; warning->letters[0]; warning++, number++) {
                 if (text[0] == warning->letters[0] && text[1] == warning->letters[1] && text[2] == warning->letters[2]) {
                     switch (option->kind) {
@@ -1127,6 +1175,7 @@ static int near pascal LOAD_STATE(void)
     struct TreeNode far *node;
     char far *macros;
     struct IncludedFile far *files;
+    unsigned _ss *size;
     struct Table near *near *table;
     void far *far *saved;
     void far *far *far *variable;
@@ -1135,9 +1184,13 @@ static int near pascal LOAD_STATE(void)
     char far *text;
     struct StateHeader header;
     struct MainFile main_file;
-    unsigned _ss *size;
-    register struct Table near *pool;
 
+#ifdef IDE
+    HEADER_FILE = RTL_OPEN(HEADER_FILE_NAME, 0);
+    if (HEADER_FILE < 0)
+        return 0;
+    RTL_CLOSE(HEADER_FILE);
+#endif
     HEADER_FILE = RTL_OPEN(HEADER_FILE_NAME, 2);
     if (HEADER_FILE < 0)
         return 0;
@@ -1222,10 +1275,11 @@ static int near pascal LOAD_STATE(void)
         return 0;
     /* from here on a failure leaves things half done */
     files_used = SOURCE_FILES.used;
-    if (SOURCE_FILES.used > 2)
+    if (files_used > 2)
         main_file = *(struct MainFile far *) MK_FP(SOURCE_FILES.segment, FIRST_SOURCE_FILE);
     for (size = header.table_sizes, table = TABLES_TO_SAVE; table < TABLES_TO_SAVE + SAVED_TABLES; size++, table++) {
-        pool = *table;
+        register struct Table near *pool = *table;
+
         if (!pool->segment) {
             INIT_TABLE(*pool, 0);
         }
@@ -1269,7 +1323,9 @@ static int near pascal LOAD_STATE(void)
         SOURCE_FILES.free = 0;
         SOURCE_FILES.used = files_used;
     }
+#ifndef IDE
     RTL_DPRINTF(GET_TEXT(TEXT_HEADER_LOADED));
+#endif
     HEADER_LOADED = 1;
     return 1;
 }
@@ -1285,6 +1341,7 @@ static int near pascal AT_DIRECTIVE(void)
         c = SKIP_BLANKS(' ');
         if (c == '#') {
             MESSAGE_LINE = CURRENT_LINE;
+            SET_MESSAGE_COLUMN();
             c = SKIP_BLANKS(' ');
             if (IS_LINE_END(c)) {
                 COUNT_LINE(c);
@@ -1343,7 +1400,7 @@ static int near pascal LIST_PRAGMA(int c)
             c = GET_CHAR();
         } while (c != CHAR_EOF && c != '\n' && c != '\r' && c != end);
         TEXT_POINTER = NUMBER_TEXT;
-        HEADER_FILE_NAME = MALLOC(STRING_LENGTH(NUMBER_TEXT) + 1);
+        HEADER_FILE_NAME = MALLOC(STRING_LENGTH(TEXT_POINTER) + 1);
         STRING_COPY(HEADER_FILE_NAME, TEXT_POINTER);
         SKIP_LINE(c);
         return 1;
@@ -1365,6 +1422,9 @@ static void near pascal ADD_DIRECTIVE(byte kind, register char near *text)
     directive->next = 0;
     directive->kind = kind;
     directive->line = MESSAGE_LINE;
+#ifdef IDE
+    directive->column = MESSAGE_COLUMN;
+#endif
     STRING_COPY(directive->text, text);
     if (FIRST_DIRECTIVE)
         LAST_DIRECTIVE->next = directive;
@@ -1390,7 +1450,14 @@ static int near pascal LIST_INCLUDE(int c)
         else
             end = '"';
         do {
+#ifdef IDE
+            if (TEXT_POINTER < TEXT_END) {
+                *TEXT_POINTER++ = c;
+                *TEXT_POINTER = 0;
+            }
+#else
             EMIT_CHAR(c);
+#endif
             c = GET_CHAR();
         } while (c != CHAR_EOF && c != '\n' && c != '\r' && c != end);
         if (c == end) {
@@ -1706,7 +1773,7 @@ static void near pascal ADD_TEXT(char far *text)
 /* with so many ends of lines that each directive stands in its own line */
 static void near pascal REBUILD_TEXT(struct Directive far *directive)
 {
-    register int last_line = CURRENT_LINE;
+    int last_line = CURRENT_LINE;
 
     REBUILT_LINE = MESSAGE_LINE = CURRENT_LINE = directive->line - 1;
     for (; directive; directive = directive->next) {
@@ -1806,9 +1873,15 @@ void far pascal REPLAY_HEADER(void)
     for (directive = NEXT_TO_REPLAY; directive; directive = directive->next) {
         STRING_COPY(text, directive->text);
         MESSAGE_LINE = directive->line;
+#ifdef IDE
+        MESSAGE_COLUMN = directive->column;
+#endif
         switch (directive->kind) {
         case HD_INCLUDE:
         case HD_INCLUDE_QUOTE:
+#ifdef IDE
+            RTL_STRUPR(text);
+#endif
             if ((directive->kind == HD_INCLUDE_QUOTE || text[1] == ':' || text[0] == '/' || text[0] == '\\' || *INCLUDE_GIVEN == 0)
                 && OPEN_INPUT_FILE(text)) {
                 RECORD_SOURCE_NAME();

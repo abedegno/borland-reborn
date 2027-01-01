@@ -52,17 +52,20 @@ EXPR far pascal MEMBER_PTR_CONSTANT_IN_MEMORY(EXPR constant)
 void far pascal SIMPLIFY_MEMBER_PTR_TYPE(EXPR value)
 {
     TYPE type = value->type;
+    enum BaseKinds bases;
     TYPE target = AS_MEMBER_PTR(type)->target;
-    enum BaseKinds bases = AS_MEMBER_PTR(type)->bases;
 
+    bases = AS_MEMBER_PTR(type)->bases;
     if (bases == ONE_BASE) {
         if (target->kind == TK_FUNCTION) {
             value->kind = IS_FAR(type) ? TK_FAR_PTR : TK_NEAR_PTR;
             value->type = NEW_POINTER_TYPE(target, value->kind, 0, 0, 0);
             return;
+        } else {
+            value->kind = TK_UINT;
+            value->type = BASIC_TYPES[TK_UINT];
+            return;
         }
-        value->kind = TK_UINT;
-        value->type = BASIC_TYPES[TK_UINT];
         return;
     }
     if (target->kind == TK_FUNCTION) {
@@ -295,7 +298,7 @@ EXPR far pascal LOWER_MEMBER_PTR_COMPARISON(EXPR value)
 
             if (op == EOP_NE)
                 is_same ^= 1;
-            MAKE_INT_CONSTANT(result_type, is_same);    /* only read in the code: the node is lost, and RESULT and FIRST have no value */
+            value = MAKE_INT_CONSTANT(result_type, is_same);    /* only read in the code: the node is lost, and RESULT and FIRST have no value */
             goto done;
         }
         left = right;
@@ -377,8 +380,7 @@ EXPR far pascal VIRTUAL_FUNCTION_ADDRESS(SYMBOL function, EXPR object)
         result_type = MAKE_POINTER_TYPE(slot_type, 0, 0, DIST_FAR);
         value = CONVERT_EXPR_TO_TYPE(value, result_type);
     } else {
-        place = AS_MEMBER(function)->virtual_index;
-        place--;
+        place = AS_MEMBER(function)->virtual_index - 1;
         if (place)
             value = MAKE_CHECKED_NODE(EOP_ADD, value, MAKE_UNSIGNED(place));
     }

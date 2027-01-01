@@ -24,11 +24,9 @@ static int near pascal SKIP_BALANCED_TOKENS(int uses, int opening, int closing)
     depth = 1;
     for (;;) {
         if (NEXT_TOKEN() == closing) {
-            if (!--depth) {
-                NEXT_TOKEN();
-                return 1;
-            }
-            continue;
+            if (--depth) continue;
+            NEXT_TOKEN();
+            return 1;
         }
         if (TOKEN.kind == opening) {
             depth++;
@@ -171,7 +169,7 @@ int far pascal IS_PARAMETER_LIST(void)
 
 int far pascal IS_TYPE_IN_PARENTHESES(void)
 {
-    int stream, result;
+    int result, stream;
     result = 0;
     stream = NEW_TOKEN_STREAM(0);
     if (stream >= 0) {
@@ -185,7 +183,7 @@ int far pascal IS_TYPE_IN_PARENTHESES(void)
 /* class T, or class T> */
 int far pascal IS_TYPE_PARAMETER(void)
 {
-    int stream, result;
+    int result, stream;
     result = 0;
     stream = NEW_TOKEN_STREAM(0);
     if (stream >= 0) {
@@ -201,7 +199,7 @@ int far pascal IS_TYPE_PARAMETER(void)
 /* class X followed by { or : or ; */
 int far pascal IS_CLASS_DECLARATION(void)
 {
-    int stream, result;
+    int result, stream;
     result = 0;
     stream = NEW_TOKEN_STREAM(0);
     if (stream >= 0) {
