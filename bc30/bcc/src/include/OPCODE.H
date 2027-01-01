@@ -185,6 +185,7 @@
 #define OP_ARGS_DROPPED   0xB4  /* the called function took n bytes off the stack */
 #define OP_SWITCH_JUMP    0xB5  /* JMP CS:[BX+n] */
 #define OP_SWITCH_TABLE   0xB6  /* MOV BX,offset of a switch table */
+#define OP_FLOAT_ARGUMENT 0xB8  /* the place of a real argument on the stack; 2.0 called it OP_STACK_SLOT */
 #define OP_STACK_SLOT     0xB9  /* a value on the stack */
 #define OP_FPU_TOP        0xBA  /* the value that a call left on the 8087 stack */
 #define OP_TO_FPU_TOP     0xBB  /* a value that a helper wants on the 8087 stack */
@@ -248,6 +249,8 @@
 #define COPF_PAIR_SECOND  0x20  /* it needs the carry or the DX of the op before it */
 #define COPF_DEAD         0x40  /* makes no code */
 #define COPF_DONE         0x80  /* its instruction is written already */
+#define COPF_SCRATCH      0x0100 /* FLOAT_TEMP_NODE: a variable of the code generator itself */
+#define COPF_COPIED       0x0800 /* it was copied, and then changed in place */
 
 /* registers of the 8086; AL is REG_AX, AH the number behind it */
 #define REG_AX            0
@@ -353,5 +356,25 @@
 #define INTRINSIC_OUTPORTW 4
 #define INTRINSIC_INPORTW  5
 #define INTRINSIC_EMIT     6
+#define INTRINSIC_MEMCHR   0x07
+#define INTRINSIC_MEMCMP   0x08
+#define INTRINSIC_MEMCPY   0x09
+#define INTRINSIC_MEMSET   0x0A
+#define INTRINSIC_STPCPY   0x0B
+#define INTRINSIC_STRCAT   0x0C
+#define INTRINSIC_STRCHR   0x0D
+#define INTRINSIC_STRCMP   0x0E
+#define INTRINSIC_STRCPY   0x0F
+#define INTRINSIC_STRLEN   0x10
+#define INTRINSIC_STRNCAT  0x11
+#define INTRINSIC_STRNCMP  0x12
+#define INTRINSIC_STRNCPY  0x13
+#define INTRINSIC_STRNSET  0x14
+#define INTRINSIC_STRRCHR  0x15
+#define INTRINSIC_STRSET   0x16
+#define INTRINSIC_ROTL     0x17
+#define INTRINSIC_ROTR     0x18
+#define INTRINSIC_FABS     0x19
+#define INTRINSIC_ALLOCA   0x1A
 
 #endif

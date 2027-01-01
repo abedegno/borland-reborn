@@ -31,7 +31,7 @@ extern byte OPTION_NO_AUTODEPEND;       /* -X */
 extern byte OPTION_STACK_CHECK;         /* -N */
 extern byte OPTION_DEBUG;               /* -v */
 extern byte OPTION_LINE_NUMBERS;        /* -y */
-extern byte OPTIMIZE_SPEED;             /* -G */
+extern char OPTIMIZE_SPEED;             /* -G */
 #ifdef BCC
 /* -O... */
 extern byte OPTIMIZE_JUMPS;             /* -O alone */
@@ -58,7 +58,7 @@ extern byte OPTION_OVERLAY_CODE;        /* -Y */
 extern byte OS2_OPTION;                 /* these three have no letter */
 extern byte MULTITHREAD_OPTION;
 extern byte DLL_OPTION;
-extern byte HUGE_POINTER_CALLS;         /* -h in part: arithmetic with huge pointers is fast */
+extern char HUGE_POINTER_CALLS;         /* -h in part: arithmetic with huge pointers is fast */
 extern byte DS_IS_NOT_SS;               /* -m!: as in -ms! */
 extern byte ASSEMBLY_OUTPUT;            /* in BCC -S */
 extern byte COMPILE_VIA_ASSEMBLY;       /* -B */

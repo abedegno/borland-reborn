@@ -73,7 +73,7 @@ SYMBOL far pascal LOOKUP_NAME(NAME name, byte space);   /* 34:08E9: also in the 
 SYMBOL far pascal FIND_NESTED_TYPE(NAME name, int warn);        /* 35:008E: the only class that has such a type in it */
 SYMBOL far pascal FIND_MEMBER(NAME name, TYPE type);      /* 34:0A3E */
 SYMBOL far pascal DECLARE_MEMBER(NAME name, byte space, byte storage, TYPE type, int flags);   /* 39:2D5F: of the class being defined */
-void far pascal DECLARE_NAMED_GLOBAL(char near *name, int is_pascal);   /* 34:1C86 */
+SYMBOL far pascal DECLARE_NAMED_GLOBAL(char near *name, int is_pascal);   /* 34:1C86 */
 SYMBOL far pascal ADD_STRUCT_MEMBER(NAME name, SYMBOL _ss *first, SYMBOL _ss *last, TYPE type, unsigned offset, int bit, int width,
                                     int qualifiers, int scope);         /* 34:1B49 */
 extern SCOPE LOOKUP_SCOPE;              /* 6512: of LOOKUP_CLASS */

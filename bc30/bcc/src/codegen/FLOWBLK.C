@@ -12,7 +12,7 @@ static unsigned near pascal JUMP_IF_TRUE(EXPR condition, unsigned target);
 static unsigned near pascal JUMP_IF_FALSE(EXPR condition, unsigned target);
 
 /* an empty block for the operations that come next */
-static unsigned far pascal NEW_BLOCK(void)
+unsigned far pascal NEW_BLOCK(void)
 {
     register unsigned block;
     unsigned data, info;

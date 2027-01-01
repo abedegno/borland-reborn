@@ -45,6 +45,8 @@
 #define MSG_EOF_IN_CONDITIONAL  0x94    /* Unexpected end of file in conditional started on line %d */
 #define MSG_EXPRESSION_SYNTAX   0x95    /* Expression syntax */
 #define MSG_TOO_FEW_PARAMETERS  0x98    /* Too few parameters in call */
+#define MSG_TOO_FEW_PARAMETERS_TO 0x99  /* Too few parameters in call to '%s' */
+#define MSG_ILLEGAL_EMIT_PARAMETER 0x8F /* Illegal parameter to __emit__ */
 #define MSG_FILE_NOT_FOUND      0x9A    /* Could not find file '%s' */
 #define MSG_FILE_NAME_TOO_LONG  0x9B    /* File name too long */
 #define MSG_CANNOT_OPEN_INCLUDE 0xA5    /* Unable to open include file '%s' */
