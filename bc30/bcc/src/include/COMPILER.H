@@ -89,6 +89,20 @@ extern TYPE LOOKUP_CLASS;               /* 6516: names are also looked up in thi
 #define CLASS_SCOPE(type)       (*(SCOPE far *) ((char far *) (type) + 0x1C))
 
 /* classes */
+/* a list of classes: the friends of a class or of a function */
+struct ClassList { struct ClassList far *next; TYPE type; };
+/* a symbol that a class lists */
+struct SymbolList { struct SymbolList far *next; SYMBOL symbol; };
+/* a virtual function of a base that this class has under the same name, but with other parameters: for a warning */
+struct HiddenFunction {
+    struct HiddenFunction far *next;
+    void far *w4;                       /* not used */
+    SYMBOL hidden;                      /* 8h: in the base */
+    SYMBOL function;                    /* Ch: in the class */
+};
+/* functions that are friends, each with its classes */
+struct FriendFunction { struct FriendFunction far *next; SYMBOL function; struct ClassList far *classes; };
+
 /* the class whose body is being read (7CD0, 59h bytes). It is saved as a whole when there is a class in a class. The records
    it points to, and the numbers, are in CLASSES.H. */
 struct ClassState {
@@ -186,7 +200,7 @@ void far pascal CHOOSE_SIMPLIFY(void);
 void far pascal INIT_CPP_EXPR(void);
 int far pascal CHECK_ACCESS(SYMBOL member, TYPE used_in);               /* whether private: and protected: allow it */
 EXPR far pascal COPY_EXPR(EXPR value);
-EXPR far pascal MAKE_MEMBER_NAME(NAME name, SYMBOL member, EXPR object);  /* a member whose object is not known yet */
+EXPR far pascal MAKE_MEMBER_NAME(NAME name, SYMBOL member, TYPE qualifier);  /* a member whose object is not known yet */
 
 EXPR far pascal NARROW_INTEGER(EXPR value);     /* without the casts that only make it longer */
 int far pascal HAS_SIDE_EFFECTS(EXPR value);
@@ -209,7 +223,7 @@ struct CallState {                      /* the call whose arguments are checked 
 };
 #ifndef ASSIGN_C
 extern struct CallState CALL;
-extern int NESTED_CALLS;
+extern unsigned NESTED_CALLS;
 #endif
 #define PARAM_HIDDEN    0x80            /* in Param.qualifiers: the compiler passes it, not the program */
 #define PASSED_IN_TEMPORARY(type) (*(unsigned far *) ((char far *) (type) + 0x26) & 4)     /* a class */
@@ -231,7 +245,7 @@ SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int w10, TYPE from, int from_fla
 EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
 EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
 void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
-EXPR far pascal sub_29_282B(int w14, EXPR value, EXPR wC, TYPE type, int qualifiers, int _ss *w6);
+EXPR far pascal sub_29_282B(byte use, EXPR value, SYMBOL object, TYPE type, int qualifiers, int _ss *is_complete);
 SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
 void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
 
