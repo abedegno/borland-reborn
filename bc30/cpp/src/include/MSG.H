@@ -22,6 +22,7 @@
 #define MSG_MISPLACED_ELSE      0x34    /* Misplaced else directive */
 #define MSG_REAL_MISUSED        0x37    /* Illegal use of floating point */
 #define MSG_INVALID_INDIRECTION 0x39    /* Invalid indirection */
+#define MSG_ILLEGAL_INITIALIZATION 0x3A    /* Illegal initialization */
 #define MSG_MEMBER_POINTER_MISUSED 0x3E    /* Illegal use of member pointer */
 #define MSG_BAD_OPTION          0x41    /* Incorrect %s option: %s */
 #define MSG_NAMES_ONLY_WITH_BODY 0x4A    /* Parameter names are used only with a function body */
@@ -49,6 +50,8 @@
 #define MSG_ILLEGAL_EMIT_PARAMETER 0x8F /* Illegal parameter to __emit__ */
 #define MSG_FILE_NOT_FOUND      0x9A    /* Could not find file '%s' */
 #define MSG_FILE_NAME_TOO_LONG  0x9B    /* File name too long */
+#define MSG_TOO_MUCH_GLOBAL_DATA 0x9F   /* Too much global data defined in file */
+#define MSG_GROUP_OVERFLOWED    0xA1    /* Group overflowed maximum size: %s */
 #define MSG_CANNOT_OPEN_INCLUDE 0xA5    /* Unable to open include file '%s' */
 #define MSG_CANNOT_CREATE_LN    0xAB    /* Unable to create turboc.$ln */
 #define MSG_EXTRA_PARAMETER     0xB4    /* Extra parameter in call */

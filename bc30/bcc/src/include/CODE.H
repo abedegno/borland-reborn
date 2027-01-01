@@ -24,6 +24,7 @@ struct Table {
 unsigned far pascal TABLE_NEW(struct Table far *table, unsigned size);     /* a used record, or a new one */
 unsigned far pascal TABLE_EXTEND(struct Table far *table, unsigned size);  /* always at the end */
 void far pascal TABLE_FREE(struct Table far *table, unsigned record);
+void far pascal NEWBLOCK(struct Table far *table, unsigned size);        /* 5:000C: its first memory */
 
 /* Operations. Number n has its parts at 2 * n in five segments; NEXT_OPERATION is the number of the next one. The operands are
    numbers of other operations, a variable, or a value, as the flags of OPERATIONS say. */
@@ -35,6 +36,8 @@ extern unsigned FPU_SLOT_MASK;                                  /* 813F: places 
 #define LEFT(op)        (*(unsigned far *) MK_FP(LEFT_OPERANDS.segment, op))
 #define RIGHT(op)       (*(unsigned far *) MK_FP(RIGHT_OPERANDS.segment, op))
 #define OP_REGISTER(op) (*(unsigned far *) MK_FP(OP_REGISTERS.segment, op))
+#define OP_REG(op)      (*(byte far *) MK_FP(OP_REGISTERS.segment, op))         /* its low byte: REG_... */
+#define OP_REG_CLASS(op) (*(byte far *) MK_FP(OP_REGISTERS.segment, (op) + 1))  /* its high byte */
 #define OP_FLAGS(op)    (*(unsigned far *) MK_FP(OP_FLAG_WORDS.segment, op))
 
 struct Operation {
@@ -45,9 +48,9 @@ struct Operation {
     byte operand_size;
     byte left_class, right_class, result_class;     /* 9h: which registers */
     byte wC;
-    byte code[2];                       /* Dh */
-    byte second_code[2];                /* Fh */
-    byte third_code[2];                 /* 11h */
+    unsigned code;                      /* Dh: what these mean depends on the instruction; see ASMCODE.C */
+    unsigned second_code;               /* Fh */
+    unsigned third_code;                /* 11h */
 };
 extern struct Operation OPERATIONS[];
 
@@ -297,4 +300,21 @@ unsigned far pascal NEW_VARIABLE_OPERATION(int opcode, SYMBOL symbol, unsigned o
 unsigned far pascal NEW_KNOWN_VARIABLE_OPERATION(int opcode, unsigned variable, unsigned offset);
 unsigned far pascal NEW_CONSTANT_OPERATION(int opcode, long value);
 void far pascal MARK_VARIABLE_ACCESS(unsigned block);
+
+/* EMITINSN.C: writes an instruction; each function is for one form of operands. 'op' is the number of an operation. */
+void far pascal EMIT_INSN_NO_OPERANDS(int insn);
+void far pascal EMIT_INSN_STACK_REG(int insn, int offset, byte reg);    /* [BP+offset], reg */
+void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset);
+void far pascal EMIT_INSN_VARIABLE_REG(int insn, unsigned variable, byte reg);
+void far pascal EMIT_INSN_REG(int insn, byte reg);
+void far pascal EMIT_INSN_NODE(int insn, unsigned op);
+void far pascal EMIT_INSN_REG_REG(int insn, signed char to, signed char from);
+void far pascal EMIT_INSN_REG_NODE(int insn, byte reg, unsigned op);
+void far pascal EMIT_INSN_REG_IMM(int insn, byte reg, int number);
+void far pascal EMIT_INSN_NODE_REG(int insn, unsigned op, byte reg);
+void far pascal EMIT_INSN_NODE_NODE(int insn, unsigned left, unsigned right);
+void far pascal EMIT_INSN_NODE_IMM(int insn, unsigned op, int number);
+void far pascal EMIT_INSN_REG_NODE_IMM(int insn, byte reg, unsigned op, int number);
+void far pascal EMIT_INSN_LOCAL(int insn, unsigned variable);
+int far pascal INVERTED_JUMP(int jump);
 #endif

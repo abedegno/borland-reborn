@@ -266,7 +266,7 @@ extern int BSS_IS_SEPARATE, DATA_IS_FAR;
 #endif
 int far pascal DEFINE_SEGMENT(int kind, char far *name, char far *group, char far *class_name);
 char far *far pascal COPY_TEXT(char far *text);
-unsigned far pascal SEGMENT_SIZE(int segment);          /* what it holds so far (62:16C9) */
+unsigned long far pascal SEGMENT_SIZE(int segment);          /* what it holds so far (62:16C9) */
 
 int far pascal DEFINE_COMMON_SEGMENT(int number, int segment, int w10, char far *name);        /* 62:0FF2 */
 char far *far pascal KEEP_TEXT(char far *text);         /* 32:04BF: a copy on the heap */
@@ -313,7 +313,7 @@ extern void (far pascal *EMIT_FAR_ADDRESS)(SYMBOL symbol, int offset);
 extern int (far pascal *SELECT_SEGMENT)(int segment);
 extern void (far pascal *ALIGN_SEGMENT)(int alignment);
 extern void (far pascal *PLACE_SYMBOL)(SYMBOL symbol);  /* it begins where the segment ends now */
-void far pascal EMIT_INITIALIZER_VALUE(EXPR value, int direct);         /* 53:1B16 */
+void far pascal EMIT_INITIALIZER_VALUE(EXPR value, int flags);          /* 53:1B16 */
 void far pascal RESERVE_VARIABLE(SYMBOL variable);      /* a variable without a value gets its room (23:11F6) */
 extern void (far pascal *EMIT_DEPENDENCY)(char far *name);      /* a source file, for MAKE */
 

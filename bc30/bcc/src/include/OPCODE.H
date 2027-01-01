@@ -251,6 +251,7 @@
 #define COPF_DONE         0x80  /* its instruction is written already */
 #define COPF_SCRATCH      0x0100 /* FLOAT_TEMP_NODE: a variable of the code generator itself */
 #define COPF_COPIED       0x0800 /* it was copied, and then changed in place */
+#define COPF_KEPT         0x1000 /* an ADD or SUB of 0 is not left out (probably because its carry is used) */
 
 /* registers of the 8086; AL is REG_AX, AH the number behind it */
 #define REG_AX            0
