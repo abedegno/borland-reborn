@@ -511,7 +511,7 @@ static unsigned near pascal MARK_OPERAND(unsigned operand, unsigned forms, unsig
 
     if (!operand)
         return FORM_ANY;
-    RETURN_IF_80CA(operand, FORM_ANY)
+    RETURN_IF_TARGET(operand, FORM_ANY)
     op = operand * 2;
     if (OPCODE(op) == OP_ON_STACK) {
         if (forms & FORM_MEMORY) {
@@ -631,7 +631,7 @@ static void near pascal MARK_SEGMENT_OPERAND(unsigned operand)
 
     if (!operand)
         return;
-    RETURN_IF_80CA(operand, )
+    RETURN_IF_TARGET(operand, )
     op = operand * 2;
     if ((OPERATIONS[OPCODE(op)].flags & (OPF_VARIABLE | OPF_CALL)) == OPF_VARIABLE) {
         if (THIS_IN_REGISTER && LEFT(op) == THIS_VARIABLE)
@@ -646,7 +646,7 @@ static void near pascal MARK_ADDRESS(unsigned operand)
     register unsigned op, right;
     unsigned left, index;
 
-    RETURN_IF_80CA(operand, )
+    RETURN_IF_TARGET(operand, )
     op = operand * 2;
     if (OP_FLAGS(op) & COPF_ASSIGN)
         return;

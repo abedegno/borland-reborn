@@ -29,9 +29,9 @@ void far pascal DROP_OPERATION(unsigned op);                    /* 68:191F: COPF
 typedef unsigned near *Place;
 #define PLACE(op)               ((Place) ((op) << 1))
 #define NUMBER(place)           ((unsigned) (place) >> 1)
-/* In TABLE_80CA an operation that computes a value right into a register variable has that variable. */
-#define HAS_VARIABLE(place)     ((unsigned) (place) < TABLE_80CA.used && RESULT_VARIABLE(place))
-#define RESULT_VARIABLE(place)  (*(unsigned far *) MK_FP(TABLE_80CA.segment, place))
+/* In TARGET_VARIABLES an operation that computes a value right into a register variable has that variable. */
+#define HAS_VARIABLE(place)     ((unsigned) (place) < TARGET_VARIABLES.used && RESULT_VARIABLE(place))
+#define RESULT_VARIABLE(place)  (*(unsigned far *) MK_FP(TARGET_VARIABLES.segment, place))
 #define FLAGS_OF(place)         (OPERATIONS[OPCODE(place)].flags)
 #define OPF_LEFT_OP     0x10000L        /* its left operand is an operation */
 #define OPF_RIGHT_OP    0x20000L
@@ -379,7 +379,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
     unsigned count;
     struct Slot near *slot;
     struct Operation near *entry;
-    Place result_place;                 /* as place, for TABLE_80CA */
+    Place result_place;                 /* as place, for TARGET_VARIABLES */
     register Place place;
     register unsigned variable;
 
@@ -774,7 +774,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                 if (right && OP_FLAGS(operand) & COPF_FOLDED)
                     MARK_REDUNDANT_OPERAND(right, entry->right_class);
             }
-            if ((unsigned) result_place < TABLE_80CA.used && (variable = RESULT_VARIABLE(result_place)) != 0) {
+            if ((unsigned) result_place < TARGET_VARIABLES.used && (variable = RESULT_VARIABLE(result_place)) != 0) {
                 STORE_STAMP++;
                 VARIABLE(variable, w1E) = STORE_STAMP;
                 if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {

@@ -376,9 +376,9 @@ static void near pascal REMOVE_USELESS_JUMP(register BLOCK_PLACE block, BLOCK_PL
     BLOCK(block, jump) = JUMP_NONE;
     DROP_REFERENCE(block);
     if (OPCODE(op) >= OP_CMP_B && OPCODE(op) <= OP_CMP_W) {
-        FLAG_9490 = 0;
-        sub_69_041C(LEFT(op));
-        sub_69_041C(RIGHT(op));
+        SELECT_MAY_GO = 0;
+        DROP_UNUSED_OPERATION(LEFT(op));
+        DROP_UNUSED_OPERATION(RIGHT(op));
         OP_FLAGS(op) |= COPF_DEAD;
     }
     JUMPS_CHANGED = 1;

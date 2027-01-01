@@ -24,19 +24,19 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     if (OPTIMIZE_JUMPS)
         SIMPLIFY_CONSTANT_OPERATIONS();
     if (GLOBAL_SUBEXPRESSIONS || COMPACT_LOOPS || INDUCTION_VARIABLES)
-        sub_67_18E9();
+        FIND_LOOPS();
     if (INDUCTION_VARIABLES)
-        sub_68_2AEA();
+        REPLACE_INDUCTION_VARIABLES();
     if (COMPACT_LOOPS || MOVE_INVARIANTS)
-        sub_68_2D2F();
+        TEST_LOOPS_AT_THEIR_END();
     if (GLOBAL_SUBEXPRESSIONS || LOCAL_SUBEXPRESSIONS) {
         MAP_SEGMENTS_MARK_OPERANDS();
-        sub_66_49F3();
+        ELIMINATE_SUBEXPRESSIONS();
     }
     if (INDUCTION_VARIABLES)
         IMPROVE_JUMPS();
     if (GLOBAL_REGISTERS)
-        sub_69_102C();
+        FIND_LIVE_VARIABLES();
     if (REMOVE_DEAD_STORES)
         IMPROVE_JUMPS();
     TALLY_WEIGHTED_USES();
@@ -48,7 +48,7 @@ void far pascal GENERATE_FUNCTION(int file, int line)
         ALLOCATE_REGISTERS(2);
     }
     if (GLOBAL_REGISTERS)
-        sub_69_159A();
+        FORGET_LIVE_VARIABLES();
     RESOLVE_STACK_BALANCE();
     if (!OPTIMIZE_SPEED && !(CODEGEN_FLAGS & 0x40))
         CROSS_JUMP_PASS();

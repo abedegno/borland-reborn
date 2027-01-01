@@ -296,7 +296,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
     if (FINDING_CONFLICTS) {
         unsigned conflicts;
 
-        LIVE_SET = live = sub_69_0AB4((unsigned) block, (unsigned far *) &NEXT_ACCESS);
+        LIVE_SET = live = FIND_LIVE_SET_OF_BLOCK((unsigned) block, (unsigned far *) &NEXT_ACCESS);
         for (i = 0, conflicts = CONFLICTS; i < CANDIDATE_COUNT; i++, conflicts += SET_SIZE)
             if (IS_IN_SET(live, i))
                 ADD_TO_SET(MK_FP(REGISTER_DATA.segment, conflicts), MK_FP(LIVENESS.segment, live));
@@ -304,7 +304,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         register struct Variable near *variable;
         register unsigned used;
 
-        LIVE_SET = live = sub_69_0AB4((unsigned) block, (unsigned far *) &NEXT_ACCESS);
+        LIVE_SET = live = FIND_LIVE_SET_OF_BLOCK((unsigned) block, (unsigned far *) &NEXT_ACCESS);
         free_registers = SCOPE_REGISTERS;
         SCOPE_REGISTERS = ALLOCATABLE_REGISTERS_MASK();
         used = 0;
@@ -395,7 +395,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
                     FREE_REGISTERS |= mask & SCOPE_REGISTERS;
                 }
                 target = TARGET_AT(CURRENT_OPERATION);
-                if ((unsigned) target < TABLE_80CA.used && TARGET_VARIABLE(target)) {
+                if ((unsigned) target < TARGET_VARIABLES.used && TARGET_VARIABLE(target)) {
                     allowed = CLASS_REGISTERS[operation->result_class];
                     if (operation->flags & OPF_RESULT_IN_LEFT) {
                         if (LEFT_REGISTER != (char) REG_NONE)
@@ -990,7 +990,7 @@ static void near pascal END_OPERATION(void)
         return;
     target = TARGET_AT(CURRENT_OPERATION);
     op = OPERATION_AT(CURRENT_OPERATION);
-    if ((unsigned) target >= TABLE_80CA.used || TARGET_VARIABLE(target) == 0) {
+    if ((unsigned) target >= TARGET_VARIABLES.used || TARGET_VARIABLE(target) == 0) {
         if (OP_REG_CLASS(op) & VARIABLE_BEGINS) {
             OP_REG_CLASS(op) &= ~VARIABLE_BEGINS;
             PREFER_REGISTER(VARIABLE_AT(LEFT(op)), op);

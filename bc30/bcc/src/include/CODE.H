@@ -37,7 +37,7 @@ void far pascal DISPOSEBLOCK(struct Table far *table);
 /* Operations. Number n has its parts at 2 * n in five segments; NEXT_OPERATION is the number of the next one. The operands are
    numbers of other operations, a variable, or a value, as the flags of OPERATIONS say. */
 extern struct Table TABLE_8159;         /* not known yet */
-extern struct Table TABLE_80CA;         /* a word for every operation: 0 or a variable that is in use there (see VARUSES.C) */
+extern struct Table TARGET_VARIABLES;         /* a word for every operation: 0 or a variable that is in use there (see VARUSES.C) */
 extern struct Table OPCODES, RIGHT_OPERANDS, OP_REGISTERS, LEFT_OPERANDS, OP_FLAG_WORDS;
 extern unsigned NEXT_OPERATION;
 extern unsigned CLAIMED_FPU_REGISTERS;          /* 813F: places of the 8087 that variables have; always 0 (probably) */
@@ -62,16 +62,16 @@ struct OperationRegister {
 };
 #define CLASS_ES        0x15
 #define CLASS_DS        0x21
-/* leaves a function when the operation has an entry in TABLE_80CA */
-#define RETURN_IF_80CA(number, result) { \
+/* leaves a function when the operation has an entry in TARGET_VARIABLES */
+#define RETURN_IF_TARGET(number, result) { \
         register unsigned entry = (number) * 2; \
-        if (entry < TABLE_80CA.used && *(unsigned far *) MK_FP(TABLE_80CA.segment, entry)) \
+        if (entry < TARGET_VARIABLES.used && *(unsigned far *) MK_FP(TARGET_VARIABLES.segment, entry)) \
             return result; \
     }
 
-/* the variable that the value of an operation will be put into, if there is one in TABLE_80CA; the place is that of OPERATION_AT */
+/* the variable that the value of an operation will be put into, if there is one in TARGET_VARIABLES; the place is that of OPERATION_AT */
 #define TARGET_AT(number)       ((struct Variable near * near *) ((number) * 2))
-#define TARGET_VARIABLE(target) (*(struct Variable near * far *) MK_FP(TABLE_80CA.segment, target))
+#define TARGET_VARIABLE(target) (*(struct Variable near * far *) MK_FP(TARGET_VARIABLES.segment, target))
 
 struct Operation {
     char near *mnemonic;
@@ -117,7 +117,10 @@ struct BlockData {
 };
 struct BlockInfo {
     unsigned weight;                    /* how often it runs, as a guess from the loops around it */
-    unsigned w2, w4, w6, w8;
+    unsigned loop_size;                 /* 2h: of the head of a loop: how many blocks; see OPTIMIZE.H */
+    unsigned loop_blocks;               /* 4h: the list of them */
+    unsigned edges;                     /* 6h: where it can go on: struct FlowEdge */
+    unsigned loop_entry;                /* 8h: of the head of a loop: the block before the loop (probably) */
     union {
         struct {
             unsigned inner, sibling;    /* Ah: scopes: the first one inside, the next one beside it */
@@ -175,7 +178,7 @@ extern struct Table STRING_POOL;        /* 80FA */
 /* BACKINIT.C */
 extern struct Table SOURCE_FILES;       /* 80DA: see SRCSEGS.C */
 unsigned far pascal FIND_SOURCE_FILE(unsigned serial);
-extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, LIVENESS, REGISTER_DATA, TABLE_80BA;
+extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, LIVENESS, REGISTER_DATA, LOOP_DATA;
 void far pascal INIT_CODEGEN_POOLS(char far *file);             /* 53:190E: the tables of the output, and the file */
 void far pascal RESET_TEMP_POOL(void);  /* 55:1824 (the name is a guess) */
 
@@ -358,7 +361,7 @@ void far pascal INIT_SWITCH_TABLES(void);
 void far pascal LOWER_SWITCHES(void);
 
 /* what GENERATE_FUNCTION does one after the other; see there for the order, and when. The first ones are in 51 to 59 (each list
-   of a file that is written has its own prototypes, too), the sub_66 to sub_69 are the optimizations of -O2. */
+   of a file that is written has its own prototypes, too), those of 66 to 69 are the optimizations of -O2, see OPTIMIZE.H. */
 void far pascal BEGIN_CODE_STREAM(void);                        /* 59:0C03 */
 void far pascal CHOOSE_FASTCALL_REGISTERS(void);                /* 58:0000: for __fastcall */
 extern unsigned PARAMETER_REGISTERS, RESULT_REGISTERS;          /* 86E2, 86E0: of a __fastcall function */
@@ -377,12 +380,12 @@ void far pascal EMIT_SWITCH_TABLES(void);                       /* 59:0BD5 */
 void far pascal SHRINK_JUMPS_AND_EMIT(void);                    /* 59:1430 */
 void far pascal RELEASE_VARIABLE_TABLE(void);                   /* 52:09C9 */
 void far pascal CLEAR_VARIABLE_TABLE(void);                     /* 57:0E61 */
-void far pascal sub_67_18E9(void);
-void far pascal sub_68_2AEA(void);
-void far pascal sub_68_2D2F(void);
-void far pascal sub_66_49F3(void);
-void far pascal sub_69_102C(void);
-void far pascal sub_69_159A(void);
+void far pascal FIND_LOOPS(void);
+void far pascal REPLACE_INDUCTION_VARIABLES(void);
+void far pascal TEST_LOOPS_AT_THEIR_END(void);
+void far pascal ELIMINATE_SUBEXPRESSIONS(void);
+void far pascal FIND_LIVE_VARIABLES(void);
+void far pascal FORGET_LIVE_VARIABLES(void);
 
 /* JUMPOPT.C */
 void far pascal RESOLVE_JUMP_TARGETS(void);
@@ -392,8 +395,8 @@ int far pascal IS_BLOCK_EMPTY(BLOCK_PLACE block);
 int far pascal INVERT_JUMP_CONDITION(unsigned jump);
 void far pascal UNLINK_BLOCK(BLOCK_PLACE block);
 /* takes away an operation whose value is not used, and its operands; 1 when it is gone (69:041C) */
-int far pascal sub_69_041C(unsigned operation);
-extern int FLAG_9490;                   /* for it: how far it goes with OP_SELECT */
+int far pascal DROP_UNUSED_OPERATION(unsigned operation);
+extern int SELECT_MAY_GO;                   /* for it: how far it goes with OP_SELECT */
 
 /* SWITCH.C */
 extern unsigned SWITCH_TABLES;          /* 86E4: the tables of the switch statements, by Block.next: records like those of blocks */
@@ -574,7 +577,7 @@ struct Access {
     unsigned variable;
 };
 #define ACCESS(access, field)       FIELD(LIVENESS, Access, access, field)
-unsigned far pascal sub_69_0AB4(unsigned block, unsigned far *accesses);    /* the set */
+unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block, unsigned far *accesses);    /* the set */
 
 /* SAVEREGS.C: the 8087 stack */
 

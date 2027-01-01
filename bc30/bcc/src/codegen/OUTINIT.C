@@ -6,9 +6,9 @@
 
 extern unsigned w8104;                  /* only set here; 2.0 numbered the types for the debugger from 24 with it */
 extern struct Table FIXUPS;             /* 8372: the addresses in the code of the function in work; see ADD_FIXUP */
-/* nothing else uses these; 2.0 had them too */
-extern struct Table UNUSED_TABLE_1, UNUSED_TABLE_2, UNUSED_TABLE_3, UNUSED_TABLE_4, UNUSED_TABLE_5, UNUSED_TABLE_6,
-    UNUSED_TABLE_7, UNUSED_TABLE_8, UNUSED_TABLE_9;
+/* for the optimizations: see OPTIMIZE.H */
+extern struct Table EXPRESSIONS, GLOBAL_EXPRESSIONS, DOMINATORS, LOOP_SET, NUMBERED_BLOCKS, EXPRESSION_SET_1,
+    EXPRESSION_SET_2, LOOP_BLOCKS, FLOW_EDGES;
 
 #define INIT_TABLE(table, first) \
     (table).used = (table).size = (first); \
@@ -24,15 +24,15 @@ void far pascal INIT_CODEGEN_POOLS(char far *source_name)
     INIT_TABLE(DATA_BLOCKS, 2);
     INIT_TABLE(RELOCATIONS, 2);
     INIT_TABLE(RELOCATION_SYMBOLS, 2);
-    INIT_TABLE(UNUSED_TABLE_1, 2);
-    INIT_TABLE(UNUSED_TABLE_2, 2);
-    INIT_TABLE(UNUSED_TABLE_3, 0);
-    INIT_TABLE(UNUSED_TABLE_4, 0);
-    INIT_TABLE(UNUSED_TABLE_5, 0);
-    INIT_TABLE(UNUSED_TABLE_6, 0);
-    INIT_TABLE(UNUSED_TABLE_7, 0);
-    INIT_TABLE(UNUSED_TABLE_8, 0);
-    INIT_TABLE(UNUSED_TABLE_9, 0);
+    INIT_TABLE(EXPRESSIONS, 2);
+    INIT_TABLE(GLOBAL_EXPRESSIONS, 2);
+    INIT_TABLE(DOMINATORS, 0);
+    INIT_TABLE(LOOP_SET, 0);
+    INIT_TABLE(NUMBERED_BLOCKS, 0);
+    INIT_TABLE(EXPRESSION_SET_1, 0);
+    INIT_TABLE(EXPRESSION_SET_2, 0);
+    INIT_TABLE(LOOP_BLOCKS, 0);
+    INIT_TABLE(FLOW_EDGES, 0);
     INIT_TABLE(SEGMENTS, 2);
     INIT_TABLE(CODE_OFFSETS, 0);
     w8104 = 0x18;

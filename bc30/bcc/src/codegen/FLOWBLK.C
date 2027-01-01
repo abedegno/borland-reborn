@@ -154,7 +154,7 @@ void far pascal FINISH_FUNCTION_BLOCKS(int unused, int file, int line)
     EMPTY_TABLE(BLOCK_DATA, 2);
     EMPTY_TABLE(BLOCK_INFOS, 2);
     EMPTY_TABLE(TABLE_8159, 2);
-    EMPTY_TABLE(TABLE_80CA, 0);
+    EMPTY_TABLE(TARGET_VARIABLES, 0);
 }
 
 int far pascal NEW_SCOPE_EXIT_BLOCK(register int enter_block)

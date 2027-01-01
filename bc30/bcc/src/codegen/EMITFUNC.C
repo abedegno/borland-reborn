@@ -172,7 +172,7 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
             EMIT_HELPER_OPERATION(op, operation);
             continue;
         }
-        if ((unsigned) target < TABLE_80CA.used && TARGET_VARIABLE(target))
+        if ((unsigned) target < TARGET_VARIABLES.used && TARGET_VARIABLE(target))
             OP_FLAGS(op) |= COPF_USED;
         switch (OPCODE(op)) {
         case OP_REG_B: case OP_REG_W:
@@ -678,10 +678,10 @@ static void near pascal STORE_FPU_TARGET(register struct Variable near *variable
         EMIT_INSN_VARIABLE_REG(VARIABLE(variable, kind) - TK_FLOAT + OP_FST_FLT, (unsigned) variable, REG_NONE);
 }
 
-/* after an operation: puts its value into the variable of TABLE_80CA, if it has one there */
+/* after an operation: puts its value into the variable of TARGET_VARIABLES, if it has one there */
 static void near pascal STORE_TARGET(struct Variable near * near *target, OPERATION op)
 {
-    if ((unsigned) target < TABLE_80CA.used && TARGET_VARIABLE(target) &&
+    if ((unsigned) target < TARGET_VARIABLES.used && TARGET_VARIABLE(target) &&
         ((OP_FLAGS(op) & COPF_DEAD) == 0 || OPCODE(op) == OP_MEM_LOW)) {
         struct Variable near *variable = TARGET_VARIABLE(target);
 

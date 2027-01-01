@@ -21,8 +21,8 @@ void far pascal TALLY_WEIGHTED_USES(void)
             for (count = 0; BLOCK(block, count) > count; op++, count++, place += 2) {
                 if (OP_FLAGS(op) & COPF_DEAD)
                     continue;
-                if (place < TABLE_80CA.used && *(unsigned far *) MK_FP(TABLE_80CA.segment, place))
-                    VARIABLE(*(unsigned far *) MK_FP(TABLE_80CA.segment, place), use_count) += BLOCK_INFO(block, weight);
+                if (place < TARGET_VARIABLES.used && *(unsigned far *) MK_FP(TARGET_VARIABLES.segment, place))
+                    VARIABLE(*(unsigned far *) MK_FP(TARGET_VARIABLES.segment, place), use_count) += BLOCK_INFO(block, weight);
                 if (IS_VARIABLE(op)) {
                     VARIABLE(LEFT(op), use_count) += BLOCK_INFO(block, weight);
                     if (OPCODE(op) == OP_VAR_B)
