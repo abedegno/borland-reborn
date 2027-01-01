@@ -21,7 +21,7 @@ static unsigned POINTER_STORE_STAMP;    /* of the last store through a pointer *
 
 /* the registers of each class in OPERATIONS and the sets of registers that an operation destroys, as masks; they are in the file
    of OPERATIONS */
-extern unsigned REG_CLASS_MASK_TABLE[], REGISTER_MASK_TABLE[];
+extern unsigned CLASS_REGISTERS[], REGISTER_SETS[];
 
 char far pascal GET_ASSIGNED_REGISTER(unsigned op);             /* 51:0DDC */
 void far pascal DROP_OPERATION(unsigned op);                    /* 68:191F: COPF_DEAD for it and its operands */
@@ -38,7 +38,7 @@ typedef unsigned near *Place;
 #define OPF_RIGHT_OP    0x20000L
 #define CONSTANT_OF(place)      ((unsigned long) LEFT(place) + ((unsigned long) RIGHT(place) << 16))
 #define IS_CONSTANT(place)      (OPCODE(place) == OP_CONST_W || OPCODE(place) == OP_CONST_B)
-#define READS_MEMORY(place)     (OPCODE(place) >= OP_MEM_B && OPCODE(place) <= OP_MEM_1C)
+#define READS_MEMORY(place)     (OPCODE(place) >= OP_MEM_B && OPCODE(place) <= OP_MEM_HIGH)
 #define IS_COPY(place)          (OPCODE(place) >= OP_COPY_B && OPCODE(place) <= OP_COPY_W_SAME)
 #define IS_PUSH(place)          (OPCODE(place) == OP_PUSH_W || OPCODE(place) == OP_PUSH_B)
 
@@ -86,7 +86,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
     }
     if (OPCODE(held_place) != OPCODE(wanted_place))
         return 0;
-    if (OPCODE(held_place) == OP_MEM_W_HIGH) {
+    if (OPCODE(held_place) == OP_MEM_LOW) {
         held_place--;
         wanted_place--;
     }
@@ -117,7 +117,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
         unsigned long held_flags = FLAGS_OF(held_place), wanted_flags = FLAGS_OF(wanted_place);
 
         if (held_flags == wanted_flags && held_flags & (OPF_LEFT_OP | OPF_RIGHT_OP)) {
-            if (OPCODE(held_place) == OP_MEM_1C || OPCODE(held_place) == OP_MEM_W) {
+            if (OPCODE(held_place) == OP_MEM_HIGH || OPCODE(held_place) == OP_MEM_W) {
                 register Place held_before = held_place - 1;
                 Place wanted_before = wanted_place - 1;
 
@@ -175,7 +175,7 @@ static void far pascal MARK_REDUNDANT_OPERAND(unsigned operand, unsigned regclas
     register struct Slot near *slot;
     register int i;
 
-    mask = REG_CLASS_MASK_TABLE[regclass];
+    mask = CLASS_REGISTERS[regclass];
     reg = REG_AX;
     for (row = SLOTS[reg]; mask; row += VALUES, reg++, mask >>= 1) {
         slot = row;
@@ -204,9 +204,9 @@ static void far pascal MARK_REDUNDANT_OPERAND(unsigned operand, unsigned regclas
                 char holder = FIND_ASSIGNED_REGISTER(SLOTS[reg][0].value); \
                 register int alone; \
                 \
-                if (OPCODE(place) == OP_MEM_1C && OP_FLAGS(place) & COPF_USED && OPCODE(place + 1) == OP_MEM_W_HIGH) \
+                if (OPCODE(place) == OP_MEM_HIGH && OP_FLAGS(place) & COPF_USED && OPCODE(place + 1) == OP_MEM_LOW) \
                     alone = 0; \
-                else if (OPCODE(place) == OP_MEM_W_HIGH && OP_FLAGS(place) & COPF_USED && OPCODE(place - 1) == OP_MEM_1C) \
+                else if (OPCODE(place) == OP_MEM_LOW && OP_FLAGS(place) & COPF_USED && OPCODE(place - 1) == OP_MEM_HIGH) \
                     alone = 0; \
                 else \
                     alone = 1; \
@@ -236,16 +236,16 @@ static int far pascal USE_HELD_VALUE(unsigned op, unsigned regclass)
     register struct Slot near *slot;
     int i;
 
-    mask = REG_CLASS_MASK_TABLE[regclass];
+    mask = CLASS_REGISTERS[regclass];
     place = PLACE(op);
     REPLACE_BY_REGISTER(op, place)
-    if (OPCODE(place) == OP_MEM_W_HIGH) {
+    if (OPCODE(place) == OP_MEM_LOW) {
         unsigned address = LEFT(place);
         register struct Operation near *entry;
 
         place = PLACE(address);
         entry = &OPERATIONS[OPCODE(place)];
-        mask = REG_CLASS_MASK_TABLE[entry->left_class];
+        mask = CLASS_REGISTERS[entry->left_class];
         REPLACE_BY_REGISTER(address, place)
     }
     return 0;
@@ -282,16 +282,16 @@ static void far pascal PUT_POINTER_IN_ES_BX(Place pointer, Place known, unsigned
     if (OPCODE(next) != OP_VAR_W || LEFT(next) != LEFT(place))
         return;
     next++;
-    if (OPCODE(next) != OP_MEM_1C || OP_REG(next) != REG_ES)
+    if (OPCODE(next) != OP_MEM_HIGH || OP_REG(next) != REG_ES)
         return;
     next++;
-    if (OPCODE(next) != OP_MEM_W_HIGH || OP_REG(next) != REG_BX)
+    if (OPCODE(next) != OP_MEM_LOW || OP_REG(next) != REG_BX)
         return;
     next++;
-    if (OPCODE(next) != OP_MEM_1C || !(OP_FLAGS(next) & COPF_FOLDED))
+    if (OPCODE(next) != OP_MEM_HIGH || !(OP_FLAGS(next) & COPF_FOLDED))
         return;
     next++;
-    if (OPCODE(next) != OP_MEM_W_HIGH || !(OP_FLAGS(next) & COPF_FOLDED))
+    if (OPCODE(next) != OP_MEM_LOW || !(OP_FLAGS(next) & COPF_FOLDED))
         return;
     next++;
     if (OPCODE(next) != OP_MOV_W || OP_FLAGS(next) & COPF_USED || PLACE(RIGHT(next)) != pointer)
@@ -519,7 +519,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                             next++;
                         } else if (OPCODE(next + 1) == OP_ADD_W && OPCODE(next + 2) == OP_MEM_W)
                             next += 2;
-                    if (OPCODE(next) == OP_MEM_1C && OPCODE(next + 1) == OP_MEM_W_HIGH || OPCODE(next) == OP_MEM_W) {
+                    if (OPCODE(next) == OP_MEM_HIGH && OPCODE(next + 1) == OP_MEM_LOW || OPCODE(next) == OP_MEM_W) {
                         register unsigned loaded;
                         register char reg;
 
@@ -553,9 +553,9 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         offset_slot = SLOTS[reg];
                         held_segment = PLACE(segment_slot->value);
                         held_offset = PLACE(offset_slot->value);
-                        if (OPCODE(held_segment) == OP_MEM_1C && OPCODE(held_offset) == OP_MEM_W_HIGH &&
+                        if (OPCODE(held_segment) == OP_MEM_HIGH && OPCODE(held_offset) == OP_MEM_LOW &&
                             (OP_FLAGS(held_segment) & COPF_FOLDED) == (OP_FLAGS(next) & COPF_FOLDED)) {
-                            if (OP_REG(next) == REG_AX && OPCODE(next) == OP_MEM_1C)
+                            if (OP_REG(next) == REG_AX && OPCODE(next) == OP_MEM_HIGH)
                                 PUT_POINTER_IN_ES_BX(next, place, block);
                             if (OP_REG(held_segment) == OP_REG(next) && OP_REG(held_offset) == OP_REG(next + 1)) {
                                 unsigned address = LEFT(held_segment), address_segment = RIGHT(held_segment);
@@ -627,7 +627,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             } else if (OP_FLAGS(place) & COPF_USED && !(OP_FLAGS(place) & (COPF_FOLDED | COPF_WRITTEN)) && READS_MEMORY(place)) {
                 register Place next = place + 1;
 
-                if (OPCODE(place) == OP_MEM_1C && OPCODE(place + 1) == OP_MEM_W_HIGH)
+                if (OPCODE(place) == OP_MEM_HIGH && OPCODE(place + 1) == OP_MEM_LOW)
                     next++;
                 if (!IS_PUSH(next)) {
                     unsigned address;
@@ -654,7 +654,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         slot = SLOTS[FIND_ASSIGNED_REGISTER(address)];
                         SET_SLOT(slot, op);
                         CLEAR_OTHERS(slot);
-                        if (OPCODE(place) != OP_MEM_W_HIGH && RIGHT(place)) {
+                        if (OPCODE(place) != OP_MEM_LOW && RIGHT(place)) {
                             unsigned segment = RIGHT(place);
 
                             next = PLACE(segment);
@@ -714,7 +714,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                     struct Slot near *row, near *other;
                     register int i;
 
-                    mask = REG_CLASS_MASK_TABLE[entry->left_class];
+                    mask = CLASS_REGISTERS[entry->left_class];
                     reg = REG_AX;
                     for (row = SLOTS[reg]; mask; row += VALUES, reg++, mask >>= 1) {
                         other = row;
@@ -787,7 +787,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             if (entry->flags & OPF_CALL)
                 CLEAR_REGISTER_SLOTS();
             else if (entry->wC)
-                CLEAR_SLOTS_BY_MASK(REGISTER_MASK_TABLE[entry->wC]);
+                CLEAR_SLOTS_BY_MASK(REGISTER_SETS[entry->wC]);
             else if (OPCODE(place) >= OP_REP && OPCODE(place) <= OP_REPNZ)
                 CLEAR_SLOTS_BY_MASK(0x340);     /* CX, SI, DI */
         }

@@ -386,17 +386,17 @@ static int near pascal INSTRUCTION_SIZE(register int insn)
     int length;
     int size;
 
-    size = OPERAND_SIZE(&FIRST_ASM_OPERAND, insn) + OPERAND_SIZE(&SECOND_ASM_OPERAND, insn);
+    size = OPERAND_SIZE(&FIRST_OPERAND, insn) + OPERAND_SIZE(&SECOND_OPERAND, insn);
     if (insn == OP_FWAIT && FLOAT_MODE == FLOAT_EMULATOR)
         size++;
     length = operation->length;
     if (length == -1) {
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
+        if (FIRST_OPERAND.kind == OPK_REGISTER)
             return size + 1;
         else
             return size + 2;
     } else if (length == -2) {
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && FIRST_ASM_OPERAND.kind == OPK_REGISTER && FIRST_ASM_OPERAND.base == REG_AX) {
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE && FIRST_OPERAND.kind == OPK_REGISTER && FIRST_OPERAND.base == REG_AX) {
             if (operation->result_size == 2)
                 return 3;
             else
@@ -443,7 +443,7 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand, int i
     }
 }
 
-/* a line with an instruction that has the operands FIRST_ASM_OPERAND and SECOND_ASM_OPERAND */
+/* a line with an instruction that has the operands FIRST_OPERAND and SECOND_OPERAND */
 void far pascal ASM_PUT_INSTRUCTION(register int insn)
 {
     struct Operation near *operation;
@@ -453,11 +453,11 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     operation = &OPERATIONS[insn];
     PUT_CODE_CHAR('\t');
     if (insn == OP_CALL_FAR) {
-        SYMBOL function = FIRST_ASM_OPERAND.symbol;
+        SYMBOL function = FIRST_OPERAND.symbol;
 
-        if (MEMORY_MODEL == 0 || function && SYMBOL_CLASS(FIRST_ASM_OPERAND.symbol) != SC_EXTERN && SYMBOL_SEGMENT(function) == CODE_FUNCTION.segment) {
+        if (MEMORY_MODEL == 0 || function && SYMBOL_CLASS(FIRST_OPERAND.symbol) != SC_EXTERN && SYMBOL_SEGMENT(function) == CODE_FUNCTION.segment) {
             PUT_CODE_STRING("push\tcs\r\n\tcall\t");
-            WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_FUNCTION);
+            WRITE_OPERAND(&FIRST_OPERAND, TK_FUNCTION);
             PUT_CODE_STRING("\r\n");
             return;
         }
@@ -469,14 +469,14 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
         PUT_CODE_CHAR(' ');
         return;
     } else if (operation->flags & OPF_FPU) {
-        if (insn >= OP_FCOMP_FLT && insn <= OP_FCOMP_LDBL && FIRST_ASM_OPERAND.kind == OPK_NONE) {
+        if (insn >= OP_FCOMP_FLT && insn <= OP_FCOMP_LDBL && FIRST_OPERAND.kind == OPK_NONE) {
             PUT_CODE_STRING("fcompp\r\n");
             return;
         }
-        if (SECOND_ASM_OPERAND.kind == OPK_REGISTER) {
+        if (SECOND_OPERAND.kind == OPK_REGISTER) {
             PUT_CODE_STRING(operation->mnemonic);
             PUT_CODE_STRING("p\tst(");
-            EMIT_DECIMAL(FIRST_ASM_OPERAND.base);
+            EMIT_DECIMAL(FIRST_OPERAND.base);
             PUT_CODE_STRING("),st( 0 )\r\n");
             return;
         }
@@ -486,30 +486,30 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     switch (insn) {
     case OP_PUSH_B:
     case OP_PUSH_W:
-        STACK_DEPTH += 2;
+        SP_OFFSET += 2;
         break;
     case OP_POP:
-        STACK_DEPTH -= 2;
+        SP_OFFSET -= 2;
         break;
     case OP_RETF:
     case OP_RET:
-        if (SECOND_ASM_OPERAND.kind)
-            EMIT_DECIMAL(SECOND_ASM_OPERAND.value);
+        if (SECOND_OPERAND.kind)
+            EMIT_DECIMAL(SECOND_OPERAND.value);
         PUT_CODE_STRING("\r\n");
         return;
     case OP_DW_ADDRESS:
     case OP_DD_ADDRESS:
     case OP_DW_SEGMENT:
     case OP_DW_OFFSET:
-        if (FIRST_ASM_OPERAND.kind != OPK_IMMEDIATE)
-            EMIT_GROUP_PREFIX(FIRST_ASM_OPERAND.symbol);
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_UNDEFINED);
+        if (FIRST_OPERAND.kind != OPK_IMMEDIATE)
+            EMIT_GROUP_PREFIX(FIRST_OPERAND.symbol);
+        WRITE_OPERAND(&FIRST_OPERAND, TK_UNDEFINED);
         PUT_CODE_STRING("\r\n");
         return;
     case OP_FLD_ST:
     case OP_FFREE:
         PUT_CODE_STRING("st(");
-        EMIT_DECIMAL(FIRST_ASM_OPERAND.base);
+        EMIT_DECIMAL(FIRST_OPERAND.base);
         PUT_CODE_STRING(")\r\n");
         return;
     case OP_FADD_FLT:
@@ -530,39 +530,39 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     case OP_FDIVR_FLT:
     case OP_FDIVR_DBL:
     case OP_FDIVR_LDBL:
-        if (FIRST_ASM_OPERAND.kind != OPK_REGISTER)
+        if (FIRST_OPERAND.kind != OPK_REGISTER)
             break;
         PUT_CODE_STRING("st(0),st(");
-        EMIT_DECIMAL(FIRST_ASM_OPERAND.base);
+        EMIT_DECIMAL(FIRST_OPERAND.base);
         PUT_CODE_STRING(")\r\n");
         return;
     case OP_FCOMP_FLT:
     case OP_FCOMP_DBL:
     case OP_FCOMP_LDBL:
-        if (FIRST_ASM_OPERAND.kind != OPK_REGISTER)
+        if (FIRST_OPERAND.kind != OPK_REGISTER)
             break;
         PUT_CODE_STRING("st(");
-        EMIT_DECIMAL(FIRST_ASM_OPERAND.base);
+        EMIT_DECIMAL(FIRST_OPERAND.base);
         PUT_CODE_STRING(")\r\n");
         return;
     case OP_ENTER:
-        EMIT_DECIMAL(SECOND_ASM_OPERAND.value);
+        EMIT_DECIMAL(SECOND_OPERAND.value);
         PUT_CODE_STRING(",0\r\n");
         return;
     case OP_INT:
-        EMIT_DECIMAL(FIRST_ASM_OPERAND.value);
+        EMIT_DECIMAL(FIRST_OPERAND.value);
         PUT_CODE_STRING("\r\n");
         return;
     case OP_IMUL_W_CONST:
         WRITE_OPERAND(&THIRD_ASM_OPERAND, OPERAND_KIND(insn));
         PUT_CODE_CHAR(',');
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, OPERAND_KIND(insn));
+        WRITE_OPERAND(&FIRST_OPERAND, OPERAND_KIND(insn));
         PUT_CODE_CHAR(',');
-        WRITE_OPERAND(&SECOND_ASM_OPERAND, OPERAND_KIND(insn));
+        WRITE_OPERAND(&SECOND_OPERAND, OPERAND_KIND(insn));
         PUT_CODE_STRING("\r\n");
         return;
     case OP_IMUL_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_IMMEDIATE)
+        if (FIRST_OPERAND.kind == OPK_IMMEDIATE)
             PUT_CODE_STRING("ax,ax,");
         /* fall through */
     case OP_IMUL_B:
@@ -572,19 +572,19 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     case OP_MOD_W:
     case OP_IMOD_B:
     case OP_IMOD_W:
-        WRITE_OPERAND(&SECOND_ASM_OPERAND, OPERAND_KIND(insn));
+        WRITE_OPERAND(&SECOND_OPERAND, OPERAND_KIND(insn));
         PUT_CODE_STRING("\r\n");
         return;
     case OP_CALL_FAR_PTR:
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_LONG);
+        WRITE_OPERAND(&FIRST_OPERAND, TK_LONG);
         PUT_CODE_STRING("\r\n");
         return;
     case OP_CALL_FAR:
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_ENUM);
+        WRITE_OPERAND(&FIRST_OPERAND, TK_ENUM);
         PUT_CODE_STRING("\r\n");
         return;
     case OP_CALL_NEAR:
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_FUNCTION);
+        WRITE_OPERAND(&FIRST_OPERAND, TK_FUNCTION);
         PUT_CODE_STRING("\r\n");
         return;
     }
@@ -593,14 +593,14 @@ void far pascal ASM_PUT_INSTRUCTION(register int insn)
     else
         kind = OPERAND_KIND(insn);
     if (OPERATIONS[insn].left_class == 1)
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, TK_CHAR);
+        WRITE_OPERAND(&FIRST_OPERAND, TK_CHAR);
     else
-        WRITE_OPERAND(&FIRST_ASM_OPERAND, kind);
-    if (SECOND_ASM_OPERAND.kind) {
+        WRITE_OPERAND(&FIRST_OPERAND, kind);
+    if (SECOND_OPERAND.kind) {
         PUT_CODE_CHAR(',');
         if (OPERATIONS[insn].right_class == 7 || OPERATIONS[insn].right_class == 1)
             kind = TK_CHAR;
-        WRITE_OPERAND(&SECOND_ASM_OPERAND, kind);
+        WRITE_OPERAND(&SECOND_OPERAND, kind);
     }
     PUT_CODE_STRING("\r\n");
 }

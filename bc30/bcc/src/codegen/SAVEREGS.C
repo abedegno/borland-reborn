@@ -103,7 +103,7 @@ unsigned far pascal PUSH_FLOAT_ARGUMENT(EXPR node)
     value = GENERATE_EXPRESSION(node, 1);
     size = TYPE_SIZE(node->type);
     NEW_CONSTANT_OPERATION(OP_DROP_ARGS, (long) -size);
-    result = NEW_CONSTANT_OPERATION(OP_FLOAT_ARGUMENT, 0L);
+    result = NEW_CONSTANT_OPERATION(OP_ON_STACK, 0L);
     STACK_BALANCE_NEEDED = 1;
     result = NEW_OPERATION(op, COPF_ASSIGN, result, value.low);
     NEW_CONSTANT_OPERATION(OP_FWAIT, 0L);
@@ -241,7 +241,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
             case OP_ARGS_DROPPED:
                 balance += (int) LEFT(op) + ((int) RIGHT(op) << 16);
                 break;
-            case OP_FLOAT_ARGUMENT:
+            case OP_ON_STACK:
                 LEFT(op) = balance;
                 RIGHT(op) = balance << 16;      /* probably >> was meant; nobody reads it (only read in the code) */
                 break;
@@ -415,7 +415,7 @@ int far pascal FREE_FPU_REGISTERS(void)
     unsigned used = 0;
     int i;
 
-    if (CODEGEN_FLAGS & CGF_FPU_OFF)
+    if (CODEGEN_FLAGS & CGF_CALLS)
         return 0;
     for (i = 0; i < EVAL_STACK_MAX; i++)
         used |= 1 << 7 - i;
@@ -429,7 +429,7 @@ void far pascal EMIT_FPU_OP_ON_OPERAND(unsigned insn, register unsigned operand)
     unsigned op;
 
     op = operand * 2;
-    if (OPCODE(op) >= OP_MEM_B && OPCODE(op) <= OP_MEM_1C) {
+    if (OPCODE(op) >= OP_MEM_B && OPCODE(op) <= OP_MEM_HIGH) {
         struct Operation near *operation = &OPERATIONS[OPCODE(op)];
 
         EMIT_INSN_NODE(operation->result_size + (OP_FLD_FLT - 4), operand);

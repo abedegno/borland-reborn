@@ -142,7 +142,7 @@ extern struct Table STRING_POOL;        /* 80FA */
 /* BACKINIT.C */
 extern struct Table SOURCE_FILES;       /* 80DA: see SRCSEGS.C */
 unsigned far pascal FIND_SOURCE_FILE(unsigned serial);
-extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, TABLE_80C2, LIFETIMES, TABLE_80BA;
+extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, LIVENESS, REGISTER_DATA, TABLE_80BA;
 void far pascal INIT_CODEGEN_POOLS(char far *file);             /* 53:190E: the tables of the output, and the file */
 void far pascal RESET_TEMP_POOL(void);  /* 55:1824 (the name is a guess) */
 
@@ -275,7 +275,7 @@ int far pascal SYMBOL_OFFSET(SYMBOL symbol);                    /* 40:016E */
 SYMBOL far pascal GET_STRING_SYMBOL(void);                      /* 40:02AE */
 int far pascal IS_OPERATOR_DELETE(SYMBOL symbol);               /* 40:02E6 */
 int far pascal IS_MEMBER(SYMBOL symbol);                        /* 40:031E */
-int far pascal HAS_MORE_FLAG_8(SYMBOL symbol);                  /* 40:035B */
+int far pascal IS_STATIC_MEMBER(SYMBOL symbol);                  /* 40:035B */
 
 /* Type.mode of a function */
 #define CALL_KIND_CDECL     0
@@ -289,8 +289,8 @@ extern struct Table SEGMENTS;           /* 83AE */
 extern unsigned CODE_OUTPUT_FLAGS;      /* 810A */
 extern unsigned CODEGEN_FLAGS;          /* 8398 */
 #define CGF_DEFAULT_CODE 0x08                                   /* its code segment has the usual name */
-#define CGF_ALLOCA      0x10                                    /* it calls alloca */
-#define CGF_FPU_OFF     0x20                                    /* FREE_FPU_REGISTERS says 0 (probably) */
+#define CGF_SP_MOVED      0x10                                    /* it calls alloca */
+#define CGF_CALLS     0x20                                    /* FREE_FPU_REGISTERS says 0 (probably) */
 #define CGF_TEMPORARY_ARGUMENT 0x40                             /* GENERATE_ARGUMENT_TEMPORARY was needed */
 extern unsigned long OPTIMIZATIONS_DONE;                        /* 814D: a bit for each kind of optimization that changed something; the end of the output has them (probably) */
 extern byte STACK_BALANCE_NEEDED;       /* 83A1 */
@@ -300,7 +300,7 @@ extern struct Table VARIABLES;
 struct Variable {
     SYMBOL symbol;                      /* 0 for a temporary one */
     unsigned scope;                     /* 4h: the block where its scope begins */
-    int number;                         /* 6h: which bit is for it in the rows of LIFETIMES */
+    int number;                         /* 6h: which bit is for it in the rows of REGISTER_DATA */
     int kind;                           /* 8h: TK_... */
     byte register_;                     /* Ah: REG_..., with VARF_IN_REGISTER */
     byte preferred_register;            /* Bh: FFh for none */
@@ -326,14 +326,14 @@ void far pascal LOWER_SWITCHES(void);
 /* what GENERATE_FUNCTION does one after the other; see there for the order, and when. The first ones are in 51 to 59 (each list
    of a file that is written has its own prototypes, too), the sub_66 to sub_69 are the optimizations of -O2. */
 void far pascal BEGIN_CODE_STREAM(void);                        /* 59:0C03 */
-void far pascal PLACE_REGISTER_PARAMETERS(void);                /* 58:0000: for __fastcall */
+void far pascal CHOOSE_FASTCALL_REGISTERS(void);                /* 58:0000: for __fastcall */
 extern unsigned PARAMETER_REGISTERS, RESULT_REGISTERS;          /* 86E2, 86E0: of a __fastcall function */
-void far pascal sub_58_01C1(void);
+void far pascal SIMPLIFY_CONSTANT_OPERATIONS(void);
 void far pascal MAP_SEGMENTS_MARK_OPERANDS(void);               /* 58:0995 */
 void far pascal TALLY_WEIGHTED_USES(void);                      /* 52:135E */
 void far pascal ALLOCATE_REGISTERS(int pass);                   /* 51:0000 */
 void far pascal ASSIGN_REGISTER_VARIABLES(void);                /* 52:0000 */
-void far pascal sub_58_182E(void);
+void far pascal MARK_OPERANDS_AGAIN(void);
 void far pascal ELIMINATE_REDUNDANT_LOADS(void);                /* 53:0A6B */
 void far pascal COMPUTE_PARAMS_SIZE(void);                      /* 57:10C0 */
 void far pascal EMIT_PROLOGUE(void);    /* 57:0618 */
@@ -404,7 +404,7 @@ struct LiveRange {
     unsigned variable;
     unsigned first, last;               /* 2h: offsets in the code of the function */
 };
-#define LIVE_RANGE(range, field)    FIELD(LIFETIMES, LiveRange, range, field)
+#define LIVE_RANGE(range, field)    FIELD(REGISTER_DATA, LiveRange, range, field)
 #define CODEF_PATH_GIVEN  0x01          /* the output file was named on the command line */
 #define CODEF_FLOAT_USED  0x02
 #define CODEF_IN_CODE     0x04          /* bytes go to the code of the function in work */
@@ -428,15 +428,15 @@ extern int CROSS_JUMP_CHANGED;          /* 81E4: a block has nothing left, so th
 void far pascal CROSS_JUMP_PASS(void);
 
 /* CODEPASS.C: sets of registers, as in REGS_... */
-unsigned far pascal FREE_REGISTERS(void);                       /* 58:068D */
+unsigned far pascal FREE_REGISTER_MASK(void);                       /* 58:068D */
 unsigned far pascal BYTE_REGISTERS(void);                       /* 58:06E0 */
 extern unsigned SEGMENT_REGISTERS, INDEX_REGISTERS, WORD_ONLY_REGISTERS, COUNT_REGISTERS;/* 52D4: ES; BX, SI, DI; SI, DI; CX */
 extern unsigned CLAIMED_FPU_REGISTERS;  /* 813F */
 
-/* Which variables are in use at the same time: LIFETIMES has the places of LIVE_COUNT variables, a word each, and for each of them
-   a row of LIVE_ROW_SIZE bytes with a bit for every variable */
-extern int LIVE_COUNT;                  /* 8149 */
-extern unsigned LIVE_ROW_SIZE;          /* 814B */
+/* Which variables are in use at the same time: REGISTER_DATA has the places of CANDIDATE_COUNT variables, a word each, and for each of them
+   a row of SET_SIZE bytes with a bit for every variable */
+extern int CANDIDATE_COUNT;                  /* 8149 */
+extern unsigned SET_SIZE;          /* 814B */
 extern unsigned LIVE_VARIABLES, LIVE_ROWS;                      /* 81D7: where the two begin */
 
 /* REGVARS.C: the place of a symbol in VARIABLES, with symbol 0 that of a new temporary one of the kind TK_... */

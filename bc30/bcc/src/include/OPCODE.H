@@ -31,10 +31,10 @@
 #define OP_MEM_FLT        0x18
 #define OP_MEM_DBL        0x19
 #define OP_MEM_LDBL       0x1A
-#define OP_MEM_W_HIGH     0x1B  /* the word 2 bytes behind the pointer */
-#define OP_MEM_1C         0x1C
-#define OP_MEM_1D         0x1D  /* like OP_MEM_W, for other registers; not known yet */
-#define OP_MEM_1E         0x1E
+#define OP_MEM_LOW     0x1B  /* the word 2 bytes behind the pointer */
+#define OP_MEM_HIGH         0x1C
+#define OP_MEM_HIGH_DS         0x1D  /* like OP_MEM_W, for other registers; not known yet */
+#define OP_MEM_LOW_DS         0x1E
 #define OP_ADD_B_CARRY    0x1F  /* ADD whose carry is needed: it never becomes INC */
 #define OP_ADD_W_CARRY    0x20
 #define OP_ADD_B          0x21
@@ -185,8 +185,8 @@
 #define OP_ARGS_DROPPED   0xB4  /* the called function took n bytes off the stack */
 #define OP_SWITCH_JUMP    0xB5  /* JMP CS:[BX+n] */
 #define OP_SWITCH_TABLE   0xB6  /* MOV BX,offset of a switch table */
-#define OP_FLOAT_ARGUMENT 0xB8  /* the place of a real argument on the stack; 2.0 called it OP_STACK_SLOT */
-#define OP_STACK_SLOT     0xB9  /* a value on the stack */
+#define OP_ON_STACK 0xB8  /* the place of a real argument on the stack; 2.0 called it OP_AT_SP */
+#define OP_AT_SP     0xB9  /* a value on the stack */
 #define OP_FPU_TOP        0xBA  /* the value that a call left on the 8087 stack */
 #define OP_TO_FPU_TOP     0xBB  /* a value that a helper wants on the 8087 stack */
 #define OP_TO_AX_DX       0xBC  /* left in AX, right in DX; and so on */
@@ -310,7 +310,7 @@
 #define JUMP_FAR          0x0400
 #define JUMP_KIND_MASK    0xF8FF  /* without the three bits for the distance */
 
-/* kinds of an instruction operand (FIRST_ASM_OPERAND, SECOND_ASM_OPERAND) */
+/* kinds of an instruction operand (FIRST_OPERAND, SECOND_OPERAND) */
 #define OPK_NONE          0
 #define OPK_REGISTER      1
 #define OPK_OFFSET        2     /* the offset of a symbol */

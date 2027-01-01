@@ -20,9 +20,9 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     PARAMETER_REGISTERS = 0;
     RESULT_REGISTERS = 0;
     if (CODE_FUNCTION.convention == 3 && !(TYPE_ATTRIBUTES(SYMBOL_TYPE(CODE_FUNCTION.symbol)) & (0x82)))
-        PLACE_REGISTER_PARAMETERS();
+        CHOOSE_FASTCALL_REGISTERS();
     if (OPTIMIZE_JUMPS)
-        sub_58_01C1();
+        SIMPLIFY_CONSTANT_OPERATIONS();
     if (GLOBAL_SUBEXPRESSIONS || COMPACT_LOOPS || INDUCTION_VARIABLES)
         sub_67_18E9();
     if (INDUCTION_VARIABLES)
@@ -44,7 +44,7 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     ALLOCATE_REGISTERS(1);
     if (REGISTER_VARIABLES) {
         ASSIGN_REGISTER_VARIABLES();
-        sub_58_182E();
+        MARK_OPERANDS_AGAIN();
         ALLOCATE_REGISTERS(2);
     }
     if (GLOBAL_REGISTERS)
@@ -68,8 +68,8 @@ void far pascal GENERATE_FUNCTION(int file, int line)
         COMPUTE_PARAMS_SIZE();
     }
     if (OPTION_DEBUG) {
-        LIFETIMES.used = 0;
-        LIFETIMES.free = 0;
+        REGISTER_DATA.used = 0;
+        REGISTER_DATA.free = 0;
     }
     if (OPTIMIZE_JUMPS && REMOVE_DEAD_STORES) {
         RESOLVE_JUMP_TARGETS();

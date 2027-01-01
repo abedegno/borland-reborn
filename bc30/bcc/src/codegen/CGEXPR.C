@@ -1289,8 +1289,8 @@ static struct Value near pascal LOAD_INDIRECT(EXPR node, struct Value address)
     case TK_HUGE_PTR:
         if (!address.high)
             address.high = DEFAULT_SEGMENT(node);
-        value.high = NEW_OPERATION(OP_MEM_1C, 0, address.low, address.high);
-        value.low = NEW_OPERATION(OP_MEM_W_HIGH, 0, address.low, address.high);
+        value.high = NEW_OPERATION(OP_MEM_HIGH, 0, address.low, address.high);
+        value.low = NEW_OPERATION(OP_MEM_LOW, 0, address.low, address.high);
         break;
     case TK_STRUCT:
         node = node->left.expr;
@@ -1319,11 +1319,11 @@ static struct Value near pascal GENERATE_OPERATOR_37(EXPR node)
         address.high = DEFAULT_SEGMENT(node);
     if (pointer->op == EOP_ADDR && (pointer->left.expr->op == EOP_PARAM || pointer->left.expr->op == EOP_SYMBOL ||
                                     pointer->left.expr->op == EOP_AUTO)) {
-        value.high = NEW_OPERATION(OP_MEM_1D, 0x80, address.low, address.high);
-        value.low = NEW_OPERATION(OP_MEM_1E, 0, address.low, address.high);
+        value.high = NEW_OPERATION(OP_MEM_HIGH_DS, 0x80, address.low, address.high);
+        value.low = NEW_OPERATION(OP_MEM_LOW_DS, 0, address.low, address.high);
     } else {
-        value.high = NEW_OPERATION(OP_MEM_1C, 0x80, address.low, address.high);
-        value.low = NEW_OPERATION(OP_MEM_W_HIGH, 0, address.low, address.high);
+        value.high = NEW_OPERATION(OP_MEM_HIGH, 0x80, address.low, address.high);
+        value.low = NEW_OPERATION(OP_MEM_LOW, 0, address.low, address.high);
     }
     return value;
 }

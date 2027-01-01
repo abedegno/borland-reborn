@@ -46,7 +46,7 @@ struct Value far pascal GENERATE_CALL(EXPR node, int want_value)
     c_arguments = node->right.expr;
     pascal_arguments = 0;
     /* -Oo: in a member function DS points to the object; the call spills it as well (probably) */
-    if (THIS_IN_REGISTER && IS_MEMBER(CODE_FUNCTION.symbol) && !HAS_MORE_FLAG_8(CODE_FUNCTION.symbol))
+    if (THIS_IN_REGISTER && IS_MEMBER(CODE_FUNCTION.symbol) && !IS_STATIC_MEMBER(CODE_FUNCTION.symbol))
         NEW_CONSTANT_OPERATION(OP_SPILL_REGS, (long) (REGS_CALL | 1 << REG_DS));
     else
         NEW_CONSTANT_OPERATION(OP_SPILL_REGS, (long) REGS_CALL);
@@ -301,7 +301,7 @@ static void near pascal GENERATE_ARGUMENT_TEMPORARY(EXPR node)
     variable = FIND_OR_ADD_VARIABLE(*(SYMBOL far *) node->w14, node->kind, 0);
     VARIABLE(variable, flags) |= VARF_READ;
     CODEGEN_FLAGS |= CGF_TEMPORARY_ARGUMENT;
-    NEW_KNOWN_VARIABLE_OPERATION(OP_STACK_SLOT, variable, 0);
+    NEW_KNOWN_VARIABLE_OPERATION(OP_AT_SP, variable, 0);
     NEW_CONSTANT_OPERATION(OP_DROP_ARGS, (long) -(size + (size & 1)));
     GENERATE_EXPRESSION(node->left.expr, 0);
     STANDARD_FRAME = 1;

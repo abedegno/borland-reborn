@@ -285,7 +285,7 @@ struct Value far pascal GENERATE_ALLOCA(EXPR size)
     new_sp = NEW_OPERATION(OP_ADD_W, 0, new_sp, REGISTER(REG_SP));
     END_BLOCK(CURRENT_BLOCK);
     APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, block, 1);
-    CODEGEN_FLAGS |= CGF_ALLOCA;
+    CODEGEN_FLAGS |= CGF_SP_MOVED;
     if (CODE_FUNCTION.locals_size > 200) {
         too_deep = NEW_LABEL();
         CURRENT_BLOCK = block = NEW_BLOCK();
@@ -533,8 +533,8 @@ struct Value far pascal GENERATE_INTRINSIC_CALL(EXPR call, int want_value)
             NEW_OPERATION(OP_PUSHF, 0, 0, 0);
             NEW_OPERATION(OP_CLI, 0, 0, 0);
             zero = WORD(0);
-            segment = NEW_OPERATION(OP_MEM_1C, 0, number, zero);
-            number = NEW_OPERATION(OP_MEM_W_HIGH, 0, number, zero);
+            segment = NEW_OPERATION(OP_MEM_HIGH, 0, number, zero);
+            number = NEW_OPERATION(OP_MEM_LOW, 0, number, zero);
             result.low = NEW_OPERATION(OP_CALL_FAR_PTR, 0, number, segment);
         }
         break;

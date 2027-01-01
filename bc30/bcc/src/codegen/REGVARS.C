@@ -34,7 +34,7 @@ static void far pascal ASSIGN_BY_LIFE(void)
     unsigned mask, free;
     unsigned variable, chosen, value;
 
-    free = FREE_REGISTERS();
+    free = FREE_REGISTER_MASK();
     if (!free)
         return;
     for (ALL_VARIABLES(variable))
@@ -63,13 +63,13 @@ static void far pascal ASSIGN_BY_LIFE(void)
         mask = 1 << chosen_register;
         CLAIMED_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
-        for (i = 0; i < LIVE_COUNT; i++, row += LIVE_ROW_SIZE)
-            if (1 << (number & 7) & *(byte far *) MK_FP(LIFETIMES.segment, row + (number >> 3)))
-                VARIABLE(((unsigned far *) MK_FP(LIFETIMES.segment, LIVE_VARIABLES))[i], excluded) |= mask;
+        for (i = 0; i < CANDIDATE_COUNT; i++, row += SET_SIZE)
+            if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
+                VARIABLE(((unsigned far *) MK_FP(REGISTER_DATA.segment, LIVE_VARIABLES))[i], excluded) |= mask;
     }
     ASSIGN_FPU_REGISTERS();
-    LIFETIMES.used = 0;
-    LIFETIMES.free = 0;
+    REGISTER_DATA.used = 0;
+    REGISTER_DATA.free = 0;
 }
 
 /* the same for real variables and the registers of the 8087 */
@@ -112,11 +112,11 @@ static void far pascal ASSIGN_FPU_REGISTERS(void)
         mask = 1 << chosen_register;
         CLAIMED_FPU_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
-        for (i = 0, place = LIVE_VARIABLES; i < LIVE_COUNT; place += 2, i++, row += LIVE_ROW_SIZE) {
-            if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(LIFETIMES.segment, place), kind)] & KF_REAL))
+        for (i = 0, place = LIVE_VARIABLES; i < CANDIDATE_COUNT; place += 2, i++, row += SET_SIZE) {
+            if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(REGISTER_DATA.segment, place), kind)] & KF_REAL))
                 continue;
-            if (1 << (number & 7) & *(byte far *) MK_FP(LIFETIMES.segment, row + (number >> 3)))
-                VARIABLE(*(unsigned far *) MK_FP(LIFETIMES.segment, place), excluded) |= mask;
+            if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
+                VARIABLE(*(unsigned far *) MK_FP(REGISTER_DATA.segment, place), excluded) |= mask;
         }
     }
 }
@@ -130,7 +130,7 @@ static void far pascal ASSIGN_BY_SCOPE(void)
     signed char reg;
 
     outer = CODE_FUNCTION.outer_scope;
-    free = FREE_REGISTERS();
+    free = FREE_REGISTER_MASK();
     if (!free)
         return;
     for (;;) {

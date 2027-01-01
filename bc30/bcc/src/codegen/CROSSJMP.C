@@ -46,12 +46,12 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
     } else {
         unsigned previous1, previous2, constant1, constant2;
 
-        if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_1C) {
+        if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_HIGH) {
             previous1 = op1 + -2;
             previous2 = op2 + -2;
-            if (OPCODE(op1) == OP_MEM_W_HIGH)
+            if (OPCODE(op1) == OP_MEM_LOW)
                 previous1 -= 2;
-            if (OPCODE(op2) == OP_MEM_W_HIGH)
+            if (OPCODE(op2) == OP_MEM_LOW)
                 previous2 -= 2;
             if (IS_CONSTANT(previous1))
                 constant1 = LEFT(previous1) + (RIGHT(previous1) << 16);
@@ -115,7 +115,7 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
         }
     if (OPCODE(op1) != OPCODE(op2) || OP_FLAGS(op1) != OP_FLAGS(op2) || (byte) OP_REGISTER(op1) != (byte) OP_REGISTER(op2))
             break;
-        if (OPCODE(op1) == OP_STACK_SLOT)
+        if (OPCODE(op1) == OP_AT_SP)
             return 0;
         operation = &OPERATIONS[OPCODE(op1)];
         if (operation->flags & OPF_VARIABLE) {
@@ -137,12 +137,12 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
         } else {
             unsigned previous1, previous2, constant1, constant2;
 
-            if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_1C) {
+            if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_HIGH) {
                 previous1 = op1 + -2;
                 previous2 = op2 + -2;
-                if (OPCODE(op1) == OP_MEM_W_HIGH)
+                if (OPCODE(op1) == OP_MEM_LOW)
                     previous1 -= 2;
-                if (OPCODE(op2) == OP_MEM_W_HIGH)
+                if (OPCODE(op2) == OP_MEM_LOW)
                     previous2 -= 2;
                 if (IS_CONSTANT(previous1))
                     constant1 = LEFT(previous1) + (RIGHT(previous1) << 16);
@@ -191,10 +191,10 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
     if (found) {
         /* not when something before it is in the stack */
         for (block = op1, equal = count1; equal; equal--, block -= 2)
-            if (OPCODE(block) == OP_STACK_SLOT)
+            if (OPCODE(block) == OP_AT_SP)
                 return 0;
         for (block = op2, equal = count2; equal; equal--, block -= 2)
-            if (OPCODE(block) == OP_STACK_SLOT)
+            if (OPCODE(block) == OP_AT_SP)
                 return 0;
         block = NEW_BLOCK();
         BLOCK(block, kind) = BLOCK_CODE;

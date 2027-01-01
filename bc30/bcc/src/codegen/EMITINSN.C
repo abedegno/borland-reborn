@@ -1,6 +1,6 @@
 /* in BCC: 60 at 0000 */
 /* EMITINSN.C: every instruction that the back end makes goes through here. A function for each form of operands fills
-   FIRST_ASM_OPERAND and SECOND_ASM_OPERAND; EMIT_IMPROVED then makes the last small improvements and hands the instruction to
+   FIRST_OPERAND and SECOND_OPERAND; EMIT_IMPROVED then makes the last small improvements and hands the instruction to
    EMIT_INSTRUCTION, which writes it as code or as text. */
 #include "CODE.H"
 #include "OPERAND.H"
@@ -36,34 +36,34 @@ static void near pascal SET_SEGMENT(struct Operand near *operand, byte reg);
 
 void far pascal EMIT_INSN_NO_OPERANDS(int insn)
 {
-    FIRST_ASM_OPERAND.kind = OPK_NONE;
-    SECOND_ASM_OPERAND.kind = OPK_NONE;
+    FIRST_OPERAND.kind = OPK_NONE;
+    SECOND_OPERAND.kind = OPK_NONE;
     EMIT_IMPROVED(insn);
 }
 
 /* [BP+offset], reg */
 void far pascal EMIT_INSN_STACK_REG(int insn, int offset, byte reg)
 {
-    RTL_MEMSET(&SECOND_ASM_OPERAND, 0, sizeof SECOND_ASM_OPERAND);
-    FIRST_ASM_OPERAND.index = REG_NONE;
-    FIRST_ASM_OPERAND.segment = REG_NONE;
-    FIRST_ASM_OPERAND.kind = OPK_MEMORY;
-    FIRST_ASM_OPERAND.base = REG_BP;
-    FIRST_ASM_OPERAND.value = offset;
-    REGISTER_OPERAND(SECOND_ASM_OPERAND, reg);
+    RTL_MEMSET(&SECOND_OPERAND, 0, sizeof SECOND_OPERAND);
+    FIRST_OPERAND.index = REG_NONE;
+    FIRST_OPERAND.segment = REG_NONE;
+    FIRST_OPERAND.kind = OPK_MEMORY;
+    FIRST_OPERAND.base = REG_BP;
+    FIRST_OPERAND.value = offset;
+    REGISTER_OPERAND(SECOND_OPERAND, reg);
     EMIT_IMPROVED(insn);
 }
 
 /* reg, [BP+offset] */
 void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset)
 {
-    RTL_MEMSET(&SECOND_ASM_OPERAND, 0, sizeof SECOND_ASM_OPERAND);
-    SECOND_ASM_OPERAND.index = REG_NONE;
-    SECOND_ASM_OPERAND.segment = REG_NONE;
-    SECOND_ASM_OPERAND.kind = OPK_MEMORY;
-    SECOND_ASM_OPERAND.base = REG_BP;
-    SECOND_ASM_OPERAND.value = offset;
-    REGISTER_OPERAND(FIRST_ASM_OPERAND, reg);
+    RTL_MEMSET(&SECOND_OPERAND, 0, sizeof SECOND_OPERAND);
+    SECOND_OPERAND.index = REG_NONE;
+    SECOND_OPERAND.segment = REG_NONE;
+    SECOND_OPERAND.kind = OPK_MEMORY;
+    SECOND_OPERAND.base = REG_BP;
+    SECOND_OPERAND.value = offset;
+    REGISTER_OPERAND(FIRST_OPERAND, reg);
     EMIT_IMPROVED(insn);
 }
 
@@ -71,29 +71,29 @@ void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset)
 void far pascal EMIT_INSN_VARIABLE_REG(int insn, register unsigned variable, byte reg)
 {
     if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
-        REGISTER_OPERAND(FIRST_ASM_OPERAND, VARIABLE(variable, register_));
+        REGISTER_OPERAND(FIRST_OPERAND, VARIABLE(variable, register_));
     } else {
-        FRAME_OPERAND(FIRST_ASM_OPERAND, VARIABLE(variable, offset));
+        FRAME_OPERAND(FIRST_OPERAND, VARIABLE(variable, offset));
     }
     if (reg != REG_NONE) {
-        REGISTER_OPERAND(SECOND_ASM_OPERAND, reg);
+        REGISTER_OPERAND(SECOND_OPERAND, reg);
     } else
-        SECOND_ASM_OPERAND.kind = OPK_NONE;
+        SECOND_OPERAND.kind = OPK_NONE;
     EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_REG(int insn, byte reg)
 {
-    REGISTER_OPERAND(FIRST_ASM_OPERAND, reg);
-    SECOND_ASM_OPERAND.kind = OPK_NONE;
+    REGISTER_OPERAND(FIRST_OPERAND, reg);
+    SECOND_OPERAND.kind = OPK_NONE;
     EMIT_IMPROVED(insn);
 }
 
 /* the operand is the value of an operation */
 void far pascal EMIT_INSN_NODE(int insn, unsigned op)
 {
-    MAKE_OPERAND(&FIRST_ASM_OPERAND, op);
-    SECOND_ASM_OPERAND.kind = OPK_NONE;
+    MAKE_OPERAND(&FIRST_OPERAND, op);
+    SECOND_OPERAND.kind = OPK_NONE;
     EMIT_IMPROVED(insn);
 }
 
@@ -107,54 +107,54 @@ void far pascal EMIT_INSN_REG_REG(int insn, signed char to, signed char from)
         }
         return;
     }
-    REGISTER_OPERAND(FIRST_ASM_OPERAND, to);
-    REGISTER_OPERAND(SECOND_ASM_OPERAND, from);
+    REGISTER_OPERAND(FIRST_OPERAND, to);
+    REGISTER_OPERAND(SECOND_OPERAND, from);
     EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_REG_NODE(register int insn, byte reg, unsigned op)
 {
-    REGISTER_OPERAND(FIRST_ASM_OPERAND, reg);
-    MAKE_OPERAND(&SECOND_ASM_OPERAND, op);
-    if (SECOND_ASM_OPERAND.kind == OPK_REGISTER)
-        EMIT_INSN_REG_REG(insn, FIRST_ASM_OPERAND.base, SECOND_ASM_OPERAND.base);
+    REGISTER_OPERAND(FIRST_OPERAND, reg);
+    MAKE_OPERAND(&SECOND_OPERAND, op);
+    if (SECOND_OPERAND.kind == OPK_REGISTER)
+        EMIT_INSN_REG_REG(insn, FIRST_OPERAND.base, SECOND_OPERAND.base);
     else
         EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_REG_IMM(int insn, byte reg, int number)
 {
-    REGISTER_OPERAND(FIRST_ASM_OPERAND, reg);
-    CONSTANT_OPERAND(SECOND_ASM_OPERAND, number);
+    REGISTER_OPERAND(FIRST_OPERAND, reg);
+    CONSTANT_OPERAND(SECOND_OPERAND, number);
     EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_NODE_REG(int insn, unsigned op, byte reg)
 {
-    MAKE_OPERAND(&FIRST_ASM_OPERAND, op);
-    REGISTER_OPERAND(SECOND_ASM_OPERAND, reg);
+    MAKE_OPERAND(&FIRST_OPERAND, op);
+    REGISTER_OPERAND(SECOND_OPERAND, reg);
     EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_NODE_NODE(int insn, unsigned left, unsigned right)
 {
-    MAKE_OPERAND(&FIRST_ASM_OPERAND, left);
-    MAKE_OPERAND(&SECOND_ASM_OPERAND, right);
+    MAKE_OPERAND(&FIRST_OPERAND, left);
+    MAKE_OPERAND(&SECOND_OPERAND, right);
     EMIT_IMPROVED(insn);
 }
 
 void far pascal EMIT_INSN_NODE_IMM(int insn, unsigned op, int number)
 {
-    MAKE_OPERAND(&FIRST_ASM_OPERAND, op);
-    CONSTANT_OPERAND(SECOND_ASM_OPERAND, number);
+    MAKE_OPERAND(&FIRST_OPERAND, op);
+    CONSTANT_OPERAND(SECOND_OPERAND, number);
     EMIT_IMPROVED(insn);
 }
 
 /* IMUL reg,op,number */
 void far pascal EMIT_INSN_REG_NODE_IMM(int insn, byte reg, unsigned op, int number)
 {
-    MAKE_OPERAND(&FIRST_ASM_OPERAND, op);
-    CONSTANT_OPERAND(SECOND_ASM_OPERAND, number);
+    MAKE_OPERAND(&FIRST_OPERAND, op);
+    CONSTANT_OPERAND(SECOND_OPERAND, number);
     REGISTER_OPERAND(THIRD_ASM_OPERAND, reg);
     EMIT_IMPROVED(insn);
 }
@@ -162,8 +162,8 @@ void far pascal EMIT_INSN_REG_NODE_IMM(int insn, byte reg, unsigned op, int numb
 /* a variable in the frame */
 void far pascal EMIT_INSN_LOCAL(int insn, register unsigned variable)
 {
-    FRAME_OPERAND(FIRST_ASM_OPERAND, VARIABLE(variable, offset));
-    SECOND_ASM_OPERAND.kind = OPK_NONE;
+    FRAME_OPERAND(FIRST_OPERAND, VARIABLE(variable, offset));
+    SECOND_OPERAND.kind = OPK_NONE;
     EMIT_IMPROVED(insn);
 }
 
@@ -175,22 +175,22 @@ static void near pascal EMIT_IMPROVED(int insn)
 {
     struct Operand saved[3];
 
-    if (ES_LOAD_HELD) {
-        if (insn == OP_MOV_W && FIRST_ASM_OPERAND.base != REG_DS && FIRST_ASM_OPERAND.base != REG_ES &&
-            FIRST_ASM_OPERAND.base != REG_CS && FIRST_ASM_OPERAND.base != REG_SS &&
-            HELD_ES_OPERAND.base == SECOND_ASM_OPERAND.base && HELD_ES_OPERAND.index == SECOND_ASM_OPERAND.index &&
-            HELD_ES_OPERAND.segment == SECOND_ASM_OPERAND.segment && HELD_ES_OPERAND.symbol == SECOND_ASM_OPERAND.symbol &&
-            SECOND_ASM_OPERAND.value + 2 == HELD_ES_OPERAND.value)
+    if (ES_LOAD_DEFERRED) {
+        if (insn == OP_MOV_W && FIRST_OPERAND.base != REG_DS && FIRST_OPERAND.base != REG_ES &&
+            FIRST_OPERAND.base != REG_CS && FIRST_OPERAND.base != REG_SS &&
+            DEFERRED_OPERAND.base == SECOND_OPERAND.base && DEFERRED_OPERAND.index == SECOND_OPERAND.index &&
+            DEFERRED_OPERAND.segment == SECOND_OPERAND.segment && DEFERRED_OPERAND.symbol == SECOND_OPERAND.symbol &&
+            SECOND_OPERAND.value + 2 == DEFERRED_OPERAND.value)
             insn = OP_LES;
         else {
-            RTL_MEMMOVE(saved, &FIRST_ASM_OPERAND, sizeof saved);
-            FIRST_ASM_OPERAND.kind = OPK_REGISTER;
-            FIRST_ASM_OPERAND.base = REG_ES;
-            SECOND_ASM_OPERAND = HELD_ES_OPERAND;
+            RTL_MEMMOVE(saved, &FIRST_OPERAND, sizeof saved);
+            FIRST_OPERAND.kind = OPK_REGISTER;
+            FIRST_OPERAND.base = REG_ES;
+            SECOND_OPERAND = DEFERRED_OPERAND;
             EMIT_INSTRUCTION(OP_MOV_W);
-            RTL_MEMMOVE(&FIRST_ASM_OPERAND, saved, sizeof saved);
+            RTL_MEMMOVE(&FIRST_OPERAND, saved, sizeof saved);
         }
-        ES_LOAD_HELD = 0;
+        ES_LOAD_DEFERRED = 0;
     }
     switch (insn) {
     case OP_FWAIT:
@@ -198,10 +198,10 @@ static void near pascal EMIT_IMPROVED(int insn)
         return;
     case OP_CMP_B:
     case OP_CMP_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER && SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && SECOND_ASM_OPERAND.value == 0) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER && SECOND_OPERAND.kind == OPK_IMMEDIATE && SECOND_OPERAND.value == 0) {
             insn += OP_OR_B - OP_CMP_B;
-            SECOND_ASM_OPERAND.kind = OPK_REGISTER;
-            SECOND_ASM_OPERAND.base = FIRST_ASM_OPERAND.base;
+            SECOND_OPERAND.kind = OPK_REGISTER;
+            SECOND_OPERAND.base = FIRST_OPERAND.base;
         }
         break;
     case OP_PUSH_B:
@@ -210,55 +210,55 @@ static void near pascal EMIT_IMPROVED(int insn)
     case OP_COPY_W:
     case OP_COPY_W_SAME:
     case OP_MOV_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER && FIRST_ASM_OPERAND.base == REG_ES && SECOND_ASM_OPERAND.kind == OPK_MEMORY) {
-            HELD_ES_OPERAND = SECOND_ASM_OPERAND;
-            ES_LOAD_HELD = 1;
+        if (FIRST_OPERAND.kind == OPK_REGISTER && FIRST_OPERAND.base == REG_ES && SECOND_OPERAND.kind == OPK_MEMORY) {
+            DEFERRED_OPERAND = SECOND_OPERAND;
+            ES_LOAD_DEFERRED = 1;
             return;
         }
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER && SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && SECOND_ASM_OPERAND.value == 0) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER && SECOND_OPERAND.kind == OPK_IMMEDIATE && SECOND_OPERAND.value == 0) {
             insn = OP_XOR_W;
-            SECOND_ASM_OPERAND.kind = OPK_REGISTER;
-            SECOND_ASM_OPERAND.base = FIRST_ASM_OPERAND.base;
+            SECOND_OPERAND.kind = OPK_REGISTER;
+            SECOND_OPERAND.base = FIRST_OPERAND.base;
             break;
         }
         /* and on */
     case OP_COPY_B:
     case OP_MOV_B:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER && SECOND_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (FIRST_ASM_OPERAND.base == SECOND_ASM_OPERAND.base)
+        if (FIRST_OPERAND.kind == OPK_REGISTER && SECOND_OPERAND.kind == OPK_REGISTER) {
+            if (FIRST_OPERAND.base == SECOND_OPERAND.base)
                 return;
             if (insn == OP_MOV_W || insn == OP_COPY_W)
                 break;
-            if (SECOND_ASM_OPERAND.base > 7) {          /* SI and so on have no bytes */
+            if (SECOND_OPERAND.base > 7) {          /* SI and so on have no bytes */
                 insn = OP_MOV_W;
                 /* match: does nothing; 2.0 has it, too */
-                FIRST_ASM_OPERAND.base = FIRST_ASM_OPERAND.base;
+                FIRST_OPERAND.base = FIRST_OPERAND.base;
             }
         }
         break;
     case OP_ADD_B:
     case OP_ADD_W:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE)
-            if (SECOND_ASM_OPERAND.value == 1) {
-                SECOND_ASM_OPERAND.kind = OPK_NONE;
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE)
+            if (SECOND_OPERAND.value == 1) {
+                SECOND_OPERAND.kind = OPK_NONE;
                 insn += OP_INC_B - OP_ADD_B;
-            } else if (SECOND_ASM_OPERAND.value == 0 && !(OP_FLAGS(CURRENT_OPERATION * 2) & COPF_KEPT))
+            } else if (SECOND_OPERAND.value == 0 && !(OP_FLAGS(CURRENT_OPERATION * 2) & COPF_KEPT))
                 return;
-            else if (SECOND_ASM_OPERAND.value == -1) {
-                SECOND_ASM_OPERAND.kind = OPK_NONE;
+            else if (SECOND_OPERAND.value == -1) {
+                SECOND_OPERAND.kind = OPK_NONE;
                 insn += OP_DEC_B - OP_ADD_B;
             }
         break;
     case OP_SUB_B:
     case OP_SUB_W:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE)
-            if (SECOND_ASM_OPERAND.value == 1) {
-                SECOND_ASM_OPERAND.kind = OPK_NONE;
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE)
+            if (SECOND_OPERAND.value == 1) {
+                SECOND_OPERAND.kind = OPK_NONE;
                 insn += OP_DEC_B - OP_SUB_B;
-            } else if (SECOND_ASM_OPERAND.value == 0 && !(OP_FLAGS(CURRENT_OPERATION * 2) & COPF_KEPT))
+            } else if (SECOND_OPERAND.value == 0 && !(OP_FLAGS(CURRENT_OPERATION * 2) & COPF_KEPT))
                 return;
-            else if (SECOND_ASM_OPERAND.value == -1) {
-                SECOND_ASM_OPERAND.kind = OPK_NONE;
+            else if (SECOND_OPERAND.value == -1) {
+                SECOND_OPERAND.kind = OPK_NONE;
                 insn += OP_INC_B - OP_SUB_B;
             }
         break;
@@ -280,17 +280,17 @@ static void near pascal EMIT_PENDING_FWAIT(int insn)
     if (!FWAIT_PENDING)
         return;
     known = &OPERATIONS[insn];
-    if (FIRST_ASM_OPERAND.kind == OPK_MEMORY || SECOND_ASM_OPERAND.kind == OPK_MEMORY || insn == OP_LEAVE || insn == OP_POP ||
+    if (FIRST_OPERAND.kind == OPK_MEMORY || SECOND_OPERAND.kind == OPK_MEMORY || insn == OP_LEAVE || insn == OP_POP ||
         insn == OP_IRET || insn == OP_RET || insn == OP_RETF ||
-        FIRST_ASM_OPERAND.kind == OPK_REGISTER && FIRST_ASM_OPERAND.base == REG_SP) {
+        FIRST_OPERAND.kind == OPK_REGISTER && FIRST_OPERAND.base == REG_SP) {
         if (!(known->flags & OPF_FPU)) {
-            first_kind = FIRST_ASM_OPERAND.kind;
-            second_kind = SECOND_ASM_OPERAND.kind;
-            FIRST_ASM_OPERAND.kind = OPK_NONE;
-            SECOND_ASM_OPERAND.kind = OPK_NONE;
+            first_kind = FIRST_OPERAND.kind;
+            second_kind = SECOND_OPERAND.kind;
+            FIRST_OPERAND.kind = OPK_NONE;
+            SECOND_OPERAND.kind = OPK_NONE;
             EMIT_INSTRUCTION(OP_FWAIT);
-            FIRST_ASM_OPERAND.kind = first_kind;
-            SECOND_ASM_OPERAND.kind = second_kind;
+            FIRST_OPERAND.kind = first_kind;
+            SECOND_OPERAND.kind = second_kind;
         }
         FWAIT_PENDING = 0;
     }
@@ -301,15 +301,15 @@ static void near pascal EXTEND_LIFETIME(register unsigned variable)
 {
     register unsigned lifetime;
 
-    for (lifetime = 0; lifetime < LIFETIMES.used; lifetime += sizeof(struct Lifetime))
-        if (FIELD(LIFETIMES, Lifetime, lifetime, variable) == variable) {
-            FIELD(LIFETIMES, Lifetime, lifetime, end) = 0xFFFF;
+    for (lifetime = 0; lifetime < REGISTER_DATA.used; lifetime += sizeof(struct Lifetime))
+        if (FIELD(REGISTER_DATA, Lifetime, lifetime, variable) == variable) {
+            FIELD(REGISTER_DATA, Lifetime, lifetime, end) = 0xFFFF;
             return;
         }
-    lifetime = TABLE_EXTEND(&LIFETIMES, sizeof(struct Lifetime));
-    FIELD(LIFETIMES, Lifetime, lifetime, variable) = variable;
-    FIELD(LIFETIMES, Lifetime, lifetime, start) = 0xFFFF;
-    FIELD(LIFETIMES, Lifetime, lifetime, end) = 0;
+    lifetime = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct Lifetime));
+    FIELD(REGISTER_DATA, Lifetime, lifetime, variable) = variable;
+    FIELD(REGISTER_DATA, Lifetime, lifetime, start) = 0xFFFF;
+    FIELD(REGISTER_DATA, Lifetime, lifetime, end) = 0;
 }
 
 /* the value of a constant; the high word is lost, as in NEW_CONSTANT_OPERATION */
@@ -337,8 +337,8 @@ again:
         operand->kind = OPK_REGISTER;
         operand->base = LEFT(op);
         return;
-    case OP_STACK_SLOT - 1:
-        operand->value = CONSTANT_OF(op) - LOCALS_SIZE - SAVED_REGISTERS_SIZE;
+    case OP_AT_SP - 1:
+        operand->value = CONSTANT_OF(op) - LOCALS_SIZE - PUSHED_REGISTERS_SIZE;
         operand->base = REG_BP;
         break;
     case OP_VAR_ADDRESS:
@@ -403,8 +403,8 @@ again:
         operand->value = PARAMS_SIZE + PARAMS_OFFSET;
         operand->base = REG_BP;
         break;
-    case OP_MEM_1C:
-    case OP_MEM_1D:
+    case OP_MEM_HIGH:
+    case OP_MEM_HIGH_DS:
         if (OP_FLAGS(op) & COPF_DONE) {
             op = RIGHT(op);
             goto again;
@@ -416,15 +416,15 @@ again:
     case OP_MEM_FLT:
     case OP_MEM_DBL:
     case OP_MEM_LDBL:
-    case OP_MEM_W_HIGH:
-    case OP_MEM_1E:
+    case OP_MEM_LOW:
+    case OP_MEM_LOW_DS:
         ADD_TO_ADDRESS(operand, LEFT(op));
         before = op + -2;
-        if (OPCODE(op) == OP_MEM_W_HIGH)
+        if (OPCODE(op) == OP_MEM_LOW)
             before -= 2;
         if (OPCODE(before) == OP_CONST_W && OP_FLAGS(before) & COPF_DEAD)       /* a displacement */
             operand->value += CONSTANT_OF(before);
-        if (OPCODE(op) == OP_MEM_1C)
+        if (OPCODE(op) == OP_MEM_HIGH)
             operand->value += 2;
         if (RIGHT(op)) {
             op = RIGHT(op) * 2;

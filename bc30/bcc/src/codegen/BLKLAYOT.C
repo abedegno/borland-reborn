@@ -35,7 +35,7 @@ void far pascal BEGIN_ECHO(unsigned line, int file, long position);
 void far pascal ECHO_LINES(unsigned line);
 void far pascal END_ECHO(void);
 void far pascal OUTPUT_TEXT(char far *text);
-extern void (far pascal *LINE_NUMBER_HOOK)(int file, unsigned line);    /* 843A */
+extern void (far pascal *EMIT_LINE_NUMBER)(int file, unsigned line);    /* 843A */
 void far pascal OBJ_FRAGMENT_LABEL(unsigned offset);            /* 41:05E0 */
 void far pascal OBJ_FRAGMENT_NODE(SYMBOL symbol);               /* 41:063C */
 void far pascal EMIT_LOCALS_DEBUG(void);                        /* 41:0AB0 */
@@ -396,7 +396,7 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
                     unsigned range, end;
 
                     end = FRAGMENT(fragment, start) + FRAGMENT(fragment, size);
-                    for (range = 0; range < LIFETIMES.used; range += sizeof(struct LiveRange)) {
+                    for (range = 0; range < REGISTER_DATA.used; range += sizeof(struct LiveRange)) {
                         if (LIVE_RANGE(range, first) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
                             LIVE_RANGE(range, first) -= size;
                         if (LIVE_RANGE(range, last) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
@@ -482,7 +482,7 @@ void far pascal EMIT_ASM_STATEMENT(char far *text, int output)
                 if (line != LAST_LINE) {
                     LAST_LINE = line;
                     if (OPTION_LINE_NUMBERS || OPTION_DEBUG)
-                        LINE_NUMBER_HOOK(CODE_FUNCTION.file, line);
+                        EMIT_LINE_NUMBER(CODE_FUNCTION.file, line);
                 }
             }
             ++data.text;
@@ -589,7 +589,7 @@ void far pascal GET_REGISTER_RANGE(unsigned variable, unsigned far *first, unsig
         *last = 0xFFFF;
         return;
     }
-    for (range = 0; range < LIFETIMES.used; range += sizeof(struct LiveRange))
+    for (range = 0; range < REGISTER_DATA.used; range += sizeof(struct LiveRange))
         if (LIVE_RANGE(range, variable) == variable) {
             *first = LIVE_RANGE(range, first);
             *last = LIVE_RANGE(range, last);

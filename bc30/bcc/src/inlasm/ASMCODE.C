@@ -317,7 +317,7 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
     ADD_FIXUP_OF_KIND(FIX_EMULATOR, DECLARE_NAMED_GLOBAL(name, 1));
 }
 
-/* the instruction with the operands FIRST_ASM_OPERAND and SECOND_ASM_OPERAND. The codes of an Operation are a byte that comes first
+/* the instruction with the operands FIRST_OPERAND and SECOND_OPERAND. The codes of an Operation are a byte that comes first
    (of 8087 instructions two bytes without operands), then the instruction's own code or what goes into its ModRM byte, then the
    code of another form. */
 void far pascal OBJ_PUT_INSTRUCTION(register int insn)
@@ -328,9 +328,9 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
     register struct Operation near *operation;
 
     operation = &OPERATIONS[insn];
-    segment = SEGMENT_OVERRIDE(&FIRST_ASM_OPERAND);
+    segment = SEGMENT_OVERRIDE(&FIRST_OPERAND);
     if (segment == NO_REGISTER)
-        segment = SEGMENT_OVERRIDE(&SECOND_ASM_OPERAND);
+        segment = SEGMENT_OVERRIDE(&SECOND_OPERAND);
     if (!(operation->flags & OPF_FPU)) {
         if (segment != NO_REGISTER)
             OBJ_PUT_CODE_BYTE(SEGMENT_CODE(segment) + 0x26);
@@ -346,35 +346,35 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         PUT_IMMEDIATE(1);
         break;
     case OP_DW_ADDRESS:
-        OBJ_PUT_NEAR_ADDRESS(FIRST_ASM_OPERAND.symbol, FIRST_ASM_OPERAND.value, 0);
+        OBJ_PUT_NEAR_ADDRESS(FIRST_OPERAND.symbol, FIRST_OPERAND.value, 0);
         break;
     case OP_DD_ADDRESS:
-        OBJ_PUT_FAR_ADDRESS(FIRST_ASM_OPERAND.symbol, FIRST_ASM_OPERAND.value);
+        OBJ_PUT_FAR_ADDRESS(FIRST_OPERAND.symbol, FIRST_OPERAND.value);
         break;
     case OP_DB:
-        OBJ_PUT_CODE_BYTE(FIRST_ASM_OPERAND.value);
+        OBJ_PUT_CODE_BYTE(FIRST_OPERAND.value);
         break;
     case OP_INT:
-        if (FIRST_ASM_OPERAND.value == 3)
+        if (FIRST_OPERAND.value == 3)
             OBJ_PUT_CODE_BYTE(0xCC);
         else {
             OBJ_PUT_CODE_BYTE(0xCD);
-            OBJ_PUT_CODE_BYTE(FIRST_ASM_OPERAND.value);
+            OBJ_PUT_CODE_BYTE(FIRST_OPERAND.value);
         }
         break;
     case OP_IN_B:
     case OP_IN_W:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE) {
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE) {
             OBJ_PUT_CODE_BYTE(insn == OP_IN_B ? 0xE4 : 0xE5);
-            OBJ_PUT_CODE_BYTE(SECOND_ASM_OPERAND.value);
+            OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value);
         } else
             OBJ_PUT_CODE_BYTE(insn == OP_IN_B ? 0xEC : 0xED);
         break;
     case OP_OUT_B:
     case OP_OUT_W:
-        if (FIRST_ASM_OPERAND.kind != OPK_REGISTER) {
+        if (FIRST_OPERAND.kind != OPK_REGISTER) {
             OBJ_PUT_CODE_BYTE(insn == OP_OUT_B ? 0xE6 : 0xE7);
-            OBJ_PUT_CODE_BYTE(FIRST_ASM_OPERAND.value);
+            OBJ_PUT_CODE_BYTE(FIRST_OPERAND.value);
         } else
             OBJ_PUT_CODE_BYTE(insn == OP_OUT_B ? 0xEE : 0xEF);
         break;
@@ -457,16 +457,16 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
             ADD_NAMED_FIXUP("FIDRQQ");
             OBJ_PUT_CODE_BYTE(0x9B);
         }
-        if (FIRST_ASM_OPERAND.kind == OPK_NONE)
+        if (FIRST_OPERAND.kind == OPK_NONE)
             OBJ_PUT_CODE_WORD(operation->code);
-        else if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (SECOND_ASM_OPERAND.kind == OPK_REGISTER)
-                OBJ_PUT_CODE_WORD(operation->code - 0x100 + (FIRST_ASM_OPERAND.base << 8));
+        else if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            if (SECOND_OPERAND.kind == OPK_REGISTER)
+                OBJ_PUT_CODE_WORD(operation->code - 0x100 + (FIRST_OPERAND.base << 8));
             else
-                OBJ_PUT_CODE_WORD(operation->second_code + (FIRST_ASM_OPERAND.base << 8));
+                OBJ_PUT_CODE_WORD(operation->second_code + (FIRST_OPERAND.base << 8));
         } else {
             OBJ_PUT_CODE_BYTE(operation->third_code);
-            PUT_MODRM(&FIRST_ASM_OPERAND, operation->third_code >> 8);
+            PUT_MODRM(&FIRST_OPERAND, operation->third_code >> 8);
         }
         break;
     case OP_FWAIT:
@@ -474,91 +474,91 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         OBJ_PUT_CODE_WORD(0x9B90);
         break;
     case OP_ENTER:
-        OBJ_PUT_CODE_WORD(SECOND_ASM_OPERAND.value);
+        OBJ_PUT_CODE_WORD(SECOND_OPERAND.value);
         OBJ_PUT_CODE_BYTE(0);
         break;
     case OP_DEC_B:
         OBJ_PUT_CODE_BYTE(0xFE);
-        PUT_MODRM(&FIRST_ASM_OPERAND, 8);
+        PUT_MODRM(&FIRST_OPERAND, 8);
         break;
     case OP_DEC_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
-            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0x48);
+        if (FIRST_OPERAND.kind == OPK_REGISTER)
+            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0x48);
         else {
             OBJ_PUT_CODE_BYTE(0xFF);
-            PUT_MODRM(&FIRST_ASM_OPERAND, 8);
+            PUT_MODRM(&FIRST_OPERAND, 8);
         }
         break;
     case OP_INC_B:
         OBJ_PUT_CODE_BYTE(0xFE);
-        PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+        PUT_MODRM(&FIRST_OPERAND, 0);
         break;
     case OP_INC_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
-            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0x40);
+        if (FIRST_OPERAND.kind == OPK_REGISTER)
+            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0x40);
         else {
             OBJ_PUT_CODE_BYTE(0xFF);
-            PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+            PUT_MODRM(&FIRST_OPERAND, 0);
         }
         break;
     case OP_POPF:
-        STACK_DEPTH -= 2;
+        SP_OFFSET -= 2;
         break;
     case OP_PUSHF:
-        STACK_DEPTH += 2;
+        SP_OFFSET += 2;
         break;
     case OP_POP:
-        STACK_DEPTH -= 2;
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (FIRST_ASM_OPERAND.base >= REG_ES && FIRST_ASM_OPERAND.base <= REG_SS)
-                OBJ_PUT_CODE_BYTE(SEGMENT_CODE(FIRST_ASM_OPERAND.base) + 7);
+        SP_OFFSET -= 2;
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            if (FIRST_OPERAND.base >= REG_ES && FIRST_OPERAND.base <= REG_SS)
+                OBJ_PUT_CODE_BYTE(SEGMENT_CODE(FIRST_OPERAND.base) + 7);
             else
-                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0x58);
+                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0x58);
         } else {
             OBJ_PUT_CODE_BYTE(0x8F);
-            PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+            PUT_MODRM(&FIRST_OPERAND, 0);
         }
         break;
     case OP_PUSH_W:
-        STACK_DEPTH += 2;
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (FIRST_ASM_OPERAND.base >= REG_ES && FIRST_ASM_OPERAND.base <= REG_SS)
-                OBJ_PUT_CODE_BYTE(SEGMENT_CODE(FIRST_ASM_OPERAND.base) + 6);
+        SP_OFFSET += 2;
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            if (FIRST_OPERAND.base >= REG_ES && FIRST_OPERAND.base <= REG_SS)
+                OBJ_PUT_CODE_BYTE(SEGMENT_CODE(FIRST_OPERAND.base) + 6);
             else
-                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0x50);
-        } else if (FIRST_ASM_OPERAND.kind == OPK_IMMEDIATE) {
-            code = FIRST_ASM_OPERAND.value;
-            if (BYTE_SIGNED(FIRST_ASM_OPERAND.value)) {
+                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0x50);
+        } else if (FIRST_OPERAND.kind == OPK_IMMEDIATE) {
+            code = FIRST_OPERAND.value;
+            if (BYTE_SIGNED(FIRST_OPERAND.value)) {
                 OBJ_PUT_CODE_BYTE(0x6A);
                 OBJ_PUT_CODE_BYTE(code);
             } else {
                 OBJ_PUT_CODE_BYTE(0x68);
                 OBJ_PUT_CODE_WORD(code);
             }
-        } else if (FIRST_ASM_OPERAND.kind == OPK_OFFSET || FIRST_ASM_OPERAND.kind == OPK_SEGMENT) {
+        } else if (FIRST_OPERAND.kind == OPK_OFFSET || FIRST_OPERAND.kind == OPK_SEGMENT) {
             OBJ_PUT_CODE_BYTE(0x68);
-            SECOND_ASM_OPERAND = FIRST_ASM_OPERAND;
+            SECOND_OPERAND = FIRST_OPERAND;
             PUT_IMMEDIATE(0);
         } else {
             OBJ_PUT_CODE_BYTE(0xFF);
-            PUT_MODRM(&FIRST_ASM_OPERAND, 0x30);
+            PUT_MODRM(&FIRST_OPERAND, 0x30);
         }
         break;
     case OP_NEG_B:
     case OP_NEG_W:
     case OP_NOT_B:
     case OP_NOT_W:
-        PUT_MODRM(&FIRST_ASM_OPERAND, operation->second_code);
+        PUT_MODRM(&FIRST_OPERAND, operation->second_code);
         break;
     case OP_IMUL_W_CONST:
-        code = SECOND_ASM_OPERAND.value;
-        if (BYTE_SIGNED(SECOND_ASM_OPERAND.value)) {
+        code = SECOND_OPERAND.value;
+        if (BYTE_SIGNED(SECOND_OPERAND.value)) {
             OBJ_PUT_CODE_BYTE(0x6B);
-            OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0xC0);
+            OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_OPERAND.base) + 0xC0);
             OBJ_PUT_CODE_BYTE(code);
         } else {
             OBJ_PUT_CODE_BYTE(0x69);
-            OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0xC0);
+            OBJ_PUT_CODE_BYTE((REGISTER_CODE(THIRD_ASM_OPERAND.base) << 3) + REGISTER_CODE(FIRST_OPERAND.base) + 0xC0);
             OBJ_PUT_CODE_WORD(code);
         }
         break;
@@ -571,12 +571,12 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
     case OP_MOD_W:
     case OP_IMOD_B:
     case OP_IMOD_W:
-        PUT_MODRM(&SECOND_ASM_OPERAND, operation->second_code);
+        PUT_MODRM(&SECOND_OPERAND, operation->second_code);
         break;
     case OP_IMUL_W:
-        if (FIRST_ASM_OPERAND.kind == OPK_IMMEDIATE) {
-            code = FIRST_ASM_OPERAND.value;
-            if (BYTE_SIGNED(FIRST_ASM_OPERAND.value)) {
+        if (FIRST_OPERAND.kind == OPK_IMMEDIATE) {
+            code = FIRST_OPERAND.value;
+            if (BYTE_SIGNED(FIRST_OPERAND.value)) {
                 OBJ_PUT_CODE_BYTE(0x6B);
                 OBJ_PUT_CODE_BYTE(0xC0);
                 OBJ_PUT_CODE_BYTE(code);
@@ -587,101 +587,101 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
             }
         } else {
             OBJ_PUT_CODE_BYTE(0xF7);
-            PUT_MODRM(&SECOND_ASM_OPERAND, operation->second_code);
+            PUT_MODRM(&SECOND_OPERAND, operation->second_code);
         }
         break;
     case OP_MOV_B:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE) {
-            if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
-                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0xB0);
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE) {
+            if (FIRST_OPERAND.kind == OPK_REGISTER)
+                OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0xB0);
             else {
                 OBJ_PUT_CODE_BYTE(0xC6);
-                PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+                PUT_MODRM(&FIRST_OPERAND, 0);
             }
             PUT_IMMEDIATE(0);
             break;
         }
         code = 0x88;
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (SECOND_ASM_OPERAND.kind == OPK_REGISTER && SECOND_ASM_OPERAND.base >= REG_ES && SECOND_ASM_OPERAND.base <= REG_SS) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            if (SECOND_OPERAND.kind == OPK_REGISTER && SECOND_OPERAND.base >= REG_ES && SECOND_OPERAND.base <= REG_SS) {
                 OBJ_PUT_CODE_BYTE(0x8C);
-                PUT_MODRM(&FIRST_ASM_OPERAND, SEGMENT_CODE(SECOND_ASM_OPERAND.base));
+                PUT_MODRM(&FIRST_OPERAND, SEGMENT_CODE(SECOND_OPERAND.base));
                 break;
             }
-            if (FIRST_ASM_OPERAND.base == REG_AX && SECOND_ASM_OPERAND.kind != OPK_REGISTER && SECOND_ASM_OPERAND.base == NO_REGISTER
-                && SECOND_ASM_OPERAND.index == NO_REGISTER) {
-                PUT_MODRM(&SECOND_ASM_OPERAND, 0x9A);   /* with the 6 that it adds A0h: MOV AL,address */
+            if (FIRST_OPERAND.base == REG_AX && SECOND_OPERAND.kind != OPK_REGISTER && SECOND_OPERAND.base == NO_REGISTER
+                && SECOND_OPERAND.index == NO_REGISTER) {
+                PUT_MODRM(&SECOND_OPERAND, 0x9A);   /* with the 6 that it adds A0h: MOV AL,address */
                 break;
             }
             code += 2;
-            modrm = REGISTER_CODE(FIRST_ASM_OPERAND.base) << 3;
+            modrm = REGISTER_CODE(FIRST_OPERAND.base) << 3;
         } else {
-            if (SECOND_ASM_OPERAND.base == REG_AX && FIRST_ASM_OPERAND.base == NO_REGISTER && FIRST_ASM_OPERAND.index == NO_REGISTER) {
-                PUT_MODRM(&FIRST_ASM_OPERAND, 0x9C);
+            if (SECOND_OPERAND.base == REG_AX && FIRST_OPERAND.base == NO_REGISTER && FIRST_OPERAND.index == NO_REGISTER) {
+                PUT_MODRM(&FIRST_OPERAND, 0x9C);
                 break;
             }
-            modrm = REGISTER_CODE(SECOND_ASM_OPERAND.base) << 3;
-            SECOND_ASM_OPERAND = FIRST_ASM_OPERAND;
+            modrm = REGISTER_CODE(SECOND_OPERAND.base) << 3;
+            SECOND_OPERAND = FIRST_OPERAND;
         }
         OBJ_PUT_CODE_BYTE(code);
-        PUT_MODRM(&SECOND_ASM_OPERAND, modrm);
+        PUT_MODRM(&SECOND_OPERAND, modrm);
         break;
     case OP_MOV_W:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE || SECOND_ASM_OPERAND.kind == OPK_OFFSET || SECOND_ASM_OPERAND.kind == OPK_SEGMENT) {
-            if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-                code = REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0xB8;
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE || SECOND_OPERAND.kind == OPK_OFFSET || SECOND_OPERAND.kind == OPK_SEGMENT) {
+            if (FIRST_OPERAND.kind == OPK_REGISTER) {
+                code = REGISTER_CODE(FIRST_OPERAND.base) + 0xB8;
                 OBJ_PUT_CODE_BYTE(code);
             } else {
                 OBJ_PUT_CODE_BYTE(0xC7);
-                PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+                PUT_MODRM(&FIRST_OPERAND, 0);
             }
             PUT_IMMEDIATE(1);
             break;
         }
         code = 0x89;
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
-            if (FIRST_ASM_OPERAND.base >= REG_ES && FIRST_ASM_OPERAND.base <= REG_SS) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
+            if (FIRST_OPERAND.base >= REG_ES && FIRST_OPERAND.base <= REG_SS) {
                 OBJ_PUT_CODE_BYTE(0x8E);
-                PUT_MODRM(&SECOND_ASM_OPERAND, SEGMENT_CODE(FIRST_ASM_OPERAND.base));
+                PUT_MODRM(&SECOND_OPERAND, SEGMENT_CODE(FIRST_OPERAND.base));
                 break;
             }
-            if (SECOND_ASM_OPERAND.kind == OPK_REGISTER && SECOND_ASM_OPERAND.base >= REG_ES && SECOND_ASM_OPERAND.base <= REG_SS) {
+            if (SECOND_OPERAND.kind == OPK_REGISTER && SECOND_OPERAND.base >= REG_ES && SECOND_OPERAND.base <= REG_SS) {
                 OBJ_PUT_CODE_BYTE(0x8C);
-                PUT_MODRM(&FIRST_ASM_OPERAND, SEGMENT_CODE(SECOND_ASM_OPERAND.base));
+                PUT_MODRM(&FIRST_OPERAND, SEGMENT_CODE(SECOND_OPERAND.base));
                 break;
             }
-            if (FIRST_ASM_OPERAND.base == REG_AX && SECOND_ASM_OPERAND.kind != OPK_REGISTER && SECOND_ASM_OPERAND.base == NO_REGISTER
-                && SECOND_ASM_OPERAND.index == NO_REGISTER) {
-                PUT_MODRM(&SECOND_ASM_OPERAND, 0x9B);
+            if (FIRST_OPERAND.base == REG_AX && SECOND_OPERAND.kind != OPK_REGISTER && SECOND_OPERAND.base == NO_REGISTER
+                && SECOND_OPERAND.index == NO_REGISTER) {
+                PUT_MODRM(&SECOND_OPERAND, 0x9B);
                 break;
             }
             code += 2;
-            modrm = REGISTER_CODE(FIRST_ASM_OPERAND.base) << 3;
+            modrm = REGISTER_CODE(FIRST_OPERAND.base) << 3;
         } else {
-            if (SECOND_ASM_OPERAND.base >= REG_ES && SECOND_ASM_OPERAND.base <= REG_SS) {
+            if (SECOND_OPERAND.base >= REG_ES && SECOND_OPERAND.base <= REG_SS) {
                 OBJ_PUT_CODE_BYTE(0x8C);
-                PUT_MODRM(&FIRST_ASM_OPERAND, SEGMENT_CODE(SECOND_ASM_OPERAND.base));
+                PUT_MODRM(&FIRST_OPERAND, SEGMENT_CODE(SECOND_OPERAND.base));
                 break;
             }
-            if (SECOND_ASM_OPERAND.base == REG_AX && FIRST_ASM_OPERAND.base == NO_REGISTER && FIRST_ASM_OPERAND.index == NO_REGISTER) {
-                PUT_MODRM(&FIRST_ASM_OPERAND, 0x9D);
+            if (SECOND_OPERAND.base == REG_AX && FIRST_OPERAND.base == NO_REGISTER && FIRST_OPERAND.index == NO_REGISTER) {
+                PUT_MODRM(&FIRST_OPERAND, 0x9D);
                 break;
             }
-            modrm = REGISTER_CODE(SECOND_ASM_OPERAND.base) << 3;
-            SECOND_ASM_OPERAND = FIRST_ASM_OPERAND;
+            modrm = REGISTER_CODE(SECOND_OPERAND.base) << 3;
+            SECOND_OPERAND = FIRST_OPERAND;
         }
         OBJ_PUT_CODE_BYTE(code);
-        PUT_MODRM(&SECOND_ASM_OPERAND, modrm);
+        PUT_MODRM(&SECOND_OPERAND, modrm);
         break;
     case OP_TEST_B:
     case OP_TEST_W:
         if (PUT_IMMEDIATE_FORM(insn, operation))
             break;
         OBJ_PUT_CODE_BYTE(operation->second_code);
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
-            PUT_MODRM(&SECOND_ASM_OPERAND, REGISTER_CODE(FIRST_ASM_OPERAND.base) << 3);
+        if (FIRST_OPERAND.kind == OPK_REGISTER)
+            PUT_MODRM(&SECOND_OPERAND, REGISTER_CODE(FIRST_OPERAND.base) << 3);
         else
-            PUT_MODRM(&FIRST_ASM_OPERAND, REGISTER_CODE(SECOND_ASM_OPERAND.base) << 3);
+            PUT_MODRM(&FIRST_OPERAND, REGISTER_CODE(SECOND_OPERAND.base) << 3);
         break;
     case OP_ADD_B_CARRY:
     case OP_ADD_W_CARRY:
@@ -707,18 +707,18 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         if (PUT_IMMEDIATE_FORM(insn, operation))
             break;
         code = operation->second_code;
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER) {
             OBJ_PUT_CODE_BYTE(code + 2);
-            PUT_MODRM(&SECOND_ASM_OPERAND, REGISTER_CODE(FIRST_ASM_OPERAND.base) << 3);
+            PUT_MODRM(&SECOND_OPERAND, REGISTER_CODE(FIRST_OPERAND.base) << 3);
         } else {
             OBJ_PUT_CODE_BYTE(code);
-            PUT_MODRM(&FIRST_ASM_OPERAND, REGISTER_CODE(SECOND_ASM_OPERAND.base) << 3);
+            PUT_MODRM(&FIRST_OPERAND, REGISTER_CODE(SECOND_OPERAND.base) << 3);
         }
         break;
     case OP_LEA:
     case OP_LDS:
     case OP_LES:
-        PUT_MODRM(&SECOND_ASM_OPERAND, REGISTER_CODE(FIRST_ASM_OPERAND.base) << 3);
+        PUT_MODRM(&SECOND_OPERAND, REGISTER_CODE(FIRST_OPERAND.base) << 3);
         break;
     case OP_SHL_B:
     case OP_SHL_W:
@@ -730,42 +730,42 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
     case OP_RCL_W:
     case OP_ROL_W:
     case OP_ROR_W:
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && SECOND_ASM_OPERAND.value != 1)
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE && SECOND_OPERAND.value != 1)
             code = 0xC0;
         else {
             code = 0xD0;
-            if (SECOND_ASM_OPERAND.kind != OPK_IMMEDIATE)
+            if (SECOND_OPERAND.kind != OPK_IMMEDIATE)
                 code += 2;
         }
         OBJ_PUT_CODE_BYTE(code + operation->second_code);
-        PUT_MODRM(&FIRST_ASM_OPERAND, operation->third_code);
-        if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && SECOND_ASM_OPERAND.value != 1)
-            OBJ_PUT_CODE_BYTE(SECOND_ASM_OPERAND.value);
+        PUT_MODRM(&FIRST_OPERAND, operation->third_code);
+        if (SECOND_OPERAND.kind == OPK_IMMEDIATE && SECOND_OPERAND.value != 1)
+            OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value);
         break;
     case OP_RETF:
     case OP_RET:
-        if (SECOND_ASM_OPERAND.kind != OPK_NONE) {
+        if (SECOND_OPERAND.kind != OPK_NONE) {
             OBJ_PUT_CODE_BYTE(operation->second_code);
-            OBJ_PUT_CODE_WORD(SECOND_ASM_OPERAND.value);
+            OBJ_PUT_CODE_WORD(SECOND_OPERAND.value);
         } else
             OBJ_PUT_CODE_BYTE(operation->third_code);
         break;
     case OP_CALL_NEAR_PTR:
     case OP_CALL_FAR_PTR:
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER)
-            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_ASM_OPERAND.base) + 0xD0);
+        if (FIRST_OPERAND.kind == OPK_REGISTER)
+            OBJ_PUT_CODE_BYTE(REGISTER_CODE(FIRST_OPERAND.base) + 0xD0);
         else
-            PUT_MODRM(&FIRST_ASM_OPERAND, operation->second_code);
+            PUT_MODRM(&FIRST_OPERAND, operation->second_code);
         break;
     case OP_CALL_NEAR:
-        symbol = FIRST_ASM_OPERAND.symbol;
+        symbol = FIRST_OPERAND.symbol;
         OBJ_PUT_CODE_BYTE(0xE8);
         ADD_NEAR_CALL_FIXUP(symbol);
         OBJ_PUT_CODE_WORD(0);
         break;
     case OP_CALL_FAR:
-        symbol = FIRST_ASM_OPERAND.symbol;
-        if (MEMORY_MODEL && (!symbol || SYMBOL_CLASS(FIRST_ASM_OPERAND.symbol) == SC_EXTERN || SYMBOL_SEGMENT(symbol) != CODE_FUNCTION.segment)) {
+        symbol = FIRST_OPERAND.symbol;
+        if (MEMORY_MODEL && (!symbol || SYMBOL_CLASS(FIRST_OPERAND.symbol) == SC_EXTERN || SYMBOL_SEGMENT(symbol) != CODE_FUNCTION.segment)) {
             OBJ_PUT_CODE_BYTE(0x9A);
             ADD_FAR_CALL_FIXUP(symbol);
             OBJ_PUT_CODE_WORD(0);
@@ -810,27 +810,27 @@ static int near pascal PUT_IMMEDIATE_FORM(int insn, struct Operation far *operat
 {
     int form;
 
-    switch (SECOND_ASM_OPERAND.kind) {
+    switch (SECOND_OPERAND.kind) {
     case OPK_OFFSET:
     case OPK_SEGMENT:
     case OPK_IMMEDIATE:
         /* match: the same test twice, perhaps once for AX and once for AL, which have the same number */
-        if (FIRST_ASM_OPERAND.kind == OPK_REGISTER && (FIRST_ASM_OPERAND.base == REG_AX || FIRST_ASM_OPERAND.base == REG_AX)) {
+        if (FIRST_OPERAND.kind == OPK_REGISTER && (FIRST_OPERAND.base == REG_AX || FIRST_OPERAND.base == REG_AX)) {
             OBJ_PUT_CODE_BYTE(operation->third_code);
             form = operation->second_code & 1;
         } else {
-            form = SECOND_ASM_OPERAND.value & 0xFF80;
-            if (SECOND_ASM_OPERAND.kind == OPK_IMMEDIATE && (operation->flags & 0x8000L) && (form == 0 || form == -128))
+            form = SECOND_OPERAND.value & 0xFF80;
+            if (SECOND_OPERAND.kind == OPK_IMMEDIATE && (operation->flags & 0x8000L) && (form == 0 || form == -128))
                 form = 2;               /* a byte that is made a word with its sign */
             else
                 form = 0;
             form = form + (operation->second_code & 1);
             if (insn >= OP_TEST_B) {
                 OBJ_PUT_CODE_BYTE(form + 0xF6);
-                PUT_MODRM(&FIRST_ASM_OPERAND, 0);
+                PUT_MODRM(&FIRST_OPERAND, 0);
             } else {
                 OBJ_PUT_CODE_BYTE(form + 0x80);
-                PUT_MODRM(&FIRST_ASM_OPERAND, operation->second_code & 0xFFFE);
+                PUT_MODRM(&FIRST_OPERAND, operation->second_code & 0xFFFE);
             }
         }
         PUT_IMMEDIATE(form);
@@ -839,26 +839,26 @@ static int near pascal PUT_IMMEDIATE_FORM(int insn, struct Operation far *operat
     return 0;
 }
 
-/* the constant SECOND_ASM_OPERAND; a number is a byte unless is_word is 1 */
+/* the constant SECOND_OPERAND; a number is a byte unless is_word is 1 */
 static void near pascal PUT_IMMEDIATE(int is_word)
 {
-    switch (SECOND_ASM_OPERAND.kind) {
+    switch (SECOND_OPERAND.kind) {
     case OPK_IMMEDIATE:
-        OBJ_PUT_CODE_BYTE(SECOND_ASM_OPERAND.value);
+        OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value);
         if (is_word == 1)
-            OBJ_PUT_CODE_BYTE(SECOND_ASM_OPERAND.value >> 8);
+            OBJ_PUT_CODE_BYTE(SECOND_OPERAND.value >> 8);
         break;
     case OPK_OFFSET:
-        ADD_OFFSET_FIXUP(SECOND_ASM_OPERAND.symbol);
-        OBJ_PUT_CODE_WORD(SECOND_ASM_OPERAND.value);
+        ADD_OFFSET_FIXUP(SECOND_OPERAND.symbol);
+        OBJ_PUT_CODE_WORD(SECOND_OPERAND.value);
         break;
     case OPK_MEMORY:
-        if (SECOND_ASM_OPERAND.symbol)
-            ADD_OFFSET_FIXUP(SECOND_ASM_OPERAND.symbol);
-        OBJ_PUT_CODE_WORD(SECOND_ASM_OPERAND.value);
+        if (SECOND_OPERAND.symbol)
+            ADD_OFFSET_FIXUP(SECOND_OPERAND.symbol);
+        OBJ_PUT_CODE_WORD(SECOND_OPERAND.value);
         break;
     default:
-        ADD_SEGMENT_FIXUP(SECOND_ASM_OPERAND.symbol);
+        ADD_SEGMENT_FIXUP(SECOND_OPERAND.symbol);
         OBJ_PUT_CODE_WORD(0);
     }
 }
