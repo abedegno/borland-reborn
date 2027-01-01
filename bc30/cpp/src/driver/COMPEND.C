@@ -136,7 +136,7 @@ static void near pascal FINISH_SYMBOLS(void)
             }
             RESERVE_VARIABLE(symbol);
             break;
-        case SC_ENUM_CONST:             /* or a const variable whose value is known: it is only stored when it is needed */
+        case SC_KNOWN_CONST:             /* or a const variable whose value is known: it is only stored when it is needed */
             variable = symbol->owner;
             if (!(variable->flags & SYMF_USED))
                 continue;

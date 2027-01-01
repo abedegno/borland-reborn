@@ -14,7 +14,7 @@ static char unused_18[24];
 struct FunctionState FUNCTION_STATE;     /* of the function that is being compiled */
 int PARAMETER_DEPTH;
 static char unused_4C[0x4C];
-int AT_FILE_LEVEL;
+int COMMON_SEGMENTS;
 static char unused_18_2[24];
 byte DECL_INLINE;
 byte NO_TYPE_GIVEN;

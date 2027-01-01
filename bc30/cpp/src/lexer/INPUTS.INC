@@ -949,7 +949,7 @@ position_add:	xor	dx, dx
 		ret
 file_position	endp
 
-; the same while the input is being read. Nothing calls it.
+; the same while the input is being read. Nothing in CPP.EXE calls it.
 file_position_es	proc	near
 		push	ds
 		push	bx

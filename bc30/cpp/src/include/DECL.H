@@ -99,7 +99,7 @@ struct Declaration {
     char w2[2];
     NAME name;                          /* 4h: 0 when there is none */
     int line, file;                     /* 8h: where the name stands */
-    void far *scope;                    /* Ch */
+    unsigned long position;             /* Ch */
     byte param_list;                    /* 10h: PARAMS_..., of the parameter list read last */
     TYPE qualifier;                     /* 11h: what stands before :: */
     byte name_kind;                     /* 15h: NAME_... */

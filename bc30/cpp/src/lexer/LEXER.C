@@ -25,7 +25,7 @@ unsigned NAME_LIMIT_WORD;
 unsigned BODY_LENGTH;
 static char unused_14[14];              /* static char unused_...: variables of the compiler that CPP.EXE does not use */
 NAME FOUND_NAME;
-void far *TOKEN_SCOPE;
+unsigned long LINE_POSITION;            /* in the source file, where the line begins */
 NAME BLANK_NAME, TEMPORARY_NAME, MAIN_NAME, TEMPLATE_NAME, THUNK_NAME;
 unsigned NAME_SUM;
 unsigned NAME_LENGTH;

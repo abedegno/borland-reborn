@@ -36,6 +36,7 @@
 #define MSG_TEMPLATE_MISUSED    0x54    /* Invalid use of template '%s' */
 #define MSG_TYPEDEF_MISUSED     0x56    /* Improper use of typedef '%s' */
 #define MSG_CHAR_CONSTANT_LENGTH 0x64    /* Character constant must be one or two characters long */
+#define MSG_CANNOT_EXECUTE      0x66    /* Unable to execute command '%s' */
 #define MSG_CONFLICTING_MODIFIERS 0x6A    /* Conflicting type modifiers */
 #define MSG_NOT_A_PARAMETER     0x74    /* '%s' cannot start a parameter declaration */
 #define MSG_DEFAULT_USES_LOCAL  0x79    /* Default expression may not use local variables */
@@ -43,9 +44,12 @@
 #define MSG_TOO_MANY_TYPES      0x8D    /* Too many types in declaration */
 #define MSG_EOF_IN_CONDITIONAL  0x94    /* Unexpected end of file in conditional started on line %d */
 #define MSG_EXPRESSION_SYNTAX   0x95    /* Expression syntax */
+#define MSG_TOO_FEW_PARAMETERS  0x98    /* Too few parameters in call */
 #define MSG_FILE_NOT_FOUND      0x9A    /* Could not find file '%s' */
 #define MSG_FILE_NAME_TOO_LONG  0x9B    /* File name too long */
 #define MSG_CANNOT_OPEN_INCLUDE 0xA5    /* Unable to open include file '%s' */
+#define MSG_CANNOT_CREATE_LN    0xAB    /* Unable to create turboc.$ln */
+#define MSG_EXTRA_PARAMETER     0xB4    /* Extra parameter in call */
 #define MSG_TOO_MANY            0xB6    /* Too many error or warning messages */
 #define MSG_MULTIPLE_DECLARATION 0xBC    /* Multiple declaration for '%s' */
 #define MSG_COMMA_EXPECTED      0xC8    /* , expected */
@@ -57,8 +61,10 @@
 #define MSG_MISSING_BRACKET     0xE3    /* %s missing ] */
 #define MSG_PARENTHESIS_EXPECTED 0xE6    /* ) expected */
 #define MSG_CONSTANT_REQUIRED   0xE9    /* Constant expression required */
+#define MSG_CALL_OF_NONFUNCTION 0xEA    /* Call of nonfunction */
 #define MSG_CONSTANT_TOO_LARGE  0xF8    /* Numeric constant too large */
 #define MSG_OVERLAYS_NEED_FAR_CODE 0x102   /* Overlays only supported in medium, large, and huge memory models */
+#define MSG_PARAMETER_MISMATCH  0x103    /* Type mismatch in parameter %d in call to '%s' */
 #define MSG_NONPORTABLE_POINTER_ERROR 0x108 /* Nonportable pointer conversion */
 #define MSG_POINTER_TO_REFERENCE 0x109    /* Cannot define a pointer or reference to a reference */
 #define MSG_ABSTRACT_CLASS      0x10A    /* Cannot create instance of abstract class '%s' */
@@ -76,6 +82,7 @@
 #define MSG_MODEL_NOT_FOR_WINDOWS 0x141    /* Cannot use tiny or huge memory model with Windows */
 #define MSG_AMBIGUOUS_OPERATORS 0x142    /* Ambiguous operators need parentheses */
 #define MSG_POSSIBLY_ASSIGNMENT 0x143    /* Possibly incorrect assignment */
+#define MSG_NO_PROTOTYPE        0x147    /* Call to function with no prototype */
 #define MSG_CONSTANT_IS_LONG    0x149    /* Constant is long */
 #define MSG_CONDITION_IS_ALWAYS 0x14A    /* Condition is always %s */
 #define MSG_DECLARED_NOT_USED   0x14B    /* '%s' is declared but never used */
@@ -90,6 +97,8 @@
 #define MSG_OLD_STYLE_FUNCTION  0x161    /* Style of function definition is now obsolete */
 #define MSG_ILL_FORMED_PRAGMA   0x164   /* Ill-formed pragma */
 #define MSG_NONPORTABLE_POINTER 0x167   /* Nonportable pointer conversion */
+#define MSG_TEMPORARY_USED      0x16A    /* Temporary used for parameter '%s' */
+#define MSG_STRUCT_BY_VALUE     0x16E    /* Structure passed by value */
 #define MSG_NONPORTABLE_COMPARISON 0x16F    /* Nonportable pointer comparison */
 #define MSG_SUSPICIOUS_POINTER  0x170   /* Suspicious pointer conversion */
 #define MSG_UNDEFINED_STRUCT_WARNING 0x172  /* Undefined structure '%s' */

@@ -30,6 +30,14 @@ number_hex_refill:
 		call	refill
 		pop	di
 		pop	bx
+ifdef BCC
+		jmp	short number_hex_check
+number_hex_wrong:
+		push	ax
+		mov	ax, MSG_BAD_NUMBER
+		call	report_with_cx
+		pop	ax
+endif
 		jmp	short number_hex_digit
 read_number	proc	near
 		mov	di, es:TEXT_POINTER
@@ -52,6 +60,24 @@ number_hex:	mov	es:KEEP_NEXT_NAME, 0
 		stosb
 number_hex_first:
 		next_char	number_hex_refill
+ifdef BCC
+number_hex_check:				; 0x without a digit is an error
+		mov	bx, es:CLASS_TABLE
+		cmp	bx, offset DGROUP:CHAR_CLASSES
+		jne	number_hex_digit
+		add	bx, ax
+		mov	bl, ss:[bx]
+		cmp	bl, C_DIGIT
+		je	number_hex_digit
+		cmp	bl, C_LETTER
+		jne	number_hex_wrong
+		mov	bl, al
+		and	bl, not ('a'-'A')
+		cmp	bl, 'A'
+		jb	number_hex_wrong
+		cmp	bl, 'F'
+		ja	number_hex_wrong
+endif
 number_hex_digit:
 		mov	cx, 16
 number_begin:	xor	bx, bx

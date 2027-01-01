@@ -1,13 +1,24 @@
 /* segment: 7 at 103D */
-/* in BCC: 32 at 0939 */
+/* in BCC: 32 at 0847 */
+/* opts: -d */
 /* PREPFILE.C: writing out the tokens of a file; errors about names and tokens, and going on after an error; and the pointer types
-   that C++ needs for functions the compiler calls itself.  One file, because TLINK's relocations for all of it are one list. */
+   that C++ needs for functions the compiler calls itself.  In the compiler this is the top level: it reads the
+   declarations of the file.  One file, because TLINK's relocations for all of it are one list. */
 #include "TREES.H"
 #include "CPP.H"
 #include "TOKEN.H"
 #include "DIAG.H"
+#ifdef BCC
+#include "OPTIONS.H"
+#include "MEMORY.H"
+#include "INPUT.H"
+#include "RTL.H"
+#include "DECL.H"
+#include "COMPILER.H"
+#include "CPPFILE.H"
+#endif
 
-extern int AT_FILE_LEVEL;
+extern int COMMON_SEGMENTS;
 extern char near *TOKEN_TEXTS[];        /* by TOK_... */
 extern char NUMBER_TEXT[];              /* the number as it was written */
 extern void far *LITERAL_SOURCE;
@@ -27,14 +38,19 @@ extern TYPE NEAR_TO_NEAR_POINTER, FAR_TO_NEAR_POINTER, NEAR_TO_FAR_POINTER, FAR_
 #define POINTER_NEAR    8
 #define POINTER_FAR     9
 
+#ifndef BCC
 TYPE far pascal MAKE_POINTER_TYPE(TYPE target, int attributes, void far *base, byte reach);
+#endif
 
 void far pascal RESET_MESSAGES(void);
 void far pascal INIT_CPP_TYPES(void);
 
+#ifdef BCC
+#include "TOPLEVEL.INC"
+#else
 void far pascal BEGIN_FILE(void)
 {
-    AT_FILE_LEVEL = 1;
+    COMMON_SEGMENTS = 1;
     BEGIN_OUTPUT();
     NEXT_TOKEN();
     INIT_DECLARATIONS();
@@ -48,7 +64,7 @@ static void near pascal END_FILE(void)
     FREE_DECLARATIONS();
 }
 
-void far pascal PREPROCESS_FILE(void)
+void far pascal PROCESS_FILE(void)
 {
     int c;
 
@@ -100,6 +116,7 @@ void far cdecl REPORT_AND_SKIP(int message)
         MESSAGE_LINE = TOKEN.line;
     }
 }
+#endif
 
 void far cdecl REPORT_TEXT_AND_SKIP(int message, char far *text)
 {
@@ -150,6 +167,9 @@ void far cdecl REPORT_NAME_WARNING(int message, NAME name)
     REPORT_WARNING(message, name->text);
 }
 
+#ifdef BCC
+#include "BUILTINS.INC"
+#else
 void far pascal INIT_CPP_TYPES(void)
 {
     VOID_POINTER = MAKE_POINTER_TYPE(BASIC_TYPES[TK_VOID], 0, 0, POINTER_DEFAULT);
@@ -162,6 +182,7 @@ void far pascal INIT_CPP_TYPES(void)
     FAR_TO_NEAR_POINTER = MAKE_POINTER_TYPE(CHAR_NEAR_POINTER, 0, 0, POINTER_FAR);
     NEAR_TO_NEAR_POINTER = MAKE_POINTER_TYPE(CHAR_NEAR_POINTER, 0, 0, POINTER_NEAR);
 }
+#endif
 
 void far pascal RESET_MESSAGES(void)
 {

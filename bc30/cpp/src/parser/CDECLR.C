@@ -36,7 +36,7 @@ byte DECLARATOR_CONTEXT;                /* IN_NEW, IN_NEW_BARE or something else
 DECLARATOR UNUSED_DECLARATORS;          /* to be used again */
 extern int PARAMETER_DEPTH;
 extern struct Param far *OLD_STYLE_PARAMS;
-extern void far *TOKEN_SCOPE;
+extern unsigned long LINE_POSITION;
 
 static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level);
 static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed);
@@ -117,7 +117,7 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
             else if (CPLUSPLUS && declarator->flags & TA_HUGE_ARRAY) {
                 for (element = type; element->kind == TK_ARRAY; element = element->target)
                     ;
-                if (element->kind == TK_STRUCT && !(AS_STRUCT(element)->flags & STF_HUGE)) {
+                if (element->kind == TK_STRUCT && !(AS_STRUCT(element)->flags & STF_FAR_THIS)) {
                     REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
                     declarator->flags &= ~TA_HUGE_ARRAY;
                 }
@@ -214,7 +214,7 @@ TYPE far pascal BIND_DECLARATOR(DECLARATOR declarator, TYPE type)
                 this_qualifiers = declarator->this_qualifiers;
                 if (type->kind == TK_FUNCTION) {
                     if (declarator->owner->kind == TK_STRUCT)
-                        distance = AS_STRUCT(declarator->owner)->flags & (STF_HUGE | STF_FAR) ? THIS_FAR : THIS_NEAR;
+                        distance = AS_STRUCT(declarator->owner)->flags & (STF_FAR_THIS | STF_FAR_OBJECT) ? THIS_FAR : THIS_NEAR;
                     else
                         distance = MODEL_FAR_DATA || DS_IS_NOT_SS ? THIS_FAR : THIS_NEAR;
                     this_type = MAKE_POINTER_TYPE(declarator->owner, this_qualifiers & 3, 0, distance);
@@ -416,7 +416,7 @@ pointer:
                 }
             }
             if (TOKEN.kind == TOK_QUALIFIED_IDENT || next == TOK_SCOPE) {
-                READ_QUALIFIED_NAME(0);
+                PARSE_QUALIFIED_NAME(0);
                 if (TOKEN.value.qualified.kind == TOK_STAR) {
                     TYPE owner;
                     int qualifiers;
@@ -484,7 +484,7 @@ pointer:
         DECLARATION.name = TOKEN.value.name;
         DECLARATION.line = TOKEN.line;
         DECLARATION.file = TOKEN.file;
-        DECLARATION.scope = TOKEN_SCOPE;
+        DECLARATION.position = LINE_POSITION;
         NEXT_TOKEN();
         declarator = NEW_DECLARATOR(0, 0L, 0, 0, 0, modifiers);
     } else if (CPLUSPLUS && level >= 0) {

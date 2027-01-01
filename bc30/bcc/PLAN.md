@@ -1,7 +1,7 @@
 # bc30/bcc: Borland C++ 3.0's BCC.EXE, the plan
 
 631,487 bytes, a program for Borland's DOS extender in 69 segments: 476 KB of code in 1,687 functions, and 42 KB of data. Step 1 below
-has begun. What is known comes from [tools/survey.py](tools/survey.py), which takes half a minute:
+is done. What is known comes from [tools/survey.py](tools/survey.py), which takes half a minute:
 
 | Code | Bytes | Share | What it means |
 |---|---|---|---|
@@ -28,15 +28,16 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
 
 1. Let [../cpp/tools/match.py](../cpp/tools/match.py) compare with `BCC` too, and match the files that `CPP` has. They give the record layouts, the
    addresses of the variables and the names of the functions that everything else calls. `CPP.EXE` has to stay byte-identical.
-   Where this stands:
-   - Equal in both programs: the lexer with all pragmas, messages, memory, types, tokens that are looked at early or kept to be read again
-     (`src/lexer/TOKSTRM.C`), constants, object output, and the small files of the start. 26 files.
-   - Equal in part: `EXPRPOOL`, `SIMPLIFY`, `ASSIGN`, `EXPRPARS`, `CDECLR`, `DECLSPEC`, `DRIVER`, `SEGNAMES`, `CONFIG`, `COMPEND`, `CPPMAIN`, `PREPFILE`, `TEXTS`.
-     What is missing in them is mostly C++ and code generation that `CPP` leaves out.
-   - Hardly begun: `OPTIONS` and `SCANNER`.
-   - `BCC` has `TYPEREC`, `TYPECOMP` and `TYPESIZE` as one file: calls between them are near ones there. `src/types/TYPES.C` includes the three.
-   - How to work: a line `in BCC: SEGMENT at OFFSET` in the source, `#ifdef BCC` for the differences, declarations that only the compiler has in
-     `src/include/COMPILER.H`, and `cpp/tools/match.py --bcc FILE --plain --dis all`. `--update --parts` records the names of the functions that are equal.
+   Done, except for one instruction:
+   - All files that `CPP` has are equal in both programs, with the parts that only the compiler has: 41 files, 429 functions, 113 KB of code.
+   - Open: `READ_CONFIG_AND_ARGS` in `CONFIG` (34:0082). Borland pushes the address of the default name of the header file as a constant, and ours reads it back
+     from the variable, which is one byte longer.
+   - Larger parts that only the compiler has are in `src`: `driver/TOPLEVEL.INC` and `BUILTINS.INC`, `expr/*.INC`, `lexer/PRAGMA.INC`, `STRINGS.INC` and
+     `TOKSTRM.C`, `parser/TAGS.INC` and `DECLARE.INC`, `types/TYPES.C`. Their headers are `include/COMPILER.H`, `CPPEXPR.H` and `CPPFILE.H`.
+   - `symbols.tsv` has the names of 781 functions and variables. Those of files that are not written yet come from how they are called; check them when the file is done.
+     A name with an address in it (`FLAG_7CCC`, `sub_29_282B`) is one whose meaning is not known.
+   - How to work: a line `in BCC: SEGMENT at OFFSET` in the source, `#ifdef BCC` for the differences, and `cpp/tools/match.py --bcc FILE --plain --dis all`.
+     `--update --parts` records the names of the functions that are equal.
 2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
 3. The back end from 2.0's source, file by file. The parts are independent once the records of the code nodes are known.
 4. C++ and the statements.

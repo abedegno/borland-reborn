@@ -8,19 +8,6 @@
 #include "COMPILER.H"
 #endif
 
-/* by EOP_...: assignments, ++ and --, calls, and what evaluates an operand only sometimes */
-byte OPERATOR_HAS_EFFECT[] = {
-    1, 0, 0, 0, 0, 0, 0, 0,        /* 00 */
-    0, 0, 0, 0, 0, 0, 0, 0,        /* 08 */
-    0, 0, 0, 1, 1, 1, 1, 1,        /* 10 */
-    1, 1, 1, 1, 1, 1, 0, 0,        /* 18 */
-    0, 0, 0, 0, 1, 1, 1, 0,        /* 20 */
-    1, 1, 1, 1, 0, 0, 0, 0,        /* 28 */
-    0, 0, 0, 0, 0, 0, 0, 0,        /* 30 */
-    0, 0, 1, 0, 1, 1, 1, 0,        /* 38 */
-    0, 0, 0, 0, 0, 0, 0, 0         /* 40 */
-};
-
 #ifdef BCC
 /* by EOP_...: how the value of an operator is made with fewer bytes */
 #define NARROW_CAST     1               /* only afterwards */
@@ -38,9 +25,36 @@ static byte NARROWING[] = {
     1, 1, 0x10, 0x20, 1, 1, 1, 1,  /* 28 */
     1, 0x30, 0x30, 0x30, 1, 1, 1, 1, /* 30 */
     1, 1, 1, 3, 1, 1, 1, 1,        /* 38 */
-    1, 1, 1, 4, 1, 1, 1, 1         /* 40 */
+    1                              /* 40 */
+};
+/* by EOP_...: how many bytes of an operator are needed to know whether it is 0; NARROW_... again, and: */
+#define NEEDED_LEFT     0x40            /* as many as of its operands */
+#define NEEDED_RIGHT    0x80
+static byte KIND_NEEDED[] = {
+    1, 1, 4, 1, 1, 1, 1, 1,        /* 00 */
+    1, 1, 1, 1, 1, 1, 1, 0x40,     /* 08 */
+    0xC0, 0xC0, 0xC0, 1, 1, 1, 1, 1, /* 10 */
+    1, 1, 1, 1, 1, 1, 1, 1,        /* 18 */
+    1, 1, 1, 1, 1, 1, 0x80, 0xC0,  /* 20 */
+    1, 1, 0x40, 0x80, 1, 1, 1, 1,  /* 28 */
+    1, 0xC0, 0xC0, 0xC0, 1, 1, 1, 1, /* 30 */
+    1, 1, 1, 3, 1, 1, 1, 1,        /* 38 */
+    1                              /* 40 */
 };
 #endif
+
+/* by EOP_...: assignments, ++ and --, calls, and what evaluates an operand only sometimes */
+byte OPERATOR_HAS_EFFECT[] = {
+    1, 0, 0, 0, 0, 0, 0, 0,        /* 00 */
+    0, 0, 0, 0, 0, 0, 0, 0,        /* 08 */
+    0, 0, 0, 1, 1, 1, 1, 1,        /* 10 */
+    1, 1, 1, 1, 1, 1, 0, 0,        /* 18 */
+    0, 0, 0, 0, 1, 1, 1, 0,        /* 20 */
+    1, 1, 1, 1, 0, 0, 0, 0,        /* 28 */
+    0, 0, 0, 0, 0, 0, 0, 0,        /* 30 */
+    0, 0, 1, 0, 1, 1, 1, 0,        /* 38 */
+    0, 0, 0, 0, 0, 0, 0, 0         /* 40 */
+};
 
 int UNEVALUATED;                        /* in an operand that is not computed (probably) */
 int PARSE_STATE;
@@ -140,7 +154,7 @@ EXPR far pascal MAKE_SYMBOL_NODE(SYMBOL symbol)
     case SC_EXTERN:
     case SC_STATIC:
     case SC_BLOCK_STATIC:
-    case SC_ENUM_CONST:
+    case SC_KNOWN_CONST:
         return MAKE_NAME_NODE(EOP_SYMBOL, symbol);
     case SC_PARAM:
         if (PARSE_STATE)
@@ -151,9 +165,9 @@ EXPR far pascal MAKE_SYMBOL_NODE(SYMBOL symbol)
             return REPORT_EXPR_ERROR(MSG_DEFAULT_USES_LOCAL);
         return MAKE_NAME_NODE(EOP_PARAM, symbol);
 #ifndef BCC
-    case SC_REGISTER:
+    case SC_ENUM_CONST:
 #else
-    case SC_REGISTER:
+    case SC_ENUM_CONST:
         if (symbol->flags & 0x200 && CPLUSPLUS)
             CHECK_ACCESS(symbol, 0);
 #endif
@@ -260,8 +274,8 @@ static void near pascal TAKE_SEGMENT_HALF(EXPR value, int from, int to)
 /* computes a value with the smaller type that it is converted to, where that gives the same result */
 static EXPR near pascal NARROW_EXPR(EXPR value, int kind)
 {
-    EXPR inner;
     int how;
+    EXPR inner;
     register int inner_kind;
 
 again:
@@ -287,15 +301,17 @@ again:
         value = inner;
         goto again;
     default:
-        if (how & NARROW_LEFT)
+        if ((byte) (how & NARROW_LEFT))
             value->left.expr = NARROW_EXPR(value->left.expr, kind);
-        if (how & NARROW_RIGHT)
+        if ((byte) (how & NARROW_RIGHT))
             value->right.expr = NARROW_EXPR(value->right.expr, kind);
     }
     value->kind = kind;
     value->type = BASIC_TYPES[kind];
     return value;
 }
+
+#include "EXPRPOOL.INC"
 #endif
 
 /* the value as one of another type: the change is made here where it can be, and is a cast otherwise */
@@ -430,14 +446,12 @@ static SYMBOL near pascal FUNCTION_BEHIND(SYMBOL intrinsic)
 {
     SYMBOL function;
     char name[64];
-    register char _ss *end;
-    register unsigned length;
+    unsigned length;
 
     STRING_COPY(name, intrinsic->name->text);
     length = STRING_LENGTH(name);
-    if (name[0] == '_' && name[1] == '_' && *(end = (char _ss *) name + (length - 2)) == '_' &&
-        *((char _ss *) name + (length - 1)) == '_') {
-        *end = 0;
+    if (name[0] == '_' && name[1] == '_' && ((char _ss *) name)[length - 2] == '_' && ((char _ss *) name)[length - 1] == '_') {
+        ((char _ss *) name)[length - 2] = 0;
         _SI = (unsigned) (name + 2);
         function = FIND_IN_SCOPE(FIND_NAME(), 0, GLOBAL_SCOPE);
         if (function && TYPES_COMPATIBLE(function->type, intrinsic->type, 0))
@@ -662,14 +676,16 @@ again:
             left = node->left.expr;
             if (left->op == EOP_SYMBOL || left->op == EOP_AUTO || left->op == EOP_PARAM) {
                 symbol = left->left.symbol;
-                if (symbol->type->kind == TK_FUNCTION && symbol->storage == SC_INTRINSIC) {
-                    node->left.expr = left = REJECT_INTRINSIC(left);
-                    symbol = left->left.symbol;
-                }
+                if (symbol->type->kind == TK_FUNCTION) {
+                    if (symbol->storage == SC_INTRINSIC) {
+                        node->left.expr = left = REJECT_INTRINSIC(left);
+                        symbol = left->left.symbol;
+                    }
 #ifdef BCC
-                else if (CPLUSPLUS)
-                    NEED_FUNCTION(symbol);
+                    else if (CPLUSPLUS)
+                        NEED_FUNCTION(symbol);
 #endif
+                }
                 symbol->flags |= SYMF_WARNED | SYMF_USED | SYMF_ADDRESSED;
             }
             if (left->kind == TK_ARRAY) {
@@ -727,6 +743,7 @@ mark:
     MARK_USES(node);
 }
 
+#ifndef BCC                             /* which has it in another file */
 int far pascal IS_NULL_POINTER(EXPR node)
 {
 again:
@@ -738,3 +755,4 @@ again:
     }
     return 0;
 }
+#endif

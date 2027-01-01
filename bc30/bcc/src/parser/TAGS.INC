@@ -10,7 +10,7 @@ static SYMBOL near pascal TYPE_SYMBOL(SYMBOL symbol, int warn)
         if (symbol->storage == SC_TYPEDEF || symbol->storage == SC_TAG)
             return symbol;
         if (symbol->storage == SC_TEMPLATE) {
-            READ_QUALIFIED_NAME(0);
+            PARSE_QUALIFIED_NAME(0);
             if (TOKEN.value.qualified.kind == TOK_IDENT) {
                 symbol = TOKEN.value.qualified.symbol;
                 if (!symbol)
@@ -58,7 +58,7 @@ static TYPE near pascal PARSE_ENUM(void)
 
     if (NEXT_TOKEN() == TOK_IDENT) {
         if (CPLUSPLUS && PEEK_TOKEN() == TOK_SCOPE) {
-            READ_QUALIFIED_NAME(0);
+            PARSE_QUALIFIED_NAME(0);
             if (TOKEN.value.qualified.kind == TOK_NONE) {
                 REPORT_AND_SKIP(0);
                 return 0;
@@ -121,8 +121,8 @@ out_of_range:
                     REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
                 value++;
             }
-            symbol = READING_MEMBERS ? DECLARE_MEMBER(name, 0, SC_REGISTER, type, SYMF_USED | SYMF_WARNED) :
-                DECLARE_SYMBOL(name, CURRENT_SCOPE, 0, SC_REGISTER, type, 0, SYMF_USED | SYMF_WARNED);
+            symbol = READING_MEMBERS ? DECLARE_MEMBER(name, 0, SC_ENUM_CONST, type, SYMF_USED | SYMF_WARNED) :
+                DECLARE_SYMBOL(name, CURRENT_SCOPE, 0, SC_ENUM_CONST, type, 0, SYMF_USED | SYMF_WARNED);
             if (last)
                 last->next = symbol;
             else
@@ -252,14 +252,14 @@ modifiers_read:
     }
     name = 0;
     if (TOKEN.kind == TOK_IDENT) {
-        if (KEEP_PLACES && !NESTED_BODIES) {
+        if (BROWSER_INFO && !NESTED_BODIES) {
             file = SOURCE_FILE_NUMBER();
             line = MESSAGE_LINE;
         }
         if (CPLUSPLUS) {
             next = PEEK_TOKEN();
             if (next == TOK_SCOPE) {
-                READ_QUALIFIED_NAME(0);
+                PARSE_QUALIFIED_NAME(0);
                 if (TOKEN.value.qualified.kind == TOK_NONE) {
                     REPORT_AND_SKIP(0);
                     return 0;
@@ -373,7 +373,7 @@ known_with_body:
             } else if ((flags & (STF_UNION | STF_CLASS)) != (old & (STF_UNION | STF_CLASS)))
                 REPORT_NAME_ERROR(MSG_REDECLARED_TYPE, name);
         }
-        if (KEEP_PLACES && !NESTED_BODIES) {
+        if (BROWSER_INFO && !NESTED_BODIES) {
             symbol->w1A = file;
             symbol->w1C = line;
         }

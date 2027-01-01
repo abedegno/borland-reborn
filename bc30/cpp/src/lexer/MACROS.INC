@@ -562,7 +562,11 @@ store_measured:	mov	its_names_size, ax
 		inc	ax
 		jne	store_compare
 store_new:	mov	ax, BODY_LENGTH
+ifdef BCC
+		add	ax, 3
+else
 		add	ax, 2
+endif
 		add	ax, its_names_size
 		les	di, KEEP_NEXT
 		add	ax, di
@@ -570,6 +574,10 @@ store_new:	mov	ax, BODY_LENGTH
 		cmp	ax, KEEP_END
 		ja	store_new_chunk
 		mov	word ptr KEEP_NEXT, ax
+ifdef BCC
+		mov	al, KEEP_MACRO
+		stosb
+endif
 		mov	cx, BODY_LENGTH
 		push	ds
 		push	di

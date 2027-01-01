@@ -1,13 +1,17 @@
 /* segment: 1 at 0377 */
 /* in BCC: 2 at 0000 */
-/* opts: -B */
-/* CPPMAIN.C: main, the ways out of the program, and a few helpers */
+/* opts: -B -d */
+/* CPPMAIN.C: main, the ways out of the program, and a few helpers. In the compiler also the start of TASM and TLINK. */
 #include "TREES.H"
 #include "CPP.H"
 #include "DIAG.H"
 #include "MEMORY.H"
 #include "FILES.H"
 #include "OPTIONS.H"
+#ifdef BCC
+#include "RTL.H"
+#include "COMPILER.H"
+#endif
 
 #define FP_OFF(pointer)         ((unsigned) (pointer))
 
@@ -28,6 +32,9 @@ static char unused_8[8];                /* variables of the compiler */
 void far *SAVED_INT18_VECTOR;
 extern long CURRENT_DATE, CURRENT_TIME;
 extern int COMPILE_FAILED;
+#ifdef BCC
+extern int ENVIRONMENT_SEGMENT;
+#endif
 
 /* numbers for GET_TEXT */
 #define TEXT_BANNER     0x16
@@ -92,6 +99,9 @@ static void far *near pascal GET_VECTOR(int number)
 static void far pascal _loadds CTRL_C_HANDLER(void)
 {
     SET_VECTOR(VECTOR_DISPATCH, SAVED_INT18_VECTOR);
+#ifdef BCC
+    DISCARD_OUTPUT();
+#endif
     asm stc
 }
 
@@ -121,6 +131,10 @@ void far pascal EXIT_INTERRUPTED(void)
 
 void far cdecl main(int argc, ArgVector argv)
 {
+#ifdef BCC
+    int first_argc;
+    ArgVector first_argv;
+#endif
     byte debug_info;
     unsigned long available;
 
@@ -141,8 +155,16 @@ void far cdecl main(int argc, ArgVector argv)
     READ_CONFIG_AND_ARGS(argc, argv);
     if (OPTION_EMS_PAGES >= 0)
         YOMINITEMSHEAP(0, OPTION_EMS_PAGES);
+#ifdef BCC
+    if (OPTION_OUTPUT_NAME) {
+        char near *extension = !COMPILE_VIA_ASSEMBLY && ASSEMBLY_OUTPUT ? ".asm" : ".obj";
+
+        OPTION_OUTPUT_NAME = ADD_DEFAULT_EXTENSION(OPTION_OUTPUT_NAME, extension);
+    }
+#else
     if (OPTION_OUTPUT_NAME)
         OPTION_OUTPUT_NAME = ADD_DEFAULT_EXTENSION(OPTION_OUTPUT_NAME, ".i");
+#endif
     if (OVERLAID_PROGRAM && !OPTION_OVERLAY_CODE)
         OPTION_OVERLAY_CODE = 1;
     REVERSE_DIRECTORY_LISTS();
@@ -150,6 +172,10 @@ void far cdecl main(int argc, ArgVector argv)
         ;                               /* the options before the files were read above */
     if (argc == 0)
         FATAL_EXIT(MSG_NO_FILE_NAMES);
+#ifdef BCC
+    first_argc = argc;
+    first_argv = argv;
+#endif
     debug_info = OPTION_DEBUG;
     while (argc > 0) {
         if (**argv != '-' && **argv != '/')
@@ -163,10 +189,77 @@ void far cdecl main(int argc, ArgVector argv)
     available = FREE_MEMORY();
     if (MIN_FREE_MEMORY > available)
         MIN_FREE_MEMORY = available;
+#ifdef BCC
+    if (WRITE_LINKER_FILE(first_argc, first_argv)) {
+        int status;
+
+        SHUTDOWN_MEMORY();
+        status = RUN("tlink.exe", " @turboc.$ln");
+        DELETE_FILE("turboc.$ln");
+        if (status >= 1)
+            COMPILE_FAILED = 1;
+    } else
+        SHUTDOWN_MEMORY();
+#else
     SHUTDOWN_MEMORY();
+#endif
     RTL_DPRINTF(GET_TEXT(TEXT_MEMORY), MIN_FREE_MEMORY);
     EXIT(COMPILE_FAILED != 0);
 }
+
+#ifdef BCC
+/* what DOS wants to start a program */
+struct ExecBlock {
+    unsigned environment;
+    char far *command_tail;
+    void far *first_fcb;
+    void far *second_fcb;
+};
+
+int far pascal RTL_EXEC(char far *path, int function, struct ExecBlock far *block);
+
+/* the high byte of a program's result says how it ended */
+#define ENDED_BY        0xFF00
+#define ENDED_BY_CTRL_C 0x100
+#define ENDED_BY_ERROR  0x200           /* a device error */
+
+/* runs a program from the current directory or PATH and returns its result. The arguments begin with a byte for their length. */
+int far pascal RUN(char far *program, char far *arguments)
+{
+    char far *path;
+    struct ExecBlock block;
+    register int status;
+
+    *arguments = STRING_LENGTH(arguments + 1);
+    RTL_MEMSET(&block, 0, sizeof(block));
+    block.environment = ENVIRONMENT_SEGMENT;
+    block.command_tail = arguments;
+    block.first_fcb = 0;
+    block.second_fcb = 0;
+    path = RTL_SEARCHPATH(program);
+    if (!path) {
+        MAX_WARNINGS = MAX_ERRORS = 0;
+        REPORT_ERROR(MSG_CANNOT_EXECUTE, program);
+        EXIT(1);
+    }
+    LEND_MEMORY();
+    SET_VECTOR(VECTOR_DISPATCH, SAVED_INT18_VECTOR);
+    status = RTL_EXEC(path, 0, &block);
+    SET_VECTOR(VECTOR_DISPATCH, C0_INT_DISPATCH_HANDLER);
+    TAKE_MEMORY_BACK();
+    if ((status & ENDED_BY) == ENDED_BY_CTRL_C || (status & ENDED_BY) == ENDED_BY_ERROR) {
+        SHUTDOWN_MEMORY();
+        EXIT(1);
+    }
+    if (status < 0) {
+        MAX_WARNINGS = MAX_ERRORS = 0;
+        REPORT_ERROR(MSG_CANNOT_EXECUTE, program);
+        SHUTDOWN_MEMORY();
+        EXIT(1);
+    }
+    return status;
+}
+#endif
 
 void far pascal WRITE_STDOUT_STRING(char far *text)
 {

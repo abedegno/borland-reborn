@@ -43,7 +43,9 @@
 #define EOP_COLON       0x27
 #define EOP_ANDAND      0x28
 #define EOP_OROR        0x29
+#define EOP_POST_UPDATE 0x2A            /* the value on the left; the right side is computed after it */
 #define EOP_COMMA       0x2B
+#define EOP_LIST        0x2C            /* a list of arguments: one on the left, the others on the right */
 #define EOP_PTR_DIFF    0x2D            /* pointer - pointer, in bytes */
 #define EOP_FAR_ADDR    0x2E            /* segment : offset */
 #define EOP_DOT_STAR    0x2F
@@ -55,7 +57,13 @@
 #define EOP_DEREF       0x35
 #define EOP_ADDR        0x36
 #define EOP_CAST        0x3B
+#define EOP_ARROW       0x38            /* C++: operator->, only when one is looked for */
+#define EOP_INDEX       0x39            /* the same for operator[] */
 #define EOP_CALL        0x3C
 #define EOP_BITFIELD    0x3F
-#define EOP_MEMBER_PTR  0x46            /* address of a member (probably) */
+#define EOP_MEMBER_NAME 0x41            /* C++: a member named without an object, or with one that is not known yet */
+#define EOP_BOUND_MEMBER 0x42           /* C++: a member function with its object, not called yet */
+#define EOP_KEEP        0x45            /* stands around an operand and means nothing here; parentheses, probably */
+#define EOP_OVERLOADED  0x46            /* C++: the name of overloaded functions */
+#define EOP_OVERLOADED_MEMBER 0x47      /* C++: the same in a class, without an object */
 #endif

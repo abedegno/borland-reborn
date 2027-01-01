@@ -69,8 +69,6 @@ struct StructType {                     /* longer in C++ */
 };
 
 /* StructType.flags */
-#define STF_HUGE        0x04            /* class huge */
-#define STF_FAR         0x08            /* class far */
 #define STF_UNION       0x01
 #define STF_CLASS       0x02
 #define STF_FAR_THIS    0x04            /* class far: far pointers to its objects; _export and huge have both of these */

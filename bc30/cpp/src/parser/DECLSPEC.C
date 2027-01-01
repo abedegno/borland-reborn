@@ -22,7 +22,7 @@ void far cdecl REPORT_NAME_WARNING(int message, NAME name);
 void far pascal RESET_EXPR_POOL(void);
 extern int PARAMETER_DEPTH;
 extern int CONSTANT_KIND;               /* the kind of type of the last constant expression */
-extern int BSS_IS_SEPARATE;
+extern int DATA_IS_FAR;
 extern int SCRATCH_COUNT;
 
 static SYMBOL near pascal TYPE_SYMBOL(SYMBOL symbol, int warn);
@@ -255,7 +255,7 @@ int far pascal TOKEN_IS_TYPE_START(int token)
 #ifdef BCC
     if (token == TOK_IDENT) {
         if (CPLUSPLUS && PEEK_TOKEN() == TOK_SCOPE) {
-            READ_QUALIFIED_NAME(0);
+            PARSE_QUALIFIED_NAME(0);
 qualified:
             if (TOKEN.value.qualified.kind != TOK_IDENT) {
                 DECL_TYPE = 0;
@@ -274,7 +274,7 @@ qualified:
         goto qualified;
     else if (TOKEN.kind == TOK_SCOPE && PEEK_TOKEN() == TOK_IDENT) {
         NEXT_TOKEN();
-        READ_QUALIFIED_NAME(1);
+        PARSE_QUALIFIED_NAME(1);
         goto qualified;
     }
 #endif
@@ -454,13 +454,13 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
             if (PEEK_TOKEN() != TOK_IDENT)
                 goto all_read;
             NEXT_TOKEN();
-            READ_QUALIFIED_NAME(1);
+            PARSE_QUALIFIED_NAME(1);
             goto qualified;
         case TOK_IDENT:
             if (kind | count)
                 goto all_read;
             if (CPLUSPLUS && (TOKEN.kind == TOK_IDENT || TOKEN.kind == TOK_QUALIFIED_IDENT) && PEEK_TOKEN() == TOK_SCOPE) {
-                READ_QUALIFIED_NAME(0);
+                PARSE_QUALIFIED_NAME(0);
 qualified:
                 if (TOKEN.value.qualified.kind != TOK_IDENT)
                     goto all_read;
@@ -611,7 +611,7 @@ TYPE far pascal MAKE_POINTER_TYPE(TYPE target, byte attributes, void far *base, 
                 kind = TK_NEAR_PTR;
             }
         } else if (!MODEL_FAR_DATA) {
-            if (CPLUSPLUS && target->kind == TK_STRUCT && AS_STRUCT(target)->flags & (STF_FAR | STF_HUGE))
+            if (CPLUSPLUS && target->kind == TK_STRUCT && AS_STRUCT(target)->flags & (STF_FAR_OBJECT | STF_FAR_THIS))
                 break;
             mode = PM_DATA;
             kind = TK_NEAR_PTR;

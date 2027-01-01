@@ -14,7 +14,8 @@ struct FunctionState {
     int file;                           /* 19h: where its declaration begins, for the debugger */
     int line;
     unsigned long position;
-    char w21[8];
+    SYMBOL this_symbol;                 /* 21h: of a member function */
+    char w25[4];
     void far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
     char w2D[3];
     byte made_by_compiler;              /* 30h: it is not in the source, and messages do not name it */

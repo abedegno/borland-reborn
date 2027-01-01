@@ -1,5 +1,6 @@
 ; COMMENTS.INC, a part of SCANNER.ASM: comments of both kinds
 
+ifndef BCC
 ; the character AL goes to the output. ES is DGROUP; all registers are kept.
 echo_char	proc	near
 		push	ax
@@ -21,9 +22,10 @@ echo_char	proc	near
 		pop	ax
 		ret
 echo_char	endp
+endif
 
 ; goes over a comment, from after its first star. In and out: the registers of the reading. The option -C makes comments nest;
-; -Sc keeps them in the output.
+; -Sc of CPP.EXE keeps them in the output.
 comment_eof:	pop	cx
 		mov	ax, MSG_EOF_IN_COMMENT
 		call	report_with_cx
@@ -37,20 +39,25 @@ pass_comment	proc	near
 		push	bx
 		push	es:CURRENT_LINE
 		mov	bx, 1
+ifndef BCC
 		cmp	es:OPTION_S_C, 0
 		je	comment_next
 		mov	al, '/'
 		call	echo_char
 		mov	al, '*'
 		call	echo_char
+endif
 comment_next:	next_char	comment_refill
-comment_echo:	cmp	es:OPTION_S_C, 0
+comment_echo:
+ifndef BCC
+		cmp	es:OPTION_S_C, 0
 		je	comment_char
 		cmp	al, CR
 		je	comment_char
 		cmp	al, LF
 		je	comment_char
 		call	echo_char
+endif
 comment_char:	cmp	al, '/'
 		ja	comment_next
 		je	comment_slash
@@ -65,9 +72,12 @@ comment_char:	cmp	al, '/'
 		cmp	al, '*'
 		jne	comment_next
 		next_char	comment_star_refill
-comment_star:	cmp	es:OPTION_S_C, 0
+comment_star:
+ifndef BCC
+		cmp	es:OPTION_S_C, 0
 		je	comment_after_star
 		call	echo_char
+endif
 comment_after_star:
 		cmp	al, '/'
 		jne	comment_echo
@@ -93,9 +103,11 @@ comment_slash:	cmp	es:NESTED_COMMENTS, 0
 		je	comment_next
 		next_char	comment_slash_refill
 comment_slash_next:
+ifndef BCC
 		cmp	es:OPTION_S_C, 0
 		je	comment_after_slash
 		call	echo_char
+endif
 comment_after_slash:
 		cmp	al, '*'
 		jne	comment_echo
@@ -131,7 +143,7 @@ line_comment_end:
 		ret
 pass_line_comment	endp
 
-; the two for C. Nothing calls them.
+; the two for C. The compiler calls them for assembler statements; CPP.EXE does not.
 SKIP_COMMENT	proc	far
 		push	bp
 		mov	bp, sp

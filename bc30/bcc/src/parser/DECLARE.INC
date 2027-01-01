@@ -145,7 +145,7 @@ int far pascal DECLARE_PARAMETERS(struct Param far *params)
             if (type->kind == TK_ENUM && AS_ENUM(type)->w10[0]) {
                 constant = ENUM_CONSTANTS(type);
                 while (constant) {
-                    DECLARE_SYMBOL(constant->name, CURRENT_SCOPE, 0, SC_REGISTER, type, 0, SYMF_USED | SYMF_WARNED);
+                    DECLARE_SYMBOL(constant->name, CURRENT_SCOPE, 0, SC_ENUM_CONST, type, 0, SYMF_USED | SYMF_WARNED);
                     constant = constant->next;
                 }
             }
@@ -333,7 +333,7 @@ static void near pascal DEFINE_FUNCTION(enum StorageClass storage, TYPE type, in
 /* the symbol of a static member of a class that is defined outside it, or 0 after a mistake */
 SYMBOL far pascal FIND_STATIC_MEMBER(TYPE type, byte storage)
 {
-    SYMBOL symbol = FIND_CLASS_MEMBER(LAST_DECLARATION.name, LAST_DECLARATION.qualifier);
+    SYMBOL symbol = FIND_MEMBER(LAST_DECLARATION.name, LAST_DECLARATION.qualifier);
 
     if (!symbol) {
         REPORT_ERROR(MSG_NOT_A_MEMBER, (char far *) LAST_DECLARATION.name->text, (char far *) SPELL_STRUCT(LAST_DECLARATION.qualifier));
@@ -522,7 +522,7 @@ void far pascal PARSE_DECLARATORS(byte storage, TYPE base, byte place)
                         flags |= SYMF_PASCAL;
                     if (LAST_DECLARATION.distance == DIST_NEAR)
                         flags |= SYMF_IN_NEAR_SEGMENT;
-                    else if (LAST_DECLARATION.distance == DIST_FAR || MEMORY_MODEL == MODEL_HUGE || BSS_IS_SEPARATE) {
+                    else if (LAST_DECLARATION.distance == DIST_FAR || MEMORY_MODEL == MODEL_HUGE || DATA_IS_FAR) {
                         flags |= SYMF_FAR;
                         segment = -1;
                     } else
@@ -546,7 +546,7 @@ defined:
                 if (CURRENT_SCOPE != GLOBAL_SCOPE && CURRENT_SCOPE->kind != SCOPE_TEMPLATE) {
                     flags |= SYMF_ASSIGNED;
                     used_storage = SC_BLOCK_STATIC;
-                    if (IN_MEMBER_FUNCTION_COPY && !NESTED_BODY_FAILED) {
+                    if (READING_INLINE_BODY && !NESTED_BODY_FAILED) {
                         REPORT_WARNING(MSG_NOT_INLINE, GET_TEXT(TEXT_STATIC_VARIABLES));
                         NESTED_BODY_FAILED = 1;
                     }
@@ -572,7 +572,7 @@ defined:
                     } else if (!TYPE_SIZE(type))
                         REPORT_NAME_ERROR(MSG_SIZE_OF_UNKNOWN, LAST_DECLARATION.name);
                     flags |= SYMF_FAR;
-                } else if (BSS_IS_SEPARATE && !is_defined)
+                } else if (DATA_IS_FAR && !is_defined)
                     flags |= SYMF_FAR;
                 else {
                     flags |= SYMF_IN_NEAR_SEGMENT;
@@ -642,7 +642,7 @@ defined:
             symbol->flags |= more_flags & ~SYMF_PASCAL;
         } else {
             symbol = DECLARE_SYMBOL(LAST_DECLARATION.name, CURRENT_SCOPE, 0, used_storage, type, segment, more_flags);
-            if (KEEP_PLACES && !NESTED_BODIES &&
+            if (BROWSER_INFO && !NESTED_BODIES &&
                 (more_flags & (SYMF_ASSIGNED | SYMF_SIZE_UNKNOWN) || used_storage == SC_TYPEDEF || used_storage == SC_GLOBAL)) {
                 symbol->w1A = SOURCE_FILE_NUMBER();
                 symbol->w1C = MESSAGE_LINE;
@@ -739,7 +739,7 @@ defined:
                     if (used_storage == SC_AUTO || used_storage == SC_DECL_REGISTER)
                         FUNCTION_STATE.destructions = ADD_DESTRUCTION(symbol, object, 0, FUNCTION_STATE.destructions);
                     else
-                        GLOBAL_DESTRUCTIONS = ADD_DESTRUCTION(symbol, object, 0, GLOBAL_DESTRUCTIONS);
+                        FILE_DESTRUCTORS = ADD_DESTRUCTION(symbol, object, 0, FILE_DESTRUCTORS);
                 }
             }
         } else if (used_storage == SC_BLOCK_STATIC)

@@ -151,7 +151,6 @@ struct Token {
         unsigned length;                /* of a string */
         char real[10];
         char w0[17];
-#ifdef BCC
         struct {                        /* of TOK_QUALIFIED_IDENT */
             NAME name;
             TYPE owner;                 /* Dh: the class before ::, or 0 */
@@ -159,7 +158,6 @@ struct Token {
             int kind;                   /* 15h: the token that stands after the last :: */
             int global;                 /* 17h: it begins with :: */
         } qualified;
-#endif
     } value;
 };
 

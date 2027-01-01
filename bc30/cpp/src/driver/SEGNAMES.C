@@ -51,12 +51,6 @@ static struct Model MODELS[] = {
 
 #ifdef BCC
 /* the registers that a program can name */
-struct PseudoRegister {
-    char near *name;
-    int number;                         /* the word registers, then ES, CS and so on; the byte registers count again from 0 */
-    byte type;                          /* TK_... */
-    byte debug_codes[2];                /* for the debugger, and for the expressions of the built-in assembler (probably) */
-};
 struct PseudoRegister PSEUDO_REGISTERS[] = {
     { "_AX", 0, TK_UINT, 0x00, 0x00 },
     { "_DX", 2, TK_UINT, 0x02, 0x06 },

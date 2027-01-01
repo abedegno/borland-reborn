@@ -40,6 +40,7 @@ extern byte KIND_FLAGS[];
 #define KF_REAL         2
 #define KF_POINTER      0x14
 #define KF_UNSIGNED     0x20
+#define KF_MEMBER_PTR   0x80
 struct KindSize { byte code, like, align, size; };
 extern struct KindSize KIND_SIZES[];       /* like: the signed kind of the same size */
 struct KindLimits { long minimum, maximum; };

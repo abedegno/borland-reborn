@@ -40,7 +40,7 @@ TYPE BASIC_TYPES[TK_VOID + 1];
 TYPE CHAR_TYPE;
 static char unused_8[8];
 TYPE UNDECLARED_TYPE;
-int FIRST_DEBUG_ID;
+int PARAM_RECORD_SIZE;
 struct TypePool POINTER_TYPES;
 
 void far pascal INIT_TYPES(void)
@@ -49,7 +49,7 @@ void far pascal INIT_TYPES(void)
     int kind;
 
     RECORD_SIZES = CPLUSPLUS ? CPP_RECORD_SIZES : C_RECORD_SIZES;
-    FIRST_DEBUG_ID = CPLUSPLUS ? 20 : 16;
+    PARAM_RECORD_SIZE = CPLUSPLUS ? 20 : 16;
     POINTER_TYPES.first = POINTER_TYPES.last = 0;
     POINTER_TYPES.left = 0;
     POINTER_TYPES.free = 0;
