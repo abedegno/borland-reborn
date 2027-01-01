@@ -193,7 +193,9 @@ SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
 void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
 
 /* base classes */
+#ifndef BASES_C
 extern int BASE_IS_VIRTUAL;             /* set by IS_DERIVED_FROM and the two after it */
+#endif
 int far pascal IS_DERIVED_FROM(TYPE derived, TYPE base, int public_only);      /* public_only: and there is only one */
 int far pascal IS_ACCESSIBLE_BASE(TYPE derived, TYPE base);
 int far pascal IS_ONE_BASE(TYPE derived, TYPE base);

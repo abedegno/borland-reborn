@@ -48,7 +48,8 @@ extern struct Queue FILE_INITIALIZERS;
 extern struct Queue KEPT_BODIES;        /* (the name is a guess) */
 extern void far *VTABLE_CLASSES;
 extern struct Queue LIST_7C74;
-extern void far *LIST_60D6, far *LIST_60E6, far *LIST_7CA6, far *LIST_7C86;
+extern struct FriendFunction far *FRIEND_FUNCTIONS;      /* CLASSES.H */
+extern void far *LIST_60D6, far *LIST_60E6, far *LIST_7C86;
 extern int PARAMETER_DEPTH, FLAG_7FB6, FLAG_7FBA, FLAG_7FBC, FLAG_7FB0, FLAG_7CCC;
 extern int DEPTH_7D88, DEPTH_7D72, DEPTH_7D74;
 #endif

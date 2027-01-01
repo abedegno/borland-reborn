@@ -164,7 +164,7 @@ void far pascal INIT_CPP_TYPES(void)
         VTABLE_CLASSES = 0;
         LIST_60D6 = 0;
         LIST_60E6 = 0;
-        LIST_7CA6 = 0;
+        FRIEND_FUNCTIONS = 0;
         HIDDEN_NAMES = 0;
         KEPT_BODIES.first = KEPT_BODIES.last = 0;
     }

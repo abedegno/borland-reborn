@@ -1,0 +1,123 @@
+/* in BCC: 30 at 0FA0 */
+/* BASES.C: how a class has another one as a base. */
+#define BASES_C
+#include "TREES.H"
+#include "CPP.H"
+#include "DIAG.H"
+#include "MSG.H"
+#include "CLASSES.H"
+
+#define MSG_NOT_A_BASE  0x13B
+
+static int BASE_IS_PUBLIC;              /* set by COUNT_BASES, as the next one: how the base was found */
+int BASE_IS_VIRTUAL;
+static int FOUND_OFFSET;
+static int VIRTUAL_PLACE;               /* set by FIND_OFFSET: 1 + the offset of the pointer to a virtual base, or 0 */
+
+/* how many different objects of the class BASE are in an object of DERIVED; 2 means two or more. IS_PUBLIC and IS_VIRTUAL: of the way to DERIVED. */
+static unsigned near pascal COUNT_BASES(TYPE derived, TYPE base, int is_public, int is_virtual)
+{
+    int all_public;
+    struct Base far *entry;
+    TYPE type;
+    unsigned count, found;
+    int all_virtual, now_public, now_virtual;
+    BASE_IS_PUBLIC = BASE_IS_VIRTUAL = 0;
+    count = 0;
+    all_public = all_virtual = 0;
+    for (entry = AS_CLASS(derived)->bases; entry; entry = entry->next) {
+        if (entry->flags & BASE_UNREACHABLE) continue;
+        type = entry->type;
+        now_public = (entry->flags & BASE_PUBLIC ? 1 : 0) & is_public;
+        now_virtual = (entry->flags & BASE_VIRTUAL ? 1 : 0) | is_virtual;
+        if (type != base) {
+            found = COUNT_BASES(type, base, now_public, now_virtual);
+            if (!found) continue;
+            if (found >= 2) return found;
+            now_public = BASE_IS_PUBLIC; now_virtual = BASE_IS_VIRTUAL;
+        }
+        if (count++) {
+            if (!(all_virtual & now_virtual)) return count;
+            count--;
+        }
+        all_public |= now_public; all_virtual |= now_virtual;
+    }
+    if (count) { BASE_IS_PUBLIC = all_public; BASE_IS_VIRTUAL = all_virtual; }
+    return count;
+}
+
+int far pascal IS_DERIVED_FROM(TYPE derived, TYPE base, int public_only)
+{
+    register unsigned count;
+    if (base->kind != TK_STRUCT || derived->kind != TK_STRUCT) return 0;
+    if (base == derived) return 1;
+    count = COUNT_BASES(derived, base, 1, 0);
+    if (!count) return 0;
+    if (public_only) {
+        if (count > 1) return 0;
+        if (BASE_IS_PUBLIC) return 1;
+        return 0;
+    }
+    return 1;
+}
+
+int far pascal IS_ACCESSIBLE_BASE(TYPE derived, TYPE base)
+{
+    struct Base far *entry;
+    if (base->kind != TK_STRUCT || derived->kind != TK_STRUCT) return 0;
+    if (base == derived) return 1;
+    if (COUNT_BASES(derived, base, 1, 0) != 1) return 0;
+    if (BASE_IS_PUBLIC) return 1;
+    if (LOOKUP_CLASS == base) return 1;
+    if (IS_FRIEND_OF(base)) return 1;
+    if (LOOKUP_CLASS == derived || IS_FRIEND_OF(derived))
+        for (entry = AS_CLASS(derived)->bases; entry; entry = entry->next) {
+            if (entry->flags & BASE_UNREACHABLE) continue;
+            if (entry->type == base) return 1;
+            if (COUNT_BASES(entry->type, base, 1, 0) == 1 && BASE_IS_PUBLIC) return 1;
+        }
+    return 0;
+}
+
+int far pascal IS_ONE_BASE(TYPE derived, TYPE base)
+{
+    return COUNT_BASES(derived, base, 0, 0) == 1 ? 1 : 0;
+}
+
+/* where BASE is in DERIVED, which begins at START; the result goes to VIRTUAL_PLACE and FOUND_OFFSET */
+static int near pascal FIND_OFFSET(TYPE derived, TYPE base, int start, int direct_only)
+{
+    struct Base far *entry;
+    TYPE type;
+    int offset, is_virtual;
+    for (entry = AS_CLASS(derived)->bases; entry; entry = entry->next) {
+        offset = entry->offset + start;
+        type = entry->type;
+        is_virtual = entry->flags & BASE_VIRTUAL ? 1 : 0;
+        if (direct_only && is_virtual) continue;
+        if (type == base) {
+            if (is_virtual) { VIRTUAL_PLACE = offset + 1; FOUND_OFFSET = 0; }
+            else FOUND_OFFSET = offset;
+            return 1;
+        }
+        if (is_virtual) {
+            if (!FIND_OFFSET(type, base, 0, 1)) continue;
+            VIRTUAL_PLACE = offset + 1;
+            return 1;
+        }
+        if (FIND_OFFSET(type, base, offset, direct_only)) return 1;
+    }
+    return 0;
+}
+
+int far pascal BASE_OFFSET(TYPE derived, TYPE base, int _ss *virtual_offset)
+{
+    if (derived == base) return 0;
+    VIRTUAL_PLACE = 0;
+    if (!FIND_OFFSET(derived, base, 0, 0)) {
+        REPORT_ERROR(MSG_NOT_A_BASE, (char far *) SPELL_STRUCT(base), (char far *) SPELL_STRUCT(derived));
+        return -1;
+    }
+    *virtual_offset = VIRTUAL_PLACE;
+    return FOUND_OFFSET;
+}

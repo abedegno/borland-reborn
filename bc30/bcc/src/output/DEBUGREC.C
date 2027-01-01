@@ -15,39 +15,19 @@
 #include "MEMORY.H"
 #include "DECL.H"
 #include "OUTPUT.H"
-#include "COMPILER.H"
+#include "CLASSES.H"
 #include "OMF.H"
 
 #define FULL_RECORD     4000            /* a record with more bytes is ended, and another one begins */
 #define PARAMS_IN_RECORD 64             /* a power of 2 */
 #define LEAVE_ONLY      0xFFFE          /* in place of a scope: it has no symbols */
 
-/* members of records that TREES.H does not have */
-#define DEBUG_CLASS(type)       (*(unsigned far *) ((char far *) (type) + 0x14))        /* the number of a class of C++ */
+#define DEBUG_CLASS(type)       (AS_CLASS(type)->debug_class)
 #define DEBUG_ELSEWHERE 0x8000
 #define CLASS_NUMBER(type)      (DEBUG_CLASS(type) & 0x7FFF)
-#define BASE_LIST(type)         (*(struct BaseClass far *far *) ((char far *) (type) + 0x10))
-struct BaseClass {
-    struct BaseClass far *next;
-    TYPE type;                          /* 4h */
-    int w8;
-    byte flags;                         /* Ah */
-};
-#define BASE_VIRTUAL    0x04
-/* StructType.flags */
-#define STF_VIRTUAL     0x1000          /* it has virtual functions; the pointer to their table is in it or in its first base */
-#define STF_RELATIVES   0x800           /* it has bases or virtual functions, or is a base itself */
 /* the debugger is told about these as classes, and about the others as structures */
 #define IS_CLASS(type)  (CPLUSPLUS && AS_STRUCT(type)->flags & (STF_RELATIVES | STF_CLASS))
 
-#define NEXT_OVERLOAD(symbol)   (*(SYMBOL far *) ((byte far *) (symbol) + 0x2C))        /* of a member function */
-#define VIRTUAL_INDEX(symbol)   (*(unsigned far *) ((byte far *) (symbol) + 0x2A))      /* of a member function: 0 when it is not virtual */
-#define PLAIN_FUNCTION_KIND(symbol) (*((byte far *) (symbol) + 0x2B))                   /* as FUNCTION_KIND, not of a member */
-/* Symbol.more_flags of a member, FUNCTION_FLAGS of any other function */
-#define FNF_HIDDEN      0x04            /* the compiler made it, and the debugger does not see it (probably) */
-#define FNF_STATIC_DATA 0x08            /* a static data member */
-#define FNF_INLINE      0x10
-#define FNF_HAS_CODE    0x40            /* an inline function that is also needed as any other */
 /* Symbol.flags */
 #define SYMF_IN_REGISTER 0x4000         /* of a variable of a function: Symbol.segment is its register */
 #define SYMF_AT_NAME    0x4000          /* of a static symbol: it has a name with @ in the output */
@@ -130,7 +110,7 @@ static int near pascal PUT_STATIC_SYMBOL(SYMBOL symbol)
     if (type->kind == TK_FUNCTION) {
         if (ASSEMBLY_OUTPUT)
             return 0;
-        if (CPLUSPLUS && symbol->storage != SC_MEMBER && NEXT_OVERLOAD(symbol))
+        if (CPLUSPLUS && symbol->storage != SC_MEMBER && AS_MEMBER(symbol)->overloaded)
             return 0;
         if (symbol->flags & SYMF_ASSIGNED)              /* its body is here */
             flags |= FRAME_FLAGS[type->mode];
@@ -192,13 +172,13 @@ static int near pascal EMIT_MEMBERS(TYPE type, int write)
 
                     OBJ_SPLIT_RECORD(COM_MEMBERS);
                     kind = MEMBER_KINDS[FUNCTION_KIND(member)];
-                    if (VIRTUAL_INDEX(member))
+                    if (AS_MEMBER(member)->virtual_index)
                         kind |= TDM_VIRTUAL;
                     OBJ_PUT_BYTE(kind);
                     OBJ_PUT_SYMBOL_NAME(member);
                     OBJ_PUT_INDEX(member->type->debug_id);
                 }
-            } else if (CPLUSPLUS && flags & FNF_STATIC_DATA) {
+            } else if (CPLUSPLUS && flags & FNF_STATIC) {
                 MEMBER_COUNT++;
                 if (write) {
                     OBJ_SPLIT_RECORD(COM_MEMBERS);
@@ -571,7 +551,7 @@ void far pascal EMIT_MODULE_DEBUG(void)
                     if (member->type->kind == TK_FUNCTION) {
                         SYMBOL function;
 
-                        for (function = member; function; function = NEXT_OVERLOAD(function)) {
+                        for (function = member; function; function = AS_MEMBER(function)->overloaded) {
                             if (function->more_flags & FNF_HAS_CODE) {
                                 if (opened)
                                     OBJ_WRITE_RECORD(OMF_COMENT);
@@ -854,7 +834,7 @@ void far pascal EMIT_METHOD_TYPE(SYMBOL symbol)
     } else {
         flags = 0;
         function_flags = FUNCTION_FLAGS(symbol);
-        kind = PLAIN_FUNCTION_KIND(symbol);
+        kind = AS_FUNCTION(symbol)->kind;
     }
     if (function_flags & FNF_INLINE) {
         if (VTABLE_MODE != 3 || !(function_flags & FNF_HAS_CODE))
@@ -872,7 +852,7 @@ void far pascal EMIT_METHOD_TYPE(SYMBOL symbol)
         unsigned index;
 
         OBJ_PUT_INDEX(MEMBER_OWNER(symbol)->debug_id);
-        index = VIRTUAL_INDEX(symbol);
+        index = AS_MEMBER(symbol)->virtual_index;
         if (index)
             index = (index - 1) >> 1;
         OBJ_PUT_INDEX(index);
@@ -934,7 +914,7 @@ static void near pascal EMIT_MEMBER_TYPES(TYPE type)
 /* the end of the record of a class, and the record with its bases, which is not written yet */
 static void near pascal PUT_CLASS(TYPE type, int first_member, int bases)
 {
-    struct BaseClass far *base;
+    struct Base far *base;
     int flags;
 
     OBJ_PUT_BYTE(TD_CLASS);
@@ -959,7 +939,7 @@ static void near pascal PUT_CLASS(TYPE type, int first_member, int bases)
     }
     OBJ_PUT_BYTE(flags);
     OBJ_PUT_INDEX(bases);
-    for (base = BASE_LIST(type), bases = 0; base; base = base->next, bases++) {
+    for (base = AS_CLASS(type)->bases, bases = 0; base; base = base->next, bases++) {
         flags = CLASS_NUMBER(base->type);
         if (base->flags & BASE_VIRTUAL)
             flags |= TDC_VIRTUAL_BASE;
@@ -1018,7 +998,7 @@ void far pascal EMIT_DEBUG_TYPE(TYPE type)
             return;
         }
         if (IS_CLASS(type)) {
-            struct BaseClass far *base;
+            struct Base far *base;
 
             DEBUG_CLASS(type) = NEXT_DEBUG_CLASS;
             NEXT_DEBUG_CLASS++;
@@ -1039,7 +1019,7 @@ find_scope:
             }
 declared_here:
             DEBUG_CLASS(type) &= ~DEBUG_ELSEWHERE;
-            for (base = BASE_LIST(type), bases = 0; base; base = base->next) {
+            for (base = AS_CLASS(type)->bases, bases = 0; base; base = base->next) {
                 EMIT_DEBUG_TYPE(base->type);
                 bases++;
             }
