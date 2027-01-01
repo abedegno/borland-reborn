@@ -204,7 +204,7 @@ void far pascal EMIT_FPU_SLOT_DROPS(int returns_real);
 
 /* what must happen to registers before an operation; in the order of the operations. A block knows where its first record is:
    BlockData.w2 */
-struct RegisterAction {
+struct RegisterHistory {
     byte action;                        /* HIST_... */
     byte w1;
     byte register_;                     /* 2h: REG_..., or whether the next instruction gets its operands the other way round */
@@ -212,8 +212,8 @@ struct RegisterAction {
     unsigned value;                     /* 5h: the operation with the value */
     unsigned partner;                   /* 7h: another register, or a variable */
 };
-extern struct Table REGISTER_ACTIONS;                           /* 80EA */
-#define REGISTER_ACTION(record, field)  FIELD(REGISTER_ACTIONS, RegisterAction, record, field)
+extern struct Table REGISTER_HISTORY;                           /* 80EA */
+#define HISTORY(record, field)  FIELD(REGISTER_HISTORY, RegisterHistory, record, field)
 
 /* FRAME.C (the names are those of 2.0) */
 void far pascal ASSIGN_LOCAL_OFFSETS(unsigned scope, int offset, int large);   /* 57:0E77 */
@@ -232,7 +232,7 @@ int far pascal CALL_KIND(TYPE function);                        /* 40:0052: CALL
 int far pascal POINTER_SEGMENT(TYPE pointer);                   /* 40:0062: PM_... */
 int far pascal COUNT_PARAMETERS(TYPE function);                 /* 40:0072: 7FFFh without a prototype */
 int far pascal ELEMENT_KIND(SYMBOL symbol);                     /* 40:00FD: its kind, of an array that of the elements */
-int far pascal SYMBOL_VALUE(SYMBOL symbol);                     /* 40:016E */
+int far pascal SYMBOL_OFFSET(SYMBOL symbol);                     /* 40:016E */
 int far pascal SYMBOL_SEGMENT(SYMBOL symbol);                   /* 40:01BB */
 int far pascal SYMBOL_CLASS(SYMBOL symbol);                     /* 40:023E: SC_... */
 TYPE far pascal SYMBOL_TYPE(SYMBOL symbol);                     /* 40:026E */
@@ -250,17 +250,17 @@ int far pascal HAS_MORE_FLAG_8(SYMBOL symbol);                  /* 40:035B */
 
 /* segments and the state of the code of the function in work */
 int far pascal FIND_SEGMENT(int segment);                       /* 62:107D: its record in SEGMENTS */
-struct SegmentRecord { char w0[0x13]; char far *name; };
+struct Segment { char w0[0x13]; char far *name; };
 extern struct Table SEGMENTS;                                   /* 83AE */
-#define SEGMENT_RECORD(record, field)   FIELD(SEGMENTS, SegmentRecord, record, field)
-extern unsigned CODE_FLAGS;                                     /* 810A */
+#define SEGMENT(record, field)   FIELD(SEGMENTS, Segment, record, field)
+extern unsigned CODE_OUTPUT_FLAGS;                                     /* 810A */
 #define CODEF_FLOAT_USED 0x02
-extern unsigned FUNCTION_STATE_FLAGS;                           /* 8398 */
-#define FSF_DEFAULT_CODE 0x08                                   /* its code segment has the usual name */
-#define FSF_ALLOCA      0x10                                    /* it calls alloca */
-#define FSF_FPU_OFF     0x20                                    /* FREE_FPU_REGISTERS says 0 (probably) */
-#define FSF_TEMPORARY_ARGUMENT 0x40                             /* GENERATE_ARGUMENT_TEMPORARY was needed */
-extern unsigned long FILE_FEATURES;                             /* 814D: bits for what the file has; written into it (probably) */
+extern unsigned CODEGEN_FLAGS;                           /* 8398 */
+#define CGF_DEFAULT_CODE 0x08                                   /* its code segment has the usual name */
+#define CGF_ALLOCA      0x10                                    /* it calls alloca */
+#define CGF_FPU_OFF     0x20                                    /* FREE_FPU_REGISTERS says 0 (probably) */
+#define CGF_TEMPORARY_ARGUMENT 0x40                             /* GENERATE_ARGUMENT_TEMPORARY was needed */
+extern unsigned long OPTIMIZATIONS_DONE;                             /* 814D: bits for what the file has; written into it (probably) */
 extern struct Table STRING_POOL;                                /* 80FA: the text of the strings */
 extern byte STACK_BALANCE_NEEDED;                               /* 83A1 */
 

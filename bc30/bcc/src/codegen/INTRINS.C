@@ -285,7 +285,7 @@ struct Value far pascal GENERATE_ALLOCA(EXPR size)
     new_sp = NEW_OPERATION(OP_ADD_W, 0, new_sp, REGISTER(REG_SP));
     END_BLOCK(CURRENT_BLOCK);
     APPEND_BLOCK_CHAIN(FUNCTION_NUMBER, block, 1);
-    FUNCTION_STATE_FLAGS |= FSF_ALLOCA;
+    CODEGEN_FLAGS |= CGF_ALLOCA;
     if (CODE_FUNCTION.locals_size > 200) {
         too_deep = NEW_LABEL();
         CURRENT_BLOCK = block = NEW_BLOCK();
@@ -392,7 +392,7 @@ static int near pascal HAS_CALL(EXPR node)
         return HAS_CALL(node->left.expr);
     if (node->op == EOP_CALL) {
         if (SYMBOL_CLASS(node->left.expr->left.symbol) == SC_INTRINSIC)
-            return SYMBOL_VALUE(node->left.expr->left.symbol) != INTRINSIC_STRLEN || !IS_STRING_CONSTANT(node->right.expr);
+            return SYMBOL_OFFSET(node->left.expr->left.symbol) != INTRINSIC_STRLEN || !IS_STRING_CONSTANT(node->right.expr);
         return 1;
     }
     return 0;
@@ -462,7 +462,7 @@ struct Value far pascal GENERATE_INTRINSIC_CALL(EXPR call, int want_value)
     symbol = function->left.symbol;
     if (SYMBOL_CLASS(symbol) != SC_INTRINSIC)
         return result;
-    description = &INTRINSICS[SYMBOL_VALUE(symbol)];
+    description = &INTRINSICS[SYMBOL_OFFSET(symbol)];
     argument = call->right.expr;
     count = (signed char) description->params;
     if (KIND_SIZES[(signed char) description->result].code != KIND_SIZES[call->kind].code) {
@@ -490,12 +490,12 @@ struct Value far pascal GENERATE_INTRINSIC_CALL(EXPR call, int want_value)
         return result;
     }
     ds_pushed = 0;
-    number = SYMBOL_VALUE(symbol);
+    number = SYMBOL_OFFSET(symbol);
     if (number != INTRINSIC_ALLOCA && number != INTRINSIC_EMIT && number != INTRINSIC_STRCMP &&
         number != INTRINSIC_STRNCMP && number != INTRINSIC_MEMCPY && number != INTRINSIC_MEMCMP)
         GENERATE_ARGUMENTS_BY_WEIGHT(count, args, values);
     if (number >= INTRINSIC_MEMCHR)
-        FILE_FEATURES |= 0x80L;
+        OPTIMIZATIONS_DONE |= 0x80L;
     switch (number) {
     case INTRINSIC_ABS:
         temp = values[0];

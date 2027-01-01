@@ -57,7 +57,7 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
         node->kind = TK_INT;
     if (node->op >= EOP_ADD_ASSIGN && node->op <= EOP_XOR_ASSIGN) {
         if (node->left.expr->op == EOP_REGISTER) {
-            unsigned number = SYMBOL_VALUE(node->left.expr->left.symbol);
+            unsigned number = SYMBOL_OFFSET(node->left.expr->left.symbol);
 
             if (number >= REG_ES && number <= REG_SS || number == 0xFFFF)
                 node = EXPAND_COMPOUND_ASSIGN(node);
@@ -167,7 +167,7 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
                     RTL_LDOUBLE_TO_FLOAT(value, REAL_VALUE(source));
                 }
             }
-        } else if (target->op == EOP_REGISTER && SYMBOL_VALUE(target->left.symbol) == -1) {     /* _FLAGS */
+        } else if (target->op == EOP_REGISTER && SYMBOL_OFFSET(target->left.symbol) == -1) {     /* _FLAGS */
             result = GENERATE_EXPRESSION(node->right.expr, 1);
             NEW_OPERATION(OP_PUSH_W, 0, result.low, 0);
             NEW_OPERATION(OP_POPF, 0, 0, 0);
@@ -177,7 +177,7 @@ struct Value far pascal GENERATE_EXPRESSION(EXPR node, int want_value)
     }
     case EOP_ADDR:
         if (KIND_FLAGS[node->left.expr->kind] & KF_REAL)
-            CODE_FLAGS |= CODEF_FLOAT_USED;
+            CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED;
         return GENERATE_ADDRESS(node->left.expr, node->kind);
     case EOP_POSTINC:
         if (KIND_FLAGS[node->kind] & KF_REAL) {
@@ -745,8 +745,8 @@ void far pascal GENERATE_STACK_CHECK(void)
     register unsigned jump;
     unsigned other;
 
-    if (!STRING_COMPARE(SEGMENT_RECORD(segment, name), "_TEXT"))
-        FUNCTION_STATE_FLAGS |= FSF_DEFAULT_CODE;
+    if (!STRING_COMPARE(SEGMENT(segment, name), "_TEXT"))
+        CODEGEN_FLAGS |= CGF_DEFAULT_CODE;
     if (WINDOWS_MODE || OPTION_STACK_CHECK == 0 || CODE_FUNCTION.convention == CALL_KIND_INTERRUPT)
         return;
     done = NEW_LABEL();
@@ -836,7 +836,7 @@ int far pascal IS_SIMPLE_ADDRESS(EXPR node)
         /* fall through */
     case EOP_CALL:
         if (SYMBOL_CLASS(node->left.expr->left.symbol) == SC_INTRINSIC)
-            return SYMBOL_VALUE(node->left.expr->left.symbol) == INTRINSIC_STRLEN && IS_STRING_CONSTANT(node->right.expr);
+            return SYMBOL_OFFSET(node->left.expr->left.symbol) == INTRINSIC_STRLEN && IS_STRING_CONSTANT(node->right.expr);
         return 0;
     }
     return 0;
@@ -1001,13 +1001,13 @@ void far pascal EMIT_HELPER_CALL(char near *name, register unsigned registers)
     SYMBOL helper;
     char full_name[32];
 
-    if (MEMORY_MODEL == MODEL_TINY || FUNCTION_STATE_FLAGS & FSF_DEFAULT_CODE)
+    if (MEMORY_MODEL == MODEL_TINY || CODEGEN_FLAGS & CGF_DEFAULT_CODE)
         STRING_COPY(full_name, "N_");
     else
         STRING_COPY(full_name, "F_");
     STRING_APPEND(full_name, name);
     helper = DECLARE_NAMED_GLOBAL((char near *) full_name, 1);
-    if (FUNCTION_STATE_FLAGS & FSF_DEFAULT_CODE)
+    if (CODEGEN_FLAGS & CGF_DEFAULT_CODE)
         NEW_VARIABLE_OPERATION(OP_CALL_NEAR, helper, registers, 0x10);
     else
         NEW_VARIABLE_OPERATION(OP_CALL_FAR, helper, registers, 0x10);
@@ -1214,7 +1214,7 @@ static struct Value near pascal GENERATE_ADDRESS(EXPR object, register int kind)
         return GENERATE_EXPRESSION(object->left.expr, 1);
     if (kind != TK_NEAR_PTR) {
         if (object->op != EOP_ELLIPSIS && KIND_FLAGS[ELEMENT_KIND(object->left.symbol)] & KF_REAL)
-            CODE_FLAGS |= CODEF_FLOAT_USED;
+            CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED;
         if (object->op == EOP_SYMBOL)
             segment = NEW_VARIABLE_OPERATION(OP_VAR_SEGMENT, object->left.symbol, object->right.offset, object->flags);
         else
@@ -1227,7 +1227,7 @@ static struct Value near pascal GENERATE_ADDRESS(EXPR object, register int kind)
     }
     if (kind != TK_SEG_PTR) {
         if (KIND_FLAGS[ELEMENT_KIND(object->left.symbol)] & KF_REAL)
-            CODE_FLAGS |= CODEF_FLOAT_USED;
+            CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED;
         /* match: both cases do the same */
         if (object->op == EOP_SYMBOL)
             offset = NEW_VARIABLE_OPERATION(OP_VAR_ADDRESS, object->left.symbol, object->right.offset, object->flags);

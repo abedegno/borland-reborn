@@ -300,7 +300,7 @@ static void near pascal GENERATE_ARGUMENT_TEMPORARY(EXPR node)
     size = TYPE_SIZE(node->type);
     variable = FIND_OR_ADD_VARIABLE(*(SYMBOL far *) node->w14, node->kind, 0);
     VARIABLE(variable, flags) |= VARF_READ;
-    FUNCTION_STATE_FLAGS |= FSF_TEMPORARY_ARGUMENT;
+    CODEGEN_FLAGS |= CGF_TEMPORARY_ARGUMENT;
     NEW_KNOWN_VARIABLE_OPERATION(OP_STACK_SLOT, variable, 0);
     NEW_CONSTANT_OPERATION(OP_DROP_ARGS, (long) -(size + (size & 1)));
     GENERATE_EXPRESSION(node->left.expr, 0);
@@ -315,7 +315,7 @@ static void near pascal PUSH_ARGUMENT(EXPR node)
 
     if (node->op == EOP_ADDR)
         if (KIND_FLAGS[node->left.expr->kind] & KF_REAL)
-            CODE_FLAGS |= CODEF_FLOAT_USED;
+            CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED;
 again:
     switch (node->kind) {
     case TK_FAR_PTR:

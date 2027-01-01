@@ -214,8 +214,8 @@ void far pascal RESOLVE_STACK_BALANCE(void)
         op = number * 2;
         action = BLOCK_EXTRA(block, w2);
         for (count = BLOCK(block, count); count > 0; count--) {
-            while (action < REGISTER_ACTIONS.used && REGISTER_ACTION(action, operation) == number) {
-                switch (REGISTER_ACTION(action, action)) {
+            while (action < REGISTER_HISTORY.used && HISTORY(action, operation) == number) {
+                switch (HISTORY(action, action)) {
                 case HIST_PUSH:
                     balance -= 2;
                     break;
@@ -223,7 +223,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
                     balance += 2;
                     break;
                 }
-                action += sizeof(struct RegisterAction);
+                action += sizeof(struct RegisterHistory);
             }
             switch (OPCODE(op)) {
             case OP_PUSHF:
@@ -249,8 +249,8 @@ void far pascal RESOLVE_STACK_BALANCE(void)
             op += 2;
             number++;
         }
-        while (action < REGISTER_ACTIONS.used && REGISTER_ACTION(action, operation) == -number) {
-            switch (REGISTER_ACTION(action, action)) {
+        while (action < REGISTER_HISTORY.used && HISTORY(action, operation) == -number) {
+            switch (HISTORY(action, action)) {
             case HIST_PUSH:
                 balance -= 2;
                 break;
@@ -258,7 +258,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
                 balance += 2;
                 break;
             }
-            action += sizeof(struct RegisterAction);
+            action += sizeof(struct RegisterHistory);
         }
         block = BLOCK(block, next);
     }
@@ -319,14 +319,14 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned operation)
     int level;
 
     for (level = EVAL_STACK_TOP; level > EVAL_STACK_SPILLED; level--) {
-        action = TABLE_EXTEND(&REGISTER_ACTIONS, sizeof(struct RegisterAction));
-        REGISTER_ACTION(action, action) = HIST_FPU_SPILL;
-        REGISTER_ACTION(action, operation) = operation;
-        REGISTER_ACTION(action, w1) = 0;
-        REGISTER_ACTION(action, register_) = 0;
-        REGISTER_ACTION(action, value) = EVAL_STACK[level].value;
-        REGISTER_ACTION(action, partner) = ACQUIRE_SPILL_TEMP();
-        EVAL_STACK[level].variable = REGISTER_ACTION(action, partner);
+        action = TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
+        HISTORY(action, action) = HIST_FPU_SPILL;
+        HISTORY(action, operation) = operation;
+        HISTORY(action, w1) = 0;
+        HISTORY(action, register_) = 0;
+        HISTORY(action, value) = EVAL_STACK[level].value;
+        HISTORY(action, partner) = ACQUIRE_SPILL_TEMP();
+        EVAL_STACK[level].variable = HISTORY(action, partner);
     }
     EVAL_STACK_SPILLED = EVAL_STACK_TOP;
 }
@@ -359,14 +359,14 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned value, unsigned operat
 {
     register unsigned action;
 
-    action = TABLE_EXTEND(&REGISTER_ACTIONS, sizeof(struct RegisterAction));
-    REGISTER_ACTION(action, action) = HIST_FPU_RELOAD;
-    REGISTER_ACTION(action, operation) = operation;
-    REGISTER_ACTION(action, w1) = 0;
-    REGISTER_ACTION(action, register_) = EVAL_STACK_SPILLED < EVAL_STACK_TOP;
-    REGISTER_ACTION(action, value) = value;
-    REGISTER_ACTION(action, partner) = EVAL_STACK[EVAL_STACK_SPILLED].variable;
-    RELEASE_SPILL_TEMP(REGISTER_ACTION(action, partner));
+    action = TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
+    HISTORY(action, action) = HIST_FPU_RELOAD;
+    HISTORY(action, operation) = operation;
+    HISTORY(action, w1) = 0;
+    HISTORY(action, register_) = EVAL_STACK_SPILLED < EVAL_STACK_TOP;
+    HISTORY(action, value) = value;
+    HISTORY(action, partner) = EVAL_STACK[EVAL_STACK_SPILLED].variable;
+    RELEASE_SPILL_TEMP(HISTORY(action, partner));
     EVAL_STACK_SPILLED--;
 }
 
@@ -415,7 +415,7 @@ int far pascal FREE_FPU_REGISTERS(void)
     unsigned used = 0;
     int i;
 
-    if (FUNCTION_STATE_FLAGS & FSF_FPU_OFF)
+    if (CODEGEN_FLAGS & CGF_FPU_OFF)
         return 0;
     for (i = 0; i < EVAL_STACK_MAX; i++)
         used |= 1 << 7 - i;
