@@ -34,8 +34,12 @@ struct Expansion {
     char w0[4];
     TYPE type;                          /* 4h */
     void far *d8;
-    char wC[10];
+    SYMBOL template;                    /* Ch: the name of the template */
+    char w10[6];
     struct Expansion far *outer;        /* 16h */
+    byte b1A;                           /* 1Ah: 0 when its functions are made only when they are needed (probably) */
+    char w1B[2];
+    byte needs_members;                 /* 1Dh: a constructor is used, and the virtual functions are needed (probably) */
 };
 extern struct Expansion far *CURRENT_EXPANSION;
 
@@ -88,9 +92,50 @@ extern TYPE LOOKUP_CLASS;               /* 6516: names are also looked up in thi
 #define CLASS_SCOPE(type)       (*(SCOPE far *) ((char far *) (type) + 0x1C))
 
 /* classes */
-extern TYPE CLASS_BEING_DEFINED;        /* 7CD0 */
-extern NAME CLASS_BEING_DEFINED_NAME;   /* 7CE0 */
-extern int READING_MEMBERS;             /* 7CCE: of a class */
+/* the class whose body is being read (7CD0, 59h bytes). It is saved as a whole when there is a class in a class. The records
+   it points to, and the numbers, are in CLASSES.H. */
+struct ClassState {
+    TYPE type;
+    SCOPE scope;                        /* 4h */
+    int number;                         /* 8h: SCOPE.names.number of it */
+    int access;                         /* Ah: of the members that come now, ACCESS_... */
+    unsigned flags;                     /* Ch: STF_... so far */
+    unsigned options;                   /* Eh: STO_... */
+    NAME name;                          /* 10h */
+    SYMBOL members;                     /* 14h: by Symbol.next */
+    SYMBOL last_member;                 /* 18h */
+    struct SymbolList far *friend_bodies;       /* 1Ch: inline friends whose bodies are still to be read */
+    unsigned long size;                 /* 20h: so far, without the virtual bases */
+    unsigned bases_size;                /* 24h: what the bases take; the pointer to the virtual functions can stand behind them */
+    unsigned bits;                      /* 26h: of the bit fields since size */
+    unsigned vtable_size;               /* 28h: of the table of virtual functions, in bytes, with those of the first base */
+    struct SymbolList far *published;   /* 2Ah: ClassType.published */
+    int this_kind;                      /* 2Eh: of a pointer to an object, TK_... */
+    int this_mode;                      /* 30h: PM_... of it */
+    TYPE this_types[4];                 /* 32h: pointers to an object, a const, a volatile and a const volatile one; the last three are
+                                           made when a member function needs them */
+    struct HiddenFunction far *hidden, far *last_hidden;        /* 42h */
+    unsigned member_flags;              /* 4Ah: what the classes of the members have of STF_CONSTRUCTOR_RUNS, STF_ASSIGNMENT and STF_CONSTRUCTOR */
+    byte has_destructor;                /* 4Ch: these four: the program declares it */
+    byte has_constructor;
+    byte has_copy_constructor;
+    byte has_assignment;
+    byte has_fixed_member;              /* 50h: a const member or a reference */
+    byte has_bodies;                    /* 51h: some inline functions in it are still to be read */
+    byte in_its_functions;              /* 52h: it is a parameter or a result in its own definition */
+    byte has_abstract_base;             /* 53h */
+    int qualifiers;                     /* 54h: these four: of the declaration that is being read; TA_..., and the SYMF_... of the symbol */
+    byte is_friend;                     /* 56h */
+    byte is_virtual;                    /* 57h */
+    byte no_type_given;                 /* 58h */
+};
+#ifndef CLASSDEF_C
+extern struct ClassState CLASS_STATE;                   /* 7CD0 */
+extern unsigned READING_MEMBERS;        /* 7CCE: of a class; more than 1 in a class in a class */
+#endif
+#define CLASS_BEING_DEFINED             CLASS_STATE.type
+#define CLASS_BEING_DEFINED_NAME        CLASS_STATE.name
+#define CLASS_IN_ITS_FUNCTIONS          CLASS_STATE.in_its_functions
 TYPE far pascal PARSE_CLASS_BODY(TYPE type, int has_modifier, int w6);  /* 39:1E76 */
 void far pascal DECLARE_ANONYMOUS_UNION(TYPE type, int at_file);        /* 22:0000 */
 void far pascal PARSE_TEMPLATE_DECLARATION(void);                       /* 3:2B2C */
@@ -98,11 +143,12 @@ SYMBOL far pascal DECLARE_CPP_FUNCTION(SCOPE scope, byte storage, TYPE type, int
 void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int distance, int w6);  /* 22:0491 */
 extern int TEMPLATE_MAY_MATCH;          /* 7CC6: DECLARE_CPP_FUNCTION found a template of this name (probably) */
 void far pascal sub_3_4501(SYMBOL function);
+#ifndef INLINEBD_C
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
+#endif
 /* a variable with a destructor, in a list */
 void far *far pascal ADD_DESTRUCTION(SYMBOL variable, TYPE type, long offset, void far *list);  /* 17:0387 */
 extern void far *FILE_DESTRUCTORS;   /* 60EA */
-extern byte CLASS_IN_ITS_FUNCTIONS;     /* 7D22: it is a parameter or a result in its own definition */
 void far pascal ADD_FIRST_PARAMETER(TYPE function, NAME name, TYPE type);      /* 39:373F */
 SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL symbol, int w8, int w6);      /* 3:2E2E */
 
@@ -133,8 +179,16 @@ int far pascal RETURNED_IN_MEMORY(TYPE type);
 #include "FUNCSTAT.H"
 
 /* more than 0 while the compiler reads a body inside something else; an error ends only this (templates, probably) */
-extern int NESTED_BODIES;
-extern byte NESTED_BODY_FAILED;
+struct NestedBody {
+    byte failed;
+    byte this_is_null;                  /* 1h: of a constructor that is expanded: it gets the memory itself */
+    EXPR value;                         /* 2h: of the local declaration that was read last: what gives its variables their values */
+};
+#ifndef INLINEBD_C
+extern unsigned NESTED_BODIES;
+extern struct NestedBody NESTED_BODY;
+#endif
+#define NESTED_BODY_FAILED NESTED_BODY.failed
 extern EXPR (far pascal *SIMPLIFY_HOOK)(EXPR value);
 EXPR far pascal SIMPLIFY_NOTHING(EXPR value);   /* this one from the first error on */
 
@@ -188,7 +242,7 @@ SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int w10, TYPE from, int from_fla
 EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
 EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
 void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
-EXPR far pascal sub_29_282B(int w14, EXPR value, EXPR wC, TYPE type, int qualifiers, int _ss *w6);
+EXPR far pascal sub_29_282B(byte use, EXPR value, SYMBOL object, TYPE type, int qualifiers, int _ss *is_complete);
 SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
 void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
 

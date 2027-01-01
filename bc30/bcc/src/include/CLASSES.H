@@ -81,6 +81,7 @@ struct FunctionSymbol {
     SYMBOL overloaded;                  /* 23h */
     unsigned long body;                 /* 27h */
     byte kind;                          /* 2Bh */
+    void far *templates;                /* 2Ch: function templates of this name (probably) */
 };
 #define AS_MEMBER(symbol)       ((struct MemberSymbol far *) (symbol))
 #define AS_FUNCTION(symbol)     ((struct FunctionSymbol far *) (symbol))
@@ -110,28 +111,11 @@ struct FunctionSymbol {
 #define MADE_ASSIGNMENT 3
 #define MADE_IMPOSSIBLE 4               /* a bit, while the first use of it has not been reported: a base or member does not allow it */
 
-/* the class whose body is being read (7CD0, 59h bytes). It is saved as a whole when there is a class in a class. What is not named is
-   not known yet. CLASS_BEING_DEFINED, CLASS_BEING_DEFINED_NAME and CLASS_IN_ITS_FUNCTIONS are three of its members under names of
-   their own; the files that do not copy it use those. */
-struct ClassState {
-    TYPE type;
-    SCOPE scope;                        /* 4h */
-    int number;                         /* 8h: SCOPE.names.number of it */
-    int access;                         /* Ah: of the members that come now, ACCESS_... */
-    unsigned flags;                     /* Ch: STF_... so far */
-    unsigned options;                   /* Eh: STO_... */
-    NAME name;                          /* 10h */
-    SYMBOL members;                     /* 14h: by Symbol.next */
-    SYMBOL last_member;                 /* 18h */
-    struct SymbolList far *friend_bodies;       /* 1Ch: inline friends whose bodies are still to be read */
-    char w20[0x31];
-    byte has_bodies;                    /* 51h: some inline functions in it are still to be read */
-    byte in_its_functions;              /* 52h: CLASS_IN_ITS_FUNCTIONS */
-    char w53[6];
-};
 /* classes whose inline functions are read when the outermost class is complete */
 struct WaitingClass { struct WaitingClass far *next; struct ClassState state; };
+#ifndef INLINEBD_C
 extern struct WaitingClass far *WAITING_CLASSES;        /* 7C78 */
+#endif
 
 /* functions that are friends, each with its classes */
 struct FriendFunction { struct FriendFunction far *next; SYMBOL function; struct ClassList far *classes; };
@@ -149,17 +133,61 @@ extern SYMBOL INIT_OBJECT;              /* 6002 */
 extern int INIT_FLAGS;                  /* 6006 */
 
 /* expressions that are kept: temporaries are numbered */
-extern int TEMPORARY_COUNT;             /* 7F94: how many the expression has so far */
+extern unsigned TEMPORARY_COUNT;             /* 7F94: how many the expression has so far */
 
 #define CONVERSION_NAME KEYWORDS[TOK_OPERATOR_CONVERSION]
 #define TOK_OPERATOR_CONVERSION 0x3B    /* only for the name of these functions */
 #define UNCHECKED_CLASS ((TYPE) 0x2BADFFFFL)    /* in place of the class before ::, for a use that is not checked */
 
 /* nodes: EXPROP.H has the others */
+#define EOP_PLACEHOLDER 0x08            /* inside the right operand of EOP_IF_NOT_NULL: the pointer on the left. The same number as EOP_ELLIPSIS */
+#define EOP_BASED_DEREF 0x37            /* reads a near pointer and makes it a far one, in the segment where it stood: a pointer to a virtual base */
 #define EOP_MEMBER_PTR_CALL 0x3D        /* (object.*member)(...) */
-#define EOP_VIRTUAL_CALL 0x3E           /* w14 is the function, w14 + 4 the offset of the object's pointer to the table */
-#define EOP_MEMBER_PTR_ACCESS 0x43      /* object.*member, of a data member (probably) */
+#define EOP_VIRTUAL_CALL 0x3E           /* struct VirtualCall; the arguments are on the left, the object is on the right */
+#define EOP_ARGUMENT_OBJECT 0x40        /* an object that is passed by value, and that the call on the left makes right in its place on
+                                           the stack; TEMPORARY_OF is the variable that stands for this place */
+#define EOP_IF_NOT_NULL 0x43            /* a pointer to a class becomes one to a base or derived class: the value on the right, in which
+                                           EOP_PLACEHOLDER stands for the pointer on the left; but 0 stays 0 */
 #define EOP_MEMBER_PTR_CONVERT 0x44     /* a member pointer to one of another class; right has the two offsets */
+
+/* Expr as these nodes have it */
+struct MemberNameNode {                 /* EOP_MEMBER_NAME, EOP_OVERLOADED_MEMBER */
+    char common[0x0C];
+    TYPE qualifier;                     /* 0Ch: the class before ::, or 0 */
+    NAME name;                          /* 10h */
+    SYMBOL member;                      /* 14h: the first one of its name */
+    int has_address_sign;               /* 18h: HAS_ADDRESS_SIGN */
+};
+struct BoundMemberNode {                /* EOP_BOUND_MEMBER */
+    char common[0x0C];
+    int operator;                       /* 0Ch: EOP_ARROW; EOP_ARROW_STAR; EOP_MEMBER_NAME when the program named no object */
+    EXPR object;                        /* 0Eh: a pointer to it */
+    TYPE qualifier;                     /* 12h: the class before ::, or 0; with one no call is virtual */
+    SYMBOL function;                    /* 16h */
+    TYPE used_in;                       /* 1Ah: the class for CHECK_ACCESS */
+    int is_name;                        /* 1Eh: one of the overloaded functions is still to be chosen */
+};
+struct VirtualCallNode {                /* EOP_VIRTUAL_CALL */
+    char common[0x0C];
+    EXPR arguments;                     /* 0Ch */
+    EXPR object;                        /* 10h: a pointer to it */
+    SYMBOL function;                    /* 14h */
+    unsigned table_pointer;             /* 18h: where the object has the pointer to the table */
+};
+struct MemberPtrNode {                  /* EOP_MEMBER_PTR_CONST, and from offset on EOP_MEMBER_PTR_CONVERT */
+    char common[0x0C];
+    SYMBOL member;                      /* 0Ch: 0 for the null pointer */
+    int offset;                         /* 10h: what the object's address changes by; of a data member 1 + its own offset too */
+    int base;                           /* 12h: 1 + the offset of the pointer to a virtual base, or 0 */
+    unsigned table_pointer;             /* 14h: of a virtual function, as in VirtualCallNode */
+    unsigned virtual_index;             /* 16h: 0 when it is not virtual */
+};
+#define AS_MEMBER_NAME(node)    ((struct MemberNameNode far *) (node))
+#define AS_BOUND_MEMBER(node)   ((struct BoundMemberNode far *) (node))
+#define AS_VIRTUAL_CALL(node)   ((struct VirtualCallNode far *) (node))
+#define AS_MEMBER_CONST(node)   ((struct MemberPtrNode far *) (node))
+
+#define PARAM_DEFAULT(param)    (*(EXPR far *) &(param)->wF)    /* in C++: a packed expression, or 0 */
 
 /* -- base classes (segment 30) -- */
 int far pascal NEEDS_DESTRUCTOR(TYPE type);                             /* 30:13D6: also of an array */
@@ -258,7 +286,7 @@ EXPR far pascal MAKE_NAMED_CONSTANT(SYMBOL symbol);                     /* 24:05
 void far pascal INITIALIZE_BY(EXPR call, struct Temporary far *older);  /* 24:06BD */
 void far pascal KEEP_INLINE_BODY(SYMBOL function);                      /* 42:0990 */
 void far pascal READ_INLINE_BODY(SYMBOL function);                      /* 42:11FA */
-EXPR far pascal MAKE_BODY(SYMBOL function, EXPR arguments);             /* 42:1DC2: of one that the program does not define */
+EXPR far pascal MAKE_BODY(SYMBOL function, EXPR pointer);              /* 42:1DC2: of one that the program does not define; POINTER to the object */
 void far pascal READ_WAITING_CLASSES(void);                             /* 42:1F07 */
 void far pascal DECLARE_VTABLE(TYPE type);                              /* 44:0000 */
 
@@ -269,4 +297,35 @@ void far pascal ADD_TEMPORARY(SYMBOL symbol);                           /* 17:05
 SYMBOL far pascal MAKE_DEFAULT_CONSTRUCTOR(SYMBOL constructor);         /* 17:1871: one without arguments, that calls this one */
 SYMBOL far pascal MAKE_VIRTUAL_THUNK(SYMBOL function);                  /* 17:1DB7: calls the virtual function of an object, for member pointers */
 void far pascal PLACE_INIT_OBJECT(void);                                /* 23:08F3 */
+
+#define BASE_SHARES_TABLE 0x08          /* Base.flags: the pointer to the table of this base is that of the derived class */
+#define BASE_HIDDEN_MEMBERS 0x80        /* of the first base: one of the virtual bases of the class has hidden bytes, VBF_HIDDEN (probably) */
+extern byte OPERATOR_FLAGS[];                           /* 0157: of a token */
+#define OPF_IN_EXPRESSION 0x04                          /* it can be a part of an expression */
+#define STF_ASSIGNMENT  0x400           /* StructType.flags: an assignment does more than copying the bytes */
+#define FNF_OF_ANONYMOUS_UNION 0x8000   /* a data member that stands in such a union as well */
+/* names of the hidden parameters; a program cannot have them */
+#define MAKE_VIRTUAL_NAME KEYWORDS[TOK_VIRTUAL]         /* of a constructor: not 0 when another one has made the virtual bases already */
+#define DESTRUCTOR_FLAGS_NAME KEYWORDS[TOK_DELETE]      /* of a destructor: DTF_... */
+#define DTF_DELETE      1               /* the memory is given back */
+#define DTF_VIRTUAL_BASES 2             /* the virtual bases are destroyed too */
+/* the first parameter of sub_29_282B: what the value is for */
+#define FOR_VARIABLE    0
+#define FOR_ARGUMENT    1
+#define FOR_RETURN      2
+#define FOR_MEMBER      3               /* a reference that is a member gets its value in a constructor */
+/* Expr.flags: EF_RESULT_OBJECT is in CPPEXPR.H */
+#define EF_NEW_POINTER  0x0800          /* the result of operator new */
+#ifndef INLINEBD_C
+extern struct WaitingClass far *LAST_WAITING_CLASS;     /* 7C74 */
+#endif
+#define FNF_FROM_TEMPLATE 0x1000        /* FunctionSymbol.flags: it was made from a template, and body is its struct Expansion */
+/* -- added by part C: functions that the compiler makes -- */
+/* bodies of constructors and destructors (segment 44). as_expression: of a function that is expanded inline; otherwise the calls
+   become blocks of the function that is being read, and the result is 0 */
+EXPR far pascal SET_VTABLE_POINTERS(SYMBOL this_symbol, TYPE type);     /* 44:031F */
+EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int made_by_compiler);        /* 44:1071; reads what stands after : */
+EXPR far pascal DESTROY_MEMBERS_AND_BASES(TYPE type, int as_expression);        /* 44:1C0E */
+EXPR far pascal MAKE_ASSIGNMENT_BODY(void);                             /* 44:218A: of the present function */
+EXPR far pascal MAKE_COPY_CONSTRUCTOR_BODY(void);                       /* 44:279B */
 #endif

@@ -872,7 +872,7 @@ EXPR far pascal ADDRESS_OF_VALUE(EXPR node)
     return node;
 }
 
-EXPR far pascal PARSE_EXPRESSION(int mode)
+EXPR far pascal PARSE_EXPRESSION(enum ExprMode mode)
 {
     if (CPLUSPLUS) {
         EXPR node = READ_EXPRESSION(0, mode, 0, 2);

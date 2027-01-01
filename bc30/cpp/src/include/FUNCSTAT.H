@@ -19,9 +19,10 @@ struct FunctionState {
     void far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
     byte in_constructor;                /* 2Dh: a return gives back this */
     byte in_destructor;
-    char w2F;
+    byte has_this;                      /* 2Fh: a constructor or destructor whose bases have been handled: this is not 0 any more */
     byte made_by_compiler;              /* 30h: it is not in the source, and messages do not name it */
-    char w31[4];
+    int members_label;                  /* 31h: of a destructor: where it destroys the members and bases */
+    int end_label;                      /* 33h: of a constructor or destructor */
     unsigned initialized;               /* 35h: how many variables with a value came so far: a jump must not go past one */
 };
 #ifndef PARSVARS_C     /* defined in PARSVARS.C */
