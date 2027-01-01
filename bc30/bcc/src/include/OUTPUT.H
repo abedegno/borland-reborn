@@ -82,7 +82,7 @@ void far pascal FREE_EXPRESSIONS(void);                 /* 40:0000: the memory o
 void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);   /* 40:0146 */
 void far pascal SET_SYMBOL_SEGMENT(SYMBOL symbol, int segment); /* 40:0193 */
 void far pascal WRITE_DEBUG_BYTES(int count);           /* 40:0A49: a record as ?debug C, for TASM */
-void far pascal WRITE_OBJ_SYMBOLS(unsigned first_string);       /* 40:108B */
+void far pascal WRITE_OBJ_SYMBOLS(int first_string);    /* 40:108B */
 
 /* OMFWRITE.C: a record is put together in the buffer that the lexer uses for names and numbers */
 extern char NUMBER_TEXT[];
@@ -96,7 +96,11 @@ void far pascal OBJ_PUT_INDEX(unsigned value);
 int far pascal OBJ_RECORD_LENGTH(void);
 void far pascal OBJ_PUT_NAME(char far *text);
 void far pascal OBJ_PUT_WORD(unsigned value);
+#ifdef RECORD_TYPE_IS_BYTE              /* segments 40 and 41 pass it so */
+void far pascal OBJ_WRITE_RECORD(byte type);
+#else
 void far pascal OBJ_WRITE_RECORD(char type);
+#endif
 void far pascal OBJ_QUEUE_WORD(unsigned word);
 void far pascal OBJ_FLUSH_QUEUED_WORDS(void);
 void far pascal OBJ_WRITE_FILE_ENTRY(unsigned record);
@@ -218,7 +222,7 @@ void far pascal OBJ_PUT_INSTRUCTION(int insn);
 void far pascal OUTPUT_CHAR(byte c);
 unsigned far *far pascal NEWHANDLE(unsigned size);
 /* the names of symbols in the object file, and the debug information (segments 40 and 41) */
-extern char CALL_KIND_LETTERS[];                                /* 2CA4 */
+extern byte CALL_KIND_LETTERS[];                                /* 2CA4 */
 int far pascal HAS_MANGLED_NAME(SYMBOL symbol);                 /* 40:0AB1 */
 void far pascal OBJ_PUT_SYMBOL_NAME(SYMBOL symbol);             /* 40:0B37 */
 void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol);            /* 41:0028 */
@@ -228,5 +232,27 @@ void far pascal EMIT_GLOBALS_DEBUG(void);                       /* 41:10E9 */
 int far pascal EMIT_METHOD_TYPE(SYMBOL symbol);                 /* 41:15FE: returns the number of the type */
 int far pascal EMIT_DEBUG_TYPE(TYPE type);                      /* 41:1A4F: the same */
 extern int NEXT_DEBUG_TYPE;                                     /* 7B5E: the number that the next type gets */
+
+/* flags of a symbol, in the output */
+#define SYMF_IN_REGISTER 0x4000         /* of a local variable: in its register, which Symbol.segment says */
+#define SYMF_CONST_MEMBER 0x200         /* a static member whose value is known: its storage is SC_KNOWN_CONST then, and not SC_MEMBER */
+#define SYMF_EXPORT     0x1000          /* _export: TA_REFERENCE of the type of a function (80h) is its MODF_EXPORT */
+#define MEMBER_IS_STATIC 0x08           /* in Symbol.more_flags: of a member */
+#define FUNCTION_IS_INLINE 0x10         /* there and in FUNCTION_FLAGS */
+#define FUNCTION_IS_NEEDED 0x40         /* the same: NEED_FUNCTION has asked for the code of an inline function */
+/* a class */
+#define STF_BASE_CLASS  0x800           /* StructType.flags: another class is derived from it */
+#define CLASS_DEBUG_NUMBER(type) (*(unsigned far *) ((char far *) (type) + 0x14))
+#define CLASS_DEBUG_LATER 0x8000        /* in it: its members were not written, because it was used before its tag was in the scope */
+
+int far pascal IS_BASED_POINTER(TYPE type);                     /* 40:002F */
+void far pascal MARK_ASSIGNED(SYMBOL symbol);                   /* 40:0137 */
+SYMBOL far pascal THIS_SYMBOL(void);                            /* 40:0312 */
+TYPE far pascal TARGET_TYPE(TYPE type);                         /* 40:0336 */
+
+#define FIRST_COMMON_SEGMENT 0x4000     /* numbers from here on are segments that several files can have (DEFINE_COMMON_SEGMENT) */
+/* fields of the symbol of a function that is not a member, as in CPPFILE.H */
+#define FUNCTION_LINKAGE(symbol) (*((byte far *) (symbol) + 0x22))
+#define LINKAGE_CPP     2
 
 #endif

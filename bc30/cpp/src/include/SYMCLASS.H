@@ -15,6 +15,7 @@
 #define SC_DECL_REGISTER 13             /* the word register, before there is a symbol */
 #define SC_MEMBER       14
 #define SC_ENUM_CONST     15
+#define SC_LABEL        16              /* of a statement */
 #define SC_ALIAS        17              /* C++, probably: a member that a class gives other access; next is the member itself */
 #define SC_TEMPLATE     18
 #define SC_TEMPLATE_VALUE 19            /* an argument of a template that is a value */

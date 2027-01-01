@@ -15,18 +15,26 @@
 #define OMF_FIXUPP      0x9C
 #define OMF_LEDATA      0xA0
 #define OMF_COMDEF      0xB0
+#define OMF_LPUBDEF     0xB6
 
 /* the first word of a COMENT record: an attribute byte of 0, then the class */
 #define COM_TRANSLATOR  0
 #define COM_OVERLAY     0xA100          /* written for overlay code */
+#define COM_EXPORT      0xA000          /* for the linker of Windows programs; a 2 follows, then the name */
+#define COM_EXTERN_TYPE 0xE000          /* the type of the external name before it */
+#define COM_PUBLIC_TYPE 0xE100          /* the type of the public name before it */
 #define COM_SOURCE_FILE 0xE800
 #define COM_DEPENDENCY  0xE900          /* name and time of a file that was read; alone: the end of the list */
 #define COM_COMPILER    0xEA00          /* version of the records, memory model */
+#define COM_PUBLIC      0xEC00          /* a name with its type */
 #define COM_CODE_OFFSETS 0xEE00
 #define COM_F9          0xF900          /* only a 3 in it; not known */
 #define COM_OPTIMIZED   0xFA00          /* OPTIMIZATIONS_DONE */
 
 #define COMDEF_WORD     0x81            /* in COMDEF: before a length that does not fit in 7 bits */
+#define COMDEF_DWORD    0x88            /* before one that does not fit in 16 bits */
+#define COMDEF_FAR      0x61            /* the number of elements and the size of one follow */
+#define COMDEF_NEAR     0x62            /* the size follows */
 
 /* kinds of Relocation */
 #define FIX_BLOCK       0               /* an offset in the segment itself, of a switch table (probably) */

@@ -95,6 +95,7 @@ void far pascal PUSH_INPUT(void);       /* ES:DI is the new one */
 extern byte CHAR_TYPES[];
 #define CT_SPACE        0x01
 #define CT_DIGIT        0x02
+#define CT_LOWER        0x08
 #define CT_LETTER       0x0C
 #define CT_ALNUM        0x0E
 #define CT_HEX_DIGIT    0x12
