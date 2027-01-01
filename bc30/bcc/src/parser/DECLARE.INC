@@ -478,7 +478,7 @@ void far pascal PARSE_DECLARATORS(byte storage, TYPE base, byte place)
                 TEMPLATE_MAY_MATCH = 0;
                 symbol = DECLARE_CPP_FUNCTION(CURRENT_SCOPE, used_storage, type, 0, more_flags | in_register | flags, &unused);
                 if (TEMPLATE_MAY_MATCH)
-                    sub_3_4501(symbol);
+                    MATCH_FRIEND_TEMPLATES(symbol);
                 if (storage == SC_INLINE)
                     FUNCTION_FLAGS(symbol) |= 0x10;
             } else

@@ -657,7 +657,7 @@ again:
                 symbol->flags |= SYMF_USED;
                 function_flags = symbol->storage == SC_MEMBER ? symbol->more_flags : FUNCTION_FLAGS(symbol);
                 if ((function_flags & 0x30) == 0x30)
-                    CHECK_PURE_CALL(node);
+                    EXPAND_INLINE_CALL(node);
             }
             if (node->op == EOP_CALL && node->left.expr->op == EOP_SYMBOL) {
                 symbol = node->left.expr->left.symbol;

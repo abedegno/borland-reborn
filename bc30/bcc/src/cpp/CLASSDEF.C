@@ -121,7 +121,7 @@ extern TYPE VOID_FAR_POINTER, VOID_NEAR_POINTER;
 
 struct ClassState CLASS_STATE;
 unsigned READING_MEMBERS;
-int FLAG_7CCC;                          /* FIND_SAME_FUNCTION is called for a declaration: it also looks for functions that a call
+int LOOKING_FOR_SIMILAR;                          /* FIND_SAME_FUNCTION is called for a declaration: it also looks for functions that a call
                                            cannot tell from the new one */
 SYMBOL SIMILAR_FUNCTION;                /* and this is the one that it has found */
 int TEMPLATE_MAY_MATCH;
@@ -486,7 +486,7 @@ static int near pascal HAS_PARAMETERS_OF(SYMBOL function, TYPE type, unsigned fl
         qualifiers_b = b->qualifiers & (TA_CONST | TA_VOLATILE);
         if (type_a != type_b) {
             if (!TYPES_COMPATIBLE(type_a, type_b, COMPARE_EXACTLY)) {
-                if (!FLAG_7CCC)
+                if (!LOOKING_FOR_SIMILAR)
                     return 0;
                 if (!DIFFER_BY_REFERENCE(type_a, type_b))
                     return 0;
@@ -495,7 +495,7 @@ static int near pascal HAS_PARAMETERS_OF(SYMBOL function, TYPE type, unsigned fl
                 similar = 1;
             }
         } else if (qualifiers_a != qualifiers_b) {
-            if (!FLAG_7CCC)
+            if (!LOOKING_FOR_SIMILAR)
                 return 0;
             similar = 1;
         }
@@ -503,7 +503,7 @@ static int near pascal HAS_PARAMETERS_OF(SYMBOL function, TYPE type, unsigned fl
     if (a == b) {
         if (similar) {
             SIMILAR_FUNCTION = function;
-            FLAG_7CCC = 0;
+            LOOKING_FOR_SIMILAR = 0;
             return 0;
         }
         return 1;
@@ -875,7 +875,7 @@ TYPE far pascal PARSE_CLASS_BODY(TYPE type, int has_modifier, int is_template)
         outer_class = CLASS_STATE;
     RTL_MEMSET(&CLASS_STATE, 0, sizeof CLASS_STATE);
     ENTER_SCOPE(SCOPE_CLASS, CURRENT_SCOPE);
-    SCOPE_CLASS_TYPE(CURRENT_SCOPE) = type;
+    CURRENT_SCOPE->type = type;
     is_class = AS_CLASS(type)->flags & STF_CLASS ? 1 : 0;
     AS_CLASS(type)->scope = CLASS_STATE.scope = CURRENT_SCOPE;
     CLASS_STATE.number = CURRENT_SCOPE->names.number;
@@ -913,7 +913,7 @@ TYPE far pascal PARSE_CLASS_BODY(TYPE type, int has_modifier, int is_template)
                 symbol = DECLARE_MEMBER(name, 0, SC_TEMPLATE_VALUE, param->type, flags);
                 VALUE_ARGUMENT(symbol) = argument;
             } else
-                symbol = DECLARE_MEMBER(name, SPACE_TAG, SC_TAG, argument->is.type, flags);
+                symbol = DECLARE_MEMBER(name, SPACE_TAG, SC_TAG, argument->what.type, flags);
             AS_MEMBER(symbol)->flags |= FNF_TEMPLATE_NAME;
             AS_MEMBER(symbol)->flags &= ~ACCESS_BITS;
             AS_MEMBER(symbol)->flags |= ACCESS_PUBLIC;
@@ -1108,7 +1108,7 @@ body:
                         goto declaration_read;
                     }
         }
-        if (FLAG_7FB0 && TOKEN.kind == TOK_IDENT && PEEK_TOKEN() == TOK_LPAREN) {
+        if (TEMPLATE_DEPTH && TOKEN.kind == TOK_IDENT && PEEK_TOKEN() == TOK_LPAREN) {
             SYMBOL symbol;
 
             symbol = FIND_SYMBOL(TOKEN.value.name, 0);
@@ -1116,13 +1116,13 @@ body:
                 declared = type;
                 DECL_STORAGE = 0;
                 DECL_QUALIFIERS = CLASS_STATE.qualifiers = CLASS_STATE.is_virtual = 0;
-                FRIEND_COUNT = VIRTUAL_COUNT = DECL_INLINE = 0;
+                FRIEND_COUNT = VIRTUAL_COUNT = STATIC_WITH_INLINE = 0;
                 NEXT_TOKEN();
                 goto constructor;
             }
         }
         FRIEND_ALLOWED = VIRTUAL_ALLOWED = 1;
-        NO_TYPE_GIVEN = FRIEND_COUNT = VIRTUAL_COUNT = DECL_INLINE = 0;
+        NO_TYPE_GIVEN = FRIEND_COUNT = VIRTUAL_COUNT = STATIC_WITH_INLINE = 0;
         declared = PARSE_DECL_SPECIFIERS();
         CLASS_STATE.qualifiers = DECL_QUALIFIERS;
         CLASS_STATE.is_friend = FRIEND_COUNT;
@@ -1201,7 +1201,7 @@ done:
     LEAVE_SCOPE();
     if (CURRENT_SCOPE == GLOBAL_SCOPE)
         CLASS_STATE.scope->outer = 0;
-    if (OUTER_INLINE_BODY || NESTED_BODIES || FLAG_7FBA || FLAG_7FB0 > 1) {
+    if (OUTER_INLINE_BODY || NESTED_BODIES || FLAG_7FBA || TEMPLATE_DEPTH > 1) {
         struct WaitingClass far *waiting;
 
         waiting = HEAP_ALLOC(sizeof(struct WaitingClass));
@@ -1264,7 +1264,7 @@ static SYMBOL near pascal ADD_MEMBER(NAME name, byte space, byte storage, TYPE t
     SYMBOL_SPACE(symbol) = space;
     symbol->name = name;
     symbol->type = type;
-    symbol->flags = flags | SYMF_IN_CLASS;
+    symbol->flags = flags | SYMF_CLASS_MEMBER;
     SCOPE_NUMBER(symbol) = CLASS_STATE.number;
     if (CLASS_STATE.access != ACCESS_PUBLIC)
         CLASS_STATE.flags |= STF_NOT_PUBLIC;
@@ -1307,7 +1307,7 @@ static SYMBOL near pascal ADD_MEMBER(NAME name, byte space, byte storage, TYPE t
             } else {
                 SYMBOL next;
 
-                FLAG_7CCC = 1;
+                LOOKING_FOR_SIMILAR = 1;
                 SIMILAR_FUNCTION = 0;
                 if (FIND_SAME_FUNCTION(other, symbol->type, symbol->flags, 0))
                     REPORT_ERROR(MSG_MULTIPLE_DECLARATION, (char far *) SPELL_SYMBOL(symbol));
@@ -1324,7 +1324,7 @@ static SYMBOL near pascal ADD_MEMBER(NAME name, byte space, byte storage, TYPE t
                     AS_MEMBER(symbol)->overloaded = 0;
                     AS_MEMBER(other)->overloaded = symbol;
                 }
-                FLAG_7CCC = 0;
+                LOOKING_FOR_SIMILAR = 0;
                 return symbol;
             }
         }
@@ -1358,7 +1358,7 @@ static void near pascal INSERT_MEMBER(NAME name, TYPE type, int member_flags)
     SYMBOL_SPACE(symbol) = 0;
     symbol->name = name;
     symbol->type = type;
-    symbol->flags = CLASS_STATE.qualifiers | SYMF_IN_CLASS;
+    symbol->flags = CLASS_STATE.qualifiers | SYMF_CLASS_MEMBER;
     SCOPE_NUMBER(symbol) = CLASS_STATE.number;
     MEMBER_OWNER(symbol) = CLASS_STATE.type;
     AS_MEMBER(symbol)->flags = member_flags;
@@ -1695,7 +1695,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         storage = SC_INLINE;
     flags = CLASS_STATE.qualifiers | (type->attributes & FF_FAR ? SYMF_FAR : SYMF_IN_NEAR_SEGMENT);
     member_flags = FNF_MEMBER_FUNCTION;
-    if (storage == SC_STATIC || DECL_INLINE)
+    if (storage == SC_STATIC || STATIC_WITH_INLINE)
         member_flags |= FNF_STATIC;
     if (storage == SC_INLINE)
         member_flags |= FNF_INLINE;
@@ -1777,7 +1777,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         member->flags |= SYMF_EXPORT;
     }
     if (LAST_DECLARATION.name_kind && storage && storage != SC_INLINE) {
-        if (storage == SC_STATIC || DECL_INLINE) {
+        if (storage == SC_STATIC || STATIC_WITH_INLINE) {
             if (name != KEYWORDS[TOK_NEW] && name != KEYWORDS[TOK_DELETE])
                 REPORT_ERROR(MSG_CANNOT_BE_STATIC, (char far *) SPELL_SYMBOL(member));
         } else
@@ -1993,7 +1993,7 @@ SYMBOL far pascal DECLARE_OVERLOADED(SYMBOL function, TYPE type)
         return symbol;
     }
     symbol = NEW_SYMBOL(function->name, SC_EXTERN, type, function->segment, function->flags, GLOBAL_SCOPE);
-    SYMBOL_SPACE(symbol) = SPACE_OVERLOADED;
+    SYMBOL_SPACE(symbol) = SPACE_HIDDEN;
     AS_FUNCTION(symbol)->overloaded = AS_FUNCTION(function)->overloaded;
     AS_FUNCTION(function)->overloaded = symbol;
     return symbol;
@@ -2079,7 +2079,7 @@ in_file:
         number = scope->names.number;
         /* match: only the segment is compared with 0 */
         for (symbol = FIRST_OF_NAME(LAST_DECLARATION.name); (void _seg *) symbol; symbol = NEXT_OF_NAME(symbol))
-            if (SCOPE_NUMBER(symbol) == number && (SYMBOL_SPACE(symbol) == 0 || SYMBOL_SPACE(symbol) == SPACE_OVERLOADED))
+            if (SCOPE_NUMBER(symbol) == number && (SYMBOL_SPACE(symbol) == 0 || SYMBOL_SPACE(symbol) == SPACE_HIDDEN))
                 break;
     } else {
         for (symbol = scope->names.symbols; symbol; symbol = NEXT_IN_SCOPE(symbol))
@@ -2142,9 +2142,9 @@ in_file:
                 REPORT_ERROR(MSG_OTHER_LANGUAGE, (char far *) SPELL_SYMBOL(symbol),
                              (char far *) LANGUAGE_NAMES[AS_FUNCTION(symbol)->language]);
             COPY_PARAMETER_NAMES(symbol->type->more.params, type->more.params);
-            if (SYMBOL_SPACE(symbol) == SPACE_OVERLOADED) {
+            if (SYMBOL_SPACE(symbol) == SPACE_HIDDEN) {
                 SYMBOL_SPACE(symbol) = 0;
-                if (SYMBOL_SPACE(first) == SPACE_OVERLOADED)
+                if (SYMBOL_SPACE(first) == SPACE_HIDDEN)
                     PUT_IN_FRONT(first, symbol);
             }
             goto known;
@@ -2169,7 +2169,7 @@ in_file:
         AS_FUNCTION(symbol)->language = language;
         AS_FUNCTION(symbol)->overloaded = AS_FUNCTION(first)->overloaded;
         AS_FUNCTION(first)->overloaded = symbol;
-        if (scope == GLOBAL_SCOPE && SYMBOL_SPACE(first) == SPACE_OVERLOADED)
+        if (scope == GLOBAL_SCOPE && SYMBOL_SPACE(first) == SPACE_HIDDEN)
             PUT_IN_FRONT(first, symbol);
     } else {
 declare:
@@ -2276,7 +2276,7 @@ static void near pascal PARSE_FRIEND(TYPE type)
             TEMPLATE_MAY_MATCH = 0;
             symbol = DECLARE_CPP_FUNCTION(GLOBAL_SCOPE, SC_EXTERN, type, 0, flags, &is_member);
             if (TEMPLATE_MAY_MATCH)
-                sub_3_4501(symbol);
+                MATCH_FRIEND_TEMPLATES(symbol);
         } else {
             if (LAST_DECLARATION.name_kind == NAME_CONVERSION) {
                 if (!NO_TYPE_GIVEN)

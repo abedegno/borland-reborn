@@ -26,7 +26,7 @@
 #define DEBUG_ELSEWHERE 0x8000
 #define CLASS_NUMBER(type)      (DEBUG_CLASS(type) & 0x7FFF)
 /* the debugger is told about these as classes, and about the others as structures */
-#define IS_CLASS(type)  (CPLUSPLUS && AS_STRUCT(type)->flags & (STF_RELATIVES | STF_CLASS))
+#define IS_CLASS(type)  (CPLUSPLUS && AS_STRUCT(type)->flags & (STF_CPP | STF_CLASS))
 
 /* Symbol.flags */
 #define SYMF_IN_REGISTER 0x4000         /* of a variable of a function: Symbol.segment is its register */
@@ -56,7 +56,6 @@ static unsigned PARAM_COUNT;            /* in the present record */
 /* by FUNCTION_KIND */
 static byte MEMBER_KINDS[] = { TDM_METHOD, TDM_METHOD, TDM_CONVERSION, TDM_CONSTRUCTOR, TDM_DESTRUCTOR };
 
-#define SCOPE_CLASS     1                /* Scope.kind; COMPILER.H has the others */
 
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);          /* 43:0000: the pointer to virtual functions */
 int far pascal DEBUG_REGISTER_CODE(char number);
@@ -542,7 +541,7 @@ void far pascal EMIT_MODULE_DEBUG(void)
             type = symbol->type;
             if (type->kind != TK_STRUCT)
                 break;
-            if (CPLUSPLUS && AS_STRUCT(type)->flags & STF_RELATIVES) {
+            if (CPLUSPLUS && AS_STRUCT(type)->flags & STF_CPP) {
                 SYMBOL member;
 
                 for (member = AS_STRUCT(type)->members; member; member = member->next) {
@@ -725,7 +724,7 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
             type = symbol->type;
             if (type->kind != TK_STRUCT)
                 continue;
-            if (!(AS_STRUCT(type)->flags & STF_RELATIVES))
+            if (!(AS_STRUCT(type)->flags & STF_CPP))
                 continue;
             for (member = AS_STRUCT(type)->members; member; member = member->next) {
                 TYPE function;

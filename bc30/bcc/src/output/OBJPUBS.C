@@ -299,7 +299,7 @@ void far pascal WRITE_OBJ_SYMBOLS(int first_string)
         case SC_KNOWN_CONST:
             if (!(symbol->flags & SYMF_USED))
                 break;
-            variable = symbol->owner;
+            variable = symbol->next_of_name;
             if (variable->storage == SC_STATIC)
                 break;
             if (!(variable->flags & SYMF_ASSIGNED))

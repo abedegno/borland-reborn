@@ -18,7 +18,7 @@
 #define MSG_ASM_IN_INLINE 0xA8
 #define MSG_NOT_EXPANDED 0x15D          /* Functions containing %s are not expanded inline */
 #define TEXT_IF_RETURNS 0x10            /* for GET_TEXT: an if of which only one way returns */
-#define OPF_NOT_INLINE  0x10            /* OPERATOR_FLAGS: a statement that cannot become an expression */
+#define OPF_NOT_INLINE  0x10            /* TOKEN_USES: a statement that cannot become an expression */
 #define EF_NOT_EXPANDED 0x4000          /* Expr.flags: a real call of an inline function */
 #define MOST_IN_TABLE   16
 
@@ -337,7 +337,7 @@ static EXPR near pascal ADD_ALLOCATION(EXPR value, EXPR pointer)
 /* keeps the tokens from the present one, { or the : of a constructor, to the } */
 void far pascal KEEP_INLINE_BODY(SYMBOL function)
 {
-    unsigned long body = START_RECORDING(STRING_STREAM);
+    unsigned long body = START_RECORDING(BODY_STREAM);
     int asm_reported;
     register unsigned flags;
     register unsigned depth;
@@ -354,7 +354,7 @@ void far pascal KEEP_INLINE_BODY(SYMBOL function)
     if (function->type->attributes & FF_ELLIPSIS)
         flags &= ~FNF_EXPANDS;
     if (TOKEN.kind == TOK_COLON)
-        while (OPERATOR_FLAGS[NEXT_TOKEN()] & OPF_IN_EXPRESSION)
+        while (TOKEN_USES[NEXT_TOKEN()] & TU_EXPRESSION)
             ;
     asm_reported = 0;
     if (TOKEN.kind == TOK_LBRACE) {
@@ -387,7 +387,7 @@ void far pascal KEEP_INLINE_BODY(SYMBOL function)
                     goto done;
                 break;
             default:
-                if (OPERATOR_FLAGS[TOKEN.kind] & OPF_NOT_INLINE) {
+                if (TOKEN_USES[TOKEN.kind] & OPF_NOT_INLINE) {
                     if (TOKEN.kind == TOK_ASM) {
                         if (!asm_reported) {
                             REPORT_ERROR(MSG_ASM_IN_INLINE);
@@ -543,7 +543,7 @@ static EXPR near pascal EXPAND_BODY(SYMBOL function, EXPR arguments)
             }
             body = symbol->body;
         }
-        REPLAY_TOKENS(STRING_STREAM, body);
+        REPLAY_TOKENS(BODY_STREAM, body);
         if (is_member && AS_MEMBER(function)->kind == FK_CONSTRUCTOR)
             value = EXPAND_CONSTRUCTOR(arguments);
         else {
@@ -622,7 +622,7 @@ void far pascal READ_INLINE_BODY(SYMBOL function)
 }
 
 /* the body of the function in the place of its call. A function that calls itself gets a real call there */
-void far pascal CHECK_PURE_CALL(EXPR call)
+void far pascal EXPAND_INLINE_CALL(EXPR call)
 {
     SYMBOL function;
     EXPR arguments;
@@ -873,7 +873,7 @@ static EXPR near pascal BIND_ARGUMENTS(EXPR body, EXPR arguments, SYMBOL paramet
                 value = REPLACE_SYMBOL(argument->left.expr);
                 is_complete = 1;
             } else
-                value = sub_29_282B(FOR_VARIABLE, argument, variable, variable->type, 0, &is_complete);
+                value = CONVERT_FOR_INITIALIZATION(FOR_VARIABLE, argument, variable, variable->type, 0, &is_complete);
             if (is_complete)
                 goto join;
         }

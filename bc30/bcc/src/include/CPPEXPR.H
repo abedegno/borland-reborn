@@ -42,7 +42,9 @@ struct Temporary {
 };
 extern struct Temporary far *near *TEMPORARIES;         /* the list of the function, or the one outside of functions */
 
+#ifndef ACCESS_C
 extern int LOOKUP_FAILED;               /* looking for a name ended with an error, which has been reported */
+#endif
 extern EXPR (far pascal *COMPLETE_HOOK)(EXPR value);    /* called for a value that is used by itself, as in a statement */
 
 /* names */

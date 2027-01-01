@@ -44,7 +44,7 @@ extern byte FRIEND_COUNT, FRIEND_ALLOWED;
 extern byte VIRTUAL_COUNT, VIRTUAL_ALLOWED;
 extern byte OVERLOAD_COUNT, OVERLOAD_ALLOWED;
 extern byte NO_TYPE_GIVEN;              /* int was assumed */
-extern byte DECL_INLINE;
+extern byte STATIC_WITH_INLINE;
 #endif
 
 /* DECLSPEC.C */

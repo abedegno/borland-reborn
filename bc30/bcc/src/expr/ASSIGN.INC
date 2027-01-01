@@ -151,7 +151,7 @@ again:
                 type = MAKE_POINTER_TYPE(type, TA_REFERENCE | TA_CONST, 0, reach);
             }
         pass:
-            converted = sub_29_282B(1, argument, 0, type, param->qualifiers & 3, (int _ss *) &w16);
+            converted = CONVERT_FOR_INITIALIZATION(1, argument, 0, type, param->qualifiers & 3, (int _ss *) &w16);
             if (errors != ERROR_COUNT && converted->op == EOP_ERROR)
                 goto mismatch;
             goto done;

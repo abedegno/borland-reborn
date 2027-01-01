@@ -11,11 +11,15 @@ typedef struct Expr far *EXPR;
 
 /* a word of the program */
 struct Name {
-    char w0[12];
+    NAME next;                          /* 0h: with the same hash */
+    SYMBOL symbols;                     /* 4h: what it means in the file and in classes, by NEXT_IN_SCOPE */
+    char far *macro;                    /* 8h: its text, or NO_MACRO */
     byte token;                         /* Ch: TOK_... of a word of the language */
     char w13;
     char text[1];
 };
+
+#define NO_MACRO        ((char far *) -1L)
 
 /* a type. Arrays, functions, near, far, huge and _seg pointers have this record; of the basic types only the first two
    members exist, and the kinds below it have records of their own. INIT_TYPES says how long each is. */
@@ -106,8 +110,8 @@ struct MemberPtrType {
 #define AS_MEMBER_PTR(type)     ((struct MemberPtrType far *) (type))
 
 struct Symbol {
-    SYMBOL owner;                       /* 0h: of an enum constant, the symbol of the enum (probably) */
-    int serial;                         /* 4h: in the order of ALL_SYMBOLS (probably) */
+    SYMBOL next_of_name;                /* 0h: the next one of the same name, or the one declared before it in a function */
+    int scope_number;                   /* 4h: which file or class it belongs to: Scope.names.number */
     unsigned flags;                     /* 6h: SYMF_... */
     int w8;
     NAME name;                          /* Ah */
@@ -130,13 +134,14 @@ struct Symbol {
 #define FUNCTION_FLAGS(symbol)  (*(unsigned far *) &(symbol)->next)      /* of a function that is not a member */
 #define MEMBER_OWNER(symbol)    (*(TYPE far *) ((char far *) (symbol) + 0x26))  /* of a member, its class */
 #define SYMBOL_SPACE(symbol)    (*(byte far *) &(symbol)->w1B)   /* SPACE_... */
-#define SPACE_TAG       1
+#define SPACE_TAG       1               /* 0: everything else */
+#define SPACE_ANY       2               /* extern in a function: the next declaration says which */
 #define SPACE_LABEL     3
 #define TEMPLATE_VALUE(symbol)  (*(EXPR far *) (*(char far *far *) &(symbol)->value + 6))
 #endif
 
 #define SYMF_IN_NEAR_SEGMENT 0x04       /* reached with near pointers */
-#define NEXT_IN_SCOPE(symbol)   ((symbol)->owner)       /* the symbol declared before it in the same scope */
+#define NEXT_IN_SCOPE(symbol)   ((symbol)->next_of_name)       /* the symbol declared before it in the same scope */
 #define SYMF_REGISTER   0x08            /* in a register, or wanted there */
 #define SYMF_FAR        0x10
 #define SYMF_ASSIGNED   0x20

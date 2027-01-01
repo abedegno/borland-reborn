@@ -161,4 +161,14 @@
 #define MSG_COMPOUND_NOT_CLOSED 0x67    /* Compound statement missing } */
 #define MSG_ASM_NOT_ALLOWED     0xC5    /* Inline assembly not allowed */
 #define MSG_UNKNOWN_INSTRUCTION 0x144   /* Unknown assembler instruction */
+#define MSG_AMBIGUOUS_MEMBER    0x16    /* Ambiguous member name '%s' */
+#define MSG_INITIALIZED_TWICE   0x130   /* Variable '%s' is initialized more than once */
+#define MSG_BOTH_EXTERN_AND_STATIC 0x152    /* '%s' is declared as both external and static */
+#define MSG_PARAMETER_NEVER_USED 0x15F  /* Parameter '%s' is never used */
+#define MSG_MEMBER_AMBIGUOUS    0x14    /* Member is ambiguous: '%s' and '%s' */
+#define MSG_DESTRUCTOR_NOT_ACCESSIBLE 0x85  /* Destructor for '%s' is not accessible */
+#define MSG_NOT_ACCESSIBLE      0xC4    /* '%s' is not accessible */
+#define MSG_AMBIGUITY           0x15    /* Ambiguity between '%s' and '%s' */
+#define MSG_NO_MATCH            0xDF    /* Could not find a match for '%s' */
+#define MSG_VALUE_NEVER_USED    0x174   /* '%s' is assigned a value that is never used */
 #endif

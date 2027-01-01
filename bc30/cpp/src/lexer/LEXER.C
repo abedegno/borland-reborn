@@ -31,7 +31,7 @@ unsigned NAME_SUM;
 unsigned NAME_LENGTH;
 char near *TEXT_POINTER;
 #ifdef BCC
-int STRING_STREAM, PEEK_STREAM;         /* tokens that were put aside */
+int BODY_STREAM, PEEK_STREAM;         /* tokens that were put aside */
 #endif
 struct Input far *FILE_INPUT;
 struct Condition far *CONDITIONS;
@@ -79,7 +79,7 @@ void far pascal INIT_INPUT(void)
     TOKEN.kind = NEXT_ONE.kind = TOK_NONE;
 #ifdef BCC
     INIT_TOKEN_STREAMS();
-    STRING_STREAM = NEW_TOKEN_STREAM(1);
+    BODY_STREAM = NEW_TOKEN_STREAM(1);
     PEEK_STREAM = NEW_TOKEN_STREAM(1);
 #else
     AT_OUTPUT_START = 1;

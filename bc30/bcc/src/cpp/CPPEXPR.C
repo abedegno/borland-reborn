@@ -646,7 +646,7 @@ static void near pascal REPLACE_TEMPORARY(EXPR value)
     }
 }
 
-/* VALUE has made a temporary object: now it makes OBJECT instead. USE is what sub_29_282B gets */
+/* VALUE has made a temporary object: now it makes OBJECT instead. USE is what CONVERT_FOR_INITIALIZATION gets */
 static EXPR near pascal MAKE_IN_PLACE(EXPR value, byte use, SYMBOL object)
 {
     EXPR call, arguments, place;
@@ -655,7 +655,7 @@ static EXPR near pascal MAKE_IN_PLACE(EXPR value, byte use, SYMBOL object)
     call = value->left.expr;
     if (use == FOR_ARGUMENT) {
         object = NEW_TEMPORARY(value->type);
-        value = sub_32_01C8(object, call);
+        value = MAKE_ARGUMENT_OBJECT(object, call);
     }
     if (call->op != EOP_VIRTUAL_CALL && call->op != EOP_CALL) {
         FORGET_TEMPORARY(TEMPORARY_OF(value));
@@ -701,7 +701,7 @@ static EXPR near pascal MAKE_IN_PLACE(EXPR value, byte use, SYMBOL object)
 
 /* VALUE as it is needed to make an object or a reference of TYPE. USE says what it is for, and OBJECT is the variable, the member, or
    the hidden parameter for the result. IS_COMPLETE: the expression fills OBJECT itself, and no assignment is needed */
-EXPR far pascal sub_29_282B(byte use, EXPR value, SYMBOL object, TYPE type, int qualifiers, int _ss *is_complete)
+EXPR far pascal CONVERT_FOR_INITIALIZATION(byte use, EXPR value, SYMBOL object, TYPE type, int qualifiers, int _ss *is_complete)
 {
     *is_complete = 0;
     if (value->op == EOP_OVERLOADED || value->op == EOP_OVERLOADED_MEMBER)
@@ -871,7 +871,7 @@ EXPR far pascal sub_29_282B(byte use, EXPR value, SYMBOL object, TYPE type, int 
         temporary->flags |= SYMF_USED | SYMF_ADDRESSED;
         if (HAS_DESTRUCTOR(target))
             DESTROY_LATER(temporary, target);
-        value = sub_29_282B(FOR_VARIABLE, value, temporary, target, 0, (int _ss *) &is_made);
+        value = CONVERT_FOR_INITIALIZATION(FOR_VARIABLE, value, temporary, target, 0, (int _ss *) &is_made);
         if (value->op == EOP_ERROR)
             return value;
         address = ADDRESS_OF_VALUE(MAKE_SYMBOL_NODE(temporary));
@@ -1725,7 +1725,7 @@ EXPR far pascal MAKE_VARIABLE_OF_CONSTANT(EXPR constant)
 
     symbol = constant->left.symbol;
     symbol->flags |= SYMF_USED;
-    variable = symbol->owner;
+    variable = symbol->next_of_name;
     variable->flags |= SYMF_USED;
     return MAKE_SYMBOL_NODE(variable);
 }
@@ -1888,7 +1888,7 @@ EXPR far pascal RESOLVE_OVERLOADED(TYPE wanted, EXPR name)
         function = AS_MEMBER_NAME(name)->member;
         break;
     }
-    REPORT_ERROR(MSG_NO_SUCH_OVERLOADED, (char far *) SPELL_SYMBOL_WITH_TYPE(function), (char far *) SPELL_TYPE(wanted, 0));
+    REPORT_ERROR(MSG_NO_SUCH_OVERLOADED, (char far *) SPELL_SYMBOL_NAME(function), (char far *) SPELL_TYPE(wanted, 0));
     return MAKE_ERROR_NODE();
 }
 
@@ -1944,7 +1944,7 @@ void far pascal PARSE_DEFAULT_ARGUMENT(struct Param far *param)
     PARSE_STATE = 1;
     value = PARSE_EXPRESSION(EXPR_NO_COMMA);
     errors = ERROR_COUNT;
-    value = sub_29_282B(FOR_ARGUMENT, value, 0, param->type, param->qualifiers & (TA_CONST | TA_VOLATILE),
+    value = CONVERT_FOR_INITIALIZATION(FOR_ARGUMENT, value, 0, param->type, param->qualifiers & (TA_CONST | TA_VOLATILE),
                                   (int _ss *) &is_complete);
     PARSE_STATE = state;
     if (errors != ERROR_COUNT && value->op == EOP_ERROR) {
@@ -2247,7 +2247,7 @@ again:
     return value;
 }
 
-EXPR far pascal SIMPLIFY_NOTHING(EXPR value)
+EXPR far pascal RETURN_ERROR_NODE(EXPR value)
 {
     return MAKE_ERROR_NODE();
 }

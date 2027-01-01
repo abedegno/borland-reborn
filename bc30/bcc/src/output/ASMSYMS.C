@@ -172,7 +172,7 @@ void far pascal WRITE_ASM_EXTERNALS(void)
             PUT_CODE_STRING("\r\n");
             break;
         case SC_KNOWN_CONST:
-            variable = symbol->owner;
+            variable = symbol->next_of_name;
             if (variable->storage == SC_STATIC)
                 break;
             if (!(variable->flags & SYMF_ASSIGNED))

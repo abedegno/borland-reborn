@@ -71,8 +71,13 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, byte what, 
 void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count);	/* fills COUNT: how many of SIZE behind HEADER */
 #endif
 #define KEEP_TYPE       2
+#define KEEP_SCOPE      1
+#define KEEP_SYMBOL     3
 #define KEEP_PARAM      4
 #define KEEP_BASE_NAME  5
+#define KEEP_VIRTUAL_BASE 6
+#define KEEP_CLASS_LIST 7
+#define KEEP_FRIEND_FUNCTION 8
 #define KEEP_TOKENS     10
 #define KEEP_FILE_NAME  11
 #define KEEP_POINTER_TYPES 12

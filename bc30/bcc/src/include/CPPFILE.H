@@ -50,16 +50,20 @@ extern void far *VTABLE_CLASSES;
 #ifndef INLINEBD_C
 extern struct WaitingClass far *WAITING_CLASSES, far *LAST_WAITING_CLASS;   /* CLASSES.H */
 #endif
+#ifndef ACCESS_C
 extern struct FriendFunction far *FRIEND_FUNCTIONS;      /* CLASSES.H */
-extern void far *LIST_60D6, far *LIST_60E6;
+#endif
+extern void far *THUNKS, far *DEFAULT_CONSTRUCTORS;
 #ifndef INLINEBD_C
 extern struct ExpandedCall far *EXPANDED_CALLS;
 #endif
 extern int PARAMETER_DEPTH, FLAG_7FB6, FLAG_7FBA, FLAG_7FBC;
 #ifndef CLASSDEF_C
-extern int FLAG_7CCC;
+extern int LOOKING_FOR_SIMILAR;
 #endif
-extern unsigned FLAG_7FB0;              /* how many templates are being expanded (probably) */
-extern int DEPTH_7D88;
-extern unsigned DEPTH_7D72, DEPTH_7D74;
+extern unsigned TEMPLATE_DEPTH;              /* how many templates are being expanded (probably) */
+#ifndef OVERLOAD_C
+extern unsigned OPERATOR_DEPTH;             /* OVERLOAD.C: how many CALL_OPERATOR are running */
+#endif
+extern unsigned DESTRUCTOR_DEPTH, CONSTRUCTOR_DEPTH;
 #endif

@@ -321,7 +321,7 @@ again:
                 TYPE enum_type = symbol->type;
 
                 symbol->flags |= SYMF_USED;
-                symbol->owner->flags |= SYMF_USED;
+                symbol->next_of_name->flags |= SYMF_USED;
                 node = MAKE_INT_CONSTANT(enum_type, *(long far *) &symbol->value);
                 node->flags |= symbol->flags & (TA_CONST | TA_VOLATILE);
             }

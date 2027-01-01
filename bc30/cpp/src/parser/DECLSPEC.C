@@ -308,7 +308,7 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
             }
             if (DECL_STORAGE) {
                 if (DECL_STORAGE == SC_INLINE) {
-                    DECL_INLINE = 1;
+                    STATIC_WITH_INLINE = 1;
                     break;
                 }
                 REPORT_ERROR(MSG_TOO_MANY_STORAGE);
@@ -338,7 +338,7 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
         case TOK_INLINE:
             if (DECL_STORAGE) {
                 if (DECL_STORAGE == SC_STATIC)
-                    DECL_INLINE = 1;
+                    STATIC_WITH_INLINE = 1;
                 else
                     REPORT_ERROR(MSG_TOO_MANY_STORAGE);
             }

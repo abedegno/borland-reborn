@@ -23,7 +23,6 @@ enum Distance { NEAR_POINTER = DIST_NEAR, FAR_POINTER = DIST_FAR };
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
 enum BaseKinds { ONE_BASE = 1, SEVERAL_BASES, WITH_VIRTUAL_BASES };     /* MemberPtrType.bases */
 
-extern byte near *SYMBOL_SIZES;                         /* 64FC: how long the records of symbols are, by SC_... */
 extern void (far pascal *RESERVE_BYTES)(unsigned size);     /* 8426 */
 
 /* the code for a static variable of a function */
@@ -103,7 +102,7 @@ void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Temporary far *o
     EXPR place;
     register int is_emitted = 0;
 
-    value = sub_29_282B(FOR_VARIABLE, value, INIT_OBJECT, type, 0, &is_complete);
+    value = CONVERT_FOR_INITIALIZATION(FOR_VARIABLE, value, INIT_OBJECT, type, 0, &is_complete);
     if (is_complete) {
         value = value->left.expr;
         if (INIT_OFFSET) {
@@ -181,9 +180,9 @@ EXPR far pascal MAKE_NAMED_CONSTANT(SYMBOL symbol)
     variable->flags &= ~SYMF_IS_USED;
     symbol->storage = SC_KNOWN_CONST;
     *(long far *) &symbol->value = value->left.number;
-    variable->owner = symbol->owner;
-    symbol->owner = variable;
-    variable->serial = 0;
+    variable->next_of_name = symbol->next_of_name;
+    symbol->next_of_name = variable;
+    variable->scope_number = 0;
     if (storage == SC_MEMBER)
         symbol->flags |= 0x200;
     if (storage == SC_GLOBAL || storage == SC_MEMBER || storage == SC_BLOCK_STATIC) {

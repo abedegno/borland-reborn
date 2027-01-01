@@ -49,11 +49,17 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
    - What the back end connects to is written too, and equal: the operators (`CGOPER`, 2:154C), what it asks of symbols and the lists of symbols (40),
      and the debug information (41).
 4. The statements, and C++.
-   - Done: the statements (25, 26) and the asm statement (14).
-   - Left: C++ with its templates (3, 15 for precompiled headers, 17, 22 to 24, 29, 37, 39, 42 to 47) and smaller parts of 30, 32 and 34.
+   - Done: the statements (25, 26), the asm statement (14), and most of C++: 20 files with 302 functions, all but one equal. They are classes and their members
+     (`CLASSDEF`, `OPNAMES`, `BASES`), expressions and calls (`CPPEXPR`, `CPPCALL`, `EXPRPACK`, `EXPRNOD2`, `MEMBPTR`), what the compiler makes by itself
+     (`SPECMEMB`, `CTORBODY`, `CPPINIT`), inline functions (`INLINEBD`), symbols and access (`SYMBOLS`, `NEWSYM`, `ACCESS`, `FUNCDEF`, `LOOKAHD`), the choice
+     of a function (`OVERLOAD`), and names for messages and for the linker (`TYPESPEL`, `MANGLE`).
+   - Open: `MANGLE_PARAMETERS` in `MANGLE` (46:1210). Borland has `mov si,dx; test si,80h` where ours has `test dx,80h`.
+   - `include/CLASSES.H` has the records of classes, members and the nodes that only C++ has.
+   - Left: templates (3 from 0E97, 14 KB), precompiled headers (15, 12 KB), initialization (23, 6 KB), and 16, 17 and 37 (12 KB).
+   - Before the link: `PARSE_DECLARATOR_TREE` in `CDECLR.C` is `static`, but segment 39 calls it.
 
-   So far 82 files with 273 of the 476 KB are written, and 79 of them are equal. In each of the other three one function differs by itself.
-5. The new optimizations and the built-in assembler.
+   So far 102 files with 374 of the 476 KB are written, and 98 of them are equal. In each of the other four one function differs by itself.
+5. The new optimizations (66 to 69, 44 KB) and the built-in assembler (19, 9 KB). Besides them about 8 KB in 1, 2, 5, 48 and 65 are left, mostly of the library.
 6. The link, with what [../cpp](../cpp/README.md#how-borland-built-it) taught about entries, relocations and segment attributes.
 
 The IDE of 3.0 has the compiler in it, as 2.0's had, so most of this should serve it too.

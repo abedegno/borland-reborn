@@ -939,7 +939,7 @@ EXPR far pascal PARSE_RETURN(int as_expression)
                 REPORT_WARNING(MSG_VOID_RETURNS_VALUE);
         } else {
             if (CPLUSPLUS)
-                value = sub_29_282B(2, value, (EXPR) FUNCTION_STATE.result_pointer, FUNCTION_STATE.result, 0, &constructed);
+                value = CONVERT_FOR_INITIALIZATION(2, value, (EXPR) FUNCTION_STATE.result_pointer, FUNCTION_STATE.result, 0, &constructed);
             else
                 value = CONVERT_FOR_ASSIGNMENT(value, FUNCTION_STATE.result, 0);
             if (FUNCTION_STATE.returns_value == 1)

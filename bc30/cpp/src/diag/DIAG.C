@@ -79,7 +79,7 @@ void far cdecl REPORT_ERROR(int message, ...)
 #ifdef BCC
     if (NESTED_BODIES && CPLUSPLUS)
         NESTED_BODY_FAILED = 1;
-    SIMPLIFY_HOOK = SIMPLIFY_NOTHING;
+    SIMPLIFY_HOOK = RETURN_ERROR_NODE;
 #endif
 }
 

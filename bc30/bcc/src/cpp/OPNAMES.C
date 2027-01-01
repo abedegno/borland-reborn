@@ -29,7 +29,7 @@ int far pascal PARSE_OPERATOR_NAME(void)
     enum Context context;
     int operator;
 
-    if (OPERATOR_FLAGS[NEXT_TOKEN()] & OPF_OVERLOADABLE) {
+    if (TOKEN_USES[NEXT_TOKEN()] & TU_OPERATOR) {
         operator = TOKEN.kind;
         NEXT_TOKEN();
         if (operator == TOK_LBRACKET) {

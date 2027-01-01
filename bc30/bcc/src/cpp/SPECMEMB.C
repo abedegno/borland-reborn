@@ -72,8 +72,8 @@ extern SYMBOL VECTOR_APPLY, VECTOR_VAPPLY;
 int far pascal PEEK_TOKEN(void);
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);       /* 43:0000 */
 
-unsigned DEPTH_7D74;                    /* how many constructors are being made, one in the other */
-unsigned DEPTH_7D72;                         /* the same for destructors */
+unsigned CONSTRUCTOR_DEPTH;                    /* how many constructors are being made, one in the other */
+unsigned DESTRUCTOR_DEPTH;                         /* the same for destructors */
 static SYMBOL VTABLE;                   /* the table whose addresses are stored */
 static int VTABLE_PLACE;                /* the offset in it for the next part of the object */
 static EXPR VTABLE_ASSIGNMENTS;
@@ -130,7 +130,7 @@ static void near pascal ADD_VTABLE_POINTERS(SYMBOL symbol, EXPR pointer, TYPE ty
     EXPR place;
     int size = AS_CLASS(type)->vtable_size;
 
-    if ((size || AS_CLASS(type)->flags & STF_VTABLE) && !shared) {
+    if ((size || AS_CLASS(type)->flags & STF_DISPATCHED) && !shared) {
         member = FIND_VTABLE_POINTER(type);
         place = symbol ? MAKE_SYMBOL_NODE(symbol) : DUPLICATE_EXPR(pointer);
         pointer_type = place->type;
@@ -223,7 +223,7 @@ static void near pascal SKIP_CONSTRUCTION(void)
         else if (TOKEN.kind == TOK_COMMA) {
             if (depth <= 0)
                 return;
-        } else if (!(OPERATOR_FLAGS[TOKEN.kind] & OPF_IN_EXPRESSION))
+        } else if (!(TOKEN_USES[TOKEN.kind] & TU_EXPRESSION))
             return;
     }
 }
@@ -382,7 +382,7 @@ known:
         }
         if (IS_REFERENCE_TYPE(type))
             place = place->left.expr;
-        value = sub_29_282B(FOR_MEMBER, value, member, type, member->flags, &is_complete);
+        value = CONVERT_FOR_INITIALIZATION(FOR_MEMBER, value, member, type, member->flags, &is_complete);
         value = MAKE_NODE(EOP_ASSIGN, type, place, value);
     }
     entry->value = value;
@@ -530,7 +530,7 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
         if (expansion->b1A == 0 && !READING_INLINE_BODY)
             expansion->needs_members = 1;
     }
-    if (DEPTH_7D74++)
+    if (CONSTRUCTOR_DEPTH++)
         saved = CONSTRUCTOR;
     CONSTRUCTOR.type = type;
     FUNCTION_STATE.has_this = 1;
@@ -722,7 +722,7 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
     }
 done:
     result = CONSTRUCTOR.value;
-    if (--DEPTH_7D74)
+    if (--CONSTRUCTOR_DEPTH)
         CONSTRUCTOR = saved;
     return result;
 }
@@ -816,7 +816,7 @@ EXPR far pascal DESTROY_MEMBERS_AND_BASES(TYPE type, int as_expression)
     EXPR call;
     struct DestructorState saved;
 
-    if (DEPTH_7D72++)
+    if (DESTRUCTOR_DEPTH++)
         saved = DESTRUCTOR;
     FUNCTION_STATE.has_this = 1;
     flags = FIND_IN_SCOPE(DESTRUCTOR_FLAGS_NAME, 0, FUNCTION_SCOPE);
@@ -863,7 +863,7 @@ EXPR far pascal DESTROY_MEMBERS_AND_BASES(TYPE type, int as_expression)
         APPEND_BLOCK(label);
     }
     value = DESTRUCTOR.value;
-    if (--DEPTH_7D72)
+    if (--DESTRUCTOR_DEPTH)
         DESTRUCTOR = saved;
     return value;
 }
@@ -1070,7 +1070,7 @@ EXPR far pascal MAKE_COPY_CONSTRUCTOR_BODY(void)
     } else
         from = NEXT_IN_SCOPE(to);
     result = 0;
-    if (DEPTH_7D74++)
+    if (CONSTRUCTOR_DEPTH++)
         saved = CONSTRUCTOR;
     CONSTRUCTOR.type = type;
     if (AS_CLASS(type)->flags & STF_VIRTUAL_BASES) {
@@ -1083,7 +1083,7 @@ EXPR far pascal MAKE_COPY_CONSTRUCTOR_BODY(void)
         result = MAKE_IF(MAKE_SYMBOL_NODE(bases_made), result, 1);
     }
     result = COPY_BASES(result, (struct VirtualBase far *) AS_CLASS(type)->bases, from, to, 0);
-    if (--DEPTH_7D74)
+    if (--CONSTRUCTOR_DEPTH)
         CONSTRUCTOR = saved;
     for (member = AS_CLASS(type)->members; member; member = member->next) {
         TYPE member_type;

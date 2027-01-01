@@ -10,7 +10,7 @@ void far pascal RESET_EXPR_POOL(void);
 
 #define REAL_SYMBOL(symbol) \
     if ((symbol)->storage == SC_KNOWN_CONST) \
-        symbol = (symbol)->owner
+        symbol = (symbol)->next_of_name
 
 void far pascal FREE_EXPRESSIONS(void)
 {

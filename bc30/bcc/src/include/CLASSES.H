@@ -57,8 +57,6 @@ struct ClassType {
 #define STF_CPP         0x800           /* it has something that a struct of C cannot have, or is a base */
 #define STF_VIRTUAL     0x1000          /* it has virtual functions; the pointer to their table is in it or in its first base */
 #define STF_DISPATCHED  0x2000          /* it has functions that are found by a number: virtual f() = [5]; */
-#define STF_RELATIVES   STF_CPP         /* the former names of two of them, which other files may still use */
-#define STF_VTABLE      STF_DISPATCHED
 
 /* Symbol as a member of a class has it, and as any other function has it */
 struct MemberSymbol {
@@ -121,7 +119,9 @@ struct WaitingClass { struct WaitingClass far *next; struct ClassState state; };
 extern struct WaitingClass far *WAITING_CLASSES;        /* 7C78 */
 #endif
 
+#ifndef ACCESS_C
 extern struct FriendFunction far *FRIEND_FUNCTIONS;     /* 7CA6 */
+#endif
 #define FRIEND_CLASSES  (*(struct ClassList far *near *) FUNCTION_STATE.w25)    /* those of the present function */
 
 /* the object that gets a value (segments 23 and 24) */
@@ -193,18 +193,18 @@ struct MemberPtrNode {                  /* EOP_MEMBER_PTR_CONST, and from offset
 
 /* -- base classes (segment 30) -- */
 int far pascal NEEDS_DESTRUCTOR(TYPE type);                             /* 30:13D6: also of an array */
-int far pascal SIZE_OF_VALUE(int kind, EXPR value);                     /* 30:140E: of a struct, that of VALUE's type */
+int far pascal SIZE_OF_VALUE(int kind, TYPE type);                      /* 30:140E: as an argument; TYPE only matters for an enum and a struct */
 TYPE far pascal MAKE_TEMPLATE_PARAM_TYPE(SYMBOL name);                  /* 30:1453 */
 int far pascal VTABLE_SIZE(TYPE type);                                  /* 30:1492: 0 when it has none of its own */
 
 /* -- making nodes (segment 32) -- */
-EXPR far pascal MAKE_VIRTUAL_CALL(EXPR object, EXPR arguments, SYMBOL function);        /* 32:00E0 */
-EXPR far pascal sub_32_01C8(SYMBOL symbol, EXPR value);                 /* node EOP_ARGUMENT_OBJECT */
+EXPR far pascal MAKE_VIRTUAL_CALL(EXPR arguments, EXPR object, SYMBOL function);        /* 32:00E0 */
+EXPR far pascal MAKE_ARGUMENT_OBJECT(SYMBOL symbol, EXPR value);                 /* node EOP_ARGUMENT_OBJECT */
 EXPR far pascal MAKE_IF(EXPR condition, EXPR value, int is_condition);  /* 32:0291: CONDITION ? VALUE : nothing; 0: it is a pointer to test */
 int far pascal IS_NEVER_NULL(EXPR pointer);                             /* 32:04FB */
 
 /* -- symbols (segment 34) -- */
-SYMBOL far pascal FIND_LOCAL_SYMBOL(NAME name, byte space);             /* 34:0727: in all scopes but that of the file */
+SYMBOL far pascal FIND_LOCAL_SYMBOL(NAME name, NAME_SPACE space);             /* 34:0727: in all scopes but that of the file */
 SYMBOL far pascal FIND_OWN_MEMBER(NAME name, TYPE type);                /* 34:0AF0: not in its bases */
 
 /* -- members, friends and access (segment 43) -- */
@@ -212,27 +212,40 @@ void far pascal ADD_FRIEND_FUNCTION(TYPE type, SYMBOL function);        /* 43:00
 void far pascal ADD_FRIEND_CLASS(TYPE type, TYPE its_friend);           /* 43:013E */
 int far pascal IS_FRIEND_OF(TYPE type);                                 /* 43:018F: the function or class that is being read */
 SYMBOL far pascal FIND_CONVERSION(TYPE result, TYPE type);              /* 43:02DC: operator RESULT() of TYPE */
-SYMBOL far pascal FIND_CLASS_MEMBER(NAME name, byte space, TYPE type, int report);      /* 43:0694: also in bases; sets LOOKUP_FAILED */
+SYMBOL far pascal IF_INSIDE_CLASS(SYMBOL symbol);                       /* 43:0339: SYMBOL in a scope inside its class, otherwise 0 */
+SYMBOL far pascal FIND_CLASS_MEMBER(NAME name, NAME_SPACE space, TYPE type, int report);      /* 43:0694: also in bases; sets LOOKUP_FAILED */
 void far pascal LIST_VIRTUAL_BASES(TYPE type);                          /* 43:0872 */
 int far pascal HAS_HIDDEN_MEMBERS(TYPE type);                           /* 43:09D3 */
 int far pascal VIRTUAL_BASE_OFFSET(struct VirtualBase far *first, TYPE base);           /* 43:0A09 */
 int far pascal ENTER_FUNCTION(int makes_code, SYMBOL function, struct Param far *params);       /* 43:0FC4; gives the number of parameters (probably) */
 void far pascal LEAVE_FUNCTION(int makes_code);                           /* 43:11F8 */
 
+/* -- looking ahead (segment 45) -- */
+extern byte TOKEN_USES[];               /* 0157: where a token can stand, by TOK_... */
+#define TU_ANY          0x01            /* also in the body of a class */
+#define TU_OPERATOR     0x02            /* a name after the word operator */
+#define TU_EXPRESSION   0x04
+#define TU_DECLARATION  0x08            /* in the parameters of a function, with TU_EXPRESSION */
+#define TU_STATEMENT    0x10            /* it begins a statement that keeps a function from being expanded inline (probably) */
+#define TU_DECLARATOR   0x20            /* behind the ( of a declarator */
+int far pascal IS_TYPE_PARAMETER(void);                                 /* 45:0449: after class in the head of a template */
+int far pascal IS_CLASS_DECLARATION(void);                              /* 45:0485: after class: not only a type with that word */
+
 /* -- which function of several (segment 45) -- */
 SYMBOL far pascal CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, TYPE used_on);       /* 45:0F40: reports when none fits */
 SYMBOL far pascal TRY_CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, TYPE used_on);   /* 45:0FA3 */
 EXPR far pascal CALL_OPERATOR(int op, SYMBOL functions, SYMBOL member_functions, EXPR left, EXPR right, unsigned left_kinds, unsigned right_kinds);      /* 45:0FED; KF_..., the
                                                                            operands that the operator has without a class */
-SYMBOL far pascal CHOOSE_CONVERSION(TYPE wanted, int kinds, TYPE type, int exact, int _ss *w8, int w6);   /* 45:1759: a conversion of the class TYPE;
+SYMBOL far pascal CHOOSE_CONVERSION(TYPE wanted, int kinds, TYPE type, int exact, int _ss *failed, int report);   /* 45:1759: a conversion of the class TYPE;
                                                                            kinds: KF_... when only the kind of the result matters */
 
 /* -- names as the program would write them, for messages (segment 46) -- */
-char near *far pascal SPELL_SYMBOL_WITH_TYPE(SYMBOL symbol);            /* 46:09AA */
+char near *far pascal SPELL_SYMBOL_NAME(SYMBOL symbol);            /* 46:09AA: only its name, with its class */
 char near *far pascal SPELL_CONVERSION(TYPE result);                    /* 46:0A9A */
 char near *far pascal SPELL_CALL(SYMBOL function, EXPR arguments);      /* 46:0B7D */
 char far *far pascal SPELL_MEMBER_NAME(NAME name, TYPE type, TYPE result);      /* 46:0C25: RESULT of a conversion */
 char near *far pascal SPELL_QUALIFIED(SYMBOL symbol);                   /* 46:0CCA: with its class */
+char far *far pascal LINKER_NAME_OF_MEMBER(SYMBOL member);              /* 46:1AFD: nothing calls it */
 
 /* -- expressions that are kept: inline functions, default values (segment 47) -- */
 EXPR far pascal PACK_EXPR(EXPR value, struct Temporary far *older);     /* 47:0250 */
@@ -304,48 +317,33 @@ void far pascal PLACE_INIT_OBJECT(void);                                /* 23:08
 /* -- for the files that read classes, OPNAMES.C and CLASSDEF.C -- */
 #define MSG_DESTRUCTOR_NAME     0x2D
 #define NAME_DESTRUCTOR_KIND 4                          /* Declaration.name_kind, which is also the FK_... of the function */
-extern byte OPERATOR_FLAGS[];                           /* 0157: of a token */
-#define OPF_OVERLOADABLE 0x02                           /* it can stand behind the word operator */
+#ifndef SYMBOLS_C
 extern byte near *SYMBOL_SIZES;                         /* 64FC: how long the records of symbols are, by SC_... */
+#endif
 #define KEEP_SYMBOL     3                               /* for KEEP_ALLOC */
 #define KEEP_BASE       6
 
-#define FIRST_OF_NAME(name)     (*(SYMBOL far *) &(name)->w0[4])        /* the symbols of a name, those of inner classes and scopes first */
-#define NEXT_OF_NAME(symbol)    ((symbol)->owner)
-#define SCOPE_NUMBER(symbol)    ((symbol)->serial)      /* which file or class it is in: Scope.names.number */
+#define FIRST_OF_NAME(name)     ((name)->symbols)        /* the symbols of a name, those of inner classes and scopes first */
+#define NEXT_OF_NAME(symbol)    ((symbol)->next_of_name)
+#define SCOPE_NUMBER(symbol)    ((symbol)->scope_number)      /* which file or class it is in: Scope.names.number */
 
 #define BIT_POSITION(symbol)    (*(byte far *) &(symbol)->segment)      /* of a bit field in its word, as the next one */
 #define BIT_WIDTH(symbol)       (((byte far *) &(symbol)->segment)[1])  /* 0: it is none */
-#define SPACE_OVERLOADED 2                              /* SYMBOL_SPACE: a function that only other ones with its name lead to (probably) */
+#define SPACE_HIDDEN    2                               /* SYMBOL_SPACE: no name leads to it: an extern of a block, or a function that only other ones with its name lead to */
 #define ENUM_CONSTANT_SIZE 0x2A                         /* the record of an enum constant of a class: to MemberSymbol.owner */
 
 /* a symbol of any kind, when one is made only to spell it */
 struct AnySymbol { char record[0x38]; };
 
-/* the parameters of a template and the arguments for them */
-struct TemplateParam {
-    struct TemplateParam far *next;
-    NAME name;                          /* 4h */
-    int is_value;                       /* 8h: and not a type */
-    char wA[6];
-    TYPE type;                          /* 10h: of the value */
-};
-struct TemplateArgument {
-    struct TemplateArgument far *next;
-    int w4;
-    union { TYPE type; EXPR value; } is;        /* 6h */
-};
-#define ARGUMENTS_OF(expansion) (*(struct TemplateArgument far *far *) (expansion)->w10)
+/* the parameters of a template and the arguments for them: struct TemplateParam and TemplateArgument in COMPILER.H */
+#define ARGUMENTS_OF(expansion) ((expansion)->arguments)
 #define PARAMETERS_OF(template) (*(struct TemplateParam far *far *) &(template)->next)
 
 extern int OUTER_INLINE_BODY;           /* 7FB8: an inline function was being read when the expansion of a template began */
 void far cdecl REPORT_KEYWORD_ERROR(int message, int token);            /* 32:0B53 */
 TYPE far cdecl MAKE_BUILTIN_TYPE(byte flags, TYPE result, TYPE first, ...);     /* BUILTINS.INC: of a function; 0 after the last parameter */
-#define SCOPE_CLASS     1               /* Scope.kind; COMPILER.H has the others */
-#define SCOPE_CLASS_TYPE(scope) (*(TYPE far *) (scope)->wA)
 #define VALUE_ARGUMENT(symbol)  (*(struct TemplateArgument far *far *) &(symbol)->value)        /* of SC_TEMPLATE_VALUE */
 #define STO_ALL         0x3F            /* what a class has from its first base */
-#define SYMF_IN_CLASS   0x200           /* Symbol.flags */
 #define BASE_HIDDEN_MEMBERS 0x80        /* in the first base: the class has hidden bytes before a virtual base */
 #define FNF_OF_ANONYMOUS_UNION 0x8000   /* a data member that stands in such a union as well */
 extern SYMBOL EXPANDED_TEMPLATE;        /* 7FAC: the template that is being expanded (probably) */
@@ -358,13 +356,12 @@ void far pascal PARSE_ACCESS_DECLARATION(void);         /* 39:0348: Base::member
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);                       /* 43:0000: the member that is the pointer to virtual functions */
 EXPR far pascal ADD_DEFAULT_ARGUMENTS(EXPR arguments, struct Param far *param);                 /* 29:5988 */
 NAME far pascal NEW_HIDDEN_NAME(void);                                  /* 32:0C1E */
-#define OPF_IN_EXPRESSION 0x04                          /* it can be a part of an expression */
 /* names of the hidden parameters; a program cannot have them */
 #define MAKE_VIRTUAL_NAME KEYWORDS[TOK_VIRTUAL]         /* of a constructor: not 0 when another one has made the virtual bases already */
 #define DESTRUCTOR_FLAGS_NAME KEYWORDS[TOK_DELETE]      /* of a destructor: DTF_... */
 #define DTF_DELETE      1               /* the memory is given back */
 #define DTF_VIRTUAL_BASES 2             /* the virtual bases are destroyed too */
-/* the first parameter of sub_29_282B: what the value is for */
+/* the first parameter of CONVERT_FOR_INITIALIZATION: what the value is for */
 #define FOR_VARIABLE    0
 #define FOR_ARGUMENT    1
 #define FOR_RETURN      2
