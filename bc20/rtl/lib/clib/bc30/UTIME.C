@@ -68,7 +68,12 @@ int utime(char *path, struct utimbuf *times)
 		date.day = time;
 	}
 set:
-	fileTime = (unsigned)clock.second >> 1 | clock.minute << 5 | clock.hour << 11;
+#ifdef _RTLDLL			/* bug: the DLL has an older version, where the seconds come out as half of what they are */
+#define HALF(seconds)	((unsigned)(seconds) >> 2)
+#else
+#define HALF(seconds)	((unsigned)(seconds) >> 1)
+#endif
+	fileTime = HALF(clock.second) | clock.minute << 5 | clock.hour << 11;
 	fileDate = date.day | date.month << 5 | (date.year - 1980) << 9;
 	error = _dos_setftime(handle, fileDate, fileTime);
 	_dos_close(handle);

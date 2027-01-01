@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <io.h>
 #include <_asm.h>
+#include <_rtldll.h>
 #ifdef BC30
 #include <_io.h>
 #define READ __read
@@ -14,7 +15,7 @@ static void near flushTerminals(void)
 {
     register FILE *fp;
     register int n;
-    for (n = FOPEN_MAX, fp = _streams; n--; fp++)
+    for (n = FOPEN_MAX, fp = _RTLInstanceData(_streams); n--; fp++)
         if ((fp->flags & (_F_TERM | _F_OUT)) == (_F_TERM | _F_OUT))
             fflush(fp);
 }

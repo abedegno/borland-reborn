@@ -2,6 +2,7 @@
 /* WRITE.C: write() */
 #include <io.h>
 #include <fcntl.h>
+#include <_rtldll.h>
 
 #define ALMOST	128		/* write the buffer out when it holds this much */
 
@@ -19,9 +20,9 @@ int write(int fd, void *buf, unsigned len)	/* writes len bytes, in text mode wit
 
 	if (len + 1 < 2)		/* 0, or 0xFFFF */
 		return 0;
-	if (_openfd[fd] & O_BINARY)
+	if (_RTLInstanceData(_openfd)[fd] & O_BINARY)
 		return _write(fd, buf, len);
-	_openfd[fd] &= ~_O_EOF;
+	_RTLInstanceData(_openfd)[fd] &= ~_O_EOF;
 	in = buf;
 	left = len;
 	out = text;

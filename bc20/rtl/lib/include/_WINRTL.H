@@ -2,6 +2,10 @@
 #ifndef ___WINRTL_H
 #define ___WINRTL_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* A message box titled with the program's file name; _errorExitBox then ends the program. */
 void _errorBox(char *message);
 void _errorExitBox(char *message, int code);
@@ -19,5 +23,9 @@ extern unsigned _envseg;                /* its segment */
 extern unsigned _envSize;               /* the bytes that environ's pointers take */
 
 extern unsigned _WinAllocFlag;          /* for GlobalAlloc; GMEM_SHARE in some DLLs */
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

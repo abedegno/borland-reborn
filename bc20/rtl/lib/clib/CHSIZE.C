@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
+#include <_rtldll.h>
 #define CHUNK 128
 int chsize(int handle, long size)
 {
@@ -93,6 +94,6 @@ restore:
     asm mov ax, 4200h
     asm int 21h
     asm jc failed
-    _openfd[handle] |= O_CHANGED;
+    _RTLInstanceData(_openfd)[handle] |= O_CHANGED;
     return 0;
 }

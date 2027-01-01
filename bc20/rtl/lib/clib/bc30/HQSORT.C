@@ -3,6 +3,7 @@
    pivot are collected at the front, and go between the two parts at the end of each pass. */
 #include <stdlib.h>
 #include <_asm.h>
+#include <_rtldll.h>
 
 typedef int (far *Compare)(const void huge *, const void huge *);
 
@@ -111,7 +112,7 @@ met:
 }
 
 /* sorts nelem elements of width bytes from base on by fcmp */
-void far _hqsort(void huge *base, size_t nelem, size_t width, int (far *fcmp)(const void huge *, const void huge *))
+void far _FARFUNC _hqsort(void huge *base, size_t nelem, size_t width, int (far *fcmp)(const void huge *, const void huge *))
 {
 	if ((elemSize = width) != 0) {
 		order = fcmp;

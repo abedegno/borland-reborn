@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
+#include <_rtldll.h>
 
 /* the bits of oflag that only open() knows */
 #ifdef BC30
@@ -36,7 +37,7 @@ open:
 	POP_DS
 	asm	jc	failed
 	asm	mov	fd, ax
-	_openfd[fd] = (oflag & ~CREATING) | O_BINARY;
+	_RTLInstanceData(_openfd)[fd] = (oflag & ~CREATING) | O_BINARY;
 	return fd;
 failed:
 	return __IOerror(_AX);

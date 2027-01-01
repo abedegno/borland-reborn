@@ -1,4 +1,5 @@
 /* opts: -O1 */
+/* rtldll30: -P -WDE -O1 */
 /* DIRECT.C: opendir(), readdir(), rewinddir() and closedir() */
 #include <errno.h>
 #include <dirent.h>
@@ -17,7 +18,7 @@ DIR *opendir(char *dirname)
 	int length;
 
 	length = strlen(dirname);
-	if ((name = malloc(length + 5)) == NULL) {
+	if ((name = (char *)malloc(length + 5)) == NULL) {
 		errno = ENOMEM;
 		return NULL;
 	}
@@ -26,7 +27,7 @@ DIR *opendir(char *dirname)
 		strcat(name, "\\*.*");
 	else
 		strcat(name, "*.*");
-	if ((dir = malloc(sizeof(DIR))) == NULL) {
+	if ((dir = (DIR *)malloc(sizeof(DIR))) == NULL) {
 		errno = ENOMEM;
 		free(name);
 		return NULL;

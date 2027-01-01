@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
+#include <_rtldll.h>
 
 #if defined(BC30) && defined(_Windows) && !defined(EARLY30)
 #define EASYWIN 1                       /* a terminal is EasyWin's window: WCFNCPTR.C has its functions */
@@ -19,12 +20,14 @@ int _write(int handle, const void *buf, unsigned len)
 int _write(int handle, void *buf, unsigned len)
 #endif
 {
+	_QRTLDataAccess
+
 #ifndef BC30
-	if (_openfd[handle] & O_APPEND)
+	if (_QRTLInstanceData(_openfd)[handle] & O_APPEND)
 		lseek(handle, 0L, SEEK_END);
 #endif
 #if defined(BC30) && !defined(EARLY30)
-	if (_openfd[handle] & O_RDONLY)
+	if (_QRTLInstanceData(_openfd)[handle] & O_RDONLY)
 		return __IOerror(NO_ACCESS);
 #endif
 #ifdef EASYWIN
@@ -42,7 +45,7 @@ int _write(int handle, void *buf, unsigned len)
 	POP_DS
 	asm	jc	failed
 	asm	push	ax
-	_openfd[handle] |= O_CHANGED;
+	_QRTLInstanceData(_openfd)[handle] |= O_CHANGED;
 	asm	pop	ax
 	return _AX;
 failed:

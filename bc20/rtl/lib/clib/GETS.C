@@ -1,4 +1,5 @@
 /* opts: -O -Z */
+/* rtldll30: -WDE -O1 */
 /* GETS.C: gets(), which reads a line from stdin */
 #include <stdio.h>
 

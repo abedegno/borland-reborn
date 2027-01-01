@@ -2,8 +2,9 @@
 /* MULTBYTE.C: mblen(), mbtowc(), wctomb(), mbstowcs() and wcstombs(), where every
  * multibyte character is one byte and a wchar_t is a char. */
 #include <stdlib.h>
+#include <_rtldll.h>
 
-int mblen(const char *s, size_t n)	/* the length of the character at s: 1, or 0 for NULL or the terminator */
+int _FARFUNC mblen(const char *s, size_t n)	/* the length of the character at s: 1, or 0 for NULL or the terminator */
 {
 	if (s == NULL)
 		return 0;
@@ -31,7 +32,7 @@ int wctomb(char *s, wchar_t wc)	/* writes the character wc at s: its length */
 	return 1;
 }
 
-size_t mbstowcs(wchar_t *pwcs, const char *s, size_t n)	/* copies s to pwcs, n characters at most: how many, without the terminator */
+size_t _FARFUNC mbstowcs(wchar_t *pwcs, const char *s, size_t n)	/* copies s to pwcs, n characters at most: how many, without the terminator */
 {
 	size_t i;
 

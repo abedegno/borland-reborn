@@ -8,11 +8,12 @@ extern char *_mathwhy[];                /* MATHWHY.C */
 #include <errno.h>                      /* match: the order of the declarations */
 #ifdef _Windows
 #include <_winrtl.h>
+#include <_rtldll.h>
 #endif
 
 /* __matherrl: asks _matherrl what to do about an error in the function name; if it does not deal with it,
    prints a message and sets errno. Returns the function's result. */
-long double __matherrl(register _mexcep why, char *name, long double *arg1, register long double *arg2,
+long double _FARFUNC __matherrl(register _mexcep why, char *name, long double *arg1, register long double *arg2,
                        long double retval)
 {
     struct _exceptionl e;

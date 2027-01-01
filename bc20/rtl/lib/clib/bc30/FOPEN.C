@@ -7,6 +7,7 @@
 #include <sys\stat.h>
 #include <_io.h>
 #include <_process.h>
+#include <_rtldll.h>
 
 /* reads a type string such as "r+b"; stores the flags and the permission for open, and
    gives the stream's flags, or 0 if the string is wrong */
@@ -49,7 +50,7 @@ static unsigned pascal near gettype(register const char *type, unsigned *openfla
         flags |= _F_BIN;
     }
     else {
-        if ((oflags |= _fmode & (O_TEXT | O_BINARY)) & O_BINARY) flags |= _F_BIN;
+        if ((oflags |= _RTLInstanceData(_fmode) & (O_TEXT | O_BINARY)) & O_BINARY) flags |= _F_BIN;
     }
     _exitfopen = _xfclose;
     *openflags = oflags;
@@ -84,11 +85,12 @@ FILE *pascal near __openfp(FILE *fp, const char *path, const char *type, int sha
 FILE *pascal near __getfp(void)
 {
     register FILE *fp;
+    _QRTLDataAccess
 
-    fp = _streams;
+    fp = _QRTLInstanceData(_streams);
     do {
         if (fp->fd < 0) break;
-    } while (fp++ < &_streams[_nfile]);
+    } while (fp++ < &_QRTLInstanceData(_streams)[_QRTLInstanceData(_nfile)]);
     if (fp->fd >= 0) return NULL;
     return fp;
 }

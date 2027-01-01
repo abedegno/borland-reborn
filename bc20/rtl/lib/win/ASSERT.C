@@ -1,4 +1,5 @@
 /* opts: -WE -O -Z */
+/* rtldll30: -P -WDE -O1 */
 /* library: CWIN */
 /* ASSERT.C: __assertfail(), what the assert macro calls: a message box, and the end */
 #ifdef BC30
@@ -17,7 +18,7 @@ void __assertfail(char *msg, char *cond, char *file, int line)
 {
     char *text;
 
-    text = malloc(strlen(msg) + strlen(cond) + strlen(file) + LINE_DIGITS);
+    text = (char *)malloc(strlen(msg) + strlen(cond) + strlen(file) + LINE_DIGITS);
     if (text == NULL)
         text = "Assertion failed";
     sprintf(text, msg, cond, file, line);

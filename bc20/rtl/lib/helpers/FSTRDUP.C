@@ -3,6 +3,10 @@
 /* match: -ml, as the library has the large model's object in every model. */
 #include <string.h>
 #include <_heap.h>
+#ifdef _RTLDLL
+#include <alloc.h>
+#define _ffarmalloc farmalloc           /* one model only in the DLL */
+#endif
 
 char far * far _fstrdup(const char far *s)
 {

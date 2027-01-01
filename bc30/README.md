@@ -44,7 +44,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 
 The libraries for DOS and Windows [are in source](../bc20/rtl/README.md#the-libraries-of-borland-c-30), together with those of 2.0 and Turbo C++ 1.01.
 `CS` to `CH.LIB`, `MATHS` to `MATHH.LIB`, `CWS` to `CWL.LIB`, `MATHWS` to `MATHWL.LIB`, `EMU.LIB`, `FP87.LIB` and the 21 start-up objects rebuild byte for byte; `GRAPHICS.LIB` and
-`OVERLAY.LIB` link the same. `make rtl` builds them. The class libraries `TCLASSS`, `TCLASDBS`, `BIDSS` and `BIDSDBS.LIB` rebuild byte for byte from the source on Borland's own disks. So do `TCLASS.DLL` and `BIDS.DLL`, and `CRTLDLL.LIB`. `BC30RTL.DLL`, the run-time library as a DLL, is still to do.
+`OVERLAY.LIB` link the same. `make rtl` builds them. The class libraries `TCLASSS`, `TCLASDBS`, `BIDSS` and `BIDSDBS.LIB` rebuild byte for byte from the source on Borland's own disks. So do `TCLASS.DLL` and `BIDS.DLL`, and `CRTLDLL.LIB`. `BC30RTL.DLL`, the run-time library as a DLL, is byte-identical as well, with the debugging information that Borland left in it.
 
 What is wrong in them, and what was put right since 2.0, is in [FINDINGS.md](FINDINGS.md).
 

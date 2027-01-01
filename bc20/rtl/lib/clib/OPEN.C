@@ -7,6 +7,7 @@
 #include <sys\stat.h>
 #include <_asm.h>
 #include <_io.h>
+#include <_rtldll.h>
 
 extern unsigned _notUmask;		/* the permissions umask() leaves on: the complement of its mask */
 
@@ -43,9 +44,9 @@ unsigned mode;
     int readOnly;               /* the file is new and to be made read-only */
     int device;
     if ((access & (O_TEXT | O_BINARY)) == 0)
-        access |= _fmode & (O_TEXT | O_BINARY);
+        access |= _RTLInstanceData(_fmode) & (O_TEXT | O_BINARY);
     if (access & O_CREAT) {
-        if (((mode &= _notUmask) & (S_IREAD | S_IWRITE)) == 0)
+        if (((mode &= _RTLInstanceData(_notUmask)) & (S_IREAD | S_IWRITE)) == 0)
             __IOerror(DOS_EINVFNC);     /* bug (seen by running): sets errno but goes on */
         if ((readOnly = _chmod(path, 0)) == -1) {       /* no such file */
             readOnly = (mode & S_IWRITE) ? 0 : 1;
@@ -82,6 +83,6 @@ openIt:
     }
 done:
     if (fd >= 0)
-        _openfd[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0);
+        _RTLInstanceData(_openfd)[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0);
     return fd;
 }

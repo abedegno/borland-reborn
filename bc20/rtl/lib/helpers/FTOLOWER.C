@@ -1,4 +1,5 @@
 /* opts: -O -Z -ml */
+/* rtldll30: -WDE -O1 -ml */
 /* FTOLOWER.C: _ftolower(), tolower for the far string functions, far in every model */
 /* match: -ml, as the library has the large model's object in every model. */
 #include <stdio.h>

@@ -8,6 +8,10 @@
 #include <stdio.h>
 #include <stdarg.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Errors. __IOerror sets errno from a DOS error, or from an errno value with its sign changed,
    and gives -1. */
 int pascal near __IOerror(int dosErr);
@@ -79,6 +83,10 @@ void near _scanrslt(void *result, int type);
 #else
 void near _scanrslt(void *result, int type);
 void near _scanpop(void);
+#endif
+
+#ifdef __cplusplus
+}
 #endif
 
 #endif

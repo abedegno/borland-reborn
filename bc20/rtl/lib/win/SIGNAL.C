@@ -1,4 +1,5 @@
 /* opts: -WE -O -Z */
+/* rtldll30: -P -WDE -O1 */
 /* library: CWIN */
 /* SIGNAL.C: signal() and raise(). No interrupts are taken: only floating point errors come from outside, by
    _FpeHandler. */
@@ -8,8 +9,15 @@
 #include <signal.h>
 #include <string.h>
 #include <_winrtl.h>
+#include <_rtldll.h>
 
-typedef void (*handler)();
+#ifdef __cplusplus
+extern "C" void _FARFUNC _FpeHandler(int type);
+extern "C" void _FpeDefault(int type);
+#endif
+
+typedef void (*handler)(int);
+typedef void (*handler2)(int, int);     /* it gets what is wrong, too */
 
 #ifndef BC30
 extern handler __SignalPtr;             /* signal's address, once it has been called */
@@ -27,6 +35,9 @@ enum { INT_X, ILL_X, FPE_X, SEGV_X, TERM_X, ABRT_X };
 static char ptr_set = 0;                /* __SignalPtr is set */
 #endif
 static handler handlers[NSIGNALS] = { SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL, SIG_DFL };
+#ifdef _RTLDLL
+static unsigned handler_ds[NSIGNALS] = { 0 };   /* the data segment of each handler's program */
+#endif
 static unsigned char signals[NSIGNALS] = { SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGTERM, SIGABRT };
 static unsigned char raise_codes[NSIGNALS] = { 0, ILLEXPLICIT, FPE_EXPLICITGEN, SEGVEXPLICIT, 0, 0 };
 
@@ -40,7 +51,7 @@ static int sigindex(int sig)            /* sig's place in the tables, or -1 */
     return -1;
 }
 
-void (*signal(int sig, void (*func)()))(int)    /* sets the function that handles sig: the one before, or SIG_ERR */
+void (*_FARFUNC signal(int sig, void (*func)(int)))(int)    /* sets the function that handles sig: the one before, or SIG_ERR */
 {
     int i;
     handler old;
@@ -53,10 +64,13 @@ void (*signal(int sig, void (*func)()))(int)    /* sets the function that handle
 #endif
     if ((i = sigindex(sig)) == -1) {
         errno = EINVAL;
-        return SIG_ERR;
+        return (handler)SIG_ERR;
     }
     old = handlers[i];
     handlers[i] = func;
+#ifdef _RTLDLL
+    handler_ds[i] = _SS;                /* a program's data is in its stack's segment */
+#endif
     return old;
 }
 
@@ -146,10 +160,15 @@ static void far unused(void)            /* match: nothing calls it */
 }
 #endif
 
-int raise(int sig)      /* does what sig is set to do: 0, or 1 for an unknown signal */
+/* bug in the DLL: the handler gets a byte of its own program's data instead of the code from raise_codes,
+   because DS is set before that is read */
+int _FARFUNC raise(int sig)      /* does what sig is set to do: 0, or 1 for an unknown signal */
 {
     int i;
     handler h;
+#ifdef _RTLDLL
+    unsigned own_ds;
+#endif
 
     if ((i = sigindex(sig)) == -1)
         return 1;
@@ -161,7 +180,14 @@ int raise(int sig)      /* does what sig is set to do: 0, or 1 for an unknown si
                 default_action(sig);
         } else {
             handlers[i] = SIG_DFL;
-            (*h)(sig, raise_codes[i]);
+#ifdef _RTLDLL
+            own_ds = _DS;
+            _DS = handler_ds[i];
+            (*(handler2)h)(sig, raise_codes[i]);
+            _DS = own_ds;
+#else
+            (*(handler2)h)(sig, raise_codes[i]);
+#endif
         }
     }
     return 0;
@@ -169,14 +195,24 @@ int raise(int sig)      /* does what sig is set to do: 0, or 1 for an unknown si
 
 /* Where FPERR.ASM brings WIN87EM's errors.
    bug: when _FpeDefault comes back, the handler that is not there is called. It does not come back. */
-void _FpeHandler(int type)
+void _FARFUNC _FpeHandler(int type)
 {
     handler h;
+#ifdef _RTLDLL
+    unsigned own_ds;
+#endif
 
     if ((h = handlers[FPE_X]) != SIG_IGN) {
         if (h == SIG_DFL || h == SIG_ERR)
             _FpeDefault(type);
         handlers[FPE_X] = SIG_DFL;
-        (*h)(SIGFPE, type);
+#ifdef _RTLDLL
+        own_ds = _DS;
+        _DS = handler_ds[FPE_X];
+        (*(handler2)h)(SIGFPE, type);
+        _DS = own_ds;
+#else
+        (*(handler2)h)(SIGFPE, type);
+#endif
     }
 }

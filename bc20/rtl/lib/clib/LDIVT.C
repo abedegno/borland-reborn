@@ -1,12 +1,13 @@
 /* opts: -B -Tm2 -O -Z */
 /* LDIVT.C: ldiv(), quotient and remainder of two longs */
 #include <stdlib.h>
+#include <_rtldll.h>
 /* Divides the absolute values bit by bit: DX:AX is the dividend and becomes the quotient,
    DI:SI is the remainder, BP:BX the divisor, and the arguments are out of reach meanwhile.
    bug: if just one of the two is negative the remainder is negated as well as the quotient,
    and if both are, neither is. The remainder should have the sign of numer:
    ldiv(7, -2) gives -1 for it instead of 1, and ldiv(-7, -2) gives 1 instead of -1. */
-ldiv_t ldiv(long numer, long denom)
+ldiv_t _FARFUNC ldiv(long numer, long denom)
 {
     ldiv_t result;
     asm push bp

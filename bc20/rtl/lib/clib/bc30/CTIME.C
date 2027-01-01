@@ -1,13 +1,18 @@
 /* opts: -O1 */
+/* rtldll30: -P -WDE -O1 */
 /* CTIME.C: ctime() and its relations, which turn times into dates and text, and back.
    TC101 gives the module of Turbo C++ 1.01; INTERIM the one between the two that MAKER.EXE of
    Borland C++ 3.0 was linked with, which has only totext() of Borland C++ 2.0's changes. */
 #include <_time.h>
+#ifdef __cplusplus
+extern "C"
+#endif
 char *pascal near __utoa(unsigned value, char *text);
 #include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <_rtldll.h>
 #define HOURS4YEARS (1461L * 24)            /* hours in four years, one a leap year */
 
 static char monthdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -26,8 +31,13 @@ static char *longmonth[12] = {
 };
 static char *half[2] = { "AM", "PM" };
 
+#ifdef _RTLDLL
+#define result  _QRTLInstanceData(tmX)
+#define text    _QRTLInstanceData(a)
+#else
 static struct tm result;        /* gmtime's and localtime's result */
 static char text[26];           /* asctime's result */
+#endif
 
 /* splits a time into result; with local set, adds the hour of daylight saving time */
 static struct tm *split(long time, int local)
@@ -35,6 +45,7 @@ static struct tm *split(long time, int local)
     register int yearhours;
     register unsigned days;     /* since 1 January 1970 */
     unsigned cycles;
+    _QRTLDataAccess
 
     result.tm_sec = (int)(time % 60);
     time /= 60;
@@ -85,7 +96,7 @@ static struct tm *split(long time, int local)
 
 #ifndef TC101
 /* writes the date and time as text; gives the length */
-static int totext(char *s, const struct tm *t)
+static int _FARFUNC totext(char *s, const struct tm *t)
 {
     return sprintf(s, "%s %s %02d %02d:%02d:%02d %4d", weekday[t->tm_wday], month[t->tm_mon],
                    t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec, t->tm_year + 1900);
@@ -94,13 +105,13 @@ static int totext(char *s, const struct tm *t)
 #endif
 
 /* splits a time, universal time */
-struct tm *gmtime(const time_t *time)
+struct tm *_FARFUNC gmtime(const time_t *time)
 {
     return split(*time, 0);
 }
 
 /* splits a time, local time */
-struct tm *localtime(const time_t *time)
+struct tm *_FARFUNC localtime(const time_t *time)
 {
     long local;
 
@@ -110,13 +121,14 @@ struct tm *localtime(const time_t *time)
 }
 
 /* gives a date as text with a line feed */
-char *asctime(const struct tm *t)
+char *_FARFUNC asctime(const struct tm *t)
 {
 #ifdef TC101
     sprintf(text, "%s %s %02d %02d:%02d:%02d %4d\n", weekday[t->tm_wday], month[t->tm_mon],
             t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec, t->tm_year + 1900);
 #else
     int n;
+    _QRTLDataAccess
 
     n = totext(text, t);
     text[n++] = '\n';
@@ -126,7 +138,7 @@ char *asctime(const struct tm *t)
 }
 
 /* gives a time as text, local time */
-char *ctime(const time_t *time)
+char *_FARFUNC ctime(const time_t *time)
 {
     return asctime(localtime(time));
 }
@@ -189,14 +201,18 @@ static long near join(int year, int mon, int day, int hour, int min, int sec)
 /* makes a time from a local date, and corrects the result.
    bug: it uses the time zone before tzset has read TZ, unless the program called tzset
    or localtime earlier. */
-time_t mktime(struct tm *t)
+time_t _FARFUNC mktime(struct tm *t)
 {
     long time;
 
     time = join(t->tm_year, t->tm_mon, t->tm_mday - 1, t->tm_hour, t->tm_min, t->tm_sec);
     if (time != -1L) {
         localtime(&time);
+#ifdef _RTLDLL
+        *t = _RTLInstanceData(tmX);
+#else
         *t = result;
+#endif
     }
     return time;
 }
@@ -204,7 +220,7 @@ time_t mktime(struct tm *t)
 /* writes a date as the format says; gives the length, or 0 if it does not fit in max.
    bugs: %U is one too low when the year starts on a Sunday, and %W when it starts on a
    Sunday or a Monday; a format that ends in a single % reads on past its end. */
-size_t strftime(char *s, size_t max, const char *format, const struct tm *t)
+size_t _FARFUNC strftime(char *s, size_t max, const char *format, const struct tm *t)
 {
     char *part;                 /* what the % code stands for */
     unsigned used;              /* with the final zero */

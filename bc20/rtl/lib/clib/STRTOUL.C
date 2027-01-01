@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <_io.h>
+#include <_rtldll.h>
 
 static int near strget(char **src)	/* the string's next character, or EOF at its end */
 {
@@ -17,7 +18,7 @@ static void near strunget(int c, char **src)	/* steps back over c */
 	--*src;
 }
 
-unsigned long strtoul(const char *s, char **endptr, int radix)	/* the unsigned number at the start of s, 0 if there is none (or a '-'), with errno ERANGE if it is too big; *endptr gets where it ends */
+unsigned long _FARFUNC strtoul(const char *s, char **endptr, int radix)	/* the unsigned number at the start of s, 0 if there is none (or a '-'), with errno ERANGE if it is too big; *endptr gets where it ends */
 {
 	int count = 0;		/* how many characters were read */
 	int status = 0;		/* what _scantol() found: none (0 or less), a number (1), one too big (2) */

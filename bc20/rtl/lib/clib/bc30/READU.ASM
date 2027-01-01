@@ -5,7 +5,11 @@
 Code_Seg@
 	; match: near in every model; the two are in one segment
 	EXTRN	___read:NEAR
+IFDEF _BUILDRTLDLL
+	PUBLICDLL _read
+ELSE
 	PUBLIC	_read
+ENDIF
 _read	PROC	NEAR
 	jmp	NEAR PTR ___read
 _read	ENDP

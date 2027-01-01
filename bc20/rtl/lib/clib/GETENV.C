@@ -2,8 +2,9 @@
 /* GETENV.C: getenv(), the value of an environment variable, or NULL */
 #include <stdlib.h>
 #include <_asm.h>
+#include <_rtldll.h>
 /* AH holds the name's first letter, CX its length and DI the string in hand. */
-char *getenv(const char *name)
+char *_FARFUNC getenv(const char *name)
 {
     char **entry;
 #if LDATA

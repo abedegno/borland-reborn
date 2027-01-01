@@ -7,6 +7,7 @@
 #include <_io.h>
 #include <fcntl.h>
 #include <_process.h>
+#include <_rtldll.h>
 
 extern unsigned _notUmask;		/* the permissions umask() leaves on: the complement of its mask */
 
@@ -27,11 +28,12 @@ failed:
 int creat(const char *path, register int amode)
 {
     register int fd;
-    amode &= _notUmask;
+    _QRTLDataAccess
+    amode &= _QRTLInstanceData(_notUmask);
     fd = createFile(path, (amode & S_IWRITE) ? 0 : FA_RDONLY);
     if (fd >= 0) {
         _exitopen = _xclose;
-        _openfd[fd] = _fmode | ((ioctl(fd, 0) & 0x80) ? O_DEVICE : 0) | (O_CHANGED | O_RDWR)
+        _QRTLInstanceData(_openfd)[fd] = _QRTLInstanceData(_fmode) | ((ioctl(fd, 0) & 0x80) ? O_DEVICE : 0) | (O_CHANGED | O_RDWR)
 #ifdef BC30
             | ((amode & S_IWRITE) ? 0x100 : 0)
 #endif

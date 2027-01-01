@@ -7,6 +7,7 @@
 #include <_asm.h>
 #include <_io.h>
 #include <fcntl.h>
+#include <_rtldll.h>
 
 extern unsigned _notUmask;		/* the permissions umask() leaves on: the complement of its mask */
 
@@ -43,11 +44,12 @@ unsigned mode;
     register int fd;
     int attrib;
     int device;
+    _QRTLDataAccess
     if ((access & (O_TEXT | O_BINARY)) == 0)
-        access |= _fmode & (O_TEXT | O_BINARY);
+        access |= _QRTLInstanceData(_fmode) & (O_TEXT | O_BINARY);
     attrib = _chmod(path, 0);
     if (access & O_CREAT) {
-        if (((mode &= _notUmask) & (S_IREAD | S_IWRITE)) == 0)
+        if (((mode &= _QRTLInstanceData(_notUmask)) & (S_IREAD | S_IWRITE)) == 0)
             __IOerror(DOS_EINVFNC);     /* sic: sets errno but goes on */
         if (attrib == -1) {
             if (_doserrno != DOS_ENOENT)
@@ -82,6 +84,6 @@ openIt:
     }
 done:
     if (fd >= 0)
-        _openfd[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0) | ((attrib & FA_RDONLY) ? 0 : _O_WRITABLE);
+        _QRTLInstanceData(_openfd)[fd] = (access & ~_O_RUNFLAGS) | ((access & (O_CREAT | O_TRUNC)) ? O_CHANGED : 0) | ((attrib & FA_RDONLY) ? 0 : _O_WRITABLE);
     return fd;
 }

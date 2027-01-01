@@ -9,8 +9,10 @@ int pascal near __IOerror(int dosErr);  /* match: declared before what _time.h h
 #include <_io.h>
 #include <fcntl.h>
 #include <_asm.h>
+#include <_rtldll.h>
 int fstat(int handle, struct stat *statbuf)
 {
+    _QRTLDataAccess
     asm mov bx, handle
     asm mov ax, 4400h
     asm int 21h
@@ -28,7 +30,7 @@ found:
     asm and dx, 3Fh
     asm mov di, dx              /* DI = drive number */
 #ifdef BC30
-    if (_openfd[handle] & _O_WRITABLE)
+    if (_QRTLInstanceData(_openfd)[handle] & _O_WRITABLE)
         asm or si, S_IWRITE
     _BX = handle;
 #endif

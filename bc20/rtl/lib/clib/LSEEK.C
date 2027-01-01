@@ -3,13 +3,10 @@
 #include <io.h>
 #include <fcntl.h>
 #include <_io.h>
-#ifdef _RTLDLL
 #include <_rtldll.h>
-#define _openfd (__GetRTLInstanceData()->openfd)
-#endif
 long lseek(int handle, long distance, int fromwhere)
 {
-    _openfd[handle] &= ~_O_EOF;
+    _RTLInstanceData(_openfd)[handle] &= ~_O_EOF;
     asm mov ah, 42h
     asm mov al, byte ptr fromwhere
     asm mov bx, handle

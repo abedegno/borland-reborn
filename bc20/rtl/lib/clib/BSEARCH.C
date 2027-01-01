@@ -1,9 +1,10 @@
 /* opts: -O -Z */
 /* BSEARCH.C: bsearch(), binary search in a sorted array */
 #include <stdlib.h>
+#include <_rtldll.h>
 
 /* finds the element that equals *key; base[0..n-1] is what is left to search */
-void *bsearch(const void *key, const void *base, size_t n, size_t width,
+void *_FARFUNC bsearch(const void *key, const void *base, size_t n, size_t width,
               int cdecl (*fcmp)(const void *, const void *))
 {
     char *low, *probe;

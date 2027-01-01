@@ -3,8 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <_io.h>
+#include <_rtldll.h>
 
-int puts(register const char *s)	/* writes s and a newline to stdout: '\n', or EOF on an error */
+int _FARFUNC puts(register const char *s)	/* writes s and a newline to stdout: '\n', or EOF on an error */
 {
 	unsigned len;
 

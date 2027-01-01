@@ -3,10 +3,11 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <_asm.h>
+#include <_rtldll.h>
 #undef atoi
 /* Skips white space, takes a sign and then digits up to the first other character.
    BP counts the sign, so the arguments are out of reach once the string is in SI. */
-long atol(const char *s)
+long _FARFUNC atol(const char *s)
 {
 #if LDATA
     asm push es
@@ -79,7 +80,7 @@ positive:
     return;                     /* the result is in DX:AX */
 }
 /* the low word of atol */
-int atoi(const char *s)
+int _FARFUNC atoi(const char *s)
 {
     return (int)atol(s);
 }

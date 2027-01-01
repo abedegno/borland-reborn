@@ -3,6 +3,12 @@
 #include <stdio.h>
 #include <errno.h>
 #include <stdlib.h>
+#include <_rtldll.h>
+
+#ifdef _RTLDLL
+#undef sys_errlist			/* a program asks the DLL for these; here they are */
+#undef sys_nerr
+#endif
 
 char *sys_errlist[] = {
 	"Error 0",
@@ -41,7 +47,7 @@ char *sys_errlist[] = {
 
 int sys_nerr = sizeof(sys_errlist) / sizeof(sys_errlist[0]);
 
-void perror(const char *s)	/* writes s and the message for errno to stderr */
+void _FARFUNC perror(const char *s)	/* writes s and the message for errno to stderr */
 {
 	char *msg;
 

@@ -1,6 +1,8 @@
 /* opts: -O1 */
 /* CASTMPTR: converts a pointer to member to one of another class, for the compiler. */
 
+#include <_rtldll.h>
+
 /* the last two words of a pointer to member */
 struct MemberPointer {
 	unsigned offset;	/* of the member, in its class or in the virtual base */
@@ -10,7 +12,7 @@ struct MemberPointer {
 /* table: pairs of offsets of pointers to virtual bases, in the old class and in the new one, up to a 0
    size: of the whole pointer to member, which becomes 0 if the table does not have its base
    offset, base: where the new class has the old one */
-void _cast_memptr(void far *pointer, void far *table, unsigned size, unsigned offset, unsigned base)
+void _FARFUNC _cast_memptr(void far *pointer, void far *table, unsigned size, unsigned offset, unsigned base)
 {
 	MemberPointer far *member = (MemberPointer far *)pointer;
 

@@ -6,8 +6,10 @@
 void _Cdecl ostream::do_osfx()
 {
     if (!fail() && (x_flags & unitbuf)) flush();
+#ifndef _RTLDLL                         /* each program has its own cout */
     if (x_flags & stdio) {
         cout.flush();
         clog.flush();
     }
+#endif
 }

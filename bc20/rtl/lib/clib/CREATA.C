@@ -4,6 +4,7 @@
 #include <_asm.h>
 #include <_io.h>
 #include <fcntl.h>
+#include <_rtldll.h>
 /* makes the DOS call func and notes the flags of the handle it gives */
 static int pascal near createFile(const char *path, int attrib, char func, int flags)
 {
@@ -16,7 +17,7 @@ static int pascal near createFile(const char *path, int attrib, char func, int f
     POP_DS
     asm jc failed
     handle = _AX;
-    _openfd[handle] = flags;
+    _RTLInstanceData(_openfd)[handle] = flags;
     return handle;
 failed:
     return __IOerror(_AX);
@@ -29,10 +30,10 @@ int _creat(const char *path, int attribute)
 /* a file with a name of DOS's choice, which it adds to path */
 int creattemp(char *path, int amode)
 {
-    return createFile(path, amode, 0x5A, _fmode | O_RDWR);
+    return createFile(path, amode, 0x5A, _RTLInstanceData(_fmode) | O_RDWR);
 }
 /* a file that must not exist yet */
 int creatnew(const char *path, int mode)
 {
-    return createFile(path, mode, 0x5B, _fmode | O_RDWR);
+    return createFile(path, mode, 0x5B, _RTLInstanceData(_fmode) | O_RDWR);
 }

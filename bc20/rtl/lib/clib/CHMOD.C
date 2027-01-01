@@ -1,4 +1,5 @@
 /* opts: -O -Z */
+/* rtldll30: -P -WDE -O1 */
 /* CHMOD.C: chmod(), which makes a file read-only or writable */
 #include <io.h>
 #include <dos.h>

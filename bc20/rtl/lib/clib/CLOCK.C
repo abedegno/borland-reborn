@@ -2,10 +2,7 @@
 /* CLOCK.C: clock(), timer ticks since the program started */
 #include <time.h>
 #include <_time.h>
-#ifdef _RTLDLL
 #include <_rtldll.h>
-#define _StartTime (__GetRTLInstanceData()->startTime)
-#endif
 /* bug: the count of midnights only says whether there was one, so a program that runs
    past a second midnight gets a time that is a day short. */
 clock_t clock(void)
@@ -29,5 +26,5 @@ sameday:
 #endif
     if (midnights)
         now += 0x1800B0L;       /* ticks in a day */
-    return now - _StartTime;
+    return now - _RTLInstanceData(_StartTime);
 }

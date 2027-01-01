@@ -44,6 +44,9 @@ with -WE, and assembled modules are the same as for DOS, unless the source says 
 CRTLDLL.LIB has the same sources, compiled with -D_RTLDLL -D_BUILDRTLDLL as well, for what is not in the DLL:
     /* dll30: -WDE -O1 */           the other switches, where they are not those for Windows; the module has no
                                     comment records there
+The DLL itself, BC30RTL.DLL, has the same sources, too, and those in lib/dll; tools/rtldll.py builds it. C is compiled
+with -WD and C++ with -WDE, unless the source says so:
+    /* rtldll30: -WDE -O1 */        the switches besides -D_RTLDLL -D_BUILDRTLDLL
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -159,6 +162,14 @@ class Source:
                 if opts is None:
                     self.opts = field('windows30', None) or (field('opts', '') if self.ext == '.ASM' else
                                                              windows30(field('opts30', None) or switches30(field('opts', ''), field('library', 'C'))))
+                if windows == 'rtldll':
+                    self.lib, self.models, self.comments = 'BC30RTL', 'l', None
+                    if self.ext == '.ASM':
+                        if '_BUILDRTLDLL' in head: self.opts = (self.opts + ' /D_BUILDRTLDLL').strip()
+                    else:
+                        o = self.opts.replace('-WE', '-WDE' if self.ext == '.CPP' else '-WD').replace('-Vs', '')
+                        self.opts = (field('opts', '') if field('library', '') == self.lib else field('rtldll30', o)) + ' -D_RTLDLL -D_BUILDRTLDLL'
+                        if os.sep + 'iostream' + os.sep in self.path: self.opts += ' -zC_TEXTA'
                 if windows == 'dll':
                     self.lib, self.models = 'CRTLDLL', 'l'
                     if field('dll30', None): self.comments = None
@@ -527,7 +538,7 @@ def all_sources(windows=False):
     """the sources of the libraries asked for; windows: those of Borland C++ 3.0's for Windows"""
     # (lib/startup is no library's: tools/build.py makes it)
     paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
-                   if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
+                   if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) not in ('startup', 'dll'))
     if windows:             # a module's source is the first of lib/win/bc30, lib/win, lib/*/bc30, lib/*
         def rank(p):
             d = os.path.relpath(p, os.path.join(R, 'lib')).split(os.sep)[:-1]

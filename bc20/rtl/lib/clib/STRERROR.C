@@ -3,11 +3,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <_rtldll.h>
 
 static char *pascal near makemsg(int err, const char *s)	/* the message for err in a static buffer, after s and a colon if there is an s */
 {
+#ifdef _RTLDLL
+#define buf	_QRTLInstanceData(strbuf)
+#else
 	static char buf[161];
+#endif
 	char *msg;
+	_QRTLDataAccess
 
 	if (err < sys_nerr && err >= 0)
 		msg = sys_errlist[err];

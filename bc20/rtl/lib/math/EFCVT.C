@@ -5,9 +5,10 @@
 #include <stdlib.h>
 #include <_math.h>
 
-#ifdef _RTLDLL
 #include <_rtldll.h>
-#define digits (__GetRTLInstanceData()->digits)
+
+#ifdef _RTLDLL
+#define digits  _RTLInstanceData(_cvtBuf)
 #else
 static char digits[42];                 /* the result; the next call overwrites it */
 #endif

@@ -3,8 +3,9 @@
    Microsoft's programs, without the result */
 #define fnsplit		_fnsplit
 #include "FNSPLIT.C"
+#include <_rtldll.h>
 
-void _splitpath(const char *path, char *drive, char *dir, char *name, char *ext)
+void _FARFUNC _splitpath(const char *path, char *drive, char *dir, char *name, char *ext)
 {
 	_fnsplit(path, drive, dir, name, ext);
 }

@@ -1,9 +1,10 @@
 /* opts: -O1 */
 /* _FSOPEN.C: _fsopen() */
 #include <_io.h>
+#include <_rtldll.h>
 
 /* fopen() with the bits for sharing in shflag */
-FILE *_fsopen(const char *path, const char *type, int shflag)
+FILE *_FARFUNC _fsopen(const char *path, const char *type, int shflag)
 {
     register FILE *fp;
 

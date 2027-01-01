@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <_asm.h>
 #include <_io.h>
+#include <_rtldll.h>
 
 /* reads len bytes from handle into buf; in text mode without the carriage returns, and only as far
  * as a Ctrl-Z; the count left, 0 at the end of the file, or -1 with errno set */
@@ -12,10 +13,10 @@ int read(int handle, void *buf, unsigned len)
 	int got;
 	char c;
 
-	if (len + 1 < 2 || (_openfd[handle] & _O_EOF))
+	if (len + 1 < 2 || (_RTLInstanceData(_openfd)[handle] & _O_EOF))
 		return 0;
 again:
-	if ((unsigned)((got = _read(handle, buf, len)) + 1) < 2 || (_openfd[handle] & O_BINARY))
+	if ((unsigned)((got = _read(handle, buf, len)) + 1) < 2 || (_RTLInstanceData(_openfd)[handle] & O_BINARY))
 		return got;
 	asm	mov	cx, got
 	asm	LES_	si, buf
@@ -73,7 +74,7 @@ ctrlz:
 	asm	push	word ptr handle
 	asm	call	lseek
 	asm	add	sp, 8
-	_openfd[handle] |= _O_EOF;
+	_RTLInstanceData(_openfd)[handle] |= _O_EOF;
 	asm	pop	bx
 done:
 	asm	sub	di, bx

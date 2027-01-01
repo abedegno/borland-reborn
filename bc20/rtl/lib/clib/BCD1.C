@@ -2,6 +2,7 @@
 /* BCD1.C: the binary side of the bcd class: a bcd number is a 64-bit integer times a power of
    ten */
 #include <dos.h>
+#include <_rtldll.h>
 
 struct bcd {
     long mantissa[2];
@@ -78,7 +79,7 @@ leave: ;
 }
 
 /* bcd to long double */
-long double pascal __bcd_tobinary(const struct bcd far *p)
+long double pascal _FARFUNC __bcd_tobinary(const struct bcd far *p)
 {
     asm les     bx, p
     asm fild    qword ptr es:[bx]
@@ -106,7 +107,7 @@ done: ;
 /* long double to bcd, rounded to so many decimals or to what 64 bits can hold.
    bug: NaN becomes infinity. The test looks for a zero in the top word of the mantissa,
    but its highest bit is set in both. */
-void pascal __bcd_todecimal(long double x, int decimals, struct bcd far *p)
+void pascal _FARFUNC __bcd_todecimal(long double x, int decimals, struct bcd far *p)
 {
     asm mov     ax, word ptr x[8]           /* sign and exponent */
     asm mov     dx, word ptr x[6]           /* top of the mantissa */
@@ -163,7 +164,7 @@ store:
 }
 
 /* the logarithm of a bcd number. Changes its exponent for a moment. */
-long double pascal __bcd_log10(struct bcd far *p)
+long double pascal _FARFUNC __bcd_log10(struct bcd far *p)
 {
     asm les     bx, p
     asm fild    qword ptr es:[bx]
@@ -175,7 +176,7 @@ long double pascal __bcd_log10(struct bcd far *p)
 }
 
 /* stores 1 with the exponent n; infinity or zero when it is out of range */
-void pascal __bcd_pow10(int n, struct bcd far *p)
+void pascal _FARFUNC __bcd_pow10(int n, struct bcd far *p)
 {
     p->mantissa[0] = 1;
     p->mantissa[1] = 0;

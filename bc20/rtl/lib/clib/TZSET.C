@@ -10,12 +10,14 @@
 /* the days of the year before each month */
 unsigned _monthDay[] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };
 
+#ifndef _RTLDLL			/* each program has its own of these in the DLL */
 static char standard[4];
 static char summer[4];
 
 char *tzname[2] = { standard, summer };
 long timezone = 5 * 3600L;	/* seconds west of Greenwich */
 int daylight = 1;		/* 1: there is a summer time */
+#endif
 
 /* sets the time zone from the environment's TZ, such as EST5EDT, which is also what it is without one */
 void tzset(void)

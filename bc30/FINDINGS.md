@@ -37,6 +37,19 @@ Only read in the code:
 - EasyWin asks for the state of the wrong key, `GetKeyState(VK_CONTROL < 0)`, so the keys that scroll with Ctrl do not
   work. A line that is longer than the program's buffer is given to it without its end.
 
+In `BC30RTL.DLL`, the run-time library that several Windows programs share (only read in the code):
+
+- The eleventh program to use the DLL at once takes the data of the first. The table of programs has room for ten and is made larger
+  for the next, but the entry that it then gives out is the first one. The first program gets new data the next
+  time it calls the library: its streams, its `errno` and what `strtok` remembers are as at the start.
+- The data of a program that has ended stay in memory, and so does its entry. The function that removes an entry
+  is there, and nothing calls it. The functions that free a table or a block test the result of `LocalUnlock` and
+  `GlobalUnlock` the wrong way round, so they would free nothing.
+- `clock()` counts from a wrong time, because the two halves of the start time are stored the wrong way round.
+- A handler called by `raise()` gets a byte of the program's own data as its second argument. The library
+  goes over to the program's data segment before it reads the code from its own.
+- `utime()` sets the seconds to half of what they should be. The ordinary library has this right.
+
 ## Put right since 2.0
 
 These were run with both libraries:

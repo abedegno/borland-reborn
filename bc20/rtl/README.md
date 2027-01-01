@@ -38,7 +38,8 @@ Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
     make modules    every module on its own
     make tc101      the same as check for Turbo C++ 1.01's libraries; this needs Turbo C 2.01 and
                     Turbo Assembler 1.01, too
-    make bc30       the same for Borland C++ 3.0's libraries for DOS and Windows
+    make bc30       the same for Borland C++ 3.0's libraries for DOS and Windows, and BC30RTL.DLL
+    make rtldll     only BC30RTL.DLL
 
     python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
     python3 tools/libmatch.py --dump C FREAD            what Borland's module holds
@@ -169,6 +170,7 @@ These were only read in the code:
 | `CWS`, `CWC`, `CWM`, `CWL.LIB` (for Windows) | 622 | byte-identical |
 | `MATHWS` to `MATHWL.LIB` (for Windows) | 76 | byte-identical |
 | `CRTLDLL.LIB` (for programs that use the run-time library as a DLL) | 779 | byte-identical |
+| `BC30RTL.DLL` (the run-time library as a DLL for Windows) | 398 | byte-identical, with its debugging information |
 | `TCLASSS`, `TCLASDBS.LIB` (containers of objects) | 21 | byte-identical, from the source Borland shipped |
 | `BIDSS`, `BIDSDBS.LIB` (containers made of templates) | 18 | byte-identical, from the source Borland shipped |
 | `TCLASS.DLL`, `BIDS.DLL` (the same as DLLs) | 20, 17 | byte-identical, from the source Borland shipped |
@@ -179,7 +181,6 @@ These were only read in the code:
 | `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
 | `WILDARGS.OBJ` | | byte-identical |
 
-`BC30RTL.DLL`, the run-time library as a DLL, is not done yet.
 
 A small change is under `BC30` in the shared source. A module that changed much, or is new, is in a directory
 `bc30` beside the others, and takes the place of the file with the same name. How they were built:
@@ -207,6 +208,19 @@ The libraries for Windows are complete ones, where 2.0 has a small library that 
 defined, the 93 that do not work under Windows, and 479 imports, which `IMPLIB` makes from `BC30RTL.DLL`. The
 modules reach the DLL's data for the program through [_RTLDLL.H](lib/include/_RTLDLL.H). A module `WEP` was compiled and
 then replaced by the DLL's, and what is left of it is still in Borland's file.
+
+`BC30RTL.DLL` has the same sources once more ([tools/rtldll.py](tools/rtldll.py)). What only it has is in
+[lib/dll](lib/dll): a table that gives each program that uses the DLL its own block of data
+([INSTDATA.CPP](lib/dll/INSTDATA.CPP)), what is in the block ([RTLDATA.CPP](lib/dll/RTLDATA.CPP)), and the modules in
+the order of the link ([MODULES.LST](lib/dll/MODULES.LST)). Borland left the debugging information in the file, 46,693 bytes
+of it, and that tells much about the source:
+
+- The names and types of the library's own data are in it, so `_RTLData` in [_RTLDLL.H](lib/include/_RTLDLL.H) is Borland's.
+- It has the name and the time of each source ([SOURCES.LST](lib/dll/SOURCES.LST)), 21 August to 1 November 1991. Most C with
+  inline assembler had the extension `.cas`.
+- Eight files of C, such as `chmod.c`, `signal.c` and `rtlmain.c`, were compiled as C++.
+- It has the line numbers of the three files in lib/dll and of `INSTDATA.H`. The statements stand on the same lines here.
+- It lists the types in the order of the `#include` lines, and a flag says that the compiler left out a value that is never used.
 
 The class libraries come from Borland's own source, which is on the disks with a makefile
 ([tools/classlib.py](tools/classlib.py)). The libraries beside it were made from a slightly older source: with

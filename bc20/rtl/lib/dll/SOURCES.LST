@@ -1,0 +1,398 @@
+; BC30RTL.DLL: how Borland called each module's source on the compiler's command line, and the file's time, from the debugging
+; information in the DLL. The extension .cas is C with inline assembler. Those modules have no time: they come from the
+; assembler, whose object files do not say it. The sources here are found by the module's name, not by this one.
+INSTDATA instdata.cpp 1991-10-29 11:50:18
+RTLDATA  rtldata.cpp  1991-10-29 11:51:44
+RTLMAIN  rtlmain.c    1991-08-21 16:46:18
+ACCESS   access.c     1991-10-28 11:45:30
+ATOL     atol.cas
+BCD1     bcd1.c
+BCD2     bcd2.cpp     1991-10-28 15:57:10
+BDOS     bdos.cas
+BSEARCH  bsearch.c    1991-10-28 16:10:14
+CASTMPTR castmptr.cpp 1991-10-28 16:01:18
+CHMOD    chmod.c      1991-10-28 14:19:00
+CHMODA   chmoda.cas
+CHSIZE   chsize.cas
+CLOSE    close.c      1991-10-28 14:59:30
+CLOSEA   closea.cas
+CLOSEALL closeall.c   1991-10-28 15:08:02
+CPLX1    cplx1.cpp
+CPLX2    cplx2.cpp    1991-10-28 16:03:44
+CREAT    creat.cas
+CREATA   creata.cas
+CTIME    ctime.c      1991-10-28 11:52:18
+DIRECT   direct.c     1991-10-28 15:12:36
+DOSEXT   dosext.cas
+EOF      eof.cas
+FCLOSE   fclose.c     1991-10-28 14:24:40
+FDOPEN   fdopen.c     1991-10-28 11:54:22
+FFLUSH   fflush.c     1991-10-28 15:10:26
+FGETS    fgets.c      1991-10-28 14:14:28
+FINDFIRS findfirs.cas
+FLENGTH  flength.cas
+FLUSHALL flushall.c   1991-10-28 11:53:16
+FNMERGE  fnmerge.c    1991-10-28 14:11:06
+FNSPLIT  fnsplit.c    1991-10-28 14:25:12
+FOPEN    fopen.c      1991-10-28 15:47:00
+FPRINTF  fprintf.c    1991-10-28 13:50:24
+FPUTS    fputs.c      1991-10-28 14:27:20
+FREAD    fread.c
+FREOPEN  freopen.c    1991-10-28 15:50:16
+FSCANF   fscanf.c     1991-10-28 14:01:42
+FSEEK    fseek.c      1991-10-28 13:50:00
+FSTAT    fstat.cas
+FTIME    ftime.c      1991-10-28 11:38:50
+FULLPATH fullpath.c   1991-10-28 15:14:12
+FWRITE   fwrite.c
+GETC     getc.cas
+GETCWD   getcwd.c     1991-10-28 15:10:02
+GETDCWD  getdcwd.cas
+GETENV   getenv.cas
+GETS     gets.c       1991-10-28 14:32:56
+LDIVT    ldivt.cas
+LOCALE   locale.c     1991-10-28 14:55:32
+LOCK     lock.cas
+LOCKING  locking.c    1991-10-28 15:29:26
+LSEARCH  lsearch.c    1991-10-28 11:44:00
+LTOA1    ltoa1.c      1991-10-28 15:15:04
+MAKEPATH makepath.c   1991-10-28 15:44:24
+MEMCCPY  memccpy.cas
+MEMCHR   memchr.cas
+MEMCMP   memcmp.cas
+MEMCPY   memcpy.cas
+MEMICMP  memicmp.c    1991-10-28 11:37:58
+MEMSET   memset.cas
+MKTEMP   mktemp.c     1991-10-28 15:06:48
+MOVEDATA movedata.cas
+MOVMEM   movmem.cas
+MULTBYTE multbyte.c   1991-10-28 11:44:38
+OPEN     open.cas
+OPENA    opena.cas
+PERROR   perror.c     1991-10-28 15:49:48
+PRINTF   printf.c     1991-10-28 14:41:08
+PUTC     putc.c       1991-10-28 13:56:14
+PUTENV   putenv.cas
+PUTS     puts.c       1991-10-28 15:13:10
+PUTW     putw.c       1991-10-28 14:10:40
+QSORT    qsort.cas
+READ     read.cas
+RENAME   rename.cas
+REWIND   rewind.c     1991-10-28 14:20:32
+SCANF    scanf.c      1991-10-28 14:25:50
+SETMODE  setmode.c    1991-10-28 15:19:06
+SETVBUF  setvbuf.c    1991-10-28 14:32:22
+SPLITPTH splitpth.c   1991-10-28 15:30:10
+SPRINTF  sprintf.c    1991-10-28 11:47:40
+SSCANF   sscanf.c     1991-10-28 13:39:10
+STAT     stat.cas
+STRCAT   strcat.cas
+STRCHR   strchr.cas
+STRCMP   strcmp.cas
+STRCPY   strcpy.cas
+STRCSPN  strcspn.c    1991-10-28 14:10:18
+STRDATE  strdate.c    1991-10-28 14:08:44
+STRDUP   strdup.c     1991-10-28 13:52:00
+STRERROR strerror.c   1991-10-28 11:41:32
+STRICMP  stricmp.cas
+STRLEN   strlen.cas
+STRLWR   strlwr.cas
+STRNCAT  strncat.c    1991-10-28 11:45:00
+STRNCMP  strncmp.cas
+STRNCPY  strncpy.cas
+STRNICMP strnicmp.cas
+STRNSET  strnset.c    1991-10-28 14:02:32
+STRPBRK  strpbrk.c    1991-10-28 11:40:26
+STRRCHR  strrchr.c    1991-10-28 14:15:48
+STRREV   strrev.cas
+STRSET   strset.c     1991-10-28 14:58:22
+STRSPN   strspn.c     1991-10-28 14:28:10
+STRSTR   strstr.cas
+STRTOK   strtok.c     1991-10-28 14:35:26
+STRTOL   strtol.c     1991-10-28 14:02:08
+STRTOUL  strtoul.c    1991-10-28 11:56:08
+STRUPR   strupr.cas
+SWAB     swab.cas
+TEMPNAM  tempnam.c    1991-10-28 15:21:34
+TIMECVT  timecvt.c    1991-10-28 14:03:34
+TMPFILE  tmpfile.c    1991-10-28 14:26:38
+TMPNAM   tmpnam.c     1991-10-28 14:54:28
+TZSET    tzset.cas
+UNGETC   ungetc.cas
+UTIME    utime.c      1991-10-28 14:13:12
+VFPRINTF vfprintf.c   1991-10-28 13:59:20
+VFSCANF  vfscanf.c    1991-10-28 14:36:18
+VPRINTF  vprintf.c    1991-10-28 14:09:30
+VSCANF   vscanf.c     1991-10-28 11:41:58
+WRITE    write.c      1991-10-28 15:51:48
+WRITEA   writea.cas
+XFCLOSE  xfclose.c    1991-10-28 14:23:02
+XFFLUSH  xfflush.c    1991-10-28 13:57:04
+_FSOPEN  _fsopen.c    1991-10-28 15:31:04
+FMEMCCPY memccpy.cas
+FMEMCHR  memchr.cas
+FMEMCMP  memcmp.cas
+FMEMCPY  memcpy.cas
+FMEMICMP memicmp.c    1991-10-28 11:37:58
+FMEMSET  memset.cas
+FMOVMEM  movmem.cas
+FSTRCAT  strcat.cas
+FSTRCHR  strchr.cas
+FSTRCMP  strcmp.cas
+FSTRCPY  strcpy.cas
+FSTRCSPN strcspn.c    1991-10-28 14:10:18
+FSTRDUP  strdup.c     1991-10-28 13:52:00
+FSTRICMP stricmp.cas
+FSTRLEN  strlen.cas
+FSTRLWR  strlwr.cas
+FSTRNCAT strncat.c    1991-10-28 11:45:00
+FSTRNCMP strncmp.cas
+FSTRNCPY strncpy.cas
+FSTRNICM strnicmp.cas
+FSTRNSET strnset.c    1991-10-28 14:02:32
+FSTRPBRK strpbrk.c    1991-10-28 11:40:26
+FSTRRCHR strrchr.c    1991-10-28 14:15:48
+FSTRREV  strrev.cas
+FSTRSET  strset.c     1991-10-28 14:58:22
+FSTRSPN  strspn.c     1991-10-28 14:28:10
+FSTRSTR  strstr.cas
+FSTRTOK  strtok.c     1991-10-28 14:35:26
+FSTRUPR  strupr.cas
+FTOUPPER toupper.c    1991-10-28 14:31:46
+FTOLOWER tolower.c    1991-10-28 14:51:30
+HQSORT   qsort.cas
+STBDBP   stbdbp.cpp   1991-10-29 13:34:24
+FSATTCH  fsattch.cpp  1991-10-29 13:35:02
+FSBATTCH fsbattch.cpp 1991-10-29 13:35:02
+FSBCLOSE fsbclose.cpp 1991-10-29 13:33:56
+FSBCTR1  fsbctr1.cpp  1991-10-29 13:33:56
+FSBCTR2  fsbctr2.cpp  1991-10-29 13:33:56
+FSBCTR3  fsbctr3.cpp  1991-10-29 13:33:56
+FSBDTR   fsbdtr.cpp   1991-10-29 13:33:56
+FSBOFLOW fsboflow.cpp 1991-10-29 13:33:56
+FSBOPEN  fsbopen.cpp  1991-10-29 13:33:56
+FSBSBUF  fsbsbuf.cpp  1991-10-29 13:33:58
+FSBSKOFF fsbskoff.cpp 1991-10-29 13:33:58
+FSBSYNC  fsbsync.cpp  1991-10-29 13:33:58
+FSBUFLOW fsbuflow.cpp 1991-10-29 13:33:58
+FSCLOSE  fsclose.cpp  1991-10-29 13:34:30
+FSCTR1   fsctr1.cpp   1991-10-29 13:34:30
+FSCTR2   fsctr2.cpp   1991-10-29 13:34:30
+FSCTR3   fsctr3.cpp   1991-10-29 13:34:30
+FSCTR4   fsctr4.cpp   1991-10-29 13:34:30
+FSDTR    fsdtr.cpp    1991-10-29 13:34:32
+FSOPEN   fsopen.cpp   1991-10-29 13:33:58
+FSSBUF   fssbuf.cpp   1991-10-29 13:34:32
+IFSCTR1  ifsctr1.cpp  1991-10-29 13:34:32
+IFSCTR2  ifsctr2.cpp  1991-10-29 13:34:32
+IFSCTR3  ifsctr3.cpp  1991-10-29 13:34:32
+IFSCTR4  ifsctr4.cpp  1991-10-29 13:34:34
+IFSDTR   ifsdtr.cpp   1991-10-29 13:34:34
+IOFSCTR1 iofsctr1.cpp 1991-10-29 13:34:34
+IOFSCTR2 iofsctr2.cpp 1991-10-29 13:34:34
+IOFSCTR3 iofsctr3.cpp 1991-10-29 13:34:34
+IOFSCTR4 iofsctr4.cpp 1991-10-29 13:34:34
+IOFSDTR  iofsdtr.cpp  1991-10-29 13:34:36
+IOSRCTR1 iosrctr1.cpp 1991-10-29 13:34:36
+IOSRCTR2 iosrctr2.cpp 1991-10-29 13:34:00
+IOSRDTR  iosrdtr.cpp  1991-10-29 13:34:36
+IOSTASN1 iostasn1.cpp 1991-10-29 13:34:00
+IOSTASN2 iostasn2.cpp 1991-10-29 13:34:00
+IOSTCTR1 iostctr1.cpp 1991-10-29 13:34:36
+IOSTCTR2 iostctr2.cpp 1991-10-29 13:34:36
+IOSTCTR3 iostctr3.cpp 1991-10-29 13:34:38
+IOSTDTR1 iostdtr1.cpp 1991-10-29 13:34:38
+IOSTDTR2 iostdtr2.cpp 1991-10-29 13:34:38
+ISRCTR1  isrctr1.cpp  1991-10-29 13:34:38
+ISRCTR2  isrctr2.cpp  1991-10-29 13:34:38
+ISRDTR   isrdtr.cpp   1991-10-29 13:34:38
+ISTASN1  istasn1.cpp  1991-10-29 13:34:00
+ISTASN2  istasn2.cpp  1991-10-29 13:34:00
+ISTCTR1  istctr1.cpp  1991-10-29 13:34:40
+ISTCTR2  istctr2.cpp  1991-10-29 13:34:40
+ISTCTR3  istctr3.cpp  1991-10-29 13:34:40
+ISTCTR4  istctr4.cpp  1991-10-29 13:34:40
+ISTDGET  istdget.cpp  1991-10-29 13:34:02
+ISTDIPFX istdipfx.cpp 1991-10-29 13:34:02
+ISTDTR1  istdtr1.cpp  1991-10-29 13:34:40
+ISTDTR2  istdtr2.cpp  1991-10-29 13:34:42
+ISTEATWH isteatwh.cpp 1991-10-29 13:34:02
+ISTEBUF  istebuf.cpp  1991-10-29 13:34:02
+ISTECHP  istechp.cpp  1991-10-29 13:34:02
+ISTEDBL  istedbl.cpp  1991-10-29 13:34:02
+ISTEFLT  isteflt.cpp  1991-10-29 13:34:04
+ISTEINT  isteint.cpp  1991-10-29 13:34:04
+ISTELDBL isteldbl.cpp 1991-10-29 13:34:04
+ISTELNG  istelng.cpp  1991-10-29 13:34:04
+ISTESCHR isteschr.cpp 1991-10-29 13:34:42
+ISTESH   istesh.cpp   1991-10-29 13:34:04
+ISTEUCHR isteuchr.cpp 1991-10-29 13:34:42
+ISTEUINT isteuint.cpp 1991-10-29 13:34:06
+ISTEULNG isteulng.cpp 1991-10-29 13:34:06
+ISTEUSH  isteush.cpp  1991-10-29 13:34:06
+ISTGBUF  istgbuf.cpp  1991-10-29 13:34:06
+ISTGET   istget.cpp   1991-10-29 13:34:06
+ISTGLINE istgline.cpp 1991-10-29 13:34:08
+ISTGSCHR istgschr.cpp 1991-10-29 13:34:08
+ISTGSTR  istgstr.cpp  1991-10-29 13:34:08
+ISTGUCHR istguchr.cpp 1991-10-29 13:34:08
+ISTIGN   istign.cpp   1991-10-29 13:34:08
+ISTMANIP istmanip.cpp 1991-10-29 13:34:42
+ISTPBACK istpback.cpp 1991-10-29 13:34:08
+ISTREAD  istread.cpp  1991-10-29 13:34:10
+ISTSKOFF istskoff.cpp 1991-10-29 13:34:42
+ISTSKPOS istskpos.cpp 1991-10-29 13:34:42
+ISTTELLG isttellg.cpp 1991-10-29 13:34:44
+ISTX     istx.cpp     1991-10-29 13:34:10
+MNRSTFLG mnrstflg.cpp 1991-10-29 13:34:10
+MNSBASE  mnsbase.cpp  1991-10-29 13:34:10
+MNSETFLG mnsetflg.cpp 1991-10-29 13:34:10
+MNSETW   mnsetw.cpp   1991-10-29 13:34:12
+MNSFILL  mnsfill.cpp  1991-10-29 13:34:12
+MNSPREC  mnsprec.cpp  1991-10-29 13:34:12
+OFSCTR1  ofsctr1.cpp  1991-10-29 13:34:44
+OFSCTR2  ofsctr2.cpp  1991-10-29 13:34:44
+OFSCTR3  ofsctr3.cpp  1991-10-29 13:34:44
+OFSCTR4  ofsctr4.cpp  1991-10-29 13:34:44
+OFSDTR   ofsdtr.cpp   1991-10-29 13:34:46
+OSRCTR1  osrctr1.cpp  1991-10-29 13:34:12
+OSRCTR2  osrctr2.cpp  1991-10-29 13:34:46
+OSRDTR   osrdtr.cpp   1991-10-29 13:34:46
+OSTASN1  ostasn1.cpp  1991-10-29 13:34:12
+OSTFLOAT ostfloat.cpp 1991-10-29 13:34:14
+OSTASN2  ostasn2.cpp  1991-10-29 13:34:12
+OSTCTR1  ostctr1.cpp  1991-10-29 13:34:46
+OSTCTR2  ostctr2.cpp  1991-10-29 13:34:46
+OSTCTR3  ostctr3.cpp  1991-10-29 13:34:48
+OSTDTR1  ostdtr1.cpp  1991-10-29 13:34:48
+OSTDTR2  ostdtr2.cpp  1991-10-29 13:34:48
+OSTFLUSH ostflush.cpp 1991-10-29 13:34:48
+OSTIBUF  ostibuf.cpp  1991-10-29 13:34:14
+OSTINT   ostint.cpp   1991-10-29 13:34:14
+OSTISCHR ostischr.cpp 1991-10-29 13:34:14
+OSTMANIP ostmanip.cpp 1991-10-29 13:34:50
+OSTOPFX  ostopfx.cpp  1991-10-29 13:34:14
+OSTOSFX  ostosfx.cpp  1991-10-29 13:34:16
+OSTOUTST ostoutst.cpp 1991-10-29 13:34:16
+OSTPTR   ostptr.cpp   1991-10-29 13:34:16
+OSTSKOFF ostskoff.cpp 1991-10-29 13:34:16
+OSTSKPOS ostskpos.cpp 1991-10-29 13:34:50
+OSTTELLP osttellp.cpp 1991-10-29 13:34:16
+OSTWRITE ostwrite.cpp 1991-10-29 13:34:16
+OSTX     ostx.cpp     1991-10-29 13:34:18
+SDBCTR   sdbctr.cpp   1991-10-29 13:34:18
+SDBDTR   sdbdtr.cpp   1991-10-29 13:34:50
+SDBOFLOW sdboflow.cpp 1991-10-29 13:34:18
+SDBPBFL  sdbpbfl.cpp  1991-10-29 13:34:50
+SDBSKOFF sdbskoff.cpp 1991-10-29 13:34:18
+SDBSYNC  sdbsync.cpp  1991-10-29 13:34:18
+SDBUFLOW sdbuflow.cpp 1991-10-29 13:34:20
+SDCTR    sdctr.cpp    1991-10-29 13:34:52
+SDDTR    sddtr.cpp    1991-10-29 13:34:52
+SRBCTR1  srbctr1.cpp  1991-10-29 13:34:52
+SRBCTR2  srbctr2.cpp  1991-10-29 13:34:52
+SRBCTR3  srbctr3.cpp  1991-10-29 13:34:20
+SRBCTR4  srbctr4.cpp  1991-10-29 13:34:52
+SRBCTR5  srbctr5.cpp  1991-10-29 13:34:20
+SRBDALC  srbdalc.cpp  1991-10-29 13:34:20
+SRBDTR   srbdtr.cpp   1991-10-29 13:34:20
+SRBFREEZ srbfreez.cpp 1991-10-29 13:34:52
+SRBINIT  srbinit.cpp  1991-10-29 13:34:22
+SRBOFLOW srboflow.cpp 1991-10-29 13:34:22
+SRBSBUF  srbsbuf.cpp  1991-10-29 13:34:22
+SRBSKOFF srbskoff.cpp 1991-10-29 13:34:22
+SRBSTR   srbstr.cpp   1991-10-29 13:34:54
+SRBSYNC  srbsync.cpp  1991-10-29 13:34:22
+SRBUFLOW srbuflow.cpp 1991-10-29 13:34:22
+SRCTR1   srctr1.cpp   1991-10-29 13:34:54
+SRCTR2   srctr2.cpp   1991-10-29 13:34:54
+SRDTR    srdtr.cpp    1991-10-29 13:34:54
+STBALC   stbalc.cpp   1991-10-29 13:34:54
+STBCTR1  stbctr1.cpp  1991-10-29 13:34:56
+STBCTR2  stbctr2.cpp  1991-10-29 13:34:24
+STBDNEXT stbdnext.cpp 1991-10-29 13:34:56
+STBDSGTN stbdsgtn.cpp 1991-10-29 13:34:24
+STBDSPTN stbdsptn.cpp 1991-10-29 13:34:24
+STBDTR   stbdtr.cpp   1991-10-29 13:34:56
+STBOFLOW stboflow.cpp 1991-10-29 13:34:56
+STBPBFL  stbpbfl.cpp  1991-10-29 13:34:56
+STBSBUF  stbsbuf.cpp  1991-10-29 13:34:58
+STBSETB  stbsetb.cpp  1991-10-29 13:34:24
+STBSETG  stbsetg.cpp  1991-10-29 13:34:58
+STBSETP  stbsetp.cpp  1991-10-29 13:34:58
+STBSGETN stbsgetn.cpp 1991-10-29 13:34:24
+STBSKOFF stbskoff.cpp 1991-10-29 13:34:58
+STBSKPOS stbskpos.cpp 1991-10-29 13:34:58
+STBSPUTN stbsputn.cpp 1991-10-29 13:34:26
+STBSTB1  stbstb1.cpp  1991-10-29 13:34:26
+STBSYNC  stbsync.cpp  1991-10-29 13:34:58
+STBTALC  stbtalc.cpp  1991-10-29 13:35:00
+STBUFLOW stbuflow.cpp 1991-10-29 13:34:26
+STCLEAR  stclear.cpp  1991-10-29 13:35:00
+STCTR1   stctr1.cpp   1991-10-29 13:35:00
+STCTR2   stctr2.cpp   1991-10-29 13:35:00
+STDTR    stdtr.cpp    1991-11-01 09:50:30
+STFLAGS  stflags.cpp  1991-10-29 13:35:00
+STINIT   stinit.cpp   1991-10-29 13:34:26
+STIWORD  stiword.cpp  1991-10-29 13:34:26
+STPWORD  stpword.cpp  1991-10-29 13:34:28
+STSETF1  stsetf1.cpp  1991-10-29 13:34:28
+STSETF2  stsetf2.cpp  1991-10-29 13:34:28
+STSETST  stsetst.cpp  1991-10-29 13:35:02
+STSKIP   stskip.cpp   1991-10-29 13:34:28
+STSYNC   stsync.cpp   1991-10-29 13:34:28
+STTIE    sttie.cpp    1991-10-29 13:34:28
+STUNSET  stunset.cpp  1991-10-29 13:35:02
+STUSIZE  stusize.cpp  1991-10-29 13:34:30
+STXALC   stxalc.cpp   1991-10-29 13:35:02
+MATHERRL matherrl.c   1991-10-29 14:12:20
+_MATHERL _matherl.c   1991-10-29 14:13:32
+_POW10   _pow10.cas
+POW10D   pow10d.c     1991-10-29 14:12:52
+POW10L   pow10l.c     1991-10-29 14:13:04
+FMOD     fmod.cas
+FLOORL   floorl.cas
+LDEXP    ldexp.cas
+MATHERR  matherr.c    1991-10-29 14:05:34
+FMODL    fmodl.cas
+ATAN2L   atan2l.cas
+POLY     poly.cas
+SINL     sinl.cas
+SQRTL    sqrtl.cas
+COSL     cosl.cas
+SQRT     sqrt.cas
+TANL     tanl.cas
+POWL     powl.cas
+LDEXPL   ldexpl.cas
+TANH     tanh.cas
+TANHL    tanhl.cas
+COSHL    coshl.cas
+EXPL     expl.cas
+LOGL     logl.cas
+EXP      exp.cas
+FLOOR    floor.cas
+FREXP    frexp.cas
+HYPOT    hypot.cas
+LOG10    log10.cas
+MODF     modf.cas
+POW      pow.cas
+SIN      sin.cas
+SINH     sinh.cas
+TAN      tan.cas
+LOG      log.cas
+_MATHERR _matherr.c   1991-10-29 14:05:44
+COS      cos.cas
+CEIL     ceil.cas
+ACOSASIN acosasin.cas
+COSH     cosh.cas
+ATAN2    atan2.cas
+FREXPL   frexpl.cas
+SINHL    sinhl.cas
+MODFL    modfl.cas
+LOG10L   log10l.cas
+CEILL    ceill.cas
+ACOSSINL acossinl.cas
+ASSERT   assert.c     1991-10-29 11:18:38
+SIGNAL   signal.c     1991-10-29 11:38:56
+FHEAP    fheap.cpp    1991-10-29 11:47:32
+..\RTLINC\INSTDATA.H    1991-10-29 15:11:02

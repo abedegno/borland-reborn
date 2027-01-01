@@ -19,6 +19,7 @@ extern char *_mathwhy[];                /* MATHWHY.C */
 #ifdef BC30     /* match: the order of the declarations */
 #include <errno.h>
 #endif
+#include <_rtldll.h>
 #ifdef _Windows
 #include <_winrtl.h>
 #endif
@@ -36,7 +37,7 @@ char *whyS[] = { "DOMAIN", "SING", "OVERFLOW", "UNDERFLOW", "TLOSS", "PLOSS" };
 
 /* _matherr: asks matherr what to do about an error in the function name; if it does not deal with it,
    prints a message and sets errno. Returns the function's result. */
-double _matherr(register _mexcep why, char *name, double *arg1, REGISTER double *arg2, double retval)
+double _FARFUNC _matherr(register _mexcep why, char *name, double *arg1, REGISTER double *arg2, double retval)
 {
     struct exception e;
 #ifdef _Windows

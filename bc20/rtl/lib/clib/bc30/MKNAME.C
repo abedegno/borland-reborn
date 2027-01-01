@@ -6,9 +6,10 @@ char *pascal near __utoa(unsigned value, char *text);
 #include <string.h>
 #include <dos.h>
 
-#ifdef _RTLDLL
 #include <_rtldll.h>
-#define namebuf (__GetRTLInstanceData()->tempName)
+
+#ifdef _RTLDLL
+#define namebuf _RTLInstanceData(_template)
 #else
 static char namebuf[L_tmpnam];
 #endif
