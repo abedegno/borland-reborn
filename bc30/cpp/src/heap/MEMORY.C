@@ -946,3 +946,71 @@ void far pascal SHUTDOWN_MEMORY(void)
     HEAP_STARTED = 0;
     YOM_SHUTDOWN();
 }
+
+#ifdef BCC
+/* the "keep" memory as a precompiled header has it: the chunks one after the other. In the file the addresses in their records have
+   the number of a chunk in the place of its segment. */
+
+struct KeepChunk far *far pascal FIRST_KEEP_CHUNK(void)
+{
+    return KEEP_FIRST;
+}
+
+/* what a chunk has: where its records begin, the offset where they end, and how much was asked for */
+void far pascal GET_KEEP_CHUNK_PARTS(struct KeepChunk far *chunk, char far *far *records, unsigned far *end, unsigned far *size)
+{
+    *records = (char far *) (chunk + 1);
+    *end = chunk->start + chunk->total;
+    if (chunk == KEEP_LAST)
+        *end = FP_OFF(KEEP_NEXT);
+    *size = chunk->size;
+}
+
+/* the same for a chunk that is to be filled: its end is that of its memory */
+void far pascal GET_KEEP_CHUNK_ROOM(struct KeepChunk far *chunk, char far *far *records, unsigned far *end, unsigned far *size)
+{
+    *records = (char far *) (chunk + 1);
+    *end = chunk->start + chunk->total;
+    *size = chunk->size;
+}
+
+struct KeepChunk far *far pascal NEXT_KEEP_CHUNK(struct KeepChunk far *chunk)
+{
+    return chunk->next;
+}
+
+/* turns the addresses in all records into numbers. Nothing calls it. Its end of a chunk leaves out the size of the KeepChunk, unlike
+   in the function after it (only read in the code). */
+void far pascal KEEP_ADDRESSES_TO_NUMBERS(void)
+{
+    struct KeepChunk far *chunk = KEEP_FIRST;
+    char far *records;
+    unsigned end;
+
+    while (chunk) {
+        records = (char far *) (chunk + 1);
+        end = chunk->start + chunk->size;
+        if (chunk == KEEP_LAST)
+            end = FP_OFF(KEEP_NEXT);
+        CONVERT_KEEP_RECORDS(records, end, 1);
+        chunk = chunk->next;
+    }
+}
+
+/* and back, when a header has been read */
+void far pascal KEEP_NUMBERS_TO_ADDRESSES(void)
+{
+    struct KeepChunk far *chunk = KEEP_FIRST;
+    char far *records;
+    unsigned end;
+
+    while (chunk) {
+        records = (char far *) (chunk + 1);
+        end = chunk->start + chunk->total;
+        if (chunk == KEEP_LAST)
+            end = FP_OFF(KEEP_NEXT);
+        CONVERT_KEEP_RECORDS(records, end, 0);
+        chunk = chunk->next;
+    }
+}
+#endif

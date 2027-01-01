@@ -309,6 +309,7 @@ SYMBOL far pascal GET_STRING_SYMBOL(void);                      /* 40:02AE */
 int far pascal IS_OPERATOR_DELETE(SYMBOL symbol);               /* 40:02E6 */
 int far pascal IS_MEMBER(SYMBOL symbol);                        /* 40:031E */
 int far pascal IS_STATIC_MEMBER(SYMBOL symbol);                  /* 40:035B */
+TYPE far pascal POINTED_TYPE(TYPE type);                       /* 40:0336: what a pointer goes to, or the elements of an array */
 
 /* Type.mode of a function */
 #define CALL_KIND_CDECL     0

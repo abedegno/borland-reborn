@@ -26,6 +26,16 @@ struct KeepChunk {
 
 struct KeepChunk far *far pascal NEW_KEEP_CHUNK(unsigned size);
 void far pascal KEEP_ADDRESS_TO_NUMBER(struct KeepChunk far *far *address);
+#ifdef BCC
+/* for precompiled headers */
+struct KeepChunk far *far pascal FIRST_KEEP_CHUNK(void);
+struct KeepChunk far *far pascal NEXT_KEEP_CHUNK(struct KeepChunk far *chunk);
+void far pascal GET_KEEP_CHUNK_PARTS(struct KeepChunk far *chunk, char far *far *records, unsigned far *end, unsigned far *size);
+void far pascal GET_KEEP_CHUNK_ROOM(struct KeepChunk far *chunk, char far *far *records, unsigned far *end, unsigned far *size);
+void far pascal KEEP_ADDRESSES_TO_NUMBERS(void);
+void far pascal KEEP_NUMBERS_TO_ADDRESSES(void);
+void far pascal CONVERT_KEEP_RECORDS(char far *record, unsigned end, int to_numbers);   /* 37:0897: the addresses in a chunk */
+#endif
 
 void far *far pascal SCRATCH_ALLOC_AX(void);
 #define SCRATCH_ALLOC(size)     (_AX = (size), SCRATCH_ALLOC_AX())
