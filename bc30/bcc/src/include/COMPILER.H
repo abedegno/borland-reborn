@@ -111,10 +111,10 @@ EXPR far pascal CONVERT_ARGUMENTS(EXPR arguments);
 EXPR far pascal ADD_RESULT_ARGUMENT(TYPE type, EXPR arguments, SYMBOL place);
 EXPR far pascal MAKE_CALL(EXPR function, EXPR arguments);
 EXPR far pascal MAKE_POINTER_NEAR(EXPR pointer);
-EXPR far pascal REPORT_OVERLOADED_NAME(EXPR name);
-EXPR far pascal USE_MEMBER_NAME(EXPR name);     /* as a member of *this, or a static one */
-extern int CONVERSION_AMBIGUOUS;        /* set by FIND_CONVERSION, which has reported it */
-SYMBOL far pascal FIND_CONVERSION(TYPE to, int w10, TYPE from, int from_flags, int constructors, int report);
+EXPR far pascal REPORT_OVERLOADED_USE(EXPR name);
+EXPR far pascal RESOLVE_MEMBER_NAME(EXPR name);     /* as a member of *this, or a static one */
+extern int CONVERSION_FAILED;        /* set by FIND_USER_CONVERSION, which has reported it */
+SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int w10, TYPE from, int from_flags, int constructors, int report);
 EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
 EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
 void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
@@ -123,8 +123,8 @@ SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
 void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
 
 /* base classes */
-extern int BASE_IS_VIRTUAL;             /* set by HAS_BASE and the two after it */
-int far pascal HAS_BASE(TYPE derived, TYPE base, int public_only);      /* public_only: and there is only one */
+extern int BASE_IS_VIRTUAL;             /* set by IS_DERIVED_FROM and the two after it */
+int far pascal IS_DERIVED_FROM(TYPE derived, TYPE base, int public_only);      /* public_only: and there is only one */
 int far pascal IS_ACCESSIBLE_BASE(TYPE derived, TYPE base);
 int far pascal IS_ONE_BASE(TYPE derived, TYPE base);
 int far pascal HAS_SEVERAL_BASES(TYPE type);            /* or virtual ones */

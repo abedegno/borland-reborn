@@ -63,7 +63,7 @@ static void near pascal HOIST_SIDE_EFFECTS(EXPR far *root, EXPR far *output, reg
     case 0x3E:
     case 0x41:
     case 0x42:
-    case EOP_MEMBER_PTR:
+    case EOP_OVERLOADED:
     case 0x47:
         return;
     }

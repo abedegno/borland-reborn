@@ -23,10 +23,10 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
 
     written = value->type;
     if (CPLUSPLUS) {
-        if (value->op >= EOP_MEMBER_PTR)
-            return REPORT_OVERLOADED_NAME(value);
+        if (value->op >= EOP_OVERLOADED)
+            return REPORT_OVERLOADED_USE(value);
         if (value->op == EOP_MEMBER_NAME) {
-            value = USE_MEMBER_NAME(value);
+            value = RESOLVE_MEMBER_NAME(value);
             written = value->type;
         }
         if ((KIND_FLAGS[type->kind] & KF_POINTER) && (type->attributes & TA_REFERENCE)) {
@@ -82,8 +82,8 @@ simplified:
                     value->type = old = written;
                     value->kind = TK_ENUM;
                 }
-                symbol = FIND_CONVERSION(type, 0, old, value->flags, 1, 1);
-                if (CONVERSION_AMBIGUOUS)
+                symbol = FIND_USER_CONVERSION(type, 0, old, value->flags, 1, 1);
+                if (CONVERSION_FAILED)
                     return MAKE_ERROR_NODE();
                 if (symbol && symbol->storage == SC_MEMBER && FUNCTION_KIND(symbol) == FK_CONVERSION)
                     break;
@@ -121,9 +121,9 @@ simplified:
             if (!IS_LVALUE(value))
                 return REJECT_CONVERSION(value, type, explicit);
             if (value->kind == TK_STRUCT && value->type != type->target) {
-                SYMBOL conversion = FIND_CONVERSION(type, 0, old, value->flags, 1, 1);
+                SYMBOL conversion = FIND_USER_CONVERSION(type, 0, old, value->flags, 1, 1);
 
-                if (CONVERSION_AMBIGUOUS)
+                if (CONVERSION_FAILED)
                     return MAKE_ERROR_NODE();
                 if (conversion)
                     return CALL_CONVERSION(value, conversion);
@@ -173,7 +173,7 @@ simplified:
                     if (!(from_target->kind == TK_STRUCT && to_target->kind == TK_STRUCT))
                         ;
                     else {
-                        if (HAS_BASE(from_target, to_target, 0)) {
+                        if (IS_DERIVED_FROM(from_target, to_target, 0)) {
                             if (!IS_ACCESSIBLE_BASE(from_target, to_target) && (!explicit || !IS_ONE_BASE(from_target, to_target)))
                                 return REJECT_CONVERSION(value, type, explicit);
                             value = CONVERT_TO_BASE(value, to_target, to_target, type->attributes & TA_REFERENCE, 1);
@@ -188,7 +188,7 @@ simplified:
                             }
                             goto reported;
                         }
-                        if (HAS_BASE(to_target, from_target, 0)) {
+                        if (IS_DERIVED_FROM(to_target, from_target, 0)) {
                             if (!explicit || !IS_ONE_BASE(to_target, from_target) || BASE_IS_VIRTUAL)
                                 return REJECT_CONVERSION(value, type, explicit);
                             return CONVERT_TO_DERIVED(value, type, 1);
@@ -272,7 +272,7 @@ simplified:
                 value->type = type;
                 return value;
             }
-            if (HAS_BASE(to_owner, from_owner, 1)) {
+            if (IS_DERIVED_FROM(to_owner, from_owner, 1)) {
                 int virtual_offset;
                 int offset = BASE_OFFSET(to_owner, from_owner, (int _ss *) &virtual_offset);
 
@@ -291,7 +291,7 @@ simplified:
             }
             if (!explicit)
                 return REJECT_CONVERSION(value, type, explicit);
-            if (HAS_BASE(from_owner, to_owner, 1)) {
+            if (IS_DERIVED_FROM(from_owner, to_owner, 1)) {
                 int virtual_offset;
                 int offset = BASE_OFFSET(from_owner, to_owner, (int _ss *) &virtual_offset);
 
@@ -335,9 +335,9 @@ simplified:
     case TK_STRUCT:
 #ifdef BCC
         if (CPLUSPLUS) {
-            SYMBOL conversion = FIND_CONVERSION(type, 0, old, value->flags, 0, 1);
+            SYMBOL conversion = FIND_USER_CONVERSION(type, 0, old, value->flags, 0, 1);
 
-            if (CONVERSION_AMBIGUOUS)
+            if (CONVERSION_FAILED)
                 return MAKE_ERROR_NODE();
             if (conversion)
                 return CALL_CONVERSION(value, conversion);

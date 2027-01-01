@@ -10,7 +10,8 @@ struct FunctionState {
     int file;                           /* 19h: where its declaration begins, for the debugger */
     int line;
     unsigned long position;
-    char w21[15];
+    SYMBOL this_symbol;                 /* 21h: of a member function */
+    char w25[11];
     byte made_by_compiler;              /* 30h: it is not in the source, and messages do not name it */
     char w31[6];
 };

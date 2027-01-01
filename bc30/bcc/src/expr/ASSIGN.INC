@@ -125,7 +125,7 @@ again:
                     goto no_parameter;
             }
             if (argument->op == EOP_MEMBER_NAME)
-                argument = USE_MEMBER_NAME(argument);
+                argument = RESOLVE_MEMBER_NAME(argument);
             CALL.parameter = param->name;
             /* match: as if (...) {...} Borland's program reads the type again behind the condition */
             if (!(CPLUSPLUS && type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_CONSTRUCTOR) && PASSED_IN_TEMPORARY(type)))
@@ -189,8 +189,8 @@ again:
             REPORT_ERROR(CALL.function ? MSG_EXTRA_PARAMETER + 1 : MSG_EXTRA_PARAMETER, NAME_OF_CALLED());
             return MAKE_ERROR_NODE();
         }
-        if (argument->op >= EOP_MEMBER_PTR)
-            return REPORT_OVERLOADED_NAME(argument);
+        if (argument->op >= EOP_OVERLOADED)
+            return REPORT_OVERLOADED_USE(argument);
         if (argument->kind == TK_STRUCT)
             REPORT_WARNING(MSG_STRUCT_BY_VALUE);
         if (!CPLUSPLUS)
