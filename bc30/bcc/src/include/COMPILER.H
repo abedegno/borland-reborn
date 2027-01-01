@@ -451,4 +451,5 @@ void far pascal TAKE_MEMORY_BACK(void);
 int far pascal CREATE_OUTPUT(char far *name);
 void far pascal CLOSE_OUTPUT(void);
 void far pascal DISCARD_OUTPUT(void);
+void far pascal EXPAND_WAITING_TEMPLATES(void);          /* 3:382E: bodies for the classes and functions of templates that were used (probably) */
 #endif
