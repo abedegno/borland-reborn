@@ -124,11 +124,13 @@ static void near pascal CHOOSE_VALUES(BLOCK_PLACE block)
 {
     unsigned count, number;
     OPERATION op;
-    struct LoopValue near *value;
+    register struct LoopValue near *value;
 
     number = BLOCK(block, first);
     op = OPERATION_AT(number);
     for (count = BLOCK(block, count); count > 0; op++, number++, count--) {
+        register struct LoopValue near *operand;
+
         value = VALUE_OF(number);
         if (!value)
             continue;
@@ -137,12 +139,12 @@ static void near pascal CHOOSE_VALUES(BLOCK_PLACE block)
             continue;
         }
         LOOP_VALUE(value, is_wanted) = 1;
-        value = VALUE_OF(LEFT(op));
-        if (value)
-            LOOP_VALUE(value, uses)--;
-        value = VALUE_OF(RIGHT(op));
-        if (value)
-            LOOP_VALUE(value, uses)--;
+        operand = VALUE_OF(LEFT(op));
+        if (operand)
+            LOOP_VALUE(operand, uses)--;
+        operand = VALUE_OF(RIGHT(op));
+        if (operand)
+            LOOP_VALUE(operand, uses)--;
     }
 }
 
@@ -151,12 +153,11 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
 {
     OPERATION op, left, right;
     unsigned count, number;
+    struct Operation near *known;
+    struct LoopVariable near *entry, near *from;
+    struct LoopValue near *value;
     long factor;
     unsigned variable;
-    void near *record;                  /* a struct LoopVariable or a struct LoopValue */
-    struct LoopVariable near *from;
-    struct Operation near *known;
-    unsigned change;
 
     number = BLOCK(block, first);
     op = OPERATION_AT(number);
@@ -174,36 +175,40 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
             right = OPERATION_AT(RIGHT(op));
             if (!(FLAGS_OF(left) & OPF_VARIABLE))
                 continue;
-            record = LOOP_VARIABLE_OF(LEFT(left));
-            if (LOOP_VARIABLE(record, state) == LOOPV_UNKNOWN)
+            entry = LOOP_VARIABLE_OF(LEFT(left));
+            if (LOOP_VARIABLE(entry, state) == LOOPV_UNKNOWN)
                 continue;
             if (OPCODE(op) == OP_MOV_W &&
                 (OPCODE(right) == OP_ADD_W || OPCODE(right) == OP_ADD_B || OPCODE(right) == OP_SUB_W || OPCODE(right) == OP_SUB_B ||
                  OPCODE(right) == OP_IMUL_W || OPCODE(right) == OP_IMUL_B || OPCODE(right) == OP_SHL_W || OPCODE(right) == OP_SHL_B)) {
-                OPERATION other = OPERATION_AT(RIGHT(right));
+                OPERATION second = OPERATION_AT(RIGHT(right));
+                OPERATION first = OPERATION_AT(LEFT(right));
+                OPERATION source;
 
-                right = OPERATION_AT(LEFT(right));
-                if (IS_VARIABLE(other) && IS_CONSTANT(right))
-                    right = other;
-                else if (!(IS_VARIABLE(right) && IS_CONSTANT(other)))
+                if (IS_VARIABLE(second) && IS_CONSTANT(first))
+                    source = second;
+                else if (IS_VARIABLE(first) && IS_CONSTANT(second))
+                    source = first;
+                else
                     continue;
-                from = LOOP_VARIABLE_OF(LEFT(right));
+                from = LOOP_VARIABLE_OF(LEFT(source));
                 switch (LOOP_VARIABLE(from, state)) {
-                case LOOPV_COUNTS:
-                    if (record == from)
-                        break;
-                    LOOP_VARIABLE(record, state) = LOOPV_COMPUTED;
-                    LOOP_VARIABLE(record, source) = (struct LoopVariable far *) MK_FP(LOOP_DATA.segment, from);
-                    LOOP_VARIABLE(record, computation) = RIGHT(op);
-                    break;
-                case LOOPV_COMPUTED:
-                    LOOP_VARIABLE(record, state) = LOOPV_COMPUTED;
-                    LOOP_VARIABLE(record, source) = LOOP_VARIABLE(from, source)->source;
-                    LOOP_VARIABLE(record, computation) = RIGHT(op);
-                    break;
                 case LOOPV_CHANGED:
                 case LOOPV_UNKNOWN:
                     continue;
+                case LOOPV_COUNTS:
+                    if (entry != from) {
+                        LOOP_VARIABLE(entry, state) = LOOPV_COMPUTED;
+                        LOOP_VARIABLE(entry, source) = (struct LoopVariable far *) MK_FP(LOOP_DATA.segment, from);
+                        LOOP_VARIABLE(entry, computation) = RIGHT(op);
+                        break;
+                    }
+                    break;
+                case LOOPV_COMPUTED:
+                    LOOP_VARIABLE(entry, state) = LOOPV_COMPUTED;
+                    LOOP_VARIABLE(entry, source) = LOOP_VARIABLE(from, source)->source;
+                    LOOP_VARIABLE(entry, computation) = RIGHT(op);
+                    break;
                 }
             }
             continue;
@@ -219,11 +224,12 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
             factor = 0;
             if (!(FLAGS_OF(right) & OPF_NO_OPERANDS)) {
                 if (IS_VARIABLE(right)) {
-                    record = LOOP_VARIABLE_OF(LEFT(right));
-                    if (LOOP_VARIABLE(record, state) == LOOPV_UNCHANGED)
+                    entry = LOOP_VARIABLE_OF(LEFT(right));
+                    if (LOOP_VARIABLE(entry, state) == LOOPV_UNCHANGED)
                         ;               /* it adds nothing to the factor */
-                    else if (LOOP_VARIABLE(record, state) == LOOPV_COUNTS) {
-                        change = RIGHT(OPERATION_AT(LOOP_VARIABLE(record, operation)));
+                    else if (LOOP_VARIABLE(entry, state) == LOOPV_COUNTS) {
+                        unsigned change = RIGHT(OPERATION_AT(LOOP_VARIABLE(entry, operation)));
+
                         if (change == number)
                             continue;
                         variable = LEFT(right);
@@ -231,9 +237,9 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
                     } else
                         continue;
                 } else if (VALUE_OF(RIGHT(op))) {
-                    record = VALUE_OF(RIGHT(op));
-                    variable = LOOP_VALUE(record, variable);
-                    factor = LOOP_VALUE(record, factor);
+                    value = VALUE_OF(RIGHT(op));
+                    variable = LOOP_VALUE(value, variable);
+                    factor = LOOP_VALUE(value, factor);
                 } else
                     continue;
                 if (OPCODE(op) == OP_SUB_W || OPCODE(op) == OP_SUB_B)
@@ -241,11 +247,12 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
             }
             if (!(FLAGS_OF(left) & OPF_NO_OPERANDS)) {
                 if (IS_VARIABLE(left)) {
-                    record = LOOP_VARIABLE_OF(LEFT(left));
-                    if (LOOP_VARIABLE(record, state) == LOOPV_UNCHANGED)
+                    entry = LOOP_VARIABLE_OF(LEFT(left));
+                    if (LOOP_VARIABLE(entry, state) == LOOPV_UNCHANGED)
                         ;               /* it adds nothing to the factor */
-                    else if (LOOP_VARIABLE(record, state) == LOOPV_COUNTS) {
-                        change = RIGHT(OPERATION_AT(LOOP_VARIABLE(record, operation)));
+                    else if (LOOP_VARIABLE(entry, state) == LOOPV_COUNTS) {
+                        unsigned change = RIGHT(OPERATION_AT(LOOP_VARIABLE(entry, operation)));
+
                         if (change == number)
                             continue;
                         if (variable && LEFT(left) != variable)
@@ -255,12 +262,12 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
                     } else
                         continue;
                 } else if (VALUE_OF(LEFT(op))) {
-                    record = VALUE_OF(LEFT(op));
-                    if (variable && LOOP_VALUE(record, variable) && LOOP_VALUE(record, variable) != variable)
+                    value = VALUE_OF(LEFT(op));
+                    if (variable && LOOP_VALUE(value, variable) && LOOP_VALUE(value, variable) != variable)
                         continue;
                     if (!variable)
-                        variable = LOOP_VALUE(record, variable);
-                    factor += LOOP_VALUE(record, factor);
+                        variable = LOOP_VALUE(value, variable);
+                    factor += LOOP_VALUE(value, factor);
                 } else
                     continue;
             }
@@ -270,35 +277,35 @@ static void near pascal FIND_LOOP_VALUES(BLOCK_PLACE block)
         case OP_IMUL_W:
         case OP_SHL_B:
         case OP_SHL_W:
-            record = 0;
+            value = 0;
             if (IS_CONSTANT(right)) {
                 factor = LONG_VALUE(right);
                 if (OPCODE(op) == OP_SHL_W || OPCODE(op) == OP_SHL_B)
                     factor = 1 << factor;
                 if (IS_VARIABLE(left)) {
-                    record = LOOP_VARIABLE_OF(LEFT(left));
-                    if (LOOP_VARIABLE(record, state) == LOOPV_UNCHANGED) {
+                    entry = LOOP_VARIABLE_OF(LEFT(left));
+                    if (LOOP_VARIABLE(entry, state) == LOOPV_UNCHANGED) {
                         variable = 0;
                         factor = 0;
-                    } else if (LOOP_VARIABLE(record, state) == LOOPV_COUNTS)
+                    } else if (LOOP_VARIABLE(entry, state) == LOOPV_COUNTS)
                         variable = LEFT(left);
-                    else if (LOOP_VARIABLE(record, state) == LOOPV_COMPUTED) {
-                        record = VALUE_OF(LOOP_VARIABLE(record, computation));
-                        variable = LOOP_VALUE(record, variable);
-                        factor *= LOOP_VALUE(record, factor);
+                    else if (LOOP_VARIABLE(entry, state) == LOOPV_COMPUTED) {
+                        value = VALUE_OF(LOOP_VARIABLE(entry, computation));
+                        variable = LOOP_VALUE(value, variable);
+                        factor *= LOOP_VALUE(value, factor);
                     } else {
                         VALUE_OF(number) = 0;
                         continue;
                     }
                 } else if (VALUE_OF(LEFT(op))) {
-                    record = VALUE_OF(LEFT(op));
-                    variable = LOOP_VALUE(record, variable);
-                    factor *= LOOP_VALUE(record, factor);
+                    value = VALUE_OF(LEFT(op));
+                    variable = LOOP_VALUE(value, variable);
+                    factor *= LOOP_VALUE(value, factor);
                 } else
                     continue;
-                record = NOTE_LOOP_VALUE(variable, factor, number);
+                value = NOTE_LOOP_VALUE(variable, factor, number);
             }
-            VALUE_OF(number) = record;
+            VALUE_OF(number) = value;
             break;
         }
     }
@@ -312,9 +319,10 @@ int far pascal IS_UNCHANGED_IN_LOOP(OPERATION op)
     if (IS_VARIABLE(op)) {
         if (LOOP_VARIABLE(LOOP_VARIABLE_OF(LEFT(op)), state) == LOOPV_UNCHANGED)
             return 1;
+        else
+            return 0;
+    } else
         return 0;
-    }
-    return 0;
 }
 
 /* the same, or a constant */
@@ -327,23 +335,26 @@ static int near pascal IS_CONSTANT_IN_LOOP(OPERATION op)
     return IS_UNCHANGED_IN_LOOP(op);
 }
 
-#define BLOCK_CALLS     1               /* it calls functions */
-#define BLOCK_STORES    2               /* it writes through pointers */
+enum BlockEffect {
+    BLOCK_CALLS = 1,                    /* it calls functions */
+    BLOCK_STORES = 2                    /* it writes through pointers */
+};
 
 /* learns how a block changes variables */
-static unsigned near pascal FIND_CHANGED_VARIABLES(BLOCK_PLACE block)
+static enum BlockEffect near pascal FIND_CHANGED_VARIABLES(BLOCK_PLACE block)
 {
     OPERATION op;
     struct LoopVariable near *entry;
     unsigned count;
-    unsigned effects = 0;
+    enum BlockEffect effects = 0;
     unsigned number;
-    OPERATION left, right, second, first, step, other;
-    struct Operation near *known;
+    OPERATION left, right, second, first, other, step;
 
     number = BLOCK(block, first);
     op = OPERATION_AT(number);
-    for (count = BLOCK(block, count); count > 0; op++, count--) {
+    for (count = BLOCK(block, count); count > 0; op++, number++, count--) {
+        struct Operation near *known;
+
         if (OP_FLAGS(op) & COPF_DEAD)
             continue;
         known = &OPERATIONS[OPCODE(op)];
@@ -529,9 +540,10 @@ static unsigned near pascal READ_START_OF_VARIABLE(int opcode, unsigned variable
         value = VALUE_OF(LOOP_VARIABLE(entry, computation));
         if (LOOP_VALUE(value, is_wanted))
             return NEW_KNOWN_VARIABLE_OPERATION(opcode, LOOP_VALUE(value, replacement), 0);
+        else
+            return NEW_KNOWN_VARIABLE_OPERATION(opcode, variable, offset);
+    } else
         return NEW_KNOWN_VARIABLE_OPERATION(opcode, variable, offset);
-    }
-    return NEW_KNOWN_VARIABLE_OPERATION(opcode, variable, offset);
 }
 
 /* copies an operation with its operands to compute what its value is when the loop begins */
@@ -560,7 +572,7 @@ static unsigned near pascal COPY_WITH_START_VALUES(unsigned operation)
 unsigned far pascal COPY_OPERATION(unsigned operation)
 {
     register OPERATION op;
-    OPERATION copy;
+    register OPERATION copy;
     unsigned number;
     unsigned long flags;
     unsigned left, right, partner;
@@ -574,7 +586,8 @@ unsigned far pascal COPY_OPERATION(unsigned operation)
     if (OPCODE(op) == OP_MEM_LOW)
         return 0;
     if (OPCODE(op) >= OP_MEM_B && OPCODE(op) <= OP_MEM_HIGH) {
-        copy = op - 1;
+        OPERATION segment = op - 1;
+
         if (flags & OPF_RIGHT_OP)
             right = COPY_OPERATION(right);
         if (flags & OPF_LEFT_OP)
@@ -582,10 +595,10 @@ unsigned far pascal COPY_OPERATION(unsigned operation)
                 left = right + 1;
             else
                 left = COPY_OPERATION(left);
-        if (OPCODE(copy) == OP_CONST_W && OP_FLAGS(copy) & COPF_DEAD) {
-            number = NEW_CONSTANT_OPERATION(OP_CONST_W, LONG_VALUE(copy));
-            copy = OPERATION_AT(number);
-            OP_FLAGS(copy) |= COPF_DEAD;
+        if (OPCODE(segment) == OP_CONST_W && OP_FLAGS(segment) & COPF_DEAD) {
+            number = NEW_CONSTANT_OPERATION(OP_CONST_W, LONG_VALUE(segment));
+            segment = OPERATION_AT(number);
+            OP_FLAGS(segment) |= COPF_DEAD;
         }
     } else {
         if (flags & OPF_LEFT_OP)
@@ -595,19 +608,20 @@ unsigned far pascal COPY_OPERATION(unsigned operation)
         if (NEEDS_OPERATION_BEFORE(op)) {
             if (!(OP_FLAGS(OPERATION_AT(operation - 1)) & COPF_USED)) {
                 OPERATION from = OPERATION_AT(operation - 1);
+                OPERATION to;
 
                 partner = NEW_CONSTANT_OPERATION(OP_NOP, 0);
-                copy = OPERATION_AT(partner);
-                OPCODE(copy) = OPCODE(from);
-                OP_FLAGS(copy) = OP_FLAGS(from);
+                to = OPERATION_AT(partner);
+                OPCODE(to) = OPCODE(from);
+                OP_FLAGS(to) = OP_FLAGS(from);
                 if (LEFT(from))
-                    LEFT(copy) = left;
+                    LEFT(to) = left;
                 else
-                    LEFT(copy) = 0;
+                    LEFT(to) = 0;
                 if (RIGHT(from))
-                    RIGHT(copy) = right;
+                    RIGHT(to) = right;
                 else
-                    RIGHT(copy) = 0;
+                    RIGHT(to) = 0;
             }
         }
     }
@@ -633,12 +647,12 @@ unsigned far pascal COPY_OPERATION(unsigned operation)
 static void near pascal FIND_START_VALUES(void)
 {
     OPERATION op, target, source;
-    unsigned variable, first, count;
+    unsigned variable, number, count;
     struct LoopVariable near *entry;
 
-    first = BLOCK(ENTRY_BLOCK, first);
+    number = BLOCK(ENTRY_BLOCK, first);
     count = BLOCK(ENTRY_BLOCK, count);
-    for (op = OPERATION_AT(first); count; count--, op++) {
+    for (op = OPERATION_AT(number); count; count--, number++, op++) {
         if (!(OP_FLAGS(op) & COPF_ASSIGN))
             continue;
         target = OPERATION_AT(LEFT(op));
@@ -741,10 +755,10 @@ void far pascal INSERT_BLOCK_AFTER(BLOCK_PLACE after, BLOCK_PLACE block, int wit
 /* computes the first values of the new variables before the loop */
 static void near pascal SET_REPLACEMENTS(void)
 {
+    BLOCK_PLACE block;
     unsigned first = NEXT_OPERATION;
     int count;
     struct LoopValue near *value;
-    BLOCK_PLACE block;
     unsigned copy, width, target;
 
     for (count = LOOP_VALUE_COUNT, value = LOOP_VALUES; count; count--, value++)
@@ -796,7 +810,7 @@ void far pascal DROP_OPERATION(unsigned operation)
 static void near pascal READ_REPLACEMENTS(void)
 {
     struct LoopBlock near *entry;
-    unsigned count, number;
+    unsigned number, count;
     OPERATION op;
     struct LoopValue near *value;
 
@@ -835,16 +849,16 @@ static void near pascal MOVE_CHANGES(BLOCK_PLACE block, unsigned first, BLOCK_PL
 /* changes the new variables where the variables of the loop change */
 static void near pascal STEP_REPLACEMENTS(void)
 {
-    BLOCK_PLACE changed;
+    BLOCK_PLACE changed, behind, block;
     struct LoopValue near *value;
+    unsigned target, number;
     int count;
     long step;
-    int opcode, width;
+    enum Opcode opcode;
+    int width;
     struct LoopVariable near *entry;
-    BLOCK_PLACE block;
     OPERATION op;
-    unsigned number, target;
-    int change;
+    enum Opcode change;
 
     for (value = LOOP_VALUES, count = LOOP_VALUE_COUNT; count; value++, count--) {
         if (!LOOP_VALUE(value, variable) || !LOOP_VALUE(value, replacement))
@@ -853,12 +867,12 @@ static void near pascal STEP_REPLACEMENTS(void)
         step = LOOP_VARIABLE(entry, step) * LOOP_VALUE(value, factor);
         width = WIDTH_OF(OPERATION_AT(LOOP_VALUE(value, operation)));
         changed = (BLOCK_PLACE) LOOP_VARIABLE(entry, block);
-        block = (BLOCK_PLACE) NEW_BLOCK();
-        INSERT_BLOCK_AFTER(changed, block, 1);
-        BLOCK(block, first) = RIGHT(OPERATION_AT(LOOP_VARIABLE(entry, operation)));
-        BLOCK(block, count) = BLOCK(changed, count) - BLOCK(block, first) + BLOCK(changed, first);
-        BLOCK(changed, count) = BLOCK(block, first) - BLOCK(changed, first);
-        MOVE_CHANGES(changed, BLOCK(block, first), block);
+        behind = (BLOCK_PLACE) NEW_BLOCK();
+        INSERT_BLOCK_AFTER(changed, behind, 1);
+        BLOCK(behind, first) = RIGHT(OPERATION_AT(LOOP_VARIABLE(entry, operation)));
+        BLOCK(behind, count) = BLOCK(changed, count) - BLOCK(behind, first) + BLOCK(changed, first);
+        BLOCK(changed, count) = BLOCK(behind, first) - BLOCK(changed, first);
+        MOVE_CHANGES(changed, BLOCK(behind, first), behind);
         op = OPERATION_AT(LOOP_VARIABLE(entry, operation));
         change = OPCODE(op);
     again:                                  /* match: with for (;;) the compiler replaces values of the outer loop, too */
@@ -879,19 +893,19 @@ static void near pascal STEP_REPLACEMENTS(void)
         }
         if (LOOP_VARIABLE(entry, step_is_variable)) {
             if (LOOP_VALUE(value, factor) != 1) {
-                unsigned first = NEXT_OPERATION;
-                unsigned product;
                 OPERATION variable;
+                unsigned to, product, multiplied, factor;
+                unsigned first = NEXT_OPERATION;
 
-                product = NEW_CONSTANT_OPERATION(width + OP_CONST_B, LOOP_VALUE(value, factor));
-                target = NEW_KNOWN_VARIABLE_OPERATION(OPCODE(LOOP_VARIABLE(entry, step_operation)), LEFT(LOOP_VARIABLE(entry, step_operation)),
-                                                      RIGHT(LOOP_VARIABLE(entry, step_operation)));
-                product = NEW_OPERATION(width + OP_IMUL_B, 0, target, product);
+                factor = NEW_CONSTANT_OPERATION(width + OP_CONST_B, LOOP_VALUE(value, factor));
+                multiplied = NEW_KNOWN_VARIABLE_OPERATION(OPCODE(LOOP_VARIABLE(entry, step_operation)), LEFT(LOOP_VARIABLE(entry, step_operation)),
+                                                          RIGHT(LOOP_VARIABLE(entry, step_operation)));
+                product = NEW_OPERATION(width + OP_IMUL_B, 0, multiplied, factor);
                 LOOP_VALUE(value, variable) = FIND_OR_ADD_VARIABLE(0, VARIABLE_KINDS_BY_SIZE[width], 0);
                 LOOP_VARIABLE_COUNT++;
-                target = NEW_KNOWN_VARIABLE_OPERATION(width + OP_VAR_B, LOOP_VALUE(value, variable), 0);
-                variable = OPERATION_AT(target);
-                NEW_OPERATION(width + OP_MOV_B, COPF_ASSIGN, target, product);
+                to = NEW_KNOWN_VARIABLE_OPERATION(width + OP_VAR_B, LOOP_VALUE(value, variable), 0);
+                variable = OPERATION_AT(to);
+                NEW_OPERATION(width + OP_MOV_B, COPF_ASSIGN, to, product);
                 LOOP_VALUE(value, factor) = 1;
                 if (BLOCK(ENTRY_BLOCK, count)) {
                     block = (BLOCK_PLACE) NEW_BLOCK();
@@ -900,7 +914,7 @@ static void near pascal STEP_REPLACEMENTS(void)
                 } else
                     block = ENTRY_BLOCK;
                 BLOCK(block, first) = first;
-                BLOCK(block, count) = NEXT_OPERATION - first;
+                BLOCK(block, count) = NEXT_OPERATION - BLOCK(block, first);
                 block = (BLOCK_PLACE) NEW_BLOCK();
                 number = NEW_KNOWN_VARIABLE_OPERATION(OPCODE(variable), LEFT(variable), RIGHT(variable));
             } else {
@@ -1002,10 +1016,10 @@ static int near pascal HEAD_IS_ONLY_TEST(OPERATION first, OPERATION second, OPER
    after the loop or is its next block. When the start of the variable is known the answer is known, too. */
 static void near pascal TEST_BEFORE_LOOP(unsigned variable, long limit, int jump, BLOCK_PLACE target, BLOCK_PLACE other)
 {
-    long start;
-    int width;
-    struct LoopVariable near *entry;
     BLOCK_PLACE block, next;
+    long start;
+    struct LoopVariable near *entry;
+    int width;
 
     entry = LOOP_VARIABLE_OF(variable);
     if (LOOP_VARIABLE(entry, has_start)) {
@@ -1039,16 +1053,17 @@ static void near pascal TEST_BEFORE_LOOP(unsigned variable, long limit, int jump
         if (start) {
             BLOCK(ENTRY_BLOCK, jump) = JUMP_JMP;
             BLOCK(ENTRY_BLOCK, target) = (unsigned) target;
-            BLOCK(target, flags) |= BLOCKF_REGS_UNKNOWN;
+            BLOCK(BLOCK(ENTRY_BLOCK, target), flags) |= BLOCKF_REGS_UNKNOWN;
             return;
         }
-        if (BLOCK(ENTRY_BLOCK, next) == (unsigned) other) {
+        if (BLOCK(ENTRY_BLOCK, next) == (unsigned) other)
             BLOCK(ENTRY_BLOCK, jump) = JUMP_NONE;
+        else {
+            BLOCK(ENTRY_BLOCK, jump) = JUMP_JMP;
+            BLOCK(ENTRY_BLOCK, target) = (unsigned) other;
+            BLOCK(BLOCK(ENTRY_BLOCK, target), flags) |= BLOCKF_REGS_UNKNOWN;
             return;
         }
-        BLOCK(ENTRY_BLOCK, jump) = JUMP_JMP;
-        BLOCK(ENTRY_BLOCK, target) = (unsigned) other;
-        BLOCK(other, flags) |= BLOCKF_REGS_UNKNOWN;
         return;
     }
     block = (BLOCK_PLACE) NEW_BLOCK();
@@ -1064,7 +1079,7 @@ static void near pascal TEST_BEFORE_LOOP(unsigned variable, long limit, int jump
     } else
         ENTRY_BLOCK = block;
     BLOCK(block, target) = (unsigned) target;
-    BLOCK(target, flags) |= BLOCKF_REGS_UNKNOWN;
+    BLOCK(BLOCK(block, target), flags) |= BLOCKF_REGS_UNKNOWN;
     BLOCK(block, jump) = jump;
 }
 
@@ -1077,16 +1092,13 @@ static void near pascal TEST_BEFORE_LOOP(unsigned variable, long limit, int jump
 /* the test at the head of the loop compares a new variable with its last value, so the old one may be useless */
 static void near pascal REPLACE_LOOP_TEST(void)
 {
-    OPERATION op, left;
-    OPERATION right;
-    struct LoopVariable near *entry;
-    unsigned base;
-    int offset;
+    OPERATION op, left, right;
+    unsigned variable, base;
+    int offset, number;
     struct LoopValue near *found;
+    struct LoopVariable near *entry;
     int jump;
-    unsigned target, other;
-    unsigned width, variable;
-    int number;
+    unsigned target, other, width;
 
     if (BLOCK(LOOP_HEAD, kind) != BLOCK_CODE)
         return;
@@ -1115,12 +1127,16 @@ static void near pascal REPLACE_LOOP_TEST(void)
     if (!found)
         return;
     width = WIDTH_OF(OPERATION_AT(LOOP_VALUE(found, operation)));
-    if (width == 0) {
-        number = (char) INT_VALUE(right);
-        offset = (char) offset;
-    } else
-        number = INT_VALUE(right);
-    offset += number * (int) LOOP_VALUE(found, factor);
+    {
+        int last;
+
+        if (width == 0) {
+            last = (char) INT_VALUE(right);
+            offset = (char) offset;
+        } else
+            last = INT_VALUE(right);
+        offset += last * (int) LOOP_VALUE(found, factor);
+    }
     jump = BLOCK(LOOP_HEAD, jump);
     if (jump != JUMP_JE && jump != JUMP_JNE) {
         if (jump >= JUMP_JC)
@@ -1200,13 +1216,13 @@ static void near pascal MARK_LOOP_EXIT(BLOCK_PLACE block)
 /* the work on one loop */
 static void near pascal IMPROVE_LOOP(BLOCK_PLACE head)
 {
-    unsigned effects = 0;
-    int is_innermost = 1;
-    int count;
-    struct LoopVariable near *record;
     struct LoopBlock near *entry;
     struct Variable near *variable;
     BLOCK_PLACE block;
+    struct LoopVariable near *record;
+    int count;
+    enum BlockEffect effects = 0;
+    int is_innermost = 1;
 
     LOOP_VARIABLES = (struct LoopVariable near *) TABLE_EXTEND(&LOOP_DATA, LOOP_VARIABLE_COUNT * sizeof(struct LoopVariable));
     OPERATION_VALUES = (struct LoopValue near * near *) TABLE_EXTEND(&LOOP_DATA, NEXT_OPERATION * sizeof(unsigned));
@@ -1227,9 +1243,9 @@ static void near pascal IMPROVE_LOOP(BLOCK_PLACE head)
     }
     for (variable = (struct Variable near *) 2; (unsigned) variable < VARIABLES.used; variable++)
         if (effects & BLOCK_CALLS && VARIABLE(variable, flags) & VARF_IN_MEMORY ||
-            effects & BLOCK_STORES && VARIABLE(variable, flags) & 0x10 ||     /* its address is taken (probably) */
+            effects & BLOCK_STORES && VARIABLE(variable, flags) & VARF_ADDRESS_TAKEN ||
             effects & BLOCK_STORES && VARIABLE(variable, storage) <= SC_STATIC ||
-            VARIABLE(variable, flags) & 0x80)           /* volatile (probably) */
+            VARIABLE(variable, flags) & VARF_VOLATILE)
             LOOP_VARIABLE(LOOP_VARIABLE_OF(variable), state) = LOOPV_CHANGED;
     FOR_LOOP_BLOCKS(entry, head) {
         block = (BLOCK_PLACE) LOOP_BLOCK(entry, block);
@@ -1261,13 +1277,14 @@ static void near pascal IMPROVE_INNER_LOOPS(BLOCK_PLACE head)
 
     BLOCK(head, flags) |= BLOCKF_LOOP_DONE;
     FOR_LOOP_BLOCKS(entry, head) {
-        head = (BLOCK_PLACE) LOOP_BLOCK(entry, block);
-        if (BLOCK(head, flags) & BLOCKF_LOOP_DONE)
+        BLOCK_PLACE block = (BLOCK_PLACE) LOOP_BLOCK(entry, block);
+
+        if (BLOCK(block, flags) & BLOCKF_LOOP_DONE)
             continue;
-        if (!(BLOCK(head, flags) & BLOCKF_LOOP_HEAD))
+        if (!(BLOCK(block, flags) & BLOCKF_LOOP_HEAD))
             continue;
-        IMPROVE_INNER_LOOPS(head);
-        IMPROVE_LOOP(head);
+        IMPROVE_INNER_LOOPS(block);
+        IMPROVE_LOOP(block);
     }
 }
 

@@ -145,6 +145,7 @@ void far pascal IMPROVE_JUMPS(void)
                     MERGE_JUMP_OVER_JUMP(block, follower);
                     next = (BLOCK_PLACE) BLOCK(block, next);
                 }
+                break;
             }
         }
     } while (JUMPS_CHANGED);
@@ -263,10 +264,11 @@ static BLOCK_PLACE near pascal FIND_REAL_TARGET(register BLOCK_PLACE block)
     return block;
 }
 
-static void near pascal ADD_REFERENCE(register BLOCK_PLACE block)
+static void near pascal ADD_REFERENCE(BLOCK_PLACE block)
 {
-    register BLOCK_PLACE target = (BLOCK_PLACE) BLOCK(block, target);
+    BLOCK_PLACE target;
 
+    target = (BLOCK_PLACE) BLOCK(block, target);
     BLOCK_EXTRA(target, references)++;
 }
 
@@ -279,7 +281,7 @@ static void near pascal DROP_REFERENCE(register BLOCK_PLACE block)
    goes behind JUMPER. When that is JUMPER itself, it is a loop that nothing reaches. */
 static void near pascal MOVE_TARGET_AFTER_JUMP(BLOCK_PLACE jumper, register BLOCK_PLACE target)
 {
-    BLOCK_PLACE last, previous, after, next;
+    BLOCK_PLACE last, previous, next, after;
 
     previous = PREVIOUS_CODE_BLOCK(target);
     if (!previous || BLOCK(previous, jump) != JUMP_JMP)

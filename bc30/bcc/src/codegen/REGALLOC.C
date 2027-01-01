@@ -12,6 +12,7 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 
+#define NO_REGISTER     -1              /* as REG_NONE, with a sign */
 #define FIRST_VARIABLE  ((struct Variable near *) 2)
 #define VARIABLES_END   ((struct Variable near *) VARIABLES.used)
 #define VARIABLE_AT(place) ((struct Variable near *) (place))
@@ -30,7 +31,7 @@
 /* an operand that the next operation needs in a register */
 struct Request {
     unsigned value;
-    char reg;                           /* where it is; REG_NONE when it is on the stack */
+    signed char reg;                    /* where it is; REG_NONE when it is on the stack */
     byte previous;
     char reg_class;                     /* the class that the operation needs */
     char own_class;                     /* and the one that the value has */
@@ -61,12 +62,15 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block);
 static void near pascal NARROW_REGISTER_HINT(OPERATION op, unsigned register_class);
 static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block);
 static void near pascal ENSURE_REGISTERS_FREE(unsigned registers);
-static void near pascal RESOLVE_REQUESTS(unsigned number, int mode);
-static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode);
-static void near pascal ADD_OPERAND_REQUEST(unsigned number, int mode, unsigned register_class);
+/* whether the operands of an operation are needed once more, by the other one of a pair that reads a value of four bytes */
+enum RequestMode { REQUEST_LAST, REQUEST_AGAIN };
+
+static void near pascal RESOLVE_REQUESTS(unsigned number, enum RequestMode mode);
+static void near pascal ADD_OPERATION_REQUESTS(unsigned number, enum RequestMode mode);
+static void near pascal ADD_OPERAND_REQUEST(unsigned number, enum RequestMode mode, unsigned register_class);
 byte near pascal PICK_FREE_REGISTER(unsigned preferred, unsigned allowed);
 static void near pascal SPILL_REGISTER(void);
-static void near pascal RECORD_MOVE(byte action, byte is_word, char reg, unsigned value, unsigned partner);
+static void near pascal RECORD_MOVE(byte action, byte is_word, signed char reg, unsigned value, unsigned partner);
 static void near pascal ADD_REQUEST(unsigned number, unsigned register_class);
 static byte near pascal ACQUIRE_VALUE(unsigned number, unsigned hint);
 static byte near pascal FREE_REGISTER_FROM(unsigned registers);
@@ -86,7 +90,7 @@ static void near pascal COUNT_USES_AGAIN(unsigned number);
 /* 'pass': 1 to find conflicts, 2 when the variables have their registers */
 void far pascal ALLOCATE_REGISTERS(int pass)
 {
-    register struct Variable near *variable;
+    struct Variable near *variable;
     register struct Block near *block;
 
     if (pass == 1 && GLOBAL_REGISTERS && REGISTER_VARIABLES) {
@@ -140,8 +144,6 @@ void far pascal ALLOCATE_REGISTERS(int pass)
             break;
         case BLOCK_CODE: case BLOCK_SWITCH:
             ALLOCATE_BLOCK_REGISTERS(block);
-        case BLOCK_LABEL:
-            break;
         }
     }
     if (SHARING_REGISTERS)
@@ -164,10 +166,10 @@ int far pascal USES_REGISTER_VARIABLE(unsigned registers, unsigned number)
             return 1 << VARIABLE(LEFT(op), register_) == registers;
         else
             return 0;
-    }
-    if (operation->flags & (OPF_NO_OPERANDS | OPF_NO_USE))
+    } else if (operation->flags & (OPF_NO_OPERANDS | OPF_NO_USE))
         return 0;
-    return USES_REGISTER_VARIABLE(registers, LEFT(op)) || USES_REGISTER_VARIABLE(registers, RIGHT(op));
+    else
+        return USES_REGISTER_VARIABLE(registers, LEFT(op)) || USES_REGISTER_VARIABLE(registers, RIGHT(op));
 }
 
 /* a variable in a register that has no high byte of its own */
@@ -178,15 +180,19 @@ int far pascal USES_REGISTER_VARIABLE(unsigned registers, unsigned number)
 /* tells the operations of a block, from the last one, which class of registers their users would like */
 static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
 {
-    register OPERATION op, operand;
+    register OPERATION op;
     unsigned count, wanted, registers, operand_registers;
     struct Operation near *operation;
     char reg;
 
     count = BLOCK(block, count);
     for (op = OPERATION_AT(BLOCK(block, first) + count - 1); count; count--, op--) {
-        /* match: with this second assignment -Ov makes no variable of its own for op + 1, where the class is */
+        register OPERATION operand;
+
+        /* match: with this second assignment -Ov makes no variable of its own for op + 1, where the class is.
+           The one of 'operand' gives the two the registers that they have in the IDE */
         op = op;
+        operand = operand;
         if (OP_FLAGS(op) & COPF_DEAD)
             continue;
         operation = &OPERATIONS[OPCODE(op)];
@@ -243,10 +249,11 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
                     continue;
                 if (1 << reg & HIGH_BYTE_REGISTERS && IS_VARIABLE_WITHOUT_BYTES(operand))
                     continue;
-                if (OP_FLAGS(operand) & COPF_FOLDED)
+                if ((OP_FLAGS(operand) & COPF_FOLDED) == 0) {
+                    OP_REG_CLASS(operand) = 0;
+                    NARROW_REGISTER_HINT(operand, REGISTER_HINT_CODE(reg, operation->result_size));
                     continue;
-                OP_REG_CLASS(operand) = 0;
-                NARROW_REGISTER_HINT(operand, REGISTER_HINT_CODE(reg, operation->result_size));
+                }
                 continue;
             }
             if (OP_FLAGS(operand) & COPF_FOLDED)
@@ -290,39 +297,36 @@ static void near pascal NARROW_REGISTER_HINT(OPERATION op, unsigned register_cla
 static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
 {
     register OPERATION op, operand;
-    register struct Variable near * near *target;
-    unsigned count, registers, mask;
+    unsigned count, registers, allowed, mask;
     int i;
-    unsigned free_registers, live, allowed;
+    unsigned free_registers, live, conflicts;
+    struct Variable near * near *target;
 
     if (FINDING_CONFLICTS) {
-        unsigned conflicts;
-
         LIVE_SET = live = FIND_LIVE_SET_OF_BLOCK((unsigned) block, (unsigned far *) &NEXT_ACCESS);
         for (i = 0, conflicts = CONFLICTS; i < CANDIDATE_COUNT; i++, conflicts += SET_SIZE)
             if (IS_IN_SET(live, i))
                 ADD_TO_SET(MK_FP(REGISTER_DATA.segment, conflicts), MK_FP(LIVENESS.segment, live));
     } else if (SHARING_REGISTERS) {
-        register struct Variable near *variable;
-        register unsigned used;
+        struct Variable near *variable;
 
         LIVE_SET = live = FIND_LIVE_SET_OF_BLOCK((unsigned) block, (unsigned far *) &NEXT_ACCESS);
         free_registers = SCOPE_REGISTERS;
         SCOPE_REGISTERS = ALLOCATABLE_REGISTERS_MASK();
-        used = 0;
+        mask = 0;
         free_registers = SCOPE_REGISTERS & ~free_registers;
         for (i = 0; i < CANDIDATE_COUNT; i++) {
             variable = CANDIDATE(CANDIDATES + i);
             if (IS_IN_SET(live, i)) {
                 if (VARIABLE(variable, flags) & VARF_IN_REGISTER)
-                    used |= 1 << VARIABLE(variable, register_);
+                    mask |= 1 << VARIABLE(variable, register_);
             } else if (VARIABLE(variable, flags) & VARF_IN_REGISTER && VARIABLE(variable, first_op) &&
                        VARIABLE(variable, last_op) == 1)
                 VARIABLE(variable, last_op) = BLOCK(block, first) + 1;
         }
         FREE_REGISTERS |= free_registers;
-        FREE_REGISTERS &= ~used;
-        SCOPE_REGISTERS &= ~used;
+        FREE_REGISTERS &= ~mask;
+        SCOPE_REGISTERS &= ~mask;
     }
     count = BLOCK(block, count);
     CURRENT_OPERATION = BLOCK(block, first);
@@ -330,7 +334,6 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
     TAKEN_REGISTERS = 0;
     for (; count; END_OPERATION(), count--, op++, CURRENT_OPERATION++) {
         struct Operation near *operation;
-        byte previous;
 
         op = op;                        /* match: as in COLLECT_REGISTER_HINTS */
         operation = &OPERATIONS[OPCODE(op)];
@@ -359,9 +362,9 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         LEFT_REGISTER = REG_NONE;
         if (!(operation->flags & NO_OPERATIONS_BELOW) && (OPCODE(op) != OP_SELECT || RIGHT(op) == 0)) {
             if (count <= 1 || !IS_LONG_MEM_PAIR((unsigned) op))
-                RESOLVE_REQUESTS(CURRENT_OPERATION, 0);
+                RESOLVE_REQUESTS(CURRENT_OPERATION, REQUEST_LAST);
             else
-                RESOLVE_REQUESTS(CURRENT_OPERATION, 1);
+                RESOLVE_REQUESTS(CURRENT_OPERATION, REQUEST_AGAIN);
         }
         if (operation->flags & OPF_FPU) {
             OP_REG(op) = REG_NONE;
@@ -369,9 +372,10 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
                 POP_EVAL_STACK_OPERANDS(op, CURRENT_OPERATION);
             if ((OP_FLAGS(op) & (COPF_FOLDED | COPF_USED)) == COPF_USED)
                 PUSH_EVAL_STACK(CURRENT_OPERATION);
-            if (operation->flags & OPF_VARIABLE)
+            if ((operation->flags & OPF_VARIABLE) == 0) {
+                SET_FPU_DEPTH(op);
                 continue;
-            SET_FPU_DEPTH(op);
+            }
             continue;
         }
         if (operation->destroys)
@@ -384,6 +388,8 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         }
         if ((OP_FLAGS(op) & COPF_USED) == 0) {
             if (OPCODE(op) == OP_SPILL_REGS) {
+                unsigned mask;
+
                 mask = REGISTER_OPERAND(op);
                 while (LIVE_VALUE_SPILL_END < LIVE_VALUE_END && (FREE_REGISTERS & mask) != mask)
                     SPILL_REGISTER();
@@ -400,8 +406,9 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
                 if ((unsigned) target < TARGET_VARIABLES.used && TARGET_VARIABLE(target)) {
                     allowed = CLASS_REGISTERS[operation->result_class];
                     if (operation->flags & OPF_RESULT_IN_LEFT) {
-                        if (LEFT_REGISTER != (char) REG_NONE)
-                            OP_REG(op) = LEFT_REGISTER;
+                        if (LEFT_REGISTER == (char) REG_NONE)
+                            continue;
+                        OP_REG(op) = LEFT_REGISTER;
                     } else
                         OP_REG(op) = PICK_FREE_REGISTER(allowed, allowed);
                 }
@@ -409,6 +416,8 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
             continue;
         }
         if (OPCODE(op) == OP_SELECT) {
+            byte previous;
+
             /* the second arm of a ?: has the first one's OP_SELECT at its right, and its value must be in the same register */
             if (RIGHT(op) && !(OPERATION_FLAGS(LEFT(op) * 2) & OPF_FPU)) {
                 previous = OP_REG(RIGHT(op) * 2);
@@ -418,7 +427,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
                 registers = 1 << previous;
             } else
                 previous = REG_NONE;
-            RESOLVE_REQUESTS(CURRENT_OPERATION, 0);
+            RESOLVE_REQUESTS(CURRENT_OPERATION, REQUEST_LAST);
             if (RIGHT(op) == 0)
                 POP_EVAL_STACK_OPERANDS(op, CURRENT_OPERATION);
             OP_REG(op) = FIND_VALUE_REGISTER(LEFT(op));
@@ -497,9 +506,9 @@ byte far pascal GET_ASSIGNED_REGISTER(unsigned number)
     return OP_REG(op);
 }
 
-/* gets the operands of an operation into the registers that it needs. 'mode' is 1 when it is the first one of a pair that reads
-   a value of four bytes, so that the operands are needed again. */
-static void near pascal RESOLVE_REQUESTS(unsigned number, int mode)
+/* gets the operands of an operation into the registers that it needs. 'mode' is REQUEST_AGAIN when it is the first one of a pair
+   that reads a value of four bytes. */
+static void near pascal RESOLVE_REQUESTS(unsigned number, enum RequestMode mode)
 {
     struct Request far *request;
     int i, changed;
@@ -570,7 +579,7 @@ static void near pascal RESOLVE_REQUESTS(unsigned number, int mode)
 settled:
     for (i = 0, request = REQUESTS; i < REQUEST_COUNT; request++, i++) {
         op = OPERATION_AT(request->value);
-        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0 && IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), number))) {
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == REQUEST_LAST && IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), number))) {
             END_LIFETIME(VARIABLE_AT(LEFT(op)));
             OP_REG_CLASS(op) &= CLASS_MASK;
         }
@@ -581,7 +590,7 @@ settled:
         else if (request->uses && SCOPE_REGISTERS & 1 << request->reg)
             FREE_REGISTERS |= 1 << request->reg;
         op = OPERATION_AT(request->value);
-        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0) {
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == REQUEST_LAST) {
             BEGIN_LIFETIME(VARIABLE_AT(LEFT(op)), op);
             OP_REG_CLASS(op) &= CLASS_MASK;
         }
@@ -591,7 +600,7 @@ settled:
     REQUESTED_REGISTERS = 0;
 }
 
-static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode)
+static void near pascal ADD_OPERATION_REQUESTS(unsigned number, enum RequestMode mode)
 {
     register OPERATION op = OPERATION_AT(number);
     struct Operation near *operation = &OPERATIONS[OPCODE(op)];
@@ -602,7 +611,7 @@ static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode)
     if (operation->flags & (OPF_VARIABLE | OPF_NO_OPERANDS)) {
         if (operation->flags & OPF_FPU)
             return;
-        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0)
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == REQUEST_LAST)
             ADD_REQUEST(number, 0);
         else if ((OP_FLAGS(op) & COPF_FOLDED) == 0)
             ADD_REQUEST(number, 0);
@@ -621,9 +630,9 @@ static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode)
 }
 
 /* a request for an operand, or for what is inside it when it is part of the instruction. 8087 values need no register here. */
-static void near pascal ADD_OPERAND_REQUEST(unsigned number, int mode, unsigned register_class)
+static void near pascal ADD_OPERAND_REQUEST(unsigned number, enum RequestMode mode, unsigned register_class)
 {
-    register OPERATION op;
+    OPERATION op;
 
     if (number) {
         op = OPERATION_AT(number);
@@ -670,6 +679,7 @@ static void near pascal SPILL_REGISTER(void)
 {
     register struct LiveValue near *live;
     register OPERATION op;
+    unsigned register_class;
     byte reg;
 
     for (live = LIVE_VALUE_SPILL_END; live < LIVE_VALUE_END && LIVE_VALUE(live, op) == 0; live++)
@@ -679,8 +689,6 @@ static void near pascal SPILL_REGISTER(void)
     op = OPERATION_AT(CURRENT_OPERATION);
     if (OPCODE(op) == OP_PUSH_W || OPCODE(op) == OP_PUSH_B) {
         if (FREE_REGISTERS & SCOPE_REGISTERS) {
-            unsigned register_class;
-
             reg = PICK_FREE_REGISTER(FREE_REGISTERS, FREE_REGISTERS);
             op = OPERATION_AT(LIVE_VALUE(live, op));
             register_class = OP_REG_CLASS(op) & CLASS_MASK;
@@ -691,12 +699,12 @@ static void near pascal SPILL_REGISTER(void)
             REPORT_FATAL(MSG_REGISTER_ALLOCATION);
     } else {
         FREE_REGISTERS |= 1 << FIND_VALUE_REGISTER(LIVE_VALUE(live, op)) & SCOPE_REGISTERS;
-        RECORD_MOVE(HIST_PUSH, 0, REG_NONE, LIVE_VALUE(live, op), 0);
+        RECORD_MOVE(HIST_PUSH, 0, NO_REGISTER, LIVE_VALUE(live, op), 0);
         LIVE_VALUE_SPILL_END = live + 1;
     }
 }
 
-static void near pascal RECORD_MOVE(byte action, byte is_word, char reg, unsigned value, unsigned partner)
+static void near pascal RECORD_MOVE(byte action, byte is_word, signed char reg, unsigned value, unsigned partner)
 {
     register struct RegisterHistory near *move = (struct RegisterHistory near *) TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
 
@@ -769,10 +777,12 @@ static void near pascal ADD_REQUEST(unsigned number, unsigned register_class)
 
 /* the register that a value will be read from. One that is on the stack comes back, with all that are above it; one in a wrong
    register moves. */
-static byte near pascal ACQUIRE_VALUE(register unsigned number, unsigned hint)
+static byte near pascal ACQUIRE_VALUE(unsigned number, unsigned hint)
 {
-    byte reg, new_reg;
     register struct LiveValue near *live;
+    OPERATION op;
+    unsigned register_class;
+    byte reg, new_reg;
     unsigned registers;
 
     live = LIVE_VALUE_END;
@@ -782,6 +792,8 @@ static byte near pascal ACQUIRE_VALUE(register unsigned number, unsigned hint)
             continue;
         if (live < LIVE_VALUE_SPILL_END) {
             do {
+                register unsigned registers;
+
                 LIVE_VALUE_SPILL_END--;
                 registers = CLASS_REGISTERS[OP_REG_CLASS(LIVE_VALUE(LIVE_VALUE_SPILL_END, op) * 2) & CLASS_MASK];
                 if (FREE_REGISTERS & registers)
@@ -797,15 +809,13 @@ static byte near pascal ACQUIRE_VALUE(register unsigned number, unsigned hint)
         return reg;
     }
     {
-        OPERATION op = OPERATION_AT(number);
-        unsigned register_class;
-
+        op = OPERATION_AT(number);
         reg = FIND_VALUE_REGISTER(number);
         if (reg == REG_NONE)
             return reg;
         register_class = OP_REG_CLASS(op) & CLASS_MASK;
         registers = CLASS_REGISTERS[register_class];
-        if (!(registers & 1 << reg) && (FREE_REGISTERS & registers || !(CLASS_REGISTERS[hint] & 1 << reg))) {
+        if (!(registers & 1 << reg) && (registers & FREE_REGISTERS || !(CLASS_REGISTERS[hint] & 1 << reg))) {
             new_reg = PICK_FREE_REGISTER(registers, CLASS_REGISTERS[hint]);
             RECORD_MOVE(HIST_MOVE, CLASS_IS_WORD[register_class], new_reg, number, 0);
             FREE_REGISTERS |= 1 << reg & SCOPE_REGISTERS;
@@ -824,9 +834,8 @@ static byte near pascal FREE_REGISTER_FROM(unsigned registers)
 {
     byte reg, new_reg;
     register struct LiveValue near *live;
-    register unsigned number;
     OPERATION op;
-    unsigned register_class, own_registers;
+    unsigned register_class, number, own_registers;
     register struct Request near *request;
 
     for (live = LIVE_VALUE_SPILL_END + 1; live < LIVE_VALUE_END; live++) {
@@ -835,7 +844,7 @@ static byte near pascal FREE_REGISTER_FROM(unsigned registers)
         reg = FIND_VALUE_REGISTER(number);
         register_class = OP_REG_CLASS(op) & CLASS_MASK;
         own_registers = CLASS_REGISTERS[register_class];
-        if (registers & 1 << reg && FREE_REGISTERS & own_registers) {
+        if (registers & 1 << reg && own_registers & FREE_REGISTERS) {
             new_reg = PICK_FREE_REGISTER(own_registers, own_registers);
             RECORD_MOVE(HIST_MOVE, CLASS_IS_WORD[register_class], new_reg, number, 0);
             CLAIM_REGISTERS(1 << new_reg);
@@ -845,6 +854,7 @@ static byte near pascal FREE_REGISTER_FROM(unsigned registers)
     }
     for (live = LIVE_VALUE_SPILL_END + 1; live < LIVE_VALUE_END; live++) {
         number = LIVE_VALUE(live, op);
+        op = OPERATION_AT(number);
         reg = FIND_VALUE_REGISTER(number);
         if (registers & 1 << reg) {
             new_reg = PICK_FREE_REGISTER(FREE_REGISTERS, FREE_REGISTERS);
@@ -907,7 +917,7 @@ static void near pascal RESOLVE_NEXT_BLOCK(register struct Block near *block)
     if (BLOCK(block, count) == 0)
         block = BLOCK_AT(BLOCK(block, next));
     CURRENT_OPERATION = -CURRENT_OPERATION;
-    RESOLVE_REQUESTS(BLOCK(block, first), 0);
+    RESOLVE_REQUESTS(BLOCK(block, first), REQUEST_LAST);
 }
 
 static void near pascal CLAIM_REGISTERS(unsigned registers)
@@ -961,23 +971,22 @@ void far pascal ADD_TO_SET(byte far *set, byte far *other)
 static void near pascal EXCLUDE_TAKEN_REGISTERS(void)
 {
     int i;
-    struct Variable near * near *entry;
 
-    for (i = 0, entry = CANDIDATES; i < CANDIDATE_COUNT; entry++, i++)
+    for (i = 0; i < CANDIDATE_COUNT; i++)
         if (IS_IN_SET(LIVE_SET, i))
-            VARIABLE(CANDIDATE(entry), excluded) |= TAKEN_REGISTERS;
+            VARIABLE(CANDIDATE(CANDIDATES + i), excluded) |= TAKEN_REGISTERS;
 }
 
 /* an assignment gives a variable its value, which is in a register: the variable may have that one. Only read in the code: the
    registers should have been looked at before the call; now the test changes nothing. */
 static void near pascal PREFER_REGISTER(register struct Variable near *variable, register OPERATION op)
 {
-    unsigned excluded, mask;
+    unsigned mask, excluded;
 
     BEGIN_LIFETIME(variable, op);
     excluded = VARIABLE(variable, excluded);
     mask = 1 << OP_REG(op);
-    if (!(excluded & mask))
+    if (!(mask & excluded))
         VARIABLE(variable, excluded) &= ~mask;
 }
 

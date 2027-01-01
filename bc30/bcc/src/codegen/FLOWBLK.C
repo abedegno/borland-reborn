@@ -76,7 +76,9 @@ int far pascal INIT_FUNCTION_STATE(SYMBOL function, TYPE result, struct Param fa
     CODE_FUNCTION.position = position;
     CODE_FUNCTION.return_label = NEW_LABEL();
     NEXT_OPERATION = 1;
+#ifndef IDE
     THIS_VARIABLE = 0;
+#endif
     if (THIS_IN_REGISTER)
         USED_REGISTERS = 0x2100;
     else
@@ -139,14 +141,18 @@ unsigned far pascal NEW_SWITCH_BLOCK(EXPR selector, register int file, int line,
 /* the end of a function: turns its blocks into machine code */
 void far pascal FINISH_FUNCTION_BLOCKS(int unused, int file, int line)
 {
+#ifndef IDE
     long left;                          /* as a signed number */
+#endif
 
     APPEND_BLOCK_CHAIN(0, CODE_FUNCTION.return_label, 1);
     if (!ERROR_COUNT)
         GENERATE_FUNCTION(file, line);
+#ifndef IDE
     left = HEAPAVAIL();
     if (left < (long) MIN_FREE_MEMORY)
         MIN_FREE_MEMORY = left;
+#endif
     EMPTY_TABLE(OP_FLAG_WORDS, 2);
     EMPTY_TABLE(LEFT_OPERANDS, 2);
     EMPTY_TABLE(OP_REGISTERS, 2);
@@ -334,7 +340,7 @@ unsigned far pascal NEW_BRANCH_BLOCK(int sense, EXPR condition, unsigned target,
 /* ends CURRENT_BLOCK with a jump to TARGET for the case that CONDITION is true; the first block that was made */
 static unsigned near pascal JUMP_IF_TRUE(EXPR condition, register unsigned target)
 {
-    unsigned skip;
+    unsigned second, skip;
     register unsigned first = CURRENT_BLOCK;
 
     switch (condition->op) {
@@ -354,16 +360,16 @@ static unsigned near pascal JUMP_IF_TRUE(EXPR condition, register unsigned targe
     case EOP_ANDAND:
         skip = NEW_LABEL();
         JUMP_IF_FALSE(condition->left.expr, skip);
-        CURRENT_BLOCK = NEW_BLOCK();
-        target = JUMP_IF_TRUE(condition->right.expr, target);
-        JOIN_BLOCK_CHAINS(target, skip);
-        JOIN_BLOCK_CHAINS(first, target);
+        second = CURRENT_BLOCK = NEW_BLOCK();
+        second = JUMP_IF_TRUE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(second, skip);
+        JOIN_BLOCK_CHAINS(first, second);
         return first;
     case EOP_OROR:
         JUMP_IF_TRUE(condition->left.expr, target);
-        CURRENT_BLOCK = NEW_BLOCK();
-        target = JUMP_IF_TRUE(condition->right.expr, target);
-        JOIN_BLOCK_CHAINS(first, target);
+        second = CURRENT_BLOCK = NEW_BLOCK();
+        second = JUMP_IF_TRUE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(first, second);
         return first;
     default:
         if (condition->kind <= TK_UINT)
@@ -389,7 +395,7 @@ static unsigned near pascal JUMP_IF_TRUE(EXPR condition, register unsigned targe
 /* the same for the case that it is false */
 static unsigned near pascal JUMP_IF_FALSE(EXPR condition, register unsigned target)
 {
-    unsigned skip;
+    unsigned second, skip;
     register unsigned first = CURRENT_BLOCK;
 
     switch (condition->op) {
@@ -413,16 +419,16 @@ static unsigned near pascal JUMP_IF_FALSE(EXPR condition, register unsigned targ
     case EOP_OROR:
         skip = NEW_LABEL();
         JUMP_IF_TRUE(condition->left.expr, skip);
-        CURRENT_BLOCK = NEW_BLOCK();
-        target = JUMP_IF_FALSE(condition->right.expr, target);
-        JOIN_BLOCK_CHAINS(target, skip);
-        JOIN_BLOCK_CHAINS(first, target);
+        second = CURRENT_BLOCK = NEW_BLOCK();
+        second = JUMP_IF_FALSE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(second, skip);
+        JOIN_BLOCK_CHAINS(first, second);
         return first;
     case EOP_ANDAND:
         JUMP_IF_FALSE(condition->left.expr, target);
-        CURRENT_BLOCK = NEW_BLOCK();
-        target = JUMP_IF_FALSE(condition->right.expr, target);
-        JOIN_BLOCK_CHAINS(first, target);
+        second = CURRENT_BLOCK = NEW_BLOCK();
+        second = JUMP_IF_FALSE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(first, second);
         return first;
     default:
         if (condition->kind <= TK_UINT)
@@ -510,7 +516,7 @@ EXPR far pascal COUNT_NEEDED_REGISTERS(EXPR expr)
 }
 
 /* the registers that an operator needs for a kind of values */
-extern signed char REGISTER_NEEDS[][TK_ENUM], OPERATOR_CLASSES[];       /* OWNREGS.C */
+extern char REGISTER_NEEDS[][TK_ENUM], OPERATOR_CLASSES[];       /* OWNREGS.C */
 
 static int near pascal OWN_REGISTERS(EXPR expr)
 {

@@ -314,10 +314,12 @@ int far pascal IS_STATIC_MEMBER(SYMBOL symbol);                  /* 40:035B */
 TYPE far pascal TARGET_TYPE(TYPE type);                       /* 40:0336: what a pointer goes to, or the elements of an array */
 
 /* Type.mode of a function */
-#define CALL_KIND_CDECL     0
-#define CALL_KIND_PASCAL    1                                   /* probably */
-#define CALL_KIND_FASTCALL  3
-#define CALL_KIND_INTERRUPT 4
+enum CallKind {                         /* an enum: in the IDE its constants are bytes, because of -b- */
+    CALL_KIND_CDECL,
+    CALL_KIND_PASCAL,                   /* probably */
+    CALL_KIND_FASTCALL = 3,
+    CALL_KIND_INTERRUPT
+};
 
 /* segments and the state of the code of the function in work */
 unsigned far pascal FIND_SEGMENT(int segment);                  /* 62:107D: its record in SEGMENTS */

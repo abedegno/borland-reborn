@@ -131,6 +131,7 @@ static void far pascal FIND_BLOCK_ACCESSES(BLOCK_PLACE block)
     struct Variable near * near *target = TARGET_AT(BLOCK(block, first)) + count - 1;
     unsigned place;
     byte bit;
+    OPERATION left, right;
 
     for (; count; count--, op--, target--) {
         if (OP_FLAGS(op) & COPF_DEAD)
@@ -152,9 +153,8 @@ static void far pascal FIND_BLOCK_ACCESSES(BLOCK_PLACE block)
             ADD_SET(read, (byte near *) OUTSIDE_SET, LIVE_SET_BYTES);
         else if ((OP_FLAGS(op) & (COPF_ASSIGN | COPF_USED)) == COPF_ASSIGN &&
                  !(ends_in_test && BLOCK(block, count) == count)) {
-            register OPERATION left = OPERATION_AT(LEFT(op));
-            OPERATION right = OPERATION_AT(RIGHT(op));
-
+            left = OPERATION_AT(LEFT(op));
+            right = OPERATION_AT(RIGHT(op));
             if (OPCODE(right) == OP_SEQUENCE)
                 MARK_TARGET(left);
             if (op - 1 == left && count > 1 && !(OP_FLAGS(left) & COPF_WRITTEN) && IS_VARIABLE(left)) {
@@ -202,7 +202,6 @@ int far pascal DROP_UNUSED_OPERATION(unsigned operation)
         return 0;
     else {
         register OPERATION op;
-        register int dropped;
         struct Variable near * near *target;
         unsigned long flags;
         int drop_operands, drop_it;
@@ -245,31 +244,34 @@ int far pascal DROP_UNUSED_OPERATION(unsigned operation)
         if (IS_CALL(op) || OP_FLAGS(op) & COPF_ASSIGN && !(OPERATIONS[OPCODE(op)].flags & OPF_FPU)) {
             OP_FLAGS(op) &= ~COPF_USED;
             return 1;
+        } else {
+            register int dropped;
+
+            flags = OPERATIONS[OPCODE(op)].flags;
+            dropped = 1;
+            if (OPCODE(op) == OP_MEM_HIGH && OP_FLAGS(op) & COPF_USED && OPCODE(op + 1) == OP_MEM_LOW &&
+                !(OP_FLAGS(op + 1) & COPF_DEAD)) {
+                drop_operands = 0;
+                drop_it = 1;
+            } else if (OPCODE(op) == OP_MEM_LOW && OP_FLAGS(op) & COPF_USED && OPCODE(op - 1) == OP_MEM_HIGH) {
+                drop_operands = 0;
+                drop_it = 1;
+            } else
+                drop_operands = drop_it = 1;
+            if (flags & OPF_LEFT_OP && LEFT(op) && drop_operands)
+                dropped = DROP_UNUSED_OPERATION(LEFT(op));
+            if (dropped && flags & OPF_RIGHT_OP && RIGHT(op) && drop_operands)
+                dropped = DROP_UNUSED_OPERATION(RIGHT(op));
+            if (dropped && OP_FLAGS(op) & COPF_PAIR_SECOND &&
+                (OPCODE(op) == OP_IDIV_W || OPCODE(op) == OP_IDIV_B || OPCODE(op) == OP_IMOD_W || OPCODE(op) == OP_IMOD_B) &&
+                !(OP_FLAGS(OPERATION_AT(operation - 1)) & COPF_USED))
+                OP_FLAGS(op - 1) |= COPF_DEAD;
+            if (dropped && drop_it) {
+                OPTIMIZATIONS_DONE |= 0x100;
+                OP_FLAGS(op) |= COPF_DEAD;
+            }
+            return dropped;
         }
-        flags = OPERATIONS[OPCODE(op)].flags;
-        dropped = 1;
-        if (OPCODE(op) == OP_MEM_HIGH && OP_FLAGS(op) & COPF_USED && OPCODE(op + 1) == OP_MEM_LOW &&
-            !(OP_FLAGS(op + 1) & COPF_DEAD)) {
-            drop_operands = 0;
-            drop_it = 1;
-        } else if (OPCODE(op) == OP_MEM_LOW && OP_FLAGS(op) & COPF_USED && OPCODE(op - 1) == OP_MEM_HIGH) {
-            drop_operands = 0;
-            drop_it = 1;
-        } else
-            drop_operands = drop_it = 1;
-        if (flags & OPF_LEFT_OP && LEFT(op) && drop_operands)
-            dropped = DROP_UNUSED_OPERATION(LEFT(op));
-        if (dropped && flags & OPF_RIGHT_OP && RIGHT(op) && drop_operands)
-            dropped = DROP_UNUSED_OPERATION(RIGHT(op));
-        if (dropped && OP_FLAGS(op) & COPF_PAIR_SECOND &&
-            (OPCODE(op) == OP_IDIV_W || OPCODE(op) == OP_IDIV_B || OPCODE(op) == OP_IMOD_W || OPCODE(op) == OP_IMOD_B) &&
-            !(OP_FLAGS(OPERATION_AT(operation - 1)) & COPF_USED))
-            OP_FLAGS(op - 1) |= COPF_DEAD;
-        if (dropped && drop_it) {
-            OPTIMIZATIONS_DONE |= 0x100;
-            OP_FLAGS(op) |= COPF_DEAD;
-        }
-        return dropped;
     }
 }
 
@@ -278,9 +280,9 @@ int far pascal DROP_UNUSED_OPERATION(unsigned operation)
 static void near pascal NOTE_TARGET(register OPERATION op, BLOCK_PLACE block, struct Variable near * near *target,
                                 register struct Access near *access, byte near *set, unsigned count, int ends_in_test)
 {
-    struct Variable near *variable;
     unsigned number;
     byte bit;
+    struct Variable near *variable;
     unsigned long flags = OPERATIONS[OPCODE(op)].flags;
 
     if (flags & OPF_LEFT_OP && LEFT(op))
@@ -291,9 +293,9 @@ static void near pascal NOTE_TARGET(register OPERATION op, BLOCK_PLACE block, st
         return;
     if (OP_FLAGS(op) & COPF_ASSIGN) {
         OPERATION left = OPERATION_AT(LEFT(op));
+        OPERATION right = OPERATION_AT(RIGHT(op));
 
-        op = OPERATION_AT(RIGHT(op));
-        if (OPCODE(op) == OP_SEQUENCE)
+        if (OPCODE(right) == OP_SEQUENCE)
             NOTE_TARGET(left, block, target, access, set, count, ends_in_test);
         return;
     }
@@ -301,11 +303,12 @@ static void near pascal NOTE_TARGET(register OPERATION op, BLOCK_PLACE block, st
         GET_VARIABLE(variable, op);
         GET_BIT(variable, number, bit);
         if (OP_FLAGS(op) & COPF_WRITTEN) {
-            if ((SET_BYTE(set + number) & bit) == 0 || VARIABLE(variable, number) == LIVE_VARIABLE_COUNT ||
-                !IS_WHOLE(OPCODE(op), variable))
+            if (SET_BYTE(set + number) & bit && VARIABLE(variable, number) != LIVE_VARIABLE_COUNT &&
+                IS_WHOLE(OPCODE(op), variable)) {
+                SET_BYTE(set + number) &= ~bit;
+                ADD_ACCESS(access, block, count, variable);
                 return;
-            SET_BYTE(set + number) &= ~bit;
-            ADD_ACCESS(access, block, count, variable);
+            }
             return;
         }
         if (!(OP_FLAGS(op) & COPF_IN_TARGET) && (SET_BYTE(set + number) & bit) == 0) {
@@ -321,13 +324,14 @@ static void near pascal NOTE_TARGET(register OPERATION op, BLOCK_PLACE block, st
                 return;
             SET_BYTE(set + number) &= ~bit;
             ADD_ACCESS(access, block, count, variable);
+        } else {
+            TARGET_VARIABLE(target) = 0;
             return;
         }
-        TARGET_VARIABLE(target) = 0;
         return;
     }
     if ((IS_MEMORY(op) || IS_CALL(op)) && !(OP_FLAGS(op) & COPF_WRITTEN)) {
-        register struct Variable near *other;
+        struct Variable near *other;
 
         for (ALL_VARIABLES(other)) {
             GET_BIT(other, number, bit);
@@ -354,11 +358,13 @@ unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block_number, unsigned far *
     struct Variable near * near *target = TARGET_AT(last);
     byte near *set = (byte near *) WORK_SET;
     register struct Access near *access;
+    unsigned number;
+    byte bit;
     struct Variable near *variable;
 
     LIVENESS.free = 0;
     LIVENESS.used = (LIVE_BLOCK_COUNT + 3) * LIVE_SET_BYTES;
-    RTL_MEMMOVE(SET_ADDRESS(WORK_SET), SET_ADDRESS(LIVE_SETS + BLOCK_EXTRA(block, fragment) * LIVE_SET_BYTES), LIVE_SET_BYTES);
+    RTL_MEMMOVE(SET_ADDRESS(set), SET_ADDRESS(LIVE_SETS + BLOCK_EXTRA(block, fragment) * LIVE_SET_BYTES), LIVE_SET_BYTES);
     access = (struct Access near *) TABLE_EXTEND(&LIVENESS, sizeof(struct Access));
     ACCESS(access, number) = 0;
     for (; count; count--, op--, target--) {
@@ -370,9 +376,6 @@ unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block_number, unsigned far *
 
             if (REMOVE_DEAD_STORES && (OP_FLAGS(left) & COPF_WRITTEN || !(OP_FLAGS(op) & COPF_USED)) &&
                 !(ends_in_test && BLOCK(block, count) == count) && IS_VARIABLE(left)) {
-                unsigned number;
-                byte bit;
-
                 variable = (struct Variable near *) LEFT(left);
                 if (VARIABLE(variable, storage) == SC_BLOCK_STATIC || VARIABLE(variable, storage) == SC_STATIC ||
                     VARIABLE(variable, flags) & (VARF_STACK_ARGUMENT | VARF_VOLATILE))
@@ -400,17 +403,15 @@ unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block_number, unsigned far *
             continue;
         }
         if (NAMES_VARIABLE(op)) {
-            unsigned number;
-            byte bit;
-
             GET_VARIABLE(variable, op);
             GET_BIT(variable, number, bit);
             if (OP_FLAGS(op) & COPF_WRITTEN) {
-                if ((SET_BYTE(set + number) & bit) == 0 || VARIABLE(variable, number) == LIVE_VARIABLE_COUNT ||
-                    !IS_WHOLE(OPCODE(op), variable))
+                if (SET_BYTE(set + number) & bit && VARIABLE(variable, number) != LIVE_VARIABLE_COUNT &&
+                    IS_WHOLE(OPCODE(op), variable)) {
+                    SET_BYTE(set + number) &= ~bit;
+                    ADD_ACCESS(access, block, count, variable);
                     continue;
-                SET_BYTE(set + number) &= ~bit;
-                ADD_ACCESS(access, block, count, variable);
+                }
                 continue;
             }
             if ((SET_BYTE(set + number) & bit) == 0) {
@@ -422,27 +423,22 @@ unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block_number, unsigned far *
             continue;
         }
         if ((unsigned) target < TARGET_VARIABLES.used && (variable = TARGET_VARIABLE(target)) != 0) {
-            unsigned number;
-            byte bit;
-
             GET_BIT(variable, number, bit);
             if (SET_BYTE(set + number) & bit) {
                 if (VARIABLE(variable, number) == LIVE_VARIABLE_COUNT)
                     continue;
                 SET_BYTE(set + number) &= ~bit;
                 ADD_ACCESS(access, block, count, variable);
+            } else {
+                TARGET_VARIABLE(target) = 0;
                 continue;
             }
-            TARGET_VARIABLE(target) = 0;
             continue;
         }
         if ((IS_MEMORY(op) || IS_CALL(op)) && !(OP_FLAGS(op) & COPF_WRITTEN)) {
             struct Variable near *other;
 
             for (ALL_VARIABLES(other)) {
-                unsigned number;
-                byte bit;
-
                 GET_BIT(other, number, bit);
                 if ((SET_BYTE(OUTSIDE_SET + number) & bit) == 0)
                     continue;
@@ -469,11 +465,11 @@ unsigned far pascal FIND_LIVE_SET_OF_BLOCK(unsigned block_number, unsigned far *
 void far pascal FIND_LIVE_VARIABLES(void)
 {
     register BLOCK_PLACE block;
-    register int i;
+    int changed;
     register struct Variable near *variable;
-    unsigned place;
-    byte bit;
+    int i = 0;                          /* the passes, which nobody asks for, and then the number of a block */
     byte near *to, near *from;
+    unsigned place;
     unsigned long size;
 
     if (!GLOBAL_REGISTERS)
@@ -504,6 +500,8 @@ void far pascal FIND_LIVE_VARIABLES(void)
     CLEAR_SET(GLOBAL_SET);
     CLEAR_SET(OUTSIDE_SET);
     for (ALL_VARIABLES(variable)) {
+        byte bit;
+
         GET_BIT(variable, place, bit);
         if (VARIABLE(variable, storage) != SC_AUTO && VARIABLE(variable, storage) != SC_PARAM) {
             SET_BYTE(GLOBAL_SET + place) |= bit;
@@ -528,7 +526,8 @@ void far pascal FIND_LIVE_VARIABLES(void)
     SUBTRACT_SET(BLOCK_SET(LAST_BLOCK) + LIVE_SET_BYTES, BLOCK_SET(LAST_BLOCK) + AT_WRITTEN, LIVE_SET_BYTES);
     ADD_SET(BLOCK_SET(LAST_BLOCK) + LIVE_SET_BYTES, BLOCK_SET(LAST_BLOCK) + AT_READ, LIVE_SET_BYTES);
     do {
-        i = 0;
+        changed = 0;
+        i++;
         for (ALL_BLOCKS_BACKWARD(block)) {
             if (BLOCK(block, kind) == BLOCK_SWITCH) {
                 struct SwitchCase far *label;
@@ -552,10 +551,10 @@ void far pascal FIND_LIVE_VARIABLES(void)
                 SUBTRACT_SET((byte near *) WORK_SET, BLOCK_SET(block) + AT_WRITTEN, LIVE_SET_BYTES);
                 ADD_SET((byte near *) WORK_SET, BLOCK_SET(block) + AT_READ, LIVE_SET_BYTES);
                 COPY_SET(BLOCK_EXTRA(block, fragment) + LIVE_SET_BYTES, WORK_SET);
-                i = 1;
+                changed = 1;
             }
         }
-    } while (i);
+    } while (changed);
     from = to = (byte near *) (LIVE_SETS = BLOCK_SETS);
     for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block, i = 0; block; block = (BLOCK_PLACE) BLOCK(block, next), i++) {
         COPY_SET(to, from);

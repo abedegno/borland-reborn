@@ -38,7 +38,7 @@ unsigned BLOCK_SET_BYTES;               /* the size of a set of blocks */
 unsigned LOOP_SET_PLACE;                /* the set of the loop that ADD_TO_LOOP works on, in LOOP_SET */
 int ADDED_BLOCKS;                       /* how many it has added */
 /* the loop that COMPACT_LOOP works on. Values are numbers of operations. */
-int ELEMENT_SIZE;                       /* of the array: 1 or 2 */
+enum ElementSize { FILL_BYTES = 1, FILL_WORDS } ELEMENT_SIZE;   /* of the array */
 unsigned FILL_VALUE;                    /* what is stored */
 long ITERATIONS;                        /* when LOOP_START and LOOP_LIMIT are constants */
 long START_VALUE;                       /* of a constant */
@@ -117,6 +117,9 @@ static byte BITS[] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
     if (BLOCK_INFO(block, weight) > 1) \
         BLOCK_INFO(block, weight) /= 3
 
+/* what a loop does to variables without their names */
+enum LoopEffect { EFFECT_CALL = 1, EFFECT_STORE };
+
 int far pascal IS_INVARIANT(unsigned operation);
 
 /* makes REP STOSW of a loop. The block before the loop, where the counter gets its start value, ends with these operations: the
@@ -125,18 +128,17 @@ int far pascal IS_INVARIANT(unsigned operation);
    the string instruction, and the test at the end sets the counter to the limit. */
 static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
 {
+    register OPERATION op;
     register BLOCK_PLACE block;
-    register BLOCK_PLACE other;
     unsigned number;
     unsigned is_word = VARIABLE(LOOP_COUNTER, kind) < TK_SHORT ? 0 : 1;
     OPERATION operand;
+    register BLOCK_PLACE other;
     unsigned first;
 
     block = (BLOCK_PLACE) BLOCK_INFO(head, loop_entry);
     number = BLOCK(block, first) + BLOCK(block, count) - 1;
     {
-        register OPERATION op;
-
         operand = op = OPERATION_AT(number);
         if (LIMIT_IS_KNOWN && START_IS_KNOWN) {
             OPCODE(operand) = OP_TO_CX;
@@ -150,7 +152,7 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
         op--;
         number--;
         if (LIMIT_IS_KNOWN && START_IS_KNOWN) {
-            if (ELEMENT_SIZE == 2) {
+            if (ELEMENT_SIZE == FILL_WORDS) {
                 LEFT(op) = ITERATIONS;
                 RIGHT(op) = (int) ITERATIONS << 16;
             } else {
@@ -213,12 +215,10 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
     LOWER_WEIGHT(head);
     block = (BLOCK_PLACE) BLOCK(other, next);
     first = NEXT_OPERATION;
-    if (START_IS_KNOWN && !START_VALUE || !(HAS_VARIABLE(OPERATION_AT(FILL_ADDRESS)) && ELEMENT_SIZE == 1))
+    if (START_IS_KNOWN && !START_VALUE || !(HAS_VARIABLE(OPERATION_AT(FILL_ADDRESS)) && ELEMENT_SIZE == FILL_BYTES))
         number = COPY_OPERATION(FILL_ADDRESS);
     if (!START_IS_KNOWN || START_VALUE) {
-        register unsigned offset;
-
-        if (ELEMENT_SIZE == 2) {
+        if (ELEMENT_SIZE == FILL_WORDS) {
             if (START_IS_KNOWN)
                 number = NEW_OPERATION(OP_ADD_W, 0, number, NEW_CONSTANT_OPERATION(OP_CONST_W, START_VALUE << 1));
             else {
@@ -228,11 +228,13 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
                 number = NEW_OPERATION(OP_ADD_W, 0, number, start);
             }
         } else {
+            unsigned offset;
+
             if (START_IS_KNOWN)
                 offset = NEW_CONSTANT_OPERATION(OP_CONST_W, START_VALUE);
             else
                 offset = COPY_OPERATION(LOOP_START);
-            if (HAS_VARIABLE(OPERATION_AT(FILL_ADDRESS)) && ELEMENT_SIZE == 1)
+            if (HAS_VARIABLE(OPERATION_AT(FILL_ADDRESS)) && ELEMENT_SIZE == FILL_BYTES)
                 number = COPY_OPERATION(FILL_ADDRESS);
             number = NEW_OPERATION(OP_ADD_W, 0, number, offset);
         }
@@ -241,10 +243,10 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
         NEW_OPERATION(OP_TO_DI_ES, 0, number, COPY_OPERATION(FILL_SEGMENT));
     else
         NEW_OPERATION(OP_TO_DI_ES, 0, number, NEW_OPERATION(OP_REG_W, 0, REG_DS, 0));
-    if (ELEMENT_SIZE == 1) {
+    if (ELEMENT_SIZE == FILL_BYTES) {
         if (VALUE_IS_CONSTANT) {
-            register OPERATION op = OPERATION_AT(FILL_VALUE);
-            int value = INT_VALUE(op) << 8 | INT_VALUE(op);
+            OPERATION constant = OPERATION_AT(FILL_VALUE);
+            int value = INT_VALUE(constant) << 8 | INT_VALUE(constant);
 
             NEW_OPERATION(OP_TO_AX, 0, NEW_CONSTANT_OPERATION(OP_CONST_W, value), 0);
         } else {
@@ -253,11 +255,9 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
         }
     } else
         NEW_OPERATION(OP_TO_AX, 0, COPY_OPERATION(FILL_VALUE), 0);
-    if (!(LIMIT_IS_KNOWN && START_IS_KNOWN) && ELEMENT_SIZE != 2)
+    if (!(LIMIT_IS_KNOWN && START_IS_KNOWN) && ELEMENT_SIZE != FILL_WORDS)
         NEW_OPERATION(OP_SHR_W, COPF_ASSIGN, NEW_OPERATION(OP_REG_W, 0, REG_CX, 0), NEW_CONSTANT_OPERATION(OP_CONST_B, 1));
     {
-        register OPERATION op;
-
         number = BLOCK(block, count);
         op = OPERATION_AT(BLOCK(block, first) + number - 1);
         while (number) {
@@ -272,20 +272,26 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
         LOWER_WEIGHT(block);
         number = BLOCK(block, first);
         op = OPERATION_AT(number);
-        if (OPCODE(op) == OP_LINE)
+        if (OPCODE(op) == OP_LINE) {
+            number++;
             op++;
+        }
         SET_OPERATION(op, OP_REP);
         op++;
+        number++;
         SET_OPERATION(op, OP_STOSW);
         op++;
+        number++;
         if (LIMIT_IS_KNOWN && START_IS_KNOWN) {
-            if (ELEMENT_SIZE == 1 && ITERATIONS & 1) {
+            if (ELEMENT_SIZE == FILL_BYTES && ITERATIONS & 1) {
                 SET_OPERATION(op, OP_STOSB);
+                op++;
+                number++;
             } else
                 OP_FLAGS(op) |= COPF_DEAD;
         } else {
             OP_FLAGS(op) |= COPF_DEAD;
-            if (ELEMENT_SIZE == 1) {
+            if (ELEMENT_SIZE == FILL_BYTES) {
                 BLOCK(block, jump) = JUMP_JNC;
                 BLOCK(block, target) = NEXT_CODE(block);
                 other = (BLOCK_PLACE) NEW_BLOCK();
@@ -321,8 +327,8 @@ static void far pascal MAKE_STRING_FILL(BLOCK_PLACE head)
 /* finds the start value: the block before the loop must end with its store. 0 when this loop cannot be compacted or runs not at all */
 static int far pascal FIND_START(BLOCK_PLACE block)
 {
-    register OPERATION op;
-    register OPERATION operand;
+    OPERATION op, operand;
+    register OPERATION start;
 
     if (BLOCK(block, count) < 3)
         return 0;
@@ -332,20 +338,20 @@ static int far pascal FIND_START(BLOCK_PLACE block)
     operand = OPERATION_AT(LEFT(op));
     if (!IS_COUNTER(operand))
         return 0;
-    operand = OPERATION_AT(RIGHT(op));
+    start = OPERATION_AT(RIGHT(op));
     LOOP_START = RIGHT(op);
-    if (IS_CONSTANT(operand)) {
-        START_VALUE = CONSTANT_OF(operand);
+    if (IS_CONSTANT(start)) {
+        START_VALUE = CONSTANT_OF(start);
         START_IS_KNOWN = 1;
         if (LIMIT_IS_KNOWN) {
-            ITERATIONS = CONSTANT_OF(OPERATION_AT(LOOP_LIMIT)) - CONSTANT_OF(operand);
+            ITERATIONS = CONSTANT_OF(OPERATION_AT(LOOP_LIMIT)) - CONSTANT_OF(start);
             if (IS_INCLUSIVE)
                 ITERATIONS++;
             if (ITERATIONS <= 0)
                 return 0;
         }
     } else {
-        if (OPCODE(operand) < OP_VAR_B || OPCODE(operand) > OP_VAR_LDBL)
+        if (OPCODE(start) < OP_VAR_B || OPCODE(start) > OP_VAR_LDBL)
             return 0;
         START_IS_KNOWN = 0;
     }
@@ -359,18 +365,16 @@ static int far pascal FIND_START(BLOCK_PLACE block)
    counter can have a shift by 1 (but need not, see above). */
 static int far pascal IS_FILL(BLOCK_PLACE block, BLOCK_PLACE head)
 {
-    register OPERATION op, other;
+    register OPERATION op;
     register unsigned count;
+    OPERATION other, operand;
+    struct LoopBlock near *entry;
 
-    {
-        register struct LoopBlock near *entry;
-
-        for (entry = (struct LoopBlock near *) BLOCK_INFO(head, loop_blocks); entry; entry = (struct LoopBlock near *) LOOP_BLOCK(entry, next)) {
-            count = BLOCK(LOOP_BLOCK(entry, block), count);
-            for (op = OPERATION_AT(BLOCK(LOOP_BLOCK(entry, block), first)); count > 0; op++, count--)
-                if (IS_CALL(op))
-                    return 0;
-        }
+    for (entry = (struct LoopBlock near *) BLOCK_INFO(head, loop_blocks); entry; entry = (struct LoopBlock near *) LOOP_BLOCK(entry, next)) {
+        count = BLOCK(LOOP_BLOCK(entry, block), count);
+        for (op = OPERATION_AT(BLOCK(LOOP_BLOCK(entry, block), first)); count > 0; op++, count--)
+            if (IS_CALL(op))
+                return 0;
     }
     count = BLOCK(block, count);
     if (count < 6)
@@ -390,43 +394,42 @@ static int far pascal IS_FILL(BLOCK_PLACE block, BLOCK_PLACE head)
         return 0;
     FILL_SEGMENT = RIGHT(op);
     ELEMENT_SIZE = OPERATIONS[OPCODE(op)].result_size;
-    if (ELEMENT_SIZE != 1 && ELEMENT_SIZE != 2)
+    if (ELEMENT_SIZE != FILL_BYTES && ELEMENT_SIZE != FILL_WORDS)
         return 0;
     other = OPERATION_AT(LEFT(op));
     if (OPCODE(other) != OP_ADD_B && OPCODE(other) != OP_ADD_W)
         return 0;
-    op = OPERATION_AT(LEFT(other));
-    if (OPCODE(op) == OP_MEM_LOW)
+    operand = OPERATION_AT(LEFT(other));
+    if (OPCODE(operand) == OP_MEM_LOW)
         return 0;
-    for (;;) {
-        if (IS_COUNTER(op)) {
-            FILL_ADDRESS = RIGHT(other);
-            goto found;
-        }
-        if (ELEMENT_SIZE == 2 && (OPCODE(op) == OP_SHL_W || OPCODE(op) == OP_SHL_B)) {
-            OPERATION shift = OPERATION_AT(RIGHT(op));
-
-            if (!(IS_CONSTANT(shift) && CONSTANT_OF(shift) == 1))
-                return 0;
-            op = OPERATION_AT(LEFT(op));
-        } else
-            break;
+left:
+    if (IS_COUNTER(operand)) {
+        FILL_ADDRESS = RIGHT(other);
+        goto found;
     }
-    op = OPERATION_AT(RIGHT(other));
-    for (;;) {
-        if (IS_COUNTER(op)) {
-            FILL_ADDRESS = LEFT(other);
-            goto found;
-        }
-        if (ELEMENT_SIZE == 2 && (OPCODE(op) == OP_SHL_W || OPCODE(op) == OP_SHL_B)) {
-            register OPERATION shift = OPERATION_AT(RIGHT(op));
+    if (ELEMENT_SIZE == FILL_WORDS && (OPCODE(operand) == OP_SHL_W || OPCODE(operand) == OP_SHL_B)) {
+        OPERATION shift = OPERATION_AT(RIGHT(operand));
 
-            if (!(IS_CONSTANT(shift) && CONSTANT_OF(shift) == 1))
-                return 0;
-            op = OPERATION_AT(LEFT(op));
-        } else
+        if (!(IS_CONSTANT(shift) && CONSTANT_OF(shift) == 1))
             return 0;
+        operand = OPERATION_AT(LEFT(operand));
+        goto left;
     }
+    operand = OPERATION_AT(RIGHT(other));
+right:
+    if (IS_COUNTER(operand)) {
+        FILL_ADDRESS = LEFT(other);
+        goto found;
+    }
+    if (ELEMENT_SIZE == FILL_WORDS && (OPCODE(operand) == OP_SHL_W || OPCODE(operand) == OP_SHL_B)) {
+        OPERATION shift = OPERATION_AT(RIGHT(operand));
+
+        if (!(IS_CONSTANT(shift) && CONSTANT_OF(shift) == 1))
+            return 0;
+        operand = OPERATION_AT(LEFT(operand));
+        goto right;
+    }
+    return 0;
 found:
     if (BLOCK(block, jump))
         return 0;
@@ -479,63 +482,58 @@ static int far pascal FIND_LIMIT(BLOCK_PLACE head)
 {
     unsigned number = BLOCK(head, count) + BLOCK(head, first) - 1;
     register OPERATION op = OPERATION_AT(number);
-    register OPERATION operand;
     unsigned left, right;
+    OPERATION left_operand, right_operand;
     int effects = 0;
+    struct LoopVariable near *loop_variable;
+    struct Variable near *variable;
+    unsigned count;
+    unsigned block_count;
     struct LoopBlock near *entry;
 
     if (OPCODE(op) < OP_CMP_B || OPCODE(op) > OP_CMP_W)
         return 0;
     left = LEFT(op);
-    operand = OPERATION_AT(left);
+    left_operand = OPERATION_AT(left);
     right = RIGHT(op);
-    op = OPERATION_AT(right);
-    if (IS_VARIABLE(operand)) {
-        LOOP_COUNTER = LEFT(operand);
+    right_operand = OPERATION_AT(right);
+    if (IS_VARIABLE(left_operand)) {
+        LOOP_COUNTER = LEFT(left_operand);
         number = right;
-    } else if (IS_VARIABLE(op)) {
-        LOOP_COUNTER = LEFT(op);
+    } else if (IS_VARIABLE(right_operand)) {
+        LOOP_COUNTER = LEFT(right_operand);
         number = left;
     } else
         return 0;
     LOOP_VARIABLES = (struct LoopVariable near *) TABLE_EXTEND(&LOOP_DATA, LOOP_VARIABLE_COUNT * sizeof(struct LoopVariable));
-    {
-        register struct LoopVariable near *loop_variable;
-        register unsigned count;
-
-        for (count = LOOP_VARIABLE_COUNT, loop_variable = LOOP_VARIABLES; count > 0; count--, loop_variable++)
-            LOOP_VARIABLE(loop_variable, state) = LOOPV_UNCHANGED;
-    }
+    for (count = LOOP_VARIABLE_COUNT, loop_variable = LOOP_VARIABLES; count > 0; count--, loop_variable++)
+        LOOP_VARIABLE(loop_variable, state) = LOOPV_UNCHANGED;
 /* it is changed, and nothing more is known of it */
 #define CHANGE(variable) \
     LOOP_VARIABLE(LOOP_VARIABLES + VARIABLE(variable, number), state) = LOOPV_CHANGED
     for (entry = (struct LoopBlock near *) BLOCK_INFO(head, loop_blocks); entry; entry = (struct LoopBlock near *) LOOP_BLOCK(entry, next)) {
-        register unsigned count = BLOCK(LOOP_BLOCK(entry, block), count);
-
-        for (op = OPERATION_AT(BLOCK(LOOP_BLOCK(entry, block), first)); count > 0; op++, count--) {
+        block_count = BLOCK(LOOP_BLOCK(entry, block), count);
+        for (op = OPERATION_AT(BLOCK(LOOP_BLOCK(entry, block), first)); block_count > 0; op++, block_count--) {
             if (OP_FLAGS(op) & COPF_DEAD)
                 continue;
             if (OP_FLAGS(op) & COPF_ASSIGN) {
-                operand = OPERATION_AT(LEFT(op));
+                register OPERATION operand = OPERATION_AT(LEFT(op));
+
                 if (HAS_VARIABLE(operand))
                     CHANGE(LEFT(operand));
             } else if (HAS_VARIABLE(op)) {
                 if (OP_FLAGS(op) & COPF_WRITTEN)
                     CHANGE(LEFT(op));
             } else if (IS_MEMORY(op) && OP_FLAGS(op) & COPF_WRITTEN)
-                effects |= 2;           /* 1 would be a call, but nobody sets it */
+                effects |= EFFECT_STORE;        /* nobody sets EFFECT_CALL */
         }
     }
-    {
-        struct Variable near *variable;
-
-        for (variable = (struct Variable near *) 2; (unsigned) variable < VARIABLES.used; variable++)
-            if (effects & 1 && VARIABLE(variable, flags) & VARF_IN_MEMORY ||
-                effects & 2 && VARIABLE(variable, flags) & VARF_ADDRESS_TAKEN ||
-                effects & 2 && VARIABLE(variable, storage) <= SC_STATIC ||
-                VARIABLE(variable, flags) & VARF_VOLATILE)
-                CHANGE(variable);
-    }
+    for (variable = (struct Variable near *) 2; (unsigned) variable < VARIABLES.used; variable++)
+        if (effects & EFFECT_CALL && VARIABLE(variable, flags) & VARF_IN_MEMORY ||
+            effects & EFFECT_STORE && VARIABLE(variable, flags) & VARF_ADDRESS_TAKEN ||
+            effects & EFFECT_STORE && VARIABLE(variable, storage) <= SC_STATIC ||
+            VARIABLE(variable, flags) & VARF_VOLATILE)
+            CHANGE(variable);
     if (IS_INVARIANT(number)) {
         LOOP_LIMIT = number;
         LIMIT_IS_KNOWN = IS_CONSTANT(OPERATION_AT(number)) ? 1 : 0;
@@ -561,16 +559,14 @@ static int far pascal FIND_LIMIT(BLOCK_PLACE head)
    the jump stays. It does no harm, as FIND_START has found already that the loop runs. */
 static void far pascal DROP_FIRST_TEST(BLOCK_PLACE entry, BLOCK_PLACE head)
 {
-    register BLOCK_PLACE block = entry;
-    register BLOCK_PLACE loop = head;
-    register int is_true;
+    int is_true;
 
     if (LIMIT_IS_KNOWN) {
         if (!START_IS_KNOWN)
             return;
-        if (NEXT_CODE(block) != BLOCK(loop, target))
+        if (NEXT_CODE(entry) != BLOCK(head, target))
             return;
-        switch (BLOCK(loop, jump)) {
+        switch (BLOCK(head, jump)) {
         case JUMP_JG: is_true = LIMIT_VALUE <= START_VALUE; break;
         case JUMP_JA: is_true = (unsigned long) LIMIT_VALUE <= (unsigned long) START_VALUE; break;
         case JUMP_JL: is_true = LIMIT_VALUE >= START_VALUE; break;
@@ -582,8 +578,8 @@ static void far pascal DROP_FIRST_TEST(BLOCK_PLACE entry, BLOCK_PLACE head)
         default: return;
         }
         if (is_true) {
-            BLOCK(block, jump) = JUMP_NONE;
-            BLOCK(block, target) = 0;
+            BLOCK(entry, jump) = JUMP_NONE;
+            BLOCK(entry, target) = 0;
         }
     }
 }
@@ -639,9 +635,8 @@ static int near pascal NUMBER_OF_BLOCK(unsigned place)
 }
 
 /* adds a block to a loop, and all that lead to it, up to the head, which is in the set from the start */
-static void near pascal ADD_TO_LOOP(BLOCK_PLACE place)
+static void near pascal ADD_TO_LOOP(BLOCK_PLACE block)
 {
-    register BLOCK_PLACE block = place;
     unsigned number = BLOCK_NUMBER(block);
     register struct FlowEdge near *edge;
 
@@ -658,7 +653,7 @@ static void near pascal ADD_TO_LOOP(BLOCK_PLACE place)
    read: when that is a jump from outside the loop, the loop gets too many blocks). */
 static void near pascal FIND_LOOP(BLOCK_PLACE block, register BLOCK_PLACE head)
 {
-    unsigned row, number, from;
+    unsigned row, from, number;
 
     SKIP_TO_CODE(head);
     if (!head)
@@ -731,11 +726,14 @@ static void near pascal MAKE_EDGES(void)
 void far pascal FIND_LOOPS(void)
 {
     register BLOCK_PLACE block;
-    register unsigned place;
     int changed;
     struct SwitchCase far *label;
+    unsigned size;
+    byte near *first;
     unsigned row, target_row;
     int number;
+    unsigned place;
+    struct Variable near *variable;
     byte set[MAX_BLOCK_BYTES], no_set[MAX_BLOCK_BYTES];
 
     if (GLOBAL_SUBEXPRESSIONS == 0 && COMPACT_LOOPS == 0 && INDUCTION_VARIABLES == 0)
@@ -749,13 +747,9 @@ void far pascal FIND_LOOPS(void)
             BLOCK_INFO(block, loop_size) = 0;
         }
     }
-    {
-        register struct Variable near *variable;
-
-        LOOP_VARIABLE_COUNT = 0;
-        for (variable = (struct Variable near *) 2; (unsigned) variable < VARIABLES.used; variable++)
-            VARIABLE(variable, number) = LOOP_VARIABLE_COUNT++;
-    }
+    LOOP_VARIABLE_COUNT = 0;
+    for (variable = (struct Variable near *) 2; (unsigned) variable < VARIABLES.used; variable++)
+        VARIABLE(variable, number) = LOOP_VARIABLE_COUNT++;
     if (!FLOW_BLOCK_COUNT)
         return;
     BLOCK_SET_BYTES = FLOW_BLOCK_COUNT + 8 - 1 >> 3;
@@ -769,15 +763,12 @@ void far pascal FIND_LOOPS(void)
             *(unsigned far *) MK_FP(NUMBERED_BLOCKS.segment, place) = (unsigned) block;
             place += 2;
         }
-    place = BLOCK_SET_BYTES * FLOW_BLOCK_COUNT;
-    TABLE_SET_USED(&DOMINATORS, place);
-    {
-        register byte near *first = 0;
-
-        RTL_MEMSET(DOMINATOR_SET(0), 0, BLOCK_SET_BYTES);
-        *DOMINATOR_SET(first) = 1;
-        RTL_MEMSET(DOMINATOR_SET(BLOCK_SET_BYTES), 0xFF, place - BLOCK_SET_BYTES);
-    }
+    size = BLOCK_SET_BYTES * FLOW_BLOCK_COUNT;
+    TABLE_SET_USED(&DOMINATORS, size);
+    first = 0;
+    RTL_MEMSET(DOMINATOR_SET(first), 0, BLOCK_SET_BYTES);
+    *DOMINATOR_SET(first) = 1;
+    RTL_MEMSET(DOMINATOR_SET(BLOCK_SET_BYTES), 0xFF, size - BLOCK_SET_BYTES);
 /* the block with this number is dominated only by itself and by what dominates the one in work, too */
 #define NARROW_DOMINATORS() \
     target_row = ROW(number); \
@@ -844,10 +835,10 @@ void far pascal FIND_LOOPS(void)
     for (ALL_BLOCKS(block))
         if (BLOCK(block, flags) & BLOCKF_LOOP_HEAD) {
             BLOCK_PLACE previous;
-            unsigned loop, bits, mask, loop_number, entry;
-            register struct FlowEdge near *edge;
-            register struct LoopBlock near *loop_block;
-            register unsigned i;
+            struct LoopBlock near *loop_block;
+            unsigned loop, i, bits, mask, loop_number;
+            struct FlowEdge near *edge;
+            unsigned entry;
 
             loop = BLOCK_INFO(block, loop_blocks);
             for (edge = (struct FlowEdge near *) BLOCK_INFO(block, edges); edge; edge = (struct FlowEdge near *) EDGE(edge, next)) {
@@ -860,30 +851,31 @@ void far pascal FIND_LOOPS(void)
                 if (loop_number == 0xFFFF)
                     continue;
                 if (IS_IN_LOOP(loop, loop_number)) {
-                    if (BLOCK(previous, next) != (unsigned) block) {
+                    if (BLOCK(previous, next) != (unsigned) block)
                         BLOCK_INFO(block, loop_entry) = (unsigned) previous;
+                    else {
+                        entry = NEW_BLOCK();
+                        BLOCK(entry, jump) = JUMP_NONE;
+                        BLOCK(entry, kind) = BLOCK_CODE;
+                        BLOCK(entry, next) = (unsigned) block;
+                        BLOCK(entry, previous) = BLOCK(block, previous);
+                        BLOCK(BLOCK(block, previous), next) = entry;
+                        BLOCK(block, previous) = entry;
+                        ADD_EDGE(block, (BLOCK_PLACE) entry, EDGE_NEXT);
+                        BLOCK_NUMBER(entry) = 0xFFFF;
+                        /* jumps from outside the loop to the head were to go to the new block. But it asks for the first block of the loop
+                           and not for the one that jumps, so they stay (only read) */
+                        {
+                            register BLOCK_PLACE other;
+
+                            for (ALL_BLOCKS(other))
+                                if (BLOCK_NUMBER(other) != 0xFFFF && BLOCK(other, target) == (unsigned) block &&
+                                    !IS_IN_LOOP(loop, loop_number))
+                                    BLOCK(other, target) = entry;
+                        }
+                        BLOCK_INFO(block, loop_entry) = entry;
                         break;
                     }
-                    entry = NEW_BLOCK();
-                    BLOCK(entry, jump) = JUMP_NONE;
-                    BLOCK(entry, kind) = BLOCK_CODE;
-                    BLOCK(entry, next) = (unsigned) block;
-                    BLOCK(entry, previous) = BLOCK(block, previous);
-                    BLOCK(BLOCK(block, previous), next) = entry;
-                    BLOCK(block, previous) = entry;
-                    ADD_EDGE(block, (BLOCK_PLACE) entry, EDGE_NEXT);
-                    BLOCK_NUMBER(entry) = 0xFFFF;
-                    /* jumps from outside the loop to the head were to go to the new block. But it asks for the first block of the loop
-                       and not for the one that jumps, so they stay (only read) */
-                    {
-                        register BLOCK_PLACE other;
-
-                        for (ALL_BLOCKS(other))
-                            if (BLOCK_NUMBER(other) != 0xFFFF && BLOCK(other, target) == (unsigned) block &&
-                                !IS_IN_LOOP(loop, loop_number))
-                                BLOCK(other, target) = entry;
-                    }
-                    BLOCK_INFO(block, loop_entry) = entry;
                     break;
                 }
             }

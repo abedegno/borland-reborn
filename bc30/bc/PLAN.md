@@ -35,21 +35,35 @@ So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
 
 ## State
 
-The compiler part: `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it. 1,339 of 1,419 functions are equal, and 82 of 93 files as a
-whole, while `BCC.EXE` and `CPP.EXE` are built from the same sources as before. Names found so far are in `symbols.tsv`. What the comparison showed:
+**The C sources of the compiler part are done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares them: all 1,419 functions in 93
+files are equal, from the same sources that build `BCC.EXE` and `CPP.EXE`. They are 440,539 of the 465,708 bytes in segments 72, 73 and 124 to 176.
+`symbols.tsv` has the names found so far. Nothing of `BC.EXE` has been linked yet, and the initialized data is checked only where a file matches as a whole.
+
+| Left in these segments | Bytes | What it is |
+|---|---|---|
+| 149 from 2760 | 9,264 | the scanner and the preprocessor's inner loops in assembler; `../cpp/src` has them for `BCC` and `CPP` |
+| 146 from 044A | 8,143 | the built-in assembler, `../bcc/src/inlasm` |
+| 164 | 6,604 | the IDE's driver of the compiler: options, files, output; probably like 2.0's |
+| 147 from 1763, 148:0E1B, 151:0FC6, 176:0FD1 | 1,158 | small parts: lists of memory blocks, memory for the debugger's expressions |
+
+What the comparison showed:
 
 - The places of the files are those of `BCC.EXE`, in the same order, and each has a line `in the IDE: segment at offset`.
 - The code generator (segments 126 to 146) was compiled with `-K -b-`, unsigned characters and small enums. The front end was not. A source says so with
-  `opts in the IDE:`.
+  `opts in the IDE:`. A variable that is a byte in the IDE and a word in `BCC.EXE` is an enum.
 - The compiler in the IDE cannot give member functions their object in registers (`-Oo`), and has no LDS operation for it. All operations after it have
   numbers that are lower by 2.
-- Without the optimisations the code shows more of the source: `case X: break;` behind a `return` leaves a dead jump, and a variable that `-O2`
-  removes has its place here. So a difference here is usually a place where the source of `BCC.EXE` is not yet what Borland wrote.
+- It can also read one expression for the debugger (`COMPILER_USE` is 3). Then names come from the debugger's tables, `function.variable` is allowed, and
+  strings, `new` and `delete` are not.
+- It lets the user stop it, goes back to the IDE with `longjmp` when memory is out, keeps the column of a message, and tells the project manager about
+  include files.
+- Without the optimisations the code shows more of the source: an empty `case X: break;` leaves a dead jump where it stands, variables have their places in the
+  order of their declaration, and counters that nobody reads are still there. None of this can be seen in `BCC.EXE`, so its sources are now nearer to
+  Borland's.
 
 ## Steps
 
-1. The compiler part. Make `../cpp/tools/match.py` able to compare with the IDE, with these switches, and find what differs: the IDE's own lines in `#ifdef`, and
-   files that `-O2` made equal though the source is not quite right. `BCC.EXE` and `CPP.EXE` have to stay identical.
+1. The compiler part: its C sources are done, the assembler modules and segment 164 are left. `BCC.EXE` and `CPP.EXE` have to stay identical.
 2. The IDE's own files, from 2.0's sources, with what is new in 3.0. They are to stay one source for both products if the changes are small.
 3. The linker and the librarian inside it.
 4. The segments without a source, the data, the menus and dialogs, and the library.

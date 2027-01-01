@@ -7,11 +7,14 @@
 #include "RTL.H"
 #include "OPTIONS.H"
 
+#ifndef IDE
 unsigned THIS_VARIABLE;
+#endif
 
 /* REGALLOC.C: where the variables and the rows begin in REGISTER_DATA; see CANDIDATE_COUNT */
 extern struct Variable near * near *CANDIDATES;
 extern unsigned CONFLICTS;
+#define CANDIDATE(i)    (*(unsigned far *) MK_FP(REGISTER_DATA.segment, CANDIDATES + (i)))
 
 void far pascal ASSIGN_BY_LIFE(void);
 void far pascal ASSIGN_FPU_REGISTERS(void);
@@ -37,10 +40,9 @@ void far pascal ASSIGN_REGISTER_VARIABLES(void)
 void far pascal ASSIGN_BY_LIFE(void)
 {
     int i, number;
-    unsigned row, best;
+    unsigned row, variable, chosen, value, best;
     signed char reg, chosen_register;
     unsigned mask, free;
-    unsigned variable, chosen, value;
 
     free = FREE_REGISTER_MASK();
     if (!free)
@@ -73,7 +75,7 @@ void far pascal ASSIGN_BY_LIFE(void)
         number = VARIABLE(chosen, number);
         for (i = 0; i < CANDIDATE_COUNT; i++, row += SET_SIZE)
             if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
-                VARIABLE(((unsigned far *) MK_FP(REGISTER_DATA.segment, CANDIDATES))[i], excluded) |= mask;
+                VARIABLE(CANDIDATE(i), excluded) |= mask;
     }
     ASSIGN_FPU_REGISTERS();
     REGISTER_DATA.used = 0;
@@ -84,10 +86,9 @@ void far pascal ASSIGN_BY_LIFE(void)
 void far pascal ASSIGN_FPU_REGISTERS(void)
 {
     int i, number;
-    unsigned row, best;
+    unsigned row, variable, chosen, best, value;
     signed char reg, chosen_register;
     unsigned mask, free;
-    unsigned variable, chosen, value, place;
 
     free = FREE_FPU_REGISTERS();
     if (!free)
@@ -120,11 +121,15 @@ void far pascal ASSIGN_FPU_REGISTERS(void)
         mask = 1 << chosen_register;
         CLAIMED_FPU_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
-        for (i = 0, place = (unsigned) CANDIDATES; i < CANDIDATE_COUNT; place += 2, i++, row += SET_SIZE) {
-            if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(REGISTER_DATA.segment, place), kind)] & KF_REAL))
+        /* match: two operations without code, as of an empty macro. The optimizer's hash, and so the order of what it moves out of the loop,
+           depends on their number. */
+        (void) 0;
+        (void) 0;
+        for (i = 0; i < CANDIDATE_COUNT; i++, row += SET_SIZE) {
+            if (!(KIND_FLAGS[VARIABLE(CANDIDATE(i), kind)] & KF_REAL))
                 continue;
             if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
-                VARIABLE(*(unsigned far *) MK_FP(REGISTER_DATA.segment, place), excluded) |= mask;
+                VARIABLE(CANDIDATE(i), excluded) |= mask;
         }
     }
 }
@@ -345,12 +350,14 @@ int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, byte flags)
             VARIABLE(variable, flags) |= 1;
         if (storage != SC_AUTO)
             VARIABLE(variable, flags) |= VARF_ASSIGNED;
+#ifndef IDE
         if (THIS_IN_REGISTER && IS_THIS(symbol)) {
             VARIABLE(variable, flags) |= VARF_IN_REGISTER;
             VARIABLE(variable, segment) = -2;
             VARIABLE(variable, register_) = REG_SI;
             THIS_VARIABLE = variable;
         }
+#endif
         own_kind = VARIABLE(variable, kind);
         if ((VARIABLE(variable, storage) == SC_AUTO || VARIABLE(variable, storage) == SC_PARAM) &&
             (own_kind == TK_LONG || own_kind == TK_ULONG || own_kind == TK_FAR_PTR || own_kind == TK_HUGE_PTR)) {
@@ -369,11 +376,13 @@ int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, byte flags)
                 VARIABLE(high, flags) |= 1;
                 VARIABLE(variable, flags) |= 1;
             }
+#ifndef IDE
             if (THIS_IN_REGISTER && IS_THIS(symbol)) {
                 VARIABLE(high, flags) |= VARF_IN_REGISTER;
                 VARIABLE(high, register_) = REG_DS;
                 VARIABLE(high, segment) = -2;
             }
+#endif
         }
     } else {
         VARIABLE(variable, scope) = CODE_FUNCTION.outer_scope;

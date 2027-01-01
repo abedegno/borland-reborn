@@ -21,7 +21,7 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     LOWER_SWITCHES();
     PARAMETER_REGISTERS = 0;
     RESULT_REGISTERS = 0;
-    if (CODE_FUNCTION.convention == 3 && !(TYPE_ATTRIBUTES(SYMBOL_TYPE(CODE_FUNCTION.symbol)) & (0x82)))
+    if (CODE_FUNCTION.convention == CALL_KIND_FASTCALL && !(TYPE_ATTRIBUTES(SYMBOL_TYPE(CODE_FUNCTION.symbol)) & (0x82)))
         CHOOSE_FASTCALL_REGISTERS();
     if (OPTIMIZE_JUMPS)
         SIMPLIFY_CONSTANT_OPERATIONS();
@@ -59,7 +59,7 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     if (CODE_FUNCTION.outer_scope) {
         offset = 0;
         if (WINDOWS_MODE == WIN_EXPORT_ALL || WINDOWS_MODE == WIN_DLL || WINDOWS_MODE == WIN_SMART) {
-            if (CODE_FUNCTION.flags & 1 && !(CODE_FUNCTION.convention & 4))
+            if (CODE_FUNCTION.flags & 1 && !(CODE_FUNCTION.convention & CALL_KIND_INTERRUPT))
                 offset = -2;            /* of DS, which a function for Windows puts first */
         } else if (WINDOWS_MODE == WIN_EXPLICIT || WINDOWS_MODE == WIN_DLL_EXPLICIT)
             if (CODE_FUNCTION.flags & 1 && CODE_FUNCTION.flags & 0x82)

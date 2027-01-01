@@ -66,8 +66,8 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
 {
     register Place held_place;
     Place wanted_place;
+    unsigned variable;
     register Place place;
-    int same;
 
     if (held == 0 && wanted == 0)
         return 1;
@@ -95,8 +95,6 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
     if (FLAGS_OF(held_place) & OPF_CALL)
         return 0;
     if (FLAGS_OF(held_place) & OPF_VARIABLE) {
-        unsigned variable;
-
         if (LEFT(held_place) != LEFT(wanted_place) || RIGHT(held_place) != RIGHT(wanted_place))
             return 0;
         if (FLAGS_OF(held_place) & OPF_NO_OPERANDS)
@@ -114,6 +112,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
         return CONSTANT_OF(held_place) == CONSTANT_OF(wanted_place);
     {
         unsigned long held_flags = FLAGS_OF(held_place), wanted_flags = FLAGS_OF(wanted_place);
+        int same;
 
         if (held_flags == wanted_flags && held_flags & (OPF_LEFT_OP | OPF_RIGHT_OP)) {
             if (OPCODE(held_place) == OP_MEM_HIGH || OPCODE(held_place) == OP_MEM_W) {
@@ -145,7 +144,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
 }
 
 /* the register of a value where it is made: what the last record before it says, and else the one of the operation */
-static char near pascal FIND_ASSIGNED_REGISTER(unsigned op)
+static signed char near pascal FIND_ASSIGNED_REGISTER(unsigned op)
 {
     register struct RegisterHistory near *record = (struct RegisterHistory near *) REGISTER_HISTORY.used;
 
@@ -169,7 +168,7 @@ static char near pascal FIND_ASSIGNED_REGISTER(unsigned op)
 static void far pascal MARK_REDUNDANT_OPERAND(unsigned operand, unsigned regclass)
 {
     unsigned mask;
-    char reg;
+    signed char reg;
     struct Slot near *row;
     register struct Slot near *slot;
     register int i;
@@ -193,14 +192,16 @@ static void far pascal MARK_REDUNDANT_OPERAND(unsigned operand, unsigned regclas
 /* looks for a register of the class that holds the value of 'op' and returns 1 when 'op' could become an OP_REG_B or OP_REG_W of
    it. What made its operands is dropped, but not when it is one half of a pair that loads a far pointer: the other half needs
    them. The register is asked for with the first value of the row, whichever value fitted (only read in the code). */
-#define REPLACE_BY_REGISTER(op, place) \
+#define REPLACE_BY_REGISTER(op, place) { \
+    register struct Slot near *slot; \
+    \
     reg = REG_AX; \
     for (row = SLOTS[reg]; mask; row += VALUES, reg++, mask >>= 1) { \
         slot = row; \
         for (i = 0; i < VALUES; i++, slot++) \
             if (mask & 1 && slot->value && slot->value != op && REGISTER_HOLDS_VALUE(slot->value, op, slot->stamp)) { \
                 unsigned long op_flags = FLAGS_OF(place); \
-                char holder = FIND_ASSIGNED_REGISTER(SLOTS[reg][0].value); \
+                signed char holder = FIND_ASSIGNED_REGISTER(SLOTS[reg][0].value); \
                 register int alone; \
                 \
                 if (OPCODE(place) == OP_MEM_HIGH && OP_FLAGS(place) & COPF_USED && OPCODE(place + 1) == OP_MEM_LOW) \
@@ -224,15 +225,14 @@ static void far pascal MARK_REDUNDANT_OPERAND(unsigned operand, unsigned regclas
                 RIGHT(place) = 0; \
                 return 1; \
             } \
-    }
+    } }
 
 static int far pascal USE_HELD_VALUE(unsigned op, unsigned regclass)
 {
     unsigned mask;
     register Place place;
-    char reg;
+    signed char reg;
     struct Slot near *row;
-    register struct Slot near *slot;
     int i;
 
     mask = CLASS_REGISTERS[regclass];
@@ -240,12 +240,11 @@ static int far pascal USE_HELD_VALUE(unsigned op, unsigned regclass)
     REPLACE_BY_REGISTER(op, place)
     if (OPCODE(place) == OP_MEM_LOW) {
         unsigned address = LEFT(place);
-        register struct Operation near *entry;
+        register Place address_place = PLACE(address);
+        register struct Operation near *entry = &OPERATIONS[OPCODE(address_place)];
 
-        place = PLACE(address);
-        entry = &OPERATIONS[OPCODE(place)];
         mask = CLASS_REGISTERS[entry->left_class];
-        REPLACE_BY_REGISTER(address, place)
+        REPLACE_BY_REGISTER(address, address_place)
     }
     return 0;
 }
@@ -325,16 +324,17 @@ static int near pascal VALUE_IS_PART_OF(unsigned op, unsigned wanted)
     (slot)->stamp = STORE_STAMP
 /* and the register holds nothing else any more */
 #define CLEAR_OTHERS(slot) \
-    for (i = 1, other = (slot) + 1; i < VALUES; other++, i++) \
-        other->value = 0
+    for (i = 1; i < VALUES; i++) \
+        (slot)[i].value = 0
 /* drops the operation when the register of 'row' holds 'op' already; if not, it holds it now */
 #define HOLD_VALUE(row, op) \
     other = slot = row; \
     holds = 0; \
     for (i = 0; i < VALUES; i++, other++) { \
-        if (!other->value) \
+        if (other->value) \
+            holds = REGISTER_HOLDS_VALUE(other->value, op, other->stamp); \
+        else \
             break; \
-        holds = REGISTER_HOLDS_VALUE(other->value, op, other->stamp); \
         if (holds) { \
             OP_FLAGS(place) |= COPF_DEAD; \
             break; \
@@ -362,11 +362,11 @@ static int near pascal VALUE_IS_PART_OF(unsigned op, unsigned wanted)
 
 /* The address of an element of an array behind a far pointer, without the OP_VAR_W it begins with. The size of an element is a
    power of 2. */
-static unsigned ELEMENT_ADDRESS[] = {
+static enum Opcode ELEMENT_ADDRESS[] = {
     /* variable << constant; then the segment of the pointer, and its offset + that */
     OP_CONST_B, OP_SHL_W, OP_VAR_W_HIGH, OP_VAR_W, OP_ADD_W
 };
-static unsigned TEMPORARY_ELEMENT_ADDRESS[] = {
+static enum Opcode TEMPORARY_ELEMENT_ADDRESS[] = {
     /* a temporary variable; the segment of the pointer, its offset + the temporary one; + variable << constant */
     OP_VAR_W_HIGH, OP_VAR_W, OP_ADD_W, OP_VAR_W, OP_CONST_B, OP_SHL_W, OP_ADD_W
 };
@@ -374,14 +374,14 @@ static unsigned TEMPORARY_ELEMENT_ADDRESS[] = {
 /* Goes over the operations in the order of the code. */
 void far pascal ELIMINATE_REDUNDANT_LOADS(void)
 {
-    unsigned block, history, op;
-    unsigned right;
-    unsigned count;
+    unsigned block;
+    register Place place;
+    Place left_place, right_place;
+    unsigned history, variable, op, left, right, count;
     struct Slot near *slot;
     struct Operation near *entry;
+    int holds;
     Place result_place;                 /* as place, for TARGET_VARIABLES */
-    register Place place;
-    register unsigned variable;
 
     if (!SUPPRESS_RELOADS)
         return;
@@ -408,14 +408,14 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             while (history < REGISTER_HISTORY.used && HISTORY(history, operation) == op) {
                 switch (HISTORY(history, action)) {
                 case HIST_EXCHANGE: {
-                    register Place value = PLACE(HISTORY(history, value));
-                    register int i;
+                    int i;
 
-                    CLEAR_REGISTER((signed char) OP_REG(value));
+                    left_place = PLACE(HISTORY(history, value));
+                    CLEAR_REGISTER((signed char) OP_REG(left_place));
                 }
                 case HIST_POP:
                 case HIST_MOVE: {
-                    register int i;
+                    int i;
 
                     CLEAR_REGISTER((signed char) HISTORY(history, register_));
                 }
@@ -429,9 +429,9 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             entry = &OPERATIONS[OPCODE(place)];
             if (OP_REG(place) != REG_NONE) {
                 /* an operation that leaves its value in a register */
-                int holds, i;
+                int i;
+                struct Slot near *other;
                 unsigned value = op;
-                register struct Slot near *other;
 
                 if (OPCODE(place) == OP_VAR_W && BLOCK(block, first) + BLOCK(block, count) > op + 5) {
                     int matches = 1;
@@ -444,7 +444,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         }
                     if (matches) {
                         unsigned sum = op + 5;
-                        char reg, high_reg;
+                        signed char reg, high_reg;
 
                         if ((reg = FIND_ASSIGNED_REGISTER(sum)) != NO_REGISTER) {
                             high_reg = FIND_ASSIGNED_REGISTER(sum - 2);
@@ -452,15 +452,17 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                                 other = SLOTS[reg];
                                 holds = 0;
                                 for (i = 0; i < VALUES; i++, other++) {
-                                    if (!other->value)
+                                    if (other->value) {
+                                        holds = REGISTER_HOLDS_VALUE(other->value, sum, other->stamp);
+                                        if (holds) {
+                                            other = SLOTS[high_reg];
+                                            holds = REGISTER_HOLDS_VALUE(other->value, sum - 2, other->stamp);
+                                        } else
+                                            break;
+                                    } else
                                         break;
-                                    holds = REGISTER_HOLDS_VALUE(other->value, sum, other->stamp);
-                                    if (!holds)
-                                        break;
-                                    other = SLOTS[high_reg];
-                                    holds = REGISTER_HOLDS_VALUE(other->value, sum - 2, other->stamp);
                                     if (holds) {
-                                        register int i;
+                                        int i;
 
                                         DROP_OPERATIONS(5);
                                         break;
@@ -471,7 +473,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                             }
                         }
                     } else {
-                        int matches = 1;
+                        int k, matches = 1;
 
                         if (!VARIABLE(LEFT(place), symbol)) {
                             for (k = 0; k < 7; k++)
@@ -481,17 +483,18 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                                 }
                             if (matches) {
                                 unsigned sum = op + 7;
-                                register char reg;
+                                signed char reg;
 
                                 if ((reg = FIND_ASSIGNED_REGISTER(sum)) != NO_REGISTER) {
                                     other = SLOTS[reg];
                                     holds = 0;
                                     for (i = 0; i < VALUES; i++, other++) {
-                                        if (!other->value)
+                                        if (other->value)
+                                            holds = REGISTER_HOLDS_VALUE(other->value, sum, other->stamp);
+                                        else
                                             break;
-                                        holds = REGISTER_HOLDS_VALUE(other->value, sum, other->stamp);
                                         if (holds) {
-                                            register int i;
+                                            int i;
 
                                             DROP_OPERATIONS(7);
                                             break;
@@ -506,11 +509,11 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                 } else if (OPCODE(place) == OP_VAR_W_HIGH && OP_REG(place) == REG_ES &&
                     VARIABLE(LEFT(place), kind) == TK_FAR_PTR && OPCODE(place + 1) == OP_VAR_W) {
                     /* a far pointer variable goes to ES and another register, and something is read through it */
-                    register Place next = place + 2;
+                    Place next = place + 2;
                     struct Slot near *segment_slot, near *offset_slot;
                     Place held_segment, held_offset;
                     int has_constant = 0;
-                    unsigned user;
+                    signed char reg;
 
                     if (OPCODE(next) == OP_CONST_W)
                         if (OP_FLAGS(next) & COPF_DEAD) {
@@ -519,20 +522,19 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         } else if (OPCODE(next + 1) == OP_ADD_W && OPCODE(next + 2) == OP_MEM_W)
                             next += 2;
                     if (OPCODE(next) == OP_MEM_HIGH && OPCODE(next + 1) == OP_MEM_LOW || OPCODE(next) == OP_MEM_W) {
-                        register unsigned loaded;
-                        register char reg;
+                        unsigned user;
 
                         if (OPCODE(next) == OP_MEM_W)
-                            user = (loaded = NUMBER(next)) + 1;
+                            user = NUMBER(next) + 1;
                         else
-                            user = (loaded = NUMBER(next)) + 2;
+                            user = NUMBER(next) + 2;
                         if (user <= last && IS_PUSH(user << 1)) {
                             Place user_place = PLACE(user);
-                            register struct Operation near *push = &OPERATIONS[OPCODE(user_place)];
+                            struct Operation near *push = &OPERATIONS[OPCODE(user_place)];
 
-                            if (OP_FLAGS(next) & COPF_FOLDED && USE_HELD_VALUE(loaded, push->left_class)) {
-                                register unsigned new_op = NUMBER(user_place);
-                                register unsigned steps = new_op - op;
+                            if (OP_FLAGS(next) & COPF_FOLDED && USE_HELD_VALUE(NUMBER(next), push->left_class)) {
+                                unsigned new_op = NUMBER(user_place);
+                                unsigned steps = new_op - op;
 
                                 op = new_op;
                                 count -= steps;
@@ -558,8 +560,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                                 PUT_POINTER_IN_ES_BX(next, place, block);
                             if (OP_REG(held_segment) == OP_REG(next) && OP_REG(held_offset) == OP_REG(next + 1)) {
                                 unsigned address = LEFT(held_segment), address_segment = RIGHT(held_segment);
-                                register int holds;
-                                register int had_constant = OPCODE(held_segment - 1) == OP_CONST_W &&
+                                int had_constant = OPCODE(held_segment - 1) == OP_CONST_W &&
                                     OP_FLAGS(held_segment - 1) & COPF_DEAD;
 
                                 if (has_constant ^ had_constant)
@@ -577,17 +578,16 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                                     NEXT;
                                     OP_FLAGS(place) |= COPF_DEAD;
                                 } else {
-                                    register int i;
+                                    int i;
 
                                     SET_SLOT(segment_slot, op);
                                     CLEAR_OTHERS(segment_slot);
                                 }
-                                continue;
-                            }
+                            } else
+                                goto ordinary;
+                            continue;
                         }
                     } else if (OPCODE(next) == OP_ADD_W) {
-                        register char reg;
-
                         segment_slot = SLOTS[FIND_ASSIGNED_REGISTER(op)];
                         if ((reg = FIND_ASSIGNED_REGISTER(op + 2)) == NO_REGISTER)
                             goto ordinary;
@@ -596,16 +596,16 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         held_offset = PLACE(offset_slot->value);
                         if (OPCODE(held_segment) == OP_VAR_W_HIGH && OPCODE(held_offset) == OP_ADD_W &&
                             (OP_FLAGS(held_segment) & COPF_FOLDED) == (OP_FLAGS(next) & COPF_FOLDED)) {
-                            register int holds = REGISTER_HOLDS_VALUE(segment_slot->value, op, segment_slot->stamp);
-
+                            holds = REGISTER_HOLDS_VALUE(segment_slot->value, op, segment_slot->stamp);
                             if (holds)
                                 holds = REGISTER_HOLDS_VALUE(offset_slot->value, op + 1, offset_slot->stamp);
                             if (holds) {
                                 OP_FLAGS(place) |= COPF_DEAD;
                                 NEXT;
                                 OP_FLAGS(place) |= COPF_DEAD;
-                                continue;
-                            }
+                            } else
+                                goto ordinary;
+                            continue;
                         }
                     }
                 }
@@ -614,57 +614,54 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                     value = LEFT(place);
                 HOLD_VALUE(SLOTS[FIND_ASSIGNED_REGISTER(op)], value);
             } else if (entry->flags & OPF_RESULT_IN_LEFT) {
-                register char reg = GET_ASSIGNED_REGISTER(LEFT(place));
+                signed char reg = GET_ASSIGNED_REGISTER(LEFT(place));
 
                 if (reg != NO_REGISTER) {
                     int i;
-                    register int holds;
                     register struct Slot near *other;
 
                     HOLD_VALUE(SLOTS[reg], op);
                 }
             } else if (OP_FLAGS(place) & COPF_USED && !(OP_FLAGS(place) & (COPF_FOLDED | COPF_WRITTEN)) && READS_MEMORY(place)) {
-                register Place next = place + 1;
+                Place next = place + 1;
 
                 if (OPCODE(place) == OP_MEM_HIGH && OPCODE(place + 1) == OP_MEM_LOW)
                     next++;
                 if (!IS_PUSH(next)) {
-                    unsigned address;
-                    register int found = 1;
+                    int found = 1;
+                    unsigned address = LEFT(place);
+                    Place address_place = PLACE(address);
 
-                    address = LEFT(place);
-                    next = PLACE(address);
-                    while (found && OP_REG(next) == REG_NONE) {
-                        unsigned long op_flags = FLAGS_OF(next);
+                    while (found && OP_REG(address_place) == REG_NONE) {
+                        unsigned long op_flags = FLAGS_OF(address_place);
 
                         if (op_flags & (OPF_LEFT_OP | OPF_RIGHT_OP)) {
-                            address = LEFT(next);
+                            address = LEFT(address_place);
                             if (address)
-                                next = PLACE(address);
+                                address_place = PLACE(address);
                             else
                                 found = 0;
                         } else
                             found = 0;
                     }
                     if (found) {
-                        register int i;
-                        register struct Slot near *other;
+                        int i;
 
                         slot = SLOTS[FIND_ASSIGNED_REGISTER(address)];
                         SET_SLOT(slot, op);
                         CLEAR_OTHERS(slot);
                         if (OPCODE(place) != OP_MEM_LOW && RIGHT(place)) {
                             unsigned segment = RIGHT(place);
+                            Place segment_place = PLACE(segment);
 
-                            next = PLACE(segment);
                             found = 1;
-                            while (found && OP_REG(next) == REG_NONE) {
-                                unsigned long op_flags = FLAGS_OF(next);
+                            while (found && OP_REG(segment_place) == REG_NONE) {
+                                unsigned long op_flags = FLAGS_OF(segment_place);
 
                                 if (op_flags & (OPF_LEFT_OP | OPF_RIGHT_OP)) {
-                                    segment = RIGHT(next);
+                                    segment = RIGHT(segment_place);
                                     if (segment)
-                                        next = PLACE(segment);
+                                        segment_place = PLACE(segment);
                                     else
                                         found = 0;
                                 } else
@@ -681,37 +678,35 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             }
             if (OP_FLAGS(place) & COPF_ASSIGN) {
                 /* a store */
-                register Place left;
-
                 STORE_STAMP++;
-                left = PLACE(LEFT(place));
-                if (FLAGS_OF(left) & OPF_VARIABLE) {
-                    register unsigned variable = LEFT(left);
-
+                left_place = PLACE(LEFT(place));
+                if (FLAGS_OF(left_place) & OPF_VARIABLE) {
+                    variable = LEFT(left_place);
                     VARIABLE(variable, stamp) = STORE_STAMP;
                     if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
-                        register int i;
+                        int i;
 
                         CLEAR_REGISTER((signed char) VARIABLE(variable, register_));
                     }
                     right = RIGHT(place);
-                    left = PLACE(right);
-                    if (entry->flags & OPF_STORES_LEFT && right && OP_REG(left) != REG_NONE) {
+                    right_place = PLACE(right);
+                    if (entry->flags & OPF_STORES_LEFT && right && OP_REG(right_place) != REG_NONE) {
                         slot = SLOTS[FIND_ASSIGNED_REGISTER(right)];
                         slot = (struct Slot near *) FREE_SLOT(slot);
                         SET_SLOT(slot, LEFT(place));
                     }
-                } else if (FLAGS_OF(left) & OPF_NO_USE) {
-                    register int i;
+                } else if (FLAGS_OF(left_place) & OPF_NO_USE) {
+                    int i;
 
-                    CLEAR_REGISTER(LEFT(left));
-                } else if (READS_MEMORY(left)) {
-                    /* Forgets the value that the place had. What is cleared is the row that 'slot' was left at, and not 'row'
+                    CLEAR_REGISTER(LEFT(left_place));
+                } else if (READS_MEMORY(left_place)) {
+                    /* Forgets the value that the place had. What is cleared is the row that 'slot' was left_place at, and not 'row'
                        (only read in the code). */
                     unsigned mask;
-                    char reg;
-                    struct Slot near *row, near *other;
-                    register int i;
+                    struct Slot near *row;
+                    signed char reg;
+                    struct Slot near *other;
+                    int i;
 
                     mask = CLASS_REGISTERS[entry->left_class];
                     reg = REG_AX;
@@ -725,24 +720,25 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                             }
                     }
                 } else {
-                    register struct Slot near *other;
-                    register int i;
-
                     right = RIGHT(place);
-                    left = PLACE(right);
+                    right_place = PLACE(right);
                     if (entry->flags & OPF_STORES_LEFT && right) {
-                        if (OP_REG(left) != REG_NONE) {
+                        if (OP_REG(right_place) != REG_NONE) {
                             slot = SLOTS[FIND_ASSIGNED_REGISTER(right)];
                             if (VALUE_IS_PART_OF(right, LEFT(place))) {
+                                int i;
+
                                 CLEAR_OTHERS(slot);
                             } else
                                 slot = (struct Slot near *) FREE_SLOT(slot);
                             SET_SLOT(slot, LEFT(place));
-                        } else if (FLAGS_OF(left) & OPF_VARIABLE) {
-                            variable = LEFT(left);
+                        } else if (FLAGS_OF(right_place) & OPF_VARIABLE) {
+                            variable = LEFT(right_place);
                             if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
                                 slot = SLOTS[(signed char) VARIABLE(variable, register_)];
                                 if (VALUE_IS_PART_OF(right, LEFT(place))) {
+                                    int i;
+
                                     CLEAR_OTHERS(slot);
                                 } else
                                     slot = (struct Slot near *) FREE_SLOT(slot);
@@ -754,31 +750,29 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                 }
             stored:
                 right = RIGHT(place);
-                left = PLACE(right);
-                if (right && OP_FLAGS(left) & COPF_FOLDED)
+                right_place = PLACE(right);
+                if (right && OP_FLAGS(right_place) & COPF_FOLDED)
                     MARK_REDUNDANT_OPERAND(right, entry->right_class);
             } else if (IS_PUSH(place)) {
-                register unsigned left = LEFT(place);
-                register Place left_place = PLACE(left);
-
+                left = LEFT(place);
+                left_place = PLACE(left);
                 if (OP_FLAGS(left_place) & COPF_FOLDED)
                     USE_HELD_VALUE(left, entry->left_class);
             } else if (!(entry->flags & (OPF_CALL | OPF_NO_USE | OPF_NO_OPERANDS | OPF_VARIABLE)) && !IS_COPY(place)) {
-                register unsigned left = LEFT(place);
-                register Place operand = PLACE(left);
-
-                if (left && OP_FLAGS(operand) & COPF_FOLDED)
+                left = LEFT(place);
+                left_place = PLACE(left);
+                if (left && OP_FLAGS(left_place) & COPF_FOLDED)
                     MARK_REDUNDANT_OPERAND(left, entry->left_class);
                 right = RIGHT(place);
-                operand = PLACE(right);
-                if (right && OP_FLAGS(operand) & COPF_FOLDED)
+                right_place = PLACE(right);
+                if (right && OP_FLAGS(right_place) & COPF_FOLDED)
                     MARK_REDUNDANT_OPERAND(right, entry->right_class);
             }
             if ((unsigned) result_place < TARGET_VARIABLES.used && (variable = RESULT_VARIABLE(result_place)) != 0) {
                 STORE_STAMP++;
                 VARIABLE(variable, stamp) = STORE_STAMP;
                 if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
-                    register int i;
+                    int i;
 
                     CLEAR_REGISTER((signed char) VARIABLE(variable, register_));
                 }

@@ -19,8 +19,9 @@ int CROSS_JUMP_CHANGED;
 /* Do two operations have the same value? LEFT and RIGHT are their numbers, 0 for none. */
 static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
 {
-    struct Operation near *operation;
     register unsigned op1, op2;
+    unsigned variable1, variable2;
+    struct Operation near *operation;
 
     if (!left)
         return right == 0;
@@ -35,8 +36,6 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
         return 0;
     operation = &OPERATIONS[OPCODE(op1)];
     if (operation->flags & OPF_VARIABLE) {
-        unsigned variable1, variable2;
-
         variable1 = LEFT(op1);
         variable2 = LEFT(op2);
         if (VARIABLE(variable1, flags) & VARF_IN_REGISTER && VARIABLE(variable2, flags) & VARF_IN_REGISTER)
@@ -47,9 +46,9 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
     } else if (operation->flags & OPF_NO_USE) {
         return LEFT(op1) == LEFT(op2);
     } else {
-        unsigned previous1, previous2, constant1, constant2;
-
         if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_HIGH) {
+            unsigned previous1, previous2, constant1, constant2;
+
             previous1 = op1 + -2;
             previous2 = op2 + -2;
             if (OPCODE(op1) == OP_MEM_LOW)
@@ -93,17 +92,17 @@ static int far pascal COUNT_HISTORY(unsigned block)
 #define FIRST_OF(block)     (&BLOCK(block, count))[-1]
 
 /* Compares two blocks from their ends. The part that is the same becomes a new block behind RIGHT, and LEFT jumps to it. Returns the
-   new block, or RIGHT when there is no such part. Not equal yet, but as long as Borland's: BCC.EXE has the numbers of the two last
-   operations in the other order in front of the loop over the records, and adds the one of RIGHT where the records of LEFT end
-   in the usual order (written so here, the compiler would take the number from before the loop). */
+   new block, or RIGHT when there is no such part. */
 static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
 {
+    unsigned equal, block;
+    struct Operation near *operation;
+    unsigned variable1, variable2;
     unsigned count1, count2;
-    OPERATION op1, op2, op;
+    OPERATION op1, op2;
     unsigned records1, records2;
     struct RegisterHistory near *record1, near *record2;
-    unsigned found, equal, block;
-    struct Operation near *operation;
+    unsigned found;
 
     count1 = BLOCK(left, count);
     count2 = BLOCK(right, count);
@@ -131,8 +130,6 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
             return 0;
         operation = &OPERATIONS[OPCODE(op1)];
         if (operation->flags & OPF_VARIABLE) {
-            unsigned variable1, variable2;
-
             variable1 = LEFT(op1);
             variable2 = LEFT(op2);
             if (VARIABLE(variable1, flags) & VARF_IN_REGISTER && VARIABLE(variable2, flags) & VARF_IN_REGISTER) {
@@ -147,10 +144,9 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
             if (LEFT(op1) != LEFT(op2))
                 break;
         } else {
-            OPERATION previous1, previous2;
-            unsigned constant1, constant2;
-
             if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_HIGH) {
+                OPERATION previous1, previous2;
+                unsigned constant1, constant2;
                 previous1 = op1 - 1;
                 previous2 = op2 - 1;
                 if (OPCODE(op1) == OP_MEM_LOW)
@@ -193,20 +189,24 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
             records1--;
             records2--;
         }
-        if (!equal)
+        if (equal) {
+            count1--;
+            op1--;
+            count2--;
+            op2--;
+            found = 1;
+        } else
             break;
-        count1--;
-        op1--;
-        count2--;
-        op2--;
-        found = 1;
     }
     if (found) {
         /* not when something before it is in the stack */
-        for (op = op1, equal = count1; equal; equal--, op--)
+        OPERATION op;
+        unsigned count;
+
+        for (op = op1, count = count1; count; count--, op--)
             if (OPCODE(op) == OP_AT_SP)
                 return 0;
-        for (op = op2, equal = count2; equal; equal--, op--)
+        for (op = op2, count = count2; count; count--, op--)
             if (OPCODE(op) == OP_AT_SP)
                 return 0;
         block = NEW_BLOCK();

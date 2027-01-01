@@ -95,7 +95,7 @@ static unsigned long near pascal VARIABLE_KEY(register OPERATION op)
 
     if (VARIABLE(LEFT(op), stamp) >= STAMP_THEN)
         SAME_VALUE = 0;
-    if (VARIABLE(LEFT(op), flags) & 0x80)
+    if (VARIABLE(LEFT(op), flags) & VARF_VOLATILE)
         NOT_USABLE = 1;
     variable = LEFT(op);
     key = (unsigned long) RIGHT(op) << 16;
@@ -213,24 +213,24 @@ static int near pascal IS_SAME_EXPRESSION(OPERATION op, EXPRESSION_PLACE express
 /* EXPR_READS_...: which stores can change the value */
 static unsigned near pascal WHAT_IT_READS(unsigned number)
 {
-    register unsigned reads = 0;
     register OPERATION op;
-    int opcode;
+    register unsigned reads = 0;
 
     if (number) {
+        unsigned long flags;
+        enum Opcode opcode;
+
         op = OPERATION_AT(number);
         opcode = OPCODE(op);
         if (OPERATIONS[opcode].flags & OPF_VARIABLE) {
             unsigned storage = VARIABLE(LEFT(op), storage);
 
-            if ((storage == SC_AUTO || storage == SC_PARAM) && VARIABLE(LEFT(op), flags) & 0x10)
+            if ((storage == SC_AUTO || storage == SC_PARAM) && VARIABLE(LEFT(op), flags) & VARF_ADDRESS_TAKEN)
                 return EXPR_READS_EXPOSED;
             if (storage <= SC_PARAM)
                 return EXPR_READS_VARIABLE;
             return 0;
         } else {
-            unsigned long flags;
-
             if (opcode >= OP_MEM_B && opcode <= OP_MEM_HIGH)
                 reads = EXPR_READS_MEMORY;
             else
@@ -269,17 +269,20 @@ static int near pascal CANNOT_BE_SHARED(unsigned number)
 static int near pascal IS_PART_OF_ADDRESS(unsigned number)
 {
     register OPERATION op = OPERATION_AT(number);
-    register OPERATION left;
+    OPERATION left;
+    register OPERATION right;
 
     switch (OPCODE(op)) {
-    case OP_SHL_W:
+    case OP_SHL_W: {
         left = OPERATION_AT(LEFT(op));
-        op = OPERATION_AT(RIGHT(op));
-        return IS_VARIABLE(left) && IS_CONSTANT(op);
-    case OP_ADD_W:
+        right = OPERATION_AT(RIGHT(op));
+        return IS_VARIABLE(left) && IS_CONSTANT(right);
+    }
+    case OP_ADD_W: {
         left = OPERATION_AT(LEFT(op));
-        op = OPERATION_AT(RIGHT(op));
-        return IS_VARIABLE(left) && VARIABLE(LEFT(left), kind) == TK_NEAR_PTR && IS_CONSTANT(op);
+        right = OPERATION_AT(RIGHT(op));
+        return IS_VARIABLE(left) && VARIABLE(LEFT(left), kind) == TK_NEAR_PTR && IS_CONSTANT(right);
+    }
     }
     return 0;
 }
@@ -287,9 +290,10 @@ static int near pascal IS_PART_OF_ADDRESS(unsigned number)
 /* the first operation with the same value, or 0; then the expression is noted */
 static unsigned near pascal FIND_EXPRESSION(unsigned number)
 {
-    register EXPRESSION_PLACE expression, before;
+    register EXPRESSION_PLACE expression;
     OPERATION op;
     unsigned long hash;
+    EXPRESSION_PLACE before;
     unsigned end;
 
     if (CANNOT_BE_SHARED(number) || IS_PART_OF_ADDRESS(number))
@@ -330,8 +334,8 @@ static unsigned near pascal FIND_EXPRESSION(unsigned number)
     if (WHOLE_FUNCTION && EXPRESSION_COUNT >= MAX_EXPRESSIONS)
         return 0;
     expression = (EXPRESSION_PLACE) EXPRESSIONS.used;
-    end = EXPRESSIONS.used + sizeof(struct Expression);
-    if (end < EXPRESSIONS.used)
+    end = (unsigned) expression + sizeof(struct Expression);
+    if (end < (unsigned) expression)
         return 0;
     if (end > EXPRESSIONS.size)
         TABLE_SET_USED(&EXPRESSIONS, end);
@@ -388,7 +392,8 @@ static void near pascal FORGET_EXPOSED_READERS_OF_KIND(int kind)
     for (i = 0; i < HASH_HEADS; i++)
         for (expression = (EXPRESSION_PLACE) EXPRESSION_HEADS[i]; expression; expression = (EXPRESSION_PLACE) EXPRESSION(expression, next))
             if (EXPRESSION(expression, flags) & EXPR_READS_EXPOSED) {
-                int own_kind, opcode;
+                enum Opcode opcode;
+                int own_kind;
 
                 op = OPERATION_AT(EXPRESSION(expression, operation));
                 opcode = OPCODE(op);
@@ -410,7 +415,7 @@ static unsigned near pascal POINTER_IN_ADDRESS(unsigned number)
     if (!number)
         return 0;
     else {
-        int opcode;
+        enum Opcode opcode;
 
         op = OPERATION_AT(number);
         opcode = OPCODE(op);
@@ -543,7 +548,7 @@ static void near pascal MAKE_IT_CONSTANT(unsigned number, OPERATION constant)
 static void near pascal MAKE_IT_VARIABLE(unsigned number, unsigned variable)
 {
     register OPERATION op = OPERATION_AT(number);
-    int opcode = OPCODE(op);
+    enum Opcode opcode = OPCODE(op);
 
     if (opcode == OP_MEM_HIGH) {
         OPERATION low = op + 1;
@@ -563,7 +568,7 @@ static void near pascal MAKE_IT_VARIABLE(unsigned number, unsigned variable)
 /* the largest size (OPS_... - 1) in an expression of floating point */
 static unsigned near pascal REAL_SIZE(OPERATION op)
 {
-    unsigned opcode;
+    enum Opcode opcode;
     unsigned long flags;
     int size;
     int operand_size;
@@ -589,7 +594,7 @@ static unsigned near pascal REAL_SIZE(OPERATION op)
 /* a new variable that can take the value of op */
 static unsigned near pascal NEW_VARIABLE_FOR(register OPERATION op)
 {
-    unsigned opcode = OPCODE(op);
+    enum Opcode opcode = OPCODE(op);
 
     if (OPERATIONS[opcode].flags & OPF_FPU)
         return FIND_OR_ADD_VARIABLE(0, VARIABLE_KINDS_BY_SIZE[REAL_SIZE(op)], 0);
@@ -623,26 +628,22 @@ static void near pascal DROP_LOCAL_USES(unsigned number)
 /* common subexpressions, each block for itself. First TARGET_VARIABLES counts the uses of an expression, then it has its variable */
 void far pascal ELIMINATE_IN_BLOCKS(void)
 {
-    unsigned before, variable;
-
     WHOLE_FUNCTION = 0;
     for (WORK_BLOCK = (BLOCK_PLACE) CODE_FUNCTION.first_block; WORK_BLOCK; WORK_BLOCK = (BLOCK_PLACE) BLOCK(WORK_BLOCK, next))
         if (BLOCK(WORK_BLOCK, kind) == BLOCK_CODE || BLOCK(WORK_BLOCK, kind) == BLOCK_SWITCH) {
+            unsigned variable;
             unsigned long flags;
-            int opcode;
+            TARGET_PLACE target;
+            enum Opcode opcode;
             unsigned number, count, first;
             register OPERATION op;
-            register OPERATION before_op;
-            register TARGET_PLACE target;
 
             number = BLOCK(WORK_BLOCK, first);
             count = BLOCK(WORK_BLOCK, count);
             op = OPERATION_AT(number);
             EXPRESSIONS.free = 0;
             FORGET_ALL_EXPRESSIONS();
-            before = number - 1;
-            before_op = OPERATION_AT(number - 1);
-            for (; count; count--, before++, before_op++, number++, op++) {
+            for (; count; count--, number++, op++) {
                 REPLACED_BY(op) = 0;
                 opcode = OPCODE(op);
                 flags = OPERATIONS[opcode].flags;
@@ -660,7 +661,7 @@ void far pascal ELIMINATE_IN_BLOCKS(void)
                     TARGET_OF(TARGET_PLACE_AT(LEFT(op))) = 0;
                     continue;
                 }
-                if (OP_FLAGS(op) & COPF_PAIR_SECOND && !TAKES_FIRST_HALF(op, before_op))
+                if (OP_FLAGS(op) & COPF_PAIR_SECOND && !TAKES_FIRST_HALF(op, OPERATION_AT(number - 1)))
                     continue;
                 if (OP_FLAGS(op) & COPF_PAIR_FIRST)
                     continue;
@@ -673,8 +674,8 @@ void far pascal ELIMINATE_IN_BLOCKS(void)
                     DROP_LOCAL_USES(LEFT(op));
                 if (flags & OPF_RIGHT_OP)
                     DROP_LOCAL_USES(RIGHT(op));
-                if (TAKES_FIRST_HALF(op, before_op))
-                    DROP_LOCAL_USES(before);
+                if (TAKES_FIRST_HALF(op, OPERATION_AT(number - 1)))
+                    DROP_LOCAL_USES(number - 1);
                 REPLACED_BY(op) = first;
                 TARGET_OF(TARGET_PLACE_AT(first))++;
             }
@@ -734,9 +735,9 @@ static void near pascal NUMBER_EXPRESSIONS(void)
         if (BLOCK(block, kind) == BLOCK_ASM)
             BLOCK_COUNT++;
         else if (BLOCK(block, kind) == BLOCK_CODE || BLOCK(block, kind) == BLOCK_SWITCH) {
-            unsigned number, count, first;
+            unsigned number, count;
+            enum Opcode opcode;
             unsigned long flags;
-            int opcode;
             register OPERATION op;
 
             number = BLOCK(block, first);
@@ -845,7 +846,8 @@ static void near pascal NUMBER_EXPRESSIONS(void)
                         REPLACED_BY(left_op) = 0;
                     }
                 } else {
-                    first = FIND_EXPRESSION(number);
+                    unsigned first = FIND_EXPRESSION(number);
+
                     if (first)
                         REPLACED_BY(op) = first;
                 }
@@ -953,15 +955,14 @@ static void near pascal SORT_READERS(void)
 {
     unsigned i;
     GLOBAL_PLACE global;
-    int bit;
-    unsigned place;
 
     RTL_MEMSET(MEMORY_READERS, 0, MAX_SET);
     RTL_MEMSET(EXPOSED_READERS, 0, MAX_SET);
     RTL_MEMSET(VARIABLE_READERS, 0, MAX_SET);
     for (i = 0, global = 0; i < EXPRESSION_COUNT; i++, global++) {
-        bit = BITS[i & 7];
-        place = i >> 3;
+        int bit = BITS[i & 7];
+        unsigned place = i >> 3;
+
         if (GLOBAL_EXPRESSION(global, flags) & EXPR_READS_MEMORY)
             MEMORY_READERS[place] |= bit;
         if (GLOBAL_EXPRESSION(global, flags) & EXPR_READS_EXPOSED)
@@ -1041,7 +1042,8 @@ static void near pascal ADD_EXPOSED_READERS_OF_KIND(int kind, byte far *to, byte
         if (GLOBAL_EXPRESSION(global, flags) & EXPR_READS_EXPOSED) {
             if (known[GLOBAL_EXPRESSION(global, operation) >> 3] & 1 << (GLOBAL_EXPRESSION(global, operation) & 7)) {
                 OPERATION op = OPERATION_AT(GLOBAL_EXPRESSION(global, operation));
-                int opcode = OPCODE(op), own_kind;
+                enum Opcode opcode = OPCODE(op);
+                int own_kind;
 
                 if (OPERATIONS[opcode].flags & OPF_FPU)
                     own_kind = VARIABLE_KINDS_BY_SIZE[REAL_SIZE(op)];
@@ -1148,6 +1150,7 @@ static int near pascal MAKE_BLOCK_SETS(void)
                 unsigned number, count;
                 OPERATION op;
                 TARGET_PLACE target;
+                int bit;
                 byte far *lost;
 
                 number = BLOCK(block, first);
@@ -1157,7 +1160,7 @@ static int near pascal MAKE_BLOCK_SETS(void)
                 RTL_MEMSET(kept, 0xFF, MAX_SET);
                 RTL_MEMSET(known, 0xFF, MAX_SET);
                 for (; count; count--, number++, op++, target++) {
-                    int opcode = OPCODE(op);
+                    enum Opcode opcode = OPCODE(op);
 
                     if (OP_FLAGS(op) & (COPF_DEAD | COPF_FOLDED))
                         continue;
@@ -1174,7 +1177,6 @@ static int near pascal MAKE_BLOCK_SETS(void)
                         REMOVE_SET(known, lost);
                     } else {
                         unsigned place;
-                        int bit;
 
                         if (!TARGET_OF(target))
                             continue;
@@ -1237,9 +1239,8 @@ static void near pascal FIND_KNOWN_EXPRESSIONS(void)
 {
     register BLOCK_PLACE block;
     int changed;
-    unsigned set;
+    int fill = 0;
     byte new_set[MAX_SET];
-    register int fill = 0;
 
     for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = (BLOCK_PLACE) BLOCK(block, next))
         if (BLOCK(block, kind) == BLOCK_CODE || BLOCK(block, kind) == BLOCK_SWITCH) {
@@ -1251,7 +1252,7 @@ static void near pascal FIND_KNOWN_EXPRESSIONS(void)
         changed = 0;
         for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = (BLOCK_PLACE) BLOCK(block, next))
             if (BLOCK(block, kind) == BLOCK_CODE || BLOCK(block, kind) == BLOCK_SWITCH || BLOCK(block, kind) == BLOCK_ASM) {
-                unsigned after;
+                unsigned after, set;
                 BLOCK_PLACE follower;
 
                 set = BLOCK_EXTRA(block, references);
@@ -1358,12 +1359,14 @@ static unsigned long near pascal HASH_COPY(register OPERATION op)
 /* 1: both read the same place, or have the same value */
 static int near pascal IS_SAME_PLACE(register OPERATION op, OPERATION other)
 {
+    struct Variable near *variable;
+
     if (!op) {
         if (other)
             return 0;
-        return 1;
-    }
-    if (!other)
+        else
+            return 1;
+    } else if (!other)
         return 0;
     if (!(OPCODE(op) == OP_VAR_W_HIGH && OPCODE(other) == OP_VAR_W) && !(OPCODE(op) == OP_VAR_W && OPCODE(other) == OP_VAR_W_HIGH) &&
         OPCODE(op) != OPCODE(other))
@@ -1375,8 +1378,6 @@ static int near pascal IS_SAME_PLACE(register OPERATION op, OPERATION other)
     if (FLAGS_OF(op) & OPF_CALL)
         return 0;
     if (FLAGS_OF(op) & OPF_VARIABLE) {
-        struct Variable near *variable;
-
         if (LEFT(op) != LEFT(other) || RIGHT(op) != RIGHT(other))
             return 0;
         if (FLAGS_OF(op) & OPF_NO_OPERANDS)
@@ -1384,7 +1385,7 @@ static int near pascal IS_SAME_PLACE(register OPERATION op, OPERATION other)
         variable = (struct Variable near *) LEFT(op);
         if (VARIABLE(variable, stamp) > STAMP)
             return 0;
-        if (VARIABLE(variable, flags) & 0x80)
+        if (VARIABLE(variable, flags) & VARF_VOLATILE)
             return 0;
         return 1;
     }
@@ -1397,13 +1398,12 @@ static int near pascal IS_SAME_PLACE(register OPERATION op, OPERATION other)
         if (flags == other_flags && flags & (OPF_LEFT_OP | OPF_RIGHT_OP)) {
             same = 1;
             if (OPCODE(op) == OP_MEM_HIGH) {
-                register OPERATION before = op - 1;
-                OPERATION other_before = other - 1;
+                OPERATION before = op - 1, other_before = other - 1;
 
                 if (IS_CONSTANT(before)) {
                     if (!IS_CONSTANT(other_before))
                         return 0;
-                    if (LONG_VALUE(before) != LONG_VALUE(other_before))
+                    else if (LONG_VALUE(before) != LONG_VALUE(other_before))
                         return 0;
                 } else if (IS_CONSTANT(other_before))
                     return 0;
@@ -1453,8 +1453,8 @@ static unsigned near pascal FIND_COPY(unsigned number, unsigned copy)
     }
     if (copy) {
         expression = (EXPRESSION_PLACE) EXPRESSIONS.used;
-        end = EXPRESSIONS.used + sizeof(struct Expression);
-        if (end < EXPRESSIONS.used)
+        end = (unsigned) expression + sizeof(struct Expression);
+        if (end < (unsigned) expression)
             return 0;
         if (end > EXPRESSIONS.size)
             TABLE_SET_USED(&EXPRESSIONS, end);
@@ -1564,12 +1564,12 @@ static void near pascal FORGET_COPIES_OF_STATICS(void)
 #define SIGNED_RESULT(operator) \
     value1 = SIGNED_VALUE(first); \
     value2 = SIGNED_VALUE(second); \
-    is_right = value1 operator value2; \
+    is_true = value1 operator value2; \
     break
 #define UNSIGNED_RESULT(operator) \
     unsigned1 = LONG_VALUE(first); \
     unsigned2 = LONG_VALUE(second); \
-    is_right = unsigned1 operator unsigned2; \
+    is_true = unsigned1 operator unsigned2; \
     break
 
 /* replaces, after the sets are known: first copies and comparisons, and every known expression gets a use; then
@@ -1578,11 +1578,14 @@ static void near pascal REPLACE_EXPRESSIONS(void)
 {
     BLOCK_PLACE block;
     unsigned count, number;
+    unsigned i;
     unsigned long flags;
+    enum Opcode opcode;
     byte far *lost;
-    register OPERATION op;
     TARGET_PLACE target;
-    unsigned global_number, i;
+    GLOBAL_PLACE global;
+    unsigned global_number = 0;
+    register OPERATION op;
     byte known[MAX_SET], changed[MAX_SET];
 
     AFTER_FLOW = 1;
@@ -1598,7 +1601,7 @@ static void near pascal REPLACE_EXPRESSIONS(void)
             op = OPERATION_AT(number);
             target = TARGET_PLACE_AT(number);
             for (; count; count--, number++, op++, target++) {
-                int opcode = OPCODE(op);
+                enum Opcode opcode = OPCODE(op);
                 OPERATION copy;
 
                 if (OP_FLAGS(op) & COPF_DEAD)
@@ -1657,41 +1660,40 @@ static void near pascal REPLACE_EXPRESSIONS(void)
                             goto no_copy;
                     } else if (IS_CONSTANT(copy) && OP_FLAGS(op) & COPF_COMPARED && !(BLOCK(WORK_BLOCK, flags) & BLOCKF_VALUES_PENDING)) {
                         unsigned compare_number = number + 1;
+                        OPERATION compare = OPERATION_AT(compare_number);
                         unsigned other;
-                        register int is_right;
-                        register OPERATION first;
-                        OPERATION second;
+                        OPERATION other_copy, first, second;
+                        int is_right, is_true;
                         long value1, value2;
                         unsigned long unsigned1, unsigned2;
 
-                        first = OPERATION_AT(compare_number);
-                        for (; BLOCK(WORK_BLOCK, first) + BLOCK(WORK_BLOCK, count) - 1 > compare_number; compare_number++, first++)
-                            if (OPCODE(first) >= OP_CMP_B && OPCODE(first) <= OP_CMP_W)
+                        for (; BLOCK(WORK_BLOCK, first) + BLOCK(WORK_BLOCK, count) - 1 > compare_number; compare_number++, compare++)
+                            if (OPCODE(compare) >= OP_CMP_B && OPCODE(compare) <= OP_CMP_W)
                                 break;
-                        if (OPERATION_AT(RIGHT(first)) != op) {
-                            other = RIGHT(first);
+                        if (OPERATION_AT(RIGHT(compare)) != op) {
+                            other = RIGHT(compare);
                             is_right = 0;
                         } else {
-                            other = LEFT(first);
+                            other = LEFT(compare);
                             is_right = 1;
                         }
-                        if (!(other = FIND_COPY(other, 0)))
+                        if (!(other_copy = (OPERATION) FIND_COPY(other, 0)))
                             goto no_copy;
-                        if (!IS_CONSTANT((OPERATION) other))
+                        if (!IS_CONSTANT(other_copy))
                             goto no_copy;
                         if (is_right) {
-                            first = (OPERATION) other;
+                            first = other_copy;
                             second = copy;
                         } else {
                             first = copy;
-                            second = (OPERATION) other;
+                            second = other_copy;
                         }
                         switch (BLOCK(WORK_BLOCK, jump)) {
                         case JUMP_JNE:
-                            is_right = LONG_VALUE(first) != LONG_VALUE(second);
+                            is_true = LONG_VALUE(first) != LONG_VALUE(second);
                             break;
                         case JUMP_JE:
-                            is_right = LONG_VALUE(first) == LONG_VALUE(second);
+                            is_true = LONG_VALUE(first) == LONG_VALUE(second);
                             break;
                         case JUMP_JLE:
                             SIGNED_RESULT(<=);
@@ -1725,7 +1727,7 @@ static void near pascal REPLACE_EXPRESSIONS(void)
                         DROP_GLOBAL_USES(RIGHT(op));
                         OP_FLAGS(op) |= COPF_DEAD;
                         REPLACED_BY(op) = 0;
-                        if (is_right)
+                        if (is_true)
                             BLOCK(WORK_BLOCK, jump) = JUMP_JMP;
                         else
                             BLOCK(WORK_BLOCK, jump) = JUMP_NONE;
@@ -1758,25 +1760,25 @@ static void near pascal REPLACE_EXPRESSIONS(void)
                     continue;
                 }
             no_copy:
-                if (!(global_number = TARGET_OF(target)))
-                    continue;
-                i = global_number - 1;
-                if (OPERATIONS[opcode].flags & (OPF_LEFT_OP | OPF_RIGHT_OP) && !(OP_FLAGS(op) & (COPF_FOLDED | COPF_WRITTEN)) &&
-                    known[i >> 3] & BITS[i & 7]) {
-                    REPLACED_BY(op) = global_number;
-                    GLOBAL_EXPRESSION(GLOBAL_AT(i), uses)++;
-                    flags = OPERATIONS[opcode].flags;
-                    if (flags & OPF_LEFT_OP)
-                        DROP_GLOBAL_USES(LEFT(op));
-                    if (flags & OPF_RIGHT_OP)
-                        DROP_GLOBAL_USES(RIGHT(op));
-                    if (TAKES_FIRST_HALF(op, OPERATION_AT(number - 1)))
-                        DROP_GLOBAL_USES(number - 1);
-                    TARGET_OF(target) = 0;
-                } else {
-                    if (!(OP_FLAGS(op) & COPF_FOLDED))
-                        known[i >> 3] |= BITS[i & 7];
-                    REPLACED_BY(op) = 0;
+                if ((global_number = TARGET_OF(target)) != 0) {
+                    i = global_number - 1;
+                    if (OPERATIONS[opcode].flags & (OPF_LEFT_OP | OPF_RIGHT_OP) && !(OP_FLAGS(op) & (COPF_FOLDED | COPF_WRITTEN)) &&
+                        known[i >> 3] & BITS[i & 7]) {
+                        REPLACED_BY(op) = global_number;
+                        GLOBAL_EXPRESSION(GLOBAL_AT(i), uses)++;
+                        flags = OPERATIONS[opcode].flags;
+                        if (flags & OPF_LEFT_OP)
+                            DROP_GLOBAL_USES(LEFT(op));
+                        if (flags & OPF_RIGHT_OP)
+                            DROP_GLOBAL_USES(RIGHT(op));
+                        if (TAKES_FIRST_HALF(op, OPERATION_AT(number - 1)))
+                            DROP_GLOBAL_USES(number - 1);
+                        TARGET_OF(target) = 0;
+                    } else {
+                        if (!(OP_FLAGS(op) & COPF_FOLDED))
+                            known[i >> 3] |= BITS[i & 7];
+                        REPLACED_BY(op) = 0;
+                    }
                 }
             }
         }
@@ -1787,10 +1789,7 @@ static void near pascal REPLACE_EXPRESSIONS(void)
             count = BLOCK(block, count);
             op = OPERATION_AT(number);
             target = TARGET_PLACE_AT(number);
-            for (; count; count--, op++, target++) {
-                int opcode;
-                register GLOBAL_PLACE global;
-
+            for (; count; count--, number++, op++, target++) {
                 if (!TARGET_OF(target))
                     continue;
                 opcode = OPCODE(op);
@@ -1806,6 +1805,7 @@ static void near pascal REPLACE_EXPRESSIONS(void)
                         TARGET_OF(target) = GLOBAL_EXPRESSION(global, variable);
                         global++;
                         count--;
+                        number++;
                         op++;
                         target++;
                         if (!GLOBAL_EXPRESSION(global, variable))
@@ -1816,6 +1816,7 @@ static void near pascal REPLACE_EXPRESSIONS(void)
                         target++;
                         TARGET_OF(target) = 0;
                         count--;
+                        number++;
                         op++;
                     }
                 } else {
@@ -1837,11 +1838,10 @@ static void near pascal REPLACE_EXPRESSIONS(void)
             op = OPERATION_AT(number);
             for (; count; count--, number++, op++)
                 if (REPLACED_BY(op)) {
-                    register GLOBAL_PLACE global = GLOBAL_AT(REPLACED_BY(op)) - 1;
-
+                    global = GLOBAL_AT(REPLACED_BY(op)) - 1;
                     if (GLOBAL_EXPRESSION(global, variable)) {
-                        i = OPCODE(op);
-                        flags = OPERATIONS[i].flags;
+                        opcode = OPCODE(op);
+                        flags = OPERATIONS[opcode].flags;
                         if (flags & OPF_LEFT_OP)
                             DROP_TREE(LEFT(op));
                         if (flags & OPF_RIGHT_OP)
@@ -1862,9 +1862,9 @@ static void near pascal REPLACE_EXPRESSIONS(void)
 static void near pascal KEEP_PARTS_IN_LOOP(unsigned number)
 {
     register OPERATION op;
-    unsigned long flags;
-    int opcode;
     unsigned i;
+    unsigned long flags;
+    enum Opcode opcode;
 
     if (!number)
         return;
@@ -1930,8 +1930,8 @@ static void near pascal FORGET_COPIED(unsigned number)
 static int near pascal IS_PART_OF(unsigned number, unsigned part)
 {
     register OPERATION op;
-    unsigned long flags;
     int found;
+    unsigned long flags;
 
     if (!number)
         return 0;
@@ -1962,11 +1962,10 @@ static int near pascal IS_PART_OF(unsigned number, unsigned part)
 static unsigned near pascal COPY_BEFORE_LOOP(unsigned number)
 {
     register OPERATION op, copied;
-    TARGET_PLACE target;
+    TARGET_PLACE from, target;
     unsigned copy;
     unsigned long flags;
     unsigned left, right, first_half;
-    register TARGET_PLACE from;
 
     if (!number)
         return 0;
@@ -1979,7 +1978,8 @@ static unsigned near pascal COPY_BEFORE_LOOP(unsigned number)
     if (OPCODE(op) == OP_MEM_LOW)
         return 0;
     if (IS_MEMORY(op)) {
-        copied = op - 1;
+        OPERATION before = op - 1;
+
         if (flags & OPF_RIGHT_OP)
             right = COPY_BEFORE_LOOP(right);
         if (flags & OPF_LEFT_OP) {
@@ -1988,12 +1988,12 @@ static unsigned near pascal COPY_BEFORE_LOOP(unsigned number)
             else
                 left = COPY_BEFORE_LOOP(left);
         }
-        if (HAS_ADDRESS_CONSTANT(copied)) {
-            copy = NEW_CONSTANT_OPERATION(OP_CONST_W, LONG_VALUE(copied));
-            copied = OPERATION_AT(copy);
+        if (HAS_ADDRESS_CONSTANT(before)) {
+            copy = NEW_CONSTANT_OPERATION(OP_CONST_W, LONG_VALUE(before));
+            before = OPERATION_AT(copy);
             target = TARGET_PLACE_AT(copy);
             TARGET_OF(target) = 0;
-            OP_FLAGS(copied) |= COPF_DEAD;
+            OP_FLAGS(before) |= COPF_DEAD;
         }
     } else {
         if (flags & OPF_LEFT_OP)
@@ -2018,17 +2018,16 @@ static unsigned near pascal COPY_BEFORE_LOOP(unsigned number)
     LEFT(copied) = left;
     RIGHT(copied) = right;
     if (TAKES_FIRST_HALF(op, OPERATION_AT(number - 1))) {
-        OPERATION before_op = OPERATION_AT(number - 1);
+        OPERATION before_op = OPERATION_AT(number - 1), before_copied = OPERATION_AT(first_half);
 
-        copied = OPERATION_AT(first_half);
         if (LEFT(before_op))
-            LEFT(copied) = left;
+            LEFT(before_copied) = left;
         else
-            LEFT(copied) = 0;
+            LEFT(before_copied) = 0;
         if (RIGHT(before_op))
-            RIGHT(copied) = right;
+            RIGHT(before_copied) = right;
         else
-            RIGHT(copied) = 0;
+            RIGHT(before_copied) = 0;
     }
     COPY_TARGET(number, copy);
     REPLACED_BY(op) = copy;
@@ -2062,20 +2061,21 @@ typedef struct FlowEdge near *EDGE_PLACE;
 /* what the blocks of the loop compute and none of them changes is computed in a new block before it */
 static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
 {
-    unsigned found;
+    unsigned set, found;
     GLOBAL_PLACE global;
-    EDGE_PLACE next_edge;
+    EDGE_PLACE edge, previous, next_edge;
+    BLOCK_PLACE block, before;
+    int jump;
     unsigned blocks;
     register LOOP_BLOCK_PLACE entry;
-    register BLOCK_PLACE block;
+    register OPERATION op;
     byte computed[MAX_SET], kept[MAX_SET];
 
     FOR_BLOCKS_OF_LOOP(head);
     RTL_MEMSET(computed, 0, SET_BYTES);
     RTL_MEMSET(kept, 0xFF, SET_BYTES);
     do {
-        unsigned set = BLOCK_EXTRA(LOOP_BLOCK(entry, block), references);
-
+        set = BLOCK_EXTRA(LOOP_BLOCK(entry, block), references);
         ADD_SET(computed, SET_IN(COMPUTED_SETS, set));
         COMMON_SET(kept, kept, SET_IN(KEPT_SETS, set));
         entry = (LOOP_BLOCK_PLACE) LOOP_BLOCK(entry, next);
@@ -2084,10 +2084,9 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
     found = 0;
     FOR_BLOCKS_OF_LOOP(head);
     do {
+        unsigned in_loop = LOOP_BLOCK(entry, block);
         unsigned count, number;
         TARGET_PLACE target;
-        register OPERATION op;
-        unsigned in_loop = LOOP_BLOCK(entry, block);
 
         count = BLOCK(in_loop, count);
         number = BLOCK(in_loop, first);
@@ -2096,8 +2095,8 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
         BLOCK(in_loop, flags) |= BLOCKF_IN_LOOP;
         for (; count; count--, number++, op++, target++) {
             unsigned long flags;
+            enum Opcode opcode;
             unsigned i;
-            int opcode;
 
             REPLACED_BY(op) = 0;
             if (!TARGET_OF(target))
@@ -2135,28 +2134,25 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
     }
     REPEATED_COUNT = EXPRESSION_COUNT;
     NEW_HEAD = (BLOCK_PLACE) NEW_BLOCK();
-    block = (BLOCK_PLACE) BLOCK_INFO(head, loop_entry);
-    if (BLOCK(block, kind) != BLOCK_SCOPE_ENTRY)
-        while (BLOCK(block, next) &&
-               !(BLOCK(BLOCK(BLOCK(block, next), kind) == BLOCK_CODE || BLOCK(BLOCK(block, next), kind) == BLOCK_SWITCH ||
-                       BLOCK(BLOCK(block, next), kind) == BLOCK_ASM ? BLOCK(block, next) :
-                       CODE_BLOCK_AFTER((BLOCK_PLACE) BLOCK(block, next)), flags) & BLOCKF_IN_LOOP))
-            block = (BLOCK_PLACE) BLOCK(block, next);
-    {
-        int jump = BLOCK(block, jump) == JUMP_NONE ? JUMP_NONE : JUMP_JMP;
-
-        BLOCK(NEW_HEAD, previous) = (unsigned) block;
-        BLOCK(NEW_HEAD, next) = BLOCK(block, next);
-        BLOCK(BLOCK(block, next), previous) = (unsigned) NEW_HEAD;
-        BLOCK(block, next) = (unsigned) NEW_HEAD;
-        if (BLOCK(block, kind) != BLOCK_SWITCH && BLOCK(block, jump) == JUMP_JMP && BLOCK(block, target) == head)
-            BLOCK(block, jump) = JUMP_NONE;
-        BLOCK(NEW_HEAD, jump) = jump;
-        if (jump)
-            BLOCK(NEW_HEAD, target) = head;
-    }
+    before = (BLOCK_PLACE) BLOCK_INFO(head, loop_entry);
+    if (BLOCK(before, kind) != BLOCK_SCOPE_ENTRY)
+        while (BLOCK(before, next) &&
+               !(BLOCK(BLOCK(BLOCK(before, next), kind) == BLOCK_CODE || BLOCK(BLOCK(before, next), kind) == BLOCK_SWITCH ||
+                       BLOCK(BLOCK(before, next), kind) == BLOCK_ASM ? BLOCK(before, next) :
+                       CODE_BLOCK_AFTER((BLOCK_PLACE) BLOCK(before, next)), flags) & BLOCKF_IN_LOOP))
+            before = (BLOCK_PLACE) BLOCK(before, next);
+    jump = BLOCK(before, jump) == JUMP_NONE ? JUMP_NONE : JUMP_JMP;
+    BLOCK(NEW_HEAD, previous) = (unsigned) before;
+    BLOCK(NEW_HEAD, next) = BLOCK(before, next);
+    BLOCK(BLOCK(before, next), previous) = (unsigned) NEW_HEAD;
+    BLOCK(before, next) = (unsigned) NEW_HEAD;
+    if (BLOCK(before, kind) != BLOCK_SWITCH && BLOCK(before, jump) == JUMP_JMP && BLOCK(before, target) == head)
+        BLOCK(before, jump) = JUMP_NONE;
+    BLOCK(NEW_HEAD, jump) = jump;
+    if (jump)
+        BLOCK(NEW_HEAD, target) = head;
     CLEAR_IN_LOOP();
-    BLOCK_INFO(NEW_HEAD, weight) = BLOCK_INFO(block, weight);
+    BLOCK_INFO(NEW_HEAD, weight) = BLOCK_INFO(before, weight);
     BLOCK_INFO(NEW_HEAD, edges) = 0;
     BLOCK_EXTRA(NEW_HEAD, references) = SET_BYTES * BLOCK_COUNT;
     BLOCK_COUNT++;
@@ -2175,38 +2171,34 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
                 entry = (LOOP_BLOCK_PLACE) LOOP_BLOCK(entry, next);
             } while (--blocks);
         }
-    {
-        register EDGE_PLACE edge;
-        EDGE_PLACE previous = 0;
+    previous = 0;
+    for (edge = (EDGE_PLACE) BLOCK_INFO(head, edges); edge; previous = edge, edge = next_edge) {
+        next_edge = (EDGE_PLACE) EDGE(edge, next);
+        block = (BLOCK_PLACE) EDGE(edge, block);
+        if (!(EDGE(edge, flags) & EDGE_BACK)) {
+            if (previous)
+                EDGE(previous, next) = (unsigned) next_edge;
+            else
+                BLOCK_INFO(head, edges) = (unsigned) next_edge;
+            EDGE(edge, next) = BLOCK_INFO(NEW_HEAD, edges);
+            BLOCK_INFO(NEW_HEAD, edges) = (unsigned) edge;
+            if (EDGE(edge, flags) & EDGE_JUMP)
+                LEAD_TO_NEW_HEAD(&BLOCK(block, target), head);
+            if (EDGE(edge, flags) & EDGE_CASE) {
+                struct SwitchCase far *entry;
 
-        for (edge = (EDGE_PLACE) BLOCK_INFO(head, edges); edge; previous = edge, edge = next_edge) {
-            next_edge = (EDGE_PLACE) EDGE(edge, next);
-            block = (BLOCK_PLACE) EDGE(edge, block);
-            if (!(EDGE(edge, flags) & EDGE_BACK)) {
-                if (previous)
-                    EDGE(previous, next) = (unsigned) next_edge;
-                else
-                    BLOCK_INFO(head, edges) = (unsigned) next_edge;
-                EDGE(edge, next) = BLOCK_INFO(NEW_HEAD, edges);
-                BLOCK_INFO(NEW_HEAD, edges) = (unsigned) edge;
-                if (EDGE(edge, flags) & EDGE_JUMP)
-                    LEAD_TO_NEW_HEAD(&BLOCK(block, target), head);
-                if (EDGE(edge, flags) & EDGE_CASE) {
-                    struct SwitchCase far *entry;
-
-                    for (entry = (struct SwitchCase far *) BLOCK_EXTRA(block, data); entry; entry = entry->next)
-                        LEAD_TO_NEW_HEAD(&entry->target, head);
-                } else if (EDGE(edge, flags) & EDGE_NEXT)
-                    LEAD_TO_NEW_HEAD(&BLOCK(block, next), head);
-            }
+                for (entry = (struct SwitchCase far *) BLOCK_EXTRA(block, data); entry; entry = entry->next)
+                    LEAD_TO_NEW_HEAD(&entry->target, head);
+            } else if (EDGE(edge, flags) & EDGE_NEXT)
+                LEAD_TO_NEW_HEAD(&BLOCK(block, next), head);
         }
     }
     RTL_MEMSET(MOVED_EXPRESSIONS, 0, SET_BYTES);
     for (global = 0, blocks = EXPRESSION_COUNT; blocks; blocks--, global++) {
-        register OPERATION op = OPERATION_AT(GLOBAL_EXPRESSION(global, operation));
-        register OPERATION moved;
-
+        op = OPERATION_AT(GLOBAL_EXPRESSION(global, operation));
         if (GLOBAL_EXPRESSION(global, moves) > 0) {
+            OPERATION moved;
+
             FORGET_COPIED(GLOBAL_EXPRESSION(global, operation));
             moved = OPERATION_AT(COPY_BEFORE_LOOP(GLOBAL_EXPRESSION(global, operation)));
             OP_FLAGS(moved) &= ~COPF_USED;
@@ -2219,23 +2211,17 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
             GLOBAL_EXPRESSION(global, uses) = 0x7FFF;
     }
     BLOCK(NEW_HEAD, count) = NEXT_OPERATION - BLOCK(NEW_HEAD, first);
-    {
-        register unsigned size = SET_BYTES * BLOCK_COUNT;
-
-        TABLE_SET_USED(&MADE_SETS, size);
-        TABLE_SET_USED(&KEPT_SETS, size);
-        TABLE_SET_USED(&KNOWN_BEFORE, size);
-        TABLE_SET_USED(&KNOWN_AFTER, size);
-        TABLE_SET_USED(&COMPUTED_SETS, size);
-    }
-    {
-        register unsigned set = BLOCK_EXTRA(NEW_HEAD, references);
-
-        RTL_MEMMOVE(SET_IN(MADE_SETS, set), MOVED_EXPRESSIONS, SET_BYTES);
-        RTL_MEMSET(SET_IN(KEPT_SETS, set), 0xFF, SET_BYTES);
-        RTL_MEMMOVE(SET_IN(KNOWN_AFTER, set), MOVED_EXPRESSIONS, SET_BYTES);
-        RTL_MEMMOVE(SET_IN(COMPUTED_SETS, set), MOVED_EXPRESSIONS, SET_BYTES);
-    }
+    set = SET_BYTES * BLOCK_COUNT;
+    TABLE_SET_USED(&MADE_SETS, set);
+    TABLE_SET_USED(&KEPT_SETS, set);
+    TABLE_SET_USED(&KNOWN_BEFORE, set);
+    TABLE_SET_USED(&KNOWN_AFTER, set);
+    TABLE_SET_USED(&COMPUTED_SETS, set);
+    set = BLOCK_EXTRA(NEW_HEAD, references);
+    RTL_MEMMOVE(SET_IN(MADE_SETS, set), MOVED_EXPRESSIONS, SET_BYTES);
+    RTL_MEMSET(SET_IN(KEPT_SETS, set), 0xFF, SET_BYTES);
+    RTL_MEMMOVE(SET_IN(KNOWN_AFTER, set), MOVED_EXPRESSIONS, SET_BYTES);
+    RTL_MEMMOVE(SET_IN(COMPUTED_SETS, set), MOVED_EXPRESSIONS, SET_BYTES);
 }
 
 /* every loop, the loops in it first */
@@ -2261,7 +2247,6 @@ void far pascal MOVE_OUT_OF_LOOPS(void)
         }
 }
 
-#define CLEAR_TARGETS() RTL_MEMSET(MK_FP(TARGET_VARIABLES.segment, 0), 0, TARGET_VARIABLES.used)
 
 /* the parts that need the whole function */
 void far pascal ELIMINATE_IN_FUNCTION(void)
@@ -2276,19 +2261,21 @@ void far pascal ELIMINATE_IN_FUNCTION(void)
         EXPRESSIONS.free = 0;
         EXPRESSIONS.used = 2;
         SET_BYTES = (EXPRESSION_COUNT + 8 - 1) / 8;
-        if (MAKE_BLOCK_SETS()) {
-            if (MOVE_INVARIANTS)
-                MOVE_OUT_OF_LOOPS();
-            if (REPEATED_COUNT || PROPAGATE_COPIES) {
-                FIND_KNOWN_EXPRESSIONS();
-                REPLACE_EXPRESSIONS();
-                if (!REPEATED_COUNT && EXPRESSION_COUNT)
-                    goto clear;
-            } else if (EXPRESSION_COUNT)
+        if (!MAKE_BLOCK_SETS())
+            goto clear;
+        if (MOVE_INVARIANTS)
+            MOVE_OUT_OF_LOOPS();
+        if (REPEATED_COUNT || PROPAGATE_COPIES) {
+            FIND_KNOWN_EXPRESSIONS();
+            REPLACE_EXPRESSIONS();
+            if (!REPEATED_COUNT && EXPRESSION_COUNT)
                 goto clear;
-        } else {
+        } else if (EXPRESSION_COUNT) {
+            unsigned start;
+
         clear:
-            CLEAR_TARGETS();
+            start = 0;
+            RTL_MEMSET(MK_FP(TARGET_VARIABLES.segment, start), 0, TARGET_VARIABLES.used);
         }
     }
     GLOBAL_EXPRESSIONS.free = 0;
