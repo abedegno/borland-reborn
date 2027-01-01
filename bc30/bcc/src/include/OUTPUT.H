@@ -96,7 +96,11 @@ void far pascal OBJ_PUT_INDEX(unsigned value);
 int far pascal OBJ_RECORD_LENGTH(void);
 void far pascal OBJ_PUT_NAME(char far *text);
 void far pascal OBJ_PUT_WORD(unsigned value);
+#ifdef OMFWRITE_C
 void far pascal OBJ_WRITE_RECORD(char type);
+#else
+void far pascal OBJ_WRITE_RECORD(byte type);            /* match: segments 40 and 41 pass 88h and not FF88h */
+#endif
 void far pascal OBJ_QUEUE_WORD(unsigned word);
 void far pascal OBJ_FLUSH_QUEUED_WORDS(void);
 void far pascal OBJ_WRITE_FILE_ENTRY(unsigned record);
@@ -111,6 +115,7 @@ int far pascal OBJ_SELECT_SEGMENT(int number);
 unsigned long far pascal CURRENT_SEGMENT_SIZE(void);
 void far pascal OBJ_ADD_LINE_NUMBER(unsigned file, unsigned line);
 void far pascal ADD_RELOCATION(int kind, SYMBOL symbol);
+void far pascal SEGMENT_AND_GROUP_NUMBER(int number, unsigned far *group, unsigned far *segment_number);       /* 62:1663 */
 void far pascal OBJ_RESERVE_BYTES(unsigned count);
 void far pascal OBJ_ALIGN_SEGMENT(int alignment);
 void far pascal OBJ_PUT_DATA_BYTE(char value);
@@ -218,15 +223,14 @@ void far pascal OBJ_PUT_INSTRUCTION(int insn);
 void far pascal OUTPUT_CHAR(byte c);
 unsigned far *far pascal NEWHANDLE(unsigned size);
 /* the names of symbols in the object file, and the debug information (segments 40 and 41) */
-extern char CALL_KIND_LETTERS[];                                /* 2CA4 */
+extern byte CALL_KIND_LETTERS[];                                /* 2CA4: by Type.mode of a function: 98h of an interrupt one, 18h of any other */
 int far pascal HAS_MANGLED_NAME(SYMBOL symbol);                 /* 40:0AB1 */
 void far pascal OBJ_PUT_SYMBOL_NAME(SYMBOL symbol);             /* 40:0B37 */
-void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol);            /* 41:0028 */
+void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol);            /* 41:0028: the source file and line where it is defined */
 void far pascal EMIT_MODULE_DEBUG(void);                        /* 41:0BE0 */
 void far pascal EMIT_PENDING_CLASSES(void);                     /* 41:106F */
 void far pascal EMIT_GLOBALS_DEBUG(void);                       /* 41:10E9 */
-int far pascal EMIT_METHOD_TYPE(SYMBOL symbol);                 /* 41:15FE: returns the number of the type */
-int far pascal EMIT_DEBUG_TYPE(TYPE type);                      /* 41:1A4F: the same */
-extern int NEXT_DEBUG_TYPE;                                     /* 7B5E: the number that the next type gets */
+void far pascal EMIT_METHOD_TYPE(SYMBOL symbol);                /* 41:15FE: of a member or inline function; Type.debug_id is its number */
+void far pascal EMIT_DEBUG_TYPE(TYPE type);                     /* 41:1A4F: the same for any type */
 
 #endif
