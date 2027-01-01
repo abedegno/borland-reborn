@@ -2,10 +2,10 @@
 ; ORDER.ASM: linked first; it fixes the order of the program's segments. The linker puts the classes in the order in which it
 ; meets them: what always stays in memory, DGROUP, the far data, and the code of class LATE_CODE, most of which can move.
 ; Segments that follow each other become one segment of the program, as long as it has no more than 8 KB or so.
-; 1
+; segment 1
 CODE0		segment	byte public 'CODE'
 CODE0		ends
-; 2
+; segment 2
 CPPMAIN_TEXT	segment	byte public 'CODE'
 CPPMAIN_TEXT	ends
 FILETIME_TEXT	segment	byte public 'CODE'
@@ -98,23 +98,23 @@ C45JUMP_TEXT	segment	byte public 'CODE'
 C45JUMP_TEXT	ends
 FAULT_CODE	segment	word public 'CODE'
 FAULT_CODE	ends
-; 3
+; segment 3
 MEMBPTR_TEXT	segment	byte public 'CODE'
 MEMBPTR_TEXT	ends
 TEMPLATE_TEXT	segment	byte public 'CODE'
 TEMPLATE_TEXT	ends
-; 4
+; segment 4
 CTRLC_CODE	segment	word public 'CODE'
 CTRLC_CODE	ends
-; 5
+; segment 5
 YOM_CODE	segment	byte public 'CODE'
 YOM_CODE	ends
 YOM_ERROR_CODE	segment	word public 'CODE'
 YOM_ERROR_CODE	ends
-; 6
+; segment 6
 MESSAGES_TEXT	segment	para public 'CODE'
 MESSAGES_TEXT	ends
-; 7
+; segment 7
 CRITERR_CODE	segment	word public 'CODE'
 CRITERR_CODE	ends
 DGROUP		group	_DATA, _BSS, _BSSEND, _STACK
@@ -137,71 +137,71 @@ CTRLC_DATA	segment	word public 'FAR_DATA'
 CTRLC_DATA	ends
 CRITERR_DATA	segment	word public 'FAR_DATA'
 CRITERR_DATA	ends
-; 14
+; segment 14
 ASMSTMT_TEXT	segment	byte public 'LATE_CODE'
 ASMSTMT_TEXT	ends
-; 15
+; segment 15
 PCH_TEXT	segment	byte public 'LATE_CODE'
 PCH_TEXT	ends
-; 16
+; segment 16
 STRMFILE_TEXT	segment	byte public 'LATE_CODE'
 STRMFILE_TEXT	ends
 TOKCONV_TEXT	segment	byte public 'LATE_CODE'
 TOKCONV_TEXT	ends
 COMPEND_TEXT	segment	byte public 'LATE_CODE'
 COMPEND_TEXT	ends
-; 17
+; segment 17
 CPPFINAL_TEXT	segment	byte public 'LATE_CODE'
 CPPFINAL_TEXT	ends
-; 18
+; segment 18
 OUTPUT_TEXT	segment	byte public 'LATE_CODE'
 OUTPUT_TEXT	ends
-; 19
+; segment 19
 CODE8		segment	word public 'LATE_CODE'
 CODE8		ends
-; 20
+; segment 20
 LEXER_TEXT	segment	byte public 'LATE_CODE'
 LEXER_TEXT	ends
-; 21
+; segment 21
 DECLSPEC_TEXT	segment	byte public 'LATE_CODE'
 DECLSPEC_TEXT	ends
-; 22
+; segment 22
 CTORBODY_TEXT	segment	byte public 'LATE_CODE'
 CTORBODY_TEXT	ends
-; 23
+; segment 23
 INITLIST_TEXT	segment	byte public 'LATE_CODE'
 INITLIST_TEXT	ends
-; 24
+; segment 24
 CPPINIT_TEXT	segment	byte public 'LATE_CODE'
 CPPINIT_TEXT	ends
 LMULCHK_TEXT	segment	byte public 'LATE_CODE'
 LMULCHK_TEXT	ends
-; 25
+; segment 25
 STMT_TEXT	segment	byte public 'LATE_CODE'
 STMT_TEXT	ends
-; 26
+; segment 26
 GOTOS_TEXT	segment	byte public 'LATE_CODE'
 GOTOS_TEXT	ends
-; 27
+; segment 27
 EXPRPARS_TEXT	segment	byte public 'LATE_CODE'
 EXPRPARS_TEXT	ends
-; 28
+; segment 28
 ASSIGN_TEXT	segment	byte public 'LATE_CODE'
 ASSIGN_TEXT	ends
-; 29
+; segment 29
 CPPCALL_TEXT	segment	byte public 'LATE_CODE'
 CPPCALL_TEXT	ends
-; 30
+; segment 30
 TYPES_TEXT	segment	byte public 'LATE_CODE'
 TYPES_TEXT	ends
 BASES_TEXT	segment	byte public 'LATE_CODE'
 BASES_TEXT	ends
 FINDTYPE_TEXT	segment	byte public 'LATE_CODE'
 FINDTYPE_TEXT	ends
-; 31
+; segment 31
 EXPRPOOL_TEXT	segment	byte public 'LATE_CODE'
 EXPRPOOL_TEXT	ends
-; 32
+; segment 32
 EXPRNOD2_TEXT	segment	byte public 'LATE_CODE'
 EXPRNOD2_TEXT	ends
 DIAG_TEXT	segment	byte public 'LATE_CODE'
@@ -210,70 +210,70 @@ PREPFILE_TEXT	segment	byte public 'LATE_CODE'
 PREPFILE_TEXT	ends
 BUILTINS_TEXT	segment	byte public 'LATE_CODE'
 BUILTINS_TEXT	ends
-; 33
+; segment 33
 SIMPLIFY_TEXT	segment	byte public 'LATE_CODE'
 SIMPLIFY_TEXT	ends
-; 34
+; segment 34
 CONFIG_TEXT	segment	byte public 'LATE_CODE'
 CONFIG_TEXT	ends
 SRCNAMES_TEXT	segment	byte public 'LATE_CODE'
 SRCNAMES_TEXT	ends
 SYMBOLS_TEXT	segment	byte public 'LATE_CODE'
 SYMBOLS_TEXT	ends
-; 35
+; segment 35
 NEWSYM_TEXT	segment	byte public 'LATE_CODE'
 NEWSYM_TEXT	ends
 PEEK_TEXT	segment	byte public 'LATE_CODE'
 PEEK_TEXT	ends
 TOKSTRM_TEXT	segment	byte public 'LATE_CODE'
 TOKSTRM_TEXT	ends
-; 36
+; segment 36
 OPTIONS_TEXT	segment	byte public 'LATE_CODE'
 OPTIONS_TEXT	ends
-; 37
+; segment 37
 KEEPCONV_TEXT	segment	byte public 'LATE_CODE'
 KEEPCONV_TEXT	ends
-; 38
+; segment 38
 CDECLR_TEXT	segment	byte public 'LATE_CODE'
 CDECLR_TEXT	ends
-; 39
+; segment 39
 CLASSDEF_TEXT	segment	byte public 'LATE_CODE'
 CLASSDEF_TEXT	ends
-; 40
+; segment 40
 SYMINFO_TEXT	segment	byte public 'LATE_CODE'
 SYMINFO_TEXT	ends
 ASMSYMS_TEXT	segment	byte public 'LATE_CODE'
 ASMSYMS_TEXT	ends
 OBJPUBS_TEXT	segment	byte public 'LATE_CODE'
 OBJPUBS_TEXT	ends
-; 41
+; segment 41
 DEBUGREC_TEXT	segment	byte public 'LATE_CODE'
 DEBUGREC_TEXT	ends
-; 42
+; segment 42
 INLINEBD_TEXT	segment	byte public 'LATE_CODE'
 INLINEBD_TEXT	ends
-; 43
+; segment 43
 ACCESS_TEXT	segment	byte public 'LATE_CODE'
 ACCESS_TEXT	ends
 FUNCDEF_TEXT	segment	byte public 'LATE_CODE'
 FUNCDEF_TEXT	ends
-; 44
+; segment 44
 SPECMEMB_TEXT	segment	byte public 'LATE_CODE'
 SPECMEMB_TEXT	ends
-; 45
+; segment 45
 LOOKAHD_TEXT	segment	byte public 'LATE_CODE'
 LOOKAHD_TEXT	ends
 OVERLOAD_TEXT	segment	byte public 'LATE_CODE'
 OVERLOAD_TEXT	ends
-; 46
+; segment 46
 TYPESPEL_TEXT	segment	byte public 'LATE_CODE'
 TYPESPEL_TEXT	ends
 MANGLE_TEXT	segment	byte public 'LATE_CODE'
 MANGLE_TEXT	ends
-; 47
+; segment 47
 EXPRPACK_TEXT	segment	byte public 'LATE_CODE'
 EXPRPACK_TEXT	ends
-; 48
+; segment 48
 DRIVER_TEXT	segment	byte public 'LATE_CODE'
 DRIVER_TEXT	ends
 TABLE_TEXT	segment	byte public 'LATE_CODE'
@@ -282,7 +282,7 @@ HEAPLIST_TEXT	segment	para public 'LATE_CODE'
 HEAPLIST_TEXT	ends
 SEGNAMES_TEXT	segment	byte public 'LATE_CODE'
 SEGNAMES_TEXT	ends
-; 49
+; segment 49
 BYTEPOOL_TEXT	segment	byte public 'LATE_CODE'
 BYTEPOOL_TEXT	ends
 BACKINIT_TEXT	segment	byte public 'LATE_CODE'
@@ -293,13 +293,13 @@ CGDRIVER_TEXT	segment	byte public 'LATE_CODE'
 CGDRIVER_TEXT	ends
 SWITCHES_TEXT	segment	byte public 'LATE_CODE'
 SWITCHES_TEXT	ends
-; 50
+; segment 50
 JUMPOPT_TEXT	segment	byte public 'LATE_CODE'
 JUMPOPT_TEXT	ends
-; 51
+; segment 51
 REGALLOC_TEXT	segment	byte public 'LATE_CODE'
 REGALLOC_TEXT	ends
-; 52
+; segment 52
 REGVARS_TEXT	segment	byte public 'LATE_CODE'
 REGVARS_TEXT	ends
 CROSSJMP_TEXT	segment	byte public 'LATE_CODE'
@@ -310,7 +310,7 @@ CODENODE_TEXT	segment	byte public 'LATE_CODE'
 CODENODE_TEXT	ends
 SRCSEGS_TEXT	segment	byte public 'LATE_CODE'
 SRCSEGS_TEXT	ends
-; 53
+; segment 53
 PEEPHOLE_TEXT	segment	byte public 'LATE_CODE'
 PEEPHOLE_TEXT	ends
 OUTINIT_TEXT	segment	byte public 'LATE_CODE'
@@ -319,62 +319,62 @@ INITDATA_TEXT	segment	byte public 'LATE_CODE'
 INITDATA_TEXT	ends
 CODEOP_TEXT	segment	byte public 'LATE_CODE'
 CODEOP_TEXT	ends
-; 54
+; segment 54
 CGEXPR_TEXT	segment	byte public 'LATE_CODE'
 CGEXPR_TEXT	ends
-; 55
+; segment 55
 BITFIELD_TEXT	segment	byte public 'LATE_CODE'
 BITFIELD_TEXT	ends
 CGCALL_TEXT	segment	byte public 'LATE_CODE'
 CGCALL_TEXT	ends
 SAVEREGS_TEXT	segment	byte public 'LATE_CODE'
 SAVEREGS_TEXT	ends
-; 56
+; segment 56
 EMITFUNC_TEXT	segment	byte public 'LATE_CODE'
 EMITFUNC_TEXT	ends
-; 57
+; segment 57
 FRAME_TEXT	segment	byte public 'LATE_CODE'
 FRAME_TEXT	ends
-; 58
+; segment 58
 CODEPASS_TEXT	segment	byte public 'LATE_CODE'
 CODEPASS_TEXT	ends
-; 59
+; segment 59
 SWITCH_TEXT	segment	byte public 'LATE_CODE'
 SWITCH_TEXT	ends
 BLKLAYOT_TEXT	segment	byte public 'LATE_CODE'
 BLKLAYOT_TEXT	ends
-; 60
+; segment 60
 EMITINSN_TEXT	segment	byte public 'LATE_CODE'
 EMITINSN_TEXT	ends
-; 61
+; segment 61
 ASMCODE_TEXT	segment	byte public 'LATE_CODE'
 ASMCODE_TEXT	ends
-; 62
+; segment 62
 OMFWRITE_TEXT	segment	byte public 'LATE_CODE'
 OMFWRITE_TEXT	ends
 OBJSEGS_TEXT	segment	byte public 'LATE_CODE'
 OBJSEGS_TEXT	ends
-; 63
+; segment 63
 ASMTEXT_TEXT	segment	byte public 'LATE_CODE'
 ASMTEXT_TEXT	ends
 ASMDATA_TEXT	segment	byte public 'LATE_CODE'
 ASMDATA_TEXT	ends
-; 64
+; segment 64
 INTRINS_TEXT	segment	byte public 'LATE_CODE'
 INTRINS_TEXT	ends
-; 65
+; segment 65
 NEXTBLK_TEXT	segment	byte public 'LATE_CODE'
 NEXTBLK_TEXT	ends
-; 66
+; segment 66
 SUBEXPR_TEXT	segment	byte public 'LATE_CODE'
 SUBEXPR_TEXT	ends
-; 67
+; segment 67
 FLOWLOOP_TEXT	segment	byte public 'LATE_CODE'
 FLOWLOOP_TEXT	ends
-; 68
+; segment 68
 LOOPVARS_TEXT	segment	byte public 'LATE_CODE'
 LOOPVARS_TEXT	ends
-; 69
+; segment 69
 LIVEVARS_TEXT	segment	byte public 'LATE_CODE'
 LIVEVARS_TEXT	ends
 

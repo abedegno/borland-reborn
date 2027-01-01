@@ -6,16 +6,16 @@
 #include <dos.h>
 extern int errno;
 extern unsigned int LIBRARY_PSP;     /* C0.ASM: the program segment prefix */
-static unsigned int STACK_OFFSET, STACK_SEGMENT;
+static unsigned int SS_BEFORE, SP_BEFORE;      /* Turbo C puts them in an order that depends on the names */
 extern char far * far pascal STRING_COPY(char far *,char far *);
 /* Loads and runs path through DOS function 4Bh; returns the child's exit code (mode 0), 0, or -1 with errno set. */
 int far pascal RTL_EXEC(char far *path,char mode,void far *parameters)
 {
     /* Save SS:SP in DGROUP: DOS 2.x loses every register in function 4Bh. */
     asm mov ax,sp
-    asm mov word ptr DGROUP:STACK_OFFSET,ax
+    asm mov word ptr DGROUP:SP_BEFORE,ax
     asm mov ax,ss
-    asm mov word ptr DGROUP:STACK_SEGMENT,ax
+    asm mov word ptr DGROUP:SS_BEFORE,ax
     STRING_COPY(MK_FP(LIBRARY_PSP,0x80),path);
     /* ES:BX = parameter block, DS:DX = PSP:80h (the path), AL = mode. */
     asm les bx,parameters
@@ -30,8 +30,8 @@ int far pascal RTL_EXEC(char far *path,char mode,void far *parameters)
     asm mov dx,DGROUP
     asm mov ds,dx
     asm cli
-    asm mov ss,word ptr DGROUP:STACK_SEGMENT
-    asm mov sp,word ptr DGROUP:STACK_OFFSET
+    asm mov ss,word ptr DGROUP:SS_BEFORE
+    asm mov sp,word ptr DGROUP:SP_BEFORE
     asm sti
     asm mov bp,sp
     asm jae loaded

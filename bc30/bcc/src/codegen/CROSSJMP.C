@@ -28,7 +28,8 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
     op2 = right * 2;
     if (!(OP_FLAGS(op1) & COPF_FOLDED) && !(OP_FLAGS(op2) & COPF_FOLDED))
         return (byte) OP_REGISTER(op1) == (byte) OP_REGISTER(op2);
-    if (OPCODE(op1) != OPCODE(op2) || OP_FLAGS(op1) != OP_FLAGS(op2) || (byte) OP_REGISTER(op1) != (byte) OP_REGISTER(op2))
+        if (OPCODE(op1) != OPCODE(op2) || OP_FLAGS(op1) != OP_FLAGS(op2) ||
+            (byte) OP_REGISTER(op1) != (byte) OP_REGISTER(op2))
         return 0;
     operation = &OPERATIONS[OPCODE(op1)];
     if (operation->flags & OPF_VARIABLE) {
@@ -84,6 +85,10 @@ static int far pascal COUNT_HISTORY(unsigned block)
     }
     return count;
 }
+
+/* BLOCK(block, first). match: in two of its places the function below reads the field in another way than in the others, as the order of
+   the code shows: an expression with it is not the same to the optimizer. This is one way that does it. */
+#define FIRST_OF(block)     (&BLOCK(block, count))[-1]
 
 /* Compares two blocks from their ends. The part that is the same becomes a new block behind RIGHT, and LEFT jumps to it. Returns the
    new block, or RIGHT when there is no such part. Not equal yet, but as long as Borland's: BCC.EXE has the numbers of the two last
@@ -167,8 +172,8 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
         /* what moved between registers before the two operations must be the same as well */
         equal = 1;
         for (;;) {
-            if (!records1 || HISTORY(record1, operation) != BLOCK(left, first) + count1 - 1) {
-                equal = !records2 || HISTORY(record2, operation) != count2 + BLOCK(right, first) - 1;
+            if (!records1 || HISTORY(record1, operation) != FIRST_OF(left) + count1 - 1) {
+                equal = !records2 || HISTORY(record2, operation) != FIRST_OF(right) + count2 - 1;
                 break;
             }
             if (!records2 || HISTORY(record2, operation) != BLOCK(right, first) + count2 - 1) {

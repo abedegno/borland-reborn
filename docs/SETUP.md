@@ -82,12 +82,13 @@ python3 scripts/setup-toolchains.py \
     --tp55 ~/Downloads/"Turbo Pascal 5.5 (5.25).7z" \
     --tp60 ~/Downloads/"Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k).7z" \
     --bc30  ~/Downloads/"Borland CPP 3.0 (3.5-1.44mb).7z" \
+    --tc15  ~/Downloads/"Borland Turbo C 1.5 (5.25).7z" \
     --freedos ~/Downloads/FD13-FloppyEdition.zip
 ```
 
 This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC20, TC101, TC100,
-TASM101, TP55, TP60, BC30 and FREEDOS; git ignores them all). `--tc20`, `--tc101`, `--tc100`,
-`--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30` and
+TASM101, TP55, TP60, BC30, TC15 and FREEDOS; git ignores them all). `--tc20`, `--tc101`, `--tc100`,
+`--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30`, `--tc15` and
 `--freedos` (one boot floppy) are optional, and each product can be
 installed in a run of its own. It also installs the sources of Borland's example programs and container class
 library, which the modding build's tests compile. It verifies every installed file against the manifest, then links each version's

@@ -214,9 +214,9 @@ static void near pascal MANGLE_PARAMETERS(TYPE function)
         count = 0;
         last = earlier;
         do {
-            first = param->qualifiers;  /* match: Borland's code then tests QUALIFIERS and not this copy, the only difference left; a label that
-                                           is jumped to before the test gives that, but then the loop jumps to the test */
+            first = param->qualifiers;
             qualifiers = first;
+            first = 0;                  /* match: not used any more, and the compiler leaves it out; but without it the test below reads FIRST */
             if (qualifiers & PARAM_HIDDEN)
                 do {
                     param = param->next;

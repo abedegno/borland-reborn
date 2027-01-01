@@ -64,8 +64,9 @@ void far pascal READ_CONFIG_AND_ARGS(register int argc, char far *far *argv)
     }
 #ifdef BCC
     /* the precompiled headers go into the current directory or, when they are already there, into the program's own */
-    HEADER_FILE_NAME = DEFAULT_HEADER_FILE;     /* not equal: in the next line Borland has the offset as a constant, ours reads it back */
-    if (!FILE_EXISTS(HEADER_FILE_NAME) && environment) {
+    HEADER_FILE_NAME = DEFAULT_HEADER_FILE;
+    /* match: this is HEADER_FILE_NAME, but Borland's code takes only the segment from there, and the offset of the text again */
+    if (!FILE_EXISTS((char _seg *) HEADER_FILE_NAME + (char near *) DEFAULT_HEADER_FILE) && environment) {
         FNMERGE(NUMBER_TEXT, drive, directory, DEFAULT_HEADER_FILE, 0);
         HEADER_FILE_NAME = MALLOC(STRING_LENGTH(NUMBER_TEXT) + 1);
         STRING_COPY(HEADER_FILE_NAME, NUMBER_TEXT);

@@ -7,6 +7,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 
 | Program | Bytes | Status | Made with |
 |---|---|---|---|
+| [`BCC`](bcc/) 3.0 | 631,487 | byte-identical | 3.0's own BCC as it was sold, and TLINK 5.0; a few files by 2.0's BCC and Turbo C 2.01, and one of its library's by Turbo C 1.5. The compiler for C and C++, for protected mode |
 | [`BGIOBJ`](../bc20/bgiobj/) | 11,400 | byte-identical | as 2.0's: Turbo C 2.01. Only the line with its name and year is another |
 | [`CGA`, `ATT`, `HERC`, `EGAVGA`](../bc20/bgi/), the graphics drivers | 5,554 to 6,332 | byte-identical | as 2.0's: TASM 2.51 and TLINK. `PC3270` and `IBM8514` are the same files as in 2.0 |
 | [`CPP`](cpp/) 3.0 | 130,601 | byte-identical | 3.0's own BCC as it was sold, and TLINK 5.0; two files and two of its library's by 2.0's BCC. The front of the compiler, for protected mode |
@@ -90,8 +91,8 @@ fifth and a quarter of the C library's modules are the same as in 2.0, and all o
 
 ## What is known about the big programs
 
-- **`BCC` was compared function by function** with `CPP` 3.0 and with 2.0's `BCC`: 15% of its code is like the first and 38% like the second.
-  [bcc/PLAN.md](bcc/PLAN.md) has the numbers and the order of work.
+- **`BCC` was compared function by function** with `CPP` 3.0 and with 2.0's `BCC` before the work began: 15% of its code is like the first and 38% like the second.
+  It [is done](bcc/) now.
 - `BCC`, `CPP`, `TLINK`, `MAKE`, `BC` and `TASMX` run in 16-bit protected mode. They are segmented (NE) files with
   a stub of Borland's, and get their memory from the DPMI host `DPMI16BI.OVL`. `MAKER` is the `MAKE` for real mode.
 - All but `TLINK` and `TASMX` have code for the 80286 in them (`push` of constants, `leave`), which 2.0's programs do not have.

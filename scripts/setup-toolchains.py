@@ -11,6 +11,8 @@ PATH is the downloaded .7z archive, or a folder holding its floppy images:
            https://winworldpc.com/product/borland-c/20
   --tc201  Borland Turbo C 2.01, 3.5" 720k images (Compiler.img, Header.img, ...)
            https://winworldpc.com/product/borland-turbo-c/2x
+  --tc15   Borland Turbo C 1.5, the "Borland Turbo C 1.5 (5.25)" set
+           For one file of the library in bc30/bcc.
   --tc101  Borland Turbo C++ 1.01, the "Borland Turbo C++ 1.01 (3.5)" set (Disk01.img ... Disk04.img)
            https://winworldpc.com/product/turbo-c/1x
            Only the Borland C++ 2.0 utilities (bc20/touch and the others) need it: Borland built
@@ -57,13 +59,13 @@ DEST = ROOT / 'toolchains'
 MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
-            'TC201/LIB/C0T.OBJ', 'TC20/LIB/CS.LIB', 'TC20/LIB/CC.LIB', 'TC20/LIB/C0L.OBJ', 'TC20/LIB/CL.LIB', 'TC101/EXAMPLES/GREP2MSG.C', 'TC101/EXAMPLES/TASM2MSG.C', 'TC20/BIN/TCC.EXE',
+            'TC201/LIB/C0T.OBJ', 'TC20/LIB/CS.LIB', 'TC20/LIB/CC.LIB', 'TC20/LIB/C0L.OBJ', 'TC20/LIB/CL.LIB', 'TC101/EXAMPLES/GREP2MSG.C', 'TC101/EXAMPLES/TASM2MSG.C', 'TC20/BIN/TCC.EXE', 'TC15/BIN/TCC.EXE',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
             'TC100/BIN/TCC.EXE', 'TC100/BIN/TLINK.EXE', 'TC100/LIB/CL.LIB', 'TC100/LIB/CM.LIB', 'TC100/LIB/C0L.OBJ', 'TASM101/BIN/TASM.EXE',
             'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
-NEEDED_BY = {'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td, and GRAPHICS.LIB of Turbo C++ 1.01 (bc20/rtl)', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+NEEDED_BY = {'TC15': 'bc30/bcc', 'TC20': 'TOUCH.COM, MAKE.EXE, CPP.EXE, TEMC.EXE and the message filters of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td, and GRAPHICS.LIB of Turbo C++ 1.01 (bc20/rtl)', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
              'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl: tools/overlay101.py, and OVERLAY.LIB and GRAPHICS.LIB of Turbo C++ 1.01',
              'TP55': 'bc20/tdmem, bc20/tddev, tc101/tour', 'TP60': 'bc20/tdmap, bc20/tdpack, tc101/tour',
              'BC30': "bc30, and bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
@@ -186,6 +188,24 @@ def install_examples(disks, bc):
             die(f'{name} not found on the Borland C++ 2.0 disks')
         (bc / sub).mkdir(parents=True, exist_ok=True)
         unzip(z, bc / sub, ['*.C', '*.CPP', '*.H', '*.HPP'])
+
+
+def setup_tc15(path, work):
+    """Turbo C 1.5: its compiler and headers (searchpath() in the library of Borland C++ 3.0's BCC.EXE)"""
+    disks = work / 'tc15-disks'
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    tc = DEST / 'TC15'
+    for sub in ('BIN', 'INCLUDE'):
+        (tc / sub).mkdir(parents=True, exist_ok=True)
+    for name in ('TCC.EXE', 'CPP.EXE', 'TLINK.EXE'):
+        f = find(disks, name)
+        if not f:
+            die(f'{name} not found on the Turbo C 1.5 disks')
+        shutil.copy(f, tc / 'BIN' / name)
+    for h in disks.rglob('*'):
+        if h.is_file() and h.suffix.upper() == '.H' and h.parent.name.upper() != 'SYS':
+            shutil.copy(h, tc / 'INCLUDE' / h.name.upper())
 
 
 def setup_tc20(path, work):
@@ -439,6 +459,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--bc20', help='Borland C++ 2.0 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc201', help='Turbo C 2.01 download (.7z) or folder of its floppy images')
+    ap.add_argument('--tc15', help='Turbo C 1.5 download (.7z) or folder of its floppy images (for bc30/bcc)')
     ap.add_argument('--tc20', help='Turbo C 2.0 download (.7z) or folder of its floppy images (its libraries and compiler)')
     ap.add_argument('--tc101', help='Turbo C++ 1.01 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc100', help='Turbo C++ 1.00 download (.7z) or folder of its floppy images')
@@ -450,13 +471,15 @@ def main():
     ap.add_argument('--verify-only', action='store_true', help='only check an existing toolchains/ folder')
     a = ap.parse_args()
     if not a.verify_only:
-        if not (a.bc20 or a.tc201 or a.tc20 or a.tc101 or a.tc100 or a.tasm101 or a.tp55 or a.tp60 or a.bc30 or a.freedos):
-            ap.error('name at least one of --bc20, --tc201, --tc20, --tc101, --tc100, --tasm101, --tp55, --tp60, --bc30 and --freedos (or --verify-only)')
+        if not (a.bc20 or a.tc201 or a.tc20 or a.tc15 or a.tc101 or a.tc100 or a.tasm101 or a.tp55 or a.tp60 or a.bc30 or a.freedos):
+            ap.error('name at least one of --bc20, --tc201, --tc20, --tc15, --tc101, --tc100, --tasm101, --tp55, --tp60, --bc30 and --freedos (or --verify-only)')
         with tempfile.TemporaryDirectory() as tmp:
             if a.bc20:
                 setup_bc20(a.bc20, Path(tmp))
             if a.tc201:
                 setup_tc201(a.tc201, Path(tmp))
+            if a.tc15:
+                setup_tc15(a.tc15, Path(tmp))
             if a.tc20:
                 setup_tc20(a.tc20, Path(tmp))
             if a.tc101:
