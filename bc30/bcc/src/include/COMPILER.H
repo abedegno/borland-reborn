@@ -277,10 +277,12 @@ int far pascal INIT_FUNCTION_STATE(SYMBOL function, TYPE result, struct Param fa
                                    int file, int line, unsigned long position);        /* 49:0478 */
 int far pascal NEW_SCOPE_ENTER_BLOCK(SCOPE scope, int outer);                          /* 49:0516 */
 int far pascal NEW_SCOPE_EXIT_BLOCK(int enter_block);                                  /* 49:0749 */
-void far pascal APPEND_BLOCK_CHAIN(int chain, int block, int weight);                  /* 49:0994 */
-void far pascal FINISH_FUNCTION_BLOCKS(int chain, int file, int line);                 /* 49:067C */
+void far pascal APPEND_BLOCK_CHAIN(int unused, int chain, int weight);                 /* 49:0994 */
+void far pascal FINISH_FUNCTION_BLOCKS(int unused, int file, int line);                /* 49:067C */
 int far pascal PARSE_BLOCK_BODY(int whole_function);    /* 25:0000: whether the end can be reached */
+#ifndef CODE_H          /* the back end has flags as a byte */
 int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, int flags);               /* 52:074E */
+#endif
 
 /* initializers; the first token of the value is TOKEN */
 void far pascal INITIALIZE_STATIC(SYMBOL symbol, int mode);             /* 23:0AD3 */

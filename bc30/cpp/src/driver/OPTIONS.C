@@ -239,7 +239,7 @@ byte INDUCTION_VARIABLES = 0;
 byte ASSUME_NO_ALIASES = 0;
 byte PROPAGATE_COPIES = 0;
 byte INLINE_INTRINSICS = 0;
-byte OPTION_O_O = 0;
+byte THIS_IN_REGISTER = 0;
 #else
 byte OPTIMIZATIONS[13] = { 0 };
 #endif
@@ -1192,7 +1192,7 @@ static int near pascal SET_OPTIMIZATIONS(struct Option near *option, char far *t
             MOVE_INVARIANTS = on;
             break;
         case 'o':
-            OPTION_O_O = on;
+            THIS_IN_REGISTER = on;
             break;
         case 'p':
             GLOBAL_SUBEXPRESSIONS = on;
