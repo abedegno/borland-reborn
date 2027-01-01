@@ -49,7 +49,7 @@ static int near pascal PRAGMA_WARN(int c)
 static int near pascal PRAGMA_INLINE(int c)
 {
     if (INPUT->outer)
-        HEADER_NOT_USABLE();
+        HEADER_NEEDS_ASSEMBLER();
     if (!ASSEMBLY_OUTPUT)
         ABANDON_FILE(3);
     return c;

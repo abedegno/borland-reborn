@@ -76,6 +76,12 @@ struct Expansion {
     byte is_made;                       /* 1Ch: EXPAND_WAITING_TEMPLATES is done with it */
     byte needs_members;                 /* 1Dh: a constructor or destructor is made, so that the functions of the class are needed */
 };
+/* something that is made from a template, in the order of use: EXPAND_WAITING_TEMPLATES makes its functions */
+struct WaitingExpansion {
+    struct WaitingExpansion far *next;
+    struct Expansion far *expansion;
+    byte mode;                          /* 8h: TEMPLATE_MODE; nothing reads it */
+};
 /* Expansion.mode: where its functions come from, by the option -Jg */
 #define TEMPLATES_COMMON 0              /* their code stands in segments that the files of a program share */
 #define TEMPLATES_GLOBAL 1              /* -Jgd: as of any other function */
@@ -238,8 +244,9 @@ void far pascal MATCH_FRIEND_TEMPLATES(SYMBOL function);
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
 #endif
 /* a variable with a destructor, in a list */
-void far *far pascal ADD_DESTRUCTION(SYMBOL variable, TYPE type, long offset, void far *list);  /* 17:0387 */
-extern void far *FILE_DESTRUCTORS;   /* 60EA */
+struct Destruction;                     /* STATEMNT.H */
+struct Destruction far *far pascal ADD_DESTRUCTION(SYMBOL symbol, TYPE type, SYMBOL flag, struct Destruction far *list);  /* 17:0387 */
+extern struct Destruction far *FILE_DESTRUCTORS;   /* 60EA */
 void far pascal ADD_FIRST_PARAMETER(TYPE function, NAME name, TYPE type);      /* 39:373F */
 SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL symbol, int w8, int w6);      /* 3:2E2E */
 
@@ -433,11 +440,13 @@ int far pascal PARSE_BLOCK_BODY(int whole_function);    /* 25:0000: whether the 
 int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, int flags);               /* 52:074E */
 #endif
 
+unsigned long far pascal ARRAY_SIZE(TYPE type, int _ss *padding);       /* 30:0351: with the bytes that a huge array has before its first element */
+void far pascal RESERVE_ARRAY_REMAINDER(TYPE type, unsigned done);      /* 23:112E: room for the elements of a huge array after DONE ones */
 /* initializers; the first token of the value is TOKEN */
 void far pascal INITIALIZE_STATIC(SYMBOL symbol, int mode);             /* 23:0AD3 */
 void far pascal INITIALIZE_AUTO(SYMBOL symbol);                         /* 23:0DF4 */
 void far pascal CONSTRUCT_VARIABLE(SYMBOL symbol, byte storage);        /* 23:13B0 */
-void far pascal sub_23_17F0(SYMBOL symbol);             /* a global object whose constructor does not have to be called (probably) */
+void far pascal EMIT_OBJECT_AS_DATA(SYMBOL symbol);     /* 23:17F0: a global object whose constructor would only set the pointer to its virtual functions */
 
 /* where things are defined: kept with the symbols when this is on */
 extern byte BROWSER_INFO;                /* 19F4: an option */
@@ -452,7 +461,7 @@ void far pascal NOTE_SOURCE_FILE(void);
 void far pascal REPLAY_HEADER(void);
 void far pascal SAVE_WARNING_SWITCH(char near *name, int sign);
 void far pascal SAVE_OPTION(char near *option);
-void far pascal HEADER_NOT_USABLE(void);
+void far pascal HEADER_NEEDS_ASSEMBLER(void);
 
 /* constants in the output */
 extern void (far pascal *EMIT_BYTE)(byte value);

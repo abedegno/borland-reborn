@@ -3,15 +3,25 @@
 #ifndef PCH_H
 #define PCH_H
 
-/* one chunk of the kept memory, 8 bytes, by its number - 1. Its first far pointer has the segment at 0, and 2h has what is added to the offset */
-struct KeepChunk { unsigned segment; unsigned distance; char w4[4]; };
-extern struct KeepChunk far *KEEP_CHUNKS;               /* 64E2 */
+/* One chunk of the kept memory, by its number - 1; struct KeepChunk is at its start. The four words stand in the file as they
+   are here. After the chunks have been read the first two are what KEEP_NUMBER_TO_ADDRESS needs: the segment where the chunk is now,
+   and what has to be added to an offset. */
+struct SavedChunk {
+    unsigned segment;
+    unsigned start;                     /* 2h: the offset of the first record */
+    unsigned end;                       /* 4h: the offset behind the last one */
+    unsigned size;                      /* 6h: what NEW_KEEP_CHUNK has to be asked for */
+};
+#ifndef PCH_C
+extern struct SavedChunk far *KEEP_CHUNKS;              /* 64E2 */
+extern int HEADER_LOADED;               /* 64E6: precompiled headers were used */
+#endif
 
-void far pascal KEEP_NUMBER_TO_ADDRESS(void far *_ss *pointer);         /* 37:0A76: the opposite of KEEP_ADDRESS_TO_NUMBER (MEMORY.H) */
-void far pascal CONVERT_KEEP_RECORDS(void);                             /* 37:0897: all pointers of a chunk; its parameters are not known yet */
+void far pascal KEEP_NUMBER_TO_ADDRESS(void far *far *address);         /* 37:0A76: the opposite of KEEP_ADDRESS_TO_NUMBER (MEMORY.H) */
 
-/* the streams of tokens that the kept records need: BODY_STREAM, and the one of the input (segment 16). FILE: the number of the open
-   file (probably). Not 0: it failed */
-int far pascal WRITE_TOKEN_STREAMS(int file);                           /* 16:006C */
-int far pascal READ_TOKEN_STREAMS(int file);                            /* 16:0124 */
+/* The streams of tokens that the kept records need: BODY_STREAM, and the one of the input (segment 16). They go to the file, or come
+   from it, through the function, which has to return 0. Not 0: it failed. */
+int far pascal WRITE_TOKEN_STREAMS(int (far pascal *write)(void far *from, unsigned size));             /* 16:006C */
+int far pascal READ_TOKEN_STREAMS(int (far pascal *read)(void far *to, unsigned size));                 /* 16:0124 */
+extern unsigned TOKEN_STREAMS_SIZE;     /* 165E: what WRITE_TOKEN_STREAMS writes: 120, two records of 3Ch bytes */
 #endif

@@ -46,12 +46,6 @@
 #define MSG_NOT_CLASS_OR_FUNCTION 0x12B
 #define MSG_BAD_QUALIFIED_NAME  0x12C
 
-#define KEEP_TEMPLATE_ARGUMENT  15      /* for KEEP_ALLOC */
-#define KEEP_TEMPLATE_PARAM     16
-#define KEEP_TEMPLATE_MEMBER    17
-#define KEEP_EXPANSION          18
-#define KEEP_WAITING_EXPANSION  19
-
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
 enum Space { LOWEST_SPACE, HIGHEST_SPACE = SPACE_LABEL };
 
@@ -66,13 +60,6 @@ void far pascal PUT_SYMBOL_NAME(SYMBOL symbol);
 void far pascal PUT_CODE_STRING(char far *text);
 extern NAME BLANK_NAME, TEMPLATE_NAME;
 extern unsigned long LINE_POSITION;
-
-/* something that is made from a template, in the order of use */
-struct WaitingExpansion {
-    struct WaitingExpansion far *next;
-    struct Expansion far *expansion;
-    byte mode;                          /* 8h: TEMPLATE_MODE; nothing reads it */
-};
 
 int FLAG_7FBC;
 int FLAG_7FBA;

@@ -13,7 +13,6 @@
 
 #define MSG_CONFLICTING_MODIFIERS 0x6A
 #define APPEND_BLOCK(block) APPEND_BLOCK_CHAIN(FUNCTION_STATE.blocks, block, FUNCTION_STATE.weight)
-#define KEEP_SYMBOL     3               /* for KEEP_ALLOC */
 #define FIRST_COMMON_SEGMENT 0x4000     /* Symbol.segment from here on: of a variable that several files can have (probably) */
 #define VALUE_FLAGS     4               /* for EMIT_INITIALIZER_VALUE */
 #define SYMF_IS_USED    (SYMF_USED | SYMF_WARNED | SYMF_ASSIGNED)
@@ -113,7 +112,7 @@ void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Temporary far *o
                 if (place->op == EOP_LIST)
                     place = place->left.expr;
             }
-            place->left.expr->right.offset += INIT_OFFSET;
+            place->left.expr->right.offset += (int) INIT_OFFSET;
         }
         if (INIT_NOT_PLACED)
             PLACE_INIT_OBJECT();

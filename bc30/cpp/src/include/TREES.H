@@ -15,7 +15,7 @@ struct Name {
     SYMBOL symbols;                     /* 4h: what it means in the file and in classes, by NEXT_IN_SCOPE */
     char far *macro;                    /* 8h: its text, or NO_MACRO */
     byte token;                         /* Ch: TOK_... of a word of the language */
-    char w13;
+    byte length;                        /* Dh: of the text, without the 0 at its end */
     char text[1];
 };
 

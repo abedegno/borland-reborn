@@ -8,7 +8,6 @@
 #include "MEMORY.H"
 #include "CLASSES.H"
 
-#define KEEP_EXPR       9               /* for KEEP_ALLOC */
 #define IS_TEMPORARY(symbol)    ((symbol)->name == TEMPORARY_NAME)
 #define TEMPORARY_NUMBER(node)  ((node)->w6)            /* in a kept expression, of a symbol that is 0 */
 /* the temporary of a node with EF_RESULT_OBJECT has its number in the upper half of the pointer */

@@ -34,7 +34,6 @@ static EXPR BUILT_IN_RESULT;            /* the operator itself, with converted o
 #define IS_POINTER(type)        (KIND_FLAGS[(type)->kind] & KF_POINTER)
 #define QUALIFIERS(type)        ((type)->attributes & (TA_CONST | TA_VOLATILE))
 #define THIS_NAME               KEYWORDS[TOK_THIS]
-#define TEMPLATE_OF(function)   (*(void far *far *) ((char far *) (function) + 0x2C))   /* of a function that is not a member */
 
 /* flags of an argument: those of its node, and */
 #define NULL_ARGUMENT   0x1000          /* it is 0, which fits every pointer */
@@ -199,7 +198,7 @@ static SYMBOL near pascal CHOOSE(SYMBOL function, SYMBOL more_functions, EXPR ar
             int from_flags;
             int fit;
             int _ss *next_fit;
-            if (function->storage != SC_MEMBER && TEMPLATE_OF(function)) {
+            if (function->storage != SC_MEMBER && AS_FUNCTION(function)->template_params) {
                 has_templates = 1;
                 goto next;
             }
@@ -303,7 +302,7 @@ next:
         template = 0;
         second_template = 0;
         for (function = functions; function; function = AS_FUNCTION(function)->overloaded) {
-            if (!TEMPLATE_OF(function)) continue;
+            if (!AS_FUNCTION(function)->template_params) continue;
             if (!MATCH_TEMPLATE_CALL(function, arguments, 0)) continue;
             if (template) second_template = function;
             else template = function;

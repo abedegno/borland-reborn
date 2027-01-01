@@ -201,7 +201,7 @@ static void near pascal ADD_VIRTUAL_BASES(TYPE type, int in_base)
                 entry->flags |= base->flags & VBF_HIDDEN;
                 goto next;
             }
-        entry = KEEP_ALLOC(sizeof(struct VirtualBase), KEEP_VIRTUAL_BASE);
+        entry = KEEP_ALLOC(sizeof(struct VirtualBase), KEEP_BASE);
         if (VIRTUAL_BASES) LAST_VIRTUAL_BASE->next = entry;
         else VIRTUAL_BASES = entry;
         LAST_VIRTUAL_BASE = entry;
