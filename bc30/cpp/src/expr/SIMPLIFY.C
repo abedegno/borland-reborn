@@ -8,10 +8,12 @@
 #include "DIAG.H"
 #include "OPTIONS.H"
 #include "TYPES.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 #define LDOUBLE_SIZE    10
 #define HIGH_WORD(number) (*((unsigned *) &number + 1))
-#define EOP_KEEP        0x45            /* stands around an operand and means nothing here; parentheses, probably */
 
 extern int DATA_IS_FAR;                 /* when set, far pointers are not made near (what it stands for is not known) */
 extern int UNEVALUATED;                 /* in an operand that is not computed (probably) */
@@ -68,6 +70,10 @@ static void near pascal MOVE_OFFSET(EXPR address, EXPR index)
     address->left.expr->right.offset += number * (int) added->left.number;
     index->left.expr = left->left.expr;
 }
+
+#ifdef BCC
+#include "SIMPLIFY.INC"
+#endif
 
 /* computes an operator of which all operands are constants. Returns the left operand with the result in it, or the node as it is. */
 EXPR far pascal FOLD_CONSTANTS(EXPR node)
@@ -288,6 +294,9 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
 
     if (_SP < STACK_LIMIT)
         REPORT_FATAL(MSG_OUT_OF_MEMORY);
+#ifdef BCC
+again:
+#endif
     if (!node || node->kind == TK_UNDEFINED)
         return node;
     op = node->op;
@@ -353,6 +362,48 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
     left = node->left.expr = SIMPLIFY_EXPRESSION(node->left.expr);
     right = node->right.expr = SIMPLIFY_EXPRESSION(node->right.expr);
     switch (op) {
+#ifdef BCC
+    case EOP_MUL:
+        if (left->op == node->op)
+            node = REASSOCIATE(node, left, right);
+        else if (right->op == node->op)
+            node = REASSOCIATE(node, right, left);
+        else if (left->op == EOP_CONST) {
+            node->left.expr = right;
+            node->right.expr = left;
+        }
+        right = node->right.expr;
+        left = node->left.expr;
+        if (right->op != EOP_CONST)
+            break;
+        if (left->op == EOP_ADD && OPTIMIZE_SPEED) {
+            inner = left->right.expr;
+            if (inner->op == EOP_CONST) {
+                long factor = right->left.number;
+
+                /* (a + 1) * 10 is a * 10 + 10 */
+                left->op = EOP_MUL;
+                node->op = EOP_ADD;
+                right->left.number *= inner->left.number;
+                inner->left.number = factor;
+                goto again;
+            }
+        }
+        if (right->left.number > 0) {
+            bits = POWER_OF_TWO(right->left.number);
+            if (bits == 0)
+                return left;
+            if (bits > 0) {
+                right->left.number = bits;
+                right->kind = TK_UCHAR;
+                node->op = EOP_SHL;
+            }
+        } else if (right->left.number == 0 && left->op != EOP_CONST) {
+            node->op = EOP_COMMA;       /* 0, but the left side is still computed */
+            return node;
+        }
+        break;
+#endif
     case EOP_DIV:
         if (right->op == EOP_CONST && right->left.number > 0) {
             bits = POWER_OF_TWO(right->left.number);
@@ -381,11 +432,17 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
     case EOP_DEREF:
         if (left->op == EOP_KEEP)
             left = left->left.expr;
+#ifndef BCC
         left = MAKE_POINTER_NEAR(left);
+#endif
         if (left->op == EOP_ADDR && IS_MEMORY_REFERENCE(left->left.expr)) {
             left = left->left.expr;
             left->type = node->type;
             left->kind = node->kind;
+#ifdef BCC
+            if ((left->op == EOP_SYMBOL || left->op == EOP_PARAM || left->op == EOP_AUTO) && left->left.symbol->w8)
+                COUNT_VARIABLE_USE(left->left.symbol->w8);
+#endif
             return left;
         }
         node->left.expr = left;
@@ -427,12 +484,35 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
         }
         node->right.expr = right;
         node->left.expr = left;
+#ifdef BCC
+        if (left->op == node->op)
+            return REASSOCIATE(node, left, right);
+        if (right->op == node->op)
+            return REASSOCIATE(node, right, left);
+#endif
         if (right->op == EOP_CONST && right->left.number == 0) {
             if (left->kind != node->kind)
                 left = CONVERT_EXPR_TO_TYPE(left, node->type);
             return left;
         }
         break;
+#ifdef BCC
+    case EOP_AND:
+        if (left->op == node->op)
+            return REASSOCIATE(node, left, right);
+        if (right->op == node->op)
+            return REASSOCIATE(node, right, left);
+        break;
+    case EOP_OR:
+    case EOP_XOR:
+        if (left->op == node->op)
+            return REASSOCIATE(node, left, right);
+        if (right->op == node->op)
+            return REASSOCIATE(node, right, left);
+        if (right->op == EOP_CONST && right->left.number == 0)
+            return left;
+        break;
+#endif
     case EOP_PTR_DIFF:
         if (right->op == EOP_CONST && right->left.number == 0) {
             left->kind = node->kind;
@@ -454,6 +534,10 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
             break;
         right->left.number = -right->left.number;
         node->op = EOP_ADD;
+#ifdef BCC
+        if (left->op == EOP_ADD)
+            return REASSOCIATE(node, left, right);
+#endif
         break;
     case EOP_QUESTION:
         if (left->op == EOP_CONST) {
@@ -489,6 +573,33 @@ EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
             node->kind = TK_UINT;
         }
         break;
+#ifdef BCC
+    case EOP_EQ:
+    case EOP_NE:
+        /* whether something is 0 can be seen before it is made longer */
+        if (right->op == EOP_CONST && right->left.number == 0) {
+            node->left.expr = left = NARROW_INTEGER(left);
+            right->type = left->type;
+            right->kind = left->kind;
+        } else if (left->op == EOP_CONST && left->left.number == 0) {
+            node->right.expr = right = NARROW_INTEGER(right);
+            left->type = right->type;
+            left->kind = right->kind;
+        }
+        break;
+    case EOP_COMMA:
+        if (!HAS_SIDE_EFFECTS(left)) {
+            node = right;
+            goto again;
+        }
+        if (CPLUSPLUS)
+            node->left.expr = left = DROP_UNUSED_VALUE(left);
+        if (node->kind == TK_VOID && !HAS_SIDE_EFFECTS(right)) {
+            node = left;
+            goto again;
+        }
+        break;
+#endif
     }
     return FOLD_CONSTANTS(node);
 }
@@ -606,6 +717,11 @@ EXPR far pascal SIMPLIFY_IF_TYPED(EXPR node)
 {
     if (!node || node->kind == TK_UNDEFINED)
         return node;
+#ifdef BCC
+    HOIST_SIDE_EFFECTS(&node, &node, 1);
+    if (CPLUSPLUS)
+        node = SIMPLIFY_HOOK(DROP_UNUSED_VALUE(node));
+#endif
     return SIMPLIFY_EXPRESSION(node);
 }
 

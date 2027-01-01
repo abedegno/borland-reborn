@@ -75,7 +75,65 @@ int far pascal CHECK_ACCESS(SYMBOL member, TYPE used_in);               /* wheth
 EXPR far pascal COPY_EXPR(EXPR value);
 EXPR far pascal MAKE_MEMBER_NAME(NAME name, SYMBOL member, EXPR object);  /* a member whose object is not known yet */
 
+EXPR far pascal NARROW_INTEGER(EXPR value);     /* without the casts that only make it longer */
+int far pascal HAS_SIDE_EFFECTS(EXPR value);
+EXPR far pascal EXPAND_COMPOUND_ASSIGN(EXPR node);      /* x op= y as x = x op y */
+EXPR far pascal EXPAND_POSTINC(EXPR node);
+EXPR far pascal DROP_UNUSED_VALUE(EXPR value);  /* leaves only what does something, at the top of an expression */
+void far pascal COUNT_VARIABLE_USE(int variable);       /* in the table of the code generator */
+SYMBOL far pascal NEW_TEMPORARY(TYPE type);     /* a variable without a name */
+extern byte POST_TO_ASSIGN_VALUES[];    /* += for ++, -= for -- */
+#define POST_TO_ASSIGN_OP       (POST_TO_ASSIGN_VALUES - EOP_POSTINC)
 EXPR far pascal MAKE_MEMBER_PTR_CONSTANT(TYPE type, SYMBOL function, int offset, int base, int w14, int w16);
+
+/* ASSIGN.C, and what it needs for C++ */
+struct CallState {                      /* the call whose arguments are checked */
+    int argument;                       /* its number, for messages */
+    NAME parameter;
+    SYMBOL function;                    /* 0 for a call through a pointer */
+    struct Param far *parameters;       /* those that are left */
+    int ellipsis;
+};
+#ifndef ASSIGN_C
+extern struct CallState CALL;
+extern int NESTED_CALLS;
+#endif
+#define PARAM_FLAGS(param)      (*((byte far *) (param) + 0xE))         /* 80h: the compiler passes it, not the program */
+#define PASSED_IN_TEMPORARY(type) (*(unsigned far *) ((char far *) (type) + 0x26) & 4)     /* a class */
+#define FUNCTION_KIND(symbol)   (*((byte far *) (symbol) + 0x34))       /* of a member */
+#define FK_CONVERSION   2
+#define TEMPORARY_OF(node)      (*(SYMBOL far *) (node)->w14)           /* where the value of a call is */
+int far pascal CAN_BE_ASSIGNED(EXPR value, TYPE type);
+char far *far pascal NAME_OF_CALLED(void);
+void far pascal WARN_TEMPORARY(void);
+EXPR far pascal PROMOTE_ARGUMENTS(EXPR arguments);
+EXPR far pascal CONVERT_ARGUMENTS(EXPR arguments);
+EXPR far pascal ADD_RESULT_ARGUMENT(TYPE type, EXPR arguments, SYMBOL place);
+EXPR far pascal MAKE_CALL(EXPR function, EXPR arguments);
+EXPR far pascal MAKE_POINTER_NEAR(EXPR pointer);
+EXPR far pascal REPORT_OVERLOADED_NAME(EXPR name);
+EXPR far pascal USE_MEMBER_NAME(EXPR name);     /* as a member of *this, or a static one */
+extern int CONVERSION_AMBIGUOUS;        /* set by FIND_CONVERSION, which has reported it */
+SYMBOL far pascal FIND_CONVERSION(TYPE to, int w10, TYPE from, int from_flags, int constructors, int report);
+EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
+EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
+void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
+EXPR far pascal sub_29_282B(int w14, EXPR value, EXPR wC, TYPE type, int qualifiers, int _ss *w6);
+SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
+void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
+
+/* base classes */
+extern int BASE_IS_VIRTUAL;             /* set by HAS_BASE and the two after it */
+int far pascal HAS_BASE(TYPE derived, TYPE base, int public_only);      /* public_only: and there is only one */
+int far pascal IS_ACCESSIBLE_BASE(TYPE derived, TYPE base);
+int far pascal IS_ONE_BASE(TYPE derived, TYPE base);
+int far pascal HAS_SEVERAL_BASES(TYPE type);            /* or virtual ones */
+int far pascal BASE_OFFSET(TYPE derived, TYPE base, int _ss *virtual_offset);   /* -1 after an error */
+EXPR far pascal CONVERT_TO_BASE(EXPR value, TYPE w10, TYPE base, int reference, int check_null);
+EXPR far pascal CONVERT_TO_DERIVED(EXPR value, TYPE type, int check_null);
+EXPR far pascal MAKE_MEMBER_PTR_CONVERSION(EXPR value, int offset, int virtual_offset);
+EXPR far pascal ADJUST_MEMBER_PTR(EXPR value, int offset, int virtual_offset, TYPE type);
+
 void far pascal NEED_FUNCTION(SYMBOL function);                         /* code is made for an inline function that is used as any other */
 void far pascal CHECK_PURE_CALL(EXPR call);
 

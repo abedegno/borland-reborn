@@ -1,17 +1,56 @@
 /* segment: 6 at 0000 */
 /* in BCC: 28 at 0000 */
 /* ASSIGN.C: converting a value to the type of the variable, parameter or cast that takes it, with the warnings for that */
+#define ASSIGN_C
 #include "TREES.H"
 #include "CPP.H"
 #include "TYPES.H"
 #include "EXPRPARS.H"
+#ifdef BCC
+#include "COMPILER.H"
+#include "DECL.H"
+#include "DIAG.H"
+#include "OPTIONS.H"
+extern int UNEVALUATED;
+#endif
 
 EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
 {
     TYPE old;
     int from, to;
+#ifdef BCC
+    TYPE written;
 
+    written = value->type;
+    if (CPLUSPLUS) {
+        if (value->op >= EOP_MEMBER_PTR)
+            return REPORT_OVERLOADED_NAME(value);
+        if (value->op == EOP_MEMBER_NAME) {
+            value = USE_MEMBER_NAME(value);
+            written = value->type;
+        }
+        if ((KIND_FLAGS[type->kind] & KF_POINTER) && (type->attributes & TA_REFERENCE)) {
+            if (value->flags & EF_IMPLICIT) {
+                EXPR inner = value->left.expr;
+
+                /* the address of what a reference stands for is the reference */
+                if (inner->op == EOP_DEREF) {
+                    inner = inner->left.expr;
+                    if ((KIND_FLAGS[inner->type->kind] & KF_POINTER) && (inner->type->attributes & TA_REFERENCE))
+                        value = inner;
+                }
+            }
+            UNEVALUATED++;
+            value = SIMPLIFY_EXPRESSION(value);
+            UNEVALUATED--;
+            goto simplified;
+        }
+    }
+#endif
     value = SIMPLIFY_EXPRESSION(value);
+#ifdef BCC
+simplified:
+#endif
     if (value->op == EOP_ERROR)
         return value;
     old = value->type;
@@ -32,9 +71,41 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
     switch (to) {
     case TK_VOID:
         return MAKE_NODE(EOP_CAST, type, value, 0);
+    case TK_STRUCT:
+#ifdef BCC
+        if (CPLUSPLUS) {
+            if (AS_STRUCT(type)->flags & STF_CONSTRUCTOR) {
+                SYMBOL symbol;
+                EXPR address;
+
+                if (written->kind == TK_ENUM) {
+                    value->type = old = written;
+                    value->kind = TK_ENUM;
+                }
+                symbol = FIND_CONVERSION(type, 0, old, value->flags, 1, 1);
+                if (CONVERSION_AMBIGUOUS)
+                    return MAKE_ERROR_NODE();
+                if (symbol && symbol->storage == SC_MEMBER && FUNCTION_KIND(symbol) == FK_CONVERSION)
+                    break;
+                symbol = NEW_TEMPORARY(type);
+                symbol->flags |= SYMF_USED;
+                address = ADDRESS_OF(MAKE_SYMBOL_NODE(symbol));
+                value = MAKE_CONSTRUCTOR_CALL(address, type, value, 1);
+                if (value->op == EOP_ERROR)
+                    return value;
+                value->flags |= 0x8080;
+                TEMPORARY_OF(value) = symbol;
+                if (type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_DESTRUCTOR))
+                    DESTROY_LATER(symbol, type);
+                return value;
+            }
+            if (from == TK_STRUCT)
+                break;
+        }
+        /* fall through */
+#endif
     case TK_ARRAY:
     case TK_FUNCTION:
-    case TK_STRUCT:
         return CPLUSPLUS ? REJECT_CONVERSION(value, type, explicit) : REPORT_EXPR_ERROR(MSG_INCOMPATIBLE_TYPES);
     case TK_NEAR_PTR:
     case TK_SEG_PTR:
@@ -42,6 +113,24 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
     case TK_HUGE_PTR:
         if (old->kind == TK_NEAR_PTR && old->more.base && to == TK_FAR_PTR)
             value = APPLY_BASED_POINTER(value);
+#ifdef BCC
+        if (value->kind == TK_FAR_PTR && !explicit)
+            value = MAKE_POINTER_NEAR(value);
+        if ((type->attributes & TA_REFERENCE) && explicit &&
+            !((KIND_FLAGS[old->kind] & KF_POINTER) && (old->attributes & TA_REFERENCE))) {
+            if (!IS_LVALUE(value))
+                return REJECT_CONVERSION(value, type, explicit);
+            if (value->kind == TK_STRUCT && value->type != type->target) {
+                SYMBOL conversion = FIND_CONVERSION(type, 0, old, value->flags, 1, 1);
+
+                if (CONVERSION_AMBIGUOUS)
+                    return MAKE_ERROR_NODE();
+                if (conversion)
+                    return CALL_CONVERSION(value, conversion);
+            }
+            value = ADDRESS_OF(value);
+        }
+#endif
         from = value->kind;
         old = value->type;
         if (value->op == EOP_CONST && value->left.number == 0 && (from != TK_NEAR_PTR || to != TK_FAR_PTR && to != TK_HUGE_PTR)) {
@@ -75,7 +164,40 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
                     goto reported;
                 }
             }
-            if (!POINTERS_COMPATIBLE(value, type, COMPARE_ASSIGN) && !explicit) {
+            if (!POINTERS_COMPATIBLE(value, type, COMPARE_ASSIGN)) {
+#ifdef BCC
+                if (CPLUSPLUS) {
+                    TYPE from_target = old->target, to_target = type->target;
+
+                    /* match: as if (...) {...} the program pushes to_target below from a register */
+                    if (!(from_target->kind == TK_STRUCT && to_target->kind == TK_STRUCT))
+                        ;
+                    else {
+                        if (HAS_BASE(from_target, to_target, 0)) {
+                            if (!IS_ACCESSIBLE_BASE(from_target, to_target) && (!explicit || !IS_ONE_BASE(from_target, to_target)))
+                                return REJECT_CONVERSION(value, type, explicit);
+                            value = CONVERT_TO_BASE(value, to_target, to_target, type->attributes & TA_REFERENCE, 1);
+                            if (value->type == type)
+                                return value;
+                            if (value->kind > type->kind) {
+                                if (type->kind < TK_FAR_PTR) {
+                                    if (!explicit)
+                                        return REJECT_CONVERSION(value, type, explicit);
+                                } else if (!explicit)
+                                    REPORT_WARNING(MSG_SUSPICIOUS_POINTER);
+                            }
+                            goto reported;
+                        }
+                        if (HAS_BASE(to_target, from_target, 0)) {
+                            if (!explicit || !IS_ONE_BASE(to_target, from_target) || BASE_IS_VIRTUAL)
+                                return REJECT_CONVERSION(value, type, explicit);
+                            return CONVERT_TO_DERIVED(value, type, 1);
+                        }
+                    }
+                }
+#endif
+                if (explicit)
+                    goto reported;
                 if (old->target->kind <= TK_UCHAR && type->target->kind <= TK_UCHAR && POINTER_KINDS_COMPATIBLE(old, type))
                     REPORT_WARNING(MSG_CHAR_SIGNS_MIXED);
                 else {
@@ -92,6 +214,95 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
             return value;
         }
         return CONVERT_EXPR_TO_TYPE(value, type);
+#ifdef BCC
+    case TK_MEMBER_PTR:
+        if (from == TK_MEMBER_PTR) {
+            int from_flags = AS_MEMBER_PTR(old)->flags, to_flags = AS_MEMBER_PTR(type)->flags;
+            TYPE from_target, to_target, from_owner, to_owner;
+
+            if ((from_flags & MPF_FAR) != (to_flags & MPF_FAR))
+                return REJECT_CONVERSION(value, type, explicit);
+            if ((from_flags & 3) != (to_flags & 3) && !explicit)
+                return REJECT_CONVERSION(value, type, explicit);
+            from_target = AS_MEMBER_PTR(old)->target;
+            to_target = AS_MEMBER_PTR(type)->target;
+            if (from_target->kind == TK_FUNCTION && to_target->kind == TK_FUNCTION) {
+                if (!SAME_MEMBER_FUNCTION(from_target, to_target))
+                    goto other_target;
+                if (!TYPES_COMPATIBLE(from_target->target, to_target->target, COMPARE_EXACTLY))
+                    goto other_target;
+            } else if (!TYPES_COMPATIBLE(from_target, to_target, COMPARE_EXACTLY)) {
+            other_target:
+                if (!explicit)
+                    return REJECT_CONVERSION(value, type, explicit);
+            }
+            from_owner = AS_MEMBER_PTR(old)->owner;
+            to_owner = AS_MEMBER_PTR(type)->owner;
+            if (AS_MEMBER_PTR(old)->bases > AS_MEMBER_PTR(type)->bases) {
+                struct {
+                    byte bases, flags;
+                } from_ptr;             /* match: as a plain byte this is kept in a register */
+
+                from_ptr.bases = AS_MEMBER_PTR(old)->bases;
+                /* bugs, only read in the code: the size is that of the class, but read from the pointer type, where it is a part of
+                   the address of the target, and nothing uses the new types */
+                if (AS_STRUCT(old)->size) {
+                    if (from_ptr.bases == BASES_VIRTUAL) {
+                        if (!(AS_STRUCT(from_owner)->flags & STF_VIRTUAL_BASES)) {
+                            NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, BASES_MULTIPLE, AS_MEMBER_PTR(old)->flags);
+                            goto bases_fit;
+                        }
+                    } else if (from_ptr.bases == BASES_MULTIPLE) {
+                        if (!HAS_SEVERAL_BASES(from_owner)) {
+                            NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, 1, AS_MEMBER_PTR(old)->flags);
+                            goto bases_fit;
+                        }
+                    }
+                }
+                if (!explicit)
+                    return REJECT_CONVERSION(value, type, explicit);
+            }
+        bases_fit:
+            if (from_owner == to_owner) {
+                if (value->op == EOP_MEMBER_PTR_CONST) {
+                    value->type = type;
+                    return value;
+                }
+                value = MAKE_MEMBER_PTR_CONVERSION(value, 0, 0);
+                value->type = type;
+                return value;
+            }
+            if (HAS_BASE(to_owner, from_owner, 1)) {
+                int virtual_offset;
+                int offset = BASE_OFFSET(to_owner, from_owner, (int _ss *) &virtual_offset);
+
+                if (offset == -1)
+                    return MAKE_ERROR_NODE();
+                switch (AS_MEMBER_PTR(type)->bases) {
+                case 1:
+                    if (offset && from_target->kind == TK_FUNCTION)
+                        return REJECT_CONVERSION(value, type, explicit);
+                    /* fall through */
+                case BASES_MULTIPLE:
+                    if (virtual_offset)
+                        return REJECT_CONVERSION(value, type, explicit);
+                }
+                return ADJUST_MEMBER_PTR(value, offset, virtual_offset, type);
+            }
+            if (!explicit)
+                return REJECT_CONVERSION(value, type, explicit);
+            if (HAS_BASE(from_owner, to_owner, 1)) {
+                int virtual_offset;
+                int offset = BASE_OFFSET(from_owner, to_owner, (int _ss *) &virtual_offset);
+
+                if (offset == -1)
+                    return MAKE_ERROR_NODE();
+                return ADJUST_MEMBER_PTR(value, -offset, -virtual_offset, type);
+            }
+        } else if (value->op == EOP_CONST && value->left.number == 0)
+            return MAKE_MEMBER_PTR_CONSTANT(type, 0, 0, 0, 0, 0);
+        return REJECT_CONVERSION(value, type, explicit);
+#endif
     }
     switch (from) {
     case TK_LONG:
@@ -122,7 +333,21 @@ EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
     case TK_VOID:
         return REPORT_EXPR_ERROR(MSG_VOID_VALUE);
     case TK_STRUCT:
+#ifdef BCC
+        if (CPLUSPLUS) {
+            SYMBOL conversion = FIND_CONVERSION(type, 0, old, value->flags, 0, 1);
+
+            if (CONVERSION_AMBIGUOUS)
+                return MAKE_ERROR_NODE();
+            if (conversion)
+                return CALL_CONVERSION(value, conversion);
+        }
+#endif
         return CPLUSPLUS ? REJECT_CONVERSION(value, type, explicit) : REPORT_EXPR_ERROR(MSG_INCOMPATIBLE_TYPES);
+#ifdef BCC
+    case TK_MEMBER_PTR:
+        return REJECT_CONVERSION(value, type, explicit);
+#endif
     }
     return CONVERT_EXPR_TO_TYPE(value, type);
 }
@@ -174,8 +399,12 @@ int far pascal POINTERS_COMPATIBLE(EXPR value, TYPE type, byte strict)
     return TYPES_COMPATIBLE(from->target, type->target, strict);
 }
 
-/* C++: here the compiler would look for a conversion function of a class */
+#ifdef BCC
+#include "ASSIGN.INC"
+#else
+/* C++: the compiler writes the names of both types here */
 EXPR far pascal REJECT_CONVERSION(EXPR value, TYPE type, int explicit)
 {
     return REPORT_EXPR_ERROR(MSG_INCOMPATIBLE_TYPES);
 }
+#endif
