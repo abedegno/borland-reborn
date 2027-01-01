@@ -37,6 +37,9 @@ struct Expansion {
     SYMBOL template;                    /* Ch: the name of the template */
     char w10[6];
     struct Expansion far *outer;        /* 16h */
+    byte b1A;                           /* 1Ah: 0 when its functions are made only when they are needed (probably) */
+    char w1B[2];
+    byte needs_members;                 /* 1Dh: a constructor is used, and the virtual functions are needed (probably) */
 };
 extern struct Expansion far *CURRENT_EXPANSION;
 
@@ -156,7 +159,9 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
 extern int TEMPLATE_MAY_MATCH;          /* 7CC6: DECLARE_CPP_FUNCTION found a template of this name (probably) */
 #endif
 void far pascal sub_3_4501(SYMBOL function);
+#ifndef INLINEBD_C
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
+#endif
 /* a variable with a destructor, in a list */
 void far *far pascal ADD_DESTRUCTION(SYMBOL variable, TYPE type, long offset, void far *list);  /* 17:0387 */
 extern void far *FILE_DESTRUCTORS;   /* 60EA */
@@ -190,8 +195,16 @@ int far pascal RETURNED_IN_MEMORY(TYPE type);
 #include "FUNCSTAT.H"
 
 /* more than 0 while the compiler reads a body inside something else; an error ends only this (templates, probably) */
-extern int NESTED_BODIES;
-extern byte NESTED_BODY_FAILED;
+struct NestedBody {
+    byte failed;
+    byte this_is_null;                  /* 1h: of a constructor that is expanded: it gets the memory itself */
+    EXPR value;                         /* 2h: of the local declaration that was read last: what gives its variables their values */
+};
+#ifndef INLINEBD_C
+extern unsigned NESTED_BODIES;
+extern struct NestedBody NESTED_BODY;
+#endif
+#define NESTED_BODY_FAILED NESTED_BODY.failed
 extern EXPR (far pascal *SIMPLIFY_HOOK)(EXPR value);
 EXPR far pascal SIMPLIFY_NOTHING(EXPR value);   /* this one from the first error on */
 

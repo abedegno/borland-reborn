@@ -117,7 +117,9 @@ struct FunctionSymbol {
 
 /* classes whose inline functions are read when the outermost class is complete */
 struct WaitingClass { struct WaitingClass far *next; struct ClassState state; };
+#ifndef INLINEBD_C
 extern struct WaitingClass far *WAITING_CLASSES;        /* 7C78 */
+#endif
 
 extern struct FriendFunction far *FRIEND_FUNCTIONS;     /* 7CA6 */
 #define FRIEND_CLASSES  (*(struct ClassList far *near *) FUNCTION_STATE.w25)    /* those of the present function */
@@ -133,7 +135,7 @@ extern SYMBOL INIT_OBJECT;              /* 6002 */
 extern int INIT_FLAGS;                  /* 6006 */
 
 /* expressions that are kept: temporaries are numbered */
-extern int TEMPORARY_COUNT;             /* 7F94: how many the expression has so far */
+extern unsigned TEMPORARY_COUNT;             /* 7F94: how many the expression has so far */
 
 #define CONVERSION_NAME KEYWORDS[TOK_OPERATOR_CONVERSION]
 #define TOK_OPERATOR_CONVERSION 0x3B    /* only for the name of these functions */
@@ -287,7 +289,7 @@ EXPR far pascal MAKE_NAMED_CONSTANT(SYMBOL symbol);                     /* 24:05
 void far pascal INITIALIZE_BY(EXPR call, struct Temporary far *older);  /* 24:06BD */
 void far pascal KEEP_INLINE_BODY(SYMBOL function);                      /* 42:0990 */
 void far pascal READ_INLINE_BODY(SYMBOL function);                      /* 42:11FA */
-EXPR far pascal MAKE_BODY(SYMBOL function, EXPR arguments);             /* 42:1DC2: of one that the program does not define */
+EXPR far pascal MAKE_BODY(SYMBOL function, EXPR pointer);              /* 42:1DC2: of one that the program does not define; POINTER to the object */
 void far pascal READ_WAITING_CLASSES(void);                             /* 42:1F07 */
 void far pascal DECLARE_VTABLE(TYPE type);                              /* 44:0000 */
 
@@ -356,6 +358,12 @@ void far pascal PARSE_ACCESS_DECLARATION(void);         /* 39:0348: Base::member
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);                       /* 43:0000: the member that is the pointer to virtual functions */
 EXPR far pascal ADD_DEFAULT_ARGUMENTS(EXPR arguments, struct Param far *param);                 /* 29:5988 */
 NAME far pascal NEW_HIDDEN_NAME(void);                                  /* 32:0C1E */
+#define OPF_IN_EXPRESSION 0x04                          /* it can be a part of an expression */
+/* names of the hidden parameters; a program cannot have them */
+#define MAKE_VIRTUAL_NAME KEYWORDS[TOK_VIRTUAL]         /* of a constructor: not 0 when another one has made the virtual bases already */
+#define DESTRUCTOR_FLAGS_NAME KEYWORDS[TOK_DELETE]      /* of a destructor: DTF_... */
+#define DTF_DELETE      1               /* the memory is given back */
+#define DTF_VIRTUAL_BASES 2             /* the virtual bases are destroyed too */
 /* the first parameter of sub_29_282B: what the value is for */
 #define FOR_VARIABLE    0
 #define FOR_ARGUMENT    1
@@ -364,4 +372,16 @@ NAME far pascal NEW_HIDDEN_NAME(void);                                  /* 32:0C
 /* Expr.flags: EF_RESULT_OBJECT is in CPPEXPR.H */
 #define EF_NEW_POINTER  0x0800          /* the result of operator new */
 #define EF_COPY_ARGUMENT 0x1000         /* a const object as the argument of its class's constructor, which has an X(const X&) */
+#ifndef INLINEBD_C
+extern struct WaitingClass far *LAST_WAITING_CLASS;     /* 7C74 */
+#endif
+#define FNF_FROM_TEMPLATE 0x1000        /* FunctionSymbol.flags: it was made from a template, and body is its struct Expansion */
+/* -- added by part C: functions that the compiler makes -- */
+/* bodies of constructors and destructors (segment 44). as_expression: of a function that is expanded inline; otherwise the calls
+   become blocks of the function that is being read, and the result is 0 */
+EXPR far pascal SET_VTABLE_POINTERS(SYMBOL this_symbol, TYPE type);     /* 44:031F */
+EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int made_by_compiler);        /* 44:1071; reads what stands after : */
+EXPR far pascal DESTROY_MEMBERS_AND_BASES(TYPE type, int as_expression);        /* 44:1C0E */
+EXPR far pascal MAKE_ASSIGNMENT_BODY(void);                             /* 44:218A: of the present function */
+EXPR far pascal MAKE_COPY_CONSTRUCTOR_BODY(void);                       /* 44:279B */
 #endif

@@ -1672,7 +1672,7 @@ EXPR far pascal CONVERT_TO_BASE(EXPR value, TYPE over, TYPE base, int qualifiers
         not_null = 1;
         check_null = 0;
     } else if (value->op == EOP_AUTO && value->left.symbol == FUNCTION_STATE.this_symbol &&
-               (!FUNCTION_STATE.in_constructor && !FUNCTION_STATE.in_destructor || FUNCTION_STATE.w2F)) {
+               (!FUNCTION_STATE.in_constructor && !FUNCTION_STATE.in_destructor || FUNCTION_STATE.has_this)) {
         not_null = 1;
         check_null = 0;
     }

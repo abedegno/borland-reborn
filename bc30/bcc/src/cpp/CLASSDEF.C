@@ -108,13 +108,8 @@
 #define ACCESS_OF(member) (AS_MEMBER(member)->flags & ACCESS_BITS)
 /* the first parameter that the program passes */
 #define SKIP_HIDDEN(param) while (param && param->qualifiers & PARAM_HIDDEN) param = param->next
-/* the names of parameters that the compiler adds */
-#define VIRTUAL_BASES_NAME KEYWORDS[TOK_VIRTUAL]
-#define DELETE_IT_NAME  KEYWORDS[TOK_DELETE]
 /* a count and the byte that allows the word, which are saved together */
 #define WITH_ALLOWED(count) (*(int near *) &(count))
-/* WAITING_CLASSES is the first one */
-#define LAST_WAITING_CLASS (*(struct WaitingClass far *near *) &LIST_7C74.last)
 
 /* with -b- an enumeration is a byte, and a local variable of it has a word for itself */
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
@@ -1733,7 +1728,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         CLASS_STATE.has_destructor = 1;
         CLASS_STATE.flags |= STF_DESTRUCTOR;
         type->target = VOID_TYPE;
-        ADD_FIRST_PARAMETER(type, DELETE_IT_NAME, BASIC_TYPES[TK_SHORT]);
+        ADD_FIRST_PARAMETER(type, DESTRUCTOR_FLAGS_NAME, BASIC_TYPES[TK_SHORT]);
         break;
     case NAME_CONSTRUCTOR:
         if (!CLASS_STATE.no_type_given)
@@ -1755,7 +1750,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         CLASS_STATE.flags |= STF_CONSTRUCTOR_RUNS | STF_NOT_PUBLIC | STF_CONSTRUCTOR;
         CLASS_STATE.has_constructor = 1;
         if (CLASS_STATE.flags & STF_VIRTUAL_BASES)
-            ADD_FIRST_PARAMETER(type, VIRTUAL_BASES_NAME, BASIC_TYPES[TK_SHORT]);
+            ADD_FIRST_PARAMETER(type, MAKE_VIRTUAL_NAME, BASIC_TYPES[TK_SHORT]);
         break;
     }
     if (!(member_flags & FNF_STATIC))
@@ -2624,14 +2619,14 @@ static void near pascal FINISH_CLASS(void)
         if (make_constructor) {
             made = MAKE_BUILTIN_TYPE(0, CLASS_STATE.this_types[0], (TYPE) 0);
             if (flags & STF_VIRTUAL_BASES)
-                ADD_FIRST_PARAMETER(made, VIRTUAL_BASES_NAME, BASIC_TYPES[TK_SHORT]);
+                ADD_FIRST_PARAMETER(made, MAKE_VIRTUAL_NAME, BASIC_TYPES[TK_SHORT]);
             ADD_FIRST_PARAMETER(made, KEYWORDS[TOK_THIS], CLASS_STATE.this_types[0]);
             ADD_MADE_FUNCTION(CONSTRUCTOR_NAME, made, FK_CONSTRUCTOR, MADE_CONSTRUCTOR, can_construct);
         }
         if (make_copy) {
             made = MAKE_BUILTIN_TYPE(0, CLASS_STATE.this_types[0], REFERENCE_TO_CLASS(copy_of_const), (TYPE) 0);
             if (flags & STF_VIRTUAL_BASES)
-                ADD_FIRST_PARAMETER(made, VIRTUAL_BASES_NAME, BASIC_TYPES[TK_SHORT]);
+                ADD_FIRST_PARAMETER(made, MAKE_VIRTUAL_NAME, BASIC_TYPES[TK_SHORT]);
             ADD_FIRST_PARAMETER(made, KEYWORDS[TOK_THIS], CLASS_STATE.this_types[0]);
             ADD_MADE_FUNCTION(CONSTRUCTOR_NAME, made, FK_CONSTRUCTOR, MADE_COPY_CONSTRUCTOR, can_copy);
         }
@@ -2645,7 +2640,7 @@ static void near pascal FINISH_CLASS(void)
             inherited = FIND_CLASS_MEMBER(DESTRUCTOR_NAME, 0, type, 0);
             if (inherited && AS_MEMBER(inherited)->virtual_index)
                 made->mode = inherited->type->mode;
-            ADD_FIRST_PARAMETER(made, DELETE_IT_NAME, BASIC_TYPES[TK_SHORT]);
+            ADD_FIRST_PARAMETER(made, DESTRUCTOR_FLAGS_NAME, BASIC_TYPES[TK_SHORT]);
             ADD_FIRST_PARAMETER(made, KEYWORDS[TOK_THIS], CLASS_STATE.this_types[0]);
             ADD_MADE_FUNCTION(DESTRUCTOR_NAME, made, FK_DESTRUCTOR, MADE_DESTRUCTOR, can_destroy);
         }

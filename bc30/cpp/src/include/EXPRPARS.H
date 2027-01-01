@@ -3,13 +3,15 @@
 #define EXPRPARS_H
 
 /* EXPRPARS.C. What ends an expression, besides what cannot be a part of it: */
-#define EXPR_ANY        0
-#define EXPR_ARGUMENTS  1               /* nothing more; but each comma makes a list of arguments */
-#define EXPR_NO_COMMA   2
-#define EXPR_TO_COLON   3
-#define EXPR_DIRECTIVE  4               /* the end of the line */
-#define EXPR_TEMPLATE   5               /* , or > */
-EXPR far pascal PARSE_EXPRESSION(int mode);     /* 0 after a mistake; in C++ an error node */
+enum ExprMode {
+    EXPR_ANY,
+    EXPR_ARGUMENTS,                     /* nothing more; but each comma makes a list of arguments */
+    EXPR_NO_COMMA,
+    EXPR_TO_COLON,
+    EXPR_DIRECTIVE,                     /* the end of the line */
+    EXPR_TEMPLATE                       /* , or > */
+};
+EXPR far pascal PARSE_EXPRESSION(enum ExprMode mode);     /* 0 after a mistake; in C++ an error node */
 EXPR far pascal PARSE_UNARY(int context);
 #ifdef BCC
 EXPR far pascal PARSE_EXPRESSION_FOR(byte mode, TYPE wanted);   /* the type chooses an overloaded function */
