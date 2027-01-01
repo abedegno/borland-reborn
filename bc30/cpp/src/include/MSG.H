@@ -156,4 +156,9 @@
 #define MSG_NO_RESULT           0x160    /* Function should return a value */
 #define MSG_OVERLOAD_OBSOLETE   0x162    /* overload is now unnecessary and obsolete */
 #define MSG_DECLARE_BEFORE_PROTOTYPE 0x166    /* Declare '%s' prior to use in prototype */
+#define MSG_ASM_TOO_LONG        0x1E    /* Assembler statement too long */
+#define MSG_INVALID_DOT         0x31    /* Invalid use of dot */
+#define MSG_COMPOUND_NOT_CLOSED 0x67    /* Compound statement missing } */
+#define MSG_ASM_NOT_ALLOWED     0xC5    /* Inline assembly not allowed */
+#define MSG_UNKNOWN_INSTRUCTION 0x144   /* Unknown assembler instruction */
 #endif

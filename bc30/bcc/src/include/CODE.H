@@ -309,7 +309,7 @@ SYMBOL far pascal GET_STRING_SYMBOL(void);                      /* 40:02AE */
 int far pascal IS_OPERATOR_DELETE(SYMBOL symbol);               /* 40:02E6 */
 int far pascal IS_MEMBER(SYMBOL symbol);                        /* 40:031E */
 int far pascal IS_STATIC_MEMBER(SYMBOL symbol);                  /* 40:035B */
-TYPE far pascal POINTED_TYPE(TYPE type);                       /* 40:0336: what a pointer goes to, or the elements of an array */
+TYPE far pascal TARGET_TYPE(TYPE type);                       /* 40:0336: what a pointer goes to, or the elements of an array */
 
 /* Type.mode of a function */
 #define CALL_KIND_CDECL     0
@@ -448,7 +448,7 @@ void far pascal CLOSE_CODE_FRAGMENT(void);
 void far pascal START_NEXT_FRAGMENT(void);
 void far pascal ADD_FIXUP(unsigned kind, SYMBOL target);
 void far pascal OBJ_ENTER_SCOPE(void);
-void far pascal OBJ_LEAVE_SCOPE(SYMBOL symbol);
+void far pascal OBJ_LEAVE_SCOPE(SCOPE scope);
 void far pascal OBJ_DEFINE_LOCAL_LABEL(unsigned block);
 void far pascal ADD_JUMP(unsigned jump, unsigned block, int is_short);
 void far pascal DEFINE_LABEL(unsigned block);
@@ -527,7 +527,7 @@ extern void (far pascal *ENTER_DEBUG_SCOPE)(void);                              
 extern void (far pascal *LEAVE_DEBUG_SCOPE)(unsigned long position);            /* 8446 */
 extern void (far pascal *EMIT_LOAD_DGROUP)(byte reg);                           /* 844A */
 extern void (far pascal *END_FUNCTION)(void);                                   /* 844E */
-void far pascal EMIT_LOCALS_DEBUG(void);              /* the variables for the debugger, in assembler text (2.0) */
+void far pascal EMIT_PARAMETERS_DEBUG(void);              /* the variables for the debugger, in assembler text (2.0) */
 void far pascal MARK_ASSIGNED(SYMBOL symbol);     /* sets SYMF_ASSIGNED */
 void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);         /* its place in the stack, in Symbol.value */
 

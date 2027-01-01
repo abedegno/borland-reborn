@@ -374,8 +374,8 @@ known_with_body:
                 REPORT_NAME_ERROR(MSG_REDECLARED_TYPE, name);
         }
         if (BROWSER_INFO && !NESTED_BODIES) {
-            symbol->w1A = file;
-            symbol->w1C = line;
+            symbol->defined_file = file;
+            symbol->defined_line = line;
         }
     } else {
         type = NEW_STRUCT_TYPE(flags);

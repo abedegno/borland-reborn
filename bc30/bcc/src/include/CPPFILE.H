@@ -24,7 +24,7 @@
 void far pascal PARSE_EXTERNAL_DECLARATION(void);
 void far pascal PARSE_ASM(void);                        /* after asm, outside of functions as well */
 void far pascal FINISH_CPP_FILE(void);                  /* inline functions, initializers and tables that are still missing */
-void far pascal BEGIN_DEBUG_LINES(void);                /* (the name is a guess) */
+void far pascal BEGIN_DEBUG_INFO(void);                /* (the name is a guess) */
 SYMBOL far pascal NEW_SYMBOL(NAME name, byte storage, TYPE type, int segment, unsigned flags, SCOPE scope);
 
 extern int HEADER_LOADED;               /* precompiled headers were used */

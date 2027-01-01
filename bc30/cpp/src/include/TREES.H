@@ -113,10 +113,10 @@ struct Symbol {
     TYPE type;                          /* Eh */
     SYMBOL all_next;                    /* 12h: in ALL_SYMBOLS */
     int value;                          /* 16h: a number, or the offset in the stack or the segment */
-#ifdef BCC                              /* from w1A on everything is 4 bytes further on */
+#ifdef BCC                              /* from defined_file on everything is 4 bytes further on */
 #define uses segment
     int segment;                        /* 18h: of a parameter how often it is used, of anything else its segment */
-    int w1A, w1C;                       /* the source file (0 none) and the line where it is defined, for a browser: -R */
+    int defined_file, defined_line;     /* the source file (0 none) and the line where it is defined, for a browser: -R */
 #else
     int uses;                           /* 18h */
 #endif
@@ -144,7 +144,7 @@ struct Symbol {
 #define SYMF_ADDRESSED  0x100
 #define SYMF_SIZE_UNKNOWN 0x800         /* probably: it was declared when its type had no size */
 #define SYMF_PASCAL     0x400
-#define SYMF_REFERENCE_RESULT 0x1000    /* of a function type with TA_REFERENCE */
+#define SYMF_EXPORT     0x1000          /* _export; in the type of a function it is the bit TA_REFERENCE */
 #define SYMF_FASTCALL   0x2000
 #define SYMF_COMMON     0x4000          /* in a segment of its own, which several files can have */
 #define SYMF_NAMELESS   0x8000

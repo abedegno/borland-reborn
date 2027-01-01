@@ -4,7 +4,7 @@
    types, the symbols and the scopes. With -S they come out as ?debug C.
    A type is written once, after the types that it consists of, and gets a number, which is in Type.debug_id from then on; those of
    the basic types are fixed. The members of structures and enumerations are numbered too, and a type says which is its first. But
-   the records with members are only written at the end (EMIT_PENDING_CLASSES): EMIT_DEBUG_TYPE counts the members, and puts the type
+   the records with members are only written at the end (EMIT_PENDING_MEMBERS): EMIT_DEBUG_TYPE counts the members, and puts the type
    on a list. So both functions that write members can also just count.
    A class that is used in a function, and is not declared there, is not written at once: DEBUG_ELSEWHERE in its number says so, and
    it is written with the symbols of the scope that has it, or of the file. */
@@ -78,7 +78,7 @@ static byte MEMBER_KINDS[] = { TDM_METHOD, TDM_METHOD, TDM_CONVERSION, TDM_CONST
 
 #define SCOPE_CLASS     1                /* Scope.kind; COMPILER.H has the others */
 
-SYMBOL far pascal FIND_THIS_SYMBOL(TYPE type);          /* 43:0000: the pointer to virtual functions (the name is wrong) */
+SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);          /* 43:0000: the pointer to virtual functions */
 int far pascal DEBUG_REGISTER_CODE(char number);
 extern NAME THIS_NAME, RESULT_POINTER_NAME, TEMPLATE_NAME;
 
@@ -93,12 +93,12 @@ static void near pascal OBJ_SPLIT_RECORD(unsigned class)
 }
 
 /* where the symbol is defined; only known with -R */
-void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol)
+void far pascal OBJ_PUT_DEFINITION_PLACE(SYMBOL symbol)
 {
     int file, line;
 
-    file = symbol->w1A;
-    line = symbol->w1C;
+    file = symbol->defined_file;
+    line = symbol->defined_line;
     OBJ_PUT_INDEX(file);
     if (file)
         OBJ_PUT_WORD(line);
@@ -133,13 +133,13 @@ static int near pascal PUT_STATIC_SYMBOL(SYMBOL symbol)
         if (CPLUSPLUS && symbol->storage != SC_MEMBER && NEXT_OVERLOAD(symbol))
             return 0;
         if (symbol->flags & SYMF_ASSIGNED)              /* its body is here */
-            flags |= CALL_KIND_LETTERS[type->mode];
+            flags |= FRAME_FLAGS[type->mode];
     }
     OBJ_PUT_SYMBOL_NAME(symbol);
     OBJ_PUT_INDEX(type->debug_id);
     OBJ_PUT_BYTE(flags);
     PUT_STATIC_ADDRESS(symbol);
-    OBJ_PUT_SYMBOL_PLACE(symbol);
+    OBJ_PUT_DEFINITION_PLACE(symbol);
     return 1;
 }
 
@@ -333,7 +333,7 @@ static int near pascal EMIT_ENUM_CONSTANTS(TYPE type, int write)
 }
 
 /* a scope begins here in the code */
-void far pascal OBJ_FRAGMENT_LABEL(unsigned offset)
+void far pascal EMIT_SCOPE_START(unsigned offset)
 {
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(COM_SCOPE_START);
@@ -354,7 +354,7 @@ static void near pascal EMIT_SCOPE_END(void)
 }
 
 /* the scope ends here: its symbols */
-void far pascal OBJ_FRAGMENT_NODE(SCOPE scope)
+void far pascal EMIT_SCOPE_SYMBOLS(SCOPE scope)
 {
     SYMBOL symbol;
     enum StorageClass storage;
@@ -452,7 +452,7 @@ void far pascal OBJ_FRAGMENT_NODE(SCOPE scope)
             OBJ_PUT_BYTE(TDS_TAG);
             break;
         }
-        OBJ_PUT_SYMBOL_PLACE(symbol);
+        OBJ_PUT_DEFINITION_PLACE(symbol);
     }
     if (count > 1)
         OBJ_WRITE_RECORD(OMF_COMENT);
@@ -489,11 +489,11 @@ static void near pascal PUT_PARAMETERS(struct Param far *param, SYMBOL symbol)
     else
         OBJ_PUT_BYTE(TDS_PARAMETER | TDS_FRAME);
     OBJ_PUT_WORD(symbol->value);
-    OBJ_PUT_SYMBOL_PLACE(symbol);
+    OBJ_PUT_DEFINITION_PLACE(symbol);
 }
 
 /* the parameters of the function in work, and its name when it is a member */
-void far pascal EMIT_LOCALS_DEBUG(void)
+void far pascal EMIT_PARAMETERS_DEBUG(void)
 {
     struct Param far *params, far *param;
     SYMBOL symbol;
@@ -622,7 +622,7 @@ void far pascal EMIT_MODULE_DEBUG(void)
                 OBJ_PUT_WORD(SYMBOL_LONG(symbol) & 0xFFFFL);
                 OBJ_PUT_WORD(SYMBOL_LONG(symbol) >> 16);
             }
-            OBJ_PUT_SYMBOL_PLACE(symbol);
+            OBJ_PUT_DEFINITION_PLACE(symbol);
         }
     }
     for (symbol = ALL_SYMBOLS; symbol; symbol = NEXT_IN_FILE(symbol)) {
@@ -639,7 +639,7 @@ void far pascal EMIT_MODULE_DEBUG(void)
             OBJ_PUT_INDEX(type->debug_id);
             OBJ_PUT_BYTE(TDS_TAG);
             opened = 1;
-            OBJ_PUT_SYMBOL_PLACE(symbol);
+            OBJ_PUT_DEFINITION_PLACE(symbol);
         }
     }
     if (opened)
@@ -647,7 +647,7 @@ void far pascal EMIT_MODULE_DEBUG(void)
 }
 
 /* the members of all types that were written so far */
-void far pascal EMIT_PENDING_CLASSES(void)
+void far pascal EMIT_PENDING_MEMBERS(void)
 {
     if (OPTION_DEBUG) {
         while (FIRST_PENDING) {
@@ -687,7 +687,7 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
                 OBJ_PUT_WORD(COM_EXTERN);
                 OBJ_PUT_SYMBOL_NAME(symbol);
                 OBJ_PUT_INDEX(symbol->type->debug_id);
-                OBJ_PUT_SYMBOL_PLACE(symbol);
+                OBJ_PUT_DEFINITION_PLACE(symbol);
                 OBJ_WRITE_RECORD(OMF_COMENT);
             }
             break;
@@ -703,10 +703,10 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
             OBJ_PUT_SYMBOL_NAME(symbol);
             OBJ_PUT_INDEX(symbol->type->debug_id);
             if (symbol->type->kind == TK_FUNCTION && symbol->flags & SYMF_ASSIGNED)
-                OBJ_PUT_BYTE(CALL_KIND_LETTERS[symbol->type->mode]);
+                OBJ_PUT_BYTE(FRAME_FLAGS[symbol->type->mode]);
             else
                 OBJ_PUT_BYTE(0);
-            OBJ_PUT_SYMBOL_PLACE(symbol);
+            OBJ_PUT_DEFINITION_PLACE(symbol);
             OBJ_WRITE_RECORD(OMF_COMENT);
             break;
         case SC_TAG:
@@ -782,8 +782,8 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
                 OBJ_PUT_WORD(COM_PUBLIC);
                 OBJ_PUT_SYMBOL_NAME(member);
                 OBJ_PUT_INDEX(function->debug_id);
-                OBJ_PUT_BYTE(CALL_KIND_LETTERS[function->mode]);
-                OBJ_PUT_SYMBOL_PLACE(member);
+                OBJ_PUT_BYTE(FRAME_FLAGS[function->mode]);
+                OBJ_PUT_DEFINITION_PLACE(member);
                 OBJ_WRITE_RECORD(OMF_COMENT);
             }
         }
@@ -800,7 +800,7 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
         OBJ_PUT_NAME(symbol->name->text);
         OBJ_PUT_INDEX(symbol->type->debug_id);
         OBJ_PUT_BYTE(TDS_TYPEDEF);
-        OBJ_PUT_SYMBOL_PLACE(symbol);
+        OBJ_PUT_DEFINITION_PLACE(symbol);
     }
     for (symbol = ALL_SYMBOLS; symbol; symbol = NEXT_IN_FILE(symbol)) {
         if (symbol->storage != SC_TAG)
@@ -814,7 +814,7 @@ void far pascal EMIT_GLOBALS_DEBUG(void)
         OBJ_PUT_NAME(symbol->name->text);
         OBJ_PUT_INDEX(symbol->type->debug_id);
         OBJ_PUT_BYTE(TDS_TAG);
-        OBJ_PUT_SYMBOL_PLACE(symbol);
+        OBJ_PUT_DEFINITION_PLACE(symbol);
     }
     if (opened)
         OBJ_WRITE_RECORD(OMF_COMENT);
@@ -945,7 +945,7 @@ static void near pascal PUT_CLASS(TYPE type, int first_member, int bases)
     OBJ_PUT_BYTE(0);
     OBJ_PUT_INDEX(CLASS_NUMBER(type));
     if (AS_STRUCT(type)->flags & STF_VIRTUAL)
-        OBJ_PUT_WORD(FIND_THIS_SYMBOL(type)->value);
+        OBJ_PUT_WORD(FIND_VTABLE_POINTER(type)->value);
     else
         OBJ_PUT_WORD(0);
     OBJ_PUT_INDEX(first_member);
@@ -1168,7 +1168,7 @@ declared_here:
 }
 
 /* a new file */
-void far pascal BEGIN_DEBUG_LINES(void)
+void far pascal BEGIN_DEBUG_INFO(void)
 {
     MEMBER_COUNT = 0;
     NEXT_DEBUG_TYPE = FIRST_TYPE_ID;

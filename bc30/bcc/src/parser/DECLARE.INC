@@ -248,7 +248,7 @@ static void near pascal DEFINE_FUNCTION(enum StorageClass storage, TYPE type, in
     symbol = DECLARE_SYMBOL(LAST_DECLARATION.name, GLOBAL_SCOPE, 0, storage, type, CODE_SEGMENT,
                             flags | SYMF_ASSIGNED | SYMF_IN_NEAR_SEGMENT);
     if (type->attributes & TA_REFERENCE)
-        symbol->flags |= SYMF_REFERENCE_RESULT;
+        symbol->flags |= SYMF_EXPORT;
     FUNCTION_STATE.result = type->target;
     FUNCTION_STATE.name = symbol->name->text;
     saveregs = 0;
@@ -485,7 +485,7 @@ void far pascal PARSE_DECLARATORS(byte storage, TYPE base, byte place)
                 symbol = DECLARE_SYMBOL(LAST_DECLARATION.name, CURRENT_SCOPE, 0, used_storage, type, -1,
                                         more_flags | in_register | flags);
             if (type->attributes & TA_REFERENCE)
-                symbol->flags |= SYMF_REFERENCE_RESULT;
+                symbol->flags |= SYMF_EXPORT;
             if (TOKEN.kind == TOK_COMMA) {
                 NEXT_TOKEN();
                 continue;
@@ -644,8 +644,8 @@ defined:
             symbol = DECLARE_SYMBOL(LAST_DECLARATION.name, CURRENT_SCOPE, 0, used_storage, type, segment, more_flags);
             if (BROWSER_INFO && !NESTED_BODIES &&
                 (more_flags & (SYMF_ASSIGNED | SYMF_SIZE_UNKNOWN) || used_storage == SC_TYPEDEF || used_storage == SC_GLOBAL)) {
-                symbol->w1A = SOURCE_FILE_NUMBER();
-                symbol->w1C = MESSAGE_LINE;
+                symbol->defined_file = SOURCE_FILE_NUMBER();
+                symbol->defined_line = MESSAGE_LINE;
             }
         }
         type = symbol->type;

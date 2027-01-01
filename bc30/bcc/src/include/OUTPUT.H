@@ -82,7 +82,7 @@ void far pascal FREE_EXPRESSIONS(void);                 /* 40:0000: the memory o
 void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);   /* 40:0146 */
 void far pascal SET_SYMBOL_SEGMENT(SYMBOL symbol, int segment); /* 40:0193 */
 void far pascal WRITE_DEBUG_BYTES(int count);           /* 40:0A49: a record as ?debug C, for TASM */
-void far pascal WRITE_OBJ_SYMBOLS(unsigned first_string);       /* 40:108B */
+void far pascal WRITE_OBJ_SYMBOLS(int first_string);    /* 40:108B */
 
 /* OMFWRITE.C: a record is put together in the buffer that the lexer uses for names and numbers */
 extern char NUMBER_TEXT[];
@@ -139,7 +139,7 @@ struct OutputHooks {
     void (far pascal *add_line_number)(unsigned file, unsigned line);
     void (far pascal *emit_instruction)(int insn);
     void (far pascal *enter_scope)(void);
-    void (far pascal *leave_scope)(SYMBOL symbol);   /* 30h */
+    void (far pascal *leave_scope)(SCOPE scope);   /* 30h */
     void (far pascal *load_data_segment)(byte reg);
     void (far pascal *end_proc)(void);
     void (far pascal *define_label)(unsigned label);
@@ -170,7 +170,7 @@ extern char far *OUTPUT_NAME;           /* 64F0: of the file */
 char far *far pascal REGISTER_NAME(char number, char type);     /* SEGNAMES.C */
 void far pascal EMIT_HEX_BYTE(int value);
 void far pascal ASM_ENTER_SCOPE(void);
-void far pascal ASM_LEAVE_SCOPE(SYMBOL symbol);
+void far pascal ASM_LEAVE_SCOPE(SCOPE scope);
 void far pascal ASM_DEFINE_LABEL(unsigned label);
 void far pascal ASM_ADD_JUMP(int jump, unsigned target, int fixed);
 void far pascal ASM_THIS_ADJUST_THUNK(SYMBOL thunk, SYMBOL function, int adjustment, int is_far, int this_offset);
@@ -223,14 +223,34 @@ void far pascal OBJ_PUT_INSTRUCTION(int insn);
 void far pascal OUTPUT_CHAR(byte c);
 unsigned far *far pascal NEWHANDLE(unsigned size);
 /* the names of symbols in the object file, and the debug information (segments 40 and 41) */
-extern byte CALL_KIND_LETTERS[];                                /* 2CA4: by Type.mode of a function: 98h of an interrupt one, 18h of any other */
+extern byte FRAME_FLAGS[];                                /* 2CA4: by Type.mode of a function: 98h of an interrupt one, 18h of any other */
 int far pascal HAS_MANGLED_NAME(SYMBOL symbol);                 /* 40:0AB1 */
 void far pascal OBJ_PUT_SYMBOL_NAME(SYMBOL symbol);             /* 40:0B37 */
-void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol);            /* 41:0028: the source file and line where it is defined */
+void far pascal OBJ_PUT_DEFINITION_PLACE(SYMBOL symbol);            /* 41:0028: the source file and line where it is defined */
 void far pascal EMIT_MODULE_DEBUG(void);                        /* 41:0BE0 */
-void far pascal EMIT_PENDING_CLASSES(void);                     /* 41:106F */
+void far pascal EMIT_PENDING_MEMBERS(void);                     /* 41:106F */
 void far pascal EMIT_GLOBALS_DEBUG(void);                       /* 41:10E9 */
 void far pascal EMIT_METHOD_TYPE(SYMBOL symbol);                /* 41:15FE: of a member or inline function; Type.debug_id is its number */
 void far pascal EMIT_DEBUG_TYPE(TYPE type);                     /* 41:1A4F: the same for any type */
+
+/* flags of a symbol, in the output */
+#define SYMF_IN_REGISTER 0x4000         /* of a local variable: in its register, which Symbol.segment says */
+#define SYMF_CONST_MEMBER 0x200         /* a static member whose value is known: its storage is SC_KNOWN_CONST then, and not SC_MEMBER */
+#define MEMBER_IS_STATIC 0x08           /* in Symbol.more_flags: of a member */
+#define FUNCTION_IS_INLINE 0x10         /* there and in FUNCTION_FLAGS */
+#define FUNCTION_IS_NEEDED 0x40         /* the same: NEED_FUNCTION has asked for the code of an inline function */
+/* a class */
+#define STF_BASE_CLASS  0x800           /* StructType.flags: another class is derived from it */
+#define CLASS_DEBUG_NUMBER(type) (*(unsigned far *) ((char far *) (type) + 0x14))
+#define CLASS_DEBUG_LATER 0x8000        /* in it: its members were not written, because it was used before its tag was in the scope */
+
+int far pascal IS_BASED_POINTER(TYPE type);                     /* 40:002F */
+void far pascal MARK_ASSIGNED(SYMBOL symbol);                   /* 40:0137 */
+SYMBOL far pascal THIS_SYMBOL(void);                            /* 40:0312 */
+
+#define FIRST_COMMON_SEGMENT 0x4000     /* numbers from here on are segments that several files can have (DEFINE_COMMON_SEGMENT) */
+/* fields of the symbol of a function that is not a member, as in CPPFILE.H */
+#define FUNCTION_LINKAGE(symbol) (*((byte far *) (symbol) + 0x22))
+#define LINKAGE_CPP     2
 
 #endif

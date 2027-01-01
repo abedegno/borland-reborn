@@ -142,7 +142,7 @@ static void near pascal EMIT_PARAM_MOVES(void);
     if (CODE_FUNCTION.outer_scope) { \
         ASSIGN_PARAM_OFFSETS(); \
         if (OPTION_DEBUG && ASSEMBLY_OUTPUT) \
-            EMIT_LOCALS_DEBUG(); \
+            EMIT_PARAMETERS_DEBUG(); \
         EMIT_PARAM_MOVES(); \
     } \
     if (CODE_FUNCTION.flags & CF_FRAME) \

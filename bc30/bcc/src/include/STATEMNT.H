@@ -56,7 +56,6 @@ extern int REACHABLE;                   /* 600E: whether the program can come he
 #define LABEL_DESTRUCTIONS(label)       (*(struct Destruction far *far *) ((char far *) (label) + 0x26))
 #define SYMF_LABEL_DEFINED 0x40         /* its place has been seen, and not only a goto */
 #define SYMF_LABEL_BYPASSES 0x400       /* in a block that has ended, after a variable with a value */
-#define SC_LABEL        16
 
 /* messages */
 #define MSG_MISPLACED_BREAK 0x22
@@ -95,5 +94,4 @@ void far pascal DESTROY_DOWN_TO(struct Destruction far *last);  /* 26:0248 */
 struct Destruction far *far pascal FORGET_DESTRUCTIONS(struct Destruction far *first, struct Destruction far *last);    /* 17:0077 */
 EXPR far pascal DESTROY_OBJECTS(struct Destruction far *first, struct Destruction far *last, int as_expression);        /* 17:01B7 */
 EXPR far pascal PARSE_RETURN(int as_expression);                 /* 25:1D6D: as_expression: of a function that is expanded inline */
-SYMBOL far pascal FIND_THIS_SYMBOL(SCOPE scope);                /* 43:0000 */
 #endif

@@ -50,7 +50,7 @@ void far pascal BEGIN_FILE(void)
     INIT_DECLARATIONS();
     RESET_MESSAGES();
     if (OPTION_DEBUG)
-        BEGIN_DEBUG_LINES();
+        BEGIN_DEBUG_INFO();
     if (CPLUSPLUS)
         INIT_CPP_TYPES();
 }

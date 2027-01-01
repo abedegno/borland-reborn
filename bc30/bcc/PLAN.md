@@ -37,6 +37,7 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
    - `symbols.tsv` has the names of the functions and variables. Those of files that are not written yet come from how they are called; check them when the file is done.
      A name with an address in it (`FLAG_7CCC`, `sub_29_282B`) is one whose meaning is not known.
    - How to work: a line `in BCC: SEGMENT at OFFSET` in the source, `#ifdef BCC` for the differences, and `cpp/tools/match.py --bcc FILE --plain --dis all`.
+     `bcc/tools/lift.py SEGMENT:OFFSET` prints a function in a short readable form.
      `--update --parts` records the names of the functions that are equal.
 2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
 3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 32 files, 107 KB, all but two of 430 functions equal.
@@ -45,8 +46,13 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
      segments, source files and what writes the object file or the assembler text, `OPERAND.H` the operands of an instruction.
    - The records lie in segments of their own. Borland's functions have the place of a record in a near pointer (`struct Variable near *variable`, `OPERATION op`).
      With an `unsigned` for it the compiler keeps values that it has read, and the code differs.
-   - Left for the next steps: the operators in segment 2 (2.0's `CGOPER`), the statements (25), what the back end asks of symbols (40) and the debug information (41).
-4. C++ and the statements.
+   - What the back end connects to is written too, and equal: the operators (`CGOPER`, 2:154C), what it asks of symbols and the lists of symbols (40),
+     and the debug information (41).
+4. The statements, and C++.
+   - Done: the statements (25, 26) and the asm statement (14).
+   - Left: C++ with its templates (3, 15 for precompiled headers, 17, 22 to 24, 29, 37, 39, 42 to 47) and smaller parts of 30, 32 and 34.
+
+   So far 82 files with 273 of the 476 KB are written, and 79 of them are equal. In each of the other three one function differs by itself.
 5. The new optimizations and the built-in assembler.
 6. The link, with what [../cpp](../cpp/README.md#how-borland-built-it) taught about entries, relocations and segment attributes.
 

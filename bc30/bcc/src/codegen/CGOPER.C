@@ -259,7 +259,7 @@ static struct Value near pascal GENERATE_CONVERSION(EXPR node);
             if (KIND_FLAGS[kind] & KF_REAL) \
                 CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED; \
             else if (KIND_FLAGS[kind] & KF_POINTER || kind == TK_ARRAY) { \
-                if (KIND_FLAGS[KIND_OF_TYPE(POINTED_TYPE(type))] & KF_REAL) \
+                if (KIND_FLAGS[KIND_OF_TYPE(TARGET_TYPE(type))] & KF_REAL) \
                     CODE_OUTPUT_FLAGS |= CODEF_FLOAT_USED; \
             } \
         }

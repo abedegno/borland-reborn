@@ -35,9 +35,9 @@ void far pascal BEGIN_ECHO(unsigned line, int file, long position);
 void far pascal ECHO_LINES(unsigned line);
 void far pascal END_ECHO(void);
 void far pascal OUTPUT_TEXT(char far *text);
-void far pascal OBJ_FRAGMENT_LABEL(unsigned offset);            /* 41:05E0 */
-void far pascal OBJ_FRAGMENT_NODE(SYMBOL symbol);               /* 41:063C */
-void far pascal EMIT_LOCALS_DEBUG(void);                        /* 41:0AB0 */
+void far pascal EMIT_SCOPE_START(unsigned offset);            /* 41:05E0 */
+void far pascal EMIT_SCOPE_SYMBOLS(SCOPE scope);               /* 41:063C */
+void far pascal EMIT_PARAMETERS_DEBUG(void);                        /* 41:0AB0 */
 void far pascal ADD_DATA_BLOCK(unsigned segment);
 int far pascal ASM_ASSEMBLE_STATEMENT(char far *far *text, unsigned length, int is_186);        /* 19:0000 */
 
@@ -115,15 +115,15 @@ void far pascal OBJ_ENTER_SCOPE(void)
 }
 
 /* and here ends the scope of these symbols */
-void far pascal OBJ_LEAVE_SCOPE(SYMBOL symbol)
+void far pascal OBJ_LEAVE_SCOPE(SCOPE scope)
 {
     if (ASSEMBLY_OUTPUT) {
-        OBJ_FRAGMENT_NODE(symbol);
+        EMIT_SCOPE_SYMBOLS(scope);
         return;
     }
     START_NEXT_FRAGMENT();
     FRAGMENT(CURRENT_CODE_FRAGMENT, fixup_count) = FRAGMENT_MARK;
-    FRAGMENT(CURRENT_CODE_FRAGMENT, mark) = (unsigned long) symbol;
+    FRAGMENT(CURRENT_CODE_FRAGMENT, mark) = (unsigned long) scope;
     START_NEXT_FRAGMENT();
 }
 
@@ -272,14 +272,14 @@ static void near pascal WRITE_OBJECT_CODE(void)
 
         if (FRAGMENT(fragment, fixup_count) == FRAGMENT_MARK) {
             if (FRAGMENT(fragment, mark) == 0xFFFFL) {
-                OBJ_FRAGMENT_LABEL(FRAGMENT(fragment, start));
+                EMIT_SCOPE_START(FRAGMENT(fragment, start));
                 if (first_mark) {
                     if (OPTION_DEBUG)
-                        EMIT_LOCALS_DEBUG();
+                        EMIT_PARAMETERS_DEBUG();
                     first_mark = 0;
                 }
             } else
-                OBJ_FRAGMENT_NODE((SYMBOL) FRAGMENT(fragment, mark));
+                EMIT_SCOPE_SYMBOLS((SCOPE) FRAGMENT(fragment, mark));
             continue;
         }
         if (OPTION_DEBUG && FRAGMENT(fragment, size) && !(FRAGMENT(fragment, flags) & FRAGF_ADDRESS))

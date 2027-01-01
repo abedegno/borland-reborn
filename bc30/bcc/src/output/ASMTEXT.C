@@ -50,9 +50,9 @@ void far pascal ASM_ENTER_SCOPE(void)
     PUT_CODE_STRING("\t?debug\tB\r\n");
 }
 
-void far pascal ASM_LEAVE_SCOPE(SYMBOL symbol)
+void far pascal ASM_LEAVE_SCOPE(SCOPE scope)
 {
-    OBJ_LEAVE_SCOPE(symbol);
+    OBJ_LEAVE_SCOPE(scope);
     PUT_CODE_STRING("\t?debug\tE\r\n");
 }
 

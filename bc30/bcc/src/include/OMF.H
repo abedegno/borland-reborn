@@ -15,10 +15,12 @@
 #define OMF_FIXUPP      0x9C
 #define OMF_LEDATA      0xA0
 #define OMF_COMDEF      0xB0
+#define OMF_LPUBDEF     0xB6
 
 /* the first word of a COMENT record: an attribute byte of 0, then the class */
 #define COM_TRANSLATOR  0
 #define COM_OVERLAY     0xA100          /* written for overlay code */
+#define COM_EXPORT      0xA000          /* for the linker of Windows programs; a 2 follows, then the name */
 #define COM_EXTERN_TYPE 0xE000          /* the type of the external name before it */
 #define COM_PUBLIC_TYPE 0xE100          /* the type of the public name before it */
 #define COM_MEMBERS     0xE200          /* of a class, structure or union: TDM_... */
@@ -35,7 +37,7 @@
 #define COM_CLASS       0xED00          /* of C++, with its bases: TDC_... */
 #define COM_CODE_OFFSETS 0xEE00
 #define COM_METHOD_CLASS 0xF800         /* the function whose scopes follow is this member function */
-#define COM_F9          0xF900          /* version of the debug information, 3.0: from it on symbols have a file and line (as TDUMP reads it) */
+#define COM_DEBUG_VERSION          0xF900          /* version of the debug information, 3.0: from it on symbols have a file and line (as TDUMP reads it) */
 #define COM_OPTIMIZED   0xFA00          /* OPTIMIZATIONS_DONE */
 
 /* the code of a type in a COM_TYPE record */
@@ -99,6 +101,9 @@
 #define TDM_LAST        0x80            /* the last constant of an enumeration */
 
 #define COMDEF_WORD     0x81            /* in COMDEF: before a length that does not fit in 7 bits */
+#define COMDEF_DWORD    0x88            /* before one that does not fit in 16 bits */
+#define COMDEF_FAR      0x61            /* the number of elements and the size of one follow */
+#define COMDEF_NEAR     0x62            /* the size follows */
 
 /* kinds of Relocation */
 #define FIX_BLOCK       0               /* an offset in the segment itself, of a switch table (probably) */
