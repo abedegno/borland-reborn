@@ -67,10 +67,10 @@ static EXPR near pascal PACK_NODE(EXPR value)
 }
 
 /* OLDER: the temporaries there were before the expression; its own are not destroyed here, but after each use */
-EXPR far pascal PACK_EXPR(EXPR value, struct Temporary far *older)
+EXPR far pascal PACK_EXPR(EXPR value, struct Destruction far *older)
 {
     if (*TEMPORARIES != older && older)
-        *TEMPORARIES = (struct Temporary far *) FORGET_DESTRUCTIONS((struct Destruction far *) *TEMPORARIES, (struct Destruction far *) older);
+        *TEMPORARIES = FORGET_DESTRUCTIONS(*TEMPORARIES, older);
     if (TEMPORARY_COUNT || value->op == EOP_COMMA)
         value = MAKE_NODE(EOP_COMMA, BASIC_TYPES[TK_VOID], MAKE_INT_CONSTANT(BASIC_TYPES[TK_VOID], TEMPORARY_COUNT), value);
     return PACK_NODE(value);

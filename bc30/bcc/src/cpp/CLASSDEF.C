@@ -1201,7 +1201,7 @@ done:
     LEAVE_SCOPE();
     if (CURRENT_SCOPE == GLOBAL_SCOPE)
         CLASS_STATE.scope->outer = 0;
-    if (OUTER_INLINE_BODY || NESTED_BODIES || FLAG_7FBA || TEMPLATE_DEPTH > 1) {
+    if (OUTER_INLINE_BODY || NESTED_BODIES || READING_FUNCTION_TEMPLATE || TEMPLATE_DEPTH > 1) {
         struct WaitingClass far *waiting;
 
         waiting = HEAP_ALLOC(sizeof(struct WaitingClass));
@@ -1221,7 +1221,7 @@ done:
     WITH_ALLOWED(NO_TYPE_GIVEN) = no_type;
     if (--READING_MEMBERS)
         CLASS_STATE = outer_class;
-    else if (WAITING_CLASSES && !NESTED_BODIES && !FLAG_7FBA)
+    else if (WAITING_CLASSES && !NESTED_BODIES && !READING_FUNCTION_TEMPLATE)
         READ_WAITING_CLASSES();
     return type;
 }
@@ -2276,7 +2276,7 @@ static void near pascal PARSE_FRIEND(TYPE type)
             TEMPLATE_MAY_MATCH = 0;
             symbol = DECLARE_CPP_FUNCTION(GLOBAL_SCOPE, SC_EXTERN, type, 0, flags, &is_member);
             if (TEMPLATE_MAY_MATCH)
-                MATCH_FRIEND_TEMPLATES(symbol);
+                MATCH_TEMPLATES(symbol);
         } else {
             if (LAST_DECLARATION.name_kind == NAME_CONVERSION) {
                 if (!NO_TYPE_GIVEN)

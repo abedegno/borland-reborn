@@ -30,7 +30,7 @@ extern int PROMOTED_KINDS[];            /* by kind: the one that it becomes in a
 extern SYMBOL STRING_SYMBOL;            /* the strings of the program */
 int CONSTANT_KIND;                      /* the kind of type of the last constant expression */
 #ifdef BCC
-struct Temporary far *TEMPORARIES_BEFORE;       /* the objects that were made before the right operand, for && and || */
+struct Destruction far *TEMPORARIES_BEFORE;       /* the objects that were made before the right operand, for && and || */
 #endif
 EXPR SAVED_EXPRESSION;                  /* what TOK_NONE stands for: an expression that has been read already */
 
@@ -165,11 +165,11 @@ static EXPR near pascal READ_EXPRESSION(unsigned level, byte mode, int previous,
     EXPR right;
     int line;
 #ifdef BCC
-    struct Temporary far *before;
+    struct Destruction far *before;
 #endif
     int op;
 #ifdef BCC
-    struct Temporary far *before_choice;
+    struct Destruction far *before_choice;
 #endif
     EXPR other;
     int next_level;

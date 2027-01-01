@@ -16,7 +16,7 @@ struct FunctionState {
     unsigned long position;
     SYMBOL this_symbol;                 /* 21h: of a member function */
     char w25[4];
-    void far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
+    struct Destruction far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
     byte in_constructor;                /* 2Dh: a return gives back this */
     byte in_destructor;
     byte has_this;                      /* 2Fh: a constructor or destructor whose bases have been handled: this is not 0 any more */

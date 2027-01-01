@@ -159,7 +159,7 @@ int far pascal PARSE_BLOCK_BODY(int whole_function)
 /* the objects that an expression has made go with it */
 #define DESTROY_ITS_TEMPORARIES(node) \
     if (destructions != FUNCTION_STATE.destructions) \
-        node = DESTROY_TEMPORARIES(node, (struct Temporary far *) destructions)
+        node = DESTROY_TEMPORARIES(node, destructions)
 #define SIMPLIFY_CONDITION(node) \
     node = SIMPLIFY_EXPRESSION(node); \
     MARK_USES(node); \

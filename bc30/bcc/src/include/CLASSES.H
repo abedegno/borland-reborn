@@ -81,7 +81,6 @@ struct FunctionSymbol {
     byte kind;                          /* 2Bh */
     struct TemplateParam far *template_params;  /* 2Ch: of a function template, otherwise 0 */
 };
-#define SYMF_TEMPLATE_MADE 0x200        /* probably: a real function, made from the template */
 #define AS_MEMBER(symbol)       ((struct MemberSymbol far *) (symbol))
 #define AS_FUNCTION(symbol)     ((struct FunctionSymbol far *) (symbol))
 /* MemberSymbol.flags and FunctionSymbol.flags */
@@ -250,7 +249,7 @@ char near *far pascal SPELL_QUALIFIED(SYMBOL symbol);                   /* 46:0C
 char far *far pascal LINKER_NAME_OF_MEMBER(SYMBOL member);              /* 46:1AFD: nothing calls it */
 
 /* -- expressions that are kept: inline functions, default values (segment 47) -- */
-EXPR far pascal PACK_EXPR(EXPR value, struct Temporary far *older);     /* 47:0250 */
+EXPR far pascal PACK_EXPR(EXPR value, struct Destruction far *older);     /* 47:0250 */
 EXPR far pascal UNPACK_EXPR(EXPR value);                                /* 47:058B */
 EXPR far pascal PACK_SIMPLE_EXPR(EXPR value);                           /* 47:0667 */
 int far pascal IS_LINK_TIME_CONSTANT(EXPR value);                       /* 48:14DE */
@@ -301,9 +300,9 @@ void far pascal READ_FUNCTION_BODY(void);                               /* 22:03
 void far pascal DO_ONCE(EXPR value);                                    /* 24:0000: in the first call of the function */
 void far pascal DEFINE_ONCE_FLAG(void);                                 /* 24:00FB */
 void far pascal EMIT_MEMBER_PTR(EXPR value);                            /* 24:0157 */
-void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Temporary far *older);  /* 24:02CF */
+void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Destruction far *older);  /* 24:02CF */
 EXPR far pascal MAKE_NAMED_CONSTANT(SYMBOL symbol);                     /* 24:0549 */
-void far pascal INITIALIZE_BY(EXPR call, struct Temporary far *older);  /* 24:06BD */
+void far pascal INITIALIZE_BY(EXPR call, struct Destruction far *older);  /* 24:06BD */
 void far pascal KEEP_INLINE_BODY(SYMBOL function);                      /* 42:0990 */
 void far pascal READ_INLINE_BODY(SYMBOL function);                      /* 42:11FA */
 EXPR far pascal MAKE_BODY(SYMBOL function, EXPR pointer);              /* 42:1DC2: of one that the program does not define; POINTER to the object */
@@ -311,9 +310,9 @@ void far pascal READ_WAITING_CLASSES(void);                             /* 42:1F
 void far pascal DECLARE_VTABLE(TYPE type);                              /* 44:0000 */
 
 /* -- initialization and destruction (segments 17 and 23) -- */
-void far pascal ADD_FILE_INITIALIZER(EXPR value, struct Temporary far *older);          /* 17:0000 */
+void far pascal ADD_FILE_INITIALIZER(EXPR value, struct Destruction far *older);          /* 17:0000 */
 EXPR far pascal DESTROY_OBJECT(EXPR pointer, TYPE type, TYPE its_class);                /* 17:00BE: or an array */
-void far pascal ADD_TEMPORARY(SYMBOL symbol);                           /* 17:0512 */
+void far pascal FORGET_DESTRUCTION(SYMBOL symbol);                           /* 17:0512 */
 SYMBOL far pascal MAKE_DEFAULT_CONSTRUCTOR(SYMBOL constructor);         /* 17:1871: one without arguments, that calls this one */
 SYMBOL far pascal MAKE_VIRTUAL_THUNK(SYMBOL function);                  /* 17:1DB7: calls the virtual function of an object, for member pointers */
 void far pascal PLACE_INIT_OBJECT(void);                                /* 23:08F3 */

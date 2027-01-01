@@ -35,12 +35,7 @@ extern NAME TEMPORARY_NAME;        /* of objects that the compiler makes */
 
 #define IS_REFERENCE(type) ((KIND_FLAGS[(type)->kind] & KF_POINTER) && ((type)->attributes & TA_REFERENCE))
 
-/* objects that an expression has made and that have to be destroyed after it, the newest first */
-struct Temporary {
-    struct Temporary far *next;         /* (probably) */
-    TYPE type;
-};
-extern struct Temporary far *near *TEMPORARIES;         /* the list of the function, or the one outside of functions */
+extern struct Destruction far *near *TEMPORARIES;         /* the list of the function, or the one outside of functions */
 
 #ifndef ACCESS_C
 extern int LOOKUP_FAILED;               /* looking for a name ended with an error, which has been reported */
@@ -83,5 +78,5 @@ EXPR far pascal MAKE_VARIABLE_OF_CONSTANT(EXPR constant);               /* the v
 int far pascal IS_CPP_LVALUE(EXPR value);                               /* an assignment, and a comma or ?: with lvalues */
 EXPR far pascal MAKE_CPP_LVALUE(EXPR value);
 void far pascal FORGET_TEMPORARY(SYMBOL symbol);
-EXPR far pascal DESTROY_TEMPORARIES(EXPR value, struct Temporary far *older);   /* those that are newer, after the value */
+EXPR far pascal DESTROY_TEMPORARIES(EXPR value, struct Destruction far *older);   /* those that are newer, after the value */
 #endif

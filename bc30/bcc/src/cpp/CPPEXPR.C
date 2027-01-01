@@ -1833,7 +1833,7 @@ SYMBOL far pascal MATCH_OVERLOADED(EXPR name, TYPE wanted)
             return 0;
         do {
             if (function->storage != SC_MEMBER || (AS_MEMBER(function)->flags & FNF_STATIC)) {
-                if (!(function->flags & SYMF_TEMPLATE_MADE) && AS_FUNCTION(function)->template_params) {
+                if (!(function->flags & SYMF_CLASS_MEMBER) && AS_FUNCTION(function)->template_params) {
                     SYMBOL made = MATCH_FUNCTION_TEMPLATE(function, 0, type);
 
                     if (made)
@@ -1933,7 +1933,7 @@ EXPR far pascal MEMBER_ADDRESS(EXPR name)
 /* the value after = in a list of parameters */
 void far pascal PARSE_DEFAULT_ARGUMENT(struct Param far *param)
 {
-    struct Temporary far *before;
+    struct Destruction far *before;
     int state;
     EXPR value;
     int is_complete, errors;
@@ -1988,7 +1988,7 @@ void far pascal FORGET_TEMPORARY(SYMBOL symbol)
     TYPE type = symbol->type;
 
     if (HAS_DESTRUCTOR(type))
-        ADD_TEMPORARY(symbol);
+        FORGET_DESTRUCTION(symbol);
 }
 
 EXPR far pascal DROP_UNUSED_VALUE(EXPR value)
@@ -2478,11 +2478,11 @@ static EXPR near pascal LOWER_IF_NOT_NULL(EXPR node)
     return node;
 }
 
-EXPR far pascal DESTROY_TEMPORARIES(EXPR value, struct Temporary far *older)
+EXPR far pascal DESTROY_TEMPORARIES(EXPR value, struct Destruction far *older)
 {
     EXPR first, destroy;
 
-    destroy = DESTROY_OBJECTS((struct Destruction far *) *TEMPORARIES, (struct Destruction far *) older, 1);
+    destroy = DESTROY_OBJECTS(*TEMPORARIES, older, 1);
     if (!value)
         return destroy;
     if (value->kind == TK_VOID)
@@ -2491,7 +2491,7 @@ EXPR far pascal DESTROY_TEMPORARIES(EXPR value, struct Temporary far *older)
     if (CURRENT_SCOPE->kind <= 1)
         FILE_DESTRUCTORS = older;
     else
-        FUNCTION_STATE.destructions = FORGET_DESTRUCTIONS(FUNCTION_STATE.destructions, (struct Destruction far *) older);
+        FUNCTION_STATE.destructions = FORGET_DESTRUCTIONS(FUNCTION_STATE.destructions, older);
     first = MAKE_NODE(EOP_COMMA, VOID_TYPE, first, destroy);
     return MAKE_NODE(EOP_COMMA, value->type, first, value);
 }

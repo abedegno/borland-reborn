@@ -3,14 +3,6 @@
 #define STATEMNT_H
 #include "COMPILER.H"
 
-/* an object that has to be destroyed when its scope ends; the last one comes first */
-struct Destruction {
-    struct Destruction far *next;
-    void far *w4;
-    SYMBOL symbol;                      /* 8h */
-    SYMBOL flag;                        /* Ch: whether it was made at all, or 0 (probably) */
-};
-
 /* a goto to a label that comes later */
 struct ForwardGoto {
     struct ForwardGoto far *next;

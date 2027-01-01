@@ -95,7 +95,7 @@ void far pascal EMIT_MEMBER_PTR(EXPR value)
 }
 
 /* gives INIT_OBJECT, or the part of it at INIT_OFFSET, its value */
-void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Temporary far *older)
+void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Destruction far *older)
 {
     int is_complete;
     EXPR place;
@@ -197,7 +197,7 @@ EXPR far pascal MAKE_NAMED_CONSTANT(SYMBOL symbol)
 }
 
 /* an object whose constructor does everything */
-void far pascal INITIALIZE_BY(EXPR call, struct Temporary far *older)
+void far pascal INITIALIZE_BY(EXPR call, struct Destruction far *older)
 {
     call = SIMPLIFY_EXPRESSION(call);
     if (INIT_ONCE) {

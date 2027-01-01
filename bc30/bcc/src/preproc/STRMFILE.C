@@ -26,7 +26,7 @@ static int far pascal WRITE_STREAM(int (far pascal *write)(void far *from, unsig
 
 int far pascal WRITE_TOKEN_STREAMS(int (far pascal *write)(void far *from, unsigned size))
 {
-    return WRITE_STREAM(write, BODY_STREAM) || WRITE_STREAM(write, PEEK_STREAM) ? 1 : 0;
+    return WRITE_STREAM(write, BODY_STREAM) || WRITE_STREAM(write, TEMPLATE_STREAM) ? 1 : 0;
 }
 
 static int far pascal READ_STREAM(int (far pascal *read)(void far *to, unsigned size), int number)
@@ -48,5 +48,5 @@ static int far pascal READ_STREAM(int (far pascal *read)(void far *to, unsigned 
 
 int far pascal READ_TOKEN_STREAMS(int (far pascal *read)(void far *to, unsigned size))
 {
-    return READ_STREAM(read, BODY_STREAM) || READ_STREAM(read, PEEK_STREAM) ? 1 : 0;
+    return READ_STREAM(read, BODY_STREAM) || READ_STREAM(read, TEMPLATE_STREAM) ? 1 : 0;
 }

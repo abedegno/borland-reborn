@@ -4,7 +4,7 @@
 
 /* TOKSTRM.C: tokens that are kept to be read again */
 #ifndef LEXER_C
-extern int BODY_STREAM, PEEK_STREAM;
+extern int BODY_STREAM, TEMPLATE_STREAM;
 #endif
 #ifndef TOKSTRM_C
 extern unsigned READING_STREAM;              /* more than 0: tokens come from one of them */
@@ -239,12 +239,18 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
 #ifndef CLASSDEF_C
 extern int TEMPLATE_MAY_MATCH;          /* 7CC6: DECLARE_CPP_FUNCTION found a template of this name (probably) */
 #endif
-void far pascal MATCH_FRIEND_TEMPLATES(SYMBOL function);
+void far pascal MATCH_TEMPLATES(SYMBOL function);
 #ifndef INLINEBD_C
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
 #endif
-/* a variable with a destructor, in a list */
-struct Destruction;                     /* STATEMNT.H */
+/* an object that has to be destroyed when its scope ends; the last one comes first. The list of a
+   function, and TEMPORARIES for the one that is in use: also the objects that an expression makes */
+struct Destruction {
+    struct Destruction far *next;
+    TYPE type;                          /* 4h: of SYMBOL, or its class when it is an array */
+    SYMBOL symbol;                      /* 8h */
+    SYMBOL flag;                        /* Ch: of a static one in a function: 0 when it was made (INIT_ONCE_FLAG), or 0 */
+};
 struct Destruction far *far pascal ADD_DESTRUCTION(SYMBOL symbol, TYPE type, SYMBOL flag, struct Destruction far *list);  /* 17:0387 */
 extern struct Destruction far *FILE_DESTRUCTORS;   /* 60EA */
 void far pascal ADD_FIRST_PARAMETER(TYPE function, NAME name, TYPE type);      /* 39:373F */

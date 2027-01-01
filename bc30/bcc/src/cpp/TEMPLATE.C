@@ -10,7 +10,7 @@
    again by PARSE_CLASS_BODY, in a scope where the names of the parameters are tags and constants for the arguments. A function is made
    when a call or a declaration fits the type of its template: the comparison of the types finds the arguments.
 
-   Code comes later. Each new Expansion goes into the queue KEPT_BODIES, and at the end of the file EXPAND_WAITING_TEMPLATES replays the
+   Code comes later. Each new Expansion goes into the queue WAITING_EXPANSIONS, and at the end of the file EXPAND_WAITING_TEMPLATES replays the
    bodies of the functions and members that are needed. By the option -Jg they go into common segments, of which the linker keeps one
    (TEMPLATES_COMMON), are global (TEMPLATES_GLOBAL), or are left to another file (TEMPLATES_EXTERNAL). */
 #define TEMPLATE_C
@@ -61,15 +61,15 @@ void far pascal PUT_CODE_STRING(char far *text);
 extern NAME BLANK_NAME, TEMPLATE_NAME;
 extern unsigned long LINE_POSITION;
 
-int FLAG_7FBC;
-int FLAG_7FBA;
+int READING_TEMPLATE_PARAMETERS;
+int READING_FUNCTION_TEMPLATE;
 int OUTER_INLINE_BODY;
-int FLAG_7FB6;
+int DEFINING_TEMPLATE_MEMBER;
 static SCOPE ARGUMENT_SCOPE;            /* the one that DECLARE_TEMPLATE_NAMES made; nothing reads it */
 unsigned TEMPLATE_DEPTH;
 SYMBOL EXPANDED_TEMPLATE;
 struct Expansion far *CURRENT_EXPANSION;
-struct Queue KEPT_BODIES;
+struct WaitingExpansionQueue WAITING_EXPANSIONS;
 static struct TemplateParam far *DECLARED_PARAMETERS;   /* of the function template that is being read; nothing reads it */
 static struct TemplateArgument far *PRESENT_ARGUMENTS;  /* that SUBSTITUTE_TYPE puts in; nothing reads it but DECLARE_TEMPLATE_NAMES */
 static int MEANINGS_ARE_TYPES;          /* TemplateParam.meaning is a type */
@@ -243,7 +243,7 @@ static void near pascal KEEP_MEMBER(SYMBOL template, TYPE type, int distance, st
     member->no_type_given = NO_TYPE_GIVEN;
     member->next = AS_TEMPLATE(template)->members;
     AS_TEMPLATE(template)->members = member;
-    member->body = START_RECORDING(PEEK_STREAM);
+    member->body = START_RECORDING(TEMPLATE_STREAM);
     if (type->kind == TK_FUNCTION) {
         if (TOKEN.kind == TOK_COLON)
             while (TOKEN_USES[NEXT_TOKEN()] & TU_EXPRESSION)
@@ -361,7 +361,7 @@ static void near pascal PARSE_FUNCTION_TEMPLATE(struct TemplateParam far *parame
         symbol = param->meaning.symbol = DECLARE_SYMBOL(name, CURRENT_SCOPE, space, its_storage, its_type, 0, flags);
         PARAM_OF_SYMBOL(symbol) = param;
     }
-    FLAG_7FBA = 1;
+    READING_FUNCTION_TEMPLATE = 1;
     DECLARED_PARAMETERS = parameters;
     NO_TYPE_GIVEN = 1;
     type = PARSE_DECL_SPECIFIERS();
@@ -439,7 +439,7 @@ static void near pascal PARSE_FUNCTION_TEMPLATE(struct TemplateParam far *parame
         } while ((function = AS_FUNCTION(function)->overloaded) != 0);
 end:
     LEAVE_SCOPE();
-    FLAG_7FBA = 0;
+    READING_FUNCTION_TEMPLATE = 0;
 }
 
 /* whether two arguments are the same constant */
@@ -531,11 +531,11 @@ static void near pascal USE_EXPANSION(struct Expansion far *expansion, int is_kn
             waiting->next = 0;
             waiting->expansion = expansion;
             waiting->mode = TEMPLATE_MODE;
-            if (KEPT_BODIES.first)
-                ((struct WaitingExpansion far *) KEPT_BODIES.last)->next = waiting;
+            if (WAITING_EXPANSIONS.first)
+                WAITING_EXPANSIONS.last->next = waiting;
             else
-                KEPT_BODIES.first = waiting;
-            KEPT_BODIES.last = waiting;
+                WAITING_EXPANSIONS.first = waiting;
+            WAITING_EXPANSIONS.last = waiting;
         }
         if (AS_TEMPLATE(template)->body && !AS_CLASS(expansion->type)->size && !RECORDING_STREAM)
             MAKE_TEMPLATE_CLASS(expansion);
@@ -721,7 +721,7 @@ static void near pascal MAKE_TEMPLATE_CLASS(struct Expansion far *expansion)
     scope = CURRENT_SCOPE;
     CURRENT_SCOPE = GLOBAL_SCOPE;
     MEANINGS_ARE_TYPES = 0;
-    REPLAY_TOKENS(PEEK_STREAM, AS_TEMPLATE(template)->body);
+    REPLAY_TOKENS(TEMPLATE_STREAM, AS_TEMPLATE(template)->body);
     expansion->flags |= EXF_BEING_MADE;
     expansion->outer = CURRENT_EXPANSION;
     outer_template = EXPANDED_TEMPLATE;
@@ -741,9 +741,9 @@ static void near pascal MAKE_TEMPLATE_CLASS(struct Expansion far *expansion)
     CURRENT_EXPANSION = outer_expansion;
     CURRENT_SCOPE = scope;
     if (CURRENT_SCOPE->kind == SCOPE_FUNCTION)
-        TEMPORARIES = (struct Temporary far *near *) &FUNCTION_STATE.destructions;
+        TEMPORARIES = &FUNCTION_STATE.destructions;
     else
-        TEMPORARIES = (struct Temporary far *near *) &FILE_DESTRUCTORS;
+        TEMPORARIES = &FILE_DESTRUCTORS;
     expansion->flags -= EXF_BEING_MADE;
     if (TOKEN.kind == TOK_RBRACE)
         NEXT_TOKEN();
@@ -845,7 +845,7 @@ modifiers_read:
     AS_TEMPLATE(template)->parameters = parameters;
     if (AS_TEMPLATE(template)->body)
         REPORT_SYMBOL_ERROR(MSG_MULTIPLE_DECLARATION, template);
-    AS_TEMPLATE(template)->body = START_RECORDING(PEEK_STREAM);
+    AS_TEMPLATE(template)->body = START_RECORDING(TEMPLATE_STREAM);
     if (TOKEN.kind == TOK_COLON)
         do {
             if (!NEXT_TOKEN()) {
@@ -901,7 +901,7 @@ void far pascal PARSE_TEMPLATE_DECLARATION(void)
     }
     has_values = 0;
     parameters = 0;
-    FLAG_7FBC = 1;
+    READING_TEMPLATE_PARAMETERS = 1;
     for (;;) {
         if (TOKEN.kind == TOK_CLASS && PEEK_KIND() == TOK_IDENT && IS_TYPE_PARAMETER()) {
             NEXT_TOKEN();
@@ -929,7 +929,7 @@ void far pascal PARSE_TEMPLATE_DECLARATION(void)
         param->type = type;
         param->default_value = 0;
         if (TOKEN.kind == TOK_ASSIGN) {
-            struct Temporary far *older;
+            struct Destruction far *older;
             int is_complete;
             EXPR value;
             register int saved;         /* PARSE_STATE, then ERROR_COUNT */
@@ -968,7 +968,7 @@ value_read:
         REPORT_AND_SKIP(MSG_COMMA_EXPECTED);
         return;
     }
-    FLAG_7FBC = 0;
+    READING_TEMPLATE_PARAMETERS = 0;
     NEXT_TOKEN();
     DECLARATION_FILE = file;
     DECLARATION_LINE = line;
@@ -1002,7 +1002,7 @@ SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL template, int w8, int may_define)
     qualifiers = DECL_QUALIFIERS;
     declaration = DECLARATION;
     if (PEEK_TOKEN() != TOK_LT) {
-        if ((TEMPLATE_DEPTH || FLAG_7FB6) && template == EXPANDED_TEMPLATE) {
+        if ((TEMPLATE_DEPTH || DEFINING_TEMPLATE_MEMBER) && template == EXPANDED_TEMPLATE) {
             expansion = CURRENT_EXPANSION;      /* inside of the class its name alone is enough */
             goto found;
         }
@@ -1040,7 +1040,7 @@ SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL template, int w8, int may_define)
         name = param->name;
         number++;
         if (param->is_value) {
-            struct Temporary far *older = *TEMPORARIES;
+            struct Destruction far *older = *TEMPORARIES;
             EXPR value;
 
             value = PARSE_EXPRESSION(EXPR_TEMPLATE);
@@ -1213,7 +1213,7 @@ static void near pascal MAKE_MEMBERS(struct Expansion far *expansion)
                 continue;
             }
         }
-        REPLAY_TOKENS(PEEK_STREAM, member->body);
+        REPLAY_TOKENS(TEMPLATE_STREAM, member->body);
         LAST_DECLARATION.name = member->name;
         LAST_DECLARATION.name_kind = member->name_kind;
         LAST_DECLARATION.qualifier = expansion->type;
@@ -1226,9 +1226,9 @@ static void near pascal MAKE_MEMBERS(struct Expansion far *expansion)
             CODE_SEGMENT = DEFAULT_CODE_SEGMENT;
             ENTER_FUNCTION_SCOPE();
             NO_TYPE_GIVEN = member->no_type_given;
-            FLAG_7FB6 = 1;
+            DEFINING_TEMPLATE_MEMBER = 1;
             DEFINE_CPP_FUNCTION(SC_GLOBAL, type, member->flags | SYMF_ASSIGNED, member->distance, is_common);
-            FLAG_7FB6 = 0;
+            DEFINING_TEMPLATE_MEMBER = 0;
         } else {
             TEMPLATE_MEMBER = is_common;
             PARSE_DECLARATORS(SC_GLOBAL, type, AT_MEMBER);
@@ -1301,7 +1301,7 @@ void far pascal EXPAND_WAITING_TEMPLATES(void)
     SYMBOL function;
     SYMBOL constructor;
 
-    for (waiting = KEPT_BODIES.first; waiting; waiting = waiting->next) {
+    for (waiting = WAITING_EXPANSIONS.first; waiting; waiting = waiting->next) {
         expansion = waiting->expansion;
         function = expansion->function;
         if (function && function->flags & SYMF_USED)
@@ -1408,11 +1408,11 @@ static SYMBOL near pascal MAKE_TEMPLATE_FUNCTION(SYMBOL template, SYMBOL functio
     waiting->next = 0;
     waiting->expansion = expansion;
     waiting->mode = TEMPLATE_MODE;
-    if (KEPT_BODIES.first)
-        ((struct WaitingExpansion far *) KEPT_BODIES.last)->next = waiting;
+    if (WAITING_EXPANSIONS.first)
+        WAITING_EXPANSIONS.last->next = waiting;
     else
-        KEPT_BODIES.first = waiting;
-    KEPT_BODIES.last = waiting;
+        WAITING_EXPANSIONS.first = waiting;
+    WAITING_EXPANSIONS.last = waiting;
     return function;
 }
 
@@ -1643,7 +1643,7 @@ SYMBOL far pascal MATCH_TEMPLATE_CALL(SYMBOL template, EXPR arguments, int expan
 }
 
 /* FUNCTION is declared after templates of its name */
-void far pascal MATCH_FRIEND_TEMPLATES(SYMBOL function)
+void far pascal MATCH_TEMPLATES(SYMBOL function)
 {
     SYMBOL template;
 

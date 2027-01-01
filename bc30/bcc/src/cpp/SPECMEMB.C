@@ -6,6 +6,7 @@
 
    The same calls are needed in two forms. In the function itself each one becomes a block of code. Where a constructor is expanded
    inline, all of them together become one expression. ADD_CONSTRUCTION and ADD_DESTRUCTION_CALL do the one or the other. */
+#define SPECMEMB_C
 #include "CODE.H"
 #include "TOKEN.H"
 #include "DIAG.H"
@@ -13,6 +14,7 @@
 #include "OPTIONS.H"
 #include "EXPRPARS.H"
 #include "CLASSES.H"
+#include "CPPFILE.H"
 
 #define MSG_NOT_INITIALIZED_HERE 0x3D
 #define MSG_SEVERAL_BASES 0x58
@@ -28,7 +30,6 @@
 #define MSG_BASE_WITHOUT_NAME 0x145
 #define MSG_CONST_NOT_INITIALIZED 0x157
 
-#define KEEP_VTABLE     13              /* for KEEP_ALLOC */
 #define VBF_DONE        0x80            /* VirtualBase.flags: the pointers to it are set */
 #define HAS_CONSTRUCTOR(type)   ((type)->kind == TK_STRUCT && AS_CLASS(type)->flags & STF_CONSTRUCTOR)
 #define HAS_ASSIGNMENT(type)    ((type)->kind == TK_STRUCT && AS_CLASS(type)->flags & STF_ASSIGNMENT)
@@ -63,12 +64,8 @@ struct DestructorState {
     struct VirtualBase far *virtual_bases;      /* Ah */
 };
 
-/* a table of virtual functions that has to be written at the end of the file */
-struct WaitingTable { struct WaitingTable far *next; SYMBOL symbol; };
-extern struct WaitingTable far *VTABLE_CLASSES;
 extern TYPE FAR_TO_NEAR_POINTER, NEAR_TO_NEAR_POINTER;
 extern TYPE VOID_FAR_POINTER;
-extern SYMBOL VECTOR_APPLY, VECTOR_VAPPLY;
 int far pascal PEEK_TOKEN(void);
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);       /* 43:0000 */
 
@@ -112,10 +109,10 @@ void far pascal DECLARE_VTABLE(TYPE type)
     symbol = AS_CLASS(type)->vtable = DECLARE_SYMBOL(BLANK_NAME, GLOBAL_SCOPE, 0, storage, NEW_ARRAY_TYPE(1, CHAR_TYPE, 0), segment, flags);
     MEMBER_OWNER(symbol) = type;
     if (mode != 1) {
-        entry = KEEP_ALLOC(sizeof(struct WaitingTable), KEEP_VTABLE);
+        entry = KEEP_ALLOC(sizeof(struct WaitingTable), KEEP_SYMBOL_LIST);
         entry->symbol = symbol;
-        entry->next = VTABLE_CLASSES;
-        VTABLE_CLASSES = entry;
+        entry->next = WAITING_TABLES;
+        WAITING_TABLES = entry;
     }
 }
 

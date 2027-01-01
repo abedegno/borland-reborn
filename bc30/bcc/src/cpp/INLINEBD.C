@@ -32,10 +32,10 @@ extern NAME THIS_NAME;
 /* VALUE after FIRST, when there is one */
 #define JOIN(type, first, value) ((first) ? MAKE_NODE(EOP_COMMA, type, first, value) : (value))
 #define MAKE_VOID_ZERO() MAKE_NODE(EOP_CAST, BASIC_TYPES[TK_VOID], MAKE_INT_CONSTANT(BASIC_TYPES[TK_INT], 0), 0)
-#define DESTRUCTIONS    ((struct Destruction far *) FUNCTION_STATE.destructions)
+#define DESTRUCTIONS    FUNCTION_STATE.destructions
 #define DESTROY_ITS_TEMPORARIES(node) \
     if (destructions != FUNCTION_STATE.destructions) \
-        node = DESTROY_TEMPORARIES(node, (struct Temporary far *) destructions)
+        node = DESTROY_TEMPORARIES(node, destructions)
 
 /* a parameter of the function that is expanded, and what takes its place */
 struct Binding {
@@ -290,9 +290,9 @@ static EXPR near pascal EXPAND_BLOCK(int whole_function, int unreachable, int _s
     }
     if (destructions != FUNCTION_STATE.destructions) {
         if (*returned)
-            FUNCTION_STATE.destructions = FORGET_DESTRUCTIONS(DESTRUCTIONS, (struct Destruction far *) destructions);
+            FUNCTION_STATE.destructions = FORGET_DESTRUCTIONS(DESTRUCTIONS, destructions);
         else
-            value = DESTROY_TEMPORARIES(value, (struct Temporary far *) destructions);
+            value = DESTROY_TEMPORARIES(value, destructions);
     }
     if (HAS_SCOPE)
         LEAVE_SCOPE();
@@ -571,9 +571,9 @@ static EXPR near pascal EXPAND_BODY(SYMBOL function, EXPR arguments)
     LEAVE_FUNCTION(0);
     CURRENT_SCOPE = scope;
     if (CURRENT_SCOPE->kind == SCOPE_FUNCTION)
-        TEMPORARIES = (struct Temporary far *near *) &FUNCTION_STATE.destructions;
+        TEMPORARIES = &FUNCTION_STATE.destructions;
     else
-        TEMPORARIES = (struct Temporary far *near *) &FILE_DESTRUCTORS;
+        TEMPORARIES = &FILE_DESTRUCTORS;
     if (in_function) {
         FUNCTION_STATE = function_state;
         ARGSUSED_PENDING = argsused;

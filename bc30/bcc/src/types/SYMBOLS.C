@@ -47,9 +47,9 @@ static byte CPP_SYMBOL_SIZES[] = {
 
 #define LOCAL_EXTERN(symbol)    (*(SYMBOL far *) &(symbol)->type)       /* of SC_EXTERN in a function: the symbol of the file */
 #define FIRST_NAMED_INTRINSIC   7       /* the ones before it have names of their own, and no macro */
-/* where objectsects with destructors are noted: TEMPORARIES */
-#define FILE_LIST               ((struct Temporary far *near *) &FILE_DESTRUCTORS)
-#define FUNCTION_LIST           ((struct Temporary far *near *) &FUNCTION_STATE.destructions)
+/* where objects with destructors are noted: TEMPORARIES */
+#define FILE_LIST               (&FILE_DESTRUCTORS)
+#define FUNCTION_LIST           (&FUNCTION_STATE.destructions)
 #define BITFIELD_SHIFT(member)  (*(byte far *) &(member)->segment)
 #define BITFIELD_WIDTH(member)  (*((byte far *) &(member)->segment + 1))
 #define SAVED_TEXT              (NUMBER_TEXT + 0xE00)

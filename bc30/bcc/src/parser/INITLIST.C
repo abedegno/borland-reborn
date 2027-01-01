@@ -76,7 +76,7 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
         NEXT_TOKEN();
     }
     switch (type->kind) {
-        struct Temporary far *older;
+        struct Destruction far *older;
 
     case TK_ARRAY: {
         TYPE element = type->target;
@@ -176,7 +176,7 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
             if (is_huge)
                 RESERVE_ARRAY_REMAINDER(type, count);
             else if (CPLUSPLUS && element->kind == TK_STRUCT && AS_STRUCT(element)->flags & STF_CONSTRUCTOR) {
-                struct Temporary far *older;
+                struct Destruction far *older;
 
                 TEMPORARY_COUNT = 0;
                 older = *TEMPORARIES;
@@ -420,7 +420,7 @@ static int near pascal INITIALIZE_BIT_FIELD(SYMBOL member)
     int bits;
     EXPR value;
     struct BitPlace place;
-    struct Temporary far *older;
+    struct Destruction far *older;
     EXPR field;
     register int braces = 0;
 
@@ -478,7 +478,7 @@ void far pascal INITIALIZE_STATIC(SYMBOL symbol, int mode)
     INIT_ONCE_LABEL = 0;
     INIT_NOT_PLACED = 0;
     if (CPLUSPLUS && KIND_FLAGS[type->kind] & KF_INTEGER && symbol->flags & TA_CONST && TOKEN.kind != TOK_LBRACE) {
-        struct Temporary far *older;
+        struct Destruction far *older;
         EXPR value;
 
         TEMPORARY_COUNT = 0;
@@ -725,7 +725,7 @@ void far pascal CONSTRUCT_VARIABLE(SYMBOL symbol, byte storage)
     TYPE type;
     EXPR value;
     EXPR arguments;
-    struct Temporary far *older;
+    struct Destruction far *older;
     register int file, line;
 
     file = TOKEN.file;

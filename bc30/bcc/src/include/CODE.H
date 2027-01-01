@@ -589,3 +589,7 @@ unsigned far pascal sub_69_0AB4(unsigned block, unsigned far *accesses);    /* t
     (THIS_IN_REGISTER && (SIGNED_MODEL == MODEL_MEDIUM || SIGNED_MODEL >= MODEL_LARGE) && \
      IS_MEMBER(CODE_FUNCTION.symbol) && !IS_STATIC_MEMBER(CODE_FUNCTION.symbol))
 #endif
+
+/* for the optimizer (segments 66 to 68) */
+void far pascal TABLE_SET_USED(struct Table far *table, unsigned used);         /* 48:12D1, in TABLE.C */
+unsigned far pascal CODE_BLOCK_AFTER(BLOCK_PLACE block);                           /* 65:0000 */
