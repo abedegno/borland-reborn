@@ -1,5 +1,7 @@
 /* target: ovr191 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* in 3.0: 185 at 001E */
+/* cc in 3.0: BC30 */
 /* MESSAGE.C: the messages of the Message window: storing, finding, showing and removing them.
 
    All messages lie one behind another in the pool "messages".  A record begins with a byte or a word:

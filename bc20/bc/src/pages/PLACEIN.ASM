@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0550 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0C1C */
 ; PLACEIN.ASM: unsigned placeInPage(unsigned place): from a place on the screen to one in the text of the page in use,
 ; both counted from 0
 	include	PAGES.INC

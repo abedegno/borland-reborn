@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:014D */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 199F */
 ; WRITECOL.ASM: void writeInColour(char column, char line, char far *text, char colour): with the options of the page in use,
 ; but in this colour.  When they name neither WRITE_TEXT nor WRITE_COLOUR, both are taken.
 	include	PAGES.INC

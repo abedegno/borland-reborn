@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0154 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0820 */
 ; SETTITLE.ASM: void setTitle(char far *title, char colour): puts a title in the middle of the page's upper border.
 ; Without a border nothing happens.  A long title is cut to the width of the text; SAME_COLOUR stands for the
 ; border's colour.

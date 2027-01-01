@@ -1,6 +1,7 @@
 ; /* target: ovr337 */
 ; /* place: PAGEPILE_TEXT ovr337:03EA */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1024 */
 ; OPENPAGE.ASM: unsigned openPage(char left, char top, char right, char bottom, char border, char borderColour,
 ;			char colour, char cursor, char withBlock, char swappable)
 ;

@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:0105 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 010D */
 ; EDITDENT.ASM: the blanks that a line begins with, and moving the lines of the block by one column
 
 	locals

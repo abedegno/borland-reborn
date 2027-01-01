@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:029D */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 02A5 */
 ; EDITINS.ASM: writes the character in key into the text at the cursor. 13 is the end of a line; with
 ; OVERWRITE_MODE it only goes to the next line, and so does 10. Else 10 does nothing.
 ;

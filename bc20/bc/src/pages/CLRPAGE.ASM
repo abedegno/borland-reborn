@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0254 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0920 */
 ; CLRPAGE.ASM: void clearPage(void): the text of the page in use becomes blank, the cursor goes to its first place
 	include	PAGES.INC
 	extrn	clearText:far

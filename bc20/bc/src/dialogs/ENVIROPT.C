@@ -1,5 +1,6 @@
 /* target: ovr148 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 23 at 0028 */
 /* ENVIROPT.C: what the dialogs of Options|Environment do: Preferences, Mouse with its test of the double click, and Editor */
 #include "RTL.H"
 #include "HANDLES.H"

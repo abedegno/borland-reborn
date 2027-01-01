@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:0B99 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 0BB4 */
 ; EDITSEL.ASM: is there a block that the user can see?
 
 	locals

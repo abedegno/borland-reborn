@@ -1,5 +1,6 @@
 /* target: ovr157 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 30 at 0000 */
 /* HELPWIN.C: a page of help on the screen, and its keys and mouse.  The same functions serve the help window and the help in a dialog.
    The text has COLUMNS columns; the window shows a part of it, and the cursor may be outside of that part */
 #include "HELPPAGE.H"
@@ -30,7 +31,7 @@ extern int absolute(int value);
 #define NEARER_END	2		/* the upper end goes to a cursor before the block, else the lower end: moveNearer() */
 int markFollows;
 int isInDialog;				/* no block here, and other keys leave */
-struct helpPage *page;
+struct helpPage near *page;
 
 static int lastLine(void)
 {
@@ -440,7 +441,7 @@ static void markWithMouse(unsigned at)
 	}
 }
 
-static void takePage(struct helpPage *p, int dialogToo)
+static void takePage(struct helpPage near *p, int dialogToo)
 {
 	unsigned oldPage;
 
@@ -461,13 +462,13 @@ static void takePage(struct helpPage *p, int dialogToo)
 	markFollows = BLOCK_ENDS;
 }
 
-static void showNewPage(struct helpPage *p, int dialogToo)
+static void showNewPage(struct helpPage near *p, int dialogToo)
 {
 	takePage(p, dialogToo);
 	drawAll();
 }
 
-int useHelp(struct helpPage *p, unsigned history, int dialogToo, int firstKey, int typeWord)
+int useHelp(struct helpPage near *p, unsigned history, int dialogToo, int firstKey, int typeWord)
 {
 	REGISTER_101 unsigned key;
 	int given;
@@ -665,19 +666,19 @@ newPage:
 	}
 }
 
-void drawHelpText(struct helpPage *p)
+void drawHelpText(struct helpPage near *p)
 {
 	takePage(p, 0);
 	drawTextAndCursor();
 }
 
-void copyMarkedText(struct helpPage *p)
+void copyMarkedText(struct helpPage near *p)
 {
 	takePage(p, 0);
 	copyHelp(page, page->markTop, page->markLeft, page->markBottom, page->markRight);
 }
 
-void copyExample(struct helpPage *p)
+void copyExample(struct helpPage near *p)
 {
 	takePage(p, 0);
 	copyHelp(page, page->exampleTop, page->exampleLeft, page->exampleBottom, page->exampleRight);

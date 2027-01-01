@@ -233,7 +233,7 @@ typedef struct {
 	long position;			/* in the file */
 	unsigned size;			/* of what is read at a time: a record, two types, 16 lines */
 	unsigned pages;			/* so many are kept in memory */
-	struct pageHead *first;		/* offset in pagePool of the page that was used longest ago */
+	struct pageHead near *first;		/* offset in pagePool of the page that was used longest ago */
 	unsigned unused;
 	char *name;			/* never used */
 	void _seg **records;		/* the table, when it is in memory */
@@ -241,24 +241,24 @@ typedef struct {
 extern tableKind tableKinds[TABLES];
 
 typedef struct pageHead {		/* a page of a table, in pagePool; the pages of a table are a ring */
-	struct pageHead *next;
-	struct pageHead *previous;
+	struct pageHead near *next;
+	struct pageHead near *previous;
 	unsigned number;		/* of the record */
-	char *data;			/* offset in pagePool */
+	char near *data;			/* offset in pagePool */
 } pageHead;
 
 typedef struct nameBlock {		/* a block for the text of a name in pagePool, in front of the text */
-	struct nameBlock *next;
-	struct nameBlock *previous;
+	struct nameBlock near *next;
+	struct nameBlock near *previous;
 	unsigned size;			/* with this record */
 	int name;			/* its number, or -1: free */
 } nameBlock;
 
 typedef struct hashedName {		/* a name in the table by hash key */
-	struct hashedName *next;
+	struct hashedName near *next;
 	unsigned name;
 	unsigned count;			/* of the global symbols that have this name */
-	unsigned *symbols;		/* offset in symbolNumbers of the first one's number */
+	unsigned near *symbols;		/* offset in symbolNumbers of the first one's number */
 } hashedName;
 #define HASH_KEYS	1024
 
@@ -324,8 +324,8 @@ extern char _seg *parentTable, _seg *overloadsOfProgram;
 extern char _seg *nameTable;				/* their texts, with a 0 behind each */
 extern unsigned _seg *nameOffsets;			/* where each name starts: in nameTable, or longs: in the file */
 extern segmentPool pagePool;					/* pages of the tables and texts of names, while tablesInFile */
-extern nameBlock *firstName, *firstFreeBlock;			/* in it, the ring of texts and the ring of free blocks */
-extern hashedName *_seg *nameHash;				/* for each key the first hashedName */
+extern nameBlock near *firstName, near *firstFreeBlock;			/* in it, the ring of texts and the ring of free blocks */
+extern hashedName near *_seg *nameHash;				/* for each key the first hashedName */
 extern segmentPool hashedNames;
 extern segmentPool symbolNumbers;
 extern char _seg *fileNames;
@@ -365,7 +365,7 @@ extern unsigned functionNumber;				/* its symbol, or 0 */
 
 /* ---- the place whose names are looked up (INSPITEM.C sets it) */
 typedef struct {
-	moduleRecord *module;
+	moduleRecord near *module;
 	unsigned scopeNumber;
 	unsigned function;		/* the function that it is in */
 	struct { unsigned hasModule:1, inFrame:1, unused:6; } flags;
@@ -406,10 +406,10 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 char far * loadName(unsigned number);
 char far * nameOf(unsigned number);
 unsigned hashName(char far *name);
-symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to);
-symbol * lookInRange(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to);
-symbol * getInstance(unsigned scopeNumber);
-symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to);
+symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to);
+symbol near * lookInRange(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to);
+symbol near * getInstance(unsigned scopeNumber);
+symbol near * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to);
 unsigned mapOverlay(unsigned segment);
 char loadByte(char far *at);
 void storeByte(char far *at, char value);
@@ -425,7 +425,7 @@ void firstFrame(void);
 int nextFrame(void);
 
 /* the offset of record N in its segment, as a near pointer to be added to the _seg pointer */
-#define NEAR_RECORD(type, n)	((type *)0 + (n) - 1)
+#define NEAR_RECORD(type, n)	((type near *)0 + (n) - 1)
 
 /* A field of the record at P, a near pointer, in a table. The address of the field is a near pointer too, and is added to the _seg
    pointer */

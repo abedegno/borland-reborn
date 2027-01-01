@@ -1,5 +1,6 @@
 /* target: ovr169 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 39 at 0000 */
 /* HELPDLG.C: help by F1.  It is a dialog (MISCDLG.C) with a page of help in it, so it can come over menus and other dialogs.  The page
    is a pane like a small window; it is opened again each time something is to be done with it */
 #include "HELPPAGE.H"

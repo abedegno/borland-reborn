@@ -2,6 +2,7 @@
 ; /* place: RUNDEBUG_TEXT ovr141:0000 */
 ; /* place: _DATA DS:16E0 */
 ; /* opts: /mu */
+; /* in 3.0: 8 at 09B4 */
 ; RUNDEBUG.ASM: runs the program that is being debugged, until a breakpoint, the next source line, its end or Ctrl-Break.
 ;
 ; runUntilStop() gets the user's breakpoints as a list of traps.  For a step it finds the source line where the

@@ -1,6 +1,7 @@
 ; /* target: ovr339 */
 ; /* place: PAGEINIT_TEXT ovr339:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 11F2 */
 ; SCRSTATE.ASM: void getScreenState(videoState far *state): what the adapter does now. The segment of state can be a handle
 	include	PAGES.INC
 	extrn	handleAddress:far, identifyVideo:far

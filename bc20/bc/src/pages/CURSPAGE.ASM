@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0264 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0000 */
 ; CURSPAGE.ASM: unsigned pageOfCursor(void): the page that has the cursor, the highest one that is shown
 	include	PAGES.INC
 

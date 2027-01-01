@@ -1,5 +1,6 @@
 /* target: ovr125 */
 /* opts: -mm -p -Y -O -Z -d -y -DIDE */
+/* in 3.0: 9 at 0000 */
 /* COMPRUN.C: the window with the progress of a compile or a link: the file, the lines, the warnings and
    errors, and the memory that is left.
 

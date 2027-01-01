@@ -1,5 +1,6 @@
 /* target: ovr163 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 32 at 0000 */
 /* STARTUP.C: brings up the IDE: the screen, the project, the files of the command line; the dialog About; and the end when there is not
    enough memory to begin */
 #include <dir.h>

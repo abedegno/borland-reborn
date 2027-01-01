@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:05EF */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 0636 */
 ; EDITVIEW.ASM: the cursor, the lines of the text and the part of it that the window shows
 
 	locals

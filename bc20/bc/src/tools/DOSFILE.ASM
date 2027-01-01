@@ -2,6 +2,7 @@
 ; /* place: DOSFILE_TEXT seg030:0000 */
 ; /* place: _BSS DS:9424 */
 ; /* opts: /mu */
+; /* in 3.0: 1 at 0230 */
 ; DOSFILE.ASM: DOS's file functions. They look first whether the right disk is in the drive when a computer has
 ; one floppy drive. The arguments are pascal's; an address of a buffer may have a handle for its segment.
 ; Errors are DOS's, negative, unless noted. The functions are described for C in FILES.H.

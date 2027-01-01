@@ -1,5 +1,6 @@
 /* target: ovr153 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 27 at 0273 */
 /* EDBUFFER.C: the texts that are open in the editor: finding the windows and the records of files, opening a file at a line,
    printing, the line where the program has stopped, the word at the cursor, and files that other programs change */
 #include <dos.h>

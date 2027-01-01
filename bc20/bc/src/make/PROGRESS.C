@@ -1,5 +1,6 @@
 /* target: ovr120 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 2 at 0000 */
 /* PROGRESS.C: what the window of COMPRUN.C shows besides the numbers: which step is at work, and how it has ended. Also the text of the
    dialog File|Get info */
 #include <dos.h>

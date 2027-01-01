@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:11E9 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 129F */
 ; EDITWRIT.ASM: writes the text or the block to a file
 
 	locals

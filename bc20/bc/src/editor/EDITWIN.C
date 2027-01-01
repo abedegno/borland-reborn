@@ -1,5 +1,6 @@
 /* target: ovr151 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 26 at 0000 */
 /* EDITWIN.C: the editor's windows: records for them, painting, titles, the block and the clipboard, the mouse, the dialogs of the menu Search,
    and the loop that gives keys to the editor engine (src/editor).
 

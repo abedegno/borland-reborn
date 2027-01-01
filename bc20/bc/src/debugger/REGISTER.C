@@ -1,5 +1,6 @@
 /* target: ovr177 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
+/* in 3.0: 45 at 0C2F */
 /* REGISTER.C: the window with the registers of the debugged program */
 #include "KEYS.H"
 #include "SCREEN.H"

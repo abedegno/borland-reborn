@@ -2,6 +2,7 @@
 ; /* place: DOSVIDEO_TEXT seg019:0008 */
 ; /* place: _BSS DS:8D80 */
 ; /* opts: /mu */
+; /* in 3.0: 16 at 0000 */
 ; DOSVIDEO.ASM: the way to DOS and to the video BIOS. Both functions take and return the registers of the
 ; interrupt.
 

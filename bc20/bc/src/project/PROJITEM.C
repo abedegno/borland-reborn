@@ -1,5 +1,6 @@
 /* target: ovr174 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 44 at 0000 */
 /* PROJITEM.C: the files of the project, what they depend on, and the walk through them when the project is made.
 
    projectItems is the handle of an array of struct projectItem that ends with a record with the flag ITEM_LAST. A file is known by its number

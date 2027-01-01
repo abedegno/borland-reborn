@@ -2,6 +2,7 @@
 ; /* place: MOUSEINT_TEXT seg041:000F */
 ; /* place: _DATA DS:25CA */
 ; /* opts: /mu */
+; /* in 3.0: 38 at 0000 */
 ; MOUSEINT.ASM: the function that the mouse's driver calls when something happens; watchMoves() in MOUSE.C puts
 ; it in.  It makes a key of what happened and puts it into the queue of keys, with the place and the buttons.
 ;

@@ -1,5 +1,6 @@
 /* target: ovr187 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 61 at 0000 */
 /* HELPCMD.C: the help window: the commands that open it or change its page, and what other files want of it.  The help file is open
    only while a command runs; the page stays in memory */
 #include "HELPPAGE.H"

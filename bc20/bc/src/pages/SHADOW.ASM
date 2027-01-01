@@ -1,6 +1,7 @@
 ; /* target: ovr337 */
 ; /* place: PAGEPILE_TEXT ovr337:01D4 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0E0E */
 ; SHADOW.ASM: the shadow of a page.  It is two pages, one under the lower border and one beside the right one, which have
 ; the characters that are on the screen there, but in the shadow's colour.  They are flat copies: what changes under a
 ; shadow while it is shown does not come through.

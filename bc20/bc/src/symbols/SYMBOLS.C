@@ -1,5 +1,7 @@
 /* target: ovr192 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* in 3.0: 177 at 0000 */
+/* cc in 3.0: BC30 */
 /* opts101: -mm -p -Y -O -Z -d -y -DIDE -TjNOSMART */
 /* The assembler lines send the file through TASM. In 1.01 the compiler seems to have assembled them itself: far calls are as it makes them,
    and only the encoding of `mov dl, al' in searchScope() differs */
@@ -118,7 +120,7 @@ sourceLine startLineOf(char far *name)
 	void far *start;
 	unsigned length;
 	char text[64];
-	symbol *s;
+	symbol near *s;
 
 	member = RTL_STRCHR(name, ':');
 	if (member && member[1] == ':' && STRING_LENGTH(name) < 64) {
@@ -148,7 +150,7 @@ sourceLine startLineOf(char far *name)
 /* does the program have lines in this segment? */
 int hasLines(unsigned segment)
 {
-	segmentRecord *p;
+	segmentRecord near *p;
 	unsigned i;
 
 	for (p = 0, i = 0; i < tableHeader.segments; i++, p++)
@@ -279,12 +281,12 @@ unsigned near nearestLineOf(unsigned file, unsigned line)
 int lookUpFile(char far *name, unsigned line)
 {
 	unsigned best, matches, nearest;
-	sourceFile *p;
+	sourceFile near *p;
 	unsigned other;
 	unsigned i;
 
 	for (i = best = matches = 0; i < tableHeader.files; i++) {
-		p = (sourceFile *)0 + i;
+		p = (sourceFile near *)0 + i;
 		if (FIELD(programFilesTable, p, name)) {
 			STRING_COPY(TOKEN_TEXT_BUFFER, TEXT_AT(fileNames, FIELD(programFilesTable, p, name)));
 			if (sameFile(TOKEN_TEXT_BUFFER, name)) {
@@ -317,10 +319,10 @@ int filesCount(void)
 /* gives a source file another name; with an empty one it has none */
 void setFileName(unsigned number, char far *name)
 {
-	sourceFile *q;
+	sourceFile near *q;
 	int change, grow;
 	unsigned oldLength, rest, place, i, old;
-	sourceFile *p;
+	sourceFile near *p;
 	unsigned length;
 
 	if (number > tableHeader.files || number == 0)
@@ -373,7 +375,7 @@ void setFileName(unsigned number, char far *name)
 /* the name of a source file, or 0 */
 char far * getFileName(unsigned number)
 {
-	sourceFile *p;
+	sourceFile near *p;
 
 	if (number > tableHeader.files || !number)
 		return 0;
@@ -391,7 +393,7 @@ void far * readEntry(int table, unsigned number, void _ss *to)
 	unsigned size;
 	int wasRead;
 	tableKind *k;
-	pageHead *page;
+	pageHead near *page;
 
 	wasRead = 0;
 	k = &tableKinds[table];
@@ -403,7 +405,7 @@ void far * readEntry(int table, unsigned number, void _ss *to)
 		size >>= 1;
 #endif
 		if (!symbolsLoaded) {
-			p = (char far *)((typeRecord *)&builtInTypes + (number - 1));
+			p = (char far *)((typeRecord near *)&builtInTypes + (number - 1));
 			goto copy;
 		}
 	}
@@ -467,10 +469,10 @@ int addressOfStart(sourceLine line, void far * far *to)
 {
 	lineRecord far *p;
 	lineRecord this, next;
-	segmentRecord *s;
+	segmentRecord near *s;
 	unsigned i, count, n, number, best;
-	moduleRecord *m;
-	correlation *c;
+	moduleRecord near *m;
+	correlation near *c;
 
 	best = 0;
 	for (m = 0, i = 0; i < tableHeader.modules; i++, m++) {
@@ -531,12 +533,12 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 	lineRecord line;
 	segmentRecord far *p;
 	unsigned number, parts, count, isLast, end, begin, best;
-	pageHead *first;
+	pageHead near *first;
 	unsigned page, at;
 	lineRecord far *q;
 	unsigned firstPage, lastPage, nearPage, size;
-	correlation *c;
-	pageHead *h;
+	correlation near *c;
+	pageHead near *h;
 	static sourceLine matchingLine;
 
 	matchingLine.file = matchingLine.line = best = 0;
@@ -561,7 +563,7 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 			h = first = tableKinds[T_LINES].first;
 			do {
 				if (FIELD(pagePool.segment, h, number) > nearPage && FIELD(pagePool.segment, h, number) <= lastPage &&
-				    ((lineRecord _seg *)pagePool.segment + (lineRecord *)FIELD(pagePool.segment, h, data))->offset <= FP_OFF(address))
+				    ((lineRecord _seg *)pagePool.segment + (lineRecord near *)FIELD(pagePool.segment, h, data))->offset <= FP_OFF(address))
 					nearPage = FIELD(pagePool.segment, h, number);
 				h = FIELD(pagePool.segment, h, previous);
 			} while (h != first);
@@ -641,9 +643,9 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 }
 
 /* ---- the texts of names, when they are not all in memory: blocks in pagePool, used ones and free ones, each kind in a ring */
-#define AFTER(b, n)	((nameBlock *)((char *)(b) + (n)))
+#define AFTER(b, n)	((nameBlock near *)((char near *)(b) + (n)))
 
-static void near addFree(nameBlock *b, unsigned size)
+static void near addFree(nameBlock near *b, unsigned size)
 {
 	FIELD(pagePool.segment, b, name) = -1;
 	FIELD(pagePool.segment, b, size) = size;
@@ -658,7 +660,7 @@ static void near addFree(nameBlock *b, unsigned size)
 	}
 }
 
-static void near removeFree(nameBlock *b)
+static void near removeFree(nameBlock near *b)
 {
 	if (FIELD(pagePool.segment, b, next) == b)
 		firstFreeBlock = 0;
@@ -671,10 +673,10 @@ static void near removeFree(nameBlock *b)
 }
 
 /* B, when SIZE bytes fit into it or into it and the free blocks behind it, which are joined to it; or 0 */
-static nameBlock * near hasRoom(nameBlock *b, unsigned size)
+static nameBlock near * near hasRoom(nameBlock near *b, unsigned size)
 {
 	unsigned total;
-	nameBlock *following;
+	nameBlock near *following;
 
 	total = FIELD(pagePool.segment, b, size);
 	while (total < size) {
@@ -689,10 +691,10 @@ static nameBlock * near hasRoom(nameBlock *b, unsigned size)
 }
 
 /* takes SIZE bytes from the end of a free block, for a name; it becomes the last of the used ones */
-static nameBlock * near takeBlock(nameBlock *b, unsigned size)
+static nameBlock near * near takeBlock(nameBlock near *b, unsigned size)
 {
 	unsigned rest;
-	nameBlock *taken;
+	nameBlock near *taken;
 
 	rest = FIELD(pagePool.segment, b, size) - size;
 	if (!rest) {
@@ -711,10 +713,10 @@ static nameBlock * near takeBlock(nameBlock *b, unsigned size)
 }
 
 /* a block for a text of LENGTH bytes; when there is no room, the names that were read first go */
-static nameBlock * near newBlock(unsigned length)
+static nameBlock near * near newBlock(unsigned length)
 {
-	nameBlock *b;
-	nameBlock *found;
+	nameBlock near *b;
+	nameBlock near *found;
 
 	length = BLOCK_SIZE(length);
 	for (;;) {
@@ -741,7 +743,7 @@ static nameBlock * near newBlock(unsigned length)
 char far * loadName(unsigned number)
 {
 	unsigned length;
-	nameBlock *b;
+	nameBlock near *b;
 
 	if (!tablesInFile)
 		return nameTable + nameOffsets[number - 1];
@@ -758,8 +760,8 @@ char far * loadName(unsigned number)
 	IDE_READ(symbolFile, (unsigned far *)&pagePool, (unsigned)(b + 1), length);
 	FIELD(pagePool.segment, b, name) = number;
 	if ((tableHeader.flags & DF_CASE) == 0)
-		RTL_STRLWR(pagePool.segment + (char *)(b + 1));
-	return pagePool.segment + (char *)(b + 1);
+		RTL_STRLWR(pagePool.segment + (char near *)(b + 1));
+	return pagePool.segment + (char near *)(b + 1);
 }
 
 /* the same, for the other files */
@@ -790,10 +792,10 @@ unsigned hashName(char far *name)
 }
 
 /* a name in the hash table, or 0. It comes to the front of its chain */
-static hashedName * near findName(char *name)
+static hashedName near * near findName(char *name)
 {
 	unsigned key;
-	hashedName *e, *last;
+	hashedName near *e, near *last;
 
 	key = hashName(name);
 	e = nameHash[key];
@@ -820,7 +822,7 @@ static hashedName * near findName(char *name)
 /* Looks for a name among COUNT symbols from FIRST: the result and foundNumber, and a copy in *TO. TAGS: 0 no names of structures, 1
    only these, 2 other names first, then these. A name @class@function$parameters is compared only up to the $; when it fits several
    functions, the result is 0 and foundNumber is 1. HASHED may have the name's place in the hash table */
-symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to)
+symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to)
 {
 	symbol far *p;
 	int mangled, matches;
@@ -833,8 +835,8 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 		return 0;
 	}
 	if (tablesInFile) {
-		register hashedName *h;
-		unsigned *at, n;
+		register hashedName near *h;
+		unsigned near *at, n;
 
 		h = hashed;
 		if (!h) {
@@ -845,7 +847,7 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 			}
 		}
 		if (tags > 1) {
-			symbol *s;
+			symbol near *s;
 
 			s = searchScope(first, count, name, h, 0, to);
 			if (s)
@@ -870,12 +872,12 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 			at++;
 		} while (--n);
 	} else {
-		symbol *best;
+		symbol near *best;
 		char far *text;
-		symbol *s;
+		symbol near *s;
 
 		if (tags > 1) {
-			symbol *t;
+			symbol near *t;
 
 			t = searchScope(first, count, name, 0, 0, to);
 			if (t)
@@ -885,7 +887,7 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 		for (s = NEAR_RECORD(symbol, first); count > 0; count--, s++, first++) {
 			text = nameTable + nameOffsets[FIELD(symbolTable, s, name) - 1];
 			asm	les	bx, text
-			asm	mov	si, name
+			asm	mov	si, word ptr name
 			_DL = 0;
 			asm	cld
 			do {
@@ -935,7 +937,7 @@ found:
 }
 
 /* the same, for the other files */
-symbol * lookInRange(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to)
+symbol near * lookInRange(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to)
 {
 	return searchScope(first, count, name, hashed, tags, to);
 }
@@ -944,7 +946,7 @@ extern char thisText[];						/* LOADSYM.C, in 1.01 CALLS.C: "this" */
 
 /* When the scope is in a function of a class: the symbol of its parameter `this', if the function is on the stack; if not, outOfScope is
    set. With a scope of its own, memberName must be a member of the class */
-symbol * getInstance(unsigned scopeNumber)
+symbol near * getInstance(unsigned scopeNumber)
 {
 	scope far *p;
 	unsigned last;
@@ -974,7 +976,7 @@ symbol * getInstance(unsigned scopeNumber)
 		return 0;
 	if (function == NO_FUNCTION) {
 		symbol nearest;
-		moduleRecord *m;
+		moduleRecord near *m;
 
 		if (!placeFlags.hasModule)
 			return 0;
@@ -1014,12 +1016,12 @@ symbol * getInstance(unsigned scopeNumber)
 
 /* Looks for a name as the program means it at the current place: with LOCALS in the scopes around it and among the members of the
    function's class, with OTHERS in the module and among the global symbols, as C, Pascal and C++ write them */
-symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to)
+symbol near * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to)
 {
-	hashedName *hashed;
+	hashedName near *hashed;
 	scope far *p;
 	unsigned last;
-	symbol *s;
+	symbol near *s;
 
 	foundScope = 0;
 	outOfScope = 0;
@@ -1084,7 +1086,7 @@ symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss
 	if (!others)
 		return 0;
 	if (placeFlags.hasModule) {
-		moduleRecord *m;
+		moduleRecord near *m;
 
 		m = currentModule;
 		s = searchScope(FIELD(allModules, m, symbols), FIELD(allModules, m, symbolCount), TOKEN_TEXT_BUFFER, hashed, tags, to);

@@ -1,5 +1,7 @@
 /* target: ovr196 */
 /* opts: -mm -p -Y -Z -d -y */
+/* in 3.0: 179 at 0000 */
+/* cc in 3.0: BC30 */
 /* INSPITEM.C: the debugger: what an Inspector window shows. A value is a block of memory with a record (inspectedItem), its texts and,
    for a class, a list of its members; the texts of a line are put behind them when the window asks for them. The declaration of a
    type as text is here, too */
@@ -23,7 +25,7 @@
 #define declarationLength	declarationLengthVariable
 #define declarationEnd		ownDeclarationEnd
 
-foundName *nextName;	/* for foundBefore() */
+foundName near *nextName;	/* for foundBefore() */
 unsigned dataSegment;	/* places for a segment, for outputSegment */
 unsigned stackSegment;
 signed char namesAreSaved;
@@ -141,7 +143,7 @@ static unsigned near bitsOf(unsigned value, int shift, int width, int id)
 /* Does the item belong to a program that is no longer loaded? */
 int isOld(unsigned far *block)
 {
-	register inspectedItem *item;
+	register inspectedItem near *item;
 
 	itemBlock = block;
 	item = 0;
@@ -167,7 +169,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	unsigned registerNumber;
 	bitPlace bits;
 	unsigned segment;
-	register inspectedItem *item;
+	register inspectedItem near *item;
 
 	dataSegment = _DS;
 	stackSegment = _SS;
@@ -177,7 +179,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	if (RESIZE_POOL_BLOCK(block, itemRoom)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
-	ITEM(noText) = (char *)(itemRoom - 1);
+	ITEM(noText) = (char near *)(itemRoom - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	setEvaluationPlace(place);
 	ITEM(place) = inspectedPlace;
@@ -185,7 +187,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	namesAreSaved = 1;
 	namesAreRepeated = 0;
 	savedNames = 0;
-	ITEM(names) = (foundName *)HEAPBLOCKSIZE(block);
+	ITEM(names) = (foundName near *)HEAPBLOCKSIZE(block);
 	segment = FP_SEG(text);
 	if (itemFromExpression(&segment, (char *)text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
 failed:
@@ -214,7 +216,7 @@ corrupted:
 /* gives the memory back that the texts of the lines have taken */
 void trim(unsigned far *block)
 {
-	register inspectedItem *item;
+	register inspectedItem near *item;
 
 	itemBlock = block;
 	item = 0;
@@ -435,7 +437,7 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 			if (NEEDS_BRACKETS(id)) addParts(1, PART("("), SO_FAR, PART(")"), 0L);
 			if (!first || declarationEnd[-1] != ')') addParts(0, PART("()"), 0L);
 			distance = 0;
-			switch (((typeRecord *)&t2)->info) {
+			switch (((typeRecord near *)&t2)->info) {
 			case 5:
 				distance = 1;
 			case 1:
@@ -593,7 +595,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	void far *start;
 	unsigned length;
 	segmentRecord far *segment;
-	register inspectedItem *item;
+	register inspectedItem near *item;
 	register char _ss *end;
 	wholeType t;
 	char text[VALUE_LENGTH];
@@ -602,10 +604,10 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	shown = type;
 	if (!again) {
 		if (expression) {
-			ITEM(expression) = (char *)reserveRoom(STRING_LENGTH(expression) + 1);
+			ITEM(expression) = (char near *)reserveRoom(STRING_LENGTH(expression) + 1);
 			STRING_COPY(IN_ITEM(ITEM(expression)), expression);
 		}
-		ITEM(title) = (char *)reserveRoom(STRING_LENGTH(title) + 1);
+		ITEM(title) = (char near *)reserveRoom(STRING_LENGTH(title) + 1);
 		STRING_COPY(IN_ITEM(ITEM(title)), title);
 		ITEM(flags) = hasAddress ? 0 : IF_CONSTANT;
 		ITEM(registerNumber) = registerNumber;
@@ -646,7 +648,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		char words[DECLARED];
 
 		declaration(shown, words, 0, DECLARED);
-		ITEM(typeText) = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		ITEM(typeText) = (char near *)reserveRoom(STRING_LENGTH(words) + 1);
 		STRING_COPY(IN_ITEM(ITEM(typeText)), words);
 		ITEM(usedWithoutValue) = itemUsed;
 	}
@@ -657,7 +659,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		*end++ = ' ';
 		tryShowValue(type, &value, 0, VALUE_LINE, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
 	}
-	ITEM(addressText) = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	ITEM(addressText) = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 	STRING_COPY(IN_ITEM(ITEM(addressText)), text);
 	if (again) {
 		/* the parts stay as they are */
@@ -753,7 +755,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		ITEM(kind) = ITEM_PARTS;
 		break;
 	default:
-		ITEM(valueText) = (char *)reserveRoom(STRING_LENGTH("**UNKNOWN**") + 1);
+		ITEM(valueText) = (char near *)reserveRoom(STRING_LENGTH("**UNKNOWN**") + 1);
 		STRING_COPY(IN_ITEM(ITEM(valueText)), "**UNKNOWN**");
 		break;
 	}
@@ -819,7 +821,7 @@ static void near showValue(register unsigned type, void far * far *place, int in
 	if (size) {
 		outputSegment = segment;
 		if (size == NEW_TEXT) {
-			outputAt = valueStart = (char *)reserveRoom(VALUE_STEP);
+			outputAt = valueStart = (char near *)reserveRoom(VALUE_STEP);
 			size = VALUE_STEP;
 			roomForValue = VALUE_LENGTH - VALUE_STEP;
 			growOutput = growText;
@@ -1102,7 +1104,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	unsigned partType;
 	symbol far *s;
 	unsigned memberKind;
-	register inspectedItem *item;
+	register inspectedItem near *item;
 	register char _ss *end;
 	wholeType t;
 	char text[TEXT_LINE + 2];
@@ -1128,7 +1130,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		s = readEntry(T_SYMBOLS, locals->symbols + locals->symbolCount - line - 1, 0);
 		STRING_COPY(text, loadName(s->name));
 		declaration(s->type, words, text, DECLARED);
-		*name = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		*name = (char near *)reserveRoom(STRING_LENGTH(words) + 1);
 		STRING_COPY(IN_ITEM(*name), words);
 		*valueText = *name + STRING_LENGTH(words);
 		*typeText = ITEM(typeText);
@@ -1150,10 +1152,10 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 			*valueText = valueStart;
 			if (id == TID_NEAR_REF || id == TID_FAR_REF) text[0] = 0;
 			else formatInto(text, "[%d]", line);
-			*name = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+			*name = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 			STRING_COPY(IN_ITEM(*name), text);
 			declaration(type, text, 0, DECLARED);
-			*typeText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+			*typeText = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 			STRING_COPY(IN_ITEM(*typeText), text);
 			kind = typeKinds[target.id];
 			if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_CAN_CHANGE;
@@ -1197,16 +1199,16 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		partType = m.type;
 	if (ITEM(flags) & IF_CONSTANT) {
 		declaration(partType, words, text, DECLARED);
-		*name = (char *)reserveRoom(STRING_LENGTH(words) + 1);
+		*name = (char near *)reserveRoom(STRING_LENGTH(words) + 1);
 		STRING_COPY(IN_ITEM(*name), words);
 		*typeText = *valueText = ITEM(noText);
 		USE_STATE = 0;
 		return ITEM_GOOD;
 	}
-	*name = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	*name = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 	STRING_COPY(IN_ITEM(*name), text);
 	declaration(partType, text, 0, DECLARED);
-	*typeText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+	*typeText = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 	STRING_COPY(IN_ITEM(*typeText), text);
 	readEntry(T_TYPES, partType, &t);
 	kind = typeKinds[t.id];
@@ -1244,14 +1246,14 @@ static void near joinExpression(char _ss *front, char _ss *behind, char _ss *nam
 {
 	unsigned size;
 	char far *to;
-	register inspectedItem *whole;
-	register inspectedItem *item;
+	register inspectedItem near *whole;
+	register inspectedItem near *item;
 
 	whole = 0;
 	item = 0;
 	size = STRING_LENGTH(front) + STRING_LENGTH(MK_FP(*old, FIELD_IN(old, whole, expression))) + STRING_LENGTH(behind)
 		+ STRING_LENGTH(name) + 1;
-	FIELD_IN(block, item, expression) = (char *)reserveRoom(size);
+	FIELD_IN(block, item, expression) = (char near *)reserveRoom(size);
 	to = MK_FP(*block, FIELD_IN(block, item, expression));
 	STRING_COPY(to, front);
 	STRING_APPEND(to, MK_FP(*old, FIELD_IN(old, whole, expression)));
@@ -1273,8 +1275,8 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	char behind[8];			/* bug (seen by running): too short for a line over 9999: the Inspector of element 10000 is
 					out of scope after the next step, that of 9999 is not */
 	unsigned far *from;
-	register inspectedItem *whole;
-	register inspectedItem *item;
+	register inspectedItem near *whole;
+	register inspectedItem near *item;
 	wholeType t;
 	char text[TEXT_LINE + 2];
 
@@ -1286,13 +1288,13 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	whole = 0;
 	itemBlock = block;
 	item = 0;
-	ITEM(noText) = (char *)(itemRoom - 1);
+	ITEM(noText) = (char near *)(itemRoom - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	{
 		int size;
 
 		size = FIELD_IN(from, whole, nameCount) * 14;	/* bug (read, not run): a foundName is smaller */
-		ITEM(names) = (foundName *)reserveRoom(size);
+		ITEM(names) = (foundName near *)reserveRoom(size);
 		RTL_MEMMOVE(IN_ITEM(ITEM(names)), MK_FP(*from, FIELD_IN(from, whole, names)), size);
 	}
 	ITEM(nameCount) = FIELD_IN(from, whole, nameCount);
@@ -1381,7 +1383,7 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
    for element 5 goes to element 0 */
 int setPartValue(unsigned far *block, unsigned line, char far *text)
 {
-	register inspectedItem *item;
+	register inspectedItem near *item;
 	REGISTER_20 unsigned type;
 	REGISTER_101 unsigned id;
 	int kind;
@@ -1454,7 +1456,7 @@ assign:
 /* Works the item out again, after the program has run or the range has been set. A value that cannot be found is only marked, IF_LOST */
 int evaluateItemAgain(unsigned far *block)
 {
-	register inspectedItem *item;
+	register inspectedItem near *item;
 	void far *at;
 	unsigned registerNumber;
 	bitPlace bits;
@@ -1593,10 +1595,10 @@ void showParts(unsigned member, void far *at, int isUnion, int braces)
 void noteFound(void)
 {
 	symbol far *s;
-	register foundName *n;
+	register foundName near *n;
 
 	savedNames++;
-	n = (foundName *)reserveRoom(sizeof(foundName));
+	n = (foundName near *)reserveRoom(sizeof(foundName));
 	((foundName _seg *)*itemBlock + n)->symbolNumber = foundNumber;
 	((foundName _seg *)*itemBlock + n)->scopeNumber = foundScope;
 	if (outOfScope)
@@ -1611,7 +1613,7 @@ void noteFound(void)
 }
 
 /* The next one of the names that noteFound() has kept, as findSymbol() gives it */
-symbol *foundBefore(void)
+symbol near *foundBefore(void)
 {
 	static symbol symbolAgain;
 	static char unusedText[40];	/* not used */

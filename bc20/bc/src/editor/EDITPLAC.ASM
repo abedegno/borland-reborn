@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1FFD */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 0AB8 */
 ; EDITPLAC.ASM: the places in the text that the editor remembers: the block, the marks, the previous place and the
 ; temporary one. What happens to them when a block is moved or deleted is here as well; EDITMARK.ASM has the rest.
 

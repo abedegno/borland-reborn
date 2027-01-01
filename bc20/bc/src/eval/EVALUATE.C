@@ -1,5 +1,7 @@
 /* target: ovr198 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* in 3.0: 182 at 0000 */
+/* cc in 3.0: BC30 */
 /* EVALUATE.C: the debugger: works out the text of an expression for the Evaluate, Watch, Inspector and breakpoint windows. The compiler
    part parses it and makes the tree; what it asks here is what the names in it are: symbols, types and members of the debugged
    program become the compiler's own. SHOWVAL.C then works out the tree */
@@ -162,7 +164,7 @@ void setEvaluationPlace(textPlace place)
 	addressOfStart(place.line, &start);
 	if (moduleOfLine) {
 		placeFlags.hasModule = 1;
-		currentModule = (moduleRecord *)moduleOfLine;
+		currentModule = (moduleRecord near *)moduleOfLine;
 		currentScope = 0;
 	}
 	if (!start) return;
@@ -872,8 +874,8 @@ static unsigned near nodeForSymbol(symbol far *s, REGISTER_20 unsigned type, uns
 /* module.name (the compiler part asks) */
 unsigned moduleSymbolNode(REGISTER_20 unsigned module, unsigned name)
 {
-	register moduleRecord *p;
-	symbol *s;
+	register moduleRecord near *p;
+	symbol near *s;
 	REGISTER_101 unsigned n;
 	unsigned type;
 	char text[NAME_ROOM];
@@ -905,7 +907,7 @@ static unsigned near nodeForVariable(unsigned name, int locals, int others)
 {
 	unsigned node;
 	char text[NAME_ROOM];
-	register symbol *s;
+	register symbol near *s;
 
 	STRING_COPY(text, NAME_AT(name));
 	if (namesAreRepeated) s = foundBefore();
@@ -933,7 +935,7 @@ static unsigned near nodeForVariable(unsigned name, int locals, int others)
 }
 
 /* the program's symbol for a static member or a function of a class: by the name that the compiler makes of both */
-static symbol * near findClassSymbol(unsigned name, REGISTER_20 unsigned class)
+static symbol near * near findClassSymbol(unsigned name, REGISTER_20 unsigned class)
 {
 	register unsigned entry;
 
@@ -968,7 +970,7 @@ unsigned nodeForName(REGISTER_20 unsigned name, unsigned class, char isDestructo
 		} else
 			node = nodeForVariable(name, 1, 1);
 	} else {
-		register symbol *s;
+		register symbol near *s;
 
 		s = findClassSymbol(name, class);
 		if (s) {
@@ -993,7 +995,7 @@ unsigned nodeForName(REGISTER_20 unsigned name, unsigned class, char isDestructo
 unsigned nodeOfStatic(unsigned name, unsigned type)
 {
 	char text[NAME_ROOM];
-	register symbol *s;
+	register symbol near *s;
 	register unsigned node;
 
 	STRING_COPY(text, NAME_AT(name));
@@ -1014,7 +1016,7 @@ unsigned findProgramType(unsigned name, int isTag)
 	unsigned type;
 	int tags;
 	char text[NAME_ROOM];
-	register symbol *s;
+	register symbol near *s;
 	register unsigned entry;
 
 	type = 0;
@@ -1049,7 +1051,7 @@ unsigned needProgramClass(void)
 /* function.name: a local variable (the compiler part asks) */
 unsigned localOfFunction(unsigned node)
 {
-	symbol *found;
+	symbol near *found;
 	segmentRecord far *where;
 	unsigned end;
 	unsigned function;
@@ -1058,7 +1060,7 @@ unsigned localOfFunction(unsigned node)
 	unsigned result;
 	scope block;
 	char text[NAME_ROOM];
-	register symbol *s;
+	register symbol near *s;
 	REGISTER_20 unsigned name;
 
 	name = EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_LEFT);

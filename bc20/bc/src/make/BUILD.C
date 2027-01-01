@@ -1,5 +1,6 @@
 /* target: seg011 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 11 at 0000 */
 /* BUILD.C: makes the program: finds out which files of the project must be translated, collects what the linker gets, links,
    and calls the resource compiler and the import librarian. At the end the dialog Options|Application.
 

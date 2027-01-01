@@ -1,5 +1,6 @@
 /* target: seg042 */
 /* opts: -mm -p -Y -Z -d -y */
+/* in 3.0: 38 at 0146 */
 /* opts101: -mm -p -Y -O -Z -d -y -TjNOSMART */
 /* ADAPTER.C: what the IDE does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an EGA or VGA,
    the mode of an MDA, a CGA or a Hercules, and the palette of a VGA. The debugger has the same file in a later form

@@ -1,6 +1,7 @@
 ; /* target: seg106 */
 ; /* place: READSCR_TEXT seg106:000C */
 ; /* opts: /mu */
+; /* in 3.0: 74 at 0F62 */
 ; READSCR.ASM: a rectangle of the screen itself, whatever pages are there.
 ;
 ; void readScreen(char left, char top, char right, char bottom, void far *cells, char onlyCharacters)

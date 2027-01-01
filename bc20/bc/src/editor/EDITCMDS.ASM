@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:126A */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 12E4 */
 ; EDITCMDS.ASM: the table of the commands, and the keys that stand for them.
 ;
 ; The table of keys (EDITKEYS.ASM has the default one, and TEMC makes others) gives a macro for each key: the

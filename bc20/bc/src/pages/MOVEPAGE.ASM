@@ -1,6 +1,7 @@
 ; /* target: ovr352 */
 ; /* place: MOVEPAGE_TEXT ovr352:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1BB6 */
 ; MOVEPAGE.ASM: void movePage(char direction, char distance): moves the page in use with its border over the screen, up, down, left
 ; or right.  A page that is shown must be the highest one, and somebody has to take care that it stays on the screen.
 ;

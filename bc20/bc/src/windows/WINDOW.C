@@ -1,5 +1,6 @@
 /* target: ovr186 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 60 at 0000 */
 /* WINDOW.C: the windows of the IDE: opening, closing, moving to the front, zooming, tiling and cascading them,
    their frames with the scroll bars, and what a click on a frame means.
 
@@ -176,7 +177,7 @@ static void near activate(int quiet)
 {
 	char far *colours;
 	unsigned strips[4];
-	register struct windowKind near *kind;
+	register struct windowKind *kind;
 
 	kind = OF(activeWindow, kind);
 	checkDisplay();
@@ -217,7 +218,7 @@ void showActive(void)
 void makeInactive(register struct window near *w)
 {
 	char far *colours;
-	register struct windowKind near *kind;
+	register struct windowKind *kind;
 
 	checkDisplay();
 	if (w == NO_WINDOW) return;
@@ -319,7 +320,7 @@ static int near freeNumber(void)
 }
 
 /* fills the new record W.  An editor window opens a little to the right of and below the last one */
-struct window near *fillNew(register struct window near *w, register struct windowKind near *kind)
+struct window near *fillNew(register struct window near *w, register struct windowKind *kind)
 {
 	int i;
 	struct window near *other;
@@ -350,7 +351,7 @@ struct window near *fillNew(register struct window near *w, register struct wind
 /* a new record for a window of kind NUMBER (EDITOR_WINDOW and so on), which is the active window now; nothing is drawn */
 struct window near *addWindow(int number)
 {
-	struct windowKind near *kind;
+	struct windowKind *kind;
 
 	kind = &windowKinds[number];
 	return fillNew(makeWindowRecord(), kind);
@@ -360,7 +361,7 @@ struct window near *addWindow(int number)
 unsigned putOnScreen(register struct window near *w)
 {
 	char far *colours;
-	register struct windowKind near *kind;
+	register struct windowKind *kind;
 
 	kind = OF(w, kind);
 	colours = kind->colours;
@@ -549,7 +550,7 @@ void clearTail(void)
 /* the topmost window of a kind */
 struct window near *topOfKind(int number)
 {
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	register struct window near *w;
 	register int left;
 
@@ -940,7 +941,7 @@ void drawFrameIcons(void)
 {
 	int top, height, left;
 	REGISTER_101 unsigned flag;
-	register struct windowKind near *kind;
+	register struct windowKind *kind;
 	REGISTER_20 unsigned width;
 
 	kind = OF(activeWindow, kind);
@@ -1021,7 +1022,7 @@ static int near countOthers(void)
 static void near placeWindow(register struct window near *w, int left, int right, int top, int bottom)
 {
 	char far *colours;
-	register struct windowKind near *kind;
+	register struct windowKind *kind;
 
 	kind = OF(w, kind);
 	colours = kind->colours;

@@ -1,5 +1,6 @@
 /* target: ovr168 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 37 at 097D */
 /* NOTICE.C: messages and questions in a window, or as lines on the screen while the IDE has no windows */
 #include "RTL.H"
 #include "HANDLES.H"

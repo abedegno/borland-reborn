@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:09DD */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 0A56 */
 ; EDITMARK.ASM: keeps places in the text where they belong when lines and characters come and go: the marks and
 ; the block of all windows with this text, and the lines that others have marked, breakArray for example.
 ;

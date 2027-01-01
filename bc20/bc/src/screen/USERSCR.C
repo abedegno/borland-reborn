@@ -1,5 +1,6 @@
 /* target: ovr134 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 14 at 0000 */
 /* USERSCR.C: the Output window, which shows a part of the user's screen: text only.  The user's screen is in video
    memory, but the beginning of it is where the IDE's own screen is; that part has been saved in a block. */
 #include <dos.h>

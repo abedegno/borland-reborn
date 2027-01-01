@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0223 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 08EF */
 ; SETBORDR.ASM: void setBorder(char kind, char colour): draws the border of the page in use anew.  Only for a page that
 ; was opened with a border, because the rectangle of the text does not change.  SAME_COLOUR keeps the colour.
 	include	PAGES.INC

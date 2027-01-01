@@ -1,5 +1,7 @@
 /* target: ovr201 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* in 3.0: 181 at 0000 */
+/* cc in 3.0: BC30 */
 /* SHOWVAL.C: the debugger: works out the tree of an expression, whose nodes the compiler part has made, and shows values and addresses
    as text */
 #include "RTL.H"
@@ -533,7 +535,7 @@ int showSymbol(symbol far *nearest, unsigned number, unsigned offset)
 	char text[SYMBOL_ROOM];
 	char plain[80];
 	char module[SYMBOL_ROOM];
-	moduleRecord *m;
+	moduleRecord near *m;
 
 	result = 1;
 	offset -= nearest->offset;

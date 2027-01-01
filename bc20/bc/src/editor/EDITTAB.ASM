@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1EE9 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 20D6 */
 ; EDITTAB.ASM: commands that write more than one character
 
 	locals

@@ -1,5 +1,7 @@
 /* target: ovr202 */
 /* opts: -mm -p -Y -Z -d -y */
+/* in 3.0: 183 at 147B */
+/* cc in 3.0: BC30 */
 /* SHOWCHAR.C: the debugger shows a character or a string: escape sequences, or with the format C the characters as they are */
 #include "EVALUATE.H"
 #include "DEBUGTAB.H"

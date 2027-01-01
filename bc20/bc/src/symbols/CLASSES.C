@@ -1,5 +1,7 @@
 /* target: ovr197 */
 /* opts: -mm -p -Y -Z -d -y */
+/* in 3.0: 180 at 00AD */
+/* cc in 3.0: BC30 */
 /* CLASSES.C: the debugger: the members of the program's classes, with those of the base classes: lists for the Inspector windows, the
    search for a name, objects and pointers to members as text */
 #include "RTL.H"
@@ -46,7 +48,7 @@ struct {			/* what a pointer to a member points to */
 	void far *function;		/* or where an object has the address of the virtual table */
 } pointedMember;
 unsigned foundInClass;
-classMember *spareMembers;	/* to be used again; nothing puts any there */
+classMember near *spareMembers;	/* to be used again; nothing puts any there */
 
 #define SEEN		64
 #define LISTS		16		/* the most base classes of one class */
@@ -139,16 +141,16 @@ notThunk:
 
 /* Puts the own members of currentClass, from MEMBER on, into a list in the item's block; the class begins at START in the object. *SIZE:
    its size */
-static classMember * near listOwnMembers(unsigned member, int inherited, unsigned start, unsigned tablePointer, unsigned _ss *size)
+static classMember near * near listOwnMembers(unsigned member, int inherited, unsigned start, unsigned tablePointer, unsigned _ss *size)
 {
 	memberEntry m;
 	unsigned membersHere, functionsHere;
-	classMember *first, *last;
+	classMember near *first, near *last;
 	void far *at;
 	unsigned bit;
 	unsigned kind;
 	unsigned flags;
-	register classMember *item;
+	register classMember near *item;
 
 	first = last = 0;
 	membersHere = functionsHere = 0;
@@ -179,7 +181,7 @@ static classMember * near listOwnMembers(unsigned member, int inherited, unsigne
 			item = spareMembers;
 			spareMembers = MEMBER(item, next);
 		} else
-			item = (classMember *)reserveRoom(sizeof(classMember));
+			item = (classMember near *)reserveRoom(sizeof(classMember));
 		if (last) MEMBER(last, next) = item;
 		else first = item;
 		last = item;
@@ -196,9 +198,9 @@ static classMember * near listOwnMembers(unsigned member, int inherited, unsigne
 			readEntry(T_TYPES, m.type, &t);
 			if (!(kind & MEMBER_VIRTUAL) || inherited) {
 				symbol found;
-				moduleRecord *module;
+				moduleRecord near *module;
 				char name[SYMBOL_ROOM];
-				register symbol *s;
+				register symbol near *s;
 
 				if (t.symbolNumber && t.symbolNumber != 0xFFFF) {
 					s = &found;
@@ -273,17 +275,17 @@ advance:
 }
 
 /* The members of CLASS, whose part of the object begins at START: first those of its base classes, from the last one on */
-static classMember * near listMembers(unsigned class, int inherited, unsigned start, unsigned _ss *size)
+static classMember near * near listMembers(unsigned class, int inherited, unsigned start, unsigned _ss *size)
 {
-	classMember *item;
-	classMember *own;
+	classMember near *item;
+	classMember near *own;
 	register unsigned i;
 	REGISTER_20 unsigned n;
 	unsigned parentCount;
 	unsigned ownSize;
 	void far *at;
 	classRecord c;
-	classMember *lists[LISTS];
+	classMember near *lists[LISTS];
 
 	readEntry(T_CLASSES, class, &c);
 #ifndef TC101
@@ -293,10 +295,10 @@ static classMember * near listMembers(unsigned class, int inherited, unsigned st
 	OFFSET_OF(at) = start;
 	parentCount = n = c.parentCount;
 	if (parentCount) {
-		classMember * _ss *next;
+		classMember near * _ss *next;
 		unsigned partSize;
 		int parent;
-		classMember *part;
+		classMember near *part;
 		unsigned place;
 		unsigned _ss *seen;
 
@@ -333,9 +335,9 @@ visited:
 	*size = ownSize;
 	if (n == 0) return own;
 	for (i = 1; i <= n; i++) {
-		classMember *head, *last;
+		classMember near *head, near *last;
 
-		item = head = *(classMember * _ss *)&lists[n - i];
+		item = head = *(classMember near * _ss *)&lists[n - i];
 		if (!item) continue;
 		do {
 			last = item;
@@ -348,9 +350,9 @@ visited:
 }
 
 /* Makes the list for the item in itemBlock; OBJECT is an object of CLASS */
-classMember *listClass(unsigned class, void far *object, REGISTER_20 unsigned _ss *members, REGISTER_20 unsigned _ss *functions)
+classMember near *listClass(unsigned class, void far *object, REGISTER_20 unsigned _ss *members, REGISTER_20 unsigned _ss *functions)
 {
-	classMember *list;
+	classMember near *list;
 	unsigned size;
 	unsigned seen[SEEN];
 
@@ -369,10 +371,10 @@ classMember *listClass(unsigned class, void far *object, REGISTER_20 unsigned _s
 /* how many of the item's members the window shows */
 void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss *functions)
 {
-	inspectedItem *item;
+	inspectedItem near *item;
 	unsigned dataCount;
 	unsigned flags;
-	register classMember *m;
+	register classMember near *m;
 	register unsigned functionCount;
 
 	item = 0;
@@ -391,10 +393,10 @@ void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss 
 /* Finds what line LINE of an item shows; *BASE: the name of the base class it is from, or 0. The place is only valid with ISPLACE */
 memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int isPlace, memberEntry _ss *to, REGISTER_20 unsigned _ss *base)
 {
-	inspectedItem *item;
+	inspectedItem near *item;
 	memberPlace place;
 	classRecord far *c;
-	register classMember *m;
+	register classMember near *m;
 
 	item = 0;
 	m = ((inspectedItem _seg *)*block + item)->members;
@@ -426,8 +428,8 @@ char getMethod(unsigned far *block, REGISTER_20 unsigned line, unsigned class, i
 	unsigned _ss *type, unsigned _ss *inherited)
 {
 	memberEntry m;
-	inspectedItem *item;
-	register classMember *p;
+	inspectedItem near *item;
+	register classMember near *p;
 
 	item = 0;
 	p = ((inspectedItem _seg *)*block + item)->members;
@@ -458,7 +460,7 @@ int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far 
 	char *prefix;
 	unsigned prefixLength;
 	register char _ss *plain;
-	register inspectedItem *item;
+	register inspectedItem near *item;
 	wholeType t;
 	char text[TEXT_LINE + 2], words[TEXT_LINE + 2];
 
@@ -494,20 +496,20 @@ int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far 
 	}
 	if (ITEM(flags) & IF_CONSTANT) {
 		declaration(type, words, plain, TEXT_LINE);
-		*name = (char *)reserveRoom(STRING_LENGTH(words) + prefixLength + 1);
+		*name = (char near *)reserveRoom(STRING_LENGTH(words) + prefixLength + 1);
 		STRING_COPY(IN_ITEM(*name), prefix);
 		STRING_APPEND(IN_ITEM(*name), words);
 		*typeText = *valueText = ITEM(noText);
 	} else {
-		*name = (char *)reserveRoom(STRING_LENGTH(plain) + 1);
+		*name = (char near *)reserveRoom(STRING_LENGTH(plain) + 1);
 		STRING_COPY(IN_ITEM(*name), plain);
 		declaration(type, text, 0, TEXT_LINE);
-		*typeText = (char *)reserveRoom(STRING_LENGTH(text) + prefixLength + 1);
+		*typeText = (char near *)reserveRoom(STRING_LENGTH(text) + prefixLength + 1);
 		STRING_COPY(IN_ITEM(*typeText), prefix);
 		STRING_APPEND(IN_ITEM(*typeText), text);
 		if (SEGMENT_OF(at) || OFFSET_OF(at)) formatInto(text, "%04X:%04X", FP_SEG(at), FP_OFF(at));
 		else STRING_COPY(text, "*inline* ");
-		*valueText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
+		*valueText = (char near *)reserveRoom(STRING_LENGTH(text) + 1);
 		STRING_COPY(IN_ITEM(*valueText), text);
 	}
 	USE_STATE = 0;
@@ -599,9 +601,9 @@ another:
 			readEntry(T_TYPES, m.type, &t);
 			if (notVirtual || !(kind & MEMBER_VIRTUAL)) {
 				symbol itsSymbol;
-				moduleRecord *module;
+				moduleRecord near *module;
 				char name[SYMBOL_ROOM];
-				register symbol *s;
+				register symbol near *s;
 
 				if (t.symbolNumber) {
 					s = &itsSymbol;
@@ -811,7 +813,7 @@ static int near findPointedAmongOwn(classRecord _ss *c, REGISTER_20 unsigned at)
 	unsigned member;
 	symbol far *s;
 	void far *address;
-	moduleRecord *module;
+	moduleRecord near *module;
 	register unsigned kind;
 	functionType t;
 	char name[SYMBOL_ROOM];

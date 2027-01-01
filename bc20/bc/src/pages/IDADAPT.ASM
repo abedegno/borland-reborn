@@ -2,6 +2,7 @@
 ; /* place: PAGEINIT_TEXT ovr339:0057 */
 ; /* place: _DATA DS:86B0 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1249 */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one in use:
 ; void identifyVideo(videoState far *state). The debugger has a later form of it (td/src/screen/IDADAPT.ASM).
 ;

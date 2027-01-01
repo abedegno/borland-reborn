@@ -1,6 +1,7 @@
 ; /* target: seg111 */
 ; /* place: EDITRES_TEXT seg111:019D */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 74 at 01E7 */
 ; EDITUNDO.ASM: undo and redo.
 ;
 ; Each change of the text writes a record of 5 bytes: a character, a word with the column in its low 10 bits and

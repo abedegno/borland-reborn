@@ -1,5 +1,6 @@
 /* target: ovr155 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 28 at 0000 */
 /* SAVEFILE.C: the files of the editor as the user sees them: opening one, in the window at hand or in a new one, the questions
    before a changed text is lost, and saving */
 #include <dos.h>

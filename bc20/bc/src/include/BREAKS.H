@@ -7,14 +7,22 @@
 
 /* The table has a handle, so these pointers want farAddress(). Its first record is for "Go to cursor"; breakpointCount records for the
    breakpoints of the user follow, and then a word of -1 */
+#define ADDRESSES	42		/* of one line, which can be in several functions made from a template (3.0) */
 struct breakpoint {
+#ifdef BC30
+	unsigned addressCount;		/* 0: the program is not loaded, or its line has no code */
+#else
 	void far *address;		/* 0: the program is not loaded, or its line has no code */
+#endif
 	int savedLine;			/* the line when the file was last as on the disk */
 	sourceLine at;			/* .line 0: a free record */
 	struct textPlace place;		/* its first character in the editor's text; column -1: not known yet */
 	int unused;			/* nothing reads or sets it */
 	unsigned char run;		/* its number in the editor's list of coloured runs, from 1 on, or 0 */
 	char fileName[PATH_SIZE];
+#ifdef BC30
+	void far *addresses[ADDRESSES];
+#endif
 	char condition[256];		/* an expression, or empty */
 	int passCount;			/* stop only every so many times; 0 is always */
 	int passesLeft;

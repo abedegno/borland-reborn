@@ -1,5 +1,6 @@
 /* target: seg021 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 16 at 03D8 */
 /* STOPWTCH.C: measures time in microseconds, with the timer's channel 0 and the BIOS's count of ticks */
 #pragma inline
 

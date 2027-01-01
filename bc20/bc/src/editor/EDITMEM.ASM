@@ -1,6 +1,7 @@
 ; /* target: seg111 */
 ; /* place: EDITRES_TEXT seg111:0002 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 74 at 0040 */
 ; EDITMEM.ASM: the part of the editor engine that finds its data in memory. It is resident, because the overlays
 ; of the engine call it all the time, and because it loads blocks that the heap has swapped out: the overlay
 ; that called it must not go away meanwhile.

@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:0125 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1977 */
 ; TYPETEXT.ASM: void typeText(char far *text): at the cursor of the page in use, with its write options
 	include	PAGES.INC
 	extrn	writeWith:far

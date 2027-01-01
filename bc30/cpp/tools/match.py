@@ -57,6 +57,26 @@ def the_ide():
     SEGMENT, OPTIONS = r'^(?:/\*|;) in the IDE: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
 
 
+OWN, CC = False, None
+
+
+def the_ide_itself():
+    """from now on everything here is about the IDE's own files: 2.0's sources, compiled for 3.0 with 2.0's compiler"""
+    global OWN, DEFINE, FOLDERS, SEGMENT, OPTIONS
+    the_ide(); OWN, DEFINE, FOLDERS = True, 'IDE %sDBC30', [os.environ.get('IDE_SOURCES') or os.path.join(ROOT, 'bc20', 'bc', 'src'), os.path.join(ROOT, 'bc30', 'bc', 'src')]       # a copy, to try a change
+    SEGMENT, OPTIONS = r'^(?:; )?/\* in 3\.0: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
+    OLDER['BC20'] = ('BCC', '-ml -p -Y -O -Z -d')
+
+
+def included(path, seen):
+    """the headers that a source of the IDE takes, with those that they take: [path]"""
+    where = [os.path.join(f, 'include') for f in FOLDERS] + [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'include'), os.path.join(ROOT, 'toolchains', 'BC20', 'INCLUDE')]
+    for name in re.findall(r'^\s*#?\s*include\s+["<]?([\w.]+)', open(path, encoding='latin1').read(), re.M | re.I):
+        f = next((q for d in [os.path.dirname(path)] + where for q in (os.path.join(d, name.upper()), os.path.join(d, name.lower())) if os.path.exists(q)), None)
+        if f and name.upper() not in seen: seen[name.upper()] = f; included(f, seen)
+    return list(seen.values())
+
+
 class Program:
     """the segments of an NE file, and where each relocated place points to"""
     def __init__(self, name=None):
@@ -118,7 +138,11 @@ def starts(d, start=0, known=(), data=None):
 
 
 def compiler(path):
-    if PROGRAM.endswith('IDE' + os.sep + 'BC'): return None             # everything in the IDE is from the compiler of 3.0
+    if OWN:
+        if CC: return None if CC == 'BC30' else CC
+        m = re.search(r'^/\* cc in 3\.0: (\w+) \*/', open(path, encoding='latin1').read(), re.M)
+        return None if m and m[1] == 'BC30' else m[1] if m else 'BC20'
+    if PROGRAM.endswith('IDE' + os.sep + 'BC'): return None             # all of the compiler in the IDE is from 3.0's
     m = re.search(r'^/\* cc: (\w+) \*/', open(path, encoding='latin1').read(), re.M)
     if m and m[1] not in OLDER: sys.exit('%s: no compiler %s' % (path, m[1]))
     return m[1] if m else None
@@ -130,7 +154,7 @@ def compile(path, options):
     out = tempfile.mkdtemp(prefix=name + '_', dir=WORK); copy = os.path.join(out, 'src'); os.makedirs(copy)
     files = []
     ext = os.path.splitext(path)[1].upper()
-    for p, as_ in [(path, name + ext)] + [(f, os.path.basename(f)) for folder in FOLDERS for f in
+    for p, as_ in [(path, name + ext)] + [(f, os.path.basename(f).upper()) for f in included(path, {})] if OWN else [(path, name + ext)] + [(f, os.path.basename(f)) for folder in FOLDERS for f in
             sorted(glob.glob(os.path.join(folder, 'include', '*'))) + glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.INC')) +
             [f for f in glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.C')) if DEFINE and os.path.basename(f) != os.path.basename(path)]]:     # BCC has files that CPP has in parts
         q = os.path.join(copy, os.path.basename(p)); files.append((q, as_))
@@ -139,6 +163,7 @@ def compile(path, options):
     if DEFINE: options += (' /d' if ext == '.ASM' else ' -D') + DEFINE.replace('%s', '/' if ext == '.ASM' else '-').replace('/D', '/d')
     command = 'TASM %s %s.ASM > BCC.TXT' % (options, name) if ext == '.ASM' else 'BCC -c %s %s.C > BCC.TXT' % (options, name)
     stage, older = [os.path.join(BIN, f) for f in tools], None if ext == '.ASM' else compiler(path)
+    if OWN and ext == '.ASM': stage = [os.path.join(os.path.dirname(lm.TC), 'BC20', 'BIN', 'TASM.EXE')]
     if older:
         command = command.replace('BCC', OLDER[older][0], 1)
         stage = [os.path.join(os.path.dirname(lm.TC), older, 'BIN', OLDER[older][0] + '.EXE'), os.path.join(os.path.dirname(lm.TC), 'BC20', 'BIN', 'TASM.EXE')]
@@ -178,8 +203,9 @@ class Check:
         text = open(path, encoding='latin1').read()
         m = re.search(SEGMENT, text, re.M)
         if not m: sys.exit(path + ': no line "segment: N at OFFSET", "in BCC: ..." or "in the IDE: ..."')
-        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); self.assembler = assembler = path.upper().endswith('.ASM')
-        if PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
+        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); assembler = path.upper().endswith('.ASM'); self.assembler = assembler and not OWN      # the IDE's assembler files have changed since 2.0: compared as C is
+        if OWN: more = re.search(r'/\* opts in 3\.0: (.*?) *\*/', text) or (re.search(r'/\* opts: (.*?) *\*/', text) if assembler else None)
+        elif PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
         self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
         if self.object: self.compare()
@@ -376,10 +402,13 @@ def borland(P, what):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--ide', action='store_true'); p.add_argument('--plain', action='store_true'); p.add_argument('--parts', action='store_true', help='with --update: also the names from equal functions of a file that is not equal')
+    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--ide', action='store_true'); p.add_argument('--cc', help='with --own: this compiler, BC20 or BC30'); p.add_argument('--own', action='store_true', help="the IDE's own files"); p.add_argument('--plain', action='store_true'); p.add_argument('--parts', action='store_true', help='with --update: also the names from equal functions of a file that is not equal')
     a = p.parse_args()
     if a.bcc: compiler_itself()
     if a.ide: the_ide()
+    if a.own: the_ide_itself()
+    global CC
+    CC = a.cc
     Check.plain = a.plain
     if a.list: borland(Program(), a.list); return 0
     have = {}

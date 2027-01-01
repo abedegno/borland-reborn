@@ -1,5 +1,6 @@
 /* target: ovr152 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 27 at 0000 */
 /* EDFILE.C: what the rest of the IDE asks the editor. Is a file open in a window, and how old is its text there? Also
    the engine's needs: a waiting key, memory for the pieces of a text, and the cursor */
 #include <dos.h>

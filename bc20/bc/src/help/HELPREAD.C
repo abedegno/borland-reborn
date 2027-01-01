@@ -1,5 +1,6 @@
 /* target: ovr159 */
 /* opts: -mm -p -Y -O -Z -d -B */
+/* in 3.0: 30 at 14ED */
 /* HELPREAD.C: the help file, TCHELP.TCH.
 
    It begins with a text (signature), 0, a stamp, and VERSION.  Then come records, each with a byte for its kind and a word
@@ -65,7 +66,7 @@ unsigned endOfText;				/* what is used of it */
 unsigned place;					/* of the next packed byte */
 unsigned linkAt;				/* the same as endOfText for the links */
 unsigned far *textAt;				/* the word that has the segment of the lines */
-struct topic *topicCache;			/* on the stack of loadHelpText() */
+struct topic near *topicCache;			/* on the stack of loadHelpText() */
 
 /* ---- while the file is open */
 int file;
@@ -78,8 +79,8 @@ struct {
 	char letters[FREQUENT];
 } header;
 
-struct helpPage *filling;			/* the page */
-char *lineEnd;					/* of the line that is being unpacked */
+struct helpPage near *filling;			/* the page */
+char near *lineEnd;					/* of the line that is being unpacked */
 unsigned packedBlock;
 char *unpacked;					/* the line */
 
@@ -116,7 +117,7 @@ unsigned readIndex(void)
 static void forgetTopics(void)
 {
 	int n;
-	struct topic *topic;
+	struct topic near *topic;
 
 	n = TOPICS_KEPT;
 	topic = topicCache;
@@ -127,7 +128,7 @@ static void forgetTopics(void)
 }
 
 /* where a topic is in the file, and its size: as kept from the last time, or read from the file */
-static struct topic *findTopic(unsigned number)
+static struct topic near *findTopic(unsigned number)
 {
 	unsigned wanted = number;
 	int i;
@@ -158,7 +159,7 @@ static struct topic *findTopic(unsigned number)
 /* goes to a topic in the file and returns its size */
 static unsigned seekTopic(unsigned number)
 {
-	struct topic *topic;
+	struct topic near *topic;
 
 	topic = findTopic(number);
 	seekFile(file, topic->at, FROM_START);
@@ -167,7 +168,7 @@ static unsigned seekTopic(unsigned number)
 
 static void readLinks(unsigned number)
 {
-	struct topic *topic;
+	struct topic near *topic;
 	unsigned size;
 	int links;
 
@@ -314,7 +315,7 @@ end:
 }
 
 /* reads all topics of the page on which page->at.topic is */
-int loadHelpText(struct helpPage *page, int *line)
+int loadHelpText(struct helpPage near *page, int *line)
 {
 	unsigned number;
 	int good, before;

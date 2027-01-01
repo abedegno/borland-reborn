@@ -1,5 +1,6 @@
 /* target: ovr176 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
+/* in 3.0: 45 at 0000 */
 /* INPUTLIN.C: lets the user change a line of text, and reads numbers from input fields.
    The line is alone in a page of the screen library, one row high. A column at each end is for the arrows that show that there is more text */
 #include "RTL.H"

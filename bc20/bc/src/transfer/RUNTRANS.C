@@ -1,5 +1,6 @@
 /* target: ovr182 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 56 at 0000 */
 /* RUNTRANS.C: the transfer programs: the system menu's items for them, the macros of their command lines, how they run and what
    becomes of their output, and the dialogs of Options|Transfer.
 

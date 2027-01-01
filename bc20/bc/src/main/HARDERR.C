@@ -1,6 +1,7 @@
 /* target: seg076 */
 /* compiler: TC201 */
 /* opts: -mm -p -O -Z */
+/* in 3.0: 18 at 07E7 */
 /* HARDERR.C: the critical errors of DOS, interrupt 24h, for a handler in C.  The run-time library's harderr(), hardresume() and
    hardretn() (rtl/lib/clib/HARDERR.C) as pascal functions. */
 #include "VECTORS.H"

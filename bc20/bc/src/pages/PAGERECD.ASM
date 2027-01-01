@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:000E */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 06DA */
 ; PAGERECD.ASM: struct page far *pageRecord(void): the record of the page in use
 	include	PAGES.INC
 

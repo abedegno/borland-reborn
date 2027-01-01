@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0777 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 083B */
 ; EDITDEL.ASM: deletes characters and lines
 
 	locals

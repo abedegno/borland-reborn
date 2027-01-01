@@ -1,5 +1,6 @@
 /* target: ovr149 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
+/* in 3.0: 24 at 0000 */
 /* DIALOG.C: dialog boxes. A dialog is a record with a list of its controls (DIALOG.H). For each kind of control there are
    four functions, in four tables: is the mouse on it, does a letter select it, let the user work with it, draw it.
 
@@ -2315,7 +2316,7 @@ static void near workInDialog(void)
 }
 
 /* opens the window and draws the dialog; gives the size of its variables. WINDOW gets the kind of window */
-static int near openDialog(register struct windowKind near *window, int inWindow)
+static int near openDialog(register struct windowKind *window, int inWindow)
 {
 	int size;
 #ifndef TC101

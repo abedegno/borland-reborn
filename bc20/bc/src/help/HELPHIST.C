@@ -1,5 +1,6 @@
 /* target: ovr158 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 30 at 1106 */
 /* HELPHIST.C: which page of help is open, and the pages before it.  The help window and the help in a dialog each have a
    struct helpPage and a history.  A history is a handle; when it is full the oldest place falls out */
 #include "HELPPAGE.H"
@@ -34,13 +35,13 @@ void closeHistory(unsigned history)
 	freeHandle(history);
 }
 
-void noteWidth(struct helpPage *page)
+void noteWidth(struct helpPage near *page)
 {
 	page->at.width = page->wrapped;
 }
 
 /* does the page show the topic that was put into the history last */
-static int isNewest(unsigned handle, struct helpPage *page)
+static int isNewest(unsigned handle, struct helpPage near *page)
 {
 	struct helpHistory far *history;
 	struct helpPlace far *newest;
@@ -50,7 +51,7 @@ static int isNewest(unsigned handle, struct helpPage *page)
 	return history->count > 0 && page->at.topic == newest->topic;
 }
 
-static void keepPlace(unsigned handle, struct helpPage *page)
+static void keepPlace(unsigned handle, struct helpPage near *page)
 {
 	struct helpHistory far *history;
 	struct helpPlace far *newest;
@@ -66,7 +67,7 @@ static void keepPlace(unsigned handle, struct helpPage *page)
 }
 
 /* takes the newest place out of the history.  PAGE can be 0; the function gives 0 when there was none */
-static int takePlace(unsigned handle, struct helpPage *page)
+static int takePlace(unsigned handle, struct helpPage near *page)
 {
 	struct helpHistory far *history;
 	struct helpPlace far *newest;
@@ -81,7 +82,7 @@ static int takePlace(unsigned handle, struct helpPage *page)
 }
 
 /* reads the page of page->at.topic */
-void readHelpPage(struct helpPage *page, unsigned history)
+void readHelpPage(struct helpPage near *page, unsigned history)
 {
 	int line;
 
@@ -115,21 +116,21 @@ void readHelpPage(struct helpPage *page, unsigned history)
 	if (isNewest(history, page)) takePlace(history, 0);
 }
 
-static void openTopic(struct helpPage *page, unsigned history, unsigned topic)
+static void openTopic(struct helpPage near *page, unsigned history, unsigned topic)
 {
 	page->at.topic = topic ? topic : CONTENTS_TOPIC;
 	page->at.top = -1;
 	readHelpPage(page, history);
 }
 
-void freePage(struct helpPage *page)
+void freePage(struct helpPage near *page)
 {
 	freeHandle(page->text);
 	freeHandle(page->links);
 	page->flags = 0;
 }
 
-void goToTopic(struct helpPage *page, unsigned history, unsigned topic)
+void goToTopic(struct helpPage near *page, unsigned history, unsigned topic)
 {
 	if (page->flags & HP_LOADED) {
 		keepPlace(history, page);
@@ -138,14 +139,14 @@ void goToTopic(struct helpPage *page, unsigned history, unsigned topic)
 	openTopic(page, history, topic);
 }
 
-void previousTopic(struct helpPage *page, unsigned history)
+void previousTopic(struct helpPage near *page, unsigned history)
 {
 	if (page->flags & HP_LOADED) freePage(page);
 	if (!takePlace(history, page)) openTopic(page, history, CONTENTS_TOPIC);
 	else readHelpPage(page, history);
 }
 
-void goToLink(struct helpPage *page, unsigned history)
+void goToLink(struct helpPage near *page, unsigned history)
 {
 	unsigned topic;
 

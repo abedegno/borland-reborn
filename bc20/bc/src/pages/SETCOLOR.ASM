@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:00E7 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 07B3 */
 ; SETCOLOR.ASM: char setColour(char colour, char repaint): the colour for what is written to the page in use from now on.
 ; With repaint the text that is there gets it too.  Returns the old colour.
 	include	PAGES.INC

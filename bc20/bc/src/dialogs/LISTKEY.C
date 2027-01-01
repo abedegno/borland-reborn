@@ -1,6 +1,7 @@
 /* target: ovr178_0000 */
 /* part: 0000-05F5 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 47 at 0000 */
 /* LISTKEY.C: a list with a bar in a window: the keys and the mouse move the bar, and the list scrolls when the bar
    would leave the window.  The first line of the list is 1, its first column 0.
    The segment has one byte more, a 0 after the last function, that no code refers to; its origin is not known. */

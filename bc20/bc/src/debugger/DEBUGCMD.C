@@ -1,5 +1,6 @@
 /* target: ovr143 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 21 at 0000 */
 /* DEBUGCMD.C: the debugger of the IDE: runs the program to its next stop and shows the place, shows a line of a source file,
    the dialog Evaluate/modify, and that of the call stack */
 #include <dos.h>

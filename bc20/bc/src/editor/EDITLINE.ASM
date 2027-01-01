@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:1708 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 17F8 */
 ; EDITLINE.ASM: where is a line? The line that was looked for last is remembered twice: its TEXT in EDITDATA, and
 ; its offset in the first words of the block (NEAR_LINE).
 

@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:0055 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 18A7 */
 ; ROLLLINE.ASM: void rollLines(char from, char to, char down): moves the lines from to to of the page in use by one, only
 ; between its left and right border.  They go up, and the last one becomes blank, or with down they go down, and the first
 ; one becomes blank.  Lines of the screen, from 0.

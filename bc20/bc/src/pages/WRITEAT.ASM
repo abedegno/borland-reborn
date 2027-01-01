@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:033A */
 ; /* opts: /mu */
+; /* in 3.0: 1 at 0D4B */
 ; WRITEAT.ASM: void writeAt(char column, char line, char far *text): with the write options of the page in use
 	include	PAGES.INC
 	extrn	writeWith:far

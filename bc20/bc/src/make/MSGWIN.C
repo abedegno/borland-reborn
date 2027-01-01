@@ -1,5 +1,6 @@
 /* target: ovr128 */
 /* opts: -mm -p -Y -O -Z -d -y -DIDE */
+/* in 3.0: 10 at 0000 */
 /* MSGWIN.C: the Message window: drawing its lines, moving the bar through them, showing the place of a
    message in an editor window, and the texts of the messages.
 

@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:04FC */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0A8B */
 ; SHOWPAGE.ASM: void showPage(char withText): puts the page in use and its shadow on the screen.  With withText the page
 ; appears with the text it has; without, its place on the screen stays as it is until somebody writes there.
 	include	PAGES.INC

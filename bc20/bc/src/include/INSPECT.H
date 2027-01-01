@@ -17,7 +17,7 @@ struct inspector {
 	int functionRows;		/* and the same for the functions */
 	int width;
 	int functionColumn, function, topFunction;
-	struct window near *linesPane, *functionsPane;	/* the small windows over the lists, or 0 (INSPWIN.C) */
+	struct window near *linesPane, near *functionsPane;	/* the small windows over the lists, or 0 (INSPWIN.C) */
 };
 #define IP_VALUE	0
 #define IP_LINES	1

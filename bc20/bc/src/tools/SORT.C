@@ -1,5 +1,6 @@
 /* target: seg049 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 49 at 0000 */
 /* SORT.C: a shell sort of an array of records of one size. The array may be in a handle of the heap */
 #include "RTL.H"
 #include "HANDLES.H"

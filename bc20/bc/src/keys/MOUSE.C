@@ -1,5 +1,6 @@
 /* target: seg043 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 40 at 0000 */
 /* opts101: -mm -p -Y -O -Z -d -y -TjNOSMART */
 /* MOUSE.C: the mouse's driver: its state for the IDE and for the user's program, the pointer, and its place */
 #include <dos.h>

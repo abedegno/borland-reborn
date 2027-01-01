@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0000 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 0044 */
 ; EDITCURS.ASM: the commands that move the cursor or the window.
 ;
 ifdef	TC101

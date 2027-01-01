@@ -1,5 +1,6 @@
 /* target: seg013 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 12 at 006E */
 /* SETCOLRS.C: takes the table of colours that fits the screen */
 #include <dos.h>
 #include "RTL.H"

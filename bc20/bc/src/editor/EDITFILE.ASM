@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:06E5 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 0700 */
 ; EDITFILE.ASM: a text as if it were an open file: the compiler and the help read what is in the editor without
 ; saving it. Each end of a line counts as two characters, CR and LF. One text can be open five times, one within
 ; the other.

@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:2555 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 285F */
 ; EDITBLK.ASM: deletes, moves and copies the block.
 ;
 ; When it has more than one line, whole TEXTs are taken out of the list or go to another place in it. To make that

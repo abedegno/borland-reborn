@@ -1,5 +1,6 @@
 /* target: ovr164 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
+/* in 3.0: 33 at 0000 */
 /* INSPWIN.C: the Inspector windows: drawing them, and working in one. What they show comes from INSPITEM.C and CLASSES.C, the commands that
    open them are in INSPCMD.C.
 
@@ -737,7 +738,7 @@ int inspectorHeight(int kind)
 /* W has another size, and the user is not done with it: moves the lines across the window */
 void adjustInspectorWindow(register struct window near *w)
 {
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	char noTitle;
 	int oldFunctionRule;
 	struct inspector it;

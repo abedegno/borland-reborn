@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:2485 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 278F */
 ; EDITOPT.ASM: the commands that change options
 
 	locals

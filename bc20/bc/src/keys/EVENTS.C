@@ -1,5 +1,6 @@
 /* target: seg033 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 29 at 0000 */
 /* EVENTS.C: what the user does: the queue of keys and events of the mouse, which KEYQUEUE.ASM and MOUSEINT.ASM fill; and the status line,
    whose items the mouse can press like keys */
 #include <dos.h>

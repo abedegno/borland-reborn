@@ -2,6 +2,7 @@
 ; /* place: KEYQUEUE_TEXT seg037:0007 */
 ; /* place: _DATA DS:235A */
 ; /* opts: /mu */
+; /* in 3.0: 35 at 0674 */
 ; KEYQUEUE.ASM: the queue of the keys that were typed and of what the mouse did.  The IDE takes its input from
 ; there (KEYS.H has struct keyEvent), so keys and mouse stay in the order in which they came.  MOUSEINT.ASM puts
 ; the mouse's events in while the program runs; the keys come from the BIOS when collectKeys is called.

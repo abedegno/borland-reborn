@@ -1,5 +1,6 @@
 /* target: ovr161 */
 /* opts: -mm -p -Y -O -Z -d -y -B */
+/* in 3.0: 31 at 0000 */
 /* HELPPAGE.C: the text of a page of help: its lines on the screen, links, the marked block, examples, and new line ends for
    another width of the window.
 
@@ -46,7 +47,7 @@ int selectedLink;			/* page->link */
 unsigned wrapLimit;		/* the new width of the lines */
 unsigned copiedEnd;		/* length of the line in lineBlock */
 int exampleOn, linkOn;		/* whether nextLetter() is in an example, in a link */
-char *wordAddress;		/* the word that nextWord() found */
+char near *wordAddress;		/* the word that nextWord() found */
 /* ---- the line that was looked at last */
 int thisLine;
 unsigned whereLine;		/* its place in the text */
@@ -58,7 +59,7 @@ int thisColour;			/* of the letter that nextLetter() gave: LINK_COLOUR and so on
 unsigned lineBlock;		/* segment of a line that is copied */
 char *lineOut, *oldLineBuffer;	/* a line that is being made, and the old one */
 char *newNext;			/* where the next word goes in lineOut */
-char *lineRest;			/* what is left of the old line */
+char near *lineRest;			/* what is left of the old line */
 char far *textRest;		/* for nextLetter() */
 unsigned lineTable;		/* a handle: a struct linePlace for each old line */
 unsigned placesLength;		/* of lineTable, so far */
@@ -74,7 +75,7 @@ unsigned readTextEnd;		/* size of the old text */
 int linksShown;			/* the number of the next link, for nextLetter() */
 
 /* the column of a code, which is the TIMES-th of its kind in the line; *PLACE: how many bytes are before it */
-static int columnOfCode(struct helpPage *page, char far *line, char code, int times, int *place)
+static int columnOfCode(struct helpPage near *page, char far *line, char code, int times, int *place)
 {
 	int start = (int)line;
 	int column;
@@ -93,7 +94,7 @@ static int columnOfCode(struct helpPage *page, char far *line, char code, int ti
 }
 
 /* the same for the codes around examples */
-static int columnOfExample(struct helpPage *page, char far *line, int times)
+static int columnOfExample(struct helpPage near *page, char far *line, int times)
 {
 	return columnOfCode(page, line, EXAMPLE_CODE, times, &times);
 }
@@ -120,7 +121,7 @@ end:
 	asm xchg ax, bx
 }	/* returns AX */
 
-static void toNextLine(struct helpPage *page)
+static void toNextLine(struct helpPage near *page)
 {
 	char far *line;
 	int length;
@@ -148,7 +149,7 @@ static int lengthBack(char far *last)
 	asm cld
 }	/* returns AX */
 
-static void toLineBefore(struct helpPage *page)
+static void toLineBefore(struct helpPage near *page)
 {
 	char far *line;
 	int length;
@@ -164,7 +165,7 @@ static void toLineBefore(struct helpPage *page)
 	}
 }
 
-static void toLine(struct helpPage *page, int line)
+static void toLine(struct helpPage near *page, int line)
 {
 	int away;
 
@@ -202,7 +203,7 @@ static char nextLetter(void)
 	}
 }
 
-void paintCells(struct helpPage *page, char *cells, int line, int column, int width)
+void paintCells(struct helpPage near *page, char *cells, int line, int column, int width)
 {
 	int skip, left = width;
 	char letter;
@@ -253,7 +254,7 @@ void paintCells(struct helpPage *page, char *cells, int line, int column, int wi
 }
 
 /* the code before a link */
-static char far *findLink(struct helpPage *page, int link, int *line, int *column)
+static char far *findLink(struct helpPage near *page, int link, int *line, int *column)
 {
 	char far *text;
 	int place, times;
@@ -267,7 +268,7 @@ static char far *findLink(struct helpPage *page, int link, int *line, int *colum
 	return text + place;
 }
 
-void whereIsLink(struct helpPage *page, int link, int *line, int *column, int *width)
+void whereIsLink(struct helpPage near *page, int link, int *line, int *column, int *width)
 {
 	char far *text;
 
@@ -276,7 +277,7 @@ void whereIsLink(struct helpPage *page, int link, int *line, int *column, int *w
 	while (*++text != LINK_CODE) ++*width;
 }
 
-int linkOfLetters(struct helpPage *page, int *length)
+int linkOfLetters(struct helpPage near *page, int *length)
 {
 #ifdef TC101
 	char far *line;
@@ -317,7 +318,7 @@ done:
 	return link;
 }
 
-int linkUnderCursor(struct helpPage *page, int line, int column)
+int linkUnderCursor(struct helpPage near *page, int line, int column)
 {
 	int codes;
 	char far *text;
@@ -339,7 +340,7 @@ int linkUnderCursor(struct helpPage *page, int line, int column)
 }
 
 /* the first link behind the cursor's place, or behind the link that the cursor is in; the first of the page after the last */
-int nextLink(struct helpPage *page)
+int nextLink(struct helpPage near *page)
 {
 #ifdef TC101
 	int codes;
@@ -365,7 +366,7 @@ int nextLink(struct helpPage *page)
 	return (linksUpTo + (codes + 1 >> 1)) % page->linkCount;
 }
 
-int endMark(struct helpPage *page)
+int endMark(struct helpPage near *page)
 {
 	int marked;
 
@@ -376,7 +377,7 @@ int endMark(struct helpPage *page)
 	return marked;
 }
 
-void moveMark(struct helpPage *page)
+void moveMark(struct helpPage near *page)
 {
 	if (page->upperMoves ? BEFORE(page->at.line, page->at.column, page->markBottom, page->markRight)
 		: BEFORE(page->at.line, page->at.column, page->markTop, page->markLeft)) {
@@ -399,7 +400,7 @@ void moveMark(struct helpPage *page)
 }
 
 /* the block grows to the cursor: its upper end goes there when the cursor is before the block, else its lower end */
-void moveNearer(struct helpPage *page)
+void moveNearer(struct helpPage near *page)
 {
 	if ((page->upperMoves = BEFORE(page->at.line, page->at.column, page->markTop, page->markLeft)) != 0) {
 		page->markTop = page->at.line;
@@ -411,7 +412,7 @@ void moveNearer(struct helpPage *page)
 }
 
 /* An example without an end is none */
-void seekExample(struct helpPage *page)
+void seekExample(struct helpPage near *page)
 {
 	char far *text;
 	int length, codes;
@@ -453,7 +454,7 @@ static void dropBlanks(void)
 }
 
 /* the blanks at the beginning of a line; HIGHEST when it has nothing else */
-static int blanksBefore(struct helpPage *page, int line)
+static int blanksBefore(struct helpPage near *page, int line)
 {
 	unsigned char far *text;
 	int blanks;
@@ -477,7 +478,7 @@ static int blanksBefore(struct helpPage *page, int line)
 		|| line == bottom && line > top && lastCounts)
 
 /* The blanks that all these lines have in common are left out */
-void copyHelp(struct helpPage *page, int top, int left, int bottom, int right)
+void copyHelp(struct helpPage near *page, int top, int left, int bottom, int right)
 {
 	int common, lastCounts;
 	int line;
@@ -559,7 +560,7 @@ static struct linePlace placeOf(int line)
 }
 
 /* where a letter is now */
-static void moveToNew(struct helpPage *page, int *line, int *column)
+static void moveToNew(struct helpPage near *page, int *line, int *column)
 {
 	struct linePlace next;
 
@@ -615,17 +616,17 @@ done:
 	}
 }
 
-static void moveTop(struct helpPage *page)
+static void moveTop(struct helpPage near *page)
 {
 	page->at.top = placeOf(page->at.top).line;
 }
 
-static void moveCursorToNew(struct helpPage *page)
+static void moveCursorToNew(struct helpPage near *page)
 {
 	moveToNew(page, &page->at.line, &page->at.column);
 }
 
-static void moveMarkedBlock(struct helpPage *page)
+static void moveMarkedBlock(struct helpPage near *page)
 {
 	moveToNew(page, &page->markTop, &page->markLeft);
 	moveToNew(page, &page->markBottom, &page->markRight);
@@ -761,7 +762,7 @@ static void wrapLines(void)
 	if (newNext > lineOut) endLine();
 }
 
-void wrapPage(struct helpPage *page, int moving)
+void wrapPage(struct helpPage near *page, int moving)
 {
 	if (page->flags & HP_WRAPS) {
 		if (moving == 1) {
@@ -821,7 +822,7 @@ static void toWordStart(char far **at, int most)
 }
 
 /* the address of a letter, or 0; *BEFORE: how many bytes of the line are before it */
-static char far *addressOf(struct helpPage *page, int line, int column, int *before)
+static char far *addressOf(struct helpPage near *page, int line, int column, int *before)
 {
 	char far *text;
 
@@ -844,7 +845,7 @@ static char far *addressOf(struct helpPage *page, int line, int column, int *bef
 	return text;
 }
 
-char letterAt(struct helpPage *page, int line, int column)
+char letterAt(struct helpPage near *page, int line, int column)
 {
 	int before;
 	char far *text;
@@ -853,7 +854,7 @@ char letterAt(struct helpPage *page, int line, int column)
 	return text ? *text : ' ';
 }
 
-int insideWord(struct helpPage *page, int line, int column)
+int insideWord(struct helpPage near *page, int line, int column)
 {
 	char letter;
 
@@ -861,7 +862,7 @@ int insideWord(struct helpPage *page, int line, int column)
 	return letter ? isWordLetter(letter) : -1;
 }
 
-void pickWord(struct helpPage *page, char far *word, int size)
+void pickWord(struct helpPage near *page, char far *word, int size)
 {
 	char far *text;
 	int before;

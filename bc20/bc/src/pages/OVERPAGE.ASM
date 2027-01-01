@@ -1,6 +1,7 @@
 ; /* target: ovr337 */
 ; /* place: PAGEPILE_TEXT ovr337:0535 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 116F */
 ; OVERPAGE.ASM: void putOver(unsigned lowerPage): puts the page in use directly over another one.  It must be hidden.
 	include	PAGES.INC
 	extrn	findCovers:far

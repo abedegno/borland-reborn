@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:03AB */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0A77 */
 ; CURSNOW.ASM: int cursorNow(void): the shape of the cursor in the page in use
 	include	PAGES.INC
 	extrn	cursorFormOf:far

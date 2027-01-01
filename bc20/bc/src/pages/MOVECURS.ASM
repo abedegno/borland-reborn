@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:0024 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1876 */
 ; MOVECURS.ASM: void moveCursor(char column, char line): the cursor of the page in use, in its text, from 1.  0 leaves the
 ; column or the line as it is
 	include	PAGES.INC

@@ -1,5 +1,6 @@
 /* target: ovr172 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 42 at 0000 */
 /* MAINLOOP.C: gives the keyboard and the mouse to one part of the IDE after the other: the menus, the editor, or what
    another window shows (runMenusAndWindows()), and obeys the orders that the parts give back (doOrder()). Also here:
    which commands of the menus are possible, moving windows and changing their size, and the list of windows.
@@ -517,7 +518,7 @@ static void near moveColumns(char columns)
 static int near shiftLines(register int top, register int bottom)
 {
 	int changed = 0;
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	int most, direction;
 
 	kind = OF(activeWindow, kind);
@@ -574,7 +575,7 @@ static int near shiftLines(register int top, register int bottom)
 static int near shiftColumns(register int left, register int right)
 {
 	int changed = 0;
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	int most, direction;
 
 	kind = OF(activeWindow, kind);
@@ -645,7 +646,7 @@ static void near drawContents(void)
    (ORDER_DRAG_TITLE) the window moves, at a corner its size changes */
 int moveWindow(int order)
 {
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	register int changed = 0;
 	REGISTER_20 int across;
 	REGISTER_101 int down;
@@ -734,7 +735,7 @@ int moveWindow(int order)
 int sizeMoveCommand(void)
 {
 	int done, key;
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	int flags;
 	register int changed = 0;
 	register int allowed;

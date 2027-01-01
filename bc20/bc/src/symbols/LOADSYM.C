@@ -1,5 +1,7 @@
 /* target: ovr195 */
 /* opts: -mm -p -Y -Z -d -y -DIDE */
+/* in 3.0: 183 at 0023 */
+/* cc in 3.0: BC30 */
 /* LOADSYM.C: the debugger: loads a program and its symbol table.
 
    TLINK writes the table behind the program's image: a header (debugHeader), since version 2.09 an extension of it, and then the
@@ -69,7 +71,7 @@ extern void overlayHook(void);				/* the program's overlay manager calls it */
 /* in the order in which they lie in _BSS */
 long parentBytes;
 long symbolBytes;
-nameBlock *firstFreeBlock;
+nameBlock near *firstFreeBlock;
 debugExtension optionalInfoPart;
 long segmentBytes;
 int tablesInFile;
@@ -79,7 +81,7 @@ long typeTableStart;
 long namesAt;
 int loadSegment;
 long scopesAt;
-nameBlock *firstName;
+nameBlock near *firstName;
 long modulesAt;
 long filesAt;
 long classTableAt;
@@ -105,7 +107,7 @@ long classBytes;
 unsigned fileNamesUsed;
 segmentPool symbolNumbers;
 unsigned namesStart;	/* the part of pagePool for texts of names */
-hashedName *_seg *nameHash;
+hashedName near *_seg *nameHash;
 segmentPool hashedNames;
 long lineBytes;
 unsigned namesSize;	/* its size */
@@ -191,17 +193,17 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	long position;
 	long end;
 	long rest;
-	segmentRecord *s;
-	sourceFile *f;
+	segmentRecord near *s;
+	sourceFile near *f;
 	sourceLine start;
-	moduleRecord *m;
+	moduleRecord near *m;
 	unsigned used;
 	long before;
 	long taken;			/* never used */
 	exeHeader exe;
 	overlayHeader overlays;
 	int i;
-	symbol *found;
+	symbol near *found;
 
 	before = HEAP_SPACE_BELOW_LIMIT();
 	ownerBefore = GET_DEFAULT_OWNER_TAG();
@@ -364,7 +366,7 @@ again:
 				readTable(&nameTable, namesAt, (unsigned)tableHeader.nameBytes);
 			if (!failed) {
 				if ((tableHeader.flags & DF_CASE) == 0) {
-					char *at;
+					char near *at;
 					unsigned count;
 
 					for (count = (unsigned)tableHeader.nameBytes, at = 0; count; count--, at++)
@@ -372,7 +374,7 @@ again:
 				}
 				POOL_INIT(POOL(nameOffsets), tableHeader.names * sizeof(unsigned));
 				if (nameOffsets) {
-					unsigned *to;
+					unsigned near *to;
 					unsigned at;
 
 					to = 0;
@@ -393,9 +395,9 @@ again:
 		}
 	}
 	{
-		char *name;
-		long *to;
-		unsigned *key;
+		char near *name;
+		long near *to;
+		unsigned near *key;
 		unsigned size;
 		long at;
 		unsigned long left;
@@ -418,7 +420,7 @@ again:
 		goto read;
 		do {
 			length = STRING_LENGTH(nameTable + name) + 1;
-			if (name + length > (char *)size) {
+			if (name + length > (char near *)size) {
 				left += length - 1;		/* the part of a name at the end is read again */
 			read:
 				size = (unsigned)left;
@@ -495,7 +497,7 @@ loaded:
 			break;
 		}
 	if (!tablesInFile) {
-		symbol *p;
+		symbol near *p;
 
 		for (p = 0, i = 0; i < (int)tableHeader.symbols; i++, p++)
 			if (FIELD(symbolTable, p, flags).class == SC_STATIC)
@@ -603,23 +605,23 @@ void closeSymbols(void)
 static void near addSymbol(unsigned name, unsigned number)
 {
 	unsigned key;
-	unsigned *link, *place;
-	hashedName *e;
+	unsigned near *link, near *place;
+	hashedName near *e;
 
 	key = *(hashKeys + (name - 1));
 	for (e = nameHash[key]; e; e = FIELD(hashedNames.segment, e, next))
 		if (FIELD(hashedNames.segment, e, name) == name)
 			break;
 	if (!e) {
-		e = (hashedName *)POOL_ALLOC(POOL(hashedNames), sizeof(hashedName));
+		e = (hashedName near *)POOL_ALLOC(POOL(hashedNames), sizeof(hashedName));
 		FIELD(hashedNames.segment, e, count) = 0;
 		FIELD(hashedNames.segment, e, symbols) = 0;
 		FIELD(hashedNames.segment, e, name) = name;
 		FIELD(hashedNames.segment, e, next) = nameHash[key];
 		nameHash[key] = e;
 	}
-	link = (unsigned *)POOL_ALLOC(POOL(chainSymbolLinks), sizeof(unsigned));
-	place = (unsigned *)POOL_ALLOC(POOL(listNumbers), sizeof(unsigned));
+	link = (unsigned near *)POOL_ALLOC(POOL(chainSymbolLinks), sizeof(unsigned));
+	place = (unsigned near *)POOL_ALLOC(POOL(listNumbers), sizeof(unsigned));
 	*((unsigned _seg *)chainSymbolLinks.segment + link) = (unsigned)FIELD(hashedNames.segment, e, symbols);
 	*((unsigned _seg *)listNumbers.segment + place) = number;
 	FIELD(hashedNames.segment, e, symbols) = link;
@@ -632,9 +634,9 @@ static void near addSymbol(unsigned name, unsigned number)
 static void near orderNumbers(void)
 {
 	unsigned key;
-	unsigned *to;
-	hashedName *e;
-	unsigned *link;
+	unsigned near *to;
+	hashedName near *e;
+	unsigned near *link;
 
 	POOL_SET_USED(POOL(symbolNumbers), hashedCount * sizeof(unsigned));
 	to = 0;
@@ -645,7 +647,7 @@ static void near orderNumbers(void)
 			do {
 				*((unsigned _seg *)symbolNumbers.segment + to) = *((unsigned _seg *)listNumbers.segment + link);
 				to++;
-				link = (unsigned *)*((unsigned _seg *)chainSymbolLinks.segment + link);
+				link = (unsigned near *)*((unsigned _seg *)chainSymbolLinks.segment + link);
 			} while (link);
 		}
 }
@@ -654,12 +656,12 @@ static void near orderNumbers(void)
    free block.
    bug (read, not run): their numbers must be 1 and 2, as loadName() counts, but 0 and 1 are put in; so loadName(1) gives the
    second name as long as that block is there */
-static void near initNames(REGISTER_20 nameBlock *start, unsigned size)
+static void near initNames(REGISTER_20 nameBlock near *start, unsigned size)
 {
-	REGISTER_101 nameBlock *second;
+	REGISTER_101 nameBlock near *second;
 	unsigned length, secondLength;
 	unsigned firstSize, secondSize;
-	REGISTER_20 nameBlock *first;
+	REGISTER_20 nameBlock near *first;
 
 	namesStart = (unsigned)start;
 	namesSize = size;
@@ -668,8 +670,8 @@ static void near initNames(REGISTER_20 nameBlock *start, unsigned size)
 	firstSize = BLOCK_SIZE(length);
 	secondSize = BLOCK_SIZE(secondLength);
 	first = start;
-	second = (nameBlock *)((char *)start + firstSize);
-	start = (nameBlock *)((char *)second + secondSize);
+	second = (nameBlock near *)((char near *)start + firstSize);
+	start = (nameBlock near *)((char near *)second + secondSize);
 	FIELD(pagePool.segment, first, next) = second;
 	FIELD(pagePool.segment, first, previous) = second;
 	FIELD(pagePool.segment, first, size) = firstSize;
@@ -692,23 +694,23 @@ static void near initNames(REGISTER_20 nameBlock *start, unsigned size)
 /* makes pagePool: the ring of page heads of each table, the pages, still empty, and the part for names. Always 0 */
 static int near initPages(void)
 {
-	char *data;
+	char near *data;
 	unsigned i;
-	pageHead *p;
+	pageHead near *p;
 
 	headBytes = 0;
 	pageBytes = 0;
 	for (i = 0; i < TABLES; i++) {
-		tableKinds[i].first = (pageHead *)headBytes;
+		tableKinds[i].first = (pageHead near *)headBytes;
 		headBytes += tableKinds[i].pages * sizeof(pageHead);
 		pageBytes += tableKinds[i].pages * tableKinds[i].size;
 	}
 	pagePool.used = pagePool.size = headBytes + pageBytes + NAMES_SIZE;
 	pagePool.freeItem = 0;
 	POOL_INIT(POOL(pagePool), headBytes + pageBytes + NAMES_SIZE);
-	initNames((nameBlock *)(headBytes + pageBytes), NAMES_SIZE);
+	initNames((nameBlock near *)(headBytes + pageBytes), NAMES_SIZE);
 	pageBytes += NAMES_SIZE;
-	data = (char *)headBytes;
+	data = (char near *)headBytes;
 	for (i = 0; i < TABLES; i++) {
 		unsigned n;
 
@@ -744,7 +746,7 @@ int indexSymbols(void)
 {
 	unsigned number;
 	REGISTER_101 unsigned count;
-	REGISTER_20 symbol *s;
+	REGISTER_20 symbol near *s;
 	REGISTER_20 unsigned left;
 
 	left = tableHeader.symbols;
@@ -753,14 +755,14 @@ int indexSymbols(void)
 	if (!symbolTable)
 		return NO_MEMORY;
 	IDE_LSEEK(symbolFile, symbolsAt, 0);
-	POOL_INIT(POOL(nameHash), HASH_KEYS * sizeof(hashedName *));
+	POOL_INIT(POOL(nameHash), HASH_KEYS * sizeof(hashedName near *));
 	if (!nameHash)
 		return NO_MEMORY;
 	{
-		hashedName **all;
+		hashedName near * near *all;
 
 		all = 0;
-		RTL_MEMSET(nameHash + all, 0, HASH_KEYS * sizeof(hashedName *));
+		RTL_MEMSET(nameHash + all, 0, HASH_KEYS * sizeof(hashedName near *));
 	}
 	INIT_POOL(hashedNames);
 	INIT_POOL(chainSymbolLinks);

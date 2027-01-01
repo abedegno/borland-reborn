@@ -3,6 +3,7 @@
 ; /* place: _DATA DS:2594 */
 ; /* place: _BSS DS:9E80 */
 ; /* opts: /mu */
+; /* in 3.0: 63 at 008B */
 ; LOADPROG.ASM: loading a program, starting it, and ending it.  The IDE loads every program itself (INT 21h,
 ; 4B01h: load, do not start), the user's program for the debugger as well as others that it only runs.
 ;

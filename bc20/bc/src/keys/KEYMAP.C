@@ -1,5 +1,6 @@
 /* target: seg020 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 16 at 010A */
 /* KEYMAP.C: what the keys mean to the menus and windows. A key is what the BIOS gives, the scan code in the high byte, or
    what MOUSEINT.ASM makes of the mouse */
 #include "KEYS.H"

@@ -1,5 +1,6 @@
 /* target: seg014 */
 /* opts: -mm -p -Y -O -Z -d -y -DIDE */
+/* in 3.0: 12 at 0307 */
 /* IDEMAIN.C: the start of the IDE with its command line, and the commands that compile a file, make the
    program, or build it anew.
 

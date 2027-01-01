@@ -1,5 +1,6 @@
 /* target: ovr170 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 41 at 0000 */
 /* PROJWIN.C: the project window: the list of the project's files, the keys in it, and the commands of the Project menu for these files with
    their dialogs, which are in PROJDLG.C and FILEDLG.C.
 

@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:0183 */
 ; /* opts: /mu */
+; /* in 3.0: 1 at 0EAD */
 ; WRITEOPT.ASM: void writeWithOptions(char column, char line, char far *text, unsigned options): the low byte of options is
 ; WRITE_..., the high byte the colour
 	include	PAGES.INC

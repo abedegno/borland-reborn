@@ -1,5 +1,6 @@
 /* target: ovr181 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 54 at 0000 */
 /* ENABLE.C: which commands of the menus can be chosen now */
 #include "KEYS.H"
 #include "EDITOR.H"

@@ -19,16 +19,18 @@ each function with the sources that this repository has.
 source is right: constants, addresses and data are not compared. Exactly the same instructions come from the
 compiler's source as it is for 156,447 bytes, and from 2.0's IDE as it is for 82,037.
 
-The largest parts without a source are segments 65, 66, 67, 69, 70 and 74 (47 KB, called from everywhere in the IDE), 8 (5 KB), 1 (7.5 KB, partly the
-run-time library), and functions in the linker and in the evaluator (179 to 182). What segments 65 to 74 do has not been found out.
+The survey compared C sources only. Segments 65, 66, 67, 70 and 74, which it lists without a source, are 2.0's assembler: the editor's engine, the
+screen library and the memory handles. Of 37,275 bytes in them, 28,910 are in functions that are at least 0.75 like 2.0's. Still without a source are
+segments 8 (5 KB, next to 2.0's `RUNDEBUG`), 69 (9.7 KB), 48 (2.8 KB) and parts of 1 and 34.
 
 ## How Borland built it
 
 | Part | Compiler and switches | How sure |
 |---|---|---|
 | The compiler | 3.0's BCC, `-ml -2 -Y -O -Z -G -p`, without the optimisations that are new in 3.0. `BCC.EXE` has the same source with `-O2` | 136 of 206 functions in 13 files have the same instructions; with `-O2` 69 |
-| The IDE | 2.0's BCC, `-ml -p -Y -O` and perhaps `-Z -d`, for the 8086, without `-2` | 237 of 406 functions in 12 files, with 2.0's source as it is; with 3.0's BCC 147 |
-| The evaluator, 177 to 183 | has code for the 286 | seen in segment 182; not tested |
+| The IDE | 2.0's BCC, `-ml -p -Y -O -Z -d`, for the 8086 | every file was tried with both compilers and several sets of switches; nearly all have the most equal functions with these. `-Z` changes nothing in the seven files tried without it |
+| The debugger's evaluator, the call stack and the messages (177 to 183, 185) | 3.0's BCC with the compiler's switches, `-ml -2 -Y -O -Z -G -p` | `SHOWCHAR` is equal as a whole; `MESSAGE` has 12 equal functions instead of 2 |
+| The IDE's assembler files | TASM 2.51, `/ml /m3` as in 2.0 | 33 files are equal |
 | The linker | TASM | as in `TLINK.EXE` |
 
 So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
@@ -61,10 +63,30 @@ What the comparison showed:
   order of their declaration, and counters that nobody reads are still there. None of this can be seen in `BCC.EXE`, so its sources are now nearer to
   Borland's.
 
+## The IDE's own files
+
+They are the sources of 2.0 in [`../../bc20/bc/src`](../../bc20/bc/src/), which also build `TC.EXE` of Turbo C++ 1.01. What is different in 3.0 stands under
+`#ifdef BC30`. `cd ../bcc; ../../.venv/bin/python ../cpp/tools/match.py --own --all` compares them with `BC.EXE` 3.0; `--own --dis FUNCTION FILE` shows a
+difference. A source has its place in a line `in 3.0: segment at offset`, and `cc in 3.0: BC30` or `opts in 3.0:` where they are not the usual ones.
+
+At the start 571 of 1,297 functions in C were equal. With the records and pointers that many files share corrected, and the assembler files, it is **1,063 of 2,225,
+and 36 files are equal as a whole**. `BREAKTAB.C` (44 functions) is not counted: it does not compile for 3.0 yet, because a breakpoint has several addresses there.
+
+What is different in 3.0 and was found so far:
+
+- The program is large model. A pointer that was near only because of the medium model is far now; those that 2.0 has as `near` stayed near, and so did those to
+  the help pages and into the debugger's tables.
+- The place of a window has words, not bytes, and a window's record has a far pointer to its kind.
+- What `setjmp` keeps has 20 bytes, not 14.
+- A breakpoint has up to 42 addresses, because one line can be in several functions made from a template.
+- The record of an editor window is 2 bytes longer. Where is inferred.
+
+`bc20/bc` has to stay equal: `tools/idetest.py` there (2 minutes), and `make trial-tc101` for Turbo C++ 1.01.
+
 ## Steps
 
 1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
-2. The IDE's own files, from 2.0's sources, with what is new in 3.0. They are to stay one source for both products if the changes are small.
+2. The IDE's own files: the comparison is set up, about 1,200 functions are left.
 3. The linker and the librarian inside it.
 4. The segments without a source, the data, the menus and dialogs, and the library.
 5. The link, a first run, and a pass over names and comments.

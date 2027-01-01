@@ -1,6 +1,7 @@
 ; /* target: ovr337 */
 ; /* place: PAGEPILE_TEXT ovr337:00A8 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0CE2 */
 ; RAISPAGE.ASM: void raisePage(char draw): puts the page in use over all others.  Where it was covered, its text now comes
 ; to the screen, or with draw 0 only the blocks change and somebody has to write there.
 	include	PAGES.INC

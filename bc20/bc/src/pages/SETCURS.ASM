@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:04D4 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0BA0 */
 ; SETCURS.ASM: void setCursor(int shape): the cursor of the page in use; it is on the screen when this page has it
 	include	PAGES.INC
 	extrn	setCursorForm:far

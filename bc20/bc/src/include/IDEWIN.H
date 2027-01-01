@@ -3,7 +3,11 @@
 #define IDEWIN_H
 
 /* a window's place on the screen: the columns and rows of its frame, from 0 on */
+#ifdef BC30
+struct place { unsigned left, top, right, bottom; };
+#else
 struct place { unsigned char left, top, right, bottom; };
+#endif
 
 /* a kind of window; there may be several editor windows and inspectors, but one of the others */
 struct windowKind {
@@ -68,7 +72,7 @@ struct window {
 	unsigned char zoomed;
 	unsigned down, across;		/* where the sliders of the scroll bars are, in ten thousandths */
 	unsigned page;			/* the window of the screen library */
-	struct windowKind near *kind;
+	struct windowKind *kind;
 	unsigned number;		/* the number in the frame, from 1 on, or 0 */
 	void far *editor;		/* the editor's record, or 0 */
 	unsigned inspector;		/* the inspector's handle, or 0 */
@@ -119,7 +123,7 @@ extern void makeInactive(struct window near *w);
 extern struct window near *makeWindowRecord(void);
 extern void removeThenActivateNext(struct window near *w);
 extern void removeRecordQuiet(struct window near *w);
-extern struct window near *fillNew(struct window near *w, struct windowKind near *kind);
+extern struct window near *fillNew(struct window near *w, struct windowKind *kind);
 extern struct window near *addWindow(int number);
 extern unsigned putOnScreen(struct window near *w);
 extern unsigned makeNewWindow(int kind);

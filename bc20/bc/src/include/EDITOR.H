@@ -29,7 +29,11 @@ struct editorWindow {
 	int flags;			/* BLOCK_HIDDEN and the other options */
 	int tabSize;
 	unsigned far *text;		/* the word that has the segment of its struct editorText */
+#ifdef BC30
+	char repaintFrom, repaintTo, rowLength[52];	/* inferred: the record is 2 bytes longer before CORNER */
+#else
 	char repaintFrom, repaintTo, rowLength[50];
+#endif
 #ifdef TC101
 	int restoreLength;		/* for ED_RESTORE_LINE */
 	unsigned far *restoreText;

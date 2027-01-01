@@ -1,6 +1,7 @@
 ; /* target: seg107 */
 ; /* place: LOWSCR_TEXT seg107:0006 */
 ; /* opts: /mu */
+; /* in 3.0: 74 at 105C */
 ; LOWSCR.ASM: the video memory and the cursor.  The callers are the modules of the text pages.
 ;
 ; void copyCells(void far *from, void far *to, int count)			memory to memory

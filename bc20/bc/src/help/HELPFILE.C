@@ -1,5 +1,6 @@
 /* target: ovr160 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 30 at 1CD2 */
 /* HELPFILE.C: finds a word in the index of the help file. Each entry: a byte with the number of new letters (5 bits) and of the
    letters shared with the entry before (3 bits), the new letters, and the number of the text. */
 #include "RTL.H"

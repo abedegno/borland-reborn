@@ -2,7 +2,11 @@
 #ifndef CATCH_H
 #define CATCH_H
 
+#ifdef BC30
+typedef struct { int words[10]; } catchFrame;	/* DI, ES, SI and DS, too */
+#else
 typedef struct { int words[7]; } catchFrame;
+#endif
 #define FRAME_SEGMENT	3		/* words[FRAME_SEGMENT]: -1 when the frame cannot be used */
 
 extern int catchDepth;

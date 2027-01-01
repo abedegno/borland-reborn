@@ -53,6 +53,9 @@ def main(a):
         os.path.join(os.path.dirname(TOOLS), f) for f in OUTSIDE]
     plain = [f for f in files if not special(f)]
     built = {} if nobuild or not plain else multiseg.build(p.config(), [os.path.abspath(f) for f in plain])
+    asm = [f for f in files if getattr(special(f), '__name__', '') == 'ideasm']
+    if len(asm) > 1:
+        importlib.import_module('ideasm').prepare(asm, im)
     good, bad, size = [], [], 0
     for f in files:
         said = io.StringIO(); im.checked = 0; stem = p.config().stem(f)

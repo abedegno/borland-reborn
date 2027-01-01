@@ -3,6 +3,7 @@
 ; /* place: _DATA DS:8744 */
 ; /* place: _BSS DS:D5D6 */
 ; /* opts: /mu */
+; /* in 3.0: 74 at 13D4 */
 ; PAGELOW.ASM: the text pages, the part that is always in memory: lines of a page wherever they are, showing and hiding,
 ; the border, the cursor.  All functions work on the page in use, unless they get another.
 ;

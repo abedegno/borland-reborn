@@ -1,5 +1,6 @@
 /* target: ovr173 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 43 at 000A */
 /* COMMANDS.C: the commands of the menus, but those of the project, the debugger and the help. MENUS.C names them, and doOrder()
    of MAINLOOP.C calls some of them for a key.
 

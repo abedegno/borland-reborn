@@ -1,12 +1,14 @@
 /* target: ovr193 */
 /* opts: -mm -p -Y -Z -d -y */
+/* in 3.0: 178 at 0000 */
+/* cc in 3.0: BC30 */
 /* FRAMES.C: the debugger: which function an address is in, and the frames of the functions on the stack */
 #include "DEBUGTAB.H"
 
 /* the segment record for an address in the program, or 0 */
 segmentRecord far * findSegment(unsigned segment, unsigned offset)
 {
-	segmentRecord *p;
+	segmentRecord near *p;
 	unsigned i;
 
 	if (overlaid)
@@ -27,7 +29,7 @@ unsigned whichFunction(unsigned segment, unsigned offset, int isFunction, symbol
 {
 	segmentRecord far *p;
 	symbol s;
-	moduleRecord *m;
+	moduleRecord near *m;
 	unsigned number;
 
 	p = findSegment(segment, offset);

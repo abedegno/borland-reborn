@@ -1,5 +1,6 @@
 /* target: ovr136 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 15 at 0000 */
 /* BREAKTAB.C: the breakpoints: their table, the check before a run and at a stop, their colour in the editor's text, and what the
    dialogs of Debug|Breakpoints (BREAKDLG.C) do.
 

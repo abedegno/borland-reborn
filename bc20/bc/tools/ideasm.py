@@ -202,13 +202,28 @@ def compare(o, place, im, show=12, absolute=()):
     return bad, new, say
 
 
-def check(path, im, update=False):
-    cfg = im.program.config(); place, opts, absolute = notes(path, cfg.includes); stem = cfg.stem(path)
-    d = os.path.dirname(os.path.abspath(path))
+BUILT = {}
+
+
+def configuration(path, im):
+    cfg = im.program.config(); d = os.path.dirname(os.path.abspath(path))
     if d != os.path.abspath(im.program.path('src')) and d not in cfg.includes:
         cfg.includes.append(d)                                 # a source of another project has its .INC files beside it
+    return cfg
+
+
+def prepare(paths, im):
+    """assembles the files of each directory together, for check()"""
     from build import build
-    ok, said = build(cfg, [os.path.abspath(path)])[stem]
+    folders = {}
+    for p in paths: folders.setdefault(os.path.dirname(os.path.abspath(p)), []).append(os.path.abspath(p))
+    for files in folders.values(): BUILT.update(build(configuration(files[0], im), files))
+
+
+def check(path, im, update=False):
+    cfg = configuration(path, im); place, opts, absolute = notes(path, cfg.includes); stem = cfg.stem(path)
+    if stem not in BUILT: prepare([path], im)
+    ok, said = BUILT[stem]
     if not ok:
         print('\n'.join(said)); return False
     bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute)

@@ -1,5 +1,6 @@
 /* target: ovr185 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
+/* in 3.0: 59 at 0367 */
 /* WATCH.C: the Watch window: the expressions that the user watches and their values.
 
    A watch is known by its number, from 1 on. The last line is always an empty text: there a new expression goes. The texts lie

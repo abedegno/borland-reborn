@@ -1,5 +1,6 @@
 /* target: ovr184 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 59 at 0000 */
 /* TEXTLIST.C: long texts in linked blocks: a text on its way from one window into another (movedBlockText, EDITOR.H), as the lines of the
    message window for the clipboard, and the notes of a project between its file and their window */
 #include <dos.h>

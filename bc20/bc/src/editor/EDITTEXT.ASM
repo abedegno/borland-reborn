@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:021F */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 022D */
 ; EDITTEXT.ASM: the list of blocks that a text is made of. The present block, that of the TEXT at current, is kept
 ; in memory by the heap (keptText); the others can be swapped out.
 

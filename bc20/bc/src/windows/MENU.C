@@ -1,5 +1,6 @@
 /* target: ovr166 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 36 at 0000 */
 /* MENU.C: the menus: opening and closing them, moving the bar with the keys or the mouse, and calling the commands. MENUDRAW.C draws them, MENUS.C
    has the records.  Those are in an overlay, so that a pointer to one is no address before farAddress() has loaded it; see THE() and ITEMS() */
 #include "RTL.H"

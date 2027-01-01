@@ -1,6 +1,7 @@
 ; /* target: ovr337 */
 ; /* place: PAGEPILE_TEXT ovr337:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0C3A */
 ; CLOSPAGE.ASM: void closePage(void): the page in use disappears with its shadow, its block and its record are free
 ; again.  Then the page that has the cursor is in use.
 	include	PAGES.INC

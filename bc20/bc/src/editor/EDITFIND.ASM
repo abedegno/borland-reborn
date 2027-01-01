@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1449 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 1533 */
 ; EDITFIND.ASM: searches for a text, and for the other one of a pair of brackets, quotes or comments.
 ;
 ; In a regular expression . is any character, [abc], [a-z] and [^a] are sets, * and + repeat what is before them,

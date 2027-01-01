@@ -1,5 +1,6 @@
 /* target: seg006 */
 /* opts: -mm -p -Y -O -Z -d -y -B */
+/* in 3.0: 3 at 0000 */
 /* DELAY.C: waits some milliseconds by watching the timer chip.  The run-time library's delay() (rtl/lib/clib/DELAY.C), written a
    little differently. */
 

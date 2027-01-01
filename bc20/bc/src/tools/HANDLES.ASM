@@ -3,6 +3,7 @@
 ; /* place: _BSS DS:9FF8 */
 ; /* place: _OVRDATA_ seg112:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 62 at 021C */
 ; HANDLES.ASM: memory by handle. A handle is a number from FIRST_HANDLE up. It stands for a word in the handle table,
 ; and that word is what the heap (bcc/src/heap) wants for a block: the segment while the block is in
 ; memory, a small number while it is swapped out. Handle = FIRST_HANDLE + offset of the word / 2.

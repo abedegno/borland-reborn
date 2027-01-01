@@ -2,6 +2,7 @@
 ; /* place: RECORDS_TEXT seg109:0000 */
 ; /* place: _BSS DS:D5D0 */
 ; /* opts: /mu */
+; /* in 3.0: 74 at 12EE */
 ; RECORDS.ASM: the records of the pages, in a block of the heap that grows by 16 records and never moves while they are in
 ; use.  The number of a record fits in a byte for the coverMap of PAGELOW.ASM, so there are at most 256, the screen's among
 ; them.  The records that are free form a chain: above has the next one, and 0 ends it.

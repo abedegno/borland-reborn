@@ -1,5 +1,6 @@
 /* target: ovr140 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 19 at 0000 */
 /* SHORTNAM.C: names of files made shorter, for the project and for the screen. Most of them leave their work in the parts that splitName()
    has set: pathDrive, pathDirectory, pathName and pathSuffix */
 #include <dos.h>

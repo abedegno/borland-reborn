@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:0000 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 0000 */
 ; EDITNEW.ASM: new blocks for a text
 
 	locals

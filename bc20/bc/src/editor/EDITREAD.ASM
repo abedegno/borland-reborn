@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0CE3 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 07B5 */
 ; EDITREAD.ASM: reads a file into the text. The lines go straight into the blocks, without a record for undo of
 ; each character. An end of a line is CR, LF, or both in any order.
 

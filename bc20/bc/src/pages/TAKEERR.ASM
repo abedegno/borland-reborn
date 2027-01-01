@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0272 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 093E */
 ; TAKEERR.ASM: int takePageError(void): the last error of the library, and forgets it; 0 is none
 	include	PAGES.INC
 

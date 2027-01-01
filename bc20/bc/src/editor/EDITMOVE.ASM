@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:099D */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 09B8 */
 ; EDITMOVE.ASM: moves lines between neighbouring blocks, to make room in one of them. Carry: it cannot be done
 
 	locals

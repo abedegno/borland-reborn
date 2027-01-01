@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:04B9 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0B85 */
 ; USEPAGE.ASM: unsigned usePage(unsigned page): the page for the calls that follow.  Returns the one before.
 	include	PAGES.INC
 	extrn	findCovers:far

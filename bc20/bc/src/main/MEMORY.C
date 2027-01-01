@@ -1,5 +1,6 @@
 /* target: seg024 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 18 at 0000 */
 /* MEMORY.C: the memory of the IDE.
 
    The start and the end of the program's memory: the heap with its swap file, the interrupt vectors that

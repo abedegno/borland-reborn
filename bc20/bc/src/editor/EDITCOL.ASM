@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:0CD8 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 0D55 */
 ; EDITCOL.ASM: columns and characters. A tab goes to the next multiple of tabSize
 
 	locals

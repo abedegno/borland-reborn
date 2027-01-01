@@ -51,7 +51,7 @@ typedef struct { sourceLine line; int column; } textPlace;		/* line.file 0: wher
 
 /* A member of a class or of its base classes, in a list in the item's block */
 typedef struct classMember {
-	struct classMember *next;
+	struct classMember near *next;
 	unsigned name;
 	unsigned number;		/* in T_MEMBERS */
 	unsigned class;			/* in T_CLASSES */
@@ -83,27 +83,27 @@ typedef struct {
 	unsigned flags;			/* IF_ */
 	unsigned lines;			/* how many parts it has: elements, members, local names */
 	unsigned functions;		/* and functions of its class */
-	char *title;
-	char *typeText;
-	char *addressText;
-	char *valueText;
-	char *expression;		/* as the user has written it, or as put together from line to line */
+	char near *title;
+	char near *typeText;
+	char near *addressText;
+	char near *valueText;
+	char near *expression;		/* as the user has written it, or as put together from line to line */
 	unsigned firstLine;		/* IF_RANGE */
 	sourceLine line;		/* ITEM_FUNCTION: where it begins */
 	unsigned usedWithoutValue;	/* only set */
 	unsigned used;			/* bytes of the block; the texts of the lines come behind */
 	unsigned size;
-	classMember *members;
+	classMember near *members;
 	char withFunctions, withInherited;	/* showFunctions and showInherited when it was made */
 	unsigned allFunctions, allMembers;	/* of the list; only set */
-	char *noText;			/* the offset of emptyText */
+	char near *noText;			/* the offset of emptyText */
 	unsigned type;
 	unsigned typeId;		/* TID_ */
 	void far *at;
 	unsigned registerNumber;	/* 1 and more: the place in `registers', plus 1 */
 	unsigned scopeNumber;		/* ITEM_FUNCTION */
 	debugPlace place;		/* where the names of the expression are looked up */
-	foundName *names;
+	foundName near *names;
 	unsigned nameCount;
 	bitPlace bits;
 	long timeOfProgram;		/* of the program that it belongs to */
@@ -163,7 +163,7 @@ extern unsigned sizeOfTypeNumber(unsigned type);
 extern int describeInspected(char far *expression, char far *title, void far *at, unsigned registerNumber, bitPlace bits, unsigned type,
 	int isPlace, int hasAddress, int again);
 extern void noteFound(void);
-extern symbol *foundBefore(void);
+extern symbol near *foundBefore(void);
 extern int evaluateItemAgain(unsigned far *block);
 extern void showParts(unsigned member, void far *at, int isUnion, int braces);
 extern void far *whatItPointsTo(void far *at, wholeType far *type);
@@ -193,7 +193,7 @@ extern memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned cla
 extern int farTables(unsigned class);
 extern char getMethod(unsigned far *block, unsigned line, unsigned class, int isPlace, unsigned _ss *name, void far * _ss *at,
 	unsigned _ss *type, unsigned _ss *inherited);
-extern classMember *listClass(unsigned class, void far *object, unsigned _ss *members, unsigned _ss *functions);
+extern classMember near *listClass(unsigned class, void far *object, unsigned _ss *members, unsigned _ss *functions);
 extern void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss *functions);
 
 /* ---- EVALUATE.C */

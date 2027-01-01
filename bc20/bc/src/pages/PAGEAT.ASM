@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:041A */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0AE6 */
 ; PAGEAT.ASM: unsigned pageAt(unsigned at, unsigned far *place): the highest shown page that has the place at of the
 ; screen, counted from 1; NO_PAGE if none has.  *place becomes the place in the page, as writeCells counts it: the
 ; text begins with 1, and 0 is the border.  Shadows do not count.

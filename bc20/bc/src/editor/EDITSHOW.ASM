@@ -1,6 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:0C3F */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 0C62 */
 ; EDITSHOW.ASM: paints the window. A row is made on the stack, characters and attributes, and DRAWLINE puts it on
 ; the screen. In Turbo C++ 1.01 the row is made behind the list of TEXTs in EDITDATA.
 ;

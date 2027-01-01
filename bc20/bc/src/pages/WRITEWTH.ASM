@@ -1,6 +1,7 @@
 ; /* target: ovr344 */
 ; /* place: PAGETYPE_TEXT ovr344:01A4 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 19F6 */
 ; WRITEWTH.ASM: void writeWith(char column, char line, char far *text, unsigned options): the one that writes; typeText, writeAt
 ; and the others come here.  options: WRITE_... in the low byte, the colour in the high byte.  The colour counts only with
 ; WRITE_TEXT or WRITE_COLOUR; without both it is the page's.

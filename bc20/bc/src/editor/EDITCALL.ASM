@@ -2,6 +2,7 @@
 ; /* place: EDIT0_TEXT ovr380:0000 */
 ; /* place: _DATA DS:8760 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 65 at 0000 */
 ; EDITCALL.ASM: the entry of the editor engine. The engine came as a unit of its own: it knows nothing of the IDE
 ; but some functions that it calls, and the IDE calls nothing else in it.
 

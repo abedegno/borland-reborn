@@ -1,6 +1,7 @@
 ; /* target: ovr339 */
 ; /* place: PAGEINIT_TEXT ovr339:0518 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1741 */
 ; ENDPAGES.ASM: int endPages(void): hides all pages, from the highest one down, frees their blocks and records; the last error
 	include	PAGES.INC
 	extrn	moveBlock:far, freeHandle:far, endRecords:far

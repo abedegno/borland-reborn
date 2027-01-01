@@ -2,6 +2,7 @@
 ; /* place: PAGEINIT_TEXT ovr339:0561 */
 ; /* place: _BSS DS:D5A8 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 178A */
 ; STARTPGS.ASM: void far *startPages(char far *borders, int size): begins the work with pages. The screen as it is becomes the
 ; lowest page. borders is the table of the kinds of borders, size the length of a record in it. Returns the address of the
 ; variables below, or 0 without memory

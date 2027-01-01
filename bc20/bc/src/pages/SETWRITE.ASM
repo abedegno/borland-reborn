@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:049D */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0B69 */
 ; SETWRITE.ASM: int setWriteOptions(int options): for typeText and writeAt in the page in use.  Returns the old ones.
 	include	PAGES.INC
 

@@ -2,6 +2,7 @@
 ; /* place: PAGEEDGE_TEXT ovr356:0000 */
 ; /* place: _DATA DS:866E */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1DCE */
 ; PAGEEDGE.ASM: void movePageEdge(char edge, char amount): moves one edge of the page in use, outwards when amount is positive and
 ; inwards when it is negative.  The page must be shown and the highest one, and somebody has to take care that it stays
 ; on the screen and does not get too small.  The new part has the page's colour and border; the text does not move,

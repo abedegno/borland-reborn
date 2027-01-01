@@ -1,6 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1DE8 */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 67 at 1ED1 */
 ; EDITNUM.ASM: the old numbers of the lines. MCMD_NUMBER_LINES gives each line its present number, and it keeps
 ; it when lines are inserted or deleted. So the IDE finds the line of a message although the text was changed
 ; since.

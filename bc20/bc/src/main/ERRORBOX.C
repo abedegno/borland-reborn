@@ -1,5 +1,6 @@
 /* target: seg035 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 35 at 0000 */
 /* ERRORBOX.C: boxes for critical errors.  They need no memory and no window: a box is built in a buffer, exchanged with what is on
    the screen, and written back at the end.  It is always of this size:
 

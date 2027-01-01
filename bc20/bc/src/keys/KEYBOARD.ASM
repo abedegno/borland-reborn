@@ -1,6 +1,7 @@
 ; /* target: seg001 */
 ; /* place: KEYBOARD_TEXT seg001:0002 */
 ; /* opts: /mu */
+; /* in 3.0: 34 at 01F5 */
 ; KEYBOARD.ASM: the interrupt handler for the keyboard.  BCX.EXE and BCX.OVY have the same module
 ; (xloader/src/loader/KEYS.ASM); there it can run in protected mode, and so it works both ways.
 ; It does three things:

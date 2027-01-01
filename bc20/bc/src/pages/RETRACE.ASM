@@ -1,6 +1,7 @@
 ; /* target: ovr339 */
 ; /* place: PAGEINIT_TEXT ovr339:001F */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 1211 */
 ; RETRACE.ASM: against the snow of a CGA the screen library writes only during a retrace, which is slow
 ;
 ; int waitForRetrace(char how)	0: never, 1: always, 2: when the adapter needs it. Returns what it was. Without effect on

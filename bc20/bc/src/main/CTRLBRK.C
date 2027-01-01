@@ -1,5 +1,6 @@
 /* target: seg025 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 20 at 0000 */
 /* CTRLBRK.C: Ctrl-Break and Ctrl-C.  Neither ends the program: the compiler, the linker and all others who work for long ask
    breakPressed() and stop by themselves. */
 #include <dos.h>

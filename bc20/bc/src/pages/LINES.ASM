@@ -2,6 +2,7 @@
 ; /* place: PAGES_TEXT ovr327:0284 */
 ; /* place: _BSS DS:D5C6 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0950 */
 ; LINES.ASM: lines of a page one after another, quickly.  An editor window paints its text with these calls:
 ;
 ; void startLineDrawing(char line, char down)		the first line, from 1 (0 is the same), and the direction

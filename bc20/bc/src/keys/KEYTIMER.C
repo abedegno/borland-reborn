@@ -1,5 +1,6 @@
 /* target: seg055 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 55 at 0000 */
 /* KEYTIMER.C: takes the keys from the BIOS at every tick of the clock, so that its buffer, which holds 15, does not get full
    while the IDE is busy */
 #include "KEYS.H"
