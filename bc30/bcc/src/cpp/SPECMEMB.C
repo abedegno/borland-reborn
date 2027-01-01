@@ -527,7 +527,7 @@ EXPR far pascal CONSTRUCT_BASES_AND_MEMBERS(TYPE type, int as_expression, int ma
     if (AS_CLASS(type)->expansion) {
         struct Expansion far *expansion = AS_CLASS(type)->expansion;
 
-        if (expansion->b1A == 0 && !READING_INLINE_BODY)
+        if (expansion->mode == 0 && !READING_INLINE_BODY)
             expansion->needs_members = 1;
     }
     if (CONSTRUCTOR_DEPTH++)
@@ -1060,7 +1060,7 @@ EXPR far pascal MAKE_COPY_CONSTRUCTOR_BODY(void)
     if (AS_CLASS(type)->expansion) {
         struct Expansion far *expansion = AS_CLASS(type)->expansion;
 
-        if (expansion->b1A == 0 && !READING_INLINE_BODY)
+        if (expansion->mode == 0 && !READING_INLINE_BODY)
             expansion->needs_members = 1;
     }
     to = CURRENT_SCOPE->names.symbols;

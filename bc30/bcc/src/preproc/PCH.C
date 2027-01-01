@@ -729,7 +729,7 @@ void far pascal SAVE_WARNING_SWITCH(char near *name, int sign)
 }
 
 /* inline assembler: when the headers are loaded, the output has to go through the assembler as well */
-void far pascal HEADER_NOT_USABLE(void)
+void far pascal HEADER_NEEDS_ASSEMBLER(void)
 {
     NEEDS_ASSEMBLER = 1;
 }

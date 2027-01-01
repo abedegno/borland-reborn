@@ -720,7 +720,7 @@ defined:
                     symbol->flags |= SYMF_WARNED;
                     if (!(AS_STRUCT(object)->flags & STF_CONSTRUCTOR_RUNS) &&
                         (used_storage <= SC_BLOCK_STATIC || used_storage == SC_MEMBER) && type == object)
-                        sub_23_17F0(symbol);
+                        EMIT_OBJECT_AS_DATA(symbol);
                     else {
                         if (used_storage <= SC_BLOCK_STATIC)
                             RESERVE_VARIABLE(symbol);

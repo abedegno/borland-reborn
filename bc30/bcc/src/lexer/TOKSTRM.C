@@ -19,44 +19,10 @@
 #include "RTL.H"
 #include "TOKEN.H"
 #include "COMPILER.H"
+#include "STREAM.H"
 
-#define TOK_STREAM_NEXT_BLOCK 0x86
-#define TOK_STREAM_ADD_LINE   0x87
-#define TOK_STREAM_NEW_FILE   0x88
-#define TOK_STREAM_NEXT_PART  0x89
-#define TOK_STREAM_DECLARATION 0x8A
-
-struct StreamBlock {
-    struct StreamBlock far *next;
-    byte data[1];
-};
-typedef struct StreamBlock far *BLOCK;
-
-struct Stream {
-    int line;                           /* 0h: where reading has come to */
-    int file;
-    unsigned block_size;                /* 4h */
-    char w6[4];
-    BLOCK first;                        /* Ah */
-    BLOCK read_block;                   /* Eh */
-    byte far *read_pointer;             /* 12h */
-    unsigned read_end;                  /* 16h */
-    BLOCK write_block;                  /* 18h */
-    byte far *write_pointer;            /* 1Ch */
-    unsigned write_end;                 /* 20h */
-    unsigned long length;               /* 22h */
-    char w26[8];
-    byte used;                          /* 2Eh */
-    byte kept;                          /* 2Fh: in the memory that goes into a precompiled header */
-    int w30;
-    byte being_read;                    /* 32h */
-    byte being_written;
-    int number;                         /* 34h */
-    int previous;                       /* 36h: the one that was read before */
-    struct Stream far *next_saved;      /* 38h */
-};
-
-#define STREAMS_COUNT   10
+/* what WRITE_TOKEN_STREAMS writes to a file of precompiled headers: two streams */
+unsigned TOKEN_STREAMS_SIZE = 2 * sizeof(struct Stream);
 
 unsigned READING_STREAM;                     /* how many streams are being read, one inside another */
 int RECORDING_STREAM;                   /* more than 0 while tokens are kept */
@@ -64,7 +30,7 @@ int NEXT_ONE_IS_KEPT;                   /* the token in NEXT_ONE has been record
 unsigned STRING_LEFT;                   /* characters of a string that have not been read, */
 static unsigned part_left;              /* and those of its present part */
 
-static struct Stream streams[STREAMS_COUNT];
+struct Stream STREAMS[STREAMS_COUNT];
 /* a stream that is read a second time inside itself is saved here */
 static int saved_count;
 static struct Stream far *saved;
@@ -94,13 +60,13 @@ void far pascal INIT_TOKEN_STREAMS(void)
     register struct Stream near *stream;
     register int i;
 
-    RTL_MEMSET(streams, 0, sizeof(streams));
-    for (i = 0, stream = streams; i < STREAMS_COUNT; i++, stream++) {
+    RTL_MEMSET(STREAMS, 0, sizeof(STREAMS));
+    for (i = 0, stream = STREAMS; i < STREAMS_COUNT; i++, stream++) {
         stream->number = i;
         stream->block_size = 128;
     }
-    streams[0].block_size <<= 2;
-    streams[1].block_size <<= 2;
+    STREAMS[0].block_size <<= 2;
+    STREAMS[1].block_size <<= 2;
     free_saved = saved = 0;
     saved_count = 0;
 }
@@ -111,7 +77,7 @@ int far pascal NEW_TOKEN_STREAM(int kept)
     register struct Stream near *stream;
     register int i;
 
-    for (i = 0, stream = streams; i < STREAMS_COUNT; i++, stream++) {
+    for (i = 0, stream = STREAMS; i < STREAMS_COUNT; i++, stream++) {
         if (stream->used == 0) {
             stream->used = 1;
             stream->w30 = 0;
@@ -313,7 +279,7 @@ unsigned long far pascal START_RECORDING(int number)
 {
     unsigned long start;
 
-    writer = &streams[number];
+    writer = &STREAMS[number];
     writer->being_written = 1;
     start = writer->length;
     written_length = start;
@@ -495,7 +461,7 @@ void far pascal READ_KEPT_TOKEN(void)
                 saved = reader->next_saved;
                 saved_count--;
             }
-            stream = reader = &streams[previous];
+            stream = reader = &STREAMS[previous];
             read_block = stream->read_block;
             read_pointer = stream->read_pointer;
             read_end = stream->read_end;
@@ -545,14 +511,14 @@ void far pascal REPLAY_TOKENS(int number, unsigned long place)
     }
     if (READING_STREAM >= STREAMS_COUNT) {
         do {
-            if (!CURRENT_EXPANSION->d8)
+            if (!CURRENT_EXPANSION->function)
                 REPORT_ERROR(MSG_TEMPLATES_TOO_DEEP, (char far *) SPELL_STRUCT(CURRENT_EXPANSION->type));
             CURRENT_EXPANSION = CURRENT_EXPANSION->outer;
         } while (CURRENT_EXPANSION);
         REPORT_FATAL(MSG_OUT_OF_MEMORY);
     }
     READING_STREAM++;
-    reader = &streams[number];
+    reader = &STREAMS[number];
     if (reader->being_read) {
         if (free_saved) {
             copy = free_saved;

@@ -125,14 +125,16 @@ extern struct FriendFunction far *FRIEND_FUNCTIONS;     /* 7CA6 */
 #define FRIEND_CLASSES  (*(struct ClassList far *near *) FUNCTION_STATE.w25)    /* those of the present function */
 
 /* the object that gets a value (segments 23 and 24) */
+#ifndef INITLIST_C
 extern int INIT_NOT_PLACED;             /* 5FF4: the object has no place in its segment yet */
 extern SYMBOL INIT_ONCE_FLAG;           /* 5FF6: of a static object of a function: the variable that says that it was made */
 extern int INIT_ONCE_LABEL;             /* 5FFA: 0 while there is no such variable */
 extern byte INIT_IN_FUNCTION;           /* 5FFC: an automatic object */
 extern byte INIT_ONCE;                  /* 5FFD: a static one of a function */
-extern int INIT_OFFSET;                 /* 6000: of the part of the object that gets the value */
+extern unsigned INIT_OFFSET;                 /* 6000: of the part of the object that gets the value */
 extern SYMBOL INIT_OBJECT;              /* 6002 */
-extern int INIT_FLAGS;                  /* 6006 */
+extern int INIT_FLAGS;                  /* 6006: 1, or 2 for a string that stands among the strings of the program */
+#endif
 
 /* expressions that are kept: temporaries are numbered */
 extern unsigned TEMPORARY_COUNT;             /* 7F94: how many the expression has so far */
