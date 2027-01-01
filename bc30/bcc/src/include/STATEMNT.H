@@ -3,12 +3,13 @@
 #define STATEMNT_H
 #include "COMPILER.H"
 
-/* an object that has to be destroyed when its scope ends; the last one comes first */
+/* an object that has to be destroyed when its scope ends; the last one comes first. struct Temporary in CPPEXPR.H is the same
+   record, and the same lists */
 struct Destruction {
     struct Destruction far *next;
-    void far *w4;
+    TYPE type;                          /* 4h: of SYMBOL, or its class when it is an array */
     SYMBOL symbol;                      /* 8h */
-    SYMBOL flag;                        /* Ch: whether it was made at all, or 0 (probably) */
+    SYMBOL flag;                        /* Ch: of a static one in a function: 0 when it was made (INIT_ONCE_FLAG), or 0 */
 };
 
 /* a goto to a label that comes later */

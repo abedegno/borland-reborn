@@ -64,3 +64,17 @@ void far pascal TABLE_TRIM(struct Table far *table, unsigned spare)
         SETBLOCKSIZE(table, end);
     }
 }
+
+/* the optimizer writes its records itself and says here how many bytes they take; more room comes in steps of 256 bytes */
+void far pascal TABLE_SET_USED(struct Table far *table, register unsigned used)
+{
+    if (table->size < used) {
+        register unsigned new_size = (used + 0xFF) & 0xFF00;
+
+        if (!new_size)                  /* more than 64 KB */
+            new_size -= 2;
+        SETBLOCKSIZE(table, new_size);
+        table->size = new_size;
+    }
+    table->used = used;
+}

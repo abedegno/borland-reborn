@@ -38,7 +38,12 @@ extern int PARAMETER_DEPTH;
 extern struct Param far *OLD_STYLE_PARAMS;
 extern unsigned long LINE_POSITION;
 
-static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level);
+#ifdef BCC                              /* OPNAMES.C calls it, too */
+#define SHARED_WITH_CPLUSPLUS
+#else
+#define SHARED_WITH_CPLUSPLUS static
+#endif
+SHARED_WITH_CPLUSPLUS DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level);
 static struct Param far *near pascal PARSE_PARAMETERS(int names_allowed);
 #ifdef BCC
 static struct Param far *near pascal ADD_PARAMETER(struct Param far *params, struct Param far *_ss *last, NAME name, TYPE type,
@@ -329,7 +334,7 @@ TYPE far pascal PARSE_TEMPLATE_PARAMETER(TYPE type, NAME _ss *name)
 #endif
 
 /* level: 1 there must be a name, 0 there can be one, -1 there is none. Returns 0 after a mistake. */
-static DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
+SHARED_WITH_CPLUSPLUS DECLARATOR far pascal PARSE_DECLARATOR_TREE(int names_allowed, int level)
 {
     int huge_array, dimensions;
     struct Modifiers modifiers;

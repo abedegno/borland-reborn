@@ -6,6 +6,7 @@
 
    The same calls are needed in two forms. In the function itself each one becomes a block of code. Where a constructor is expanded
    inline, all of them together become one expression. ADD_CONSTRUCTION and ADD_DESTRUCTION_CALL do the one or the other. */
+#define SPECMEMB_C
 #include "CODE.H"
 #include "TOKEN.H"
 #include "DIAG.H"
@@ -13,6 +14,7 @@
 #include "OPTIONS.H"
 #include "EXPRPARS.H"
 #include "CLASSES.H"
+#include "CPPFILE.H"
 
 #define MSG_NOT_INITIALIZED_HERE 0x3D
 #define MSG_SEVERAL_BASES 0x58
@@ -63,12 +65,8 @@ struct DestructorState {
     struct VirtualBase far *virtual_bases;      /* Ah */
 };
 
-/* a table of virtual functions that has to be written at the end of the file */
-struct WaitingTable { struct WaitingTable far *next; SYMBOL symbol; };
-extern struct WaitingTable far *VTABLE_CLASSES;
 extern TYPE FAR_TO_NEAR_POINTER, NEAR_TO_NEAR_POINTER;
 extern TYPE VOID_FAR_POINTER;
-extern SYMBOL VECTOR_APPLY, VECTOR_VAPPLY;
 int far pascal PEEK_TOKEN(void);
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);       /* 43:0000 */
 

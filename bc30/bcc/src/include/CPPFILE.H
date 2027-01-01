@@ -41,19 +41,50 @@ extern SYMBOL VECTOR_APPLY, VECTOR_VAPPLY;
 extern SYMBOL NEAR_PURE_ERROR, FAR_PURE_ERROR;
 extern SYMBOL CAST_MEMBER_PTR, DISPATCH_NEAR, DISPATCH_FAR;
 
-/* what has to be done at the end of the file; the last one stands first in memory */
+/* what has to be done at the end of the file (CPPFINAL.C). In the queues the last one stands first in memory */
+
+/* an inline function, or one that the compiler makes itself, that is needed as any other function */
+struct NeededFunction { struct NeededFunction far *next; SYMBOL function; };
+extern struct NeededFunctionQueue { struct NeededFunction far *last, far *first; } NEEDED_FUNCTIONS;
+
+/* an expression that gives variables of the file their values when the program starts */
+struct FileInitializer {
+    struct FileInitializer far *next;
+    EXPR value;                         /* 4h: from PACK_EXPR */
+};
+extern struct FileInitializerQueue { struct FileInitializer far *last, far *first; } FILE_INITIALIZERS;
+
 struct Queue { void far *last; void far *first; };
-extern struct Queue NEEDED_FUNCTIONS;
-extern struct Queue FILE_INITIALIZERS;
 extern struct Queue KEPT_BODIES;        /* (the name is a guess) */
-extern void far *VTABLE_CLASSES;
+
+/* a table of virtual functions that has to be written */
+struct WaitingTable { struct WaitingTable far *next; SYMBOL symbol; };
+extern struct WaitingTable far *VTABLE_CLASSES;
 #ifndef INLINEBD_C
 extern struct WaitingClass far *WAITING_CLASSES, far *LAST_WAITING_CLASS;   /* CLASSES.H */
 #endif
 #ifndef ACCESS_C
 extern struct FriendFunction far *FRIEND_FUNCTIONS;      /* CLASSES.H */
 #endif
-extern void far *THUNKS, far *DEFAULT_CONSTRUCTORS;
+/* a function that calls a virtual function for a pointer to it: MAKE_VIRTUAL_THUNK */
+struct Thunk {
+    struct Thunk far *next;
+    SYMBOL symbol;                      /* 4h */
+    int vtable_pointer;                 /* 8h: where the pointer to the table is in the object */
+    int virtual_index;                  /* Ah */
+    int this_offset;                    /* Ch: where this is on the stack, behind the return address */
+    byte far_this, far_object;          /* Eh: STF_FAR_THIS and STF_FAR_OBJECT of the class */
+    byte is_far;                        /* 10h: the function */
+};
+extern struct Thunk far *THUNKS;
+
+/* a constructor without arguments that calls one whose arguments all have default values: MAKE_DEFAULT_CONSTRUCTOR */
+struct DefaultConstructor {
+    struct DefaultConstructor far *next;
+    SYMBOL constructor;                 /* 4h: the one of the program */
+    SYMBOL made;                        /* 8h */
+};
+extern struct DefaultConstructor far *DEFAULT_CONSTRUCTORS;
 #ifndef INLINEBD_C
 extern struct ExpandedCall far *EXPANDED_CALLS;
 #endif
@@ -65,5 +96,7 @@ extern unsigned TEMPLATE_DEPTH;              /* how many templates are being exp
 #ifndef OVERLOAD_C
 extern unsigned OPERATOR_DEPTH;             /* OVERLOAD.C: how many CALL_OPERATOR are running */
 #endif
+#ifndef SPECMEMB_C
 extern unsigned DESTRUCTOR_DEPTH, CONSTRUCTOR_DEPTH;
+#endif
 #endif

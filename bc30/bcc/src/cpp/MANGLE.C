@@ -213,7 +213,8 @@ static void near pascal MANGLE_PARAMETERS(TYPE function)
         count = 0;
         last = earlier;
         do {
-            first = param->qualifiers;  /* match: Borland's code then tests QUALIFIERS and not this copy, the only difference left */
+            first = param->qualifiers;  /* match: Borland's code then tests QUALIFIERS and not this copy, the only difference left; a label that
+                                           is jumped to before the test gives that, but then the loop jumps to the test */
             qualifiers = first;
             if (qualifiers & PARAM_HIDDEN)
                 do {
@@ -418,16 +419,7 @@ static void near pascal MANGLE_EXPANSION(SYMBOL symbol)
     }
 }
 
-/* a function that calls a virtual function for a pointer to it: MAKE_VIRTUAL_THUNK */
-struct Thunk {
-    struct Thunk far *next;
-    SYMBOL symbol;                      /* 4h */
-    int vtable_pointer;                 /* where the pointer to the table is in the object */
-    int virtual_index;
-    int wC;                             /* (not known) */
-    byte far_this, far_object;          /* STF_FAR_THIS and STF_FAR_OBJECT of the class */
-    byte is_far;                        /* the function */
-};
+/* a function of THUNKS */
 
 static void near pascal MANGLE_THUNK(SYMBOL symbol)
 {
@@ -444,7 +436,7 @@ static void near pascal MANGLE_THUNK(SYMBOL symbol)
     ADD_LETTER('$');
     ADD_HEX(copy.virtual_index);
     ADD_LETTER('$');
-    ADD_HEX(copy.wC);
+    ADD_HEX(copy.this_offset);
     ADD_LETTER('$');
 }
 

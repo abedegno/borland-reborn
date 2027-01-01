@@ -195,8 +195,9 @@ void far pascal MATCH_FRIEND_TEMPLATES(SYMBOL function);
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
 #endif
 /* a variable with a destructor, in a list */
-void far *far pascal ADD_DESTRUCTION(SYMBOL variable, TYPE type, long offset, void far *list);  /* 17:0387 */
-extern void far *FILE_DESTRUCTORS;   /* 60EA */
+struct Destruction;                     /* STATEMNT.H */
+struct Destruction far *far pascal ADD_DESTRUCTION(SYMBOL symbol, TYPE type, SYMBOL flag, struct Destruction far *list);  /* 17:0387 */
+extern struct Destruction far *FILE_DESTRUCTORS;   /* 60EA */
 void far pascal ADD_FIRST_PARAMETER(TYPE function, NAME name, TYPE type);      /* 39:373F */
 SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL symbol, int w8, int w6);      /* 3:2E2E */
 
