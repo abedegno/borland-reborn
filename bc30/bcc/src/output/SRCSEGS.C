@@ -3,7 +3,7 @@
 /* SRCSEGS.C: the source files of the program, as the debug information has them. There is a record for a file each time that the
    compiler begins to read it or goes back to it, and for each code segment that it writes to. Each record has a serial number, which
    the positions in the source carry. */
-#include "CODE.H"
+#include "OUTPUT.H"
 
 extern int LAST_FILE_NUMBER;
 
@@ -15,12 +15,12 @@ int far pascal FILE_NUMBER(char far *name)
     file = TABLE_EXTEND(&SOURCE_FILES, sizeof(struct SourceFile));
     SOURCE_FILE(file, name) = name;
     SOURCE_FILE(file, segment) = CODE_SEGMENT ? CODE_SEGMENT : 1;
-    SOURCE_FILE(file, earlier) = 0;
-    SOURCE_FILE(file, w4) = 0;
-    SOURCE_FILE(file, b11) = 0;
+    SOURCE_FILE(file, first_record) = 0;
+    SOURCE_FILE(file, line_count) = 0;
+    SOURCE_FILE(file, named) = 0;
     SOURCE_FILE(file, used) = 0;
     SOURCE_FILE(file, serial) = ++LAST_FILE_NUMBER;
-    SOURCE_FILE(file, number) = 0;
+    SOURCE_FILE(file, debug_number) = 0;
     return LAST_FILE_NUMBER;
 }
 
@@ -29,20 +29,20 @@ int far pascal COPY_FILE_NUMBER(int serial)
 {
     register unsigned file, old;
 
-    old = FIND_NODE_BY_SERIAL(serial);
+    old = FIND_SOURCE_FILE(serial);
     if (!old)
         return 0;
     file = TABLE_EXTEND(&SOURCE_FILES, sizeof(struct SourceFile));
     SOURCE_FILE(file, name) = SOURCE_FILE(old, name);
     SOURCE_FILE(file, segment) = CODE_SEGMENT;
-    while (SOURCE_FILE(old, earlier))
-        old = SOURCE_FILE(old, earlier);
-    SOURCE_FILE(file, earlier) = old;
-    SOURCE_FILE(file, w4) = 0;
-    SOURCE_FILE(file, b11) = 0;
+    while (SOURCE_FILE(old, first_record))
+        old = SOURCE_FILE(old, first_record);
+    SOURCE_FILE(file, first_record) = old;
+    SOURCE_FILE(file, line_count) = 0;
+    SOURCE_FILE(file, named) = 0;
     SOURCE_FILE(file, used) = 0;
     SOURCE_FILE(file, serial) = serial;
-    SOURCE_FILE(file, number) = 0;
+    SOURCE_FILE(file, debug_number) = 0;
     return SOURCE_FILE(file, serial);
 }
 
@@ -51,7 +51,7 @@ int far pascal REUSE_FILE_NUMBER(int serial)
 {
     register unsigned old, file;
 
-    old = FIND_NODE_BY_SERIAL(serial);
+    old = FIND_SOURCE_FILE(serial);
     if (!old)
         return 0;
     if ((CODE_SEGMENT ? CODE_SEGMENT : 1) != SOURCE_FILE(old, segment))
@@ -59,14 +59,14 @@ int far pascal REUSE_FILE_NUMBER(int serial)
     file = TABLE_EXTEND(&SOURCE_FILES, sizeof(struct SourceFile));
     SOURCE_FILE(file, name) = SOURCE_FILE(old, name);
     SOURCE_FILE(file, segment) = SOURCE_FILE(old, segment);
-    while (SOURCE_FILE(old, earlier))
-        old = SOURCE_FILE(old, earlier);
-    SOURCE_FILE(file, earlier) = old;
-    SOURCE_FILE(file, w4) = 0;
-    SOURCE_FILE(file, b11) = 0;
+    while (SOURCE_FILE(old, first_record))
+        old = SOURCE_FILE(old, first_record);
+    SOURCE_FILE(file, first_record) = old;
+    SOURCE_FILE(file, line_count) = 0;
+    SOURCE_FILE(file, named) = 0;
     SOURCE_FILE(file, used) = 0;
     SOURCE_FILE(file, serial) = ++LAST_FILE_NUMBER;
-    SOURCE_FILE(file, number) = 0;
+    SOURCE_FILE(file, debug_number) = 0;
     return LAST_FILE_NUMBER;
 }
 
@@ -76,16 +76,16 @@ static void far pascal NUMBER_SOURCE_FILE(unsigned file)
     unsigned other, last;
 
     last = 0;
-    if (SOURCE_FILE(file, earlier) && SOURCE_FILE(SOURCE_FILE(file, earlier), number)) {
-        SOURCE_FILE(file, number) = SOURCE_FILE(SOURCE_FILE(file, earlier), number);
+    if (SOURCE_FILE(file, first_record) && SOURCE_FILE(SOURCE_FILE(file, first_rec debug_numberumber)) {
+        SOURCE_FILE(file, debug_number) = SOURCE_FILE(SOURCE_FILE(file, first_rec debug_numberumber);
         return;
     }
     for (other = 2; other < SOURCE_FILES.used; other += sizeof(struct SourceFile))
-        if (SOURCE_FILE(other, number) > last)
-            last = SOURCE_FILE(other, number);
-    if (SOURCE_FILE(file, earlier))
-        SOURCE_FILE(SOURCE_FILE(file, earlier), number) = last + 1;
-    SOURCE_FILE(file, number) = last + 1;
+        if (SOURCE_FILE(other, debug_number) > last)
+            last = SOURCE_FILE(other, debug_number);
+    if (SOURCE_FILE(file, first_record))
+        SOURCE_FILE(SOURCE_FILE(file, first_rec debug_numberumber) = last + 1;
+    SOURCE_FILE(file, debug_number) = last + 1;
 }
 
 /* the number of the present file for the debugger */
@@ -95,15 +95,15 @@ int far pascal SOURCE_FILE_NUMBER(void)
 
     file = SOURCE_FILES.used + -sizeof(struct SourceFile);
     SOURCE_FILE(file, used) = 1;
-    if (SOURCE_FILE(file, earlier))
-        file = SOURCE_FILE(file, earlier);
-    if (!SOURCE_FILE(file, number))
+    if (SOURCE_FILE(file, first_record))
+        file = SOURCE_FILE(file, first_record);
+    if (!SOURCE_FILE(file, debug_number))
         NUMBER_SOURCE_FILE(file);
-    return SOURCE_FILE(file, number);
+    return SOURCE_FILE(file, debug_number);
 }
 
 /* the last record with a serial number, or 0 */
-unsigned far pascal FIND_NODE_BY_SERIAL(unsigned serial)
+unsigned far pascal FIND_SOURCE_FILE(unsigned serial)
 {
     register unsigned file, found;
 

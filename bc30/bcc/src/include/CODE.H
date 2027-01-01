@@ -134,7 +134,7 @@ extern unsigned CURRENT_SCOPE_BLOCK;    /* 8147 */
 extern unsigned THIS_VARIABLE;          /* 81E2 */
 
 /* BYTEPOOL.C: the strings of the program, before they are written */
-extern struct Table STRINGS;            /* 80FA */
+extern struct Table STRING_POOL;            /* 80FA */
 /* BACKINIT.C */
 extern struct Table SOURCE_FILES;       /* 80DA: see SRCSEGS.C */
 struct SourceFile {
@@ -149,20 +149,20 @@ struct SourceFile {
     byte b11;                           /* 0 at first */
 };
 #define SOURCE_FILE(record, field)  FIELD(SOURCE_FILES, SourceFile, record, field)
-unsigned far pascal FIND_NODE_BY_SERIAL(unsigned serial);
-extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, TABLE_80C2, TABLE_80B2, TABLE_80BA;
+unsigned far pascal FIND_SOURCE_FILE(unsigned serial);
+extern struct Table LIVE_VALUES, REGISTER_HISTORY, LINE_NUMBERS, TABLE_80C2, LIFETIMES, TABLE_80BA;
 void far pascal INIT_CODEGEN_POOLS(char far *file);             /* 53:190E: the tables of the output, and the file */
-void far pascal INIT_REGISTER_STATE(void);                      /* 55:1824 (the name is a guess) */
+void far pascal RESET_TEMP_POOL(void);                      /* 55:1824 (the name is a guess) */
 
 /* segment 40: small functions that know the records of symbols and types */
-TYPE far pascal BASIC_TYPE(int kind);                           /* 40:000A */
+TYPE far pascal TYPE_OF_KIND(int kind);                           /* 40:000A */
 int far pascal TYPE_ATTRIBUTES(TYPE type);                      /* 40:001F: of a function FF_... */
 TYPE far pascal SYMBOL_TYPE(SYMBOL symbol);                     /* 40:026E */
 int far pascal KIND_OF_TYPE(TYPE type);                         /* 40:00F0 */
 void far pascal SET_SYMBOL_VARIABLE(SYMBOL symbol, unsigned variable);  /* 40:01F1: its place in VARIABLES, 0 for none */
 unsigned far pascal GET_SYMBOL_VARIABLE(SYMBOL symbol);         /* 40:0219 */
 int far pascal SYMBOL_SEGMENT(SYMBOL symbol);                   /* 40:01BB */
-int far pascal SYMBOL_STORAGE(SYMBOL symbol);                   /* 40:023E: SC_... */
+int far pascal SYMBOL_CLASS(SYMBOL symbol);                   /* 40:023E: SC_... */
 void far pascal SET_SYMBOL_REGISTER(SYMBOL symbol, int reg);    /* 40:0280: for the debugger */
 int far pascal IS_THIS(SYMBOL symbol);                          /* 40:02BA: the object of a member function */
 
@@ -210,7 +210,7 @@ extern struct Table VARIABLES;
 struct Variable {
     SYMBOL symbol;                      /* 0 for a temporary one */
     unsigned scope;                     /* 4h: the block where its scope begins */
-    int number;                         /* 6h: which bit is for it in the rows of TABLE_80B2 */
+    int number;                         /* 6h: which bit is for it in the rows of LIFETIMES */
     int kind;                           /* 8h: TK_... */
     byte register_;                     /* Ah: REG_..., with VARF_IN_REGISTER */
     byte preferred_register;            /* Bh: FFh for none */
@@ -245,7 +245,7 @@ void far pascal ALLOCATE_REGISTERS(int pass);                   /* 51:0000 */
 void far pascal ASSIGN_REGISTER_VARIABLES(void);                /* 52:0000 */
 void far pascal sub_58_182E(void);
 void far pascal RESOLVE_STACK_BALANCE(void);                    /* 55:16D7 */
-extern unsigned ASM_OUTPUT_FLAGS;       /* 8398 */
+extern unsigned CODEGEN_FLAGS;       /* 8398 */
 void far pascal ELIMINATE_REDUNDANT_LOADS(void);                /* 53:0A6B */
 void far pascal ASSIGN_LOCAL_OFFSETS(unsigned scope, int offset, int large);    /* 57:0E77 */
 void far pascal COMPUTE_PARAMS_SIZE(void);                      /* 57:10C0 */
@@ -317,19 +317,19 @@ struct LiveRange {
     unsigned variable;
     unsigned first, last;               /* 2h: offsets in the code of the function */
 };
-#define LIVE_RANGE(range, field)    FIELD(TABLE_80B2, LiveRange, range, field)
+#define LIVE_RANGE(range, field)    FIELD(LIFETIMES, LiveRange, range, field)
 /* the code position in a segment */
-struct SegmentRecord {
+struct Segment {
     unsigned w0, w2;
     unsigned number;                    /* 4h */
     unsigned w6;
-    unsigned record;                    /* 8h: in TABLE_83C6 */
+    unsigned record;                    /* 8h: in DATA_BLOCKS */
     unsigned wA, wC;
     unsigned long size;                 /* Eh: so far */
 };
-extern struct Table SEGMENTS, TABLE_83C6;       /* 83AE */
+extern struct Table SEGMENTS, DATA_BLOCKS;       /* 83AE */
 extern unsigned SELECTED_SEGMENT;       /* 838E */
-#define SEGMENT(segment, field)     FIELD(SEGMENTS, SegmentRecord, segment, field)
+#define SEGMENT(segment, field)     FIELD(SEGMENTS, Segment, segment, field)
 extern unsigned CODE_OUTPUT_FLAGS;      /* 810A */
 #define CODEF_PATH_GIVEN  0x01          /* the output file was named on the command line */
 #define CODEF_FLOAT_USED  0x02
@@ -360,7 +360,7 @@ extern unsigned SEGMENT_REGISTERS, INDEX_REGISTERS, WORD_ONLY_REGISTERS, COUNT_R
 unsigned far pascal FREE_FPU_REGISTERS(void);                   /* 55:1B30 */
 extern unsigned CLAIMED_FPU_REGISTERS;  /* 813F */
 
-/* Which variables are in use at the same time: TABLE_80B2 has the places of LIVE_COUNT variables, a word each, and for each of them
+/* Which variables are in use at the same time: LIFETIMES has the places of LIVE_COUNT variables, a word each, and for each of them
    a row of LIVE_ROW_SIZE bytes with a bit for every variable */
 extern int LIVE_COUNT;                  /* 8149 */
 extern unsigned LIVE_ROW_SIZE;          /* 814B */

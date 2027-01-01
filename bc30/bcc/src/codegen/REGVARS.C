@@ -64,12 +64,12 @@ static void far pascal ASSIGN_BY_LIFE(void)
         CLAIMED_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
         for (i = 0; i < LIVE_COUNT; i++, row += LIVE_ROW_SIZE)
-            if (1 << (number & 7) & *(byte far *) MK_FP(TABLE_80B2.segment, row + (number >> 3)))
-                VARIABLE(((unsigned far *) MK_FP(TABLE_80B2.segment, LIVE_VARIABLES))[i], excluded) |= mask;
+            if (1 << (number & 7) & *(byte far *) MK_FP(LIFETIMES.segment, row + (number >> 3)))
+                VARIABLE(((unsigned far *) MK_FP(LIFETIMES.segment, LIVE_VARIABLES))[i], excluded) |= mask;
     }
     ASSIGN_FPU_REGISTERS();
-    TABLE_80B2.used = 0;
-    TABLE_80B2.free = 0;
+    LIFETIMES.used = 0;
+    LIFETIMES.free = 0;
 }
 
 /* the same for real variables and the registers of the 8087 */
@@ -113,10 +113,10 @@ static void far pascal ASSIGN_FPU_REGISTERS(void)
         CLAIMED_FPU_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
         for (i = 0, place = LIVE_VARIABLES; i < LIVE_COUNT; place += 2, i++, row += LIVE_ROW_SIZE) {
-            if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(TABLE_80B2.segment, place), kind)] & KF_REAL))
+            if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(LIFETIMES.segment, place), kind)] & KF_REAL))
                 continue;
-            if (1 << (number & 7) & *(byte far *) MK_FP(TABLE_80B2.segment, row + (number >> 3)))
-                VARIABLE(*(unsigned far *) MK_FP(TABLE_80B2.segment, place), excluded) |= mask;
+            if (1 << (number & 7) & *(byte far *) MK_FP(LIFETIMES.segment, row + (number >> 3)))
+                VARIABLE(*(unsigned far *) MK_FP(LIFETIMES.segment, place), excluded) |= mask;
         }
     }
 }
@@ -322,7 +322,7 @@ int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, byte flags)
         VARIABLE(variable, type) = SYMBOL_TYPE(symbol);
         VARIABLE(variable, kind) = KIND_OF_TYPE(VARIABLE(variable, type));
         VARIABLE(variable, segment) = SYMBOL_SEGMENT(symbol);
-        VARIABLE(variable, storage) = storage = SYMBOL_STORAGE(symbol);
+        VARIABLE(variable, storage) = storage = SYMBOL_CLASS(symbol);
         VARIABLE(variable, scope) = CURRENT_SCOPE_BLOCK;
         if (storage == SC_PARAM && CODE_FUNCTION.convention == 4)       /* interrupt */
             VARIABLE(variable, flags) = VARF_IN_MEMORY;
@@ -393,5 +393,5 @@ void far pascal RELEASE_VARIABLE_TABLE(void)
             SET_SYMBOL_VARIABLE(VARIABLE(variable, symbol), 0);
     VARIABLES.free = 0;
     VARIABLES.used = 2;
-    INIT_REGISTER_STATE();
+    RESET_TEMP_POOL();
 }

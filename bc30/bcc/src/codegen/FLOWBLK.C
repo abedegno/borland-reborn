@@ -365,7 +365,7 @@ static unsigned near pascal JUMP_IF_TRUE(EXPR condition, register unsigned targe
         return first;
     default:
         if (condition->kind <= TK_UINT)
-            condition = MAKE_NODE(EOP_NE, BASIC_TYPE(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
+            condition = MAKE_NODE(EOP_NE, TYPE_OF_KIND(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
         else {
             EMIT_TEST_ZERO(condition);
             END_BLOCK(CURRENT_BLOCK);
@@ -424,7 +424,7 @@ static unsigned near pascal JUMP_IF_FALSE(EXPR condition, register unsigned targ
         return first;
     default:
         if (condition->kind <= TK_UINT)
-            condition = MAKE_NODE(EOP_NE, BASIC_TYPE(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
+            condition = MAKE_NODE(EOP_NE, TYPE_OF_KIND(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
         else {
             EMIT_TEST_ZERO(condition);
             END_BLOCK(CURRENT_BLOCK);

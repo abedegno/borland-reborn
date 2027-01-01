@@ -1,4 +1,4 @@
-/* STRINGS.INC: the part of LEXER.C that gives the characters of strings to the output. CPP.EXE does not have it. */
+/* STRING_POOL.INC: the part of LEXER.C that gives the characters of strings to the output. CPP.EXE does not have it. */
 
 /* the character that the \ at *position stands for; afterwards *position is at its last character */
 byte far pascal UNESCAPE(char far *far *position)

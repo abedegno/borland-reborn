@@ -441,7 +441,7 @@ int far pascal CONVERT_NUMBER(int base)
 }
 
 #ifdef BCC
-#include "STRINGS.INC"
+#include "STRING_POOL.INC"
 #endif
 
 /* gives the characters of a string, with its quotes, to emit. Returns 0 when it has no end. */

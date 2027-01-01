@@ -3,7 +3,7 @@
 /* BLKLAYOT.C: the last stage of the code of a function. Its bytes (for -S its text) are kept in pieces, each with one jump at most
    and that at its end, so a jump can become shorter without a change in the pieces. Jumps are long at first; when the function is
    complete, those that do not go far become short, and everything goes to the output. */
-#include "CODE.H"
+#include "OUTPUT.H"
 #include "RTL.H"
 #include "INPUT.H"
 #include "OPTIONS.H"
@@ -39,18 +39,18 @@ void far pascal OUTPUT_CHAR(char c);
 extern void (far pascal *LINE_NUMBER_HOOK)(int file, unsigned line);    /* 843A */
 void far pascal EMIT_DECIMAL(unsigned value);                   /* 63:1BFB */
 void far pascal EMIT_SIGNED_DECIMAL(int value);                 /* 63:1BDC */
-int far pascal INVERT_JUMP_KIND(unsigned jump);                 /* 60:0C8D */
+int far pascal INVERTED_JUMP(unsigned jump);                 /* 60:0C8D */
 void far pascal OBJ_FRAGMENT_LABEL(unsigned offset);            /* 41:05E0 */
 void far pascal OBJ_FRAGMENT_NODE(SYMBOL symbol);               /* 41:063C */
 void far pascal EMIT_LOCALS_DEBUG(void);                        /* 41:0AB0 */
 void far pascal OBJ_QUEUE_WORD(unsigned offset);                /* 62:00F7 */
 void far pascal OBJ_FLUSH_QUEUED_WORDS(void);                   /* 62:0117 */
-void far pascal sub_62_10AD(unsigned segment);
+void far pascal ADD_DATA_BLOCK(unsigned segment);
 void far pascal ADD_RELOCATION(unsigned kind, SYMBOL target);   /* 62:127E */
 void far pascal OBJ_PUT_DATA_BYTE(char value);                  /* 62:144D */
 int far pascal ASM_ASSEMBLE_STATEMENT(char far *far *text, unsigned length, int is_186);        /* 19:0000 */
 char far *far pascal REGISTER_NAME(byte reg, byte kind);
-void far pascal sub_40_0374(SYMBOL symbol);                     /* writes its name */
+void far pascal PUT_SYMBOL_NAME(SYMBOL symbol);                     /* writes its name */
 
 /* a new function */
 void far pascal BEGIN_CODE_STREAM(void)
@@ -244,7 +244,7 @@ static void near pascal WRITE_ASM_LISTING(void)
                     OUTPUT_TEXT("far ptr ");
             } else {
                 /* a long conditional jump: the opposite one goes around a JMP */
-                OUTPUT_TEXT(JUMP_NAMES[INVERT_JUMP_KIND(jump)]);
+                OUTPUT_TEXT(JUMP_NAMES[INVERTED_JUMP(jump)]);
                 OUTPUT_TEXT("\t@@");
                 EMIT_DECIMAL(LOCAL_LABEL);
                 OUTPUT_TEXT("\r\n");
@@ -331,9 +331,9 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 if (fixup_count >= 2 && FIXUP(fixup, kind) == FIX_EMULATOR &&
                     FIXUP(fixup + sizeof(struct Fixup), kind) == FIX_EMULATOR &&
                     FIXUP(fixup + sizeof(struct Fixup), offset) == FIXUP(fixup, offset) + 1 &&
-                    SEGMENT(SELECTED_SEGMENT, w6) &&
-                    ((unsigned far *) MK_FP(TABLE_83C6.segment, SEGMENT(SELECTED_SEGMENT, record)))[1] >= 1016)
-                    sub_62_10AD(SELECTED_SEGMENT);
+                    SEGMENT(SELECTED_SEGMENT, first_block) &&
+                    ((unsigned far *) MK_FP(DATA_BLOCKS.segment, SEGMENT(SELECTED_SEGMENT, last_block)))[1] >= 1016)
+                    ADD_DATA_BLOCK(SELECTED_SEGMENT);
                 ADD_RELOCATION(FIXUP(fixup, kind), (SYMBOL) FIXUP(fixup, target));
                 fixup += sizeof(struct Fixup);
                 fixup_count--;
@@ -352,7 +352,7 @@ static void near pascal WRITE_OBJECT_CODE(void)
             OBJ_PUT_DATA_BYTE(displacement);
         } else {
             if (jump != JUMP_JMP) {
-                OBJ_PUT_DATA_BYTE(JUMP_OPCODES[INVERT_JUMP_KIND(jump)]);
+                OBJ_PUT_DATA_BYTE(JUMP_OPCODES[INVERTED_JUMP(jump)]);
                 OBJ_PUT_DATA_BYTE(3);
             }
             OBJ_PUT_DATA_BYTE(0xE9);
@@ -406,7 +406,7 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
                     unsigned range, end;
 
                     end = FRAGMENT(fragment, start) + FRAGMENT(fragment, size);
-                    for (range = 0; range < TABLE_80B2.used; range += sizeof(struct LiveRange)) {
+                    for (range = 0; range < LIFETIMES.used; range += sizeof(struct LiveRange)) {
                         if (LIVE_RANGE(range, first) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
                             LIVE_RANGE(range, first) -= size;
                         if (LIVE_RANGE(range, last) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
@@ -556,7 +556,7 @@ void far pascal EMIT_ASM_STATEMENT(char far *text, int output)
                 }
                 variable = data.variable;
                 if (VARIABLE(data.variable, storage) == SC_STATIC || VARIABLE(data.variable, storage) == SC_BLOCK_STATIC)
-                    sub_40_0374(VARIABLE(variable, symbol));
+                    PUT_SYMBOL_NAME(VARIABLE(variable, symbol));
                 else if (VARIABLE(variable, flags) & VARF_IN_REGISTER)
                     PUT_CODE_STRING(REGISTER_NAME(VARIABLE(variable, register_),
                                               VARIABLE(variable, kind) <= TK_UCHAR ? TK_UCHAR : TK_UINT));
@@ -599,7 +599,7 @@ void far pascal GET_REGISTER_RANGE(unsigned variable, unsigned far *first, unsig
         *last = 0xFFFF;
         return;
     }
-    for (range = 0; range < TABLE_80B2.used; range += sizeof(struct LiveRange))
+    for (range = 0; range < LIFETIMES.used; range += sizeof(struct LiveRange))
         if (LIVE_RANGE(range, variable) == variable) {
             *first = LIVE_RANGE(range, first);
             *last = LIVE_RANGE(range, last);

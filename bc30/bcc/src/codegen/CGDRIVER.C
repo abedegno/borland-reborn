@@ -50,7 +50,7 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     if (GLOBAL_REGISTERS)
         sub_69_159A();
     RESOLVE_STACK_BALANCE();
-    if (!OPTIMIZE_SPEED && !(ASM_OUTPUT_FLAGS & 0x40))
+    if (!OPTIMIZE_SPEED && !(CODEGEN_FLAGS & 0x40))
         CROSS_JUMP_PASS();
     if (SUPPRESS_RELOADS)
         ELIMINATE_REDUNDANT_LOADS();
@@ -68,8 +68,8 @@ void far pascal GENERATE_FUNCTION(int file, int line)
         COMPUTE_PARAMS_SIZE();
     }
     if (OPTION_DEBUG) {
-        TABLE_80B2.used = 0;
-        TABLE_80B2.free = 0;
+        LIFETIMES.used = 0;
+        LIFETIMES.free = 0;
     }
     if (OPTIMIZE_JUMPS && REMOVE_DEAD_STORES) {
         RESOLVE_JUMP_TARGETS();
