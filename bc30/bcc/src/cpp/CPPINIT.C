@@ -113,7 +113,7 @@ void far pascal INITIALIZE_OBJECT(EXPR value, TYPE type, struct Temporary far *o
                 if (place->op == EOP_LIST)
                     place = place->left.expr;
             }
-            place->left.expr->right.offset += INIT_OFFSET;
+            place->left.expr->right.offset += (int) INIT_OFFSET;
         }
         if (INIT_NOT_PLACED)
             PLACE_INIT_OBJECT();

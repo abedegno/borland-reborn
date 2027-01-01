@@ -78,10 +78,19 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned fa
 #define KEEP_VIRTUAL_BASE 6
 #define KEEP_CLASS_LIST 7
 #define KEEP_FRIEND_FUNCTION 8
+#define KEEP_EXPR       9
 #define KEEP_TOKENS     10
 #define KEEP_FILE_NAME  11
 #define KEEP_POINTER_TYPES 12
+#define KEEP_SYMBOL_LIST 13
+#define KEEP_TEMPLATE_ARGUMENT 15
+#define KEEP_TEMPLATE_PARAM 16
+#define KEEP_TEMPLATE_MEMBER 17
+#define KEEP_EXPANSION  18
+#define KEEP_WAITING_EXPANSION 19
 #define KEEP_END_OF_CHUNK 20
+#define KEEP_NAME       250
+#define KEEP_MACRO      251
 
 #include "MSG.H"
 #include "SYMCLASS.H"

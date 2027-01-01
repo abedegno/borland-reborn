@@ -10,7 +10,7 @@ int far pascal DEFINE_FAR_SEGMENT(unsigned size);
 
 /* The size of an array. An element of a huge array may not cross the end of a segment: when its size is not a power of 2, the
    array begins with as many bytes as 64K leaves over, and padding says how many */
-static unsigned long far pascal ARRAY_SIZE(TYPE type, int _ss *padding)
+unsigned long far pascal ARRAY_SIZE(TYPE type, int _ss *padding)
 {
     unsigned long size = 1;
     unsigned element;
