@@ -1,7 +1,7 @@
 /* ASSIGN.INC: the part of ASSIGN.C that only the compiler needs: calls and their arguments */
 
 struct CallState CALL;
-int NESTED_CALLS;                       /* calls among the arguments of calls */
+unsigned NESTED_CALLS;                  /* calls among the arguments of calls */
 
 /* whether an argument without a cast can be given to a parameter of this type; C only */
 int far pascal CAN_BE_ASSIGNED(EXPR value, TYPE type)

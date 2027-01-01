@@ -63,7 +63,7 @@
 #define EOP_BITFIELD    0x3F
 #define EOP_MEMBER_NAME 0x41            /* C++: a member named without an object, or with one that is not known yet */
 #define EOP_BOUND_MEMBER 0x42           /* C++: a member function with its object, not called yet */
-#define EOP_KEEP        0x45            /* stands around an operand and means nothing here; parentheses, probably */
+#define EOP_KEEP        0x45            /* stands around an operand: parentheses; in C++ also a pointer that is known not to be null */
 #define EOP_OVERLOADED  0x46            /* C++: the name of overloaded functions */
 #define EOP_OVERLOADED_MEMBER 0x47      /* C++: the same in a class, without an object */
 #endif
