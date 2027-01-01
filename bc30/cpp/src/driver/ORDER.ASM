@@ -141,7 +141,7 @@ SCANNER_TEXT	ends
 		extrn	_REPORT_NAME_WARNING:far
 		extrn	_REPORT_TOKEN_ERROR:far
 		extrn	_REPORT_KEYWORD_ERROR:far
-		extrn	PREPROCESS_FILE:far
+		extrn	PROCESS_FILE:far
 		extrn	BEGIN_FILE:far
 		extrn	RESET_MESSAGES:far
 		extrn	NEGATE_COMPARISON:far

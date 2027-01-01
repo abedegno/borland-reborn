@@ -75,7 +75,65 @@ int far pascal CHECK_ACCESS(SYMBOL member, TYPE used_in);               /* wheth
 EXPR far pascal COPY_EXPR(EXPR value);
 EXPR far pascal MAKE_MEMBER_NAME(NAME name, SYMBOL member, EXPR object);  /* a member whose object is not known yet */
 
+EXPR far pascal NARROW_INTEGER(EXPR value);     /* without the casts that only make it longer */
+int far pascal HAS_SIDE_EFFECTS(EXPR value);
+EXPR far pascal EXPAND_COMPOUND_ASSIGN(EXPR node);      /* x op= y as x = x op y */
+EXPR far pascal EXPAND_POSTINC(EXPR node);
+EXPR far pascal DROP_UNUSED_VALUE(EXPR value);  /* leaves only what does something, at the top of an expression */
+void far pascal COUNT_VARIABLE_USE(int variable);       /* in the table of the code generator */
+SYMBOL far pascal NEW_TEMPORARY(TYPE type);     /* a variable without a name */
+extern byte POST_TO_ASSIGN_VALUES[];    /* += for ++, -= for -- */
+#define POST_TO_ASSIGN_OP       (POST_TO_ASSIGN_VALUES - EOP_POSTINC)
 EXPR far pascal MAKE_MEMBER_PTR_CONSTANT(TYPE type, SYMBOL function, int offset, int base, int w14, int w16);
+
+/* ASSIGN.C, and what it needs for C++ */
+struct CallState {                      /* the call whose arguments are checked */
+    int argument;                       /* its number, for messages */
+    NAME parameter;
+    SYMBOL function;                    /* 0 for a call through a pointer */
+    struct Param far *parameters;       /* those that are left */
+    int ellipsis;
+};
+#ifndef ASSIGN_C
+extern struct CallState CALL;
+extern int NESTED_CALLS;
+#endif
+#define PARAM_FLAGS(param)      (*((byte far *) (param) + 0xE))         /* 80h: the compiler passes it, not the program */
+#define PASSED_IN_TEMPORARY(type) (*(unsigned far *) ((char far *) (type) + 0x26) & 4)     /* a class */
+#define FUNCTION_KIND(symbol)   (*((byte far *) (symbol) + 0x34))       /* of a member */
+#define FK_CONVERSION   2
+#define TEMPORARY_OF(node)      (*(SYMBOL far *) (node)->w14)           /* where the value of a call is */
+int far pascal CAN_BE_ASSIGNED(EXPR value, TYPE type);
+char far *far pascal NAME_OF_CALLED(void);
+void far pascal WARN_TEMPORARY(void);
+EXPR far pascal PROMOTE_ARGUMENTS(EXPR arguments);
+EXPR far pascal CONVERT_ARGUMENTS(EXPR arguments);
+EXPR far pascal ADD_RESULT_ARGUMENT(TYPE type, EXPR arguments, SYMBOL place);
+EXPR far pascal MAKE_CALL(EXPR function, EXPR arguments);
+EXPR far pascal MAKE_POINTER_NEAR(EXPR pointer);
+EXPR far pascal REPORT_OVERLOADED_USE(EXPR name);
+EXPR far pascal RESOLVE_MEMBER_NAME(EXPR name);     /* as a member of *this, or a static one */
+extern int CONVERSION_FAILED;        /* set by FIND_USER_CONVERSION, which has reported it */
+SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int w10, TYPE from, int from_flags, int constructors, int report);
+EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
+EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
+void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
+EXPR far pascal sub_29_282B(int w14, EXPR value, EXPR wC, TYPE type, int qualifiers, int _ss *w6);
+SYMBOL far pascal NEW_RESULT_VARIABLE(TYPE type);
+void far pascal CHECK_EMIT_ARGUMENTS(int intrinsic, EXPR arguments);
+
+/* base classes */
+extern int BASE_IS_VIRTUAL;             /* set by IS_DERIVED_FROM and the two after it */
+int far pascal IS_DERIVED_FROM(TYPE derived, TYPE base, int public_only);      /* public_only: and there is only one */
+int far pascal IS_ACCESSIBLE_BASE(TYPE derived, TYPE base);
+int far pascal IS_ONE_BASE(TYPE derived, TYPE base);
+int far pascal HAS_SEVERAL_BASES(TYPE type);            /* or virtual ones */
+int far pascal BASE_OFFSET(TYPE derived, TYPE base, int _ss *virtual_offset);   /* -1 after an error */
+EXPR far pascal CONVERT_TO_BASE(EXPR value, TYPE w10, TYPE base, int reference, int check_null);
+EXPR far pascal CONVERT_TO_DERIVED(EXPR value, TYPE type, int check_null);
+EXPR far pascal MAKE_MEMBER_PTR_CONVERSION(EXPR value, int offset, int virtual_offset);
+EXPR far pascal ADJUST_MEMBER_PTR(EXPR value, int offset, int virtual_offset, TYPE type);
+
 void far pascal NEED_FUNCTION(SYMBOL function);                         /* code is made for an inline function that is used as any other */
 void far pascal CHECK_PURE_CALL(EXPR call);
 
@@ -98,7 +156,7 @@ extern struct PseudoRegister PSEUDO_REGISTERS[];
 extern SYMBOL BP_SYMBOL, SP_SYMBOL;
 
 /* SYMBOLS.C: a symbol with these values, new or known already */
-SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, byte space, byte storage, TYPE type, int value, unsigned flags);
+SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, byte space, byte storage, TYPE type, int segment, unsigned flags);
 void far pascal INIT_SYMBOLS(void);
 
 /* what the C and the C++ parser do with an expression; from SIMPLIFY_HOOK on */
@@ -106,11 +164,11 @@ struct ExprHooks { EXPR (far pascal *simplify)(EXPR value), (far pascal *class_t
 extern struct ExprHooks C_HOOKS, CPP_HOOKS;
 
 /* extern "C" { ... }: the languages around the present one */
-struct Linkage { struct Linkage far *outer; byte language; };
-extern struct Linkage far *OUTER_LINKAGES;
-extern byte LINKAGE;                    /* 0 none, 1 "C", 2 "C++" */
+struct Linkage { struct Linkage far *outer; byte language; };       /* language: the one outside of it */
+extern struct Linkage far *LINKAGE_STACK;
+extern byte CURRENT_LINKAGE;                    /* 0 none, 1 "C", 2 "C++" */
 
-void far pascal PARSE_FILE(void);       /* all declarations to the end of the file */
+void far pascal PROCESS_FILE(void);     /* all declarations to the end of the file */
 void far pascal LOAD_HEADER(void);      /* PCH.C: takes the precompiled header when there is one that fits */
 void far pascal START_BACKEND(char far *file);
 int far pascal sub_52_1C0B(void);       /* gives the present file a number for the debugger, probably */
@@ -151,7 +209,7 @@ void far pascal RECORD_SOURCE_NAME(void);
 
 extern SYMBOL STRING_SYMBOL;            /* the strings of the program */
 extern TYPE UNDECLARED_TYPE;            /* of a function that was not declared, void */
-extern TYPE UNDECLARED_INT_TYPE;        /* the same, int */
+extern TYPE IMPLICIT_FUNCTION_TYPE;     /* the same, int */
 extern TYPE HELPER_TYPE;                /* of a function of the library that the compiler calls */
 
 /* the other programs: TASM and TLINK */

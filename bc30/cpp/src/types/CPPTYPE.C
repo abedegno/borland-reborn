@@ -6,7 +6,7 @@
 #include "TYPES.H"
 #include "TOKEN.H"
 
-TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, byte flags)
+TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, int flags)
 {
     TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_MEMBER_PTR], KEEP_TYPE);
 

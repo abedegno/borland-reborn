@@ -83,7 +83,7 @@ void far pascal INIT_BACKEND(void);
 void far pascal INIT_PRECOMPILED_HEADER(void);
 void far pascal INIT_WORDS(void);
 long far pascal RTL_ATOL(char far *text);
-void far pascal PREPROCESS_FILE(void);
+void far pascal PROCESS_FILE(void);
 void far pascal END_COMPILE(int failed);
 void far pascal DEFINE_STANDARD_MACROS(char far *file);
 void far pascal DEFINE_MACRO(char far *name, char far *value);
@@ -711,8 +711,8 @@ static void near pascal OPEN_FILE(char far *name)
     CLEAR_FILE_STATE();
 #ifdef BCC
     CODE_SEGMENT = 0;
-    OUTER_LINKAGES = 0;
-    LINKAGE = 0;
+    LINKAGE_STACK = 0;
+    CURRENT_LINKAGE = 0;
 #endif
     INIT_TYPES();
     INIT_EXPR_POOL();
@@ -783,7 +783,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
             ASSEMBLY_OUTPUT = COMPILE_VIA_ASSEMBLY = 1;
             OPEN_FILE(name);
             LOAD_HEADER();
-            PARSE_FILE();
+            PROCESS_FILE();
             if (ERROR_COUNT == 0) {
                 BEGIN_OUTPUT();
                 STRING_COPY(path, OUTPUT_NAME);
@@ -808,13 +808,13 @@ int far pascal COMPILE_ONE_FILE(char far *name)
         OPEN_FILE(name);
 #ifdef BCC
         LOAD_HEADER();
-        PARSE_FILE();
+        PROCESS_FILE();
         if (ERROR_COUNT == 0) {
             BEGIN_OUTPUT();
             STRING_COPY(path, OUTPUT_NAME);
         }
 #else
-        PREPROCESS_FILE();
+        PROCESS_FILE();
         if (ERROR_COUNT == 0)
             BEGIN_OUTPUT();
 #endif
@@ -871,7 +871,7 @@ void far pascal BEGIN_OUTPUT(void)
     STRING_SYMBOL = DECLARE_SYMBOL(NAME_OF("s@"), GLOBAL_SCOPE, 0, SC_STATIC, BASIC_TYPES[TK_INT], 0,
                                    SYMF_USED | SYMF_WARNED | SYMF_ASSIGNED | 4);
     STRING_SYMBOL->segment = DATA_SEGMENT;
-    UNDECLARED_INT_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, 0, FF_NO_PROTOTYPE);
+    IMPLICIT_FUNCTION_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, 0, FF_NO_PROTOTYPE);
     UNDECLARED_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_VOID], 0, 0, FF_NO_PROTOTYPE);
     HELPER_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, CONV_PASCAL, NEAR_HELPER_CALLS ? FF_NEAR : FF_FAR);
     source = SOURCE_NAMES;

@@ -62,6 +62,9 @@ struct StructType {                     /* longer in C++ */
 /* StructType.flags */
 #define STF_HUGE        0x04            /* class huge */
 #define STF_FAR         0x08            /* class far */
+#define STF_CONSTRUCTOR 0x20            /* an object is made, and copied, by a constructor */
+#define STF_DESTRUCTOR  0x40
+#define STF_VIRTUAL_BASES 0x80
 
 struct EnumType {
     int kind;
