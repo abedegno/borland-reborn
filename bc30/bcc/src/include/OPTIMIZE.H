@@ -62,33 +62,44 @@ extern struct Table GLOBAL_EXPRESSIONS; /* struct GlobalExpression */
 extern struct Table EXPRESSION_SET_1, EXPRESSION_SET_2;         /* 83E6, 83DE: a set of expressions for every block (not known which) */
 extern unsigned VARIABLE_KINDS_BY_SIZE[];       /* 5D2E: TK_... of a variable for a value, by Operation.result_size (probably) */
 
-/* -- induction variables (68): in LOOP_DATA there are, one behind the other, a record for each variable, a word for each operation
-   (the place of its value, or 0), and the values that can be replaced */
+/* -- induction variables (68, LOOPVARS.C): in LOOP_DATA there are, one behind the other, a record for each variable, a word for each
+   operation (the place of its value, or 0), and the values that can be replaced */
 struct LoopVariable {                   /* 18h bytes; number is Variable.number */
-    unsigned state;                     /* 0: not changed in the loop; 1: once, by a constant; 3, 4: in another way (probably) */
+    unsigned state;                     /* LOOPV_... */
     unsigned block;                     /* 2h: where it is changed */
     unsigned operation;                 /* 4h: the number of the operation that does it */
-    long step;                          /* 6h */
-    long start;                         /* Ah: with has_start */
-    char wE[4];
-    unsigned start_operation;           /* 12h (probably) */
-    unsigned step_operation;            /* 14h: with step_is_variable */
-    byte step_is_variable;              /* 16h */
+    long step;                          /* 6h: what is added to it; 0 with step_is_variable */
+    long start;                         /* Ah: its value before the loop, with has_start */
+    struct LoopVariable far *source;    /* Eh: with LOOPV_COMPUTED: the variable that it is computed from */
+    unsigned computation;               /* 12h: with LOOPV_COMPUTED: the number of the operation that has its value */
+    unsigned step_operation;            /* 14h: with step_is_variable: the place of the operation that reads the step */
+    byte step_is_variable;              /* 16h: a variable that the loop does not change is added */
     byte has_start;                     /* 17h */
 };
+#define LOOPV_UNCHANGED 0
+#define LOOPV_COUNTS    1               /* one operation changes it, and adds always the same to it */
+#define LOOPV_COMPUTED  2               /* it gets a sum or product with a variable that counts */
+#define LOOPV_CHANGED   3               /* something writes to it */
+#define LOOPV_UNKNOWN   4               /* changed twice, or in a way that is of no use */
+/* a value variable * factor + something that the loop does not change */
 struct LoopValue {                      /* Dh bytes */
-    unsigned operation;
-    unsigned block;                     /* 2h */
-    unsigned w4, w6;                    /* 6h: a variable */
-    unsigned variable;                  /* 8h: the new one that has this value */
+    unsigned operation;                 /* the number of the first operation that computes it */
+    long factor;                        /* 2h */
+    unsigned variable;                  /* 6h: the one that counts */
+    unsigned replacement;               /* 8h: the new variable that has this value, 0 for none */
     int uses;                           /* Ah */
-    byte is_wanted;                     /* Ch */
+    byte is_wanted;                     /* Ch: a variable for it is worth while */
 };
-extern unsigned LOOP_VARIABLES;         /* 9478: where the records of the variables begin */
-extern unsigned LOOP_VARIABLE_COUNT;    /* 9470: FIND_LOOPS numbers the variables and sets it */
+#ifndef LOOPVARS_C
+extern struct LoopVariable near *LOOP_VARIABLES;/* 9478: where the records of the variables begin */
+extern int LOOP_VARIABLE_COUNT;         /* 9470: FIND_LOOPS numbers the variables and sets it */
+#endif
 #define LOOP_VARIABLE(entry, field)     FIELD(LOOP_DATA, LoopVariable, entry, field)
 #define LOOP_VALUE(entry, field)        FIELD(LOOP_DATA, LoopValue, entry, field)
 
-int far pascal IS_UNCHANGED_IN_LOOP(unsigned operation);        /* 68:09CA: a variable that the loop does not change */
+int far pascal IS_UNCHANGED_IN_LOOP(OPERATION op);              /* 68:09CA: a variable that the loop does not change */
 unsigned far pascal COPY_OPERATION(unsigned operation);         /* 68:1278: with its operands; gives the new number */
+void far pascal DROP_OPERATION(unsigned operation);             /* 68:191F: COPF_DEAD for it and its operands */
+void far pascal INSERT_BLOCK_AFTER(BLOCK_PLACE after, BLOCK_PLACE block, int with_jump);        /* 68:1717: with_jump: the jump of 'after' goes to it */
+extern struct Table FLOW_EDGES, LOOP_BLOCKS;    /* 83CE, 83D6 */
 #endif

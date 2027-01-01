@@ -86,8 +86,9 @@ static int far pascal COUNT_HISTORY(unsigned block)
 }
 
 /* Compares two blocks from their ends. The part that is the same becomes a new block behind RIGHT, and LEFT jumps to it. Returns the
-   new block, or RIGHT when there is no such part. Not equal yet: BCC.EXE has the numbers of the two last operations in the other
-   order in front of the loop over the records, and works out that of RIGHT once more where the records of LEFT end. */
+   new block, or RIGHT when there is no such part. Not equal yet, but as long as Borland's: BCC.EXE has the numbers of the two last
+   operations in the other order in front of the loop over the records, and adds the one of RIGHT where the records of LEFT end
+   in the usual order (written so here, the compiler would take the number from before the loop). */
 static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
 {
     unsigned count1, count2;
@@ -167,7 +168,7 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
         equal = 1;
         for (;;) {
             if (!records1 || HISTORY(record1, operation) != BLOCK(left, first) + count1 - 1) {
-                equal = !records2 || HISTORY(record2, operation) != BLOCK(right, first) + count2 - 1;
+                equal = !records2 || HISTORY(record2, operation) != count2 + BLOCK(right, first) - 1;
                 break;
             }
             if (!records2 || HISTORY(record2, operation) != BLOCK(right, first) + count2 - 1) {
