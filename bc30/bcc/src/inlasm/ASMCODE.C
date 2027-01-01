@@ -239,7 +239,7 @@ void far pascal OBJ_OPEN_OUTPUT(char far *source_name)
 
     STRING_COPY(path, OUTPUT_NAME);
     HOOKS = OBJ_HOOKS;
-    if (!(OUTPUT_FLAGS & OUTF_PATH_GIVEN)) {
+    if (!(CODE_OUTPUT_FLAGS & CODEF_PATH_GIVEN)) {
         STRING_APPEND(path, ".obj");
         OUTPUT_NAME = MALLOC(STRING_LENGTH(path) + 1);
         STRING_COPY(OUTPUT_NAME, path);

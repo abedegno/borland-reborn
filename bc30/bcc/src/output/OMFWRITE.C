@@ -166,7 +166,7 @@ static void near pascal WRITE_LINE_NUMBERS(void)
     register struct Line near *line;
 
     count = 0;
-    LAST_SERIAL = 0;
+    LAST_FILE_NUMBER = 0;
     for (file = FIRST_SOURCE_FILE; (unsigned) file < SOURCE_FILES.used; file++) {
         if (SOURCE_FILE(file, line_count) || SOURCE_FILE(file, used)) {
             count = 1;
@@ -289,12 +289,12 @@ void far pascal OBJ_FINISH_OUTPUT(void)
     register unsigned group;
 
     OBJ_SELECT_SEGMENT(DATA_SEGMENT);
-    OBJ_DEFINE_SYMBOL(STRINGS_OF_PROGRAM());
+    OBJ_DEFINE_SYMBOL(GET_STRING_SYMBOL());
     strings = SEGMENT(SELECTED_SEGMENT, size);
     segment = 0;
     group = 0;
-    while (group < STRING_BYTES.used) {
-        OBJ_PUT_DATA_BYTE(*(byte far *) MK_FP(STRING_BYTES.segment, segment));
+    while (group < STRING_POOL.used) {
+        OBJ_PUT_DATA_BYTE(*(byte far *) MK_FP(STRING_POOL.segment, segment));
         segment++;
         group++;
     }
@@ -467,8 +467,8 @@ static void near pascal ADD_FIXUP_ENTRY(register unsigned segment, unsigned bloc
         symbol = 0;
     }
     code = FIXUP_CODES[kind];
-    if ((OPTION_OVERLAY_CODE || WINDOWS_MODE) && kind == FIX_OFFSET && SYMBOL_KIND(symbol) == TK_FUNCTION &&
-        TYPE_FLAGS(SYMBOL_TYPE(symbol)) & FF_FAR)
+    if ((OPTION_OVERLAY_CODE || WINDOWS_MODE) && kind == FIX_OFFSET && ELEMENT_KIND(symbol) == TK_FUNCTION &&
+        TYPE_ATTRIBUTES(SYMBOL_TYPE(symbol)) & FF_FAR)
         code = FIXUP_FAR_FUNCTION;
     ADD_BYTE(code | offset >> 8);
     ADD_BYTE(offset & 0xFF);

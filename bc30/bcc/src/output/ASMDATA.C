@@ -108,7 +108,7 @@ void far pascal ASM_DEFINE_SYMBOL(SYMBOL symbol)
 
     OBJ_DEFINE_SYMBOL(symbol);
     if (SYMBOL_CLASS(symbol) == SC_GLOBAL || SYMBOL_CLASS(symbol) == SC_STATIC) {
-        if (SYMBOL_KIND(symbol) == TK_FUNCTION) {
+        if (ELEMENT_KIND(symbol) == TK_FUNCTION) {
             PUT_CODE_STRING("\tassume\tcs:");
             segment = FIND_SEGMENT(CODE_SEGMENT);
             if ((int) SEGMENT(segment, parent) > 0)
@@ -117,14 +117,14 @@ void far pascal ASM_DEFINE_SYMBOL(SYMBOL symbol)
             PUT_CODE_STRING("\r\n");
             PUT_SYMBOL_NAME(symbol);
             PUT_CODE_STRING("\tproc\t");
-            if (TYPE_FLAGS(SYMBOL_TYPE(symbol)) & 1)
+            if (TYPE_ATTRIBUTES(SYMBOL_TYPE(symbol)) & 1)
                 PUT_CODE_STRING("far");
             else
                 PUT_CODE_STRING("near");
         } else {
             PUT_SYMBOL_NAME(symbol);
             PUT_CODE_STRING("\tlabel\t");
-            PUT_CODE_STRING(ASM_TYPE_NAMES[SYMBOL_KIND(symbol) - 1]);
+            PUT_CODE_STRING(ASM_TYPE_NAMES[ELEMENT_KIND(symbol) - 1]);
         }
         PUT_CODE_STRING("\r\n");
     }

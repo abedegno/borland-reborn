@@ -81,7 +81,7 @@ void far pascal ASM_THIS_ADJUST_THUNK(SYMBOL thunk, SYMBOL function, int adjustm
     OBJ_DEFINE_SYMBOL(thunk);
     PUT_SYMBOL_NAME(thunk);
     PUT_CODE_STRING("\tlabel\t");
-    if (TYPE_FLAGS(SYMBOL_TYPE(thunk)) & 1)
+    if (TYPE_ATTRIBUTES(SYMBOL_TYPE(thunk)) & 1)
         PUT_CODE_STRING("far");
     else
         PUT_CODE_STRING("near");
@@ -112,7 +112,7 @@ void far pascal ASM_VIRTUAL_BASE_THUNK(SYMBOL thunk, SYMBOL function, int adjust
     OBJ_DEFINE_SYMBOL(thunk);
     PUT_SYMBOL_NAME(thunk);
     PUT_CODE_STRING("\tlabel\t");
-    if (TYPE_FLAGS(SYMBOL_TYPE(thunk)) & 1)
+    if (TYPE_ATTRIBUTES(SYMBOL_TYPE(thunk)) & 1)
         PUT_CODE_STRING("far");
     else
         PUT_CODE_STRING("near");
@@ -149,7 +149,7 @@ void far pascal ASM_OPEN_OUTPUT(char far *source_name)
 
     STRING_COPY(path, OUTPUT_NAME);
     HOOKS = ASM_HOOKS;
-    if (!(OUTPUT_FLAGS & OUTF_PATH_GIVEN)) {
+    if (!(CODE_OUTPUT_FLAGS & CODEF_PATH_GIVEN)) {
         STRING_APPEND(path, ".asm");
         OUTPUT_NAME = MALLOC(STRING_LENGTH(path) + 1);
         STRING_COPY(OUTPUT_NAME, path);
@@ -224,7 +224,7 @@ void far pascal EMIT_ASM_HEADER(void)
     LAST_LINE_FILE = 0;
 }
 
-#define STRING_BYTE(offset) (*(char far *) MK_FP(STRING_BYTES.segment, offset))
+#define STRING_BYTE(offset) (*(char far *) MK_FP(STRING_POOL.segment, offset))
 
 /* the rest of the file: groups that got segments late, the strings of the program and external names */
 void far pascal ASM_FINISH_OUTPUT(void)
@@ -249,7 +249,7 @@ void far pascal ASM_FINISH_OUTPUT(void)
     ASM_SELECT_SEGMENT(DATA_SEGMENT);
     PUT_CODE_STRING("s@\tlabel\tbyte\r\n");
     offset = 0;
-    for (index = 0; index < STRING_BYTES.used; index++) {
+    for (index = 0; index < STRING_POOL.used; index++) {
         PUT_CODE_STRING("\tdb\t");
         if (STRING_BYTE(offset) >= ' ' && STRING_BYTE(offset) <= '~' && STRING_BYTE(offset) != '\'') {
             int count;
@@ -257,7 +257,7 @@ void far pascal ASM_FINISH_OUTPUT(void)
             PUT_CODE_CHAR('\'');
             PUT_CODE_CHAR(STRING_BYTE(offset));
             for (count = 0; count < 60; count++) {
-                if (index + 1 == STRING_BYTES.used || STRING_BYTE(offset + 1) < ' ' || STRING_BYTE(offset + 1) > '~' || STRING_BYTE(offset + 1) == '\'')
+                if (index + 1 == STRING_POOL.used || STRING_BYTE(offset + 1) < ' ' || STRING_BYTE(offset + 1) > '~' || STRING_BYTE(offset + 1) == '\'')
                     break;
                 offset++;
                 index++;
@@ -273,7 +273,7 @@ void far pascal ASM_FINISH_OUTPUT(void)
     if (CODEGEN_FLAGS & CGF_DGROUP_NEEDED)
         PUT_CODE_STRING("\textrn\tDGROUP@:word\r\n");
     ASM_SELECT_SEGMENT(0);
-    if (OUTPUT_FLAGS & OUTF_FLOAT_USED)
+    if (CODE_OUTPUT_FLAGS & CODEF_FLOAT_USED)
         PUT_CODE_STRING("\textrn\t__turboFloat:word\r\n");
     WRITE_ASM_EXTERNALS();
     PUT_CODE_STRING("\tend\r\n\x1A");
@@ -667,7 +667,7 @@ static void near pascal WRITE_OPERAND(register struct Operand near *operand, int
         break;
     case OPK_SEGMENT:
         number = SYMBOL_SEGMENT(operand->symbol);
-        if (SYMBOL_CLASS(operand->symbol) == SC_STATIC && SYMBOL_KIND(operand->symbol) != TK_FUNCTION && number != -1) {
+        if (SYMBOL_CLASS(operand->symbol) == SC_STATIC && ELEMENT_KIND(operand->symbol) != TK_FUNCTION && number != -1) {
             segment = number == 0 ? FIND_SEGMENT(DATA_SEGMENT) : FIND_SEGMENT(number);
             if (SEGMENT(segment, group))
                 PUT_CODE_STRING(GROUP(SEGMENT(segment, group), name));
@@ -783,7 +783,7 @@ void far pascal EMIT_COMM_DECLARATION(SYMBOL symbol, register int is_far, regist
         PUT_CODE_STRING(is_far ? "far " : "near ");
         PUT_SYMBOL_NAME(symbol);
         PUT_CODE_CHAR(':');
-        PUT_CODE_STRING(ASM_TYPE_NAMES[SYMBOL_KIND(symbol) - 1]);
+        PUT_CODE_STRING(ASM_TYPE_NAMES[ELEMENT_KIND(symbol) - 1]);
     } else {
         PUT_CODE_STRING("\t$comm\t");
         PUT_SYMBOL_NAME(symbol);

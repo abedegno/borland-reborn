@@ -24,7 +24,7 @@ struct Table {
 unsigned far pascal TABLE_NEW(struct Table far *table, unsigned size);     /* a used record, or a new one */
 unsigned far pascal TABLE_EXTEND(struct Table far *table, unsigned size);  /* always at the end */
 void far pascal TABLE_FREE(struct Table far *table, unsigned record);
-void far pascal TABLE_INIT(struct Table far *table, unsigned size);        /* 5:000C: its first memory */
+void far pascal NEWBLOCK(struct Table far *table, unsigned size);        /* 5:000C: its first memory */
 
 /* Operations. Number n has its parts at 2 * n in five segments; NEXT_OPERATION is the number of the next one. The operands are
    numbers of other operations, a variable, or a value, as the flags of OPERATIONS say. */

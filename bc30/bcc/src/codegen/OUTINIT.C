@@ -13,7 +13,7 @@ extern struct Table UNUSED_TABLE_1, UNUSED_TABLE_2, UNUSED_TABLE_3, UNUSED_TABLE
 #define INIT_TABLE(table, first) \
     (table).used = (table).size = (first); \
     (table).free = 0; \
-    TABLE_INIT(&(table), first)
+    NEWBLOCK(&(table), first)
 
 /* source_name: of the program */
 void far pascal INIT_CODEGEN_POOLS(char far *source_name)
@@ -38,7 +38,7 @@ void far pascal INIT_CODEGEN_POOLS(char far *source_name)
     w8104 = 0x18;
     RTL_MEMSET(&FIRST_SEGMENT, 0, 0x20);        /* and what follows it, up to 83A9 (in 2.0 all of it was one structure) */
     if (OPTION_OUTPUT_NAME && (ASSEMBLY_OUTPUT == 0 || COMPILE_VIA_ASSEMBLY == 0))
-        OUTPUT_FLAGS |= OUTF_PATH_GIVEN;
+        CODE_OUTPUT_FLAGS |= CODEF_PATH_GIVEN;
     if (ASSEMBLY_OUTPUT)
         ASM_OPEN_OUTPUT(source_name);
     else

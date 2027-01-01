@@ -146,9 +146,9 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned serial, unsigned number)
             break;
         }
     offset = SEGMENT(SELECTED_SEGMENT, size);
-    last = (struct Line near *) LINES.used;
+    last = (struct Line near *) LINE_NUMBERS.used;
     if (SOURCE_FILE(file, line_count) == 0)
-        SOURCE_FILE(file, first_line) = (struct Line near *) LINES.used;
+        SOURCE_FILE(file, first_line) = (struct Line near *) LINE_NUMBERS.used;
     else if (SOURCE_FILE(file, first_line) < last) {
         last--;
         if (LINE(last, line) == number)
@@ -159,16 +159,16 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned serial, unsigned number)
                     return;
             }
     }
-    entry = (struct Line near *) TABLE_EXTEND(&LINES, sizeof(struct Line));
+    entry = (struct Line near *) TABLE_EXTEND(&LINE_NUMBERS, sizeof(struct Line));
     SOURCE_FILE(file, line_count)++;
     LINE(entry, line) = number;
     LINE(entry, offset) = offset;
     if (SOURCE_FILE(file, debug_number) == 0)
         GIVE_DEBUG_NUMBER((unsigned) file);
-    if (FRAGMENT(CURRENT_FRAGMENT, line_count) == 0)
-        FRAGMENT(CURRENT_FRAGMENT, first_line) = (unsigned) entry;
-    FRAGMENT(CURRENT_FRAGMENT, line_count)++;
-    LINE(entry, offset) -= FRAGMENT(CURRENT_FRAGMENT, start);
+    if (FRAGMENT(CURRENT_CODE_FRAGMENT, line_count) == 0)
+        FRAGMENT(CURRENT_CODE_FRAGMENT, first_line) = (unsigned) entry;
+    FRAGMENT(CURRENT_CODE_FRAGMENT, line_count)++;
+    LINE(entry, offset) -= FRAGMENT(CURRENT_CODE_FRAGMENT, start);
 }
 
 /* a fixup for the bytes that come next. They must not be divided between two blocks. */
@@ -224,7 +224,7 @@ void far pascal OBJ_ALIGN_SEGMENT(int alignment)
     if (alignment < 2)
         return;
     segment = SELECTED_SEGMENT;
-    if (OUTPUT_FLAGS & OUTF_IN_CODE) {
+    if (CODE_OUTPUT_FLAGS & CODEF_IN_CODE) {
         if (SEGMENT(SELECTED_SEGMENT, size) & 1)
             OBJ_PUT_CODE_BYTE(0);
     } else if (SEGMENT(segment, first_block) == 0) {
@@ -242,7 +242,7 @@ void far pascal OBJ_PUT_DATA_BYTE(char value)
     register unsigned block;
 
     segment = SELECTED_SEGMENT;
-    if (OUTPUT_FLAGS & OUTF_IN_CODE) {
+    if (CODE_OUTPUT_FLAGS & CODEF_IN_CODE) {
         OBJ_PUT_CODE_BYTE(value);
         return;
     }
@@ -259,7 +259,7 @@ void far pascal OBJ_PUT_DATA_BYTE(char value)
         size = place + 0x400;
         if (size == 0)
             size = 0xFFFF;
-        SETHANDLESIZE(SEGMENT(segment, data), size);
+        SETBLOCKSIZE(SEGMENT(segment, data), size);
     }
     *(byte far *) MK_FP(*SEGMENT(segment, data), place) = value;
     DATA_BLOCK(block, length)++;
@@ -340,7 +340,7 @@ unsigned long far pascal SELECTED_SEGMENT_SIZE(void)
 
 int far pascal FLOATING_POINT_USED(void)
 {
-    return OUTPUT_FLAGS & OUTF_FLOAT_USED ? 1 : 0;
+    return CODE_OUTPUT_FLAGS & CODEF_FLOAT_USED ? 1 : 0;
 }
 
 unsigned long far pascal SEGMENT_SIZE(int number)
@@ -374,8 +374,8 @@ void far pascal RENAME_SOURCE_FILES(void (far pascal *function)(void far *record
 
     SOURCE_FILE(2, name) = new_name;
     for (file++; (unsigned) file < SOURCE_FILES.used; file++) {
-        if (SOURCE_FILE(file, serial) > LAST_SERIAL)
-            LAST_SERIAL = SOURCE_FILE(file, serial);
+        if (SOURCE_FILE(file, serial) > LAST_FILE_NUMBER)
+            LAST_FILE_NUMBER = SOURCE_FILE(file, serial);
         function(MK_FP(SOURCE_FILES.segment, file));
         if (SOURCE_FILE(file, name) == old_name)
             SOURCE_FILE(file, name) = new_name;
