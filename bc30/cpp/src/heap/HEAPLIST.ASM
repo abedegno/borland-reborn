@@ -27,17 +27,16 @@ block_size	equ	0
 block_link	equ	2
 
 DGROUP		group	_DATA, _BSS
-_DATA		segment	word public 'DATA'
-		db	12 dup (0)		; nothing uses them
+_DATA		segment	para public 'DATA'	; empty, but what follows begins at a paragraph
 _DATA		ends
-_BSS		segment	word public 'BSS'
+_BSS		segment	para public 'BSS'
 CHUNKS		dd	?			; the first chunk
 CHUNK_COUNT	dw	?
 _BSS		ends
 
 		extrn	GET_HEAP_CHUNK:far, FREE_HEAP_CHUNK:far
 
-HEAPLIST_TEXT	segment	word public 'LATE_CODE'
+HEAPLIST_TEXT	segment	para public 'LATE_CODE'
 		assume	cs:HEAPLIST_TEXT, ds:DGROUP
 
 		public	HEAP_LIST_INIT

@@ -23,7 +23,7 @@ static signed char JUMP_KIND_REMAP_TABLE[] = {
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
 };
 
-static struct StackEntry { unsigned value, variable; } EVAL_STACK[8];
+static struct StackEntry { unsigned value, variable; } EVAL_STACK[100];
 #define MAX_FREE_TEMPS  100
 static unsigned FREE_SPILL_TEMPS[MAX_FREE_TEMPS];
 

@@ -62,7 +62,7 @@ static void near pascal ENSURE_REGISTERS_FREE(unsigned registers);
 static void near pascal RESOLVE_REQUESTS(unsigned number, int mode);
 static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode);
 static void near pascal ADD_OPERAND_REQUEST(unsigned number, int mode, unsigned register_class);
-static byte near pascal PICK_FREE_REGISTER(unsigned preferred, unsigned allowed);
+byte near pascal PICK_FREE_REGISTER(unsigned preferred, unsigned allowed);
 static void near pascal SPILL_REGISTER(void);
 static void near pascal RECORD_MOVE(byte action, byte is_word, char reg, unsigned value, unsigned partner);
 static void near pascal ADD_REQUEST(unsigned number, unsigned register_class);
@@ -435,7 +435,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
             if (OPERATION_FLAGS(operand) & OPF_FPU)
                 continue;
             OP_REG(op) = OP_REG(LEFT(op) * 2);
-        } else if (OPCODE(op) == OP_MEM_HIGH && (OP_REG_CLASS(op) & CLASS_MASK) == CLASS_ES && RIGHT(op) &&
+        } else if (OPCODE(op) == OP_MEM_HIGH && (OP_REG_CLASS(op) & CLASS_MASK) == RC_ES && RIGHT(op) &&
                    !(1 << REG_ES & FREE_REGISTERS)) {
             allowed = CLASS_REGISTERS[operation->result_class];
             OP_REG(op) = PICK_FREE_REGISTER(allowed, allowed);
@@ -634,7 +634,7 @@ static void near pascal ADD_OPERAND_REQUEST(unsigned number, int mode, unsigned 
 
 /* the first free one of the allowed registers, if possible one of the preferred ones, and not one that a parameter of a _fastcall
    function comes in */
-static byte near pascal PICK_FREE_REGISTER(unsigned preferred, register unsigned allowed)
+byte near pascal PICK_FREE_REGISTER(unsigned preferred, register unsigned allowed)
 {
     unsigned registers, mask;
     byte reg;

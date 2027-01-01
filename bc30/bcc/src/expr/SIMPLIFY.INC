@@ -1,6 +1,8 @@
 /* SIMPLIFY.INC: the part of SIMPLIFY.C that only the compiler needs: taking side effects out of an expression, and regrouping sums
    and products so that their constants come together. */
 
+static byte ASSIGN_OPS[] = { EOP_ADD_ASSIGN, EOP_SUB_ASSIGN };     /* += for ++, -= for -- */
+
 /* *output is a part of the expression *root. Takes x += n, x -= n, x++ and x-- of simple variables out of it: x stays where they
    were, and the change itself is done before the whole expression, when may_go_before is set, or after it. Not where it is not
    certain that the part is computed: in ?:, && and ||, and not in calls. */
@@ -35,7 +37,7 @@ static void near pascal HOIST_SIDE_EFFECTS(EXPR far *root, EXPR far *output, reg
             break;
         if (left->op > EOP_ELLIPSIS)
             break;
-        change = MAKE_NODE(POST_TO_ASSIGN_OP[node->op], node->type, left, right);
+        change = MAKE_NODE(ASSIGN_OPS[node->op - EOP_POSTINC], node->type, left, right);
         *(*output = ALLOC_EXPR_NODE()) = *left;
         *root = MAKE_NODE(EOP_POST_UPDATE, whole->type, whole, change);
         return;

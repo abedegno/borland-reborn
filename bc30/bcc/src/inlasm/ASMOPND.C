@@ -1,4 +1,5 @@
 /* in BCC: 19 at 1FCF */
+/* opts: -zCCODE8 */
 /* ASMOPND.C: what the built-in assembler (INLINASM.ASM) needs from the compiler. It knows nothing of C: it is given the text of an
    instruction, asks here what a name means, and gives back bytes and fixups.
    ASMSTMT.C has put a code into the text for each name of the program: @S and the address of the symbol, or @V and the number of the
@@ -45,7 +46,7 @@ void far pascal ENCODE_ASM_ADDRESS(char far *text, void far *address)
 #define HEX_VALUE(letter, shift) ((long) (((letter) - 'a') & 15) << (shift))
 
 /* the address that the eight letters stand for */
-void far *far pascal DECODE_ASM_ADDRESS(char far *text)
+static void far *far pascal DECODE_ASM_ADDRESS(char far *text)
 {
     unsigned long address;
 

@@ -3,6 +3,10 @@
    and has no variables, so that it does not need the sizes of huge arrays. */
 #include "TYPEREC.C"
 #include "OPTIONS.H"
+
+/* for BASES.C. The order in the program shows that they belong to this file */
+int BASE_IS_PUBLIC, BASE_IS_VIRTUAL, FOUND_OFFSET, VIRTUAL_PLACE;
+
 #include "COMPILER.H"
 
 int far pascal POWER_OF_TWO(unsigned long number);   /* less than 0 when it is not a power of 2 */

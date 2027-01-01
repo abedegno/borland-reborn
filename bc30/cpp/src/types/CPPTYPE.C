@@ -1,5 +1,5 @@
 /* segment: 6 at 122F */
-/* in BCC: 30 at 0D7B */
+/* in BCC: in BASES.C */
 /* CPPTYPE.C: pointers to members, and member functions */
 #include "TREES.H"
 #include "CPP.H"

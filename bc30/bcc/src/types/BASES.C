@@ -1,4 +1,4 @@
-/* in BCC: 30 at 0FA0 */
+/* in BCC: 30 at 0D7B */
 /* BASES.C: how a class has another one as a base, and what a class means for the size and the end of its objects. */
 #define BASES_C
 #include "TREES.H"
@@ -7,16 +7,18 @@
 #include "MSG.H"
 #include "TYPES.H"
 #include "CLASSES.H"
+#include "CPPTYPE.C"
 
 extern int PROMOTED_KINDS[];            /* by kind: what a small integer becomes as an argument, or 0 */
 struct TemplateParamType { int kind, debug_id; SYMBOL name; };
 
 #define MSG_NOT_A_BASE  0x13B
 
-static int BASE_IS_PUBLIC;              /* set by COUNT_BASES, as the next one: how the base was found */
-int BASE_IS_VIRTUAL;
-static int FOUND_OFFSET;
-static int VIRTUAL_PLACE;               /* set by FIND_OFFSET: 1 + the offset of the pointer to a virtual base, or 0 */
+/* in TYPES.C */
+extern int BASE_IS_PUBLIC;              /* set by COUNT_BASES, as the next one: how the base was found */
+extern int BASE_IS_VIRTUAL;
+extern int FOUND_OFFSET;
+extern int VIRTUAL_PLACE;               /* set by FIND_OFFSET: 1 + the offset of the pointer to a virtual base, or 0 */
 
 /* how many different objects of the class BASE are in an object of DERIVED; 2 means two or more. IS_PUBLIC and IS_VIRTUAL: of the way to DERIVED. */
 static unsigned near pascal COUNT_BASES(TYPE derived, TYPE base, int is_public, int is_virtual)

@@ -1,4 +1,5 @@
 ; segment: 19 at 2134
+; in BCC: 8 at 5DCE
 ; opts: /ml
 ; CTYPE.ASM: what each character is, for the macros isalpha() and so on, and a text that DVPRINTF needs.
 ; 1 space, 2 digit, 4 upper case, 8 lower case, 10h hexadecimal digit, 20h control character

@@ -53,6 +53,7 @@ extern char far *CODE_SEGMENT_NAME, far *CODE_GROUP_NAME;
 extern char far *DATA_SEGMENT_NAME, far *DATA_GROUP_NAME, far *DATA_CLASS_NAME;
 extern char far *BSS_SEGMENT_NAME, far *BSS_GROUP_NAME, far *BSS_CLASS_NAME;
 extern char far *OUTPUT_NAME;
+extern SYMBOL BP_SYMBOL, SP_SYMBOL;     /* SEGNAMES.C; only written here */
 extern byte NEVER_READ;                 /* a byte after CPLUSPLUS that only BEGIN_OUTPUT clears */
 void far pascal INIT_PEEK(void);
 #else

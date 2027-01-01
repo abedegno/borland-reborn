@@ -102,7 +102,12 @@ CTRLC_DATA	ends
 NAME_LISTS	equ	1024
 		extrn	NAME_TABLE:far		; in OPTIONS.C
 
+ifdef BCC
+SCANNER_TEXT	equ	<LEXER_TEXT>		; both files are in one segment
+SCANNER_TEXT	segment	para public 'LATE_CODE'
+else
 SCANNER_TEXT	segment	byte public 'LATE_CODE'
+endif
 		assume	cs:SCANNER_TEXT, ds:DGROUP, es:DGROUP
 		public	INIT_SCANNER
 		public	_END_LINE

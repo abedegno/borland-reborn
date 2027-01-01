@@ -14,6 +14,7 @@
 #define NUMBER_AS_SYMBOL(number) ((SYMBOL) ((unsigned long) (unsigned) (number) << 16 | 0xABCD))
 #define NUMBER_OF_SYMBOL(symbol) ((int) FP_SEG(symbol))
 
+unsigned TEMPORARY_COUNT;
 static SYMBOL far *UNPACKED_TEMPORARIES;        /* those of the expression that is unpacked, by number; 0 until it is used */
 
 static EXPR near pascal PACK_NODE(EXPR value)

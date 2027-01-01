@@ -59,7 +59,7 @@ static byte MEMBER_KINDS[] = { TDM_METHOD, TDM_METHOD, TDM_CONVERSION, TDM_CONST
 
 SYMBOL far pascal FIND_VTABLE_POINTER(TYPE type);          /* 43:0000: the pointer to virtual functions */
 int far pascal DEBUG_REGISTER_CODE(char number);
-extern NAME THIS_NAME, RESULT_POINTER_NAME, TEMPLATE_NAME;
+extern NAME TEMPLATE_NAME;
 
 /* begins another record of this class when the present one is long */
 static void near pascal OBJ_SPLIT_RECORD(unsigned class)

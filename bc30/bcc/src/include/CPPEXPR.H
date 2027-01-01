@@ -29,6 +29,7 @@
 #define SYMF_FASTCALL   0x2000
 #define EF_RESULT_OBJECT 0x8000         /* Expr.flags: a call and the temporary object that it has filled */
 
+extern NAME BLANK_NAME;
 extern NAME TEMPORARY_NAME;        /* of objects that the compiler makes */
 
 #define NAME_DESTRUCTOR KEYWORDS[TOK_RBRACE]    /* no name of a program can be the same */

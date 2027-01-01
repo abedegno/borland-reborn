@@ -5,7 +5,11 @@
 ;
 ;     long far pascal MULTIPLY_CHECKED(long a, long b);
         .286
+ifdef BCC
+LMULCHK_TEXT    segment byte public 'LATE_CODE'
+else
 LMULCHK_TEXT    segment byte public 'CODE'
+endif
         assume  cs:LMULCHK_TEXT
         public  MULTIPLY_CHECKED
 

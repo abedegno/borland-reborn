@@ -31,7 +31,7 @@ lm.new_version()
 BIN = os.path.join(lm.TC, 'BIN')
 OPTIONS = '-ml -2 -Y -O2 -p'
 # a source with the line /* cc: BC20 */ or /* cc: TC201 */ is for an older compiler: (its command, the switches before the source's own)
-OLDER = {'BC20': ('BCC', '-ml -2 -Y -p'), 'TC201': ('TCC', '')}
+OLDER = {'BC20': ('BCC', '-ml -2 -Y -p'), 'TC201': ('TCC', ''), 'TC15': ('TCC', '')}
 DGROUP = 19
 DATA_IN_CODE = {21: {0x0000: 0x007E, 0x0DE6: 0x0DFE, 0x162C: 0x173E}}          # tables of the assembler, by segment: from and to
 WORK = os.path.join(R, 'build', 'match')

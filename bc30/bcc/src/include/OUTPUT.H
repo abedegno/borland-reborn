@@ -72,7 +72,7 @@ struct SourceFile {
 #define SOURCE_FILE(record, field)      FIELD(SOURCE_FILES, SourceFile, record, field)
 #define LINE(record, field)             FIELD(LINE_NUMBERS, Line, record, field)
 extern int LAST_FILE_NUMBER;            /* 8102 */
-void far pascal GIVE_DEBUG_NUMBER(unsigned record);             /* 52:1B96 */
+void far pascal NUMBER_SOURCE_FILE(struct SourceFile near *file);  /* 52:1B96 */
 
 
 extern struct Table CODE_OFFSETS;       /* 836A: words for COM_CODE_OFFSETS */

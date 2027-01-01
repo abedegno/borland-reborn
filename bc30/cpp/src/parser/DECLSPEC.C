@@ -15,6 +15,7 @@
 #include "MEMORY.H"
 #include "TYPES.H"
 #include "COMPILER.H"
+#include "CPPEXPR.H"
 
 int far pascal PEEK_TOKEN(void);
 void far pascal UNREAD_TOKEN(void);

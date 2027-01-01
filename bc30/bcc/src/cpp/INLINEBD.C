@@ -27,7 +27,6 @@ void far pascal SKIP_ASM_STATEMENT(void);
 void far pascal RESET_EXPR_POOL(void);
 extern int WARNINGS_OFF;
 extern byte EXPAND_INLINES;
-extern NAME THIS_NAME;
 
 /* VALUE after FIRST, when there is one */
 #define JOIN(type, first, value) ((first) ? MAKE_NODE(EOP_COMMA, type, first, value) : (value))

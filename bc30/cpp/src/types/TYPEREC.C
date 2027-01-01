@@ -38,7 +38,12 @@ static byte DEBUG_IDS[] = { 0, 2, 8, 4, 10, 4, 10, 6, 12, 14, 15, 16, 1 };
 byte near *RECORD_SIZES;
 TYPE BASIC_TYPES[TK_VOID + 1];
 TYPE CHAR_TYPE;
+#ifdef BCC
+TYPE IMPLICIT_FUNCTION_TYPE;
+TYPE HELPER_TYPE;
+#else
 static char unused_8[8];
+#endif
 TYPE UNDECLARED_TYPE;
 int PARAM_RECORD_SIZE;
 struct TypePool POINTER_TYPES;

@@ -7,7 +7,7 @@
 #include "OPTIONS.H"
 #include "CLASSES.H"
 
-extern NAME THIS_NAME, MAIN_NAME;
+extern NAME MAIN_NAME;
 #define FF_SAVEREGS     0x20
 
 /* MAKES_CODE: 0 when the body only becomes an inline function. The result: how many parameters there are. */

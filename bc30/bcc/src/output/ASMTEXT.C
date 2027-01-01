@@ -27,7 +27,7 @@ static char OPERAND_KINDS[] = {
 };
 
 static void near pascal WRITE_GROUP(unsigned group);
-static int near pascal INSTRUCTION_SIZE(int insn);
+int near pascal INSTRUCTION_SIZE(int insn);
 static int near pascal OPERAND_SIZE(struct Operand near *operand, int insn);
 static int near pascal OPERAND_KIND(int insn);
 static void near pascal WRITE_OPERAND(struct Operand near *operand, int kind);
@@ -380,7 +380,7 @@ void far pascal ASM_WRITE_DEPENDENCY(char far *name)
 }
 
 /* how many bytes TASM will make of it; the sizes of segments come from this */
-static int near pascal INSTRUCTION_SIZE(register int insn)
+int near pascal INSTRUCTION_SIZE(register int insn)
 {
     struct Operation near *operation = &OPERATIONS[insn];
     int length;
@@ -416,7 +416,7 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand, int i
     case OPK_IMMEDIATE:
         if (operation->result_size == 0)
             return 1;
-        if ((operation->flags & 0x8000L) == 0)
+        if ((operation->flags & OPF_SHORT_IMMEDIATE) == 0)
             return 2;
         if (operand->value > 127 || operand->value < -128)
             return 2;

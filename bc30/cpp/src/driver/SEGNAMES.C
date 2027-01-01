@@ -1,5 +1,5 @@
 /* segment: 16 at 0000 */
-/* in BCC: 48 at 152F */
+/* in BCC: 48 at 14DE */
 /* opts: -d */
 /* SEGNAMES.C: what is set up for a file: the predefined macros, the sizes of pointers, and the name and the creation of the output
    file. In the compiler the names of the registers and of the segments are here, too. */
@@ -23,7 +23,7 @@ char far *BSS_GROUP_NAME, far *BSS_SEGMENT_NAME, far *BSS_CLASS_NAME;
 int BSS_IS_SEPARATE;                    /* the variables without a value have a segment of their own */
 int DATA_IS_FAR;                        /* data and BSS are not in one group: see SIMPLIFY.C */
 #ifdef BCC
-SYMBOL BP_REGISTER, SP_REGISTER;        /* the names _BP and _SP; only written */
+SYMBOL BP_SYMBOL, SP_SYMBOL;        /* the names _BP and _SP; only written */
 int FAR_SEGMENT;                        /* the far data segment that is being filled */
 static char unused_6[6];
 static char far *INIT_SEGMENT_NAME;     /* for #pragma startup */
@@ -42,6 +42,25 @@ void far pascal RTL_STRUPR(char far *text);
 void far pascal DEFINE_MACRO(char far *name, char far *value);
 int far pascal CREATE_OUTPUT(char far *name);
 char far *far pascal COPY_TEXT(char far *text);
+
+#ifdef BCC
+/* whether the value becomes data: a number, or the address of a name, which the linker knows */
+int far pascal IS_LINK_TIME_CONSTANT(EXPR value)
+{
+    while (value->op == EOP_CAST)
+        value = value->left.expr;
+    switch (value->op) {
+    case EOP_ADDR:
+        if (value->left.expr->op != EOP_SYMBOL)
+            return 0;
+    case EOP_CONST:
+    case EOP_REAL_CONST:
+        return 1;
+    default:
+        return 0;
+    }
+}
+#endif
 
 struct Model { char far *name; byte far_data, far_code; };
 static struct Model MODELS[] = {

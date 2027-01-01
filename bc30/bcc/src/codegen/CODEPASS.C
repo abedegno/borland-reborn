@@ -8,6 +8,8 @@
 static int WORD_PARAM_REGISTERS[3] = { REG_AX, REG_DX, REG_BX };
 static int POINTER_PARAM_REGISTERS[3] = { REG_BX, REG_AX, REG_DX };
 
+unsigned PARAMETER_REGISTERS, RESULT_REGISTERS;
+
 #define GIVE_REGISTER(registers) \
     for (i = 0; i < 3; i++) \
         if (!(used & 1 << registers[i])) { \
@@ -276,7 +278,7 @@ int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned op)
             return 1;
         if (OP_FLAGS(op + 2) & COPF_FOLDED)
             return 1;
-        return OP_REG_CLASS(op) != CLASS_ES;
+        return OP_REG_CLASS(op) != RC_ES;
     }
     if (OP_FLAGS(op) & COPF_DEAD)
         return 0;
@@ -286,7 +288,7 @@ int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned op)
         return 1;
     if (OP_FLAGS(op + 2) & COPF_FOLDED)
         return 1;
-    return OP_REG_CLASS(op) != CLASS_DS;
+    return OP_REG_CLASS(op) != RC_SEGMENT;
 }
 
 /* the same without the copies. Whether the first half is dead is not looked at. */
@@ -301,13 +303,13 @@ int far pascal IS_LONG_MEM_PAIR(register unsigned op)
             return 0;
         if (OP_FLAGS(op + 2) & COPF_FOLDED)
             return 1;
-        return OP_REG_CLASS(op) != CLASS_ES;
+        return OP_REG_CLASS(op) != RC_ES;
     }
     if (OP_FLAGS(op + 2) & COPF_DEAD)
         return 0;
     if (OP_FLAGS(op + 2) & COPF_FOLDED)
         return 1;
-    return OP_REG_CLASS(op) != CLASS_DS;
+    return OP_REG_CLASS(op) != RC_SEGMENT;
 }
 
 static void near pascal MARK_BLOCK_OPERANDS(unsigned block);

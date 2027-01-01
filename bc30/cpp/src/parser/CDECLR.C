@@ -16,6 +16,7 @@
 #ifdef BCC
 #include "TYPES.H"
 #include "COMPILER.H"
+#include "CPPEXPR.H"
 #endif
 
 /* with -b- an enumeration is a byte, and a local variable of it has a word for itself */

@@ -239,6 +239,55 @@
 #define OPF_HELPER        0x1000L  /* done by a call of a run-time helper */
 #define OPF_NO_CODE       0x2000L  /* makes no instruction */
 #define OPF_IMMEDIATE     0x4000L  /* takes a constant as an operand */
+#define OPF_SHORT_IMMEDIATE 0x8000L /* a constant from -128 to 127 takes one byte */
+#define OPF_LEFT_OP       0x10000L /* its left operand is an operation */
+#define OPF_RIGHT_OP      0x20000L
+#define OPF_NO_VALUE      0x40000L /* its value cannot be put into a variable (probably) */
+
+/* sizes in OPERATIONS */
+#define OPS_NONE          0
+#define OPS_BYTE          1
+#define OPS_WORD          2
+#define OPS_LONG          3
+#define OPS_FLT           4
+#define OPS_DBL           5
+#define OPS_LDBL          6
+
+/* classes of registers: where an operand or a result can be. CLASS_REGISTERS has the masks. The first ones are single byte registers */
+#define RC_NONE           0
+#define RC_AL             0x01
+#define RC_AH             0x02
+#define RC_DL             0x03
+#define RC_DH             0x04
+#define RC_BL             0x05
+#define RC_BH             0x06
+#define RC_CL             0x07
+#define RC_CH             0x08
+#define RC_AX             0x09
+#define RC_WORD           0x0A
+#define RC_DX             0x0B
+#define RC_BYTE           0x0C
+#define RC_BX             0x0D
+#define RC_BX_SI_DI       0x0E  /* an address */
+#define RC_CX             0x0F
+#define RC_ANY            0x10  /* segment registers too */
+#define RC_SI             0x11
+#define RC_DI             0x12
+#define RC_BP             0x13
+#define RC_SP             0x14
+#define RC_ES             0x15
+#define RC_DS             0x16
+#define RC_CS             0x17
+#define RC_SS             0x18
+#define RC_WORD_NOT_AX    0x19
+#define RC_WORD_NOT_AX_DX 0x1A
+#define RC_BYTE_NOT_AX    0x1B
+#define RC_BYTE_NOT_AX_DX 0x1C
+#define RC_WORD_NOT_CX    0x1D  /* what is shifted by CL */
+#define RC_BYTE_NOT_CX    0x1E
+#define RC_WORD_WITH_BYTES 0x1F /* AX, DX, BX, CX */
+#define RC_SI_DI          0x20  /* beside BP in an address */
+#define RC_SEGMENT        0x21  /* ES, DS, SS */
 
 /* OP_FLAGS of a code op */
 #define COPF_FOLDED       0x01  /* part of the instruction of the op that uses it */

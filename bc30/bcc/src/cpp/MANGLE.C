@@ -21,7 +21,8 @@
 extern NAME TEMPLATE_NAME, THUNK_NAME;
 void far pascal RTL_LTOA10(long number, char far *text);
 
-static char NAME_BUFFER[0x200];
+#define LONGEST         0x200
+static char NAME_BUFFER[LONGEST + 2];   /* ADD_LETTER writes the 0 with the letter */
 static char near *NAME_END;             /* where the next letter goes; a 0 stands there */
 
 #define LONGEST_NAME    63
@@ -37,7 +38,7 @@ static void near pascal MANGLE_EXPANSION(SYMBOL symbol);
 
 static void near pascal ADD_LETTER(int letter)
 {
-    if (NAME_END < NAME_BUFFER + sizeof NAME_BUFFER) {
+    if (NAME_END < NAME_BUFFER + LONGEST) {
         *(int near *) NAME_END = letter;
         NAME_END++;
     }

@@ -508,12 +508,11 @@ EXPR far pascal COUNT_NEEDED_REGISTERS(EXPR expr)
 }
 
 /* the registers that an operator needs for a kind of values */
-extern signed char REGISTER_NEEDS[][20];        /* 5139 */
-extern signed char OPERATOR_CLASSES[];          /* 518A */
+extern signed char REGISTER_NEEDS[][TK_ENUM], OPERATOR_CLASSES[];       /* OWNREGS.C */
 
 static int near pascal OWN_REGISTERS(EXPR expr)
 {
-    return REGISTER_NEEDS[OPERATOR_CLASSES[expr->op]][expr->kind];
+    return REGISTER_NEEDS[OPERATOR_CLASSES[expr->op]][expr->kind - TK_CHAR];
 }
 
 /* appends the chain SECOND to the chain that FIRST is in. Blocks that run one after the other become one. */

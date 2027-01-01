@@ -263,7 +263,7 @@ void far pascal GENERATE_ARGUMENTS_BY_WEIGHT(int count, EXPR far *nodes, struct 
 #define END_BLOCK(block)    BLOCK(block, count) = NEXT_OPERATION - BLOCK(block, first)
 
 /* alloca: rounds the size up, takes it from SP and, when the stack is large enough, gives the place; otherwise 0 */
-struct Value far pascal GENERATE_ALLOCA(EXPR size)
+static struct Value far pascal GENERATE_ALLOCA(EXPR size)
 {
     struct Value taken, none, result;
     struct Value value;

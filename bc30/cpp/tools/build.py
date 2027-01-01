@@ -21,7 +21,7 @@ tc = lambda *n: os.path.join(TC, *n)
 ORIGINAL = tc('BC30', 'BIN', 'CPP.EXE')
 EXTENDER = [tc('BC30', 'BIN', f) for f in ('DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL')]
 OPTIONS = '-ml -2 -Y -O2 -p'
-OLDER = {'BC20': ('BCC', '-ml -2 -Y -p'), 'TC201': ('TCC', '')}         # /* cc: ... */: the compiler, its usual switches
+OLDER = {'BC20': ('BCC', '-ml -2 -Y -p'), 'TC201': ('TCC', ''), 'TC15': ('TCC', '')}         # /* cc: ... */: the compiler, its usual switches
 
 RTL20 = os.path.join(ROOT, 'bc20', 'cpp', 'src', 'rtl')
 FLOAT20 = os.path.join(ROOT, 'bc20', 'cpp', 'src', 'float')

@@ -1,5 +1,5 @@
-/* segment: 35 at 02EB */
-/* in BCC: 35 at 02EB */
+/* in BCC: 35 at 0139 */
+/* opts: -B -zCPEEK_TEXT */
 /* TOKSTRM.C: tokens that are kept to be read again: the bodies of templates and of functions inside a class.
    A stream is a list of blocks. Each token is a byte with its kind and, for some kinds, what belongs to it:
      a name                     its address
@@ -54,6 +54,9 @@ static unsigned read_end;
 static unsigned long long_number;
 
 static int near pascal GET_BYTE(void);
+
+#include "PEEK.C"
+#pragma codeseg TOKSTRM_TEXT "LATE_CODE"
 
 void far pascal INIT_TOKEN_STREAMS(void)
 {

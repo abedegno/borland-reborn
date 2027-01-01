@@ -83,20 +83,3 @@ void far pascal GENERATE_FUNCTION(int file, int line)
     RELEASE_VARIABLE_TABLE();
     CLEAR_VARIABLE_TABLE();
 }
-
-void far pascal INIT_SWITCH_TABLES(void)
-{
-    SWITCH_TABLES = 0;
-}
-
-/* turns the switches of the function into compares and tables */
-void far pascal LOWER_SWITCHES(void)
-{
-    unsigned block, next;
-
-    for (block = CODE_FUNCTION.first_block; block; block = next) {
-        next = BLOCK(block, next);      /* new blocks come behind this one */
-        if (BLOCK(block, kind) == BLOCK_SWITCH)
-            LOWER_SWITCH(block);
-    }
-}

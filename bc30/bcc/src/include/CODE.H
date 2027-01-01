@@ -60,8 +60,6 @@ struct OperationRegister {
     byte reg;                           /* the register of its value */
     byte register_class;                /* the class of registers that the value may be in */
 };
-#define CLASS_ES        0x15
-#define CLASS_DS        0x21
 /* leaves a function when the operation has an entry in TARGET_VARIABLES */
 #define RETURN_IF_TARGET(number, result) { \
         register unsigned entry = (number) * 2; \
@@ -469,11 +467,10 @@ unsigned far pascal FREE_REGISTER_MASK(void);                       /* 58:068D *
 int far pascal BYTE_REGISTERS_MASK(void);                            /* 58:06E0 */
 extern unsigned SEGMENT_REGISTERS, INDEX_REGISTERS, WORD_ONLY_REGISTERS, COUNT_REGISTERS;/* 52D4: ES; BX, SI, DI; SI, DI; CX */
 
-/* Which variables are in use at the same time: REGISTER_DATA has the places of CANDIDATE_COUNT variables, a word each, and for each of them
-   a row of SET_SIZE bytes with a bit for every variable */
+/* REGALLOC.C: which variables are in use at the same time. REGISTER_DATA has the places of CANDIDATE_COUNT variables, a word each, and for
+   each of them a row of SET_SIZE bytes with a bit for every variable */
 extern int CANDIDATE_COUNT;                  /* 8149 */
 extern int SET_SIZE;               /* 814B */
-extern unsigned LIVE_VARIABLES, LIVE_ROWS;                      /* 81D7: where the two begin */
 
 /* REGVARS.C: the place of a symbol in VARIABLES, with symbol 0 that of a new temporary one of the kind TK_... */
 int far pascal FIND_OR_ADD_VARIABLE(SYMBOL symbol, int kind, byte flags);

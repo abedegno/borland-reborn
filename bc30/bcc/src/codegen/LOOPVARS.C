@@ -33,9 +33,6 @@ static BLOCK_PLACE ENTRY_BLOCK;                 /* the block before the loop */
 static BLOCK_PLACE START_BLOCK;                 /* behind it: where the new variables get their first values */
 
 #define FLAGS_OF(op)    (OPERATIONS[OPCODE(op)].flags)
-#define OPF_LEFT_OP     0x10000L        /* its left operand is an operation */
-#define OPF_RIGHT_OP    0x20000L
-#define OPF_NO_VALUE    0x40000L        /* its value cannot be put into a variable (probably) */
 #define IS_VARIABLE(op) ((FLAGS_OF(op) & (OPF_VARIABLE | OPF_CALL)) == OPF_VARIABLE)
 #define IS_CONSTANT(op) (OPCODE(op) == OP_CONST_W || OPCODE(op) == OP_CONST_B)
 #define LONG_VALUE(op)  (LEFT(op) + ((unsigned long) RIGHT(op) << 16))
@@ -1327,7 +1324,7 @@ static int near pascal CAN_TEST_AT_END(BLOCK_PLACE head)
 }
 
 /* puts a copy of the test at the head of a loop behind the block before the loop, where it was a jump to the head */
-void far pascal COPY_TEST_BEFORE_LOOP(BLOCK_PLACE entry, BLOCK_PLACE head)
+static void far pascal COPY_TEST_BEFORE_LOOP(BLOCK_PLACE entry, BLOCK_PLACE head)
 {
     BLOCK_PLACE block;
     unsigned number, left, right;

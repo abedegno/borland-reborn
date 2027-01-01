@@ -164,7 +164,7 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned serial, unsigned number)
     LINE(entry, line) = number;
     LINE(entry, offset) = offset;
     if (SOURCE_FILE(file, debug_number) == 0)
-        GIVE_DEBUG_NUMBER((unsigned) file);
+        NUMBER_SOURCE_FILE(file);
     if (FRAGMENT(CURRENT_CODE_FRAGMENT, line_count) == 0)
         FRAGMENT(CURRENT_CODE_FRAGMENT, lines) = (unsigned) entry;
     FRAGMENT(CURRENT_CODE_FRAGMENT, line_count)++;

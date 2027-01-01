@@ -9,7 +9,7 @@
 ; the registers and sizes that are found later are put into its bits.
 ; A handler that gives up after it has begun leaves its bytes in the queue: the next form empties it.
 
-CODE8		segment word public 'CODE'
+CODE8		segment word public 'LATE_CODE'
 		assume	cs:CODE8, ds:nothing, ss:nothing
 		include	ASMDEFS.INC
 

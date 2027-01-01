@@ -58,7 +58,7 @@ static int near pascal PRAGMA_INLINE(int c)
 #define NO_SYMBOL       ((SYMBOL) -1L)
 
 /* the function with the name in NAME_BUFFER; NO_SYMBOL after an error, and 0 when it is no function, or one with arguments */
-SYMBOL far pascal PRAGMA_FUNCTION(int any)
+static SYMBOL far pascal PRAGMA_FUNCTION(int any)
 {
     SYMBOL symbol;
 
@@ -277,7 +277,7 @@ static int near pascal PRAGMA_INTRINSIC(int c)
 }
 
 /* adds the word that begins with c to the text */
-int far pascal EMIT_WORD(int c)
+static int far pascal EMIT_WORD(int c)
 {
     while (IS_WORD(c)) {
         EMIT_CHAR(c);

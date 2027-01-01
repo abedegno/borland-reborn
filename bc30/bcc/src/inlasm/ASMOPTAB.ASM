@@ -8,7 +8,7 @@
 ; After the name of the form (all_forms in ASMDEFS.INC) come the code, the middle bits of the byte that tells the operands (/0 in the books
 ; about the 8086), and I186, if the 8086 doesn't have it. Bits for a size or a register are put into the last byte of the code.
 
-CODE8		segment word public 'CODE'
+CODE8		segment word public 'LATE_CODE'
 		assume	cs:CODE8, ds:nothing, ss:nothing
 		include	ASMDEFS.INC
 		include	HASH.INC

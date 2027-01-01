@@ -12,14 +12,14 @@ GET_MODE	equ	1
 DGROUP		group	_DATA, _BSS, _BSSEND
 _DATA		segment	word public 'DATA'
 		public	RTL_ERRNO, ERRNO, HEAP_START, HEAP_LIMIT, HEAP_NEXT, ENVIRONMENT_SEGMENT
-		public	PROGRAM_SEGMENT, EXTENDER_MODE, EXT_SEGMENT, EXT_FIRST_PARAGRAPH
+		public	LIBRARY_PSP, PROGRAM_SEGMENT, EXTENDER_MODE, EXT_SEGMENT, EXT_FIRST_PARAGRAPH
 RTL_ERRNO	label	word		; the last error; some files of the library call it ERRNO
 ERRNO		dw	0
 HEAP_START	dd	0		; the memory that MEMORY.C divides: where it begins, where it ends, the free part
 HEAP_LIMIT	dd	0
 HEAP_NEXT	dd	0
 		dw	2 dup (0)
-first_segment	dw	0		; the program segment prefix
+LIBRARY_PSP	dw	0		; the program segment prefix; _exec of the library uses this one
 ENVIRONMENT_SEGMENT dw	0		; the environment's segment
 PROGRAM_SEGMENT	dw	0		; the prefix again
 		dw	offset DGROUP:BSS_END
@@ -82,7 +82,7 @@ START:		mov	dx, DGROUP
 		pop	dx
 		pop	bx
 		mov	es:EXTENDER_MODE, cl
-		mov	es:first_segment, ds
+		mov	es:LIBRARY_PSP, ds
 		mov	cx, ds:[2Ch]
 		mov	es:ENVIRONMENT_SEGMENT, cx
 

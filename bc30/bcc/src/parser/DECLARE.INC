@@ -8,8 +8,6 @@
 /* with -b- an enumeration is a byte, and a local variable of it has a word for itself */
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
 
-extern NAME RESULT_POINTER_NAME;        /* 7978 */
-extern NAME THIS_NAME;                  /* 79B8 */
 extern NAME MAIN_NAME;
 extern int PROMOTED_KINDS[];            /* by kind: what a small integer becomes as an argument, or 0 */
 

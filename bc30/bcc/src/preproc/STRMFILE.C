@@ -1,4 +1,5 @@
 /* in BCC: 16 at 0000 */
+/* opts: -B */
 /* STRMFILE.C: the streams of kept tokens in a file of precompiled headers. The tokens are in the kept memory, which is written by
    itself; here is what the compiler knows of a stream, struct Stream. */
 #include "TREES.H"

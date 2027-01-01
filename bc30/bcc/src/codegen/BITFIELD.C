@@ -2,7 +2,7 @@
 /* BITFIELD.C: the code of bit-fields. The left operand of EOP_BITFIELD is the byte or word with the field. */
 #include "CODE.H"
 
-static unsigned far pascal GENERATE_SHIFT(unsigned operand, int op, int count);
+unsigned far pascal GENERATE_SHIFT(unsigned operand, int op, int count);
 
 /* the value of a bit-field */
 struct Value far pascal GENERATE_BITFIELD_LOAD(EXPR node)
@@ -171,7 +171,7 @@ struct Value far pascal GENERATE_BITFIELD_INC_DEC(EXPR node, int want_value)
     return result;
 }
 
-static unsigned far pascal GENERATE_SHIFT(unsigned operand, int op, int count)
+unsigned far pascal GENERATE_SHIFT(unsigned operand, int op, int count)
 {
     if (!count)
         return operand;

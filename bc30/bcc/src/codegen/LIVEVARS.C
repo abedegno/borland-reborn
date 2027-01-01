@@ -39,8 +39,6 @@ unsigned GLOBAL_SET;                    /* those that are needed when the functi
 /* how many bytes the operations from OP_VAR_B on read or write */
 static byte VARIABLE_OPERATION_SIZES[] = { 1, 2, 2, 4, 8, 10 };
 
-#define OPF_LEFT_OP     0x10000L        /* its left operand is an operation */
-#define OPF_RIGHT_OP    0x20000L
 #define FIRST_VARIABLE      ((struct Variable near *) 2)
 #define SET_ADDRESS(set)    MK_FP(LIVENESS.segment, set)
 /* the byte of a set at this place. A set is given by the place of its first byte in LIVENESS. */

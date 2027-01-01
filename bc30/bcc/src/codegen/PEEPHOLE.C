@@ -33,8 +33,6 @@ typedef unsigned near *Place;
 #define HAS_VARIABLE(place)     ((unsigned) (place) < TARGET_VARIABLES.used && RESULT_VARIABLE(place))
 #define RESULT_VARIABLE(place)  (*(unsigned far *) MK_FP(TARGET_VARIABLES.segment, place))
 #define FLAGS_OF(place)         (OPERATIONS[OPCODE(place)].flags)
-#define OPF_LEFT_OP     0x10000L        /* its left operand is an operation */
-#define OPF_RIGHT_OP    0x20000L
 #define CONSTANT_OF(place)      ((unsigned long) LEFT(place) + ((unsigned long) RIGHT(place) << 16))
 #define IS_CONSTANT(place)      (OPCODE(place) == OP_CONST_W || OPCODE(place) == OP_CONST_B)
 #define READS_MEMORY(place)     (OPCODE(place) >= OP_MEM_B && OPCODE(place) <= OP_MEM_HIGH)

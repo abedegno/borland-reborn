@@ -60,8 +60,6 @@ static byte MOVED_EXPRESSIONS[MAX_SET];         /* what went before the loop */
 static BLOCK_PLACE NEW_HEAD;                    /* the new block before the loop */
 static BLOCK_PLACE WORK_BLOCK;                  /* the block in work */
 
-#define OPF_LEFT_OP     0x10000L
-#define OPF_RIGHT_OP    0x20000L
 #define OPF_NOT_SHARED  0x40000L
 #define FLAGS_OF(op)    (OPERATIONS[OPCODE(op)].flags)
 #define REPLACED_BY(op) OP_REGISTER(op)
@@ -621,7 +619,7 @@ static void near pascal DROP_LOCAL_USES(unsigned number)
     RTL_MEMSET(EXPRESSION_HEADS, 0, sizeof(EXPRESSION_HEADS))
 
 /* common subexpressions, each block for itself. First TARGET_VARIABLES counts the uses of an expression, then it has its variable */
-static void far pascal ELIMINATE_IN_BLOCKS(void)
+void far pascal ELIMINATE_IN_BLOCKS(void)
 {
     unsigned before, variable;
 
@@ -2239,7 +2237,7 @@ static void near pascal MOVE_OUT_OF_LOOP(unsigned head)
 }
 
 /* every loop, the loops in it first */
-static void far pascal MOVE_OUT_OF_LOOPS(void)
+void far pascal MOVE_OUT_OF_LOOPS(void)
 {
     BLOCK_PLACE block;
     unsigned blocks;
@@ -2264,7 +2262,7 @@ static void far pascal MOVE_OUT_OF_LOOPS(void)
 #define CLEAR_TARGETS() RTL_MEMSET(MK_FP(TARGET_VARIABLES.segment, 0), 0, TARGET_VARIABLES.used)
 
 /* the parts that need the whole function */
-static void far pascal ELIMINATE_IN_FUNCTION(void)
+void far pascal ELIMINATE_IN_FUNCTION(void)
 {
     WHOLE_FUNCTION = 1;
     EXPRESSION_COUNT = REPEATED_COUNT = 0;

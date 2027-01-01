@@ -24,8 +24,10 @@ void far pascal REPLAY_TOKENS(int number, unsigned long place);
 void far pascal READ_TOKENS_AGAIN(void);
 
 /* where the present declaration begins, for the debugger */
-extern int DECLARATION_LINE, DECLARATION_FILE;
-extern unsigned long DECLARATION_POSITION;
+#include "DECL.H"
+#define DECLARATION_LINE        LAST_DECLARATION.line
+#define DECLARATION_FILE        LAST_DECLARATION.file
+#define DECLARATION_POSITION    LAST_DECLARATION.position
 
 char far *far pascal NAME_OF_FILE(int file);
 
@@ -264,7 +266,6 @@ int far pascal IS_PARAMETER_LIST(void);                 /* 45:03CE: whether ( be
 void far pascal PARSE_DEFAULT_ARGUMENT(struct Param far *param);       /* 29:58B6 */
 #define CONSTRUCTOR_NAME KEYWORDS[TOK_LBRACE]           /* a sign cannot be a name, so these are free */
 #define DESTRUCTOR_NAME KEYWORDS[TOK_RBRACE]
-extern NAME BLANK_NAME;
 extern int PARAM_RECORD_SIZE;           /* 605A: how long a record of a parameter is, in C and in C++ */
 
 /* TYPESPEL.C: names as the program would write them, for messages; they stand where the next text is read */
@@ -310,8 +311,6 @@ EXPR far pascal EXPAND_POSTINC(EXPR node);
 EXPR far pascal DROP_UNUSED_VALUE(EXPR value);  /* leaves only what does something, at the top of an expression */
 void far pascal COUNT_VARIABLE_USE(int variable);       /* in the table of the code generator */
 SYMBOL far pascal NEW_TEMPORARY(TYPE type);     /* a variable without a name */
-extern byte POST_TO_ASSIGN_VALUES[];    /* += for ++, -= for -- */
-#define POST_TO_ASSIGN_OP       (POST_TO_ASSIGN_VALUES - EOP_POSTINC)
 EXPR far pascal MAKE_MEMBER_PTR_CONSTANT(TYPE type, SYMBOL function, int offset, int base, int w14, int w16);
 
 /* ASSIGN.C, and what it needs for C++ */
@@ -392,7 +391,6 @@ struct PseudoRegister {
 #ifndef SEGNAMES_C     /* defined in SEGNAMES.C */
 extern struct PseudoRegister PSEUDO_REGISTERS[];
 #endif
-extern SYMBOL BP_SYMBOL, SP_SYMBOL;
 
 /* SYMBOLS.C: a symbol with these values, new or known already */
 SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, NAME_SPACE space, byte storage, TYPE type, int segment, unsigned flags);
@@ -482,6 +480,11 @@ void far pascal RESERVE_VARIABLE(SYMBOL variable);      /* a variable without a 
 extern void (far pascal *EMIT_DEPENDENCY)(char far *name);      /* a source file, for MAKE */
 
 void far pascal RECORD_SOURCE_NAME(void);
+
+/* names that are words of the language: the object of a member function, and what a function gets the place of its result in */
+#include "TOKEN.H"
+#define THIS_NAME               KEYWORDS[TOK_THIS]
+#define RESULT_POINTER_NAME     KEYWORDS[TOK_RETURN]
 
 extern SYMBOL STRING_SYMBOL;            /* the strings of the program */
 extern TYPE UNDECLARED_TYPE;            /* of a function that was not declared, void */

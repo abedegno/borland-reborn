@@ -1,5 +1,5 @@
 /* in BCC: 29 at 0ECD */
-/* opts: -b- */
+/* opts: -b- -zCCPPCALL_TEXT */
 /* CPPEXPR.C: expressions with classes: calls, names, members, operators of classes, new and delete, conversions between classes,
    references and temporaries; and at the end their translation into nodes that C has as well. */
 #define CPPEXPR_C
@@ -89,7 +89,7 @@ static EXPR near pascal PARSE_NEW(int global);
 static EXPR near pascal PARSE_DELETE(int global);
 EXPR far pascal ADD_DEFAULT_ARGUMENTS(EXPR arguments, struct Param far *param);
 
-static EXPR far pascal APPEND_ARGUMENT(EXPR arguments, EXPR last)
+EXPR far pascal APPEND_ARGUMENT(EXPR arguments, EXPR last)
 {
     EXPR rest, before;
 

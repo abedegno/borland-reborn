@@ -1,6 +1,29 @@
-/* BUILTINS.INC: the part of PREPFILE.C for what C++ needs of its own in every file: types, operator new and delete, and the
-   functions of the library that the compiler calls itself. CPP.EXE makes only the pointer types. */
+/* in BCC: 32 at 0C1E */
+/* opts: -d */
+/* BUILTINS.C: what C++ needs of its own in every file: types, operator new and delete, and the functions of the library that the
+   compiler calls itself. CPP.EXE makes only the pointer types, in PREPFILE.C. */
+#include "TREES.H"
+#include "CPP.H"
+#include "TOKEN.H"
+#include "DIAG.H"
+#include "OPTIONS.H"
+#include "MEMORY.H"
+#include "INPUT.H"
+#include "RTL.H"
+#include "DECL.H"
+#include "COMPILER.H"
+#include "CPPFILE.H"
+#include "PCH.H"
+#include "TYPEPOOL.H"
 
+extern TYPE VOID_POINTER, VOID_NEAR_POINTER, VOID_FAR_POINTER;
+extern TYPE CHAR_NEAR_POINTER, CHAR_FAR_POINTER;
+extern TYPE NEAR_TO_NEAR_POINTER, FAR_TO_NEAR_POINTER, NEAR_TO_FAR_POINTER, FAR_TO_FAR_POINTER;      /* char **, outer first */
+
+/* how far the pointer reaches */
+#define POINTER_DEFAULT 0               /* by the memory model */
+#define POINTER_NEAR    8
+#define POINTER_FAR     9
 
 /* a name that no program can have: _$ and letters */
 NAME far pascal NEW_HIDDEN_NAME(void)
@@ -180,4 +203,9 @@ void far pascal INIT_CPP_TYPES(void)
     READING_INLINE_BODY = 0;
     WAITING_CLASSES = LAST_WAITING_CLASS = 0;
     CONSTRUCTOR_DEPTH = DESTRUCTOR_DEPTH = 0;
+}
+
+void far pascal RESET_MESSAGES(void)
+{
+    TEXT_AFTER_MESSAGE = 0;
 }

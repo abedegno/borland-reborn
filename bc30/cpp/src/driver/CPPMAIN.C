@@ -28,8 +28,15 @@ void far cdecl EXIT_TO_DOS(int status);
 #define VECTOR_DISPATCH 0x18
 #define VECTOR_CTRL_C   0x23
 
+#ifdef BCC
+static long unused_1;
+#else
 static char unused_8[8];                /* variables of the compiler */
+#endif
 void far *SAVED_INT18_VECTOR;
+#ifdef BCC
+static long unused_2;
+#endif
 extern long CURRENT_DATE, CURRENT_TIME;
 extern int COMPILE_FAILED;
 #ifdef BCC

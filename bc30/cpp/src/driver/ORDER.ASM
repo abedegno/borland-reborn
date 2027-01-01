@@ -13,7 +13,7 @@ _BSSEND		ends
 _STACK		segment	para stack 'STACK'
 		db	4500 dup (0)
 _STACK		ends
-HEAPLIST_TEXT	segment	word public 'LATE_CODE'
+HEAPLIST_TEXT	segment	para public 'LATE_CODE'
 HEAPLIST_TEXT	ends
 DRIVER_TEXT	segment	byte public 'LATE_CODE'
 DRIVER_TEXT	ends

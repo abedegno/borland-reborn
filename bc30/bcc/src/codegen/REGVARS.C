@@ -5,9 +5,15 @@
 #include "RTL.H"
 #include "OPTIONS.H"
 
-static void far pascal ASSIGN_BY_LIFE(void);
-static void far pascal ASSIGN_FPU_REGISTERS(void);
-static void far pascal ASSIGN_BY_SCOPE(void);
+unsigned THIS_VARIABLE;
+
+/* REGALLOC.C: where the variables and the rows begin in REGISTER_DATA; see CANDIDATE_COUNT */
+extern struct Variable near * near *CANDIDATES;
+extern unsigned CONFLICTS;
+
+void far pascal ASSIGN_BY_LIFE(void);
+void far pascal ASSIGN_FPU_REGISTERS(void);
+void far pascal ASSIGN_BY_SCOPE(void);
 static void near pascal FIND_BEST_VARIABLE(unsigned scope, unsigned far *best, unsigned far *best_variable, unsigned far *best_scope,
                                            signed char far *best_register);
 static void near pascal CLAIM_IN_SCOPES(unsigned scope, unsigned mask);
@@ -26,7 +32,7 @@ void far pascal ASSIGN_REGISTER_VARIABLES(void)
 
 /* The best variable gets a register, and so on, until no one is left that is worth it. Two variables can have the same register
    when they are not in use at the same time. */
-static void far pascal ASSIGN_BY_LIFE(void)
+void far pascal ASSIGN_BY_LIFE(void)
 {
     int i, number;
     unsigned row, best;
@@ -59,13 +65,13 @@ static void far pascal ASSIGN_BY_LIFE(void)
             SET_SYMBOL_REGISTER(VARIABLE(chosen, symbol), chosen_register);
             OPTIMIZATIONS_DONE |= 0x10;
         }
-        row = LIVE_ROWS;
+        row = CONFLICTS;
         mask = 1 << chosen_register;
         CLAIMED_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
         for (i = 0; i < CANDIDATE_COUNT; i++, row += SET_SIZE)
             if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
-                VARIABLE(((unsigned far *) MK_FP(REGISTER_DATA.segment, LIVE_VARIABLES))[i], excluded) |= mask;
+                VARIABLE(((unsigned far *) MK_FP(REGISTER_DATA.segment, CANDIDATES))[i], excluded) |= mask;
     }
     ASSIGN_FPU_REGISTERS();
     REGISTER_DATA.used = 0;
@@ -73,7 +79,7 @@ static void far pascal ASSIGN_BY_LIFE(void)
 }
 
 /* the same for real variables and the registers of the 8087 */
-static void far pascal ASSIGN_FPU_REGISTERS(void)
+void far pascal ASSIGN_FPU_REGISTERS(void)
 {
     int i, number;
     unsigned row, best;
@@ -108,11 +114,11 @@ static void far pascal ASSIGN_FPU_REGISTERS(void)
             SET_SYMBOL_REGISTER(VARIABLE(chosen, symbol), chosen_register);
             OPTIMIZATIONS_DONE |= 0x10;
         }
-        row = LIVE_ROWS;
+        row = CONFLICTS;
         mask = 1 << chosen_register;
         CLAIMED_FPU_REGISTERS |= mask;
         number = VARIABLE(chosen, number);
-        for (i = 0, place = LIVE_VARIABLES; i < CANDIDATE_COUNT; place += 2, i++, row += SET_SIZE) {
+        for (i = 0, place = (unsigned) CANDIDATES; i < CANDIDATE_COUNT; place += 2, i++, row += SET_SIZE) {
             if (!(KIND_FLAGS[VARIABLE(*(unsigned far *) MK_FP(REGISTER_DATA.segment, place), kind)] & KF_REAL))
                 continue;
             if (1 << (number & 7) & *(byte far *) MK_FP(REGISTER_DATA.segment, row + (number >> 3)))
@@ -123,7 +129,7 @@ static void far pascal ASSIGN_FPU_REGISTERS(void)
 
 /* The same without -Oe: a variable has its register in all of its scope. Each scope knows which registers are taken: by itself, by
    those around it, and in Block.first also by those inside. */
-static void far pascal ASSIGN_BY_SCOPE(void)
+void far pascal ASSIGN_BY_SCOPE(void)
 {
     register unsigned scope, mask;
     unsigned outer, free, chosen_scope, chosen, best;

@@ -265,7 +265,7 @@ int far pascal VIRTUAL_BASE_OFFSET(struct VirtualBase far *entry, TYPE base)
 }
 
 /* gives all records of a list back; nothing calls it */
-void far pascal FREE_LIST(struct Base far *entry)
+void far pascal FREE_BASE_LIST(struct Base far *entry)
 {
     struct Base far *first;
     do {

@@ -1,5 +1,5 @@
 /* in BCC: 39 at 0000 */
-/* opts: -b- */
+/* opts: -B -b- -zCCLASSDEF_TEXT */
 /* OPNAMES.C: names that are more than one word, operator ... and ~X, and the declaration Base::member; that gives a member of a
    base class other access. */
 #include "TREES.H"

@@ -274,7 +274,7 @@ TYPE far pascal PARSE_CLASS_NAME(int global)
 }
 
 /* whether the parameters and the result of an operator, or of a constructor, are what they must be */
-static void far pascal CHECK_OPERATOR(SYMBOL function)
+void far pascal CHECK_OPERATOR_FUNCTION(SYMBOL function)
 {
     int is_member;
     int must_be_member;
@@ -1809,7 +1809,7 @@ static int near pascal DECLARE_MEMBER_FUNCTION(NAME name, TYPE type, int distanc
         if (LAST_DECLARATION.mark && LAST_DECLARATION.name_kind == NAME_OPERATOR && name != KEYWORDS[TOK_NEW] &&
             name != KEYWORDS[TOK_DELETE])
             REPORT_ERROR(MSG_OPERATOR_WITH_DEFAULT);
-        CHECK_OPERATOR(member);
+        CHECK_OPERATOR_FUNCTION(member);
     }
     if (TOKEN.kind == TOK_SEMICOLON || TOKEN.kind == TOK_COMMA) {
         if (CURRENT_SCOPE->outer->kind == SCOPE_FUNCTION)
@@ -2206,7 +2206,7 @@ known:
     symbol->flags |= flags & SYMF_ASSIGNED;
     symbol->segment = segment;
     if (LAST_DECLARATION.name_kind)
-        CHECK_OPERATOR(symbol);
+        CHECK_OPERATOR_FUNCTION(symbol);
     return symbol;
 }
 

@@ -1,4 +1,5 @@
 /* segment: 19 at 0128 */
+/* in BCC: 8 at 00D2 */
 /* TOKENS.C: what a token can start, by TOK_... */
 #include "TREES.H"
 #include "TOKEN.H"
@@ -158,6 +159,8 @@ static byte UNUSED_FLAGS[] = {
     0x01, 0x01, 0x01, 0x01, 0x01
 };
 
+#ifndef BCC
 static char unused_1E[0x1E];            /* unused_...: variables of the compiler */
 byte WINDOWS_OPTION_GIVEN;
 static char unused_15[0x15];
+#endif

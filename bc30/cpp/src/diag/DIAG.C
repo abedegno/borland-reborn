@@ -13,7 +13,6 @@
 #define MSG_FIRST_TOO_LATE  7           /* the messages below are for errors that no option can help with */
 
 extern unsigned far MESSAGES[];         /* the offsets of the texts, which are in the same segment */
-static char unused_4[4];
 unsigned WARNING_COUNT;
 unsigned ERROR_COUNT;
 int WARNINGS_OFF;

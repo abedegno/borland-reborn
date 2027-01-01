@@ -115,7 +115,7 @@ static byte BITS[] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
     if (BLOCK_INFO(block, weight) > 1) \
         BLOCK_INFO(block, weight) /= 3
 
-static int far pascal IS_INVARIANT(unsigned operation);
+int far pascal IS_INVARIANT(unsigned operation);
 
 /* makes REP STOSW of a loop. The block before the loop, where the counter gets its start value, ends with these operations: the
    value, the counter, and the store; they become the value for CX when the number of elements is known. Otherwise two new
@@ -450,7 +450,7 @@ found:
 }
 
 /* whether a value is the same in all rounds of the loop: constants, variables that it does not change, and sums and the like of them */
-static int far pascal IS_INVARIANT(unsigned operation)
+int far pascal IS_INVARIANT(unsigned operation)
 {
     register OPERATION op;
     register int is_invariant;

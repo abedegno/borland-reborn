@@ -33,7 +33,6 @@ static EXPR BUILT_IN_RESULT;            /* the operator itself, with converted o
 
 #define IS_POINTER(type)        (KIND_FLAGS[(type)->kind] & KF_POINTER)
 #define QUALIFIERS(type)        ((type)->attributes & (TA_CONST | TA_VOLATILE))
-#define THIS_NAME               KEYWORDS[TOK_THIS]
 
 /* flags of an argument: those of its node, and */
 #define NULL_ARGUMENT   0x1000          /* it is 0, which fits every pointer */

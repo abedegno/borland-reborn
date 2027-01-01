@@ -21,7 +21,7 @@
 		extrn	EMIT_ASM_FIXUP:far
 		extrn	EMIT_ASM_SHORT_JUMP:far
 
-CODE8		segment word public 'CODE'
+CODE8		segment word public 'LATE_CODE'
 		assume	cs:CODE8, ds:nothing, ss:nothing
 		include	ASMDEFS.INC
 
@@ -34,6 +34,16 @@ CODE8		segment word public 'CODE'
 		extrn	KEYWORD_TABLE:near
 
 		public	ASM_ASSEMBLE_STATEMENT
+		public	FAIL_AT_TOKEN
+		public	FAIL_NOT_MEMBER
+		public	FAIL_ZERO_DIVISION
+		public	FAIL_DIGIT
+		public	FAIL_STRING
+		public	FAIL_TWO_SYMBOLS
+		public	FAIL_NOT_TYPE
+		public	FAIL_NOT_CONSTANT
+		public	FAIL_MEMORY
+		public	FAIL_STACK
 		public	FAIL_COMBINATION
 		public	FAIL_NEEDS_186
 		public	FAIL_OVERFLOW
@@ -163,7 +173,7 @@ write_short_jump:
 record_written:
 		or	ax, ax
 		je	write_next
-		jmp	fail_at_token
+		jmp	FAIL_AT_TOKEN
 write_next:
 		pop	si
 		add	si, size QueueRecord
@@ -313,7 +323,7 @@ put_data_record:
 data_overflow:
 		jmp	FAIL_OVERFLOW
 data_string_too_long:
-		jmp	fail_string
+		jmp	FAIL_STRING
 put_data	endp
 
 ; a word and a colon: the word is in f_word
@@ -325,7 +335,7 @@ parse_label	proc	near
 		push	ss
 		push	bx
 		call	far ptr DEFINE_ASM_LABEL
-		jne	fail_at_token
+		jne	FAIL_AT_TOKEN
 		call	next_token
 		mov	al, ':'
 		call	expect_token
@@ -384,14 +394,14 @@ parse_operands	endp
 ; Errors: they leave the statement from any depth.
 fail		proc	near
 		cbw
-fail_at_token:					; AX is the result
+FAIL_AT_TOKEN:					; AX is the result
 		push	[frame].f_token_at
 		pop	[frame].f_text
 		jmp	end_statement
-fail_not_member:
+FAIL_NOT_MEMBER:
 		mov	al, ERROR_NOT_MEMBER
 		jmp	short fail
-fail_zero_division:
+FAIL_ZERO_DIVISION:
 		mov	al, ERROR_ZERO_DIVISION
 		jmp	short fail
 FAIL_NEEDS_186:
@@ -400,10 +410,10 @@ FAIL_NEEDS_186:
 FAIL_COMBINATION:
 		mov	al, ERROR_COMBINATION
 		jmp	short fail
-fail_digit:
+FAIL_DIGIT:
 		mov	al, ERROR_DIGIT
 		jmp	short fail
-fail_string:
+FAIL_STRING:
 		mov	al, ERROR_STRING
 		jmp	short fail
 FAIL_OVERFLOW:
@@ -412,22 +422,22 @@ FAIL_OVERFLOW:
 FAIL_REGISTER:
 		mov	al, ERROR_REGISTER
 		jmp	short fail
-fail_two_symbols:
+FAIL_TWO_SYMBOLS:
 		mov	al, ERROR_TWO_SYMBOLS
 		jmp	short fail
-fail_not_type:					; nothing comes here
+FAIL_NOT_TYPE:					; nothing comes here
 		mov	al, ERROR_NOT_TYPE
 		jmp	short fail
-fail_not_constant:
+FAIL_NOT_CONSTANT:
 		mov	al, ERROR_NOT_CONSTANT
 		jmp	short fail
-fail_memory:
+FAIL_MEMORY:
 		mov	al, ERROR_MEMORY
 		jmp	short fail
 FAIL_SIZES:
 		mov	al, ERROR_SIZES
 		jmp	short fail
-fail_stack:
+FAIL_STACK:
 		mov	al, ERROR_STACK
 		jmp	short fail
 FAIL_SYNTAX:
@@ -436,7 +446,7 @@ FAIL_SYNTAX:
 
 check_stack:
 		cmp	sp, [frame].f_stack_limit
-		jbe	fail_stack
+		jbe	FAIL_STACK
 		ret
 fail		endp
 
@@ -451,7 +461,7 @@ parse_operand	proc	near
 		cmp	[si].op_class, T_MEMORY
 		jne	operand_parsed
 		test	[si].op_address, ADDRESS_MEMORY
-		je	fail_memory
+		je	FAIL_MEMORY
 operand_parsed:
 		ret
 parse_operand	endp
@@ -803,7 +813,7 @@ add_member:
 		call	pop_operand
 		cmp	[di].op_class, T_REGISTER
 		jne	member_read
-		jmp	fail_not_member
+		jmp	FAIL_NOT_MEMBER
 member_read:
 		mov	cx, [di].op_size		; here the size of the member counts
 		jcxz	add_the_member
@@ -983,7 +993,7 @@ add_symbols:
 		xchg	[si].op_symbol+2, dx
 		or	bx, dx
 		je	add_sizes
-		jmp	fail_two_symbols
+		jmp	FAIL_TWO_SYMBOLS
 add_sizes:
 		mov	cx, [di].op_size
 		jcxz	add_registers
@@ -1028,7 +1038,7 @@ make_memory	proc	near
 need_memory:
 		cmp	[si].op_class, T_MEMORY
 		je	set_memory
-		jmp	fail_memory
+		jmp	FAIL_MEMORY
 set_memory:
 		mov	[si].op_class, T_MEMORY
 		ret
@@ -1108,7 +1118,7 @@ need_no_symbol:
 need_known_value	endp
 
 no_constant	proc	near
-		jmp	fail_not_constant
+		jmp	FAIL_NOT_CONSTANT
 no_constant	endp
 
 ;---------------------------------------------------------------- tokens
@@ -1274,14 +1284,14 @@ add_string_char:
 		and	si, 0FFh
 		cmp	si, MAX_STRING
 		jne	store_string_char
-		jmp	fail_string
+		jmp	FAIL_STRING
 store_string_char:
 		inc	[frame].f_string_length
 		mov	[frame+si].f_string, al
 next_string_char:
 		call	next_char
 		jne	in_string
-		jmp	fail_string
+		jmp	FAIL_STRING
 in_string:
 		cmp	al, cl
 		jne	add_string_char
@@ -1364,7 +1374,7 @@ ask_for_name:
 		call	far ptr DECODE_ASM_SYMBOL
 		or	ax, ax
 		je	name_found
-		jmp	fail_at_token
+		jmp	FAIL_AT_TOKEN
 name_found:
 		mov	ax, [frame + f_name].name_structure
 		mov	[frame].f_structure, ax
@@ -1530,7 +1540,7 @@ shift_1:
 shift_4		endp
 
 bad_digit	proc	near
-		jmp	fail_digit
+		jmp	FAIL_DIGIT
 number_overflow:
 		jmp	FAIL_OVERFLOW
 
@@ -1628,7 +1638,7 @@ divide		proc	near
 		mov	si, cx
 		or	si, bx
 		jne	divisor_not_0
-		jmp	fail_zero_division
+		jmp	FAIL_ZERO_DIVISION
 divisor_not_0:
 		or	bx, bx
 		pushf

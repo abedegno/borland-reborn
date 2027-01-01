@@ -410,3 +410,17 @@ void far pascal CONVERT_KEEP_RECORDS(char far *record, unsigned end, int to_numb
         }
     } while ((unsigned) record < end);
 }
+
+/* the opposite of KEEP_ADDRESS_TO_NUMBER in MEMORY.C: the upper half is the number of a chunk, and becomes the segment where that
+   chunk is now */
+void far pascal KEEP_NUMBER_TO_ADDRESS(void far *far *address)
+{
+    void far *pointer = *address;
+    struct SavedChunk far *chunk;
+
+    if (pointer) {
+        chunk = KEEP_CHUNKS + (((unsigned *) &pointer)[1] - 1);
+        ((unsigned far *) address)[0] += chunk->start;
+        ((unsigned far *) address)[1] = chunk->segment;
+    }
+}

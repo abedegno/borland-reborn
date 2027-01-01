@@ -68,7 +68,7 @@ int far pascal REUSE_FILE_NUMBER(int serial)
 }
 
 /* gives a file its number for the debugger: that of its earlier record, or the next one */
-static void far pascal NUMBER_SOURCE_FILE(struct SourceFile near *file)
+void far pascal NUMBER_SOURCE_FILE(struct SourceFile near *file)
 {
     struct SourceFile near *other;
     unsigned last;

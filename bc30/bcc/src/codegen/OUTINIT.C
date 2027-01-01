@@ -4,7 +4,7 @@
 #include "OUTPUT.H"
 #include "OPTIONS.H"
 
-extern unsigned w8104;                  /* only set here; 2.0 numbered the types for the debugger from 24 with it */
+extern unsigned FIRST_DEBUG_TYPE;       /* only set here; 2.0 numbered the types for the debugger from 24 with it */
 extern struct Table FIXUPS;             /* 8372: the addresses in the code of the function in work; see ADD_FIXUP */
 /* for the optimizations: see OPTIMIZE.H */
 extern struct Table EXPRESSIONS, GLOBAL_EXPRESSIONS, DOMINATORS, LOOP_SET, NUMBERED_BLOCKS, KNOWN_AFTER,
@@ -35,7 +35,7 @@ void far pascal INIT_CODEGEN_POOLS(char far *source_name)
     INIT_TABLE(FLOW_EDGES, 0);
     INIT_TABLE(SEGMENTS, 2);
     INIT_TABLE(CODE_OFFSETS, 0);
-    w8104 = 0x18;
+    FIRST_DEBUG_TYPE = 0x18;
     RTL_MEMSET(&FIRST_SEGMENT, 0, 0x20);        /* and what follows it, up to 83A9 (in 2.0 all of it was one structure) */
     if (OPTION_OUTPUT_NAME && (ASSEMBLY_OUTPUT == 0 || COMPILE_VIA_ASSEMBLY == 0))
         CODE_OUTPUT_FLAGS |= CODEF_PATH_GIVEN;

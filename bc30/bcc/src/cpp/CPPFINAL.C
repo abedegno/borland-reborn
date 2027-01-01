@@ -62,7 +62,7 @@ struct ClassPath {
 };
 
 extern int SCRATCH_COUNT;
-extern NAME THIS_NAME, THUNK_NAME;
+extern NAME THUNK_NAME;
 extern TYPE CHAR_FAR_POINTER, CHAR_NEAR_POINTER;
 extern byte ARGSUSED_PENDING;
 extern char far *VTABLE_SEGMENT_OPTION, far *VTABLE_CLASS_OPTION;       /* -zV, -zW */
