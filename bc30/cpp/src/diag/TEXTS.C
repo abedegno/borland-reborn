@@ -1,5 +1,5 @@
 /* segment: 13 at 0000 */
-/* in BCC: 16 at 0000 */
+/* in BCC: 2 at 418A */
 /* TEXTS.C: the texts of the program other than its messages, by number: TEXT_... of DIAG.H. Most are for the compiler. */
 #include "TREES.H"
 #include "CPP.H"

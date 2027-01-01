@@ -67,6 +67,7 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned fa
 #endif
 #define KEEP_TYPE       2
 #define KEEP_BASE_NAME  5
+#define KEEP_TOKENS     10
 #define KEEP_FILE_NAME  11
 #define KEEP_POINTER_TYPES 12
 #define KEEP_END_OF_CHUNK 20

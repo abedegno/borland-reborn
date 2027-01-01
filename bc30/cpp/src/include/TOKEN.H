@@ -157,12 +157,16 @@ struct Token {
 #ifndef LEXER_C     /* defined in LEXER.C */
 extern struct Token TOKEN;              /* the one being looked at */
 extern int (far pascal *NEXT_TOKEN)(void);
+extern struct Token NEXT_ONE;           /* a token that was read too early; TOK_NONE when there is none */
 #endif
 #ifndef GLOBALS_C     /* defined in GLOBALS.C */
 extern NAME KEYWORDS[];                 /* the words and signs of the language, by TOK_... */
 extern char NUMBER_TEXT[];              /* a number as it was written; also the buffer for other text */
 extern byte IN_DIRECTIVE;               /* the end of the line is a token */
+extern byte IN_ASM;                     /* the compiler: also in an assembler statement */
 #endif
+int far pascal READ_TOKEN(void);
+int far pascal TAKE_NEXT_ONE(void);
 extern char near *TOKEN_TEXTS[];        /* the texts in the list above */
 
 /* what a token can start, by TOK_... */

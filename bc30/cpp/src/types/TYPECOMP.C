@@ -1,5 +1,5 @@
 /* segment: 6 at 0A42 */
-/* in BCC: 30 at 0493 */
+/* in BCC: in TYPES.C */
 /* TYPECOMP.C: whether two types go together */
 #include "TREES.H"
 #include "CPP.H"

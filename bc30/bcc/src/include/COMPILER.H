@@ -6,10 +6,38 @@
 #ifndef LEXER_C
 extern int STRING_STREAM, PEEK_STREAM;
 #endif
-extern int READING_STREAM;              /* tokens come from one of them */
+#ifndef TOKSTRM_C
+extern unsigned READING_STREAM;              /* more than 0: tokens come from one of them */
+extern int RECORDING_STREAM;            /* more than 0: tokens go into one of them */
+extern int NEXT_ONE_IS_KEPT;
+extern unsigned STRING_LEFT;
+#endif
 void far pascal INIT_TOKEN_STREAMS(void);
-int far pascal NEW_TOKEN_STREAM(byte kind);
+int far pascal NEW_TOKEN_STREAM(int kept);
 int far pascal READ_STREAM_CHAR(void);
+int far pascal READ_KEPT_CHAR(void);
+void far pascal READ_KEPT_TOKEN(void);
+void far pascal RECORD_TOKEN(void);
+unsigned long far pascal START_RECORDING(int number);
+void far pascal STOP_RECORDING(void);
+void far pascal REPLAY_TOKENS(int number, unsigned long place);
+void far pascal READ_TOKENS_AGAIN(void);
+
+/* where the present declaration begins, for the debugger */
+extern int DECLARATION_LINE, DECLARATION_FILE;
+extern unsigned long DECLARATION_POSITION;
+
+char far *far pascal NAME_OF_FILE(int file);
+
+/* a template that is being expanded */
+struct Expansion {
+    char w0[4];
+    TYPE type;                          /* 4h */
+    void far *d8;
+    char wC[10];
+    struct Expansion far *outer;        /* 16h */
+};
+extern struct Expansion far *CURRENT_EXPANSION;
 
 /* the numbers of the source files for the debugger */
 int far pascal REUSE_FILE_NUMBER(int file);
@@ -25,6 +53,11 @@ SYMBOL far pascal FIND_IN_SCOPE(NAME name, byte space, SCOPE scope);
 /* TYPESPEL.C: names as the program would write them, for messages; they stand where the next text is read */
 char near *far pascal SPELL_SYMBOL(SYMBOL symbol);
 char near *far pascal SPELL_STRUCT(TYPE type);
+
+/* TYPES.C */
+int far pascal DEFINE_ARRAY_SEGMENTS(TYPE type);
+int far pascal TYPE_ALIGNMENT(TYPE type);
+int far pascal RETURNED_IN_MEMORY(TYPE type);
 
 /* the function that is being compiled */
 extern SYMBOL CURRENT_FUNCTION;
@@ -59,6 +92,8 @@ void far pascal BEGIN_OUTPUT(void);
 void far pascal COMPILE_AGAIN(byte mode);
 
 /* PCH.C: precompiled headers */
+extern char far *HEADER_FILE_NAME;      /* the file with them */
+void far pascal NOTE_SOURCE_FILE(void);
 void far pascal REPLAY_HEADER(void);
 void far pascal SAVE_WARNING_SWITCH(char near *name, int sign);
 void far pascal SAVE_OPTION(char near *option);

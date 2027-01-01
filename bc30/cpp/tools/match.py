@@ -121,7 +121,8 @@ def compile(path, options):
     files = []
     ext = os.path.splitext(path)[1].upper()
     for p, as_ in [(path, name + ext)] + [(f, os.path.basename(f)) for folder in FOLDERS for f in
-            sorted(glob.glob(os.path.join(folder, 'include', '*'))) + glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.INC'))]:
+            sorted(glob.glob(os.path.join(folder, 'include', '*'))) + glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.INC')) +
+            [f for f in glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.C')) if PROGRAM == 'BCC' and os.path.basename(f) != os.path.basename(path)]]:     # BCC has files that CPP has in parts
         q = os.path.join(copy, os.path.basename(p)); files.append((q, as_))
         open(q, 'wb').write(open(p, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
     tools = ['TASM.EXE'] if ext == '.ASM' else ['BCC.EXE', 'TASM.EXE'] + lm.EXTENDER

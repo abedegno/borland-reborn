@@ -11,6 +11,9 @@
 #include "MEMORY.H"
 #include "OPTIONS.H"
 #include "RTL.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 /* numbers for GET_TEXT */
 #define TEXT_COMMAND_LINE       2
@@ -22,6 +25,10 @@ char far *CONFIG_POINTER;               /* the next character of it */
 extern int ENVIRONMENT_SEGMENT;
 
 #define MAX_WORD        128
+
+#ifdef BCC
+static char DEFAULT_HEADER_FILE[] = "BCDEF.SYM";
+#endif
 
 static int near pascal READ_CONFIG_WORD(char far *to, int limit);
 static void near pascal BAD_OPTION(char far *where, char far *option);
@@ -55,6 +62,15 @@ void far pascal READ_CONFIG_AND_ARGS(register int argc, char far *far *argv)
         environment += 3;
         FNSPLIT(environment, drive, directory, 0, 0);
     }
+#ifdef BCC
+    /* the precompiled headers go into the current directory or, when they are already there, into the program's own */
+    HEADER_FILE_NAME = DEFAULT_HEADER_FILE;
+    if (!FILE_EXISTS(HEADER_FILE_NAME) && environment) {
+        FNMERGE(NUMBER_TEXT, drive, directory, DEFAULT_HEADER_FILE, 0);
+        HEADER_FILE_NAME = MALLOC(STRING_LENGTH(NUMBER_TEXT) + 1);
+        STRING_COPY(HEADER_FILE_NAME, NUMBER_TEXT);
+    }
+#endif
     ON_COMMAND_LINE = 0;
     name_given = 0;
     argument = argv + 1;

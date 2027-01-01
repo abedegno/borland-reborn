@@ -27,7 +27,7 @@ byte NAME_IS_PASTED, NAME_WAS_KEPT, KEEP_NEXT_NAME;     /* for SCANNER.ASM */
 int CURRENT_FILE;
 int CURRENT_LINE;
 byte MODEL_FAR_DATA, MODEL_FAR_CODE;
-static char unused_1_4;
+byte IN_ASM;                            /* set by the compiler only: an assembler statement is being read, where the end of the line is also a token */
 byte IN_DIRECTIVE;
 char NAME_BUFFER[34];
 char NUMBER_TEXT[4096];

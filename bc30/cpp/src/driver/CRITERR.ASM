@@ -1,4 +1,5 @@
 ; segment: 2 at 0052
+; in BCC: 7 at 0000
 ; opts: /ml /o
 ; CRITERR.ASM: when a disk or another device fails, DOS returns an error to the program and does not ask the user. The code
 ; and the data are REAL segments in CPP.DEF: DOS calls the handler from real mode.

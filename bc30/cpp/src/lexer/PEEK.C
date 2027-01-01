@@ -1,20 +1,42 @@
 /* segment: 10 at 0096 */
-/* in BCC: 35 at 0161 */
+/* in BCC: 35 at 0139 */
 /* opts: -B */
-/* PEEK.C: looking at the token after the current one */
+/* PEEK.C: looking at the token after the current one.
+   The compiler can also read tokens that it has kept: TOKSTRM.C. */
 #include "TREES.H"
 #include "CPP.H"
 #include "TOKEN.H"
+#ifdef BCC
+#include "DIAG.H"
+#include "INPUT.H"
+#include "MEMORY.H"
+#include "RTL.H"
+#include "COMPILER.H"
+#endif
 
-extern struct Token NEXT_ONE;           /* a token that was read too early; TOK_NONE when there is none */
-int far pascal READ_TOKEN(void);
+#ifdef BCC
+#define NOTE_NEXT_ONE()     NEXT_ONE_IS_KEPT = RECORDING_STREAM
+#else
+#define NOTE_NEXT_ONE()
+#endif
 
 /* copies a token */
 #define COPY_WORDS()    _CX = sizeof(struct Token) / 2; asm rep movsw
 
 void far pascal INIT_PEEK(void)
 {
+#ifdef BCC
+    READING_STREAM = RECORDING_STREAM = STRING_LEFT = 0;
+#endif
 }
+
+#ifdef BCC
+/* the next character of the current string, wherever its token came from */
+int far pascal READ_STREAM_CHAR(void)
+{
+    return READING_STREAM ? READ_KEPT_CHAR() : READ_STRING_CHAR();
+}
+#endif
 
 /* stands in for READ_TOKEN while there is a token in NEXT_ONE */
 int far pascal TAKE_NEXT_ONE(void)
@@ -25,10 +47,27 @@ int far pascal TAKE_NEXT_ONE(void)
         _ES = _AX = _DS;
         COPY_WORDS();
         NEXT_ONE.kind = TOK_NONE;
+#ifdef BCC
+        if (!(READING_STREAM | RECORDING_STREAM))
+            NEXT_TOKEN = READ_TOKEN;
+        if (RECORDING_STREAM && !NEXT_ONE_IS_KEPT && (!IN_DIRECTIVE || IN_ASM) && TOKEN.kind)
+            RECORD_TOKEN();
+        NEXT_ONE_IS_KEPT = 0;
+#else
         NEXT_TOKEN = READ_TOKEN;
+#endif
         return TOKEN.kind;
     }
+#ifdef BCC
+    if (READING_STREAM)
+        READ_KEPT_TOKEN();
+    else
+        READ_TOKEN();
+    if (RECORDING_STREAM && (!IN_DIRECTIVE || IN_ASM) && TOKEN.kind)
+        RECORD_TOKEN();
+#else
     READ_TOKEN();
+#endif
     return TOKEN.kind;
 }
 
@@ -43,6 +82,7 @@ int far pascal PEEK_KIND(void)
     NEXT_TOKEN();
     if (NEXT_ONE.kind != TOK_NONE)
         return NEXT_ONE.kind;
+    NOTE_NEXT_ONE();
     NEXT_TOKEN = TAKE_NEXT_ONE;
     _ES = _AX = _DS;
     _SI = (unsigned) &TOKEN;
@@ -64,6 +104,7 @@ int far pascal PEEK_TOKEN(void)
     _ES = _AX = _SS;
     COPY_WORDS();
     NEXT_TOKEN();
+    NOTE_NEXT_ONE();
     NEXT_TOKEN = TAKE_NEXT_ONE;
     _ES = _AX = _DS;
     _SI = (unsigned) &TOKEN;

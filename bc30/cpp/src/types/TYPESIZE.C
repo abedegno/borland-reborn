@@ -1,5 +1,5 @@
 /* segment: 6 at 0F68 */
-/* in BCC: 30 at 09B9 */
+/* in BCC: in TYPES.C */
 /* TYPESIZE.C: the sizes of types, and what fits in them */
 #include "TREES.H"
 #include "CPP.H"
@@ -71,6 +71,42 @@ int far pascal OBJECT_SIZE(TYPE type)
         kind = AS_ENUM(type)->base->kind;
     return KIND_SIZES[kind].size;
 }
+
+#ifdef BCC
+/* the alignment of a variable. For a huge array it is the number of bytes to put before it, so that no element crosses the end of
+   a segment */
+int far pascal TYPE_ALIGNMENT(TYPE type)
+{
+    int padding;
+
+    if (type->kind == TK_ARRAY && type->attributes & TA_HUGE_ARRAY) {
+        ARRAY_SIZE(type, &padding);
+        return padding;
+    }
+    while (type->kind == TK_ARRAY)
+        type = type->target;
+    if (type->kind == TK_ENUM)
+        type = AS_ENUM(type)->base;
+    return KIND_SIZES[type->kind].align;
+}
+
+/* whether a function returns a value of this type in memory: a struct, unless it fits in AL, AX or DX:AX */
+int far pascal RETURNED_IN_MEMORY(TYPE type)
+{
+    register unsigned size;
+
+    if (type->kind == TK_MEMBER_PTR)
+        size = MEMBER_PTR_SIZE(type);
+    else {
+        if (type->kind != TK_STRUCT)
+            return 0;
+        if (AS_STRUCT(type)->flags & 0x20)
+            return 1;
+        size = AS_STRUCT(type)->size;
+    }
+    return size > 4 || size == 3;
+}
+#endif
 
 /* the number as a variable of this kind would hold it */
 long far pascal TRUNCATE_CONSTANT(long number, int kind)

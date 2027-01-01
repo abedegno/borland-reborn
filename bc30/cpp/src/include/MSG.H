@@ -65,6 +65,7 @@
 #define MSG_SIZEOF_FUNCTION     0x115    /* sizeof may not be applied to a function */
 #define MSG_UNTERMINATED_STRING 0x11C    /* Unterminated string or character constant */
 #define MSG_UNDEFINED_STRUCT    0x135   /* Undefined structure '%s' */
+#define MSG_TEMPLATES_TOO_DEEP  0x12A   /* Template class nesting too deep: '%s' */
 #define MSG_UNDEFINED_SYMBOL    0x136   /* Undefined symbol '%s' */
 #define MSG_SIZE_UNKNOWN        0x137    /* Size of the type is unknown or zero */
 #define MSG_REFERENCE_TO_VOID   0x13E    /* void & is not a valid type */
