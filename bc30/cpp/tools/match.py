@@ -52,8 +52,8 @@ def compiler_itself():
 
 def the_ide():
     """from now on everything here is about the compiler inside the IDE, BC.EXE: the same sources without the optimisations that are new in 3.0"""
-    global PROGRAM, DEFINE, DGROUP, SYMBOLS, SEGMENT, OPTIONS
-    compiler_itself(); PROGRAM, DEFINE, DGROUP, SYMBOLS = os.path.join('..', 'IDE', 'BC'), 'BCC %sDIDE', 76, os.path.join(ROOT, 'bc30', 'bc', 'symbols.tsv')
+    global PROGRAM, DEFINE, DGROUP, SYMBOLS, SEGMENT, OPTIONS, FOLDERS
+    compiler_itself(); FOLDERS = [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'rtl')] + FOLDERS + [os.path.join(ROOT, 'bc30', 'bc', 'src')]; PROGRAM, DEFINE, DGROUP, SYMBOLS = os.path.join('..', 'IDE', 'BC'), 'BCC %sDIDE', 76, os.path.join(ROOT, 'bc30', 'bc', 'symbols.tsv')
     SEGMENT, OPTIONS = r'^(?:/\*|;) in the IDE: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
 
 
@@ -118,6 +118,7 @@ def starts(d, start=0, known=(), data=None):
 
 
 def compiler(path):
+    if PROGRAM.endswith('IDE' + os.sep + 'BC'): return None             # everything in the IDE is from the compiler of 3.0
     m = re.search(r'^/\* cc: (\w+) \*/', open(path, encoding='latin1').read(), re.M)
     if m and m[1] not in OLDER: sys.exit('%s: no compiler %s' % (path, m[1]))
     return m[1] if m else None

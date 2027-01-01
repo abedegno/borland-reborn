@@ -495,7 +495,7 @@ TEMPLATES	group	MEMBPTR_TEXT, TEMPLATE_TEXT
 		extrn	REMOVE_MACRO:far
 		extrn	DEFINE_MACRO:far
 		extrn	IS_DEFINED:far
-		extrn	FILE_POSITION_NOW:far
+		extrn	INPUT_POSITION:far
 		extrn	SKIP_LINE_COMMENT:far
 		extrn	ignore_char:far
 		extrn	LINKER_NAME:far

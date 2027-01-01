@@ -1,4 +1,5 @@
 ; in BCC: 19 at 0B58
+; in the IDE: 146 at 0FA2
 ; opts: /ml /m2
 ; ASMENCOD.ASM: the code of an instruction, for the built-in assembler (INLINASM.ASM).
 ; ENCODE_INSTRUCTION goes through the forms that the instruction has in ASMOPTAB.ASM. Each form has a routine here that looks at the

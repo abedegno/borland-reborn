@@ -77,7 +77,14 @@ class_0		label	word
 		dw	token_operator			; C_NOT
 
 ; where the token stands goes into TOKEN. DS is DGROUP; all registers are kept.
-save_token_place	proc	near
+ifdef IDE					; nothing calls these two there: INPUTS.INC has others, with the column
+save_place_name		equ	<save_token_line>
+save_place_es_name	equ	<save_token_line_es>
+else
+save_place_name		equ	<save_token_place>
+save_place_es_name	equ	<save_token_place_es>
+endif
+save_place_name	proc	near
 		push	ax
 		mov	ax, CURRENT_LINE
 		mov	TOKEN.tok_line, ax
@@ -85,10 +92,10 @@ save_token_place	proc	near
 		mov	TOKEN.tok_file, ax
 		pop	ax
 		ret
-save_token_place	endp
+save_place_name	endp
 
 ; the same while the input is being read: ES is DGROUP
-save_token_place_es	proc	near
+save_place_es_name	proc	near
 		push	ax
 		mov	ax, es:CURRENT_LINE
 		mov	es:TOKEN.tok_line, ax
@@ -96,7 +103,7 @@ save_token_place_es	proc	near
 		mov	es:TOKEN.tok_file, ax
 		pop	ax
 		ret
-save_token_place_es	endp
+save_place_es_name	endp
 
 ; void INIT_SCANNER(void)
 INIT_SCANNER	proc	far
@@ -107,8 +114,10 @@ INIT_SCANNER	proc	far
 		mov	NAME_LIMIT_WORD, ax
 		mov	word ptr NEXT_TOKEN+2, seg READ_TOKEN
 		mov	word ptr NEXT_TOKEN, offset READ_TOKEN
+ifndef IDE
 		mov	cl, ASSEMBLY_OUTPUT
 		mov	ASSEMBLY_OUTPUT_TOO, cl
+endif
 		ret
 INIT_SCANNER	endp
 
@@ -228,6 +237,12 @@ end_line_unread:
 count_line:	inc	es:CURRENT_LINE
 		mov	ax, es:CURRENT_LINE
 		mov	es:MESSAGE_LINE, ax
+ifdef IDE
+		inc	es:LINES_DONE		; the window shows them, every 64 lines
+		test	es:LINES_DONE, 63
+		je	show_progress
+check_ctrl_c:
+endif
 		push	ds
 		mov	ds, es:ctrl_c_segment
 		assume	ds:CTRLC_DATA
@@ -237,10 +252,12 @@ count_line:	inc	es:CURRENT_LINE
 		jne	end_line_interrupted
 new_output_line:
 ifdef BCC
+ifndef IDE
 		cmp	es:ASSEMBLY_OUTPUT_TOO, 0
 		jne	note_line_position
 		ret
 note_line_position:				; the source goes into the assembler text
+endif
 		push	bx
 		push	dx
 		push	si
@@ -268,11 +285,37 @@ else
 		pop	bx
 		ret
 endif
+ifdef IDE
+show_progress:	cmp	es:COMPILER_USE, USE_EXPRESSION
+		je	check_ctrl_c
+		push	bx
+		push	dx
+		push	si
+		push	ds
+		push	es
+		pop	ds
+		xor	ax, ax
+		push	ax
+		call	far ptr STOP_COMPILING
+		push	ds
+		pop	es
+		pop	ds
+		pop	si
+		pop	dx
+		pop	bx
+		jmp	check_ctrl_c
+endif
 end_line_interrupted:
 		push	ds
 		push	es
 		pop	ds
+ifdef IDE
+		xor	ax, ax
+		push	ax
+		call	far ptr STOP_COMPILING
+else
 		call	far ptr EXIT_INTERRUPTED
+endif
 		push	ds
 		pop	es
 		pop	ds
@@ -533,7 +576,11 @@ backslash_next:	cmp	al, '?'
 		cmp	al, LF
 		je	backslash_line_end
 		dec	si
-token_illegal:	xor	ch, ch
+token_illegal:
+ifdef IDE
+		call	save_token_place_es
+endif
+		xor	ch, ch
 		mov	di, cx
 		mov	ax, MSG_ILLEGAL_CHARACTER
 		call	report_with_di_cx

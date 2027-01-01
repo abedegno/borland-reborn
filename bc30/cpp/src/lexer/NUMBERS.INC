@@ -125,6 +125,9 @@ number_above_7:	cmp	al, '9'
 		jne	number_put
 		cmp	es:CLASS_TABLE, offset DGROUP:CHAR_CLASSES
 		jne	number_put
+ifdef IDE
+		mov	word ptr es:INPUT_POINTER, si
+endif
 		mov	ax, MSG_BAD_OCTAL_DIGIT
 		call	report_with_cx
 		jmp	number_next

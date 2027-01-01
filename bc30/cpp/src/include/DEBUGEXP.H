@@ -6,6 +6,7 @@
 
 #ifdef IDE
 extern int DEBUG_STATE;                 /* of the program that is being debugged */
+extern byte DEBUG_LANGUAGE;             /* of that program: 1 C++ */
 #define DEBUG_STOPPED   2               /* it has begun, and waits */
 extern unsigned DEBUG_DS;               /* its register DS */
 

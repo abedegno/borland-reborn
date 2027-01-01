@@ -1,4 +1,5 @@
 ; in BCC: 19 at 1E6A
+; in the IDE: 146 at 22B4
 ; opts: /ml /m2
 ; ASMKEYTB.ASM: the words that can stand in an operand, for the built-in assembler (INLINASM.ASM): operators, sizes and registers.
 ; Behind each word are its token and, for a size or a register, a word of more.

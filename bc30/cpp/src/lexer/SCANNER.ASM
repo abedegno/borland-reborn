@@ -1,5 +1,6 @@
 ; segment: 21 at 0000
 ; in BCC: 20 at 2380
+; in the IDE: 149 at 26C0
 ; opts: /ml /o
 ; SCANNER.ASM: the scanner, macros and directives, written in assembler for speed. C calls it through INPUT.H.
 ; The text of a macro has marks in it (CHAR_...). The reading stops at a mark as at the end of a buffer, and next_input_char does
@@ -28,8 +29,14 @@ _DATA		segment	para public 'DATA'
 		extrn	NAME_SUM:word
 		extrn	TEXT_POINTER:word
 		extrn	WIDE_CONSTANT:word
+ifdef IDE
+		extrn	LINES_DONE:word
+		extrn	MESSAGE_COLUMN:word
+		extrn	COMPILER_USE:byte
+else
 		extrn	ASSEMBLY_OUTPUT:byte
 		extrn	ASSEMBLY_OUTPUT_TOO:byte
+endif
 		extrn	CHAR_TYPES:byte
 		extrn	CPLUSPLUS:byte
 		extrn	IN_DIRECTIVE:byte
@@ -74,7 +81,13 @@ endif
 		extrn	DIRECTIVE_LINE:far
 		extrn	DIRECTIVE_PRAGMA:far
 		extrn	EMIT_CHAR:far
+ifdef IDE
+		extrn	IDE_READ:far
+		extrn	STOP_COMPILING:far
+else
 		extrn	EXIT_INTERRUPTED:far
+		extrn	RTL_READ:far
+endif
 		extrn	EXPAND_PREDEFINED:far
 		extrn	HEAP_LIST_ALLOC:far
 		extrn	HEAP_LIST_DISPOSE:far
@@ -88,7 +101,6 @@ endif
 		extrn	READ_CONDITION:far
 		extrn	READ_TEXT:far
 		extrn	REOPEN_INPUT:far
-		extrn	RTL_READ:far
 		extrn	SKIP_GROUP:far
 		extrn	_REPORT_ERROR:far
 		extrn	_REPORT_FATAL:far
@@ -97,6 +109,10 @@ endif
 CTRLC_DATA	segment	word public 'FAR_DATA'
 		extrn	CTRL_C_PRESSED:word		; CTRLC.ASM sets it
 CTRLC_DATA	ends
+
+ifdef IDE
+USE_EXPRESSION	equ	3			; COMPILER_USE: one expression for the debugger
+endif
 
 ; the names: lists by the sum of their characters. NAME_SUM is the sum less the length.
 NAME_LISTS	equ	1024
@@ -130,7 +146,10 @@ endif
 		public	ignore_char
 		public	_SKIP_LINE
 		public	_CHECK_LINE_END
-		public	FILE_POSITION_NOW
+ifdef IDE
+		public	SET_MESSAGE_COLUMN
+endif
+		public	INPUT_POSITION
 		include	SCANTOK.INC
 		include	EXPAND.INC
 		include	COMMENTS.INC

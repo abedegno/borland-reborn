@@ -40,6 +40,8 @@ in_file_position	equ	dword ptr 16h	; of a file: where the buffer is in it
 INPUT_CLOSED		equ	-1
 INPUT_TEXT		equ	0C8h
 INPUT_MACRO		equ	0C9h		; text with marks
+INPUT_EXPRESSION	equ	0CAh		; only in the IDE: an expression for the debugger
+INPUT_LAST_TEXT		equ	0CBh		; what the IDE compares with; there is no such kind
 
 ; a word in the table of names
 NameRecord			struc
@@ -90,7 +92,7 @@ tok_kind		dw	?
 tok_type		db	?
 tok_file		dw	?
 tok_line		dw	?
-			dw	?
+tok_column		dw	?			; only in the IDE
 tok_name		dd	?
 TokenRecord		ends
 

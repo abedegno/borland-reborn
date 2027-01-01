@@ -62,6 +62,8 @@ int far pascal REFILL_INPUT(void);
 #ifdef IDE
 extern int STATUS_FILE_CHANGED;         /* the window has to show another name */
 extern byte COMPILER_USE;               /* what the compiler is running for */
+#define USE_NONE        0
+#define USE_COMPILE     1
 #define USE_EXPRESSION  3               /* one expression for the debugger */
 void far pascal STOP_COMPILING(int);    /* asks for Ctrl-Break, and brings the window up to date */
 extern unsigned MESSAGE_COLUMN;

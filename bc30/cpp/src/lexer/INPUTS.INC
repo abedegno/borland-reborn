@@ -553,12 +553,22 @@ next_input_char	proc	near
 		mov	ax, es:[bx].in_kind
 		cmp	ax, INPUT_TEXT
 		jae	input_no_handle
+input_read_file:
 		mov	cx, FILE_BUFFER_SIZE
 		push	ax
+ifdef IDE
+		push	es				; the address of the buffer's address
+		lea	dx, [bx].in_buffer+2
+		push	dx
+		push	word ptr es:[bx].in_buffer
+		push	cx
+		call	far ptr IDE_READ
+else
 		push	word ptr es:[bx].in_buffer+2
 		push	word ptr es:[bx].in_buffer
 		push	cx
 		call	far ptr RTL_READ
+endif
 		les	bx, INPUT
 		or	ax, ax
 		jle	file_ended
@@ -586,11 +596,18 @@ file_ended:	mov	ax, offset file_end_text
 		mov	INPUT_LIMIT, ax
 		mov	es:[bx].in_position, 1
 		mov	es:[bx].in_length, 2		; the line end was given out already, as AX
+ifdef IDE
+		dec	LINES_DONE
+endif
 		mov	ax, LF
 		ret
 input_no_handle:
 		cmp	ax, INPUT_CLOSED
 		je	file_was_closed
+ifdef IDE
+		cmp	ax, INPUT_LAST_TEXT
+		ja	input_read_file
+endif
 		shl	ax, 1
 		mov	si, ax
 		jmp	input_handlers-2*INPUT_TEXT[si]
@@ -926,6 +943,51 @@ _CHECK_LINE_END	proc	far
 		ret
 _CHECK_LINE_END	endp
 
+ifdef IDE
+; where the token stands goes into TOKEN, and its column into MESSAGE_COLUMN, too. DS is DGROUP; all registers are kept.
+save_token_place	proc	near
+		push	ax
+		push	dx
+		mov	ax, CURRENT_LINE
+		mov	TOKEN.tok_line, ax
+		mov	ax, CURRENT_FILE
+		mov	TOKEN.tok_file, ax
+		call	file_position
+		sub	ax, word ptr LINE_POSITION
+		inc	ax
+		mov	TOKEN.tok_column, ax
+		mov	MESSAGE_COLUMN, ax
+		pop	dx
+		pop	ax
+		ret
+		ret
+save_token_place	endp
+
+; the same while the input is being read: ES is DGROUP
+save_token_place_es	proc	near
+		push	ax
+		push	dx
+		mov	ax, es:CURRENT_LINE
+		mov	es:TOKEN.tok_line, ax
+		mov	ax, es:CURRENT_FILE
+		mov	es:TOKEN.tok_file, ax
+		call	file_position_es
+		sub	ax, word ptr es:LINE_POSITION
+		inc	ax
+		mov	es:TOKEN.tok_column, ax
+		mov	es:MESSAGE_COLUMN, ax
+		pop	dx
+		pop	ax
+		ret
+save_token_place_es	endp
+
+; void SET_MESSAGE_COLUMN(void): a message is about the character that comes next
+SET_MESSAGE_COLUMN	proc	far
+		call	save_token_place
+		ret
+SET_MESSAGE_COLUMN	endp
+endif
+
 ; where the next character of the innermost file is in the file. DS is DGROUP. Out: DX:AX.
 file_position	proc	near
 		push	es
@@ -973,8 +1035,8 @@ position_es_add:
 		ret
 file_position_es	endp
 
-; long FILE_POSITION_NOW(void). Nothing calls it.
-FILE_POSITION_NOW	proc	far
+; long INPUT_POSITION(void). Only the IDE calls it.
+INPUT_POSITION	proc	far
 		call	file_position
 		ret
-FILE_POSITION_NOW	endp
+INPUT_POSITION	endp

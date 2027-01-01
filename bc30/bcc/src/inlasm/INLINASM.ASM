@@ -1,4 +1,5 @@
 ; in BCC: 19 at 0000
+; in the IDE: 146 at 044A
 ; opts: /ml /m2
 ; INLINASM.ASM: the built-in assembler, its parser. It turns the text of one instruction into code; before it, BCC needed TASM for asm.
 ;	ASM_ASSEMBLE_STATEMENT	one statement: a label, prefixes and an instruction, or DB, DW, DD

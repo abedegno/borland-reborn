@@ -67,8 +67,11 @@ int far pascal IS_LINK_TIME_CONSTANT(EXPR value)
 }
 #endif
 
-struct Model { char far *name; byte far_data, far_code; };
+#ifdef IDE
+struct Model MODELS[] = {               /* struct Model is in OPTIONS.H */
+#else
 static struct Model MODELS[] = {
+#endif
     { "__TINY__", 0, 0 }, { "__SMALL__", 0, 0 }, { "__MEDIUM__", 0, 1 },
     { "__COMPACT__", 1, 0 }, { "__LARGE__", 1, 1 }, { "__HUGE__", 1, 1 }
 };
@@ -390,3 +393,20 @@ TYPE far pascal DIFFERENCE_TYPE(EXPR pointer)
 {
     return BASIC_TYPES[pointer->kind == TK_HUGE_PTR ? TK_LONG : TK_INT];
 }
+
+#ifdef IDE
+/* the register that a name in an expression of the debugger stands for (_AX, _DL and so on): the debugger's number for it, and its
+   type, or -1 */
+int far pascal FIND_PSEUDO_REGISTER(NAME name, TYPE far *type)
+{
+    struct PseudoRegister near *entry;
+    char far *text = name->text;
+
+    for (entry = PSEUDO_REGISTERS; entry < PSEUDO_REGISTERS + 22; entry++)
+        if (entry->name && STRING_COMPARE(entry->name, text) == 0) {
+            *type = BASIC_TYPES[entry->type];
+            return entry->debug_codes[1];
+        }
+    return -1;
+}
+#endif

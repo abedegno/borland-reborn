@@ -170,5 +170,8 @@
 #define MSG_NOT_ACCESSIBLE      0xC4    /* '%s' is not accessible */
 #define MSG_AMBIGUITY           0x15    /* Ambiguity between '%s' and '%s' */
 #define MSG_NO_MATCH            0xDF    /* Could not find a match for '%s' */
+#ifdef IDE
+#define MSG_USER_BREAK          0x5D    /* User break */
+#endif
 #define MSG_VALUE_NEVER_USED    0x174   /* '%s' is assigned a value that is never used */
 #endif

@@ -1,6 +1,8 @@
 /* target: CODE_16_RADDSL */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
+/* in the IDE: 147 at 1763 */
+/* opts in the IDE: -d */
 /* Role: run-time library. Entry points: ADD_TRAILING_BACKSLASH. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: ADD_TRAILING_BACKSLASH prepares a directory name so a file

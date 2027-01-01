@@ -48,6 +48,7 @@ extern char PROPAGATE_COPIES;           /* -Op */
 extern char INLINE_INTRINSICS;          /* -Oi */
 #ifdef IDE
 #define THIS_IN_REGISTER 0              /* the compiler in the IDE cannot do it */
+extern char OPTION_THIS_IN_REGISTER;    /* -Oo sets this, and nothing reads it */
 #else
 extern char THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
 #endif
@@ -77,7 +78,14 @@ extern char far *BSS_SEGMENT_OPTION, far *BSS_GROUP_OPTION, far *BSS_CLASS_OPTIO
 extern char far *FAR_SEGMENT_OPTION, far *FAR_GROUP_OPTION, far *FAR_CLASS_OPTION;
 extern char far *OPTION_OUTPUT_DIR;     /* -n */
 extern char far *OPTION_OUTPUT_NAME;    /* -o */
+#ifdef IDE
+extern char far *OPTION_LIBRARIES, far *OPTION_INCLUDES;        /* the texts of the dialogs: directories with ; between them */
+#define INCLUDE_GIVEN   OPTION_INCLUDES /* only whether it is empty */
+extern char far *OPTION_DEFINES;        /* macros: name=value;name=value */
+extern char far *OPTIONS_OF_FILE;       /* those that the project has for it */
+#else
 extern char far *INCLUDE_GIVEN;         /* "g" after -I */
+#endif
 extern char far *EXE_NAME;              /* -e; the first file otherwise */
 extern byte CPP_OPTION;                 /* -P: 1 C++ always, 2 a .cpp file has been seen */
 extern byte VTABLE_MODE;                /* -V */
@@ -177,11 +185,18 @@ struct SourceName {
 };
 
 /* all options that a file can change stand together, from FIRST_OPTION on */
-#ifdef BCC
+#ifdef IDE
+#define OPTION_BLOCK_SIZE       0xA1
+#elif defined(BCC)
 #define OPTION_BLOCK_SIZE       0xB0
 #else
 #define OPTION_BLOCK_SIZE       0xA9
 #endif
 
 struct Directory { struct Directory far *next; char far *path; };
+
+struct Model { char far *name; byte far_data, far_code; };      /* name: the macro for it */
+#ifdef IDE
+extern struct Model MODELS[];           /* SEGNAMES.C */
+#endif
 #endif

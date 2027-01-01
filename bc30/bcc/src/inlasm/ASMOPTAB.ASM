@@ -1,4 +1,5 @@
 ; in BCC: 19 at 13D4
+; in the IDE: 146 at 181E
 ; opts: /ml /m2
 ; ASMOPTAB.ASM: the instructions that the built-in assembler (INLINASM.ASM) knows, and their code.
 ;	instruction <CLC>, NONE, 0F8h		an instruction with one form

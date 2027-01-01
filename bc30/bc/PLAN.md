@@ -35,16 +35,10 @@ So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
 
 ## State
 
-**The C sources of the compiler part are done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares them: all 1,419 functions in 93
-files are equal, from the same sources that build `BCC.EXE` and `CPP.EXE`. They are 440,539 of the 465,708 bytes in segments 72, 73 and 124 to 176.
-`symbols.tsv` has the names found so far. Nothing of `BC.EXE` has been linked yet, and the initialized data is checked only where a file matches as a whole.
-
-| Left in these segments | Bytes | What it is |
-|---|---|---|
-| 149 from 2760 | 9,264 | the scanner and the preprocessor's inner loops in assembler; `../cpp/src` has them for `BCC` and `CPP` |
-| 146 from 044A | 8,143 | the built-in assembler, `../bcc/src/inlasm` |
-| 164 | 6,604 | the IDE's driver of the compiler: options, files, output; probably like 2.0's |
-| 147 from 1763, 148:0E1B, 151:0FC6, 176:0FD1 | 1,158 | small parts: lists of memory blocks, memory for the debugger's expressions |
+**The code of the compiler part is done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it: all 1,514 functions in 106
+files are equal, C and assembler, and together they are the whole 465,708 bytes of segments 72, 73 and 124 to 176. Nearly all are the sources that build
+`BCC.EXE` and `CPP.EXE`; only three small files are the IDE's own, in `src`. `symbols.tsv` has the names found so far. Nothing of `BC.EXE` has been linked
+yet, and data is only checked for a file as a whole.
 
 What the comparison showed:
 
@@ -57,13 +51,19 @@ What the comparison showed:
   strings, `new` and `delete` are not.
 - It lets the user stop it, goes back to the IDE with `longjmp` when memory is out, keeps the column of a message, and tells the project manager about
   include files.
+- Segment 164 is where the IDE and the compiler meet: `OPTIONS.C` and `COMPEND.C` of `BCC.EXE`, and between them `src/main/DEFAULTS.C` and
+  `src/eval/EVALBEG.C`. The options block is the one of the dialogs: its texts point into the buffers of the dialog boxes. Options that only the command
+  line has are left out. When a file has inline assembler, the compiler returns 4 with the names and arguments for TASM, and the IDE runs it.
+- `OPTIONS.C` and `COMPEND.C` in `BCC.EXE` are from 2.0's compiler; in the IDE they are from 3.0's like the rest.
+- The messages (segment 185) are not the compiler's `DIAG.C`: the three functions that report an error stand in the module of the message window, as in
+  2.0's `make/MESSAGE.C`. They belong to the next step.
 - Without the optimisations the code shows more of the source: an empty `case X: break;` leaves a dead jump where it stands, variables have their places in the
   order of their declaration, and counters that nobody reads are still there. None of this can be seen in `BCC.EXE`, so its sources are now nearer to
   Borland's.
 
 ## Steps
 
-1. The compiler part: its C sources are done, the assembler modules and segment 164 are left. `BCC.EXE` and `CPP.EXE` have to stay identical.
+1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
 2. The IDE's own files, from 2.0's sources, with what is new in 3.0. They are to stay one source for both products if the changes are small.
 3. The linker and the librarian inside it.
 4. The segments without a source, the data, the menus and dialogs, and the library.

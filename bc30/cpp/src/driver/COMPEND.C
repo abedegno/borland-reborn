@@ -1,10 +1,14 @@
 /* segment: 11 at 0000 */
 /* in BCC: 16 at 02F5 */
+/* in the IDE: 164 at 15FD */
 /* cc: BC20 */
 /* opts: -O -G */
+/* opts in the IDE: */
 /* COMPEND.C: the end of a file, and two questions about symbols that only the compiler asks */
+#ifndef IDE
 /* the compiler of Borland C++ 2.0, which this file was compiled with, does not know the word */
 #define _fastcall
+#endif
 
 #include "TREES.H"
 #include "CPP.H"
@@ -15,6 +19,11 @@
 #include "COMPILER.H"
 #endif
 
+#ifdef IDE
+#define STORAGE(symbol)         (symbol)->storage
+#else
+#define STORAGE(symbol)         (signed char) (symbol)->storage
+#endif
 /* what follows Symbol.storage */
 #define MEMBER_FLAGS(symbol)    (symbol)->more_flags
 #define MEMBER_STATIC           8
@@ -41,7 +50,7 @@ void far pascal CLEAR_FILE_STATE(void);
 /* the symbol is a variable or a function with an address of its own */
 int far pascal HAS_FIXED_ADDRESS(SYMBOL symbol)
 {
-    if ((signed char) symbol->storage <= SC_STATIC)
+    if (STORAGE(symbol) <= SC_STATIC)
         return 1;
     if (symbol->storage != SC_MEMBER)
         return 0;
@@ -58,12 +67,13 @@ int far pascal HAS_FIXED_ADDRESS(SYMBOL symbol)
 SYMBOL far pascal FUNCTION_OF_NAME(SYMBOL symbol)
 {
     if (symbol->type && symbol->type->kind == TK_FUNCTION) {
-        switch ((signed char) symbol->storage) {
+        switch (STORAGE(symbol)) {
         case SC_MEMBER:
-            do
+            for (;;) {
                 symbol = NEXT_OVERLOADED(symbol);
-            while (symbol && MEMBER_FLAGS(symbol) & MEMBER_OVERLOADED);
-            return symbol;
+                if (!symbol || !(MEMBER_FLAGS(symbol) & MEMBER_OVERLOADED))
+                    return symbol;
+            }
         case SC_GLOBAL:
         case SC_EXTERN:
         case SC_STATIC:
@@ -87,18 +97,17 @@ static void near pascal FINISH_SYMBOLS(void)
         if (symbol->flags & 0x8000)
             continue;
         type = symbol->type;
-        switch ((signed char) symbol->storage) {
+        switch (STORAGE(symbol)) {
         case SC_TAG:
             if (type->kind == TK_STRUCT && AS_STRUCT(type)->size == 0 && !CPLUSPLUS)
                 REPORT_SYMBOL_WARNING(MSG_UNDEFINED_STRUCT_WARNING, symbol);
             break;
         case SC_EXTERN:
-            if (!(symbol->flags & SYMF_SIZE_UNKNOWN))
+            if (symbol->flags & SYMF_SIZE_UNKNOWN && TYPE_SIZE(type) == 0) {
+                symbol->flags &= ~SYMF_SIZE_UNKNOWN;
                 continue;
-            if (TYPE_SIZE(type) != 0)
-                continue;
-            symbol->flags &= ~SYMF_SIZE_UNKNOWN;
-            continue;
+            }
+            break;
         case SC_STATIC:
         case SC_BLOCK_STATIC:
             if (!(symbol->flags & SYMF_USED)) {
@@ -115,12 +124,12 @@ static void near pascal FINISH_SYMBOLS(void)
             if (symbol->flags & SYMF_ASSIGNED)
                 continue;
             if (type->kind == TK_FUNCTION) {
-                if (!(symbol->flags & SYMF_USED))
-                    continue;
-                if (CPLUSPLUS)
-                    REPORT_ERROR(MSG_UNDEFINED_SYMBOL, (char far *) SPELL_SYMBOL(symbol));
-                else
-                    REPORT_SYMBOL_ERROR(MSG_UNDEFINED_SYMBOL, symbol);
+                if (symbol->flags & SYMF_USED) {
+                    if (CPLUSPLUS)
+                        REPORT_ERROR(MSG_UNDEFINED_SYMBOL, (char far *) SPELL_SYMBOL(symbol));
+                    else
+                        REPORT_SYMBOL_ERROR(MSG_UNDEFINED_SYMBOL, symbol);
+                }
                 continue;
             }
             if (symbol->segment == -1) {
@@ -158,10 +167,12 @@ static void near pascal FINISH_SYMBOLS(void)
 
 void far pascal END_COMPILE(int failed)
 {
+#ifndef IDE
     unsigned long free = FREE_MEMORY();
 
     if (MIN_FREE_MEMORY > free)
         MIN_FREE_MEMORY = free;
+#endif
 #ifdef BCC
     if (!failed) {
         BEGIN_OUTPUT();

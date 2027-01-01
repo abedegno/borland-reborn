@@ -22,6 +22,9 @@ struct FreeBlock { struct FreeBlock far *next; unsigned long size; };
 struct ScratchChunk { struct ScratchChunk far *next; unsigned size; };
 
 struct TrackedBlock { struct TrackedBlock far *next; };
+#ifdef IDE
+struct ExpressionBlock { struct ExpressionBlock far *next; };      /* the memory for the expression comes behind it */
+#endif
 
 extern byte EXTENDER_MODE;
 #define MODE_OS286      8
@@ -52,6 +55,9 @@ struct ScratchChunk far *SCRATCH_LAST, far *SCRATCH_FIRST;
 struct ScratchChunk far *SCRATCH_FREE;  /* chunks to use again */
 char far *SCRATCH_NEXT;
 unsigned SCRATCH_END;
+#ifdef IDE
+struct ExpressionBlock far *EXPRESSION_BLOCKS;
+#endif
 
 /* the library */
 extern char far *far EXT_HEAP;
@@ -87,8 +93,8 @@ static void far *near pascal TRACK_BLOCK(void far *block);
 #ifdef IDE
 extern unsigned SESSION_JOB;            /* YOM's numbers for the memory of the whole Make or Build and for that of one file */
 extern unsigned FILE_JOB;
-extern unsigned COMPILE_JUMP[];         /* where the IDE goes on after a compile that had to stop */
-void far pascal LONGJMP(unsigned far *buffer, int result);
+extern int COMPILE_JMPBUF[];            /* where the IDE goes on after a compile that had to stop */
+void far pascal LONG_JUMP(int far *buffer, int value);
 #endif
 
 /* fills the memory from a far pointer to an offset with 0 */
@@ -170,7 +176,7 @@ void far pascal _loadds OUT_OF_MEMORY(void)
         MAX_ERRORS = 0;
         REPORT_ERROR(MSG_OUT_OF_MEMORY);
 #ifdef IDE
-        LONGJMP(COMPILE_JUMP, 2);
+        LONG_JUMP(COMPILE_JMPBUF, 2);
 #else
         EXIT(1);
 #endif
@@ -1056,5 +1062,38 @@ void far pascal KEEP_NUMBERS_TO_ADDRESSES(void)
         CONVERT_KEEP_RECORDS(records, end, 0);
         chunk = chunk->next;
     }
+}
+#endif
+
+#ifdef IDE
+/* memory for an expression of the debugger: one list, which is given back as a whole */
+void far *far pascal EXPRESSION_ALLOC(unsigned size)
+{
+    struct ExpressionBlock far *block;
+    void far *memory;
+
+    block = HEAP_ALLOC(size + sizeof(struct ExpressionBlock));
+    memory = block + 1;
+    block->next = EXPRESSION_BLOCKS;
+    EXPRESSION_BLOCKS = block;
+    RTL_MEMSET(memory, 0, size);
+    return memory;
+}
+
+void far pascal FREE_EXPRESSION_MEMORY(void)
+{
+    struct ExpressionBlock far *block;
+    struct ExpressionBlock far *next;
+
+    block = EXPRESSION_BLOCKS;
+    INIT_HEAP_LIST();
+    INIT_SCRATCH();
+    INIT_KEEP();
+    while (block) {
+        next = block->next;
+        HEAP_FREE(block);
+        block = next;
+    }
+    EXPRESSION_BLOCKS = 0;
 }
 #endif

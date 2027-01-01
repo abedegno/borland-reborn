@@ -1,5 +1,6 @@
 ; segment: 4 at 1ECC
 ; in BCC: 24 at 0742
+; in the IDE: 151 at 0FC6
 ; LMULCHK.ASM: a product of two long numbers, for constants: the caller looks at the overflow flag.  When it is set the result is
 ; not the product.
 ;
