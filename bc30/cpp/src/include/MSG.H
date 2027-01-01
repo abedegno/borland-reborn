@@ -7,8 +7,15 @@
 #define MSG_OUT_OF_MEMORY       0x06    /* Out of memory */
 #define MSG_CANNOT_OPEN_INPUT   0x07    /* Unable to open input file '%s' */
 #define MSG_WRITE_ERROR         0x08    /* Error writing output file */
+#define MSG_TABLE_LIMIT         0x09    /* Compiler table limit exceeded */
 #define MSG_CANNOT_OPEN         0x0A    /* Unable to open '%s' */
+#define MSG_286_INSTRUCTIONS    0x0B    /* 286/287 instructions not enabled */
+#define MSG_CANNOT_ADD_SUBTRACT 0x0C    /* Cannot add or subtract relocatable symbols */
 #define MSG_BITFIELD_ADDRESS    0x0D    /* Illegal to take address of bit field */
+#define MSG_MEMORY_REFERENCE    0x0E    /* Memory reference expected */
+#define MSG_INVALID_COMBINATION 0x0F    /* Invalid combination of opcode and operands */
+#define MSG_INVALID_REGISTER    0x10    /* Invalid register combination */
+#define MSG_ASM_STACK_OVERFLOW  0x11    /* Inline assembly stack overflow */
 #define MSG_ARRAY_NEEDS_ELEMENT 0x19    /* Array must have at least one element */
 #define MSG_ARRAY_TOO_LARGE     0x1A    /* Array size too large */
 #define MSG_ARRAY_OF_REFERENCES 0x1B    /* Array of references is not allowed */
@@ -40,6 +47,7 @@
 #define MSG_CONFLICTING_MODIFIERS 0x6A    /* Conflicting type modifiers */
 #define MSG_NOT_A_PARAMETER     0x74    /* '%s' cannot start a parameter declaration */
 #define MSG_DEFAULT_USES_LOCAL  0x79    /* Default expression may not use local variables */
+#define MSG_DIVISION_ZERO       0x87    /* Division by zero */
 #define MSG_TOO_MANY_STORAGE    0x8C    /* Too many storage classes in declaration */
 #define MSG_TOO_MANY_TYPES      0x8D    /* Too many types in declaration */
 #define MSG_EOF_IN_CONDITIONAL  0x94    /* Unexpected end of file in conditional started on line %d */
@@ -62,6 +70,7 @@
 #define MSG_PARENTHESIS_EXPECTED 0xE6    /* ) expected */
 #define MSG_CONSTANT_REQUIRED   0xE9    /* Constant expression required */
 #define MSG_CALL_OF_NONFUNCTION 0xEA    /* Call of nonfunction */
+#define MSG_INCORRECT_NUMBER    0xF7    /* Incorrect number format */
 #define MSG_CONSTANT_TOO_LARGE  0xF8    /* Numeric constant too large */
 #define MSG_OVERLAYS_NEED_FAR_CODE 0x102   /* Overlays only supported in medium, large, and huge memory models */
 #define MSG_PARAMETER_MISMATCH  0x103    /* Type mismatch in parameter %d in call to '%s' */

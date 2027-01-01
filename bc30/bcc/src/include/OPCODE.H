@@ -321,6 +321,9 @@
 #define BLOCK_LABEL       3
 #define BLOCK_SWITCH      4
 #define BLOCK_ASM         5     /* a statement of the inline assembler */
+/* and of the records in SWITCH_TABLES */
+#define SWITCH_VALUE_TABLE 0x1000   /* the values of the cases, then their labels */
+#define SWITCH_JUMP_TABLE  0x2000   /* a label for each value from the first case to the last */
 
 /* actions of the register history (RHIST_ACTION) */
 #define HIST_PUSH         1
@@ -333,6 +336,7 @@
 /* VAR_FLAGS of a variable */
 #define VARF_IN_REGISTER  0x02
 #define VARF_IN_MEMORY    0x04  /* it must stay in memory: its address is taken */
+#define VARF_WANTED       0x08  /* declared register */
 #define VARF_ASSIGNED     0x20  /* given a value; a parameter always */
 #define VARF_READ         0x40
 

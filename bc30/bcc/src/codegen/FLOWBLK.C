@@ -8,11 +8,16 @@
 #include "MEMORY.H"
 
 unsigned long far pascal HEAPAVAIL(void);
+
+/* by operator, from EOP_EQ on */
+static int OPPOSITE_COMPARISONS[] = { EOP_NE, EOP_EQ, EOP_LE, EOP_GE, EOP_LT, EOP_GT };
+static int SWAPPED_COMPARISONS[] = { EOP_EQ, EOP_NE, EOP_LT, EOP_GT, EOP_LE, EOP_GE };
+
 static unsigned near pascal JUMP_IF_TRUE(EXPR condition, unsigned target);
 static unsigned near pascal JUMP_IF_FALSE(EXPR condition, unsigned target);
 
 /* an empty block for the operations that come next */
-static unsigned far pascal NEW_BLOCK(void)
+unsigned far pascal NEW_BLOCK(void)
 {
     register unsigned block;
     unsigned data, info;
@@ -322,4 +327,240 @@ unsigned far pascal NEW_BRANCH_BLOCK(int sense, EXPR condition, unsigned target,
     } else
         first = 0;
     return first;
+}
+
+/* ends CURRENT_BLOCK with a jump to TARGET for the case that CONDITION is true; the first block that was made */
+static unsigned near pascal JUMP_IF_TRUE(EXPR condition, register unsigned target)
+{
+    unsigned skip;
+    register unsigned first = CURRENT_BLOCK;
+
+    switch (condition->op) {
+    case EOP_CONST:
+        if (!condition->left.number) {
+            END_BLOCK(first);
+            BLOCK(first, jump) = JUMP_NONE;
+            return first;
+        }
+    case EOP_ADDR:
+        END_BLOCK(first);
+        BLOCK(first, jump) = JUMP_JMP;
+        BLOCK(first, target) = target;
+        return first;
+    case EOP_NOT:
+        return JUMP_IF_FALSE(condition->left.expr, target);
+    case EOP_ANDAND:
+        skip = NEW_LABEL();
+        JUMP_IF_FALSE(condition->left.expr, skip);
+        CURRENT_BLOCK = NEW_BLOCK();
+        target = JUMP_IF_TRUE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(target, skip);
+        JOIN_BLOCK_CHAINS(first, target);
+        return first;
+    case EOP_OROR:
+        JUMP_IF_TRUE(condition->left.expr, target);
+        CURRENT_BLOCK = NEW_BLOCK();
+        target = JUMP_IF_TRUE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(first, target);
+        return first;
+    default:
+        if (condition->kind <= TK_UINT)
+            condition = MAKE_NODE(EOP_NE, BASIC_TYPE(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
+        else {
+            EMIT_TEST_ZERO(condition);
+            END_BLOCK(CURRENT_BLOCK);
+            BLOCK(CURRENT_BLOCK, jump) = JUMP_JNE;
+            BLOCK(CURRENT_BLOCK, target) = target;
+            return first;
+        }
+    case EOP_EQ:
+    case EOP_NE:
+    case EOP_GT:
+    case EOP_LT:
+    case EOP_GE:
+    case EOP_LE:
+        EMIT_COMPARE(condition, target);
+        return first;
+    }
+}
+
+/* the same for the case that it is false */
+static unsigned near pascal JUMP_IF_FALSE(EXPR condition, register unsigned target)
+{
+    unsigned skip;
+    register unsigned first = CURRENT_BLOCK;
+
+    switch (condition->op) {
+    case EOP_CONST:
+        if (!condition->left.number) {
+            END_BLOCK(first);
+            BLOCK(first, jump) = JUMP_JMP;
+            BLOCK(first, target) = target;
+            return first;
+        } else {
+            END_BLOCK(first);
+            BLOCK(first, jump) = JUMP_NONE;
+            return first;
+        }
+    case EOP_ADDR:
+        END_BLOCK(first);
+        BLOCK(first, jump) = JUMP_NONE;
+        return first;
+    case EOP_NOT:
+        return JUMP_IF_TRUE(condition->left.expr, target);
+    case EOP_OROR:
+        skip = NEW_LABEL();
+        JUMP_IF_TRUE(condition->left.expr, skip);
+        CURRENT_BLOCK = NEW_BLOCK();
+        target = JUMP_IF_FALSE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(target, skip);
+        JOIN_BLOCK_CHAINS(first, target);
+        return first;
+    case EOP_ANDAND:
+        JUMP_IF_FALSE(condition->left.expr, target);
+        CURRENT_BLOCK = NEW_BLOCK();
+        target = JUMP_IF_FALSE(condition->right.expr, target);
+        JOIN_BLOCK_CHAINS(first, target);
+        return first;
+    default:
+        if (condition->kind <= TK_UINT)
+            condition = MAKE_NODE(EOP_NE, BASIC_TYPE(TK_INT), condition, MAKE_INT_CONSTANT(condition->type, 0));
+        else {
+            EMIT_TEST_ZERO(condition);
+            END_BLOCK(CURRENT_BLOCK);
+            BLOCK(CURRENT_BLOCK, jump) = JUMP_JE;
+            BLOCK(CURRENT_BLOCK, target) = target;
+            return first;
+        }
+    case EOP_EQ:
+    case EOP_NE:
+    case EOP_GT:
+    case EOP_LT:
+    case EOP_GE:
+    case EOP_LE:
+        condition->op = NEGATE_COMPARISON(condition->op);
+        return JUMP_IF_TRUE(condition, target);
+    }
+}
+
+static int near pascal OWN_REGISTERS(EXPR expr);
+
+int cdecl __abs__(int number);          /* done without a call */
+#define NEEDED(expr)    (*(signed char far *) &(expr)->w6)
+#define MIN(a, b)       ((a) < (b) ? (a) : (b))
+#define MAX(a, b)       ((a) > (b) ? (a) : (b))
+
+/* Writes into every node of an expression how many registers its value needs, and gives the expression back. The number is that of
+   the larger operand, or of both when they are in registers at the same time, in the better order. It is negative when the left
+   operand needs as many as the right one or more, so that it is computed first. */
+EXPR far pascal COUNT_NEEDED_REGISTERS(EXPR expr)
+{
+    int own, own_left, own_right, left, right;
+
+    if (!expr || expr->kind == TK_UNDEFINED)
+        return expr;
+    switch (expr->op) {
+    case EOP_SYMBOL:
+        if (expr->flags & 0x10)
+            NEEDED(expr) = 1;
+    case EOP_CONST:
+    case EOP_REAL_CONST:
+    case EOP_REGISTER:
+    case EOP_PARAM:
+    case EOP_AUTO:
+    case EOP_ELLIPSIS:
+        return expr;
+    case EOP_BITFIELD:
+        expr->left.expr = COUNT_NEEDED_REGISTERS(expr->left.expr);
+        NEEDED(expr) = -NEEDED(expr->left.expr);
+        return expr;
+    case EOP_ADDR:
+        expr->left.expr = COUNT_NEEDED_REGISTERS(expr->left.expr);
+        if (expr->left.expr->op == EOP_PARAM || expr->left.expr->op == EOP_AUTO)
+            NEEDED(expr) = 1;
+        else
+            NEEDED(expr) = NEEDED(expr->left.expr);
+        return expr;
+    default:
+        expr->left.expr = COUNT_NEEDED_REGISTERS(expr->left.expr);
+        if (expr->right.expr)
+            expr->right.expr = COUNT_NEEDED_REGISTERS(expr->right.expr);
+        own = OWN_REGISTERS(expr);
+        own_left = OWN_REGISTERS(expr->left.expr);
+        left = __abs__(NEEDED(expr->left.expr));
+        if (expr->op == EOP_POSTINC || expr->op == EOP_POSTDEC)
+            left += own;
+        if (expr->right.expr) {
+            own_right = OWN_REGISTERS(expr->right.expr);
+            right = __abs__(NEEDED(expr->right.expr));
+        } else {
+            NEEDED(expr) = -MAX(own, left);
+            return expr;
+        }
+        NEEDED(expr) = MAX(right, MAX(left, MAX(own, MIN(right + own_left, left + own_right))));
+        if (left < right)
+            return expr;
+        if (left == right && expr->op >= EOP_ASSIGN && expr->op <= EOP_XOR_ASSIGN)
+            return expr;
+        NEEDED(expr) = -NEEDED(expr);
+        return expr;
+    }
+}
+
+/* the registers that an operator needs for a kind of values */
+extern signed char REGISTER_NEEDS[][20];        /* 5139 */
+extern signed char OPERATOR_CLASSES[];          /* 518A */
+
+static int near pascal OWN_REGISTERS(EXPR expr)
+{
+    return REGISTER_NEEDS[OPERATOR_CLASSES[expr->op]][expr->kind];
+}
+
+/* appends the chain SECOND to the chain that FIRST is in. Blocks that run one after the other become one. */
+void far pascal JOIN_BLOCK_CHAINS(register unsigned first, register unsigned second)
+{
+    unsigned next;
+
+    if (!second)
+        return;
+    while (BLOCK(first, next))
+        first = BLOCK(first, next);
+    while (second)
+        if (BLOCK(first, kind) == BLOCK_CODE && BLOCK(second, kind) == BLOCK_CODE && BLOCK(first, jump) == JUMP_NONE)
+            if (BLOCK(second, count) == 0 && !(BLOCK(second, flags) & BLOCKF_APART)) {
+                BLOCK(first, jump) = BLOCK(second, jump);
+                BLOCK(first, target) = BLOCK(second, target);
+                BLOCK(first, flags) |= BLOCK(second, flags);
+                next = BLOCK(second, next);
+                FREE_BLOCK(second);
+                second = next;
+            } else if (BLOCK(first, first) + BLOCK(first, count) == BLOCK(second, first) && !(BLOCK(second, flags) & BLOCKF_APART)) {
+                BLOCK(first, count) += BLOCK(second, count);
+                BLOCK(first, jump) = BLOCK(second, jump);
+                BLOCK(first, target) = BLOCK(second, target);
+                BLOCK(first, flags) |= BLOCK(second, flags);
+                next = BLOCK(second, next);
+                FREE_BLOCK(second);
+                second = next;
+            } else {
+                BLOCK(second, previous) = first;
+                break;
+            }
+        else {
+            BLOCK(second, previous) = first;
+            break;
+        }
+    BLOCK(first, next) = second;
+}
+
+/* the operator that is true when this one is not */
+int far pascal NEGATE_COMPARISON(int op)
+{
+    return OPPOSITE_COMPARISONS[op - EOP_EQ];
+}
+
+/* the operator for the operands the other way round */
+int far pascal SWAP_COMPARISON(int op)
+{
+    return SWAPPED_COMPARISONS[op - EOP_EQ];
 }

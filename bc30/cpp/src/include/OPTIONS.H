@@ -15,7 +15,7 @@ extern byte FLOAT_MODE;                 /* -f: FLOAT_... */
 #define FLOAT_EMULATOR  1
 #define FLOAT_8087      2
 #define FLOAT_80287     3
-extern byte FAST_FLOAT;                 /* -ff, and on without it */
+extern char FAST_FLOAT;                 /* -ff, and on without it */
 #endif
 extern byte OPTION_LINE_INFO;           /* -P: lines with the name of the file and the number in the output */
 extern byte OPTION_S_C;                 /* -Sc */
@@ -31,22 +31,22 @@ extern byte OPTION_NO_AUTODEPEND;       /* -X */
 extern byte OPTION_STACK_CHECK;         /* -N */
 extern byte OPTION_DEBUG;               /* -v */
 extern byte OPTION_LINE_NUMBERS;        /* -y */
-extern byte OPTIMIZE_SPEED;             /* -G */
+extern char OPTIMIZE_SPEED;             /* -G */
 #ifdef BCC
 /* -O... */
-extern byte OPTIMIZE_JUMPS;             /* -O alone */
-extern byte REMOVE_DEAD_STORES;         /* -Ob */
-extern byte LOCAL_SUBEXPRESSIONS;       /* -Oc: an expression is computed once in a block */
-extern byte GLOBAL_REGISTERS;           /* -Oe */
-extern byte GLOBAL_SUBEXPRESSIONS;      /* -Og: once in a function */
-extern byte OPTION_UNUSED_1A;           /* set by -Ox and -O2, and never read */
-extern byte COMPACT_LOOPS;              /* -Ol */
-extern byte MOVE_INVARIANTS;            /* -Om */
-extern byte INDUCTION_VARIABLES;        /* -Ov */
-extern byte ASSUME_NO_ALIASES;          /* -Oa */
-extern byte PROPAGATE_COPIES;           /* -Op */
-extern byte INLINE_INTRINSICS;          /* -Oi */
-extern byte THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
+extern char OPTIMIZE_JUMPS;             /* -O alone */
+extern char REMOVE_DEAD_STORES;         /* -Ob */
+extern char LOCAL_SUBEXPRESSIONS;       /* -Oc: an expression is computed once in a block */
+extern char GLOBAL_REGISTERS;           /* -Oe */
+extern char GLOBAL_SUBEXPRESSIONS;      /* -Og: once in a function */
+extern char OPTION_UNUSED_1A;           /* set by -Ox and -O2, and never read */
+extern char COMPACT_LOOPS;              /* -Ol */
+extern char MOVE_INVARIANTS;            /* -Om */
+extern char INDUCTION_VARIABLES;        /* -Ov */
+extern char ASSUME_NO_ALIASES;          /* -Oa */
+extern char PROPAGATE_COPIES;           /* -Op */
+extern char INLINE_INTRINSICS;          /* -Oi */
+extern char THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
 #endif
 extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
 extern byte SUPPRESS_RELOADS;           /* -Z */
@@ -60,8 +60,12 @@ extern byte MULTITHREAD_OPTION;
 extern byte DLL_OPTION;
 extern byte HUGE_POINTER_CALLS;         /* -h in part: arithmetic with huge pointers is fast */
 extern byte DS_IS_NOT_SS;               /* -m!: as in -ms! */
+#ifdef CODE_H
+extern char ASSEMBLY_OUTPUT, COMPILE_VIA_ASSEMBLY;      /* the back end reads them as plain char */
+#else
 extern byte ASSEMBLY_OUTPUT;            /* in BCC -S */
 extern byte COMPILE_VIA_ASSEMBLY;       /* -B */
+#endif
 extern byte OPTION_UNDERSCORES;         /* -u */
 extern char far *CODE_SEGMENT_OPTION, far *CODE_GROUP_OPTION, far *CODE_CLASS_OPTION;   /* -z..., names of segments */
 extern char far *DATA_SEGMENT_OPTION, far *DATA_GROUP_OPTION, far *DATA_CLASS_OPTION;

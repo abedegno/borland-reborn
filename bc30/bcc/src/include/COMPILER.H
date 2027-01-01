@@ -41,7 +41,7 @@ extern struct Expansion far *CURRENT_EXPANSION;
 
 /* the numbers of the source files for the debugger */
 int far pascal REUSE_FILE_NUMBER(int file);
-void far pascal COPY_FILE_NUMBER(int file);
+int far pascal COPY_FILE_NUMBER(int file);
 
 /* names and their meanings */
 NAME far pascal FIND_NAME(void);        /* SI is the address of its text */
