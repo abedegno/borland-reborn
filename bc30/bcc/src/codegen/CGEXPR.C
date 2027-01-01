@@ -4,7 +4,7 @@
    operations with its value. Here are the forms that need something special: assignments of structures, bit-fields, ++ and --,
    long division and shifts, ?: and comparisons as values; GENERATE_OPERATOR makes the others. Then the comparisons that end a
    block with a jump, the check of the stack at the start of a function, and calls of the helpers of the library. */
-#include "CODE.H"
+#include "OUTPUT.H"
 #include "RTL.H"
 #include "OPTIONS.H"
 #include "MSG.H"

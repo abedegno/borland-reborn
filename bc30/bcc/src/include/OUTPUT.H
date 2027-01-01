@@ -23,7 +23,6 @@ struct Group {
     unsigned number;
     char far *name;
 };
-extern struct Table SEGMENTS;           /* 83AE */
 #define SEGMENT(record, field)  FIELD(SEGMENTS, Segment, record, field)
 #define GROUP(record, field)    FIELD(SEGMENTS, Group, record, field)
 
@@ -68,50 +67,20 @@ struct SourceFile {
     byte used;                          /* 10h: it has to be named, lines or not (probably) */
     char named;                         /* 11h: its name is in the object file */
 };
-extern struct Table SOURCE_FILES;       /* 80DA; the first record is at 2 */
-extern struct Table LINE_NUMBERS;              /* 80D2 */
 #define FIRST_SOURCE_FILE ((struct SourceFile near *) 2)
 /* match: loops over the records go with a near pointer; with a number the compiler keeps values in registers that Borland's reads again */
 #define SOURCE_FILE(record, field)      FIELD(SOURCE_FILES, SourceFile, record, field)
 #define LINE(record, field)             FIELD(LINE_NUMBERS, Line, record, field)
-extern unsigned LAST_FILE_NUMBER;            /* 8102 */
-unsigned far pascal FIND_SOURCE_FILE(unsigned serial);          /* 52:1C45 */
+extern int LAST_FILE_NUMBER;            /* 8102 */
 void far pascal GIVE_DEBUG_NUMBER(unsigned record);             /* 52:1B96 */
 
-/* a piece of the code of the function in work, between two jumps or labels; see BLKLAYOT.C */
-struct Fragment {
-    unsigned next;
-    unsigned w2, w4, w6, w8;
-    unsigned start;                     /* Ah */
-    unsigned wC, wE, w10, w12;
-    unsigned first_line, line_count;    /* 14h */
-};
-extern struct Table FRAGMENTS;          /* 837A */
-extern unsigned CURRENT_CODE_FRAGMENT;       /* 86E6 */
-#define FRAGMENT(record, field) FIELD(FRAGMENTS, Fragment, record, field)
-void far pascal ADD_JUMP(int jump, unsigned target, int fixed); /* 59:0DF9 */
-void far pascal START_NEXT_FRAGMENT(void);                      /* 59:0CE2 */
 
 extern struct Table CODE_OFFSETS;       /* 836A: words for COM_CODE_OFFSETS */
-extern struct Table STRING_POOL;       /* 80FA: the strings of the program */
-extern unsigned long OPTIMIZATIONS_DONE;        /* 814D: a bit for each optimization that changed something */
-extern unsigned CODE_OUTPUT_FLAGS;           /* 810A */
-#define CODEF_PATH_GIVEN 1               /* the output file was named on the command line */
-#define CODEF_FLOAT_USED 2
-#define CODEF_IN_CODE    4               /* bytes go to the code of the function in work */
-#define CODEF_ASM_OUTPUT     8               /* an asm statement is being translated */
 
 /* symbols and types as the output sees them: segment 40 */
 void far pascal FREE_EXPRESSIONS(void);                 /* 40:0000: the memory of the expressions is used from its start again */
-int far pascal TYPE_ATTRIBUTES(TYPE type);                   /* 40:001F */
-int far pascal ELEMENT_KIND(SYMBOL symbol);              /* 40:00FD: TK_... of its type, of an array that of the elements */
 void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);   /* 40:0146 */
-int far pascal SYMBOL_OFFSET(SYMBOL symbol);            /* 40:016E: of an external one its number in the object file */
 void far pascal SET_SYMBOL_SEGMENT(SYMBOL symbol, int segment); /* 40:0193 */
-int far pascal SYMBOL_SEGMENT(SYMBOL symbol);           /* 40:01BB */
-int far pascal SYMBOL_CLASS(SYMBOL symbol);             /* 40:023E: SC_... */
-TYPE far pascal SYMBOL_TYPE(SYMBOL symbol);             /* 40:026E */
-SYMBOL far pascal GET_STRING_SYMBOL(void);             /* 40:02AE */
 void far pascal WRITE_DEBUG_BYTES(int count);           /* 40:0A49: a record as ?debug C, for TASM */
 void far pascal WRITE_OBJ_SYMBOLS(unsigned first_string);       /* 40:108B */
 
@@ -140,7 +109,6 @@ char near *far pascal OBJ_RECORD_BUFFER(void);
 /* OBJSEGS.C; see also COMPILER.H */
 int far pascal OBJ_SELECT_SEGMENT(int number);
 unsigned long far pascal CURRENT_SEGMENT_SIZE(void);
-unsigned far pascal FIND_SEGMENT(int number);
 void far pascal OBJ_ADD_LINE_NUMBER(unsigned file, unsigned line);
 void far pascal ADD_RELOCATION(int kind, SYMBOL symbol);
 void far pascal OBJ_RESERVE_BYTES(unsigned count);
@@ -166,7 +134,7 @@ struct OutputHooks {
     void (far pascal *add_line_number)(unsigned file, unsigned line);
     void (far pascal *emit_instruction)(int insn);
     void (far pascal *enter_scope)(void);
-    void (far pascal *leave_scope)(unsigned block, unsigned fragment);      /* 30h */
+    void (far pascal *leave_scope)(SYMBOL symbol);   /* 30h */
     void (far pascal *load_data_segment)(byte reg);
     void (far pascal *end_proc)(void);
     void (far pascal *define_label)(unsigned label);
@@ -184,15 +152,10 @@ struct OutputHooks {
 #define HOOKS (*(struct OutputHooks near *) &EMIT_DEPENDENCY)
 
 /* BLKLAYOT.C: text or bytes for the output; those of the function in work wait until its jumps are known */
-void far pascal PUT_CODE_CHAR(int c);                           /* 59:15D2 */
-void far pascal PUT_CODE_STRING(char far *text);                /* 59:1963 */
-void far pascal DEFINE_LABEL(unsigned label);                   /* 59:0EA7 */
-void far pascal OBJ_LEAVE_SCOPE(unsigned block, unsigned fragment);     /* 59:0DA9 */
 
 /* ASMTEXT.C, ASMDATA.C: the output as text for TASM, with -S and -B */
 void far pascal PUT_SYMBOL_NAME(SYMBOL symbol);                 /* 40:0374 */
 void far pascal WRITE_ASM_EXTERNALS(void);                      /* 40:059A */
-extern unsigned CODEGEN_FLAGS;          /* 8398 */
 #define CGF_HEADER_WRITTEN 1            /* of the text */
 #define CGF_DGROUP_NEEDED  2            /* DGROUP@ has to be declared in the text */
 extern int TEXT_SEGMENT;                /* 5994: the number of the open one, -1 while it changes; nothing reads it */
@@ -202,7 +165,7 @@ extern char far *OUTPUT_NAME;           /* 64F0: of the file */
 char far *far pascal REGISTER_NAME(char number, char type);     /* SEGNAMES.C */
 void far pascal EMIT_HEX_BYTE(int value);
 void far pascal ASM_ENTER_SCOPE(void);
-void far pascal ASM_LEAVE_SCOPE(unsigned block, unsigned fragment);
+void far pascal ASM_LEAVE_SCOPE(SYMBOL symbol);
 void far pascal ASM_DEFINE_LABEL(unsigned label);
 void far pascal ASM_ADD_JUMP(int jump, unsigned target, int fixed);
 void far pascal ASM_THIS_ADJUST_THUNK(SYMBOL thunk, SYMBOL function, int adjustment, int is_far, int this_offset);
@@ -236,9 +199,6 @@ void far pascal EMIT_SIGNED_DECIMAL(int value);
 void far pascal EMIT_DECIMAL(unsigned value);
 
 /* ASMCODE.C: the output as code */
-void far pascal ADD_FIXUP(int kind, SYMBOL symbol);             /* 59:0D30: FIX_... at the place where the code ends now */
-void far pascal OBJ_ENTER_SCOPE(void);                          /* 59:0D82 */
-extern struct Table CODE_BYTES;         /* 8382: of the function in work; its 'free' is not used */
 void far pascal OBJ_PUT_CODE_BYTE(char value);
 void far pascal OBJ_PUT_CODE_WORD(unsigned value);
 void far pascal OBJ_VIRTUAL_CALL_THUNK(unsigned vtable_offset, unsigned slot, unsigned this_offset, int far_this, int far_vtable, int is_far);
@@ -254,9 +214,7 @@ void far pascal OBJ_PUSH_RETURN_ADDRESS(void);
 void far pascal OBJ_JUMP_CS_BX(int displacement);
 void far pascal ADD_NAMED_FIXUP(char near *name);
 void far pascal OBJ_PUT_INSTRUCTION(int insn);
-void far pascal OBJ_DEFINE_LOCAL_LABEL(unsigned label);         /* 59:0DEA */
 
 void far pascal OUTPUT_CHAR(byte c);
 unsigned far *far pascal NEWHANDLE(unsigned size);
-void far pascal SETBLOCKSIZE(unsigned far *handle, unsigned size);     /* 5:0025 */
 #endif

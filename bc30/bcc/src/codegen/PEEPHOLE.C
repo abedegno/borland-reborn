@@ -19,18 +19,6 @@ static struct Slot SLOTS[REGISTERS][VALUES];
 static unsigned STORE_STAMP;
 static unsigned POINTER_STORE_STAMP;    /* of the last store through a pointer */
 
-/* what REGALLOC.C wrote down where a value changes its register */
-struct RegisterHistory {
-    byte action;                        /* HIST_... */
-    byte w1;
-    byte register_;
-    unsigned place;                     /* 3h: the operation before which it happens */
-    unsigned value;                     /* 5h: the operation whose value it is */
-    unsigned partner;                   /* 7h: HIST_EXCHANGE: the other one */
-};
-extern struct Table REGISTER_HISTORY;   /* 80EA */
-#define HISTORY(record, field) FIELD(REGISTER_HISTORY, RegisterHistory, record, field)
-
 /* the registers of each class in OPERATIONS and the sets of registers that an operation destroys, as masks; they are in the file
    of OPERATIONS */
 extern unsigned REG_CLASS_MASK_TABLE[], REGISTER_MASK_TABLE[];
@@ -164,7 +152,7 @@ static char near pascal FIND_ASSIGNED_REGISTER(unsigned op)
 
     while (record) {
         record--;
-        if (HISTORY(record, place) > op)
+        if (HISTORY(record, operation) > op)
             continue;
         if (HISTORY(record, value) == op) {
             if (HISTORY(record, action) == HIST_EXCHANGE) {
@@ -415,10 +403,10 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
         count = BLOCK(block, count);
         place = PLACE(op);
         result_place = PLACE(op);
-        history = BLOCK_INFO(block, w2);        /* its first record of REGISTER_HISTORY */
+        history = BLOCK_EXTRA(block, history);        /* its first record of REGISTER_HISTORY */
         last = op + count - 1;
         for (; count; NEXT) {
-            while (history < REGISTER_HISTORY.used && HISTORY(history, place) == op) {
+            while (history < REGISTER_HISTORY.used && HISTORY(history, operation) == op) {
                 switch (HISTORY(history, action)) {
                 case HIST_EXCHANGE: {
                     register Place value = PLACE(HISTORY(history, value));

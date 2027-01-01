@@ -212,7 +212,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
 
         number = BLOCK(block, first);
         op = number * 2;
-        action = BLOCK_EXTRA(block, w2);
+        action = BLOCK_EXTRA(block, history);
         for (count = BLOCK(block, count); count > 0; count--) {
             while (action < REGISTER_HISTORY.used && HISTORY(action, operation) == number) {
                 switch (HISTORY(action, action)) {
@@ -322,7 +322,7 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned operation)
         action = TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
         HISTORY(action, action) = HIST_FPU_SPILL;
         HISTORY(action, operation) = operation;
-        HISTORY(action, w1) = 0;
+        HISTORY(action, is_word) = 0;
         HISTORY(action, register_) = 0;
         HISTORY(action, value) = EVAL_STACK[level].value;
         HISTORY(action, partner) = ACQUIRE_SPILL_TEMP();
@@ -362,7 +362,7 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned value, unsigned operat
     action = TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
     HISTORY(action, action) = HIST_FPU_RELOAD;
     HISTORY(action, operation) = operation;
-    HISTORY(action, w1) = 0;
+    HISTORY(action, is_word) = 0;
     HISTORY(action, register_) = EVAL_STACK_SPILLED < EVAL_STACK_TOP;
     HISTORY(action, value) = value;
     HISTORY(action, partner) = EVAL_STACK[EVAL_STACK_SPILLED].variable;
