@@ -49,7 +49,7 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
    - What the back end connects to is written too, and equal: the operators (`CGOPER`, 2:154C), what it asks of symbols and the lists of symbols (40),
      and the debug information (41).
 4. The statements, and C++.
-   Done, except for one instruction. The statements are in 25 and 26, the asm statement in 14, and C++ has 29 files:
+   Done, except for one instruction. The statements are in 25 and 26, the asm statement in 14, and C++ has 28 files:
    - classes and their members (`CLASSDEF`, `OPNAMES`, `BASES`), expressions and calls (`CPPEXPR`, `CPPCALL`, `EXPRPACK`, `EXPRNOD2`, `MEMBPTR`)
    - what the compiler makes by itself (`SPECMEMB`, `CTORBODY`, `CPPINIT`), inline functions (`INLINEBD`), and templates (`TEMPLATE`, whose head says how they work)
    - symbols and access (`SYMBOLS`, `NEWSYM`, `ACCESS`, `FUNCDEF`, `LOOKAHD`), the choice of a function (`OVERLOAD`), and names for messages and for the linker
