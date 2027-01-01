@@ -1,6 +1,7 @@
 /* MSG.H: the numbers of the messages */
 #ifndef MSG_H
 #define MSG_H
+#define MSG_REGISTER_ALLOCATION 0x01    /* Register allocation failure */
 #define MSG_CANNOT_CREATE       0x02    /* Unable to create output file '%s' */
 #define MSG_ERROR_DIRECTIVE     0x03    /* Error directive: %s */
 #define MSG_BAD_INTRINSIC       0x04    /* Bad call of intrinsic function */

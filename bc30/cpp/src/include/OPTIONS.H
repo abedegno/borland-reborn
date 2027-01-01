@@ -31,13 +31,13 @@ extern byte OPTION_NO_AUTODEPEND;       /* -X */
 extern byte OPTION_STACK_CHECK;         /* -N */
 extern byte OPTION_DEBUG;               /* -v */
 extern byte OPTION_LINE_NUMBERS;        /* -y */
-extern byte OPTIMIZE_SPEED;             /* -G */
+extern char OPTIMIZE_SPEED;             /* -G */
 #ifdef BCC
 /* -O... */
 extern byte OPTIMIZE_JUMPS;             /* -O alone */
 extern byte REMOVE_DEAD_STORES;         /* -Ob */
 extern byte LOCAL_SUBEXPRESSIONS;       /* -Oc: an expression is computed once in a block */
-extern byte GLOBAL_REGISTERS;           /* -Oe */
+extern char GLOBAL_REGISTERS;           /* -Oe */
 extern byte GLOBAL_SUBEXPRESSIONS;      /* -Og: once in a function */
 extern byte OPTION_UNUSED_1A;           /* set by -Ox and -O2, and never read */
 extern byte COMPACT_LOOPS;              /* -Ol */
@@ -46,7 +46,7 @@ extern byte INDUCTION_VARIABLES;        /* -Ov */
 extern byte ASSUME_NO_ALIASES;          /* -Oa */
 extern byte PROPAGATE_COPIES;           /* -Op */
 extern byte INLINE_INTRINSICS;          /* -Oi */
-extern byte THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
+extern char THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
 #endif
 extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
 extern byte SUPPRESS_RELOADS;           /* -Z */
@@ -85,7 +85,7 @@ extern int OPTION_EMS_PAGES;            /* -Qe: EMS pages to use, -1 for all */
 extern unsigned long OPTION_EXT_MEMORY; /* -Qx: bytes of extended memory to use */
 extern byte OVERLAID_PROGRAM;           /* -Yo */
 extern byte EXPAND_INLINES;             /* -vi- and -v say no */
-extern byte WINDOWS_MODE;               /* -W, -tW: WIN_... */
+extern char WINDOWS_MODE;               /* -W, -tW: WIN_... */
 extern byte OPTION_Q_S;                 /* -Qs */
 extern byte FAR_VTABLES;                /* -Vf */
 extern byte COMDEF_VARIABLES;           /* -Fc */
