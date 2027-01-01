@@ -1,0 +1,130 @@
+/* OPTIONS.H: the options of the command line, the configuration file and #pragma option. One byte or word for each, in OPTIONS.C;
+   the letter of the option is given. CPP.EXE knows all the options of BCC.EXE, and uses few of them. */
+#ifndef OPTIONS_H
+#define OPTIONS_H
+
+/* from here to SMART_DLL_OPTION the options are one block: it is saved before a file and put back after it */
+extern byte FIRST_OPTION;
+extern byte MEMORY_MODEL;               /* -m: 0 tiny to 5 huge, MODEL_... */
+extern byte TARGET_CPU;                 /* -1, -2 */
+extern byte NEAR_HELPER_CALLS;
+extern byte OPTION_ALIGN;               /* -a */
+extern byte OPTION_LINE_INFO;           /* -P: lines with the name of the file and the number in the output */
+extern byte OPTION_S_C;                 /* -Sc */
+extern byte LANGUAGE;                   /* -A: LANG_... */
+extern byte UNSIGNED_CHAR;              /* -K */
+extern byte NESTED_COMMENTS;            /* -C */
+extern byte MAX_ERRORS;                 /* -j */
+extern byte MAX_WARNINGS;               /* -g */
+extern byte NAME_LIMIT;                 /* -i: how many characters of a name count */
+extern byte SKIP_LINK;                  /* -c */
+extern byte OPTION_LINK_MAP;            /* -M */
+extern byte OPTION_NO_AUTODEPEND;       /* -X */
+extern byte OPTION_STACK_CHECK;         /* -N */
+extern byte OPTION_DEBUG;               /* -v */
+extern byte OPTION_LINE_NUMBERS;        /* -y */
+extern byte OPTIMIZE_SPEED;             /* -G */
+extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
+extern byte SUPPRESS_RELOADS;           /* -Z */
+extern byte CALLING_CONVENTION;         /* -p: CALL_... */
+extern byte STANDARD_FRAME;             /* -k */
+extern byte REGISTER_VARIABLES;         /* -r: 2 only with the word register */
+extern byte MERGE_STRINGS;              /* -d */
+extern byte OPTION_OVERLAY_CODE;        /* -Y */
+extern byte OS2_OPTION;                 /* these three have no letter */
+extern byte MULTITHREAD_OPTION;
+extern byte DLL_OPTION;
+extern byte HUGE_POINTER_CALLS;         /* -h in part: arithmetic with huge pointers is fast */
+extern byte DS_IS_NOT_SS;               /* -m!: as in -ms! */
+extern byte ASSEMBLY_OUTPUT;            /* in BCC -S */
+extern byte COMPILE_VIA_ASSEMBLY;       /* -B */
+extern byte OPTION_UNDERSCORES;         /* -u */
+extern char far *OPTION_OUTPUT_DIR;     /* -n */
+extern char far *OPTION_OUTPUT_NAME;    /* -o */
+extern char far *INCLUDE_GIVEN;         /* "g" after -I */
+extern char far *EXE_NAME;              /* -e; the first file otherwise */
+extern byte CPP_OPTION;                 /* -P: 1 C++ always, 2 a .cpp file has been seen */
+extern byte VTABLE_MODE;                /* -V */
+extern byte ENUMS_ARE_INT;              /* -b */
+extern int OPTION_EMS_PAGES;            /* -Qe: EMS pages to use, -1 for all */
+extern unsigned long OPTION_EXT_MEMORY; /* -Qx: bytes of extended memory to use */
+extern byte OVERLAID_PROGRAM;           /* -Yo */
+extern byte EXPAND_INLINES;             /* -vi- and -v say no */
+extern byte WINDOWS_MODE;               /* -W, -tW: WIN_... */
+extern byte OPTION_Q_S;                 /* -Qs */
+extern byte FAR_VTABLES;                /* -Vf */
+extern byte COMDEF_VARIABLES;           /* -Fc */
+extern byte SS_EQUALS_DS;               /* -Fs */
+extern byte AUTO_FAR_DATA;              /* -Ff */
+extern unsigned FAR_DATA_THRESHOLD;     /* -Ff=n */
+extern byte MEMBER_POINTERS;            /* -Vm: what a pointer to a member can point to */
+extern byte EXACT_MEMBER_POINTERS;      /* -Vmp */
+extern byte TEMPLATE_MODE;              /* -Jg: 1 -Jgd, 2 -Jgx */
+extern byte SMART_DLL_OPTION;           /* -WDs in part: __DLLSMALL__ */
+
+/* of a file with the extension that is used for names without one */
+extern char DEFAULT_EXTENSION[];
+
+extern byte SESSION_PHASE;              /* PHASE_...; many options are only allowed before a file is begun */
+#define PHASE_NONE      0
+#define PHASE_SOURCE    1               /* the file is open */
+#define PHASE_OUTPUT    2               /* and the output, too */
+
+/* WINDOWS_MODE */
+#define WIN_NONE        0
+#define WIN_EXPORT_ALL  1               /* -W */
+#define WIN_DLL         2               /* -WD */
+#define WIN_EXPLICIT    3               /* -WE */
+#define WIN_SMART       4               /* -WS */
+#define WIN_DLL_EXPLICIT 5              /* -WDE */
+
+/* MEMORY_MODEL */
+#define MODEL_TINY      0
+#define MODEL_SMALL     1
+#define MODEL_MEDIUM    2
+#define MODEL_COMPACT   3
+#define MODEL_LARGE     4
+#define MODEL_HUGE      5
+
+/* LANGUAGE; LANG_ANSI is in CPP.H */
+#define LANG_BORLAND    0
+#define LANG_UNIX       2
+#define LANG_KR         3
+
+#define CALL_CDECL      0
+#define CALL_PASCAL     1
+#define CALL_FASTCALL   2
+
+/* when an option of the command line is applied */
+#define PASS_DIRECTORIES (-1)           /* only -I and -L */
+#define PASS_OTHERS     0               /* all the others */
+#define PASS_ALL        1
+
+int far pascal APPLY_OPTION(char far *option, int pass);
+void far pascal RESET_WARNINGS_TO_DEFAULT(void);
+void far pascal SAVE_WARNINGS_AS_DEFAULT(void);
+void far pascal REVERSE_DIRECTORY_LISTS(void);
+int far pascal COMPILE_ONE_FILE(char far *name);
+int far pascal OPEN_INCLUDE_FILE(char far *name);       /* looks in the directories of -I */
+void far pascal BEGIN_OUTPUT(void);
+void far pascal RECORD_SOURCE_NAME(void);
+
+/* DRIVER.C */
+void far pascal PROCESS_FILE_ARGUMENT(char far *path);
+void far pascal EXPAND_RESPONSE_FILES(int far *count, char far *far *far *arguments);
+void far pascal FATAL_EXIT(int message);
+void far pascal CHECK_CTRL_BREAK(void);
+char far *far pascal ADD_DEFAULT_EXTENSION(char far *name, char far *extension);
+/* CONFIG.C */
+void far pascal READ_CONFIG_AND_ARGS(int argc, char far *far *argv);
+/* a source file */
+struct SourceName {
+    struct SourceName far *next;
+    char text[1];
+};
+
+/* all options that a file can change stand together, from FIRST_OPTION on */
+#define OPTION_BLOCK_SIZE       0xA9
+
+struct Directory { struct Directory far *next; char far *path; };
+#endif

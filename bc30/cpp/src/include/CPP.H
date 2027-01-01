@@ -24,19 +24,41 @@ void far pascal RTL_MEMMOVE(void far *to, void far *from, unsigned count);
 
 void far cdecl REPORT_ERROR(int message, ...);
 
+#ifndef EXPRPOOL_C     /* defined in EXPRPOOL.C */
 extern int PARSE_STATE;
+#endif
+#ifndef GLOBALS_C     /* defined in GLOBALS.C */
 extern byte CPLUSPLUS;
+extern byte MODEL_FAR_CODE, MODEL_FAR_DATA;
+#endif
 extern byte LANGUAGE;                   /* LANG_... */
 #define LANG_ANSI 1
 
 /* what a kind of type is, by TK_... */
 extern byte KIND_FLAGS[];
-#define KF_SIGNED       0x20
+#define KF_INTEGER      1
+#define KF_REAL         2
 #define KF_POINTER      0x14
-#define KF_UNSIGNED     2
-extern struct { byte code, more[3]; } KIND_SIZES[];
+#define KF_UNSIGNED     0x20
+struct KindSize { byte code, like, align, size; };
+extern struct KindSize KIND_SIZES[];       /* like: the signed kind of the same size */
+struct KindLimits { long minimum, maximum; };
+extern struct KindLimits KIND_LIMITS[];            /* of the whole numbers only, from TK_CHAR on */
+#define KIND_RANGE(kind) KIND_LIMITS[(kind) - TK_CHAR]
+
+/* options */
+extern byte UNSIGNED_CHAR;             /* -K */
+extern byte DS_IS_NOT_SS;           /* the stack may be in a segment of its own */
+extern byte SS_EQUALS_DS;
 
 extern byte OPERATOR_HAS_EFFECT[];
+
+#define STACK_LIMIT     0x3BDC          /* the lowest SP that the functions that call themselves accept */
+
+/* memory that stays to the end; the size goes in CX */
+void far *far pascal KEEP_ALLOC_CX(void);
+#define KEEP_ALLOC(size)        (_CX = (size), KEEP_ALLOC_CX())
+void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count);	/* fills COUNT: how many of SIZE behind HEADER */
 
 #include "MSG.H"
 #include "SYMCLASS.H"
@@ -45,17 +67,41 @@ void far cdecl REPORT_FATAL(int message, ...);
 void far cdecl REPORT_WARNING(int message, ...);
 void far cdecl REPORT_SYMBOL_WARNING(int message, SYMBOL symbol);
 void far cdecl REPORT_SYMBOL_ERROR(int message, SYMBOL symbol);
+void far cdecl REPORT_NAME_ERROR(int message, NAME name);
 int far pascal STRING_COMPARE(char far *a, char far *b);
 
 EXPR far pascal ALLOC_EXPR_NODE(void);
 EXPR far pascal MAKE_NODE(int op, TYPE type, EXPR left, EXPR right);
+EXPR far pascal MAKE_INT_CONSTANT(TYPE type, long value);
+EXPR far pascal MAKE_REAL_CONSTANT(TYPE type, void far *value);
+EXPR far pascal MAKE_ERROR_NODE(void);
+EXPR far pascal REPORT_EXPR_ERROR(int message);
+EXPR far pascal MAKE_SYMBOL_NODE(SYMBOL symbol);
+EXPR far pascal MAKE_OFFSET_NODE(int op, TYPE type, int offset);
+EXPR far pascal MAKE_BITFIELD_NODE(EXPR value, TYPE type, byte width, byte shift);
+EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type);
+void far pascal MARK_USES(EXPR node);
+int far pascal IS_NULL_POINTER(EXPR node);
 EXPR far pascal MAKE_NAME_NODE(int op, SYMBOL symbol);
 EXPR far pascal MAKE_STORAGE_NODE(int op, TYPE type, SYMBOL symbol, int offset, int flags);
 void far pascal CHECK_UNUSED_VALUE(EXPR node);
 EXPR far pascal SIMPLIFY_EXPRESSION(EXPR value);
-int far pascal TYPES_COMPATIBLE(TYPE a, TYPE b, int strict);
+/* types: see TYPEREC.C, TYPECOMP.C and TYPESIZE.C */
+#ifndef TYPEREC_C     /* defined in TYPEREC.C */
+extern TYPE BASIC_TYPES[];              /* by kind, to TK_VOID */
+extern TYPE CHAR_TYPE;            /* char, or unsigned char with -K */
+#endif
+#define ERROR_TYPE      BASIC_TYPES[TK_UNDEFINED]
+TYPE far pascal NEW_ARRAY_TYPE(long count, TYPE element, int huge_array);
+TYPE far pascal NEW_FUNCTION_TYPE(TYPE result, struct Param far *params, byte convention, byte flags);
+TYPE far pascal NEW_POINTER_TYPE(TYPE target, int kind, int qualifiers, char far *base, byte mode);
+TYPE far pascal NEW_ENUM_TYPE(void);
+TYPE far pascal NEW_STRUCT_TYPE(unsigned flags);
+TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, byte flags);
+int far pascal MEMBER_PTR_SIZE(TYPE type);
+int far pascal TYPES_COMPATIBLE(TYPE a, TYPE b, byte strict);
 int far pascal IS_MEMORY_REFERENCE(EXPR value);
-unsigned far pascal TYPE_SIZE(TYPE type);
+unsigned long far pascal TYPE_SIZE(TYPE type);
 int far pascal IS_INFINITE(void far *real);
 long far pascal TRUNCATE_CONSTANT(long number, int kind);
 

@@ -1,0 +1,94 @@
+; CPP.DEF: a program for Borland's DOS extender. EXETYPE OS2 and REALMODE are what the header of Borland's file shows. TLINK puts segments that follow each other into one when they have
+; the same attributes and take no more than 8 KB.
+NAME            CPP
+DESCRIPTION     'BOSS application'
+STUB            'STUB.EXE'
+EXETYPE         OS2
+REALMODE
+HEAPSIZE        1024
+CODE            PRELOAD DISCARDABLE
+DATA            PRELOAD MULTIPLE NONSHARED
+SEGMENTS
+; DOS calls these from real mode
+                CTRLC_CODE      CLASS 'CODE' REAL NONDISCARDABLE
+                CRITERR_CODE    CLASS 'CODE' REAL NONDISCARDABLE
+                CTRLC_DATA      CLASS 'FAR_DATA' REAL
+                CRITERR_DATA    CLASS 'FAR_DATA' REAL
+; the preprocessor
+                LEXER_TEXT      CLASS 'CODE' MOVEABLE
+                DECLSPEC_TEXT   CLASS 'CODE' MOVEABLE
+                LMULCHK_TEXT    CLASS 'CODE' MOVEABLE
+                EXPRPARS_TEXT   CLASS 'CODE' MOVEABLE
+                ASSIGN_TEXT     CLASS 'CODE' MOVEABLE
+                TYPEREC_TEXT    CLASS 'CODE' MOVEABLE
+                TYPECOMP_TEXT   CLASS 'CODE' MOVEABLE
+                TYPESIZE_TEXT   CLASS 'CODE' MOVEABLE
+                CPPTYPE_TEXT    CLASS 'CODE' MOVEABLE
+                FINDTYPE_TEXT   CLASS 'CODE' MOVEABLE
+                EXPRPOOL_TEXT   CLASS 'CODE' MOVEABLE
+                DIAG_TEXT       CLASS 'CODE' MOVEABLE
+                PREPFILE_TEXT   CLASS 'CODE' MOVEABLE
+                PARSVARS_TEXT   CLASS 'CODE' MOVEABLE
+                SIMPLIFY_TEXT   CLASS 'CODE' MOVEABLE
+                CONFIG_TEXT     CLASS 'CODE' MOVEABLE
+                SRCNAMES_TEXT   CLASS 'CODE' MOVEABLE
+                PEEK_TEXT       CLASS 'CODE' MOVEABLE
+                OPTIONS_TEXT    CLASS 'CODE' MOVEABLE
+                GLOBALS_TEXT    CLASS 'CODE' MOVEABLE
+                CDECLR_TEXT     CLASS 'CODE' MOVEABLE
+                PROMOTE_TEXT    CLASS 'CODE' LOADONCALL MOVEABLE
+                SEGNAMES_TEXT   CLASS 'CODE' MOVEABLE
+                MESSAGES_TEXT   CLASS 'CODE' LOADONCALL MOVEABLE
+                NOBACK_TEXT     CLASS 'CODE' LOADONCALL MOVEABLE
+; the library. CODE has made it movable and discardable; this takes the first of the two away.
+                LOCK_TEXT       CLASS 'CODE' FIXED
+                YOM_CODE        CLASS 'CODE' FIXED
+                YOM_ERROR_CODE  CLASS 'CODE' FIXED
+                CODE9           CLASS 'CODE' FIXED
+                RSTRTOD_TEXT    CLASS 'CODE' FIXED
+                CODE10          CLASS 'CODE' FIXED
+                CODE11          CLASS 'CODE' FIXED
+                FLTTOLD_TEXT    CLASS 'CODE' FIXED
+                CODE12          CLASS 'CODE' FIXED
+                RPOW10_TEXT     CLASS 'CODE' FIXED
+                RATOL_TEXT      CLASS 'CODE' FIXED
+                RADDSL_TEXT     CLASS 'CODE' FIXED
+                RDOSAH_TEXT     CLASS 'CODE' FIXED
+                RDOSPTR_TEXT    CLASS 'CODE' FIXED
+                RFNSPLIT_TEXT   CLASS 'CODE' FIXED
+                RCLOSE_TEXT     CLASS 'CODE' FIXED
+                RCREAT_TEXT     CLASS 'CODE' FIXED
+                RFFIND_TEXT     CLASS 'CODE' FIXED
+                RDATE_TEXT      CLASS 'CODE' FIXED
+                RVECT_TEXT      CLASS 'CODE' FIXED
+                C45JUMP_TEXT    CLASS 'CODE' FIXED
+                RLSEEK_TEXT     CLASS 'CODE' FIXED
+                ROPEN_TEXT      CLASS 'CODE' FIXED
+                RREAD_TEXT      CLASS 'CODE' FIXED
+                RSTRCHR_TEXT    CLASS 'CODE' FIXED
+                RSCMP_TEXT      CLASS 'CODE' FIXED
+                RSTRICMP_TEXT   CLASS 'CODE' FIXED
+; what always has to be in memory
+                CODE0           CLASS 'CODE' NONDISCARDABLE
+                CPPMAIN_TEXT    CLASS 'CODE' NONDISCARDABLE
+                MEMORY_TEXT     CLASS 'CODE' NONDISCARDABLE
+                FILETIME_TEXT   CLASS 'CODE' NONDISCARDABLE
+                FAULT_CODE      CLASS 'CODE' NONDISCARDABLE
+                EMPTY_TEXT      CLASS 'CODE' NONDISCARDABLE
+                OUTPUT_TEXT     CLASS 'CODE' NONDISCARDABLE
+                COMPEND_TEXT    CLASS 'CODE' NONDISCARDABLE
+                TEXTS_TEXT      CLASS 'CODE' NONDISCARDABLE
+                RSLEN_TEXT      CLASS 'CODE' NONDISCARDABLE
+                CODE36          CLASS 'CODE' NONDISCARDABLE
+                RUNLINK_TEXT    CLASS 'CODE' NONDISCARDABLE
+                RWRITE_TEXT     CLASS 'CODE' NONDISCARDABLE
+                DVPRINTF_TEXT   CLASS 'CODE' NONDISCARDABLE
+                CODE_40         CLASS 'CODE' NONDISCARDABLE
+                RMSET_TEXT      CLASS 'CODE' NONDISCARDABLE
+                RSCPY_TEXT      CLASS 'CODE' NONDISCARDABLE
+                RMMOVE_TEXT     CLASS 'CODE' NONDISCARDABLE
+                RSCAT_TEXT      CLASS 'CODE' NONDISCARDABLE
+                CODE_END        CLASS 'CODE' NONDISCARDABLE
+                HEAPLIST_TEXT   CLASS 'LATE_CODE' NONDISCARDABLE
+                DRIVER_TEXT     CLASS 'LATE_CODE' NONDISCARDABLE
+                SCANNER_TEXT    CLASS 'LATE_CODE' NONDISCARDABLE

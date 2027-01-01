@@ -1,10 +1,25 @@
 /* segment: 7 at 0000 */
 /* EXPRPOOL.C: making the nodes of expressions, and converting an expression to a type */
+#define EXPRPOOL_C
 #include "TREES.H"
 #include "CPP.H"
 
-extern struct Pool EXPR_POOL;
-extern TYPE ERROR_TYPE;
+/* by EOP_...: assignments, ++ and --, calls, and what evaluates an operand only sometimes */
+byte OPERATOR_HAS_EFFECT[] = {
+    1, 0, 0, 0, 0, 0, 0, 0,        /* 00 */
+    0, 0, 0, 0, 0, 0, 0, 0,        /* 08 */
+    0, 0, 0, 1, 1, 1, 1, 1,        /* 10 */
+    1, 1, 1, 1, 1, 1, 0, 0,        /* 18 */
+    0, 0, 0, 0, 1, 1, 1, 0,        /* 20 */
+    1, 1, 1, 1, 0, 0, 0, 0,        /* 28 */
+    0, 0, 0, 0, 0, 0, 0, 0,        /* 30 */
+    0, 0, 1, 0, 1, 1, 1, 0,        /* 38 */
+    0, 0, 0, 0, 0, 0, 0, 0         /* 40 */
+};
+
+int UNEVALUATED;                        /* in an operand that is not computed (probably) */
+int PARSE_STATE;
+struct Pool EXPR_POOL;
 extern TYPE UNDECLARED_TYPE;
 
 void far pascal INIT_EXPR_POOL(void)
@@ -179,8 +194,8 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
     if (value->op == EOP_ERROR)
         return value;
     value = SIMPLIFY_EXPRESSION(value);
-    if (type->kind == TK_UNION && !CPLUSPLUS)
-        type = (TYPE) ((EXPR) type)->left.expr;
+    if (type->kind == TK_ENUM && !CPLUSPLUS)
+        type = AS_ENUM(type)->base;
     old = value->type;
     if (old == type)
         return value;
@@ -195,8 +210,8 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
         value->flags &= ~3;
         return value;
     }
-    if (LANGUAGE != LANG_ANSI && IS_MEMORY_REFERENCE(value) && !(KIND_FLAGS[from] & KF_UNSIGNED) && !(KIND_FLAGS[to] & KF_UNSIGNED) &&
-        TYPE_SIZE(type) <= TYPE_SIZE(value->type)) {
+    if (LANGUAGE != LANG_ANSI && IS_MEMORY_REFERENCE(value) && !(KIND_FLAGS[from] & KF_REAL) && !(KIND_FLAGS[to] & KF_REAL) &&
+        (unsigned) TYPE_SIZE(type) <= (unsigned) TYPE_SIZE(value->type)) {
         value->kind = to;
         value->type = type;
         return value;
@@ -219,10 +234,10 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
         case TK_FLOAT:
         case TK_DOUBLE:
         case TK_LDOUBLE:
-            if (KIND_FLAGS[from] & KF_SIGNED)
-                RTL_LONG_TO_LDOUBLE(number, real);
-            else
+            if (KIND_FLAGS[from] & KF_UNSIGNED)
                 RTL_ULONG_TO_LDOUBLE(number, real);
+            else
+                RTL_LONG_TO_LDOUBLE(number, real);
             if (to == TK_FLOAT)
                 RTL_LDOUBLE_ROUND_TO_FLOAT(real);
             else if (to == TK_DOUBLE)
@@ -252,7 +267,7 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
             RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
             RTL_MEMMOVE(REAL_VALUE(value), real, 10);
         } else if (to != TK_LDOUBLE) {
-            value->left.number = (KIND_FLAGS[to] & KF_SIGNED) ? RTL_LDOUBLE_TO_LONG(real) : RTL_LDOUBLE_TO_ULONG(real);
+            value->left.number = (KIND_FLAGS[to] & KF_UNSIGNED) ? RTL_LDOUBLE_TO_ULONG(real) : RTL_LDOUBLE_TO_LONG(real);
             value->op = EOP_CONST;
         }
         value->kind = to;

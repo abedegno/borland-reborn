@@ -22,7 +22,8 @@
 #define TK_HUGE_PTR 0x10  /* huge */
 #define TK_ARRAY 0x11     /* array [ */
 #define TK_FUNCTION 0x12  /* function returning */
-#define TK_STRUCT 0x13    /* struct */
-#define TK_UNION 0x14     /* union */
-#define TK_ENUM 0x15      /* enum */
+#define TK_STRUCT 0x13    /* struct, union or class */
+#define TK_ENUM 0x14      /* enum; 2.0 had union here */
+#define TK_MEMBER_PTR 0x15 /* pointer to member; 2.0 had enum here */
+#define TK_TEMPLATE_PARAM 0x16 /* a type that stands for a template's argument */
 #endif

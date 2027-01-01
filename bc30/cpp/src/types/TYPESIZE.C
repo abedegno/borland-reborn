@@ -1,0 +1,110 @@
+/* segment: 6 at 0F68 */
+/* TYPESIZE.C: the sizes of types, and what fits in them */
+#include "TREES.H"
+#include "CPP.H"
+#include "TYPES.H"
+
+unsigned long far pascal TYPE_SIZE(TYPE type)
+{
+    unsigned long count;
+    unsigned size;
+    int kind;
+
+    if (type == 0)
+        return 1;
+    count = 1;
+    kind = type->kind;
+    while (kind == TK_ARRAY) {
+        count *= type->more.count;
+        type = type->target;
+        kind = type->kind;
+    }
+    switch (kind) {
+    case TK_STRUCT:
+        size = AS_STRUCT(type)->size;
+        if (size == 0)
+            REPORT_SYMBOL_ERROR(MSG_UNDEFINED_STRUCT, AS_STRUCT(type)->tag);
+        break;
+    case TK_MEMBER_PTR:
+        size = MEMBER_PTR_SIZE(type);
+        break;
+    case TK_ENUM:
+        kind = AS_ENUM(type)->base->kind;
+        /* fall through */
+    default:
+        size = KIND_SIZES[kind].size;
+    }
+    if (count == 1)
+        return size;
+    return count * size;
+}
+
+/* the same for a type that is not an array; a struct that is not defined gets a size, so that this is reported once */
+int far pascal OBJECT_SIZE(TYPE type)
+{
+    int kind = type->kind;
+
+    if (kind == TK_STRUCT) {
+        int size = AS_STRUCT(type)->size;
+
+        if (size == 0) {
+            REPORT_SYMBOL_ERROR(MSG_UNDEFINED_STRUCT, AS_STRUCT(type)->tag);
+            size = AS_STRUCT(type)->size = 1;
+        }
+        return size;
+    }
+    if (kind == TK_MEMBER_PTR)
+        return MEMBER_PTR_SIZE(type);
+    if (kind == TK_ENUM)
+        kind = AS_ENUM(type)->base->kind;
+    return KIND_SIZES[kind].size;
+}
+
+/* the number as a variable of this kind would hold it */
+long far pascal TRUNCATE_CONSTANT(long number, int kind)
+{
+    switch (kind) {
+    case TK_CHAR:
+        number &= KIND_RANGE(TK_UCHAR).maximum;
+        if (number & ((KIND_RANGE(TK_UCHAR).maximum + 1) >> 1))
+            number |= ~KIND_RANGE(TK_UCHAR).maximum;
+        break;
+    case TK_UCHAR:
+        number &= KIND_RANGE(TK_UCHAR).maximum;
+        break;
+    case TK_SHORT:
+        number &= KIND_RANGE(TK_USHORT).maximum;
+        if (number & ((KIND_RANGE(TK_USHORT).maximum + 1) >> 1))
+            number |= ~KIND_RANGE(TK_USHORT).maximum;
+        break;
+    case TK_USHORT:
+        number &= KIND_RANGE(TK_USHORT).maximum;
+        break;
+    case TK_INT:
+        number &= KIND_RANGE(TK_UINT).maximum;
+        if (number & ((KIND_RANGE(TK_UINT).maximum + 1) >> 1))
+            number |= ~KIND_RANGE(TK_UINT).maximum;
+        break;
+    case TK_UINT:
+        number &= KIND_RANGE(TK_UINT).maximum;
+    }
+    return number;
+}
+
+/* whether a struct has a variable with one of these flags: for 1, one that is const */
+int far pascal HAS_MEMBER_WITH(TYPE type, int flags)
+{
+    SYMBOL member;
+
+    for (member = AS_STRUCT(type)->members; member; member = member->next)
+        if (member->flags & flags) {
+            if (CPLUSPLUS) {
+                if (member->storage != SC_MEMBER)
+                    continue;
+                if (member->type->kind == TK_FUNCTION || (member->more_flags & 8))
+                    continue;
+            }
+            return 1;
+        }
+    return 0;
+}

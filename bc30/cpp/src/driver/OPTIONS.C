@@ -1,0 +1,1178 @@
+/* segment: 10 at 01AD */
+/* cc: BC20 */
+/* opts: -O -G -d -K */
+/* OPTIONS.C: what the options mean, and the compile of one file with them. APPLY_OPTION is given every option of the command line and
+   the configuration file, without its "-", and looks in OPTIONS for all rows with its letter; a row names the function that reads the
+   rest of the option, and the variable it is for. The rows for options of BCC.EXE that CPP.EXE ignores are there, too. */
+/* the compiler of Borland C++ 2.0, which this file was compiled with, does not know the word */
+#define _fastcall
+
+#include "TREES.H"
+#include "CPP.H"
+#include "DIAG.H"
+#include "TOKEN.H"
+#include "INPUT.H"
+#include "MEMORY.H"
+#include "OPTIONS.H"
+#include "RTL.H"
+
+struct Option {
+    byte letter;
+    byte last_phase;                    /* the option is refused when the file has come further than this */
+    int (near pascal *handler)(struct Option near *option, char far *text);     /* 0 when the text is wrong */
+    void near *variable;
+    unsigned value;
+};
+#define ANY_LETTER      0xFF
+
+struct Warning { char letters[3]; byte on; };
+
+#define LAST_WARNING    (sizeof(WARNINGS) / sizeof(WARNINGS[0]) - 2)    /* an empty entry ends the table */
+
+/* a word or sign that has a token of its own */
+struct Word { int token; char near *text; };
+struct WordGroup { struct Word near *words; int count; };
+
+
+/* a macro of -D. After the name and its 0 comes the value */
+struct Definition { struct Definition far *next; char name[1]; };
+
+extern byte LINKER_SWITCHES[];          /* the letters that TLINK is given, small ones first */
+#define LINKER_SWITCH(letter)   LINKER_SWITCHES[letter - 'a']
+extern char far *ASSEMBLER_NAME;
+extern int WARNINGS_OFF;
+extern byte WINDOWS_OPTION_GIVEN;
+
+extern int FILE_JOB, FILE_JOB2;
+extern char SAVED_OPTIONS[];
+extern char far *MAIN_FILE;
+extern struct SourceName far *SOURCE_NAMES;
+extern struct Directory far *INCLUDE_DIRECTORIES;
+extern struct Directory far *LIBRARY_DIRECTORIES;
+extern struct Definition far *DEFINITIONS, far *LAST_DEFINITION;
+extern int COMPILE_JMPBUF[];
+extern byte FRIEND_COUNT;               /* see DECL.H */
+extern char MEMBER_STATE[], LAST_DECLARATION[], DECLARATION[];
+NAME far NAME_TABLE[1024];       /* the first name of each list, by the hash of its text */
+extern NAME MAIN_NAME, TEMPORARY_NAME, BLANK_NAME, TEMPLATE_NAME, THUNK_NAME;
+
+byte far pascal YOMNEWJOB(void);
+int far pascal SET_JUMP(int far *buffer);
+void far pascal LONG_JUMP(int far *buffer, int value);
+void far pascal INIT_TYPES(void);
+void far pascal INIT_EXPR_POOL(void);
+void far pascal INIT_BACKEND(void);
+void far pascal INIT_PRECOMPILED_HEADER(void);
+void far pascal INIT_WORDS(void);
+long far pascal RTL_ATOL(char far *text);
+void far pascal PREPROCESS_FILE(void);
+void far pascal END_COMPILE(int failed);
+void far pascal DEFINE_STANDARD_MACROS(char far *file);
+void far pascal DEFINE_MACRO(char far *name, char far *value);
+
+static int near pascal APPLY_FROM_TABLE(struct Option near *option, char far *text);
+static void near pascal DEFINE_OPTION_MACROS(void);
+static void near pascal ADD_DIRECTORIES(char far *text, struct Directory far *far *list);
+static void near pascal ADD_DEFINITION(char far *name, char far *value);
+static void near pascal REMOVE_DEFINITION(char far *name);
+static char far *near pascal COPY_DIRECTORY(char far *path);
+
+typedef int near pascal OptionHandler(struct Option near *option, char far *text);
+static OptionHandler HANDLE_SUBTABLE, IGNORE_OPTION, SET_FLAG, SET_NEGATED_FLAG, SET_VALUE, IGNORE_OPTIMIZATION,
+    IGNORE_TASM_OPTION, SET_VTABLE_FLAGS, IGNORE_LINKER_OPTION, DEFINE_MACROS, UNDEFINE_MACRO, ADD_INCLUDE_DIRECTORIES,
+    ADD_LIBRARY_DIRECTORIES, SET_TEXT, SET_BYTE_NUMBER, SET_NUMBER, SET_WARNINGS, KEEP_VALUE, SET_EMS_LIMIT,
+    SET_EXT_MEMORY_LIMIT;
+
+/* -w: the letters of every warning, in the order of their messages, and whether it is on */
+struct Warning WARNINGS[] = {
+    { "amb", 0 }, { "pia", 1 }, { "asm", 0 }, { "obi", 1 }, { "bbf", 0 }, { "pro", 0 }, { "pro", 0 }, { "cln", 0 }, { "ccc", 1 },
+    { "use", 0 }, { "rng", 1 }, { "dsz", 1 }, { "zdi", 1 }, { "eas", 1 }, { "bei", 1 }, { "amp", 0 }, { "ext", 1 }, { "big", 1 },
+    { "ibc", 1 }, { "hid", 1 }, { "ias", 1 }, { "nci", 1 }, { "sig", 0 }, { "dup", 1 }, { "ucp", 0 }, { "ret", 1 }, { "nst", 1 },
+    { "inl", 1 }, { "eff", 1 }, { "par", 1 }, { "rvl", 1 }, { "ofp", 1 }, { "ovl", 1 }, { "pin", 0 }, { "ill", 1 }, { "pre", 1 },
+    { "dpu", 1 }, { "rpt", 1 }, { "rch", 1 }, { "lin", 1 }, { "lvc", 1 }, { "lvc", 1 }, { "lvc", 1 }, { "lvc", 1 }, { "stv", 0 },
+    { "cpt", 1 }, { "sus", 1 }, { "nod", 0 }, { "stu", 1 }, { "def", 0 }, { "aus", 1 }, { "voi", 1 }, { "ncf", 1 }, { "ncf", 1 },
+    { "mpc", 1 }, { "mpd", 1 },
+    { "", 0 }
+};
+
+char VERSION_MARK[] = "$*$*$*\x03\xE2\x02\x04" "TURBOC";        /* nothing reads it */
+byte SESSION_PHASE = PHASE_NONE;
+char DEFAULT_EXTENSION[] = ".cpp";
+
+/* also the names of operators, so they are only needed for C++ */
+static struct Word SIGNS[] = {
+    { TOK_LPAREN, "()" }, { TOK_RPAREN, ")" }, { TOK_LBRACKET, "[]" }, { TOK_RBRACKET, "]" }, { TOK_LBRACE, "{" },
+    { TOK_RBRACE, "}" }, { TOK_SEMICOLON, ";" }, { TOK_COMMA, "," }, { TOK_ELLIPSIS, "..." }, { TOK_ASSIGN, "=" },
+    { TOK_ADD_ASSIGN, "+=" }, { TOK_SUB_ASSIGN, "-=" }, { TOK_MUL_ASSIGN, "*=" }, { TOK_DIV_ASSIGN, "/=" },
+    { TOK_MOD_ASSIGN, "%=" }, { TOK_AND_ASSIGN, "&=" }, { TOK_OR_ASSIGN, "|=" }, { TOK_XOR_ASSIGN, "^=" },
+    { TOK_SHL_ASSIGN, "<<=" }, { TOK_SHR_ASSIGN, ">>=" }, { TOK_PLUS, "+" }, { TOK_MINUS, "-" }, { TOK_STAR, "*" },
+    { TOK_DIVIDE, "/" }, { TOK_MODULO, "%" }, { TOK_AMPERSAND, "&" }, { TOK_OR, "|" }, { TOK_XOR, "^" }, { TOK_SHL, "<<" },
+    { TOK_SHR, ">>" }, { TOK_QUESTION, "?" }, { TOK_COLON, ":" }, { TOK_OROR, "||" }, { TOK_ANDAND, "&&" }, { TOK_EQ, "==" },
+    { TOK_NE, "!=" }, { TOK_LT, "<" }, { TOK_GT, ">" }, { TOK_LE, "<=" }, { TOK_GE, ">=" }, { TOK_NOT, "!" }, { TOK_TILDE, "~" },
+    { TOK_INC, "++" }, { TOK_DEC, "--" }, { TOK_DOT, "." }, { TOK_ARROW, "->" }, { TOK_DOT_STAR, ".*" },
+    { TOK_ARROW_STAR, "->*" }, { TOK_SCOPE, "::" }
+};
+
+/* in C++ */
+static struct Word CPP_WORDS[] = {
+    { TOK_CLASS, "class" }, { TOK_DELETE, "delete" }, { TOK_FRIEND, "friend" }, { TOK_INLINE, "inline" }, { TOK_NEW, "new" },
+    { TOK_OPERATOR, "operator" }, { TOK_OVERLOAD, "overload" }, { TOK_PRIVATE, "private" }, { TOK_PROTECTED, "protected" },
+    { TOK_PUBLIC, "public" }, { TOK_TEMPLATE, "template" }, { TOK_THIS, "this" }, { TOK_VIRTUAL, "virtual" }
+};
+
+/* Borland's own */
+static struct Word BORLAND_WORDS[] = {
+    { TOK_CS, "_cs" }, { TOK_DS, "_ds" }, { TOK_ES, "_es" }, { TOK_SS, "_ss" }, { TOK_SEG, "_seg" },
+    { TOK_FASTCALL, "_fastcall" }, { TOK_ASM, "asm" }, { TOK_ASM, "_asm" }, { TOK_CDECL, "cdecl" }, { TOK_CDECL, "_cdecl" },
+    { TOK_EXPORT, "_export" }, { TOK_FAR, "far" }, { TOK_FAR, "_far" }, { TOK_HUGE, "huge" }, { TOK_HUGE, "_huge" },
+    { TOK_INTERRUPT, "interrupt" }, { TOK_INTERRUPT, "_interrupt" }, { TOK_LOADDS, "_loadds" }, { TOK_NEAR, "near" },
+    { TOK_NEAR, "_near" }, { TOK_PASCAL, "pascal" }, { TOK_PASCAL, "_pascal" }, { TOK_SAVEREGS, "_saveregs" }
+};
+
+/* new in ANSI C */
+static struct Word ANSI_WORDS[] = {
+    { TOK_CONST, "const" }, { TOK_SIGNED, "signed" }, { TOK_VOLATILE, "volatile" }
+};
+
+/* new in the C of Unix V */
+static struct Word UNIX_WORDS[] = {
+    { TOK_ENUM, "enum" }, { TOK_VOID, "void" }
+};
+
+/* in all of C */
+static struct Word KR_WORDS[] = {
+    { TOK_AUTO, "auto" }, { TOK_BREAK, "break" }, { TOK_CASE, "case" }, { TOK_CHAR, "char" }, { TOK_CONTINUE, "continue" },
+    { TOK_DEFAULT, "default" }, { TOK_DO, "do" }, { TOK_DOUBLE, "double" }, { TOK_ELSE, "else" }, { TOK_EXTERN, "extern" },
+    { TOK_FLOAT, "float" }, { TOK_FOR, "for" }, { TOK_GOTO, "goto" }, { TOK_IF, "if" }, { TOK_INT, "int" }, { TOK_LONG, "long" },
+    { TOK_REGISTER, "register" }, { TOK_RETURN, "return" }, { TOK_SHORT, "short" }, { TOK_SIZEOF, "sizeof" },
+    { TOK_STATIC, "static" }, { TOK_STRUCT, "struct" }, { TOK_SWITCH, "switch" }, { TOK_TYPEDEF, "typedef" },
+    { TOK_UNION, "union" }, { TOK_UNSIGNED, "unsigned" }, { TOK_WHILE, "while" }
+};
+
+/* a file is read with the groups from LANGUAGE on, the last two only for C++ */
+struct WordGroup WORD_GROUPS[] = {
+    { BORLAND_WORDS, 23 }, { ANSI_WORDS, 3 }, { UNIX_WORDS, 2 }, { KR_WORDS, 27 }, { SIGNS, 49 }, { CPP_WORDS, 13 }
+};
+
+/* the texts of the tokens, for messages and for the output, by TOK_... */
+char near *TOKEN_TEXTS[] = {
+    "*EOF*", "(", ")", "[", "]", "{", "}", ";", ",", "...", "*EOL*", "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=",
+    ">>=", "+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>", "?", ":", "||", "&&", ".*", "->*", "==", "!=", "<", ">", "<=",
+    ">=", "!", "~", "sizeof", "++", "--", ".", "->", "ident", "qual-ident", "char constant", "icon", "fcon", "string", "static",
+    "extern", "typedef", "register", "auto", "char", "short", "int", "unsigned", "signed", "long", "float", "double", "struct",
+    "union", "enum", "void", "interrupt", "pascal", "cdecl", "_fastcall", "const", "volatile", "_loadds", "_saveregs", "_export",
+    "near", "far", "_seg", "_cs", "_ds", "_es", "_ss", "huge", "asm", "goto", "if", "else", "for", "while", "do", "switch",
+    "return", "break", "continue", "default", "case", "::", "class", "delete", "friend", "inline", "new", "operator", "overload",
+    "private", "protected", "public", "this", "virtual", "template", "asm instruction", "asm call instruction", "asm rep prefix",
+    "asm string function", "asm jump instruction", "asm size operator", "asm register name", "asm punctuation text",
+    "asm end of statement", "asm lock prefix", "asm distance operator", "asm distance operator", "asm distance operator",
+    "asm ptr modifier", "*NOTOKEN*", "*TOKEN STREAM: END*", "*TOKEN STREAM: LINE-ADD*", "*TOKEN STREAM: FILE_NEW*"
+};
+
+/* the options that are saved before a file, and put back after it: 0A9h bytes from FIRST_OPTION on */
+byte FIRST_OPTION = 0;
+byte MEMORY_MODEL = MODEL_SMALL;
+byte TARGET_CPU = 0;
+byte NEAR_HELPER_CALLS = 0;
+byte OPTION_ALIGN = 0;
+byte OPTION_LINE_INFO = 1;
+byte OPTION_S_C = 0;
+byte LANGUAGE = LANG_BORLAND;
+byte UNSIGNED_CHAR = 0;
+byte NESTED_COMMENTS = 0;
+byte OPTION_UNUSED_10 = 1;
+byte MAX_ERRORS = 25;
+byte MAX_WARNINGS = 100;
+byte NAME_LIMIT = 32;
+byte SKIP_LINK = 0;
+byte OPTION_LINK_MAP = 0;
+byte OPTION_NO_AUTODEPEND = 0;
+byte OPTION_STACK_CHECK = 0;
+byte OPTION_DEBUG = 0;
+byte OPTION_LINE_NUMBERS = 0;
+byte OPTIMIZE_SPEED = 0;
+byte OPTIMIZATIONS[13] = { 0 };
+byte SUPPRESS_RELOADS = 0;
+byte CALLING_CONVENTION = CALL_CDECL;
+byte STANDARD_FRAME = 1;
+byte REGISTER_VARIABLES = 1;
+byte MERGE_STRINGS = 0;
+byte OPTION_OVERLAY_CODE = 0;
+byte OS2_OPTION = 0;
+byte MULTITHREAD_OPTION = 0;
+byte DLL_OPTION = 0;
+byte OPTION_UNUSED_2B[5] = { 0 };
+byte HUGE_POINTER_CALLS = 0;
+byte DS_IS_NOT_SS = 0;
+byte ASSEMBLY_OUTPUT = 0;
+byte COMPILE_VIA_ASSEMBLY = 0;
+byte OPTION_UNDERSCORES = 1;
+byte OPTION_UNUSED_35[3] = { 0 };
+char far *CODE_SEGMENT_OPTION = "*";    /* "*" is the name that the compiler gives */
+char far *CODE_GROUP_OPTION = "*";
+char far *CODE_CLASS_OPTION = "*";
+char far *DATA_SEGMENT_OPTION = "*";
+char far *DATA_GROUP_OPTION = "*";
+char far *DATA_CLASS_OPTION = "*";
+char far *BSS_SEGMENT_OPTION = "*";
+char far *BSS_GROUP_OPTION = "*";
+char far *BSS_CLASS_OPTION = "*";
+char far *FAR_SEGMENT_OPTION = "*";
+char far *FAR_GROUP_OPTION = "*";
+char far *FAR_CLASS_OPTION = "*";
+char far *VTABLE_SEGMENT_OPTION = "*";
+char far *VTABLE_CLASS_OPTION = "*";
+char far *OPTION_OUTPUT_DIR = "";
+char far *OPTION_OUTPUT_NAME = 0;
+char far *OPTION_UNUSED_78 = "";
+char far *INCLUDE_GIVEN = "";
+char far *OPTION_UNUSED_80 = 0;
+char far *EXE_NAME = 0;
+byte CPP_OPTION = 0;
+byte VTABLE_MODE = 3;
+byte ENUMS_ARE_INT = 1;
+int OPTION_EMS_PAGES = 0;
+long OPTION_UNUSED_8D = -1;
+unsigned long OPTION_EXT_MEMORY = 0;
+byte OVERLAID_PROGRAM = 0;
+byte EXPAND_INLINES = 1;
+byte WINDOWS_MODE = WIN_NONE;
+byte OPTION_Q_S = 1;
+byte FAR_VTABLES = 0;
+byte COMDEF_VARIABLES = 0;
+byte SS_EQUALS_DS = 0;
+byte AUTO_FAR_DATA = 0;
+unsigned FAR_DATA_THRESHOLD = 0x7FFF;
+byte MEMBER_POINTERS = 3;
+byte EXACT_MEMBER_POINTERS = 0;
+byte DEEP_VIRTUAL_BASES = 0;            /* -Vv */
+byte THIS_SIZED_BASES = 0;              /* -Vb: the pointer to a virtual base is as long as this */
+byte PASCAL_THIS_FIRST = 0;             /* -Vp */
+byte NO_HIDDEN_MEMBERS = 0;             /* -Vc */
+byte CLASS_ARGUMENTS_BY_ADDRESS = 0;    /* -Va */
+byte VTABLE_POINTER_LAST = 0;           /* -Vt */
+byte TEMPLATE_MODE = 0;
+byte SMART_DLL_OPTION = 0;
+
+struct OptionBlock { byte data[OPTION_BLOCK_SIZE]; };
+#define OPTION_BLOCK            (*(struct OptionBlock *) &FIRST_OPTION)
+#define SAVED_OPTION_BLOCK      (*(struct OptionBlock *) SAVED_OPTIONS)
+
+/* the same options as they were before the file, from DEEP_VIRTUAL_BASES on */
+#define SAVED_VTABLE_OPTIONS    (SAVED_OPTIONS + 0xA1)
+
+/* all options that are looked up in tables of their own, by the letter that follows */
+extern struct Option DOS_PROGRAM_OPTIONS[], TARGET_OPTIONS[], SMART_DLL_OPTIONS[], DLL_OPTIONS[], EXPLICIT_EXPORT_OPTIONS[],
+    WINDOWS_OPTIONS[], CALL_OPTIONS[], OVERLAY_OPTIONS[], LANGUAGE_OPTIONS[], S_OPTIONS[],
+    MODEL_OPTIONS[], MODEL_TAIL_OPTIONS[], REGISTER_OPTIONS[], SEGMENT_NAME_OPTIONS[], FAR_DATA_OPTIONS[],
+    FAST_MODEL_OPTIONS[], F_OPTIONS[], MEMBER_POINTER_OPTIONS[], VTABLE_TABLE[], DEBUG_OPTIONS[],
+    TEMPLATE_OPTIONS[], J_OPTIONS[], MEMORY_OPTIONS[];
+
+
+struct Option OPTIONS[] = {
+    { 'A', PHASE_OUTPUT, HANDLE_SUBTABLE, LANGUAGE_OPTIONS, 0 },
+    { 'f', PHASE_OUTPUT, IGNORE_OPTION, 0, 0 },
+    { 'm', PHASE_SOURCE, HANDLE_SUBTABLE, MODEL_OPTIONS, 0 },
+    { 'r', PHASE_OUTPUT, HANDLE_SUBTABLE, REGISTER_OPTIONS, 0 },
+    { 'z', PHASE_OUTPUT, HANDLE_SUBTABLE, SEGMENT_NAME_OPTIONS, 0 },
+    { '1', PHASE_OUTPUT, SET_FLAG, &TARGET_CPU, 0 },
+    { '2', PHASE_OUTPUT, SET_VALUE, &TARGET_CPU, 2 },
+    { 'C', PHASE_OUTPUT, SET_FLAG, &NESTED_COMMENTS, 0 },
+    { 'G', PHASE_OUTPUT, SET_FLAG, &OPTIMIZE_SPEED, 0 },
+    { 'K', PHASE_OUTPUT, SET_FLAG, &UNSIGNED_CHAR, 0 },
+    { 'N', PHASE_OUTPUT, SET_FLAG, &OPTION_STACK_CHECK, 0 },
+    { 'O', PHASE_OUTPUT, IGNORE_OPTIMIZATION, 0, 0 },
+    { 'Z', PHASE_OUTPUT, SET_FLAG, &SUPPRESS_RELOADS, 0 },
+    { 'a', PHASE_OUTPUT, SET_FLAG, &OPTION_ALIGN, 0 },
+    { 'b', PHASE_OUTPUT, SET_FLAG, &ENUMS_ARE_INT, 0 },
+    { 'd', PHASE_OUTPUT, SET_FLAG, &MERGE_STRINGS, 0 },
+    { 'k', PHASE_OUTPUT, SET_FLAG, &STANDARD_FRAME, 0 },
+    { 'p', PHASE_OUTPUT, HANDLE_SUBTABLE, CALL_OPTIONS, 0 },
+    { 'u', PHASE_SOURCE, SET_FLAG, &OPTION_UNDERSCORES, 0 },
+    { 'v', PHASE_OUTPUT, HANDLE_SUBTABLE, DEBUG_OPTIONS, 0 },
+    { 'y', PHASE_OUTPUT, SET_FLAG, &OPTION_LINE_NUMBERS, 0 },
+    { 'n', PHASE_SOURCE, SET_TEXT, &OPTION_OUTPUT_DIR, 0 },
+    { 'o', PHASE_SOURCE, SET_TEXT, &OPTION_OUTPUT_NAME, 0 },
+    { 'g', PHASE_OUTPUT, SET_BYTE_NUMBER, &MAX_WARNINGS, 255 },
+    { 'i', PHASE_SOURCE, SET_BYTE_NUMBER, &NAME_LIMIT, 32 },
+    { 'j', PHASE_OUTPUT, SET_BYTE_NUMBER, &MAX_ERRORS, 255 },
+    { 'w', PHASE_OUTPUT, SET_WARNINGS, 0, 0 },
+    { 'Y', PHASE_SOURCE, SET_VALUE, &WINDOWS_OPTION_GIVEN, 0 },
+    { 'Y', PHASE_SOURCE, SET_VALUE, &WINDOWS_MODE, WIN_NONE },
+    { 'Y', PHASE_SOURCE, HANDLE_SUBTABLE, OVERLAY_OPTIONS, 0 },
+    { 't', PHASE_OUTPUT, HANDLE_SUBTABLE, TARGET_OPTIONS, 0 },
+    { 'B', PHASE_NONE, SET_FLAG, &COMPILE_VIA_ASSEMBLY, 0 },
+    { 'y', PHASE_NONE, SET_FLAG, &LINKER_SWITCH('l'), 0 },
+    { 'E', PHASE_NONE, SET_TEXT, &ASSEMBLER_NAME, 0 },
+    { 'M', PHASE_NONE, SET_FLAG, &OPTION_LINK_MAP, 1 },
+    { 'M', PHASE_NONE, SET_FLAG, &LINKER_SWITCH('m'), 0 },
+    { 'M', PHASE_NONE, SET_NEGATED_FLAG, &LINKER_SWITCH('x'), 0 },
+    { 'c', PHASE_NONE, SET_FLAG, &SKIP_LINK, 0 },
+    { 'e', PHASE_NONE, SET_TEXT, &EXE_NAME, 0 },
+    { 'D', PHASE_NONE, DEFINE_MACROS, 0, 0 },
+    { 'I', PHASE_NONE, ADD_INCLUDE_DIRECTORIES, 0, 0 },
+    { 'L', PHASE_NONE, ADD_LIBRARY_DIRECTORIES, 0, 0 },
+    { 'U', PHASE_NONE, UNDEFINE_MACRO, 0, 0 },
+    { 'l', PHASE_NONE, IGNORE_LINKER_OPTION, 0, 0 },
+    { 'T', PHASE_NONE, IGNORE_TASM_OPTION, 0, 0 },
+    { 'h', PHASE_OUTPUT, SET_FLAG, &HUGE_POINTER_CALLS, 0 },
+    { 'S', PHASE_NONE, HANDLE_SUBTABLE, S_OPTIONS, 0 },
+    { 'P', PHASE_NONE, SET_FLAG, &OPTION_LINE_INFO, 0 },
+    { 'X', PHASE_NONE, SET_FLAG, &OPTION_NO_AUTODEPEND, 0 },
+    { 'V', PHASE_OUTPUT, HANDLE_SUBTABLE, VTABLE_TABLE, 0 },
+    { 'J', PHASE_OUTPUT, HANDLE_SUBTABLE, J_OPTIONS, 0 },
+    { 'H', PHASE_NONE, IGNORE_OPTION, 0, 0 },
+    { 'Q', PHASE_NONE, HANDLE_SUBTABLE, MEMORY_OPTIONS, 0 },
+    { 'W', PHASE_SOURCE, HANDLE_SUBTABLE, WINDOWS_OPTIONS, 0 },
+    { 'F', PHASE_NONE, HANDLE_SUBTABLE, F_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -tD */
+struct Option DOS_PROGRAM_OPTIONS[] = {
+    { ANY_LETTER, PHASE_SOURCE, SET_VALUE, &WINDOWS_MODE, WIN_NONE },
+    { ANY_LETTER, PHASE_SOURCE, SET_VALUE, &LINKER_SWITCH('w'), 0 },
+    { 0, PHASE_SOURCE, SET_VALUE, &LINKER_SWITCH('t'), 0 },
+    { 'e', PHASE_SOURCE, SET_VALUE, &LINKER_SWITCH('t'), 0 },
+    { 'c', PHASE_SOURCE, SET_VALUE, &LINKER_SWITCH('t'), 1 },
+    { 0 }
+};
+
+/* -t */
+struct Option TARGET_OPTIONS[] = {
+    { 'W', PHASE_SOURCE, HANDLE_SUBTABLE, WINDOWS_OPTIONS, 0 },
+    { 'D', PHASE_SOURCE, HANDLE_SUBTABLE, DOS_PROGRAM_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -WDs */
+struct Option SMART_DLL_OPTIONS[] = {
+    { ANY_LETTER, PHASE_OUTPUT, SET_VALUE, &SMART_DLL_OPTION, 1 },
+    { 'E', PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_DLL_EXPLICIT },
+    { 0, PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_DLL },
+    { 0 }
+};
+
+/* -WD */
+struct Option DLL_OPTIONS[] = {
+    { ANY_LETTER, PHASE_OUTPUT, SET_VALUE, &DS_IS_NOT_SS, 1 },
+    { 0, PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_DLL },
+    { 'E', PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_DLL_EXPLICIT },
+    { 's', PHASE_OUTPUT, HANDLE_SUBTABLE, SMART_DLL_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -WE */
+struct Option EXPLICIT_EXPORT_OPTIONS[] = {
+    { 0, PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_EXPLICIT },
+    { 'D', PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_DLL_EXPLICIT },
+    { 0 }
+};
+
+/* -W, and -tW */
+struct Option WINDOWS_OPTIONS[] = {
+    { ANY_LETTER, PHASE_OUTPUT, SET_VALUE, &OPTION_OVERLAY_CODE, 0 },
+    { ANY_LETTER, PHASE_OUTPUT, SET_VALUE, &WINDOWS_OPTION_GIVEN, 1 },
+    { 0, PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_EXPORT_ALL },
+    { '-', PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_NONE },
+    { '-', PHASE_OUTPUT, SET_VALUE, &WINDOWS_OPTION_GIVEN, 0 },
+    { 'S', PHASE_OUTPUT, SET_VALUE, &WINDOWS_MODE, WIN_SMART },
+    { 'D', PHASE_OUTPUT, HANDLE_SUBTABLE, DLL_OPTIONS, 0 },
+    { 'E', PHASE_OUTPUT, HANDLE_SUBTABLE, EXPLICIT_EXPORT_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -p */
+struct Option CALL_OPTIONS[] = {
+    { 0, PHASE_OUTPUT, SET_VALUE, &CALLING_CONVENTION, CALL_PASCAL },
+    { '-', PHASE_OUTPUT, SET_VALUE, &CALLING_CONVENTION, CALL_CDECL },
+    { 'r', PHASE_OUTPUT, SET_VALUE, &CALLING_CONVENTION, CALL_FASTCALL },
+    { 0 }
+};
+
+/* -Y */
+struct Option OVERLAY_OPTIONS[] = {
+    { 0, PHASE_SOURCE, SET_VALUE, &OPTION_OVERLAY_CODE, 1 },
+    { '-', PHASE_SOURCE, SET_VALUE, &OPTION_OVERLAY_CODE, 0 },
+    { 'f', PHASE_SOURCE, SET_VALUE, &OPTION_OVERLAY_CODE, 1 },
+    { 'n', PHASE_SOURCE, SET_VALUE, &OPTION_OVERLAY_CODE, 2 },
+    { 'o', PHASE_SOURCE, SET_FLAG, &OVERLAID_PROGRAM, 0 },
+    { 0 }
+};
+
+/* -A */
+struct Option LANGUAGE_OPTIONS[] = {
+    { 0, PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_ANSI },
+    { '+', PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_ANSI },
+    { 'K', PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_KR },
+    { 'T', PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_BORLAND },
+    { 'U', PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_UNIX },
+    { '-', PHASE_OUTPUT, SET_VALUE, &LANGUAGE, LANG_BORLAND },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &LANGUAGE, 0 },
+    { 0 }
+};
+
+/* -S */
+struct Option S_OPTIONS[] = {
+    { 0, PHASE_NONE, SET_VALUE, &OPTION_LINE_INFO, 1 },
+    { '-', PHASE_NONE, SET_VALUE, &OPTION_LINE_INFO, 0 },
+    { 'c', PHASE_NONE, SET_FLAG, &OPTION_S_C, 0 },
+    { 0 }
+};
+
+/* -m */
+struct Option MODEL_OPTIONS[] = {
+    { 'c', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_COMPACT },
+    { 'h', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_HUGE },
+    { 'l', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_LARGE },
+    { 'm', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_MEDIUM },
+    { 's', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_SMALL },
+    { 't', PHASE_SOURCE, SET_VALUE, &MEMORY_MODEL, MODEL_TINY },
+    { 't', PHASE_SOURCE, HANDLE_SUBTABLE, MODEL_TAIL_OPTIONS, 0 },
+    { 'm', PHASE_SOURCE, HANDLE_SUBTABLE, MODEL_TAIL_OPTIONS, 0 },
+    { 's', PHASE_SOURCE, HANDLE_SUBTABLE, MODEL_TAIL_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -ms, -mm and -mt: DS is not SS after ! */
+struct Option MODEL_TAIL_OPTIONS[] = {
+    { 0, PHASE_SOURCE, IGNORE_OPTION, 0, 0 },
+    { '!', PHASE_SOURCE, SET_FLAG, &DS_IS_NOT_SS, 0 },
+    { 0 }
+};
+
+/* -r */
+struct Option REGISTER_OPTIONS[] = {
+    { 'd', PHASE_OUTPUT, SET_VALUE, &REGISTER_VARIABLES, 2 },
+    { '-', PHASE_OUTPUT, SET_VALUE, &REGISTER_VARIABLES, 0 },
+    { '+', PHASE_OUTPUT, SET_VALUE, &REGISTER_VARIABLES, 1 },
+    { 0, PHASE_OUTPUT, SET_VALUE, &REGISTER_VARIABLES, 1 },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &REGISTER_VARIABLES, 0 },
+    { 0 }
+};
+
+/* -z */
+struct Option SEGMENT_NAME_OPTIONS[] = {
+    { 'D', PHASE_SOURCE, SET_TEXT, &BSS_SEGMENT_OPTION, 0 },
+    { 'G', PHASE_SOURCE, SET_TEXT, &BSS_GROUP_OPTION, 0 },
+    { 'B', PHASE_SOURCE, SET_TEXT, &BSS_CLASS_OPTION, 0 },
+    { 'C', PHASE_SOURCE, SET_TEXT, &CODE_SEGMENT_OPTION, 0 },
+    { 'P', PHASE_SOURCE, SET_TEXT, &CODE_GROUP_OPTION, 0 },
+    { 'A', PHASE_SOURCE, SET_TEXT, &CODE_CLASS_OPTION, 0 },
+    { 'R', PHASE_SOURCE, SET_TEXT, &DATA_SEGMENT_OPTION, 0 },
+    { 'S', PHASE_SOURCE, SET_TEXT, &DATA_GROUP_OPTION, 0 },
+    { 'T', PHASE_SOURCE, SET_TEXT, &DATA_CLASS_OPTION, 0 },
+    { 'E', PHASE_OUTPUT, SET_TEXT, &FAR_SEGMENT_OPTION, 0 },
+    { 'H', PHASE_OUTPUT, SET_TEXT, &FAR_GROUP_OPTION, 0 },
+    { 'F', PHASE_OUTPUT, SET_TEXT, &FAR_CLASS_OPTION, 0 },
+    { 'V', PHASE_SOURCE, SET_TEXT, &VTABLE_SEGMENT_OPTION, 0 },
+    { 'W', PHASE_SOURCE, SET_TEXT, &VTABLE_CLASS_OPTION, 0 },
+    { 0 }
+};
+
+/* -Ff */
+struct Option FAR_DATA_OPTIONS[] = {
+    { '-', PHASE_NONE, SET_VALUE, &AUTO_FAR_DATA, 0 },
+    { 0, PHASE_NONE, SET_VALUE, &AUTO_FAR_DATA, 1 },
+    { '=', PHASE_NONE, SET_NUMBER, &FAR_DATA_THRESHOLD, 0xFFFF },
+    { 0 }
+};
+
+/* -Fm: all of -Fc, -Ff and -Fs */
+struct Option FAST_MODEL_OPTIONS[] = {
+    { '-', PHASE_NONE, SET_VALUE, &COMDEF_VARIABLES, 0 },
+    { '-', PHASE_NONE, SET_VALUE, &SS_EQUALS_DS, 0 },
+    { '-', PHASE_NONE, SET_VALUE, &AUTO_FAR_DATA, 0 },
+    { 0, PHASE_NONE, SET_VALUE, &COMDEF_VARIABLES, 1 },
+    { 0, PHASE_NONE, SET_VALUE, &SS_EQUALS_DS, 1 },
+    { 0, PHASE_NONE, SET_VALUE, &AUTO_FAR_DATA, 1 },
+    { 0 }
+};
+
+/* -F */
+struct Option F_OPTIONS[] = {
+    { 'c', PHASE_NONE, SET_FLAG, &COMDEF_VARIABLES, 0 },
+    { 's', PHASE_NONE, SET_FLAG, &SS_EQUALS_DS, 0 },
+    { 'f', PHASE_NONE, SET_VALUE, &AUTO_FAR_DATA, 1 },
+    { 'f', PHASE_NONE, HANDLE_SUBTABLE, FAR_DATA_OPTIONS, 0 },
+    { 'm', PHASE_NONE, HANDLE_SUBTABLE, FAST_MODEL_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -Vm */
+struct Option MEMBER_POINTER_OPTIONS[] = {
+    { 'd', PHASE_OUTPUT, SET_VALUE, &MEMBER_POINTERS, 0 },
+    { 's', PHASE_OUTPUT, SET_VALUE, &MEMBER_POINTERS, 1 },
+    { 'm', PHASE_OUTPUT, SET_VALUE, &MEMBER_POINTERS, 2 },
+    { 'v', PHASE_OUTPUT, SET_VALUE, &MEMBER_POINTERS, 3 },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &MEMBER_POINTERS, 0 },
+    { 'p', PHASE_OUTPUT, SET_FLAG, &EXACT_MEMBER_POINTERS, 0 },
+    { 0 }
+};
+
+/* -V */
+struct Option VTABLE_TABLE[] = {
+    { 0, PHASE_NONE, SET_VALUE, &VTABLE_MODE, 3 },
+    { '0', PHASE_NONE, SET_VALUE, &VTABLE_MODE, 1 },
+    { '1', PHASE_NONE, SET_VALUE, &VTABLE_MODE, 2 },
+    { 's', PHASE_NONE, SET_VALUE, &VTABLE_MODE, 0 },
+    { 'f', PHASE_NONE, SET_FLAG, &FAR_VTABLES, 0 },
+    { 'v', PHASE_OUTPUT, SET_FLAG, &DEEP_VIRTUAL_BASES, 0 },
+    { 'b', PHASE_OUTPUT, SET_FLAG, &THIS_SIZED_BASES, 0 },
+    { 'p', PHASE_OUTPUT, SET_FLAG, &PASCAL_THIS_FIRST, 0 },
+    { 'c', PHASE_OUTPUT, SET_FLAG, &NO_HIDDEN_MEMBERS, 0 },
+    { 'a', PHASE_OUTPUT, SET_FLAG, &CLASS_ARGUMENTS_BY_ADDRESS, 0 },
+    { 't', PHASE_OUTPUT, SET_FLAG, &VTABLE_POINTER_LAST, 0 },
+    { 'm', PHASE_OUTPUT, HANDLE_SUBTABLE, MEMBER_POINTER_OPTIONS, 0 },
+    { 'o', PHASE_OUTPUT, SET_VTABLE_FLAGS, 0, 0 },
+    { 0 }
+};
+
+/* -v */
+struct Option DEBUG_OPTIONS[] = {
+    { 0, PHASE_OUTPUT, SET_VALUE, &OPTION_DEBUG, 1 },
+    { '-', PHASE_OUTPUT, SET_VALUE, &OPTION_DEBUG, 0 },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &OPTION_DEBUG, 0 },
+    { 0, PHASE_OUTPUT, SET_VALUE, &EXPAND_INLINES, 0 },
+    { '-', PHASE_OUTPUT, SET_VALUE, &EXPAND_INLINES, 1 },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &EXPAND_INLINES, 0 },
+    { 'i', PHASE_OUTPUT, SET_FLAG, &EXPAND_INLINES, 0 },
+    { '-', PHASE_NONE, SET_VALUE, &LINKER_SWITCH('v'), 0 },
+    { 0, PHASE_NONE, SET_VALUE, &LINKER_SWITCH('v'), 1 },
+    { 0 }
+};
+
+/* -Jg */
+struct Option TEMPLATE_OPTIONS[] = {
+    { 0, PHASE_OUTPUT, SET_VALUE, &TEMPLATE_MODE, 0 },
+    { 'd', PHASE_OUTPUT, SET_VALUE, &TEMPLATE_MODE, 1 },
+    { 'x', PHASE_OUTPUT, SET_VALUE, &TEMPLATE_MODE, 2 },
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &TEMPLATE_MODE, 0 },
+    { 0 }
+};
+
+/* -J */
+struct Option J_OPTIONS[] = {
+    { 'g', PHASE_OUTPUT, HANDLE_SUBTABLE, TEMPLATE_OPTIONS, 0 },
+    { 0 }
+};
+
+/* -Q */
+struct Option MEMORY_OPTIONS[] = {
+    { 'e', PHASE_NONE, SET_EMS_LIMIT, 0, 0 },
+    { 'x', PHASE_NONE, SET_EXT_MEMORY_LIMIT, 0, 0 },
+    { 's', PHASE_NONE, SET_FLAG, &OPTION_Q_S, 0 },
+    { 0 }
+};
+
+/* forgets what is known from an earlier file */
+void far pascal CLEAR_FILE_STATE(void)
+{
+    RTL_MEMSET(NUMBER_TEXT, 0, 0x1033);
+    RTL_MEMSET(MEMBER_STATE, 0, 0x37);
+    RTL_MEMSET(&LAST_DECLARATION, 0, 30);
+    RTL_MEMSET(&DECLARATION, 0, 30);
+    RTL_MEMSET(&FRIEND_COUNT, 0, 8);    /* and the seven bytes after it in DECL.H */
+}
+
+static void near pascal OPEN_FILE(char far *name)
+{
+    CLEAR_FILE_STATE();
+    INIT_TYPES();
+    INIT_EXPR_POOL();
+    INIT_WORDS();
+    INIT_BACKEND();
+    WARNINGS_OFF = WARNING_COUNT = ERROR_COUNT = 0;
+    RESET_WARNINGS_TO_DEFAULT();
+    INIT_PRECOMPILED_HEADER();
+    INIT_INPUT();
+    MAIN_FILE = MESSAGE_FILE = HEAP_ALLOC(STRING_LENGTH(name) + 1);
+    STRING_COPY(MESSAGE_FILE, name);
+    SOURCE_NAMES = 0;
+    if (!OPEN_INPUT_FILE(name))
+        REPORT_FATAL(MSG_CANNOT_OPEN_INPUT, name);
+    SESSION_PHASE = PHASE_SOURCE;
+    RECORD_SOURCE_NAME();
+    DEFINE_OPTION_MACROS();
+}
+
+/* returns 2 when there was an error, otherwise 0. The options that the file changes are put back. */
+int far pascal COMPILE_ONE_FILE(char far *name)
+{
+    register int result;
+
+    FNSPLIT(name, 0, 0, 0, NUMBER_TEXT);
+    CPLUSPLUS = CPP_OPTION & 1;
+    FORGET_TRACKED_BLOCKS();
+    FILE_JOB = YOMNEWJOB();
+    FILE_JOB2 = YOMNEWJOB();
+    SAVED_OPTION_BLOCK = OPTION_BLOCK;
+    HUGE_POINTER_CALLS |= WINDOWS_MODE;
+    result = SET_JUMP(COMPILE_JMPBUF);
+    if (result) {
+        if (FILE_INPUT)
+            while (POP_INPUT(1))
+                ;
+        END_COMPILE(1);
+        result = 2;
+    } else {
+        OPEN_FILE(name);
+        PREPROCESS_FILE();
+        if (ERROR_COUNT == 0)
+            BEGIN_OUTPUT();
+        END_COMPILE(ERROR_COUNT);
+        if (ERROR_COUNT)
+            result = 2;
+        else
+            result = 0;
+    }
+    SESSION_PHASE = PHASE_NONE;
+    OPTION_BLOCK = SAVED_OPTION_BLOCK;
+    MESSAGE_FILE = 0;
+    CURRENT_LINE = 0;
+    return result;
+}
+
+void far pascal ABANDON_FILE(int result)
+{
+    LONG_JUMP(COMPILE_JMPBUF, result);
+}
+
+/* opens the output file, once */
+void far pascal BEGIN_OUTPUT(void)
+{
+    if (SESSION_PHASE != PHASE_OUTPUT) {
+        SESSION_PHASE = PHASE_OUTPUT;
+        DEFINE_STANDARD_MACROS(SOURCE_NAMES->text);
+    }
+}
+
+/* the same, when NUMBER_TEXT is in use */
+void far pascal BEGIN_OUTPUT_IN_TOKEN(void)
+{
+    char saved[34];
+
+    if (SESSION_PHASE != PHASE_OUTPUT) {
+        STRING_COPY(saved, NUMBER_TEXT);
+        BEGIN_OUTPUT();
+        STRING_COPY(NUMBER_TEXT, saved);
+    }
+}
+
+void far pascal RESET_WARNINGS_TO_DEFAULT(void)
+{
+    register unsigned i;
+
+    for (i = 0; i <= LAST_WARNING; i++)
+        WARNING_ENABLED[i] = WARNINGS[i].on;
+}
+
+void far pascal SAVE_WARNINGS_AS_DEFAULT(void)
+{
+    register unsigned i;
+
+    for (i = 0; i <= LAST_WARNING; i++)
+        WARNINGS[i].on = WARNING_ENABLED[i];
+}
+
+/* returns 0 when the option is wrong. pass is PASS_...; an option that is not for this pass is right */
+int far pascal APPLY_OPTION(char far *option, int pass)
+{
+    if (*option == 'I' || *option == 'L') {
+        if (pass == PASS_OTHERS)
+            return 1;
+    } else if (pass == PASS_DIRECTORIES)
+        return 1;
+    return APPLY_FROM_TABLE(OPTIONS, option);
+}
+
+/* calls the function of every row for the first letter of the option */
+static int near pascal APPLY_FROM_TABLE(struct Option near *option, char far *text)
+{
+    int found = 0;
+
+    while (option->handler) {
+        if ((option->letter == *text || option->letter == ANY_LETTER) && option->last_phase >= SESSION_PHASE) {
+            if (!option->handler(option, text + 1))
+                return 0;
+            found = 1;
+        }
+        option++;
+    }
+    return found;
+}
+
+/* "x" and "x+" are 1, "x-" is 0; "x." is as it was before the file */
+static int near pascal SET_FLAG(register struct Option near *option, char far *text)
+{
+    register int offset;
+
+    switch (*text) {
+    case '-':
+        *(byte near *) option->variable = 0;
+        break;
+    case 0:
+    case '+':
+        *(byte near *) option->variable = 1;
+        break;
+    case '.':
+        if (SESSION_PHASE == PHASE_NONE)
+            return 0;
+        offset = (unsigned) option->variable - (unsigned) &FIRST_OPTION;
+        *(byte near *) option->variable = SAVED_OPTIONS[offset];
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+static int near pascal SET_NEGATED_FLAG(struct Option near *option, char far *text)
+{
+    switch (*text) {
+    case '-':
+        *(byte near *) option->variable = 1;
+        break;
+    case 0:
+    case '+':
+        *(byte near *) option->variable = 0;
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* -w, -w-: all warnings; -wxxx, -w-xxx: one. With "." they are what they are by default. */
+static int near pascal SET_WARNINGS(struct Option near *option, char far *text)
+{
+    struct Warning far *warning;
+    int on;
+    char first;
+    register int i;
+
+    first = *text;
+    if (*text == '-') {
+        on = 0;
+        text++;
+    } else if (*text == '.') {
+        if (SESSION_PHASE == PHASE_NONE)
+            return 0;
+        text++;
+    } else {
+        if (*text == '+')
+            text++;
+        on = 1;
+    }
+    if (*text == 0) {
+        if (first == '.')
+            RESET_WARNINGS_TO_DEFAULT();
+        else
+            for (i = 0, warning = WARNINGS; warning->letters[0]; warning++, i++)
+                WARNING_ENABLED[i] = on;
+    } else
+        for (i = 0, warning = WARNINGS; warning->letters[0]; warning++, i++)
+            if (text[0] == warning->letters[0] && text[1] == warning->letters[1] && text[2] == warning->letters[2])
+                WARNING_ENABLED[i] = first == '.' ? warning->on : on;
+    return 1;
+}
+
+/* "x.": what the option was before the file */
+static int near pascal KEEP_VALUE(register struct Option near *option, char far *text)
+{
+    register int offset;
+
+    if (SESSION_PHASE == PHASE_NONE)
+        return 0;
+    offset = (unsigned) option->variable - (unsigned) &FIRST_OPTION;
+    *(byte near *) option->variable = SAVED_OPTIONS[offset];
+    return 1;
+}
+
+/* the variable is a table for the next letter */
+static int near pascal HANDLE_SUBTABLE(struct Option near *option, char far *text)
+{
+    return APPLY_FROM_TABLE(option->variable, text);
+}
+
+static int near pascal SET_VALUE(struct Option near *option, char far *text)
+{
+    *(byte near *) option->variable = option->value;
+    return 1;
+}
+
+static int near pascal IGNORE_OPTION(struct Option near *option, char far *text)
+{
+    return 1;
+}
+
+static int near pascal SET_TEXT(struct Option near *option, char far *text)
+{
+    char far *copy;
+
+    copy = MALLOC(STRING_LENGTH(text) + 1);
+    STRING_COPY(copy, text);
+    *(char far *near *) option->variable = copy;
+    return 1;
+}
+
+/* a number from 0 to the value of the row */
+static int near pascal SET_BYTE_NUMBER(struct Option near *option, char far *text)
+{
+    unsigned number;
+
+    if (!(CHAR_TYPES[*text] & CT_DIGIT))
+        return 0;
+    number = RTL_ATOL(text);
+    if (option->value < number)
+        return 0;
+    *(byte near *) option->variable = RTL_ATOL(text);
+    return 1;
+}
+
+static int near pascal SET_NUMBER(struct Option near *option, char far *text)
+{
+    unsigned number;
+
+    if (!(CHAR_TYPES[*text] & CT_DIGIT))
+        return 0;
+    number = RTL_ATOL(text);
+    if (option->value < number)
+        return 0;
+    *(unsigned near *) option->variable = RTL_ATOL(text);
+    return 1;
+}
+
+static int near pascal IGNORE_OPTIMIZATION(struct Option near *option, char far *text)
+{
+    return 1;
+}
+
+static int near pascal IGNORE_TASM_OPTION(struct Option near *option, char far *text)
+{
+    return 1;
+}
+
+/* -Vo: all the small options of -V */
+static int near pascal SET_VTABLE_FLAGS(struct Option near *option, char far *text)
+{
+    int on;
+
+    switch (*text) {
+    case '-':
+        on = 0;
+        break;
+    case 0:
+    case '+':
+        on = 1;
+        break;
+    case '.':
+        DEEP_VIRTUAL_BASES = SAVED_VTABLE_OPTIONS[0];
+        THIS_SIZED_BASES = SAVED_VTABLE_OPTIONS[1];
+        CLASS_ARGUMENTS_BY_ADDRESS = SAVED_VTABLE_OPTIONS[4];
+        PASCAL_THIS_FIRST = SAVED_VTABLE_OPTIONS[2];
+        VTABLE_POINTER_LAST = SAVED_VTABLE_OPTIONS[5];
+        NO_HIDDEN_MEMBERS = SAVED_VTABLE_OPTIONS[3];
+        goto done;
+    default:
+        return 0;
+    }
+    DEEP_VIRTUAL_BASES = THIS_SIZED_BASES = CLASS_ARGUMENTS_BY_ADDRESS = PASCAL_THIS_FIRST = VTABLE_POINTER_LAST = NO_HIDDEN_MEMBERS = on;
+done:
+    return 1;
+}
+
+/* BCC's -P: C++ always, with the extension of files that are given without one. No row of CPP.EXE uses it. */
+static int near pascal SET_CPP_OPTION(struct Option near *option, char far *text)
+{
+    register char near *end;
+
+    CPP_OPTION = 1;
+    STRING_COPY(DEFAULT_EXTENSION, ".cpp");
+    if (*text == 0)
+        return 1;
+    if (*text == '-') {
+        CPP_OPTION = 0;
+        text++;
+        if (*text == 0)
+            return 1;
+    }
+    if (*text == '.')
+        text++;
+    end = DEFAULT_EXTENSION + 1;
+    while (*text) {
+        if (end < DEFAULT_EXTENSION + 4)
+            *end++ = *text;
+        text++;
+    }
+    if (end == DEFAULT_EXTENSION + 1)
+        end--;                          /* no extension, and no dot either */
+    *end = 0;
+    return 1;
+}
+
+static int near pascal IGNORE_LINKER_OPTION(struct Option near *option, char far *text)
+{
+    return 1;
+}
+
+/* -D name=value;name=value. A \ takes the meaning from the character after it */
+static int near pascal DEFINE_MACROS(struct Option near *option, char far *text)
+{
+    char far *name;
+    char far *value;
+    char far *end;
+
+    end = text;
+    while (*end) {
+        do {
+            if (*end == ';') {
+                *end = 0;
+                end++;
+                break;
+            }
+            if (*end == '\\' && end[1])
+                end += 2;
+            else
+                end++;
+        } while (*end);
+        value = "";
+        name = text;
+        while (*text) {
+            if (*text == '=') {
+                *text = 0;
+                text++;
+                value = text;
+                break;
+            }
+            text++;
+        }
+        ADD_DEFINITION(name, value);
+        text = end;
+    }
+    return 1;
+}
+
+static int near pascal UNDEFINE_MACRO(struct Option near *option, char far *text)
+{
+    REMOVE_DEFINITION(text);
+    return 1;
+}
+
+static int near pascal ADD_INCLUDE_DIRECTORIES(struct Option near *option, char far *text)
+{
+    ADD_DIRECTORIES(text, &INCLUDE_DIRECTORIES);
+    INCLUDE_GIVEN = "g";
+    return 1;
+}
+
+static int near pascal ADD_LIBRARY_DIRECTORIES(struct Option near *option, char far *text)
+{
+    ADD_DIRECTORIES(text, &LIBRARY_DIRECTORIES);
+    return 1;
+}
+
+/* puts the directories, which ; separates, in front of the list: REVERSE_DIRECTORY_LISTS brings them into order */
+static void near pascal ADD_DIRECTORIES(char far *text, struct Directory far *far *list)
+{
+    struct Directory far *directory;
+    char far *end;
+
+    end = text;
+    while (*text) {
+        while (*end && *end != ';')
+            end++;
+        if (*end) {
+            *end = 0;
+            end++;
+        }
+        directory = MALLOC(sizeof(struct Directory));
+        directory->path = COPY_DIRECTORY(text);
+        directory->next = *list;
+        *list = directory;
+        text = end;
+    }
+}
+
+/* -Qe: all the EMS memory; -Qe-: none; -Qe=n: n kilobytes */
+static int near pascal SET_EMS_LIMIT(struct Option near *option, char far *text)
+{
+    long size;
+
+    switch (*text) {
+    case '-':
+        OPTION_EMS_PAGES = -1;
+        break;
+    case 0:
+        OPTION_EMS_PAGES = 0;
+        break;
+    case '=':
+        text++;
+        if (CHAR_TYPES[*text] & CT_DIGIT) {
+            size = RTL_ATOL(text);
+            if (size)
+                OPTION_EMS_PAGES = (size + 15) / 16;
+            else
+                OPTION_EMS_PAGES = -1;
+        } else
+            return 0;
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* -Qx is read before the memory is set up, in MEMORY.C, and only on the command line */
+static int near pascal SET_EXT_MEMORY_LIMIT(struct Option near *option, char far *text)
+{
+    return ON_COMMAND_LINE ? 1 : 0;
+}
+
+static void near pascal ADD_DEFINITION(char far *name, char far *value)
+{
+    struct Definition far *definition;
+    char far *text;
+    char far *other;
+
+    for (definition = DEFINITIONS; definition; definition = definition->next) {
+        if (STRING_COMPARE(name, definition->name) == 0) {
+            text = definition->name;
+            text += STRING_LENGTH(text) + 1;
+            other = value;
+            while (*text == *other) {
+                text++;
+                other++;
+            }
+            if (*text == CHAR_SEPARATOR && text[1] == 0 && *other == 0)
+                return;
+            REPORT_WARNING(MSG_REDEFINED, name);
+            return;
+        }
+    }
+    definition = MALLOC(STRING_LENGTH(name) + STRING_LENGTH(value) + 7);
+    text = definition->name;
+    STRING_COPY(text, name);
+    text += STRING_LENGTH(text) + 1;
+    STRING_COPY(text, value);
+    text += STRING_LENGTH(text);
+    *text++ = CHAR_SEPARATOR;
+    *text = 0;
+    if (DEFINITIONS)
+        LAST_DEFINITION->next = definition;
+    else
+        DEFINITIONS = definition;
+    LAST_DEFINITION = definition;
+    definition->next = 0;
+}
+
+static void near pascal REMOVE_DEFINITION(char far *name)
+{
+    struct Definition far *definition;
+    struct Definition far *before = 0;
+
+    for (definition = DEFINITIONS; definition; definition = definition->next) {
+        if (STRING_COMPARE(name, definition->name) == 0) {
+            if (before)
+                before->next = definition->next;
+            else
+                DEFINITIONS = definition->next;
+            break;
+        }
+        before = definition;
+    }
+}
+
+static void near pascal DEFINE_OPTION_MACROS(void)
+{
+    struct Definition far *definition;
+    char far *name;
+
+    for (definition = DEFINITIONS; definition; definition = definition->next) {
+        name = definition->name;
+        DEFINE_MACRO(name, name + STRING_LENGTH(name) + 1);
+    }
+}
+
+void far pascal REVERSE_DIRECTORY_LISTS(void)
+{
+    struct Directory far *directory;
+    struct Directory far *next;
+
+    directory = INCLUDE_DIRECTORIES;
+    INCLUDE_DIRECTORIES = 0;
+    while (directory) {
+        next = directory->next;
+        directory->next = INCLUDE_DIRECTORIES;
+        INCLUDE_DIRECTORIES = directory;
+        directory = next;
+    }
+    directory = LIBRARY_DIRECTORIES;
+    LIBRARY_DIRECTORIES = 0;
+    while (directory) {
+        next = directory->next;
+        directory->next = LIBRARY_DIRECTORIES;
+        LIBRARY_DIRECTORIES = directory;
+        directory = next;
+    }
+}
+
+/* with a \ at the end, where one is missing */
+static char far *near pascal COPY_DIRECTORY(char far *path)
+{
+    char far *copy;
+    register int extra;
+
+    copy = path + STRING_LENGTH(path);
+    if (copy == path || copy[-1] == '/' || copy[-1] == '\\' || copy[-1] == ':')
+        extra = 0;
+    else
+        extra = 1;
+    copy = MALLOC(STRING_LENGTH(path) + extra + 1);
+    STRING_COPY(copy, path);
+    if (extra)
+        STRING_APPEND(copy, "\\");
+    return copy;
+}
+
+int far pascal OPEN_INCLUDE_FILE(char far *name)
+{
+    struct Directory far *directory;
+
+    for (directory = INCLUDE_DIRECTORIES; directory; directory = directory->next) {
+        STRING_COPY(NUMBER_TEXT, directory->path);
+        STRING_APPEND(NUMBER_TEXT, name);
+        if (OPEN_INPUT_FILE(NUMBER_TEXT))
+            return 1;
+    }
+    return 0;
+}
+
+/* FIND_NAME takes the address of the text in SI */
+#define NAME_OF(text)   (_SI = (unsigned) (text), FIND_NAME())
+
+/* makes the names of the words that are tokens, and those of the compiler itself */
+void far pascal INIT_WORDS(void)
+{
+    int cpp;
+    int count;
+    unsigned group;
+    register struct Word near *word;
+
+    RTL_MEMSET(NAME_TABLE, 0, sizeof(NAME_TABLE));
+    cpp = CPP_OPTION & 1 ? 1 : 0;
+    for (group = LANGUAGE; group <= cpp * 2 + 3; group++) {
+        word = WORD_GROUPS[group].words;
+        count = WORD_GROUPS[group].count;
+        while (count) {
+            (KEYWORDS[word->token] = NAME_OF(word->text))->token = word->token;
+            word++;
+            count--;
+        }
+    }
+    BLANK_NAME = NAME_OF(" ");
+    TEMPORARY_NAME = NAME_OF("<temp>");
+    MAIN_NAME = NAME_OF(OPTION_UNDERSCORES ? "main" : "_main");
+    TEMPLATE_NAME = NAME_OF("<template>");
+    THUNK_NAME = NAME_OF("<vcall thunk>");
+}

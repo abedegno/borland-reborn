@@ -1,0 +1,33 @@
+/* segment: 19 at 2548 */
+/* GLOBALS.C: variables of the whole program. The compiler puts the last one first; unused_... are those of parts that only BCC has. */
+#define GLOBALS_C
+#include "TREES.H"
+#include "CPP.H"
+#include "DIAG.H"
+#include "INPUT.H"
+#include "OPTIONS.H"
+#include "TOKEN.H"
+
+static char unused_1;
+byte SAVED_OPTIONS[OPTION_BLOCK_SIZE];  /* the options as they were before the file */
+int FILE_JOB2;
+byte WARNING_ENABLED[NUMBER_OF_WARNINGS];
+struct Directory far *INCLUDE_DIRECTORIES;
+struct Definition far *DEFINITIONS, far *LAST_DEFINITION;
+int COMPILE_JMPBUF[10];
+struct Directory far *LIBRARY_DIRECTORIES;
+NAME KEYWORDS[TOK_NONE];
+byte CPLUSPLUS;
+static char unused_1_2;
+int FILE_JOB;
+static char unused_1_3;
+SYMBOL STRING_SYMBOL;                   /* the strings of the program */
+static char unused_2[2];
+byte NAME_IS_PASTED, NAME_WAS_KEPT, KEEP_NEXT_NAME;     /* for SCANNER.ASM */
+int CURRENT_FILE;
+int CURRENT_LINE;
+byte MODEL_FAR_DATA, MODEL_FAR_CODE;
+static char unused_1_4;
+byte IN_DIRECTIVE;
+char NAME_BUFFER[34];
+char NUMBER_TEXT[4096];

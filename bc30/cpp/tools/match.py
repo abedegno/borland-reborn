@@ -3,13 +3,18 @@
     ../../.venv/bin/python tools/match.py FILE ...      names in src/, with or without .C
         --all           every source, one line for each
         --dis NAME      the differences in one function ("all": in every one that differs)
+        --list 7:0491   Borland's function there, with the names known so far; 7:0491-08D1 or 7 for more
         --opts "..."    these switches instead of the usual ones
         --update        put the names found into symbols.tsv, when the whole file is equal
 
+An assembler source says it with ; segment: 21 at 0000, and its switches with ; opts: ...; it is assembled by TASM 3.0.  A C source with
+/* cc: BC20 */ or /* cc: TC201 */ is compiled by Borland C++ 2.0 or Turbo C 2.01, and its opts are added to OLDER's.  C with -B among
+its own switches (/* opts: -B */) is turned into assembler by BCC, and TASM 3.0 makes the object.  Borland did that with some files:
+a conditional jump over `jmp short ...; nop`, or `push cs; call near; nop` for a function further down, is TASM's work, not BCC's.
 A source says where its code is: /* segment: 7 at 0062 */ is segment 7 of the NE file, offset 62h. Its functions must be in
 Borland's order. An address in our object must be the address in the program: for a name, the one in symbols.tsv (segment:offset,
 19 is DGROUP), or a new one that has to be the same everywhere in the file. Exit status 0 when all files are equal."""
-import argparse, collections, difflib, fcntl, os, re, shutil, struct, sys, tempfile
+import argparse, glob, collections, difflib, fcntl, os, re, shutil, struct, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from iced_x86 import Decoder, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
 
@@ -21,7 +26,10 @@ from fixups import fixups
 lm.new_version()
 BIN = os.path.join(lm.TC, 'BIN')
 OPTIONS = '-ml -2 -Y -O2 -p'
+# a source with the line /* cc: BC20 */ or /* cc: TC201 */ is for an older compiler: (its command, the switches before the source's own)
+OLDER = {'BC20': ('BCC', '-ml -2 -Y -p'), 'TC201': ('TCC', '')}
 DGROUP = 19
+DATA_IN_CODE = {21: {0x0000: 0x007E, 0x0DE6: 0x0DFE, 0x162C: 0x173E}}          # tables of the assembler, by segment: from and to
 WORK = os.path.join(R, 'build', 'match')
 SYMBOLS = os.path.join(R, 'symbols.tsv')
 
@@ -57,12 +65,12 @@ class Program:
                 if kind in (3, 5): self.called[s].add(x)
 
     def functions(self, seg, start=0, end=None):
-        d = self.code[seg]; return starts(d[:end], start, {x for x in self.called[seg]})
+        d = self.code[seg]; return starts(d[:end], start, {x for x in self.called[seg]}, DATA_IN_CODE.get(seg))
 
 
-def instructions(d, start, end):
+def instructions(d, start, end, data=None):
     """the instructions, without the tables of the switch statements"""
-    at, tables, before = start, {}, []
+    at, tables, before = start, dict(data or {}), []
     while at < end:
         if at in tables: at = tables[at]; before = []; continue
         a = Decoder(16, bytes(d[at:min(end, at + 16)]), ip=at).decode()
@@ -75,10 +83,10 @@ def instructions(d, start, end):
         before = (before + [a])[-8:]; yield a; at += a.len
 
 
-def starts(d, start=0, known=()):
+def starts(d, start=0, known=(), data=None):
     """the offsets where functions begin"""
     found, last = {start} | {x for x in known if start <= x < len(d)}, None
-    for a in instructions(d, start, len(d)):
+    for a in instructions(d, start, len(d), data):
         at = a.ip16
         if a.mnemonic == Mnemonic.CALL and a.op0_kind == OpKind.NEAR_BRANCH16 and d[at] == 0xe8 and start <= a.near_branch16 < len(d): found.add(a.near_branch16)
         if last in (Mnemonic.RET, Mnemonic.RETF, Mnemonic.JMP) and re.match(rb'\x45?\x55\x8b\xec', bytes(d[at:at + 4])): found.add(at)
@@ -86,16 +94,28 @@ def starts(d, start=0, known=()):
     return sorted(found)
 
 
+def compiler(path):
+    m = re.search(r'^/\* cc: (\w+) \*/', open(path, encoding='latin1').read(), re.M)
+    if m and m[1] not in OLDER: sys.exit('%s: no compiler %s' % (path, m[1]))
+    return m[1] if m else None
+
+
 def compile(path, options):
     """the object, or the compiler's messages"""
     name = os.path.splitext(os.path.basename(path))[0]; os.makedirs(WORK, exist_ok=True)
     out = tempfile.mkdtemp(prefix=name + '_', dir=WORK); copy = os.path.join(out, 'src'); os.makedirs(copy)
     inc, files = os.path.join(R, 'src', 'include'), []
-    for p, as_ in [(path, name + '.C')] + [(os.path.join(inc, f), f) for f in sorted(os.listdir(inc))]:
+    ext = os.path.splitext(path)[1].upper()
+    for p, as_ in [(path, name + ext)] + [(os.path.join(inc, f), f) for f in sorted(os.listdir(inc))] + [(f, os.path.basename(f)) for f in glob.glob(os.path.join(os.path.dirname(path), '*.INC'))]:
         q = os.path.join(copy, os.path.basename(p)); files.append((q, as_))
         open(q, 'wb').write(open(p, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
-    lm.padlib.dosrun(out, files, ['BCC -c %s %s.C > BCC.TXT' % (options, name)], [name + '.OBJ', 'BCC.TXT'],
-                     stage=[os.path.join(BIN, f) for f in ['BCC.EXE'] + lm.EXTENDER], timeout=90, retries=1)
+    tools = ['TASM.EXE'] if ext == '.ASM' else ['BCC.EXE', 'TASM.EXE'] + lm.EXTENDER
+    command = 'TASM %s %s.ASM > BCC.TXT' % (options, name) if ext == '.ASM' else 'BCC -c %s %s.C > BCC.TXT' % (options, name)
+    stage, older = [os.path.join(BIN, f) for f in tools], None if ext == '.ASM' else compiler(path)
+    if older:
+        command = command.replace('BCC', OLDER[older][0], 1)
+        stage = [os.path.join(os.path.dirname(lm.TC), older, 'BIN', OLDER[older][0] + '.EXE'), os.path.join(os.path.dirname(lm.TC), 'BC20', 'BIN', 'TASM.EXE')]
+    lm.padlib.dosrun(out, files, [command], [name + '.OBJ', 'BCC.TXT'], stage=stage, timeout=90, retries=1)
     result = lm.padlib.read(os.path.join(out, name + '.OBJ')), (lm.padlib.read(os.path.join(out, 'BCC.TXT')) or b'').decode('latin1')
     shutil.rmtree(out, ignore_errors=True)
     return result
@@ -113,16 +133,16 @@ class Check:
     def __init__(self, path, program, options):
         self.path, self.P = path, program; self.name = os.path.splitext(os.path.basename(path))[0]
         text = open(path, encoding='latin1').read()
-        m = re.search(r'/\* segment: (\d+) at ([0-9A-Fa-f]+) \*/', text)
+        m = re.search(r'^(?:/\*|;) segment: (\d+) at ([0-9A-Fa-f]+)', text, re.M)
         if not m: sys.exit(path + ': no line "segment: N at OFFSET"')
-        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'/\* opts: (.*?) \*/', text)
-        self.object, self.log = compile(path, options or OPTIONS + (' ' + more[1] if more else ''))
+        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); self.assembler = assembler = path.upper().endswith('.ASM')
+        self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
         if self.object: self.compare()
 
     def compare(self):
         o, P = fixups(self.object), self.P; self.o = o
-        cs = next(i for i, s in enumerate(o['segs']) if s and s[1] == 'CODE'); code = o['data'][cs]; self.code = code
+        cs = next((i for i, s in enumerate(o['segs']) if s and s[1].endswith('CODE')), None) or next(i for i, s in enumerate(o['segs']) if s and o['data'][i]); code = o['data'][cs]; self.code, self.cs = code, cs
         fx = {f['off']: f for f in o['fixups'] if f['seg'] == cs}; self.fx = fx
         ours = starts(code, 0, {x for s, x in o['pubs'].values() if s == cs} |
                       {struct.unpack_from('<H', code, f['off'])[0] + f['disp'] for f in fx.values() if f['target'] == (0, cs) and f['loc'] == 3})
@@ -130,12 +150,21 @@ class Check:
         label = {x: n for n, (s, x) in o['pubs'].items() if s == cs}
         A = [(a, b) for a, b in zip(ours, ours[1:] + [len(code)])]; B = [(a, b) for a, b in zip(theirs, theirs[1:] + [len(image)])]
         # pair them in order: equal length of the lists is the usual case, otherwise by likeness
+        if self.assembler:              # tables may stand between the instructions: the same bytes in the same places, cut at our public names
+            ours = sorted({0} | {x for s, x in o['pubs'].values() if s == cs}); theirs = [self.at + a for a in ours]; image = image[:self.at + len(code)]
+            A = [(a, b) for a, b in zip(ours, ours[1:] + [len(code)])]; B = [(self.at + a, self.at + b) for a, b in A]
         text = lambda d, l: [re.sub(r'[0-9A-F]+h|\b\d+\b', '#', FMT.format(a)) for a in instructions(d, *l)]
-        pairs, j = [], 0; BT = [text(image, b) for b in B[:len(A) + 12]]
-        for a in A:
+        pairs, j = list(zip(A, B)) if self.assembler else [], 0; BT = [] if self.assembler else [text(image, b) for b in B[:len(A) + 12]]
+        for a in [] if self.assembler else A:
             t = text(code, a); best = max(range(j, min(j + 6, len(BT))), default=None, key=lambda k: difflib.SequenceMatcher(None, t, BT[k], False).ratio() - .05 * (k - j))
             pairs.append((a, B[best] if best is not None else None)); j = best + 1 if best is not None else j
         self.functions, exact, self.end = [], True, self.at
+        self.segments_in_data(cs)
+        if self.seg == DGROUP and not len(code):       # only variables: the first segment that is not empty is the one in the line "segment:"
+            pairs, i = [], next(i for i, s in enumerate(o['segs']) if s and s[2])
+            self.learn('SEGMENT ' + o['segs'][i][0], place(self.seg, self.at)); self.end = self.at + o['segs'][i][2]
+            for n, (s, x) in o['pubs'].items():
+                if s == i: self.learn(n, place(self.seg, self.at + x))
         for (a, b), t in pairs:
             n = label.get(a, 'static_%04X' % a)
             if t is None: self.functions.append((n, a, b, None, None, False)); exact = False; continue
@@ -151,11 +180,22 @@ class Check:
         for off in sorted(f for f in self.fx if a <= f < b):
             f, k = self.fx[off], off - a; size = {3: 4, 0: 1}.get(f['loc'], 2)
             if f['loc'] == 3 and w[k - 1:k + 2] == b'\x90\x0e\xe8': w[k - 1] = 0x9a
-            elif (f['loc'] in (2, 3)) != (x + k in to) and not f['loc'] == 1: continue          # a real difference
+            elif (f['loc'] in (2, 3)) != (x + k in to) and f['loc'] not in (1, 5): continue          # a real difference
             g[k:k + size] = w[k:k + size] = bytes(size)
         for k in range(len(w)):                 # where Borland has a far address and we have none
             if x + k in to and a + k not in self.fx and len(g) > k: g[k] ^= 0xff
         return bytes(g), bytes(w[:b - a]) if len(w) >= b - a and y - x - (b - a) in (0, 1) else bytes(w)
+
+    def segments_in_data(self, cs):
+        """words of our data that are the segment of a name say where the name is"""
+        image, o = self.P.code[self.seg], self.o; at = {}
+        for off, f in self.fx.items():
+            kind, i = f['target']
+            if kind == 0 and i != cs and f['loc'] != 2 and o['segs'][i][1] == 'DATA' and self.at + off + 2 <= len(image):
+                at.setdefault(i, (struct.unpack_from('<H', image, self.at + off)[0] - f['disp'] - struct.unpack_from('<H', self.code, off)[0]) & 0xffff)
+        for f in o['fixups']:
+            if f['seg'] in at and f['loc'] == 2 and f['target'][0] == 2 and at[f['seg']] + f['off'] in self.P.points[DGROUP]:
+                self.learn('segment of ' + o['ext'][f['target'][1]], str(self.P.points[DGROUP][at[f['seg']] + f['off']][1][0]))
 
     def learn(self, name, where):
         if self.places.setdefault(name, where) != where: self.problems.append('%s is at %s and at %s' % (name, self.places[name], where))
@@ -173,13 +213,13 @@ class Check:
             else: where = (to[k][1] if k in to else (None, struct.unpack_from('<H', image, k)[0]))
             n = o['ext'][i] if kind == 2 else ('GROUP ' + o['groups'][i][0] if kind == 1 else 'SEGMENT ' + o['segs'][i][0])
             if where[1] is None: self.learn('segment of ' + n, str(where[0])); continue
-            s = where[0] if where[0] is not None else int(self.places.get('segment of ' + n, DGROUP)) if kind != 0 or o['segs'][i][1] != 'CODE' else self.seg
+            s = where[0] if where[0] is not None else int(self.places.get('segment of ' + n, DGROUP)) if kind != 0 or o['segs'][i][1][-4:] != 'CODE' else self.seg
             self.learn(n, place(s, (where[1] - add) & 0xffff))
 
     def data(self):
         """the file's own variables and texts"""
         for i, s in enumerate(self.o['segs']):
-            if not s or s[1] == 'CODE' or not s[2]: continue
+            if not s or s[1].endswith('CODE') or not s[2] or i == self.cs: continue
             at = self.places.get('SEGMENT ' + s[0]); self.notes = getattr(self, 'notes', []) + ['%s %Xh bytes at %s' % (s[0], s[2], at)]
             if not at or s[1] == 'BSS': continue
             sg, off = int(at.split(':')[0]), int(at.split(':')[1], 16); d = bytearray(self.o['data'][i]); w = bytearray(self.P.code[sg][off:off + len(d)])
@@ -189,6 +229,9 @@ class Check:
                     if f['loc'] == 3 and off + k in self.P.points[sg]:
                         p = self.P.points[sg][off + k][1]; n = self.o['ext'][j] if kind == 2 else 'SEGMENT ' + self.o['segs'][j][0] if kind == 0 else 'GROUP'
                         self.learn(n, place(p[0], (p[1] - struct.unpack_from('<H', self.o['data'][i], k)[0] - f['disp']) & 0xffff))
+                    elif f['loc'] in (1, 5) and kind != 1 and k + 2 <= len(w):         # a near address, and its name has one place, too
+                        n = self.o['ext'][j] if kind == 2 else 'SEGMENT ' + self.o['segs'][j][0]; code = kind == 0 and self.o['segs'][j][1].endswith('CODE')
+                        self.learn(n, place(self.seg if code else int(self.places.get('segment of ' + n, DGROUP)), (struct.unpack_from('<H', w, k)[0] - struct.unpack_from('<H', self.o['data'][i], k)[0] - f['disp']) & 0xffff))
                     d[k:k + size] = w[k:k + size] = bytes(size)
             if d != w: self.problems.append('%s differs at +%X' % (s[0], next((q for q in range(len(d)) if d[q:q + 1] != w[q:q + 1]))))
         self.exact = not self.problems
@@ -213,7 +256,7 @@ class Check:
                     for p in range(at, at + k):
                         if ours and p in self.fx and i.mnemonic != Mnemonic.CALL or ours and p in self.fx and d[at] == 0x9a or ours and p in self.fx and d[at] == 0xff:
                             f = self.fx[p]; kind, x = f['target']
-                            if kind == 0 and self.o['segs'][x][1] == 'CODE': t = 'call far ' + place(self.seg, self.at + struct.unpack_from('<H', self.code, p)[0]) if d[at] == 0x9a else re.sub(r'\[bx\+[0-9A-F]+h\]', 'table', t); continue
+                            if kind == 0 and self.o['segs'][x][1].endswith('CODE'): t = 'call far ' + place(self.seg, self.at + struct.unpack_from('<H', self.code, p)[0]) if d[at] == 0x9a else re.sub(r'\[bx\+[0-9A-F]+h\]', 'table', t); continue
                             t = 'call far ' + label(f, p) if d[at] == 0x9a else re.sub(r'(ds:)?\[(bx|si|di)?\+?([0-9A-F]+h?)?\]' if '[' in t else r'\b[0-9A-F]+h?$', lambda m: '[%s%s]' % (m[2] + '+' if m[2] else '', label(f, p)) if '[' in m[0] else label(f, p), t)
                         elif not ours and p in to: t = ('call far ' if d[at] == 0x9a else t + ' ; ') + name_at(by, *to[p][1])
                     if not ours:
@@ -243,12 +286,46 @@ def name_at(symbols_by_place, s, o):
     return place(s, o)
 
 
+def borland(P, what):
+    """a listing of part of the program, with names, texts and the tables of switch statements"""
+    m = re.match(r'(\d+)(?::([0-9A-Fa-f]+)(?:-([0-9A-Fa-f]+))?)?$', what); seg = int(m[1]); d = P.code[seg]; to = P.points[seg]; funcs = P.functions(seg)
+    lo = int(m[2] or '0', 16); hi = int(m[3], 16) if m[3] else min([f for f in funcs if f > lo], default=len(d)) if m[2] else len(d)
+    by = {w: n for n, w in symbols().items()}; dg = P.code[DGROUP]; ins = list(instructions(d, lo, hi, DATA_IN_CODE.get(seg))); covered = {k for i in ins for k in range(i.ip16, i.ip16 + i.len)}
+    targets = {i.near_branch16 for i in ins if i.op_count and i.op0_kind == OpKind.NEAR_BRANCH16}; tables = {}
+    for n, i in enumerate(ins):
+        if i.mnemonic != Mnemonic.JMP or i.op0_kind != OpKind.MEMORY or i.segment_prefix != Register.CS: continue
+        t = i.memory_displacement & 0xffff; values = None
+        for b in ins[max(0, n - 8):n][::-1]:
+            if b.mnemonic == Mnemonic.MOV and b.op0_register == Register.BX and b.op1_kind == OpKind.IMMEDIATE16:
+                at = b.immediate(1); values = [struct.unpack_from('<H', d, at + 2 * k)[0] for k in range(t // 2)]; t += at; break
+            if b.mnemonic == Mnemonic.CMP and b.op0_register == Register.BX: values = list(range(b.immediate(1) + 1)); break
+        if values is None: continue
+        cases = collections.defaultdict(list)
+        for k, v in enumerate(values): cases[struct.unpack_from('<H', d, t + 2 * k)[0]].append('%X' % v)
+        tables[i.ip16] = '   '.join('%s->%04X' % (','.join(v), x) for x, v in sorted(cases.items())); targets |= set(cases)
+    for n, i in enumerate(ins):
+        at = i.ip16; t = FMT.format(i)
+        if at in funcs: print('\n---- %s %s' % (place(seg, at), by.get(place(seg, at), '')))
+        note = [name_at(by, *to[p][1]) for p in range(at, at + i.len) if p in to]
+        if d[at] == 0x9a: t, note = 'call far ' + note[0], []
+        elif d[at] == 0xe8: t = 'call near ' + by.get(place(seg, i.near_branch16), place(seg, i.near_branch16))
+        m = re.search(r'ds:\[([0-9A-F]+)h?\]|\[(?:bx|si|di)\+([0-9A-F]{3,})h\]', t)
+        if m and 'es:' not in t and 'cs:' not in t: note.append(name_at(by, DGROUP, int(m[1] or m[2], 16)))
+        if n and d[ins[n - 1].ip16] == 0x1e and re.match(r'push [0-9A-F]+h?$', t) and i.immediate(0) & 0xffff > 7:
+            v = i.immediate(0) & 0xffff; s = dg[v:v + 40].split(b'\0')[0]; note.append(name_at(by, DGROUP, v) + (' ' + repr(s.decode('latin1')) if s and all(31 < c < 127 or c in (9, 10, 13) for c in s) else ''))
+        if at in tables: note.append('index or value in hex, place: ' + tables[at])
+        print('%s%04X  %s%s' % ('>' if at in targets else ' ', at, t, '   ; ' + ', '.join(note) if note else ''))
+
+
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6)
-    a = p.parse_args(); src = os.path.join(R, 'src'); have = {}
+    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6)
+    a = p.parse_args()
+    if a.list: borland(Program(), a.list); return 0
+    src = os.path.join(R, 'src'); have = {}
     for d, _, fs in os.walk(src):
         for f in fs:
-            if f.upper().endswith('.C'): have[os.path.splitext(f)[0].upper()] = os.path.join(d, f)
+            if f.upper().endswith(('.C', '.ASM')): have[os.path.splitext(f)[0].upper()] = os.path.join(d, f)
+    if a.all: have = {n: f for n, f in have.items() if re.search(r'^(?:/\*|;) segment: ', open(f, encoding='latin1').read(), re.M)}       # not the files that only order the link
     names = sorted(have) if a.all else [os.path.splitext(os.path.basename(f))[0].upper() for f in a.files]
     for n in names:
         if n not in have: sys.exit('no source ' + n)

@@ -41,6 +41,7 @@ DOS_LIBRARY	db	'DOSMEM.DLL', 0
 DPMI_LIBRARY	db	'DPMIMEM.DLL', 0
 LIBRARY_HANDLE	dw	0
 FREE_AT_START	dd	0		; the memory that was free before YOM_STARTUP
+		public	EXT_HEAP		; CPP.EXE uses it
 EXT_HEAP	dd	0		; the extended heap
 EXT_HEAP_SIZE	dd	0
 EXT_HEAP_ROOM	dd	0		; what BLOCK_SIZE leaves of it
@@ -63,7 +64,7 @@ YOM_TEXT	segment para public 'FAR_DATA'
 NOT_LOADED_TEXT	db	13, 10, 'YOM DLL not loaded or invalid YOM call$'
 YOM_TEXT	ends
 
-YOM_CODE	segment word public 'CODE'
+YOM_CODE	segment byte public 'CODE'
 		assume	cs:YOM_CODE, ds:nothing, es:nothing
 
 ; one entry: jmp far ptr YOM_NOT_LOADED until the library is loaded

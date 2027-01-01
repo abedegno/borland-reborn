@@ -8,6 +8,7 @@
 #define EOP_REGISTER    0x05            /* a pseudo-register, _AX and the others */
 #define EOP_PARAM       0x06
 #define EOP_AUTO        0x07
+#define EOP_ELLIPSIS    0x08            /* "...": where the arguments without a name start */
 #define EOP_ADD         0x09
 #define EOP_SUB         0x0A
 #define EOP_MUL         0x0B
@@ -21,8 +22,19 @@
 #define EOP_ASSIGN      0x13
 #define EOP_ADD_ASSIGN  0x14
 #define EOP_SUB_ASSIGN  0x15
+#define EOP_MUL_ASSIGN  0x16
+#define EOP_DIV_ASSIGN  0x17
+#define EOP_MOD_ASSIGN  0x18
+#define EOP_SHL_ASSIGN  0x19
+#define EOP_SHR_ASSIGN  0x1A
+#define EOP_AND_ASSIGN  0x1B
+#define EOP_OR_ASSIGN   0x1C
+#define EOP_XOR_ASSIGN  0x1D
 #define EOP_EQ          0x1E
 #define EOP_NE          0x1F
+#define EOP_GT          0x20
+#define EOP_LT          0x21
+#define EOP_GE          0x22
 #define EOP_LE          0x23
 #define EOP_POSTINC     0x24
 #define EOP_POSTDEC     0x25
@@ -31,7 +43,18 @@
 #define EOP_ANDAND      0x28
 #define EOP_OROR        0x29
 #define EOP_COMMA       0x2B
+#define EOP_PTR_DIFF    0x2D            /* pointer - pointer, in bytes */
+#define EOP_FAR_ADDR    0x2E            /* segment : offset */
+#define EOP_DOT_STAR    0x2F
+#define EOP_ARROW_STAR  0x30
+#define EOP_PLUS        0x31            /* unary */
+#define EOP_NEG         0x32
+#define EOP_COMPL       0x33
+#define EOP_NOT         0x34
+#define EOP_DEREF       0x35
 #define EOP_ADDR        0x36
 #define EOP_CAST        0x3B
+#define EOP_CALL        0x3C
 #define EOP_BITFIELD    0x3F
+#define EOP_MEMBER_PTR  0x46            /* address of a member (probably) */
 #endif

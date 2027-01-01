@@ -1,6 +1,6 @@
 # Borland C++ 3.0: bugs and oddities in the original programs
 
-What was found while the run-time libraries of 3.0 were made into source. [2.0's list](../bc20/FINDINGS.md) says what
+What was found while the run-time libraries of 3.0 and `CPP.EXE` were made into source. [2.0's list](../bc20/FINDINGS.md) says what
 was wrong before. "Run" means that a test program linked with Borland's own library, or with the module named, showed it.
 The floating-point tests used Borland's emulator (`87=N`).
 
@@ -49,6 +49,26 @@ In `BC30RTL.DLL`, the run-time library that several Windows programs share (only
 - A handler called by `raise()` gets a byte of the program's own data as its second argument. The library
   goes over to the program's data segment before it reads the code from its own.
 - `utime()` sets the seconds to half of what they should be. The ordinary library has this right.
+
+In `CPP.EXE`, and so probably in the compiler, which is made from the same sources (run with Borland's programs, 2.0's too):
+
+| | 2.0 | 3.0 |
+|---|---|---|
+| `#if !0x10000` | false, as it should be | true: only the low 16 bits are tested |
+| `-A`, `#define U http://x/y`, then `U` | `http://x/y` | `http:/x/y` |
+| `#define OBJ a\xb`, then `OBJ` | `axb`, and an error | `axb`, and no error |
+| `'\1a'`, which is two characters | too long | "must be one or two characters long" |
+| a macro defined again with other names for its parameters | no warning | no warning |
+
+Only read in the code of `CPP.EXE`; most of it matters only in the compiler:
+
+- The handlers of Ctrl-C and of device errors are put back with the wrong offset: the old one is loaded, and the new one over it.
+- The names of a macro's parameters are kept only in half, because words and bytes are mixed up.
+- The table that says whether an operator groups from the left has no entry for `.*` and `->*`, which read the next table.
+- A number added to a `void _seg *` gives a pointer whose type was never set. The address of an array is taken as if the array always had a name.
+- The difference of two constant huge pointers keeps 16 bits. A `switch` over the kinds of numbers in an assignment leaves out `long double`.
+- Two pointers to members are compared with one flag against itself, so they can pass as the same type.
+- `long float` is accepted.
 
 ## Put right since 2.0
 

@@ -9,6 +9,7 @@ its source with 2.0's in `../bc20`, with the differences in `#ifdef BC30`. This 
 |---|---|---|---|
 | [`BGIOBJ`](../bc20/bgiobj/) | 11,400 | byte-identical | as 2.0's: Turbo C 2.01. Only the line with its name and year is another |
 | [`CGA`, `ATT`, `HERC`, `EGAVGA`](../bc20/bgi/), the graphics drivers | 5,554 to 6,332 | byte-identical | as 2.0's: TASM 2.51 and TLINK. `PC3270` and `IBM8514` are the same files as in 2.0 |
+| [`CPP`](cpp/) 3.0 | 130,601 | byte-identical | 3.0's own BCC as it was sold, and TLINK 5.0; two files and two of its library's by 2.0's BCC. The front of the compiler, for protected mode |
 | [`GREP2MSG`, `IMPL2MSG`, `RC2MSG`, `TASM2MSG`](../bc20/msgfilters/) | 7,458 to 8,772 | byte-identical | 2.0's BCC and TLINK; 3.0's library from before its release |
 | [`IMPDEF`](../bc20/impdef/) | 32,534 | byte-identical | as `IMPLIB`, but its main file by a version of 3.0's BCC that was not sold; its stream classes without inline functions |
 | [`IMPLIB`](../bc20/implib/) | 39,352 | byte-identical | 3.0's own BCC and TLINK 5.0; 3.0's library with a slightly older `printf()` |
