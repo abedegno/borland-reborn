@@ -80,9 +80,41 @@ void far pascal NEED_FUNCTION(SYMBOL function);                         /* code 
 void far pascal CHECK_PURE_CALL(EXPR call);
 
 /* functions that the compiler makes code for, by the number in Symbol.value */
-struct Intrinsic { char near *name; int w2, w4, w6, w8; };
+struct Intrinsic {
+    char near *name;
+    byte result;                        /* 2h: TK_... */
+    byte register_kind;                 /* 3h: probably what the result is in the register */
+    byte params;                        /* 4h: how many; 255 for __emit__ */
+    byte b5;
+    byte param_kinds[4];                /* 6h: TK_... */
+};
 extern struct Intrinsic INTRINSICS[];
 void far pascal SWITCH_INTRINSIC(SYMBOL symbol, int on);
+void far pascal SWITCH_ALL_INTRINSICS(void);            /* as -Oi says */
+
+/* _AX and the others */
+struct PseudoRegister { char near *name; int number; byte kind; byte b5, b6; };
+extern struct PseudoRegister PSEUDO_REGISTERS[];
+extern SYMBOL BP_SYMBOL, SP_SYMBOL;
+
+/* SYMBOLS.C: a symbol with these values, new or known already */
+SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, byte space, byte storage, TYPE type, int value, unsigned flags);
+void far pascal INIT_SYMBOLS(void);
+
+/* what the C and the C++ parser do with an expression; from SIMPLIFY_HOOK on */
+struct ExprHooks { EXPR (far pascal *simplify)(EXPR value), (far pascal *class_to_value)(EXPR value); };
+extern struct ExprHooks C_HOOKS, CPP_HOOKS;
+
+/* extern "C" { ... }: the languages around the present one */
+struct Linkage { struct Linkage far *outer; byte language; };
+extern struct Linkage far *OUTER_LINKAGES;
+extern byte LINKAGE;                    /* 0 none, 1 "C", 2 "C++" */
+
+void far pascal PARSE_FILE(void);       /* all declarations to the end of the file */
+void far pascal LOAD_HEADER(void);      /* PCH.C: takes the precompiled header when there is one that fits */
+void far pascal START_BACKEND(char far *file);
+int far pascal sub_52_1C0B(void);       /* gives the present file a number for the debugger, probably */
+void far pascal sub_49_00AA(void);      /* clears 79 bytes at 8102h */
 
 /* what a #pragma says about the next function */
 extern byte SAVEREGS_PENDING, ARGSUSED_PENDING;
@@ -92,6 +124,8 @@ void far pascal ADD_EXIT_FUNCTION(SYMBOL function, int priority);
 /* segments */
 extern int CODE_SEGMENT, DEFAULT_CODE_SEGMENT;
 extern char far *CODE_CLASS_NAME;
+extern int DATA_SEGMENT, BSS_SEGMENT;
+extern int BSS_IS_SEPARATE;
 int far pascal DEFINE_SEGMENT(int kind, char far *name, char far *group, char far *class_name);
 char far *far pascal COPY_TEXT(char far *text);
 
@@ -111,6 +145,34 @@ void far pascal HEADER_NOT_USABLE(void);
 extern void (far pascal *EMIT_BYTE)(byte value);
 void far pascal KEEP_STRING_BYTE(byte value);
 extern int (far pascal *SELECT_SEGMENT)(int segment);
+extern void (far pascal *EMIT_DEPENDENCY)(char far *name);      /* a source file, for MAKE */
 
 void far pascal RECORD_SOURCE_NAME(void);
+
+extern SYMBOL STRING_SYMBOL;            /* the strings of the program */
+extern TYPE UNDECLARED_TYPE;            /* of a function that was not declared, void */
+extern TYPE UNDECLARED_INT_TYPE;        /* the same, int */
+extern TYPE HELPER_TYPE;                /* of a function of the library that the compiler calls */
+
+/* the other programs: TASM and TLINK */
+int far pascal RUN(char far *program, char far *arguments);     /* CPPMAIN.C */
+int far pascal WRITE_LINKER_FILE(int argc, char far *far *argv);        /* DRIVER.C: turboc.$ln; 0 when there is nothing to link */
+void far pascal RUN_ASSEMBLER(char far *path, int delete_it, int is_source);
+char far *far pascal RTL_SEARCHPATH(char far *name);
+int far pascal DELETE_FILE(char far *name);
+void far pascal ADD_TRAILING_BACKSLASH(char far *path);
+void far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);
+
+/* -T: an option for TASM */
+struct TasmOption { struct TasmOption far *next; char text[1]; };
+extern struct TasmOption far *TASM_OPTIONS, far *LAST_TASM_OPTION;
+extern byte LINK_Y_SWITCHES[], LINK_T_SWITCHES[];       /* /ya to /yz and /Ta to /Tz */
+extern char far *MODULE_DEFINITION_FILE;
+void far pascal LEND_MEMORY(void);
+void far pascal TAKE_MEMORY_BACK(void);
+
+/* the output file */
+int far pascal CREATE_OUTPUT(char far *name);
+void far pascal CLOSE_OUTPUT(void);
+void far pascal DISCARD_OUTPUT(void);
 #endif

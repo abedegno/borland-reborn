@@ -41,7 +41,9 @@ _DATA		segment	para public 'DATA'
 		extrn	NAME_WAS_KEPT:byte
 		extrn	NESTED_COMMENTS:byte
 		extrn	NUMBER_TEXT:byte
+ifndef BCC
 		extrn	OPTION_S_C:byte
+endif
 		extrn	CONDITIONS:dword
 		extrn	FILE_INPUT:dword
 		extrn	FOUND_NAME:dword
@@ -49,6 +51,9 @@ _DATA		segment	para public 'DATA'
 		extrn	INPUT:dword
 		extrn	INPUT_POINTER:dword
 		extrn	KEEP_NEXT:dword
+ifdef BCC
+		extrn	LINE_POSITION:dword
+endif
 		extrn	LITERAL_SOURCE:dword
 		extrn	MARK_INPUT:dword
 		extrn	MARK_POINTER:dword
@@ -59,7 +64,9 @@ _DATA		ends
 
 		extrn	BEGIN_OUTPUT:far
 		extrn	BEGIN_OUTPUT_IN_TOKEN:far
+ifndef BCC
 		extrn	BEGIN_OUTPUT_LINE:far
+endif
 		extrn	CONVERT_NUMBER:far
 		extrn	COPY_LITERAL:far
 		extrn	DIRECTIVE_ERROR:far
@@ -72,7 +79,9 @@ _DATA		ends
 		extrn	HEAP_LIST_ALLOC:far
 		extrn	HEAP_LIST_DISPOSE:far
 		extrn	NEW_KEEP_CHUNK:far
+ifndef BCC
 		extrn	OUTPUT_CHAR:far
+endif
 		extrn	POP_INPUT:far
 		extrn	PUSH_CONDITION:far
 		extrn	READ_CHAR_CONSTANT:far

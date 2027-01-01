@@ -36,6 +36,7 @@
 #define MSG_TEMPLATE_MISUSED    0x54    /* Invalid use of template '%s' */
 #define MSG_TYPEDEF_MISUSED     0x56    /* Improper use of typedef '%s' */
 #define MSG_CHAR_CONSTANT_LENGTH 0x64    /* Character constant must be one or two characters long */
+#define MSG_CANNOT_EXECUTE      0x66    /* Unable to execute command '%s' */
 #define MSG_CONFLICTING_MODIFIERS 0x6A    /* Conflicting type modifiers */
 #define MSG_NOT_A_PARAMETER     0x74    /* '%s' cannot start a parameter declaration */
 #define MSG_DEFAULT_USES_LOCAL  0x79    /* Default expression may not use local variables */
@@ -46,6 +47,7 @@
 #define MSG_FILE_NOT_FOUND      0x9A    /* Could not find file '%s' */
 #define MSG_FILE_NAME_TOO_LONG  0x9B    /* File name too long */
 #define MSG_CANNOT_OPEN_INCLUDE 0xA5    /* Unable to open include file '%s' */
+#define MSG_CANNOT_CREATE_LN    0xAB    /* Unable to create turboc.$ln */
 #define MSG_TOO_MANY            0xB6    /* Too many error or warning messages */
 #define MSG_MULTIPLE_DECLARATION 0xBC    /* Multiple declaration for '%s' */
 #define MSG_COMMA_EXPECTED      0xC8    /* , expected */

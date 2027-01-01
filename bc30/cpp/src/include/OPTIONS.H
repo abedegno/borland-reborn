@@ -9,6 +9,14 @@ extern byte MEMORY_MODEL;               /* -m: 0 tiny to 5 huge, MODEL_... */
 extern byte TARGET_CPU;                 /* -1, -2 */
 extern byte NEAR_HELPER_CALLS;
 extern byte OPTION_ALIGN;               /* -a */
+#ifdef BCC
+extern byte FLOAT_MODE;                 /* -f: FLOAT_... */
+#define FLOAT_NONE      0
+#define FLOAT_EMULATOR  1
+#define FLOAT_8087      2
+#define FLOAT_80287     3
+extern byte FAST_FLOAT;                 /* -ff, and on without it */
+#endif
 extern byte OPTION_LINE_INFO;           /* -P: lines with the name of the file and the number in the output */
 extern byte OPTION_S_C;                 /* -Sc */
 extern byte LANGUAGE;                   /* -A: LANG_... */
@@ -24,6 +32,22 @@ extern byte OPTION_STACK_CHECK;         /* -N */
 extern byte OPTION_DEBUG;               /* -v */
 extern byte OPTION_LINE_NUMBERS;        /* -y */
 extern byte OPTIMIZE_SPEED;             /* -G */
+#ifdef BCC
+/* -O... */
+extern byte OPTIMIZE_JUMPS;             /* -O alone */
+extern byte REMOVE_DEAD_STORES;         /* -Ob */
+extern byte LOCAL_SUBEXPRESSIONS;       /* -Oc: an expression is computed once in a block */
+extern byte GLOBAL_REGISTERS;           /* -Oe */
+extern byte GLOBAL_SUBEXPRESSIONS;      /* -Og: once in a function */
+extern byte OPTION_UNUSED_1A;           /* set by -Ox and -O2, and never read */
+extern byte COMPACT_LOOPS;              /* -Ol */
+extern byte MOVE_INVARIANTS;            /* -Om */
+extern byte INDUCTION_VARIABLES;        /* -Ov */
+extern byte ASSUME_NO_ALIASES;          /* -Oa */
+extern byte PROPAGATE_COPIES;           /* -Op */
+extern byte INLINE_INTRINSICS;          /* -Oi */
+extern byte OPTION_O_O;                 /* -Oo */
+#endif
 extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
 extern byte SUPPRESS_RELOADS;           /* -Z */
 extern byte CALLING_CONVENTION;         /* -p: CALL_... */
@@ -46,6 +70,13 @@ extern char far *EXE_NAME;              /* -e; the first file otherwise */
 extern byte CPP_OPTION;                 /* -P: 1 C++ always, 2 a .cpp file has been seen */
 extern byte VTABLE_MODE;                /* -V */
 extern byte ENUMS_ARE_INT;              /* -b */
+#ifdef BCC
+extern byte HEADER_MODE;                /* -H: HEADERS_... */
+#define HEADERS_NONE    0
+#define HEADERS_MAKE    2               /* they are used, and made when they are not there */
+#define HEADERS_USE     4               /* -Hu: only used */
+extern char far *HEADER_FILE_NAME;      /* -H= */
+#endif
 extern int OPTION_EMS_PAGES;            /* -Qe: EMS pages to use, -1 for all */
 extern unsigned long OPTION_EXT_MEMORY; /* -Qx: bytes of extended memory to use */
 extern byte OVERLAID_PROGRAM;           /* -Yo */
@@ -60,6 +91,10 @@ extern unsigned FAR_DATA_THRESHOLD;     /* -Ff=n */
 extern byte MEMBER_POINTERS;            /* -Vm: what a pointer to a member can point to */
 extern byte EXACT_MEMBER_POINTERS;      /* -Vmp */
 extern byte TEMPLATE_MODE;              /* -Jg: 1 -Jgd, 2 -Jgx */
+#ifdef BCC
+extern byte BROWSER_INFO;               /* -R */
+extern byte PROFILE_OPTION;             /* -vg: every function calls the profiler */
+#endif
 extern byte SMART_DLL_OPTION;           /* -WDs in part: __DLLSMALL__ */
 
 /* of a file with the extension that is used for names without one */
@@ -124,7 +159,11 @@ struct SourceName {
 };
 
 /* all options that a file can change stand together, from FIRST_OPTION on */
+#ifdef BCC
+#define OPTION_BLOCK_SIZE       0xB0
+#else
 #define OPTION_BLOCK_SIZE       0xA9
+#endif
 
 struct Directory { struct Directory far *next; char far *path; };
 #endif

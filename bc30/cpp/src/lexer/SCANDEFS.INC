@@ -50,6 +50,9 @@ nm_token		db	?		; TOK_... of a word of the language
 nm_length		db	?
 nm_text			db	?
 NameRecord			ends
+; the compiler writes a byte before each name and each text that it keeps
+KEEP_NAME		equ	0FAh
+KEEP_MACRO		equ	0FBh
 MACRO_PLAIN		equ	-1
 MACRO_NONE		equ	-1
 MACRO_HAS_MARKS		equ	80h		; with the number of parameters: there is # or ## in the text

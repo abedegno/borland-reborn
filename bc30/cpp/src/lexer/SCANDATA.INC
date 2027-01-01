@@ -90,7 +90,9 @@ ARGUMENT_CLASSES	label	byte
 		db	4 dup (C_TEXT)					; FCh to FFh
 
 ctrl_c_segment	dw	seg CTRL_C_PRESSED
+ifndef BCC
 blank_text	db	' ', 0
+endif
 char_text	db	0, 0			; for one character
 
 ; the directives. DIRECTIVE is their place here, from 1 on; C knows these numbers as DIR_...

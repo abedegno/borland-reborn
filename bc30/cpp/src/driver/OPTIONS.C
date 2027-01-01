@@ -1,7 +1,7 @@
 /* segment: 10 at 01AD */
 /* in BCC: 36 at 0000 */
 /* cc: BC20 */
-/* opts: -O -G -d -K */
+/* opts: -O -G -d -K -y */
 /* OPTIONS.C: what the options mean, and the compile of one file with them. APPLY_OPTION is given every option of the command line and
    the configuration file, without its "-", and looks in OPTIONS for all rows with its letter; a row names the function that reads the
    rest of the option, and the variable it is for. The rows for options of BCC.EXE that CPP.EXE ignores are there, too. */
@@ -17,6 +17,11 @@
 #include "OPTIONS.H"
 #include "RTL.H"
 #include "FUNCSTAT.H"
+#ifdef BCC
+#include "KIND.H"
+#include "DECL.H"
+#include "COMPILER.H"
+#endif
 
 struct Option {
     byte letter;
@@ -42,7 +47,17 @@ extern byte LINKER_SWITCHES[];          /* the letters that TLINK is given, smal
 #define LINKER_SWITCH(letter)   LINKER_SWITCHES[letter - 'a']
 extern char far *ASSEMBLER_NAME;
 extern int WARNINGS_OFF;
+#ifdef BCC
+#define WINDOWS_OPTION_GIVEN LINK_T_SWITCHES['w' - 'a']         /* /Tw */
+extern char far *CODE_SEGMENT_NAME, far *CODE_GROUP_NAME;
+extern char far *DATA_SEGMENT_NAME, far *DATA_GROUP_NAME, far *DATA_CLASS_NAME;
+extern char far *BSS_SEGMENT_NAME, far *BSS_GROUP_NAME, far *BSS_CLASS_NAME;
+extern char far *OUTPUT_NAME;
+extern byte NEVER_READ;                 /* a byte after CPLUSPLUS that only BEGIN_OUTPUT clears */
+void far pascal INIT_PEEK(void);
+#else
 extern byte WINDOWS_OPTION_GIVEN;
+#endif
 
 extern int FILE_JOB, FILE_JOB2;
 extern char SAVED_OPTIONS[];
@@ -52,8 +67,10 @@ extern struct Directory far *INCLUDE_DIRECTORIES;
 extern struct Directory far *LIBRARY_DIRECTORIES;
 extern struct Definition far *DEFINITIONS, far *LAST_DEFINITION;
 extern int COMPILE_JMPBUF[];
+#ifndef BCC
 extern byte FRIEND_COUNT;               /* see DECL.H */
 extern char LAST_DECLARATION[], DECLARATION[];
+#endif
 NAME far NAME_TABLE[1024];       /* the first name of each list, by the hash of its text */
 extern NAME MAIN_NAME, TEMPORARY_NAME, BLANK_NAME, TEMPLATE_NAME, THUNK_NAME;
 
@@ -79,6 +96,12 @@ static void near pascal REMOVE_DEFINITION(char far *name);
 static char far *near pascal COPY_DIRECTORY(char far *path);
 
 typedef int near pascal OptionHandler(struct Option near *option, char far *text);
+#ifdef BCC
+static OptionHandler SET_CPP_OPTION;
+#define IGNORE_OPTIMIZATION     SET_OPTIMIZATIONS
+#define IGNORE_TASM_OPTION      ADD_TASM_OPTION
+#define IGNORE_LINKER_OPTION    SET_LINKER_SWITCHES
+#endif
 static OptionHandler HANDLE_SUBTABLE, IGNORE_OPTION, SET_FLAG, SET_NEGATED_FLAG, SET_VALUE, IGNORE_OPTIMIZATION,
     IGNORE_TASM_OPTION, SET_VTABLE_FLAGS, IGNORE_LINKER_OPTION, DEFINE_MACROS, UNDEFINE_MACRO, ADD_INCLUDE_DIRECTORIES,
     ADD_LIBRARY_DIRECTORIES, SET_TEXT, SET_BYTE_NUMBER, SET_NUMBER, SET_WARNINGS, KEEP_VALUE, SET_EMS_LIMIT,
@@ -96,7 +119,11 @@ struct Warning WARNINGS[] = {
     { "", 0 }
 };
 
+#ifdef BCC
+char VERSION_MARK[] = "$*$*$*\x03\xEC\x02\x04" "TURBOC";        /* nothing reads it */
+#else
 char VERSION_MARK[] = "$*$*$*\x03\xE2\x02\x04" "TURBOC";        /* nothing reads it */
+#endif
 byte SESSION_PHASE = PHASE_NONE;
 char DEFAULT_EXTENSION[] = ".cpp";
 
@@ -155,6 +182,7 @@ struct WordGroup WORD_GROUPS[] = {
     { BORLAND_WORDS, 23 }, { ANSI_WORDS, 3 }, { UNIX_WORDS, 2 }, { KR_WORDS, 27 }, { SIGNS, 49 }, { CPP_WORDS, 13 }
 };
 
+#ifndef BCC                             /* the compiler has them elsewhere */
 /* the texts of the tokens, for messages and for the output, by TOK_... */
 char near *TOKEN_TEXTS[] = {
     "*EOF*", "(", ")", "[", "]", "{", "}", ";", ",", "...", "*EOL*", "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=",
@@ -169,6 +197,7 @@ char near *TOKEN_TEXTS[] = {
     "asm end of statement", "asm lock prefix", "asm distance operator", "asm distance operator", "asm distance operator",
     "asm ptr modifier", "*NOTOKEN*", "*TOKEN STREAM: END*", "*TOKEN STREAM: LINE-ADD*", "*TOKEN STREAM: FILE_NEW*"
 };
+#endif
 
 /* the options that are saved before a file, and put back after it: 0A9h bytes from FIRST_OPTION on */
 byte FIRST_OPTION = 0;
@@ -176,8 +205,13 @@ byte MEMORY_MODEL = MODEL_SMALL;
 byte TARGET_CPU = 0;
 byte NEAR_HELPER_CALLS = 0;
 byte OPTION_ALIGN = 0;
+#ifdef BCC
+byte FLOAT_MODE = FLOAT_EMULATOR;
+byte FAST_FLOAT = 1;
+#else
 byte OPTION_LINE_INFO = 1;
 byte OPTION_S_C = 0;
+#endif
 byte LANGUAGE = LANG_BORLAND;
 byte UNSIGNED_CHAR = 0;
 byte NESTED_COMMENTS = 0;
@@ -192,7 +226,23 @@ byte OPTION_STACK_CHECK = 0;
 byte OPTION_DEBUG = 0;
 byte OPTION_LINE_NUMBERS = 0;
 byte OPTIMIZE_SPEED = 0;
+#ifdef BCC
+byte OPTIMIZE_JUMPS = 0;
+byte REMOVE_DEAD_STORES = 0;
+byte LOCAL_SUBEXPRESSIONS = 0;
+byte GLOBAL_REGISTERS = 0;
+byte GLOBAL_SUBEXPRESSIONS = 0;
+byte OPTION_UNUSED_1A = 0;
+byte COMPACT_LOOPS = 0;
+byte MOVE_INVARIANTS = 0;
+byte INDUCTION_VARIABLES = 0;
+byte ASSUME_NO_ALIASES = 0;
+byte PROPAGATE_COPIES = 0;
+byte INLINE_INTRINSICS = 0;
+byte OPTION_O_O = 0;
+#else
 byte OPTIMIZATIONS[13] = { 0 };
+#endif
 byte SUPPRESS_RELOADS = 0;
 byte CALLING_CONVENTION = CALL_CDECL;
 byte STANDARD_FRAME = 1;
@@ -202,7 +252,12 @@ byte OPTION_OVERLAY_CODE = 0;
 byte OS2_OPTION = 0;
 byte MULTITHREAD_OPTION = 0;
 byte DLL_OPTION = 0;
+#ifdef BCC
+byte OPTION_UNUSED_2B = 0;
+char far *MODULE_DEFINITION_FILE = 0;
+#else
 byte OPTION_UNUSED_2B[5] = { 0 };
+#endif
 byte HUGE_POINTER_CALLS = 0;
 byte DS_IS_NOT_SS = 0;
 byte ASSEMBLY_OUTPUT = 0;
@@ -232,6 +287,10 @@ char far *EXE_NAME = 0;
 byte CPP_OPTION = 0;
 byte VTABLE_MODE = 3;
 byte ENUMS_ARE_INT = 1;
+#ifdef BCC
+byte HEADER_MODE = HEADERS_NONE;
+char far *HEADER_FILE_NAME = 0;
+#endif
 int OPTION_EMS_PAGES = 0;
 long OPTION_UNUSED_8D = -1;
 unsigned long OPTION_EXT_MEMORY = 0;
@@ -253,6 +312,10 @@ byte NO_HIDDEN_MEMBERS = 0;             /* -Vc */
 byte CLASS_ARGUMENTS_BY_ADDRESS = 0;    /* -Va */
 byte VTABLE_POINTER_LAST = 0;           /* -Vt */
 byte TEMPLATE_MODE = 0;
+#ifdef BCC
+byte BROWSER_INFO = 0;
+byte PROFILE_OPTION = 0;
+#endif
 byte SMART_DLL_OPTION = 0;
 
 struct OptionBlock { byte data[OPTION_BLOCK_SIZE]; };
@@ -260,7 +323,11 @@ struct OptionBlock { byte data[OPTION_BLOCK_SIZE]; };
 #define SAVED_OPTION_BLOCK      (*(struct OptionBlock *) SAVED_OPTIONS)
 
 /* the same options as they were before the file, from DEEP_VIRTUAL_BASES on */
+#ifdef BCC
+#define SAVED_VTABLE_OPTIONS    (SAVED_OPTIONS + 0xA6)
+#else
 #define SAVED_VTABLE_OPTIONS    (SAVED_OPTIONS + 0xA1)
+#endif
 
 /* all options that are looked up in tables of their own, by the letter that follows */
 extern struct Option DOS_PROGRAM_OPTIONS[], TARGET_OPTIONS[], SMART_DLL_OPTIONS[], DLL_OPTIONS[], EXPLICIT_EXPORT_OPTIONS[],
@@ -269,10 +336,17 @@ extern struct Option DOS_PROGRAM_OPTIONS[], TARGET_OPTIONS[], SMART_DLL_OPTIONS[
     FAST_MODEL_OPTIONS[], F_OPTIONS[], MEMBER_POINTER_OPTIONS[], VTABLE_TABLE[], DEBUG_OPTIONS[],
     TEMPLATE_OPTIONS[], J_OPTIONS[], MEMORY_OPTIONS[];
 
+#ifdef BCC
+extern struct Option FLOAT_OPTIONS[], BROWSER_OPTIONS[], HEADER_OPTIONS[];
+#endif
 
 struct Option OPTIONS[] = {
     { 'A', PHASE_OUTPUT, HANDLE_SUBTABLE, LANGUAGE_OPTIONS, 0 },
+#ifdef BCC
+    { 'f', PHASE_OUTPUT, HANDLE_SUBTABLE, FLOAT_OPTIONS, 0 },
+#else
     { 'f', PHASE_OUTPUT, IGNORE_OPTION, 0, 0 },
+#endif
     { 'm', PHASE_SOURCE, HANDLE_SUBTABLE, MODEL_OPTIONS, 0 },
     { 'r', PHASE_OUTPUT, HANDLE_SUBTABLE, REGISTER_OPTIONS, 0 },
     { 'z', PHASE_OUTPUT, HANDLE_SUBTABLE, SEGMENT_NAME_OPTIONS, 0 },
@@ -302,7 +376,13 @@ struct Option OPTIONS[] = {
     { 'Y', PHASE_SOURCE, SET_VALUE, &WINDOWS_MODE, WIN_NONE },
     { 'Y', PHASE_SOURCE, HANDLE_SUBTABLE, OVERLAY_OPTIONS, 0 },
     { 't', PHASE_OUTPUT, HANDLE_SUBTABLE, TARGET_OPTIONS, 0 },
+#ifdef BCC
+    { 'R', PHASE_SOURCE, HANDLE_SUBTABLE, BROWSER_OPTIONS, 0 },
+#endif
     { 'B', PHASE_NONE, SET_FLAG, &COMPILE_VIA_ASSEMBLY, 0 },
+#ifdef BCC
+    { 'S', PHASE_NONE, SET_FLAG, &ASSEMBLY_OUTPUT, 0 },
+#endif
     { 'y', PHASE_NONE, SET_FLAG, &LINKER_SWITCH('l'), 0 },
     { 'E', PHASE_NONE, SET_TEXT, &ASSEMBLER_NAME, 0 },
     { 'M', PHASE_NONE, SET_FLAG, &OPTION_LINK_MAP, 1 },
@@ -317,12 +397,20 @@ struct Option OPTIONS[] = {
     { 'l', PHASE_NONE, IGNORE_LINKER_OPTION, 0, 0 },
     { 'T', PHASE_NONE, IGNORE_TASM_OPTION, 0, 0 },
     { 'h', PHASE_OUTPUT, SET_FLAG, &HUGE_POINTER_CALLS, 0 },
+#ifdef BCC
+    { 'P', PHASE_NONE, SET_CPP_OPTION, 0, 0 },
+#else
     { 'S', PHASE_NONE, HANDLE_SUBTABLE, S_OPTIONS, 0 },
     { 'P', PHASE_NONE, SET_FLAG, &OPTION_LINE_INFO, 0 },
+#endif
     { 'X', PHASE_NONE, SET_FLAG, &OPTION_NO_AUTODEPEND, 0 },
     { 'V', PHASE_OUTPUT, HANDLE_SUBTABLE, VTABLE_TABLE, 0 },
     { 'J', PHASE_OUTPUT, HANDLE_SUBTABLE, J_OPTIONS, 0 },
+#ifdef BCC
+    { 'H', PHASE_NONE, HANDLE_SUBTABLE, HEADER_OPTIONS, 0 },
+#else
     { 'H', PHASE_NONE, IGNORE_OPTION, 0, 0 },
+#endif
     { 'Q', PHASE_NONE, HANDLE_SUBTABLE, MEMORY_OPTIONS, 0 },
     { 'W', PHASE_SOURCE, HANDLE_SUBTABLE, WINDOWS_OPTIONS, 0 },
     { 'F', PHASE_NONE, HANDLE_SUBTABLE, F_OPTIONS, 0 },
@@ -413,6 +501,19 @@ struct Option LANGUAGE_OPTIONS[] = {
     { 0 }
 };
 
+#ifdef BCC
+/* -f */
+struct Option FLOAT_OPTIONS[] = {
+    { 0, PHASE_SOURCE, SET_VALUE, &FLOAT_MODE, FLOAT_EMULATOR },
+    { '+', PHASE_SOURCE, SET_VALUE, &FLOAT_MODE, FLOAT_EMULATOR },
+    { '2', PHASE_SOURCE, SET_VALUE, &FLOAT_MODE, FLOAT_80287 },
+    { '8', PHASE_SOURCE, SET_VALUE, &FLOAT_MODE, FLOAT_8087 },
+    { '-', PHASE_SOURCE, SET_VALUE, &FLOAT_MODE, FLOAT_NONE },
+    { '.', PHASE_SOURCE, KEEP_VALUE, &FLOAT_MODE, 0 },
+    { 'f', PHASE_OUTPUT, SET_FLAG, &FAST_FLOAT, 0 },
+    { 0 }
+};
+#else
 /* -S */
 struct Option S_OPTIONS[] = {
     { 0, PHASE_NONE, SET_VALUE, &OPTION_LINE_INFO, 1 },
@@ -420,6 +521,8 @@ struct Option S_OPTIONS[] = {
     { 'c', PHASE_NONE, SET_FLAG, &OPTION_S_C, 0 },
     { 0 }
 };
+
+#endif
 
 /* -m */
 struct Option MODEL_OPTIONS[] = {
@@ -537,11 +640,26 @@ struct Option DEBUG_OPTIONS[] = {
     { 0, PHASE_OUTPUT, SET_VALUE, &EXPAND_INLINES, 0 },
     { '-', PHASE_OUTPUT, SET_VALUE, &EXPAND_INLINES, 1 },
     { '.', PHASE_OUTPUT, KEEP_VALUE, &EXPAND_INLINES, 0 },
+#ifdef BCC
+    { '.', PHASE_OUTPUT, KEEP_VALUE, &PROFILE_OPTION, 0 },
+#endif
     { 'i', PHASE_OUTPUT, SET_FLAG, &EXPAND_INLINES, 0 },
+#ifdef BCC
+    { 'g', PHASE_OUTPUT, SET_FLAG, &PROFILE_OPTION, 0 },
+#endif
     { '-', PHASE_NONE, SET_VALUE, &LINKER_SWITCH('v'), 0 },
     { 0, PHASE_NONE, SET_VALUE, &LINKER_SWITCH('v'), 1 },
     { 0 }
 };
+
+#ifdef BCC
+/* -R */
+struct Option BROWSER_OPTIONS[] = {
+    { 0, PHASE_SOURCE, SET_VALUE, &BROWSER_INFO, 1 },
+    { '-', PHASE_SOURCE, SET_VALUE, &BROWSER_INFO, 0 },
+    { 0 }
+};
+#endif
 
 /* -Jg */
 struct Option TEMPLATE_OPTIONS[] = {
@@ -557,6 +675,18 @@ struct Option J_OPTIONS[] = {
     { 'g', PHASE_OUTPUT, HANDLE_SUBTABLE, TEMPLATE_OPTIONS, 0 },
     { 0 }
 };
+
+#ifdef BCC
+/* -H */
+struct Option HEADER_OPTIONS[] = {
+    { '-', PHASE_NONE, SET_VALUE, &HEADER_MODE, HEADERS_NONE },
+    { 'u', PHASE_NONE, SET_VALUE, &HEADER_MODE, HEADERS_USE },
+    { '=', PHASE_NONE, SET_VALUE, &HEADER_MODE, HEADERS_MAKE },
+    { '=', PHASE_NONE, SET_TEXT, &HEADER_FILE_NAME, 0 },
+    { 0, PHASE_NONE, SET_VALUE, &HEADER_MODE, HEADERS_MAKE },
+    { 0 }
+};
+#endif
 
 /* -Q */
 struct Option MEMORY_OPTIONS[] = {
@@ -579,14 +709,26 @@ void far pascal CLEAR_FILE_STATE(void)
 static void near pascal OPEN_FILE(char far *name)
 {
     CLEAR_FILE_STATE();
+#ifdef BCC
+    CODE_SEGMENT = 0;
+    OUTER_LINKAGES = 0;
+    LINKAGE = 0;
+#endif
     INIT_TYPES();
     INIT_EXPR_POOL();
     INIT_WORDS();
     INIT_BACKEND();
     WARNINGS_OFF = WARNING_COUNT = ERROR_COUNT = 0;
     RESET_WARNINGS_TO_DEFAULT();
+#ifdef BCC
+    sub_49_00AA();
+    INIT_INPUT();
+    INIT_PEEK();
+    INIT_PRECOMPILED_HEADER();
+#else
     INIT_PRECOMPILED_HEADER();
     INIT_INPUT();
+#endif
     MAIN_FILE = MESSAGE_FILE = HEAP_ALLOC(STRING_LENGTH(name) + 1);
     STRING_COPY(MESSAGE_FILE, name);
     SOURCE_NAMES = 0;
@@ -594,8 +736,18 @@ static void near pascal OPEN_FILE(char far *name)
         REPORT_FATAL(MSG_CANNOT_OPEN_INPUT, name);
     SESSION_PHASE = PHASE_SOURCE;
     RECORD_SOURCE_NAME();
+#ifdef BCC
+    sub_52_1C0B();
+#endif
     DEFINE_OPTION_MACROS();
 }
+
+#ifdef BCC
+/* what ABANDON_FILE gives to COMPILE_ONE_FILE */
+#define ABANDONED_ERROR         2
+#define ABANDONED_FOR_TASM      3       /* there is inline assembler: once more, this time with TASM. Anything else has the same effect. */
+#define ABANDONED_4             4       /* COMPILE_ONE_FILE returns 3 */
+#endif
 
 /* returns 2 when there was an error, otherwise 0. The options that the file changes are put back. */
 int far pascal COMPILE_ONE_FILE(char far *name)
@@ -604,6 +756,9 @@ int far pascal COMPILE_ONE_FILE(char far *name)
 
     FNSPLIT(name, 0, 0, 0, NUMBER_TEXT);
     CPLUSPLUS = CPP_OPTION & 1;
+#ifdef BCC
+    *(struct ExprHooks *) &SIMPLIFY_HOOK = CPLUSPLUS ? CPP_HOOKS : C_HOOKS;
+#endif
     FORGET_TRACKED_BLOCKS();
     FILE_JOB = YOMNEWJOB();
     FILE_JOB2 = YOMNEWJOB();
@@ -614,18 +769,68 @@ int far pascal COMPILE_ONE_FILE(char far *name)
         if (FILE_INPUT)
             while (POP_INPUT(1))
                 ;
+#ifdef BCC
+        if (result == ABANDONED_ERROR || result == ABANDONED_4) {
+            END_COMPILE(1);
+            if (result == ABANDONED_ERROR)
+                result = 2;             /* match: it is 2 already */
+            else
+                result = 3;
+        } else {
+            char path[80];
+
+            END_COMPILE(1);
+            ASSEMBLY_OUTPUT = COMPILE_VIA_ASSEMBLY = 1;
+            OPEN_FILE(name);
+            LOAD_HEADER();
+            PARSE_FILE();
+            if (ERROR_COUNT == 0) {
+                BEGIN_OUTPUT();
+                STRING_COPY(path, OUTPUT_NAME);
+            }
+            END_COMPILE(ERROR_COUNT);
+            if (ERROR_COUNT)
+                result = 2;
+            else {
+                result = 0;
+                RUN_ASSEMBLER(path, 1, 0);
+            }
+        }
+#else
         END_COMPILE(1);
         result = 2;
+#endif
     } else {
+#ifdef BCC
+        char path[80];
+
+#endif
         OPEN_FILE(name);
+#ifdef BCC
+        LOAD_HEADER();
+        PARSE_FILE();
+        if (ERROR_COUNT == 0) {
+            BEGIN_OUTPUT();
+            STRING_COPY(path, OUTPUT_NAME);
+        }
+#else
         PREPROCESS_FILE();
         if (ERROR_COUNT == 0)
             BEGIN_OUTPUT();
+#endif
         END_COMPILE(ERROR_COUNT);
         if (ERROR_COUNT)
             result = 2;
+#ifdef BCC
+        else {
+            result = 0;
+            if (COMPILE_VIA_ASSEMBLY)
+                RUN_ASSEMBLER(path, 1, 0);
+        }
+#else
         else
             result = 0;
+#endif
     }
     SESSION_PHASE = PHASE_NONE;
     OPTION_BLOCK = SAVED_OPTION_BLOCK;
@@ -639,7 +844,45 @@ void far pascal ABANDON_FILE(int result)
     LONG_JUMP(COMPILE_JMPBUF, result);
 }
 
+/* FIND_NAME takes the address of the text in SI */
+#define NAME_OF(text)   (_SI = (unsigned) (text), FIND_NAME())
+
 /* opens the output file, once */
+#ifdef BCC
+/* and defines the segments, and what the parser needs from now on */
+void far pascal BEGIN_OUTPUT(void)
+{
+    struct SourceName far *source;
+    struct SourceName far *done;
+
+    if (SESSION_PHASE == PHASE_OUTPUT)
+        return;
+    SESSION_PHASE = PHASE_OUTPUT;
+    SWITCH_ALL_INTRINSICS();
+    DEFINE_STANDARD_MACROS(SOURCE_NAMES->text);
+    START_BACKEND(SOURCE_NAMES->text);
+    DEFAULT_CODE_SEGMENT = CODE_SEGMENT = DEFINE_SEGMENT(WINDOWS_MODE ? 2 : 1, CODE_SEGMENT_NAME, CODE_GROUP_NAME, CODE_CLASS_NAME);
+    DATA_SEGMENT = DEFINE_SEGMENT(2, DATA_SEGMENT_NAME, DATA_GROUP_NAME, DATA_CLASS_NAME);
+    if (BSS_IS_SEPARATE)
+        BSS_SEGMENT = DEFINE_SEGMENT(2, BSS_SEGMENT_NAME, BSS_GROUP_NAME, BSS_CLASS_NAME);
+    else
+        BSS_SEGMENT = DATA_SEGMENT;
+    NEVER_READ = 0;
+    STRING_SYMBOL = DECLARE_SYMBOL(NAME_OF("s@"), GLOBAL_SCOPE, 0, SC_STATIC, BASIC_TYPES[TK_INT], 0,
+                                   SYMF_USED | SYMF_WARNED | SYMF_ASSIGNED | 4);
+    STRING_SYMBOL->segment = DATA_SEGMENT;
+    UNDECLARED_INT_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, 0, FF_NO_PROTOTYPE);
+    UNDECLARED_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_VOID], 0, 0, FF_NO_PROTOTYPE);
+    HELPER_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, CONV_PASCAL, NEAR_HELPER_CALLS ? FF_NEAR : FF_FAR);
+    source = SOURCE_NAMES;
+    do {
+        EMIT_DEPENDENCY(source->text);
+        done = source;
+        source = source->next;
+        HEAP_FREE(done);
+    } while (source);
+}
+#else
 void far pascal BEGIN_OUTPUT(void)
 {
     if (SESSION_PHASE != PHASE_OUTPUT) {
@@ -647,6 +890,8 @@ void far pascal BEGIN_OUTPUT(void)
         DEFINE_STANDARD_MACROS(SOURCE_NAMES->text);
     }
 }
+
+#endif
 
 /* the same, when NUMBER_TEXT is in use */
 void far pascal BEGIN_OUTPUT_IN_TOKEN(void)
@@ -844,6 +1089,154 @@ static int near pascal SET_NUMBER(struct Option near *option, char far *text)
     return 1;
 }
 
+#ifdef BCC
+/* -O, -O- and -O with any of the letters below, each with a - before it to turn it off */
+static int near pascal SET_OPTIMIZATIONS(struct Option near *option, char far *text)
+{
+    int on;
+
+    if (*text == '-' && text[1] == 0)
+        OPTIMIZE_JUMPS = 0;
+    else if (*text == 0)
+        OPTIMIZE_JUMPS = 1;
+    else while (*text) {
+        on = 1;
+        if (*text == '-') {
+            on = 0;
+            text++;
+        }
+        if (!(CHAR_TYPES[*text] & CT_ALNUM))
+            return 0;
+        switch (*text) {
+        case 'd':                       /* none */
+            if (!on)
+                break;
+            LOCAL_SUBEXPRESSIONS = 0;
+            GLOBAL_SUBEXPRESSIONS = 0;
+            REMOVE_DEAD_STORES = 0;
+            OPTION_UNUSED_1A = 0;
+            GLOBAL_REGISTERS = 0;
+            COMPACT_LOOPS = 0;
+            MOVE_INVARIANTS = 0;
+            INDUCTION_VARIABLES = 0;
+            OPTIMIZE_JUMPS = 0;
+            SUPPRESS_RELOADS = 0;
+            PROPAGATE_COPIES = 0;
+            break;
+        case 'x':                       /* fast code */
+        case '2':
+            if (!on)
+                break;
+            LOCAL_SUBEXPRESSIONS = !on;
+            GLOBAL_SUBEXPRESSIONS = on;
+            REMOVE_DEAD_STORES = on;
+            OPTION_UNUSED_1A = on;
+            GLOBAL_REGISTERS = on;
+            COMPACT_LOOPS = on;
+            MOVE_INVARIANTS = on;
+            INDUCTION_VARIABLES = on;
+            OPTIMIZE_JUMPS = on;
+            OPTIMIZE_SPEED = on;
+            SUPPRESS_RELOADS = on;
+            PROPAGATE_COPIES = on;
+            INLINE_INTRINSICS = on;
+            SWITCH_ALL_INTRINSICS();
+            STANDARD_FRAME = !on;
+            break;
+        case '1':                       /* small code */
+            if (!on)
+                break;
+            GLOBAL_SUBEXPRESSIONS = !on;
+            PROPAGATE_COPIES = !on;
+            MOVE_INVARIANTS = !on;
+            LOCAL_SUBEXPRESSIONS = !on;
+            REMOVE_DEAD_STORES = on;
+            GLOBAL_REGISTERS = on;
+            COMPACT_LOOPS = on;
+            INDUCTION_VARIABLES = !on;
+            OPTIMIZE_JUMPS = on;
+            OPTIMIZE_SPEED = !on;
+            SUPPRESS_RELOADS = on;
+            STANDARD_FRAME = !on;
+            break;
+        case 'a':
+            ASSUME_NO_ALIASES = on;
+            break;
+        case 'b':
+            REMOVE_DEAD_STORES = on;
+            break;
+        case 'c':
+            LOCAL_SUBEXPRESSIONS = on;
+            if (on)
+                GLOBAL_SUBEXPRESSIONS = 0;
+            break;
+        case 'e':
+            GLOBAL_REGISTERS = on;
+            break;
+        case 'g':
+            GLOBAL_SUBEXPRESSIONS = on;
+            if (on)
+                LOCAL_SUBEXPRESSIONS = 0;
+            break;
+        case 'i':
+            INLINE_INTRINSICS = on;
+            SWITCH_ALL_INTRINSICS();
+            break;
+        case 'l':
+            COMPACT_LOOPS = on;
+            break;
+        case 'm':
+            GLOBAL_SUBEXPRESSIONS = on;
+            if (on)
+                LOCAL_SUBEXPRESSIONS = 0;
+            MOVE_INVARIANTS = on;
+            break;
+        case 'o':
+            OPTION_O_O = on;
+            break;
+        case 'p':
+            GLOBAL_SUBEXPRESSIONS = on;
+            if (on)
+                LOCAL_SUBEXPRESSIONS = 0;
+            PROPAGATE_COPIES = on;
+            break;
+        case 's':
+            OPTIMIZE_SPEED = !on;
+            break;
+        case 't':
+            OPTIMIZE_SPEED = on;
+            break;
+        case 'v':
+            INDUCTION_VARIABLES = on;
+            break;
+        default:
+            return 0;
+        }
+        text++;
+    }
+    return 1;
+}
+
+/* -T: an option for TASM; -T- forgets them all */
+static int near pascal ADD_TASM_OPTION(struct Option near *option, char far *text)
+{
+    struct TasmOption far *added;
+
+    if (*text == '-' && text[1] == 0) {
+        TASM_OPTIONS = 0;
+        return 1;
+    }
+    added = MALLOC(STRING_LENGTH(text) + sizeof(struct TasmOption));
+    if (TASM_OPTIONS)
+        LAST_TASM_OPTION->next = added;
+    else
+        TASM_OPTIONS = added;
+    LAST_TASM_OPTION = added;
+    added->next = 0;
+    STRING_COPY(added->text, text);
+    return 1;
+}
+#else
 static int near pascal IGNORE_OPTIMIZATION(struct Option near *option, char far *text)
 {
     return 1;
@@ -853,6 +1246,7 @@ static int near pascal IGNORE_TASM_OPTION(struct Option near *option, char far *
 {
     return 1;
 }
+#endif
 
 /* -Vo: all the small options of -V */
 static int near pascal SET_VTABLE_FLAGS(struct Option near *option, char far *text)
@@ -912,10 +1306,68 @@ static int near pascal SET_CPP_OPTION(struct Option near *option, char far *text
     return 1;
 }
 
+#ifdef BCC
+/* -l: switches for TLINK, each with a - before it to turn it off; /y and /T have a letter more. -l- turns them all off.
+   bug: in 2.0 LINKER_SWITCHES had only small letters and digits. The digits still go where the capitals begin, and -l- clears
+   the first 36 (only read in the code) */
+static int near pascal SET_LINKER_SWITCHES(struct Option near *option, char far *text)
+{
+    int on;
+    register int i;
+
+    if (*text == '-' && text[1] == 0) {
+        RTL_MEMSET(LINKER_SWITCHES, 0, 36);
+        RTL_MEMSET(LINK_Y_SWITCHES, 0, 26);
+        RTL_MEMSET(LINK_T_SWITCHES, 0, 26);
+    } else while (*text) {
+        on = 1;
+        if (*text == '-') {
+            on = 0;
+            text++;
+        }
+        if (!(CHAR_TYPES[*text] & CT_ALNUM))
+            return 0;
+        if (CHAR_TYPES[*text] & CT_LETTER) {
+            if (*text == 'y') {
+                text++;
+                if (CHAR_TYPES[*text] & CT_LETTER)
+                    (LINK_Y_SWITCHES - 'a')[TOLOWER(*text)] = on;
+                else {
+                    (void) 0;           /* match: an empty statement, as in 2.0, keeps this jump on its own */
+                    goto next;
+                }
+            } else if (*text == 'T') {
+                text++;
+                if (CHAR_TYPES[*text] & CT_LETTER)
+                    (LINK_T_SWITCHES - 'a')[TOLOWER(*text)] = on;
+                (void) 0;               /* match: as above */
+            } else {
+                if (*text <= 'Z')
+                    i = *text - 'A' + 26;
+                else {
+                    i = *text - 'a';
+                    (void) 0;           /* match: as above */
+                }
+                goto set;
+            }
+        } else {
+            i = *text - '0' + 26;
+set:
+            LINKER_SWITCHES[i] = on;
+            if (LINKER_SWITCH('m') || LINKER_SWITCH('s'))
+                LINKER_SWITCH('x') = 0;
+        }
+next:
+        text++;
+    }
+    return 1;
+}
+#else
 static int near pascal IGNORE_LINKER_OPTION(struct Option near *option, char far *text)
 {
     return 1;
 }
+#endif
 
 /* -D name=value;name=value. A \ takes the meaning from the character after it */
 static int near pascal DEFINE_MACROS(struct Option near *option, char far *text)
@@ -1149,15 +1601,16 @@ int far pascal OPEN_INCLUDE_FILE(char far *name)
     return 0;
 }
 
-/* FIND_NAME takes the address of the text in SI */
-#define NAME_OF(text)   (_SI = (unsigned) (text), FIND_NAME())
-
 /* makes the names of the words that are tokens, and those of the compiler itself */
 void far pascal INIT_WORDS(void)
 {
     int cpp;
     int count;
     unsigned group;
+#ifdef BCC
+    int data_pointer;                   /* the kind of a pointer to data */
+    struct Intrinsic near *intrinsic;
+#endif
     register struct Word near *word;
 
     RTL_MEMSET(NAME_TABLE, 0, sizeof(NAME_TABLE));
@@ -1176,4 +1629,40 @@ void far pascal INIT_WORDS(void)
     MAIN_NAME = NAME_OF(OPTION_UNDERSCORES ? "main" : "_main");
     TEMPLATE_NAME = NAME_OF("<template>");
     THUNK_NAME = NAME_OF("<vcall thunk>");
+#ifdef BCC
+    INIT_SYMBOLS();
+    if (!LANGUAGE) {
+        struct PseudoRegister near *known;
+        NAME name;
+        SYMBOL symbol;
+        int number;
+
+        for (known = PSEUDO_REGISTERS; known->name; known++) {
+            name = NAME_OF(known->name);
+            symbol = DECLARE_SYMBOL(name, GLOBAL_SCOPE, 0, SC_PSEUDO_REG, BASIC_TYPES[known->kind], 0, 0);
+            number = symbol->value = known->number;
+            if (number == 10)
+                BP_SYMBOL = symbol;
+            else if (number == 11)
+                SP_SYMBOL = symbol;
+        }
+    }
+    data_pointer = MEMORY_MODEL >= MODEL_COMPACT ? TK_FAR_PTR : TK_NEAR_PTR;
+    for (count = 0, intrinsic = INTRINSICS; intrinsic->name; intrinsic++, count++) {
+        SYMBOL symbol;
+        unsigned params;
+
+        params = intrinsic->params;
+        if (params > 4)
+            params = 4;
+        for (group = 0; group < params; group++)
+            if (KIND_FLAGS[intrinsic->param_kinds[group]] & KF_POINTER)
+                intrinsic->param_kinds[group] = data_pointer;
+        symbol = DECLARE_SYMBOL(NAME_OF(intrinsic->name), GLOBAL_SCOPE, 0, SC_INTRINSIC, BASIC_TYPES[TK_VOID], 0, 0);
+        symbol->type = 0;
+        if (KIND_FLAGS[intrinsic->result] & KF_POINTER)
+            intrinsic->result = data_pointer;
+        symbol->value = count;
+    }
+#endif
 }

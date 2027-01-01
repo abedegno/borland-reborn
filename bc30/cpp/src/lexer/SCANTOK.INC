@@ -60,7 +60,11 @@ class_handlers	label	word
 		dw	token_quote			; C_QUOTE
 		dw	token_digit			; C_DIGIT
 		dw	token_letter			; C_LETTER
+ifdef BCC
+		dw	next_token_char			; C_BLANK
+else
 		dw	token_blank			; C_BLANK
+endif
 		dw	token_operator			; C_ASSIGN
 		dw	token_operator			; C_OR
 		dw	token_operator			; C_XOR
@@ -232,6 +236,23 @@ count_line:	inc	es:CURRENT_LINE
 		assume	ds:DGROUP
 		jne	end_line_interrupted
 new_output_line:
+ifdef BCC
+		cmp	es:ASSEMBLY_OUTPUT_TOO, 0
+		jne	note_line_position
+		ret
+note_line_position:				; the source goes into the assembler text
+		push	bx
+		push	dx
+		push	si
+		mov	word ptr es:INPUT_POINTER, si
+		call	file_position_es
+		mov	word ptr es:LINE_POSITION, ax
+		mov	word ptr es:LINE_POSITION+2, dx
+		pop	si
+		pop	dx
+		pop	bx
+		ret
+else
 		push	bx
 		push	dx
 		push	si
@@ -246,6 +267,7 @@ new_output_line:
 		pop	dx
 		pop	bx
 		ret
+endif
 end_line_interrupted:
 		push	ds
 		push	es
@@ -291,16 +313,22 @@ blank_check:	mov	cl, al
 		je	blank_backslash
 		xlat	byte ptr ss:[bx]
 		cmp	al, C_BLANK
+ifdef BCC
+		je	blank_next
+else
 		je	blank_found
+endif
 		mov	al, cl
 		xor	ah, ah
 		pop	bx
 		ret
+ifndef BCC
 blank_found:	cmp	es:OPTION_S_C, 0
 		je	blank_next
 		mov	al, cl
 		call	echo_char
 		jmp	blank_next
+endif
 blank_slash_refill:
 		push	cx
 		call	refill
@@ -400,6 +428,7 @@ return_token:	mov	TOKEN.tok_kind, ax
 		pop	si
 		pop	bp
 		ret
+ifndef BCC					; the compiler goes over blanks
 token_blank:	cmp	cl, LF
 		je	next_token_char
 		cmp	cl, CHAR_SEPARATOR
@@ -421,6 +450,7 @@ token_blank:	cmp	cl, LF
 		pop	bx
 		pop	si
 		jmp	next_token_char
+endif
 token_apostrophe:
 		call	save_token_place_es
 		mov	es:WIDE_CONSTANT, 0
@@ -488,11 +518,14 @@ backslash_refill:
 		pop	cx
 		jmp	short backslash_next
 token_backslash:
+ifndef BCC
 		cmp	es:OPTION_S_C, 0
 		je	backslash_read
 		xchg	cx, ax
 		call	echo_char
-backslash_read:	next_char	backslash_refill
+backslash_read:
+endif
+		next_char	backslash_refill
 backslash_next:	cmp	al, '?'
 		je	backslash_question
 		cmp	al, CR
@@ -849,7 +882,8 @@ token_line_end:	cmp	es:IN_DIRECTIVE, 0
 		jmp	token_char
 READ_TOKEN	endp
 
-; the same as token_line_end, for the CR or LF in AL, and only up to the end of a directive. Nothing calls it.
+; the same as token_line_end, for the CR or LF in AL, and only up to the end of a directive. The compiler calls it for assembler
+; statements; CPP.EXE does not.
 BEGIN_LINE	proc	far
 		push	bp
 		mov	bp, sp

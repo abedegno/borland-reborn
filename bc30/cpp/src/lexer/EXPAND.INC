@@ -159,7 +159,7 @@ test_defined_yes:
 		ret
 test_defined	endp
 
-; int IS_DEFINED(char near *name). Nothing calls it.
+; int IS_DEFINED(char near *name). The compiler calls it for a precompiled header; CPP.EXE does not.
 IS_DEFINED	proc	far
 		arg	name_asked:word = ASKED_ARGUMENTS
 		push	bp
@@ -234,13 +234,21 @@ find_new_chunk:	push	bx
 		pop	dx
 		pop	bx
 find_add:	mov	ax, cx
+ifdef BCC
+		add	ax, size NameRecord + 1
+else
 		add	ax, size NameRecord
+endif
 		les	di, KEEP_NEXT
 		add	ax, di
 		jb	find_new_chunk
 		cmp	ax, KEEP_END
 		ja	find_new_chunk
 		mov	word ptr KEEP_NEXT, ax
+ifdef BCC
+		mov	al, KEEP_NAME
+		stosb
+endif
 		push	ds
 		mov	ds, dx
 		mov	[bx], di
@@ -338,10 +346,12 @@ call_check_paren:
 		mov	ax, offset DGROUP:char_text
 		push	ax
 		call	far ptr READ_TEXT
+ifndef BCC
 		push	ds				; the last text is read first
 		mov	ax, offset DGROUP:blank_text
 		push	ax
 		call	far ptr READ_TEXT
+endif
 		xor	ax, ax
 		add	sp, CALL_LOCALS
 		pop	bp
