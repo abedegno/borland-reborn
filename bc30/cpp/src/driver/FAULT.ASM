@@ -1,4 +1,5 @@
 ; segment: 3 at 0000
+; in BCC: 7 at 0000
 ; opts: /ml /o
 ; FAULT.ASM: CPP ends with a message, not in the DOS extender's own way, after a general protection fault. The fault's
 ; handler is read and set with functions 21h and 22h of the extender on interrupt 2Fh; they return 0 in dx when they worked.

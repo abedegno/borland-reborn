@@ -1,4 +1,5 @@
 ; segment: 17 at 1833
+; in BCC: 2 at 3720
 ; opts: /ml
 ; LD2ULONG.ASM: unsigned long far pascal f(long double far *x); a number that does not fit gives 0FFFFFFFFh.
 

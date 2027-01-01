@@ -3,9 +3,13 @@
     ../../.venv/bin/python tools/match.py FILE ...      names in src/, with or without .C
         --all           every source, one line for each
         --dis NAME      the differences in one function ("all": in every one that differs)
+        --plain         with --dis: leave out the differences that are only names and addresses
         --list 7:0491   Borland's function there, with the names known so far; 7:0491-08D1 or 7 for more
         --opts "..."    these switches instead of the usual ones
         --update        put the names found into symbols.tsv, when the whole file is equal
+        --bcc           compare with the compiler, BCC.EXE, which is made from the same sources: they are compiled with BCC defined,
+                        sources are also looked for in ../bcc/src, the names are in ../bcc/symbols.tsv, and a source of both programs
+                        says where it is in the compiler with /* in BCC: 20 at 0000 */
 
 An assembler source says it with ; segment: 21 at 0000, and its switches with ; opts: ...; it is assembled by TASM 3.0.  A C source with
 /* cc: BC20 */ or /* cc: TC201 */ is compiled by Borland C++ 2.0 or Turbo C 2.01, and its opts are added to OLDER's.  C with -B among
@@ -32,12 +36,22 @@ DGROUP = 19
 DATA_IN_CODE = {21: {0x0000: 0x007E, 0x0DE6: 0x0DFE, 0x162C: 0x173E}}          # tables of the assembler, by segment: from and to
 WORK = os.path.join(R, 'build', 'match')
 SYMBOLS = os.path.join(R, 'symbols.tsv')
+SEGMENT = r'^(?:/\*|;) segment: (\d+) at ([0-9A-Fa-f]+)'
+PROGRAM, DEFINE, FOLDERS = 'CPP', '', [os.path.join(R, 'src')]
+
+
+def compiler_itself():
+    """from now on everything here is about BCC.EXE"""
+    global PROGRAM, DEFINE, DGROUP, DATA_IN_CODE, SYMBOLS, SEGMENT, FOLDERS
+    bcc = os.path.join(ROOT, 'bc30', 'bcc')
+    PROGRAM, DEFINE, DGROUP, DATA_IN_CODE, SYMBOLS = 'BCC', 'BCC', 8, {}, os.path.join(bcc, 'symbols.tsv')
+    SEGMENT, FOLDERS = r'^(?:/\*|;) in BCC: (\d+) at ([0-9A-Fa-f]+)', FOLDERS + [os.path.join(bcc, 'src')]
 
 
 class Program:
     """the segments of an NE file, and where each relocated place points to"""
-    def __init__(self, name='CPP'):
-        b = open(os.path.join(BIN, name + '.EXE'), 'rb').read(); h = b[struct.unpack_from('<H', b, 0x3c)[0]:]
+    def __init__(self, name=None):
+        name = name or PROGRAM; b = open(os.path.join(BIN, name + '.EXE'), 'rb').read(); h = b[struct.unpack_from('<H', b, 0x3c)[0]:]
         w = lambda o: struct.unpack_from('<H', h, o)[0]
         entry, o, k = {}, w(4), 1
         while h[o]:
@@ -104,12 +118,14 @@ def compile(path, options):
     """the object, or the compiler's messages"""
     name = os.path.splitext(os.path.basename(path))[0]; os.makedirs(WORK, exist_ok=True)
     out = tempfile.mkdtemp(prefix=name + '_', dir=WORK); copy = os.path.join(out, 'src'); os.makedirs(copy)
-    inc, files = os.path.join(R, 'src', 'include'), []
+    files = []
     ext = os.path.splitext(path)[1].upper()
-    for p, as_ in [(path, name + ext)] + [(os.path.join(inc, f), f) for f in sorted(os.listdir(inc))] + [(f, os.path.basename(f)) for f in glob.glob(os.path.join(os.path.dirname(path), '*.INC'))]:
+    for p, as_ in [(path, name + ext)] + [(f, os.path.basename(f)) for folder in FOLDERS for f in
+            sorted(glob.glob(os.path.join(folder, 'include', '*'))) + glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.INC'))]:
         q = os.path.join(copy, os.path.basename(p)); files.append((q, as_))
         open(q, 'wb').write(open(p, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
     tools = ['TASM.EXE'] if ext == '.ASM' else ['BCC.EXE', 'TASM.EXE'] + lm.EXTENDER
+    if DEFINE: options += (' /d' if ext == '.ASM' else ' -D') + DEFINE
     command = 'TASM %s %s.ASM > BCC.TXT' % (options, name) if ext == '.ASM' else 'BCC -c %s %s.C > BCC.TXT' % (options, name)
     stage, older = [os.path.join(BIN, f) for f in tools], None if ext == '.ASM' else compiler(path)
     if older:
@@ -133,8 +149,8 @@ class Check:
     def __init__(self, path, program, options):
         self.path, self.P = path, program; self.name = os.path.splitext(os.path.basename(path))[0]
         text = open(path, encoding='latin1').read()
-        m = re.search(r'^(?:/\*|;) segment: (\d+) at ([0-9A-Fa-f]+)', text, re.M)
-        if not m: sys.exit(path + ': no line "segment: N at OFFSET"')
+        m = re.search(SEGMENT, text, re.M)
+        if not m: sys.exit(path + ': no line "segment: N at OFFSET", or "in BCC: ..."')
         self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); self.assembler = assembler = path.upper().endswith('.ASM')
         self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
@@ -168,6 +184,7 @@ class Check:
         for (a, b), t in pairs:
             n = label.get(a, 'static_%04X' % a)
             if t is None: self.functions.append((n, a, b, None, None, False)); exact = False; continue
+            if b == len(code): t = t[0], min(t[1], t[0] + b - a)        # another file may follow the last function
             got, want = self.both(a, b, t[0], t[1]); ok = got == want and (exact is False or t[0] == self.at + a)
             self.functions.append((n, a, b, t[0], t[1], ok)); self.end = max(self.end, t[0] + b - a); exact &= ok
             if ok: self.addresses(a, b, t[0], n)
@@ -236,6 +253,8 @@ class Check:
             if d != w: self.problems.append('%s differs at +%X' % (s[0], next((q for q in range(len(d)) if d[q:q + 1] != w[q:q + 1]))))
         self.exact = not self.problems
 
+    plain = False
+
     def show(self, which):
         for n, a, b, x, y, ok in self.functions:
             if ok or x is None or which not in ('all', n): continue
@@ -270,6 +289,8 @@ class Check:
             borland, ours = listing(self.P.code[self.seg], x, y, False), listing(self.code, a, b, True); known = symbols()
             for name in {n for n in self.o['ext'] if n and n not in known}: known.pop(name, None)
             key = lambda l: re.sub(r'\b(%s|\d+:[0-9A-F]{4})(\+[0-9A-F]+)?(?!\w)' % '|'.join(re.escape(n) for n in self.o['ext'] if n and n not in known) if any(n and n not in known for n in self.o['ext']) else r'\d+:[0-9A-F]{4}', '@', re.sub(r'\bL[0-9A-F]+$', 'L', l))
+            if self.plain: key = lambda l: re.sub(r'\[((?:bx|si|di)\+)?[^\]]*[A-Z_:]{3}[^\]]*\]|\[((?:bx|si|di)\+)?\d+:[0-9A-F]+(?:\+[0-9A-F]+)?\]|\b\d+:[0-9A-F]{4}\b|\b0?[0-9A-F]{4}h\b|\b_?[A-Z][A-Z_0-9@]{3,}(?:\+[0-9A-F]+)?|(?<=call far ).*|(?<=call near ).*',
+                                                   lambda m: '[%s@]' % (m[1] or m[2] or '') if m[0][0] == '[' else '@', re.sub(r'\bL[0-9A-F]+$', 'L', l.replace('SEGMENT ', '')))
             for group in difflib.SequenceMatcher(None, [key(l) for l in borland], [key(l) for l in ours], False).get_grouped_opcodes(3):
                 print('@@ %d' % group[0][1])
                 for tag, i1, i2, j1, j2 in group:
@@ -318,14 +339,16 @@ def borland(P, what):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6)
+    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--plain', action='store_true')
     a = p.parse_args()
+    if a.bcc: compiler_itself()
+    Check.plain = a.plain
     if a.list: borland(Program(), a.list); return 0
-    src = os.path.join(R, 'src'); have = {}
-    for d, _, fs in os.walk(src):
+    have = {}
+    for d, _, fs in [x for folder in FOLDERS for x in os.walk(folder)]:
         for f in fs:
             if f.upper().endswith(('.C', '.ASM')): have[os.path.splitext(f)[0].upper()] = os.path.join(d, f)
-    if a.all: have = {n: f for n, f in have.items() if re.search(r'^(?:/\*|;) segment: ', open(f, encoding='latin1').read(), re.M)}       # not the files that only order the link
+    if a.all: have = {n: f for n, f in have.items() if re.search(SEGMENT, open(f, encoding='latin1').read(), re.M)}       # not the files that only order the link
     names = sorted(have) if a.all else [os.path.splitext(os.path.basename(f))[0].upper() for f in a.files]
     for n in names:
         if n not in have: sys.exit('no source ' + n)
@@ -347,7 +370,7 @@ def main():
         if a.update and whole and new:
             with open(SYMBOLS, 'a+') as f:
                 fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); text = f.read(); all_ = dict(l.split('\t')[:2] for l in text.splitlines() if l and l[0] != '#'); all_.update(new); known = all_
-                f.seek(0); f.truncate(); f.write('# name\tsegment:offset in CPP.EXE (19 is DGROUP)\n' + ''.join('%s\t%s\n' % x for x in sorted(all_.items(), key=lambda x: (int(x[1].split(':')[0]), x[1], x[0]))))
+                f.seek(0); f.truncate(); f.write('# name\tsegment:offset in %s.EXE (%d is DGROUP)\n' % (PROGRAM, DGROUP) + ''.join('%s\t%s\n' % x for x in sorted(all_.items(), key=lambda x: (int(x[1].split(':')[0]), x[1], x[0]))))
     return 1 if bad else 0
 
 

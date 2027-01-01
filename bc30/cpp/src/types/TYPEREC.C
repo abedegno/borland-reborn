@@ -1,4 +1,5 @@
 /* segment: 6 at 0702 */
+/* in BCC: 30 at 0000 */
 /* TYPEREC.C: making the records of types */
 #define TYPEREC_C
 #include "TREES.H"
@@ -53,7 +54,7 @@ void far pascal INIT_TYPES(void)
     POINTER_TYPES.left = 0;
     POINTER_TYPES.free = 0;
     for (kind = 0; kind <= TK_VOID; kind++) {
-        BASIC_TYPES[kind] = type = KEEP_ALLOC(RECORD_SIZES[kind]);
+        BASIC_TYPES[kind] = type = KEEP_ALLOC(RECORD_SIZES[kind], KEEP_TYPE);
         type->kind = kind;
         type->debug_id = DEBUG_IDS[kind];
     }
@@ -75,7 +76,7 @@ TYPE far pascal NEW_ARRAY_TYPE(long count, TYPE element, int huge_array)
             REPORT_ERROR(MSG_ARRAY_TOO_LARGE);
     } else if ((unsigned long) (size * count) > 0xFFFFL)
         REPORT_ERROR(MSG_ARRAY_TOO_LARGE);
-    type = KEEP_ALLOC(RECORD_SIZES[TK_ARRAY]);
+    type = KEEP_ALLOC(RECORD_SIZES[TK_ARRAY], KEEP_TYPE);
     type->kind = TK_ARRAY;
     type->target = element;
     type->more.count = count;
@@ -85,7 +86,7 @@ TYPE far pascal NEW_ARRAY_TYPE(long count, TYPE element, int huge_array)
 
 TYPE far pascal NEW_FUNCTION_TYPE(TYPE result, struct Param far *params, byte convention, byte flags)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_FUNCTION]);
+    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_FUNCTION], KEEP_TYPE);
 
     type->kind = TK_FUNCTION;
     type->target = result;
@@ -113,7 +114,11 @@ TYPE far pascal NEW_POINTER_TYPE(TYPE target, int kind, int qualifiers, char far
     type = FIND_POINTER_TYPE(&made.type, size);
     if (type == 0) {
         if (POINTER_TYPES.left == 0) {
+#ifdef BCC
+            block = KEEP_ALLOC_SOME(sizeof(struct TypeBlock), size, KEEP_POINTER_TYPES, &POINTER_TYPES.left);
+#else
             block = KEEP_ALLOC_SOME(sizeof(struct TypeBlock), size, &POINTER_TYPES.left);
+#endif
             block->next = 0;
             block->size = POINTER_TYPES.left;
             block->used = 0;
@@ -135,7 +140,7 @@ TYPE far pascal NEW_POINTER_TYPE(TYPE target, int kind, int qualifiers, char far
 
 TYPE far pascal NEW_ENUM_TYPE(void)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_ENUM]);
+    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_ENUM], KEEP_TYPE);
 
     type->kind = TK_ENUM;
     AS_ENUM(type)->base = BASIC_TYPES[TK_INT];
@@ -144,7 +149,7 @@ TYPE far pascal NEW_ENUM_TYPE(void)
 
 TYPE far pascal NEW_STRUCT_TYPE(unsigned flags)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_STRUCT]);
+    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_STRUCT], KEEP_TYPE);
 
     type->kind = TK_STRUCT;
     AS_STRUCT(type)->flags = flags;

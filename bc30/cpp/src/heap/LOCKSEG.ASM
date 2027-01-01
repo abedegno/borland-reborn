@@ -1,4 +1,5 @@
 ; segment: 17 at 0000
+; in BCC: 2 at 051A
 ; opts: /ml
 ; LOCKSEG.ASM: void far *far pascal LOCK_SEGMENT(void far *address): the DOS extender brings the segment into memory and
 ; keeps it there. Returns the address.

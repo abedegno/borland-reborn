@@ -65,6 +65,7 @@
 #define MSG_SIZEOF_FUNCTION     0x115    /* sizeof may not be applied to a function */
 #define MSG_UNTERMINATED_STRING 0x11C    /* Unterminated string or character constant */
 #define MSG_UNDEFINED_STRUCT    0x135   /* Undefined structure '%s' */
+#define MSG_UNDEFINED_SYMBOL    0x136   /* Undefined symbol '%s' */
 #define MSG_SIZE_UNKNOWN        0x137    /* Size of the type is unknown or zero */
 #define MSG_REFERENCE_TO_VOID   0x13E    /* void & is not a valid type */
 #define MSG_VOID_VALUE          0x140   /* Value of type void is not allowed */
@@ -81,6 +82,7 @@
 #define MSG_CHAR_SIGNS_MIXED    0x15A   /* Mixing pointers to signed and unsigned char */
 #define MSG_NO_EFFECT           0x15E   /* Code has no effect */
 #define MSG_OLD_STYLE_FUNCTION  0x161    /* Style of function definition is now obsolete */
+#define MSG_ILL_FORMED_PRAGMA   0x164   /* Ill-formed pragma */
 #define MSG_NONPORTABLE_POINTER 0x167   /* Nonportable pointer conversion */
 #define MSG_NONPORTABLE_COMPARISON 0x16F    /* Nonportable pointer comparison */
 #define MSG_SUSPICIOUS_POINTER  0x170   /* Suspicious pointer conversion */

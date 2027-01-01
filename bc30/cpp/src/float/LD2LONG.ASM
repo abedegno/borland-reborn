@@ -1,4 +1,5 @@
 ; segment: 17 at 17FD
+; in BCC: 2 at 36EA
 ; opts: /ml
 ; LD2LONG.ASM: long far pascal f(long double far *x); a number that does not fit gives 80000000h.
 

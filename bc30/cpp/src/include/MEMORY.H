@@ -16,6 +16,9 @@ void far pascal HEAP_FREE(void far *block);
 /* a piece of the "keep" memory, which is given back when a file is done */
 struct KeepChunk {
     struct KeepChunk far *next, far *previous;
+#ifdef BCC
+    unsigned start;                     /* the record is always at offset 20h, and its memory begins here */
+#endif
     unsigned left_free, left_end;                 /* what was left when the next one was made */
     unsigned size, total;               /* without and with this record */
     unsigned number;

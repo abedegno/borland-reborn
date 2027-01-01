@@ -93,6 +93,10 @@ struct Symbol {
     TYPE type;                          /* Eh */
     char w12[4];
     int value;                          /* 16h: a number, or the offset in the stack or the segment */
+#ifdef BCC                              /* from here on everything is 4 bytes further on */
+    int segment;                        /* 18h: of a function, the code segment */
+    int w1A;
+#endif
     int uses;                           /* 18h */
     byte storage;                       /* 1Ah: SC_... */
     char w1B;

@@ -1,4 +1,5 @@
 /* segment: 11 at 0000 */
+/* in BCC: 16 at 02F5 */
 /* cc: BC20 */
 /* opts: -O -G */
 /* COMPEND.C: the end of a file, and two questions about symbols that only the compiler asks */

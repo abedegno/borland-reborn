@@ -1,4 +1,5 @@
 ; segment: 20 at 0000
+; in BCC: 48 at 1320
 ; opts: /ml
 ; HEAPLIST.ASM: the small blocks of HEAP_ALLOC.  They are cut from chunks of 1 KB, or more for a large block, which come from
 ; GET_HEAP_CHUNK; the chunks are a list in both directions, the newest one first.

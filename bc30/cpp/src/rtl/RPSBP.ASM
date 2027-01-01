@@ -1,4 +1,5 @@
 ; segment: 1 at 031D
+; in BCC: 1 at 031D
 ; opts: /ml
 ; RPSBP.ASM: the difference of two huge pointers in bytes, dx:ax - cx:bx, for the compiler
 

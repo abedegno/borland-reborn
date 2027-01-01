@@ -1,4 +1,5 @@
 /* segment: 17 at 11F4 */
+/* in BCC: 2 at 3836 */
 /* cc: TC201 */
 /* opts: -mm -G -O- -Z -r- -p */
 /* RSTRTOD.C: a decimal number to a long double */

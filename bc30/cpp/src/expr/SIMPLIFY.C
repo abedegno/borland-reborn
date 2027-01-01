@@ -1,4 +1,5 @@
 /* segment: 8 at 0000 */
+/* in BCC: 33 at 0000 */
 /* SIMPLIFY.C: makes the tree of an expression simpler, and computes what is constant. In CPP.EXE only #if needs it, but most of
    what the compiler has is there. */
 #include "TREES.H"

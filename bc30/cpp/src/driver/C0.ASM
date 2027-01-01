@@ -1,4 +1,5 @@
 ; segment: 1 at 0000
+; in BCC: 1 at 0000
 ; opts: /ml
 ; C0.ASM: the start of the program. It empties the variables that start as 0, makes argv from the command line on the stack
 ; and calls main(argc, argv).

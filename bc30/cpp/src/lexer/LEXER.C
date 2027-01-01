@@ -1,4 +1,5 @@
 /* segment: 4 at 0000 */
+/* in BCC: 20 at 0000 */
 /* opts: -d */
 /* LEXER.C: the files and texts that are read, numbers, strings and characters, some of the directives, and lines of the source
    in the output. The scanner itself is written in assembler. */
@@ -11,6 +12,9 @@
 #include "DIAG.H"
 #include "INPUT.H"
 #include "EXPRPARS.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 #define TEXT_END        (NUMBER_TEXT + TEXT_SIZE)
 
@@ -26,6 +30,9 @@ NAME BLANK_NAME, TEMPORARY_NAME, MAIN_NAME, TEMPLATE_NAME, THUNK_NAME;
 unsigned NAME_SUM;
 unsigned NAME_LENGTH;
 char near *TEXT_POINTER;
+#ifdef BCC
+int STRING_STREAM, PEEK_STREAM;         /* tokens that were put aside */
+#endif
 struct Input far *FILE_INPUT;
 struct Condition far *CONDITIONS;
 struct Token TOKEN;
@@ -38,7 +45,9 @@ char far *LITERAL_SOURCE;               /* the string comes from here, not from 
 int WIDE_CONSTANT;                      /* L before the apostrophe */
 struct Input far *FREE_MACRO_INPUTS;    /* for use again */
 struct Input far *INPUT;
+#ifndef BCC
 int AT_OUTPUT_START;                    /* no line has been written yet */
+#endif
 int LITERAL_IN_LINE;                    /* the line that READ_LINE_TEXT read has L"" or L'' */
 unsigned ECHO_LINE;
 int ECHO_HANDLE;
@@ -51,7 +60,9 @@ extern struct time CURRENT_TIME;
 /* the source in the output, as comments: BCC needs it for -S */
 
 static byte INFINITY[10] = { 0, 0, 0, 0, 0, 0, 0, 0x80, 0xFF, 0x7F };
+#ifndef BCC
 static int PREVIOUS_LITERAL_CHAR = 0;
+#endif
 
 int far pascal FILE_NUMBER(char far *name);
 void far pascal OUTPUT_TEXT(char far *text);
@@ -66,7 +77,13 @@ void far pascal INIT_INPUT(void)
     CONDITIONS = 0;
     LITERAL_SOURCE = 0;
     TOKEN.kind = NEXT_ONE.kind = TOK_NONE;
+#ifdef BCC
+    INIT_TOKEN_STREAMS();
+    STRING_STREAM = NEW_TOKEN_STREAM(1);
+    PEEK_STREAM = NEW_TOKEN_STREAM(1);
+#else
     AT_OUTPUT_START = 1;
+#endif
 }
 
 /* adds a character to the text; one that could be a mark in a macro gets a mark before it */
@@ -119,13 +136,27 @@ int far pascal POP_INPUT(int quiet)
     outer = INPUT->outer;
     if (outer == 0)
         return 0;
+#ifdef BCC
+    CURRENT_LINE = input->outer_line;
+    if (!quiet && (OPTION_LINE_NUMBERS || ASSEMBLY_OUTPUT || OPTION_DEBUG))
+        CURRENT_FILE = REUSE_FILE_NUMBER(input->outer_file);
+    else
+        CURRENT_FILE = input->outer_file;
+    TOKEN.file = CURRENT_FILE;
+    MESSAGE_LINE = CURRENT_LINE;
+#else
     MESSAGE_LINE = CURRENT_LINE = input->outer_line;
+#endif
     MESSAGE_FILE = input->outer_name;
     outer = INPUT;
     LEAVE_INPUT();
     HEAP_FREE(outer);
     for (FILE_INPUT = INPUT; FILE_INPUT && FILE_INPUT->kind == INPUT_TEXT; FILE_INPUT = FILE_INPUT->outer)
         ;
+#ifdef BCC
+    if (INPUT->outer == 0 && !quiet)
+        REPLAY_HEADER();
+#endif
     return 1;
 }
 
@@ -210,7 +241,7 @@ int far pascal OPEN_INPUT_FILE(char far *name)
     input->outer_conditions = CONDITIONS;
     CONDITIONS = 0;
     input->file_position = 0;
-    MESSAGE_FILE = KEEP_ALLOC(STRING_LENGTH(name) + 1);
+    MESSAGE_FILE = KEEP_ALLOC(STRING_LENGTH(name) + 1, KEEP_FILE_NAME);
     STRING_COPY(MESSAGE_FILE, name);
     CURRENT_LINE = 0;
     READ_TEXT("\n");                    /* so that a # on the first line stands after the end of a line */
@@ -229,9 +260,20 @@ int far pascal READ_LITERAL_CHAR(int quote)
     for (;;) {
         too_large = 0;
         c = GET_CHAR();
+#ifdef BCC
+        if (c == CHAR_EOF || c == '\n' || c == '\r') {
+            REPORT_ERROR(MSG_UNTERMINATED_STRING);
+            UNGET_CHAR();
+            return -1;
+        }
+#endif
         if (c == quote)
             return -1;
+#ifdef BCC
+        if (c == '\\') {
+#else
         if (c == '\\' && quote == '\'') {
+#endif
             c = GET_CHAR();
             switch (c) {
             case CHAR_EOF:
@@ -398,6 +440,10 @@ int far pascal CONVERT_NUMBER(int base)
     return TOK_INT_CONST;
 }
 
+#ifdef BCC
+#include "STRINGS.INC"
+#endif
+
 /* gives the characters of a string, with its quotes, to emit. Returns 0 when it has no end. */
 int far pascal COPY_LITERAL(int quote, void (far pascal *emit)(int), int diagnose)
 {
@@ -467,10 +513,19 @@ int far pascal READ_STRING_CHAR(void)
         while ((byte) *LITERAL_SOURCE == CHAR_NO_EXPAND || (byte) *LITERAL_SOURCE == CHAR_SEPARATOR)
             LITERAL_SOURCE++;
         c = (byte) *LITERAL_SOURCE;
+#ifndef BCC
         inside;                         /* match: the variable is not used, but it is mentioned */
+#endif
         if (c == CHAR_LITERAL) {
             LITERAL_SOURCE++;
             c = (byte) *LITERAL_SOURCE;
+#ifdef BCC
+        } else if (c == '\\') {
+            if (!inside)
+                c = (byte) UNESCAPE(&LITERAL_SOURCE);
+            else if ((byte) LITERAL_SOURCE[1] == inside)
+                inside = 0;
+#endif
         } else if (c == CHAR_EOF || c == 0) {
             LITERAL_SOURCE = 0;
             return -1;
@@ -481,13 +536,14 @@ int far pascal READ_STRING_CHAR(void)
     return c;
 }
 
-/* a character constant, after the apostrophe. It is read twice: into the text first, and from there for its value. */
+/* a character constant, after the apostrophe. CPP reads it twice: into the text first, and from there for its value. */
 int far pascal READ_CHAR_CONSTANT(void)
 {
     int c;
     union { char bytes[4]; int word; long number; } value;
     int count;
 
+#ifndef BCC
     TEXT_POINTER = NUMBER_TEXT;
     EMIT_CHAR('\'');
     for (;;) {
@@ -505,6 +561,7 @@ int far pascal READ_CHAR_CONSTANT(void)
     }
     TEXT_POINTER = NUMBER_TEXT;
     READ_TEXT(NUMBER_TEXT + 1);
+#endif
     value.word = 0;
     for (count = 0; (c = READ_LITERAL_CHAR('\'')) != -1; count++)
         if (count < 2)
@@ -536,7 +593,7 @@ char far *far pascal READ_BASE_NAME(void)
     while ((c = READ_LITERAL_CHAR('"')) != -1)
         EMIT_CHAR(c);
     EMIT_CHAR(';');
-    name = KEEP_ALLOC(STRING_LENGTH(start) + 1);
+    name = KEEP_ALLOC(STRING_LENGTH(start) + 1, KEEP_BASE_NAME);
     STRING_COPY(name, start);
     TEXT_POINTER = start;
     return name;
@@ -637,7 +694,14 @@ void far pascal DIRECTIVE_INCLUDE(int c)
         else
             delimiter = '"';
         do {
+#ifdef BCC
+            if (TEXT_POINTER < TEXT_END - 2) {
+                *TEXT_POINTER++ = c;
+                *TEXT_POINTER = 0;
+            }
+#else
             EMIT_CHAR(c);
+#endif
             c = GET_CHAR();
         } while (c != CHAR_EOF && c != '\n' && c != '\r' && c != delimiter);
         if (c == delimiter) {
@@ -673,11 +737,18 @@ void far pascal DIRECTIVE_INCLUDE(int c)
     STRING_COPY(end, text);
     STRING_COPY(NUMBER_TEXT, end);
     if (delimiter == '"' || end[1] == ':' || *end == '/' || *end == '\\' || *INCLUDE_GIVEN == 0) {
-        if (OPEN_INPUT_FILE(end))
+        if (OPEN_INPUT_FILE(end)) {
+#ifdef BCC
+            RECORD_SOURCE_NAME();
+#endif
             return;
+        }
     }
     if (!OPEN_INCLUDE_FILE(end))
         REPORT_ERROR(MSG_CANNOT_OPEN_INCLUDE, (char far *) end);
+#ifdef BCC
+    RECORD_SOURCE_NAME();
+#endif
 }
 
 /* #line: a number, and perhaps a name in quotes */
@@ -837,6 +908,9 @@ int far pascal READ_ASM_NAME(int c)
     return c;
 }
 
+#ifdef BCC
+#include "PRAGMA.INC"
+#else
 /* #pragma goes to the output as it is */
 void far pascal DIRECTIVE_PRAGMA(int c)
 {
@@ -876,6 +950,8 @@ int far pascal NEXT_LITERAL_CHAR(void)
     PREVIOUS_LITERAL_CHAR = PREVIOUS_LITERAL_CHAR == '\\' ? ' ' : c;
     return c;
 }
+
+#endif
 
 /* the next line to write out is at this place of the file; only the file that is being read can be used */
 void far pascal BEGIN_ECHO(unsigned line, int file, long position)

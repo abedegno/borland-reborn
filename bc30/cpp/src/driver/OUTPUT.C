@@ -1,4 +1,5 @@
 /* segment: 9 at 0000 */
+/* in BCC: 18 at 0000 */
 /* OUTPUT.C: the output file */
 #include "TREES.H"
 #include "CPP.H"

@@ -1,4 +1,5 @@
 /* segment: 4 at 175F */
+/* in BCC: 21 at 0000 */
 /* opts: -d */
 /* DECLSPEC.C: the words at the beginning of a declaration, and the types made from them */
 #define DECLSPEC_C

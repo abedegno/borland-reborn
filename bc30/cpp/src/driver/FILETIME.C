@@ -1,4 +1,5 @@
 /* segment: 1 at 1519 */
+/* in BCC: 2 at 04EB */
 /* FILETIME.C: the time of a file */
 #include "TREES.H"
 #include "FILES.H"

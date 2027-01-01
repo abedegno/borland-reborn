@@ -1,4 +1,5 @@
 /* segment: 5 at 0000 */
+/* in BCC: 27 at 0000 */
 /* EXPRPARS.C: the expression parser, and the checks of operands. An operator is checked as soon as it has been read:
    CHECK_OPERATOR converts the operands and makes the node. In #if a name that is no macro counts as 0. The compiler does the
    same work on types and operands, and CPP.EXE has all of it. */

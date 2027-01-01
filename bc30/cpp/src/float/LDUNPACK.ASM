@@ -1,4 +1,5 @@
 ; segment: 17 at 0B3E
+; in BCC: 2 at 2EE4
 ; opts: /ml
 ; LDUNPACK.ASM: a long double at ds:si to the form LDARITH.ASM works with, at ss:di: the mantissa, then the exponent, then a
 ; word for the sign, 0 or 1. Keeps si; es becomes ss.

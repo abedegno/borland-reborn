@@ -1,4 +1,5 @@
 /* segment: 6 at 122F */
+/* in BCC: 30 at 0D7B */
 /* CPPTYPE.C: pointers to members, and member functions */
 #include "TREES.H"
 #include "CPP.H"
@@ -7,7 +8,7 @@
 
 TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, byte flags)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_MEMBER_PTR]);
+    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_MEMBER_PTR], KEEP_TYPE);
 
     type->kind = TK_MEMBER_PTR;
     AS_MEMBER_PTR(type)->target = target;

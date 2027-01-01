@@ -1,4 +1,5 @@
 /* segment: 7 at 0000 */
+/* in BCC: 31 at 0000 */
 /* EXPRPOOL.C: making the nodes of expressions, and converting an expression to a type */
 #define EXPRPOOL_C
 #include "TREES.H"

@@ -1,4 +1,5 @@
 /* segment: 6 at 0000 */
+/* in BCC: 28 at 0000 */
 /* ASSIGN.C: converting a value to the type of the variable, parameter or cast that takes it, with the warnings for that */
 #include "TREES.H"
 #include "CPP.H"

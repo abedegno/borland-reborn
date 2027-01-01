@@ -1,4 +1,5 @@
 /* segment: 1 at 0377 */
+/* in BCC: 2 at 0000 */
 /* opts: -B */
 /* CPPMAIN.C: main, the ways out of the program, and a few helpers */
 #include "TREES.H"

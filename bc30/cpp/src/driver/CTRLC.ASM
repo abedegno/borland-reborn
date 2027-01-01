@@ -1,4 +1,5 @@
 ; segment: 2 at 0000
+; in BCC: 4 at 0000
 ; opts: /ml /o
 ; CTRLC.ASM: Ctrl-C only sets a variable here; the scanner looks at it at the end of every line and stops the program then. The
 ; code and the data are REAL segments in CPP.DEF: DOS calls the handler from real mode.

@@ -1,4 +1,5 @@
 /* segment: 20 at 01BE */
+/* in BCC: 48 at 0000 */
 /* opts: -d -K -zALATE_CODE */
 /* DRIVER.C: the files of the command line. An argument can have wildcards, and @file stands for the words in that file. */
 #include "TREES.H"

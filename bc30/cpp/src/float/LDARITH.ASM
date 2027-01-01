@@ -1,4 +1,5 @@
 ; segment: 17 at 0B9C
+; in BCC: 2 at 2F42
 ; opts: /ml
 ; LDARITH.ASM: arithmetic with long doubles without a coprocessor, for constants in the program. Each function is
 ;	void far pascal f(long double far *a, long double far *b);	*a = *a op *b

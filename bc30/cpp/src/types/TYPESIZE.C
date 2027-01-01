@@ -1,8 +1,12 @@
 /* segment: 6 at 0F68 */
+/* in BCC: 30 at 09B9 */
 /* TYPESIZE.C: the sizes of types, and what fits in them */
 #include "TREES.H"
 #include "CPP.H"
 #include "TYPES.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 unsigned long far pascal TYPE_SIZE(TYPE type)
 {
@@ -23,7 +27,11 @@ unsigned long far pascal TYPE_SIZE(TYPE type)
     case TK_STRUCT:
         size = AS_STRUCT(type)->size;
         if (size == 0)
+#ifdef BCC
+            REPORT_ERROR(MSG_UNDEFINED_STRUCT, CPLUSPLUS ? (char far *) SPELL_STRUCT(type) : AS_STRUCT(type)->tag->name->text);
+#else
             REPORT_SYMBOL_ERROR(MSG_UNDEFINED_STRUCT, AS_STRUCT(type)->tag);
+#endif
         break;
     case TK_MEMBER_PTR:
         size = MEMBER_PTR_SIZE(type);
@@ -48,7 +56,11 @@ int far pascal OBJECT_SIZE(TYPE type)
         int size = AS_STRUCT(type)->size;
 
         if (size == 0) {
+#ifdef BCC
+            REPORT_ERROR(MSG_UNDEFINED_STRUCT, CPLUSPLUS ? (char far *) SPELL_STRUCT(type) : (char far *) SPELL_STRUCT(type));
+#else
             REPORT_SYMBOL_ERROR(MSG_UNDEFINED_STRUCT, AS_STRUCT(type)->tag);
+#endif
             size = AS_STRUCT(type)->size = 1;
         }
         return size;

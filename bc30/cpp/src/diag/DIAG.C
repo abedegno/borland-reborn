@@ -1,9 +1,13 @@
 /* segment: 7 at 0E29 */
+/* in BCC: 32 at 05D0 */
 /* DIAG.C: printing errors and warnings */
 #define DIAG_C
 #include "TREES.H"
 #include "CPP.H"
 #include "DIAG.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 #define MK_FP(segment, offset)  ((void far *) ((unsigned long) (segment) << 16 | (offset)))
 #define MSG_FIRST_TOO_LATE  7           /* the messages below are for errors that no option can help with */
@@ -39,6 +43,10 @@ static void near pascal PRINT_MESSAGE(char far *what, void far *arguments, int m
     RTL_DPRINTF(": ");
     text = MESSAGE_TEXT(message);
     RTL_DVPRINTF(text, arguments);
+#ifdef BCC
+    if (CURRENT_FUNCTION_NAME && !MAKING_FUNCTION)
+        RTL_DPRINTF(GET_TEXT(TEXT_IN_FUNCTION), CPLUSPLUS ? (char far *) SPELL_SYMBOL(CURRENT_FUNCTION) : CURRENT_FUNCTION_NAME);
+#endif
     RTL_DPRINTF("\n");
     if (TEXT_AFTER_MESSAGE) {
         TEXT_POINTER = TEXT_AFTER_MESSAGE;
@@ -68,6 +76,12 @@ void far cdecl REPORT_ERROR(int message, ...)
         ERROR_COUNT++;
         LONG_JUMP(COMPILE_JMPBUF, 2);
     }
+#ifdef BCC
+    if (NESTED_BODIES && CPLUSPLUS) {
+        NESTED_BODY_FAILED = 1;
+        SIMPLIFY_HOOK = SIMPLIFY_NOTHING;
+    }
+#endif
 }
 
 void far cdecl REPORT_WARNING(int message, ...)

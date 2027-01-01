@@ -6,6 +6,7 @@
 #define TEXT_ERROR      0x1B
 #define TEXT_FATAL      0x1C
 #define TEXT_WARNING    0x1D
+#define TEXT_IN_FUNCTION 0x1E
 
 #ifndef DIAG_C     /* defined in DIAG.C */
 extern char far *MESSAGE_FILE;          /* what the message is about */
@@ -22,6 +23,9 @@ extern byte WARNING_ENABLED[NUMBER_OF_WARNINGS];
 #ifndef LEXER_C     /* defined in LEXER.C */
 extern char near *TEXT_POINTER;         /* where the next character is read */
 #endif
+
+struct Warning { char letters[3]; byte on; };
+extern struct Warning WARNINGS[];        /* the last one has no letters */
 
 char far *far pascal GET_TEXT(byte number);
 char far *far pascal GET_LISTED_TEXT(byte list, int index);

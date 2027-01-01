@@ -1,4 +1,5 @@
 /* segment: 10 at 0096 */
+/* in BCC: 35 at 0161 */
 /* opts: -B */
 /* PEEK.C: looking at the token after the current one */
 #include "TREES.H"

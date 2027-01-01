@@ -55,10 +55,21 @@ extern byte OPERATOR_HAS_EFFECT[];
 
 #define STACK_LIMIT     0x3BDC          /* the lowest SP that the functions that call themselves accept */
 
-/* memory that stays to the end; the size goes in CX */
+/* memory that stays to the end of the file; the size goes in CX. In the compiler, which can write this memory to a file with
+   precompiled headers, a byte before each record says what it is; it goes in AL. */
 void far *far pascal KEEP_ALLOC_CX(void);
-#define KEEP_ALLOC(size)        (_CX = (size), KEEP_ALLOC_CX())
+#ifdef BCC
+#define KEEP_ALLOC(size, what)  (_CX = (size) + 1, _AL = (what), KEEP_ALLOC_CX())
+void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, byte what, unsigned far *count);
+#else
+#define KEEP_ALLOC(size, what)  (_CX = (size), KEEP_ALLOC_CX())
 void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count);	/* fills COUNT: how many of SIZE behind HEADER */
+#endif
+#define KEEP_TYPE       2
+#define KEEP_BASE_NAME  5
+#define KEEP_FILE_NAME  11
+#define KEEP_POINTER_TYPES 12
+#define KEEP_END_OF_CHUNK 20
 
 #include "MSG.H"
 #include "SYMCLASS.H"

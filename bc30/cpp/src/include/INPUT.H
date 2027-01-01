@@ -71,6 +71,7 @@ char far *far pascal READ_BASE_NAME(void);
 #define SI_DI_CHANGE()  _SI; _DI
 void far pascal INIT_SCANNER(void);
 void far _fastcall END_LINE(int c);     /* register: counts a line, and begins the next line of the output */
+int far pascal READ_WORD_AGAIN(void);   /* the word that begins one character back, into NAME_BUFFER; the character behind it */
 int far _fastcall SKIP_BLANKS(int c);   /* register: the first character from c on that is not blank */
 void far _fastcall READ_DIRECTIVE(char run);    /* register: what follows #; the number of the directive goes to DIRECTIVE */
 void far _fastcall SKIP_LINE(int c);    /* register: the rest of the line from c on */
@@ -94,8 +95,11 @@ void far pascal PUSH_INPUT(void);       /* ES:DI is the new one */
 extern byte CHAR_TYPES[];
 #define CT_SPACE        0x01
 #define CT_DIGIT        0x02
+#define CT_LETTER       0x0C
+#define CT_ALNUM        0x0E
 #define CT_HEX_DIGIT    0x12
 extern signed char CHAR_CLASSES[];      /* for the scanner */
 #define CHC_LETTER      (-20)
+#define CHC_BLANK       (-18)
 #define CHC_DIGIT       (-22)
 #endif

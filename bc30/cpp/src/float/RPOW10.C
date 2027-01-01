@@ -1,4 +1,5 @@
 /* segment: 17 at 18C0 */
+/* in BCC: 2 at 37AD */
 /* cc: TC201 */
 /* opts: -mm -G -O- -Z -r- -p */
 /* RPOW10.C: a long double times a power of ten */

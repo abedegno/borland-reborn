@@ -1,4 +1,5 @@
 /* segment: 1 at 06EF */
+/* in BCC: 2 at 0551 */
 /* opts: -B */
 /* MEMORY.C: the memory of the program.  Every kind of it comes from GET_BLOCK, which takes it from YOM, Borland's heap library
    (DPMIMEM.DLL).  MALLOC cuts small pieces that are never given back; HEAP_ALLOC and HEAP_FREE (the work is done in HEAPLIST.ASM)
@@ -57,6 +58,8 @@ int far pascal YOM_STARTUP(unsigned long ext_size, unsigned long real_size, unsi
                            void (far pascal *out_of_memory)(void), long);
 #define YOM_NO_LIBRARY  0x5000
 void far pascal YOM_SHUTDOWN(void);
+void far pascal YOM_SHRINK(void);
+void far pascal YOM_GROW(void);
 byte far pascal GETCURJOB(void);
 void far pascal SETCURJOB(byte job);
 void far *far pascal NEWHANDLE(unsigned size);
@@ -136,6 +139,21 @@ static unsigned near pascal SET_MEMORY_END(unsigned paragraph)
 ext_resized:
     return 0;
 }
+
+#ifdef BCC
+/* while another program runs: gives the memory that is not used to it, and takes it back */
+void far pascal LEND_MEMORY(void)
+{
+    if (HEAP_STARTED)
+        YOM_SHRINK();
+}
+
+void far pascal TAKE_MEMORY_BACK(void)
+{
+    if (HEAP_STARTED)
+        YOM_GROW();
+}
+#endif
 
 void far pascal _loadds OUT_OF_MEMORY(void)
 {
@@ -565,13 +583,26 @@ static void near pascal INIT_KEEP(void)
     KEEP_COUNT = 0;
 }
 
+#define KEEP_CHUNK_OFFSET 0x20
+
 static void near pascal ADD_KEEP_CHUNK(unsigned size)
 {
     struct KeepChunk far *chunk;
+#ifdef BCC
+    unsigned start;
+    unsigned total = (size + sizeof(struct KeepChunk) + KEEP_CHUNK_OFFSET + 15) & ~15;
+
+    chunk = GET_BLOCK(total + sizeof(struct TrackedBlock), 0);
+    chunk = TRACK_BLOCK(chunk);
+    start = FP_OFF(chunk);
+    FP_OFF(chunk) = KEEP_CHUNK_OFFSET;
+    chunk->start = start;
+#else
     unsigned total = size + sizeof(struct KeepChunk);
 
     chunk = GET_BLOCK(total + sizeof(struct TrackedBlock), 0);
     chunk = TRACK_BLOCK(chunk);
+#endif
     chunk->size = size;
     chunk->total = total;
     chunk->number = ++KEEP_COUNT;
@@ -580,6 +611,10 @@ static void near pascal ADD_KEEP_CHUNK(unsigned size)
         KEEP_LAST->left_end = KEEP_END;
         KEEP_LAST->next = chunk;
         chunk->previous = KEEP_LAST;
+#ifdef BCC
+        if (FP_OFF(KEEP_NEXT) < KEEP_END)
+            *KEEP_NEXT = KEEP_END_OF_CHUNK;
+#endif
     } else {
         chunk->previous = 0;
         KEEP_FIRST = chunk;
@@ -587,11 +622,15 @@ static void near pascal ADD_KEEP_CHUNK(unsigned size)
     chunk->next = 0;
     KEEP_LAST = chunk;
     KEEP_NEXT = (char far *) (chunk + 1);
+#ifdef BCC
+    KEEP_END = start + total;
+#else
     KEEP_END = FP_OFF(chunk) + total;
+#endif
     CLEAR(KEEP_NEXT, KEEP_END);
 }
 
-/* CX bytes, which are 0 */
+/* CX bytes, which are 0; in the compiler the first of them gets what is in AL, and the address is that of the second */
 void far *far pascal KEEP_ALLOC_CX(void)
 {
 again:
@@ -604,12 +643,21 @@ again:
         mov     word ptr KEEP_NEXT, cx
         cld
     }
+#ifdef BCC
+    asm stosb
+#endif
     return (void _es *) _DI;
 full:
     asm sub cx, di
+#ifdef BCC
+    asm push ax
+#endif
     asm push cx
     ADD_KEEP_CHUNK(1 * KB);
     asm pop cx
+#ifdef BCC
+    asm pop ax
+#endif
     goto again;
 }
 
@@ -623,7 +671,11 @@ struct KeepChunk far *far pascal NEW_KEEP_CHUNK(unsigned size)
 }
 
 /* as many records of SIZE bytes as the chunk has room for, behind a header; but a new chunk when there are not 16 */
+#ifdef BCC
+void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, byte what, unsigned far *count)
+#else
 void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned far *count)
+#endif
 {
     unsigned room, n;
 
@@ -631,7 +683,7 @@ void far *far pascal KEEP_ALLOC_SOME(unsigned header, unsigned size, unsigned fa
     if (header + size * 16 > room)
         room = 1 * KB;
     *count = n = (room - header) / size;
-    return KEEP_ALLOC(header + n * size);
+    return KEEP_ALLOC(header + n * size, what);
 }
 
 /* puts the number of the chunk in the place of its segment */
@@ -639,8 +691,15 @@ void far pascal KEEP_ADDRESS_TO_NUMBER(struct KeepChunk far *far *address)
 {
     struct KeepChunk far *chunk = *address;
 
+#ifdef BCC
+    if (chunk) {
+        FP_OFF(chunk) = KEEP_CHUNK_OFFSET;
+        ((unsigned far *) address)[1] = chunk->number;
+    }
+#else
     if (chunk)
         ((unsigned far *) address)[1] = chunk->number;
+#endif
 }
 
 /* "scratch" memory */

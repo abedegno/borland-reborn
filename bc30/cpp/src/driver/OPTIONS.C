@@ -1,4 +1,5 @@
 /* segment: 10 at 01AD */
+/* in BCC: 36 at 0000 */
 /* cc: BC20 */
 /* opts: -O -G -d -K */
 /* OPTIONS.C: what the options mean, and the compile of one file with them. APPLY_OPTION is given every option of the command line and
@@ -25,7 +26,6 @@ struct Option {
 };
 #define ANY_LETTER      0xFF
 
-struct Warning { char letters[3]; byte on; };
 
 #define LAST_WARNING    (sizeof(WARNINGS) / sizeof(WARNINGS[0]) - 2)    /* an empty entry ends the table */
 

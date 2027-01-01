@@ -1,4 +1,5 @@
 ; segment: 17 at 14C0
+; in BCC: 2 at 3538
 ; opts: /ml
 ; LDRNDDBL.ASM: void far pascal f(long double far *x): rounds to the precision of double, to the nearest.
 ; Borland C++ 2.0 cleared bx after the addition and lost its carry.

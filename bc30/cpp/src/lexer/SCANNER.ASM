@@ -1,4 +1,5 @@
 ; segment: 21 at 0000
+; in BCC: 20 at 2357
 ; opts: /ml /o
 ; SCANNER.ASM: the scanner, macros and directives, written in assembler for speed. C calls it through INPUT.H.
 ; The text of a macro has marks in it (CHAR_...). The reading stops at a mark as at the end of a buffer, and next_input_char does

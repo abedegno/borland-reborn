@@ -1,4 +1,5 @@
 /* segment: 8 at 1595 */
+/* in BCC: 34 at 0000 */
 /* opts: -d -K */
 /* CONFIG.C: the configuration file and the options of the command line.
    -I and -L of the command line are read first, so that their directories are searched first; then the configuration file, from the

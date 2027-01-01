@@ -1,4 +1,5 @@
 /* segment: 7 at 103D */
+/* in BCC: 32 at 0939 */
 /* PREPFILE.C: writing out the tokens of a file; errors about names and tokens, and going on after an error; and the pointer types
    that C++ needs for functions the compiler calls itself.  One file, because TLINK's relocations for all of it are one list. */
 #include "TREES.H"
