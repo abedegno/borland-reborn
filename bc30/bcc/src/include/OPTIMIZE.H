@@ -26,6 +26,8 @@ struct LoopBlock {
     unsigned next;
     unsigned block;                     /* 2h */
 };
+extern struct Table FLOW_EDGES;         /* 83CE: struct FlowEdge */
+extern struct Table LOOP_BLOCKS;        /* 83D6: struct LoopBlock */
 #define EDGE(edge, field)       FIELD(FLOW_EDGES, FlowEdge, edge, field)
 #define LOOP_BLOCK(entry, field) FIELD(LOOP_BLOCKS, LoopBlock, entry, field)
 
@@ -44,23 +46,32 @@ extern struct Table NUMBERED_BLOCKS;    /* 83EE: the place of a block by its num
 /* an expression, found by its hash: EXPRESSION_HEADS[hash % 123] */
 struct Expression {
     unsigned next;                      /* with the same hash */
-    unsigned operation;                 /* 2h: the number of the first one */
-    unsigned w4;
-    unsigned known;                     /* 6h: what has the value now, 0 for nothing (probably) */
-    unsigned flags;                     /* 8h */
-    unsigned number;                    /* Ah (probably) */
-    unsigned next_in_order;             /* Ch */
+    unsigned operation;                 /* 2h: the number of the first one; of a copy: what it was stored into */
+    unsigned copy;                      /* 4h: with PROPAGATE_COPIES: the place of the variable or constant that has the same value */
+    unsigned stamp;                     /* 6h: when it was noted; 0 when its value is not known any more */
+    unsigned flags;                     /* 8h: EXPR_... */
+    unsigned number;                    /* Ah: in GLOBAL_EXPRESSIONS */
+    unsigned next_in_order;             /* Ch: the next one with EXPR_REPEATED */
 };
+#define EXPR_REPEATED       1           /* it is there more than once */
+#define EXPR_READS_MEMORY   2           /* what a pointer points to */
+#define EXPR_READS_VARIABLE 4
+#define EXPR_READS_EXPOSED  8           /* an auto variable or parameter with VAR_FLAGS 10h */
 /* an expression of the whole function; its number is the bit in the sets */
 struct GlobalExpression {
     unsigned operation;
     unsigned flags;                     /* 2h: as Expression.flags */
-    unsigned w4, w6, w8, wA;
+    unsigned uses;                      /* 4h: how many operations take the value from the variable */
+    int moves;                          /* 6h: how many operations in the loop can take the value from before it; less than 0: none */
+    unsigned variable;                  /* 8h: the new one that keeps the value */
+    unsigned wA;
 };
 extern struct Table EXPRESSIONS;        /* struct Expression */
 extern struct Table GLOBAL_EXPRESSIONS; /* struct GlobalExpression */
 extern struct Table EXPRESSION_SET_1, EXPRESSION_SET_2;         /* 83E6, 83DE: a set of expressions for every block (not known which) */
-extern unsigned VARIABLE_KINDS_BY_SIZE[];       /* 5D2E: TK_... of a variable for a value, by Operation.result_size (probably) */
+#ifndef SUBEXPR_C
+extern int VARIABLE_KINDS_BY_SIZE[];    /* 5D30: TK_... of a variable for a value, by Operation.result_size - 1 */
+#endif
 
 /* -- induction variables (68): in LOOP_DATA there are, one behind the other, a record for each variable, a word for each operation
    (the place of its value, or 0), and the values that can be replaced */
