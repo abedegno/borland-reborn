@@ -116,7 +116,7 @@ struct Symbol {
 #ifdef BCC                              /* from w1A on everything is 4 bytes further on */
 #define uses segment
     int segment;                        /* 18h: of a parameter how often it is used, of anything else its segment */
-    int w1A, w1C;
+    int w1A, w1C;                       /* the source file (0 none) and the line where it is defined, for a browser: -R */
 #else
     int uses;                           /* 18h */
 #endif
