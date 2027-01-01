@@ -156,8 +156,6 @@ struct FileHeader {
 #define FIRST_STATE     0x200L
 
 /* the start of a state */
-#define SAVED_VARIABLES 55
-#define C_VARIABLES     9               /* the first of them; the others belong to C++ */
 #define SAVED_SETTINGS  12
 #define SAVED_TABLES    1
 struct StateHeader {
@@ -180,9 +178,6 @@ struct StateHeader {
 #define STATE_MAGIC     0xBEEF
 #define STATE_VERSION   0x10
 #define STATE_UNIT      0x800L          /* the size of its place is a multiple of this */
-
-/* The variables that point into the kept memory. The table stands in another file (probably the one of segment 32). */
-extern void far *far *VARIABLES_TO_SAVE[SAVED_VARIABLES];       /* 0B20 */
 
 /* what is kept of the first record of SOURCE_FILES, the file that is compiled: its first 16 bytes */
 struct MainFile {

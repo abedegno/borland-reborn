@@ -70,6 +70,20 @@ Only read in the code of `CPP.EXE`; most of it matters only in the compiler:
 - Two pointers to members are compared with one flag against itself, so they can pass as the same type.
 - `long float` is accepted.
 
+## The built-in assembler of `BCC`
+
+Since 3.0 `BCC` translates `asm` by itself. These were run with the original `BCC.EXE`:
+
+| Source | What `BCC` 3.0 does |
+|---|---|
+| `asm dd 70000` | writes 4464: a carry is lost |
+| `asm call near ptr g`, `g` a far function in the same file | the linker is asked for the segment of `g` instead of the distance to it |
+| `asm fldln2` | "286/287 instructions not enabled" without `-2`, but the 8087 has this instruction |
+| `char buf[94]; asm fsave buf` | "Invalid combination of opcode and operands": only four bits of the size 94 arrive |
+| `asm mov ax, [bx]-[si]` | taken as `[bx+si]`, without an error |
+| `asm mov ax, ss:es:[bx]` | taken as `ss:[bx]`, without an error |
+| `asm ret` in a far function | a near `ret`; `retf` has to be written |
+
 ## Put right since 2.0
 
 These were run with both libraries:
