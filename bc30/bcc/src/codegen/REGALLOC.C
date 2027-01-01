@@ -43,7 +43,7 @@ unsigned LIVE_SET;                      /* the variables whose values are needed
 struct Access near *NEXT_ACCESS;        /* in the list of accesses of the block */
 unsigned CONFLICTS;                     /* a set for each candidate: those that it cannot share a register with */
 struct Variable near * near *CANDIDATES; /* the variables by their index */
-unsigned OPERATION_NUMBER;              /* the one in work; negative for moves at the end of a block */
+unsigned CURRENT_OPERATION;              /* the one in work; negative for moves at the end of a block */
 unsigned FREE_REGISTERS;
 unsigned SCOPE_REGISTERS;               /* those that no variable of the scope has */
 unsigned TAKEN_REGISTERS;               /* since the last change of LIVE_SET */
@@ -90,8 +90,8 @@ void far pascal ALLOCATE_REGISTERS(int pass)
     if (pass == 1 && GLOBAL_REGISTERS && REGISTER_VARIABLES) {
         CANDIDATES = (struct Variable near * near *) TABLE_EXTEND(&REGISTER_DATA, CANDIDATE_COUNT * 2);
         for (variable = FIRST_VARIABLE; variable < VARIABLES_END; variable++)
-            if (VARIABLE(variable, index) < CANDIDATE_COUNT)
-                CANDIDATE(CANDIDATES + VARIABLE(variable, index)) = variable;
+            if (VARIABLE(variable, number) < CANDIDATE_COUNT)
+                CANDIDATE(CANDIDATES + VARIABLE(variable, number)) = variable;
         CONFLICTS = TABLE_EXTEND(&REGISTER_DATA, CANDIDATE_COUNT * SET_SIZE);
         RTL_MEMSET(MK_FP(REGISTER_DATA.segment, CONFLICTS), 0, CANDIDATE_COUNT * SET_SIZE);
         FINDING_CONFLICTS = 1;
@@ -192,7 +192,7 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
             continue;
         if (OPCODE(op) == OP_SEQUENCE) {
             /* 'count' is not a size: the class is that of a word unless this is the first operation of the block */
-            wanted = REGISTER_CLASS_FOR_SIZE(count, REGISTER_CLASS(op));
+            wanted = REGISTER_CLASS_FOR_SIZE(count, OP_REG_CLASS(op));
             operand = OPERATION_AT(RIGHT(op));
             NARROW_REGISTER_HINT(operand, wanted);
             operand = OPERATION_AT(LEFT(op));
@@ -201,19 +201,19 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
         }
         if (OPCODE(op) == OP_SELECT) {
             operand = OPERATION_AT(LEFT(op));
-            NARROW_REGISTER_HINT(operand, REGISTER_CLASS(op));
+            NARROW_REGISTER_HINT(operand, OP_REG_CLASS(op));
             continue;
         }
         if (OP_FLAGS(op) & COPF_FOLDED) {
             if (LEFT(op)) {
                 operand = OPERATION_AT(LEFT(op));
                 if ((OP_FLAGS(operand) & COPF_FOLDED) == 0)
-                    NARROW_REGISTER_HINT(operand, sub_53_1DE4(operation->left_class, RIGHT(op)));
+                    NARROW_REGISTER_HINT(operand, REFINE_ADDRESS_CLASS(operation->left_class, RIGHT(op)));
             }
             if (RIGHT(op)) {
                 operand = OPERATION_AT(RIGHT(op));
                 if ((OP_FLAGS(operand) & COPF_FOLDED) == 0)
-                    NARROW_REGISTER_HINT(operand, sub_53_1DE4(operation->right_class, LEFT(op)));
+                    NARROW_REGISTER_HINT(operand, REFINE_ADDRESS_CLASS(operation->right_class, LEFT(op)));
             }
             continue;
         }
@@ -243,7 +243,7 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
                     continue;
                 if (OP_FLAGS(operand) & COPF_FOLDED)
                     continue;
-                REGISTER_CLASS(operand) = 0;
+                OP_REG_CLASS(operand) = 0;
                 NARROW_REGISTER_HINT(operand, REGISTER_HINT_CODE(reg, operation->result_size));
                 continue;
             }
@@ -252,15 +252,15 @@ static void near pascal COLLECT_REGISTER_HINTS(struct Block near *block)
             NARROW_REGISTER_HINT(operand, operation->left_class);
             if (!(operation->flags & OPF_RESULT_IN_LEFT))
                 continue;
-            operand_registers = CLASS_REGISTERS[REGISTER_CLASS(operand)];
-            registers = CLASS_REGISTERS[REGISTER_CLASS(op)];
+            operand_registers = CLASS_REGISTERS[OP_REG_CLASS(operand)];
+            registers = CLASS_REGISTERS[OP_REG_CLASS(op)];
             if (registers & HIGH_BYTE_REGISTERS && IS_VARIABLE_WITHOUT_BYTES(operand))
                 continue;
             if (USES_REGISTERS(registers, RIGHT(op)))
                 continue;
             if (registers && (operand_registers & registers) == registers &&
                 (LEFT(op) > RIGHT(op) || !USES_REGISTER_VARIABLE(registers, RIGHT(op))))
-                NARROW_REGISTER_HINT(operand, REGISTER_CLASS(op));
+                NARROW_REGISTER_HINT(operand, OP_REG_CLASS(op));
         }
     }
 }
@@ -270,15 +270,15 @@ static void near pascal NARROW_REGISTER_HINT(OPERATION op, unsigned register_cla
 {
     unsigned registers, wanted;
 
-    if (REGISTER_CLASS(op)) {
-        registers = CLASS_REGISTERS[REGISTER_CLASS(op)];
+    if (OP_REG_CLASS(op)) {
+        registers = CLASS_REGISTERS[OP_REG_CLASS(op)];
         wanted = CLASS_REGISTERS[register_class];
         if ((wanted & registers) != wanted)
             return;
-        if (CLASS_IS_WORD[REGISTER_CLASS(op)] != CLASS_IS_WORD[register_class])
+        if (CLASS_IS_WORD[OP_REG_CLASS(op)] != CLASS_IS_WORD[register_class])
             return;
     }
-    REGISTER_CLASS(op) = register_class;
+    OP_REG_CLASS(op) = register_class;
 }
 
 /* the mask of OP_NEED_REGS and OP_SPILL_REGS */
@@ -323,10 +323,10 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         SCOPE_REGISTERS &= ~used;
     }
     count = BLOCK(block, count);
-    OPERATION_NUMBER = BLOCK(block, first);
-    op = OPERATION_AT(OPERATION_NUMBER);
+    CURRENT_OPERATION = BLOCK(block, first);
+    op = OPERATION_AT(CURRENT_OPERATION);
     TAKEN_REGISTERS = 0;
-    for (; count; END_OPERATION(), count--, op++, OPERATION_NUMBER++) {
+    for (; count; END_OPERATION(), count--, op++, CURRENT_OPERATION++) {
         struct Operation near *operation;
         byte previous;
 
@@ -339,7 +339,7 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         }
         if (operation->flags & OPF_VARIABLE) {
             if (operation->flags & OPF_FPU) {
-                sub_55_1B17(op);
+                SET_FPU_DEPTH(op);
                 NOTE_WRITE(op);
             }
             if (FINDING_CONFLICTS)
@@ -357,19 +357,19 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         LEFT_REGISTER = REG_NONE;
         if (!(operation->flags & NO_OPERATIONS_BELOW) && (OPCODE(op) != OP_SELECT || RIGHT(op) == 0)) {
             if (count <= 1 || !IS_LONG_MEM_PAIR((unsigned) op))
-                RESOLVE_REQUESTS(OPERATION_NUMBER, 0);
+                RESOLVE_REQUESTS(CURRENT_OPERATION, 0);
             else
-                RESOLVE_REQUESTS(OPERATION_NUMBER, 1);
+                RESOLVE_REQUESTS(CURRENT_OPERATION, 1);
         }
         if (operation->flags & OPF_FPU) {
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            OP_REG(op) = REG_NONE;
             if (!(operation->flags & OPF_VARIABLE))
-                POP_EVAL_STACK_OPERANDS(op, OPERATION_NUMBER);
+                POP_EVAL_STACK_OPERANDS(op, CURRENT_OPERATION);
             if ((OP_FLAGS(op) & (COPF_FOLDED | COPF_USED)) == COPF_USED)
-                PUSH_EVAL_STACK(OPERATION_NUMBER);
+                PUSH_EVAL_STACK(CURRENT_OPERATION);
             if (operation->flags & OPF_VARIABLE)
                 continue;
-            sub_55_1B17(op);
+            SET_FPU_DEPTH(op);
             continue;
         }
         if (operation->destroys)
@@ -378,30 +378,30 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
             ENSURE_REGISTERS_FREE(REGISTER_OPERAND(op));
         else if ((operation->flags & (OPF_VARIABLE | OPF_CALL)) == (OPF_VARIABLE | OPF_CALL)) {
             ENSURE_REGISTERS_FREE(RIGHT(op));
-            ASM_OUTPUT_FLAGS |= ASMF_CALLS;
+            CODEGEN_FLAGS |= CGF_CALLS;
         }
         if ((OP_FLAGS(op) & COPF_USED) == 0) {
             if (OPCODE(op) == OP_SPILL_REGS) {
                 mask = REGISTER_OPERAND(op);
                 while (LIVE_VALUE_SPILL_END < LIVE_VALUE_END && (FREE_REGISTERS & mask) != mask)
                     SPILL_REGISTER();
-                SPILL_EVAL_STACK_TO_TEMPS(OPERATION_NUMBER);
+                SPILL_EVAL_STACK_TO_TEMPS(CURRENT_OPERATION);
             } else if (OPCODE(op) == OP_SEQUENCE)
-                POP_EVAL_STACK_OPERANDS(op, OPERATION_NUMBER);
+                POP_EVAL_STACK_OPERANDS(op, CURRENT_OPERATION);
             else {
                 if (operation->flags & OPF_RESULT_IN_LEFT) {
                     mask = 1 << LEFT_REGISTER;
                     CLAIM_REGISTERS(mask);
                     FREE_REGISTERS |= mask & SCOPE_REGISTERS;
                 }
-                target = TARGET_AT(OPERATION_NUMBER);
+                target = TARGET_AT(CURRENT_OPERATION);
                 if ((unsigned) target < TABLE_80CA.used && TARGET_VARIABLE(target)) {
                     allowed = CLASS_REGISTERS[operation->result_class];
                     if (operation->flags & OPF_RESULT_IN_LEFT) {
                         if (LEFT_REGISTER != (char) REG_NONE)
-                            OP_REGISTER_NUMBER(op) = LEFT_REGISTER;
+                            OP_REG(op) = LEFT_REGISTER;
                     } else
-                        OP_REGISTER_NUMBER(op) = PICK_FREE_REGISTER(allowed, allowed);
+                        OP_REG(op) = PICK_FREE_REGISTER(allowed, allowed);
                 }
             }
             continue;
@@ -409,20 +409,20 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
         if (OPCODE(op) == OP_SELECT) {
             /* the second arm of a ?: has the first one's OP_SELECT at its right, and its value must be in the same register */
             if (RIGHT(op) && !(OPERATION_FLAGS(LEFT(op) * 2) & OPF_FPU)) {
-                previous = OP_REGISTER_NUMBER(RIGHT(op) * 2);
+                previous = OP_REG(RIGHT(op) * 2);
                 operand = OPERATION_AT(LEFT(op));
-                REGISTER_CLASS(operand) = REGISTER_CLASS(op) =
+                OP_REG_CLASS(operand) = OP_REG_CLASS(op) =
                     REGISTER_HINT_CODE(previous, OPERATIONS[OPCODE(operand)].result_size);
                 registers = 1 << previous;
             } else
                 previous = REG_NONE;
-            RESOLVE_REQUESTS(OPERATION_NUMBER, 0);
+            RESOLVE_REQUESTS(CURRENT_OPERATION, 0);
             if (RIGHT(op) == 0)
-                POP_EVAL_STACK_OPERANDS(op, OPERATION_NUMBER);
-            OP_REGISTER_NUMBER(op) = FIND_VALUE_REGISTER(LEFT(op));
-            if (RIGHT(op) && OP_REGISTER_NUMBER(op) != previous) {
-                OP_REGISTER_NUMBER(op) = PICK_FREE_REGISTER(registers, registers);
-                RECORD_MOVE(HIST_MOVE, CLASS_IS_WORD[operation->result_class], OP_REGISTER_NUMBER(op), LEFT(op), 0);
+                POP_EVAL_STACK_OPERANDS(op, CURRENT_OPERATION);
+            OP_REG(op) = FIND_VALUE_REGISTER(LEFT(op));
+            if (RIGHT(op) && OP_REG(op) != previous) {
+                OP_REG(op) = PICK_FREE_REGISTER(registers, registers);
+                RECORD_MOVE(HIST_MOVE, CLASS_IS_WORD[operation->result_class], OP_REG(op), LEFT(op), 0);
             }
             continue;
         }
@@ -434,33 +434,33 @@ static void near pascal ALLOCATE_BLOCK_REGISTERS(struct Block near *block)
             } while (OPCODE(operand) == OP_SEQUENCE);
             if (OPERATION_FLAGS(operand) & OPF_FPU)
                 continue;
-            OP_REGISTER_NUMBER(op) = OP_REGISTER_NUMBER(LEFT(op) * 2);
-        } else if (OPCODE(op) == OP_MEM_HIGH && (REGISTER_CLASS(op) & CLASS_MASK) == CLASS_ES && RIGHT(op) &&
+            OP_REG(op) = OP_REG(LEFT(op) * 2);
+        } else if (OPCODE(op) == OP_MEM_HIGH && (OP_REG_CLASS(op) & CLASS_MASK) == CLASS_ES && RIGHT(op) &&
                    !(1 << REG_ES & FREE_REGISTERS)) {
             allowed = CLASS_REGISTERS[operation->result_class];
-            OP_REGISTER_NUMBER(op) = PICK_FREE_REGISTER(allowed, allowed);
+            OP_REG(op) = PICK_FREE_REGISTER(allowed, allowed);
         } else {
             if (operation->result_class) {
                 allowed = CLASS_REGISTERS[operation->result_class];
-                if (REGISTER_CLASS(op) & CLASS_MASK)
-                    registers = CLASS_REGISTERS[REGISTER_CLASS(op) & CLASS_MASK];
+                if (OP_REG_CLASS(op) & CLASS_MASK)
+                    registers = CLASS_REGISTERS[OP_REG_CLASS(op) & CLASS_MASK];
                 else
                     registers = allowed;
                 if ((registers & HIGH_BYTE_REGISTERS) == registers && registers & allowed) {
-                    OP_REGISTER_NUMBER(op) = (REGISTER_CLASS(op) & CLASS_MASK) - 1;     /* the classes 1 to 8 are single registers */
+                    OP_REG(op) = (OP_REG_CLASS(op) & CLASS_MASK) - 1;     /* the classes 1 to 8 are single registers */
                     continue;
                 }
                 if (operation->flags & OPF_RESULT_IN_LEFT) {
                     if (allowed & 1 << LEFT_REGISTER)
-                        OP_REGISTER_NUMBER(op) = LEFT_REGISTER;
+                        OP_REG(op) = LEFT_REGISTER;
                     else
-                        OP_REGISTER_NUMBER(op) = PICK_FREE_REGISTER(registers, allowed);
+                        OP_REG(op) = PICK_FREE_REGISTER(registers, allowed);
                 } else
-                    OP_REGISTER_NUMBER(op) = PICK_FREE_REGISTER(registers, allowed);
+                    OP_REG(op) = PICK_FREE_REGISTER(registers, allowed);
             } else
                 continue;
         }
-        ADD_LIVE_VALUE(OPERATION_NUMBER, OP_REGISTER_NUMBER(op));
+        ADD_LIVE_VALUE(CURRENT_OPERATION, OP_REG(op));
     }
     if (FINDING_CONFLICTS && TAKEN_REGISTERS) {
         EXCLUDE_TAKEN_REGISTERS();
@@ -492,7 +492,7 @@ byte far pascal GET_ASSIGNED_REGISTER(unsigned number)
     op = OPERATION_AT(number);
     if (OP_FLAGS(op) & COPF_FOLDED)
         return REG_NONE;
-    return OP_REGISTER_NUMBER(op);
+    return OP_REG(op);
 }
 
 /* gets the operands of an operation into the registers that it needs. 'mode' is 1 when it is the first one of a pair that reads
@@ -568,9 +568,9 @@ static void near pascal RESOLVE_REQUESTS(unsigned number, int mode)
 settled:
     for (i = 0, request = REQUESTS; i < REQUEST_COUNT; request++, i++) {
         op = OPERATION_AT(request->value);
-        if (REGISTER_CLASS(op) & LAST_ACCESS && mode == 0 && IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), index))) {
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0 && IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), number))) {
             END_LIFETIME(VARIABLE_AT(LEFT(op)));
-            REGISTER_CLASS(op) &= CLASS_MASK;
+            OP_REG_CLASS(op) &= CLASS_MASK;
         }
     }
     for (request = REQUESTS; REQUEST_COUNT; request++, REQUEST_COUNT--) {
@@ -579,9 +579,9 @@ settled:
         else if (request->uses && SCOPE_REGISTERS & 1 << request->reg)
             FREE_REGISTERS |= 1 << request->reg;
         op = OPERATION_AT(request->value);
-        if (REGISTER_CLASS(op) & LAST_ACCESS && mode == 0) {
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0) {
             BEGIN_LIFETIME(VARIABLE_AT(LEFT(op)), op);
-            REGISTER_CLASS(op) &= CLASS_MASK;
+            OP_REG_CLASS(op) &= CLASS_MASK;
         }
         if (LEFT(index) == request->value)
             LEFT_REGISTER = request->reg;
@@ -600,14 +600,14 @@ static void near pascal ADD_OPERATION_REQUESTS(unsigned number, int mode)
     if (operation->flags & (OPF_VARIABLE | OPF_NO_OPERANDS)) {
         if (operation->flags & OPF_FPU)
             return;
-        if (REGISTER_CLASS(op) & LAST_ACCESS && mode == 0)
+        if (OP_REG_CLASS(op) & LAST_ACCESS && mode == 0)
             ADD_REQUEST(number, 0);
         else if ((OP_FLAGS(op) & COPF_FOLDED) == 0)
             ADD_REQUEST(number, 0);
     } else {
         if (OP_FLAGS(op) & COPF_FOLDED) {
-            left_class = sub_53_1DE4(operation->left_class, RIGHT(op));
-            right_class = sub_53_1DE4(operation->right_class, LEFT(op));
+            left_class = REFINE_ADDRESS_CLASS(operation->left_class, RIGHT(op));
+            right_class = REFINE_ADDRESS_CLASS(operation->right_class, LEFT(op));
         } else {
             left_class = operation->left_class;
             right_class = operation->right_class;
@@ -647,8 +647,8 @@ static byte near pascal PICK_FREE_REGISTER(unsigned preferred, register unsigned
     for (;;) {
         reg = 0;
         registers = FREE_REGISTERS & allowed;
-        if (registers & ~PARAM_REGISTERS)
-            registers &= ~PARAM_REGISTERS;
+        if (registers & ~PARAMETER_REGISTERS)
+            registers &= ~PARAMETER_REGISTERS;
         if (registers) {
             mask = 1;
             while (mask) {
@@ -674,14 +674,14 @@ static void near pascal SPILL_REGISTER(void)
         ;
     if (live >= LIVE_VALUE_END)
         REPORT_FATAL(MSG_REGISTER_ALLOCATION);
-    op = OPERATION_AT(OPERATION_NUMBER);
+    op = OPERATION_AT(CURRENT_OPERATION);
     if (OPCODE(op) == OP_PUSH_W || OPCODE(op) == OP_PUSH_B) {
         if (FREE_REGISTERS & SCOPE_REGISTERS) {
             unsigned register_class;
 
             reg = PICK_FREE_REGISTER(FREE_REGISTERS, FREE_REGISTERS);
             op = OPERATION_AT(LIVE_VALUE(live, op));
-            register_class = REGISTER_CLASS(op) & CLASS_MASK;
+            register_class = OP_REG_CLASS(op) & CLASS_MASK;
             FREE_REGISTERS |= 1 << FIND_VALUE_REGISTER(LIVE_VALUE(live, op)) & SCOPE_REGISTERS;
             RECORD_MOVE(HIST_MOVE, CLASS_IS_WORD[register_class], reg, LIVE_VALUE(live, op), 0);
             FREE_REGISTERS &= ~(1 << reg);
@@ -696,14 +696,14 @@ static void near pascal SPILL_REGISTER(void)
 
 static void near pascal RECORD_MOVE(byte action, byte is_word, char reg, unsigned value, unsigned partner)
 {
-    register struct RegisterMove near *move = (struct RegisterMove near *) TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterMove));
+    register struct RegisterHistory near *move = (struct RegisterHistory near *) TABLE_EXTEND(&REGISTER_HISTORY, sizeof(struct RegisterHistory));
 
-    REGISTER_MOVE(move, action) = action;
-    REGISTER_MOVE(move, before) = OPERATION_NUMBER;
-    REGISTER_MOVE(move, is_word) = is_word;
-    REGISTER_MOVE(move, reg) = reg;
-    REGISTER_MOVE(move, value) = value;
-    REGISTER_MOVE(move, partner) = partner;
+    HISTORY(move, action) = action;
+    HISTORY(move, operation) = CURRENT_OPERATION;
+    HISTORY(move, is_word) = is_word;
+    HISTORY(move, register_) = reg;
+    HISTORY(move, value) = value;
+    HISTORY(move, partner) = partner;
 }
 
 /* takes a value from LIVE_VALUES; the later ones move up */
@@ -746,7 +746,7 @@ static void near pascal ADD_REQUEST(unsigned number, unsigned register_class)
     request->value = number;
     request->registers = CLASS_REGISTERS[register_class];
     request->reg_class = register_class;
-    request->own_class = own_class = REGISTER_CLASS(number * 2) & CLASS_MASK;
+    request->own_class = own_class = OP_REG_CLASS(number * 2) & CLASS_MASK;
     request->own_registers = CLASS_REGISTERS[own_class];
     request->uses = uses;
     if (live < LIVE_VALUE_SPILL_END) {
@@ -781,7 +781,7 @@ static byte near pascal ACQUIRE_VALUE(register unsigned number, unsigned hint)
         if (live < LIVE_VALUE_SPILL_END) {
             do {
                 LIVE_VALUE_SPILL_END--;
-                registers = CLASS_REGISTERS[REGISTER_CLASS(LIVE_VALUE(LIVE_VALUE_SPILL_END, op) * 2) & CLASS_MASK];
+                registers = CLASS_REGISTERS[OP_REG_CLASS(LIVE_VALUE(LIVE_VALUE_SPILL_END, op) * 2) & CLASS_MASK];
                 if (FREE_REGISTERS & registers)
                     reg = PICK_FREE_REGISTER(registers, registers);
                 else
@@ -801,7 +801,7 @@ static byte near pascal ACQUIRE_VALUE(register unsigned number, unsigned hint)
         reg = FIND_VALUE_REGISTER(number);
         if (reg == REG_NONE)
             return reg;
-        register_class = REGISTER_CLASS(op) & CLASS_MASK;
+        register_class = OP_REG_CLASS(op) & CLASS_MASK;
         registers = CLASS_REGISTERS[register_class];
         if (!(registers & 1 << reg) && (FREE_REGISTERS & registers || !(CLASS_REGISTERS[hint] & 1 << reg))) {
             new_reg = PICK_FREE_REGISTER(registers, CLASS_REGISTERS[hint]);
@@ -831,7 +831,7 @@ static byte near pascal FREE_REGISTER_FROM(unsigned registers)
         number = LIVE_VALUE(live, op);
         op = OPERATION_AT(number);
         reg = FIND_VALUE_REGISTER(number);
-        register_class = REGISTER_CLASS(op) & CLASS_MASK;
+        register_class = OP_REG_CLASS(op) & CLASS_MASK;
         own_registers = CLASS_REGISTERS[register_class];
         if (registers & 1 << reg && FREE_REGISTERS & own_registers) {
             new_reg = PICK_FREE_REGISTER(own_registers, own_registers);
@@ -878,22 +878,22 @@ static byte near pascal FREE_REGISTER_FROM(unsigned registers)
 /* the register that a value is in now, after the moves until here */
 static byte near pascal FIND_VALUE_REGISTER(unsigned number)
 {
-    register struct RegisterMove near *move = (struct RegisterMove near *) REGISTER_HISTORY.used;
+    register struct RegisterHistory near *move = (struct RegisterHistory near *) REGISTER_HISTORY.used;
 
     while (move) {
         move--;
-        if (REGISTER_MOVE(move, before) < number)
+        if (HISTORY(move, operation) < number)
             break;
-        if (REGISTER_MOVE(move, value) == number) {
-            if (REGISTER_MOVE(move, action) == HIST_EXCHANGE) {
-                number = REGISTER_MOVE(move, partner);
+        if (HISTORY(move, value) == number) {
+            if (HISTORY(move, action) == HIST_EXCHANGE) {
+                number = HISTORY(move, partner);
                 continue;
             }
-            return REGISTER_MOVE(move, reg);
-        } else if (REGISTER_MOVE(move, action) == HIST_EXCHANGE && REGISTER_MOVE(move, partner) == number)
-            number = REGISTER_MOVE(move, value);
+            return HISTORY(move, register_);
+        } else if (HISTORY(move, action) == HIST_EXCHANGE && HISTORY(move, partner) == number)
+            number = HISTORY(move, value);
     }
-    return OP_REGISTER_NUMBER(number * 2);
+    return OP_REG(number * 2);
 }
 
 /* values go on to the next block: its first operation gets its operands already at the end of this one */
@@ -904,7 +904,7 @@ static void near pascal RESOLVE_NEXT_BLOCK(register struct Block near *block)
     block = BLOCK_AT(BLOCK(block, next));
     if (BLOCK(block, count) == 0)
         block = BLOCK_AT(BLOCK(block, next));
-    OPERATION_NUMBER = -OPERATION_NUMBER;
+    CURRENT_OPERATION = -CURRENT_OPERATION;
     RESOLVE_REQUESTS(BLOCK(block, first), 0);
 }
 
@@ -974,7 +974,7 @@ static void near pascal PREFER_REGISTER(register struct Variable near *variable,
 
     BEGIN_LIFETIME(variable, op);
     excluded = VARIABLE(variable, excluded);
-    mask = 1 << OP_REGISTER_NUMBER(op);
+    mask = 1 << OP_REG(op);
     if (!(excluded & mask))
         VARIABLE(variable, excluded) &= ~mask;
 }
@@ -988,20 +988,20 @@ static void near pascal END_OPERATION(void)
 
     if (FINDING_CONFLICTS == 0 && SHARING_REGISTERS == 0)
         return;
-    target = TARGET_AT(OPERATION_NUMBER);
-    op = OPERATION_AT(OPERATION_NUMBER);
+    target = TARGET_AT(CURRENT_OPERATION);
+    op = OPERATION_AT(CURRENT_OPERATION);
     if ((unsigned) target >= TABLE_80CA.used || TARGET_VARIABLE(target) == 0) {
-        if (REGISTER_CLASS(op) & VARIABLE_BEGINS) {
-            REGISTER_CLASS(op) &= ~VARIABLE_BEGINS;
+        if (OP_REG_CLASS(op) & VARIABLE_BEGINS) {
+            OP_REG_CLASS(op) &= ~VARIABLE_BEGINS;
             PREFER_REGISTER(VARIABLE_AT(LEFT(op)), op);
         }
         variable = 0;
     } else
         variable = TARGET_VARIABLE(target);
-    while (ACCESS(NEXT_ACCESS, number) == OPERATION_NUMBER) {
+    while (ACCESS(NEXT_ACCESS, number) == CURRENT_OPERATION) {
         if (VARIABLE_AT(ACCESS(NEXT_ACCESS, variable)) == variable) {
             PREFER_REGISTER(variable, op);
-            VARIABLE(variable, preferred_register) = OP_REGISTER_NUMBER(op);
+            VARIABLE(variable, preferred_register) = OP_REG(op);
         }
         NEXT_ACCESS--;
     }
@@ -1013,11 +1013,11 @@ static void near pascal NOTE_WRITE(register OPERATION op)
 
     if (!GLOBAL_REGISTERS)
         return;
-    for (; ACCESS(NEXT_ACCESS, number) == OPERATION_NUMBER; NEXT_ACCESS--) {
+    for (; ACCESS(NEXT_ACCESS, number) == CURRENT_OPERATION; NEXT_ACCESS--) {
         if (ACCESS(NEXT_ACCESS, variable) != LEFT(op))
             continue;
         variable = VARIABLE_AT(ACCESS(NEXT_ACCESS, variable));
-        if (!IS_IN_SET(LIVE_SET, VARIABLE(variable, index)))
+        if (!IS_IN_SET(LIVE_SET, VARIABLE(variable, number)))
             BEGIN_LIFETIME(variable, op);
         else
             END_LIFETIME(variable);
@@ -1028,18 +1028,18 @@ static void near pascal NOTE_LAST_ACCESS(register OPERATION op)
 {
     if ((OP_FLAGS(op) & COPF_USED) == 0)
         return;
-    while (ACCESS(NEXT_ACCESS, number) == OPERATION_NUMBER) {
+    while (ACCESS(NEXT_ACCESS, number) == CURRENT_OPERATION) {
         if (ACCESS(NEXT_ACCESS, variable) == LEFT(op))
-            REGISTER_CLASS(op) |= LAST_ACCESS;
+            OP_REG_CLASS(op) |= LAST_ACCESS;
         NEXT_ACCESS--;
     }
     if (OP_FLAGS(op) & COPF_FOLDED)
         return;
     if (OPERATION_FLAGS(op) & OPF_NO_OPERANDS)
         return;
-    if (IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), index))) {
+    if (IS_IN_SET(LIVE_SET, VARIABLE(LEFT(op), number))) {
         END_LIFETIME(VARIABLE_AT(LEFT(op)));
-        REGISTER_CLASS(op) |= VARIABLE_BEGINS;
+        OP_REG_CLASS(op) |= VARIABLE_BEGINS;
     }
 }
 
@@ -1055,15 +1055,15 @@ static void near pascal BEGIN_LIFETIME(register struct Variable near *variable, 
             EXCLUDE_TAKEN_REGISTERS();
             TAKEN_REGISTERS = 0;
         }
-        ADD_TO_SET(MK_FP(REGISTER_DATA.segment, CONFLICTS + VARIABLE(variable, index) * SET_SIZE),
+        ADD_TO_SET(MK_FP(REGISTER_DATA.segment, CONFLICTS + VARIABLE(variable, number) * SET_SIZE),
                    MK_FP(LIVENESS.segment, LIVE_SET));
         for (conflicts = CONFLICTS, i = 0; i < CANDIDATE_COUNT; conflicts += SET_SIZE, i++)
             if (IS_IN_SET(LIVE_SET, i))
-                SET_BYTE(REGISTER_DATA, conflicts, VARIABLE(variable, index)) |= 1 << (VARIABLE(variable, index) & 7);
-        SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, index)) |= 1 << (VARIABLE(variable, index) & 7);
+                SET_BYTE(REGISTER_DATA, conflicts, VARIABLE(variable, number)) |= 1 << (VARIABLE(variable, number) & 7);
+        SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, number)) |= 1 << (VARIABLE(variable, number) & 7);
         VARIABLE(variable, excluded) |= SCOPE_REGISTERS & ~FREE_REGISTERS | REQUESTED_REGISTERS;
     } else if (SHARING_REGISTERS) {
-        SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, index)) |= 1 << (VARIABLE(variable, index) & 7);
+        SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, number)) |= 1 << (VARIABLE(variable, number) & 7);
         if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
             unsigned mask;
 
@@ -1091,9 +1091,9 @@ static void near pascal END_LIFETIME(register struct Variable near *variable)
             SCOPE_REGISTERS |= mask;
             FREE_REGISTERS |= mask;
         }
-        VARIABLE(variable, last_op) = OPERATION_NUMBER + 1;
+        VARIABLE(variable, last_op) = CURRENT_OPERATION + 1;
     }
-    SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, index)) &= ~(1 << (VARIABLE(variable, index) & 7));
+    SET_BYTE(LIVENESS, LIVE_SET, VARIABLE(variable, number)) &= ~(1 << (VARIABLE(variable, number) & 7));
 }
 
 /* one use more for a value, or for the values below an operation that has no register itself */
@@ -1105,7 +1105,7 @@ static void near pascal COUNT_USES_AGAIN(unsigned number)
     if (number == 0)
         return;
     op = OPERATION_AT(number);
-    if (OP_REGISTER_NUMBER(op) != REG_NONE) {
+    if (OP_REG(op) != REG_NONE) {
         for (live = 0; live < LIVE_VALUE_END; live++)
             if (LIVE_VALUE(live, op) == number) {
                 LIVE_VALUE(live, uses)++;

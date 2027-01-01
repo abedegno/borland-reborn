@@ -61,7 +61,7 @@ static int near pascal SETS_DS(void)
         EMIT_INSN_REG_IMM(OP_SUB_W, REG_SP, CODE_FUNCTION.locals_size)
 #define CALL_HELPER(opcode) \
     call = NEW_VARIABLE_OPERATION(opcode, name, 0, 16); \
-    OP_REGISTER_NUMBER(call * 2) = REG_NONE; \
+    OP_REG(call * 2) = REG_NONE; \
     EMIT_INSN_NODE(opcode, call)
 
 /* for Windows: the frame, DS, the variables and SI and DI */
@@ -71,7 +71,7 @@ static void near pascal EMIT_FRAME_SETUP(void)
     unsigned call;
 
     if (CODE_FUNCTION.flags & CF_FAR ? 1 :
-        CODE_FUNCTION.locals_size || CODE_FUNCTION.params_size || ASM_OUTPUT_FLAGS & ASMF_USES_VARARGS || STACK_BALANCE_NEEDED ||
+        CODE_FUNCTION.locals_size || CODE_FUNCTION.params_size || CODEGEN_FLAGS & CGF_USES_VARARGS || STACK_BALANCE_NEEDED ||
         STANDARD_FRAME) {
         CODE_FUNCTION.header_size = 2;
         if (CODE_FUNCTION.flags & CF_FAR)
@@ -142,7 +142,7 @@ static void near pascal EMIT_PARAM_MOVES(void);
     if (CODE_FUNCTION.outer_scope) { \
         ASSIGN_PARAM_OFFSETS(); \
         if (OPTION_DEBUG && ASSEMBLY_OUTPUT) \
-            sub_41_0AB0(); \
+            EMIT_LOCALS_DEBUG(); \
         EMIT_PARAM_MOVES(); \
     } \
     if (CODE_FUNCTION.flags & CF_FRAME) \
@@ -165,7 +165,7 @@ static void near pascal EMIT_FRAME_TEARDOWN(void);
    the SP that PUSHA would have saved. */
 #define RESTORE_ALL_REGISTERS() \
     registers = 1; \
-    switch (sub_40_00F0(CODE_FUNCTION.result)) { \
+    switch (KIND_OF_TYPE(CODE_FUNCTION.result)) { \
     default: \
         break; \
     case TK_STRUCT: \
@@ -207,7 +207,7 @@ static void near pascal EMIT_FRAME_TEARDOWN(void);
         EMIT_INSN_REG_IMM(opcode, REG_CS, CODE_FUNCTION.params_size); \
     else \
         EMIT_INSN_NO_OPERANDS(opcode)
-#define DROP_FPU_SLOTS() EMIT_FPU_SLOT_DROPS(KIND_FLAGS[sub_40_00F0(CODE_FUNCTION.result)] & KF_REAL)
+#define DROP_FPU_SLOTS() EMIT_FPU_SLOT_DROPS(KIND_FLAGS[KIND_OF_TYPE(CODE_FUNCTION.result)] & KF_REAL)
 
 static void near pascal EMIT_WINDOWS_EPILOGUE(int is_last)
 {
@@ -249,7 +249,7 @@ void far pascal EMIT_PROLOGUE(void)
         EMIT_LINE_NUMBER(CODE_FUNCTION.file, CODE_FUNCTION.line);
     PUSHED_REGISTERS_SIZE = 0;
     PLACE_SYMBOL(CODE_FUNCTION.symbol);
-    CODE_FUNCTION.code_start = SEGMENT(CURRENT_SEGMENT, position);
+    CODE_FUNCTION.code_start = SEGMENT(SELECTED_SEGMENT, size);
     if (CODE_FUNCTION.outer_scope && OPTION_DEBUG)
         ENTER_DEBUG_SCOPE();
     CODE_FUNCTION.header_size = 0;
@@ -282,7 +282,7 @@ void far pascal EMIT_PROLOGUE(void)
     } else if (CODE_FUNCTION.flags & CF_SAVE_ALL) {
         SAVE_ALL_REGISTERS();
     } else {
-        if (CODE_FUNCTION.locals_size || CODE_FUNCTION.params_size || ASM_OUTPUT_FLAGS & ASMF_USES_VARARGS ||
+        if (CODE_FUNCTION.locals_size || CODE_FUNCTION.params_size || CODEGEN_FLAGS & CGF_USES_VARARGS ||
             STACK_BALANCE_NEEDED || OPTION_OVERLAY_CODE && CODE_FUNCTION.flags & CF_FAR || STANDARD_FRAME) {
             CODE_FUNCTION.header_size = 2;
             if (TARGET_CPU && !OPTIMIZE_SPEED && !SIGNED_OVERLAY_CODE && CODE_FUNCTION.locals_size > 0) {
@@ -326,7 +326,7 @@ void far pascal EMIT_PROLOGUE(void)
         }
         if (PROFILE_OPTION) {
             name = DECLARE_NAMED_GLOBAL("__MCOUNT", 1);
-            if (ASM_OUTPUT_FLAGS & ASMF_DEFAULT_CODE) {
+            if (CODEGEN_FLAGS & CGF_DEFAULT_CODE) {
                 if (SIGNED_MODEL > MODEL_MEDIUM)
                     PUSH(REG_CS);
                 CALL_HELPER(OP_CALL_NEAR);
@@ -375,11 +375,11 @@ void far pascal EMIT_EPILOGUE(int file, int line, register int is_last)
     } else if (CODE_FUNCTION.flags & CF_SAVE_ALL) {
         RESTORE_ALL_REGISTERS();
     } else {
-        if (ASM_OUTPUT_FLAGS & ASMF_SP_MOVED) {
+        if (CODEGEN_FLAGS & CGF_SP_MOVED) {
             if (PUSHED_REGISTERS_SIZE)
                 EMIT_INSN_REG_STACK(OP_LEA, REG_SP, -(PUSHED_REGISTERS_SIZE + CODE_FUNCTION.locals_size));
             if (is_last)
-                ASM_OUTPUT_FLAGS &= ~ASMF_SP_MOVED;
+                CODEGEN_FLAGS &= ~CGF_SP_MOVED;
         }
         if (CODE_FUNCTION.flags & CF_LOAD_DS || MEMORY_MODEL == MODEL_HUGE || THIS_CHANGES_DS())
             POP(REG_DS);
@@ -441,7 +441,7 @@ unsigned far pascal ASSIGN_LOCAL_OFFSETS(unsigned block, unsigned offset, int la
             if (VARIABLE(variable, kind) > TK_UCHAR)
                 VARIABLE(variable, offset) &= ~1;
             if (VARIABLE(variable, symbol))
-                sub_40_0146(VARIABLE(variable, symbol), VARIABLE(variable, offset));
+                SET_SYMBOL_OFFSET(VARIABLE(variable, symbol), VARIABLE(variable, offset));
             offset = VARIABLE(variable, offset);
         }
     for (variable = 2; variable < VARIABLES.used; NEXT_VARIABLE(variable)) {
@@ -453,7 +453,7 @@ unsigned far pascal ASSIGN_LOCAL_OFFSETS(unsigned block, unsigned offset, int la
             VARIABLE(variable, flags) & NO_STACK_PLACE)
             continue;
         if (VARIABLE(variable, kind) == TK_ARRAY)
-            VARIABLE(variable, type) = sub_40_026E(VARIABLE(variable, symbol));
+            VARIABLE(variable, type) = SYMBOL_TYPE(VARIABLE(variable, symbol));
         if (VARIABLE(variable, type) && VARIABLE(variable, kind) > TK_HUGE_PTR)
             size = TYPE_SIZE(VARIABLE(variable, type));
         else
@@ -467,7 +467,7 @@ unsigned far pascal ASSIGN_LOCAL_OFFSETS(unsigned block, unsigned offset, int la
         if (VARIABLE(variable, kind) > TK_UCHAR)
             VARIABLE(variable, offset) &= ~1;
         if (VARIABLE(variable, symbol))
-            sub_40_0146(VARIABLE(variable, symbol), VARIABLE(variable, offset));
+            SET_SYMBOL_OFFSET(VARIABLE(variable, symbol), VARIABLE(variable, offset));
         offset = VARIABLE(variable, offset);
     }
     deepest = -offset;
@@ -499,7 +499,7 @@ void far pascal COMPUTE_PARAMS_SIZE(void)
             total += 8;
         else {
             if (VARIABLE(variable, kind) <= TK_ULONG)
-                total += (unsigned) TYPE_SIZE(sub_40_000A(VARIABLE(variable, kind)));
+                total += (unsigned) TYPE_SIZE(TYPE_OF_KIND(VARIABLE(variable, kind)));
             else
                 total += (unsigned) TYPE_SIZE(VARIABLE(variable, type));
             if (total & 1)
@@ -526,7 +526,7 @@ void far pascal ASSIGN_PARAM_OFFSETS(void)
             base = 2;
         base += CODE_FUNCTION.header_size;
     }
-    PARAM_FRAME_BASE = base;
+    PARAMS_OFFSET = base;
     if (TAKES_PARAMS())
         position = CODE_FUNCTION.params_size;
     else
@@ -541,7 +541,7 @@ void far pascal ASSIGN_PARAM_OFFSETS(void)
             size = 8;
         else {
             if (VARIABLE(variable, kind) <= TK_ULONG)
-                type = sub_40_000A(VARIABLE(variable, kind));
+                type = TYPE_OF_KIND(VARIABLE(variable, kind));
             size = TYPE_SIZE(type);
             if (size & 1)
                 size++;
@@ -550,11 +550,11 @@ void far pascal ASSIGN_PARAM_OFFSETS(void)
             position -= size;
             VARIABLE(variable, offset) = position + base;
             if (VARIABLE(variable, symbol))
-                sub_40_0146(VARIABLE(variable, symbol), VARIABLE(variable, offset));
+                SET_SYMBOL_OFFSET(VARIABLE(variable, symbol), VARIABLE(variable, offset));
         } else {
             VARIABLE(variable, offset) = position + base;
             if (VARIABLE(variable, symbol))
-                sub_40_0146(VARIABLE(variable, symbol), VARIABLE(variable, offset));
+                SET_SYMBOL_OFFSET(VARIABLE(variable, symbol), VARIABLE(variable, offset));
             position += size;
         }
     }
@@ -581,9 +581,9 @@ static void near pascal EMIT_PARAM_MOVES(void)
             continue;
         if (IS_PROMOTED_FLOAT(variable)) {
             first = NEW_VARIABLE_OPERATION(OP_VAR_DBL, VARIABLE(variable, symbol), 0, 0);
-            OP_REGISTER_NUMBER(first * 2) = REG_NONE;
+            OP_REG(first * 2) = REG_NONE;
             second = NEW_VARIABLE_OPERATION(OP_VAR_FLT, VARIABLE(variable, symbol), 0, 0);
-            OP_REGISTER_NUMBER(second * 2) = REG_NONE;
+            OP_REG(second * 2) = REG_NONE;
             EMIT_INSN_NODE(OP_FLD_DBL, first);
             EMIT_INSN_NODE(OP_FSTP_FLT, second);
             EMIT_INSN_NO_OPERANDS(OP_FWAIT);
@@ -591,7 +591,7 @@ static void near pascal EMIT_PARAM_MOVES(void)
             first = NEW_VARIABLE_OPERATION(OP_VAR_W, VARIABLE(variable, symbol), 0, 0);
             index = first * 2;
             LEFT(index) = variable;
-            OP_REGISTER_NUMBER(index) = REG_NONE;
+            OP_REG(index) = REG_NONE;
             switch (VARIABLE(variable, kind)) {
             case TK_CHAR: case TK_UCHAR:
                 OPCODE(index) = OP_VAR_B;
@@ -679,7 +679,7 @@ static void near pascal EMIT_PARAM_MOVES(void)
             second = NEW_VARIABLE_OPERATION(OP_VAR_W, VARIABLE(variable, symbol), 0, 0);
             index = second * 2;
             LEFT(index) = variable;
-            OP_REGISTER_NUMBER(index) = REG_NONE;
+            OP_REG(index) = REG_NONE;
             if (HAS_THIS_IN_REGISTER() && variable == THIS_VARIABLE) {
                 if (MEMORY_MODEL != MODEL_LARGE)
                     EMIT_INSN_REG_NODE(OP_MOV_W, reg, second);
@@ -689,14 +689,14 @@ static void near pascal EMIT_PARAM_MOVES(void)
                 EMIT_INSN_REG_NODE(OP_MOV_W, reg, second);
         } else {
             second = NEW_VARIABLE_OPERATION(OP_VAR_B, VARIABLE(variable, symbol), 0, 0);
-            OP_REGISTER_NUMBER(second * 2) = REG_NONE;
+            OP_REG(second * 2) = REG_NONE;
             EMIT_INSN_REG_NODE(OP_MOV_B, reg, second);
         }
         VARIABLE(variable, flags) |= VARF_IN_REGISTER;
-        index = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct RegisterRange));
-        REGISTER_RANGE(index, variable) = variable;
-        REGISTER_RANGE(index, start) = SEGMENT(CURRENT_SEGMENT, position) - CODE_FUNCTION.code_start;
-        REGISTER_RANGE(index, end) = 0;
+        index = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct LiveRange));
+        LIVE_RANGE(index, variable) = variable;
+        LIVE_RANGE(index, first) = SEGMENT(SELECTED_SEGMENT, size) - CODE_FUNCTION.code_start;
+        LIVE_RANGE(index, last) = 0;
     }
 }
 

@@ -47,8 +47,8 @@ void far pascal CHOOSE_FASTCALL_REGISTERS(void)
             break;
         }
     }
-    PARAM_REGISTERS |= used;
-    switch (sub_40_00F0(CODE_FUNCTION.result)) {
+    PARAMETER_REGISTERS |= used;
+    switch (KIND_OF_TYPE(CODE_FUNCTION.result)) {
     case TK_STRUCT: {
         unsigned size = TYPE_SIZE(CODE_FUNCTION.result);
 
@@ -131,7 +131,7 @@ static void near pascal SIMPLIFY_BLOCK_CONSTANTS(unsigned block)
             continue;
         switch (OPCODE(op)) {
         case OP_VARARGS:
-            ASM_OUTPUT_FLAGS |= ASMF_USES_VARARGS;
+            CODEGEN_FLAGS |= CGF_USES_VARARGS;
             break;
         case OP_AND_B:
         case OP_AND_W:
@@ -276,7 +276,7 @@ int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned op)
             return 1;
         if (OP_FLAGS(op + 2) & COPF_FOLDED)
             return 1;
-        return REGISTER_CLASS(op) != CLASS_ES;
+        return OP_REG_CLASS(op) != CLASS_ES;
     }
     if (OP_FLAGS(op) & COPF_DEAD)
         return 0;
@@ -286,7 +286,7 @@ int far pascal IS_COPY_OR_LONG_MEM_PAIR(register unsigned op)
         return 1;
     if (OP_FLAGS(op + 2) & COPF_FOLDED)
         return 1;
-    return REGISTER_CLASS(op) != CLASS_DS;
+    return OP_REG_CLASS(op) != CLASS_DS;
 }
 
 /* the same without the copies. Whether the first half is dead is not looked at. */
@@ -301,13 +301,13 @@ int far pascal IS_LONG_MEM_PAIR(register unsigned op)
             return 0;
         if (OP_FLAGS(op + 2) & COPF_FOLDED)
             return 1;
-        return REGISTER_CLASS(op) != CLASS_ES;
+        return OP_REG_CLASS(op) != CLASS_ES;
     }
     if (OP_FLAGS(op + 2) & COPF_DEAD)
         return 0;
     if (OP_FLAGS(op + 2) & COPF_FOLDED)
         return 1;
-    return REGISTER_CLASS(op) != CLASS_DS;
+    return OP_REG_CLASS(op) != CLASS_DS;
 }
 
 static void near pascal MARK_BLOCK_OPERANDS(unsigned block);
@@ -335,7 +335,7 @@ void far pascal MAP_SEGMENTS_MARK_OPERANDS(void)
             OPCODE(op) = OP_REG_W;
         } else if (VARIABLE(variable, segment) == DATA_SEGMENT || VARIABLE(variable, segment) == BSS_SEGMENT && !DATA_IS_FAR) {
             /* a member function with its object at DS:SI has another DS */
-            if (!THIS_IN_REGISTER || !sub_40_031E(CODE_FUNCTION.symbol) || sub_40_035B(CODE_FUNCTION.symbol)) {
+            if (!THIS_IN_REGISTER || !IS_MEMBER(CODE_FUNCTION.symbol) || IS_STATIC_MEMBER(CODE_FUNCTION.symbol)) {
                 LEFT(op) = REG_DS;
                 OPCODE(op) = OP_REG_W;
             }
@@ -381,8 +381,8 @@ static void near pascal MARK_BLOCK_OPERANDS(unsigned block)
     number = BLOCK(block, first) + count - 1;
     op = number * 2;
     for (; count; count--, op -= 2) {
-        OP_REGISTER_NUMBER(op) = REG_NONE;
-        REGISTER_CLASS(op) = 0;
+        OP_REG(op) = REG_NONE;
+        OP_REG_CLASS(op) = 0;
         if (OP_FLAGS(op) & (COPF_FOLDED | COPF_DEAD))
             continue;
         known = &OPERATIONS[OPCODE(op)];
@@ -655,7 +655,7 @@ static void near pascal MARK_ADDRESS(unsigned operand)
         switch (LEFT(op)) {
         case REG_BX: case REG_SI: case REG_DI: case REG_BP:
             OP_FLAGS(op) |= COPF_FOLDED;
-            OP_REGISTER_NUMBER(op) = LEFT(op);
+            OP_REG(op) = LEFT(op);
         }
         break;
     case OP_VAR_W:

@@ -11,7 +11,7 @@ extern int far CTRL_C_PRESSED;
 void far pascal EXIT_INTERRUPTED(void);
 extern byte NEAR_HELPER_CALLS;
 /* REGALLOC.C: the operation in work. It is not in CODE.H: that would change the order of the variables there. */
-extern unsigned OPERATION_NUMBER;
+extern unsigned CURRENT_OPERATION;
 
 unsigned HISTORY_CURSOR;                /* the next move in REGISTER_HISTORY */
 char OPERANDS_SWAPPED;                  /* the operands on the 8087 stack are the other way round */
@@ -33,8 +33,8 @@ char near *HELPER_NAMES[] = { "lxmul@" };
     EMIT_JUMP(BLOCK(block, jump), BLOCK(block, target), \
               BLOCK(block, flags) & BLOCKF_JUMP_FIXED && \
               ((BLOCK(block, jump) & JUMP_KIND_MASK) != JUMP_JMP || BLOCK(block, jump) & JUMP_SHORT))
-#define CODE_POSITION() (SEGMENT(CURRENT_SEGMENT, position) - CODE_FUNCTION.code_start)
-#define REGISTER_RANGES_END ((struct RegisterRange near *) REGISTER_DATA.used)
+#define CODE_POSITION() (SEGMENT(SELECTED_SEGMENT, size) - CODE_FUNCTION.code_start)
+#define REGISTER_RANGES_END ((struct LiveRange near *) REGISTER_DATA.used)
 #define MOVE_OF_SIZE(size)  OP_OF_SIZE(OP_MOV_B, size)
 #define THIS_DS_LOAD() EMIT_INSN_REG_STACK(OP_MOV_W, REG_DS, VARIABLE(THIS_VARIABLE, offset) + 2)
 
@@ -107,11 +107,11 @@ void far pascal EMIT_FUNCTION_BODY(int file, int line)
         }
     }
     if (OPTION_DEBUG) {
-        register struct RegisterRange near *range;
+        register struct LiveRange near *range;
 
         for (range = 0; range < REGISTER_RANGES_END; range++)
-            if (REGISTER_RANGE(range, end) == 0xFFFF || REGISTER_RANGE(range, end) == 0) {
-                REGISTER_RANGE(range, end) = CODE_POSITION();
+            if (LIVE_RANGE(range, last) == 0xFFFF || LIVE_RANGE(range, last) == 0) {
+                LIVE_RANGE(range, last) = CODE_POSITION();
                 break;
             }
     }
@@ -157,7 +157,7 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
     number = BLOCK(block, first);
     for (op = OPERATION_AT(number), target = TARGET_AT(number); count;
          STORE_TARGET(target, op), target++, count--, number++, op++) {
-        OPERATION_NUMBER = number;
+        CURRENT_OPERATION = number;
         EMIT_REGISTER_HISTORY(number);
         if (OP_FLAGS(op) & (COPF_FOLDED | COPF_DEAD)) {
             if (OPCODE(op) == OP_LINE)
@@ -177,8 +177,8 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
         case OP_REG_B: case OP_REG_W:
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
-            if ((char) OP_REGISTER_NUMBER(op) != LEFT(op))
-                EMIT_INSN_REG_REG(MOVE_FOR(OPCODE(op)), OP_REGISTER_NUMBER(op), LEFT(op));
+            if ((char) OP_REG(op) != LEFT(op))
+                EMIT_INSN_REG_REG(MOVE_FOR(OPCODE(op)), OP_REG(op), LEFT(op));
             break;
         case OP_SWITCH_JUMP:
             EMIT_SWITCH_JUMP(INT_VALUE(op));
@@ -213,13 +213,13 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
         case OP_PUSHF:
             EMIT_INSN_NO_OPERANDS(OP_PUSHF);
             if (OP_FLAGS(op) & COPF_USED)
-                EMIT_INSN_REG(OP_POP, OP_REGISTER_NUMBER(op));
+                EMIT_INSN_REG(OP_POP, OP_REG(op));
             break;
         case OP_POPF:
             EMIT_INSN_NO_OPERANDS(OP_POPF);
             if (OP_FLAGS(op) & COPF_USED) {
                 EMIT_INSN_NO_OPERANDS(OP_PUSHF);
-                EMIT_INSN_REG(OP_POP, OP_REGISTER_NUMBER(op));
+                EMIT_INSN_REG(OP_POP, OP_REG(op));
             }
             break;
         case OP_INT:
@@ -228,20 +228,20 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
             break;
         case OP_COPY_B: case OP_COPY_W: case OP_COPY_W_SAME:
             if (OP_FLAGS(op) & COPF_USED)
-                EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), LEFT(op));
+                EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REG(op), LEFT(op));
             break;
         case OP_LEA:
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
-            EMIT_INSN_REG_NODE(OPCODE(op), OP_REGISTER_NUMBER(op), LEFT(op));
+            EMIT_INSN_REG_NODE(OPCODE(op), OP_REG(op), LEFT(op));
             break;
         case OP_VARARGS:
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
-            saved_register = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved_register = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             EMIT_INSN_REG_NODE(OP_LEA, saved_register, number);
-            OP_REGISTER_NUMBER(op) = saved_register;
+            OP_REG(op) = saved_register;
             break;
         case OP_DB:
             FLUSH_ES_LOAD();
@@ -258,10 +258,10 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
         case OP_VAR_W_HIGH:
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
-            saved = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             EMIT_INSN_REG_NODE(OP_MOV_W, saved, number);
-            OP_REGISTER_NUMBER(op) = saved;
+            OP_REG(op) = saved;
             break;
         case OP_MEM_HIGH: {
             register OPERATION other;
@@ -269,8 +269,8 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
             other = op + 1;
-            saved = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             if ((OP_FLAGS(other) & (COPF_FOLDED | COPF_DEAD | COPF_USED)) == COPF_USED && saved == REG_ES) {
                 /* the next one loads the offset of the same address: one LES does both */
                 OP_FLAGS(other) |= COPF_DEAD;
@@ -280,25 +280,25 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
                 else
                     RIGHT(op) -= 2;
                 if (OP_FLAGS(op) & COPF_DONE)
-                    EMIT_INSN_REG_NODE(OP_MOV_W, OP_REGISTER_NUMBER(other), number);
+                    EMIT_INSN_REG_NODE(OP_MOV_W, OP_REG(other), number);
                 else
-                    EMIT_INSN_REG_NODE(OP_LES, OP_REGISTER_NUMBER(other), number);
+                    EMIT_INSN_REG_NODE(OP_LES, OP_REG(other), number);
             } else if (OP_FLAGS(op) & COPF_DONE) {
-                char segment = OP_REGISTER_NUMBER(RIGHT(op) * 2);
+                char segment = OP_REG(RIGHT(op) * 2);
 
                 EMIT_INSN_REG_REG(OP_MOV_W, saved, segment);
             } else
                 EMIT_INSN_REG_NODE(OP_MOV_W, saved, number);
-            OP_REGISTER_NUMBER(op) = saved;
+            OP_REG(op) = saved;
             break;
         }
         case OP_MEM_B: case OP_MEM_W: case OP_MEM_LOW: case OP_MEM_HIGH_DS: case OP_MEM_LOW_DS:
             if ((OP_FLAGS(op) & COPF_USED) == 0)
                 break;
-            saved = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), saved, number);
-            OP_REGISTER_NUMBER(op) = saved;
+            OP_REG(op) = saved;
             break;
         case OP_SWITCH_TABLE:
             EMIT_SWITCH_TABLE(INT_VALUE(op));
@@ -330,8 +330,8 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
                 EMIT_INSN_NO_OPERANDS(OP_FPOP);
             else if (OP_FLAGS(op) & COPF_USED) {
                 saved = GET_ASSIGNED_REGISTER(LEFT(op));
-                if ((char) OP_REGISTER_NUMBER(op) != saved)
-                    EMIT_INSN_REG_REG(OP_MOV_W, OP_REGISTER_NUMBER(op), saved);
+                if ((char) OP_REG(op) != saved)
+                    EMIT_INSN_REG_REG(OP_MOV_W, OP_REG(op), saved);
             }
             break;
         case OP_MEM_FLT: case OP_MEM_DBL: case OP_MEM_LDBL:
@@ -349,7 +349,7 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
             OPERANDS_SWAPPED = 0;
             break;
         case OP_ZERO_EXTEND:
-            saved = OP_REGISTER_NUMBER(op);
+            saved = OP_REG(op);
             saved += 1;                 /* AH for AX, and so on */
             EMIT_INSN_REG_IMM(OP_MOV_B, saved, 0);
             break;
@@ -364,14 +364,14 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
             variable = (struct Variable near *) LEFT(op);
             if (VARIABLE(variable, storage) != SC_AUTO && VARIABLE(variable, storage) != SC_PARAM)
                 goto other_operation;
-            saved_register = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved_register = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             OPCODE(op) = OP_VAR_W;
             EMIT_INSN_REG_NODE(OP_LEA, saved_register, number);
-            OP_REGISTER_NUMBER(op) = saved_register;
+            OP_REG(op) = saved_register;
             break;
         }
-        case OP_STACK_SLOT:
+        case OP_AT_SP:
             /* the variable lies where SP will be */
             value = LEFT(op);
             if (VARIABLE(value, offset) == 0) {
@@ -401,22 +401,22 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
                 THIS_DS_LOAD();
             break;
         case OP_CALL_NEAR: case OP_CALL_FAR:
-            if (THIS_CHANGES_DS() && !sub_40_031E(VARIABLE(LEFT(op), symbol)))
+            if (THIS_CHANGES_DS() && !IS_MEMBER(VARIABLE(LEFT(op), symbol)))
                 LOAD_DATA_DS();
-            saved_register = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = REG_NONE;
+            saved_register = OP_REG(op);
+            OP_REG(op) = REG_NONE;
             RIGHT(op) = 0;
             EMIT_INSN_NODE(OPCODE(op), number);
-            OP_REGISTER_NUMBER(op) = saved_register;
-            if (THIS_CHANGES_DS() && !sub_40_031E(VARIABLE(LEFT(op), symbol)) &&
-                (!sub_40_02E6(VARIABLE(LEFT(op), symbol)) || OP_FLAGS(op) & COPF_DONE))
+            OP_REG(op) = saved_register;
+            if (THIS_CHANGES_DS() && !IS_MEMBER(VARIABLE(LEFT(op), symbol)) &&
+                (!IS_OPERATOR_DELETE(VARIABLE(LEFT(op), symbol)) || OP_FLAGS(op) & COPF_DONE))
                 RELOAD_DS(VARIABLE(LEFT(op), symbol));
             break;
         case OP_IMUL_W_CONST:
-            EMIT_INSN_REG_NODE_IMM(OPCODE(op), OP_REGISTER_NUMBER(op), LEFT(op), INT_VALUE(RIGHT(op) * 2));
+            EMIT_INSN_REG_NODE_IMM(OPCODE(op), OP_REG(op), LEFT(op), INT_VALUE(RIGHT(op) * 2));
             break;
         case OP_IMOD_B:
-            OP_REGISTER_NUMBER(op) = REG_AX + 1;        /* AH */
+            OP_REG(op) = REG_AX + 1;        /* AH */
             goto other_operation;
         case OP_SHL_B: case OP_SHL_W: case OP_SHR_B: case OP_SHR_W: case OP_SAR_B: case OP_SAR_W: case OP_RCR_W: case OP_RCL_W:
         case OP_ROL_W: case OP_ROR_W: {
@@ -427,8 +427,8 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(struct Block near *block)
                     EMIT_INSN_NODE_IMM(OPCODE(op), LEFT(op), 1);
                 if ((OP_FLAGS(op) & (COPF_ASSIGN | COPF_USED)) == (COPF_ASSIGN | COPF_USED)) {
                     value = (char) GET_ASSIGNED_REGISTER(LEFT(op));
-                    if ((char) OP_REGISTER_NUMBER(op) != value)
-                        EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), LEFT(op));
+                    if ((char) OP_REG(op) != value)
+                        EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REG(op), LEFT(op));
                 }
                 break;
             }
@@ -472,19 +472,19 @@ other_operation:
                     EMIT_INSN_NODE_IMM(OP_OF_SIZE(OP_CMP_B, operation->result_size), number, 0);
                     break;
                 }
-                saved = OP_REGISTER_NUMBER(op);
-                OP_REGISTER_NUMBER(op) = REG_NONE;
+                saved = OP_REG(op);
+                OP_REG(op) = REG_NONE;
                 EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), saved, number);
-                OP_REGISTER_NUMBER(op) = saved;
+                OP_REG(op) = saved;
                 break;
             }
             saved = GET_ASSIGNED_REGISTER(LEFT(op));
             if ((OP_FLAGS(op) & COPF_ASSIGN) == 0) {
                 if (OP_FLAGS(op) & COPF_USED) {
                     if (RIGHT(op))
-                        EMIT_INSN_REG_NODE(OPCODE(op), OP_REGISTER_NUMBER(op), RIGHT(op));
+                        EMIT_INSN_REG_NODE(OPCODE(op), OP_REG(op), RIGHT(op));
                     else if (LEFT(op))
-                        EMIT_INSN_REG(OPCODE(op), OP_REGISTER_NUMBER(op));
+                        EMIT_INSN_REG(OPCODE(op), OP_REG(op));
                     else
                         EMIT_INSN_NO_OPERANDS(OPCODE(op));
                 } else if (RIGHT(op))
@@ -512,22 +512,22 @@ other_operation:
             }
             if (OPTION_DEBUG) {
                 /* FFFFh stands for this place */
-                register struct RegisterRange near *range;
+                register struct LiveRange near *range;
 
                 for (range = 0; range < REGISTER_RANGES_END; range++) {
-                    if (REGISTER_RANGE(range, start) == 0xFFFF)
-                        REGISTER_RANGE(range, start) = CODE_POSITION();
-                    if (REGISTER_RANGE(range, end) == 0xFFFF)
-                        REGISTER_RANGE(range, end) = CODE_POSITION();
+                    if (LIVE_RANGE(range, first) == 0xFFFF)
+                        LIVE_RANGE(range, first) = CODE_POSITION();
+                    if (LIVE_RANGE(range, last) == 0xFFFF)
+                        LIVE_RANGE(range, last) = CODE_POSITION();
                 }
             }
         }
     }
-    if (WAIT_PENDING) {
+    if (FWAIT_PENDING) {
         FIRST_OPERAND.kind = 0;
         SECOND_OPERAND.kind = 0;
         EMIT_INSTRUCTION(OP_FWAIT);
-        WAIT_PENDING = 0;
+        FWAIT_PENDING = 0;
     }
     FLUSH_ES_LOAD();
     EMIT_REGISTER_HISTORY(-number);
@@ -538,20 +538,20 @@ static void near pascal EMIT_HELPER_CALL(register OPERATION op, register struct 
 {
     byte saved;
 
-    saved = OP_REGISTER_NUMBER(op);
+    saved = OP_REG(op);
     OPCODE(op) = OP_VAR_W;
-    OP_REGISTER_NUMBER(op) = REG_NONE;
+    OP_REG(op) = REG_NONE;
     LEFT(op) = FIND_OR_ADD_VARIABLE(DECLARE_NAMED_GLOBAL(HELPER_NAMES[*(unsigned near *) operation->code], 1), 0, 0x10);
     RIGHT(op) = 0;
     if (MEMORY_MODEL == MODEL_TINY) {
         /* it returns far, and CS is the same */
         EMIT_INSN_REG(OP_PUSH_W, REG_CS);
-        EMIT_INSN_NODE(OP_CALL_NEAR, OPERATION_NUMBER);
+        EMIT_INSN_NODE(OP_CALL_NEAR, CURRENT_OPERATION);
     } else if (NEAR_HELPER_CALLS)
-        EMIT_INSN_NODE(OP_CALL_NEAR, OPERATION_NUMBER);
+        EMIT_INSN_NODE(OP_CALL_NEAR, CURRENT_OPERATION);
     else
-        EMIT_INSN_NODE(OP_CALL_FAR, OPERATION_NUMBER);
-    OP_REGISTER_NUMBER(op) = saved;
+        EMIT_INSN_NODE(OP_CALL_FAR, CURRENT_OPERATION);
+    OP_REG(op) = saved;
 }
 
 /* an assignment whose value is used: then it has to go to the register of the operation, too */
@@ -571,26 +571,26 @@ static void near pascal EMIT_ASSIGNMENT_VALUE(register OPERATION op, register st
             EMIT_INSN_REG_REG(PENDING_MOVE_IS_WORD + OP_MOV_B, PENDING_MOVE_TO, PENDING_MOVE_FROM);
             PENDING_MOVE_TO = REG_NONE;
         }
-        if (OP_REGISTER_NUMBER(op) != right)
+        if (OP_REG(op) != right)
             if (right != REG_NONE) {
                 OPERATION target = OPERATION_AT(LEFT(op));
 
-                if (OPCODE(target) == OP_MEM_HIGH && USES_REGISTER_VARIABLE(1 << OP_REGISTER_NUMBER(op), LEFT(op))) {
+                if (OPCODE(target) == OP_MEM_HIGH && USES_REGISTER_VARIABLE(1 << OP_REG(op), LEFT(op))) {
                     /* the address of the other half of the value is in this register */
-                    PENDING_MOVE_TO = OP_REGISTER_NUMBER(op);
+                    PENDING_MOVE_TO = OP_REG(op);
                     PENDING_MOVE_FROM = right;
                     PENDING_MOVE_IS_WORD = operation->result_size - 1;
                 } else
-                    EMIT_INSN_REG_REG(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), right);
+                    EMIT_INSN_REG_REG(MOVE_OF_SIZE(operation->result_size), OP_REG(op), right);
             } else
-                EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), LEFT(op));
+                EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REG(op), LEFT(op));
     } else if (left != REG_NONE) {
         EMIT_INSN_REG_NODE(OPCODE(op), left, RIGHT(op));
-        if (OP_REGISTER_NUMBER(op) != left)
-            EMIT_INSN_REG_REG(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), left);
-    } else if (OP_REGISTER_NUMBER(op) != REG_NONE) {
+        if (OP_REG(op) != left)
+            EMIT_INSN_REG_REG(MOVE_OF_SIZE(operation->result_size), OP_REG(op), left);
+    } else if (OP_REG(op) != REG_NONE) {
         EMIT_INSN_NODE_NODE(OPCODE(op), LEFT(op), RIGHT(op));
-        EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REGISTER_NUMBER(op), LEFT(op));
+        EMIT_INSN_REG_NODE(MOVE_OF_SIZE(operation->result_size), OP_REG(op), LEFT(op));
     } else
         EMIT_INSN_REG_NODE(OPCODE(op), left, RIGHT(op));
 }
@@ -632,36 +632,36 @@ static int near pascal MOVE_FOR(int opcode)
 /* what the register allocator wants done before an operation; with the negative number of the last one what comes after it */
 static void near pascal EMIT_REGISTER_HISTORY(unsigned number)
 {
-    while (HISTORY_CURSOR < REGISTER_HISTORY.used && REGISTER_MOVE(HISTORY_CURSOR, before) == number) {
-        register OPERATION op = OPERATION_AT(REGISTER_MOVE(HISTORY_CURSOR, value));
-        byte reg = REGISTER_MOVE(HISTORY_CURSOR, reg);
+    while (HISTORY_CURSOR < REGISTER_HISTORY.used && HISTORY(HISTORY_CURSOR, operation) == number) {
+        register OPERATION op = OPERATION_AT(HISTORY(HISTORY_CURSOR, value));
+        byte reg = HISTORY(HISTORY_CURSOR, register_);
 
-        switch (REGISTER_MOVE(HISTORY_CURSOR, action)) {
+        switch (HISTORY(HISTORY_CURSOR, action)) {
         case HIST_EXCHANGE:
-            EMIT_INSN_REG_REG(OP_XCHG, reg, OP_REGISTER_NUMBER(op));
-            OP_REGISTER_NUMBER(REGISTER_MOVE(HISTORY_CURSOR, partner) * 2) = OP_REGISTER_NUMBER(op);
-            OP_REGISTER_NUMBER(op) = reg;
+            EMIT_INSN_REG_REG(OP_XCHG, reg, OP_REG(op));
+            OP_REG(HISTORY(HISTORY_CURSOR, partner) * 2) = OP_REG(op);
+            OP_REG(op) = reg;
             break;
         case HIST_PUSH:
-            EMIT_INSN_REG(OP_PUSH_W, OP_REGISTER_NUMBER(op));
+            EMIT_INSN_REG(OP_PUSH_W, OP_REG(op));
             break;
         case HIST_POP:
-            OP_REGISTER_NUMBER(op) = reg;
+            OP_REG(op) = reg;
             EMIT_INSN_REG(OP_POP, reg);
             break;
         case HIST_MOVE:
-            EMIT_INSN_REG_REG(REGISTER_MOVE(HISTORY_CURSOR, is_word) & 1 ? OP_MOV_W : OP_MOV_B, reg, OP_REGISTER_NUMBER(op));
-            OP_REGISTER_NUMBER(op) = reg;
+            EMIT_INSN_REG_REG(HISTORY(HISTORY_CURSOR, is_word) & 1 ? OP_MOV_W : OP_MOV_B, reg, OP_REG(op));
+            OP_REG(op) = reg;
             break;
         case HIST_FPU_SPILL:
-            EMIT_INSN_LOCAL(OP_FSTP_LDBL, REGISTER_MOVE(HISTORY_CURSOR, partner));
+            EMIT_INSN_LOCAL(OP_FSTP_LDBL, HISTORY(HISTORY_CURSOR, partner));
             break;
         case HIST_FPU_RELOAD:
-            EMIT_INSN_LOCAL(OP_FLD_LDBL, REGISTER_MOVE(HISTORY_CURSOR, partner));
+            EMIT_INSN_LOCAL(OP_FLD_LDBL, HISTORY(HISTORY_CURSOR, partner));
             OPERANDS_SWAPPED = reg;
             break;
         }
-        HISTORY_CURSOR += sizeof(struct RegisterMove);
+        HISTORY_CURSOR += sizeof(struct RegisterHistory);
     }
 }
 
@@ -669,7 +669,7 @@ static void near pascal EMIT_REGISTER_HISTORY(unsigned number)
 static void near pascal STORE_FPU_TARGET(register struct Variable near *variable, register OPERATION op)
 {
     if (VARIABLE(variable, flags) & VARF_IN_REGISTER)
-        EMIT_INSN_REG(OP_FSTP_FLT, VARIABLE(variable, register_) + REGISTER_CLASS(op) - REG_SS);
+        EMIT_INSN_REG(OP_FSTP_FLT, VARIABLE(variable, register_) + OP_REG_CLASS(op) - REG_SS);
     else if (VARIABLE(variable, kind) == TK_LDOUBLE) {
         EMIT_INSN_REG(OP_FLD_ST, 0);
         EMIT_INSN_VARIABLE_REG(OP_FSTP_LDBL, (unsigned) variable, REG_NONE);
@@ -687,6 +687,6 @@ static void near pascal STORE_TARGET(struct Variable near * near *target, OPERAT
         if (KIND_FLAGS[VARIABLE(variable, kind)] & KF_REAL)
             STORE_FPU_TARGET(variable, op);
         else
-            EMIT_INSN_VARIABLE_REG(MOVE_FOR(OPCODE(op)), (unsigned) variable, OP_REGISTER_NUMBER(op));
+            EMIT_INSN_VARIABLE_REG(MOVE_FOR(OPCODE(op)), (unsigned) variable, OP_REG(op));
     }
 }

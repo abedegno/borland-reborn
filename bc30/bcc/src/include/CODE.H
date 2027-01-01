@@ -47,8 +47,8 @@ struct OperationRegister {
     byte reg;                           /* the register of its value */
     byte register_class;                /* the class of registers that the value may be in */
 };
-#define OP_REGISTER_NUMBER(op) (((struct OperationRegister far *) MK_FP(OP_REGISTERS.segment, op))->reg)
-#define REGISTER_CLASS(op)      (((byte far *) MK_FP(OP_REGISTERS.segment, op))[1])
+#define OP_REG(op) (((struct OperationRegister far *) MK_FP(OP_REGISTERS.segment, op))->reg)
+#define OP_REG_CLASS(op)      (((byte far *) MK_FP(OP_REGISTERS.segment, op))[1])
 #define CLASS_ES        0x15
 #define CLASS_DS        0x21
 /* leaves a function when the operation has an entry in TABLE_80CA */
@@ -207,7 +207,7 @@ void far pascal MARK_VARIABLE_ACCESS(unsigned block);
 
 /* CODEPASS.C */
 extern unsigned RESULT_REGISTERS;       /* 86E0: what the result of a _fastcall function is in */
-extern unsigned PARAM_REGISTERS;        /* 86E2: what its parameters come in */
+extern unsigned PARAMETER_REGISTERS;        /* 86E2: what its parameters come in */
 void far pascal CHOOSE_FASTCALL_REGISTERS(void);
 void far pascal SIMPLIFY_CONSTANT_OPERATIONS(void);
 unsigned far pascal FREE_REGISTER_MASK(void);
@@ -224,15 +224,15 @@ void far pascal MARK_OPERANDS_AGAIN(void);
 
 extern byte CLASS_IS_WORD[];            /* 4F07: whether a register class has word registers */
 /* 8398, of the function in work */
-extern unsigned ASM_OUTPUT_FLAGS;
-#define ASMF_USES_VARARGS 0x04
-#define ASMF_DEFAULT_CODE 0x08          /* the code segment has its default name */
-#define ASMF_SP_MOVED     0x10          /* the program took memory from the stack (64:0740) */
-#define ASMF_CALLS        0x20          /* the function calls others */
-int far pascal sub_40_00F0(TYPE type);          /* its kind */
-int far pascal sub_40_031E(SYMBOL symbol);      /* whether it is a member of a class */
-int far pascal sub_40_035B(SYMBOL symbol);      /* whether a member is static */
-int far pascal sub_40_02E6(SYMBOL symbol);
+extern unsigned CODEGEN_FLAGS;
+#define CGF_USES_VARARGS 0x04
+#define CGF_DEFAULT_CODE 0x08          /* the code segment has its default name */
+#define CGF_SP_MOVED     0x10          /* the program took memory from the stack (64:0740) */
+#define CGF_CALLS        0x20          /* the function calls others */
+int far pascal KIND_OF_TYPE(TYPE type);          /* its kind */
+int far pascal IS_MEMBER(SYMBOL symbol);      /* whether it is a member of a class */
+int far pascal IS_STATIC_MEMBER(SYMBOL symbol);      /* whether a member is static */
+int far pascal IS_OPERATOR_DELETE(SYMBOL symbol);
 
 /* the segments that are being made */
 extern struct Table SEGMENTS;           /* 83AE */
@@ -240,17 +240,17 @@ struct Segment {
     unsigned w0, w2, w4, w6, w8, wA, wC;
     unsigned position;                  /* Eh: where the next byte goes */
 };
-extern unsigned CURRENT_SEGMENT;        /* 838E */
+extern unsigned SELECTED_SEGMENT;        /* 838E */
 #define SEGMENT(segment, field) FIELD(SEGMENTS, Segment, segment, field)
 
 /* REGALLOC.C has the conflicts between register variables in this table; when they have their registers, FRAME.C and others put
    the parts of the code there where each variable is in its register, for the debugger */
 extern struct Table REGISTER_DATA;      /* 80B2 */
-struct RegisterRange {
+struct LiveRange {
     unsigned variable;
     unsigned start, end;                /* from the start of the function; 0 for its end */
 };
-#define REGISTER_RANGE(range, field) FIELD(REGISTER_DATA, RegisterRange, range, field)
+#define LIVE_RANGE(range, field) FIELD(REGISTER_DATA, LiveRange, range, field)
 
 /* hooks for the object file or the assembler text. The first one stands for 2.0's BYTE_HOOK and so on; the names with BEGIN and
    SWITCH say what EMITFUNC.C wants from them. */
@@ -266,11 +266,11 @@ extern void (far pascal *ENTER_DEBUG_SCOPE)(void);                              
 extern void (far pascal *LEAVE_DEBUG_SCOPE)(unsigned long position);            /* 8446 */
 extern void (far pascal *EMIT_LOAD_DGROUP)(byte reg);                           /* 844A */
 extern void (far pascal *END_FUNCTION)(void);                                   /* 844E */
-void far pascal sub_41_0AB0(void);              /* the variables for the debugger, in assembler text (2.0) */
+void far pascal EMIT_LOCALS_DEBUG(void);              /* the variables for the debugger, in assembler text (2.0) */
 void far pascal sub_40_0137(SYMBOL symbol);     /* sets SYMF_ASSIGNED */
-void far pascal sub_40_0146(SYMBOL symbol, int offset);         /* its place in the stack, in Symbol.value */
-TYPE far pascal sub_40_026E(SYMBOL symbol);     /* its type */
-TYPE far pascal sub_40_000A(int kind);          /* the basic type of this kind */
+void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);         /* its place in the stack, in Symbol.value */
+TYPE far pascal SYMBOL_TYPE(SYMBOL symbol);     /* its type */
+TYPE far pascal TYPE_OF_KIND(int kind);          /* the basic type of this kind */
 
 /* EMITINSN.C: one instruction. Operands are registers, variables in the stack by their offset, operations and constants. */
 void far pascal EMIT_INSN_NO_OPERANDS(int insn);
@@ -295,7 +295,7 @@ struct AsmOperand {
 };
 extern struct AsmOperand FIRST_OPERAND, SECOND_OPERAND;         /* 86F3 and 86FE, for EMIT_INSTRUCTION */
 extern struct AsmOperand DEFERRED_OPERAND;      /* 86E8: what will be loaded into ES */
-extern byte WAIT_PENDING;               /* 839C: FWAIT is to be written before the next instruction */
+extern byte FWAIT_PENDING;               /* 839C: FWAIT is to be written before the next instruction */
 extern byte ES_LOAD_DEFERRED;           /* 839D: the load of ES from DEFERRED_OPERAND */
 
 /* SAVEREGS.C */
@@ -320,7 +320,7 @@ void far pascal EMIT_FUNCTION_BODY(int file, int line);
 /* FRAME.C */
 extern unsigned PUSHED_REGISTERS_SIZE;  /* 83A2 */
 extern int SP_OFFSET;                   /* 83A4: from BP */
-extern unsigned PARAM_FRAME_BASE;       /* 839A: the offset of the first parameter */
+extern unsigned PARAMS_OFFSET;       /* 839A: the offset of the first parameter */
 void far pascal EMIT_PROLOGUE(void);
 void far pascal EMIT_EPILOGUE(int file, int line, int is_last);
 void far pascal CLEAR_VARIABLE_TABLE(void);
@@ -329,7 +329,7 @@ void far pascal COMPUTE_PARAMS_SIZE(void);
 void far pascal ASSIGN_PARAM_OFFSETS(void);
 
 /* REGALLOC.C */
-struct RegisterMove {                   /* what happens to a value between two operations */
+struct RegisterHistory {                   /* what happens to a value between two operations */
     byte action;                        /* HIST_... */
     byte is_word;
     byte reg;                           /* the register that it goes to */
@@ -338,7 +338,7 @@ struct RegisterMove {                   /* what happens to a value between two o
     unsigned partner;                   /* 7h: HIST_EXCHANGE: the other value */
 };
 extern struct Table REGISTER_HISTORY;   /* 80EA */
-#define REGISTER_MOVE(move, field)  FIELD(REGISTER_HISTORY, RegisterMove, move, field)
+#define HISTORY(move, field)  FIELD(REGISTER_HISTORY, RegisterHistory, move, field)
 struct LiveValue {
     unsigned op;                        /* the number of the operation that made it */
     unsigned uses;                      /* that are still to come */
@@ -358,7 +358,7 @@ int far pascal USES_REGISTER_VARIABLE(unsigned registers, unsigned number);
 byte far pascal GET_ASSIGNED_REGISTER(unsigned number);
 byte far pascal HIGH_BIT_INDEX(unsigned value);
 void far pascal ADD_TO_SET(byte far *set, byte far *other);
-unsigned far pascal sub_53_1DE4(unsigned register_class, unsigned other);   /* REFINE_ADDRESS_CLASS (2.0) */
+unsigned far pascal REFINE_ADDRESS_CLASS(unsigned register_class, unsigned other);   /* REFINE_ADDRESS_CLASS (2.0) */
 
 /* 69: which variables have a value that is still needed. For each block it makes a list of accesses, from the last one, and the
    set of variables whose values are needed at its start. */
@@ -373,7 +373,7 @@ unsigned far pascal sub_69_0AB4(unsigned block, unsigned far *accesses);    /* t
 /* SAVEREGS.C: the 8087 stack */
 void far pascal POP_EVAL_STACK_OPERANDS(OPERATION op, unsigned number);      /* 55:1A62 */
 void far pascal PUSH_EVAL_STACK(unsigned number);                           /* 55:1AF2 */
-void far pascal sub_55_1B17(OPERATION op);
+void far pascal SET_FPU_DEPTH(OPERATION op);
 void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned number);                 /* 55:190A */
 
 /* two options that the files of the back end read with a sign */
@@ -381,9 +381,9 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned number);                 /* 5
 #define SIGNED_OVERLAY_CODE     (*(char near *) &OPTION_OVERLAY_CODE)
 /* a member function whose object is at DS:SI */
 #define HAS_THIS_IN_REGISTER() \
-    (THIS_IN_REGISTER && sub_40_031E(CODE_FUNCTION.symbol) && !sub_40_035B(CODE_FUNCTION.symbol))
+    (THIS_IN_REGISTER && IS_MEMBER(CODE_FUNCTION.symbol) && !IS_STATIC_MEMBER(CODE_FUNCTION.symbol))
 /* the same when pointers to data are near, so that DS has to be saved: the models medium, large and huge */
 #define THIS_CHANGES_DS() \
     (THIS_IN_REGISTER && (SIGNED_MODEL == MODEL_MEDIUM || SIGNED_MODEL >= MODEL_LARGE) && \
-     sub_40_031E(CODE_FUNCTION.symbol) && !sub_40_035B(CODE_FUNCTION.symbol))
+     IS_MEMBER(CODE_FUNCTION.symbol) && !IS_STATIC_MEMBER(CODE_FUNCTION.symbol))
 #endif
