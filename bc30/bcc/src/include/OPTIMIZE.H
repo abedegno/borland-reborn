@@ -10,28 +10,30 @@
 #include "CODE.H"
 
 /* -- the flow graph: made by FIND_LOOPS and used until the code of the function is done. Only blocks of code, switches and asm count */
-/* BlockInfo.edges: where a block can go on */
+/* BlockInfo.edges: a list of the blocks that lead to a block, the last one of the code first */
 struct FlowEdge {
     unsigned next;
-    unsigned block;                     /* 2h */
-    unsigned count;                     /* 4h: how many ways lead there, as of the cases of a switch */
+    unsigned block;                     /* 2h: where the edge comes from */
+    unsigned count;                     /* 4h: how many ways lead from there, as of the cases of a switch */
     unsigned flags;                     /* 6h: EDGE_... */
 };
-#define EDGE_BACK       1               /* to the head of a loop around it (probably) */
-#define EDGE_NEXT       2               /* to the block behind it */
+#define EDGE_BACK       1               /* to the head of a loop, from a block of the loop */
+#define EDGE_NEXT       2               /* from the block in front of it */
 #define EDGE_CASE       4               /* of a switch */
 #define EDGE_JUMP       8
-/* BlockInfo.loop_blocks: the blocks of the loop whose head it is */
+/* BlockInfo.loop_blocks: the blocks of the loop whose head it is, which comes first. While FIND_LOOPS works, a place in LOOP_SET */
 struct LoopBlock {
     unsigned next;
     unsigned block;                     /* 2h */
 };
+extern struct Table FLOW_EDGES;         /* 83CE: struct FlowEdge */
+extern struct Table LOOP_BLOCKS;        /* 83D6: struct LoopBlock */
 #define EDGE(edge, field)       FIELD(FLOW_EDGES, FlowEdge, edge, field)
 #define LOOP_BLOCK(entry, field) FIELD(LOOP_BLOCKS, LoopBlock, entry, field)
 
 /* sets of blocks, a bit for each; the number of a block is BlockData.references, which has no other use in this time */
 extern struct Table DOMINATORS;         /* 83FE: a set for every block: those that every way to it goes through */
-extern struct Table LOOP_SET;           /* 83F6: the blocks of one loop */
+extern struct Table LOOP_SET;           /* 83F6: a set for every loop: its blocks */
 extern struct Table NUMBERED_BLOCKS;    /* 83EE: the place of a block by its number; and a set of expressions in 66 (probably) */
 
 #define BLOCKF_LOOP_HEAD        0x0001  /* Block.flags: BlockInfo.loop_blocks and loop_entry belong to it */

@@ -250,6 +250,7 @@
 #define COPF_DEAD         0x40  /* makes no code */
 #define COPF_DONE         0x80  /* its instruction is written already */
 #define COPF_SCRATCH      0x0100 /* FLOAT_TEMP_NODE: a variable of the code generator itself */
+#define COPF_IN_TARGET    0x0200 /* LIVEVARS.C: in the target of a store whose value is a comma expression */
 #define COPF_COPIED       0x0800 /* it was copied, and then changed in place */
 #define COPF_KEPT         0x1000 /* an ADD or SUB of 0 is not left out (probably because its carry is used) */
 
@@ -344,8 +345,10 @@
 #define VARF_IN_REGISTER  0x02
 #define VARF_IN_MEMORY    0x04  /* it must stay in memory: its address is taken */
 #define VARF_WANTED       0x08  /* declared register */
+#define VARF_ADDRESS_TAKEN 0x10 /* a store through a pointer can change it */
 #define VARF_ASSIGNED     0x20  /* given a value; a parameter always */
 #define VARF_READ         0x40
+#define VARF_VOLATILE     0x80  /* probably */
 
 /* BlockInfo.flags of a flow block */
 #define BLOCKF_JUMP_TABLE 0x0002   /* the switch goes through a table of jumps */
