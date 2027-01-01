@@ -68,8 +68,13 @@ static void near pascal POP_LINKAGE(void)
 void far pascal BEGIN_FILE(void)
 {
     COMMON_SEGMENTS = 1;
-    NEXT_TOKEN();
-    BEGIN_OUTPUT();
+#ifdef IDE
+    if (COMPILER_USE != USE_EXPRESSION)
+#endif
+    {
+        NEXT_TOKEN();
+        BEGIN_OUTPUT();
+    }
     INIT_DECLARATIONS();
     RESET_MESSAGES();
     if (OPTION_DEBUG)
@@ -82,6 +87,10 @@ static void near pascal END_FILE(void)
 {
     FREE_DECLARATIONS();
 }
+
+#ifdef IDE
+void far pascal SET_CODE_SEGMENT_LAST_LINE(int line);    /* in the segment's record, for the IDE */
+#endif
 
 /* compiles the file */
 void far pascal PROCESS_FILE(void)
@@ -108,22 +117,24 @@ void far pascal PROCESS_FILE(void)
             if (TOKEN.kind == TOK_LBRACE) {
                 NEXT_TOKEN();
                 continue;
+            } else {
+                if (TOKEN.kind != TOK_LBRACE && TOKEN.kind != TOK_EOF) {    /* for one declaration, which is still extern */
+                    UNREAD_TOKEN();
+                    TOKEN.kind = TOK_EXTERN;
+                    PARSE_EXTERNAL_DECLARATION();
+                }
+                POP_LINKAGE();
+                continue;
             }
-            if (TOKEN.kind != TOK_LBRACE && TOKEN.kind != TOK_EOF) {    /* for one declaration, which is still extern */
-                UNREAD_TOKEN();
-                TOKEN.kind = TOK_EXTERN;
-                PARSE_EXTERNAL_DECLARATION();
-            }
-            POP_LINKAGE();
-            continue;
-        }
-        if (TOKEN.kind == TOK_RBRACE) {
+        } else if (TOKEN.kind == TOK_RBRACE) {
             POP_LINKAGE();
             NEXT_TOKEN();
-            continue;
-        }
-        PARSE_EXTERNAL_DECLARATION();
+        } else
+            PARSE_EXTERNAL_DECLARATION();
     }
+#ifdef IDE
+    SET_CODE_SEGMENT_LAST_LINE(CURRENT_LINE - 1);
+#endif
     if (CPLUSPLUS)
         FINISH_CPP_FILE();
     END_FILE();
@@ -136,6 +147,7 @@ void far cdecl REPORT_AND_SKIP(int message)
     int depth;
 
     MESSAGE_LINE = TOKEN.line;
+    SET_MESSAGE_COLUMN();
     if (message)
         REPORT_ERROR(message);
     if (IN_DIRECTIVE) {
@@ -151,10 +163,11 @@ void far cdecl REPORT_AND_SKIP(int message)
             for (;;) {
                 NEXT_TOKEN();
                 MESSAGE_LINE = TOKEN.line;
+                SET_MESSAGE_COLUMN();
                 if (TOKEN.kind == TOK_EOF)
                     return;
                 if (TOKEN.kind == TOK_RBRACE) {
-                    if ((depth = depth - 1) == 0)   /* match: with --depth the compiler makes two instructions less */
+                    if ((unsigned) --depth == 0)    /* match: without the cast the compiler makes two instructions less */
                         break;
                 } else if (TOKEN.kind == TOK_LBRACE)
                     depth++;
@@ -165,5 +178,6 @@ void far cdecl REPORT_AND_SKIP(int message)
             WRITE_STRING(0);
         NEXT_TOKEN();
         MESSAGE_LINE = TOKEN.line;
+        SET_MESSAGE_COLUMN();
     }
 }

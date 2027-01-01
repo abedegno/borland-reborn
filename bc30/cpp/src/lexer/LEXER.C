@@ -1,7 +1,7 @@
 /* segment: 4 at 0000 */
 /* in BCC: 20 at 0000 */
 /* in the IDE: 149 at 0000 */
-/* opts: -d */
+/* opts: -d -b- */
 /* LEXER.C: the files and texts that are read, numbers, strings and characters, some of the directives, and lines of the source
    in the output. The scanner itself is written in assembler. */
 #define LEXER_C
@@ -16,6 +16,12 @@
 #ifdef BCC
 #include "COMPILER.H"
 #endif
+#ifdef IDE
+#include "DECL.H"
+void far pascal RTL_STRUPR(char far *text);
+void far pascal INIT_PEEK(void);
+#include "DEBUGEXP.H"
+#endif
 
 #define TEXT_END        (NUMBER_TEXT + TEXT_SIZE)
 
@@ -24,7 +30,10 @@ struct Input far *MARK_INPUT;
 int (far pascal *NEXT_TOKEN)(void);
 unsigned NAME_LIMIT_WORD;
 unsigned BODY_LENGTH;
-static char unused_14[14];              /* static char unused_...: variables of the compiler that CPP.EXE does not use */
+static char unused_4[4];                /* static char unused_...: variables of the compiler that CPP.EXE does not use */
+#ifndef IDE
+static char unused_10[10];
+#endif
 NAME FOUND_NAME;
 unsigned long LINE_POSITION;            /* in the source file, where the line begins */
 NAME BLANK_NAME, TEMPORARY_NAME, MAIN_NAME, TEMPLATE_NAME, THUNK_NAME;
@@ -40,11 +49,16 @@ struct Token TOKEN;
 struct Token NEXT_ONE;                  /* a token that was read too early */
 byte far *INPUT_POINTER;
 unsigned INPUT_LIMIT;
+#ifndef IDE
 int ASSEMBLY_OUTPUT_TOO;
+#endif
 int DIRECTIVE;
 char far *LITERAL_SOURCE;               /* the string comes from here, not from the file: the text of a macro argument */
 int WIDE_CONSTANT;                      /* L before the apostrophe */
 struct Input far *FREE_MACRO_INPUTS;    /* for use again */
+#ifdef IDE
+int LINES_COMPILED;                     /* for the window that shows how far the compiler is */
+#endif
 struct Input far *INPUT;
 #ifndef BCC
 int AT_OUTPUT_START;                    /* no line has been written yet */
@@ -154,6 +168,7 @@ int far pascal POP_INPUT(int quiet)
     HEAP_FREE(outer);
     for (FILE_INPUT = INPUT; FILE_INPUT && FILE_INPUT->kind == INPUT_TEXT; FILE_INPUT = FILE_INPUT->outer)
         ;
+    SHOW_NEW_FILE();
 #ifdef BCC
     if (INPUT->outer == 0 && !quiet)
         REPLAY_HEADER();
@@ -185,10 +200,10 @@ int far pascal CLOSE_OUTER_FILE(void)
 {
     struct Input far *input = INPUT;
     struct Input far *file = 0;
-    int kind;
 
     while (input) {
-        kind = input->kind;
+        int kind = input->kind;
+
         if (kind >= 0 && kind < INPUT_TEXT)
             file = input;
         input = input->outer;
@@ -215,9 +230,16 @@ void far pascal REOPEN_INPUT(void)
 static int near pascal OPEN_SOURCE(char far *name)
 {
     int handle;
+#ifdef IDE
+    unsigned segment = FP_SEG(name);
+#endif
 
     do
+#ifdef IDE
+        handle = IDE_OPEN(&segment, (unsigned) name, 0);
+#else
         handle = RTL_OPEN(name, 0);
+#endif
     while (handle == -1 && RTL_ERRNO == ERR_TOO_MANY_FILES && CLOSE_OUTER_FILE());
     return handle;
 }
@@ -246,6 +268,7 @@ int far pascal OPEN_INPUT_FILE(char far *name)
     STRING_COPY(MESSAGE_FILE, name);
     CURRENT_LINE = 0;
     READ_TEXT("\n");                    /* so that a # on the first line stands after the end of a line */
+    SHOW_NEW_FILE();
     input->outer_file = CURRENT_FILE;   /* bug: POP_INPUT does not put it back */
     CURRENT_FILE = FILE_NUMBER(MESSAGE_FILE);
     return 1;
@@ -254,8 +277,7 @@ int far pascal OPEN_INPUT_FILE(char far *name)
 /* the next character of a string or character constant, or -1 at its end. In a string \ stays as it is. */
 int far pascal READ_LITERAL_CHAR(int quote)
 {
-    int value, count, too_large;
-    int c;
+    int c, value, count, too_large;
 
     SI_DI_CHANGE();
     for (;;) {
@@ -309,6 +331,7 @@ int far pascal READ_LITERAL_CHAR(int quote)
                         value += TOLOWER(c) - ('a' - 10);
                     if (!too_large && value > KIND_RANGE(TK_UCHAR).maximum) {
                         MESSAGE_LINE = TOKEN.line;
+                        SET_MESSAGE_COLUMN();
                         REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
                         too_large = 1;
                         value = 0;
@@ -324,7 +347,7 @@ int far pascal READ_LITERAL_CHAR(int quote)
             case '\n':
             case '\r':
                 END_LINE(c);
-                continue;
+                break;
             case '0':
             case '1':
             case '2':
@@ -334,11 +357,11 @@ int far pascal READ_LITERAL_CHAR(int quote)
             case '6':
             case '7':
                 value = 0;
-                count = 0;
-                do {
+                for (count = 0; count < 3; count++) {
                     value = value * 8 + c - '0';
                     if (!too_large && value > KIND_RANGE(TK_UCHAR).maximum) {
                         MESSAGE_LINE = TOKEN.line;
+                        SET_MESSAGE_COLUMN();
                         REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
                         too_large = 1;
                         value = 0;
@@ -346,10 +369,10 @@ int far pascal READ_LITERAL_CHAR(int quote)
                     c = GET_CHAR();
                     if (c < '0' || c > '7')
                         break;
-                    count++;
-                } while (count < 3);
+                }
                 if (quote == '\'' && c != '\'') {       /* bug: says that '\1a' has too many characters */
                     MESSAGE_LINE = TOKEN.line;
+                    SET_MESSAGE_COLUMN();
                     REPORT_ERROR(MSG_CHAR_CONSTANT_LENGTH);
                 }
                 UNGET_CHAR();
@@ -357,8 +380,8 @@ int far pascal READ_LITERAL_CHAR(int quote)
             default:
                 return c;
             }
-        }
-        return c;
+        } else
+            return c;
     }
 }
 
@@ -434,7 +457,6 @@ int far pascal CONVERT_NUMBER(int base)
     case TK_LONG:
         if (TOKEN.value.number > KIND_RANGE(TK_LONG).maximum)
             TOKEN.type = TK_ULONG;
-        break;
     }
     if (TOKEN.type >= TK_LONG && type < TK_LONG)
         REPORT_WARNING(MSG_CONSTANT_IS_LONG);
@@ -448,11 +470,14 @@ int far pascal CONVERT_NUMBER(int base)
 /* gives the characters of a string, with its quotes, to emit. Returns 0 when it has no end. */
 int far pascal COPY_LITERAL(int quote, void (far pascal *emit)(int), int diagnose)
 {
-    char far *source;
-    int c, inside;
+    int c;
 
     emit(quote);
     if (LITERAL_SOURCE) {
+        int inside;
+        char far *source;
+        int c;
+
         inside = 0;
         for (source = LITERAL_SOURCE; *source; source++) {
             c = (byte) *source;
@@ -514,9 +539,6 @@ int far pascal READ_STRING_CHAR(void)
         while ((byte) *LITERAL_SOURCE == CHAR_NO_EXPAND || (byte) *LITERAL_SOURCE == CHAR_SEPARATOR)
             LITERAL_SOURCE++;
         c = (byte) *LITERAL_SOURCE;
-#ifndef BCC
-        inside;                         /* match: the variable is not used, but it is mentioned */
-#endif
         if (c == CHAR_LITERAL) {
             LITERAL_SOURCE++;
             c = (byte) *LITERAL_SOURCE;
@@ -530,6 +552,11 @@ int far pascal READ_STRING_CHAR(void)
         } else if (c == CHAR_EOF || c == 0) {
             LITERAL_SOURCE = 0;
             return -1;
+        } else if (c == '"' || c == '\'') {
+            if (!inside)
+                inside = c;
+            else if (inside == c)
+                inside = 0;
         }
         LITERAL_SOURCE++;
     } else
@@ -587,12 +614,15 @@ int far pascal READ_CHAR_CONSTANT(void)
 /* the string after the * of a pointer that is based on it */
 char far *far pascal READ_BASE_NAME(void)
 {
-    char near *start = TEXT_POINTER;
     char far *name;
-    int c;
+    char near *start = TEXT_POINTER;
+    register int length = 0;            /* nobody reads it */
+    register int c;
 
-    while ((c = READ_LITERAL_CHAR('"')) != -1)
+    while ((c = READ_LITERAL_CHAR('"')) != -1) {
+        length++;
         EMIT_CHAR(c);
+    }
     EMIT_CHAR(';');
     name = KEEP_ALLOC(STRING_LENGTH(start) + 1, KEEP_BASE_NAME);
     STRING_COPY(name, start);
@@ -614,9 +644,8 @@ void far pascal PUSH_CONDITION(int state)
    allowed: there can be an #else or #elif. skip: but the lines after it are not used either. */
 void far pascal SKIP_GROUP(int allowed, int skip)
 {
-    int depth, line;
+    int c, depth, line;
     long value;
-    int c;
 
     SI_DI_CHANGE();
     line = CURRENT_LINE;
@@ -683,9 +712,10 @@ int far pascal READ_CONDITION(void)
 /* #include, from the first character of the name on */
 void far pascal DIRECTIVE_INCLUDE(int c)
 {
-    int delimiter, length;
     register char near *text;
     char near *end;
+    int delimiter, length;
+    register char near *name;
 
     TEXT_POINTER = NUMBER_TEXT;
     if (c == '<' || c == '"') {
@@ -734,19 +764,22 @@ void far pascal DIRECTIVE_INCLUDE(int c)
         REPORT_ERROR(MSG_FILE_NAME_TOO_LONG);
         return;
     }
-    end = NAME_BUFFER - (length + 1);
-    STRING_COPY(end, text);
-    STRING_COPY(NUMBER_TEXT, end);
-    if (delimiter == '"' || end[1] == ':' || *end == '/' || *end == '\\' || *INCLUDE_GIVEN == 0) {
-        if (OPEN_INPUT_FILE(end)) {
+    name = NAME_BUFFER - (length + 1);
+    STRING_COPY(name, text);
+#ifdef IDE
+    RTL_STRUPR(name);
+#endif
+    STRING_COPY(NUMBER_TEXT, name);
+    if (delimiter == '"' || name[1] == ':' || *name == '/' || *name == '\\' || *INCLUDE_GIVEN == 0) {
+        if (OPEN_INPUT_FILE(name)) {
 #ifdef BCC
             RECORD_SOURCE_NAME();
 #endif
             return;
         }
     }
-    if (!OPEN_INCLUDE_FILE(end))
-        REPORT_ERROR(MSG_CANNOT_OPEN_INCLUDE, (char far *) end);
+    if (!OPEN_INCLUDE_FILE(name))
+        REPORT_ERROR(MSG_CANNOT_OPEN_INCLUDE, (char far *) name);
 #ifdef BCC
     RECORD_SOURCE_NAME();
 #endif
@@ -756,7 +789,7 @@ void far pascal DIRECTIVE_INCLUDE(int c)
 void far pascal DIRECTIVE_LINE(void)
 {
     byte near *text, near *end;
-    unsigned line, c;
+    unsigned line;
 
     LITERAL_IN_LINE = 0;
     TEXT_POINTER = NUMBER_TEXT;
@@ -769,8 +802,8 @@ void far pascal DIRECTIVE_LINE(void)
         REPORT_ERROR(MSG_BAD_DIRECTIVE, (char far *) "line");
         return;
     }
-    while (CHAR_TYPES[c = *text] & CT_DIGIT) {
-        line = line * 10 + c - '0';
+    while (CHAR_TYPES[*text] & CT_DIGIT) {
+        line = line * 10 + *text - '0';
         text++;
     }
     while (*text == ' ')
@@ -789,6 +822,7 @@ void far pascal DIRECTIVE_LINE(void)
         }
     }
     MESSAGE_LINE = CURRENT_LINE = line - 1;
+    SHOW_NEW_FILE();
 }
 
 /* #error: stops with the rest of the line as the message */
@@ -797,7 +831,7 @@ void far pascal DIRECTIVE_ERROR(int c)
     char far *text;
 
     TEXT_POINTER = NUMBER_TEXT;
-    NUMBER_TEXT[0] = 0;
+    *TEXT_POINTER = 0;
     while (c != CHAR_EOF && c != '\n' && c != '\r') {
         EMIT_CHAR(c);
         c = GET_CHAR();
@@ -811,7 +845,7 @@ void far pascal DIRECTIVE_ERROR(int c)
         }
     }
     TEXT_POINTER = NUMBER_TEXT;
-    text = HEAP_ALLOC(STRING_LENGTH(NUMBER_TEXT) + 1);
+    text = HEAP_ALLOC(STRING_LENGTH(TEXT_POINTER) + 1);
     STRING_COPY(text, TEXT_POINTER);
     REPORT_FATAL(MSG_ERROR_DIRECTIVE, text);
 }
@@ -824,7 +858,11 @@ void far pascal DIRECTIVE_ERROR(int c)
 #define MACRO_TIME      5
 #define MACRO_CPLUSPLUS 6
 
+#ifdef IDE
+#define TEXT_MONTHS     0x16
+#else
 #define TEXT_MONTHS     0x20            /* a list for GET_LISTED_TEXT */
+#endif
 
 /* the first character of the text of a macro that the scanner knows; the others are then read like the file, or like a string */
 int far pascal EXPAND_PREDEFINED(int macro)
@@ -839,6 +877,11 @@ int far pascal EXPAND_PREDEFINED(int macro)
         return '1';
     case MACRO_FILE:
         start = TEXT_POINTER;
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            *start = 0;
+        else
+#endif
         for (p = MESSAGE_FILE; *p; p++) {
             if (*p == '\\')
                 EMIT_CHAR('\\');
@@ -887,7 +930,7 @@ int far pascal EXPAND_PREDEFINED(int macro)
 /* a word that begins with c and can have @ and $ in it, as in assembler */
 int far pascal READ_ASM_NAME(int c)
 {
-    int left;
+    int left, next;
     char near *p;
 
     p = TEXT_POINTER = NUMBER_TEXT;
@@ -903,10 +946,10 @@ int far pascal READ_ASM_NAME(int c)
     UNGET_CHAR();
     _SI = (unsigned) TEXT_POINTER;
     FIND_NAME();
-    c = EXPAND_NAME();
-    if (!c)
-        c = GET_CHAR();
-    return c;
+    next = EXPAND_NAME();
+    if (!next)
+        next = GET_CHAR();
+    return next;
 }
 
 #ifdef BCC
@@ -954,6 +997,47 @@ int far pascal NEXT_LITERAL_CHAR(void)
 
 #endif
 
+#ifdef IDE
+/* an expression of the debugger: its text becomes the input, and the first token is read */
+void far pascal BEGIN_EXPRESSION_TEXT(char far *text)
+{
+    struct Input far *input;
+
+    COMPILER_USE = USE_EXPRESSION;
+    INIT_INPUT();
+    INIT_PEEK();
+    input = EXPRESSION_ALLOC(EXPRESSION_INPUT_SIZE);
+    input->kind = INPUT_EXPRESSION;
+    input->length = STRING_LENGTH(text);
+    input->buffer = text;
+    input->position = 0;
+    input->outer_name = 0;
+    input->outer_line = 0;
+    input->outer_conditions = 0;
+    INPUT = 0;
+    ENTER_INPUT(input);
+    FILE_INPUT = input;
+    MESSAGE_FILE = 0;
+    CURRENT_LINE = 0;
+    MESSAGE_LINE = 0;
+    input->file_position = 0;
+    IMPLICIT_FUNCTION_TYPE = MAKE_FUNCTION_TYPE(BASIC_TYPES[TK_INT], 0, 0, FF_NO_PROTOTYPE);
+    NEXT_TOKEN();
+}
+
+/* more_follows: a comma can come after the expression, and then what the debugger is to do with it */
+EXPR far pascal PARSE_EXPRESSION_TEXT(char far *text, int more_follows)
+{
+    EXPR expr;
+
+    BEGIN_EXPRESSION_TEXT(text);
+    expr = PARSE_EXPRESSION(more_follows ? EXPR_NO_COMMA : EXPR_ANY);
+    if (TOKEN.kind != TOK_EOF && (!more_follows || TOKEN.kind != TOK_COMMA))
+        REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+    return expr;
+}
+#endif
+
 /* the next line to write out is at this place of the file; only the file that is being read can be used */
 void far pascal BEGIN_ECHO(unsigned line, int file, long position)
 {
@@ -971,12 +1055,19 @@ void far pascal BEGIN_ECHO(unsigned line, int file, long position)
 static int near pascal READ_ECHO_CHAR(void)
 {
     int c;
+#ifdef IDE
+    unsigned segment = FP_SEG(&c);
+#endif
 
     if (ECHO_CHAR_KEPT) {
         ECHO_CHAR_KEPT = 0;
         return ECHO_CHAR;
     }
+#ifdef IDE
+    if (IDE_READ(ECHO_HANDLE, &segment, (unsigned) &c, 1) == 1)
+#else
     if (RTL_READ(ECHO_HANDLE, &c, 1) == 1)
+#endif
         return c & 0xFF;
     return CHAR_EOF;
 }

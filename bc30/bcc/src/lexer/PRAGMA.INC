@@ -276,6 +276,29 @@ static int near pascal PRAGMA_INTRINSIC(int c)
     return c;
 }
 
+#ifdef IDE
+#define OPTION_WORD     (NUMBER_TEXT + TEXT_SIZE / 2)
+
+/* the options of one file in a project, as #pragma option takes them */
+void far pascal APPLY_OPTION_TEXT(char far *options)
+{
+    if (options) {
+        while (*options) {
+            TEXT_POINTER = OPTION_WORD;
+            while (*options && CHAR_CLASSES[(byte) *options] != CHC_BLANK) {
+                EMIT_CHAR((byte) *options);
+                options++;
+            }
+            TEXT_POINTER = NUMBER_TEXT;
+            if (!APPLY_OPTION(OPTION_WORD + 1, 1) && LANGUAGE != LANG_ANSI)
+                REPORT_ERROR(MSG_BAD_OPTION, (char far *) "project override", (char far *) OPTION_WORD);
+            while (CHAR_CLASSES[(byte) *options] == CHC_BLANK)
+                options++;
+        }
+    }
+}
+#endif
+
 /* adds the word that begins with c to the text */
 static int far pascal EMIT_WORD(int c)
 {

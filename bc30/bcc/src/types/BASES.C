@@ -1,3 +1,4 @@
+/* opts: -b- */
 /* in BCC: 30 at 0D7B */
 /* in the IDE: 157 at 0E24 */
 /* BASES.C: how a class has another one as a base, and what a class means for the size and the end of its objects. */
@@ -24,11 +25,13 @@ extern int VIRTUAL_PLACE;               /* set by FIND_OFFSET: 1 + the offset of
 /* how many different objects of the class BASE are in an object of DERIVED; 2 means two or more. IS_PUBLIC and IS_VIRTUAL: of the way to DERIVED. */
 static unsigned near pascal COUNT_BASES(TYPE derived, TYPE base, int is_public, int is_virtual)
 {
-    int all_public;
+    unsigned count;
+    int all_public, all_virtual;
     struct Base far *entry;
     TYPE type;
-    unsigned count, found;
-    int all_virtual, now_public, now_virtual;
+    int now_public, now_virtual;
+    unsigned found;
+
     BASE_IS_PUBLIC = BASE_IS_VIRTUAL = 0;
     count = 0;
     all_public = all_virtual = 0;
@@ -108,11 +111,11 @@ static int near pascal FIND_OFFSET(TYPE derived, TYPE base, int start, int direc
             return 1;
         }
         if (is_virtual) {
-            if (!FIND_OFFSET(type, base, 0, 1)) continue;
-            VIRTUAL_PLACE = offset + 1;
-            return 1;
-        }
-        if (FIND_OFFSET(type, base, offset, direct_only)) return 1;
+            if (FIND_OFFSET(type, base, 0, 1)) {
+                VIRTUAL_PLACE = offset + 1;
+                return 1;
+            }
+        } else if (FIND_OFFSET(type, base, offset, direct_only)) return 1;
     }
     return 0;
 }
@@ -156,10 +159,10 @@ TYPE far pascal MAKE_TEMPLATE_PARAM_TYPE(SYMBOL name)
 /* six bytes for each function, and what stands before them */
 int far pascal VTABLE_SIZE(TYPE type)
 {
-    register int size;
-    size = 0;
-    if (!(AS_CLASS(type)->flags & STF_DISPATCHED)) return 0;
-    size += AS_CLASS(type)->dispatched_functions * 6;
+    int size = 0;
+
+    if (!(AS_CLASS(type)->flags & STF_DISPATCHED)) return size;
+    size += (int) (AS_CLASS(type)->dispatched_functions * 6);
     size += 2;
     size += 2;
     if (AS_CLASS(type)->flags & STF_FAR_OBJECT) size += 2;

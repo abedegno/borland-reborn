@@ -14,7 +14,7 @@ static SYMBOL near pascal TYPE_SYMBOL(SYMBOL symbol, int warn)
             if (TOKEN.value.qualified.kind == TOK_IDENT) {
                 symbol = TOKEN.value.qualified.symbol;
                 if (!symbol)
-                    return TOKEN.value.qualified.symbol;
+                    return symbol;
                 if (symbol->storage == SC_TYPEDEF || symbol->storage == SC_TAG)
                     return symbol;
             }
@@ -101,7 +101,7 @@ static TYPE near pascal PARSE_ENUM(void)
                 break;
             name = TOKEN.value.name;
             if (READING_MEMBERS && CPLUSPLUS && name == CLASS_BEING_DEFINED_NAME)
-                REPORT_NAME_ERROR(MSG_MEMBER_NAMED_AS_CLASS, TOKEN.value.name);
+                REPORT_NAME_ERROR(MSG_MEMBER_NAMED_AS_CLASS, name);
             if (NEXT_TOKEN() == TOK_ASSIGN) {
                 NEXT_TOKEN();
                 PARSE_CONSTANT_EXPR(CONST_ENUM, &value);
@@ -180,22 +180,20 @@ static TYPE near pascal PARSE_STRUCT(void)
     TYPE type;
     NAME name;
     unsigned flags;                     /* STF_... */
+    int options;
     int scope;
     SYMBOL first, last;
     SYMBOL symbol;
     int storage;
     unsigned long size;
+    int has_modifier;
     int file, line;
     TYPE base;
     DECLARATOR declarator;
     TYPE member_type;
     NAME member;
     long value;
-    int has_modifier, options;
-    unsigned bits;                      /* of the bit fields since SIZE */
-    int width;
-    unsigned old;
-    int next;
+    register unsigned bits;                      /* of the bit fields since SIZE */
 
     switch (TOKEN.kind) {
     case TOK_STRUCT:
@@ -214,6 +212,8 @@ static TYPE near pascal PARSE_STRUCT(void)
         options = 0;
         for (;;) {
             switch (TOKEN.kind) {
+            case TOK_NEAR:
+                break;
             case TOK_FAR:
                 flags |= STF_FAR_THIS;
                 break;
@@ -222,8 +222,6 @@ static TYPE near pascal PARSE_STRUCT(void)
                 break;
             case TOK_EXPORT:
                 flags |= STF_EXPORT | STF_FAR_THIS | STF_FAR_OBJECT;
-                break;
-            case TOK_NEAR:
                 break;
             default:
                 goto modifiers_read;
@@ -257,7 +255,8 @@ modifiers_read:
             line = MESSAGE_LINE;
         }
         if (CPLUSPLUS) {
-            next = PEEK_TOKEN();
+            int next = PEEK_TOKEN();
+
             if (next == TOK_SCOPE) {
                 PARSE_QUALIFIED_NAME(0);
                 if (TOKEN.value.qualified.kind == TOK_NONE) {
@@ -319,15 +318,17 @@ modifiers_read:
                 else
                     AS_STRUCT(type)->tag = DECLARE_TAG(name, type, TOKEN.kind != TOK_SEMICOLON);
             } else {
+                unsigned old;
+
 known:
                 type = symbol->type;
-                next = AS_STRUCT(type)->flags;
+                old = AS_STRUCT(type)->flags;
                 if (CPLUSPLUS) {
-                    if (has_modifier && (next & (STF_FAR_THIS | STF_FAR_OBJECT)) != (flags & (STF_FAR_THIS | STF_FAR_OBJECT))) {
+                    if (has_modifier && (old & (STF_FAR_THIS | STF_FAR_OBJECT)) != (flags & (STF_FAR_THIS | STF_FAR_OBJECT))) {
                         REPORT_ERROR(MSG_REDECLARED_TYPE, (char far *) SPELL_SYMBOL(symbol));
                         return type;
                     }
-                } else if ((next & (STF_UNION | STF_CLASS)) != (flags & (STF_UNION | STF_CLASS)))
+                } else if ((old & (STF_UNION | STF_CLASS)) != (flags & (STF_UNION | STF_CLASS)))
                     REPORT_NAME_ERROR(MSG_REDECLARED_TYPE, name);
             }
         } else {
@@ -350,6 +351,8 @@ known:
             if (CPLUSPLUS)
                 STRUCT_OPTIONS(type) = options;
         } else {
+            unsigned old;
+
 known_with_body:
             type = symbol->type;
             if (type->kind != TK_STRUCT) {
@@ -412,6 +415,8 @@ known_with_body:
         if (LANGUAGE == LANG_ANSI && NO_TYPE_GIVEN)
             REPORT_ERROR(MSG_TYPE_NAME_EXPECTED);
         for (;;) {
+            int width;
+
             if (TOKEN.kind == TOK_COLON) {      /* bits without a name */
                 NEXT_TOKEN();
                 if (!PARSE_CONSTANT_EXPR(CONST_BITFIELD, &value))

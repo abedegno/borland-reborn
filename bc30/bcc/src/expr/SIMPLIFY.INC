@@ -19,6 +19,17 @@ static void near pascal HOIST_SIDE_EFFECTS(EXPR far *root, EXPR far *output, reg
     left = node->left.expr;
     right = node->right.expr;
     switch (node->op) {
+    case EOP_QUESTION:
+    case EOP_ANDAND:
+    case EOP_OROR:
+    case EOP_CALL:
+    case 0x3D:
+    case 0x3E:
+    case 0x41:
+    case 0x42:
+    case EOP_OVERLOADED:
+    case 0x47:
+        return;
     case EOP_ADD_ASSIGN:
     case EOP_SUB_ASSIGN:
         if ((whole = *root) == node)
@@ -56,17 +67,6 @@ static void near pascal HOIST_SIDE_EFFECTS(EXPR far *root, EXPR far *output, reg
     case EOP_COMMA:
         HOIST_SIDE_EFFECTS(root, &node->right.expr, 0);
         HOIST_SIDE_EFFECTS(&node->left.expr, &node->left.expr, 1);
-        return;
-    case EOP_QUESTION:
-    case EOP_ANDAND:
-    case EOP_OROR:
-    case EOP_CALL:
-    case 0x3D:
-    case 0x3E:
-    case 0x41:
-    case 0x42:
-    case EOP_OVERLOADED:
-    case 0x47:
         return;
     }
     if (right)

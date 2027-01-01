@@ -277,7 +277,7 @@ static EXPR near pascal NARROW_EXPR(EXPR value, int kind)
 {
     int how;
     EXPR inner;
-    register int inner_kind;
+    int inner_kind;
 
 again:
     if (!value || value->op == EOP_ERROR)
@@ -312,6 +312,7 @@ again:
     return value;
 }
 
+#include "DEBUGEXP.H"
 #include "EXPRPOOL.INC"
 #endif
 
@@ -333,9 +334,17 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
     to = type->kind;
     if ((KIND_FLAGS[to] & KF_POINTER) && value->op == EOP_ADDR && from == to && TYPES_COMPATIBLE(old->target, type->target, 1)) {
         value->type = type;
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            value->left.expr->kind = TK_INT;
+#endif
         return value;
     }
     if ((KIND_FLAGS[from] & KF_POINTER) && LANGUAGE != LANG_ANSI && to == from && value->type->mode == type->mode) {
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION && value->op == EOP_ADDR)
+            value->left.expr->kind = TK_INT;
+#endif
         value->type = type;
         value->flags &= ~3;
         return value;
@@ -350,6 +359,10 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
         return value;
     }
     if (value->op == EOP_ADDR && (KIND_FLAGS[to] & KF_POINTER)) {
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            value->left.expr->kind = TK_INT;
+#endif
         value->kind = to;
         value->type = type;
         return value;
@@ -513,9 +526,9 @@ again:
         value = value->left.expr;
         goto again;
     case EOP_ADDR:
-        if (value->left.expr->op > EOP_ELLIPSIS)
-            break;
-        return 0;
+        if (value->left.expr->op <= EOP_ELLIPSIS)
+            return 0;
+        break;
     case EOP_DEREF:
         value = value->left.expr;
         op = value->op;
@@ -563,13 +576,6 @@ again:
         if (node->kind == 0)
             return;
         switch (node->op) {
-        case EOP_CONST:
-        case EOP_REAL_CONST:
-        case 4:
-        case EOP_REGISTER:
-        case 8:
-        case 0x41:
-            return;
         case EOP_SYMBOL:
 #ifdef BCC
             if (NESTED_BODIES)
@@ -586,6 +592,13 @@ again:
             }
         used:
             node->left.symbol->flags |= SYMF_USED;
+            return;
+        case EOP_CONST:
+        case EOP_REAL_CONST:
+        case 4:
+        case EOP_REGISTER:
+        case 8:
+        case 0x41:
             return;
         case EOP_ASSIGN:
             if (node->right.expr)

@@ -22,7 +22,7 @@
 #define MSG_PREFIX_OPERATOR_USED 0x165
 #define MSG_NO_DECLARATION 0x171
 #define WARN_PRO        6               /* in WARNING_ENABLED */
-#define TEXT_SUBSCRIPT  0x13            /* for GET_TEXT */
+#define TEXT_SUBSCRIPT  TEXT_NUMBER(0x13)        /* for GET_TEXT */
 
 /* Symbol.flags of functions */
 #define SYMF_PASCAL     0x400

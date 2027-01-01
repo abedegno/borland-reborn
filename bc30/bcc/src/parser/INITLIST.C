@@ -21,7 +21,7 @@
 #define MSG_EXPRESSION_EXPECTED 0xCF
 #define MSG_CLOSING_BRACE_EXPECTED 0xE4
 #define MSG_PARTIALLY_BRACKETED 0x163
-#define TEXT_INITIALIZED_AUTO   0x12    /* for GET_TEXT */
+#define TEXT_INITIALIZED_AUTO   TEXT_NUMBER(0x12)    /* for GET_TEXT */
 #define EOP_BLOCK_COPY          0x3A    /* copies as many bytes as the right side says; the left one is an assignment (probably) */
 
 /* the second parameter of INITIALIZE_STATIC */
@@ -68,7 +68,7 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
     EXPR value;
     int braces;
     register unsigned count;            /* elements, or bytes of a struct, so far */
-    register unsigned limit;
+    register unsigned limit;            /* elements; in a struct the alignment of a member */
 
     list_depth++;
     braces = 0;
@@ -109,8 +109,10 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
                     count++;
                     KEEP_STRING_BYTE(0);
                 }
-            if (count + CPLUSPLUS > limit && (count > limit || LANGUAGE == LANG_ANSI))
+            if (count + CPLUSPLUS > limit && (count > limit || LANGUAGE == LANG_ANSI)) {
                 REPORT_ERROR(MSG_TOO_MANY_INITIALIZERS);
+                limit = NO_LIMIT;
+            }
             if (braces) {
                 if (TOKEN.kind != TOK_RBRACE) {
                     REPORT_AND_SKIP(MSG_CLOSING_BRACE_EXPECTED);
@@ -250,7 +252,6 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
             count = 0;
             for (;;) {
                 struct BitPlace place;
-                unsigned alignment;
                 int rest;
 
                 place = BIT_PLACE(member);
@@ -264,13 +265,13 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
                     if (!field_bits)
                         field_open = 0;
                 }
-                alignment = TYPE_ALIGNMENT(member->type);
-                if (OPTION_ALIGN && alignment > 1) {
-                    rest = count & (alignment - 1);
+                limit = TYPE_ALIGNMENT(member->type);
+                if (OPTION_ALIGN && limit > 1) {
+                    rest = count & (limit - 1);
                     if (rest) {
-                        ALIGN_SEGMENT(alignment);
-                        count += alignment - rest;
-                        INIT_OFFSET += alignment - rest;
+                        ALIGN_SEGMENT(limit);
+                        count += limit - rest;
+                        INIT_OFFSET += limit - rest;
                     }
                 }
                 if (place.width) {
@@ -306,8 +307,7 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
                 count = 0;
                 for (;;) {
                     struct BitPlace place;
-                    unsigned alignment;
-                    int rest;
+                        int rest;
 
                     place = BIT_PLACE(member);
                     if (field_open) {
@@ -320,13 +320,13 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
                         if (!field_bits)
                             field_open = 0;
                     }
-                    alignment = TYPE_ALIGNMENT(member->type);
-                    if (OPTION_ALIGN && alignment > 1) {
-                        rest = count & (alignment - 1);
+                    limit = TYPE_ALIGNMENT(member->type);
+                    if (OPTION_ALIGN && limit > 1) {
+                        rest = count & (limit - 1);
                         if (rest) {
-                            ALIGN_SEGMENT(alignment);
-                            count += alignment - rest;
-                            INIT_OFFSET += alignment - rest;
+                            ALIGN_SEGMENT(limit);
+                            count += limit - rest;
+                            INIT_OFFSET += limit - rest;
                         }
                     }
                     if (place.width) {
@@ -342,12 +342,12 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
                     if (TOKEN.kind == TOK_COMMA) {
                         if (NEXT_TOKEN() == TOK_RBRACE)
                             break;
-                        if (!member) {
-                            REPORT_AND_SKIP(MSG_TOO_MANY_INITIALIZERS);
-                            if (TOKEN.kind == TOK_RBRACE)
-                                NEXT_TOKEN();
-                            return 0;
-                        }
+                        if (member)
+                            continue;
+                        REPORT_AND_SKIP(MSG_TOO_MANY_INITIALIZERS);
+                        if (TOKEN.kind == TOK_RBRACE)
+                            NEXT_TOKEN();
+                        return 0;
                     } else if (TOKEN.kind == TOK_RBRACE)
                         break;
                     else {
@@ -399,7 +399,6 @@ static TYPE near pascal READ_INITIALIZER(TYPE type)
             }
             NEXT_TOKEN();
         }
-        break;
     }
     list_depth--;
     return type;
@@ -665,7 +664,7 @@ void far pascal RESERVE_VARIABLE(SYMBOL variable)
 {
     TYPE type;
     register int is_huge;
-    unsigned segment;
+    register unsigned segment;
     unsigned size;
 
     type = variable->type;
@@ -736,6 +735,7 @@ void far pascal CONSTRUCT_VARIABLE(SYMBOL symbol, byte storage)
     INIT_ONCE_FLAG = 0;
     INIT_OBJECT = symbol;
     type = symbol->type;
+    TEMPORARY_COUNT = 0;
     older = *TEMPORARIES;
     arguments = 0;
     TEMPORARY_COUNT = 0;

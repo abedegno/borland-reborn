@@ -10,9 +10,9 @@
 #include "DIAG.H"
 #include "TOKEN.H"
 #include "DECL.H"
+#include "INPUT.H"
 #ifdef BCC
 #include "EXPRPARS.H"
-#include "INPUT.H"
 #include "MEMORY.H"
 #include "TYPES.H"
 #include "COMPILER.H"
@@ -131,6 +131,7 @@ struct Modifiers far pascal PARSE_TYPE_MODIFIERS(void)
         }
         NEXT_TOKEN();
         MESSAGE_LINE = TOKEN.line;
+        SET_MESSAGE_COLUMN();
     }
 }
 
@@ -174,15 +175,17 @@ void far pascal PARSE_EXTERNAL_DECLARATION(void)
     }
     /* only a type */
     if (DECL_STORAGE == SC_TYPEDEF) {
-        if (type->kind == TK_STRUCT || type->kind == TK_ENUM)
+        if (type->kind != TK_STRUCT && type->kind != TK_ENUM) {
+            REPORT_ERROR(MSG_NAME_MISSING);
             return;
-        REPORT_ERROR(MSG_NAME_MISSING);
+        }
         return;
     }
     if (DECL_STORAGE == SC_EXTERN) {
-        if (type->kind == TK_STRUCT || type->kind == TK_ENUM)
+        if (type->kind != TK_STRUCT && type->kind != TK_ENUM) {
+            REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[DECL_STORAGE]);
             return;
-        REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[DECL_STORAGE]);
+        }
         return;
     }
     if (CPLUSPLUS && type->kind == TK_STRUCT && AS_STRUCT(type)->tag && AS_STRUCT(type)->tag->name == BLANK_NAME &&
@@ -191,9 +194,10 @@ void far pascal PARSE_EXTERNAL_DECLARATION(void)
         return;
     }
     if (DECL_STORAGE == SC_STATIC) {
-        if (type->kind == TK_STRUCT || type->kind == TK_ENUM)
+        if (type->kind != TK_STRUCT && type->kind != TK_ENUM) {
+            REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[DECL_STORAGE]);
             return;
-        REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) STORAGE_TEXTS[DECL_STORAGE]);
+        }
         return;
     }
     if (CPLUSPLUS || LANGUAGE == LANG_ANSI) {
@@ -215,9 +219,10 @@ void far pascal PARSE_BLOCK_DECLARATION(void)
         DECL_STORAGE = SC_AUTO;
     if (TOKEN.kind == TOK_SEMICOLON) {
         if (DECL_STORAGE == SC_TYPEDEF) {
-            if (type->kind == TK_STRUCT || type->kind == TK_ENUM)
+            if (type->kind != TK_STRUCT && type->kind != TK_ENUM) {
+                REPORT_ERROR(MSG_NAME_MISSING);
                 return;
-            REPORT_ERROR(MSG_NAME_MISSING);
+            }
             return;
         }
         if (CPLUSPLUS && type->kind == TK_STRUCT && AS_STRUCT(type)->tag->name == BLANK_NAME &&
@@ -256,6 +261,10 @@ int far pascal TOKEN_IS_TYPE_START(int token)
         return 1;
 #ifdef BCC
     if (token == TOK_IDENT) {
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            return FIND_DEBUG_TYPE(0, 1) ? 1 : 0;
+#endif
         if (CPLUSPLUS && PEEK_TOKEN() == TOK_SCOPE) {
             PARSE_QUALIFIED_NAME(0);
 qualified:
@@ -404,24 +413,27 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
                 if (FRIEND_COUNT++ == 0)
                     break;
                 REPORT_ERROR(MSG_ALREADY_INCLUDED, (char far *) "friend");
-            } else
-                REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "friend");
+                break;
+            }
+            REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "friend");
             break;
         case TOK_VIRTUAL:
             if (VIRTUAL_ALLOWED && DECL_STORAGE != SC_STATIC) {
                 if (VIRTUAL_COUNT++ == 0)
                     break;
                 REPORT_ERROR(MSG_ALREADY_INCLUDED, (char far *) "virtual");
-            } else
-                REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "virtual");
+                break;
+            }
+            REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "virtual");
             break;
         case TOK_OVERLOAD:
             if (OVERLOAD_ALLOWED) {
                 if (OVERLOAD_COUNT++ == 0)
                     break;
                 REPORT_ERROR(MSG_ALREADY_INCLUDED, (char far *) "overload");
-            } else
-                REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "overload");
+                break;
+            }
+            REPORT_ERROR(MSG_STORAGE_NOT_ALLOWED, (char far *) "overload");
             break;
 #ifdef BCC
         case TOK_STRUCT:
@@ -446,9 +458,11 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
             if (symbol->storage != SC_TAG && symbol->storage != SC_TYPEDEF)
                 goto all_read;
             type = symbol->type;
-            if (!type)
+            if (type) {
+                kind = -1;
+                break;
+            } else
                 goto all_read;
-            kind = -1;
             break;
         case TOK_SCOPE:
             if (kind | count)
@@ -461,6 +475,15 @@ TYPE far pascal PARSE_DECL_SPECIFIERS(void)
         case TOK_IDENT:
             if (kind | count)
                 goto all_read;
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION) {
+                type = FIND_DEBUG_TYPE(0, 1);
+                if (!type)
+                    goto all_read;
+                kind = -1;
+                break;
+            }
+#endif
             if (CPLUSPLUS && (TOKEN.kind == TOK_IDENT || TOKEN.kind == TOK_QUALIFIED_IDENT) && PEEK_TOKEN() == TOK_SCOPE) {
                 PARSE_QUALIFIED_NAME(0);
 qualified:
@@ -479,18 +502,19 @@ qualified:
             if (TOKEN.kind == TOK_QUALIFIED_IDENT && type == TOKEN.value.qualified.owner)
                 goto all_read;
             if (symbol->flags & (SYMF_FAR | TA_CONST | TA_VOLATILE)) {
-                kind = symbol->flags;
-                if (kind & SYMF_FAR) {
+                unsigned flags = symbol->flags;
+
+                if (flags & SYMF_FAR) {
                     if (DECL_MODIFIERS.distance)
                         REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
                     DECL_WORD = DECL_MODIFIERS.distance = DIST_FAR;
                 }
-                if (kind & TA_CONST && CPLUSPLUS) {
+                if (flags & TA_CONST && CPLUSPLUS) {
                     if (qualifiers & TA_CONST)
                         REPORT_ERROR(MSG_ALREADY_INCLUDED, (char far *) "const");
                     qualifiers |= TA_CONST;
                 }
-                if (kind & TA_VOLATILE && CPLUSPLUS) {
+                if (flags & TA_VOLATILE && CPLUSPLUS) {
                     if (qualifiers & TA_VOLATILE)
                         REPORT_ERROR(MSG_ALREADY_INCLUDED, (char far *) "volatile");
                     qualifiers |= TA_VOLATILE;
@@ -507,6 +531,7 @@ qualified:
 next_read:
 #endif
         MESSAGE_LINE = TOKEN.line;
+        SET_MESSAGE_COLUMN();
     }
 all_read:
     if (is_long && is_short || is_signed && is_unsigned)
@@ -587,6 +612,8 @@ TYPE far pascal MAKE_POINTER_TYPE(TYPE target, byte attributes, void far *base, 
     int kind = TK_FAR_PTR;
 
     switch (distance) {
+    case DIST_FAR:
+        break;
     case DIST_SEG:
         kind = TK_SEG_PTR;
         break;
@@ -618,8 +645,6 @@ TYPE far pascal MAKE_POINTER_TYPE(TYPE target, byte attributes, void far *base, 
             mode = PM_DATA;
             kind = TK_NEAR_PTR;
         }
-        break;
-    case DIST_FAR:
         break;
     }
     return NEW_POINTER_TYPE(target, kind, attributes, base, mode);

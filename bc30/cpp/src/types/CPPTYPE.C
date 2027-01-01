@@ -1,4 +1,5 @@
 /* segment: 6 at 122F */
+/* opts: -b- */
 /* in BCC: in BASES.C */
 /* in the IDE: 157 at 0E24 */
 /* CPPTYPE.C: pointers to members, and member functions */
@@ -6,6 +7,8 @@
 #include "CPP.H"
 #include "TYPES.H"
 #include "TOKEN.H"
+
+enum Bases { LAST_BASES = BASES_VIRTUAL };      /* BASES_...; with -b- it is a byte */
 
 TYPE far pascal NEW_MEMBER_PTR_TYPE(TYPE target, TYPE owner, byte bases, int flags)
 {
@@ -24,7 +27,7 @@ int far pascal MEMBER_PTR_SIZE(TYPE type)
 {
     TYPE target = AS_MEMBER_PTR(type)->target;
     int size;
-    byte bases = AS_MEMBER_PTR(type)->bases;
+    enum Bases bases = AS_MEMBER_PTR(type)->bases;
 
     if (target->kind == TK_FUNCTION) {
         size = KIND_SIZES[AS_MEMBER_PTR(type)->flags & MPF_FAR ? TK_FAR_PTR : TK_NEAR_PTR].size;
@@ -34,6 +37,9 @@ int far pascal MEMBER_PTR_SIZE(TYPE type)
             /* fall through */
         case BASES_MULTIPLE:
             size += KIND_SIZES[TK_UINT].size;
+            break;
+        default:
+            break;
         }
     } else {
         size = KIND_SIZES[TK_UINT].size;

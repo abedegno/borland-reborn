@@ -36,6 +36,7 @@ static byte far pascal UNESCAPE(char far *far *position)
                 value += TOLOWER(c) - ('a' - 10);
             if (value > KIND_RANGE(TK_UCHAR).maximum) {
                 MESSAGE_LINE = TOKEN.line;
+                SET_MESSAGE_COLUMN();
                 REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
                 value = 0;
             }
@@ -57,11 +58,11 @@ static byte far pascal UNESCAPE(char far *far *position)
     case '7':
         p++;
         value = 0;
-        count = 0;
-        do {
+        for (count = 0; count < 3; count++) {
             value = value * 8 + c - '0';
             if (value > KIND_RANGE(TK_UCHAR).maximum) {
                 MESSAGE_LINE = TOKEN.line;
+                SET_MESSAGE_COLUMN();
                 REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
                 value = 0;
             }
@@ -70,8 +71,7 @@ static byte far pascal UNESCAPE(char far *far *position)
                 break;
             *position = p;
             p++;
-            count++;
-        } while (count < 3);
+        }
         return value;
     default:
         return c;
@@ -84,8 +84,9 @@ static byte far pascal UNESCAPE(char far *far *position)
 /* gives the characters of the string that is being read away, and counts them in TOKEN.value */
 void far pascal WRITE_STRING(int how)
 {
+    int c;
     char far *text;
-    int c, quote;
+    int quote;
 
     *(int *) &TOKEN.value.number = 0;
     if (LITERAL_SOURCE) {

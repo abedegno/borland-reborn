@@ -472,7 +472,15 @@ void far pascal HEADER_NEEDS_ASSEMBLER(void);
 
 /* constants in the output */
 extern void (far pascal *EMIT_BYTE)(byte value);
+#ifdef LEXER_C
+void far pascal KEEP_STRING_BYTE(int value);    /* match: LEXER.C passes an int, all others a byte */
+#else
 void far pascal KEEP_STRING_BYTE(byte value);
+#endif
+#ifdef IDE
+/* for expressions of the debugger: the type with the name that is the present token, in the program that is being debugged, or 0 */
+TYPE far pascal FIND_DEBUG_TYPE(int is_tag, int qualified);
+#endif
 extern void (far pascal *EMIT_NEAR_ADDRESS)(SYMBOL symbol, int offset, int segment_only);
 extern void (far pascal *EMIT_FAR_ADDRESS)(SYMBOL symbol, int offset);
 extern int (far pascal *SELECT_SEGMENT)(int segment);

@@ -144,7 +144,7 @@ struct Token {
     byte type;                          /* 2h: the kind of type of a constant, TK_... */
     int file;                           /* 3h: where it stands */
     int line;                           /* 5h */
-    char w7[2];
+    int column;                         /* 7h: of its last character; only the IDE sets it */
     union {                             /* 9h */
         NAME name;
         unsigned long number;

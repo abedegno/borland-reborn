@@ -12,7 +12,11 @@ void far pascal YOMFORGETJOB(int job);
 extern void (far pascal *FINISH_OUTPUT_HOOK)(void);             /* 8436 */
 extern unsigned LAST_FILE_NUMBER;       /* 8102 */
 
+#ifdef IDE
+#define BACKEND_JOB     2               /* the IDE gives its parts fixed numbers, and frees only the memory */
+#else
 static int CURRENT_JOB, BACKEND_JOB;
+#endif
 
 /* clears the numbers that are counted in a file */
 void far pascal CLEAR_BACKEND_COUNTERS(void)
@@ -23,8 +27,10 @@ void far pascal CLEAR_BACKEND_COUNTERS(void)
 /* the start of a file; FILE is for the output */
 void far pascal START_BACKEND(char far *file)
 {
+#ifndef IDE
     CURRENT_JOB = YOMNEWJOB();
     BACKEND_JOB = YOMNEWJOB();
+#endif
     SETCURJOB(BACKEND_JOB);
     INIT_TABLE(BLOCKS, 2);
     INIT_TABLE(BLOCK_DATA, 2);
@@ -69,8 +75,10 @@ void far pascal FINISH_OUTPUT(int failed)
         CLOSE_OUTPUT();
     }
     DISPOSEJOB(BACKEND_JOB);
+#ifndef IDE
     YOMFORGETJOB(BACKEND_JOB);
     DISPOSEJOB(CURRENT_JOB);
     YOMFORGETJOB(CURRENT_JOB);
+#endif
     RESET_TEMP_POOL();
 }

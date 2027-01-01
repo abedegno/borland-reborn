@@ -17,10 +17,10 @@ int far pascal SCAN_DECLARATOR(int w6);
 int far pascal ARE_TOKENS_A_DECLARATION(void)
 {
     int stream;
-    int result;
+    int result = 1;
 
     if (TOKEN_FLAGS[TOKEN.kind] & (TF_TYPE | TF_STORAGE | TF_QUALIFIER))
-        return 1;
+        return result;
     result = 0;
     stream = NEW_TOKEN_STREAM(0);
     if (stream < 0)

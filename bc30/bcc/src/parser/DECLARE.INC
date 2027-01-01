@@ -1,9 +1,9 @@
 /* DECLARE.INC: the names of a declaration, and function definitions in C; a part of DECLSPEC.C */
 
 #define PARAM_IN_REGISTER       0xFE    /* Param.wC of a parameter with the word register */
-#define TEXT_CONSTANT           0x0B    /* for GET_TEXT */
-#define TEXT_REFERENCE          0x0C
-#define TEXT_STATIC_VARIABLES   0x11
+#define TEXT_CONSTANT           TEXT_NUMBER(0x0B)    /* for GET_TEXT */
+#define TEXT_REFERENCE          TEXT_NUMBER(0x0C)
+#define TEXT_STATIC_VARIABLES   TEXT_NUMBER(0x11)
 
 /* with -b- an enumeration is a byte, and a local variable of it has a word for itself */
 enum StorageClass { STORAGE_NONE = 0, STORAGE_LAST = SC_INLINE };
@@ -237,9 +237,9 @@ static void near pascal DEFINE_FUNCTION(enum StorageClass storage, TYPE type, in
 {
     SYMBOL symbol;
     struct Param far *params;
+    int saveregs;
     int end_reached;
     unsigned count;
-    int saveregs;
 
     if (storage == SC_EXTERN)
         storage = SC_GLOBAL;
@@ -283,8 +283,7 @@ static void near pascal DEFINE_FUNCTION(enum StorageClass storage, TYPE type, in
             }
             NEXT_TOKEN();
         }
-        params = OLD_STYLE_PARAMS;
-        DEFAULT_PARAMETER_TYPES(params);
+        DEFAULT_PARAMETER_TYPES(params = OLD_STYLE_PARAMS);
         if ((symbol->type->attributes & FF_NO_PROTOTYPE) == 0 && symbol->type->kind == TK_FUNCTION)
             CHECK_OLD_PARAMETERS(symbol, symbol->type->more.params, params);
     } else
@@ -315,7 +314,8 @@ static void near pascal DEFINE_FUNCTION(enum StorageClass storage, TYPE type, in
     APPEND_BLOCK_CHAIN(FUNCTION_STATE.blocks, NEW_SCOPE_EXIT_BLOCK(FUNCTION_STATE.scope_block), FUNCTION_STATE.weight);
     LEAVE_SCOPE();
     MESSAGE_LINE = TOKEN.line;
-    FINISH_FUNCTION_BLOCKS(FUNCTION_STATE.blocks, TOKEN.file, MESSAGE_LINE);
+    SET_MESSAGE_COLUMN();
+    FINISH_FUNCTION_BLOCKS(FUNCTION_STATE.blocks, TOKEN.file, TOKEN.line);
     RTL_MEMSET(&FUNCTION_STATE, 0, sizeof(FUNCTION_STATE));
     ARGSUSED_PENDING = 0;
     CURRENT_SCOPE = GLOBAL_SCOPE;
@@ -427,8 +427,10 @@ void far pascal PARSE_DECLARATORS(byte storage, TYPE base, byte place)
                 if (LAST_DECLARATION.name_kind == NAME_OPERATOR || LAST_DECLARATION.name_kind == NAME_CONVERSION) {
                     REPORT_AND_SKIP(MSG_OPERATOR_NOT_FUNCTION);
                     return;
-                }                       /* match: the original has the same call twice */
-                REPORT_AND_SKIP(MSG_OPERATOR_NOT_FUNCTION);
+                } else {                /* match: the original has the same call twice */
+                    REPORT_AND_SKIP(MSG_OPERATOR_NOT_FUNCTION);
+                    return;
+                }
                 return;
             }
             if (place == AT_BLOCK && LAST_DECLARATION.qualifier) {
@@ -461,8 +463,10 @@ void far pascal PARSE_DECLARATORS(byte storage, TYPE base, byte place)
                 if (CPLUSPLUS) {
                     DEFINE_CPP_FUNCTION(used_storage, type, more_flags, declarator->modifiers.distance, 0);
                     return;
+                } else {
+                    DEFINE_FUNCTION(used_storage, type, more_flags);
+                    return;
                 }
-                DEFINE_FUNCTION(used_storage, type, more_flags);
                 return;
             }
             if (storage == SC_STATIC) {
@@ -550,15 +554,15 @@ defined:
                     }
                 }
                 if (place == AT_MEMBER && TEMPLATE_MEMBER) {
-                    int number;
+                    int group, common;
 
                     flags |= symbol->flags & SYMF_FAR;
-                    number = DATA_SEGMENT;
+                    group = DATA_SEGMENT;
                     if (flags & SYMF_FAR)
-                        number |= 0x8000;
-                    number = DEFINE_COMMON_SEGMENT(COMMON_SEGMENTS + 0x4000, number, 2, KEEP_TEXT(LINKER_NAME(symbol)));
+                        group |= 0x8000;
+                    common = DEFINE_COMMON_SEGMENT(COMMON_SEGMENTS + 0x4000, group, 2, KEEP_TEXT(LINKER_NAME(symbol)));
                     symbol->flags |= SYMF_COMMON;
-                    segment = number;
+                    segment = common;
                     symbol->value = COMMON_SEGMENTS++;
                 } else if (LAST_DECLARATION.distance == DIST_FAR) {
                     segment = -1;
@@ -587,7 +591,6 @@ defined:
                     flags |= SYMF_ASSIGNED | SYMF_IN_NEAR_SEGMENT;
                 else if (!TYPE_SIZE(type))
                     REPORT_NAME_ERROR(MSG_SIZE_OF_UNKNOWN, LAST_DECLARATION.name);
-                break;
             }
         }
         if (CPLUSPLUS && used_storage != SC_EXTERN && used_storage != SC_TYPEDEF) {

@@ -1,6 +1,6 @@
 /* segment: 6 at 0F68 */
 /* in BCC: in TYPES.C */
-/* in the IDE: 157 at 0A47 */
+/* in the IDE: in TYPES.C */
 /* TYPESIZE.C: the sizes of types, and what fits in them */
 #include "TREES.H"
 #include "CPP.H"

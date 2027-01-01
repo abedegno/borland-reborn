@@ -107,98 +107,99 @@ EXPR far pascal CONVERT_ARGUMENTS(EXPR arguments)
     TYPE type;
     register int errors;
 
-again:
-    argument = rest->op == EOP_LIST ? rest->left.expr : rest;
-    if (CALL.parameters) {
-        param = CALL.parameters;
-        CALL.parameters = param->next;
-        type = param->type;
-        if (CPLUSPLUS) {
-            int w16;
+    for (;;) {
+        argument = rest->op == EOP_LIST ? rest->left.expr : rest;
+        if (CALL.parameters) {
+            param = CALL.parameters;
+            CALL.parameters = param->next;
+            type = param->type;
+            if (CPLUSPLUS) {
+                int w16;
 
-            errors = ERROR_COUNT;
-            while (param->qualifiers & PARAM_HIDDEN) {
-                param = CALL.parameters;
-                CALL.parameters = param->next;
-                type = param->type;
-                if (!param)             /* bug, only read in the code: the loop has looked at it already */
-                    goto no_parameter;
-            }
-            if (argument->op == EOP_MEMBER_NAME)
-                argument = RESOLVE_MEMBER_NAME(argument);
-            CALL.parameter = param->name;
-            /* match: as if (...) {...} Borland's program reads the type again behind the condition */
-            if (!(CPLUSPLUS && type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_CONSTRUCTOR) && PASSED_IN_TEMPORARY(type)))
-                goto pass;
-            {
-                SYMBOL temporary;
-                EXPR address, made;
-                int reach;
+                errors = ERROR_COUNT;
+                while (param->qualifiers & PARAM_HIDDEN) {
+                    param = CALL.parameters;
+                    CALL.parameters = param->next;
+                    type = param->type;
+                    if (!param)             /* bug, only read in the code: the loop has looked at it already */
+                        goto no_parameter;
+                }
+                if (argument->op == EOP_MEMBER_NAME)
+                    argument = RESOLVE_MEMBER_NAME(argument);
+                CALL.parameter = param->name;
+                /* match: as if (...) {...} Borland's program reads the type again behind the condition */
+                if (!(CPLUSPLUS && type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_CONSTRUCTOR) && PASSED_IN_TEMPORARY(type)))
+                    goto pass;
+                {
+                    SYMBOL temporary;
+                    EXPR address, made;
+                    int reach;
 
-                temporary = NEW_TEMPORARY(type);
-                address = ADDRESS_OF(MAKE_SYMBOL_NODE(temporary));
-                made = MAKE_CONSTRUCTOR_CALL(address, type, argument, 1);
-                if (made->op == EOP_DEREF)
-                    made = made->left.expr;
-                made = CONVERT_FOR_ASSIGNMENT(made, BASIC_TYPES[TK_VOID], 1);
-                if (type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_DESTRUCTOR))
-                    DESTROY_LATER(temporary, type);
-                argument = MAKE_SYMBOL_NODE(temporary);
-                argument = MAKE_NODE(EOP_COMMA, type, made, argument);
-                reach = 0;
-                if (AS_STRUCT(type)->flags & (STF_FAR_THIS | STF_FAR_OBJECT))
-                    reach = 9;
-                type = MAKE_POINTER_TYPE(type, TA_REFERENCE | TA_CONST, 0, reach);
-            }
-        pass:
-            converted = CONVERT_FOR_INITIALIZATION(1, argument, 0, type, param->qualifiers & 3, (int _ss *) &w16);
-            if (errors != ERROR_COUNT && converted->op == EOP_ERROR)
-                goto mismatch;
-            goto done;
-        } else {
-            if (type->kind == TK_ENUM)
-                type = AS_ENUM(type)->base;
-            if (CAN_BE_ASSIGNED(argument, type)) {
-                converted = CONVERT_FOR_ASSIGNMENT(argument, type, 0);
+                    temporary = NEW_TEMPORARY(type);
+                    address = ADDRESS_OF(MAKE_SYMBOL_NODE(temporary));
+                    made = MAKE_CONSTRUCTOR_CALL(address, type, argument, 1);
+                    if (made->op == EOP_DEREF)
+                        made = made->left.expr;
+                    made = CONVERT_FOR_ASSIGNMENT(made, BASIC_TYPES[TK_VOID], 1);
+                    if (type->kind == TK_STRUCT && (AS_STRUCT(type)->flags & STF_DESTRUCTOR))
+                        DESTROY_LATER(temporary, type);
+                    argument = MAKE_SYMBOL_NODE(temporary);
+                    argument = MAKE_NODE(EOP_COMMA, type, made, argument);
+                    reach = 0;
+                    if (AS_STRUCT(type)->flags & (STF_FAR_THIS | STF_FAR_OBJECT))
+                        reach = 9;
+                    type = MAKE_POINTER_TYPE(type, TA_REFERENCE | TA_CONST, 0, reach);
+                }
+            pass:
+                converted = CONVERT_FOR_INITIALIZATION(1, argument, 0, type, param->qualifiers & 3, (int _ss *) &w16);
+                if (errors != ERROR_COUNT && converted->op == EOP_ERROR)
+                    goto mismatch;
                 goto done;
+            } else {
+                if (type->kind == TK_ENUM)
+                    type = AS_ENUM(type)->base;
+                if (CAN_BE_ASSIGNED(argument, type)) {
+                    converted = CONVERT_FOR_ASSIGNMENT(argument, type, 0);
+                    goto done;
+                }
             }
-        }
-    mismatch:
-        {
-            NAME name = param->name;
+        mismatch:
+            {
+                NAME name = param->name;
 
-            if (name)
-                REPORT_ERROR(CALL.function ? MSG_PARAMETER_MISMATCH + 1 : MSG_PARAMETER_MISMATCH + 3, name->text, NAME_OF_CALLED());
-            else
-                REPORT_ERROR(CALL.function ? MSG_PARAMETER_MISMATCH : MSG_PARAMETER_MISMATCH + 2, CALL.argument, NAME_OF_CALLED());
-            converted = MAKE_ERROR_NODE();
+                if (name)
+                    REPORT_ERROR(CALL.function ? MSG_PARAMETER_MISMATCH + 1 : MSG_PARAMETER_MISMATCH + 3, name->text, NAME_OF_CALLED());
+                else
+                    REPORT_ERROR(CALL.function ? MSG_PARAMETER_MISMATCH : MSG_PARAMETER_MISMATCH + 2, CALL.argument, NAME_OF_CALLED());
+                converted = MAKE_ERROR_NODE();
+            }
+        done:
+            if (rest->op != EOP_LIST)
+                return converted;
+            rest->left.expr = converted;
+            CALL.argument++;
+            argument = rest;
+            rest = rest->right.expr;
+            if (rest->op == EOP_LIST)
+                continue;
+            argument->right.expr = CONVERT_ARGUMENTS(rest);
+            break;
+        } else {
+        no_parameter:
+            if (!CALL.ellipsis) {
+                REPORT_ERROR(CALL.function ? MSG_EXTRA_PARAMETER + 1 : MSG_EXTRA_PARAMETER, NAME_OF_CALLED());
+                return MAKE_ERROR_NODE();
+            }
+            if (argument->op >= EOP_OVERLOADED)
+                return REPORT_OVERLOADED_USE(argument);
+            if (argument->kind == TK_STRUCT)
+                REPORT_WARNING(MSG_STRUCT_BY_VALUE);
+            if (!CPLUSPLUS)
+                break;
+            converted = PROMOTE_ARGUMENTS(argument);
+            goto done;
         }
-    done:
-        if (rest->op != EOP_LIST)
-            return converted;
-        rest->left.expr = converted;
-        CALL.argument++;
-        argument = rest;
-        rest = rest->right.expr;
-        if (rest->op == EOP_LIST)
-            goto again;
-        argument->right.expr = CONVERT_ARGUMENTS(rest);
-    } else {
-    no_parameter:
-        if (!CALL.ellipsis) {
-            REPORT_ERROR(CALL.function ? MSG_EXTRA_PARAMETER + 1 : MSG_EXTRA_PARAMETER, NAME_OF_CALLED());
-            return MAKE_ERROR_NODE();
-        }
-        if (argument->op >= EOP_OVERLOADED)
-            return REPORT_OVERLOADED_USE(argument);
-        if (argument->kind == TK_STRUCT)
-            REPORT_WARNING(MSG_STRUCT_BY_VALUE);
-        if (!CPLUSPLUS)
-            goto end;
-        converted = PROMOTE_ARGUMENTS(argument);
-        goto done;
     }
-end:
     return arguments;
 }
 

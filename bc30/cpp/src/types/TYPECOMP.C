@@ -1,6 +1,6 @@
 /* segment: 6 at 0A42 */
 /* in BCC: in TYPES.C */
-/* in the IDE: 157 at 04F5 */
+/* in the IDE: in TYPES.C */
 /* TYPECOMP.C: whether two types go together */
 #include "TREES.H"
 #include "CPP.H"
@@ -9,17 +9,15 @@
 /* whether a function may also be declared without its parameters: each must have a type that is passed unchanged then */
 static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(TYPE function)
 {
-    struct Param far *param = function->more.params;
-    int kind;
+    struct Param far *param;
 
-    while (param) {
-        kind = param->type->kind;
+    for (param = function->more.params; param; param = param->next) {
+        int kind = param->type->kind;
         if (kind < TK_INT) {
             if (LANGUAGE == LANG_ANSI)
                 return 0;
         } else if (kind == TK_FLOAT)
             return 0;
-        param = param->next;
     }
     return 1;
 }
@@ -32,10 +30,9 @@ static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(TYPE function)
 int far pascal TYPES_COMPATIBLE(TYPE a, TYPE b, byte strict)
 {
     TYPE a_target, b_target;
+    byte a_flags, b_flags;
     struct Param far *a_param, far *b_param;
     int param_strict;
-    byte a_flags, b_flags;
-    int a_segment, b_segment;
 
     do {
         if (a == b)
@@ -92,15 +89,18 @@ int far pascal TYPES_COMPATIBLE(TYPE a, TYPE b, byte strict)
         case TK_SEG_PTR:
         case TK_FAR_PTR:
         case TK_HUGE_PTR:
-            a_segment = a->mode;
-            b_segment = b->mode;
-            if (a_segment != b_segment) {
-                if (strict != COMPARE_LOOSELY)
-                    return 0;
-                if ((MODEL_FAR_DATA || DS_IS_NOT_SS) && !SS_EQUALS_DS)
-                    return 0;
-                if ((a_segment == PM_DATA || a_segment == PM_STACK) && (b_segment == PM_DATA || b_segment == PM_STACK))
-                    return 1;
+            {
+                int a_segment = a->mode;
+                int b_segment = b->mode;
+
+                if (a_segment != b_segment) {
+                    if (strict != COMPARE_LOOSELY)
+                        return 0;
+                    if ((MODEL_FAR_DATA || DS_IS_NOT_SS) && !SS_EQUALS_DS)
+                        return 0;
+                    if ((a_segment == PM_DATA || a_segment == PM_STACK) && (b_segment == PM_DATA || b_segment == PM_STACK))
+                        return 1;
+                }
             }
             a_target = a->target;
             b_target = b->target;
@@ -148,7 +148,8 @@ TYPE far pascal FULLER_TYPE(TYPE a, TYPE b)
     if (a->kind == TK_ARRAY) {
         if (a->more.count == 0)
             return b;
+        else
+            return a;
+    } else
         return a;
-    }
-    return a;
 }

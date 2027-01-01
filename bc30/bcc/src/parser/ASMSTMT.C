@@ -19,6 +19,7 @@
 #include "OPCODE.H"
 
 /* the lexer */
+extern unsigned long LINE_POSITION;
 int far pascal READ_ASM_NAME(int c);    /* LEXER.C: a word; not 0 when it was a macro: a character to go on with */
 void far pascal BEGIN_LINE(void);       /* SCANTOK.INC: the character is in AX */
 void far pascal SKIP_COMMENT(void);
@@ -27,7 +28,12 @@ extern char far *DATA_GROUP_NAME;
 
 /* the library */
 int far pascal RTL_TOUPPER(int c);
+#ifdef IDE
+void far pascal RTL_LTOA(long number, char far *text, int base);
+#define RTL_LTOA10(number, text) RTL_LTOA(number, text, 10)
+#else
 void far pascal RTL_LTOA10(long number, char far *text);
+#endif
 void far *far pascal RTL_BSEARCH(void far *key, void far *first, int count, unsigned size,
                                  int (far pascal *compare)(char far *key, char near *far *element));
 
@@ -149,7 +155,8 @@ int far pascal COMPARE_ASM_KEYWORD(char far *name, char near *far *keyword)
 /* reads a token of an assembler into TOKEN_TEXT; a macro is expanded. Blanks go into the instruction, and comments nowhere. */
 int far pascal SCAN_ASM_TOKEN(void)
 {
-    register int c, hex;
+    register int c;
+    int hex;
 
     for (;;) {
         TEXT_POINTER = TOKEN_TEXT;
@@ -167,14 +174,16 @@ again:
         case '}':
             return TOK_RBRACE;
         case '/': {
-            int next = GET_CHAR();
+            register int next = GET_CHAR();
 
             if (next == '*') {
                 SKIP_COMMENT();
+                TEXT_POINTER = TOKEN_TEXT;
                 break;
             }
             if (next == '/') {
                 SKIP_LINE_COMMENT();
+                TEXT_POINTER = TOKEN_TEXT;
                 break;
             }
             UNGET_CHAR();
@@ -264,7 +273,7 @@ void far pascal PARSE_ASM(void)
     braces = BRACES_NONE;
     ASM_STATEMENT_SEEN = 1;
     IN_ASM = IN_DIRECTIVE = 1;
-    do {
+    for (;;) {
         known = 1;
 again:
         has_text = 0;
@@ -283,6 +292,7 @@ again:
                 at_brace = PARSE_ASM_OPERANDS();
             break;
         case TOK_RBRACE:
+            TEXT_POINTER = TOKEN_TEXT;
             at_brace = 1;
             break;
         case TOK_LBRACE:
@@ -307,6 +317,9 @@ again:
                 BEGIN_LINE();
                 TOKEN.line = CURRENT_LINE;
                 TOKEN.file = CURRENT_FILE;
+#ifdef IDE
+                TOKEN.column = INPUT_POSITION() - LINE_POSITION + 1;
+#endif
                 ASM_CURSOR = ASM_TEXT;
                 TEXT_POINTER = TOKEN_TEXT;
                 goto again;
@@ -339,7 +352,9 @@ again:
                 REPORT_ERROR(MSG_ASM_NOT_ALLOWED);
             break;
         }
-    } while (braces == BRACES_OPEN);
+        if (braces != BRACES_OPEN)
+            break;
+    }
     IN_ASM = IN_DIRECTIVE = 0;
 }
 
@@ -455,6 +470,8 @@ static int near pascal PARSE_ASM_OPERANDS(void)
             case 1:
                 ADD_ASM_TOKEN();
                 break;
+            default:
+                break;
             }
             break;
         default:
@@ -529,7 +546,7 @@ static void near pascal PUT_ASM_ADDRESS(register char near *text, void far *addr
     *text++ = HEX_LETTER(address, 8);
     *text++ = HEX_LETTER(address, 4);
     *text++ = ((char) (unsigned long) address & 15) + 'a';
-    *text = 0;
+    *text++ = 0;
 }
 
 /* the name in TOKEN_TEXT is replaced by what the assembler needs. For the built-in one that is @S and the address of the symbol, or
@@ -537,9 +554,9 @@ static void near pascal PUT_ASM_ADDRESS(register char near *text, void far *addr
 static void near pascal ENCODE_ASM_SYMBOL(void)
 {
     char far *name_text;
+    void near *variable;                /* in VARIABLES */
     NAME name;
     SYMBOL symbol;
-    register void near *variable;       /* in VARIABLES */
     register char near *text;
 
     _SI = (unsigned) TOKEN_TEXT;
@@ -606,11 +623,11 @@ static void near pascal ENCODE_ASM_SYMBOL(void)
                 *text++ = RTL_TOUPPER((byte) *name_text);
                 name_text++;
             }
-            *text = 0;
+            *text++ = 0;
         } else if (symbol->flags & SYMF_FASTCALL) {
             *text++ = '@';
             STRING_COPY(text, name_text);
-            STRING_LENGTH(text);
+            text += STRING_LENGTH(text);
         } else {
             if (OPTION_UNDERSCORES)
                 *text++ = '_';
@@ -668,46 +685,47 @@ static int near pascal PARSE_ASM_MEMBER(void)
         token = TOK_IDENT;
     } else
         type = 0;
-again:
-    switch (token) {
-    case TOK_IDENT:
-    case TOK_ASM_INSTRUCTION:
-    case TOK_ASM_REP:
-    case TOK_ASM_STRING:
-    case TOK_ASM_JUMP:
-    case TOK_ASM_SIZE:
-    case TOK_ASM_REGISTER:
-    case TOK_ASM_PUNCTUATION:
-    case TOK_ASM_END:
-    case TOK_ASM_LOCK:
-    case TOK_ASM_FAR:
-    case TOK_ASM_NEAR:
-    case TOK_ASM_SHORT:
-    case TOK_ASM_PTR:
-        _SI = (unsigned) TOKEN_TEXT;
-        name = FIND_NAME();
-        member = !type ? FIND_ASM_MEMBER(name) : FIND_MEMBER(name, type);
-        if (!member || member->storage != SC_MEMBER || member->type->kind == TK_FUNCTION) {
+    for (;;) {
+        switch (token) {
+        case TOK_IDENT:
+        case TOK_ASM_INSTRUCTION:
+        case TOK_ASM_REP:
+        case TOK_ASM_STRING:
+        case TOK_ASM_JUMP:
+        case TOK_ASM_SIZE:
+        case TOK_ASM_REGISTER:
+        case TOK_ASM_PUNCTUATION:
+        case TOK_ASM_END:
+        case TOK_ASM_LOCK:
+        case TOK_ASM_FAR:
+        case TOK_ASM_NEAR:
+        case TOK_ASM_SHORT:
+        case TOK_ASM_PTR:
+            _SI = (unsigned) TOKEN_TEXT;
+            name = FIND_NAME();
+            member = !type ? FIND_ASM_MEMBER(name) : FIND_MEMBER(name, type);
+            if (!member || member->storage != SC_MEMBER || member->type->kind == TK_FUNCTION) {
+                ADD_ASM_CHAR('.');
+                return 1;
+            }
+            TOKEN_TEXT[0] = '+';
+            RTL_ITOA10(member->value, &TOKEN_TEXT[1]);
+            ADD_ASM_TOKEN();
+            token = SCAN_ASM_TOKEN();
+            if (token != TOK_DOT) {
+                if (token == TOK_ASM_END || token == TOK_SEMICOLON)
+                    return 0;
+                return 1;
+            }
+            token = SCAN_ASM_TOKEN();
+            type = member->type;
+            break;
+        default:
             ADD_ASM_CHAR('.');
-            return 1;
-        }
-        TOKEN_TEXT[0] = '+';
-        RTL_ITOA10(member->value, &TOKEN_TEXT[1]);
-        ADD_ASM_TOKEN();
-        token = SCAN_ASM_TOKEN();
-        if (token != TOK_DOT) {
             if (token == TOK_ASM_END || token == TOK_SEMICOLON)
                 return 0;
             return 1;
         }
-        token = SCAN_ASM_TOKEN();
-        type = member->type;
-        goto again;
-    default:
-        ADD_ASM_CHAR('.');
-        if (token == TOK_ASM_END || token == TOK_SEMICOLON)
-            return 0;
-        return 1;
     }
 }
 

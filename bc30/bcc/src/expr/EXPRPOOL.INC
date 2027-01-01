@@ -4,10 +4,7 @@
 /* the smallest kind of whole number that holds the value: a number counts as it is, and a cast to something longer is ignored */
 static int near pascal NARROWEST_KIND(EXPR value)
 {
-    int how;
-    long number;
-    register int left;
-    int kind, narrowest;
+    int how, kind;
 
     if (!value)
         return 0;
@@ -19,7 +16,10 @@ again:
     switch (how) {
     case NARROW_CAST:
         return kind;
-    case NARROW_CONST:
+    case NARROW_CONST: {
+        long number;
+        int narrowest;
+
         number = value->left.number;
         if (number >= KIND_RANGE(TK_CHAR).minimum && number <= KIND_RANGE(TK_CHAR).maximum)
             narrowest = TK_CHAR;
@@ -38,22 +38,29 @@ again:
         if (narrowest < kind)
             return narrowest;
         return kind;
-    case NARROW_INNER:
+    }
+    case NARROW_INNER: {
+        int narrowest;
+
         narrowest = value->left.expr->kind;
         if (narrowest > TK_ULONG || KIND_SIZES[kind].like <= KIND_SIZES[narrowest].like)
             return kind;
         value = value->left.expr;
         goto again;
-    default:
+    }
+    default: {
+        int left, right;
+
         left = 0;
         if ((byte) (how & NEEDED_LEFT))
             left = NARROWEST_KIND(value->left.expr);
         if ((byte) (how & NEEDED_RIGHT) == 0)
             return left;
-        narrowest = NARROWEST_KIND(value->right.expr);
-        if (narrowest > left)
-            return narrowest;
+        right = NARROWEST_KIND(value->right.expr);
+        if (right > left)
+            return right;
         return left;
+    }
     }
 }
 
@@ -80,39 +87,40 @@ static int near pascal CONTAINS_CALL(EXPR node)
 {
     int op;
 
-again:
-    if (!node)
-        return 0;
-    op = node->op;
-    if (op <= EOP_ELLIPSIS)
-        return 0;
-    if (op >= 0x3E) {
-        switch (op) {
-        case 0x3E:
-            return 1;
-        case EOP_BITFIELD:
-            node = node->left.expr;
-            goto again;
-        case 0x40:
-            node = node->left.expr;
-            goto again;
-        case 0x44:
-            node = node->left.expr;
-            goto again;
-        case EOP_KEEP:
-            node = node->left.expr;
-            goto again;
-        default:
+    for (;;) {
+        if (!node)
             return 0;
-        case 0x43:
-            break;
-        }
-    } else if (op == EOP_CALL || op == 0x3D)
-        return 1;
-    if (CONTAINS_CALL(node->right.expr))
-        return 1;
-    node = node->left.expr;
-    goto again;
+        op = node->op;
+        if (op <= EOP_ELLIPSIS)
+            return 0;
+        if (op >= 0x3E) {
+            switch (op) {
+            case 0x3E:
+                return 1;
+            case EOP_BITFIELD:
+                node = node->left.expr;
+                continue;
+            case 0x40:
+                node = node->left.expr;
+                continue;
+            case 0x43:
+                break;
+            case 0x44:
+                node = node->left.expr;
+                continue;
+            case EOP_KEEP:
+                node = node->left.expr;
+                continue;
+            default:
+                return 0;
+            }
+        } else if (op == EOP_CALL || op == 0x3D)
+            return 1;
+        if (CONTAINS_CALL(node->right.expr))
+            return 1;
+        node = node->left.expr;
+        continue;
+    }
 }
 
 /* whether computing it does more than give a value */
@@ -120,40 +128,41 @@ int far pascal HAS_SIDE_EFFECTS(EXPR node)
 {
     int op;
 
-again:
-    if (!node)
-        return 0;
-    op = node->op;
-    if (op <= EOP_ELLIPSIS)
-        return 0;
-    if (op >= 0x3E) {
-        switch (op) {
-        case 0x3E:
-            return 1;
-        case EOP_BITFIELD:
-            node = node->left.expr;
-            goto again;
-        case 0x40:
-            node = node->left.expr;
-            goto again;
-        case 0x44:
-            node = node->left.expr;
-            goto again;
-        case EOP_KEEP:
-            node = node->left.expr;
-            goto again;
-        default:
+    for (;;) {
+        if (!node)
             return 0;
-        case 0x43:
-            break;
-        }
-    } else if (op >= EOP_ASSIGN && op <= EOP_XOR_ASSIGN || op == EOP_POSTINC || op == EOP_POSTDEC || op == 0x3A || op == EOP_CALL ||
-        op == 0x3D)
-        return 1;
-    if (HAS_SIDE_EFFECTS(node->right.expr))
-        return 1;
-    node = node->left.expr;
-    goto again;
+        op = node->op;
+        if (op <= EOP_ELLIPSIS)
+            return 0;
+        if (op >= 0x3E) {
+            switch (op) {
+            case 0x3E:
+                return 1;
+            case EOP_BITFIELD:
+                node = node->left.expr;
+                continue;
+            case 0x40:
+                node = node->left.expr;
+                continue;
+            case 0x43:
+                break;
+            case 0x44:
+                node = node->left.expr;
+                continue;
+            case EOP_KEEP:
+                node = node->left.expr;
+                continue;
+            default:
+                return 0;
+            }
+        } else if (op >= EOP_ASSIGN && op <= EOP_XOR_ASSIGN || op == EOP_POSTINC || op == EOP_POSTDEC || op == 0x3A || op == EOP_CALL ||
+            op == 0x3D)
+            return 1;
+        if (HAS_SIDE_EFFECTS(node->right.expr))
+            return 1;
+        node = node->left.expr;
+        continue;
+    }
 }
 
 static EXPR near pascal DUPLICATE_NODE(EXPR node)
@@ -177,21 +186,23 @@ static EXPR near pascal COPY_WITHOUT_POSTINC(EXPR node)
         return node;
     if (op >= 0x3E) {
         switch (op) {
+        case 0x3E:
+            break;
         case EOP_BITFIELD:
             node->left.expr = COPY_WITHOUT_POSTINC(node->left.expr);
             return node;
         case 0x40:
             node->left.expr = COPY_WITHOUT_POSTINC(node->left.expr);
             return node;
+        case 0x43:
+            break;
         case 0x44:
             node->left.expr = COPY_WITHOUT_POSTINC(node->left.expr);
             return node;
-        default:
-            return node;
-        case 0x3E:
-        case 0x43:
         case EOP_KEEP:
             break;
+        default:
+            return node;
         }
     } else if (op == EOP_POSTINC || op == EOP_POSTDEC)
         return COPY_WITHOUT_POSTINC(node->left.expr);
@@ -213,21 +224,23 @@ static EXPR near pascal COPY_WITHOUT_ASSIGNS(EXPR node)
         return node;
     if (op >= 0x3E) {
         switch (op) {
+        case 0x3E:
+            break;
         case EOP_BITFIELD:
             node->left.expr = COPY_WITHOUT_ASSIGNS(node->left.expr);
             return node;
         case 0x40:
             node->left.expr = COPY_WITHOUT_ASSIGNS(node->left.expr);
             return node;
+        case 0x43:
+            break;
         case 0x44:
             node->left.expr = COPY_WITHOUT_ASSIGNS(node->left.expr);
             return node;
-        default:
-            return node;
-        case 0x3E:
-        case 0x43:
         case EOP_KEEP:
             break;
+        default:
+            return node;
         }
     } else if (op >= EOP_ASSIGN && op <= EOP_XOR_ASSIGN)
         return COPY_WITHOUT_ASSIGNS(node->left.expr);

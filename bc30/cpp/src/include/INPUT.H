@@ -36,6 +36,8 @@ struct Input {
 #define INPUT_TEXT      200
 #define INPUT_MACRO     201
 #define TEXT_INPUT_SIZE 14
+#define INPUT_EXPRESSION 202            /* only in the IDE: an expression for the debugger */
+#define EXPRESSION_INPUT_SIZE 0x1E
 
 #ifndef LEXER_C     /* defined in LEXER.C */
 extern struct Input far *INPUT;
@@ -62,7 +64,9 @@ extern int STATUS_FILE_CHANGED;         /* the window has to show another name *
 extern byte COMPILER_USE;               /* what the compiler is running for */
 #define USE_EXPRESSION  3               /* one expression for the debugger */
 void far pascal STOP_COMPILING(int);    /* asks for Ctrl-Break, and brings the window up to date */
+extern unsigned MESSAGE_COLUMN;
 void far pascal SET_MESSAGE_COLUMN(void);
+long far pascal INPUT_POSITION(void);   /* in the source file */
 #define SHOW_NEW_FILE() (STATUS_FILE_CHANGED = 1, STOP_COMPILING(0))
 #else
 #define SET_MESSAGE_COLUMN()

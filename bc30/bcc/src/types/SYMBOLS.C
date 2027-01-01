@@ -241,7 +241,8 @@ void far pascal SWITCH_INTRINSIC(SYMBOL symbol, int on)
     hidden_name[length] = 0xFB;
     hidden_name[length + 1] = 0;
     if (on) {
-        if (name->macro == NO_MACRO) DEFINE_MACRO(plain_name, hidden_name);
+        if (name->macro != NO_MACRO) return;
+        DEFINE_MACRO(plain_name, hidden_name);
     }
     else if (name->macro != NO_MACRO) {
         text = name->macro;
@@ -272,7 +273,7 @@ SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, NAME_SPACE space, byte 
 {
     SYMBOL symbol, tag;
     unsigned is_far;
-    register int size;
+    int size;
     is_far = flags & SYMF_FAR;
     tag = 0;
     if (scope->kind <= SCOPE_CLASS) {
@@ -452,11 +453,10 @@ add:
 static SYMBOL near pascal DECLARE_LOCAL_EXTERN(NAME name, SCOPE scope, NAME_SPACE space, TYPE type, int segment, unsigned flags)
 {
     SYMBOL symbol;
-    unsigned no_segment, is_far;
-    SYMBOL local;
-    register int size;
-    is_far = flags & SYMF_FAR;
-    no_segment = is_far;
+    int size;
+    unsigned no_segment;
+    no_segment = flags & SYMF_FAR;
+    no_segment = flags & SYMF_FAR;      /* match: twice */
     for (symbol = name->symbols; symbol; symbol = NEXT_IN_SCOPE(symbol)) {
         if (symbol->scope_number == GLOBAL_SCOPE_NUMBER) {
             if (SYMBOL_SPACE(symbol) == space) goto known;
@@ -495,13 +495,16 @@ known:
     else REPORT_NAME_ERROR(MSG_REDECLARED_TYPE, name);
 
 add:
-    local = SCRATCH_ALLOC(0x20);
-    local->storage = SC_EXTERN;
-    local->name = name;
-    LOCAL_EXTERN(local) = symbol;
-    local->flags = symbol->flags;
-    NEXT_IN_SCOPE(local) = scope->names.symbols;
-    scope->names.symbols = local;
+    {
+        SYMBOL local;
+        local = SCRATCH_ALLOC(0x20);
+        local->storage = SC_EXTERN;
+        local->name = name;
+        LOCAL_EXTERN(local) = symbol;
+        local->flags = symbol->flags;
+        NEXT_IN_SCOPE(local) = scope->names.symbols;
+        scope->names.symbols = local;
+    }
     return symbol;
 }
 

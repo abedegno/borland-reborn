@@ -15,6 +15,7 @@
 #include "OPTIONS.H"
 #include "CPPFILE.H"
 #include "CLASSES.H"
+#include "DEBUGEXP.H"
 
 #define VOID_TYPE       BASIC_TYPES[TK_VOID]
 #define SHORT_TYPE      BASIC_TYPES[TK_SHORT]
@@ -46,8 +47,12 @@
 #define MSG_DELETE_SIZE_IGNORED 0x14D
 #define MSG_ENUM_INITIALIZED 0x150
 #define MSG_TEMPORARY_INITIALIZES 0x169
-#define TEXT_DELETE     0x0D
-#define TEXTS_MADE      0x1F                            /* for GET_LISTED_TEXT, by MADE_... */
+#define TEXT_DELETE     TEXT_NUMBER(0x0D)
+#ifdef IDE
+#define TEXTS_MADE      0x15                            /* for GET_LISTED_TEXT, by MADE_... */
+#else
+#define TEXTS_MADE      0x1F
+#endif
 
 extern EXPR NEW_ARRAY_COUNT;                            /* CDECLR.C: after new, how many elements */
 extern TYPE VOID_NEAR_POINTER, VOID_FAR_POINTER, CHAR_NEAR_POINTER, CHAR_FAR_POINTER;
@@ -168,8 +173,14 @@ EXPR far pascal PARSE_CPP_PRIMARY(void)
     if (TOKEN.kind == TOK_IDENT) {
         int next = PEEK_TOKEN();
 
-        if (next == TOK_SCOPE || next == TOK_LT)
+        if (next == TOK_SCOPE || next == TOK_LT) {
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION)
+                PARSE_DEBUG_QUALIFIED_NAME(global);
+            else
+#endif
             PARSE_QUALIFIED_NAME(global);
+        }
     }
     if (TOKEN.kind == TOK_QUALIFIED_IDENT) {
         if (!TOKEN.value.qualified.name || TOKEN.value.qualified.kind == TOK_NONE) {
@@ -180,7 +191,11 @@ EXPR far pascal PARSE_CPP_PRIMARY(void)
         owner = TOKEN.value.qualified.owner;
         TOKEN.kind = TOKEN.value.qualified.kind;
         symbol = TOKEN.value.qualified.symbol;
-        if (TOKEN.value.qualified.kind == TOK_IDENT && symbol) {
+#ifdef IDE
+        if (TOKEN.kind == TOK_IDENT && symbol && COMPILER_USE != USE_EXPRESSION) {
+#else
+        if (TOKEN.kind == TOK_IDENT && symbol) {
+#endif
             (*NEXT_TOKEN)();
             goto found;
         }
@@ -212,6 +227,10 @@ EXPR far pascal PARSE_CPP_PRIMARY(void)
     default:
         return REPORT_EXPR_ERROR(MSG_IDENTIFIER_EXPECTED);
     }
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        return DECAY_TO_POINTER(MAKE_DEBUG_NAME_NODE(name, owner, global));
+#endif
     LOOKUP_FAILED = 0;
     if (owner)
         symbol = FIND_CLASS_MEMBER(name, 0, owner, 1);
@@ -349,6 +368,10 @@ EXPR far pascal BUILD_MEMBER_PTR_ACCESS(EXPR pointer, EXPR member)
     if (AS_MEMBER_PTR(member_type)->bases == BASES_VIRTUAL && (AS_CLASS(AS_MEMBER_PTR(member_type)->owner)->flags & STF_VIRTUAL_BASES)) {
         SYMBOL member_variable, object;
 
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            return SELECT_MEMBER_BY_POINTER(pointer, member);
+#endif
         if ((member->op == EOP_SYMBOL || member->op == EOP_PARAM || member->op == EOP_AUTO) && member->right.offset == 0) {
             member_variable = member->left.symbol;
             before = 0;
@@ -512,11 +535,15 @@ EXPR far pascal ACCESS_MEMBER(EXPR pointer, TYPE qualifier, SYMBOL member)
     return pointer;
 }
 
-EXPR far pascal BUILD_MEMBER_ACCESS(EXPR pointer, NAME name, TYPE qualifier, int unchecked)
+EXPR far pascal BUILD_MEMBER_ACCESS(EXPR pointer, NAME name, TYPE qualifier, register int unchecked)
 {
     TYPE given, its_class;
     SYMBOL member;
 
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        return SELECT_DEBUG_CLASS_MEMBER(pointer, name, qualifier, unchecked);
+#endif
     its_class = pointer->type->target;
     given = qualifier;
     if (qualifier) {
@@ -638,9 +665,13 @@ static void near pascal REPLACE_TEMPORARY(EXPR value)
             case EOP_BOUND_MEMBER:
                 value = AS_BOUND_MEMBER(value)->object;
                 continue;
+            case EOP_IF_NOT_NULL:
+                break;
             case EOP_MEMBER_PTR_CONVERT:
                 value = value->left.expr;
                 continue;
+            case EOP_KEEP:
+                break;
             }
         REPLACE_TEMPORARY(value->right.expr);
         value = value->left.expr;
@@ -1049,6 +1080,10 @@ static EXPR near pascal PARSE_DELETE(int global)
     EXPR function;
     register int distance, is_array;
 
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
+#endif
     (*NEXT_TOKEN)();
     distance = TOKEN.kind;
     switch (distance) {
@@ -1095,8 +1130,10 @@ static EXPR near pascal PARSE_DELETE(int global)
             type = NEW_POINTER_TYPE(type->target, TK_NEAR_PTR, type->attributes, 0, type->mode);
             pointer = CONVERT_FOR_ASSIGNMENT(pointer, type, 1);
         }
-    } else if (MODEL_FAR_DATA || distance == TOK_FAR || distance == TOK_HUGE)
+    } else if (MODEL_FAR_DATA || distance == TOK_FAR || distance == TOK_HUGE) {
         REPORT_ERROR(MSG_CONFLICTING_MODIFIERS);
+        distance = 0;
+    }
     operator_delete = 0;
     type = type->target;
     if (type->kind == TK_STRUCT) {
@@ -1195,11 +1232,12 @@ static EXPR near pascal CALL_NEW(EXPR size, EXPR placement, TYPE its_class, TYPE
         functions = FIND_CLASS_MEMBER(KEYWORDS[TOK_NEW], 0, its_class, 1);
         if (LOOKUP_FAILED)
             return MAKE_ERROR_NODE();
-        if (functions)
-            goto found;
+        if (!functions)
+            goto library;
+    } else {
+    library:
+        functions = FIND_IN_SCOPE(KEYWORDS[TOK_NEW], 0, GLOBAL_SCOPE);
     }
-    functions = FIND_IN_SCOPE(KEYWORDS[TOK_NEW], 0, GLOBAL_SCOPE);
-found:
     chosen = CHOOSE_FUNCTION(functions, size, 0);
     if (!chosen)
         return MAKE_ERROR_NODE();
@@ -1269,7 +1307,7 @@ EXPR far pascal CONSTRUCT_ARRAY(EXPR pointer, EXPR count, register int flags)
 }
 
 /* new, with TOKEN on it */
-static EXPR near pascal PARSE_NEW(int global)
+static EXPR near pascal PARSE_NEW(register int global)
 {
     int distance;
     TYPE size_type;
@@ -1279,6 +1317,10 @@ static EXPR near pascal PARSE_NEW(int global)
     TYPE its_class;
     register int modifier;
 
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
+#endif
     (*NEXT_TOKEN)();
     modifier = TOKEN.kind;
     switch (modifier) {
@@ -1356,6 +1398,7 @@ static EXPR near pascal PARSE_NEW(int global)
         TYPE element;
         EXPR count;
         unsigned long inner;            /* how many elements each element of the outer array has */
+        int element_size;
 
         if (TOKEN.kind == TOK_LPAREN) {
             REPORT_AND_SKIP(MSG_NEW_ARRAY_INITIALIZED);
@@ -1374,8 +1417,8 @@ static EXPR near pascal PARSE_NEW(int global)
             inner *= element->more.count;
             element = element->target;
         } while (element->kind == TK_ARRAY);
-        global = OBJECT_SIZE(element);          /* from here on the size of an element */
-        if (!global)
+        element_size = OBJECT_SIZE(element);
+        if (!element_size)
             return REPORT_EXPR_ERROR(MSG_SIZE_UNKNOWN);
         if (type->attributes & TA_HUGE_ARRAY) {
             if (modifier == TOK_NEAR)
@@ -1410,7 +1453,7 @@ static EXPR near pascal PARSE_NEW(int global)
                 return REPORT_EXPR_ERROR(MSG_CONFLICTING_MODIFIERS);
             if (AS_CLASS(element)->flags & (STF_CONSTRUCTOR | STF_DESTRUCTOR)) {
                 EXPR before, memory;
-                register int flags;
+                int flags;
 
                 before = 0;
                 if (placement) {
@@ -1420,7 +1463,7 @@ static EXPR near pascal PARSE_NEW(int global)
                         before = MAKE_CHECKED_NODE(EOP_ASSIGN, MAKE_SYMBOL_NODE(variable), count);
                         count = MAKE_SYMBOL_NODE(variable);
                     }
-                    size = MAKE_CHECKED_NODE(EOP_MUL, count, MAKE_INT_CONSTANT(UINT_TYPE, (unsigned) global));
+                    size = MAKE_CHECKED_NODE(EOP_MUL, count, MAKE_INT_CONSTANT(UINT_TYPE, (unsigned) element_size));
                     memory = CALL_NEW(size, placement, 0, type, distance);
                     if (memory->op == EOP_ERROR)
                         return memory;
@@ -1444,7 +1487,7 @@ static EXPR near pascal PARSE_NEW(int global)
                 return result;
             }
         }
-        count = MAKE_CHECKED_NODE(EOP_MUL, count, MAKE_INT_CONSTANT(size_type, (unsigned) global));
+        count = MAKE_CHECKED_NODE(EOP_MUL, count, MAKE_INT_CONSTANT(size_type, (unsigned) element_size));
         return CALL_NEW(count, placement, 0, type, distance);
     }
     if (TOKEN.kind == TOK_LPAREN) {
@@ -1471,8 +1514,10 @@ static EXPR near pascal PARSE_NEW(int global)
         if (AS_CLASS(type)->flags & STF_FAR_THIS) {
             if (modifier == TOK_NEAR)
                 return REPORT_EXPR_ERROR(MSG_CONFLICTING_MODIFIERS);
-            if (!modifier)
+            if (!modifier) {
+                size_type = MODEL_FAR_DATA ? UINT_TYPE : ULONG_TYPE;
                 distance = DIST_FAR;
+            }
         } else if (modifier == TOK_FAR || modifier == TOK_HUGE || !modifier && MODEL_FAR_DATA)
             return REPORT_EXPR_ERROR(MSG_CONFLICTING_MODIFIERS);
         if (AS_CLASS(type)->flags & STF_CONSTRUCTOR) {
@@ -2078,8 +2123,8 @@ EXPR far pascal FOLLOW_VIRTUAL_BASE(EXPR place, TYPE base)
 {
     if (!(AS_CLASS(base)->options & STO_THIS_SIZED_BASES)) {
         register int op;
-        int distance;
         TYPE type;
+        int distance;
 
         if (place->kind == TK_NEAR_PTR) {
             int mode = place->type->mode;
@@ -2220,9 +2265,6 @@ again:
         case EOP_KEEP:
             value = value->left.expr;
             goto again;
-        case EOP_MEMBER_NAME:
-        case EOP_BOUND_MEMBER:
-            break;
         }
     else if (op == EOP_MEMBER_PTR_CALL) {
         value = SIMPLIFY_EXPRESSION(LOWER_MEMBER_PTR_CALL(value));
@@ -2327,8 +2369,7 @@ static EXPR near pascal LOWER_VIRTUAL_CALL(EXPR call)
         result_type = MAKE_POINTER_TYPE(slot_type, 0, 0, DIST_FAR);
         value = CONVERT_EXPR_TO_TYPE(value, result_type);
     } else {
-        place = AS_MEMBER(function)->virtual_index;
-        place--;
+        place = AS_MEMBER(function)->virtual_index - 1;
         if (place)
             value = MAKE_CHECKED_NODE(EOP_ADD, value, MAKE_INT_CONSTANT(UINT_TYPE, (unsigned) place));
     }
@@ -2392,7 +2433,7 @@ static EXPR near pascal LOWER_MEMBER_PTR_CALL(EXPR call)
             before = 0;
             member_variable = member->left.symbol;
             member = MAKE_SYMBOL_NODE(member_variable);
-            break;
+            goto known;                 /* match: the break itself leaves one jump fewer */
         default:
             member_variable = NEW_TEMPORARY(member_type);
             member_variable->flags |= SYMF_WARNED | SYMF_USED;
@@ -2400,6 +2441,8 @@ static EXPR near pascal LOWER_MEMBER_PTR_CALL(EXPR call)
             if (member->right.expr && member->right.expr->op == EOP_MEMBER_PTR_CONVERT)
                 before = LOWER_MEMBER_PTR_ASSIGNMENT(before);
             member = MAKE_SYMBOL_NODE(member_variable);
+        known:
+            break;
         }
         if (bases == BASES_MULTIPLE) {
             part = MAKE_PART(member_variable, offset, UINT_TYPE);

@@ -1,6 +1,7 @@
 /* segment: 5 at 0000 */
 /* in BCC: 27 at 0000 */
 /* in the IDE: 154 at 0000 */
+/* opts: -b- */
 /* EXPRPARS.C: the expression parser, and the checks of operands. An operator is checked as soon as it has been read:
    CHECK_OPERATOR converts the operands and makes the node. In #if a name that is no macro counts as 0. The compiler does the
    same work on types and operands, and CPP.EXE has all of it. */
@@ -13,10 +14,13 @@
 #include "DECL.H"
 #include "MEMORY.H"
 #include "EXPRPARS.H"
+#include "DEBUGEXP.H"
 #ifdef BCC
 #include "OPTIONS.H"
 #include "COMPILER.H"
 #include "CPPEXPR.H"
+
+enum Bases { LAST_BASES = BASES_VIRTUAL };      /* BASES_...; with -b- it is a byte */
 #endif
 
 #define NEXT()          (*NEXT_TOKEN)()
@@ -165,6 +169,9 @@ static EXPR near pascal READ_EXPRESSION(unsigned level, byte mode, int previous,
     int associativity;
     EXPR right;
     int line;
+#ifdef IDE
+    int column;
+#endif
 #ifdef BCC
     struct Destruction far *before;
 #endif
@@ -193,6 +200,10 @@ static EXPR near pascal READ_EXPRESSION(unsigned level, byte mode, int previous,
             break;
         op = OPERATORS[TOKEN.kind];
         line = MESSAGE_LINE = TOKEN.line;
+#ifdef IDE
+        SET_MESSAGE_COLUMN();
+        column = MESSAGE_COLUMN;
+#endif
         if (previous && op != previous && level >= LEVEL_OR && next_level >= LEVEL_OR
             && (level <= LEVEL_SHIFT && next_level <= LEVEL_SHIFT
                 || level == LEVEL_ADD && next_level == LEVEL_SHIFT
@@ -221,6 +232,9 @@ static EXPR near pascal READ_EXPRESSION(unsigned level, byte mode, int previous,
             if (other == 0)
                 return other;
             MESSAGE_LINE = line;
+#ifdef IDE
+            MESSAGE_COLUMN = column;
+#endif
             right = CHECK_OPERATOR(EOP_COLON, right, other);
             left = CHECK_OPERATOR(EOP_QUESTION, left, right);
 #ifdef BCC
@@ -241,6 +255,9 @@ static EXPR near pascal READ_EXPRESSION(unsigned level, byte mode, int previous,
             TEMPORARIES_BEFORE = before;
 #endif
             MESSAGE_LINE = line;
+#ifdef IDE
+            MESSAGE_COLUMN = column;
+#endif
 #ifdef BCC
             if (op == EOP_COMMA) {
                 if (mode == EXPR_ARGUMENTS) {
@@ -268,10 +285,11 @@ static EXPR near pascal READ_UNARY(int context)
 {
     EXPR node, operand;
     int offset;
-    TYPE type;
     unsigned length;
+    TYPE type;
 
     MESSAGE_LINE = TOKEN.line;
+    SET_MESSAGE_COLUMN();
     switch (TOKEN.kind) {
     case TOK_PLUS:
         NEXT();
@@ -438,6 +456,11 @@ static EXPR near pascal READ_UNARY(int context)
             type = PARSE_TYPE_NAME();
             if (type == 0)
                 return 0;
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION && TOKEN.kind == TOK_IDENT && (node = FIND_DEBUG_STATIC(TOKEN.value.name, type)) != 0)
+                NEXT();
+            else
+#endif
             node = READ_UNARY(context);
             if (node == 0 || node->op == EOP_ERROR)
                 return node;
@@ -476,6 +499,11 @@ static EXPR near pascal READ_UNARY(int context)
         node = PARSE_CPP_PRIMARY();
         break;
     case TOK_THIS:
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            node = MAKE_DEBUG_NAME_NODE(KEYWORDS[TOK_THIS], 0, 0);
+        else
+#endif
         if (FUNCTION_STATE.this_symbol)
             node = MAKE_SYMBOL_NODE(FUNCTION_STATE.this_symbol);
         else
@@ -544,8 +572,13 @@ static EXPR near pascal READ_UNARY(int context)
         break;
     case TOK_STRING: {
 #ifdef BCC
-        int output = context;           /* where the text goes, as WRITE_STRING has it */
+        int output;                     /* where the text goes, as WRITE_STRING has it */
 
+#ifdef IDE
+        if (COMPILER_USE == USE_EXPRESSION)
+            REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+#endif
+        output = context;
         if (READING_INLINE_BODY)
             output = 0;
         else
@@ -573,6 +606,26 @@ static EXPR near pascal READ_UNARY(int context)
         node->flags |= EF_IMPLICIT;
         break;
     }
+#ifdef IDE
+    case TOK_DOT:                       /* .module.name */
+        if (COMPILER_USE == USE_EXPRESSION) {
+            char far *module;
+
+            if (NEXT() != TOK_IDENT)
+                REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+            module = EXPRESSION_ALLOC(STRING_LENGTH(TOKEN.value.name->text) + 1);
+            STRING_COPY(module, TOKEN.value.name->text);
+            if (NEXT() != TOK_DOT)
+                REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+            if (NEXT() != TOK_IDENT)
+                REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+            node = MAKE_MODULE_NAME_NODE(module, TOKEN.value.name);
+            if (node) {
+                NEXT();
+                break;
+            }
+        }                               /* bug: and on */
+#endif
     case TOK_NONE:
         node = SAVED_EXPRESSION;
         NEXT();
@@ -584,7 +637,7 @@ static EXPR near pascal READ_UNARY(int context)
 #ifdef BCC
     for (;;) {                          /* what can follow it */
         TYPE qualifier;
-        int kind, next;
+        int kind;
 
         switch (TOKEN.kind) {
         case TOK_INC:
@@ -598,15 +651,15 @@ static EXPR near pascal READ_UNARY(int context)
                     node = FOLLOW_REFERENCE(node);
                 if (node->kind == TK_STRUCT) {
                     operand = node;
-                    node = TRY_BINARY_OPERATOR(EOP_POSTINC, operand, MAKE_INT_CONSTANT(INT_TYPE, 0));
+                    node = TRY_BINARY_OPERATOR(EOP_POSTINC, node, MAKE_INT_CONSTANT(INT_TYPE, 0));
                     if (node)
                         break;
                     node = TRY_UNARY_OPERATOR(EOP_POSTINC, operand);
                     if (node) {
                         REPORT_WARNING(MSG_PREFIX_OPERATOR_USED, (char far *) "++");
                         break;
-                    }
-                    node = REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
+                    } else
+                        node = REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
                     break;
                 }
             }
@@ -623,15 +676,15 @@ static EXPR near pascal READ_UNARY(int context)
                     node = FOLLOW_REFERENCE(node);
                 if (node->kind == TK_STRUCT) {
                     operand = node;
-                    node = TRY_BINARY_OPERATOR(EOP_POSTDEC, operand, MAKE_INT_CONSTANT(INT_TYPE, 0));
+                    node = TRY_BINARY_OPERATOR(EOP_POSTDEC, node, MAKE_INT_CONSTANT(INT_TYPE, 0));
                     if (node)
                         break;
                     node = TRY_UNARY_OPERATOR(EOP_POSTDEC, operand);
                     if (node) {
                         REPORT_WARNING(MSG_PREFIX_OPERATOR_USED, (char far *) "--");
                         break;
-                    }
-                    node = REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
+                    } else
+                        node = REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
                     break;
                 }
             }
@@ -661,6 +714,7 @@ static EXPR near pascal READ_UNARY(int context)
                 }
             }
             MESSAGE_LINE = TOKEN.line;
+            SET_MESSAGE_COLUMN();
             if (CPLUSPLUS) {
                 SYMBOL symbol;
 
@@ -673,10 +727,19 @@ static EXPR near pascal READ_UNARY(int context)
                                                      MAKE_INT_CONSTANT(BASIC_TYPES[TK_SHORT], 2));
                     }
                 }
+                break;
             } else
                 node = MAKE_CALL(node, operand);
             break;
         case TOK_DOT:
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION && node->op == EOP_ADDR && node->left.expr->kind == TK_FUNCTION) {
+                if (NEXT() != TOK_IDENT)
+                    REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+                node = MAKE_FUNCTION_LOCAL_NODE(node, TOKEN.value.name);
+                break;
+            }
+#endif
             if (CPLUSPLUS) {
                 if (node->op == EOP_MEMBER_NAME || node->op == EOP_OVERLOADED_MEMBER)
                     node = RESOLVE_MEMBER_NAME(node);
@@ -728,7 +791,10 @@ static EXPR near pascal READ_UNARY(int context)
         member:                         /* node is a pointer to the object now */
             NEXT();
             MESSAGE_LINE = TOKEN.line;
+            SET_MESSAGE_COLUMN();
             if (CPLUSPLUS) {
+                int next;
+
                 qualifier = 0;
                 next = PEEK_TOKEN();
                 if (TOKEN.kind == TOK_QUALIFIED_IDENT || TOKEN.kind == TOK_IDENT && (next == TOK_SCOPE || next == TOK_LT)) {
@@ -1092,7 +1158,9 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
 {
     EXPR node;
     TYPE type, pointer;
+    int kind;
     int rules;
+    int conversion;
 
     if (left->kind == TK_UNDEFINED)
         return left;
@@ -1189,9 +1257,7 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
         int left_kind, right_kind;              /* in some of the cases */
 
 #endif
-    case EOP_DEREF: {
-        int kind;
-
+    case EOP_DEREF:
         if (!IS_POINTER(left))
             return REPORT_EXPR_ERROR(MSG_INVALID_INDIRECTION);
         pointer = left->type;
@@ -1231,7 +1297,6 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
         node = MAKE_NODE(op, type, left, 0);
         node->flags = pointer->attributes;
         return node;
-    }
     case EOP_ADDR:
         return ADDRESS_OF(left);
     case EOP_NOT:
@@ -1341,22 +1406,22 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
     case EOP_QUESTION:                          /* right is the node of the : */
         return MAKE_NODE(EOP_QUESTION, right->type, left, right);
 #ifdef BCC
-    case EOP_ASSIGN: {
+    case EOP_ASSIGN:
         left_kind = left->kind;
         right_kind = right->kind;
-        if (left_kind != TK_STRUCT && right_kind != TK_STRUCT)
-            break;
-        if (!TYPES_COMPATIBLE(left->type, right->type, COMPARE_ASSIGN)) {
-            if (!CPLUSPLUS)
-                return REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
-            if (left_kind != right_kind)
-                break;
-            if (!IS_ACCESSIBLE_BASE(right->type, left->type))
-                break;
-            right = CONVERT_ASSIGNED_OBJECT(left, right);
+        if (left_kind == TK_STRUCT || right_kind == TK_STRUCT) {
+            if (!TYPES_COMPATIBLE(left->type, right->type, COMPARE_ASSIGN)) {
+                if (!CPLUSPLUS)
+                    return REPORT_EXPR_ERROR(MSG_STRUCT_MISUSED);
+                if (left_kind != right_kind)
+                    break;
+                if (!IS_ACCESSIBLE_BASE(right->type, left->type))
+                    break;
+                right = CONVERT_ASSIGNED_OBJECT(left, right);
+            }
+            return REMOVE_COPY(MAKE_NODE(EOP_ASSIGN, left->type, left, right));
         }
-        return REMOVE_COPY(MAKE_NODE(EOP_ASSIGN, left->type, left, right));
-    }
+        break;
 #endif
     case EOP_EQ:
     case EOP_NE:
@@ -1370,19 +1435,21 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
 #ifdef BCC
             if (right->op == EOP_CONST) {
                 if (left->op != EOP_CONST) {
-                    left_kind = CHECK_RANGE(op, right, left->kind);
-                    if (left_kind >= 0 && !HAS_SIDE_EFFECTS(left))
-                        return MAKE_INT_CONSTANT(INT_TYPE, left_kind);
+                    int result = CHECK_RANGE(op, right, left->kind);
+
+                    if (result >= 0 && !HAS_SIDE_EFFECTS(left))
+                        return MAKE_INT_CONSTANT(INT_TYPE, result);
                 }
             } else if (left->op == EOP_CONST) {
-                left_kind = CHECK_RANGE(SWAP_COMPARISON(op), left, right->kind);
-                if (left_kind >= 0 && !HAS_SIDE_EFFECTS(right))
-                    return MAKE_INT_CONSTANT(INT_TYPE, left_kind);
+                int result = CHECK_RANGE(SWAP_COMPARISON(op), left, right->kind);
+
+                if (result >= 0 && !HAS_SIDE_EFFECTS(right))
+                    return MAKE_INT_CONSTANT(INT_TYPE, result);
             }
             if (left->kind == TK_MEMBER_PTR && right->kind == TK_MEMBER_PTR) {
                 TYPE left_type, right_type;
                 TYPE left_owner, right_owner;
-                struct { byte bases, unused; } left_info, right_info;   /* match: two bytes each, and one of them is never set */
+                enum Bases left_bases, right_bases;
 
                 left_type = left->type;
                 right_type = right->type;
@@ -1395,9 +1462,9 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
                         if (IS_DERIVED_FROM(right_owner, left_owner, 0))
                             goto left_to_right;
                     }
-                    left_info.bases = AS_MEMBER_PTR(left_type)->bases;
-                    right_info.bases = AS_MEMBER_PTR(right_type)->bases;
-                    if (left_info.bases < right_info.bases) {
+                    left_bases = AS_MEMBER_PTR(left_type)->bases;
+                    right_bases = AS_MEMBER_PTR(right_type)->bases;
+                    if (left_bases < right_bases) {
                     left_to_right:
                         left = CONVERT_FOR_ASSIGNMENT(left, right_type, 0);
                     } else {
@@ -1533,6 +1600,10 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
                 }
             } else if (left->kind != TK_NEAR_PTR)
                 REPORT_ERROR(MSG_NEAR_MEMBER_FAR_POINTER, (char far *) SPELL_TYPE(left->type, 0));
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION)
+                return FIND_MEMBER_POINTER_FUNCTION(left, right);
+#endif
             node = MAKE_NODE(EOP_ARROW_STAR, type, left, right);
             node = MAKE_BOUND_MEMBER(EOP_ARROW_STAR, node, 0, 0, 0, 1);
             node->type = type;
@@ -1550,8 +1621,7 @@ static EXPR near pascal CHECK_OPERATOR(int op, EXPR left, EXPR right)
         left = PROMOTE(left);
     }
     {
-        int conversion = rules & RULE_RIGHT;
-
+        conversion = rules & RULE_RIGHT;
         if (conversion == RULE_COUNT)
             right = CONVERT_EXPR_TO_TYPE(right, BYTE_TYPE);
         else {
@@ -1610,6 +1680,17 @@ static EXPR near pascal READ_NAME(void)
 
     name = TOKEN.value.name;
     NEXT();
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION) {
+        EXPR node;
+
+        if (TOKEN.kind == TOK_QUALIFIED_IDENT)
+            node = MAKE_DEBUG_NAME_NODE(name, TOKEN.value.qualified.owner, TOKEN.value.qualified.global);
+        else
+            node = MAKE_DEBUG_NAME_NODE(name, 0, 0);
+        return DECAY_TO_POINTER(node);
+    }
+#endif
     symbol = FIND_SYMBOL(name, 0);
     if (symbol)
         return DECAY_TO_POINTER(MAKE_SYMBOL_NODE(symbol));
@@ -1657,6 +1738,10 @@ static int near pascal IS_IN_REGISTER(EXPR node)
     }
     if (op == EOP_REGISTER)
         return 1;
+#ifdef IDE
+    if (op == EOP_DEREF && node->right.expr)            /* a register of the program that is being debugged (probably) */
+        return 1;
+#endif
     return 0;
 }
 
@@ -1819,6 +1904,9 @@ EXPR far pascal DECAY_TO_POINTER(EXPR node)
     if (node->kind == TK_ARRAY) {
         TYPE type;
 
+#ifdef IDE
+        if (COMPILER_USE != USE_EXPRESSION)
+#endif
         node->left.symbol->flags |= SYMF_ADDRESSED;     /* bug: the array need not be a symbol */
         type = node->type;
         node = MAKE_ADDRESS_NODE(type->target, node, type->attributes & TA_HUGE_ARRAY);
@@ -1889,6 +1977,10 @@ static EXPR near pascal BUILD_C_MEMBER_ACCESS(EXPR pointer, NAME name)
     EXPR offset;
     int kind;
 
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        return SELECT_DEBUG_MEMBER(pointer, name);
+#endif
     member = FIND_MEMBER(name, pointer->type->target);
     if (member == 0) {
         REPORT_TOKEN_ERROR(MSG_UNDEFINED_SYMBOL);

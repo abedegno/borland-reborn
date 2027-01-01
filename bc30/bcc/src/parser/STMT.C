@@ -10,6 +10,7 @@
 #include "CODE.H"
 #include "TOKEN.H"
 #include "DIAG.H"
+#include "INPUT.H"
 #include "DECL.H"
 #include "MEMORY.H"
 #include "OPTIONS.H"
@@ -94,6 +95,7 @@ int far pascal PARSE_BLOCK_BODY(int whole_function)
         NEXT_TOKEN();
     }
     MESSAGE_LINE = TOKEN.line;
+    SET_MESSAGE_COLUMN();
     if (FORWARD_GOTOS) {
         struct ForwardGoto far *entry;
 
@@ -203,11 +205,11 @@ static void near pascal PARSE_STATEMENT(int first_token_read)
     EXPR node;
     NAME name;
     struct SwitchCase far *entry, far *previous;
+    char near *text;
     struct Destruction far *destructions;
     int file, line;
-    int saved_has_scope;
     int condition;
-    char near *text;
+    int saved_has_scope;
     int opened;
     struct EnclosingStatement this;
     struct StatementState saved;
@@ -220,6 +222,7 @@ static void near pascal PARSE_STATEMENT(int first_token_read)
 start:
         CHECK_CTRL_BREAK();
         MESSAGE_LINE = TOKEN.line;
+        SET_MESSAGE_COLUMN();
         file = TOKEN.file;
         line = TOKEN.line;
         saved = STATEMENT_STATE;
@@ -318,8 +321,6 @@ start:
             }
             REACHABLE = 1;
             continue;
-        case TOK_SEMICOLON:
-            return;
         case TOK_RBRACE:
         case TOK_EOF:
             REPORT_ERROR(MSG_STATEMENT_NEEDS_SEMICOLON);
@@ -327,6 +328,8 @@ start:
         case TOK_ASM:
             CHECK_REACHABLE();
             PARSE_ASM();
+            return;
+        case TOK_SEMICOLON:
             return;
         case TOK_ELSE:
             REPORT_ERROR(MSG_ELSE_WITHOUT_IF);
@@ -431,7 +434,7 @@ start:
 
                 test_file = TOKEN.file;
                 test_line = TOKEN.line;
-                if (line == TOKEN.line && file == TOKEN.file)
+                if (line == test_line && file == test_file)
                     test_file = 0;
                 destructions = FUNCTION_STATE.destructions;
                 node = PARSE_EXPRESSION(EXPR_ANY);

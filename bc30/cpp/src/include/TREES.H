@@ -166,6 +166,7 @@ struct Expr {
         EXPR expr;                      /* the operand, or the left one */
         SYMBOL symbol;
         long number;
+        struct { unsigned low, high; } words;
     } left;
     union {                             /* 10h */
         EXPR expr;

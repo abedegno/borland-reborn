@@ -1,6 +1,7 @@
 /* segment: 6 at 0000 */
 /* in BCC: 28 at 0000 */
 /* in the IDE: 155 at 0000 */
+/* opts: -b- */
 /* ASSIGN.C: converting a value to the type of the variable, parameter or cast that takes it, with the warnings for that */
 #define ASSIGN_C
 #include "TREES.H"
@@ -12,7 +13,27 @@
 #include "DECL.H"
 #include "DIAG.H"
 #include "OPTIONS.H"
+#include "DEBUGEXP.H"
 extern int UNEVALUATED;
+
+enum Bases { LAST_BASES = BASES_VIRTUAL };      /* BASES_...; with -b- it is a byte */
+#endif
+
+#ifdef IDE
+/* in an expression of the debugger a near or a _seg address, as a number, becomes a far one: a near one is in the data segment of
+   the program */
+#define MAKE_ADDRESS_FAR(value, from, to) \
+    if (COMPILER_USE == USE_EXPRESSION && value->op == EOP_CONST && to == TK_FAR_PTR && from != TK_FAR_PTR) { \
+        if (from == TK_SEG_PTR) { \
+            value->left.words.high = value->left.words.low; \
+            value->left.words.low = 0; \
+            return value; \
+        } else if (DEBUG_STATE == DEBUG_STOPPED) { \
+            value->left.number = (unsigned long) DEBUG_DS << 16 | value->left.words.low; \
+            return value; \
+        } else \
+            REPORT_ERROR(MSG_NO_PROGRAM_RUNNING); \
+    }
 #endif
 
 EXPR far pascal CONVERT_FOR_ASSIGNMENT(EXPR value, TYPE type, int explicit)
@@ -80,7 +101,8 @@ simplified:
                 EXPR address;
 
                 if (written->kind == TK_ENUM) {
-                    value->type = old = written;
+                    old = written;
+                    value->type = old;
                     value->kind = TK_ENUM;
                 }
                 symbol = FIND_USER_CONVERSION(type, 0, old, value->flags, 1, 1);
@@ -153,9 +175,11 @@ simplified:
             if (!(KIND_FLAGS[from] & KF_POINTER))
                 break;
             if (!explicit && type->target->kind != TK_VOID) {
-                unsigned from_volatile = old->attributes, to_volatile = type->attributes;
-                unsigned from_const = from_volatile & TA_CONST, to_const = to_volatile & TA_CONST;
+                unsigned from_volatile = old->attributes, from_const;
+                unsigned to_volatile = type->attributes, to_const;
 
+                from_const = from_volatile & TA_CONST;
+                to_const = to_volatile & TA_CONST;
                 from_volatile &= TA_VOLATILE;
                 to_volatile &= TA_VOLATILE;
                 if (to_volatile < from_volatile || to_const < from_const) {
@@ -210,8 +234,15 @@ simplified:
             }
         }
     reported:
+#ifdef IDE
+        MAKE_ADDRESS_FAR(value, from, to)
+#endif
         if (value->op == EOP_ADDR && from == to && TYPES_COMPATIBLE(old->target, type->target, COMPARE_ASSIGN)) {
             value->type = type;
+#ifdef IDE
+            if (COMPILER_USE == USE_EXPRESSION)
+                value->left.expr->kind = TK_INT;
+#endif
             return value;
         }
         return CONVERT_EXPR_TO_TYPE(value, type);
@@ -240,22 +271,21 @@ simplified:
             from_owner = AS_MEMBER_PTR(old)->owner;
             to_owner = AS_MEMBER_PTR(type)->owner;
             if (AS_MEMBER_PTR(old)->bases > AS_MEMBER_PTR(type)->bases) {
-                struct {
-                    byte bases, flags;
-                } from_ptr;             /* match: as a plain byte this is kept in a register */
+                enum Bases bases = AS_MEMBER_PTR(old)->bases;
 
-                from_ptr.bases = AS_MEMBER_PTR(old)->bases;
-                /* bugs, only read in the code: the size is that of the class, but read from the pointer type, where it is a part of
-                   the address of the target, and nothing uses the new types */
+                /* a bug, only read in the code: the size is that of the class, but read from the pointer type, where it is a part of
+                   the address of the target */
                 if (AS_STRUCT(old)->size) {
-                    if (from_ptr.bases == BASES_VIRTUAL) {
+                    if (bases == BASES_VIRTUAL) {
                         if (!(AS_STRUCT(from_owner)->flags & STF_VIRTUAL_BASES)) {
-                            NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, BASES_MULTIPLE, AS_MEMBER_PTR(old)->flags);
+                            bases = BASES_MULTIPLE;
+                            old = NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, bases, AS_MEMBER_PTR(old)->flags);
                             goto bases_fit;
                         }
-                    } else if (from_ptr.bases == BASES_MULTIPLE) {
+                    } else if (bases == BASES_MULTIPLE) {
                         if (!HAS_SEVERAL_BASES(from_owner)) {
-                            NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, 1, AS_MEMBER_PTR(old)->flags);
+                            bases = BASES_SINGLE;
+                            old = NEW_MEMBER_PTR_TYPE(AS_MEMBER_PTR(old)->target, from_owner, bases, AS_MEMBER_PTR(old)->flags);
                             goto bases_fit;
                         }
                     }
@@ -274,27 +304,32 @@ simplified:
                 return value;
             }
             if (IS_DERIVED_FROM(to_owner, from_owner, 1)) {
-                int virtual_offset;
-                int offset = BASE_OFFSET(to_owner, from_owner, (int _ss *) &virtual_offset);
+                int offset, virtual_offset;
+
+                offset = BASE_OFFSET(to_owner, from_owner, (int _ss *) &virtual_offset);
 
                 if (offset == -1)
                     return MAKE_ERROR_NODE();
                 switch (AS_MEMBER_PTR(type)->bases) {
-                case 1:
+                case BASES_SINGLE:
                     if (offset && from_target->kind == TK_FUNCTION)
                         return REJECT_CONVERSION(value, type, explicit);
                     /* fall through */
                 case BASES_MULTIPLE:
                     if (virtual_offset)
                         return REJECT_CONVERSION(value, type, explicit);
+                    /* fall through */
+                case BASES_VIRTUAL:
+                    break;
                 }
                 return ADJUST_MEMBER_PTR(value, offset, virtual_offset, type);
             }
             if (!explicit)
                 return REJECT_CONVERSION(value, type, explicit);
             if (IS_DERIVED_FROM(from_owner, to_owner, 1)) {
-                int virtual_offset;
-                int offset = BASE_OFFSET(from_owner, to_owner, (int _ss *) &virtual_offset);
+                int offset, virtual_offset;
+
+                offset = BASE_OFFSET(from_owner, to_owner, (int _ss *) &virtual_offset);
 
                 if (offset == -1)
                     return MAKE_ERROR_NODE();
@@ -325,6 +360,9 @@ simplified:
             else
                 REPORT_ERROR(MSG_NONPORTABLE_POINTER_ERROR);
         }
+#ifdef IDE
+        MAKE_ADDRESS_FAR(value, from, to)
+#endif
         break;
     case TK_FLOAT:
     case TK_DOUBLE:                     /* bug: long double is missing */

@@ -6,7 +6,12 @@ unsigned far pascal STRING_LENGTH(char far *text);
 char far *far pascal STRING_COPY(char far *to, char far *from);
 int far pascal STRING_COMPARE_NOCASE(char far *a, char far *b);
 int far pascal TOLOWER(int c);
+#ifdef IDE
+void far pascal RTL_ITOA(int number, char far *text, int base);
+#define RTL_ITOA10(number, text) RTL_ITOA(number, text, 10)
+#else
 void far pascal RTL_ITOA10(int number, char far *text);
+#endif
 void far pascal RTL_SCAN_LDOUBLE(char far *text, void far *real);
 
 extern int RTL_ERRNO;
@@ -15,6 +20,11 @@ int far pascal RTL_OPEN(char far *name, int mode);
 int far pascal RTL_CLOSE(int handle);
 int far pascal RTL_READ(int handle, void far *to, unsigned count);
 long far pascal RTL_LSEEK(int handle, long position, int from);
+#ifdef IDE
+/* the files of the IDE, which can be texts of the editor. They get the segment through a pointer, as in version 2.0 */
+int far pascal IDE_OPEN(unsigned far *segment, unsigned offset, int mode);
+int far pascal IDE_READ(int handle, unsigned far *segment, unsigned offset, unsigned count);
+#endif
 
 int far pascal FNSPLIT(char far *path, char far *drive, char far *directory, char far *name, char far *extension);
 #define HAS_EXTENSION   2               /* in the result */

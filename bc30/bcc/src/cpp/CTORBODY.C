@@ -161,6 +161,7 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
 {
     SYMBOL symbol;
     struct Param far *params;
+    int function_flags;
     enum StorageClass its_storage;
     int w6;
 
@@ -183,12 +184,13 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
     }
     symbol = DECLARE_CPP_FUNCTION(GLOBAL_SCOPE, its_storage, type, CODE_SEGMENT, flags | SYMF_ASSIGNED | SYMF_IN_NEAR_SEGMENT, &w6);
     if (!symbol) {
-        flags = 0;                      /* now the depth of { } */
+        int depth = 0;                  /* of { } */
+
         for (;;) {
             if (TOKEN.kind == TOK_LBRACE)
-                flags++;
+                depth++;
             else if (TOKEN.kind == TOK_RBRACE) {
-                if ((flags = flags - 1) == 0) {
+                if ((unsigned) --depth == 0) {  /* match: without the cast the value is not read back */
                     NEXT_TOKEN();
                     break;
                 }
@@ -220,10 +222,10 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
         }
     } else
         symbol->flags &= ~SYMF_COMMON;
-    flags = symbol->storage == SC_MEMBER ? AS_MEMBER(symbol)->flags : AS_FUNCTION(symbol)->flags;
+    function_flags = symbol->storage == SC_MEMBER ? AS_MEMBER(symbol)->flags : AS_FUNCTION(symbol)->flags;
     if (storage == SC_INLINE) {
         LEAVE_SCOPE();
-        if (symbol->storage == SC_MEMBER && !(flags & FNF_INLINE) && symbol->flags & SYMF_USED)
+        if (symbol->storage == SC_MEMBER && !(function_flags & FNF_INLINE) && symbol->flags & SYMF_USED)
             REPORT_ERROR(MSG_INLINE_AFTER_USE);
         KEEP_INLINE_BODY(symbol);
         READ_INLINE_BODY(symbol);
@@ -233,7 +235,7 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
         }
         return;
     }
-    if (flags & FNF_INLINE) {
+    if (function_flags & FNF_INLINE) {
         if (symbol->storage == SC_MEMBER)
             AS_MEMBER(symbol)->flags &= ~FNF_INLINE;
         else
@@ -270,8 +272,7 @@ void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int dist
             }
             NEXT_TOKEN();
         }
-        params = OLD_STYLE_PARAMS;
-        DEFAULT_PARAMETER_TYPES(params);
+        DEFAULT_PARAMETER_TYPES(params = OLD_STYLE_PARAMS);
         if ((symbol->type->attributes & FF_NO_PROTOTYPE) == 0)
             CHECK_OLD_PARAMETERS(symbol, symbol->type->more.params, params);
     } else

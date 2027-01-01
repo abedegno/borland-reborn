@@ -9,6 +9,7 @@
 #include "DIAG.H"
 #include "OPTIONS.H"
 #include "TYPES.H"
+#include "DEBUGEXP.H"
 #ifdef BCC
 #include "COMPILER.H"
 #endif
@@ -41,18 +42,16 @@ static void near pascal MOVE_OFFSET(EXPR address, EXPR index)
     EXPR left, right, added;
     int number;
 
-    for (;;) {
-        if (address->op != EOP_ADDR)
-            return;
-        if (address->left.expr->op != EOP_SYMBOL && address->left.expr->op != EOP_PARAM)
-            return;
-        op = index->op;
-        if (op == EOP_ADD) {
-            MOVE_OFFSET(address, index->left.expr);
-            index = index->right.expr;
-            continue;
-        }
-        break;
+again:
+    if (address->op != EOP_ADDR)
+        return;
+    if (address->left.expr->op != EOP_SYMBOL && address->left.expr->op != EOP_PARAM)
+        return;
+    op = index->op;
+    if (op == EOP_ADD) {
+        MOVE_OFFSET(address, index->left.expr);
+        index = index->right.expr;
+        goto again;
     }
     if (op != EOP_MUL && op != EOP_SHL)
         return;
@@ -179,10 +178,13 @@ EXPR far pascal FOLD_CONSTANTS(EXPR node)
         if (!(KIND_FLAGS[node->kind] & KF_UNSIGNED)) {
             number = MULTIPLY_CHECKED(number, other);
             asm jo product_overflow;
-            break;
+            goto product_done;                  /* match: a jump in the IDE that no else or break gives */
         product_overflow:
             REPORT_OVERFLOW();
             number = 1;
+            break;
+        product_done:
+            ;
         } else
             number *= other;
         break;
@@ -288,9 +290,9 @@ EXPR far pascal FOLD_CONSTANTS(EXPR node)
 /* the operands first, then the node. The node that comes back can be another one. */
 EXPR far pascal SIMPLIFY_EXPRESSION(EXPR node)
 {
+    register int op;
     EXPR left, right, inner;
     TYPE type;
-    register int op;
     register int bits;
 
     if (_SP < STACK_LIMIT)
@@ -321,8 +323,13 @@ again:
             if (symbol->storage == SC_KNOWN_CONST && !UNEVALUATED) {
                 TYPE enum_type = symbol->type;
 
-                symbol->flags |= SYMF_USED;
-                symbol->next_of_name->flags |= SYMF_USED;
+#ifdef IDE
+                if (COMPILER_USE != USE_EXPRESSION)
+#endif
+                {
+                    symbol->flags |= SYMF_USED;
+                    symbol->next_of_name->flags |= SYMF_USED;
+                }
                 node = MAKE_INT_CONSTANT(enum_type, *(long far *) &symbol->value);
                 node->flags |= symbol->flags & (TA_CONST | TA_VOLATILE);
             }
@@ -671,6 +678,17 @@ static void near pascal SET_NEAR_TYPE(EXPR pointer, TYPE type)
         pointer->type = type;
         pointer->kind = type->kind;
         switch (pointer->op) {
+        case EOP_SYMBOL:
+        case EOP_CONST:
+        case EOP_REAL_CONST:
+        case EOP_REGISTER:
+        case EOP_PARAM:
+        case EOP_AUTO:
+        case EOP_ELLIPSIS:
+        case EOP_DEREF:
+        case EOP_ADDR:
+        case EOP_BITFIELD:
+            break;
         case EOP_CAST:
             if (pointer->left.expr->kind == TK_NEAR_PTR) {
                 *pointer = *pointer->left.expr;
@@ -684,17 +702,6 @@ static void near pascal SET_NEAR_TYPE(EXPR pointer, TYPE type)
         case EOP_COMMA:
             SET_NEAR_TYPE(pointer->right.expr, type);
             break;
-        case EOP_SYMBOL:
-        case EOP_CONST:
-        case EOP_REAL_CONST:
-        case EOP_REGISTER:
-        case EOP_PARAM:
-        case EOP_AUTO:
-        case EOP_ELLIPSIS:
-        case EOP_DEREF:
-        case EOP_ADDR:
-        case EOP_BITFIELD:
-            break;
         }
     }
 }
@@ -704,6 +711,10 @@ EXPR far pascal MAKE_POINTER_NEAR(EXPR pointer)
 {
     register int segment;
 
+#ifdef IDE
+    if (COMPILER_USE == USE_EXPRESSION)
+        return pointer;
+#endif
     if (DATA_IS_FAR)
         return pointer;
     segment = POINTER_SEGMENT(pointer);

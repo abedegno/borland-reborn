@@ -33,6 +33,7 @@ EXPR far pascal BUILD_CPP_CALL(EXPR function, EXPR arguments)
     SYMBOL symbol;
     TYPE type;
     EXPR result;
+    unsigned flags;
     int is_intrinsic, is_member;
     struct CallState saved;
 
@@ -268,22 +269,16 @@ again:
             }
             function = MAKE_NAME_NODE(EOP_SYMBOL, symbol);
             result = MAKE_NODE(EOP_CALL, type, function, arguments);
-            {
-                unsigned flags = AS_MEMBER(symbol)->flags;
-
-                if ((flags & FNF_INLINE) && !(flags & FNF_EXPANDS))
-                    NEED_FUNCTION(symbol);
-            }
+            flags = AS_MEMBER(symbol)->flags;
+            if ((flags & FNF_INLINE) && !(flags & FNF_EXPANDS))
+                NEED_FUNCTION(symbol);
         }
     } else {
         if (symbol) {
-            unsigned flags;
-
             if (symbol->storage == SC_MEMBER)
                 flags = AS_MEMBER(symbol)->flags;
             else
                 flags = AS_FUNCTION(symbol)->flags;
-
             if ((flags & FNF_INLINE) && !(flags & FNF_EXPANDS))
                 NEED_FUNCTION(symbol);
         }

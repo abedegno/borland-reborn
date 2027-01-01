@@ -121,7 +121,7 @@ extern NAME MAIN_NAME;
 extern TYPE VOID_FAR_POINTER, VOID_NEAR_POINTER;
 
 #ifdef IDE
-void far pascal PARSE_DEBUGGED_NAME(int global);        /* the same for an expression that the debugger reads */
+void far pascal PARSE_DEBUG_QUALIFIED_NAME(int global);        /* the same for an expression that the debugger reads */
 #endif
 
 struct ClassState CLASS_STATE;
@@ -162,7 +162,7 @@ void far pascal PARSE_QUALIFIED_NAME(int global)
         return;
 #ifdef IDE
     if (COMPILER_USE == USE_EXPRESSION) {
-        PARSE_DEBUGGED_NAME(global);
+        PARSE_DEBUG_QUALIFIED_NAME(global);
         return;
     }
 #endif

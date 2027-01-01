@@ -1,11 +1,24 @@
 /* segment: 6 at 0702 */
 /* in BCC: in TYPES.C */
-/* in the IDE: 157 at 0000 */
+/* in the IDE: in TYPES.C */
 /* TYPEREC.C: making the records of types */
 #define TYPEREC_C
 #include "TREES.H"
 #include "CPP.H"
+#include "INPUT.H"
 #include "TYPEPOOL.H"
+
+#ifdef IDE
+/* a type that an expression of the debugger makes is forgotten with the expression */
+#include "DEBUGEXP.H"
+#define TYPE_ALLOC(type, size) \
+    if (COMPILER_USE == USE_EXPRESSION) \
+        type = EXPRESSION_ALLOC(size); \
+    else \
+        type = KEEP_ALLOC(size, KEEP_TYPE)
+#else
+#define TYPE_ALLOC(type, size) type = KEEP_ALLOC(size, KEEP_TYPE)
+#endif
 
 /* what a kind of type is */
 byte KIND_FLAGS[] = {
@@ -82,7 +95,7 @@ TYPE far pascal NEW_ARRAY_TYPE(long count, TYPE element, int huge_array)
             REPORT_ERROR(MSG_ARRAY_TOO_LARGE);
     } else if ((unsigned long) (size * count) > 0xFFFFL)
         REPORT_ERROR(MSG_ARRAY_TOO_LARGE);
-    type = KEEP_ALLOC(RECORD_SIZES[TK_ARRAY], KEEP_TYPE);
+    TYPE_ALLOC(type, RECORD_SIZES[TK_ARRAY]);
     type->kind = TK_ARRAY;
     type->target = element;
     type->more.count = count;
@@ -146,8 +159,9 @@ TYPE far pascal NEW_POINTER_TYPE(TYPE target, int kind, int qualifiers, char far
 
 TYPE far pascal NEW_ENUM_TYPE(void)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_ENUM], KEEP_TYPE);
+    TYPE type;
 
+    TYPE_ALLOC(type, RECORD_SIZES[TK_ENUM]);
     type->kind = TK_ENUM;
     AS_ENUM(type)->base = BASIC_TYPES[TK_INT];
     return type;
@@ -155,8 +169,9 @@ TYPE far pascal NEW_ENUM_TYPE(void)
 
 TYPE far pascal NEW_STRUCT_TYPE(unsigned flags)
 {
-    TYPE type = KEEP_ALLOC(RECORD_SIZES[TK_STRUCT], KEEP_TYPE);
+    TYPE type;
 
+    TYPE_ALLOC(type, RECORD_SIZES[TK_STRUCT]);
     type->kind = TK_STRUCT;
     AS_STRUCT(type)->flags = flags;
     return type;
