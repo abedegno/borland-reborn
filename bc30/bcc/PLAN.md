@@ -1,0 +1,37 @@
+# bc30/bcc: Borland C++ 3.0's BCC.EXE, the plan
+
+631,487 bytes, a program for Borland's DOS extender in 69 segments: 476 KB of code in 1,687 functions, and 42 KB of data. Nothing of it is
+source yet. What is known comes from [tools/survey.py](tools/survey.py), which takes half a minute:
+
+| Code | Bytes | Share | What it means |
+|---|---|---|---|
+| like a function of `CPP.EXE` 3.0 | 72,400 | 15% | the source is in [../cpp](../cpp); `BCC` has the same files in the same order, and more in some functions |
+| like a function of 2.0's `BCC`, 60% of the instructions or more | 106,400 | 22% | [2.0's source](../../bc20/bcc) can be taken over and changed |
+| like one of 2.0's, 45 to 60% | 74,700 | 16% | the same, with more work, and some of it may be chance |
+| like neither | 211,200 | 44% | to be written from the program, with 2.0's source as the guide to what it does |
+| small functions, not compared | 11,100 | 2% | |
+
+The survey compares instructions. A function can have a predecessor in 2.0 and be rewritten so far that it does not show: 2.0 kept its records
+in a heap with a swap file, and 3.0 reaches them with far pointers.
+
+## What the survey says about the parts
+
+- **Near `CPP`:** the start, the memory, files, expression parser, types, constants, options and declarators (segments 1, 2, 5, 18, 20, 27, 30, 31, 33, 36, 38, 48).
+  16 KB is equal down to the record fields. In functions that are all but equal the differences are addresses of variables, a few record fields that
+  stand 4 bytes further on, and places where the compiler does more. So **one source serves both**, with the differences under `#ifdef`.
+- **Near 2.0:** the back end. Statements in C (25), the switches, jumps, registers, frames, calls, code bytes, object file, assembler text and debug information
+  (41, 49 to 52, 54 to 63), precompiled headers (15) and the names of C++ (46).
+- **Like neither:** most of C++ (3, 23, 29, 39, 42, 44, 45), where templates are new; the built-in assembler (19), whose 2.0 version is assembler and is
+  not in the comparison; and 64 and 66 to 69, which stand behind the back end and are probably the new optimizations of `-O2`.
+
+## Order of work
+
+1. Let [../cpp/tools/match.py](../cpp/tools/match.py) compare with `BCC` too, and match the files that `CPP` has. They give the record layouts, the
+   addresses of the variables and the names of the functions that everything else calls. `CPP.EXE` has to stay byte-identical.
+2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
+3. The back end from 2.0's source, file by file. The parts are independent once the records of the code nodes are known.
+4. C++ and the statements.
+5. The new optimizations and the built-in assembler.
+6. The link, with what [../cpp](../cpp/README.md#how-borland-built-it) taught about entries, relocations and segment attributes.
+
+The IDE of 3.0 has the compiler in it, as 2.0's had, so most of this should serve it too.

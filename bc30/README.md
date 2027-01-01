@@ -90,6 +90,8 @@ fifth and a quarter of the C library's modules are the same as in 2.0, and all o
 
 ## What is known about the big programs
 
+- **`BCC` was compared function by function** with `CPP` 3.0 and with 2.0's `BCC`: 15% of its code is like the first and 38% like the second.
+  [bcc/PLAN.md](bcc/PLAN.md) has the numbers and the order of work.
 - `BCC`, `CPP`, `TLINK`, `MAKE`, `BC` and `TASMX` run in 16-bit protected mode. They are segmented (NE) files with
   a stub of Borland's, and get their memory from the DPMI host `DPMI16BI.OVL`. `MAKER` is the `MAKE` for real mode.
 - All but `TLINK` and `TASMX` have code for the 80286 in them (`push` of constants, `leave`), which 2.0's programs do not have.
