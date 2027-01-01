@@ -1,5 +1,5 @@
 /* in BCC: 59 at 0C03 */
-/* opts: -d -O-g */
+/* opts: -d */
 /* BLKLAYOT.C: the last stage of the code of a function. Its bytes (for -S its text) are kept in pieces, each with one jump at most
    and that at its end, so a jump can become shorter without a change in the pieces. Jumps are long at first; when the function is
    complete, those that do not go far become short, and everything goes to the output. */
@@ -258,13 +258,14 @@ static void near pascal WRITE_ASM_LISTING(void)
 /* the function as bytes and relocations of the object file */
 static void near pascal WRITE_OBJECT_CODE(void)
 {
-    register unsigned fixup, fragment;
+    register unsigned fixup;
+    register struct Fragment near *fragment;
     unsigned first_mark;
 
     first_mark = 1;
-    fragment = FIRST_FRAGMENT;
+    fragment = (struct Fragment near *) FIRST_FRAGMENT;
     SEGMENT(SELECTED_SEGMENT, size) = FRAGMENT(FIRST_FRAGMENT, start);
-    for (; fragment; fragment = FRAGMENT(fragment, next)) {
+    for (; fragment; fragment = (struct Fragment near *) FRAGMENT(fragment, next)) {
         unsigned jump;
         int displacement;
         unsigned left, chunk, fixup_count, done, place, size;
@@ -358,13 +359,14 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
 {
     char changed, failed;
     unsigned start, saved;
-    unsigned fragment, jump;
+    struct Fragment near *fragment;
+    unsigned jump;
 
     CLOSE_CODE_FRAGMENT();
     do {
         saved = 0;
         changed = failed = 0;
-        for (fragment = FIRST_FRAGMENT; fragment; fragment = FRAGMENT(fragment, next)) {
+        for (fragment = (struct Fragment near *) FIRST_FRAGMENT; fragment; fragment = (struct Fragment near *) FRAGMENT(fragment, next)) {
             unsigned target, size;
             int displacement;
 
@@ -392,10 +394,11 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
                 FRAGMENT(fragment, jump) |= JUMP_SHORT;
                 if (OPTION_DEBUG) {
                     /* what lies behind it moves */
-                    unsigned range, end;
+                    struct LiveRange near *range;
+                    unsigned end;
 
                     end = FRAGMENT(fragment, start) + FRAGMENT(fragment, size);
-                    for (range = 0; range < REGISTER_DATA.used; range += sizeof(struct LiveRange)) {
+                    for (range = 0; (unsigned) range < REGISTER_DATA.used; range++) {
                         if (LIVE_RANGE(range, first) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
                             LIVE_RANGE(range, first) -= size;
                         if (LIVE_RANGE(range, last) + FRAGMENT(FIRST_FRAGMENT, start) >= end)
@@ -408,7 +411,7 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
                 failed = 1;
         }
     } while (changed && failed);
-    for (fragment = FIRST_FRAGMENT; fragment; fragment = FRAGMENT(fragment, next))
+    for (fragment = (struct Fragment near *) FIRST_FRAGMENT; fragment; fragment = (struct Fragment near *) FRAGMENT(fragment, next))
         if (FRAGMENT(fragment, line_count)) {
             unsigned count, line;
 

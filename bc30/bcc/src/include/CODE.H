@@ -92,6 +92,8 @@ struct Value {
     unsigned low, high;
 };
 
+typedef struct Block near *BLOCK_PLACE;      /* where a block is in BLOCKS */
+
 /* Blocks: pieces of code without a jump or a label inside, and what begins and ends a scope. A block has its parts at the same
    offset in three segments. */
 extern struct Table BLOCKS, BLOCK_DATA, BLOCK_INFOS;
@@ -385,9 +387,9 @@ void far pascal sub_69_159A(void);
 void far pascal RESOLVE_JUMP_TARGETS(void);
 void far pascal IMPROVE_JUMPS(void);
 void far pascal IMPROVE_SWITCH_CASES(void);
-int far pascal IS_BLOCK_EMPTY(unsigned block);
+int far pascal IS_BLOCK_EMPTY(BLOCK_PLACE block);
 int far pascal INVERT_JUMP_CONDITION(unsigned jump);
-void far pascal UNLINK_BLOCK(unsigned block);
+void far pascal UNLINK_BLOCK(BLOCK_PLACE block);
 /* takes away an operation whose value is not used, and its operands; 1 when it is gone (69:041C) */
 int far pascal sub_69_041C(unsigned operation);
 extern int FLAG_9490;                   /* for it: how far it goes with OP_SELECT */

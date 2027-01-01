@@ -39,7 +39,7 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
    - How to work: a line `in BCC: SEGMENT at OFFSET` in the source, `#ifdef BCC` for the differences, and `cpp/tools/match.py --bcc FILE --plain --dis all`.
      `--update --parts` records the names of the functions that are equal.
 2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
-3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 30 files, 109 KB, 428 of 430 functions equal.
+3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 32 files, 107 KB, all but two of 430 functions equal.
    - Open: `SPLIT_COMMON_TAIL` in `CROSSJMP` (52:0CA1) and `FREE_FPU_REGISTERS` in `SAVEREGS` (55:1B30). Comments in the sources say what differs.
    - `src/include/CODE.H` has the records (operations, blocks, variables, registers) and the accessors, `OPCODE.H` the numbers of the operations, `OUTPUT.H`
      segments, source files and what writes the object file or the assembler text, `OPERAND.H` the operands of an instruction.

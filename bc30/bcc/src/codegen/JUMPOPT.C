@@ -1,21 +1,20 @@
 /* in BCC: 50 at 0000 */
-/* opts: -O-g */
 /* JUMPOPT.C: makes the jumps between the blocks better. First every jump is led to a block that does something and the labels go
    away; BLOCK_EXTRA(block, references) counts the jumps to a block from then on. Then jumps to jumps, jumps to the next block,
    jumps over jumps and blocks that nothing reaches are taken away until nothing changes any more. */
 #include "CODE.H"
 #include "OPTIONS.H"
 
-static unsigned near pascal FIND_REAL_TARGET(unsigned block);
-static int near pascal IS_JUMP_ONLY_BLOCK(unsigned block);
-static int near pascal JUMPS_TO_NOTHING(unsigned block);
-static int near pascal JUMPS_OVER_NOTHING(unsigned block);
-static void near pascal REMOVE_USELESS_JUMP(unsigned block, unsigned target);
-static void near pascal RETARGET_JUMP(unsigned block, unsigned target);
-static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned jumper, unsigned target);
-static void near pascal MERGE_JUMP_OVER_JUMP(unsigned first, unsigned second);
-static unsigned near pascal NEXT_CODE_BLOCK(unsigned block);
-static unsigned near pascal PREVIOUS_CODE_BLOCK(unsigned block);
+static BLOCK_PLACE near pascal FIND_REAL_TARGET(BLOCK_PLACE block);
+static int near pascal IS_JUMP_ONLY_BLOCK(BLOCK_PLACE block);
+static int near pascal JUMPS_TO_NOTHING(BLOCK_PLACE block);
+static int near pascal JUMPS_OVER_NOTHING(BLOCK_PLACE block);
+static void near pascal REMOVE_USELESS_JUMP(BLOCK_PLACE block, BLOCK_PLACE target);
+static void near pascal RETARGET_JUMP(BLOCK_PLACE block, BLOCK_PLACE target);
+static void near pascal MOVE_TARGET_AFTER_JUMP(BLOCK_PLACE jumper, BLOCK_PLACE target);
+static void near pascal MERGE_JUMP_OVER_JUMP(BLOCK_PLACE first, BLOCK_PLACE second);
+static BLOCK_PLACE near pascal NEXT_CODE_BLOCK(BLOCK_PLACE block);
+static BLOCK_PLACE near pascal PREVIOUS_CODE_BLOCK(BLOCK_PLACE block);
 
 static int JUMPS_CHANGED;
 static int KEEP_LABELS;                 /* always 0 */
@@ -28,30 +27,30 @@ static char OPPOSITE_JUMPS[] = {
 /* leads all jumps and cases to blocks with code, and takes the labels away */
 void far pascal RESOLVE_JUMP_TARGETS(void)
 {
-    register unsigned block, next;
+    register BLOCK_PLACE block, next;
     struct SwitchCase far *member;
 
     if (!(OPTIMIZE_JUMPS || GLOBAL_SUBEXPRESSIONS || COMPACT_LOOPS || INDUCTION_VARIABLES || SUPPRESS_RELOADS))
         return;
-    for (block = CODE_FUNCTION.first_block; block; block = BLOCK(block, next))
+    for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = (BLOCK_PLACE) BLOCK(block, next))
         BLOCK_EXTRA(block, references) = 0;
-    for (block = SWITCH_TABLES; block; block = BLOCK(block, next))
+    for (block = (BLOCK_PLACE) SWITCH_TABLES; block; block = (BLOCK_PLACE) BLOCK(block, next))
         if (BLOCK(block, target))
             BLOCK_EXTRA(BLOCK(block, target), references) = 0x7FFF;
-    for (block = CODE_FUNCTION.first_block; block; block = next) {
-        next = BLOCK(block, next);
+    for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = next) {
+        next = (BLOCK_PLACE) BLOCK(block, next);
         switch (BLOCK(block, kind)) {
         case BLOCK_CODE:
             if (BLOCK(block, jump)) {
-                BLOCK(block, target) = FIND_REAL_TARGET(BLOCK(block, target));
+                BLOCK(block, target) = (unsigned) FIND_REAL_TARGET((BLOCK_PLACE) BLOCK(block, target));
                 BLOCK_EXTRA(BLOCK(block, target), references)++;
             }
             break;
         case BLOCK_SWITCH:
-            BLOCK(block, target) = FIND_REAL_TARGET(BLOCK(block, target));
+            BLOCK(block, target) = (unsigned) FIND_REAL_TARGET((BLOCK_PLACE) BLOCK(block, target));
             BLOCK_EXTRA(BLOCK(block, target), references)++;
             for (member = BLOCK_EXTRA(block, data); member; member = member->next) {
-                member->target = FIND_REAL_TARGET(member->target);
+                member->target = (unsigned) FIND_REAL_TARGET((BLOCK_PLACE) member->target);
                 BLOCK_EXTRA(member->target, references)++;
             }
             break;
@@ -62,8 +61,8 @@ void far pascal RESOLVE_JUMP_TARGETS(void)
             BLOCK_EXTRA(block, references) = 0x7FFF;
         }
     }
-    for (block = CODE_FUNCTION.first_block; block; block = next) {
-        next = BLOCK(block, next);
+    for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = next) {
+        next = (BLOCK_PLACE) BLOCK(block, next);
         if (BLOCK(block, kind) == BLOCK_LABEL) {
             if (KEEP_LABELS)
                 return;
@@ -78,37 +77,37 @@ void far pascal RESOLVE_JUMP_TARGETS(void)
                 BLOCK(BLOCK(block, previous), next) = BLOCK(block, next);
             else
                 CODE_FUNCTION.first_block = BLOCK(block, next);
-            TABLE_FREE(&BLOCKS, block);
-            TABLE_FREE(&BLOCK_DATA, block);
-            TABLE_FREE(&BLOCK_INFOS, block);
+            TABLE_FREE(&BLOCKS, (unsigned) block);
+            TABLE_FREE(&BLOCK_DATA, (unsigned) block);
+            TABLE_FREE(&BLOCK_INFOS, (unsigned) block);
         }
     }
 }
 
 void far pascal IMPROVE_JUMPS(void)
 {
-    register unsigned block, follower;
-    unsigned next;
+    register BLOCK_PLACE block, follower;
+    BLOCK_PLACE next;
 
     if (!OPTIMIZE_JUMPS)
         return;
     do {
         JUMPS_CHANGED = 0;
-        for (block = CODE_FUNCTION.first_block; block; block = next) {
+        for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = next) {
             CHECK_CTRL_BREAK();
-            next = BLOCK(block, next);
+            next = (BLOCK_PLACE) BLOCK(block, next);
             while (JUMPS_TO_NOTHING(block))
-                RETARGET_JUMP(block, BLOCK(BLOCK(block, target), next));
+                RETARGET_JUMP(block, (BLOCK_PLACE) BLOCK(BLOCK(block, target), next));
             while (JUMPS_OVER_NOTHING(block))
-                REMOVE_USELESS_JUMP(block, BLOCK(block, target));
+                REMOVE_USELESS_JUMP(block, (BLOCK_PLACE) BLOCK(block, target));
             if ((BLOCK(block, kind) == BLOCK_CODE || BLOCK(block, kind) == BLOCK_SWITCH) &&
-                BLOCK(block, jump) && IS_JUMP_ONLY_BLOCK(BLOCK(block, target)) && !(BLOCK(block, flags) & BLOCKF_JUMP_FIXED))
-                RETARGET_JUMP(block, BLOCK(BLOCK(block, target), target));
+                BLOCK(block, jump) && IS_JUMP_ONLY_BLOCK((BLOCK_PLACE) BLOCK(block, target)) && !(BLOCK(block, flags) & BLOCKF_JUMP_FIXED))
+                RETARGET_JUMP(block, (BLOCK_PLACE) BLOCK(BLOCK(block, target), target));
             follower = NEXT_CODE_BLOCK(block);
             if (BLOCK(block, jump) == JUMP_JMP && !(BLOCK(block, flags) & BLOCKF_JUMP_FIXED))
                 while (follower && !BLOCK_EXTRA(follower, references)) {
                     UNLINK_BLOCK(follower);
-                    next = BLOCK(block, next);
+                    next = (BLOCK_PLACE) BLOCK(block, next);
                     follower = NEXT_CODE_BLOCK(block);
                 }
             switch (BLOCK(block, kind)) {
@@ -118,7 +117,7 @@ void far pascal IMPROVE_JUMPS(void)
                     if (!BLOCK(block, count) && BLOCK(block, kind) == BLOCK_CODE && !BLOCK_EXTRA(block, references))
                         UNLINK_BLOCK(block);
                     else if (BLOCK(block, kind) != BLOCK_ASM && follower && BLOCK(follower, kind) == BLOCK_CODE &&
-                             IS_BLOCK_EMPTY(follower) && BLOCK(follower, target) != follower && BLOCK(follower, jump) == JUMP_JMP) {
+                             IS_BLOCK_EMPTY(follower) && BLOCK(follower, target) != (unsigned) follower && BLOCK(follower, jump) == JUMP_JMP) {
                         BLOCK(block, jump) = JUMP_JMP;
                         BLOCK(block, flags) |= BLOCK(follower, flags) & BLOCKF_JUMP_FIXED;
                         BLOCK(block, target) = BLOCK(follower, target);
@@ -129,7 +128,7 @@ void far pascal IMPROVE_JUMPS(void)
                 }
                 if (BLOCK(block, flags) & BLOCKF_JUMP_FIXED)
                     break;
-                if (follower && BLOCK(block, target) == follower) {
+                if (follower && BLOCK(block, target) == (unsigned) follower) {
                     BLOCK_EXTRA(follower, references)--;
                     BLOCK(block, jump) = JUMP_NONE;
                     BLOCK(block, target) = 0;
@@ -137,12 +136,12 @@ void far pascal IMPROVE_JUMPS(void)
                     break;
                 }
                 if (BLOCK(block, jump) == JUMP_JMP) {
-                    follower = BLOCK(block, target);
+                    follower = (BLOCK_PLACE) BLOCK(block, target);
                     if (BLOCK_EXTRA(follower, references) == 1)
                         MOVE_TARGET_AFTER_JUMP(block, follower);
                 } else if (follower && BLOCK(follower, jump) == JUMP_JMP && IS_BLOCK_EMPTY(follower)) {
                     MERGE_JUMP_OVER_JUMP(block, follower);
-                    next = BLOCK(block, next);
+                    next = (BLOCK_PLACE) BLOCK(block, next);
                 }
             }
         }
@@ -152,29 +151,29 @@ void far pascal IMPROVE_JUMPS(void)
 /* cases that lead to a jump, or to where the switch goes without a case */
 void far pascal IMPROVE_SWITCH_CASES(void)
 {
-    register unsigned block, target;
-    unsigned next;
+    register BLOCK_PLACE block, target;
+    BLOCK_PLACE next;
     struct SwitchCase far *member, far *following, far *previous;
 
     if (!OPTIMIZE_JUMPS)
         return;
     do {
         JUMPS_CHANGED = 0;
-        for (block = CODE_FUNCTION.first_block; block; block = next) {
+        for (block = (BLOCK_PLACE) CODE_FUNCTION.first_block; block; block = next) {
             CHECK_CTRL_BREAK();
-            next = BLOCK(block, next);
+            next = (BLOCK_PLACE) BLOCK(block, next);
             if (BLOCK(block, kind) == BLOCK_SWITCH) {
                 previous = 0;
                 for (member = BLOCK_EXTRA(block, data); member; member = member->next) {
-                    target = member->target;
+                    target = (BLOCK_PLACE) member->target;
                     if (IS_JUMP_ONLY_BLOCK(target)) {
                         BLOCK_EXTRA(target, references)--;
                         member->target = BLOCK(target, target);
                         BLOCK_EXTRA(member->target, references)++;
-                        target = member->target;
+                        target = (BLOCK_PLACE) member->target;
                         JUMPS_CHANGED = 1;
                     }
-                    if (BLOCK(block, target) == target) {
+                    if (BLOCK(block, target) == (unsigned) target) {
                         BLOCK_EXTRA(target, references)--;
                         if (previous)
                             previous->next = member->next;
@@ -196,17 +195,17 @@ void far pascal IMPROVE_SWITCH_CASES(void)
 }
 
 /* whether a block does nothing but jump to another one */
-static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned block)
+static int near pascal IS_JUMP_ONLY_BLOCK(register BLOCK_PLACE block)
 {
     if (block && BLOCK(block, kind) == BLOCK_CODE && BLOCK(block, jump) == JUMP_JMP && IS_BLOCK_EMPTY(block) &&
-        BLOCK(block, target) != block)
+        BLOCK(block, target) != (unsigned) block)
         return 1;
     else
         return 0;
 }
 
 /* whether a block makes no instructions, but for its jump */
-int far pascal IS_BLOCK_EMPTY(register unsigned block)
+int far pascal IS_BLOCK_EMPTY(register BLOCK_PLACE block)
 {
     unsigned only, op, count;
     struct Operation near *known;
@@ -233,11 +232,11 @@ int far pascal IS_BLOCK_EMPTY(register unsigned block)
 }
 
 /* whether a block jumps to one that has no code, so that the jump can go to the block after it */
-static int near pascal JUMPS_TO_NOTHING(register unsigned block)
+static int near pascal JUMPS_TO_NOTHING(register BLOCK_PLACE block)
 {
     if (!block || !BLOCK(block, jump))
         return 0;
-    block = BLOCK(block, target);
+    block = (BLOCK_PLACE) BLOCK(block, target);
     if (BLOCK(block, kind) == BLOCK_SCOPE_ENTRY || BLOCK(block, kind) == BLOCK_SCOPE_EXIT)
         return 1;
     if (BLOCK(block, kind) == BLOCK_CODE && IS_BLOCK_EMPTY(block) && !BLOCK(block, jump) && BLOCK(block, next))
@@ -247,43 +246,43 @@ static int near pascal JUMPS_TO_NOTHING(register unsigned block)
 }
 
 /* the first block from this one on that does something */
-static unsigned near pascal FIND_REAL_TARGET(register unsigned block)
+static BLOCK_PLACE near pascal FIND_REAL_TARGET(register BLOCK_PLACE block)
 {
-    for (; block; block = BLOCK(block, next)) {
+    for (; block; block = (BLOCK_PLACE) BLOCK(block, next)) {
         if (BLOCK(block, kind) == BLOCK_LABEL || BLOCK(block, kind) == BLOCK_SCOPE_ENTRY || BLOCK(block, kind) == BLOCK_SCOPE_EXIT)
             continue;
         if (BLOCK(block, kind) != BLOCK_CODE || BLOCK(block, jump) || !IS_BLOCK_EMPTY(block))
             break;
     }
     if (!block)
-        block = CODE_FUNCTION.last_block;
+        block = (BLOCK_PLACE) CODE_FUNCTION.last_block;
     BLOCK_EXTRA(block, references)++;
     BLOCK(block, flags) |= BLOCKF_REGS_UNKNOWN;
     return block;
 }
 
-static void near pascal ADD_REFERENCE(register unsigned block)
+static void near pascal ADD_REFERENCE(register BLOCK_PLACE block)
 {
-    register unsigned target = BLOCK(block, target);
+    register BLOCK_PLACE target = (BLOCK_PLACE) BLOCK(block, target);
 
     BLOCK_EXTRA(target, references)++;
 }
 
-static void near pascal DROP_REFERENCE(register unsigned block)
+static void near pascal DROP_REFERENCE(register BLOCK_PLACE block)
 {
     BLOCK_EXTRA(BLOCK(block, target), references)--;
 }
 
 /* Only the block JUMPER jumps to TARGET, and nothing runs into it from above. So TARGET, and what follows it up to the next jump,
    goes behind JUMPER. When that is JUMPER itself, it is a loop that nothing reaches. */
-static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned jumper, register unsigned target)
+static void near pascal MOVE_TARGET_AFTER_JUMP(BLOCK_PLACE jumper, register BLOCK_PLACE target)
 {
-    unsigned last, previous, after, next;
+    BLOCK_PLACE last, previous, after, next;
 
     previous = PREVIOUS_CODE_BLOCK(target);
     if (!previous || BLOCK(previous, jump) != JUMP_JMP)
         return;
-    for (last = BLOCK(target, next); last; last = BLOCK(last, next)) {
+    for (last = (BLOCK_PLACE) BLOCK(target, next); last; last = (BLOCK_PLACE) BLOCK(last, next)) {
         if (BLOCK_EXTRA(last, references))
             return;
         if (BLOCK(last, jump) == JUMP_JMP)
@@ -302,30 +301,30 @@ static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned jumper, register unsigne
             target = last;
         }
     else {
-        after = BLOCK(jumper, next);
-        next = BLOCK(last, next);
-        previous = BLOCK(target, previous);
-        BLOCK(previous, next) = next;
+        after = (BLOCK_PLACE) BLOCK(jumper, next);
+        next = (BLOCK_PLACE) BLOCK(last, next);
+        previous = (BLOCK_PLACE) BLOCK(target, previous);
+        BLOCK(previous, next) = (unsigned) next;
         if (next)
-            BLOCK(next, previous) = previous;
-        BLOCK(last, next) = after;
-        BLOCK(after, previous) = last;
-        BLOCK(jumper, next) = target;
-        BLOCK(target, previous) = jumper;
+            BLOCK(next, previous) = (unsigned) previous;
+        BLOCK(last, next) = (unsigned) after;
+        BLOCK(after, previous) = (unsigned) last;
+        BLOCK(jumper, next) = (unsigned) target;
+        BLOCK(target, previous) = (unsigned) jumper;
         BLOCK(jumper, jump) = JUMP_NONE;
         BLOCK(jumper, target) = 0;
     }
 }
 
 /* a jump on a condition over a block that only jumps becomes one jump on the opposite condition */
-static void near pascal MERGE_JUMP_OVER_JUMP(register unsigned first, register unsigned second)
+static void near pascal MERGE_JUMP_OVER_JUMP(register BLOCK_PLACE first, register BLOCK_PLACE second)
 {
-    unsigned after;
+    BLOCK_PLACE after;
 
     if (SWITCH_TABLES)
         return;
     after = NEXT_CODE_BLOCK(second);
-    if (!after || BLOCK(first, target) != after)
+    if (!after || BLOCK(first, target) != (unsigned) after)
         return;
     BLOCK_EXTRA(after, references)--;
     BLOCK(first, target) = BLOCK(second, target);
@@ -340,22 +339,22 @@ int far pascal INVERT_JUMP_CONDITION(register unsigned jump)
     return OPPOSITE_JUMPS[jump];
 }
 
-static void near pascal RETARGET_JUMP(register unsigned block, unsigned target)
+static void near pascal RETARGET_JUMP(register BLOCK_PLACE block, BLOCK_PLACE target)
 {
     DROP_REFERENCE(block);
-    BLOCK(block, target) = target;
+    BLOCK(block, target) = (unsigned) target;
     ADD_REFERENCE(block);
     JUMPS_CHANGED = 1;
 }
 
 /* whether only empty blocks are between a jump on a condition and its target */
-static int near pascal JUMPS_OVER_NOTHING(register unsigned block)
+static int near pascal JUMPS_OVER_NOTHING(register BLOCK_PLACE block)
 {
-    register unsigned follower;
+    register BLOCK_PLACE follower;
 
     if (!block || BLOCK(block, jump) < JUMP_JL || BLOCK(block, jump) > JUMP_JNE)
         return 0;
-    follower = BLOCK(block, next);
+    follower = (BLOCK_PLACE) BLOCK(block, next);
     for (;;) {
         if (!follower || BLOCK(follower, jump))
             return 0;
@@ -364,12 +363,12 @@ static int near pascal JUMPS_OVER_NOTHING(register unsigned block)
                 return 1;
         } else
             return 0;
-        follower = BLOCK(follower, next);
+        follower = (BLOCK_PLACE) BLOCK(follower, next);
     }
 }
 
 /* takes away the jump at the end of a block, and its compare */
-static void near pascal REMOVE_USELESS_JUMP(register unsigned block, unsigned target)
+static void near pascal REMOVE_USELESS_JUMP(register BLOCK_PLACE block, BLOCK_PLACE target)
 {
     register unsigned op;
 
@@ -386,11 +385,11 @@ static void near pascal REMOVE_USELESS_JUMP(register unsigned block, unsigned ta
 }
 
 /* takes a block out of the function */
-void far pascal UNLINK_BLOCK(register unsigned block)
+void far pascal UNLINK_BLOCK(register BLOCK_PLACE block)
 {
-    if (block == CODE_FUNCTION.first_block)
+    if ((unsigned) block == CODE_FUNCTION.first_block)
         CODE_FUNCTION.first_block = BLOCK(block, next);
-    if (block == CODE_FUNCTION.last_block)
+    if ((unsigned) block == CODE_FUNCTION.last_block)
         CODE_FUNCTION.last_block = BLOCK(block, previous);
     if (IS_JUMP_ONLY_BLOCK(block))
         DROP_REFERENCE(block);
@@ -402,10 +401,10 @@ void far pascal UNLINK_BLOCK(register unsigned block)
 }
 
 /* the next block that does not begin or end a scope, or 0 */
-static unsigned near pascal NEXT_CODE_BLOCK(register unsigned block)
+static BLOCK_PLACE near pascal NEXT_CODE_BLOCK(register BLOCK_PLACE block)
 {
     for (;;) {
-        block = BLOCK(block, next);
+        block = (BLOCK_PLACE) BLOCK(block, next);
         if (!block)
             return block;
         switch (BLOCK(block, kind)) {
@@ -419,10 +418,10 @@ static unsigned near pascal NEXT_CODE_BLOCK(register unsigned block)
 }
 
 /* the same backwards */
-static unsigned near pascal PREVIOUS_CODE_BLOCK(register unsigned block)
+static BLOCK_PLACE near pascal PREVIOUS_CODE_BLOCK(register BLOCK_PLACE block)
 {
     for (;;) {
-        block = BLOCK(block, previous);
+        block = (BLOCK_PLACE) BLOCK(block, previous);
         if (!block)
             return block;
         switch (BLOCK(block, kind)) {
