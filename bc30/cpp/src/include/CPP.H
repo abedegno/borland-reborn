@@ -53,7 +53,11 @@ extern byte SS_EQUALS_DS;
 
 extern byte OPERATOR_HAS_EFFECT[];
 
+#ifdef BCC
+#define STACK_LIMIT     0x985C
+#else
 #define STACK_LIMIT     0x3BDC          /* the lowest SP that the functions that call themselves accept */
+#endif
 
 /* memory that stays to the end of the file; the size goes in CX. In the compiler, which can write this memory to a file with
    precompiled headers, a byte before each record says what it is; it goes in AL. */

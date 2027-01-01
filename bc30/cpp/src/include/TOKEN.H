@@ -151,6 +151,12 @@ struct Token {
         unsigned length;                /* of a string */
         char real[10];
         char w0[17];
+        struct {                        /* of TOK_QUALIFIED_IDENT */
+            NAME name;
+            TYPE scope;                 /* the class before ::, or 0 */
+            SYMBOL symbol;
+            int kind;                   /* TOK_...: what the word is without the :: */
+        } qualified;
     } value;
 };
 
