@@ -106,12 +106,12 @@ struct MemberPtrType {
 
 struct Symbol {
     SYMBOL owner;                       /* 0h: of an enum constant, the symbol of the enum (probably) */
-    char w4[2];
+    int serial;                         /* 4h: in the order of ALL_SYMBOLS (probably) */
     unsigned flags;                     /* 6h: SYMF_... */
     int w8;
     NAME name;                          /* Ah */
     TYPE type;                          /* Eh */
-    char w12[4];
+    SYMBOL all_next;                    /* 12h: in ALL_SYMBOLS */
     int value;                          /* 16h: a number, or the offset in the stack or the segment */
 #ifdef BCC                              /* from w1A on everything is 4 bytes further on */
 #define uses segment

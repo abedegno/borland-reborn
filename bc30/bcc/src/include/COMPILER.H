@@ -58,7 +58,7 @@ struct Scope {
 };
 extern SCOPE GLOBAL_SCOPE;
 extern SYMBOL ALL_SYMBOLS;              /* those of the whole file, by NEXT_IN_FILE */
-#define NEXT_IN_FILE(symbol)    (*(SYMBOL far *) (symbol)->w12)
+#define NEXT_IN_FILE(symbol)    ((symbol)->all_next)
 SYMBOL far pascal FIND_SYMBOL(NAME name, byte space);
 SYMBOL far pascal FIND_IN_SCOPE(NAME name, byte space, SCOPE scope);
 extern SCOPE CURRENT_SCOPE;             /* 650A */

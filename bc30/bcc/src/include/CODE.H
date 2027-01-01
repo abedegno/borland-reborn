@@ -527,7 +527,7 @@ extern void (far pascal *LEAVE_DEBUG_SCOPE)(unsigned long position);            
 extern void (far pascal *EMIT_LOAD_DGROUP)(byte reg);                           /* 844A */
 extern void (far pascal *END_FUNCTION)(void);                                   /* 844E */
 void far pascal EMIT_LOCALS_DEBUG(void);              /* the variables for the debugger, in assembler text (2.0) */
-void far pascal sub_40_0137(SYMBOL symbol);     /* sets SYMF_ASSIGNED */
+void far pascal MARK_ASSIGNED(SYMBOL symbol);     /* sets SYMF_ASSIGNED */
 void far pascal SET_SYMBOL_OFFSET(SYMBOL symbol, int offset);         /* its place in the stack, in Symbol.value */
 
 /* EMITINSN.C: one instruction. Operands are registers, variables in the stack by their offset, operations and constants. */

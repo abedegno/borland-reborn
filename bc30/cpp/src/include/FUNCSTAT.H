@@ -19,7 +19,8 @@ struct FunctionState {
     void far *destructions;             /* 29h: what has to be destroyed at the end of the scope */
     char w2D[3];
     byte made_by_compiler;              /* 30h: it is not in the source, and messages do not name it */
-    char w31[6];
+    char w31[4];
+    unsigned initialized;               /* 35h: how many variables with a value came so far: a jump must not go past one */
 };
 #ifndef PARSVARS_C     /* defined in PARSVARS.C */
 extern struct FunctionState FUNCTION_STATE;

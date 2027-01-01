@@ -217,4 +217,16 @@ void far pascal OBJ_PUT_INSTRUCTION(int insn);
 
 void far pascal OUTPUT_CHAR(byte c);
 unsigned far *far pascal NEWHANDLE(unsigned size);
+/* the names of symbols in the object file, and the debug information (segments 40 and 41) */
+extern char CALL_KIND_LETTERS[];                                /* 2CA4 */
+int far pascal HAS_MANGLED_NAME(SYMBOL symbol);                 /* 40:0AB1 */
+void far pascal OBJ_PUT_SYMBOL_NAME(SYMBOL symbol);             /* 40:0B37 */
+void far pascal OBJ_PUT_SYMBOL_PLACE(SYMBOL symbol);            /* 41:0028 */
+void far pascal EMIT_MODULE_DEBUG(void);                        /* 41:0BE0 */
+void far pascal EMIT_PENDING_CLASSES(void);                     /* 41:106F */
+void far pascal EMIT_GLOBALS_DEBUG(void);                       /* 41:10E9 */
+int far pascal EMIT_METHOD_TYPE(SYMBOL symbol);                 /* 41:15FE: returns the number of the type */
+int far pascal EMIT_DEBUG_TYPE(TYPE type);                      /* 41:1A4F: the same */
+extern int NEXT_DEBUG_TYPE;                                     /* 7B5E: the number that the next type gets */
+
 #endif

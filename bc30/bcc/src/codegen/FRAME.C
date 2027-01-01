@@ -146,7 +146,7 @@ static void near pascal EMIT_PARAM_MOVES(void);
         EMIT_PARAM_MOVES(); \
     } \
     if (CODE_FUNCTION.flags & CF_FRAME) \
-        sub_40_0137(CODE_FUNCTION.symbol)
+        MARK_ASSIGNED(CODE_FUNCTION.symbol)
 
 static void near pascal EMIT_WINDOWS_PROLOGUE(void)
 {
