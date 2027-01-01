@@ -1,4 +1,6 @@
 /* in BCC: 55 at 1241 */
+/* in the IDE: 136 at 120B */
+/* opts in the IDE: -K -b- */
 /* SAVEREGS.C: the 8087. The first half makes operations: real arithmetic, comparisons, assignments, arguments, x++ and constants.
    The second half follows the stack of the 8087 while registers are chosen: it has eight places, and before a call the values on
    it go to variables of ten bytes, which are loaded again when their value is needed (HIST_FPU_SPILL, HIST_FPU_RELOAD). At the

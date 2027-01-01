@@ -1,4 +1,6 @@
 /* in BCC: 50 at 0000 */
+/* in the IDE: 130 at 138E */
+/* opts in the IDE: -K -b- */
 /* JUMPOPT.C: makes the jumps between the blocks better. First every jump is led to a block that does something and the labels go
    away; BLOCK_EXTRA(block, references) counts the jumps to a block from then on. Then jumps to jumps, jumps to the next block,
    jumps over jumps and blocks that nothing reaches are taken away until nothing changes any more. */

@@ -1,4 +1,6 @@
 /* in BCC: 53 at 190E */
+/* in the IDE: 133 at 1B91 */
+/* opts in the IDE: -K -b- */
 /* OUTINIT.C: makes the output ready: the tables that it needs, and the file, of code or of text */
 #include "CODE.H"
 #include "OUTPUT.H"

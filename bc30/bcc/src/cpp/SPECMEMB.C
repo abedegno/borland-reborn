@@ -1,4 +1,5 @@
 /* in BCC: 44 at 0000 */
+/* in the IDE: 173 at 0000 */
 /* opts: -b- */
 /* SPECMEMB.C: what constructors, destructors and assignments do for the bases and members of an object: the calls of the
    constructors, with the values that the program gives after :, the calls of the destructors, the pointers to the tables of virtual

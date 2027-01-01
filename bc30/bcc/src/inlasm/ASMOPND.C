@@ -1,4 +1,6 @@
 /* in BCC: 19 at 1FCF */
+/* in the IDE: 146 at 0000 */
+/* opts in the IDE: -K -b- -zCCODE8 */
 /* opts: -zCCODE8 */
 /* ASMOPND.C: what the built-in assembler (INLINASM.ASM) needs from the compiler. It knows nothing of C: it is given the text of an
    instruction, asks here what a name means, and gives back bytes and fixups.

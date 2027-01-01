@@ -1,4 +1,5 @@
 /* in BCC: 14 at 0000 */
+/* in the IDE: 161 at 0000 */
 /* opts: -d */
 /* ASMSTMT.C: the asm statement, one line or { ... }. Its text is not read as C: SCAN_ASM_TOKEN reads the characters itself and knows
    the words of an assembler. Each instruction is put together again as text in ASM_TEXT, with names of the program replaced by

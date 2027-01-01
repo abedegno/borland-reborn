@@ -1,4 +1,5 @@
 /* in BCC: 37 at 0000 */
+/* in the IDE: 165 at 0000 */
 /* opts: -b- */
 /* KEEPCONV.C: the addresses in the kept memory become numbers before it is written to a file of precompiled headers, and addresses
    again when it has been read. A byte before each record says what it is (KEEP_...). For each kind there is a function here that

@@ -1,4 +1,6 @@
 /* in BCC: 67 at 0000 */
+/* in the IDE: 127 at 0000 */
+/* opts in the IDE: -K -b- */
 /* FLOWLOOP.C: which blocks of a function follow which, and its loops; and -Ol: a loop that fills an array becomes one string
    instruction.
    FIND_LOOPS makes three things, one after the other:

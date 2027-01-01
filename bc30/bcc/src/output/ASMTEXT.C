@@ -1,4 +1,6 @@
 /* in BCC: 63 at 0000 */
+/* in the IDE: 144 at 0000 */
+/* opts in the IDE: -K -b- -d */
 /* ASMTEXT.C: the output as text for TASM (-S, -B): the start and the end of the file, instructions, and what else an object file
    would get from OMFWRITE.C and ASMCODE.C. ASMDATA.C has the segments and the data. */
 /* opts: -d */

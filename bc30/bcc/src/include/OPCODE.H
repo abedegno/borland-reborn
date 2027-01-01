@@ -158,70 +158,76 @@
 #define OP_LEA            0x99
 #define OP_LDS_ARG        0x9A  /* LDS for a helper (probably) */
 #define OP_LDS            0x9B
-#define OP_LES            0x9C
-#define OP_COPY_B         0x9D  /* a copy of the left operand in a register of its own */
-#define OP_COPY_W         0x9E
-#define OP_COPY_W_SAME    0x9F  /* the same; it may stay in the register of the operand */
-#define OP_XCHG           0xA0
-#define OP_MOV_B          0xA1  /* MOV left,right */
-#define OP_MOV_W          0xA2
-#define OP_MOV_D          0xA3
-#define OP_MOV_FLT        0xA4
-#define OP_MOV_DBL        0xA5
-#define OP_MOV_LDBL       0xA6
-#define OP_RETF           0xA7
-#define OP_RET            0xA8
-#define OP_IRET           0xA9
-#define OP_DW_ADDRESS     0xAA  /* a near address in the code */
-#define OP_DD_ADDRESS     0xAB  /* a far address in the code */
-#define OP_CLI            0xAC
-#define OP_STI            0xAD
-#define OP_LAHF           0xAE
-#define OP_SAHF           0xAF
-#define OP_ZERO_EXTEND    0xB0  /* a byte made a word with a high byte of 0 */
-#define OP_CBW            0xB1
-#define OP_CWD            0xB2
-#define OP_DROP_ARGS      0xB3  /* takes n bytes off the stack after a call */
-#define OP_ARGS_DROPPED   0xB4  /* the called function took n bytes off the stack */
-#define OP_SWITCH_JUMP    0xB5  /* JMP CS:[BX+n] */
-#define OP_SWITCH_TABLE   0xB6  /* MOV BX,offset of a switch table */
-#define OP_ON_STACK       0xB8  /* a value on the stack: 2.0's OP_STACK_SLOT */
-#define OP_AT_SP          0xB9  /* gives a variable its place where SP is: a temporary argument */
-#define OP_FPU_TOP        0xBA  /* the value that a call left on the 8087 stack */
-#define OP_TO_FPU_TOP     0xBB  /* a value that a helper wants on the 8087 stack */
-#define OP_TO_AX_DX       0xBC  /* left in AX, right in DX; and so on */
-#define OP_TO_BX_CX       0xBD
-#define OP_TO_AX          0xBE
-#define OP_TO_DX          0xBF
-#define OP_TO_CX          0xC0
-#define OP_TO_AL          0xC1
-#define OP_TO_DL          0xC2
-#define OP_TO_BL          0xC3
-#define OP_TO_CL          0xC4
-#define OP_TO_BX_ES       0xC5
-#define OP_TO_SI_ES       0xC6
-#define OP_TO_DI_ES       0xC7
-#define OP_TO_DI          0xC8
-#define OP_FROM_AX        0xC9  /* the value that is in AX now; and so on */
-#define OP_FROM_DX        0xCA
-#define OP_FROM_CX        0xCB
-#define OP_FROM_BX        0xCC
-#define OP_FROM_DI        0xCD
-#define OP_FROM_ES        0xCE
-#define OP_REP            0xCF
-#define OP_REPZ           0xD0
-#define OP_REPNZ          0xD1
-#define OP_SCASB          0xD2
-#define OP_MOVSB          0xD3
-#define OP_MOVSW          0xD4
-#define OP_CMPSB          0xD5
-#define OP_STOSB          0xD6
-#define OP_STOSW          0xD7
-#define OP_STD            0xD8
-#define OP_CLD            0xD9
-#define OP_ROL_W          0xDA
-#define OP_ROR_W          0xDB
-#define OP_FABS           0xDC
+/* the compiler in the IDE has no LDS, and all numbers after it are 2 lower there */
+#ifdef IDE
+#define OP_PAST_LDS(number) ((number) - 2)
+#else
+#define OP_PAST_LDS(number) (number)
+#endif
+#define OP_LES            OP_PAST_LDS(0x9C)
+#define OP_COPY_B         OP_PAST_LDS(0x9D)  /* a copy of the left operand in a register of its own */
+#define OP_COPY_W         OP_PAST_LDS(0x9E)
+#define OP_COPY_W_SAME    OP_PAST_LDS(0x9F)  /* the same; it may stay in the register of the operand */
+#define OP_XCHG           OP_PAST_LDS(0xA0)
+#define OP_MOV_B          OP_PAST_LDS(0xA1)  /* MOV left,right */
+#define OP_MOV_W          OP_PAST_LDS(0xA2)
+#define OP_MOV_D          OP_PAST_LDS(0xA3)
+#define OP_MOV_FLT        OP_PAST_LDS(0xA4)
+#define OP_MOV_DBL        OP_PAST_LDS(0xA5)
+#define OP_MOV_LDBL       OP_PAST_LDS(0xA6)
+#define OP_RETF           OP_PAST_LDS(0xA7)
+#define OP_RET            OP_PAST_LDS(0xA8)
+#define OP_IRET           OP_PAST_LDS(0xA9)
+#define OP_DW_ADDRESS     OP_PAST_LDS(0xAA)  /* a near address in the code */
+#define OP_DD_ADDRESS     OP_PAST_LDS(0xAB)  /* a far address in the code */
+#define OP_CLI            OP_PAST_LDS(0xAC)
+#define OP_STI            OP_PAST_LDS(0xAD)
+#define OP_LAHF           OP_PAST_LDS(0xAE)
+#define OP_SAHF           OP_PAST_LDS(0xAF)
+#define OP_ZERO_EXTEND    OP_PAST_LDS(0xB0)  /* a byte made a word with a high byte of 0 */
+#define OP_CBW            OP_PAST_LDS(0xB1)
+#define OP_CWD            OP_PAST_LDS(0xB2)
+#define OP_DROP_ARGS      OP_PAST_LDS(0xB3)  /* takes n bytes off the stack after a call */
+#define OP_ARGS_DROPPED   OP_PAST_LDS(0xB4)  /* the called function took n bytes off the stack */
+#define OP_SWITCH_JUMP    OP_PAST_LDS(0xB5)  /* JMP CS:[BX+n] */
+#define OP_SWITCH_TABLE   OP_PAST_LDS(0xB6)  /* MOV BX,offset of a switch table */
+#define OP_ON_STACK       OP_PAST_LDS(0xB8)  /* a value on the stack: 2.0's OP_STACK_SLOT */
+#define OP_AT_SP          OP_PAST_LDS(0xB9)  /* gives a variable its place where SP is: a temporary argument */
+#define OP_FPU_TOP        OP_PAST_LDS(0xBA)  /* the value that a call left on the 8087 stack */
+#define OP_TO_FPU_TOP     OP_PAST_LDS(0xBB)  /* a value that a helper wants on the 8087 stack */
+#define OP_TO_AX_DX       OP_PAST_LDS(0xBC)  /* left in AX, right in DX; and so on */
+#define OP_TO_BX_CX       OP_PAST_LDS(0xBD)
+#define OP_TO_AX          OP_PAST_LDS(0xBE)
+#define OP_TO_DX          OP_PAST_LDS(0xBF)
+#define OP_TO_CX          OP_PAST_LDS(0xC0)
+#define OP_TO_AL          OP_PAST_LDS(0xC1)
+#define OP_TO_DL          OP_PAST_LDS(0xC2)
+#define OP_TO_BL          OP_PAST_LDS(0xC3)
+#define OP_TO_CL          OP_PAST_LDS(0xC4)
+#define OP_TO_BX_ES       OP_PAST_LDS(0xC5)
+#define OP_TO_SI_ES       OP_PAST_LDS(0xC6)
+#define OP_TO_DI_ES       OP_PAST_LDS(0xC7)
+#define OP_TO_DI          OP_PAST_LDS(0xC8)
+#define OP_FROM_AX        OP_PAST_LDS(0xC9)  /* the value that is in AX now; and so on */
+#define OP_FROM_DX        OP_PAST_LDS(0xCA)
+#define OP_FROM_CX        OP_PAST_LDS(0xCB)
+#define OP_FROM_BX        OP_PAST_LDS(0xCC)
+#define OP_FROM_DI        OP_PAST_LDS(0xCD)
+#define OP_FROM_ES        OP_PAST_LDS(0xCE)
+#define OP_REP            OP_PAST_LDS(0xCF)
+#define OP_REPZ           OP_PAST_LDS(0xD0)
+#define OP_REPNZ          OP_PAST_LDS(0xD1)
+#define OP_SCASB          OP_PAST_LDS(0xD2)
+#define OP_MOVSB          OP_PAST_LDS(0xD3)
+#define OP_MOVSW          OP_PAST_LDS(0xD4)
+#define OP_CMPSB          OP_PAST_LDS(0xD5)
+#define OP_STOSB          OP_PAST_LDS(0xD6)
+#define OP_STOSW          OP_PAST_LDS(0xD7)
+#define OP_STD            OP_PAST_LDS(0xD8)
+#define OP_CLD            OP_PAST_LDS(0xD9)
+#define OP_ROL_W          OP_PAST_LDS(0xDA)
+#define OP_ROR_W          OP_PAST_LDS(0xDB)
+#define OP_FABS           OP_PAST_LDS(0xDC)
 /* the op for operands of a size (OPS_): of a family of integer ops from its byte op, of FLD */
 #define OP_OF_SIZE(byte_op,size) ((size)+((byte_op)-1))
 #define OP_FLD_OF_SIZE(size)     ((size)+(OP_FLD_FLT-4))
@@ -364,12 +370,14 @@
 #define JUMP_KIND_MASK    0xF8FF  /* without the three bits for the distance */
 
 /* kinds of an instruction operand (FIRST_OPERAND, SECOND_OPERAND) */
-#define OPK_NONE          0
-#define OPK_REGISTER      1
-#define OPK_OFFSET        2     /* the offset of a symbol */
-#define OPK_SEGMENT       3     /* the segment of a symbol */
-#define OPK_IMMEDIATE     4
-#define OPK_MEMORY        5
+enum OperandKind {          /* an int; a byte in the IDE, as enum LoopState */
+    OPK_NONE,
+    OPK_REGISTER,
+    OPK_OFFSET,             /* the offset of a symbol */
+    OPK_SEGMENT,            /* the segment of a symbol */
+    OPK_IMMEDIATE,
+    OPK_MEMORY
+};
 
 /* kinds of a flow block (Block.kind) */
 #define BLOCK_CODE        0

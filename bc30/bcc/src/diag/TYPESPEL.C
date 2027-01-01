@@ -1,4 +1,5 @@
 /* in BCC: 46 at 0000 */
+/* in the IDE: 175 at 0000 */
 /* opts: -b- -d */
 /* TYPESPEL.C: types, symbols and calls as a program would write them, for messages. The texts stand in the line buffer behind the place
    where the next character is read, one after the other; TEXT_AFTER_MESSAGE is where that place goes back to after the message. */

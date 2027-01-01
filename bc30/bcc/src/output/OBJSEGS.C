@@ -1,4 +1,6 @@
 /* in BCC: 62 at 0E5D */
+/* in the IDE: 143 at 0F09 */
+/* opts in the IDE: -K -b- */
 /* OBJSEGS.C: the segments and groups of the program that is compiled, and the data of each until OBJ_FINISH_OUTPUT writes it. One
    segment is selected, and data goes to it. The bytes of a segment lie in one piece of memory that grows by 1 KB; its blocks say
    which of them make a record. A segment without blocks only has a size. While the code of a function is being made the bytes go

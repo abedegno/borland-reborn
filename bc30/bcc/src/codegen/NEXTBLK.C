@@ -1,4 +1,6 @@
 /* in BCC: 65 at 0000 */
+/* in the IDE: 129 at 0000 */
+/* opts in the IDE: -K -b- */
 /* NEXTBLK.C: the way from one block to the next for the optimizer. */
 #include "CODE.H"
 

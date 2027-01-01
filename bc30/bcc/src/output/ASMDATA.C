@@ -1,4 +1,6 @@
 /* in BCC: 63 at 15A5 */
+/* in the IDE: 144 at 163E */
+/* opts in the IDE: -K -b- -d */
 /* opts: -d */
 /* ASMDATA.C: the output as text for TASM: segments, data and labels. Segments and their sizes are kept as for an object file (see
    OBJSEGS.C); the first block of a segment only tells here that it has data. */

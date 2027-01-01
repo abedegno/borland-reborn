@@ -1,4 +1,6 @@
 /* in BCC: 49 at 0330 */
+/* in the IDE: 130 at 0000 */
+/* opts in the IDE: -K -b- */
 /* FLOWBLK.C: the blocks of a function. The statements make them and put them together in chains; a chain is a list of blocks,
    known by its first. */
 #include "CODE.H"

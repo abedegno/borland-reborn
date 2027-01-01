@@ -1,4 +1,5 @@
 /* in BCC: 3 at 0000 */
+/* in the IDE: 72 at 0000 */
 /* opts: -b- */
 /* MEMBPTR.C: member pointers in terms of C. A pointer to a data member is a number: 1 + the offset, and in the upper half 1 + the
    offset of the pointer to a virtual base. A pointer to a member function is the address of the function, and behind it the same two

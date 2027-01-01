@@ -1,4 +1,6 @@
 /* in BCC: 52 at 135E */
+/* in the IDE: 132 at 144E */
+/* opts in the IDE: -K -b- */
 /* VARUSES.C: counts the uses of each variable of a function, for REGVARS.C. A use counts as often as its block runs (by a guess),
    so the variables of loops come first. */
 #include "CODE.H"

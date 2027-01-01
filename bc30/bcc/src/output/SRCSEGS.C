@@ -1,4 +1,6 @@
 /* in BCC: 52 at 1A04 */
+/* in the IDE: 132 at 1B13 */
+/* opts in the IDE: -K -b- */
 /* SRCSEGS.C: the source files of the program, as the debug information has them. There is a record for a file each time that the
    compiler begins to read it or goes back to it, and for each code segment that it writes to. Each record has a serial number, which
    the positions in the source carry. */

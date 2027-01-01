@@ -1,4 +1,5 @@
 /* in BCC: 34 at 05AD */
+/* in the IDE: 125 at 0000 */
 /* opts: -b- */
 /* SYMBOLS.C: the symbol table: scopes, looking for names, and declaring them. What a name means in the file, in a class or in the
    prototype of a template stands in the list of the name (Name.symbols), the newest first; each symbol there has the number of its

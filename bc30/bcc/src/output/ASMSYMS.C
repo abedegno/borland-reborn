@@ -1,4 +1,5 @@
 /* in BCC: 40 at 0374 */
+/* in the IDE: 168 at 0374 */
 /* opts: -d */
 /* ASMSYMS.C: the names of the program in the text for TASM (-S and -B): how each is written, and at the end of the file the lines
    for names of other files, for names that other files can use and, with -v, for the debugger. OBJPUBS.C does the same for an

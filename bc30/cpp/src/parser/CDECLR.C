@@ -1,5 +1,6 @@
 /* segment: 12 at 0000 */
 /* in BCC: 38 at 0000 */
+/* in the IDE: 166 at 0000 */
 /* opts: -B -b- */
 /* CDECLR.C: declarators. One is read into a list of its parts first, with the part that is farthest from the name at the front.
    BIND_DECLARATOR then goes along the list and makes the type. */

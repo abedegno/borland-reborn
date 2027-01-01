@@ -1,4 +1,5 @@
 /* in BCC: 3 at 10EF */
+/* in the IDE: 73 at 0000 */
 /* opts: -b- */
 /* TEMPLATE.C: templates.
 

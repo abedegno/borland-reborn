@@ -1,5 +1,6 @@
 /* segment: 10 at 0000 */
 /* in BCC: 34 at 04FD */
+/* in the IDE: 163 at 0193 */
 /* SRCNAMES.C: the list of the source files. CPP.EXE only ever puts one in it. The compiler keeps the list until it opens the output. */
 #include "TREES.H"
 #include "CPP.H"

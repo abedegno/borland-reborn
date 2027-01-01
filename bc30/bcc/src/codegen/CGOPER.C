@@ -1,4 +1,5 @@
 /* in BCC: 2 at 154C */
+/* in the IDE: 147 at 0000 */
 /* opts: -d */
 /* CGOPER.C: the code of the plain operators. GENERATE_EXPRESSION (CGEXPR.C) makes the special forms itself and sends the others
    here. GENERATE_OPERATOR makes the operands, the one that needs more registers first, and then finds a rule in a table by the

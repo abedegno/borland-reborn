@@ -1,5 +1,6 @@
 /* segment: 4 at 0000 */
 /* in BCC: 20 at 0000 */
+/* in the IDE: 149 at 0000 */
 /* opts: -d */
 /* LEXER.C: the files and texts that are read, numbers, strings and characters, some of the directives, and lines of the source
    in the output. The scanner itself is written in assembler. */

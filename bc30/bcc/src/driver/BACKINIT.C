@@ -1,4 +1,5 @@
 /* in BCC: 49 at 00AA */
+/* in the IDE: 124 at 0000 */
 /* BACKINIT.C: start and end of the back end. Its tables are blocks of the memory library and belong to a job of their own, so they
    are all given back at once. */
 #include "CODE.H"

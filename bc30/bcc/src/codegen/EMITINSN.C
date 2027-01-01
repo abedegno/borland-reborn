@@ -1,4 +1,6 @@
 /* in BCC: 60 at 0000 */
+/* in the IDE: 141 at 0000 */
+/* opts in the IDE: -K -b- */
 /* EMITINSN.C: every instruction that the back end makes goes through here. A function for each form of operands fills
    FIRST_OPERAND and SECOND_OPERAND; EMIT_IMPROVED then makes the last small improvements and hands the instruction to
    EMIT_INSTRUCTION, which writes it as code or as text. */

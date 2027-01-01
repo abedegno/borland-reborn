@@ -1,4 +1,5 @@
 /* in BCC: 45 at 04F1 */
+/* in the IDE: 174 at 052F */
 /* OVERLOAD.C: which of several functions with one name fits the arguments of a call best, and which function of a class converts a value.
    For every argument there is a number that says how well it fits (FIT_...). A function is better than another when it is better for one
    argument and worse for none; when no function is better than all the others the call is ambiguous. */

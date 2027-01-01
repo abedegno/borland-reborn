@@ -1,4 +1,5 @@
 /* in BCC: 47 at 0000 */
+/* in the IDE: 176 at 0000 */
 /* EXPRPACK.C: expressions that are kept: the default values of parameters and the bodies of inline functions. The nodes of an
    expression are lost when the statement ends; PACK_EXPR makes a copy that stays, and UNPACK_EXPR makes nodes of it for each use.
    A variable that the compiler made for the expression must be another one in every use. So the copy has the number of the variable
@@ -54,9 +55,11 @@ static EXPR near pascal PACK_NODE(EXPR value)
     case EOP_BOUND_MEMBER:
         OFFSET_EXPR(kept) = PACK_NODE(OFFSET_EXPR(value));
         return kept;
+    case EOP_IF_NOT_NULL: break;
     case EOP_MEMBER_PTR_CONVERT:
         kept->left.expr = PACK_NODE(kept->left.expr);
         return kept;
+    case EOP_KEEP: break;
     case EOP_MEMBER_NAME:
     case EOP_OVERLOADED:
     case EOP_OVERLOADED_MEMBER:
@@ -130,9 +133,11 @@ static EXPR near pascal UNPACK_NODE(EXPR kept)
     case EOP_BOUND_MEMBER:
         OFFSET_EXPR(value) = UNPACK_NODE(OFFSET_EXPR(kept));
         return value;
+    case EOP_IF_NOT_NULL: break;
     case EOP_MEMBER_PTR_CONVERT:
         value->left.expr = UNPACK_NODE(kept->left.expr);
         return value;
+    case EOP_KEEP: break;
     case EOP_MEMBER_NAME:
     case EOP_OVERLOADED:
     case EOP_OVERLOADED_MEMBER:

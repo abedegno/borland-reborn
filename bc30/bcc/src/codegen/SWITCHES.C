@@ -1,4 +1,6 @@
 /* in BCC: 49 at 160E */
+/* in the IDE: 130 at 135A */
+/* opts in the IDE: -K -b- */
 /* SWITCHES.C: the switch statements of a function; SWITCH.C makes the code of each */
 #include "CODE.H"
 

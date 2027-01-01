@@ -1,4 +1,5 @@
 /* in BCC: 43 at 0000 */
+/* in the IDE: 172 at 0000 */
 /* ACCESS.C: friends, looking for a member in a class and its bases, the list of the virtual bases, and whether private: and protected:
    allow the use of a member. */
 #define ACCESS_C

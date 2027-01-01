@@ -1,4 +1,5 @@
 /* in BCC: 23 at 0000 */
+/* in the IDE: 124 at 0255 */
 /* opts: -b- */
 /* INITLIST.C: what a variable begins with: the value after =, a list in braces, or a constructor with its arguments. The value of a
    static variable goes into its segment while it is read, and CPPINIT.C has what C++ adds; an automatic variable gets its value

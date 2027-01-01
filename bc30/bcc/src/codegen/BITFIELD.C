@@ -1,4 +1,6 @@
 /* in BCC: 55 at 0000 */
+/* in the IDE: 136 at 0000 */
+/* opts in the IDE: -K -b- */
 /* BITFIELD.C: the code of bit-fields. The left operand of EOP_BITFIELD is the byte or word with the field. */
 #include "CODE.H"
 

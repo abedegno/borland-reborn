@@ -1,4 +1,5 @@
 /* in BCC: 32 at 0C1E */
+/* in the IDE: 159 at 09F7 */
 /* opts: -d */
 /* BUILTINS.C: what C++ needs of its own in every file: types, operator new and delete, and the functions of the library that the
    compiler calls itself. CPP.EXE makes only the pointer types, in PREPFILE.C. */

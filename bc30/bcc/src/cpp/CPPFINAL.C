@@ -1,4 +1,5 @@
 /* in BCC: 17 at 0000 */
+/* in the IDE: 170 at 0000 */
 /* CPPFINAL.C: what C++ does when a scope or the file ends: the destruction of objects, and the code that is still missing when the
    whole file has been read.
 

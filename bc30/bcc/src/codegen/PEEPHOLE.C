@@ -1,4 +1,6 @@
 /* in BCC: 53 at 0000 */
+/* in the IDE: 133 at 0000 */
+/* opts in the IDE: -K -b- */
 /* PEEPHOLE.C: -Z. Goes over the operations of a function when they have their registers, and drops those that load a register
    with the value that it holds already. */
 #include "CODE.H"

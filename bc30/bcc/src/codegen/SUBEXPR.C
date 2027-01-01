@@ -1,4 +1,6 @@
 /* in BCC: 66 at 0000 */
+/* in the IDE: 126 at 0000 */
+/* opts in the IDE: -K -b- */
 /* SUBEXPR.C: values that are there already are not computed again.
 
    The pass runs on the operations of a function before they get registers. It has four parts; the first two exclude each other:

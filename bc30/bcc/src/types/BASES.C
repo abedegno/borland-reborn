@@ -1,4 +1,5 @@
 /* in BCC: 30 at 0D7B */
+/* in the IDE: 157 at 0E24 */
 /* BASES.C: how a class has another one as a base, and what a class means for the size and the end of its objects. */
 #define BASES_C
 #include "TREES.H"

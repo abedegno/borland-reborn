@@ -1,4 +1,5 @@
 /* in BCC: 25 at 0000 */
+/* in the IDE: 152 at 0000 */
 /* STMT.C: the statements of a function, in C and in C++; 2.0 had STMTC.C and STMTCPP.C for that. A statement is not kept as a
    tree: each one becomes blocks of code at once, which APPEND_BLOCK_CHAIN adds to the function. So "while (c) s" is: a jump to
    the test; label: s; label for continue: the test, and a jump back when it is true; label for break. FUNCTION_STATE.weight is

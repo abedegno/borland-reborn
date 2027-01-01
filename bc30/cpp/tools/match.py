@@ -10,6 +10,8 @@
         --bcc           compare with the compiler, BCC.EXE, which is made from the same sources: they are compiled with BCC defined,
                         sources are also looked for in ../bcc/src, the names are in ../bcc/symbols.tsv, and a source of both programs
                         says where it is in the compiler with /* in BCC: 20 at 0000 */
+        --ide           compare with the compiler inside the IDE, BC.EXE: as --bcc, but with IDE defined, too, and without 3.0's new
+                        optimisations. Switches that a source has only there stand in /* opts in the IDE: ... */, instead of its usual ones; the names are in ../bc/symbols.tsv, and the place is /* in the IDE: 126 at 0000 */
 
 An assembler source says it with ; segment: 21 at 0000, and its switches with ; opts: ...; it is assembled by TASM 3.0.  A C source with
 /* cc: BC20 */ or /* cc: TC201 */ is compiled by Borland C++ 2.0 or Turbo C 2.01, and its opts are added to OLDER's.  C with -B among
@@ -46,6 +48,13 @@ def compiler_itself():
     bcc = os.path.join(ROOT, 'bc30', 'bcc')
     PROGRAM, DEFINE, DGROUP, DATA_IN_CODE, SYMBOLS = 'BCC', 'BCC', 8, {}, os.path.join(bcc, 'symbols.tsv')
     SEGMENT, FOLDERS = r'^(?:/\*|;) in BCC: (\d+) at ([0-9A-Fa-f]+)', FOLDERS + [os.path.join(bcc, 'src')]
+
+
+def the_ide():
+    """from now on everything here is about the compiler inside the IDE, BC.EXE: the same sources without the optimisations that are new in 3.0"""
+    global PROGRAM, DEFINE, DGROUP, SYMBOLS, SEGMENT, OPTIONS
+    compiler_itself(); PROGRAM, DEFINE, DGROUP, SYMBOLS = os.path.join('..', 'IDE', 'BC'), 'BCC %sDIDE', 76, os.path.join(ROOT, 'bc30', 'bc', 'symbols.tsv')
+    SEGMENT, OPTIONS = r'^(?:/\*|;) in the IDE: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
 
 
 class Program:
@@ -122,11 +131,11 @@ def compile(path, options):
     ext = os.path.splitext(path)[1].upper()
     for p, as_ in [(path, name + ext)] + [(f, os.path.basename(f)) for folder in FOLDERS for f in
             sorted(glob.glob(os.path.join(folder, 'include', '*'))) + glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.INC')) +
-            [f for f in glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.C')) if PROGRAM == 'BCC' and os.path.basename(f) != os.path.basename(path)]]:     # BCC has files that CPP has in parts
+            [f for f in glob.glob(os.path.join(folder, os.path.basename(os.path.dirname(path)), '*.C')) if DEFINE and os.path.basename(f) != os.path.basename(path)]]:     # BCC has files that CPP has in parts
         q = os.path.join(copy, os.path.basename(p)); files.append((q, as_))
         open(q, 'wb').write(open(p, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
     tools = ['TASM.EXE'] if ext == '.ASM' else ['BCC.EXE', 'TASM.EXE'] + lm.EXTENDER
-    if DEFINE: options += (' /d' if ext == '.ASM' else ' -D') + DEFINE
+    if DEFINE: options += (' /d' if ext == '.ASM' else ' -D') + DEFINE.replace('%s', '/' if ext == '.ASM' else '-').replace('/D', '/d')
     command = 'TASM %s %s.ASM > BCC.TXT' % (options, name) if ext == '.ASM' else 'BCC -c %s %s.C > BCC.TXT' % (options, name)
     stage, older = [os.path.join(BIN, f) for f in tools], None if ext == '.ASM' else compiler(path)
     if older:
@@ -146,13 +155,30 @@ place = lambda s, o: '%d:%04X' % (s, o)
 FMT = Formatter(FormatterSyntax.MASM)
 
 
+def align(ours, theirs, a, b):
+    """the pairs of functions, in order, that have the most instructions in common: [(ours, theirs or None)]"""
+    count = lambda l: collections.Counter(zip(l, l[1:] + ['']))
+    x, y = [count(l) for l in a], [count(l) for l in b]
+    gain = [[max(0, 2 * sum((p & q).values()) / (len(l) + len(m)) - .35) * min(len(l) + len(m), 60) for q, m in zip(y, b)] for p, l in zip(x, a)]
+    best = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a)):
+        for j in range(len(b)): best[i + 1][j + 1] = max(best[i][j + 1], best[i + 1][j], best[i][j] + gain[i][j])
+    out, i, j = [], len(a), len(b)
+    while i:
+        if j and gain[i - 1][j - 1] and best[i][j] == best[i - 1][j - 1] + gain[i - 1][j - 1]: out.append((ours[i - 1], theirs[j - 1])); i -= 1; j -= 1
+        elif j and best[i][j] == best[i][j - 1]: j -= 1
+        else: out.append((ours[i - 1], None)); i -= 1
+    return out[::-1]
+
+
 class Check:
     def __init__(self, path, program, options):
         self.path, self.P = path, program; self.name = os.path.splitext(os.path.basename(path))[0]
         text = open(path, encoding='latin1').read()
         m = re.search(SEGMENT, text, re.M)
-        if not m: sys.exit(path + ': no line "segment: N at OFFSET", or "in BCC: ..."')
+        if not m: sys.exit(path + ': no line "segment: N at OFFSET", "in BCC: ..." or "in the IDE: ..."')
         self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); self.assembler = assembler = path.upper().endswith('.ASM')
+        if PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
         self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
         if self.object: self.compare()
@@ -171,14 +197,16 @@ class Check:
             ours = sorted({0} | {x for s, x in o['pubs'].values() if s == cs}); theirs = [self.at + a for a in ours]; image = image[:self.at + len(code)]
             A = [(a, b) for a, b in zip(ours, ours[1:] + [len(code)])]; B = [(self.at + a, self.at + b) for a, b in A]
         text = lambda d, l: [re.sub(r'[0-9A-F]+h|\b\d+\b', '#', FMT.format(a)) for a in instructions(d, *l)]
-        pairs, j = list(zip(A, B)) if self.assembler else [], 0; BT = [] if self.assembler else [text(image, b) for b in B[:len(A) + (120 if PROGRAM == 'BCC' else 12)]]
+        pairs, j = list(zip(A, B)) if self.assembler else [], 0; BT = [] if self.assembler else [text(image, b) for b in B[:len(A) + (120 if DEFINE else 12)]]
         like = lambda t, k: difflib.SequenceMatcher(None, t, BT[k], False).ratio()
+        if 'IDE' in DEFINE and not self.assembler: pairs, A = align(A, B[:len(BT)], [text(code, a) for a in A], BT), []        # functions can be missing on both sides
         for a in [] if self.assembler else A:
             t = text(code, a); best = max(range(j, min(j + 6, len(BT))), default=None, key=lambda k: like(t, k) - .05 * (k - j))
-            if PROGRAM == 'BCC' and best is not None and like(t, best) < .8:       # functions that only the compiler has may stand before it
+            if DEFINE and best is not None and like(t, best) < .8:       # functions that only the compiler has may stand before it
                 best = max([best] + [k for k in range(j, len(BT)) if abs(len(BT[k]) - len(t)) < 12 + len(t) / 3], key=lambda k: like(t, k) - .002 * (k - j))
             pairs.append((a, B[best] if best is not None else None)); j = best + 1 if best is not None else j
         self.functions, exact, self.end = [], True, self.at
+        self.partner = {x[0]: y[0] for x, y in pairs if y}
         self.segments_in_data(cs)
         if self.seg == DGROUP and not len(code):       # only variables: the first segment that is not empty is the one in the line "segment:"
             pairs, i = [], next(i for i, s in enumerate(o['segs']) if s and s[2])
@@ -203,6 +231,10 @@ class Check:
             if f['loc'] == 3 and w[k - 1:k + 2] == b'\x90\x0e\xe8': w[k - 1] = 0x9a
             elif (f['loc'] in (2, 3)) != (x + k in to) and f['loc'] not in (1, 5): continue          # a real difference
             g[k:k + size] = w[k:k + size] = bytes(size)
+        for i in [] if self.assembler or a - x == -self.at else instructions(self.code, a, b):         # a call in the file, when a function before it has another size
+            if i.mnemonic != Mnemonic.CALL or i.op0_kind != OpKind.NEAR_BRANCH16 or i.ip16 + 1 in self.fx: continue
+            k = i.ip16 - a
+            if w[k:k + 1] == b'\xe8' and len(w) >= k + 3 and self.partner.get(i.near_branch16) == (x + k + 3 + struct.unpack_from('<H', w, k + 1)[0]) & 0xffff: g[k + 1:k + 3] = w[k + 1:k + 3]
         for k in range(len(w)):                 # where Borland has a far address and we have none
             if x + k in to and a + k not in self.fx and len(g) > k: g[k] ^= 0xff
         return bytes(g), bytes(w[:b - a]) if len(w) >= b - a and y - x - (b - a) in (0, 1) else bytes(w)
@@ -343,9 +375,10 @@ def borland(P, what):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--plain', action='store_true'); p.add_argument('--parts', action='store_true', help='with --update: also the names from equal functions of a file that is not equal')
+    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--ide', action='store_true'); p.add_argument('--plain', action='store_true'); p.add_argument('--parts', action='store_true', help='with --update: also the names from equal functions of a file that is not equal')
     a = p.parse_args()
     if a.bcc: compiler_itself()
+    if a.ide: the_ide()
     Check.plain = a.plain
     if a.list: borland(Program(), a.list); return 0
     have = {}
@@ -374,7 +407,7 @@ def main():
         if a.update and (whole or a.parts) and not conflicts and new:
             with open(SYMBOLS, 'a+') as f:
                 fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); text = f.read(); all_ = dict(l.split('\t')[:2] for l in text.splitlines() if l and l[0] != '#'); all_.update(new); known = all_
-                f.seek(0); f.truncate(); f.write('# name\tsegment:offset in %s.EXE (%d is DGROUP)\n' % (PROGRAM, DGROUP) + ''.join('%s\t%s\n' % x for x in sorted(all_.items(), key=lambda x: (int(x[1].split(':')[0]), x[1], x[0]))))
+                f.seek(0); f.truncate(); f.write('# name\tsegment:offset in %s.EXE (%d is DGROUP)\n' % (os.path.basename(PROGRAM), DGROUP) + ''.join('%s\t%s\n' % x for x in sorted(all_.items(), key=lambda x: (int(x[1].split(':')[0]), x[1], x[0]))))
     return 1 if bad else 0
 
 

@@ -1,4 +1,6 @@
 /* in BCC: 69 at 0000 */
+/* in the IDE: 129 at 004A */
+/* opts in the IDE: -K -b- */
 /* LIVEVARS.C: -Oe and -Ob. Finds where in a function the value of a variable is still needed (where the variable is live). After this
        a = f(); b = a + 1; g(b);
    has no more use for the value of a behind the second statement, so b can have the same register: REGALLOC.C takes the sets

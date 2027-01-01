@@ -1,5 +1,6 @@
 /* segment: 6 at 0702 */
 /* in BCC: in TYPES.C */
+/* in the IDE: 157 at 0000 */
 /* TYPEREC.C: making the records of types */
 #define TYPEREC_C
 #include "TREES.H"

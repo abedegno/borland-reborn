@@ -1,4 +1,6 @@
 /* in BCC: 62 at 0000 */
+/* in the IDE: 143 at 0000 */
+/* opts in the IDE: -K -b- */
 /* OMFWRITE.C: writes the object file. A record is put together in RECORD_BUFFER, and OBJ_WRITE_RECORD writes it with its type,
    length and checksum; what may be longer than the buffer goes to the file directly (BEGIN_RECORD, PUT_BYTE, END_RECORD). When
    the output is for TASM, the records for the debugger become ?debug lines there. OBJ_FINISH_OUTPUT writes all that is only known

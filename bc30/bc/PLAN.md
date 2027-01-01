@@ -1,7 +1,7 @@
 # The IDE of Borland C++ 3.0: survey and plan
 
 `BC.EXE`, 1,359,792 bytes, is the integrated environment for DOS. It is a program for protected mode with 188 segments: 884,980 bytes
-of code in 4,078 functions, and 240,357 bytes of data. Nothing of it is written here yet. This is what `tools/survey.py` found, by comparing
+of code in 4,078 functions, and 240,357 bytes of data. This is what `tools/survey.py` found, by comparing
 each function with the sources that this repository has.
 
 ## How much is known
@@ -32,6 +32,19 @@ run-time library), and functions in the linker and in the evaluator (179 to 182)
 | The linker | TASM | as in `TLINK.EXE` |
 
 So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
+
+## State
+
+The compiler part: `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it. 1,014 of 1,433 functions are equal, and 20 of 101 files as a
+whole, while `BCC.EXE` and `CPP.EXE` are built from the same sources as before. Names found so far are in `symbols.tsv`. What the comparison showed:
+
+- The places of the files are those of `BCC.EXE`, in the same order, and each has a line `in the IDE: segment at offset`.
+- The code generator (segments 126 to 146) was compiled with `-K -b-`, unsigned characters and small enums. The front end was not. A source says so with
+  `opts in the IDE:`.
+- The compiler in the IDE cannot give member functions their object in registers (`-Oo`), and has no LDS operation for it. All operations after it have
+  numbers that are lower by 2.
+- Without the optimisations the code shows more of the source: `case X: break;` behind a `return` leaves a dead jump, and a variable that `-O2`
+  removes has its place here. So a difference here is usually a place where the source of `BCC.EXE` is not yet what Borland wrote.
 
 ## Steps
 

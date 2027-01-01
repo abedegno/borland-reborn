@@ -1,4 +1,5 @@
 /* in BCC: 39 at 052B */
+/* in the IDE: 167 at 0530 */
 /* opts: -b- -d */
 /* CLASSDEF.C: classes. Reads the body of one with its bases, members and friends, declares functions in C++, finds what a virtual
    function overrides, and decides where everything is in an object and which functions the compiler has to make. */

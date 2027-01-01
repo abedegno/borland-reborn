@@ -1,4 +1,5 @@
 /* in BCC: 29 at 0000 */
+/* in the IDE: 156 at 0000 */
 /* CPPCALL.C: calls in C++, and three small functions around them */
 #define CPPCALL_C
 #include "TREES.H"

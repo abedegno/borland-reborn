@@ -1,4 +1,6 @@
 /* in BCC: 54 at 0000 */
+/* in the IDE: 135 at 0000 */
+/* opts in the IDE: -K -b- -d */
 /* opts: -d */
 /* CGEXPR.C: the code of expressions. GENERATE_EXPRESSION turns an expression into operations of the block in work and returns the
    operations with its value. Here are the forms that need something special: assignments of structures, bit-fields, ++ and --,

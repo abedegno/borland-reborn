@@ -1,4 +1,5 @@
 /* in BCC: 35 at 0000 */
+/* in the IDE: 163 at 0243 */
 /* NEWSYM.C: a symbol that nothing is checked for, and types that stand in a class. */
 #include "TREES.H"
 #include "CPP.H"

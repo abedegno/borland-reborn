@@ -1,4 +1,6 @@
 /* in BCC: 59 at 0000 */
+/* in the IDE: 140 at 0000 */
+/* opts in the IDE: -K -b- */
 /* SWITCH.C: turns switch statements into code, in one of three ways:
    - comparisons, which look for the value by halves, with up to three cases in a row at the end;
    - within these a table of jumps, when a part of the cases lies close together;

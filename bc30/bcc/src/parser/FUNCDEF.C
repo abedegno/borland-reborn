@@ -1,4 +1,5 @@
 /* in BCC: 43 at 0FC4 */
+/* in the IDE: 172 at 0FDE */
 /* FUNCDEF.C: what is set when the body of a function begins, and cleared behind it. */
 #include "TREES.H"
 #include "CPP.H"

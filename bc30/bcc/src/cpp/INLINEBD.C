@@ -1,4 +1,5 @@
 /* in BCC: 42 at 0000 */
+/* in the IDE: 171 at 0000 */
 /* opts: -b- */
 /* INLINEBD.C: inline functions. KEEP_INLINE_BODY keeps the tokens of a body where the program defines the function. A call reads the
    tokens again, as an expression: an if becomes ?:, and statements become operands of the comma operator. BIND_ARGUMENTS then puts

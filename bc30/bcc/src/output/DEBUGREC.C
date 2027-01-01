@@ -1,4 +1,5 @@
 /* in BCC: 41 at 0000 */
+/* in the IDE: 169 at 0000 */
 /* opts: -d -b- */
 /* DEBUGREC.C: what the object file says to Turbo Debugger with -v: COMENT records (OMF.H has their classes and numbers) with the
    types, the symbols and the scopes. With -S they come out as ?debug C.

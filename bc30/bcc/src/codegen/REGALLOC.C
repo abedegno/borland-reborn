@@ -1,4 +1,6 @@
 /* in BCC: 51 at 0000 */
+/* in the IDE: 131 at 0000 */
+/* opts in the IDE: -K -b- */
 /* REGALLOC.C: gives every operation with a value a register. It goes through the blocks in their order and looks at one operation
    after the other. A value is live from its operation to its last use. Nothing is changed in the operations when a value has to
    move: the moves go into REGISTER_HISTORY, and they become instructions when the code is written (EMITFUNC.C).

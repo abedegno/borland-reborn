@@ -4,7 +4,7 @@
 #include "CODE.H"
 
 struct Operand {
-    int kind;                           /* OPK_... */
+    enum OperandKind kind;
     signed char segment, index, base;   /* 2h: registers, NO_REGISTER for none; 'base' is also the register of OPK_REGISTER */
     int value;                          /* 5h: a displacement or a constant */
     SYMBOL symbol;                      /* 7h */

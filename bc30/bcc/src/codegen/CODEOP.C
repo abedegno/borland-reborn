@@ -1,4 +1,6 @@
 /* in BCC: 53 at 1DA3 */
+/* in the IDE: 134 at 028E */
+/* opts in the IDE: -K -b- */
 /* CODEOP.C: the operation for a node of an expression, and the registers that an address can be in */
 #include "CODE.H"
 #include "SYMCLASS.H"

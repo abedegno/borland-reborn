@@ -1,4 +1,5 @@
 /* in BCC: 40 at 0000 */
+/* in the IDE: 168 at 0000 */
 /* SYMINFO.C: what the code generator and the output ask of symbols and types. They keep the pointers, but only these functions
    know the records. In 2.0 there were two sets of them, one for each parser (TYPEREC.C has some); now there is one record.
    A constant variable whose value is known (SC_KNOWN_CONST) has a symbol of its own, and the variable itself is its owner. */

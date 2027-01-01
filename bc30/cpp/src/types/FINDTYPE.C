@@ -1,5 +1,6 @@
 /* segment: 6 at 1451 */
 /* in BCC: 30 at 14CD */
+/* in the IDE: 157 at 15A2 */
 /* opts: -B */
 /* FINDTYPE.C: the search for a pointer type.  A program has many of them, so it is in assembler. */
 #include "TREES.H"

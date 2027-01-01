@@ -1,4 +1,5 @@
 /* in BCC: 30 at 0000 */
+/* in the IDE: 157 at 0000 */
 /* TYPES.C: types: their records, whether they go together, and their sizes. CPP.EXE has the three parts as files of their own,
    and has no variables, so that it does not need the sizes of huge arrays. */
 #include "TYPEREC.C"

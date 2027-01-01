@@ -171,8 +171,10 @@ struct Operation OPERATIONS[] = {
     /* 97 PUSH_B          */ { "push", -1, OPF_NO_RESULT | OPF_IMMEDIATE, OPS_NONE, OPS_BYTE, RC_BYTE, RC_NONE, RC_NONE, 0, NO_CODES },
     /* 98 PUSH_W          */ { "push", -1, OPF_NO_RESULT | OPF_IMMEDIATE, OPS_NONE, OPS_WORD, RC_WORD, RC_NONE, RC_NONE, 0, NO_CODES },
     /* 99 LEA             */ { "lea", 2, OPF_BOTH_OPS, OPS_WORD, OPS_WORD, RC_NONE, RC_NONE, RC_WORD, 0, 0x008D, 0x0000, 0x0000 },
+#ifndef IDE
     /* 9A LDS_ARG         */ { "lds", 2, OPF_NO_VALUE, OPS_NONE, OPS_WORD, RC_NONE, RC_DS, RC_NONE, 0, 0x00C5, 0x0000, 0x0000 },
     /* 9B LDS             */ { "lds", 2, 0, OPS_WORD, OPS_LONG, NO_REGISTERS, 0, 0x00C5, 0x0000, 0x0000 },
+#endif
     /* 9C LES             */ { "les", 2, 0, OPS_WORD, OPS_LONG, NO_REGISTERS, 0, 0x00C4, 0x0000, 0x0000 },
     /* 9D COPY_B          */ { "mov", -2, OPF_IMMEDIATE | OPF_BOTH_OPS, OPS_BYTE, OPS_BYTE, RC_BYTE, RC_BYTE, RC_BYTE, 0, NO_CODES },
     /* 9E COPY_W          */ { "mov", -2, OPF_IMMEDIATE | OPF_BOTH_OPS, OPS_WORD, OPS_WORD, RC_WORD, RC_WORD, RC_ANY, 0, NO_CODES },

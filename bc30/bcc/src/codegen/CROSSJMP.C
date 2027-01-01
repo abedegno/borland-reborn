@@ -1,4 +1,6 @@
 /* in BCC: 52 at 0A0E */
+/* in the IDE: 132 at 09FB */
+/* opts in the IDE: -K -b- */
 /* CROSSJMP.C: cross jumping. When several blocks go on at the same place and end with the same instructions, these are kept once:
    in a block of their own, which one of the others runs into and the rest jump to. This makes the program smaller but not faster.
    It comes after the registers are given out, so the values of both blocks must also be in the same registers. */

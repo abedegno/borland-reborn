@@ -1,4 +1,6 @@
 /* in BCC: 57 at 0000 */
+/* in the IDE: 138 at 0000 */
+/* opts in the IDE: -K -b- */
 /* FRAME.C: the code at the start and the end of a function, and the places of its variables in the stack: the parameters above BP,
    the other variables below it, then the registers that are saved */
 #include "OUTPUT.H"

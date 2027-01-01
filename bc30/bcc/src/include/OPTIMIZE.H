@@ -76,8 +76,15 @@ extern int VARIABLE_KINDS_BY_SIZE[];    /* 5D30: TK_... of a variable for a valu
 
 /* -- induction variables (68, LOOPVARS.C): in LOOP_DATA there are, one behind the other, a record for each variable, a word for each
    operation (the place of its value, or 0), and the values that can be replaced */
+enum LoopState {                        /* an int; a byte in the IDE, where the code generator was compiled with -b- */
+    LOOPV_UNCHANGED,
+    LOOPV_COUNTS,                       /* one operation changes it, and adds always the same to it */
+    LOOPV_COMPUTED,                     /* it gets a sum or product with a variable that counts */
+    LOOPV_CHANGED,                      /* something writes to it */
+    LOOPV_UNKNOWN                       /* changed twice, or in a way that is of no use */
+};
 struct LoopVariable {                   /* 18h bytes; number is Variable.number */
-    unsigned state;                     /* LOOPV_... */
+    enum LoopState state;
     unsigned block;                     /* 2h: where it is changed */
     unsigned operation;                 /* 4h: the number of the operation that does it */
     long step;                          /* 6h: what is added to it; 0 with step_is_variable */
@@ -88,11 +95,6 @@ struct LoopVariable {                   /* 18h bytes; number is Variable.number 
     byte step_is_variable;              /* 16h: a variable that the loop does not change is added */
     byte has_start;                     /* 17h */
 };
-#define LOOPV_UNCHANGED 0
-#define LOOPV_COUNTS    1               /* one operation changes it, and adds always the same to it */
-#define LOOPV_COMPUTED  2               /* it gets a sum or product with a variable that counts */
-#define LOOPV_CHANGED   3               /* something writes to it */
-#define LOOPV_UNKNOWN   4               /* changed twice, or in a way that is of no use */
 /* a value variable * factor + something that the loop does not change */
 struct LoopValue {                      /* Dh bytes */
     unsigned operation;                 /* the number of the first operation that computes it */

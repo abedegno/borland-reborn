@@ -1,4 +1,6 @@
 /* in BCC: 52 at 0000 */
+/* in the IDE: 132 at 0000 */
+/* opts in the IDE: -K -b- */
 /* REGVARS.C: the table of the variables that the code of a function uses, and which of them live in registers. The weights that
    decide it come from VARUSES.C. */
 #include "CODE.H"

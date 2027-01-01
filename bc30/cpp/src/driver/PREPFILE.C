@@ -1,5 +1,6 @@
 /* segment: 7 at 103D */
 /* in BCC: 32 at 0847 */
+/* in the IDE: 159 at 05E0 */
 /* opts: -d */
 /* PREPFILE.C: writing out the tokens of a file; errors about names and tokens, and going on after an error; and the pointer types
    that C++ needs for functions the compiler calls itself.  In the compiler this is the top level: it reads the

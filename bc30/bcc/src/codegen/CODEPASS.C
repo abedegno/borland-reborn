@@ -1,4 +1,6 @@
 /* in BCC: 58 at 0000 */
+/* in the IDE: 139 at 0000 */
+/* opts in the IDE: -K -b- */
 /* CODEPASS.C: passes over the operations of a function before they get registers, and the sets of registers that there are */
 #include "CODE.H"
 #include "OPTIONS.H"

@@ -1,4 +1,6 @@
 /* in BCC: 56 at 0000 */
+/* in the IDE: 137 at 0000 */
+/* opts in the IDE: -K -b- */
 /* EMITFUNC.C: writes the code of a function. It goes through the blocks and through the operations of each, and turns them into
    instructions with the functions of EMITINSN.C. The numbers of operations and of instructions are the same, so most operations
    are written with their own number. An operation that is part of another's instruction (COPF_FOLDED) makes none of its own.

@@ -1,4 +1,5 @@
 /* in BCC: 46 at 0D92 */
+/* in the IDE: 175 at 0E1E */
 /* opts: -b- -d */
 /* MANGLE.C: the names that the linker sees: a C++ name has the class and the types of the parameters in it.
 

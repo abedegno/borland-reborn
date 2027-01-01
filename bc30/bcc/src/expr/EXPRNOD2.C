@@ -1,4 +1,5 @@
 /* in BCC: 32 at 0000 */
+/* in the IDE: 159 at 0000 */
 /* EXPRNOD2.C: making the nodes that only C++ has, copying an expression, and what is known of a pointer without the program running. */
 #include "TREES.H"
 #include "CPP.H"

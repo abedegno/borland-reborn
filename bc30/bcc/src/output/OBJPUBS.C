@@ -1,4 +1,5 @@
 /* in BCC: 40 at 0AB1 */
+/* in the IDE: 168 at 0A29 */
 /* opts: -d -b- */
 /* OBJPUBS.C: the names of the program in an object file, at its end: EXTDEF and COMDEF for names of other files, PUBDEF for those
    that other files can use, LPUBDEF for functions that the overlay manager or Windows has to find. With -v each has its type in a

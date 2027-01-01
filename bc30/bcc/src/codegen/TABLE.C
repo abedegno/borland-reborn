@@ -1,4 +1,6 @@
 /* in BCC: 48 at 11C1 */
+/* in the IDE: 132 at 1D7B */
+/* opts in the IDE: -K -b- */
 /* TABLE.C: segments that grow, for records of one size. Records that are given back are in a list and used again. */
 #include "CODE.H"
 

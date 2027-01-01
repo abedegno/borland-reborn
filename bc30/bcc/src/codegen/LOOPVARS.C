@@ -1,4 +1,6 @@
 /* in BCC: 68 at 0000 */
+/* in the IDE: 128 at 0000 */
+/* opts in the IDE: -K -b- */
 /* LOOPVARS.C: two optimizations of loops.
 
    REPLACE_INDUCTION_VARIABLES (-Ov): a value like i * 3 in a loop that adds 1 to i each time around grows by 3 each time. It gets

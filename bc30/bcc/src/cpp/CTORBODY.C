@@ -1,4 +1,5 @@
 /* in BCC: 22 at 0000 */
+/* in the IDE: 151 at 0000 */
 /* opts: -b- */
 /* CTORBODY.C: the definitions of functions in C++, with what a constructor or a destructor does besides its own statements; and
    unions without a name. */

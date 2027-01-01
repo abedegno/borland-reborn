@@ -1,4 +1,6 @@
 /* in BCC: 61 at 0000 */
+/* in the IDE: 142 at 0000 */
+/* opts in the IDE: -K -b- */
 /* ASMCODE.C: the output as code: turns an instruction (a number of OPERATIONS and the operands of OPERAND.H) into bytes. ASMTEXT.C
    has a function for each of these that writes text. Addresses that are not known yet become fixups.
    8087 instructions begin with an FWAIT and have fixups to names like FIDRQQ: with the library of the emulator the linker turns them
@@ -716,7 +718,9 @@ void far pascal OBJ_PUT_INSTRUCTION(register int insn)
         }
         break;
     case OP_LEA:
+#ifndef IDE
     case OP_LDS:
+#endif
     case OP_LES:
         PUT_MODRM(&SECOND_OPERAND, REGISTER_CODE(FIRST_OPERAND.base) << 3);
         break;

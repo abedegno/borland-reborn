@@ -1,4 +1,6 @@
 /* in BCC: 59 at 0C03 */
+/* in the IDE: 140 at 0C12 */
+/* opts in the IDE: -K -b- -d */
 /* opts: -d */
 /* BLKLAYOT.C: the last stage of the code of a function. Its bytes (for -S its text) are kept in pieces, each with one jump at most
    and that at its end, so a jump can become shorter without a change in the pieces. Jumps are long at first; when the function is

@@ -1,4 +1,6 @@
 /* in BCC: 49 at 0000 */
+/* in the IDE: 129 at 1724 */
+/* opts in the IDE: -K -b- -B */
 /* opts: -B */
 /* BYTEPOOL.C: the strings of the program stand in a table until the end of the file. A string that is there already is not
    kept twice. */

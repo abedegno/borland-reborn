@@ -46,7 +46,11 @@ extern char INDUCTION_VARIABLES;        /* -Ov */
 extern char ASSUME_NO_ALIASES;          /* -Oa */
 extern char PROPAGATE_COPIES;           /* -Op */
 extern char INLINE_INTRINSICS;          /* -Oi */
+#ifdef IDE
+#define THIS_IN_REGISTER 0              /* the compiler in the IDE cannot do it */
+#else
 extern char THIS_IN_REGISTER;           /* -Oo: member functions get their object in registers */
+#endif
 #endif
 extern byte OPTIMIZATIONS[13];          /* for -O, which CPP.EXE ignores */
 extern char SUPPRESS_RELOADS;           /* -Z */

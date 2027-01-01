@@ -1,5 +1,6 @@
 /* segment: 10 at 0096 */
 /* in BCC: in TOKSTRM.C */
+/* in the IDE: 163 at 037C */
 /* opts: -B */
 /* PEEK.C: looking at the token after the current one.
    The compiler can also read tokens that it has kept: TOKSTRM.C. */

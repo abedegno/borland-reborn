@@ -1,4 +1,6 @@
 /* in BCC: 64 at 0000 */
+/* in the IDE: 145 at 0000 */
+/* opts in the IDE: -K -b- -d */
 /* opts: -d */
 /* INTRINS.C: functions that the compiler makes code for instead of a call (-Oi), and __emit__. Most of them become string
    instructions. The registers that these need are loaded with operations like OP_TO_CX; then the code names them as operands. */

@@ -1,4 +1,6 @@
 /* in BCC: 52 at 1625 */
+/* in the IDE: 132 at 1725 */
+/* opts in the IDE: -K -b- */
 /* CODENODE.C: makes the operations of the code of a function */
 #include "CODE.H"
 

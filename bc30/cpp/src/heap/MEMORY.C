@@ -1,5 +1,6 @@
 /* segment: 1 at 06EF */
 /* in BCC: 2 at 0551 */
+/* in the IDE: 148 at 0000 */
 /* opts: -B */
 /* MEMORY.C: the memory of the program.  Every kind of it comes from GET_BLOCK, which takes it from YOM, Borland's heap library
    (DPMIMEM.DLL).  MALLOC cuts small pieces that are never given back; HEAP_ALLOC and HEAP_FREE (the work is done in HEAPLIST.ASM)

@@ -1,4 +1,5 @@
 /* in BCC: 24 at 0000 */
+/* in the IDE: 151 at 087C */
 /* opts: -b- */
 /* CPPINIT.C: values of variables in C++. Any expression can be the value of a static variable. What is known when the program is
    linked becomes data; for the rest, code is made: at the start of the program for a variable of the file, and in the first call for

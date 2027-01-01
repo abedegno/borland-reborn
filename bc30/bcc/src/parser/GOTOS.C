@@ -1,4 +1,5 @@
 /* in BCC: 26 at 0000 */
+/* in the IDE: 153 at 0000 */
 /* GOTOS.C: C++: whether a statement is a declaration, and what a goto, a case and the end of a block have to do with the
    variables that they leave or go past. In 2.0 this is a part of STMTCPP.C. */
 #include "TREES.H"

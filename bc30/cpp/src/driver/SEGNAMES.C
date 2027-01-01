@@ -1,5 +1,6 @@
 /* segment: 16 at 0000 */
 /* in BCC: 48 at 14DE */
+/* in the IDE: 176 at 0693 */
 /* opts: -d */
 /* SEGNAMES.C: what is set up for a file: the predefined macros, the sizes of pointers, and the name and the creation of the output
    file. In the compiler the names of the registers and of the segments are here, too. */

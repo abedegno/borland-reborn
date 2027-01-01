@@ -1,4 +1,5 @@
 /* in BCC: 45 at 0000 */
+/* in the IDE: 174 at 0000 */
 /* LOOKAHD.C: reading ahead to see whether a declaration comes or an expression. In C++ "T (x);" and "(T)(x)" can be either. The functions
    read on and say whether the tokens have the form of a declaration; the tokens are recorded, and then read again. */
 #include "TREES.H"

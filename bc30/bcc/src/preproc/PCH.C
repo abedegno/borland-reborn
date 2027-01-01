@@ -1,4 +1,5 @@
 /* in BCC: 15 at 0000 */
+/* in the IDE: 162 at 0085 */
 /* opts: -d */
 /* PCH.C: precompiled headers, the options -H.
 

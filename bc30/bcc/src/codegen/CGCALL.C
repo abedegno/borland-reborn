@@ -1,4 +1,6 @@
 /* in BCC: 55 at 0599 */
+/* in the IDE: 136 at 05CD */
+/* opts in the IDE: -K -b- */
 /* CGCALL.C: calls and their arguments. An argument list is a chain of EOP_LIST, the first argument on the left. The code works
    for four kinds of functions: cdecl pushes the last argument first and takes the arguments off the stack after the call; the
    others push the first one first and the function takes them off; those behind a "..." are always pushed as cdecl does. fastcall

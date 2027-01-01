@@ -1,4 +1,6 @@
 /* in BCC: 53 at 1B16 */
+/* in the IDE: 134 at 0000 */
+/* opts in the IDE: -K -b- */
 /* INITDATA.C: the value of a variable as bytes of its segment */
 #include "CODE.H"
 #include "OUTPUT.H"

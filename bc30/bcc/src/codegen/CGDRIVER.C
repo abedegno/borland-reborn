@@ -1,4 +1,6 @@
 /* in BCC: 49 at 13C8 */
+/* in the IDE: 130 at 110F */
+/* opts in the IDE: -K -b- */
 /* CGDRIVER.C: the order of the work on a function, from its blocks to the machine code */
 #include "CODE.H"
 #include "OPTIONS.H"
