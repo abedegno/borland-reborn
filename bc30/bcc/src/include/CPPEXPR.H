@@ -42,7 +42,9 @@ struct Temporary {
 };
 extern struct Temporary far *near *TEMPORARIES;         /* the list of the function, or the one outside of functions */
 
+#ifndef ACCESS_C
 extern int LOOKUP_FAILED;               /* looking for a name ended with an error, which has been reported */
+#endif
 extern EXPR (far pascal *COMPLETE_HOOK)(EXPR value);    /* called for a value that is used by itself, as in a statement */
 
 /* names */
@@ -64,7 +66,7 @@ EXPR far pascal PARSE_CPP_PRIMARY(void);                /* a name, with :: or no
 EXPR far pascal BUILD_CPP_CALL(EXPR function, EXPR arguments);
 EXPR far pascal RESOLVE_OVERLOADED(TYPE wanted, EXPR name);
 EXPR far pascal MEMBER_ADDRESS(EXPR name);              /* a member pointer constant */
-EXPR far pascal MAKE_BOUND_MEMBER(int op, EXPR object, SYMBOL function, long w1A, long w16, int w1E);
+EXPR far pascal MAKE_BOUND_MEMBER(int op, EXPR object, TYPE qualifier, TYPE object_class, SYMBOL member, int w1E);
 EXPR far pascal BUILD_MEMBER_ACCESS(EXPR pointer, NAME name, TYPE qualifier, int unchecked);
 EXPR far pascal BUILD_MEMBER_PTR_ACCESS(EXPR pointer, EXPR member);
 

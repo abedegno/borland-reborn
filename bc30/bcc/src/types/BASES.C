@@ -1,11 +1,15 @@
 /* in BCC: 30 at 0FA0 */
-/* BASES.C: how a class has another one as a base. */
+/* BASES.C: how a class has another one as a base, and what a class means for the size and the end of its objects. */
 #define BASES_C
 #include "TREES.H"
 #include "CPP.H"
 #include "DIAG.H"
 #include "MSG.H"
+#include "TYPES.H"
 #include "CLASSES.H"
+
+extern int PROMOTED_KINDS[];            /* by kind: what a small integer becomes as an argument, or 0 */
+struct TemplateParamType { int kind, debug_id; SYMBOL name; };
 
 #define MSG_NOT_A_BASE  0x13B
 
@@ -120,4 +124,41 @@ int far pascal BASE_OFFSET(TYPE derived, TYPE base, int _ss *virtual_offset)
     }
     *virtual_offset = VIRTUAL_PLACE;
     return FOUND_OFFSET;
+}
+
+/* -- what the class of an object means for it -- */
+
+int far pascal NEEDS_DESTRUCTOR(TYPE type)
+{
+    while (type->kind == TK_ARRAY) type = type->target;
+    return type->kind == TK_STRUCT && AS_STRUCT(type)->flags & STF_DESTRUCTOR ? 1 : 0;
+}
+
+int far pascal SIZE_OF_VALUE(int kind, TYPE type)
+{
+    if (kind == TK_ENUM) kind = AS_ENUM(type)->base->kind;
+    if (PROMOTED_KINDS[kind]) kind = PROMOTED_KINDS[kind];
+    return kind == TK_STRUCT ? AS_STRUCT(type)->size : KIND_SIZES[kind].size;
+}
+
+TYPE far pascal MAKE_TEMPLATE_PARAM_TYPE(SYMBOL name)
+{
+    TYPE type;
+    type = KEEP_ALLOC(RECORD_SIZES[TK_TEMPLATE_PARAM], KEEP_TYPE);
+    type->kind = TK_TEMPLATE_PARAM;
+    ((struct TemplateParamType far *) type)->name = name;
+    return type;
+}
+
+/* six bytes for each function, and what stands before them */
+int far pascal VTABLE_SIZE(TYPE type)
+{
+    register int size;
+    size = 0;
+    if (!(AS_CLASS(type)->flags & STF_VTABLE)) return 0;
+    size += AS_CLASS(type)->virtual_functions * 6;
+    size += 2;
+    size += 2;
+    if (AS_CLASS(type)->flags & STF_FAR_OBJECT) size += 2;
+    return size;
 }

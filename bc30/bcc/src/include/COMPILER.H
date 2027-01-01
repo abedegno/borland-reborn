@@ -30,14 +30,28 @@ extern unsigned long DECLARATION_POSITION;
 char far *far pascal NAME_OF_FILE(int file);
 
 /* a template that is being expanded */
+struct TemplateArgument {
+    struct TemplateArgument far *next;
+    int is_value;                       /* 4h: 0: a type */
+    union { TYPE type; EXPR value; } what;      /* 6h */
+};
+struct TemplateParam {
+    struct TemplateParam far *next;
+    NAME name;
+    char w8[8];
+    TYPE type;                          /* 10h: when it is a value */
+};
 struct Expansion {
     char w0[4];
     TYPE type;                          /* 4h */
     void far *d8;
-    char wC[10];
+    SYMBOL template;                    /* Ch: TEMPLATE_PARAMETERS has what the arguments stand for */
+    struct TemplateArgument far *arguments;     /* 10h */
+    char w14[2];
     struct Expansion far *outer;        /* 16h */
 };
 extern struct Expansion far *CURRENT_EXPANSION;
+#define TEMPLATE_PARAMETERS(symbol)     (*(struct TemplateParam far *far *) &AS_FUNCTION(symbol)->flags)    /* of Expansion.template */
 
 /* the numbers of the source files for the debugger */
 int far pascal REUSE_FILE_NUMBER(int file);
@@ -54,30 +68,48 @@ struct Scope {
         int number;                     /* of a file or class: what its symbols have at 4h */
         SYMBOL symbols;                 /* of a function or block */
     } names;
-    char wA[4];
+    TYPE type;                          /* Ah: of a class */
 };
+#ifdef SYMBOLS_C                        /* it is compiled with -b-, where an enum is a byte */
+enum NameSpace { SPACE_ORDINARY, SPACE_TAGS, SPACE_NOT_KNOWN, SPACE_LABELS };        /* as SPACE_... */
+#define NAME_SPACE enum NameSpace
+#else
+#define NAME_SPACE byte
+#endif
+#ifndef SYMBOLS_C
 extern SCOPE GLOBAL_SCOPE;
 extern SYMBOL ALL_SYMBOLS;              /* those of the whole file, by NEXT_IN_FILE */
+#endif
+#define SYMF_CLASS_MEMBER 0x200         /* Symbol.flags: of a class: not SC_MEMBER, but a static member, a type or a constant in it */
 #define NEXT_IN_FILE(symbol)    ((symbol)->all_next)
-SYMBOL far pascal FIND_SYMBOL(NAME name, byte space);
-SYMBOL far pascal FIND_IN_SCOPE(NAME name, byte space, SCOPE scope);
+SYMBOL far pascal FIND_SYMBOL(NAME name, NAME_SPACE space);
+SYMBOL far pascal FIND_IN_SCOPE(NAME name, NAME_SPACE space, SCOPE scope);
+#ifndef SYMBOLS_C
 extern SCOPE CURRENT_SCOPE;             /* 650A */
+#endif
 SCOPE far pascal ENTER_SCOPE(int kind, SCOPE outer);    /* 34:1930 */
 void far pascal LEAVE_SCOPE(void);      /* 34:19E5 */
+#define SCOPE_FILE      0
+#define SCOPE_CLASS     1
 #define SCOPE_FUNCTION  2
 #define SCOPE_PROTOTYPE 3
 #define SCOPE_TEMPLATE  4               /* probably */
+#ifndef SYMBOLS_C
 extern SCOPE FUNCTION_SCOPE;            /* 6506 */
+#endif
 int far pascal NEW_SCOPE_NUMBER(void);  /* 34:19D9 */
-SYMBOL far pascal LOOKUP_NAME(NAME name, byte space);   /* 34:08E9: also in the class whose members are read */
+SYMBOL far pascal LOOKUP_NAME(NAME name, NAME_SPACE space);   /* 34:08E9: also in the class whose members are read */
 SYMBOL far pascal FIND_NESTED_TYPE(NAME name, int warn);        /* 35:008E: the only class that has such a type in it */
 SYMBOL far pascal FIND_MEMBER(NAME name, TYPE type);      /* 34:0A3E */
 SYMBOL far pascal DECLARE_MEMBER(NAME name, byte space, byte storage, TYPE type, int flags);   /* 39:2D5F: of the class being defined */
 SYMBOL far pascal DECLARE_NAMED_GLOBAL(char near *name, int is_pascal);   /* 34:1C86 */
-SYMBOL far pascal ADD_STRUCT_MEMBER(NAME name, SYMBOL _ss *first, SYMBOL _ss *last, TYPE type, unsigned offset, int bit, int width,
+SYMBOL far pascal ADD_STRUCT_MEMBER(NAME name, SYMBOL _ss *first, SYMBOL _ss *last, TYPE type, unsigned offset, int shift, int width,
                                     int qualifiers, int scope);         /* 34:1B49 */
+#ifndef SYMBOLS_C
+extern int GLOBAL_SCOPE_NUMBER;         /* 6502: GLOBAL_SCOPE->names.number */
 extern SCOPE LOOKUP_SCOPE;              /* 6512: of LOOKUP_CLASS */
 extern TYPE LOOKUP_CLASS;               /* 6516: names are also looked up in this class, while its members are read */
+#endif
 /* STRUCT_OPTIONS: the options of -V that were on */
 #define STO_DEEP_VIRTUAL_BASES   0x01
 #define STO_THIS_SIZED_BASES     0x02
@@ -120,7 +152,7 @@ extern int PARAM_RECORD_SIZE;           /* 605A: how long a record of a paramete
 /* TYPESPEL.C: names as the program would write them, for messages; they stand where the next text is read */
 char near *far pascal SPELL_SYMBOL(SYMBOL symbol);
 char near *far pascal SPELL_STRUCT(TYPE type);
-char near *far pascal SPELL_TYPE(TYPE type, int w6);    /* 46:0A4D */
+char near *far pascal SPELL_TYPE(TYPE type, int qualifiers);    /* 46:0A4D */
 char near *far pascal SPELL_MEMBER(NAME name, TYPE type);       /* 46:0A02 */
 char far *far pascal LINKER_NAME(SYMBOL symbol);        /* 46:1ADA */
 void far cdecl REPORT_SYMBOL_AND_SKIP(int message, SYMBOL symbol);     /* 32:0B15 */
@@ -183,8 +215,10 @@ EXPR far pascal MAKE_CALL(EXPR function, EXPR arguments);
 EXPR far pascal MAKE_POINTER_NEAR(EXPR pointer);
 EXPR far pascal REPORT_OVERLOADED_USE(EXPR name);
 EXPR far pascal RESOLVE_MEMBER_NAME(EXPR name);     /* as a member of *this, or a static one */
-extern int CONVERSION_FAILED;        /* set by FIND_USER_CONVERSION, which has reported it */
-SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int w10, TYPE from, int from_flags, int constructors, int report);
+#ifndef OVERLOAD_C
+extern int CONVERSION_FAILED;        /* set by FIND_USER_CONVERSION: there are several, which it has reported when REPORT is set */
+#endif
+SYMBOL far pascal FIND_USER_CONVERSION(TYPE to, int kinds, TYPE from, int from_flags, int exact, int report);
 EXPR far pascal MAKE_CONSTRUCTOR_CALL(EXPR address, TYPE type, EXPR arguments, int dereference);
 EXPR far pascal CALL_CONVERSION(EXPR value, SYMBOL function);
 void far pascal DESTROY_LATER(SYMBOL object, TYPE type);
@@ -235,7 +269,7 @@ extern struct PseudoRegister PSEUDO_REGISTERS[];
 extern SYMBOL BP_SYMBOL, SP_SYMBOL;
 
 /* SYMBOLS.C: a symbol with these values, new or known already */
-SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, byte space, byte storage, TYPE type, int segment, unsigned flags);
+SYMBOL far pascal DECLARE_SYMBOL(NAME name, SCOPE scope, NAME_SPACE space, byte storage, TYPE type, int segment, unsigned flags);
 void far pascal INIT_SYMBOLS(void);
 
 /* what the C and the C++ parser do with an expression; from SIMPLIFY_HOOK on */

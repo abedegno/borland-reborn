@@ -135,7 +135,9 @@ extern struct WaitingClass far *WAITING_CLASSES;        /* 7C78 */
 
 /* functions that are friends, each with its classes */
 struct FriendFunction { struct FriendFunction far *next; SYMBOL function; struct ClassList far *classes; };
+#ifndef ACCESS_C
 extern struct FriendFunction far *FRIEND_FUNCTIONS;     /* 7CA6 */
+#endif
 #define FRIEND_CLASSES  (*(struct ClassList far *near *) FUNCTION_STATE.w25)    /* those of the present function */
 
 /* the object that gets a value (segments 23 and 24) */
@@ -163,7 +165,7 @@ extern int TEMPORARY_COUNT;             /* 7F94: how many the expression has so 
 
 /* -- base classes (segment 30) -- */
 int far pascal NEEDS_DESTRUCTOR(TYPE type);                             /* 30:13D6: also of an array */
-int far pascal SIZE_OF_VALUE(int kind, EXPR value);                     /* 30:140E: of a struct, that of VALUE's type */
+int far pascal SIZE_OF_VALUE(int kind, TYPE type);                      /* 30:140E: as an argument; TYPE only matters for an enum and a struct */
 TYPE far pascal MAKE_TEMPLATE_PARAM_TYPE(SYMBOL name);                  /* 30:1453 */
 int far pascal VTABLE_SIZE(TYPE type);                                  /* 30:1492: 0 when it has none of its own */
 
@@ -174,7 +176,7 @@ EXPR far pascal MAKE_IF(EXPR condition, EXPR value, int is_condition);  /* 32:02
 int far pascal IS_NEVER_NULL(EXPR pointer);                             /* 32:04FB */
 
 /* -- symbols (segment 34) -- */
-SYMBOL far pascal FIND_LOCAL_SYMBOL(NAME name, byte space);             /* 34:0727: in all scopes but that of the file */
+SYMBOL far pascal FIND_LOCAL_SYMBOL(NAME name, NAME_SPACE space);             /* 34:0727: in all scopes but that of the file */
 SYMBOL far pascal FIND_OWN_MEMBER(NAME name, TYPE type);                /* 34:0AF0: not in its bases */
 
 /* -- members, friends and access (segment 43) -- */
@@ -182,26 +184,40 @@ void far pascal ADD_FRIEND_FUNCTION(TYPE type, SYMBOL function);        /* 43:00
 void far pascal ADD_FRIEND_CLASS(TYPE type, TYPE its_friend);           /* 43:013E */
 int far pascal IS_FRIEND_OF(TYPE type);                                 /* 43:018F: the function or class that is being read */
 SYMBOL far pascal FIND_CONVERSION(TYPE result, TYPE type);              /* 43:02DC: operator RESULT() of TYPE */
-SYMBOL far pascal FIND_CLASS_MEMBER(NAME name, byte space, TYPE type, int report);      /* 43:0694: also in bases; sets LOOKUP_FAILED */
+SYMBOL far pascal IF_INSIDE_CLASS(SYMBOL symbol);                       /* 43:0339: SYMBOL in a scope inside its class, otherwise 0 */
+SYMBOL far pascal FIND_CLASS_MEMBER(NAME name, NAME_SPACE space, TYPE type, int report);      /* 43:0694: also in bases; sets LOOKUP_FAILED */
 void far pascal LIST_VIRTUAL_BASES(TYPE type);                          /* 43:0872 */
 int far pascal HAS_HIDDEN_MEMBERS(TYPE type);                           /* 43:09D3 */
 int far pascal VIRTUAL_BASE_OFFSET(struct VirtualBase far *first, TYPE base);           /* 43:0A09 */
 int far pascal ENTER_FUNCTION(int makes_code, SYMBOL function, struct Param far *params);       /* 43:0FC4; gives the number of parameters (probably) */
 void far pascal LEAVE_FUNCTION(int makes_code);                           /* 43:11F8 */
 
+/* -- looking ahead (segment 45) -- */
+extern byte TOKEN_USES[];               /* 0157: where a token can stand, by TOK_... */
+#define TU_ANY          0x01            /* also in the body of a class */
+#define TU_OPERATOR     0x02            /* a name after the word operator */
+#define TU_EXPRESSION   0x04
+#define TU_DECLARATION  0x08            /* in the parameters of a function, with TU_EXPRESSION */
+#define TU_STATEMENT    0x10            /* it begins a statement that keeps a function from being expanded inline (probably) */
+#define TU_DECLARATOR   0x20            /* behind the ( of a declarator */
+int far pascal IS_TYPE_PARAMETER(void);                                 /* 45:0449: after class in the head of a template */
+int far pascal IS_CLASS_DECLARATION(void);                              /* 45:0485: after class: not only a type with that word */
+
 /* -- which function of several (segment 45) -- */
-SYMBOL far pascal CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, EXPR object);       /* 45:0F40: reports when none fits */
-SYMBOL far pascal TRY_CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, EXPR object);   /* 45:0FA3 */
-EXPR far pascal CALL_OPERATOR(int op, SYMBOL functions, SYMBOL member_functions, EXPR left, EXPR right, EXPR object);   /* 45:0FED */
-SYMBOL far pascal CHOOSE_CONVERSION(TYPE wanted, int kinds, TYPE type, int exact, int _ss *w8, int w6);   /* 45:1759: a conversion of the class TYPE;
+SYMBOL far pascal CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, TYPE object);       /* OBJECT: its type, or 0; 45:0F40: reports when none fits */
+SYMBOL far pascal TRY_CHOOSE_FUNCTION(SYMBOL functions, EXPR arguments, TYPE object);   /* 45:0FA3 */
+EXPR far pascal CALL_OPERATOR(int op, SYMBOL functions, SYMBOL member_functions, EXPR left, EXPR right, int left_kinds, int right_kinds);
+                                                                        /* 45:0FED; KF_... that the operator itself takes */
+SYMBOL far pascal CHOOSE_CONVERSION(TYPE wanted, int kinds, TYPE type, int exact, int _ss *failed, int report);   /* 45:1759: a conversion of the class TYPE;
                                                                            kinds: KF_... when only the kind of the result matters */
 
 /* -- names as the program would write them, for messages (segment 46) -- */
-char near *far pascal SPELL_SYMBOL_WITH_TYPE(SYMBOL symbol);            /* 46:09AA */
+char near *far pascal SPELL_SYMBOL_WITH_TYPE(SYMBOL symbol);            /* 46:09AA: only its name, with its class */
 char near *far pascal SPELL_CONVERSION(TYPE result);                    /* 46:0A9A */
 char near *far pascal SPELL_CALL(SYMBOL function, EXPR arguments);      /* 46:0B7D */
 char far *far pascal SPELL_MEMBER_NAME(NAME name, TYPE type, TYPE result);      /* 46:0C25: RESULT of a conversion */
 char near *far pascal SPELL_QUALIFIED(SYMBOL symbol);                   /* 46:0CCA: with its class */
+char far *far pascal LINKER_NAME_OF_MEMBER(SYMBOL member);              /* 46:1AFD: nothing calls it */
 
 /* -- expressions that are kept: inline functions, default values (segment 47) -- */
 EXPR far pascal PACK_EXPR(EXPR value, struct Temporary far *older);     /* 47:0250 */
