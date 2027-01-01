@@ -4,13 +4,14 @@
 #include "TREES.H"
 #include "CPP.H"
 #include "DECL.H"
+#include "FUNCSTAT.H"
 
 static char unused_1;
 TYPE VOID_POINTER, VOID_NEAR_POINTER, VOID_FAR_POINTER;
 TYPE CHAR_NEAR_POINTER, CHAR_FAR_POINTER;
 TYPE NEAR_TO_FAR_POINTER, FAR_TO_FAR_POINTER, NEAR_TO_NEAR_POINTER, FAR_TO_NEAR_POINTER;
 static char unused_18[24];
-char MEMBER_STATE[0x37];                /* of the class that is being read; CPP.EXE only clears it */
+struct FunctionState FUNCTION_STATE;     /* of the function that is being compiled */
 int PARAMETER_DEPTH;
 static char unused_4C[0x4C];
 int AT_FILE_LEVEL;

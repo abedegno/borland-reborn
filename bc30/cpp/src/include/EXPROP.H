@@ -5,6 +5,7 @@
 #define EOP_SYMBOL      0x01
 #define EOP_CONST       0x02
 #define EOP_REAL_CONST  0x03
+#define EOP_MEMBER_PTR_CONST 0x04
 #define EOP_REGISTER    0x05            /* a pseudo-register, _AX and the others */
 #define EOP_PARAM       0x06
 #define EOP_AUTO        0x07

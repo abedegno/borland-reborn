@@ -33,6 +33,7 @@
 #define MSG_INCOMPATIBLE_TYPES  0x52    /* Incompatible type conversion */
 #define MSG_STRUCT_MISUSED      0x53    /* Illegal structure operation */
 #define MSG_TYPE_NOT_ALLOWED    0x55    /* Not an allowed type */
+#define MSG_TEMPLATE_MISUSED    0x54    /* Invalid use of template '%s' */
 #define MSG_TYPEDEF_MISUSED     0x56    /* Improper use of typedef '%s' */
 #define MSG_CHAR_CONSTANT_LENGTH 0x64    /* Character constant must be one or two characters long */
 #define MSG_CONFLICTING_MODIFIERS 0x6A    /* Conflicting type modifiers */

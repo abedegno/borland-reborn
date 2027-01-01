@@ -93,16 +93,22 @@ struct Symbol {
     TYPE type;                          /* Eh */
     char w12[4];
     int value;                          /* 16h: a number, or the offset in the stack or the segment */
-#ifdef BCC                              /* from here on everything is 4 bytes further on */
-    int segment;                        /* 18h: of a function, the code segment */
-    int w1A;
-#endif
+#ifdef BCC                              /* from w1A on everything is 4 bytes further on */
+#define uses segment
+    int segment;                        /* 18h: of a parameter how often it is used, of anything else its segment */
+    int w1A, w1C;
+#else
     int uses;                           /* 18h */
+#endif
     byte storage;                       /* 1Ah: SC_... */
     char w1B;
     SYMBOL next;                        /* 1Ch: the next member of a struct */
     unsigned more_flags;                /* 20h */
 };
+#ifdef BCC
+#define FUNCTION_FLAGS(symbol)  (*(unsigned far *) &(symbol)->next)      /* of a function that is not a member */
+#define TEMPLATE_VALUE(symbol)  (*(EXPR far *) (*(char far *far *) &(symbol)->value + 6))
+#endif
 
 #define SYMF_REGISTER   0x08            /* in a register, or wanted there */
 #define SYMF_FAR        0x10

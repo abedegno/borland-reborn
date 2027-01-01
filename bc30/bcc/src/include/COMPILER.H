@@ -44,6 +44,7 @@ int far pascal REUSE_FILE_NUMBER(int file);
 void far pascal COPY_FILE_NUMBER(int file);
 
 /* names and their meanings */
+NAME far pascal FIND_NAME(void);        /* SI is the address of its text */
 struct Scope;
 typedef struct Scope far *SCOPE;
 extern SCOPE GLOBAL_SCOPE;
@@ -59,16 +60,24 @@ int far pascal DEFINE_ARRAY_SEGMENTS(TYPE type);
 int far pascal TYPE_ALIGNMENT(TYPE type);
 int far pascal RETURNED_IN_MEMORY(TYPE type);
 
-/* the function that is being compiled */
-extern SYMBOL CURRENT_FUNCTION;
-extern char far *CURRENT_FUNCTION_NAME;
-extern byte MAKING_FUNCTION;            /* one that is not in the source: messages do not name it */
+#include "FUNCSTAT.H"
 
 /* more than 0 while the compiler reads a body inside something else; an error ends only this (templates, probably) */
 extern int NESTED_BODIES;
 extern byte NESTED_BODY_FAILED;
 extern EXPR (far pascal *SIMPLIFY_HOOK)(EXPR value);
-EXPR far pascal SIMPLIFY_NOTHING(EXPR value);   /* gives an error node instead */
+EXPR far pascal SIMPLIFY_NOTHING(EXPR value);   /* this one from the first error on */
+
+/* making expressions */
+void far pascal CHOOSE_SIMPLIFY(void);
+void far pascal INIT_CPP_EXPR(void);
+int far pascal CHECK_ACCESS(SYMBOL member, TYPE used_in);               /* whether private: and protected: allow it */
+EXPR far pascal COPY_EXPR(EXPR value);
+EXPR far pascal MAKE_MEMBER_NAME(NAME name, SYMBOL member, EXPR object);  /* a member whose object is not known yet */
+
+EXPR far pascal MAKE_MEMBER_PTR_CONSTANT(TYPE type, SYMBOL function, int offset, int base, int w14, int w16);
+void far pascal NEED_FUNCTION(SYMBOL function);                         /* code is made for an inline function that is used as any other */
+void far pascal CHECK_PURE_CALL(EXPR call);
 
 /* functions that the compiler makes code for, by the number in Symbol.value */
 struct Intrinsic { char near *name; int w2, w4, w6, w8; };
@@ -77,7 +86,6 @@ void far pascal SWITCH_INTRINSIC(SYMBOL symbol, int on);
 
 /* what a #pragma says about the next function */
 extern byte SAVEREGS_PENDING, ARGSUSED_PENDING;
-extern int NORETVAL_PENDING;
 void far pascal ADD_STARTUP_FUNCTION(SYMBOL function, int priority);
 void far pascal ADD_EXIT_FUNCTION(SYMBOL function, int priority);
 
@@ -89,7 +97,7 @@ char far *far pascal COPY_TEXT(char far *text);
 
 /* the start of the output, when there is none yet, and a new start from the beginning of the file */
 void far pascal BEGIN_OUTPUT(void);
-void far pascal COMPILE_AGAIN(byte mode);
+void far pascal ABANDON_FILE(int result);
 
 /* PCH.C: precompiled headers */
 extern char far *HEADER_FILE_NAME;      /* the file with them */

@@ -16,6 +16,7 @@
 #include "MEMORY.H"
 #include "OPTIONS.H"
 #include "RTL.H"
+#include "FUNCSTAT.H"
 
 struct Option {
     byte letter;
@@ -52,7 +53,7 @@ extern struct Directory far *LIBRARY_DIRECTORIES;
 extern struct Definition far *DEFINITIONS, far *LAST_DEFINITION;
 extern int COMPILE_JMPBUF[];
 extern byte FRIEND_COUNT;               /* see DECL.H */
-extern char MEMBER_STATE[], LAST_DECLARATION[], DECLARATION[];
+extern char LAST_DECLARATION[], DECLARATION[];
 NAME far NAME_TABLE[1024];       /* the first name of each list, by the hash of its text */
 extern NAME MAIN_NAME, TEMPORARY_NAME, BLANK_NAME, TEMPLATE_NAME, THUNK_NAME;
 
@@ -569,7 +570,7 @@ struct Option MEMORY_OPTIONS[] = {
 void far pascal CLEAR_FILE_STATE(void)
 {
     RTL_MEMSET(NUMBER_TEXT, 0, 0x1033);
-    RTL_MEMSET(MEMBER_STATE, 0, 0x37);
+    RTL_MEMSET(&FUNCTION_STATE, 0, sizeof(FUNCTION_STATE));
     RTL_MEMSET(&LAST_DECLARATION, 0, 30);
     RTL_MEMSET(&DECLARATION, 0, 30);
     RTL_MEMSET(&FRIEND_COUNT, 0, 8);    /* and the seven bytes after it in DECL.H */

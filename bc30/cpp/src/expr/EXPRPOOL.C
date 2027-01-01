@@ -4,6 +4,9 @@
 #define EXPRPOOL_C
 #include "TREES.H"
 #include "CPP.H"
+#ifdef BCC
+#include "COMPILER.H"
+#endif
 
 /* by EOP_...: assignments, ++ and --, calls, and what evaluates an operand only sometimes */
 byte OPERATOR_HAS_EFFECT[] = {
@@ -18,6 +21,27 @@ byte OPERATOR_HAS_EFFECT[] = {
     0, 0, 0, 0, 0, 0, 0, 0         /* 40 */
 };
 
+#ifdef BCC
+/* by EOP_...: how the value of an operator is made with fewer bytes */
+#define NARROW_CAST     1               /* only afterwards */
+#define NARROW_VARIABLE 2
+#define NARROW_INNER    3               /* a cast: of what it casts */
+#define NARROW_CONST    4
+#define NARROW_LEFT     0x10            /* by making its operands so */
+#define NARROW_RIGHT    0x20
+static byte NARROWING[] = {
+    1, 2, 4, 1, 1, 2, 2, 2,        /* 00 */
+    2, 0x30, 0x30, 1, 1, 1, 0x10, 1, /* 08 */
+    0x30, 0x30, 0x30, 1, 1, 1, 1, 1, /* 10 */
+    1, 1, 1, 1, 1, 1, 1, 1,        /* 18 */
+    1, 1, 1, 1, 1, 1, 0x20, 0x30,  /* 20 */
+    1, 1, 0x10, 0x20, 1, 1, 1, 1,  /* 28 */
+    1, 0x30, 0x30, 0x30, 1, 1, 1, 1, /* 30 */
+    1, 1, 1, 3, 1, 1, 1, 1,        /* 38 */
+    1, 1, 1, 4, 1, 1, 1, 1         /* 40 */
+};
+#endif
+
 int UNEVALUATED;                        /* in an operand that is not computed (probably) */
 int PARSE_STATE;
 struct Pool EXPR_POOL;
@@ -27,6 +51,11 @@ void far pascal INIT_EXPR_POOL(void)
 {
     POOL_INIT(&EXPR_POOL, 0x1000, 0);
     RTL_MEMSET(&PARSE_STATE, 0, 4);
+#ifdef BCC
+    CHOOSE_SIMPLIFY();
+    if (CPLUSPLUS)
+        INIT_CPP_EXPR();
+#endif
 }
 
 void far pascal FREE_EXPR_POOL(void)
@@ -121,11 +150,31 @@ EXPR far pascal MAKE_SYMBOL_NODE(SYMBOL symbol)
         if (PARSE_STATE)
             return REPORT_EXPR_ERROR(MSG_DEFAULT_USES_LOCAL);
         return MAKE_NAME_NODE(EOP_PARAM, symbol);
+#ifndef BCC
     case SC_REGISTER:
+#else
+    case SC_REGISTER:
+        if (symbol->flags & 0x200 && CPLUSPLUS)
+            CHECK_ACCESS(symbol, 0);
+#endif
         return MAKE_INT_CONSTANT(type, symbol->value);
     case SC_TYPEDEF:
         REPORT_SYMBOL_ERROR(MSG_TYPEDEF_MISUSED, symbol);
         return MAKE_ERROR_NODE();
+#ifdef BCC
+    case SC_TEMPLATE_VALUE:
+        return COPY_EXPR(TEMPLATE_VALUE(symbol));
+    case SC_MEMBER:
+        return MAKE_MEMBER_NAME(symbol->name, symbol, 0);
+    case SC_ALIAS:
+        result = MAKE_SYMBOL_NODE(symbol->next);
+        result->type = symbol->type;
+        result->kind = result->type->kind;
+        return result;
+    case SC_TEMPLATE:
+        REPORT_SYMBOL_ERROR(MSG_TEMPLATE_MISUSED, symbol);
+        return MAKE_ERROR_NODE();
+#endif
     }
     return result;
 }
@@ -186,6 +235,69 @@ EXPR far pascal MAKE_BITFIELD_NODE(EXPR value, TYPE type, byte width, byte shift
     return node;
 }
 
+#ifdef BCC
+/* of a far pointer, only the segment: the second word of where it is stored */
+static void near pascal TAKE_SEGMENT_HALF(EXPR value, int from, int to)
+{
+    EXPR left;
+
+    if (to == TK_SEG_PTR && (from == TK_FAR_PTR || from == TK_HUGE_PTR)) {
+        switch (value->op) {
+        case EOP_SYMBOL:
+        case EOP_PARAM:
+        case EOP_AUTO:
+            value->right.offset += 2;
+            break;
+        case EOP_DEREF:
+            left = value->left.expr;
+            left = MAKE_NODE(EOP_ADD, left->type, left, MAKE_INT_CONSTANT(BASIC_TYPES[TK_INT], 2));
+            value->left.expr = SIMPLIFY_EXPRESSION(left);
+            break;
+        }
+    }
+}
+
+/* computes a value with the smaller type that it is converted to, where that gives the same result */
+static EXPR near pascal NARROW_EXPR(EXPR value, int kind)
+{
+    EXPR inner;
+    int how;
+    register int inner_kind;
+
+again:
+    if (!value || value->op == EOP_ERROR)
+        return 0;
+    how = NARROWING[value->op];
+    switch (how) {
+    case NARROW_CAST:
+        return CONVERT_EXPR_TO_TYPE(value, BASIC_TYPES[kind]);
+    case NARROW_VARIABLE:
+        TAKE_SEGMENT_HALF(value, value->kind, kind);
+        break;
+    case NARROW_CONST:
+        value->left.number = TRUNCATE_CONSTANT(value->left.number, kind);
+        break;
+    case NARROW_INNER:
+        inner = value->left.expr;
+        inner_kind = inner->kind;
+        if (inner_kind > TK_ULONG)
+            break;
+        if (KIND_SIZES[kind].like > KIND_SIZES[inner_kind].like)
+            break;
+        value = inner;
+        goto again;
+    default:
+        if (how & NARROW_LEFT)
+            value->left.expr = NARROW_EXPR(value->left.expr, kind);
+        if (how & NARROW_RIGHT)
+            value->right.expr = NARROW_EXPR(value->right.expr, kind);
+    }
+    value->kind = kind;
+    value->type = BASIC_TYPES[kind];
+    return value;
+}
+#endif
+
 /* the value as one of another type: the change is made here where it can be, and is a cast otherwise */
 EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
 {
@@ -213,6 +325,9 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
     }
     if (LANGUAGE != LANG_ANSI && IS_MEMORY_REFERENCE(value) && !(KIND_FLAGS[from] & KF_REAL) && !(KIND_FLAGS[to] & KF_REAL) &&
         (unsigned) TYPE_SIZE(type) <= (unsigned) TYPE_SIZE(value->type)) {
+#ifdef BCC
+        TAKE_SEGMENT_HALF(value, from, to);
+#endif
         value->kind = to;
         value->type = type;
         return value;
@@ -246,6 +361,10 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
             if (LANGUAGE == LANG_ANSI && IS_INFINITE(real))
                 REPORT_ERROR(MSG_CONSTANT_TOO_LARGE);
             return MAKE_REAL_CONSTANT(type, real);
+#ifdef BCC
+        case TK_MEMBER_PTR:
+            return MAKE_MEMBER_PTR_CONSTANT(type, 0, 0, 0, 0, 0);
+#endif
         case TK_SEG_PTR:
             if (from == TK_FAR_PTR || from == TK_HUGE_PTR || from == TK_ULONG || from == TK_LONG)
                 value->left.number = FP_SEG(number);
@@ -275,21 +394,148 @@ EXPR far pascal CONVERT_EXPR_TO_TYPE(EXPR value, TYPE type)
         value->type = type;
         return value;
     }
-    if (LANGUAGE != LANG_ANSI && value->op == EOP_CAST && to == TK_FLOAT && from == TK_DOUBLE) {
-        EXPR inner = value->left.expr;
-        if (inner->kind == TK_FLOAT)    /* float to double to float */
-            return inner;
+#ifdef BCC
+    if (LANGUAGE != LANG_ANSI) {
+        if (KIND_FLAGS[to] & KF_INTEGER && KIND_FLAGS[from] & KF_INTEGER) {
+            if (to == TK_ENUM)
+                to = AS_ENUM(type)->base->kind;
+            if (from == TK_ENUM)
+                from = AS_ENUM(value->type)->base->kind;
+            if (KIND_SIZES[to].like < KIND_SIZES[from].like) {
+                if (NARROWING[value->op] != NARROW_CAST) {
+                    value = NARROW_EXPR(value, to);
+                    if (type->kind != TK_ENUM)
+                        return value;
+                }
+                return MAKE_NODE(EOP_CAST, type, value, 0);
+            }
+        }
+#else
+    if (LANGUAGE != LANG_ANSI) {
+#endif
+        if (value->op == EOP_CAST && to == TK_FLOAT && from == TK_DOUBLE) {
+            EXPR inner = value->left.expr;
+            if (inner->kind == TK_FLOAT)        /* float to double to float */
+                return inner;
+        }
     }
     if (from == TK_VOID && to != from)
         return REPORT_EXPR_ERROR(MSG_VOID_VALUE);
     return MAKE_NODE(EOP_CAST, type, value, 0);
 }
 
+#ifdef BCC
+/* the real function with the name of an intrinsic one (without the __ around it), if it was declared and has the same type; else 0 */
+static SYMBOL near pascal FUNCTION_BEHIND(SYMBOL intrinsic)
+{
+    SYMBOL function;
+    char name[64];
+    register char _ss *end;
+    register unsigned length;
+
+    STRING_COPY(name, intrinsic->name->text);
+    length = STRING_LENGTH(name);
+    if (name[0] == '_' && name[1] == '_' && *(end = (char _ss *) name + (length - 2)) == '_' &&
+        *((char _ss *) name + (length - 1)) == '_') {
+        *end = 0;
+        _SI = (unsigned) (name + 2);
+        function = FIND_IN_SCOPE(FIND_NAME(), 0, GLOBAL_SCOPE);
+        if (function && TYPES_COMPATIBLE(function->type, intrinsic->type, 0))
+            return function;
+    }
+    return 0;
+}
+
+/* the address of an intrinsic function is that of the real one */
+static EXPR near pascal REJECT_INTRINSIC(EXPR node)
+{
+    SYMBOL function = FUNCTION_BEHIND(node->left.symbol);
+
+    if (function) {
+        if (CPLUSPLUS)
+            NEED_FUNCTION(function);
+        return MAKE_SYMBOL_NODE(function);
+    }
+    REPORT_ERROR(MSG_NOT_IN_MEMORY);
+    return node;
+}
+
+/* a variable, a constant, or the sum or difference of two */
+static int near pascal IS_SIMPLE_SUM(EXPR value)
+{
+    register int op = value->op;
+
+    if (op <= EOP_ELLIPSIS)
+        return 1;
+    if (op == EOP_ADD || op == EOP_SUB || op == EOP_MUL)
+        return value->left.expr->op <= EOP_ELLIPSIS && value->right.expr->op <= EOP_ELLIPSIS;
+    return 0;
+}
+
+/* whether the arguments of an intrinsic function are too complicated for code in the line */
+static int near pascal ARGUMENTS_ARE_COMPLEX(EXPR value)
+{
+    EXPR left, right;
+    register int op, right_op;
+
+    if (!value)
+        return 0;
+    while (value->op == 0x2C) {
+        if (ARGUMENTS_ARE_COMPLEX(value->left.expr))
+            return 1;
+        value = value->right.expr;
+    }
+again:
+    switch (value->op) {
+    case EOP_SYMBOL:
+    case EOP_CONST:
+    case EOP_REAL_CONST:
+    case EOP_REGISTER:
+    case EOP_PARAM:
+    case EOP_AUTO:
+        return 0;
+    case EOP_CAST:
+        value = value->left.expr;
+        goto again;
+    case EOP_ADDR:
+        if (value->left.expr->op > EOP_ELLIPSIS)
+            break;
+        return 0;
+    case EOP_DEREF:
+        value = value->left.expr;
+        op = value->op;
+        if (op <= EOP_ELLIPSIS)
+            return 0;
+        if (op != EOP_ADD && op != EOP_SUB)
+            break;
+        /* fall through */
+    case EOP_ADD:
+    case EOP_SUB:
+        left = value->left.expr;
+        op = left->op;
+        right = value->right.expr;
+        right_op = right->op;
+        if ((op == EOP_ADDR && left->left.expr->op <= EOP_ELLIPSIS) || op <= EOP_ELLIPSIS)
+            ;
+        else if ((right_op == EOP_ADDR && right->left.expr->op <= EOP_ELLIPSIS) || right_op <= EOP_ELLIPSIS) {
+            right = left;
+            right_op = right->op;
+        } else
+            break;
+        if (right_op == EOP_ADD)
+            return !(IS_SIMPLE_SUM(right->left.expr) && IS_SIMPLE_SUM(right->right.expr));
+        return !IS_SIMPLE_SUM(right);
+    }
+    return 1;
+}
+#else
 static EXPR near pascal REJECT_INTRINSIC(EXPR node)
 {
     REPORT_ERROR(MSG_NOT_IN_MEMORY);
     return node;
 }
+
+#endif
 
 /* marks the variables in an expression as used, assigned or addressed */
 void far pascal MARK_USES(EXPR node)
@@ -310,6 +556,10 @@ again:
         case 0x41:
             return;
         case EOP_SYMBOL:
+#ifdef BCC
+            if (NESTED_BODIES)
+                return;
+#endif
             if (node->left.symbol->storage != SC_BLOCK_STATIC)
                 goto used;
             /* fall through */
@@ -385,6 +635,28 @@ again:
                 MARK_USES(node->left.expr);
             if (node->right.expr)
                 MARK_USES(node->right.expr);
+#ifdef BCC
+            if (CPLUSPLUS && !(node->flags & 0x4000) && node->left.expr->op == EOP_SYMBOL) {
+                register unsigned function_flags;
+
+                symbol = node->left.expr->left.symbol;
+                symbol->flags |= SYMF_USED;
+                function_flags = symbol->storage == SC_MEMBER ? symbol->more_flags : FUNCTION_FLAGS(symbol);
+                if ((function_flags & 0x30) == 0x30)
+                    CHECK_PURE_CALL(node);
+            }
+            if (node->op == EOP_CALL && node->left.expr->op == EOP_SYMBOL) {
+                symbol = node->left.expr->left.symbol;
+                if (symbol->storage == SC_INTRINSIC && (unsigned) symbol->value >= 7 && (unsigned) symbol->value <= 22 &&
+                    ARGUMENTS_ARE_COMPLEX(node->right.expr)) {
+                    symbol = FUNCTION_BEHIND(symbol);
+                    if (symbol) {
+                        node->left.expr->left.symbol = symbol;
+                        symbol->flags |= SYMF_USED;
+                    }
+                }
+            }
+#endif
             return;
         case EOP_ADDR:
             left = node->left.expr;
@@ -394,6 +666,10 @@ again:
                     node->left.expr = left = REJECT_INTRINSIC(left);
                     symbol = left->left.symbol;
                 }
+#ifdef BCC
+                else if (CPLUSPLUS)
+                    NEED_FUNCTION(symbol);
+#endif
                 symbol->flags |= SYMF_WARNED | SYMF_USED | SYMF_ADDRESSED;
             }
             if (left->kind == TK_ARRAY) {

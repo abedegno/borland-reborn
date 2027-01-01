@@ -5,7 +5,7 @@
 #include "OPTIONS.H"
 #include "COMPILER.H"
 
-int far pascal LOG2_OF(unsigned long number);   /* less than 0 when it is not a power of 2 */
+int far pascal POWER_OF_TWO(unsigned long number);   /* less than 0 when it is not a power of 2 */
 int far pascal DEFINE_FAR_SEGMENT(unsigned size);
 
 /* The size of an array. An element of a huge array may not cross the end of a segment: when its size is not a power of 2, the
@@ -25,7 +25,7 @@ static unsigned long far pascal ARRAY_SIZE(TYPE type, int _ss *padding)
     *padding = 0;
     if (size <= 0x10000)
         return size;
-    if (LOG2_OF(element) < 0) {
+    if (POWER_OF_TWO(element) < 0) {
         rest = 0x10000 % element;
         if (size + rest > 0x20000)
             REPORT_ERROR(MSG_ARRAY_TOO_LARGE);

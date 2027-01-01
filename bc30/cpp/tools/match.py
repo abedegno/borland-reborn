@@ -171,9 +171,12 @@ class Check:
             ours = sorted({0} | {x for s, x in o['pubs'].values() if s == cs}); theirs = [self.at + a for a in ours]; image = image[:self.at + len(code)]
             A = [(a, b) for a, b in zip(ours, ours[1:] + [len(code)])]; B = [(self.at + a, self.at + b) for a, b in A]
         text = lambda d, l: [re.sub(r'[0-9A-F]+h|\b\d+\b', '#', FMT.format(a)) for a in instructions(d, *l)]
-        pairs, j = list(zip(A, B)) if self.assembler else [], 0; BT = [] if self.assembler else [text(image, b) for b in B[:len(A) + 12]]
+        pairs, j = list(zip(A, B)) if self.assembler else [], 0; BT = [] if self.assembler else [text(image, b) for b in B[:len(A) + (120 if PROGRAM == 'BCC' else 12)]]
+        like = lambda t, k: difflib.SequenceMatcher(None, t, BT[k], False).ratio()
         for a in [] if self.assembler else A:
-            t = text(code, a); best = max(range(j, min(j + 6, len(BT))), default=None, key=lambda k: difflib.SequenceMatcher(None, t, BT[k], False).ratio() - .05 * (k - j))
+            t = text(code, a); best = max(range(j, min(j + 6, len(BT))), default=None, key=lambda k: like(t, k) - .05 * (k - j))
+            if PROGRAM == 'BCC' and best is not None and like(t, best) < .8:       # functions that only the compiler has may stand before it
+                best = max([best] + [k for k in range(j, len(BT)) if abs(len(BT[k]) - len(t)) < 12 + len(t) / 3], key=lambda k: like(t, k) - .002 * (k - j))
             pairs.append((a, B[best] if best is not None else None)); j = best + 1 if best is not None else j
         self.functions, exact, self.end = [], True, self.at
         self.segments_in_data(cs)
@@ -340,7 +343,7 @@ def borland(P, what):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--plain', action='store_true')
+    p = argparse.ArgumentParser(); p.add_argument('files', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--dis'); p.add_argument('--list'); p.add_argument('--opts'); p.add_argument('--update', action='store_true'); p.add_argument('-j', type=int, default=6); p.add_argument('--bcc', action='store_true'); p.add_argument('--plain', action='store_true'); p.add_argument('--parts', action='store_true', help='with --update: also the names from equal functions of a file that is not equal')
     a = p.parse_args()
     if a.bcc: compiler_itself()
     Check.plain = a.plain
@@ -368,7 +371,7 @@ def main():
         new = {n: w for n, w in places.items() if n not in known}
         if new and not a.all: print('    new names:', ' '.join('%s=%s' % x for x in sorted(new.items(), key=lambda x: x[1])))
         if a.dis: c.show(a.dis)
-        if a.update and whole and new:
+        if a.update and (whole or a.parts) and not conflicts and new:
             with open(SYMBOLS, 'a+') as f:
                 fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); text = f.read(); all_ = dict(l.split('\t')[:2] for l in text.splitlines() if l and l[0] != '#'); all_.update(new); known = all_
                 f.seek(0); f.truncate(); f.write('# name\tsegment:offset in %s.EXE (%d is DGROUP)\n' % (PROGRAM, DGROUP) + ''.join('%s\t%s\n' % x for x in sorted(all_.items(), key=lambda x: (int(x[1].split(':')[0]), x[1], x[0]))))

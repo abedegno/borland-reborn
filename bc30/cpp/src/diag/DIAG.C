@@ -44,8 +44,8 @@ static void near pascal PRINT_MESSAGE(char far *what, void far *arguments, int m
     text = MESSAGE_TEXT(message);
     RTL_DVPRINTF(text, arguments);
 #ifdef BCC
-    if (CURRENT_FUNCTION_NAME && !MAKING_FUNCTION)
-        RTL_DPRINTF(GET_TEXT(TEXT_IN_FUNCTION), CPLUSPLUS ? (char far *) SPELL_SYMBOL(CURRENT_FUNCTION) : CURRENT_FUNCTION_NAME);
+    if (FUNCTION_STATE.name && !FUNCTION_STATE.made_by_compiler)
+        RTL_DPRINTF(GET_TEXT(TEXT_IN_FUNCTION), CPLUSPLUS ? (char far *) SPELL_SYMBOL(FUNCTION_STATE.symbol) : FUNCTION_STATE.name);
 #endif
     RTL_DPRINTF("\n");
     if (TEXT_AFTER_MESSAGE) {
@@ -77,10 +77,9 @@ void far cdecl REPORT_ERROR(int message, ...)
         LONG_JUMP(COMPILE_JMPBUF, 2);
     }
 #ifdef BCC
-    if (NESTED_BODIES && CPLUSPLUS) {
+    if (NESTED_BODIES && CPLUSPLUS)
         NESTED_BODY_FAILED = 1;
-        SIMPLIFY_HOOK = SIMPLIFY_NOTHING;
-    }
+    SIMPLIFY_HOOK = SIMPLIFY_NOTHING;
 #endif
 }
 

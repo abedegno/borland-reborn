@@ -51,7 +51,7 @@ static int near pascal PRAGMA_INLINE(int c)
     if (INPUT->outer)
         HEADER_NOT_USABLE();
     if (!ASSEMBLY_OUTPUT)
-        COMPILE_AGAIN(3);
+        ABANDON_FILE(3);
     return c;
 }
 
@@ -178,7 +178,7 @@ static int near pascal PRAGMA_ARGSUSED(int c)
 
 static int near pascal PRAGMA_NORETVAL(int c)
 {
-    NORETVAL_PENDING = 1;
+    FUNCTION_STATE.returns_no_value = 1;
     return c;
 }
 
