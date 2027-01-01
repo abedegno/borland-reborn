@@ -34,7 +34,8 @@ struct Expansion {
     char w0[4];
     TYPE type;                          /* 4h */
     void far *d8;
-    char wC[10];
+    SYMBOL template;                    /* Ch: the name of the template */
+    char w10[6];
     struct Expansion far *outer;        /* 16h */
 };
 extern struct Expansion far *CURRENT_EXPANSION;
@@ -88,28 +89,70 @@ extern TYPE LOOKUP_CLASS;               /* 6516: names are also looked up in thi
 #define CLASS_SCOPE(type)       (*(SCOPE far *) ((char far *) (type) + 0x1C))
 
 /* classes */
-extern TYPE CLASS_BEING_DEFINED;        /* 7CD0 */
-extern NAME CLASS_BEING_DEFINED_NAME;   /* 7CE0 */
-extern int READING_MEMBERS;             /* 7CCE: of a class */
+/* the class whose body is being read (7CD0, 59h bytes). It is saved as a whole when there is a class in a class. The records
+   it points to, and the numbers, are in CLASSES.H. */
+struct ClassState {
+    TYPE type;
+    SCOPE scope;                        /* 4h */
+    int number;                         /* 8h: SCOPE.names.number of it */
+    int access;                         /* Ah: of the members that come now, ACCESS_... */
+    unsigned flags;                     /* Ch: STF_... so far */
+    unsigned options;                   /* Eh: STO_... */
+    NAME name;                          /* 10h */
+    SYMBOL members;                     /* 14h: by Symbol.next */
+    SYMBOL last_member;                 /* 18h */
+    struct SymbolList far *friend_bodies;       /* 1Ch: inline friends whose bodies are still to be read */
+    unsigned long size;                 /* 20h: so far, without the virtual bases */
+    unsigned bases_size;                /* 24h: what the bases take; the pointer to the virtual functions can stand behind them */
+    unsigned bits;                      /* 26h: of the bit fields since size */
+    unsigned vtable_size;               /* 28h: of the table of virtual functions, in bytes, with those of the first base */
+    struct SymbolList far *published;   /* 2Ah: ClassType.published */
+    int this_kind;                      /* 2Eh: of a pointer to an object, TK_... */
+    int this_mode;                      /* 30h: PM_... of it */
+    TYPE this_types[4];                 /* 32h: pointers to an object, a const, a volatile and a const volatile one; the last three are
+                                           made when a member function needs them */
+    struct HiddenFunction far *hidden, far *last_hidden;        /* 42h */
+    unsigned member_flags;              /* 4Ah: what the classes of the members have of STF_CONSTRUCTOR_RUNS, STF_ASSIGNMENT and STF_CONSTRUCTOR */
+    byte has_destructor;                /* 4Ch: these four: the program declares it */
+    byte has_constructor;
+    byte has_copy_constructor;
+    byte has_assignment;
+    byte has_fixed_member;              /* 50h: a const member or a reference */
+    byte has_bodies;                    /* 51h: some inline functions in it are still to be read */
+    byte in_its_functions;              /* 52h: it is a parameter or a result in its own definition */
+    byte has_abstract_base;             /* 53h */
+    int qualifiers;                     /* 54h: these four: of the declaration that is being read; TA_..., and the SYMF_... of the symbol */
+    byte is_friend;                     /* 56h */
+    byte is_virtual;                    /* 57h */
+    byte no_type_given;                 /* 58h */
+};
+#ifndef CLASSDEF_C
+extern struct ClassState CLASS_STATE;                   /* 7CD0 */
+extern unsigned READING_MEMBERS;        /* 7CCE: of a class; more than 1 in a class in a class */
+#endif
+#define CLASS_BEING_DEFINED             CLASS_STATE.type
+#define CLASS_BEING_DEFINED_NAME        CLASS_STATE.name
+#define CLASS_IN_ITS_FUNCTIONS          CLASS_STATE.in_its_functions
 TYPE far pascal PARSE_CLASS_BODY(TYPE type, int has_modifier, int w6);  /* 39:1E76 */
 void far pascal DECLARE_ANONYMOUS_UNION(TYPE type, int at_file);        /* 22:0000 */
 void far pascal PARSE_TEMPLATE_DECLARATION(void);                       /* 3:2B2C */
-SYMBOL far pascal DECLARE_CPP_FUNCTION(SCOPE scope, byte storage, TYPE type, int w12, int flags, int _ss *w6);  /* 39:448A */
+SYMBOL far pascal DECLARE_CPP_FUNCTION(SCOPE scope, byte storage, TYPE type, int w12, unsigned flags, int _ss *w6);  /* 39:448A */
 void far pascal DEFINE_CPP_FUNCTION(byte storage, TYPE type, int flags, int distance, int w6);  /* 22:0491 */
+#ifndef CLASSDEF_C
 extern int TEMPLATE_MAY_MATCH;          /* 7CC6: DECLARE_CPP_FUNCTION found a template of this name (probably) */
+#endif
 void far pascal sub_3_4501(SYMBOL function);
 extern int READING_INLINE_BODY;     /* 7C82: an inline function is being read (probably) */
 /* a variable with a destructor, in a list */
 void far *far pascal ADD_DESTRUCTION(SYMBOL variable, TYPE type, long offset, void far *list);  /* 17:0387 */
 extern void far *FILE_DESTRUCTORS;   /* 60EA */
-extern byte CLASS_IN_ITS_FUNCTIONS;     /* 7D22: it is a parameter or a result in its own definition */
 void far pascal ADD_FIRST_PARAMETER(TYPE function, NAME name, TYPE type);      /* 39:373F */
 SYMBOL far pascal EXPAND_TEMPLATE(SYMBOL symbol, int w8, int w6);      /* 3:2E2E */
 
 /* names in C++; the first three begin with the token TOKEN */
 void far pascal PARSE_QUALIFIED_NAME(int global);        /* 39:052B: a::b becomes one token */
 int far pascal PARSE_OPERATOR_NAME(void);               /* 39:0000; 0 after a mistake, as the next one */
-int far pascal PARSE_DESTRUCTOR_NAME(SYMBOL object);    /* 39:012C */
+int far pascal PARSE_DESTRUCTOR_NAME(TYPE object);      /* 39:012C: after . and -> the class of the object, otherwise 0 */
 int far pascal IS_PARAMETER_LIST(void);                 /* 45:03CE: whether ( begins one, and not the values of a variable */
 void far pascal PARSE_DEFAULT_ARGUMENT(struct Param far *param);       /* 29:58B6 */
 #define CONSTRUCTOR_NAME KEYWORDS[TOK_LBRACE]           /* a sign cannot be a name, so these are free */

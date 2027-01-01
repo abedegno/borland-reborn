@@ -50,6 +50,10 @@ extern void far *VTABLE_CLASSES;
 extern struct Queue LIST_7C74;
 extern struct FriendFunction far *FRIEND_FUNCTIONS;      /* CLASSES.H */
 extern void far *LIST_60D6, far *LIST_60E6, far *LIST_7C86;
-extern int PARAMETER_DEPTH, FLAG_7FB6, FLAG_7FBA, FLAG_7FBC, FLAG_7FB0, FLAG_7CCC;
+extern int PARAMETER_DEPTH, FLAG_7FB6, FLAG_7FBA, FLAG_7FBC;
+#ifndef CLASSDEF_C
+extern int FLAG_7CCC;
+#endif
+extern unsigned FLAG_7FB0;              /* how many templates are being expanded (probably) */
 extern int DEPTH_7D88, DEPTH_7D72, DEPTH_7D74;
 #endif

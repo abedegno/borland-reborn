@@ -55,7 +55,8 @@ struct Param {
 #ifdef BCC                              /* in C++ it is longer: PARAM_RECORD_SIZE */
     byte wC, wD;
     byte qualifiers;                    /* Eh: TA_CONST, TA_VOLATILE */
-    byte wF;
+    EXPR default_value;                 /* Fh: 0 when there is none */
+    byte w13;
 #endif
 };
 

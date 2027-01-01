@@ -16,7 +16,8 @@ struct Base {
 #define BASE_PRIVATE    0x01            /* neither this nor the next one: protected */
 #define BASE_PUBLIC     0x02
 #define BASE_VIRTUAL    0x04
-#define BASE_UNREACHABLE 0x10           /* probably: it is in another base as well, and cannot be named; left out in every search */
+#define BASE_TABLE      0x08            /* the first one that is not virtual and has virtual functions: the class uses its pointer to their table */
+#define BASE_UNREACHABLE 0x10           /* a virtual base of a base, for which the class has a pointer of its own too; left out in every search */
 
 /* a virtual base, in the list of all that a class has, its own and those of its bases */
 struct VirtualBase {
@@ -44,22 +45,26 @@ struct ClassType {
     unsigned flags;                     /* Eh: STF_... */
     struct Base far *bases;             /* 10h */
     unsigned debug_class;               /* 14h: its number for the debugger */
-    int w16;
+    int vtable_size;                    /* 16h: of the table of virtual functions, in bytes */
     struct ClassList far *friends;      /* 18h: classes that may use everything in it */
     SCOPE scope;                        /* 1Ch */
-    struct SymbolList far *published;   /* 20h: members of bases that get another access here (probably) */
+    struct SymbolList far *published;   /* 20h: members of bases that are made public or protected again by Base::member; */
     unsigned own_size;                  /* 24h: without the virtual bases */
     unsigned options;                   /* 26h: STO_... */
-    unsigned virtual_functions;         /* 28h: how many its table has */
+    unsigned dispatched_functions;      /* 28h: how many of its functions are FNF_DISPATCHED */
     SYMBOL vtable;                      /* 2Ah: the table */
     struct Expansion far *expansion;    /* 2Eh: of a class that was made from a template */
     struct VirtualBase far *virtual_bases;      /* 32h */
 };
 #define AS_CLASS(type)  ((struct ClassType far *) (type))
 /* StructType.flags that only classes of C++ have */
-#define STF_RELATIVES   0x800           /* it has bases or virtual functions, or is a base itself */
+#define STF_NOT_PUBLIC  0x200           /* it has bases or members that are not public, or virtual functions */
+#define STF_ASSIGNMENT  0x400           /* it has an operator=, or a base or member has one */
+#define STF_CPP         0x800           /* it has something that a struct of C cannot have, or is a base */
 #define STF_VIRTUAL     0x1000          /* it has virtual functions; the pointer to their table is in it or in its first base */
-#define STF_VTABLE      0x2000          /* it has a table of its own (probably) */
+#define STF_DISPATCHED  0x2000          /* it has functions that are found by a number: virtual f() = [5]; */
+#define STF_RELATIVES   STF_CPP         /* the former names of two of them, which other files may still use */
+#define STF_VTABLE      STF_DISPATCHED
 
 /* Symbol as a member of a class has it, and as any other function has it */
 struct MemberSymbol {
@@ -73,14 +78,16 @@ struct MemberSymbol {
         byte made;                      /* of one that the compiler makes: MADE_... */
     } more;
     byte kind;                          /* 34h: FK_... */
+    byte w35;
 };
 struct FunctionSymbol {
     char common[0x20];
     unsigned flags;                     /* 20h: FNF_...; FUNCTION_FLAGS */
-    byte b22;
+    byte language;                      /* 22h: 1 "C", 2 "C++" */
     SYMBOL overloaded;                  /* 23h */
     unsigned long body;                 /* 27h */
     byte kind;                          /* 2Bh */
+    void far *templates;                /* 2Ch: function templates of this name (probably) */
 };
 #define AS_MEMBER(symbol)       ((struct MemberSymbol far *) (symbol))
 #define AS_FUNCTION(symbol)     ((struct FunctionSymbol far *) (symbol))
@@ -97,7 +104,10 @@ struct FunctionSymbol {
 #define FNF_HAS_CODE    0x40            /* an inline function that is also needed as any other */
 #define FNF_ARGSUSED    0x100           /* #pragma argsused stood before it */
 #define FNF_TEMPLATE_NAME 0x400         /* in a class: the name of an argument of its template */
-#define FNF_DISPATCHED  0x2000          /* a virtual function that is called through a helper function (probably) */
+#define FNF_MEMBER_FUNCTION 0x80
+#define FNF_PURE        0x1000          /* = 0 */
+#define FNF_DISPATCHED  0x2000          /* a virtual function that is found by a number, virtual_index: virtual f() = [5]; */
+#define FNF_OVERRIDES   0x4000          /* a dispatched function that a base class has as well */
 /* FunctionSymbol.kind, MemberSymbol.kind: FK_CONVERSION is in COMPILER.H */
 #define FK_ORDINARY     0
 #define FK_OPERATOR     1
@@ -110,25 +120,14 @@ struct FunctionSymbol {
 #define MADE_ASSIGNMENT 3
 #define MADE_IMPOSSIBLE 4               /* a bit, while the first use of it has not been reported: a base or member does not allow it */
 
-/* the class whose body is being read (7CD0, 59h bytes). It is saved as a whole when there is a class in a class. What is not named is
-   not known yet. CLASS_BEING_DEFINED, CLASS_BEING_DEFINED_NAME and CLASS_IN_ITS_FUNCTIONS are three of its members under names of
-   their own; the files that do not copy it use those. */
-struct ClassState {
-    TYPE type;
-    SCOPE scope;                        /* 4h */
-    int number;                         /* 8h: SCOPE.names.number of it */
-    int access;                         /* Ah: of the members that come now, ACCESS_... */
-    unsigned flags;                     /* Ch: STF_... so far */
-    unsigned options;                   /* Eh: STO_... */
-    NAME name;                          /* 10h */
-    SYMBOL members;                     /* 14h: by Symbol.next */
-    SYMBOL last_member;                 /* 18h */
-    struct SymbolList far *friend_bodies;       /* 1Ch: inline friends whose bodies are still to be read */
-    char w20[0x31];
-    byte has_bodies;                    /* 51h: some inline functions in it are still to be read */
-    byte in_its_functions;              /* 52h: CLASS_IN_ITS_FUNCTIONS */
-    char w53[6];
+/* a virtual function of a base that this class has under the same name, but with other parameters: for a warning */
+struct HiddenFunction {
+    struct HiddenFunction far *next;
+    void far *w4;                       /* not used */
+    SYMBOL hidden;                      /* 8h: in the base */
+    SYMBOL function;                    /* Ch: in the class */
 };
+
 /* classes whose inline functions are read when the outermost class is complete */
 struct WaitingClass { struct WaitingClass far *next; struct ClassState state; };
 extern struct WaitingClass far *WAITING_CLASSES;        /* 7C78 */
@@ -269,4 +268,57 @@ void far pascal ADD_TEMPORARY(SYMBOL symbol);                           /* 17:05
 SYMBOL far pascal MAKE_DEFAULT_CONSTRUCTOR(SYMBOL constructor);         /* 17:1871: one without arguments, that calls this one */
 SYMBOL far pascal MAKE_VIRTUAL_THUNK(SYMBOL function);                  /* 17:1DB7: calls the virtual function of an object, for member pointers */
 void far pascal PLACE_INIT_OBJECT(void);                                /* 23:08F3 */
+
+/* -- for the files that read classes, OPNAMES.C and CLASSDEF.C -- */
+#define MSG_DESTRUCTOR_NAME     0x2D
+#define NAME_DESTRUCTOR_KIND 4                          /* Declaration.name_kind, which is also the FK_... of the function */
+extern byte OPERATOR_FLAGS[];                           /* 0157: of a token */
+#define OPF_OVERLOADABLE 0x02                           /* it can stand behind the word operator */
+extern byte near *SYMBOL_SIZES;                         /* 64FC: how long the records of symbols are, by SC_... */
+#define KEEP_SYMBOL     3                               /* for KEEP_ALLOC */
+#define KEEP_BASE       6
+
+#define FIRST_OF_NAME(name)     (*(SYMBOL far *) &(name)->w0[4])        /* the symbols of a name, those of inner classes and scopes first */
+#define NEXT_OF_NAME(symbol)    ((symbol)->owner)
+#define SCOPE_NUMBER(symbol)    ((symbol)->serial)      /* which file or class it is in: Scope.names.number */
+
+#define BIT_POSITION(symbol)    (*(byte far *) &(symbol)->segment)      /* of a bit field in its word, as the next one */
+#define BIT_WIDTH(symbol)       (((byte far *) &(symbol)->segment)[1])  /* 0: it is none */
+#define SPACE_OVERLOADED 2                              /* SYMBOL_SPACE: a function that only other ones with its name lead to (probably) */
+#define ENUM_CONSTANT_SIZE 0x2A                         /* the record of an enum constant of a class: to MemberSymbol.owner */
+
+/* a symbol of any kind, when one is made only to spell it */
+struct AnySymbol { char record[0x38]; };
+
+/* the parameters of a template and the arguments for them */
+struct TemplateParam {
+    struct TemplateParam far *next;
+    NAME name;                          /* 4h */
+    int is_value;                       /* 8h: and not a type */
+    char wA[6];
+    TYPE type;                          /* 10h: of the value */
+};
+struct TemplateArgument {
+    struct TemplateArgument far *next;
+    int w4;
+    union { TYPE type; EXPR value; } is;        /* 6h */
+};
+#define ARGUMENTS_OF(expansion) (*(struct TemplateArgument far *far *) (expansion)->w10)
+#define PARAMETERS_OF(template) (*(struct TemplateParam far *far *) &(template)->next)
+
+extern int OUTER_INLINE_BODY;           /* 7FB8: an inline function was being read when the expansion of a template began */
+void far cdecl REPORT_KEYWORD_ERROR(int message, int token);            /* 32:0B53 */
+TYPE far cdecl MAKE_BUILTIN_TYPE(byte flags, TYPE result, TYPE first, ...);     /* BUILTINS.INC: of a function; 0 after the last parameter */
+#define SCOPE_CLASS     1               /* Scope.kind; COMPILER.H has the others */
+#define SCOPE_CLASS_TYPE(scope) (*(TYPE far *) (scope)->wA)
+#define VALUE_ARGUMENT(symbol)  (*(struct TemplateArgument far *far *) &(symbol)->value)        /* of SC_TEMPLATE_VALUE */
+#define STO_ALL         0x3F            /* what a class has from its first base */
+#define SYMF_IN_CLASS   0x200           /* Symbol.flags */
+#define BASE_HIDDEN_MEMBERS 0x80        /* in the first base: the class has hidden bytes before a virtual base */
+#define FNF_OF_ANONYMOUS_UNION 0x8000   /* a data member that stands in such a union as well */
+extern SYMBOL EXPANDED_TEMPLATE;        /* 7FAC: the template that is being expanded (probably) */
+
+/* -- OPNAMES.C (segment 39, the first file) -- */
+int far pascal READ_DESTRUCTOR_NAME(TYPE object);       /* 39:02B1: the name goes to LAST_DECLARATION */
+void far pascal PARSE_ACCESS_DECLARATION(void);         /* 39:0348: Base::member; */
 #endif
