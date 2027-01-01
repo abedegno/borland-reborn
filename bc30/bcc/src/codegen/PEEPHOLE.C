@@ -15,7 +15,7 @@ struct Slot {
 };
 static struct Slot SLOTS[REGISTERS][VALUES];
 /* Stores are counted. A value in memory that was read before the last store to its place is not known any more. The stamp of a
-   variable is in its field w1E. */
+   variable is in its field stamp. */
 static unsigned STORE_STAMP;
 static unsigned POINTER_STORE_STAMP;    /* of the last store through a pointer */
 
@@ -102,7 +102,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned held, unsigned wanted, unsi
         if (FLAGS_OF(held_place) & OPF_NO_OPERANDS)
             return 1;
         variable = LEFT(held_place);
-        if (VARIABLE(variable, w1E) > stamp)
+        if (VARIABLE(variable, stamp) > stamp)
             return 0;
         if (VARIABLE(variable, flags) & VARF_IN_MEMORY && POINTER_STORE_STAMP > stamp)
             return 0;
@@ -388,7 +388,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
     CLEAR_REGISTER_SLOTS();
     STORE_STAMP = 0;
     for (variable = 2; variable < VARIABLES.used; variable += sizeof(struct Variable))
-        VARIABLE(variable, w1E) = 0;
+        VARIABLE(variable, stamp) = 0;
     for (block = CODE_FUNCTION.first_block; block; block = BLOCK(block, next)) {
         unsigned last;
 
@@ -688,7 +688,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                 if (FLAGS_OF(left) & OPF_VARIABLE) {
                     register unsigned variable = LEFT(left);
 
-                    VARIABLE(variable, w1E) = STORE_STAMP;
+                    VARIABLE(variable, stamp) = STORE_STAMP;
                     if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
                         register int i;
 
@@ -776,7 +776,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             }
             if ((unsigned) result_place < TARGET_VARIABLES.used && (variable = RESULT_VARIABLE(result_place)) != 0) {
                 STORE_STAMP++;
-                VARIABLE(variable, w1E) = STORE_STAMP;
+                VARIABLE(variable, stamp) = STORE_STAMP;
                 if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
                     register int i;
 

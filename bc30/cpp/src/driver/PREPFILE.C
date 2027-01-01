@@ -16,6 +16,8 @@
 #include "DECL.H"
 #include "COMPILER.H"
 #include "CPPFILE.H"
+#include "PCH.H"
+#include "TYPEPOOL.H"
 #endif
 
 extern int COMMON_SEGMENTS;

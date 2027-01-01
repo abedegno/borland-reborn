@@ -24,4 +24,9 @@ void far pascal KEEP_NUMBER_TO_ADDRESS(void far *far *address);         /* 37:0A
 int far pascal WRITE_TOKEN_STREAMS(int (far pascal *write)(void far *from, unsigned size));             /* 16:006C */
 int far pascal READ_TOKEN_STREAMS(int (far pascal *read)(void far *to, unsigned size));                 /* 16:0124 */
 extern unsigned TOKEN_STREAMS_SIZE;     /* 165E: what WRITE_TOKEN_STREAMS writes: 120, two records of 3Ch bytes */
+
+/* The variables that point into the kept memory: their values are in the file, too. The table is in TOPLEVEL.INC. */
+#define SAVED_VARIABLES 55
+#define C_VARIABLES     9               /* the first of them; the others belong to C++ */
+extern void far *far *VARIABLES_TO_SAVE[SAVED_VARIABLES];
 #endif

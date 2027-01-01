@@ -14,7 +14,7 @@
          while (i < a * b) i++;          t = a * b;  while (i < t) i++;
 
    An expression is found by a hash of its operation and its operands. In a block the operations are taken in order, and every one that
-   was there before is replaced when no variable in it has changed since (Variable.w1E and Expression.stamp are times of the same clock).
+   was there before is replaced when no variable in it has changed since (Variable.stamp and Expression.stamp are times of the same clock).
    For the whole function every expression gets a number, which is its bit in sets of expressions. Each block has the sets of what it
    makes, what it leaves alone and what is known at its start and end. Known at the start is what is known at the end of all the blocks
    that lead to it.
@@ -93,7 +93,7 @@ static unsigned long near pascal VARIABLE_KEY(register OPERATION op)
     unsigned variable;
     unsigned long key;
 
-    if (VARIABLE(LEFT(op), w1E) >= STAMP_THEN)
+    if (VARIABLE(LEFT(op), stamp) >= STAMP_THEN)
         SAME_VALUE = 0;
     if (VARIABLE(LEFT(op), flags) & 0x80)
         NOT_USABLE = 1;
@@ -442,7 +442,7 @@ static void near pascal NOTE_STORE(unsigned number)
         left--;
     if (FLAGS_OF(left) & OPF_VARIABLE) {
         STAMP++;
-        VARIABLE(LEFT(left), w1E) = STAMP;
+        VARIABLE(LEFT(left), stamp) = STAMP;
         if (!ASSUME_NO_ALIASES)
             FORGET_MEMORY_READERS();
         return;
@@ -454,7 +454,7 @@ static void near pascal NOTE_STORE(unsigned number)
     }
     if (pointer) {
         STAMP++;
-        VARIABLE(pointer, w1E) = STAMP;
+        VARIABLE(pointer, stamp) = STAMP;
         FORGET_MEMORY_READERS();
         if (ASSUME_NO_ALIASES)
             FORGET_EXPOSED_READERS_OF_KIND(KIND_OF_TYPE(TARGET_TYPE(VARIABLE(pointer, type))));
@@ -1114,8 +1114,6 @@ static void near pascal ADD_CHANGED_BY_STORE(unsigned number, byte far *to, byte
 #define MADE_SETS       DOMINATORS              /* computed in the block, and not changed after that */
 #define KEPT_SETS       LOOP_SET                /* not changed in the block */
 #define KNOWN_BEFORE    NUMBERED_BLOCKS         /* known at its start */
-#define KNOWN_AFTER     EXPRESSION_SET_1        /* known at its end */
-#define COMPUTED_SETS   EXPRESSION_SET_2        /* computed somewhere in it */
 #define SET_IN(table, set)      ((byte far *) MK_FP((table).segment, set))
 
 /* the sets of every block, from its operations alone; 0: they are too large */
@@ -1384,7 +1382,7 @@ static int near pascal IS_SAME_PLACE(register OPERATION op, OPERATION other)
         if (FLAGS_OF(op) & OPF_NO_OPERANDS)
             return 1;
         variable = (struct Variable near *) LEFT(op);
-        if (VARIABLE(variable, w1E) > STAMP)
+        if (VARIABLE(variable, stamp) > STAMP)
             return 0;
         if (VARIABLE(variable, flags) & 0x80)
             return 0;

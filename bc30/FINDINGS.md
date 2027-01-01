@@ -70,6 +70,36 @@ Only read in the code of `CPP.EXE`; most of it matters only in the compiler:
 - Two pointers to members are compared with one flag against itself, so they can pass as the same type.
 - `long float` is accepted.
 
+## The built-in assembler of `BCC`
+
+Since 3.0 `BCC` translates `asm` by itself. These were run with the original `BCC.EXE`:
+
+| Source | What `BCC` 3.0 does |
+|---|---|
+| `asm dd 70000` | writes 4464: a carry is lost |
+| `asm call near ptr g`, `g` a far function in the same file | the linker is asked for the segment of `g` instead of the distance to it |
+| `asm fldln2` | "286/287 instructions not enabled" without `-2`, but the 8087 has this instruction |
+| `char buf[94]; asm fsave buf` | "Invalid combination of opcode and operands": only four bits of the size 94 arrive |
+| `asm mov ax, [bx]-[si]` | taken as `[bx+si]`, without an error |
+| `asm mov ax, ss:es:[bx]` | taken as `ss:[bx]`, without an error |
+| `asm ret` in a far function | a near `ret`; `retf` has to be written |
+
+## Wrong code from the optimizer of `BCC`
+
+The optimizations of a whole function are new in 3.0. One program with these functions was compiled by the original `BCC.EXE` with `-ml -O2`
+and with `-ml -Od`, and run. The last column says what goes wrong in the source.
+
+| Function | `-Od`, right | `-O2` | Cause |
+|---|---|---|---|
+| `long lost(long x) { long q; long *p = &q; q = x; return *p + 1; }`, called with 41 | 42 | 33556314 (whatever is on the stack) | `LIVEVARS.C`: a `long` read through a pointer does not count as a read, so `q = x` is dropped |
+| `int f(int *q) { int x = *q, *p = &x, a; a = *p + 3; x = *q * 7; return a + (*p + 3); }` with `*q` = 5 | 46 | 16 | `SUBEXPR.C`: a store to a local variable does not forget what was read through a pointer |
+| `for (i = n; i <= 9; i++) wa[i] = 0;` with `n` = 5 | clears 5 to 9 | clears 5 to 10 | `FLOWLOOP.C`: one too many when the start is a variable |
+| `for (i = 0; i <= n; i++) ca[i] = 0; return i;` with `n` = 9 | 10 | 9 | `FLOWLOOP.C`: the counter gets the limit |
+| `for (i = 0; i < 10; i++) ca[i] = -2;` with `char ca[]` | ten times -2 | -2 -1 -2 -1 ... | `FLOWLOOP.C`: filled with words of FFFEh |
+| `for (i = 0; i < 10; i++) *(int *)(p + i) = 0x1234;` with `char *p` | words that overlap, 11 bytes | ten words side by side, 20 bytes | `FLOWLOOP.C`: the step of the address is not compared with the size |
+| `for (i = 0; i < 10; i++) (a + i)[i] = 1;` | every second element | nothing in the array is set | `FLOWLOOP.C`: the counter is in the address, too |
+| `for (i = 9; i > 0; i--) s += a[10 - i];` with `a[n]` = n | 45 | 12864 (memory before the array) | `LOOPVARS.C`: the new variable goes down, not up |
+
 ## Put right since 2.0
 
 These were run with both libraries:

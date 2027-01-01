@@ -40,8 +40,8 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
      `bcc/tools/lift.py SEGMENT:OFFSET` prints a function in a short readable form.
      `--update --parts` records the names of the functions that are equal.
 2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
-3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 32 files, 107 KB, all but two of 430 functions equal.
-   - Open: `SPLIT_COMMON_TAIL` in `CROSSJMP` (52:0CA1) and `FREE_FPU_REGISTERS` in `SAVEREGS` (55:1B30). Comments in the sources say what differs.
+3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 32 files, 107 KB, all but one of 430 functions equal.
+   - Open: `SPLIT_COMMON_TAIL` in `CROSSJMP` (52:0CA1). A comment in the source says what differs.
    - `src/include/CODE.H` has the records (operations, blocks, variables, registers) and the accessors, `OPCODE.H` the numbers of the operations, `OUTPUT.H`
      segments, source files and what writes the object file or the assembler text, `OPERAND.H` the operands of an instruction.
    - The records lie in segments of their own. Borland's functions have the place of a record in a near pointer (`struct Variable near *variable`, `OPERATION op`).
@@ -61,10 +61,22 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
    - Headers: `CLASSES.H` (classes, members and the nodes that only C++ has), `COMPILER.H` (templates, the class being read, destructions), `CPPFILE.H` (what waits
      for the end of the file), `PCH.H`, `STREAM.H`.
 
-   So far 112 files with 418 of the 476 KB are written, and 108 of them are equal. In each of the other four one function differs by itself.
-5. The new optimizations (66 to 69, 44 KB) and the built-in assembler (19, 9 KB). Besides them 8 KB in 1, 2 and 5 are left, which are the library and the
-   interface of the memory manager, as `CPP` has them: `../cpp/tools/build.py` shows where they come from.
-   Data that no source has yet: the table of variables that a precompiled header saves (8:0B20, 55 far pointers).
+5. The new optimizations and the built-in assembler. Done, all equal:
+   - `FLOWLOOP` (67): which block leads to which, the loops, and loops that become a string instruction
+   - `LOOPVARS` (68): products of a loop's counter become variables that grow, and the test of a loop moves to its end
+   - `SUBEXPR` (66): a value that is known is not computed again, and what does not change moves out of the loop
+   - `LIVEVARS` (69): where a variable is still needed, and stores that nobody needs
+   - `OPTIMIZE.H` has the records that they share. The head of each file explains its pass with examples in C.
+   - `src/inlasm` (19): the assembler, in assembler, with its tables built by macros; `ASMOPND.C` is its connection to the compiler.
+
+   With this 121 files are written and 118 of them are equal. In each of the other three (`CONFIG`, `CROSSJMP`, `MANGLE`) one function differs by itself.
+   Besides them 8 KB in 1, 2 and 5 are left, which are the library and the interface of the memory manager, as `CPP` has them:
+   `../cpp/tools/build.py` shows where they come from.
+   Data that no source has yet, 5.8 KB of 24 KB before the variables without a value:
+   - 8:3E5C to 5138, 4.8 KB: the tables of the code generator (`OPERATIONS`, `CLASS_REGISTERS`, `REGISTER_SETS`, the names of the instructions)
+   - 8:5138 to 51CA (`REGISTER_NEEDS`, `OPERATOR_CLASSES`), and six masks of registers at 52D3
+   - `TOKENS`, `KINDS` and `CTYPE`, whose sources in `CPP` give the same bytes here, and `PROMOTE`, whose table is one entry shorter in `BCC`
+   - about 60 bytes in small pieces, of which some are only padding
 6. The link, with what [../cpp](../cpp/README.md#how-borland-built-it) taught about entries, relocations and segment attributes.
 
 The IDE of 3.0 has the compiler in it, as 2.0's had, so most of this should serve it too.

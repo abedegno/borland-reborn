@@ -299,7 +299,7 @@ static void near pascal GENERATE_ARGUMENT_TEMPORARY(EXPR node)
 
     size = TYPE_SIZE(node->type);
     variable = FIND_OR_ADD_VARIABLE(*(SYMBOL far *) node->w14, node->kind, 0);
-    VARIABLE(variable, flags) |= VARF_READ;
+    VARIABLE(variable, flags) |= VARF_STACK_ARGUMENT;
     CODEGEN_FLAGS |= CGF_TEMPORARY_ARGUMENT;
     NEW_KNOWN_VARIABLE_OPERATION(OP_AT_SP, variable, 0);
     NEW_CONSTANT_OPERATION(OP_DROP_ARGS, (long) -(size + (size & 1)));

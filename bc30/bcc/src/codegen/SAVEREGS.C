@@ -412,14 +412,16 @@ void far pascal SET_FPU_DEPTH(OPERATION op)
 /* bit 0 for the place 3 of the 8087, and so on, for the places that the function leaves free */
 int far pascal FREE_FPU_REGISTERS(void)
 {
-    unsigned used = 0;
+    unsigned used = 0, free;
     int i;
 
     if (CODEGEN_FLAGS & CGF_CALLS)
         return 0;
     for (i = 0; i < EVAL_STACK_MAX; i++)
         used |= 1 << 7 - i;
-    return used = (0xFF & ~used) >> 3;          /* differs: Borland's has the result in BX before AX, this one in DX */
+    free = 0xFF & ~used;
+    free >>= 3;
+    return free;
 }
 
 /* an instruction that changes a variable in place. The 8087 has none that does it in memory. */

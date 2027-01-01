@@ -119,8 +119,8 @@ struct BlockInfo {
     unsigned weight;                    /* how often it runs, as a guess from the loops around it */
     unsigned loop_size;                 /* 2h: of the head of a loop: how many blocks; see OPTIMIZE.H */
     unsigned loop_blocks;               /* 4h: the list of them */
-    unsigned edges;                     /* 6h: where it can go on: struct FlowEdge */
-    unsigned loop_entry;                /* 8h: of the head of a loop: the block before the loop (probably) */
+    unsigned edges;                     /* 6h: the blocks that lead to it: struct FlowEdge */
+    unsigned loop_entry;                /* 8h: of the head of a loop: the block before the loop, see FLOWLOOP.C */
     union {
         struct {
             unsigned inner, sibling;    /* Ah: scopes: the first one inside, the next one beside it */
@@ -350,7 +350,7 @@ struct Variable {
     unsigned segment_uses;              /* 18h: as the segment of an address */
     unsigned index_uses;                /* 1Ah: as an address */
     unsigned shift_uses;                /* 1Ch: as the count of a shift */
-    unsigned w1E;
+    unsigned stamp;                     /* 1Eh: when it was last written, in the count of the pass in work */
     unsigned excluded;                  /* 20h: registers that it cannot have */
     unsigned first_op, last_op;         /* 22h: where it is in its register: the numbers of two operations */
 };
