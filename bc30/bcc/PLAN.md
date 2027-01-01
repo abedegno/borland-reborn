@@ -1,7 +1,7 @@
 # bc30/bcc: Borland C++ 3.0's BCC.EXE, the plan
 
-631,487 bytes, a program for Borland's DOS extender in 69 segments: 476 KB of code in 1,687 functions, and 42 KB of data. Step 1 below
-is done. What is known comes from [tools/survey.py](tools/survey.py), which takes half a minute:
+631,487 bytes, a program for Borland's DOS extender in 69 segments: 476 KB of code in 1,687 functions, and 42 KB of data. Steps 1 and 3
+below are done but for a few functions. What is known comes from [tools/survey.py](tools/survey.py), which takes half a minute:
 
 | Code | Bytes | Share | What it means |
 |---|---|---|---|
@@ -34,12 +34,18 @@ in a heap with a swap file, and 3.0 reaches them with far pointers.
      from the variable, which is one byte longer.
    - Larger parts that only the compiler has are in `src`: `driver/TOPLEVEL.INC` and `BUILTINS.INC`, `expr/*.INC`, `lexer/PRAGMA.INC`, `STRINGS.INC` and
      `TOKSTRM.C`, `parser/TAGS.INC` and `DECLARE.INC`, `types/TYPES.C`. Their headers are `include/COMPILER.H`, `CPPEXPR.H` and `CPPFILE.H`.
-   - `symbols.tsv` has the names of 781 functions and variables. Those of files that are not written yet come from how they are called; check them when the file is done.
+   - `symbols.tsv` has the names of the functions and variables. Those of files that are not written yet come from how they are called; check them when the file is done.
      A name with an address in it (`FLAG_7CCC`, `sub_29_282B`) is one whose meaning is not known.
    - How to work: a line `in BCC: SEGMENT at OFFSET` in the source, `#ifdef BCC` for the differences, and `cpp/tools/match.py --bcc FILE --plain --dis all`.
      `--update --parts` records the names of the functions that are equal.
 2. The data: option tables, messages, keywords, and the order of the files in `DGROUP`.
-3. The back end from 2.0's source, file by file. The parts are independent once the records of the code nodes are known.
+3. The back end from 2.0's source, file by file. Segments 49 to 64 and the tables in 48 are written: 30 files, 109 KB, 428 of 430 functions equal.
+   - Open: `SPLIT_COMMON_TAIL` in `CROSSJMP` (52:0CA1) and `FREE_FPU_REGISTERS` in `SAVEREGS` (55:1B30). Comments in the sources say what differs.
+   - `src/include/CODE.H` has the records (operations, blocks, variables, registers) and the accessors, `OPCODE.H` the numbers of the operations, `OUTPUT.H`
+     segments, source files and what writes the object file or the assembler text, `OPERAND.H` the operands of an instruction.
+   - The records lie in segments of their own. Borland's functions have the place of a record in a near pointer (`struct Variable near *variable`, `OPERATION op`).
+     With an `unsigned` for it the compiler keeps values that it has read, and the code differs.
+   - Left for the next steps: the operators in segment 2 (2.0's `CGOPER`), the statements (25), what the back end asks of symbols (40) and the debug information (41).
 4. C++ and the statements.
 5. The new optimizations and the built-in assembler.
 6. The link, with what [../cpp](../cpp/README.md#how-borland-built-it) taught about entries, relocations and segment attributes.

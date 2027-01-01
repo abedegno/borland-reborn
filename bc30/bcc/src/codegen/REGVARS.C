@@ -11,7 +11,7 @@ static void far pascal ASSIGN_BY_SCOPE(void);
 static void near pascal FIND_BEST_VARIABLE(unsigned scope, unsigned far *best, unsigned far *best_variable, unsigned far *best_scope,
                                            signed char far *best_register);
 static void near pascal CLAIM_IN_SCOPES(unsigned scope, unsigned mask);
-static unsigned near pascal REGISTER_VALUE(unsigned variable, signed char far *reg, unsigned mask);
+static unsigned near pascal REGISTER_VALUE(struct Variable near *variable, signed char far *reg, unsigned mask);
 static unsigned near pascal FPU_REGISTER_VALUE(unsigned variable, signed char far *reg, unsigned mask);
 
 #define ALL_VARIABLES(variable) variable = 2; variable < VARIABLES.used; variable += sizeof(struct Variable)
@@ -44,7 +44,7 @@ static void far pascal ASSIGN_BY_LIFE(void)
         chosen = 0;
         chosen_register = 0;
         for (ALL_VARIABLES(variable)) {
-            value = REGISTER_VALUE(variable, &reg, ~VARIABLE(variable, excluded));
+            value = REGISTER_VALUE((struct Variable near *) variable, &reg, ~VARIABLE(variable, excluded));
             if (value > best) {
                 chosen = variable;
                 best = value;
@@ -167,7 +167,7 @@ static void near pascal FIND_BEST_VARIABLE(register unsigned scope, unsigned far
         for (ALL_VARIABLES(variable)) {
             if (VARIABLE(variable, scope) != scope)
                 continue;
-            value = REGISTER_VALUE(variable, &reg, mask);
+            value = REGISTER_VALUE((struct Variable near *) variable, &reg, mask);
             if (*best < value) {
                 *best_variable = variable;
                 *best_scope = scope;
@@ -202,8 +202,7 @@ static int near pascal FIRST_REGISTER(unsigned mask)
 }
 
 /* how much it is worth to have a variable in one of the registers of MASK, and in which one; 0 when it cannot be there */
-/* not equal yet: BCC.EXE reads preferred_register again for *reg, here the compiler keeps it on the stack */
-static unsigned near pascal REGISTER_VALUE(register unsigned variable, signed char far *reg, register unsigned mask)
+static unsigned near pascal REGISTER_VALUE(register struct Variable near *variable, signed char far *reg, register unsigned mask)
 {
     unsigned value, cost, byte_registers;
 
@@ -221,7 +220,7 @@ static unsigned near pascal REGISTER_VALUE(register unsigned variable, signed ch
     switch (VARIABLE(variable, kind)) {
     case TK_CHAR:
     case TK_UCHAR:
-        byte_registers = BYTE_REGISTERS();
+        byte_registers = BYTE_REGISTERS_MASK();
         if (!(byte_registers & mask))
             return 0;
         if (VARIABLE(variable, shift_uses) && COUNT_REGISTERS & mask)

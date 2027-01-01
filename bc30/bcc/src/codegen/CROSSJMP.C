@@ -69,47 +69,51 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned left, unsigned right)
 }
 
 /* how many records of REGISTER_HISTORY belong to a block */
-/* not equal yet: BCC.EXE reads HISTORY(record, operation) twice, here the compiler keeps the first one */
 static int far pascal COUNT_HISTORY(unsigned block)
 {
-    unsigned record, count, first, last;
+    struct RegisterHistory near *record;
+    unsigned count, first, last;
 
     first = BLOCK(block, first);
     last = first + BLOCK(block, count) - 1;
-    record = BLOCK_EXTRA(block, history);
+    record = (struct RegisterHistory near *) BLOCK_EXTRA(block, history);
     count = 0;
-    while (record < REGISTER_HISTORY.used && HISTORY(record, operation) >= first && HISTORY(record, operation) <= last) {
-        record += sizeof(struct RegisterHistory);
+    while ((unsigned) record < REGISTER_HISTORY.used && HISTORY(record, operation) >= first && HISTORY(record, operation) <= last) {
+        record++;
         count++;
     }
     return count;
 }
 
 /* Compares two blocks from their ends. The part that is the same becomes a new block behind RIGHT, and LEFT jumps to it. Returns the
-   new block, or RIGHT when there is no such part. */
-/* not equal yet: after `equal = !records2` BCC.EXE works out the number of the operation anew, here the compiler has kept it */
+   new block, or RIGHT when there is no such part. Not equal yet: BCC.EXE has the numbers of the two last operations in the other
+   order in front of the loop over the records, and works out that of RIGHT once more where the records of LEFT end. */
 static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
 {
-    unsigned count1, count2, op1, op2, records1, records2, record1, record2, found, equal, block;
+    unsigned count1, count2;
+    OPERATION op1, op2, op;
+    unsigned records1, records2;
+    struct RegisterHistory near *record1, near *record2;
+    unsigned found, equal, block;
     struct Operation near *operation;
 
     count1 = BLOCK(left, count);
     count2 = BLOCK(right, count);
-    op1 = (BLOCK(left, first) + count1 - 1) * 2;
-    op2 = (BLOCK(right, first) + count2 - 1) * 2;
+    op1 = OPERATION_AT(BLOCK(left, first) + count1 - 1);
+    op2 = OPERATION_AT(BLOCK(right, first) + count2 - 1);
     records1 = COUNT_HISTORY(left);
     records2 = COUNT_HISTORY(right);
-    record1 = BLOCK_EXTRA(left, history) + records1 * sizeof(struct RegisterHistory) + -sizeof(struct RegisterHistory);
-    record2 = BLOCK_EXTRA(right, history) + records2 * sizeof(struct RegisterHistory) + -sizeof(struct RegisterHistory);
+    record1 = (struct RegisterHistory near *) BLOCK_EXTRA(left, history) + records1 - 1;
+    record2 = (struct RegisterHistory near *) BLOCK_EXTRA(right, history) + records2 - 1;
     found = 0;
     while (count1 && count2) {
         if (OP_FLAGS(op1) & COPF_DEAD) {
-            op1 -= 2;
+            op1--;
             count1--;
             continue;
         }
         if (OP_FLAGS(op2) & COPF_DEAD) {
-            op2 -= 2;
+            op2--;
             count2--;
             continue;
         }
@@ -135,15 +139,16 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
             if (LEFT(op1) != LEFT(op2))
                 break;
         } else {
-            unsigned previous1, previous2, constant1, constant2;
+            OPERATION previous1, previous2;
+            unsigned constant1, constant2;
 
             if (OPCODE(op1) >= OP_MEM_B && OPCODE(op1) <= OP_MEM_HIGH) {
-                previous1 = op1 + -2;
-                previous2 = op2 + -2;
+                previous1 = op1 - 1;
+                previous2 = op2 - 1;
                 if (OPCODE(op1) == OP_MEM_LOW)
-                    previous1 -= 2;
+                    previous1--;
                 if (OPCODE(op2) == OP_MEM_LOW)
-                    previous2 -= 2;
+                    previous2--;
                 if (IS_CONSTANT(previous1))
                     constant1 = LEFT(previous1) + (RIGHT(previous1) << 16);
                 else
@@ -175,26 +180,26 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
                 equal = 0;
                 break;
             }
-            record1 -= sizeof(struct RegisterHistory);
-            record2 -= sizeof(struct RegisterHistory);
+            record1--;
+            record2--;
             records1--;
             records2--;
         }
         if (!equal)
             break;
         count1--;
-        op1 -= 2;
+        op1--;
         count2--;
-        op2 -= 2;
+        op2--;
         found = 1;
     }
     if (found) {
         /* not when something before it is in the stack */
-        for (block = op1, equal = count1; equal; equal--, block -= 2)
-            if (OPCODE(block) == OP_AT_SP)
+        for (op = op1, equal = count1; equal; equal--, op--)
+            if (OPCODE(op) == OP_AT_SP)
                 return 0;
-        for (block = op2, equal = count2; equal; equal--, block -= 2)
-            if (OPCODE(block) == OP_AT_SP)
+        for (op = op2, equal = count2; equal; equal--, op--)
+            if (OPCODE(op) == OP_AT_SP)
                 return 0;
         block = NEW_BLOCK();
         BLOCK(block, kind) = BLOCK_CODE;
@@ -207,11 +212,11 @@ static unsigned far pascal SPLIT_COMMON_TAIL(unsigned left, unsigned right)
         BLOCK(right, count) = count2;
         BLOCK(left, count) = count1;
         BLOCK(block, next) = BLOCK(right, next);
-        record2 = BLOCK_EXTRA(right, history);
-        while (record2 < REGISTER_HISTORY.used && HISTORY(record2, operation) &&
+        record2 = (struct RegisterHistory near *) BLOCK_EXTRA(right, history);
+        while ((unsigned) record2 < REGISTER_HISTORY.used && HISTORY(record2, operation) &&
                HISTORY(record2, operation) < BLOCK(block, first))
-            record2 += sizeof(struct RegisterHistory);
-        BLOCK_EXTRA(block, history) = record2;
+            record2++;
+        BLOCK_EXTRA(block, history) = (unsigned) record2;
         BLOCK(right, next) = block;
         BLOCK(BLOCK(block, next), previous) = block;
         BLOCK(block, previous) = right;

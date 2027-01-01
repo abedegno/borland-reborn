@@ -89,7 +89,7 @@ extern int OPTION_EMS_PAGES;            /* -Qe: EMS pages to use, -1 for all */
 extern unsigned long OPTION_EXT_MEMORY; /* -Qx: bytes of extended memory to use */
 extern byte OVERLAID_PROGRAM;           /* -Yo */
 extern byte EXPAND_INLINES;             /* -vi- and -v say no */
-extern byte WINDOWS_MODE;               /* -W, -tW: WIN_... */
+extern char WINDOWS_MODE;               /* -W, -tW: WIN_... */
 extern byte OPTION_Q_S;                 /* -Qs */
 extern byte FAR_VTABLES;                /* -Vf */
 extern byte COMDEF_VARIABLES;           /* -Fc */

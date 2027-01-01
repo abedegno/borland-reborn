@@ -67,15 +67,15 @@ void far pascal EMIT_INSN_REG_STACK(int insn, byte reg, int offset)
     EMIT_IMPROVED(insn);
 }
 
-/* a variable, in its register or in the frame, and reg (REG_NONE for no second operand) */
-void far pascal EMIT_INSN_VARIABLE_REG(int insn, register unsigned variable, byte reg)
+/* a variable, in its register or in the frame, and reg (NO_REGISTER for no second operand) */
+void far pascal EMIT_INSN_VARIABLE_REG(int insn, register unsigned variable, char reg)
 {
     if (VARIABLE(variable, flags) & VARF_IN_REGISTER) {
         REGISTER_OPERAND(FIRST_OPERAND, VARIABLE(variable, register_));
     } else {
         FRAME_OPERAND(FIRST_OPERAND, VARIABLE(variable, offset));
     }
-    if (reg != REG_NONE) {
+    if (reg != NO_REGISTER) {
         REGISTER_OPERAND(SECOND_OPERAND, reg);
     } else
         SECOND_OPERAND.kind = OPK_NONE;
@@ -301,15 +301,15 @@ static void near pascal EXTEND_LIFETIME(register unsigned variable)
 {
     register unsigned lifetime;
 
-    for (lifetime = 0; lifetime < REGISTER_DATA.used; lifetime += sizeof(struct Lifetime))
-        if (FIELD(REGISTER_DATA, Lifetime, lifetime, variable) == variable) {
-            FIELD(REGISTER_DATA, Lifetime, lifetime, end) = 0xFFFF;
+    for (lifetime = 0; lifetime < REGISTER_DATA.used; lifetime += sizeof(struct LiveRange))
+        if (LIVE_RANGE(lifetime, variable) == variable) {
+            LIVE_RANGE(lifetime, last) = 0xFFFF;
             return;
         }
-    lifetime = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct Lifetime));
-    FIELD(REGISTER_DATA, Lifetime, lifetime, variable) = variable;
-    FIELD(REGISTER_DATA, Lifetime, lifetime, start) = 0xFFFF;
-    FIELD(REGISTER_DATA, Lifetime, lifetime, end) = 0;
+    lifetime = TABLE_EXTEND(&REGISTER_DATA, sizeof(struct LiveRange));
+    LIVE_RANGE(lifetime, variable) = variable;
+    LIVE_RANGE(lifetime, first) = 0xFFFF;
+    LIVE_RANGE(lifetime, last) = 0;
 }
 
 /* the value of a constant; the high word is lost, as in NEW_CONSTANT_OPERATION */

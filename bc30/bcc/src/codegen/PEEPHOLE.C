@@ -23,7 +23,6 @@ static unsigned POINTER_STORE_STAMP;    /* of the last store through a pointer *
    of OPERATIONS */
 extern unsigned CLASS_REGISTERS[], REGISTER_SETS[];
 
-char far pascal GET_ASSIGNED_REGISTER(unsigned op);             /* 51:0DDC */
 void far pascal DROP_OPERATION(unsigned op);                    /* 68:191F: COPF_DEAD for it and its operands */
 
 /* Here and below 'op' is the number of an operation, and 'place' the offset of its parts in their segments. */
@@ -786,8 +785,8 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             }
             if (entry->flags & OPF_CALL)
                 CLEAR_REGISTER_SLOTS();
-            else if (entry->wC)
-                CLEAR_SLOTS_BY_MASK(REGISTER_SETS[entry->wC]);
+            else if (entry->destroys)
+                CLEAR_SLOTS_BY_MASK(REGISTER_SETS[entry->destroys]);
             else if (OPCODE(place) >= OP_REP && OPCODE(place) <= OP_REPNZ)
                 CLEAR_SLOTS_BY_MASK(0x340);     /* CX, SI, DI */
         }

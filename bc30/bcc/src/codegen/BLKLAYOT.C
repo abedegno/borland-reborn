@@ -35,7 +35,6 @@ void far pascal BEGIN_ECHO(unsigned line, int file, long position);
 void far pascal ECHO_LINES(unsigned line);
 void far pascal END_ECHO(void);
 void far pascal OUTPUT_TEXT(char far *text);
-extern void (far pascal *EMIT_LINE_NUMBER)(int file, unsigned line);    /* 843A */
 void far pascal OBJ_FRAGMENT_LABEL(unsigned offset);            /* 41:05E0 */
 void far pascal OBJ_FRAGMENT_NODE(SYMBOL symbol);               /* 41:063C */
 void far pascal EMIT_LOCALS_DEBUG(void);                        /* 41:0AB0 */

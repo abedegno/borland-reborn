@@ -31,10 +31,10 @@
 #define OP_MEM_FLT        0x18
 #define OP_MEM_DBL        0x19
 #define OP_MEM_LDBL       0x1A
-#define OP_MEM_LOW     0x1B  /* the word 2 bytes behind the pointer */
-#define OP_MEM_HIGH         0x1C
-#define OP_MEM_HIGH_DS         0x1D  /* like OP_MEM_W, for other registers; not known yet */
-#define OP_MEM_LOW_DS         0x1E
+#define OP_MEM_LOW        0x1B  /* a value of four bytes behind a pointer is two operations, the high word first. This is its first word */
+#define OP_MEM_HIGH       0x1C  /* the word 2 bytes behind the pointer. The two together can become one LES */
+#define OP_MEM_HIGH_DS    0x1D  /* the same two with the high word in DS: LDS */
+#define OP_MEM_LOW_DS     0x1E
 #define OP_ADD_B_CARRY    0x1F  /* ADD whose carry is needed: it never becomes INC */
 #define OP_ADD_W_CARRY    0x20
 #define OP_ADD_B          0x21
@@ -185,8 +185,8 @@
 #define OP_ARGS_DROPPED   0xB4  /* the called function took n bytes off the stack */
 #define OP_SWITCH_JUMP    0xB5  /* JMP CS:[BX+n] */
 #define OP_SWITCH_TABLE   0xB6  /* MOV BX,offset of a switch table */
-#define OP_ON_STACK 0xB8  /* the place of a real argument on the stack; 2.0 called it OP_AT_SP */
-#define OP_AT_SP     0xB9  /* a value on the stack */
+#define OP_ON_STACK       0xB8  /* a value on the stack: 2.0's OP_STACK_SLOT */
+#define OP_AT_SP          0xB9  /* gives a variable its place where SP is: a temporary argument */
 #define OP_FPU_TOP        0xBA  /* the value that a call left on the 8087 stack */
 #define OP_TO_FPU_TOP     0xBB  /* a value that a helper wants on the 8087 stack */
 #define OP_TO_AX_DX       0xBC  /* left in AX, right in DX; and so on */
@@ -278,6 +278,9 @@
 #define REGS_CX_ES        0x1040
 #define REGS_BX_CX_ES     0x1050
 #define REGS_CX           0x0040
+#define REGS_DX_AX        0x0005
+#define REGS_HIGH_BYTES   0x00AA
+#define REGS_DS           0x2000
 
 /* jumps at the end of a flow block (Block.jump) */
 #define JUMP_NONE         0x00

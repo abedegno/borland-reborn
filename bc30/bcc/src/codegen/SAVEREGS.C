@@ -267,7 +267,7 @@ void far pascal RESOLVE_STACK_BALANCE(void)
 /* for a new function */
 void far pascal RESET_TEMP_POOL(void)
 {
-    FPU_SLOT_MASK = 0;
+    CLAIMED_FPU_REGISTERS = 0;
     SCRATCH_TEMP_VARIABLE = 0;
     EVAL_STACK_TOP = FREE_SPILL_TEMP_TOP = EVAL_STACK_MAX = -1;
 }
@@ -371,7 +371,7 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned value, unsigned operat
 }
 
 /* the operation takes its operands off the stack of the 8087 */
-void far pascal POP_EVAL_STACK_OPERANDS(register unsigned op, unsigned operation)
+void far pascal POP_EVAL_STACK_OPERANDS(register OPERATION op, unsigned operation)
 {
     unsigned left, right;
     int level;
@@ -404,7 +404,7 @@ void far pascal PUSH_EVAL_STACK(unsigned op)
 }
 
 /* notes for an operation how many values lie on the stack */
-void far pascal SET_FPU_DEPTH(unsigned op)
+void far pascal SET_FPU_DEPTH(OPERATION op)
 {
     ((byte far *) &OP_REGISTER(op))[1] = EVAL_STACK_TOP + 1;
 }
@@ -462,7 +462,7 @@ int far pascal REMAP_JUMP_KIND(unsigned kind)
 /* at the start of a function: takes places of the 8087 for its variables */
 void far pascal EMIT_FPU_SLOT_FILLS(void)
 {
-    unsigned bits = FPU_SLOT_MASK;
+    unsigned bits = CLAIMED_FPU_REGISTERS;
 
     while (bits) {
         if (bits & 1)
@@ -478,7 +478,7 @@ void far pascal EMIT_FPU_SLOT_DROPS(int returns_real)
     unsigned bits;
 
     count = 0;
-    bits = FPU_SLOT_MASK;
+    bits = CLAIMED_FPU_REGISTERS;
     while (bits) {
         count = count + (bits & 1);
         bits >>= 1;
