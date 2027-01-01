@@ -395,7 +395,7 @@ void far pascal KEEP_INLINE_BODY(SYMBOL function)
                         }
                         SKIP_ASM_STATEMENT();
                     } else {
-                        if (AS_FUNCTION(function)->templates)
+                        if (AS_FUNCTION(function)->template_params)
                             break;
                         if (flags & FNF_EXPANDS)
                             REPORT_NAME_WARNING(MSG_NOT_EXPANDED, KEYWORDS[TOKEN.kind]);
@@ -539,7 +539,7 @@ static EXPR near pascal EXPAND_BODY(SYMBOL function, EXPR arguments)
                 struct Expansion far *expansion = (struct Expansion far *) symbol->body;
 
                 symbol = AS_FUNCTION(expansion->template);
-                DECLARE_TEMPLATE_NAMES(expansion, symbol->templates);
+                DECLARE_TEMPLATE_NAMES(expansion, symbol->template_params);
             }
             body = symbol->body;
         }

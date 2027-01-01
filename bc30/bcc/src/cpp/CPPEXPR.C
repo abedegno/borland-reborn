@@ -229,7 +229,7 @@ EXPR far pascal PARSE_CPP_PRIMARY(void)
         if (symbol->storage != SC_MEMBER) {
             node = MAKE_SYMBOL_NODE(symbol);
             if (symbol->type->kind != TK_FUNCTION || symbol->storage == SC_INTRINSIC ||
-                !AS_FUNCTION(symbol)->overloaded && !AS_FUNCTION(symbol)->templates) {
+                !AS_FUNCTION(symbol)->overloaded && !AS_FUNCTION(symbol)->template_params) {
                 if (IS_REFERENCE(node->type))
                     node = FOLLOW_REFERENCE(node);
                 node = DECAY_TO_POINTER(node);
@@ -1833,7 +1833,7 @@ SYMBOL far pascal MATCH_OVERLOADED(EXPR name, TYPE wanted)
             return 0;
         do {
             if (function->storage != SC_MEMBER || (AS_MEMBER(function)->flags & FNF_STATIC)) {
-                if (!(function->flags & SYMF_TEMPLATE_MADE) && AS_FUNCTION(function)->templates) {
+                if (!(function->flags & SYMF_TEMPLATE_MADE) && AS_FUNCTION(function)->template_params) {
                     SYMBOL made = MATCH_FUNCTION_TEMPLATE(function, 0, type);
 
                     if (made)

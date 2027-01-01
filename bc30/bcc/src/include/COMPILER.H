@@ -29,33 +29,76 @@ extern unsigned long DECLARATION_POSITION;
 
 char far *far pascal NAME_OF_FILE(int file);
 
-/* a template that is being expanded */
+/* templates; how they work is at the head of TEMPLATE.C */
+/* an argument, as a class or function that is made from a template has it, in the order of the parameters */
 struct TemplateArgument {
     struct TemplateArgument far *next;
     int is_value;                       /* 4h: 0: a type */
     union { TYPE type; EXPR value; } what;      /* 6h */
+    int qualifiers;                     /* Ah: of a type of a function template: TA_CONST, TA_VOLATILE */
 };
 struct TemplateParam {
     struct TemplateParam far *next;
-    NAME name;                          /* 4h */
+    NAME name;                          /* 4h: 0 when it has none */
     int is_value;                       /* 8h: and not a type */
-    char wA[6];
+    union {                             /* Ah */
+        SYMBOL symbol;                  /* what the name means now: its symbol while the template is read or expanded */
+        TYPE type;                      /* while a function is compared with the template: the type it stands for, 0 when not yet known */
+    } meaning;
+    int qualifiers;                     /* Eh: of meaning.type */
     TYPE type;                          /* 10h: when it is a value */
+    EXPR default_value;                 /* 14h */
 };
+/* a function or static member of a template class that is defined outside of it */
+struct TemplateMember {
+    struct TemplateMember far *next;
+    NAME name;                          /* 4h */
+    TYPE type;                          /* 8h */
+    unsigned long body;                 /* Ch: where its tokens are kept, from what follows the declarator */
+    int distance;                       /* 10h: Modifiers.distance */
+    struct TemplateParam far *parameters;       /* 12h: they can have other names here than in the class */
+    byte name_kind;                     /* 16h: NAME_... */
+    unsigned flags;                     /* 17h: SYMF_..., and the qualifiers of this */
+    int qualifiers;                     /* 19h: DECL_QUALIFIERS */
+    int no_type_given;                  /* 1Bh */
+};
+/* a template with arguments: a class or function that is made from it */
 struct Expansion {
-    char w0[4];
-    TYPE type;                          /* 4h */
-    void far *d8;
+    struct Expansion far *next;         /* of the same template; only classes have it */
+    TYPE type;                          /* 4h: the class, or 0 */
+    SYMBOL function;                    /* 8h: the function, or 0 */
     SYMBOL template;                    /* Ch: TEMPLATE_PARAMETERS has what the arguments stand for */
     struct TemplateArgument far *arguments;     /* 10h */
-    char w14[2];
-    struct Expansion far *outer;        /* 16h */
-    byte b1A;                           /* 1Ah: 0 when its functions are made only when they are needed (probably) */
-    char w1B[2];
-    byte needs_members;                 /* 1Dh: a constructor is used, and the virtual functions are needed (probably) */
+    unsigned flags;                     /* 14h: EXF_... */
+    struct Expansion far *outer;        /* 16h: CURRENT_EXPANSION when this one was begun */
+    byte mode;                          /* 1Ah: TEMPLATE_MODE: TEMPLATES_... */
+    byte only_in_inline;                /* 1Bh: so far only the body of an inline function uses it, and it may never be needed */
+    byte is_made;                       /* 1Ch: EXPAND_WAITING_TEMPLATES is done with it */
+    byte needs_members;                 /* 1Dh: a constructor or destructor is made, so that the functions of the class are needed */
 };
+/* Expansion.mode: where its functions come from, by the option -Jg */
+#define TEMPLATES_COMMON 0              /* their code stands in segments that the files of a program share */
+#define TEMPLATES_GLOBAL 1              /* -Jgd: as of any other function */
+#define TEMPLATES_EXTERNAL 2            /* -Jgx: another file has them */
+#define EXF_SPECIAL     1               /* the program defines this class itself: class X<int> { ... } */
+#define EXF_BEING_MADE  4
+#define EXF_WRONG       8               /* an argument has no type */
+/* the symbol of a class template, SC_TEMPLATE. The one of a function template is as of any other function: FunctionSymbol.template_params */
+struct TemplateSymbol {
+    char common[0x20];
+    struct TemplateParam far *parameters;       /* 20h */
+    unsigned long body;                 /* 24h: where the tokens of the class are kept; 0 while it is only declared */
+    void far *w28;                      /* never set */
+    unsigned class_flags;               /* 2Ch: STF_... */
+    unsigned options;                   /* 2Eh: STO_... */
+    struct TemplateMember far *members; /* 30h: the last one first */
+    struct Expansion far *expansions;   /* 34h */
+};
+#define AS_TEMPLATE(symbol)     ((struct TemplateSymbol far *) (symbol))
+#ifndef TEMPLATE_C
 extern struct Expansion far *CURRENT_EXPANSION;
-#define TEMPLATE_PARAMETERS(symbol)     (*(struct TemplateParam far *far *) &AS_FUNCTION(symbol)->flags)    /* of Expansion.template */
+#endif
+#define TEMPLATE_PARAMETERS(symbol)     (AS_TEMPLATE(symbol)->parameters)       /* of Expansion.template, for a class */
 
 /* the numbers of the source files for the debugger */
 int far pascal REUSE_FILE_NUMBER(int file);

@@ -1866,7 +1866,7 @@ SYMBOL far pascal FIND_OVERLOADED(SYMBOL function, TYPE type)
     do {
         own_type = function->type;
         similar = 0;
-        if (AS_FUNCTION(function)->templates)
+        if (AS_FUNCTION(function)->template_params)
             TEMPLATE_MAY_MATCH = 1;
         if ((own_type->attributes & FF_ELLIPSIS) != (type->attributes & FF_ELLIPSIS))
             goto differs;

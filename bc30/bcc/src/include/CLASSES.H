@@ -79,7 +79,7 @@ struct FunctionSymbol {
     SYMBOL overloaded;                  /* 23h */
     unsigned long body;                 /* 27h */
     byte kind;                          /* 2Bh */
-    void far *templates;                /* 2Ch: function templates of this name, or the one that it was made from: SYMF_TEMPLATE_MADE (probably) */
+    struct TemplateParam far *template_params;  /* 2Ch: of a function template, otherwise 0 */
 };
 #define SYMF_TEMPLATE_MADE 0x200        /* probably: a real function, made from the template */
 #define AS_MEMBER(symbol)       ((struct MemberSymbol far *) (symbol))
@@ -281,10 +281,12 @@ EXPR far pascal LOWER_MEMBER_PTR_ASSIGNMENT(EXPR value);                /* 3:0A4
 EXPR far pascal LOWER_MEMBER_PTR_COMPARISON(EXPR value);                /* 3:0B5A */
 
 /* -- templates (segment 3) -- */
-void far pascal DECLARE_TEMPLATE_NAMES(struct Expansion far *expansion, void far *names);       /* 3:24DB */
+void far pascal DECLARE_TEMPLATE_NAMES(struct Expansion far *expansion, struct TemplateParam far *parameters);  /* 3:24DB: as its arguments, in a scope */
 void far pascal READ_TEMPLATE_CLASS_BODIES(void);                       /* 3:3358 */
-SYMBOL far pascal MATCH_FUNCTION_TEMPLATE(SYMBOL function, SYMBOL symbol, TYPE type);           /* 3:436E (probably) */
-SYMBOL far pascal MATCH_TEMPLATE_CALL(SYMBOL function, EXPR arguments, int expand);             /* 3:4467 (probably) */
+/* whether FUNCTION, or if it is 0 a function of TYPE, can be made from the template; it is then made, and returned */
+SYMBOL far pascal MATCH_FUNCTION_TEMPLATE(SYMBOL template, SYMBOL function, TYPE type);          /* 3:436E */
+EXPR far pascal VIRTUAL_FUNCTION_ADDRESS(SYMBOL function, EXPR object);   /* 3:0E97 */
+SYMBOL far pascal MATCH_TEMPLATE_CALL(SYMBOL template, EXPR arguments, int expand);             /* 3:4467: the same for a call; without EXPAND nothing is made */
 
 /* -- classes (segment 39) -- */
 SYMBOL far pascal FIND_SAME_FUNCTION(SYMBOL functions, TYPE type, int w8, int is_result);       /* 39:12B6 */
@@ -337,16 +339,20 @@ struct AnySymbol { char record[0x38]; };
 
 /* the parameters of a template and the arguments for them: struct TemplateParam and TemplateArgument in COMPILER.H */
 #define ARGUMENTS_OF(expansion) ((expansion)->arguments)
-#define PARAMETERS_OF(template) (*(struct TemplateParam far *far *) &(template)->next)
+#define PARAMETERS_OF(template) (AS_TEMPLATE(template)->parameters)
 
+#ifndef TEMPLATE_C
 extern int OUTER_INLINE_BODY;           /* 7FB8: an inline function was being read when the expansion of a template began */
+#endif
 void far cdecl REPORT_KEYWORD_ERROR(int message, int token);            /* 32:0B53 */
 TYPE far cdecl MAKE_BUILTIN_TYPE(byte flags, TYPE result, TYPE first, ...);     /* BUILTINS.INC: of a function; 0 after the last parameter */
 #define VALUE_ARGUMENT(symbol)  (*(struct TemplateArgument far *far *) &(symbol)->value)        /* of SC_TEMPLATE_VALUE */
 #define STO_ALL         0x3F            /* what a class has from its first base */
 #define BASE_HIDDEN_MEMBERS 0x80        /* in the first base: the class has hidden bytes before a virtual base */
 #define FNF_OF_ANONYMOUS_UNION 0x8000   /* a data member that stands in such a union as well */
-extern SYMBOL EXPANDED_TEMPLATE;        /* 7FAC: the template that is being expanded (probably) */
+#ifndef TEMPLATE_C
+extern SYMBOL EXPANDED_TEMPLATE;        /* 7FAC: the class template that is being expanded */
+#endif
 
 /* -- OPNAMES.C (segment 39, the first file) -- */
 int far pascal READ_DESTRUCTOR_NAME(TYPE object);       /* 39:02B1: the name goes to LAST_DECLARATION */

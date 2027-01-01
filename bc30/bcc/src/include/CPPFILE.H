@@ -45,7 +45,9 @@ extern SYMBOL CAST_MEMBER_PTR, DISPATCH_NEAR, DISPATCH_FAR;
 struct Queue { void far *last; void far *first; };
 extern struct Queue NEEDED_FUNCTIONS;
 extern struct Queue FILE_INITIALIZERS;
-extern struct Queue KEPT_BODIES;        /* (the name is a guess) */
+#ifndef TEMPLATE_C
+extern struct Queue KEPT_BODIES;        /* struct WaitingExpansion (TEMPLATE.C): what templates were used */
+#endif
 extern void far *VTABLE_CLASSES;
 #ifndef INLINEBD_C
 extern struct WaitingClass far *WAITING_CLASSES, far *LAST_WAITING_CLASS;   /* CLASSES.H */
@@ -57,11 +59,18 @@ extern void far *THUNKS, far *DEFAULT_CONSTRUCTORS;
 #ifndef INLINEBD_C
 extern struct ExpandedCall far *EXPANDED_CALLS;
 #endif
-extern int PARAMETER_DEPTH, FLAG_7FB6, FLAG_7FBA, FLAG_7FBC;
+extern int PARAMETER_DEPTH;
+#ifndef TEMPLATE_C
+extern int FLAG_7FB6;                   /* a member of a template class is being defined from its tokens */
+extern int FLAG_7FBA;                   /* a template is being declared that is not a class */
+extern int FLAG_7FBC;                   /* the parameters of a template are being read; nothing uses it */
+#endif
 #ifndef CLASSDEF_C
 extern int LOOKING_FOR_SIMILAR;
 #endif
-extern unsigned TEMPLATE_DEPTH;              /* how many templates are being expanded (probably) */
+#ifndef TEMPLATE_C
+extern unsigned TEMPLATE_DEPTH;         /* how many template classes are being expanded */
+#endif
 #ifndef OVERLOAD_C
 extern unsigned OPERATOR_DEPTH;             /* OVERLOAD.C: how many CALL_OPERATOR are running */
 #endif

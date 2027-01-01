@@ -197,7 +197,7 @@ again:
     CALL.function = symbol;
     CALL.parameters = type->more.params;
     if ((type->attributes & FF_NO_PROTOTYPE) == 0) {
-        if (symbol && symbol->storage != SC_MEMBER && AS_FUNCTION(symbol)->templates) {
+        if (symbol && symbol->storage != SC_MEMBER && AS_FUNCTION(symbol)->template_params) {
             SYMBOL made = MATCH_TEMPLATE_CALL(symbol, arguments, 1);
 
             if (!made) {

@@ -9,6 +9,7 @@
 #include "MEMORY.H"
 #include "OPTIONS.H"
 #include "EXPRPARS.H"
+#include "DECL.H"
 #include "CPPFILE.H"
 #include "CLASSES.H"
 
@@ -21,7 +22,8 @@
 enum BaseKinds { ONE_BASE = 1, SEVERAL_BASES, WITH_VIRTUAL_BASES };     /* MemberPtrType.bases */
 #define MAKE_UNSIGNED(number) MAKE_INT_CONSTANT(BASIC_TYPES[TK_UINT], (unsigned) (number))
 NAME far pascal NEW_HIDDEN_NAME(void);                                  /* 32:0C1E */
-extern TYPE VOID_FAR_POINTER;
+extern TYPE VOID_FAR_POINTER, CHAR_NEAR_POINTER, CHAR_FAR_POINTER;
+extern TYPE FAR_TO_NEAR_POINTER, FAR_TO_FAR_POINTER;    /* char **, outer first; behind each of them stands the one with an outer near pointer */
 
 EXPR far pascal MEMBER_PTR_CONSTANT_IN_MEMORY(EXPR constant)
 {
@@ -335,4 +337,50 @@ done:
     if (first)
         result = MAKE_NODE(EOP_COMMA, result->type, first, result);
     return result;
+}
+
+/* the address of a virtual function, read from the table of OBJECT (a pointer): what LOWER_VIRTUAL_CALL in CPPEXPR.C has written out
+   in it. Nothing calls this. */
+EXPR far pascal VIRTUAL_FUNCTION_ADDRESS(SYMBOL function, EXPR object)
+{
+    TYPE type;
+    TYPE owner;
+    TYPE char_pointer;
+    EXPR value;
+    TYPE table_type;
+    TYPE slot_type;
+    int distance;
+    register int place;
+    register int is_near;
+
+    owner = AS_MEMBER(function)->owner;
+    type = function->type;
+    object = CONVERT_FOR_ASSIGNMENT(object, type->more.params->type, 1);
+    is_near = object->kind == TK_NEAR_PTR ? 1 : 0;
+    if (object->op == EOP_ERROR)
+        return object;
+    char_pointer = is_near ? CHAR_NEAR_POINTER : CHAR_FAR_POINTER;
+    value = DUPLICATE_EXPR(object);
+    place = FIND_VTABLE_POINTER(AS_MEMBER(function)->owner)->value;
+    if (place)
+        value = MAKE_CHECKED_NODE(EOP_ADD, CONVERT_EXPR_TO_TYPE(value, char_pointer), MAKE_UNSIGNED(place));
+    table_type = AS_CLASS(owner)->flags & STF_FAR_OBJECT ? (&FAR_TO_FAR_POINTER)[is_near] : (&FAR_TO_NEAR_POINTER)[is_near];
+    value = MAKE_CHECKED_NODE(EOP_DEREF, CONVERT_FOR_ASSIGNMENT(value, table_type, 1), 0);
+    distance = (byte) (function->flags & SYMF_FAR ? DIST_FAR : DIST_NEAR);
+    slot_type = MAKE_POINTER_TYPE(type, 0, 0, distance);
+    if (AS_MEMBER(function)->flags & FNF_DISPATCHED) {
+        SYMBOL dispatch = AS_CLASS(owner)->flags & STF_FAR_OBJECT ? DISPATCH_FAR : DISPATCH_NEAR;
+        TYPE result_type;
+
+        value = CALL_LIBRARY(dispatch, value, MAKE_INT_CONSTANT(BASIC_TYPES[TK_INT], AS_MEMBER(function)->virtual_index), (EXPR) 0);
+        result_type = MAKE_POINTER_TYPE(slot_type, 0, 0, DIST_FAR);
+        value = CONVERT_EXPR_TO_TYPE(value, result_type);
+    } else {
+        place = AS_MEMBER(function)->virtual_index;
+        place--;
+        if (place)
+            value = MAKE_CHECKED_NODE(EOP_ADD, value, MAKE_UNSIGNED(place));
+    }
+    value = MAKE_NODE(EOP_DEREF, table_type, value, 0);
+    return value;
 }

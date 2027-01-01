@@ -545,7 +545,7 @@ void far pascal REPLAY_TOKENS(int number, unsigned long place)
     }
     if (READING_STREAM >= STREAMS_COUNT) {
         do {
-            if (!CURRENT_EXPANSION->d8)
+            if (!CURRENT_EXPANSION->function)
                 REPORT_ERROR(MSG_TEMPLATES_TOO_DEEP, (char far *) SPELL_STRUCT(CURRENT_EXPANSION->type));
             CURRENT_EXPANSION = CURRENT_EXPANSION->outer;
         } while (CURRENT_EXPANSION);
