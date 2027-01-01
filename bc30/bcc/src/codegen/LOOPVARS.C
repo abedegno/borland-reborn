@@ -26,7 +26,7 @@ struct LoopVariable near *LOOP_VARIABLES;       /* the records of the variables 
 static struct LoopValue near * near *OPERATION_VALUES;  /* behind them: for each operation the place of its value */
 static struct LoopValue near *LOOP_VALUES;      /* and the values */
 static int LOOP_VALUE_COUNT;
-int LOOP_VARIABLE_COUNT;
+unsigned LOOP_VARIABLE_COUNT;
 static int LOOP_EXIT_COUNT;                     /* blocks with a way out; nobody reads it */
 static BLOCK_PLACE LOOP_HEAD;                   /* of the loop in work */
 static BLOCK_PLACE ENTRY_BLOCK;                 /* the block before the loop */
